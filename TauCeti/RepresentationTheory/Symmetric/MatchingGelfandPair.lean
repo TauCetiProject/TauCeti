@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Union
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 import Mathlib.GroupTheory.Perm.Centralizer
-import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
 /-!
@@ -112,16 +111,7 @@ variable [Fintype α] {n : ℕ}
 theorem card_centralizer (D : PerfectMatching α) (hα : Fintype.card α = 2 * n) :
     Nat.card (centralizer {D.val}) = 2 ^ n * n ! := by
   classical
-  have hsupp : D.val.supportFinset = Finset.univ :=
-    Finset.eq_univ_of_forall fun a ↦ mem_supportFinset_iff.2 (D.apply_ne a)
-  have hsq : D.val ^ 2 = 1 := Equiv.ext fun a ↦ by simp [sq]
-  have htype : D.val.cycleType = Multiset.replicate n 2 := by
-    have hrep := cycleType_of_pow_prime_eq_one hsq
-    have hsum : D.val.cycleType.sum = 2 * n := by
-      rw [sum_cycleType, hsupp, Finset.card_univ, hα]
-    rw [hrep, Multiset.sum_replicate, smul_eq_mul] at hsum
-    rw [hrep, show D.val.cycleType.card = n by omega]
-  rw [nat_card_centralizer, htype, hα]
+  rw [nat_card_centralizer, D.prop.cycleType_eq, hα, Nat.mul_div_cancel_left n two_pos]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [Multiset.toFinset_replicate, hn, mul_comm n]
@@ -185,6 +175,12 @@ theorem mem_doubleCoset_centralizer_iff {g h : Perm α} :
     DoubleCoset.mem_doubleCoset]
   simp only [SetLike.mem_coe]
 
+/-- The coset type is invariant under left and right multiplication by elements of the centralizer
+of the matching. -/
+theorem biInvariant_cosetType : (centralizer {D.val}).BiInvariant (D.cosetType hα) :=
+  biInvariant_iff.2 fun a b _ ↦ (D.mem_doubleCoset_centralizer_iff hα).1
+    (DoubleCoset.mem_doubleCoset.2 ⟨a, a.property, b, b.property, rfl⟩)
+
 /-- **The double cosets of the centralizer of a perfect matching of `2 n` points are the partitions
 of `n`**, through the coset type. -/
 noncomputable def doubleCosetEquivPartition :
@@ -228,7 +224,7 @@ matching of `2 n` points. If the coset type `μ` of `g` has `ℓ` parts, then `K
 theorem card_orbit_centralizer_mul (g : Perm α) :
     Nat.card (MulAction.orbit (centralizer {D.val}) (g : Perm α ⧸ centralizer {D.val})) *
       (2 ^ Multiset.card (D.cosetType hα g).parts * zPart (D.cosetType hα g)) = 2 ^ n * n ! := by
-  rw [← card_unionCycleType_eq_mul hα D (D.cosetType hα g)]
+  rw [← card_subtype_unionCycleType_eq_parts_mul hα D (D.cosetType hα g)]
   congr 1
   refine Nat.card_congr (D.quotientCentralizerEquiv.subtypeEquiv fun q ↦ ?_)
   obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q

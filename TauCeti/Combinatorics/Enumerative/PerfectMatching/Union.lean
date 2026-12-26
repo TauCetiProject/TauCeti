@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Bipartite
 public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Combinatorics.Enumerative.PerfectMatching.Transversal
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.GroupTheory.Perm.SumCongr
 
@@ -55,9 +56,9 @@ cycles.
   relabelling of the points exactly when their unions have the same cycle type.
 * `TauCeti.PerfectMatching.card_isInvolutionTransversal_pair`: two matchings have `2 ^ ℓ` common
   transversals, where `ℓ` is the number of alternating cycles.
-* `TauCeti.PerfectMatching.card_unionCycleType_eq_mul`: among the matchings of `2 n` points, those
-  whose union with a fixed one has the cycle type `μ`, a partition of `n` with `ℓ` parts, number
-  `2 ^ n * n ! / (2 ^ ℓ * z_μ)`; in particular there is one
+* `TauCeti.PerfectMatching.card_subtype_unionCycleType_eq_parts_mul`: among the matchings of
+  `2 n` points, those whose union with a fixed one has the cycle type `μ`, a partition of `n` with
+  `ℓ` parts, number `2 ^ n * n ! / (2 ^ ℓ * z_μ)`; in particular there is one
   (`TauCeti.PerfectMatching.exists_unionCycleType_eq`).
 
 ## References
@@ -99,12 +100,12 @@ theorem sumEquiv_inr (hT : IsInvolutionTransversal D.val univ T) (x : {x // x �
     hT.sumEquiv (.inr x) = D.val x := (rfl)
 
 @[simp]
-theorem sumEquiv_symm_coe (hT : IsInvolutionTransversal D.val univ T) (x : {x // x ∈ T}) :
+theorem sumEquiv_symm_apply_coe (hT : IsInvolutionTransversal D.val univ T) (x : {x // x ∈ T}) :
     hT.sumEquiv.symm x = .inl x := by
   rw [Equiv.symm_apply_eq, sumEquiv_inl]
 
 @[simp]
-theorem sumEquiv_symm_apply_coe (hT : IsInvolutionTransversal D.val univ T) (x : {x // x ∈ T}) :
+theorem sumEquiv_symm_apply_val_coe (hT : IsInvolutionTransversal D.val univ T) (x : {x // x ∈ T}) :
     hT.sumEquiv.symm (D.val x) = .inr x := by
   rw [Equiv.symm_apply_eq, sumEquiv_inr]
 
@@ -157,10 +158,8 @@ theorem isInvolutionTransversal_congr_map_iff [Fintype α] [Fintype β] (e : α 
     {D : PerfectMatching α} {T : Finset α} :
     IsInvolutionTransversal (congr e D).val univ (T.map e.toEmbedding) ↔
       IsInvolutionTransversal D.val univ T := by
-  refine ⟨fun h ↦ ⟨subset_univ _, fun a _ ↦ ?_⟩, fun h ↦ ⟨subset_univ _, fun b _ ↦ ?_⟩⟩
-  · simpa [congr_val_apply_apply] using h.mem_iff_notMem (e a) (mem_univ _)
-  · obtain ⟨a, rfl⟩ := e.surjective b
-    simpa [congr_val_apply_apply] using h.mem_iff_notMem a (mem_univ _)
+  rw [← Finset.map_univ_equiv e]
+  exact isInvolutionTransversal_map_iff e.toEmbedding fun a _ ↦ congr_val_apply_apply e D a
 
 /-! ### Alternating cycles -/
 
@@ -325,32 +324,6 @@ theorem unionCycleType_ofEquiv [Fintype α] [DecidableEq α] [Finite β] (e e' :
 
 /-! ### The normal form of a pair of matchings -/
 
-/-- **Two perfect matchings have a common transversal**: the points can be divided into two halves
-such that every arc of either matching joins the two halves. -/
-theorem exists_isInvolutionTransversal_pair [Fintype α] (D E : PerfectMatching α) :
-    ∃ T : Finset α, IsInvolutionTransversal D.val univ T ∧
-      IsInvolutionTransversal E.val univ T := by
-  classical
-  let S := unionSetoid D E
-  let c := D.val * E.val
-  -- On each alternating cycle, choose the cycle of `D * E` through a representative `r x`.
-  let r (x : α) : α := (Quotient.mk S x).out
-  have hr {x y : α} (h : S x y) : r y = r x := congrArg Quotient.out (Quotient.sound h).symm
-  have hE (x : α) : c.SameCycle (r x) (E.val x) ↔ ¬ c.SameCycle (r x) x := by
-    have hswap : c.SameCycle (r x) (E.val x) ↔ c.SameCycle (E.val (r x)) x := by
-      simpa using D.prop.involutive.sameCycle_apply_apply_iff E.prop.involutive
-        (x := E.val (r x)) (y := x)
-    rw [hswap]
-    refine ⟨fun h h' ↦ D.prop.not_sameCycle_self_apply E.prop (r x) (h'.trans h.symm), fun h ↦ ?_⟩
-    exact (unionSetoid_iff_sameCycle.1 (Quotient.exact (Quotient.out_eq _))).resolve_left h
-  refine ⟨univ.filter fun x ↦ c.SameCycle (r x) x, ⟨subset_univ _, fun x _ ↦ ?_⟩,
-    ⟨subset_univ _, fun x _ ↦ ?_⟩⟩
-  · have hc : D.val x = c (E.val x) := by simp [c]
-    simp only [mem_filter, mem_univ, true_and, hr (unionSetoid_apply_left D E x)]
-    rw [hc, sameCycle_apply_right, hE, not_not]
-  · simp only [mem_filter, mem_univ, true_and, hr (unionSetoid_apply_right D E x)]
-    rw [hE, not_not]
-
 /-- **The normal form of a pair of perfect matchings.** The points can be identified with two copies
 of a finite set `T` such that the first matching joins the two copies of each `x : T` and the second
 one joins the first copy of `x` to the second copy of `c x`, for a permutation `c` of `T`. -/
@@ -397,9 +370,8 @@ theorem two_nsmul_unionCycleType [Fintype α] [DecidableEq α] (D E : PerfectMat
   obtain ⟨T, e, c, rfl, rfl⟩ := exists_congr_ofEquiv_eq D E
   have h : (ofEquiv (Equiv.refl _)).val * (ofEquiv c).val = Perm.sumCongr c c⁻¹ := by
     ext (x | x) <;> simp [Perm.inv_def]
-  rw [congr_val, congr_val, ← permCongr_mul, h, fullCycleType_permCongr, unionCycleType_congr,
-    unionCycleType_ofEquiv, fullCycleType_def, fullCycleType_def, parts_partition_sumCongr,
-    parts_partition_inv, two_nsmul, Equiv.refl_symm, Equiv.trans_refl]
+  rw [congr_val, congr_val, ← permCongr_mul, h]
+  simp [fullCycleType_def, two_nsmul]
 
 /-- **Classification of pairs of perfect matchings.** Two pairs of perfect matchings differ by a
 relabelling of the points exactly when their unions have the same cycle type. -/
@@ -511,7 +483,7 @@ with `ℓ` parts, is `2 ^ n * n ! / (2 ^ ℓ * z_μ)`.
 
 Both sides, divided by `z_μ`, count the pairs of such a matching `E` and a common transversal of `D`
 and `E`. -/
-theorem card_unionCycleType_eq_mul [Fintype α] {n : ℕ} (hα : Fintype.card α = 2 * n)
+theorem card_subtype_unionCycleType_eq_parts_mul [Fintype α] {n : ℕ} (hα : Fintype.card α = 2 * n)
     (D : PerfectMatching α) (μ : n.Partition) :
     Nat.card {E : PerfectMatching α // unionCycleType D E = μ.parts} *
       (2 ^ Multiset.card μ.parts * zPart μ) = 2 ^ n * n ! := by
@@ -554,7 +526,7 @@ theorem exists_unionCycleType_eq [Fintype α] {n : ℕ} (hα : Fintype.card α =
     (D : PerfectMatching α) (μ : n.Partition) :
     ∃ E : PerfectMatching α, unionCycleType D E = μ.parts := by
   have h : Nat.card {E : PerfectMatching α // unionCycleType D E = μ.parts} ≠ 0 := fun h ↦ by
-    have := card_unionCycleType_eq_mul hα D μ
+    have := card_subtype_unionCycleType_eq_parts_mul hα D μ
     rw [h, zero_mul] at this
     exact (by positivity : 2 ^ n * n ! ≠ 0) this.symm
   obtain ⟨E, hE⟩ := (Nat.card_ne_zero.1 h).1
