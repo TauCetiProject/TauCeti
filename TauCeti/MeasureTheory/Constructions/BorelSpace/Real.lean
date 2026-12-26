@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.EMetricSpace.Weak
 public import TauCeti.Order.Interval.Set.RealGrid
 
 import Mathlib.Data.NNRat.Encodable
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
-# Measurability of extended distances and uniform real grids
+# Measurability of extended distances, uniform real grids and real powers
 
 ## Extended distance on `ℝ≥0∞`
 
@@ -30,6 +32,11 @@ such as the first time two labels are separated, from countably many observation
 
 Each half-open real grid cell is Borel measurable, so it can be used in
 measurable decompositions of the real line, including spectral measures.
+
+## Real powers
+
+A nonnegative real function is almost everywhere measurable as soon as one of its powers with a
+nonzero real exponent is (`AEMeasurable.of_rpow_const`).
 
 ## Measurable rescaling factors
 
@@ -84,6 +91,13 @@ theorem measurableSet_gridCell (ε : ℝ) (k : ℤ) :
   exact measurableSet_Ico
 
 end Real
+
+/-- An almost everywhere nonnegative real function is almost everywhere measurable if its power with
+some nonzero real exponent is. -/
+theorem AEMeasurable.of_rpow_const {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+    {s : ℝ} (hf : AEMeasurable (fun x ↦ f x ^ s) μ) (hs : s ≠ 0) (hf0 : 0 ≤ᵐ[μ] f) :
+    AEMeasurable f μ :=
+  (hf.pow_const s⁻¹).congr (hf0.mono fun _ hx ↦ Real.rpow_rpow_inv hx hs)
 
 namespace MeasureTheory
 
