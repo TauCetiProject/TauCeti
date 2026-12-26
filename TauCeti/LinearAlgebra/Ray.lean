@@ -26,6 +26,7 @@ formalization, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`, as used in
 `TauCeti/Geometry/Manifold/Riemannian/EDistComparison.lean`.
 
 Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`).
+Two vectors on different rays are both nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay`).
 
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
@@ -68,6 +69,10 @@ variable {R M : Type*} [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R]
 theorem SameRay.trans_of_ne_zero (hxy : SameRay R x y) (hyz : SameRay R y z) (hy : y ≠ 0) :
     SameRay R x z :=
   hxy.trans hyz fun h ↦ absurd h hy
+
+/-- If `x` and `y` lie on different rays, then both `x` and `y` are nonzero. -/
+theorem TauCeti.ne_zero_and_ne_zero_of_not_sameRay (h : ¬ SameRay R x y) : x ≠ 0 ∧ y ≠ 0 :=
+  ⟨fun hx ↦ h (hx ▸ .zero_left _), fun hy ↦ h (hy ▸ .zero_right _)⟩
 
 /-- Transporting a ray along a linear equivalence commutes with scaling it by a unit. -/
 @[simp]
