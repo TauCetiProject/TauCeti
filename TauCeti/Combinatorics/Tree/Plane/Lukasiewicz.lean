@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import TauCeti.Combinatorics.Words.Primitive
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Function.DependsOn
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Combinatorics.Enumerative.FirstHit
@@ -226,6 +228,12 @@ theorem lukasiewiczPath_def (w : List ℕ) (j : ℕ) :
     w.lukasiewiczPath j = ((w.take j).map fun k : ℕ ↦ (k : ℤ) - 1).sum := by
   rw [lukasiewiczPath]
 
+/-- Cast to an additive group with one, for instance a ring, the Łukasiewicz path at time `j` is the
+sum of the first `j` terms of the list of increments `k_i - 1`. -/
+theorem intCast_lukasiewiczPath {R : Type*} [AddGroupWithOne R] (w : List ℕ) (j : ℕ) :
+    (w.lukasiewiczPath j : R) = ((w.map fun k : ℕ ↦ (k : R) - 1).take j).sum := by
+  simp [lukasiewiczPath_def, Int.cast_list_sum, map_take, Function.comp_def]
+
 @[simp] theorem lukasiewiczPath_zero (w : List ℕ) : w.lukasiewiczPath 0 = 0 := by
   simp [lukasiewiczPath_def]
 
@@ -418,6 +426,34 @@ theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestC
     w.sum + r = w.length :=
   lukasiewiczPath_length_eq_neg_iff.1 (isForestCode_iff.1 h).2
 
+/-- The last letter of a forest code for `r + 1` is `0`: the path makes a step down when it first
+reaches `-(r + 1)`. -/
+theorem IsForestCode.dropLast_append_zero {w : List ℕ} {r : ℕ} (h : w.IsForestCode (r + 1)) :
+    w.dropLast ++ [0] = w := by
+  obtain rfl | ⟨u, a, rfl⟩ := w.eq_nil_or_concat'
+  · simp at h
+  obtain ⟨hlt, hend⟩ := isForestCode_iff.1 h
+  have hu := hlt u.length (by simp)
+  rw [lukasiewiczPath_append_of_le_length le_rfl] at hu
+  rw [length_append, lukasiewiczPath_length_add_append, length_singleton,
+    lukasiewiczPath_cons_succ, lukasiewiczPath_zero] at hend
+  obtain rfl : a = 0 := by omega
+  simp
+
+/-- A word followed by the letter `0` is a forest code for `r + 1` exactly when its path stays at
+or above `-r` and ends at `-r`. -/
+theorem isForestCode_append_zero_iff {u : List ℕ} {r : ℕ} :
+    (u ++ [0]).IsForestCode (r + 1) ↔
+      (∀ j ≤ u.length, -(r : ℤ) ≤ u.lukasiewiczPath j) ∧ u.lukasiewiczPath u.length = -r := by
+  rw [isForestCode_iff, length_append, length_singleton]
+  refine and_congr (forall_congr' fun j ↦ ?_) ?_
+  · rw [Nat.lt_succ_iff]
+    refine imp_congr_right fun hj ↦ ?_
+    rw [lukasiewiczPath_append_of_le_length hj]
+    omega
+  · rw [lukasiewiczPath_length_add_append, lukasiewiczPath_cons_succ, lukasiewiczPath_zero]
+    omega
+
 /-- No forest code for `r` is a proper prefix of another one: the path reaches `-r` at the end of
 the shorter word, and only there. -/
 theorem IsForestCode.eq_of_prefix {u v : List ℕ} {r : ℕ} (hu : u.IsForestCode r)
@@ -436,6 +472,13 @@ theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.leng
   | zero => simp
   | succ j ih =>
     rw [lukasiewiczPath_succ hj, ih (by omega), Finset.sum_range_succ, getD_eq_getElem _ _ hj]
+
+/-- The Łukasiewicz path of the word `x 0, …, x (n - 1)` at time `j` is the sum of `x i - 1` over
+the letters `i < j`. For `j ≥ n` this is the sum over all letters. -/
+theorem lukasiewiczPath_ofFn {n : ℕ} (x : Fin n → ℕ) (j : ℕ) :
+    (ofFn x).lukasiewiczPath j = ∑ i : Fin n with i.val < j, ((x i : ℤ) - 1) := by
+  rw [lukasiewiczPath_def, map_take, map_ofFn, sum_take_ofFn]
+  rfl
 
 /-- A word is a forest code for `r` exactly when the walk started at `r`, with the steps
 `w.getD i 0 - 1`, first hits `0` at time `w.length`. -/
@@ -760,6 +803,27 @@ theorem forestHeight_eq_card_filter_lukasiewiczPath {x : ℕ → ℕ} {k : ℕ} 
 theorem forestHeight_le (x : ℕ → ℕ) (k : ℕ) : forestHeight x k ≤ k := by
   rw [forestHeight_def]
   exact (card_filter_le _ _).trans (card_range k).le
+
+/-- The vertex `k` has height `k`, the largest possible value, exactly when each of the previous
+vertices has a child. -/
+theorem forestHeight_eq_self_iff {x : ℕ → ℕ} {k : ℕ} :
+    forestHeight x k = k ↔ ∀ i < k, x i ≠ 0 := by
+  have hcard := card_filter_eq_iff (s := range k)
+    (p := fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l)
+  rw [card_range, ← forestHeight_def] at hcard
+  simp only [hcard, mem_range, mem_Icc, and_imp]
+  refine ⟨fun h i hi ↦ ?_, fun h j _ l hjl ↦ ?_⟩
+  · have := h i hi (i + 1) i.le_succ hi
+    rw [forestWalk_succ] at this
+    omega
+  · induction l, hjl using Nat.le_induction with
+    | base => exact fun _ ↦ le_rfl
+    | succ l _ ih =>
+      intro hl
+      have := h l hl
+      have := ih (Nat.le_of_succ_le hl)
+      rw [forestWalk_succ]
+      omega
 
 /-- The height can rise by at most one generation in one step. -/
 theorem forestHeight_succ_le (x : ℕ → ℕ) (k : ℕ) :

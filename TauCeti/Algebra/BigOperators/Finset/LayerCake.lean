@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Choose.Basic
 
@@ -29,8 +30,17 @@ of a diagonal Jordan form `diag(uᵢ pᵏⁱ)` at an odd prime: the exponent
 `∑ⱼ binom(Nⱼ + 1, 2)` of the density, doubled, plus the exponent `∑_{i, i'} (k_{i'} - kᵢ)⁺` of the
 cross terms of the `p`-mass, is `(n + 1) ∑ kᵢ`.
 
+Replacing the counts by weights, a linear combination of the sums of a sequence over `j < kᵢ` is a
+weighted sum of the sequence, and similarly for a bilinear form in the sums over
+`j < min kᵢ lᵢ'`.
+
 ## Main results
 
+* `Finset.sum_mul_sum_range_eq`: `∑ᵢ aᵢ ∑_{j < kᵢ} fⱼ = ∑_{j < K} Aⱼ fⱼ`, where `Aⱼ` is the sum of
+  the `aᵢ` with `j < kᵢ`, when every `kᵢ` is at most `K`.
+* `Finset.sum_sum_mul_sum_range_min_eq`:
+  `∑_{i, i'} uᵢ vᵢ' ∑_{j < min kᵢ lᵢ'} fⱼ = ∑_{j < K} Uⱼ Vⱼ fⱼ`, where `Uⱼ` and `Vⱼ` are the sums of
+  the `uᵢ` with `j < kᵢ` and of the `vᵢ'` with `j < lᵢ'`.
 * `Finset.sum_range_card_filter_lt`: `∑_{j < K} #{i ∈ s | j < kᵢ} = ∑_{i ∈ s} kᵢ` when every `kᵢ`
   is at most `K`.
 * `Finset.sum_Ioc_card_filter_le`: `∑_{a < j ≤ b} #{i ∈ s | j ≤ wᵢ} = ∑_{i ∈ s} (wᵢ - a)` for
@@ -48,17 +58,46 @@ public section
 
 namespace Finset
 
+/-- A linear combination of sums over ranges of lengths `r i ≤ n` is a weighted sum over `range n`:
+the weight of the level `j` is the sum of the coefficients `a i` over the `i` with `j < r i`. -/
+theorem sum_mul_sum_range_eq {R κ : Type*} [NonUnitalNonAssocSemiring R] (s : Finset κ)
+    (a : κ → R) {r : κ → ℕ} {n : ℕ} (hr : ∀ i ∈ s, r i ≤ n) (f : ℕ → R) :
+    ∑ i ∈ s, a i * ∑ j ∈ range (r i), f j =
+      ∑ j ∈ range n, (∑ i ∈ s, if j < r i then a i else 0) * f j := by
+  simp only [sum_mul, ite_mul, zero_mul]
+  rw [sum_comm]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [mul_sum, sum_range_ite_lt _ (hr i hi)]
+
+/-- The bilinear form with coefficients `∑_{a < min (k i) (l j)} f a`, for lengths with
+`min (k i) (l j) ≤ K`, is a weighted sum over `range K`: the weight of the level `a` is the product
+of the sum of the coefficients `u i` over the `i` with `a < k i` and of that of the coefficients
+`v j` over the `j` with `a < l j`. -/
+theorem sum_sum_mul_sum_range_min_eq {R ι κ : Type*} [NonUnitalNonAssocSemiring R] (s : Finset ι)
+    (t : Finset κ) (u : ι → R) (v : κ → R) {k : ι → ℕ} {l : κ → ℕ} {K : ℕ}
+    (hK : ∀ i ∈ s, ∀ j ∈ t, min (k i) (l j) ≤ K) (f : ℕ → R) :
+    ∑ i ∈ s, ∑ j ∈ t, u i * v j * ∑ a ∈ range (min (k i) (l j)), f a =
+      ∑ a ∈ range K, ((∑ i ∈ s, if a < k i then u i else 0) *
+        ∑ j ∈ t, if a < l j then v j else 0) * f a := by
+  have h := sum_mul_sum_range_eq (s ×ˢ t) (fun x ↦ u x.1 * v x.2) (n := K)
+    (r := fun x ↦ min (k x.1) (l x.2))
+    (fun x hx ↦ hK _ (mem_product.1 hx).1 _ (mem_product.1 hx).2) f
+  rw [sum_product] at h
+  rw [h]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [sum_mul_sum, sum_product]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+  simp only [lt_min_iff]
+  split_ifs <;> simp_all
+
 variable {ι κ : Type*} (s : Finset ι) (k : ι → ℕ)
 
 /-- **Layer-cake counting.** If every `kᵢ` with `i ∈ s` is at most `K`, then counting at each level
 `j < K` the indices with `j < kᵢ` gives `∑_{i ∈ s} kᵢ`. -/
 theorem sum_range_card_filter_lt {K : ℕ} (hK : ∀ i ∈ s, k i ≤ K) :
     ∑ j ∈ range K, #{i ∈ s | j < k i} = ∑ i ∈ s, k i := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun i hi => ?_
-  rw [← card_filter, show {j ∈ range K | j < k i} = range (k i) by
-    ext j; simp only [mem_filter, mem_range]; have := hK i hi; omega, card_range]
+  simpa using (sum_mul_sum_range_eq (R := ℕ) s (fun _ ↦ 1) hK fun _ ↦ 1).symm
 
 /-- **Layer-cake summation for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
 summing at each level `j` with `a < j ≤ b` the terms `dᵢ` with `j ≤ wᵢ` gives
@@ -87,11 +126,8 @@ theorem sum_sum_min_eq_sum_card_filter_mul_card_filter (t : Finset κ) (l : κ �
     (hK : ∀ i ∈ s, ∀ j ∈ t, min (k i) (l j) ≤ K) :
     (∑ i ∈ s, ∑ j ∈ t, min (k i) (l j)) =
       ∑ a ∈ range K, #{i ∈ s | a < k i} * #{j ∈ t | a < l j} := by
-  have h (x : ι × κ) (hx : x ∈ s ×ˢ t) : min (k x.1) (l x.2) ≤ K :=
-    hK _ (mem_product.mp hx).1 _ (mem_product.mp hx).2
-  rw [← sum_product', ← sum_range_card_filter_lt (s ×ˢ t) (fun x => min (k x.1) (l x.2)) h]
-  refine sum_congr rfl fun a _ => ?_
-  simp only [lt_min_iff, filter_product (fun i => a < k i) (fun j => a < l j), card_product]
+  simpa using
+    sum_sum_mul_sum_range_min_eq (R := ℕ) s t (fun _ ↦ 1) (fun _ ↦ 1) hK fun _ ↦ 1
 
 /-- **Layer-cake counting for pairs.** If every `kᵢ` with `i ∈ s` is at most `K`, the sum of
 pairwise minima equals the sum over levels `j < K` of the squared counts above `j`. -/

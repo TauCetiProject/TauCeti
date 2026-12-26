@@ -6,12 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Graph
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import Mathlib.Analysis.Convex.Contractible
-import TauCeti.AlgebraicTopology.UniversalCover.Torus.Cover
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Complex.Chart
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.Complex.CoveringLift
 
 /-!
 # Curves covering a nondegenerate torus lie on its zero section
@@ -32,15 +27,12 @@ Let `f : X → N` be a `C¹` `J_N`-curve, from a connected Riemann surface, whos
 `p = proj ∘ f` to the torus is a covering map with a finite fibre.
 
 * **The lift to the plane.** The projection `q : ℂ → ℂ / L` lifts through `p` to a map
-  `ℓ : ℂ → X` onto `X`, with `ℓ z = ℓ w` exactly when `w - z` lies in a sublattice `Λ ≤ L`
-  (`IsCoveringMap.exists_continuousMap_comp_eq_and_apply_eq_apply_iff`), of finite index since a
-  fibre of `p` is finite (`IsAddQuotientCoveringMap.relIndex_ne_zero_of_finite`). So `X` is the
-  torus `ℂ / Λ` covering `C` (`IsCoveringMap.exists_homeomorph_apply_mk_eq`).
-* **The lift is holomorphic.** The projection `p` is holomorphic, since `proj` is
-  pseudoholomorphic from `J_N`
-  (`TauCeti.FlatLine.isPseudoholomorphic_proj_smoothNormalModelStructure`), and injective near
-  every point, being a covering map. As `p ∘ ℓ = q` is holomorphic, the
-  continuous lift `ℓ` is holomorphic (`TauCeti.mdifferentiableAt_of_comp_of_injOn`), hence smooth.
+  `ℓ : ℂ → X` onto `X`, with `ℓ z = ℓ w` exactly when `w - z` lies in a sublattice `Λ ≤ L`, of
+  finite index since a fibre of `p` is finite. So `X` is the torus `ℂ / Λ` covering `C`
+  (`IsCoveringMap.exists_homeomorph_apply_mk_eq`). The projection `p` is holomorphic, since `proj`
+  is pseudoholomorphic from `J_N`
+  (`TauCeti.FlatLine.isPseudoholomorphic_proj_smoothNormalModelStructure`), and so the lift `ℓ` is
+  holomorphic, hence smooth (`IsCoveringMap.exists_mdifferentiable_lift_of_finite`).
 * **The torus branch.** So `u = f ∘ ℓ : ℂ → N` is a `C¹` `J_N`-curve lying over `q` and periodic
   along `Λ`. It is the graph of a section of the normal line pulled back to `ℂ / Λ` in the kernel
   of the normal operator of that cover, which vanishes by nondegeneracy
@@ -103,23 +95,13 @@ theorem exists_eq_mk_zero_of_isCoveringMap {X : Type*} [TopologicalSpace X] [Cha
   -- The projection `p = proj ∘ f` is holomorphic.
   have hp : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (proj ∘ f) := isPseudoholomorphic_ofComplexManifold_iff.1
     ((isPseudoholomorphic_proj_smoothNormalModelStructure hν hμ hνL hμL).comp hhol)
-  -- The lift `ℓ : ℂ → X` of `q : ℂ → ℂ / L` through `p`, with periods a sublattice `Λ ≤ L`.
+  -- The holomorphic lift `ℓ : ℂ → X` of `q : ℂ → ℂ / L` through `p`, with periods a sublattice
+  -- `Λ ≤ L` of finite index.
   obtain ⟨v, hv⟩ := Quotient.mk_surjective ((proj ∘ f) x)
-  obtain ⟨Λ, ℓ, hΛL, hℓ, hℓv, -, -, hΛ⟩ :=
-    hcov.exists_continuousMap_comp_eq_and_apply_eq_apply_iff hq hv.symm
-  obtain ⟨w, rfl⟩ := Quotient.mk_surjective y
-  have hidx : Λ.relIndex L.toAddSubgroup ≠ 0 := hq.relIndex_ne_zero_of_finite hℓ hΛ hfin
-  -- The lift is holomorphic: `p ∘ ℓ = q` is holomorphic and `p` is locally injective.
-  have hℓd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) ℓ := fun z ↦ by
-    obtain ⟨e, he, hpe⟩ := hcov.isLocalHomeomorph (ℓ z)
-    refine mdifferentiableAt_of_comp_of_injOn ℓ.continuous.continuousAt (.of_forall hp)
-      ⟨e.source, e.open_source.mem_nhds he, hpe ▸ e.injOn⟩ (.of_forall fun z' ↦ ?_)
-    rw [hℓ]
-    exact (isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.mdifferentiable
-      (by simp) z'
-  have hℓs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 ℓ := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (hℓd.contMDiff (n := 1)).restrictScalars ℝ
+  obtain ⟨Λ, ℓ, hΛL, hidx, hℓ, hℓv, -, hΛ, hℓd, hℓs⟩ :=
+    hcov.exists_mdifferentiable_lift_of_finite hp hq
+      ((isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.mdifferentiable
+        (by simp)) hv.symm hfin
   -- `u = f ∘ ℓ` is a `J_N`-curve over `q`, periodic along `Λ`, so it lies on the zero section.
   have hu := apply_eq_mk_zero_of_isPseudoholomorphicAt hν hμ hνL hμL
     (Λ' := Λ.toIntSubmodule) hΛL (hf.comp hℓs)

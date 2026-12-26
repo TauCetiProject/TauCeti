@@ -100,14 +100,7 @@ theorem presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_i
       f := by
   -- The members of the covering assemble into a single morphism `p : ∐ Sᵢ ⟶ S`, the member of
   -- the one-member covering `𝒰.sigma`. Instance search does not see `Scheme.fppfPrecoverage` as
-  -- the precoverage of flat morphisms locally of finite presentation, nor apply Mathlib's locality
-  -- instances to these two properties, so both are supplied by name.
-  have : IsZariskiLocalAtSource (@Flat.{u} ⊓ @LocallyOfFinitePresentation) :=
-    have : IsZariskiLocalAtSource @Flat.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-    have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-    .inf _ _
+  -- the precoverage of flat morphisms locally of finite presentation, so the type of `𝒱` says it.
   let 𝒱 : Scheme.Cover.{u} (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) S := 𝒰
   let p : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
   have hp (i : 𝒰.I₀) : Sigma.ι 𝒰.X i ≫ p = 𝒰.f i := Sigma.ι_comp_desc _ _
