@@ -122,7 +122,8 @@ automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same power `a`.
   `σ ζ_m = ζ_m ^ a`.
 * `TauCeti.CompatibleCyclotomicTower.isIntegral_apply_extendedCyclotomicNumber_div` and
   `TauCeti.CompatibleCyclotomicTower.exists_unit_eq_apply_extendedCyclotomicNumber_div`: the
-  smoothed numbers are integral over `ℤ`, and are units of the ring of integers.
+  smoothed numbers are integral over `ℤ`, and unless `m = p = 1` they are units of the ring of
+  integers.
 * `TauCeti.CompatibleCyclotomicTower.norm_apply_extendedCyclotomicNumber_div_of_dvd`,
   `norm_apply_extendedCyclotomicNumber_div_mul_autEquivPow_symm_inv_apply` and its quotient form
   `norm_apply_extendedCyclotomicNumber_div_eq_div_autEquivPow_symm_inv_apply` (in the namespace
