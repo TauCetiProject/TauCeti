@@ -35,15 +35,12 @@ theorem IsProperMap.paracompactSpace {X Y : Type*} [TopologicalSpace X] [Topolog
         (huniv ▸ subset_univ _)
     choose F hF using hfib
     -- They contain the preimage of the neighbourhood `V y` of `y`, as `f` is closed.
-    let V (y : Y) : Set Y := (f '' (⋃ i ∈ F y, u i)ᶜ)ᶜ
+    let V (y : Y) : Set Y := kernImage f (⋃ i ∈ F y, u i)
     have hV (y : Y) : IsOpen (V y) :=
-      (hf.isClosedMap _ (isOpen_biUnion fun i _ ↦ hu i).isClosed_compl).isOpen_compl
-    have hyV (y : Y) : y ∈ V y := by
-      rintro ⟨x, hx, rfl⟩
-      exact hx (hF (f x) rfl)
+      isClosedMap_iff_kernImage.1 hf.isClosedMap (isOpen_biUnion fun i _ ↦ hu i)
+    have hyV (y : Y) : y ∈ V y := fun _ hx ↦ hF y hx
     have hVF (y : Y) (x : X) (hx : f x ∈ V y) : ∃ i ∈ F y, x ∈ u i := by
-      by_contra h
-      exact hx ⟨x, by simpa using h, rfl⟩
+      simpa using hx rfl
     obtain ⟨W, hW, hWuniv, hWfin, hWV⟩ := precise_refinement V hV
       (eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨y, hyV y⟩)
     refine ⟨ι, fun i ↦ ⋃ y ∈ {y | i ∈ F y}, f ⁻¹' W y ∩ u i, fun i ↦ ?_, ?_, fun x ↦ ?_,
