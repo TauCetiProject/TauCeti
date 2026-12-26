@@ -58,7 +58,7 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMea
 when each of its coordinates in a basis is a weak differential of that coordinate of the
 function. -/
 theorem hasWeakMFDerivFun_iff_coordinates [OpensMeasurableSpace E] [FiniteDimensional ℝ F]
-    {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F) :
+    {ι : Type*} (b : Module.Basis ι ℝ F) :
     HasWeakMFDerivFun I u Du ↔ ∀ i, HasWeakMFDerivFun I (fun x ↦ b.coord i (u x))
       fun x ↦ (b.coord i).toContinuousLinearMap.comp (Du x) := by
   simp only [hasWeakMFDerivFun_iff]
