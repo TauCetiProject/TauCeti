@@ -414,8 +414,6 @@ theorem tendsto_integral_stoppedValue_gridPredictablePart (hD : IsClassDL X ℱ 
     Tendsto (fun m ↦ ∫ ω, stoppedValue (gridPredictablePart X ℱ μ (g m) (N m)) τ ω ∂μ) atTop
       (𝓝 (∫ ω, stoppedValue X τ ω ∂μ - ∫ ω, X r ω ∂μ)) := by
   have hτ_top (ω : Ω) : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hτT ω)
-  have hint (t : ι) : Integrable (X t) μ := by
-    simpa using hD.integrable_stoppedValue (isStoppingTime_const ℱ t) fun _ ↦ le_rfl
   -- `ρ m` is the first time of the `m`-th grid which is at least `τ`
   let ρ (m : ℕ) : BoundedStoppingTime ℱ T :=
     .ofComp (hg m) (hgN m).le (hτ.count_comp (hg m) (N m)) fun ω ↦
@@ -440,8 +438,8 @@ theorem tendsto_integral_stoppedValue_gridPredictablePart (hD : IsClassDL X ℱ 
     (hD.tendsto_eLpNorm_stoppedValue hX (fun m ↦ (ρ m).property.1) (fun m ↦ (ρ m).property.2)
       (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun m ↦ hle m ω))
   refine (hexp.sub_const (∫ ω, X r ω ∂μ)).congr fun m ↦ ?_
-  rw [(hg m).integral_stoppedValue_gridPredictablePart (fun k ↦ hint _) hτ (.of_forall hτ_top),
-    hg0 m, BoundedStoppingTime.stoppedValue_ofComp]
+  rw [(hg m).integral_stoppedValue_gridPredictablePart (fun k ↦ hD.integrable _) hτ
+    (.of_forall hτ_top), hg0 m, BoundedStoppingTime.stoppedValue_ofComp]
   simp only [stoppedValue, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
 
 /-- **Expectations of forward convex combinations of the compensators along refining grids.** In the
