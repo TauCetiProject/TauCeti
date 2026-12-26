@@ -16,7 +16,6 @@ import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
-import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
