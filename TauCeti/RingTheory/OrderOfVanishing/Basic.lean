@@ -150,8 +150,8 @@ every integer `n`. Over a discrete valuation ring, `ϖ` is a uniformizer. -/
 theorem log_ordFrac_zpow_of_prime {ϖ : R} (hϖ : Prime ϖ) (n : ℤ) :
     WithZero.log (Ring.ordFrac R (algebraMap R K ϖ ^ n)) = n := by
   have h : Ring.ord R ϖ = 1 := by
-    rw [Ring.ord, Module.length_eq_one_iff, isSimpleModule_iff_isCoatom]
-    exact hϖ.isMaximal_span_singleton.out
+    have := hϖ.isMaximal_span_singleton
+    rw [Ring.ord, Ideal.length_quotient_eq_one]
   rw [map_zpow₀, WithZero.log_zpow, log_ordFrac_algebraMap hϖ.ne_zero, h]
   simp
 
