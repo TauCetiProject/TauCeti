@@ -81,8 +81,7 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
     exact h.1
   have hK' : Subtype.val '' K ∈ 𝓝[(extChartAt I y).target] (τ z₀) := by
     rw [hτ, PartialEquiv.trans_apply]
-    have h := image_mem_map (m := Subtype.val) (mem_interior_iff_mem_nhds.mp hK)
-    rwa [map_nhds_subtypeVal] at h
+    exact mem_nhds_subtype_iff_nhdsWithin.1 (mem_interior_iff_mem_nhds.mp hK)
   -- The chart overlap is a relative neighbourhood of `z₀` in the range of `I`, so it contains the
   -- points of a ball around `z₀` in the range. These form a convex set of unique differentiability.
   obtain ⟨r₀, hr₀, hr₀s⟩ := Metric.mem_nhdsWithin_iff.mp

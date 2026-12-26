@@ -159,20 +159,14 @@ theorem contMDiffHolder_iff_maximalAtlas {n : ℕ∞ω} [IsManifold I n M] [IsMa
     have hrange : S ⊆ range I := by
       rintro _ ⟨y, -, rfl⟩
       exact ⟨chartAt H x y, rfl⟩
-    -- Hölder bounds on the compact subsets of `S` give a Hölder bound on a relative ball, which can
-    -- be taken inside `S`.
     have hS := extend_image_overlap_mem_nhdsWithin hc hxS
     obtain ⟨r₀, hr₀, hr₀S⟩ := Metric.mem_nhdsWithin_iff.1 hS
+    have hsub : range I ∩ Metric.ball (extChartAt I x x) r₀ ⊆ S := fun y hy ↦ hr₀S ⟨hy.2, hy.1⟩
+    -- Hölder bounds on the compact subsets of `S` give a Hölder bound on a relative ball.
     obtain ⟨r₁, hr₁, C, hC⟩ := exists_holderOnWith_inter_ball_of_forall_isCompact hS hxS hK
-    set r := min r₀ r₁
-    have hsub : range I ∩ Metric.ball (extChartAt I x x) r ⊆ S := fun y hy ↦
-      hr₀S ⟨Metric.ball_subset_ball (min_le_left _ _) hy.2, hy.1⟩
-    have hball : range I ∩ Metric.ball (extChartAt I x x) r ⊆
-        range I ∩ Metric.ball (extChartAt I x x) r₁ :=
-      inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-    refine contMDiffHolderAt_iff.2 ⟨hc.continuousAt, r, lt_min hr₀ hr₁, C, fun y hy ↦ ?_,
-      hd.mono hsub, (hC.mono hball).congr fun y hy ↦
-        (iteratedFDerivWithin_inter_open_of_subset hrange hsub Metric.isOpen_ball hy.2 k).symm⟩
+    refine contMDiffHolderAt_of_holderOnWith_inter_ball hc.continuousAt hr₀ hr₁ (fun y hy ↦ ?_)
+      (hd.mono hsub) ((hC.mono (inter_subset_inter_left _ inter_subset_left)).congr fun y hy ↦
+        (iteratedFDerivWithin_inter_open_of_subset hrange hsub Metric.isOpen_ball hy.1.2 k).symm)
     obtain ⟨p, hp, rfl⟩ := hsub hy
     have hpx : p ∈ (extChartAt I x).source := by simpa only [extChartAt_source] using hp.1
     refine ⟨(extChartAt I x).map_source hpx, ?_⟩

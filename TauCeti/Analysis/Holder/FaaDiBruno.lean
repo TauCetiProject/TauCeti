@@ -177,36 +177,27 @@ theorem exists_holderOnWith_iteratedFDerivWithin_comp (hα : α ≤ 1) (hs : s �
   rw [← iteratedFDerivWithin_inter_open (s := s) Metric.isOpen_ball (hle hz),
     inter_eq_self_of_subset_right hεs]
 
-section Relative
-
-variable {E₁ F₁ G₁ : Type*}
-  [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
-  {s₁ : Set E₁} {t₁ : Set F₁} {τ₁ : E₁ → F₁} {g₁ : F₁ → G₁} {z₁ : E₁}
-
 /-- On a convex source, composing two maps with Hölder top derivative preserves the
 same local Hölder exponent in every positive order. The derivative is taken within
 the original source set. -/
-theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_convex (hk : 0 < k) (hα : α ≤ 1)
-    (hs : Convex ℝ s₁) (hz : z₁ ∈ s₁) (hus : UniqueDiffOn ℝ s₁) (hut : UniqueDiffOn ℝ t₁)
-    (hτ : ContDiffOn ℝ k τ₁ s₁) (hg : ContDiffOn ℝ k g₁ t₁) (hst : MapsTo τ₁ s₁ t₁)
-    {U : Set E₁} (hU : U ∈ 𝓝[s₁] z₁) {V : Set F₁} (hV : V ∈ 𝓝[t₁] (τ₁ z₁))
-    {C D : ℝ≥0} (hτH : HolderOnWith C α (iteratedFDerivWithin ℝ k τ₁ s₁) U)
-    (hgH : HolderOnWith D α (iteratedFDerivWithin ℝ k g₁ t₁) V) :
+theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_convex [NormedSpace ℝ E]
+    [IsScalarTower ℝ 𝕜 E] (hk : 0 < k) (hα : α ≤ 1) (hs : Convex ℝ s) (hz : z₀ ∈ s)
+    (hus : UniqueDiffOn 𝕜 s) (hut : UniqueDiffOn 𝕜 t) (hτ : ContDiffOn 𝕜 k τ s)
+    (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ s t) {U : Set E} (hU : U ∈ 𝓝[s] z₀) {V : Set F}
+    (hV : V ∈ 𝓝[t] (τ z₀)) {C D : ℝ≥0} (hτH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k τ s) U)
+    (hgH : HolderOnWith D α (iteratedFDerivWithin 𝕜 k g t) V) :
     ∃ r > 0, ∃ L : ℝ≥0,
-      HolderOnWith L α (iteratedFDerivWithin ℝ k (g₁ ∘ τ₁) s₁) (s₁ ∩ Metric.ball z₁ r) := by
+      HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (s ∩ Metric.ball z₀ r) := by
   have hgτ (m : ℕ) (hm : m ≤ k) := tendsto_and_isBigO_iteratedFDerivWithin_comp_right hα hs hz hut
-    ((hτ z₁ hz).of_le (by exact_mod_cast hk)) hg hst hV hgH hm
+    ((hτ z₀ hz).of_le (by exact_mod_cast hk)) hg hst hV hgH hm
   exact (isBigO_iteratedFDerivWithin_comp_of_factors self_mem_nhdsWithin hus hut hτ hg hst
-    (fun m hm ↦ (hτ.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hus z₁ hz).tendsto)
+    (fun m hm ↦ (hτ.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hus z₀ hz).tendsto)
     (fun m hm ↦ (hgτ m hm).1) (fun m hm ↦ (hgτ m hm).2)
     (fun m hm ↦ by
       obtain hm | rfl := hm.lt_or_eq
-      · exact ((hτ z₁ hz).iteratedFDerivWithin_right hus
+      · exact ((hτ z₀ hz).iteratedFDerivWithin_right hus
           (by exact_mod_cast (by omega : 1 + m ≤ k)) hz).isBigO_sub_dist_rpow_of_convex hs hα
       · exact hτH.isBigO_sub_dist_rpow hU)).exists_holderOnWith_inter_ball
-
-end Relative
 
 /-- **A `C²` map after a `C^{1,α}` map is `C^{1,α}`.** If `p` is `C¹` on a neighbourhood `s` of
 `z₀` with `α`-Hölder derivative there, `α ≤ 1`, and `g` is `C²` at `p z₀`, then `g ∘ p` is `C¹`

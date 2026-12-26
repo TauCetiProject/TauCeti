@@ -30,7 +30,6 @@ estimate back into a Hölder bound on a ball.
 * `HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith`: an eventual Lipschitz bound
   for the inner map and a Hölder bound for the outer map control differences along a
   product filter.
-* `HolderOnWith.isBigO_comp_sub_dist_rpow`: the same for `τ` that is `C^1` at `z₀`.
 * `Asymptotics.IsBigO.exists_holderOnWith_ball`: conversely, such an estimate gives a Hölder bound
   on a ball around `z₀`.
 -/
@@ -93,18 +92,6 @@ theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith {X Y G : Type*
   refine (hH.dist_le ha.1.2 ha.2.2).trans ?_
   gcongr
   exact hτ.dist_le_mul _ ha.1.1 _ ha.2.1
-
-/-- A map `ψ` that is `α`-Hölder on a set `K`, composed with a map `τ` that is `C^1` at `z₀` and
-maps a neighbourhood of `z₀` into `K`, has differences `O(‖z - w‖ ^ α)` near `(z₀, z₀)`. -/
-theorem HolderOnWith.isBigO_comp_sub_dist_rpow {𝕜 : Type*} [RCLike 𝕜] {E F G : Type*}
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [SeminormedAddCommGroup G] {ψ : F → G} {C α : ℝ≥0} {K : Set F}
-    (hH : HolderOnWith C α ψ K) {τ : E → F} {z₀ : E} (hτ : ContDiffAt 𝕜 1 τ z₀)
-    (hK : ∀ᶠ z in 𝓝 z₀, τ z ∈ K) :
-    (fun a : E × E ↦ ψ (τ a.1) - ψ (τ a.2)) =O[𝓝 z₀ ×ˢ 𝓝 z₀]
-      fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
-  obtain ⟨L, U, hU, hL⟩ := hτ.exists_lipschitzOnWith
-  exact hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hU hL hK
 
 /-- A Hölder bound on an eventual set bounds the differences along the corresponding
 product filter. -/
