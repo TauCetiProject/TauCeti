@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 import Mathlib.Geometry.Manifold.Instances.Real
-import TauCeti.Geometry.Manifold.Diffeomorph.Extend
+import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 
 /-!
 # Sending finitely many points of a manifold to a base point up to based homotopy

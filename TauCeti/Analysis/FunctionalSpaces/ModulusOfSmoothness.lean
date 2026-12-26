@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal

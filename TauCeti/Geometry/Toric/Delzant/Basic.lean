@@ -51,10 +51,12 @@ active (`TauCeti.Toric.exists_mem_extremePoints_activeSet_subset`). In particula
 facet contains a vertex; at that vertex its normal belongs to a lattice basis. Hence every facet
 normal is primitive (`TauCeti.Toric.IsDelzant.isPrimitive`): the facet normals are the primitive
 inward normals.
-When the lattice map is injective, a Delzant polytope also has a point on none of its facets
-(`TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`): with at least two facets, the midpoint of
-the points lying only on one facet each, for two different facets; with a single facet, such a point
-pushed off it.
+A polyhedron with nonzero facet pairings in which each constraint is the only active one at some
+point also has a point on none of its facets
+(`TauCeti.Toric.exists_activeSet_eq_empty_of_irredundant`): with at least two facets, the midpoint
+of the points lying only on one facet each, for two different facets; with a single facet, such a
+point pushed off it. This applies to a Delzant polytope when the lattice map is injective
+(`TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`).
 
 Translating the polytope by `y ∈ V*` changes the support constants to `c j + ⟨y, u j⟩` and keeps
 the normals (`TauCeti.Toric.facetPolyhedron_add`). It preserves the active constraints, hence
@@ -110,8 +112,10 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   the first vector of a lattice basis.
 * `TauCeti.Toric.IsDelzant.facetPairing_ne_zero`: for an injective lattice map, the facet
   pairings of a Delzant polytope are nonzero.
-* `TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`: for an injective lattice map, a Delzant
-  polytope has a point on none of its facets.
+* `TauCeti.Toric.exists_activeSet_eq_empty_of_irredundant`: an irredundant facet polyhedron with
+  nonzero facet pairings has a point on none of its facets;
+  `TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`: so does a Delzant polytope, for an injective
+  lattice map.
 * `TauCeti.Toric.facetPolyhedron_add`, `TauCeti.Toric.isBounded_facetPolyhedron_add`,
   `TauCeti.Toric.exists_activeSet_facetPairing_add_eq_singleton`,
   `TauCeti.Toric.isDelzant_add_iff`: translations.
@@ -425,6 +429,44 @@ theorem exists_mem_extremePoints_mem_activeSet (hc : IsCompact (facetPolyhedron 
   obtain ⟨v, hv, hsub⟩ := exists_mem_extremePoints_activeSet_subset hc hx
   exact ⟨v, hv, hsub hj⟩
 
+/-- **An irredundant polyhedron has a point on none of its facets.** If each constraint is the only
+active one at some point of a facet polyhedron and no facet pairing vanishes, then some point of the
+polyhedron lies on none of its facets (no facet inequality is an equality there). -/
+theorem exists_activeSet_eq_empty_of_irredundant
+    (hirr : ∀ j, ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j})
+    (hu : ∀ j, facetPairing i u j ≠ 0) :
+    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ := by
+  choose x hx hxj using hirr
+  have hslack : ∀ j k, j ≠ k → c j < x k (i (u j)) := fun j k hjk ↦
+    (mem_facetPolyhedron.1 (hx k) j).lt_of_ne fun h ↦ hjk <| by
+      simpa [hxj k] using (mem_activeSet.2 h.symm : j ∈ activeSet (facetPairing i u) c (x k))
+  rcases subsingleton_or_nontrivial ι with hι | hι
+  · obtain hι' | ⟨⟨j⟩⟩ := isEmpty_or_nonempty ι
+    · exact ⟨0, mem_facetPolyhedron.2 isEmptyElim, eq_empty_of_isEmpty _⟩
+    -- With a single facet `j`, move off it in a direction `w` with `⟨w, u j⟩ = 1`.
+    obtain ⟨w, hw⟩ := LinearMap.surjective_iff_ne_zero.2 (hu j) 1
+    rw [facetPairing_apply] at hw
+    have hlt : ∀ k, c k < (x j + w) (i (u k)) := fun k ↦ by
+      obtain rfl := Subsingleton.elim k j
+      have := mem_facetPolyhedron.1 (hx k) k
+      simp only [add_apply, hw]
+      linarith
+    exact ⟨x j + w, mem_facetPolyhedron.2 fun k ↦ (hlt k).le,
+      eq_empty_of_forall_notMem fun k hk ↦ (hlt k).ne' (mem_activeSet.1 hk)⟩
+  -- With at least two facets `a ≠ b`, the midpoint of `x a` and `x b` lies on no facet.
+  obtain ⟨a, b, hab⟩ := exists_pair_ne ι
+  have hlt : ∀ j, c j < ((2 : ℝ)⁻¹ • (x a + x b)) (i (u j)) := fun j ↦ by
+    have h1 := mem_facetPolyhedron.1 (hx a) j
+    have h2 := mem_facetPolyhedron.1 (hx b) j
+    have h3 : c j < x a (i (u j)) ∨ c j < x b (i (u j)) := by
+      by_cases hja : j = a
+      · exact Or.inr (hslack j b (by rw [hja]; exact hab))
+      · exact Or.inl (hslack j a hja)
+    simp only [smul_apply, add_apply, smul_eq_mul]
+    rcases h3 with h3 | h3 <;> linarith
+  exact ⟨_, mem_facetPolyhedron.2 fun j ↦ (hlt j).le,
+    eq_empty_of_forall_notMem fun j hj ↦ (hlt j).ne' (mem_activeSet.1 hj)⟩
+
 namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c)
@@ -474,37 +516,8 @@ theorem facetPairing_ne_zero (hi : Function.Injective i) (j : ι) : facetPairing
 point of a Delzant polytope lies on none of its facets (no facet inequality is an equality
 there). -/
 theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
-    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ := by
-  choose x hx hxj using hΔ.irredundant
-  have hslack : ∀ j k, j ≠ k → c j < x k (i (u j)) := fun j k hjk ↦
-    (mem_facetPolyhedron.1 (hx k) j).lt_of_ne fun h ↦ hjk <| by
-      simpa [hxj k] using (mem_activeSet.2 h.symm : j ∈ activeSet (facetPairing i u) c (x k))
-  rcases subsingleton_or_nontrivial ι with hι | hι
-  · obtain hι' | ⟨⟨j⟩⟩ := isEmpty_or_nonempty ι
-    · exact ⟨0, mem_facetPolyhedron.2 isEmptyElim, eq_empty_of_isEmpty _⟩
-    -- With a single facet `j`, move off it in a direction `w` with `⟨w, u j⟩ = 1`.
-    obtain ⟨w, hw⟩ := LinearMap.surjective_iff_ne_zero.2 (hΔ.facetPairing_ne_zero hi j) 1
-    rw [facetPairing_apply] at hw
-    have hlt : ∀ k, c k < (x j + w) (i (u k)) := fun k ↦ by
-      obtain rfl := Subsingleton.elim k j
-      have := mem_facetPolyhedron.1 (hx k) k
-      simp only [add_apply, hw]
-      linarith
-    exact ⟨x j + w, mem_facetPolyhedron.2 fun k ↦ (hlt k).le,
-      eq_empty_of_forall_notMem fun k hk ↦ (hlt k).ne' (mem_activeSet.1 hk)⟩
-  -- With at least two facets `a ≠ b`, the midpoint of `x a` and `x b` lies on no facet.
-  obtain ⟨a, b, hab⟩ := exists_pair_ne ι
-  have hlt : ∀ j, c j < ((2 : ℝ)⁻¹ • (x a + x b)) (i (u j)) := fun j ↦ by
-    have h1 := mem_facetPolyhedron.1 (hx a) j
-    have h2 := mem_facetPolyhedron.1 (hx b) j
-    have h3 : c j < x a (i (u j)) ∨ c j < x b (i (u j)) := by
-      by_cases hja : j = a
-      · exact Or.inr (hslack j b (by rw [hja]; exact hab))
-      · exact Or.inl (hslack j a hja)
-    simp only [smul_apply, add_apply, smul_eq_mul]
-    rcases h3 with h3 | h3 <;> linarith
-  exact ⟨_, mem_facetPolyhedron.2 fun j ↦ (hlt j).le,
-    eq_empty_of_forall_notMem fun j hj ↦ (hlt j).ne' (mem_activeSet.1 hj)⟩
+    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
+  exists_activeSet_eq_empty_of_irredundant hΔ.irredundant (hΔ.facetPairing_ne_zero hi)
 
 variable [FiniteDimensional ℝ V]
 

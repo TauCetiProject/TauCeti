@@ -54,8 +54,9 @@ identifies the cohomology of `Homₖ(A, N)` with that of the dual of the complex
 `A --(ρ(g) - 𝟙)--> A` (compare `Rep.InfiniteCyclicGroup.groupCohomologyIso₁`).
 
 Two maps of the closed monoidal structure are evaluated here: precomposition with a morphism
-(`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`
-(`Rep.unitNatIso_hom_app_hom_apply`).
+(`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`, which sends `m` to `r ↦ r • m`
+(`Rep.unitNatIso_hom_app_hom_apply`) and whose inverse `MonoidalClosed.unitIsoSelf` evaluates a
+linear map at `1` (`Rep.unitIsoSelf_hom_hom_apply`, with inverse `Rep.unitIsoSelf_inv_hom_apply`).
 -/
 
 public section
@@ -199,6 +200,26 @@ theorem unitNatIso_hom_app_hom_apply (M : Rep.{u} k G) (m : M) (r : k) :
     exact h₂.symm.trans h₁
   change ℓ r = r • m
   rw [← h, ← map_smul, smul_eq_mul, mul_one]
+
+/-- The inverse `A ≅ Homₖ(k, A)` of `MonoidalClosed.unitIsoSelf` sends `a` to `r ↦ r • a`. -/
+-- Match before simplification changes the presentation of the internal-hom carrier.
+@[simp↓]
+theorem unitIsoSelf_inv_hom_apply (A : Rep.{u} k G) (a : A) (r : k) :
+    DFunLike.coe (F := k →ₗ[k] A) ((MonoidalClosed.unitIsoSelf (X := A)).inv.hom a) r = r • a :=
+  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is the component at `A` of
+  -- `MonoidalClosed.unitNatIso.hom`.
+  unitNatIso_hom_app_hom_apply A a r
+
+/-- The isomorphism `Homₖ(k, A) ≅ A` of `MonoidalClosed.unitIsoSelf` evaluates a linear map
+`k →ₗ[k] A` at `1`. -/
+-- Match before simplification changes the presentation of the internal-hom carrier.
+@[simp↓]
+theorem unitIsoSelf_hom_hom_apply (A : Rep.{u} k G) (f : k →ₗ[k] A) :
+    (MonoidalClosed.unitIsoSelf (X := A)).hom.hom f = f 1 := by
+  have h : ((MonoidalClosed.unitIsoSelf (X := A)).inv.hom (f 1) : k →ₗ[k] A) = f :=
+    LinearMap.ext_ring ((unitIsoSelf_inv_hom_apply A (f 1) 1).trans (one_smul _ _))
+  exact (congrArg (fun y ↦ (MonoidalClosed.unitIsoSelf (X := A)).hom.hom y) h).symm.trans
+    (congrArg (fun φ : A ⟶ A ↦ φ.hom (f 1)) (MonoidalClosed.unitIsoSelf (X := A)).inv_hom_id)
 
 /-- The linear map underlying precomposition with a morphism `f : A ⟶ B` of representations is
 `LinearMap.lcomp`. -/

@@ -13,6 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Scha
 import TauCeti.Analysis.CStarAlgebra.Matrix.LinearMap
 import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Duality
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
+import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -26,7 +28,10 @@ for `0 < p`, and `matrixLpGauge p x ^ p = Re tr (x⋆ x)^(p / 2)` in the functio
 `1 / 0 = 0` and `r ^ 0 = 1`. Star invariance holds for all `p`; faithfulness, complex homogeneity,
 operator-norm comparison, and the two-sided ideal bounds hold for `0 < p`; for `1 ≤ p`, agreement
 with `UnitarilyInvariantSeminorm.schatten` gives subadditivity and `matrixLpSeminorm`. At `p = 1`,
-we prove trace-norm duality. Using the column stacking operator `columnEuclideanLM` from
+we prove trace-norm duality. On block matrices, for `0 < p` the gauge of `diag(A, D)` is the `ℓᵖ`
+sum of the gauges of `A` and `D`, and for all `p` the Hermitian dilation `[[0, Aᴴ], [A, 0]]` has
+gauge `2 ^ (1 / p) ‖A‖ₚ`.
+Using the column stacking operator `columnEuclideanLM` from
 `TauCeti.Analysis.CStarAlgebra.Matrix.SquareFunction`, we also establish the Schatten realizations
 (`1 ≤ p`), subadditivity (`1 ≤ p`), homogeneity (`0 < p`), and restriction bounds (`0 < p`) of
 `matrixLpGauge p ∘ columnSquare` and `matrixLpGauge p ∘ rowSquare`, and their trace-pairing duality
@@ -42,6 +47,8 @@ at `p = 1`.
 * `TauCeti.matrixLpGauge_unitary_mul`, `TauCeti.matrixLpGauge_mul_unitary`,
   `TauCeti.matrixLpGauge_le_mul_of_singularValues_le`,
   `TauCeti.matrixLpGauge_le_mul_of_norm_apply_le`
+* `TauCeti.matrixLpGauge_fromBlocks_zero₁₂_zero₂₁_rpow`,
+  `TauCeti.matrixLpGauge_fromBlocks_zero_conjTranspose`
 * `TauCeti.norm_trace_mul_le_norm_mul_matrixLpGauge_one`,
   `TauCeti.exists_norm_le_one_and_trace_mul_eq_matrixLpGauge_one`
 * `TauCeti.matrixLpGauge_columnSquare_eq_schatten`,
@@ -436,6 +443,65 @@ theorem exists_norm_le_one_and_trace_mul_eq_matrixLpGauge_one (x : CStarMatrix n
     exact hQ
 
 end Gauge
+
+section Blocks
+
+open scoped _root_.Matrix
+
+variable {m n : Type*} [Fintype m] [Fintype n]
+
+/-- **The Schatten gauge of a block-diagonal matrix** is the `ℓᵖ` sum of the gauges of its
+blocks: for `0 < p`, `‖diag(A, D)‖ₚᵖ = ‖A‖ₚᵖ + ‖D‖ₚᵖ`. -/
+theorem matrixLpGauge_fromBlocks_zero₁₂_zero₂₁_rpow {p : ℝ≥0} (hp : 0 < p) (A : Matrix m m ℂ)
+    (D : Matrix n n ℂ) :
+    matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 D)) ^ (p : ℝ) =
+      matrixLpGauge p (CStarMatrix.ofMatrix A) ^ (p : ℝ) +
+        matrixLpGauge p (CStarMatrix.ofMatrix D) ^ (p : ℝ) := by
+  classical
+  simp only [matrixLpGauge_rpow_eq_re_trace_cfc hp, CStarMatrix.ofMatrix_symm_mul,
+    CStarMatrix.ofMatrix_symm_star, Equiv.symm_apply_apply]
+  rw [Matrix.fromBlocks_conjTranspose, Matrix.fromBlocks_multiply]
+  simp only [Matrix.conjTranspose_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
+  rw [Matrix.cfc_fromBlocks_zero₁₂_zero₂₁ (Matrix.isHermitian_conjTranspose_mul_self A)
+    (Matrix.isHermitian_conjTranspose_mul_self D), Matrix.trace_fromBlocks, Complex.add_re]
+
+/-- **The Schatten gauge of a Hermitian dilation.** The Hermitian dilation `[[0, Aᴴ], [A, 0]]` of a
+square matrix `A` has Schatten gauge `‖[[0, Aᴴ], [A, 0]]‖ₚ = 2 ^ (1 / p) ‖A‖ₚ`: its singular values
+are those of `A`, each repeated twice. At `p = 0` both sides are `1`. -/
+@[simp] theorem matrixLpGauge_fromBlocks_zero_conjTranspose (p : ℝ≥0) (A : Matrix n n ℂ) :
+    matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0)) =
+      2 ^ (1 / (p : ℝ)) * matrixLpGauge p (CStarMatrix.ofMatrix A) := by
+  classical
+  obtain rfl | hp := eq_zero_or_pos p
+  · simp
+  -- The dilation and `diag(A, Aᴴ)` have the same `x⋆ x`, namely `diag(Aᴴ A, A Aᴴ)`.
+  have hsq : star (CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0)) *
+        CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0) =
+      star (CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 Aᴴ)) *
+        CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 Aᴴ) := by
+    apply CStarMatrix.ofMatrix.symm.injective
+    simp only [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
+      Equiv.symm_apply_apply]
+    rw [(Matrix.isHermitian_fromBlocks_zero_conjTranspose A).eq,
+      Matrix.fromBlocks_zero_conjTranspose_mul_self, Matrix.fromBlocks_conjTranspose,
+      Matrix.fromBlocks_multiply]
+    simp
+  have hK : matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0)) =
+      matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 Aᴴ)) := by
+    rw [matrixLpGauge_def, matrixLpGauge_def, hsq]
+  have hstar : matrixLpGauge p (CStarMatrix.ofMatrix Aᴴ) =
+      matrixLpGauge p (CStarMatrix.ofMatrix A) := by
+    rw [← matrixLpGauge_star p (CStarMatrix.ofMatrix A)]
+    refine congrArg (matrixLpGauge p) (CStarMatrix.ofMatrix.symm.injective ?_)
+    simp [CStarMatrix.ofMatrix_symm_star]
+  have h := matrixLpGauge_fromBlocks_zero₁₂_zero₂₁_rpow hp A Aᴴ
+  rw [hstar, ← two_mul, ← hK] at h
+  have hp' : (p : ℝ) ≠ 0 := by positivity
+  rw [← Real.rpow_rpow_inv (matrixLpGauge_nonneg p _) hp', h,
+    Real.mul_rpow (by norm_num) (Real.rpow_nonneg (matrixLpGauge_nonneg p _) _),
+    Real.rpow_rpow_inv (matrixLpGauge_nonneg p _) hp', one_div]
+
+end Blocks
 
 section ColumnRow
 

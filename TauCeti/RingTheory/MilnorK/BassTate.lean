@@ -246,31 +246,17 @@ theorem exists_ratFuncResidue_eq_and_eq_zero {n : ℕ}
   · rw [← coe_ratFuncTotalResidue_apply, hy, DirectSum.of_eq_same]
   · rw [← coe_ratFuncTotalResidue_apply, hy, DirectSum.of_eq_of_ne _ _ _ hne, ZeroMemClass.coe_zero]
 
-variable (F) in
-/-- The leading-coefficient specialization `λ : K_nᴹ(F(t)) → K_nᴹ(F)` in degree `n`. -/
-private def degreeLeadingCoeffSpecialization (n : ℕ) :
-    degree (RatFunc F) n →ₗ[ℤ] degree F n :=
-  (leadingCoeffSpecialization F).toIntAlgHom.toLinearMap.restrict fun _ hx ↦
-    leadingCoeffSpecialization_mem_degree hx
-
-private theorem coe_degreeLeadingCoeffSpecialization_apply {n : ℕ} (x : degree (RatFunc F) n) :
-    (degreeLeadingCoeffSpecialization F n x : MilnorK F) = leadingCoeffSpecialization F x :=
-  LinearMap.coe_restrict_apply _ x
-
 private theorem bassTate_bijective (n : ℕ) :
     Function.Bijective ((degreeLeadingCoeffSpecialization F (n + 1)).prod
       (ratFuncTotalResidue F n)) := by
-  have hlc (y : degree F (n + 1)) :
-      degreeLeadingCoeffSpecialization F (n + 1) (degreeMap RatFunc.C (n + 1) y) = y :=
-    Subtype.ext (by simp [coe_degreeLeadingCoeffSpecialization_apply])
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun ⟨y, w⟩ ↦ ?_⟩
   · rw [LinearMap.prod_apply, Function.prod_apply, Prod.mk_eq_zero] at hx
     obtain ⟨y, rfl⟩ := (exact_degreeMap_ratFunc_C_ratFuncTotalResidue n x).1 hx.2
-    rw [hlc] at hx
+    rw [degreeLeadingCoeffSpecialization_degreeMap_C] at hx
     rw [hx.1, map_zero]
   · obtain ⟨x, rfl⟩ := ratFuncTotalResidue_surjective n w
     refine ⟨x + degreeMap RatFunc.C (n + 1) (y - degreeLeadingCoeffSpecialization F (n + 1) x), ?_⟩
-    simp [hlc]
+    simp
 
 variable (F) in
 /-- **The Bass–Tate sequence is split exact** (Weibel, Theorem III.7.4): the leading-coefficient

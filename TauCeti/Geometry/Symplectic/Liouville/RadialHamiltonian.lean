@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Liouville.RadialFunction
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -63,9 +62,7 @@ The integral curves of the Hamiltonian vector field of a function `H` with `H = 
 level `c` they are the integral curves of `X_r` run at the constant speed `φ'(c)`. Although
 `X_r` is smooth only on the cylindrical end, its orbits on a level `c > 1` are determined by
 their initial point
-(`IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate`),
-as are the orbits outside `W` of every function smooth there
-(`IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`).
+(`IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate`).
 Since the Liouville flow conjugates `X_r` on different levels, the periods of the closed orbits of
 `X_r` do not depend on the level
 (`IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_liouvilleRadialCoordinate_iff`).
@@ -89,8 +86,6 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
   the Liouville flow preserves `X_r` on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_eq_of_isMIntegralCurve`: the orbits
   of a radial Hamiltonian stay on the levels of `r`.
-* `IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`: the orbits
-  outside `W` of a function smooth outside `W` are determined by their initial point.
 * `IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate`:
   the orbits of `X_r` on a level `c > 1` are determined by their initial point.
 * `TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff`: if `φ'(c) ≠ 0`, the
@@ -319,40 +314,20 @@ theorem liouvilleRadialCoordinate_eq_of_isMIntegralCurve (h : IsLiouvilleComplet
     (fun y hy ↦ hF y hy) (fun _ hy ↦ hφ.differentiableAt (Ioi_mem_nhds hy)) hγ ht₀
     (h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀) t).2
 
-omit [I.Boundaryless] in
-/-- **Uniqueness of Hamiltonian orbits on the cylindrical end.** Let `K` be `C²` at every point
-outside the Liouville domain, such as the radial coordinate or a function of it. Two integral curves
-of the Hamiltonian vector field `X_K` which agree at time `0` agree everywhere, as soon as the first
-stays outside the Liouville domain: `X_K` need not be smooth on `W`, but it is `C¹` along that
-curve, which is all that uniqueness of integral curves uses. -/
-theorem eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem
-    (h : IsLiouvilleCompletion ω α W) {K : M → ℝ} (hK : ∀ y ∉ W, ContMDiffAt I 𝓘(ℝ) 2 K y)
-    {δ δ' : ℝ → M} (hδ : IsMIntegralCurve δ (ω.hamiltonianVectorField K))
-    (hδ' : IsMIntegralCurve δ' (ω.hamiltonianVectorField K)) (hδW : ∀ τ, δ τ ∉ W)
-    (h0 : δ 0 = δ' 0) : δ = δ' := by
-  refine funext fun τ ↦ ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hδ).eqOn_of_isPreconnected
-    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hδ') isPreconnected_univ (mem_univ 0)
-    (fun t _ ↦ ?_) h0) (mem_univ τ)
-  -- `X_K` is `C¹` at `δ t`, read as the field of the constant family `fun _ : ℝ ↦ K`.
-  have hH : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (Function.uncurry fun _ : ℝ ↦ K)
-      ((0 : ℝ), δ t) :=
-    (hK _ (hδW t)).comp ((0 : ℝ), δ t) contMDiffAt_snd
-  exact (h.isNondegenerate.contMDiffAt_hamiltonianVectorField_uncurry (by simp) hH).comp (δ t)
-    (contMDiffAt_const.prodMk contMDiffAt_id)
-
 /-- **Uniqueness of the orbits of the radial field.** Two integral curves of the radial field
 `X_r` which agree at time `0` agree everywhere, as soon as the first stays on a level `c > 1` of
 the radial coordinate. The field `X_r` is smooth only on the cylindrical end, which that level
-lies in (`eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`). -/
+lies in (`TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField`). -/
 theorem eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hc : 1 < c)
     {δ δ' : ℝ → M}
     (hδ : IsMIntegralCurve δ (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)))
     (hδ' : IsMIntegralCurve δ' (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)))
     (hδc : ∀ τ, liouvilleRadialCoordinate Z W (δ τ) = c) (h0 : δ 0 = δ' 0) : δ = δ' :=
-  h.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem
-    (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ hy).of_le (by simp)) hδ hδ'
-    (fun τ ↦ (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 ((hδc τ).symm ▸ hc)) h0
+  h.isNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField
+    (fun τ ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
+      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 ((hδc τ).symm ▸ hc))).of_le (by simp))
+    hδ hδ' h0
 
 /-- **Periodic orbits of radial Hamiltonians.** On a completion, let `F` agree with `φ ∘ r` on
 the region `{r > R}`, `R ≥ 1`, and let `c > R` be a level at which `φ` is differentiable with

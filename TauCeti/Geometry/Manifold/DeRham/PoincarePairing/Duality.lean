@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.MayerVietoris
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.Metrizable
 
 /-!
 # Poincaré duality
@@ -39,6 +40,8 @@ pairing is bijective on it in all complementary degrees:
 ## Main results
 
 * `TauCeti.bijective_poincarePairing`: **Poincaré duality**, `H^k_dR(M) ≃ (H^l_c(M))^*`.
+* `TauCeti.deRhamCohomology.map_subtypeVal_eq_zero_of_forall_poincarePairing_mk_eq_zero`: a class
+  whose pairings with the forms supported in `U` vanish restricts to zero on `U`.
 
 ## References
 
@@ -128,5 +131,32 @@ theorem bijective_poincarePairing (o : Manifold.Orientation I M (Fin (k + l))) :
     fun x ↦ by
       rw [Diffeomorph.coe_ofTop]
       exact o.isOrientationPreservingAt_restrict ⊤ x).mp h
+
+/-- **Classes orthogonal to an open subset restrict to zero.** On an oriented boundaryless
+manifold, a de Rham class whose Poincaré pairing with every compactly supported closed form
+supported in the open subset `U` vanishes restricts to zero on `U`, by Poincaré duality on `U`. -/
+theorem deRhamCohomology.map_subtypeVal_eq_zero_of_forall_poincarePairing_mk_eq_zero
+    (o : Manifold.Orientation I M (Fin (k + l))) {U : Opens M} {x : deRhamCohomology I M k}
+    (hx : ∀ φ : compactlySupportedClosedForms I M l,
+      _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ U →
+        poincarePairing I M o x (compactlySupportedDeRhamCohomology.mk I l φ) = 0) :
+    deRhamCohomology.map ((↑) : U → M) contMDiff_subtypeVal k x = 0 := by
+  have := Manifold.sigmaCompactSpace_opens I U
+  refine (bijective_poincarePairing (o.restrict U)).1 (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I l y
+  rw [← poincarePairing_extendByZeroTop, compactlySupportedDeRhamCohomology.extendByZeroTop_mk,
+    map_zero, LinearMap.zero_apply]
+  -- The extension by zero of `φ`, read on `M`, is supported in `U`.
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  let ψ := compactlySupportedClosedForms.mpullback Φ.symm Φ.symm.contMDiff
+    Φ.symm.toHomeomorph.isProperMap l
+    (compactlySupportedClosedForms.extendByZero (le_top : U ≤ ⊤) l φ)
+  have hψ : ψ.val.val = mpullback I I Φ.symm (RoughForm.extendByZero ⊤ φ.val.val) :=
+    (compactlySupportedClosedForms.coe_coe_mpullback _ _ _ l _).trans
+      (congrArg _ (compactlySupportedClosedForms.coe_extendByZero _ l φ))
+  exact hx ψ ((congrArg (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ)) hψ).trans_subset
+    (RoughForm.tsupport_mpullback_ofTop_symm_extendByZero_subset
+      ((mem_compactlySupportedForms I).mp
+        ((mem_compactlySupportedClosedForms I).mp φ.property).1)))
 
 end TauCeti

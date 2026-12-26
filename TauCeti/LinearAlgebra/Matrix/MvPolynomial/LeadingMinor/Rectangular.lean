@@ -25,7 +25,9 @@ joint Borel weight vector, fixed by both upper unitriangular groups. Its value a
 identity `Matrix.rectangularIdentity m n R` is `1`.
 
 Over a field of characteristic zero these products span the highest weight lines of the Cauchy
-decomposition of the polynomial functions on `m × n` matrices; this file does not prove that.
+decomposition of the polynomial functions on `m × n` matrices: the joint Borel weight space is the
+line spanned by the product (`TauCeti.mem_span_rectangularLeadingMinorProd_iff`), and the product
+lies in the Cauchy summand of its weight (`TauCeti.cauchyHighestMinor_mem_cauchySummand`).
 
 The weight calculation is the leading-minor construction of R. Howe, *Perspectives on
 invariant theory*, Israel Math. Conf. Proc. 8 (1995), §2.1. We use the square weight calculation

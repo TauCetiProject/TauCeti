@@ -68,6 +68,8 @@ to power series too.
   its coefficient has a denominator.
 * `HahnSeries.hasBoundedDenominators_single_of_mem_bot`: over `ℤ`, a monomial with coefficient in
   the prime subfield, such as a rational constant, has bounded denominators.
+* `HahnSeries.HasBoundedDenominators.coeff_mem_bot`: over `ℤ`, a series with bounded denominators
+  has coefficients in the prime subfield.
 * `HahnSeries.HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow`: the root property.
 * `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff`: bounded denominators of a power series,
   read as a Hahn series, in terms of its coefficients.
@@ -203,6 +205,15 @@ theorem hasBoundedDenominators_single_of_mem_bot [PartialOrder Γ] {K : Type*} [
   exact hasBoundedDenominators_single_iff.mpr
     ⟨b, mem_nonZeroDivisors_of_ne_zero fun h0 ↦ hb (by simp [h0]),
       a, by rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, mul_comm, h]⟩
+
+/-- Over a field of characteristic zero, the coefficients of a series with bounded denominators over
+`ℤ` lie in the prime subfield. -/
+theorem HasBoundedDenominators.coeff_mem_bot [PartialOrder Γ] {K : Type*} [Field K] [CharZero K]
+    {x : K⟦Γ⟧} (hx : x.HasBoundedDenominators ℤ) (g : Γ) : x.coeff g ∈ (⊥ : Subfield K) := by
+  obtain ⟨D, hD, h⟩ := hasBoundedDenominators_int_iff.mp hx
+  obtain ⟨a, ha⟩ := h g
+  rw [eq_div_of_mul_eq (Nat.cast_ne_zero.mpr hD.ne') ((mul_comm _ _).trans ha)]
+  exact div_mem (intCast_mem _ a) (natCast_mem _ D)
 
 section OrderedCancel
 

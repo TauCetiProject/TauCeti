@@ -192,7 +192,7 @@ open CartanDatum
 /-- Simply connected `A₁` (`Y = ℤh`): the character with `σ(h) = -1` changes the sign of `E` and of
 `K = K_h`. So a vector of type-1 weight `k` has the eigenvalue `-q^k` for `K` after twisting. -/
 example (q : K) :
-    let D := rankOne ((2 : ℤ) • (LinearMap.id : Module.Dual ℤ ℤ)) 1 rfl
+    let D := rankOneSimplyConnected
     let σ := zpowersHom ℤˣ (-1)
     signTwist D q σ (e D q ()) = -e D q () ∧
       signTwist D q σ (simpleK D q ()) = -simpleK D q () := by

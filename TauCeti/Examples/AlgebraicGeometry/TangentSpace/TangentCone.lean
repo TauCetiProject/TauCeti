@@ -22,6 +22,8 @@ of `TauCeti.Examples.AlgebraicGeometry.TangentSpace.FormalCurve`.
   `k`-points of the tangent cone of this surface, and of its reduction, are the plane `x = 0`. This
   plane is the curve span. It is not the whole tangent space, so the surface is not curve-spanned at
   the origin.
+* The class of `x` in the associated graded ring of the local ring of this surface at the origin has
+  square zero, because `x ^ 2 = -(x * y * z)`. It is not zero, so the tangent cone is not reduced.
 * This surface is reduced. It is not irreducible, and it is not normal: the functions `x` and
   `x + y * z` have product zero, and neither of them is zero in the local ring at the origin.
 
@@ -118,6 +120,27 @@ theorem mem_tangentConePoints_surface_iff
   rw [mem_tangentConePoints_origin_iff _ (orderAt_surface k), map_add,
     MvPolynomial.homogeneousComponent_eq_self h2, MvPolynomial.homogeneousComponent_of_mem h3]
   simp
+
+/-- The degree-one class of `x` has square zero in the tangent cone because
+`x ^ 2 = -(x * y * z)`. -/
+@[simp]
+theorem ofCotangent_kernelPointDifferential_coord_surface_sq :
+    Ideal.AssociatedGraded.ofCotangent
+      (IsLocalRing.maximalIdeal ((Spec (.of (HypersurfaceRing (surface k)))).presheaf.stalk
+        (surfaceOrigin k).kernelPoint))
+      ((surfaceOrigin k).kernelPointDifferential (coord _ 0)) ^ 2 = 0 := by
+  let g := StructureSheaf.toStalkAlgHom k (.of (HypersurfaceRing (surface k)))
+    (surfaceOrigin k).kernelPoint
+  have hm (i : Fin 3) : g (coord _ i) ∈ IsLocalRing.maximalIdeal _ :=
+    ((surfaceOrigin k).toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff _).mpr (by simp)
+  have hrel : coord (surface k) 0 ^ 2 = -(coord _ 0 * coord _ 1 * coord _ 2) := by
+    linear_combination coord_mul_eq_zero_surface k
+  rw [AlgHom.kernelPointDifferential_apply, Ideal.AssociatedGraded.ofCotangent_toCotangent,
+    Ideal.AssociatedGraded.mk_pow, Ideal.AssociatedGraded.mk_eq_zero_iff]
+  dsimp only
+  simp only [surfaceOrigin, origin, solution_coord, Pi.zero_apply, map_zero, sub_zero]
+  rw [← map_pow, hrel, map_neg, map_mul, map_mul, neg_mem_iff, Nat.mul_one, pow_succ, pow_two]
+  exact Ideal.mul_mem_mul (Ideal.mul_mem_mul (hm 0) (hm 1)) (hm 2)
 
 /-- At the origin of the surface `x ^ 2 + x * y * z = 0` the curve span is the set of `k`-points of
 the tangent cone. -/

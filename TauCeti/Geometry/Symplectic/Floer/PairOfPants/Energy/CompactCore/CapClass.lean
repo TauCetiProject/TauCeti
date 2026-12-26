@@ -192,8 +192,7 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
     (contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd
   -- The perturbed datum `K + δ_p` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsPerturbation H w x +
-    (δs p (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt p (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
+    perturbationOfComponents (δs p) (δt p) w x with hKdef
   have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
       fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x := by
     funext z x

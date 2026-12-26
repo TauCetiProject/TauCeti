@@ -58,6 +58,10 @@ equivalent, it does not depend on the choice of the norm of `V`.
   (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`). Its composites with maps `F`,
   `F'` differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`
   (`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`).
+* `TauCeti.AlmostComplexStructure.map_rotationEquiv_map_rotation_neg_inf`: the rotation `R_c` by a
+  unit vector carries `R_c⁻¹ L₀ ∩ L₁` onto `L₀ ∩ R_c L₁`, so that `R_c⁻¹ L₀` is transverse to `L₁`
+  exactly when `L₀` is transverse to `R_c L₁`
+  (`TauCeti.AlmostComplexStructure.disjoint_map_rotation_neg_iff`).
 * `TauCeti.AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq`: a family of
   structures carried by an invertible linear map `L` from a continuous family, `L ∘ J'(x) =
   J(L x) ∘ L`, is continuous.
@@ -248,6 +252,12 @@ theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
     J.toLinearMap.toContinuousLinearMap.IsInvertible := by
   simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
 
+/-- The inverse of an almost complex structure `J` as a bounded operator is `-J`. -/
+@[simp]
+theorem inverse_toContinuousLinearMap (J : AlmostComplexStructure V) :
+    J.toLinearMap.toContinuousLinearMap.inverse = -J.toLinearMap.toContinuousLinearMap := by
+  refine ContinuousLinearMap.inverse_eq ?_ ?_ <;> ext v <;> simp [J.apply_apply]
+
 /-! ### Rotations by unit vectors -/
 
 /-- The **rotation** `a + b J` of `V` by a vector `c = (a, b)` of the plane, for an almost complex
@@ -324,6 +334,30 @@ theorem rotationEquiv_apply (J : AlmostComplexStructure V) {c : ℝ × ℝ}
 theorem rotationEquiv_symm_apply (J : AlmostComplexStructure V) {c : ℝ × ℝ}
     (hc : c.1 ^ 2 + c.2 ^ 2 = 1) (v : V) : (J.rotationEquiv hc).symm v = (-J).rotation c v :=
   (rfl)
+
+/-- **Rotating subspaces back.** For a unit vector `c`, the rotation `R_c` of `J` carries
+`R_c⁻¹ L₀ ∩ L₁` onto `L₀ ∩ R_c L₁`, where `R_c⁻¹` is the rotation of `-J` by `c`. -/
+theorem map_rotationEquiv_map_rotation_neg_inf (J : AlmostComplexStructure V) {c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 = 1) (L₀ L₁ : Submodule ℝ V) :
+    (L₀.map ((-J).rotation c : V →ₗ[ℝ] V) ⊓ L₁).map
+        (J.rotationEquiv hc).toLinearEquiv.toLinearMap =
+      L₀ ⊓ L₁.map (J.rotation c : V →ₗ[ℝ] V) := by
+  set e := (J.rotationEquiv hc).toLinearEquiv
+  have he : (J.rotation c : V →ₗ[ℝ] V) = e :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_apply hc v).symm
+  have he' : ((-J).rotation c : V →ₗ[ℝ] V) = e.symm :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_symm_apply hc v).symm
+  rw [he, he', Submodule.map_inf _ e.injective, ← Submodule.map_comp]
+  simp
+
+/-- **Rotating transversality back.** For a unit vector `c`, `R_c⁻¹ L₀` is transverse to `L₁`
+exactly when `L₀` is transverse to `R_c L₁`, where `R_c⁻¹` is the rotation of `-J` by `c`. -/
+theorem disjoint_map_rotation_neg_iff (J : AlmostComplexStructure V) {c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 = 1) {L₀ L₁ : Submodule ℝ V} :
+    Disjoint (L₀.map ((-J).rotation c : V →ₗ[ℝ] V)) L₁ ↔
+      Disjoint L₀ (L₁.map (J.rotation c : V →ₗ[ℝ] V)) := by
+  rw [disjoint_iff, disjoint_iff, ← J.map_rotationEquiv_map_rotation_neg_inf hc,
+    Submodule.map_eq_bot_iff]
 
 /-- The rotation of `J` by a unit vector has norm at most `1 + ‖J‖`. -/
 theorem norm_rotation_le (J : AlmostComplexStructure V) {c : ℝ × ℝ}

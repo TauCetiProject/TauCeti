@@ -44,6 +44,7 @@ whose coefficients are the Narayana numbers
   with `k` parts.
 * `TauCeti.sum_range_narayana`, `TauCeti.narayana_symm`: `∑_k N(n, k) = Cₙ` and
   `N(n, k) = N(n, n + 1 - k)` for `n ≥ 1`.
+* `DyckWord.numPeaks_eq_card_filter_range`: the number of peaks, counted by position.
 * `DyckWord.numPeaks_add`, `DyckWord.numPeaks_nest`: the peaks of a concatenation and of a nested
   Dyck word.
 * `TauCeti.card_dyckWord_numPeaks`: the Dyck words of semilength `n` with `k` peaks number
@@ -76,6 +77,13 @@ theorem numPeaks_eq_count_consecutivePairs (p : DyckWord) :
     p.numPeaks = p.toList.consecutivePairs.count (DyckStep.U, DyckStep.D) :=
   -- `List.consecutivePairs l` is an abbreviation for `l.zip l.tail`.
   (rfl)
+
+/-- The number of peaks of a Dyck word is the number of positions `k` with a step `U` at `k` and a
+step `D` at `k + 1`. -/
+theorem numPeaks_eq_card_filter_range (p : DyckWord) :
+    p.numPeaks = #{k ∈ range p.toList.length |
+      p.toList[k]? = some DyckStep.U ∧ p.toList[k + 1]? = some DyckStep.D} := by
+  rw [numPeaks_eq_count_consecutivePairs, List.count_consecutivePairs_eq_card_filter_range]
 
 @[simp]
 theorem numPeaks_zero : numPeaks 0 = 0 := (rfl)

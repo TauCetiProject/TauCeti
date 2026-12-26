@@ -26,6 +26,11 @@ of the residual after subtracting the terms of degrees `d j`, `j < n`. The expan
 degrees `n + 1`, and the `p`-typical expansion coefficients `FormalGroup.Curve.pTypicalCoeff` use
 the degrees `p ^ n`.
 
+Conversely, along a strictly increasing sequence of degrees `d`, every family `t` is the family of
+expansion coefficients of a curve: the infinite formal-group sum `∑^F_{n ≥ 0} tₙ T^(d n)`
+(`FormalGroup.expansionSumAlong`), defined degreewise through the finite partial sums, which
+stabilise below each degree.
+
 The linear expansion coefficient is the linear coefficient of `γ`, but from degree `2` on the
 expansion coefficients depend on `F` and not only on the power series `γ(T)`. On a `p`-typical law,
 `p`-typicality of a curve is read off its expansion (see
@@ -43,6 +48,9 @@ expansion coefficients depend on `F` and not only on the power series `γ(T)`. O
 * `FormalGroup.Curve.forall_coeff_sum_monomialCurve_eq_iff`: uniqueness of the expansion.
 * `FormalGroup.Curve.expansionCoeff_injective`, `FormalGroup.Curve.map_expansionCoeff`.
 * `FormalGroup.Curve.expansionCoeff_monomialCurve`: the expansion of a monomial curve.
+* `FormalGroup.expansionSumAlong`, `FormalGroup.eq_expansionSumAlong_iff`,
+  `FormalGroup.expansionCoeffAlong_expansionSumAlong`: the infinite formal-group sum of monomials
+  along strictly increasing degrees, its characterisation, and its expansion coefficients.
 
 ## References
 
@@ -309,5 +317,91 @@ theorem map_expansionCoeff (φ : R →+* S) (γ : F.Curve) (n : ℕ) :
   exact γ.map_expansionCoeffAlong _ _ φ n
 
 end Curve
+
+/-! ### Infinite formal-group sums of monomials -/
+
+section Sum
+
+variable {R S : Type*} [CommRing R] [CommRing S] (F : FormalGroup R) [F.IsComm] {d : ℕ → ℕ}
+  (hd : ∀ n, d n ≠ 0)
+
+/-- Along a monotone sequence of degrees `d`, the finite formal-group sums
+`∑^F_{j < m} tⱼ T^(d j)` all agree below degree `d n` once `n ≤ m`. -/
+theorem coeff_sum_monomialCurve_of_le (hmono : Monotone d) (t : ℕ → R) {n m k : ℕ}
+    (hnm : n ≤ m) (hk : k < d n) :
+    coeff k (∑ j ∈ range m, F.monomialCurve (d j) (hd j) (t j)).toPowerSeries =
+      coeff k (∑ j ∈ range n, F.monomialCurve (d j) (hd j) (t j)).toPowerSeries := by
+  induction m, hnm using Nat.le_induction with
+  | base => rfl
+  | succ m hnm ih =>
+    rw [sum_range_succ, Curve.coeff_add_eq_left_of_forall_lt_coeff_eq_zero _ _
+      (hk.trans_le (hmono hnm)) fun i hi ↦ ?_, ih]
+    simp [PowerSeries.coeff_X_pow, hi.ne]
+
+/-- The **infinite formal-group sum** `∑^F_{n ≥ 0} tₙ T^(d n)` of monomials in the nonzero
+degrees `d`: its degree-`k` coefficient is that of the finite formal-group sum of the terms with
+`n ≤ k`. When `d` is strictly increasing, it is the unique curve agreeing with
+`∑^F_{j < n} tⱼ T^(d j)` below degree `d n` for every `n`
+(`FormalGroup.eq_expansionSumAlong_iff`), and its expansion coefficients along `d` are `t`
+(`FormalGroup.expansionCoeffAlong_expansionSumAlong`). -/
+noncomputable def expansionSumAlong (t : ℕ → R) : F.Curve where
+  toPowerSeries := PowerSeries.mk fun k ↦
+    coeff k (∑ j ∈ range (k + 1), F.monomialCurve (d j) (hd j) (t j)).toPowerSeries
+  constantCoeff_toPowerSeries := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_mk]
+    exact Curve.coeff_zero_toPowerSeries _
+
+variable {F hd}
+
+/-- Along a strictly increasing sequence of degrees `d`, the infinite formal-group sum
+`∑^F_{j ≥ 0} tⱼ T^(d j)` agrees with `∑^F_{j < n} tⱼ T^(d j)` below degree `d n`. -/
+theorem coeff_expansionSumAlong (hmono : StrictMono d) (t : ℕ → R) {n k : ℕ} (hk : k < d n) :
+    coeff k (F.expansionSumAlong hd t).toPowerSeries =
+      coeff k (∑ j ∈ range n, F.monomialCurve (d j) (hd j) (t j)).toPowerSeries := by
+  have hk' : k < d (k + 1) := (Nat.lt_succ_self k).trans_le (hmono.id_le (k + 1))
+  simp only [expansionSumAlong, PowerSeries.coeff_mk]
+  rcases le_total n (k + 1) with h | h
+  · exact F.coeff_sum_monomialCurve_of_le hd hmono.monotone t h hk
+  · exact (F.coeff_sum_monomialCurve_of_le hd hmono.monotone t h hk').symm
+
+/-- **Characterisation of infinite formal-group sums.** Along a strictly increasing sequence of
+degrees `d`, a curve `γ` is `∑^F_{j ≥ 0} tⱼ T^(d j)` if and only if it agrees with
+`∑^F_{j < n} tⱼ T^(d j)` below degree `d n` for every `n`. -/
+theorem eq_expansionSumAlong_iff (hmono : StrictMono d) (t : ℕ → R) (γ : F.Curve) :
+    γ = F.expansionSumAlong hd t ↔ ∀ n k, k < d n → coeff k γ.toPowerSeries =
+      coeff k (∑ j ∈ range n, F.monomialCurve (d j) (hd j) (t j)).toPowerSeries := by
+  refine ⟨fun h n k hk ↦ h ▸ coeff_expansionSumAlong hmono t hk, fun h ↦ ?_⟩
+  ext k
+  have hk : k < d (k + 1) := (Nat.lt_succ_self k).trans_le (hmono.id_le (k + 1))
+  rw [h _ _ hk, coeff_expansionSumAlong hmono t hk]
+
+/-- Along a strictly increasing sequence of degrees `d`, the expansion coefficients of
+`∑^F_{j ≥ 0} tⱼ T^(d j)` along `d` are `t`. -/
+@[simp]
+theorem expansionCoeffAlong_expansionSumAlong (hmono : StrictMono d) (t : ℕ → R) :
+    (F.expansionSumAlong hd t).expansionCoeffAlong d hd = t :=
+  (Curve.eq_expansionCoeffAlong_of_coeff_eq_coeff_sum hmono fun _ _ hk ↦
+    coeff_expansionSumAlong hmono t hk).symm
+
+/-- Infinite formal-group sums of monomials are injective in their coefficients along a strictly
+increasing sequence of degrees. -/
+theorem expansionSumAlong_injective (hmono : StrictMono d) :
+    Function.Injective (F.expansionSumAlong hd) := fun t t' h ↦ by
+  rw [← expansionCoeffAlong_expansionSumAlong (F := F) (hd := hd) hmono t, h,
+    expansionCoeffAlong_expansionSumAlong hmono]
+
+variable (F hd) in
+/-- Infinite formal-group sums of monomials commute with base change. -/
+@[simp]
+theorem map_expansionSumAlong (φ : R →+* S) (t : ℕ → R) :
+    Curve.map φ (F.expansionSumAlong hd t) = (F.map φ).expansionSumAlong hd (φ ∘ t) := by
+  ext k
+  have h (k : ℕ) : ∑ j ∈ range (k + 1), (F.map φ).monomialCurve (d j) (hd j) ((φ ∘ t) j) =
+      Curve.map φ (∑ j ∈ range (k + 1), F.monomialCurve (d j) (hd j) (t j)) := by
+    simp [map_monomialCurve]
+  simp only [expansionSumAlong, Curve.toPowerSeries_map, PowerSeries.coeff_map,
+    PowerSeries.coeff_mk, h]
+
+end Sum
 
 end FormalGroup

@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.RingTheory.TensorProduct.PolynomialUnits
 
 /-!
