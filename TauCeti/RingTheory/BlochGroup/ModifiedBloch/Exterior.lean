@@ -105,22 +105,24 @@ variable {F K L : Type*} [Field F] [Field K] [Field L]
 
 variable (F) in
 /-- The boundary `d : ℤ[ℙ¹(F)] → ⋀[ℤ]^2 (Additive Fˣ)` sending `[x]` to `x ∧ (1 - x)` for
-`x ∉ {0, 1, ∞}` (`TauCeti.projExteriorBoundary_of_coe_of_ne`) and `[0]`, `[1]`, `[∞]` to zero. On a
-finite point it is the exterior projection of the Bloch boundary of the pre-Bloch symbol
-(`TauCeti.projExteriorBoundary_of_coe`). -/
+`x ∉ {0, 1, ∞}` (`TauCeti.projExteriorBoundary_of_coe_of_ne`) and `[0]`, `[1]`, `[∞]` to zero. It is
+`TauCeti.projAntisymBoundary` followed by the projection `TauCeti.antisymSquare.toExterior`. -/
 noncomputable def projExteriorBoundary :
     FreeAddCommGroup (OnePoint F) →+ ⋀[ℤ]^2 (Additive Fˣ) :=
-  FreeAddCommGroup.lift fun X =>
-    X.elim 0 fun x => toExterior ℤ _ (preBloch.boundary F (preBlochSymbol x))
+  (toExterior ℤ _).toAddMonoidHom.comp (projAntisymBoundary F)
+
+theorem projExteriorBoundary_apply (z : FreeAddCommGroup (OnePoint F)) :
+    projExteriorBoundary F z = toExterior ℤ _ (projAntisymBoundary F z) :=
+  (rfl)
 
 @[simp]
 theorem projExteriorBoundary_of_infty : projExteriorBoundary F (of ∞) = 0 := by
-  simp [projExteriorBoundary]
+  simp [projExteriorBoundary_apply]
 
 theorem projExteriorBoundary_of_coe (x : F) :
     projExteriorBoundary F (of (x : OnePoint F)) =
       toExterior ℤ _ (preBloch.boundary F (preBlochSymbol x)) := by
-  simp [projExteriorBoundary]
+  simp [projExteriorBoundary_apply]
 
 @[simp]
 theorem projExteriorBoundary_of_coe_zero :
@@ -144,17 +146,8 @@ theorem projExteriorBoundary_map (f : F →+* K) (z : FreeAddCommGroup (OnePoint
     projExteriorBoundary K (FreeAddCommGroup.map (OnePoint.map f) z) =
       exteriorPower.map 2 (Units.map (f : F →* K)).toAdditive.toIntLinearMap
         (projExteriorBoundary F z) := by
-  have h : (projExteriorBoundary K).comp (FreeAddCommGroup.map (OnePoint.map f)) =
-      (exteriorPower.map 2
-        (Units.map (f : F →* K)).toAdditive.toIntLinearMap).toAddMonoidHom.comp
-          (projExteriorBoundary F) := by
-    refine FreeAddCommGroup.lift_ext _ _ fun X => ?_
-    induction X using OnePoint.rec with
-    | infty => simp
-    | coe x =>
-      simp [projExteriorBoundary_of_coe, ← antisymSquare.toExterior_map, ← preBloch.boundary_map,
-        preBloch.map_preBlochSymbol_of_isLocalHom]
-  exact congr($h z)
+  rw [projExteriorBoundary_apply, projExteriorBoundary_apply, projAntisymBoundary_map,
+    antisymSquare.toExterior_map]
 
 /-- The boundary of the extended five-term element `ξ(x, 1) = [x] + [x⁻¹] - [1]` is the exterior
 projection `x ∧ (-x)` of the Bloch boundary of the inversion symbol `[x] + [x⁻¹]`. It need not
@@ -168,25 +161,24 @@ theorem projExteriorBoundary_projFiveTerm_one (x : F) :
     preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv]
 
 /-- Every element of the pre-Bloch group is represented in the extended pre-Bloch group by an
-element of `ℤ[ℙ¹(F)]` whose boundary is the exterior projection of its Bloch boundary. -/
+element of `ℤ[ℙ¹(F)]` with the same boundary in the antisymmetric tensor cokernel. -/
 private theorem exists_mk_eq_ofPreBloch (z : preBloch F) :
     ∃ α, extendedPreBloch.mk F α = ofPreBloch F z ∧
-      projExteriorBoundary F α = toExterior ℤ _ (preBloch.boundary F z) := by
+      projAntisymBoundary F α = preBloch.boundary F z := by
   let S : AddSubgroup (preBloch F) :=
-    ((((extendedPreBloch.mk F).prod (projExteriorBoundary F)).range).comap
-      ((ofPreBloch F).prod ((toExterior ℤ _).toAddMonoidHom.comp (preBloch.boundary F))))
+    (((extendedPreBloch.mk F).prod (projAntisymBoundary F)).range).comap
+      ((ofPreBloch F).prod (preBloch.boundary F))
   have hS : S = ⊤ := eq_top_of_forall_preBlochSymbol_mem fun x hx =>
-    ⟨of (x : OnePoint F), by
-      simp [projExteriorBoundary_of_coe, (mem_exceptionalUnits_iff_ne.1 hx).1]⟩
+    ⟨of (x : OnePoint F), by simp [(mem_exceptionalUnits_iff_ne.1 hx).1]⟩
   obtain ⟨α, hα⟩ := (AddSubgroup.eq_top_iff' S).1 hS z
   exact ⟨α, congrArg Prod.fst hα, congrArg Prod.snd hα⟩
 
 /-- If `F` has at least three elements, every element of `ℤ[ℙ¹(F)]` represents an element of the
-pre-Bloch group with the same boundary in the exterior square: send `[x]` to `[x]` for `x ≠ 0`,
-`[0]` to the universal torsion class `c` and `[∞]` to `-c`. -/
+pre-Bloch group with the same boundary in the antisymmetric tensor cokernel: send `[x]` to `[x]` for
+`x ≠ 0`, `[0]` to the universal torsion class `c` and `[∞]` to `-c`. -/
 private theorem exists_ofPreBloch_eq_mk (hF : 3 ≤ ENat.card F) (α : FreeAddCommGroup (OnePoint F)) :
     ∃ z, ofPreBloch F z = extendedPreBloch.mk F α ∧
-      toExterior ℤ _ (preBloch.boundary F z) = projExteriorBoundary F α := by
+      preBloch.boundary F z = projAntisymBoundary F α := by
   have hc : preBloch.boundary F (blochC F) = 0 := mem_blochGroup.1 blochC_mem_blochGroup
   induction α using FreeAddCommGroup.induction_on with
   | zero => exact ⟨0, by simp⟩
@@ -196,7 +188,7 @@ private theorem exists_ofPreBloch_eq_mk (hF : 3 ≤ ENat.card F) (α : FreeAddCo
     | coe x =>
       rcases eq_or_ne x 0 with rfl | hx
       · exact ⟨blochC F, by simp [extendedPreBloch.ofPreBloch_blochC hF, hc]⟩
-      · exact ⟨preBlochSymbol x, by simp [hx, projExteriorBoundary_of_coe]⟩
+      · exact ⟨preBlochSymbol x, by simp [hx]⟩
   | neg X hX =>
     obtain ⟨z, hz, hz'⟩ := hX
     exact ⟨-z, by simp only [map_neg, hz, hz', and_self]⟩
@@ -251,7 +243,8 @@ theorem ofPreBloch_mem_projExteriorBlochGroup {z : preBloch F} (hz : z ∈ exter
     ofPreBloch F z ∈ projExteriorBlochGroup F := by
   obtain ⟨α, hα, hα'⟩ := exists_mk_eq_ofPreBloch z
   rw [← hα]
-  exact mk_mem_projExteriorBlochGroup (hα'.trans (mem_exteriorBlochGroup.1 hz))
+  exact mk_mem_projExteriorBlochGroup (by
+    rw [projExteriorBoundary_apply, hα', mem_exteriorBlochGroup.1 hz])
 
 /-- If `F` has at least three elements, the projective exterior Bloch group is the image of the
 exterior Bloch group. Over `𝔽₂` the latter is zero, but the former is not. -/
@@ -261,7 +254,7 @@ theorem map_ofPreBloch_exteriorBlochGroup (hF : 3 ≤ ENat.card F) :
     fun w hw => ?_
   obtain ⟨α, hα, rfl⟩ := mem_projExteriorBlochGroup.1 hw
   obtain ⟨z, hz, hz'⟩ := exists_ofPreBloch_eq_mk hF α
-  exact ⟨z, mem_exteriorBlochGroup.2 (hz'.trans hα), hz⟩
+  exact ⟨z, mem_exteriorBlochGroup.2 (by rw [hz', ← projExteriorBoundary_apply, hα]), hz⟩
 
 namespace projExteriorBlochGroup
 
