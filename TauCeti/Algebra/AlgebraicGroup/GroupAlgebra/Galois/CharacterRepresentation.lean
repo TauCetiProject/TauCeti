@@ -45,9 +45,8 @@ noncomputable def geometricCharacterRepresentationDescendedIso
         Field.absoluteGaloisGroup k →* Gal(L/k))) :=
   let e : CommHopfAlgCat.additiveCharacterGroup
       (_root_.CommHopfAlgCat.of k (groupAlgebraInvariants ρ)) ≃ₗ[ℤ] V :=
-    ((groupAlgebraInvariantsGeometricCharacterEquiv
-      (K := AlgebraicClosure k) ρ).toAdditive.trans
-        (AddEquiv.additiveMultiplicative V)).toIntLinearEquiv
+    (groupAlgebraInvariantsGeometricCharacterEquiv
+      (K := AlgebraicClosure k) ρ).toAdditiveLeft.toIntLinearEquiv
   Rep.mkIso <| Representation.Equiv.mk e fun σ ↦ by
     ext x
     -- `e` sends an additive character to the exponent of the underlying multiplicative character.
