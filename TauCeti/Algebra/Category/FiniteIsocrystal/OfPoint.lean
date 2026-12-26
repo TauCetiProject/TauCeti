@@ -60,8 +60,10 @@ noncomputable abbrev ofPoint : FGComoduleCat.{u, v, w} E H ⥤ FiniteIsocrystal.
     (Comodule.semilinearEndOfPoint_bijective σ b)
   map f := ofHom (f.hom.toLinearMap.baseChange L)
     (Comodule.baseChange_semilinearEndOfPoint (σ : L →ₐ[E] L) f.hom b)
-  map_id _ := hom_ext LinearMap.baseChange_id
-  map_comp _ _ := hom_ext (LinearMap.baseChange_comp _ _)
+  map_id _ := hom_ext (by
+    simp only [hom_id, FGComoduleCat.toLinearMap_id, LinearMap.baseChange_id])
+  map_comp _ _ := hom_ext (by
+    simp only [hom_comp, FGComoduleCat.toLinearMap_comp, LinearMap.baseChange_comp])
 
 variable {σ b}
 
@@ -75,6 +77,8 @@ theorem ofPoint_obj_frobenius (M : FGComoduleCat.{u, v, w} E H) :
 theorem ofPoint_obj_frobenius_tmul (M : FGComoduleCat.{u, v, w} E H) (a : L) (m : M) :
     ((ofPoint σ b).obj M).frobenius (a ⊗ₜ[E] m) =
       Comodule.endOfPoint M b.ofConv (σ a ⊗ₜ[E] m) :=
+  -- By definition the Frobenius is `semilinearEndOfPoint`; `rw [ofPoint_obj_frobenius]` is
+  -- ill-typed here, because the type of the map mentions the object.
   Comodule.semilinearEndOfPoint_tmul (σ : L →ₐ[E] L) b a m
 
 /-- The functor of a point is extension of scalars on linear maps. -/
@@ -104,9 +108,7 @@ private noncomputable def ofPointεIso :
       have hr (c : L) : (AlgebraTensorModule.rid E L L).symm c = c ⊗ₜ[E] (1 : E) :=
         AlgebraTensorModule.rid_symm_apply ..
       rw [tensorUnit_frobenius_apply]
-      refine (hr (σ a)).trans ?_
-      rw [hr, ofPoint_obj_frobenius_tmul, h]
-      exact (LinearMap.id_apply _).symm
+      rw [hr, hr, ofPoint_obj_frobenius_tmul, h, LinearMap.id_apply]
 
 private theorem hom_hom_ofPointεIso :
     (ofPointεIso σ b : _ ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H))).hom.hom =
@@ -120,6 +122,7 @@ private noncomputable def ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
     (ofPoint σ b).obj M ⊗ (ofPoint σ b).obj N ≅ (ofPoint σ b).obj (M ⊗ N) :=
   isoMk (D := (ofPoint σ b).obj M ⊗ (ofPoint σ b).obj N) (D' := (ofPoint σ b).obj (M ⊗ N))
     (AlgebraTensorModule.distribBaseChange E L M N).symm
+    -- By definition the Frobenius of a tensor product of isocrystals is `TensorProduct.map`.
     (Comodule.distribBaseChange_symm_map_semilinearEndOfPoint (σ : L →ₐ[E] L) b)
 
 private theorem hom_hom_ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
@@ -136,18 +139,22 @@ private noncomputable def ofPointCoreMonoidal :
   μIso_hom_natural_left f N := hom_ext (by
     rw [← MonoidalCategory.tensorHom_id f N]
     simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso,
-      FGComoduleCat.tensorHom_toLinearMap, LinearMap.rTensor_def]
+      FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id, LinearMap.rTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       f.hom.toLinearMap (LinearMap.id (R := E) (M := N))
     rw [LinearMap.baseChange_id] at h
+    -- `ofPoint_map_hom` does not rewrite under the whiskering; `h` matches the goal because the
+    -- map of `ofPoint` on `f` is by definition `f.hom.toLinearMap.baseChange L`.
     exact h)
   μIso_hom_natural_right M f := hom_ext (by
     rw [← MonoidalCategory.id_tensorHom M f]
     simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso,
-      FGComoduleCat.tensorHom_toLinearMap, LinearMap.lTensor_def]
+      FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id, LinearMap.lTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       (LinearMap.id (R := E) (M := M)) f.hom.toLinearMap
     rw [LinearMap.baseChange_id] at h
+    -- `ofPoint_map_hom` does not rewrite under the whiskering; `h` matches the goal because the
+    -- map of `ofPoint` on `f` is by definition `f.hom.toLinearMap.baseChange L`.
     exact h)
   associativity M N P := hom_ext (by
     simp only [hom_comp, hom_whiskerRight, hom_whiskerLeft, hom_hom_ofPointμIso, hom_hom_associator,
@@ -181,6 +188,9 @@ variable (σ b) in
 noncomputable instance instMonoidalOfPoint :
     (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _).Monoidal :=
   (ofPointCoreMonoidal σ b).toMonoidal
+
+-- `μ`, `ε`, `δ` and `η` of `CoreMonoidal.toMonoidal` are by definition the homs and inverses of
+-- `μIso` and `εIso`; the four lemmas below rely on this.
 
 /-- The tensor comparison of the functor of a point is that of extension of scalars. -/
 @[simp]
