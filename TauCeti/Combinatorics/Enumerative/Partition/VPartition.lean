@@ -63,6 +63,13 @@ Equivalently `∑ v(n) qⁿ = θ(q) P(q)²`, where `P` is the partition series a
   2012, Section 2.5, (2.26)--(2.29) and Proposition 2.5.1.
 * F. C. Auluck, *On some new types of partitions associated with generalized Ferrers graphs*,
   Proc. Cambridge Philos. Soc. 47 (1951), 679--686.
+* C. Defant, the Axiom formalization of Stanley's *Enumerative Combinatorics* in Lean 4,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0:
+  `EnumerativeCombinatorics/Partition/UnimodalSequence.lean`, with `DoublePartition.lean` and
+  `GammaFiber.lean` in the same directory, also proves Proposition 2.5.1 by this sieve, for
+  partitions as multisets and series over `ℚ`. Here the partitions are Young diagrams, and the
+  series have coefficients in any commutative ring.
 -/
 
 public section
