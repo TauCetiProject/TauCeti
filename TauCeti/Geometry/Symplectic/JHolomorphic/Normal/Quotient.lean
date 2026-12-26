@@ -384,11 +384,8 @@ theorem normalCauchyRiemannSmoothL_eq_zero_iff (hf : IsPseudoholomorphic j J f) 
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   intro ν
-  refine ⟨fun h ↦ funext fun x ↦ ?_, fun h ↦ Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
-  · rw [← normalCauchyRiemannSmoothL_apply G f hn hdim hJ hf ν x, h, ZeroMemClass.coe_zero,
-      ContMDiffSection.coe_zero, Pi.zero_apply]
-  · rw [normalCauchyRiemannSmoothL_apply, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero,
-      Pi.zero_apply]
+  rw [normalCauchyRiemannSmoothL_def]
+  exact IsRealCauchyRiemannOperator.smoothL_eq_zero_iff _ _ ν
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in

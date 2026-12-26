@@ -30,9 +30,9 @@ vertical maps of a morphism of short exact sequences
 
 on smooth sections. This file reads off from this diagram the regularity of `f` with the complex
 structure of its domain fixed, the setting of the moduli spaces of parametrized spheres. The kernel
-row holds for `X` of any dimension; the results on automatic regularity and on evaluation assume
-that `S` is closed and connected and that `X` has real dimension four, so that `N` is a line bundle,
-of degree `d = c₁(N)[S]`.
+row and the reduction of surjectivity to the normal operator hold for `X` of any dimension; the
+results on automatic regularity and on evaluation assume that `S` is closed and connected and that
+`X` has real dimension four, so that `N` is a line bundle, of degree `d = c₁(N)[S]`.
 
 * **The kernel row.** A solution `ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a
   holomorphic vector field `a` on `S`
@@ -41,6 +41,9 @@ of degree `d = c₁(N)[S]`.
   every solution of `D_N ν = 0` is the normal class of a solution of `D_f ξ = 0`
   (`TauCeti.SmoothEmbedding.exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq`): the
   connecting map of the snake lemma lands in the cokernel of `∂bar`, which vanishes.
+* **Reduction to the normal operator.** When `S` is closed and connected with `χ(S) > 0`, `D_f` is
+  onto if and only if `D_N` is, by the four lemma, since `∂bar` is onto on `TS`
+  (`TauCeti.SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_iff`).
 * **Automatic regularity.** If `χ(S) > 0` and `d + χ(S) > 0`, that is `d ≥ -1` on the sphere, then
   `D_f` is onto for every `J`, on smooth sections
   (`TauCeti.SmoothEmbedding.`
@@ -48,8 +51,7 @@ of degree `d = c₁(N)[S]`.
   operator `W^{1,p} → Lᵖ`, `1 < p < ∞`
   (`TauCeti.SmoothEmbedding.`
   `sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos`),
-  by the four lemma, since `∂bar` and `D_N` are both onto. Its kernel then has real dimension
-  `4 χ(S) + 2 d`, which is its index
+  since `D_N` is onto. Its kernel then has real dimension `4 χ(S) + 2 d`, which is its index
   (`TauCeti.SmoothEmbedding.`
   `finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_evalFundamentalClass_add_eulerChar_pos`): `6`
   dimensions of holomorphic vector fields on the sphere and `2 (d + 1)` of normal deformations.
@@ -147,7 +149,9 @@ theorem exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero
 
 end Kernel
 
-section KernelLift
+/-! ### Lifting normal deformations and regularity of the normal operator -/
+
+section NormalReduction
 
 variable {V P H' X : Type*} {S : Type}
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -220,7 +224,38 @@ theorem exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq (hχ : 0 < 
   obtain ⟨⟨ξ, hξ⟩, h⟩ := (hδ ⟨ν, hν⟩).1 (Subsingleton.elim _ _)
   exact ⟨ξ, hξ, congrArg Subtype.val h⟩
 
-end KernelLift
+/-- **Regularity is regularity in the normal direction.** For a pseudoholomorphic embedding `f` of a
+closed connected Riemann surface `S` with `χ(S) > 0` into an almost complex manifold of any
+dimension, the linearized operator `D_f` is onto on smooth sections if and only if the normal
+operator `D_N` is. -/
+theorem linearizedCauchyRiemannSmoothL_surjective_iff (hχ : 0 < eulerChar S) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) ↔
+      Surjective (f.normalCauchyRiemannSmoothL G hn hdim hJ hf) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  have hcomm := f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ
+    hf
+  have hq := f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · -- `D_N ∘ [·] = [·] ∘ D_f` is onto, hence so is `D_N`.
+    have hcomp := hq.comp h
+    rw [← LinearMap.coe_comp, hcomm, LinearMap.coe_comp] at hcomp
+    exact hcomp.of_comp
+  · -- The four lemma, with zero modules on the right.
+    exact LinearMap.surjective_of_surjective_of_surjective_of_injective _ _ (0 : _ →ₗ[ℝ] Unit) _ _
+      (0 : _ →ₗ[ℝ] Unit) _ _ _ (0 : Unit →ₗ[ℝ] Unit)
+      (differentialZeroOneSectionsMap_comp_dbarSmoothL G' hf) hcomm (by ext)
+      ((LinearMap.exact_zero_iff_surjective _ _).2
+        (f.normalClassSection_clmApplyLinearMap_surjective G G' J hn hdim hJ))
+      (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
+      ((LinearMap.exact_zero_iff_surjective _ _).2 hq)
+      (dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos hχ) hN (injective_of_subsingleton _)
+
+end NormalReduction
 
 /-! ### Closed curves in four-manifolds -/
 
@@ -281,20 +316,10 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_evalFundamentalClass_add_eu
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   -- `D_N` is onto, since the operator with moving domain is.
-  have hN := (f.movingDomainLinearization_surjective_iff ℂ G' hn hdim hJ hf).1
-    (f.movingDomainLinearization_surjective_of_evalFundamentalClass_add_eulerChar_pos G' hn hdim
-      hJ hf hpos)
-  -- The four lemma, with zero modules on the right.
-  refine LinearMap.surjective_of_surjective_of_surjective_of_injective _ _ (0 : _ →ₗ[ℝ] Unit) _ _
-    (0 : _ →ₗ[ℝ] Unit) _ _ _ (0 : Unit →ₗ[ℝ] Unit)
-    (differentialZeroOneSectionsMap_comp_dbarSmoothL G' hf)
-    (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL ℂ G' hn hdim hJ hf)
-    (by ext) ((LinearMap.exact_zero_iff_surjective _ _).2
-      (f.normalClassSection_clmApplyLinearMap_surjective ℂ G' J hn hdim hJ))
-    (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap ℂ G' hn hdim hJ hf)
-    ((LinearMap.exact_zero_iff_surjective _ _).2
-      (f.normalClassZeroOneSectionsMap_surjective ℂ G' hn hdim hJ))
-    (dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos hχ) hN (injective_of_subsingleton _)
+  exact (f.linearizedCauchyRiemannSmoothL_surjective_iff ℂ G' hn hdim hJ hf hχ).2 <|
+    (f.movingDomainLinearization_surjective_iff ℂ G' hn hdim hJ hf).1 <|
+      f.movingDomainLinearization_surjective_of_evalFundamentalClass_add_eulerChar_pos G' hn hdim
+        hJ hf hpos
 
 /-- **Automatic regularity in Sobolev spaces.** Let `f` be a pseudoholomorphic embedding of a closed
 connected Riemann surface `S` with `χ(S) > 0`, a sphere, with complex normal line bundle `N`. If
