@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
@@ -52,6 +53,8 @@ information used by the polynomial method.
   `TauCeti.exactDegree_eq_zero_iff`: the degree is attained, is at most the number of variables,
   and vanishes exactly on constant functions.
 * `TauCeti.exactDegree_not`: negating a Boolean function does not change its degree.
+* `TauCeti.exactDegree_comp_le`: a substitution given on the cube by polynomials of degree at
+  most `1` does not raise the degree.
 
 ## References
 
@@ -277,5 +280,22 @@ theorem exactDegree_not (f : (ι → Bool) → Bool) : exactDegree (fun x ↦ !f
     fun d ⟨p, hp, h⟩ ↦ ⟨1 - p, (totalDegree_sub _ _).trans (by simpa using hp), h.one_sub⟩
   refine congrArg sInf (Set.Subset.antisymm ?_ (key f))
   simpa using key fun x ↦ !f x
+
+/-- Substituting for each variable of `f` a function that a real polynomial of total degree at most
+`1` represents on the cube does not raise the degree. For example each variable of `f` may be
+replaced by a constant, by a variable or by the negation of a variable. -/
+theorem exactDegree_comp_le [Finite ι] {κ : Type*} (f : (ι → Bool) → Bool)
+    {φ : (κ → Bool) → ι → Bool}
+    (hφ : ∀ i, ∃ q : MvPolynomial κ ℝ, q.totalDegree ≤ 1 ∧ ExactlyRepresents q fun y ↦ φ y i) :
+    exactDegree (fun y ↦ f (φ y)) ≤ exactDegree f := by
+  obtain ⟨p, hp, hpf⟩ := exists_totalDegree_eq_exactDegree f
+  choose q hq hqφ using hφ
+  have hrep : ExactlyRepresents (aeval q p) fun y ↦ f (φ y) := exactlyRepresents_iff.2 fun y ↦ by
+    have hbit : (fun i ↦ eval (bit y) (q i)) = bit (φ y) :=
+      funext fun i ↦ ((hqφ i).eval_bit y).trans (bit_def _ i).symm
+    rw [← hpf.eval_bit, ← hbit, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
+  calc exactDegree (fun y ↦ f (φ y)) ≤ (aeval q p).totalDegree := exactDegree_le_totalDegree hrep
+    _ ≤ p.totalDegree * 1 := totalDegree_aeval_le p fun i _ ↦ hq i
+    _ = exactDegree f := by rw [mul_one, hp]
 
 end TauCeti
