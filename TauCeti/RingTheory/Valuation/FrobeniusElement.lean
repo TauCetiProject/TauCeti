@@ -77,13 +77,12 @@ theorem exists_le_one_and_residue_eq_frobeniusAlgHom {F : Type*} [Field F] [Fint
     [Algebra F (ResidueField v.valuationSubring)] {τ : L → L}
     (hτ : ∀ x, v x ≤ 1 → v (τ x - x ^ Fintype.card F) < 1) (x : L) (hx : v x ≤ 1) :
     ∃ hτx : v (τ x) ≤ 1,
-      Algebra.ofId _ (ResidueField v.valuationSubring)
+      AlgHom.id F (ResidueField v.valuationSubring)
           (residue v.valuationSubring ⟨τ x, (v.mem_valuationSubring_iff _).mpr hτx⟩) =
-        FiniteField.frobeniusAlgHom F _ (Algebra.ofId _ (ResidueField v.valuationSubring)
+        FiniteField.frobeniusAlgHom F _ (AlgHom.id F (ResidueField v.valuationSubring)
           (residue v.valuationSubring ⟨x, (v.mem_valuationSubring_iff x).mpr hx⟩)) := by
   obtain ⟨hτx, h⟩ := v.exists_le_one_and_residue_eq_pow hτ hx
-  exact ⟨hτx, by simpa only [Algebra.ofId_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    FiniteField.frobeniusAlgHom_apply] using h⟩
+  exact ⟨hτx, by simpa only [AlgHom.id_apply, FiniteField.frobeniusAlgHom_apply] using h⟩
 
 /-- **A ring endomorphism raising residues to a positive power keeps a pole a pole.** If
 `v (τ x - x ^ q) < 1` for every `x` in the valuation ring of `v`, with `q ≠ 0`, then `1 < v x`

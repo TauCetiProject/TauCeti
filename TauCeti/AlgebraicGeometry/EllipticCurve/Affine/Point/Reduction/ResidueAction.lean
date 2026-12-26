@@ -52,11 +52,9 @@ variable {K L Γ₀ : Type*} [Field K] [Field L] [Algebra K L] [LinearOrderedCom
   (v : Valuation L Γ₀) {W : WeierstrassCurve K} [IsIntegral v.valuationSubring (W⁄L)]
   [DecidableEq L] [DecidableEq (ResidueField v.valuationSubring)]
 
-variable {R S Ω : Type*} [CommRing R] [CommRing S] [Field Ω] [Algebra R S]
-  [Algebra R (ResidueField v.valuationSubring)] [Algebra S (ResidueField v.valuationSubring)]
-  [IsScalarTower R S (ResidueField v.valuationSubring)] [Algebra R Ω] [Algebra S Ω]
-  [IsScalarTower R S Ω] [DecidableEq Ω] {C : WeierstrassCurve R}
-  {ψ : ResidueField v.valuationSubring →ₐ[S] Ω} {σ : Ω →ₐ[R] Ω}
+variable {R Ω : Type*} [CommRing R] [Field Ω] [Algebra R (ResidueField v.valuationSubring)]
+  [Algebra R Ω] [DecidableEq Ω] {C : WeierstrassCurve R}
+  {ψ : ResidueField v.valuationSubring →ₐ[R] Ω} {σ : Ω →ₐ[R] Ω}
 
 omit [DecidableEq (ResidueField v.valuationSubring)] [DecidableEq Ω] in
 /-- **An endomorphism acting on residues preserves nonsingular reduction.** Let the reduced curve

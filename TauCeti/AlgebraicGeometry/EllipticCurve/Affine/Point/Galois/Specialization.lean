@@ -49,6 +49,8 @@ discrete valuation ring of functions regular at `t` and the polynomial `p`.
 
 * J.-P. Serre, *Topics in Galois Theory*, Jones and Bartlett 1992, §3.3.
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VII.3.1.
+* N. Freitas, B. V. Le Hung and S. Siksek, *Elliptic curves over real quadratic fields are
+  modular*, Invent. Math. 201 (2015), Lemma 6.1 and its proof.
 -/
 
 public section
@@ -60,14 +62,14 @@ namespace WeierstrassCurve
 variable {K : Type*} [Field K] (W : WeierstrassCurve (RatFunc K)) [W.IsElliptic] {Ω : Type*}
   [Field Ω] [Algebra K Ω] [IsAlgClosure K Ω] {n : ℕ}
 
-open scoped Classical in
 /-- **The mod `n` Galois image survives specialization.** Let `W` be an elliptic curve over `K(T)`
 and let `n` be invertible in `K`. There are an irreducible separable `g ∈ K(T)[Y]` and a finite set
 `A ⊆ K` such that at every `t` in the Hilbert set of `g` outside `A`, `W` is integral at `T = t`
 with integral model whose specialization `W_t` is elliptic, and some `ZMod n`-linear isomorphism
 `e : W(K(T)(W[n]))[n] ≃ W_t(Ω)[n]` conjugates the image of `Gal(K(T)(W[n])/K(T))` onto the image
 of `Gal(Ω/K)`, for `Ω` an algebraic closure of `K`. -/
-theorem exists_hilbertSet_diff_subset_range_torsionGaloisRepresentation_eq (hn : (n : K) ≠ 0) :
+theorem exists_hilbertSet_diff_subset_range_torsionGaloisRepresentation_eq [DecidableEq Ω]
+    [hdec : DecidableEq (W.divisionField n)] (hn : (n : K) ≠ 0) :
     ∃ (g : (RatFunc K)[X]) (A : Set K), Irreducible g ∧ g.Separable ∧ A.Finite ∧
       hilbertSet {g} \ A ⊆ {t | ∃ _ : IsIntegral (regularSubring t) W,
         ((integralModel (regularSubring t) W).map (regularEval t)).IsElliptic ∧
@@ -103,7 +105,8 @@ theorem exists_hilbertSet_diff_subset_range_torsionGaloisRepresentation_eq (hn :
       natCard_gal_minpoly_eq_finrank α hα, IsGalois.card_aut_eq_finrank]
   obtain ⟨e, he⟩ := exists_linearEquiv_range_torsionGaloisRepresentation_eq (Ω := Ω)
     (regularEval_surjective t) hπ hn
-    (natCard_torsionBy_of_divisionField_le hn0 le_rfl)
+    -- the count of torsion points is stated with the classical decidable equality
+    (by rw [Subsingleton.elim hdec]; exact natCard_torsionBy_of_divisionField_le hn0 le_rfl)
     (monic_of_injective Subtype.val_injective (hq ▸ minpoly.monic hαi))
     (by rw [Algebra.algebraMap_ofSubring, hq]; exact IsSplittingField.splits _ _) hcard
   exact ⟨_, hE, e, he⟩
@@ -116,14 +119,14 @@ open WeierstrassCurve
 
 variable {K : Type*} [Field K] {Ω : Type*} [Field Ω] [Algebra K Ω] [IsAlgClosure K Ω]
 
-open scoped Classical in
 /-- **The mod `n` Galois image survives specialization at infinitely many parameters.** Over a
 Hilbertian field `K`, an elliptic curve `W` over `K(T)` with `n` invertible in `K` has, for
 infinitely many `t ∈ K`, an integral model at `T = t` whose specialization `W_t` is elliptic, such
 that some `ZMod n`-linear isomorphism `W(K(T)(W[n]))[n] ≃ W_t(Ω)[n]` conjugates the image of
 `Gal(K(T)(W[n])/K(T))` onto the image of `Gal(Ω/K)`, for `Ω` an algebraic closure of `K`. -/
-theorem infinite_setOf_range_torsionGaloisRepresentation_eq (hK : IsHilbertian K)
-    (W : WeierstrassCurve (RatFunc K)) [W.IsElliptic] {n : ℕ} (hn : (n : K) ≠ 0) :
+theorem infinite_setOf_range_torsionGaloisRepresentation_eq [DecidableEq Ω] (hK : IsHilbertian K)
+    (W : WeierstrassCurve (RatFunc K)) [W.IsElliptic] {n : ℕ} [DecidableEq (W.divisionField n)]
+    (hn : (n : K) ≠ 0) :
     {t : K | ∃ _ : IsIntegral (regularSubring t) W,
       ((integralModel (regularSubring t) W).map (regularEval t)).IsElliptic ∧
       ∃ e : AddSubgroup.torsionBy (W⁄(W.divisionField n)).toAffine.Point (n : ℤ) ≃ₗ[ZMod n]

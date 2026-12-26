@@ -123,7 +123,10 @@ theorem cast_nonsingularReductionHom_map_eq_map_frobeniusAlgHom
       map (FiniteField.frobeniusAlgHom F _)
         (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC
           ((W⁄L).toAffine.nonsingularReductionHom v P)) := by
-  simpa only [map_id] using map_cast_nonsingularReductionHom_map_of_residue v hC
+  have hid (Q : (C⁄(ResidueField v.valuationSubring)).toAffine.Point) :
+      map (AlgHom.id F (ResidueField v.valuationSubring)) Q = Q :=
+    (map_eq_self_iff _ Q).mpr (by simp)
+  simpa only [hid] using map_cast_nonsingularReductionHom_map_of_residue v hC
     (v.exists_le_one_and_residue_eq_frobeniusAlgHom hτ) P
 
 /-- **Reduction carries a Frobenius element to the `q`-power map**, at good reduction. Let `W` have
@@ -141,8 +144,8 @@ theorem cast_reductionHom_map_eq_map_frobeniusAlgHom
     AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC (reductionHom v (map τ P)) =
       map (FiniteField.frobeniusAlgHom F _)
         (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC (reductionHom v P)) := by
-  simpa only [map_id] using map_cast_reductionHom_map_of_residue v hC
-    (v.exists_le_one_and_residue_eq_frobeniusAlgHom hτ) P
+  rw [reductionHom_apply v P (by simp), reductionHom_apply v _ (by simp)]
+  exact cast_nonsingularReductionHom_map_eq_map_frobeniusAlgHom v hC hτ ⟨P, by simp⟩
 
 end Frobenius
 
