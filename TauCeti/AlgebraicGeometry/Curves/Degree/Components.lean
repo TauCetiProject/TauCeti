@@ -30,7 +30,7 @@ This development is adapted from the QPainleve project
 
 ## References
 
-* [The Stacks Project, Lemma 33.44.15, Tag 0B5Y](https://stacks.math.columbia.edu/tag/0B5Y).
+* [The Stacks Project, Lemma 33.44.17, Tag 0B5Y](https://stacks.math.columbia.edu/tag/0B5Y).
 -/
 
 public section

@@ -56,7 +56,7 @@ the trivial bundle `𝒪_X^r`.
 
 ## References
 
-* [The Stacks Project, Lemma 33.44.8, Tag 0DJ5](https://stacks.math.columbia.edu/tag/0DJ5): the
+* [The Stacks Project, Lemma 33.44.9, Tag 0DJ5](https://stacks.math.columbia.edu/tag/0DJ5): the
   degree of a vector bundle is the degree of its determinant.
 * W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 -/
