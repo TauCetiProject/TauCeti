@@ -26,11 +26,11 @@ the causal past `J⁻_D(p)` of every point `p ∈ D⁺_D({t₀} × S)` whose cau
 
 The proof sweeps through `J⁻_D(p)` in time steps of a fixed length `h`, applying local uniqueness
 on lenses (`TauCeti.QuasilinearSystem.eqOn_lens_periodizedMovingCone`) to a moving cone below
-each point `q` of the causal past of `p` for the slightly wider cone field `(c + ε, w)`. The moving
-cone has the velocity `w(q)` and the speed `c(q) + ε / 4`; by uniform continuity of the cone field
-near `J⁻_D(p)` it dominates the system on its lens, and its base lies in the wider causal past of
-`q`, hence in that of `p`, where the two solutions agree by the previous step. The wider causal past
-is contained in any given neighbourhood of `J⁻_D(p)` once `ε` is small
+each point `q` of the causal past of `p` for the slightly wider cone field `κ ∘ U₁ + (ε, 0)`. The
+moving cone has the velocity `w(q)` and the speed `c(q) + ε / 4`; by uniform continuity of the cone
+field near `J⁻_D(p)` it dominates the system on its lens, and its base lies in the wider causal past
+of `q`, hence in that of `p`, where the two solutions agree by the previous step. The wider causal
+past is contained in any given neighbourhood of `J⁻_D(p)` for some `ε > 0`
 (`TauCeti.CompressibleEuler.exists_causalPast_add_subset`); a neighbourhood contained in `D ∩ O`
 whose initial slice lies in `S` serves.
 
@@ -121,10 +121,10 @@ private theorem exists_pos_forall_near {E : Type*} [NormedAddCommGroup E] {κ' :
   exact ⟨hzC, h⟩
 
 /-- A point `(τ, x)` below `(t, y)` whose displacement from `(t, y)` lies in the round cone
-`(c + ε / 2, w)` of the cone field `κ'` at `(t, y)` lies in the causal past of `(t, y)` for the
-wider cone field `(c + ε, w)`. This needs that the cone field varies by less than `ε / 8` on the
-cylinder of the points `z` with `z.1 ∈ [τ, t]` and `‖z.2 - y‖ ≤ (c + ε / 2 + ‖w‖) (t - τ)`, which
-lies in `D`. -/
+`(c + ε / 2, w)`, where `(c, w)` is the value of the cone field `κ'` at `(t, y)`, lies in the causal
+past of `(t, y)` for the wider cone field `q ↦ κ' q + (ε, 0)`. This needs that the cone field varies
+by less than `ε / 8` on the cylinder of the points `z` with `z.1 ∈ [τ, t]` and
+`‖z.2 - y‖ ≤ (c + ε / 2 + ‖w‖) (t - τ)`, which lies in `D`. -/
 private theorem mem_causalPast_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {κ' : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {ε τ t : ℝ} {y x : E} (hτt : τ < t)
     (hnear : ∀ z : ℝ × E, z.1 ∈ Icc τ t →
@@ -181,8 +181,8 @@ an open set whose events at times `≥ t₀` lie in `D` and in `O`, let `(t, y) 
 `(c₀, w) = κ (U₁ (t, y))`. Suppose that the cylinder of the points `z` with `z.1 ∈ [τ, t]` and
 `‖z.2 - y‖ ≤ (c₀ + ε / 2 + ‖w‖) (t - τ)` lies in `V`, that the cone field `κ ∘ U₁` varies by less
 than `ε / 8` on it, and that the two solutions agree at the points of the slice at the time `τ ≥ t₀`
-in the causal past of `(t, y)` for the wider cone field `(c + ε, w)`. Then they agree at `(t, y)`:
-local uniqueness applies to the moving cone of velocity `w` and speed `c₀ + ε / 4` through
+in the causal past of `(t, y)` for the wider cone field `q ↦ κ (U₁ q) + (ε, 0)`. Then they agree at
+`(t, y)`: local uniqueness applies to the moving cone of velocity `w` and speed `c₀ + ε / 4` through
 `(t, y)`, whose base lies in that causal past. -/
 private theorem eq_of_forall_mem_causalPast_add
     (hκdom : ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2) (h₁ : Q.IsClassicalSolution D U₁)
@@ -271,7 +271,7 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
   set C := cthickening r K ∩ Ici t₀ ×ˢ univ
   have hC : IsCompact C := hK.cthickening.inter_right (isClosed_Ici.prod isClosed_univ)
   have hCW (z) (hz : z ∈ C) := hWDO z (hrW hz.1) hz.2.1
-  -- The causal past of `p` for the wider cone field `(c + ε, w)` lies within `r / 2` of `K`.
+  -- The causal past of `p` for the wider cone field `κ ∘ U₁ + (ε, 0)` lies within `r / 2` of `K`.
   obtain ⟨ε, hε, hKε⟩ := exists_causalPast_add_subset hD.isLocallyClosed hD.subset hκ₁ hSt hp
     (isOpen_thickening.mem_nhdsSet.2 (self_subset_thickening (half_pos hr) K))
   set Kε := causalPast (fun q ↦ (κ ∘ U₁) q + (ε, 0)) D p

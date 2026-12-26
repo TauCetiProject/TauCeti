@@ -29,7 +29,7 @@ set of points of the past causal curves in `D` ending at `p`. The curves have to
   closed subset of the half-space `[t₀, ∞) × E`, and `κ` continuous on `D`. If `p` lies in the
   domain of dependence in `D` of a subset of the slice at the time `t₀`, then `J⁻_D(p)` is compact.
 * `TauCeti.CompressibleEuler.exists_causalPast_add_subset`: in the same setting, the causal pasts of
-  `p` for the wider cone fields `(c + ε, v)` lie in any given neighbourhood of `J⁻_D(p)` for small
+  `p` for the wider cone field `(c + ε, v)` lies in any given neighbourhood of `J⁻_D(p)` for some
   `ε > 0`.
 * `TauCeti.CompressibleEuler.causalPast_const`: the causal pasts of a constant cone field on a
   half-space.
@@ -170,8 +170,8 @@ theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
 /-- **Causal pasts for slightly wider cones.** Let `κ = (c, v)` be a continuous cone field on a
 locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie in the
 domain of dependence in `D` of a subset of the slice at the time `t₀`. Then every neighbourhood of
-the causal past of `p` contains the causal past of `p` for the wider cone field `(c + ε, v)`, once
-`ε > 0` is small enough. -/
+the causal past of `p` contains the causal past of `p` for the wider cone field `(c + ε, v)`, for
+some `ε > 0`. -/
 theorem exists_causalPast_add_subset [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
     (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
     (hp : p ∈ futureDomainOfDependence κ D S) {N : Set (ℝ × E)}
