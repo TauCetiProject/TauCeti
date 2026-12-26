@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.Basis
-import TauCeti.RingTheory.DeRham.FormallyEtale
+import TauCeti.RingTheory.DeRham.FormallyEtale.Basic
 
 /-!
 # Logarithmic differential forms on toric charts and fans
