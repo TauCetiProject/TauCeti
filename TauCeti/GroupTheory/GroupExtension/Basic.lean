@@ -21,6 +21,8 @@ This file provides operations on an existing group extension.
   kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term.
+* `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
+  term is surjective.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -83,6 +85,16 @@ term. -/
 theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.card G := by
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
+
+/-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
+surjective. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is trivial, the inclusion of the kernel
+  term is surjective. -/]
+theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Surjective S.inl :=
+  fun w ↦ by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
