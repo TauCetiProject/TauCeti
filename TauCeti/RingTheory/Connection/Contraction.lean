@@ -52,15 +52,6 @@ theorem contract_moduleConnection [IsScalarTower R A Ω] (φ : Ω →ₗ[A] A) :
   ext a
   simp [contract_apply]
 
-variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
-
-/-- A horizontal linear map intertwines contraction by every functional. -/
-theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection d N}
-    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] A) (m : M) :
-    c'.contract φ (f m) = f (c.contract φ m) := by
-  rw [contract_apply, contract_apply, (isHorizontal_iff c c' f).mp hf m,
-    LinearMap.tensorComponent_rTensor]
-
 /-- Let `f : M → Q` be horizontal along `φ : Ω → Ω'`, and let the linear forms `ψ` on `Ω` and `ψ'`
 on `Ω'` satisfy `ψ' (φ ω) = u * g (ψ ω)`. Then the contracted connections satisfy
 `∇'_ψ' (f m) = u • f (∇_ψ m)`. For `ψ` and `ψ'` dual to `dt` this is the chain rule, with `u` the
@@ -76,5 +67,14 @@ theorem IsSemilinearHorizontal.contract {S B Ω' Q : Type*} [CommSemiring S] [Co
   induction c m using TensorProduct.inductionOn with
   | tmul m ω => simp [hψ, mul_smul]
   | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+
+variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- A horizontal linear map intertwines contraction by every functional. -/
+theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] A) (m : M) :
+    c'.contract φ (f m) = f (c.contract φ m) := by
+  simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
+    (by simp) m
 
 end TauCeti.ModuleConnection

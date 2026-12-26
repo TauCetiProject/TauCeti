@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.RingTheory.Connection.Contraction
+public import TauCeti.RingTheory.Connection.Horizontal
 public import TauCeti.RingTheory.Connection.TensorProduct
+public import TauCeti.RingTheory.Derivation.DifferentialEndomorphism
 
 /-!
 # Modules with a Frobenius and a connection
 
 Let `d : A → Ω` be a derivation of a commutative ring `A`, and let `σ` be an endomorphism of `A`
-with a `σ`-semilinear map `dσ : Ω → Ω` of one-forms such that `dσ (d a) = d (σ a)`. A
+with a `σ`-semilinear map `dσ : Ω → Ω` of one-forms such that `dσ (d a) = d (σ a)`
+(`TauCeti.DifferentialEndomorphism`). A
 *`(σ, ∇)`-module* is a module `M` with a `σ`-semilinear Frobenius `F`, whose linearization
 `A ⊗_{A,σ} M → M` is an isomorphism, and a connection `∇ : M → M ⊗ Ω` such that
 
@@ -24,12 +27,19 @@ If `d` is a derivation `∂` of `A` with values in `A`, as `d/dt` on the Robba r
 `D (F m) = u • F (D m)`.
 
 The `(σ, ∇)`-modules form a symmetric monoidal category. The tensor product has the Frobenius
-`F ⊗ F` and the connection `∇ ⊗ 1 + 1 ⊗ ∇`, and the unit is `A` with `σ` and `d`. No condition of
-finiteness is part of the definition.
+`F ⊗ F` and the connection `∇ ⊗ 1 + 1 ⊗ ∇`, and the unit is `A` with `σ` and `d`.
+
+The definition differs from others in the literature in three points.
+
+* The linearization is invertible over `A` itself. If `A` is an integral ring, for example the ring
+  of integers of a `p`-adic ring, the objects are only the étale (unit-root) `(σ, ∇)`-modules. The
+  category where the linearization is invertible after the inversion of `p` is not covered.
+* The connection need not be integrable. If `Ω` has rank one, each connection is integrable. In
+  higher dimension `TauCeti.ModuleConnection.IsIntegrable` is an additional condition.
+* The module need not be finite or free.
 
 ## Main definitions
 
-* `TauCeti.DifferentialEndomorphism d`: the pairs `(σ, dσ)`.
 * `TauCeti.FrobeniusConnectionModuleCat`: the category of `(σ, ∇)`-modules.
 * `TauCeti.FrobeniusConnectionModuleCat.forget`: the symmetric monoidal functor that forgets the
   connection.
@@ -58,22 +68,11 @@ namespace TauCeti
 variable {R : Type*} {A : Type u} {Ω : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup Ω] [Module A Ω] [Module R Ω]
 
-/-- An endomorphism `σ` of the ring `A` together with a `σ`-semilinear map `dσ` on the target `Ω`
-of the derivation `d : A → Ω` such that `dσ (d a) = d (σ a)`. -/
-structure DifferentialEndomorphism (d : Derivation R A Ω) where
-  /-- The endomorphism `σ` of `A`. -/
-  ringHom : A →+* A
-  /-- The `σ`-semilinear map `dσ` on one-forms. -/
-  formMap : Ω →ₛₗ[ringHom] Ω
-  /-- The relation `dσ (d a) = d (σ a)`. -/
-  formMap_d (a : A) : formMap (d a) = d (ringHom a)
-
-attribute [simp] DifferentialEndomorphism.formMap_d
-
 variable {d : Derivation R A Ω}
 
 /-- A **`(σ, ∇)`-module**: a linearized Frobenius module `M` over `(A, σ)` with a connection `∇`
-such that `∇ (F m) = (F ⊗ dσ) (∇ m)`. -/
+such that `∇ (F m) = (F ⊗ dσ) (∇ m)`. The linearization is invertible over `A`, so for an integral
+ring `A` this is an étale `(σ, ∇)`-module. The connection need not be integrable. -/
 structure FrobeniusConnectionModuleCat (φ : DifferentialEndomorphism d) extends
     FrobeniusModuleCat φ.ringHom where
   /-- The connection `∇` of a `(σ, ∇)`-module. -/
@@ -158,8 +157,8 @@ theorem connection_frobenius (m : M.carrier) :
 
 /-- The Frobenius maps horizontal elements to horizontal elements. -/
 theorem connection_frobenius_eq_zero {m : M.carrier} (hm : M.connection m = 0) :
-    M.connection (M.frobenius m) = 0 := by
-  rw [connection_frobenius, hm, map_zero]
+    M.connection (M.frobenius m) = 0 :=
+  M.isSemilinearHorizontal_frobenius.apply_eq_zero hm
 
 /-- Let `ψ` be a linear form on `Ω` with `ψ (dσ ω) = u * σ (ψ ω)`. Then `D = ∇_ψ` satisfies
 `D (F m) = u • F (D m)`. For `D = ∇_{d/dt}` the element `u` is the derivative of `σ t`. -/
@@ -225,6 +224,53 @@ theorem tensorUnit_toFrobeniusModuleCat :
     (𝟙_ (FrobeniusConnectionModuleCat φ)).toFrobeniusModuleCat = 𝟙_ _ :=
   (rfl)
 
+@[simp]
+theorem tensorHom_hom {M M' N N' : FrobeniusConnectionModuleCat φ} (f : M ⟶ M') (g : N ⟶ N') :
+    (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom :=
+  (rfl)
+
+@[simp]
+theorem whiskerLeft_hom (M : FrobeniusConnectionModuleCat φ) {N N' : FrobeniusConnectionModuleCat φ}
+    (g : N ⟶ N') : (M ◁ g).hom = M.toFrobeniusModuleCat ◁ g.hom :=
+  (rfl)
+
+@[simp]
+theorem whiskerRight_hom {M M' : FrobeniusConnectionModuleCat φ} (f : M ⟶ M')
+    (N : FrobeniusConnectionModuleCat φ) : (f ▷ N).hom = f.hom ▷ N.toFrobeniusModuleCat :=
+  (rfl)
+
+@[simp]
+theorem associator_hom_hom (M N P : FrobeniusConnectionModuleCat φ) :
+    (α_ M N P).hom.hom =
+      (α_ M.toFrobeniusModuleCat N.toFrobeniusModuleCat P.toFrobeniusModuleCat).hom :=
+  (rfl)
+
+@[simp]
+theorem associator_inv_hom (M N P : FrobeniusConnectionModuleCat φ) :
+    (α_ M N P).inv.hom =
+      (α_ M.toFrobeniusModuleCat N.toFrobeniusModuleCat P.toFrobeniusModuleCat).inv :=
+  (rfl)
+
+@[simp]
+theorem leftUnitor_hom_hom (M : FrobeniusConnectionModuleCat φ) :
+    (λ_ M).hom.hom = (λ_ M.toFrobeniusModuleCat).hom :=
+  (rfl)
+
+@[simp]
+theorem leftUnitor_inv_hom (M : FrobeniusConnectionModuleCat φ) :
+    (λ_ M).inv.hom = (λ_ M.toFrobeniusModuleCat).inv :=
+  (rfl)
+
+@[simp]
+theorem rightUnitor_hom_hom (M : FrobeniusConnectionModuleCat φ) :
+    (ρ_ M).hom.hom = (ρ_ M.toFrobeniusModuleCat).hom :=
+  (rfl)
+
+@[simp]
+theorem rightUnitor_inv_hom (M : FrobeniusConnectionModuleCat φ) :
+    (ρ_ M).inv.hom = (ρ_ M.toFrobeniusModuleCat).inv :=
+  (rfl)
+
 /-- The connection of a tensor product is the tensor product of the connections. -/
 theorem tensor_connection (M N : FrobeniusConnectionModuleCat φ) :
     (M ⊗ N).connection = M.connection.tensor N.connection :=
@@ -234,6 +280,21 @@ theorem tensor_connection (M N : FrobeniusConnectionModuleCat φ) :
 theorem tensorUnit_connection :
     (𝟙_ (FrobeniusConnectionModuleCat φ)).connection = d.moduleConnection :=
   (rfl)
+
+/-- The connection of a tensor product on `m ⊗ n` is `∇ m ⊗ n + m ⊗ ∇ n`. -/
+@[simp]
+theorem tensor_connection_tmul (M N : FrobeniusConnectionModuleCat φ) (m : M.carrier)
+    (n : N.carrier) :
+    (M ⊗ N).connection (m ⊗ₜ n) =
+      ((TensorProduct.mk A M.carrier N.carrier).flip n).rTensor Ω (M.connection m) +
+        (TensorProduct.mk A M.carrier N.carrier m).rTensor Ω (N.connection n) :=
+  ModuleConnection.tensor_tmul M.connection N.connection m n
+
+/-- The connection of the unit on `a` is `1 ⊗ d a`. -/
+@[simp]
+theorem tensorUnit_connection_apply (a : A) :
+    (𝟙_ (FrobeniusConnectionModuleCat φ)).connection a = (1 : A) ⊗ₜ[A] d a :=
+  d.moduleConnection_apply a
 
 variable (φ) in
 /-- The functor that forgets the connection preserves the tensor product, the unit and the
@@ -284,8 +345,18 @@ theorem forget_ε : Functor.LaxMonoidal.ε (forget φ) = 𝟙 (𝟙_ _) :=
   (rfl)
 
 @[simp]
+theorem forget_η : Functor.OplaxMonoidal.η (forget φ) = 𝟙 (𝟙_ _) :=
+  (rfl)
+
+@[simp]
 theorem forget_μ (M N : FrobeniusConnectionModuleCat φ) :
     Functor.LaxMonoidal.μ (forget φ) M N =
+      𝟙 (M.toFrobeniusModuleCat ⊗ N.toFrobeniusModuleCat) :=
+  (rfl)
+
+@[simp]
+theorem forget_δ (M N : FrobeniusConnectionModuleCat φ) :
+    Functor.OplaxMonoidal.δ (forget φ) M N =
       𝟙 (M.toFrobeniusModuleCat ⊗ N.toFrobeniusModuleCat) :=
   (rfl)
 
@@ -311,6 +382,11 @@ noncomputable instance : BraidedCategory (FrobeniusConnectionModuleCat φ) :=
 @[simp]
 theorem braiding_hom_hom (M N : FrobeniusConnectionModuleCat φ) :
     (β_ M N).hom.hom = (β_ M.toFrobeniusModuleCat N.toFrobeniusModuleCat).hom :=
+  (rfl)
+
+@[simp]
+theorem braiding_inv_hom (M N : FrobeniusConnectionModuleCat φ) :
+    (β_ M N).inv.hom = (β_ M.toFrobeniusModuleCat N.toFrobeniusModuleCat).inv :=
   (rfl)
 
 /-- The functor that forgets the connection is braided. -/
