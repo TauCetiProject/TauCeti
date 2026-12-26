@@ -530,10 +530,11 @@ lemma singularRelativeCup_naturality (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U
       homologyMap (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
           (smallSingularSubcomplexPairToUnion U' V')) n ≫
         homologyMap (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
-          (smallSingularSubcomplexPairMap f hfU hfV)) n := by
+          (X.smallSingularSubcomplexPairMap ![U, V] ![U', V'] f id
+            (Fin.forall_fin_two.2 ⟨hfU, hfV⟩))) n := by
     rw [TopPair.singularCohomologyMap_eq, ← homologyMap_comp, ← homologyMap_comp,
       ← SSetPair.cochainComplexMap_comp, ← SSetPair.cochainComplexMap_comp,
-      smallSingularSubcomplexPairToUnion_comp_ofSubsetMap]
+      smallSingularSubcomplexPairToUnion_comp_ofSubsetMap f hfU hfV]
   rw [homologyMap_cochainComplexMap_singularRelativeCup, ← ConcreteCategory.comp_apply, hc,
     ConcreteCategory.comp_apply, homologyMap_cochainComplexMap_singularRelativeCup]
   exact TauCeti.ChainComplex.cup_naturality _ μ _ _ _ _

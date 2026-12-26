@@ -18,7 +18,8 @@ Let `U` be a family of subsets of a space `X`. The singular simplices of `X` lyi
 chains are the sum `∑ᵢ C(Uᵢ)` of the chains of the members. It is contained in the subcomplex of
 the simplices lying in the union `⋃ᵢ Uᵢ`, and the family is *excisive* when the inclusion of chains
 `∑ᵢ C(Uᵢ) ⟶ C(⋃ᵢ Uᵢ)` is a quasi-isomorphism. For open subsets this is the small-chain theorem;
-this file makes no assumption on the subsets, and relates three forms of the condition:
+this file compares the first two forms below for arbitrary subsets. The third is treated in
+`TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative`.
 
 * the inclusion of the simplices of the subspace `⋃ᵢ Uᵢ` lying in a member into all its simplices;
 * the inclusion of the two subcomplexes of the singular simplicial set of the ambient space `X`,
@@ -35,8 +36,6 @@ the union lies in finitely many members, since the image of a singular simplex i
 
 ## Main results
 
-* `TopCat.smallSingularSubcomplex_eq_iSup`: the simplices lying in a member are the union of those
-  of the members.
 * `TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE`: the comparison of the
   first two forms above.
 * `TopCat.quasiIso_chainComplexMap_homOfLE_iUnion_of_finset`: passage from the finite subfamilies to
@@ -72,6 +71,7 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE {S : Set X
         ((of S).smallSingularSubcomplex fun i ↦ Subtype.val ⁻¹' U i).ι R) ↔
       QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) := by
   rw [← TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
+  -- The preimage along the subtype inclusion is definitionally the family pulled back by ↑.
   exact Iff.rfl
 
 variable [Abelian C]

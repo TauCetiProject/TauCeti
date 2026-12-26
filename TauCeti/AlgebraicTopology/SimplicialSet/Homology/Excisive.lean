@@ -100,9 +100,10 @@ lemma quasiIso_chainComplexMap_preimage_ι_iff {X Y : SSet.{w}} (f : Y ⟶ X) [M
   refine Subcomplex.morphismProperty_iff_homOfLE_of_range_eq
     ((HomologicalComplex.quasiIso C _).inverseImage ((chainComplexFunctor C).obj R))
     (K.preimage f).ι f hK ?_ rfl
-  change Subfunctor.range ((K.preimage f).ι ≫ f) = K
-  rw [Subfunctor.range_comp, Subfunctor.range_ι]
-  exact (Subfunctor.image_preimage_eq_range_inf K f).trans (inf_eq_right.2 hK)
+  refine (Subfunctor.range_comp _ _).trans ?_
+  rw [Subfunctor.range_ι, Subcomplex.preimage_eq_subfunctor_preimage,
+    Subfunctor.image_preimage_eq_range_inf]
+  exact inf_eq_right.2 hK
 
 end Comparison
 

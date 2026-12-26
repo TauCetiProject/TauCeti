@@ -152,6 +152,18 @@ lemma mono_toSSetPair_map_ofInclusionMap_inclusion_right :
 
 end ofInclusionMap
 
+/-- On singular simplicial sets of subspaces, the map of pairs induced by `f` is the map induced by
+the restriction of `f`. -/
+lemma toSSetPair_map_ofSubsetMap_left_restrict {X Y : TopCat.{w}}
+    (f : X ⟶ Y) {A : Set X} {A' : Set Y}
+    (hA : Set.MapsTo f A A') :
+    (TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA)).left =
+      TopCat.toSSet.map (TopCat.ofHom ⟨hA.restrict, f.hom.continuous.restrict hA⟩) := by
+  rw [TopPair.toSSetPair_map_left]
+  congr 1
+  ext x
+  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply _ _ x)
+
 section ofInclusionMapRestrict
 
 variable {X Y : TopCat.{w}} (f : X ⟶ Y) {A₁ C₁ : Set X} {A₂ C₂ : Set Y} (h₁ : C₁ ⊆ A₁)

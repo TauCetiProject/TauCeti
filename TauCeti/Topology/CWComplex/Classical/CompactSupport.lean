@@ -12,6 +12,9 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 /-!
 # Compact supports in relative CW complexes
 
+A compact subset of a union of subcomplexes lies in the union of finitely many of them. This
+reduces questions about arbitrary families to questions about finite families.
+
 A compact subset of a relative CW complex meets only finitely many open cells outside the
 base, so off the base it lies in finitely many closed cells
 (`TauCeti.exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact`); in particular, in a

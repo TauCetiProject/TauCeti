@@ -15,8 +15,9 @@ import TauCeti.Topology.CWComplex.Classical.CompactSupport
 /-!
 # The preimages of subcomplexes under a Serre fibration form an excisive family
 
-Let `p : E ⟶ B` be a Serre fibration and `A₁, …, Aₘ` finitely many subcomplexes of a relative CW
-complex in a Hausdorff space `C ⊆ B`. For `m = 2`, the chains `C(p⁻¹(A₁)) + C(p⁻¹(A₂))` of the
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A₁, …, Aₘ` finitely many subcomplexes of a relative CW
+complex `C ⊆ B`. For `m = 2`, the chains `C(p⁻¹(A₁)) + C(p⁻¹(A₂))` of the
 singular simplices lying
 in one of the two preimages include into the singular chains of `p⁻¹(A₁ ∪ A₂)` by a
 quasi-isomorphism
@@ -133,12 +134,13 @@ private lemma quasiIso_chainComplexMap_homOfLE_preimage_iUnion_of_finite (hp : s
         (Finset.sup'_univ_eq_ciSup _)
     refine (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R ?_ ?_).1 h
     · rw [Finset.sup'_univ_eq_ciSup, _root_.TopCat.smallSingularSubcomplex_eq_iSup]
-      rfl
+      exact iSup_congr fun i ↦ simplicesOver_apply (A i)
     · rw [simplicesOver_apply, hA, Set.preimage_iUnion]
 
-/-- **Singular simplices over a family of subcomplexes, in the total space.** Let `p : E ⟶ B` be a
-Serre fibration and `A` a family of subcomplexes of a relative CW complex in a Hausdorff space `C
-⊆ B`. Among the
+/-- **Singular simplices over a family of subcomplexes, in the total space.**
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
+complex `C ⊆ B`. Among the
 singular simplices of `E`, those lying in some `p⁻¹(Aᵢ)` include into those lying in `⋃ᵢ p⁻¹(Aᵢ)`
 by a quasi-isomorphism on chains, with coefficients in any module `R`. -/
 theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p) {ι : Type*}
@@ -165,8 +167,10 @@ theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p
     rw [Set.image_subset_iff, Set.preimage_iUnion₂] at hs
     exact hs
 
-/-- **The preimages of subcomplexes form an excisive family.** Let `p : E ⟶ B` be a Serre fibration
-and `A` a family of subcomplexes of a relative CW complex in a Hausdorff space `C ⊆ B`, for
+/-- **The preimages of subcomplexes form an excisive family.**
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
+complex `C ⊆ B`, for
 instance finitely many
 subcomplexes `A₁, …, Aₘ`. In the part `⋃ᵢ p⁻¹(Aᵢ)` of `E` over their union, the chains of the
 singular simplices lying in some `p⁻¹(Aᵢ)` include into all singular chains by a quasi-isomorphism
@@ -195,9 +199,10 @@ theorem homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_preimage
   have := quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_iUnion hp A R
   (ChainComplex.quasiIso_iff_of_projective _).1 this
 
-/-- **The relative chains of the preimages of a family of subcomplexes.** Let `p : E ⟶ B` be a
-Serre fibration and `A` a family of subcomplexes of a relative CW complex in a Hausdorff space `C
-⊆ B`.
+/-- **The relative chains of the preimages of a family of subcomplexes.**
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
+complex `C ⊆ B`.
 The map from the chains of `E` relative to the singular simplices lying in some `p⁻¹(Aᵢ)` to the
 relative chains of `(E, ⋃ᵢ p⁻¹(Aᵢ))` is a quasi-isomorphism, with coefficients in any module
 `R`. -/

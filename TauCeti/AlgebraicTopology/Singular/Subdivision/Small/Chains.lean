@@ -28,6 +28,10 @@ small-chain equivalence and prove excision.
 
 * `TopCat.smallSingularSubcomplex`: the subcomplex of singular simplices whose image lies in one
   member of a family of subsets.
+* `TopCat.smallSingularSubcomplex_eq_iSup`: the small subcomplex is the union of the singular
+  subcomplexes of the members.
+* `TopCat.smallSingularSubcomplexToSubset`: small simplices map into the singular simplicial set
+  of any subset containing all members of the family.
 * `TopCat.smallSingularSubcomplexMap`: a covered map restricts to the small subcomplexes.
 * `TopCat.preimage_smallSingularSubcomplex`: the preimage of a small subcomplex along a map is
   the small subcomplex of the preimage family.
@@ -343,6 +347,17 @@ lemma smallSingularSubcomplexToSubset_comp :
       toSSet.map (ofHom (ContinuousMap.subtypeVal S)) = (SSet.Subcomplex.range _).ι := by
     rw [IsIso.inv_comp_eq, SSet.Subcomplex.toRange_ι]
   rw [smallSingularSubcomplexToSubset, Category.assoc, h, SSet.Subcomplex.homOfLE_ι]
+
+/-- On a subset of one member the comparison is the inclusion into the containing set. -/
+@[reassoc (attr := simp)]
+lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset {A : Set X} {i : ι}
+    (h : A ⊆ W i) :
+    toSmallSingularSubcomplex W h ≫ X.smallSingularSubcomplexToSubset W hW =
+      toSSet.map (ofHom (ContinuousMap.inclusion (h.trans (hW i)))) := by
+  have : Mono (toSSet.map (ofHom (ContinuousMap.subtypeVal S))) := Functor.map_mono _ _
+  rw [← cancel_mono (toSSet.map (ofHom (ContinuousMap.subtypeVal S))), Category.assoc,
+    smallSingularSubcomplexToSubset_comp, toSmallSingularSubcomplex_ι, ← Functor.map_comp]
+  rfl
 
 /-- Restriction to a larger subset commutes with the map induced by a reindexed family. -/
 @[reassoc]
