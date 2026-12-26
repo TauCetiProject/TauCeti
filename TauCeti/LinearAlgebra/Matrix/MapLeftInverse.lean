@@ -22,6 +22,8 @@ invertible. Columns are written `Matrix.replicateCol Unit`.
 ## Main results
 
 * `RingHom.comp_mulVec_algebraMap_ne_zero`: `ψ ∘ (X *ᵥ d) ≠ 0` for `X` invertible and `d ≠ 0`.
+* `RingHom.conjTranspose_mul_mul_map_ne_zero`: the corresponding nonvanishing result for a
+  rectangular matrix of coefficients.
 * `RingHom.conjTranspose_mul_mul_ne_zero`: `D* U (X c) ≠ 0` for `D` invertible and `c ≠ 0`
   when `ψ(U)` has a left inverse.
 * `RingHom.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` for `d ≠ 0` and `C`
@@ -64,7 +66,37 @@ theorem comp_mulVec_algebraMap_ne_zero (ψ : A →+* R) (X : GL n A) {d : n → 
   rw [h_map, ← mulVec_zero ((X : Matrix n n A).map ψ)] at h
   exact h_unit.ne_zero (congrFun (mulVec_injective_of_isUnit (X.isUnit.map ψ.mapMatrix) h) k)
 
+private theorem map_mul_algebraMap_ne_zero {q : Type*} (ψ : A →+* R) (X : GL n A) {c : Matrix n q K}
+    (hc : c ≠ 0) : (((X : Matrix n n A) * c.map (algebraMap K A)).map ψ) ≠ 0 := by
+  intro h
+  have hX := X.isUnit.map ψ.mapMatrix
+  have h_c : c.map (ψ.comp (algebraMap K A)) = 0 := by
+    apply Matrix.mul_right_injective_of_mul_eq_one hX.val_inv_mul
+    simpa [Matrix.map_mul, Matrix.map_map, RingHom.comp_apply] using h
+  apply hc
+  ext i j
+  by_contra hij
+  have hu : IsUnit (ψ (algebraMap K A (c i j))) :=
+    ((isUnit_iff_ne_zero.2 (by simpa using hij)).map (algebraMap K A)).map ψ
+  exact hu.ne_zero (congrFun (congrFun h_c i) j)
+
 variable [StarRing A]
+
+/-- Multiplication by `Dᴴ * U * X` preserves nonzero matrices over the coefficient semifield
+when `D` and `X` are invertible and the image of `U` under `ψ` has a left inverse. -/
+theorem conjTranspose_mul_mul_map_ne_zero {q : Type*}
+    (ψ : A →+* R) (D : GL n' A) (X : GL n A) {c : Matrix n q K} (hc : c ≠ 0)
+    {U : Matrix n' n A} (hU : ∃ L : Matrix n n' R, L * U.map ψ = 1) :
+    (D : Matrix n' n' A)ᴴ * U * ((X : Matrix n n A) * c.map (algebraMap K A)) ≠ 0 := by
+  intro h
+  obtain ⟨L, hL⟩ := hU
+  have hD := D.isUnit.star.val_inv_mul
+  have h₁ : U * ((X : Matrix n n A) * c.map (algebraMap K A)) = 0 :=
+    mul_right_injective_of_mul_eq_one hD <| by
+      simpa only [star_eq_conjTranspose, ← Matrix.mul_assoc, Matrix.mul_zero] using h
+  apply ψ.map_mul_algebraMap_ne_zero X hc
+  apply mul_right_injective_of_mul_eq_one hL
+  simp only [← Matrix.map_mul, h₁, Matrix.mul_zero, Matrix.map_zero _ (map_zero ψ)]
 
 /-- **Products with a column on the right.** Let `D` be invertible over a `K`-algebra `A`, `X`
 invertible, `c ∈ Kⁿ` nonzero and `U` an `n′ × n` matrix over `A` such that `ψ(U)` has a left
@@ -73,20 +105,10 @@ theorem conjTranspose_mul_mul_ne_zero (ψ : A →+* R) (D : GL n' A) (X : GL n A
     (hc : c ≠ 0) {U : Matrix n' n A} (hU : ∃ L : Matrix n n' R, L * U.map ψ = 1) :
     (D : Matrix n' n' A)ᴴ * U * replicateCol Unit ((X : Matrix n n A) *ᵥ (algebraMap K A ∘ c)) ≠
       0 := by
-  -- Cancelling the unit `D*` and then `ψ(U)`, which has a left inverse, leaves `ψ(X c) = 0`.
-  intro h
-  obtain ⟨L, hL⟩ := hU
-  set v := (X : Matrix n n A) *ᵥ (algebraMap K A ∘ c)
-  have h₁ : U * replicateCol Unit v = 0 :=
-    mul_right_injective_of_mul_eq_one D.isUnit.star.val_inv_mul <| by
-      simpa only [star_eq_conjTranspose, ← Matrix.mul_assoc, Matrix.mul_zero] using h
-  have h_col : replicateCol Unit (ψ ∘ v) = (replicateCol Unit v).map ψ := by
-    ext
-    simp
-  have h₂ : replicateCol Unit (ψ ∘ v) = 0 := by
-    refine mul_right_injective_of_mul_eq_one hL ?_
-    simp only [h_col, ← Matrix.map_mul, h₁, Matrix.mul_zero, Matrix.map_zero _ (map_zero ψ)]
-  exact ψ.comp_mulVec_algebraMap_ne_zero X hc ((replicateCol_eq_zero _).mp h₂)
+  have hc' : replicateCol Unit c ≠ 0 := fun h ↦ hc ((replicateCol_eq_zero _).mp h)
+  have hcol : (replicateCol Unit c).map (algebraMap K A) =
+      replicateCol Unit (algebraMap K A ∘ c) := rfl
+  simpa only [hcol, ← replicateCol_mulVec] using ψ.conjTranspose_mul_mul_map_ne_zero D X hc' hU
 
 end Semiring
 
