@@ -197,33 +197,11 @@ variable {ι : Type*} [DecidableEq ι]
 /-- **Convex sets are closed under Robin Hood transfers.** If a convex set contains `x` and the
 tuple obtained from `x` by swapping the coordinates `i` and `j`, then it contains every Robin Hood
 transfer of `δ` from `i` to `j` with `0 ≤ δ ≤ x i - x j`. -/
-theorem _root_.Convex.robinHood_mem {K : Set (ι → ℝ)} (hK : Convex ℝ K) {x : ι → ℝ} {i j : ι}
-    {δ : ℝ} (hx : x ∈ K) (hswap : x ∘ Equiv.swap i j ∈ K) (hδ : 0 ≤ δ)
-    (hδ' : δ ≤ x i - x j) : robinHood x i j δ ∈ K := by
-  rcases eq_or_ne i j with rfl | hij
-  · simpa using hx
-  rcases (sub_nonneg.1 (hδ.trans hδ')).eq_or_lt with heq | hlt
-  · obtain rfl : δ = 0 := le_antisymm (by linarith) hδ
-    simpa using hx
-  -- `robinHood x i j δ` is a convex combination of `x` and of `x` with `x i` and `x j` swapped.
-  have hpos : 0 < x i - x j := sub_pos.2 hlt
-  have hmem := hK hx hswap
-    (a := 1 - δ / (x i - x j)) (b := δ / (x i - x j))
-    (by rw [sub_nonneg]; exact div_le_one_of_le₀ hδ' hpos.le) (div_nonneg hδ hpos.le)
-    (by ring)
-  convert hmem using 1
-  ext k
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, comp_apply]
-  rcases eq_or_ne k i with rfl | hki
-  · rw [robinHood_apply_left x hij, Equiv.swap_apply_left]
-    field_simp
-    ring
-  rcases eq_or_ne k j with rfl | hkj
-  · rw [robinHood_apply_right x hij, Equiv.swap_apply_right]
-    field_simp
-    ring
-  · rw [robinHood_apply_of_ne x hki hkj, Equiv.swap_apply_of_ne_of_ne hki hkj]
-    ring
+theorem _root_.Convex.robinHood_mem {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {K : Set (ι → R)} (hK : Convex R K) {x : ι → R} {i j : ι} {δ : R} (hx : x ∈ K)
+    (hswap : x ∘ Equiv.swap i j ∈ K) (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
+    robinHood x i j δ ∈ K :=
+  hK.segment_subset hx hswap (robinHood_mem_segment hδ hδ')
 
 end RobinHood
 

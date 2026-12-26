@@ -57,6 +57,8 @@ finite atoms and an atomless remainder.
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
+* `MeasureTheory.Measure.AbsolutelyContinuous.atomicPart`: a countably carried measure absolutely
+  continuous with respect to `ρ` is absolutely continuous with respect to the atomic part of `ρ`.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
@@ -317,6 +319,17 @@ omit [MeasurableSingletonClass X] in
 theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Countable)
     (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
   (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
+
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set and absolutely continuous with respect to `ρ` is
+absolutely continuous with respect to the atomic part of `ρ`. -/
+theorem AbsolutelyContinuous.atomicPart {μ ρ : Measure X} (h : μ ≪ ρ) {S : Set X}
+    (hS : S.Countable) (hμ : μ Sᶜ = 0) : μ ≪ ρ.atomicPart := by
+  refine .mk fun A _ hA ↦ ?_
+  -- Inside `S`, every point of `A` is `μ`-null, since `ρ.atomicPart` keeps singleton masses.
+  have hAS : μ (A ∩ S) = 0 := (measure_null_iff_singleton (hS.mono inter_subset_right)).2
+    fun x hx ↦ h <| atomicPart_apply_singleton ρ x ▸ measure_mono_null (by simpa using hx.1) hA
+  exact measure_mono_null (fun x hx ↦ (em (x ∈ S)).imp (⟨hx, ·⟩) id) (measure_union_null hAS hμ)
 
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/

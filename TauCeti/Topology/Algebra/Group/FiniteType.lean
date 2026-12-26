@@ -112,6 +112,14 @@ theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology
   have : Finite {γ : Γ // (γ : G) ∈ ({g} * (K : Set G)) * {g⁻¹}} := hfin.to_subtype
   exact Finite.of_injective f fun x y h ↦ Subtype.ext (congrArg (fun z ↦ (z.val : G)) h)
 
+/-- A Mackey stabilizer of a discrete subgroup at a compact level has nonzero cardinality
+in a characteristic-zero ring. -/
+theorem natCast_card_mackeySubgroup_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (Γ K : Subgroup G) [DiscreteTopology Γ] (hK : IsCompact (K : Set G)) (g : G) :
+    (Nat.card (TauCeti.mackeySubgroup g K Γ) : R) ≠ 0 := by
+  have := Γ.finite_mackeySubgroup_of_isCompact K hK g
+  exact Nat.cast_ne_zero.2 Nat.card_pos.ne'
+
 /-- A discrete subgroup with compact coset space has finite type at every compact open level. -/
 theorem hasFiniteType_of_compactSpace_quotient
     (Γ K : Subgroup G) [DiscreteTopology Γ] [CompactSpace (G ⧸ Γ)]

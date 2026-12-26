@@ -71,6 +71,8 @@ Transport reduces to this mean, along the cover `W' / Λ' → W / Λ` induced by
 * `TauCeti.ReproducingModel.exists_isThetaFunctional`: theta functionals exist.
 * `TauCeti.ReproducingModel.isThetaFunctional_evalCLM_zero`: on a trivial group, evaluation at
   `0` is a theta functional.
+* `TauCeti.ReproducingModel.exists_isThetaFunctional_of_ne_zero`: on a trivial group, every nonzero
+  bounded form is a theta functional for some finite right-invariant measure.
 * `TauCeti.ReproducingModel.IsThetaFunctional.eq_smul`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_ne_zero_eq_smul`: invariant bounded forms are
   multiples of a theta functional, by a nonzero scalar if they are nonzero.
@@ -155,6 +157,25 @@ structure IsThetaFunctional (ν : Measure (W ⧸ φ.range)) (θ : ReproducingMod
   isLatticeInvariant : IsLatticeInvariant φ θ
   /-- The mean of `‖θ (ϱ x e)‖²` over `W / φ(I)` is `1`. -/
   integral_norm_sq_eq_one : ∫ q, ‖θ (heisenbergRep (Quotient.out q) vacuum)‖ ^ 2 ∂ν = 1
+
+/-- On a trivial group, every nonzero bounded form is a theta functional for some finite
+right-invariant measure on the quotient: a point mass, scaled so that the mean of `‖θ e‖²` is
+`1`. -/
+theorem exists_isThetaFunctional_of_ne_zero [Subsingleton W] {θ : ReproducingModel β μ e →L[ℂ] ℂ}
+    (hθ : θ ≠ 0) :
+    ∃ ν : Measure (W ⧸ φ.range),
+      IsFiniteMeasure ν ∧ ν.IsAddRightInvariant ∧ IsThetaFunctional φ ν θ := by
+  have hvac : ‖θ vacuum‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 (apply_vacuum_ne_zero hθ))
+  refine ⟨ENNReal.ofReal (‖θ vacuum‖ ^ 2)⁻¹ • Measure.dirac 0,
+    Measure.smul_finite _ ENNReal.ofReal_ne_top, ⟨fun g ↦ ?_⟩,
+    isLatticeInvariant_iff.2 fun γ v ↦ ?_, ?_⟩
+  · have hg : g = 0 := QuotientAddGroup.induction_on g fun x ↦ by
+      rw [Subsingleton.elim x 0, QuotientAddGroup.mk_zero]
+    simp [hg]
+  · rw [Subsingleton.elim (φ γ) 0, HeisenbergDatum.Representation.zero_apply]
+  · simp only [Subsingleton.elim (Quotient.out _) (0 : W),
+      HeisenbergDatum.Representation.zero_apply, integral_const, smul_eq_mul]
+    simp [measureReal_def, hvac]
 
 /-- On a trivial group, evaluation at `0` is a theta functional for every probability measure on
 the quotient. -/

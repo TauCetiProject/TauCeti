@@ -69,7 +69,7 @@ theorem laurentQExpansion_frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
     exact ⟨N, by simp⟩
   have h₄ := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄ hN hperiodSL
   have h₆ := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₆ hN hperiodSL
-  have hΔ := TauCeti.ModularForm.analyticAt_cuspFunction_natCast_discriminant N
+  have hΔ := TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := N)
   have hG := ModularFormClass.analyticAt_cuspFunction_zero
     (EisensteinSeries.weightedG2MF (Pi.single a (1 : ℂ))) hN hperiod
   have hGscaled : AnalyticAt ℂ (cuspFunction N

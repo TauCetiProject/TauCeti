@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Path.Extend.Basic
 
@@ -28,6 +28,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.norm_integral_smul_eq_norm_integral_abs_smul`: replacing a real weight
   of constant weak sign almost everywhere by its absolute value preserves the norm of an interval
   integral, without integrability or completeness assumptions.
+* `TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg`: the substitution `t ↦ -t` turns
+  the integral over `a..b` into minus the integral over `-a..-b`.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions;
@@ -87,6 +89,9 @@ not belong to any particular application.
 * `TauCeti.tendsto_intervalIntegral_atTop_atBot`: the accumulated integral of a locally
   integrable function bounded below almost everywhere by a positive constant tends to `+∞` at
   `+∞` and to `-∞` at `-∞`.
+* `TauCeti.integral_integral_sub_mul_mul`: the double integral
+  `∫_u^v ∫_{u'}^{v'} (t - s) F(s) G(t) dt ds` over a product of two segments is the determinant
+  `(∫ F) (∫ t G) - (∫ s F) (∫ G)` of the first two moments of `F` and `G`.
 * `TauCeti.intervalIntegral.integral_mul_comp_mul_neg`: for an even `f : ℂ → ℂ`, the integral
   `∫ t in a..b, z f(tz)` is odd in `z`; `TauCeti.intervalIntegral.integral_mul_comp_mul_conj`:
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
@@ -221,6 +226,13 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
     (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
 namespace intervalIntegral
+
+/-- **Reflection of an interval integral.** The substitution `t ↦ -t` negates both endpoints, in
+the same order, and changes the sign of the integral. -/
+theorem integral_eq_neg_integral_comp_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) (a b : ℝ) :
+    ∫ t in a..b, g t = -∫ t in -a..-b, g (-t) := by
+  rw [intervalIntegral.integral_comp_neg, neg_neg, neg_neg, ← intervalIntegral.integral_symm]
 
 /-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
 agrees with the oriented interval integral. -/
@@ -760,6 +772,27 @@ theorem tendsto_intervalIntegral_atTop_atBot {w : ℝ → ℝ}
     rw [intervalIntegral.integral_symm t, neg_le]
     simpa [sub_eq_add_neg, add_comm, ← neg_mul] using
       intervalIntegral.integral_mono_ae ht intervalIntegrable_const (hw t).symm hwm
+
+/-- The double integral `∫ᵤᵛ ∫ᵤ'ᵛ' (t - s) F(s) G(t) dt ds` is the determinant
+`(∫ᵤᵛ F) (∫ᵤ'ᵛ' t G) - (∫ᵤᵛ s F) (∫ᵤ'ᵛ' G)` of the first two moments of `F` on `[u, v]` and of `G`
+on `[u', v']`. -/
+theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Measure ℝ}
+    {F G : ℝ → 𝕜} {u v u' v' : ℝ} (hF : IntervalIntegrable F μ u v)
+    (hG : IntervalIntegrable G ν u' v') :
+    ∫ s in u..v, ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν ∂μ =
+      (∫ s in u..v, F s ∂μ) * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) -
+        (∫ s in u..v, (s : 𝕜) * F s ∂μ) * ∫ t in u'..v', G t ∂ν := by
+  -- The first moments are integrable: `t ↦ (t : 𝕜)` is continuous on each segment.
+  have hF₁ := hF.continuousOn_mul RCLike.continuous_ofReal.continuousOn
+  have hG₁ := hG.continuousOn_mul RCLike.continuous_ofReal.continuousOn
+  have hinner (s : ℝ) : ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν =
+      F s * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) - (s : 𝕜) * F s * ∫ t in u'..v', G t ∂ν := by
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_sub (hG₁.const_mul _) (hG.const_mul _)]
+    exact intervalIntegral.integral_congr fun t _ ↦ by ring
+  simp_rw [hinner]
+  rw [intervalIntegral.integral_sub (hF.mul_const _) (hF₁.mul_const _),
+    intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
 
 end TauCeti
 

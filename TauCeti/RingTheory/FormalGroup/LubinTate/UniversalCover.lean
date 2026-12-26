@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
+public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
+public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
+public import TauCeti.SetTheory.Cardinal.Finite
+
+/-!
+# The universal cover of a Lubin–Tate formal module and the perfection
+
+Let `g` be a Lubin–Tate series for a uniformizer `π` of a discrete valuation ring `O` with residue
+field of cardinality `q = p ^ f`. Over every `O`-algebra in which `π = 0`, the series `[π] = g` of
+the Lubin–Tate formal module reduces to `X ^ q`. If the algebra is also complete, linearly
+topologised and of characteristic `p`, then the points of the universal cover are therefore the
+topologically nilpotent elements of its perfection
+(`TauCeti.FormalModule.universalCoverHomeomorphTopNilpotentPerfection`). Since the universal cover
+is insensitive to reduction (`TauCeti.FormalModule.universalCoverReductionEquiv`), its points over a
+complete `O`-algebra `S` are the topologically nilpotent elements of the perfection of a quotient
+`T` of `S` in which `π = 0`, provided that `S → T` is open and the powers of its kernel tend to
+zero. For a `π`-adically complete `S` and `T = S/π` these are the topologically nilpotent elements
+of the tilt of `S`. The identification is one of topological spaces, under which `π` acts as the
+`f`-th power of Frobenius; the addition of the universal cover is not compared with that of the
+perfection.
+
+## Main definitions
+
+* `TauCeti.IsLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection`: the `S`-points of the
+  universal cover of a Lubin–Tate formal module, as topologically nilpotent elements of the
+  perfection of a quotient of `S` killed by the uniformizer, by an open map whose kernel has powers
+  tending to zero.
+
+## Main results
+
+* `TauCeti.IsLubinTateSeries.coeff_universalCoverHomeomorphTopNilpotentPerfection`: the coordinate
+  of index `n * f` in the perfection is the reduction of the `n`-th coordinate in the universal
+  cover.
+* `TauCeti.IsLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_smul`: the
+  uniformizer acts as the `f`-th power of Frobenius on the perfection.
+* `TauCeti.IsLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover`:
+  the identification is natural in `S → T`.
+
+## References
+
+* P. Scholze and J. Weinstein, *Moduli of p-divisible groups*, Camb. J. Math. 1 (2013),
+  Proposition 3.1.3.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Proposition II.2.2.
+-/
+
+public section
+
+noncomputable section
+
+open FormalGroup IsLocalRing Perfection Topology
+
+namespace TauCeti
+
+namespace IsLubinTateSeries
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
+  {g : PowerSeries O}
+  (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
+variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
+  [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
+  [CommRing T] [Algebra O T] [UniformSpace T] [IsUniformAddGroup T]
+  [CompleteSpace T] [T2Space T] [IsTopologicalRing T] [IsLinearTopology T T]
+variable {p f : ℕ} [Fact p.Prime] [CharP T p] (hq : Nat.card (ResidueField O) = p ^ f)
+  (φ : S →A[O] T) (hT : algebraMap O T π = 0)
+  (hker : ∀ U ∈ 𝓝 (0 : S), ∃ n : ℕ, ((RingHom.ker (φ : S →+* T) ^ n : Ideal S) : Set S) ⊆ U)
+  (hφ : IsOpenMap φ) (hφs : Function.Surjective φ)
+
+/-- Let `π` be a uniformizer of a discrete valuation ring `O` with residue field of cardinality
+`p ^ f`, and let `φ : S → T` be an open surjective map of complete `O`-algebras such that `π = 0`
+in `T` and every neighbourhood of zero in `S` contains a power of the kernel of `φ`. Then the
+`S`-points of the universal cover along `π` of a Lubin–Tate formal module for `π` are the
+topologically nilpotent elements of the perfection of `T`. -/
+def universalCoverHomeomorphTopNilpotentPerfection :
+    (hg.formalModule hπ).universalCover π S ≃ₜ
+      {x : Perfection T p // IsTopologicallyNilpotent x} :=
+  letI := (hg.formalModule hπ).isComm
+  letI := (hg.formalModule hπ).topNilpotentPointModule S
+  letI := (hg.formalModule hπ).topNilpotentPointModule T
+  ((hg.formalModule hπ).universalCoverReductionEquiv φ
+      (by rw [Algebra.algebraMap_self_apply, AlgHomClass.commutes φ, hT]; exact .zero)
+      hker hφ hφs).toHomeomorph.trans <|
+    (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
+      (by rw [hg.map_formalModule_act_uniformizer hπ hT, hq]) (ne_zero_of_natCard_eq_pow hq)
+
+/-- The homeomorphism is reduction along `φ` followed by the identification over `T`. -/
+theorem universalCoverHomeomorphTopNilpotentPerfection_apply
+    (x : (hg.formalModule hπ).universalCover π S) :
+    hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x =
+      (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
+        (by rw [hg.map_formalModule_act_uniformizer hπ hT, hq]) (ne_zero_of_natCard_eq_pow hq)
+        ((hg.formalModule hπ).mapUniversalCover π φ x) := by
+  simp only [universalCoverHomeomorphTopNilpotentPerfection, Homeomorph.trans_apply,
+    ContinuousLinearEquiv.coe_toHomeomorph, FormalModule.universalCoverReductionEquiv_apply]
+
+/-- The coordinate of index `n * f` in the perfection is the reduction of the `n`-th coordinate of
+the point of the universal cover. -/
+@[simp]
+theorem coeff_universalCoverHomeomorphTopNilpotentPerfection
+    (x : (hg.formalModule hπ).universalCover π S) (n : ℕ) :
+    coeff T p (n * f)
+        (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x) =
+      φ ((x : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) n).val := by
+  simp [universalCoverHomeomorphTopNilpotentPerfection_apply]
+
+/-- The reduction of the `n`-th coordinate of the point of the universal cover attached to an
+element of the perfection is the coordinate of index `n * f` of that element. -/
+@[simp]
+theorem map_val_universalCoverHomeomorphTopNilpotentPerfection_symm
+    (y : {x : Perfection T p // IsTopologicallyNilpotent x}) (n : ℕ) :
+    φ (((hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs).symm y :
+      ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) n).val = coeff T p (n * f) y := by
+  rw [← hg.coeff_universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs,
+    Homeomorph.apply_symm_apply]
+
+/-- Under the identification with topologically nilpotent elements of the perfection, the
+uniformizer acts as the `f`-th power of Frobenius, where the residue field has cardinality
+`p ^ f`. -/
+theorem coe_universalCoverHomeomorphTopNilpotentPerfection_smul
+    (x : (hg.formalModule hπ).universalCover π S) :
+    letI := (hg.formalModule hπ).isComm
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
+    (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs (π • x) :
+      Perfection T p) =
+      (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x :
+        Perfection T p) ^ p ^ f := by
+  let _ := (hg.formalModule hπ).isComm
+  let _ := (hg.formalModule hπ).topNilpotentPointModule S
+  let _ := (hg.formalModule hπ).topNilpotentPointModule T
+  simp only [universalCoverHomeomorphTopNilpotentPerfection_apply, map_smul,
+    FormalModule.coe_universalCoverHomeomorphTopNilpotentPerfection_smul]
+
+/-- The identification with topologically nilpotent elements of the perfection is natural: maps
+`α : S → S'` and `β : T → T'` with `φ' ∘ α = β ∘ φ` induce corresponding maps on the two sides. -/
+theorem coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover
+    {S' T' : Type*} [CommRing S'] [Algebra O S'] [UniformSpace S'] [IsUniformAddGroup S']
+    [CompleteSpace S'] [T2Space S'] [IsTopologicalRing S'] [IsLinearTopology S' S']
+    [CommRing T'] [Algebra O T'] [UniformSpace T'] [IsUniformAddGroup T']
+    [CompleteSpace T'] [T2Space T'] [IsTopologicalRing T'] [IsLinearTopology T' T'] [CharP T' p]
+    (φ' : S' →A[O] T') (hT' : algebraMap O T' π = 0)
+    (hker' : ∀ U ∈ 𝓝 (0 : S'), ∃ n : ℕ,
+      ((RingHom.ker (φ' : S' →+* T') ^ n : Ideal S') : Set S') ⊆ U)
+    (hφ' : IsOpenMap φ') (hφs' : Function.Surjective φ')
+    (α : S →A[O] S') (β : T →A[O] T') (hαβ : φ'.comp α = β.comp φ)
+    (x : (hg.formalModule hπ).universalCover π S) :
+    (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ' hT' hker' hφ' hφs'
+        ((hg.formalModule hπ).mapUniversalCover π α x) : Perfection T' p) =
+      Perfection.map p (β : T →+* T')
+        (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x) :=
+  ext_coeffMonoidHom_mul (ne_zero_of_natCard_eq_pow hq) fun n ↦ by
+    simp only [coeffMonoidHom_eq_coeff, coeff_map, RingHom.coe_coe,
+      coeff_universalCoverHomeomorphTopNilpotentPerfection, FormalModule.coe_mapUniversalCover,
+      TopNilpotentPoint.val_map]
+    -- Both sides are now images in `T'` of the `n`-th coordinate of `x`.
+    simpa only [ContinuousAlgHom.comp_apply] using
+      DFunLike.congr_fun hαβ ((x : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) n).val
+
+end IsLubinTateSeries
+
+end TauCeti

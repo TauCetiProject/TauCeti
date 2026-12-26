@@ -40,7 +40,7 @@ theorem qExpansion_etaTwentyThreeMulDiscriminant :
       qExpansion 1 etaTwentyThree * qExpansion 1 discriminant := by
   have hΔ : AnalyticAt ℂ (cuspFunction 1 discriminant) 0 := by
     simpa only [Nat.cast_one] using
-      TauCeti.ModularForm.analyticAt_cuspFunction_natCast_discriminant 1
+      TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)
   have hcoe : ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree :=
     funext (CuspForm.toModularFormₗ_apply _)
   rw [coe_mulDiscriminant, hcoe]
