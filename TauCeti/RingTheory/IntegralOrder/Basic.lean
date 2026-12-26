@@ -298,6 +298,12 @@ theorem IsOrder.free [IsPrincipalIdealRing R] {Λ : Subalgebra R E} (h : IsOrder
   have := Submodule.IsLattice.free F (Subalgebra.toSubmodule Λ)
   exact .of_equiv (Subalgebra.toSubmoduleEquiv Λ)
 
+/-- A full order spans a finite-dimensional algebra over the fraction field. -/
+theorem IsOrder.finiteDimensional {Λ : Subalgebra R E} (h : IsOrder F Λ) :
+    FiniteDimensional F E := by
+  have := isOrder_iff_isFullLattice.mp h
+  exact Module.Finite.of_isFullLattice Λ.toSubmodule
+
 /-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
 theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)
     (hΓ : IsOrder F Γ) : IsOrder F (Λ ⊓ Γ) := by
