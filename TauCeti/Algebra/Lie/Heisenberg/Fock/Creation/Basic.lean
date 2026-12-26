@@ -35,6 +35,12 @@ noncomputable def creationExponent (h : H) : PowerSeries (HeisenbergFockSpace R 
   PowerSeries.mk fun j ↦
     algebraMap ℚ R (j : ℚ)⁻¹ • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h)
 
+/-- The creation exponent is the coefficient series of the divided creation generators. -/
+theorem creationExponent_def (h : H) :
+    creationExponent (R := R) h = PowerSeries.mk fun j ↦
+      algebraMap ℚ R (j : ℚ)⁻¹ • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h) :=
+  rfl
+
 /-- The constant coefficient is zero. For `j > 0`, the coefficient at `j` is `1/j` times
 the creation generator `ι (single (j - 1) h)`. -/
 @[simp]
