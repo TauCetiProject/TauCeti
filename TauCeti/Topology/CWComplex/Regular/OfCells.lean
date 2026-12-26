@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.CWComplex.Regular.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -36,11 +37,10 @@ open Function Metric Set
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {X : Type*} [TopologicalSpace X] {E : Type*} [NormedAddCommGroup E]
 
 variable (E) in
-/-- The set `K` is a **closed cell with boundary `B`**, modelled on the real normed space `E`: the
+/-- The set `K` is a **closed cell with boundary `B`**, modelled on the normed space `E`: the
 image of the closed unit ball of `E` under a continuous injective map that carries the unit sphere
 onto `B`. If `E` has dimension `n`, this is a closed `n`-cell. -/
 def IsClosedCell (K B : Set X) : Prop :=
@@ -69,8 +69,8 @@ theorem singleton [Subsingleton E] (x : X) : IsClosedCell E {x} ∅ := by
     exact zero_ne_one hv
 
 /-- The model space of a closed cell can be replaced by an isometric one. -/
-theorem of_linearIsometryEquiv (h : IsClosedCell E K B) (L : F ≃ₗᵢ[ℝ] E) :
-    IsClosedCell F K B := by
+theorem of_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ E]
+    [NormedSpace ℝ F] (h : IsClosedCell E K B) (L : F ≃ₗᵢ[ℝ] E) : IsClosedCell F K B := by
   obtain ⟨f, hf, hfi, rfl, rfl⟩ := h
   let g : closedBall (0 : F) 1 → closedBall (0 : E) 1 := fun v ↦ ⟨L v, by simpa using v.property⟩
   have hg : Surjective g := fun w ↦
@@ -87,17 +87,18 @@ theorem boundary_subset (h : IsClosedCell E K B) : B ⊆ K := by
   obtain ⟨f, -, -, rfl, rfl⟩ := h
   exact image_subset_range _ _
 
-/-- A closed cell is compact. -/
-theorem isCompact (h : IsClosedCell E K B) : IsCompact K := by
+/-- A closed cell modelled on a finite-dimensional space is compact. -/
+theorem isCompact [ProperSpace E] (h : IsClosedCell E K B) : IsCompact K := by
   obtain ⟨f, hf, -, rfl, -⟩ := h
   exact isCompact_range hf
 
 /-- A closed cell in a Hausdorff space is closed. -/
-theorem isClosed [T2Space X] (h : IsClosedCell E K B) : IsClosed K :=
+theorem isClosed [ProperSpace E] [T2Space X] (h : IsClosedCell E K B) : IsClosed K :=
   h.isCompact.isClosed
 
 /-- The boundary of a closed cell in a Hausdorff space is closed. -/
-theorem isClosed_boundary [T2Space X] (h : IsClosedCell E K B) : IsClosed B := by
+theorem isClosed_boundary [ProperSpace E] [T2Space X] (h : IsClosedCell E K B) :
+    IsClosed B := by
   obtain ⟨f, hf, -, -, rfl⟩ := h
   have hc : IsClosed {v : closedBall (0 : E) 1 | ‖v.val‖ = 1} :=
     isClosed_eq (by fun_prop) continuous_const
@@ -111,14 +112,13 @@ theorem sdiff_nonempty (h : IsClosedCell E K B) : (K \ B).Nonempty := by
   simp
 
 /-- A closed cell lies in every closed set that contains the cell without its boundary. -/
-theorem subset_of_sdiff_subset (h : IsClosedCell E K B) {T : Set X} (hT : IsClosed T)
-    (hsub : K \ B ⊆ T) : K ⊆ T := by
+theorem subset_of_sdiff_subset [NormedSpace ℝ E] (h : IsClosedCell E K B) {T : Set X}
+    (hT : IsClosed T) (hsub : K \ B ⊆ T) : K ⊆ T := by
   obtain ⟨f, hfc, hf, rfl, rfl⟩ := h
   -- The open unit ball is dense in the closed one.
   have hd : closure {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} = univ := by
     refine eq_univ_of_forall fun v ↦ closure_subtype.2 ?_
-    have himg : Subtype.val '' {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} =
-        ball 0 1 :=
+    have himg : Subtype.val '' {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} = ball 0 1 :=
       Subset.antisymm (image_subset_iff.2 fun v hv ↦ mem_ball_zero_iff.2 hv)
         fun w hw ↦ ⟨⟨w, ball_subset_closedBall hw⟩, mem_ball_zero_iff.1 hw, rfl⟩
     rw [himg, closure_ball 0 one_ne_zero]
@@ -131,12 +131,14 @@ theorem subset_of_sdiff_subset (h : IsClosedCell E K B) {T : Set X} (hT : IsClos
 end IsClosedCell
 
 /-- **Regular cell decompositions from closed cells.** Let `K i` be closed cells with boundaries
-`B i` in a Hausdorff space `X`, for `i` in a type `ι`. Suppose that the sets `K i \ B i` are
-disjoint, that every point of `B i` lies in some `K j ⊆ B i`, and that the sets `K i` cover `X`.
+`B i` in a Hausdorff space `X`, for `i` in a type `ι`, modelled on finite-dimensional spaces `E i`.
+Suppose that the sets `K i \ B i` are disjoint, that every point of `B i` lies in some
+`K j ⊆ B i`, and that the sets `K i` cover `X`.
 Then the closed cells `K i`, ordered by inclusion, form a regular cell decomposition of `X`. A cell
 that is smaller than another one lies in the boundary of the latter. -/
 theorem exists_regularCellDecomposition [T2Space X] {ι : Type*} {E : ι → Type*}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] {K B : ι → Set X}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] [∀ i, ProperSpace (E i)]
+    {K B : ι → Set X}
     (hK : ∀ i, IsClosedCell (E i) (K i) (B i))
     (hdisj : Pairwise fun i j ↦ Disjoint (K i \ B i) (K j \ B j))
     (hB : ∀ i, ∀ x ∈ B i, ∃ j, x ∈ K j ∧ K j ⊆ B i) (hcov : ⋃ i, K i = univ) :
