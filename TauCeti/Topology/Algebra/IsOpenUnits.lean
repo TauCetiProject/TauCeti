@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Rings with open units: the inverse and embeddings
@@ -134,15 +135,6 @@ private theorem exists_seq_tendsto_prod {M : Type*} [Monoid M] [TopologicalSpace
       (fun j ↦ (dist_comm _ _).trans_le (hz1 j)) ?_)
     exact tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
 
-/-- The product of the first `j + k` terms of a sequence is the product of the first `j` terms times
-the product of the next `k` terms. -/
-private theorem prod_map_range_add {M : Type*} [Monoid M] (f : ℕ → M) (j k : ℕ) :
-    ((List.range (j + k)).map f).prod =
-      ((List.range j).map f).prod * ((List.range k).map fun i ↦ f (j + i)).prod := by
-  induction k with
-  | zero => rw [add_zero, List.range_zero, List.map_nil, List.prod_nil, mul_one]
-  | succ k ih => rw [← add_assoc, List.prod_range_succ, ih, List.prod_range_succ, mul_assoc]
-
 /-- If the units of a completely metrizable monoid form a neighbourhood of `1`, then inversion is
 continuous at `1`. -/
 private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [TopologicalSpace M]
@@ -156,8 +148,7 @@ private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [T
   choose u hux huU using hxS
   let v (j : ℕ) : Mˣ := ((List.range j).map u).prod
   have hv (j : ℕ) : ((List.range j).map x).prod = v j := by
-    simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, hux] using
-      (map_list_prod (Units.coeHom M) ((List.range j).map u)).symm
+    simpa only [hux] using (Units.val_list_prod_map (List.range j) u).symm
   have hz0 : Tendsto (fun j ↦ ((List.range j).map x).prod) atTop (𝓝 w) := by
     simpa only [zero_add, hw] using hz 0
   have hvw : Tendsto (fun j ↦ (v j : M)) atTop (𝓝 w) := hz0.congr hv
@@ -165,7 +156,7 @@ private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [T
   have hvz (j : ℕ) : (v j * u j : M) * z (j + 1) = w := by
     refine tendsto_nhds_unique (((hz (j + 1)).const_mul _).congr fun k ↦ ?_)
       ((tendsto_add_atTop_iff_nat (j + 1)).2 hz0)
-    rw [add_comm k, prod_map_range_add, List.prod_range_succ, hv, hux]
+    rw [add_comm k, List.prod_range_add, List.prod_range_succ, hv, hux]
   have hu (j : ℕ) : z (j + 1) * ↑w⁻¹ * v j = ↑(u j)⁻¹ := by
     rw [← Units.mul_right_inj (v j * u j), Units.val_mul, ← mul_assoc, ← mul_assoc, hvz]
     simp
