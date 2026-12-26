@@ -345,8 +345,7 @@ private theorem exists_isOpen_isPreconnected_image_quotientMk_inter (x : M) :
     ⟨1, 0, h0W₁, by rw [one_smul, hι0]⟩,
     fun y ⟨g, v, hv, hy⟩ ↦ by rw [hy]; exact hNG g _ (hW₁N hv).2,
     isPreconnected_image_quotientMk_inter_of_tube (ProperSMul.dense_principalPoints I I')
-      (fun _ ↦ ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints I) ih ι hι
-      hW₁c.isPreconnected
+      (fun y hy ↦ (ProperSMul.mem_principalPoints_iff I I').1 hy) ih ι hι hW₁c.isPreconnected
       (fun v hv ↦ BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj (hW₁N hv).1)
       hfix hDW hD hDcov hU fun y ↦ Iff.rfl⟩
 

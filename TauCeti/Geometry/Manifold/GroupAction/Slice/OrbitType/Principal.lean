@@ -7,16 +7,11 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
-public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
-import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Compact
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.RepresentationTheory.Stabilizer
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Principal points of proper actions are open and dense
@@ -27,8 +22,7 @@ constant: every point near `x` has a stabilizer conjugate to `G_x`
 (`TauCeti.MulAction.principalPoints`). This file proves the first half of the principal orbit type
 theorem: the principal points form a dense open `G`-invariant subset of `M`
 (`ProperSMul.dense_principalPoints`, with `TauCeti.MulAction.isOpen_principalPoints` and
-`TauCeti.MulAction.smul_mem_principalPoints_iff`). It also shows that the stabilizer of a principal
-point acts trivially on the normal space of its orbit.
+`TauCeti.MulAction.smul_mem_principalPoints_iff`).
 
 * **Principal points are the points of locally minimal stabilizer.** A point `x` is principal
   exactly when no point near `x` has a stabilizer strictly contained in `G_x`
@@ -37,15 +31,7 @@ point acts trivially on the normal space of its orbit.
   (`ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le`); if none of these
   subgroups is proper, they are all of `G_x`. Conversely a stabilizer `G_y ⊊ G_x` conjugate to
   `G_x` would make the compact group `G_x` conjugate to a proper subgroup of itself, which is
-  impossible (`TauCeti.Lie.map_conj_eq_of_le_map_conj`). This direction holds for proper actions
-  on any topological space (`ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints`).
-* **The stabilizer of a principal point acts trivially on its slice.** If near `z₀` a map
-  `ψ : Z → M` from a `G_x`-space with `ψ z → x` has `G_{ψ z} = (G_x)_z`, as a slice through `x`
-  has, then `G_x` fixes the points near `z₀`, since `(G_x)_z ≤ G_x` is not strictly smaller
-  (`ProperSMul.eventually_mem_fixedPoints_of_mem_principalPoints`, again for proper actions on any
-  topological space). For the linear slice of the slice theorem, a complement of the orbit tangent
-  space `𝔤 · x` in `T_x M`, `G_x` therefore acts trivially on `T_x M ⧸ 𝔤 · x`
-  (`ProperSMul.tangentRepresentation_sub_mem_orbitTangent_of_mem_principalPoints`).
+  impossible (`TauCeti.Lie.map_conj_eq_of_le_map_conj`).
 * **Density.** Every nonempty open set `O` contains a point whose stabilizer is minimal among the
   stabilizers of the points of `O`, because the compact subgroups of `G` satisfy the descending
   chain condition (`ModelWithCorners.wellFoundedLT_isCompact`). By the first item such a point is
@@ -77,8 +63,6 @@ principal points the stabilizers are all conjugate
 
 * `ProperSMul.mem_principalPoints_iff`: a point is principal exactly when no nearby point has a
   strictly smaller stabilizer.
-* `ProperSMul.tangentRepresentation_sub_mem_orbitTangent_of_mem_principalPoints`: the stabilizer
-  of a principal point acts trivially on the normal space of its orbit.
 * `ProperSMul.dense_principalPoints`: the principal points are dense.
 * `ProperSMul.exists_mem_principalPoints_stabilizer_le`: every point `x` has principal points
   with stabilizers contained in `G_x` arbitrarily close to it.
@@ -106,53 +90,14 @@ namespace TauCeti
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {M : Type*} [TopologicalSpace M] [MulAction G M] [ProperSMul G M]
-
-variable (I)
-
-include I in
-/-- **Near a principal point no stabilizer is strictly smaller.** For a proper action of a
-finite-dimensional real Lie group on a topological space, no point near a principal point `x` has a
-stabilizer strictly contained in `G_x`. A nearby stabilizer `G_y ⊊ G_x` conjugate to `G_x` would
-make the compact group `G_x` conjugate to a proper subgroup of itself. The converse, for smooth
-actions on manifolds without boundary, is `ProperSMul.mem_principalPoints_iff`. -/
-theorem _root_.ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints {x : M}
-    (hx : x ∈ principalPoints G M) : ∀ᶠ y in 𝓝 x, ¬stabilizer G y < stabilizer G x := by
-  have hK := ProperSMul.isCompact_stabilizer (G := G) x
-  filter_upwards [mem_principalPoints.mp hx] with y ⟨g, hg⟩ hlt
-  rw [stabilizer_smul_eq_stabilizer_map_conj] at hg
-  -- `G_x = g G_y g⁻¹ ≤ g G_x g⁻¹`, so `g G_x g⁻¹ = G_x = g G_y g⁻¹`, and then `G_y = G_x`.
-  have hconj := Lie.map_conj_eq_of_le_map_conj (I := I) hK g
-    (hg.symm.trans_le (Subgroup.map_mono hlt.le))
-  exact hlt.ne (Subgroup.map_injective (MulAut.conj g).injective (hg.trans hconj.symm))
-
-include I in
-/-- **Slices through a principal point are fixed by its stabilizer.** For a proper action of a
-finite-dimensional real Lie group on a topological space, let `x` be a principal point with
-stabilizer `K = G_x`, and `ψ : Z → M` a map from a `K`-space with `ψ z → x` along a filter `l`. If
-eventually along `l` the stabilizer of `ψ z` in `G` is the stabilizer `K_z` of `z`, as for a slice
-through `x`, then eventually `z` is fixed by `K`: the stabilizer `K_z ≤ K` of a point near `x` is
-not strictly smaller than `K`
-(`ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints`). -/
-theorem _root_.ProperSMul.eventually_mem_fixedPoints_of_mem_principalPoints {x : M}
-    (hx : x ∈ principalPoints G M) {Z : Type*} [MulAction (stabilizer G x) Z] {ψ : Z → M}
-    {l : Filter Z} (hψ : Tendsto ψ l (𝓝 x))
-    (hst : ∀ᶠ z in l,
-      stabilizer G (ψ z) = (stabilizer (stabilizer G x) z).map (stabilizer G x).subtype) :
-    ∀ᶠ z in l, z ∈ fixedPoints (stabilizer G x) Z := by
-  filter_upwards [hst,
-    hψ.eventually (ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints I hx)]
-    with z hz hlt
-  exact not_exists_not.1 fun h ↦ hlt (hz.trans_lt (Subgroup.map_subtype_stabilizer_lt_self_iff.2 h))
-
-variable [I.Boundaryless]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  [ChartedSpace H' M] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
 
-variable (I')
+variable (I I')
 
 include I I' in
 /-- **Principal points are the points of locally minimal stabilizer.** For a proper smooth action
@@ -161,71 +106,22 @@ stabilizer is conjugate to `G_x`, exactly when no point near `x` has a stabilize
 contained in `G_x`. -/
 theorem _root_.ProperSMul.mem_principalPoints_iff {x : M} :
     x ∈ principalPoints G M ↔ ∀ᶠ y in 𝓝 x, ¬stabilizer G y < stabilizer G x := by
-  refine ⟨ProperSMul.eventually_not_stabilizer_lt_of_mem_principalPoints I, fun h ↦ ?_⟩
-  -- Near `x`, every stabilizer is conjugate to a subgroup of `G_x` by an element moving the point
-  -- to where no stabilizer is strictly smaller than `G_x`.
-  obtain ⟨U, hU, hxU, -, hstab⟩ :=
-    ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le I I' (G := G) x h
-  refine mem_principalPoints.mpr ?_
-  filter_upwards [hU.mem_nhds hxU] with y hy
-  obtain ⟨g, hgN, hle⟩ := hstab y hy
-  exact ⟨g, hle.lt_or_eq.resolve_left hgN⟩
-
-include I I' in
-/-- **The stabilizer of a principal point acts trivially on the normal space of its orbit.** For a
-proper smooth action of a finite-dimensional real Lie group on a finite-dimensional manifold without
-boundary, let `x` be a principal point. Then every `k ∈ G_x` acts trivially on `T_x M ⧸ 𝔤 · x`:
-`dk_x w - w` lies in the orbit tangent space `𝔤 · x` for every `w ∈ T_x M`.
-
-By the slice theorem, a complement `V` of `𝔤 · x` in `T_x M`, on which `G_x` acts by `k ↦ dk_x`, is
-the fibre of a tube `G ×_{G_x} V ≅ G • ι(V)` around the orbit, with `ι 0 = x`. Near `0` the
-stabilizer of `ι v` is that of `v`, so `G_x` fixes the points of `V` near `0`
-(`ProperSMul.eventually_mem_fixedPoints_of_mem_principalPoints`), hence all of `V`, as it acts
-linearly. -/
-theorem _root_.ProperSMul.tangentRepresentation_sub_mem_orbitTangent_of_mem_principalPoints
-    {x : M} (hx : x ∈ principalPoints G M)
-    (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
-    (k : stabilizer G x) (w : TangentSpace I' x) :
-    tangentRepresentation hd k w - w ∈
-      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have hH : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
-  -- The tube `G ×_K V ≅ G • ι(W)` of the slice theorem for `K = G_x`, with `V ⊆ T_x M` a
-  -- complement of `𝔤 · x` on which `K` acts by its tangent representation.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) hH
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
-      I ∞ (stabilizer G x) G := d.contMDiffSMul
-  obtain ⟨V, _, _, hVc, hVK, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -, -⟩ :=
-    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
-      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
-  have hinj : InjOn (BalancedProduct.liftRightTranslation ι) {y | ∃ g, ∃ v ∈ W,
-      y = BalancedProduct.mk (stabilizer G x) ((stabilizer G x).toRightTranslation g) v} :=
-    hΦ ▸ hsource ▸ Φ.injOn
-  -- As `x` is principal, `K` fixes the points of `V` near `0`, hence all of `V`: they span the
-  -- `K`-invariant vectors, a subspace with nonempty interior.
-  have hfix := ProperSMul.eventually_mem_fixedPoints_of_mem_principalPoints I hx
-    (hι.continuous.tendsto' 0 x hι0) (Filter.mem_of_superset (hW.mem_nhds h0W)
-      fun v hv ↦ BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj hv)
-  have := ContMDiffSMul.continuousSMul
-    (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule))
-    (I' := 𝓘(ℝ, V)) (G := stabilizer G x) (M := V) ∞
-  have := ContinuousConstSMul.smulCommClass_real (stabilizer G x) V
-  have htop := Submodule.eq_top_of_nonempty_interior'
-    (Representation.ofDistribMulAction ℝ (stabilizer G x) V).invariants
-    ⟨0, mem_interior_iff_mem_nhds.2 (Filter.mem_of_superset hfix
-      fun v hv ↦ Representation.mem_invariants_ofDistribMulAction_iff.2 hv)⟩
-  have hV (v : V) : k • v = v :=
-    Representation.mem_invariants_ofDistribMulAction_iff.1 (htop ▸ Submodule.mem_top) k
-  -- Split `w` along `T_x M = 𝔤 · x ⊕ V`; `dk_x` fixes the component in `V`.
-  obtain ⟨o, ho, z, hz, rfl⟩ := Submodule.mem_sup.1 (hVc.sup_eq_top ▸ Submodule.mem_top (x := w))
-  have hzk : tangentRepresentation hd k z = z := by
-    obtain ⟨v, rfl⟩ := LinearMap.mem_range.1 hz
-    rw [tangentRepresentation_apply]
-    exact (hVK k v).symm.trans (congrArg V.subtypeL (hV v))
-  rw [map_add, hzk, add_sub_add_right_eq_sub]
-  exact sub_mem (tangentRepresentation_mem_orbitTangent_fundamental hd k ho) ho
+  have hK := ProperSMul.isCompact_stabilizer (G := G) x
+  refine ⟨fun hx ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [mem_principalPoints.mp hx] with y ⟨g, hg⟩ hlt
+    rw [stabilizer_smul_eq_stabilizer_map_conj] at hg
+    -- `G_x = g G_y g⁻¹ ≤ g G_x g⁻¹`, so `g G_x g⁻¹ = G_x = g G_y g⁻¹`, and then `G_y = G_x`.
+    have hconj := Lie.map_conj_eq_of_le_map_conj (I := I) hK g
+      (hg.symm.trans_le (Subgroup.map_mono hlt.le))
+    exact hlt.ne (Subgroup.map_injective (MulAut.conj g).injective (hg.trans hconj.symm))
+  · -- Near `x`, every stabilizer is conjugate to a subgroup of `G_x` by an element moving the point
+    -- to where no stabilizer is strictly smaller than `G_x`.
+    obtain ⟨U, hU, hxU, -, hstab⟩ :=
+      ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le I I' (G := G) x h
+    refine mem_principalPoints.mpr ?_
+    filter_upwards [hU.mem_nhds hxU] with y hy
+    obtain ⟨g, hgN, hle⟩ := hstab y hy
+    exact ⟨g, hle.lt_or_eq.resolve_left hgN⟩
 
 include I I' in
 /-- **Principal points of a proper action are dense.** For a proper smooth action of a
