@@ -28,6 +28,8 @@ followed by the diagram with an arc inserted at `i + 1`, is the diagram with the
 
 ## Main results
 
+* `TauCeti.PlanarMatching.insertArc_val_castSucc`, `TauCeti.PlanarMatching.insertArc_val_succ`,
+  `TauCeti.PlanarMatching.insertArc_val_skipPair`: the partner of every point of `insertArc x i`.
 * `TauCeti.PlanarMatching.contract_insertArc`, `TauCeti.PlanarMatching.insertArc_eq_iff`: the
   matchings of the form `insertArc x i` are those joining `i` and `i + 1`, and contraction recovers
   `x`.
@@ -56,7 +58,7 @@ def insertArc (x : PlanarMatching k) (i : Fin (k + 1)) : PlanarMatching (k + 2) 
 theorem insertArc_eq_cast_insertBlock {a b : ℕ} (h : k = a + b) (x : PlanarMatching k) :
     x.insertArc ⟨a, by omega⟩ = cast (by omega) ((cast h x).insertBlock (nested 1)) := by
   obtain rfl : b = k - a := by omega
-  rfl
+  rw [insertArc]
 
 /-- Inserting an arc commutes with relabelling the number of points. -/
 theorem cast_insertArc (h : k + 2 = k' + 2) (x : PlanarMatching k) (i : Fin (k + 1)) :
@@ -70,9 +72,16 @@ theorem cast_insertArc (h : k + 2 = k' + 2) (x : PlanarMatching k) (i : Fin (k +
 theorem insertArc_val_castSucc (x : PlanarMatching k) (i : Fin (k + 1)) :
     (x.insertArc i).val.val i.castSucc = i.succ := by
   ext
-  rw [show i.castSucc = ⟨i, by omega⟩ from rfl, insertArc, coe_cast_val_apply_mk]
+  rw [show i.castSucc = ⟨i, by omega⟩ from Fin.ext (Fin.val_castSucc i), insertArc,
+    coe_cast_val_apply_mk]
   simpa only [insertAdjacentArcEquiv_apply_val, Fin.val_succ] using
     (insertAdjacentArcEquiv i (k - i) (cast (by omega) x)).property
+
+/-- The inserted arc joins the points `i + 1` and `i`. -/
+@[simp]
+theorem insertArc_val_succ (x : PlanarMatching k) (i : Fin (k + 1)) :
+    (x.insertArc i).val.val i.succ = i.castSucc := by
+  rw [← insertArc_val_castSucc x i, (x.insertArc i).val.apply_apply]
 
 /-- Contracting at an inserted arc deletes it. -/
 @[simp]
@@ -81,7 +90,23 @@ theorem contract_insertArc (x : PlanarMatching k) (i : Fin (k + 1)) :
   have hk : i + (k - i) = k := by omega
   have h := congrArg (cast hk) (contract_cast_insertBlock_nested_one (cast hk.symm x))
   rw [← contract_cast, cast_cast, cast_cast, cast_refl] at h
-  exact h
+  simpa only [insertArc, Equiv.refl_apply, Fin.cast_mk, Fin.eta] using h
+
+/-- **The surviving arcs**: the points of `insertArc x i` other than `i` and `i + 1`, listed in
+order by `Fin.skipPair i`, are joined as in `x`. -/
+@[simp]
+theorem insertArc_val_skipPair (x : PlanarMatching k) (i : Fin (k + 1)) (j : Fin k) :
+    (x.insertArc i).val.val (i.skipPair j) = i.skipPair (x.val.val j) := by
+  have h := skipPair_contract_val (x.insertArc i) i j
+  -- The two points of the inserted arc are partners of each other, not of a surviving point.
+  have h₁ : (x.insertArc i).val.val (i.skipPair j) ≠ i.castSucc := fun h' =>
+    Fin.skipPair_ne_succ i j ((x.insertArc i).val.val.injective
+      (h'.trans (insertArc_val_succ x i).symm))
+  have h₂ : (x.insertArc i).val.val (i.skipPair j) ≠ i.succ := fun h' =>
+    Fin.skipPair_ne_castSucc i j ((x.insertArc i).val.val.injective
+      (h'.trans (insertArc_val_castSucc x i).symm))
+  rw [contract_insertArc, ite_eq_right h₁, ite_eq_right h₂] at h
+  exact h.symm
 
 /-- A matching that joins `i` and `i + 1` is recovered from its contraction there by inserting the
 arc again. -/
@@ -118,8 +143,8 @@ open PlanarMatching
 
 variable {k n m : ℕ}
 
-/-- A diagram without circles next to a straight strand, `n + 1 → m + 1`, has the matching of the
-diagram with an arc inserted between its bottom and its top points. -/
+/-- The matching of a diagram `f : n → m` next to a straight strand is the matching of `f` with an
+arc inserted between its bottom and its top points. -/
 theorem matching_tensor_id_one (f : TLDiagram n m) :
     (f.tensor (id 1)).matching =
       PlanarMatching.cast (by omega) (f.matching.insertArc ⟨n, by omega⟩) := by

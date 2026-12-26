@@ -85,12 +85,12 @@ theorem incl_diagBasis_mul_descBlock (x : PlanarMatching (n + 1 + (n + 1))) (i :
   induction i using Fin.reverseInduction with
   | last =>
     rw [descBlock_self, toTLAlg_e, incl_diagBasis, TLDiagram.matching_tensor_id_one]
-    exact diagBasis_insertArc_mul_e x (Fin.last n)
+    simpa only [Fin.val_last] using diagBasis_insertArc_mul_e x (Fin.last n)
   | cast i ih =>
     have h := descBlock_mul_e_of_succ_eq (n := n + 2) δ (i := Fin.last n) (j := i.succ)
       (k := i.castSucc) (Fin.le_last i.succ) (by simp)
     rw [← h, map_mul, ← mul_assoc, ih, toTLAlg_e]
-    exact diagBasis_insertArc_mul_e x i.castSucc
+    simpa only [Fin.val_castSucc, Fin.val_succ] using diagBasis_insertArc_mul_e x i.castSucc
 
 end TLAlg
 
@@ -113,16 +113,18 @@ private theorem coeff_apply_of_insertArc (i : Fin (n + 1))
   classical
   obtain ⟨D⟩ := D
   induction D using hom_induction with
-  | zero => simp [show (⟨0⟩ : TLAlg R δ n) = 0 from rfl]
+  | zero => simp
   | add f g hf hg =>
-    rw [show (⟨f + g⟩ : TLAlg R δ n) = ⟨f⟩ + ⟨g⟩ from rfl, map_add, End.add_asHom, coeff_add,
+    rw [End.of_add, map_add, End.add_asHom, coeff_add,
       add_apply, hf, hg]
     split_ifs <;> simp
   | smul r f hf =>
-    rw [show (⟨r • f⟩ : TLAlg R δ n) = r • ⟨f⟩ from rfl, map_smul, End.smul_asHom, coeff_smul,
+    rw [End.of_smul, map_smul, End.smul_asHom, coeff_smul,
       smul_apply, hf]
     split_ifs <;> simp
   | basis x =>
+    -- `hom_induction` gives `x` over `(of n).as + (of n).as` points, which is `n + n` only by
+    -- definition. The operations on matchings below are stated for `n + n` points.
     change PlanarMatching (n + n) at x
     have hy : y = (x.insertArc ⟨i, by omega⟩).cast (Nat.add_add_add_comm n n 1 1) ↔
         (y.val.val ⟨i, by omega⟩ : ℕ) = i + 1 ∧
@@ -148,7 +150,7 @@ theorem coeff_jonesWenzlHom_succ (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qI
   have hlast := coeff_apply_of_insertArc (Fin.last n) (TLAlg.incl R δ n).toLinearMap
     (fun x => by
       rw [AlgHom.toLinearMap_apply, TLAlg.incl_diagBasis, TLDiagram.matching_tensor_id_one]
-      rfl) (toTLAlg R δ n (jonesWenzl δ n)) y
+      simp only [Fin.val_last]) (toTLAlg R δ n (jonesWenzl δ n)) y
   rw [AlgHom.toLinearMap_apply, asHom_toTLAlg_jonesWenzl] at hlast
   have hn : qInt R δ (n + 1) * Ring.inverse (qInt R δ (n + 1)) = 1 :=
     Ring.mul_inverse_cancel _ (h _ (by simp))
