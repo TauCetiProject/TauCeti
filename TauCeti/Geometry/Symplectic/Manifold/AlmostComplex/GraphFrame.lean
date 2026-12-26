@@ -9,13 +9,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentB
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Graph
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Complex.LinearPart
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.VectorBundle.Tendsto
@@ -205,16 +205,23 @@ theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_loop {p : ℝ} [
           ∀ v w, σ.eval₂ y (Θ t y v) (Θ t y w) = (inner ℂ v w).im := by
   -- The loop, the frame along it and `J` descend to the circle, through representatives `r c`.
   let r : AddCircle p → ℝ := Quotient.out
+  -- A `p`-periodic function takes the same value at `t` and at `r t`.
+  have hJr (t : ℝ) : J (r t) = J t := QuotientAddGroup.apply_out_mk (fun s _ hk ↦ by
+    obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hk; exact hJp.zsmul k s) t
+  have hΦr (v : G) (t : ℝ) : (⟨x (r t), Φ (r t) v⟩ : TangentBundle I M) = ⟨x t, Φ t v⟩ :=
+    QuotientAddGroup.apply_out_mk (f := fun t ↦ (⟨x t, Φ t v⟩ : TangentBundle I M))
+      (fun s _ hk ↦ by
+        obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hk; exact (hΦp v).zsmul k s) t
+  have hxr (t : ℝ) : x (r t) = x t := congrArg TotalSpace.proj (hΦr 0 t)
   obtain ⟨W, hW, hxW, Θ, hΘ, hΘW⟩ := h.exists_isOpen_contMDiffOn_unitary_frame_graph
     (IS := 𝓘(ℝ, ℝ)) (n := n) (x := fun c ↦ x (r c)) (J := fun c ↦ J (r c)) (Φ := fun c ↦ Φ (r c))
     (AddCircle.contMDiff_of_comp_prodMap_coe (hJ.congr fun q ↦ by
-      simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, r, hJp.apply_out_coe]))
+      simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, hJr]))
     (fun _ ↦ hJσ _)
-    (AddCircle.contMDiff_of_comp_prodMap_coe (hΦ.congr fun q ↦ (hΦp q.2).apply_out_coe q.1))
+    (AddCircle.contMDiff_of_comp_prodMap_coe (hΦ.congr fun q ↦ hΦr q.2 q.1))
     fun _ ↦ hΦσ _
   refine ⟨W, hW, fun t ↦ ?_, Θ, hΘ, fun t y hy ↦ ?_⟩
-  · have hxp : Periodic x p := fun t ↦ congrArg TotalSpace.proj (hΦp 0 t)
-    simpa only [r, hxp.apply_out_coe] using hxW t
-  · simpa only [r, hJp.apply_out_coe] using hΘW t y hy
+  · simpa only [hxr] using hxW t
+  · simpa only [hJr] using hΘW t y hy
 
 end TauCeti.SmoothTwoForm
