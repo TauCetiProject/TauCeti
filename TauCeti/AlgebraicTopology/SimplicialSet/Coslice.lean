@@ -231,6 +231,30 @@ lemma objEquiv_apply {n : SimplexCategory} (σ : (coslice p).obj (op n)) :
     objEquiv σ = homEquiv (yonedaEquiv.symm σ) :=
   (rfl)
 
+/-- Reversing a simplex of the coslice gives a simplex of the opposite diagram's slice.
+Its cone is the opposite of the original cocone, with the join factors exchanged. -/
+lemma objEquiv_opSliceIso_hom_app_coe {n : SimplexCategory} (c : (coslice p).obj (op n)) :
+    (slice.objEquiv ((slice (opFunctor.map p)).opObjEquiv ((opSliceIso p).hom.app _ c))).val =
+      join.map (stdSimplex.opIso n).inv (𝟙 K.op) ≫ (join.opIso K (stdSimplex.obj n)).inv ≫
+        opFunctor.map (objEquiv c).val := by
+  let adj : opFunctor.{u} ⊣ opFunctor := opEquivalence.toAdjunction
+  have h : adj.homEquiv _ _ (opHomEquiv (yonedaEquiv.symm c)) =
+      yonedaEquiv.symm c ≫ (opSliceIso p).hom :=
+    (adj.homEquiv (stdSimplex.obj n) (slice (opFunctor.map p))).apply_symm_apply _
+  have ht := ConcreteCategory.congr_hom (NatTrans.congr_app h (op n)) (yonedaEquiv (𝟙 _))
+  dsimp only [adj] at ht
+  rw [opEquivalence_toAdjunction_homEquiv_app, NatTrans.comp_app_apply, ← yonedaEquiv_comp,
+    Category.id_comp, Equiv.apply_symm_apply] at ht
+  have hv : yonedaEquiv (stdSimplex.opIso.{u} n).inv =
+      opObjEquiv.symm (yonedaEquiv (𝟙 (stdSimplex.obj n))) := by
+    simpa using stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map (𝟙 (stdSimplex.obj n))
+  have he : yonedaEquiv.symm ((slice (opFunctor.map p)).opObjEquiv ((opSliceIso p).hom.app _ c)) =
+      (stdSimplex.opIso n).inv ≫ opHomEquiv (yonedaEquiv.symm c) := by
+    apply yonedaEquiv.injective
+    rw [Equiv.apply_symm_apply, yonedaEquiv_comp, hv, ← ht, Equiv.apply_symm_apply]
+  rw [slice.objEquiv_apply, he, slice.homEquiv_comp_coe, objEquiv_apply,
+    opIso_inv_comp_opFunctor_map_homEquiv_coe]
+
 /-- The simplex of the coslice that a map `F : X ⟶ C_{p/}` assigns to a simplex `x` of `X` is the
 restriction along `K ⋆ x` of the map `K ⋆ X ⟶ C` corresponding to `F`. -/
 lemma objEquiv_app_coe {n : SimplexCategory} (F : X ⟶ coslice p) (x : X.obj (op n)) :

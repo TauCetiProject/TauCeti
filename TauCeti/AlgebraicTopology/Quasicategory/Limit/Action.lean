@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Objectwise
+public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Invariance
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
+import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+
+/-!
+# Underlying limits and colimits of coherent actions
+
+For a connected Kan complex `S` and a quasicategory `C`, evaluation at any vertex reflects
+limits and colimits in `Fun(S, C)`. Applied to the classifying space of a group, this detects
+limit cones and colimit cocones on diagrams of actions after forgetting the action. In
+particular it applies to the pullbacks and pushouts used to form fibres and cofibres.
+
+More generally, let `f : L ⟶ S` be essentially surjective on homotopy categories. For any
+indexing simplicial set `S` it suffices to check the universal property on the image of
+`f`. If the pointwise limits or colimits exist at those vertices, they exist throughout
+`S` and in `Fun(S, C)`. Thus for connected Kan complexes one evaluation also preserves
+the limit or colimit whenever the evaluated diagram admits one.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, Corollary 5.1.2.3.
+* T. Nikolaus and P. Scholze, *On topological cyclic homology*, §I.1, Definition I.1.13.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory MonoidalClosed Simplicial
+
+namespace SSet
+
+variable {C K S : SSet.{u}} [Quasicategory C]
+
+/-- Evaluating a family of diagrams at equivalent vertices gives equivalent diagrams. -/
+private lemma exists_equivalence_evalAt (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t) {p q : K ⟶ C}
+    (hp : p = f ≫ evalAt s C) (hq : q = f ≫ evalAt t C) :
+    ∃ a : Edge ((ihomObj₀Equiv K C).symm p) ((ihomObj₀Equiv K C).symm q), a.IsEquivalence := by
+  have hv (x : S _⦋0⦌) :
+      (ihomSwapEquiv _ _ _ f).app _ x = (ihomObj₀Equiv K C).symm (f ≫ evalAt x C) := by
+    rw [Equiv.eq_symm_apply, ihomObj₀Equiv_ihomSwapEquiv_app]
+  subst p q
+  rw [← hv s, ← hv t, ← HomotopyCategory.nonempty_iso_mk_iff]
+  exact ⟨(mapHomotopyCategory (ihomSwapEquiv _ _ _ f)).mapIso i⟩
+
+variable {p : K ⟶ (ihom S).obj C}
+
+/-- Transport existence of a pointwise limit along an equivalence of parameters. -/
+lemma slice.exists_isLimit_evalAt_of_isEquivalence (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (e : Edge s t) (he : e.IsEquivalence) (h : ∃ c, IsLimit (f ≫ evalAt s C) c) :
+    ∃ d, IsLimit (f ≫ evalAt t C) d := by
+  have := he.isIso_homotopyCategoryHomMk
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f (asIso (HomotopyCategory.homMk e)) rfl rfl
+  exact exists_isLimit_of_isEquivalence a ha h
+
+/-- Transport existence of a pointwise colimit along an equivalence of parameters. -/
+lemma coslice.exists_isColimit_evalAt_of_isEquivalence (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (e : Edge s t) (he : e.IsEquivalence) (h : ∃ c, IsColimit (f ≫ evalAt s C) c) :
+    ∃ d, IsColimit (f ≫ evalAt t C) d := by
+  have := he.isIso_homotopyCategoryHomMk
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f (asIso (HomotopyCategory.homMk e)) rfl rfl
+  exact exists_isColimit_of_isEquivalence a ha h
+
+section EssSurj
+
+variable {L : SSet.{u}} (f : L ⟶ S) [(mapHomotopyCategory f).EssSurj]
+
+/-- Evaluations at the image of an essentially surjective map jointly reflect limits. -/
+theorem slice.isLimit_of_forall_evalAt_of_essSurj (c : (slice p) _⦋0⦌)
+    (h : ∀ s : L _⦋0⦌, IsLimit (p ≫ evalAt (f.app _ s) C)
+      ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c)) :
+    IsLimit p c := by
+  refine isLimit_of_forall_evalAt c fun t ↦ ?_
+  obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  -- Reverse the equivalence to point from the cone at `t` to the known limit cone.
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i.symm
+    (p := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
+    (q := (objEquiv ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c)).val)
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+  exact (h s).of_isEquivalence a ha
+
+/-- Evaluations at the image of an essentially surjective map jointly reflect colimits. -/
+theorem coslice.isColimit_of_forall_evalAt_of_essSurj (c : (coslice p) _⦋0⦌)
+    (h : ∀ s : L _⦋0⦌, IsColimit (p ≫ evalAt (f.app _ s) C)
+      ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c)) :
+    IsColimit p c := by
+  refine isColimit_of_forall_evalAt c fun t ↦ ?_
+  obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i
+    (p := (objEquiv ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c)).val)
+    (q := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+  exact (h s).of_isEquivalence a ha
+
+/-- Limits at vertices in the image of an essentially surjective map suffice for existence
+of a limit in the functor quasicategory. -/
+theorem slice.exists_isLimit_of_forall_evalAt_of_essSurj
+    (h : ∀ s : L _⦋0⦌, ∃ c, IsLimit (p ≫ evalAt (f.app _ s) C) c) :
+    ∃ c, IsLimit p c := by
+  refine exists_isLimit_of_forall_evalAt fun t ↦ ?_
+  obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt p i rfl rfl
+  exact exists_isLimit_of_isEquivalence a ha (h s)
+
+/-- Colimits at vertices in the image of an essentially surjective map suffice for existence
+of a colimit in the functor quasicategory. -/
+theorem coslice.exists_isColimit_of_forall_evalAt_of_essSurj
+    (h : ∀ s : L _⦋0⦌, ∃ c, IsColimit (p ≫ evalAt (f.app _ s) C) c) :
+    ∃ c, IsColimit p c := by
+  refine exists_isColimit_of_forall_evalAt fun t ↦ ?_
+  obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt p i rfl rfl
+  exact exists_isColimit_of_isEquivalence a ha (h s)
+
+end EssSurj
+
+variable [KanComplex S] [S.IsPreconnected]
+
+private lemma exists_essSurj_constant (s : S _⦋0⦌) :
+    ∃ f : S ⟶ S, (mapHomotopyCategory f).EssSurj ∧ ∀ t : S _⦋0⦌, f.app _ t = s := by
+  refine ⟨const s, (essSurj_mapHomotopyCategory_iff_surjective_mapπ₀ _).2
+    (fun _ ↦ ⟨π₀.mk s, Subsingleton.elim _ _⟩), fun t ↦ ?_⟩
+  simp [const_app, SimplexCategory.const_eq_id]
+
+/-- Evaluation at one vertex of a connected Kan complex reflects limits of coherent diagrams. -/
+theorem slice.isLimit_of_evalAt (c : (slice p) _⦋0⦌) (s : S _⦋0⦌)
+    (h : IsLimit (p ≫ evalAt s C) ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)) :
+    IsLimit p c := by
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  exact isLimit_of_forall_evalAt_of_essSurj f c fun t ↦ by rwa [hs t]
+
+/-- Evaluation at one vertex of a connected Kan complex reflects colimits of coherent diagrams. -/
+theorem coslice.isColimit_of_evalAt (c : (coslice p) _⦋0⦌) (s : S _⦋0⦌)
+    (h : IsColimit (p ≫ evalAt s C) ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)) :
+    IsColimit p c := by
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  exact isColimit_of_forall_evalAt_of_essSurj f c fun t ↦ by rwa [hs t]
+
+/-- For a connected Kan complex, a limit at one vertex suffices for existence of a limit
+in the functor quasicategory. -/
+theorem slice.exists_isLimit_of_evalAt (s : S _⦋0⦌) (h : ∃ c, IsLimit (p ≫ evalAt s C) c) :
+    ∃ c, IsLimit p c := by
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  exact exists_isLimit_of_forall_evalAt_of_essSurj f fun t ↦ by rwa [hs t]
+
+/-- For a connected Kan complex, a colimit at one vertex suffices for existence of a colimit
+in the functor quasicategory. -/
+theorem coslice.exists_isColimit_of_evalAt (s : S _⦋0⦌)
+    (h : ∃ c, IsColimit (p ≫ evalAt s C) c) : ∃ c, IsColimit p c := by
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  exact exists_isColimit_of_forall_evalAt_of_essSurj f fun t ↦ by rwa [hs t]
+
+/-- For a connected Kan complex, evaluation at one vertex preserves and reflects limits
+of diagrams admitting a pointwise limit at that vertex. -/
+theorem slice.isLimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsLimit (p ≫ evalAt s C) c)
+    (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔ IsLimit (p ≫ evalAt s C)
+      ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
+  refine ⟨fun hc ↦ (isLimit_iff_forall_evalAt ?_ c).1 hc s, isLimit_of_evalAt c s⟩
+  intro t
+  obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge s t).1 (Subsingleton.elim _ _)
+  exact exists_isLimit_evalAt_of_isEquivalence p e e.isEquivalence_of_kanComplex h
+
+/-- For a connected Kan complex, evaluation at one vertex preserves and reflects colimits
+of diagrams admitting a pointwise colimit at that vertex. -/
+theorem coslice.isColimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsColimit (p ≫ evalAt s C) c)
+    (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔ IsColimit (p ≫ evalAt s C)
+      ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
+  refine ⟨fun hc ↦ (isColimit_iff_forall_evalAt ?_ c).1 hc s, isColimit_of_evalAt c s⟩
+  intro t
+  obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge s t).1 (Subsingleton.elim _ _)
+  exact exists_isColimit_evalAt_of_isEquivalence p e e.isEquivalence_of_kanComplex h
+
+end SSet
