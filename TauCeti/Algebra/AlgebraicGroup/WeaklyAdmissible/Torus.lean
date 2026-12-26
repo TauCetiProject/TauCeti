@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Pairin
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NewtonSlopes
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Basis.LinearMap
@@ -187,19 +188,14 @@ theorem isWeaklyAdmissiblePair_iff_cocharacterAverage_eq :
     set p := minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ
     have hpχ : σ ^ p • χ = χ :=
       MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.1 (isPeriodicPt_minimalPeriod _ _)
-    have hsum (c : CocharacterGroup E L H) (k : ℕ) :
+    have hsum (c : CocharacterGroup E L H) :
         ∑ i ∈ Finset.range (p * k), c (.ofMul (σ ^ i • χ)) =
-          k * ∑ i ∈ Finset.range p, c (.ofMul (σ ^ i • χ)) := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [mul_add_one, add_comm, Finset.sum_range_add]
-        simp only [add_comm p, pow_add, mul_smul, hpχ, ih]
-        push_cast
-        ring
+          k • ∑ i ∈ Finset.range p, c (.ofMul (σ ^ i • χ)) := by
+      simpa only [zero_add] using Finset.sum_range_mul_eq_nsmul_of_periodic
+        (f := fun i ↦ c (.ofMul (σ ^ i • χ))) (fun i ↦ by simp only [pow_add, mul_smul, hpχ]) 0 k
     rw [hk, hsum, hsum]
-    refine mul_le_mul_of_nonneg_left (sum_cocharacterOfBialgHom_le hsplit hv ho h
-      (fun h0 ↦ hn (by rw [hk, h0, zero_mul])) hpχ fun i hi j hj hij ↦ ?_) (Int.natCast_nonneg k)
+    refine nsmul_le_nsmul_right (sum_cocharacterOfBialgHom_le hsplit hv ho h
+      (fun h0 ↦ hn (by rw [hk, h0, zero_mul])) hpχ fun i hi j hj hij ↦ ?_) k
     refine iterate_injOn_Iio_minimalPeriod hi hj ?_
     simpa only [MulDistribMulAction.iterate_toMulEquiv_apply] using hij
   refine dualTensorHom_injective_of_isFractionRing _ _ _ (LinearMap.ext fun x ↦ ?_)

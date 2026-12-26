@@ -139,13 +139,7 @@ theorem cocharacterOfBialgHom_injective (hsplit : SplitsOver k L H) :
     rintro _ ⟨χ, rfl⟩
     simp only [LinearMap.comp_apply, hF, LinearMap.restrictScalars_apply, BialgHom.coe_toLinearMap,
       apply_groupLikeScalarTowerHom, h]
-  refine BialgHom.ext fun x ↦ ?_
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a x =>
-    have := LinearMap.congr_fun hext (1 ⊗ₜ x)
-    rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul]
-    congr 1
-    simpa [F] using this
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  simpa [F] using LinearMap.congr_fun hext (1 ⊗ₜ x)
 
 end TauCeti.MultiplicativeType
