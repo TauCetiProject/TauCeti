@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.RingTheory.Deformation.Lift
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
+
 /-!
 # Restriction of lifts and of strict classes
 
@@ -215,18 +217,17 @@ theorem exists_restrict_eq_iff {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMa
   · rintro ⟨ρ', rfl⟩ x hx
     rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass] at hx
     rw [MonoidHom.mem_ker, coe_toMonoidHom, restrict_apply, hx, map_one]
-  -- Descend `ρ` along the surjection `ι`.
-  set f := (ι : Δ →* Γ).liftOfSurjective hι.surjective ⟨ρ.toMonoidHom, h⟩
-  have hf (x : Δ) : f (ι x) = ρ x := MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ x
-  refine ⟨⟨f, IsLocallyConstant.iff_isOpen_fiber.mpr fun y ↦ ?_, MonoidHom.ext fun g ↦ ?_⟩,
+  -- For the discrete topology on `GL n A`, the lift `ρ` is a continuous homomorphism, and it
+  -- descends along `ι`.
+  let : TopologicalSpace (GL n A.obj.left) := ⊥
+  have : DiscreteTopology (GL n A.obj.left) := ⟨rfl⟩
+  let f := ContinuousMonoidHom.liftOfIsQuotientMap ι hι
+    ⟨ρ.toMonoidHom, ρ.isLocallyConstant.continuous⟩ h
+  have hf (x : Δ) : f (ι x) = ρ x := ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply ..
+  refine ⟨⟨f, (IsLocallyConstant.iff_continuous _).mpr f.continuous, MonoidHom.ext fun g ↦ ?_⟩,
     ext hf⟩
-  · -- The preimage of a fibre of `f` under the quotient map is a fibre of `ρ`.
-    rw [← hι.isOpen_preimage, ← Set.preimage_comp]
-    convert ρ.isLocallyConstant.isOpen_fiber y using 1
-    ext x
-    simp [hf]
-  · obtain ⟨x, rfl⟩ := hι.surjective g
-    simp [hf]
+  obtain ⟨x, rfl⟩ := hι.surjective g
+  simp [hf]
 
 /-- **Lifts stay trivial on pro-`ℓ` subgroups.** If `ℓ` is nonzero in `k`, a lift of `ρ₀` is trivial
 on every pro-`ℓ` subgroup on which `ρ₀` is trivial: its values there lie in an `ℓ`-group and in the
