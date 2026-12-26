@@ -8,8 +8,10 @@ module
 public import TauCeti.NumberTheory.Markoff.Conic
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import Mathlib.Data.ZMod.ValMinAbs
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # The number of nonzero points of a Markoff surface over a finite field
@@ -120,9 +122,8 @@ theorem natCast_ncard_markoffHurwitzSet_diff_singleton_zero (hK : ringChar K ≠
     have h := sum_quadraticChar_sub_sq hK h4
     calc ∑ t : K, quadraticChar K (t ^ 2 - 4)
         = ∑ t : K, quadraticChar K (-1) * quadraticChar K (4 - t ^ 2) := by
-          refine sum_congr rfl fun t _ ↦ ?_
-          rw [← map_mul]
-          ring_nf
+          exact sum_congr rfl fun t _ ↦
+            MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub (quadraticChar K) (t ^ 2) 4
       _ = -1 := by
           rw [← mul_sum, h, mul_neg, ← sq, quadraticChar_sq_one (neg_ne_zero.mpr one_ne_zero)]
   -- The value `4` has the two square roots `±2`.
@@ -202,10 +203,8 @@ Markoff surface `x₀² + x₁² + x₂² = 3 x₀ x₁ x₂` over `𝔽_p` has 
 `p ≡ 3 (mod 4)`, and `p (p + 3)` when `p ≡ 1 (mod 4)`. -/
 theorem natCard_markoffSetNonzero_zmod {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) (hp3 : p ≠ 3) :
     Nat.card (markoffSetNonzero (ZMod p)) = if p % 4 = 3 then p * (p - 3) else p * (p + 3) := by
-  have h3 : (3 : ZMod p) ≠ 0 := by
-    rw [ne_eq, show (3 : ZMod p) = ((3 : ℕ) : ZMod p) by norm_cast,
-      ZMod.natCast_eq_zero_iff, Nat.dvd_prime Nat.prime_three]
-    exact fun h ↦ h.elim (Fact.out : p.Prime).one_lt.ne' hp3
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have h3 : (3 : ZMod p) ≠ 0 := by exact_mod_cast ZMod.prime_ne_zero p 3 hp3
   rw [natCard_markoffSetNonzero (by rwa [ZMod.ringChar_zmod_n]) h3, Nat.card_zmod]
 
 end TauCeti
