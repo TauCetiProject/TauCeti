@@ -25,8 +25,6 @@ first proved in the free algebra on the `θᵢ`.
   left skew derivative and the diagonal scalings of the divided powers in the free algebra.
 * `TauCeti.halfRemove_quantumDividedPower_succ`, `TauCeti.halfRemoveRight_quantumDividedPower_succ`:
   the values on the divided powers of `θᵢ`.
-* `TauCeti.halfRemove_quantumDividedPower_succ_mul`: `Lᵢ (θᵢ^(n + 1) c) = t^n θᵢ^(n) c` when
-  `Lᵢ c = 0`.
 * `TauCeti.halfRemove_quantumDividedPower_of_ne`,
   `TauCeti.halfRemoveRight_quantumDividedPower_of_ne`: the values on those of `θⱼ`, `j ≠ i`.
 
@@ -96,15 +94,6 @@ theorem halfRemove_quantumDividedPower_succ {i : I} {t : K} (ht : χ i i = t ^ 2
       t ^ n • quantumDividedPower t (halfGenerator χ hχ i) n := by
   rw [quantumDividedPower_halfGenerator, halfRemove_halfMk,
     freeRemove_quantumDividedPower_succ χ ht hn, map_smul, quantumDividedPower_halfGenerator]
-
-variable {χ} in
-/-- `Lᵢ (θᵢ^(n + 1) c) = t^n θᵢ^(n) c` when `Lᵢ c = 0`, `χ i i = t²` and `[n + 1]_t! ≠ 0`. -/
-theorem halfRemove_quantumDividedPower_succ_mul {i : I} {t : K} (ht : χ i i = t ^ 2) {n : ℕ}
-    (hn : quantumFactorial t (n + 1) ≠ 0) {c : Half χ hχ} (hc : halfRemove χ hχ i c = 0) :
-    halfRemove χ hχ i (quantumDividedPower t (halfGenerator χ hχ i) (n + 1) * c) =
-      t ^ n • (quantumDividedPower t (halfGenerator χ hχ i) n * c) := by
-  rw [SigmaDerivation.leibniz, hc, mul_zero, zero_add, halfRemove_quantumDividedPower_succ hχ ht hn,
-    smul_mul_assoc]
 
 variable {χ} in
 /-- `Rᵢ θᵢ^(n + 1) = t^n θᵢ^(n)` when `χ i i = t²` and `[n + 1]_t! ≠ 0`. -/

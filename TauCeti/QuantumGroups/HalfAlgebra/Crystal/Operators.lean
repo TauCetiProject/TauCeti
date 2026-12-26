@@ -51,6 +51,8 @@ disjointness (`TauCeti.adjoin_halfGenerator_mul_halfRemoveKer_eq_top`,
 * `TauCeti.halfKashiwaraF_quantumDividedPower_mul`,
   `TauCeti.halfKashiwaraE_quantumDividedPower_succ_mul`,
   `TauCeti.halfKashiwaraE_eq_zero_of_mem_halfRemoveKer`: the operators on the strings.
+* `TauCeti.half_linearMap_ext_quantumDividedPower_mul`: a linear map out of `f` is determined by
+  its values on the `θᵢ^(n) c` with `c ∈ ker Lᵢ`.
 * `TauCeti.eq_halfKashiwaraF`, `TauCeti.eq_halfKashiwaraE`: each operator is the only linear map
   with these values on the strings.
 * `TauCeti.halfKashiwaraE_halfKashiwaraF`: `halfKashiwaraE ∘ halfKashiwaraF = id`.
@@ -271,22 +273,26 @@ theorem halfKashiwaraE_generator : halfKashiwaraE χ hχ i ht hgen (θ i) = 1 :=
 
 section Unique
 
-variable {g : Half χ hχ →ₗ[K] Half χ hχ}
-
-include ht hgen in
-/-- Two linear maps of the half algebra agree if they agree on all `θᵢ^(n) c`, `c ∈ ker Lᵢ`. -/
-private theorem linearMap_ext_quantumDividedPower_mul {g g' : Half χ hχ →ₗ[K] Half χ hχ}
+include hgen in
+/-- Two linear maps out of the half algebra agree if they agree on all `θᵢ^(n) c` with
+`c ∈ ker Lᵢ`, since these span it (`TauCeti.halfStringMap_surjective`). -/
+theorem half_linearMap_ext_quantumDividedPower_mul {M : Type*} [AddCommMonoid M] [Module K M]
+    {g g' : Half χ hχ →ₗ[K] M}
     (h : ∀ (n : ℕ) (c : Half χ hχ), c ∈ halfRemoveKer χ hχ i → g (θ^(n) * c) = g' (θ^(n) * c)) :
     g = g' := by
-  refine (LinearEquiv.eq_comp_toLinearMap_iff (e₁₂ := halfStringEquiv χ hχ i ht hgen) _ _).1 ?_
-  refine Finsupp.lhom_ext fun n c => ?_
-  simpa using h n c c.property
+  have hcomp : g ∘ₗ halfStringMap χ hχ i t = g' ∘ₗ halfStringMap χ hχ i t :=
+    Finsupp.lhom_ext fun n c => by simpa using h n c c.property
+  ext P
+  obtain ⟨cs, rfl⟩ := halfStringMap_surjective (i := i) hgen P
+  exact LinearMap.congr_fun hcomp cs
+
+variable {g : Half χ hχ →ₗ[K] Half χ hχ}
 
 /-- `halfKashiwaraF` is the only linear map with `θᵢ^(n) c ↦ θᵢ^(n+1) c` for `c ∈ ker Lᵢ`. -/
 theorem eq_halfKashiwaraF
     (hg : ∀ (n : ℕ) (c : Half χ hχ), c ∈ halfRemoveKer χ hχ i → g (θ^(n) * c) = θ^(n + 1) * c) :
     g = halfKashiwaraF χ hχ i ht hgen :=
-  linearMap_ext_quantumDividedPower_mul ht hgen fun n c hc => by
+  half_linearMap_ext_quantumDividedPower_mul hgen fun n c hc => by
     rw [hg n c hc, halfKashiwaraF_quantumDividedPower_mul ht hgen hc]
 
 /-- `halfKashiwaraE` is the only linear map with `θᵢ^(n+1) c ↦ θᵢ^(n) c` and `c ↦ 0` for
@@ -295,7 +301,7 @@ theorem eq_halfKashiwaraE (hg₀ : ∀ c ∈ halfRemoveKer χ hχ i, g c = 0)
     (hg : ∀ (n : ℕ) (c : Half χ hχ), c ∈ halfRemoveKer χ hχ i →
       g (θ^(n + 1) * c) = θ^(n) * c) :
     g = halfKashiwaraE χ hχ i ht hgen :=
-  linearMap_ext_quantumDividedPower_mul ht hgen fun n c hc => by
+  half_linearMap_ext_quantumDividedPower_mul hgen fun n c hc => by
     cases n with
     | zero => simp [hg₀ c hc, halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen hc]
     | succ n => rw [hg n c hc, halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hc]
