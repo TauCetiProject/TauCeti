@@ -29,7 +29,8 @@ constructible sheaves on such a space is constant on the members of a finite str
 
 * `TopCat.Sheaf.IsFiniteConstantMapOn`: a morphism of sheaves is finite constant on a subset when
   its restriction is given by a homomorphism of finitely generated modules; see
-  `TopCat.Sheaf.isFiniteConstantMapOn_iff`.
+  `TopCat.Sheaf.isFiniteConstantMapOn_iff`. It passes to smaller subsets and to isomorphic
+  morphisms, and then the source, the target and the cokernel are finite constant on the subset.
 * `TopCat.Sheaf.IsConstructible.exists_partition_map`: on a quasi-compact and quasi-separated space
   with a basis of quasi-compact open sets, a morphism of constructible sheaves is finite constant on
   the members of a finite constructible partition.
@@ -111,6 +112,73 @@ private lemma preservesFiniteColimits_pullback (ι : Y ⟶ T) :
     PreservesFiniteColimits (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι) :=
   PreservesColimitsOfSize.preservesFiniteColimits.{0, 0} _
 
+/-- If `f` restricted to `Z` becomes the constant morphism of `φ` after inverse image along the
+inclusion of `A` into `Z`, then `f` is finite constant on `A`. -/
+private lemma isFiniteConstantMapOn_of_pullback_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G}
+    {A Z : Set X} (hA : A ⊆ Z) {M N : ModuleCat.{u} Λ} {φ : M ⟶ N} [Module.Finite Λ M]
+    [Module.Finite Λ N]
+    (e : Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ)
+        (TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩ :
+          TopCat.of A ⟶ TopCat.of Z)).map
+        ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z)).map f)) ≅
+      Arrow.mk ((cst (TopCat.of A)).map φ)) :
+    IsFiniteConstantMapOn f A := by
+  let comp : TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z) ⋙
+      TopCat.Sheaf.pullback (ModuleCat.{u} Λ)
+        (TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩ :
+          TopCat.of A ⟶ TopCat.of Z) ≅
+      TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A) :=
+    pullbackCompIsoOfEq (ModuleCat.{u} Λ) rfl
+  have e' : Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A)).map f) ≅
+      Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ)
+        (TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩ :
+          TopCat.of A ⟶ TopCat.of Z)).map
+        ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z)).map f)) :=
+    Arrow.isoMk (comp.app F).symm (comp.app G).symm (comp.inv.naturality f).symm
+  exact ⟨M, N, φ, inferInstance, inferInstance, ⟨e' ≪≫ e⟩⟩
+
+/-- A morphism finite constant on `A` is finite constant on every subset of `A`. -/
+theorem IsFiniteConstantMapOn.mono {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A A' : Set X}
+    (h : IsFiniteConstantMapOn f A) (hA : A' ⊆ A) : IsFiniteConstantMapOn f A' := by
+  obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h
+  let ι : TopCat.of A' ⟶ TopCat.of A :=
+    TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩
+  exact isFiniteConstantMapOn_of_pullback_iso hA
+    ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).mapArrow.mapIso e ≪≫
+      Arrow.isoMk (pullbackCst ι M) (pullbackCst ι N) (pullbackCst_naturality ι φ).symm)
+
+/-- Finite constancy of a morphism on a subset is invariant under isomorphism of arrows. -/
+theorem IsFiniteConstantMapOn.of_iso {F G F' G' : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G}
+    {g : F' ⟶ G'} {A : Set X} (e : Arrow.mk f ≅ Arrow.mk g) (h : IsFiniteConstantMapOn f A) :
+    IsFiniteConstantMapOn g A := by
+  obtain ⟨M, N, φ, hM, hN, ⟨e'⟩⟩ := h
+  exact ⟨M, N, φ, hM, hN,
+    ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A)).mapArrow.mapIso e.symm ≪≫ e'⟩⟩
+
+/-- The source of a morphism finite constant on `A` is finite constant on `A`. -/
+theorem IsFiniteConstantMapOn.source {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A : Set X}
+    (h : IsFiniteConstantMapOn f A) : F.IsFiniteConstantOn A := by
+  obtain ⟨M, _, _, hM, _, ⟨e⟩⟩ := h
+  exact isFiniteConstantOn_iff.2 ⟨M, hM, ⟨Arrow.leftFunc.mapIso e⟩⟩
+
+/-- The target of a morphism finite constant on `A` is finite constant on `A`. -/
+theorem IsFiniteConstantMapOn.target {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A : Set X}
+    (h : IsFiniteConstantMapOn f A) : G.IsFiniteConstantOn A := by
+  obtain ⟨_, N, _, _, hN, ⟨e⟩⟩ := h
+  exact isFiniteConstantOn_iff.2 ⟨N, hN, ⟨Arrow.rightFunc.mapIso e⟩⟩
+
+/-- The cokernel of a morphism finite constant on `A` is finite constant on `A`. -/
+theorem IsFiniteConstantMapOn.cokernel {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A : Set X}
+    (h : IsFiniteConstantMapOn f A) : (Limits.cokernel f).IsFiniteConstantOn A := by
+  have := preservesZeroMorphisms_pullback (Λ := Λ) (incl A)
+  have := preservesFiniteColimits_pullback (Λ := Λ) (incl A)
+  have := isLeftAdjoint_cst (Λ := Λ) (TopCat.of A)
+  obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h
+  refine isFiniteConstantOn_iff.2 ⟨Limits.cokernel φ, Module.Finite.of_surjective
+    (Limits.cokernel.π φ).hom ((ModuleCat.epi_iff_surjective _).1 inferInstance), ⟨?_⟩⟩
+  exact PreservesCokernel.iso _ f ≪≫ cokernel.mapIso _ _ (Arrow.leftFunc.mapIso e)
+    (Arrow.rightFunc.mapIso e) (Arrow.w e.hom).symm ≪≫ (PreservesCokernel.iso (cst _) φ).symm
+
 /-- The direct sum of two sheaves which are finite constant on `Z` is finite constant on `Z`. -/
 theorem IsFiniteConstantOn.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} {Z : Set X}
     (hF : F.IsFiniteConstantOn Z) (hG : G.IsFiniteConstantOn Z) :
@@ -153,20 +221,14 @@ private lemma exists_isFiniteConstantMapOn {F G : X.Sheaf (ModuleCat.{u} Λ)} (f
     exact hAV y.property
   have hg := pullback_map_eq_of_forall_app_eq ι W hι hW
   let P := TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι
-  let comp : TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z) ⋙ P ≅
-      TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A) :=
-    pullbackCompIsoOfEq (ModuleCat.{u} Λ) rfl
   have h1 : P.map g ≫ (pullbackCst ι N).hom = (pullbackCst ι M).hom ≫ (cst _).map φ := by
     rw [hg]
     exact pullbackCst_naturality ι φ
-  refine ⟨M, N, φ, hM, hN, ⟨Arrow.isoMk ((comp.app F).symm ≪≫ P.mapIso eM ≪≫ pullbackCst ι M)
-    ((comp.app G).symm ≪≫ P.mapIso eN ≪≫ pullbackCst ι N) ?_⟩⟩
-  have h2 := comp.inv.naturality f
-  simp only [g, Functor.map_comp, Category.assoc] at h1
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, Category.assoc,
-    Arrow.mk_hom]
-  rw [reassoc_of% h2, ← h1]
-  simp only [Iso.hom_inv_id_map_assoc]
+  refine isFiniteConstantMapOn_of_pullback_iso hA (φ := φ)
+    (Arrow.isoMk (P.mapIso eM ≪≫ pullbackCst ι M) (P.mapIso eN ≪≫ pullbackCst ι N) ?_)
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc, Arrow.mk_hom]
+  rw [← h1]
+  simp only [g, P, ι, Functor.map_comp, Category.assoc, Iso.hom_inv_id_map_assoc]
 
 section Cokernel
 
@@ -198,15 +260,7 @@ cokernel of a morphism of constructible sheaves is constructible. -/
 theorem IsConstructible.cokernel {F G : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible)
     (hG : G.IsConstructible) (f : F ⟶ G) : (Limits.cokernel f).IsConstructible := by
   obtain ⟨ι, _, Z, hZ, hd, hU, h⟩ := hF.exists_partition_map hG f
-  refine isConstructible_of_finite hZ hd hU fun i ↦ ?_
-  have := preservesZeroMorphisms_pullback (Λ := Λ) (incl (Z i))
-  have := preservesFiniteColimits_pullback (Λ := Λ) (incl (Z i))
-  have := isLeftAdjoint_cst (Λ := Λ) (TopCat.of (Z i))
-  obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h i
-  refine isFiniteConstantOn_iff.2 ⟨Limits.cokernel φ, Module.Finite.of_surjective
-    (Limits.cokernel.π φ).hom ((ModuleCat.epi_iff_surjective _).1 inferInstance), ⟨?_⟩⟩
-  exact PreservesCokernel.iso _ f ≪≫ cokernel.mapIso _ _ (Arrow.leftFunc.mapIso e)
-    (Arrow.rightFunc.mapIso e) (Arrow.w e.hom).symm ≪≫ (PreservesCokernel.iso (cst _) φ).symm
+  exact isConstructible_of_finite hZ hd hU fun i ↦ (h i).cokernel
 
 end Cokernel
 
