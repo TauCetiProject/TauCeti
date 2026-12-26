@@ -35,7 +35,8 @@ localization of `ℤ[v, v⁻¹]`.
 ## Main results
 
 * `TauCeti.adjoin_range_halfDividedGenerator`: the divided powers generate the integral half.
-* `TauCeti.isBaseChange_halfDividedForm`: the base change to the field of fractions.
+* `TauCeti.span_halfDividedForm_eq_top` and `TauCeti.isBaseChange_halfDividedForm`: the integral
+  half spans the half algebra over the field of fractions, which is its base change.
 
 ## References
 
@@ -119,13 +120,15 @@ theorem halfDividedGenerator_mem (i : ι) (n : ℕ) :
   rw [mem_halfDividedPiece_iff, coe_halfDividedGenerator]
   exact quantumDividedPower_mem_graded _ (halfGenerator_mem_halfGradedPiece χD hD i) n
 
-/-- The base change of the integral half to the field of fractions is the half algebra. -/
-theorem isBaseChange_halfDividedForm [IsFractionRing ℤ[T;T⁻¹] K] :
-    IsBaseChange K (halfDividedForm D K).val.toLinearMap := by
-  rw [AlgHom.toLinearMap_eq_coe, ← Subalgebra.toSubmodule_subtype]
-  apply (halfDividedForm D K).toSubmodule.isBaseChange_subtype_of_span_eq_top ℤ[T;T⁻¹]⁰
-  rw [Subalgebra.coe_toSubmodule, halfDividedForm_def,
-    TauCeti.Algebra.span_adjoin_eq_toSubmodule_adjoin, ← Algebra.top_toSubmodule]
+section IsFractionRing
+
+variable [IsFractionRing ℤ[T;T⁻¹] K]
+
+/-- The integral half spans the half algebra over the field of fractions of `ℤ[v, v⁻¹]`. -/
+theorem span_halfDividedForm_eq_top :
+    Submodule.span K (halfDividedForm D K : Set (Half χD hD)) = ⊤ := by
+  rw [halfDividedForm_def, TauCeti.Algebra.span_adjoin_eq_toSubmodule_adjoin,
+    ← Algebra.top_toSubmodule]
   refine congrArg _ (top_le_iff.mp ?_)
   rw [← adjoin_range_halfGenerator χD hD]
   refine Algebra.adjoin_mono ?_
@@ -133,6 +136,15 @@ theorem isBaseChange_halfDividedForm [IsFractionRing ℤ[T;T⁻¹] K] :
   have hi := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
   exact ⟨(i, 1), quantumDividedPower_one
     (sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (quantumFactorial_ne_zero hi 1)) _⟩
+
+/-- The base change of the integral half to the field of fractions is the half algebra. -/
+theorem isBaseChange_halfDividedForm :
+    IsBaseChange K (halfDividedForm D K).val.toLinearMap := by
+  rw [AlgHom.toLinearMap_eq_coe, ← Subalgebra.toSubmodule_subtype]
+  exact (halfDividedForm D K).toSubmodule.isBaseChange_subtype_of_span_eq_top ℤ[T;T⁻¹]⁰
+    (span_halfDividedForm_eq_top D K)
+
+end IsFractionRing
 
 section Augmentation
 
