@@ -18,6 +18,9 @@ import Mathlib.Analysis.Matrix.PosDef
 A real continuous linear functional on Hermitian matrices has a Hermitian representative via
 the real Frobenius pairing. This representative is positive definite when the functional is
 strictly positive on all nonzero positive rank-one matrices.
+
+In finite dimension every linear functional is continuous, so the representation holds for all
+linear functionals (`Module.Dual.exists_isHermitian_forall_apply_eq_re_trace_mul`).
 -/
 
 public section
@@ -77,3 +80,18 @@ theorem posDef_hermitianTraceDual (L : Hermitian →L[ℝ] ℝ)
     (hermitianTraceDual L).property.isHermitian.im_star_dotProduct_mulVec_self v⟩
 
 end ContinuousLinearMap
+
+namespace Module.Dual
+
+/-- Every real linear functional on Hermitian matrices is the real trace pairing with a Hermitian
+matrix. Continuity of the functional is not assumed; for continuous functionals see
+`ContinuousLinearMap.hermitianTraceDual_apply`. -/
+theorem exists_isHermitian_forall_apply_eq_re_trace_mul {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    (f : Module.Dual ℝ (selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))) :
+    ∃ H : Matrix ι ι 𝕜, H.IsHermitian ∧ ∀ X, f X = RCLike.re (H * (X : Matrix ι ι 𝕜)).trace :=
+  ⟨(LinearMap.toContinuousLinearMap f).hermitianTraceDual,
+    (LinearMap.toContinuousLinearMap f).hermitianTraceDual.property.isHermitian, fun X ↦ by
+      simpa only [LinearMap.coe_toContinuousLinearMap'] using
+        (LinearMap.toContinuousLinearMap f).hermitianTraceDual_apply X⟩
+
+end Module.Dual

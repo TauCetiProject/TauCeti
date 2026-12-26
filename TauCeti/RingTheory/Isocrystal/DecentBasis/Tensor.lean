@@ -38,6 +38,10 @@ structure is what lets the tensor automorphisms of `ω_r`, on the category gener
 isocrystals of the representations of a reductive group, form the crystalline group `H_cris,r`
 of Chen.
 
+Let `σ` fix `π ≠ 0`. If `Φ` and `Φ'` have Newton slopes `s i` and `t j`, then `Φ ⊗ Φ'` has the
+Newton slopes `s i + t j`, with multiplicity. The two decent bases can have different periods, which
+are replaced by a common multiple. No classification theorem or valuation is needed.
+
 ## Main definitions
 
 * `LinearMap.decentFiberTensorMap`: the map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')`,
@@ -62,8 +66,12 @@ of Chen.
   object `(L, σ)` is the image of `K`; if moreover `K → L` is injective,
   `LinearMap.decentFiberUnitMap_bijective`: the unit comparison map `K → ω_r(L)` is an isomorphism.
 
+* `LinearMap.HasNewtonSlopes.tensorProduct`: if `σ` fixes `π ≠ 0`, the Newton slopes of `Φ ⊗ Φ'`
+  are the pairwise sums.
+
 ## References
 
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 * M. Chen, *Composantes connexes géométriques de la tour des espaces de modules de groupes
   p-divisibles*, Ann. Sci. Éc. Norm. Supér. 47 (2014), §3.1 and Définition 3.3.1.
 * I. Gleason, D. G. Lim and Y. Xu, *The connected components of affine Deligne–Lusztig
@@ -314,5 +322,26 @@ theorem decentFiberUnitEquiv_symm_algebraMap [FaithfulSMul K L] {Γ₀ : Type*}
   exact Subtype.ext <| by simp
 
 end Unit
+
+section NewtonSlopes
+
+/-! ### Newton slopes of a tensor product -/
+
+/-- **Newton slopes of a tensor product.** Let `σ` fix `π ≠ 0`. If `Φ` has slopes `s` and `Φ'` has
+slopes `t`, then `Φ ⊗ Φ'` has the slopes `s i + t j`, with multiplicity. -/
+theorem HasNewtonSlopes.tensorProduct {ι κ : Type*} {s : ι → ℚ} {t : κ → ℚ}
+    (hs : Φ.HasNewtonSlopes π s) (ht : Φ'.HasNewtonSlopes π t) (hπ : π ≠ 0) (hσπ : σ π = π) :
+    (TensorProduct.map Φ Φ').HasNewtonSlopes π (fun p : ι × κ ↦ s p.1 + t p.2) := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := hs.exists_basis_iterate_mul hσπ
+  obtain ⟨f, m, b, hm, hb, hf⟩ := ht.exists_basis_iterate_mul hσπ
+  refine hasNewtonSlopes_iff.2 ⟨e.tensorProduct f, n * m, fun p ↦ a p.1 * m + b p.2 * n,
+    Nat.mul_pos hn hm, fun p ↦ ?_, fun p ↦ ?_⟩
+  · push_cast
+    rw [ha, hb]
+    ring
+  · rw [Basis.iterate_map_tensorProduct_apply_eq_smul (he m) (Nat.mul_comm m n ▸ hf n),
+      zpow_add₀ hπ]
+
+end NewtonSlopes
 
 end LinearMap

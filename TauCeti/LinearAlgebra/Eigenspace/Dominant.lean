@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Range
 
 /-!
@@ -49,6 +51,9 @@ subdominant subspace is `0`. The two subspaces are in general not orthogonal: fo
   finite dimension, they are complementary.
 * `Module.End.isUnit_restrict_dominantSubspace`: for `α > 0`, the restriction of `T` to its
   dominant subspace is invertible.
+* `Module.End.finrank_dominantSubspace`, `Module.End.finrank_subdominantSubspace`: in finite
+  dimension, their dimensions count the eigenvalues of modulus at least `α`, respectively less than
+  `α`, with algebraic multiplicity.
 
 ## References
 
@@ -206,5 +211,21 @@ theorem isUnit_restrict_dominantSubspace (T : End K V) {α : ℝ} (hα : 0 < α)
     have hμ' : IsUnit μ := isUnit_iff_ne_zero.2 (norm_pos_iff.1 (hα.trans_le hμ))
     obtain ⟨u, hu, rfl⟩ := surjOn_pow_genEigenspace_of_isUnit hμ' ⊤ 1 hz
     exact ⟨u, T.maxGenEigenspace_le_dominantSubspace hμ hu, by simp⟩
+
+/-- In finite dimension, the dimension of the dominant subspace of `T` at level `α` is the number
+of eigenvalues of `T` of modulus at least `α`, counted with algebraic multiplicity: the number of
+roots of the characteristic polynomial of `T` of modulus at least `α`. -/
+theorem finrank_dominantSubspace [FiniteDimensional K V] (T : End K V) (α : ℝ) :
+    Module.finrank K (T.dominantSubspace α) =
+      Multiset.card (T.charpoly.roots.filter fun μ ↦ α ≤ ‖μ‖) := by
+  rw [dominantSubspace_eq_iSup, finrank_iSup_maxGenEigenspace]
+
+/-- In finite dimension, the dimension of the subdominant subspace of `T` at level `α` is the
+number of eigenvalues of `T` of modulus less than `α`, counted with algebraic multiplicity: the
+number of roots of the characteristic polynomial of `T` of modulus less than `α`. -/
+theorem finrank_subdominantSubspace [FiniteDimensional K V] (T : End K V) (α : ℝ) :
+    Module.finrank K (T.subdominantSubspace α) =
+      Multiset.card (T.charpoly.roots.filter fun μ ↦ ‖μ‖ < α) :=
+  T.finrank_iSup_maxGenEigenspace _
 
 end Module.End

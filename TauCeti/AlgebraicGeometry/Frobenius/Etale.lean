@@ -33,6 +33,9 @@ universally injective surjective morphism is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_iterateFrobenius_of_etale` and
   `AlgebraicGeometry.Scheme.Hom.isPullback_frobenius_of_etale`: for `π` étale, the square of
   (iterated) absolute Frobenii over `π` is cartesian.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`: a morphism `F`
+  between étale schemes over a factor `φ` of the `n`-fold Frobenius of the base forms a cartesian
+  square with `φ` if its composites in both orders with some `G` are the `n`-fold Frobenii.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius_of_etale`: for an étale morphism
   `g : X ⟶ Y` over `S`, the relative Frobenius of `X` is the base change of that of `Y` along
   `g^{(p)} : X^{(p)} ⟶ Y^{(p)}`. This reduces properties of the relative Frobenius of a scheme
@@ -119,6 +122,29 @@ copies of `π` is cartesian. -/
 theorem isPullback_frobenius_of_etale :
     IsPullback (X.frobenius p (natCast_eq_zero_of_hom π hS)) π π (S.frobenius p hS) :=
   (π.isIso_relativeFrobenius_iff_isPullback p hS).1 inferInstance
+
+variable {p hS} in
+/-- **Factors of the Frobenius of étale schemes form cartesian squares.** Let `π : X ⟶ S` and
+`π' : X' ⟶ S'` be étale, and let `φ : S ⟶ S'` be a factor of the `n`-fold Frobenius of `S`, that is,
+`φ ≫ ψ` is this Frobenius for some `ψ`. If `F : X ⟶ X'` lies over `φ` and its composites in both
+orders with some `G : X' ⟶ X` are the `n`-fold Frobenii of `X` and `X'`, then the square formed by
+`F` and `φ` is cartesian. -/
+theorem isPullback_of_comp_eq_iterateFrobenius {X' S' : Scheme.{u}} (π' : X' ⟶ S') [Etale π']
+    {n : ℕ} {φ : S ⟶ S'} {ψ : S' ⟶ S} (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) {F : X ⟶ X'}
+    {G : X' ⟶ X} (hF : F ≫ π' = π ≫ φ)
+    (hFG : F ≫ G = X.iterateFrobenius p (natCast_eq_zero_of_hom π hS) n)
+    (hGF : G ≫ F = X'.iterateFrobenius p
+      (natCast_eq_zero_of_hom G (natCast_eq_zero_of_hom π hS)) n) :
+    IsPullback F π π' φ := by
+  -- The Frobenius is universally injective, so its factor `φ` is too. The morphism `F` is
+  -- invertible up to the Frobenius, so it is a universal homeomorphism.
+  have : UniversallyInjective φ :=
+    have : UniversallyInjective (φ ≫ ψ) := hφψ ▸ inferInstance
+    .of_comp φ ψ
+  have : TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism F :=
+    isUniversalHomeomorphism_of_comp_eq_iterateFrobenius G
+      (natCast_eq_zero_of_hom G (natCast_eq_zero_of_hom π hS)) n hFG hGF
+  exact isPullback_of_etale_of_universallyInjective_of_surjective φ π π' F hF
 
 omit [Etale π]
 

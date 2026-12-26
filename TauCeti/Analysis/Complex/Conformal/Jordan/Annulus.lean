@@ -18,6 +18,7 @@ import TauCeti.Topology.Frontier
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.MetricSpace.ProperSpace
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.HalfOpen
 
 /-!
 # The planar annulus theorem
@@ -64,6 +65,9 @@ on the outer boundary `C₁` may be prescribed arbitrarily
   theorem** with prescribed outer boundary parametrization.
 * `TauCeti.IsJordanCurve.exists_homeomorph_sphere_prod_unitInterval`: **the planar annulus
   theorem**.
+* `TauCeti.IsJordanCurve.exists_homeomorph_sphere_prod_Ico`: **the half-open annulus theorem**: the
+  region between two nested Jordan curves, with the inner curve and without the outer one, is
+  homeomorphic to `sphere (0 : ℂ) 1 × [0, 1)`.
 
 ## References
 
@@ -791,5 +795,48 @@ theorem IsJordanCurve.exists_homeomorph_sphere_prod_unitInterval {C₁ C₂ : Se
   have h : (fun p => (Φ p : ℂ)) ∘ (fun u : sphere (0 : ℂ) 1 => (u, (0 : I))) = Subtype.val ∘ φ :=
     funext hΦ0
   rw [h, φ.surjective.range_comp, Subtype.range_coe]
+
+/-! ### The half-open annulus -/
+
+/-- **The half-open annulus theorem.** If `C₁` and `C₂` are Jordan curves in `ℂ` with
+`C₂ ⊆ filledHull C₁ \ C₁`, then the region between them, with `C₂` and without `C₁`, is homeomorphic
+to the half-open annulus `sphere (0 : ℂ) 1 × [0, 1)`, with the boundary circle carried onto `C₂`. -/
+theorem IsJordanCurve.exists_homeomorph_sphere_prod_Ico {C₁ C₂ : Set ℂ}
+    (hC₁ : IsJordanCurve C₁) (hC₂ : IsJordanCurve C₂) (hsub : C₂ ⊆ filledHull C₁ \ C₁) :
+    ∃ Φ : sphere (0 : ℂ) 1 × Ico (0 : ℝ) 1 ≃ₜ
+        ↥((filledHull C₁ \ C₁) \ (filledHull C₂ \ C₂)),
+      (fun p ↦ (Φ p : ℂ)) '' {p | (p.2 : ℝ) = 0} = C₂ := by
+  obtain ⟨Φ, hΦ₀, hΦ₁⟩ := hC₁.exists_homeomorph_sphere_prod_unitInterval hC₂ hsub
+  have hzero (p : sphere (0 : ℂ) 1 × I) : (Φ p : ℂ) ∈ C₁ ↔ p.2 = 0 := by
+    refine ⟨fun h ↦ ?_, fun h ↦ hΦ₀.subset ⟨p, ⟨mem_univ _, h⟩, rfl⟩⟩
+    obtain ⟨q, hq, h⟩ := hΦ₀.superset h
+    exact Φ.injective (Subtype.ext h) ▸ hq.2
+  -- Remove the end `C₁` from the closed annulus.
+  let ι : sphere (0 : ℂ) 1 × Ico (0 : ℝ) 1 → sphere (0 : ℂ) 1 × I :=
+    Prod.map id fun t ↦ (unitInterval.icoHomeomorphNeZero t : I)
+  have hι : IsEmbedding ι :=
+    .prodMap .id (IsEmbedding.subtypeVal.comp unitInterval.icoHomeomorphNeZero.isEmbedding)
+  have hemb : IsEmbedding fun q ↦ (Φ (ι q) : ℂ) :=
+    IsEmbedding.subtypeVal.comp (Φ.isEmbedding.comp hι)
+  have hrange : range (fun q ↦ (Φ (ι q) : ℂ)) =
+      (filledHull C₁ \ C₁) \ (filledHull C₂ \ C₂) := by
+    rw [sdiff_sdiff_comm]
+    refine Subset.antisymm ?_ fun w ⟨hw, hw₁⟩ ↦ ?_
+    · rintro _ ⟨q, rfl⟩
+      exact ⟨(Φ _).property, fun h ↦
+        (unitInterval.icoHomeomorphNeZero q.2).property ((hzero _).1 h)⟩
+    · obtain ⟨p, hp⟩ := Φ.surjective ⟨w, hw⟩
+      obtain rfl : (Φ p : ℂ) = w := congrArg Subtype.val hp
+      obtain ⟨t, ht⟩ := unitInterval.icoHomeomorphNeZero.surjective
+        ⟨p.2, fun h ↦ hw₁ ((hzero p).2 h)⟩
+      exact ⟨(p.1, t), by simp [ι, ht]⟩
+  refine ⟨hemb.toHomeomorph.trans (Homeomorph.setCongr hrange), Eq.trans ?_ hΦ₁⟩
+  ext w
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    exact ⟨ι q, ⟨mem_univ _, Subtype.ext (by simpa [ι] using hq)⟩, rfl⟩
+  · rintro ⟨⟨u, t⟩, ⟨-, rfl⟩, rfl⟩
+    refine ⟨(u, ⟨0, le_rfl, one_pos⟩), rfl, ?_⟩
+    exact congrArg (fun p ↦ (Φ p : ℂ)) (Prod.ext rfl (Subtype.ext (by simp [ι])))
 
 end TauCeti

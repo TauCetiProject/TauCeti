@@ -82,6 +82,11 @@ the coordinate of its leading index has strictly smaller valuation than all the 
 * `TauCeti.ADLV.leadingIndex_superbasicFrobenius`: `b σ` raises leading indices by `m`; it is
   bijective when `σ` is surjective (`TauCeti.ADLV.superbasicFrobenius_bijective`), and replacing
   `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
+  The linear maps `b_n` compose as `b_n b_m = b_{n+m}`
+  (`TauCeti.ADLV.superbasicFrobenius_id_superbasicFrobenius`), and commute with `b σ` when `σ`
+  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id`); so
+  `TauCeti.ADLV.leadingIndices_image_superbasicFrobenius`, `A(b_n M) = n + A(M)`, relates the
+  leading indices of lattices in different determinant components.
 * `Submodule.coe_le_superbasicPhi_iff`: if `A(M)` is bounded below, `n ≤ φ_M(a)` exactly
   when some `x ∈ M` of leading index `a` satisfies `b σ(x) ∈ ϖ^n M`.
 * `TauCeti.ADLV.isSemiModule_leadingIndices`: `A(M)` is a semi-module for every nonzero
@@ -104,7 +109,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   `M ≤ N`, if the leading indices `≥ a` of `N` are leading indices of `M`, then `M` contains the
   vectors of `N` of leading index at least `a`; for instance
   (`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`) all vectors of leading index at least `a` if
-  `A(M)` contains the half-line `[a, ∞)`.
+  `A(M)` contains the half-line `[a, ∞)`. An `O`-submodule containing all these vectors spans `K^h`
+  over `K` (`TauCeti.ADLV.span_eq_top_of_leadingIndexSubmodule_le`).
   The standard lattice `O^h` is the set of vectors of nonnegative leading index
   (`TauCeti.ADLV.mem_span_single_iff`).
 
@@ -382,11 +388,29 @@ theorem superbasicFrobenius_apply [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K)
       ϖ ^ ((((k - Fin.ofNat h m : Fin h) : ℕ) + m) / h) * σ (x (k - Fin.ofNat h m)) :=
   (rfl)
 
+/-- The superbasic Frobenius of slope `0` applies `σ` to each coordinate. -/
+@[simp]
+theorem superbasicFrobenius_zero [NeZero h] (σ : K →+* K) (ϖ : K) (x : Fin h → K) :
+    superbasicFrobenius 0 σ ϖ x = σ ∘ x := by
+  ext k
+  simp [Fin.ofNat_eq_cast, Nat.div_eq_of_lt k.isLt]
+
 /-- The coordinate `j + m` of `b σ (x)` is `ϖ ^ ((j + m) / h) σ(x_j)`. -/
 theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (x : Fin h → K)
     (j : Fin h) :
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
+
+/-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
+theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
+    superbasicFrobenius m σ ϖ (Pi.single j c) =
+      Pi.single (j + Fin.ofNat h m) (ϖ ^ (((j : ℕ) + m) / h) * σ c) := by
+  ext k
+  obtain ⟨i, rfl⟩ : ∃ i, k = i + Fin.ofNat h m := ⟨k - Fin.ofNat h m, by simp⟩
+  rw [superbasicFrobenius_apply_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij]
 
 /-- The contribution of the coordinate `j + m` of `b σ (x)` to its leading index is that of the
 coordinate `j` of `x`, plus `m`. -/
@@ -476,6 +500,31 @@ theorem superbasicFrobenius_eq_iterate_standardBlockFrobenius [NeZero h]
     split_ifs with he
     · simp [Nat.succ_div_of_mod_eq_zero he, pow_succ', mul_assoc]
     · simp [Nat.succ_div_of_mod_ne_zero he]
+
+/-- Applying the linear superbasic map of slope `n / h` after `b σ` gives the superbasic Frobenius
+of slope `(n + m) / h`: `b_n (b_m σ(x)) = b_{n+m} σ(x)`. -/
+theorem superbasicFrobenius_id_superbasicFrobenius [NeZero h] (n m : ℕ) (σ : K →+* K) (ϖ : K)
+    (x : Fin h → K) :
+    superbasicFrobenius n (RingHom.id K) ϖ (superbasicFrobenius m σ ϖ x) =
+      superbasicFrobenius (n + m) σ ϖ x := by
+  rw [superbasicFrobenius_eq_iterate_standardBlockFrobenius n,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius m,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius (n + m), RingHom.coe_id,
+    Function.id_comp, Function.iterate_add_apply]
+
+/-- If `σ` fixes `ϖ`, the superbasic Frobenius `b_m σ` commutes with the linear superbasic map
+`b_n`: `b_m σ(b_n x) = b_{m+n} σ(x)`. -/
+theorem superbasicFrobenius_superbasicFrobenius_id [NeZero h] {σ : K →+* K} {ϖ : K}
+    (hfix : σ ϖ = ϖ) (m n : ℕ) (x : Fin h → K) :
+    superbasicFrobenius m σ ϖ (superbasicFrobenius n (RingHom.id K) ϖ x) =
+      superbasicFrobenius (m + n) σ ϖ x := by
+  have hσ : σ ∘ superbasicFrobenius n (RingHom.id K) ϖ x = superbasicFrobenius n σ ϖ x := by
+    ext k
+    simp [hfix]
+  rw [superbasicFrobenius_eq_iterate_standardBlockFrobenius m σ, hσ,
+    ← superbasicFrobenius_id_superbasicFrobenius,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius m (RingHom.id K), RingHom.coe_id,
+    Function.id_comp]
 
 /-- The standard block of exponent one shifts the leading index by one. -/
 theorem leadingIndex_standardBlockFrobenius {σ : K ≃+* K} {ϖ : K}
@@ -580,6 +629,24 @@ theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K}
     refine ⟨_, M.smul_mem ϖ hx, ?_⟩
     rw [← IsScalarTower.algebraMap_smul K ϖ x, leadingIndex_smul (k := 1) (by simpa using hϖ)]
     simp [hxa]
+
+open scoped Pointwise in
+/-- The superbasic Frobenius `b σ` of slope `m / h` translates the leading indices of a set of
+vectors by `m`: `A(b σ(M)) = m + A(M)`. -/
+theorem leadingIndices_image_superbasicFrobenius [NeZero h] {σ : K →+* K} {ϖ : K}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (m : ℕ) (M : Set (Fin h → K)) :
+    leadingIndices v (superbasicFrobenius m σ ϖ '' M) = (m : ℤ) +ᵥ leadingIndices v M := by
+  ext a
+  simp only [mem_leadingIndices, Set.exists_mem_image, Set.mem_vadd_set_iff_neg_vadd_mem,
+    vadd_eq_add, leadingIndex_superbasicFrobenius hσ hϖ]
+  refine exists_congr fun x => and_congr_right fun _ => ?_
+  induction leadingIndex v x using WithTop.recTopCoe with
+  | top =>
+    rw [WithTop.top_add]
+    exact iff_of_false WithTop.top_ne_coe WithTop.top_ne_coe
+  | coe b =>
+    rw [← WithTop.coe_natCast, ← WithTop.coe_add, WithTop.coe_inj, WithTop.coe_inj]
+    omega
 
 /-- Viehmann's set `A(M)` of the `O`-span `M` of finitely many vectors, not all zero, is a
 semi-module when `M` is stable under the superbasic Frobenius `b σ` ([Vie06, §2]). -/
@@ -1150,6 +1217,27 @@ theorem mem_of_Ici_subset_leadingIndices
     (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) {x : Fin h → K}
     (hx : (a : WithTop ℤ) ≤ leadingIndex v x) : x ∈ M :=
   mem_of_forall_mem_leadingIndices le_top (fun _ _ hc => ha hc) Submodule.mem_top hx
+
+/-- An `O`-submodule of `K^h` which contains all vectors of leading index at least some `a` spans
+`K^h` over `K`. -/
+theorem span_eq_top_of_leadingIndexSubmodule_le {ϖ : K} (hϖ : v ϖ = 1)
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ}
+    (ha : leadingIndexSubmodule v h a ≤ M) :
+    Submodule.span K (M : Set (Fin h → K)) = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun z => ?_
+  -- Some multiple `ϖ ^ k z` has leading index at least `a`.
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, ϖ ^ k • z ∈ leadingIndexSubmodule v h a := by
+    rcases eq_or_ne z 0 with rfl | hz
+    · exact ⟨0, by simp⟩
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff (v := v).mpr hz)
+    obtain ⟨j, -⟩ := Function.ne_iff.mp hz
+    refine ⟨(a - n).toNat, ?_⟩
+    rw [mem_leadingIndexSubmodule, leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ _),
+      ← hn, ← WithTop.coe_add, WithTop.coe_le_coe]
+    have hh : (1 : ℤ) ≤ h := by exact_mod_cast j.pos
+    nlinarith [Int.self_le_toNat (a - n), Int.natCast_nonneg (a - n).toNat]
+  exact (Submodule.smul_mem_iff _ (pow_ne_zero k (AddValuation.ne_zero_of_map_eq_one hϖ))).mp
+    (Submodule.subset_span (ha hk))
 
 end
 

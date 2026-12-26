@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
@@ -20,7 +22,8 @@ a function on `EuclideanSpace ℝ (Fin n)` through a prescribed total order `k`.
 total order at most `k` are unique almost everywhere; entries of higher order are unconstrained.
 Such families are compatible with lowering the order, sums, multiplication by a constant,
 translation, changes on null sets, passing to the family of a first derivative, and limits in `L¹`
-on compact sets.
+on compact sets. Conversely, families of the first weak partial derivatives of a function assemble
+into a family of the function, of one order more (`TauCeti.IsWeakDerivFamily.exists_succ`).
 -/
 
 public section
@@ -221,5 +224,72 @@ theorem IsWeakDerivFamily.of_tendsto_lintegral_enorm_sub {ι : Type*} {l : Filte
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub ((hf _ hα.le).locallyIntegrableOn _)
     ((hf _ hα').locallyIntegrableOn _) (fun m ↦ ((hg m).hasWeakLineDerivOn α i hα).mono le_top)
     (hmono _ hα.le) (hmono _ hα')
+
+/-- Weak derivative families of the first weak derivatives of a function assemble into a weak
+derivative family of the function, of one order more. Up to null sets, its entry at `α + eᵢ` is the
+entry at `α` of the family of the `i`-th derivative. -/
+theorem IsWeakDerivFamily.exists_succ {d : Fin n → EuclideanSpace ℝ (Fin n) → ℝ}
+    {h : Fin n → (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hd : ∀ i, HasWeakLineDerivOn volume ⊤ u (d i) (EuclideanSpace.single i 1))
+    (hh : ∀ i, IsWeakDerivFamily k (d i) (h i)) :
+    ∃ g, IsWeakDerivFamily (k + 1) u g ∧
+      ∀ (i : Fin n) (α : Fin n → ℕ), ∑ j, α j ≤ k → g (α + Pi.single i 1) =ᵐ[volume] h i α := by
+  classical
+  -- The mixed derivatives in the two orders of differentiation agree.
+  have hcomm (i j : Fin n) (γ : Fin n → ℕ) (hγ : ∑ l, γ l + 1 ≤ k) :
+      h j (γ + Pi.single i 1) =ᵐ[volume] h i (γ + Pi.single j 1) := by
+    obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+    have hsingle : h j (Pi.single i 1) =ᵐ[volume] h i (Pi.single j 1) := by
+      simpa only [Opens.coe_top, Measure.restrict_univ] using
+        ((hh j).hasWeakLineDerivOn_single i).ae_eq
+          ((hd i).comm ((hh i).hasWeakLineDerivOn_single j) (hd j))
+    exact ((hh j).shift i).ae_eq_of_ae_eq ((hh i).shift j) hsingle γ (by omega)
+  -- For `α ≠ 0`, differentiate first in some direction in which `α` is positive.
+  choose β j hβ _ using fun α : {α : Fin n → ℕ // α ≠ 0} ↦ exists_eq_add_single α.property
+  let g (α : Fin n → ℕ) : EuclideanSpace ℝ (Fin n) → ℝ :=
+    if hα : α = 0 then u else h (j ⟨α, hα⟩) (β ⟨α, hα⟩)
+  have hg0 : g 0 = u := dite_eq_left rfl
+  have hg (i : Fin n) (α : Fin n → ℕ) (hα : ∑ j, α j ≤ k) :
+      g (α + Pi.single i 1) =ᵐ[volume] h i α := by
+    have hne : α + Pi.single i 1 ≠ 0 := fun h0 ↦ by simpa using congrFun h0 i
+    have hspec : α + Pi.single i 1 = β ⟨_, hne⟩ + Pi.single (j ⟨_, hne⟩) 1 := hβ ⟨_, hne⟩
+    rw [show g (α + Pi.single i 1) = h (j ⟨_, hne⟩) (β ⟨_, hne⟩) from dite_eq_right hne]
+    generalize β ⟨_, hne⟩ = β, j ⟨_, hne⟩ = j at hspec ⊢
+    rcases eq_or_ne i j with rfl | hij
+    · rw [add_right_cancel hspec]
+    · have hj : 0 < α j := by
+        have h1 := congrFun hspec j
+        simp only [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hij.symm] at h1
+        omega
+      obtain ⟨γ, rfl⟩ := Pi.exists_eq_add_single_one hj
+      have hβ : β = γ + Pi.single i 1 := by
+        refine add_right_cancel (b := (Pi.single j 1 : Fin n → ℕ)) ?_
+        rw [← hspec, add_right_comm]
+      rw [hβ]
+      exact hcomm i j γ (by simpa [Finset.sum_add_distrib] using hα)
+  refine ⟨g, .intro hg0 fun α i hα ↦ ?_, hg⟩
+  rcases eq_or_ne α 0 with rfl | h0
+  · rw [hg0]
+    have h1 := hg i 0 (by simp)
+    rw [(hh i).zero_eq] at h1
+    exact (hd i).congr_ae_deriv (ae_restrict_of_ae h1.symm)
+  · obtain ⟨β, j, rfl, hsum⟩ := exists_eq_add_single h0
+    have hβ : ∑ l, β l < k := by omega
+    refine (((hh j).hasWeakLineDerivOn β i hβ).congr_ae
+      (ae_restrict_of_ae (hg j β hβ.le).symm)).congr_ae_deriv (ae_restrict_of_ae ?_)
+    rw [add_right_comm]
+    exact (hg j (β + Pi.single i 1) (by simpa [Finset.sum_add_distrib] using hβ)).symm
+
+/-- **Weak derivative families, one derivative at a time.** A function has a weak derivative family
+of order `k + 1` exactly when it has a weak partial derivative in each coordinate direction and each
+of these has a weak derivative family of order `k`. -/
+theorem exists_isWeakDerivFamily_succ_iff :
+    (∃ g, IsWeakDerivFamily (k + 1) u g) ↔ ∀ i : Fin n, ∃ d : EuclideanSpace ℝ (Fin n) → ℝ,
+      HasWeakLineDerivOn volume ⊤ u d (EuclideanSpace.single i 1) ∧
+        ∃ h, IsWeakDerivFamily k d h := by
+  refine ⟨fun ⟨g, hg⟩ i ↦ ⟨_, hg.hasWeakLineDerivOn_single i, _, hg.shift i⟩, fun H ↦ ?_⟩
+  choose d hd h hh using H
+  obtain ⟨g, hg, -⟩ := IsWeakDerivFamily.exists_succ hd hh
+  exact ⟨g, hg⟩
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
+import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 
@@ -16,6 +17,10 @@ A strict initial gap between unstable expansion and the larger of one and the st
 persists for all sufficiently small positive graph slopes and sufficiently small remainders.
 The same conditions give the numerical inequalities used to prove cone invariance
 and graph-transform contraction.
+
+`TauCeti.HadamardPerron.contraction_induction` is the argument by which these contractions are used
+along a sequence of maps: a uniform bound which improves by a fixed factor less than one from each
+time to the next holds with every positive constant.
 
 ## References
 
@@ -31,6 +36,34 @@ public section
 open scoped NNReal
 
 namespace TauCeti.HadamardPerron
+
+/-- **Induction on bounds that contract.** Let `P n c` be statements, for `n : ℤ`, depending on a
+bound `c`, which hold for every `c ≥ C`. If `P n c` implies `P (n + 1) c'` for every `c' > κ c`,
+where `κ < 1`, then `P n c` holds for every `n` and every `c > 0`. -/
+theorem contraction_induction {P : ℤ → ℝ → Prop} {κ C : ℝ} (hκ : κ < 1)
+    (h0 : ∀ n c, C ≤ c → P n c)
+    (hstep : ∀ n c c', 0 ≤ c → P n c → κ * c < c' → P (n + 1) c') {c : ℝ} (hc : 0 < c) (n : ℤ) :
+    P n c := by
+  rcases le_or_gt C c with hCc | hCc
+  · exact h0 n c hCc
+  have hC : 0 < C := hc.trans hCc
+  rcases lt_or_ge κ 0 with hκ₀ | hκ₀
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
+    exact hstep m C c hC.le (h0 m C le_rfl) ((mul_neg_of_neg_of_pos hκ₀ hC).trans hc)
+  have key (L : ℕ) : ∀ n c, κ ^ L * C < c → P n c := by
+    induction L with
+    | zero => exact fun n c hc ↦ h0 n c (by simpa using hc.le)
+    | succ L ih =>
+      intro n c hc
+      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
+      rw [pow_succ', mul_assoc] at hc
+      have hd : 0 < (c - κ * (κ ^ L * C)) / 2 := half_pos (sub_pos.2 hc)
+      refine hstep m (κ ^ L * C + (c - κ * (κ ^ L * C)) / 2) c (by positivity)
+        (ih _ _ (lt_add_of_pos_right _ hd)) ?_
+      rw [mul_add]
+      linarith [mul_le_of_le_one_left hd.le hκ.le]
+  obtain ⟨L, hL⟩ := exists_pow_lt_of_lt_one (div_pos hc hC) hκ
+  exact key L n c ((lt_div_iff₀ hC).1 hL)
 
 /-- The complementary cone increment rate `λ′` after a derivative perturbation
 (Climenhaga–Pesin 2016, Theorem 11.1). -/
@@ -76,18 +109,22 @@ theorem RateConditions.unstableRate_le_expansion {μ lam : ℝ} {γ δ : ℝ≥0
   exact div_le_self (le_trans zero_le_one h.one_lt_expansion.le)
     (le_add_of_nonneg_right γ.coe_nonneg)
 
+/-- The factor `λ + δ (1 + γ)` for the distance to a graph along the stable factor is at most the
+complementary cone rate `λ′`. -/
+theorem RateConditions.weighted_le_stableRate {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) : lam + δ * (1 + γ) ≤ stableRate lam γ δ := by
+  have hγ₀ : (0 : ℝ) < γ := by exact_mod_cast h.slope_pos
+  have hγ₁ : (γ : ℝ) ≤ 1 := by exact_mod_cast h.slope_le_one
+  have hγinv : (γ : ℝ) ≤ (γ : ℝ)⁻¹ := hγ₁.trans ((one_le_inv₀ hγ₀).2 hγ₁)
+  rw [stableRate_def, mul_comm (δ : ℝ)]
+  gcongr
+
 /-- The horizontal increment dominates the weighted vertical distortion. -/
 theorem RateConditions.weighted_gap {μ lam : ℝ} {γ δ : ℝ≥0}
     (h : RateConditions μ lam γ δ) :
-    lam + δ * (1 + γ) < μ - (1 + (γ : ℝ)) * δ := by
-  have hγ₀ : (0 : ℝ) < γ := by exact_mod_cast h.slope_pos
-  have hγ₁ : (γ : ℝ) ≤ 1 := by exact_mod_cast h.slope_le_one
-  have hinv : 1 ≤ (γ : ℝ)⁻¹ := (one_le_inv₀ hγ₀).2 hγ₁
-  have hγinv := hγ₁.trans hinv
-  have hs : lam + δ * (1 + (γ : ℝ)) ≤ stableRate lam γ δ := by
-    rw [stableRate_def, mul_comm (δ : ℝ)]
-    gcongr
-  exact hs.trans_lt (((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion)
+    lam + δ * (1 + γ) < μ - (1 + (γ : ℝ)) * δ :=
+  h.weighted_le_stableRate.trans_lt
+    (((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion)
 
 /-- The contraction factor `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)` of the graph transform is less than
 one. -/

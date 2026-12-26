@@ -532,6 +532,14 @@ theorem weightOfShape_detShiftShape (l : DominantWeight n) :
     weightOfShape n l.detShiftShape = l.shift (-l.detShift) :=
   weightOfShape_shape (isPolynomial_shift_neg_detShift l)
 
+/-- Removing the determinant shift `λₙ` from a dominant weight `λ` leaves the weight of its
+polynomial part. -/
+theorem val_sub_detShift (l : DominantWeight n) :
+    l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
+  rw [weightOfShape_detShiftShape]
+  ext i
+  simp [shift_apply, sub_eq_add_neg]
+
 /-- **The determinant twist**: every dominant weight is the weight of a Young diagram, shifted by
 its last entry. -/
 theorem shift_weightOfShape_detShiftShape (l : DominantWeight n) :

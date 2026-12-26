@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TateNormalForm
+public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
+public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
 # The points of `Y₁(N)` with values in a field
@@ -30,7 +32,9 @@ the Weierstrass curve (`WeierstrassCurve.toEllipticCurveGeomPointsMulEquiv`).
 Together with the classification of pointed curves by their Tate normal forms
 (`TauCeti.PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm`), this identifies, for
 `N ≥ 4`, the `F`-points of `Y₁(N)` with the isomorphism classes of elliptic curves over `F` with a
-point of exact order `N`.
+point of exact order `N`. Under this identification, the point classifying `(W, P)`, for the
+object `EllObj.yOne` that represents the moduli problem over `F` when `N ≥ 4`, is the pair of
+coefficients of the Tate normal form of `(W, P)`.
 
 ## Main definitions
 
@@ -47,6 +51,9 @@ point of exact order `N`.
   `TauCeti.AlgebraicGeometry.UniversalTate.yOnePointsEquiv_symm_comp_yOneι`: the bijection reads off
   the images of `A` and `B`, and the inverse of `(a, b)` lies over the classifying homomorphism
   `A ↦ a`, `B ↦ b`.
+* `TauCeti.AlgebraicGeometry.UniversalTate.coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd`: the
+  point classifying an elliptic curve with a marked point has as coordinates the coefficients of
+  its Tate normal form.
 
 ## References
 
@@ -182,5 +189,92 @@ theorem yOnePointsEquiv_symm_comp_yOneι
     (yOnePointsEquiv F N).symm p ≫ yOneι N = Spec.map (CommRingCat.ofHom (liftULift
       (PointedWeierstrassCurve.isUnit_Δ_of_mem_tateNormalFormExactOrder p.property))) :=
   (exists_yOnePointsFun_preimage p).choose_spec
+
+/-! ### The coordinates of a classified point -/
+
+omit [DecidableEq F] in
+-- An arrow from an elliptic curve to the universal Tate normal form along which `(0, 0)` pulls back
+-- to `(x, y)` lies over the classifying homomorphism of the Tate normal form of the pointed curve.
+private theorem base_comp_snd_eq_of_smul_eq {W V : WeierstrassCurve F} [W.IsElliptic] {x y : F}
+    {h : W.toAffine.Nonsingular x y} {φ : ULift.{u} UniversalTate.Ring →+* F}
+    (hV : curveULift.map φ = V) {h' : V.toAffine.Nonsingular 0 0} {C : VariableChange F}
+    (hC : C • (⟨W, .some x y h⟩ : PointedWeierstrassCurve F) = ⟨V, .some 0 0 h'⟩)
+    {k : W.toEllObj ⟶ EllObj.universalTate (Spec (.of F))}
+    (hk : EllipticCurveGeom.pointsPullback k.isPullback k.zero_total
+      (EllObj.universalTatePoint (Spec (.of F))) = W.affineSection h.1)
+    (hT : W.toEllipticCurveGeom.IsTatePoint (W.affineSection h.1)) :
+    k.base ≫ prod.snd = Spec.map (CommRingCat.ofHom φ) := by
+  subst hV
+  rw [PointedWeierstrassCurve.smul_mk_some_eq_mk_some_iff] at hC
+  obtain ⟨hCW, hx, hy⟩ := hC
+  -- one classifying pair of `(W, (x, y))` is given by `k`
+  obtain ⟨hg, h₀⟩ := (EllObj.homProdCurveEquiv _ k).property
+  rw [EllObj.universalTatePoint_def, EllObj.pointsPullback_prodCurvePoint_eq_iff] at hk
+  -- the other is the change of variables to the Tate normal form, followed by base change
+  let e := toEllipticCurveGeomVariableChangeIso hCW
+  have he : IsPullback e.inv W.toEllipticCurveGeom.structureMap
+      (curveULift.map φ).toEllipticCurveGeom.structureMap (𝟙 _) :=
+    .of_horiz_isIso ⟨by simp [e, Iso.inv_comp_eq]⟩
+  have he₀ : W.toEllipticCurveGeom.zero ≫ e.inv = (curveULift.map φ).toEllipticCurveGeom.zero := by
+    rw [Iso.comp_inv_eq, zero_toEllipticCurveGeomVariableChangeIso_hom]
+  have hP : (W.affineSection h.1).left ≫ e.inv = ((curveULift.map φ).affineSection h'.1).left := by
+    rw [Iso.comp_inv_eq, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom]
+    congr 1
+    simp [← hx, ← hy]
+  have hP' := EllipticCurveGeom.pointsPullback_left_comp
+    (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
+    (curveULift.zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ) pointHom
+  have hP₀ : (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) =
+      (curveULift.map φ).affineSection h'.1 := by simp
+  rw [pointHom_def, pointsPullback_affineSection, hP₀] at hP'
+  obtain ⟨h₁, h₂, h₃⟩ := EllipticCurveGeom.isTatePoint_iff.mp hT
+  have := (W.toEllipticCurveGeom.existsUnique_tateNormalForm_curveGeom
+    (EllipticCurveGeom.left_comp_structureMap _) h₁ h₂ h₃).unique ⟨hg, h₀, hk⟩
+      (y₂ := (_, e.inv ≫ _)) ⟨he.paste_horiz
+        (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ), by
+          simp [reassoc_of% he₀], by rw [reassoc_of% hP, hP', pointHom_def, Category.id_comp]⟩
+  rw [← EllObj.homProdCurveEquiv_apply_fst]
+  exact (congrArg Prod.fst this).trans (Category.id_comp _)
+
+open EllipticCurveGeom in
+/-- **The coordinates of the point of `Y₁(N)` classifying a pointed curve.** Let `W` be an elliptic
+curve over a field `F` with a point `P`, and `f` an arrow to `EllObj.yOne (Spec F) N`, the universal
+Tate normal form over `Y₁(N)`, along which the point `(0, 0)` pulls back to `P`. Then the `F`-point
+of `Y₁(N)` underlying `f` has as coordinates the coefficients of the Tate normal form of `(W, P)`.
+For `N ≥ 4` and `P` of exact order `N` there is exactly one such arrow
+(`EllObj.existsUnique_hom_yOne`). -/
+theorem coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd {W : WeierstrassCurve F}
+    [W.IsElliptic] {P : W.toAffine.Point} (f : W.toEllObj ⟶ EllObj.yOne (Spec (.of F)) N)
+    (hf : pointsPullback (f ≫ EllObj.yOneι _ N).isPullback (f ≫ EllObj.yOneι _ N).zero_total
+      (EllObj.universalTatePoint _) = W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)) :
+    (yOnePointsEquiv F N (f.base ≫ (EllObj.yOneBaseIso _ N).hom ≫ prod.snd) : F × F) =
+      (⟨W, P⟩ : PointedWeierstrassCurve F).tateNormalFormCoeffs := by
+  -- `P` is a pull-back of `(0, 0)`, so none of `P`, `2P` and `3P` is zero
+  have hT : W.toEllipticCurveGeom.IsTatePoint
+      (W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)) := by
+    rw [← hf, EllObj.universalTatePoint_def, EllObj.prodCurvePoint_def]
+    exact (isTatePoint_pointHom.pointsPullback _ _).pointsPullback _ _
+  have hn (n : ℕ) (h : ∀ s, ((W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)).left ≫
+      (W.toEllipticCurveGeom.mulBy n).left) s ≠ W.toEllipticCurveGeom.zero s) : n • P ≠ 0 := by
+    obtain ⟨s⟩ : Nonempty (Spec (.of F)) := inferInstance
+    have h1 := (W.comp_mulBy_eq_one_iff _ n).not.mp
+      ((eq_one_iff_left_apply_eq_zero _ _ s).not.mpr (by simpa only [Over.comp_left] using h s))
+    simpa only [MulEquiv.apply_symm_apply, toAdd_ofAdd, natCast_zsmul] using h1
+  obtain ⟨-, h₂, h₃⟩ := isTatePoint_iff.mp hT
+  obtain ⟨hb, C, hC⟩ := PointedWeierstrassCurve.exists_smul_eq_tateNormalForm ⟨W, P⟩
+    (hn 2 h₂) (hn 3 h₃)
+  obtain _ | ⟨x, y, h⟩ := P
+  · exact absurd (nsmul_zero 2) (hn 2 h₂)
+  rw [PointedWeierstrassCurve.tateNormalForm_def] at hC
+  have hΔ := (C • W).isUnit_Δ
+  rw [((PointedWeierstrassCurve.smul_mk_some_eq_mk_some_iff _ h _).mp hC).left] at hΔ
+  rw [← toEllipticCurveGeomPointsMulEquiv_affineSection, MulEquiv.symm_apply_apply] at hf hT
+  have hφ : (f.base ≫ (EllObj.yOneBaseIso _ N).hom ≫ prod.snd) ≫ yOneι N =
+      Spec.map (CommRingCat.ofHom (liftULift hΔ)) := by
+    rw [← base_comp_snd_eq_of_smul_eq (map_liftULift hΔ) hC hf hT, EllObj.comp_base,
+      ← EllObj.yOneBaseIso_hom_prodMap]
+    simp only [Category.assoc, prod.map_snd]
+  rw [coe_yOnePointsEquiv_apply, hφ]
+  simp
 
 end TauCeti.AlgebraicGeometry.UniversalTate

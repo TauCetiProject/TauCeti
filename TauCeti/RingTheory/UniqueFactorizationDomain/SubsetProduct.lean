@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.RingTheory.Radical.Basic
 import Mathlib.Algebra.BigOperators.Associated
 
@@ -27,7 +28,10 @@ For products of powers no hypothesis on the units is needed. The normalized fact
 `e p` times (`TauCeti.normalizedFactors_finset_prod_pow`,
 `TauCeti.count_normalizedFactors_finset_prod_pow`). Conversely, a nonzero normalized element is the
 product of its normalized factors with their multiplicities, over any finite set that contains
-them (`TauCeti.finset_prod_pow_count_normalizedFactors`).
+them (`TauCeti.finset_prod_pow_count_normalizedFactors`). Every nonzero `a`, normalized or not, is
+associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`
+(`TauCeti.associated_prod_primeFactors_pow_multiplicity`). In a Bézout ring the powers `p ^ e p`
+are pairwise coprime for any exponents `e` (`TauCeti.pairwise_isCoprime_pow_primeFactors`).
 
 Without the hypothesis on the units, the product of the prime factors of `a` satisfying an
 associate-invariant predicate `s` is divisible by exactly the primes dividing `a` that satisfy
@@ -86,6 +90,25 @@ theorem count_normalizedFactors_finset_prod_pow [DecidableEq α]
   · intro q _ hqp
     simp [hqp.symm]
   · exact fun h ↦ (h hp).elim
+
+/-- A nonzero element `a` is associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`. -/
+theorem associated_prod_primeFactors_pow_multiplicity {a : α} (ha : a ≠ 0) :
+    Associated (∏ p ∈ primeFactors a, p ^ multiplicity p a) a := by
+  classical
+  refine .trans (.of_eq ?_) (prod_normalizedFactors ha)
+  rw [Finset.prod_multiset_count, toFinset_normalizedFactors]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  rw [mem_primeFactors] at hp
+  rw [multiplicity_eq_count_normalizedFactors (irreducible_of_normalized_factor p hp),
+    normalize_normalized_factor p hp]
+
+/-- In a Bézout ring with unique factorization, the powers `p ^ e p` of the prime factors `p` of
+`a` are pairwise coprime, for any exponents `e`. -/
+theorem pairwise_isCoprime_pow_primeFactors {R : Type*} [CommRing R] [IsBezout R]
+    [NormalizationMonoid R] [UniqueFactorizationMonoid R] (a : R) (e : R → ℕ) :
+    Pairwise fun p q : primeFactors a ↦ IsCoprime ((p : R) ^ e p) ((q : R) ^ e q) :=
+  fun p q hpq ↦ (pairwise_primeFactors_isRelPrime p.property q.property
+    (Subtype.coe_injective.ne hpq)).isCoprime.pow
 
 end ProdPow
 

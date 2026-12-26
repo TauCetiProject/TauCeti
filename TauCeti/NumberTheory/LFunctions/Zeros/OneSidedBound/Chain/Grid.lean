@@ -76,6 +76,21 @@ the grid `true`, then `i` blocks of length `t + z` and `j` blocks of length `t -
 abbrev GridIndex (z : Bool) (i j : ℕ) : Type :=
   ThetaLift.GridIndex z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') i j
 
+/-- Short-circuit for instance search on the index types of the grid. -/
+instance instDecidableEqGridIndex (z : Bool) (i j : ℕ) : DecidableEq (D.GridIndex z i j) :=
+  inferInstanceAs (DecidableEq (ThetaLift.GridIndex z _ _ i j))
+
+/-- Short-circuit for instance search on the index types of the grid. -/
+instance instFintypeGridIndex (z : Bool) (i j : ℕ) : Fintype (D.GridIndex z i j) :=
+  inferInstanceAs (Fintype (ThetaLift.GridIndex z _ _ i j))
+
+/-- The base rank `k - 1 + m` of the grids, with `k = 3 ^ D.e' + 1 - 2 ^ D.e` and `m = 2 ^ D.e`, is
+the rank `3 ^ D.e'` of the target space. -/
+theorem three_pow_add_one_sub_two_pow_sub_one_add_two_pow :
+    3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
+  have := D.chainLength_le_rank
+  omega
+
 /-- The signs of the node `(i, j)` with offset `o` of a grid of `D`
 (`TauCeti.ThetaLift.gridSign` for `k = 3 ^ D.e' + 1 - 2 ^ D.e`). -/
 abbrev gridSign (z : Bool) (o i j : ℕ) : D.GridIndex z i j → ℤˣ :=

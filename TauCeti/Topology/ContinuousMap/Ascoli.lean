@@ -26,6 +26,7 @@ import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.Completion
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.Ascoli
 
@@ -273,14 +274,12 @@ theorem totallyBounded_range_mkOfCompact_of_equicontinuous [CompactSpace X] [Pse
     (hg : ∀ x, TotallyBounded (range fun i ↦ g i x)) :
     TotallyBounded
       (range fun i ↦ BoundedContinuousFunction.mkOfCompact ⟨g i, hequi.continuous i⟩) := by
-  refine Metric.totallyBounded_iff.2 fun r hr ↦ ?_
+  refine Metric.totallyBounded_range_iff.2 fun r hr ↦ ?_
   obtain ⟨t, htf, hcov⟩ := (hequi.equicontinuousOn univ).exists_finite_approx_of_isCompact
     isCompact_univ (fun x _ ↦ hg x) (Metric.dist_mem_uniformity (half_pos hr))
-  refine ⟨(fun j ↦ BoundedContinuousFunction.mkOfCompact ⟨g j, hequi.continuous j⟩) '' t,
-    htf.image _, ?_⟩
-  rintro _ ⟨i, rfl⟩
+  refine ⟨t, htf, fun i ↦ ?_⟩
   obtain ⟨j, hjt, hij⟩ := hcov i
-  refine mem_iUnion₂.2 ⟨_, mem_image_of_mem _ hjt, Metric.mem_ball.2 ?_⟩
+  refine ⟨j, hjt, ?_⟩
   refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (half_pos hr).le).2 fun x ↦ ?_)
     (half_lt_self hr)
   rw [BoundedContinuousFunction.mkOfCompact_apply, BoundedContinuousFunction.mkOfCompact_apply,

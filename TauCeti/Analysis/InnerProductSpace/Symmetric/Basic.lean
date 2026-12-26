@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 
 /-!
-# Symmetric operators: realification, negation and limits
+# Symmetric operators: realification, negation, norms of powers and limits
 
 Facts about symmetric operators complementing Mathlib's
 `Mathlib.Analysis.InnerProductSpace.Symmetric`:
@@ -17,6 +17,9 @@ Facts about symmetric operators complementing Mathlib's
   (`LinearMap.isSymmetric_restrictScalars_iff`),
 * the negative of a symmetric linear map is symmetric (`LinearMap.IsSymmetric.neg`), and
   conversely (`LinearMap.isSymmetric_neg_iff`);
+* a symmetric linear map satisfies `‖T x‖² ≤ ‖x‖ ‖T (T x)‖`
+  (`LinearMap.IsSymmetric.norm_apply_sq_le`), so the squared norms `‖Tⁿ x‖²` are convex in `n`
+  (`LinearMap.IsSymmetric.two_mul_norm_pow_succ_apply_sq_le`);
 * the symmetric bounded operators form a closed subset of `E →L[𝕜] E`
   (`ContinuousLinearMap.isClosed_setOf_isSymmetric`), so a limit of symmetric bounded operators
   is symmetric. No completeness of `E` is needed: the condition `⟪T x, y⟫ = ⟪x, T y⟫` is closed
@@ -64,6 +67,21 @@ theorem IsSymmetric.neg {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) : (-T).IsSym
 @[simp]
 theorem isSymmetric_neg_iff (T : E →ₗ[𝕜] E) : (-T).IsSymmetric ↔ T.IsSymmetric :=
   ⟨fun h ↦ neg_neg T ▸ h.neg, IsSymmetric.neg⟩
+
+/-- **The interpolation inequality for a symmetric linear map.** If `T` is symmetric, then
+`‖T x‖ ^ 2 = re ⟪x, T (T x)⟫ ≤ ‖x‖ * ‖T (T x)‖`. -/
+theorem IsSymmetric.norm_apply_sq_le {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (x : E) :
+    ‖T x‖ ^ 2 ≤ ‖x‖ * ‖T (T x)‖ := by
+  rw [@norm_sq_eq_re_inner 𝕜, hT x (T x)]
+  exact re_inner_le_norm _ _
+
+/-- For a symmetric linear map `T` the squared norms `‖(T ^ n) x‖ ^ 2` are convex in `n`: twice
+the value at `n + 1` is at most the sum of the values at `n` and `n + 2`. -/
+theorem IsSymmetric.two_mul_norm_pow_succ_apply_sq_le {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric)
+    (n : ℕ) (x : E) :
+    2 * ‖(T ^ (n + 1)) x‖ ^ 2 ≤ ‖(T ^ n) x‖ ^ 2 + ‖(T ^ (n + 2)) x‖ ^ 2 := by
+  simp only [pow_succ' T, mul_apply_eq_comp]
+  linarith [hT.norm_apply_sq_le ((T ^ n) x), two_mul_le_add_sq ‖(T ^ n) x‖ ‖T (T ((T ^ n) x))‖]
 
 end LinearMap
 

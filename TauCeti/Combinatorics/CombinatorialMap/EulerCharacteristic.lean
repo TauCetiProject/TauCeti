@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
@@ -117,6 +118,18 @@ theorem α_mem_cartographicGroup : M.α ∈ M.cartographicGroup :=
 theorem facePerm_mem_cartographicGroup : M.facePerm ∈ M.cartographicGroup := by
   rw [facePerm_def]
   exact mul_mem M.σ_mem_cartographicGroup M.α_mem_cartographicGroup
+
+/-- Two darts at the same vertex lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.σ_mem_cartographicGroup) d
+    (M.σ.sameCycle_iff_mem_orbit_zpowers.1 (M.vertexOf_eq_vertexOf_iff.1 h))
+
+/-- Two darts in the same face lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup) d
+    (M.facePerm.sameCycle_iff_mem_orbit_zpowers.1 (M.faceOf_eq_faceOf_iff.1 h))
 
 /-- A connected component of a map: an orbit of its cartographic group on the darts. -/
 abbrev ConnectedComponent : Type _ :=

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # Base change of line-bundle Euler characteristics and fibre degrees
@@ -118,6 +119,21 @@ theorem eulerDegree_pullback [CompactSpace X] [QuasiSeparatedSpace X]
     ((pullback g).obj L).eulerDegree K = L.eulerDegree k := by
   simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] using
     LineBundleClass.eulerDegree_pullback H (LineBundleClass.mk L)
+
+/-- The Euler-characteristic degree of a line bundle is unchanged on the residue fibre of a
+quasi-compact quasi-separated scheme over a field. -/
+theorem eulerDegree_fiber_eq_of_field {K : Type u} [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [QuasiCompact (Y ↘ Spec (.of K))] [QuasiSeparated (Y ↘ Spec (.of K))]
+    (L : InvertibleSheaf Y) (s : Spec (.of K)) :
+    letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
+    ((pullback ((Y ↘ Spec (.of K)).fiberι s)).obj L).eulerDegree
+      ((Spec (.of K)).residueField s) = L.eulerDegree K := by
+  let f := Y ↘ Spec (.of K)
+  let := f.fiberOverSpecResidueField s
+  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
+  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated f
+  exact eulerDegree_pullback (Scheme.Hom.isPullback_fiberι_over_spec s he) L
 
 open _root_.AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules in
 open MonoidalCategory _root_.Module in
