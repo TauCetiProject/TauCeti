@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.AlgebraicCycle
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.MaximallyDominating
 
 /-!
 # Flat pullback of the cycle of a Cartier divisor
@@ -24,7 +23,8 @@ This is the cycle calculation needed to compare flat pullback with intersection 
 bundle: the divisor on an integral support pulls back to these divisors on the components of
 its inverse image. Local equations reduce the calculation to flat pullback of principal cycles.
 
-For integral `X`, the component formula gives `f^* [D] = [f^* D]`
+For locally Noetherian integral schemes, without a base field or relative-dimension assumption,
+flat pullback gives `f^* [D] = [f^* D]`
 (`Scheme.CartierDivisor.pullback_toAlgebraicCycle`).
 
 ## References
@@ -42,7 +42,10 @@ universe u
 namespace TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
 
 variable {X W : Scheme.{u}} [IsIntegral W]
-  (k : Type u) [Field k] [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
+
+section OverField
+
+variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))]
 
 /-- **Flat pullback of a Cartier divisor cycle.** Its coefficient at `x` is the sum over the
@@ -91,45 +94,23 @@ theorem pullback_toAlgebraicCycle_apply (D : CartierDivisor W) (f : X ⟶ W) [Fl
   · rw [AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx,
       AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx]
 
+end OverField
+
 /-- On an integral source, flat pullback commutes with passing from a Cartier divisor to its
 cycle: `f^* [D] = [f^* D]`. The condition `hD` supplies the pullback in the statement; a flat
 morphism between integral schemes is dominant, so every divisor admits such a pullback. -/
-theorem pullback_toAlgebraicCycle [IsIntegral X] (D : CartierDivisor W) (f : X ⟶ W) [Flat f]
-    [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f]
+theorem pullback_toAlgebraicCycle [IsIntegral X] [IsLocallyNoetherian X]
+    [IsLocallyNoetherian W] (D : CartierDivisor W) (f : X ⟶ W) [Flat f]
     (hD : D.IsLocalEquationAt (f (genericPoint X)) 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (W ↘ Spec (.of k))
     AlgebraicCycle.pullback f D.toAlgebraicCycle = (D.pullback f hD).toAlgebraicCycle := by
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have := LocallyOfFiniteType.isLocallyNoetherian (W ↘ Spec (.of k))
-  classical
   have : IsDominant f := f.isMaximallyDominating_iff_isDominant.mp f.isMaximallyDominating_of_flat
-  let η : genericPoints X := ⟨genericPoint X, by simp [genericPoints_eq_singleton]⟩
-  let i := (vanishingIdeal ⟨closure {genericPoint X}, isClosed_closure⟩).subschemeι
-  have : IsLocallyNoetherian
-      (vanishingIdeal ⟨closure {genericPoint X}, isClosed_closure⟩).subscheme :=
-    LocallyOfFiniteType.isLocallyNoetherian i
-  have hclosure : (⟨closure {genericPoint X}, isClosed_closure⟩ : Closeds X) = ⊤ :=
-    Closeds.ext (genericPoint_closure X)
-  have : IsIso i := by
-    dsimp only [i]
-    rw [hclosure, Scheme.isIso_subschemeι_iff_eq_bot, vanishingIdeal_top,
-      Scheme.nilradical_eq_bot]
   ext x
-  rw [pullback_toAlgebraicCycle_apply k D f n x, finsum_eq_single _ η]
-  · simp only [η, Module.length_eq_one, ENat.toNat_one, Nat.cast_one, one_mul]
-    obtain ⟨y, rfl⟩ := i.surjective x
-    obtain ⟨r, hr⟩ := D.exists_isLocalEquationAt (f (i y))
-    have hi := isLocalEquationAt_pullback_of_isDominant (f := i ≫ f)
-      (isLocalEquationAt_one_of_isDominant _ D) (y := y) hr
-    have hf := isLocalEquationAt_pullback_of_isDominant (f := f) hD hr
-    rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, toAlgebraicCycle_apply_eq_ord hi,
-      toAlgebraicCycle_apply_eq_ord hf]
-    simpa only [Units.coe_map, RingHom.coe_toMonoidHom, Scheme.Hom.functionFieldMap_comp,
-      CommRingCat.comp_apply] using
-      i.ord_functionFieldMap_of_isIso_stalkMap (f.functionFieldMap r)
-  · intro ξ hξη
-    exact (hξη (Subtype.ext (by
-      simpa only [genericPoints_eq_singleton, Set.mem_singleton_iff] using ξ.property))).elim
+  obtain ⟨r, hr⟩ := D.exists_isLocalEquationAt (f x)
+  have hf := isLocalEquationAt_pullback_of_isDominant (f := f) hD hr
+  have h := congrArg (fun α ↦ α x) (f.pullback_div r)
+  rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.div_apply, AlgebraicCycle.div_apply] at h
+  rw [AlgebraicCycle.pullback_apply, D.toAlgebraicCycle_apply_eq_ord hr,
+    toAlgebraicCycle_apply_eq_ord hf]
+  exact h
 
 end TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
