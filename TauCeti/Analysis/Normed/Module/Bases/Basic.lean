@@ -14,7 +14,8 @@ import TauCeti.Analysis.Normed.Operator.Dense
 # Basic facts about generalized Schauder bases
 
 The basis vectors of a generalized Schauder basis span a dense subspace whenever its summation
-filter is nontrivial, since every vector is a limit of finite coordinate projections.
+filter is nontrivial, since every vector is a limit of finite coordinate projections. That filter
+always refines the filter of all finite sets (`GeneralSchauderBasis.leAtTop`).
 
 The coordinate functionals recover the coefficients of a finite sum of basis vectors, and of a
 basis series converging along any nontrivial summation filter whose support contains the queried
@@ -50,6 +51,24 @@ theorem dense_span [L.NeBot] : Dense (Submodule.span 𝕜 (range b) : Set X) := 
   mem_closure_of_tendsto (b.tendsto_proj x) (Eventually.of_forall fun A ↦
     Submodule.span_mono (image_subset_range b A)
       (b.range_proj_eq_span A ▸ (b.proj A).toLinearMap.mem_range_self x))
+
+include b in
+/-- The summation filter of a generalized Schauder basis refines the filter of all finite sets:
+every index eventually belongs to the finite sets along which the expansions converge. -/
+theorem leAtTop : L.LeAtTop := by
+  classical
+  refine ⟨SummationFilter.support_eq_univ_iff.1 (eq_univ_of_forall fun j ↦ ?_)⟩
+  -- The projections of `b j` are `b j` or `0` and converge to `b j ≠ 0`.
+  have h := (b.tendsto_proj (b j)).eventually_ne (b.linearIndependent.ne_zero j)
+  filter_upwards [h] with A hA
+  by_contra hj
+  exact hA (by rw [b.proj_apply_basis_mem, ite_eq_right hj])
+
+/-- The coordinates of a vector in a generalized Schauder basis all vanish only if the vector is
+zero. -/
+theorem forall_coord_eq_zero_iff [L.NeBot] {x : X} : (∀ i, b.coord i x = 0) ↔ x = 0 :=
+  ⟨fun h ↦ (b.expansion x).unique (by simpa only [h, zero_smul] using hasSum_zero),
+    fun h ↦ by simp [h]⟩
 
 /-- A finite coordinate projection fixes every linear combination supported in its index set. -/
 theorem proj_sum_of_subset (a : β → 𝕜) {A B : Finset β} (hBA : B ⊆ A) :
@@ -118,6 +137,13 @@ theorem forall_hasSum_iff_exists_forall_norm_proj_le [L.NeBot] [CompleteSpace X]
 @[simp 1100]
 theorem coord_sum (a : β → 𝕜) {i : β} {s : Finset β} (hi : i ∈ s) :
     b.coord i (∑ j ∈ s, a j • b j) = a i := by
+  classical
+  simp [map_sum, b.ortho, Pi.single_apply, hi]
+
+/-- A coordinate outside the support of a finite basis sum vanishes. -/
+@[simp 1100]
+theorem coord_sum_of_notMem (a : β → 𝕜) {i : β} {s : Finset β} (hi : i ∉ s) :
+    b.coord i (∑ j ∈ s, a j • b j) = 0 := by
   classical
   simp [map_sum, b.ortho, Pi.single_apply, hi]
 
