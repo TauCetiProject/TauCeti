@@ -99,10 +99,11 @@ private theorem discriminantRatio_diagonal_mul_apply {c m : ℕ} [NeZero m]
     det_toGLReal_pos (by exact_mod_cast NeZero.pos n) B
   have hden : denom (toGLReal (NeZero.ne (n : ℤ)) B) τ = c := by
     simp [B, UpperHalfPlane.denom, coe_toGLReal]
+  have hnum : num (toGLReal (NeZero.ne (n : ℤ)) B) τ = (c * m : ℂ) * τ := by
+    simp [B, UpperHalfPlane.num, coe_toGLReal]
   have hsmul : toGLReal (NeZero.ne (n : ℤ)) B • τ = scaleGL m • τ := by
     refine UpperHalfPlane.ext ?_
-    rw [coe_smul_of_det_pos hdet, coe_scaleGL_smul, hden]
-    simp [B, UpperHalfPlane.num, coe_toGLReal]
+    rw [coe_smul_of_det_pos hdet, coe_scaleGL_smul, hden, hnum]
     field_simp
   have hn : (n : ℂ) = c ^ 2 * m := by
     have := congrArg (fun z : ℤ ↦ (z : ℂ)) h
