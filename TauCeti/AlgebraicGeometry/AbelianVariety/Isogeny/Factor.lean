@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Retract
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension

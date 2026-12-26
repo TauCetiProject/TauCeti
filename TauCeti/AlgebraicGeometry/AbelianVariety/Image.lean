@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.GroupScheme.Image
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
