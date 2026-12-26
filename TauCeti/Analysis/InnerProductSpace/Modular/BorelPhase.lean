@@ -57,6 +57,26 @@ end Phase
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+/-- On an eigenvector of a normal operator the phase acts by the scalar
+`exp (it log |(1 - z) / z|)`, including the totalized values at zero and one. -/
+public theorem borelCalculus_borelPhase_apply_of_apply_eq_smul (P : H →L[ℂ] H) [IsStarNormal P]
+    {x : H} {z : ℂ} (hx : P x = z • x) (t : ℝ) :
+    P.borelCalculus (P.borelPhase t) x =
+      Complex.exp (((t * Real.log ‖(1 - z) / z‖ : ℝ) : ℂ) * Complex.I) • x := by
+  apply P.borelCalculus_apply_of_apply_eq_smul hx
+  intro w hw
+  rw [borelPhase_apply, hw]
+
+/-- The modular phase fixes the half-eigenspace of a normal operator pointwise. -/
+public theorem borelCalculus_borelPhase_apply_eq_self_of_eq_sub (P : H →L[ℂ] H) [IsStarNormal P]
+    {Ω : H} (h : P Ω = Ω - P Ω) (t : ℝ) :
+    P.borelCalculus (P.borelPhase t) Ω = Ω := by
+  have half : P Ω = (2 : ℂ)⁻¹ • Ω := by
+    rw [eq_inv_smul_iff₀ (by norm_num : (2 : ℂ) ≠ 0), two_smul]
+    exact eq_sub_iff_add_eq.mp h
+  rw [P.borelCalculus_borelPhase_apply_of_apply_eq_smul half]
+  norm_num
+
 /-- Multiplying by the regularizer removes endpoint values, even without dense range. -/
 public theorem borelCalculus_mul_regularizer (P : H →L[ℂ] H) [IsStarNormal P]
     (t : ℝ) (f : BoundedBorelFunction (spectrum ℂ P))

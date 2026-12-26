@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # The real part of an inner product
@@ -16,27 +17,15 @@ packages it as a continuous real-bilinear map `TauCeti.reInnerCLM`, so the calcu
 bilinear maps applies to `Re ⟪f, g⟫` without installing the real inner product structure as an
 instance. It also records `TauCeti.re_inner_smul_eq_real_inner_lsmul`, which rewrites
 `Re ⟪c • x, y⟫` as a real inner product against the real-linear map `x ↦ c • x`, and
-`TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`, and
+`TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`,
+the expansion `TauCeti.re_inner_smul_sub_self` of `Re ⟪c • v - w, v⟫`, and
 the weighted coercivity lower bound `TauCeti.sub_le_re_inner_smul_add`.
-
-Over `𝕜 = ℝ` or `ℂ`, a real-linear isometry from a real inner product space to an inner product
-space over `𝕜` carries the real inner product to the real part of the inner product
-(`LinearIsometry.re_inner_map_map`).
 -/
 
 public section
 
 open Complex
 open scoped InnerProductSpace
-
-/-- **A real-linear isometry preserves the real part of the inner product.** -/
-@[simp]
-theorem LinearIsometry.re_inner_map_map {𝕜 H K : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [SeminormedAddCommGroup K] [InnerProductSpace 𝕜 K] [Module ℝ K]
-    (j : H →ₗᵢ[ℝ] K) (x y : H) : RCLike.re ⟪j x, j y⟫_𝕜 = ⟪x, y⟫_ℝ := by
-  rw [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four, ← j.map_add, ← j.map_sub,
-    j.norm_map, j.norm_map, ← re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := ℝ),
-    RCLike.re_to_real]
 
 namespace TauCeti
 
@@ -63,6 +52,14 @@ theorem re_inner_smul_eq_real_inner_lsmul (c : ℂ) (x y : E) :
 `Re ⟪x, t • y⟫ = t * Re ⟪x, y⟫`. -/
 theorem re_inner_real_smul_right (x y : E) (t : ℝ) : re ⟪x, t • y⟫_ℂ = t * re ⟪x, y⟫_ℂ := by
   rw [inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+
+/-- The real part of the pairing of `c • v - w` with `v`:
+`Re ⟪c • v - w, v⟫ = Re c * ‖v‖ ^ 2 - Re ⟪w, v⟫`. -/
+theorem re_inner_smul_sub_self {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (c : 𝕜) (v w : F) :
+    RCLike.re ⟪c • v - w, v⟫_𝕜 = RCLike.re c * ‖v‖ ^ 2 - RCLike.re ⟪w, v⟫_𝕜 := by
+  rw [inner_sub_left, inner_smul_left, map_sub, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
+    RCLike.re_mul_ofReal, RCLike.conj_re]
 
 /-- Weighted coercivity lower bound in a complex inner product space: if `0 ≤ ψ`,
 `lam * ‖gu‖ ^ 2 ≤ Re ⟪w, gu⟫`, and `‖w‖ ≤ Lam * ‖gu‖`, then

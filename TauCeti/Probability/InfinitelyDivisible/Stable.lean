@@ -16,6 +16,7 @@ import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Topology.Instances.NNRat
 
 /-!
 # Stable laws
@@ -30,7 +31,9 @@ independent copies of `(X - b / n) / a` sum to a variable with the law of `X`.
 
 In terms of the characteristic function `φ` of `μ`, the stability relation for `n`, `a`, `b`
 reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is stable with index
-`2` and a nondegenerate Cauchy law is stable with index `1`.
+`2` and a nondegenerate Cauchy law is stable with index `1`. Taking moduli removes the centering:
+`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for `n ≥ 1`. This extends to nonnegative real exponents by
+continuity.
 
 ## Main definitions
 
@@ -53,7 +56,12 @@ reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is 
   lattice law.
 * `TauCeti.not_isDegenerate_iidSumLaw`: the sum of `k ≥ 1` independent draws from a
   nondegenerate law is nondegenerate.
+* `TauCeti.IsStableLawWithIndex.index_pos`: the index of a stable law is positive.
+* `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`: `‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for
+  real `r ≥ 0`, where `φ` is the characteristic function of a stable law with index `α`.
 * `TauCeti.IsStableLawWithIndex.index_unique`: a law is stable with at most one index.
+* `TauCeti.IsStableLaw.map_mul_add`, `TauCeti.IsStableLawWithIndex.map_mul_add`: the image of a
+  stable law under `x ↦ a x + b`, `a ≠ 0`, is stable, with the same index.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
   with index `2`.
 * `TauCeti.isStableLawWithIndex_one_cauchyMeasure`: a Cauchy law with nonzero scale is stable
@@ -126,8 +134,8 @@ theorem IsStableLaw.isInfinitelyDivisible (h : IsStableLaw μ) : IsInfinitelyDiv
 
 /-- A law on `ℝ` is **stable with index `α`** when it is a nondegenerate probability law and,
 for every `n ≥ 1`, the sum of `n` independent draws from it has the law of `n ^ (1 / α) X + b`
-for some `b`. The definition is stated for every real `α`; for `α = 0` the factor is
-`n ^ 0 = 1`. -/
+for some `b`. The definition is stated for every real `α`, but only `α > 0` occurs
+(`TauCeti.IsStableLawWithIndex.index_pos`). -/
 def IsStableLawWithIndex (α : ℝ) (μ : Measure ℝ) : Prop :=
   IsProbabilityMeasure μ ∧ ¬ IsDegenerate μ ∧
     ∀ n : ℕ, 0 < n → ∃ b : ℝ, iidSumLaw μ n = μ.map fun x ↦ (n : ℝ) ^ α⁻¹ * x + b
@@ -269,6 +277,48 @@ theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {
   have := h.norm_charFun_eq_one t
   rwa [charFun_iidSumLaw, norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) hk.ne'] at this
 
+/-! ### The modulus of the characteristic function -/
+
+/-- The index of a stable law is positive. -/
+theorem IsStableLawWithIndex.index_pos (h : IsStableLawWithIndex α μ) : 0 < α := by
+  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map two_pos
+  have hr := h.isStableLaw.one_lt_of_iidSumLaw_eq_map one_lt_two (by positivity) hb
+  rw [Nat.cast_ofNat] at hr
+  simpa using (Real.one_lt_rpow_iff_of_pos two_pos).1 hr
+
+/-- If `μ` is stable with index `α` and characteristic function `φ`, then
+`‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for every real `r ≥ 0`. -/
+theorem IsStableLawWithIndex.norm_charFun_rpow_mul (h : IsStableLawWithIndex α μ) {r : ℝ}
+    (hr : 0 ≤ r) (t : ℝ) : ‖charFun μ (r ^ α⁻¹ * t)‖ = ‖charFun μ t‖ ^ r := by
+  have := h.isProbabilityMeasure
+  have hα := h.index_pos
+  have hne (s : ℝ) : ‖charFun μ s‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero s)
+  have hpow {n : ℕ} (hn : 0 < n) (s : ℝ) :
+      ‖charFun μ s‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * s)‖ :=
+    (h.exists_iidSumLaw_eq_map hn).elim fun _ hb ↦ norm_charFun_pow_of_iidSumLaw_eq_map hb s
+  -- Both sides are continuous in `r`, so it is enough to take `r` rational.
+  lift r to ℝ≥0 using hr
+  refine congrFun (NNRat.denseRange_cast_nnreal.equalizer
+    (g := fun r : ℝ≥0 ↦ ‖charFun μ ((r : ℝ) ^ α⁻¹ * t)‖) (h := fun r ↦ ‖charFun μ t‖ ^ (r : ℝ))
+    ?_ ?_ (funext fun q ↦ ?_)) r
+  · exact (continuous_charFun_of_opensMeasurableSpace.comp ((NNReal.continuous_coe.rpow_const
+      fun _ ↦ Or.inr (inv_nonneg.2 hα.le)).mul_const t)).norm
+  · exact continuous_const.rpow NNReal.continuous_coe fun _ ↦ Or.inl (hne t)
+  -- For `r = m / n`, both sides have the `n`-th power `‖φ(t)‖ ^ m`.
+  have hq : ((q : ℝ≥0) : ℝ) * q.den = q.num :=
+    mod_cast congrArg (NNRat.cast : ℚ≥0 → ℝ≥0) q.mul_den_eq_num
+  have hroot : (q.den : ℝ) ^ α⁻¹ * (((q : ℝ≥0) : ℝ) ^ α⁻¹ * t) = (q.num : ℝ) ^ α⁻¹ * t := by
+    rw [← mul_assoc, ← Real.mul_rpow (Nat.cast_nonneg _) (NNReal.coe_nonneg _),
+      mul_comm (q.den : ℝ), hq]
+  simp only [Function.comp_apply]
+  refine (pow_left_inj₀ (norm_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _) q.den_ne_zero).1 ?_
+  rw [hpow q.den_pos, hroot, ← Real.rpow_mul_natCast (norm_nonneg _), hq,
+    Real.rpow_natCast]
+  rcases Nat.eq_zero_or_pos q.num with h0 | h0
+  · simp [h0, Real.zero_rpow (inv_ne_zero hα.ne')]
+  · rw [hpow h0]
+
 /-! ### Uniqueness of the index -/
 
 /-- A law is stable with at most one index. -/
@@ -284,6 +334,43 @@ theorem IsStableLawWithIndex.index_unique {α' : ℝ} (h : IsStableLawWithIndex 
         (by simpa only [toMeasure_affineMap, Measure.coe_toProbabilityMeasure] using
           hb.symm.trans hb'))).1
   exact inv_injective ((Real.rpow_right_inj (by norm_num) (by norm_num)).1 heq)
+
+/-! ### Affine images -/
+
+/-- If the sum of `n` independent draws from `μ` has the law of `c X + d`, where `X` has law `μ`,
+then the sum of `n` independent draws from the law of `Y = a X + b` has the law of
+`c Y + (a d + (n - c) b)`. -/
+private theorem iidSumLaw_map_mul_add_eq [IsFiniteMeasure μ] {n : ℕ} {c d : ℝ}
+    (h : iidSumLaw μ n = μ.map fun x ↦ c * x + d) (a b : ℝ) :
+    iidSumLaw (μ.map fun x ↦ a * x + b) n =
+      (μ.map fun x ↦ a * x + b).map fun x ↦ c * x + (a * d + (n - c) * b) := by
+  have hsum := iidSumLaw_map_smul_add μ a b n
+  simp only [smul_eq_mul, nsmul_eq_mul] at hsum
+  rw [hsum, h, Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1 with x
+  simp only [Function.comp_apply]
+  ring
+
+/-- **Affine images.** If `X` has a stable law, then so does `a X + b` for every `a ≠ 0`, of either
+sign, and every `b`. For `a = 0` the image is a point mass, which is not stable. -/
+theorem IsStableLaw.map_mul_add (h : IsStableLaw μ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    IsStableLaw (μ.map fun x ↦ a * x + b) := by
+  have := h.isProbabilityMeasure
+  refine isStableLaw_iff.2 ⟨inferInstance, fun hd ↦ h.not_isDegenerate ?_, fun n hn ↦ ?_⟩
+  · simpa using (isDegenerate_affineMap_iff μ.toProbabilityMeasure ha b).1 (by simpa using hd)
+  · obtain ⟨c, hc, d, hd⟩ := h.exists_iidSumLaw_eq_map hn
+    exact ⟨c, hc, _, iidSumLaw_map_mul_add_eq hd a b⟩
+
+/-- **Affine images, with the index.** If `X` has a stable law with index `α`, then so does
+`a X + b` for every `a ≠ 0`, of either sign, and every `b`. -/
+theorem IsStableLawWithIndex.map_mul_add (h : IsStableLawWithIndex α μ)
+    {a : ℝ} (ha : a ≠ 0) (b : ℝ) : IsStableLawWithIndex α (μ.map fun x ↦ a * x + b) := by
+  have := h.isProbabilityMeasure
+  refine isStableLawWithIndex_iff.2 ⟨inferInstance,
+    (h.isStableLaw.map_mul_add ha b).not_isDegenerate, fun n hn ↦ ?_⟩
+  obtain ⟨d, hd⟩ := h.exists_iidSumLaw_eq_map hn
+  exact ⟨_, iidSumLaw_map_mul_add_eq hd a b⟩
 
 /-! ### Examples -/
 

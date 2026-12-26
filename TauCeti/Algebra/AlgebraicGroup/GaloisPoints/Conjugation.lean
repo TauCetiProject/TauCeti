@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+
+/-!
+# Conjugation by a point over an extension
+
+Let `G` be an affine group over a commutative ring `k` and let `L` be a commutative `k`-algebra. A
+point `g ∈ G(L)` defines the inner automorphism `Ad(g) : x ↦ g x g⁻¹` of the extended group `G_L`.
+This file constructs the corresponding automorphism of the coordinate Hopf algebra `L ⊗[k] O(G)` and
+records how it depends on `g`: it is contravariant for composition, `σ ∈ Gal(L/k)` carries `Ad(g)`
+to `Ad(σ g)`, a homomorphism `f` of affine groups over `L` satisfies `f ∘ Ad(g) = Ad(f(g)) ∘ f`,
+and for a rational point `Ad(g)` is the extension of scalars of conjugation over `k`.
+
+## Main definitions
+
+* `TauCeti.GaloisPoints.conjIso`: the coordinate automorphism of `G_L` of `Ad(g)`.
+* `TauCeti.GaloisPoints.mapOver`: the homomorphism `G(L) → G'(L)` of a homomorphism `G_L → G'_L`,
+  which need not be defined over `k`.
+
+## Main results
+
+* `TauCeti.GaloisPoints.scalarConj_conjIso`: Galois conjugates of inner automorphisms.
+* `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
+* `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
+* `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open scoped TensorProduct
+
+namespace TauCeti.GaloisPoints
+
+universe u
+
+open TauCeti.CommHopfAlgCat
+
+variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H H' : _root_.CommHopfAlgCat.{u} k}
+
+variable (k L H) in
+/-- The identification of `G(L)` with the group of `L`-valued points of the extended group `G_L`,
+whose coordinate algebra is `L ⊗[k] O(G)`. -/
+noncomputable def baseChangeEquiv : GaloisPoints k H L ≃* WithConv (L ⊗[k] H →ₐ[L] L) :=
+  (equiv k H L).symm.trans AlgHom.baseChangePointsMulEquiv
+
+/-- The value on a pure tensor of the extension to `G_L` of a point of `G`. -/
+@[simp]
+theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
+    (baseChangeEquiv k L H g).ofConv (s ⊗ₜ a) = s * ((equiv k H L).symm g).ofConv a := by
+  rw [baseChangeEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    AlgHom.liftEquiv_tmul, smul_eq_mul]
+
+/-- The point of `G` corresponding to a point of `G_L` is its restriction to `O(G)`. -/
+@[simp]
+theorem equiv_symm_baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) (a : H) :
+    ((equiv k H L).symm ((baseChangeEquiv k L H).symm x)).ofConv a = x.ofConv (1 ⊗ₜ a) := by
+  obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective x
+  rw [MulEquiv.symm_apply_apply, baseChangeEquiv_apply_tmul, one_mul]
+
+/-- The extension to `G_L` of a rational point is its base change. -/
+@[simp]
+theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
+    baseChangeEquiv k L H (ofRational k H L g) = AlgHom.pointsBaseChange L g := by
+  rw [baseChangeEquiv, MulEquiv.trans_apply, ofRational_apply, MulEquiv.symm_apply_apply,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
+
+/-- The automorphism of the coordinate Hopf algebra of `G_L` given by the inner automorphism
+`x ↦ g x g⁻¹` of `G_L`, for a point `g ∈ G(L)`. -/
+noncomputable def conjIso (g : GaloisPoints k H L) :
+    baseChange (K := L) H ≅ baseChange (K := L) H :=
+  (baseChange (K := L) H).innerConjugationIso (baseChangeEquiv k L H g)
+
+/-- The automorphism `Ad(g)` of `G_L` is the inner automorphism of the point of `G_L` that `g`
+defines. -/
+theorem conjIso_def (g : GaloisPoints k H L) :
+    conjIso g = (baseChange (K := L) H).innerConjugationIso (baseChangeEquiv k L H g) :=
+  (rfl)
+
+/-- Conjugation by the identity is the identity. -/
+@[simp]
+theorem conjIso_one : conjIso (1 : GaloisPoints k H L) = Iso.refl _ := by
+  rw [conjIso, map_one, CommHopfAlgCat.innerConjugationIso_one]
+
+/-- Pullback of coordinates reverses composition: the coordinate map of `Ad(gh)` is the one of
+`Ad(g)` followed by the one of `Ad(h)`. -/
+@[simp]
+theorem conjIso_mul (g h : GaloisPoints k H L) : conjIso (g * h) = conjIso g ≪≫ conjIso h := by
+  rw [conjIso, conjIso, conjIso, map_mul, CommHopfAlgCat.innerConjugationIso_mul]
+
+/-- Conjugation by the inverse is the inverse. -/
+@[simp]
+theorem conjIso_inv (g : GaloisPoints k H L) : conjIso g⁻¹ = (conjIso g).symm := by
+  rw [conjIso, conjIso, map_inv, CommHopfAlgCat.innerConjugationIso_inv_point]
+
+/-- The extension to `G_L` of `σ g` takes the value at `σ x` that `σ` gives to the value of the
+extension of `g` at `x`. -/
+theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
+    (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s a => simp [ScalarAut.smul_tmul]
+  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, hx, hy, map_add, map_add]
+
+/-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
+@[simp]
+theorem toPointsAut_standard_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
+    (SemilinearAut.standard H σ).toPointsAut (baseChangeEquiv k L H g) =
+      baseChangeEquiv k L H (σ • g) := by
+  apply WithConv.ext
+  apply (AlgHom.liftEquiv k L H _).symm.injective
+  ext a
+  simp only [AlgHom.liftEquiv_symm_apply, SemilinearAut.toPointsAut_standard_one_tmul,
+    baseChangeEquiv_apply_tmul, equiv_symm_smul_apply, one_mul]
+
+/-- The Galois conjugate of `Ad(g)` by `σ` is `Ad(σ g)`. -/
+@[simp]
+theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
+    (conjIso g).hom.hom.scalarConj σ = (conjIso (σ • g)).hom.hom := by
+  have hid : (_root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H))).scalarConj σ =
+      _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := by
+    rw [hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  have h := scalarConj_innerConjugation σ (baseChangeEquiv k L H g) (𝟙 (baseChange (K := L) H))
+  rw [Category.comp_id, toPointsAut_standard_baseChangeEquiv, hid,
+    _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
+  rw [conjIso, conjIso, h]
+
+/-- In a commutative affine group, conjugation is trivial. -/
+theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :
+    conjIso g = Iso.refl _ := by
+  apply Iso.ext
+  rw [conjIso, Iso.refl_hom, ← Category.comp_id (Iso.hom _),
+    ← _root_.CommHopfAlgCat.smul_hom_def]
+  exact _root_.CommHopfAlgCat.smul_hom_of_isCocomm _ _
+
+/-- The homomorphism `G(L) → G'(L)` of a homomorphism `G_L → G'_L` of affine groups over `L`, given
+by its coordinate map. For a homomorphism defined over `k` it is `TauCeti.GaloisPoints.map`; in
+general it does not commute with the Galois actions, see `TauCeti.GaloisPoints.smul_mapOver`. -/
+noncomputable def mapOver (f : baseChange (K := L) H' ⟶ baseChange (K := L) H) :
+    GaloisPoints k H L →* GaloisPoints k H' L :=
+  (baseChangeEquiv k L H').symm.toMonoidHom.comp <|
+    (BialgHom.mapDomain f.hom).comp (baseChangeEquiv k L H).toMonoidHom
+
+/-- On the points of the extended groups, `mapOver f` is precomposition with the coordinate map
+of `f`. -/
+@[simp]
+theorem baseChangeEquiv_mapOver (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
+    (g : GaloisPoints k H L) :
+    baseChangeEquiv k L H' (mapOver f g) = BialgHom.mapDomain f.hom (baseChangeEquiv k L H g) := by
+  simp only [mapOver, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    MulEquiv.apply_symm_apply]
+
+/-- The values of the image of a point under a homomorphism over `L`. -/
+@[simp]
+theorem equiv_symm_mapOver_apply (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
+    (g : GaloisPoints k H L) (a : H') :
+    ((equiv k H' L).symm (mapOver f g)).ofConv a =
+      (baseChangeEquiv k L H g).ofConv (f.hom (1 ⊗ₜ a)) := by
+  rw [← BialgHom.mapDomain_apply_apply, ← baseChangeEquiv_mapOver,
+    ← equiv_symm_baseChangeEquiv_symm_apply, MulEquiv.symm_apply_apply]
+
+/-- The identity of `G_L` is the identity on points. -/
+@[simp]
+theorem mapOver_id : mapOver (𝟙 (baseChange (K := L) H)) = MonoidHom.id (GaloisPoints k H L) := by
+  ext g a
+  simp
+
+/-- The map on points of a composite of homomorphisms over `L`. -/
+@[simp]
+theorem mapOver_comp {H'' : _root_.CommHopfAlgCat.{u} k}
+    (f : baseChange (K := L) H'' ⟶ baseChange (K := L) H')
+    (f' : baseChange (K := L) H' ⟶ baseChange (K := L) H) (g : GaloisPoints k H L) :
+    mapOver (f ≫ f') g = mapOver f (mapOver f' g) := by
+  apply (baseChangeEquiv k L H'').injective
+  rw [baseChangeEquiv_mapOver, baseChangeEquiv_mapOver, baseChangeEquiv_mapOver,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The map on points of an isomorphism over `L` is a left inverse of the one of its inverse. -/
+@[simp]
+theorem mapOver_hom_mapOver_inv (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H' L) : mapOver e.hom (mapOver e.inv g) = g := by
+  rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id, MonoidHom.id_apply]
+
+/-- The map on points of an isomorphism over `L` is a right inverse of the one of its inverse. -/
+@[simp]
+theorem mapOver_inv_mapOver_hom (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H L) : mapOver e.inv (mapOver e.hom g) = g :=
+  mapOver_hom_mapOver_inv e.symm g
+
+/-- For a homomorphism defined over `k`, the map on points is `TauCeti.GaloisPoints.map`. -/
+@[simp]
+theorem mapOver_baseChangeMap (f : H' ⟶ H) (g : GaloisPoints k H L) :
+    mapOver (baseChangeMap (K := L) f) g = map L f.hom g := by
+  ext a
+  simp
+
+/-- The inner automorphism `Ad(h)` acts on points by conjugation. -/
+@[simp]
+theorem mapOver_conjIso_hom (h g : GaloisPoints k H L) :
+    mapOver (conjIso h).hom g = h * g * h⁻¹ := by
+  apply (baseChangeEquiv k L H).injective
+  rw [conjIso, baseChangeEquiv_mapOver, map_mul, map_mul, map_inv, BialgHom.mapDomain_apply,
+    ← HopfAlgebra.comp_pointConjugationAlgHom_self,
+    _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
+
+/-- The inverse of the inner automorphism `Ad(h)` acts on points by conjugation by `h⁻¹`. -/
+@[simp]
+theorem mapOver_conjIso_inv (h g : GaloisPoints k H L) :
+    mapOver (conjIso h).inv g = h⁻¹ * g * h := by
+  rw [← Iso.symm_hom, ← conjIso_inv, mapOver_conjIso_hom, inv_inv]
+
+/-- The Galois conjugate of the image of a point is the image of the conjugate point under the
+conjugate homomorphism. -/
+theorem smul_mapOver (σ : L ≃ₐ[k] L) (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
+    (g : GaloisPoints k H L) :
+    σ • mapOver f g = mapOver (_root_.CommHopfAlgCat.ofHom (f.hom.scalarConj σ)) (σ • g) := by
+  ext a
+  rw [equiv_symm_smul_apply, equiv_symm_mapOver_apply, equiv_symm_mapOver_apply,
+    _root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul, baseChangeEquiv_smul_apply_smul]
+
+/-- A homomorphism `f` over `L` satisfies `f ∘ Ad(g) = Ad(f(g)) ∘ f`. -/
+@[reassoc]
+theorem conjIso_mapOver_hom_comp (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
+    (g : GaloisPoints k H L) :
+    (conjIso (mapOver f g)).hom ≫ f = f ≫ (conjIso g).hom := by
+  have h := _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp f (baseChangeEquiv k L H g)
+  rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rwa [conjIso, conjIso, baseChangeEquiv_mapOver, BialgHom.mapDomain_apply]
+
+/-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
+theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
+    (conjIso (ofRational k H L g)).hom = baseChangeMap (K := L) (H.innerConjugationIso g).hom := by
+  have h := baseChangeMap_smul (S := L) g (𝟙 H)
+  rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
+    CategoryTheory.Functor.map_id, Category.comp_id] at h
+  rw [h, conjIso, baseChangeEquiv_ofRational]
+
+end TauCeti.GaloisPoints
