@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import TauCeti.Analysis.Convex.SimplicialComplex.Restrict
 public import TauCeti.Topology.FilledHull
+import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Tactic.TypeStar
-import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
-import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
+import TauCeti.Analysis.Convex.SimplicialComplex.Arrangement
+import TauCeti.Analysis.Convex.SimplicialComplex.Regular
 import TauCeti.Analysis.Normed.Module.FilledHull
 
 /-!
@@ -20,18 +20,19 @@ import TauCeti.Analysis.Normed.Module.FilledHull
 
 A bounded finite union of convex polyhedra has a finite geometric triangulation of its filled
 hull. The union and each input polyhedron are carriers of subcomplexes of that triangulation
-(`TauCeti.exists_finite_triangulation_filledHull_iUnion`). The triangulation may add vertices.
+(`TauCeti.exists_simplicialComplex_space_eq_filledHull_iUnion`). The triangulation may add vertices.
 
-The defining affine inequalities partition the ambient space into strict sign cells. Membership
-in each input polyhedron is constant on each cell. A cell disjoint from the union is convex and
-lies in a single complementary component. Thus if a strict cell meets the filled hull, its
-closure lies in the filled hull. The closed cells admit a common simplicial subdivision by
-`Geometry.SimplicialComplex.exists_subdivision`. Each input polyhedron is covered by the closed
-cells contained in it, and the subdivision triangulates each of these cells exactly.
+The proof starts with a finite triangulation of a convex polytope containing the filled hull.
+The subdivision theorem
+`Geometry.SimplicialComplex.exists_isSubdivision_convexHull_subset_of_inter_nonempty`
+makes each closed simplex lie in every input polyhedron that its relative interior meets.
+A relative interior disjoint from the union is convex and lies in one complementary component.
+If that relative interior meets the filled hull, it lies inside the filled hull. Since the filled
+hull is closed, it contains the entire simplex. The simplices contained in the filled hull give
+the required triangulation.
 
-Taking the polygon edges as the input polyhedra supplies the compatible triangulation for
-TeichmullerGeometry §0.0a.
-[Roadmap #9108](https://github.com/TauCetiProject/TauCetiRoadmap/issues/9108)
+Taking the edges of a simple planar polygon as the input polyhedra gives a triangulation of the
+filled polygon in which each original edge is the carrier of a subcomplex.
 
 ## References
 
@@ -41,119 +42,62 @@ TeichmullerGeometry §0.0a.
 
 public section
 
-open Set Geometry
+open Set Geometry Geometry.SimplicialComplex
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- Triangulate a compact set containing every strict sign cell it meets, with exact
-restrictions to the closures of those cells. -/
-private theorem exists_finite_triangulation_of_signCells {κ : Type*} [Finite κ]
-    (rows : κ → E →ᴬ[ℝ] ℝ) {H : Set E} (hH : IsCompact H)
-    (hstrict : ∀ σ, (Convex.signCell rows σ ∩ H).Nonempty → Convex.signCell rows σ ⊆ H) :
-    ∃ K : SimplicialComplex ℝ E, K.faces.Finite ∧ K.space = H ∧
-      ∀ σ, (Convex.signCell rows σ ∩ H).Nonempty →
-        (K.restrictConvexHull (closure (Convex.signCell rows σ))).space =
-          closure (Convex.signCell rows σ) := by
-  classical
-  let J := {σ : κ → SignType // (Convex.signCell rows σ ∩ H).Nonempty}
-  let P (j : J) := closure (Convex.signCell rows j.val)
-  have hPsub (j : J) : P j ⊆ H := hH.isClosed.closure_subset_iff.mpr (hstrict j.val j.property)
-  have hPc (j : J) : IsCompact (P j) :=
-    hH.of_isClosed_subset isClosed_closure (hPsub j)
-  have hPv (j : J) : _root_.Convex ℝ (P j) := (Convex.convex_signCell rows j.val).closure
-  have hri (j : J) : intrinsicInterior ℝ (P j) = Convex.signCell rows j.val :=
-    Convex.intrinsicInterior_closure_signCell
-  have hdis : Pairwise fun j k : J =>
-      Disjoint (intrinsicInterior ℝ (P j)) (intrinsicInterior ℝ (P k)) := by
-    intro j k hjk
-    rw [hri, hri]
-    exact Convex.signCell_disjoint (fun h => hjk (Subtype.ext h))
-  have hfrontier (j : J) :
-      intrinsicFrontier ℝ (P j) ⊆ ⋃ (k : J) (_ : k ≠ j ∧ P k ⊆ P j), P k := by
-    apply intrinsicFrontier_subset_iUnion_of_exists_mem_intrinsicInterior j (hPc j).isClosed
-    intro x hx
-    have hclosure : P j = ⋃ τ : {τ // SignSpecializes τ j.val}, Convex.signCell rows τ.val :=
-      Convex.closure_signCell_eq_iUnion (j.property.mono inter_subset_left)
-    obtain ⟨τ, hxτ⟩ := mem_iUnion.mp (hclosure ▸ hx)
-    let k : J := ⟨τ.val, x, hxτ, hPsub j hx⟩
-    refine ⟨k, (hri k).symm ▸ hxτ, closure_minimal ?_ isClosed_closure⟩
-    rw [hclosure]
-    exact subset_iUnion
-      (fun σ : {σ // SignSpecializes σ j.val} => Convex.signCell rows σ.val) τ
-  obtain ⟨K, hKs, hKP, -, hKlf⟩ := SimplicialComplex.exists_subdivision P hPc hPv
-    (fun j => j.property.choose)
-    (fun j => (hri j).symm ▸ j.property.choose_spec.1)
-    (locallyFinite_of_finite P) hdis hfrontier
-  have hcover : (⋃ j : J, P j) = H := by
-    refine (iUnion_subset hPsub).antisymm ?_
-    intro x hx
-    have hxσ := Convex.mem_signCell_sign rows x
-    let j : J := ⟨_, x, hxσ, hx⟩
-    exact mem_iUnion.mpr ⟨j, subset_closure hxσ⟩
-  have hKspace : K.space = H := hKs.trans hcover
-  refine ⟨K, SimplicialComplex.finite_faces_of_isCompact_space hKlf (hKspace.symm ▸ hH),
-    hKspace, ?_⟩
-  intro σ hσ
-  let j : J := ⟨σ, hσ⟩
-  change (K.restrictConvexHull (P j)).space = P j
-  rw [SimplicialComplex.restrictConvexHull_eq_restrict (hPv j), (hKP j).1]
-
-variable {ι : Type*} [Finite ι]
+  {ι : Type*} [Finite ι]
 
 /-- The filled hull of a bounded finite union of convex polyhedra has a finite geometric
 triangulation. Its restrictions to each input polyhedron and to their union have exactly those
 underlying spaces. The triangulation may introduce additional vertices. -/
-theorem exists_finite_triangulation_filledHull_iUnion {C : ι → Set E}
+theorem exists_simplicialComplex_space_eq_filledHull_iUnion {C : ι → Set E}
     (hC : ∀ i, IsConvexPolyhedron (C i)) (hCb : Bornology.IsBounded (⋃ i, C i)) :
     ∃ K : SimplicialComplex ℝ E, K.faces.Finite ∧ K.space = filledHull (⋃ i, C i) ∧
       (K.restrictConvexHull (⋃ i, C i)).space = ⋃ i, C i ∧
       ∀ i, (K.restrictConvexHull (C i)).space = C i := by
-  classical
   let S := ⋃ i, C i
   let H := filledHull S
-  have hCclosed (i : ι) : IsClosed (C i) := (hC i).isClosed
-  have hH : IsCompact H := Metric.isCompact_of_isClosed_isBounded
-    (isClosed_iUnion_of_finite hCclosed).isClosed_filledHull (isBounded_filledHull.mpr hCb)
-  choose n g hg using fun i => isConvexPolyhedron_iff.mp (hC i)
-  let rows : (Σ i, Fin (n i)) → E →ᴬ[ℝ] ℝ := fun p => g p.1 p.2
-  have hsame {σ : (Σ i, Fin (n i)) → SignType} {x y : E}
-      (hx : x ∈ Convex.signCell rows σ) (hy : y ∈ Convex.signCell rows σ) (i : ι) :
-      x ∈ C i ↔ y ∈ C i := by
-    rw [hg i]
-    apply forall_congr'
-    intro j
-    have hsign : SignType.sign (g i j x) = SignType.sign (g i j y) :=
-      (Convex.mem_signCell.mp hx ⟨i, j⟩).trans (Convex.mem_signCell.mp hy ⟨i, j⟩).symm
-    calc
-      g i j x ≤ 0 ↔ SignType.sign (g i j x) ≤ 0 := sign_nonpos_iff.symm
-      _ ↔ SignType.sign (g i j y) ≤ 0 := by rw [hsign]
-      _ ↔ g i j y ≤ 0 := sign_nonpos_iff
-  have hstrict (σ : (Σ i, Fin (n i)) → SignType) (hσ : (Convex.signCell rows σ ∩ H).Nonempty) :
-      Convex.signCell rows σ ⊆ H := by
-    rcases disjoint_or_nonempty_inter (Convex.signCell rows σ) S with hd | ⟨x, hx, hxS⟩
-    · exact (Convex.convex_signCell rows σ).isPreconnected.subset_filledHull hd hσ
-    · obtain ⟨i, hxi⟩ := mem_iUnion.mp hxS
-      exact fun y hy => subset_filledHull (mem_iUnion.mpr ⟨i, (hsame hx hy i).mp hxi⟩)
-  obtain ⟨K, hKfin, hKspace, hKP⟩ := exists_finite_triangulation_of_signCells rows hH hstrict
-  have hKC (i : ι) : (K.restrictConvexHull (C i)).space = C i := by
-    refine (SimplicialComplex.space_restrictConvexHull_subset.trans inter_subset_right).antisymm ?_
-    intro x hx
-    have hxH : x ∈ H := subset_filledHull (mem_iUnion.mpr ⟨i, hx⟩)
-    let σ : (Σ i, Fin (n i)) → SignType := fun j => SignType.sign (rows j x)
-    have hxσ : x ∈ Convex.signCell rows σ := Convex.mem_signCell_sign rows x
-    let P := closure (Convex.signCell rows σ)
-    have hPC : P ⊆ C i := (hCclosed i).closure_subset_iff.mpr fun y hy =>
-      (hsame hxσ hy i).mp hx
-    have hxP : x ∈ (K.restrictConvexHull P).space :=
-      (hKP σ ⟨x, hxσ, hxH⟩).symm ▸ subset_closure hxσ
-    exact SimplicialComplex.space_mono (SimplicialComplex.restrictConvexHull_mono hPC) hxP
-  refine ⟨K, hKfin, hKspace,
-    (SimplicialComplex.space_restrictConvexHull_subset.trans inter_subset_right).antisymm ?_, hKC⟩
-  intro x hx
-  obtain ⟨i, hxi⟩ := mem_iUnion.mp hx
-  exact SimplicialComplex.space_mono (SimplicialComplex.restrictConvexHull_mono (subset_iUnion C i))
-    ((hKC i).symm ▸ hxi)
+  have hSH : S ⊆ H := subset_filledHull
+  have hHclosed : IsClosed H :=
+    (isClosed_iUnion_of_finite fun i => (hC i).isClosed).isClosed_filledHull
+  obtain ⟨r, hr⟩ := (isBounded_filledHull.mpr hCb).subset_closedBall (0 : E)
+  obtain ⟨A, hA, -⟩ := Convex.exists_subset_interior_convexHull_finset_of_isCompact
+    (convex_closedBall (0 : E) r) (isCompact_closedBall 0 r) (t := univ) Filter.univ_mem
+  obtain ⟨K₀, hK₀fin, -, hK₀space, -⟩ := A.finite_toSet.exists_isRegular_vertices_eq ℝ
+  obtain ⟨K, hsub, hKfin, hKC⟩ := exists_isSubdivision_convexHull_subset_of_inter_nonempty hK₀fin hC
+  have hHK : H ⊆ K.space := by
+    rw [hsub.space_eq, hK₀space]
+    exact hr.trans (hA.trans interior_subset)
+  have hKS (s : Finset E) (hs : s ∈ K.faces)
+      (hne : (intrinsicInterior ℝ (convexHull ℝ (s : Set E)) ∩ S).Nonempty) :
+      convexHull ℝ (s : Set E) ⊆ S := by
+    obtain ⟨x, hx, hxS⟩ := hne
+    obtain ⟨i, hxi⟩ := mem_iUnion.mp hxS
+    exact (hKC s hs i ⟨x, hx, hxi⟩).trans (subset_iUnion C i)
+  have hKH (s : Finset E) (hs : s ∈ K.faces)
+      (hne : (intrinsicInterior ℝ (convexHull ℝ (s : Set E)) ∩ H).Nonempty) :
+      convexHull ℝ (s : Set E) ⊆ H := by
+    rcases disjoint_or_nonempty_inter (intrinsicInterior ℝ (convexHull ℝ (s : Set E))) S with
+      hdisj | hmeet
+    · have hconv := convex_convexHull ℝ (s : Set E)
+      have hinside := hconv.intrinsicInterior.isPreconnected.subset_filledHull hdisj hne
+      obtain ⟨x, hx, -⟩ := hne
+      intro y hy
+      have hseg := hconv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
+        hx (subset_intrinsicClosure hy)
+      exact hHclosed.closure_subset_iff.mpr (hseg.trans hinside)
+        (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
+    · exact (hKS s hs hmeet).trans hSH
+  refine ⟨K.restrictConvexHull H, hKfin.subset restrictConvexHull_le,
+    (space_restrictConvexHull hKH).trans (inter_eq_right.mpr hHK), ?_, ?_⟩
+  · change ((K.restrictConvexHull H).restrictConvexHull S).space = S
+    rw [restrictConvexHull_restrictConvexHull, inter_eq_right.mpr hSH,
+      space_restrictConvexHull hKS, inter_eq_right.mpr (hSH.trans hHK)]
+  · intro i
+    have hi := (subset_iUnion C i).trans hSH
+    rw [restrictConvexHull_restrictConvexHull, inter_eq_right.mpr hi,
+      space_restrictConvexHull (fun s hs => hKC s hs i), inter_eq_right.mpr (hi.trans hHK)]
 
 end TauCeti
