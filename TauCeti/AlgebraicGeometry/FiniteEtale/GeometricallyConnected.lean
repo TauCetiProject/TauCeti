@@ -64,6 +64,9 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     (j : W ⟶ (pullback f).obj Y) [Mono j] :
     ∃ (V : FiniteEtaleScheme S) (i : V ⟶ Y) (e : (pullback f).obj V ≅ W),
       Mono i ∧ e.hom ≫ j = (pullback f).map i := by
+  -- The scheme `((pullback f).obj Y).obj.left` is by definition `Limits.pullback Y.obj.hom f`. The
+  -- projection `g` is stated on the former, because `j` maps into it, and the instances for the
+  -- projection are found on the latter.
   let g : ((pullback f).obj Y).obj.left ⟶ Y.obj.left := Limits.pullback.fst Y.obj.hom f
   have : GeometricallyConnected g :=
     inferInstanceAs (GeometricallyConnected (Limits.pullback.fst Y.obj.hom f))
@@ -79,7 +82,8 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     have h := Scheme.image_preimage_eq_of_isPullback
       (Over.isPullback_pullback_map_left f i.hom).flip Set.univ
     rw [Set.preimage_univ, Set.image_univ, Set.image_univ, range_clopenSubschemeι_hom_left] at h
-    exact h.trans hUj
+    rw [pullback_map_hom, ← hUj]
+    exact h
   let e := IsOpenImmersion.isoOfRangeEq ((pullback f).map i).hom.left j.hom.left hrange
   have he : e.hom ≫ j.hom.left = ((pullback f).map i).hom.left :=
     IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange

@@ -24,10 +24,10 @@ connected components of `X ×_k T` with those of `X`. No finiteness hypothesis i
 
 ## Main results
 
-* `AlgebraicGeometry.geometricallyConnected_of_isSepClosed`: a connected scheme over a separably
-  closed field is geometrically connected.
-* `AlgebraicGeometry.connectedSpace_iff_of_isPullback_of_isSepClosed`: a scheme `X` over a
-  separably closed field `k` is connected if and only if its product with a connected `k`-scheme is.
+* `TauCeti.geometricallyConnected_of_isSepClosed`: a connected scheme over a separably closed
+  field is geometrically connected.
+* `TauCeti.connectedSpace_iff_of_isPullback_of_isSepClosed`: a scheme `X` over a separably
+  closed field `k` is connected if and only if its product with a connected `k`-scheme is.
 
 ## References
 
@@ -36,11 +36,11 @@ connected components of `X ×_k T` with those of `X`. No finiteness hypothesis i
 
 public section
 
-open CategoryTheory
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry
+namespace TauCeti
 
 variable {k : Type u} [Field k] [IsSepClosed k] {T : Scheme.{u}} [ConnectedSpace T]
 
@@ -65,4 +65,4 @@ theorem connectedSpace_iff_of_isPullback_of_isSepClosed {X X' : Scheme.{u}} {t :
   exact ⟨fun _ ↦ g.surjective.connectedSpace g.continuous,
     fun _ ↦ GeometricallyConnected.connectedSpace g g.isOpenMap⟩
 
-end AlgebraicGeometry
+end TauCeti
