@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basic
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
-import TauCeti.FieldTheory.RatFunc.LatticeApproximation
+import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Module.Lattice.ResidueComplement
 import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -24,8 +25,8 @@ extensions of `E`. Conversely, a triple spanned by a basis of `V` is
 balanced, and a triple is balanced as soon as one of `Q`, `L₀` and `L_∞` spans `V` and is the scalar
 extension of `E`.
 
-Consequently there are no proper inclusions between balanced triples in the same space. Neither
-statement needs `V` to be finite-dimensional.
+Consequently there are no proper inclusions between balanced triples in the same space. None of
+these statements needs `V` to be finite-dimensional.
 
 ## Main definitions
 
@@ -55,155 +56,12 @@ namespace TauCeti
 
 open RationalSpecialization
 
-/-! ### Lattices over a ring `O = K + u O`
-
-Zero and infinity are treated together: `O` is a `K`-algebra with an element `u` such that
-`O = K + u O`, and `L` is an `O`-submodule of `V`. For the triple, `(O, u)` is `(A₀, T)` or
-`(A_∞, T⁻¹)`. -/
-
-section Lattice
-
-variable {K O V ι : Type*} [Field K] [CommRing O] [Algebra K O] [AddCommGroup V] [Module O V]
-  [Module K V] [IsScalarTower K O V] {u : O} {L : Submodule O V} {E : Submodule K V}
-
-/-- If `u` is not a unit, then no nonzero constant is a multiple of `u`. -/
-private theorem eq_zero_of_algebraMap_eq_mul (hu : ¬ IsUnit u) {c : K} {r : O}
-    (h : algebraMap K O c = u * r) : c = 0 := by
-  by_contra hc
-  exact hu (isUnit_of_mul_isUnit_left (h ▸ (IsUnit.mk0 c hc).map (algebraMap K O)))
-
-/-- Suppose that `O = K + u O` and that `u` is not a unit. If `L` has a basis over `O`, then the
-`K`-span `E` of this basis is a complement of `u L` in `L`. -/
-private theorem disjoint_and_exists_of_basis (B : Module.Basis ι O L)
-    (hB : Submodule.span K (Set.range fun i => (B i : V)) = E)
-    (hres : ∀ r : O, ∃ (c : K) (g : O), r = algebraMap K O c + u * g) (hu : ¬ IsUnit u) :
-    (∀ e ∈ E, ∀ w ∈ L, e = u • w → e = 0) ∧ ∀ x ∈ L, ∃ e ∈ E, ∃ w ∈ L, x = e + u • w := by
-  subst hB
-  constructor
-  · intro e he w hw h
-    obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 he
-    suffices c = 0 by simp [this]
-    ext i
-    refine eq_zero_of_algebraMap_eq_mul hu (r := B.repr ⟨w, hw⟩ i) ?_
-    have hc : Finsupp.linearCombination O B (c.mapRange (algebraMap K O) (map_zero _)) =
-        u • ⟨w, hw⟩ := by
-      refine Subtype.ext (Eq.trans ?_ h)
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index fun i => zero_smul O (B i)]
-      simp [Finsupp.sum]
-    simpa only [B.repr_linearCombination, Finsupp.mapRange_apply, map_smul, smul_apply,
-      smul_eq_mul] using congrArg (fun x => B.repr x i) hc
-  · intro x hx
-    rw [← B.span_range_coe] at hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact ⟨B i, Submodule.subset_span ⟨i, rfl⟩, 0, zero_mem _, by simp⟩
-    | zero => exact ⟨0, zero_mem _, 0, zero_mem _, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨e, he, w, hw, rfl⟩ := hx
-      obtain ⟨e', he', w', hw', rfl⟩ := hy
-      exact ⟨e + e', add_mem he he', w + w', add_mem hw hw', by rw [smul_add]; abel⟩
-    | smul r x _ hx =>
-      obtain ⟨e, he, w, hw, rfl⟩ := hx
-      obtain ⟨c, g, h⟩ := hres r
-      have heL : e ∈ L := by
-        rw [← B.span_range_coe]
-        exact Submodule.span_le_restrictScalars K O _ he
-      refine ⟨c • e, Submodule.smul_mem _ c he, g • e + r • w,
-        add_mem (L.smul_mem g heL) (L.smul_mem r hw), ?_⟩
-      rw [smul_add, smul_add, smul_comm r u w, smul_smul u g, ← add_assoc,
-        ← algebraMap_smul O c e, ← add_smul, ← h]
-
-variable {F : Type*} [Field F] [Algebra O F] [Module F V] [IsScalarTower O F V] {v : ι → E}
-  (hres : ∀ r : O, ∃ (c : K) (g : O), r = algebraMap K O c + u * g)
-  (hfin : ∀ f : F, ∃ (n : ℕ) (r : O), algebraMap O F r = algebraMap O F u ^ n * f)
-  (hu : algebraMap O F u ≠ 0) (hE : ∀ e ∈ E, e ∈ L) (hinj : ∀ e ∈ E, ∀ w ∈ L, e = u • w → e = 0)
-
-include hres hfin hu hE hinj
-
-/-- Let `E ⊆ L` be such that no nonzero element of `E` lies in `u L`. If an `F`-combination of
-elements of `E` that are linearly independent over `K` lies in `L`, then its coefficients lie in
-`O`. -/
-private theorem exists_algebraMap_eq_of_sum_mem (hv : LinearIndependent K v) {s : Finset ι}
-    {f : ι → F} (hf : ∑ i ∈ s, f i • (v i : V) ∈ L) :
-    ∀ i ∈ s, ∃ r : O, algebraMap O F r = f i := by
-  classical
-  have key (n : ℕ) : (∀ i ∈ s, ∃ r : O, algebraMap O F r = algebraMap O F u ^ n * f i) →
-      ∀ i ∈ s, ∃ r : O, algebraMap O F r = f i := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      refine fun hn => ih fun i hi => ?_
-      choose! r hr using hn
-      choose c g hcg using hres
-      have hsum : ∑ i ∈ s, c (r i) • (v i : V) =
-          u • (u ^ n • ∑ i ∈ s, f i • (v i : V) - ∑ i ∈ s, g (r i) • (v i : V)) := by
-        simp only [smul_sub, Finset.smul_sum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        rw [eq_sub_iff_add_eq, ← algebraMap_smul O (c (r i)) (v i : V), smul_smul, ← add_smul,
-          ← hcg, ← algebraMap_smul F (r i), hr i hi, smul_smul, ← pow_succ', mul_smul, ← map_pow,
-          algebraMap_smul]
-      have hc : c (r i) = 0 := linearIndependent_iff'.1 hv s (fun i => c (r i)) (Subtype.ext <|
-        hinj (∑ i ∈ s, c (r i) • v i : E) (Subtype.property _) _
-          (L.sub_mem (L.smul_mem _ hf) (L.sum_mem fun i _ => L.smul_mem _ (hE _ (v i).property)))
-          (by simpa using hsum)) i hi
-      have h := hcg (r i)
-      rw [hc, map_zero, zero_add] at h
-      exact ⟨g (r i), mul_left_cancel₀ hu
-        (by rw [← map_mul, ← h, hr i hi, pow_succ', mul_assoc])⟩
-  choose n r hr using hfin
-  refine key (∑ i ∈ s, n (f i)) fun i hi => ⟨u ^ (∑ j ∈ s.erase i, n (f j)) * r (f i), ?_⟩
-  rw [map_mul, map_pow, hr, ← mul_assoc, ← pow_add, Finset.sum_erase_add _ _ hi]
-
-/-- Let `E ⊆ L` be such that no nonzero element of `E` lies in `u L`. Then elements of `E` that are
-linearly independent over `K` are linearly independent over `F`. -/
-private theorem linearIndependent_coe_of_forall (hv : LinearIndependent K v) :
-    LinearIndependent F fun i => (v i : V) := by
-  refine linearIndependent_iff'.2 fun s f hf i hi => ?_
-  by_contra hfi
-  obtain ⟨n, r, hr⟩ := hfin (f i)⁻¹
-  obtain ⟨t, ht⟩ := exists_algebraMap_eq_of_sum_mem hres hfin hu hE hinj hv
-    (f := fun j => (algebraMap O F u)⁻¹ ^ (n + 1) * f j)
-    (by simp only [mul_smul, ← Finset.smul_sum, hf, smul_zero, L.zero_mem]) i hi
-  have hut : (v i : V) = u • (r * t) • (v i : V) := by
-    have h1 : algebraMap O F (u * (r * t)) = 1 := by
-      rw [map_mul, map_mul, hr, ht, mul_mul_mul_comm, inv_mul_cancel₀ hfi, mul_one, ← mul_assoc,
-        ← pow_succ', ← mul_pow, mul_inv_cancel₀ hu, one_pow]
-    rw [smul_smul, ← algebraMap_smul F (u * (r * t)), h1, one_smul]
-  exact hv.ne_zero i (Subtype.ext (hinj _ (v i).property _
-    (L.smul_mem _ (hE _ (v i).property)) hut))
-
-/-- Let `E ⊆ L` be such that no nonzero element of `E` lies in `u L`. If a basis of `V` over `F`
-consists of elements of `E`, then it spans `L` over `O`. -/
-private theorem span_range_eq_of_forall (hv : LinearIndependent K v) (B : Module.Basis ι F V)
-    (hB : ∀ i, B i = v i) : Submodule.span O (Set.range B) = L := by
-  refine le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun i =>
-    hB i ▸ hE _ (v i).property)) fun x hx => ?_
-  rw [← B.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum] at hx ⊢
-  refine Submodule.sum_mem _ fun i hi => ?_
-  simp only [hB] at hx
-  obtain ⟨r, hr⟩ := exists_algebraMap_eq_of_sum_mem hres hfin hu hE hinj hv hx i hi
-  rw [← hr, algebraMap_smul]
-  exact Submodule.smul_mem _ r (Submodule.subset_span ⟨i, rfl⟩)
-
-end Lattice
-
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
   [IsScalarTower K (RatFunc K) V]
   {Q : Submodule (laurentToRatFunc K).range V} {L₀ : Submodule (regularSubring (0 : K)) V}
   {L_inf : Submodule (Place.infty K).integers V} {ι : Type*}
 
 /-! ### A basis spans a balanced triple -/
-
-/-- The elements of `K(T)` which are Laurent polynomials regular at zero and at infinity are the
-constants. -/
-private theorem exists_algebraMap_eq {f : RatFunc K} (hf : f ∈ (laurentToRatFunc K).range)
-    (h₀ : f ∈ regularSubring 0) (h_inf : f ∈ (Place.infty K).integers) :
-    ∃ c : K, algebraMap K (RatFunc K) c = f := by
-  obtain ⟨p, rfl⟩ := hf
-  obtain ⟨c, rfl⟩ :=
-    laurentToRatFunc_mem_regularSubring_zero_and_mem_integers_infty_iff.1 ⟨h₀, h_inf⟩
-  exact ⟨c, by simp⟩
 
 /-- For the triple spanned by a basis `b` of `V`, the space `E` is the `K`-span of `b`. -/
 theorem latticeSections_span_range (b : Module.Basis ι (RatFunc K) V) :
@@ -216,39 +74,11 @@ theorem latticeSections_span_range (b : Module.Basis ι (RatFunc K) V) :
   · obtain ⟨p, hp⟩ := hp i
     obtain ⟨r, hr⟩ := hr i
     obtain ⟨s, hs⟩ := hs i
-    exact exists_algebraMap_eq (hp ▸ p.property) (hr ▸ r.property) (hs ▸ s.property)
+    exact exists_algebraMap_eq_iff_mem_range_laurentToRatFunc.2
+      ⟨hp ▸ p.property, hr ▸ r.property, hs ▸ s.property⟩
   all_goals
     obtain ⟨c, hc⟩ := h i
     exact ⟨algebraMap K _ c, (IsScalarTower.algebraMap_apply K _ (RatFunc K) c).symm.trans hc⟩
-
-private theorem exists_eq_algebraMap_add_zeroUniformizer_mul (r : regularSubring (0 : K)) :
-    ∃ (c : K) (g : regularSubring (0 : K)),
-      r = algebraMap K (regularSubring (0 : K)) c + zeroUniformizer K * g := by
-  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero r.property
-  exact ⟨c, ⟨g, hg⟩, Subtype.ext (by simpa using h)⟩
-
-private theorem exists_eq_algebraMap_add_inftyUniformizer_mul (r : (Place.infty K).integers) :
-    ∃ (c : K) (g : (Place.infty K).integers),
-      r = algebraMap K (Place.infty K).integers c + inftyUniformizer K * g := by
-  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty r.property
-  exact ⟨c, ⟨g, hg⟩, Subtype.ext (by simpa using h)⟩
-
-variable (K) in
-private theorem not_isUnit_zeroUniformizer : ¬ IsUnit (zeroUniformizer K) := by
-  intro h
-  obtain ⟨r, hr⟩ := h.exists_right_inv
-  refine inv_X_notMem_regularSubring_zero K ?_
-  rw [inv_eq_of_mul_eq_one_right (b := (r : RatFunc K)) (by simpa using congrArg Subtype.val hr)]
-  exact r.property
-
-variable (K) in
-private theorem not_isUnit_inftyUniformizer : ¬ IsUnit (inftyUniformizer K) := by
-  intro h
-  obtain ⟨r, hr⟩ := h.exists_right_inv
-  refine Place.X_notMem_integers_iff_eq_infty.mpr (rfl : Place.infty K = _) ?_
-  rw [← inv_inv (RatFunc.X : RatFunc K),
-    inv_eq_of_mul_eq_one_right (b := (r : RatFunc K)) (by simpa using congrArg Subtype.val hr)]
-  exact r.property
 
 /-- If `L₀` has a basis over `A₀` which is a `K`-basis of `E`, then `E → L₀ / T L₀` is bijective. -/
 private theorem bijective_latticeSectionsToZeroLattice_of_basis
@@ -256,8 +86,8 @@ private theorem bijective_latticeSectionsToZeroLattice_of_basis
     (hB : Submodule.span K (Set.range fun i => (B i : V)) = latticeSections Q L₀ L_inf) :
     Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) :=
   bijective_latticeSectionsToZeroLattice_iff.2 <| by
-    simpa only [zeroUniformizer_smul] using disjoint_and_exists_of_basis B hB
-      exists_eq_algebraMap_add_zeroUniformizer_mul (not_isUnit_zeroUniformizer K)
+    simpa only [zeroUniformizer_smul] using B.eq_zero_and_exists_eq_add_smul
+      exists_eq_algebraMap_add_zeroUniformizer_mul (not_isUnit_zeroUniformizer K) hB
 
 /-- If `L_∞` has a basis over `A_∞` which is a `K`-basis of `E`, then `E → L_∞ / T⁻¹ L_∞` is
 bijective. -/
@@ -266,8 +96,8 @@ private theorem bijective_latticeSectionsToInftyLattice_of_basis
     (hB : Submodule.span K (Set.range fun i => (B i : V)) = latticeSections Q L₀ L_inf) :
     Function.Bijective (latticeSectionsToInftyLattice Q L₀ L_inf) :=
   bijective_latticeSectionsToInftyLattice_iff.2 <| by
-    simpa only [inftyUniformizer_smul] using disjoint_and_exists_of_basis B hB
-      exists_eq_algebraMap_add_inftyUniformizer_mul (not_isUnit_inftyUniformizer K)
+    simpa only [inftyUniformizer_smul] using B.eq_zero_and_exists_eq_add_smul
+      exists_eq_algebraMap_add_inftyUniformizer_mul (not_isUnit_inftyUniformizer K) hB
 
 /-- **A basis spans a balanced triple.** -/
 theorem isBalancedTriple_span_range (b : Module.Basis ι (RatFunc K) V) :
@@ -314,19 +144,11 @@ theorem bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice
 
 /-! ### Injectivity at zero
 
-The basis of a balanced triple needs only that no nonzero element of `E` lies in `T L₀`. This is
-also what the scalar extension criterion for `Q` provides. -/
-
-private theorem algebraMap_zeroUniformizer :
-    algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) = RatFunc.X := by
-  rw [Algebra.algebraMap_ofSubring, Subring.subtype_apply, coe_zeroUniformizer]
-
-private theorem exists_eq_zeroUniformizer_pow_mul (f : RatFunc K) :
-    ∃ (n : ℕ) (r : regularSubring (0 : K)), algebraMap (regularSubring (0 : K)) (RatFunc K) r =
-      algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) ^ n * f := by
-  obtain ⟨n, hn⟩ := f.exists_X_pow_mul_mem_regularSubring
-  exact ⟨n, ⟨_, hn⟩, by
-    rw [algebraMap_zeroUniformizer, Algebra.algebraMap_ofSubring, Subring.subtype_apply]⟩
+Suppose that no nonzero element of `E` lies in `T L₀`, that is, `E → L₀ / T L₀` is injective. Then
+elements of `E` that are linearly independent over `K` are linearly independent over `K(T)`, and a
+basis of `V` over `K(T)` consisting of elements of `E` spans `L₀` over `A₀`. This does not say that
+`E` spans `V`. The condition holds for a balanced triple, and also when `Q` is the scalar extension
+of `E`. -/
 
 section Injective
 
@@ -337,18 +159,20 @@ include hinj
 
 private theorem linearIndependent_coe_of_zeroLattice {v : ι → latticeSections Q L₀ L_inf}
     (hv : LinearIndependent K v) : LinearIndependent (RatFunc K) fun i => (v i : V) :=
-  linearIndependent_coe_of_forall exists_eq_algebraMap_add_zeroUniformizer_mul
-    exists_eq_zeroUniformizer_pow_mul (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
+  Submodule.linearIndependent_coe_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
+    exists_zeroUniformizer_pow_mul_eq_algebraMap
+    (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
     hv
 
-private theorem span_range_eq_zeroLattice
-    (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) (B : Module.Basis ι (RatFunc K) V)
-    (hB : ∀ i, B i = b i) : Submodule.span (regularSubring (0 : K)) (Set.range B) = L₀ :=
-  span_range_eq_of_forall exists_eq_algebraMap_add_zeroUniformizer_mul
-    exists_eq_zeroUniformizer_pow_mul (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
+private theorem span_range_eq_zeroLattice (B : Module.Basis ι (RatFunc K) V)
+    (hB : ∀ i, B i ∈ latticeSections Q L₀ L_inf) :
+    Submodule.span (regularSubring (0 : K)) (Set.range B) = L₀ :=
+  Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
+    exists_zeroUniformizer_pow_mul_eq_algebraMap
+    (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
-    b.linearIndependent B hB
+    B hB
 
 end Injective
 
@@ -376,9 +200,8 @@ private theorem eq_zero_of_isBaseChange_form
     have := congrArg (fun x => (h.basis b).repr x i) ht
     simp only [map_smul, smul_apply, smul_eq_mul, h.basis_repr_comp_apply] at this
     simpa [t] using congrArg Subtype.val this
-  exact eq_zero_of_algebraMap_eq_mul (not_isUnit_zeroUniformizer K)
-    (r := algebraMap K (regularSubring (0 : K)) (b.repr ⟨w, hwE⟩ i))
-    (Subtype.ext (by simpa using hc))
+  exact (dvd_algebraMap_iff_eq_zero (not_isUnit_zeroUniformizer K)).1
+    ⟨algebraMap K (regularSubring (0 : K)) (b.repr ⟨w, hwE⟩ i), Subtype.ext (by simpa using hc)⟩
 
 /-- If `Q` spans `V` and is the scalar extension of `E` to the Laurent polynomials, then
 `E → L₀ / T L₀` is bijective. -/
@@ -394,7 +217,7 @@ theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_form
         (coe_latticeSectionsInclForm Q L₀ L_inf) h hQ).ge.trans (Submodule.span_le.2 fun _ hx =>
           Submodule.span_le_restrictScalars K (RatFunc K) _ (b.span_range_coe.ge hx)))
   refine bijective_latticeSectionsToZeroLattice_of_basis ((B.restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (span_range_eq_zeroLattice hinj b B (by simp [B])))) ?_
+    (LinearEquiv.ofEq _ _ (span_range_eq_zeroLattice hinj B (by simp [B])))) ?_
   simp [B]
 
 /-! ### The basis given by a balanced triple -/
@@ -434,27 +257,30 @@ theorem basis_apply (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) (i : 
     h.basis b i = b i := by
   simp [basis]
 
-/-- The basis of a balanced triple is a basis of `Q` over the Laurent polynomials. -/
+/-- The basis of a balanced triple spans `Q` over the Laurent polynomials. As it is linearly
+independent over `K(T)`, it is a basis of `Q`. -/
 theorem span_range_basis_eq_form (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     Submodule.span (laurentToRatFunc K).range (Set.range (h.basis b)) = Q := by
   simpa only [← funext (h.basis_apply b)] using h.span_range_coe_eq_form b
 
-/-- The basis of a balanced triple is a basis of `L₀` over `A₀`. -/
+/-- The basis of a balanced triple spans `L₀` over `A₀`. As it is linearly independent over
+`K(T)`, it is a basis of `L₀`. -/
 theorem span_range_basis_eq_zeroLattice (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     Submodule.span (regularSubring (0 : K)) (Set.range (h.basis b)) = L₀ :=
-  span_range_eq_zeroLattice h.eq_zero_of_eq_X_smul b _ (h.basis_apply b)
+  span_range_eq_zeroLattice h.eq_zero_of_eq_X_smul _ (by simp)
 
-/-- The basis of a balanced triple is a basis of `L_∞` over `A_∞`. -/
+/-- The basis of a balanced triple spans `L_∞` over `A_∞`. As it is linearly independent over
+`K(T)`, it is a basis of `L_∞`. -/
 theorem span_range_basis_eq_inftyLattice (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     Submodule.span (Place.infty K).integers (Set.range (h.basis b)) = L_inf := by
   have hinj := (bijective_latticeSectionsToInftyLattice_iff.1
     ((isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice h.span_form_eq_top
       h.span_zeroLattice_eq_top h.span_inftyLattice_eq_top).1 h)).1
-  refine span_range_eq_of_forall exists_eq_algebraMap_add_inftyUniformizer_mul (fun f => ?_)
-    (by simp [RatFunc.X_ne_zero]) (fun _ he => (mem_latticeSections.1 he).2.2)
-    (by simpa only [inftyUniformizer_smul] using hinj) b.linearIndependent _ (h.basis_apply b)
-  obtain ⟨n, hn⟩ := f.exists_X_inv_pow_mul_mem_integers_infty
-  exact ⟨n, ⟨_, hn⟩, by simp⟩
+  exact Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_inftyUniformizer_mul
+    exists_inftyUniformizer_pow_mul_eq_algebraMap
+    (algebraMap_inftyUniformizer.trans_ne (inv_ne_zero RatFunc.X_ne_zero))
+    (fun _ he => (mem_latticeSections.1 he).2.2) (by simpa only [inftyUniformizer_smul] using hinj)
+    _ (by simp)
 
 /-- In a balanced triple, `L₀` is generated by `E = Q ∩ L₀ ∩ L_∞` over `A₀`. -/
 theorem span_latticeSections_eq_zeroLattice :
@@ -545,7 +371,7 @@ end IsBalancedTriple
 /-! ### The scalar extension criteria -/
 
 /-- If `E` spans `V` and `E → L₀ / T L₀` is bijective, then the triple is balanced. -/
-private theorem isBalancedTriple_of_span_latticeSections_eq_top
+theorem isBalancedTriple_of_span_latticeSections_eq_top
     (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
     (h : Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)) :
     IsBalancedTriple Q L₀ L_inf where

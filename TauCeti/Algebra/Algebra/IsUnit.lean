@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Submonoid.Membership
+import Mathlib.Algebra.GroupWithZero.Divisibility
 
 /-!
 # Scalars mapping to units of an algebra
@@ -23,9 +25,19 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no nonzero
+  scalar.
 -/
 
 public section
+
+/-- A non-unit of a commutative algebra over a field divides the image of a scalar only when the
+scalar is zero. -/
+theorem dvd_algebraMap_iff_eq_zero {K A : Type*} [Semifield K] [CommSemiring A] [Algebra K A]
+    {a : A} (ha : ¬ IsUnit a) {c : K} : a ∣ algebraMap K A c ↔ c = 0 := by
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  by_contra hc
+  exact ha (isUnit_of_dvd_unit h ((IsUnit.mk0 c hc).map (algebraMap K A)))
 
 namespace IsUnit
 
