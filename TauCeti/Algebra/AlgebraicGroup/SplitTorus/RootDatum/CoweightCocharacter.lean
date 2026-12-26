@@ -37,7 +37,13 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 /-- **The cocharacter of a coweight**: the cocharacter of the diagonalizable group `D(M)` which
 sends the character `m` to its pairing with the coweight `y`, written multiplicatively. -/
 noncomputable def coweightCocharacter (y : N) : Multiplicative M →* Multiplicative ℤ :=
-  (P.toLinearMap.flip y).toAddMonoidHom.toMultiplicative
+  P.toLinearMap.coweightCocharacter y
+
+/-- The cocharacter of a coweight is the cocharacter which the pairing of `P`, as a bilinear map,
+assigns to it. -/
+theorem coweightCocharacter_def (y : N) :
+    P.coweightCocharacter y = P.toLinearMap.coweightCocharacter y :=
+  (rfl)
 
 /-- A character pairs with the cocharacter of a coweight as it pairs with the coweight. -/
 @[simp]

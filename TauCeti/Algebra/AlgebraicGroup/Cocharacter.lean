@@ -45,6 +45,8 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
 * `TauCeti.DiagonalizableGroup.charPoints_comp_cocharPoints`: the pairing is realized as the
   composite endomorphism `character m ∘ cocharacter ψ = powEnd ⟨m, ψ⟩`.
+* `LinearMap.coweightCocharacter`: the cocharacter `m ↦ B m y` of `D(M)` given by an element `y : N`
+  and a bilinear map `B : M × N → ℤ`, for instance by a coweight of a root datum.
 
 ## See also
 
@@ -213,6 +215,12 @@ theorem pairing_inv_right (m : M) (ψ : M →* Multiplicative ℤ) :
     pairing m ψ⁻¹ = -pairing m ψ := by
   simp only [pairing_def, inv_apply, toAdd_inv]
 
+/-- The pairing is `ℤ`-linear in the cocharacter: `⟨m, ψ ^ n⟩ = n * ⟨m, ψ⟩`. -/
+@[simp]
+theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
+    pairing m (ψ ^ n) = n * pairing m ψ := by
+  simp only [pairing_def, pow_apply, toAdd_zpow, smul_eq_mul]
+
 /-- The pairing vanishes on the identity cocharacter: `⟨m, 1⟩ = 0`. -/
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
@@ -242,6 +250,15 @@ theorem pointsMulEquiv_charPoints_cocharPoints (m : M) (ψ : M →* Multiplicati
   rw [MonoidHom.comp_apply] at this
   rw [this, pointsMulEquiv_powEnd]
 
+/-- **The value of a cocharacter at a unit.** The character `m` takes the value `u ^ ⟨m, ψ⟩` at the
+image of the unit `u` under the cocharacter `ψ`. -/
+-- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
+theorem pointsMulEquiv_cocharPoints_symm_zpowersHom (ψ : M →* Multiplicative ℤ) (u : Aˣ) (m : M) :
+    pointsMulEquiv (cocharPoints (R := R) ψ
+      ((pointsMulEquiv (R := R)).symm (zpowersHom Aˣ u))) m = u ^ pairing m ψ := by
+  rw [pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply, zpowersHom_apply, toAdd_ofAdd,
+    zpow_one, pairing_def]
+
 /-- **The rank-`1` pairing is multiplication.** For `𝔾ₘ = D(Multiplicative ℤ)`, with character
 lattice `X*(𝔾ₘ) = ℤ` (via `Multiplicative.ofAdd`) and cocharacter lattice `X_*(𝔾ₘ) = ℤ` (via
 `ψ ↦ (ψ (Multiplicative.ofAdd 1)).toAdd`), the pairing is the product of the two integers. -/
@@ -252,3 +269,60 @@ theorem pairing_ofAdd (a : ℤ) (ψ : Multiplicative ℤ →* Multiplicative ℤ
 end DiagonalizableGroup
 
 end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
+
+/-- The cocharacter `m ↦ B m y` of the diagonalizable group `D(M)` given by an element `y : N` and a
+bilinear map `B : M × N → ℤ`. If `B` is the pairing of a root datum, then `y` is a coweight. -/
+def coweightCocharacter (y : N) : Multiplicative M →* Multiplicative ℤ :=
+  (B.flip y).toAddMonoidHom.toMultiplicative
+
+/-- The cocharacter of `y` sends `m` to `B m y`. -/
+@[simp]
+theorem coweightCocharacter_apply (y : N) (m : Multiplicative M) :
+    B.coweightCocharacter y m = .ofAdd (B m.toAdd y) := by
+  simp [coweightCocharacter]
+
+/-- The pairing of a character `m` with the cocharacter of `y` is `B m y`. -/
+@[simp]
+theorem pairing_coweightCocharacter (m : Multiplicative M) (y : N) :
+    DiagonalizableGroup.pairing m (B.coweightCocharacter y) = B m.toAdd y := by
+  rw [DiagonalizableGroup.pairing_def, coweightCocharacter_apply, toAdd_ofAdd]
+
+/-- The cocharacter of `0` is trivial. -/
+@[simp]
+theorem coweightCocharacter_zero : B.coweightCocharacter 0 = 1 :=
+  MonoidHom.ext fun m ↦ by simp
+
+/-- The cocharacter of a sum is the product of the cocharacters. -/
+@[simp]
+theorem coweightCocharacter_add (y y' : N) :
+    B.coweightCocharacter (y + y') = B.coweightCocharacter y * B.coweightCocharacter y' :=
+  MonoidHom.ext fun m ↦ by simp
+
+/-- The cocharacter of `-y` is the inverse of the cocharacter of `y`. -/
+@[simp]
+theorem coweightCocharacter_neg (y : N) :
+    B.coweightCocharacter (-y) = (B.coweightCocharacter y)⁻¹ :=
+  MonoidHom.ext fun m ↦ by simp
+
+/-- The cocharacter of an integer multiple `n • y` is the `n`-th power of the cocharacter of `y`. -/
+@[simp]
+theorem coweightCocharacter_zsmul (n : ℤ) (y : N) :
+    B.coweightCocharacter (n • y) = B.coweightCocharacter y ^ n :=
+  MonoidHom.ext fun m ↦ by simp [← ofAdd_zsmul]
+
+/-- Distinct elements of `N` give distinct cocharacters exactly when they are distinguished by their
+values under `B`. -/
+theorem coweightCocharacter_injective_iff :
+    Function.Injective B.coweightCocharacter ↔ Function.Injective B.flip := by
+  refine ⟨fun h y y' hy ↦ h (MonoidHom.ext fun m ↦ ?_),
+    fun h y y' hy ↦ h (LinearMap.ext fun m ↦ ?_)⟩
+  · rw [coweightCocharacter_apply, coweightCocharacter_apply, ← flip_apply, hy, flip_apply]
+  · simpa using DFunLike.congr_fun hy (.ofAdd m)
+
+end LinearMap
