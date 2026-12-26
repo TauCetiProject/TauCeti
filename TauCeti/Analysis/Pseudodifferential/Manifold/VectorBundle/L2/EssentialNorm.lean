@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Lp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Analysis.Fredholm.EssentialNorm
+import TauCeti.Analysis.InnerProductSpace.ReInner
 import TauCeti.Analysis.Normed.Operator.Compact.Compression
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Fredholm
@@ -139,11 +140,9 @@ private theorem exists_sectionLpExtension_eq_smul_sub_adjoint_comp [NeZero n]
       id_mem_sectionClassicalPseudodifferentialOperators, sectionClassicalPrincipalSymbol_id x hξ]
     have h := inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP'
       x ξ v (sectionClassicalPrincipalSymbol 0 P x ξ v)
-    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      inner_sub_left, inner_smul_left, Complex.conj_ofReal, map_sub, RCLike.re_to_complex,
-      Complex.re_ofReal_mul]
-    simp only [← RCLike.re_to_complex, inner_self_eq_norm_sq]
-    rw [inner_re_symm, ← h, inner_self_eq_norm_sq]
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,
+      re_inner_smul_sub_self, RCLike.re_to_complex, Complex.ofReal_re, inner_re_symm, ← h,
+      inner_self_eq_norm_sq]
 
 /-- The principal symbol is bounded by the operator norm of the extension to `L²`. This is the case
 `K = 0` of
@@ -159,7 +158,8 @@ private theorem norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExte
     ‖sectionClassicalPrincipalSymbol 0 P x ξ v‖ ≤ ‖sectionLpExtension 2 μ P‖ * ‖v‖ := by
   rcases eq_or_ne ξ 0 with rfl | hξ
   · rw [sectionClassicalPrincipalSymbol_zero_covector]
-    simpa using by positivity
+    simp only [LinearMap.zero_apply, norm_zero]
+    positivity
   have : Nontrivial (CoordinateSpace n) := nontrivial_of_covector_ne_zero hξ
   have : NeZero n := ⟨by simpa using (Module.finrank_pos (R := ℝ) (M := CoordinateSpace n)).ne'⟩
   set T := sectionLpExtension 2 μ P
@@ -180,11 +180,9 @@ private theorem norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExte
     have h : ‖T f‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖f‖ ^ 2 := by
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm f) 2
-    simp only [sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply,
-      inner_sub_left, inner_smul_left, Complex.conj_ofReal, map_sub, RCLike.re_to_complex,
-      Complex.re_ofReal_mul]
-    rw [ContinuousLinearMap.adjoint_inner_left]
-    simpa only [← RCLike.re_to_complex, inner_self_eq_norm_sq, sub_nonneg] using h
+    rwa [sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply,
+      re_inner_smul_sub_self, RCLike.re_to_complex, Complex.ofReal_re,
+      ContinuousLinearMap.adjoint_inner_left, inner_self_eq_norm_sq, sub_nonneg]
 
 /-- **The principal symbol is bounded by the distance to the compact operators.** Let `P` be a
 classical pseudodifferential operator of order `0` between bundles with smooth Hermitian metrics

@@ -108,6 +108,45 @@ theorem sectionLpExtension_eq_comp_sectionChartSobolevExtension
 
 end Sobolev
 
+/-- Chart and frame data of `E` and `F` that form partitions, together with isomorphisms
+`Φ : H⁰(M; E) ≃ L²(E, μ)` and `Φ' : H⁰(M; F) ≃ L²(F, μ)` that carry the extension to `H⁰` of an
+operator `P` of order `0` to its extension to `L²`. -/
+private theorem exists_sectionLpExtension_eq_comp_sectionChartSobolevExtension
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
+    ∃ (N : ℕ) (c : Fin N → M)
+      (ψ : ∀ i, 𝓓(⟨(chartAt (CoordinateSpace n) (c i)).target,
+        (chartAt (CoordinateSpace n) (c i)).open_target⟩, ℝ))
+      (ρ : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+      (hρ : ∀ i, tsupport (ρ i) ⊆ (trivializationAt V E (c i)).baseSet)
+      (N' : ℕ) (c' : Fin N' → M)
+      (φ : ∀ j, 𝓓(⟨(chartAt (CoordinateSpace n) (c' j)).target,
+        (chartAt (CoordinateSpace n) (c' j)).open_target⟩, ℝ))
+      (χ : Fin N' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+      (hχ : ∀ j, tsupport (χ j) ⊆ (trivializationAt W F (c' j)).baseSet)
+      (Φ : sectionChartSobolevSpace (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ
+        (fun i ↦ trivializationAt V E (c i)) ρ hρ (Module.finBasis ℂ V) 0 ≃L[ℂ]
+          LpSection ℂ V E 2 μ)
+      (Φ' : sectionChartSobolevSpace (fun j ↦ IsManifold.chart_mem_maximalAtlas (c' j)) φ
+        (fun j ↦ trivializationAt W F (c' j)) χ hχ (Module.finBasis ℂ W) 0 ≃L[ℂ]
+          LpSection ℂ W F 2 μ),
+      (∀ x, ∑ i, (chartAt (CoordinateSpace n) (c i)).cutoffPullback
+        (IsManifold.chart_mem_maximalAtlas (c i)) (ψ i) 1 x = 1) ∧
+      (∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((chartAt (CoordinateSpace n) (c i)).symm y) = 1) ∧
+      (∀ x, ∑ j, (chartAt (CoordinateSpace n) (c' j)).cutoffPullback
+        (IsManifold.chart_mem_maximalAtlas (c' j)) (φ j) 1 x = 1) ∧
+      (∀ j, ∀ y ∈ tsupport (φ j), χ j ((chartAt (CoordinateSpace n) (c' j)).symm y) = 1) ∧
+      sectionLpExtension 2 μ P = Φ'.toContinuousLinearMap ∘L
+        sectionChartSobolevExtension _ ψ _ ρ hρ _ _ φ _ χ hχ _ P 0 0 ∘L
+          Φ.symm.toContinuousLinearMap := by
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
+  exact ⟨N, c, ψ, ρ, hρ, N', c', φ, χ, hχ, _, _, hψ, hρψ, hφ, hχφ,
+    sectionLpExtension_eq_comp_sectionChartSobolevExtension _ ψ (fun i ↦ trivializationAt V E (c i))
+      ρ hρ _ _ φ (fun j ↦ trivializationAt W F (c' j)) χ hχ _ hμ hP le_rfl hψ hρψ hφ hχφ⟩
+
 /-- **Elliptic operators of order `0` are Fredholm on `L²`.** On a compact manifold, the extension
 `L²(E, μ) → L²(F, μ)` of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
 order `0` is a Fredholm operator. -/
@@ -115,15 +154,13 @@ theorem IsSectionClassicalElliptic.isFredholm_sectionLpExtension
     (hPe : IsSectionClassicalElliptic 0 P) (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
     (sectionLpExtension 2 μ P).IsFredholm := by
-  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  have hL := hPe.isFredholm_sectionChartSobolevExtension hP (b := Module.finBasis ℂ V)
-    (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hψ hρψ hφ hχφ 0
+  obtain ⟨_, c, _, _, hρ, _, c', _, _, hχ, Φ, Φ', hψ, hρψ, hφ, hχφ, h⟩ :=
+    exists_sectionLpExtension_eq_comp_sectionChartSobolevExtension hμ hP
+  have hL := hPe.isFredholm_sectionChartSobolevExtension (t := fun i ↦ trivializationAt V E (c i))
+    (t' := fun j ↦ trivializationAt W F (c' j)) (hρ := hρ) (hχ := hχ)
+    (b := Module.finBasis ℂ V) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0
   rw [sub_zero] at hL
-  rw [sectionLpExtension_eq_comp_sectionChartSobolevExtension _ ψ _ ρ hρ (Module.finBasis ℂ V) _ φ _
-    χ hχ (Module.finBasis ℂ W) hμ hP le_rfl hψ hρψ hφ hχφ]
+  rw [h]
   exact (hL.comp_equiv _).equiv_comp _
 
 /-- **Compactness on `L²` and the principal symbol.** On a compact manifold, the extension
@@ -134,21 +171,16 @@ theorem isCompactOperator_sectionLpExtension_iff
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
     IsCompactOperator (sectionLpExtension 2 μ P) ↔
       ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0 := by
-  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  have hL := isCompactOperator_sectionChartSobolevExtension_iff (b := Module.finBasis ℂ V)
-    (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hP hψ hρψ hφ hχφ 0
+  obtain ⟨_, c, _, _, hρ, _, c', _, _, hχ, Φ, Φ', hψ, hρψ, hφ, hχφ, h⟩ :=
+    exists_sectionLpExtension_eq_comp_sectionChartSobolevExtension hμ hP
+  have hL := isCompactOperator_sectionChartSobolevExtension_iff
+    (t := fun i ↦ trivializationAt V E (c i)) (t' := fun j ↦ trivializationAt W F (c' j))
+    (hρ := hρ) (hχ := hχ) (b := Module.finBasis ℂ V) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0
   rw [sub_zero] at hL
-  rw [← hL, sectionLpExtension_eq_comp_sectionChartSobolevExtension _ ψ _ ρ hρ (Module.finBasis ℂ V)
-    _ φ _ χ hχ (Module.finBasis ℂ W) hμ hP le_rfl hψ hρψ hφ hχφ]
+  rw [← hL, h]
   refine ⟨fun hK ↦ ?_, fun hK ↦ (hK.comp_clm _).clm_comp _⟩
   -- Undo the two isomorphisms.
-  convert (hK.comp_clm (sectionChartSobolevSpaceZeroEquivLpSection μ _ ψ _ ρ hρ
-    (Module.finBasis ℂ V) hμ hψ hρψ).toContinuousLinearMap).clm_comp
-      (sectionChartSobolevSpaceZeroEquivLpSection μ _ φ _ χ hχ
-        (Module.finBasis ℂ W) hμ hφ hχφ).symm.toContinuousLinearMap using 1
+  convert (hK.comp_clm Φ.toContinuousLinearMap).clm_comp Φ'.symm.toContinuousLinearMap using 1
   ext1 f
   simp
 
