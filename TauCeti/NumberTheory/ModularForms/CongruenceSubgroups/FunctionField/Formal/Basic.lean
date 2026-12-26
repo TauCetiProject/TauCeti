@@ -51,6 +51,14 @@ Since `j(q ^ d)` is a root of the monic modular polynomial `Φ_d(j(q), Y)`, the 
 
 * J. S. Milne, *Modular Functions and Modular Forms*, Theorem 6.1 and §7.
 * P. Deligne and M. Rapoport, *Les schémas de modules de courbes elliptiques*, VII §§1–2.
+* The [FLTEichlerShimura][flt-eichler-shimura] project of LeanPool, at commit `f8b9b72`. The design
+  of this file follows its `Definitions/Def_ModularCurve_X0ModL.lean` and
+  `Definitions/Def_ModularCurve_DegeneracyTower.lean`: the field `modularFunctionFieldFullC K N`
+  generated over `K` by the series `j(q ^ d)` for `d ∣ N`, and the embeddings `towerInclBar` and
+  `towerSubstBar` between levels, given by inclusion and by `q ↦ q ^ ℓ`. The definitions and proofs
+  here are written independently, on top of the Tate curve; no code is copied.
+
+[flt-eichler-shimura]: https://github.com/LeanPool/lean-pool/tree/f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0/LeanPool/FLTEichlerShimura
 -/
 
 public noncomputable section
@@ -68,6 +76,12 @@ generated over `K` by the Laurent series `j(q ^ d)`, for the positive divisors `
 def qExpansionField (N : ℕ) : IntermediateField K K⸨X⸩ :=
   adjoin K ((fun d : ℕ+ ↦ LaurentSeries.expand K d (tateCurveLaurent K).j) '' {d | (d : ℕ) ∣ N})
 
+/-- The defining presentation of the field of level `N` as an adjunction to `K`. -/
+theorem qExpansionField_def (N : ℕ) :
+    qExpansionField K N = adjoin K
+      ((fun d : ℕ+ ↦ LaurentSeries.expand K d (tateCurveLaurent K).j) '' {d | (d : ℕ) ∣ N}) :=
+  (rfl)
+
 variable {K} in
 /-- The series `j(q ^ d)` lies in the field of level `N` when `d ∣ N`. -/
 theorem expand_tateCurveLaurent_j_mem_qExpansionField {d : ℕ+} (hd : (d : ℕ) ∣ N) :
@@ -76,6 +90,7 @@ theorem expand_tateCurveLaurent_j_mem_qExpansionField {d : ℕ+} (hd : (d : ℕ)
 
 variable (N) in
 /-- The series `j(q)` lies in the field of every level. -/
+@[simp]
 theorem tateCurveLaurent_j_mem_qExpansionField :
     (tateCurveLaurent K).j ∈ qExpansionField K N := by
   simpa using expand_tateCurveLaurent_j_mem_qExpansionField (K := K) (d := 1) (one_dvd N)
@@ -83,6 +98,7 @@ theorem tateCurveLaurent_j_mem_qExpansionField :
 variable {K} in
 /-- **Generation.** An intermediate field contains the field of level `N` exactly when it contains
 `j(q ^ d)` for every positive divisor `d` of `N`. -/
+@[simp]
 theorem qExpansionField_le_iff {E : IntermediateField K K⸨X⸩} :
     qExpansionField K N ≤ E ↔
       ∀ d : ℕ+, (d : ℕ) ∣ N → LaurentSeries.expand K d (tateCurveLaurent K).j ∈ E := by
@@ -135,6 +151,7 @@ theorem coe_qExpansionFieldMap (σ : K →+* L) (f : qExpansionField K N) :
   (rfl)
 
 /-- The change of coefficients is semilinear. -/
+@[simp]
 theorem qExpansionFieldMap_algebraMap (σ : K →+* L) (c : K) :
     qExpansionFieldMap N σ (algebraMap K _ c) = algebraMap L _ (σ c) := by
   ext1
@@ -215,6 +232,7 @@ theorem coe_qExpansionDegeneracy (d : ℕ+) (h : M * d ∣ N) (f : qExpansionFie
 
 variable (K) in
 /-- For `d = 1` the degeneracy embedding is the inclusion. -/
+@[simp]
 theorem qExpansionDegeneracy_one (h : M * (1 : ℕ+) ∣ N) :
     qExpansionDegeneracy K 1 h = inclusion (qExpansionField_mono K (by simpa using h)) := by
   ext1 f

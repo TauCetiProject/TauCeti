@@ -29,6 +29,16 @@ the order at infinity, and the degeneracy embedding `q ↦ q ^ d` multiplies it 
 * `TauCeti.isUniformizer_qExpansionCuspInfty_inv_j`: `1 / j(q)` is a uniformizer.
 * `TauCeti.ord_qExpansionCuspInfty_qExpansionDegeneracy`: `q ↦ q ^ d` has ramification index `d`
   at infinity.
+
+## References
+
+* The [FLTEichlerShimura][flt-eichler-shimura] project of LeanPool, at commit `f8b9b72`, whose
+  `Definitions/Def_ModularCurve_QAdicPlaceMod.lean` constructs the place at infinity of a subfield
+  of `K⸨q⸩` containing `j(q)` (`qInftyPlaceMod`), with its order function, the uniformizer
+  `1 / j(q)` and its degree. The same statements are proved here independently, from the place
+  attached to an embedding into Laurent series; no code is copied.
+
+[flt-eichler-shimura]: https://github.com/LeanPool/lean-pool/tree/f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0/LeanPool/FLTEichlerShimura
 -/
 
 public noncomputable section

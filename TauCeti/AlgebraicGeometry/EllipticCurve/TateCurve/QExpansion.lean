@@ -138,13 +138,16 @@ theorem map_tateCurve_Δ_eq_qExpansion_discriminant :
 invariant `j = E₄³ / Δ`. -/
 theorem tateCurveLaurent_j_eq_laurentQExpansion_j :
     (tateCurveLaurent ℂ).j = UpperHalfPlane.laurentQExpansion 1 ModularForm.j := by
-  have h := ModularForm.qExpansion_qParam_mul_j_mul_qExpansion_discriminant
-  rw [← map_tateCurve_Δ_eq_qExpansion_discriminant, ← map_tateCurve_c₄_eq_qExpansion_E₄] at h
-  refine (tateCurveLaurent ℂ).isUnit_Δ.mul_left_cancel ?_
-  rw [WeierstrassCurve.j, ← WeierstrassCurve.coe_Δ', Units.mul_inv_cancel_left,
-    WeierstrassCurve.coe_Δ', ModularForm.laurentQExpansion_j, mul_comm, mul_assoc,
-    tateCurveLaurent_Δ, ← map_mul, h, map_mul, map_pow, ← mul_assoc, tateCurveLaurent_c₄]
-  simp [HahnSeries.ofPowerSeries_X]
+  -- The power-series identity `(q j) · Δ = q · c₄³`, transported to Laurent series.
+  have h := congrArg (HahnSeries.ofPowerSeries ℤ ℂ)
+    ModularForm.qExpansion_qParam_mul_j_mul_qExpansion_discriminant
+  simp only [← map_tateCurve_Δ_eq_qExpansion_discriminant, ← map_tateCurve_c₄_eq_qExpansion_E₄,
+    map_mul, map_pow, ← tateCurveLaurent_Δ, ← tateCurveLaurent_c₄, HahnSeries.ofPowerSeries_X] at h
+  have hq : (HahnSeries.single (-1) 1 * HahnSeries.single 1 1 : LaurentSeries ℂ) = 1 := by simp
+  -- Cancel the discriminant.
+  rw [WeierstrassCurve.j_eq, ModularForm.laurentQExpansion_j,
+    inv_mul_eq_iff_eq_mul₀ (tateCurveLaurent ℂ).isUnit_Δ.ne_zero]
+  linear_combination (-(tateCurveLaurent ℂ).c₄ ^ 3) * hq - HahnSeries.single (-1) 1 * h
 
 /-- The polynomials in the Weierstrass coefficients whose Tate expansion is the `q`-expansion of a
 level-one modular form of weight `k`. They form a graded family under multiplication. -/
