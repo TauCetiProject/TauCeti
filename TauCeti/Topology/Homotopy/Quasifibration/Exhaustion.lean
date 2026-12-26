@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 public import TauCeti.Topology.Homotopy.Quasifibration.Basic
 
@@ -57,32 +56,6 @@ namespace ContinuousMap
 
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
 
-/-- The homotopy fibre over `b` of the restriction `p⁻¹(U) → U` of `p` is the subspace of the
-homotopy fibre of `p` over `b` made of the points whose paths stay in `U`. -/
-private def mappingPathFiberRestrictPreimageHomeomorph (p : C(E, B)) {U : Set B} {b : B}
-    (hb : b ∈ U) :
-    MappingPathFiber (p.restrictPreimage U) ⟨b, hb⟩ ≃ₜ
-      {q : MappingPathFiber p b | ∀ t, q.val.2 t ∈ U} where
-  toFun q := ⟨⟨(q.val.1.val, (subtypeVal U).comp q.val.2), congrArg Subtype.val q.property.1,
-    congrArg Subtype.val q.property.2⟩, fun t ↦ (q.val.2 t).property⟩
-  invFun q := ⟨(⟨q.val.val.1, mem_preimage.2 (q.val.property.1 ▸ q.property 0)⟩,
-    q.val.val.2.codRestrict U q.property), Subtype.ext (by simpa using q.val.property.1),
-    Subtype.ext (by simpa using q.val.property.2)⟩
-  left_inv q := Subtype.ext (Prod.ext rfl (ContinuousMap.ext fun t ↦
-    Subtype.ext (coe_codRestrict_apply _ _ _ t)))
-  right_inv q := Subtype.ext (Subtype.ext (Prod.ext rfl (subtypeVal_comp_codRestrict _ _ _)))
-  continuous_toFun := by
-    refine ((Continuous.prodMk ?_ ?_).subtype_mk _).subtype_mk _
-    · exact continuous_subtypeVal.comp continuous_subtypeVal.fst
-    · exact (continuous_postcomp _).comp continuous_subtypeVal.snd
-  continuous_invFun := by
-    refine (Continuous.prodMk ?_ ?_).subtype_mk _
-    · exact (continuous_subtypeVal.fst.comp continuous_subtypeVal).subtype_mk _
-    · refine ((isEmbedding_postcomp (subtypeVal U)
-        (by exact Topology.IsEmbedding.subtypeVal)).continuous_iff).2 ?_
-      exact (continuous_subtypeVal.snd.comp continuous_subtypeVal).congr fun q ↦
-        (subtypeVal_comp_codRestrict _ _ _).symm
-
 /-- **The fibre criterion of Dold and Thom for exhaustions.** Let `p : E → B` be a continuous map
 and `b` a point of `B`. Suppose that every compact subset `K` of `B` lies in a subspace `U`
 containing `b` such that the fibre over `b` of the restriction `p⁻¹(U) → U` of `p` is its homotopy
@@ -103,11 +76,10 @@ theorem isWeakHomotopyEquivalence_ofFiber_of_forall_isCompact (p : C(E, B)) (b :
   -- and the homotopy fibre of the restriction, the corestriction is the inclusion of that fibre.
   rw [← Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff
     (p.preimageSingletonHomeomorphFiber hb).symm
-    (mappingPathFiberRestrictPreimageHomeomorph p hb).symm]
+    (MappingPathFiber.restrictPreimageHomeomorph p hb).symm]
   convert hU using 1
   ext x : 1
-  refine Subtype.ext (Prod.ext ?_ (ContinuousMap.ext fun t ↦ Subtype.ext ?_)) <;>
-    simp [mappingPathFiberRestrictPreimageHomeomorph]
+  simp [Homeomorph.symm_apply_eq, Subtype.ext_iff]
 
 /-- **The criterion of Dold and Thom for exhaustions.** A continuous map `p : E → B` is a
 quasifibration if every compact subset of `B` lies in a subspace `U` over which `p` restricts to a
