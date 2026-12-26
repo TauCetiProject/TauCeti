@@ -260,6 +260,15 @@ private theorem measurable_mul_papangelou_toConfig {f : Finset S → ℝ≥0} (h
   (Measurable.comp_toConfig_snd (g := fun ξ y ↦ g y ξ) hg n).mul
     (measurable_papangelou_toConfig hf n).coe_nnreal_ennreal
 
+/-- The integral of a measurable test function against the Papangelou intensity is measurable
+in the configuration. -/
+private theorem measurable_lintegral_mul_papangelou {ν : Measure S} [SFinite ν]
+    {f : Finset S → ℝ≥0} (hf : Measurable f) {g : Finset S → S → ℝ≥0∞}
+    (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) :
+    Measurable fun y ↦ ∫⁻ ξ, g y ξ * papangelou f y ξ ∂ν :=
+  (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+    (measurable_mul_papangelou_toConfig hf hg n).lintegral_prod_left'
+
 variable [MeasurableEq S]
 
 /-- **The Georgii–Nguyen–Zessin formula.** If the random configuration `X` has a measurable
@@ -313,9 +322,7 @@ theorem lintegral_sum_filter_erase_eq_of_hasConfigDensity {P : Measure Ω}
   have hgξ (ξ : S) : Measurable fun y ↦ g y ξ * papangelou f y ξ :=
     (hg.comp (measurable_const.prodMk measurable_id)).mul
       (measurable_papangelou hf ξ).coe_nnreal_ennreal
-  have hJ : Measurable fun y ↦ ∫⁻ ξ in A, g y ξ * papangelou f y ξ ∂μ :=
-    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
-      (measurable_mul_papangelou_toConfig hf hg n).lintegral_prod_left'
+  have hJ := measurable_lintegral_mul_papangelou (ν := μ.restrict A) hf hg
   have hK (n : ℕ) : Measurable fun z : S × (Fin n → S) ↦
       (f (toConfig z.2) : ℝ≥0∞) * (g (toConfig z.2) z.1 * papangelou f (toConfig z.2) z.1) :=
     ((hf.comp (measurable_toConfig n)).comp measurable_snd).coe_nnreal_ennreal.mul
@@ -338,14 +345,6 @@ theorem lintegral_sum_filter_erase_eq_of_hasConfigDensity {P : Measure Ω}
 
 variable {P : Measure Ω} {X : Ω → Finset S} {μ : Measure S} {W A : Set S}
   [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] {f : Finset S → ℝ≥0}
-
-omit [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] in
-/-- For a measurable density, `ξ ↦ φ(y, ξ) λ*(y, ξ)` is measurable for every configuration `y`. -/
-private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S → S → ℝ≥0}
-    (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1) (y : Finset S) :
-    Measurable fun ξ ↦ (φ y ξ : ℝ) * papangelou f y ξ := by
-  exact (hφ.comp (measurable_id.prodMk measurable_const)).coe_nnreal_real.mul
-    (measurable_papangelou_point hf y).coe_nnreal_real
 
 /-- The case of a nonnegative test function of `TauCeti.gnz_integrable_and_integral_eq`: the
 real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`. For a nonnegative
@@ -373,12 +372,13 @@ private theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A)
     simp_rw [Finset.sum_filter]
     exact (measurable_sum_erase (g := fun ξ y ↦ if ξ ∈ A then (φ y ξ : ℝ≥0∞) else 0)
       (Measurable.ite (hAm.preimage measurable_fst) hg measurable_const)).comp hXm
-  have hJ' : Measurable fun y ↦ ∫⁻ ξ in A, (φ y ξ : ℝ≥0∞) * papangelou f y ξ ∂μ :=
-    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
-      (measurable_mul_papangelou_toConfig hf (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg
-        n).lintegral_prod_left'
   have hJ : Measurable fun ω ↦ ∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ :=
-    hJ'.comp hXm
+    (measurable_lintegral_mul_papangelou (ν := μ.restrict A) hf
+      (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg).comp hXm
+  have hm (ω : Ω) : AEMeasurable (fun ξ ↦ (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ)
+      (μ.restrict A) :=
+    ((hg.comp (measurable_id.prodMk measurable_const)).mul
+      (measurable_papangelou_point hf (X ω)).coe_nnreal_ennreal).aemeasurable
   -- the real integrands are the real parts of the extended ones
   have he (y : Finset S) (ξ : S) : ((φ y ξ : ℝ≥0∞) * papangelou f y ξ).toReal =
       (φ y ξ : ℝ) * papangelou f y ξ := by
@@ -389,19 +389,14 @@ private theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A)
     simp
   have hv (ω : Ω) : ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ =
       (∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ).toReal := by
-    rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity)
-      (measurable_coe_mul_papangelou hf hφ (X ω)).aestronglyMeasurable]
-    congr 1
-    refine lintegral_congr fun ξ ↦ ?_
-    rw [← he, ENNReal.ofReal_toReal (by finiteness)]
+    simp_rw [← he]
+    exact integral_toReal (hm ω) (.of_forall fun _ ↦ by finiteness)
   simp_rw [hu, hv]
   refine ⟨integrable_toReal_of_lintegral_ne_top hU.aemeasurable (hL ▸ hint),
     integrable_toReal_of_lintegral_ne_top hJ.aemeasurable hint, ?_, ?_⟩
   · filter_upwards [ae_lt_top hJ hint] with ω hω
     simp_rw [← he]
-    exact integrable_toReal_of_lintegral_ne_top
-      ((measurable_coe_mul_papangelou hf hφ (X ω)).ennreal_ofReal.aemeasurable.congr
-        (.of_forall fun ξ ↦ by simp)) hω.ne
+    exact integrable_toReal_of_lintegral_ne_top (hm ω) hω.ne
   · rw [integral_toReal hU.aemeasurable (ae_lt_top hU (hL ▸ hint)),
       integral_toReal hJ.aemeasurable (ae_lt_top hJ hint), hL]
 
@@ -423,12 +418,12 @@ theorem gnz_integrable_and_integral_eq (hAm : MeasurableSet A) (hAW : A ⊆ W)
     ne_top_of_le_ne_top hint (lintegral_mono fun _ ↦ Finset.sum_le_sum fun _ _ ↦ h _ _)
   obtain ⟨hup, hvp, haep, heqp⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
     (φ := fun y ξ ↦ (ψ y ξ).toNNReal) hψ.real_toNNReal (hfin fun y ξ ↦ by
-      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ), Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (le_abs_self _))
+      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ)]
+      exact Real.ofReal_le_eNorm _)
   obtain ⟨hun, hvn, haen, heqn⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
     (φ := fun y ξ ↦ (-ψ y ξ).toNNReal) hψ.neg.real_toNNReal (hfin fun y ξ ↦ by
-      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ), Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (neg_le_abs _))
+      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ)]
+      exact (Real.ofReal_le_eNorm _).trans_eq (eNorm_neg _))
   have hd (r : ℝ) : (r.toNNReal : ℝ) - ((-r).toNNReal : ℝ) = r := by
     rw [Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
   have hs (ω : Ω) : ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ =

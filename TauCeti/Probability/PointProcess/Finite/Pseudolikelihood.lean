@@ -228,45 +228,49 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- **Concavity of the log-pseudolikelihood of an exponential family.** For the conditional
 intensity `λ_θ(x, ξ) = b(x, ξ) e^{⟪θ, t(x, ξ)⟫}`, if `ξ ↦ λ_θ(x, ξ)` is a.e. measurable and has
-finite integral over `A` for every `θ`, then `θ ↦ log PL(λ_θ; x)` is concave, the logarithm being
-that of the real number `PL(λ_θ; x)`. Where `b(x ∖ {ξ}, ξ) = 0` for some `ξ ∈ x ∩ A`, the
+finite integral over `A` for every `θ` in a convex set `Θ`, then `θ ↦ log PL(λ_θ; x)` is concave
+on `Θ`, the logarithm being that of the real number `PL(λ_θ; x)`.
+Where `b(x ∖ {ξ}, ξ) = 0` for some `ξ ∈ x ∩ A`, the
 pseudolikelihood vanishes for every `θ` and the function is the constant `0`. -/
 theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S)
     {b : Finset S → S → ℝ≥0} {t : Finset S → S → E} (x : Finset S)
-    (hm : ∀ θ, AEMeasurable (expFamilyIntensity b t θ x) (μ.restrict A))
-    (hint : ∀ θ, ∫⁻ ξ in A, expFamilyIntensity b t θ x ξ ∂μ ≠ ∞) :
-    ConcaveOn ℝ Set.univ
+    {Θ : Set E} (hΘ : Convex ℝ Θ)
+    (hm : ∀ θ ∈ Θ, AEMeasurable (expFamilyIntensity b t θ x) (μ.restrict A))
+    (hint : ∀ θ ∈ Θ, ∫⁻ ξ in A, expFamilyIntensity b t θ x ξ ∂μ ≠ ∞) :
+    ConcaveOn ℝ Θ
       fun θ ↦ Real.log (pseudolikelihood (expFamilyIntensity b t θ) μ A x).toReal := by
   classical
   set s := x.filter (· ∈ A)
   -- the integral in the exponent, as a Bochner integral
   set Z : E → ℝ := fun θ ↦ ∫ ξ in A, (expFamilyIntensity b t θ x ξ : ℝ) ∂μ with hZdef
-  have hZ (θ : E) : (∫⁻ ξ in A, (expFamilyIntensity b t θ x ξ : ℝ≥0∞) ∂μ).toReal = Z θ := by
+  have hZ (θ : E) (hθ : θ ∈ Θ) :
+      (∫⁻ ξ in A, (expFamilyIntensity b t θ x ξ : ℝ≥0∞) ∂μ).toReal = Z θ := by
     rw [hZdef,
-      ← integral_toReal (hm θ).coe_nnreal_ennreal (.of_forall fun _ ↦ ENNReal.coe_lt_top)]
+      ← integral_toReal (hm θ hθ).coe_nnreal_ennreal (.of_forall fun _ ↦ ENNReal.coe_lt_top)]
     simp only [ENNReal.coe_toReal]
-  have hZc : ConvexOn ℝ Set.univ Z := by
-    refine integral_convexOn_of_integrand_ae convex_univ (.of_forall fun ξ ↦ ?_) fun θ _ ↦ ?_
+  have hZc : ConvexOn ℝ Θ Z := by
+    refine integral_convexOn_of_integrand_ae hΘ (.of_forall fun ξ ↦ ?_) fun θ hθ ↦ ?_
     · simp_rw [coe_expFamilyIntensity]
-      exact (convexOn_exp.comp_linearMap ((innerₛₗ ℝ).flip (t x ξ))).smul (b x ξ).coe_nonneg
-    · simpa using integrable_toReal_of_lintegral_ne_top (hm θ).coe_nnreal_ennreal (hint θ)
+      exact ((convexOn_exp.comp_linearMap ((innerₛₗ ℝ).flip (t x ξ))).smul
+        (b x ξ).coe_nonneg).subset (Set.subset_univ _) hΘ
+    · simpa using integrable_toReal_of_lintegral_ne_top (hm θ hθ).coe_nnreal_ennreal (hint θ hθ)
   by_cases hb : ∀ ξ ∈ s, b (x.erase ξ) ξ ≠ 0
-  · have hlog (θ : E) :
+  · have hlog (θ : E) (hθ : θ ∈ Θ) :
         Real.log (pseudolikelihood (expFamilyIntensity b t θ) μ A x).toReal =
           ∑ ξ ∈ s, (Real.log (b (x.erase ξ) ξ) + ⟪θ, t (x.erase ξ) ξ⟫) - Z θ := by
       have hpos (ξ : S) (hξ : ξ ∈ s) : (b (x.erase ξ) ξ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 (hb ξ hξ)
-      rw [log_pseudolikelihood (hint θ) (by simpa [s] using hb), hZ]
+      rw [log_pseudolikelihood (hint θ hθ) (by simpa [s] using hb), hZ θ hθ]
       congr 1
       exact Finset.sum_congr rfl fun ξ hξ ↦ by
         rw [coe_expFamilyIntensity, Real.log_mul (hpos ξ hξ) (Real.exp_pos _).ne', Real.log_exp]
-    have hlin : ConcaveOn ℝ Set.univ
+    have hlin : ConcaveOn ℝ Θ
         fun θ ↦ ∑ ξ ∈ s, (Real.log (b (x.erase ξ) ξ) + ⟪θ, t (x.erase ξ) ξ⟫) := by
-      refine (((innerₛₗ ℝ (∑ ξ ∈ s, t (x.erase ξ) ξ)).concaveOn convex_univ).add_const
+      refine (((innerₛₗ ℝ (∑ ξ ∈ s, t (x.erase ξ) ξ)).concaveOn hΘ).add_const
         (∑ ξ ∈ s, Real.log (b (x.erase ξ) ξ))).congr fun θ _ ↦ ?_
       simp [Finset.sum_add_distrib, real_inner_comm, add_comm]
-    exact (hlin.sub hZc).congr fun θ _ ↦ (hlog θ).symm
+    exact (hlin.sub hZc).congr fun θ hθ ↦ (hlog θ hθ).symm
   · obtain ⟨ξ, hξ, h0⟩ : ∃ ξ ∈ s, b (x.erase ξ) ξ = 0 := by simpa using hb
-    refine (concaveOn_const (0 : ℝ) convex_univ).congr fun θ _ ↦ ?_
+    refine (concaveOn_const (0 : ℝ) hΘ).congr fun θ _ ↦ ?_
     obtain ⟨hx, hA⟩ := Finset.mem_filter.mp hξ
     have hz : pseudolikelihood (expFamilyIntensity b t θ) μ A x = 0 :=
       (pseudolikelihood_eq_zero_iff _ _ _ _).2 (.inr ⟨ξ, hx, hA, by simp [h0]⟩)
