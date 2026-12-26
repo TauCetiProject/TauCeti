@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactorDecomposition
-public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Equiv
-
-import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Symmetrizer
 
 /-!
 # The simple factors of the level-`ℓ` pairing
@@ -23,7 +20,9 @@ vanishes with the coweights on which every root vanishes.
 
 Let `C` be a simple factor with lacing number `m`, and suppose that `d` takes the value `1` on `C`,
 as it does when it is normalized to be `1` on the short roots. The level-`ℓ` pairing of `C` is
-equivalent to the dual of `C` if `m ∤ ℓ`, and to `C` itself if `m ∣ ℓ`.
+equivalent to the dual of `C` if `m ∤ ℓ`, and to `C` itself if `m ∣ ℓ`. These are the equivalences
+`RootPairing.levelPairingEquivFlipOfNotLacingNumberDvd` and
+`RootPairing.levelPairingEquivSelfOfLacingNumberDvd` of an irreducible root pairing, applied to `C`.
 
 ## Main results
 
@@ -92,32 +91,21 @@ variable [Finite ι] {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsRedu
 
 /-- **On a simple factor whose lacing number does not divide `ℓ`, the level-`ℓ` pairing is
 equivalent to the dual root system**, by multiplication by `ℓ`. The symmetrizer takes the value `1`
-on the factor. -/
-noncomputable def simpleFactorLevelPairingEquivFlip (hℓ : ¬ b.lacingNumber ∣ ℓ) :
+on the factor. This is `RootPairing.levelPairingEquivFlipOfNotLacingNumberDvd` for the factor, whose
+`simp` lemmas apply. -/
+noncomputable abbrev simpleFactorLevelPairingEquivFlip (hℓ : ¬ b.lacingNumber ∣ ℓ) :
     ((P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ).Equiv
       (P.simpleFactorPairing C).flip :=
-  levelPairingEquivFlip _ _ ℓ ((hd.simpleFactorPairing C).coprime_of_not_lacingNumber_dvd b h hℓ)
-
-@[simp]
-theorem simpleFactorLevelPairingEquivFlip_weightMap_apply (hℓ : ¬ b.lacingNumber ∣ ℓ)
-    (y : (P.restrictScalars' K).corootComponentSpace C) :
-    (simpleFactorLevelPairingEquivFlip hd b h hℓ).weightMap y = (ℓ : K) • y := by
-  rw [simpleFactorLevelPairingEquivFlip, levelPairingEquivFlip_weightMap_apply]
+  levelPairingEquivFlipOfNotLacingNumberDvd _ (hd.simpleFactorPairing C) b h hℓ
 
 /-- **On a simple factor whose lacing number divides `ℓ`, the level-`ℓ` pairing is equivalent to the
 root system of the factor**, by `ℓ` times the isomorphism of coweights and weights given by the
-symmetrizer. The symmetrizer takes the value `1` on the factor. -/
-noncomputable def simpleFactorLevelPairingEquivSelf (hℓ : b.lacingNumber ∣ ℓ) :
+symmetrizer. The symmetrizer takes the value `1` on the factor. This is
+`RootPairing.levelPairingEquivSelfOfLacingNumberDvd` for the factor, whose `simp` lemmas apply. -/
+noncomputable abbrev simpleFactorLevelPairingEquivSelf (hℓ : b.lacingNumber ∣ ℓ) :
     ((P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ).Equiv
       (P.simpleFactorPairing C) :=
-  levelPairingEquivSelf _ _ ℓ ((hd.simpleFactorPairing C).dvd_of_lacingNumber_dvd b h hℓ)
-
-@[simp]
-theorem simpleFactorLevelPairingEquivSelf_weightMap_apply (hℓ : b.lacingNumber ∣ ℓ)
-    (y : (P.restrictScalars' K).corootComponentSpace C) :
-    (simpleFactorLevelPairingEquivSelf hd b h hℓ).weightMap y =
-      (ℓ : K) • (hd.simpleFactorPairing C).weightEquivCoweight.symm y := by
-  rw [simpleFactorLevelPairingEquivSelf, levelPairingEquivSelf_weightMap_apply]
+  levelPairingEquivSelfOfLacingNumberDvd _ (hd.simpleFactorPairing C) b h hℓ
 
 end Equiv
 
