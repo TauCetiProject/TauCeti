@@ -14,6 +14,7 @@ import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -75,6 +76,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `Matrix.inv_inv_diagonal_mul`: `((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v` when every `v i` is
+  a unit.
+* `Matrix.isSymm_inv_diagonal_mul`: over a field, if `κ` is nowhere zero and
+  `A i j * κ j = A j i * κ i` for `i ≠ j`, then `(diagonal κ)⁻¹ * A` is symmetric.
 * `Matrix.sum_inv_diagonal_mul_transpose_mul`: over a field, row `i` of `D⁻¹ Qᵀ D` for
   `D = diagonal p` sums to `(p ᵥ* Q) i / p i` if `p i = 0` or all entries of `p` are nonzero.
 * `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
@@ -394,6 +399,31 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
 theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
   rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
+
+/-- For any square matrix `A` and diagonal matrix `diagonal v` whose diagonal entries are units,
+`((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v`. -/
+theorem inv_inv_diagonal_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {v : n → R} (hv : ∀ i, IsUnit (v i)) (A : Matrix n n R) :
+    ((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v := by
+  rw [mul_inv_rev, nonsing_inv_nonsing_inv _ (isUnit_det_diagonal_iff.2 hv)]
+
+/-- Over a field, if every entry of `κ` is nonzero and `A i j * κ j = A j i * κ i` for all
+`i ≠ j`, then `(diagonal κ)⁻¹ * A` is symmetric. -/
+theorem isSymm_inv_diagonal_mul {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    {A : Matrix n n K} {κ : n → K} (hκ : ∀ i, κ i ≠ 0)
+    (hsymm : ∀ i j, i ≠ j → A i j * κ j = A j i * κ i) :
+    ((diagonal κ)⁻¹ * A).IsSymm := by
+  rw [inv_diagonal_of_ne_zero hκ]
+  refine hasDetailedBalance_iff_isSymm_diagonal_mul.1 <| hasDetailedBalance_iff.2 fun i j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  · rw [Pi.inv_apply, Pi.inv_apply]
+    calc (κ i)⁻¹ * A i j
+        = (κ i)⁻¹ * (A i j * κ j) * (κ j)⁻¹ := by
+          rw [mul_assoc, mul_inv_cancel_right₀ (hκ j)]
+      _ = (κ i)⁻¹ * (A j i * κ i) * (κ j)⁻¹ := by rw [hsymm i j hij]
+      _ = (κ j)⁻¹ * A j i := by
+          rw [mul_comm (A j i), inv_mul_cancel_left₀ (hκ i), mul_comm]
 
 /-- For `D = diagonal p` with all diagonal entries nonzero, row `i` of `D⁻¹ Qᵀ D` sums to
 `(p ᵥ* Q) i / p i`. If `p i = 0`, both sides vanish regardless of the other entries. -/
