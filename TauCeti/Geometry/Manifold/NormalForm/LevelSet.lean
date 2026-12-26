@@ -28,6 +28,13 @@ complex Banach space has a continuous linear right inverse at `x`, then a `C^n` 
 is included. For zero sets of maps between Banach spaces, see also
 `HasStrictFDerivAt.exists_isSliceChart_preimage_zero`.
 
+When the derivative is Fredholm, this is a finite-dimensional reduction: in the normal-form charts
+of `ContMDiffOn.exists_normalFormAt_of_isFredholm` the kernel of the linear part and the cokernel
+are finite-dimensional, and the difference of their dimensions is the index of the derivative. The
+Kuranishi map is then a `C^n` map between finite-dimensional spaces
+(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`), and the chart of `M` carries the level set
+onto its zero set.
+
 ## Main results
 
 * `TauCeti.NormalFormAt.apply_eq_apply_self_iff`: on the source of the chart of `M`, `f y = f x`
@@ -41,8 +48,8 @@ is included. For zero sets of maps between Banach spaces, see also
 ## References
 
 * T. Diez and G. Rudolph, *Normal form of equivariant maps in infinite dimensions*, Ann. Global
-  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, (3.2) and the discussion of the
-  Lyapunov–Schmidt reduction after Theorem 3.5.
+  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, (3.2), Remark 3.4 and the discussion of
+  the Lyapunov–Schmidt reduction after Theorem 3.5.
 * M. Kuranishi, *New proof for the existence of locally complete families of complex structures*,
   Proc. Conf. Complex Analysis (Minneapolis, 1964), Springer (1965), 142–154.
 -/

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Geometry.Manifold.NormalForm.Basic
+import TauCeti.Algebra.Module.LinearMap.Index
 import TauCeti.Analysis.Calculus.NormalForm.Theorem
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -30,6 +33,10 @@ between boundaryless Banach manifolds has normal-form charts at `x` exactly when
 `x` has a generalized inverse. This holds in particular when the derivative has finite rank, for
 instance when the source or the target is finite-dimensional.
 
+When the derivative is Fredholm, it has a generalized inverse, and the normal form is a
+finite-dimensional reduction: the kernel of its linear part and its cokernel are
+finite-dimensional, and the difference of their dimensions is the index of the derivative.
+
 The proof reads `f` in the preferred extended charts (`TauCeti.extChartPartialDiffeomorph`), where
 its derivative at the chart image of `x` is `mfderiv I J f x`, and applies the normal form theorem
 on Banach spaces (`ContDiffOn.exists_normalForm`). The charts are the extended charts followed by
@@ -47,12 +54,15 @@ the charts this theorem provides.
   `ContMDiffOn.hasNormalFormAt_of_finiteDimensional` is the case of a finite-dimensional source or
   target, and `ContMDiffOn.hasNormalFormAt_of_finiteDimensional_source` is the case of a
   finite-dimensional source without a completeness assumption.
+* `ContMDiffOn.exists_normalFormAt_of_isFredholm`: a `C^n` map, `1 ≤ n`, whose derivative at `x`
+  is Fredholm has normal-form charts at `x` with finite-dimensional kernel and cokernel, the
+  difference of whose dimensions is the index of the derivative.
 
 ## References
 
 * T. Diez and G. Rudolph, *Normal form of equivariant maps in infinite dimensions*, Ann. Global
   Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, Theorem 3.5, Lemma 2.2 (the case
-  `P = {0}`) and Theorem 3.7.
+  `P = {0}`), Remark 3.4 and Theorem 3.7.
 -/
 
 public section
@@ -202,3 +212,30 @@ theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional [CompleteSpace E]
   obtain hE | hE' := hE
   · exact hf.hasNormalFormAt_of_finiteDimensional_source hs hx hn
   · exact hf.hasNormalFormAt_of_finiteDimensional_range hs hx hn
+
+/-- **Finite-dimensional reduction of a Fredholm map** [DR, Remark 3.4]. Let `f : M → N` be `C^n`,
+`1 ≤ n`, on an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ` with boundaryless models, the
+model of `M` being a Banach space. If `mfderiv I J f x` is Fredholm, then `f` has normal-form charts
+at `x` whose charts have the identity as derivative at `x` and at `f x`, and whose normal form has
+linear part `mfderiv I J f x` and a finite-dimensional cokernel. Then the kernel of the linear part
+is finite-dimensional too, and the dimension of the kernel minus that of the cokernel is the index
+of `mfderiv I J f x`. -/
+theorem ContMDiffOn.exists_normalFormAt_of_isFredholm [CompleteSpace E]
+    (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n)
+    (hT : (mfderiv I J f x).IsFredholm) :
+    ∃ h : NormalFormAt I J n f x,
+      HasMFDerivAt I 𝓘(𝕜, E) h.domChart x (.id 𝕜 E) ∧
+      HasMFDerivAt J 𝓘(𝕜, E') h.codChart (f x) (.id 𝕜 E') ∧
+      h.normalForm.linear = mfderiv I J f x ∧
+      FiniteDimensional 𝕜 h.normalForm.linear.ker ∧ FiniteDimensional 𝕜 h.normalForm.cokernel ∧
+      (Module.finrank 𝕜 h.normalForm.linear.ker : ℤ) - Module.finrank 𝕜 h.normalForm.cokernel =
+        (mfderiv I J f x).toLinearMap.index := by
+  obtain ⟨C, hC⟩ := hT.closedComplemented_ker.exists_isTopCompl
+  obtain ⟨Q, hQ⟩ := hT.closedComplemented_range.exists_isTopCompl
+  obtain ⟨h, hdom, hcod, hlin, -, hcoker⟩ :=
+    hf.exists_normalFormAt hs hx hn hT.hasGeneralizedInverse hC hQ.symm
+  refine ⟨h, hdom, hcod, hlin, hlin ▸ hT.finite_ker, ?_, ?_⟩
+  · have hfg : h.normalForm.cokernel.FG := hcoker ▸ hT.finite_coker.fg_of_isCompl hQ.isCompl
+    exact Module.Finite.iff_fg.2 hfg
+  · rw [hcoker, hlin]
+    exact (LinearMap.index_eq_finrank_sub_of_isCompl hQ.symm.isCompl).symm

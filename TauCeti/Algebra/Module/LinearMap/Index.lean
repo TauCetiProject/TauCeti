@@ -42,6 +42,10 @@ the kernel, cokernel and index of an elliptic operator `H^(s+m) → H^s` from th
 where `f'` is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is
 elliptic regularity.
 
+The index is also the dimension of the kernel minus that of any complement of the range
+(`LinearMap.index_eq_finrank_sub_of_isCompl`), since such a complement is isomorphic to the
+cokernel.
+
 Over a division ring, a linear map with finite-dimensional cokernel whose index is the dimension of
 its kernel is surjective (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of
 Mathlib's `LinearMap.index_of_surjective`.
@@ -107,6 +111,13 @@ theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommR
     (f : M₁ →ₗ[S] N₁) :
     Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
   (Submodule.Quotient.equiv _ _ e₂ (LinearEquiv.range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
+
+/-- The index is the dimension of the kernel minus the dimension of any complement of the
+range. -/
+theorem index_eq_finrank_sub_of_isCompl {f : M →ₗ[R] N} {Q : Submodule R N}
+    (h : IsCompl Q (range f)) :
+    f.index = Module.finrank R (ker f) - Module.finrank R Q := by
+  rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h.symm).finrank_eq]
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
