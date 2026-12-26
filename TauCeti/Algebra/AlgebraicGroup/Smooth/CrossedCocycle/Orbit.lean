@@ -157,7 +157,7 @@ theorem disjoint_range_comap_crossedCocycleOrbitHom [Algebra.FiniteType k H]
     (h : c' ∉ MulAction.orbit (WithConv (H →ₐ[k] k)) c) :
     Disjoint (Set.range (comap (e.crossedCocycleOrbitHom c : A →+* H)))
       (Set.range (comap (e.crossedCocycleOrbitHom c' : A →+* H))) := by
-  refine (disjoint_range_comap_iff_forall_comp_ne _ _).2 fun g g' hg ↦ h ?_
+  refine (PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne _ _).2 fun g g' hg ↦ h ?_
   have h₁ : toConv g • c = toConv g' • c' :=
     (e.homEquiv (Y := .of k k)).symm.injective <| CommAlgCat.hom_ext <|
       (comp_crossedCocycleOrbitHom_self e c g).symm.trans

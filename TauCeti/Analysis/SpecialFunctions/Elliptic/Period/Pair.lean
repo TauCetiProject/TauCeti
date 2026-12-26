@@ -63,7 +63,8 @@ lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 (`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
 `l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
 `g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
-`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`). Complex conjugation
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`) and
+`℘'_{conj Λ}(conj z) = conj ℘'_Λ(z)` (`PeriodPair.derivWeierstrassP_star`). Complex conjugation
 preserves the lattice as soon as it maps `ω₁` and `ω₂` into it
 (`PeriodPair.conj_mem_lattice_of_conj_mem`), and then `℘` commutes with it:
 `℘(conj z) = conj ℘(z)` (`PeriodPair.weierstrassP_conj`).
@@ -419,6 +420,13 @@ theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
 @[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
   rw [weierstrassP, weierstrassP, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
   simp
+
+/-- The derivative of the Weierstrass function of the conjugate lattice is conjugate to that of
+the lattice: `℘'_{conj Λ}(conj z) = conj ℘'_Λ(z)`. -/
+@[simp] lemma derivWeierstrassP_star (z : ℂ) : ℘'[star L] (conj z) = conj (℘'[L] z) := by
+  rw [derivWeierstrassP, derivWeierstrassP, ← L.latticeStarEquiv.tsum_eq, map_neg,
+    Complex.conj_tsum]
+  simp [map_ofNat]
 
 /-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
 `℘(conj z) = conj ℘(z)`. -/

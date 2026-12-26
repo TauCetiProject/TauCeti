@@ -22,7 +22,7 @@ arguments on schemes. It includes nonreduced algebras. In particular, every nonz
 algebra over an algebraically closed field has a rational point
 (`TauCeti.nonempty_algHom_of_isAlgClosed`). The images of the spectra of two finite-type algebras in
 the spectrum of an algebra `A` meet if and only if they have a common rational point, also when `A`
-is of infinite type (`TauCeti.disjoint_range_comap_iff_forall_comp_ne`).
+is of infinite type (`PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne`).
 
 The construction uses Zariski's lemma `finite_of_finite_type_of_isJacobsonRing` and
 `IsAlgClosed.algebraMap_bijective_of_isIntegral`.
@@ -107,8 +107,9 @@ an algebraically closed field `k`, and let `f : A → B` and `g : A → C` be ho
 `k`-algebras. The images of `Spec B` and `Spec C` in `Spec A` are disjoint if and only if no
 rational point of `Spec B` has the same image as a rational point of `Spec C`. The algebra `A` can
 be of infinite type. -/
-theorem disjoint_range_comap_iff_forall_comp_ne {A B C : Type*} [CommRing A] [Algebra k A]
-    [CommRing B] [Algebra k B] [Algebra.FiniteType k B] [CommRing C] [Algebra k C]
+theorem _root_.PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne {A B C : Type*}
+    [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] [Algebra.FiniteType k B]
+    [CommRing C] [Algebra k C]
     [Algebra.FiniteType k C] (f : A →ₐ[k] B) (g : A →ₐ[k] C) :
     Disjoint (Set.range (PrimeSpectrum.comap (f : A →+* B)))
         (Set.range (PrimeSpectrum.comap (g : A →+* C))) ↔
