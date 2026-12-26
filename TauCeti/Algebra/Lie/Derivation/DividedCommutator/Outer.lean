@@ -34,7 +34,8 @@ multiplication by `h` induces the topology of `A`
 continuously on `z` (`AlgHom.continuous_cotangentToOuterDerivation_d`). For the discrete topologies
 one obtains the purely algebraic statement.
 
-The domain of `θ` is the module of algebraic Kähler differentials; no completion of it is taken.
+The domain of `θ` is the module of algebraic Kähler differentials; no completion of it is taken. The
+extension to continuous differentials is `AlgHom.completedDifferentialToOuterDerivation`.
 
 ## Main definitions
 
@@ -48,6 +49,7 @@ The domain of `θ` is the module of algebraic Kähler differentials; no completi
 * `AlgHom.cotangentToOuterDerivation_d` and `AlgHom.centerToOuterDerivation_subalgebraComap`:
   `θ (dz)` is the class of `δ_x` for every lift `x` of `z`.
 * `AlgHom.restrictCenter_cotangentToOuterDerivation`: the action of `θ α` on the center.
+* `AlgHom.continuous_centerDividedDerivation_uncurry`: `δ_x b` is jointly continuous in `x` and `b`.
 * `AlgHom.cotangentToOuterDerivation_d_eq_zero_iff`: if `π h = 0`, then `θ (dz) = 0` exactly when
   `z` has a lift whose commutators are all divisible by `h ^ 2`.
 
@@ -105,6 +107,26 @@ theorem continuous_centerDividedDerivation_apply (hcont : Continuous π) (hind :
       ((continuous_const_mul a).comp continuous_subtypeVal)
   exact (hcont.comp hqc).congr fun x ↦
     (centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x (hq x)).symm
+
+omit [SeparatelyContinuousMul A] in
+/-- If the topology of `A` is induced by multiplication by `h` and `π` is an open quotient map, then
+the value at `b` of the derivation given by divided commutators with `x` depends continuously on the
+pair `(x, b)`. -/
+theorem continuous_centerDividedDerivation_uncurry [ContinuousMul A] (hopen : IsOpenQuotientMap π)
+    (hind : IsInducing (h * ·)) :
+    Continuous fun y : (Subalgebra.center R B).comap π × B ↦
+      (centerDividedDerivation π h hopen.surjective hcentral hregular hkernel y.1 :
+        Module.End R B) y.2 := by
+  choose q hq using fun y : (Subalgebra.center R B).comap π × A ↦
+    exists_mul_eq_commutator_of_map_mem_center π h hkernel
+      ((Subalgebra.mem_comap _ _ _).mp y.1.property) y.2
+  have hqc : Continuous q := hind.continuous_iff.mpr <| by
+    simp only [Function.comp_def, hq]
+    fun_prop
+  refine (IsOpenQuotientMap.id.prodMap hopen).isQuotientMap.continuous_iff.mpr
+    ((hopen.continuous.comp hqc).congr fun y ↦ ?_)
+  exact (centerDividedDerivation_apply_of_commutator_eq π h hopen.surjective hcentral hregular
+    hkernel y.1 (hq y)).symm
 
 end Continuity
 

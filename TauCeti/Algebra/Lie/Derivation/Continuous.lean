@@ -159,6 +159,9 @@ theorem continuous_apply (a : A) :
       ((D : derivationLieAlgebra R A) : Module.End R A) a :=
   continuous_iff.mp continuous_id a
 
+instance [T2Space A] : T2Space (continuousDerivationLieAlgebra R A) :=
+  .of_injective_continuous (fun _ _ h => ext (congrFun h)) isInducing_coeFn.continuous
+
 /-- The underlying maps, as an additive homomorphism `Der_cont(A) →+ (A → A)`. -/
 private def coeFnAddMonoidHom : continuousDerivationLieAlgebra R A →+ (A → A) where
   toFun D := ⇑((D : derivationLieAlgebra R A) : Module.End R A)

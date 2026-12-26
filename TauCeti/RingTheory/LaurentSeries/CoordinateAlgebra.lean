@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.TowerLimit.Topology
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -93,6 +95,8 @@ the character of this algebra attached to that oper.
   continuous characters.
 * `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
   topologized algebra with prescribed values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.extendLinear`: the continuous extension of a linear map from the
+  polynomials in the coordinates to a complete module.
 
 ## Main results
 
@@ -120,6 +124,8 @@ the character of this algebra attached to that oper.
   prescribed values of low index, the lift is a polynomial substitution in a single stage.
 * `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are
   determined by their values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.linearMap_ext_of_continuous`: continuous linear maps are
+  determined by their values on the monomials in the coordinates.
 
 ## References
 
@@ -591,6 +597,22 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
+/-- The filter on the indices `(i, j)` of the coordinates given by `j → -∞`, uniformly in `i`, has
+the basis `{(i, j) | j < -N}`. -/
+theorem hasBasis_comap_snd_atBot :
+    (comap Prod.snd atBot : Filter (ι × ℤ)).HasBasis (fun _ : ℕ ↦ True)
+      fun N ↦ {p | p.2 < -(N : ℤ)} := by
+  refine (atBot_basis_Iio.comap Prod.snd).to_hasBasis (fun a _ ↦ ⟨a.natAbs, trivial, fun p hp ↦ ?_⟩)
+    fun N _ ↦ ⟨-(N : ℤ), trivial, subset_rfl⟩
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio] at hp ⊢
+  omega
+
+/-- The coordinates `q_(i,j)` tend to zero as `j → -∞`. -/
+theorem tendsto_coord :
+    Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
+  (hasBasis_comap_snd_atBot.tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
+    ⟨N, trivial, fun p hp ↦ proj_coord_of_lt p.1 hp⟩
+
 /-- The polynomials in all the coordinates are dense in the coordinate algebra. -/
 theorem denseRange_ofMvPolynomial : DenseRange (ofMvPolynomial ι k) := fun x ↦ by
   refine (mem_closure_iff_nhds_basis (hasBasis_nhds_zero.nhds_of_zero x)).2 fun N _ ↦
@@ -791,6 +813,67 @@ theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommR
     (χ : {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
     ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
   simp [continuousCharacterEquiv]
+
+/-! ### Extension of linear maps from the polynomials -/
+
+section ExtendLinear
+
+variable {M : Type*} [AddCommGroup M] [Module k M] [UniformSpace M] [IsUniformAddGroup M]
+
+/-- The uniform structure on the polynomials in all the coordinates induced from the coordinate
+algebra. -/
+private abbrev mvPolynomialUniformSpace : UniformSpace (MvPolynomial (ι × ℤ) k) :=
+  .comap (ofMvPolynomial ι k) inferInstance
+
+private theorem continuous_of_exists_proj_eq_zero {φ : MvPolynomial (ι × ℤ) k →ₗ[k] M}
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U) :
+    letI := mvPolynomialUniformSpace (ι := ι) (k := k)
+    Continuous φ := by
+  let := mvPolynomialUniformSpace (ι := ι) (k := k)
+  have : IsUniformAddGroup (MvPolynomial (ι × ℤ) k) := .comap (ofMvPolynomial ι k)
+  refine continuous_of_tendsto_nhds_zero _ fun U hU ↦ ?_
+  rw [nhds_induced, map_zero]
+  obtain ⟨N, hN⟩ := hφ U hU
+  exact (hasBasis_nhds_zero.comap _).mem_iff.2 ⟨N, trivial, fun f hf ↦ hN f hf⟩
+
+variable [ContinuousConstSMul k M] [CompleteSpace M] [T2Space M]
+
+/-- **Extension of linear maps from the polynomials.** A `k`-linear map from the polynomials in all
+the coordinates to a complete Hausdorff `k`-module extends to a continuous linear map on the
+coordinate algebra, as soon as it is small on the polynomials which vanish in a high stage. -/
+def extendLinear (φ : MvPolynomial (ι × ℤ) k →ₗ[k] M)
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U) :
+    LaurentCoordinateAlgebra ι k →L[k] M :=
+  letI := mvPolynomialUniformSpace (ι := ι) (k := k)
+  haveI : IsUniformAddGroup (MvPolynomial (ι × ℤ) k) := .comap (ofMvPolynomial ι k)
+  ContinuousLinearMap.extend ⟨φ, continuous_of_exists_proj_eq_zero hφ⟩
+    ⟨(ofMvPolynomial ι k).toLinearMap, continuous_induced_dom⟩
+
+/-- The extension of a linear map agrees with it on the polynomials. -/
+@[simp]
+theorem extendLinear_ofMvPolynomial {φ : MvPolynomial (ι × ℤ) k →ₗ[k] M}
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U)
+    (f : MvPolynomial (ι × ℤ) k) : extendLinear φ hφ (ofMvPolynomial ι k f) = φ f := by
+  let := mvPolynomialUniformSpace (ι := ι) (k := k)
+  have : IsUniformAddGroup (MvPolynomial (ι × ℤ) k) := .comap (ofMvPolynomial ι k)
+  unfold extendLinear
+  -- What remains is `extend_eq` up to the coercions of the two bundled continuous linear maps.
+  exact ContinuousLinearMap.extend_eq _ (e := ⟨(ofMvPolynomial ι k).toLinearMap, _⟩)
+    denseRange_ofMvPolynomial (isUniformInducing_iff_uniformSpace.2 rfl) f
+
+end ExtendLinear
+
+/-- Two continuous linear maps out of the coordinate algebra are equal if they agree on the
+monomials in the coordinates. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M] [TopologicalSpace M]
+    [T2Space M] {φ ψ : LaurentCoordinateAlgebra ι k →ₗ[k] M} (hφ : Continuous φ)
+    (hψ : Continuous ψ)
+    (h : ∀ m, φ (ofMvPolynomial ι k (monomial m 1)) = ψ (ofMvPolynomial ι k (monomial m 1))) :
+    φ = ψ := by
+  have hpoly : φ ∘ₗ (ofMvPolynomial ι k).toLinearMap = ψ ∘ₗ (ofMvPolynomial ι k).toLinearMap :=
+    (basisMonomials (ι × ℤ) k).ext fun m ↦ by simpa using h m
+  exact DFunLike.coe_injective <| denseRange_ofMvPolynomial.equalizer hφ hψ <|
+    funext (LinearMap.congr_fun hpoly)
 
 end LaurentCoordinateAlgebra
 
