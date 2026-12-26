@@ -45,10 +45,15 @@ fraction digits.
 * `TauCeti.mapsTo_gaussMap_gaussCylinder_nil`, `TauCeti.volume_gaussCylinder_nil`,
   `TauCeti.gaussMeasure_gaussCylinder_nil`: the irrational points of `(0, 1)` are mapped into
   themselves by the Gauss map, and have Lebesgue and Gauss measure one.
+* `TauCeti.volume_gaussCylinder_nil_inter`: removing the rational points of a set does not change
+  its Lebesgue measure on `(0, 1)`.
 * `TauCeti.bijOn_gaussInverseWord`: for a word of positive letters, the inverse word maps the
   irrational points of `(0, 1)` bijectively onto the cylinder.
 * `TauCeti.gaussInverseWord_iterate_gaussMap`, `TauCeti.iterate_gaussMap_gaussInverseWord`: the
   inverse of this bijection is the iterate of the Gauss map `w.length` times.
+* `TauCeti.gaussCylinder_inter_preimage_eq_image_gaussInverseWord`: the points of the cylinder
+  whose image under this iterate lies in `B` are the images of the irrational points of
+  `B ∩ (0, 1)` under the inverse word.
 * `TauCeti.gaussCylinder_eq_inter_uIoo`: for a word of positive letters, the cylinder is the set
   of irrational points strictly between `v_w 0` and `v_w 1`.
 * `TauCeti.volume_gaussCylinder`, `TauCeti.volume_gaussCylinder_pos`,
@@ -213,6 +218,22 @@ theorem bijOn_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
     ⟨_, mapsTo_gaussMap_gaussCylinder_nil.iterate _ (gaussCylinder_subset_nil w hx),
       gaussInverseWord_iterate_gaussMap hx⟩⟩
 
+/-- For a word of positive letters, the points of the cylinder whose image under the iterate of
+the Gauss map `w.length` times lies in `B` are the images under the inverse word of the irrational
+points of `B ∩ (0, 1)`. -/
+theorem gaussCylinder_inter_preimage_eq_image_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a)
+    (B : Set ℝ) :
+    gaussCylinder w ∩ (gaussMap^[w.length]) ⁻¹' B =
+      gaussInverseWord w '' (gaussCylinder [] ∩ B) := by
+  ext x
+  constructor
+  · rintro ⟨hx, hB⟩
+    exact ⟨_, ⟨mapsTo_gaussMap_gaussCylinder_nil.iterate _ (gaussCylinder_subset_nil w hx), hB⟩,
+      gaussInverseWord_iterate_gaussMap hx⟩
+  · rintro ⟨y, ⟨hy, hB⟩, rfl⟩
+    exact ⟨mapsTo_gaussInverseWord hw hy, by
+      rwa [mem_preimage, iterate_gaussMap_gaussInverseWord hw hy.1]⟩
+
 /-- **Cylinders are cut out by intervals.** For a word of positive letters, the cylinder of the
 word is the set of irrational points strictly between `v_w 0` and `v_w 1`. -/
 theorem gaussCylinder_eq_inter_uIoo {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
@@ -271,6 +292,15 @@ theorem volume_gaussCylinder {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
 /-- The Lebesgue measure of the irrational points of `(0, 1)` is one. -/
 theorem volume_gaussCylinder_nil : volume (gaussCylinder []) = 1 := by
   simp [volume_gaussCylinder (w := []) (by simp)]
+
+/-- Removing the rational points does not change Lebesgue measure: the irrational points of `s`
+in `(0, 1)` have the Lebesgue measure of `s` restricted to `(0, 1)`. -/
+theorem volume_gaussCylinder_nil_inter (s : Set ℝ) :
+    volume (gaussCylinder [] ∩ s) = volume.restrict (Ioo 0 1) s := by
+  rw [gaussCylinder_nil, Measure.restrict_apply' measurableSet_Ioo, inter_right_comm,
+    measure_inter_conull, inter_comm]
+  rw [compl_setOf_irrational]
+  exact (countable_range _).measure_zero _
 
 /-- The Gauss measure of the irrational points of `(0, 1)` is one. -/
 theorem gaussMeasure_gaussCylinder_nil : gaussMeasure (gaussCylinder []) = 1 := by
