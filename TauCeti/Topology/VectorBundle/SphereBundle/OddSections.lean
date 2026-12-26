@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.SphereBundle.LocallyTrivial
 public import TauCeti.Topology.VectorBundle.UnitSection
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
