@@ -80,4 +80,28 @@ lemma pullbackObjUnitIso_hom :
 
 end TauCeti.SheafOfModules
 
+namespace SheafOfModules
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
+  {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}} [Functor.IsContinuous F J K]
+  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+  [(pushforward.{u} φ).IsRightAdjoint]
+
+/-- On sections coming from the adjunction unit, the unit comparison acts by the ring map. -/
+lemma pullbackObjUnitToUnit_val_app_unit_val_app (U : Cᵒᵖ) (r : S.obj.obj U) :
+    (pullbackObjUnitToUnit φ).val.app (F.op.obj U)
+      (((pullbackPushforwardAdjunction φ).unit.app (unit S)).val.app U r) =
+        φ.hom.app U r := by
+  have h := pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit φ
+  rw [Adjunction.homEquiv_unit] at h
+  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
+  have e := congrArg (fun g ↦ g.val.app U (show (unit S).val.obj U from r)) h
+  rw [comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply, pushforward_map_val] at e
+  exact (PresheafOfModules.pushforward_map_app_apply φ.hom
+    (pullbackObjUnitToUnit φ).val U _).symm.trans
+      (e.trans (unitToPushforwardObjUnit_val_app_apply φ r))
+
+end SheafOfModules
+
 end

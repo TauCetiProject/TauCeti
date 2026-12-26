@@ -63,6 +63,20 @@ public section
 
 open CategoryTheory Limits MonoidalCategory
 
+namespace SheafOfModules
+
+/-- A summand inclusion sends a coefficient to its multiple of the tautological section. -/
+lemma ιFree_val_app_eq_smul_freeSection.{u, v₁, u₁} {C : Type u₁} [Category.{v₁} C]
+    {J : GrothendieckTopology C} [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u}] {R : Sheaf J RingCat.{u}}
+    {I : Type u} (i : I) (U : Cᵒᵖ) (r : R.obj.obj U) :
+    (ιFree (R := R) i).val.app U r = r • (freeSection (R := R) i).eval U := by
+  -- In the unit module scalar multiplication is ring multiplication, and 1 maps to freeSection.
+  exact (congrArg ((ιFree (R := R) i).val.app U) (mul_one r).symm).trans
+    (((ιFree (R := R) i).val.app U).hom.map_smul r (1 : R.obj.obj U))
+
+end SheafOfModules
+
 namespace TauCeti
 
 universe u v₁ u₁
@@ -133,17 +147,9 @@ theorem exists_eq_sum_smul_freeSection {Y : Cᵒᵖ}
     _ = _ := by
       rw [map_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      -- The tautological section is the image of `1` under the basis inclusion.
-      have h1 : (_root_.SheafOfModules.freeSection (R := R) k).eval Y =
-          (_root_.SheafOfModules.ιFree k).val.app Y (1 : R.obj.obj Y) := rfl
-      have h2 : ev (p k ≫ _root_.SheafOfModules.ιFree k) =
-          (_root_.SheafOfModules.ιFree k).val.app Y ((p k).val.app Y c) := rfl
-      rw [h1, h2]
-      -- The unit module has `R.obj.obj Y` itself as carrier, so `r = r • 1` there.
-      exact (congrArg ((_root_.SheafOfModules.ιFree k).val.app Y)
-        (@mul_one (R.obj.obj Y) _ ((p k).val.app Y c)).symm).trans
-          (((_root_.SheafOfModules.ιFree k).val.app Y).hom.map_smul ((p k).val.app Y c)
-            (1 : R.obj.obj Y))
+      -- Evaluating the composite applies the inclusion to the projected coefficient.
+      exact _root_.SheafOfModules.ιFree_val_app_eq_smul_freeSection (R := R) k Y
+        ((p k).val.app Y c)
 
 /-- The morphism out of a finite free sheaf determined by a family of sections `s` sends a
 linear combination of the tautological sections to the same linear combination of the `s k`. -/
@@ -291,6 +297,24 @@ theorem freeBasis_apply (W : Cᵒᵖ) (i : I) :
   · simp [Ne.symm hij]
     -- the zero morphism of sheaves of modules is zero on sections
     rfl
+
+/-- The basis inclusion sends a coefficient to the corresponding multiple of the basis vector. -/
+lemma ιFree_val_app_eq_smul_freeBasis {I : Type u} [Finite I] (i : I) (U : Cᵒᵖ) (r : R.obj.obj U) :
+    (ιFree (R := ringCatSheaf R) i).val.app U r = r • freeBasis (R := R) I U i := by
+  rw [freeBasis_apply]
+  exact ιFree_val_app_eq_smul_freeSection (R := ringCatSheaf R) i U r
+
+/-- The canonical identification with the unit sheaf extracts the unique coordinate. -/
+lemma freePUnitIsoUnit_hom_val_app {S : Sheaf J CommRingCat.{u}} (U : Cᵒᵖ)
+    (t : (free (R := ringCatSheaf S) PUnit.{u + 1}).val.obj U) :
+    (freePUnitIsoUnit (ringCatSheaf S)).hom.val.app U t =
+      (freeBasis (R := S) PUnit U).repr t PUnit.unit := by
+  have h := (freeBasis (R := S) PUnit U).sum_repr t
+  rw [Fintype.sum_unique, ← ιFree_val_app_eq_smul_freeBasis, ← freePUnitIsoUnit_inv] at h
+  conv_lhs => rw [← h]
+  -- By definition, evaluation at U sends each morphism f to f.val.app U.
+  exact ((_root_.SheafOfModules.evaluation _ U).mapIso
+    (freePUnitIsoUnit (ringCatSheaf S))).inv_hom_id_apply _
 
 /-- The restriction maps of a finite free sheaf preserve the members of `freeBasis`. -/
 theorem freeBasis_map {W W' : Cᵒᵖ} (f : W ⟶ W') (i : I) :
