@@ -110,8 +110,9 @@ theorem exists_apply_eq_of_isMonodromyGrading
     push_cast
     ring
   · rw [pow_succ', mul_apply_eq_comp]
-  · rw [mul_smul, ← map_smul, ← hx', ← Units.smul_def, eq_inv_smul_iff, Units.smul_def, hpow,
-      smul_smul, map_smul, pow_succ']
+  · have hψ' : ψ g • (N ^ j) x = (χ g : R) ^ (j + 1) • (N ^ j) (ρ g x) := by
+      rw [← map_smul, ← hx', map_smul]
+    rw [mul_smul, hψ', hpow, smul_smul, pow_succ', Units.inv_mul_cancel_left]
 
 /-- **Uniqueness of the monodromy operator with a given equivariant grading.** Let `N` and `N'` be
 endomorphisms of a representation `ρ` on a module of finite length, for instance a

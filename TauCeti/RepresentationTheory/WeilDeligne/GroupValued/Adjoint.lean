@@ -89,11 +89,8 @@ theorem adjointComp_N_apply (x : Module.Dual E (Bialgebra.CotangentSpace E H)) :
 theorem adjointComp_r_apply_symm_N (w : W) :
     D.adjointComp.r w (Derivation.cotangentDualLieEquiv.symm D.N) =
       (q : E) ^ (deg w).toAdd • Derivation.cotangentDualLieEquiv.symm D.N := by
-  refine (Derivation.cotangentLinearEquiv (R := E) (A := H) (B := E)).injective ?_
-  rw [Derivation.cotangentDualLieEquiv_symm_apply, cotangentLinearEquiv_adjointComp_r_apply,
-    LinearEquiv.apply_symm_apply, map_smul, LinearEquiv.apply_symm_apply,
-    Derivation.adjointRepresentation_apply,
-    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, D.adDerivation_N]
+  rw [adjointComp_def, algebraicComp_r,
+    Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm, D.adDerivation_N, map_smul]
 
 /-- The representation `Ad ∘ φ` depends only on `φ`. -/
 theorem adjointComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :

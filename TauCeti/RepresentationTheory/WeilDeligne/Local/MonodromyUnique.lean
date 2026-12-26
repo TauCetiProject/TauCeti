@@ -40,12 +40,13 @@ group, and in general in any closed subgroup with the full Lie algebra.
   of that representation.
 * `TauCeti.LocalWeilDeligneParameter.nonempty_iso_iff_of_isPure`: two pure parameters are isomorphic
   exactly when their Weil actions are.
-* `TauCeti.ClassFieldTheory.exists_conj_eq_of_isPure_adjointComp`: two parameters with values in an
-  affine group, with the same `φ` and with adjoint composites pure of weight `0`, are conjugate.
-* `TauCeti.ClassFieldTheory.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart`: the same for the
-  weights at one embedding of the coefficient field into `ℂ`.
-* `TauCeti.ClassFieldTheory.exists_conj_eq_iff_of_isPure_adjointComp`: two such parameters are
-  conjugate exactly when their homomorphisms are.
+* `TauCeti.ClassFieldTheory.exists_conj_eq_of_isPure_adjointComp_weilGroup`: two parameters with
+  values in an affine group, with the same `φ` and with adjoint composites pure of weight `0`, are
+  conjugate.
+* `TauCeti.ClassFieldTheory.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_weilGroup`: the same
+  for the weights at one embedding of the coefficient field into `ℂ`.
+* `TauCeti.ClassFieldTheory.exists_conj_eq_iff_of_isPure_adjointComp_weilGroup`: two such parameters
+  are conjugate exactly when their homomorphisms are.
 
 ## References
 
@@ -108,7 +109,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 parameters of `W_K` with values in an affine group, with the same homomorphism and with adjoint
 composites pure of weight `0`, are conjugate by a point of any closed subgroup with the full Lie
 algebra. -/
-theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.IsPure 0)
+theorem exists_conj_eq_of_isPure_adjointComp_weilGroup [Algebra ℚ E] (h : D.adjointComp.IsPure 0)
     (h' : D'.adjointComp.IsPure 0) (hφ : D'.φ = D.φ) (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D' := by
@@ -121,8 +122,8 @@ theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.
 two parameters of `W_K` have the same homomorphism `φ`, and the `ι`-weight parts of `Ad(φ(Φ))` are a
 monodromy grading centred at `0` of `ad N` for both monodromy operators `N`, then they are conjugate
 by a point of any closed subgroup with the full Lie algebra. -/
-theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart (ι : E →+* ℂ) {Φ : WeilGroup K}
-    (hΦ : weilDegree K Φ = Multiplicative.ofAdd (-1))
+theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_weilGroup (ι : E →+* ℂ)
+    {Φ : WeilGroup K} (hΦ : weilDegree K Φ = Multiplicative.ofAdd (-1))
     (h : D.adjointComp.N.IsMonodromyGrading 0
       fun k ↦ iotaWeightPart ι (Nat.card 𝓀[K] : ℝ) (k : ℝ) (D.adjointComp.r Φ))
     (h' : D'.adjointComp.N.IsMonodromyGrading 0
@@ -138,8 +139,9 @@ parameters of `W_K` with values in an affine group, with adjoint composites pure
 conjugate by a point of a closed subgroup with the full Lie algebra exactly when their homomorphisms
 are. This applies in particular to pure parameters
 (`TauCeti.GroupWeilDeligneParameter.IsPure.isPure_adjointComp`). -/
-theorem exists_conj_eq_iff_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.IsPure 0)
-    (h' : D'.adjointComp.IsPure 0) (hJ : J.lieSubalgebra (B := E) = ⊤) :
+theorem exists_conj_eq_iff_of_isPure_adjointComp_weilGroup [Algebra ℚ E]
+    (h : D.adjointComp.IsPure 0) (h' : D'.adjointComp.IsPure 0)
+    (hJ : J.lieSubalgebra (B := E) = ⊤) :
     (∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D') ↔
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),

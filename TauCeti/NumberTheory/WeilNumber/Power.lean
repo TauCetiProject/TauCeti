@@ -139,8 +139,7 @@ theorem iotaWeightPart_pow {ι : K →+* ℂ} (hF : F.charpoly.Splits) (hr : r �
     simpa using forall_isIotaPure_aroots_charpoly_pow_iff (Ω := K) (ι := ι) (F := F.restrict hU)
       (by simpa using hs hU) hr
   -- Both parts are `F`-stable, and the characteristic roots on them are compared by `hiff`.
-  have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := by
-    rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, pow_mul_comm']
+  have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := Module.End.commute_pow_left_of_commute rfl r
   have hU := Submodule.map_le_iff_le_comap.1 (F.map_iotaWeightPart_le (ι := ι) (q := q ^ r)
     (β := β) hc)
   refine le_antisymm (le_iotaWeightPart hU (hs hU) ((hiff hU).1 ?_)) ?_

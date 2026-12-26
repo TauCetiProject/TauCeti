@@ -64,9 +64,8 @@ theorem exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq (J : HopfI
   have := HopfAlgebra.isReduced_of_charZero k (H ⧸ J.toIdeal)
   have hπ (g : WithConv (H ⧸ J.toIdeal →ₐ[k] k)) : BialgHom.mapDomain π g ∈
       CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k k) :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).2 fun a ha ↦ by
-      rw [BialgHom.mapDomain_apply_apply, Bialgebra.Quotient.mkBialgHom_apply,
-        Ideal.Quotient.eq_zero_iff_mem.2 (HopfIdeal.mem_toIdeal.2 ha), map_zero]
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).2
+      (J.mem_range_mapDomain_mkBialgHom_iff.1 ⟨g, rfl⟩)
   -- The group `K` is reduced, so `V` is a representation of `K`.
   let S : Subcomodule k (H ⧸ J.toIdeal) M := .ofBasePointsStable V fun g m hm ↦ by
     rw [basePointsRepresentation_corestrict π g]

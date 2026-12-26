@@ -190,12 +190,8 @@ theorem exists_conj_eq_of_isMonodromyGrading [CharZero E] (hφ : D'.φ = D.φ)
         (hle z (hV.1 hz)) (hr ▸ hV.1 hz))
   refine ⟨g, (hK hg).1, GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_⟩
   · rw [conj_φ, ← (hK hg).2, mul_inv_cancel_right, hφ]
-  · have h := congrArg (Derivation.cotangentDualLieEquiv (R := E) (H := H)) hgN
-    rwa [Derivation.cotangentDualLieEquiv_apply,
-      Derivation.cotangentLinearEquiv_basePointsRepresentation,
-      ← Derivation.cotangentDualLieEquiv_apply, LieEquiv.apply_symm_apply,
-      LieEquiv.apply_symm_apply, Derivation.adjointRepresentation_apply,
-      Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← conj_N] at h
+  · rw [Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm, ← conj_N] at hgN
+    exact Derivation.cotangentDualLieEquiv.symm.injective hgN
 
 variable {Φ : W}
 
