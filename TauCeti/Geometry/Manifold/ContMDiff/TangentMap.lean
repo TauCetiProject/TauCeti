@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 
@@ -26,6 +27,9 @@ norm.
 
 * `TauCeti.contMDiffAt_succ_of_contMDiffAt_tangentMap`: the converse at a point.
 * `TauCeti.contMDiff_succ_iff_contMDiff_tangentMap`: the characterization of `C^(n + 1)` maps.
+* `TauCeti.continuousOn_chartTangentHom`: more generally, for a family `Df` of linear maps
+  along `f`, continuity of `(x, v) ↦ (f x, Df x v)` gives continuity of the chart expression of
+  `Df` for the operator norm.
 * `TauCeti.contMDiff_succ_of_forall_hasMFDerivAt`: the solutions `f` of a total differential
   equation `df_x = Ψ x (f x)` with `C^n` right-hand side are `C^(n + 1)`.
 -/
@@ -104,6 +108,47 @@ theorem contMDiff_succ_iff_contMDiff_tangentMap [IsManifold I (n + 1) M] [IsMani
       MDifferentiable I J f ∧ ContMDiff I.tangent J.tangent n (tangentMap I J f) :=
   ⟨fun hf ↦ ⟨hf.mdifferentiable (by simp), hf.contMDiff_tangentMap le_rfl⟩, fun hf x ↦
     contMDiffAt_succ_of_contMDiffAt_tangentMap (.of_forall hf.1) fun v ↦ hf.2 _⟩
+
+/-! ### Chart expressions of families of tangent-space homomorphisms -/
+
+/-- **Continuity in charts of a family of tangent-space homomorphisms.** Let
+`Df x : T_x M →L[𝕜] T_(f x) N` be a family of linear maps along `f : M → N`. If
+`(x, v) ↦ (f x, Df x v)` is a continuous map `TM → TN`, then the chart expression of `Df` in the
+preferred charts at `x` and `f x` is continuous, for the operator norm, at the points of the target
+of the chart at `x` which `f` maps into the source of the chart at `f x`. -/
+theorem continuousOn_chartTangentHom {Df : (y : M) → TangentSpace I y →L[𝕜] TangentSpace J (f y)}
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, Df v.proj v.snd⟩ : TangentBundle J N))
+    (x : M) :
+    ContinuousOn (chartTangentHom I J (chartAt H x) (chartAt H' (f x)) f Df)
+      ((extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)) := by
+  have : IsManifold I (0 + 1) M := by simpa using ‹IsManifold I 1 M›
+  have : IsManifold J (0 + 1) N := by simpa using ‹IsManifold J 1 N›
+  have : ContMDiffVectorBundle 0 E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  have : ContMDiffVectorBundle 0 E' (TangentSpace J : N → Type _) J :=
+    TangentBundle.contMDiffVectorBundle
+  set s := (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)
+  -- Points of `s` come from the source of the chart at `x`, and `f` maps them into the source of
+  -- the chart at `f x`.
+  have hmem : ∀ z ∈ s, (extChartAt I x).symm z ∈ (chartAt H x).source ∧
+      f ((extChartAt I x).symm z) ∈ (chartAt H' (f x)).source := fun z ⟨hzt, hzf⟩ ↦ by
+    rw [mem_preimage, mem_preimage, extChartAt_source] at hzf
+    exact ⟨extChartAt_source (I := I) x ▸ (extChartAt I x).map_target hzt, hzf⟩
+  intro y hy
+  obtain ⟨hys, hyf⟩ := hmem y hy
+  have hcoord : ContinuousAt (fun z ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E'
+      (TangentSpace J) x z (f x) (f z) (Df z)) ((extChartAt I x).symm y) :=
+    (contMDiffAt_inCoordinates_of_forall_contMDiffAt (IB := I) (IB' := J) (n := 0) hys hyf
+      fun v ↦ (contMDiff_zero_iff.2 hD) _).continuousAt
+  -- On `s`, the chart expression of `Df` is its expression in tangent coordinates.
+  have heq : EqOn (chartTangentHom I J (chartAt H x) (chartAt H' (f x)) f Df)
+      ((fun z ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace J)
+        x z (f x) (f z) (Df z)) ∘ (extChartAt I x).symm) s := fun z hz ↦ by
+    simpa only [(extChartAt I x).right_inv hz.1, Function.comp_apply] using
+      chartTangentHom_chartAt_eq_inCoordinates (J := I) (I := J) Df (hmem z hz).1 (hmem z hz).2
+  exact (hcoord.comp_continuousWithinAt ((continuousOn_extChartAt_symm x y hy.1).mono
+    inter_subset_left)).congr heq (heq hy)
 
 /-! ### Total differential equations -/
 

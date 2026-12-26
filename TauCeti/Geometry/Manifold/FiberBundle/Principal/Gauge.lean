@@ -673,10 +673,10 @@ section Connection
 variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- The derivative of `Φ_u(x) = x · u(x)` is the derivative of the action `(y, h) ↦ y · h` at
-`(x, u x)` in the direction `(v, du_x v)`. -/
-theorem mfderiv_gaugeMap_eq_mfderiv_op_smul {u : ManifoldTotalSpace G P → G}
+`(x, u x)` in the direction `(v, du_x v)`. Only `C¹` multiplication on `G` is used. -/
+theorem mfderiv_gaugeMap_eq_mfderiv_op_smul [ContMDiffMul IG 1 G] {u : ManifoldTotalSpace G P → G}
     {x : ManifoldTotalSpace G P} (hu : MDifferentiableAt (IB.prod IG) IG u x)
     (v : TangentSpace (IB.prod IG) x) :
     mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v =

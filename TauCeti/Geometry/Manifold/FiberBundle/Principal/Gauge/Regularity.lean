@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
 import TauCeti.Geometry.Manifold.Sobolev.Map.Regularity
 import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Regularity of gauge functions between smooth connections
@@ -267,32 +268,27 @@ variable [FiniteDimensional ℝ EB] [MeasureSpace EB] [BorelSpace EB]
   {u : ManifoldTotalSpace G P → G}
   {Du : (x : ManifoldTotalSpace G P) → TangentSpace (IB.prod IG) x →L[ℝ] TangentSpace IG (u x)}
 
-omit [IB.Boundaryless] [IG.Boundaryless] in
-/-- The volume of the model of the total space is an additive Haar measure on Borel sets. -/
-private theorem borelSpace_and_isAddHaarMeasure_volume_prod :
-    BorelSpace (EB × EG) ∧ (volume : Measure (EB × EG)).IsAddHaarMeasure := by
-  have := FiniteDimensional.proper_real EB
-  have := FiniteDimensional.proper_real EG
-  exact ⟨inferInstance, Measure.prod.instIsAddHaarMeasure _ _⟩
-
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The weak differential of `Φ_u`.** If `Du` is a weak differential of the continuous map
 `u : P → G`, then the derivative of the action `(y, h) ↦ y · h` at `(x, u x)`, applied to
-`(v, Du x v)`, is a weak differential of `Φ_u(x) = x · u(x)`. -/
-theorem HasWeakMFDerivMap.gaugeMap (h : HasWeakMFDerivMap (IB.prod IG) IG u Du)
+`(v, Du x v)`, is a weak differential of `Φ_u(x) = x · u(x)`. Only `C¹` structures are used. -/
+theorem HasWeakMFDerivMap.gaugeMap [IsManifold IB 1 B] [ContMDiffMul IG 1 G]
+    [ContMDiffFiberBundle 1 G P IB IG] (h : HasWeakMFDerivMap (IB.prod IG) IG u Du)
     (hu : Continuous u) :
     HasWeakMFDerivMap (IB.prod IG) (IB.prod IG) (gaugeMap u) fun x ↦
       (mfderiv ((IB.prod IG).prod IG) (IB.prod IG)
         (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x)).comp
           ((ContinuousLinearMap.id ℝ (TangentSpace (IB.prod IG) x)).prod (Du x)) := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   have hpair := (hasWeakMFDerivMap_id (I := IB.prod IG) (M := ManifoldTotalSpace G P)).prodMk h
   exact (hpair.contMDiff_comp (continuous_id.prodMk hu) (contMDiff_op_smul (n := 1))
     le_rfl).congr_of_eq (gaugeMap_def u).symm fun _ _ ↦ rfl
 
-/-- If `u` is in `W^{1,p}_loc(P, G)`, then so is `Φ_u(x) = x · u(x)` in `W^{1,p}_loc(P, P)`. -/
-theorem IsSobolevMap.gaugeMap {p : ℝ≥0∞} (hu : IsSobolevMap (IB.prod IG) IG p u) :
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- If `u` is in `W^{1,p}_loc(P, G)`, then so is `Φ_u(x) = x · u(x)` in `W^{1,p}_loc(P, P)`. Only
+`C¹` structures are used. -/
+theorem IsSobolevMap.gaugeMap [IsManifold IB 1 B] [ContMDiffMul IG 1 G]
+    [ContMDiffFiberBundle 1 G P IB IG] {p : ℝ≥0∞} (hu : IsSobolevMap (IB.prod IG) IG p u) :
     IsSobolevMap (IB.prod IG) (IB.prod IG) p (gaugeMap u) := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   rw [gaugeMap_def]
   exact (isSobolevMap_id.prodMk hu).contMDiff_comp (contMDiff_op_smul (n := 1)) le_rfl
 
@@ -319,7 +315,6 @@ theorem ae_apply_eq_of_ae_pullbackAlong_gaugeMap_eq (hA : IsConnectionForm A)
       Du x v = mulInvariantVectorField (I := IG) (G := G)
         (HSub.hSub (α := GroupLieAlgebra IG G) (β := GroupLieAlgebra IG G) (A' x ![v])
           (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (A.val x ![v]))) (u x) := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   have hc : Continuous (gaugeMap u) := by
     rw [gaugeMap_def]
     exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := 1)).continuous.comp
@@ -349,7 +344,6 @@ theorem mdifferentiable_and_mpullback_gaugeMap_eq (hA : IsConnectionForm A) (hu 
       RoughForm.pullbackAlong (gaugeMap u) DΦ A.val x = A'.val x) :
     MDifferentiable (IB.prod IG) IG u ∧
       TauCeti.mpullback (F := EG) (IB.prod IG) (IB.prod IG) (gaugeMap u) A.val = A'.val := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   have hae : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       Du x = gaugeEquationMap A A'.val x (u x) := by
     filter_upwards [hA.ae_apply_eq_of_ae_pullbackAlong_gaugeMap_eq hu hDu hDΦ h] with x hx
@@ -406,7 +400,6 @@ theorem mem_gaugeGroup_of_isSobolevMap (hA : IsConnectionForm A)
     (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       RoughForm.pullbackAlong (gaugeMap u) DΦ A.val x = A'.val x) :
     u ∈ gaugeGroup G P IB IG := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivMap
   exact hA.mem_gaugeGroup_of_hasWeakMFDerivMap hu.continuous hequiv hDu hDΦ h
 
@@ -420,7 +413,6 @@ theorem mem_orbit_of_isSobolevMap (hA : IsConnectionForm A)
     (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       RoughForm.pullbackAlong (gaugeMap u) DΦ A.val x = A'.val x) :
     A' ∈ MulAction.orbit (gaugeGroup G P IB IG) A := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivMap
   exact hA.mem_orbit_of_hasWeakMFDerivMap hu.continuous hequiv hDu hDΦ h
 
@@ -461,7 +453,6 @@ theorem flatModuli_mk_eq_mk_of_isSobolevMap [SecondCountableTopology (ManifoldTo
     (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       RoughForm.pullbackAlong (gaugeMap u) DΦ A.val.val x = A'.val.val x) :
     (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' := by
-  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivMap
   exact flatModuli_mk_eq_mk_of_hasWeakMFDerivMap hu.continuous hequiv hDu hDΦ h
 
