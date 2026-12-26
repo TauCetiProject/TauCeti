@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff.Tensor
 
 /-!
 # The Leibniz rule for a cocycle class
@@ -19,6 +20,8 @@ of `D` is a graded derivation of `μ` on external products, with the Koszul sign
 
 * `TauCeti.FunctorCocycle.externalProduct_comp_extClass`: the Leibniz rule for the class of a
   cocycle.
+* `TauCeti.FunctorCocycle.uliftCoeffTensorIso_inv_app_comp_whiskerRight_component`: raising the
+  coefficients preserves the compatibility of a cocycle with a product.
 
 ## Provenance
 
@@ -33,19 +36,58 @@ public section
 
 open CategoryTheory Abelian Limits TauCeti.Abelian
 
-universe t w v u
+universe t w w' v u
 
 namespace TauCeti.FunctorCocycle
 
-variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+variable {C : Type u} [Category.{v} C]
 
 local notation "T" => objectwiseTensor C
+
+/-- **Raising coefficients preserves the Leibniz rule of a cocycle.** If
+`μ ≫ D = (D ⊗ Λ + σ ⊗ D) ≫ μ` at a morphism `f`, as in the hypothesis of
+`externalProduct_comp_extClass`, then the same holds for the raised cocycle, product and
+endomorphism. -/
+theorem uliftCoeffTensorIso_inv_app_comp_whiskerRight_component
+    {Λ : C ⥤ AddCommGrpCat.{w}} (D : FunctorCocycle Λ Λ) (μ : ((T).obj Λ).obj Λ ⟶ Λ) (σ : Λ ⟶ Λ)
+    {c d : C} (f : c ⟶ d)
+    (hD : μ.app c ≫ D.component f = (D.tensor D).component f ≫
+      (biprod.fst ≫ μ + biprod.snd ≫ ((T).map σ).app Λ ≫ μ).app d) :
+    ((Functor.uliftCoeffTensorIso.{w'} Λ Λ).inv ≫ (Functor.uliftCoeff.{w'} C).map μ).app c ≫
+        (D.whiskerRight AddCommGrpCat.uliftFunctor.{w'}).component f =
+      ((D.whiskerRight AddCommGrpCat.uliftFunctor.{w'}).tensor
+          (D.whiskerRight AddCommGrpCat.uliftFunctor.{w'})).component f ≫
+        (biprod.fst ≫ (Functor.uliftCoeffTensorIso.{w'} Λ Λ).inv ≫
+            (Functor.uliftCoeff.{w'} C).map μ +
+          biprod.snd ≫ ((T).map ((Functor.uliftCoeff.{w'} C).map σ)).app
+              ((Functor.uliftCoeff.{w'} C).obj Λ) ≫
+            (Functor.uliftCoeffTensorIso.{w'} Λ Λ).inv ≫
+              (Functor.uliftCoeff.{w'} C).map μ).app d := by
+  -- read the raised cocycle on `(Functor.uliftCoeff C).obj Λ`, which is `Λ ⋙ uliftFunctor` by
+  -- definition, so that the lemmas on `tensor` apply to the projections in the statement
+  let D' : FunctorCocycle ((Functor.uliftCoeff.{w'} C).obj Λ) ((Functor.uliftCoeff.{w'} C).obj Λ) :=
+    D.whiskerRight AddCommGrpCat.uliftFunctor.{w'}
+  have hD' : D'.component f = AddCommGrpCat.uliftFunctor.{w'}.map (D.component f) :=
+    D.whiskerRight_component _ f
+  change _ ≫ D'.component f = (D'.tensor D').component f ≫ _
+  simp only [NatTrans.app_add, NatTrans.comp_app, Preadditive.comp_add,
+    FunctorCocycle.tensor_component_comp_fst_assoc,
+    FunctorCocycle.tensor_component_comp_snd_assoc] at hD ⊢
+  have hσ := congrArg (fun g ↦ NatTrans.app g d)
+    (Functor.uliftCoeffTensorIso_inv_naturality.{w'} σ (𝟙 Λ))
+  simp only [CategoryTheory.Functor.map_id, NatTrans.comp_app, Category.id_comp] at hσ
+  rw [Category.assoc, reassoc_of% hσ]
+  simp only [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app, hD', ← Functor.map_comp,
+    hD, Functor.map_add, Preadditive.comp_add]
+  simp only [Functor.map_comp, Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom_assoc]
+  -- `((Functor.uliftCoeff C).obj Λ).map f` is `uliftFunctor.map (Λ.map f)`
+  rfl
 
 /-- **Leibniz rule for the class of a cocycle.** Let `D` be a 1-cocycle on `Λ`, `μ` a product
 on `Λ` and `σ` an endomorphism of `Λ` with `μ ≫ D = (D ⊗ Λ + σ ⊗ D) ≫ μ` objectwise. Then the
 class `κ` of `D` is a graded derivation of `μ` on external products:
 `(x ∧ y) κ = (-1)^a (x σ) ∧ (y κ) + (x κ) ∧ y` for `x` of degree `a`. -/
-theorem externalProduct_comp_extClass
+theorem externalProduct_comp_extClass [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {Λ : C ⥤ AddCommGrpCat.{w}} [Λ.HasFlatValues] (D : FunctorCocycle Λ Λ)
     (μ : ((T).obj Λ).obj Λ ⟶ Λ) (σ : Λ ⟶ Λ)
     (hD : ∀ {c d : C} (f : c ⟶ d), μ.app c ≫ D.component f =

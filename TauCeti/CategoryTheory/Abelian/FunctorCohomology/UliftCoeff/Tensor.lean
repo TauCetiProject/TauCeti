@@ -26,6 +26,8 @@ product of the raised classes along the raised pairing.
   `CategoryTheory.Functor.whiskerLeft_uliftCoeffTensorIso_inv`: its restriction along a functor.
 * `CategoryTheory.Functor.uliftCoeffTensorIso_inv_naturality`,
   `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom`: naturality of its inverse.
+* `CategoryTheory.Functor.uliftCoeffTensorIso_inv_comp_map_comp_map`: raising preserves
+  compatibility of pairings with morphisms.
 * `CategoryTheory.Abelian.Ext.mapExactFunctor_uliftCoeff_externalProduct`: raising commutes with
   external products.
 -/
@@ -149,6 +151,19 @@ theorem uliftCoeffTensorIso_inv_naturality {M M' G G' : C ⥤ AddCommGrpCat.{s}}
       obtain ⟨y⟩ := y
       -- both sides send `x ⊗ y` to `ULift.up (f x ⊗ g y)`
       rfl
+
+/-- Raising coefficients preserves compatibility of pairings with morphisms: if `f`, `g` and `k`
+intertwine the pairings `μ` and `μ'`, then the raised morphisms intertwine the raised pairings. -/
+theorem uliftCoeffTensorIso_inv_comp_map_comp_map {M M' G G' K K' : C ⥤ AddCommGrpCat.{s}}
+    {f : M ⟶ M'} {g : G ⟶ G'} {k : K ⟶ K'} {μ : ((T).obj M).obj G ⟶ K}
+    {μ' : ((T).obj M').obj G' ⟶ K'}
+    (h : μ ≫ k = ((T).map f).app G ≫ ((T).obj M').map g ≫ μ') :
+    ((uliftCoeffTensorIso.{w} M G).inv ≫ (uliftCoeff.{w} C).map μ) ≫ (uliftCoeff.{w} C).map k =
+      ((T).map ((uliftCoeff.{w} C).map f)).app ((uliftCoeff.{w} C).obj G) ≫
+        ((T).obj ((uliftCoeff.{w} C).obj M')).map ((uliftCoeff.{w} C).map g) ≫
+          (uliftCoeffTensorIso.{w} M' G').inv ≫ (uliftCoeff.{w} C).map μ' := by
+  rw [uliftCoeffTensorIso_inv_naturality_assoc, Category.assoc, ← Functor.map_comp, h,
+    ← Category.assoc, Functor.map_comp]
 
 /-- Raising coefficients commutes with tensor products of morphisms between evaluations. -/
 @[reassoc]

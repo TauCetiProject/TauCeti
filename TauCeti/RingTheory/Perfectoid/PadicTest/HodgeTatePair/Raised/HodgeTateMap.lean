@@ -191,25 +191,12 @@ theorem raisedHodgeTateMap_mapExactFunctor
         (x.mapExactFunctor.{t, t'} (Functor.uliftCoeff.{s, u} _)) =
       TotalExt.map.{w, w'} (Functor.uliftCoeff.{s, u} _)
         (hodgeTateMap.{t, w} ψ toSqZero N h q x) := by
-  have key : TotalExt.map.{w, w'} (Functor.uliftCoeff.{s, u} _)
-      (TotalExt.map.{t, w} ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (toHodgePair p R ψ))
-        (DirectSum.of _ q x)) =
-      TotalExt.map.{t', w'}
-        ((Functor.whiskeringLeft _ _ AddCommGrpCat.{max u s}).obj (toHodgePair p R ψ))
-        (DirectSum.of _ q (x.mapExactFunctor (Functor.uliftCoeff.{s, u} _))) := by
-    rw [TotalExt.map_map, ← TotalExt.map_of, TotalExt.map_map]
-    -- both composites send `F` to `toHodgePair p R ψ ⋙ F ⋙ AddCommGrpCat.uliftFunctor`
-    rfl
-  rw [raisedHodgeTateMap, hodgeTateMap_apply, contractionPow_def,
-    Functor.weightedExtComparison_apply,
-    Functor.totalExtComparison_apply,
-    Functor.totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_comp,
-    TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_pow,
-    map_totalExtClass_contractionCocycle, key]
-  simp only [TotalExt.map_of]
-  -- `(whiskeringLeft _ _ _).obj φ` of a raised functor `F ⋙ AddCommGrpCat.uliftFunctor` and the
-  -- raised `φ ⋙ F` are both `φ ⋙ F ⋙ AddCommGrpCat.uliftFunctor`
-  rfl
+  rw [raisedHodgeTateMap, hodgeTateMap_def, raisedContractionCocycle,
+    ← FunctorCocycle.mapExactFunctor_extClass_whiskeringRight]
+  exact Functor.weightedExtComparison_mapExactFunctor_whiskeringRight
+    (N := TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N) (toHodgePair p R ψ)
+    (toHodgePairExteriorHom p R ψ) (contractionCocycle p R).extClass (exteriorProj p R)
+    AddCommGrpCat.uliftFunctor.{s, u} (Functor.whiskerRight toSqZero N) h q x
 
 /-- **`k`-linearity of the raised Hodge–Tate map.** Pushing a Hodge class forward by the raised
 scalar multiplication by `a : k` on exterior forms corresponds under `raisedHodgeTateMap` to the

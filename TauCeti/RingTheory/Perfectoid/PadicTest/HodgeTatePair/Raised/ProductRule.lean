@@ -88,9 +88,8 @@ theorem raisedWedgePairing_comp_raisedExteriorProj :
     raisedWedgePairing.{s, u} p R ≫ raisedExteriorProj.{s, u} p R =
       ((T).map (raisedExteriorProj.{s, u} p R)).app (raisedExteriorAlg.{s, u} p R) ≫
         ((T).obj (raisedGenericAddCommGrp.{s, u} p R)).map (raisedExteriorProj.{s, u} p R) ≫
-          raisedGenericMulPairing.{s, u} p R := by
-  rw [Functor.uliftCoeffTensorIso_inv_naturality_assoc, raisedWedgePairing, Category.assoc,
-    ← Functor.map_comp, wedgePairing_comp_exteriorProj, ← Category.assoc, Functor.map_comp]
+          raisedGenericMulPairing.{s, u} p R :=
+  Functor.uliftCoeffTensorIso_inv_comp_map_comp_map wedgePairing_comp_exteriorProj
 
 /-- The raised grade involution fixes the projection to the generic ring. -/
 theorem raisedGradeInvolution_comp_raisedExteriorProj :
@@ -107,21 +106,9 @@ theorem raisedWedgePairing_app_comp_raisedContractionCocycle_component {P Q : Ho
           (raisedContractionCocycle.{s, u} p R)).component f ≫
         (biprod.fst ≫ raisedWedgePairing.{s, u} p R + biprod.snd ≫
           ((T).map (raisedGradeInvolution.{s, u} p R)).app (raisedExteriorAlg.{s, u} p R) ≫
-            raisedWedgePairing.{s, u} p R).app Q := by
-  have h := wedgePairing_app_comp_contractionCocycle_component (p := p) (R := R) f
-  simp only [NatTrans.app_add, NatTrans.comp_app, Preadditive.comp_add,
-    FunctorCocycle.tensor_component_comp_fst_assoc,
-    FunctorCocycle.tensor_component_comp_snd_assoc] at h ⊢
-  have hσ := congrArg (fun g ↦ NatTrans.app g Q)
-    (Functor.uliftCoeffTensorIso_inv_naturality.{s} (gradeInvolution p R) (𝟙 (exteriorAlg p R)))
-  simp only [CategoryTheory.Functor.map_id, NatTrans.comp_app, Category.id_comp] at hσ
-  rw [Category.assoc, reassoc_of% hσ]
-  simp only [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app,
-    FunctorCocycle.whiskerRight_component, ← Functor.map_comp, h, Functor.map_add,
-    Preadditive.comp_add]
-  simp only [Functor.map_comp, Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom_assoc]
-  -- `(raisedExteriorAlg p R).map f` is `uliftFunctor.map ((exteriorAlg p R).map f)`
-  rfl
+            raisedWedgePairing.{s, u} p R).app Q :=
+  FunctorCocycle.uliftCoeffTensorIso_inv_app_comp_whiskerRight_component _ _ _ f
+    (wedgePairing_app_comp_contractionCocycle_component f)
 
 /-- The raised grade involution anticommutes with the raised contraction class (the raised
 `mk₀_gradeInvolution_comp_totalExtClass`). -/
@@ -173,23 +160,12 @@ theorem whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom :
         ((T).obj (raisedExteriorAlg.{s, u} p R)).map
           ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ)) ≫
         raisedWedgePairing.{s, u} p R := by
-  have h : (Functor.uliftCoeff.{s, u} _).map
-        ((toHodgePair p R ψ).whiskerLeft TauCeti.CommAlgCat.HodgePair.exteriorMulPairing) ≫
-          (Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ) =
-      (Functor.uliftCoeff.{s, u} _).map (((T).map (toHodgePairExteriorHom p R ψ)).app _ ≫
-        ((T).obj (exteriorAlg p R)).map (toHodgePairExteriorHom p R ψ)) ≫
-          (Functor.uliftCoeff.{s, u} _).map (wedgePairing p R) := by
-    rw [← Functor.map_comp, ← Functor.map_comp,
-      whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom]
-    -- `Category.assoc` is applied as a term: the middle objects `toHodgePair ⋙ (⋀ ⊗ ⋀)` and
-    -- `(toHodgePair ⋙ ⋀) ⊗ (toHodgePair ⋙ ⋀)` agree by `objectwiseTensor.comp_obj_obj`, which
-    -- holds by `rfl` but is not unfolded by `rw`
-    exact congrArg _ (Category.assoc _ _ _).symm
-  rw [raisedWedgePairing, Functor.uliftCoeffTensorIso_inv_naturality_assoc,
-    TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing, Functor.whiskerLeft_comp,
+  rw [TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing, Functor.whiskerLeft_comp,
     Functor.whiskerLeft_uliftCoeffTensorIso_inv, ← Functor.uliftCoeff_map_whiskerLeft]
-  -- `Category.assoc` is again applied as a term, because of `objectwiseTensor.comp_obj_obj`
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h)
+  -- `toHodgePair ⋙ (⋀ ⊗ ⋀)` and `(toHodgePair ⋙ ⋀) ⊗ (toHodgePair ⋙ ⋀)` agree by
+  -- `objectwiseTensor.comp_obj_obj`, which holds by `rfl`
+  exact Functor.uliftCoeffTensorIso_inv_comp_map_comp_map
+    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ)
 
 /-- **Product rule for the raised Hodge–Tate map.** For classes `x`, `y` of degrees `q`, `q'` with
 coefficient functors `N`, `N'` valued in `AddCommGrpCat.{max u s}`, the raised Hodge–Tate map sends
