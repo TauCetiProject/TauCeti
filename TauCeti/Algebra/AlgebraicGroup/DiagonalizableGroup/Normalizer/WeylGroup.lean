@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Finite
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
@@ -308,22 +309,8 @@ automorphism of the character group induced by `g`. Thus the normalizer acts on 
 of `D(X)` through the contragredient `ψ ↦ ψ ∘ w⁻¹` of its action on characters. -/
 theorem conjCocharacter_cocharacter (g : normalizerPoints π hπ) (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).conjCocharacter g =
-      π.cocharacter (ψ.comp (normalizerCharacterHom π hπ g⁻¹).toMonoidHom) := by
-  have hg := normalizerCharacterHom_comp π hπ g⁻¹
-  rw [Subgroup.coe_inv, inv_inv] at hg
-  ext x : 1
-  rw [conjCocharacter_apply]
-  have hx := AlgHom.congr_fun hg x
-  simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom] at hx
-  apply EquivLike.injective (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ)
-  have h₁ := BialgHom.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter π ψ)
-    (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R)) x)
-  have h₂ := BialgHom.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter π
-    (ψ.comp (normalizerCharacterHom π hπ g⁻¹).toMonoidHom)) x
-  simp only [comp_apply] at h₁ h₂
-  exact h₁.trans ((congrArg _ hx).trans
-    ((MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom ψ
-      (normalizerCharacterHom π hπ g⁻¹).toMonoidHom (π x)).trans h₂.symm))
+      π.cocharacter (ψ.comp (normalizerCharacterHom π hπ g⁻¹).toMonoidHom) :=
+  (conjugatesBy_normalizerCharacterHom hπ g).conjCocharacter_cocharacter ψ
 
 /-- The normalizer carries the parabolic subgroup `P(λ)` of a cocharacter `λ` of `D(X)` to the
 parabolic subgroup of its Weyl translate. -/
