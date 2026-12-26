@@ -111,42 +111,38 @@ open Matrix
 variable {R : Type*} [CommRing R] {I : Ideal R} {q : Rˣ} {m n l : Type*}
 
 /-- All coefficients of each matrix entry belong to the ideal. -/
-def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := ∀ i j, E i j ∈ coeffIdeal I
+def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop :=
+  E ∈ ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix
 
 variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 
-theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
-  simp only [CoeffsIn, mem_coeffIdeal_iff]
+/-- Membership in the matrix submodule is entrywise by definition. -/
+theorem coeffsIn_iff_mem_coeffIdeal : CoeffsIn I E ↔ ∀ i j, E i j ∈ coeffIdeal I :=
+  Iff.rfl
 
-theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) := by
-  intro i j
-  rw [Matrix.smul_apply]
-  exact ((coeffIdeal (Γ := ℤ) I).restrictScalars R).smul_mem c (h i j)
+theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
+  simp only [coeffsIn_iff_mem_coeffIdeal, mem_coeffIdeal_iff]
+
+theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) :=
+  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.smul_mem c h
 
 theorem CoeffsIn.mono {J : Ideal R} (h : CoeffsIn I E) (hIJ : I ≤ J) : CoeffsIn J E :=
-  fun i j ↦ coeffIdeal_mono hIJ (h i j)
+  coeffsIn_iff_mem_coeffIdeal.mpr fun i j ↦
+    coeffIdeal_mono hIJ (coeffsIn_iff_mem_coeffIdeal.mp h i j)
 
-@[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) := by
-  intro i j
-  rw [Matrix.zero_apply]
-  exact (coeffIdeal (Γ := ℤ) I).zero_mem
+@[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
+  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.zero_mem
 
-theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) := by
-  intro i j
-  rw [Matrix.neg_apply]
-  exact (coeffIdeal (Γ := ℤ) I).neg_mem (h i j)
+theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) :=
+  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.neg_mem h
 
 theorem CoeffsIn.add {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
-    CoeffsIn I (E + Y) := by
-  intro i j
-  rw [Matrix.add_apply]
-  exact (coeffIdeal (Γ := ℤ) I).add_mem (h i j) (g i j)
+    CoeffsIn I (E + Y) :=
+  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.add_mem h g
 
 theorem CoeffsIn.sub {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
-    CoeffsIn I (E - Y) := by
-  intro i j
-  rw [Matrix.sub_apply]
-  exact (coeffIdeal (Γ := ℤ) I).sub_mem (h i j) (g i j)
+    CoeffsIn I (E - Y) :=
+  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.sub_mem h g
 
 theorem CoeffsIn.matrixConstantCoeff_mem (h : CoeffsIn I E) (i : m) (j : n) :
     matrixConstantCoeff E i j ∈ I := by
@@ -155,38 +151,43 @@ theorem CoeffsIn.matrixConstantCoeff_mem (h : CoeffsIn I E) (i : m) (j : n) :
 
 @[simp] theorem coeffsIn_map_C_iff {U : Matrix m n R} :
     CoeffsIn I (U.map (C (Γ := ℤ))) ↔ ∀ i j, U i j ∈ I := by
-  simp only [CoeffsIn, Matrix.map_apply, C_apply, single_mem_coeffIdeal_iff]
+  simp only [coeffsIn_iff_mem_coeffIdeal, Matrix.map_apply, C_apply, single_mem_coeffIdeal_iff]
 
 theorem CoeffsIn.map_C_matrixConstantCoeff (h : CoeffsIn I E) :
     CoeffsIn I ((matrixConstantCoeff E).map C) :=
   coeffsIn_map_C_iff.mpr h.matrixConstantCoeff_mem
 
 @[simp] theorem coeffsIn_top (E : Matrix m n R⸨X⸩) : CoeffsIn ⊤ E := by
-  simp [CoeffsIn, coeffIdeal_top]
+  simp [coeffsIn_iff_mem_coeffIdeal, coeffIdeal_top]
 
 @[simp] theorem coeffsIn_bot_iff : CoeffsIn ⊥ E ↔ E = 0 := by
-  simp only [CoeffsIn, coeffIdeal_bot, Ideal.mem_bot, ← Matrix.ext_iff, Matrix.zero_apply]
+  simp only [coeffsIn_iff_mem_coeffIdeal, coeffIdeal_bot, Ideal.mem_bot, ← Matrix.ext_iff,
+    Matrix.zero_apply]
 
 /-- Two matrices with coefficients in a square-zero ideal multiply to zero. -/
 theorem CoeffsIn.mul_eq_zero [Fintype n]
     (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
     E * F = 0 := by
-  exact Matrix.mul_eq_zero_of_mul_eq_bot (coeffIdeal_mul_eq_bot (by rwa [← sq])) h g
+  exact Matrix.mul_eq_zero_of_mul_eq_bot (coeffIdeal_mul_eq_bot (by rwa [← sq]))
+    (coeffsIn_iff_mem_coeffIdeal.mp h) (coeffsIn_iff_mem_coeffIdeal.mp g)
 
 theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
     CoeffsIn I (E * F) := by
-  exact Matrix.mul_apply_mem_right h F
+  apply coeffsIn_iff_mem_coeffIdeal.mpr
+  exact Matrix.mul_apply_mem_right (coeffsIn_iff_mem_coeffIdeal.mp h) F
 
 theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
     CoeffsIn I (E * F) := by
-  exact Matrix.mul_apply_mem_left h E
+  apply coeffsIn_iff_mem_coeffIdeal.mpr
+  exact Matrix.mul_apply_mem_left (coeffsIn_iff_mem_coeffIdeal.mp h) E
 
 section
 variable [Fintype n] [DecidableEq n] {A G : Matrix n n R⸨X⸩}
 
 /-- A Laurent matrix with coefficients in a nilpotent ideal is nilpotent. -/
 theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
-  exact Matrix.isNilpotent_of_forall_apply_mem (coeffIdeal_isNilpotent hI) ha
+  exact Matrix.isNilpotent_of_forall_apply_mem (coeffIdeal_isNilpotent hI)
+    (coeffsIn_iff_mem_coeffIdeal.mp ha)
 
 /-- Adding a matrix with coefficients in a nilpotent ideal preserves and reflects invertibility. -/
 theorem CoeffsIn.isUnit_add_iff (ha : CoeffsIn I A) (hI : IsNilpotent I) :
