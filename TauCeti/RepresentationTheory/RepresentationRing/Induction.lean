@@ -43,11 +43,11 @@ formed by the two character homomorphisms, induction on `R(S)` and `Subgroup.ind
 ## Implementation notes
 
 `TauCeti.repRingInd` and `TauCeti.repRingCharacter_repRingInd` leave the field and the group in
-independent universes, exactly as `TauCeti.repRingRes` does. `TauCeti.repRingInd_mul_repRingRes`
-and `TauCeti.repRingIndIdeal` do not: both are stated with `G` in the universe of `k`. That is a
-restriction of the current proof route rather than of the statements — it is inherited from
-`TauCeti.indFDRepProjection`, which is built from the `Rep`-level `TauCeti.indProjection`, and the
-same caveat is recorded there.
+independent universes, exactly as `TauCeti.repRingRes` does. `TauCeti.repRingInd_mul_repRingRes`,
+`TauCeti.repRingInd_bot_one_mul` and `TauCeti.repRingIndIdeal` do not: they are stated with `G` in
+the universe of `k`. That is a restriction of the current proof route rather than of the
+statements — it is inherited from `TauCeti.indFDRepProjection`, which is built from the `Rep`-level
+`TauCeti.indProjection`, and the same caveat is recorded there.
 
 ## Main definitions
 
@@ -62,6 +62,7 @@ same caveat is recorded there.
   induced representation.
 * `TauCeti.repRingInd_mul_repRingRes`: **the projection formula on the representation ring**,
   `Ind (x · Res y) = (Ind x) · y`; induction is a homomorphism of `R(G)`-modules.
+* `TauCeti.repRingInd_bot_one_mul`: `[k[G]] · x = dim(x) [k[G]]` for a finite group `G`.
 * `TauCeti.repRingCharacter_repRingInd`: the character of an induced virtual representation is the
   induced class function of its character.
 * `TauCeti.repRingFinrank_repRingInd`: induction multiplies the virtual dimension by the index.
@@ -150,6 +151,15 @@ theorem repRingInd_mul_repRingRes (x : repRing k S) (y : repRing k G) :
   exact DFunLike.congr_fun (SplitK0.hom_ext
     (f := (repRingInd k S).comp (AddMonoidHom.mulRight (repRingRes k S.subtype y)))
     (g := (AddMonoidHom.mulRight y).comp (repRingInd k S)) fun A => hA A y) x
+
+/-- **The regular representation absorbs dimensions**: `[k[G]] · x = dim(x) [k[G]]`, where
+`[k[G]]` is the class induced from the trivial representation of the trivial subgroup. -/
+theorem repRingInd_bot_one_mul [Finite G] (x : repRing k G) :
+    repRingInd k (⊥ : Subgroup G) 1 * x =
+      repRingFinrank k G x • repRingInd k (⊥ : Subgroup G) 1 := by
+  have h : repRingRes k (⊥ : Subgroup G).subtype x = (repRingFinrank k G x : repRing k _) :=
+    repRingFinrank_bijective.injective (by simp)
+  rw [← repRingInd_mul_repRingRes, h, one_mul, ← zsmul_one, map_zsmul]
 
 /-- **The image of induction is an ideal of the representation ring** of the ambient group, by the
 projection formula. This is the object the Artin and Brauer induction theorems are statements

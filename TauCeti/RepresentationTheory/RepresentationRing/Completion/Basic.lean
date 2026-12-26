@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.RepresentationRing.AugmentationIdeal
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import Mathlib.RingTheory.AdicCompletion.Topology
+import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
 # The completed representation ring
@@ -39,10 +41,15 @@ not compact, because of the factor `ℤ`.
 
 ## Main results
 
-* `TauCeti.completedRepRingAugmentationIdeal_eq_map`: `C_G = I_G · R(G)^`.
+* `TauCeti.completedRepRingAugmentationIdeal_eq_map`: `C_G = I_G · R(G)^` if `G` is finite of order
+  invertible in `k`. More generally `TauCeti.completedRepRingAugmentationIdeal_eq_map_of_fg` proves
+  this if `I_G` is finitely generated.
 * `TauCeti.mem_completedRepRingAugmentationIdeal_iff_forall`: `C_G` is the limit of the
   `I_G / I_G ^ n`.
-* `TauCeti.compactSpace_completedRepRingAugmentationIdeal`: `C_G` is compact.
+* `TauCeti.compactSpace_completedRepRingAugmentationIdeal`: `C_G` is compact if `G` is finite of
+  order invertible in `k`.
+* `TauCeti.evalₐ_completedRepRingRes`: restriction reduces modulo `I_G ^ n` to restriction of
+  representations.
 * `TauCeti.continuous_completedRepRingRes`: restriction is continuous.
 
 ## References
@@ -124,7 +131,7 @@ theorem completedRepRingFinrank_eq_zero_iff {x : completedRepRing k G} :
   have h : Function.Injective (Ideal.Quotient.lift (repRingAugmentationIdeal k G)
       (repRingFinrank k G) fun _ ↦ mem_repRingAugmentationIdeal_iff.1) :=
     RingHom.lift_injective_of_ker_le_ideal _ _ fun _ ↦ mem_repRingAugmentationIdeal_iff.2
-  exact map_eq_zero_iff _ h
+  rw [completedRepRingFinrank, RingHom.comp_apply, RingHom.coe_coe, map_eq_zero_iff _ h]
 
 /-- **The completed augmentation ideal is the inverse limit of the `I_G / I_G ^ n`.** -/
 theorem mem_completedRepRingAugmentationIdeal_iff_forall {x : completedRepRing k G} :
@@ -177,29 +184,19 @@ variable (k G) in
 dimension and the completed augmentation ideal, as topological groups. It sends `x` to
 `(dim x, x - dim x)`. -/
 def completedRepRingEquivProd :
-    completedRepRing k G ≃ₜ+ ℤ × completedRepRingAugmentationIdeal k G where
-  toFun x := (completedRepRingFinrank k G x,
-    ⟨x - (completedRepRingFinrank k G x : completedRepRing k G), by simp⟩)
-  invFun p := (p.1 : completedRepRing k G) + (p.2 : completedRepRing k G)
-  left_inv x := add_sub_cancel _ x
-  right_inv p := by
-    have h := mem_completedRepRingAugmentationIdeal_iff.1 p.2.property
-    ext <;> simp [h]
-  map_add' x y := by
-    ext
-    · simp
-    · simp only [map_add, Int.cast_add, Prod.snd_add, Submodule.coe_add]
-      exact add_sub_add_comm _ _ _ _
-  continuous_toFun := by
-    have h : Continuous fun x : completedRepRing k G ↦
-        (completedRepRingFinrank k G x : completedRepRing k G) :=
-      continuous_of_discreteTopology.comp continuous_completedRepRingFinrank
-    exact continuous_completedRepRingFinrank.prodMk ((continuous_id.sub h).subtype_mk _)
-  continuous_invFun := by
-    have h : Continuous fun p : ℤ × completedRepRingAugmentationIdeal k G ↦
-        (p.1 : completedRepRing k G) :=
-      continuous_of_discreteTopology.comp continuous_fst
-    exact h.add (continuous_subtypeVal.comp continuous_snd)
+    completedRepRing k G ≃ₜ+ ℤ × completedRepRingAugmentationIdeal k G :=
+  let f₁ : completedRepRing k G →L[ℤ] ℤ :=
+    ⟨(completedRepRingFinrank k G).toAddMonoidHom.toIntLinearMap,
+      continuous_completedRepRingFinrank⟩
+  let f₂ : ℤ →L[ℤ] completedRepRing k G :=
+    ⟨(Int.castAddHom _).toIntLinearMap, continuous_of_discreteTopology⟩
+  have h : Function.RightInverse f₂ f₁ := fun n ↦ by simp [f₁, f₂]
+  have hker : f₁.ker = (completedRepRingAugmentationIdeal k G).restrictScalars ℤ := by
+    ext x
+    rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_completedRepRingAugmentationIdeal_iff]
+    simp [f₁]
+  ((ContinuousLinearEquiv.equivOfRightInverse f₁ f₂ h).trans
+    ((ContinuousLinearEquiv.refl ℤ ℤ).prodCongr (.ofEq _ _ hker))).toContinuousAddEquiv
 
 /-- The first component of the splitting is the virtual dimension. -/
 @[simp]
@@ -228,17 +225,40 @@ section Restriction
 variable {k : Type u} [Field k] {G : Type v} {H : Type v'} {K : Type v''} [Monoid G] [Monoid H]
   [Monoid K]
 
+private theorem repRingAugmentationIdeal_le_comap_toIntAlgHom (φ : G →* H) :
+    repRingAugmentationIdeal k H ≤
+      (repRingAugmentationIdeal k G).comap (repRingRes k φ).toIntAlgHom := fun x hx ↦ by
+  simpa using hx
+
 variable (k) in
 /-- **Restriction of completed representation rings** along a monoid homomorphism `φ : G →* H`. -/
 def completedRepRingRes (φ : G →* H) : completedRepRing k H →+* completedRepRing k G :=
-  (mapₐ (repRingRes k φ).toIntAlgHom
-    (comap_repRingRes_repRingAugmentationIdeal φ).ge : _ →ₐ[ℤ] completedRepRing k G)
+  (mapₐ (repRingRes k φ).toIntAlgHom (repRingAugmentationIdeal_le_comap_toIntAlgHom φ) :
+    _ →ₐ[ℤ] completedRepRing k G)
+
+private theorem completedRepRingRes_apply (φ : G →* H) (x : completedRepRing k H) :
+    completedRepRingRes k φ x = mapₐ (repRingRes k φ).toIntAlgHom
+      (repRingAugmentationIdeal_le_comap_toIntAlgHom φ) x :=
+  rfl
+
+/-- **Restriction modulo `I_G ^ n`**: it is the map `R(H) / I_H ^ n → R(G) / I_G ^ n` induced by
+restriction of representations. -/
+@[simp]
+theorem evalₐ_completedRepRingRes (φ : G →* H) (n : ℕ) (x : completedRepRing k H) :
+    evalₐ (repRingAugmentationIdeal k G) n (completedRepRingRes k φ x) =
+      Ideal.quotientMap (repRingAugmentationIdeal k G ^ n) (repRingRes k φ)
+        ((Ideal.pow_right_mono (comap_repRingRes_repRingAugmentationIdeal φ).ge n).trans
+          (Ideal.le_comap_pow _ n))
+        (evalₐ (repRingAugmentationIdeal k H) n x) := by
+  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ (repRingAugmentationIdeal k H) n x)
+  rw [completedRepRingRes_apply, evalₐ_mapₐ, ← hr]
+  simp
 
 /-- Restriction on the completion extends restriction of representations. -/
 @[simp]
 theorem completedRepRingRes_of (φ : G →* H) (x : repRing k H) :
-    completedRepRingRes k φ (of _ _ x) = of _ _ (repRingRes k φ x) :=
-  mapₐ_of _ _ x
+    completedRepRingRes k φ (of _ _ x) = of _ _ (repRingRes k φ x) := by
+  rw [completedRepRingRes_apply, mapₐ_of, RingHom.toIntAlgHom_apply]
 
 /-- Restriction along the identity is the identity. -/
 @[simp]
@@ -246,16 +266,18 @@ theorem completedRepRingRes_id :
     completedRepRingRes k (MonoidHom.id G) = RingHom.id (completedRepRing k G) := by
   ext x : 1
   have h : repRingAugmentationIdeal k G ≤
-      (repRingAugmentationIdeal k G).comap (AlgHom.id ℤ (repRing k G)) := fun _ hx ↦ hx
-  exact (mapₐ_congr (hf₂ := h) (fun s ↦ by simp) x).trans (DFunLike.congr_fun (mapₐ_id h) x)
+      (repRingAugmentationIdeal k G).comap (AlgHom.id ℤ (repRing k G)) := (Ideal.comap_id _).ge
+  rw [completedRepRingRes_apply, mapₐ_congr (hf₂ := h) (fun s ↦ by simp), mapₐ_id,
+    AlgHom.id_apply, RingHom.id_apply]
 
 /-- Restriction is contravariantly functorial. -/
+@[simp]
 theorem completedRepRingRes_comp (φ : G →* H) (ψ : H →* K) :
     completedRepRingRes k (ψ.comp φ) =
       (completedRepRingRes k φ).comp (completedRepRingRes k ψ) := by
   ext x : 1
-  refine .trans ?_ (mapₐ_mapₐ _ _ _ _ x).symm
-  exact mapₐ_congr (fun s ↦ by simp [repRingRes_comp]) x
+  simp only [RingHom.comp_apply, completedRepRingRes_apply, mapₐ_mapₐ]
+  exact mapₐ_congr (fun s ↦ by simp) x
 
 /-- **Restriction preserves the virtual dimension**. -/
 @[simp]
@@ -264,11 +286,11 @@ theorem completedRepRingFinrank_completedRepRingRes (φ : G →* H) (x : complet
   obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ (repRingAugmentationIdeal k H) 1 x)
   rw [completedRepRingFinrank_eq_of_mk_eq hr, ← repRingFinrank_repRingRes φ r]
   refine completedRepRingFinrank_eq_of_mk_eq ?_
-  exact .trans (by rw [← hr]; rfl) (evalₐ_mapₐ _ _ 1 x).symm
+  rw [evalₐ_completedRepRingRes, ← hr, Ideal.quotientMap_mk]
 
 /-- **Restriction is continuous.** -/
 theorem continuous_completedRepRingRes (φ : G →* H) : Continuous (completedRepRingRes k φ) :=
-  continuous_mapₐ _ _
+  (continuous_mapₐ _ _).congr fun x ↦ (completedRepRingRes_apply φ x).symm
 
 variable (k) in
 /-- Restriction of completed augmentation ideals `C_H →+ C_G` along `φ : G →* H`. -/
@@ -302,11 +324,12 @@ theorem completedRepRingAugmentationRes_id :
   simp
 
 /-- Restriction of completed augmentation ideals is contravariantly functorial. -/
+@[simp]
 theorem completedRepRingAugmentationRes_comp (φ : G →* H) (ψ : H →* K) :
     completedRepRingAugmentationRes k (ψ.comp φ) =
       (completedRepRingAugmentationRes k φ).comp (completedRepRingAugmentationRes k ψ) := by
   ext x : 2
-  simp [completedRepRingRes_comp]
+  simp
 
 /-- **The splitting is natural**: restriction is the identity on the virtual dimension. -/
 theorem completedRepRingEquivProd_completedRepRingRes (φ : G →* H) (x : completedRepRing k H) :

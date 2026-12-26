@@ -46,9 +46,6 @@ to identify the kernels of the evaluations on `AdicCompletion I M` with the subm
   `AdicCompletion.isCompact_setOf_forall_evalₐ_mem`: prescribing finitely many values in each of
   these quotients cuts out a compact subset. The quotients themselves may be infinite.
 
-* `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `R ⧸ I` is the
-  inverse limit of the ideals `I / I ^ n`.
-
 ## References
 
 * N. Bourbaki, *Commutative Algebra*, Chapter III, §2, no. 12.
@@ -165,24 +162,6 @@ theorem isCompact_setOf_forall_eval_mem (fg : I.FG)
   ext x
   simp
 
-/-- **The kernel of the projection onto `R ⧸ I` is the inverse limit of the `I / I ^ n`**: an
-element of the completion vanishes modulo `I` if and only if each of its reductions lies in the
-ideal `I / I ^ n` of `R ⧸ I ^ n`. -/
-theorem evalOneₐ_eq_zero_iff_forall {x : AdicCompletion I R} :
-    evalOneₐ I x = 0 ↔ ∀ n, evalₐ I n x ∈ I.map (Ideal.Quotient.mk (I ^ n)) := by
-  refine ⟨fun hx n ↦ ?_, fun h ↦ ?_⟩
-  · obtain rfl | hn := n.eq_zero_or_pos
-    · have : Subsingleton (R ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
-      exact Subsingleton.elim 0 (evalₐ I 0 x) ▸ zero_mem _
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
-    have hr₁ := evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le hn hr.symm)
-    rw [← hr]
-    exact Ideal.mem_map_of_mem _ (Ideal.Quotient.eq_zero_iff_mem.1 (hr₁.symm.trans hx))
-  · have h₁ : I.map (Ideal.Quotient.mk (I ^ 1)) = ⊥ := by
-      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker, pow_one]
-    have h₂ : evalₐ I 1 x = 0 := by simpa [h₁] using h 1
-    rw [← factorₐ_evalₐ_one, h₂, _root_.map_zero]
-
 /-- For a finitely generated ideal `I` of `R`, prescribing a finite set of values in every quotient
 `R ⧸ I ^ n` cuts out a compact subset of `AdicCompletion I R` for its adic topology. The quotients
 themselves may be infinite, in which case `AdicCompletion I R` is not compact. -/
@@ -197,8 +176,7 @@ theorem isCompact_setOf_forall_evalₐ_mem (fg : I.FG) {K : ∀ n : ℕ, Set (R 
     fun n ↦ (hK n).preimage (RingEquiv.injective _).injOn using 1
   ext x
   refine forall_congr' fun n ↦ ?_
-  rw [Set.mem_preimage, ← factor_eval_eq_evalₐ I x (e n).le]
-  -- `Ideal.quotEquivOfEq` is the factor map.
-  rfl
+  rw [Set.mem_preimage, Ideal.quotEquivOfEq_eq_factor, ← Submodule.factor_eq_factor,
+    factor_eval_eq_evalₐ]
 
 end AdicCompletion

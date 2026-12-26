@@ -19,8 +19,8 @@ finite group this file compares the powers of `I_G` with its multiples:
 `|G| · I_G ⊆ I_G ^ 2`.
 
 Indeed `x · [k[G]] = dim(x) [k[G]]` for every virtual representation `x`, by the projection formula
-for the trivial subgroup. So `|G| - [k[G]]` is an element of `I_G`, and if `dim x = 0` then
-`|G| x = (|G| - [k[G]]) x`.
+for the trivial subgroup (`TauCeti.repRingInd_bot_one_mul`). So `|G| - [k[G]]` is an element of
+`I_G`, and if `dim x = 0` then `|G| x = (|G| - [k[G]]) x`.
 
 If `|G|` is invertible in `k`, then `R(G)` is a finitely generated abelian group, and it follows
 that the quotients `I_G / I_G ^ n` are finite. This is the reason why the completion of `I_G` is
@@ -34,7 +34,6 @@ compact, although `R(G)` and its completion, which surject onto `ℤ`, are not.
 
 * `TauCeti.comap_repRingRes_repRingAugmentationIdeal`: restriction pulls the augmentation ideal back
   to the augmentation ideal.
-* `TauCeti.repRingInd_bot_one_mul`: `[k[G]] · x = dim(x) [k[G]]`.
 * `TauCeti.natCard_mul_mem_repRingAugmentationIdeal_sq`: `|G| · I_G ⊆ I_G ^ 2`.
 * `TauCeti.finite_map_mk_repRingAugmentationIdeal_pow`: `I_G / I_G ^ n` is finite if `|G|` is
   invertible in `k`.
@@ -100,15 +99,6 @@ theorem repRingAugmentationIdeal_eq_bot [Subsingleton G] : repRingAugmentationId
 end Monoid
 
 section Group
-
-/-- **The regular representation absorbs dimensions**: `[k[G]] · x = dim(x) [k[G]]`, where
-`[k[G]]` is the class induced from the trivial representation of the trivial subgroup. -/
-theorem repRingInd_bot_one_mul {k G : Type u} [Field k] [Group G] [Finite G] (x : repRing k G) :
-    repRingInd k (⊥ : Subgroup G) 1 * x =
-      repRingFinrank k G x • repRingInd k (⊥ : Subgroup G) 1 := by
-  have h : repRingRes k (⊥ : Subgroup G).subtype x = (repRingFinrank k G x : repRing k _) :=
-    repRingFinrank_bijective.injective (by simp)
-  rw [← repRingInd_mul_repRingRes, h, one_mul, ← zsmul_one, map_zsmul]
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 

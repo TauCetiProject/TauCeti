@@ -152,19 +152,22 @@ theorem subsingleton_limOne_completedRepRingTower :
   have hC := (Tower.subsingleton_limOne_iff _).1
     (subsingleton_limOne_completedRepRingAugmentationTower k φ)
   refine (Tower.subsingleton_limOne_iff _).2 fun b ↦ ?_
-  -- Solve in `C_{Gₙ}` by compactness, and in the constant tower `ℤ` by telescoping.
+  -- Solve in `C_{Gₙ}` by compactness, and in the constant tower `ℤ` by surjectivity.
   obtain ⟨y, hy⟩ := hC fun n ↦ (completedRepRingEquivProd k (G n) (b n)).2
-  let r (n : ℕ) : ℤ := -∑ i ∈ Finset.range n, completedRepRingFinrank k (G i) (b i)
-  have hr (n : ℕ) : (r n : completedRepRing k (G n)) - r (n + 1) =
+  obtain ⟨r, hr⟩ := (Tower.subsingleton_limOne_iff ⟨fun _ ↦ ℤ, fun _ ↦ .id ℤ⟩).1
+    (Tower.subsingleton_limOne_of_surjective _ fun _ ↦ Function.surjective_id)
+    fun n ↦ completedRepRingFinrank k (G n) (b n)
+  have hr' (n : ℕ) : (r n : completedRepRing k (G n)) - r (n + 1) =
       completedRepRingFinrank k (G n) (b n) := by
-    simp [r, Finset.sum_range_succ]
+    rw [← congrFun hr n]
+    simp
   refine ⟨fun n ↦ r n + (y n).val, funext fun n ↦ ?_⟩
   have h := congrArg Subtype.val (congrFun hy n)
   simp only [Tower.shift_apply, AddSubgroupClass.coe_sub,
     coe_completedRepRingAugmentationRes_apply, coe_completedRepRingEquivProd_apply_snd] at h
   simp only [Tower.shift_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_add,
     map_intCast]
-  linear_combination h + hr n
+  linear_combination h + hr' n
 
 end Group
 

@@ -307,12 +307,13 @@ theorem fg_of_le_of_finite_quotient {A R : Type*} [CommRing A] [CommRing R] [Alg
 end Ideal
 
 /-- **Finiteness of `I / I ^ s`.** Let `I` be an ideal of a commutative ring that is finitely
-generated as an abelian group, and suppose that `n I ⊆ I ^ 2` for some integer `n ≠ 0`. Then
-`n ^ s I ⊆ I ^ (s + 1)`, so the image `I / I ^ s` of `I` in `R ⧸ I ^ s` is finite for every `s`.
-The quotient `R ⧸ I` may be infinite. -/
+generated as an abelian group, and suppose that `n I ⊆ I ^ 2` for some natural number `n ≠ 0`. Then
+the image `I / I ^ s` of `I` in `R ⧸ I ^ s` is finite for every `s`. The quotient `R ⧸ I` may be
+infinite. -/
 theorem Ideal.finite_map_mk_pow {R : Type*} [CommRing R] {I : Ideal R} [Module.Finite ℤ I]
     {n : ℕ} (hn : n ≠ 0) (h : ∀ x ∈ I, (n : R) * x ∈ I ^ 2) (s : ℕ) :
     Finite (I.map (Ideal.Quotient.mk (I ^ s))) := by
+  -- `n ^ s I ⊆ I ^ (s + 1)`.
   have key (s : ℕ) : Ideal.span {(n : R)} ^ s * I ≤ I ^ (s + 1) := by
     induction s with
     | zero => simp
