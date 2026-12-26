@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation
 public import TauCeti.Probability.Independence.Conditional
 
@@ -30,9 +31,14 @@ form): the probability of observing the response depends on the covariate only.
 ## Main results
 
 * `TauCeti.measurable_observe`: `observe` is measurable.
+* `TauCeti.cond_map_observe`: conditioning on observation removes the observation map.
 * `TauCeti.isMissingAtRandom_iff`: the defining conditions of missingness at random.
 * `TauCeti.IsMissingAtRandom.integral_ite_eq`: under missingness at random,
   `E[1{R = 1} g(X, Y)] = E[π(X) g(X, Y)]`.
+* `TauCeti.IsMissingAtRandom.toNNReal_smul_integral_cond_eq` and
+  `TauCeti.IsMissingAtRandom.integrable_cond_iff`: transfer integrals and integrability of a
+  function of `(X, Y)` with values in a real normed space from the conditional law given
+  observation to the full law weighted by the propensity.
 * `TauCeti.IsMissingAtRandom.measure_true_eq_setLIntegral`,
   `TauCeti.IsMissingAtRandom.measure_false_eq_setLIntegral`: under missingness at random,
   `Q(R = 1, (X, Y) ∈ A)` and `Q(R = 0, (X, Y) ∈ A)` are the integrals of `π(x)` and of `1 - π(x)`
@@ -63,6 +69,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
+open scoped ProbabilityTheory
 
 namespace TauCeti
 
@@ -96,6 +103,23 @@ theorem measurable_observe : Measurable (observe : Bool × X × ℝ → Bool × 
     measurable_fst (measurableSet_singleton true)
   exact measurable_fst.prodMk ((measurable_fst.comp measurable_snd).prodMk
     (Measurable.ite hS (measurable_snd.comp measurable_snd) measurable_const))
+
+private theorem measurableSet_fst_eq_true :
+    MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
+  measurable_fst (measurableSet_singleton true)
+
+/-- The observed law conditioned on `R = 1` is the full-data law conditioned on `R = 1`: on that
+event `observe` is the identity. -/
+theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
+    (Q.map observe)[|{o | o.1 = true}] = Q[|{w : Bool × X × ℝ | w.1 = true}] := by
+  have hS := measurableSet_fst_eq_true (X := X)
+  have hpre : observe ⁻¹' {o : Bool × X × ℝ | o.1 = true} = {w | w.1 = true} := by
+    ext w
+    simp [observe_def]
+  rw [← map_cond_preimage measurable_observe.aemeasurable hS.nullMeasurableSet, hpre]
+  refine (Measure.map_congr (ae_cond_of_forall_mem hS ?_)).trans Measure.map_id
+  rintro ⟨r, x, y⟩ (hr : r = true)
+  simp [hr]
 
 /-- Missingness at random with propensity `π`, in set-function form: `π` is measurable with
 values in `[0, 1]`, and for every measurable set `A` of covariate–response pairs,
@@ -330,6 +354,76 @@ theorem measure_true_eq_setLIntegral (h : IsMissingAtRandom Q π) {A : Set (X ×
     h.measureReal_eq hA, ofReal_integral_eq_lintegral_ofReal hπi.integrableOn
       (ae_of_all _ fun w ↦ h.nonneg w.2.1)]
   rw [← preimage_snd_eq_setOf]
+
+/-- Under missingness at random, `Q` on the observation event is the copy on `{true} × X × ℝ` of
+the measure with density `π(x)` with respect to the law of `(X, Y)`. -/
+private theorem restrict_eq_map_withDensity (h : IsMissingAtRandom Q π) :
+    Q.restrict {w | w.1 = true} =
+      ((Q.map Prod.snd).withDensity fun z ↦ ENNReal.ofReal (π z.1)).map (Prod.mk true) := by
+  have hsnd : (Q.restrict {w | w.1 = true}).map Prod.snd =
+      (Q.map Prod.snd).withDensity fun z ↦ ENNReal.ofReal (π z.1) := by
+    ext A hA
+    rw [Measure.map_apply measurable_snd hA, Measure.restrict_apply (measurable_snd hA),
+      inter_comm, withDensity_apply _ hA]
+    exact h.measure_true_eq_setLIntegral hA
+  rw [← hsnd, Measure.map_map measurable_prodMk_left measurable_snd]
+  refine (Measure.map_id.symm.trans (Measure.map_congr ?_))
+  refine (ae_restrict_mem measurableSet_fst_eq_true).mono ?_
+  rintro ⟨r, z⟩ (hr : r = true)
+  simp [hr]
+
+section Transfer
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The function `π(x) g(x, y)` is almost everywhere strongly measurable for the law of `(X, Y)` as
+soon as `π(X) g(X, Y)` is for `Q`: on the observation event, which has density `π`, the latter
+determines `g` where `π` is positive. -/
+private theorem aestronglyMeasurable_smul_iff (h : IsMissingAtRandom Q π) (g : X × ℝ → E) :
+    AEStronglyMeasurable (fun z ↦ π z.1 • g z) (Q.map Prod.snd) ↔
+      AEStronglyMeasurable (fun w ↦ π w.2.1 • g w.2) Q := by
+  have hπ : Measurable fun z : X × ℝ ↦ π z.1 := h.measurable.comp measurable_fst
+  refine ⟨fun hF ↦ hF.comp_measurable measurable_snd, fun hF ↦ ?_⟩
+  have hF' := hF.restrict (s := {w | w.1 = true})
+  rw [h.restrict_eq_map_withDensity,
+    (measurableEmbedding_prodMk_left true).aestronglyMeasurable_map_iff] at hF'
+  have hF'' := (aestronglyMeasurable_withDensity_iff hπ.real_toNNReal).1 hF'
+  refine (hπ.inv.aestronglyMeasurable.smul hF'').congr (ae_of_all _ fun z ↦ ?_)
+  rcases eq_or_ne (π z.1) 0 with h0 | h0
+  · simp [h0]
+  · simp [h0, h.nonneg z.1]
+
+/-- Integrability given observation is equivalent to integrability after weighting by the
+propensity under the full law. -/
+theorem integrable_cond_iff (h : IsMissingAtRandom Q π) (g : X × ℝ → E) :
+    Integrable (fun w ↦ g w.2) (Q[|{w | w.1 = true}]) ↔
+      Integrable (fun w ↦ π w.2.1 • g w.2) Q := by
+  have hπ : Measurable fun z : X × ℝ ↦ π z.1 := h.measurable.comp measurable_fst
+  rw [ProbabilityTheory.integrable_cond_iff (measure_ne_top Q _), IntegrableOn,
+    h.restrict_eq_map_withDensity, (measurableEmbedding_prodMk_left true).integrable_map_iff,
+    integrable_withDensity_iff_integrable_smul' hπ.ennreal_ofReal (by simp)]
+  simp only [ENNReal.toReal_ofReal (h.nonneg _)]
+  refine ⟨fun hF ↦ hF.comp_measurable measurable_snd, fun hF ↦ ?_⟩
+  exact (integrable_map_measure ((h.aestronglyMeasurable_smul_iff g).2 hF.1)
+    measurable_snd.aemeasurable).2 hF
+
+/-- Under missingness at random, the mass of the observation event times the conditional mean of
+`g(X, Y)` on that event equals the integral of `π(X) g(X, Y)` under the full law. No measurability
+or integrability of `g` is needed. -/
+theorem toNNReal_smul_integral_cond_eq (h : IsMissingAtRandom Q π) (g : X × ℝ → E) :
+    (Q {w | w.1 = true}).toNNReal • ∫ w, g w.2 ∂(Q[|{w | w.1 = true}]) =
+      ∫ w, π w.2.1 • g w.2 ∂Q := by
+  have hπ : Measurable fun z : X × ℝ ↦ π z.1 := h.measurable.comp measurable_fst
+  rw [Q.toNNReal_smul_integral_cond_eq_setIntegral _ _ (measure_ne_top Q _),
+    h.restrict_eq_map_withDensity, (measurableEmbedding_prodMk_left true).integral_map,
+    integral_withDensity_eq_integral_toReal_smul hπ.ennreal_ofReal (by simp)]
+  simp only [ENNReal.toReal_ofReal (h.nonneg _)]
+  by_cases hF : AEStronglyMeasurable (fun z ↦ π z.1 • g z) (Q.map Prod.snd)
+  · exact integral_map measurable_snd.aemeasurable hF
+  · rw [integral_non_aestronglyMeasurable hF,
+      integral_non_aestronglyMeasurable (mt (h.aestronglyMeasurable_smul_iff g).2 hF)]
+
+end Transfer
 
 /-- Under missingness at random, the probability that the response is missing and
 `(X, Y) ∈ A` is the integral of `1 - π(x)` over `A` under the law of `(X, Y)`. -/
