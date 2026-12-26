@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Small
 public import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.FilteredColimits
-import Mathlib.Basic.Countable.Small
 import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -139,7 +139,7 @@ theorem exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFu
 /-- A map from a countable coproduct of finitely generated modules into a small coproduct factors
 through the subcoproduct indexed by an injection from a countable type. -/
 theorem exists_factorization_through_countableSubcoproduct_of_isFinitelyGeneratedFunctor
-    {ι : Type*} [Small.{v} ι] (F : ι → ModCat.{v} C) {κ : Type} [Countable κ]
+    {ι : Type*} [Small.{v} ι] (F : ι → ModCat.{v} C) {κ : Type*} [Countable κ]
     {U : κ → ModCat.{v} C} (hU : ∀ k, IsFinitelyGeneratedFunctor (U k).obj) (f : ∐ U ⟶ ∐ F) :
     ∃ (ι' : Type) (_ : Countable ι') (p : ι' → ι) (_ : Function.Injective p)
       (g : ∐ U ⟶ ∐ fun i ↦ F (p i)), g ≫ Sigma.map' p (fun i ↦ 𝟙 (F (p i))) = f := by
