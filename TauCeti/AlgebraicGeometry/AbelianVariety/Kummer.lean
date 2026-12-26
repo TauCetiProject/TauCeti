@@ -245,13 +245,10 @@ theorem kummerClassMap_injective : Function.Injective (kummerClassMap L φ) :=
 theorem exact_kummerClassMap :
     Function.Exact (kummerClassMap L φ)
       (explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology) := by
-  rw [AddMonoidHom.exact_iff, ← localKummerCondition_def, ← range_kummerMap]
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨P, rfl⟩
-    exact ⟨QuotientAddGroup.mk P, kummerClassMap_mk L φ P⟩
-  · rintro _ ⟨P, rfl⟩
-    obtain ⟨P, rfl⟩ := QuotientAddGroup.mk_surjective P
-    exact ⟨P, (kummerClassMap_mk L φ P).symm⟩
+  have h := (kummerShortExact L φ).exact_lift_explicitDelta0_comp
+    (B.basePointEquivInvariants L).surjective (ker_kummerMap L φ).ge
+  simp only [kummerShortExact_inclDistribMulActionHom] at h
+  exact h
 
 variable {L} in
 /-- **The sequence `H¹(G_L, A(Lˢ)[φ]) → H¹(G_L, A(Lˢ)) → H¹(G_L, B(Lˢ))` is exact.** -/
@@ -293,15 +290,13 @@ theorem explicitCoeff1_kerCoeffMap_kummerMap (φ' : A' ⟶ B') [Etale (Hom.toSch
     explicitCoeff1 _ _ (kerCoeffMap L α β h) continuous_of_discreteTopology (kummerMap L φ P) =
       kummerMap L φ' (Points.mapHom L β P) := by
   rw [kummerMap_apply, kummerMap_apply, explicitCoeff1_eq_explicitMap1]
-  refine (kummerShortExact L φ).explicitDelta0_naturality (kummerShortExact L φ')
+  exact (kummerShortExact L φ).explicitDelta0_naturality (kummerShortExact L φ')
     (.id _) (kerCoeffMap L α β h) (pointCoeffMap L α : A.PointCoeff L →+ A'.PointCoeff L)
     (pointCoeffMap L β : B.PointCoeff L →+ B'.PointCoeff L) _
     (fun σ Q ↦ map_smul (pointCoeffMap L α) σ Q) (fun P ↦ (coe_kerCoeffMap α β h P).symm)
-    (fun Q ↦ ?_) _ _ ((coe_basePointEquivInvariants _).trans
+    (pointCoeffMap_comm h) _ _ ((coe_basePointEquivInvariants _).trans
       ((pointCoeffMap_basePointCoeff β P).symm.trans
         (congrArg _ (coe_basePointEquivInvariants P).symm)))
-  exact DFunLike.congr_fun ((pointCoeffMap_comp (L := L) φ β).symm.trans
-    ((congrArg (pointCoeffMap L) h).trans (pointCoeffMap_comp α φ'))) Q
 
 /-- **The Kummer map of a composite, on the left**: the map induced by `A[φ] → A[φ ≫ ψ]` sends the
 Kummer class of `P ∈ B(L)` for `φ` to the Kummer class of `ψ(P)` for `φ ≫ ψ`. -/

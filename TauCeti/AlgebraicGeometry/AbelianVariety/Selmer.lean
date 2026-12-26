@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Kummer
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Sha.Classical
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SelmerStructure.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.SelmerStructure.Descent
 
 /-!
 # The Selmer group of an isogeny of abelian varieties
@@ -42,6 +43,8 @@ satisfies the hypothesis. The Tate–Shafarevich groups in the sequence are then
 * `AbelianVariety.kummerSelmerMap`: the map `B(L) / φ(A(L)) → Sel_φ`.
 * `AbelianVariety.selmerShaMap`: the map `Sel_φ → ker (Sha(A) → Sha(B))`.
 * `AbelianVariety.numberFieldSelmerGroup`: the Selmer group `Sel_φ(A/K)` over a number field.
+* `AbelianVariety.numberFieldKummerSelmerMap` and `AbelianVariety.numberFieldSelmerShaMap`: the two
+  maps of the descent sequence over a number field.
 
 ## Main results
 
@@ -53,8 +56,10 @@ satisfies the hypothesis. The Tate–Shafarevich groups in the sequence are then
   into the one of the extension.
 * `AbelianVariety.kummerSelmerMap_injective`, `AbelianVariety.exact_kummerSelmerMap_selmerShaMap`
   and `AbelianVariety.selmerShaMap_surjective`: exactness of the descent sequence.
-* `AbelianVariety.IsIsogeny.exists_descentSequence_numberField`: the descent sequence of an
-  isogeny over a number field.
+* `AbelianVariety.numberFieldKummerSelmerMap_injective`,
+  `AbelianVariety.exact_numberFieldKummerSelmerMap_numberFieldSelmerShaMap` and
+  `AbelianVariety.numberFieldSelmerShaMap_surjective`: exactness of the descent sequence over a
+  number field.
 
 ## References
 
@@ -75,6 +80,14 @@ open TauCeti.ContCohomology TauCeti.GlobalNumberFields
 universe u
 
 variable {K : Type u} [Field K] {A B A' B' : AbelianVariety K}
+
+/-- Two homomorphisms that vanish at corresponding elements under an isomorphism of their domains
+have isomorphic kernels. -/
+private def kerEquivOfIff {G G' H H' : Type*} [AddGroup G] [AddGroup G'] [AddGroup H] [AddGroup H']
+    {f : G →+ H} {g : G' →+ H'} (e : G ≃+ G') (h : ∀ x, f x = 0 ↔ g (e x) = 0) :
+    f.ker ≃+ g.ker :=
+  { e.toEquiv.subtypeEquiv h with
+    map_add' := fun x y ↦ Subtype.ext (map_add e (x : G) y) }
 
 section Family
 
@@ -189,8 +202,8 @@ theorem explicitCoeff1_kerCoeffMap_mem_selmerGroup {φ' : A' ⟶ B'} (α : A ⟶
     explicitCoeff1 _ _ (kerCoeffMap L α β h) continuous_of_discreteTopology x ∈
       selmerGroup φ' τ := by
   rw [mem_selmerGroup_iff] at hx ⊢
-  rw [explicitCoeff1_kerSubtype_kerCoeffMap, ← coe_shafarevichTateGroupMap τ α ⟨_, hx⟩]
-  exact (shafarevichTateGroupMap τ α ⟨_, hx⟩).property
+  rw [explicitCoeff1_kerSubtype_kerCoeffMap, ← coe_shafarevichTateMap τ α ⟨_, hx⟩]
+  exact (shafarevichTateMap τ α ⟨_, hx⟩).property
 
 end Selmer
 
@@ -201,31 +214,59 @@ section Descent
 variable (φ : A ⟶ B) [Etale (Hom.toSchemeHom φ)]
   (τ : ∀ i, SeparableClosure L →ₐ[L] SeparableClosure (F i))
 
+/-- The Selmer group is the preimage of the Tate–Shafarevich group along the inclusion of the Kummer
+sequence, in the form used by the general descent sequence. -/
+private theorem selmerGroup_eq_comap_incl :
+    (selmerStructure φ τ).selmerGroup = (A.shaSelmerStructure τ).selmerGroup.comap
+      (explicitCoeff1 _ _ (kummerShortExact L φ).inclDistribMulActionHom
+        continuous_of_discreteTopology) := by
+  simpa only [kummerShortExact_inclDistribMulActionHom, selmerGroup_def, shafarevichTateGroup_def]
+    using selmerGroup_eq_comap φ τ
+
+private theorem ker_incl_le_selmerGroup :
+    (explicitCoeff1 _ _ (kummerShortExact L φ).inclDistribMulActionHom
+      continuous_of_discreteTopology).ker ≤ (selmerStructure φ τ).selmerGroup :=
+  SelmerStructure.ker_explicitCoeff1_le_selmerGroup _ (selmerGroup_eq_comap_incl φ τ).ge
+
+private theorem ker_explicitDelta0_comp_eq_range :
+    ((kummerShortExact L φ).explicitDelta0.comp (B.basePointEquivInvariants L).toAddMonoidHom).ker =
+      (Points.mapHom L φ).range := by
+  rw [← kummerMap_eq_comp, ker_kummerMap]
+
 /-- **Kummer classes are Selmer.** -/
 theorem kummerMap_mem_selmerGroup (P : B.Points L) : kummerMap L φ P ∈ selmerGroup φ τ := by
-  rw [mem_selmerGroup_iff, explicitCoeff1_kerSubtype_kummerMap]
-  exact zero_mem _
+  rw [kummerMap_apply, selmerGroup_def]
+  exact SelmerStructure.explicitDelta0_mem_selmerGroup _ (ker_incl_le_selmerGroup φ τ) _
 
 /-- **The Kummer map `B(L) / φ(A(L)) → Sel_φ`**, the first map of the descent sequence. -/
 def kummerSelmerMap : B.Points L ⧸ (Points.mapHom L φ).range →+ selmerGroup φ τ :=
-  (kummerClassMap L φ).codRestrict _ fun x ↦ by
-    obtain ⟨P, rfl⟩ := QuotientAddGroup.mk_surjective x
-    exact kummerClassMap_mk L φ P ▸ kummerMap_mem_selmerGroup φ τ P
+  SelmerStructure.descentConnecting _ (ker_incl_le_selmerGroup φ τ)
+    (ker_explicitDelta0_comp_eq_range φ).ge
 
 /-- In `H¹(G_L, A(Lˢ)[φ])`, `kummerSelmerMap φ τ` is the Kummer map. -/
 @[simp]
 theorem coe_kummerSelmerMap (x : B.Points L ⧸ (Points.mapHom L φ).range) :
-    (kummerSelmerMap φ τ x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)) = kummerClassMap L φ x :=
-  (rfl)
+    (kummerSelmerMap φ τ x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)) = kummerClassMap L φ x := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ P =>
+    rw [kummerClassMap_mk, kummerMap_apply]
+    exact SelmerStructure.coe_descentConnecting_mk _ _ _ P
+
+/-- The kernel in the general descent sequence is the kernel of `Sha(A) → Sha(B)`. -/
+private def shaKerEquiv :
+    ((explicitCoeff1 _ _ (kummerShortExact L φ).projDistribMulActionHom
+      continuous_of_discreteTopology).comp (A.shaSelmerStructure τ).selmerGroup.subtype).ker ≃+
+      (shafarevichTateMap τ φ).ker :=
+  kerEquivOfIff (AddEquiv.addSubgroupCongr (A.shafarevichTateGroup_def τ).symm) fun x ↦ by
+    rw [← ZeroMemClass.coe_eq_zero, coe_shafarevichTateMap, AddEquiv.addSubgroupCongr_apply]
+    simp only [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype,
+      kummerShortExact_projDistribMulActionHom]
 
 /-- **The map `Sel_φ → ker (Sha(A) → Sha(B))`**, the second map of the descent sequence, induced by
 the inclusion of `A(Lˢ)[φ]` in `A(Lˢ)`. -/
-def selmerShaMap : selmerGroup φ τ →+ (shafarevichTateGroupMap τ φ).ker :=
-  (((explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology).comp
-    (selmerGroup φ τ).subtype).codRestrict (A.shafarevichTateGroup τ) fun x ↦
-      (mem_selmerGroup_iff τ).1 x.property).codRestrict _ fun x ↦
-        AddMonoidHom.mem_ker.2 <| Subtype.ext <| (coe_shafarevichTateGroupMap τ φ _).trans <|
-          (explicitCoeff1_pointCoeffMap_eq_zero_iff φ).2 ⟨x, rfl⟩
+def selmerShaMap : selmerGroup φ τ →+ (shafarevichTateMap τ φ).ker :=
+  (shaKerEquiv φ τ).toAddMonoidHom.comp
+    (SelmerStructure.descentMap _ (selmerGroup_eq_comap_incl φ τ).le)
 
 /-- In `H¹(G_L, A(Lˢ))`, `selmerShaMap φ τ` is the map induced by the inclusion of the kernel of
 `φ`. -/
@@ -233,30 +274,28 @@ def selmerShaMap : selmerGroup φ τ →+ (shafarevichTateGroupMap τ φ).ker :=
 theorem coe_selmerShaMap (x : selmerGroup φ τ) :
     ((selmerShaMap φ τ x : A.shafarevichTateGroup τ) :
         H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) =
-      explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology x :=
-  (rfl)
+      explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology x := by
+  simp only [← kummerShortExact_inclDistribMulActionHom]
+  exact SelmerStructure.coe_descentMap _ (selmerGroup_eq_comap_incl φ τ).le x
 
 /-- **The descent sequence is exact on the left**: `B(L) / φ(A(L))` injects into the Selmer
 group. -/
-theorem kummerSelmerMap_injective : Function.Injective (kummerSelmerMap φ τ) := fun x y h ↦
-  kummerClassMap_injective L φ <| by
-    rw [← coe_kummerSelmerMap φ τ x, h, coe_kummerSelmerMap]
+theorem kummerSelmerMap_injective : Function.Injective (kummerSelmerMap φ τ) :=
+  SelmerStructure.descentConnecting_injective _ _ (ker_explicitDelta0_comp_eq_range φ)
 
 /-- **The descent sequence is exact in the middle**: a Selmer class of `φ` vanishes in `Sha(A)`
 exactly when it is a Kummer class. -/
 theorem exact_kummerSelmerMap_selmerShaMap :
-    Function.Exact (kummerSelmerMap φ τ) (selmerShaMap φ τ) := fun x ↦ by
-  rw [← Subtype.val_inj, ← Subtype.val_inj, coe_selmerShaMap]
-  refine (exact_kummerClassMap L φ x).trans ?_
-  simp only [Set.mem_range, Subtype.ext_iff, coe_kummerSelmerMap]
+    Function.Exact (kummerSelmerMap φ τ) (selmerShaMap φ τ) :=
+  (SelmerStructure.exact_descentConnecting_descentMap _ _ _
+    (B.basePointEquivInvariants L).surjective _).comp_injective _ (shaKerEquiv φ τ).injective
+      (shaKerEquiv φ τ).map_zero
 
 /-- **The descent sequence is exact on the right**: every class of `Sha(A)` that `φ` sends to zero
 in `Sha(B)` comes from the Selmer group. -/
-theorem selmerShaMap_surjective : Function.Surjective (selmerShaMap φ τ) := fun x ↦ by
-  obtain ⟨y, hy⟩ := (explicitCoeff1_pointCoeffMap_eq_zero_iff φ).1 <|
-    (coe_shafarevichTateGroupMap τ φ x).symm.trans (congrArg Subtype.val x.property)
-  exact ⟨⟨y, (mem_selmerGroup_iff τ).2 (hy ▸ x.val.property)⟩,
-    Subtype.ext (Subtype.ext ((coe_selmerShaMap φ τ _).trans hy))⟩
+theorem selmerShaMap_surjective : Function.Surjective (selmerShaMap φ τ) :=
+  (shaKerEquiv φ τ).surjective.comp
+    (SelmerStructure.descentMap_surjective _ _ (selmerGroup_eq_comap_incl φ τ).ge)
 
 end Descent
 
@@ -291,38 +330,79 @@ theorem mem_numberFieldSelmerGroup_iff {x : H1 (AbsoluteGaloisGroup K) (KerCoeff
   rw [A.classicalSha_eq_shafarevichTateGroup fun _ ↦ IsSepClosed.lift]
   exact mem_selmerGroup_iff _
 
-/-- **The Selmer group of an isogeny over a number field is cut out by the images of the local
-Kummer maps** `B(K_v) → H¹(G_{K_v}, A(K_vˢ)[φ])` at all places `v`. -/
-theorem IsIsogeny.mem_numberFieldSelmerGroup_iff_forall_exists (hφ : IsIsogeny φ)
+/-- **The Selmer group over a number field is cut out by the images of the local Kummer maps**
+`B(K_v) → H¹(G_{K_v}, A(K_vˢ)[φ])` at all places `v`, for an étale homomorphism `φ`. By
+`AbelianVariety.IsIsogeny.etale_of_charZero` this applies to every isogeny. -/
+theorem mem_numberFieldSelmerGroup_iff_forall_mem_range_kummerMap [Etale (Hom.toSchemeHom φ)]
     (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
     {x : H1 (AbsoluteGaloisGroup K) (KerCoeff K φ)} :
-    have := hφ.etale_of_charZero
     x ∈ numberFieldSelmerGroup φ ↔
-      ∀ v : Place K, ∃ P : B.Points v.Completion,
-        kummerMap v.Completion φ P = kerRes (τ v) φ x := by
-  have := hφ.etale_of_charZero
+      ∀ v : Place K, kerRes (τ v) φ x ∈ (kummerMap v.Completion φ).range := by
   rw [numberFieldSelmerGroup_eq_selmerGroup φ τ, mem_selmerGroup_iff_forall_mem_range_kummerMap]
-  rfl
 
-/-- **The descent sequence of an isogeny over a number field**: for an isogeny `φ : A ⟶ B` over a
-number field `K`, the Kummer map and the inclusion of the kernel of `φ` give an exact sequence
-`0 → B(K) / φ(A(K)) → Sel_φ(A/K) → ker (Sha(A/K) → Sha(B/K)) → 0`, with the classical
+/-! ### The descent sequence over a number field
+
+For an étale homomorphism `φ : A ⟶ B` over a number field `K`, in particular for every isogeny
+(`AbelianVariety.IsIsogeny.etale_of_charZero`), the sequence
+`0 → B(K) / φ(A(K)) → Sel_φ(A/K) → ker (Sha(A/K) → Sha(B/K)) → 0` is exact, with the classical
 Tate–Shafarevich groups. -/
-theorem IsIsogeny.exists_descentSequence_numberField (hφ : IsIsogeny φ) :
-    have := hφ.etale_of_charZero
-    ∃ (f : B.Points K ⧸ (Points.mapHom K φ).range →+ numberFieldSelmerGroup φ)
-      (g : numberFieldSelmerGroup φ →+ (classicalShaMap φ).ker),
-      (∀ P, (f (QuotientAddGroup.mk P) : H1 (AbsoluteGaloisGroup K) (KerCoeff K φ)) =
-        kummerMap K φ P) ∧
-      (∀ x, ((g x : A.classicalSha) : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) =
-        explicitCoeff1 _ _ (pointCoeffMap K φ).kerSubtype continuous_of_discreteTopology x) ∧
-      Function.Injective f ∧ Function.Exact f g ∧ Function.Surjective g := by
-  have := hφ.etale_of_charZero
-  let τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion :=
-    fun _ ↦ IsSepClosed.lift
-  exact ⟨kummerSelmerMap φ τ, selmerShaMap φ τ,
-    fun P ↦ (coe_kummerSelmerMap φ τ _).trans (kummerClassMap_mk K φ P),
-    coe_selmerShaMap φ τ, kummerSelmerMap_injective φ τ, exact_kummerSelmerMap_selmerShaMap φ τ,
-    selmerShaMap_surjective φ τ⟩
+
+variable (φ) [Etale (Hom.toSchemeHom φ)]
+
+/-- **The Kummer map `B(K) / φ(A(K)) → Sel_φ(A/K)`** over a number field `K`, the first map of the
+descent sequence. -/
+def numberFieldKummerSelmerMap :
+    B.Points K ⧸ (Points.mapHom K φ).range →+ numberFieldSelmerGroup φ :=
+  kummerSelmerMap φ _
+
+/-- In `H¹(G_K, A(Kˢ)[φ])`, `numberFieldKummerSelmerMap φ` is the Kummer map. -/
+@[simp]
+theorem coe_numberFieldKummerSelmerMap (x : B.Points K ⧸ (Points.mapHom K φ).range) :
+    (numberFieldKummerSelmerMap φ x : H1 (AbsoluteGaloisGroup K) (KerCoeff K φ)) =
+      kummerClassMap K φ x :=
+  coe_kummerSelmerMap φ _ x
+
+omit [Etale (Hom.toSchemeHom φ)] in
+/-- The kernel of `φ` on the Tate–Shafarevich group of the family of completions is its kernel on
+the classical Tate–Shafarevich group. -/
+private def classicalShaKerEquiv
+    (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion) :
+    (shafarevichTateMap τ φ).ker ≃+ (classicalShaMap φ).ker :=
+  kerEquivOfIff (AddEquiv.addSubgroupCongr (A.classicalSha_eq_shafarevichTateGroup τ).symm)
+    fun x ↦ by
+      rw [← ZeroMemClass.coe_eq_zero, ← ZeroMemClass.coe_eq_zero, coe_shafarevichTateMap,
+        coe_classicalShaMap, AddEquiv.addSubgroupCongr_apply]
+
+/-- **The map `Sel_φ(A/K) → ker (Sha(A/K) → Sha(B/K))`** over a number field `K`, the second map of
+the descent sequence, induced by the inclusion of `A(Kˢ)[φ]` in `A(Kˢ)`. -/
+def numberFieldSelmerShaMap : numberFieldSelmerGroup φ →+ (classicalShaMap φ).ker :=
+  (classicalShaKerEquiv φ _).toAddMonoidHom.comp (selmerShaMap φ _)
+
+/-- In `H¹(G_K, A(Kˢ))`, `numberFieldSelmerShaMap φ` is the map induced by the inclusion of the
+kernel of `φ`. -/
+@[simp]
+theorem coe_numberFieldSelmerShaMap (x : numberFieldSelmerGroup φ) :
+    ((numberFieldSelmerShaMap φ x : A.classicalSha) :
+        H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) =
+      explicitCoeff1 _ _ (pointCoeffMap K φ).kerSubtype continuous_of_discreteTopology x :=
+  coe_selmerShaMap φ _ x
+
+/-- **The descent sequence over a number field is exact on the left**: `B(K) / φ(A(K))` injects into
+`Sel_φ(A/K)`. -/
+theorem numberFieldKummerSelmerMap_injective :
+    Function.Injective (numberFieldKummerSelmerMap φ) :=
+  kummerSelmerMap_injective φ _
+
+/-- **The descent sequence over a number field is exact in the middle**: a class of `Sel_φ(A/K)`
+vanishes in `Sha(A/K)` exactly when it is a Kummer class. -/
+theorem exact_numberFieldKummerSelmerMap_numberFieldSelmerShaMap :
+    Function.Exact (numberFieldKummerSelmerMap φ) (numberFieldSelmerShaMap φ) :=
+  (exact_kummerSelmerMap_selmerShaMap φ _).comp_injective _ (classicalShaKerEquiv φ _).injective
+    (classicalShaKerEquiv φ _).map_zero
+
+/-- **The descent sequence over a number field is exact on the right**: every class of `Sha(A/K)`
+that `φ` sends to zero in `Sha(B/K)` comes from `Sel_φ(A/K)`. -/
+theorem numberFieldSelmerShaMap_surjective : Function.Surjective (numberFieldSelmerShaMap φ) :=
+  (classicalShaKerEquiv φ _).surjective.comp (selmerShaMap_surjective φ _)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

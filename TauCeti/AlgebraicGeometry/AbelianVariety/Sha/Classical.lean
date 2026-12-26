@@ -34,8 +34,9 @@ that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
 
 * `AbelianVariety.shafarevichTateGroup`: the Tate–Shafarevich group relative to a family of
   extensions, the Selmer group of `AbelianVariety.shaSelmerStructure`.
-* `AbelianVariety.shafarevichTateGroupMap`: the map induced by a homomorphism `A ⟶ B`.
+* `AbelianVariety.shafarevichTateMap`: the map induced by a homomorphism `A ⟶ B`.
 * `AbelianVariety.classicalSha`: the classical Tate–Shafarevich group over a number field.
+* `AbelianVariety.classicalShaMap`: the map induced by a homomorphism `A ⟶ B`.
 * `AbelianVariety.shaToClassicalSha`: the injection of `A.sha` into `A.classicalSha`.
 
 ## Main results
@@ -43,7 +44,8 @@ that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
 * `AbelianVariety.shafarevichTateGroup_eq_shafarevichTateGroup`: independence of the embeddings.
 * `AbelianVariety.pointRes_mem_shafarevichTateGroup`: restriction to an extension of `L` maps the
   Tate–Shafarevich group into the one of the extension.
-* `AbelianVariety.shafarevichTateGroupMap_mulBy`: `[n]` induces multiplication by `n`.
+* `AbelianVariety.shafarevichTateMap_mulBy` and `AbelianVariety.classicalShaMap_mulBy`: `[n]`
+  induces multiplication by `n`.
 * `AbelianVariety.pointRes_eq_zero_of_resMap_eq_zero`: a class that is trivial in
   `H¹(M, A(Kˢ))` is trivial in `H¹(M, A(Mˢ))`.
 * `AbelianVariety.shaToClassicalSha_injective` and `AbelianVariety.shaToClassicalSha_shaMap`: the
@@ -159,7 +161,7 @@ theorem pointRes_mem_shafarevichTateGroup {L' : Type u} [Field L'] [Algebra K L'
 /-! ### Functoriality -/
 
 /-- **The map of Tate–Shafarevich groups** of a homomorphism `φ : A ⟶ B`. -/
-def shafarevichTateGroupMap (φ : A ⟶ B) :
+def shafarevichTateMap (φ : A ⟶ B) :
     A.shafarevichTateGroup τ →+ B.shafarevichTateGroup τ :=
   ((explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology).comp
     (A.shafarevichTateGroup τ).subtype).codRestrict _ fun x ↦
@@ -167,47 +169,47 @@ def shafarevichTateGroupMap (φ : A ⟶ B) :
         rw [AddMonoidHom.comp_apply, pointRes_explicitCoeff1_pointCoeffMap, AddSubgroup.coe_subtype,
           (mem_shafarevichTateGroup_iff τ).1 x.property i, map_zero]
 
-/-- `shafarevichTateGroupMap τ φ` is the restriction of the map induced by `φ` on
+/-- `shafarevichTateMap τ φ` is the restriction of the map induced by `φ` on
 `H¹(G_L, A(Lˢ))`. -/
 @[simp]
-theorem coe_shafarevichTateGroupMap (φ : A ⟶ B) (x : A.shafarevichTateGroup τ) :
-    (shafarevichTateGroupMap τ φ x : H1 (AbsoluteGaloisGroup L) (B.PointCoeff L)) =
+theorem coe_shafarevichTateMap (φ : A ⟶ B) (x : A.shafarevichTateGroup τ) :
+    (shafarevichTateMap τ φ x : H1 (AbsoluteGaloisGroup L) (B.PointCoeff L)) =
       explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology
         (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :=
   (rfl)
 
 @[simp]
-theorem shafarevichTateGroupMap_id : shafarevichTateGroupMap τ (𝟙 A) = .id _ :=
+theorem shafarevichTateMap_id : shafarevichTateMap τ (𝟙 A) = .id _ :=
   AddMonoidHom.ext fun x ↦ Subtype.ext <| by
-    rw [coe_shafarevichTateGroupMap]
+    rw [coe_shafarevichTateMap]
     simp only [pointCoeffMap_id, explicitCoeff1_id, AddMonoidHom.id_apply]
 
 /-- The map of Tate–Shafarevich groups is functorial in the abelian variety. -/
 @[simp]
-theorem shafarevichTateGroupMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
-    shafarevichTateGroupMap τ (φ ≫ ψ) =
-      (shafarevichTateGroupMap τ ψ).comp (shafarevichTateGroupMap τ φ) :=
+theorem shafarevichTateMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
+    shafarevichTateMap τ (φ ≫ ψ) =
+      (shafarevichTateMap τ ψ).comp (shafarevichTateMap τ φ) :=
   AddMonoidHom.ext fun x ↦ Subtype.ext <| by
-    rw [AddMonoidHom.comp_apply, coe_shafarevichTateGroupMap, coe_shafarevichTateGroupMap,
-      coe_shafarevichTateGroupMap]
+    rw [AddMonoidHom.comp_apply, coe_shafarevichTateMap, coe_shafarevichTateMap,
+      coe_shafarevichTateMap]
     simp only [pointCoeffMap_comp]
     exact DFunLike.congr_fun (explicitCoeff1_comp _ _ _ _ continuous_of_discreteTopology
       continuous_of_discreteTopology) _
 
 /-- **The endomorphism `[n]` acts on the Tate–Shafarevich group as multiplication by `n`.** -/
 @[simp]
-theorem shafarevichTateGroupMap_mulBy (n : ℤ) (x : A.shafarevichTateGroup τ) :
-    shafarevichTateGroupMap τ (mulBy A n) x = n • x := by
+theorem shafarevichTateMap_mulBy (n : ℤ) (x : A.shafarevichTateGroup τ) :
+    shafarevichTateMap τ (mulBy A n) x = n • x := by
   refine Subtype.ext ?_
-  rw [coe_shafarevichTateGroupMap, AddSubgroup.coe_zsmul]
+  rw [coe_shafarevichTateMap, AddSubgroup.coe_zsmul]
   exact explicitCoeff1_pointCoeffMap_mulBy n _
 
 /-- The kernel of `[n]` on the Tate–Shafarevich group is its `n`-torsion. -/
-theorem ker_shafarevichTateGroupMap_mulBy (n : ℤ) :
-    (shafarevichTateGroupMap τ (mulBy A n)).ker =
+theorem ker_shafarevichTateMap_mulBy (n : ℤ) :
+    (shafarevichTateMap τ (mulBy A n)).ker =
       AddSubgroup.torsionBy (A.shafarevichTateGroup τ) n := by
   ext x
-  rw [AddMonoidHom.mem_ker, shafarevichTateGroupMap_mulBy]
+  rw [AddMonoidHom.mem_ker, shafarevichTateMap_mulBy]
   exact (Submodule.mem_torsionBy_iff n x).symm
 
 end Family
@@ -280,7 +282,7 @@ variable (A) in
 classes in `H¹(G_K, A(Kˢ))` that vanish in `H¹(G_{K_v}, A(K_vˢ))` for every place `v` of `K`, finite
 and infinite. The embeddings of separable closures are a fixed choice, on which the group does not
 depend (`AbelianVariety.classicalSha_eq_shafarevichTateGroup`). -/
-@[expose] def classicalSha : AddSubgroup (H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
+def classicalSha : AddSubgroup (H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
   A.shafarevichTateGroup (F := fun v : Place K ↦ v.Completion) fun _ ↦ IsSepClosed.lift
 
 variable (A) in
@@ -324,12 +326,13 @@ theorem coe_shaToClassicalSha (x : A.sha) :
   (rfl)
 
 variable (A) in
+/-- **`Sha(A/K)` injects into the classical Tate–Shafarevich group.** -/
 theorem shaToClassicalSha_injective : Function.Injective A.shaToClassicalSha := fun _ _ h ↦
   Subtype.ext (A.pointRepH1Equiv.symm.injective (congrArg Subtype.val h))
 
 /-- **The map of classical Tate–Shafarevich groups** of a homomorphism `φ : A ⟶ B`. -/
-@[expose] def classicalShaMap (φ : A ⟶ B) : A.classicalSha →+ B.classicalSha :=
-  shafarevichTateGroupMap _ φ
+def classicalShaMap (φ : A ⟶ B) : A.classicalSha →+ B.classicalSha :=
+  shafarevichTateMap _ φ
 
 /-- `classicalShaMap φ` is the restriction of the map induced by `φ` on `H¹(G_K, A(Kˢ))`. -/
 @[simp]
@@ -338,6 +341,28 @@ theorem coe_classicalShaMap (φ : A ⟶ B) (x : A.classicalSha) :
       explicitCoeff1 _ _ (pointCoeffMap K φ) continuous_of_discreteTopology
         (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
   (rfl)
+
+@[simp]
+theorem classicalShaMap_id : classicalShaMap (𝟙 A) = .id _ :=
+  shafarevichTateMap_id _
+
+/-- The map of classical Tate–Shafarevich groups is functorial in the abelian variety. -/
+@[simp]
+theorem classicalShaMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
+    classicalShaMap (φ ≫ ψ) = (classicalShaMap ψ).comp (classicalShaMap φ) :=
+  shafarevichTateMap_comp _ φ ψ
+
+/-- **The endomorphism `[n]` acts on the classical Tate–Shafarevich group as multiplication by
+`n`.** -/
+@[simp]
+theorem classicalShaMap_mulBy (n : ℤ) (x : A.classicalSha) :
+    classicalShaMap (mulBy A n) x = n • x :=
+  shafarevichTateMap_mulBy _ n x
+
+/-- The kernel of `[n]` on the classical Tate–Shafarevich group is its `n`-torsion. -/
+theorem ker_classicalShaMap_mulBy (n : ℤ) :
+    (classicalShaMap (mulBy A n)).ker = AddSubgroup.torsionBy A.classicalSha n :=
+  ker_shafarevichTateMap_mulBy _ n
 
 /-- **The comparison of the two Tate–Shafarevich groups is natural in the abelian variety.** -/
 theorem shaToClassicalSha_shaMap (φ : A ⟶ B) (x : A.sha) :
@@ -349,10 +374,9 @@ theorem shaToClassicalSha_shaMap (φ : A ⟶ B) (x : A.sha) :
 /-- The trivial abelian variety has trivial classical Tate–Shafarevich group. -/
 instance uniqueClassicalShaTrivial : Unique (trivial K).classicalSha where
   default := 0
-  uniq x := Subtype.ext <| by
-    obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective
-      (x : H1 (AbsoluteGaloisGroup K) ((trivial K).PointCoeff K))
-    rw [← hc, Subsingleton.elim c 0]
-    rfl
+  uniq x := by
+    have : Subsingleton (H1 (AbsoluteGaloisGroup K) ((trivial K).PointCoeff K)) :=
+      QuotientAddGroup.mk_surjective.subsingleton
+    exact Subsingleton.elim _ _
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

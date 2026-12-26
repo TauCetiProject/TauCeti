@@ -27,14 +27,13 @@ the localization maps of the classical Selmer and Tate–Shafarevich groups. Two
 differ by an element of `G_L`, which acts trivially on cohomology, so the restriction maps do not
 depend on `τ`.
 
-A commutative square `φ ≫ β = α ≫ φ'` of homomorphisms induces a map `A(Lˢ)[φ] → A'(Lˢ)[φ']`,
-with which restriction commutes as well.
+A commutative square `φ ≫ β = α ≫ φ'` of homomorphisms induces a map `A(Lˢ)[φ] → A'(Lˢ)[φ']`
+(`AbelianVariety.kerCoeffMap`), with which restriction commutes as well.
 
 ## Main definitions
 
 * `AbelianVariety.pointRes`: restriction `H¹(G_L, A(Lˢ)) → H¹(G_M, A(Mˢ))`.
 * `AbelianVariety.kerRes`: restriction `H¹(G_L, A(Lˢ)[φ]) → H¹(G_M, A(Mˢ)[φ])`.
-* `AbelianVariety.kerCoeffMap`: the map `A(Lˢ)[φ] → A'(Lˢ)[φ']` of a commutative square.
 
 ## Main results
 
@@ -66,7 +65,7 @@ open TauCeti.ContCohomology
 
 universe u
 
-variable {K : Type u} [Field K] {A B C A' B' A'' B'' : AbelianVariety K}
+variable {K : Type u} [Field K] {A B A' B' : AbelianVariety K}
   {L : Type u} [Field L] [Algebra K L] {M : Type u} [Field M] [Algebra K M]
 
 /-! ### Multiplication by integers and torsion -/
@@ -93,48 +92,11 @@ theorem isAddTorsion_H1_pointCoeff :
     (f := (galRepOfModuleH1Equiv ℤ L (A.PointCoeff L)).toAddMonoidHom)]
   exact ContinuousCohomology.isAddTorsion_continuousCohomology _ _
 
-/-! ### The maps of kernels induced by commutative squares -/
+/-! ### Commutative squares and the cohomology of kernels -/
 
 section Kernels
 
-variable {φ : A ⟶ B} {φ' : A' ⟶ B'} {φ'' : A'' ⟶ B''}
-
-variable (L) in
-/-- **The map `A(Lˢ)[φ] → A'(Lˢ)[φ']`** induced by `α : A ⟶ A'`, for a commutative square
-`φ ≫ β = α ≫ φ'` of homomorphisms of abelian varieties. -/
-def kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') :
-    KerCoeff L φ →+[AbsoluteGaloisGroup L] KerCoeff L φ' where
-  toAddMonoidHom := ((pointCoeffMap L α : A.PointCoeff L →+ A'.PointCoeff L).comp
-    (AddSubgroup.subtype _)).codRestrict _ fun P ↦ by
-      have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
-      have hsq := DFunLike.congr_fun ((pointCoeffMap_comp (L := L) φ β).symm.trans
-        ((congrArg (pointCoeffMap L) h).trans (pointCoeffMap_comp α φ'))) (P : A.PointCoeff L)
-      rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply, hP, map_zero] at hsq
-      exact hsq.symm
-  map_smul' σ P := Subtype.ext (map_smul (pointCoeffMap L α) σ (P : A.PointCoeff L))
-
-/-- `kerCoeffMap L α β h` is the restriction of the map induced by `α` on `A(Lˢ)`. -/
-@[simp]
-theorem coe_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') (P : KerCoeff L φ) :
-    (kerCoeffMap L α β h P : A'.PointCoeff L) = pointCoeffMap L α P :=
-  (rfl)
-
-@[simp]
-theorem kerCoeffMap_id :
-    kerCoeffMap L (𝟙 A) (𝟙 B) ((Category.comp_id φ).trans (Category.id_comp φ).symm) = .id _ :=
-  DistribMulActionHom.ext fun P ↦ Subtype.ext <| by
-    rw [coe_kerCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply,
-      DistribMulActionHom.id_apply]
-
-/-- The maps of kernels compose along composable commutative squares. -/
-theorem kerCoeffMap_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ')
-    (α' : A' ⟶ A'') (β' : B' ⟶ B'') (h' : φ' ≫ β' = α' ≫ φ'') (P : KerCoeff L φ) :
-    kerCoeffMap L α' β' h' (kerCoeffMap L α β h P) =
-      kerCoeffMap L (α ≫ α') (β ≫ β')
-        (by rw [← Category.assoc, h, Category.assoc, h', Category.assoc]) P :=
-  Subtype.ext <| by
-    rw [coe_kerCoeffMap, coe_kerCoeffMap, coe_kerCoeffMap, pointCoeffMap_comp,
-      DistribMulActionHom.comp_apply]
+variable {φ : A ⟶ B} {φ' : A' ⟶ B'}
 
 /-- The map on the cohomology of kernels induced by a commutative square is compatible with
 `H¹(G, A[φ]) → H¹(G, A)`. -/
@@ -198,9 +160,7 @@ closures.** -/
 theorem kerRes_eq_kerRes (φ : A ⟶ B) (τ' : SeparableClosure L →ₐ[L] SeparableClosure M) :
     kerRes τ φ = kerRes τ' φ :=
   explicitMap1_absoluteGaloisGroupMap_eq (kerCoeffBaseChange φ) kerCoeffBaseChange_smul
-    (fun τ σ P ↦ Subtype.ext <| by
-      rw [coe_kerCoeffBaseChange, coe_kerCoeffBaseChange, DistribMulActionHom.coe_smul_ker,
-        pointCoeffBaseChange_comp]) τ τ'
+    (kerCoeffBaseChange_comp φ) τ τ'
 
 /-! ### Functoriality -/
 
@@ -211,14 +171,12 @@ theorem pointRes_pointRes {N : Type u} [Field N] [Algebra K N] [Algebra M N] [Is
     (τ' : SeparableClosure M →ₐ[M] SeparableClosure N)
     (τ'' : SeparableClosure L →ₐ[L] SeparableClosure N)
     (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :
-    A.pointRes τ' (A.pointRes τ x) = A.pointRes τ'' x := by
-  rw [pointRes_eq_pointRes τ'' (compSeparableClosure τ τ')]
-  refine DFunLike.congr_fun ((explicitMap1_comp ..).symm.trans
-    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_)) x
-  · exact ContinuousMonoidHom.ext fun g ↦
-      (absoluteGaloisGroupMap_compSeparableClosure τ τ' g).symm
-  · exact AddMonoidHom.ext fun P ↦ pointCoeffBaseChange_pointCoeffBaseChange τ τ' _
-      (compSeparableClosure_apply τ τ') P
+    A.pointRes τ' (A.pointRes τ x) = A.pointRes τ'' x :=
+  explicitMap1_explicitMap1_absoluteGaloisGroupMap τ (pointCoeffBaseChange_smul τ) τ'
+    (pointCoeffBaseChange_smul τ') A.pointCoeffBaseChange pointCoeffBaseChange_smul
+    pointCoeffBaseChange_comp
+    (fun P ↦ (pointCoeffBaseChange_pointCoeffBaseChange τ τ' _
+      (compSeparableClosure_apply τ τ') P).symm) τ'' x
 
 /-- **Restriction is transitive** in a tower `K → L → M → N` on the cohomology of the kernel of a
 homomorphism, for any embeddings of the separable closures. -/
@@ -227,16 +185,14 @@ theorem kerRes_kerRes {N : Type u} [Field N] [Algebra K N] [Algebra M N] [IsScal
     (τ' : SeparableClosure M →ₐ[M] SeparableClosure N)
     (τ'' : SeparableClosure L →ₐ[L] SeparableClosure N)
     (x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)) :
-    kerRes τ' φ (kerRes τ φ x) = kerRes τ'' φ x := by
-  rw [kerRes_eq_kerRes τ'' φ (compSeparableClosure τ τ')]
-  refine DFunLike.congr_fun ((explicitMap1_comp ..).symm.trans
-    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_)) x
-  · exact ContinuousMonoidHom.ext fun g ↦
-      (absoluteGaloisGroupMap_compSeparableClosure τ τ' g).symm
-  · refine AddMonoidHom.ext fun P ↦ Subtype.ext ?_
-    rw [AddMonoidHom.comp_apply, coe_kerCoeffBaseChange, coe_kerCoeffBaseChange,
-      coe_kerCoeffBaseChange]
-    exact pointCoeffBaseChange_pointCoeffBaseChange τ τ' _ (compSeparableClosure_apply τ τ') _
+    kerRes τ' φ (kerRes τ φ x) = kerRes τ'' φ x :=
+  explicitMap1_explicitMap1_absoluteGaloisGroupMap τ (kerCoeffBaseChange_smul τ) τ'
+    (kerCoeffBaseChange_smul τ') (kerCoeffBaseChange φ) kerCoeffBaseChange_smul
+    (kerCoeffBaseChange_comp φ)
+    (fun P ↦ Subtype.ext <| by
+      rw [coe_kerCoeffBaseChange, coe_kerCoeffBaseChange, coe_kerCoeffBaseChange]
+      exact (pointCoeffBaseChange_pointCoeffBaseChange τ τ' _
+        (compSeparableClosure_apply τ τ') _).symm) τ'' x
 
 /-- **Restriction commutes with the map induced by a homomorphism** `φ : A ⟶ B` on
 `H¹(G, A) → H¹(G, B)`. -/

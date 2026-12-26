@@ -72,18 +72,17 @@ section NumberField
 
 variable [NumberField K]
 
-/-- The descent sequence of `[n]` ends in the `n`-torsion of the Tate–Shafarevich group. -/
-example {n : ℤ} (hn : n ≠ 0)
-    (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
-    {x : A.shafarevichTateGroup τ} (hx : n • x = 0) :
-    ∃ y ∈ selmerGroup (mulBy A n) τ, explicitCoeff1 _ _ (pointCoeffMap K (mulBy A n)).kerSubtype
-      continuous_of_discreteTopology y = (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) := by
+/-- The descent sequence of `[n]` ends in the `n`-torsion of the classical Tate–Shafarevich
+group. -/
+example {n : ℤ} (hn : n ≠ 0) {x : A.classicalSha}
+    (hx : x ∈ AddSubgroup.torsionBy A.classicalSha n) :
+    ∃ y ∈ numberFieldSelmerGroup (mulBy A n),
+      explicitCoeff1 _ _ (pointCoeffMap K (mulBy A n)).kerSubtype
+        continuous_of_discreteTopology y = (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) := by
   have := (isIsogeny_mulBy A hn).etale_of_charZero
-  obtain ⟨y, hy⟩ := selmerShaMap_surjective (mulBy A n) τ
-    ⟨x, (shafarevichTateGroupMap_mulBy τ n x).trans hx⟩
-  have hy' : ((selmerShaMap (mulBy A n) τ y : A.shafarevichTateGroup τ) :
-      H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) = x := by rw [hy]
-  exact ⟨y, y.property, (coe_selmerShaMap _ τ y).symm.trans hy'⟩
+  obtain ⟨y, hy⟩ := numberFieldSelmerShaMap_surjective (mulBy A n)
+    ⟨x, (ker_classicalShaMap_mulBy (A := A) n).ge hx⟩
+  exact ⟨y, y.property, by rw [← coe_numberFieldSelmerShaMap, hy]⟩
 
 /-- The trivial abelian variety has no nonzero locally trivial classes. -/
 example (x : (trivial K).classicalSha) : x = 0 :=
