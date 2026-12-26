@@ -10,9 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.Diagonal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
-import TauCeti.Probability.RandomSums.Duality
 import TauCeti.Probability.RandomSums.Norm.Diagonal
-import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
 # Operator families from unconditional decompositions
@@ -31,7 +29,7 @@ decomposition produces.
 * `TauCeti.RBounded.familyBound_range_le_of_forall_lawNorm_le`: for uniform signs or phases, the
   family of all `U n` has bound at most `A`. The tuple `U i (x i)` is the diagonal of the array
   `U i (x j)`, so its random norm is at most the double random norm of the array
-  (`TauCeti.RBounded.lawNorm_apply_le_mul_lawNorm`).
+  (`MeasureTheory.Measure.lawNorm_apply_le_mul_lawNorm`).
 * `TauCeti.RBounded.familyBound_range_sum_comp_le`: for one sequence `T n : Y →L[𝕜] W`, the partial
   sums `∑ n < N, V n ∘ T n ∘ U n` have bound at most `A * B * Δ(Y)` times the bound of the `T n`,
   where `Δ(Y)` is the triangular truncation constant
@@ -43,11 +41,11 @@ decomposition produces.
 
 Both estimates for partial sums factor a finite test through an array with rows indexed by `n` and
 columns indexed by the test. Analysis with the `U n` costs `A`
-(`TauCeti.RBounded.doubleNorm_apply_le_mul_lawNorm`), synthesis with the `V n` costs `B`
-(`TauCeti.RBounded.lawNorm_sum_apply_le_mul_doubleNorm`), and column `l` is cut off at the length
-of the `l`-th sum. If the middle factor depends only on `n`, the cutoffs are a threshold multiplier
-on the array in `Y`, which the triangular constant controls. If it also depends on `l`, the cutoffs
-are absorbed in the middle factors as zero operators.
+(`MeasureTheory.Measure.doubleNorm_apply_le_mul_lawNorm`), synthesis with the `V n` costs `B`
+(`MeasureTheory.Measure.lawNorm_sum_apply_le_mul_doubleNorm`), and column `l` is cut off at the
+length of the `l`-th sum. If the middle factor depends only on `n`, the cutoffs are a threshold
+multiplier on the array in `Y`, which the triangular constant controls. If it also depends on `l`,
+the cutoffs are absorbed in the middle factors as zero operators.
 
 The hypothesis on the `V n` tests vectors of `W`, the space on which they act.
 
@@ -64,42 +62,9 @@ open scoped ENNReal
 
 namespace TauCeti.RBounded
 
-section Analysis
-
-variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {ν : Measure 𝕜} {p A : ℝ≥0∞}
-
-/-- If the operators `U i` randomize every vector boundedly,
-`lawNorm ν p (fun i ↦ U i x) ≤ A * ‖x‖`, then the array with entries `U i (x j)` has double random
-norm at most `A` times the random norm of the vectors `x j`. This holds for every σ-finite
-coefficient law and at every exponent. -/
-theorem doubleNorm_apply_le_mul_lawNorm [SigmaFinite ν] {U : ι → X →L[𝕜] Y}
-    (hU : ∀ x, lawNorm ν p (fun i ↦ U i x) ≤ A * ‖x‖ₑ) (x : κ → X) :
-    doubleNorm ν p (fun ij : ι × κ ↦ U ij.1 (x ij.2)) ≤ A * lawNorm ν p x := by
-  rw [doubleNorm_eq_eLpNorm_lawNorm_left, lawNorm_def]
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (measurable_lawNorm_apply fun i ↦
-    (by fun_prop : Continuous fun w : κ → 𝕜 ↦ ∑ j, w j • U i (x j)).stronglyMeasurable
-    ).aestronglyMeasurable (.of_forall fun w ↦ ?_)
-  simpa only [eNorm_eq_self, _root_.map_sum, map_smul] using hU (∑ j, w j • x j)
-
-end Analysis
-
-section DiagonalExtraction
+section Coordinates
 
 variable {𝕜 : Type*} [RCLike 𝕜] {u : Measure 𝕜} [IsProbabilityMeasure u] {p A : ℝ≥0∞}
-
-/-- **Diagonal extraction.** For a unit probability law and `1 ≤ p`, if the operators `U i`
-randomize every vector boundedly, `lawNorm u p (fun i ↦ U i x) ≤ A * ‖x‖`, then they satisfy the
-finite test with constant `A`: `lawNorm u p (fun i ↦ U i (x i)) ≤ A * lawNorm u p x`. This holds at
-every such exponent, including infinity. -/
-theorem lawNorm_apply_le_mul_lawNorm {X Y ι : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] [Fintype ι] (hu : IsUnitLaw u) (hp : 1 ≤ p)
-    {U : ι → X →L[𝕜] Y} (hU : ∀ x, lawNorm u p (fun i ↦ U i x) ≤ A * ‖x‖ₑ) (x : ι → X) :
-    lawNorm u p (fun i ↦ U i (x i)) ≤ A * lawNorm u p x :=
-  (lawNorm_diag_le_doubleNorm hu hp fun ij : ι × ι ↦ U ij.1 (x ij.2)).trans
-    (doubleNorm_apply_le_mul_lawNorm hU x)
 
 /-- **The coordinate operators of an unconditional decomposition.** For a unit probability law and
 `1 ≤ p`, if every initial segment of the sequence `U` randomizes every vector boundedly,
@@ -112,30 +77,13 @@ theorem familyBound_range_le_of_forall_lawNorm_le {X Y : Type*} [NormedAddCommGr
   rw [familyBound_range_eq_iSup hu]
   exact iSup₂_le fun N x ↦ ENNReal.div_le_of_le_mul (lawNorm_apply_le_mul_lawNorm hu hp (hU N) x)
 
-end DiagonalExtraction
+end Coordinates
 
 section Synthesis
 
 variable {𝕜 : Type*} [RCLike 𝕜] {W Z : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z] {u : Measure 𝕜} [IsProbabilityMeasure u]
   [u.IsNegInvariant] {p B : ℝ≥0∞}
-
-/-- **Synthesis.** If all combinations of the operators `V i` with coefficients of norm one have
-norm at most `B`, then summing the images `V i (y (i, j))` of an array over its rows costs at most
-`B`, from the double random norm of the array to the random norm of the column sums. This holds
-for a sign-symmetric unimodular probability law and `1 ≤ p`, including infinity. -/
-theorem lawNorm_sum_apply_le_mul_doubleNorm {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 ≤ p) {V : ι → W →L[𝕜] Z}
-    (hV : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • V i‖ₑ ≤ B) (y : ι × κ → W) :
-    lawNorm u p (fun j ↦ ∑ i, V i (y (i, j))) ≤ B * doubleNorm u p y := by
-  rw [doubleNorm_eq_eLpNorm_lawNorm_left, lawNorm_def]
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (by fun_prop : Continuous fun w : κ → 𝕜 ↦
-    ∑ j, w j • ∑ i, V i (y (i, j))).aestronglyMeasurable (.of_forall fun w ↦ ?_)
-  have hsum : ∑ j, w j • ∑ i, V i (y (i, j)) = ∑ i, V i (∑ j, w j • y (i, j)) := by
-    simp only [Finset.smul_sum, _root_.map_sum, map_smul]
-    exact Finset.sum_comm
-  rw [hsum, eNorm_eq_self]
-  exact enorm_sum_apply_le_mul_lawNorm hu hp hV _
 
 /-- Synthesis for initial sums of different lengths `k j ≤ K`: extend each of them by zero to
 the common length `K`. -/
