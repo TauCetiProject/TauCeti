@@ -32,7 +32,11 @@ cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero
 recursion for
 powers of a complex endomorphism, that the components of an isomorphism of complexes are
 mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
-`HomologicalComplex.inv_hom_id_f`), vanishing of the abelian image of a differential between
+`HomologicalComplex.inv_hom_id_f`), more generally that a one-sided inverse of a morphism of
+complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that families of
+morphisms out of or into the terms of a complex absorb the transports between equal degrees
+(`HomologicalComplex.XIsoOfEq_hom_comp_family`, `HomologicalComplex.family_comp_XIsoOfEq_hom`),
+vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
@@ -153,19 +157,38 @@ lemma pow_f_succ (m : ℕ) (i : ι) :
     (End.of s ^ (m + 1)).asHom.f i = (End.of s ^ m).asHom.f i ≫ s.f i := by
   rw [pow_succ', End.mul_asHom, comp_f]
 
+/-- A family of morphisms `K.X i ⟶ Z` absorbs a transport between equal degrees of `K`. -/
+@[reassoc]
+lemma XIsoOfEq_hom_comp_family (K : HomologicalComplex C c) {Z : C} (u : ∀ i, K.X i ⟶ Z)
+    {i j : ι} (h : i = j) : (K.XIsoOfEq h).hom ≫ u j = u i := by
+  subst h; simp
+
+/-- A family of morphisms `Z ⟶ K.X i` absorbs a transport between equal degrees of `K`. -/
+@[reassoc]
+lemma family_comp_XIsoOfEq_hom (K : HomologicalComplex C c) {Z : C} (u : ∀ i, Z ⟶ K.X i)
+    {i j : ι} (h : i = j) : u i ≫ (K.XIsoOfEq h).hom = u j := by
+  subst h; simp
+
+/-- If a composite of morphisms of complexes is the identity, then so is the composite of their
+components in every degree. -/
+@[reassoc]
+lemma f_comp_f_of_comp_eq_id {K L : HomologicalComplex C c} {f : K ⟶ L} {g : L ⟶ K}
+    (h : f ≫ g = 𝟙 K) (i : ι) : f.f i ≫ g.f i = 𝟙 _ := by
+  rw [← comp_f, h, id_f]
+
 /-- The components in one degree of the hom and the inverse of an isomorphism of complexes
 compose to the identity. -/
 @[reassoc (attr := simp)]
 lemma hom_inv_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
-    e.hom.f i ≫ e.inv.f i = 𝟙 _ := by
-  rw [← comp_f, e.hom_inv_id, id_f]
+    e.hom.f i ≫ e.inv.f i = 𝟙 _ :=
+  f_comp_f_of_comp_eq_id e.hom_inv_id i
 
 /-- The components in one degree of the inverse and the hom of an isomorphism of complexes
 compose to the identity. -/
 @[reassoc (attr := simp)]
 lemma inv_hom_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
-    e.inv.f i ≫ e.hom.f i = 𝟙 _ := by
-  rw [← comp_f, e.inv_hom_id, id_f]
+    e.inv.f i ≫ e.hom.f i = 𝟙 _ :=
+  f_comp_f_of_comp_eq_id e.inv_hom_id i
 
 /-- Homological complexes have the coproducts that the underlying category has. They are
 computed degreewise. -/

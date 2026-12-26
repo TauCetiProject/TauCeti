@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.StdSimplex.Dense
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
@@ -323,20 +324,14 @@ section Overlap
 variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
   {μ ν : Measure α}
 
+omit [MeasurableSingletonClass α] in
 /-- **Total variation from a pointwise minorization.** On a countable type, if the probability
 measure `μ` dominates `(1 - s) • ν` at every point, then half the total variation distance between
 `μ` and the probability measure `ν` is at most `s`. The hypothesis forces `0 ≤ s`. -/
 theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
-    tvDist μ ν / 2 ≤ s := by
-  -- Summing the pointwise bound over the points of a measurable set gives `(1 - s) • ν ≤ μ`.
-  refine tvDist_div_two_le_of_smul_le <| Measure.le_iff.2 fun A hA ↦ ?_
-  rw [← Measure.tsum_indicator_apply_singleton _ A hA,
-    ← Measure.tsum_indicator_apply_singleton μ A hA]
-  refine tsum_le_tsum fun x ↦ Set.indicator_le_indicator ?_
-  rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
-    ← ENNReal.ofReal_mul' measureReal_nonneg]
-  exact ENNReal.ofReal_le_ofReal (h x)
+    tvDist μ ν / 2 ≤ s := tvDist_div_two_le_of_smul_le <|
+  Measure.ofReal_smul_le_of_forall_mul_measureReal_le (fun _ ↦ measure_ne_top _ _) h
 
 /-- **Total variation and overlap on a countable space.** For two finite measures on a countable
 type with measurable singletons, the total variation distance is the sum of the two total masses

@@ -21,12 +21,18 @@ Together with right exactness of scalar extension, the finite-module formula als
 flat scalar extension preserves the annihilator of a finite cokernel, and of a finite quotient
 `M ⧸ Q`, whose scalar extension is the quotient of `S ⊗[R] M` by `Q.baseChange S`.
 
+The cyclic statement also gives a pointwise descent criterion: an element which vanishes over flat
+algebras whose spectra jointly cover the maximal ideals of `R` is zero
+(`TauCeti.eq_zero_of_forall_exists_flat_one_tmul_eq_zero`).
+
 These formulas identify the scheme theoretic support of a finite module after flat
 base change. The main result is Stacks Project, Lemma 10.40.4,
 [Tag 07T8](https://stacks.math.columbia.edu/tag/07T8).
 -/
 
 public section
+
+universe w
 
 open TensorProduct
 
@@ -80,6 +86,34 @@ theorem element_annihilator_flat_baseChange [Module.Flat R S] (m : M) :
     Ideal.torsionOf S (S ⊗[R] M) ((1 : S) ⊗ₜ[R] m) =
       (Ideal.torsionOf R M m).map (algebraMap R S) := by
   simpa using annihilator_flat_baseChange_generators (S := S) (fun _ : Unit ↦ m)
+
+/-- If `1 ⊗ₜ m` vanishes in a flat scalar extension `S ⊗[R] M`, then `m` is annihilated by an
+element outside each prime in the image of `Spec S → Spec R`. -/
+theorem exists_notMem_smul_eq_zero_of_one_tmul_eq_zero [Module.Flat R S] {m : M}
+    (hm : (1 : S) ⊗ₜ[R] m = 0) {p : PrimeSpectrum R}
+    (hp : p ∈ Set.range (PrimeSpectrum.comap (algebraMap R S))) :
+    ∃ r ∉ p.asIdeal, r • m = 0 := by
+  obtain ⟨q, rfl⟩ := hp
+  by_contra! h
+  refine q.isPrime.ne_top (top_unique ?_)
+  rw [← (Ideal.torsionOf_eq_top_iff S _).2 hm, element_annihilator_flat_baseChange,
+    Ideal.map_le_iff_le_comap]
+  exact fun r hr ↦ not_not.1 fun hrq ↦ h r hrq ((Ideal.mem_torsionOf_iff m r).1 hr)
+
+/-- **Vanishing is local for the flat topology.** If every maximal ideal of `R` lies in
+the image of `Spec S` for some flat `R`-algebra `S` over which `m` becomes zero, then `m = 0`. No
+finiteness is assumed of the family of algebras `S`. -/
+theorem eq_zero_of_forall_exists_flat_one_tmul_eq_zero {m : M}
+    (h : ∀ (P : Ideal R) [hP : P.IsMaximal],
+      ∃ (S : Type w) (_ : CommRing S) (_ : Algebra R S), Module.Flat R S ∧
+        (⟨P, hP.isPrime⟩ : PrimeSpectrum R) ∈ Set.range (PrimeSpectrum.comap (algebraMap R S)) ∧
+        (1 : S) ⊗ₜ[R] m = 0) : m = 0 := by
+  rw [← Ideal.torsionOf_eq_top_iff R]
+  by_contra hne
+  obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _ hne
+  obtain ⟨S, _, _, _, hS, hm⟩ := h P
+  obtain ⟨r, hr, hrm⟩ := exists_notMem_smul_eq_zero_of_one_tmul_eq_zero hm hS
+  exact hr (hle ((Ideal.mem_torsionOf_iff m r).2 hrm))
 
 end TauCeti
 

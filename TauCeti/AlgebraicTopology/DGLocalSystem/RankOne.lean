@@ -103,6 +103,10 @@ coefficients carries `Φ^L` to `Φ^{φ_* L}`
 * `TauCeti.RankOneLocalSystem.tensorPullbackIso`: `f^*(𝓕 ⊗ L) ≅ f^* 𝓕 ⊗ f^* L`.
 * `TauCeti.RankOneLocalSystem.tensorPullbackMulIso`: `f^*(𝓕 ⊗ L) ≅ (f^* 𝓕 ⊗ N) ⊗ L'` when
   `N ⊗ L' = f^* L`.
+* `TauCeti.RankOneLocalSystem.pullbackIdTensorIso`,
+  `TauCeti.RankOneLocalSystem.pullbackCompTensorIso`: the twisted pullbacks `𝓕 ↦ f^* 𝓕 ⊗ N` along
+  identities and composites, `id^* 𝓕 ⊗ 1 ≅ 𝓕` and
+  `(g ∘ f)^* 𝓕 ⊗ (N ⊗ f^* N') ≅ f^*(g^* 𝓕 ⊗ N') ⊗ N`.
 * `TauCeti.RankOneLocalSystem.cohomologyRepresentationEquivTprod`: `H(𝓕 ⊗ L) ≅ H(𝓕) ⊗ L`.
 * `TauCeti.RankOneLocalSystem.cohomologyRepresentationEquivCharTwist`: the same, with `L` absorbed
   into the twist of the representation on `H(𝓕)` by the monodromy.
@@ -116,6 +120,9 @@ coefficients carries `Φ^L` to `Φ^{φ_* L}`
 * `TauCeti.RankOneLocalSystem.twist_comp_twist_inv`: `Φ^L` is invertible.
 * `TauCeti.RankOneLocalSystem.twist_mul`: `Φ^{L L'} = Φ^L ∘ Φ^{L'}`.
 * `TauCeti.RankOneLocalSystem.loopChainMap_comp_twist_pullback`: twisting is natural in the space.
+* `TauCeti.RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app`,
+  `TauCeti.RankOneLocalSystem.tensorPullbackMulIso_hom_app_comp_map_pullbackCompTensorIso`: the
+  isomorphisms `tensorPullbackMulIso` are compatible with identities and composites.
 * `TauCeti.RankOneLocalSystem.mapRingHom_ofMonodromy_unitsMap_comp`,
   `TauCeti.RankOneLocalSystem.mapRingHom_twist_character`: a local system with `ℤˣ`-valued
   monodromy is defined over `ℤ`, and twisting commutes with extension of coefficients.
@@ -629,6 +636,32 @@ theorem tensorPullbackIso_inv_app (f : C(B, B')) (hf : f b = b') (L : RankOneLoc
           (DGRightModuleCat.restrictScalarsCompApp (loopChainMap R f hf) L.twist 𝓕).hom := by
   simp [tensorPullbackIso, ← Iso.app_hom, ← Iso.app_inv, DGRightModuleCat.restrictScalarsComp_app]
 
+/-- The inverse of `tensorPullbackIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_tensorPullbackIso_inv_app_apply (f : C(B, B')) (hf : f b = b')
+    (L : RankOneLocalSystem B' b' R) (𝓕 : DGLocalSystem.{uM} B' b' R)
+    (y : (pullback f hf L).tensor.obj ((DGLocalSystem.pullback R f hf).obj 𝓕)) :
+    DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _
+          ((tensorPullbackIso f hf L).inv.app 𝓕 y)) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv (pullback f hf L).twist _ y) := by
+  rw [tensorPullbackIso_inv_app, DGRightModuleCat.comp_apply, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsCompApp_hom_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp_twist_pullback f hf L),
+    DGRightModuleCat.restrictScalarsCompApp_inv_apply]
+
+/-- The isomorphism `tensorPullbackIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_tensorPullbackIso_hom_app_apply (f : C(B, B')) (hf : f b = b')
+    (L : RankOneLocalSystem B' b' R) (𝓕 : DGLocalSystem.{uM} B' b' R)
+    (x : (DGLocalSystem.pullback R f hf).obj (L.tensor.obj 𝓕)) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv (pullback f hf L).twist _
+          ((tensorPullbackIso f hf L).hom.app 𝓕 x)) =
+      DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _ x) := by
+  rw [← restrictScalarsEquiv_tensorPullbackIso_inv_app_apply f hf L 𝓕,
+    ← DGRightModuleCat.comp_apply, Iso.hom_inv_id_app, DGRightModuleCat.id_apply]
+
 /-- **Pulling back a tensor product, with the pulled-back twist split into two factors.** If
 `N ⊗ L' = f^* L` for rank-one local systems `N` and `L'` on `(B, b)`, then
 `f^*(𝓕 ⊗ L) ≅ (f^* 𝓕 ⊗ N) ⊗ L'`. -/
@@ -651,8 +684,8 @@ theorem restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply (f : C(B, B')) (
       DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
         (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _ x) := by
   simp only [tensorPullbackMulIso, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, tensorPullbackIso_hom_app, tensorMulIso_hom_app, eqToIso.hom,
-    eqToHom_app, DGRightModuleCat.comp_apply]
+    Functor.whiskerLeft_app, tensorMulIso_hom_app, eqToIso.hom, eqToHom_app,
+    DGRightModuleCat.comp_apply]
   -- Each factor is the identity of the underlying elements. The restrictions of scalars along
   -- `C_*(Ωf)` are written `DGLocalSystem.pullback` in some places, so the steps are given
   -- explicitly rather than by rewriting.
@@ -661,10 +694,7 @@ theorem restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply (f : C(B, B')) (
   refine (congrArg _ ((DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (twist_mul N L') _ _
     _).trans (DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (congrArg twist h.symm) _ _
       _))).trans ?_
-  refine (DGRightModuleCat.restrictScalarsCompApp_hom_apply _ _ _ _).trans ?_
-  exact (DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply
-    (loopChainMap_comp_twist_pullback f hf L).symm _ _ _).trans
-      (DGRightModuleCat.restrictScalarsCompApp_inv_apply _ _ _ _)
+  exact restrictScalarsEquiv_tensorPullbackIso_hom_app_apply f hf L 𝓕 x
 
 /-- The inverse of `tensorPullbackMulIso` is the identity of the underlying elements. -/
 theorem restrictScalarsEquiv_tensorPullbackMulIso_inv_app_apply (f : C(B, B')) (hf : f b = b')
@@ -679,6 +709,189 @@ theorem restrictScalarsEquiv_tensorPullbackMulIso_inv_app_apply (f : C(B, B')) (
           (DGRightModuleCat.restrictScalarsEquiv L'.twist _ y)) := by
   rw [← restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply f hf h 𝓕,
     ← DGRightModuleCat.comp_apply, Iso.inv_hom_id_app, DGRightModuleCat.id_apply]
+
+/-! #### Compatibility with identities and composites -/
+
+/-- If `N` is trivial, then `N ⊗ L = id^* L`. This is the hypothesis of `tensorPullbackMulIso` along
+the identity. -/
+theorem mul_eq_pullback_id {N : RankOneLocalSystem B b R} (hN : N = 1)
+    (L : RankOneLocalSystem B b R) :
+    N * L = pullback (.id B) (ContinuousMap.id_apply b) L := by
+  rw [hN, one_mul, pullback_id, MonoidHom.id_apply]
+
+/-- If `N ⊗ L = f^* L'` and `N' ⊗ L' = g^* L''`, then `(N ⊗ f^* N') ⊗ L = (g ∘ f)^* L''`. This is
+the hypothesis of `tensorPullbackMulIso` along a composite. -/
+theorem mul_eq_pullback_comp (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    {N L N'' : RankOneLocalSystem B b R} {N' L' : RankOneLocalSystem B' b' R}
+    {L'' : RankOneLocalSystem B'' b'' R} (h : N * L = pullback f hf L')
+    (h' : N' * L' = pullback g hg L'') (hN : N'' = N * pullback f hf N') :
+    N'' * L = pullback (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) L'' := by
+  rw [hN, pullback_comp g f hg hf, MonoidHom.comp_apply, ← h', map_mul, ← h, mul_left_comm,
+    mul_assoc, mul_left_comm]
+
+/-- **The twisted pullback along the identity**: if `N` is trivial, then `id^* 𝓕 ⊗ N ≅ 𝓕`. -/
+def pullbackIdTensorIso {N : RankOneLocalSystem B b R} (h : N = 1) :
+    DGLocalSystem.pullback.{uM} R (.id B) (ContinuousMap.id_apply b) ⋙ N.tensor ≅ 𝟭 _ :=
+  Functor.isoWhiskerLeft _ (eqToIso (by rw [h]) ≪≫ tensorOneIso) ≪≫ DGLocalSystem.pullbackId R
+
+/-- The inverse of `pullbackIdTensorIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackIdTensorIso_inv_app_apply {N : RankOneLocalSystem B b R}
+    (h : N = 1) (𝓕 : DGLocalSystem.{uM} B b R) (x : 𝓕) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) 𝓕
+      (DGRightModuleCat.restrictScalarsEquiv N.twist _
+        ((pullbackIdTensorIso h).inv.app 𝓕 x)) = x := by
+  subst h
+  simp only [pullbackIdTensorIso, eqToIso_refl, Iso.refl_trans, Iso.trans_inv,
+    NatTrans.comp_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, tensorOneIso_inv_app,
+    DGRightModuleCat.comp_apply]
+  rw [DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply twist_one.symm,
+    DGRightModuleCat.restrictScalarsIdApp_inv_apply,
+    DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply]
+
+/-- The isomorphism `pullbackIdTensorIso` is the identity of the underlying elements. -/
+theorem pullbackIdTensorIso_hom_app_apply {N : RankOneLocalSystem B b R}
+    (h : N = 1) (𝓕 : DGLocalSystem.{uM} B b R)
+    (y : N.tensor.obj ((DGLocalSystem.pullback R (.id B) (ContinuousMap.id_apply b)).obj 𝓕)) :
+    (pullbackIdTensorIso h).hom.app 𝓕 y =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N.twist _ y) := by
+  rw [← restrictScalarsEquiv_pullbackIdTensorIso_inv_app_apply h 𝓕
+    ((pullbackIdTensorIso h).hom.app 𝓕 y), ← DGRightModuleCat.comp_apply, Iso.hom_inv_id_app,
+    DGRightModuleCat.id_apply]
+
+/-- **The twisted pullback along a composite is the composite of the twisted pullbacks**: if
+`N'' = N ⊗ f^* N'`, then `(g ∘ f)^* 𝓕 ⊗ N'' ≅ f^*(g^* 𝓕 ⊗ N') ⊗ N`. -/
+def pullbackCompTensorIso (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    {N N'' : RankOneLocalSystem B b R} {N' : RankOneLocalSystem B' b' R}
+    (h : N'' = N * pullback f hf N') :
+    DGLocalSystem.pullback.{uM} R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) ⋙
+        N''.tensor ≅
+      (DGLocalSystem.pullback R g hg ⋙ N'.tensor) ⋙ DGLocalSystem.pullback R f hf ⋙ N.tensor :=
+  Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R g f hg hf) _ ≪≫
+    Functor.isoWhiskerLeft (DGLocalSystem.pullback R g hg)
+      (Functor.isoWhiskerLeft (DGLocalSystem.pullback R f hf)
+          (eqToIso (by rw [h, mul_comm]) ≪≫ tensorMulIso (pullback f hf N') N) ≪≫
+        Functor.isoWhiskerRight (tensorPullbackIso f hf N').symm N.tensor)
+
+/-- The isomorphism `pullbackCompTensorIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackCompTensorIso_hom_app_apply (g : C(B', B''))
+    (f : C(B, B')) (hg : g b' = b'') (hf : f b = b') {N N'' : RankOneLocalSystem B b R}
+    {N' : RankOneLocalSystem B' b' R} (h : N'' = N * pullback f hf N')
+    (𝓕 : DGLocalSystem.{uM} B'' b'' R) (x : N''.tensor.obj ((DGLocalSystem.pullback R (g.comp f)
+      (by rw [ContinuousMap.comp_apply, hf, hg])).obj 𝓕)) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N'.twist _
+          (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _
+            (DGRightModuleCat.restrictScalarsEquiv N.twist _
+              ((pullbackCompTensorIso g f hg hf h).hom.app 𝓕 x)))) =
+      DGRightModuleCat.restrictScalarsEquiv
+        (loopChainMap R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg])) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N''.twist _ x) := by
+  simp only [pullbackCompTensorIso, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app, Iso.symm_hom,
+    eqToIso.hom, eqToHom_app, tensorMulIso_hom_app, DGRightModuleCat.comp_apply]
+  -- Each factor is the identity of the underlying elements: in order, the restriction along `N`
+  -- of the inverse of `tensorPullbackIso` for `N'`, that isomorphism itself, the splitting
+  -- `N'' = f^* N' ⊗ N` of the twist, and `pullbackComp`. The restrictions of scalars along
+  -- `C_*(Ωf)` are written `DGLocalSystem.pullback` in some places, so the element lemmas do not
+  -- fire under `rw` or `simp only`, and the steps are given explicitly.
+  refine (congrArg _ (congrArg _ (congrArg _
+    (DGRightModuleCat.restrictScalars_map_apply N.twist _ _)))).trans ?_
+  refine (congrArg _ (restrictScalarsEquiv_tensorPullbackIso_inv_app_apply f hf N' _ _)).trans ?_
+  refine (congrArg _ (congrArg _ (DGRightModuleCat.restrictScalarsCompApp_hom_apply N.twist
+    (pullback f hf N').twist _ _))).trans ?_
+  refine (congrArg _ (congrArg _ ((DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply
+    (twist_mul (pullback f hf N') N) _ _ _).trans
+      (DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply
+        (congrArg twist (h.trans (mul_comm N (pullback f hf N')))) _ _ _)))).trans ?_
+  refine (congrArg _ (congrArg _
+    (DGRightModuleCat.restrictScalars_map_apply N''.twist _ _))).trans ?_
+  exact DGLocalSystem.restrictScalarsEquiv_pullbackComp_hom_app_apply R g f hg hf 𝓕 _
+
+/-- The inverse of `pullbackCompTensorIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackCompTensorIso_inv_app_apply (g : C(B', B''))
+    (f : C(B, B')) (hg : g b' = b'') (hf : f b = b') {N N'' : RankOneLocalSystem B b R}
+    {N' : RankOneLocalSystem B' b' R} (h : N'' = N * pullback f hf N')
+    (𝓕 : DGLocalSystem.{uM} B'' b'' R) (y : N.tensor.obj ((DGLocalSystem.pullback R f hf).obj
+      (N'.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕)))) :
+    DGRightModuleCat.restrictScalarsEquiv
+        (loopChainMap R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg])) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N''.twist _
+          ((pullbackCompTensorIso g f hg hf h).inv.app 𝓕 y)) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N'.twist _
+          (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _
+            (DGRightModuleCat.restrictScalarsEquiv N.twist _ y))) := by
+  rw [← restrictScalarsEquiv_pullbackCompTensorIso_hom_app_apply g f hg hf h 𝓕,
+    ← DGRightModuleCat.comp_apply, Iso.inv_hom_id_app, DGRightModuleCat.id_apply]
+
+/-- Along the identity, `tensorPullbackMulIso` is `pullbackIdTensorIso`: the composite
+`𝓕 ⊗ L ≅ id^*(𝓕 ⊗ L) ≅ (id^* 𝓕 ⊗ N) ⊗ L` is `𝓕 ≅ id^* 𝓕 ⊗ N` tensored with `L`. -/
+theorem pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app {N L : RankOneLocalSystem B b R}
+    (hN : N = 1) (𝓕 : DGLocalSystem.{uM} B b R) :
+    (DGLocalSystem.pullbackId R).inv.app (L.tensor.obj 𝓕) ≫
+        (tensorPullbackMulIso (.id B) (ContinuousMap.id_apply b)
+          (mul_eq_pullback_id hN L)).hom.app 𝓕 =
+      L.tensor.map ((pullbackIdTensorIso hN).inv.app 𝓕) := by
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv L.twist _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv N.twist _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b))
+    _).injective
+  rw [DGRightModuleCat.comp_apply]
+  -- Both sides are the identity of the underlying elements: the left side by
+  -- `tensorPullbackMulIso` and then `pullbackId`, the right side by the restriction along `L` of
+  -- `pullbackIdTensorIso`. The restrictions of scalars along `C_*(Ω id)` are written
+  -- `DGLocalSystem.pullback` in some places, so the element lemmas do not fire under `rw` or
+  -- `simp only`, and the steps are given explicitly.
+  refine (restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply _ _ _ 𝓕 _).trans ?_
+  refine (congrArg _ (DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply R _ x)).trans ?_
+  refine Eq.trans ?_ (congrArg _ (congrArg _
+    (DGRightModuleCat.restrictScalars_map_apply L.twist _ _))).symm
+  exact (restrictScalarsEquiv_pullbackIdTensorIso_inv_app_apply hN 𝓕 _).symm
+
+/-- **`tensorPullbackMulIso` is compatible with composites**: the two ways from
+`(g ∘ f)^*(𝓕 ⊗ L'')` to `(f^*(g^* 𝓕 ⊗ N') ⊗ N) ⊗ L`, along `g ∘ f` at once and along `g` and then
+`f`, agree. -/
+theorem tensorPullbackMulIso_hom_app_comp_map_pullbackCompTensorIso
+    (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    {N L N'' : RankOneLocalSystem B b R} {N' L' : RankOneLocalSystem B' b' R}
+    {L'' : RankOneLocalSystem B'' b'' R} (h : N * L = pullback f hf L')
+    (h' : N' * L' = pullback g hg L'') (hN : N'' = N * pullback f hf N')
+    (𝓕 : DGLocalSystem.{uM} B'' b'' R) :
+    (tensorPullbackMulIso (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg])
+        (mul_eq_pullback_comp g f hg hf h h' hN)).hom.app 𝓕 ≫
+      L.tensor.map ((pullbackCompTensorIso g f hg hf hN).hom.app 𝓕) =
+    (DGLocalSystem.pullbackComp R g f hg hf).hom.app (L''.tensor.obj 𝓕) ≫
+      (DGLocalSystem.pullback R f hf).map ((tensorPullbackMulIso g hg h').hom.app 𝓕) ≫
+        (tensorPullbackMulIso f hf h).hom.app
+          (N'.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕)) := by
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv L.twist _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv N.twist _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv N'.twist _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) _).injective
+  simp only [DGRightModuleCat.comp_apply]
+  -- Both sides are the identity of the underlying elements. The left side reduces by the
+  -- restriction along `L` of `pullbackCompTensorIso`, then by `tensorPullbackMulIso` along
+  -- `g ∘ f`; the right side by `tensorPullbackMulIso` along `f`, the pullback along `f` of
+  -- `tensorPullbackMulIso` along `g`, and then `pullbackComp`. The restrictions of scalars along
+  -- `C_*(Ωf)` and `C_*(Ωg)` are written `DGLocalSystem.pullback` in some places, so the element
+  -- lemmas do not fire under `rw` or `simp only`, and the steps are given explicitly, each at the
+  -- depth of the factor it rewrites.
+  refine (congrArg _ (congrArg _ (congrArg _ (congrArg _
+    (DGRightModuleCat.restrictScalars_map_apply L.twist _ _))))).trans ?_
+  refine (restrictScalarsEquiv_pullbackCompTensorIso_hom_app_apply g f hg hf hN 𝓕 _).trans ?_
+  refine (restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply (g.comp f) _ _ 𝓕 _).trans ?_
+  refine Eq.trans ?_ (congrArg _ (congrArg _
+    (restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply f hf h _ _))).symm
+  refine Eq.trans ?_ (congrArg _ (congrArg _ (congrArg _
+    (DGRightModuleCat.restrictScalars_map_apply (loopChainMap R f hf) _ _)))).symm
+  refine Eq.trans ?_
+    (restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg h' 𝓕 _).symm
+  exact congrArg _
+    (DGLocalSystem.restrictScalarsEquiv_pullbackComp_hom_app_apply R g f hg hf _ _).symm
 
 end Pullback
 

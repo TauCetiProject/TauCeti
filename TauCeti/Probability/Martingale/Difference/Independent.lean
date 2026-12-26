@@ -9,7 +9,10 @@ public import TauCeti.Probability.Martingale.Difference.Finite
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Process.Filtration.Draw
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Centered independent increments are martingale differences
@@ -28,6 +31,12 @@ each `f t` is `ℱ (t + 1)`-measurable and `μ[f t | ℱ t] = 0` almost everywhe
 martingale difference sequence for `ℱ` once each `f t` is integrable. This is how independent
 noise enters results stated for martingale-difference noise, such as the asymptotic linearity of
 averaged stochastic approximation.
+
+Multiplying each of finitely many centred square-integrable real increments by a square-integrable
+factor known before it is drawn leaves them orthogonal, so the second moment of the sum is the sum
+of the products of the second moments (`TauCeti.integral_sq_sum_range_mul_of_indep`). With the
+factors `1_{ρ ≤ j < τ}` this computes the second moment of the increment of a random walk between
+two bounded stopping times `ρ ≤ τ`.
 
 ## References
 
@@ -60,6 +69,46 @@ theorem lpDifferences_of_indep (hp : 1 ≤ p) (d : Fin n → Ω → E)
   simpa only [id_eq, hzero i, smul_zero] using
     (hind i).symm.setIntegral_eq_smul (F.le i) (hL i).aemeasurable hs
       (hL i).aestronglyMeasurable.aestronglyMeasurable_id_map
+
+omit [IsFiniteMeasure μ] in
+/-- **Second moment of a transform of independent increments.** Let `X j` be centred
+square-integrable real variables, each `F (j + 1)`-measurable and independent of `F j`, and let
+`a j` be square-integrable and `F j`-measurable. Then the second moment of `∑ j < n, a j * X j` is
+`∑ j < n, (∫ a j ^ 2) * ∫ X j ^ 2`. -/
+theorem integral_sq_sum_range_mul_of_indep {a X : ℕ → Ω → ℝ}
+    (ha : ∀ j, StronglyMeasurable[F j] (a j)) (haL : ∀ j, MemLp (a j) 2 μ)
+    (hX : ∀ j, StronglyMeasurable[F (j + 1)] (X j)) (hXL : ∀ j, MemLp (X j) 2 μ)
+    (hzero : ∀ j, ∫ ω, X j ω ∂μ = 0)
+    (hind : ∀ j, Indep (MeasurableSpace.comap (X j) inferInstance) (F j) μ) (n : ℕ) :
+    ∫ ω, (∑ j ∈ Finset.range n, a j ω * X j ω) ^ 2 ∂μ =
+      ∑ j ∈ Finset.range n, (∫ ω, a j ω ^ 2 ∂μ) * ∫ ω, X j ω ^ 2 ∂μ := by
+  -- By independence the total mass is `0`, `1` or `∞`. In the last case both sides vanish.
+  by_cases hμ : μ Set.univ = ∞
+  · have hsq (j : ℕ) : (fun ω ↦ X j ω ^ 2) =ᵐ[μ] 0 :=
+      (hind j).ae_eq_zero_of_measure_univ_eq_top hμ (hXL j).integrable_sq
+        ((comap_measurable (X j)).pow_const 2).stronglyMeasurable.aestronglyMeasurable
+    have hsum : (fun ω ↦ (∑ j ∈ Finset.range n, a j ω * X j ω) ^ 2) =ᵐ[μ] 0 := by
+      filter_upwards [ae_all_iff.2 hsq] with ω hω
+      have hX0 (j : ℕ) : X j ω = 0 := by simpa using hω j
+      simp [hX0]
+    simp [integral_eq_zero_of_ae hsum, fun j ↦ integral_eq_zero_of_ae (hsq j)]
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  have hindep (j : ℕ) : IndepFun (a j) (X j) μ := (IndepFun_iff_Indep _ _ _).2
+    (indep_of_indep_of_le_left (hind j).symm (ha j).measurable.comap_le)
+  have hL (j : ℕ) : MemLp (fun ω ↦ a j ω * X j ω) 2 μ := (hindep j).memLp_two_mul (haL j) (hXL j)
+  refine (MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero (ℱ := F)
+    (Y := fun j ω ↦ a j ω * X j ω) (fun j ↦ ((ha j).mono (F.mono j.le_succ)).mul (hX j)) hL
+    (fun j ↦ ?_) n).trans ?_
+  · have h0 : μ[X j | F j] =ᵐ[μ] 0 := by
+      simpa [hzero j, Pi.zero_def] using condExp_indep_eq ((hX j).mono (F.le _)).measurable.comap_le
+        (F.le j) (comap_measurable (X j)).stronglyMeasurable (hind j)
+    simpa only [smul_eq_mul, Pi.mul_def] using MeasureTheory.condExp_smul_eq_zero_of_condExp_eq_zero
+      (ha j).aestronglyMeasurable ((hL j).integrable one_le_two) ((hXL j).integrable one_le_two) h0
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [mul_pow]
+    exact ((hindep j).comp (φ := fun x ↦ x ^ 2) (ψ := fun x ↦ x ^ 2) (by fun_prop)
+      (by fun_prop)).integral_fun_mul_eq_mul_integral ((haL j).aestronglyMeasurable.pow 2)
+      ((hXL j).aestronglyMeasurable.pow 2)
 
 end TauCeti
 

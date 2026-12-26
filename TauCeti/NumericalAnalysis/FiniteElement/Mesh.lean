@@ -291,6 +291,13 @@ theorem SharesFacet.ne {M : SimplicialMesh d} {i j : Fin M.numCells}
 theorem not_sharesFacet_self (i : Fin M.numCells) : ¬M.SharesFacet i i :=
   fun h => h.ne rfl
 
+/-- The common vertices of two cells sharing a facet are the vertices of a facet of the first. -/
+theorem SharesFacet.exists_range_faceOpposite_points_eq [NeZero d] {M : SimplicialMesh d}
+    {i j : Fin M.numCells} (h : M.SharesFacet i j) :
+    ∃ l, range ((M.cell i).faceOpposite l).points =
+      range (M.cell i).points ∩ range (M.cell j).points :=
+  (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left h
+
 /-- Every star (the cells containing a fixed point) is connected by facet adjacency. -/
 def HasConnectedStars : Prop :=
   ∀ x, ∀ i j, x ∈ (M.cell i).closedInterior → x ∈ (M.cell j).closedInterior →

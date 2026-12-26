@@ -176,7 +176,7 @@ section Field
 variable {K : Type u} [Field K] (W₁ W₂ : WeierstrassCurve K)
 
 /-- Over a field, **the zero morphism is the constant map to the origin** `O`. -/
-theorem projModelZeroHom_apply_eq_projModelZeroPoint [W₂.IsElliptic] (x : W₁.projModel) :
+theorem projModelZeroHom_apply_eq_projModelZeroPoint (x : W₁.projModel) :
     projModelZeroHom W₁ W₂ x = W₂.projModelZeroPoint := by
   rw [projModelZeroHom_apply, coe_projModelZeroPoint,
     Subsingleton.elim (W₁.projModelOver x) (IsLocalRing.closedPoint K)]

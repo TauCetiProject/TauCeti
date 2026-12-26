@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -40,6 +41,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.hasMFDerivAt_extChartAt_self`, `TauCeti.mfderiv_extChartAt_eq_id`, and
     `TauCeti.hasMFDerivAt_extChartAt_symm_self`: the preferred extended chart (and, without
     boundary, its inverse) has the identity as its derivative at its centre.
+  - `TauCeti.injective_mfderiv_of_eventuallyEq_comp_extChartAt`: a map agreeing near `x` with
+    `g ∘ extChartAt I x` has injective differential at `x` when `g` does at the chart image of `x`.
   - `TauCeti.mfderiv_extChartAt_comp_self` and `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence
     a map read in the preferred chart at the image of `x` has derivative `mfderiv` at `x`.
   - `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: a map from a normed space, read in the
@@ -231,6 +234,18 @@ smoothness hypothesis on the atlas. -/
 theorem mfderiv_extChartAt_eq_id (x : M) :
     mfderiv I 𝓘(𝕜, E) (extChartAt I x) x = ContinuousLinearMap.id 𝕜 E :=
   (hasMFDerivAt_extChartAt_self x).mfderiv
+
+/-- A map agreeing near `x` with `g ∘ φ`, for the extended chart `φ` at `x` and a map `g` on the
+model space with injective differential at `φ x`, has injective differential at `x`: the
+differential of `φ` at its own centre `x` is the identity, also when the charts of `M` are not
+smoothly compatible. -/
+theorem injective_mfderiv_of_eventuallyEq_comp_extChartAt {x : M} {f : M → M'} {g : E → M'}
+    (hg : Function.Injective (mfderiv 𝓘(𝕜, E) I' g (extChartAt I x x)))
+    (hev : f =ᶠ[𝓝 x] g ∘ extChartAt I x) : Function.Injective (mfderiv I I' f x) := by
+  rw [hev.mfderiv_eq, ContinuousLinearMap.coe_comp]
+  refine (tangentSpaceCast _ _ _).injective.comp (injective_mfderiv_comp hg ?_)
+  rw [mfderiv_extChartAt_eq_id]
+  exact Function.injective_id
 
 /-- Read in the preferred extended chart at `f x`, a map `f` continuous at `x` has at `x` the
 derivative `mfderiv I I' f x`, since the chart has the identity as derivative at its centre. Where

@@ -67,6 +67,10 @@ preserving every lattice; these maps respect identities, composition, and monomi
   exhaust all series and meet in `0`.
 * `TauCeti.LaurentSeries.iterate_derivative_mem_lattice`: the `i`-th derivative maps `U_a(V)`
   into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
+* `TauCeti.LaurentSeries.sub_sum_single_mem_lattice`: a series in `U_a(V)` agrees with its
+  truncation at the exponents `[a, b)` modulo `U_b(V)`.
+* `TauCeti.LaurentSeries.truncLT_eq_zero_of_mem_lattice`,
+  `TauCeti.LaurentSeries.sub_truncLT_mem_lattice`: the part of a series with exponents below `a`.
 * `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`, and
   `TauCeti.LaurentSeries.mem_image_ofPowerSeries_span_X_pow_iff`: for `N : ℕ`, `U_N(R)` is the
   image of the ideal `Xᴺ R⟦X⟧`.
@@ -208,6 +212,30 @@ theorem derivative_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Modu
     {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) :
     _root_.LaurentSeries.derivative R f ∈ lattice R V (a - 1) := by
   simpa using iterate_derivative_mem_lattice hf 1
+
+/-- **Truncation of a series of bounded order.** A series of order at least `a` agrees with its
+finite truncation at the exponents `[a, b)` modulo `U_b(V)`. -/
+theorem sub_sum_single_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) (b : ℤ) :
+    f - ∑ n ∈ Finset.Ico a b, single n (f.coeff n) ∈ lattice R V b := by
+  refine mem_lattice_iff.2 fun m hm ↦ ?_
+  rw [coeff_sub, coeff_sum, sub_eq_zero,
+    Finset.sum_eq_single m (fun n _ hn ↦ coeff_single_of_ne hn.symm), coeff_single_same]
+  intro hmem
+  rw [coeff_single_same, mem_lattice_iff.1 hf m]
+  rw [Finset.mem_Ico, not_and_or, not_le] at hmem
+  exact hmem.resolve_right (by omega)
+
+/-- The part of a series with exponents below `a` vanishes if the series has order at least `a`. -/
+theorem truncLT_eq_zero_of_mem_lattice {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) :
+    truncLT a f = 0 := by
+  ext m
+  simpa using mem_lattice_iff.1 hf m
+
+/-- Removing the part of a series with exponents below `a` leaves a series of order at least `a`. -/
+theorem sub_truncLT_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    (a : ℤ) (f : HahnSeries ℤ V) : f - truncLT a f ∈ lattice R V a :=
+  mem_lattice_iff.2 fun m hm ↦ by simp [hm]
 
 end Module
 
@@ -670,12 +698,11 @@ private theorem sub_sum_single_mem_lattice (f : HahnModule ℤ R V) (a : ℤ) :
     simp only [← ofLinearEquiv_apply, map_sum]
   rw [hsum, mem_lattice_iff]
   intro m hm
-  rw [of_symm_sub, Equiv.symm_apply_apply, coeff_sub, coeff_sum, sub_eq_zero,
-    Finset.sum_eq_single m (fun n _ hn ↦ coeff_single_of_ne hn.symm)]
-  · rw [coeff_single_same]
-  · intro hmem
-    rw [Finset.mem_Ico, not_and_or, not_le] at hmem
-    rw [coeff_eq_zero_of_lt_order (hmem.resolve_right (by omega)), single_eq_zero, coeff_zero]
+  rw [of_symm_sub, Equiv.symm_apply_apply]
+  have hF : F ∈ TauCeti.LaurentSeries.lattice R V F.order :=
+    TauCeti.LaurentSeries.mem_lattice_iff.2 fun _ hn ↦ coeff_eq_zero_of_lt_order hn
+  exact TauCeti.LaurentSeries.mem_lattice_iff.1
+    (TauCeti.LaurentSeries.sub_sum_single_mem_lattice hF a) m hm
 
 end HahnModule
 

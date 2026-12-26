@@ -21,6 +21,9 @@ diamond free there: its module structure is not defeq at instance transparency t
 `ℤ`-module structures of the additive group quotient, nor to other module structures put on the
 quotient.
 
+The third isomorphism theorem identifies the quotient by the image of `J` in `A ⧸ I`
+with `A ⧸ J` for `I ≤ J`.
+
 ## Main definitions and results
 
 * `TwoSidedIdeal.instHasQuotient` and `TwoSidedIdeal.Quotient.nonUnitalRing`: the quotient `A ⧸ I`
@@ -360,6 +363,137 @@ theorem comap_mk_eq_top_iff {I : TwoSidedIdeal A} {J : TwoSidedIdeal (A ⧸ I)} 
     J.comap (mk I) = ⊤ ↔ J = ⊤ := by
   rw [← comapMkRelIso_apply I J, ← Set.Ici.coe_top (a := I), Subtype.coe_inj, map_eq_top_iff]
 
+/-- The quotient by the zero two-sided ideal recovers the ring. -/
+noncomputable def quotientBotEquiv (A : Type*) [NonUnitalRing A] :
+    (A ⧸ (⊥ : TwoSidedIdeal A)) ≃+* A :=
+  (RingEquiv.ofBijective (mk (⊥ : TwoSidedIdeal A))
+    ⟨(ker_eq_bot _).mp (ker_mk _), mk_surjective _⟩).symm
+
+/-- The inverse of the identification with the zero-ideal quotient is the quotient map. -/
+@[simp]
+theorem quotientBotEquiv_symm_apply (a : A) :
+    (quotientBotEquiv A).symm a = mk ⊥ a := by
+  unfold quotientBotEquiv
+  rw [RingEquiv.symm_symm]
+  exact RingEquiv.ofBijective_apply _ _ _
+
+/-- The identification with the zero-ideal quotient recovers each representative. -/
+@[simp]
+theorem quotientBotEquiv_mk (a : A) : quotientBotEquiv A (mk ⊥ a) = a := by
+  rw [← quotientBotEquiv_symm_apply, RingEquiv.apply_symm_apply]
+
+/-- The image of an ideal in the quotient by zero corresponds to the original ideal. -/
+@[simp]
+theorem map_quotientBotEquiv (K : TwoSidedIdeal A) :
+    (K.map (mk ⊥)).map (quotientBotEquiv A) = K := by
+  rw [map_map_eq_span_image]
+  simp
+
+/-- Under the canonical quotient isomorphism, the opposite of the image of an ideal
+is the image of the opposite ideal. -/
+@[simp]
+theorem map_opEquiv_op_map_mk
+    (I J : TwoSidedIdeal A) :
+    (J.map (mk I)).op.map (opEquiv I) = J.op.map (mk I.op) := by
+  ext x
+  rw [mem_map_iff_of_surjective (opEquiv I).surjective,
+    mem_map_iff_of_surjective (mk_surjective I.op)]
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    obtain ⟨b, hb, hba⟩ := (mem_map_iff_of_surjective (mk_surjective I)).mp
+      (mem_op_iff.mp ha)
+    exact ⟨MulOpposite.op b, mem_op_iff.mpr hb, by rw [← opEquiv_op_mk, hba, MulOpposite.op_unop]⟩
+  · rintro ⟨a, ha, rfl⟩
+    exact ⟨MulOpposite.op (mk I a.unop), mem_op_iff.mpr
+      ((mem_map_iff_of_surjective (mk_surjective I)).mpr ⟨a.unop, mem_op_iff.mp ha, rfl⟩),
+      by rw [opEquiv_op_mk, MulOpposite.op_unop]⟩
+
+section Equiv
+
+variable [NonUnitalRing B]
+
+/-- A ring equivalence identifies the quotients by corresponding ideals. -/
+noncomputable def congr (e : A ≃+* B) (I : TwoSidedIdeal A) :
+    A ⧸ I ≃+* B ⧸ I.map e := by
+  let f := (mk (I.map e)).comp e.toNonUnitalRingHom
+  have hf : ∀ a, f a = 0 ↔ a ∈ I := by
+    intro a
+    simp only [f, NonUnitalRingHom.comp_apply, RingEquiv.coe_toNonUnitalRingHom']
+    rw [eq_zero_iff_mem, map_equiv_eq_mapTwoSidedIdeal, RingEquiv.mapTwoSidedIdeal_apply,
+      mem_comap, e.symm_apply_apply]
+  have hz : ∀ a ∈ I, f a = 0 := fun a ↦ (hf a).mpr
+  exact RingEquiv.ofBijective (lift I f hz)
+    ⟨lift_injective_of_ker_le hz (fun a ha ↦ (hf a).mp ((mem_ker f).mp ha)),
+      lift_surjective_of_surjective hz ((mk_surjective (I.map e)).comp e.surjective)⟩
+
+/-- The induced equivalence acts on representatives by the original equivalence. -/
+@[simp]
+theorem congr_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (a : A) :
+    congr e I (mk I a) = mk (I.map e) (e a) := by
+  unfold congr
+  exact (RingEquiv.ofBijective_apply _ _ _).trans (lift_mk _ _ _ _)
+
+/-- The inverse quotient equivalence applies the inverse ring equivalence to representatives. -/
+@[simp]
+theorem congr_symm_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (b : B) :
+    (congr e I).symm (mk (I.map e) b) = mk I (e.symm b) := by
+  rw [RingEquiv.symm_apply_eq, congr_mk, e.apply_symm_apply]
+
+/-- Mapping an ideal into the quotient commutes with the induced equivalence. -/
+@[simp]
+theorem map_congr_map_mk (e : A ≃+* B) (I J : TwoSidedIdeal A) :
+    (J.map (mk I)).map (congr e I) = (J.map e).map (mk (I.map e)) := by
+  rw [map_map_eq_span_image, map_map_eq_span_image]
+  exact congrArg span (Set.image_congr fun a _ ↦ congr_mk e I a)
+
+end Equiv
+
+variable {I J : TwoSidedIdeal A}
+
+/-- The kernel of the factor map is the image of the larger ideal. -/
+@[simp]
+theorem ker_factor (h : I ≤ J) :
+    TwoSidedIdeal.ker (factor h) = J.map (mk I) := by
+  ext x
+  obtain ⟨a, rfl⟩ := mk_surjective I x
+  rw [mem_ker, factor_mk, eq_zero_iff_mem, ← mem_comap, comap_map_mk, sup_eq_left.mpr h]
+
+/-- The third isomorphism theorem for two-sided ideals. -/
+noncomputable def quotientQuotientEquivQuotient (h : I ≤ J) :
+    ((A ⧸ I) ⧸ J.map (mk I)) ≃+* (A ⧸ J) := by
+  have hz : ∀ a ∈ J.map (mk I), factor h a = 0 := by
+    intro a ha
+    rwa [← mem_ker, ker_factor]
+  exact RingEquiv.ofBijective (lift _ (factor h) hz)
+    ⟨lift_injective_of_ker_le hz (ker_factor h).le,
+      lift_surjective_of_surjective hz (factor_surjective h)⟩
+
+/-- The comparison composed with the second quotient map is the factor map. -/
+@[simp]
+theorem quotientQuotientEquivQuotient_mk (h : I ≤ J) (x : A ⧸ I) :
+    quotientQuotientEquivQuotient h (mk (J.map (mk I)) x) = factor h x := by
+  unfold quotientQuotientEquivQuotient
+  exact (RingEquiv.ofBijective_apply _ _ _).trans (lift_mk _ _ _ _)
+
+/-- On representatives, the comparison sends the double quotient map to the single one. -/
+theorem quotientQuotientEquivQuotient_mk_mk (h : I ≤ J) (a : A) :
+    quotientQuotientEquivQuotient h (mk (J.map (mk I)) (mk I a)) = mk J a := by
+  rw [quotientQuotientEquivQuotient_mk, factor_mk]
+
+/-- The inverse sends the class of a representative to its class in the iterated quotient. -/
+@[simp]
+theorem quotientQuotientEquivQuotient_symm_mk (h : I ≤ J) (a : A) :
+    (quotientQuotientEquivQuotient h).symm (mk J a) = mk (J.map (mk I)) (mk I a) := by
+  rw [RingEquiv.symm_apply_eq, quotientQuotientEquivQuotient_mk_mk]
+
+/-- The image of any ideal in the iterated quotient corresponds to its direct image. -/
+@[simp]
+theorem map_quotientQuotientEquivQuotient (h : I ≤ J) (K : TwoSidedIdeal A) :
+    ((K.map (mk I)).map (mk (J.map (mk I)))).map (quotientQuotientEquivQuotient h) =
+      K.map (mk J) := by
+  rw [map_map_eq_span_image (mk I), map_span, Set.image_image]
+  exact congrArg span (Set.image_congr fun a _ ↦ quotientQuotientEquivQuotient_mk_mk h a)
+
 end Quotient
 
 end NonUnitalRing
@@ -426,6 +560,18 @@ theorem mkₐ_surjective (I : TwoSidedIdeal A) : Function.Surjective (mkₐ R I)
 theorem ker_mkₐ (I : TwoSidedIdeal A) : TwoSidedIdeal.ker (mkₐ R I) = I := by
   ext x
   rw [TwoSidedIdeal.mem_ker, coe_mkₐ, eq_zero_iff_mem]
+
+/-- The left ideal underlying the image in a quotient is the image of the left ideal.
+The two quotient types agree definitionally, but the two-sided quotient map is nonunital. -/
+theorem asIdeal_map_mk (I J : TwoSidedIdeal A) :
+    (J.map (mk I)).asIdeal = J.asIdeal.map (Ideal.Quotient.mk I.asIdeal) := by
+  -- Both maps use the same representatives. The two-sided image is the span
+  -- of the image of the underlying set, so only their underlying functions matter.
+  let f := Ideal.Quotient.mk I.asIdeal
+  have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
+  have he : (f : A → A ⧸ I) = mk I := funext (idealQuotientMk_asIdeal_eq_mk I)
+  refine Eq.trans ?_ (asIdeal_map_of_surjective hf J)
+  exact congrArg (fun g : A → A ⧸ I ↦ (span (g '' J)).asIdeal) he.symm
 
 end Quotient
 
