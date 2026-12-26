@@ -188,7 +188,7 @@ theorem map_extDeriv_eq_extDeriv_map (x : ExteriorAlgebra S Ω[S⁄k]) :
   | add x y ihx ihy => rw [map_add, map_add, map_add, map_add, ihx, ihy]
 
 /-- The restriction map `ExteriorAlgebra.map (KaehlerDifferential.map k R S S)` is surjective. -/
-theorem exteriorAlgebra_map_kaehlerDifferential_surjective :
+theorem exteriorAlgebra_map_kaehlerDifferential_map_surjective :
     Function.Surjective (ExteriorAlgebra.map (KaehlerDifferential.map k R S S)) := by
   intro y
   induction y using KaehlerDeRham.inductionOn with
@@ -297,7 +297,7 @@ theorem koszulQuotientTwoToRelDeRham_mk (x : ExteriorAlgebra S Ω[S⁄k]) :
 /-- `K^0/K^2 → Ω^•_{S/R}` is surjective. -/
 theorem koszulQuotientTwoToRelDeRham_surjective :
     Function.Surjective (koszulQuotientTwoToRelDeRham k R S) := fun y ↦ by
-  obtain ⟨x, rfl⟩ := exteriorAlgebra_map_kaehlerDifferential_surjective k R S y
+  obtain ⟨x, rfl⟩ := exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S y
   exact ⟨Submodule.Quotient.mk x, rfl⟩
 
 /-- `K^0/K^2 → Ω^•_{S/R}` is a chain map for the exterior differentials. -/
@@ -339,7 +339,7 @@ abbrev KoszulGrOneCohomology :=
 
 /-- Lifting a closed relative form `ω ∈ Ω^•_{S/R}` to `ω' ∈ Ω^•_{S/k}` gives
 `d ω' ∈ K^1 Ω^•_{S/k}`. -/
-theorem extDeriv_lift_mem_koszulFiltration_one {ω : ExteriorAlgebra S Ω[S⁄R]}
+theorem extDeriv_mem_koszulFiltration_one_of_map_eq {ω : ExteriorAlgebra S Ω[S⁄R]}
     (hω : extDeriv R S ω = 0) {ω' : ExteriorAlgebra S Ω[S⁄k]}
     (hmap : ExteriorAlgebra.map (KaehlerDifferential.map k R S S) ω' = ω) :
     extDeriv k S ω' ∈ koszulFiltration k R S 1 := by
@@ -352,7 +352,7 @@ private noncomputable def katzOdaConnectingClass (z : (isDGAlgebra R S).cycles)
     KoszulGrOneCohomology k R S :=
   Submodule.Quotient.mk
     ⟨Submodule.Quotient.mk ⟨extDeriv k S ω',
-      extDeriv_lift_mem_koszulFiltration_one k R S
+      extDeriv_mem_koszulFiltration_one_of_map_eq k R S
         ((IsDGAlgebra.mem_cycles _).mp z.property) hmap⟩, by
       rw [LinearMap.mem_ker, koszulGrExtDeriv_mk, Submodule.Quotient.mk_eq_zero]
       simp [extDeriv_extDeriv]⟩
@@ -374,11 +374,11 @@ private theorem katzOdaConnectingClass_eq (z : (isDGAlgebra R S).cycles)
 private noncomputable def katzOdaConnectingOnCycles :
     (isDGAlgebra R S).cycles →ₗ[k] KoszulGrOneCohomology k R S where
   toFun z := katzOdaConnectingClass k R S z
-    (exteriorAlgebra_map_kaehlerDifferential_surjective k R S z.val).choose
-    (exteriorAlgebra_map_kaehlerDifferential_surjective k R S z.val).choose_spec
+    (exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z.val).choose
+    (exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z.val).choose_spec
   map_add' z₁ z₂ := by
-    obtain ⟨ω₁, h₁⟩ := exteriorAlgebra_map_kaehlerDifferential_surjective k R S z₁.val
-    obtain ⟨ω₂, h₂⟩ := exteriorAlgebra_map_kaehlerDifferential_surjective k R S z₂.val
+    obtain ⟨ω₁, h₁⟩ := exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z₁.val
+    obtain ⟨ω₂, h₂⟩ := exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z₂.val
     rw [katzOdaConnectingClass_eq k R S (z₁ + z₂) _ (ω₁ + ω₂) _ (by simp [map_add, h₁, h₂]),
       katzOdaConnectingClass_eq k R S z₁ _ ω₁ _ h₁,
       katzOdaConnectingClass_eq k R S z₂ _ ω₂ _ h₂,
@@ -388,7 +388,7 @@ private noncomputable def katzOdaConnectingOnCycles :
     apply Subtype.ext
     exact (Submodule.Quotient.eq _).mpr (by simp [map_add])
   map_smul' c z := by
-    obtain ⟨ω, h⟩ := exteriorAlgebra_map_kaehlerDifferential_surjective k R S z.val
+    obtain ⟨ω, h⟩ := exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z.val
     rw [RingHom.id_apply,
       katzOdaConnectingClass_eq k R S (c • z) _ (c • ω) _
         (by
@@ -406,7 +406,7 @@ private theorem katzOdaConnectingOnCycles_eq_zero_of_mem_range
     (hz : (z : ExteriorAlgebra S Ω[S⁄R]) ∈ LinearMap.range (extDeriv R S)) :
     katzOdaConnectingOnCycles k R S z = 0 := by
   obtain ⟨α, hα⟩ := hz
-  obtain ⟨α', hα'⟩ := exteriorAlgebra_map_kaehlerDifferential_surjective k R S α
+  obtain ⟨α', hα'⟩ := exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S α
   have hmap : ExteriorAlgebra.map (KaehlerDifferential.map k R S S) (extDeriv k S α') =
       z.val := by
     rw [map_extDeriv_eq_extDeriv_map, hα', hα]
@@ -438,12 +438,12 @@ theorem katzOdaConnecting_mk (z : (isDGAlgebra R S).cycles) (ω' : ExteriorAlgeb
     katzOdaConnecting k R S (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z) =
       Submodule.Quotient.mk
         ⟨Submodule.Quotient.mk ⟨extDeriv k S ω',
-          extDeriv_lift_mem_koszulFiltration_one k R S
+          extDeriv_mem_koszulFiltration_one_of_map_eq k R S
             ((IsDGAlgebra.mem_cycles _).mp z.property) hmap⟩, by
           rw [LinearMap.mem_ker, koszulGrExtDeriv_mk, Submodule.Quotient.mk_eq_zero]
           simp [extDeriv_extDeriv]⟩ := by
   exact katzOdaConnectingClass_eq k R S z _ ω'
-    (exteriorAlgebra_map_kaehlerDifferential_surjective k R S z.val).choose_spec hmap
+    (exteriorAlgebra_map_kaehlerDifferential_map_surjective k R S z.val).choose_spec hmap
 
 end DeRhamKoszul
 
