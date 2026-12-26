@@ -190,6 +190,24 @@ theorem halfPairingWithNorms_generator_generator (i j : I) :
       if i = j then c i else 0 := by
   simp only [← halfMk_ι, halfPairingWithNorms_halfMk, freePairingWithNorms_ι_ι]
 
+/-- For `i ≠ j` the norm of `α θᵢ θⱼ + β θⱼ θᵢ`, for the form with generator norms `c`, is
+`cᵢ cⱼ (α² + β² + 2 α β χ i j)`. -/
+theorem halfPairingWithNorms_smul_add_smul_self {i j : I} (h : i ≠ j) (α β : R) :
+    halfPairingWithNorms χ hχ c
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i))
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) =
+      c i * c j * (α ^ 2 + β ^ 2 + 2 * α * β * χ i j) := by
+  have hs : halfScale χ hχ c (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+      β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) =
+        (c i * c j) • (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) := by
+    simp only [map_add, map_smul, map_mul, halfScale_generator, smul_mul_smul_comm, smul_add]
+    rw [mul_comm (c j), smul_comm α, smul_comm β]
+  rw [halfPairingWithNorms_apply, hs, map_smul, LinearMap.smul_apply, smul_eq_mul,
+    halfPairing_smul_add_smul_self χ hχ h]
+
 /-- The left skew derivative times the generator norm is adjoint to left multiplication. -/
 @[simp]
 theorem halfPairingWithNorms_generator_mul_left (i : I) (x y : Half χ hχ) :
@@ -291,6 +309,17 @@ theorem lusztigHalfPairing_generator_generator (i j : I) :
       (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) =
       if i = j then (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ else 0 := by
   simp only [lusztigHalfPairing_def, halfPairingWithNorms_generator_generator]
+
+/-- For `i ≠ j` the norm of `α θᵢ θⱼ + β θⱼ θᵢ` for Lusztig's form is
+`(1 - qᵢ⁻²)⁻¹ (1 - qⱼ⁻²)⁻¹ (α² + β² + 2 α β qᵢ^(aᵢⱼ))`. -/
+theorem lusztigHalfPairing_smul_add_smul_self {i j : I} (h : i ≠ j) (α β : K) :
+    let θ := halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q)
+    D.lusztigHalfPairing q (α • (θ i * θ j) + β • (θ j * θ i))
+        (α • (θ i * θ j) + β • (θ j * θ i)) =
+      (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ * (1 - ((q ^ D.symmetrizer j) ^ 2)⁻¹)⁻¹ *
+        (α ^ 2 + β ^ 2 + 2 * α * β * (q ^ D.symmetrizer i) ^ D.cartan i j) := by
+  intro θ
+  rw [lusztigHalfPairing_def, halfPairingWithNorms_smul_add_smul_self _ _ _ h, cartanBraiding_apply]
 
 variable {q} in
 /-- Lusztig's form is nondegenerate when every `qᵢ²` differs from one. -/
