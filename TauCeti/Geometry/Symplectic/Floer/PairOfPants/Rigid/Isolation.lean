@@ -79,9 +79,10 @@ evolution is defined, and that every `1`-periodic orbit in `B` of every `H'_r` i
 Let `v` be a Floer pair of pants in `B`, with energy at most `E` and with actions tending to `a_r`
 along every end `r`, whose linearized operator `D_v : W^{1,2}_0(S) → L²(S)` is injective with closed
 range. If `w_k` are Floer pairs of pants with the same bounds and the same actions `a_r` that
-converge to `v` in `C¹`, locally uniformly on `S`, then `w_k = v` on `S` for all large `k`. Nothing
-is assumed on `J` and `K` at the punctures, or away from `B`, apart from smoothness and the
-conditions on the end Hamiltonians. -/
+converge to `v` in `C¹`, locally uniformly on `S`, then `w_k = v` on `S` for all large `k`.
+
+No bound on `J` or `K` is assumed outside `B`: there they need only be smooth and have the
+prescribed cylindrical form on the ends, with the stated conditions on the end Hamiltonians. -/
 theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobolevOperator
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)

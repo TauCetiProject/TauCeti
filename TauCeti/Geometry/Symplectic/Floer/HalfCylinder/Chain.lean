@@ -510,7 +510,9 @@ let `J` be smooth, one-periodic and tamed by `ω` on the compact set `K`, in whi
 orbits of `H` are nondegenerate.
 
 Let `u_n` be Floer half-cylinders on `(a, ∞) × ℝ` in `K`, of energy at most `E`, all converging to
-the same loop `x` at `s → ∞`, which is then a one-periodic orbit. Suppose that at every height
+the same loop `x` at `s → ∞`, which is then a one-periodic orbit by
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`. Suppose that at every height
 `s > a` the points `u_n(s, 0)` and the actions of the loops `u_n(s, ·)` converge to those of a map
 `v`, and that as `s → ∞` the points `v(s, 0)` and the actions of the loops `v(s, ·)` tend to those
 of a one-periodic orbit `y` in `K`. Then `y` and `x` are joined by a finite, possibly empty, chain

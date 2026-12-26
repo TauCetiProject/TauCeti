@@ -399,9 +399,11 @@ Hamiltonian `H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschit
 evolution is defined, and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
 
 Let `v` be a Floer pair of pants in `B` whose loops along every end `r` converge uniformly to a loop
-`y_r`, which is then a `1`-periodic orbit of `H'_r`. Then `v ∘ φ'_r` and its derivative converge to
-those of the stationary cylinder over `y_r` at the rate `C exp(-κ s)`, with the same `C` and `κ > 0`
-for all three ends. -/
+`y_r`, which is then a `1`-periodic orbit of `H'_r` by
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`. Then `v ∘ φ'_r` and its derivative
+converge to those of the stationary cylinder over `y_r` at the rate `C exp(-κ s)`, with the same `C`
+and `κ > 0` for all three ends. -/
 theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)

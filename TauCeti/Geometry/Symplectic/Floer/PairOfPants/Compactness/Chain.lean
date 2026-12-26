@@ -66,10 +66,14 @@ and that every `1`-periodic orbit in `B` of `H'_r` is nondegenerate.
 
 Let `u_n` be Floer pairs of pants in `B`, of energy at most `E`, whose loops along the end `r`
 converge uniformly to the same loop `x`. If they converge in `C¹`, locally uniformly on `S`, to a
-Floer pair of pants `v` whose loops along the end `r` converge uniformly to a loop `y`, then `x` and
-`y` are `1`-periodic orbits of `H'_r`, and `y` and `x` are joined by a finite, possibly empty, chain
-of connecting trajectories in `B` for `(H'_r, J_r)`, along each of which the action increases
-strictly. -/
+Floer pair of pants `v` whose loops along the end `r` converge uniformly to a loop `y`, then `y` and
+`x` are joined by a finite, possibly empty, chain of connecting trajectories in `B` for
+`(H'_r, J_r)`, along each of which the action increases strictly.
+
+It is not assumed that `x` and `y` are `1`-periodic orbits of `H'_r`. This is not part of the
+conclusion either: it is proved by `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`, applied to the half-cylinders of
+`isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants`. -/
 theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
