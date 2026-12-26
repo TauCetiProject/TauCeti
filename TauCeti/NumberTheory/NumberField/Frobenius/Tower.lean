@@ -176,8 +176,7 @@ theorem restrictScalars_eq_pow_inertiaDeg [Algebra.IsUnramifiedAt (𝓞 K) Q]
   -- contracted along the map `𝓞 L → 𝓞 L` that `Algebra L L` induces, which is the identity.
   have hQ : @Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q = Q := by
     -- Mathlib notes that `inst_ringOfIntegersAlgebra L L` is `Algebra.id (𝓞 L)` by `rfl`.
-    change Q.under (𝓞 L) = Q
-    rw [Ideal.under, Algebra.algebraMap_self, Ideal.comap_id]
+    exact Ideal.under_self Q
   have : Algebra.IsUnramifiedAt (𝓞 K)
       (@Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q) := by
     simp only [hQ]

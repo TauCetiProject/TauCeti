@@ -48,6 +48,8 @@ maxima as an upper bound for this rank.
 * `LE.le.exists_mem_Icc_grade_eq`: a closed interval has an element of each intermediate grade.
 * `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
   its length to the initial grade.
+* `TauCeti.grade_le_of_forall_isMax`: in an order without infinite strictly increasing sequences,
+  for instance a finite one, a bound for the grades of the maximal elements bounds all grades.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
 * `TauCeti.strictMono_of_covBy`: a function from a strongly coatomic order to a well-founded order
@@ -64,7 +66,10 @@ maxima as an upper bound for this rank.
   grade `0`, every `k ≤ grade ℕ x` is the grade of an element below `x`, and every finite set of
   such `k` is the set of grades of a chain below `x`.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
-* `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
+* `Prod.gradeOrder`, `Prod.gradeMinOrder`: the grading of a product of two graded orders by the
+  sum of the grades.
+* `Prod.grade_eq_add_of_isMax`: if the maximal elements of the two factors have grades `m` and
+  `n`, those of the product have grade `m + n`.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
 * `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
@@ -76,7 +81,8 @@ maxima as an upper bound for this rank.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.1, p. 281.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.1, p. 281, and
+  §3.2, pp. 283–284 (products).
 * `TauCeti.strictMono_of_covBy` and `GradeMinOrder.ofCovBy` are adapted from
   `EnumerativeCombinatorics/Poset/Graded.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -173,6 +179,17 @@ theorem WCovBy.grade_le_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ �
   obtain h | rfl := h.covBy_or_eq
   · exact h.grade_eq_add_one.le
   · exact Nat.le_succ _
+
+/-- If every maximal element of a graded order without infinite strictly increasing sequences, for
+instance a finite one, has grade at most `m`, then all grades are at most `m`. -/
+theorem TauCeti.grade_le_of_forall_isMax {𝕆 α : Type*} [Preorder 𝕆] [Preorder α] [GradeOrder 𝕆 α]
+    [WellFoundedGT α] {m : 𝕆} (hm : ∀ a : α, IsMax a → grade 𝕆 a ≤ m) (a : α) :
+    grade 𝕆 a ≤ m := by
+  obtain ⟨c, hac, hc⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : α ↦ True) a trivial
+  rw [maximal_true] at hc
+  by_cases hca : c ≤ a
+  · exact hm a (hc.mono hca)
+  · exact (grade_strictMono (hac.lt_of_not_ge hca)).le.trans (hm c hc)
 
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
@@ -337,6 +354,21 @@ instance gradeOrder : GradeOrder ℕ (α × β) where
 
 /-- The natural grade of a pair is the sum of the grades of its coordinates. -/
 @[simp] theorem grade_eq_add (x : α × β) : grade ℕ x = grade ℕ x.1 + grade ℕ x.2 := rfl
+
+/-- If all maximal elements of `α` have grade `m` and all maximal elements of `β` have grade `n`,
+then all maximal elements of the product have grade `m + n`. -/
+theorem grade_eq_add_of_isMax {m n : ℕ} (hm : ∀ a : α, IsMax a → grade ℕ a = m)
+    (hn : ∀ b : β, IsMax b → grade ℕ b = n) {x : α × β} (hx : IsMax x) : grade ℕ x = m + n := by
+  rw [grade_eq_add, hm _ hx.fst, hn _ hx.snd]
+
+/-- In a product of two graded orders, minimal elements have grade zero if they do in both
+factors. -/
+instance gradeMinOrder {α β : Type*} [PartialOrder α] [PartialOrder β] [GradeMinOrder ℕ α]
+    [GradeMinOrder ℕ β] : GradeMinOrder ℕ (α × β) where
+  isMin_grade x hx := by
+    have h₁ : grade ℕ x.1 = 0 := isMin_iff_eq_bot.1 (hx.fst.grade ℕ)
+    have h₂ : grade ℕ x.2 = 0 := isMin_iff_eq_bot.1 (hx.snd.grade ℕ)
+    exact isMin_iff_eq_bot.2 ((grade_eq_add x).trans (by simp [h₁, h₂]))
 
 end Prod
 

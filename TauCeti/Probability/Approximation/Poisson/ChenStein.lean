@@ -210,14 +210,7 @@ theorem tvDist_le_of_abs_integral_stein_le (ξ : Measure (ι → Bool)) [IsProba
   have hev : ∀ A : Set ℕ, (ξ.map occurrences).real A ≤
       (poissonMeasure r).real A + (1 - Real.exp (-(r : ℝ))) / r * c := fun A ↦ by
     have h := h _ (abs_poissonSteinSolution_sub_le r A)
-    have hstein : ∀ x : ι → Bool, (r : ℝ) * poissonSteinSolution r A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution r A (occurrences x) =
-          (occurrences ⁻¹' A).indicator 1 x - (poissonMeasure r).real A := fun x ↦ by
-      rw [poissonSteinSolution_stein hr]
-      by_cases hx : occurrences x ∈ A <;> simp [hx]
-    rw [integral_congr_ae (.of_forall hstein), integral_sub .of_finite (integrable_const _),
-      integral_indicator_one (Set.toFinite _).measurableSet, integral_const, probReal_univ,
-      one_smul, ← map_measureReal_apply (measurable_of_finite _) .of_discrete] at h
+    rw [integral_poissonSteinSolution_stein (measurable_of_finite _).aemeasurable hr] at h
     linarith [(abs_sub_le_iff.1 h).1]
   rw [mul_assoc]
   exact (tvDist_le_two_mul_iff (by simp)).2 fun A _ ↦ hev A
