@@ -84,6 +84,24 @@ theorem projective_quotient_comap_single [Module.Projective R ((∀ i, M i) ⧸ 
     Module.Projective R (M i ⧸ P.comap (LinearMap.single R M i)) :=
   .of_split _ _ (mapQ_proj_comp_mapQ_single i hs)
 
+omit [DecidableEq ι] in
+/-- If a product of submodules has a finite quotient, so has each factor. -/
+theorem finite_quotient_of_finite_quotient_pi (P : ∀ i, Submodule R (M i)) {I : Set ι}
+    [Module.Finite R ((∀ i, M i) ⧸ pi I P)] {i : ι} (hi : i ∈ I) :
+    Module.Finite R (M i ⧸ P i) := by
+  classical
+  rw [← comap_single_pi P hi]
+  exact finite_quotient_comap_single i fun x hx ↦ le_comap_single_pi P (hx i hi)
+
+omit [DecidableEq ι] in
+/-- If a product of submodules has a projective quotient, so has each factor. -/
+theorem projective_quotient_of_projective_quotient_pi (P : ∀ i, Submodule R (M i)) {I : Set ι}
+    [Module.Projective R ((∀ i, M i) ⧸ pi I P)] {i : ι} (hi : i ∈ I) :
+    Module.Projective R (M i ⧸ P i) := by
+  classical
+  rw [← comap_single_pi P hi]
+  exact projective_quotient_comap_single i fun x hx ↦ le_comap_single_pi P (hx i hi)
+
 end Ring
 
 end Submodule
