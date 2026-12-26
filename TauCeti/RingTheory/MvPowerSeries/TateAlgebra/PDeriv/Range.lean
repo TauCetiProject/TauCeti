@@ -100,6 +100,42 @@ private theorem exists_isRestricted_pderiv_coeff_powers {p : ℕ}
     have hzero : coeff t g = 0 := (coeff_apply g _).trans (Set.indicator_of_notMem he _)
     simpa [hzero] using mem_of_mem_nhds hU
 
+omit [IsUltrametricDist R] [∀ i, Fact (0 < c i)] in
+/-- Over a nontrivial normed commutative ring where the powers of a positive integer `p`
+tend to zero, some restricted series has no restricted primitive in a variable of radius one.
+The other radii are arbitrary. -/
+theorem exists_isRestricted_not_exists_isRestricted_pderiv_eq [Nontrivial R] {p : ℕ}
+    (hp₀ : 0 < p) (hp : IsTopologicallyNilpotent (p : R)) {i : σ} (hi : c i = 1) :
+    ∃ f : MvPowerSeries σ R, IsRestricted c f ∧ ¬ ∃ g, IsRestricted c g ∧ pderiv i g = f := by
+  by_contra! hs
+  -- A primitive of Xᵢ^(p-1) already forces p to be a unit in R.
+  have hu : IsUnit (p : R) := by
+    let t := Finsupp.single i (p - 1)
+    obtain ⟨u, -, hu⟩ := hs _ (isRestricted_monomial c t 1)
+    have heq := congrArg (coeff t) hu
+    rw [coeff_pderiv, coeff_monomial_same, ← Nat.cast_succ,
+      Finsupp.single_eq_same, Nat.succ_eq_add_one, Nat.sub_add_cancel hp₀] at heq
+    exact IsUnit.of_mul_eq_one_right _ heq
+  have hp₁ : 1 < p := by
+    refine lt_of_le_of_ne hp₀ (fun he ↦ ?_)
+    subst p
+    simp [IsTopologicallyNilpotent] at hp
+  let e := fun m : ℕ ↦ Finsupp.single i (p ^ m)
+  have he : Function.Injective e :=
+    (Finsupp.single_injective i).comp (pow_right_strictMono₀ hp₁).injective
+  obtain ⟨g, hd, hg⟩ := exists_isRestricted_pderiv_coeff_powers hp hi
+  obtain ⟨f, hf, hfg⟩ := hs _ hd
+  -- Every primitive agrees with g at these positive exponents, contradicting decay.
+  have hlim := hf.comp he.tendsto_cofinite
+  have hpos := norm_pos_iff.mpr (one_ne_zero : (1 : R) ≠ 0)
+  obtain ⟨m, hm⟩ := (hlim.eventually (gt_mem_nhds hpos)).exists
+  have heq := congrArg (fun u ↦ coeff (e m) (X i * u)) hfg
+  simp only [coeff_X_mul_pderiv, e, Finsupp.single_eq_same,
+    Nat.cast_pow, hg] at heq
+  have hf' : coeff (e m) f = 1 := (hu.pow m).mul_right_inj.mp heq
+  simp only [Function.comp_apply, hf'] at hm
+  simp [e, Finsupp.prod_single_index, hi] at hm
+
 /-- Over a nontrivial ultrametric normed commutative ring where the powers of a positive
 integer `p` tend to zero, no positive iterate of the partial derivative in a unit-radius
 variable is surjective. This applies in particular over every normed extension of `ℚ_p`. -/
@@ -112,32 +148,8 @@ theorem not_surjective_iterate_restrictedPDeriv [Nontrivial R] {p : ℕ}
   have hs : Function.Surjective (restrictedPDeriv (R := R) (c := c) i) := by
     rw [Function.iterate_succ'] at h
     exact h.of_comp
-  -- A primitive of Xᵢ^(p-1) already forces p to be a unit in R.
-  have hu : IsUnit (p : R) := by
-    let t := Finsupp.single i (p - 1)
-    obtain ⟨u, hu⟩ := hs ⟨_, isRestricted_monomial c t 1⟩
-    have heq := congrArg (coeff t) (Subtype.ext_iff.mp hu)
-    rw [coe_restrictedPDeriv, coeff_pderiv, coeff_monomial_same, ← Nat.cast_succ,
-      Finsupp.single_eq_same, Nat.succ_eq_add_one, Nat.sub_add_cancel hp₀] at heq
-    exact IsUnit.of_mul_eq_one_right _ heq
-  have hp₁ : 1 < p := by
-    refine lt_of_le_of_ne hp₀ (fun he ↦ ?_)
-    subst p
-    simp [IsTopologicallyNilpotent] at hp
-  let e := fun m : ℕ ↦ Finsupp.single i (p ^ m)
-  have he : Function.Injective e :=
-    (Finsupp.single_injective i).comp (pow_right_strictMono₀ hp₁).injective
-  obtain ⟨g, hd, hg⟩ := exists_isRestricted_pderiv_coeff_powers hp hi
-  obtain ⟨f, hf⟩ := hs ⟨_, hd⟩
-  -- Every primitive agrees with g at these positive exponents, contradicting decay.
-  have hlim := f.property.comp he.tendsto_cofinite
-  have hpos := norm_pos_iff.mpr (one_ne_zero : (1 : R) ≠ 0)
-  obtain ⟨m, hm⟩ := (hlim.eventually (gt_mem_nhds hpos)).exists
-  have heq := congrArg (fun u ↦ coeff (e m) (X i * u)) (Subtype.ext_iff.mp hf)
-  simp only [coe_restrictedPDeriv, coeff_X_mul_pderiv, e, Finsupp.single_eq_same,
-    Nat.cast_pow, hg] at heq
-  have hf' : coeff (e m) (f : MvPowerSeries σ R) = 1 := (hu.pow m).mul_right_inj.mp heq
-  simp only [Function.comp_apply, hf'] at hm
-  simp [e, Finsupp.prod_single_index, hi] at hm
+  obtain ⟨f, hf, hno⟩ := exists_isRestricted_not_exists_isRestricted_pderiv_eq hp₀ hp hi
+  obtain ⟨g, hg⟩ := hs ⟨f, hf⟩
+  exact hno ⟨g, g.property, by simpa only [coe_restrictedPDeriv] using Subtype.ext_iff.mp hg⟩
 
 end TauCeti.MvPowerSeries
