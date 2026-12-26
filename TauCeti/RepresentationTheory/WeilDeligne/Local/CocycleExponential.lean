@@ -13,11 +13,12 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed
 # Weil–Deligne parameters of a local field and `ℓ`-adic crossed cocycles
 
 Let `K` be a nonarchimedean local field with residue field of cardinality `q`, and let `ℓ` be a
-prime different from the residue characteristic. Let `G = Spec H` be an affine group over a field
-`k` of characteristic zero, on which the Weil group `W_K` acts through a discrete group `Q`, for
-example the dual group of a reductive group over `K`. Let `Λ` be a commutative algebra over `k` and
-over `ℚ_ℓ`. An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and an element `Φ` of degree one in `W_K` give the
-tame coordinate `τ : W_K → ℤ_ℓ` (`TauCeti.ClassFieldTheory.weilTameCoordinate`).
+prime different from the residue characteristic. Let `G = Spec H` be an affine group with
+finite-dimensional Lie algebra over a field `k` of characteristic zero, for example the dual group
+of a reductive group over `K`. Let the Weil group `W_K` act on `G` through a continuous homomorphism
+`η : W_K → Q` to a discrete group `Q`. Let `Λ` be a commutative algebra over `k` and over `ℚ_ℓ`. An
+isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and an element `Φ` of degree one in `W_K` give the tame coordinate
+`τ : W_K → ℤ_ℓ` (`TauCeti.ClassFieldTheory.weilTameCoordinate`).
 
 This file shows that `(c, N) ↦ (w ↦ exp (τ w • N) * c w)` is a bijection from the Weil–Deligne
 parameters of `K` with values in `G(Λ)` onto the crossed cocycles of `W_K` in `G(Λ)` that are of the
@@ -186,7 +187,8 @@ theorem tameCocycle_nilpotentConeExp_smul {Φ' : WeilGroup K} (hΦ' : weilDegree
 
 variable (Λ ρ η) in
 /-- **Weil–Deligne parameters of a local field are the crossed cocycles with exponential
-monodromy**, by `(c, N) ↦ (w ↦ exp (τ(w) N) * c w)` for the tame coordinate `τ`. -/
+monodromy**, by `(c, N) ↦ (w ↦ exp (τ(w) N) * c w)` for the tame coordinate `τ`. The Weil group acts
+through a continuous homomorphism `η` to a discrete group `Q`. -/
 def tameCocycleEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
     {c : CrossedCocycle ((pointsAction ρ Λ).comp (η : WeilGroup K →* Q)) //
       ∃ N, c.HasExpMonodromy

@@ -12,9 +12,10 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 /-!
 # Weil–Deligne parameters and crossed cocycles with exponential monodromy
 
-Let `G = Spec H` be an affine group over a field `k` of characteristic zero, with an action `ρ` of a
-group `Q`, and let `Λ` be a commutative `k`-algebra. Let `W` be a topological group with a
-homomorphism `η : W → Q`, a character `χ : W → Λˣ` and a function `τ : W → Λ` such that
+Let `G = Spec H` be an affine group with finite-dimensional Lie algebra over a field `k` of
+characteristic zero, with an action `ρ` of a group `Q` with a topology, and let `Λ` be a commutative
+`k`-algebra. Let `W` be a topological group with a continuous homomorphism `η : W → Q`, a character
+`χ : W → Λˣ` and a function `τ : W → Λ` such that
 
 `τ (w * w') = τ w + χ w * τ w'`.
 
@@ -33,9 +34,9 @@ elements of `W` and `N` is then a consequence of exponential monodromy. The bije
 for gauge, and a change of `τ` by a coboundary changes it by gauge.
 
 For the Weil group of a local field, `τ` is the tame coordinate and `χ` is the character
-`w ↦ q ^ deg w`; see `TauCeti.RepresentationTheory.WeilDeligne.Local.CocycleExponential`. The
-construction for representations on a vector space is in
-`TauCeti.RepresentationTheory.WeilDeligne.Exponential`.
+`w ↦ q ^ deg w` for the arithmetic degree `deg`; see
+`TauCeti.RepresentationTheory.WeilDeligne.Local.CocycleExponential`. The construction for
+representations on a vector space is in `TauCeti.RepresentationTheory.WeilDeligne.Exponential`.
 
 ## Main declarations
 
@@ -128,7 +129,8 @@ theorem HasExpMonodromy.unique (h : c.HasExpMonodromy τ N) (h' : c.HasExpMonodr
   exact hwτ.smul_left_cancel.mp <|
     (nilpotentConeExp_inj _ _).mp ((hU w hw.1).symm.trans (hU' w hw.2))
 
-/-- The monodromy is zero exactly when the crossed cocycle is trivial on an open subgroup. -/
+/-- A crossed cocycle has exponential monodromy zero exactly when it is trivial on an open
+subgroup. -/
 @[simp]
 theorem hasExpMonodromy_zero_iff :
     c.HasExpMonodromy τ 0 ↔ ∃ U : OpenSubgroup W, ∀ w ∈ U, c w = 1 := by
@@ -215,8 +217,8 @@ variable [TopologicalSpace W] [TopologicalSpace Q] [DiscreteTopology Q] [Separat
   {ρ : Q →* Aut H} {η : W →ₜ* Q} {χ : W →* Λˣ} {τ : W → Λ}
 
 omit [SeparatelyContinuousMul W] in
-/-- **Gauge.** If `c` has exponential monodromy `N`, then `g • c` has exponential monodromy
-`Ad g N`. -/
+/-- **Gauge.** Let `η : W → Q` be continuous and `Q` discrete. If `c` has exponential monodromy `N`,
+then `g • c` has exponential monodromy `Ad g N`. -/
 theorem HasExpMonodromy.smul {c : CrossedCocycle ((pointsAction ρ Λ).comp (η : W →* Q))}
     {N : Λ ⊗[k] 𝔤} (h : c.HasExpMonodromy τ N) (g : WithConv (H →ₐ[k] Λ)) :
     (g • c).HasExpMonodromy τ (semidirectAdjoint ρ Λ (inl g) N) := by
@@ -227,10 +229,10 @@ theorem HasExpMonodromy.smul {c : CrossedCocycle ((pointsAction ρ Λ).comp (η 
   rw [CrossedCocycle.smul_apply, hU w hw.1]
   simp [nilpotentConeExp_smul_endOfPoint hN, hV w hw.2]
 
-/-- **The relation `Ad (c w) (w • N) = χ w • N` is a consequence of exponential monodromy.** Let `Q`
-be discrete, let `τ (w * w') = τ w + χ w * τ w'`, and let each open subgroup contain an element `x`
-such that `τ x` is a unit. If a crossed cocycle `c` has exponential monodromy `N`, then
-`(c w, η w)` scales `N` by `χ w`. -/
+/-- **The relation `Ad (c w) (w • N) = χ w • N` is a consequence of exponential monodromy.** Let
+`η : W → Q` be continuous and `Q` discrete, let `τ (w * w') = τ w + χ w * τ w'`, and let each open
+subgroup contain an element `x` such that `τ x` is a unit. If a crossed cocycle `c` has exponential
+monodromy `N`, then `(c w, η w)` scales `N` by `χ w`. -/
 theorem HasExpMonodromy.semidirectAdjoint_eq_smul
     {c : CrossedCocycle ((pointsAction ρ Λ).comp (η : W →* Q))} {N : Λ ⊗[k] 𝔤}
     (h : c.HasExpMonodromy τ N) (hτ : ∀ w w', τ (w * w') = τ w + χ w * τ w')
@@ -401,7 +403,9 @@ theorem ofExpMonodromy_expCocycle
 
 variable (Λ ρ η) in
 /-- **Weil–Deligne parameters are the crossed cocycles with exponential monodromy**, by
-`(c, N) ↦ (w ↦ exp (τ w • N) * c w)`. -/
+`(c, N) ↦ (w ↦ exp (τ w • N) * c w)`. Here `η : W → Q` is continuous, `Q` is discrete,
+`τ (w * w') = τ w + χ w * τ w'`, and each open subgroup of `W` contains an element at which `τ` is a
+unit. -/
 def expCocycleEquiv :
     CrossedWeilDeligneParameter (pointsAction ρ Λ) η (semidirectAdjoint ρ Λ)
       (nilpotentConePoints k H Λ) χ ≃
