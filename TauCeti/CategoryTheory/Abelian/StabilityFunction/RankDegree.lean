@@ -102,11 +102,11 @@ theorem phase_ofRankDegree_lt_iff (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
   rw [← not_le, phase_ofRankDegree_le_iff r d hr hd hY hX, not_le, mul_comm (d _),
     mul_comm (d _)]
 
-/-- A proper subobject of larger phase has strictly smaller rank. -/
-private lemma rank_lt_of_lt_of_phase_lt {E : C} {A B : Subobject E} (hAB : A < B)
+/-- A subobject of larger phase has strictly smaller rank. -/
+private lemma rank_lt_of_le_of_phase_lt {E : C} {A B : Subobject E} (hAB : A ≤ B)
     (h : (ofRankDegree r d hr hd).phase (B : C) < (ofRankDegree r d hr hd).phase (A : C)) :
     r (AbelianK0.of (A : C)) < r (AbelianK0.of (B : C)) := by
-  let i := Subobject.ofLE A B hAB.le
+  let i := Subobject.ofLE A B hAB
   have hcoker := not_isZero_cokernel_of_phase_lt _ i h
   have hB : ¬ IsZero (B : C) := fun h0 ↦ hcoker (h0.of_epi (cokernel.π i))
   rw [AbelianK0.of_eq_add_of_cokernel i, map_add]
@@ -123,7 +123,7 @@ theorem hasHNProperty_ofRankDegree [∀ X : C, IsNoetherianObject X] :
   refine hasHNProperty_of_wellFounded (fun E ↦ ?_) fun E ↦ ?_
   · refine Subrelation.wf (fun {A B} h ↦ ?_)
       (InvImage.wf (fun A : Subobject E ↦ (r (AbelianK0.of (A : C))).toNat) wellFounded_lt)
-    have hlt := rank_lt_of_lt_of_phase_lt r d hr hd h.1 h.2
+    have hlt := rank_lt_of_le_of_phase_lt r d hr hd h.1.le h.2
     exact (Int.toNat_lt_toNat ((hr _).trans_lt hlt)).2 hlt
   · exact Subrelation.wf (fun h ↦ h.1) (wellFounded_gt (α := Subobject E))
 
