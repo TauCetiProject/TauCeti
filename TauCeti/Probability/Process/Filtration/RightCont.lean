@@ -14,7 +14,9 @@ The right-continuation of a filtration at a time is contained in its sigma-algeb
 any strictly later time. This bound allows independence and measurability statements
 at later times to be applied to the right-continuous past. In particular, delaying a stopping time
 for the right-continuation by a positive constant gives a stopping time for the filtration itself
-(`MeasureTheory.IsStoppingTime.add_const_of_rightCont`).
+(`MeasureTheory.IsStoppingTime.add_const_of_rightCont`). Consequently, delaying a stopping time by a
+nonnegative constant gives a stopping time, for uncountable sets of times such as `ℝ≥0` too
+(`MeasureTheory.IsStoppingTime.add_const_of_nonneg`).
 -/
 
 public section
@@ -63,3 +65,15 @@ theorem MeasureTheory.IsStoppingTime.add_const_of_rightCont {Ω ι : Type*} {m :
         exact ⟨a + e, by rw [add_comm a c, add_assoc]⟩
     rw [heq]
     exact @MeasurableSet.empty Ω (ℱ t)
+
+/-- Delaying a stopping time by a constant `c ≥ 0` gives a stopping time. Mathlib's
+`MeasureTheory.IsStoppingTime.add_const` assumes that the times form a group, and
+`MeasureTheory.IsStoppingTime.add_const'` that they are countable; this statement applies to `ℝ≥0`
+as well. -/
+theorem MeasureTheory.IsStoppingTime.add_const_of_nonneg {Ω ι : Type*} {m : MeasurableSpace Ω}
+    [AddCommMonoid ι] [PartialOrder ι] [IsOrderedCancelAddMonoid ι] [ExistsAddOfLE ι]
+    {ℱ : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {c : ι} (hc : 0 ≤ c) :
+    IsStoppingTime ℱ (fun ω ↦ τ ω + c) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa using hτ
+  · exact IsStoppingTime.add_const_of_rightCont (fun t ↦ ℱ.le_rightCont t _ (hτ t)) hc
