@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure

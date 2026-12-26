@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Ideal.IsPrincipal
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Finite minimal primes and principal radical ideals
@@ -22,8 +23,8 @@ prime over `I`, which must be `P`. Geometrically, when `I = ⊥`, the basic open
 irreducible component. This reduces statements about a single irreducible component to statements
 about a localization `A[1/g]`.
 
-In a reduced ring every zero divisor lies in a minimal prime. By prime avoidance, a prime ideal of
-a reduced ring with finitely many minimal primes, such as a reduced Noetherian ring, consists of
+In a reduced semiring every zero divisor lies in a minimal prime. A prime ideal of
+a reduced semiring with finitely many minimal primes, such as a reduced Noetherian ring, consists of
 zero divisors exactly when it is minimal. A radical ideal in a domain with finitely many
 minimal primes is principal with a nonzero generator when all its minimal primes are generated
 by prime elements.
@@ -33,9 +34,9 @@ by prime elements.
 * `Ideal.exists_notMem_forall_le_of_mem_minimalPrimes`: for a minimal prime `P` over an ideal
   with finitely many minimal primes, there is `g ∉ P` such that every prime over that ideal not
   containing `g` contains `P`.
-* `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced ring with finitely
+* `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced semiring with finitely
   many minimal primes, each minimal prime `P` is killed by a single element outside `P`.
-* `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced ring with finitely many
+* `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced semiring with finitely many
   minimal primes, a prime ideal is minimal if and only if it consists of zero divisors.
 * `Ideal.IsRadical.exists_ne_zero_eq_span_singleton`: finitely many minimal primes generated
   by prime elements give a nonzero principal generator for a radical ideal in a domain.
@@ -67,7 +68,7 @@ theorem exists_notMem_forall_le_of_mem_minimalPrimes {A : Type*} [CommSemiring A
   · have hQs : Q ∈ hfin.toFinset.erase P := by simpa using ⟨hQP, hQ⟩
     exact absurd (hQq (Finset.inf_le (f := id) hQs hg)) hgq
 
-/-- In a reduced ring with finitely many minimal primes, every minimal prime `P` is killed by a
+/-- In a reduced semiring with finitely many minimal primes, every minimal prime `P` is killed by a
 single element outside `P`: an element of the other minimal primes not in `P`. -/
 theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommSemiring A]
     [IsReduced A] (hfin : (minimalPrimes A).Finite) {P : Ideal A} (hP : P ∈ minimalPrimes A) :
@@ -82,21 +83,38 @@ theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommS
     · exact Ideal.mul_mem_left Q s (hs Q hQ.1.1 bot_le hsQ hx)
   rwa [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced] at this
 
-/-- In a reduced ring with finitely many minimal primes, a prime ideal is minimal if and only if
+/-- In a reduced semiring with finitely many minimal primes, a prime ideal is minimal if and only if
 it consists of zero divisors. -/
-theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommRing A] [IsReduced A]
+theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommSemiring A] [IsReduced A]
     (hfin : (minimalPrimes A).Finite) {p : Ideal A} [p.IsPrime] :
     p ∈ minimalPrimes A ↔ Disjoint (p : Set A) (nonZeroDivisors A) := by
   refine ⟨disjoint_nonZeroDivisors_of_mem_minimalPrimes, fun h ↦ ?_⟩
-  -- Every zero divisor of the reduced ring `A` lies in a minimal prime.
-  have hsub : (p : Set A) ⊆ ⋃ q ∈ minimalPrimes A, (q : Set A) := fun x hx ↦ by
-    obtain ⟨y, hyx, hy⟩ : ∃ y, y * x = 0 ∧ y ≠ 0 := by
-      simpa [mem_nonZeroDivisors_iff_right] using Set.disjoint_left.mp h hx
-    rw [minimalPrimes, iUnion_minimalPrimes, radical_bot_of_isReduced]
-    exact ⟨y, hy, mem_bot.mpr <| by rw [mul_comm, hyx]⟩
-  obtain ⟨q, hq, hpq⟩ := (subset_union_prime_finite hfin (f := id) 0 0
-    fun q hq _ _ ↦ hq.isPrime).mp hsub
-  rwa [le_antisymm hpq (hq.2 ⟨‹_›, bot_le⟩ hpq)]
+  classical
+  by_contra hp
+  let := hfin.fintype
+  have hex (P : minimalPrimes A) : ∃ x ∈ p, x ∉ P.val := by
+    by_contra! hle
+    exact hp ((le_antisymm hle (P.property.2 ⟨‹_›, bot_le⟩ hle)).symm ▸ P.property)
+  choose x hx hxP using hex
+  choose s hs hsP using fun P : minimalPrimes A ↦
+    exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes hfin P.property
+  -- Multiplication by each component's annihilator isolates its own summand.
+  apply Set.disjoint_left.mp h (show ∑ P, s P * x P ∈ p from
+    p.sum_mem fun P _ ↦ p.mul_mem_left _ (hx P))
+  rw [SetLike.mem_coe, TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes]
+  rintro Q hQ hsum
+  let P : minimalPrimes A := ⟨Q, hQ⟩
+  have he := hsP P _ hsum
+  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem P (Finset.mem_univ P)] at he
+  · exact hQ.isPrime.mul_notMem (hs P) (hQ.isPrime.mul_notMem (hs P) (hxP P))
+      (he.symm ▸ Q.zero_mem)
+  intro R _ hne
+  rw [← mul_assoc, hsP P (s R) ?_, zero_mul]
+  by_contra hR
+  have hle : R.val ≤ P.val := fun y hy ↦ by
+    by_contra hyP
+    exact hQ.isPrime.mul_notMem hR hyP ((hsP R y hy).symm ▸ Q.zero_mem)
+  exact hne (Subtype.ext (le_antisymm hle (hQ.2 R.property.1 hle)))
 
 /-- In a domain satisfying the ascending chain condition on principal ideals, an ideal has
 finitely many minimal primes if each is generated by a prime element. -/
