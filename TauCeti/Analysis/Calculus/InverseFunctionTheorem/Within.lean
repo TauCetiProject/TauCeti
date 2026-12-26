@@ -31,20 +31,20 @@ public section
 open Filter Set Topology
 open scoped ContDiff
 
-/-- If a partial homeomorphism `e` carries `s` to `t`, is analytic within `s` at a point `x` of `s`
-in its source and has an invertible derivative within `s` there, then its inverse is analytic within
-`t` at `e x`. -/
+/-- If a partial homeomorphism `e` carries `s` to `t`, is analytic within `s` at a point `x` of its
+source and has an invertible derivative within `s` there, then its inverse is analytic within `t` at
+`e x`. The point `x` need not lie in `s`: it can be an excluded endpoint of an interval. -/
 theorem OpenPartialHomeomorph.IsImage.analyticWithinAt_symm {𝕜 E F : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {e : OpenPartialHomeomorph E F} {s : Set E}
     {t : Set F} {x : E} (h : e.IsImage s t) (hs : UniqueDiffWithinAt 𝕜 s x)
-    (hxe : x ∈ e.source) (hxs : x ∈ s) (he : AnalyticWithinAt 𝕜 e s x)
+    (hxe : x ∈ e.source) (he : AnalyticWithinAt 𝕜 e s x)
     (hinv : (fderivWithin 𝕜 e s x).IsInvertible) : AnalyticWithinAt 𝕜 e.symm t (e x) := by
   obtain ⟨A, hA⟩ := hinv
   have : CompleteSpace F := (completeSpace_congr (e := A.toEquiv) A.isUniformEmbedding).1 ‹_›
   -- An analytic extension `g` of `e` has the same derivative at `x`, so it has a local inverse.
   obtain ⟨g, hgx, hg, hga⟩ := he.exists_analyticAt
-  rw [insert_eq_of_mem hxs] at hg
+  replace hg := hg.mono (subset_insert x s)
   have hgA : fderiv 𝕜 g x = A := by
     rw [hA, ← hga.differentiableAt.fderivWithin hs, fderivWithin_congr hg hgx]
   have hstrict : HasStrictFDerivAt g (A : E →L[𝕜] F) x := hgA ▸ hga.hasStrictFDerivAt
@@ -60,19 +60,23 @@ theorem OpenPartialHomeomorph.IsImage.analyticWithinAt_symm {𝕜 E F : Type*}
   · rw [e.left_inv hxe, hgx, hstrict.localInverse_apply_image]
 
 /-- If a partial homeomorphism `e` carries `s` to `t` and has the invertible derivative `A` within
-`s` at the preimage of a point `y` of `t` in its target, then its inverse has the derivative
-`A.symm` within `t` at `y`. For `s` and `t` the whole space this is
+`s` at the preimage of a point `y` of its target, then its inverse has the derivative `A.symm`
+within `t` at `y`. The point `y` need not lie in `t`. For `s` and `t` the whole space this is
 `OpenPartialHomeomorph.hasFDerivAt_symm`. -/
 theorem OpenPartialHomeomorph.IsImage.hasFDerivWithinAt_symm {𝕜 E F : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] {e : OpenPartialHomeomorph E F} {s : Set E} {t : Set F} {A : E ≃L[𝕜] F}
-    {y : F} (h : e.IsImage s t) (hy : y ∈ e.target) (hyt : y ∈ t)
+    {y : F} (h : e.IsImage s t) (hy : y ∈ e.target)
     (he : HasFDerivWithinAt e (A : E →L[𝕜] F) s (e.symm y)) :
     HasFDerivWithinAt e.symm (A.symm : F →L[𝕜] E) t y := by
-  have hmem : ∀ᶠ z in 𝓝[t] y, z ∈ e.target := nhdsWithin_le_nhds (e.open_target.mem_nhds hy)
-  refine he.of_local_left_inverse (tendsto_nhdsWithin_iff.2
-    ⟨(e.continuousAt_symm hy).continuousWithinAt, ?_⟩) hyt (hmem.mono fun z hz => e.right_inv hz)
-  filter_upwards [hmem, self_mem_nhdsWithin] with z hz hzt using (h.symm_mapsTo ⟨hz, hzt⟩).2
+  -- Neither derivative changes when `y` is added to `t` and `e.symm y` to `s`.
+  have hmem : ∀ᶠ z in 𝓝[insert y t] y, z ∈ e.target :=
+    nhdsWithin_le_nhds (e.open_target.mem_nhds hy)
+  refine (he.insert.of_local_left_inverse (tendsto_nhdsWithin_iff.2
+    ⟨(e.continuousAt_symm hy).continuousWithinAt, ?_⟩) (mem_insert y t)
+      (hmem.mono fun z hz => e.right_inv hz)).mono (subset_insert y t)
+  filter_upwards [hmem, self_mem_nhdsWithin] with z hz hzt
+  exact hzt.imp (congrArg e.symm) fun hzt => (h.symm_mapsTo ⟨hz, hzt⟩).2
 
 /-- The induction for finite orders in `OpenPartialHomeomorph.IsImage.contDiffOn_symm`, for sets
 contained in the source and in the target. -/
@@ -92,7 +96,7 @@ private theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm_nat {𝕜 E F : Ty
       have hd := ((he _ (hmaps hy)).differentiableWithinAt (by simp)).hasFDerivWithinAt
       rw [← hA] at hd ⊢
       rw [ContinuousLinearMap.inverse_equiv]
-      exact h.hasFDerivWithinAt_symm (hTe hy) hy hd
+      exact h.hasFDerivWithinAt_symm (hTe hy) hd
     push_cast at he ⊢
     refine (contDiffOn_succ_iff_fderivWithin hT).2
       ⟨fun y hy => (hsymm y hy).differentiableWithinAt, by simp, ?_⟩
@@ -136,7 +140,7 @@ theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [Nontri
     have hex : AnalyticWithinAt 𝕜 e s (e.symm y) :=
       ((contDiffOn_omega_iff_analyticOn hS).1 he _ ⟨hx, hxs⟩).mono_of_mem_nhdsWithin
         (inter_mem (nhdsWithin_le_nhds (e.open_source.mem_nhds hx)) self_mem_nhdsWithin)
-    have han := h.analyticWithinAt_symm (hs _ hxs) hx hxs hex (hinv _ ⟨hx, hxs⟩)
+    have han := h.analyticWithinAt_symm (hs _ hxs) hx hex (hinv _ ⟨hx, hxs⟩)
     rw [e.right_inv hy.1] at han
     exact han.mono inter_subset_right
   | coe n =>

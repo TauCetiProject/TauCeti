@@ -94,8 +94,9 @@ variable {H F : Type*} [TopologicalSpace H] [NormedAddCommGroup F] [NormedSpace 
   {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
 
 /-- The tangent-bundle trivializations of the model space `H` of a model with corners, in particular
-of a normed space, are the identity. Not a simp lemma: on a normed space `simp` already rewrites its
-left-hand side by `TangentBundle.symmL_model_space`. -/
+of a normed space, are the identity. The priority makes `simp` use it before
+`Bundle.Trivialization.symmL_apply`. -/
+@[simp high]
 theorem trivializationAt_model_space_symmL (x y : H) (u : E) :
     (trivializationAt E (TangentSpace I) x).symmL 𝕜 y u = u := by
   rw [TangentBundle.symmL_trivializationAt_eq_core (by simp),

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
-public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -32,11 +31,6 @@ the boundary hyperplane of the half-space model `𝓡∂ (n + 1)`.
 * `TauCeti.euclideanQuadrantFaceRetract i`: the retraction of the quadrant of dimension `m + 1`
   onto its face `z i = 0`, read in the quadrant of dimension `m`; it inverts
   `TauCeti.euclideanQuadrantFaceInclusion i` on that face.
-
-## Main results
-
-* `OpenPartialHomeomorph.extend_euclideanQuadrant_apply`: a chart with values in the quadrant,
-  extended by the model with corners, is the chart read in the ambient Euclidean space.
 -/
 
 public section
@@ -244,13 +238,5 @@ theorem modelWithCornersEuclideanQuadrant_mem_frontier_range_iff (z : EuclideanQ
   rw [frontier_range_modelWithCornersEuclideanQuadrant, modelWithCornersEuclideanQuadrant_apply]
   simp only [mem_ofPred_eq, eq_comm (a := (0 : ℝ))]
   exact and_iff_right z.property
-
-/-- A chart extended by the model with corners of the quadrant is the chart, with values in the
-ambient Euclidean space. -/
-@[simp]
-theorem _root_.OpenPartialHomeomorph.extend_euclideanQuadrant_apply {M : Type*}
-    [TopologicalSpace M] (φ : OpenPartialHomeomorph M (EuclideanQuadrant m)) (y : M) :
-    φ.extend (𝓡c m) y = (φ y).val := by
-  rw [φ.extend_coe, Function.comp_apply, modelWithCornersEuclideanQuadrant_apply]
 
 end TauCeti

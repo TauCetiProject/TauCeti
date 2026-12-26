@@ -46,16 +46,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 namespace ContMDiffNondegenerateMetric
 
 /-- On the model space of a model with corners `I`, the chart metric at any point is the metric
-itself, read through `I` on the range of `I`. -/
+itself, read through `I`. Off the range of `I` this holds as well: there both sides are the metric
+at the point `I.symm z` of `H`. -/
 theorem chartMetric_model_space (g : ContMDiffNondegenerateMetric (I := I) (M := H) k)
-    (x₀ : H) {z : E} (hz : z ∈ Set.range I) : g.chartMetric x₀ z = g (I.symm z) := by
+    (x₀ : H) (z : E) : g.chartMetric x₀ z = g (I.symm z) := by
+  have hz : (extChartAt I x₀).symm z = I.symm z := by simp
   ext u w
-  rw [chartMetric_apply _ (by simpa using hz), ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
-    trivializationAt_model_space_symmL, ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
-    trivializationAt_model_space_symmL]
-  have hz' : (extChartAt I x₀).symm z = I.symm z := by simp
-  -- Every tangent space `TangentSpace I y` is `E`, so the values of `g` have one type.
-  exact congrArg (fun y ↦ (show E →L[ℝ] E →L[ℝ] ℝ from g y) u w) hz'
+  rw [chartMetric_def, hz, inCoordinates_apply _ _ (by simp),
+    ← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL,
+    ← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL]
+  -- Both sides are now `g (I.symm z) u w`; the tangent spaces of `H` are `E` by definition.
+  rfl
 
 /-- The nondegenerate metric of class `C^k` on the model space `H` of a model with corners on `E`,
 for instance on `E` itself, whose value at `x` is `b x`, for a `C^k` field `b` of symmetric
@@ -79,11 +80,11 @@ theorem ofContMDiff_apply (x : H) (v w : TangentSpace I x) :
   (rfl)
 
 /-- In the chart at any point, the metric `ofContMDiff b` is the field `b` itself, read through the
-model with corners on its range. -/
+model with corners. -/
 @[simp]
-theorem chartMetric_ofContMDiff (x₀ : H) {z : E} (hz : z ∈ Set.range I) :
+theorem chartMetric_ofContMDiff (x₀ : H) (z : E) :
     (ofContMDiff b hb hsymm hnd).chartMetric x₀ z = b (I.symm z) :=
-  chartMetric_model_space _ x₀ hz
+  chartMetric_model_space _ x₀ z
 
 /-- The signature of `ofContMDiff b` at `x` is the pair of inertia indices of `b x`. -/
 theorem signature_ofContMDiff (x : H) :
@@ -117,13 +118,12 @@ theorem const_apply (x : H) (v w : TangentSpace I x) :
     (const B hBsymm hBnd : ContMDiffNondegenerateMetric (I := I) (M := H) k) x v w = B v w :=
   ofContMDiff_apply ..
 
-/-- In the chart at any point, the constant metric `B` is constantly `B` on the range of the
-model. -/
+/-- In the chart at any point, the constant metric `B` is constantly `B`. -/
 @[simp]
-theorem chartMetric_const (x₀ : H) {z : E} (hz : z ∈ Set.range I) :
+theorem chartMetric_const (x₀ : H) (z : E) :
     (const B hBsymm hBnd : ContMDiffNondegenerateMetric (I := I) (M := H) k).chartMetric x₀ z =
       B :=
-  chartMetric_ofContMDiff _ _ _ _ x₀ hz
+  chartMetric_ofContMDiff _ _ _ _ x₀ z
 
 /-- The signature of the constant metric `B` at every point is the pair of inertia indices
 of `B`. -/
