@@ -33,7 +33,7 @@ disc. In this way no chosen disc has to be moved again.
 * `TauCeti.IsTameDisc.hasFiniteCrossings_frontier`: the frontier of a tame disc can be crossed
   finitely often.
 * `TauCeti.HasFiniteCrossings.exists_isTameDisc`: a tame disc around a given disc in a chart whose
-  frontier has finite intersection with a given set.
+  frontier has finite intersection with a given closed set that can be crossed finitely often.
 * `TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`: the covering by finitely many tame
   discs.
 -/

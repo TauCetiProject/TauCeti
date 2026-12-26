@@ -258,19 +258,15 @@ private theorem exists_discGrid_eq_union_sUnion (h𝒯 : 𝒯.Finite) (h : IsDis
 /-- Refining a subdivision of `D` along a curve `B` that is cut into arcs by the grid: the new grid
 contains the part of `B` in `D`. -/
 private theorem exists_inter_subset_discGrid (h : IsDiscSubdivision 𝓕 D)
-    (hfin : (B ∩ discGrid 𝓕).Finite)
-    (hB : IsArcSubdivision 𝒯 B (B ∩ discGrid 𝓕)) :
+    (hfin : (B ∩ discGrid 𝓕).Finite) (hB : IsArcSubdivision 𝒯 B (discGrid 𝓕)) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ B ∧
       B ∩ D ⊆ discGrid 𝓕' ∧
       ∀ G, IsRelOpenExceptFinite B G → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
         ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
-  have harc : ∀ τ ∈ 𝒯, ∃ a b, IsArcBetween a b τ ∧ τ ∩ discGrid 𝓕 = {a, b} := fun τ hτ ↦ by
-    obtain ⟨a, b, hab, hF⟩ := hB.exists_isArcBetween τ hτ
-    exact ⟨a, b, hab, by rw [← hF, ← inter_assoc, inter_eq_left.2 (hB.subset hτ)]⟩
   -- Only the arcs inside `D` are used.
   obtain ⟨𝓕', h', hg, hG⟩ := exists_discGrid_eq_union_sUnion
-    (hB.finite.subset (sep_subset 𝒯 (· ⊆ D))) h (fun τ hτ ↦ hτ.2) (fun τ hτ ↦ harc τ hτ.1)
-    fun τ hτ τ' hτ' hne ↦ (hB.pairwise_inter_subset hτ.1 hτ'.1 hne).trans inter_subset_right
+    (hB.finite.subset (sep_subset 𝒯 (· ⊆ D))) h (fun τ hτ ↦ hτ.2)
+    (fun τ hτ ↦ hB.exists_isArcBetween τ hτ.1) (hB.pairwise_inter_subset.mono (sep_subset 𝒯 _))
   refine ⟨𝓕', h', hg ▸ subset_union_left, ?_, ?_, fun G hBG ↦ hG G fun τ hτ ↦
     (hB.isRelOpenExceptFinite hfin hτ.1).trans hBG⟩
   · exact hg ▸ union_subset_union_right _ (sUnion_subset fun τ hτ ↦ hB.subset hτ.1)
@@ -281,7 +277,7 @@ private theorem exists_inter_subset_discGrid (h : IsDiscSubdivision 𝓕 D)
   obtain ⟨τ, hτ, hxτ⟩ := hB.sUnion_eq.symm ▸ hxB
   refine Or.inr ⟨τ, ⟨hτ, ?_⟩, hxτ⟩
   -- The arc through `x` does not meet the frontier of `D` except in its endpoints.
-  obtain ⟨a, b, hab, hτg⟩ := harc τ hτ
+  obtain ⟨a, b, hab, hτg⟩ := hB.exists_isArcBetween τ hτ
   have hin : τ \ {a, b} ⊆ D := by
     refine hab.isConnected_sdiff.isPreconnected.subset_of_disjoint_frontier
       (disjoint_left.2 fun y hy hyD ↦ hy.2 (hτg.subset ⟨hy.1, h.frontier_subset_discGrid hyD⟩))
@@ -290,12 +286,12 @@ private theorem exists_inter_subset_discGrid (h : IsDiscSubdivision 𝓕 D)
 
 /-- **Refining a subdivision along finitely many curves.** Let `𝓑` be a finite family of sets with
 finite pairwise intersections that also have finite intersection with the grid of a subdivision
-of `D`. Suppose that every `B ∈ 𝓑` is cut into arcs by every finite set that contains the points of
-`B` in the grid. Then the subdivision can be refined so that its grid contains the parts in `D` of
-all these sets. -/
+of `D`. Suppose that every `B ∈ 𝓑` is cut into arcs by every set that contains the points of `B` in
+the grid and meets `B` in finitely many points. Then the subdivision can be refined so that its grid
+contains the parts in `D` of all these sets. -/
 theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D)
     (hfin : ∀ B ∈ 𝓑, (B ∩ discGrid 𝓕).Finite) (hpw : 𝓑.Pairwise fun B B' ↦ (B ∩ B').Finite)
-    (hcut : ∀ B ∈ 𝓑, ∀ F : Set X, F.Finite → B ∩ discGrid 𝓕 ⊆ F → ∃ 𝒯, IsArcSubdivision 𝒯 B F) :
+    (hcut : ∀ B ∈ 𝓑, ∀ F, (B ∩ F).Finite → B ∩ discGrid 𝓕 ⊆ F → ∃ 𝒯, IsArcSubdivision 𝒯 B F) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ ⋃₀ 𝓑 ∧
       (∀ B ∈ 𝓑, B ∩ D ⊆ discGrid 𝓕') ∧
       ∀ G, (∀ B ∈ 𝓑, IsRelOpenExceptFinite B G) → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
@@ -304,7 +300,7 @@ theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSub
   | empty => exact ⟨𝓕, h, subset_rfl, by simp, by simp, fun _ _ h ↦ h⟩
   | @insert B 𝓑 hB _ ih =>
     have hB' := mem_insert B 𝓑
-    obtain ⟨𝒯, h𝒯⟩ := hcut B hB' _ (hfin B hB') subset_rfl
+    obtain ⟨𝒯, h𝒯⟩ := hcut B hB' _ (hfin B hB') inter_subset_right
     obtain ⟨𝓕₁, h₁, hg₁, hg₁', hB₁, hG₁⟩ := h.exists_inter_subset_discGrid (hfin B hB') h𝒯
     have hfin₁ : ∀ C ∈ 𝓑, (C ∩ discGrid 𝓕₁).Finite := fun C hC ↦ by
       refine ((hfin C (mem_insert_of_mem B hC)).union

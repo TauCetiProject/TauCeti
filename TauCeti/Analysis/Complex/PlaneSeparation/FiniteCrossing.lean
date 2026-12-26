@@ -110,7 +110,6 @@ private theorem exists_isArcBetween_halfAnnulus (h : HasFiniteCrossings G) (hG :
     simpa [him] using hs0
   obtain ⟨σ, hσ, hsub, hfin⟩ := h.exists_isArcBetween (by simp [Complex.rank_real_complex]) hG
     (isOpen_halfAnnulus u) (isPreconnected_halfAnnulus hu) (self_ne_neg.2 hu)
-    (mul_ne_zero hu Complex.I_ne_zero) (mul_ne_zero hu Complex.I_ne_zero)
     (key u rfl huG (by simp [hu])) (key (-u) (norm_neg u) huG' (by simp [hu]))
   exact ⟨σ, hσ, hfin, hsub⟩
 

@@ -293,9 +293,10 @@ theorem finiteCrossingJoined (hE : 1 < Module.rank ℝ E) (h : HasFiniteCrossing
 
 /-- If a ray from `x` starts out in `W` and off `G`, then `x` is joined to a point of `W` that is
 not in `G`. -/
-private theorem exists_joined_of_eventually (hv : v ≠ 0)
-    (h : ∀ᶠ s : ℝ in 𝓝[>] 0, x + s • v ∈ W \ G) :
+private theorem exists_joined_of_eventually (h : ∀ᶠ s : ℝ in 𝓝[>] 0, x + s • v ∈ W \ G) :
     ∃ x' ∈ W \ G, FiniteCrossingJoined G (insert x W) x x' := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact ⟨x, by simpa using h, .refl G _ x⟩
   obtain ⟨t, ht, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 h
   have ht0 : (0 : ℝ) < t := ht
   -- The whole segment lies in `W \ G`, apart from its first endpoint.
@@ -315,15 +316,16 @@ private theorem exists_joined_of_eventually (hv : v ≠ 0)
 /-- **Arcs with finitely many crossings and endpoints on the boundary.** Let `W` be a connected open
 subset of a normed space of dimension greater than one, and let `G` be a closed set with only
 finitely many exceptional points. Let `x ≠ y` be points from which some rays start out in `W` and
-off `G`; for example, `x` and `y` may lie on the frontier of `W`, and on `G`. Then `x` and `y` are
-joined by an arc that meets `G` in finitely many points and lies in `W` apart from its endpoints. -/
+off `G`; for example, `x` and `y` may lie on the frontier of `W`, and on `G`. The direction of a ray
+may be zero, which means that the point itself is in `W` and not in `G`. Then `x` and `y` are joined
+by an arc that meets `G` in finitely many points and lies in `W` apart from its endpoints. -/
 theorem exists_isArcBetween (hE : 1 < Module.rank ℝ E) (h : HasFiniteCrossings G)
-    (hG : IsClosed G) (hW : IsOpen W) (hWc : IsPreconnected W) (hxy : x ≠ y) (hv : v ≠ 0)
-    (hw : w ≠ 0) (hx : ∀ᶠ s : ℝ in 𝓝[>] 0, x + s • v ∈ W \ G)
+    (hG : IsClosed G) (hW : IsOpen W) (hWc : IsPreconnected W) (hxy : x ≠ y)
+    (hx : ∀ᶠ s : ℝ in 𝓝[>] 0, x + s • v ∈ W \ G)
     (hy : ∀ᶠ s : ℝ in 𝓝[>] 0, y + s • w ∈ W \ G) :
     ∃ σ, IsArcBetween x y σ ∧ σ ⊆ insert x (insert y W) ∧ (σ ∩ G).Finite := by
-  obtain ⟨x', hx', hxx'⟩ := exists_joined_of_eventually hv hx
-  obtain ⟨y', hy', hyy'⟩ := exists_joined_of_eventually hw hy
+  obtain ⟨x', hx', hxx'⟩ := exists_joined_of_eventually hx
+  obtain ⟨y', hy', hyy'⟩ := exists_joined_of_eventually hy
   have hj := h.finiteCrossingJoined hE hW hWc hx'.1 hy'.1 (finiteCrossingAt_of_notMem hG hx'.2)
     (finiteCrossingAt_of_notMem hG hy'.2)
   obtain ⟨σ, hσ, hσxy, hfin⟩ := FiniteCrossingJoined.exists_isArcBetween

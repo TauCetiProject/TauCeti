@@ -21,9 +21,11 @@ interior of `D`. Then the frontier of `D'` does not cut `D` into tame discs: if 
 the closure of the piece between the two frontiers is an annulus, pinched if they have a common
 point. To subdivide `D` into discs one needs additional arcs. This file constructs a crosscut `σ`
 of `D`, an arc in `D` with only its endpoints on the frontier of `D`, that meets the frontier of
-`D'` in at least two points (`TauCeti.IsTameDisc.exists_crosscut`). In addition `σ` meets a given
-closed set in finitely many points, and can itself be crossed finitely often in the sense of
-`TauCeti.HasFiniteCrossings`.
+`D'` in at least two points (`TauCeti.IsTameDisc.exists_crosscut`). In addition, let `G` be a closed
+set that contains the frontier of `D'`, has finite intersection with the frontier of `D`, and can be
+crossed finitely often in the sense of `TauCeti.HasFiniteCrossings`. Then `σ` can be chosen to meet
+`G` in finitely many points. In a locally planar space `σ` can itself be crossed finitely often
+(`TauCeti.IsTameDisc.hasFiniteCrossings_of_isArcBetween`).
 
 For the construction, note that the frontier of `D` apart from the common point is connected, so it
 lies on one side of the frontier of `D'`. Choose a point `q` in the interior of `D` on the other
@@ -74,9 +76,6 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
     rintro rfl
     simp at hc
   have ha1 : ‖a‖ = 1 := mem_sphere_zero_iff_norm.1 ha
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at ha1
   -- The ray from `a` towards the centre of the disc, and the ray from `q` orthogonal to the line.
   have hray : ∀ᶠ s : ℝ in 𝓝[>] 0, a + s • -a ∈ W \ G := by
     have h1 := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) a (-a)
@@ -99,8 +98,7 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
   have haq : a ≠ q := by
     rintro rfl
     simp at hc
-  exact h.exists_isArcBetween (by simp [Complex.rank_real_complex]) hG hWo hWc haq
-    (neg_ne_zero.2 ha0) (Complex.ofReal_ne_zero.2 hc0) hray hray'
+  exact h.exists_isArcBetween (by simp [Complex.rank_real_complex]) hG hWo hWc haq hray hray'
 
 /-- A crosscut of the unit disc through a given point `q`: two arcs from `q` to the unit circle that
 meet only in `q`, and otherwise stay in the open disc. -/

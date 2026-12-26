@@ -102,7 +102,7 @@ private theorem IsDiscSubdivision.exists_vertices_edges {𝓕 : Set (Set X)} {D 
     subset_union_left.trans (subset_iUnion₂_of_subset A hA subset_rfl)
   -- The edges are the arcs into which the vertices cut the frontiers of the discs.
   have h𝒯 : ∀ A ∈ 𝓕, ∃ 𝒯, IsArcSubdivision 𝒯 (frontier A) V := fun A hA ↦
-    (h.isTameDisc A hA).isJordanCurve_frontier.exists_isArcSubdivision hV <|
+    (h.isTameDisc A hA).isJordanCurve_frontier.exists_isArcSubdivision (hV.inter_of_right _) <|
       (hPnt A hA).mono <| subset_inter (hPsub A hA) <|
         subset_union_right.trans (subset_iUnion₂_of_subset A hA subset_rfl)
   choose! 𝒯 h𝒯 using h𝒯

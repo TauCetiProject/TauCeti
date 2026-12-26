@@ -12,10 +12,11 @@ import Mathlib.Data.Set.Card
 /-!
 # Cutting arcs and Jordan curves at finitely many points
 
-A finite set `F` containing the endpoints of an arc `σ` cuts `σ` into finitely many arcs, each of
-which meets `F` exactly in its own two endpoints, and any two of which meet only in `F`. The same
-holds for a Jordan curve with at least two points in `F`. The predicate
-`TauCeti.IsArcSubdivision 𝒯 B F` says that the family `𝒯` of arcs cuts the set `B` in this way.
+A set `F` that contains the endpoints of an arc `σ` and meets `σ` in finitely many points cuts `σ`
+into finitely many arcs, each of which meets `F` exactly in its own two endpoints, and any two of
+which meet only in `F`. The same holds for a Jordan curve that meets `F` in finitely many points,
+but at least two. The predicate `TauCeti.IsArcSubdivision 𝒯 B F` says that the family `𝒯` of arcs
+cuts the set `B` in this way.
 
 The pieces are used as edges of finite graphs `G` in a surface. What matters there is that a piece
 `S`, or a union of pieces, is relatively open in `G` apart from finitely many points; this is the
@@ -90,8 +91,9 @@ theorem isClosed [T2Space X] (h : IsArcSubdivision 𝒯 B F) (hτ : τ ∈ 𝒯)
 
 end IsArcSubdivision
 
-/-- **An arc is cut into arcs by a finite set of points** containing its endpoints. -/
-theorem IsArcBetween.exists_isArcSubdivision (h : IsArcBetween x y σ) (hF : F.Finite)
+/-- **An arc is cut into arcs by finitely many of its points**: by any set `F` that contains its
+endpoints and meets it in finitely many points. -/
+theorem IsArcBetween.exists_isArcSubdivision (h : IsArcBetween x y σ) (hF : (σ ∩ F).Finite)
     (hx : x ∈ F) (hy : y ∈ F) : ∃ 𝒯, IsArcSubdivision 𝒯 σ F := by
   -- Induction on the number of points of `F` in the interior of the arc.
   induction hn : ((σ ∩ F) \ {x, y}).ncard using Nat.strong_induction_on generalizing σ x y with
@@ -103,7 +105,7 @@ theorem IsArcBetween.exists_isArcSubdivision (h : IsArcBetween x y σ) (hF : F.F
   obtain ⟨z, ⟨hzσ, hzF⟩, hz⟩ := not_subset.1 H
   obtain ⟨hzx, hzy⟩ := not_or.1 hz
   obtain ⟨σ₁, σ₂, h₁, h₂, rfl, hi⟩ := h.exists_split hzσ hzx hzy
-  have hfin : (((σ₁ ∪ σ₂) ∩ F) \ {x, y}).Finite := (hF.subset inter_subset_right).sdiff
+  have hfin : (((σ₁ ∪ σ₂) ∩ F) \ {x, y}).Finite := hF.sdiff
   have hz' : z ∈ ((σ₁ ∪ σ₂) ∩ F) \ {x, y} := ⟨⟨hzσ, hzF⟩, hz⟩
   have hy₁ : y ∉ σ₁ := fun hy₁ ↦ hzy (hi.subset ⟨hy₁, h₂.right_mem⟩).symm
   have hx₂ : x ∉ σ₂ := fun hx₂ ↦ hzx (hi.subset ⟨h₁.left_mem, hx₂⟩).symm
@@ -119,18 +121,20 @@ theorem IsArcBetween.exists_isArcSubdivision (h : IsArcBetween x y σ) (hF : F.F
     exacts [hwn (Or.inl rfl), hq hw]
   have hlt₁ := hlt σ₁ subset_union_left x y rfl hy₁
   have hlt₂ := pair_comm y z ▸ hlt σ₂ subset_union_right y x (pair_comm x y) hx₂
-  obtain ⟨𝒯₁, h𝒯₁⟩ := ih _ hlt₁ h₁ hx hzF rfl
-  obtain ⟨𝒯₂, h𝒯₂⟩ := ih _ hlt₂ h₂ hzF hy rfl
+  rw [union_inter_distrib_right, finite_union] at hF
+  obtain ⟨𝒯₁, h𝒯₁⟩ := ih _ hlt₁ h₁ hF.1 hx hzF rfl
+  obtain ⟨𝒯₂, h𝒯₂⟩ := ih _ hlt₂ h₂ hF.2 hzF hy rfl
   exact ⟨_, h𝒯₁.union h𝒯₂ (hi ▸ singleton_subset_iff.2 hzF)⟩
 
-/-- **A Jordan curve is cut into arcs by a finite set of points** containing at least two points of
-the curve. -/
-theorem IsJordanCurve.exists_isArcSubdivision (hC : IsJordanCurve C) (hF : F.Finite)
+/-- **A Jordan curve is cut into arcs by finitely many of its points**: by any set `F` that meets it
+in finitely many points, but at least two. -/
+theorem IsJordanCurve.exists_isArcSubdivision (hC : IsJordanCurve C) (hF : (C ∩ F).Finite)
     (h : (C ∩ F).Nontrivial) : ∃ 𝒯, IsArcSubdivision 𝒯 C F := by
   obtain ⟨x, hx, y, hy, hxy⟩ := h
   obtain ⟨σ, τ, hσ, hτ, rfl, hi⟩ := hC.exists_isArcBetween hx.1 hy.1 hxy
-  obtain ⟨𝒯₁, h₁⟩ := hσ.exists_isArcSubdivision hF hx.2 hy.2
-  obtain ⟨𝒯₂, h₂⟩ := hτ.exists_isArcSubdivision hF hx.2 hy.2
+  rw [union_inter_distrib_right, finite_union] at hF
+  obtain ⟨𝒯₁, h₁⟩ := hσ.exists_isArcSubdivision hF.1 hx.2 hy.2
+  obtain ⟨𝒯₂, h₂⟩ := hτ.exists_isArcSubdivision hF.2 hx.2 hy.2
   exact ⟨_, h₁.union h₂ (hi ▸ Set.pair_subset hx.2 hy.2)⟩
 
 /-! ### Subsets that are relatively open apart from finitely many points -/
@@ -197,12 +201,13 @@ theorem isRelOpenExceptFinite_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
   obtain ⟨A, hA, hzA⟩ := mem_iUnion₂.1 (closure_minimal hsub hclosed hz)
   exact mem_iUnion₂.2 ⟨A, hA, hzA, hzS⟩
 
-/-- A piece of a subdivision at a finite set of points is relatively open in the whole set apart
-from finitely many points. -/
+/-- If `B` is cut at a set `F` that meets `B` in finitely many points, then every piece is
+relatively open in `B` apart from finitely many points. -/
 theorem IsArcSubdivision.isRelOpenExceptFinite [T2Space X] (h : IsArcSubdivision 𝒯 B F)
-    (hF : F.Finite) (hτ : τ ∈ 𝒯) : IsRelOpenExceptFinite τ B :=
+    (hF : (B ∩ F).Finite) (hτ : τ ∈ 𝒯) : IsRelOpenExceptFinite τ B :=
   h.sUnion_eq ▸ isRelOpenExceptFinite_sUnion h.finite (fun _ ↦ h.isClosed)
-    (fun _ hρ _ hρ' hne ↦ hF.subset (h.pairwise_inter_subset hρ hρ' hne)) hτ
+    (fun _ hρ _ hρ' hne ↦ hF.subset fun _ hz ↦
+      ⟨h.subset hρ hz.1, h.pairwise_inter_subset hρ hρ' hne hz⟩) hτ
 
 /-- Let `S ∪ σ` be the union of two sets `J₁` and `J₂` that meet only in `σ ⊆ J₁`, where `S` and
 `J₂` are closed. If `S ∩ σ` is finite, then `J₁` is relatively open in the union apart from finitely
