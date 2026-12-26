@@ -228,6 +228,21 @@ theorem integrable_bilin_subtype [OpensMeasurableSpace E] {𝕜 F₂ F₃ : Type
     (A := B ∘ f) (B.continuous.comp f.continuous).continuousOn
     (f.hasCompactSupport.comp_left (map_zero B)) (Set.subset_univ _)
 
+/-- Testing a Banach-valued function, integrable on a set containing the support of the test
+function, after subtracting a constant subtracts the constant scaled by the integral of the test
+function. -/
+theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} {s : Set E}
+    (hf : IntegrableOn f s μ) (hψ : tsupport ψ ⊆ s) (c : F) :
+    ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
+  have hcont := ψ.contDiff.continuous
+  have hint : Integrable (fun y ↦ ψ y • f y) μ :=
+    hf.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport hcont.continuousOn
+      ψ.hasCompactSupport hψ
+  simp only [smul_sub]
+  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
+    integral_smul_const]
+
 /-- Integrating against a test function on `Ω` only sees the integrand on `Ω`: if `g₁ = g₂` on `Ω`,
 then `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ`. -/
 theorem integral_smul_congr_of_eqOn {R : Type*} [NormedAddCommGroup R] [NormedSpace ℝ R]
