@@ -11,6 +11,7 @@ public import Mathlib.Data.Finset.Update
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Set.Finite.Range
 import Mathlib.Basic.Finite.Prod
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Evaluating a function updated on a finite set
@@ -25,11 +26,14 @@ two functions agreeing off `s` have the same updates on `s`
 Updating commutes with pointwise suprema and infima and preserves pointwise inequalities
 (`Function.updateFinset_sup`, `Function.updateFinset_inf`, `Function.updateFinset_mono`).
 Updating a point of a pi-type closed interval by values in the coordinate intervals stays in the
-interval (`Function.updateFinset_mem_Icc`). Hence, over a finite codomain, the functions agreeing
-with a given one off a finite set `s` form a finite set, the range of the updates
+interval (`Function.updateFinset_mem_Icc`). Hence, over finite codomains, the dependent functions
+agreeing with a given one off a finite set `s` form a finite set, the range of the updates
 (`Finset.finite_setOf_forall_notMem_eq`), which only depends on the given function off `s`
 (`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
-in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
+in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Such a sum over `insert i s` splits off a sum
+over the value at `i` (`Finset.sum_toFinset_setOf_forall_notMem_eq_insert`), and the number of these
+functions is the product of the sizes of the codomains over `s`
+(`Finset.card_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
 outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
 Changing the value at `i` from `c` to `d` maps the functions with value `c` at `i` bijectively
 onto those with value `d` at `i` (`Finset.prod_filter_apply_eq_update`).
@@ -137,11 +141,12 @@ end Function
 
 namespace Finset
 
-variable {ι α : Type*}
+variable {ι α : Type*} {π : ι → Type*}
 
 /-- The set of functions agreeing with `ω` off `s` only depends on `ω` off `s`. -/
-theorem setOf_forall_notMem_eq_congr {s : Finset ι} {ω η : ι → α} (h : ∀ i ∉ s, ω i = η i) :
-    {x : ι → α | ∀ i ∉ s, x i = ω i} = {x | ∀ i ∉ s, x i = η i} := by
+theorem setOf_forall_notMem_eq_congr {s : Finset ι} {ω η : ∀ i, π i}
+    (h : ∀ i ∉ s, ω i = η i) :
+    {x : ∀ i, π i | ∀ i ∉ s, x i = ω i} = {x | ∀ i ∉ s, x i = η i} := by
   ext x
   exact forall₂_congr fun i hi ↦ by rw [h i hi]
 
@@ -194,22 +199,20 @@ theorem val_map_update_of_mem [DecidableEq ι] {s : Finset ι} {i : ι}
   exact Multiset.map_congr (erase_val _ _).symm fun j hj ↦
     Function.update_of_ne (mem_erase.mp (mem_val.mp hj)).1 _ _
 
-variable [Finite α]
-
-/-- Over a finite codomain, the functions agreeing with `ω` off a finite set `s` form a finite set:
-each of them is the update of `ω` on `s` by its own restriction to `s`. -/
-theorem finite_setOf_forall_notMem_eq (s : Finset ι) (ω : ι → α) :
-    {x : ι → α | ∀ i ∉ s, x i = ω i}.Finite := by
+/-- Over finite codomains, the dependent functions agreeing with `ω` off a finite set `s` form a
+finite set: each of them is the update of `ω` on `s` by its own restriction to `s`. -/
+theorem finite_setOf_forall_notMem_eq [∀ i, Finite (π i)] (s : Finset ι) (ω : ∀ i, π i) :
+    {x : ∀ i, π i | ∀ i ∉ s, x i = ω i}.Finite := by
   classical
   exact (Set.finite_range (Function.updateFinset ω s)).subset fun x hx ↦
     ⟨s.restrict x, Function.updateFinset_restrict_of_eqOn_compl hx⟩
 
 /-- A sum over the functions agreeing with `ω` off a finite set `s` is a sum over the values
-`y : s → α` placed in `s`, through the update `Function.updateFinset ω s y`. -/
-theorem sum_toFinset_setOf_forall_notMem_eq [Fintype α] [DecidableEq ι] {M : Type*}
-    [AddCommMonoid M] (s : Finset ι) (ω : ι → α) (f : (ι → α) → M) :
+`y : ∀ i : s, π i` placed in `s`, through the update `Function.updateFinset ω s y`. -/
+theorem sum_toFinset_setOf_forall_notMem_eq [∀ i, Fintype (π i)] [DecidableEq ι] {M : Type*}
+    [AddCommMonoid M] (s : Finset ι) (ω : ∀ i, π i) (f : (∀ i, π i) → M) :
     ∑ x ∈ (s.finite_setOf_forall_notMem_eq ω).toFinset, f x =
-      ∑ y : s → α, f (Function.updateFinset ω s y) := by
+      ∑ y : ∀ i : s, π i, f (Function.updateFinset ω s y) := by
   symm
   refine sum_nbij' (fun y ↦ Function.updateFinset ω s y) (fun x ↦ s.restrict x) ?_ ?_ ?_ ?_
     fun _ _ ↦ rfl
@@ -219,5 +222,41 @@ theorem sum_toFinset_setOf_forall_notMem_eq [Fintype α] [DecidableEq ι] {M : T
   · exact fun y _ ↦ Function.restrict_updateFinset ω y
   · exact fun x hx ↦
       Function.updateFinset_restrict_of_eqOn_compl ((Set.Finite.mem_toFinset _).1 hx)
+
+/-- For `i ∉ s`, a sum over the functions agreeing with `ω` off `insert i s` is a sum over the
+functions agreeing with `ω` off `s` and over the value placed at `i`. -/
+theorem sum_toFinset_setOf_forall_notMem_eq_insert [∀ j, Finite (π j)] [DecidableEq ι]
+    {M : Type*} [AddCommMonoid M] {s : Finset ι} {i : ι} [Fintype (π i)] (hi : i ∉ s)
+    (ω : ∀ j, π j) (f : (∀ j, π j) → M) :
+    ∑ x ∈ ((insert i s).finite_setOf_forall_notMem_eq ω).toFinset, f x =
+      ∑ x ∈ (s.finite_setOf_forall_notMem_eq ω).toFinset,
+        ∑ y : π i, f (Function.update x i y) := by
+  rw [← sum_product']
+  -- Reset the value at `i` to `ω i` and record it; the inverse map puts it back.
+  refine sum_nbij' (fun x ↦ (Function.update x i (ω i), x i)) (fun p ↦ Function.update p.1 i p.2)
+    (fun x hx ↦ ?_) (fun p hp ↦ ?_) (fun x _ ↦ by simp) (fun p hp ↦ ?_) fun x _ ↦ by simp
+  · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_insert, not_or, mem_product,
+      mem_univ, and_true] at hx ⊢
+    intro j hj
+    obtain rfl | hne := eq_or_ne j i
+    · simp
+    · rw [Function.update_of_ne hne, hx j ⟨hne, hj⟩]
+  · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_insert, not_or, mem_product,
+      mem_univ, and_true] at hp ⊢
+    intro j hj
+    rw [Function.update_of_ne hj.1, hp j hj.2]
+  · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_product, mem_univ, and_true] at hp
+    ext1
+    · simp [← hp i hi]
+    · simp
+
+/-- The number of functions agreeing with `ω` off a finite set `s` is the product over `s` of the
+numbers of elements of the codomains. -/
+theorem card_toFinset_setOf_forall_notMem_eq [∀ i, Fintype (π i)] (s : Finset ι)
+    (ω : ∀ i, π i) :
+    (s.finite_setOf_forall_notMem_eq ω).toFinset.card = ∏ i ∈ s, Fintype.card (π i) := by
+  classical
+  rw [card_eq_sum_ones, sum_toFinset_setOf_forall_notMem_eq, ← card_eq_sum_ones, card_univ,
+    Fintype.card_pi, prod_coe_sort s fun i ↦ Fintype.card (π i)]
 
 end Finset
