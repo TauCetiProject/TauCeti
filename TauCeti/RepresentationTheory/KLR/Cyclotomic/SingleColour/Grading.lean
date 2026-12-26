@@ -6,22 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SingleColour.Matrix
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
-public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.GradedFinite
+public import TauCeti.Algebra.NilHecke.Cyclotomic.GrassmannianGrading
 import TauCeti.RepresentationTheory.KLR.SingleColour.Grading
 import TauCeti.Algebra.Module.GradedModule.Basis
-import TauCeti.Algebra.NilHecke.Matrix.Grading
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Grading
 
 /-!
 # Graded ranks of single-colour cyclotomic quiver Hecke algebras
 
 For the content `nα_c`, a Grassmannian matrix unit decorated by a Schur class has degree
 `2 d_c (|μ| + |a| - |b|)`, where `a` and `b` are its row and column Artin exponents,
-`μ` is its Young diagram, and `d_c` is the colour's symmetrizer. The vectors of each degree
-form a basis of that piece when the parameters are homogeneous. This gives the rank of
-every degree piece over any nonzero commutative coefficient ring, including the vanishing
-case above the cyclotomic level.
+`μ` is its Young diagram, and `d_c` is the colour's symmetrizer. This is the degree in the
+cyclotomic nilHecke algebra multiplied by `d_c`, for every parameter family. The vectors of
+each degree form a basis of that piece whenever the pieces decompose the block, in particular
+for homogeneous parameters. This gives the rank of every degree piece over any nonzero
+commutative coefficient ring, including the vanishing case above the cyclotomic level.
 
 ## References
 
@@ -37,83 +36,78 @@ noncomputable section
 
 namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
-open QuiverHeckeAlgebra _root_.MvPolynomial
+open QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ) (Λ : I → ℕ) (c : I)
 
-/-- The degree of a Schur-decorated matrix unit in the single-colour cyclotomic block. -/
-def contentGrassmannianBasisDegree
+/-- The degree of a Schur-decorated matrix unit in the single-colour cyclotomic block: its
+degree in the cyclotomic nilHecke algebra multiplied by the colour's symmetrizer. -/
+def contentGrassmannianBasisDegree (A : SymmetrizableDatum I) (n : ℕ) (Λ : I → ℕ) (c : I)
     (x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) : ℤ :=
-  A.symmetrizer c * (x.2.2.val.card • (2 : ℤ) +
-    (∑ r : Fin n, (x.1 r : ℕ) • (2 : ℤ)) - ∑ r : Fin n, (x.2.1 r : ℕ) • (2 : ℤ))
+  A.symmetrizer c * CyclotomicNilHeckeAlgebra.grassmannianBasisDegree n (Λ c) x
 
 omit [Fintype I] [DecidableEq I] in
-/-- The degree adds the Schur degree to the row degree and subtracts the column degree,
-all multiplied by the colour's symmetrizer. -/
-theorem contentGrassmannianBasisDegree_def
+/-- The degree is the nilHecke degree multiplied by the colour's symmetrizer. -/
+theorem contentGrassmannianBasisDegree_def (A : SymmetrizableDatum I) (n : ℕ) (Λ : I → ℕ) (c : I)
     (x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) :
-    contentGrassmannianBasisDegree (A := A) n Λ c x =
-      A.symmetrizer c * (x.2.2.val.card • (2 : ℤ) +
-        (∑ r : Fin n, (x.1 r : ℕ) • (2 : ℤ)) -
-          ∑ r : Fin n, (x.2.1 r : ℕ) • (2 : ℤ)) := (rfl)
+    contentGrassmannianBasisDegree A n Λ c x =
+      A.symmetrizer c * CyclotomicNilHeckeAlgebra.grassmannianBasisDegree n (Λ c) x := (rfl)
 
-private theorem contentGrassmannianBasis_eq_mk_matrixSingle (h : n ≤ Λ c)
-    (a b : ArtinExponent n) (μ : Set.Iic (YoungDiagram.rect n (Λ c - n))) :
-    contentGrassmannianBasis P n Λ c h (a, b, μ) =
-      (contentNilHeckeEquiv P n Λ c).symm (CyclotomicNilHeckeAlgebra.mkAlgHom
-        ((NilHeckeAlgebra.matrixAlgEquiv k n).symm
-          (Matrix.single a b (symmetricDiagramSchurPoly n k μ)))) := by
-  apply (contentGrassmannianMatrixEquiv P n Λ c h).injective
-  rw [contentGrassmannianMatrixEquiv_contentGrassmannianBasis]
-  rw [contentGrassmannianMatrixEquiv_apply, ← contentNilHeckeEquiv_apply,
-    AlgEquiv.apply_symm_apply]
-  ext i j
-  rw [CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv_mkAlgHom_apply,
-    AlgEquiv.apply_symm_apply]
-  by_cases hi : a = i <;> by_cases hj : b = j <;> simp [Matrix.single, hi, hj]
+/-- The comparison from the cyclotomic nilHecke algebra to the single-colour block multiplies
+degrees by the symmetrizer of the colour, for every parameter family. -/
+theorem contentNilHeckeEquiv_symm_mem_contentGradedPiece {t : ℤ}
+    {x : CyclotomicNilHeckeAlgebra k n (Λ c)}
+    (hx : x ∈ CyclotomicNilHeckeAlgebra.gradedPiece k n (Λ c) t) :
+    (contentNilHeckeEquiv P n Λ c).symm x ∈
+      contentGradedPiece P Λ (n := n) (Finsupp.single c n) (A.symmetrizer c * t) := by
+  obtain ⟨a, ha, rfl⟩ := CyclotomicNilHeckeAlgebra.mem_gradedPiece_iff.mp hx
+  rw [mem_contentGradedPiece_iff, val_contentNilHeckeEquiv_symm_mkAlgHom]
+  exact mkAlgHom_mem_gradedPiece
+    (QuiverHeckeAlgebra.val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c ha)
 
 /-- Every Schur-decorated matrix unit lies in its expected homogeneous piece. -/
 theorem contentGrassmannianBasis_mem_contentGradedPiece (h : n ≤ Λ c)
     (x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) :
     contentGrassmannianBasis P n Λ c h x ∈
       contentGradedPiece P Λ (n := n) (Finsupp.single c n)
-      (contentGrassmannianBasisDegree (A := A) n Λ c x) := by
-  rcases x with ⟨a, b, μ⟩
-  rw [contentGrassmannianBasis_eq_mk_matrixSingle, mem_contentGradedPiece_iff,
-    val_contentNilHeckeEquiv_symm_mkAlgHom, contentGrassmannianBasisDegree_def]
-  apply mkAlgHom_mem_gradedPiece
-  apply QuiverHeckeAlgebra.val_cornerNilHeckeEquiv_symm_mem_gradedPiece
-  apply NilHeckeAlgebra.matrixAlgEquiv_symm_single_mem_gradedPiece
-  rw [coe_symmetricDiagramSchurPoly]
-  exact isHomogeneous_diagramSchurPoly.isWeightedHomogeneous_const 2
+      (contentGrassmannianBasisDegree A n Λ c x) := by
+  rw [← contentNilHeckeEquiv_symm_grassmannianBasis, contentGrassmannianBasisDegree_def]
+  exact contentNilHeckeEquiv_symm_mem_contentGradedPiece P n Λ c
+    (CyclotomicNilHeckeAlgebra.grassmannianBasis_mem_gradedPiece k n (Λ c) h x)
 
-/-- In each degree, the Schur-decorated matrix units of that degree form a basis. -/
-def contentGrassmannianDegreeBasis [Fact P.IsHomogeneous] (h : n ≤ Λ c) (d : ℤ) :
+/-- If the degree pieces decompose the block, as they do for homogeneous parameters, then in
+each degree the Schur-decorated matrix units of that degree form a basis. -/
+def contentGrassmannianDegreeBasis
+    [DirectSum.Decomposition (contentGradedPiece P Λ (n := n) (Finsupp.single c n))]
+    (h : n ≤ Λ c) (d : ℤ) :
     Module.Basis
       {x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n)) //
-        contentGrassmannianBasisDegree (A := A) n Λ c x = d} k
+        contentGrassmannianBasisDegree A n Λ c x = d} k
       (contentGradedPiece P Λ (n := n) (Finsupp.single c n) d) :=
   Module.Basis.decompositionPiece (contentGrassmannianBasis P n Λ c h) _ _
     (contentGrassmannianBasis_mem_contentGradedPiece P n Λ c h) d
 
 /-- A vector of the degree basis is the corresponding vector of the Grassmannian matrix basis. -/
 @[simp]
-theorem coe_contentGrassmannianDegreeBasis_apply [Fact P.IsHomogeneous] (h : n ≤ Λ c) (d : ℤ)
+theorem coe_contentGrassmannianDegreeBasis_apply
+    [DirectSum.Decomposition (contentGradedPiece P Λ (n := n) (Finsupp.single c n))]
+    (h : n ≤ Λ c) (d : ℤ)
     (x : {x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n)) //
-      contentGrassmannianBasisDegree (A := A) n Λ c x = d}) :
+      contentGrassmannianBasisDegree A n Λ c x = d}) :
     (contentGrassmannianDegreeBasis P n Λ c h d x :
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
         (Finsupp.single c n)).Corner) = contentGrassmannianBasis P n Λ c h x.val :=
   Module.Basis.coe_decompositionPiece_apply _ _ _ _ _ _
 
 /-- The rank in degree `d` counts the Schur-decorated matrix units of that degree. -/
-theorem finrank_contentGradedPiece_single [Nontrivial k] [Fact P.IsHomogeneous]
+theorem finrank_contentGradedPiece_single [Nontrivial k]
+    [DirectSum.Decomposition (contentGradedPiece P Λ (n := n) (Finsupp.single c n))]
     (h : n ≤ Λ c) (d : ℤ) :
     Module.finrank k (contentGradedPiece P Λ (n := n) (Finsupp.single c n) d) =
       Nat.card
         {x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n)) //
-          contentGrassmannianBasisDegree (A := A) n Λ c x = d} :=
+          contentGrassmannianBasisDegree A n Λ c x = d} :=
   Module.finrank_eq_nat_card_basis (contentGrassmannianDegreeBasis P n Λ c h d)
 
 /-- Above the cyclotomic level, all degree pieces of the single-colour block vanish. -/
@@ -123,9 +117,10 @@ theorem contentGradedPiece_single_eq_bot_of_lt (h : Λ c < n) (d : ℤ) :
     (CyclotomicNilHeckeAlgebra.subsingleton_of_lt (R := k) h)
   exact Subsingleton.elim _ _
 
-/-- Each homogeneous piece of a single-colour cyclotomic block is free over the coefficient ring.
--/
-instance [Fact P.IsHomogeneous] (d : ℤ) :
+/-- If the degree pieces decompose a single-colour cyclotomic block, each of them is free over
+the coefficient ring. -/
+instance [DirectSum.Decomposition (contentGradedPiece P Λ (n := n) (Finsupp.single c n))]
+    (d : ℤ) :
     Module.Free k (contentGradedPiece P Λ (n := n) (Finsupp.single c n) d) := by
   by_cases h : n ≤ Λ c
   · exact Module.Free.of_basis (contentGrassmannianDegreeBasis P n Λ c h d)
@@ -134,19 +129,21 @@ instance [Fact P.IsHomogeneous] (d : ℤ) :
 
 section Field
 
-variable {K : Type*} [Field K] (Q : Parameters A K) [Fact Q.IsHomogeneous]
+variable {K : Type*} [Field K] (Q : Parameters A K)
+  [DirectSum.Decomposition (contentGradedPiece Q Λ (n := n) (Finsupp.single c n))]
 
 /-- The graded dimension of a single-colour block over a field is the sum of the powers
 indexed by its Grassmannian matrix basis. -/
-theorem gradedDimension_contentGradedPiece_single (h : n ≤ Λ c)
-    (hV : HasFiniteLaurentSupport K
-      (fun d => contentGradedPiece Q Λ (n := n) (Finsupp.single c n) d)) :
-    gradedDimension K (fun d => contentGradedPiece Q Λ (n := n) (Finsupp.single c n) d) hV =
-      ∑ x, LaurentPolynomial.T (contentGrassmannianBasisDegree (A := A) n Λ c x) := by
-  classical
-  ext d
-  rw [coeff_gradedDimension, finrank_contentGradedPiece_single Q n Λ c h]
-  simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype, eq_comm]
+theorem gradedDimension_contentGradedPiece_single (h : n ≤ Λ c) :
+    gradedDimension K (fun d => contentGradedPiece Q Λ (n := n) (Finsupp.single c n) d)
+        (hasFiniteLaurentSupport_contentGradedPiece Q Λ (Finsupp.single c n)) =
+      ∑ x, LaurentPolynomial.T (contentGrassmannianBasisDegree A n Λ c x) := by
+  let G := InternalGrading.ofDecomposition (contentGradedPiece Q Λ (n := n) (Finsupp.single c n))
+  have hG : G.piece = _ := InternalGrading.ofDecomposition_piece _
+  have hd := G.gradedDimension_eq_sum_basis (contentGrassmannianBasis Q n Λ c h)
+    (contentGrassmannianBasisDegree A n Λ c)
+  rw [hG] at hd
+  exact hd (contentGrassmannianBasis_mem_contentGradedPiece Q n Λ c h) _
 
 end Field
 

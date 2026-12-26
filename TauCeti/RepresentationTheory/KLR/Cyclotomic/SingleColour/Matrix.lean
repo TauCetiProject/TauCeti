@@ -72,19 +72,15 @@ theorem val_contentNilHeckeEquiv_symm_mkAlgHom (x : NilHeckeAlgebra k n) :
       (CyclotomicNilHeckeAlgebra.mkAlgHom x)).val =
         mkAlgHom ((QuiverHeckeAlgebra.cornerNilHeckeEquiv P n c).symm x).val := by
   let z := (QuiverHeckeAlgebra.cornerNilHeckeEquiv P n c).symm x
-  let he := QuiverHeckeAlgebra.isIdempotentElem_e P n (fun _ => c)
-  have hx : mkAlgHom z.val ∈ Subsemigroup.corner
-      (mkAlgHom (Λ := Λ) (contentIdempotent (Finsupp.single c n))) := by
-    rw [contentIdempotent_single, Subsemigroup.mem_corner_iff (isIdempotentElem_mkAlgHom_e P n Λ _)]
-    exact ⟨by rw [← map_mul, he.mul_corner_val z], by rw [← map_mul, he.corner_val_mul z]⟩
-  let y : (isIdempotentElem_mkAlgHom_contentIdempotent (Finsupp.single c n)).Corner :=
-    ⟨_, hx⟩
+  let y := (QuiverHeckeAlgebra.isIdempotentElem_e P n (fun _ => c)).cornerAlgHom
+    (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (Finsupp.single c n)) mkAlgHom
+    (by rw [contentIdempotent_single]) z
   have hy : contentNilHeckeEquiv P n Λ c y = CyclotomicNilHeckeAlgebra.mkAlgHom x := by
     rw [contentNilHeckeEquiv_apply]
-    simp only [y, z, toNilHecke_mkAlgHom, ← QuiverHeckeAlgebra.cornerNilHeckeEquiv_apply,
-      AlgEquiv.apply_symm_apply]
+    simp only [y, z, IsIdempotentElem.val_cornerAlgHom_apply, toNilHecke_mkAlgHom,
+      ← QuiverHeckeAlgebra.cornerNilHeckeEquiv_apply, AlgEquiv.apply_symm_apply]
   have heq := (contentNilHeckeEquiv P n Λ c).symm_apply_eq.mpr hy.symm
-  exact congrArg (fun q => q.val) heq
+  exact (congrArg (fun q => q.val) heq).trans (IsIdempotentElem.val_cornerAlgHom_apply ..)
 
 /-- The inverse content comparison sends a nilHecke dot to the corresponding block dot. -/
 @[simp]
@@ -155,6 +151,20 @@ theorem contentGrassmannianMatrixEquiv_contentGrassmannianBasis (h : n ≤ Λ c)
       Matrix.single a b (Ideal.Quotient.mk (grassmannianIdeal n (Λ c - n) k)
         (symmetricDiagramSchurPoly n k μ)) := by
   simp [contentGrassmannianBasis]
+
+/-- The content comparison identifies the Grassmannian basis of the block with that of the
+cyclotomic nilHecke algebra. -/
+@[simp]
+theorem contentNilHeckeEquiv_symm_grassmannianBasis (h : n ≤ Λ c)
+    (x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) :
+    (contentNilHeckeEquiv P n Λ c).symm
+        (CyclotomicNilHeckeAlgebra.grassmannianBasis k n (Λ c) h x) =
+      contentGrassmannianBasis P n Λ c h x := by
+  obtain ⟨a, b, μ⟩ := x
+  apply (contentGrassmannianMatrixEquiv P n Λ c h).injective
+  rw [contentGrassmannianMatrixEquiv_contentGrassmannianBasis, contentGrassmannianMatrixEquiv,
+    AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply,
+    CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv_grassmannianBasis]
 
 /-- The coordinates of a single-colour block element are the Schur coordinates of its
 Grassmannian matrix entries. -/
