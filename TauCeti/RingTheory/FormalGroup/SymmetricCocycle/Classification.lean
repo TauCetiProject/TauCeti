@@ -30,13 +30,14 @@ Writing `f = ∑ bᵢ XⁱYⁿ⁻ⁱ`, the cocycle identity says, coefficientwis
 `b_{n - i} = bᵢ`. These are `ℤ`-linear conditions, so they make sense with coefficients in any
 abelian group `M`, and we classify their solutions there.
 
-* If `p • bᵢ = 0` for a prime `p`, the solution is determined by its value at one index `m`,
-  depending only on `n` and `p`. When `p ∤ n` or `n = p`, one takes `m = 1`: the equations with
-  `k = 1` give `(n - i) • bᵢ = (n - 1).choose i • b₁` and `i • bᵢ = (n - 1).choose (i - 1) • b₁`.
-  When `p ∣ n` and `n > p`, Lucas's theorem forces `b₁ = 0` and `bᵢ = 0` for `p ∤ i`, and
-  `a ↦ b_{p a}` is a solution in degree `n / p` (Frobenius descent).
+* If `p • bᵢ = 0` for a prime `p`, the solution is determined at the indices `0 < i < n` by its
+  value at one index `m`, depending only on `n` and `p`. When `p ∤ n` or `n = p`, one takes `m = 1`:
+  the equations with `k = 1` give `(n - i) • bᵢ = (n - 1).choose i • b₁` and
+  `i • bᵢ = (n - 1).choose (i - 1) • b₁`. When `p ∣ n` and `n > p`, Lucas's theorem forces `b₁ = 0`
+  and `bᵢ = 0` for `p ∤ i`, and `a ↦ b_{p a}` is a solution in degree `n / p` (Frobenius descent).
 * Since `C_n` is itself a solution whose coefficients have greatest common divisor `1`, it does
-  not vanish at that index modulo `p`, so every `p`-torsion solution is a multiple of `C_n`.
+  not vanish at that index modulo `p`, so every `p`-torsion solution is, at the indices
+  `0 < i < n`, a multiple of `C_n`.
 * For a general solution `b`, choose a Bézout combination `r` of its coefficients and set
   `e = b - r • C_n`. The `ℤ`-span `N` of the `eᵢ` is finitely generated and, by the previous step
   applied to `M ⧸ p • N`, satisfies `N = p • N` for every prime `p`; hence `N = 0` by Nakayama's
