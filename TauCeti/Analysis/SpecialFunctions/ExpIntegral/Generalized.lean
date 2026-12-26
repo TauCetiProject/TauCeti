@@ -24,7 +24,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
   at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
-  `Re p > 1`.
+  `Re p > 1`, and on the negative real axis it takes the junk value `0` for real `p ≥ 1`
+  (`TauCeti.expIntegralE_ofReal_of_neg`).
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
 
@@ -350,6 +351,31 @@ theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
     ofReal_re, Real.norm_of_nonneg ht0.le]
   nlinarith [inv_nonneg.2 ht0.le]
+
+/-- The junk value `E_p(x) = 0` for real `p ≥ 1` and `x < 0`: the ray integral defining
+`Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
+theorem expIntegralE_ofReal_of_neg {p x : ℝ} (hp : 1 ≤ p) (hx : x < 0) :
+    expIntegralE p x = 0 := by
+  rw [expIntegralE_def, upperIncompleteGamma_def, integral_undef, mul_zero, mul_zero]
+  -- `|x + t|^{−p} e^{−t} ≥ e^{x−1} (x + t)⁻¹` on `(−x, 1 − x]`, which is not integrable there
+  intro h
+  refine (intervalIntegrable_sub_inv_iff (a := -x) (b := 1 - x) (c := -x)).not.2
+    (by simp only [not_or, not_not]; exact ⟨by linarith, left_mem_uIcc⟩) ?_
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)]
+  refine ((IntegrableOn.mono_set h fun t ht ↦ (show (0 : ℝ) < t by linarith [ht.1])).norm.const_mul
+    (Real.exp (1 - x))).mono' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
+  have hs : 0 < x + t := by linarith
+  have hpow : (x + t)⁻¹ ≤ (x + t) ^ (-p) := by
+    simpa [Real.rpow_neg_one] using
+      Real.rpow_le_rpow_of_exponent_ge hs (by linarith) (by linarith : -p ≤ -1)
+  have hexp : 1 ≤ Real.exp (1 - x) * Real.exp (-t) := by
+    rw [← Real.exp_add]
+    exact Real.one_le_exp (by linarith)
+  rw [← ofReal_add, norm_mul, norm_cpow_eq_rpow_re_of_pos hs, norm_exp, sub_sub_cancel_left,
+    sub_neg_eq_add, add_comm t x, Real.norm_of_nonneg (inv_nonneg.2 hs.le)]
+  simp only [neg_re, ofReal_re]
+  nlinarith [Real.rpow_nonneg hs.le (-p), inv_nonneg.2 hs.le]
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]

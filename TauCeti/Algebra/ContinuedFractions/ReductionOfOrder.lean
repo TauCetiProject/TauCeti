@@ -51,6 +51,9 @@ Minimal solutions, the converse direction and Pincherle's theorem are in
   convergent is `0`.
 * `TauCeti.contFrac_convs_stable_of_partNum_eq_zero` — if `a_N = 0` with `N ≥ 1`, the convergent
   of any index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
+* `TauCeti.contFrac_contsAux_mul_mul`, `TauCeti.contFrac_dens_mul_mul`,
+  `TauCeti.contFrac_convs_mul_mul` — the equivalence transformation `aₙ ↦ cₙ₋₁ cₙ aₙ`,
+  `bₙ ↦ cₙ bₙ` (`c₀ = 1`) scales the continuants by `c₀ ⋯ cₙ₋₁` and preserves the convergents.
 * `TauCeti.casoratian_of_recurrence`, `TauCeti.casoratian_contFrac_contsAux_b` — the Casoratian
   identities for general solutions and against the denominator continuants.
 * `TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum` — the reduction-of-order telescoping sum
@@ -307,6 +310,40 @@ theorem IsRecurrenceSolution.div_sub_div_eq_mul_sum {a b f u : ℕ → K}
   have hcas := casoratian_of_recurrence hf hu m
   field_simp
   linear_combination hcas
+
+/-- **Equivalence transformation**, continuants: if `c₀ = 1`, multiplying each partial numerator
+`aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` multiplies the continuants `Aₙ₋₁` and
+`Bₙ₋₁` by `c₀ ⋯ cₙ₋₁`. -/
+theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) (n : ℕ) :
+    (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).contsAux n =
+      ⟨(∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).a,
+        (∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).b⟩ := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp [hc]
+  | more n ih0 ih1 =>
+    rw [GenContFract.contsAux_recurrence (contFrac_s_get? _ _ n) ih0 ih1,
+      GenContFract.contsAux_recurrence (contFrac_s_get? a b n) rfl rfl, Nat.add_sub_cancel]
+    simp only [prod_range_succ]
+    congr 1 <;> ring
+
+/-- **Equivalence transformation**, denominators: if `c₀ = 1`, multiplying each partial numerator
+`aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` multiplies the denominator `Bₙ` by
+`c₀ ⋯ cₙ`. -/
+theorem contFrac_dens_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) (n : ℕ) :
+    (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).dens n =
+      (∏ k ∈ range (n + 1), c k) * (contFrac a b).dens n := by
+  rw [contFrac_dens_eq, contFrac_dens_eq, contFrac_contsAux_mul_mul hc]
+
+/-- **Equivalence transformation**, convergents: if `c₀ = 1` and no `cₙ` vanishes, multiplying
+each partial numerator `aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` leaves the
+convergent of index `n` unchanged. -/
+theorem contFrac_convs_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) {n : ℕ} (hc₀ : ∀ k ≤ n, c k ≠ 0) :
+    (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).convs n =
+      (contFrac a b).convs n := by
+  rw [contFrac_convs_eq, contFrac_convs_eq, contFrac_contsAux_mul_mul hc]
+  exact mul_div_mul_left _ _
+    (prod_ne_zero_iff.2 fun k hk => hc₀ k (Nat.lt_succ_iff.1 (mem_range.1 hk)))
 
 end Field
 
