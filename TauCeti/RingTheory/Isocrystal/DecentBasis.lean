@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -50,7 +51,8 @@ whether or not `σ` fixes it:
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
-  semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+  semilinear maps, such as `σ`-conjugation of the matrix of `Φ`. More generally they are transported
+  by isomorphisms of the base fields (`LinearMap.HasNewtonSlopes.of_semilinearEquiv`).
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow`: the map `x ↦ diag(π ^ w) σ(x)` has the
@@ -115,14 +117,24 @@ theorem hasNewtonSlopes_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι → ℚ} :
       (∀ i, (a i : ℚ) = r * s i) ∧ ∀ i, Φ^[r] (e i) = π ^ a i • e i :=
   Iff.rfl
 
+/-- Newton slopes are transported by an isomorphism of the base fields: if `f` is semilinear over
+`τ : L → L'` and intertwines `Φ` and `Ψ`, the Newton slopes of `Φ` with respect to `π` are Newton
+slopes of `Ψ` with respect to `τ π`. -/
+theorem HasNewtonSlopes.of_semilinearEquiv {L' W : Type*} [Field L'] [AddCommGroup W] [Module L' W]
+    {σ' : L' →+* L'} {τ : L →+* L'} {τ' : L' →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ'] W} {π : L} {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) (f : V ≃ₛₗ[τ] W) (hf : ∀ x, f (Φ x) = Ψ (f x)) :
+    Ψ.HasNewtonSlopes (τ π) s := by
+  obtain ⟨e, r, a, hr, ha, he⟩ := h
+  refine ⟨e.mapₛₗ f, r, a, hr, ha, fun i => ?_⟩
+  rw [Basis.mapₛₗ_apply, ← (Semiconj.iterate_right hf r) (e i), he, map_smulₛₗ, map_zpow₀]
+
 /-- Newton slopes are invariant under isomorphisms of semilinear maps: if `f` intertwines `Φ`
 and `Ψ`, they have the same Newton slopes. -/
 theorem HasNewtonSlopes.of_linearEquiv {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} {π : L} {s : ι → ℚ}
     (h : Φ.HasNewtonSlopes π s) (f : V ≃ₗ[L] W) (hf : ∀ x, f (Φ x) = Ψ (f x)) :
-    Ψ.HasNewtonSlopes π s := by
-  obtain ⟨e, r, a, hr, ha, he⟩ := h
-  refine ⟨e.map f, r, a, hr, ha, fun i => ?_⟩
-  rw [Basis.map_apply, ← (Semiconj.iterate_right hf r) (e i), he, map_smul]
+    Ψ.HasNewtonSlopes π s :=
+  h.of_semilinearEquiv f hf
 
 /-- Newton slopes can be reindexed: if `s` is a tuple of Newton slopes of `Φ`, then so is
 `s ∘ ε` for any equivalence `ε` of index types, for instance one sorting the slopes. -/

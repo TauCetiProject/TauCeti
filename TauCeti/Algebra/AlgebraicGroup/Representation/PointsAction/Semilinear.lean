@@ -34,6 +34,7 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   evaluated at a linear map is again of this form.
 * `TauCeti.Comodule.endOfPoint_semilinearEndOfPoint`: the action of `g` intertwines the maps
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
+* `TauCeti.Comodule.rTensor_semilinearEndOfPoint`: naturality in the value algebra `A`.
 * `TauCeti.Comodule.semilinearEndOfPoint_tensor`: the map of a tensor product of comodules is the
   tensor product of the maps.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
@@ -131,6 +132,40 @@ theorem semilinearEndOfPoint_convMul_mapValue (b g : WithConv (H →ₐ[R] A)) (
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
   rw [semilinearEndOfPoint_convMul, semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h]
   simp
+
+section ValueAlgebra
+
+variable {A' : Type*} [CommSemiring A'] [Algebra R A'] {σ} {τ : A' →ₐ[R] A'}
+
+/-- **Naturality of the semilinear action in the value algebra**: if `φ : A → A'` intertwines `σ`
+and `τ`, then `φ ⊗ id` intertwines the semilinear actions of `b` and of its image under `φ`. -/
+theorem rTensor_semilinearEndOfPoint (φ : A →ₐ[R] A') (hφ : τ.comp φ = φ.comp σ)
+    (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+    φ.toLinearMap.rTensor V (semilinearEndOfPoint V σ b x) =
+      semilinearEndOfPoint V τ (AlgHom.mapValue φ b) (φ.toLinearMap.rTensor V x) := by
+  have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V φ b.ofConv) (σ.toLinearMap.rTensor V x)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
+  rw [semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h, AlgHom.mapValue_apply,
+    ofConv_toConv, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
+    ← AlgHom.comp_toLinearMap, ← AlgHom.comp_toLinearMap, hφ]
+
+/-- Let `A'` be an `A`-algebra and let `f : A' → A` be an `A`-linear map with `f ∘ τ = σ ∘ f`. Then
+`f ⊗ id` intertwines the semilinear actions of the image of `b` in `A'` and of `b`. -/
+theorem algebraTensorModule_rTensor_semilinearEndOfPoint [Algebra A A'] [IsScalarTower R A A']
+    (f : A' →ₗ[A] A) (hf : ∀ a, f (τ a) = σ (f a)) (b : WithConv (H →ₐ[R] A)) (y : A' ⊗[R] V) :
+    TensorProduct.AlgebraTensorModule.rTensor R V f
+        (semilinearEndOfPoint V τ (AlgHom.mapValue (IsScalarTower.toAlgHom R A A') b) y) =
+      semilinearEndOfPoint V σ b (TensorProduct.AlgebraTensorModule.rTensor R V f y) := by
+  induction y with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a v =>
+    simp only [semilinearEndOfPoint_tmul, endOfPoint_tmul, AlgHom.mapValue_apply,
+      TensorProduct.AlgebraTensorModule.rTensor_tmul]
+    induction coact (R := R) (C := H) v with
+    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+    | tmul w h => simp [hf, TensorProduct.smul_tmul', mul_comm, Algebra.algebraMap_eq_smul_one]
+
+end ValueAlgebra
 
 /-- On a comodule corestricted along a morphism `φ` of bialgebras, the semilinear action of `b` is
 that of the pullback of `b` along `φ`. -/

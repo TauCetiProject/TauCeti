@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Topology.Algebra.Group.Baire
 
 /-!
 # The symbol classes are Fréchet spaces
@@ -17,7 +19,8 @@ space for the seminorms `p_{K,α,β}` of `TauCeti.Symbol.seminorm`
 (`TauCeti.Symbol.instCompleteSpace`). They are Hausdorff, locally convex and first countable
 (`TauCeti.Symbol.instT1Space`, `TauCeti.Symbol.instLocallyConvexSpace`,
 `TauCeti.Symbol.instFirstCountableTopology`), so they form a Fréchet space, to which the closed
-graph theorem applies.
+graph theorem applies. In particular they are barrelled (`TauCeti.Symbol.instBarrelledSpace`), so
+lower semicontinuous seminorms on them are continuous and the Banach–Steinhaus theorem applies.
 
 The derivatives of every order of a Cauchy sequence of symbols are uniformly Cauchy on compact
 subsets of `ℝⁿ × ℝⁿ`, because the weights `⟨ξ⟩^(m - |β|)` are bounded there. So the sequence has a
@@ -144,5 +147,11 @@ instance instCompleteSpace [CompleteSpace W] : CompleteSpace (Symbol n V W m) :=
     (half_lt_self hε)
   rw [coefficient_sub]
   exact hN j hj x hx ξ
+
+/-- For a complete `W`, the symbols of order `m` with values in `V →L[ℂ] W` form a barrelled space,
+being a Fréchet space. -/
+instance instBarrelledSpace [CompleteSpace W] : BarrelledSpace ℂ (Symbol n V W m) :=
+  have : BaireSpace (Symbol n V W m) := baireSpace_of_complete_isUniformAddGroup
+  BaireSpace.instBarrelledSpace
 
 end TauCeti.Symbol

@@ -32,7 +32,9 @@ An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R]
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
 (`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
 homomorphisms of groups over `S` (`BialgHom.scalarConjCocharacter_comp`), and it fixes the
-cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`).
+cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`). Over a
+domain it preserves the pairing with the characters of `Spec (S ⊗[R] H)`, which are the group-like
+elements of `S ⊗[R] H` (`BialgHom.scalarConjCocharacter_smul_of_isGroupLikeElem`).
 
 ## References
 
@@ -135,6 +137,27 @@ theorem scalarConjCocharacter_one_tmul (h : H) :
   simpa [scalarConjCocharacter] using
     AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l (1 ⊗ₜ h))
 
+/-- **The transported cocharacter is equivariant.** Its value at the image of `x` under `σ` is
+obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
+@[simp]
+theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
+    l.scalarConjCocharacter σ (σ • x) =
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) := by
+  -- `inv_smul_smul` is about the action from `MulAction`, and `rw` does not unify that instance
+  -- with the direct `SMul` instance on the tensor product
+  rw [scalarConjCocharacter, comp_apply, scalarConj_apply,
+    show σ⁻¹ • σ • x = x from inv_smul_smul σ x]
+  simpa using AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l x)
+
+/-- **Automorphisms preserve the pairing of cocharacters and characters.** Over a domain `S`, the
+transported cocharacter takes the same value at the image `σ • x` of a group-like element `x` as
+`l` takes at `x`. -/
+theorem scalarConjCocharacter_smul_of_isGroupLikeElem {S : Type*} [CommRing S] [IsDomain S]
+    [Algebra R S] (σ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {x : S ⊗[R] H}
+    (hx : IsGroupLikeElem S x) : l.scalarConjCocharacter σ (σ • x) = l x := by
+  obtain ⟨n, hn⟩ := AddMonoidAlgebra.isGroupLikeElem_iff_mem_range_single_one.1 (hx.map l)
+  rw [scalarConjCocharacter_smul, ← hn, AddMonoidAlgebra.mapRingEquiv_single, map_one]
+
 /-- The identity automorphism fixes every cocharacter. -/
 @[simp]
 theorem scalarConjCocharacter_one : l.scalarConjCocharacter 1 = l := by
@@ -155,6 +178,15 @@ theorem scalarConjCocharacter_pow_eq_self {σ : S ≃ₐ[R] S}
   induction n with
   | zero => rw [pow_zero, scalarConjCocharacter_one]
   | succ n ih => rw [pow_succ, scalarConjCocharacter_mul, h, ih]
+
+/-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
+on `σ • x`. -/
+theorem scalarConjCocharacter_eq_of_smul_eq {X : Type*} [MulAction (S ≃ₐ[R] S) X] {x : X}
+    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S}
+    (hl : ∀ σ : S ≃ₐ[R] S, σ • x = x → l.scalarConjCocharacter σ = l) {σ τ : S ≃ₐ[R] S}
+    (h : σ • x = τ • x) : l.scalarConjCocharacter σ = l.scalarConjCocharacter τ := by
+  have := hl (τ⁻¹ * σ) (by rw [mul_smul, h, inv_smul_smul])
+  rw [← mul_inv_cancel_left τ σ, scalarConjCocharacter_mul, this]
 
 /-- A cocharacter that is defined over `R` is fixed by the automorphisms of `S` over `R`. -/
 @[simp]

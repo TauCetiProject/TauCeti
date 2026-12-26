@@ -52,6 +52,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.reweight_reweight`: reweighting twice is reweighting by the product.
 * `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
 * `TauCeti.ElectricalNetwork.graph_induce`: the graph of an induced network is the induced
   subgraph.
@@ -158,6 +159,13 @@ for its unordered pair. -/
 @[simp]
 theorem reweight_cond (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (x y : V) :
     (N.reweight w).cond x y = (w s(x, y) : ℝ) * N.cond x y := (rfl)
+
+/-- Reweighting by `s` and then by `t` is reweighting by the product of the factors. -/
+@[simp]
+theorem reweight_reweight (N : ElectricalNetwork V) (s t : Sym2 V → ℝ≥0) :
+    (N.reweight s).reweight t = N.reweight fun e => t e * s e := by
+  ext x y
+  simp only [reweight_cond, NNReal.coe_mul, mul_assoc]
 
 /-- Reweighting scales the conductance of a pair by its assigned factor. -/
 @[simp]

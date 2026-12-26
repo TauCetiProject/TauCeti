@@ -94,7 +94,6 @@ abbrev nConnectedCoverBasepoint : nConnectedCover n X x :=
   ((killHomotopyGroupsIncl (n + 1) X x).homotopyFiberBasepoint x).val
 
 /-- The base point of the `n`-connected cover lies over `x`. -/
-@[simp]
 theorem nConnectedCoverProj_nConnectedCoverBasepoint :
     nConnectedCoverProj n X x (nConnectedCoverBasepoint n X x) = x :=
   Set.mem_singleton_iff.1 (TopCat.Hom.homotopyFiberBasepoint _ x).property
