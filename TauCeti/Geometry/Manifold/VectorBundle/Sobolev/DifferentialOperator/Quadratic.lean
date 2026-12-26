@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
+
+/-!
+# Regularity for elliptic equations with a quadratic term of lower order
+
+Let `M` be a compact manifold of dimension `n` modelled on `ℝⁿ` and let `V`, `W`, `U` be smooth real
+vector bundles of finite rank over `M`. Let `L : Γ(V) → Γ(U)` be an elliptic differential operator
+of order at most `l`, `R : Γ(W) → Γ(U)` a differential operator of order at most `k < l`, and
+`Q : V × V → W` a smooth fibrewise bilinear map. This file shows that a solution `u ∈ H^s(V)`,
+`s > n / 2`, of
+
+`L u + R (Q (u, u)) = f`
+
+with `f` smooth is a smooth section
+(`TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`).
+
+The proof is the elliptic bootstrap. Above half the dimension, `H^r` sections are closed under
+smooth fibrewise bilinear maps, so for `u ∈ H^r` with `r ≥ s` the term `R (Q (u, u))` is `H^(r - k)`
+and hence `u ∈ H^(r - k + l)` by elliptic regularity: each step gains `l - k ≥ 1` derivatives.
+
+The operator `R` accommodates systems of first-order equations. If `D u + Q (u, u) = f₁` and
+`D' u = f₂` for first-order operators `D`, `D'`, neither of them elliptic, and `L = R ∘ D + R' ∘ D'`
+is elliptic of order two for some first-order `R`, `R'`, then `L u + R (Q (u, u)) = R f₁ + R' f₂`.
+The equations of a flat connection in Coulomb gauge are of this form.
+
+## Main results
+
+* `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`: solutions `u ∈ H^s`,
+  `n < 2 s`, of `L u + R (Q (u, u)) = f` with `f` smooth are smooth.
+
+## References
+
+* M. E. Taylor, *Partial Differential Equations III: Nonlinear Equations*, 2nd ed., Applied
+  Mathematical Sciences 117, Springer, 2011, Chapter 14, §1 (elliptic bootstrapping for semilinear
+  equations).
+* S. K. Donaldson and P. B. Kronheimer, *The Geometry of Four-Manifolds*, Oxford University Press,
+  1990, §2.3 (the bootstrap for the equations of a connection in Coulomb gauge).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module
+open scoped ContDiff Manifold
+
+namespace TauCeti.IsSectionElliptic
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K]
+  {U : M → Type*} [TopologicalSpace (TotalSpace K U)]
+  [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+  [FiberBundle K U] [VectorBundle ℝ K U] [ContMDiffVectorBundle ∞ K U 𝓘(ℝ, CoordinateSpace n)]
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯} {l : ℕ}
+  {hL : L ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯ l}
+  {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯} {k : ℕ}
+  {hR : R ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯ k}
+  (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
+  {s r : ℝ}
+
+include B in
+/-- One step of the bootstrap: a solution of `L u + R (Q (u, u)) = f` of class `H^r`,
+`n < 2 r`, is `H^(r - k + l)`, where `l` is the order of `L` and `k` that of `R`. -/
+private theorem memSobolev_of_add_bilin (hLe : IsSectionElliptic ⟨L, hL⟩) (hr : (n : ℝ) < 2 * r)
+    {u : ∀ x, V x} (hu : LocallyIntegrableSection I₀ F u)
+    {f : Cₛ^∞⟮I₀; K, U⟯}
+    (heq : BundleDistribution.differentialOperatorCLM hL (BundleDistribution.ofSection I₀ F u) +
+      BundleDistribution.differentialOperatorCLM hR
+        (BundleDistribution.ofSection I₀ G fun x ↦ Q x (u x) (u x)) =
+      BundleDistribution.ofSection I₀ K f)
+    (huA : A.MemSobolev r (BundleDistribution.ofSection I₀ F u)) :
+    A.MemSobolev (r - k + l) (BundleDistribution.ofSection I₀ F u) := by
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := I₀) (F := K →L[ℝ] ℝ)
+    (V := fun x ↦ U x →L[ℝ] DensityBundle I₀ M x)
+  refine hLe.memSobolev_of_differentialOperatorCLM A C ?_
+  rw [eq_sub_of_add_eq heq]
+  have hQ := SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul B Q
+    (by simpa using hr) hu hu huA huA
+  exact (C.mem_memSobolevSubmodule _).1 <| Submodule.sub_mem _
+    ((C.mem_memSobolevSubmodule _).2 (C.memSobolev_ofSection _ f))
+    ((C.mem_memSobolevSubmodule _).2
+      (hQ.differentialOperatorCLM C hR (sub_add_cancel r (k : ℝ)).le))
+
+/-- **Regularity for elliptic equations with a quadratic term of lower order.** Let `L` be an
+elliptic operator of order at most `l`, `R` a differential operator of order at most `k < l`, and
+`Q : V × V → W` a smooth fibrewise bilinear map, on a compact manifold of dimension `n`. If
+`u ∈ H^s(V)`, `n < 2 s`, solves `L u + R (Q (u, u)) = f` in the sense of distributions, with `f` a
+smooth section, then `u` is a smooth section. -/
+theorem exists_ofContMDiffSection_eq_of_add_bilin (hLe : IsSectionElliptic ⟨L, hL⟩) (hkl : k < l)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {u : A.sobolevSpace s} {f : Cₛ^∞⟮I₀; K, U⟯}
+    (hu : BundleDistribution.differentialOperatorCLM hL (A.toDistribution s u) +
+      BundleDistribution.differentialOperatorCLM hR
+        (B.toDistribution s (A.sobolevBilinOfFinrankLtTwoMulL A B Q hs u u)) =
+      BundleDistribution.ofSection I₀ K f) :
+    ∃ v, A.ofContMDiffSection s v = u := by
+  have hn : (n : ℝ) < 2 * s := by simpa using hs
+  -- `u` is given by a locally integrable section `w`, and `Q (u, u)` by `Q (w, w)`.
+  obtain ⟨w, hw, hwu⟩ := A.exists_ofSection_eq_toDistribution
+    (by linarith [n.cast_nonneg (α := ℝ)]) u
+  rw [SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A B Q hs hw hw hwu.symm
+    hwu.symm, ← hwu] at hu
+  -- Each step of the bootstrap gains at least one derivative.
+  have hstep (j : ℕ) : A.MemSobolev (s + j) (BundleDistribution.ofSection I₀ F w) := by
+    induction j with
+    | zero => simpa [hwu] using A.memSobolev_toDistribution s u
+    | succ j ih =>
+      refine (memSobolev_of_add_bilin A B Q hLe (by linarith [j.cast_nonneg (α := ℝ)]) hw hu
+        ih).mono ?_
+      have : (k : ℝ) + 1 ≤ l := by exact_mod_cast hkl
+      push_cast
+      linarith
+  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
+    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
+      obtain ⟨j, hj⟩ := exists_nat_ge (q - s)
+      exact (hstep j).mono (by linarith)
+  exact ⟨v, A.toDistribution_injective s
+    ((A.toDistribution_ofContMDiffSection s v).trans (hv.symm.trans hwu))⟩
+
+end TauCeti.IsSectionElliptic

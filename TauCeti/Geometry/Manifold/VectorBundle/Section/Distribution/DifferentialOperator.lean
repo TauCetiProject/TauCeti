@@ -28,8 +28,9 @@ file defines the action of `D` on distributional sections in this way
 (`TauCeti.BundleDistribution.differentialOperatorCLM`), evaluates it
 (`TauCeti.BundleDistribution.differentialOperatorCLM_apply`), shows that it extends the action on
 smooth sections (`TauCeti.BundleDistribution.differentialOperatorCLM_ofSection`), and that it is
-compatible with composition and identities
+compatible with composition, sums and identities
 (`TauCeti.BundleDistribution.differentialOperatorCLM_comp`,
+`TauCeti.BundleDistribution.differentialOperatorCLM_add`,
 `TauCeti.BundleDistribution.differentialOperatorCLM_id`). These properties identify the action
 through the uniqueness of density transposes on tests
 (`ContinuousLinearMap.IsDensityTranspose.unique`), so they assume that the model space is a real
@@ -48,6 +49,8 @@ inner product space.
   sections.
 * `TauCeti.BundleDistribution.differentialOperatorCLM_comp`: the action of a composite is the
   composite of the actions.
+* `TauCeti.BundleDistribution.differentialOperatorCLM_add`: the action of a sum is the sum of the
+  actions.
 
 ## References
 
@@ -191,6 +194,29 @@ theorem differentialOperatorCLM_comp
     ContinuousLinearMap.extendBundleDistributionCLM_comp
       ⟨_, BundleTest.isDensityTranspose_localOperatorCLM_densityTranspose hR⟩
       ⟨_, BundleTest.isDensityTranspose_localOperatorCLM_densityTranspose hD⟩]
+
+/-- On distributional sections, the action of a sum of differential operators is the sum of their
+actions. The order bound `n` of the sum is a separate parameter. -/
+theorem differentialOperatorCLM_add {D' : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ k) {n : ℕ}
+    (h : D + D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ n) :
+    differentialOperatorCLM h = differentialOperatorCLM hD + differentialOperatorCLM hD' := by
+  have hadd : (D + D').densityTranspose = D.densityTranspose + D'.densityTranspose :=
+    ((LinearMap.isDensityTranspose_densityTranspose_of_mem_differentialOperators hD).add
+      (LinearMap.isDensityTranspose_densityTranspose_of_mem_differentialOperators hD')
+      (tsupport_differentialOperators_section_apply_subset hD)
+      (tsupport_differentialOperators_section_apply_subset hD')
+      (tsupport_differentialOperators_section_apply_subset
+        (LinearMap.densityTranspose_mem_differentialOperators hD))
+      (tsupport_differentialOperators_section_apply_subset
+        (LinearMap.densityTranspose_mem_differentialOperators hD'))).densityTranspose_eq
+  ext T φ
+  rw [add_apply, add_apply, differentialOperatorCLM_apply, differentialOperatorCLM_apply,
+    differentialOperatorCLM_apply, ← map_add]
+  congr 1
+  ext x
+  simp [BundleTest.localOperatorCLM_apply, hadd]
 
 /-- The identity acts on distributional sections as the identity. -/
 @[simp]
