@@ -976,31 +976,6 @@ theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
   rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
   simp [segOp]
 
-/-- The composite with the identity on the target is the morphism itself. -/
-@[simp]
-theorem id_comp [CharP R 2] : (id Mm'').comp g = g := by
-  ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp (id Mm'') g b 0 n m).trans ?_
-  rw [sum_range_succ, sum_eq_zero fun k hk => ?_, zero_add, Nat.sub_self]
-  · simp [segOp]
-  · obtain ⟨j, hj⟩ : ∃ j, n - k = j + 1 := ⟨n - k - 1, by have := mem_range.mp hk; omega⟩
-    rw [hj]
-    simp [segOp]
-
-/-- The composite of strict morphisms is the strict morphism of the composite linear map. -/
-@[simp]
-theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' →ₗ[R] M'')
-    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m))
-    (hL' : ∀ n a m, L' (Mm'.act n a m) = Mm''.act n a (L' m)) :
-    (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
-      ofLinearMap Mm Mm'' (L' ∘ₗ L) fun n a m => by simp only [LinearMap.comp_apply, hL, hL'] := by
-  ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp _ _ b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  cases n <;> simp [segOp]
-
 /-- The components of a composite with a strict morphism applied last are the images of the
 components under the linear map. -/
 @[simp]
@@ -1014,6 +989,25 @@ theorem ofLinearMap_comp_map_apply [CharP R 2] (L : M' →ₗ[R] M'')
   · obtain ⟨j, hj⟩ : ∃ j, n - k = j + 1 := ⟨n - k - 1, by have := mem_range.mp hk; omega⟩
     rw [hj]
     simp [segOp]
+
+/-- The composite with the identity on the target is the morphism itself. -/
+@[simp]
+theorem id_comp [CharP R 2] : (id Mm'').comp g = g := by
+  ext n a m
+  exact ofLinearMap_comp_map_apply g LinearMap.id (fun _ _ _ => rfl) n a m
+
+/-- The composite of strict morphisms is the strict morphism of the composite linear map. -/
+@[simp]
+theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' →ₗ[R] M'')
+    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m))
+    (hL' : ∀ n a m, L' (Mm'.act n a m) = Mm''.act n a (L' m)) :
+    (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
+      ofLinearMap Mm Mm'' (L' ∘ₗ L) fun n a m => by simp only [LinearMap.comp_apply, hL, hL'] := by
+  ext n a m
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  refine (segOp_comp _ _ b 0 n m).trans ?_
+  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
+  cases n <;> simp [segOp]
 
 /-- Composition of morphisms is associative. -/
 @[simp]
