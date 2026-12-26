@@ -64,6 +64,9 @@ the classical setup it is an isomorphism, and almostification of algebras is an 
   `TauCeti.Almost.Algebra.essSurj_toAlmost`: every almost algebra is `R^a` for some `R`.
 * `TauCeti.Almost.Algebra.isAlmostIso_adj_unit_app`: the unit `R → (R^a)_*` is an almost
   isomorphism.
+* `TauCeti.Almost.Algebra.exists_elements_eq_smul` and
+  `TauCeti.Almost.Algebra.eq_zero_of_forall_smul_eq_zero`: every linear map `m → A_*` is
+  `ε ↦ ε • x` for some `x`, and `x = 0` if `m` kills `x`.
 * `TauCeti.Almost.Algebra.full_toAlmost_classical`,
   `TauCeti.Almost.Algebra.faithful_toAlmost_classical` and
   `TauCeti.Almost.Algebra.isEquivalence_toAlmost_classical`: for the classical setup,
@@ -327,6 +330,20 @@ theorem isAlmostIso_adj_unit_app (R : CommAlgCat.{u} V) :
     S.IsAlmostIso ((adj S).unit.app R).hom.toLinearMap := by
   rw [← isIso_toAlmost_map_iff]
   infer_instance
+
+/-- Every linear map from `m` to the almost elements of `A` is `ε ↦ ε • x` for some almost
+element `x`. -/
+theorem exists_elements_eq_smul (A : Algebra S) (f : S.ideal →ₗ[V] (elements S).obj A) :
+    ∃ x : (elements S).obj A, ∀ ε, f ε = (ε : V) • x :=
+  -- The module of the `V`-algebra `A_*` is `(Module.elements S).obj A.X` by unfolding `elements`.
+  Module.exists_elements_eq_smul S A.X f
+
+variable {S} in
+/-- An almost element of an almost algebra that is killed by `m` is zero. -/
+theorem eq_zero_of_forall_smul_eq_zero {A : Algebra S} {x : (elements S).obj A}
+    (hx : ∀ ε ∈ S.ideal, ε • x = 0) : x = 0 :=
+  -- By unfolding `elements`, `x` is a morphism `V^a ⟶ A.X` of almost modules.
+  Module.hom_eq_zero_of_ideal_smul S (N := A.X) x hx
 
 /-- For the classical setup `(V, V)`, almostification of algebras is an equivalence of
 categories. -/

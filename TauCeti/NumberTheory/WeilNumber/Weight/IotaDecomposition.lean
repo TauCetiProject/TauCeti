@@ -157,6 +157,14 @@ theorem iotaWeightPart_eq_iSup_maxGenEigenspace :
     iotaWeightPart ι q β F = ⨆ (α : Ω) (_ : IsIotaPure ι q β α), F.maxGenEigenspace α := by
   classical exact Module.End.ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace
 
+/-- An eigenvector of `F` whose eigenvalue is `ι`-pure of weight `β` lies in the `ι`-weight-`β` part
+of `F`. -/
+theorem mem_iotaWeightPart_of_apply_eq_smul {α : Ω} (hα : IsIotaPure ι q β α) {x : V}
+    (hx : F x = α • x) : x ∈ iotaWeightPart ι q β F := by
+  rw [iotaWeightPart_eq_iSup_maxGenEigenspace]
+  exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem hα
+    (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 hx)))
+
 /-- The `ι`-weight parts of an endomorphism are independent. -/
 theorem iSupIndep_iotaWeightPart : iSupIndep fun β ↦ iotaWeightPart ι q β F := by
   classical
