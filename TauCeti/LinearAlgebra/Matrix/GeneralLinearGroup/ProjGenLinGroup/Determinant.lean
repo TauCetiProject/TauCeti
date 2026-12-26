@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.NormNum.IsSquare
 
 /-!
@@ -17,6 +19,10 @@ is the matrix size. Its kernel is precisely the image of SL, which is also the i
 (`Matrix.ProjectiveSpecialLinearGroup.range_toPGL`). For nonempty matrices the resulting
 map is surjective, and identifies the quotient of PGL by that image with units modulo nth powers.
 All these statements hold over a commutative ring, for the pointwise quotient defining PGL.
+
+When the determinant realizes the abelianization of GL, its class realizes that of PGL.
+Over a finite field of order q the image of PSL has index gcd(q − 1, n) for positive n.
+Thus every projective matrix lifts exactly when q − 1 and n are coprime.
 
 In size two this detects the distinction between the full adjoint torus and the image of the
 simply connected torus: the class of diag(a,1) lifts to SL exactly when a is a square unit.
@@ -95,6 +101,16 @@ theorem detClass_surjective [Nonempty n] :
   obtain ⟨g, rfl⟩ := GeneralLinearGroup.det_surjective (n := n) u
   exact ⟨mk g, detClass_mk⟩
 
+/-- The projective determinant realizes the abelianization of `PGL` whenever the
+determinant realizes that of `GL`. -/
+theorem isAbelianization_detClass [Nonempty n]
+    (h : Group.IsAbelianization (GeneralLinearGroup.det (n := n) (R := R))) :
+    Group.IsAbelianization (detClass (n := n) (R := R)) := by
+  refine ⟨detClass_surjective, ?_⟩
+  rw [ker_detClass, SpecialLinearGroup.toPGL, MonoidHom.range_comp,
+    SpecialLinearGroup.range_toGL_eq_ker_det, h.ker_eq,
+    map_commutator_of_surjective mk_surjective]
+
 /-- The pointwise cokernel of SL → PGL is the group of units modulo nth powers. -/
 noncomputable def quotientRangeToPGLEquiv [Nonempty n] :
     PGL(n, R) ⧸ (SpecialLinearGroup.toPGL (n := n) (R := R)).range ≃*
@@ -144,5 +160,32 @@ theorem range_toPGL :
 instance normal_range_toPGL : (toPGL (n := n) (R := R)).range.Normal := by
   rw [range_toPGL]
   infer_instance
+
+open Subgroup
+
+variable {F : Type*} [Field F]
+
+/-- The index of the image of `PSL` in `PGL` over a finite field of order `q` is the
+greatest common divisor of `q - 1` and the degree. -/
+theorem index_range_toPGL_eq_gcd [Nonempty n] [Finite F] :
+    (toPGL (n := n) (R := F)).range.index = (Nat.card F - 1).gcd (Fintype.card n) := by
+  rw [range_toPGL, index_eq_card, Nat.card_congr ProjGenLinGroup.quotientRangeToPGLEquiv.toEquiv,
+    ← index_eq_card, IsCyclic.index_powMonoidHom_range, Nat.card_units]
+
+/-- Every projective matrix over a finite field lifts to `SL` exactly when the degree
+is coprime to the order of the multiplicative group. -/
+theorem toPGL_surjective_iff_coprime [Nonempty n] [Finite F] :
+    Function.Surjective (toPGL (n := n) (R := F)) ↔ (Nat.card F - 1).Coprime (Fintype.card n) := by
+  rw [← MonoidHom.range_eq_top, ← index_eq_one, index_range_toPGL_eq_gcd,
+    Nat.coprime_iff_gcd_eq_one]
+
+/-- Over a finite field, every projective matrix of degree two lifts to `SL₂` exactly
+when the field has even order. -/
+theorem toPGL_surjective_fin_two_iff [Finite F] :
+    Function.Surjective (toPGL (n := Fin 2) (R := F)) ↔ Even (Nat.card F) := by
+  rw [toPGL_surjective_iff_coprime, Fintype.card_fin, Nat.coprime_two_right, Nat.odd_iff,
+    Nat.even_iff]
+  have := Nat.card_pos (α := F)
+  omega
 
 end Matrix.ProjectiveSpecialLinearGroup

@@ -87,11 +87,10 @@ noncomputable section
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {i j : ι}
 
 open Subgroup in
-/-- The determinant realizes the abelianization whenever the special linear group is perfect. -/
-theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det {R : Type*} [CommRing R] [Nonempty ι]
-    (h : commutator (SpecialLinearGroup ι R) = ⊤) :
-    Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := R)) := by
-  apply Group.IsAbelianization.of_ker_le GeneralLinearGroup.det_surjective
+/-- If `SL` is perfect, every determinant-one matrix lies in the commutator subgroup of `GL`. -/
+theorem _root_.Matrix.GeneralLinearGroup.ker_det_le_commutator_of_commutator_eq_top
+    {R : Type*} [CommRing R] (h : commutator (SpecialLinearGroup ι R) = ⊤) :
+    GeneralLinearGroup.det.ker ≤ commutator (GL ι R) := by
   rw [← SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.range_eq_map, ← h,
     map_commutator_eq, commutator_def]
   exact commutator_mono le_top le_top
@@ -123,6 +122,13 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
         (sub_ne_zero.2 ha₁).isUnit (transvectionUnit_mem_elementarySubgroup hij c)
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
+
+/-- Over a field with more than two elements, the determinant realizes the abelianization
+of the general linear group of positive degree. -/
+theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a : K}
+    (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) :
+    Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
+  ⟨GeneralLinearGroup.det_surjective, (GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁).symm⟩
 
 /-- Over every field, a character of `GL ι K` with values in `Kˣ` is trivial on `SL ι K`: its
 restriction is a homomorphism `SL ι K →* Kˣ`, and every such homomorphism is trivial

@@ -41,7 +41,8 @@ namespace Subgroup
 
 /-- A subgroup of a perfect special linear group over a field is normal exactly when
 it is central or the whole group. -/
-theorem normal_iff_le_center_or_eq_top (N : Subgroup (SpecialLinearGroup ι F))
+theorem normal_iff_le_center_or_eq_top_specialLinearGroup
+    (N : Subgroup (SpecialLinearGroup ι F))
     (h : _root_.commutator (SpecialLinearGroup ι F) = ⊤) :
     N.Normal ↔ N ≤ center (SpecialLinearGroup ι F) ∨ N = ⊤ := by
   constructor
@@ -56,12 +57,12 @@ theorem normal_iff_le_center_or_eq_top (N : Subgroup (SpecialLinearGroup ι F))
 
 /-- Classification of the normal subgroups of a perfect `SL₂`. In characteristic two the
 first two possibilities coincide. -/
-theorem normal_iff_eq_bot_or_eq_center_or_eq_top_fin_two (N : Subgroup (SL(2, F)))
+theorem normal_iff_eq_bot_or_eq_center_or_eq_top_sl2 (N : Subgroup (SL(2, F)))
     (h : _root_.commutator (SL(2, F)) = ⊤) :
     N.Normal ↔ N = ⊥ ∨ N = center (SL(2, F)) ∨ N = ⊤ := by
   constructor
   · intro hN
-    obtain hZ | ht := (normal_iff_le_center_or_eq_top N h).mp hN
+    obtain hZ | ht := (normal_iff_le_center_or_eq_top_specialLinearGroup N h).mp hN
     case inr => exact Or.inr (Or.inr ht)
     by_cases hneg : (-1 : SL(2, F)) ∈ N
     · exact Or.inr (Or.inl (le_antisymm hZ (SpecialLinearGroup.center_le_iff_neg_one_mem.mpr hneg)))
