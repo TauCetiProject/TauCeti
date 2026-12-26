@@ -14,7 +14,7 @@ When a comparison map depends on a chosen composite and a proof of its factoriza
 associativity supplies the fourth factorization from the other three.
 Equality of composites over an intermediate object also implies equality after composing
 to the base. Precomposing both sides of an equality of composites with the same morphism preserves
-it.
+it. Composing with endomorphisms that are equal to identities does not change a morphism.
 -/
 
 public section
@@ -40,5 +40,13 @@ morphism. -/
 theorem comp_comp_eq_of_eq {C : Type*} [Category C] {T' T Y Z U : C} (g : T' ⟶ T) {a : T ⟶ Y}
     {b : T ⟶ Z} {f : Y ⟶ U} {f' : Z ⟶ U} (h : a ≫ f = b ≫ f') : (g ≫ a) ≫ f = (g ≫ b) ≫ f' := by
   rw [assoc, h, assoc]
+
+/-- Composites with endomorphisms equal to identities. The hypotheses are equations, so that the
+lemma applies by unification when the sources and targets agree only up to unfolding, as in the
+composition coherence of a strong transformation whose naturality isomorphisms are identities. -/
+lemma comp_eq_comp_comp_of_eq_id {C : Type*} [Category C] {A B : C} {i : A ⟶ A}
+    {f g : A ⟶ B} {j k : B ⟶ B} (hi : i = 𝟙 A) (hj : j = 𝟙 B) (hk : k = 𝟙 B) (h : g = f) :
+    i ≫ f = g ≫ j ≫ k := by
+  simp [hi, hj, hk, h]
 
 end CategoryTheory.Category

@@ -28,7 +28,9 @@ Consequently every maximal geodesic is defined on all of `ℝ` (`geodesicInterva
 exponential domain is the whole tangent space (`expDomain_sphere`), and for every tangent vector
 `v`, `coe_riemannianExp_sphere` gives `exp_p(v) = cos(‖v‖) p + (sin(‖v‖) / ‖v‖) dι_p(v)`,
 yielding `inner_coe_riemannianExp_sphere` and antipodal evaluation at norm `π`
-(`riemannianExp_sphere_eq_neg_of_norm_eq_pi`). The antipodal shift by `π` is recorded as
+(`riemannianExp_sphere_eq_neg_of_norm_eq_pi`). At norm `k π`,
+`coe_riemannianExp_sphere_of_norm_eq_int_mul_pi` gives the sign `(-1)ᵏ`. The antipodal shift by
+`π` is recorded as
 `Function.Antiperiodic`, whose standard API also gives period `2π`.
 
 ## References
@@ -82,6 +84,14 @@ theorem inner_sphereGreatCircle_left (p q : sphere (0 : E) 1)
     inner ℝ (sphereGreatCircle p q hpq θ : E) (p : E) = Real.cos θ := by
   rw [real_inner_comm]
   simp [inner_add_right, real_inner_smul_right, hpq]
+
+/-- A vector orthogonal to the two defining vectors of a great circle is orthogonal to every
+point on the circle. -/
+theorem inner_coe_sphereGreatCircle_eq_zero
+    (p q : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0)
+    (a : E) (hap : ⟪a, p⟫_ℝ = 0) (haq : ⟪a, q⟫_ℝ = 0) (t : ℝ) :
+    ⟪a, sphereGreatCircle p q hpq t⟫_ℝ = 0 := by
+  simp [coe_sphereGreatCircle, inner_add_right, real_inner_smul_right, hap, haq]
 
 /-- On a two-dimensional inner product space, every point of the unit circle lies on the great
 circle through orthogonal unit vectors `p` and `q`, at an angle in `(-π, π]`. -/
@@ -306,5 +316,13 @@ theorem riemannianExp_sphere_eq_neg_of_norm_eq_pi {p : sphere (0 : E) 1}
     riemannianExp (𝓡 n) (sphere (0 : E) 1) p v = -p := by
   rw [Subtype.ext_iff, coe_riemannianExp_sphere, coe_neg_sphere, hv]
   simp only [Real.cos_pi, Real.sin_pi, zero_div, zero_smul, add_zero, neg_one_smul]
+
+/-- On the round sphere, a vector whose norm is an integer multiple `k π` is sent by `exp_p`
+to `(-1)ᵏ p`. -/
+theorem coe_riemannianExp_sphere_of_norm_eq_int_mul_pi (p : sphere (0 : E) 1)
+    {v : TangentSpace (𝓡 n) p} {k : ℤ} (hk : ‖v‖ = k * Real.pi) :
+    (riemannianExp (𝓡 n) (sphere (0 : E) 1) p v : E) = ((-1 : ℝ) ^ k) • (p : E) := by
+  rw [coe_riemannianExp_sphere, hk, Real.cos_int_mul_pi, Real.sin_int_mul_pi, zero_div,
+    zero_smul, add_zero]
 
 end TauCeti

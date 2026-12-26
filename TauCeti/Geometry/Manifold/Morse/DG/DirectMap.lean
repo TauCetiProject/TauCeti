@@ -106,6 +106,9 @@ the change of collapse map requires.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_comp_continuationHom`: the direct
   map is the isomorphism with pulled-back coefficients followed by the continuation map of
   `morseDirectCocycle`.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_directHom`: equivalently, it is the
+  direct map of twisted complexes (`TauCeti.ContinuationCocycle.directHom`) of
+  `morseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_naturality`: the direct map is natural
   in the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexPullbackCollapseHom` and
@@ -129,6 +132,9 @@ the change of collapse map requires.
 * `TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps
   `{f₀ ≤ a}` into `{f₁ ≤ b}`, the continuation cocycle of the direct map vanishes from the sublevel
   `{f₀ ≤ a}` to the critical points above `b`.
+* `TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle_ν_eq_zero_of_mapsTo_lt`: if `φ` maps
+  `{f₀ < a}` into `{f₁ < b}`, it vanishes from the strict sublevel `{f₀ < a}` to the critical points
+  at or above `b`.
 * `TauCeti.IsAdaptedPseudoGradient.loopChainMap_morseContinuationCocycle_ν` and
   `loopChainMap_barraudCorneaCollapseCocycle_ν` (in the same namespace): the continuation cocycle
   along `φ` and the continuation cocycle of a homotopy of collapse maps are natural in the target.
@@ -451,6 +457,22 @@ theorem morseDirectCocycle_ν_eq_zero_of_mapsTo {a b : ℝ}
   · rw [morseContinuationCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθφ hθ _ _ T hab (hyx.trans hx) hz, mul_zero]
 
+/-- **The continuation cocycle of the direct map along a map of strict sublevels.** If `φ` maps
+`{f₀ < a}` into `{f₁ < b}`, the entry of the continuation cocycle of the direct map from a critical
+point `x` of `f₀` with `f₀ x < a` to a critical point `z` of `f₁` with `b ≤ f₁ z` vanishes: `φ` maps
+the compact sublevel `{f₀ ≤ f₀ x}` into a sublevel `{f₁ ≤ b'}` with `b' < b`. -/
+theorem morseDirectCocycle_ν_eq_zero_of_mapsTo_lt {a b : ℝ}
+    (hφ : MapsTo φ {m | f₀ m < a} {m | f₁ m < b})
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x < a)
+    (hz : b ≤ f₁ z) :
+    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x
+      z = 0 := by
+  obtain ⟨m, hm, hmax⟩ := (isClosed_le hf₀.contMDiff.continuous continuous_const).isCompact
+    |>.exists_isMaxOn (s := {m | f₀ m ≤ f₀ x}) ⟨x, le_refl (f₀ x)⟩
+      (hf₁.contMDiff.continuous.comp φ.continuous).continuousOn
+  exact morseDirectCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
+    hθφ hθ g hg H Tm T (fun _ hy ↦ hmax hy) le_rfl ((hφ (hm.trans_lt hx)).trans_le hz)
+
 /-- **The continuation cocycle of the direct map from a critical point of index `0` is a unit
 along a single configuration.** If the `0`-chain of `T` on the continuation space `N(p, r)` from a
 critical point `p` of index `0` of `f₀` is `c [u]`, supported at a single configuration `u` with a
@@ -499,6 +521,19 @@ theorem dgMorseComplexDirectHom_eq_comp_continuationHom (𝓕 : DGLocalSystem Y 
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
         (fun _ ↦ rfl) T) 𝓕.isDGRightModule).symm
 
+/-- The direct map of DG Morse complexes is the direct map of twisted complexes of its continuation
+cocycle `morseDirectCocycle`. -/
+theorem dgMorseComplexDirectHom_eq_directHom (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T).directHom (loopChainMap R g hg)
+        (hX₀.map_loopChainMap_barraudCorneaCocycle hf₀ hdense₀ hθ₀ g hg hc₀ S₀) 𝓕 := by
+  rw [dgMorseComplexDirectHom_eq_comp_continuationHom, ContinuationCocycle.directHom_def,
+    dgMorseComplexPullbackIso_def]
+  -- The two sides differ only in writing the DG Morse complexes as twisted complexes.
+  rfl
+
 /-- **The direct map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the direct map commutes with the morphism of DG Morse complexes induced by
 `ψ` on the target and by its pullback `g^* ψ` on the source. -/
@@ -511,19 +546,10 @@ theorem dgMorseComplexDirectHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
     hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
         T 𝓕 ≫
       (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ hc₁ S₁).map ψ := by
-  have hP := hX₀.dgMorseComplexPullbackIso_hom_naturality hf₀ hdense₀ hθ₀ g hg hc₀ S₀ ψ
-  have hC := hX₀.dgMorseComplexCollapseHom_naturality hf₀ hdense₀
-    (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H Tm ψ
-  have hK := hX₀.dgMorseComplexContinuationHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθφ hθ T ψ
-  -- The objects of `hP`, `hC` and `hK` are stated through `dgMorseComplexFunctor.obj`, those of the
-  -- goal through `dgMorseComplex`; the two agree only after unfolding the functor, so `rw` and
-  -- `simp` cannot rewrite with them in the goal, and the steps are chained as terms.
-  have hCK := (Category.assoc _ _ _).symm.trans ((eq_whisker hC _).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hK).trans (Category.assoc _ _ _).symm)))
-  rw [dgMorseComplexDirectHom_def, dgMorseComplexDirectHom_def]
-  exact (Category.assoc _ _ _).symm.trans ((eq_whisker hP _).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hCK).trans (Category.assoc _ _ _).symm)))
+  rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexDirectHom_eq_directHom,
+    dgMorseComplexDirectHom_eq_directHom]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
+  exact ContinuationCocycle.directHom_naturality _ _ _ ψ
 
 /-- **The direct maps as a natural transformation**: the direct maps form a natural transformation
 from the DG Morse complex functor of `S₀` for `θ₀`, precomposed with the pullback along `g`, to the

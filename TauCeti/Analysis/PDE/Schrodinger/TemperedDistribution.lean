@@ -9,8 +9,6 @@ public import TauCeti.Analysis.PDE.Schrodinger.Basic
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import Mathlib.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 
 /-!
 # The Schrödinger propagator on tempered distributions
@@ -24,13 +22,12 @@ Schrödinger equation `i ∂ₜu + Δu = 0` with initial value `u` in `𝓢'`; t
 proved here. On `L²` it is the unitary propagator `TauCeti.schrodingerPropagator`
 (`TemperedDistribution.schrodingerPropagator_toTemperedDistribution`).
 
-Since Fourier multipliers with symbols of temperate growth commute, `S(t)` commutes with every
-such multiplier, in particular with the directional derivatives, the Laplacian, the Bessel
-potentials `J^s` and the Littlewood–Paley blocks `Δⱼ`. Commuting with `J^s` and preserving `L²`,
-it preserves every Bessel-potential space `H^{s,2}`
-(`TemperedDistribution.MemSobolev.schrodingerPropagator`). These commutations transport the
-estimates for `S(t)` on `L²`, such as the Strichartz estimates, to derivatives, to the Sobolev
-scale and to the dyadic blocks of the solution.
+Since Fourier multipliers commute, `S(t)` commutes with every one of them, in particular
+with the directional derivatives, the Laplacian, the Bessel potentials `J^s` and the
+Littlewood–Paley blocks `Δⱼ`. Commuting with `J^s` and preserving `L²`, it preserves every
+Bessel-potential space `H^{s,2}` (`TemperedDistribution.MemSobolev.schrodingerPropagator`). These
+commutations transport the estimates for `S(t)` on `L²`, such as the Strichartz estimates, to
+derivatives, to the Sobolev scale and to the dyadic blocks of the solution.
 
 ## Main declarations
 
@@ -115,42 +112,35 @@ theorem schrodingerPropagator_compL_schrodingerPropagator (s t : ℝ) :
 
 /-! ### Commutation with Fourier multipliers -/
 
-/-- **`S(t)` commutes with every Fourier multiplier** whose symbol has temperate growth. -/
-theorem schrodingerPropagator_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTemperateGrowth)
-    (t : ℝ) (u : 𝓢'(E, F)) :
+/-- **`S(t)` commutes with every Fourier multiplier.** -/
+theorem schrodingerPropagator_fourierMultiplierCLM_comm (g : E → ℂ) (t : ℝ) (u : 𝓢'(E, F)) :
     schrodingerPropagator E F t (fourierMultiplierCLM F g u) =
-      fourierMultiplierCLM F g (schrodingerPropagator E F t u) := by
-  have hσ := TauCeti.hasTemperateGrowth_phaseSymbol_laplacianSymbol (E := E) t
-  rw [schrodingerPropagator, fourierMultiplierCLM_fourierMultiplierCLM_apply hg hσ,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hσ hg, mul_comm]
+      fourierMultiplierCLM F g (schrodingerPropagator E F t u) :=
+  fourierMultiplierCLM_fourierMultiplierCLM_comm _ g u
 
 /-- `S(t)` commutes with the directional derivatives: `∂_m (S(t) u) = S(t) (∂_m u)`. -/
 theorem lineDerivOp_schrodingerPropagator (m : E) (t : ℝ) (u : 𝓢'(E, F)) :
-    ∂_{m} (schrodingerPropagator E F t u) = schrodingerPropagator E F t (∂_{m} u) := by
-  rw [lineDeriv_eq_fourierMultiplierCLM, lineDeriv_eq_fourierMultiplierCLM,
-    ContinuousLinearMap.map_smul_of_tower,
-    schrodingerPropagator_fourierMultiplierCLM_comm (by fun_prop)]
+    ∂_{m} (schrodingerPropagator E F t u) = schrodingerPropagator E F t (∂_{m} u) :=
+  lineDerivOp_fourierMultiplierCLM _ m u
 
 /-- `S(t)` commutes with the Laplacian: `Δ (S(t) u) = S(t) (Δ u)`. -/
 theorem laplacian_schrodingerPropagator (t : ℝ) (u : 𝓢'(E, F)) :
     Δ (schrodingerPropagator E F t u) = schrodingerPropagator E F t (Δ u) := by
   rw [laplacian_eq_fourierMultiplierCLM, laplacian_eq_fourierMultiplierCLM,
-    ContinuousLinearMap.map_smul_of_tower,
-    schrodingerPropagator_fourierMultiplierCLM_comm (by fun_prop)]
+    ContinuousLinearMap.map_smul_of_tower, schrodingerPropagator_fourierMultiplierCLM_comm]
 
 /-- `S(t)` commutes with the Bessel potentials: `J^s (S(t) u) = S(t) (J^s u)`. -/
 theorem besselPotential_schrodingerPropagator (s t : ℝ) (u : 𝓢'(E, F)) :
     besselPotential E F s (schrodingerPropagator E F t u) =
       schrodingerPropagator E F t (besselPotential E F s u) := by
-  rw [besselPotential, schrodingerPropagator_fourierMultiplierCLM_comm (by fun_prop)]
+  rw [besselPotential, schrodingerPropagator_fourierMultiplierCLM_comm]
 
 /-- `S(t)` commutes with the Littlewood–Paley blocks: `Δⱼ (S(t) u) = S(t) (Δⱼ u)`. -/
 theorem littlewoodPaleyBlock_schrodingerPropagator (φ : ContDiffBump (0 : E)) (j : ℕ) (t : ℝ)
     (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (schrodingerPropagator E F t u) =
       schrodingerPropagator E F t (littlewoodPaleyBlock F φ j u) :=
-  littlewoodPaleyBlock_fourierMultiplierCLM_comm φ
-    (TauCeti.hasTemperateGrowth_phaseSymbol_laplacianSymbol t) j u
+  littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 end NormedSpace
 
@@ -177,13 +167,8 @@ theorem fourierMultiplierCLM_schrodingerPropagator_of_eq {g : E → ℂ} {f : �
     {h : Lp F 2 (volume : Measure E)} (hfh : fourierMultiplierCLM F g f = h) (t : ℝ) :
     fourierMultiplierCLM F g (schrodingerPropagator E F t f) =
       (TauCeti.schrodingerPropagator F t h : 𝓢'(E, F)) := by
-  by_cases hg : g.HasTemperateGrowth
-  · rw [← schrodingerPropagator_fourierMultiplierCLM_comm hg, hfh,
-      schrodingerPropagator_toTemperedDistribution]
-  -- Without temperate growth `g(D)` is zero, so `h = 0`.
-  rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg] at hfh ⊢
-  have h0 : h = 0 := Lp.toTemperedDistribution_injective (by simpa using hfh.symm)
-  simp [h0]
+  rw [← schrodingerPropagator_fourierMultiplierCLM_comm, hfh,
+    schrodingerPropagator_toTemperedDistribution]
 
 /-- **`S(t)` preserves the Bessel-potential space `H^{s,2}`.** -/
 theorem MemSobolev.schrodingerPropagator {s : ℝ} {u : 𝓢'(E, F)} (hu : MemSobolev s 2 u)

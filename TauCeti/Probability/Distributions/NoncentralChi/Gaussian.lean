@@ -60,7 +60,7 @@ private theorem map_norm_smul_multivariateGaussian_noncentral [DecidableEq ι]
   have hgauss :
       (multivariateGaussian m (1 : Matrix ι ι ℝ)).map (fun z ↦ s • z) =
         multivariateGaussian (s • m) (s ^ 2 • (1 : Matrix ι ι ℝ)) := by
-    simpa using map_add_smul_multivariateGaussian m Matrix.PosSemidef.one 0 s
+    simpa using map_add_smul_multivariateGaussian m 1 0 s
   rw [← hgauss, Measure.map_map (by fun_prop) (by fun_prop)]
   have hnorm : ((fun x ↦ ‖x‖) ∘ fun z : EuclideanSpace ℝ ι ↦ s • z) =
       (fun x : ℝ ↦ s * x) ∘ fun z ↦ ‖z‖ := by

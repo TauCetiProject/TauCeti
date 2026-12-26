@@ -164,6 +164,22 @@ theorem integral_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X :
       _ = 2 := by rw [neg_sq, ht2, ← two_mul, mul_assoc, ← exp_add]; norm_num
   exact (mul_le_mul_iff_right₀ ht).1 (hbound.trans_eq hts.symm)
 
+/-- A random variable is integrable if subtracting a constant makes it sub-Gaussian. -/
+theorem integrable_of_sub_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} {a : ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF (fun ω ↦ X ω - a) c μ) :
+    Integrable X μ := by
+  have := h.isFiniteMeasure
+  simpa only [sub_add_cancel] using h.integrable.fun_add (integrable_const a)
+
+/-- The one-sided sub-Gaussian tail bound for a strict inequality, in measure form. -/
+theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {c : ℝ≥0}
+    (h : HasSubgaussianMGF X c μ) {u : ℝ} (hu : 0 ≤ u) :
+    μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * c))) := by
+  have := h.isFiniteMeasure
+  refine (measure_mono (Set.ofPred_subset_ofPred_of_imp fun ω ↦ le_of_lt)).trans ?_
+  rw [← ofReal_measureReal (s := {ω | u ≤ X ω})]
+  exact ENNReal.ofReal_le_ofReal (h.measure_ge_le hu)
+
 /-- **From a quantile to the mean.** If `Y` minus its mean is sub-Gaussian with variance proxy
 `c` and `Y ≤ a` with probability more than `exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of
 `Y` is at most `a + ε`. -/
@@ -263,10 +279,6 @@ theorem measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF {Ω ι : Type*} [Measura
     by_contra h
     rw [Real.iSup_of_not_bddAbove h] at hV
     exact hV.false
-  have := (hY hb).isFiniteMeasure
-  have h := (hY hb).measure_ge_le hu
-  rw [Real.coe_toNNReal _ hV.le] at h
-  refine (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (exp_pos _).le).2 ?_
-  exact (measureReal_mono (Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)).trans h
+  simpa only [Real.coe_toNNReal _ hV.le] using (hY hb).measure_gt_le hu
 
 end ProbabilityTheory

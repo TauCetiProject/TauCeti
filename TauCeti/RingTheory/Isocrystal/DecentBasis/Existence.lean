@@ -205,7 +205,7 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
     ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
 
-omit [IsFractionRing O L] in
+omit [Fact p.Prime] [IsFractionRing O L] in
 /-- **Changing the uniformizer.** Let `O` be a complete discrete valuation ring with algebraically
 closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which lifts the
 `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a field `L` over `O`.
@@ -232,7 +232,7 @@ theorem exists_units_iterate_smul_eq_of_irreducible {V : Type*} [AddCommMonoid V
   simp only [TauCeti.iterate_map_smulₛₗ, hx, hσu, smul_smul, map_mul, mul_zpow]
   ring_nf
 
-omit [IsFractionRing O L] in
+omit [Fact p.Prime] [IsFractionRing O L] in
 /-- **Newton slopes do not depend on the uniformizer.** Let `O` be a complete discrete valuation
 ring with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of
 `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a
