@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Separation
 
 /-!
@@ -41,6 +42,8 @@ measure-preserving isometries that send root to root.
 
 * `TauCeti.toRootedGHPSpace_eq_toRootedGHPSpace_iff`: two rooted spaces have the same class exactly
   when a measure-preserving isometry of one whole carrier onto the other sends root to root.
+* `TauCeti.toRootedGHPSpace_eq_of_subsingleton`: all rooted one-point probability spaces have the
+  same class.
 * `TauCeti.dist_toRootedGHPSpace`: the distance of two classes is the rooted
   Gromov–Hausdorff–Prokhorov distance of the spaces.
 * `TauCeti.tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist`: convergence of classes is
@@ -154,6 +157,18 @@ theorem toRootedGHPSpace_eq_toRootedGHPSpace_iff {x₀ : X} {μ : ProbabilityMea
     rw [rootedGHPEDist_congr_left h, rootedGHPEDist_eq_zero_iff])
 
 end Class
+
+/-- Any two rooted one-point probability spaces have the same class. -/
+theorem toRootedGHPSpace_eq_of_subsingleton {X : Type u} [MetricSpace X] [Subsingleton X]
+    [MeasurableSpace X] {Y : Type v} [MetricSpace Y] [Subsingleton Y] [MeasurableSpace Y] (x₀ : X)
+    (μ : ProbabilityMeasure X) (y₀ : Y) (ν : ProbabilityMeasure Y) :
+    toRootedGHPSpace X x₀ μ = toRootedGHPSpace Y y₀ ν := by
+  let _ := uniqueOfSubsingleton x₀
+  let _ := uniqueOfSubsingleton y₀
+  let e : X ≃ᵢ Y := ⟨.ofUnique X Y, isometry_subsingleton⟩
+  exact toRootedGHPSpace_eq_toRootedGHPSpace_iff.2 ⟨e, ⟨e.continuous.measurable,
+    (Measure.eq_dirac_of_subsingleton _ y₀).trans (Measure.eq_dirac_of_subsingleton _ y₀).symm⟩,
+    Subsingleton.elim _ _⟩
 
 namespace RootedGHPSpace
 
