@@ -8,8 +8,7 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Order.Interval.Set.Subdivision
-import TauCeti.Topology.Order.Interval.Subdivision
+import TauCeti.Topology.Order.GridCell
 
 /-!
 # Sums over the jumps of a path and sums over grids
@@ -58,35 +57,21 @@ theorem _root_.LowerSemicontinuous.tsum_le_liminf_sum_range {κ E : Type*}
     (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) :
     ∑' s : S, φ (f' s) (f s) ≤
       liminf (fun k ↦ ∑ i ∈ Finset.range (N k), φ (f (u k i)) (f (u k (i + 1)))) l := by
-  -- Every time of `S` eventually lies in a cell of the grid.
-  have hex (k : κ) (s : S) : ∃ j, ((∃ i ≤ N k, u k i < s) ∧ ∃ i ≤ N k, s ≤ u k i) →
-      j < N k ∧ (s : ι) ∈ Ioc (u k j) (u k (j + 1)) := by
-    by_cases h : (∃ i ≤ N k, u k i < s) ∧ ∃ i ≤ N k, s ≤ u k i
-    · obtain ⟨⟨i, hiN, hi⟩, i', hi'N, hi'⟩ := h
-      exact (exists_lt_mem_Ioc_of_mem_Ioc
-        ⟨(hu k (mem_Iic.2 (N k).zero_le) hiN i.zero_le).trans_lt hi,
-          hi'.trans (hu k hi'N self_mem_Iic hi'N)⟩).imp fun j hj _ ↦ hj
-    · exact ⟨0, fun h' ↦ (h h').elim⟩
-  choose j hj using hex
-  have hsep {c s : ι} (hc : c ∈ J) (hcs : c < s) : ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c s :=
-    hfine c hc _ (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hcs))
-  have hcell (s : S) : ∀ᶠ k in l, j k s < N k ∧ (s : ι) ∈ Ioc (u k (j k s)) (u k (j k s + 1)) := by
-    filter_upwards [hsep hr (hSJ s.property).2, hfine s (hSJ s.property).1 univ univ_mem]
-      with k ⟨i, hi, his⟩ ⟨i', hi', his', _⟩
-    exact hj k s ⟨⟨i, hi, his.2⟩, i', hi', his'⟩
+  classical
+  obtain ⟨j, hj⟩ := exists_forall_eventually_mem_Ioc hr hSJ hu hfine
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ le_of_forall_lt_imp_le_of_dense fun y hy ↦ ?_
   -- By semicontinuity, the sum over the cells containing the times of `F` is eventually above `y`.
   have hlsc : LowerSemicontinuous fun z : S → E × E ↦ ∑ s ∈ F, uncurry φ (z s) :=
     lowerSemicontinuous_sum fun s _ ↦ Semicontinuous.comp hφ (continuous_apply s)
-  have hlim : Tendsto (fun k (s : S) ↦ (f (u k (j k s)), f (u k (j k s + 1)))) l
+  have hlim : Tendsto (fun k (s : S) ↦ (f (u k (j s k)), f (u k (j s k + 1)))) l
       (𝓝 fun s : S ↦ (f' s, f s)) :=
-    tendsto_pi_nhds.2 fun s ↦ tendsto_prodMk_of_mem_Ioc hr (hSJ s.property).1 (hSJ s.property).2
-      (hf s s.property) (hf' s s.property) hu huJ hfine (hcell s)
+    tendsto_pi_nhds.2 fun s ↦ (hf s s.property).tendsto_prodMk_of_mem_Ioc hr hu huJ hfine
+      (hSJ s.property) (hf' s s.property) (hj s)
   refine le_liminf_of_le (h := ?_)
   filter_upwards [hlim.eventually (hlsc _ y hy),
-    eventually_injOn_of_mem_Ioc hu (fun s hs _ _ hst ↦ hsep (hSJ hs).1 hst) hcell F,
-    (Finset.eventually_all F).2 fun s _ ↦ hcell s] with k hyk hinjk hjk
+    eventually_injOn_of_mem_Ioc (hSJ.trans inter_subset_left) hu hfine hj F,
+    (Finset.eventually_all F).2 fun s _ ↦ hj s] with k hyk hinjk hjk
   refine hyk.le.trans ?_
   simp only [uncurry_apply_pair]
   rw [← Finset.sum_image (f := fun i ↦ φ (f (u k i)) (f (u k (i + 1)))) hinjk]

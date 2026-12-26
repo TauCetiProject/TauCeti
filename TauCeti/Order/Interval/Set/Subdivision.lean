@@ -22,16 +22,13 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone. When `τ` is monotone up to `n` this cell is unique, so
-finite sums over such points split along the cells, and two points separated by an entry of the
-sequence lie in different cells.
+even when the sequence `τ` is not monotone; when `τ` is monotone up to `n` this cell is unique, so
+finite sums over such points split along the cells.
 
 ## Main results
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
-* `MonotoneOn.lt_of_lt_of_mem_Ico_of_le`: if an entry of the sequence lies in `[s, t)`, then the
-  cell containing `s` comes strictly before the cell containing `t`.
 * `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
   unique;
 * `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
@@ -75,16 +72,6 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
-
-/-- If an entry `τ m` of a sequence monotone up to `n` lies in `[s, t)`, then the cell
-`(τ i, τ (i + 1)]` containing `s` comes strictly before the cell `(τ j, τ (j + 1)]` containing `t`.
-Only `τ i < s` and `t ≤ τ (j + 1)` are needed. -/
-theorem _root_.MonotoneOn.lt_of_lt_of_mem_Ico_of_le {α : Type*} [Preorder α] {τ : ℕ → α}
-    {n i j m : ℕ} {s t : α} (hτ : MonotoneOn τ (Iic n)) (hi : i ≤ n) (hm : m ≤ n)
-    (his : τ i < s) (hst : τ m ∈ Ico s t) (hjt : t ≤ τ (j + 1)) : i < j := by
-  have him : i < m := not_le.1 fun h ↦ (hst.1.trans (hτ hm hi h)).not_gt his
-  have hmj : m < j + 1 := not_le.1 fun h ↦ (hjt.trans (hτ (h.trans hm) hm h)).not_gt hst.2
-  omega
 
 /-- A point of `(τ 0, τ n]` lies in exactly one successive cell `(τ i, τ (i + 1)]`, `i < n`, of a
 sequence monotone up to `n`. -/
