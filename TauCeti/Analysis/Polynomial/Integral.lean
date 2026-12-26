@@ -39,9 +39,9 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
   polynomial of degree `n` that is orthogonal to the polynomials of degree `< k`, the rule is exact
   on every polynomial of degree `< n + k`.
 * `Polynomial.injOn_of_sum_mul_pow_eq_integral_pow`,
-  `Polynomial.pos_of_sum_mul_pow_eq_integral_pow`: a quadrature rule with `m` nodes on `[a, b]`,
-  `a < b`, that is exact on the monomials of degree `< 2m - 1` has distinct nodes and positive
-  weights.
+  `Polynomial.pos_of_sum_mul_pow_eq_integral_pow`: a rule with `m` nodes exact in degree
+  `< 2m - 1` has distinct nodes and positive weights if every nonzero polynomial of degree
+  `< m` has positive square integral.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
 * `Polynomial.integral_eval_pos`: a nonzero polynomial that is nonnegative on `[a, b]`, `a < b`,
   has positive integral over `[a, b]`.
@@ -180,54 +180,59 @@ theorem integral_eval_pos {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b)
   · rw [Set.uIoc_of_le hab.le]
     exact (ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun x hx => hnn x ⟨hx.1.le, hx.2⟩)
 
-/-- A quadrature rule with nodes `v i` and weights `w i`, `i ∈ S`, that integrates the monomials of
-degree `< 2 #S - 1` exactly over `[a, b]`, `a < b`, has distinct nodes: otherwise the square of the
-polynomial vanishing at the nodes has positive integral and quadrature sum `0`. -/
+open MeasureTheory in
+private theorem sum_mul_eval_mul_self_pos {ι : Type*} {S : Finset ι} {w v : ι → ℝ} {a b : ℝ}
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x in a..b, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x in a..b, x ^ q ∂μ)
+    {p : ℝ[X]} (hp : p ≠ 0) (hd : p.natDegree < #S) :
+    0 < ∑ i ∈ S, w i * (p.eval (v i) * p.eval (v i)) := by
+  have hdeg : (p * p).degree < (2 * #S - 1 : ℕ) := by
+    refine degree_le_natDegree.trans_lt ?_
+    rw [natDegree_mul hp hp]
+    exact_mod_cast (by omega : p.natDegree + p.natDegree < 2 * #S - 1)
+  have heq := sum_mul_eval_eq_integral_eval h hdeg
+  simp only [eval_mul] at heq
+  exact heq.symm ▸ hpos p hp hd
+
+open MeasureTheory in
+/-- A quadrature rule exact in degree `< 2 #S - 1` has distinct nodes if every nonzero
+polynomial of degree `< #S` has positive square integral against `μ` on `[a, b]`. -/
 theorem injOn_of_sum_mul_pow_eq_integral_pow {ι : Type*} {S : Finset ι} {w v : ι → ℝ} {a b : ℝ}
-    (hab : a < b) (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x in a..b, x ^ q) :
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x in a..b, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x in a..b, x ^ q ∂μ) :
     Set.InjOn v S := by
   by_contra hinj
   set D := S.image v
   have hD : #D < #S := card_image_le.lt_of_ne fun h ↦ hinj (card_image_iff.1 h)
-  set p : ℝ[X] := ∏ d ∈ D, (X - C d) ^ 2
-  have hmon : p.Monic := monic_prod_of_monic _ _ fun d _ ↦ (monic_X_sub_C d).pow 2
-  have hdeg : p.degree < (2 * #S - 1 : ℕ) := by
-    rw [degree_eq_natDegree hmon.ne_zero, natDegree_prod_of_monic _ _
-      fun d _ ↦ (monic_X_sub_C d).pow 2]
-    simp only [natDegree_pow, natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one]
-    exact_mod_cast (by omega : #D * 2 < 2 * #S - 1)
-  have hzero : ∑ i ∈ S, w i * p.eval (v i) = 0 := sum_eq_zero fun i hi ↦ by
-    rw [eval_prod, prod_eq_zero (mem_image_of_mem v hi) (by simp), mul_zero]
-  have hpos := integral_eval_pos hmon.ne_zero hab fun x _ ↦ by
-    rw [eval_prod]
-    exact prod_nonneg fun d _ ↦ by rw [eval_pow]; positivity
-  rw [← sum_mul_eval_eq_integral_eval h hdeg, hzero] at hpos
-  exact lt_irrefl 0 hpos
+  -- The nodal polynomial on the distinct nodes vanishes at every quadrature node.
+  have hsum := sum_mul_eval_mul_self_pos hpos h (p := Lagrange.nodal D id)
+    Lagrange.nodal_ne_zero (by rw [Lagrange.natDegree_nodal]; exact hD)
+  apply hsum.ne
+  symm
+  refine sum_eq_zero fun i hi ↦ ?_
+  have hz : (Lagrange.nodal D id).eval (v i) = 0 :=
+    Lagrange.eval_nodal_at_node (v := id) (mem_image_of_mem v hi)
+  rw [hz, zero_mul, mul_zero]
 
-/-- A quadrature rule with nodes `v i` and weights `w i`, `i ∈ S`, that integrates the monomials of
-degree `< 2 #S - 1` exactly over `[a, b]`, `a < b`, has positive weights: `w i` is the integral of
-the square of the Lagrange basis polynomial of the node `v i`. -/
+open MeasureTheory in
+/-- A quadrature rule exact in degree `< 2 #S - 1` has positive weights if every nonzero
+polynomial of degree `< #S` has positive square integral against `μ` on `[a, b]`. -/
 theorem pos_of_sum_mul_pow_eq_integral_pow {ι : Type*} {S : Finset ι} {w v : ι → ℝ} {a b : ℝ}
-    (hab : a < b) (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x in a..b, x ^ q) {i : ι}
-    (hi : i ∈ S) : 0 < w i := by
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x in a..b, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x in a..b, x ^ q ∂μ)
+    {i : ι} (hi : i ∈ S) : 0 < w i := by
   classical
-  have hinj := injOn_of_sum_mul_pow_eq_integral_pow hab h
-  -- The rule integrates `ℓ ^ 2`, of degree `2 #S - 2`, exactly.
-  set ℓ := Lagrange.basis S v i
-  have hℓ : ℓ.eval (v i) = 1 := Lagrange.eval_basis_self hinj hi
-  have hne : ℓ ^ 2 ≠ 0 := pow_ne_zero 2 fun h0 ↦ by simp [h0] at hℓ
-  have hdeg : (ℓ ^ 2).degree < (2 * #S - 1 : ℕ) := by
-    refine (degree_pow_le _ _).trans_lt ?_
-    rw [Lagrange.degree_basis hinj hi, nsmul_eq_mul]
-    have := card_pos.2 ⟨i, hi⟩
-    norm_cast
-    omega
-  have hsum := sum_mul_eval_eq_integral_eval h hdeg
+  have hinj := injOn_of_sum_mul_pow_eq_integral_pow hpos h
+  have hc := card_pos.2 ⟨i, hi⟩
+  have hsum := sum_mul_eval_mul_self_pos hpos h (Lagrange.basis_ne_zero hinj hi)
+    (by rw [Lagrange.natDegree_basis hinj hi]; omega)
   rw [sum_eq_single_of_mem i hi fun j hj hji ↦ by
-    simp [ℓ, eval_pow, Lagrange.eval_basis_of_ne hji.symm hj]] at hsum
-  rw [eval_pow, hℓ, one_pow, mul_one] at hsum
-  rw [hsum]
-  exact integral_eval_pos hne hab fun x _ ↦ by rw [eval_pow]; positivity
+    simp [Lagrange.eval_basis_of_ne hji.symm hj],
+    Lagrange.eval_basis_self hinj hi, mul_one, mul_one] at hsum
+  exact hsum
 
 end Polynomial
 
