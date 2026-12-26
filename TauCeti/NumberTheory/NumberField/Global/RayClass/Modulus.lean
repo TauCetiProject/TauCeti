@@ -460,6 +460,12 @@ noncomputable def narrowModulus (K : Type*) [Field K] [NumberField K] : Modulus 
 
 @[simp] theorem narrowModulus_finitePart : (narrowModulus K).finitePart = ⊤ := (rfl)
 
+/-- The finite part `𝓞 K` of the narrow modulus is coprime to every ideal. -/
+theorem isCoprime_narrowModulus_finitePart (I : Ideal (𝓞 K)) :
+    IsCoprime I (narrowModulus K).finitePart := by
+  rw [narrowModulus_finitePart, ← Ideal.one_eq_top]
+  exact isCoprime_one_right
+
 @[simp] theorem mem_narrowModulus_infinitePart (w : {w : InfinitePlace K // w.IsReal}) :
     w ∈ (narrowModulus K).infinitePart :=
   (Set.Finite.mem_toFinset _).mpr (Set.mem_univ w)

@@ -37,6 +37,10 @@ private theorem restrict_comp_aut (τ : K →+* Ω) (g : L ≃ₐ[K] L) :
   ext x
   exact (congrArg (j τ) (g.commutes x)).trans (DFunLike.congr_fun (hj τ) x)
 
+private theorem aut_mul_toRingHom (g h : L ≃ₐ[K] L) :
+    ((g * h : L ≃ₐ[K] L) : L →+* L) = (g : L →+* L).comp h :=
+  AlgEquiv.toRingHom_trans h g
+
 variable [Normal K L]
 
 /-- With one prolongation per ground embedding, record both the restriction of a field
@@ -75,7 +79,7 @@ theorem ringHomEquivProd_apply_fst (σ : L →+* Ω) :
 theorem ringHomEquivProd_apply_of_section (τ : K →+* Ω) :
     ringHomEquivProd j hj (j τ) = (τ, 1) := by
   rw [← Equiv.eq_symm_apply, ringHomEquivProd_symm_apply]
-  rfl
+  exact RingHom.ext fun x ↦ (congrArg (j τ) (AlgEquiv.one_apply (R := K) x)).symm
 
 /-- Precomposing a label by an automorphism multiplies the second coordinate on the right. -/
 @[simp]
@@ -84,8 +88,7 @@ theorem ringHomEquivProd_comp (σ : L →+* Ω) (g : L ≃ₐ[K] L) :
       ((ringHomEquivProd j hj σ).1, (ringHomEquivProd j hj σ).2 * g) := by
   obtain ⟨p, rfl⟩ := (ringHomEquivProd j hj).symm.surjective σ
   rw [← Equiv.eq_symm_apply, Equiv.apply_symm_apply, ringHomEquivProd_symm_apply,
-    ringHomEquivProd_symm_apply]
-  rfl
+    ringHomEquivProd_symm_apply, aut_mul_toRingHom, RingHom.comp_assoc]
 
 /-- Recover the embedding from the section and its second coordinate. -/
 @[simp]
@@ -108,9 +111,7 @@ theorem ringHomEquivProd_change_section
     ringHomEquivProd j' hj' σ = ((ringHomEquivProd j hj σ).1,
       (h (σ.comp (algebraMap K L)))⁻¹ * (ringHomEquivProd j hj σ).2) := by
   rw [← Equiv.eq_symm_apply, ringHomEquivProd_symm_apply, ringHomEquivProd_apply_fst, he]
-  let τ := σ.comp (algebraMap K L)
-  change σ = (j τ).comp ↑(h τ * ((h τ)⁻¹ * (ringHomEquivProd j hj σ).2))
-  rw [mul_inv_cancel_left]
+  rw [RingHom.comp_assoc, ← aut_mul_toRingHom, mul_inv_cancel_left]
   exact (comp_ringHomEquivProd_apply_snd j hj σ).symm
 
 end Normal

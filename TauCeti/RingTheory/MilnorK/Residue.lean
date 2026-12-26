@@ -10,6 +10,9 @@ public import TauCeti.RingTheory.MilnorK.SerreAlgebra
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Ring.Units
+-- Proof-only: the tame symbol as a homomorphism on `K₂ᴹ`.
+import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 /-!
 # Serre's map, residues and specializations of Milnor K-theory
@@ -68,6 +71,10 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   residue is the order, in degree two the tame symbol.
 * `Valuation.milnorResidue_degreeTwoEquiv_symm`: under Matsumoto's presentation the residue on
   `K_2ᴹ(F)` is the homomorphism `Valuation.tameSymbolHom`.
+* `Valuation.ofUnit_mul_ofUnit_ne_zero_of_tameSymbol_ne_one`: a symbol whose tame symbol is not one
+  is nonzero.
+* `Valuation.ofUnit_neg_one_mul_ofUnit_ne_zero`: `{-1, f} ≠ 0` for `f` of odd order when the
+  residue characteristic is not `2`.
 * `Valuation.milnorSpecialization_mem_degree`, `Valuation.milnorResidue_mem_degree`: `λ_t`
   preserves degrees and `∂_v` lowers them by one.
 * `Valuation.milnorSpecialization_surjOn_degree`, `Valuation.milnorResidue_surjOn_degree`: both maps
@@ -303,6 +310,25 @@ theorem milnorResidue_degreeTwoEquiv_symm (x : SymbolGroup F) :
   induction x using SymbolGroup.induction_on with
   | symbol f g => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- **A symbol whose tame symbol is not one is nonzero** in `K_2ᴹ(F)`. -/
+theorem ofUnit_mul_ofUnit_ne_zero_of_tameSymbol_ne_one {f g : Fˣ} (h : v.tameSymbol f g ≠ 1) :
+    ofUnit f * ofUnit g ≠ 0 := fun h0 ↦ h <| by
+  have hs : SymbolGroup.symbol f g = 0 := (degreeTwoEquiv F).symm.injective <| Subtype.ext <| by
+    rw [coe_degreeTwoEquiv_symm_symbol, h0, map_zero, ZeroMemClass.coe_zero]
+  rw [← ofMul_eq_zero, ← v.tameSymbolHom_symbol, hs, map_zero]
+
+/-- **`{-1, f} ≠ 0` for `f` of odd order** when the residue characteristic is not `2`. -/
+theorem ofUnit_neg_one_mul_ofUnit_ne_zero (h2 : v 2 = 1) {f : Fˣ} (hf : Odd (v.ord (f : F))) :
+    ofUnit (-1) * ofUnit f ≠ 0 := by
+  refine v.ofUnit_mul_ofUnit_ne_zero_of_tameSymbol_ne_one fun h ↦ ?_
+  -- the tame symbol is `(-1) ^ ord_v f = -1`, which is not one since `2` is a unit at `v`
+  rw [tameSymbol_neg_one_left, hf.neg_one_zpow] at h
+  have hk : (2 : IsLocalRing.ResidueField v.valuationSubring) ≠ 0 := by
+    rw [← map_ofNat (IsLocalRing.residue _) 2, IsLocalRing.residue_ne_zero_iff_isUnit,
+      (Valuation.valuationSubring.integers v).isUnit_iff_valuation_eq_one]
+    exact_mod_cast h2
+  exact neg_one_ne_one_of_two_ne_zero hk (by simpa using congrArg Units.val h)
 
 /-- The residue of a symbol of units of the valuation ring vanishes: `∂_v{u₁, …, uₙ} = 0`. -/
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}

@@ -21,7 +21,8 @@ of the tilde adjunction.
 Importing `TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian` additionally supplies
 the abelian structure and exact inclusion into all sheaves of modules via generic object-property
 instances. It combines its kernel closure on locally Noetherian schemes with zero and product
-closure from `Modules.Biprod` and cokernel closure from `Modules.Restriction.FinitePresentation`.
+closure from `Modules.Biprod` and cokernel closure from
+`TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation`.
 These abelian and exactness instances are not imported by this file.
 
 The construction follows Mathlib's `AlgebraicGeometry.tildeEquiv` and uses the finite-presentation

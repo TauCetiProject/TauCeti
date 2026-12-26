@@ -10,6 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Signed
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 import TauCeti.Analysis.MvPolynomial.RealStable
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
@@ -92,10 +93,7 @@ theorem splits_sum_prod_charpoly_signedAdjMatrix (p : G.edgeSet → ℝ)
   simp only [equiv, Equiv.coe_fn_mk]
   congr 1
   · congr 1
-    rw [← prod_mul_prod_compl S]
-    congr 1 <;> refine prod_congr rfl fun e he ↦ ?_
-    · rw [ite_eq_left ((htoSigning S e).2 he)]
-    · rw [ite_eq_right (by rwa [htoSigning, ← mem_compl])]
+    simp only [prod_mul_prod_compl_eq_prod_ite, htoSigning]
   · rw [← charpoly_map]
     congr 1
     -- The update `-Deg + Σₑ rₑ rₑᵀ` is `-A_s`.

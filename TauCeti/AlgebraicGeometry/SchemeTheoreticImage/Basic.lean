@@ -34,6 +34,8 @@ factorization is surjective on points.
   image of `f` by `g` has the same kernel as `f ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`: the scheme-theoretic
   image of `f` lies in every closed subscheme through which `f` factors.
+* `AlgebraicGeometry.Scheme.Hom.imageIsoOfIsClosedImmersion`: a closed immersion `i` identifies
+  the scheme-theoretic images of `f` and `g` when `f ≫ i` and `g` have the same kernel.
 * `AlgebraicGeometry.Scheme.Hom.imageCompIso`: a closed immersion `i` carries the
   scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
@@ -113,29 +115,56 @@ theorem exists_isClosedImmersion_comp_eq_imageι {C : Scheme.{u}} (i : C ⟶ Y)
     infer_instance
   exact ⟨_, .of_comp_isClosedImmersion _ i, hj⟩
 
-section imageCompIso
+section ClosedImmersion
 
-variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i] (g : X ⟶ Z) (h : f ≫ i = g)
+variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i]
 
-/-- A closed immersion `i` carries the scheme-theoretic image of `f` isomorphically onto the
-scheme-theoretic image of `g = f ≫ i`. The composite is an explicit argument `g`, so that the
-isomorphism can be stated for any morphism known to equal `f ≫ i`. -/
-noncomputable def imageCompIso : f.image ≅ g.image :=
+section
+
+variable {X' : Scheme.{u}} {g : X' ⟶ Z} (h : (f ≫ i).ker = g.ker)
+
+/-- A closed immersion `i` identifies the scheme-theoretic images of `f` and `g` when
+`f ≫ i` and `g` have the same kernel, even if their sources differ. -/
+noncomputable def imageIsoOfIsClosedImmersion : f.image ≅ g.image :=
   have hker : g.imageι.ker = (f.imageι ≫ i).ker := by
     rw [ker_imageι_comp, h, Scheme.IdealSheafData.ker_subschemeι]
   have := IsClosedImmersion.isIso_lift _ _ hker
   asIso (IsClosedImmersion.lift _ _ hker.le)
 
+/-- The image comparison is induced by the ambient closed immersion. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfIsClosedImmersion_hom_imageι :
+    (f.imageIsoOfIsClosedImmersion i h).hom ≫ g.imageι = f.imageι ≫ i :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- The inverse comparison recovers the inclusion of the image in the larger scheme. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfIsClosedImmersion_inv_imageι_comp :
+    (f.imageIsoOfIsClosedImmersion i h).inv ≫ f.imageι ≫ i = g.imageι := by
+  rw [Iso.inv_comp_eq, imageIsoOfIsClosedImmersion_hom_imageι]
+
+end
+
+variable (g : X ⟶ Z) (h : f ≫ i = g)
+
+/-- A closed immersion `i` carries the scheme-theoretic image of `f` isomorphically onto the
+scheme-theoretic image of `g = f ≫ i`. The composite is an explicit argument `g`, so that the
+isomorphism can be stated for any morphism known to equal `f ≫ i`. This is the case of
+`imageIsoOfIsClosedImmersion` in which the sources agree, so that the isomorphism is also compatible
+with the factorizations through the images. -/
+noncomputable def imageCompIso : f.image ≅ g.image :=
+  f.imageIsoOfIsClosedImmersion i (congrArg Hom.ker h)
+
 /-- The isomorphism `f.image ≅ g.image` is the restriction of the closed immersion `i`. -/
 @[reassoc (attr := simp)]
 theorem imageCompIso_hom_imageι : (f.imageCompIso i g h).hom ≫ g.imageι = f.imageι ≫ i :=
-  IsClosedImmersion.lift_fac _ _ _
+  f.imageIsoOfIsClosedImmersion_hom_imageι i _
 
 /-- The inverse of `f.image ≅ g.image` followed by the inclusion of `f.image` and by `i` is the
 inclusion of `g.image`. -/
 @[reassoc (attr := simp)]
-theorem imageCompIso_inv_imageι_comp : (f.imageCompIso i g h).inv ≫ f.imageι ≫ i = g.imageι := by
-  rw [Iso.inv_comp_eq, imageCompIso_hom_imageι]
+theorem imageCompIso_inv_imageι_comp : (f.imageCompIso i g h).inv ≫ f.imageι ≫ i = g.imageι :=
+  f.imageIsoOfIsClosedImmersion_inv_imageι_comp i _
 
 /-- The isomorphism `f.image ≅ g.image` is compatible with the factorizations through the
 images. -/
@@ -150,7 +179,7 @@ images. -/
 theorem toImage_imageCompIso_inv : g.toImage ≫ (f.imageCompIso i g h).inv = f.toImage := by
   rw [Iso.comp_inv_eq, toImage_imageCompIso_hom]
 
-end imageCompIso
+end ClosedImmersion
 
 /-- The factorization through the scheme-theoretic image is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_toImage : IsSchemeTheoreticallyDominant f.toImage := by
