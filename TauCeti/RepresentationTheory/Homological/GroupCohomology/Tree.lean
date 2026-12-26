@@ -48,11 +48,14 @@ those of HNN extensions, are not covered by this formulation.
 For a segment as quotient, with two vertex orbits represented by the endpoints of one edge `e`,
 this is the Lyndon sequence
 `⋯ → Hⁿ(G, M) → Hⁿ(G_{s e}, M) × Hⁿ(G_{t e}, M) → Hⁿ(G_e, M) → Hⁿ⁺¹(G, M) → ⋯`
-of the amalgam `G_{s e} ∗_{G_e} G_{t e}` (compare `TauCeti.GTree.amalgamEquiv`). A related
-result in low degree is `TauCeti.groupCohomology.exact_pushoutIδ_pushoutIRes₁`, exactness at
-`H¹` of the low-degree sequence of an amalgam presented by `Monoid.PushoutI`; there the quotient is
-the star with a central vertex for the base group joined to one vertex per factor (for two factors,
-the subdivided segment, with a redundant base vertex).
+of the amalgam `G_{s e} ∗_{G_e} G_{t e}` (compare `TauCeti.GTree.amalgamEquiv`). For an amalgam
+given by its two factors, the chain sequence is short exact by
+`TauCeti.graphChainSequence_amalgamEndpoint_shortExact`, and the Lyndon sequence is stated in terms
+of the factors at `Rep.exact_amalgamRes_amalgamDiff`. A related result in low degree is
+`TauCeti.groupCohomology.exact_pushoutIδ_pushoutIRes₁`, exactness at `H¹` of the low-degree sequence
+of an amalgam presented by `Monoid.PushoutI`; there the quotient is the star with a central vertex
+for the base group joined to one vertex per factor (for two factors, the subdivided segment, with a
+redundant base vertex).
 
 ## Main definitions
 
@@ -66,6 +69,7 @@ the subdivided segment, with a redundant base vertex).
 * `Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary`: through Shapiro's lemma,
   precomposition with the boundary induces the difference of restrictions; the constant
   cochains induce restriction (`Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain`).
+* `Rep.treeδ_naturality`: the connecting map is natural in the representation.
 * `Rep.exact_resStabilizers_stabilizerDiff`, `Rep.exact_stabilizerDiff_treeδ` and
   `Rep.exact_treeδ_resStabilizers`: exactness of the Mayer–Vietoris sequence.
 
@@ -153,6 +157,22 @@ theorem _root_.Rep.treeδ_apply (z : ∀ j, groupCohomology (res (stabilizer G (
     M.treeδ n h he z = δ (graphCoefficientSequence_shortExact k h M) n (n + 1) rfl
       ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z) :=
   (rfl)
+
+/-- The connecting map `Rep.treeδ` is natural in the representation. -/
+theorem _root_.Rep.treeδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : ∀ j, groupCohomology (res (stabilizer G (e j)).subtype M) n) :
+    map (MonoidHom.id G) f (n + 1) (M.treeδ n h he z) =
+      M'.treeδ n h he fun j ↦
+        map (MonoidHom.id _) ((resFunctor (stabilizer G (e j)).subtype).map f) n (z j) := by
+  rw [Rep.treeδ_apply, Rep.treeδ_apply]
+  have hδ := _root_.groupCohomology.δ_naturality (graphCoefficientSequence_shortExact k h M)
+    (graphCoefficientSequence_shortExact k h M') (graphCoefficientSequenceMap k s t f) n (n + 1) rfl
+  rw [graphCoefficientSequenceMap_τ₁, graphCoefficientSequenceMap_τ₃] at hδ
+  refine congr(($hδ).hom ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z)).trans
+    (congrArg (δ (graphCoefficientSequence_shortExact k h M') n (n + 1) rfl) ?_)
+  refine (LinearEquiv.eq_symm_apply _).2 (funext fun j ↦ ?_)
+  exact (M.groupCohomologyIhomOfMulActionEquiv_naturality he n f _ j).trans
+    (congrArg _ (congrFun (LinearEquiv.apply_symm_apply _ z) j))
 
 include hv he in
 /-- Through Shapiro's lemma on the vertex and edge orbits, precomposition with the boundary

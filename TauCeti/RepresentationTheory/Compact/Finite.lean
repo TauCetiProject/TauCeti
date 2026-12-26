@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.OrthogonalDecomposition
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Finite groups: normalized Haar, the `L²` pairing, and orthogonality
@@ -189,14 +190,10 @@ evaluating both sides on `Set.univ` computes `c = |G|⁻¹` from the total mass 
 topology nor the Haar property of the counting measure is needed. -/
 theorem eq_smul_count_of_isMulLeftInvariant (μ : Measure G) [μ.IsMulLeftInvariant]
     [IsProbabilityMeasure μ] : μ = (Nat.card G : ℝ≥0∞)⁻¹ • Measure.count := by
-  have hone : ∀ g : G, μ {g} = μ {(1 : G)} := fun g ↦ by
-    have h : (fun x ↦ g * x) ⁻¹' {g} = {(1 : G)} := by
-      ext x
-      simp
-    rw [← measure_preimage_mul μ g {g}, h]
   have hsmul : μ = μ {(1 : G)} • Measure.count := by
     refine Measure.ext_of_singleton fun a ↦ ?_
-    rw [_root_.smul_apply, Measure.count_singleton, smul_eq_mul, mul_one, hone a]
+    rw [_root_.smul_apply, Measure.count_singleton, smul_eq_mul, mul_one,
+      Measure.measure_singleton_eq_of_isMulLeftInvariant μ a]
   have hmass : μ {(1 : G)} * (Nat.card G : ℝ≥0∞) = 1 := by
     have h := congrArg (fun ν : Measure G ↦ ν univ) hsmul
     simpa [Measure.count_univ, ENat.card_eq_coe_natCard] using h.symm
