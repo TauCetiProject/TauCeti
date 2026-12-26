@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Gauge.Translate
 import TauCeti.Analysis.Convex.MongeAmpere.Affine
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
 import TauCeti.Analysis.Convex.Quasiconvex
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
@@ -478,7 +479,10 @@ theorem exists_mongeAmpereMeasure_eq_of_strictConvex_closure (hΩ : IsOpen Ω)
     (ν : Measure E) [IsFiniteMeasure ν] (hν : ν Ωᶜ = 0) (hg : ContinuousOn g (frontier Ω)) :
     ∃ u : E → ℝ, ConvexOn ℝ Ω u ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) ∧
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ν := by
-  obtain ⟨G, hG, hGc, hGg⟩ := exists_convexOn_continuousOn_eqOn_frontier hΩ hb hΩc hΩs hg
+  rw [← hΩc.frontier_closure] at hg
+  obtain ⟨G, hG, hGc, hGg⟩ :=
+    exists_convexOn_continuousOn_eqOn_frontier hb.isCompact_closure hΩs hg
+  rw [hΩc.frontier_closure] at hGg
   obtain ⟨u, hu, huc, huG, huν⟩ := exists_mongeAmpereMeasure_eq_of_convexOn μ hΩ hb ν hν
     (hG.subset subset_closure hΩc) hGc
   exact ⟨u, hu, huc, huG.trans hGg, huν⟩

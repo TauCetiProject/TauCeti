@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.MongeAmpere.Section
 import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -23,7 +24,8 @@ For a reference measure `μ`, a data measure `ν` and boundary data `g`, the sup
 convex subsolutions with boundary values at most `g` is the Perron candidate for the Monge–Ampère
 Dirichlet problem `MA_u = ν` in `Ω`, `u = g` on `frontier Ω`. Let `Ω` be a bounded open convex set
 in positive dimension and let `g` be bounded above on the frontier. The measure `μ` is arbitrary
-in the first three items below, and a Haar measure in the others.
+in the first three items below, finite on compact sets in the fourth, and a Haar measure in the
+last.
 
 * The maximum principle for convex functions (`QuasiconvexOn.le_of_forall_frontier_le`) bounds
   every subsolution by an upper bound of `g`. The envelope is therefore finite and convex on the
@@ -41,7 +43,7 @@ in the first three items below, and a Haar measure in the others.
   then the envelope is itself a subsolution
   (`TauCeti.dirichletSubsolutionEnvelope_mem_dirichletSubsolutions`): by compactness it is a
   uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
-* For strictly convex closure, the envelope for zero measure extends arbitrary continuous
+* On a compact strictly convex set, the envelope for zero measure extends arbitrary continuous
   boundary data. The extension theorem holds in any finite-dimensional real normed space
   (`TauCeti.exists_convexOn_continuousOn_eqOn_frontier`).
 * A solution of the Dirichlet problem, if there is one, is the envelope
@@ -276,6 +278,43 @@ theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩc : Convex ℝ Ω)
     self_mem_nhdsWithin] with x hx hxΩ
   exact hx.trans_le (le_dirichletSubsolutionEnvelope μ ν hb hgb hw hxΩ)
 
+/-- **The envelope is a subsolution.** Let `μ` be finite on compact sets. If the datum `ν` is
+inner regular, for instance finite, the class is nonempty and the envelope is continuous on the
+closure, then the envelope belongs to the subsolution class. -/
+theorem dirichletSubsolutionEnvelope_mem_dirichletSubsolutions [IsFiniteMeasureOnCompacts μ]
+    [ν.InnerRegular] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω)
+    (hg : BddAbove (g '' frontier Ω))
+    (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
+    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) :
+    dirichletSubsolutionEnvelope μ ν g Ω ∈ dirichletSubsolutions μ ν g Ω := by
+  refine (mem_dirichletSubsolutions _ _ _).2
+    ⟨convexOn_dirichletSubsolutionEnvelope μ ν hΩc hb hg, hc,
+      fun z hz => dirichletSubsolutionEnvelope_le μ ν hne fun w hw => hw.2.2.1 z hz, ?_⟩
+  by_cases hμ : μ ≪ (Measure.addHaar : Measure E)
+  swap
+  · -- Every Monge–Ampère measure is zero, hence so is `ν`.
+    obtain ⟨w, hw⟩ := hne
+    simpa only [mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ] using hw.2.2.2
+  choose w hw hlt using fun n : ℕ =>
+    exists_mem_dirichletSubsolutions_forall_sub_lt μ ν hΩ hΩc hb hne hc
+      (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
+  have hlim : TendstoUniformlyOn w (dirichletSubsolutionEnvelope μ ν g Ω) atTop Ω := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
+    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually_lt_const hε] with n hn x hx
+    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2
+      (le_dirichletSubsolutionEnvelope μ ν hb hg (hw n) (subset_closure hx)))]
+    linarith [hlt n x (subset_closure hx)]
+  have hνΩ : ν Ωᶜ = 0 := by
+    refine le_antisymm (((hw 0).2.2.2 _).trans (le_of_eq ?_)) zero_le
+    simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
+      (f := fun x => if x ∈ Ω then (w 0 x : EReal) else ⊤)
+  refine Measure.le_of_forall_isCompact_subset hνΩ fun K hKΩ hK => ?_
+  calc ν K = limsup (fun _ : ℕ => ν K) atTop := limsup_const _ |>.symm
+    _ ≤ _ := limsup_le_limsup (Eventually.of_forall fun n => (hw n).2.2.2 K)
+    _ ≤ _ := limsup_mongeAmpereMeasure_le μ hμ hΩ
+      (Eventually.of_forall fun n => (hw n).1.subset subset_closure hΩc)
+      hlim.tendstoLocallyUniformlyOn hK hKΩ
+
 end Nontrivial
 
 variable [μ.IsAddHaarMeasure]
@@ -308,37 +347,6 @@ theorem dirichletSubsolutions_nonempty_of_le_restrict (hΩ : IsOpen Ω) (hΩc : 
 
 variable [Nontrivial E]
 
-/-- **The envelope is a subsolution.** If the datum `ν` is inner regular, for instance finite, the
-class is nonempty and the envelope is continuous on the closure, then the envelope belongs to the
-subsolution class. -/
-theorem dirichletSubsolutionEnvelope_mem_dirichletSubsolutions [ν.InnerRegular] (hΩ : IsOpen Ω)
-    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
-    (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
-    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) :
-    dirichletSubsolutionEnvelope μ ν g Ω ∈ dirichletSubsolutions μ ν g Ω := by
-  refine (mem_dirichletSubsolutions _ _ _).2
-    ⟨convexOn_dirichletSubsolutionEnvelope μ ν hΩc hb hg, hc,
-      fun z hz => dirichletSubsolutionEnvelope_le μ ν hne fun w hw => hw.2.2.1 z hz, ?_⟩
-  choose w hw hlt using fun n : ℕ =>
-    exists_mem_dirichletSubsolutions_forall_sub_lt μ ν hΩ hΩc hb hne hc
-      (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
-  have hlim : TendstoUniformlyOn w (dirichletSubsolutionEnvelope μ ν g Ω) atTop Ω := by
-    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
-    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually_lt_const hε] with n hn x hx
-    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2
-      (le_dirichletSubsolutionEnvelope μ ν hb hg (hw n) (subset_closure hx)))]
-    linarith [hlt n x (subset_closure hx)]
-  have hνΩ : ν Ωᶜ = 0 := by
-    refine le_antisymm (((hw 0).2.2.2 _).trans (le_of_eq ?_)) zero_le
-    simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
-      (f := fun x => if x ∈ Ω then (w 0 x : EReal) else ⊤)
-  refine Measure.le_of_forall_isCompact_subset hνΩ fun K hKΩ hK => ?_
-  calc ν K = limsup (fun _ : ℕ => ν K) atTop := limsup_const _ |>.symm
-    _ ≤ _ := limsup_le_limsup (Eventually.of_forall fun n => (hw n).2.2.2 K)
-    _ ≤ _ := limsup_mongeAmpereMeasure_le μ .rfl hΩ
-      (Eventually.of_forall fun n => (hw n).1.subset subset_closure hΩc)
-      hlim.tendstoLocallyUniformlyOn hK hKΩ
-
 /-- **The envelope is the solution.** Let `Ω` be a bounded open set. If `u` is convex on `Ω` and
 continuous on the closure, with boundary values `g` and Monge–Ampère measure `ν`, then the envelope
 for the data `ν` and `g` equals `u` on the closure: by comparison `u` is the largest subsolution. -/
@@ -361,55 +369,62 @@ theorem eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq (hΩ 
       (hw.1.subset subset_closure hu.1) huc hw.2.1 (hν.trans_le hw.2.2.2) hfr hxΩ
   · exact hfr x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
 
-omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] [Nontrivial E] in
+omit [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
 /-- The convex extension of boundary data in an inner product space: the envelope of the convex
 functions with boundary values at most `g`. -/
-private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace (hΩ : IsOpen Ω)
-    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
-    (hg : ContinuousOn g (frontier Ω)) :
-    ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
-      EqOn G g (frontier Ω) := by
+private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace {K : Set E}
+    (hK : IsCompact K) (hKs : StrictConvex ℝ K) (hg : ContinuousOn g (frontier K)) :
+    ∃ G : E → ℝ, ConvexOn ℝ K G ∧ ContinuousOn G K ∧ EqOn G g (frontier K) := by
   classical
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨fun _ => g 0, convexOn_const _ hΩc.closure, continuousOn_const,
-      fun z _ => congrArg g (Subsingleton.elim 0 z)⟩
+  rcases K.subsingleton_or_nontrivial with hKn | hKn
+  · rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+    · exact ⟨0, convexOn_const _ convex_empty, continuousOn_empty _, by simp⟩
+    · exact ⟨fun _ => g a, convexOn_const _ hKs.convex, continuousOn_const,
+        fun z hz => congrArg g (hKn ha (hK.isClosed.frontier_subset hz))⟩
+  have := nontrivial_of_nontrivial hKn
+  obtain ⟨x₁, hx₁, x₂, hx₂, hne⟩ := hKn
+  have hcl : closure (interior K) = K := by
+    rw [hKs.convex.closure_interior_eq_closure_of_nonempty_interior
+      ⟨_, hKs hx₁ hx₂ hne one_half_pos one_half_pos (add_halves 1)⟩, hK.isClosed.closure_eq]
+  have hfr : frontier (interior K) = frontier K := by
+    rw [← hKs.convex.interior.frontier_closure, hcl]
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
-  have hgb : BddAbove (g '' frontier Ω) := hb.isCompact_frontier.bddAbove_image hg
-  have h (z : E) (hz : z ∈ frontier Ω) (c : ℝ) (hc : c < g z) :
-      ∃ w ∈ dirichletSubsolutions Measure.addHaar 0 g Ω, c < w z := by
-    obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex_closure hΩ hb hΩc hΩs
-      hg.lowerSemicontinuousOn hz hc
+  have hc := hKs.convex.interior
+  have hb := hK.isBounded.subset interior_subset
+  rw [← hfr] at hg
+  have h (z : E) (hz : z ∈ frontier (interior K)) (c : ℝ) (hcz : c < g z) :
+      ∃ w ∈ dirichletSubsolutions Measure.addHaar 0 g (interior K), c < w z := by
+    obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex hK hKs
+      (hfr ▸ hg.lowerSemicontinuousOn) (hfr ▸ hz) hcz
     exact ⟨fun y => f y + b, (mem_dirichletSubsolutions _ _ _).2
-      ⟨(f.toLinearMap.convexOn hΩc.closure).add_const b, by fun_prop, hf, Measure.zero_le _⟩, hcf⟩
-  exact ⟨dirichletSubsolutionEnvelope Measure.addHaar 0 g Ω,
-    convexOn_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩc hb hgb,
-    continuousOn_closure_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩc hb hg h,
-    eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 h⟩
+      ⟨(f.toLinearMap.convexOn hc.closure).add_const b, by fun_prop, hfr ▸ hf,
+        Measure.zero_le _⟩, hcf⟩
+  refine ⟨dirichletSubsolutionEnvelope Measure.addHaar 0 g (interior K), ?_, ?_,
+    hfr ▸ eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 h⟩
+  · simpa only [hcl] using convexOn_dirichletSubsolutionEnvelope Measure.addHaar 0 hc hb
+      (hb.isCompact_frontier.bddAbove_image hg)
+  · simpa only [hcl] using
+      continuousOn_closure_dirichletSubsolutionEnvelope Measure.addHaar 0 hc hb hg h
 
-/-- **Convex extension of boundary data.** On a bounded open convex subset of a finite-dimensional
-real normed space with strictly convex closure, every function continuous on the frontier extends to
-a function convex and continuous on the closure (Hartenstine 2006, proof of Theorem 2.1; Gutiérrez,
+/-- **Convex extension of boundary data.** On a compact strictly convex subset of a
+finite-dimensional real normed space, every function continuous on the frontier extends to a
+function convex and continuous on the whole set (Hartenstine 2006, proof of Theorem 2.1; Gutiérrez,
 Theorem 1.6.2). -/
 theorem exists_convexOn_continuousOn_eqOn_frontier {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {Ω : Set E} {g : E → ℝ} (hΩ : IsOpen Ω)
-    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
-    (hg : ContinuousOn g (frontier Ω)) :
-    ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
-      EqOn G g (frontier Ω) := by
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} {g : E → ℝ} (hK : IsCompact K)
+    (hKs : StrictConvex ℝ K) (hg : ContinuousOn g (frontier K)) :
+    ∃ G : E → ℝ, ConvexOn ℝ K G ∧ ContinuousOn G K ∧ EqOn G g (frontier K) := by
   -- Transport the data to a Euclidean space of the same dimension.
   let e : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃L[ℝ] E := toEuclidean.symm
-  have hcl : e ⁻¹' closure Ω = closure (e ⁻¹' Ω) := e.preimage_closure Ω
-  have hfr : e ⁻¹' frontier Ω = frontier (e ⁻¹' Ω) := e.toHomeomorph.preimage_frontier Ω
+  have hfr : e ⁻¹' frontier K = frontier (e ⁻¹' K) := e.toHomeomorph.preimage_frontier K
   obtain ⟨G, hG, hGc, hGg⟩ := exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace
-    (Ω := e ⁻¹' Ω) (g := g ∘ e) (hΩ.preimage e.continuous)
-    (e.antilipschitzWith.isBounded_preimage hb) (hΩc.linear_preimage e.toLinearMap)
-    (hcl ▸ hΩs.linear_preimage e.toLinearMap e.continuous e.injective)
+    (K := e ⁻¹' K) (g := g ∘ e) (e.toHomeomorph.isCompact_preimage.2 hK)
+    (hKs.linear_preimage e.toLinearMap e.continuous e.injective)
     (hfr ▸ hg.comp e.continuous.continuousOn (mapsTo_preimage e _))
-  rw [← hcl] at hG hGc
   rw [← hfr] at hGg
   have hmaps {s : Set E} : MapsTo e.symm s (e ⁻¹' s) := fun x hx => by simpa using hx
-  refine ⟨G ∘ e.symm, (hG.comp_linearMap e.symm.toLinearMap).subset hmaps hΩc.closure,
+  refine ⟨G ∘ e.symm, (hG.comp_linearMap e.symm.toLinearMap).subset hmaps hKs.convex,
     hGc.comp e.symm.continuous.continuousOn hmaps, fun x hx => ?_⟩
   simpa using hGg (hmaps hx)
 
