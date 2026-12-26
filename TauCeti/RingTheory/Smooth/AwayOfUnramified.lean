@@ -86,7 +86,7 @@ theorem exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*} {d : ℕ
     ((algebraMap (MvPolynomial (Fin d) R) V).comp MvPolynomial.C)
   have : FaithfulSMul (MvPolynomial (Fin d) R) V :=
     (faithfulSMul_iff_algebraMap_injective _ V).2 h_inj
-  obtain ⟨g, g_unit, g_etale⟩ := exists_etale_away_of_faithfulSMul (V := V) C π hπ
+  obtain ⟨g, g_unit, g_etale⟩ := exists_etale_away_of_isTorsionFree (V := V) C π hπ
   rw [Etale.iff_isStandardSmoothOfRelativeDimension_zero] at g_etale
   refine ⟨g, g_unit, ?_⟩
   simpa using IsStandardSmoothOfRelativeDimension.trans d 0 R (MvPolynomial (Fin d) R) (Away g)
