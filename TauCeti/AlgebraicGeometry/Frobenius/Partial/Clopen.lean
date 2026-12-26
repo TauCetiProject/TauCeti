@@ -32,8 +32,6 @@ to each other on points: their composite is the `q`-power Frobenius of `P`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.partialFrobenius_flip_preimage_eq_self_iff`: the two partial Frobenius
-  maps have the same stable sets of points.
 * `AlgebraicGeometry.Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff`: for connected `Y`,
   the stable open and closed subsets of `X ×_k Y` are the preimages of those of `X`.
 * `AlgebraicGeometry.Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self`: for connected
@@ -57,23 +55,6 @@ namespace AlgebraicGeometry.Scheme
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y : Scheme.{u}}
   {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of k)}
   (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card k = p ^ a)
-
-/-- The two partial Frobenius maps are inverse to each other on points. -/
-theorem partialFrobenius_flip_apply_partialFrobenius_apply (x : P) :
-    partialFrobenius h.flip ha (partialFrobenius h ha x) = x := by
-  rw [← Hom.comp_apply, partialFrobenius_comp_partialFrobenius_flip, qPowerFrobenius_eq_iterated,
-    iterateFrobenius_apply]
-
-/-- A set of points is stable under one partial Frobenius if and only if it is stable under the
-other. -/
-theorem partialFrobenius_flip_preimage_eq_self_iff {W : Set P} :
-    partialFrobenius h.flip ha ⁻¹' W = W ↔ partialFrobenius h ha ⁻¹' W = W := by
-  have hl : Function.LeftInverse (partialFrobenius h.flip ha) (partialFrobenius h ha) :=
-    partialFrobenius_flip_apply_partialFrobenius_apply h ha
-  have hr : Function.LeftInverse (partialFrobenius h ha) (partialFrobenius h.flip ha) :=
-    partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha
-  exact ⟨fun hW ↦ (congrArg _ hW).symm.trans (hl.preimage_preimage W),
-    fun hW ↦ (congrArg _ hW).symm.trans (hr.preimage_preimage W)⟩
 
 section Spec
 
