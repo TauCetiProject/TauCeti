@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Generation.LimitSemigroup
 public import TauCeti.Analysis.Semigroups.Generation.Yosida.Generator
 public import TauCeti.Analysis.Semigroups.Dissipative.Duality
+public import TauCeti.Analysis.Semigroups.Dissipative.Closure
 
 /-!
 # The Lumer--Phillips generation theorem
@@ -23,12 +24,19 @@ the compact-time convergence defining `yosidaLimitSemigroup`, convergence of `A_
 `A x` on the dense domain, the contraction bound on the approximating semigroups, and the shared
 resolvent point `1`. Thus the generator of the limit semigroup is `A`.
 
+The closure of a densely defined dissipative operator also generates a contraction semigroup
+when a positive scalar shift has dense range. This criterion allows the range condition to
+be checked on an initial test domain.
+
 ## Main results
 
 * `TauCeti.Semigroups.IsMDissipative.yosidaLimitSemigroup_generator`: the generator of the
   Yosida limit semigroup of a densely defined m-dissipative `A` is `A`.
 * `TauCeti.Semigroups.IsMDissipative.exists_contractionSemigroup_generator_eq`: the
   **Lumer--Phillips generation theorem**.
+* `TauCeti.Semigroups.IsDissipative.exists_contractionSemigroup_generator_eq_closure_of_denseRange`:
+  the closure of a densely defined dissipative operator with a dense positive-shift range
+  generates a contraction semigroup.
 * `TauCeti.Semigroups.exists_contractionSemigroup_generator_eq_iff`: an operator generates a
   contraction semigroup exactly when it is densely defined and m-dissipative.
 * The duality-set characterization with a nonpositive witness for each `x ∈ D(A)`.
@@ -40,6 +48,8 @@ resolvent point `1`. Thus the generator of the limit semigroup is `A`.
   Theorem II.3.15.
 * A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
   Chapter 1, Theorem 4.3.
+* S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*,
+  Chapter 1, Theorem 2.12.
 -/
 
 public section
@@ -92,6 +102,17 @@ theorem exists_contractionSemigroup_generator_eq (hA : IsMDissipative A)
   ⟨hA.yosidaLimitSemigroup hdense, hA.yosidaLimitSemigroup_generator hdense⟩
 
 end IsMDissipative
+
+/-- **Generation from a dense resolvent range.** The closure of a densely defined dissipative
+operator generates a contraction semigroup if a shift at one positive scalar has dense range. -/
+theorem IsDissipative.exists_contractionSemigroup_generator_eq_closure_of_denseRange
+    {A : X →ₗ.[ℝ] X} (hA : IsDissipative A) (hdense : Dense (A.domain : Set X))
+    {lambda : ℝ} (hlambda : 0 < lambda)
+    (hrange : DenseRange fun x : A.domain => lambda • (x : X) - A x) :
+    ∃ S : ContractionSemigroup X, S.toStronglyContinuousSemigroup.generator = A.closure :=
+  IsMDissipative.exists_contractionSemigroup_generator_eq
+    (hA.isMDissipative_closure_of_denseRange (hA.isClosable hdense) hlambda hrange)
+    (hdense.mono A.le_closure.1)
 
 /-- **Lumer--Phillips as a characterization.** An unbounded operator on a real Banach space is
 the generator of a strongly continuous contraction semigroup if and only if it is densely
