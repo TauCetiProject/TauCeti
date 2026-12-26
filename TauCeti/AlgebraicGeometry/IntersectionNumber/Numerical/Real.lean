@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.BaseChange
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.LinearAlgebra.Multilinear.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.Finsupp
 
@@ -30,25 +29,27 @@ of the `ωᵢ`, and so depends only on these classes. It is an expansion over al
 only the diagonal ones: if `(a²) = (b²) = 0` and `(a · b) = 1` on a surface, then `[a] + [b]` has
 self-intersection `2`.
 
-Both are symmetric, invariant under extension of the ground field, satisfy the projection formula
-for finite flat morphisms, and on a curve they are the real-linear extension of the degree.
+Both are symmetric, invariant under extension of the ground field, and satisfy the projection
+formula for finite flat morphisms. On a curve the form on formal combinations is the real-linear
+extension of the degree.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm`: the form on formal
-  combinations, with the formula `formalEulerIntersectionForm_apply`.
+  combinations, with the formula `formalEulerIntersectionForm_apply` and the self-intersection
+  `formalEulerIntersectionForm_single_add_single` of a combination of two classes.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm`: the form on
   `Pic(X) ⊗ ℝ`, with its value `realEulerIntersectionForm_tmul` at pure tensors.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_formalToRealPicard`: the
   comparison of the two, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm_congr`: the form on formal
   combinations depends only on the real classes.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_baseChange_pullback`:
+* `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_of_isPullback`:
   extension of the ground field.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_eq_finrank_mul`: the
   projection formula for finite flat morphisms.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm_mapDomain_pullback_unique`:
-  the form with one argument on a curve is the degree.
+* `formalEulerIntersectionForm_mapDomain_pullback_eq_formalIntersectionNumber`: the form with one
+  argument on a curve is the degree.
 
 ## References
 
@@ -106,12 +107,47 @@ theorem formalEulerIntersectionForm_eq_zero_of_lt [IsProper (X ↘ Spec (.of k))
   classical
   simp [formalEulerIntersectionForm_apply, eulerIntersectionNumber_eq_zero_of_lt k hX]
 
-/-- **Degrees on curves.** Let `i : C ⟶ X` be a morphism from a scheme over `k` which is separated
+/-- The self-intersection of `s [a] + t [b]` is `s² (a²) + 2 s t (a · b) + t² (b²)`. -/
+theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) (s t : ℝ) :
+    formalEulerIntersectionForm k (fun _ : Fin 2 ↦ .single a s + .single b t) =
+      s ^ 2 * eulerIntersectionNumber k ![a, a] + 2 * s * t * eulerIntersectionNumber k ![a, b] +
+        t ^ 2 * eulerIntersectionNumber k ![b, b] := by
+  have hba : eulerIntersectionNumber k ![b, a] = eulerIntersectionNumber k ![a, b] := by
+    rw [← eulerIntersectionNumber_comp_equiv k ![a, b] (Equiv.swap 0 1)]
+    congr 1
+    ext i
+    fin_cases i <;> simp
+  have h (c d : LineBundleClass X) (p q : ℝ) :
+      formalEulerIntersectionForm k ![.single c p, .single d q] =
+        p * q * eulerIntersectionNumber k ![c, d] := by
+    have hcd : ![Finsupp.single c p, Finsupp.single d q] =
+        fun i ↦ Finsupp.single (![c, d] i) (![p, q] i) := by
+      ext i : 1
+      fin_cases i <;> rfl
+    rw [hcd, formalEulerIntersectionForm_single]
+    simp
+  have h₀ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![x + y, z] =
+      formalEulerIntersectionForm k ![x, z] + formalEulerIntersectionForm k ![y, z] :=
+    (formalEulerIntersectionForm k).cons_add ![z] x y
+  have h₁ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![z, x + y] =
+      formalEulerIntersectionForm k ![z, x] + formalEulerIntersectionForm k ![z, y] := by
+    have hu (w : LineBundleClass X →₀ ℝ) : Function.update ![z, x] 1 w = ![z, w] := by
+      ext i : 1
+      fin_cases i <;> rfl
+    rw [← hu (x + y), MultilinearMap.map_update_add, hu, hu]
+  have hc : (fun _ : Fin 2 ↦ Finsupp.single a s + .single b t) =
+      ![.single a s + .single b t, .single a s + .single b t] := by
+    ext i : 1
+    fin_cases i <;> rfl
+  rw [hc, h₀, h₁, h₁, h, h, h, h, hba]
+  ring
+
+/-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a scheme over `k` which is separated
 with Noetherian underlying space of dimension at most one, for instance a closed immersion of a
 proper curve. The form with one argument on `C`, at the restriction of a formal combination `ω` on
-`X`, is the degree of `ω` along `i`. -/
-theorem formalEulerIntersectionForm_mapDomain_pullback_unique [Unique ι] {C Z : Scheme.{u}}
-    [C.Over (Spec (.of k))] [C.IsSeparated] [TopologicalSpace.NoetherianSpace C]
+`Z`, is the degree of `ω` along `i`. -/
+theorem formalEulerIntersectionForm_mapDomain_pullback_eq_formalIntersectionNumber [Unique ι]
+    {C Z : Scheme.{u}} [C.Over (Spec (.of k))] [C.IsSeparated] [TopologicalSpace.NoetherianSpace C]
     (hC : topologicalKrullDim C ≤ 1) (i : C ⟶ Z) (ω : ι → LineBundleClass Z →₀ ℝ) :
     formalEulerIntersectionForm k (fun j ↦ (ω j).mapDomain (pullback i)) =
       formalIntersectionNumber k i (ω default) := by
@@ -119,17 +155,10 @@ theorem formalEulerIntersectionForm_mapDomain_pullback_unique [Unique ι] {C Z :
   have h : (formalEulerIntersectionForm k).toLinearMap 0 (default : ι) ∘ₗ
       Finsupp.lmapDomain ℝ ℝ (pullback i) = formalIntersectionNumber k i := by
     refine Finsupp.lhom_ext fun a t ↦ ?_
-    have ha : Function.update (0 : ι → LineBundleClass C →₀ ℝ) default (.single (pullback i a) t) =
-        fun _ ↦ .single (pullback i a) t := by
-      ext1 j
-      rw [Subsingleton.elim j default, Function.update_self]
-    simp [ha, eulerIntersectionNumber_eq_eulerDegree k hC, intersectionNumber_def]
-  rw [← h]
-  have hω : Function.update (0 : ι → LineBundleClass C →₀ ℝ) default
-      ((ω default).mapDomain (pullback i)) = fun j ↦ (ω j).mapDomain (pullback i) := by
-    ext1 j
-    rw [Subsingleton.elim j default, Function.update_self]
-  simp [hω]
+    simp [Function.update_eq_const_of_subsingleton, ← Function.const_def,
+      eulerIntersectionNumber_eq_eulerDegree k hC, intersectionNumber_def]
+  rw [← h, show ω = fun _ ↦ ω default from funext fun j ↦ by rw [Subsingleton.elim j default]]
+  simp [Function.update_eq_const_of_subsingleton, ← Function.const_def]
 
 /-! ### Classes in `Pic(X) ⊗ ℝ` -/
 
@@ -250,7 +279,7 @@ include H in
 /-- **Extension of the ground field** preserves the real intersection form. The bound on the
 dimension of `Y` follows from that on `X`, by
 `AlgebraicGeometry.topologicalKrullDim_eq_of_isPullback_Spec_map_of_field`. -/
-theorem realEulerIntersectionForm_baseChange_pullback [IsProper (X ↘ Spec (.of k))]
+theorem realEulerIntersectionForm_pullback_of_isPullback [IsProper (X ↘ Spec (.of k))]
     [IsProper (Y ↘ Spec (.of K))] (hX : topologicalKrullDim X ≤ Fintype.card ι)
     (hY : topologicalKrullDim Y ≤ Fintype.card ι)
     (x : ι → ℝ ⊗[ℤ] Additive (LineBundleClass X)) :

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Multilinear.Basic
 
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.LinearAlgebra.Multilinear.Basis
-import Mathlib.LinearAlgebra.PiTensorProduct.Finsupp
+import Mathlib.LinearAlgebra.Multilinear.DFinsupp
 
 /-!
 # Multilinear combinations
@@ -43,22 +43,26 @@ open scoped Classical in
 /-- The multilinear extension of a function `v` of tuples of indices to finitely supported
 functions: `(ω i)_i ↦ ∑ a, (∏ i, ω i (a i)) • v a`. -/
 def multilinearCombination (v : (∀ i, κ i) → N) : (Π i, κ i →₀ R) →ₘₗ[R] N :=
-  (linearCombination R v ∘ₗ PiTensorProduct.ofFinsuppEquiv'.toLinearMap).compMultilinearMap
-    (PiTensorProduct.tprod R)
+  (MultilinearMap.fromDFinsuppEquiv κ (RingHom.id R) fun a ↦
+    MultilinearMap.mkPiRing R ι (v a)).compLinearMap fun _ ↦ (finsuppLequivDFinsupp R).toLinearMap
 
 /-- The value of a multilinear combination at functions supported at one index each. -/
 @[simp]
 theorem multilinearCombination_single (v : (∀ i, κ i) → N) (a : ∀ i, κ i) (t : ι → R) :
     multilinearCombination R v (fun i ↦ single (a i) (t i)) = (∏ i, t i) • v a := by
+  classical
   simp [multilinearCombination]
 
 /-- A multilinear combination as a sum over the product of the supports. -/
 theorem multilinearCombination_apply [DecidableEq ι] (v : (∀ i, κ i) → N) (ω : ∀ i, κ i →₀ R) :
     multilinearCombination R v ω =
       ∑ a ∈ Fintype.piFinset fun i ↦ (ω i).support, (∏ i, ω i (a i)) • v a := by
-  have h (i : ι) : ω i = ∑ a ∈ (ω i).support, single a (ω i a) := (sum_single (ω i)).symm
-  conv_lhs => rw [funext h, MultilinearMap.map_sum_finset]
-  exact Finset.sum_congr rfl fun a _ ↦ multilinearCombination_single R v a _
+  classical
+  simp only [multilinearCombination, MultilinearMap.compLinearMap_apply,
+    MultilinearMap.fromDFinsuppEquiv_apply]
+  refine Finset.sum_congr ?_ fun a _ ↦ by simp
+  ext a
+  simp
 
 omit [Fintype ι] in
 variable {R} in
