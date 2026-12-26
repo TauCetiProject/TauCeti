@@ -371,13 +371,7 @@ private noncomputable def evalOne : res φ₁.range.subtype (res φ₂ (coindCom
 /-- Restriction of functions along `φ₂`, `Res_B Coind_A^C ⟶ Coind_A^B`. -/
 private noncomputable def restrictCoind : res φ₂ (coindComp φ₁ φ₂ M) ⟶
     coind φ₁.range.subtype (res φ₁.range.subtype (res φ₂ M)) :=
-  (resCoindAdjunction k φ₁.range.subtype).homEquiv _ _ (evalOne φ₁ φ₂ M)
-
-private theorem res_map_restrictCoind_comp_counit :
-    (resFunctor φ₁.range.subtype).map (restrictCoind φ₁ φ₂ M) ≫
-      (resCoindAdjunction k φ₁.range.subtype).counit.app _ = evalOne φ₁ φ₂ M :=
-  ((resCoindAdjunction k φ₁.range.subtype).homEquiv_counit _ _ _).symm.trans
-    (Equiv.symm_apply_apply _ _)
+  resCoindToHom φ₁.range.subtype _ _ (evalOne φ₁ φ₂ M)
 
 private theorem evalOne_hom_apply (f : coindComp φ₁ φ₂ M) :
     (evalOne φ₁ φ₂ M).hom f = f.val 1 :=
@@ -385,16 +379,9 @@ private theorem evalOne_hom_apply (f : coindComp φ₁ φ₂ M) :
 
 private theorem restrictCoind_hom_apply_coe (f : coindComp φ₁ φ₂ M) (b : B) :
     ((restrictCoind φ₁ φ₂ M).hom f).val b = f.val (φ₂ b) := by
-  have h := congrArg
-    (fun g : res φ₁.range.subtype (res φ₂ (coindComp φ₁ φ₂ M)) ⟶
-        res φ₁.range.subtype (res φ₂ M) =>
-      g.hom ((res φ₂ (coindComp φ₁ φ₂ M)).ρ b f))
-    (res_map_restrictCoind_comp_counit φ₁ φ₂ M)
-  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply,
-    hom_comm_apply, Rep.resCoindAdjunction_counit_app_hom_apply,
-    evalOne_hom_apply] at h
-  simpa only [res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply, Rep.of_ρ,
-    Representation.coe_coind_apply, one_mul] using h
+  rw [restrictCoind, resCoindToHom_hom_apply_coe, evalOne_hom_apply]
+  simp only [res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply, Representation.coe_coind_apply,
+    one_mul]
 
 open scoped Classical in
 /-- The trace of `φ₁.range` after `restrictCoind`, a `B`-equivariant map
@@ -422,30 +409,15 @@ private theorem traceRestrictRange_hom_apply [φ₁.range.FiniteIndex]
 /-- The `C`-equivariant map `Coind_A^C ⟶ Coind_B^C` adjoint to `traceRestrictRange`. -/
 private noncomputable def coindTrace [φ₁.range.FiniteIndex] :
     coindComp φ₁ φ₂ M ⟶ coind φ₂.range.subtype (res φ₂.range.subtype M) :=
-  (resCoindAdjunction k φ₂.range.subtype).homEquiv _ _ (traceRestrictRange φ₁ φ₂ M)
-
-private theorem res_map_coindTrace_comp_counit [φ₁.range.FiniteIndex] :
-    (resFunctor φ₂.range.subtype).map (coindTrace φ₁ φ₂ M) ≫
-      (resCoindAdjunction k φ₂.range.subtype).counit.app _ = traceRestrictRange φ₁ φ₂ M :=
-  ((resCoindAdjunction k φ₂.range.subtype).homEquiv_counit _ _ _).symm.trans
-    (Equiv.symm_apply_apply _ _)
+  resCoindToHom φ₂.range.subtype _ _ (traceRestrictRange φ₁ φ₂ M)
 
 open scoped Classical in
 private theorem coindTrace_hom_apply_coe [φ₁.range.FiniteIndex] (f : coindComp φ₁ φ₂ M)
     (c : C) : ((coindTrace φ₁ φ₂ M).hom f).val c =
       ∑ q : Quotient (QuotientGroup.rightRel φ₁.range), M.ρ (φ₂ q.out)⁻¹ (f.val (φ₂ q.out * c))
           := by
-  have h := congrArg
-    (fun g : res φ₂.range.subtype (coindComp φ₁ φ₂ M) ⟶
-        res φ₂.range.subtype M => g.hom ((coindComp φ₁ φ₂ M).ρ c f))
-    (res_map_coindTrace_comp_counit φ₁ φ₂ M)
-  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply,
-    hom_comm_apply, Rep.resCoindAdjunction_counit_app_hom_apply,
-    traceRestrictRange_hom_apply] at h
-  have h' : ((coindTrace φ₁ φ₂ M).hom f).val c =
-      (traceRestrict φ₁ φ₂ M).hom ((coindComp φ₁ φ₂ M).ρ c f) := by
-    simpa only [Rep.of_ρ, Representation.coe_coind_apply, one_mul] using h
-  rw [h', traceRestrict, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+  rw [coindTrace, resCoindToHom_hom_apply_coe, traceRestrictRange_hom_apply, traceRestrict,
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Subgroup.coindResAdjunction_counit_app_hom_apply]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [restrictCoind_hom_apply_coe]
@@ -503,11 +475,8 @@ private theorem coindIso_hom_comp_mapIso_ofInjective {φ₁ : A →* B} {φ₂ :
         (MonoidHom.ofInjective h₁) (LinearEquiv.refl k M)
         (fun _ => LinearMap.ext fun _ => rfl) n).hom =
       map φ₂ (restrictCoind φ₁ φ₂ M) n ≫ (coindIso (res φ₁.range.subtype (res φ₂ M)) n).hom := by
-  -- The right side first: `simp` would put `(resFunctor _).map` into `resMap` form, which
-  -- `res_map_restrictCoind_comp_counit` no longer matches. The left side is cheaper by `simp`.
-  -- `conv_rhs` keeps `rw` from re-checking the left side after every step.
-  conv_rhs => rw [coindIso_hom φ₁.range, ← map_comp, res_map_restrictCoind_comp_counit]
-  simp only [coindIso_hom, mapIso_hom, mapIso_inv, ← map_comp]
+  simp only [coindIso_hom, mapIso_hom, mapIso_inv, ← map_comp, restrictCoind,
+    resMap_resCoindToHom_comp_counit]
   refine map_congr ?_ ?_ n
   · ext a
     exact congrArg φ₂ (MonoidHom.apply_ofInjective_symm h₁ a)
@@ -523,9 +492,8 @@ private theorem map_restrictCoind_comp_map_counit_comp_mapIso {φ₁ : A →* B}
       (mapIso (B := res φ₂ M) (A := res φ₂.range.subtype M) (MonoidHom.ofInjective h₂)
         (LinearEquiv.refl k M) (fun _ => LinearMap.ext fun _ => rfl) n).hom =
       map (MonoidHom.id C) (coindTrace φ₁ φ₂ M) n ≫ (coindIso (res φ₂.range.subtype M) n).hom := by
-  -- The right side first, as in `coindIso_hom_comp_mapIso_ofInjective`.
-  conv_rhs => rw [coindIso_hom φ₂.range, ← map_comp, res_map_coindTrace_comp_counit]
-  simp only [mapIso_hom, ← map_comp]
+  simp only [coindIso_hom, mapIso_hom, ← map_comp, coindTrace,
+    resMap_resCoindToHom_comp_counit φ₂.range.subtype _ _ (traceRestrictRange φ₁ φ₂ M)]
   refine map_congr ?_ ?_ n
   · ext a
     exact MonoidHom.apply_ofInjective_symm h₂ a
@@ -692,22 +660,8 @@ theorem H0Iso_inv_comp_corestriction_comp_H0Iso_hom (M : Rep.{u} k G)
   -- Both maps on invariants are restrictions of their underlying linear maps.
   apply Subtype.ext
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
-  suffices heq : ((coindResAdjunction.{u, u, u} k H).counit.app M).hom f.val =
-      Representation.relNorm M.ρ H x by
-    exact heq.trans (Representation.coe_relNormInvariants (ρ := M.ρ) (H := H) x).symm
-  rw [Subgroup.coindResAdjunction_counit_app_hom_apply, Representation.relNorm_apply]
-  -- The trace uses its fixed finite-index enumeration; the norm keeps the caller's instance.
-  let : Fintype (Quotient (QuotientGroup.rightRel H)) :=
-    @QuotientGroup.fintypeQuotientRightRel G _ H
-      (@Subgroup.fintypeQuotientOfFiniteIndex G _ H _)
-  refine Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel H) _ _
-    fun q => ?_
-  rw [hf, ← hx]
-  apply M.ρ.apply_eq_apply_of_quotientGroup_mk_eq
-    ((Representation.mem_invariants _ _).1 x.property)
-  calc ((q.out⁻¹ : G) : G ⧸ H) =
-      QuotientGroup.quotientRightRelEquivQuotientLeftRel H q :=
-        congrArg (QuotientGroup.quotientRightRelEquivQuotientLeftRel H) q.out_eq
-    _ = _ := ((QuotientGroup.quotientRightRelEquivQuotientLeftRel H q).out_eq').symm
+  exact (Subgroup.coindResAdjunction_counit_app_hom_apply_of_forall_eq.{u, u, u} H
+    fun g ↦ (hf g).trans hx.symm).trans
+      (Representation.coe_relNormInvariants (ρ := M.ρ) (H := H) x).symm
 
 end Rep

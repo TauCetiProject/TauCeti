@@ -9,6 +9,7 @@ public import Mathlib.Topology.UniformSpace.CompactConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -21,7 +22,8 @@ the inclusion of continuous paths with the compact-open topology is a closed emb
 (`TauCeti.Cadlag.isClosed_setOf_continuous`), and continuous paths depending jointly continuously
 on a parameter depend J1-continuously on it (`Continuous.cadlagOfContinuous`). The closed
 embedding lets one transfer convergence in law of continuous processes to the space of càdlàg
-paths.
+paths. Moreover, all paths close to a continuous one oscillate little at small scales on bounded
+intervals (`Continuous.cadlag_exists_eventually_forall_edist_lt`).
 
 For the compact-interval analogue see P. Billingsley, *Convergence of Probability Measures*,
 second edition, §12, p. 124. A related statement for compact intervals is
@@ -97,6 +99,22 @@ theorem _root_.Continuous.cadlag_continuousAt_iff_forall_tendstoLocallyUniformly
       Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f y)) := by
   simp only [← tendsto_iff_tendstoLocallyUniformly hy]
   exact tendsto_nhds_iff_seq_tendsto
+
+/-- **Paths close to a continuous path oscillate little at small scales.** If `y` is continuous,
+then for every horizon `T` and every `ε > 0` there is a `δ > 0` such that all paths `x` in a
+neighbourhood of `y` move by less than `ε` between any two times of `[0, T]` at distance less than
+`δ`. The paths `x` may jump. -/
+theorem _root_.Continuous.cadlag_exists_eventually_forall_edist_lt (hy : Continuous y) (T : ℝ≥0)
+    {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ δ : ℝ≥0, 0 < δ ∧
+      ∀ᶠ x : Cadlag E in 𝓝 y, ∀ s ≤ T, ∀ t ≤ T, dist s t < δ → EDist.edist (x s) (x t) < ε := by
+  have hunif := tendstoLocallyUniformly_iff_forall_isCompact.1
+    ((tendsto_iff_tendstoLocallyUniformly hy).1 tendsto_id) (Icc 0 T) isCompact_Icc
+  obtain ⟨V, hV, hVx⟩ := hunif.exists_eventually_forall_mem_uniformity
+    (isCompact_Icc.uniformContinuousOn_of_continuous hy.continuousOn) (edist_mem_uniformity hε)
+  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
+  lift δ to ℝ≥0 using hδ.le
+  exact ⟨δ, NNReal.coe_pos.1 hδ, hVx.mono fun x hx s hs t ht hst ↦
+    hx s ⟨zero_le, hs⟩ t ⟨zero_le, ht⟩ (hδV hst)⟩
 
 /-- The continuous paths with the compact-open topology form a closed subspace of
 the half-line J1 space. -/

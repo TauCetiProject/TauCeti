@@ -104,6 +104,8 @@ nonzero element of `U(t⁻¹ L[t⁻¹])` never maps into `I₀`
 * `TauCeti.CurrentAlgebra.exists_forall_mul_mem_extensionOrderLeftIdeal`,
   `TauCeti.CurrentAlgebra.exists_forall_mul_mem_orderLeftIdeal`: the right-shift estimates
   `∀ b N, ∃ M, J_M b ⊆ J_N` and `∀ b N, ∃ M, I_M b ⊆ I_N`.
+* `TauCeti.CurrentAlgebra.mul_envelopingι_mem_orderLeftIdeal`: right multiplication by a current
+  without poles preserves every `I_M`.
 * `TauCeti.CurrentAlgebra.extensionOrderLeftIdeal_eq_span_range_ι_sub_algebraMap`: for natural `n`,
   the left ideal `J_n` is the one induced from the trivial character of the Lie subalgebra of the
   currents of order at least `n`.
@@ -383,6 +385,27 @@ theorem exists_forall_mul_mem_orderLeftIdeal_natCast (b : UK) (n : ℕ) :
     ∃ m : ℕ, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a m, x * b ∈ orderLeftIdeal Φ hΦ hΦs a n := by
   obtain ⟨M, hM⟩ := exists_forall_mul_mem_orderLeftIdeal Φ hΦ hΦs a b n
   exact ⟨M.toNat, fun x hx ↦ hM x (orderLeftIdeal_antitone Φ hΦ hΦs a (Int.self_le_toNat M) hx)⟩
+
+/-- **Right multiplication by a current without poles preserves the left ideals `I_M`**, for every
+integer `M`. -/
+theorem mul_envelopingι_mem_orderLeftIdeal {M : ℤ} {x : C} (hx : x ∈ orderSubmodule R L 0) {b : UK}
+    (hb : b ∈ orderLeftIdeal Φ hΦ hΦs a M) :
+    b * envelopingι c a x ∈ orderLeftIdeal Φ hΦ hΦs a M := by
+  rcases lt_or_ge M 0 with hM | hM
+  · -- For `M < 0` the current `x` itself has order at least `M`.
+    exact Ideal.mul_mem_left _ b
+      (envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R L hM.le hx))
+  · suffices h : orderLeftIdeal Φ hΦ hΦs a M ≤ (orderLeftIdeal Φ hΦ hΦs a M).comap
+        (LinearMap.toSpanSingleton UK UK (envelopingι c a x)) from h hb
+    refine orderLeftIdeal_le_iff.mpr fun u hu ↦ ?_
+    -- `ι(u) ι(x) = ι(x) ι(u) + ι(⁅u, x⁆)`, with no central term.
+    have h := envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u x
+    rw [residuePairing_eq_zero_of_mem_orderSubmodule_zero R L Φ
+      (orderSubmodule_antitone R L hM hu) hx, mul_zero, map_zero, add_zero, sub_eq_iff_eq_add] at h
+    rw [Submodule.mem_comap, LinearMap.toSpanSingleton_apply, smul_eq_mul, h]
+    refine add_mem (envelopingι_mem_orderLeftIdeal ?_)
+      (Ideal.mul_mem_left _ _ (envelopingι_mem_orderLeftIdeal hu))
+    simpa using lie_mem_orderSubmodule R L hu hx
 
 /-- **Smoothness for `I_N` is smoothness of the current action.** A module over
 `U(ĝ) / (ι K - a)` is smooth for the family of left ideals `I_N` exactly when every vector is
