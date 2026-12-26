@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Moments of finite sums with a common coefficient law
@@ -22,7 +23,9 @@ supported at one coordinate has the scalar moment times the norm of its vector
 the random norm of its scalar coefficients times the norm of that vector
 (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map and
 replacing the others by zero leaves the random sum over that fiber
-(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). Pushing a real coefficient law into
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). If the scalar moment of some nonzero
+order vanishes, then the random norm of every tuple vanishes at every exponent
+(`MeasureTheory.Measure.lawNorm_eq_zero_of_eLpNorm_eq_zero`). Pushing a real coefficient law into
 `ℂ` leaves the random norm in a complex space unchanged
 (`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
@@ -65,6 +68,15 @@ theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι 
     lawNorm ν s (fun i ↦ if σ i = j then y i else 0) =
       eLpNorm (fun z : ι → 𝕜 ↦ ∑ i with σ i = j, z i • y i) s (Measure.pi fun _ ↦ ν) := by
   simp only [lawNorm_def, Finset.sum_filter, smul_ite_zero]
+
+/-- If the scalar moment of some order `t ≠ 0` vanishes, then the coefficient law is concentrated
+at zero, so every tuple has random norm zero at every exponent `s`. -/
+theorem lawNorm_eq_zero_of_eLpNorm_eq_zero (ht : t ≠ 0) (h : eLpNorm id t ν = 0) (x : ι → E) :
+    lawNorm ν s x = 0 := by
+  rw [lawNorm_def]
+  refine eLpNorm_eq_zero_of_ae_zero ?_
+  filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ (eLpNorm_eq_zero_iff ht).1 h] with z hz
+  simp_all
 
 end
 

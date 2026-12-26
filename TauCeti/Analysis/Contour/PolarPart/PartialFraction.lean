@@ -48,7 +48,10 @@ characterization identifies it with the Schwarz--Christoffel expression
 * `TauCeti.Contour.eqOn_sum_residue_div_sub` -- a function with finitely many at most simple poles
   that tends to `0` at infinity is the sum of its principal parts.
 * `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto` -- the same with prescribed residues, stated
-  through the limits of `(z - s) * f z`.
+  through the limits of `(z - s) * f z`; `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto_of_injective`
+  indexes the poles by an injective family `a i`, and
+  `TauCeti.Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub` recovers the sum of the
+  coefficients as the limit of `z * f z` at infinity.
 * `TauCeti.Contour.eqOn_sum_div_sub_iff` -- the resulting characterization of the functions
   `z ↦ ∑ s ∈ S, c s / (z - s)` off `S`.
 * `TauCeti.Contour.eq_of_eqOn_sum_div_sub` -- two such sums with the same distinct poles that agree
@@ -242,6 +245,36 @@ theorem eqOn_sum_div_sub_of_tendsto {f : ℂ → ℂ} {S : Finset ℂ} {c : ℂ 
     hlim hz]
   refine Finset.sum_congr rfl fun s hs => ?_
   rw [residue_eq_of_tendsto_sub_mul (hmero s hs) (hpole s hs)]
+
+/-- **Partial fractions with prescribed residues, for an injective family of poles.** If `f` is
+holomorphic off the distinct points `a i`, `(z - a i) * f z → c i` as `z → a i` for each `i`, and
+`f` tends to `0` at infinity, then `f z = ∑ i, c i / (z - a i)` for every `z` off the poles. -/
+theorem eqOn_sum_div_sub_of_tendsto_of_injective {ι : Type*} [Fintype ι] {a : ι → ℂ}
+    (ha : Function.Injective a) {c : ι → ℂ} {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f (range a)ᶜ)
+    (hpole : ∀ i, Tendsto (fun z => (z - a i) * f z) (𝓝[≠] a i) (𝓝 (c i)))
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    EqOn f (fun z => ∑ i, c i / (z - a i)) (range a)ᶜ := by
+  classical
+  have hS : (↑(Finset.univ.image a) : Set ℂ) = range a := by simp
+  have h := eqOn_sum_div_sub_of_tendsto (S := Finset.univ.image a) (c := Function.extend a c 0)
+    (hS ▸ hf) (fun s hs => by
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hs
+      simpa [ha.extend_apply] using hpole i) hlim
+  intro z hz
+  rw [h (hS ▸ hz)]
+  dsimp only
+  rw [Finset.sum_image fun i _ j _ hij => ha hij]
+  simp [ha.extend_apply]
+
+/-- If `f` agrees off the poles with the partial-fraction sum `z ↦ ∑ i, c i / (z - a i)`, then
+`z * f z` tends to the sum `∑ i, c i` of the coefficients at infinity. -/
+theorem tendsto_mul_cobounded_of_eqOn_sum_div_sub {ι : Type*} [Fintype ι] {a c : ι → ℂ}
+    {f : ℂ → ℂ} (hf : EqOn f (fun z => ∑ i, c i / (z - a i)) (range a)ᶜ) :
+    Tendsto (fun z => z * f z) (cobounded ℂ) (𝓝 (∑ i, c i)) := by
+  refine (tendsto_mul_sum_div_sub_cobounded (S := Finset.univ) a c).congr' ?_
+  filter_upwards [isBounded_def.mp (finite_range a).isBounded] with z hz
+  rw [hf hz]
 
 /-- **Characterization of partial-fraction sums.** Off a finite set `S`, a function `f` agrees
 with `z ↦ ∑ s ∈ S, c s / (z - s)` if and only if it is holomorphic off `S`, satisfies

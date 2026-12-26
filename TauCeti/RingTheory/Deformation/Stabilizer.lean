@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Deformation.Schur
 
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.RingTheory.Deformation.Complete.StrictClass
 
 /-!
 # Stabilizers of lifts of Schur representations
@@ -51,29 +51,13 @@ theorem mem_stabilizer_iff_of_isSchur (ρ : Lift ρbar A) (hρ : ρbar.IsSchur)
     a ∈ stabilizer (A.strictKernel n) ρ ↔
       ∃ u : (maximalIdeal A.obj.left).principalUnitGroup,
         GeneralLinearGroup.scalar n u.val = a := by
-  rw [mem_stabilizer_iff]
-  constructor
-  · intro ha
-    rcases isEmpty_or_nonempty n with h | h
-    · exact ⟨1, Subsingleton.elim _ _⟩
-    let : IsLocalHom (A.augmentation : A.obj.left →+* k) :=
-      .of_surjective _ A.augmentation_surjective
-    have hs : ρ.toMonoidHom.IsSchur := MonoidHom.IsSchur.of_map
-      (A.augmentation : A.obj.left →+* k) (by rw [ρ.map_augmentation_comp']; exact hρ)
-    have hc (g : G) : Commute (a : GL n A.obj.left) (ρ g) := by
-      have he := DFunLike.congr_fun ha g
-      rw [smul_apply, mul_inv_eq_iff_eq_mul] at he
-      exact he
-    obtain ⟨u, hu⟩ := hs.mem_range_scalar_of_commute hc
-    refine ⟨⟨u, mem_principalUnitGroup_maximalIdeal_iff.mpr ?_⟩, hu⟩
-    apply GeneralLinearGroup.scalar_injective (n := n)
-    have he := mem_strictKernel_iff.mp a.property
-    rw [← hu, GeneralLinearGroup.map_scalar] at he
-    rw [map_one]
-    exact he
-  · rintro ⟨u, hu⟩
-    refine Lift.ext fun g ↦ ?_
-    rw [smul_apply, mul_inv_eq_iff_eq_mul, ← hu, GeneralLinearGroup.scalar_commute]
+  rw [mem_stabilizer_iff, ← equivContinuousLift.injective.eq_iff, equivContinuousLift_smul,
+    ← mem_stabilizer_iff]
+  have hs := (equivContinuousLift ρ).mem_stabilizer_iff_of_isSchur hρ
+    (a := strictKernelEquivComplete A a)
+  rw [coe_strictKernelEquivComplete] at hs
+  -- The two coefficient objects have the same principal units.
+  exact hs
 
 /-- The strict stabilizer of a lift of a Schur residual representation maps onto the strict
 stabilizer of its pushforward along any surjective coefficient morphism. -/
@@ -94,9 +78,8 @@ theorem map_stabilizer_of_isSchur (ρ : Lift ρbar A) (hρ : ρbar.IsSchur) (f :
     apply mem_principalUnitGroup_maximalIdeal_iff.mpr
     apply Units.ext
     simpa using congrArg Units.val (mem_principalUnitGroup_maximalIdeal_iff.mp hu)
-  have hv : GeneralLinearGroup.scalar n v ∈ A.strictKernel n := by
-    rw [mem_strictKernel_iff, ← map_augmentation_map f, hmap]
-    exact mem_strictKernel_iff.mp b.property
+  have hv : GeneralLinearGroup.scalar n v ∈ A.strictKernel n :=
+    (map_mem_strictKernel_iff f).mp (hmap ▸ b.property)
   refine ⟨⟨_, hv⟩, (ρ.mem_stabilizer_iff_of_isSchur hρ).mpr ⟨⟨v, hv₁⟩, rfl⟩, Subtype.ext ?_⟩
   rw [coe_strictKernelMap_apply]
   exact hmap

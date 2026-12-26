@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.Reflection
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -219,14 +220,8 @@ theorem reflection_mem_orthogonalGroup : reflection Q v ∈ orthogonalGroup Q :=
   rw [mem_orthogonalGroup_iff]
   intro y
   rw [reflection_apply]
-  set c : R := ⅟(Q v) * polar Q v y with hc
-  have hcv : c * Q v = polar Q v y := by
-    rw [hc, mul_comm (⅟(Q v)) (polar Q v y), mul_assoc, invOf_mul_self, mul_one]
-  have hexp : Q (y - c • v) = Q y + c * (c * Q v) - c * polar Q v y := by
-    rw [sub_eq_add_neg, QuadraticMap.map_add ⇑Q, QuadraticMap.map_neg, QuadraticMap.map_smul,
-      polar_neg_right, polar_smul_right, QuadraticMap.polar_comm ⇑Q y v, smul_eq_mul, smul_eq_mul]
-    ring
-  rw [hexp, hcv, add_sub_cancel_right]
+  refine apply_sub_smul_of_polar_eq_smul ?_
+  rw [QuadraticMap.polar_comm ⇑Q y v, smul_eq_mul, mul_right_comm, invOf_mul_self, one_mul]
 
 /-- The reflection in a vector of invertible norm, as an element of the orthogonal group.
 

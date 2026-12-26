@@ -23,7 +23,8 @@ computes F- and R-symbols in the degenerate cases.
   support is associative as well (`TauCeti.PreFSymbols.fuse_assoc`).
 * **Group fusion rules.** `TauCeti.FusionRules.ofMul M` has `N_{gh}^l = [g * h = l]`, for a type
   with a multiplication and a unit; for a group `G` these are the fusion rules of the category of
-  `G`-graded modules. For a finite monoid, `TauCeti.FSymbols.ofMul R M` are the F-symbols with all
+  `G`-graded modules. For a finite monoid, a normalized unit-valued `3`-cocycle gives F-symbols
+  (`TauCeti.FSymbols.ofMulOfCocycle`), and `TauCeti.FSymbols.ofMul R M` are those with all
   entries `1`, describing the standard associator of graded modules. R-symbols for them exist over
   a nontrivial commutative semiring exactly when the multiplication is commutative
   (`TauCeti.RSymbols.nonempty_ofMul_iff`): `TauCeti.RSymbols.ofMul` with all entries `1`, the
@@ -242,11 +243,15 @@ section ofMul
 
 variable (R) (M : Type u) [Monoid M] [Fintype M] [DecidableEq M]
 
-/-- The F-symbols of the group fusion rules of a monoid with all entries `1`. For a group `G`,
-these describe the category of `G`-graded modules with its standard associator. -/
-def ofMul : FSymbols R (FusionRules.ofMul M) where
-  F _ _ _ _ := Matrix.of fun _ _ ↦ 1
-  Finv _ _ _ _ := Matrix.of fun _ _ ↦ 1
+variable {R M} in
+/-- The F-symbols of the group fusion rules of a monoid `M` given by a unit-valued function `w`:
+the only entry of `F^{ghl}_{ghl}` is `w g h l`. The pentagon equation is the `3`-cocycle identity,
+and the triangle equation is normalization in the middle variable. -/
+def ofMulOfCocycle (w : M → M → M → Rˣ)
+    (hw : ∀ g h l k, w (g * h) l k * w g h (l * k) = w h l k * w g (h * l) k * w g h l)
+    (hw₁ : ∀ g h, w g 1 h = 1) : FSymbols R (FusionRules.ofMul M) where
+  F g h l _ := Matrix.of fun _ _ ↦ w g h l
+  Finv g h l _ := Matrix.of fun _ _ ↦ ((w g h l)⁻¹ : Rˣ)
   F_mul_Finv a b c d := by
     ext ⟨e, i, j⟩ y
     obtain rfl := FusionRules.mul_eq_of_ofMul i
@@ -269,17 +274,40 @@ def ofMul : FSymbols R (FusionRules.ofMul M) where
     obtain rfl := FusionRules.mul_eq_of_ofMul i₃
     obtain rfl := FusionRules.mul_eq_of_ofMul k
     obtain rfl := FusionRules.mul_eq_of_ofMul m
+    have h : (w (A * B) C D * w A B (C * D) : R) = w A B C * (w A (B * C) D * w B C D) := by
+      rw [← Units.val_mul, hw]
+      simp only [Units.val_mul, mul_comm]
     rw [FusionRules.sum_sum_ofMul]
+    simp only [Matrix.of_apply, h]
     simp [FusionRules.ofMul_N, mul_assoc]
-  triangle _ _ _ j l := by simp [Subsingleton.elim j l]
+  triangle _ _ _ j l := by simp [Subsingleton.elim j l, hw₁]
+
+variable {R M} in
+@[simp]
+theorem ofMulOfCocycle_F (w : M → M → M → Rˣ) (hw hw₁) {g h l d : M}
+    (x : (FusionRules.ofMul M).Left g h l d) (y : (FusionRules.ofMul M).Right g h l d) :
+    (ofMulOfCocycle w hw hw₁).F g h l d x y = w g h l := (rfl)
+
+variable {R M} in
+@[simp]
+theorem ofMulOfCocycle_Finv (w : M → M → M → Rˣ) (hw hw₁) {g h l d : M}
+    (y : (FusionRules.ofMul M).Right g h l d) (x : (FusionRules.ofMul M).Left g h l d) :
+    (ofMulOfCocycle w hw hw₁).Finv g h l d y x = ((w g h l)⁻¹ : Rˣ) := (rfl)
+
+/-- The F-symbols of the group fusion rules of a monoid with all entries `1`. For a group `G`,
+these describe the category of `G`-graded modules with its standard associator. -/
+def ofMul : FSymbols R (FusionRules.ofMul M) :=
+  ofMulOfCocycle (fun _ _ _ ↦ 1) (by simp) (by simp)
 
 @[simp]
 theorem ofMul_F {a b c d : M} (x : (FusionRules.ofMul M).Left a b c d)
-    (y : (FusionRules.ofMul M).Right a b c d) : (ofMul R M).F a b c d x y = 1 := (rfl)
+    (y : (FusionRules.ofMul M).Right a b c d) : (ofMul R M).F a b c d x y = 1 :=
+  ofMulOfCocycle_F _ _ _ x y
 
 @[simp]
 theorem ofMul_Finv {a b c d : M} (y : (FusionRules.ofMul M).Right a b c d)
-    (x : (FusionRules.ofMul M).Left a b c d) : (ofMul R M).Finv a b c d y x = 1 := (rfl)
+    (x : (FusionRules.ofMul M).Left a b c d) : (ofMul R M).Finv a b c d y x = 1 :=
+  (ofMulOfCocycle_Finv _ _ _ y x).trans (by simp)
 
 end ofMul
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import TauCeti.Topology.UniformSpace.Cauchy
 
 /-!
 # Relatively compact partial linear maps
@@ -55,6 +56,8 @@ symmetric relatively compact perturbations preserve self-adjointness, is in
   `IsCompactOperator.isRelativelyCompact_toPMap`: the linear calculus and bounded compact maps.
 * `LinearPMap.IsRelativelyCompact.mono_left`, `.mono_right`, `.of_isRelativelyBounded` and
   `.add_right_of_isRelativelyBounded`: changing `V` and `A`.
+* `LinearPMap.isRelativelyCompact_of_forall_exists_isRelativelyBounded_sub`: a map approximated by
+  `A`-compact maps in the graph norm of `A` is `A`-compact.
 * `LinearPMap.IsRelativelyCompact.exists_isRelativelyBounded_const`: an `A`-compact map is
   `A`-bounded.
 * `LinearPMap.IsRelativelyCompact.isCompactOperator_resolvent_add_sub`: compactness of the
@@ -186,6 +189,40 @@ theorem add_right_of_isRelativelyBounded (hW : W.IsRelativelyCompact A) {V : E �
 end IsRelativelyCompact
 
 variable {V : E →ₛₗ.[σ] G} {A : E →ₛₗ.[τ] F}
+
+/-- **Relative compactness is closed under approximation in the graph norm.** If for every `ε > 0`
+there is an `A`-compact `W` with `‖V x - W x‖ ≤ ε (‖x‖ + ‖A x‖)` on the domain of `A`, then `V` is
+`A`-compact. -/
+theorem isRelativelyCompact_of_forall_exists_isRelativelyBounded_sub {G : Type*}
+    [SeminormedAddCommGroup G] [CompleteSpace G] [Module S G] {V : E →ₛₗ.[σ] G}
+    (h : ∀ ε > 0, ∃ W : E →ₛₗ.[σ] G,
+      W.IsRelativelyCompact A ∧ (V - W).IsRelativelyBounded A ε ε) :
+    V.IsRelativelyCompact A := by
+  have hle : A.domain ≤ V.domain := by
+    obtain ⟨W, -, hW⟩ := h 1 one_pos
+    exact hW.domain_le.trans inf_le_left
+  refine ⟨hle, fun C ↦ ?_⟩
+  set s : Set G := {y | ∃ x : A.domain, ‖(x : E)‖ + ‖A x‖ ≤ C ∧ V ⟨x, hle x.property⟩ = y}
+  refine ⟨closure s, ?_, fun x hx ↦ subset_closure ⟨x, hx, rfl⟩⟩
+  refine (TotallyBounded.closure ?_).isCompact_of_isClosed isClosed_closure
+  -- The values of `V` are approximated by those of a map `W` close to `V`.
+  refine TauCeti.totallyBounded_of_forall_exists_totallyBounded fun U hU ↦ ?_
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
+  have hδ : 0 < ε / (2 * (|C| + 1)) := by positivity
+  obtain ⟨W, hW, hVW⟩ := h _ hδ
+  obtain ⟨K, hK, hKW⟩ := hW.exists_isCompact C
+  refine ⟨K, hK.totallyBounded, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨_, hKW x hx, hεU ?_⟩
+  rw [dist_eq_norm]
+  calc ‖V ⟨x, hle x.property⟩ - W ⟨x, hW.domain_le x.property⟩‖
+      ≤ ε / (2 * (|C| + 1)) * (‖(x : E)‖ + ‖A x‖) := by
+        rw [mul_add]
+        exact hVW.norm_apply_le x
+    _ ≤ ε / (2 * (|C| + 1)) * (|C| + 1) :=
+        mul_le_mul_of_nonneg_left (by linarith [le_abs_self C]) hδ.le
+    _ = ε / 2 := by field_simp
+    _ < ε := half_lt_self hε
 
 /-- Negating `V` does not change relative compactness. -/
 @[simp]

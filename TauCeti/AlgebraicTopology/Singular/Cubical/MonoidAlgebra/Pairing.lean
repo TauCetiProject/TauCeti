@@ -820,15 +820,12 @@ end Equivariant
 
 section Naturality
 
-universe u v w
-
 variable {H K R : Type*} [CommRing R]
 
 section Map
 
-variable {X X' : Type u} {Y Y' : Type v} {Z Z' : Type w} [TopologicalSpace X]
-  [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y'] [TopologicalSpace Z]
-  [TopologicalSpace Z']
+variable {X X' Y Y' Z Z' : Type*} [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace Y]
+  [TopologicalSpace Y'] [TopologicalSpace Z] [TopologicalSpace Z']
 
 /-- **Push-forward of a pairing**: pushing the pairing induced by `f` forward along `g` is the
 pairing induced by `g ∘ f`. -/
@@ -889,7 +886,7 @@ theorem cubicalChainPairing_mem_cubicalChainModuleSupportedIn {f : C(X × Y, Z)}
 
 end Map
 
-variable {X : Type*} {Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- **Pairing with a point**: pairing with the `0`-cube at `x` is the push-forward along
 `y ↦ f (x, y)`. -/

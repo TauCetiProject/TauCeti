@@ -31,6 +31,9 @@ nonzero morphisms in `K(D)` between objects placed in different degrees.
 
 * `CategoryTheory.Functor.isStableUnderRetracts_essImage_mapHomotopyCategoryBounded_comp_ι`: the
   essential image of `Kᵇ(C) ⥤ K(D)` is stable under retracts.
+* `CategoryTheory.Functor.retractClosure_essImage_mapHomotopyCategoryBounded_eq_top`: if every
+  object of `D` is a retract of an object in the image of `F`, then every object of `Kᵇ(D)` is a
+  retract of an object in the image of `Kᵇ(C)`. This needs no biproducts.
 
 ## References
 
@@ -167,5 +170,40 @@ instance isStableUnderRetracts_essImage_mapHomotopyCategoryBounded_comp_ι
       (r.map (J.mapHomotopyCategory (.up ℤ)))
       ⟨K, ⟨α K ≪≫ (J.mapHomotopyCategory (.up ℤ)).mapIso e⟩⟩
     exact ⟨L, ⟨(J.mapHomotopyCategory (.up ℤ)).preimageIso ((α L).symm ≪≫ e')⟩⟩
+
+/-- **Density of a functor passes to bounded homotopy categories.** Let `F : C ⥤ D` be a fully
+faithful additive functor, where `C` has a zero object, such that every object of `D` is a retract
+of an object `F.obj X`. Then every object of `Kᵇ(D)` is a retract of the image of an object of
+`Kᵇ(C)`. -/
+theorem retractClosure_essImage_mapHomotopyCategoryBounded_eq_top [Preadditive C] [Preadditive D]
+    [HasZeroObject C] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
+    (hF : F.essImage.retractClosure = ⊤) :
+    F.mapHomotopyCategoryBounded.essImage.retractClosure = ⊤ := by
+  refine top_le_iff.1 fun K _ ↦ (prop_retractClosure_essImage_iff _).2 ?_
+  obtain ⟨K, rfl⟩ := TauCeti.HomotopyCategory.Bounded.quotient_obj_surjective K
+  obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X D K.obj).1 K.property
+  -- Every term of `K` is a retract of some `F.obj X`, where `X = 0` outside `s`.
+  have hX (n : ℤ) : ∃ X : C, Nonempty (Retract (K.obj.X n) (F.obj X)) ∧ (n ∉ s → IsZero X) := by
+    by_cases hn : n ∈ s
+    · obtain ⟨X, hX⟩ := F.prop_retractClosure_essImage_iff.1 (hF.ge (K.obj.X n) trivial)
+      exact ⟨X, hX, fun h ↦ (h hn).elim⟩
+    · exact ⟨_, ⟨.ofIso ((hs n hn).iso (F.map_isZero (isZero_zero C)))⟩, fun _ ↦ isZero_zero C⟩
+  choose X r hX using hX
+  replace r (n : ℤ) := (r n).some
+  -- With the differentials of `K` transported along these retracts, `K` is a retract of a complex
+  -- over `C`.
+  let L : CochainComplex C ℤ :=
+    { X
+      d i j := F.preimage ((r i).r ≫ K.obj.d i j ≫ (r j).i)
+      shape i j h := F.map_injective (by simp [K.obj.shape i j h])
+      d_comp_d' i j k _ _ := F.map_injective (by simp) }
+  have hL : CochainComplex.bounded C L :=
+    (CochainComplex.bounded_iff_exists_finset_isZero_X C L).2 ⟨s, hX⟩
+  let ρ : Retract K ⟨_, F.bounded_mapHomologicalComplex hL⟩ :=
+    { i := ObjectProperty.homMk { f n := (r n).i }
+      r := ObjectProperty.homMk { f n := (r n).r } }
+  exact ⟨(TauCeti.HomotopyCategory.Bounded.quotient C).obj ⟨L, hL⟩,
+    ⟨(ρ.map (TauCeti.HomotopyCategory.Bounded.quotient D)).trans
+      (F.mapHomotopyCategoryBoundedQuotientObjIso ⟨L, hL⟩).symm.retract⟩⟩
 
 end CategoryTheory.Functor

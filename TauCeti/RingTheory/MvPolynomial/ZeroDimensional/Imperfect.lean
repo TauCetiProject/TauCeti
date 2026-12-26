@@ -8,7 +8,10 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Radical
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Shape
+import Mathlib.Algebra.DualNumber
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -27,13 +30,20 @@ lemma in Sturmfels's form: over a perfect field, a proper radical ideal of `k[X_
 finite-dimensional quotient whose points have pairwise distinct last coordinates has a reduced
 lexicographic Gröbner basis `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}`
 (`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_of_isRadical`), and for
-`n ≠ 0` this characterises perfect fields as well.
+`n ≠ 0` this characterises perfect fields as well. So do, with at least two variables, the radical
+criterion `Ideal.isRadical_iff_squarefree_minpoly` (a zero-dimensional ideal is radical exactly
+when every variable has a squarefree minimal polynomial in the quotient) and the formula
+`Ideal.radical_eq_sup_span` for the radical.
 
 The witness is the ideal `(x ^ p - t)` in one variable, where `p` is the exponential
 characteristic of `k` and `t ∈ k` is not a `p`-th power. Since `p` is prime, `x ^ p - t` is
 irreducible (`irreducible_X_pow_sub_C_iff_of_prime`), so the ideal is maximal, and the quotient has
 dimension `p`. Its points in any extension `K` of `k` are the `p`-th roots of `t` in `K`, and
-there is at most one of them because the Frobenius map of `K` is injective.
+there is at most one of them because the Frobenius map of `K` is injective. For the radical
+criterion the witness is `(X_i ^ p - t, X_j ^ p - t)` for two distinct variables, the other
+variables being killed: the classes of `X_i` and `X_j` are roots of the irreducible `T ^ p - t`,
+but in characteristic `p` their difference is a nonzero nilpotent, as a map to the dual numbers
+over an algebraic closure of `k` shows.
 
 ## Main results
 
@@ -70,17 +80,29 @@ there is at most one of them because the Frobenius map of `K` is injective.
   with finite-dimensional quotient whose points in a separably closed extension have pairwise
   distinct last coordinates.
 
+* `TauCeti.exists_not_isRadical_forall_squarefree_minpoly`: over an imperfect field and for
+  distinct variables `i` and `j`, the ideal `(X_i ^ p - t, X_j ^ p - t, X_l | l ≠ i, j)` of
+  `k[X_σ]` has a finite-dimensional quotient and is not radical, since `X_i - X_j` is a nonzero
+  nilpotent there, although the class of every variable has a squarefree minimal polynomial.
+* `TauCeti.perfectField_iff_forall_isRadical_iff_squarefree_minpoly` and
+  `TauCeti.perfectField_iff_forall_radical_eq_sup_span`: with at least two variables, `k` is
+  perfect exactly when the radical criterion holds for every ideal of `k[X_σ]` with
+  finite-dimensional quotient, and exactly when the formula for the radical does.
+
 For example, over `𝔽_p(t)` the variable `t` is not a `p`-th power (`TauCeti.ratFunc_pow_ne_X`), so
 the maximal ideal `(x ^ p - t)` has a `p`-dimensional quotient and a single point over an
 algebraic closure. For `p = 2`, the maximal ideal `(x ^ 2 + t, y)` of `𝔽_2(t)[x, y]` likewise has
 a single point over an algebraic closure, but no reduced lexicographic Gröbner basis in shape
-position.
+position, and the ideal `(x ^ 2 + t, y ^ 2 + t)` of `𝔽_2(t)[x, y]` is not radical, as
+`(x + y) ^ 2 = x ^ 2 + y ^ 2` lies in it, although the minimal polynomials of `x` and `y` are the
+irreducible `T ^ 2 + t`.
 
 ## References
 
 * B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS Regional Conference Series in
-  Mathematics 97, AMS, 2002, Proposition 2.1 (the count of points, over `ℚ`) and Proposition 2.3
-  (the shape lemma, for radical ideals over `ℚ`).
+  Mathematics 97, AMS, 2002, Proposition 2.1 (the count of points, over `ℚ`), Theorem 2.2 (the
+  radical criterion and the radical, over `ℚ`) and Proposition 2.3 (the shape lemma, for radical
+  ideals over `ℚ`).
 -/
 
 public section
@@ -368,5 +390,148 @@ theorem perfectField_iff_forall_exists_isReducedGroebnerBasis_lex_shape (K : Typ
   exact hnot (h I hmax.ne_top hfin hmax.isPrime.isRadical ((hsub K).injOn _))
 
 end Shape
+
+section Radical
+
+variable {σ : Type*}
+
+/-- The ideal `(X_i ^ p - t, X_j ^ p - t, X_l | l ≠ i, j)` of `k[X_σ]`: for distinct `i` and `j`,
+the exponential characteristic `p` of `k` and `t` not a `p`-th power, its quotient is not reduced
+although every variable has a squarefree minimal polynomial. -/
+private noncomputable def spanXPowSubCPair (i j : σ) (p : ℕ) (t : k) : Ideal (MvPolynomial σ k) :=
+  Ideal.span (insert (X i ^ p - C t) (insert (X j ^ p - C t) (X '' {l | l ≠ i ∧ l ≠ j})))
+
+variable {i j : σ} {p : ℕ} {t : k}
+
+/-- The class of every variable modulo `spanXPowSubCPair i j p t` is a root of a monic irreducible
+polynomial: `X ^ p - C t` for `X_i` and `X_j`, and `X` for the other variables. -/
+private theorem exists_monic_irreducible_aeval_mk_spanXPowSubCPair (hp : p.Prime)
+    (ht : ∀ b : k, b ^ p ≠ t) (l : σ) :
+    ∃ q : Polynomial k, q.Monic ∧ Irreducible q ∧
+      Polynomial.aeval (Ideal.Quotient.mk (spanXPowSubCPair i j p t) (X l)) q = 0 := by
+  by_cases hl : l = i ∨ l = j
+  · refine ⟨_, Polynomial.monic_X_pow_sub_C t hp.ne_zero,
+      (irreducible_X_pow_sub_C_iff_of_prime hp).2 ht, ?_⟩
+    rw [← Ideal.Quotient.mkₐ_eq_mk k, Polynomial.aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem]
+    simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, algebraMap_eq]
+    rcases hl with rfl | rfl
+    · exact Ideal.subset_span (Set.mem_insert _ _)
+    · exact Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_insert _ _))
+  · rw [not_or] at hl
+    refine ⟨_, Polynomial.monic_X, Polynomial.irreducible_X, ?_⟩
+    rw [Polynomial.aeval_X, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨l, hl, rfl⟩))
+
+/-- The quotient by `spanXPowSubCPair i j p t` is finite-dimensional: it is generated by the
+classes of `X_i` and `X_j`, which are integral. -/
+private theorem moduleFinite_quotient_spanXPowSubCPair (hp : p.Prime) (ht : ∀ b : k, b ^ p ≠ t) :
+    Module.Finite k (MvPolynomial σ k ⧸ spanXPowSubCPair i j p t) := by
+  set J := spanXPowSubCPair i j p t
+  have hint (l : σ) : IsIntegral k (Ideal.Quotient.mk J (X l)) := by
+    obtain ⟨q, hm, -, hq⟩ := exists_monic_irreducible_aeval_mk_spanXPowSubCPair hp ht l
+    exact ⟨q, hm, by rwa [← Polynomial.aeval_def]⟩
+  -- Only the classes of `X_i` and `X_j` can be nonzero.
+  have hfin : (Set.range fun l ↦ Ideal.Quotient.mk J (X l)).Finite := by
+    refine (Set.toFinite {Ideal.Quotient.mk J (X i), Ideal.Quotient.mk J (X j), 0}).subset ?_
+    rintro _ ⟨l, rfl⟩
+    by_cases hl : l = i ∨ l = j
+    · rcases hl with rfl | rfl <;> simp
+    · rw [not_or] at hl
+      refine Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Ideal.Quotient.eq_zero_iff_mem.2 ?_))
+      exact Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨l, hl, rfl⟩))
+  rw [Module.finite_def, ← Algebra.top_toSubmodule, ← J.adjoin_range_quotient_mk_X_eq_top]
+  exact fg_adjoin_of_finite hfin (Set.forall_mem_range.2 hint)
+
+open DualNumber TrivSqZeroExt in
+/-- When `p` is the exponential characteristic of `k` and `i ≠ j`, the ideal
+`spanXPowSubCPair i j p t` is not radical: `(X_i - X_j) ^ p = X_i ^ p - X_j ^ p` lies in it, but
+`X_i - X_j` does not, as the map to the dual numbers over an algebraic closure sending `X_i` to a
+`p`-th root `α` of `t`, `X_j` to `α + ε` and the other variables to `0` shows. -/
+private theorem not_isRadical_spanXPowSubCPair [ExpChar k p] (hp : p.Prime) (hij : i ≠ j) :
+    ¬(spanXPowSubCPair i j p t).IsRadical := by
+  classical
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k (AlgebraicClosure k) t) hp.pos
+  set g : σ → DualNumber (AlgebraicClosure k) :=
+    fun l ↦ if l = i then inl α else if l = j then inl α + ε else 0
+  have := expChar_of_injective_algebraMap
+    (algebraMap k (DualNumber (AlgebraicClosure k))).injective p
+  have hJ : spanXPowSubCPair i j p t ≤ RingHom.ker (aeval (R := k) g).toRingHom := by
+    refine Ideal.span_le.2 ?_
+    rintro _ (rfl | rfl | ⟨l, ⟨hi, hj⟩, rfl⟩) <;>
+      simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        map_sub, map_pow, aeval_X, aeval_C, algebraMap_eq_inl', g, ↓reduceIte]
+    · rw [inl_pow, hα, sub_self]
+    · simp only [hij.symm, ↓reduceIte]
+      rw [add_pow_expChar,
+        pow_eq_zero_of_le (a := (ε : DualNumber (AlgebraicClosure k))) hp.two_le eps_pow_two,
+        add_zero, inl_pow, hα, sub_self]
+    · simp [hi, hj]
+  intro hrad
+  have : ExpChar (MvPolynomial σ k) p :=
+    expChar_of_injective_algebraMap (algebraMap k (MvPolynomial σ k)).injective p
+  have hmem : X i - X j ∈ spanXPowSubCPair i j p t := hrad ⟨p, by
+    rw [sub_pow_expChar, ← sub_sub_sub_cancel_right _ _ (C t)]
+    exact sub_mem (Ideal.subset_span (Set.mem_insert _ _))
+      (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_insert _ _)))⟩
+  have h0 := RingHom.mem_ker.1 (hJ hmem)
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub, aeval_X, g, ↓reduceIte,
+    hij.symm, sub_add_cancel_left, neg_eq_zero] at h0
+  -- `h0` says `ε = 0`, but the second component of `ε` is `1`.
+  simpa using congrArg snd h0
+
+/-- **Over an imperfect field the radical criterion fails.** If `k` is not perfect and `i ≠ j`
+are variables, then `k[X_σ]` has an ideal `I` with finite-dimensional quotient that is not
+radical, although the minimal polynomial of the class of every variable is squarefree: take
+`I = (X_i ^ p - t, X_j ^ p - t, X_l | l ≠ i, j)` with `p` the characteristic and `t` not a
+`p`-th power. -/
+theorem exists_not_isRadical_forall_squarefree_minpoly (hk : ¬PerfectField k) (hij : i ≠ j) :
+    ∃ I : Ideal (MvPolynomial σ k), Module.Finite k (MvPolynomial σ k ⧸ I) ∧ ¬I.IsRadical ∧
+      ∀ l, Squarefree (minpoly k (Ideal.Quotient.mk I (X l))) := by
+  obtain ⟨p, _⟩ := ExpChar.exists k
+  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne_of_not_perfectField p hk
+  refine ⟨_, moduleFinite_quotient_spanXPowSubCPair hp ht, not_isRadical_spanXPowSubCPair hp hij,
+    fun l ↦ ?_⟩
+  obtain ⟨q, -, hirr, hq⟩ := exists_monic_irreducible_aeval_mk_spanXPowSubCPair (j := j) hp ht l
+  exact hirr.squarefree.squarefree_of_dvd (minpoly.dvd k _ hq)
+
+/-- **A field is perfect exactly when the radical criterion holds.** With at least two variables,
+a field `k` is perfect if and only if every ideal of `k[X_σ]` with finite-dimensional quotient is
+radical exactly when the minimal polynomial of the class of every variable is squarefree. In one
+variable the criterion holds over every field
+(`Ideal.isRadical_iff_squarefree_minpoly_of_subsingleton`). -/
+theorem perfectField_iff_forall_isRadical_iff_squarefree_minpoly [Nontrivial σ] :
+    PerfectField k ↔ ∀ I : Ideal (MvPolynomial σ k), Module.Finite k (MvPolynomial σ k ⧸ I) →
+      (I.IsRadical ↔ ∀ i, Squarefree (minpoly k (Ideal.Quotient.mk I (X i)))) := by
+  refine ⟨fun _ I _ ↦ I.isRadical_iff_squarefree_minpoly, fun h ↦ ?_⟩
+  by_contra hk
+  obtain ⟨i, j, hij⟩ := exists_pair_ne σ
+  obtain ⟨I, hfin, hrad, hsq⟩ := exists_not_isRadical_forall_squarefree_minpoly hk hij
+  exact hrad ((h I hfin).2 hsq)
+
+/-- **A field is perfect exactly when the formula for the radical holds.** With at least two
+variables, a field `k` is perfect if and only if the radical of every ideal `I` of `k[X_σ]` with
+finite-dimensional quotient is generated by `I` and the polynomials `r(X i)`, where `r` is the
+radical of the minimal polynomial over `k` of the class of `X i`. Over an imperfect field the
+ideal of `TauCeti.exists_not_isRadical_forall_squarefree_minpoly` has squarefree minimal
+polynomials, so the right-hand side is `I` itself, which is not radical. -/
+theorem perfectField_iff_forall_radical_eq_sup_span [Nontrivial σ] [DecidableEq k] :
+    PerfectField k ↔ ∀ I : Ideal (MvPolynomial σ k), Module.Finite k (MvPolynomial σ k ⧸ I) →
+      I.radical = I ⊔ Ideal.span (Set.range fun i ↦ Polynomial.aeval (X i : MvPolynomial σ k)
+        (UniqueFactorizationMonoid.radical (minpoly k (Ideal.Quotient.mk I (X i))))) := by
+  refine ⟨fun _ I _ ↦ I.radical_eq_sup_span, fun h ↦ ?_⟩
+  by_contra hk
+  obtain ⟨i, j, hij⟩ := exists_pair_ne σ
+  obtain ⟨I, hfin, hrad, hsq⟩ := exists_not_isRadical_forall_squarefree_minpoly hk hij
+  refine hrad ((h I hfin).le.trans (sup_le le_rfl (Ideal.span_le.2 ?_)))
+  rintro _ ⟨l, rfl⟩
+  -- A squarefree minimal polynomial divides its radical, so `r(X l)` lies in `I`.
+  have hdvd := (hsq l).isRadical.dvd_radical (minpoly.ne_zero (IsIntegral.of_finite k
+    (Ideal.Quotient.mk I (X l))))
+  refine Ideal.Quotient.eq_zero_iff_mem.1 ?_
+  simpa only [← Ideal.Quotient.mkₐ_eq_mk k, Polynomial.aeval_algHom_apply] using
+    minpoly.dvd_iff.1 hdvd
+
+end Radical
 
 end TauCeti

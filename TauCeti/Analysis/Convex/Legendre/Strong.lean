@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Convex.Legendre.Basic
 public import TauCeti.Analysis.Convex.Superlinear
-public import TauCeti.Analysis.Convex.Subdifferential.Strong.Basic
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.Convex.Conjugate.Strong
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Convex.Subdifferential.Strong.ConvexMinimizer
 import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
@@ -27,10 +28,10 @@ In finite dimensions, `H` is continuous and superlinear. Its real Legendre trans
 No differentiability of `H` is required.
 
 See L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.3, proof of Lemma 4.
-The gradient estimates use the inverse-subgradient characterization in
-`TauCeti.Analysis.Convex.Superlinear` and the descent lemma in
-`TauCeti.Analysis.Convex.Cocoercive`. These gradient estimates do not rely on an external
-formalization.
+The Lipschitz bound is a case of the duality between strong convexity and Lipschitz gradients in
+`TauCeti.Analysis.Convex.Conjugate.Strong`, and the paraboloid bound follows from it by the
+descent lemma in `TauCeti.Analysis.Convex.Cocoercive`. These gradient estimates do not rely on an
+external formalization.
 
 The bound on second differences of the Legendre transform is ported, with its authors'
 agreement, from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, Apache-2.0, commit 69b65dd,
@@ -126,15 +127,12 @@ modulus `θ` is `1 / θ`-Lipschitz, even when the Hamiltonian is not differentia
 theorem _root_.StrongConvexOn.lipschitzWith_gradient_legendreTransformToReal
     (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) :
     LipschitzWith (Real.toNNReal θ⁻¹) (gradient (legendreTransformToReal H)) := by
-  have hs := hH.strictConvexOn hθ
-  have hsuper := hH.tendsto_div_norm_cocompact_atTop hθ
-  have hsub (q : E) : q ∈ subdifferential (innerₗ E) (fun p ↦ (H p : EReal))
-      (gradient (legendreTransformToReal H) q) :=
-    (hs.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear
-      hsuper _ q).2 rfl
-  refine LipschitzWith.of_dist_le_mul fun p q ↦ ?_
-  simpa only [dist_eq_norm, Real.coe_toNNReal _ (inv_nonneg.2 hθ.le), div_eq_mul_inv,
-    mul_comm] using hH.norm_sub_le_div_of_mem_subdifferential hθ (hsub p) (hsub q)
+  have hc : Continuous H :=
+    continuousOn_univ.1 ((hH.strictConvexOn hθ).convexOn.continuousOn isOpen_univ)
+  rw [funext (legendreTransformToReal_apply H)]
+  exact strongConvex_lipschitzWith_gradient_fenchelConjugate hH.convex_epigraph_coe_sub
+    (fun x ↦ EReal.coe_ne_bot _) ⟨0, EReal.coe_ne_top _⟩
+    (continuous_coe_real_ereal.comp hc).lowerSemicontinuous hθ
 
 /-- The real Legendre transform of a strongly convex Hamiltonian lies below its tangent
 paraboloids of curvature `1 / θ`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.PowerDescent
@@ -162,11 +163,11 @@ theorem exists_pow_eq_of_adjoin_eq_top (hζ : IsPrimitiveRoot ζ (p ^ h)) (h2 : 
   -- so `η` is a power of `ξ = g ω / ω`, and `y / ω ^ k` is fixed by `g`
   obtain ⟨k, -, hk⟩ := (hξ.map_of_injective (algebraMap K L).injective).eq_pow_of_pow_eq_one hηp
   obtain ⟨z, hz⟩ : y / ω ^ k ∈ Set.range (algebraMap K L) := by
-    have hfix : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) (y / ω ^ k) := by
+    have hfix : g (y / ω ^ k) = y / ω ^ k := by
       have hgy : g y ≠ 0 := (map_ne_zero g).2 hy0
-      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_div₀, map_pow, hgω, mul_pow, hk, hη]
+      rw [map_div₀, map_pow, hgω, mul_pow, hk, hη]
       field_simp
-    exact (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ Subgroup.zpowers_le.2 hfix (hg σ)
+    exact (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix
   have hωk : (ω ^ k) ^ p ^ E = 1 := by rw [pow_right_comm, hωE, one_pow]
   exact ⟨z, (algebraMap K L).injective (by simp [hz, div_pow, hωk, hy])⟩
 

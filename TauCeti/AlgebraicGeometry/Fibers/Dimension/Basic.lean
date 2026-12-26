@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
@@ -55,6 +57,9 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`: if moreover `f` has
   pure relative dimension `n`, a generic point `x` of its fibre satisfies
   `dim {x}⁻ = dim {f x}⁻ + n`.
+* `TauCeti.AlgebraicGeometry.height_le_height_add_of_relativeDimensionLE`: over an arbitrary base,
+  if `X` is locally Noetherian and `f` has relative dimension at most `n`, every point `x`
+  satisfies `dim {x}⁻ ≤ dim {f x}⁻ + n`.
 * `TauCeti.AlgebraicGeometry.height_lt_height_add_of_not_isFiberGenericPoint`: if `f` has relative
   dimension at most `n`, a point `x` that is not a generic point of its fibre satisfies
   `dim {x}⁻ < dim {f x}⁻ + n`.
@@ -165,6 +170,32 @@ end AlgebraicGeometry.Scheme.Hom
 namespace TauCeti.AlgebraicGeometry
 
 open CategoryTheory.Limits
+
+/-- **Dimension bound for a point.** For a morphism `f` of relative dimension at most `n` from a
+locally Noetherian scheme, the closure of a point `x` has dimension at most that of the closure of
+`f x` plus `n`. -/
+theorem height_le_height_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (n : ℕ) [RelativeDimensionLE n f] (x : X) : height x ≤ height (f x) + n := by
+  -- Base change `f` to the closure of `f x`; the point `x` lies in this closed subscheme of `X`.
+  let i := (Scheme.IdealSheafData.vanishingIdeal
+    ⟨closure {f x}, isClosed_closure⟩).subschemeι
+  obtain ⟨y, hy⟩ := (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff
+    (f x) (f x)).mpr specializes_rfl
+  obtain ⟨z, hz, -⟩ :=
+    Scheme.exists_preimage_of_isPullback (IsPullback.of_hasPullback f i) x y hy.symm
+  have : IsLocallyNoetherian (pullback f i) :=
+    LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f i)
+  have : RelativeDimensionLE n (pullback.snd f i) := by
+    rw [← relativeDimensionLE_comp_iff_of_injective _ i i.isEmbedding.injective,
+      ← pullback.condition]
+    infer_instance
+  have h := (height_le_topologicalKrullDim z).trans
+    (topologicalKrullDim_le_add_of_relativeDimensionLE (d := n) (pullback.snd f i))
+  rw [← topologicalKrullDim_range_of_isPreimmersion i, Scheme.IdealSheafData.range_subschemeι,
+    Scheme.IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
+    ← height_eq_topologicalKrullDim_closure_singleton] at h
+  rw [(congrArg height hz).symm.trans ((pullback.fst f i).height_apply_eq_height z)]
+  exact_mod_cast h
 
 section GenericPointDimension
 

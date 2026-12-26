@@ -34,6 +34,8 @@ is reached by a `π`-`λ` argument.
 
 * `Distribution.exists_countable_localMass_eq_biSup`: a countable set of tests which computes the
   mass in `U` of every continuous linear functional.
+* `Distribution.exists_countable_forall_eq_imp_eq`: countably many tests determine a continuous
+  linear functional.
 * `Distribution.measurable_localMass`, `Distribution.measurable_mass`: the mass of a weakly
   measurable family is measurable.
 * `Distribution.measurableSet_hasLocallyFiniteMass`, `Distribution.measurableSet_isNormal`: the
@@ -100,6 +102,19 @@ theorem exists_countable_localMass_eq_biSup [SecondCountableTopology F] (U : Set
   · simp only [iSup_le_iff, mem_iUnion, mem_image]
     rintro _ ⟨j, f, -, rfl⟩
     exact enorm_le_localMass f.property.1 f.property.2
+
+/-- Countably many test functions separate the continuous linear functionals: there is a countable
+set of tests such that two functionals which agree on it are equal. -/
+theorem exists_countable_forall_eq_imp_eq [SecondCountableTopology F] :
+    ∃ D : Set 𝓓^{n}(Ω, F), D.Countable ∧
+      ∀ T S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ, (∀ φ ∈ D, T φ = S φ) → T = S := by
+  obtain ⟨D, hD, -, h⟩ := exists_countable_localMass_eq_biSup (Ω := Ω) (n := n) (F := F) univ
+  refine ⟨D, hD, fun T S hTS ↦ sub_eq_zero.1 ?_⟩
+  have h0 : mass (T - S) = 0 := by
+    rw [← localMass_univ, h (T - S)]
+    simp +contextual [hTS]
+  ext φ
+  simpa using congrFun ((mass_eq_zero_iff (T - S)).1 h0) φ
 
 variable {T : α → 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
 

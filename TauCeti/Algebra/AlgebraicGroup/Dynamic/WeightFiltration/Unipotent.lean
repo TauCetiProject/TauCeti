@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Module.Filtration.Unipotent
 
 /-!
 # The dynamic unipotent subgroup and the graded pieces of the weight filtration
@@ -25,7 +27,8 @@ decreasing filtration `Fᵃ V`, the sum of the `Vₙ` with `n ≥ a`. Points of 
   `Fᵃ⁺¹ V` for every `x` in that of `Fᵃ V`. This holds for every representation.
 * The converse also holds, and it is enough to test the regular representation `H`. If `H` is
   projective over `R`, for instance if `R` is a field, it is also enough to test the finite
-  representations.
+  representations. More generally this holds if `H` is flat and each of its elements lies in a
+  finite subcomodule.
 
 For the converse let `v` have weight `n`. If `g` acts as the identity on the quotients, then the
 component of `g · v` of weight `n` is `v`. This component is the constant coefficient of
@@ -38,12 +41,15 @@ the counit.
   through the limit.
 * `BialgHom.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent`: the unipotent
   subgroup acts as the identity on the graded pieces of every representation.
+* `BialgHom.map_endOfPoint_baseChange_weightFiltration_of_sub_mem`: on any representation, a point
+  acting as the identity on the graded pieces maps every step onto itself.
 * `BialgHom.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration`:
   what this condition on a single representation says about its matrix coefficients.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self`: detection on
   the regular representation.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`: detection on finite
-  representations.
+  representations. The version with the suffix `_of_exists_mem` assumes that `H` is flat and that
+  each of its elements lies in a finite subcomodule.
 
 ## References
 
@@ -140,6 +146,19 @@ private theorem mapsTo_baseChange_weightFiltration_of_sub_mem {a : ℤ}
   fun x hx ↦ (Submodule.sub_mem_iff_left _ hx).mp <|
     Submodule.baseChange_mono A (l.weightFiltration_antitone V (Int.le_add_one le_rfl)) (hg x hx)
 
+/-- A point that moves each element of every step of the weight filtration by an element of the
+next step maps every step onto itself, after extension to its value algebra. The representation
+need not be finite. -/
+theorem map_endOfPoint_baseChange_weightFiltration_of_sub_mem
+    (hg : ∀ (a : ℤ), ∀ x ∈ (l.weightFiltration V a).baseChange A,
+      Comodule.endOfPoint V g.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A) (a : ℤ) :
+    ((l.weightFiltration V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+      (l.weightFiltration V a).baseChange A := by
+  refine Module.End.map_eq_of_sub_mem_filtration
+    (fun _ _ h ↦ Submodule.baseChange_mono A (l.weightFiltration_antitone V h)) ?_
+    (LinearMap.surjective_of_comp_eq_id _ _ (Comodule.endOfPoint_comp_inv V g)) hg a
+  rw [← Submodule.baseChange_iSup, l.iSup_weightFiltration_eq_top, Submodule.baseChange_top]
+
 /-- If `g` acts as the identity on the quotients of consecutive steps of the weight filtration of a
 comodule, then the constant coefficient of the conjugation family of `g` agrees with the counit on
 the matrix coefficients of that comodule. -/
@@ -180,6 +199,24 @@ theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self :
     l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration hg
       Coalgebra.counit h
 
+/-- Suppose that `H` is flat over `R` and that each of its elements lies in a finite subcomodule.
+Then a point lies in `U(l)(A)` exactly when it acts as the identity on the quotients of consecutive
+steps of the weight filtration of every finite comodule, after extension to `A`. -/
+theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    [Module.Flat R H]
+    (hH : ∀ h : H, ∃ N : Subcomodule R H H, Module.Finite R N.toSubmodule ∧ h ∈ N) :
+    g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
+      ∀ x ∈ (l.weightFiltration M a).baseChange A,
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
+  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
+    fun hg ↦ mem_unipotent_iff.mpr
+      ⟨(l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_exists_mem hH).mpr fun M a ↦
+        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
+        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq_of_exists_mem (hH h)
+  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
+    (hg M) φ m
+
 /-- **The dynamic unipotent subgroup is characterized by its action on graded pieces.** Suppose `H`
 is projective over `R`. A point lies in `U(l)(A)` exactly when it acts as the identity on the
 quotients of consecutive steps of the weight filtration of every finite comodule, after extension to
@@ -187,15 +224,9 @@ quotients of consecutive steps of the weight filtration of every finite comodule
 theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration [Module.Projective R H] :
     g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
       ∀ x ∈ (l.weightFiltration M a).baseChange A,
-        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
-  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
-    fun hg ↦ mem_unipotent_iff.mpr
-      ⟨l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration.mpr fun M a ↦
-        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
-        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
-  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) h
-  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
-    (hg M) φ m
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A :=
+  l.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
 
 end Graded
 
