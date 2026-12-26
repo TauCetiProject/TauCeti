@@ -89,8 +89,8 @@ theorem familyBound_image_smul_evalCLM (hu : IsUnitLaw ν) (s : Finset ι) (c : 
     _ ≤ _ := (familyBound_image_comp_right_le _).trans (mul_le_mul' hE le_rfl)
     _ = _ := one_mul _
 
-/-- The bound of an arbitrary weighted coordinate family on c₀ is the supremum of the
-Euclidean norms of its finite weight restrictions. -/
+/-- For a unit probability law, the second-moment bound of an arbitrary weighted coordinate family
+on c₀ is the supremum of the Euclidean norms of its finite weight restrictions. -/
 theorem familyBound_range_smul_evalCLM_eq_iSup (hu : IsUnitLaw ν) (c : ι → 𝕜) :
     familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
       ⨆ s : Finset ι, ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ := by
@@ -127,8 +127,9 @@ theorem familyBound_range_smul_evalCLM_lt_top_iff (hu : IsUnitLaw ν) (c : ι �
   rw [← ne_eq, ENNReal.tsum_coe_ne_top_iff_summable_coe]
   simp_rw [NNReal.coe_pow, coe_nnNorm]
 
-/-- An infinite unweighted coordinate family on c₀ is not R-bounded. This applies to both
-uniform real signs and uniform complex phases. -/
+/-- For a unit probability law, the unweighted coordinate functionals on c₀ over an infinite index
+set have infinite second-moment bound. This applies to both uniform real signs and uniform complex
+phases, so the family is not R-bounded. -/
 theorem familyBound_range_evalCLM [Infinite ι] (hu : IsUnitLaw ν) :
     familyBound ν 2 2 (range (evalCLM (β := 𝕜) 𝕜 : ι → C₀(ι, 𝕜) →L[𝕜] 𝕜)) = ∞ := by
   have h := familyBound_range_smul_evalCLM hu (fun _ : ι ↦ (1 : 𝕜))
