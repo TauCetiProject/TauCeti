@@ -29,16 +29,19 @@ configuration, gives the energy field of `Mixture.sherringtonKirkpatrick β`.
 
 ## Main results
 
-* `TauCeti.SherringtonKirkpatrick.couplingFieldMatrix_mul_transpose`: the covariance of the coupling
-  field is `N ξ(R)`, because `(N R)^p = (σ(x) ⬝ σ(y))^p` is the dot product of the `p`-th tensor
-  powers of the spin vectors (`Matrix.dotProduct_pow`).
-* `TauCeti.SherringtonKirkpatrick.map_couplingFieldMatrix_stdGaussian`: the coupling field has the
-  law `multivariateGaussian 0 (energyCovariance ξ ι)`.
+* `TauCeti.SherringtonKirkpatrick.couplingFieldMatrix_mul_transpose`: if `β_p = 0` outside the
+  finite set `s` of orders, the covariance of the coupling field is `N ξ(R)`, because
+  `(N R)^p = (σ(x) ⬝ σ(y))^p` is the dot product of the `p`-th tensor powers of the spin vectors
+  (`Matrix.dotProduct_pow`).
+* `TauCeti.SherringtonKirkpatrick.map_couplingFieldMatrix_stdGaussian`: under the same
+  condition, the coupling field has the law `multivariateGaussian 0 (energyCovariance ξ ι)`.
 * `TauCeti.SherringtonKirkpatrick.pairFieldMatrix_mul_transpose`: the covariance
-  `(β² / 2) (N R² - 1)` of the pair field, from `Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`.
+  `(β² / 2) (N R² - 1)` of the pair field, for at least one site, from
+  `Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`.
 * `TauCeti.SherringtonKirkpatrick.map_pairFieldMatrix_stdGaussian`: the law of the pair field.
-* `TauCeti.SherringtonKirkpatrick.map_fromCols_pairFieldMatrix_stdGaussian`: the pair field plus an
-  independent constant has the law of the energy field of the Sherrington–Kirkpatrick mixture.
+* `TauCeti.SherringtonKirkpatrick.map_fromCols_pairFieldMatrix_stdGaussian`: for at least one
+  site, the pair field plus an independent constant has the law of the energy field of
+  the Sherrington–Kirkpatrick mixture.
 
 ## References
 
