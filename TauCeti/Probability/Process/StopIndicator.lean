@@ -157,8 +157,8 @@ theorem stopIndicator_apply_eq_zero_or_exists (τ : Ω → WithTop ι) (X : ι �
       ∃ s ≤ t, (s : WithTop ι) ≤ τ ω ∧ stopIndicator τ X t ω = X s ω := by
   rw [stopIndicator_apply]
   split_ifs with h
-  · exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _), (WithTop.coe_untopA_min _ _).trans_le (min_le_right _ _),
-      rfl⟩
+  · exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _),
+      (WithTop.coe_untopA_min _ _).trans_le (min_le_right _ _), rfl⟩
   · exact .inl rfl
 
 /-- The value at time `t` of `stopIndicator τ X` stopped at `σ` is `0` or a value of the path of `X`
