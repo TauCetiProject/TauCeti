@@ -54,7 +54,7 @@ theorem MemLp.integral_norm_pow_mul_norm_le (hg : MemLp g (k + 1 : ℕ) μ)
     ∫ x, ‖g x‖ ^ k * ‖h x‖ ∂μ ≤ lpNorm g (k + 1 : ℕ) μ ^ k * lpNorm h (k + 1 : ℕ) μ := by
   have hroot (j : ℕ) {t : ℝ} (ht : 0 ≤ t) : (t ^ (k + 1)) ^ (j / (k + 1 : ℕ) : ℝ) = t ^ j := by
     rw [← Real.rpow_natCast_mul ht, mul_div_cancel₀ _ (by positivity), Real.rpow_natCast]
-  have H := integral_rpow_mul_rpow_le (.of_forall fun x ↦ by positivity)
+  have H := TauCeti.integral_rpow_mul_rpow_le (.of_forall fun x ↦ by positivity)
     (.of_forall fun x ↦ by positivity) (hg.integrable_norm_pow k.succ_ne_zero)
     (hh.integrable_norm_pow k.succ_ne_zero) (p := k / (k + 1 : ℕ)) (q := (1 : ℕ) / (k + 1 : ℕ))
     (by positivity) (by positivity) (by push_cast; field_simp)
@@ -85,7 +85,6 @@ theorem MemLp.integral_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : Me
     (((hf.norm.add hg.norm).integral_norm_pow_mul_norm_le (hf.sub hg)).trans ?_)
   · simp only [Pi.add_apply, Pi.sub_apply]
     rw [Real.norm_of_nonneg (by positivity)]
-  · gcongr
-    exact lpNorm_nonneg
+  · gcongr <;> exact lpNorm_nonneg
 
 end MeasureTheory

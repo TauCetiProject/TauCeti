@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 
 /-!
@@ -33,6 +34,8 @@ elements `Ad(g)`, rather than with the adjoint action of the Lie algebra.
 * `TauCeti.CompactMatrixStructureGroup.multilinearWedge_Ad_compContinuousAlternatingMap`: the wedge
   along a multilinear form invariant under `Ad(g)` is invariant under `Ad(g)` applied to the values
   of the forms.
+* `TauCeti.CompactMatrixStructureGroup.bilinearWedgePow_eq_of_forall_eq_Ad`: the same for the form
+  `f(T ∧ ⋯ ∧ T)` of a curvature given as a skew bilinear map `T`.
 
 ## References
 
@@ -66,5 +69,22 @@ theorem multilinearWedge_Ad_compContinuousAlternatingMap {g : S.group}
       ((S.Ad g).toContinuousLinearEquiv : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra)) = f :=
     ContinuousMultilinearMap.ext fun X ↦ by simpa using hf X
   rw [ContinuousMultilinearMap.multilinearWedge_compContinuousAlternatingMap, hAd]
+
+/-- **Gauge invariance of the characteristic form of a bilinear map.** If `f` is invariant under
+`Ad(g)` and `T' = Ad(g) T`, then `f(T' ∧ ⋯ ∧ T') = f(T ∧ ⋯ ∧ T)`. -/
+theorem bilinearWedgePow_eq_of_forall_eq_Ad {E W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W] {g : S.group}
+    {f : S.NormedLieAlgebra [×k]→L[ℝ] W}
+    (hf : ∀ X : Fin k → S.NormedLieAlgebra, f (fun i ↦ S.Ad g (X i)) = f X)
+    {T T' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hT : ∀ v w, T' v w = S.Ad g (T v w)) :
+    f.bilinearWedgePow T' = f.bilinearWedgePow T := by
+  have hT' : T' = ContinuousLinearMap.compL ℝ E _ _
+      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L T := by
+    ext1 v; ext1 w
+    simp [hT]
+  have hAd : f.compContinuousLinearMap (fun _ ↦
+      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap) = f :=
+    ContinuousMultilinearMap.ext fun X ↦ by simpa using hf X
+  rw [hT', f.bilinearWedgePow_compL_comp, hAd]
 
 end TauCeti.CompactMatrixStructureGroup

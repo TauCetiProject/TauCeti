@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
+import TauCeti.Analysis.PDE.YangMills.InvariantForm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -106,16 +107,6 @@ theorem HasCurvatureOn.aestronglyMeasurable_bilinearWedgePow (h : S.HasCurvature
   ((ContinuousAlternatingMap.apply ℝ E ℝ (e : Fin (2 * k) → E)).continuous.comp
     f.continuous_bilinearWedgePow).comp_aestronglyMeasurable h.aestronglyMeasurable
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
-/-- **The pointwise bound** `|f(F ∧ ⋯ ∧ F)| ≤ (2k)! / 2ᵏ ‖f‖ ‖F‖ᵏ` for the value on an orthonormal
-basis. -/
-theorem abs_bilinearWedgePow_apply_le (e : OrthonormalBasis (Fin (2 * k)) ℝ E)
-    (f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ) (T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
-    |f.bilinearWedgePow T e| ≤ (2 * k).factorial / 2 ^ k * ‖f‖ * ‖T‖ ^ k := by
-  have h := (f.bilinearWedgePow T).le_opNorm e
-  simp only [e.norm_eq_one, Finset.prod_const_one, mul_one, Real.norm_eq_abs] at h
-  exact h.trans (f.norm_bilinearWedgePow_le T)
-
 /-- **Absolute convergence of the characteristic number**: if the curvature is in `L^k = L^{d/2}`,
 then `f(F ∧ ⋯ ∧ F)` is integrable. -/
 theorem HasCurvatureOn.integrableOn_bilinearWedgePow (h : S.HasCurvatureOn Ω A F μ)
@@ -125,7 +116,7 @@ theorem HasCurvatureOn.integrableOn_bilinearWedgePow (h : S.HasCurvatureOn Ω A 
   have hint := MemLp.integrable_norm_pow (f := F) hF hk
   exact (hint.const_mul ((2 * k).factorial / 2 ^ k * ‖f‖)).mono'
     (h.aestronglyMeasurable_bilinearWedgePow e f)
-    (.of_forall fun x => abs_bilinearWedgePow_apply_le e f (F x))
+    (.of_forall fun x => f.norm_bilinearWedgePow_apply_le (F x) fun i => (e.norm_eq_one i).le)
 
 variable [BorelSpace E]
 
@@ -190,7 +181,7 @@ theorem HasCurvatureOn.abs_characteristicNumber_le (h : S.HasCurvatureOn Ω A F 
   rw [h.characteristicNumber_eq, lpNorm_natCast_pow_eq_integral_norm_pow h.aestronglyMeasurable hk,
     ← integral_const_mul, ← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x => ?_)
-  exact abs_bilinearWedgePow_apply_le e f (F x)
+  exact f.norm_bilinearWedgePow_apply_le (F x) fun i => (e.norm_eq_one i).le
 
 /-- **The bound of the characteristic number in terms of `|F|`**:
 `|χ_f(A)| ≤ (2k)! / 2ᵏ ‖f‖ (√2 ‖|F|‖)ᵏ`, with the `L^k = L^{d/2}` norm of
@@ -203,7 +194,7 @@ theorem HasCurvatureOn.abs_characteristicNumber_le_sqrt_half_bilinearHilbertSchm
   refine (h.abs_characteristicNumber_le hF hk).trans ?_
   have hle : lpNorm F k (μ.restrict Ω) ≤
       √2 * lpNorm (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) k (μ.restrict Ω) := by
-    refine lpNorm_le_mul_lpNorm_of_ae_le_mul (Real.sqrt_nonneg _)
+    refine lpNorm_le_mul_lpNorm_of_ae_le_mul h.aestronglyMeasurable
       hF.sqrt_half_bilinearHilbertSchmidtEnergy (.of_forall fun x => ?_)
     rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_mul zero_le_two,
       mul_inv_cancel_left₀ two_ne_zero]
@@ -278,22 +269,6 @@ theorem characteristicNumber_dilate {c : ℝ} (hc : c ≠ 0) (hΩ : (Ω' : Set E
 
 end HaarMeasure
 
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- For an `Ad(g)`-invariant form `f`, replacing `T` by `Ad(g) T` does not change
-`f(T ∧ ⋯ ∧ T)`. -/
-theorem bilinearWedgePow_eq_of_forall_eq_Ad {g : S.group}
-    (hf : ∀ X : Fin k → S.NormedLieAlgebra, f (fun i ↦ S.Ad g (X i)) = f X)
-    {T T' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hT : ∀ v w, T' v w = S.Ad g (T v w)) :
-    f.bilinearWedgePow T' = f.bilinearWedgePow T := by
-  have hT' : T' = ContinuousLinearMap.compL ℝ E _ _
-      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L T := by
-    ext1 v; ext1 w
-    simp [hT]
-  have hAd : f.compContinuousLinearMap (fun _ ↦
-      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap) = f :=
-    ContinuousMultilinearMap.ext fun X ↦ by simpa using hf X
-  rw [hT', f.bilinearWedgePow_compL_comp, hAd]
-
 /-- **The characteristic number of an `Ad(g)`-invariant form is invariant under the constant gauge
 transformation `g`.** -/
 theorem characteristicNumber_Ad {g : S.group}
@@ -305,7 +280,7 @@ theorem characteristicNumber_Ad {g : S.group}
   · obtain ⟨F, hF⟩ := hF
     rw [hF.characteristicNumber_eq, (hF.Ad g).characteristicNumber_eq]
     exact integral_congr_ae (.of_forall fun x =>
-      congrArg (· e) (bilinearWedgePow_eq_of_forall_eq_Ad hf fun v w => by simp))
+      congrArg (· e) (S.bilinearWedgePow_eq_of_forall_eq_Ad hf fun v w => by simp))
   · rw [CompactMatrixStructureGroup.characteristicNumber_eq_zero hF,
       CompactMatrixStructureGroup.characteristicNumber_eq_zero
         (mt (exists_hasCurvatureOn_Ad_iff g).1 hF)]
@@ -323,7 +298,7 @@ theorem IsGaugeTransformOn.characteristicNumber_eq [μ.IsAddHaarMeasure] {O : E 
   rw [hF.characteristicNumber_eq, hF'.characteristicNumber_eq]
   refine integral_congr_ae ((h.ae_exists_curvature_eq_Ad hO hd hA hF hF').mono ?_)
   rintro x ⟨g, -, hx⟩
-  exact congrArg (· e) (bilinearWedgePow_eq_of_forall_eq_Ad (hf g) hx)
+  exact congrArg (· e) (S.bilinearWedgePow_eq_of_forall_eq_Ad (hf g) hx)
 
 end CompactMatrixStructureGroup
 

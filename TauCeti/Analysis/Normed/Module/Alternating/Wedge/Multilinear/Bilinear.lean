@@ -40,6 +40,9 @@ For skew `T` the value on `(v₁, …, v_{2k})` is
   power of a two-form.
 * `ContinuousMultilinearMap.norm_bilinearWedgePow_le`,
   `ContinuousMultilinearMap.norm_bilinearWedgePow_sub_le`: size and dependence on `T`.
+* `ContinuousMultilinearMap.norm_bilinearWedgePow_apply_le`,
+  `ContinuousMultilinearMap.norm_bilinearWedgePow_apply_sub_le`: the same bounds for the values on
+  vectors of norm at most one.
 * `ContinuousMultilinearMap.bilinearWedgePow_compL_comp`: a linear map applied to the values of `T`
   moves onto the arguments of `f`.
 * `ContinuousMultilinearMap.multilinearWedgePow_two_apply`: the six-term formula for `f(φ ∧ φ)`.
@@ -152,6 +155,27 @@ theorem norm_bilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ
   · exact norm_half_alternatizeBilinCLM_le T
   · exact norm_half_alternatizeBilinCLM_le T'
   · exact norm_half_alternatizeBilinCLM_le (T - T')
+
+/-- **Pointwise bound**: `‖f(T ∧ ⋯ ∧ T)(v)‖ ≤ (2k)! / 2ᵏ ‖f‖ ‖T‖ᵏ` for vectors `vᵢ` of norm at most
+one, for example those of an orthonormal basis. -/
+theorem norm_bilinearWedgePow_apply_le (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V)
+    {v : Fin (2 * k) → E} (hv : ∀ i, ‖v i‖ ≤ 1) :
+    ‖f.bilinearWedgePow T v‖ ≤ (2 * k).factorial / 2 ^ k * ‖f‖ * ‖T‖ ^ k :=
+  ((f.bilinearWedgePow T).toContinuousMultilinearMap.unit_le_opNorm
+    ((pi_norm_le_iff_of_nonneg zero_le_one).2 hv)).trans (f.norm_bilinearWedgePow_le T)
+
+/-- **Pointwise Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T)(v) - f(T' ∧ ⋯ ∧ T')(v)‖` is at most
+`(2k)! / 2ᵏ ‖f‖ k (‖T‖ + ‖T'‖)ᵏ⁻¹ ‖T - T'‖` for vectors `vᵢ` of norm at most one. -/
+theorem norm_bilinearWedgePow_apply_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ] E →L[ℝ] V)
+    {v : Fin (2 * k) → E} (hv : ∀ i, ‖v i‖ ≤ 1) :
+    ‖f.bilinearWedgePow T v - f.bilinearWedgePow T' v‖ ≤
+      (2 * k).factorial / 2 ^ k * ‖f‖ * k * ((‖T‖ + ‖T'‖) ^ (k - 1) * ‖T - T'‖) := by
+  have hmax : max ‖T‖ ‖T'‖ ≤ ‖T‖ + ‖T'‖ := max_le_add_of_nonneg (norm_nonneg T) (norm_nonneg T')
+  refine (((f.bilinearWedgePow T - f.bilinearWedgePow T').toContinuousMultilinearMap.unit_le_opNorm
+    ((pi_norm_le_iff_of_nonneg zero_le_one).2 hv)).trans
+      (f.norm_bilinearWedgePow_sub_le T T')).trans ?_
+  rw [mul_assoc _ (k : ℝ), mul_assoc (k : ℝ)]
+  gcongr
 
 /-- `f(T ∧ ⋯ ∧ T)` is continuous in `T`. -/
 @[fun_prop]

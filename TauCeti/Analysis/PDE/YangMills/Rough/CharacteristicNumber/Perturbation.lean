@@ -47,21 +47,6 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   {f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ} {A A' : E → E →L[ℝ] S.NormedLieAlgebra}
   {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
 
-omit [MeasurableSpace E] in
-/-- **The pointwise difference of two characteristic densities**, evaluated on an orthonormal
-basis: `|f(T ∧ ⋯ ∧ T) - f(T' ∧ ⋯ ∧ T')| ≤ (2k)! / 2ᵏ ‖f‖ k (‖T‖ + ‖T'‖)ᵏ⁻¹ ‖T - T'‖`. -/
-theorem abs_bilinearWedgePow_apply_sub_le (e : OrthonormalBasis (Fin (2 * k)) ℝ E)
-    (f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ) (T T' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
-    |f.bilinearWedgePow T e - f.bilinearWedgePow T' e| ≤
-      (2 * k).factorial / 2 ^ k * ‖f‖ * k * ((‖T‖ + ‖T'‖) ^ (k - 1) * ‖T - T'‖) := by
-  have h := (f.bilinearWedgePow T - f.bilinearWedgePow T').le_opNorm e
-  simp only [e.norm_eq_one, Finset.prod_const_one, mul_one, Real.norm_eq_abs,
-    _root_.sub_apply] at h
-  refine (h.trans (f.norm_bilinearWedgePow_sub_le T T')).trans ?_
-  have hmax : max ‖T‖ ‖T'‖ ≤ ‖T‖ + ‖T'‖ := max_le_add_of_nonneg (norm_nonneg T) (norm_nonneg T')
-  rw [mul_assoc _ (k : ℝ), mul_assoc (k : ℝ)]
-  gcongr
-
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- **The characteristic number is Lipschitz in the critical norm of the curvature**: for potentials
@@ -81,7 +66,7 @@ theorem HasCurvatureOn.abs_characteristicNumber_sub_le (h : S.HasCurvatureOn Ω 
       (h'.integrableOn_bilinearWedgePow hF' hk e f), ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le (hint.const_mul ((2 * k).factorial / 2 ^ k * ‖f‖ * k))
     (.of_forall fun x => ?_)).trans ?_
-  · exact abs_bilinearWedgePow_apply_sub_le e f (F x) (F' x)
+  · exact f.norm_bilinearWedgePow_apply_sub_le (F x) (F' x) fun i => (e.norm_eq_one i).le
   · rw [integral_const_mul]
     exact mul_le_mul_of_nonneg_left hle (by positivity)
 
@@ -97,20 +82,24 @@ theorem HasCurvatureOn.tendsto_characteristicNumber {ι : Type*} {l : Filter ι}
   have hk1 : (1 : ℝ≥0∞) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
   set N := lpNorm F k (μ.restrict Ω)
   have hlim' : Tendsto (fun i => lpNorm (G i - F) k (μ.restrict Ω)) l (𝓝 0) := by
-    simpa [Function.comp_def, toReal_eLpNorm] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim
-  rw [tendsto_iff_dist_tendsto_zero]
+    simp only [← toReal_eLpNorm]
+    simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim
   have hbound : Tendsto (fun i => (2 * k).factorial / 2 ^ k * ‖f‖ * k *
       ((N + lpNorm (G i - F) k (μ.restrict Ω) + N) ^ (k - 1) *
         lpNorm (G i - F) k (μ.restrict Ω))) l (𝓝 0) := by
     simpa using ((((hlim'.const_add N).add_const N).pow (k - 1)).mul hlim').const_mul
       ((2 * k).factorial / 2 ^ k * ‖f‖ * k)
-  refine squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_ hbound
+  refine tendsto_iff_dist_tendsto_zero.2
+    (squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_ hbound)
   filter_upwards [hG, hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hfin
-  have hGi : MemLp (G i) k (μ.restrict Ω) := (memLp_sub_iff_memLp_left hF).1
+  have hGi : MemLp (G i) k (μ.restrict Ω) := (memLp_sub_iff_memLp_left (f := G i) (g := F) hF).1
     ((memLp_iff_eLpNorm_of_ne_zero (by exact_mod_cast hk)).2 hfin)
   have hle := lpNorm_le_lpNorm_add_lpNorm_sub' (f := G i) hF hk1
   rw [Real.dist_eq]
   refine (hi.abs_characteristicNumber_sub_le h hGi hF hk).trans ?_
+  have hN : 0 ≤ N := lpNorm_nonneg
+  have hGn : 0 ≤ lpNorm (G i) k (μ.restrict Ω) := lpNorm_nonneg
+  have hsub : 0 ≤ lpNorm (G i - F) k (μ.restrict Ω) := lpNorm_nonneg
   gcongr
 
 end CompactMatrixStructureGroup
