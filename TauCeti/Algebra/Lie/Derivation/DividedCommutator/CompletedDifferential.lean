@@ -312,7 +312,8 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
   have hψ : Continuous (δc ∘ₗ s) :=
     (continuous_centerContinuousDividedDerivation π h _ hcentral hregular hkernel _
       hopen.continuous hind).comp hs
-  refine LinearMap.congr_fun (linearMap_ext_of_continuous hφ hψ fun m ↦ ?_) z
+  refine LinearMap.congr_fun
+    (LaurentCoordinateAlgebra.linearMap_ext_of_continuous hφ hψ fun m ↦ ?_) z
   have hsm : s (ofMvPolynomial ι k (MvPolynomial.monomial m 1)) =
       ((orderedFactors m).map x).prod := by
     refine Subtype.ext ((orderedLift_monomial hx' m).trans ?_)

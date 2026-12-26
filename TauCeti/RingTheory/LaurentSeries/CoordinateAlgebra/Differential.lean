@@ -41,8 +41,10 @@ derivatives, which are computed in the stages.
 Hausdorff linearly topologized `S`-module, on which `σ f` is uniformly small when `f` is. Then
 elements `m (i,j)` of `M` which tend to zero as `j → -∞` define a continuous semilinear map
 `∑ f_(i,j) dq_(i,j) ↦ ∑ σ (f_(i,j)) • m (i,j)`
-(`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift`), the only one with
-`dq_(i,j) ↦ m (i,j)`. The ring `S` need not be commutative.
+(`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift`), the only continuous one with
+`dq_(i,j) ↦ m (i,j)`. The ring `S` need not be commutative. The hypothesis on `σ` holds for a
+continuous homomorphism from `A` to the center of an algebra `M = S` whose topology is defined by
+left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`).
 
 ## Main definitions
 
@@ -50,14 +52,16 @@ elements `m (i,j)` of `M` which tend to zero as `j → -∞` define a continuous
   with its coefficients `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.coeff`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift`: the semilinear map with prescribed
   values on the differentials of the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`: the case of coefficients in
+  the center of an algebra.
 * `TauCeti.LaurentCoordinateAlgebra.d`: the differential, a continuous derivation.
 
 ## Main results
 
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.hasSum_coeff_smul_d_coord`: the expansion
   `ξ = ∑ f_(i,j) dq_(i,j)`.
-* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.ext_of_continuous`: a continuous
-  semilinear map is determined by its values on the `dq_(i,j)`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.linearMap_ext_of_continuous`: a
+  continuous semilinear map is determined by its values on the `dq_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.proj_coeff_d`: the coefficients of `d x` in the stage `N` are
   the partial derivatives of the image of `x` in that stage.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift_d_coord`: the values of the lift on
@@ -207,7 +211,7 @@ instance : IsLinearTopology 𝒜 Ω :=
   .mk_of_hasBasis 𝒜 hasBasis_nhds_zero
 
 instance : ContinuousConstSMul k Ω :=
-  IsScalarTower.continuousConstSMul k 𝒜 Ω
+  IsLinearTopology.continuousConstSMul_of_isScalarTower k 𝒜 Ω
 
 instance : UniformSpace Ω :=
   IsTopologicalAddGroup.rightUniformSpace _
@@ -515,22 +519,22 @@ theorem hasSum_coeff_smul_d_coord (ξ : Ω) :
   · have : proj N (coeff p ξ) = 0 := by_contra fun h ↦ hps (hs (by simpa using ⟨hp, h⟩))
     simp [this]
 
-section Lift
-
-variable {S M : Type*} [Ring S] [AddCommGroup M] [Module S M] [UniformSpace M] [T2Space M]
-  {σ : LaurentCoordinateAlgebra ι k →+* S}
-
 /-- A continuous semilinear map out of the continuous differentials is determined by its values on
 the differentials of the coordinates. -/
-theorem ext_of_continuous {φ ψ : Ω →ₛₗ[σ] M} (hφ : Continuous φ) (hψ : Continuous ψ)
-    (h : ∀ i j, φ (d ι k (coord i j)) = ψ (d ι k (coord i j))) : φ = ψ := by
+theorem linearMap_ext_of_continuous {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M]
+    [TopologicalSpace M] [T2Space M] {σ : 𝒜 →+* S} {φ ψ : Ω →ₛₗ[σ] M} (hφ : Continuous φ)
+    (hψ : Continuous ψ) (h : ∀ i j, φ (d ι k (coord i j)) = ψ (d ι k (coord i j))) : φ = ψ := by
   ext ξ
   refine ((hasSum_coeff_smul_d_coord ξ).map φ hφ).unique ?_
   convert (hasSum_coeff_smul_d_coord ξ).map ψ hψ using 1
   ext p
   simp [h]
 
-variable [IsUniformAddGroup M] [IsLinearTopology S M] [CompleteSpace M]
+section Lift
+
+variable {S M : Type*} [Ring S] [AddCommGroup M] [Module S M] [UniformSpace M]
+  [IsUniformAddGroup M] [IsLinearTopology S M] [CompleteSpace M] [T2Space M]
+  {σ : LaurentCoordinateAlgebra ι k →+* S}
   (hσ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : LaurentCoordinateAlgebra ι k,
     proj N f = 0 → ∀ x : M, σ f • x ∈ U)
   {m : ι × ℤ → M} (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0))
@@ -547,5 +551,61 @@ theorem lift_d_coord (i : ι) (j : ℤ) : lift σ hσ m hm (d ι k (coord i j)) 
 end Lift
 
 end CompletedDifferential
+
+/-! ### Coefficients in the center of an algebra -/
+
+section Center
+
+variable {B : Type*} [Ring B] [Algebra k B]
+
+/-- Let `c` be a continuous homomorphism from the coordinate algebra to the center of an algebra
+whose topology is defined by left ideals. Then multiplication by `c f` is uniformly small when `f`
+is small. -/
+theorem exists_nat_forall_center_mul_mem [TopologicalSpace B] [IsLinearTopology B B]
+    {c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B} (hc : Continuous c) {U : Set B}
+    (hU : U ∈ 𝓝 0) :
+    ∃ N : ℕ, ∀ f, proj N f = 0 → ∀ b : B, (c f : B) * b ∈ U := by
+  obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_submodule B).mem_iff.1 hU
+  have hc₀ : Tendsto (fun f ↦ (c f : B)) (𝓝 0) (𝓝 0) := by
+    simpa [Function.comp_def] using (continuous_subtypeVal.comp hc).tendsto 0
+  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.tendsto_left_iff.1 hc₀ V hV
+  refine ⟨N, fun f hf b ↦ hVU ?_⟩
+  rw [← Subalgebra.mem_center_iff.1 (c f).property b]
+  exact V.smul_mem b (hN hf)
+
+namespace CompletedDifferential
+
+variable [UniformSpace B] [IsUniformAddGroup B] [IsLinearTopology B B] [CompleteSpace B]
+  [T2Space B]
+  (c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B) (hc : Continuous c)
+
+/-- **Series with central coefficients.** For a continuous homomorphism `c` from the coordinate
+algebra to the center of `B` and elements `m (i,j)` of `B` which tend to zero as `j → -∞`, the
+semilinear map `∑ f_(i,j) dq_(i,j) ↦ ∑ c (f_(i,j)) * m (i,j)`. -/
+def centerLift (m : ι × ℤ → B) (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) :
+    Ω →ₛₗ[((Subalgebra.center k B).val.comp c : LaurentCoordinateAlgebra ι k →+* B)] B :=
+  lift _ (fun _ hU ↦ exists_nat_forall_center_mul_mem hc hU) m hm
+
+variable {m : ι × ℤ → B} (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0))
+
+/-- The value of the lift is the sum of the series `∑ c (f_(i,j)) * m (i,j)`. -/
+theorem hasSum_centerLift (ξ : Ω) :
+    HasSum (fun p ↦ (c (coeff p ξ) : B) * m p) (centerLift c hc m hm ξ) :=
+  hasSum_lift _ hm ξ
+
+/-- The lift with central coefficients is continuous. -/
+theorem continuous_centerLift : Continuous (centerLift c hc m hm) :=
+  continuous_lift _ hm
+
+/-- The lift with central coefficients takes the prescribed values on the differentials of the
+coordinates. -/
+@[simp]
+theorem centerLift_d_coord (i : ι) (j : ℤ) :
+    centerLift c hc m hm (d ι k (coord i j)) = m (i, j) :=
+  lift_d_coord _ hm i j
+
+end CompletedDifferential
+
+end Center
 
 end TauCeti.LaurentCoordinateAlgebra

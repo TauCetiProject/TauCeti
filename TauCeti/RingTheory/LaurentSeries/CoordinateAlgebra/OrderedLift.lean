@@ -20,7 +20,8 @@ Let `F` be the coordinate algebra of the `ι`-tuples of Laurent series
 by left ideals. Given elements `x (i,j)` of `A` which tend to zero as `j → -∞`, we would like to
 substitute `x (i,j)` for `q_(i,j)`. If the `x (i,j)` do not commute, there is no homomorphism
 `F → A` with these values, and the products of the `x (i,j)` in an arbitrary order do not extend to
-`F`: a product is small only if its _rightmost_ factor is small.
+`F`: a product is certainly small if its _rightmost_ factor is small, since left ideals absorb
+multiplication from the left, but it need not be small if only another factor is.
 
 This file constructs the continuous linear map `F → A` which sends a monomial in the `q_(i,j)` to
 the product of the corresponding `x (i,j)`, in the order in which `j` decreases from left to right
@@ -62,9 +63,9 @@ variable {ι k A : Type*} [LinearOrder ι]
 private def indexEquiv : ι × ℤ ≃ ℤᵒᵈ ×ₗ ι :=
   (Equiv.prodComm ι ℤ).trans ((OrderDual.toDual.prodCongr (.refl ι)).trans toLex)
 
-private theorem snd_le_of_indexEquiv_le {p q : ι × ℤ} (h : indexEquiv p ≤ indexEquiv q) :
-    q.2 ≤ p.2 :=
-  OrderDual.toDual_le_toDual.1 (Prod.Lex.monotone_fst _ _ h)
+private theorem indexEquiv_le_indexEquiv {p q : ι × ℤ} :
+    indexEquiv p ≤ indexEquiv q ↔ q.2 < p.2 ∨ q.2 = p.2 ∧ p.1 ≤ q.1 := by
+  simp [indexEquiv, Prod.Lex.toLex_le_toLex, eq_comm]
 
 /-- The factors `(i, j)` of a monomial, listed with their multiplicities in the order of decreasing
 `j`, and for equal `j` in the order of increasing `i`. -/
@@ -77,11 +78,12 @@ theorem coe_orderedFactors (m : ι × ℤ →₀ ℕ) : (orderedFactors m : Mult
   rw [orderedFactors, ← Multiset.map_coe, Multiset.sort_eq, Multiset.map_map]
   simp
 
-/-- The second index decreases along the ordered factors of a monomial. -/
+/-- Along the ordered factors `(i, j)` of a monomial `j` decreases, and `i` increases where `j` is
+constant. Together with `coe_orderedFactors` this characterizes the list. -/
 theorem pairwise_orderedFactors (m : ι × ℤ →₀ ℕ) :
-    (orderedFactors m).Pairwise fun p q ↦ q.2 ≤ p.2 := by
+    (orderedFactors m).Pairwise fun p q ↦ q.2 < p.2 ∨ q.2 = p.2 ∧ p.1 ≤ q.1 := by
   refine List.pairwise_map.2 ((Multiset.pairwise_sort _ _).imp fun {a b} h ↦ ?_)
-  exact snd_le_of_indexEquiv_le (by simpa using h)
+  exact indexEquiv_le_indexEquiv.1 (by simpa using h)
 
 /-- The product of the elements `x (i, j)` over the factors of a monomial, in the order of
 decreasing `j` from left to right. -/
@@ -91,6 +93,13 @@ def orderedProd [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) : A 
 theorem orderedProd_def [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
     orderedProd x m = ((orderedFactors m).map x).prod :=
   (rfl)
+
+/-- The ordered product over a single coordinate. -/
+@[simp]
+theorem orderedProd_single [Monoid A] (x : ι × ℤ → A) (p : ι × ℤ) :
+    orderedProd x (Finsupp.single p 1) = x p := by
+  have h : orderedFactors (Finsupp.single p 1) = [p] := Multiset.coe_eq_singleton.1 (by simp)
+  simp [orderedProd, h]
 
 /-- Homomorphisms preserve ordered products. -/
 theorem map_orderedProd [Monoid A] {B : Type*} [Monoid B] (φ : A →* B) (x : ι × ℤ → A)
@@ -132,7 +141,7 @@ over every monomial with such a factor. -/
 theorem orderedProd_mem [Ring A] {U : Submodule A A} {x : ι × ℤ → A} {N : ℕ}
     (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) {m : ι × ℤ →₀ ℕ} {p : ι × ℤ} (hp : m p ≠ 0)
     (hpN : p.2 < -(N : ℤ)) : orderedProd x m ∈ U :=
-  prod_mem_of_pairwise hU _ (pairwise_orderedFactors m)
+  prod_mem_of_pairwise hU _ ((pairwise_orderedFactors m).imp fun h ↦ h.elim le_of_lt (·.1.le))
     ⟨p, by rwa [← Multiset.mem_coe, coe_orderedFactors, Finsupp.mem_toMultiset,
       Finsupp.mem_support_iff], hpN⟩
 
@@ -147,11 +156,6 @@ private theorem orderedLiftPoly_monomial (x : ι × ℤ → A) (m : ι × ℤ �
   simpa [orderedLiftPoly] using (basisMonomials (ι × ℤ) k).constr_basis k (orderedProd x) m
 
 variable [UniformSpace A] [IsLinearTopology A A]
-
-private theorem continuousConstSMul_of_isLinearTopology [IsUniformAddGroup A] :
-    ContinuousConstSMul k A :=
-  have := IsLinearTopology.continuousConstSMul A A
-  IsScalarTower.continuousConstSMul k A A
 
 private theorem exists_nat_forall_orderedLiftPoly_mem {x : ι × ℤ → A}
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) {V : Set A} (hV : V ∈ 𝓝 0) :
@@ -175,7 +179,7 @@ linear map from the coordinate algebra to `A` which sends every monomial in the 
 `q_(i,j)` to the product of the `x (i,j)` in the order of decreasing `j` from left to right. -/
 def orderedLift (x : ι × ℤ → A) (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) :
     LaurentCoordinateAlgebra ι k →L[k] A :=
-  haveI : ContinuousConstSMul k A := continuousConstSMul_of_isLinearTopology
+  haveI := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
   extendLinear (orderedLiftPoly x) fun _ ↦ exists_nat_forall_orderedLiftPoly_mem hx
 
 variable {x : ι × ℤ → A} (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
@@ -184,8 +188,14 @@ variable {x : ι × ℤ → A} (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
 @[simp]
 theorem orderedLift_monomial (m : ι × ℤ →₀ ℕ) :
     orderedLift x hx (ofMvPolynomial ι k (monomial m 1)) = orderedProd x m := by
-  have : ContinuousConstSMul k A := continuousConstSMul_of_isLinearTopology
+  have := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
   rw [orderedLift, extendLinear_ofMvPolynomial, orderedLiftPoly_monomial]
+
+/-- The ordered substitution sends `q_(i,j)` to `x (i,j)`. -/
+@[simp]
+theorem orderedLift_coord (i : ι) (j : ℤ) :
+    orderedLift x hx (coord (k := k) i j) = x (i, j) := by
+  rw [← ofMvPolynomial_X (i, j), X, orderedLift_monomial, orderedProd_single]
 
 /-- **The ordered substitution lifts homomorphisms.** Let `π : A → B` be a continuous homomorphism
 and `c` a continuous homomorphism from the coordinate algebra to the center of `B`. If `x (i,j)`
@@ -199,12 +209,15 @@ theorem map_orderedLift {B : Type*} [Ring B] [Algebra k B] [TopologicalSpace B] 
       (Subalgebra.center k B).val.toLinearMap ∘ₗ c.toLinearMap := by
     refine linearMap_ext_of_continuous (hπ.comp (orderedLift x hx).continuous)
       (continuous_subtypeVal.comp hc) fun m ↦ ?_
-    have h₁ := map_orderedProd (π : A →* B) x m
-    have h₂ := map_orderedProd
-      ((Subalgebra.center k B).val.comp c : LaurentCoordinateAlgebra ι k →* B)
-      (fun p ↦ coord p.1 p.2) m
-    rw [orderedProd_coord] at h₂
-    simpa [hxc] using h₁.trans (by simpa [hxc] using h₂.symm)
+    -- both sides are the ordered product of the `c q_(i,j)`
+    have h₁ : π (orderedProd x m) = orderedProd (fun p ↦ (c (coord p.1 p.2) : B)) m := by
+      simpa [hxc] using map_orderedProd (π : A →* B) x m
+    have h₂ : (c (ofMvPolynomial ι k (monomial m 1)) : B) =
+        orderedProd (fun p ↦ (c (coord p.1 p.2) : B)) m := by
+      simpa using map_orderedProd
+        ((Subalgebra.center k B).val.comp c : LaurentCoordinateAlgebra ι k →* B)
+        (fun p ↦ coord p.1 p.2) m
+    simpa using h₁.trans h₂.symm
   exact LinearMap.congr_fun h f
 
 end TauCeti.LaurentCoordinateAlgebra

@@ -55,43 +55,11 @@ namespace TauCeti.LaurentCoordinateAlgebra
 
 variable {ι k B : Type*} [CommRing k] [Ring B] [Algebra k B]
 
-/-- Let `c` be a continuous homomorphism from the coordinate algebra to the center of an algebra
-whose topology is defined by left ideals. Then multiplication by `c f` is uniformly small when `f`
-is small. -/
-theorem exists_nat_forall_center_mul_mem [TopologicalSpace B] [IsLinearTopology B B]
-    {c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B} (hc : Continuous c) {U : Set B}
-    (hU : U ∈ 𝓝 0) :
-    ∃ N : ℕ, ∀ f, proj N f = 0 → ∀ b : B, (c f : B) * b ∈ U := by
-  obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_submodule B).mem_iff.1 hU
-  have hc₀ : Tendsto (fun f ↦ (c f : B)) (𝓝 0) (𝓝 0) := by
-    simpa [Function.comp_def] using (continuous_subtypeVal.comp hc).tendsto 0
-  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.tendsto_left_iff.1 hc₀ V hV
-  refine ⟨N, fun f hf b ↦ hVU ?_⟩
-  rw [← Subalgebra.mem_center_iff.1 (c f).property b]
-  exact V.smul_mem b (hN hf)
-
 namespace CompletedDifferential
 
 variable [UniformSpace B] [IsUniformAddGroup B] [IsLinearTopology B B] [CompleteSpace B]
   [T2Space B]
   (c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B) (hc : Continuous c)
-
-/-- **Series with central coefficients.** For a continuous homomorphism `c` from the coordinate
-algebra to the center of `B` and elements `m (i,j)` of `B` which tend to zero as `j → -∞`, the
-semilinear map `∑ f_(i,j) dq_(i,j) ↦ ∑ c (f_(i,j)) * m (i,j)`. -/
-def centerLift (m : ι × ℤ → B) (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) :
-    CompletedDifferential ι k →ₛₗ[((Subalgebra.center k B).val.comp c :
-      LaurentCoordinateAlgebra ι k →+* B)] B :=
-  lift _ (fun _ hU ↦ exists_nat_forall_center_mul_mem hc hU) m hm
-
-variable {m : ι × ℤ → B} (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0))
-
-theorem hasSum_centerLift (ξ : CompletedDifferential ι k) :
-    HasSum (fun p ↦ (c (coeff p ξ) : B) * m p) (centerLift c hc m hm ξ) :=
-  hasSum_lift _ hm ξ
-
-theorem continuous_centerLift : Continuous (centerLift c hc m hm) :=
-  continuous_lift _ hm
 
 variable [ContinuousConstSMul k B] {δ : ι × ℤ → continuousDerivationLieAlgebra k B}
   (hδ : ∀ b, Tendsto (fun y : (ι × ℤ) × B ↦ ((δ y.1 : derivationLieAlgebra k B) : Module.End k B)
@@ -188,7 +156,7 @@ theorem continuous_toDerivation : Continuous (toDerivation c hc hδ) :=
 @[simp]
 theorem toDerivation_d_coord (i : ι) (j : ℤ) :
     toDerivation c hc hδ (d ι k (coord i j)) = δ (i, j) :=
-  continuousDerivationLieAlgebra.ext fun b ↦ lift_d_coord _ (tendsto_apply hδ b) i j
+  continuousDerivationLieAlgebra.ext fun b ↦ centerLift_d_coord c hc (tendsto_apply hδ b) i j
 
 end CompletedDifferential
 
