@@ -15,6 +15,7 @@ import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Sup
 import TauCeti.Probability.Process.FiniteDimensionalLaws
 
@@ -326,32 +327,6 @@ theorem HasIndepIncrements.indepFun_future_past (hX : HasIndepIncrements X P)
         simp [hi]
     exact hX.indepFun_future_past_insert hm h0 s J hJ a haJ ih
 
-/-- Two processes starting at zero with equal increment laws have the same law at one time. -/
-private theorem identDistrib_singleton {Ω' : Type*} [MeasurableSpace Ω']
-    {Q : Measure Ω'} {Y : T → Ω' → E} (a : T) (hmX : ∀ t, Measurable (X t))
-    (hmY : ∀ t, Measurable (Y t)) (h0X : ∀ᵐ ω ∂P, X ⊥ ω = 0) (h0Y : ∀ᵐ ω ∂Q, Y ⊥ ω = 0)
-    (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
-      (fun ω ↦ Y t ω - Y s ω) P Q) :
-    IdentDistrib (fun ω (i : ↥(insert a (∅ : Finset T))) ↦ X i ω)
-      (fun ω (i : ↥(insert a (∅ : Finset T))) ↦ Y i ω) P Q := by
-  have hx : (fun ω ↦ X a ω - X ⊥ ω) =ᵐ[P] X a := by
-    filter_upwards [h0X] with ω hω using by simp [hω]
-  have hy : (fun ω ↦ Y a ω - Y ⊥ ω) =ᵐ[Q] Y a := by
-    filter_upwards [h0Y] with ω hω using by simp [hω]
-  have hsingle : IdentDistrib (X a) (Y a) P Q :=
-    (IdentDistrib.of_ae_eq ((hmX a).sub (hmX ⊥)).aemeasurable hx).symm.trans
-      ((hlaw ⊥ a bot_le).trans
-        (IdentDistrib.of_ae_eq ((hmY a).sub (hmY ⊥)).aemeasurable hy))
-  have hrec (z : T → E) : (fun (i : ↥(insert a (∅ : Finset T))) ↦ z i) =
-      fun _ ↦ z a := by
-    funext i
-    have hi : i.val = a := by simpa using i.property
-    exact congrArg z hi
-  convert hsingle.comp (Measurable.of_eval fun (_ : ↥(insert a (∅ : Finset T))) ↦
-    measurable_id) using 1
-  · exact funext fun ω ↦ hrec (X · ω)
-  · exact funext fun ω ↦ hrec (Y · ω)
-
 /-- Corresponding finite vectors of two processes starting at zero have the same law if
 both processes have independent increments and corresponding increment laws agree.
 The sample spaces may differ. -/
@@ -379,35 +354,15 @@ theorem HasIndepIncrements.identDistrib_finset {Ω' : Type*} [MeasurableSpace Ω
       funext fun ω ↦ hempty (Y · ω)
     simp [hx, hy]
   | insert a I haI ih =>
-    obtain rfl | hI := I.eq_empty_or_nonempty
-    · exact identDistrib_singleton a hmX hmY h0X h0Y hlaw
-    let u := I.max' hI
-    have huI : u ∈ I := I.max'_mem hI
-    have hua : u ≤ a := (haI u huI).le
-    have hindX := hX.indepFun_finset_sub hmX h0X I
-      (fun i hi ↦ I.le_max' i hi) hua
-    have hindY := hY.indepFun_finset_sub hmY h0Y I
-      (fun i hi ↦ I.le_max' i hi) hua
-    let f : (I → E) × E → ↥(insert a I) → E := fun z i ↦
-      if h : i.val = a then z.1 ⟨u, huI⟩ + z.2 else
-        z.1 ⟨i.val, (mem_insert.mp i.property).resolve_left h⟩
-    have hf : Measurable f := by
-      apply Measurable.of_eval
-      intro i
-      dsimp only [f]
-      split_ifs <;> fun_prop
     -- Adjoin the last value by pairing the previous observations with a fresh increment.
-    have hpair := (ih.prodMk (hlaw u a hua) hindX hindY).comp hf
-    have hrec (z : T → E) : (fun (i : ↥(insert a I)) ↦ z i) =
-        f ((fun i : I ↦ z i), z a - z u) := by
-      funext i
-      dsimp only [f]
-      split_ifs with hi
-      · simp [hi]
-      · rfl
-    convert hpair using 1
-    · exact funext fun ω ↦ hrec (X · ω)
-    · exact funext fun ω ↦ hrec (Y · ω)
+    have hu (i) (hi : i ∈ I) : i ≤ I.sup id := le_sup (f := id) hi
+    have hua : I.sup id ≤ a := Finset.sup_le fun i hi ↦ (haI i hi).le
+    have hpair := (ih.prodMk (hlaw _ a hua) (hX.indepFun_finset_sub hmX h0X I hu hua)
+      (hY.indepFun_finset_sub hmY h0Y I hu hua)).comp (I.measurable_appendIncrement a)
+    refine (IdentDistrib.of_ae_eq hpair.aemeasurable_fst ?_).symm.trans
+      (hpair.trans (IdentDistrib.of_ae_eq hpair.aemeasurable_snd ?_))
+    · filter_upwards [h0X] with ω hω using I.appendIncrement_sub a (z := (X · ω)) hω
+    · filter_upwards [h0Y] with ω hω using I.appendIncrement_sub a (z := (Y · ω)) hω
 
 /-- Measurable processes starting at zero with independent increments have the same full path law
 if corresponding increments have the same laws. The sample spaces may differ. -/

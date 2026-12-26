@@ -87,7 +87,7 @@ private theorem finrank_congruenceEisensteinSubspace_le_card_four (hk : 3 ≤ (k
     simpa using ModularForm.finrank_le_natCard_of_disjoint (Gamma1 4) k ![1, ModularGroup.S]
       (fun γ ↦ (cuspOrbitOfSL2Z_Gamma1_four γ).elim (fun h ↦ .inl ⟨0, h⟩) fun h ↦
         h.elim (fun h ↦ .inl ⟨1, h⟩) fun h ↦
-          .inr (ModularForm.constantTermAt_eq_zero_of_odd_of_Gamma1_four h
+          .inr (ModularForm.constantTermAt_eq_zero_of_odd_of_Gamma1_four le_rfl h
             (by exact_mod_cast Nat.not_even_iff_odd.mp hk₂))) hV
 
 /-- The Eisenstein subspace of `M_k(Γ₁(N))` has dimension at most the number of Eisenstein

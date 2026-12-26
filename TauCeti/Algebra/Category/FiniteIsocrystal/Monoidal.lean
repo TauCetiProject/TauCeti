@@ -23,12 +23,12 @@ associator, unitors and braiding of `L`-vector spaces intertwine the Frobenii. S
 finite isocrystals is a symmetric monoidal category, and the forgetful functor to `ModuleCat L` is
 a symmetric monoidal functor. The tensor product is `E`-bilinear on morphisms.
 
-This is the tensor structure in which slopes are computed: over the completion of the maximal
-unramified extension of a local field, the tensor product of isocrystals of slopes `a` and `b` is
-isoclinic of slope `a + b`, and the functor from isocrystals to vector bundles on the
-Fargues–Fontaine curve is a tensor functor. Those slope statements rest on the Dieudonné–Manin
-classification and are not proved here. The dual isocrystal, which makes this category rigid, is
-in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
+This is the tensor structure in which slopes are computed: if `σ` fixes `π ≠ 0` and `D`, `D'` have
+Newton slopes `s i`, `t j` with respect to `π`, then `D ⊗ D'` has the slopes `s i + t j`, which is
+`TauCeti.FiniteIsocrystal.hasNewtonSlopes_tensorObj` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes`. The functor from isocrystals to vector
+bundles on the Fargues–Fontaine curve is a tensor functor (not formalized here). The dual
+isocrystal, which makes this category rigid, is in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 
 ## Main definitions
 
@@ -57,7 +57,7 @@ along the faithful forgetful functor to `ModuleCat L`, with structure maps built
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 3.1.5.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section

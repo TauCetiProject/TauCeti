@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal

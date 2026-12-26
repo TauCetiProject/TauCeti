@@ -142,6 +142,19 @@ theorem mem_toFractionalIdeal_iff (x : 𝔸ᶠ[R, K]ˣ) {a : K} :
   refine forall_congr' fun v ↦ ?_
   simp [u, mul_comm, unitEmbedding_apply, algebraMap_adicCompletion]
 
+/-- **Global integers lie in the fractional ideal of an idele with everywhere-integral inverse.**
+If the inverse idele `x⁻¹` is integral at every finite place, then the fractional ideal of `x`
+contains the image of every global integer `r : R`: the local valuation of `algebraMap R K r` at a
+place `v` is at most one, while that of `x_v⁻¹` is at most one by hypothesis. -/
+theorem algebraMap_mem_toFractionalIdeal_of_inv_mem_integralAdeles (x : 𝔸ᶠ[R, K]ˣ)
+    (hx : ((x⁻¹ : 𝔸ᶠ[R, K]ˣ) : 𝔸ᶠ[R, K]) ∈ integralAdeles R K) (r : R) :
+    algebraMap R K r ∈ (toFractionalIdeal x : FractionalIdeal R⁰ K) := by
+  rw [mem_toFractionalIdeal_iff]
+  intro v
+  refine mul_mem (mem_integralAdeles.mp hx v) ?_
+  rw [← IsScalarTower.algebraMap_apply R K (v.adicCompletion K)]
+  exact v.coe_mem_adicCompletionIntegers r
+
 variable (R K) in
 /-- Finite ideles whose underlying adeles are integral at every finite place. -/
 def integralFiniteIdeles : Submonoid 𝔸ᶠ[R, K]ˣ :=

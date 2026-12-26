@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Parametrization
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
 /-!
@@ -66,7 +66,7 @@ instance smoothOfRelativeDimension_blockBigCellι_comp_groupScheme_X_hom :
   apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
   -- The structure map of `Ω` is that of `U⁻ × T × U` followed by the inverse pullback.
   have h := (RingHom.IsStandardSmoothOfRelativeDimension.equiv
-    D.bigCellParametrizationEquiv.symm.toRingEquiv).comp
+    D.bigCellParametrizationEquiv.symm).comp
       ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap (R := ℤ) _).mpr
         (BigCellCoordinateRing.isStandardSmoothOfRelativeDimension t))
   rw [zero_add] at h
