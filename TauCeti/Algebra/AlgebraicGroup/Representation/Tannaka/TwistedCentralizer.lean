@@ -169,25 +169,25 @@ theorem mem_frobeniusTensorAut_iff
 `σ`. -/
 theorem frobeniusTensorAut_one :
     frobeniusTensorAut σ (1 : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) =
-      fixedSubgroup (tensorAutMapValueHom R H A A σ) := by
-  ext η
-  rw [mem_frobeniusTensorAut_iff_mul_eq, mul_one, one_mul, mem_fixedSubgroup,
-    tensorAutMapValueHom_apply, eq_comm]
+      fixedSubgroup (tensorAutMapValueHom R H A A σ) :=
+  MonoidHom.fixedSubgroup_conj_one_comp _
 
 /-- For the identity endomorphism, the group is the centralizer of `θ`. -/
 theorem frobeniusTensorAut_id :
     frobeniusTensorAut (AlgHom.id R A) θ = Subgroup.centralizer {θ} := by
-  ext η
-  rw [mem_frobeniusTensorAut_iff_mul_eq, tensorAutMapValue_id,
-    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq]
+  rw [← MonoidHom.fixedSubgroup_conj_comp_id θ, frobeniusTensorAut,
+    show tensorAutMapValueHom R H A A (AlgHom.id R A) = MonoidHom.id _ from
+      MonoidHom.ext fun η ↦ by
+        rw [tensorAutMapValueHom_apply, tensorAutMapValue_id, MonoidHom.id_apply]]
 
 /-- For the identity endomorphism and `θ = 1`, every tensor automorphism commutes with the
 operators. -/
 theorem frobeniusTensorAut_id_one :
     frobeniusTensorAut (AlgHom.id R A)
       (1 : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) = ⊤ := by
-  rw [frobeniusTensorAut_id, Subgroup.centralizer_eq_top_iff_subset, Set.singleton_subset_iff]
-  exact one_mem _
+  rw [frobeniusTensorAut_one, fixedSubgroup_eq_top_iff]
+  exact MonoidHom.ext fun η ↦ by
+    rw [tensorAutMapValueHom_apply, tensorAutMapValue_id, MonoidHom.id_apply]
 
 end Frobenius
 

@@ -57,6 +57,8 @@ algebraic group with values in a cyclic Galois algebra that is split.
 
 * `MonoidHom.fixedSubgroupConjEquiv` transports the fixed subgroup by conjugation with `g`
   when `b` changes to `g * b * (F g)⁻¹`.
+* `MonoidHom.fixedSubgroup_conj_one_comp` and `MonoidHom.fixedSubgroup_conj_comp_id` are the
+  cases of the representative `1` and of the identity endomorphism.
 * `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
   homomorphisms.
 
@@ -195,6 +197,29 @@ theorem coe_fixedSubgroupConjEquiv_symm_apply (F : G →* G) (b g : G)
     (x : fixedSubgroup ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F)) :
     ((F.fixedSubgroupConjEquiv b g).symm x : G) = g⁻¹ * (x : G) * g := by
   rw [fixedSubgroupConjEquiv, coe_fixedSubgroupCongr_symm_apply, MulAut.conj_symm_apply]
+
+/-- The inner twist of `F` by `1` has the fixed subgroup of `F`. -/
+theorem fixedSubgroup_conj_one_comp (F : G →* G) :
+    fixedSubgroup ((MulAut.conj (1 : G) : G →* G).comp F) = fixedSubgroup F := by
+  rw [map_one]
+  -- The automorphism `1 : MulAut G` is the identity map by definition.
+  rfl
+
+/-- The fixed subgroup of the inner automorphism by `x` is the centralizer of `x`. -/
+theorem fixedSubgroup_conj_comp_id (x : G) :
+    fixedSubgroup ((MulAut.conj x : G →* G).comp (MonoidHom.id G)) =
+      Subgroup.centralizer {x} := by
+  ext g
+  rw [mem_fixedSubgroup_conj_comp_iff_mul_eq_mul, MonoidHom.id_apply,
+    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, eq_comm]
+
+/-- Two successive changes of representative, by `g` and then by `g'`, agree with the change
+by `g' * g`. -/
+theorem coe_fixedSubgroupConjEquiv_mul_apply (F : G →* G) (b g g' : G)
+    (x : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
+    (F.fixedSubgroupConjEquiv b (g' * g) x : G) =
+      F.fixedSubgroupConjEquiv (g * b * (F g)⁻¹) g' (F.fixedSubgroupConjEquiv b g x) := by
+  simp only [coe_fixedSubgroupConjEquiv_apply, mul_inv_rev, mul_assoc]
 
 /-- **Naturality of representative change.** A homomorphism `ψ` intertwining `F` and `F'`
 commutes with transport on fixed subgroups, in the ambient target group. -/

@@ -10,9 +10,10 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 /-!
 # Tests for the comparison of twisted centralizers with centralizers of norms
 
-These checks fix the conventions of `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer` for a
-cyclic Galois extension of fields `L / K` with generator `σ`: a point of the twisted centralizer
-satisfies `δ * σ x = x * δ`, and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
+These checks fix the conventions of
+`TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer` for a cyclic Galois extension of
+fields `L / K` with generator `σ`: a point of the twisted centralizer satisfies `δ * σ x = x * δ`,
+and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
 -/
 
 open Algebra.TensorProduct TauCeti TensorProduct WithConv
@@ -42,6 +43,7 @@ noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
     ↥(AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom K L σ) L δ) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
-  (TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
+  (TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer L hσ δ).trans <|
+    .subgroupCongr <| by
     rw [show IsScalarTower.toAlgHom K L L = .id K L from AlgHom.ext fun _ ↦ by simp,
       AlgHom.mapValue_id, MonoidHom.id_apply]

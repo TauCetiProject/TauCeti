@@ -34,6 +34,10 @@ complexity `⊥`, and a supremum that is unbounded above contributes `⊤`.
   empty class has complexity `⊥`; a one-member class, and a nonempty class on the empty sample,
   have complexity `0`.
 * `TauCeti.empiricalRademacherComplexity_neg`: negating the class does not change its complexity.
+* `TauCeti.empiricalRademacherComplexity_comp_right`,
+  `TauCeti.empiricalRademacherComplexity_labelSign_mul`: precomposing the class with a map moves
+  it onto the transported sample, and multiplying its values by signs `labelSign (b w)` that
+  depend only on the point leaves the complexity unchanged.
 * `TauCeti.sum_iSup_add_sum_labelSign_mul_le`, `TauCeti.sum_iSup_sum_labelSign_mul_le`: the
   comparison principle for Rademacher sums, with and without an offset. If each coordinate of one
   family of vectors has increments bounded by the absolute increments of the same coordinate of
@@ -125,6 +129,32 @@ theorem empiricalRademacherComplexity_neg (f : T → Z → ℝ) (z : Fin n → Z
   congr 1
   refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ Equiv.boolNot) _ _ fun σ ↦ ?_
   simp [labelSign_not]
+
+/-- Composing the members of a class on the right with `g : W → Z` and evaluating on a sample
+`z` gives the complexity of the class on the transported sample `g ∘ z`. -/
+theorem empiricalRademacherComplexity_comp_right {W : Type*} (f : T → Z → ℝ) (g : W → Z)
+    (z : Fin n → W) :
+    empiricalRademacherComplexity (fun t w ↦ f t (g w)) z =
+      empiricalRademacherComplexity f fun i ↦ g (z i) :=
+  (rfl)
+
+/-- Multiplying each value `f t w` by a sign `labelSign (b w)` that depends only on the point `w`
+leaves the empirical Rademacher complexity unchanged: the signs are absorbed by the Rademacher
+signs, whose uniform law is invariant under flipping coordinates. -/
+theorem empiricalRademacherComplexity_labelSign_mul (f : T → Z → ℝ) (b : Z → Bool)
+    (z : Fin n → Z) :
+    empiricalRademacherComplexity (fun t w ↦ labelSign (b w) * f t w) z =
+      empiricalRademacherComplexity f z := by
+  -- the sign vectors flipped in the coordinates `i` with `b (z i) = false`
+  let e : (Fin n → Bool) ≃ (Fin n → Bool) :=
+    Equiv.piCongrRight fun i ↦ if b (z i) then Equiv.refl Bool else Equiv.boolNot
+  have he (σ : Fin n → Bool) (i : Fin n) :
+      labelSign (σ i) * labelSign (b (z i)) = labelSign (e σ i) := by
+    cases hb : b (z i) <;> simp [e, hb, labelSign_not]
+  simp only [empiricalRademacherComplexity_def, ← mul_assoc, he]
+  congr 1
+  exact Equiv.sum_comp e fun σ ↦
+    ⨆ t, (((n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal)
 
 /-! ### Contraction -/
 

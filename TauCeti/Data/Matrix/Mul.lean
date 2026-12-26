@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -30,6 +31,9 @@ part. If no nonzero entry of a square matrix leaves a set of indices, the diagon
 set of each power is the power of the diagonal block. Products of matrices respect gradings of
 their indices: the identity matrix and a product of degree-preserving matrices are
 degree-preserving, and a product of matrices intertwining square matrices intertwines them.
+More generally, relations `A' * V = U * A` between rectangular matrices, such as those given by
+changes of basis `U` and `V`, compose along products, and for invertible `U` and `V` they preserve
+and reflect equality.
 
 Submatrices of an outer product `vecMulVec u v` are outer products of the reindexed vectors.
 The outer product of two constant vectors is the constant matrix of their product.
@@ -92,6 +96,13 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
   `D₁ * (X * Y) = X * Y * D₃`.
+* `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`,
+  `Matrix.mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul`: relations `A' * V = U * A` between rectangular
+  matrices compose along products of two and of three factors.
+* `Matrix.eq_iff_eq_of_mul_units_eq_units_mul`: for invertible `U` and `V`, two matrices are equal
+  exactly when the matrices related to them by `A' * V = U * A` are.
+* `Matrix.mul_mul_mul_mul_mul_eq_one`: if `A * B = 1`, then `U * A * V'` has the right inverse
+  `V * B * U'`, for `U * U' = 1` and `V' * V = 1`.
 * `Matrix.mul_mul_of_mul_eq`: if `M * F = E` for rectangular matrices, then
   `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
@@ -104,6 +115,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.mul_eq_sum_vecMulVec`: `A * B` is the sum of the outer products of the columns of `A` and
+  the rows of `B`.
+* `Matrix.sum_smul_vecMulVec`: over a commutative semiring, possibly without a unit,
+  `∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B`.
 * `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
   entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
@@ -117,6 +132,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
   (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
   entries in `R`, only changes `u`.
+* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_one`,
+  `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul`: the conditions `x.map ψ = 1` and
+  `x.map ψ = x.map f * x.map g`, satisfied by the counit and the comultiplication on a matrix of
+  coefficients, survive the change of basis `x ↦ P * x * Q` when `P` and `Q` are inverse.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -353,16 +372,57 @@ section NonUnitalSemiring
 
 variable {R ν₁ ν₂ ν₃ : Type*} [NonUnitalSemiring R]
 
+/-- If `A' * V = U * A` and `B' * W = V * B`, then `A' * B' * W = U * (A * B)`. This is how
+relations between rectangular matrices compose along a product. -/
+theorem mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul {l l' m m' n n' : Type*}
+    [Fintype l] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix l m R}
+    {A' : Matrix l' m' R} {B : Matrix m n R} {B' : Matrix m' n' R} {U : Matrix l' l R}
+    {V : Matrix m' m R} {W : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) :
+    A' * B' * W = U * (A * B) := by
+  rw [Matrix.mul_assoc, hB, ← Matrix.mul_assoc, hA, Matrix.mul_assoc]
+
 /-- A product of matrices intertwining square matrices intertwines them: if `D₁ * X = X * D₂` and
 `D₂ * Y = Y * D₃`, then `D₁ * (X * Y) = X * Y * D₃`. This is the analogue of `SemiconjBy.mul_left`
-for rectangular matrices. -/
+for rectangular matrices, and the case `A' = A`, `B' = B` of
+`Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`. -/
 theorem mul_mul_eq_mul_mul_of_mul_eq_mul [Fintype ν₁] [Fintype ν₂] [Fintype ν₃]
     {D₁ : Matrix ν₁ ν₁ R} {D₂ : Matrix ν₂ ν₂ R} {D₃ : Matrix ν₃ ν₃ R} {X : Matrix ν₁ ν₂ R}
     {Y : Matrix ν₂ ν₃ R} (hX : D₁ * X = X * D₂) (hY : D₂ * Y = Y * D₃) :
-    D₁ * (X * Y) = X * Y * D₃ := by
-  rw [← Matrix.mul_assoc, hX, Matrix.mul_assoc, hY, Matrix.mul_assoc]
+    D₁ * (X * Y) = X * Y * D₃ :=
+  (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hX.symm hY.symm).symm
+
+/-- If `A' * V = U * A`, `B' * W = V * B` and `C' * T = W * C`, then
+`A' * B' * C' * T = U * (A * B * C)`. This is
+`Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul` for three factors. -/
+theorem mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul {k k' l l' m m' n n' : Type*} [Fintype k]
+    [Fintype l] [Fintype l'] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix k l R}
+    {A' : Matrix k' l' R} {B : Matrix l m R} {B' : Matrix l' m' R} {C : Matrix m n R}
+    {C' : Matrix m' n' R} {U : Matrix k' k R} {V : Matrix l' l R} {W : Matrix m' m R}
+    {T : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) (hC : C' * T = W * C) :
+    A' * B' * C' * T = U * (A * B * C) :=
+  mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul
+    (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hA hB) hC
 
 end NonUnitalSemiring
+
+/-- If `A' * V = U * A` and `B' * V = U * B` with `U` and `V` invertible, then `A' = B'` exactly
+when `A = B`. -/
+theorem eq_iff_eq_of_mul_units_eq_units_mul {R l m : Type*} [Semiring R] [Fintype l] [Fintype m]
+    [DecidableEq l] [DecidableEq m]
+    {A A' B B' : Matrix l m R} (U : (Matrix l l R)ˣ) (V : (Matrix m m R)ˣ)
+    (hA : A' * V.val = U.val * A) (hB : B' * V.val = U.val * B) : A' = B' ↔ A = B := by
+  rw [← (mul_left_injective_of_inv V.val V.inv V.val_inv).eq_iff, hA, hB]
+  exact (mul_right_injective_of_inv U.inv U.val U.inv_val).eq_iff
+
+/-- Changing rows and columns by invertible matrices preserves one-sided inverses: if `A * B = 1`,
+then `U * A * V'` has the right inverse `V * B * U'`, where `V' * V = 1` and `U * U' = 1`. -/
+theorem mul_mul_mul_mul_mul_eq_one {R k l m n : Type*} [Semiring R] [Fintype k] [Fintype l]
+    [Fintype m] [DecidableEq k] [DecidableEq l] [DecidableEq n] {U : Matrix n k R}
+    {U' : Matrix k n R} {V : Matrix m l R} {V' : Matrix l m R} {A : Matrix k l R}
+    {B : Matrix l k R} (hU : U * U' = 1) (hV : V' * V = 1) (hAB : A * B = 1) :
+    U * A * V' * (V * B * U') = 1 := by
+  calc U * A * V' * (V * B * U') = U * (A * (V' * V) * B) * U' := by simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hV, Matrix.mul_one, hAB, Matrix.mul_one, hU]
 
 section MulZeroOneClass
 
@@ -412,6 +472,24 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
   ext k l
   rw [vecMulVec_apply, col_apply, Pi.smul_apply, row_apply, smul_eq_mul, mul_left_comm,
     hA k j i l, mul_left_comm, h.val_inv_mul, mul_one]
+
+/-- A matrix product is the sum, over the inner index `k`, of the outer products of column `k` of
+the left factor and row `k` of the right factor. -/
+theorem mul_eq_sum_vecMulVec {R m n o : Type*} [Mul R] [AddCommMonoid R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n o R) : A * B = ∑ k, vecMulVec (A.col k) (B k) := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.sum_apply, vecMulVec_apply, col_apply]
+
+/-- Over a commutative semiring, possibly without a unit, the sum of the outer products of the rows
+of `A` and of `B`, with weights `s`, is `Aᵀ * diagonal s * B`. -/
+theorem sum_smul_vecMulVec {R m n o : Type*} [NonUnitalCommSemiring R] [Fintype m] [DecidableEq m]
+    (s : m → R) (A : Matrix m n R) (B : Matrix m o R) :
+    ∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B := by
+  rw [mul_eq_sum_vecMulVec]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ext j k
+  simp only [Matrix.smul_apply, vecMulVec_apply, col_apply, mul_diagonal, transpose_apply,
+    smul_eq_mul, mul_left_comm, mul_assoc]
 
 section MulOpposite
 
@@ -521,6 +599,36 @@ theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemir
     [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
     (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- If an `R`-linear map `ψ` into an `R`-algebra sends the entries of a square matrix `x` to the
+identity matrix, then it does so for `P * x * Q` whenever the scalar matrices satisfy `P * Q = 1`.
+This is how a counit `ε(x_ij) = δ_ij` survives a scalar change of basis. -/
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_one {R B C F l m : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C] [LinearMapClass F R B C]
+    [DecidableEq l] [Fintype m] [DecidableEq m] (ψ : F) {P : Matrix l m R} {Q : Matrix m l R}
+    {x : Matrix m m B} (hx : x.map ψ = 1) (hPQ : P * Q = 1) :
+    (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ = 1 := by
+  rw [map_map_algebraMap_mul_mul_map_algebraMap, hx, Matrix.mul_one,
+    map_mul_map_eq_one P (algebraMap R C) hPQ]
+
+/-- If an `R`-linear map `ψ` sends the entries of a square matrix `x` to the entries of the product
+of its images `x.map f * x.map g` under two `R`-linear maps, then the same holds for
+`P * x * Q` whenever the scalar matrices satisfy `Q * P = 1`. For the comultiplication of a
+bialgebra and the two tensor inclusions this says that the matrix coproduct
+`Δ(x_ij) = ∑ k, x_ik ⊗ x_kj` survives a scalar change of basis. -/
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_mul {R B C F G H l m : Type*}
+    [CommSemiring R] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C]
+    [LinearMapClass F R B C] [FunLike G B C] [LinearMapClass G R B C] [FunLike H B C]
+    [LinearMapClass H R B C] [Fintype l] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
+    {P : Matrix l m R} {Q : Matrix m l R} {x : Matrix m m B} (hx : x.map ψ = x.map f * x.map g)
+    (hQP : Q * P = 1) :
+    (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ =
+      (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map f *
+        (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map g := by
+  rw [map_map_algebraMap_mul_mul_map_algebraMap, map_map_algebraMap_mul_mul_map_algebraMap f,
+    map_map_algebraMap_mul_mul_map_algebraMap g, hx]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (Q.map _), map_mul_map_eq_one Q (algebraMap R C) hQP, Matrix.one_mul]
 
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/

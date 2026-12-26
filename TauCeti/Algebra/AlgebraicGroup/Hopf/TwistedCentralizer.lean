@@ -100,16 +100,13 @@ theorem mem_twistedCentralizer_iff {σ : A →ₐ[R] A} {b g : WithConv (H →�
 
 /-- The twisted centralizer of the identity is the group of points fixed by `σ`. -/
 theorem twistedCentralizer_one (σ : A →ₐ[R] A) :
-    twistedCentralizer σ (1 : WithConv (H →ₐ[R] A)) = fixedSubgroup (mapValue σ) := by
-  ext g
-  rw [mem_twistedCentralizer_iff, mul_one, one_mul, mem_fixedSubgroup, eq_comm]
+    twistedCentralizer σ (1 : WithConv (H →ₐ[R] A)) = fixedSubgroup (mapValue σ) :=
+  MonoidHom.fixedSubgroup_conj_one_comp (G := WithConv (H →ₐ[R] A)) (mapValue σ)
 
 /-- For the identity endomorphism, the twisted centralizer of `b` is the centralizer of `b`. -/
 theorem twistedCentralizer_id (b : WithConv (H →ₐ[R] A)) :
     twistedCentralizer (AlgHom.id R A) b = Subgroup.centralizer {b} := by
-  ext g
-  rw [mem_twistedCentralizer_iff, mapValue_id, MonoidHom.id_apply,
-    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq]
+  rw [← MonoidHom.fixedSubgroup_conj_comp_id b, ← mapValue_id]
 
 /-- For the identity endomorphism, the twisted centralizer of the identity is the whole group of
 points. -/
@@ -152,8 +149,10 @@ theorem twistedCentralizerCongr_mul_apply (σ : A →ₐ[R] A) {b c d : WithConv
       twistedCentralizerCongr σ g' h' (twistedCentralizerCongr σ g h x) := by
   refine Subtype.ext ?_
   rw [coe_twistedCentralizerCongr_apply, coe_twistedCentralizerCongr_apply,
-    coe_twistedCentralizerCongr_apply, mul_inv_rev]
-  simp only [mul_assoc]
+    coe_twistedCentralizerCongr_apply]
+  have hx := MonoidHom.coe_fixedSubgroupConjEquiv_mul_apply (G := WithConv (H →ₐ[R] A))
+    (mapValue σ) b g g' x
+  simpa only [MonoidHom.coe_fixedSubgroupConjEquiv_apply] using hx
 
 end Points
 
@@ -211,9 +210,8 @@ variable (R H L A) in
 of points with values in `A ⊗[R] L`. -/
 theorem twistedCentralizerBaseChange_id_one :
     twistedCentralizerBaseChange (AlgHom.id R L) A (1 : WithConv (H →ₐ[R] L)) = ⊤ := by
-  rw [twistedCentralizerBaseChange_id, map_one, Subgroup.centralizer_eq_top_iff_subset,
-    Set.singleton_subset_iff]
-  exact one_mem _
+  rw [twistedCentralizerBaseChange_one, Algebra.TensorProduct.map_id, mapValue_id,
+    fixedSubgroup_eq_top_iff]
 
 /-- **Functoriality of the inner twists.** Let `φ : A → B` be a homomorphism of `R`-algebras and
 let `ψ : L → L'` intertwine `σ` and `σ'`. Then `G(A ⊗[R] L) → G(B ⊗[R] L')` intertwines the inner
