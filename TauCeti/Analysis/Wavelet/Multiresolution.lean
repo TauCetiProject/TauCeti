@@ -38,14 +38,16 @@ this normalization the mask of the Haar scaling function, the indicator of `[0, 
 ## Main results
 
 * `TauCeti.coeFn_waveletAtom`: the atom is almost everywhere `2^{j/2} g(2^j · − k)`.
+* `TauCeti.waveletAtom_waveletAtom`: atoms of atoms of level at least `0` are atoms.
+* `TauCeti.hasSum_smul_waveletAtom`: a two-scale relation passes to all levels.
 * `TauCeti.orthonormal_waveletAtom` and
   `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: at every level `j : ℤ` the atoms
   `φ_{j,n}` are orthonormal with closed span `V j`.
 * `TauCeti.IsOrthonormalMRA.hasSum_refinementMask`: the refinement equation
-  `φ = ∑ₙ (hₙ / √2) φ_{1,n}`, and `TauCeti.IsOrthonormalMRA.eq_refinementMask_of_hasSum`: its
-  coefficients are unique.
-* `TauCeti.IsOrthonormalMRA.hasSum_refinementMask_mul_refinementMask`: the orthogonality relations
-  `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}` of the mask.
+  `φ = ∑ₙ (hₙ / √2) φ_{1,n}`.
+* `TauCeti.eq_refinementMask_of_hasSum` and `TauCeti.hasSum_mask_mul_mask`: if the integer
+  translates of `φ` are orthonormal, the coefficients of a refinement equation of `φ` are unique
+  and satisfy the orthogonality relations `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`.
 * `TauCeti.exists_refinementMask`: the scaling function of an orthonormal multiresolution analysis
   satisfies a refinement equation whose mask has these orthogonality relations.
 * `TauCeti.refinementMask_eq_zero_of_lt_abs` and `TauCeti.exists_finite_refinementMask`: a scaling
@@ -147,6 +149,39 @@ theorem waveletAtom_zero_waveletAtom_one (k n : ℤ) (g : L2R) :
     waveletAtom 0 k (waveletAtom 1 n g) = waveletAtom 1 (n + 2 * k) g := by
   simpa using waveletAtom_level_zero_waveletAtom 1 k n g
 
+/-- Atoms of an atom of level `j ≥ 0`: `(g_{j,n})_{i,k} = g_{i+j,n+2^j k}`. -/
+theorem waveletAtom_waveletAtom (i k n : ℤ) (j : ℕ) (g : L2R) :
+    waveletAtom i k (waveletAtom j n g) = waveletAtom (i + j) (n + 2 ^ j * k) g := by
+  have h := waveletAtom_shift_zero_waveletAtom i 0 k (waveletAtom j n g)
+  rw [add_zero] at h
+  rw [← h, waveletAtom_level_zero_waveletAtom, waveletAtom_shift_zero_waveletAtom]
+
+/-- Atoms of a translate: `(g_{0,n})_{i,k} = g_{i,n+k}`. -/
+@[simp]
+theorem waveletAtom_waveletAtom_zero (i k n : ℤ) (g : L2R) :
+    waveletAtom i k (waveletAtom 0 n g) = waveletAtom i (n + k) g := by
+  simpa using waveletAtom_waveletAtom i k n 0 g
+
+/-- The inverse of the dilation by `2^{−j}` is the dilation by `2^j`. -/
+@[simp]
+theorem waveletAtom_zero_right_symm (j : ℤ) : (waveletAtom j 0).symm = waveletAtom (-j) 0 :=
+  LinearIsometryEquiv.ext fun g ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by simp
+
+/-- The inverse of the translation by `k` is the translation by `−k`. -/
+@[simp]
+theorem waveletAtom_zero_left_symm (k : ℤ) : (waveletAtom 0 k).symm = waveletAtom 0 (-k) :=
+  LinearIsometryEquiv.ext fun g ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by simp
+
+/-- If `g = ∑ₙ cₙ f_{1,n}`, then `g_{j,k} = ∑ₙ cₙ f_{j+1,n+2k}` for every level `j` and shift `k`:
+a two-scale relation passes to all levels. -/
+theorem hasSum_smul_waveletAtom {c : ℤ → ℝ} {f g : L2R}
+    (h : HasSum (fun n : ℤ ↦ c n • waveletAtom 1 n f) g) (j k : ℤ) :
+    HasSum (fun n : ℤ ↦ c n • waveletAtom (j + 1) (n + 2 * k) f) (waveletAtom j k g) := by
+  refine (h.mapL (waveletAtom j k : L2R →L[ℝ] L2R)).congr_fun fun n ↦ ?_
+  have := waveletAtom_waveletAtom j k n 1 f
+  simp only [Nat.cast_one, pow_one] at this
+  simp [this]
+
 /-- If the integer translates `g (· − k)` of `g` are orthonormal, then so are the atoms `g_{j,k}`,
 `k ∈ ℤ`, of every level `j`. -/
 theorem orthonormal_waveletAtom {g : L2R} (hg : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k g)
@@ -215,13 +250,32 @@ theorem topologicalClosure_span_waveletAtom (hV : IsOrthonormalMRA V φ) (j : �
     rw [← range_comp]
     congr 1
     ext n
-    simp [waveletAtom_shift_zero_waveletAtom]
+    simp
   have hmap := hV.map_waveletAtom 0 j
   rw [zero_add] at hmap
   rw [← hmap, ← hV.span_eq, hrange, Submodule.span_image]
   refine SetLike.coe_injective ?_
   simp only [Submodule.topologicalClosure_coe, Submodule.map_coe]
   simpa using ((waveletAtom j 0).toHomeomorph.image_closure _).symm
+
+/-- The spaces of a multiresolution analysis increase with the level. -/
+protected theorem monotone (hV : IsOrthonormalMRA V φ) : Monotone V :=
+  monotone_int_of_le_succ hV.le_succ
+
+/-- The atoms `φ_{j,k}` of the scaling function lie in `V j`. -/
+theorem waveletAtom_mem (hV : IsOrthonormalMRA V φ) (j k : ℤ) : waveletAtom j k φ ∈ V j :=
+  hV.topologicalClosure_span_waveletAtom j ▸
+    Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨k, rfl⟩)
+
+/-- A function orthogonal to all `V j` of level at least `j₀` vanishes. -/
+theorem eq_zero_of_forall_mem_orthogonal (hV : IsOrthonormalMRA V φ) {f : L2R} (j₀ : ℤ)
+    (hf : ∀ j ≥ j₀, f ∈ (V j)ᗮ) : f = 0 := by
+  have h1 : f ∈ (⨆ j, V j)ᗮ := by
+    rw [← Submodule.iInf_orthogonal, Submodule.mem_iInf]
+    exact fun j ↦
+      Submodule.orthogonal_le (hV.monotone (le_max_left j j₀)) (hf _ (le_max_right _ _))
+  rwa [← Submodule.orthogonal_closure, hV.dense, Submodule.top_orthogonal_eq_bot,
+    Submodule.mem_bot] at h1
 
 end IsOrthonormalMRA
 
@@ -241,6 +295,35 @@ theorem refinementMask_div_sqrt_two (φ : L2R) (n : ℤ) :
     refinementMask φ n / √2 = ⟪waveletAtom 1 n φ, φ⟫ := by
   rw [refinementMask_def, mul_div_cancel_left₀ _ (by positivity)]
 
+/-- The coefficients of a refinement equation are unique: if the integer translates of `φ` are
+orthonormal, they are the refinement mask. -/
+theorem eq_refinementMask_of_hasSum {φ : L2R}
+    (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) {h : ℤ → ℝ}
+    (hh : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) : h = refinementMask φ := by
+  ext n
+  have h₂ : (√2 : ℝ) ≠ 0 := by positivity
+  rw [← div_left_inj₀ h₂, refinementMask_div_sqrt_two]
+  exact ((orthonormal_waveletAtom ho 1).inner_eq_of_hasSum hh n).symm
+
+/-- **Orthogonality relations of a mask.** If the integer translates of `φ` are orthonormal and
+`φ = ∑ₙ hₙ φ(2 · − n)`, then `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`. -/
+theorem hasSum_mask_mul_mask {φ : L2R} (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ)
+    {h : ℤ → ℝ} (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (k : ℤ) :
+    HasSum (fun n : ℤ ↦ h n * h (n + 2 * k)) (if k = 0 then 2 else 0) := by
+  -- translating the refinement equation by `-k` shifts its coefficients by `2k`
+  have h2 : HasSum (fun n : ℤ ↦ (h (n + 2 * k) / √2) • waveletAtom 1 n φ)
+      (waveletAtom 0 (-k) φ) :=
+    ((Equiv.addRight (2 * k)).hasSum_iff.2 (hasSum_smul_waveletAtom hφ 0 (-k))).congr_fun
+      fun n ↦ by simp
+  have h3 := ((orthonormal_waveletAtom ho 1).hasSum_conj_mul_of_hasSum hφ h2).mul_left 2
+  have h4 := orthonormal_iff_ite.1 ho 0 (-k)
+  simp only [waveletAtom_zero_zero, zero_eq_neg] at h4
+  rw [h4] at h3
+  convert h3.congr_fun fun n ↦ ?_ using 1
+  · split_ifs <;> simp
+  · rw [conj_trivial, div_mul_div_comm, Real.mul_self_sqrt two_pos.le]
+    ring
+
 namespace IsOrthonormalMRA
 
 variable {V : ℤ → Submodule ℝ L2R} {φ : L2R}
@@ -254,42 +337,12 @@ theorem hasSum_refinementMask (hV : IsOrthonormalMRA V φ) :
   rw [hV.topologicalClosure_span_waveletAtom 1]
   exact hV.le_succ 0 hV.mem_zero
 
-/-- The coefficients of the refinement equation are unique: they are the refinement mask. -/
-theorem eq_refinementMask_of_hasSum (hV : IsOrthonormalMRA V φ) {h : ℤ → ℝ}
-    (hh : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) : h = refinementMask φ := by
-  ext n
-  have h₂ : (√2 : ℝ) ≠ 0 := by positivity
-  rw [← div_left_inj₀ h₂, refinementMask_div_sqrt_two]
-  exact ((orthonormal_waveletAtom hV.orthonormal 1).inner_eq_of_hasSum hh n).symm
-
 /-- **Orthogonality relations of the refinement mask**: `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`. They express
 the orthonormality of the translates `φ (· − k)` through the refinement equation. -/
 theorem hasSum_refinementMask_mul_refinementMask (hV : IsOrthonormalMRA V φ) (k : ℤ) :
     HasSum (fun n : ℤ ↦ refinementMask φ n * refinementMask φ (n + 2 * k))
-      (if k = 0 then 2 else 0) := by
-  set c : ℤ → ℝ := fun n ↦ ⟪waveletAtom 1 n φ, φ⟫ with hc
-  have hφ : HasSum (fun n : ℤ ↦ c n • waveletAtom 1 n φ) φ := by
-    simpa only [refinementMask_div_sqrt_two] using hV.hasSum_refinementMask
-  -- translating the refinement equation by `k` shifts the atoms `φ_{1,n}` to `φ_{1,n+2k}`
-  have htr : HasSum (fun n : ℤ ↦ c n • waveletAtom 1 (n + 2 * k) φ) (waveletAtom 0 k φ) := by
-    have := hφ.map (waveletAtom 0 k).toLinearEquiv.toLinearMap (waveletAtom 0 k).continuous
-    simpa only [Function.comp_def, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, map_smul, waveletAtom_zero_waveletAtom_one] using this
-  have hinner := htr.mapL (innerSL ℝ φ)
-  simp only [innerSL_apply_apply, inner_smul_right] at hinner
-  have hδ : ⟪φ, waveletAtom 0 k φ⟫ = if k = 0 then 1 else 0 := by
-    have := orthonormal_iff_ite.1 hV.orthonormal 0 k
-    rw [waveletAtom_zero_zero] at this
-    rw [this]
-    exact if_congr eq_comm rfl rfl
-  rw [hδ] at hinner
-  have h2 := hinner.mul_left 2
-  convert h2 using 1
-  · ext n
-    simp only [refinementMask_def, hc, ← real_inner_comm φ]
-    linear_combination (⟪waveletAtom 1 n φ, φ⟫ * ⟪waveletAtom 1 (n + 2 * k) φ, φ⟫) *
-      Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)
-  · split_ifs <;> norm_num
+      (if k = 0 then 2 else 0) :=
+  hasSum_mask_mul_mask hV.orthonormal hV.hasSum_refinementMask k
 
 end IsOrthonormalMRA
 
