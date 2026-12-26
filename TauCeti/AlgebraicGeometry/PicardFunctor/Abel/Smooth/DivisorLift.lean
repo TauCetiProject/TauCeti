@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalLift
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 
 /-!
 # Lifting divisors in a fixed nonspecial line bundle
@@ -26,8 +25,6 @@ This is the infinitesimal lifting property of the Abel map on its nonspecial loc
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.eulerDegree_fiber_eq_of_mk_eq_abelMap_app`: a line bundle in the Abel
-  class of a divisor of degree `d` has degree `d` on every residue fibre.
 * `TauCeti.AlgebraicGeometry.exists_map_eq_and_divisorBundleClass_eq_of_zeroIdealSheaf_eq`: a
   divisor cut out by the restriction of a section of `L` on `X_T` extends to a divisor on `X_T` in
   the class of `L`.
@@ -53,21 +50,6 @@ namespace TauCeti.AlgebraicGeometry
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] {d : ℕ}
-
-/-- If the relative Picard class of a line bundle `L` on `X_T` is the Abel class of a relative
-effective Cartier divisor of degree `d`, then `L` has degree `d` on every residue fibre. -/
-theorem eulerDegree_fiber_eq_of_mk_eq_abelMap_app {T : Over S}
-    {L : InvertibleSheaf (pullback T.hom f)}
-    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op T))
-    (h : (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) =
-      (abelMap f).app (op T) (ULift.up D.val)) (t : T.left) :
-    letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
-    ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
-      (T.left.residueField t) = d := by
-  have hdeg := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f
-    (T.left.fromSpecResidueField t) (LineBundleClass.mk L)
-  rw [h, LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] at hdeg
-  exact hdeg.symm.trans (relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property)
 
 /-- Let `i : T' ⟶ T` be surjective on points, `L` a line bundle on `X_T` and `D₀` a relative
 effective Cartier divisor of degree `d` on `X_{T'}` cut out by the restriction of a section of `L`.

@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
-import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
