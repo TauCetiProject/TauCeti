@@ -21,7 +21,7 @@ perturbation `K` is `H_q(t) dt` and `J` is a time-dependent structure `J_q(t)`, 
 `H_q` of period one with isolated one-periodic orbits. This file shows that the energy of a solution
 `u : S → M` of the Floer equation `(du - X_K)^{0,1} = 0` controls the integral of every closed
 two-form `φ` along `u`: for every `E` there is a constant `C` with `‖∫_{S_R} u^* φ‖ ≤ C` for all
-solutions of energy at most `E` and all truncations `S_R` of `S`
+`C³` solutions of energy at most `E` and all truncations `S_R` of `S`
 (`IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer`, in the namespace
 `TauCeti.SmoothTwoForm`).
 
@@ -70,7 +70,7 @@ variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **The bound over the annuli of an end.** Beyond the height `T = max T₀ 2 + 1` of the end `q`,
-the integrals of a closed two-form over the annuli of the solutions of energy at most `E₀` are
+the integrals of a closed two-form over the annuli of the `C³` solutions of energy at most `E₀` are
 bounded independently of their length. -/
 private theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le
     (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
@@ -134,8 +134,9 @@ two-form on a closed manifold `M`. Let `K` be a perturbation datum on the pair o
 over `S`. Suppose that beyond the height `T₀` of every end `q` the perturbation is `H_q(t) dt` in
 the end chart and the structure is `J_q(t)` in the positive end chart, for `C³` Hamiltonians `H_q`
 of period one whose one-periodic orbits are isolated. Then for every closed `C¹` two-form `φ` on `M`
-and every `E₀` there is a constant `C` such that `‖∫_{S_R} u^* φ‖ ≤ C` for every solution `u` of the
-Floer equation `(du - X_K)^{0,1} = 0` on `S` of energy at most `E₀` and every truncation `S_R`. -/
+and every `E₀` there is a constant `C` such that `‖∫_{S_R} u^* φ‖ ≤ C` for every `C³` solution `u`
+of the Floer equation `(du - X_K)^{0,1} = 0` on `S` of energy at most `E₀` and every truncation
+`S_R`. -/
 theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer
     (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1

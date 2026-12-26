@@ -39,7 +39,7 @@ perturbed plane differs from its topological energy.
   the namespace `TauCeti.SmoothTwoForm`). On a compact target the window is the whole target, so
   the bound holds along every map.
 
-For a solution of the Floer equation for `K + δ` with integrable area density, these terms also
+For a `C¹` solution of the Floer equation for `K + δ` with integrable area density, these terms also
 bound the energy over the discs of the plane, so that the energy density is integrable
 (`IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer`, in the namespace
 `TauCeti.SmoothTwoForm`).
@@ -94,9 +94,9 @@ theorem lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_add_le (ω : S
 
 /-- **Floer PSS planes of integrable area have integrable energy.** Let `K` be the perturbation of
 a PSS plane given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and `δ` a `C¹` perturbation
-vanishing off a compact set `D` contained in an open set `U` of the pole disc. If `u` solves the
-Floer equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is integrable,
-then so is its energy density. -/
+vanishing off a compact set `D` contained in an open set `U` of the pole disc. If a `C¹` map `u`
+solves the Floer equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is
+integrable, then so is its energy density. -/
 theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)

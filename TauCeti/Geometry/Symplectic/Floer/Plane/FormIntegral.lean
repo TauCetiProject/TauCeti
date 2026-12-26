@@ -22,8 +22,8 @@ the perturbation `K` is that of a Hamiltonian `H` of period one on a PSS plane `
 (`TauCeti.Floer.PSSPlane.perturbation`), and the almost complex structures depend only on the
 angular coordinate of the end. This file shows that, if the one-periodic orbits of `H` are isolated,
 the energy of a solution controls the integral of every closed two-form `φ` along it: for every `E₀`
-there is a constant `C` with `‖∫_{D_R} u^* φ‖ ≤ C` for all solutions of energy at most `E₀` and all
-discs `D_R = {‖w‖ ≤ exp (2πR)}`
+there is a constant `C` with `‖∫_{D_R} u^* φ‖ ≤ C` for all `C³` solutions of energy at most `E₀` and
+all discs `D_R = {‖w‖ ≤ exp (2πR)}`
 (`IsNondegenerate.exists_forall_norm_setIntegral_closedBall_le_of_floer`, in the namespace
 `TauCeti.SmoothTwoForm`).
 
@@ -112,7 +112,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞)
   {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **The bound over the annuli of the end.** Beyond the height `max T₀ 2 + 1`, the integrals of a
-closed two-form over the cylinders of the end loops of the solutions of energy at most `E₀` are
+closed two-form over the cylinders of the end loops of the `C³` solutions of energy at most `E₀` are
 bounded independently of their length. The datum is that of the positive plane beyond `T₀`; the
 negative plane is reduced to it. -/
 private theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_endLoopMap_le
@@ -184,9 +184,9 @@ Suppose that beyond the height `T₀` of the end the datum is the perturbation o
 given by a `C³` Hamiltonian `H` of period one whose one-periodic orbits are isolated, and the
 structure is `J_∞(t)`: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where `ℓ`
 is the end lift of the positive plane in real coordinates. Then for every closed `C¹` two-form `φ`
-on `M` and every `E₀` there is a constant `C` such that `‖∫_{D_R} u^* φ‖ ≤ C` for every solution `u`
-of the Floer equation `(du - X_K)^{0,1} = 0` on the plane of energy at most `E₀` and every disc
-`D_R = {‖w‖ ≤ exp (2πR)}`. -/
+on `M` and every `E₀` there is a constant `C` such that `‖∫_{D_R} u^* φ‖ ≤ C` for every `C³`
+solution `u` of the Floer equation `(du - X_K)^{0,1} = 0` on the plane of energy at most `E₀` and
+every disc `D_R = {‖w‖ ≤ exp (2πR)}`. -/
 theorem IsNondegenerate.exists_forall_norm_setIntegral_closedBall_le_of_floer
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))

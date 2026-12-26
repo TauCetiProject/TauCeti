@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Uniform
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
