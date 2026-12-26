@@ -182,7 +182,8 @@ private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero
       (StandardYoungTableau.rowSuperstandard _)
     by_cases hΛ : Λ = Nat.Partition.indiscrete k <;>
       simpa [χ, AlgHom.comp_apply, Module.algebraMap_end_eq_smul_id, hΛ] using h.symm
-  rw [shuffleRep_zero_rest_eq_indexCharacter, AlgHom.comp_apply, interlacedBy_ofPartition_zero_iff]
+  rw [shuffleRep_zero_rest_eq_indexCharacter, AlgHom.comp_apply,
+    ν.interlacedBy_ofPartition_zero_iff]
   -- Nat addition reduces k + 0 to k definitionally; unfold χ and AlgHom.comp here.
   have hfun : (InfiniteTypeAHeckeAlgebra.indexCharacter ℝ q)
       (toInfinite ℝ q (k + 0) z) = χ z := rfl

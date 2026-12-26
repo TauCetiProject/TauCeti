@@ -117,7 +117,8 @@ theorem InterlacedBy.rowLen_le (h : InterlacedBy μ ν) (i : ℕ) : ν.rowLen i 
   (h i).2
 
 /-- A horizontal strip over the empty diagram is the single-row partition of its size. -/
-theorem interlacedBy_ofPartition_zero_iff {n : ℕ} (ν : Nat.Partition 0) (Λ : n.Partition) :
+theorem _root_.Nat.Partition.interlacedBy_ofPartition_zero_iff {n : ℕ}
+    (ν : Nat.Partition 0) (Λ : n.Partition) :
     (ofPartition Λ).InterlacedBy (ofPartition ν) ↔ Λ = Nat.Partition.indiscrete n := by
   have hz (i : ℕ) : (ofPartition ν).rowLen i = 0 := by
     apply rowLen_eq_zero_iff.mpr

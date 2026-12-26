@@ -95,16 +95,14 @@ theorem finrank_range_shuffleHilbertRep_seminormalCentralIdempotent
   have hcomp : shuffleHilbertRep k ρ z ∘ₗ e'.toLinearMap =
       e'.toLinearMap ∘ₗ shuffleRep k
         (seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν) z := by
-    apply LinearMap.ext
-    intro f
-    apply PiLp.ext
-    intro S
-    have hmask : e.toLinearMap.compLeft (ShuffleMask k l) f =
-        LinearEquiv.piCongrRight (fun _ => e) f := by
-      funext M
-      simp [LinearMap.compLeft_apply]
-    simpa [e', hmask, shuffleHilbertRep_apply] using
-      (congrFun (LinearMap.congr_fun hinter f) S).symm
+    have hact (g : ShuffleMask k l → U) :
+        shuffleHilbertRep k ρ z (WithLp.toLp 2 g) = WithLp.toLp 2 (shuffleRep k ρ z g) := by
+      exact PiLp.ext fun S => shuffleHilbertRep_apply k ρ z (WithLp.toLp 2 g) S
+    refine LinearMap.ext fun f => ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e',
+      LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, hact]
+    -- The pointwise equivalence acts by compLeft on the underlying functions.
+    exact congrArg (WithLp.toLp 2) (LinearMap.congr_fun hinter f).symm
   rw [LinearMap.finrank_range_eq_of_comp_eq _ e' e'.surjective hcomp]
   rw [finrank_range_shuffleRep_seminormalCentralIdempotent_map h ν Λ
     (additiveContent_sq_ne_zero hq)]
@@ -132,16 +130,11 @@ private theorem sum_shuffleHilbertRep_seminormalCentralIdempotent
   calc
     _ = ∑ Λ : (k + l).Partition,
         shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ) f := by
-      have hc : ∑ Λ : {Λ : (k + l).Partition //
-          ¬ (ofPartition Λ).InterlacedBy (ofPartition ν)},
-          shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ.val) f = 0 := by
-        apply Finset.sum_eq_zero
-        intro Λ _
-        rw [hzero Λ.val Λ.property, LinearMap.zero_apply]
-      have hs := Fintype.sum_subtype_add_sum_subtype
-        (fun Λ : (k + l).Partition => (ofPartition Λ).InterlacedBy (ofPartition ν))
-        (fun Λ => shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ) f)
-      simpa only [hc, add_zero] using hs
+      symm
+      refine Finset.sum_congr_set {Λ | (ofPartition Λ).InterlacedBy (ofPartition ν)}
+        _ _ (fun _ _ => rfl) ?_
+      intro Λ hΛ
+      rw [hzero Λ hΛ, LinearMap.zero_apply]
     _ = f := by
       rw [← LinearMap.sum_apply, ← map_sum, sum_seminormalCentralIdempotent, map_one,
         one_apply_eq_self]
