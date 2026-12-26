@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Loop
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The zero perturbation on `(ℝ / pℤ) × Y` is off the wall
@@ -28,7 +29,7 @@ perturbation `η` is a connection with `F⁺ = η`.
 * If `F` is exact, then `l` vanishes on `H₂(X; ℤ)` by Chern–Weil theory, in particular on the tori
   over the loops of `Y`. So `l` is pulled back from `Y`, and with it `e`
   (in the namespace `TauCeti.SeibergWitten`,
-  `curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap`).
+  `curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap_snd_addCircle`).
 * Also `∫_X F ∧ F = 16 π² d(e) ≥ 0`. A nonzero class of nonnegative square is off the wall of every
   metric: `∫_X |F⁺|² vol` is bounded below by a positive constant for all connections `A`
   (in the namespace `TauCeti.SeibergWitten`,
@@ -66,7 +67,7 @@ namespace TauCeti.SeibergWitten
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
-  [ConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
+  [ConnectedSpace Y] [IsManifold I ∞ Y]
   {p : ℝ} [Fact (0 < p)]
   {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
@@ -83,7 +84,7 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 let `κ ∈ H²(X; ℤ)` be pulled back from `Y` and let the line `P ×_χ ℂ` have first Chern class
 `2e - κ`. If `e` is not pulled back from `Y`, then the real curvature form `F = c_χ(A)` of a
 connection `A` on `P` is not exact. -/
-theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap
+theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap_snd_addCircle
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (χ : G →ₜ* Circle)
     (hκ : κ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
@@ -97,8 +98,7 @@ theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap
     hA.curvaturePairing hβ (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)) ∉
       exactForms (𝓘(ℝ).prod I) (AddCircle p × Y) 2 := by
   intro hF
-  have : LocallyPathConnectedSpace Y := ChartedSpace.locallyPathConnectedSpace E Y
-  have : PathConnectedSpace Y := pathConnectedSpace_iff_connectedSpace.2 inferInstance
+  have : PathConnectedSpace Y := I.pathConnectedSpace Y
   refine he <| (two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff hκ).1 <|
     (TopCat.mem_range_singularCohomologyMap_snd_addCircle_iff_forall_singularKronecker _).2
       fun γ ↦ ?_
@@ -113,7 +113,7 @@ theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap
   rw [hl] at h
   exact Int.cast_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (by positivity))
 
-variable [ChartedSpace (ℝ × E) (AddCircle p × Y)]
+variable [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
   [IsContMDiffRiemannianBundle (𝓘(ℝ).prod I) ∞ (ℝ × E)
     (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
@@ -193,7 +193,8 @@ theorem exists_pos_forall_le_integralTopForm_inner_selfDualPart_curvaturePairing
   obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := 𝓘(ℝ).prod I) (IG := IG) (G := G) (P := P)
   exact exists_pos_forall_le_integralTopForm_inner_selfDualPart_curvaturePairing hβ
     (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)) _ hA₀
-    (curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap hβ hA₀ χ hκ hl he)
+    (curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap_snd_addCircle
+      hβ hA₀ χ hκ hl he)
     (integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod hE o hβ hA₀ χ hκ hl hd)
 
 /-- **A neighbourhood of the zero perturbation without reducible solutions on `(ℝ / pℤ) × Y`.** In
@@ -232,7 +233,8 @@ theorem exists_pos_forall_selfDualPart_curvaturePairing_ne_addCircle_prod
   obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := 𝓘(ℝ).prod I) (IG := IG) (G := G) (P := P)
   exact exists_pos_forall_selfDualPart_curvaturePairing_ne hβ
     (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)) _ hA₀
-    (curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap hβ hA₀ χ hκ hl he)
+    (curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap_snd_addCircle
+      hβ hA₀ χ hκ hl he)
     (integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod hE o hβ hA₀ χ hκ hl hd)
 
 end TauCeti.SeibergWitten
