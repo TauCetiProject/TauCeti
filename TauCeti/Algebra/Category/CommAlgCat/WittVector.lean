@@ -40,6 +40,8 @@ reduction modulo `p` of `W(S)` is naturally `S` (`CommAlgCat.wittVectorReduction
   generates the unit ideal of `W(S)` exactly when its image in `R` generates the unit ideal of `S`.
 * `CommAlgCat.ker_constantCoeff_eq_map_span`: on perfect `R`-algebras `S` of characteristic `p`, the
   kernel of `W(S) → S` is `p W(S)`.
+* `CommAlgCat.bijective_algebraMap_wittVector_obj_of`: `W(R)` maps bijectively to the value at `R`
+  of the functor `S ↦ W(S)`.
 -/
 
 public section
@@ -90,6 +92,13 @@ variable {R}
 theorem algebraMap_wittVector_obj (S : CommAlgCat.{w} R) (x : 𝕎 R) :
     algebraMap (𝕎 R) ((wittVector p R).obj S) x = WittVector.map (algebraMap R S) x :=
   (rfl)
+
+/-- `W(R)` maps bijectively to the value at `R` of the functor `S ↦ W(S)`. -/
+theorem bijective_algebraMap_wittVector_obj_of :
+    Function.Bijective (algebraMap (𝕎 R) ((wittVector p R).obj (of R R))) := by
+  rw [show ⇑(algebraMap (𝕎 R) ((wittVector p R).obj (of R R))) = id from funext fun w ↦
+    (algebraMap_wittVector_obj p (of R R) w).trans congr($(WittVector.map_id R) w)]
+  exact Function.bijective_id
 
 /-- The functor `S ↦ W(S)` acts on morphisms by functoriality of Witt vectors. -/
 @[simp]
