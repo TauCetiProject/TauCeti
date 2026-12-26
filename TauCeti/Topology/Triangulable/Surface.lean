@@ -239,18 +239,15 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition {𝓕 : Set (Set X)} {
   · -- The boundary of a point is empty, that of an arc finite, and that of a disc in the grid.
     have hsub := hlt i j hij
     rcases j with w | τ' | A'
-    · obtain ⟨x, hx, -⟩ := (hK i).sdiff_nonempty
-      exact absurd (hsub hx) (notMem_empty x)
+    · exact absurd (hsub (hK i).sdiff_nonempty.some_mem.1) (notMem_empty _)
     · rcases i with v | τ | A
       · exact zero_lt_one
       · obtain ⟨-, a, b, hab, -⟩ := hE τ τ.property
         exact absurd (hV.subset (hsub.trans inter_subset_right)) hab.infinite
       · exact absurd ((hsub.trans inter_subset_right).trans hVg) (h.not_subset_discGrid A.property)
     · rcases i with v | τ | A
-      · exact zero_lt_two
-      · exact one_lt_two
-      · exact absurd (hsub.trans (frontier_subset_discGrid A'.property))
-          (h.not_subset_discGrid A.property)
+      exacts [zero_lt_two, one_lt_two, absurd
+        (hsub.trans (frontier_subset_discGrid A'.property)) (h.not_subset_discGrid A.property)]
   · rintro (v | τ | A) <;> simp [n]
   · ext A
     constructor
