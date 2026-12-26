@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Eigenspaces of complex structures
@@ -55,15 +56,12 @@ endomorphism squaring to `-1` are complementary. -/
 theorem isCompl_eigenspace_eigenspace_neg_of_comp_self_eq_neg_id (h2 : IsUnit (2 : K))
     (hi : i * i = -1) (f : Module.End K W) (hf : f.comp f = -LinearMap.id) :
     IsCompl (eigenspace f i) (eigenspace f (-i)) := by
-  have hi' : -i * -i = -1 := by rwa [neg_mul_neg]
-  refine ⟨Submodule.disjoint_def.mpr fun x hx hx' ↦ h2.smul_eq_zero.mp ?_,
-    codisjoint_iff.mpr <| eq_top_iff.mpr fun x _ ↦ Submodule.mem_sup.mpr
-      ⟨_, (eigenspace f i).smul_mem (↑h2.unit⁻¹ : K) (sub_smul_apply_mem_eigenspace hi hf x),
-        _, (eigenspace f (-i)).smul_mem (↑h2.unit⁻¹ : K) (sub_smul_apply_mem_eigenspace hi' hf x),
-        ?_⟩⟩
-  · rw [mem_eigenspace_iff] at hx hx'
-    linear_combination (norm := module) i • hx - i • hx' + (2 : K) • hi • x
-  · linear_combination (norm := module) h2.val_inv_mul • x
+  have hiu : IsUnit i := .of_mul_eq_one (-i) (by rw [mul_neg, hi, neg_neg])
+  refine isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_
+    (by rw [sub_neg_eq_add, ← two_mul]; exact h2.mul hiu)
+  refine TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff.mpr ?_
+  rw [mul_eq_comp, hf, ← one_eq_id]
+  linear_combination (norm := module) -hi • (1 : Module.End K W)
 
 /-- The projection onto the `i`-eigenspace of a complex structure along its `-i`-eigenspace
 is the explicit operator `(1 - i f) / 2`, with `1 / 2` the inverse of the unit `2`. -/

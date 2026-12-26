@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Pseudodifferential.Besov
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LocalizedChangeOfVariables
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Hölder–Zygmund and Besov estimates for pseudodifferential operators between vector bundles

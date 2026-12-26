@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
@@ -33,9 +32,11 @@ The compatibility with the weight projections on a representation is
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
 (`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
-The main result is a rigidity statement over a field `L` with a valuation `v` preserved by `σ`. Let
-`u ∈ Lˣ` have `v u ≠ 1`, and let `l` and `l'` be cocharacters of `G_L` fixed by `σ`. If a point
-`g ∈ G(L)` satisfies the single equation `l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`
+The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
+`L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
+holds if `L` is a field with a valuation `v` preserved by `σ` and `v u ≠ 1`
+(`Valuation.eq_zero_of_apply_eq_zpow_mul`). Let `l` and `l'` be cocharacters of `G_L` fixed by `σ`.
+If a point `g ∈ G(L)` satisfies the single equation `l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`
 (`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`), so `l' = g l g⁻¹`
 (`BialgHom.conjCocharacter_eq_of_mul_mapValue_eq`), and `σ` fixes `g`
 (`TauCeti.Cocharacter.mapValue_eq_self_of_mul_mapValue_eq`). In particular a cocharacter fixed by
@@ -44,8 +45,8 @@ monoids, because `l'(T)` is invertible in any case.
 
 The proof considers the point `P = l'(T)⁻¹ g l(T)` with values in the Laurent polynomials.
 Applying `σ` to its coefficients gives the same point as substituting `u T` for `T`, so
-the coefficient `c` of `Tⁿ` in any of its values satisfies `σ c = uⁿ c`. Taking valuations, `c = 0`
-for `n ≠ 0`. So `P` is constant, and its value at `T = 1` is `g`.
+the coefficient `c` of `Tⁿ` in any of its values satisfies `σ c = uⁿ c`. By assumption `c = 0` for
+`n ≠ 0`. So `P` is constant, and its value at `T = 1` is `g`.
 
 ## References
 
@@ -95,6 +96,16 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
   ext h
   simp [genericPoint_ofConv]
 
+/-- The trivial cocharacter is fixed by the automorphisms of the coefficients. -/
+@[simp]
+theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
+    (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
+      (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint]
+  simp only [genericPoint_self, toAlgHom_convOne, map_one]
+
 /-- The action of `σ` on cocharacters commutes with taking powers. -/
 theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (n : ℤ) :
@@ -108,6 +119,22 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
       AddMonoidAlgebra.mapRingHom ℤ (σ.toRingEquiv : S →+* S) p :=
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
+
+/-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
+homomorphisms. -/
+@[simp]
+theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R] S)
+    (l l' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+    (l * l').ofConv.scalarConjCocharacter σ =
+      (toConv (l.ofConv.scalarConjCocharacter σ) *
+        toConv (l'.ofConv.scalarConjCocharacter σ)).ofConv := by
+  have h (m m' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+      genericPoint S (m * m').ofConv = genericPoint S m.ofConv * genericPoint S m'.ofConv := by
+    simp only [genericPoint_self, toAlgHom_convMul]
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint, h, h]
+  simp only [map_mul, mapValue_baseChangePointsMulEquiv_symm_genericPoint]
 
 end Points
 
@@ -166,11 +193,8 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
     ext n
     simp [ι, Algebra.ofId_apply]
   · rintro ⟨l₀, rfl⟩
-    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-    have hfix (a : K) : σ (algebraMap K S a) = algebraMap K S a :=
-      hσ.ge (Set.mem_range_self a)
-    ext n
-    simp [Algebra.ofId_apply, hfix]
+    rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
+      fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]
 
 end Descent
 
@@ -178,8 +202,7 @@ end BialgHom
 
 section Rigidity
 
-variable {E L H : Type*} [CommSemiring E] [Field L] [Algebra E L]
-variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+variable {E L H : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L]
 variable {σ : L ≃ₐ[E] L} {u : Lˣ}
 
 namespace TauCeti.Cocharacter
@@ -202,9 +225,10 @@ private theorem mapValue_rescale_baseChangePointsMulEquiv_symm_genericPoint
 
 /-- A point `P` with values in the Laurent polynomials is constant if applying `σ` to its
 coefficients has the same effect as rescaling its variable by `u`: the coefficients `c` of `Tⁿ`
-satisfy `σ c = uⁿ c`, so they vanish for `n ≠ 0`. -/
-private theorem eq_constPoint_of_mapValue_eq_mapValue_rescale (hv : ∀ x, v (σ x) = v x)
-    (hu : v u ≠ 1) {P : WithConv (H →ₐ[E] LaurentPolynomial L)}
+satisfy `σ c = uⁿ c`, so they vanish for `n ≠ 0` by the assumption on `u`. -/
+private theorem eq_constPoint_of_mapValue_eq_mapValue_rescale
+    (hu : ∀ n : ℤ, n ≠ 0 → ∀ c, σ c = ((u ^ n : Lˣ) : L) * c → c = 0)
+    {P : WithConv (H →ₐ[E] LaurentPolynomial L)}
     (hP : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (σ : L →ₐ[E] L)) P =
       AlgHom.mapValue ((LaurentPolynomial.rescale L u).restrictScalars E) P) :
     P = constPoint L
@@ -213,11 +237,7 @@ private theorem eq_constPoint_of_mapValue_eq_mapValue_rescale (hv : ∀ x, v (σ
     have h₁ : σ ((P.ofConv h).coeff n) = ((u ^ n : Lˣ) : L) * (P.ofConv h).coeff n := by
       simpa [LaurentPolynomial.coeff_rescale] using
         congrArg (fun Q ↦ (WithConv.ofConv Q h).coeff n) hP
-    by_contra h₀
-    have h₂ := congrArg v h₁
-    rw [hv, map_mul, eq_comm, mul_eq_right₀ ((Valuation.ne_zero_iff v).2 h₀),
-      Units.val_zpow_eq_zpow_val, map_zpow₀] at h₂
-    exact hn ((zpow_eq_one_iff_right₀ zero_le hu).1 h₂)
+    exact hu n hn _ h₁
   ext h n
   have hconst : P.ofConv h = LaurentPolynomial.C ((P.ofConv h).coeff 0) := by
     ext n
@@ -231,7 +251,7 @@ private theorem eq_constPoint_of_mapValue_eq_mapValue_rescale (hv : ∀ x, v (σ
 /-- The heart of the rigidity argument: the point `l'(T)⁻¹ g l(T)` is constant. The inverse of
 `l'(T)` is written as the generic point of the opposite cocharacter. -/
 private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
-    (hv : ∀ x, v (σ x) = v x) (hu : v u ≠ 1)
+    (hu : ∀ n : ℤ, n ≠ 0 → ∀ c, σ c = ((u ^ n : Lˣ) : L) * c → c = 0)
     (hl : l.scalarConjCocharacter σ = l) (hl' : l'.scalarConjCocharacter σ = l')
     (hg : pointsHom L l' u * AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (σ : L →ₐ[E] L) g) =
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
@@ -248,7 +268,7 @@ private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
   have hcomm := (l'.oppositeCocharacter.constPoint_pointsHom_commute_genericPoint u).map
     (AlgHom.baseChangePointsMulEquiv (k := E)).symm
   rw [baseChangePointsMulEquiv_symm_constPoint] at hcomm
-  rw [eq_constPoint_of_mapValue_eq_mapValue_rescale hv hu (P := _ * _ * _) (by
+  rw [eq_constPoint_of_mapValue_eq_mapValue_rescale hu (P := _ * _ * _) (by
     simp only [map_mul, mapValue_rescale_baseChangePointsMulEquiv_symm_genericPoint,
       BialgHom.mapValue_baseChangePointsMulEquiv_symm_genericPoint, mapValue_constPoint,
       mapValue_rescale_constPoint, hl, hopp, hg₀, e₀, hcomm.eq, mul_assoc])]
@@ -262,33 +282,35 @@ private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
   simp only [map_mul, hm, mapValue_laurentEval_constPoint, one_mul, mul_one]
 
 /-- **Rigidity on generic points.** Let `l` and `l'` be cocharacters of `G_L` fixed by an
-automorphism `σ` that preserves a valuation `v`, and let `v u ≠ 1`. If a point `g` satisfies
-`l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`. -/
-theorem constPoint_mul_genericPoint_eq_of_mul_mapValue_eq (hv : ∀ x, v (σ x) = v x) (hu : v u ≠ 1)
+automorphism `σ`, and let `u` be a unit such that `σ c = uⁿ c` implies `c = 0` for `n ≠ 0`. If a
+point `g` satisfies `l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`. -/
+theorem constPoint_mul_genericPoint_eq_of_mul_mapValue_eq
+    (hu : ∀ n : ℤ, n ≠ 0 → ∀ c, σ c = ((u ^ n : Lˣ) : L) * c → c = 0)
     (hl : l.scalarConjCocharacter σ = l) (hl' : l'.scalarConjCocharacter σ = l')
     (hg : pointsHom L l' u * AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (σ : L →ₐ[E] L) g) =
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     constPoint L (AlgHom.baseChangePointsMulEquiv g) * genericPoint L l =
       genericPoint L l' * constPoint L (AlgHom.baseChangePointsMulEquiv g) := by
   have h := congrArg (AlgHom.baseChangePointsMulEquiv (k := E) (K := L))
-    (baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq hv hu hl hl' hg)
+    (baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq hu hl hl' hg)
   simp only [map_mul, MulEquiv.apply_symm_apply, baseChangePointsMulEquiv_constPoint] at h
   -- Multiply by `l'(T)`, the inverse of the generic point of the opposite cocharacter.
   have hinv := genericPoint_oppositeCocharacter_mul_genericPoint (A := L) l'.oppositeCocharacter
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hinv
   conv_rhs => rw [← h, ← mul_assoc, ← mul_assoc, hinv, one_mul]
 
-/-- **Rigidity of points.** Let `l` and `l'` be cocharacters of `G_L` fixed by an automorphism `σ`
-that preserves a valuation `v`, and let `v u ≠ 1`. A point `g` with `l'(u) σ(g) = g l(u)` is fixed
-by `σ`. -/
-theorem mapValue_eq_self_of_mul_mapValue_eq (hv : ∀ x, v (σ x) = v x) (hu : v u ≠ 1)
+/-- **Rigidity of points.** Let `l` and `l'` be cocharacters of `G_L` fixed by an automorphism
+`σ`, and let `u` be a unit such that `σ c = uⁿ c` implies `c = 0` for `n ≠ 0`. A point `g` with
+`l'(u) σ(g) = g l(u)` is fixed by `σ`. -/
+theorem mapValue_eq_self_of_mul_mapValue_eq
+    (hu : ∀ n : ℤ, n ≠ 0 → ∀ c, σ c = ((u ^ n : Lˣ) : L) * c → c = 0)
     (hl : l.scalarConjCocharacter σ = l) (hl' : l'.scalarConjCocharacter σ = l')
     (hg : pointsHom L l' u * AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (σ : L →ₐ[E] L) g) =
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     AlgHom.mapValue (σ : L →ₐ[E] L) g = g := by
   -- Evaluate `g l(T) = l'(T) g` at `T = u`.
   have h := congrArg (AlgHom.mapValue ((laurentEval (R := L) u).restrictScalars L))
-    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hu hl hl' hg)
+    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg)
   rw [map_mul, map_mul, BialgHom.mapValue_laurentEval_genericPoint,
     BialgHom.mapValue_laurentEval_genericPoint, mapValue_laurentEval_constPoint, ← hg] at h
   exact AlgHom.baseChangePointsMulEquiv.injective
@@ -300,15 +322,16 @@ variable [CommSemiring H] [HopfAlgebra E H]
 variable {l l' : L ⊗[E] H →ₐc[L] LaurentPolynomial L} {g : WithConv (H →ₐ[E] L)}
 
 /-- **Rigidity of cocharacters.** Let `l` and `l'` be cocharacters of `G_L` fixed by an
-automorphism `σ` that preserves a valuation `v`, and let `v u ≠ 1`. If a point `g` satisfies
-`l'(u) σ(g) = g l(u)`, then `g` conjugates `l` to `l'`. -/
-theorem BialgHom.conjCocharacter_eq_of_mul_mapValue_eq (hv : ∀ x, v (σ x) = v x) (hu : v u ≠ 1)
+automorphism `σ`, and let `u` be a unit such that `σ c = uⁿ c` implies `c = 0` for `n ≠ 0`. If a
+point `g` satisfies `l'(u) σ(g) = g l(u)`, then `g` conjugates `l` to `l'`. -/
+theorem BialgHom.conjCocharacter_eq_of_mul_mapValue_eq
+    (hu : ∀ n : ℤ, n ≠ 0 → ∀ c, σ c = ((u ^ n : Lˣ) : L) * c → c = 0)
     (hl : l.scalarConjCocharacter σ = l) (hl' : l'.scalarConjCocharacter σ = l')
     (hg : pointsHom L l' u * AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (σ : L →ₐ[E] L) g) =
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     l.conjCocharacter (AlgHom.baseChangePointsMulEquiv g) = l' :=
   genericPoint_injective <| by
     rw [genericPoint_self_conjCocharacter, mul_inv_eq_iff_eq_mul,
-      constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hu hl hl' hg]
+      constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg]
 
 end Rigidity

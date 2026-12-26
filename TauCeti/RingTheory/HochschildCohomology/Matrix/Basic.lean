@@ -32,6 +32,7 @@ on `HHⁿ` for nonempty `ι`.
 
 * `TauCeti.matrixCochainRestriction_matrixCochainExtension`,
   `TauCeti.matrixCochainRestriction_hochschildCoboundary`: restriction is a left-inverse chain map.
+* `TauCeti.matrixHochschildHomotopy_compMultilinearMap`: the homotopy is natural in coefficients.
 * `TauCeti.matrixHochschildHomotopy_hochschildCoboundary_zero`,
   `TauCeti.hochschildCoboundary_matrixHochschildHomotopy_add`: homotopy identities.
 * `TauCeti.hochschildCohomology.bijective_matrixExtension`: matrix Morita invariance of `HHⁿ`.
@@ -155,6 +156,17 @@ def matrixHochschildHomotopy (r : ι) (n : ℕ) :
         (matrixHomotopyArgLinearMap r k p)
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp }
+
+variable {R A M} in
+/-- Applying a linear map to the cochain values commutes with `matrixHochschildHomotopy`. -/
+theorem matrixHochschildHomotopy_compMultilinearMap {N : Type*} [AddCommGroup N] [Module R N]
+    [SMulCommClass R R N] (r : ι) (n : ℕ) (f : M →ₗ[R] N)
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 2) ↦ Matrix ι ι A) M) :
+    matrixHochschildHomotopy R A N r n (f.compMultilinearMap φ) =
+      f.compMultilinearMap (matrixHochschildHomotopy R A M r n φ) := by
+  ext a
+  simp [matrixHochschildHomotopy, MultilinearMap.compInsertNthLinearMap_apply,
+    MultilinearMap.compInsertNth_apply, map_sum]
 end Definition
 
 /-! ### Simplicial identities on `ℕ`-indexed homotopy tuples -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
@@ -40,6 +41,8 @@ chi mean `√2 Γ((d + 1) / 2) / Γ(d / 2)`.
 
 * `TauCeti.Probability.integral_abs_inner_uniformSphereMeasure`:
   `∫ |⟪v, u⟫| dσ(u) = sphereAbsMean d * ‖v‖`.
+* `TauCeti.Probability.lintegral_lintegral_enorm_inner_uniformSphereMeasure`: the average over `u`
+  of `∫⁻ ‖⟪g, u⟫‖ₑ dμ` is `sphereAbsMean d` times `∫⁻ ‖g‖ₑ dμ`, for a vector field `g`.
 * `TauCeti.Probability.integral_sum_mul_abs_inner_uniformSphereMeasure`:
   `∫ ∑ i ∈ s, c i |⟪v i, u⟫| dσ(u) = sphereAbsMean d * ∑ i ∈ s, c i ‖v i‖`.
 * `TauCeti.Probability.sphereAbsMean_zero`, `sphereAbsMean_one`, `sphereAbsMean_two`,
@@ -130,6 +133,30 @@ theorem integral_abs_inner_uniformSphereMeasure (v : E) :
     _ = sphereAbsMean (finrank ℝ E) * ‖v‖ := by
         rw [hchi, hgauss, sphereAbsMean_def]
         field_simp
+
+/-- The average of `|⟪v, u⟫|` over the unit sphere for the uniform law, as a lower integral. -/
+theorem lintegral_enorm_inner_uniformSphereMeasure (v : E) :
+    ∫⁻ u : sphere (0 : E) 1, ‖⟪v, (u : E)⟫‖ₑ ∂uniformSphereMeasure E =
+      ENNReal.ofReal (sphereAbsMean (finrank ℝ E)) * ‖v‖ₑ := by
+  have hint : Integrable (fun u : sphere (0 : E) 1 ↦ |⟪v, (u : E)⟫|) (uniformSphereMeasure E) :=
+    Continuous.integrable_uniformSphereMeasure (g := fun u : E ↦ |⟪v, u⟫|) (by fun_prop)
+  simp only [← ofReal_norm, norm_eq_abs]
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ abs_nonneg _),
+    integral_abs_inner_uniformSphereMeasure, ENNReal.ofReal_mul (sphereAbsMean_nonneg _)]
+
+/-- The average over the directions `u` of the `L¹` seminorm of the projection `⟪g, u⟫` of a vector
+field `g` is `m_d` times the `L¹` seminorm of `g`, where `d = finrank ℝ E` and
+`m_d = sphereAbsMean d`. Both sides may be infinite. -/
+theorem lintegral_lintegral_enorm_inner_uniformSphereMeasure {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SFinite μ] {g : α → E} (hg : AEMeasurable g μ) :
+    ∫⁻ u : sphere (0 : E) 1, ∫⁻ t, ‖⟪g t, (u : E)⟫‖ₑ ∂μ ∂uniformSphereMeasure E =
+      ENNReal.ofReal (sphereAbsMean (finrank ℝ E)) * ∫⁻ t, ‖g t‖ₑ ∂μ := by
+  have hmeas : AEMeasurable (fun q : sphere (0 : E) 1 × α ↦ ‖⟪g q.2, (q.1 : E)⟫‖ₑ)
+      ((uniformSphereMeasure E).prod μ) :=
+    (AEMeasurable.inner hg.comp_snd (measurable_subtypeVal.comp measurable_fst).aemeasurable).eNorm
+  rw [lintegral_lintegral_swap hmeas]
+  simp only [lintegral_enorm_inner_uniformSphereMeasure]
+  exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
 /-- The average of `u ↦ ∑ i ∈ s, c i |⟪v i, u⟫|` over the unit sphere for the uniform law is
 `m_d ∑ i ∈ s, c i ‖v i‖`, where `d = finrank ℝ E` and `m_d = sphereAbsMean d`. -/

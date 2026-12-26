@@ -19,6 +19,8 @@ functor from Reconstruction.Basic. The general tensorator is invertible and sati
 and both unit laws. For the actual extracted datum, its associativity gives extractedMonoidal
 and the original linear equivalence's forward monoidal structure. Mathlib's
 Equivalence.inverseMonoidal supplies the original inverse and unit/counit compatibilities.
+For F-symbols given by a formula and proved equal to the extracted ones, monoidalOfEq is the same
+monoidal structure.
 
 ## References
 
@@ -893,5 +895,52 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 instance extractedEquivalenceMonoidal :
     (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal :=
   extractedMonoidal S φ hS
+
+section OfEq
+
+variable {P : FSymbols R N} (h : φ.fSymbols hS = P)
+
+/-- The monoidal structure on the realization functor of F-symbols `P` that are equal to the
+F-symbols extracted from a fusion basis. For F-symbols given by a formula, the equality comes from
+`TauCeti.FusionBasis.eq_fSymbols_of_left_eq`. -/
+@[instance_reducible]
+def monoidalOfEq : (functor P.toPreFSymbols S).Monoidal :=
+  h ▸ extractedMonoidal S φ hS
+
+-- The four lemmas on the structure maps of `monoidalOfEq` are not simp lemmas, because unifying
+-- `monoidalOfEq` with `extractedMonoidal` is expensive.
+/-- The unit map of `monoidalOfEq` is the unit comparison of the fusion basis. -/
+theorem monoidalOfEq_ε :
+    letI := monoidalOfEq S φ hS h
+    Functor.LaxMonoidal.ε (functor P.toPreFSymbols S) =
+      (unitComparisonIso P.toPreFSymbols S φ).hom := by
+  subst h
+  exact extractedMonoidal_ε S φ hS
+
+/-- The tensor map of `monoidalOfEq` is the tensorator of the fusion basis. -/
+theorem monoidalOfEq_μ (X Y : Model P.toPreFSymbols) :
+    letI := monoidalOfEq S φ hS h
+    Functor.LaxMonoidal.μ (functor P.toPreFSymbols S) X Y =
+      tensorator P.toPreFSymbols S φ X Y := by
+  subst h
+  exact extractedMonoidal_μ S φ hS X Y
+
+/-- The oplax unit map of `monoidalOfEq` is the inverse unit comparison of the fusion basis. -/
+theorem monoidalOfEq_η :
+    letI := monoidalOfEq S φ hS h
+    Functor.OplaxMonoidal.η (functor P.toPreFSymbols S) =
+      (unitComparisonIso P.toPreFSymbols S φ).inv := by
+  subst h
+  exact extractedMonoidal_η S φ hS
+
+/-- The oplax tensor map of `monoidalOfEq` is the inverse tensorator of the fusion basis. -/
+theorem monoidalOfEq_δ (X Y : Model P.toPreFSymbols) :
+    letI := monoidalOfEq S φ hS h
+    Functor.OplaxMonoidal.δ (functor P.toPreFSymbols S) X Y =
+      tensoratorInv P.toPreFSymbols S φ hS X Y := by
+  subst h
+  exact extractedMonoidal_δ S φ hS X Y
+
+end OfEq
 
 end TauCeti.FSymbols.Reconstruction

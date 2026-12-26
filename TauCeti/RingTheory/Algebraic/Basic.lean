@@ -37,6 +37,8 @@ of an `R`-algebra automorphism is transcendental over `R`
 In a linearly ordered algebra over a field `K`, a positive element algebraic over `K` is not
 infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 (`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`).
+A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
+`A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
 -/
 
 public section
@@ -154,6 +156,22 @@ theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [Com
 end Transcendental
 
 end Transcendental
+
+/-- **A retract of a ring without zero divisors is algebraically closed in it**: a ring homomorphism
+`ψ : A → R` that is a left inverse of `algebraMap R A` fixes every element of `A` algebraic over
+`R`. In particular such an element lies in the image of `R`. -/
+theorem IsAlgebraic.algebraMap_apply_of_leftInverse {R A : Type*} [CommRing R] [Ring A]
+    [NoZeroDivisors A] [Algebra R A] {ψ : A →+* R} (hψ : Function.LeftInverse ψ (algebraMap R A))
+    {a : A} (ha : IsAlgebraic R a) : algebraMap R A (ψ a) = a := by
+  by_contra h
+  have hx : a + algebraMap R A (-ψ a) ≠ 0 := by
+    rwa [map_neg, ← sub_eq_add_neg, sub_ne_zero, ne_comm]
+  -- `a - ψ a` is algebraic over `R` and killed by `ψ`, but divides a nonzero element of `R`
+  have halg : IsAlgebraic R (a + algebraMap R A (-ψ a)) :=
+    of_not_not fun h ↦ (TauCeti.transcendental_add_algebraMap_iff _).mp h ha
+  obtain ⟨r, hr, hdvd⟩ := halg.exists_ne_zero_dvd (mem_nonZeroDivisors_of_ne_zero hx)
+  refine hr ?_
+  simpa [hψ _] using map_dvd ψ hdvd
 
 namespace IsAlgebraic
 
