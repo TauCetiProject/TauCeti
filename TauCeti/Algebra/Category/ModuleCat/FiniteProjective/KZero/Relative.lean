@@ -208,17 +208,14 @@ theorem map_comp {R'' S'' : Type u} [Ring R''] [Ring S''] {f'' : R'' →+* S''} 
         (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (g'.comp g))))
       (RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
         (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (h'.comp h))))
-      fun X ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_))).trans
+      fun X ↦ ?_)).trans
     (RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _)
-  -- The components of the associators are identities, and on underlying modules the condition is
-  -- `TauCeti.BalancedExtension.commSqEquiv_paste`.
+  -- The components of the associators are identities.
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
     Functor.associator_inv_app, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
     Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.comp_obj, Category.id_comp,
-    Category.comp_id, Category.assoc, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
-    RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
-    RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  exact BalancedExtension.commSqEquiv_paste _ _ _ _ _ _ _
+    Category.comp_id, Category.assoc]
+  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_cube _ _ _ _ _ _ _
 
 end Map
 
