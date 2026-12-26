@@ -38,7 +38,7 @@ of the quotient map `χ_G : G → G // G` on points.
 * `TauCeti.HopfAlgebra.conjugationCoactAlgHom`: the coordinate morphism of right conjugation.
 * `TauCeti.HopfAlgebra.productMap_comp_conjugationCoactAlgHom`: on points it is
   `(x, g) ↦ g⁻¹ * x * g`.
-* `TauCeti.HopfAlgebra.toConv_mul'_comp_map_comp_conjugationCoactAlgHom`: the same for a linear
+* `TauCeti.HopfAlgebra.toConv_mulTensor_comp_conjugationCoactAlgHom`: the same for a linear
   functional `φ` in place of the point `x`, with convolution products.
 * `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`: the conjugation action as a comodule algebra.
 * `TauCeti.HopfAlgebra.conjugationInvariants`: the conjugation-invariant functions.
@@ -109,9 +109,9 @@ theorem productMap_comp_conjugationCoactAlgHom {A : Type w} [CommSemiring A] [Al
 /-- **Conjugation of linear functionals.** For a linear map `φ : H → B` with values in a commutative
 algebra and a `B`-valued point `g`, evaluating the conjugation coaction at `φ` in the acted-on
 variable and at `g` in the acting variable gives the convolution product `g⁻¹ * φ * g`. -/
-theorem toConv_mul'_comp_map_comp_conjugationCoactAlgHom {B : Type w} [CommSemiring B]
+theorem toConv_mulTensor_comp_conjugationCoactAlgHom {B : Type w} [CommSemiring B]
     [Algebra R B] (φ : WithConv (H →ₗ[R] B)) (g : WithConv (H →ₐ[R] B)) :
-    toConv (LinearMap.mul' R B ∘ₗ TensorProduct.map φ.ofConv g.ofConv.toLinearMap ∘ₗ
+    toConv ((mulTensor φ (toConv g.ofConv.toLinearMap)).ofConv ∘ₗ
         (conjugationCoactAlgHom R H).toLinearMap) =
       toConv (g⁻¹).ofConv.toLinearMap * φ * toConv g.ofConv.toLinearMap := by
   let i₁ : H →ₐ[R] H ⊗[R] H := Algebra.TensorProduct.includeLeft
@@ -121,8 +121,8 @@ theorem toConv_mul'_comp_map_comp_conjugationCoactAlgHom {B : Type w} [CommSemir
         toConv i₂.toLinearMap := by
     rw [← ofConv_toConv (conjugationCoactAlgHom R H), toConv_conjugationCoactAlgHom,
       AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_convMul]
-  rw [← ofConv_toConv (conjugationCoactAlgHom R H).toLinearMap, hcoact, ← LinearMap.comp_assoc]
-  set ψ := LinearMap.mul' R B ∘ₗ TensorProduct.map φ.ofConv g.ofConv.toLinearMap with hψ
+  rw [← ofConv_toConv (conjugationCoactAlgHom R H).toLinearMap, hcoact]
+  set ψ := (mulTensor φ (toConv g.ofConv.toLinearMap)).ofConv with hψ
   -- `ψ` is semilinear over the second tensor factor, along `g`.
   have hmul (t : H ⊗[R] H) (a : H) : ψ (t * 1 ⊗ₜ a) = ψ t * g.ofConv a := by
     induction t with
@@ -264,9 +264,9 @@ theorem convMul_convMul_inv_apply_of_mem_classFunctions {B : Type w} [CommSemiri
     (toConv g.ofConv.toLinearMap * φ * toConv (g⁻¹).ofConv.toLinearMap).ofConv f =
       φ.ofConv f := by
   have h := LinearMap.congr_fun (congrArg ofConv
-    (toConv_mul'_comp_map_comp_conjugationCoactAlgHom φ g⁻¹)) f
+    (toConv_mulTensor_comp_conjugationCoactAlgHom φ g⁻¹)) f
   rw [inv_inv] at h
-  rw [← h, ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+  rw [← h, ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     mem_conjugationInvariants.mp (conjugationInvariants_eq_classFunctions R H ▸ hf)]
   simp
 

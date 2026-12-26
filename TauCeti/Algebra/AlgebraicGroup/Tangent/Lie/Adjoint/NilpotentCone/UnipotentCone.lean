@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Cone
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Exponential
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.ClassFunction
 
 /-!
@@ -131,8 +132,8 @@ theorem exists_nilpotentConeExp_eq (hH : Coalgebra.IsLinearlyReductive.{u, u, u}
     ∃ (z : A ⊗[k] 𝔤) (hz : z ∈ nilpotentConePoints k H A), nilpotentConeExp z hz = g := by
   let : Algebra ℚ (A ⊗[k] H) := Algebra.compHom _ (algebraMap ℚ k)
   obtain ⟨d, hd, rfl⟩ := HopfAlgebra.exists_expValuePoint_eq g
-    (HopfAlgebra.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_mem_unipotentConePoints
-      hg)
+    (HopfAlgebra.isUnipotentPoint_of_mem_unipotentConePoints
+      hg).exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero
   obtain ⟨z, rfl⟩ :=
     (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).surjective d
   have hz := (expValuePoint_mem_unipotentConePoints_iff hH hd).mp hg

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.Algebra.Coalgebra.Convolution.Scalar
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 
 /-!
 # Taylor polynomials of functions on an affine monoid
@@ -81,13 +82,10 @@ theorem convPow_tangentPolynomial_apply_mem_homogeneousSubmodule (n : ℕ) (h : 
 
 /-- The Taylor polynomials of positive degree vanish at the origin. -/
 theorem algebraMapInv_convPow_tangentPolynomial_apply {n : ℕ} (hn : n ≠ 0) (h : H) :
-    SymmetricAlgebra.algebraMapInv ((tangentPolynomial k H ^ n).ofConv h) = 0 := by
-  let ε : P →ₐ[k] k := SymmetricAlgebra.algebraMapInv
-  have h₀ : ε.convPostcomp (tangentPolynomial k H) = 0 := by
-    ext x
-    simp [ε, tangentPolynomial_apply, SymmetricAlgebra.algebraMapInv_ι]
-  rw [← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ← AlgHom.convPostcomp_apply_ofConv,
-    map_pow, h₀, zero_pow hn, ofConv_zero, LinearMap.zero_apply]
+    SymmetricAlgebra.algebraMapInv ((tangentPolynomial k H ^ n).ofConv h) = 0 :=
+  SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
+    (HomogeneousIdeal.mem_irrelevant_of_mem _ (Nat.pos_of_ne_zero hn)
+      (convPow_tangentPolynomial_apply_mem_homogeneousSubmodule n h))
 
 variable {A : Type*} [CommRing A] [Algebra k A] [Module.Finite k (Bialgebra.CotangentSpace k H)]
   [Module.Projective k (Bialgebra.CotangentSpace k H)]

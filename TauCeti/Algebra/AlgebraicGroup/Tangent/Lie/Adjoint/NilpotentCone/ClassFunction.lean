@@ -87,15 +87,15 @@ private theorem rTensor_convPow_tangentPolynomial_conjugationCoactAlgHom {n : �
   have hz : SymmetricAlgebra.lift ((Module.Dual.baseChange (P ⊗[k] H)).flip z) = i₁ :=
     SymmetricAlgebra.lift_flip_baseChange_tensorComponentEquiv_symm k i₁
   have hmul (t : H ⊗[k] H) : (tangentPolynomial k H ^ n).ofConv.rTensor H t =
-      LinearMap.mul' k _ (TensorProduct.map (i₁.convPostcomp (tangentPolynomial k H ^ n)).ofConv
-        i₂.ofConv.toLinearMap t) := by
+      (mulTensor (i₁.convPostcomp (tangentPolynomial k H ^ n))
+        (toConv i₂.ofConv.toLinearMap)).ofConv t := by
     induction t with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul x y => simp [-map_pow, i₁, i₂]
   have hcoact := LinearMap.congr_fun (congrArg ofConv
-    (HopfAlgebra.toConv_mul'_comp_map_comp_conjugationCoactAlgHom
+    (HopfAlgebra.toConv_mulTensor_comp_conjugationCoactAlgHom
       (i₁.convPostcomp (tangentPolynomial k H ^ n)) i₂)) h
-  rw [ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply] at hcoact
+  rw [ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply] at hcoact
   rw [hmul, hcoact]
   -- Conjugation by `i₂⁻¹` is the adjoint action on `z`, which does not change an invariant.
   have hconj := Derivation.toConv_algEquivSelf_comp_adDerivation_pow i₂⁻¹

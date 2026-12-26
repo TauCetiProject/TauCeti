@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Variety
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Polynomial.ContentIdeal
 
@@ -29,7 +26,7 @@ for all class functions `f`. This is a condition on all of `A`, which can have n
 The coefficients of the characteristic polynomial of a representation are class functions. So a
 point `g` of the cone acts on a finite free representation of rank `n` with characteristic
 polynomial `(X - 1) ^ n`, hence `(ρ(g) - 1) ^ n = 0`. In particular, if `k` is a field, the points
-of the cone are unipotent, and right translation by such a point is locally unipotent on `A ⊗ H`.
+of the cone are unipotent.
 
 The ideal `TauCeti.HopfAlgebra.unipotentVarietyIdeal` is a different object: it is the radical ideal
 of the functions that vanish at all geometric unipotent points. For `H` of finite type, it is
@@ -47,8 +44,8 @@ contained in the radical of the ideal of the cone.
   unipotent locus of every representation.
 * `TauCeti.HopfAlgebra.endOfPoint_sub_one_pow_finrank_eq_zero_of_mem_unipotentConePoints`: points of
   the cone act unipotently on each representation, with a uniform exponent.
-* Right translation by a point of the cone is locally unipotent, by
-  `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_mem_unipotentConePoints`.
+* `TauCeti.HopfAlgebra.isUnipotentPoint_of_mem_unipotentConePoints`: over a field, the points of the
+  cone are unipotent points.
 * `TauCeti.HopfAlgebra.unipotentVarietyIdeal_le_radical_unipotentConeIdeal`: comparison with the
   reduced unipotent variety.
 
@@ -281,18 +278,6 @@ theorem isUnipotentPoint_of_mem_unipotentConePoints {g : WithConv (H →ₐ[k] A
     (hg : g ∈ unipotentConePoints k H A) : IsUnipotentPoint g :=
   (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).mpr fun M ↦
     ⟨_, endOfPoint_sub_one_pow_finrank_eq_zero_of_mem_unipotentConePoints M hg⟩
-
-/-- **Right translation by a point of the unipotent cone is locally unipotent**: for a point `g`
-with values in a commutative algebra `A`, a power of `ρ_g - 1` annihilates each element of `A ⊗ H`.
--/
-theorem exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_mem_unipotentConePoints
-    {g : WithConv (H →ₐ[k] A)} (hg : g ∈ unipotentConePoints k H A) (x : A ⊗[k] H) :
-    ∃ n : ℕ, (((rightTranslationAlgHom
-      (AlgHom.baseChangePointsMulEquiv (K := A) g)).toLinearMap - 1) ^ n) x = 0 := by
-  have h :=
-    (isUnipotentPoint_of_mem_unipotentConePoints hg).exists_pow_endOfPoint_sub_one_apply_eq_zero H x
-  rw [← Comodule.basePointsRepresentation_baseChangePointsMulEquiv, Comodule.baseChange_self] at h
-  rwa [← Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom]
 
 end Field
 
