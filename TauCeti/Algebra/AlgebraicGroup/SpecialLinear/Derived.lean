@@ -74,6 +74,11 @@ theorem hom_eq_unit_comp_counit {C : _root_.CommHopfAlgCat.{u} k}
   exact (_root_.CommHopfAlgCat.derivedDefiningIdeal_eq_bot_iff_forall_hom_eq_unit_comp_counit
     (coordinateHopfAlgebra k n)).mp (derivedDefiningIdeal_eq_bot k n) C f
 
+/-- There is only one homomorphism from `SLₙ` to a commutative affine group, the trivial one. -/
+instance instSubsingletonHom {C : _root_.CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k C] :
+    Subsingleton (C ⟶ coordinateHopfAlgebra k n) :=
+  ⟨fun f g ↦ (hom_eq_unit_comp_counit k n f).trans (hom_eq_unit_comp_counit k n g).symm⟩
+
 /-- The special linear group has no nontrivial algebraic characters over any field. -/
 theorem groupLike_eq_one (x : GroupLike k (coordinateHopfAlgebra k n)) : x = 1 := by
   apply GroupLike.ext
