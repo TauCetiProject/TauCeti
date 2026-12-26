@@ -707,10 +707,10 @@ theorem mellin_sub_eq_of_one_div {f g : ℝ → E} {ε : ℂ} {k : ℝ}
     (h : ∀ t : ℝ, 0 < t → f (1 / t) = (ε * ↑(t ^ k)) • g t) (z : ℂ) :
     mellin f (k - z) = ε • mellin g z := by
   have h' : mellin (fun t ↦ f t⁻¹) (-(k - z)) =
-      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) :=
-    setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      dsimp only
-      rw [← one_div, h t ht, ofReal_cpow (le_of_lt ht), mul_smul]
+      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) := by
+    rw [mellin, mellin]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      rw [← one_div, h t ht, ofReal_cpow ht.le, mul_smul]
   rw [← neg_neg (k - z : ℂ), ← mellin_comp_inv, h', mellin_const_smul, mellin_cpow_smul,
     neg_sub, sub_add_cancel]
 
