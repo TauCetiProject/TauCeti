@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -42,8 +43,9 @@ The points of `D_μ` over a fixed lattice `Λ` are the Demazure filtrations of `
 vectors, the functor of Demazure filtrations of the base changes of `Q` is
 `TauCeti.AffineGrassmannian.wittDemazureFunctor`.
 
-This file does not show that `D_μ` is representable, nor that the map to `Gr_{≤μ}` is proper. The
-valuative criterion for this map is
+On the perfect algebras over a commutative ring, `D_μ` is a perfect scheme
+(`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). This
+file does not show that the map to `Gr_{≤μ}` is proper. The valuative criterion for this map is
 `TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
 
 ## Main definitions
@@ -52,6 +54,8 @@ valuative criterion for this map is
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionToLattice p n μ`: the map to the functor of Witt
   vector lattices.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionToSchubert p n μ`: the map to `Gr_{≤μ}`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolution p n μ k`: the restriction of
+  `D_μ` to perfect `k`-algebras, for a commutative ring `k`.
 
 ## Main results
 
@@ -83,7 +87,7 @@ namespace TauCeti.AffineGrassmannian
 
 open ProjectiveLattice
 
-universe u
+universe v u
 
 variable (p n : ℕ) [Fact p.Prime]
 
@@ -257,5 +261,30 @@ theorem isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor {C : Ty
       ((key x).symm.trans ((congrArg Subtype.val hxy).trans (key y))) x.property
   · obtain ⟨x, rfl, -⟩ := existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor hΛ
     exact ⟨⟨x, hΛ⟩, Subtype.ext (key ⟨x, hΛ⟩)⟩
+
+variable (p n) (μ) (k : Type v) [CommRing k]
+
+/-- **The Demazure resolution on perfect `k`-algebras.** A perfect `k`-algebra `S` in which `p = 0`
+goes to the points of `TauCeti.AffineGrassmannian.wittDemazureResolution` over `S`, and a map of
+`k`-algebras to base change. The value at `S` unfolds to the type of Demazure sublattices of
+`W(S)ⁿ`; give its elements this type explicitly to use the structure on them. -/
+noncomputable abbrev perfectAlgebraWittDemazureResolution :
+    CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u :=
+  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
+    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
+    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
+      ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittDemazureResolution p n μ
+
+variable {p n μ k}
+
+/-- A map of perfect `k`-algebras acts on the points of the Demazure resolution by base change along
+the induced map of Witt vectors. -/
+theorem perfectAlgebraWittDemazureResolution_map_apply {S T : CommAlgCat.PerfectFpAlgCat.{u} p k}
+    (f : S ⟶ T) (x : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) μ
+      (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))) :
+    (perfectAlgebraWittDemazureResolution p n μ k).map f x =
+      DemazureSublattice.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj))
+        (awayNatCastBaseChange_standard _) x :=
+  (rfl)
 
 end TauCeti.AffineGrassmannian
