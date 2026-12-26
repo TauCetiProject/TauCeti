@@ -12,11 +12,14 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 # Bounding individual excesses by their total
 
 For finite families in an ordered additive monoid with a top element, termwise lower bounds
-with finite sum let one bound each individual excess by the total excess.
+with finite sum let one bound each individual excess by the total excess. In the other direction,
+a finite sum in `WithTop β` drops strictly when no term grows, the new terms are finite and one
+term drops.
 
 ## Main results
 
 * `Finset.le_add_of_sum_le_sum_add`: a total excess bound controls each individual excess.
+* `Finset.sum_lt_sum_of_ne_top`: strict monotonicity of finite sums in `WithTop β`.
 
 ## Provenance
 
@@ -24,7 +27,10 @@ with finite sum let one bound each individual excess by the total excess.
 `src/New/Congruences/Selmer/RootsOfUnity.lean` in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalizing from extended nonnegative reals to `WithTop Γ`
-and from a whole finite type to a finite set.
+and from a whole finite type to a finite set. `Finset.sum_lt_sum_of_ne_top` is adapted from
+`New.Selmer.sum_lt_sum_of_ne_top` in `src/New/Congruences/Selmer/Descent.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -50,5 +56,18 @@ theorem le_add_of_sum_le_sum_add {ι Γ : Type*} [AddCommMonoid Γ] [LinearOrder
     hsum
   rw [add_assoc, WithTop.add_le_add_iff_left hfin] at H
   exact H
+
+/-- A finite sum in `WithTop β` drops when no term grows, the new terms are finite, and one term
+drops. -/
+theorem sum_lt_sum_of_ne_top {α β : Type*} [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedCancelAddMonoid β] {s : Finset α} {f g : α → WithTop β}
+    (hle : ∀ a ∈ s, f a ≤ g a) (hfin : ∀ a ∈ s, f a ≠ ⊤) {b : α} (hb : b ∈ s)
+    (hlt : f b < g b) : ∑ a ∈ s, f a < ∑ a ∈ s, g a := by
+  classical
+  have hrest : ∑ a ∈ s.erase b, f a ≤ ∑ a ∈ s.erase b, g a :=
+    sum_le_sum fun a ha ↦ hle a (mem_of_mem_erase ha)
+  rw [← add_sum_erase s f hb, ← add_sum_erase s g hb]
+  exact WithTop.add_lt_add_of_lt_of_le
+    (WithTop.sum_ne_top.2 fun a ha ↦ hfin a (mem_of_mem_erase ha)) hlt hrest
 
 end Finset

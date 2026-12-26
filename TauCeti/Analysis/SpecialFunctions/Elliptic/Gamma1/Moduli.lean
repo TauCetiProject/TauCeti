@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Quotient
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic
@@ -61,8 +62,13 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
 
 * `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`: rescaling by `(c z + d)⁻¹` carries `E_z`
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
+* `UpperHalfPlane.mk_weierstrassPoint_denom_div_mem_exactOrder`: the point of `(c z + d) / N` on
+  `E_z` has exact order `N`.
+* `UpperHalfPlane.denom_div_notMem_lattice`: for `N ≠ 1`, `(c z + d) / N` is not a period.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
+* `TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve`: a rule of weight `k`
+  which vanishes at all pairs `(E_z, P_z)` is zero.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
   `(c z + d)⁻¹` carries `(E_z, P_z)` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff`: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
@@ -122,6 +128,21 @@ theorem smul_mk_weierstrassPoint_denom_div (γ : SL(2, ℤ)) (z : ℍ) :
     pointedWeierstrassCurve_def, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_eq_div,
     div_div_cancel_left₀ (denom_ne_zero γ z), one_div]
 
+/-- The point of `(c z + d) / N` on `E_z` has exact order `N`. -/
+theorem mk_weierstrassPoint_denom_div_mem_exactOrder [NeZero N] (γ : SL(2, ℤ)) (z : ℍ) :
+    (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (denom γ z / N)⟩ :
+      PointedWeierstrassCurve ℂ) ∈ PointedWeierstrassCurve.exactOrder ℂ N := by
+  rw [← SubMulAction.smul_mem_iff' _ (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ :
+    VariableChange ℂ), smul_mk_weierstrassPoint_denom_div]
+  exact pointedWeierstrassCurve_mem_exactOrder _
+
+/-- For `N ≠ 1`, `(c z + d) / N` is not a period. -/
+theorem denom_div_notMem_lattice [NeZero N] (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) :
+    denom γ z / N ∉ z.periodPair.lattice := fun h ↦ hN <| by
+  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
+    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
+  simpa [PeriodPair.weierstrassPoint_of_mem _ h] using hord.symm
+
 /-- If `m ≡ c` and `n ≡ d` modulo `N` for the bottom row `(c, d)` of `γ`, then `(m z + n) / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so both give the same point of `E_z`. This specializes
 `PeriodPair.weierstrassPoint_div_eq_of_intCast_eq` to the bottom row of `γ`. -/
@@ -168,6 +189,19 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
     rw [hw, weierstrassPoint_div_eq_weierstrassPoint_denom_div hγ₀ hγ₁]
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
   rw [inv_smul_eq_iff, mul_smul, hQ, hwD, smul_mk_weierstrassPoint_denom_div]
+
+/-- A weight-`k` rule on complex elliptic curves with a point of exact order `N` vanishes when its
+values at the pairs `(E_z, P_z)` do. -/
+theorem _root_.TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve [NeZero N]
+    {k : ℤ} {s : PointedWeierstrassCurve.exactOrder ℂ N → ℂ}
+    (hs : TauCeti.WeierstrassCurve.HasWeight k s)
+    (h : ∀ z : ℍ, s ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = 0) :
+    s = 0 := by
+  ext X
+  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq X.property
+  obtain rfl : C • ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = X :=
+    Subtype.ext hC
+  rw [hs.apply_smul, h, mul_zero, Pi.zero_apply]
 
 /-- **`Γ₁(N)`-equivalent pairs `(E_z, P_z)` are isomorphic**: for `γ ∈ Γ₁(N)`, `1 / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so rescaling by `(c z + d)⁻¹` carries `(E_z, P_z)` to

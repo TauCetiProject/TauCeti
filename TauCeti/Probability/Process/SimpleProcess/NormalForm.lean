@@ -41,6 +41,8 @@ pairwise disjoint and its heights are values of the process of `V`.
   `TauCeti.SimpleProcess.integral_apply_eq_sum`: the elementary integral along a grid.
 * `TauCeti.SimpleProcess.integral_apply_congr_left`, `TauCeti.SimpleProcess.integral_congr_coe`:
   the elementary integral depends only on the process.
+* `TauCeti.SimpleProcess.integral_piecewise_apply`: the elementary integral of the pasting of two
+  simple processes along an event.
 * `TauCeti.SimpleProcess.coe_normalForm`, `TauCeti.SimpleProcess.integral_normalForm`,
   `TauCeti.SimpleProcess.pairwiseDisjoint_normalForm`: the normal form has the same process and the
   same elementary integrals, and pairwise disjoint intervals.
@@ -282,6 +284,21 @@ theorem integral_congr_coe {V : SimpleProcess E 𝓕} {W : SimpleProcess E 𝓖}
     (X : ι → Ω → F) : (V ●[B] X) = (W ●[B] X) := by
   ext t ω
   exact integral_apply_congr_left (fun s _ ↦ by rw [h]) X
+
+/-- The elementary integral of the pasting of `V` and `W` along an event is that of `V` on the event
+and that of `W` outside of it. -/
+@[simp]
+theorem integral_piecewise_apply {s : ι} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)]
+    (hS : MeasurableSet[𝓕 s] S) {V W : SimpleProcess E 𝓕}
+    (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1)
+    (X : ι → Ω → F) (t : ι) :
+    (piecewise hS V W hV hW ●[B] X) t = S.piecewise ((V ●[B] X) t) ((W ●[B] X) t) := by
+  ext ω
+  by_cases hω : ω ∈ S
+  · simpa [hω] using integral_apply_congr_left
+      (fun u hu ↦ by simp [piecewise_apply_of_ne_bot hS hV hW hu.1.ne', hω]) X
+  · simpa [hω] using integral_apply_congr_left
+      (fun u hu ↦ by simp [piecewise_apply_of_ne_bot hS hV hW hu.1.ne', hω]) X
 
 /-! ### The disjoint normal form -/
 
