@@ -81,14 +81,9 @@ theorem cyclicCorrespondent_apply_pow [IsCyclic S] (hcop : (Nat.card Γ).Coprime
     hcop hχirr fun s g ↦ hχinv s g
   -- A power `j'` that is `j` modulo `|Γ|` and `1` modulo `|S|` carries `ψ` to the canonical
   -- extension of `g ↦ χ (g ^ j)`.
-  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop j 1
-  have hΓ (g : Γ) : g ^ j' = g ^ j := by rw [← pow_mod_natCard, h₁, pow_mod_natCard]
-  have hS (s : S) : s ^ j' = s := by rw [← pow_mod_natCard, h₂, pow_mod_natCard, pow_one]
-  have hj' : j'.Coprime (Nat.card (Γ ⋊[MulDistribMulAction.toMulAut S Γ] S)) := by
-    rw [SemidirectProduct.card]
-    refine Nat.Coprime.mul_right ?_ ?_
-    · rwa [Nat.Coprime, h₁.gcd_eq]
-    · rw [Nat.Coprime, h₂.gcd_eq, Nat.gcd_one_left]
+  obtain ⟨j', hj', hΓ, hS⟩ := exists_pow_eq_pow_and_pow_eq
+    (φ := MulDistribMulAction.toMulAut S Γ) hcop hj (Nat.coprime_one_left _)
+  simp only [pow_one] at hS
   have hψ' := hψ.apply_pow hj'
   simp only [hΓ] at hψ'
   obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := S)

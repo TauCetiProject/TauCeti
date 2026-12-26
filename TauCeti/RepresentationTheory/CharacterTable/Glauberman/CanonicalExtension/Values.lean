@@ -45,6 +45,8 @@ fields. The two statements together are `TauCeti.canonicalExtension_values`.
 * `TauCeti.IsCanonicalExtension.apply_pow`: the canonical extension of `χ^{(j)}` is `ψ^{(j)}`.
 * `TauCeti.IsCanonicalExtension.apply_pow_eq_self`: power maps fixing `χ` fix `ψ`.
 * `TauCeti.IsCanonicalExtension.adjoin_range_eq`: `ℚ(ψ) = ℚ(χ)`.
+* `TauCeti.exists_pow_eq_pow_and_pow_eq`: a power map of `Γ ⋊ S` agreeing with prescribed
+  power maps on `Γ` and on `S` (Chinese remainder theorem).
 * `TauCeti.IsCanonicalExtension.apply_inr_pow_mul_inl`: `ψ(s ^ j g) = ψ(s g)` for `j` coprime to
   `|S|` and `g` fixed by `s`.
 * `TauCeti.IsCanonicalExtension.exists_int_eq_apply_inr`: `ψ(s) ∈ ℤ` for `s ∈ S`.
@@ -93,18 +95,19 @@ theorem IsCanonicalExtension.apply_pow_eq_self (hcop : (Nat.card Γ).Coprime (Na
   exact congrFun ((existsUnique_canonicalExtension hcop hχ hψ.apply_aut).unique h hψ) x
 
 omit [Finite Γ] [Finite S] in
-/-- A power `j'` that is `1` modulo `|Γ|` and `j` modulo `|S|`, for `j` coprime to `|S|`:
-it fixes every function on `Γ`, agrees with `j` on `S`, and is coprime to `|Γ ⋊ S|`. -/
-private theorem exists_pow_eq_self_and_pow_eq (hcop : (Nat.card Γ).Coprime (Nat.card S)) {j : ℕ}
-    (hj : j.Coprime (Nat.card S)) :
-    ∃ j' : ℕ, j'.Coprime (Nat.card (Γ ⋊[φ] S)) ∧ (∀ g : Γ, g ^ j' = g) ∧
+/-- **Chinese remainder for power maps of `Γ ⋊ S`.** For `|Γ|` and `|S|` coprime, `i` coprime to
+`|Γ|` and `j` coprime to `|S|`, there is a power `j'` coprime to `|Γ ⋊ S|` that agrees with `i` on
+`Γ` and with `j` on `S`. -/
+theorem exists_pow_eq_pow_and_pow_eq (hcop : (Nat.card Γ).Coprime (Nat.card S)) {i j : ℕ}
+    (hi : i.Coprime (Nat.card Γ)) (hj : j.Coprime (Nat.card S)) :
+    ∃ j' : ℕ, j'.Coprime (Nat.card (Γ ⋊[φ] S)) ∧ (∀ g : Γ, g ^ j' = g ^ i) ∧
       ∀ s : S, s ^ j' = s ^ j := by
-  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop 1 j
+  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop i j
   rw [SemidirectProduct.card]
   refine ⟨j', Nat.Coprime.mul_right ?_ ?_, fun g => ?_, fun s => ?_⟩
-  · rw [Nat.Coprime, h₁.gcd_eq, Nat.gcd_one_left]
+  · rwa [Nat.Coprime, h₁.gcd_eq]
   · rwa [Nat.Coprime, h₂.gcd_eq]
-  · rw [← pow_mod_natCard, h₁, pow_mod_natCard, pow_one]
+  · rw [← pow_mod_natCard, h₁, pow_mod_natCard]
   · rw [← pow_mod_natCard, h₂, pow_mod_natCard]
 
 /-- **Power maps of `S` on a commuting coset representative.** For `|Γ|` and `|S|` coprime, `j`
@@ -114,9 +117,10 @@ theorem IsCanonicalExtension.apply_inr_pow_mul_inl (hcop : (Nat.card Γ).Coprime
     {χ : Γ → k} (hχ : χ ∈ irreducibleCharacters k Γ) {ψ : Γ ⋊[φ] S → k}
     (hψ : IsCanonicalExtension φ χ ψ) {j : ℕ} (hj : j.Coprime (Nat.card S)) {s : S} {g : Γ}
     (hg : φ s g = g) : ψ (inr (s ^ j) * inl g) = ψ (inr s * inl g) := by
-  obtain ⟨j', hj', hΓ, hS⟩ := exists_pow_eq_self_and_pow_eq (φ := φ) hcop hj
-  rw [← hψ.apply_pow_eq_self hcop hχ hj' (fun g => by rw [hΓ]) (inr s * inl g),
-    inr_mul_inl_pow hg, hS, hΓ]
+  obtain ⟨j', hj', hΓ, hS⟩ :=
+    exists_pow_eq_pow_and_pow_eq (φ := φ) hcop (Nat.coprime_one_left _) hj
+  rw [← hψ.apply_pow_eq_self hcop hχ hj' (fun g => by rw [hΓ, pow_one]) (inr s * inl g),
+    inr_mul_inl_pow hg, hS, hΓ, pow_one]
 
 /-- **The field of values of the canonical extension** (Glauberman 1968, Theorem 2 (b), p. 1470).
 For `|Γ|` and `|S|` coprime, the canonical extension `ψ` of an `S`-invariant irreducible character
