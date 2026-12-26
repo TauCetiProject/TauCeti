@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Sign.Basic
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -19,7 +20,9 @@ with rows `v` and `w`, and its determinant is the area form `v₀ w₁ - v₁ w�
 rescaled, or are both moved by the same matrix, as for representatives of points of the projective
 line. The second statement is `Matrix.mulVec_area_fin_two` read through `Matrix.det_fin_two`.
 Over a linearly ordered ring, scaling a whole `2 × 2` matrix by the sign of a nonzero element keeps
-its determinant, since the sign squares to one.
+its determinant, since the sign squares to one. If `M` and `N` are `2 × 2` matrices whose products
+in both orders are the same scalar, the determinant with rows two entries of `M` and the same two
+entries of `adj N` vanishes.
 
 ## Main definitions
 
@@ -33,6 +36,8 @@ its determinant, since the sign squares to one.
   `det A`.
 * `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
   such as its trace, keeps its determinant.
+* `Matrix.det_of_apply_adjugate_apply_eq_zero`: if `M N = N M = c`, then the `2 × 4`
+  matrix with rows the entries of `M` and of `adj N` has vanishing `2 × 2` minors.
 -/
 
 public section
@@ -59,6 +64,24 @@ theorem det_sign_smul_fin_two [LinearOrder R] {a : R} (ha : a ≠ 0)
     (A : Matrix (Fin 2) (Fin 2) R) : ((SignType.sign a : R) • A).det = A.det := by
   rw [det_smul, Fintype.card_fin, sq, ← SignType.coe_mul,
     SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 ha), SignType.coe_one, one_mul]
+
+/-- If `M N = N M = c` for `2 × 2` matrices, then the `2 × 4` matrix whose two rows are the entries
+of `M` and of `adj N`, in the same order, has vanishing `2 × 2` minors. If `c` is a unit, then
+moreover `adj N` is the multiple `(det N / c) M` of `M`; here there is no hypothesis on `c`. -/
+theorem det_of_apply_adjugate_apply_eq_zero {M N : Matrix (Fin 2) (Fin 2) R} {c : R}
+    (h : M * N = c • 1) (h' : N * M = c • 1) (p p' : Fin 2 × Fin 2) :
+    (of ![![M p.1 p.2, M p'.1 p'.2],
+      ![adjugate N p.1 p.2, adjugate N p'.1 p'.2]]).det = 0 := by
+  have e (i j) := congr_fun₂ h i j
+  have e' (i j) := congr_fun₂ h' i j
+  simp only [Fin.forall_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply,
+    Matrix.one_apply, smul_eq_mul, Fin.isValue, ite_true, zero_ne_one, one_ne_zero, ite_false,
+    mul_one, mul_zero] at e e'
+  obtain ⟨i, j⟩ := p
+  obtain ⟨k, l⟩ := p'
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
+    simp only [Fin.zero_eta, Fin.mk_one, det_fin_two, adjugate_fin_two, of_apply, cons_val',
+      cons_val_zero, cons_val_one, cons_val_fin_one] <;> grind
 
 end Matrix
 

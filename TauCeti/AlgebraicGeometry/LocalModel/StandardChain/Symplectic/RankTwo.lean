@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basic
-import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 
