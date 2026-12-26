@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.RestrictedYoneda
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import Mathlib.CategoryTheory.Presentable.Adjunction
-import Mathlib.CategoryTheory.Presentable.Limits
 
 /-!
 # Accessibility of the restricted Yoneda functor

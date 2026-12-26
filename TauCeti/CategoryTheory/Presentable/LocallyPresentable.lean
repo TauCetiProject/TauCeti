@@ -61,9 +61,8 @@ theorem IsAccessibleCategory.hasLimitsOfSize (C : Type u) [Category.{v} C]
 
 /-- A locally presentable category has all small limits. -/
 instance hasLimitsOfSize_of_isLocallyPresentable [IsLocallyPresentable.{w} C] :
-    HasLimitsOfSize.{w, w} C := by
-  obtain ⟨κ, _, _⟩ := IsLocallyPresentable.exists_cardinal.{w} C
-  exact IsCardinalAccessibleCategory.hasLimitsOfSize κ
+    HasLimitsOfSize.{w, w} C :=
+  IsAccessibleCategory.hasLimitsOfSize C
 
 /-- A locally presentable category has finite limits. -/
 instance hasFiniteLimits_of_isLocallyPresentable [IsLocallyPresentable.{w} C] :
