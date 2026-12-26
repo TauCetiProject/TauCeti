@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -33,6 +34,8 @@ hypercontractive inequality on the cube is stated.
   `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
 * `TauCeti.cubeNorm_rpow_le_rpow_mul_rpow`: Lyapunov's inequality, the log-convexity of
   `r ↦ cubeNorm r f ^ r`.
+* `TauCeti.norm_toLp_eq_rpow_mul_cubeNorm`: the unnormalized `ℓᵖ` norm of a vector-valued function
+  on the cube is a power of the number of points times the cube norm of its pointwise norm.
 
 ## References
 
@@ -165,5 +168,19 @@ theorem cubeNorm_rpow_le_rpow_mul_rpow {p q θ : ℝ} (hp : 0 ≤ p) (hq : 0 ≤
     rw [← mul_sum, inv_mul_eq_div, ← Fintype.expect_eq_sum_div_card, cubeNorm_rpow]
   rwa [hmean, hmean, hmean, ← rpow_mul (cubeNorm_nonneg _ _), ← rpow_mul (cubeNorm_nonneg _ _),
     mul_comm p θ, mul_comm q (1 - θ)] at h
+
+/-- The `ℓᵖ` norm of a vector-valued function on the cube, for the counting measure, is
+`(2 ^ n) ^ p⁻¹` times the normalized `L^p` norm of its pointwise norm, where `2 ^ n` is the number
+of points. -/
+theorem norm_toLp_eq_rpow_mul_cubeNorm {E : Type*} [SeminormedAddCommGroup E] {p : ℝ}
+    (hp : 0 < p) (f : (ι → ZMod 2) → E) :
+    ‖WithLp.toLp (.ofReal p) f‖ =
+      (Fintype.card (ι → ZMod 2) : ℝ) ^ p⁻¹ * cubeNorm p (fun x ↦ ‖f x‖) := by
+  have hN : (0 : ℝ) < Fintype.card (ι → ZMod 2) := Nat.cast_pos.2 Fintype.card_pos
+  rw [PiLp.norm_eq_sum (by rwa [ENNReal.toReal_ofReal hp.le]), ENNReal.toReal_ofReal hp.le,
+    cubeNorm_def, Fintype.expect_eq_sum_div_card, one_div,
+    ← mul_rpow hN.le (div_nonneg (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le),
+    mul_div_cancel₀ _ hN.ne']
+  simp only [abs_norm]
 
 end TauCeti
