@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 import Mathlib.Algebra.Algebra.Rat
-import TauCeti.Algebra.Homology.MixedComplex.DegreeZero
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Cyclic
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Polynomial
 
@@ -72,6 +71,8 @@ the derivative, the connecting map into `HH_1(k[X])`, is surjective. -/
 private lemma isZero_cyclic_homology_polynomial_one :
     IsZero ((mixedComplex k k[X]).cyclic.homology 1) := by
   let M := mixedComplex k k[X]
+  -- `M.cyclicHomologyB 2 : HC_{2 - 2} ⟶ HH_{2 - 1}` is composed below with maps in degrees `0` and
+  -- `1`: the integer literals `2 - 2` and `2 - 1` reduce to `0` and `1` by definition
   have hB : Function.Surjective (M.cyclicHomologyB 2) := fun y ↦ by
     let e := mixedComplexHomologyIso k k[X] 1 (i := 2 - 1) rfl
     let e₀ := mixedComplexHomologyIso k k[X] 0 (i := 2 - 2) rfl
@@ -99,6 +100,8 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
   let N := mixedComplex k k
   let M := mixedComplex k k[X]
   let f := mixedComplexMap (Algebra.ofId k k[X])
+  -- `S` takes values in `HC_{2 - 2}`, and the statements on `HC_0` are applied there: the integer
+  -- literal `2 - 2` reduces to `0` by definition, also in the `trans` and `exact` steps below
   have hSM : Mono (M.cyclicHomologyS 2) :=
     M.mono_cyclicHomologyS (isZero_homology_mixedComplex_polynomial k le_rfl)
   have hSN : Epi (N.cyclicHomologyS 2) :=
@@ -172,11 +175,8 @@ theorem isZero_cyclic_homology_polynomial_of_odd {i : ℤ} (hi : Odd i) :
       (fun _ ↦ isZero_mixedComplex_X_of_neg k k[X])
       (by obtain ⟨m, rfl⟩ := hi; omega)
   · have := isIso_homologyMap_cyclicMap_ofId_polynomial k h
-    refine (isZero_cyclic_homology_of_isZero (M := mixedComplex k k)
-      (fun _ ↦ isZero_mixedComplex_self_X k) fun m ↦ ?_).of_iso
-        (asIso (HomologicalComplex.homologyMap
-          (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i)).symm
-    obtain ⟨m, rfl⟩ := hi
-    omega
+    exact (isZero_mixedComplex_self_cyclic_homology_of_odd k hi).of_iso
+      (asIso (HomologicalComplex.homologyMap
+        (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i)).symm
 
 end TauCeti.normalizedHochschildChains
