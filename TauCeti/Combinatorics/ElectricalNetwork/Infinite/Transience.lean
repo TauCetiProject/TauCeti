@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Dirichlet
 import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Escape
-import TauCeti.Probability.MarkovChain.Returns
 
 /-!
 # Transience and the resistance to infinity
@@ -58,8 +57,15 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToI
   let E (S : Finset V) : Set (ℕ → V) :=
     {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1}
   -- Almost surely, a walk that never returns leaves every finite set.
-  have hleave := Kernel.ae_forall_hittingAfter_compl_ne_top_of_hittingAfter_one_eq_top
-    (κ := N.walk) a
+  have hleave : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) N.walk,
+      Function.hittingAfter ω {a} 1 = ⊤ →
+        ∀ S : Finset V, Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
+    by_cases ha : N.walk.IsRecurrent a
+    · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
+    filter_upwards [(Kernel.isTransient_iff.2 ha).ae_forall_finite_setOf_mem (Measure.dirac a)]
+      with ω hω _ S htop
+    refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
+    simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
   have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤}
       =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
     filter_upwards [hleave] with ω hω
