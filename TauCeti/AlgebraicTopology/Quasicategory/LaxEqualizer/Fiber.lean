@@ -120,6 +120,7 @@ lemma fiberIsoMappingSpace_hom_naturality :
   simp
 
 /-- A commuting map of pairs sends `(a, e)` to `(u a, v e)`. -/
+@[simp]
 lemma map_obj₀Equiv_symm (e : Edge (f.app _ a) (g.app _ a)) :
     (map u v hf hg).app _ ((obj₀Equiv f g).symm ⟨a, e⟩) =
       (obj₀Equiv f' g').symm ⟨u.app _ a, (e.map v).ofEq

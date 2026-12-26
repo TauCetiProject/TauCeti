@@ -148,4 +148,23 @@ lemma equalizer_le_preimage_map {B Y : SSet.{u}} {f' g' : B ⟶ Y} (u : A ⟶ B)
   rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, ihomObj₀Equiv_ihom_map_app]
   exact (Edge.isEquivalence_mk'_edge_iff _).2 (he.map v)
 
+namespace equalizer
+
+variable {f g} {B Y : SSet.{u}} {f' g' : B ⟶ Y} (u : A ⟶ B) (v : X ⟶ Y)
+  (hf : f ≫ v = u ≫ f') (hg : g ≫ v = u ≫ g')
+
+/-- The functor on equalizers induced by a commuting map of pairs. -/
+noncomputable def map : (equalizer f g : SSet) ⟶ equalizer f' g' :=
+  Subcomplex.lift ((equalizer f g).ι ≫ homotopyEqualizer.map u v hf hg)
+    (by rw [← Subcomplex.image_eq_range, Subcomplex.image_le_iff]
+        exact equalizer_le_preimage_map f g u v hf hg)
+
+@[reassoc (attr := simp)]
+lemma map_ι :
+    map u v hf hg ≫ (equalizer f' g').ι =
+      (equalizer f g).ι ≫ homotopyEqualizer.map u v hf hg :=
+  Subcomplex.lift_ι _ _
+
+end equalizer
+
 end SSet.homotopyEqualizer

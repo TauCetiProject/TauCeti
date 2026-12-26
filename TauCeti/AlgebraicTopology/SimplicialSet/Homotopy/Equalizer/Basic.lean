@@ -20,6 +20,10 @@ from their image under `f` to their image under `g`. A map from a simplicial set
 composites. This construction records compatibility up to homotopy in diagrams
 where the two maps themselves depend on the parameter.
 
+For Kan complexes the paths are invertible up to homotopy. For general quasicategories
+the interval `Δ[1]` represents arbitrary arrows, so the same simplicial construction
+gives a lax equalizer.
+
 * `homotopyEqualizer` pulls back the endpoint map of the path object of `X`.
 * `homotopyEqualizer.homEquiv` identifies maps into it with families of homotopies.
 * `homotopyEqualizer.homEquiv_comp` and `homotopyEqualizer.homEquiv_map` express naturality

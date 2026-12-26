@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.Isom
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 
 /-!
 # Categorical fibrations, cores and restriction of functors
@@ -211,15 +212,8 @@ fibration. -/
 instance categoricalFibration_ihom_map_pre_app {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
     (X K : SSet.{u}) [Quasicategory X] :
     CategoricalFibration ((ihom K).map ((pre i).app X)) := by
-  have h : (pre (i ▷ K)).app X ≫ (ihomCurryIso A K X).hom =
-      (ihomCurryIso B K X).hom ≫ (ihom K).map ((pre i).app X) := by
-    apply uncurry_injective
-    apply uncurry_injective
-    rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre, uncurry_natural_right,
-      uncurry_pre_app, ihomCurryIso_hom, uncurry_uncurry_ihomCurry,
-      associator_inv_naturality_left_assoc]
-  rw [← (Iso.inv_comp_eq _).mpr h]
-  have : Mono (i ▷ K) := (tensorRight K).map_mono i
+  rw [(Iso.eq_comp_inv ((ihomCompIhomIso A K).app X)).mpr
+    (ihom_map_pre_app_comp_ihomCompIhomIso_hom_app i K X)]
   infer_instance
 
 /-- **Extension along a monomorphism up to equivalence is enough.** Let `i : K ⟶ L` be a

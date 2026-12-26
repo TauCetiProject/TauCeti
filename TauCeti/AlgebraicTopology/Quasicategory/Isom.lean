@@ -61,12 +61,6 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonoidalClosed Li
 
 namespace SSet
 
-/-- The edge from zero to one is the identity simplex of the standard one-simplex. -/
-lemma stdSimplex.edge_zero_one_eq_yonedaEquiv_id :
-    stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 (Δ[1] : SSet.{u})) := by
-  ext i
-  fin_cases i <;> rfl
-
 variable {C : SSet.{u}}
 
 variable (C) in

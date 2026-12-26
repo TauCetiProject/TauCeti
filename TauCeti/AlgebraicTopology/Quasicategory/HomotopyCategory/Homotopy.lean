@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 
 /-!
 # Composition and evaluation of homotopy classes of natural transformations
@@ -90,5 +91,30 @@ lemma homMk_component_comp_homMk_component_eq_id (H : Homotopy f g) (J : Homotop
   simpa only [component_ihomEdgeEquiv_id, HomotopyCategory.homMk_id] using
     homMk_component_comp_homMk_component_eq H J (ihomEdgeEquiv f f (Edge.id _))
       (by rw [h, Equiv.symm_apply_apply, HomotopyCategory.homMk_id]) x
+
+/-- Two composable natural transformations give a square with the first transformation
+on its two initial sides and the second on its two final sides. -/
+lemma exists_square_of_composable {C P : SSet.{u}} [Quasicategory C]
+    {a b c : P ⟶ C} (H : Homotopy a b) (J : Homotopy b c) :
+    ∃ T : Homotopy H.h J.h,
+      (ι₀ : P ⟶ _) ▷ Δ[1] ≫ T.h = H.h ∧ (ι₁ : P ⟶ _) ▷ Δ[1] ≫ T.h = J.h := by
+  let s := Edge.compStruct ((ihomEdgeEquiv _ _).symm H) ((ihomEdgeEquiv _ _).symm J)
+  obtain ⟨τ, -, -, h₀, k₁, k₀, h₁⟩ := s.exists_square s
+  rw [square.edgeFst_edge, ihomEdgeEquiv_symm_apply_edge] at h₀ h₁
+  rw [square.edgeSnd_edge, ihomEdgeEquiv_symm_apply_edge] at k₀ k₁
+  let S : Homotopy (MonoidalClosed.curry H.h) (MonoidalClosed.curry J.h) := Homotopy.mk' τ
+    (yonedaEquiv.injective h₀) (yonedaEquiv.injective h₁)
+  refine ⟨Homotopy.mk' S.uncurry.h (by rw [Homotopy.h₀, uncurry_curry])
+    (by rw [Homotopy.h₁, uncurry_curry]), ?_, ?_⟩
+  · have e : (ι₀ : P ⟶ _) ▷ Δ[1] ≫ (α_ P Δ[1] Δ[1]).hom =
+        P ◁ lift (const (stdSimplex.const 1 0 _)) (𝟙 Δ[1]) := by
+      ext : 1 <;> [skip; ext : 1] <;> simp [ι₀, comp_const]
+    rw [Homotopy.mk'_h, Homotopy.uncurry_h, Homotopy.mk'_h, ← Category.assoc, e,
+      ← uncurry_natural_left, yonedaEquiv.injective k₀, uncurry_curry]
+  · have e : (ι₁ : P ⟶ _) ▷ Δ[1] ≫ (α_ P Δ[1] Δ[1]).hom =
+        P ◁ lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) := by
+      ext : 1 <;> [skip; ext : 1] <;> simp [ι₁, comp_const]
+    rw [Homotopy.mk'_h, Homotopy.uncurry_h, Homotopy.mk'_h, ← Category.assoc, e,
+      ← uncurry_natural_left, yonedaEquiv.injective k₁, uncurry_curry]
 
 end SSet.Homotopy

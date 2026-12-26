@@ -16,7 +16,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Equalizer.Basic
 For functors `f g : A ⟶ X` of quasicategories, `SSet.homotopyEqualizer f g` models their
 lax equalizer. Indeed it pulls back the categorical fibration from the arrow quasicategory
 of `X` to the diagrams on the two endpoints along the pair `(f, g)`. The arrow over a
-vertex `a` goes from `f a` to `g a` and need not be invertible.
+vertex `a` goes from `f a` to `g a` and need not be invertible. The equalizer in the
+∞-category of quasicategories instead requires an equivalence. The full subcategory
+`SSet.homotopyEqualizer.equalizer` in `LaxEqualizer/Equalizer.lean` imposes that condition.
+When `X` is Kan, every edge is invertible and these constructions agree.
 
 The projection to `A` is a conservative categorical fibration. Equivalences in the pullback
 are detected on the two factors, and the endpoints already detect equivalences between arrows.

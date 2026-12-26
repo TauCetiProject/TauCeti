@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.LaxEqualizer.Equalizer
-import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
+import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Homotopy
 
 /-!
 # Fixed points of an endofunctor of a quasicategory
@@ -65,6 +65,8 @@ lemma coalgebraShift_path :
 lemma coalgebraShift_app_obj₀Equiv_symm (x : C _⦋0⦌) (e : Edge x (F.app _ x)) :
     (coalgebraShift F).app _ ((obj₀Equiv (𝟙 C) F).symm ⟨x, e⟩) =
       (obj₀Equiv (𝟙 C) F).symm ⟨F.app _ x, e.map F⟩ :=
+  -- The endpoints agree definitionally since the identity functor fixes each vertex.
+  -- Thus Edge.ofEq leaves the mapped edge unchanged.
   map_obj₀Equiv_symm (f := 𝟙 C) (g := F) (f' := 𝟙 C) (g' := F) x F F (by simp) rfl e
 
 /-- The shift sends a family of coalgebras to its image under `F`. -/
@@ -75,14 +77,12 @@ lemma homEquiv_coalgebraShift (a : P ⟶ homotopyEqualizer (𝟙 C) F) :
 
 /-- The shifted endofunctor restricted to fixed points. -/
 noncomputable def fixedPoints.shift : (fixedPoints F : SSet) ⟶ fixedPoints F :=
-  Subcomplex.lift ((fixedPoints F).ι ≫ coalgebraShift F)
-    (by rw [← Subcomplex.image_eq_range, Subcomplex.image_le_iff]
-        exact equalizer_le_preimage_map (𝟙 C) F F F (by simp) rfl)
+  equalizer.map (f := 𝟙 C) (g := F) (f' := 𝟙 C) (g' := F) F F (by simp) rfl
 
 @[reassoc (attr := simp)]
 lemma fixedPoints.shift_ι :
     fixedPoints.shift F ≫ (fixedPoints F).ι = (fixedPoints F).ι ≫ coalgebraShift F :=
-  Subcomplex.lift_ι _ _
+  equalizer.map_ι (f := 𝟙 C) (g := F) (f' := 𝟙 C) (g' := F) F F (by simp) rfl
 
 section
 
@@ -90,38 +90,13 @@ open CartesianMonoidalCategory
 
 variable [Quasicategory C]
 
-/-- Two composable natural transformations give a square with the first transformation
-on its two initial sides and the second on its two final sides, by gluing two copies of
-the same composition triangle. -/
-private lemma exists_shift_square {a b c : P ⟶ C} (H : Homotopy a b) (J : Homotopy b c) :
-    ∃ T : Homotopy H.h J.h,
-      (ι₀ : P ⟶ _) ▷ Δ[1] ≫ T.h = H.h ∧ (ι₁ : P ⟶ _) ▷ Δ[1] ≫ T.h = J.h := by
-  let s := Edge.compStruct ((ihomEdgeEquiv _ _).symm H) ((ihomEdgeEquiv _ _).symm J)
-  obtain ⟨τ, -, -, h₀, k₁, k₀, h₁⟩ := s.exists_square s
-  rw [square.edgeFst_edge, ihomEdgeEquiv_symm_apply_edge] at h₀ h₁
-  rw [square.edgeSnd_edge, ihomEdgeEquiv_symm_apply_edge] at k₀ k₁
-  let S : Homotopy (curry H.h) (curry J.h) := Homotopy.mk' τ
-    (yonedaEquiv.injective h₀) (yonedaEquiv.injective h₁)
-  refine ⟨Homotopy.mk' S.uncurry.h (by rw [Homotopy.h₀, uncurry_curry])
-    (by rw [Homotopy.h₁, uncurry_curry]), ?_, ?_⟩
-  · have e : (ι₀ : P ⟶ _) ▷ Δ[1] ≫ (α_ P Δ[1] Δ[1]).hom =
-        P ◁ lift (const (stdSimplex.const 1 0 _)) (𝟙 Δ[1]) := by
-      ext : 1 <;> [skip; ext : 1] <;> simp [ι₀, comp_const]
-    rw [Homotopy.mk'_h, Homotopy.uncurry_h, Homotopy.mk'_h, ← Category.assoc, e,
-      ← uncurry_natural_left, yonedaEquiv.injective k₀, uncurry_curry]
-  · have e : (ι₁ : P ⟶ _) ▷ Δ[1] ≫ (α_ P Δ[1] Δ[1]).hom =
-        P ◁ lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) := by
-      ext : 1 <;> [skip; ext : 1] <;> simp [ι₁, comp_const]
-    rw [Homotopy.mk'_h, Homotopy.uncurry_h, Homotopy.mk'_h, ← Category.assoc, e,
-      ← uncurry_natural_left, yonedaEquiv.injective k₁, uncurry_curry]
-
 /-- A diagram of coalgebras admits a natural transformation into its shift whose underlying
 transformation is its structure map. -/
 theorem exists_homotopy_coalgebraShift (a : P ⟶ homotopyEqualizer (𝟙 C) F) :
     ∃ H : Homotopy a (a ≫ coalgebraShift F),
       H.h ≫ parameter (𝟙 C) F = (homEquiv (𝟙 C) F P a).homotopy.h := by
   let K := (homEquiv (𝟙 C) F P a).homotopy
-  obtain ⟨T, h₀, h₁⟩ := exists_shift_square K (K.postcomp F)
+  obtain ⟨T, h₀, h₁⟩ := Homotopy.exists_square_of_composable K (K.postcomp F)
   let A : Family (𝟙 C) F (P ⊗ Δ[1]) :=
     ⟨K.h, Homotopy.mk' T.h (T.h₀.trans (Category.comp_id K.h).symm)
       (T.h₁.trans (Homotopy.postcomp_h K F))⟩
