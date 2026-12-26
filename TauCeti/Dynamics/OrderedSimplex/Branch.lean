@@ -58,6 +58,8 @@ In Lean a letter is `a : ℕ × Fin d`, the pair `(A, j - 1)`, and `γ_j` is `li
   `γ_{n-1}^A γ_j y = y_n q_a (w) (F_a (w), 1)`, which identifies `F_a` as the projective action
   of `γ_{n-1}^A γ_j` and `q_a` as the growth factor of the last coordinate, and preservation of the
   hyperplane `coneSpan d`.
+* `TauCeti.accelMove_apply_castSucc_castSucc`, `TauCeti.accelMove_apply_penultimate`,
+  `TauCeti.accelMove_apply_last`: the coordinates of `γ_{n-1}^A γ_j y` for `y` in `coneSpan d`.
 * `TauCeti.branchMap_mem_orderedSimplex`, `TauCeti.mapsTo_branchMap`,
   `TauCeti.unaccelBranchMap_mem_orderedSimplex`, `TauCeti.simplexPoint_unaccelBranchMap_last`,
   `TauCeti.simplexChart_linearMove`: each accelerated or unaccelerated branch maps the ordered
@@ -1013,6 +1015,48 @@ theorem accelMove_mem_coneSpan (a : ℕ × Fin d) (y : Fin (d + 2) → ℝ) :
     exact linearMove_mem_coneSpan j.castSucc y
   · rw [accelMove_succ]
     exact linearMove_mem_coneSpan (Fin.last d) _
+
+/-- The last two coordinates of `γ_{n-1}^A γ_j y` on `coneSpan d`, computed together since each
+application of `γ_{n-1}` sends them from `(p, q)` to `(q, 2 q - p)`. -/
+private theorem accelMove_apply_last_and_penultimate (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ}
+    (hy : y ∈ coneSpan d) :
+    accelMove a y (Fin.last (d + 1)) =
+        y (Fin.last (d + 1)) + (a.1 + 1) * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) ∧
+      accelMove a y (Fin.last d).castSucc =
+        y (Fin.last (d + 1)) + a.1 * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) := by
+  obtain ⟨A, j⟩ := a
+  induction A with
+  | zero =>
+    rw [accelMove_zero, linearMove_penultimate, linearMove_last_of_mem_coneSpan _ hy]
+    constructor <;> push_cast <;> ring
+  | succ A ih =>
+    rw [accelMove_succ, LinearMap.comp_apply, linearMove_penultimate,
+      linearMove_last_of_mem_coneSpan _ (accelMove_mem_coneSpan _ y), ih.1, ih.2]
+    constructor <;> push_cast <;> ring
+
+/-- On `coneSpan d` the last coordinate of `γ_{n-1}^A γ_j y` is `y_n + (A + 1) (y_n - y_j)`. -/
+theorem accelMove_apply_last (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ} (hy : y ∈ coneSpan d) :
+    accelMove a y (Fin.last (d + 1)) =
+      y (Fin.last (d + 1)) + (a.1 + 1) * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) :=
+  (accelMove_apply_last_and_penultimate a hy).1
+
+/-- On `coneSpan d` the last but one coordinate of `γ_{n-1}^A γ_j y` is `y_n + A (y_n - y_j)`. -/
+theorem accelMove_apply_penultimate (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ} (hy : y ∈ coneSpan d) :
+    accelMove a y (Fin.last d).castSucc =
+      y (Fin.last (d + 1)) + a.1 * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) :=
+  (accelMove_apply_last_and_penultimate a hy).2
+
+/-- The first `d` coordinates of `γ_{n-1}^A γ_j y` are the coordinates `y₁, …, y_{n-1}` with `y_j`
+deleted. -/
+@[simp]
+theorem accelMove_apply_castSucc_castSucc (a : ℕ × Fin d) (y : Fin (d + 2) → ℝ) (i : Fin d) :
+    accelMove a y i.castSucc.castSucc = y (a.2.castSucc.succAbove i).castSucc := by
+  obtain ⟨A, j⟩ := a
+  induction A with
+  | zero => rw [accelMove_zero, linearMove_apply_castSucc, Fin.castSucc_succAbove_castSucc]
+  | succ A ih =>
+    rw [accelMove_succ, LinearMap.comp_apply, linearMove_apply_castSucc,
+      Fin.castSucc_succAbove_castSucc, Fin.succAbove_last, ih]
 
 /-- The restriction of `accelMove a` to the invariant hyperplane `coneSpan d`. -/
 noncomputable def accelMoveConeSpan (a : ℕ × Fin d) : Module.End ℝ (coneSpan d) :=
