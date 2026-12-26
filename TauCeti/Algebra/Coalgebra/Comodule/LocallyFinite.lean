@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
-import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Local finiteness of point actions on comodules
@@ -39,8 +39,8 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Algebra R C] [
   {A : Type x} [CommSemiring A] [Algebra R A]
 
 /-- A point acts on the scalar extension of a comodule by a locally finite endomorphism: the
-orbit of `a ⊗ v` lies in the scalar extension of any finitely generated submodule `N` of the
-comodule for which the coaction of `v` lies in the image of `N ⊗ C`. -/
+orbit of `a ⊗ v` consists of multiples of values of the coaction of `v` at linear maps, and these
+values lie in one finitely generated submodule. -/
 theorem isLocallyFinite_endOfPoint (g : C →ₐ[R] A) :
     Module.End.IsLocallyFinite (endOfPoint M g) ⊥ := by
   refine Module.End.isLocallyFinite_iff.2 fun n z ↦ ?_
@@ -54,17 +54,13 @@ theorem isLocallyFinite_endOfPoint (g : C →ₐ[R] A) :
       rw [map_add]
       exact add_mem (Submodule.mem_sup_left (hxP k)) (Submodule.mem_sup_right (hyQ k))⟩
   | tmul a v =>
-    obtain ⟨N, hN, hv⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite
-      {coact (R := R) (C := C) v} (Set.finite_singleton _)
-    obtain ⟨t, ht⟩ := hv rfl
-    refine ⟨LinearMap.range (N.subtype.baseChange A),
-      Module.Finite.iff_fg.1 (Module.Finite.range _), fun k ↦ ?_⟩
+    obtain ⟨P, hP, hv⟩ :=
+      TensorProduct.exists_fg_forall_comm_lTensor_mem A (coact (R := R) (C := C) v)
+    refine ⟨P, hP, fun k ↦ ?_⟩
     -- The `k`-th vector of the orbit of `1 ⊗ v` is the coaction of `v` evaluated at a linear map.
     obtain ⟨φ, hφ⟩ := exists_pow_endOfPoint_one_tmul_eq g v k
-    rw [TensorProduct.tmul_eq_smul_one_tmul a v, map_smul, hφ, ← ht]
-    refine Submodule.smul_mem _ a ⟨TensorProduct.comm R N A (φ.lTensor N t), ?_⟩
-    rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm, ← LinearMap.comp_apply,
-      LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
+    rw [TensorProduct.tmul_eq_smul_one_tmul a v, map_smul, hφ]
+    exact Submodule.smul_mem _ a (hv φ)
 
 end Comodule
 

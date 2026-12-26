@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.Algebra.FixedInvertedUnits
+public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
 # The matrix group preserving a constant form
@@ -21,12 +23,17 @@ shows that entrywise mapping along a ring homomorphism `f` sends it into the sub
 `C.map f`. Nothing is assumed of `C`. These are the matrix point groups that the constant-form
 group schemes specialize, for instance `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`.
 
+If `C` is invertible, the subgroup consists of the units of the matrix algebra inverted by the
+anti-endomorphism `a ↦ C aᵀ C⁻¹`.
+
 ## Main declarations
 
 * `TauCeti.ConstantForm.pointsSubgroup`: the subgroup of `GL_ι(A)` preserving `C`, closed under
   products by `TauCeti.ConstantForm.mul_mul_mul_transpose_mul`.
 * `TauCeti.ConstantForm.map_mem_pointsSubgroup`: entrywise mapping along a ring homomorphism
   preserves membership, with `C` replaced by `C.map f`.
+* `TauCeti.ConstantForm.fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup`: for invertible
+  `C`, the group consists of the units inverted by the anti-endomorphism `a ↦ C aᵀ C⁻¹`.
 
 ## References
 
@@ -36,7 +43,7 @@ group schemes specialize, for instance `TauCeti.AntidiagonalSpecialOrthogonal.po
 
 public section
 
-open Matrix
+open Matrix MulOpposite
 
 namespace TauCeti.ConstantForm
 
@@ -91,5 +98,22 @@ theorem map_mem_pointsSubgroup {A B : Type*} [CommRing A] [CommRing B] (f : A �
     exact Matrix.GeneralLinearGroup.map_apply f i j g
   rw [mem_pointsSubgroup_iff, hcoe, ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul,
     (mem_pointsSubgroup_iff g).mp hg]
+
+/-- An invertible matrix preserves the form `J` exactly when the anti-endomorphism `a ↦ J aᵀ J⁻¹`
+inverts it. -/
+theorem mem_fixedInvertedUnits_transposeConjAlgHom_iff {A : Type*} [CommRing A] (J g : GL ι A) :
+    g ∈ fixedInvertedUnits (k := A) ∅ {transposeConjAlgHom _ J⁻¹.isUnit} ↔
+      g ∈ pointsSubgroup (J : Matrix ι ι A) := by
+  simp only [mem_fixedInvertedUnits, Set.mem_empty_iff_false, false_imp_iff, implies_true,
+    true_and, Set.mem_singleton_iff, forall_eq, transposeConjAlgHom_apply, op_inj,
+    transposeConj_apply, mem_pointsSubgroup_iff, ← coe_units_inv, inv_inv]
+  rw [Units.mul_inv_eq_iff_eq_mul, Units.eq_inv_mul_iff_mul_eq, ← Matrix.mul_assoc]
+
+/-- **The isometry group of `J` as a group of inverted units**: the invertible matrices preserving
+the form `J` are those inverted by the anti-endomorphism `a ↦ J aᵀ J⁻¹`. -/
+theorem fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup {A : Type*} [CommRing A]
+    (J : GL ι A) : fixedInvertedUnits (k := A) ∅ {transposeConjAlgHom _ J⁻¹.isUnit} =
+      pointsSubgroup (J : Matrix ι ι A) :=
+  Subgroup.ext (mem_fixedInvertedUnits_transposeConjAlgHom_iff J)
 
 end TauCeti.ConstantForm

@@ -29,6 +29,8 @@ torsion available for studying isogenies and the Weil pairing. Upgrading this al
 * `WeierstrassCurve.torsion_addEquiv_prod`: `E[N] ≃+ ZMod N × ZMod N`.
 * `WeierstrassCurve.nonempty_basis_torsionBy`: `E[N]` has a basis of two points over `ZMod N`.
 * `WeierstrassCurve.finrank_torsionBy`: for `N ≠ 1`, `E[N]` has rank two over `ZMod N`.
+* `WeierstrassCurve.moduleFree_torsionBy`, `WeierstrassCurve.moduleFinite_torsionBy`: `E[N]` is
+  a finite free `ZMod N`-module, as instances.
 
 ## References
 
@@ -84,6 +86,12 @@ theorem nonempty_basis_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsE
     ({ e with map_smul' := ZMod.map_smul e } :
       AddSubgroup.torsionBy W.toAffine.Point (N : ℤ) ≃ₗ[ZMod N] ZMod N × ZMod N).symm⟩
 
+/-- **`E[N]` is a free `ZMod N`-module** over a separably closed field in which `N` is invertible,
+by `WeierstrassCurve.nonempty_basis_torsionBy`. -/
+instance moduleFree_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsElliptic] (N : ℕ)
+    [NeZero (N : K)] : Module.Free (ZMod N) (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :=
+  .of_basis (W.nonempty_basis_torsionBy N (NeZero.ne _)).some
+
 /-- **`E[N]` has rank two over `ZMod N`**, over a separably closed field in which `N` is
 invertible. The hypothesis `N ≠ 1` excludes the zero ring `ZMod 1`, over which every module has
 rank zero. -/
@@ -93,6 +101,15 @@ theorem finrank_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsElliptic
   have : Nontrivial (ZMod N) := ZMod.nontrivial_iff.mpr hN1
   obtain ⟨b⟩ := W.nonempty_basis_torsionBy N hN
   rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
+
+/-- **`E[N]` is a finite `ZMod N`-module** for every `N ≠ 0`, over any field, since it is a finite
+group (`WeierstrassCurve.finite_torsionBy`). -/
+instance moduleFinite_torsionBy {F : Type*} [Field F] [DecidableEq F] (W : WeierstrassCurve F)
+    [W.IsElliptic] (N : ℕ) [NeZero N] :
+    Module.Finite (ZMod N) (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :=
+  have : Finite (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :=
+    W.finite_torsionBy (Int.natCast_ne_zero.2 (NeZero.ne N))
+  .of_finite
 
 end WeierstrassCurve
 

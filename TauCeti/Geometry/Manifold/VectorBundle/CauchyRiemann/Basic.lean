@@ -142,6 +142,20 @@ theorem IsComplexLinearOperator.sectionComplexLinearPart_eq (hD : IsComplexLinea
   rw [sectionComplexLinearPart_apply, hD.complex_I_smul hσ, Complex.I_smul_I_smul]
   module
 
+/-- On sections differentiable at a point, a complex linear operator commutes with multiplication by
+every complex number. -/
+theorem IsComplexLinearOperator.map_smul [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [VectorBundle ℂ F V] (hD : IsComplexLinearOperator F D) (c : ℂ) {σ : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) : D (c • σ) x = c • D σ x := by
+  have hI := hσ.const_smul_section Complex.I
+  have hre := hσ.const_smul_section (algebraMap ℝ ℂ c.re)
+  have him := hI.const_smul_section (algebraMap ℝ ℂ c.im)
+  rw [algebraMap_smul] at hre him
+  have hsplit : c • σ = c.re • σ + c.im • (Complex.I • σ) :=
+    funext fun y ↦ (Complex.re_smul_add_im_smul c (σ y)).symm
+  rw [hsplit, hD.add hre him, hD.smul_const _ hσ, hD.smul_const _ hI, hD.complex_I_smul hσ,
+    Complex.re_smul_add_im_smul]
+
 /-- Uniqueness of the complex linear part (McDuff–Salamon, Exercise C.1.7): if an operator is the
 sum of a complex linear operator and a complex antilinear zeroth-order term, then the complex
 linear operator is its complex linear part. -/
@@ -642,10 +656,8 @@ theorem leibniz_complex (hD : IsRealCauchyRiemannOperator F j D)
   have hdb (v : TangentSpace I x) : d% b x v = (d% f x v).im :=
     Complex.imCLM.mvfderiv_comp_apply hf v
   have hIσ := hσ.const_smul_section Complex.I
-  have hsplit : f • σ = a • σ + b • (Complex.I • σ) := by
-    ext y
-    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, a, b, Function.comp_apply,
-      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+  have hsplit : f • σ = a • σ + b • (Complex.I • σ) :=
+    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul f σ
   have hdf : (d% f x).smulRight (σ x) =
       (d% a x).smulRight (σ x) + Complex.I • (d% b x).smulRight (σ x) := by
     ext v

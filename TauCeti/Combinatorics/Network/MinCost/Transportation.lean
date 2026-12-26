@@ -23,6 +23,8 @@ The row and column sums in `Matrix.HasMarginals` prescribe the quantities shippe
 A price pair consists of a supplier price and a customer price whose sum on each route is at
 most the unit cost. Prices may have either sign.
 
+* `Equiv.isTransportPlan_toMatrix_toPEquiv` and
+  `TauCeti.Transportation.transportCost_toMatrix_toPEquiv` give a bijection its plan and cost.
 * `TauCeti.Transportation.exists_isMinOn_transportCost_mem` gives a cheapest plan in any
   additive subgroup containing the supplies and demands.
 * `TauCeti.Transportation.IsTransportPlan.dual_eq_transportCost_iff` characterizes equality in
@@ -100,6 +102,22 @@ theorem transportCost_def [AddCommMonoid K] [Mul K] (c X : ι → κ → K) :
     transportCost c (X + Y) = transportCost c X + transportCost c Y := by
   simp [transportCost_def, mul_add, sum_add_distrib]
 
+/-- Sending one unit along each pair of a bijection is a plan for unit supplies and demands. -/
+@[simp↓]
+theorem _root_.Equiv.isTransportPlan_toMatrix_toPEquiv [AddCommMonoid K] [One K]
+    [LE K] [@Std.Refl K (· ≤ ·)] [ZeroLEOneClass K] [DecidableEq κ] (σ : ι ≃ κ) :
+    IsTransportPlan 1 1 (σ.toPEquiv.toMatrix : Matrix ι κ K).row := by
+  refine Matrix.mem_transportPolytope.2 ⟨fun i j ↦ ?_, σ.hasMarginals_toMatrix_toPEquiv⟩
+  simp only [Matrix.row_apply, Matrix.of_apply, PEquiv.toMatrix_apply]
+  exact ite_nonneg zero_le_one (Std.Refl.refl _)
+
+/-- The cost of the plan of a bijection is the sum of the selected costs. -/
+@[simp↓]
+theorem transportCost_toMatrix_toPEquiv [NonAssocSemiring K]
+    [DecidableEq κ] (c : ι → κ → K) (σ : ι ≃ κ) :
+    transportCost c σ.toPEquiv.toMatrix.row = ∑ i, c i (σ i) := by
+  simp [transportCost_def, Matrix.row_apply, mul_ite]
+
 /-- A shipment cannot exceed the supply at its origin. -/
 theorem IsTransportPlan.le_supply [AddCommMonoid K] [Preorder K] [AddLeftMono K]
     (hX : IsTransportPlan a d X) (i : ι) (j : κ) : X i j ≤ a i :=
@@ -117,27 +135,26 @@ section Prices
 variable {u : ι → K} {p : κ → K}
 
 /-- Charging the two endpoint prices on each shipment gives the value of the price pair. -/
-theorem IsTransportPlan.transportCost_add_prices [NonUnitalNonAssocCommSemiring K] [LE K]
+theorem IsTransportPlan.transportCost_add_prices [NonUnitalNonAssocSemiring K] [LE K]
     (hX : IsTransportPlan a d X) (u : ι → K) (p : κ → K) :
-    transportCost (fun i j ↦ u i + p j) X = ∑ i, a i * u i + ∑ j, d j * p j := by
-  simpa only [transportCost_def, Matrix.of_apply, mul_comm (X _ _)] using
-    hX.marginals.sum_sum_mul_add u p
+    transportCost (fun i j ↦ u i + p j) X = ∑ i, u i * a i + ∑ j, p j * d j := by
+  simpa only [transportCost_def, Matrix.of_apply] using hX.marginals.sum_sum_add_mul u p
 
 /-- **Weak duality.** Prices satisfying all route inequalities give a lower bound on cost. -/
-theorem IsTransportPlan.dual_le_transportCost [NonUnitalNonAssocCommSemiring K]
+theorem IsTransportPlan.dual_le_transportCost [NonUnitalNonAssocSemiring K]
     [Preorder K] [AddLeftMono K] [MulPosMono K]
     (hX : IsTransportPlan a d X) (h : ∀ i j, u i + p j ≤ c i j) :
-    ∑ i, a i * u i + ∑ j, d j * p j ≤ transportCost c X := by
+    ∑ i, u i * a i + ∑ j, p j * d j ≤ transportCost c X := by
   rw [← hX.transportCost_add_prices, transportCost_def, transportCost_def]
   exact sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦
     mul_le_mul_of_nonneg_right (h i j) (hX.nonneg i j)
 
 /-- **Complementary slackness.** A feasible pair of prices attains the cost of a plan exactly
 when each route carrying a positive shipment is priced at its unit cost. -/
-theorem IsTransportPlan.dual_eq_transportCost_iff [NonUnitalNonAssocCommSemiring K]
+theorem IsTransportPlan.dual_eq_transportCost_iff [NonUnitalNonAssocSemiring K]
     [PartialOrder K] [IsOrderedCancelAddMonoid K] [MulPosStrictMono K]
     (hX : IsTransportPlan a d X) (h : ∀ i j, u i + p j ≤ c i j) :
-    ∑ i, a i * u i + ∑ j, d j * p j = transportCost c X ↔
+    ∑ i, u i * a i + ∑ j, p j * d j = transportCost c X ↔
       ∀ i j, 0 < X i j → u i + p j = c i j := by
   have hle (i : ι) (j : κ) := mul_le_mul_of_nonneg_right (h i j) (hX.nonneg i j)
   rw [← hX.transportCost_add_prices, transportCost_def, transportCost_def,
@@ -296,16 +313,16 @@ end Optimality
 /-- **Transportation integrality and duality.** The least cost of a feasible plan equals the
 greatest value of a feasible price pair. The plan can be chosen in any additive subgroup
 containing the supplies and demands, and the prices in any subgroup containing the costs. -/
-theorem isLeast_transportCost_isGreatest [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+theorem isLeast_transportCost_isGreatest [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
     (a : ι → K) (d : κ → K) (c : ι → κ → K) (H₁ H₂ : AddSubgroup K)
     (ha : ∀ i, a i ∈ H₁) (hd : ∀ j, d j ∈ H₁) (hc : ∀ i j, c i j ∈ H₂)
     (hne : ∃ X, IsTransportPlan a d X) :
     ∃ m : K, IsLeast {x | ∃ X, IsTransportPlan a d X ∧ transportCost c X = x} m ∧
       IsGreatest {x | ∃ (u : ι → K) (p : κ → K), (∀ i j, u i + p j ≤ c i j) ∧
-        ∑ i, a i * u i + ∑ j, d j * p j = x} m ∧
+        ∑ i, u i * a i + ∑ j, p j * d j = x} m ∧
       (∃ X, IsTransportPlan a d X ∧ (∀ i j, X i j ∈ H₁) ∧ transportCost c X = m) ∧
       ∃ (u : ι → K) (p : κ → K), (∀ i j, u i + p j ≤ c i j) ∧ (∀ i, u i ∈ H₂) ∧
-        (∀ j, p j ∈ H₂) ∧ ∑ i, a i * u i + ∑ j, d j * p j = m := by
+        (∀ j, p j ∈ H₂) ∧ ∑ i, u i * a i + ∑ j, p j * d j = m := by
   obtain ⟨X, hX, hmin, hmem⟩ := exists_isMinOn_transportCost_mem c H₁ ha hd hne
   obtain ⟨u, p, hu, hp, hle, htight⟩ := hX.exists_tight_prices_mem hmin H₂ hc
   have heq := (hX.dual_eq_transportCost_iff hle).2 htight

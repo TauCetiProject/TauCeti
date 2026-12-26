@@ -47,6 +47,10 @@ natural. So `f` induces a map of second pages
 
 ## Main definitions
 
+* `CochainComplex.SubmoduleFiltration.liftSubcomplex`: a map `K ⟶ L` with values in `G^s L`, as a
+  map to that subcomplex.
+* `CochainComplex.SubmoduleFiltration.mapSubcomplex`: the map `F^s K ⟶ G^s L` of subcomplexes.
+
 In the namespace `CochainComplex.SubmoduleFiltration`:
 
 * `quotient`: the quotient complex `F^s K / F^{s'} K`, and `quotientMap`: the maps between these
@@ -598,6 +602,91 @@ abbrev secondPageMap (s : ℤ) (n : ℕ) : 𝓕.secondPage s n →ₗ[R] 𝓖.se
     (fun s n ↦ (homologyMap (mapQuotient f hf s (s + 1)) n).hom)
     (fun s s' hs n x ↦ (congrArg (fun φ ↦ φ.hom x)
       (firstPageD_comp_homologyMap_mapQuotient f hf s s' hs n (n + 1) rfl)).symm) s n
+
+/-- A chain map `f : K ⟶ L` with values in `G^s L`, as a map to the subcomplex `G^s L`. -/
+def liftSubcomplex (s : ℤ) (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n) :
+    K ⟶ 𝓖.subcomplex s where
+  f n := ModuleCat.ofHom ((f.f n).hom.codRestrict (𝓖.F s n) (h n))
+  comm' := by
+    rintro n _ rfl
+    rw [subcomplex_d]
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+      coe_restrictD_apply, LinearMap.codRestrict_apply]
+    exact Hom.comm_apply f n (n + 1) x
+
+/-- The map to the subcomplex `G^s L` has the values of the given chain map. -/
+@[simp]
+theorem liftSubcomplex_f_apply (s : ℤ) (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n)
+    (n : ℕ) (x : K.X n) :
+    ((liftSubcomplex f s h).f n).hom x = (⟨(f.f n).hom x, h n x⟩ : 𝓖.F s n) :=
+  (rfl)
+
+/-- A chain map with values in `G^s L` factors through the inclusion of `G^s L`. -/
+@[reassoc (attr := simp)]
+theorem liftSubcomplex_comp_subcomplexι (s : ℤ)
+    (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n) :
+    liftSubcomplex f s h ≫ 𝓖.subcomplexι s = f := by
+  ext n x
+  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, liftSubcomplex_f_apply,
+    subcomplexι_f_apply]
+
+/-- The map of subcomplexes `F^s K ⟶ G^s L` induced by a chain map `f : K ⟶ L` sending `F^s K` into
+`G^s L` for every `s`. -/
+def mapSubcomplex (s : ℤ) : 𝓕.subcomplex s ⟶ 𝓖.subcomplex s :=
+  liftSubcomplex (𝓕.subcomplexι s ≫ f) s fun n x ↦ by
+    rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, subcomplexι_f_apply]
+    exact hf s n x.property
+
+/-- The map of subcomplexes induced by a filtered map `f` applies `f`. -/
+@[simp]
+theorem mapSubcomplex_f_apply (s : ℤ) (n : ℕ) (x : 𝓕.F s n) :
+    ((mapSubcomplex f hf s).f n).hom x = (⟨(f.f n).hom x, hf s n x.property⟩ : 𝓖.F s n) := by
+  refine (liftSubcomplex_f_apply ..).trans (Subtype.ext ?_)
+  exact congrArg (f.f n).hom (𝓕.subcomplexι_f_apply s n x)
+
+/-- The map of subcomplexes induced by a filtered map `f` is the restriction of `f`. -/
+@[reassoc (attr := simp)]
+theorem mapSubcomplex_comp_subcomplexι (s : ℤ) :
+    mapSubcomplex f hf s ≫ 𝓖.subcomplexι s = 𝓕.subcomplexι s ≫ f :=
+  liftSubcomplex_comp_subcomplexι _ s _
+
+/-- The map of quotient complexes induced by a filtered map is induced by the map of
+subcomplexes. -/
+@[reassoc (attr := simp)]
+theorem subcomplexπ_comp_mapQuotient (s s' : ℤ) :
+    𝓕.subcomplexπ s s' ≫ mapQuotient f hf s s' = mapSubcomplex f hf s ≫ 𝓖.subcomplexπ s s' := by
+  ext n x
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp,
+    LinearMap.comp_apply, LinearMap.comp_apply, mapSubcomplex_f_apply, subcomplexπ_f_apply,
+    subcomplexπ_f_apply, mapQuotient_f_mk]
+
+/-- Restriction of the identity map is the identity at every stage. -/
+@[simp]
+theorem mapSubcomplex_id (s : ℤ) :
+    mapSubcomplex (𝓕 := 𝓕) (𝓖 := 𝓕) (𝟙 K) (fun _ _ _ hx ↦ hx) s = 𝟙 _ := by
+  rw [← cancel_mono (𝓕.subcomplexι s)]
+  refine (mapSubcomplex_comp_subcomplexι (𝓕 := 𝓕) (𝓖 := 𝓕) (𝟙 K) (fun _ _ _ hx ↦ hx) s).trans ?_
+  rw [Category.comp_id, Category.id_comp]
+
+/-- Restriction of a composite is the composite of the restrictions. -/
+@[simp, reassoc]
+theorem mapSubcomplex_comp (g : L ⟶ M)
+    (hg : ∀ (s : ℤ) (n : ℕ) {x : L.X n}, x ∈ 𝓖.F s n → (g.f n).hom x ∈ 𝓗.F s n) (s : ℤ) :
+    mapSubcomplex (f ≫ g) (fun s n _ hx ↦ hg s n (hf s n hx)) s =
+      mapSubcomplex f hf s ≫ mapSubcomplex g hg s := by
+  rw [← cancel_mono (𝓗.subcomplexι s)]
+  refine (mapSubcomplex_comp_subcomplexι (𝓕 := 𝓕) (𝓖 := 𝓗) (f ≫ g)
+    (fun s n _ hx ↦ hg s n (hf s n hx)) s).trans ?_
+  rw [Category.assoc, mapSubcomplex_comp_subcomplexι, mapSubcomplex_comp_subcomplexι_assoc]
+
+/-- Restricting a filtered map commutes with the inclusions of filtration stages. -/
+@[reassoc (attr := simp)]
+theorem subcomplexMap_comp_mapSubcomplex {s s' : ℤ} (h : s ≤ s') :
+    𝓕.subcomplexMap h ≫ mapSubcomplex f hf s =
+      mapSubcomplex f hf s' ≫ 𝓖.subcomplexMap h := by
+  rw [← cancel_mono (𝓖.subcomplexι s)]
+  simp
 
 end Map
 

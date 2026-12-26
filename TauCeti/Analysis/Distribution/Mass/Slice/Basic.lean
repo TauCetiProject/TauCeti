@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Mass.Normal
 import TauCeti.Analysis.Distribution.Mass.Measurable
+import TauCeti.Analysis.Distribution.Mass.Restriction
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
@@ -59,17 +60,26 @@ of a normal current by a Lipschitz function is normal.
 * `Distribution.slice_eq_zero_of_not_finiteDimensional`: if `E` is infinite-dimensional, every
   slice is zero.
 * `Distribution.slice_smul`: slicing commutes with real multiples.
+* `Distribution.massRestrict_lt_comp_extDerivCLM`: the boundary of a sublevel restriction,
+  `∂(T ⌞ {u < t}) = ⟨T, u, t⟩ + (∂T) ⌞ {u < t}`.
 * `Distribution.slice_comp_extDerivCLM`: the boundary law `∂⟨T, u, t⟩ = -⟨∂T, u, t⟩`.
+* `Distribution.slice_comp_monoCLM`: slicing commutes with restriction to an open subset.
 * `Distribution.measurable_slice_apply`: slices depend measurably on the level, and on a parameter
-  on which the current depends measurably.
-* `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`.
+  on which the current depends measurably; `Distribution.measurable_slice_apply_level` is the case
+  of a fixed current.
+* `Distribution.measurable_mass_slice`: the mass of the slices of a fixed current is measurable in
+  the level.
+* `Distribution.exists_norm_slice_apply_le`: a bound for `⟨T, u, t⟩(φ)` independent of `u` and `t`.
+* `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`, and
+  `Distribution.dsupport_slice_subset_dsupport`: `spt ⟨T, u, t⟩ ⊆ spt T` for arbitrary `T` and `u`.
 * `Distribution.lintegral_mass_slice_le`: the slicing inequality
   `∫ M(⟨T, u, t⟩) dt ≤ (k + 1) ∫ ‖du‖ d‖T‖` for smooth `u`.
 * `Distribution.lintegral_mass_slice_le_mul_mass`: if `‖du‖ ≤ L` on `Ω`, then
   `∫ M(⟨T, u, t⟩) dt ≤ (k + 1) L M(T)`.
 * `Distribution.ae_mass_slice_lt_top`, `Distribution.ae_isNormal_slice`: almost every slice has
   finite mass, and almost every slice of a normal current is normal.
-* `Distribution.slice_congr`: the slice depends only on the sublevel set `{x ∈ Ω | u x < t}`.
+* `Distribution.slice_congr`: the slice depends only on the sublevel set `{x ∈ Ω | u x < t}`, and
+  `Distribution.slice_apply_congr`: `⟨T, u, t⟩(φ)` depends only on `u` on the support of `φ`.
 * `Distribution.tendsto_slice_apply`: slices converge when the slicing functions converge pointwise
   on `Ω`, at levels charged neither by `‖T‖` nor by `‖∂T‖`.
 * `Distribution.lintegral_mass_slice_le_mul_mass_of_lipschitzOnWith`: the slicing inequality
@@ -165,6 +175,17 @@ theorem slice_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) 
 
 end Defs
 
+/-- **The boundary of a sublevel restriction** is the slice plus the sublevel restriction of the
+boundary: `∂(T ⌞ {u < t}) = ⟨T, u, t⟩ + (∂T) ⌞ {u < t}`. -/
+theorem massRestrict_lt_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
+    (hu : Measurable u) (t : ℝ) :
+    massRestrict T (measurableSet_lt (hu.comp measurable_subtypeVal) (measurable_const (a := t))) ∘L
+        extDerivCLM =
+      slice T u t + massRestrict (T ∘L extDerivCLM)
+        (measurableSet_lt (hu.comp measurable_subtypeVal) (measurable_const (a := t))) := by
+  ext φ
+  simp [slice_apply T hu]
+
 /-- **The boundary of a slice.** `∂⟨T, u, t⟩ = -⟨∂T, u, t⟩`. -/
 theorem slice_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
     (t : ℝ) : slice T u t ∘L extDerivCLM = -slice (T ∘L extDerivCLM) u t := by
@@ -175,6 +196,24 @@ theorem slice_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →
         ContinuousLinearMap.comp_zero]
     simp [slice_apply _ hu, hdd]
   · simp [hu]
+
+/-- **Slices are local.** Slicing the restriction of a locally normal current `T` to an open
+`Ω' ≤ Ω` gives the restriction of the slice to `Ω'`. -/
+theorem slice_comp_monoCLM {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
+    {Ω' : Opens E} (h : Ω' ≤ Ω) (u : E → ℝ) (t : ℝ) :
+    slice (T ∘L (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t =
+      slice T u t ∘L monoCLM ℝ := by
+  by_cases hu : Measurable u
+  swap
+  · simp [slice_of_not_measurable _ hu]
+  have hA : MeasurableSet {x : Ω | u x < t} :=
+    measurableSet_lt (hu.comp measurable_subtypeVal) measurable_const
+  ext φ
+  rw [slice_apply _ hu, ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
+    ContinuousLinearMap.comp_apply, slice_apply _ hu, extDerivCLM_monoCLM]
+  exact congrArg₂ (· - ·)
+    (congrArg (· (extDerivCLM φ)) (massRestrict_comp_monoCLM hT.hasLocallyFiniteMass h hA))
+    (congrArg (· φ) (massRestrict_comp_monoCLM (isLocallyNormal_succ_iff.1 hT).2 h hA))
 
 /-- **Slices are measurable in the level.** Let `a ↦ T a` be a family of currents such that
 `a ↦ T a φ` is measurable for every test form `φ`. Then `⟨T a, u, t⟩ φ` is measurable in
@@ -193,7 +232,62 @@ theorem measurable_slice_apply [SecondCountableTopology F] {α : Type*} [Measura
         (fun ψ => hT (extDerivCLM ψ)) (hu.comp measurable_subtypeVal) φ)
   · simp [hu]
 
+/-- The slices of a fixed current are measurable in the level. -/
+theorem measurable_slice_apply_level [SecondCountableTopology F]
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
+    Measurable fun t ↦ slice T u t φ := by
+  have h : Measurable fun p : Unit × ℝ ↦ slice T u p.2 φ :=
+    measurable_slice_apply (T := fun _ ↦ T) (fun _ ↦ measurable_const) u φ
+  exact Measurable.of_uncurry_left (f := fun (_ : Unit) t ↦ slice T u t φ) h (x := ())
+
+/-- The mass of the slices of a fixed current is measurable in the level. -/
+theorem measurable_mass_slice [SecondCountableTopology F]
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ) :
+    Measurable fun t ↦ mass (slice T u t) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact measurable_mass (measurable_slice_apply_level T u)
+  · simp [slice_eq_zero_of_not_finiteDimensional _ hE]
+
+/-- **A uniform bound for the values of slices.** For fixed `T` and `φ`, the numbers
+`⟨T, u, t⟩(φ)` are bounded independently of the slicing function `u` and the level `t`. -/
+theorem exists_norm_slice_apply_le (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
+    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
+    ∃ C : ℝ, ∀ (u : E → ℝ) (t : ℝ), ‖slice T u t φ‖ ≤ C := by
+  have hb {j : ℕ} (S : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F) →L[ℝ] ℝ) (ψ : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F)) :
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : Set Ω) (hA : MeasurableSet A), ‖massRestrict S hA ψ‖ ≤ C := by
+    refine ⟨‖TestFunction.toLp 1 (massMeasure S) ψ‖, norm_nonneg _, fun A hA ↦ ?_⟩
+    rw [massRestrict_apply]
+    exact (norm_extendL1_apply_le _).trans (TestFunction.norm_indicatorToLp_le hA ψ)
+  obtain ⟨C₁, hC₁, h₁⟩ := hb T (TestFunction.extDerivCLM φ)
+  obtain ⟨C₂, hC₂, h₂⟩ := hb (T ∘L extDerivCLM) φ
+  refine ⟨C₁ + C₂, fun u t ↦ ?_⟩
+  by_cases hu : Measurable u
+  · rw [slice_apply _ hu]
+    exact (norm_sub_le _ _).trans (add_le_add (h₁ _ _) (h₂ _ _))
+  · simpa [hu] using add_nonneg hC₁ hC₂
+
 /-! ### Support -/
+
+/-- **A slice is supported in the support of the current.** Unlike
+`Distribution.dsupport_slice_subset`, this needs no hypothesis on `T` or `u`. -/
+theorem dsupport_slice_subset_dsupport (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
+    (t : ℝ) : dsupport (slice T u t) ⊆ dsupport T := by
+  refine compl_subset_compl.1 fun x hx => (notMem_dsupport_iff x).2
+    ⟨(dsupport T)ᶜ, fun φ hφ => ?_, isClosed_dsupport.isOpen_compl, hx⟩
+  by_cases hum : Measurable u
+  swap
+  · simp [hum]
+  have hA : MeasurableSet {x : Ω | u x < t} :=
+    measurableSet_lt (hum.comp measurable_subtypeVal) measurable_const
+  -- Off `spt T`, both Borel restrictions vanish.
+  have h₁ : massRestrict T hA (extDerivCLM φ) = 0 :=
+    isVanishingOn_compl_dsupport (massRestrict T hA) _ ((tsupport_extDerivCLM_subset φ).trans
+      (hφ.trans (compl_subset_compl.2 (dsupport_massRestrict_subset hA))))
+  have h₂ : massRestrict (T ∘L extDerivCLM) hA φ = 0 :=
+    isVanishingOn_compl_dsupport (massRestrict (T ∘L extDerivCLM) hA) _
+      (hφ.trans (compl_subset_compl.2 ((dsupport_massRestrict_subset hA).trans
+        (dsupport_comp_extDerivCLM_subset T))))
+  simp [slice_apply _ hum, h₁, h₂]
 
 /-- **Support of a slice.** For a locally normal current `T` and a continuous function `u`, the
 slice `⟨T, u, t⟩` is supported in `spt T ∩ u⁻¹{t}`. -/
@@ -204,16 +298,6 @@ theorem dsupport_slice_subset {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L
   have hum : Measurable u := hu.measurable
   have hA : MeasurableSet {x : Ω | u x < t} :=
     measurableSet_lt (hum.comp measurable_subtypeVal) measurable_const
-  -- Off `spt T`, both Borel restrictions vanish.
-  have hv₁ : IsVanishingOn (slice T u t) (dsupport T)ᶜ := fun φ hφ => by
-    have h₁ : massRestrict T hA (extDerivCLM φ) = 0 :=
-      isVanishingOn_compl_dsupport (massRestrict T hA) _ ((tsupport_extDerivCLM_subset φ).trans
-        (hφ.trans (compl_subset_compl.2 (dsupport_massRestrict_subset hA))))
-    have h₂ : massRestrict (T ∘L extDerivCLM) hA φ = 0 :=
-      isVanishingOn_compl_dsupport (massRestrict (T ∘L extDerivCLM) hA) _
-        (hφ.trans (compl_subset_compl.2 ((dsupport_massRestrict_subset hA).trans
-          (dsupport_comp_extDerivCLM_subset T))))
-    simp [slice_apply _ hum, h₁, h₂]
   -- On `{u < t}`, both restrictions are the unrestricted currents, so their difference vanishes.
   have hv₂ : IsVanishingOn (slice T u t) {x | u x < t} := fun φ hφ => by
     have h₁ : ∀ x : Ω, x ∉ {x : Ω | u x < t} → extDerivCLM φ x = 0 := fun x hx =>
@@ -233,9 +317,7 @@ theorem dsupport_slice_subset {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L
     rw [slice_apply _ hum, massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ h₁),
       massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ h₂), sub_zero]
   intro x hx
-  refine ⟨?_, ?_⟩
-  · by_contra h
-    exact (notMem_dsupport_iff x).2 ⟨_, hv₁, isClosed_dsupport.isOpen_compl, h⟩ hx
+  refine ⟨dsupport_slice_subset_dsupport T u t hx, ?_⟩
   rcases lt_trichotomy (u x) t with h | h | h
   · exact ((notMem_dsupport_iff x).2 ⟨_, hv₂, isOpen_lt hu continuous_const, h⟩ hx).elim
   · exact h
@@ -379,13 +461,19 @@ theorem slice_congr (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
     (hu : Measurable u) (hv : Measurable v) (h : {x : Ω | u x < t} = {x : Ω | v x < t}) :
     slice T u t = slice T v t := by
   ext φ
-  have key {A B : Set Ω} (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : A = B) :
-      massRestrict T hA = massRestrict T hB ∧
-        massRestrict (T ∘L extDerivCLM) hA = massRestrict (T ∘L extDerivCLM) hB := by
-    subst hAB
-    exact ⟨rfl, rfl⟩
-  obtain ⟨h₁, h₂⟩ := key _ _ h
-  rw [slice_apply _ hu, slice_apply _ hv, h₁, h₂]
+  rw [slice_apply _ hu, slice_apply _ hv, massRestrict_congr _ _ h, massRestrict_congr _ _ h]
+
+/-- **Locality of slices.** The value `⟨T, u, t⟩(φ)` depends only on the values of the slicing
+function on the support of `φ`. -/
+theorem slice_apply_congr (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) {v : E → ℝ}
+    (hu : Measurable u) (hv : Measurable v) {φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)}
+    (h : EqOn u v (tsupport φ)) (t : ℝ) : slice T u t φ = slice T v t φ := by
+  have hiff (x : Ω) (hx : (x : E) ∈ tsupport φ) :
+      x ∈ {x : Ω | u x < t} ↔ x ∈ {x : Ω | v x < t} := by simp [h hx]
+  rw [slice_apply _ hu, slice_apply _ hv,
+    massRestrict_apply_congr_of_ae _ _ (.of_forall fun x hx ↦
+      hiff x (tsupport_extDerivCLM_subset φ (subset_tsupport _ hx))),
+    massRestrict_apply_congr_of_ae _ _ (.of_forall fun x hx ↦ hiff x (subset_tsupport _ hx))]
 
 /-- **Convergence of slices.** If measurable functions `vᵢ` converge pointwise on `Ω` to a
 measurable `u`, and neither `‖T‖` nor `‖∂T‖` charges the level set `u⁻¹{t}`, then

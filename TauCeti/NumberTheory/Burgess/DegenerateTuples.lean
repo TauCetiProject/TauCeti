@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
@@ -114,14 +114,10 @@ theorem card_burgessDegenerateTuples_le_of_even {r d : ℕ} (hd : Even d) :
 is a rearrangement of the first and there are at most `r! |α|ʳ` such pairs. -/
 theorem card_burgessDegenerateTuples_le_of_lt {r d : ℕ} (hrd : r < d) :
     #(burgessDegenerateTuples α r d) ≤ r ! * Fintype.card α ^ r := by
-  classical
-  refine le_trans (card_le_card fun bc hbc ↦ mem_filter.2 ⟨mem_univ _, fun v ↦ ?_⟩)
+  have hr : Nat.card (Fin r) < d := by simpa using hrd
+  exact le_trans (card_le_card fun bc hbc ↦ mem_filter.2 ⟨mem_univ _, fun v ↦
+    occCount_eq_of_natCast_eq hr hr (mem_burgessDegenerateTuples.1 hbc v)⟩)
     (card_filter_forall_occCount_eq_le α r)
-  have h := mem_burgessDegenerateTuples.1 hbc v
-  have hle (t : Fin r → α) : occCount t v < d := by
-    rw [occCount_eq_card_filter]
-    exact (card_filter_le _ _).trans_lt (by simpa using hrd)
-  rwa [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (hle _), Nat.mod_eq_of_lt (hle _)] at h
 
 end Degenerate
 

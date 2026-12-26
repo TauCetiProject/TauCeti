@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
@@ -19,6 +20,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ζ]` for a primitive cube root of unity `ζ`. This file records
 elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 
+* `TauCeti.instIsCyclotomicExtensionSix`: the third cyclotomic field is also the sixth;
+* `IsPrimitiveRoot.one_add_two_mul_toInteger_eq` and `IsPrimitiveRoot.one_add_two_mul_toInteger_sq`:
+  `λ = 1 + 2ζ = ζ(1 - ζ)` satisfies `λ² = -3`;
 * `TauCeti.finrank_ringOfIntegers_three`: `𝓞 K` has rank `2` over `ℤ`;
 * `IsPrimitiveRoot.toInteger_sub_one_dvd_three`: `ζ - 1`, the prime above `3`, divides `3`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_X_add_one`: the minimal polynomial of `ζ` over
@@ -44,6 +48,12 @@ open NumberField Polynomial
 
 namespace TauCeti
 
+/-- The third cyclotomic field is also the sixth cyclotomic field. -/
+instance instIsCyclotomicExtensionSix {K : Type*} [Field K] [CharZero K]
+    [IsCyclotomicExtension {3} ℚ K] : IsCyclotomicExtension {6} ℚ K :=
+  (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
+    ⟨two_ne_zero, inferInstance⟩
+
 /-- The ring of integers of the third cyclotomic field has rank `2` over `ℤ`. -/
 theorem finrank_ringOfIntegers_three {K : Type*} [Field K] [CharZero K]
     [IsCyclotomicExtension {3} ℚ K] : Module.finrank ℤ (𝓞 K) = 2 := by
@@ -54,6 +64,18 @@ end TauCeti
 namespace IsPrimitiveRoot
 
 variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+
+/-- The Eisenstein parameter `λ` is the associate `ζ(1 - ζ)` of `1 - ζ`. -/
+theorem one_add_two_mul_toInteger_eq :
+    1 + 2 * hζ.toInteger = hζ.toInteger * (1 - hζ.toInteger) := by
+  have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
+  linear_combination hw
+
+/-- The Eisenstein parameter `λ = 1 + 2ζ` squares to `-3`. -/
+@[simp]
+theorem one_add_two_mul_toInteger_sq : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by
+  linear_combination 4 * hζ.one_add_two_mul_toInteger_eq
 
 /-- `ζ - 1`, the prime above `3`, divides `3` in `𝓞 K`: its square is associated to `3`
 (`IsPrimitiveRoot.associated_sub_one_pow_prime`). -/

@@ -21,7 +21,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.Compact
 /-!
-# Core constructions for fundamental systems at a distinct integral resonance
+# Fundamental systems on the logarithm cover
 The cusp-indicial background is TauCetiRoadmap,
 `ModularCovariantDifferentialEquations/README.md`, §3.5 (roadmap PR 5007). This file constructs
 invertible fundamental matrices on the logarithm cover and proves that they have a right deck
@@ -44,11 +44,11 @@ namespace DistinctResonanceFrobenius
 @[expose]
 def forcedCoupling : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(0 : ℂ), 0; 1, 0]
-/-- The coefficient operator at Taylor degree `n` for the gauge equation
-`q H' = A H - H B`, specialized to a constant residue on both sides. -/
-def coefficientOperator (A₀ : Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
-    (X : Matrix (Fin 2) (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  (n : ℂ) • X - A₀ * X + X * A₀
+/-- The degree-`n` coefficient operator for `q H' = A H - H B` in arbitrary rank. -/
+def gaugeCoefficientOperator {d : ℕ} (A₀ B : Matrix (Fin d) (Fin d) ℂ) (n : ℕ)
+    (X : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ :=
+  (n : ℂ) • X - A₀ * X + X * B
+
 /-- The resonant coupling is nonzero. -/
 theorem forcedCoupling_ne_zero : forcedCoupling ≠ 0 := by
   intro h
@@ -56,21 +56,21 @@ theorem forcedCoupling_ne_zero : forcedCoupling ≠ 0 := by
   simp [forcedCoupling] at h10
 /-- The degree-one coefficient operator is singular in the resonant direction. -/
 @[simp]
-theorem coefficientOperator_one_forcedCoupling :
-    coefficientOperator forcedResidue 1 forcedCoupling = 0 := by
+theorem gaugeCoefficientOperator_one_forcedCoupling :
+    gaugeCoefficientOperator forcedResidue forcedResidue 1 forcedCoupling = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [coefficientOperator, forcedResidue, forcedCoupling]
+    simp [gaugeCoefficientOperator, forcedResidue, forcedCoupling]
 /-- The actual degree-one forcing lies outside the range of the resonant coefficient operator.
 Thus the ordinary power-series gauge equation is obstructed; the logarithm is not a choice of
 normalization. -/
-theorem coefficientOperator_one_ne_forcedCoupling
+theorem gaugeCoefficientOperator_one_ne_forcedCoupling
     (X : Matrix (Fin 2) (Fin 2) ℂ) :
-    coefficientOperator forcedResidue 1 X ≠ forcedCoupling := by
+    gaugeCoefficientOperator forcedResidue forcedResidue 1 X ≠ forcedCoupling := by
   intro h
   have h10 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 1 0) h
-  have hz : coefficientOperator forcedResidue 1 X 1 0 = 0 := by
-    simp [coefficientOperator, forcedResidue, Matrix.mul_apply, Matrix.vecMul,
+  have hz : gaugeCoefficientOperator forcedResidue forcedResidue 1 X 1 0 = 0 := by
+    simp [gaugeCoefficientOperator, forcedResidue, Matrix.mul_apply, Matrix.vecMul,
       dotProduct, Fin.sum_univ_two]
   rw [hz] at h10
   simp [forcedCoupling] at h10
@@ -250,12 +250,6 @@ theorem unipotentDeck_two_pi_mul_I_ne_one :
   exact mul_ne_zero (mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero
 
 /-! ## A nonreal common shift -/
-/-- Elementary derivative used by the shifted and higher-rank explicit consumers. -/
-theorem hasDerivAt_exp_const_mul (a z : ℂ) :
-    HasDerivAt (fun w : ℂ => exp (a * w)) (a * exp (a * z)) z := by
-  simpa [Function.comp_def, mul_comm] using
-    (Complex.hasDerivAt_exp (a * z)).comp z ((hasDerivAt_id z).const_mul a)
-
 /-- Adding a common exponent `σ` preserves the integer difference of the two residue eigenvalues. -/
 def shiftedForcedSystemMatrix (σ q : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![σ, (0 : ℂ); q, σ + 1]
@@ -282,8 +276,10 @@ theorem shiftedForcedFundamental_isSolution (σ z : ℂ) :
   intro j
   have hFij := hasDerivAt_pi.1
     (HasDerivAt.matrixColumn (d := 2) (hasDerivAt_forcedFundamental z) j) i
-  convert (hasDerivAt_exp_const_mul σ z).mul hFij using 1
-  all_goals rfl
+  convert (((hasDerivAt_id z).const_mul σ).cexp).mul hFij using 1
+  · rfl
+  · simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, forcedFundamental,
+      id_eq, mul_one, mul_comm (exp (σ * z)) σ]
 
 /-- Its determinant never vanishes, including for a genuinely nonreal `σ`. -/
 theorem det_shiftedForcedFundamental_ne_zero (σ z : ℂ) :
@@ -409,11 +405,6 @@ theorem forcedFundamentalAt_factorization (q z : ℂ) :
 /-- The actual forced cover fundamental has the same single-valued/logarithmic factorization. -/
 theorem forcedFundamental_factorization (z : ℂ) : forcedFundamental z =
     logFreeFundamentalAt (exp z) * unipotentDeck z := forcedFundamentalAt_factorization (exp z) z
-/-- With `q` fixed by a deck translation, the log-free model has identity deck monodromy. -/
-theorem logFreeFundamentalAt_deck (q : ℂ) :
-    logFreeFundamentalAt q = logFreeFundamentalAt q * (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  simp
-
 /-- A period of the exponential acts trivially on the log-free comparison. -/
 theorem logFreeFundamental_add_of_exp_eq {z τ : ℂ} (hτ : exp (z + τ) = exp z) :
     logFreeFundamental (z + τ) = logFreeFundamental z := by
@@ -436,11 +427,6 @@ constant term has been moved to the coefficient operator. -/
 def coefficientForcing (A H : ℕ → Matrix (Fin d) (Fin d) ℂ) (n : ℕ) :
     Matrix (Fin d) (Fin d) ℂ :=
   ∑ k ∈ Finset.range n, A (k + 1) * H (n - 1 - k)
-
-/-- The degree-`n` coefficient operator for `q H' = A H - H B` in arbitrary rank. -/
-def gaugeCoefficientOperator (A₀ B : Matrix (Fin d) (Fin d) ℂ) (n : ℕ)
-    (X : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ :=
-  (n : ℂ) • X - A₀ * X + X * B
 
 /-- The power-series gauge equation implies the exact coefficient-operator equation. -/
 theorem gaugeCoefficientOperator_eq_forcing
@@ -493,10 +479,10 @@ theorem forcedCoefficientForcing_one :
 /-- Consequently no ordinary analytic gauge coefficient can solve the first resonant recurrence. -/
 theorem no_ordinary_first_gauge_coefficient :
     ¬ ∃ X : Matrix (Fin 2) (Fin 2) ℂ,
-      coefficientOperator forcedResidue 1 X =
+      gaugeCoefficientOperator forcedResidue forcedResidue 1 X =
         coefficientForcing forcedSystemCoeff normalizedGaugeSeed 1 := by
   rw [forcedCoefficientForcing_one]
-  exact fun h => coefficientOperator_one_ne_forcedCoupling h.choose h.choose_spec
+  exact fun h => gaugeCoefficientOperator_one_ne_forcedCoupling h.choose h.choose_spec
 
 /-- The logarithm cover of the punctured disc `0 < ‖q‖ < R`, represented by `q = exp z`. -/
 @[expose] def coverRegion (R : ℝ) : Set ℂ :=
@@ -545,10 +531,6 @@ structure CoverFundamental (R : ℝ) (A : ℂ → Matrix (Fin d) (Fin d) ℂ) wh
   represents : ∀ y : ℂ → Fin d → ℂ,
     (∀ z ∈ coverRegion R, HasDerivAt y (A (exp z) *ᵥ y z) z) →
       ∃! c : Fin d → ℂ, ∀ z ∈ coverRegion R, y z = Y z *ᵥ c
-/-- Matrix eigenvalue predicate stated directly on vectors. -/
-@[expose]
-def IsMatrixEigenvalue (M : Matrix (Fin d) (Fin d) ℂ) (μ : ℂ) : Prop :=
-  ∃ v : Fin d → ℂ, v ≠ 0 ∧ M *ᵥ v = μ • v
 /-- The multiset of deck eigenvalues equals the multiset of residue eigenvalues mapped by
 `α ↦ exp (2πiα)`, counting algebraic multiplicities. -/
 @[expose] def MonodromySpectrumMatchesResidue
@@ -561,32 +543,6 @@ structure DeckMonodromy {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
   /-- The exact right deck matrix. -/ M : Matrix (Fin d) (Fin d) ℂ
   law : ∀ z ∈ coverRegion R,
     F.Y (z + 2 * (Real.pi : ℂ) * I) = F.Y z * M
-/-- A scalar germ has a finite Laurent principal part when multiplication by one fixed nonnegative
-power of `q` extends analytically across zero. -/
-@[expose] def HasFinitePrincipalPart (f : ℂ → ℂ) : Prop :=
-  ∃ N : ℕ, ∃ g : ℂ → ℂ, AnalyticAt ℂ g 0 ∧
-    ∀ q : ℂ, q ≠ 0 → f q = (q ^ N)⁻¹ * g q
-
-/-- A germ analytic at zero has an empty (hence finite) principal part. -/
-theorem _root_.AnalyticAt.hasFinitePrincipalPart {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
-    HasFinitePrincipalPart f := by
-  exact ⟨0, f, hf, by simp⟩
-
-/-- Every entry of the explicit forced model's single-valued gauge is holomorphic at zero and
-therefore has a finite principal part. -/
-theorem logFreeFundamentalAt_hasFinitePrincipalPart (i j : Fin 2) :
-    HasFinitePrincipalPart (fun q => logFreeFundamentalAt q i j) := by
-  apply AnalyticAt.hasFinitePrincipalPart
-  fin_cases i <;> fin_cases j
-  · change AnalyticAt ℂ (fun _ : ℂ => (1 : ℂ)) 0
-    fun_prop
-  · change AnalyticAt ℂ (fun _ : ℂ => (0 : ℂ)) 0
-    fun_prop
-  · change AnalyticAt ℂ (fun _ : ℂ => (0 : ℂ)) 0
-    fun_prop
-  · change AnalyticAt ℂ (fun q : ℂ => q) 0
-    fun_prop
-
 /-- A Weierstrass-majorant formulation of normal convergence on a set. -/
 @[expose] def NormallyConvergentOn {E : Type*} [NormedAddCommGroup E]
     (term : ℕ → ℂ → E) (K : Set ℂ) : Prop :=
@@ -650,16 +606,6 @@ theorem normallyConvergentWithDerivatives_zero (U : Set ℂ) :
   change ‖iteratedDeriv k (0 : ℂ → ℂ) _z‖ ≤ 0
   simp
 
-/-- A convergent Laurent germ with a finite principal part and explicit normal convergence of every
-derivative after clearing that principal part. -/
-structure ConvergentLaurentGerm (R : ℝ) (f : ℂ → ℂ) where
-  /-- A power that clears the finite principal part. -/ poleOrder : ℕ
-  /-- Coefficients of the pole-cleared power series. -/ coefficient : ℕ → ℂ
-  expansion : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < R →
-    HasSum (fun n => coefficient n * q ^ n) (q ^ poleOrder * f q)
-  normallyConvergent : NormallyConvergentWithDerivatives
-    (fun n q => coefficient n * q ^ n) {q : ℂ | ‖q‖ < R}
-
 private theorem geometricDerivativesMajorant (k : ℕ) {r : ℝ} (hr : 0 < r) (hr₁ : r < 1) :
     NormallyConvergentOn (fun n z ↦ iteratedDeriv k (fun w : ℂ ↦ w ^ n) z)
       (Metric.closedBall 0 r) := by
@@ -713,78 +659,55 @@ theorem normallyConvergentWithDerivatives_geometric :
     refine ⟨majorant, hsum, fun n z hz ↦ hmajorant n z ?_⟩
     simpa only [Metric.mem_closedBall, dist_zero_right] using hbound z hz
 
-/-- The geometric series gives a nontrivial convergent Laurent germ of radius one. -/
-theorem nonempty_convergentLaurentGerm_geometric :
-    Nonempty (ConvergentLaurentGerm 1 (fun z : ℂ ↦ (1 - z)⁻¹)) := by
-  refine ⟨⟨0, fun _ ↦ 1, ?_, ?_⟩⟩
-  · intro z _ hz
-    simpa only [one_mul, pow_zero] using hasSum_geometric_of_norm_lt_one hz
-  · simpa only [one_mul] using normallyConvergentWithDerivatives_geometric
-
-/-- An invertible eigenvector matrix witnessing that the residue is diagonalizable. -/
-def IsDiagonalizableResidue (A₀ : Matrix (Fin d) (Fin d) ℂ) : Prop :=
-  ∃ P D : Matrix (Fin d) (Fin d) ℂ,
-    P.det ≠ 0 ∧ (∀ i j, i ≠ j → D i j = 0) ∧ A₀ * P = P * D
-/-- Eliminate the explicit diagonalizability certificate outside its defining module. -/
-theorem IsDiagonalizableResidue.exists_eigenvectorMatrix {A₀ : Matrix (Fin d) (Fin d) ℂ}
-    (h : IsDiagonalizableResidue A₀) :
-    ∃ P D, P.det ≠ 0 ∧ (∀ i j, i ≠ j → D i j = 0) ∧ A₀ * P = P * D := h
-/-- The genuine distinct nonzero integer resonance required by the theorem. -/
+/-- Two residue eigenvalues have a distinct nonzero integer separation. -/
 def HasDistinctIntegerResonance (A₀ : Matrix (Fin d) (Fin d) ℂ) : Prop :=
   ∃ α γ : ℂ, ∃ n : ℤ,
-    IsMatrixEigenvalue A₀ α ∧ IsMatrixEigenvalue A₀ γ ∧
-      α ≠ γ ∧ n ≠ 0 ∧ α - γ = (n : ℂ)
-/-- The complete analytic input.  No fundamental matrix, gauge, monodromy or convergence datum is
-present here. -/
-structure ResonantSystemInput (d : ℕ) where
-  /-- Radius of the analytic coefficient disc. -/ R : ℝ
-  radius_pos : 0 < R
-  rank_ge_two : 2 ≤ d
-  /-- The actual analytic coefficient matrix. -/ A : ℂ → Matrix (Fin d) (Fin d) ℂ
-  analytic : AnalyticOnNhd ℂ A (Metric.ball 0 R)
-  diagonalizable : IsDiagonalizableResidue (A 0)
-  resonance : HasDistinctIntegerResonance (A 0)
+    Module.End.HasEigenvalue A₀.mulVecLin α ∧ Module.End.HasEigenvalue A₀.mulVecLin γ ∧
+      n ≠ 0 ∧ α - γ = (n : ℂ)
 
-/-- The forced rank-two model as a genuine resonant-system input on the unit disc. -/
-noncomputable def forcedResonantSystemInput : ResonantSystemInput 2 where
+/-- Analytic coefficients for a matrix system on a disc about zero. -/
+structure AnalyticSystemInput (d : ℕ) where
+  /-- Radius of the analytic coefficient disc. -/
+  R : ℝ
+  /-- The coefficient disc has positive radius. -/
+  radius_pos : 0 < R
+  /-- The actual analytic coefficient matrix. -/
+  A : ℂ → Matrix (Fin d) (Fin d) ℂ
+  /-- The coefficient matrix is analytic throughout the disc. -/
+  analytic : AnalyticOnNhd ℂ A (Metric.ball 0 R)
+
+/-- The analytic coefficients of the forced rank-two model on the unit disc. -/
+def forcedAnalyticSystemInput : AnalyticSystemInput 2 where
   R := 1
   radius_pos := zero_lt_one
-  rank_ge_two := le_rfl
   A := forcedSystemMatrix
   analytic := by
     intro q _hq
-    change AnalyticAt ℂ (fun z => forcedResidue + z • forcedCoupling) q
+    change AnalyticAt ℂ (fun z ↦ forcedResidue + z • forcedCoupling) q
     fun_prop
-  diagonalizable := by
-    refine ⟨1, forcedResidue, by simp, ?_, ?_⟩
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> simp [forcedResidue] at hij ⊢
-    · simp [forcedSystemMatrix]
-  resonance := by
-    refine ⟨1, 0, 1, ?_, ?_, one_ne_zero, Int.one_ne_zero, by norm_num⟩
-    · refine ⟨![0, 1], ?_, ?_⟩
-      · simp
-      · ext i
-        fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
-          Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    · refine ⟨![1, 0], ?_, ?_⟩
-      · simp
-      · ext i
-        fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
-          Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- The concrete forced system exposes its distinct integral resonance through the input field. -/
+/-- The coefficient matrix of the forced model has a genuinely resonant residue. -/
 theorem forcedSystemMatrix_hasDistinctIntegerResonance :
-    HasDistinctIntegerResonance (forcedSystemMatrix 0) :=
-  forcedResonantSystemInput.resonance
+    HasDistinctIntegerResonance (forcedSystemMatrix 0) := by
+  refine ⟨1, 0, 1, ?_, ?_, Int.one_ne_zero, by norm_num⟩
+  · apply Module.End.hasEigenvalue_of_hasEigenvector (x := ![0, 1])
+    refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, by simp⟩
+    ext i
+    fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
+      Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · apply Module.End.hasEigenvalue_of_hasEigenvector (x := ![1, 0])
+    refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, by simp⟩
+    ext i
+    fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
+      Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Pull the punctured-disc coefficient matrix back to the universal logarithm cover. -/
-def ResonantSystemInput.coverCoefficient (input : ResonantSystemInput d) (z : ℂ) :
+def AnalyticSystemInput.coverCoefficient (input : AnalyticSystemInput d) (z : ℂ) :
     Matrix (Fin d) (Fin d) ℂ :=
   input.A (exp z)
 
 /-- The pulled-back coefficient matrix is analytic throughout the cover half-plane. -/
-theorem ResonantSystemInput.analytic_coverCoefficient (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.analytic_coverCoefficient (input : AnalyticSystemInput d) :
     AnalyticOnNhd ℂ input.coverCoefficient (coverRegion input.R) := by
   intro z hz
   have hq : exp z ∈ Metric.ball (0 : ℂ) input.R := by
@@ -793,7 +716,7 @@ theorem ResonantSystemInput.analytic_coverCoefficient (input : ResonantSystemInp
   exact (input.analytic (exp z) hq).comp analyticAt_id.cexp
 
 /-- Construct a global cover solution with any prescribed matrix value at any cover point. -/
-theorem ResonantSystemInput.exists_global_cover_matrix_at (input : ResonantSystemInput d)
+theorem AnalyticSystemInput.exists_global_cover_matrix_at (input : AnalyticSystemInput d)
     {a : ℂ} (ha : a ∈ coverRegion input.R) (V : Matrix (Fin d) (Fin d) ℂ) :
     ∃ Y : ℂ → Matrix (Fin d) (Fin d) ℂ,
       AnalyticOnNhd ℂ Y (coverRegion input.R) ∧
@@ -814,7 +737,7 @@ theorem ResonantSystemInput.exists_global_cover_matrix_at (input : ResonantSyste
   exact hYY₀.eq_of_nhds.trans hY₀base
 
 /-- Identity-normalized specialization at the canonical base point. -/
-theorem ResonantSystemInput.exists_global_cover_matrix (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.exists_global_cover_matrix (input : AnalyticSystemInput d) :
     ∃ Y : ℂ → Matrix (Fin d) (Fin d) ℂ,
       AnalyticOnNhd ℂ Y (coverRegion input.R) ∧
       (∀ z ∈ coverRegion input.R,
@@ -823,8 +746,8 @@ theorem ResonantSystemInput.exists_global_cover_matrix (input : ResonantSystemIn
   input.exists_global_cover_matrix_at (coverBase_mem input.R) 1
 
 /-- Derivative-form version of the constructed global cover matrix. -/
-theorem ResonantSystemInput.exists_global_cover_matrix_hasDerivAt
-    (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.exists_global_cover_matrix_hasDerivAt
+    (input : AnalyticSystemInput d) :
     ∃ Y : ℂ → Matrix (Fin d) (Fin d) ℂ,
       AnalyticOnNhd ℂ Y (coverRegion input.R) ∧
       (∀ z ∈ coverRegion input.R,
@@ -838,8 +761,8 @@ theorem ResonantSystemInput.exists_global_cover_matrix_hasDerivAt
 
 /-- Every cover solution has unique constant coordinates in an identity-normalized global matrix
 solution. -/
-theorem ResonantSystemInput.unique_coordinates
-    (input : ResonantSystemInput d) {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+theorem AnalyticSystemInput.unique_coordinates
+    (input : AnalyticSystemInput d) {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
     (hY : ∀ z ∈ coverRegion input.R,
       HasDerivAt Y (input.coverCoefficient z * Y z) z)
     (hYbase : Y (coverBase input.R) = 1)
@@ -871,8 +794,8 @@ theorem ResonantSystemInput.unique_coordinates
 
 /-- The identity-normalized global cover matrix is nonsingular.  The proof constructs a right
 inverse from globally normalized solutions, then takes determinants. -/
-theorem ResonantSystemInput.det_ne_zero
-    (input : ResonantSystemInput d) {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+theorem AnalyticSystemInput.det_ne_zero
+    (input : AnalyticSystemInput d) {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
     (hY : ∀ z ∈ coverRegion input.R,
       HasDerivAt Y (input.coverCoefficient z * Y z) z)
     (hYbase : Y (coverBase input.R) = 1)
@@ -904,15 +827,15 @@ theorem ResonantSystemInput.det_ne_zero
 
 /-- The full invertible fundamental matrix on the universal logarithm cover, constructed without
 assuming a fundamental solution, determinant bound or coordinate theorem. -/
-theorem ResonantSystemInput.exists_coverFundamental (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.exists_coverFundamental (input : AnalyticSystemInput d) :
     Nonempty (CoverFundamental input.R input.A) := by
   obtain ⟨Y, -, hY, hYbase⟩ := input.exists_global_cover_matrix_hasDerivAt
   exact ⟨{
     Y := Y
-    isSolution := by simpa only [ResonantSystemInput.coverCoefficient] using hY
+    isSolution := by simpa only [AnalyticSystemInput.coverCoefficient] using hY
     det_ne_zero := fun z hz => input.det_ne_zero hY hYbase hz
     represents := fun y hy => input.unique_coordinates hY hYbase y (by
-      simpa only [ResonantSystemInput.coverCoefficient] using hy) }⟩
+      simpa only [AnalyticSystemInput.coverCoefficient] using hy) }⟩
 
 /-- Construct the exact constant right deck matrix of a cover fundamental. Its spectral comparison
 with the residue is a separate goal of the regular-singular analysis. -/

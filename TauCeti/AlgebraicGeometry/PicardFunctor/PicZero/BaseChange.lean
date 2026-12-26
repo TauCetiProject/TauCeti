@@ -274,7 +274,7 @@ theorem relativePicardFiberDegree_comp {T : (Over S)ᵒᵖ} {K Ω : Type u} [Fie
   have H : IsPullback q (pullback.snd π (ψ ≫ ξ)) (pullback.snd π ξ)
       (Spec.algebraMap K Ω) := by
     rw [hψ]
-    exact isPullback_mapSnd_snd ψ ξ π
+    exact isPullback_mapSnd_snd ψ ξ rfl π
   have h := LineBundleClass.eulerDegree_pullback (k := K) (K := Ω) (X := pullback π ξ)
     (Y := pullback π (ψ ≫ ξ)) H (LineBundleClass.pullback (pullback.fst π ξ) a)
   rw [LineBundleClass.pullback_comp, hq] at h
@@ -491,9 +491,8 @@ def relativePicardDegreeZeroFunctorBaseChangeRepresentableBy {P : Over S}
     (e : (relativePicardDegreeZeroFunctor f ⋙ forget CommGrpCat).RepresentableBy P) :
     (relativePicardDegreeZeroFunctor (pullback.fst g f) ⋙ forget CommGrpCat).RepresentableBy
       ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (relativePicardDegreeZeroFunctorBaseChangeIso f g).symm _)
+  (Over.mapPullbackAdj g).representableByCompOfIso
+    (relativePicardDegreeZeroFunctorBaseChangeIso f g) e
 
 /-- If `Pic⁰_{X/S}` of a smooth proper geometrically connected family of curves is representable,
 so is `Pic⁰` of its base change along any `g : S' ⟶ S`. -/

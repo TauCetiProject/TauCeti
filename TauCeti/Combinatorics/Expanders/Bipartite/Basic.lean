@@ -46,6 +46,8 @@ bipartite expander mixing lemma.
 * `TauCeti.singularValues_toEuclideanLin_biadjMatrix_zero`: for bijective `R` and a nonempty
   left side, the largest singular value is `D`.
 * `TauCeti.secondSingularValue_nonneg` and `TauCeti.secondSingularValue_eq_zero_of_card_le_one`.
+* `TauCeti.biadjMatrix_prod_swap` and `TauCeti.secondSingularValue_prod_swap`: the complete
+  bipartite graph has all-ones biadjacency matrix and second singular value zero.
 * `TauCeti.norm_toEuclideanLin_transpose_biadjMatrix_apply_le_secondSingularValue_mul`: for
   bijective `R`, the transposed biadjacency matrix stretches every vector with coordinate sum
   zero by at most the second singular value.
@@ -75,6 +77,19 @@ noncomputable def biadjMatrix (R : V × P → U × P) : Matrix U V ℝ :=
 theorem biadjMatrix_apply (R : V × P → U × P) (u : U) (v : V) :
     biadjMatrix R u v = (#{j : P | (R (v, j)).1 = u} : ℝ) :=
   (rfl)
+
+/-- Swapping vertex and port labels gives one edge between each pair of vertices. -/
+@[simp↓]
+theorem biadjMatrix_prod_swap_apply [DecidableEq P] (u v : P) :
+    biadjMatrix (@Prod.swap P P) u v = 1 := by
+  simp [Finset.card_filter]
+
+/-- Swapping vertex and port labels gives the complete bipartite graph, whose
+biadjacency matrix is the outer product of two all-ones vectors. -/
+theorem biadjMatrix_prod_swap [DecidableEq P] :
+    biadjMatrix (@Prod.swap P P) = vecMulVec (1 : P → ℝ) 1 := by
+  ext
+  simp [vecMulVec_apply]
 
 variable [Fintype U] [Fintype V]
 
@@ -192,6 +207,14 @@ so the second singular value vanishes. -/
 theorem secondSingularValue_eq_zero_of_card_le_one (R : V × P → U × P)
     (hV : Fintype.card V ≤ 1) : secondSingularValue R = 0 :=
   LinearMap.singularValues_of_finrank_le _ (by simpa using hV)
+
+/-- The complete bipartite graph with both sides indexed by `P` has second singular value
+zero, including when `P` is empty. -/
+@[simp]
+theorem secondSingularValue_prod_swap [DecidableEq P] :
+    secondSingularValue (@Prod.swap P P) = 0 := by
+  rw [secondSingularValue_def, biadjMatrix_prod_swap]
+  exact singularValues_toEuclideanLin_eq_zero_of_rank_le (rank_vecMulVec_le _ _) le_rfl
 
 /-- For bijective `R` with a nonempty left side, the largest singular value of the biadjacency
 matrix is the number `D` of ports, attained by the constant vectors. -/

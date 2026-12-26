@@ -43,8 +43,9 @@ captured by countably many Borel independent sets.
 
 ## Main results
 
-* `SetRel.hasCountableBorelColoring_iff_exists_cover`: colorings are countable covers by measurable
-  independent sets.
+* `SetRel.hasCountableBorelColoring_iff_exists_cover`,
+  `SetRel.hasCountableBorelColoring_iff_exists_countable`: colorings are countable covers by
+  measurable independent sets, given as a sequence or as a countable set of sets.
 * `SetRel.HasCountableBorelColoring.mono`, `SetRel.HasCountableBorelColoring.preimage`: colorings
   restrict to subrelations and pull back along measurable maps.
 * `SetRel.not_hasCountableBorelColoring_of_mem`: a relation with a loop has no coloring.
@@ -158,6 +159,14 @@ theorem hasCountableBorelColoring_iff_exists_cover :
   have hy := Nat.find_spec (hex y)
   rw [← heq] at hy
   exact (hB _).2 (Nat.find_spec (hex x)) hy hxy
+
+/-- A relation has a countable Borel coloring iff some countable set of measurable independent sets
+covers the space. -/
+theorem hasCountableBorelColoring_iff_exists_countable :
+    G.HasCountableBorelColoring ↔ ∃ 𝓑 : Set (Set X), 𝓑.Countable ∧
+      (∀ B ∈ 𝓑, MeasurableSet B ∧ G.IsIndependent B) ∧ ⋃₀ 𝓑 = univ :=
+  hasCountableBorelColoring_iff_exists_cover.trans (exists_seq_cover_iff_countable
+    (p := fun B ↦ MeasurableSet B ∧ G.IsIndependent B) ⟨∅, .empty, .empty⟩)
 
 /-- A coloring of a relation colors every subrelation. -/
 theorem HasCountableBorelColoring.mono (hHG : H ⊆ G) (h : G.HasCountableBorelColoring) :

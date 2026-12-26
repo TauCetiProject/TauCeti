@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.NumberTheory.ModularForms.Terry.DistinctResonanceFrobenius.Core
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Analysis.Complex.RealDeriv
@@ -30,72 +32,12 @@ open Complex Matrix
 open scoped Matrix Matrix.Norms.Operator
 namespace TauCeti.DistinctResonanceFrobenius
 variable {d : ℕ} {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
-/-- The explicit eigenvector-matrix formulation used by the input implies the native statement
-that every generalized residue eigenvector is already an eigenvector. -/
-theorem IsDiagonalizableResidue.maxGenEigenspace_eq_eigenspace
-    {A₀ : Matrix (Fin d) (Fin d) ℂ} (hA₀ : IsDiagonalizableResidue A₀) (μ : ℂ) :
-    Module.End.maxGenEigenspace (A₀.mulVecLin : Module.End ℂ (Fin d → ℂ)) μ =
-      Module.End.eigenspace (A₀.mulVecLin : Module.End ℂ (Fin d → ℂ)) μ := by
-  obtain ⟨P, D, hP, hD, hAP⟩ := hA₀.exists_eigenvectorMatrix
-  have hDdiag : D = Matrix.diagonal fun i => D i i := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp
-    · simp [Matrix.diagonal, hij, hD i j hij]
-  let : Invertible P := Matrix.invertibleOfIsUnitDet P (isUnit_iff_ne_zero.mpr hP)
-  let e : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ) := P.toLinearEquiv' inferInstance
-  have hcomp : A₀.mulVecLin.comp (e : Module.End ℂ (Fin d → ℂ)) =
-      (e : Module.End ℂ (Fin d → ℂ)).comp D.mulVecLin := by
-    change A₀.mulVecLin.comp P.mulVecLin = P.mulVecLin.comp D.mulVecLin
-    rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, hAP]
-  have hrev : D.mulVecLin.comp (e.symm : Module.End ℂ (Fin d → ℂ)) =
-      (e.symm : Module.End ℂ (Fin d → ℂ)).comp A₀.mulVecLin := by
-    apply LinearMap.ext
-    intro x
-    apply e.injective
-    calc
-      e (D.mulVecLin (e.symm x)) = A₀.mulVecLin (e (e.symm x)) :=
-        (LinearMap.congr_fun hcomp (e.symm x)).symm
-      _ = A₀.mulVecLin x := by rw [e.apply_symm_apply]
-      _ = e (e.symm (A₀.mulVecLin x)) := by rw [e.apply_symm_apply]
-  apply le_antisymm
-  · intro x hx
-    have hy : e.symm x ∈ Module.End.maxGenEigenspace
-        (D.mulVecLin : Module.End ℂ (Fin d → ℂ)) μ :=
-      Module.End.mapsTo_genEigenspace_of_comp (e.symm : (Fin d → ℂ) →ₗ[ℂ] (Fin d → ℂ))
-        hrev μ ⊤ hx
-    have hy' : e.symm x ∈ Module.End.eigenspace
-        (D.mulVecLin : Module.End ℂ (Fin d → ℂ)) μ := by
-      rw [hDdiag] at hy ⊢
-      simpa using hy
-    rw [Module.End.mem_eigenspace_iff] at hy' ⊢
-    calc
-      A₀.mulVecLin x = A₀.mulVecLin (e (e.symm x)) := by rw [e.apply_symm_apply]
-      _ = e (D.mulVecLin (e.symm x)) := LinearMap.congr_fun hcomp (e.symm x)
-      _ = e (μ • e.symm x) := by rw [hy']
-      _ = μ • x := by simp
-  · exact Module.End.eigenspace_le_maxGenEigenspace
-/-- Right multiplication by a fixed matrix, as a continuous linear map for the operator norm. -/
-private def matrixMulRightCLM (P : Matrix (Fin d) (Fin d) ℂ) :
-    Matrix (Fin d) (Fin d) ℂ →L[ℂ] Matrix (Fin d) (Fin d) ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun M => M * P
-      map_add' := fun M N => by simp [add_mul]
-      map_smul' := fun a M => by simp }
-    ‖P‖ fun M => by
-      change ‖M * P‖ ≤ ‖P‖ * ‖M‖
-      simpa only [mul_comm] using norm_mul_le M P
 /-- A constant invertible change of columns preserves a complete cover fundamental. -/
 @[expose] noncomputable def CoverFundamental.changeBasis (F : CoverFundamental R A)
     (P : Matrix (Fin d) (Fin d) ℂ) (hP : P.det ≠ 0) : CoverFundamental R A where
   Y := fun z => F.Y z * P
-  isSolution := by
-    intro z hz
-    have h := (matrixMulRightCLM P).hasFDerivAt.comp_hasDerivAt z (F.isSolution z hz)
-    change HasDerivAt (fun w => F.Y w * P) ((A (exp z) * F.Y z) * P) z at h
-    rw [Matrix.mul_assoc] at h
-    exact h
+  isSolution := fun z hz ↦ by
+    simpa only [Matrix.mul_assoc] using (F.isSolution z hz).mul_const P
   det_ne_zero := by
     intro z hz
     rw [Matrix.det_mul]
@@ -190,25 +132,21 @@ theorem CoverFundamental.det_rawDeckMatrix_ne_zero (F : CoverFundamental R A) :
   have hdet := congrArg Matrix.det (F.rawDeckMatrix_law z hz)
   rw [Matrix.det_mul, hM, mul_zero] at hdet
   exact F.det_ne_zero _ hz' hdet
-/-- The selected deck matrix is a unit in the full matrix algebra.  This is the algebraic input
-needed for constructing its normalized logarithm; it follows from the actual deck law rather than
-being added as a hypothesis on the differential system. -/
+/-- The deck matrix determined by the fundamental matrix is a unit. -/
 theorem CoverFundamental.isUnit_rawDeckMatrix (F : CoverFundamental R A) :
     IsUnit F.rawDeckMatrix :=
   (Matrix.isUnit_iff_isUnit_det F.rawDeckMatrix).2
     (isUnit_iff_ne_zero.2 F.det_rawDeckMatrix_ne_zero)
-/-- Every eigenvalue of the actual deck matrix is nonzero.  This is the first primary-decomposition
-input for the normalized logarithm: it is derived from the constructed fundamental matrix and its
-deck law, rather than imposed as an additional spectral hypothesis. -/
+
+/-- Every eigenvalue of the actual deck matrix is nonzero. -/
 theorem CoverFundamental.rawDeckMatrix_eigenvalue_ne_zero (F : CoverFundamental R A)
-    {μ : ℂ} (hμ : IsMatrixEigenvalue F.rawDeckMatrix μ) :
+    {μ : ℂ} (hμ : Module.End.HasEigenvalue F.rawDeckMatrix.mulVecLin μ) :
     μ ≠ 0 := by
-  intro hμ0
-  obtain ⟨v, hv, hMv⟩ := hμ
-  subst μ
-  have hMv0 : F.rawDeckMatrix *ᵥ v = F.rawDeckMatrix *ᵥ 0 := by
-    simpa using hMv
-  exact hv (Matrix.mulVec_injective_of_det_ne_zero F.det_rawDeckMatrix_ne_zero hMv0)
+  rintro rfl
+  apply ((spectrum.zero_mem_iff ℂ).mp ?_) F.isUnit_rawDeckMatrix
+  rw [← Matrix.spectrum_mulVecLin]
+  exact Module.End.hasEigenvalue_iff_mem_spectrum.mp hμ
+
 /-- The actual deck operator on column vectors. -/
 @[expose] noncomputable def CoverFundamental.rawDeckEnd (F : CoverFundamental R A) :
     Module.End ℂ (Fin d → ℂ) :=
@@ -271,7 +209,7 @@ theorem CoverFundamental.iSupIndep_rawDeckPrimarySpace (F : CoverFundamental R A
     iSupIndep F.rawDeckEnd.maxGenEigenspace :=
   F.rawDeckEnd.independent_maxGenEigenspace
 /-- The actual column space is the internal direct sum of the deck primary generalized
-eigenspaces.  This equivalence is the assembly map for the blockwise normalized logarithm. -/
+eigenspaces. -/
 noncomputable def CoverFundamental.rawDeckPrimaryDecomposition (F : CoverFundamental R A) :
     (Π₀ μ : ℂ, F.rawDeckEnd.maxGenEigenspace μ) ≃ₗ[ℂ] (Fin d → ℂ) :=
   F.iSupIndep_rawDeckPrimarySpace.linearEquiv F.iSup_rawDeckPrimarySpace_eq_top
@@ -514,8 +452,8 @@ theorem DeckMonodromy.changeToPrimaryBasis_spectrum {F : CoverFundamental R A}
 /-- The analytic input gives a cover fundamental matrix and its exact invertible right deck
 operator. The conclusion is the deck law. Comparing its spectrum with the residue is a
 separate step. -/
-theorem ResonantSystemInput.exists_coverFundamental_with_rawDeck
-    (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.exists_coverFundamental_with_rawDeck
+    (input : AnalyticSystemInput d) :
     ∃ F : CoverFundamental input.R input.A,
       ∃ M : Matrix (Fin d) (Fin d) ℂ,
         M.det ≠ 0 ∧
@@ -613,20 +551,24 @@ theorem twoGroupFundamental_isSolution (σ ρ z : ℂ) :
   all_goals try
     simpa [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four] using
       hasDerivAt_const z (0 : ℂ)
-  · convert hasDerivAt_exp_const_mul σ z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
-  · convert (hasDerivAt_exp_const_mul (σ + 1) z).mul (hasDerivAt_id z) using 1
+  · convert ((hasDerivAt_id z).const_mul σ).cexp using 1 <;>
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
+        mul_comm]
+  · convert (((hasDerivAt_id z).const_mul (σ + 1)).cexp).mul (hasDerivAt_id z) using 1
     · funext w
       simp [twoGroupFundamental]
     · simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
         ← Complex.exp_add]
       ring_nf
-  · convert hasDerivAt_exp_const_mul (σ + 1) z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
-  · convert hasDerivAt_exp_const_mul ρ z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
-  · convert hasDerivAt_exp_const_mul (ρ + 1) z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
+  · convert ((hasDerivAt_id z).const_mul (σ + 1)).cexp using 1 <;>
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
+        mul_comm]
+  · convert ((hasDerivAt_id z).const_mul ρ).cexp using 1 <;>
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
+        mul_comm]
+  · convert ((hasDerivAt_id z).const_mul (ρ + 1)).cexp using 1 <;>
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
+        mul_comm]
 /-- The exact two-group right deck matrix for a period `τ` of the exponential. -/
 def twoGroupDeck (σ ρ τ : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   !![exp (σ * τ), 0, 0, 0;
@@ -669,8 +611,8 @@ theorem CoverFundamental.rawDeckPrimaryEnd_eq_smul_one_add
   rw [mul_add, mul_one, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hμ, map_one, one_mul]
 /-- An analytic coefficient matrix is uniformly bounded on some disc about the regular singular
 point.  This is the local input needed by the horizontal Gronwall estimate below. -/
-theorem ResonantSystemInput.exists_norm_A_bound_near_zero
-    (input : ResonantSystemInput d) :
+theorem AnalyticSystemInput.exists_norm_A_bound_near_zero
+    (input : AnalyticSystemInput d) :
     ∃ r K : ℝ, 0 < r ∧ r ≤ input.R ∧ 0 ≤ K ∧
       ∀ q : ℂ, ‖q‖ < r → ‖input.A q‖ ≤ K := by
   have hzero : (0 : ℂ) ∈ Metric.ball 0 input.R := Metric.mem_ball_self input.radius_pos
@@ -778,8 +720,8 @@ theorem CoverFundamental.exists_norm_vertical_bound
   exact (hC ⟨s, hs, rfl⟩).trans (le_max_left _ _)
 /-- The original analytic system input supplies uniform Gronwall data for a full period of cover
 rays; no growth hypothesis on the fundamental matrix is assumed. -/
-theorem ResonantSystemInput.exists_coverFundamental_gronwall_data
-    (input : ResonantSystemInput d) (F : CoverFundamental input.R input.A) :
+theorem AnalyticSystemInput.exists_coverFundamental_gronwall_data
+    (input : AnalyticSystemInput d) (F : CoverFundamental input.R input.A) :
     ∃ a K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
       ∀ t : ℝ, a ≤ t → ∀ s ∈ Set.Icc (-Real.pi) Real.pi,
         ‖F.Y (-(t : ℂ) + Complex.I * s)‖ ≤
@@ -800,8 +742,8 @@ theorem ResonantSystemInput.exists_coverFundamental_gronwall_data
   exact mul_le_mul_of_nonneg_right (hvertical s hs) (Real.exp_pos _).le
 /-- The real Gronwall exponent can be enlarged to one integer exponent, uniformly on the same
 full period.  This is the quantitative pole order used after passing back to the q-disc. -/
-theorem ResonantSystemInput.exists_coverFundamental_integer_growth_data
-    (input : ResonantSystemInput d) (F : CoverFundamental input.R input.A) :
+theorem AnalyticSystemInput.exists_coverFundamental_integer_growth_data
+    (input : AnalyticSystemInput d) (F : CoverFundamental input.R input.A) :
     ∃ a : ℝ, ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧
       ∀ t : ℝ, a ≤ t → ∀ s ∈ Set.Icc (-Real.pi) Real.pi,
         ‖F.Y (-(t : ℂ) + Complex.I * s)‖ ≤
@@ -825,8 +767,8 @@ theorem exp_integer_log_norm_sub (q : ℂ) (hq : q ≠ 0) (N : ℕ) (a : ℝ) :
   ring
 /-- The cover fundamental constructed from the original analytic input has one polynomial q-bound
 on the principal logarithm throughout a sufficiently small punctured disc. -/
-theorem ResonantSystemInput.exists_coverFundamental_principalLog_growth
-    (input : ResonantSystemInput d) (F : CoverFundamental input.R input.A) :
+theorem AnalyticSystemInput.exists_coverFundamental_principalLog_growth
+    (input : AnalyticSystemInput d) (F : CoverFundamental input.R input.A) :
     ∃ r : ℝ, 0 < r ∧ r ≤ input.R ∧
       ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧
         ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
@@ -855,102 +797,30 @@ theorem ResonantSystemInput.exists_coverFundamental_principalLog_growth
   apply (hgrowth t hat s hs).trans_eq
   rw [exp_integer_log_norm_sub q hq0 N a]
   simp only [C', mul_div_assoc]
-/-- Matrix exponentials along a nonnegative real ray satisfy the same native Gronwall estimate as
-any constant-coefficient matrix ODE. -/
-theorem norm_matrixExp_real_smul_le_gronwall
-    (B : Matrix (Fin d) (Fin d) ℂ) {t : ℝ} (ht : 0 ≤ t) :
-    ‖NormedSpace.exp ((t : ℂ) • B)‖ ≤
-      gronwallBound ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ ‖B‖ 0 t := by
-  let f : ℝ → Matrix (Fin d) (Fin d) ℂ := fun u =>
-    NormedSpace.exp ((u : ℂ) • B)
-  let f' : ℝ → Matrix (Fin d) (Fin d) ℂ := fun u => f u * B
-  have hbound := norm_le_gronwallBound_of_norm_deriv_right_le
-      (f := f) (f' := f') (δ := ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖)
-      (K := ‖B‖) (ε := 0) (a := 0) (b := t) (by
-        intro u _hu
-        have hcomplex := hasDerivAt_exp_smul_const B (u : ℂ)
-        exact ((hcomplex.hasFDerivAt.restrictScalars ℝ).comp u
-          Complex.ofRealCLM.hasFDerivAt).continuousAt.continuousWithinAt) (by
-        intro u _hu
-        have hcomplex := hasDerivAt_exp_smul_const B (u : ℂ)
-        have hreal := ((hcomplex.hasFDerivAt.restrictScalars ℝ).comp u
-          Complex.ofRealCLM.hasFDerivAt).hasDerivAt.hasDerivWithinAt (s := Set.Ici u)
-        convert hreal using 1
-        all_goals simp only [f, f', Function.comp_def, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.coe_restrictScalars', Complex.ofRealCLM_apply,
-          Complex.ofReal_one, ContinuousLinearMap.toSpanSingleton_apply, one_smul]
-        all_goals rfl) (by
-        simp [f]) (by
-        intro u _hu
-        dsimp only [f']
-        simpa only [add_zero, mul_comm] using norm_mul_le (f u) B)
-      t ⟨ht, le_rfl⟩
-  simpa only [f, sub_zero] using hbound
-/-- The purely imaginary matrix-exponential factor is uniformly bounded over one principal-log
-period. -/
-theorem exists_norm_matrixExp_imag_bound (B : Matrix (Fin d) (Fin d) ℂ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ s ∈ Set.Icc (-Real.pi) Real.pi,
-      ‖NormedSpace.exp ((-(Complex.I * s)) • B)‖ ≤ C := by
-  have hcont : ContinuousOn
-      (fun s : ℝ => NormedSpace.exp ((-(Complex.I * s)) • B))
-      (Set.Icc (-Real.pi) Real.pi) := by
-    intro s _hs
-    have hinner : ContinuousWithinAt (fun u : ℝ => -(Complex.I * u))
-        (Set.Icc (-Real.pi) Real.pi) s := by fun_prop
-    have houter : ContinuousAt (fun z : ℂ => NormedSpace.exp (z • B))
-        (-(Complex.I * s)) :=
-      (hasFDerivAt_exp_smul_const ℂ B (-(Complex.I * s))).continuousAt
-    have hcomp := ContinuousAt.comp_continuousWithinAt
-      (f := fun u : ℝ => -(Complex.I * u))
-      (g := fun z : ℂ => NormedSpace.exp (z • B)) houter hinner
-    simpa only [Function.comp_def] using hcomp
-  obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image hcont.norm
-  refine ⟨max C 0, le_max_right _ _, fun s hs => ?_⟩
-  exact (hC ⟨s, hs, rfl⟩).trans (le_max_left _ _)
-/-- The matrix exponential evaluated on the negative principal logarithm has finite-order
-growth.  The real ray is controlled by Gronwall and the bounded imaginary factor by compactness. -/
+/-- A matrix exponential evaluated on the negative principal logarithm has finite-order growth.
+Use the norm bound for algebra exponentials and the principal logarithm's bounded argument. -/
 theorem exists_norm_matrixExp_neg_log_growth (B : Matrix (Fin d) (Fin d) ℂ) :
     ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < 1 →
       ‖NormedSpace.exp ((-Complex.log q) • B)‖ ≤ C / ‖q‖ ^ N := by
-  obtain ⟨C₁, hC₁, himag⟩ := exists_norm_matrixExp_imag_bound B
-  let N : ℕ := Nat.ceil ‖B‖
-  let C : ℝ := ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ * C₁
-  refine ⟨N, C, mul_nonneg (norm_nonneg _) hC₁, fun q hq hq1 => ?_⟩
-  let t : ℝ := -Real.log ‖q‖
-  let s : ℝ := (Complex.log q).im
-  have ht : 0 ≤ t := by
-    dsimp only [t]
-    linarith [Real.log_nonpos hq.le hq1.le]
-  have hs : s ∈ Set.Icc (-Real.pi) Real.pi :=
-    ⟨(Complex.neg_pi_lt_log_im q).le, Complex.log_im_le_pi q⟩
-  have hz : -Complex.log q = (t : ℂ) + (-(Complex.I * s)) := by
-    apply Complex.ext
-    · simp [t, Complex.log_re]
-    · simp [s]
-  have hcomm : Commute ((t : ℂ) • B) ((-(Complex.I * s)) • B) :=
-    ((Commute.refl B).smul_left (t : ℂ)).smul_right (-(Complex.I * s))
-  have hreal := norm_matrixExp_real_smul_le_gronwall B ht
-  have hN : ‖B‖ ≤ (N : ℝ) := by
-    exact Nat.le_ceil ‖B‖
-  rw [hz, add_smul, Matrix.exp_add_of_commute _ _ hcomm]
+  let N := Nat.ceil ‖B‖
+  refine ⟨N, Real.exp ((N : ℝ) * Real.pi), (Real.exp_pos _).le, fun q hq hq1 ↦ ?_⟩
+  have hunit : ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ ≤ 1 := by
+    rw [← Matrix.diagonal_one, Matrix.linfty_opNorm_diagonal]
+    simpa only [norm_one] using pi_norm_const_le (ι := Fin d) (1 : ℂ)
+  have hlog := Real.log_nonpos hq.le hq1.le
+  have hnorm : ‖-Complex.log q‖ ≤ -Real.log ‖q‖ + Real.pi := by
+    rw [norm_neg, ← abs_of_nonpos hlog]
+    exact Complex.norm_log_le_abs_log_norm_add_pi q
   calc
-    ‖NormedSpace.exp ((t : ℂ) • B) *
-        NormedSpace.exp ((-(Complex.I * s)) • B)‖ ≤
-        ‖NormedSpace.exp ((t : ℂ) • B)‖ *
-          ‖NormedSpace.exp ((-(Complex.I * s)) • B)‖ := norm_mul_le _ _
-    _ ≤ gronwallBound ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ ‖B‖ 0 t * C₁ :=
-      mul_le_mul hreal (himag s hs) (norm_nonneg _) (by
-        exact (gronwallBound_ε0 _ _ _).symm ▸
-          mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
-    _ = ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ * Real.exp (‖B‖ * t) * C₁ := by
-      rw [gronwallBound_ε0]
-    _ ≤ ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ * Real.exp ((N : ℝ) * t) * C₁ := by
-      gcongr
-    _ = C / ‖q‖ ^ N := by
-      dsimp only [C, t]
-      rw [Real.exp_natCast_mul, Real.exp_neg, Real.exp_log hq]
-      simp only [inv_pow, div_eq_mul_inv]
-      ring
+    ‖NormedSpace.exp ((-Complex.log q) • B)‖ ≤ Real.exp (‖B‖ * ‖-Complex.log q‖) :=
+      norm_exp_smul_le hunit B _
+    _ ≤ Real.exp ((N : ℝ) * (-Real.log ‖q‖ + Real.pi)) := by
+      apply Real.exp_le_exp.mpr
+      exact mul_le_mul (Nat.le_ceil ‖B‖) hnorm (norm_nonneg _) (Nat.cast_nonneg _)
+    _ = Real.exp ((N : ℝ) * Real.pi) / ‖q‖ ^ N := by
+      rw [mul_add, Real.exp_add, mul_neg, Real.exp_neg, Real.exp_natCast_mul,
+        Real.exp_log hq, div_eq_mul_inv, mul_comm]
+
 /-- The primary eigenvalue attached to every selected primary-basis column is nonzero. -/
 theorem CoverFundamental.rawDeckPrimaryEigenvalue_ne_zero
     (F : CoverFundamental R A) (j : Fin d) : F.rawDeckPrimaryEigenvalue j ≠ 0 := by

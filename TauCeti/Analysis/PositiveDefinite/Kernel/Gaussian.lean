@@ -78,6 +78,10 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
   values on the diagonal.
 * `TauCeti.gaussianKernel_comm`, `TauCeti.laplaceKernel_comm`, `TauCeti.imqKernel_comm`: the
   kernels are symmetric.
+* `TauCeti.gaussianKernel_lt_one`: for `σ ≠ 0` the Gaussian kernel is less than `1` off the
+  diagonal; `TauCeti.gaussianKernel_neg` and `TauCeti.gaussianKernel_zero`: it depends on `σ`
+  only through `σ²`, and is the constant kernel `1` at `σ = 0`;
+  `TauCeti.gaussianKernel_eq_one_iff`: it takes the value `1` only on the diagonal or for `σ = 0`.
 * `TauCeti.gaussianKernel_pos`, `TauCeti.gaussianKernel_le_one`, `TauCeti.laplaceKernel_pos`,
   `TauCeti.laplaceKernel_le_one`, `TauCeti.imqKernel_pos`: bounds on the values.
 * `TauCeti.continuous_gaussianKernel`, `TauCeti.continuous_laplaceKernel`,
@@ -135,6 +139,33 @@ theorem gaussianKernel_le_one (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
     gaussianKernel σ x y ≤ 1 := by
   rw [gaussianKernel_eq_exp_neg_mul, Real.exp_le_one_iff, neg_nonpos]
   positivity
+
+/-- For `σ ≠ 0`, the Gaussian kernel is strictly less than `1` off the diagonal. -/
+theorem gaussianKernel_lt_one {σ : ℝ} (hσ : σ ≠ 0) {x y : EuclideanSpace ℝ (Fin d)}
+    (hxy : x ≠ y) : gaussianKernel σ x y < 1 := by
+  rw [gaussianKernel_eq_exp_neg_mul, Real.exp_lt_one_iff, neg_neg_iff_pos]
+  have : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+  positivity
+
+/-- The Gaussian kernel depends on the bandwidth `σ` only through `σ²`. -/
+@[simp]
+theorem gaussianKernel_neg (σ : ℝ) : gaussianKernel (d := d) (-σ) = gaussianKernel σ := by
+  ext x y
+  rw [gaussianKernel_def, gaussianKernel_def, neg_sq]
+
+/-- At `σ = 0` the formula of the Gaussian kernel gives the constant kernel `1`, since division
+by `0` is `0`. -/
+@[simp]
+theorem gaussianKernel_zero : gaussianKernel (d := d) 0 = fun _ _ ↦ 1 := by
+  ext x y
+  simp [gaussianKernel_def]
+
+/-- The Gaussian kernel takes the value `1` exactly on the diagonal, or everywhere when
+`σ = 0`. -/
+@[simp]
+theorem gaussianKernel_eq_one_iff {σ : ℝ} {x y : EuclideanSpace ℝ (Fin d)} :
+    gaussianKernel σ x y = 1 ↔ σ = 0 ∨ x = y := by
+  simp [gaussianKernel_eq_exp_neg_mul, sub_eq_zero]
 
 /-- The Gaussian kernel is jointly continuous. -/
 theorem continuous_gaussianKernel (σ : ℝ) :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Data.Int.Sign
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
@@ -47,6 +48,7 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
 * `Complex.exp_add_exp_eq_neg_I_mul_cot_mul_sub`: with `e(t) = exp (2π i t)`,
   `e(w) + e(z) = -i cot (π (w - z)) (e(w) - e(z))` where `sin (π (w - z)) ≠ 0`.
+* `Real.measurable_cot`: the real cotangent is measurable.
 * `Real.norm_one_sub_I_mul_cot`, `Real.norm_one_add_I_mul_cot`: `‖1 ∓ i cot x‖ = |sin x|⁻¹`.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
@@ -146,6 +148,12 @@ theorem cot_pi_sub (x : ℝ) : cot (π - x) = -cot x := by
 @[simp]
 theorem cot_neg (x : ℝ) : cot (-x) = -cot x := by
   exact_mod_cast Complex.cot_neg (x : ℂ)
+
+/-- The real cotangent is measurable. -/
+@[fun_prop]
+theorem measurable_cot : Measurable cot := by
+  simp_rw [funext cot_eq_cos_div_sin]
+  fun_prop
 
 /-- The squared cosecant is one plus the squared cotangent away from the poles. -/
 theorem inv_sin_sq_eq_one_add_cot_sq {x : ℝ} (hx : sin x ≠ 0) :

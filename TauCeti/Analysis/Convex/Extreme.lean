@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 import Mathlib.Analysis.Convex.Join
+import Mathlib.Analysis.Convex.Strict.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
@@ -21,15 +22,18 @@ reflect extreme subsets (`LinearMap.isExtreme_image_iff`, and
 ambient set) and commute with taking extreme points (`LinearMap.image_extremePoints`). If an extreme
 subset meets a closed segment between two points of the ambient set, it contains at least one
 endpoint (`IsExtreme.mem_or_mem_of_mem_segment`), so an extreme point on a segment is one of its
-ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of an extreme subset `B` in
+ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of a set is not extreme
+exactly when it lies in the open segment between two distinct points of the set
+(`TauCeti.notMem_extremePoints_iff`). A point of an extreme subset `B` in
 the convex hull of `s` lies in the convex hull of `s ∩ B` whenever `convexHull 𝕜 s ⊆ A`
 (`IsExtreme.convexHull_inter_subset`); this is how a triangulation of a convex set restricts to
 each of its faces. These results require no ring or group structure, so they apply in particular
 to measures with scalars in `ℝ≥0∞`.
 
 Over a strictly ordered semiring, the maximizers of a linear functional on a set form an extreme
-subset (`LinearMap.isExtreme_setOf_eq_of_le`), a point of `A` that strictly maximizes a linear
-functional on `A` is an extreme point of `convexHull 𝕜 A`
+subset (`LinearMap.isExtreme_setOf_eq_of_le`), the maximizers on `convexHull 𝕜 A` are the convex
+hull of the maximizers on `A` (`LinearMap.setOf_mem_convexHull_eq_of_le`), a point of `A` that
+strictly maximizes a linear functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
 families supported in `s` form an extreme subset of all nonnegative finitely supported weight
 families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Over a strictly ordered ring, every
@@ -56,10 +60,17 @@ linearly ordered semifield this decomposition is unique
 `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
 (`TauCeti.existsUnique_add_of_mem_extremePoints`).
 
+The extreme rays `A.extremeRays 𝕜` of a set `A` are the closed half-lines that are extreme subsets
+of `A`. Over a linearly ordered ring, each of them starts at an extreme point of `A`
+(`Set.exists_mem_extremePoints_of_mem_extremeRays`).
+
 Over a linearly ordered field, a point `x` outside the convex hull of `T` is an extreme point of
 the convex hull of `insert x T` (`TauCeti.mem_extremePoints_convexHull_insert`), and the convex hull
 of a finite set is the convex hull of its extreme points
 (`Set.Finite.convexHull_extremePoints_convexHull`).
+
+A `0`-`1` point of a set of real functions contained in the unit cube is an extreme point of that
+set (`TauCeti.indicator_one_mem_extremePoints`). No finiteness of the index type is needed.
 -/
 
 public section
@@ -129,6 +140,22 @@ theorem IsExtreme.convexHull_inter_subset {A B : Set E} (hAB : IsExtreme 𝕜 A 
       · exact Or.inl ⟨subset_convexHull 𝕜 _ hx, hxB⟩) hconv
   rintro x ⟨hx, hxB⟩
   exact (hHull hx).resolve_left fun h ↦ h.2 hxB
+
+/-- A point of `A` fails to be an extreme point of `A` if and only if it lies in the open segment
+between two distinct points of `A`. -/
+theorem TauCeti.notMem_extremePoints_iff {A : Set E} {x : E} (hx : x ∈ A) :
+    x ∉ A.extremePoints 𝕜 ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ x ∈ openSegment 𝕜 a b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simp only [mem_extremePoints_iff_left, hx, true_and, not_forall] at h
+    obtain ⟨a, ha, b, hb, hxab, hax⟩ := h
+    refine ⟨a, ha, b, hb, ?_, hxab⟩
+    rintro rfl
+    obtain ⟨s, t, -, -, hst, rfl⟩ := hxab
+    rw [← add_smul, hst, one_smul] at hax
+    exact hax rfl
+  · rintro ⟨a, ha, b, hb, hab, hxab⟩ h
+    obtain ⟨rfl, h'⟩ := (mem_extremePoints.1 h).2 a ha b hb hxab
+    exact hab h'.symm
 
 section LinearMap
 
@@ -227,26 +254,34 @@ theorem LinearMap.isExtreme_setOf_eq_of_le {A : Set E} (f : E →ₗ[𝕜] 𝕜)
     _ = c := by rw [hab, one_mul]
   exact hlt'.ne (by simpa only [map_add, map_smul, smul_eq_mul, hz.2] using congrArg f hmix)
 
+/-- If a linear functional is at most `c` on `A`, then the points of the convex hull of `A` at which
+it equals `c` are the convex combinations of the points of `A` at which it equals `c`. -/
+theorem LinearMap.setOf_mem_convexHull_eq_of_le {A : Set E} (f : E →ₗ[𝕜] 𝕜) {c : 𝕜}
+    (hf : ∀ x ∈ A, f x ≤ c) :
+    {x ∈ convexHull 𝕜 A | f x = c} = convexHull 𝕜 {x ∈ A | f x = c} := by
+  have hle : ∀ x ∈ convexHull 𝕜 A, f x ≤ c := fun x hx ↦
+    convexHull_min (t := f ⁻¹' Iic c) hf ((convex_Iic c).linear_preimage f) hx
+  refine Subset.antisymm (fun x hx ↦ ?_) (convexHull_min
+    (fun x hx ↦ ⟨subset_convexHull 𝕜 A hx.1, hx.2⟩)
+    ((convex_convexHull 𝕜 A).inter ((convex_singleton c).linear_preimage f)))
+  have hsub : A ∩ {y ∈ convexHull 𝕜 A | f y = c} ⊆ {y ∈ A | f y = c} := fun y hy ↦ ⟨hy.1, hy.2.2⟩
+  exact convexHull_mono hsub
+    ((f.isExtreme_setOf_eq_of_le hle).convexHull_inter_subset Subset.rfl ⟨hx.1, hx⟩)
+
 /-- A point of `A` at which a linear functional takes a strict maximum on `A` is an extreme point
 of `convexHull 𝕜 A`, without any topological or finite-dimensional assumption. -/
 theorem TauCeti.mem_extremePoints_convexHull_of_strict_max {A : Set E} {p : E} (hp : p ∈ A)
     (f : E →ₗ[𝕜] 𝕜) (hf : ∀ q ∈ A, q ≠ p → f q < f p) :
     p ∈ (convexHull 𝕜 A).extremePoints 𝕜 := by
-  have hle : ∀ q ∈ convexHull 𝕜 A, f q ≤ f p :=
-    convexHull_min
-      (fun q hq ↦ (eq_or_ne q p).elim (fun h ↦ (congrArg f h).le) fun h ↦ (hf q hq h).le)
-      ((convex_Iic (f p)).linear_preimage f)
-  have hext : IsExtreme 𝕜 (convexHull 𝕜 A) {q ∈ convexHull 𝕜 A | f q = f p} :=
-    f.isExtreme_setOf_eq_of_le hle
+  have hle : ∀ q ∈ A, f q ≤ f p := fun q hq ↦
+    (eq_or_ne q p).elim (fun h ↦ (congrArg f h).le) fun h ↦ (hf q hq h).le
+  have hmax : {q ∈ A | f q = f p} = {p} :=
+    Subset.antisymm (fun q hq ↦ by_contra fun hne ↦ (hf q hq.1 hne).ne hq.2)
+      (singleton_subset_iff.2 ⟨hp, rfl⟩)
   have hsub : {q ∈ convexHull 𝕜 A | f q = f p} = {p} := by
-    refine Subset.antisymm ?_ (singleton_subset_iff.2 ⟨subset_convexHull 𝕜 A hp, rfl⟩)
-    calc {q ∈ convexHull 𝕜 A | f q = f p}
-      _ = convexHull 𝕜 A ∩ {q ∈ convexHull 𝕜 A | f q = f p} := by ext; simp
-      _ ⊆ convexHull 𝕜 (A ∩ {q ∈ convexHull 𝕜 A | f q = f p}) :=
-          hext.convexHull_inter_subset Subset.rfl
-      _ ⊆ convexHull 𝕜 {p} := convexHull_mono fun q ⟨hqA, _, hfq⟩ ↦
-          by_contra fun hne ↦ (hf q hqA hne).ne hfq
-      _ = {p} := (convex_singleton p).convexHull_eq
+    rw [f.setOf_mem_convexHull_eq_of_le hle, hmax, convexHull_singleton]
+  have hext := f.isExtreme_setOf_eq_of_le (A := convexHull 𝕜 A) (c := f p) fun q hq ↦
+    convexHull_min (t := f ⁻¹' Iic (f p)) hle ((convex_Iic (f p)).linear_preimage f) hq
   exact isExtreme_singleton.1 (hsub ▸ hext)
 
 /-- Nonnegative finitely supported weight families supported in `s` form an extreme subset of all
@@ -512,3 +547,84 @@ theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme 𝕜 P F) (hne : F �
     fun hi => hne (hF.eq_of_mem_intrinsicInterior hx hi)⟩
 
 end IntrinsicInterior
+
+section UnitCube
+
+/-- A `0`-`1` point of a set contained in the unit cube is an extreme point of that set. -/
+theorem TauCeti.indicator_one_mem_extremePoints {ι : Type*} {S : Set (ι → ℝ)} (hS : S ⊆ Icc 0 1)
+    {s : Set ι} (hs : s.indicator 1 ∈ S) : s.indicator 1 ∈ extremePoints ℝ S := by
+  classical
+  refine inter_extremePoints_subset_extremePoints_of_subset hS ⟨hs, ?_⟩
+  rw [← pi_univ_Icc, extremePoints_pi]
+  intro i _
+  by_cases hi : i ∈ s <;> simp [hi]
+
+end UnitCube
+
+/-! ### Extreme rays -/
+
+section ExtremeRay
+
+section Module
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  {A B R : Set E}
+
+variable (𝕜) in
+/-- The extreme rays of a set `A`: the closed half-lines `{p + t • v | 0 ≤ t}`, with `v ≠ 0`, that
+are extreme subsets of `A`. -/
+def Set.extremeRays (A : Set E) : Set (Set E) :=
+  {R | IsExtreme 𝕜 A R ∧ ∃ p v : E, v ≠ 0 ∧ R = (fun t : 𝕜 ↦ p + t • v) '' Ici 0}
+
+/-- A set is an extreme ray of `A` if and only if it is an extreme subset of `A` and a closed
+half-line. -/
+theorem Set.mem_extremeRays : R ∈ A.extremeRays 𝕜 ↔
+    IsExtreme 𝕜 A R ∧ ∃ p v : E, v ≠ 0 ∧ R = (fun t : 𝕜 ↦ p + t • v) '' Ici 0 := (Iff.rfl)
+
+/-- The extreme rays of an extreme subset of `A` are extreme rays of `A`. -/
+theorem IsExtreme.extremeRays_subset_extremeRays (hAB : IsExtreme 𝕜 A B) :
+    B.extremeRays 𝕜 ⊆ A.extremeRays 𝕜 :=
+  fun _ hR ↦ ⟨hAB.trans hR.1, hR.2⟩
+
+/-- The extreme rays of a set lie in the set. -/
+theorem Set.sUnion_extremeRays_subset : ⋃₀ A.extremeRays 𝕜 ⊆ A :=
+  sUnion_subset fun _ hR ↦ hR.1.subset
+
+/-- The empty set has no extreme rays. -/
+@[simp]
+theorem Set.extremeRays_empty : (∅ : Set E).extremeRays 𝕜 = ∅ := by
+  refine eq_empty_of_forall_notMem fun R ⟨hR, p, v, _, h⟩ ↦ ?_
+  exact hR.subset (h ▸ mem_image_of_mem _ self_mem_Ici : p + (0 : 𝕜) • v ∈ R)
+
+end Module
+
+section Ring
+
+variable {𝕜 E : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] [Module.IsTorsionFree 𝕜 E] {A R : Set E}
+
+/-- The endpoint of a closed half-line is an extreme point of it. -/
+theorem TauCeti.mem_extremePoints_image_add_smul_Ici {p v : E} (hv : v ≠ 0) :
+    p ∈ ((fun t : 𝕜 ↦ p + t • v) '' Ici 0).extremePoints 𝕜 := by
+  refine mem_extremePoints_iff_left.2 ⟨⟨0, self_mem_Ici, by simp⟩, ?_⟩
+  rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩ ⟨a, b, ha, hb, hab, h⟩
+  have h0 : (a * s + b * t) • v = 0 := by
+    have hsum : a • (p + s • v) + b • (p + t • v) = (a + b) • p + (a * s + b * t) • v := by
+      simp only [smul_add, add_smul, mul_smul]
+      abel
+    simpa [hab] using hsum.symm.trans h
+  have hst := (smul_eq_zero.1 h0).resolve_right hv
+  have has : a * s = 0 :=
+    ((add_eq_zero_iff_of_nonneg_left (mul_nonneg ha.le hs) (mul_nonneg hb.le ht)).1 hst).1
+  simp [(mul_eq_zero.1 has).resolve_left ha.ne']
+
+/-- An extreme ray of `A` starts at an extreme point of `A`. -/
+theorem Set.exists_mem_extremePoints_of_mem_extremeRays (hR : R ∈ A.extremeRays 𝕜) :
+    ∃ p ∈ A.extremePoints 𝕜, ∃ v ≠ 0, R = (fun t : 𝕜 ↦ p + t • v) '' Ici 0 := by
+  obtain ⟨hAR, p, v, hv, rfl⟩ := hR
+  exact ⟨p, hAR.extremePoints_subset_extremePoints
+    (TauCeti.mem_extremePoints_image_add_smul_Ici hv), v, hv, rfl⟩
+
+end Ring
+
+end ExtremeRay

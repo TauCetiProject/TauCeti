@@ -25,7 +25,8 @@ three rank-two bundles over `T`.
   the given family to intermediate flags over its associated section.
 * For a finite locally free sheaf `E` of constant rank along the family,
   `E.flagFamilyGapBundle` is the successive quotient on `T`. Its rank is the
-  corank of `U` minus that of `V` by `rank_flagFamilyGapBundle`. The isomorphism
+  corank of `U` minus that of `V` by `rank_flagFamilyGapBundle`. It is the last term of
+  the exact sequence `E.flagFamilyGapShortComplex`. The isomorphism
   `E.flagFamilyGapIso` identifies refinements in one gap with flags of this bundle.
   The inverse inserts the selected steps in the pullback bundle and maps the
   resulting flag back to the original bundle. For both comparisons, projecting
@@ -181,6 +182,19 @@ abbrev flagFamilyGapBundle (t : Fin (m + 1)) : FiniteLocallyFreeSheaf T :=
     (E.flagFamilyGapBundle F hE hp hb t).rank x =
       Fin.cons (α := fun _ ↦ ℕ) N p t - Fin.snoc (α := fun _ ↦ ℕ) p 0 t := by
   simp only [flagFamilyGapBundle, flagGapBundle, Scheme.Modules.rank_flagIntervalBundle]
+
+/-- The sequence `U ⟶ V ⟶ V / U` on `T` for the kernels on either side of gap `t` of the family
+`F`. Its last term is `E.flagFamilyGapBundle F hE hp hb t`. -/
+abbrev flagFamilyGapShortComplex (t : Fin (m + 1)) : ShortComplex T.Modules :=
+  let g := F ≫ E.obj.flagBundleToBase p
+  let G := pullbackFixedRank g E hE
+  G.obj.flagGapShortComplex (FixedRank.rank_apply G) (g.flagBundleSection F rfl)
+    (g.flagBundleSection_toBase F rfl) hp hb t
+
+/-- The sequence `0 ⟶ U ⟶ V ⟶ V / U ⟶ 0` of a gap of the family is exact. -/
+theorem shortExact_flagFamilyGapShortComplex (t : Fin (m + 1)) :
+    (E.flagFamilyGapShortComplex F hE hp hb t).ShortExact :=
+  shortExact_flagGapShortComplex ..
 
 end Gap
 

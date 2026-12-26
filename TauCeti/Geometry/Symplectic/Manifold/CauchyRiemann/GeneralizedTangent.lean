@@ -204,7 +204,7 @@ theorem normalizedManifoldCauchyRiemannLinearization_commutes_on_generalizedTang
   refine (normalizedManifoldCauchyRiemannLinearization_apply f J _ x v).trans ?_
   refine Eq.trans ?_ (congrArg (J.toEndomorphism (f x))
     (normalizedManifoldCauchyRiemannLinearization_apply f J ξ x v)).symm
-  rw [hJσ.normalizedCauchyRiemannLinearization_eq,
+  rw [hJσ.normalizedCauchyRiemannLinearization_eq .rfl,
     normalizedCauchyRiemannLinearization_commutes_on_tangent haΩ hg hJ hσ hcr htan v, hfx,
     SmoothAlmostComplexStructure.inChart_extChartAt_self]
   -- The two sides differ only by the local abbreviations `φ`, `g` and `σ`.

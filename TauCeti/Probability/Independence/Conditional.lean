@@ -18,6 +18,7 @@ import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Kernel.CondDistrib
 
@@ -776,10 +777,7 @@ theorem condIndepFun_iff_measure_fibers
       · rw [Measure.map_apply hj (.singleton _), Set.preimage_singleton_eq_empty.mpr ht,
           measure_empty]
         exact zero_le
-    rw [Measure.le_iff]
-    intro s hs
-    rw [← (μ.map j).tsum_indicator_apply_singleton s hs, ← ν.tsum_indicator_apply_singleton s hs]
-    exact tsum_le_tsum (fun t => Set.indicator_le_indicator (hle t))
+    exact Measure.le_iff_singleton.2 hle
   · simp [ν, Measure.compProd_apply_univ, Measure.map_apply_of_aemeasurable,
       hj.aemeasurable, hk.aemeasurable]
 

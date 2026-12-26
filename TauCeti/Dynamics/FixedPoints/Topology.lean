@@ -10,16 +10,18 @@ public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Order.Iterate
 
 /-!
-# Nondecreasing orbits on a closed interval
+# Monotone orbits on a closed interval
 
 A self-map of a closed interval `[a, b]` of a conditionally complete linear order which moves no
 point down has nondecreasing orbits (`Set.MapsTo.monotone_iterate_of_le_map`), and each orbit
 converges to its supremum. When the map is continuous on `[a, b]`, that limit is a fixed point,
 so if `b` is the only fixed point in `[a, b]`, every orbit starting in `[a, b]` converges to `b`.
-If `a` is fixed as well, the same holds for orbits starting in `(a, b]`.
+If `a` is fixed as well, the same holds for orbits starting in `(a, b]`. Dually, a self-map of
+`[a, b]` which moves no point up has nonincreasing orbits, and if it is continuous on `[a, b]`
+and `a` is its only fixed point there, every orbit starting in `[a, b]` converges to `a`.
 
-This is the usual way to prove convergence of a scalar iteration from below, such as the
-Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`.
+This is the usual way to prove convergence of a scalar iteration from below or from above, such
+as the Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`, which converge from below.
 
 ## Main statements
 
@@ -28,6 +30,8 @@ Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`.
   every point of `[a, b]` converges to `b`.
 * `Set.MapsTo.tendsto_iterate_of_le_map_of_mem_Ioc`: the same conclusion for orbits starting in
   `(a, b]`, when `b` is only assumed to be the only fixed point in `(a, b]`.
+* `Set.MapsTo.tendsto_iterate_of_map_le`: the dual statement for maps moving no point up, whose
+  orbits converge to the left endpoint `a`.
 -/
 
 public section
@@ -67,5 +71,17 @@ theorem tendsto_iterate_of_le_map_of_mem_Ioc (hf : MapsTo f (Icc a b) (Icc a b))
   refine tendsto_iterate_of_le_map (a := x) (fun y hy ↦ ?_) (fun y hy ↦ hle y (hsub hy))
     (hcont.mono hsub) (fun y hy ↦ hfix y ⟨hx.1.trans_le hy.1, hy.2⟩) ⟨le_rfl, hx.2⟩
   exact ⟨hy.1.trans (hle y (hsub hy)), (hf (hsub hy)).2⟩
+
+/-- If `f` maps the closed interval `[a, b]` to itself, moves no point of it up, is continuous
+on it, and has `a` as its only fixed point there, then the orbit of every point of `[a, b]`
+converges to `a`. This is `Set.MapsTo.tendsto_iterate_of_le_map` in the order dual. -/
+theorem tendsto_iterate_of_map_le (hf : MapsTo f (Icc a b) (Icc a b))
+    (hle : ∀ y ∈ Icc a b, f y ≤ y) (hcont : ContinuousOn f (Icc a b))
+    (hfix : ∀ y ∈ Icc a b, f y = y → y = a) (hx : x ∈ Icc a b) :
+    Tendsto (fun n ↦ f^[n] x) atTop (𝓝 a) :=
+  -- In `αᵒᵈ` the interval `[toDual b, toDual a]` is `[a, b]` with its two bounds swapped.
+  tendsto_iterate_of_le_map (α := αᵒᵈ) (a := OrderDual.toDual b) (b := OrderDual.toDual a)
+    (fun _ hy ↦ ⟨(hf ⟨hy.2, hy.1⟩).2, (hf ⟨hy.2, hy.1⟩).1⟩) (fun y hy ↦ hle y ⟨hy.2, hy.1⟩)
+    (hcont.mono fun _ hy ↦ ⟨hy.2, hy.1⟩) (fun y hy ↦ hfix y ⟨hy.2, hy.1⟩) ⟨hx.2, hx.1⟩
 
 end Set.MapsTo

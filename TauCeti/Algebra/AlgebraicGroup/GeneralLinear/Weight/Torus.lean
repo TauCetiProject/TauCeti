@@ -49,6 +49,8 @@ No faithfulness is asserted: an arbitrary weight family may have a common kernel
   represented weight torus.
 * `TauCeti.GeneralLinear.weightTorusCoordinateMap_surjective`: spanning weights make the
   coordinate morphism surjective.
+* `TauCeti.GeneralLinear.weightTorusCoordinateMap_apply_of_isEmpty`: a weight torus of rank zero is
+  trivial, so its coordinate morphism is the counit.
 * `TauCeti.GeneralLinear.map_genericMatrix_weightTorusCoordinateMap`: the generic matrix
   restricts along the weight torus to the diagonal matrix of the prescribed weight characters.
 * `TauCeti.GeneralLinear.weightTorusCoordinateBialgHom`: its direct diagonal-representation form,
@@ -214,12 +216,7 @@ theorem corestrict_standardComodule_weightTorusCoordinateBialgHom_eq_ofWeights [
   rw [Comodule.ofWeights_coact_basis, Pi.basisFun_apply,
     Comodule.corestrict_coact_apply, standardComodule_coact,
     standardCoact_apply_basisFun, map_sum]
-  have hlinear :
-      (weightTorusCoordinateBialgHom (S := S) wt).toCoalgHom.toLinearMap =
-        (weightTorusCoordinateBialgHom (S := S) wt).toAlgHom.toLinearMap :=
-    (_root_.BialgHom.toAlgHom_toLinearMap
-      (weightTorusCoordinateBialgHom (S := S) wt)).symm
-  rw [hlinear]
+  rw [_root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
   simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq,
     AlgHom.toLinearMap_apply]
   calc
@@ -327,6 +324,20 @@ theorem weightTorusCoordinateMap_apply [Finite κ] (wt : Fin N → κ → ℤ)
         ((diagonalTorusCoordinateMap (R := R) (N := N)).hom x) := by
   rw [weightTorusCoordinateMap]
   rfl
+
+/-- **A weight torus of rank zero is trivial**: its coordinate map is the counit of `O(GL_N)`
+followed by the structure map of the coordinate algebra of the trivial group. -/
+theorem weightTorusCoordinateMap_apply_of_isEmpty [IsEmpty κ] (wt : Fin N → κ → ℤ)
+    (x : coordinateHopfAlgebra R N) :
+    (weightTorusCoordinateMap (R := R) wt).hom x =
+      algebraMap R (MonoidAlgebra R (Multiplicative (κ →₀ ℤ))) (Coalgebra.counit (R := R) x) := by
+  have hcounit (y : MonoidAlgebra R (Multiplicative (κ →₀ ℤ))) :
+      y = algebraMap R _ (Coalgebra.counit (R := R) y) := by
+    obtain ⟨c, rfl⟩ := (MonoidAlgebra.uniqueRingEquiv _).symm.surjective y
+    rw [MonoidAlgebra.uniqueRingEquiv_symm_apply, MonoidAlgebra.counit_single]
+    simp
+  exact (hcounit _).trans (congrArg _
+    (CoalgHomClass.counit_comp_apply (weightTorusCoordinateMap (R := R) wt).hom x))
 
 /-- A generic matrix entry restricts along the weight torus to the prescribed character on the
 diagonal, and to zero off the diagonal. -/

@@ -23,7 +23,7 @@ with `1/r + 1/(r + 1) + ⋯ + 1/(n - 1) ≤ 1`. This file defines that threshold
 which it appears in the increments of the winning probabilities of threshold rules. It proves the
 characterisation of the threshold through the tail sum and its asymptotics: the threshold lies
 between `n / e` and `(n - 1) / e + 2`, so the optimal fraction of candidates to pass over tends to
-`1 / e`.
+`1 / e`. For zero or one candidate the threshold is `1`.
 
 The tail sum is the harmonic difference `H_{n-1} - H_{r-1}`, and the bounds come from the
 logarithmic bounds on harmonic differences: the tail at the threshold is at most `1` and at least
@@ -36,6 +36,7 @@ logarithmic bounds on harmonic differences: the tail at the threshold is at most
 
 ## Main results
 
+* `TauCeti.secretaryThreshold_zero` and `TauCeti.secretaryThreshold_one` give the boundary values.
 * `TauCeti.secretaryThreshold_le_iff`, `TauCeti.lt_secretaryThreshold_iff`: for `r ≥ 1`, the
   threshold is at most `r` exactly when the tail sum from `r` is at most `1`.
 * `TauCeti.exp_neg_one_mul_le_secretaryThreshold`: `n / e ≤ secretaryThreshold n`.
@@ -111,6 +112,11 @@ theorem secretaryThreshold_zero : secretaryThreshold 0 = 1 :=
 /-- For `n ≥ 1` candidates, the optimal threshold is at most `n`. -/
 theorem secretaryThreshold_le (hn : n ≠ 0) : secretaryThreshold n ≤ n :=
   (secretaryThreshold_le_iff (Nat.one_le_iff_ne_zero.2 hn)).2 (by simp)
+
+/-- With one candidate the only admissible threshold is one. -/
+@[simp]
+theorem secretaryThreshold_one : secretaryThreshold 1 = 1 :=
+  (secretaryThreshold_le one_ne_zero).antisymm (one_le_secretaryThreshold 1)
 
 /-- The optimal threshold is at least `n / e`. -/
 theorem exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
