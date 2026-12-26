@@ -90,4 +90,17 @@ theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveO
     p.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens (k := k))
   exact ⟨U, V, hU, hV, hU.inf hV, hUV⟩
 
+/-- An affine base change of a smooth proper connected curve admits a cover by two affine
+opens with affine intersection. -/
+theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_smooth
+    {C X T : Scheme.{u}} [C.Over (Spec (.of k))] [IsProper (C ↘ Spec (.of k))]
+    [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))] [ConnectedSpace C] [IsAffine T]
+    {p : X ⟶ C} {q : X ⟶ T} {g : T ⟶ Spec (.of k)}
+    (hX : IsPullback p q (C ↘ Spec (.of k)) g) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ IsAffineOpen (U ⊓ V) ∧ U ⊔ V = ⊤ := by
+  have := IsCurveOver.of_smooth_of_connected k C
+  have := SmoothOfRelativeDimension.smooth 1 (C ↘ Spec (.of k))
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := C)
+  exact hX.exists_two_affine_opens_inf_of_isCurveOver
+
 end AlgebraicGeometry.Scheme

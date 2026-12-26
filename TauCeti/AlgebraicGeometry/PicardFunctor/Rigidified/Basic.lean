@@ -76,6 +76,39 @@ section Functor
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) (x₀ : S ⟶ X) (hx₀ : x₀ ≫ f = 𝟙 S)
 
+/-- Successive pullbacks of a rigidified line bundle along parameter maps agree with
+pullback along their composite. -/
+def rigidifiedParameterPullbackCompIso {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
+    (P : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ V)) :
+    RigidifiedIso ((P.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ b)).pullback
+      (baseChangeSection_comp_pullback_map f x₀ hx₀ a))
+      (P.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ (a ≫ b))) := by
+  have hcomp : ((Over.pullback f).map (a ≫ b)).left =
+      ((Over.pullback f).map a).left ≫ ((Over.pullback f).map b).left :=
+    (Over.pullback f ⋙ Over.forget X).map_comp a b
+  have h := baseChangeSection_comp_pullback_map f x₀ hx₀ (a ≫ b)
+  have hh : baseChangeSection f x₀ hx₀ T ≫
+      (((Over.pullback f).map a).left ≫ ((Over.pullback f).map b).left) =
+      (a.left ≫ b.left) ≫ baseChangeSection f x₀ hx₀ V := by
+    rw [← hcomp]
+    exact h
+  exact (RigidifiedIso.pullbackComp (baseChangeSection_comp_pullback_map f x₀ hx₀ b)
+    (baseChangeSection_comp_pullback_map f x₀ hx₀ a) hh P).trans
+    (RigidifiedIso.pullbackCongr hcomp.symm hh h P)
+
+/-- The underlying module isomorphism of rigidified parameter pullback composition. -/
+@[simp]
+theorem rigidifiedParameterPullbackCompIso_iso {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
+    (P : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ V)) :
+    (rigidifiedParameterPullbackCompIso f x₀ hx₀ a b P).iso =
+      (Scheme.Modules.pullbackComp ((Over.pullback f).map a).left
+        ((Over.pullback f).map b).left).app P.lineBundle.obj ≪≫
+      (Scheme.Modules.pullbackCongr ((Over.pullback f ⋙ Over.forget X).map_comp a b).symm).app
+        P.lineBundle.obj := by
+  rw [rigidifiedParameterPullbackCompIso, RigidifiedIso.trans_iso,
+    RigidifiedIso.pullbackComp_iso, RigidifiedIso.pullbackCongr_iso]
+  rfl
+
 /-- The **rigidified Picard functor** of a morphism `f : X ⟶ S` with a section `x₀`: it sends a
 scheme `T` over `S` to the commutative group, under tensor product, of isomorphism classes of line
 bundles on `X_T = T ×_S X` rigidified along the base-changed section `x₀_T`, and a morphism over `S`

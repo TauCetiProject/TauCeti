@@ -42,6 +42,8 @@ it exists.
   functions suffices.
 * `hasTrivialRigidifiedAutomorphisms_of_universallyClosed`: the rigidity hypothesis for a
   universally closed, quasi-separated integral scheme over a field with a rational point.
+* `hasTrivialRigidifiedAutomorphisms_of_geometricallyIntegral`: the rigidity hypothesis for a
+  pointed proper geometrically integral scheme over a field.
 * `hasTrivialRigidifiedAutomorphisms_iff_surjective_unitsMap_appTop`: the rigidity hypothesis means
   that the global units of every base change `X_T` come from `T`.
 * `HasTrivialRigidifiedAutomorphisms.of_isPullback`: the rigidity hypothesis is stable under base
@@ -131,6 +133,15 @@ theorem hasTrivialRigidifiedAutomorphisms_of_universallyClosed {K : Type u} [Fie
     HasTrivialRigidifiedAutomorphisms g t ht :=
   (hasTrivialRigidifiedAutomorphisms_iff g t ht).mpr
     (fun T P ↦ P.autSubgroup_eq_bot_of_universallyClosed g t ht T)
+
+/-- A pointed proper geometrically integral scheme over a field has trivial
+rigidified automorphisms after any parameter base change. -/
+theorem hasTrivialRigidifiedAutomorphisms_of_geometricallyIntegral {k : Type u} [Field k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [IsProper f] [GeometricallyIntegral f]
+    (s : Spec (.of k) ⟶ X) (hs : s ≫ f = 𝟙 _) :
+    HasTrivialRigidifiedAutomorphisms f s hs := by
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
+  exact hasTrivialRigidifiedAutomorphisms_of_universallyClosed f s hs
 
 /-- Trivial rigidified automorphisms mean that, on every base change, the global units of
 `T ×_S X` come from `T`. In particular, the property does not depend on the section. -/

@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -76,6 +77,20 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
 namespace IdealSheafData
+
+/-- A point belongs to the support of an ideal sheaf exactly when its residue-field
+morphism factors through the closed subscheme of the ideal sheaf. -/
+theorem mem_support_iff_le_ker_fromSpecResidueField (I : X.IdealSheafData) (x : X) :
+    x ∈ I.support ↔ I ≤ (X.fromSpecResidueField x).ker := by
+  constructor
+  · intro hx
+    rw [← I.ker_subschemeι]
+    apply I.subschemeι.ker_le_ker_of_range_subset
+    rw [I.range_subschemeι, X.range_fromSpecResidueField, Set.singleton_subset_iff]
+    exact hx
+  · intro hx
+    have h := (X.fromSpecResidueField x).range_subset_ker_support.trans (support_antitone hx)
+    rwa [X.range_fromSpecResidueField, Set.singleton_subset_iff] at h
 
 /-- An ideal sheaf is the unit ideal if its pullback to every residue field is the unit ideal. -/
 theorem eq_top_of_forall_comap_fromSpecResidueField_eq_top (I : X.IdealSheafData)

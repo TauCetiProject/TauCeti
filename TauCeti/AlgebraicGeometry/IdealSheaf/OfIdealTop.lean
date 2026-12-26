@@ -240,6 +240,27 @@ global-section isomorphism `R ≅ Γ(Spec R, ⊤)`. -/
 noncomputable abbrev ofIdealSpec {R : CommRingCat.{u}} (I : Ideal R) : (Spec R).IdealSheafData :=
   ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)
 
+/-- The ideal sheaf associated to an ideal on a spectrum vanishes exactly when the ideal does. -/
+@[simp high]
+theorem ofIdealSpec_eq_bot_iff {R : CommRingCat.{u}} (I : Ideal R) :
+    ofIdealSpec I = ⊥ ↔ I = ⊥ := by
+  rw [ofIdealSpec, ofIdealTop_eq_bot_iff, Ideal.map_eq_bot_iff_of_injective
+    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv).injective]
+
+/-- A prime lies in the support of the associated ideal sheaf exactly when it contains the ideal. -/
+@[simp]
+theorem mem_support_ofIdealSpec_iff {R : CommRingCat.{u}} (I : Ideal R) (p : PrimeSpectrum R) :
+    p ∈ (ofIdealSpec I).support ↔ I ≤ p.asIdeal := by
+  -- Use the affine zero locus on the underlying set of the support.
+  change p ∈ ((ofIdealSpec I).support : Set (Spec R)) ↔ _
+  rw [ofIdealSpec, coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
+    Ideal.comap_map_of_bijective _
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)]
+  -- The points of the spectrum are the prime ideals of the ring.
+  change p ∈ PrimeSpectrum.zeroLocus (I : Set R) ↔ _
+  rw [PrimeSpectrum.mem_zeroLocus]
+  rfl
+
 /-- Containment of ideal sheaves on a spectrum is containment of their defining ideals. -/
 @[simp]
 theorem ofIdealSpec_le_iff {R : CommRingCat.{u}} (I J : Ideal R) :
