@@ -109,7 +109,7 @@ end sliceModel
 namespace slice
 
 /-- The unique leg of a cone over a point, as an untyped edge. -/
-noncomputable def arrow (a : (slice (yonedaEquiv.symm x)) _⦋0⦌) : C _⦋1⦌ :=
+@[expose] noncomputable def arrow (a : (slice (yonedaEquiv.symm x)) _⦋0⦌) : C _⦋1⦌ :=
   (leg a (stdSimplex.obj₀Equiv.symm 0)).edge
 
 lemma arrow_eq (a : (slice (yonedaEquiv.symm x)) _⦋0⦌) :
