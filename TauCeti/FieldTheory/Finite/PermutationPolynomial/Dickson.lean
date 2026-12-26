@@ -11,13 +11,13 @@ public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.GroupTheory.Perm.Cycle.Type
-import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.FieldTheory.Finite.Galois.Group
 import TauCeti.FieldTheory.Finite.NormOne
+import TauCeti.FieldTheory.Quadratic
 import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
@@ -86,33 +86,16 @@ private theorem eq_or_mul_eq_of_pow_eq
   have hbc : b = c := hinj <| (algebraMap K L).injective <| by
     simp only [algebraMap_dickson_eval hu hb, algebraMap_dickson_eval hv hc, div_pow, huv]
   subst hbc
-  have h : (u - v) * (u * v - algebraMap K L a) = 0 := by
-    have h := hb.symm.trans hc
-    field_simp at h
-    linear_combination h
-  rcases mul_eq_zero.1 h with h | h
-  · exact .inl (sub_eq_zero.1 h)
-  · exact .inr (sub_eq_zero.1 h)
+  exact (TauCeti.add_div_eq_add_div_iff hv hu).1 (hb.symm.trans hc)
 
 /-- Over a finite field `K`, every `b ∈ K` is `β + a / β` for a nonzero `β` in a quadratic
 extension `L`: a root of `X ^ 2 - b X + a`. -/
 private theorem exists_add_div_eq [Finite K] (hL : finrank K L = 2) (ha : a ≠ 0)
     (b : K) : ∃ β : L, β ≠ 0 ∧ algebraMap K L b = β + algebraMap K L a / β := by
-  classical
-  have : FiniteDimensional K L := Module.finite_of_finrank_pos (by omega)
-  set f : K[X] := X ^ 2 - C b * X + C a with hf
-  have hdeg : f.natDegree = 2 := by rw [hf]; compute_degree!
-  have hf0 : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
-  have hsplit := splits_map_of_natDegree_le_two (L := L) hdeg.le (by rw [hL])
-  obtain ⟨β, hβ⟩ := hsplit.exists_eval_eq_zero (by
-    rw [degree_map, degree_eq_natDegree hf0, hdeg]; exact two_ne_zero)
-  have hβ' : β ^ 2 - algebraMap K L b * β + algebraMap K L a = 0 := by simpa [hf] using hβ
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    simp [ha] at hβ'
-  refine ⟨β, hβ0, ?_⟩
-  field_simp
-  linear_combination -hβ'
+  have : Algebra.IsQuadraticExtension K L := ⟨hL⟩
+  obtain ⟨β, hβ⟩ := TauCeti.exists_mul_self_eq_of_finite L b a
+  have ha' : algebraMap K L a ≠ 0 := by simpa using ha
+  exact ⟨β, (TauCeti.sq_sub_mul_add_eq_zero_iff ha').1 (by linear_combination hβ)⟩
 
 /-- If `k` is coprime to `|L| - 1` for a quadratic extension `L` of the finite field `K`, then
 `D_k(X, a)` is injective on `K`. -/
@@ -134,16 +117,14 @@ private theorem injective_dickson_eval_of_coprime [Finite K] (hL : finrank K L =
   have hbc' := congrArg (algebraMap K L) hbc
   simp only [algebraMap_dickson_eval hβ hb, algebraMap_dickson_eval hγ hc] at hbc'
   set a' := algebraMap K L a
-  -- Two pairs with the same sum and the same product agree up to order.
-  have h : (β ^ k - γ ^ k) * (β ^ k - (a' / γ) ^ k) = 0 := by
-    have hmul : β ^ k * (a' / β) ^ k = γ ^ k * (a' / γ) ^ k := by
-      rw [← mul_pow, ← mul_pow, mul_div_cancel₀ _ hβ, mul_div_cancel₀ _ hγ]
-    linear_combination β ^ k * hbc' - hmul
+  have ha' : a' ≠ 0 := by simpa [a'] using ha
+  rw [div_pow, div_pow] at hbc'
   apply (algebraMap K L).injective
   rw [hb, hc]
-  rcases mul_eq_zero.1 h with h | h
-  · rw [hpow (sub_eq_zero.1 h)]
-  · rw [hpow (sub_eq_zero.1 h), div_div_cancel₀ (by simpa [a'] using ha), add_comm]
+  rcases (TauCeti.add_div_eq_add_div_iff (pow_ne_zero k hγ) (pow_ne_zero k hβ)).1 hbc' with h | h
+  · rw [hpow h]
+  · rw [hpow (show β ^ k = (a' / γ) ^ k by rw [div_pow, eq_div_iff (pow_ne_zero k hγ), h]),
+      div_div_cancel₀ ha', add_comm]
 
 /-- Let `D_k(X, a)` be injective on `K`, and let `ζ ≠ 1` be a `k`-th root of unity in an extension
 `L`. Then at most two nonzero `y ∈ L` have both `y + a / y` and `ζ y + a / (ζ y)` in `K`: each of

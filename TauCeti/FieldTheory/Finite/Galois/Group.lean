@@ -29,8 +29,6 @@ Frobenius on the roots is `TauCeti.FiniteField.fullCycleType_eq_map_natDegree_no
 * `Polynomial.splits_map_iff_lcm_natDegree_dvd_finrank`: `f` splits in a finite extension `L` of
   `K` if and only if the least common multiple of the degrees of its irreducible factors divides
   `[L : K]`.
-* `Polynomial.splits_map_of_natDegree_le_two`: a polynomial of degree at most two splits in every
-  finite extension of `K` of even degree.
 * `Polynomial.finrank_eq_lcm_of_isSplittingField`: a splitting field of `f` has degree the least
   common multiple of the degrees of the irreducible factors of `f`.
 * `Polynomial.natCard_gal_eq_lcm`: the Galois group of `f` has that order, and `f.SplittingField`
@@ -81,23 +79,6 @@ theorem splits_map_iff_lcm_natDegree_dvd_finrank (f : K[X]) (L : Type*) [Field L
     exact hX.of_dvd (map_ne_zero hX0) (map_dvd _
       ((irreducible_of_normalized_factor p hp).natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.1
         (h p hp)))
-
-omit [DecidableEq K] in
-/-- **Polynomials of degree at most two split in an even-degree extension.** Over a finite field
-`K`, a polynomial of degree at most two splits in every finite extension of `K` of even degree,
-since each of its irreducible factors has degree one or two. -/
-theorem splits_map_of_natDegree_le_two {f : K[X]} (hf : f.natDegree ≤ 2) {L : Type*} [Field L]
-    [Algebra K L] [FiniteDimensional K L] (hL : 2 ∣ finrank K L) :
-    (f.map (algebraMap K L)).Splits := by
-  classical
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simp
-  simp only [splits_map_iff_lcm_natDegree_dvd_finrank, Multiset.lcm_dvd,
-    Multiset.forall_mem_map_iff]
-  intro g hg
-  have h1 := (irreducible_of_normalized_factor g hg).natDegree_pos
-  have h2 := (natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hg) hf0).trans hf
-  interval_cases g.natDegree <;> simp [hL]
 
 /-- **The degree of a splitting field over a finite field.** If `L` is a splitting field of a
 polynomial `f` over a finite field `K`, then `[L : K]` is the least common multiple of the degrees
