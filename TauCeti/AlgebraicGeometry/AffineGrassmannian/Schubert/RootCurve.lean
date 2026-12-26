@@ -131,8 +131,7 @@ private theorem hasRelativePosition_latticeRootCurve_app (g : GL (Fin n) R⟦X�
       (if c = 0 then lam else robinHood lam i j m) (standard K⟦X⟧ K⸨X⸩ (Fin n))
       ((latticeRootCurve (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g *
         GeneralLinearGroup.diagonal fun l ↦ unitX ^ lam l) hij m).app (.of R K) c) := by
-  rw [latticeRootCurve_app_apply, map_mul, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-    LaurentSeries.mapRingHom_comp_algebraMap, GeneralLinearGroup.map_comp, MonoidHom.comp_apply,
+  rw [latticeRootCurve_app_apply, map_mul, LaurentSeries.map_mapRingHom_map_algebraMap,
     mul_assoc, mul_smul, hasRelativePosition_standard_map_smul_iff, map_diagGL]
   simp only [map_zpow, LaurentSeries.map_mapRingHom_unitX]
   split_ifs with hc
@@ -152,11 +151,21 @@ private theorem hasRelativePosition_latticeRootCurve_app (g : GL (Fin n) R⟦X�
     exact diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub hπ hij hm
       (Units.map (PowerSeries.C : K →+* K⟦X⟧).toMonoidHom (Units.mk0 c hc))
 
-/-- A transfer of a positive amount larger than `λᵢ - λⱼ` does not permute the entries of `λ`. -/
-private theorem not_exists_perm_robinHood (hij : i ≠ j) {m : ℕ} (hm : 0 < m)
-    (hlt : lam i - lam j < m) : ¬ ∃ σ : Equiv.Perm (Fin n), robinHood lam i j m = lam ∘ σ :=
-  fun h ↦ not_majorizes_robinHood_left hij (by exact_mod_cast hm) hlt
-    (majorizes_both_iff_exists_perm.mpr h).1
+open scoped Classical in
+/-- The value at `a` of the root curve through `g diag(X^λ) R⟦X⟧ⁿ` lies in the Schubert cell of `ν`
+exactly when, for every map `f` from `A` to a field, `ν` is a permutation of `λ` if `f a = 0`, and
+of `λ - m (eᵢ - eⱼ)` if `f a ≠ 0`. -/
+private theorem latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_iff_forall
+    (g : GL (Fin n) R⟦X⟧) (hij : i ≠ j) {m : ℕ} (hm : lam i - lam j ≤ m) {ν : Fin n → ℤ} {a : A} :
+    (latticeRootCurve (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g *
+      GeneralLinearGroup.diagonal fun l ↦ unitX ^ lam l) hij m).app A a ∈
+        (schubertCellLatticeSubfunctor R n ν).obj A ↔
+      ∀ ⦃K : Type u⦄ [Field K] [Algebra R K] (f : A ⟶ .of R K), ∃ σ : Equiv.Perm (Fin n),
+        (if f.hom a = 0 then lam else robinHood lam i j m) = ν ∘ σ :=
+  mem_schubertCellLatticeSubfunctor.trans <| forall₄_congr fun _ _ _ f ↦ by
+    rw [latticeMap_latticeRootCurve_app]
+    exact (hasRelativePosition_latticeRootCurve_app g hij hm
+      (f.hom a)).hasRelativePosition_iff_exists_perm PowerSeries.irreducible_X
 
 /-- **The root curve stays in a bounded piece.** If `λᵢ - λⱼ ≤ m` and `λ - m (eᵢ - eⱼ)` is majorized
 by `μ`, then all values of the root curve through `g diag(X^λ) R⟦X⟧ⁿ` lie in `Gr_{≤μ}`. -/
@@ -180,21 +189,16 @@ theorem latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_robinHood_iff
     (latticeRootCurve (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g *
       GeneralLinearGroup.diagonal fun l ↦ unitX ^ lam l) hij m).app A a ∈
         (schubertCellLatticeSubfunctor R n (robinHood lam i j m)).obj A ↔ IsUnit a := by
-  constructor
-  · intro h
-    by_contra ha
-    -- The parameter vanishes in the residue field of a maximal ideal.
-    obtain ⟨M, hM, haM⟩ := exists_max_ideal_of_mem_nonunits ha
-    let := Ideal.Quotient.field M
-    have h0 := mem_schubertCellLatticeSubfunctor.mp h (CommAlgCat.ofHom (Ideal.Quotient.mkₐ R M))
-    have h1 := hasRelativePosition_latticeRootCurve_app g hij hlt.le (Ideal.Quotient.mk M a)
-    rw [latticeMap_latticeRootCurve_app] at h0
-    rw [ite_eq_left (Ideal.Quotient.eq_zero_iff_mem.mpr haM)] at h1
-    exact not_exists_perm_robinHood hij hm hlt (h0.exists_perm h1 PowerSeries.irreducible_X)
-  · refine fun ha ↦ mem_schubertCellLatticeSubfunctor.mpr fun K _ _ f ↦ ?_
-    rw [latticeMap_latticeRootCurve_app]
-    simpa only [ite_eq_right (ha.map f.hom).ne_zero] using
-      hasRelativePosition_latticeRootCurve_app g hij hlt.le (f.hom a)
+  rw [latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_iff_forall g hij hlt.le]
+  refine ⟨fun h ↦ ?_, fun ha K _ _ f ↦ ⟨1, by simp [(ha.map f.hom).ne_zero]⟩⟩
+  by_contra ha
+  -- The parameter vanishes in the residue field of a maximal ideal.
+  obtain ⟨M, hM, haM⟩ := exists_max_ideal_of_mem_nonunits ha
+  let := Ideal.Quotient.field M
+  have hσ := h (CommAlgCat.ofHom (Ideal.Quotient.mkₐ R M))
+  rw [ite_eq_left (by simpa [Ideal.Quotient.eq_zero_iff_mem] using haM)] at hσ
+  exact not_majorizes_robinHood_left hij (Nat.cast_pos.mpr hm) hlt
+    (majorizes_both_iff_exists_perm.mpr hσ).2
 
 /-- **The root curve leaves the old cell at the origin.** For `m > 0` and `m > λᵢ - λⱼ`, the value
 at `a` of the root curve through `g diag(X^λ) R⟦X⟧ⁿ` lies in the Schubert cell of `λ` exactly when
@@ -204,20 +208,15 @@ theorem latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_iff
     (latticeRootCurve (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g *
       GeneralLinearGroup.diagonal fun l ↦ unitX ^ lam l) hij m).app A a ∈
         (schubertCellLatticeSubfunctor R n lam).obj A ↔ IsNilpotent a := by
-  constructor
-  · refine fun h ↦ nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_
-    by_contra ha
-    -- The parameter is nonzero in the residue field of `P`.
-    have h0 := mem_schubertCellLatticeSubfunctor.mp h
-      (CommAlgCat.ofHom (IsScalarTower.toAlgHom R A P.ResidueField))
-    have h1 := hasRelativePosition_latticeRootCurve_app g hij hlt.le (algebraMap A P.ResidueField a)
-    rw [latticeMap_latticeRootCurve_app] at h0
-    rw [ite_eq_right (by simpa using ha)] at h1
-    exact not_exists_perm_robinHood hij hm hlt (h1.exists_perm h0 PowerSeries.irreducible_X)
-  · refine fun ha ↦ mem_schubertCellLatticeSubfunctor.mpr fun K _ _ f ↦ ?_
-    rw [latticeMap_latticeRootCurve_app]
-    simpa only [ite_eq_left (ha.map f.hom).eq_zero] using
-      hasRelativePosition_latticeRootCurve_app g hij hlt.le (f.hom a)
+  rw [latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_iff_forall g hij hlt.le]
+  refine ⟨fun h ↦ nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_,
+    fun ha K _ _ f ↦ ⟨1, by simp [(ha.map f.hom).eq_zero]⟩⟩
+  by_contra ha
+  -- The parameter is nonzero in the residue field of `P`.
+  have hσ := h (CommAlgCat.ofHom (IsScalarTower.toAlgHom R A P.ResidueField))
+  rw [ite_eq_right (by simpa using ha)] at hσ
+  exact not_majorizes_robinHood_left hij (Nat.cast_pos.mpr hm) hlt
+    (majorizes_both_iff_exists_perm.mpr hσ).1
 
 end Diagonal
 

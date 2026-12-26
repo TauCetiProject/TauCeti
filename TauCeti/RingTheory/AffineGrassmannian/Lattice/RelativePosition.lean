@@ -16,6 +16,7 @@ import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The relative position of two lattices
@@ -509,23 +510,6 @@ theorem HasRelativePosition.hasRelativePositionLE_iff_majorizes
   (hasRelativePositionLE_iff_isTypeLE hϖ).trans
     (Submodule.isTypeLE_iff_majorizes (ha.latticeElementaryDivisors_eq hϖ))
 
-/-- If the localization of a discrete valuation ring `R'` at the image of a submonoid of a discrete
-valuation ring `R` is a field, then a uniformizer of `R` is not a unit of `R'`. -/
-private theorem not_isUnit_algebraMap_of_irreducible {R' K' : Type*} [CommRing R'] [IsDomain R']
-    [IsDiscreteValuationRing R'] [Field K'] [Algebra R' K'] [Algebra R R'] {K : Type*}
-    [Field K] [Algebra R K] (S : Submonoid R) [IsLocalization S K]
-    [IsLocalization (Algebra.algebraMapSubmonoid R' S) K'] {π : R} (hπ : Irreducible π) :
-    ¬ IsUnit (algebraMap R R' π) := by
-  intro h
-  -- Otherwise the localization `K'` of `R'` at the image of `S` would be `R'` itself.
-  refine IsDiscreteValuationRing.not_isField R' <|
-    (IsLocalization.atUnits R' (Algebra.algebraMapSubmonoid R' S) (S := K') ?_).toMulEquiv.isField
-      (Field.toIsField K')
-  rintro _ ⟨s, hs, rfl⟩
-  obtain ⟨m, hm⟩ := IsDiscreteValuationRing.associated_pow_irreducible
-    (fun h ↦ by simpa [h] using IsLocalization.map_units K ⟨s, hs⟩ : s ≠ 0) hπ
-  exact ((hm.map (algebraMap R R')).isUnit_iff).mpr (by simpa using h.pow m)
-
 /-- **The relative position descends along extensions of discrete valuation rings** `R → R'`,
 ramified or not, and for exponents of any element `ϖ` that is invertible in `K`: two lattices in
 `Kⁿ` are in relative position `b` as soon as their base changes to `R'` are. -/
@@ -552,7 +536,7 @@ theorem hasRelativePosition_baseChange_iff {R' K' : Type*} [CommRing R'] [IsDoma
     (fun h ↦ by simp [h] at hπ₀ : algebraMap R R' π ≠ 0) hπ'
   have he₀ : e ≠ 0 := by
     rintro rfl
-    exact not_isUnit_algebraMap_of_irreducible (K := K) (K' := K') S hπ
+    exact hπ.not_isUnit_algebraMap_of_isLocalization (IsDiscreteValuationRing.not_isField R') S K'
       (associated_one_iff_isUnit.mp (by simpa using he))
   obtain ⟨a, ha⟩ := exists_hasRelativePosition hπK Λ Λ' hπ
   have hd' : Associated (algebraMap R R' ϖ) (algebraMap R R' π ^ d) := by

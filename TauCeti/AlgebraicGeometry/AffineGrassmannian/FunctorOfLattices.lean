@@ -162,8 +162,7 @@ theorem latticeMap_map_algebraMap_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     latticeMap n f (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ) =
       GeneralLinearGroup.map (algebraMap B⟦X⟧ B⸨X⸩)
         (GeneralLinearGroup.map (PowerSeries.map f.hom.toRingHom) g) • latticeMap n f Λ := by
-  rw [latticeMap_smul, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-    LaurentSeries.mapRingHom_comp_algebraMap, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+  rw [latticeMap_smul, LaurentSeries.map_mapRingHom_map_algebraMap]
 
 /-- The standard lattice is preserved by every coefficient map. -/
 @[simp] theorem latticeMap_standard {A B : CommAlgCat.{u} R} (f : A ⟶ B) :

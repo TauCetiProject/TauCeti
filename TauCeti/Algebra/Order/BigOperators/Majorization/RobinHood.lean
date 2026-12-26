@@ -26,8 +26,8 @@ integer vectors. It comes with a count: the number of transfers needed is less t
 coordinates at which the two tuples differ (none when they are equal). For vectors on an arbitrary
 finite index type, the same holds when `x ≺ y` and the two vectors are similarly ordered.
 
-A transfer of a positive amount `δ > x i - x j` goes the other way and strictly raises `x` in the
-majorization order.
+A transfer of a positive amount `δ > x i - x j` between two distinct coordinates `i ≠ j` goes the
+other way and strictly raises `x` in the majorization order.
 If `x ≺ y` are integer vectors that are not permutations of each other, then some transfer of a
 single unit raises `x` strictly and keeps it below `y`.
 
@@ -52,12 +52,12 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
   vectors on an arbitrary finite index type.
 * `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
   majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
-* `TauCeti.majorizes_robinHood_right`, `TauCeti.not_majorizes_robinHood_left`: a transfer of at
-  least `x i - x j` gives a vector majorizing `x`, strictly if the amount is positive and larger
-  than `x i - x j`.
+* `TauCeti.majorizes_robinHood_right`, `TauCeti.not_majorizes_robinHood_left`: a transfer of
+  a nonnegative amount that is at least `x i - x j` gives a vector majorizing `x`, strictly if
+  `i ≠ j` and the amount is positive and larger than `x i - x j`.
 * `TauCeti.Majorizes.exists_majorizes_robinHood_one`: strictly below an integer vector `y`, one
-  unit can be transferred to a coordinate with no smaller value without leaving the vectors
-  majorized by `y`.
+  unit can be transferred to a different coordinate with no smaller value without leaving the
+  vectors majorized by `y`.
 * `TauCeti.robinHood_mem_segment`: over a linearly ordered field, such a transfer lies in the
   segment between the vector and its swap of the two coordinates.
 * `TauCeti.Majorizes.exists_eq_add`, `TauCeti.Majorizes.exists_eq_sum`: a vector majorized by a
@@ -218,8 +218,8 @@ theorem IsTTransform.majorizes [Fintype ι] [IsOrderedAddMonoid M] {x y : ι →
   obtain ⟨i, j, δ, σ, hδ, hδ', rfl⟩ := h
   exact (majorizes_comp_perm_left_iff σ).2 (majorizes_robinHood hδ hδ')
 
-/-- A transfer of at least the difference `x i - x j` from the coordinate `i` to the coordinate `j`
-gives a vector majorizing `x`. -/
+/-- A transfer of a nonnegative amount that is at least the difference `x i - x j` from the
+coordinate `i` to the coordinate `j` gives a vector majorizing `x`. -/
 theorem majorizes_robinHood_right [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {i j : ι} {δ : M}
     (hδ : 0 ≤ δ) (hδ' : x i - x j ≤ δ) : Majorizes x (robinHood x i j δ) := by
   rcases eq_or_ne i j with rfl | hij
@@ -232,7 +232,7 @@ theorem majorizes_robinHood_right [Fintype ι] [IsOrderedAddMonoid M] {x : ι �
   abel
 
 /-- A transfer of a positive amount larger than the difference `x i - x j` from the coordinate `i`
-to the coordinate `j` gives a vector that is not majorized by `x`. -/
+to a different coordinate `j` gives a vector that is not majorized by `x`. -/
 theorem not_majorizes_robinHood_left [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {i j : ι}
     {δ : M} (hij : i ≠ j) (hδ : 0 < δ) (hδ' : x i - x j < δ) :
     ¬ Majorizes (robinHood x i j δ) x := by
@@ -255,9 +255,9 @@ theorem not_majorizes_robinHood_left [Fintype ι] [IsOrderedAddMonoid M] {x : ι
 
 end LinearOrder
 
-/-- Transferring one unit from a coordinate of an integer vector to one with no smaller value lowers
-the truncated sums `∑ k, min c (x k)` by one at the levels `c` between the two coordinates, and
-does not change the others. -/
+/-- Transferring one unit from a coordinate of an integer vector to a different one with no smaller
+value lowers the truncated sums `∑ k, min c (x k)` by one at the levels `c` between the two
+coordinates, and does not change the others. -/
 private theorem sum_min_robinHood_one [Fintype ι] (x : ι → ℤ) {i j : ι} (hij : i ≠ j)
     (hle : x i ≤ x j) (c : ℤ) : ∑ k, min c (robinHood x i j 1 k) =
       ∑ k, min c (x k) - if x i ≤ c ∧ c ≤ x j then 1 else 0 := by

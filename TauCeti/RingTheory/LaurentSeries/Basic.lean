@@ -74,6 +74,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
 * `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
   coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
+* `TauCeti.LaurentSeries.map_mapRingHom_map_algebraMap`: the same compatibility with
+  `R⟦X⟧ → R⸨X⸩` for invertible matrices.
 * `TauCeti.LaurentSeries.val_unitX_mem_range_ofPowerSeries`: the variable `X` of `R⸨X⸩` is the
   image of a power series.
 * `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
@@ -348,6 +350,17 @@ theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring 
     (HahnSeries.mapRingHom f).comp (algebraMap R⟦X⟧ R⸨X⸩) =
       (algebraMap S⟦X⟧ S⸨X⸩).comp (PowerSeries.map f) :=
   RingHom.ext fun p ↦ by simp [HahnSeries.mapRingHom_apply]
+
+open Matrix in
+/-- Coefficientwise maps commute with the maps `GLₙ(R⟦X⟧) → GLₙ(R⸨X⸩)`. -/
+theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Fintype n]
+    [DecidableEq n] (f : R →+* S) (g : GL n R⟦X⟧) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom f)
+        (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g) =
+      GeneralLinearGroup.map (algebraMap S⟦X⟧ S⸨X⸩)
+        (GeneralLinearGroup.map (PowerSeries.map f) g) := by
+  simp only [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    mapRingHom_comp_algebraMap]
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.

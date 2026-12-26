@@ -145,6 +145,7 @@ theorem diagonal_mem_schubertCellLatticeSubfunctor :
 /-! ### The action of the positive loop group -/
 
 /-- The bounded piece `Gr_{≤μ}` is stable under the positive loop group `GLₙ(A⟦X⟧)`. -/
+@[simp]
 theorem map_smul_mem_schubertLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
     {Λ : (latticeFunctor R n).obj A} :
     GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ ∈
@@ -153,6 +154,7 @@ theorem map_smul_mem_schubertLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
     rw [latticeMap_map_algebraMap_smul, hasRelativePositionLE_standard_map_smul_iff]
 
 /-- The Schubert cell `Gr_μ` is stable under the positive loop group `GLₙ(A⟦X⟧)`. -/
+@[simp]
 theorem map_smul_mem_schubertCellLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
     {Λ : (latticeFunctor R n).obj A} :
     GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ ∈
@@ -176,6 +178,7 @@ attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
 
 /-- The relative position to the standard lattice is unchanged by an extension of the coefficient
 field. -/
+@[simp]
 theorem hasRelativePosition_standard_latticeMap_iff (f : CommAlgCat.of R k ⟶ .of R K) :
     HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : K⟦X⟧)) μ
         (standard K⟦X⟧ K⸨X⸩ (Fin n)) (latticeMap n f Λ) ↔
@@ -194,6 +197,7 @@ end BaseChange
 
 /-- Bounds on the relative position to the standard lattice are unchanged by an extension of the
 coefficient field. -/
+@[simp]
 theorem hasRelativePositionLE_standard_latticeMap_iff (f : CommAlgCat.of R k ⟶ .of R K) :
     HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : K⟦X⟧)) μ
         (standard K⟦X⟧ K⸨X⸩ (Fin n)) (latticeMap n f Λ) ↔
@@ -220,6 +224,7 @@ theorem mem_schubertCellLatticeSubfunctor_iff_hasRelativePosition :
     fun h _ _ _ f ↦ (hasRelativePosition_standard_latticeMap_iff f).mpr h⟩
 
 /-- A lattice over a field lies in `Gr_{≤μ}` as soon as it does so over an extension field. -/
+@[simp]
 theorem latticeMap_mem_schubertLatticeSubfunctor_iff (f : CommAlgCat.of R k ⟶ .of R K) :
     latticeMap n f Λ ∈ (schubertLatticeSubfunctor R n μ).obj (.of R K) ↔
       Λ ∈ (schubertLatticeSubfunctor R n μ).obj (.of R k) := by
@@ -229,6 +234,7 @@ theorem latticeMap_mem_schubertLatticeSubfunctor_iff (f : CommAlgCat.of R k ⟶ 
 
 /-- A lattice over a field lies in the Schubert cell `Gr_μ` as soon as it does so over an extension
 field. -/
+@[simp]
 theorem latticeMap_mem_schubertCellLatticeSubfunctor_iff (f : CommAlgCat.of R k ⟶ .of R K) :
     latticeMap n f Λ ∈ (schubertCellLatticeSubfunctor R n μ).obj (.of R K) ↔
       Λ ∈ (schubertCellLatticeSubfunctor R n μ).obj (.of R k) := by
