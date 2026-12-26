@@ -136,15 +136,14 @@ theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
 /-- The integral of the product of two reflected translates of `g`, at the times `s` and `t`, is
 the integral of the product of `g` with its translate by `t - s`. -/
 theorem integral_sub_left_mark_mul_sub_left_mark {R : Type*} [NonUnitalNormedRing R]
-    [NormedSpace ℝ R] {g : ℝ × E → R} (hg : AEStronglyMeasurable g (volume.prod ν)) (s t : ℝ) :
+    [NormedSpace ℝ R] (g : ℝ × E → R) (s t : ℝ) :
     ∫ p, g (s - p.1, p.2) * g (t - p.1, p.2) ∂(volume.prod ν) =
       ∫ p, g p * g (p.1 + (t - s), p.2) ∂(volume.prod ν) := by
-  have hshift : MeasurePreserving (fun p : ℝ × E ↦ (p.1 + (t - s), p.2))
-      (volume.prod ν) (volume.prod ν) :=
-    (measurePreserving_add_right volume (t - s)).prodMap_of_sfinite_imp (.id ν) id
-  have := (measurePreserving_sub_left_mark ν s).hasLaw.integral_comp
-    (hg.mul (hg.comp_measurePreserving hshift))
-  simpa only [Function.comp_def, Pi.mul_apply, sub_add_sub_cancel', sub_add_sub_comm] using this
+  -- The map `(a, m) ↦ (s - a, m)` is a measurable equivalence, so no measurability of `g` is used.
+  let e : ℝ × E ≃ᵐ ℝ × E := (MeasurableEquiv.subLeft s).prodCongr (.refl E)
+  have h := (measurePreserving_sub_left_mark ν s).integral_comp e.measurableEmbedding
+    fun p ↦ g p * g (p.1 + (t - s), p.2)
+  simpa only [sub_add_sub_cancel'] using h
 
 private theorem integrable_and_integral_markedShotNoise
     (hN : AEMeasurable N P) (hΛ : Measure.intensity P N = r • volume.prod ν)

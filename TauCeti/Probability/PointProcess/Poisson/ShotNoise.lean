@@ -125,7 +125,7 @@ private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) 
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [integral_finsetSum _ fun k _ ↦ hint j k]
         exact Finset.sum_congr rfl fun k _ ↦ by
-          rw [integral_const_mul, integral_sub_left_mark_mul_sub_left_mark hg.aestronglyMeasurable]
+          rw [integral_const_mul, integral_sub_left_mark_mul_sub_left_mark]
 
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
