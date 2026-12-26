@@ -22,7 +22,7 @@ scaling maps compose, and that they are compatible with tensor products and with
 lists.
 
 If `fᵢ x` is not defined, nothing is required of `fᵢᵐ (S x)`. For seminormal crystals and `m ≠ 0` it
-is not defined either, since then `φᵢ (S x) = m φᵢ x = 0`.
+is not defined either (`TauCeti.KashiwaraCrystal.IsScaling.iterate_f_apply_eq_map`).
 
 For normal crystals over a root datum the corresponding notion is
 `TauCeti.NormalCrystal.SimilarityHom`. These are scaling maps of the associated Kashiwara crystals.
@@ -36,11 +36,15 @@ For normal crystals over a root datum the corresponding notion is
 * `TauCeti.KashiwaraCrystal.IsScaling.φ_apply`,
   `TauCeti.KashiwaraCrystal.IsScaling.iterate_e_apply`: a scaling map also multiplies `φᵢ` by `m`,
   and `eᵢᵐ (S x) = S (eᵢ x)` whenever `eᵢ x` is defined.
+* `TauCeti.KashiwaraCrystal.IsScaling.iterate_f_apply_eq_map`,
+  `TauCeti.KashiwaraCrystal.IsScaling.iterate_e_apply_eq_map`: if `m ≠ 0`, then `fᵢᵐ (S x)` is
+  defined only if `fᵢ x` is, for seminormal crystals, and similarly for `eᵢ`, for upper seminormal
+  crystals.
 * `TauCeti.KashiwaraCrystal.IsScaling.comp`: the composition of scaling maps.
 * `TauCeti.KashiwaraCrystal.IsScaling.tensor`: the product of scaling maps on a tensor product.
 * `TauCeti.KashiwaraCrystal.IsScaling.list`: a scaling map applied to the entries of a list.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.isScaling_flatten`: concatenation of a list of lists is a
-  scaling map of factor `1`.
+* `TauCeti.KashiwaraCrystal.isScaling_flatten_of_nonneg`: concatenation of a list of lists is a
+  scaling map of factor `1` if the functions `εᵢ` have no negative values.
 * `TauCeti.NormalCrystal.SimilarityHom.isScaling`: similarity morphisms of normal crystals are
   scaling maps.
 
@@ -102,6 +106,33 @@ theorem iterate_e_mul_apply (hS : IsScaling m c c' S) {i : ι} {x y : B}
     Option.iterate (c'.e i) (n * m) (S x) = some (S y) :=
   c'.iterate_e_eq_some_iff.2 (hS.iterate_f_mul_apply (c.iterate_e_eq_some_iff.1 h))
 
+/-- The exact form of `iterate_f_apply`: for a scaling map of factor `m ≠ 0` between seminormal
+crystals, `fᵢᵐ (S x)` is defined if and only if `fᵢ x` is, and then it is `S (fᵢ x)`. -/
+theorem iterate_f_apply_eq_map (hS : IsScaling m c c' S) (hc : c.IsSeminormal)
+    (hc' : c'.IsSeminormal) (hm : m ≠ 0) (i : ι) (x : B) :
+    Option.iterate (c'.f i) m (S x) = (c.f i x).map S := by
+  cases hx : c.f i x with
+  | some y => exact hS.iterate_f_apply hx
+  | none =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+    have hSx : c'.f i (S x) = none := by
+      rw [hc'.f_eq_none_iff, hS.φ_apply, (hc.f_eq_none_iff i x).1 hx, nsmul_zero]
+    rw [Option.iterate_succ, hSx, Option.bind_none, Option.map_none]
+
+/-- The exact form of `iterate_e_apply`: for a scaling map of factor `m ≠ 0` between upper
+seminormal crystals, `eᵢᵐ (S x)` is defined if and only if `eᵢ x` is, and then it is
+`S (eᵢ x)`. -/
+theorem iterate_e_apply_eq_map (hS : IsScaling m c c' S) (hc : c.IsUpperSeminormal)
+    (hc' : c'.IsUpperSeminormal) (hm : m ≠ 0) (i : ι) (x : B) :
+    Option.iterate (c'.e i) m (S x) = (c.e i x).map S := by
+  cases hx : c.e i x with
+  | some y => exact hS.iterate_e_apply hx
+  | none =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+    have hSx : c'.e i (S x) = none := by
+      rw [hc'.e_eq_none_iff, hS.ε_apply, (hc.e_eq_none_iff i x).1 hx, nsmul_zero]
+    rw [Option.iterate_succ, hSx, Option.bind_none, Option.map_none]
+
 /-- The identity is a scaling map of factor `1`. -/
 protected theorem id : IsScaling 1 c c id where
   wt_apply x := by simp
@@ -130,7 +161,7 @@ private theorem tensor_ε_eq_nsmul {x' : B'} {y' : B₂} (hwt : c'.wt x' = m •
     (hx : c'.ε i x' = m • c.ε i x) (hy : d'.ε i y' = m • d.ε i y) :
     (c'.tensor d').ε i (x', y') = m • (c.tensor d).ε i (x, y) := by
   simp only [tensor_ε, hx, hy, hwt]
-  rw [(nsmul_right_mono m).map_max, nsmul_add, ← WithBot.coe_nsmul, smul_neg, map_nsmul,
+  rw [nsmul_max, nsmul_add, ← WithBot.coe_nsmul, smul_neg, map_nsmul,
     LinearMap.smul_apply]
 
 private theorem iterate_tensor_f_eq_some {S : B → B'} {T : B₁ → B₂} {z : B × B₁}
@@ -185,28 +216,21 @@ theorem IsScaling.list {S : B → B'} (hS : IsScaling m c c' S) :
       rw [List.map_cons, iterate_list_f_cons, iterate_tensor_f_eq_some (hS.φ_apply i x) (hε i l)
         (fun _ => hS.iterate_f_apply) (fun _ => ih) hz, Option.map_some, List.map_cons]
 
-/-- **Concatenation is strict**: in a seminormal crystal, the concatenation of a list of lists
-preserves weights and string functions and commutes with the lowering operators where these are
-defined. -/
+/-- **Concatenation is a scaling map of factor `1`** if the functions `εᵢ` have no negative values
+on the crystal, as in an upper seminormal crystal. That it is strict is
+`TauCeti.KashiwaraCrystal.list_e_flatten_of_nonneg` and
+`TauCeti.KashiwaraCrystal.list_f_flatten_of_nonneg`. -/
+theorem isScaling_flatten_of_nonneg (h : ∀ i x, 0 ≤ c.ε i x) :
+    IsScaling 1 c.list.list c.list List.flatten where
+  wt_apply L := by rw [list_wt_flatten, one_nsmul]
+  ε_apply i L := by rw [list_ε_flatten_of_nonneg (h i), one_nsmul]
+  iterate_f_apply {i _ _} hL := by
+    rw [Option.iterate_one, list_f_flatten_of_nonneg (h i), hL, Option.map_some]
+
+/-- In a seminormal crystal, concatenation is a scaling map of factor `1`. -/
 theorem IsSeminormal.isScaling_flatten (hc : c.IsSeminormal) :
-    IsScaling 1 c.list.list c.list List.flatten := by
-  have hε (i : ι) (L : List (List B)) : c.list.ε i L.flatten = c.list.list.ε i L := by
-    induction L with
-    | nil => simp
-    | cons l L ih => rw [List.flatten_cons, hc.list_ε_append, list_ε_cons, tensor_ε, tensor_ε, ih]
-  have hf (i : ι) (L : List (List B)) :
-      c.list.f i L.flatten = (c.list.list.f i L).map List.flatten := by
-    induction L with
-    | nil => simp
-    | cons l L ih =>
-      rw [List.flatten_cons, hc.list_f_append, list_f_cons, tensor_f, tensor_f, hε, ih]
-      split_ifs <;> simp [Option.map_map, Function.comp_def]
-  refine ⟨fun L => ?_, fun i L => by rw [hε, one_nsmul], fun {i L L'} h => ?_⟩
-  · rw [one_nsmul]
-    induction L with
-    | nil => simp
-    | cons l L ih => rw [List.flatten_cons, list_wt_append, list_wt_cons, ih]
-  · rw [Option.iterate_one, hf, h, Option.map_some]
+    IsScaling 1 c.list.list c.list List.flatten :=
+  isScaling_flatten_of_nonneg hc.zero_le_ε
 
 end KashiwaraCrystal
 

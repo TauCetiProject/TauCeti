@@ -166,6 +166,11 @@ theorem φ_of_e_eq_some (h : c.e i x = some y) : c.φ i y = c.φ i x + 1 := by
 theorem φ_of_f_eq_some (h : c.f i x = some y) : c.φ i y + 1 = c.φ i x :=
   (c.φ_of_e_eq_some (c.f_eq_some_iff.1 h)).symm
 
+/-- If `εᵢ` has no negative values, then `eᵢ x` is not defined when `εᵢ x = 0`. -/
+theorem e_eq_none_of_ε_eq_zero (h : ∀ y, 0 ≤ c.ε i y) (hx : c.ε i x = 0) : c.e i x = none :=
+  Option.eq_none_iff_forall_ne_some.2 fun y hy =>
+    (zero_lt_one.trans_le (le_add_of_nonneg_left (h y))).ne' ((c.ε_of_e_eq_some hy).trans hx)
+
 /-- No raising operator fixes an element, since it changes the weight by a simple root. -/
 theorem e_ne_some_self : c.e i x ≠ some x := fun h =>
   D.linearIndependent_root.ne_zero i (by simpa using c.wt_of_e_eq_some h)

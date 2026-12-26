@@ -22,8 +22,8 @@ crystals.
 
 ## Main results
 
-* `WithBot.le_of_lt_add_one`: `c < a + 1 → c ≤ a`.
 * `WithBot.add_one_le_of_lt`: `a < c → a + 1 ≤ c`.
+* `WithBot.le_of_lt_add_one`: `c < a + 1 → c ≤ a`.
 * `WithBot.lt_add_one`: `a < a + 1` for `a ≠ ⊥`.
 -/
 
@@ -31,25 +31,21 @@ public section
 
 namespace WithBot
 
-variable {α : Type*} [LinearOrder α] [Add α] [One α] [SuccAddOrder α]
-
-/-- In `WithBot α`, with `α` a `SuccAddOrder`, `c < a + 1` forces `c ≤ a`. -/
-theorem le_of_lt_add_one {a c : WithBot α} (h : c < a + 1) : c ≤ a := by
-  induction a with
-  | bot => exact absurd h (by simp)
-  | coe a =>
-    induction c with
-    | bot => exact bot_le
-    | coe c => exact coe_le_coe.2 (Order.le_of_lt_add_one (by exact_mod_cast h))
-
-/-- In `WithBot α`, with `α` a `SuccAddOrder`, `a < c` implies `a + 1 ≤ c`. -/
-theorem add_one_le_of_lt {a c : WithBot α} (h : a < c) : a + 1 ≤ c := by
+/-- In `WithBot α`, with `α` a preorder and a `SuccAddOrder`, `a < c` implies `a + 1 ≤ c`. -/
+theorem add_one_le_of_lt {α : Type*} [Preorder α] [Add α] [One α] [SuccAddOrder α]
+    {a c : WithBot α} (h : a < c) : a + 1 ≤ c := by
   induction a with
   | bot => simp
   | coe a =>
     induction c with
     | bot => exact absurd h not_lt_bot
     | coe c => exact_mod_cast Order.add_one_le_of_lt (coe_lt_coe.1 h)
+
+variable {α : Type*} [LinearOrder α] [Add α] [One α] [SuccAddOrder α]
+
+/-- In `WithBot α`, with `α` a `SuccAddOrder`, `c < a + 1` forces `c ≤ a`. -/
+theorem le_of_lt_add_one {a c : WithBot α} (h : c < a + 1) : c ≤ a :=
+  not_lt.1 fun hac => (add_one_le_of_lt hac).not_gt h
 
 /-- In `WithBot α`, with `α` a `SuccAddOrder` without maximal elements, every finite element is
 strictly below its successor. -/
