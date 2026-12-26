@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Measure.Restrict.Partition
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -40,23 +41,6 @@ variable {Ω γ : Type*} [MeasurableSpace Ω]
 namespace MeasureTheory.Measure
 
 variable (μ : Measure Ω) {f : Ω → γ} {A : Set γ} {t : Set Ω}
-
-/-- The restriction of a measure to the preimage of a countable set is the sum of its restrictions
-to the fibres over this set, if these are null-measurable. -/
-private theorem restrict_preimage_eq_sum (hA : A.Countable)
-    (hf : ∀ y ∈ A, NullMeasurableSet (f ⁻¹' {y}) μ) :
-    μ.restrict (f ⁻¹' A) = sum fun y : A ↦ μ.restrict (f ⁻¹' {↑y}) := by
-  have := hA.to_subtype
-  rw [← restrict_iUnion_ae
-    (fun y z hyz ↦ (pairwise_disjoint_fiber f (Subtype.coe_ne_coe.2 hyz)).aedisjoint)
-    fun y ↦ hf y y.property, ← preimage_iUnion, iUnion_of_singleton_coe]
-
-/-- The version of `MeasureTheory.tsum_measure_preimage_singleton` for null-measurable fibres. -/
-private theorem tsum_measure_preimage_singleton₀ (hA : A.Countable)
-    (hf : ∀ y ∈ A, NullMeasurableSet (f ⁻¹' {y}) μ) :
-    ∑' y : A, μ (f ⁻¹' {↑y}) = μ (f ⁻¹' A) := by
-  have := hA.to_subtype
-  simpa [sum_apply_of_countable] using (congrArg (· univ) (μ.restrict_preimage_eq_sum hA hf)).symm
 
 /-- To compare two sums weighted by the masses of the fibres of `f` over `A`, it is enough to
 compare the terms of the fibres of positive mass. -/
@@ -93,7 +77,7 @@ theorem le_cond_preimage {a : ℝ≥0∞} (hA : A.Countable)
     (htop : μ (f ⁻¹' A) ≠ ∞) (h : ∀ y ∈ A, μ (f ⁻¹' {y}) ≠ 0 → a ≤ μ[t | f ⁻¹' {y}]) :
     a ≤ μ[t | f ⁻¹' A] := by
   rw [← ENNReal.mul_le_mul_iff_left h0 htop, μ.cond_preimage_mul_eq_tsum hA hf htop,
-    ← μ.tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
+    ← tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
   exact μ.tsum_mul_measure_preimage_singleton_le h
 
 /-- If `A` is countable, the fibres of `f` over `A` are null-measurable, and the conditional
@@ -110,7 +94,7 @@ theorem cond_preimage_le {b : ℝ≥0∞} (hA : A.Countable)
   by_cases htop : μ (f ⁻¹' A) = ∞
   · simp [ProbabilityTheory.cond_eq_zero.2 (.inl htop)]
   rw [← ENNReal.mul_le_mul_iff_left h0 htop, μ.cond_preimage_mul_eq_tsum hA hf htop,
-    ← μ.tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
+    ← tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
   exact μ.tsum_mul_measure_preimage_singleton_le h
 
 end MeasureTheory.Measure
