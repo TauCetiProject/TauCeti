@@ -122,9 +122,7 @@ private theorem tsum_indicator_generation_append_singleton {n : ℕ} (ω : Envir
       {ω | Present ω w}.indicator (fun ω ↦ ∑' i, (ω w i).elim 0
         fun d ↦ H (n + 1) (Fin.snoc (path n ω w) (path n ω w (Fin.last n) + d))) ω := by
   -- Child `0` is never present, and child `i + 1` is present exactly when slot `i` is occupied.
-  rw [← (add_left_injective 1).tsum_eq (f := fun i ↦
-    (generation (n + 1) ω).indicator (fun v ↦ H (n + 1) (path (n + 1) ω v)) (w ++ [i]))
-    fun i hi ↦ ⟨i - 1, Nat.sub_add_cancel (Nat.pos_of_ne_zero fun h ↦ hi (by simp [h]))⟩]
+  rw [tsum_eq_zero_add' CompleteLattice.summable, indicator_of_notMem (by simp), zero_add]
   by_cases hp : Present ω w
   · rw [indicator_of_mem (show ω ∈ {ω | Present ω w} from hp)]
     refine tsum_congr fun i ↦ ?_

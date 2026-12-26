@@ -143,10 +143,9 @@ theorem measurable_tsum_elim {α : Type*} [MeasurableSpace α] {G : α → ℝ �
     (hG : Measurable (Function.uncurry G)) :
     Measurable fun p : α × Family ↦ ∑' i, (p.2 i).elim 0 (G p.1) := by
   refine Measurable.tsum fun i ↦ ?_
-  have h (p : α × Family) : (p.2 i).elim 0 (G p.1) =
-      if p.2 i ≠ none then G p.1 ((p.2 i).getD 0) else 0 := by
-    cases p.2 i <;> simp
-  simp only [h]
+  have h (p : α × Family) := congrFun (elim_slot_eq_indicator (G p.1) i) p.2
+  classical
+  simp only [h, indicator_apply]
   exact Measurable.ite ((measurableSet_slot i).preimage measurable_snd)
     (hG.comp (measurable_fst.prodMk ((measurable_getD_slot i).comp measurable_snd)))
     measurable_const

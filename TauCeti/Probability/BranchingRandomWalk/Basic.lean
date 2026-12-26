@@ -478,11 +478,7 @@ theorem pathMeasure_congr {n : ℕ} {ω ω' : Environment}
 theorem measurable_pathMeasure (n : ℕ) : Measurable (pathMeasure n) := by
   refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
   simp_rw [pathMeasure_apply]
-  refine Measurable.tsum fun u ↦ ?_
-  classical
-  simp only [Set.indicator_apply (s := generation n _)]
-  exact Measurable.ite (measurableSet_mem_generation n u)
-    ((measurable_const.indicator hs).comp (measurable_path n u)) measurable_const
+  exact Measurable.tsum fun u ↦ measurable_indicator_generation (measurable_one.indicator hs) u
 
 /-- The population measure is a measurable function of the field. -/
 @[fun_prop]
@@ -496,13 +492,11 @@ theorem lintegral_lintegral_pathMeasure (n : ℕ) (μ : Measure Environment)
     ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure n ω ∂μ =
       ∑' u : Address, ∫⁻ ω in {ω | u ∈ generation n ω}, F (path n ω u) ∂μ := by
   classical
-  simp_rw [lintegral_pathMeasure, Set.indicator_apply (s := generation n _)]
-  rw [lintegral_tsum fun u ↦ ?_]
-  · congr 1 with u
-    rw [← lintegral_indicator (measurableSet_mem_generation n u)]
-    simp only [Set.indicator_apply, mem_ofPred_eq]
-  · exact (Measurable.ite (measurableSet_mem_generation n u)
-      (hF.comp (measurable_path n u)) measurable_const).aemeasurable
+  simp_rw [lintegral_pathMeasure]
+  rw [lintegral_tsum fun u ↦ (measurable_indicator_generation hF u).aemeasurable]
+  congr 1 with u
+  rw [← lintegral_indicator (measurableSet_mem_generation n u)]
+  simp only [Set.indicator_apply, mem_ofPred_eq]
 
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by
