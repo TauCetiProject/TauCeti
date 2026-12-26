@@ -59,4 +59,8 @@ theorem HasLineDerivAt.eq_apply_of_eventually_add_le {d : ℝ} {v : E} {u : E �
     linarith
   have hline : HasLineDerivAt ℝ u (u v) x v := by
     simpa [HasLineDerivAt] using (hasDerivAt_mul_const (u v)).const_add (u x)
-  exact sub_eq_zero.1 (hmin.hasLineDerivAt_eq_zero (HasDerivAt.fun_sub hd hline))
+  have hsub : HasLineDerivAt ℝ (fun y ↦ g y - u y) (d - u v) x v := by
+    -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
+    unfold HasLineDerivAt at hd hline ⊢
+    exact hd.fun_sub hline
+  exact sub_eq_zero.1 (hmin.hasLineDerivAt_eq_zero hsub)
