@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Markoff.Conic
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -66,7 +67,7 @@ private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {
         (if c * a = 0 then quadraticChar K (-1) * Fintype.card K - 1 else 0) +
         (if (c * a) ^ 2 = 4 then quadraticChar K (-1) * Fintype.card K else 0) := by
   have h2 : (2 : K) ≠ 0 := Ring.two_ne_zero hK
-  have h4 : (4 : K) ≠ 0 := by simpa [show (4 : K) = 2 ^ 2 by norm_num] using h2
+  have h4 : (4 : K) ≠ 0 := four_ne_zero_of_ringChar_ne_two hK
   have hq : 1 ≤ Fintype.card K := Fintype.card_pos
   by_cases hex : a = 0 ∨ (c * a) ^ 2 = 4
   · -- The zero and parabolic slices: two lines each if `-1` is a square, empty otherwise.
@@ -106,8 +107,7 @@ theorem natCast_ncard_markoffHurwitzSet_diff_singleton_zero (hK : ringChar K ≠
     (hc : c ≠ 0) :
     ((markoffHurwitzSet 3 c 0 \ {0}).ncard : ℤ) =
       Fintype.card K ^ 2 + 3 * Fintype.card K * quadraticChar K (-1) := by
-  have h4 : (4 : K) ≠ 0 := by
-    simpa [show (4 : K) = 2 ^ 2 by norm_num] using Ring.two_ne_zero hK
+  have h4 : (4 : K) ≠ 0 := four_ne_zero_of_ringChar_ne_two hK
   -- Sum the slice sizes over `t = c a`.
   rw [ncard_markoffHurwitzSet_diff_singleton_zero_eq_sum c 0 0, Nat.cast_sum,
     Fintype.sum_bijective (c * ·) (mulLeft_bijective₀ c hc) _
