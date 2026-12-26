@@ -96,6 +96,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.contDiffAt_fst_positiveEndCoord_of_mem`,
   `TauCeti.Floer.fst_positiveEndCoord_nonpos_of_ne`: the longitudinal positive end coordinate is
   smooth away from the center of the end, in particular on `S`, and is positive on at most one end.
+* `TauCeti.Floer.fst_positiveEndCoord_mem_of_mem_tsupport`: the support of a function of the
+  longitudinal positive end coordinate, in terms of that of the function.
 * `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
   point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
   `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
@@ -288,6 +290,18 @@ theorem continuousAt_fst_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     ContinuousAt (fun w ↦ (positiveEndCoord q w).1) z :=
   (contDiffAt_fst_positiveEndCoord q (n := 0) hz).continuousAt
+
+/-- Let a function `χ` of the longitudinal positive end coordinate of `q` vanish off a closed set
+`T` of heights. Then the height of every point of its support, other than the center of the end,
+lies in `T`. -/
+theorem fst_positiveEndCoord_mem_of_mem_tsupport {M : Type*} [Zero M] {q : Puncture} {χ : ℝ → M}
+    {T : Set ℝ} (hT : IsClosed T) (hχ : ∀ s ∉ T, χ s = 0) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : z ∈ tsupport fun z ↦ χ (positiveEndCoord q z).1) : (positiveEndCoord q z).1 ∈ T := by
+  by_contra hzT
+  refine notMem_tsupport_iff_eventuallyEq.2 ?_ h
+  filter_upwards [(continuousAt_fst_positiveEndCoord q hz) (hT.isOpen_compl.mem_nhds hzT)] with w hw
+  exact hχ _ hw
 
 /-- The longitudinal positive end coordinate is smooth on `S`. -/
 theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}

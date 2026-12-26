@@ -120,6 +120,11 @@ theorem areaMeasure_def :
     areaMeasure U ρ = (volume.restrict U).withDensity fun z ↦ ENNReal.ofReal (ρ z) :=
   (rfl)
 
+/-- The area of a measurable set is the integral of the weight over the part of the set in `U`. -/
+theorem areaMeasure_apply {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+    areaMeasure U ρ s = ∫⁻ z in s ∩ U, ENNReal.ofReal (ρ z) := by
+  rw [areaMeasure_def, withDensity_apply _ hs, Measure.restrict_restrict hs]
+
 /-- The area measure of a conformal metric is `σ`-finite, as a measure with a real density with
 respect to Lebesgue measure on `U`. In particular it is `s`-finite, and with the countably generated
 Borel sets of `ℝ × ℝ` this makes its `Lᵖ` spaces of a separable space of values second countable for
