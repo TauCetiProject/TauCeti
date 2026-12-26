@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
