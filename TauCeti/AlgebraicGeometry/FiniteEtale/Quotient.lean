@@ -65,7 +65,7 @@ With the finite limits, finite coproducts and direct summands of
 
 * A. Grothendieck, *SGA 1*, Exposé V, §1 and §§4–5.
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
