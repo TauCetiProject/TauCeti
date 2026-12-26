@@ -21,6 +21,7 @@ precomposition with an affine or linear map, and partial minimization `y ↦ ⨅
 * `TauCeti.convex_epigraph_of_tendsto` preserves convexity of the epigraph under pointwise limits.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
+* `TauCeti.convex_epigraph_add_const`: adding a constant, finite or not, preserves convexity.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
   convexity.
 * `TauCeti.convex_epigraph_comp_affineMap`: precomposition with an affine map preserves
@@ -111,6 +112,33 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
     _ ≤ ((a * r₁ + b * r₂ : ℝ) : EReal) := by
       norm_cast
       nlinarith
+
+/-- Adding a constant, possibly infinite, to a function with convex real epigraph gives a function
+with convex real epigraph. -/
+theorem convex_epigraph_add_const [AddCommMonoid E] [SMul ℝ E] {f : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (c : EReal) :
+    Convex ℝ {p : E × ℝ | f p.1 + c ≤ p.2} := by
+  refine (convex_epigraph_iff (f := fun x ↦ f x + c)).2 fun x y r s hx hy a b ha hb hab ↦ ?_
+  induction c with
+  | bot => simp
+  | coe c =>
+    have hshift (v : E) (t : ℝ) : f v + c ≤ t ↔ f v ≤ ((t - c : ℝ) : EReal) := by
+      rw [EReal.coe_sub, EReal.le_sub_iff_add_le (by simp) (by simp)]
+    rw [hshift] at hx hy ⊢
+    refine (convex_epigraph_iff.1 hf hx hy ha hb hab).trans_eq (congrArg _ ?_)
+    linear_combination -c * hab
+  | top =>
+    -- Both endpoint values are `⊥`, so `f` lies below every real at the combination.
+    have hbot {v : E} {t : ℝ} (h : f v + ⊤ ≤ t) : f v = ⊥ := by
+      by_contra hv
+      rw [EReal.add_top_of_ne_bot hv] at h
+      exact EReal.coe_ne_top t (top_le_iff.1 h)
+    have hcomb : f (a • x + b • y) = ⊥ := (EReal.eq_bot_iff_forall_lt _).2 fun t ↦ by
+      refine (convex_epigraph_iff.1 hf (r := t - 1) (s := t - 1) (hbot hx ▸ bot_le)
+        (hbot hy ▸ bot_le) ha hb hab).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
+      rw [← add_mul, hab]
+      linarith
+    simp [hcomb]
 
 /-- Precomposing a function with convex real epigraph with an affine map gives a function with
 convex real epigraph. -/

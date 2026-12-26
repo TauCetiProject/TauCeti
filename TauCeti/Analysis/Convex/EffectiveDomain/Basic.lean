@@ -26,6 +26,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   combinations;
 * `Convex.quasiconvexOn_of_convex_epigraph` — a function with convex real epigraph is quasiconvex;
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
+* `Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq` — a positively homogeneous function
+  with convex real epigraph is subadditive wherever the sum on the right does not add `⊥` and `⊤`;
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
@@ -47,7 +49,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
   and has convex real epigraph exactly when it is convex on `Ω`;
 * `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph;
-* `TauCeti.convex_epigraph_zero` — in particular the zero function has convex real epigraph.
+* `TauCeti.convex_epigraph_const` and `TauCeti.convex_epigraph_zero` — a constant function,
+  finite or not, has convex real epigraph; in particular the zero function does.
 
 ## References
 
@@ -88,6 +91,23 @@ theorem le_coe_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     f (a • x + b • y) ≤ ((a * (f x).toReal + b * (f y).toReal : ℝ) : EReal) :=
   convex_epigraph_iff.1 hf (EReal.le_coe_toReal hx) (EReal.le_coe_toReal hy) ha hb hab
+
+/-- A positively homogeneous function `g` with convex real epigraph is subadditive, unless the two
+values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the inequality
+can fail. -/
+theorem _root_.Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq {V : Type*}
+    [AddCommMonoid V] [DistribSMul ℝ V] {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
+    (hsmul : ∀ c : ℝ, 0 < c → ∀ v, g (c • v) = c * g v) {v w : V}
+    (h₁ : g v ≠ ⊥ ∨ g w ≠ ⊤) (h₂ : g v ≠ ⊤ ∨ g w ≠ ⊥) : g (v + w) ≤ g v + g w := by
+  refine EReal.le_add_of_forall_gt h₁ h₂ fun a ha b hb ↦ ?_
+  obtain ⟨r, hvr, hra⟩ := EReal.lt_iff_exists_real_btwn.1 ha
+  obtain ⟨s, hws, hsb⟩ := EReal.lt_iff_exists_real_btwn.1 hb
+  -- `v + w` is twice the midpoint of `v` and `w`.
+  have hmid : g ((2⁻¹ : ℝ) • v + (2⁻¹ : ℝ) • w) ≤ ((2⁻¹ * r + 2⁻¹ * s : ℝ) : EReal) :=
+    convex_epigraph_iff.1 hg hvr.le hws.le (by norm_num) (by norm_num) (by norm_num)
+  rw [← smul_add, hsmul _ (by norm_num), ← mul_add, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff (by norm_num), EReal.coe_add] at hmid
+  exact hmid.trans (add_le_add hra.le hsb.le)
 
 /-- Along a ray from `x`, a function with convex epigraph lies below the chord: if `f x ≤ r` and
 `f (x + t • d) ≤ c` with `0 ≤ s ≤ t`, then `f (x + s • d) ≤ (1 - s / t) * r + s / t * c`. -/
@@ -238,9 +258,16 @@ theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ u
     Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
   simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
 
+/-- A constant function `E → EReal`, possibly infinite, has convex real epigraph. -/
+theorem convex_epigraph_const (c : EReal) : Convex ℝ {p : E × ℝ | c ≤ p.2} := by
+  induction c with
+  | bot => simpa using convex_univ
+  | coe c => exact (convexOn_const c convex_univ).convex_epigraph_coe
+  | top => simpa using convex_empty
+
 /-- The zero function `E → EReal` has convex real epigraph. -/
-theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
-  simpa using (convexOn_const (0 : ℝ) convex_univ).convex_epigraph_coe
+theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} :=
+  convex_epigraph_const 0
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/
