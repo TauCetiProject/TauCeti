@@ -113,7 +113,8 @@ private theorem tendsto_exp_add_exp {a c e ρ : ℕ → ℝ} {s ξ t : ℝ} (ha�
         (hca.ofReal.const_mul Complex.I)).div_const (2 : ℂ)
   have h := h₁.add h₂
   rwa [show (Real.exp (-(s * ξ ^ 2 / 2) * t) : ℂ) *
-    ((1 + ((1 : ℝ)⁻¹ : ℝ) + Complex.I * (0 : ℝ)) / 2) + 0 = Real.exp (-(s * ξ ^ 2 / 2) * t) by norm_num] at h
+    ((1 + ((1 : ℝ)⁻¹ : ℝ) + Complex.I * (0 : ℝ)) / 2) + 0 =
+      Real.exp (-(s * ξ ^ 2 / 2) * t) by norm_num] at h
 
 /-- **The diffusive limit of the telegraph process.** For each `m` let the holding times `T m` be
 independent with exponential law of rate `a m`, and let the initial sign `σ m = ±1` be independent

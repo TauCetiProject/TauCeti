@@ -11,9 +11,9 @@ public import TauCeti.Probability.Process.Telegraph.DiffusiveLimit
 /-!
 # Examples for the telegraph equation and the diffusive limit
 
-The telegraph equation for `f y = y ^ 2` and `f y = cos (ξ y)`, the characteristic function for a symmetric start and at
-the double root `r = 0`, and the scaling `a = m + 1`, `c = √(m + 1)`, for which the position at time
-`t` tends to a centred Gaussian variable of variance `t`.
+The telegraph equation for `f y = y ^ 2` and `f y = cos (ξ y)`, the characteristic function for a
+symmetric start and at the double root `r = 0`, and the scaling `a = m + 1`, `c = √(m + 1)`, for
+which the position at time `t` tends to a centred Gaussian variable of variance `t`.
 -/
 
 public section
@@ -50,8 +50,8 @@ example (c x t : ℝ) :
   simp only [h₁, h₂, integral_const, probReal_univ, smul_eq_mul, one_mul] at h
   exact h.congr_deriv (by ring)
 
-/-- For the test function `f y = cos (ξ y)` the space derivative is replaced by the factor `-ξ²`: the
-function `u(t) = E cos (ξ (x + X_t))` has a time derivative `v` with `v' = -c² ξ² u - 2a v`. -/
+/-- For the test function `f y = cos (ξ y)` the space derivative is replaced by the factor `-ξ²`:
+the function `u(t) = E cos (ξ (x + X_t))` has a time derivative `v` with `v' = -c² ξ² u - 2a v`. -/
 example (c ξ x : ℝ) : ∃ v : ℝ → ℝ,
     (∀ t, HasDerivAt (fun s ↦ ∫ ω, Real.cos (ξ * (x + telegraphPosition c σ T s ω)) ∂P) (v t) t) ∧
       ∀ t ≥ 0, HasDerivWithinAt v (-(c ^ 2 * ξ ^ 2 *

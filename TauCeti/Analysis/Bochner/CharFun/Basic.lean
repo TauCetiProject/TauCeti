@@ -34,8 +34,9 @@ There, the integral of `cos ⟪x, t⟫` against a finite measure is the real par
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
 the integral of the sine is the imaginary part (`TauCeti.integral_sin_inner_eq_im_charFun`,
-`TauCeti.integral_sin_mul_eq_im_charFun`), and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
-after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+`TauCeti.integral_sin_mul_eq_im_charFun`), and the integral of `cos (t * (x - v))` is the real part
+of the characteristic function at `t` after rotation by the phase `-t * v`
+(`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
 that of its translate by `-m`
 (`MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const`).
