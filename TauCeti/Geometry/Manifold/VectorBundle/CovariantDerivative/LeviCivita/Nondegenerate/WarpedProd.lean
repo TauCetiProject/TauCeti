@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulWarpedProd
 
 /-!
 # The Levi-Civita connection of a semi-Riemannian warped product
@@ -24,8 +24,9 @@ product vector field `(Y₁, Y₂)`, in the direction `(u₁, u₂)` at `(x, y)`
 
 where `grad f` is the gradient for `g₁` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient`).
 For metrics installed as Riemannian bundle instances this is
-`TauCeti.Manifold.IsWarpedProduct.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField`; the
-computation is the same, with the nondegeneracy of the metric in place of its positivity.
+`TauCeti.Manifold.IsWarpedProduct.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField`, where
+the metrics need only be `C¹` and `f` may vanish. Both use the Koszul expression of a warped sum of
+bilinear forms (`TauCeti.Manifold.koszulBilinear_warpedProdTangentSpaceBilinear_prodVectorField`).
 
 ## Main results
 
@@ -33,8 +34,13 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `koszul_warpedProdTangentSpace_prodVectorField`: the Koszul expression of a warped product on
   product fields.
-* `IsLeviCivitaConnection.tangentSpaceProdEquiv_warpedProd_prodVectorField`: the Levi-Civita
-  connection of a warped product on product fields.
+* `IsLeviCivitaConnection.tangentSpaceProdEquiv_cov_warpedProdTangentSpace_prodVectorField`: the
+  Levi-Civita connection of a warped product on product fields.
+
+In the namespace `TauCeti.Manifold.IsWarpedProduct`:
+
+* `isLeviCivitaConnection_warpedProdTangentSpace`: the Levi-Civita connection of a Riemannian warped
+  product is one of the warped product of the associated nondegenerate metrics.
 
 ## References
 
@@ -63,45 +69,6 @@ variable
   {X₁ Y₁ Z₁ : Π x : M, TangentSpace I x} {X₂ Y₂ Z₂ : Π y : N, TangentSpace J y}
   {p : M × N}
 
-/-- In a warped product, the pairing of two product fields is `a(x) + f(x)² b(y)`. -/
-private theorem warpedProdTangentSpace_prodVectorField_eq
-    (Y₁ Z₁ : Π x : M, TangentSpace I x) (Y₂ Z₂ : Π y : N, TangentSpace J y) :
-    (fun q : M × N ↦ g₁.warpedProdTangentSpace f hf hf₀ g₂ q (prodVectorField Y₁ Y₂ q)
-        (prodVectorField Z₁ Z₂ q)) =
-      (fun x ↦ g₁ x (Y₁ x) (Z₁ x)) ∘ Prod.fst +
-        ((fun x ↦ f x ^ 2) ∘ Prod.fst) * ((fun y ↦ g₂ y (Y₂ y) (Z₂ y)) ∘ Prod.snd) :=
-  funext fun q ↦ by
-    rw [warpedProdTangentSpace_apply, tangentSpaceProdEquiv_prodVectorField,
-      tangentSpaceProdEquiv_prodVectorField, Pi.add_apply, Pi.mul_apply, Function.comp_apply,
-      Function.comp_apply, Function.comp_apply]
-
-/-- In a warped product, the derivative of the pairing of two product fields along a third. -/
-private theorem mvfderiv_warpedProdTangentSpace_prodVectorField (hk : k ≠ 0)
-    (hY₁ : MDiffAt (T% Y₁) p.1) (hZ₁ : MDiffAt (T% Z₁) p.1)
-    (hY₂ : MDiffAt (T% Y₂) p.2) (hZ₂ : MDiffAt (T% Z₂) p.2) :
-    mvfderiv (I.prod J) (fun q ↦ g₁.warpedProdTangentSpace f hf hf₀ g₂ q
-        (prodVectorField Y₁ Y₂ q) (prodVectorField Z₁ Z₂ q)) p (prodVectorField X₁ X₂ p) =
-      mvfderiv I (fun x ↦ g₁ x (Y₁ x) (Z₁ x)) p.1 (X₁ p.1) +
-        2 * f p.1 * mvfderiv I f p.1 (X₁ p.1) * g₂ p.2 (Y₂ p.2) (Z₂ p.2) +
-        f p.1 ^ 2 * mvfderiv J (fun y ↦ g₂ y (Y₂ y) (Z₂ y)) p.2 (X₂ p.2) := by
-  have hfp : MDiffAt f p.1 := hf.mdifferentiableAt hk
-  have h₁ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun x ↦ g₁ x (Y₁ x) (Z₁ x)) ∘ Prod.fst) p :=
-    (g₁.mdifferentiableAt_apply hk hY₁ hZ₁).comp p mdifferentiableAt_fst
-  have hf₂ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun x ↦ f x ^ 2) ∘ Prod.fst) p :=
-    (hfp.pow 2).comp p mdifferentiableAt_fst
-  have h₂ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun y ↦ g₂ y (Y₂ y) (Z₂ y)) ∘ Prod.snd) p :=
-    (g₂.mdifferentiableAt_apply hk hY₂ hZ₂).comp p mdifferentiableAt_snd
-  have hsq : mvfderiv I (fun x ↦ f x ^ 2) p.1 (X₁ p.1) =
-      2 * f p.1 * mvfderiv I f p.1 (X₁ p.1) := by
-    simp only [pow_two, mvfderiv_fun_mul hfp hfp, add_apply, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul]
-    ring
-  rw [warpedProdTangentSpace_prodVectorField_eq, mvfderiv_add h₁ (hf₂.mul h₂),
-    mvfderiv_mul hf₂ h₂]
-  simp only [add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mvfderiv_comp_fst_apply,
-    mvfderiv_comp_snd_apply, prodVectorField_fst, prodVectorField_snd, Function.comp_apply, hsq]
-  ring
-
 /-- On product fields, the Koszul expression of the warped product `g₁ + f² g₂` is
 `K₁ + f² K₂ + 2 f (df(X₁) g₂(Y₂, Z₂) + df(Y₁) g₂(Z₂, X₂) - df(Z₁) g₂(X₂, Y₂))`, where `K₁` and `K₂`
 are the Koszul expressions of the factors. -/
@@ -115,16 +82,11 @@ theorem koszul_warpedProdTangentSpace_prodVectorField [CompleteSpace E] [Complet
         2 * f p.1 * (mvfderiv I f p.1 (X₁ p.1) * g₂ p.2 (Y₂ p.2) (Z₂ p.2) +
           mvfderiv I f p.1 (Y₁ p.1) * g₂ p.2 (Z₂ p.2) (X₂ p.2) -
           mvfderiv I f p.1 (Z₁ p.1) * g₂ p.2 (X₂ p.2) (Y₂ p.2)) := by
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
-  rw [koszul_apply, koszul_apply, koszul_apply,
-    mvfderiv_warpedProdTangentSpace_prodVectorField hk hY₁ hZ₁ hY₂ hZ₂,
-    mvfderiv_warpedProdTangentSpace_prodVectorField hk hZ₁ hX₁ hZ₂ hX₂,
-    mvfderiv_warpedProdTangentSpace_prodVectorField hk hX₁ hY₁ hX₂ hY₂,
-    mlieBracket_prodVectorField hX₁ hY₁ hX₂ hY₂, mlieBracket_prodVectorField hX₁ hZ₁ hX₂ hZ₂,
-    mlieBracket_prodVectorField hY₁ hZ₁ hY₂ hZ₂]
-  simp only [warpedProdTangentSpace_apply, tangentSpaceProdEquiv_prodVectorField]
-  ring
+  have hK := koszulBilinear_warpedProdTangentSpaceBilinear_prodVectorField
+    (fun _ _ ↦ g₁.mdifferentiableAt_apply hk) (fun _ _ ↦ g₂.mdifferentiableAt_apply hk)
+    (hf.mdifferentiableAt hk) hX₁ hY₁ hZ₁ hX₂ hY₂ hZ₂
+  simpa only [koszul_apply, koszulBilinear_apply,
+    warpedProdTangentSpace_apply_eq_warpedProdTangentSpaceBilinear] using hK
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   {D₁ : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
@@ -136,7 +98,7 @@ field `(Y₁, Y₂)` in the direction `v = (u₁, u₂)` at `p = (x, y)`:
 
 `∇_v (Y₁, Y₂) = (D₁_u₁ Y₁ - f(x) g₂(u₂, Y₂ y) grad f(x),`
 `  D₂_u₂ Y₂ + (df_x(u₁) / f(x)) Y₂ y + (df_x(Y₁ x) / f(x)) u₂)`. -/
-theorem IsLeviCivitaConnection.tangentSpaceProdEquiv_warpedProd_prodVectorField
+theorem IsLeviCivitaConnection.tangentSpaceProdEquiv_cov_warpedProdTangentSpace_prodVectorField
     (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)
     (h₁ : g₁.IsLeviCivitaConnection D₁) (h₂ : g₂.IsLeviCivitaConnection D₂) (hk : k ≠ 0)
     (hY₁ : MDiffAt (T% Y₁) p.1) (hY₂ : MDiffAt (T% Y₂) p.2) (v : TangentSpace (I.prod J) p) :
@@ -176,5 +138,25 @@ theorem IsLeviCivitaConnection.tangentSpaceProdEquiv_warpedProd_prodVectorField
   rw [g₂.apply_comm p.2 (e w).2 (e v).2] at hkoszul
   field_simp
   linear_combination hkoszul / 2
+
+/-! ### Warped products of Riemannian bundle instances -/
+
+/-- If the Riemannian metric of `M × N` is the warped product of those of `M` and `N`, with a smooth
+nowhere vanishing warping function, then its Levi-Civita connection is a Levi-Civita connection of
+the warped product of the metrics of `M` and `N` viewed as nondegenerate metrics. -/
+theorem _root_.TauCeti.Manifold.IsWarpedProduct.isLeviCivitaConnection_warpedProdTangentSpace
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+    [RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)]
+    [IsContMDiffRiemannianBundle (I.prod J) 1 (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p)]
+    (h : IsWarpedProduct I J N f) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
+    ((ofRiemannianBundle I M).warpedProdTangentSpace f hf hf₀
+      (ofRiemannianBundle J N)).IsLeviCivitaConnection
+        (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)) :=
+  (isLeviCivitaConnection_iff_of_apply_eq_inner fun p v w ↦ by
+    rw [warpedProdTangentSpace_apply, ofRiemannianBundle_apply, ofRiemannianBundle_apply,
+      h.inner_eq]).mpr (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection (I.prod J))
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

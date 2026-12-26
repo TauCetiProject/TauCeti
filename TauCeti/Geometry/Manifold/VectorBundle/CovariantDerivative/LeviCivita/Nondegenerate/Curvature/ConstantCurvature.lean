@@ -17,10 +17,10 @@ A nondegenerate metric `g` of any signature has constant curvature `κ` at `x` w
 
 `R(u, v) w = κ (g(v, w) u - g(u, w) v)`
 
-on `T_x M`. This file proves this equation from less, in low dimensions, and gives its consequence
-for the vacuum Einstein equation.
+on `T_x M`, where `R` is the curvature tensor of a smooth connection. This file proves this
+equation from less, in low dimensions, and gives its consequence for the vacuum Einstein equation.
 
-In dimension at most one both sides vanish, for every `κ`. In dimension two, for a connection
+In dimension at most one both sides vanish, for every `κ`. In dimension two, for a smooth connection
 compatible with `g`, the equation holds for all `w` as soon as it holds for one nonzero vector
 `w = e₁`: skew-symmetry of `R(u, v)` determines its values on a second vector `e₂` which spans the
 plane together with `e₁`.
@@ -32,10 +32,10 @@ If the equation holds at every point of a manifold of dimension `d`, then `Ric =
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `curvatureTensor_eq_smul_of_finrank_le_one`: the equation in dimension at most one.
-* `IsMetricCompatible.curvatureTensor_eq_smul_of_pair`: the reduction to one vector in dimension
-  two.
-* `isVacuumEinstein_of_curvatureTensor_eq_smul`: the vacuum Einstein equation.
+* `curvatureTensor_eq_smul_apply_sub_of_finrank_le_one`: the equation in dimension at most one.
+* `IsMetricCompatible.curvatureTensor_eq_smul_apply_sub_of_span_pair`: the reduction to
+  one vector in dimension two.
+* `isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub`: the vacuum Einstein equation.
 
 ## References
 
@@ -60,9 +60,9 @@ variable {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
 
 /-- In dimension at most one, every nondegenerate metric satisfies the constant-curvature equation
 with every constant `κ`, both sides being zero. -/
-theorem curvatureTensor_eq_smul_of_finrank_le_one (g : ContMDiffNondegenerateMetric (I := I)
-    (M := M) k) (x : M) (hdim : Module.finrank ℝ (TangentSpace I x) ≤ 1) (κ : ℝ)
-    (u v w : TangentSpace I x) :
+theorem curvatureTensor_eq_smul_apply_sub_of_finrank_le_one
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (x : M)
+    (hdim : Module.finrank ℝ (TangentSpace I x) ≤ 1) (κ : ℝ) (u v w : TangentSpace I x) :
     cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v) := by
   obtain ⟨e, he⟩ := finrank_le_one_iff.mp hdim
   obtain ⟨a, rfl⟩ := he u
@@ -72,12 +72,12 @@ theorem curvatureTensor_eq_smul_of_finrank_le_one (g : ContMDiffNondegenerateMet
   simp only [map_smul, smul_apply, smul_eq_mul]
   module
 
-/-- **Constant curvature in dimension two.** Let `∇` be compatible with the nondegenerate metric `g`
-of class `C^k`, `2 ≤ k`, and let `e₁`, `e₂` span the tangent space at `x`. If
-`R(u, v) e₁ = κ (g(v, e₁) u - g(u, e₁) v)` for all `u`, `v`, then
+/-- **Constant curvature in dimension two.** Let `∇` be a smooth connection compatible with the
+nondegenerate metric `g`, bundled in a class `C^k` with `2 ≤ k`, and let `e₁`, `e₂` span the tangent
+space at `x`. If `R(u, v) e₁ = κ (g(v, e₁) u - g(u, e₁) v)` for all `u`, `v`, then
 `R(u, v) w = κ (g(v, w) u - g(u, w) v)` for all `u`, `v`, `w`. -/
-theorem IsMetricCompatible.curvatureTensor_eq_smul_of_pair (h : g.IsMetricCompatible cov)
-    (hk : 2 ≤ k) {x : M} {κ : ℝ} {e₁ e₂ : TangentSpace I x}
+theorem IsMetricCompatible.curvatureTensor_eq_smul_apply_sub_of_span_pair
+    (h : g.IsMetricCompatible cov) (hk : 2 ≤ k) {x : M} {κ : ℝ} {e₁ e₂ : TangentSpace I x}
     (hspan : ∀ w, ∃ a b : ℝ, w = a • e₁ + b • e₂)
     (h₁ : ∀ u v, cov.curvatureTensor x u v e₁ = κ • (g x v e₁ • u - g x u e₁ • v))
     (u v w : TangentSpace I x) :
@@ -100,7 +100,7 @@ theorem IsMetricCompatible.curvatureTensor_eq_smul_of_pair (h : g.IsMetricCompat
 
 /-- A nondegenerate metric of constant curvature `κ` in dimension `d` solves the vacuum Einstein
 equation with cosmological constant `κ (d - 1) (d - 2) / 2`. -/
-theorem isVacuumEinstein_of_curvatureTensor_eq_smul {κ : ℝ}
+theorem isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub {κ : ℝ}
     (h : ∀ x (u v w : TangentSpace I x),
       cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
     g.IsVacuumEinstein cov

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulWarpedProd
 
 /-!
 # The Levi-Civita connection of a warped product
@@ -33,9 +33,10 @@ Read off from these formulas, the slices `M × {y}` are totally geodesic, while 
 consequences are not stated separately here. For `f = 1` the formula is the Levi-Civita
 connection of the product metric (`TauCeti.Manifold.leviCivitaConnection_prodVectorField`).
 
-As for products, the proof evaluates the Koszul formula on product fields. The inner product of
-two product fields is now `a(x) + f(x)² b(y)`, whose derivative contributes the extra terms
-`2 f df(·) b`.
+As for products, the proof evaluates the Koszul formula on product fields. The Koszul expression of
+a warped product is that of a warped sum of bilinear forms
+(`TauCeti.Manifold.koszulBilinear_warpedProdTangentSpaceBilinear_prodVectorField`); it contains the
+extra terms `2 f df(·) ⟪·, ·⟫`.
 
 The formula needs no nonvanishing hypothesis on `f` at the point considered: where `f(x) = 0`
 the warped metric can only be nondegenerate if `N` is zero-dimensional, and the correction terms
@@ -81,44 +82,6 @@ variable
   {f : M → ℝ} {X₁ Y₁ Z₁ : Π x : M, TangentSpace I x} {X₂ Y₂ Z₂ : Π y : N, TangentSpace J y}
   {p : M × N}
 
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
-  [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- In a warped product, the inner product of two product fields is `a(x) + f(x)² b(y)`. -/
-private theorem IsWarpedProduct.inner_prodVectorField_eq (h : IsWarpedProduct I J N f)
-    (Y₁ Z₁ : Π x : M, TangentSpace I x) (Y₂ Z₂ : Π y : N, TangentSpace J y) :
-    (fun q : M × N ↦ inner ℝ (prodVectorField Y₁ Y₂ q) (prodVectorField Z₁ Z₂ q)) =
-      (fun x ↦ inner ℝ (Y₁ x) (Z₁ x)) ∘ Prod.fst +
-        ((fun x ↦ f x ^ 2) ∘ Prod.fst) * ((fun y ↦ inner ℝ (Y₂ y) (Z₂ y)) ∘ Prod.snd) :=
-  funext fun q ↦ by
-    rw [h.inner_eq, tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_prodVectorField,
-      Pi.add_apply, Pi.mul_apply, Function.comp_apply, Function.comp_apply, Function.comp_apply]
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- In a warped product, the derivative of the inner product of two product fields along a third. -/
-private theorem IsWarpedProduct.mvfderiv_inner_prodVectorField (h : IsWarpedProduct I J N f)
-    (hf : MDiffAt f p.1) (hY₁ : MDiffAt (T% Y₁) p.1) (hZ₁ : MDiffAt (T% Z₁) p.1)
-    (hY₂ : MDiffAt (T% Y₂) p.2) (hZ₂ : MDiffAt (T% Z₂) p.2) :
-    mvfderiv (I.prod J) (fun q ↦ inner ℝ (prodVectorField Y₁ Y₂ q) (prodVectorField Z₁ Z₂ q)) p
-        (prodVectorField X₁ X₂ p) =
-      mvfderiv I (fun x ↦ inner ℝ (Y₁ x) (Z₁ x)) p.1 (X₁ p.1) +
-        2 * f p.1 * mvfderiv I f p.1 (X₁ p.1) * inner ℝ (Y₂ p.2) (Z₂ p.2) +
-        f p.1 ^ 2 * mvfderiv J (fun y ↦ inner ℝ (Y₂ y) (Z₂ y)) p.2 (X₂ p.2) := by
-  have h₁ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun x ↦ inner ℝ (Y₁ x) (Z₁ x)) ∘ Prod.fst) p :=
-    (mdifferentiableAt_inner hY₁ hZ₁).comp p mdifferentiableAt_fst
-  have hf₂ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun x ↦ f x ^ 2) ∘ Prod.fst) p :=
-    (hf.pow 2).comp p mdifferentiableAt_fst
-  have h₂ : MDifferentiableAt (I.prod J) 𝓘(ℝ) ((fun y ↦ inner ℝ (Y₂ y) (Z₂ y)) ∘ Prod.snd) p :=
-    (mdifferentiableAt_inner hY₂ hZ₂).comp p mdifferentiableAt_snd
-  have hsq : mvfderiv I (fun x ↦ f x ^ 2) p.1 (X₁ p.1) = 2 * f p.1 * mvfderiv I f p.1 (X₁ p.1) := by
-    simp only [pow_two, mvfderiv_fun_mul hf hf, add_apply, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul]
-    ring
-  rw [h.inner_prodVectorField_eq, mvfderiv_add h₁ (hf₂.mul h₂), mvfderiv_mul hf₂ h₂]
-  simp only [add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mvfderiv_comp_fst_apply,
-    mvfderiv_comp_snd_apply, prodVectorField_fst, prodVectorField_snd, Function.comp_apply, hsq]
-  ring
-
 /-- On product fields, the Koszul expression of a warped product with warping function `f` is
 `K₁ + f² K₂ + 2 f (df(X₁) ⟪Y₂, Z₂⟫ + df(Y₁) ⟪Z₂, X₂⟫ - df(Z₁) ⟪X₂, Y₂⟫)`, where `K₁` and `K₂` are
 the Koszul expressions of the factors. -/
@@ -131,18 +94,13 @@ theorem IsWarpedProduct.koszul_prodVectorField (h : IsWarpedProduct I J N f)
         2 * f p.1 * (mvfderiv I f p.1 (X₁ p.1) * inner ℝ (Y₂ p.2) (Z₂ p.2) +
           mvfderiv I f p.1 (Y₁ p.1) * inner ℝ (Z₂ p.2) (X₂ p.2) -
           mvfderiv I f p.1 (Z₁ p.1) * inner ℝ (X₂ p.2) (Y₂ p.2)) := by
-  have : IsManifold I (minSmoothness ℝ 2) M := by
-    rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
-  have : IsManifold J (minSmoothness ℝ 2) N := by
-    rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
-  rw [koszul_apply, koszul_apply, koszul_apply,
-    h.mvfderiv_inner_prodVectorField hf hY₁ hZ₁ hY₂ hZ₂,
-    h.mvfderiv_inner_prodVectorField hf hZ₁ hX₁ hZ₂ hX₂,
-    h.mvfderiv_inner_prodVectorField hf hX₁ hY₁ hX₂ hY₂,
-    mlieBracket_prodVectorField hX₁ hY₁ hX₂ hY₂, mlieBracket_prodVectorField hX₁ hZ₁ hX₂ hZ₂,
-    mlieBracket_prodVectorField hY₁ hZ₁ hY₂ hZ₂]
-  simp only [h.inner_eq, tangentSpaceProdEquiv_prodVectorField]
-  ring
+  have hK := koszulBilinear_warpedProdTangentSpaceBilinear_prodVectorField
+    (b₁ := fun _ ↦ innerSL ℝ) (b₂ := fun _ ↦ innerSL ℝ)
+    (fun _ _ hU hV ↦ by simpa only [innerSL_apply_apply ℝ] using mdifferentiableAt_inner hU hV)
+    (fun _ _ hU hV ↦ by simpa only [innerSL_apply_apply ℝ] using mdifferentiableAt_inner hU hV)
+    hf hX₁ hY₁ hZ₁ hX₂ hY₂ hZ₂
+  simpa only [koszul_apply, koszulBilinear_apply, warpedProdTangentSpaceBilinear_apply,
+    innerSL_apply_apply ℝ, h.inner_eq] using hK
 
 /-- **The Levi-Civita connection of a warped product** with warping function `f`, on a product
 field `(Y₁, Y₂)` in the direction `v = (u₁, u₂)` at `p = (x, y)`:

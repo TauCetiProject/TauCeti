@@ -8,11 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 
 /-!
 # Mixed curvature of warped products
@@ -23,7 +20,8 @@ curvature `-Hess f(X,X) / (f |X|²)`, independently of its nonzero vertical span
 The Hessian and the horizontal norm are those of the base metric.
 
 These identities use the installed warped metric, characterized by
-`TauCeti.Manifold.IsWarpedProduct`, and the existing Levi-Civita connection formula.
+`TauCeti.Manifold.IsWarpedProduct`. The tensor identity is deduced from the one for nondegenerate
+metrics of any signature.
 They hold at every point, without a sign or nonvanishing assumption on the warping function:
 where it vanishes the positive definite metric leaves no vertical vectors, so the divisions by it
 only multiply zero.
@@ -39,12 +37,14 @@ convention for division by zero.
 
 public section
 
-open Bundle CovariantDerivative FiberBundle Manifold VectorField
+open Bundle CovariantDerivative Manifold
 open scoped ContDiff InnerProductSpace Manifold
 
 noncomputable section
 
 namespace TauCeti.Manifold
+
+open ContMDiffNondegenerateMetric
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -62,73 +62,6 @@ variable
     (fun p : M × N ↦ TangentSpace (I.prod J) p)]
   {f : M → ℝ}
 
-private theorem IsWarpedProduct.curvatureOperator_horizontal_vertical_horizontal
-    (h : IsWarpedProduct I J N f) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    {X Y : Π x : M, TangentSpace I x} {V : Π y : N, TangentSpace J y}
-    (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) (hV : CMDiff ∞ (T% V))
-    (p : M × N) (hf₀ : f p.1 ≠ 0) :
-    (leviCivitaConnection (I.prod J) (M × N)).curvatureOperator
-        (prodVectorField X 0) (prodVectorField 0 V) (prodVectorField Y 0) p =
-      (hessian I f p.1 (X p.1) (Y p.1) / f p.1) • prodVectorField 0 V p := by
-  have h0M : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
-    contMDiff_zeroSection ℝ (TangentSpace I)
-  let cov := leviCivitaConnection (I.prod J) (M × N)
-  let D := leviCivitaConnection I M
-  let a : M → ℝ := fun x ↦ mvfderiv I f x (Y x) / f x
-  have hdY : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ mvfderiv I f x (Y x)) :=
-    (hf.contMDiff_mvfderiv_apply (m := ∞) (by simp)).comp hY
-  have ha : ContMDiffAt I 𝓘(ℝ) ∞ a p.1 := hdY.contMDiffAt.div₀ hf.contMDiffAt hf₀
-  have hXY := D.contMDiff_apply hX hY
-  -- On horizontal sections the connection has no horizontal/vertical correction except
-  -- `∇_V Y = (Y f / f) V`.
-  have hh (W : Π x : M, TangentSpace I x) (hW : CMDiff ∞ (T% W)) (q : M × N)
-      (u : TangentSpace (I.prod J) q) :=
-    h.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField_zero (p := q)
-      (hf.mdifferentiableAt (by simp)) (hW.mdifferentiableAt (by simp)) u
-  have hv (q : M × N) : cov (prodVectorField 0 V) q (prodVectorField X 0 q) =
-      (mvfderiv I f q.1 (X q.1) / f q.1) • prodVectorField 0 V q := by
-    apply (tangentSpaceProdEquiv q).injective
-    rw [map_smul, tangentSpaceProdEquiv_prodVectorField]
-    simpa [cov, (leviCivitaConnection I M).isCovariantDerivativeOnUniv.zero,
-      tangentSpaceProdEquiv_prodVectorField] using
-      h.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
-        (hf.mdifferentiableAt (by simp)) (h0M.mdifferentiableAt (by simp))
-        (hV.mdifferentiableAt (by simp)) (prodVectorField X 0 q)
-  have hVY : (fun q ↦ cov (prodVectorField Y 0) q (prodVectorField 0 V q)) =
-      (a ∘ (Prod.fst : M × N → M)) • prodVectorField (I := I) (M := M) 0 V := by
-    funext q
-    apply (tangentSpaceProdEquiv q).injective
-    simp only [Pi.smul_apply', Function.comp_apply, map_smul,
-      tangentSpaceProdEquiv_prodVectorField]
-    simpa [a] using hh _ hY q (prodVectorField 0 V q)
-  have hXYeq : (fun q ↦ cov (prodVectorField Y 0) q (prodVectorField X 0 q)) =
-      prodVectorField (fun x ↦ D Y x (X x)) 0 := by
-    funext q
-    apply (tangentSpaceProdEquiv q).injective
-    rw [tangentSpaceProdEquiv_prodVectorField]
-    simpa using hh _ hY q (prodVectorField X 0 q)
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
-  -- Horizontal and vertical lifts commute.
-  have hbracket := mlieBracket_prodVectorField_horizontal_vertical (p := p)
-    (hX.mdifferentiableAt (by simp)) (hV.mdifferentiableAt (by simp))
-  -- The derivative of `Y f / f` and the two connection corrections combine into `Hess f / f`.
-  have hcoeff := hessian_div_eq_mvfderiv_add (I := I) (hf.contMDiffAt.of_le (by simp))
-    (x := p.1) (hY.mdifferentiableAt (by simp)) hf₀ X
-  -- Substitute these three derivatives in the definition of curvature.
-  rw [curvatureOperator_apply, hVY, hXYeq, hbracket, map_zero, sub_zero,
-    cov.isCovariantDerivativeOnUniv.leibniz
-      ((contMDiff_prodVectorField h0M hV).mdifferentiableAt (by simp))
-      ((ha.comp p contMDiffAt_fst).mdifferentiableAt (by simp))]
-  apply (tangentSpaceProdEquiv p).injective
-  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-    mvfderiv_comp_fst_apply, prodVectorField_fst, Function.comp_apply, map_add, map_sub,
-    map_smul, hv, smul_smul]
-  rw [hh _ hXY]
-  simp only [tangentSpaceProdEquiv_prodVectorField, Pi.zero_apply, map_zero, Prod.smul_mk,
-    smul_zero, Prod.mk_add_mk, Prod.mk_sub_mk, zero_add, sub_zero]
-  rw [← add_smul, ← sub_smul, hcoeff]
-
 variable [T2Space M] [T2Space N]
 
 /-- In a warped product, `R(X,V)Y = (Hess f(X,Y) / f) V` for horizontal vectors `X, Y`
@@ -142,28 +75,16 @@ theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_horizontal_vertica
           ((tangentSpaceProdEquiv p).symm (0, v))
           ((tangentSpaceProdEquiv p).symm (w, 0))) =
       (0, (hessian I f p.1 u w / f p.1) • v) := by
-  -- Where the warping function vanishes there are no vertical vectors.
-  rcases eq_or_ne (f p.1) 0 with hf₀ | hf₀
-  · obtain rfl := h.eq_zero_of_warping_eq_zero hf₀ v
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · obtain rfl : v = 0 := Subsingleton.elim (α := F) v 0
     simp only [Prod.mk_zero_zero, map_zero, LinearMap.zero_apply, smul_zero]
-  obtain ⟨X, hX, hXp⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, hYp⟩ := exists_contMDiff_section_eq I E ∞ w
-  obtain ⟨V, hV, hVp⟩ := exists_contMDiff_section_eq J F ∞ v
-  have h0M : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
-    contMDiff_zeroSection ℝ (TangentSpace I)
-  have h0N : CMDiff ∞ (T% (0 : Π y : N, TangentSpace J y)) :=
-    contMDiff_zeroSection ℝ (TangentSpace J)
-  have hR := h.curvatureOperator_horizontal_vertical_horizontal hf hX hY hV p hf₀
-  rw [← curvatureTensor_apply _ p (contMDiff_prodVectorField hX h0N)
-    (contMDiff_prodVectorField h0M hV)
-    (contMDiff_prodVectorField hY h0N)] at hR
-  have hvalue (A : Π x : M, TangentSpace I x) (B : Π y : N, TangentSpace J y) :
-      prodVectorField A B p = (tangentSpaceProdEquiv p).symm (A p.1, B p.2) := by
-    apply (tangentSpaceProdEquiv p).injective
-    rw [tangentSpaceProdEquiv_prodVectorField, ContinuousLinearEquiv.apply_symm_apply]
-  have := congrArg (tangentSpaceProdEquiv p) hR
-  simpa only [map_smul, tangentSpaceProdEquiv_prodVectorField, hvalue, hXp, hYp, hVp,
-    Pi.zero_apply, ContinuousLinearEquiv.apply_symm_apply, Prod.smul_mk, smul_zero] using this
+  have hL := h.isLeviCivitaConnection_warpedProdTangentSpace hf (h.warping_ne_zero p.2)
+  have hR :=
+    hL.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal_vertical_horizontal
+      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u w v
+  simpa only [gradient_ofRiemannianBundle, ofRiemannianBundle_apply,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient] using hR
 
 /-- The mixed metric curvature component of a warped product is minus the base Hessian
 paired with the vertical metric: `⟨R(X,V)W,Y⟩ = -f Hess f(X,Y) ⟨V,W⟩_N`. -/

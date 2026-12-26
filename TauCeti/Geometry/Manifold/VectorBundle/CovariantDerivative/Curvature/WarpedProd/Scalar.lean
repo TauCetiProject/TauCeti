@@ -67,6 +67,7 @@ variable
 
 include h hf
 
+omit [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] in
 /-- The horizontal block of the scalar contraction is the base scalar curvature. -/
 private theorem IsWarpedProduct.sum_horizontal_curvature :
     (∑ j, ∑ k, ⟪(leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p

@@ -19,8 +19,8 @@ curvature formulas of the sphere are restated for the pairing of this metric.
 ## Main results
 
 * `TauCeti.isLeviCivitaConnection_sphereRoundMetric`: the Levi-Civita connection.
-* `TauCeti.curvatureTensor_sphere_eq_sphereRoundMetric` and
-  `TauCeti.ricciTensor_sphere_eq_sphereRoundMetric`: its curvature and Ricci tensors.
+* `TauCeti.curvatureTensor_sphere_eq_sphereRoundMetric_inner_smul_sub` and
+  `TauCeti.ricciTensor_sphere_eq_mul_sphereRoundMetric_inner`: its curvature and Ricci tensors.
 
 ## References
 
@@ -50,7 +50,7 @@ theorem isLeviCivitaConnection_sphereRoundMetric :
     (isLeviCivitaConnection_leviCivitaConnection (𝓡 n))
 
 /-- The round metric has constant curvature `1`, in terms of `sphereRoundMetric`. -/
-theorem curvatureTensor_sphere_eq_sphereRoundMetric (p : sphere (0 : E) 1)
+theorem curvatureTensor_sphere_eq_sphereRoundMetric_inner_smul_sub (p : sphere (0 : E) 1)
     (u v w : TangentSpace (𝓡 n) p) :
     (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)).curvatureTensor p u v w =
       sphereRoundMetric.inner p v w • u - sphereRoundMetric.inner p u w • v := by
@@ -58,7 +58,7 @@ theorem curvatureTensor_sphere_eq_sphereRoundMetric (p : sphere (0 : E) 1)
     sphereRoundMetric_inner, sphereRoundMetric_inner]
 
 /-- The Ricci tensor of the round `n`-sphere is `n - 1` times `sphereRoundMetric`. -/
-theorem ricciTensor_sphere_eq_sphereRoundMetric (p : sphere (0 : E) 1)
+theorem ricciTensor_sphere_eq_mul_sphereRoundMetric_inner (p : sphere (0 : E) 1)
     (u v : TangentSpace (𝓡 n) p) :
     (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)).ricciTensor p u v =
       ((n : ℝ) - 1) * sphereRoundMetric.inner p u v := by

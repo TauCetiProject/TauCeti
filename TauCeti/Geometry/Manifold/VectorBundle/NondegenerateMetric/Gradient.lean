@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
@@ -21,7 +22,7 @@ included, on a manifold `M` modelled on a finite-dimensional space. The *metric 
 function `u : M → ℝ` is the vector `grad u = (du)^♯` with `g(grad u, v) = du(v)`. In terms of it the
 inverse metric on differentials reads `g⁻¹(du, dw) = g(grad u, grad w)`. For a Riemannian metric
 on a Riemannian bundle the same vector is `TauCeti.Manifold.mgradient`, defined through the Riesz
-dual.
+dual (`TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle`).
 
 ## Main definitions
 
@@ -33,6 +34,8 @@ dual.
   whose pairing is the differential.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_eq_of_forall_apply_eq`: the gradient
   depends only on the values of the metric, not on its regularity class.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle`: for the metric of a
+  Riemannian bundle the gradient is `TauCeti.Manifold.mgradient`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
   `C^(n+1)` function is `C^n` when the metric is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.continuousAt_gradient`: the gradient of a `C¹`
@@ -92,6 +95,15 @@ theorem gradient_eq_of_forall_apply_eq {l : ℕ∞ω}
     (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) (u : M → ℝ) :
     g.gradient u = g'.gradient u :=
   funext fun x ↦ g'.eq_gradient_iff.mpr fun w ↦ by rw [← h, apply_gradient_left]
+
+/-- For the metric of a Riemannian bundle structure, the metric gradient is
+`TauCeti.Manifold.mgradient`. -/
+@[simp]
+theorem gradient_ofRiemannianBundle [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] (u : M → ℝ) :
+    (ofRiemannianBundle I M).gradient u = mgradient I u :=
+  funext fun x ↦ eq_mgradient_iff.mpr fun v ↦ by
+    rw [← ofRiemannianBundle_apply, apply_gradient_left]
 
 /-- The metric gradient vanishes exactly where the differential does. -/
 @[simp]

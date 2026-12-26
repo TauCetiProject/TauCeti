@@ -82,18 +82,18 @@ theorem schwarzschildRadii_one_sub_div_pos (hm : 0 ≤ m) (r : schwarzschildRadi
   exact mem_schwarzschildRadii.mp r.property
 
 /-- The factor `1 - 2m/r` is smooth on the exterior. -/
-private theorem contDiffOn_factor (hm : 0 ≤ m) (k : ℕ∞ω) :
+theorem contDiffOn_one_sub_div_schwarzschildRadii (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContDiffOn ℝ k (fun r : ℝ ↦ 1 - 2 * m / r) (schwarzschildRadii m) :=
   contDiffOn_const.sub (contDiffOn_const.div contDiffOn_id fun r hr ↦
     (schwarzschildRadii_pos hm ⟨r, hr⟩).ne')
 
 private theorem contMDiff_factor (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ) k (fun r : schwarzschildRadii m ↦ 1 - 2 * m / (r : ℝ)) :=
-  (contDiffOn_factor hm k).contMDiff_comp_subtypeVal
+  (contDiffOn_one_sub_div_schwarzschildRadii hm k).contMDiff_comp_subtypeVal
 
 private theorem contMDiff_lapse (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ) k (fun r : schwarzschildRadii m ↦ √(1 - 2 * m / (r : ℝ))) :=
-  ((contDiffOn_factor hm k).sqrt fun r hr ↦
+  ((contDiffOn_one_sub_div_schwarzschildRadii hm k).sqrt fun r hr ↦
     (schwarzschildRadii_one_sub_div_pos hm ⟨r, hr⟩).ne').contMDiff_comp_subtypeVal
 
 /-- The **base of the Schwarzschild exterior**: the static metric
@@ -154,7 +154,7 @@ variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (Module.finrank ℝ V = 2 + 1)]
 
 /-- The radius function `r` on the base of the Schwarzschild exterior is of every class. -/
-theorem contMDiff_schwarzschildRadius :
+theorem contMDiff_schwarzschildRadii_val_snd :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) k (fun p : ℝ × schwarzschildRadii m ↦ (p.2 : ℝ)) :=
   contMDiff_subtypeVal.comp contMDiff_snd
 
@@ -167,7 +167,7 @@ def schwarzschildExteriorMetric (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     LorentzianMetric ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2))
       ((ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1) k :=
   (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-    (by exact contMDiff_schwarzschildRadius)
+    (by exact contMDiff_schwarzschildRadii_val_snd)
     (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top)
 
 variable {V}
@@ -177,8 +177,8 @@ warping function `r`. -/
 theorem schwarzschildExteriorMetric_eq (hm : 0 ≤ m) :
     schwarzschildExteriorMetric V hm k =
       (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-        (by exact contMDiff_schwarzschildRadius) (fun p ↦ (schwarzschildRadii_pos hm p.2).ne')
-        (sphereRoundMetric.ofLE le_top) :=
+        (by exact contMDiff_schwarzschildRadii_val_snd)
+        (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top) :=
   (rfl)
 
 /-- The metric of the Schwarzschild exterior is
