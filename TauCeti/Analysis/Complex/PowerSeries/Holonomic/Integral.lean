@@ -32,6 +32,7 @@ integral coefficients.
 ## Main results
 
 * `PowerSeries.mem_integralHolonomicSeries`: the description of the elements.
+* `PowerSeries.mem_integralHolonomicSeries_of_isHolonomicOn`: an equation over `ℚ` is enough.
 * `PowerSeries.mem_integralHolonomicSeries_of_coe_eq`: the expansion of a rational function `p`
   without a pole at the origin belongs to the ring as soon as `p ∘ χ` is integral, even if `p` has
   poles in `U`.
@@ -72,6 +73,12 @@ theorem mem_integralHolonomicSeries : f ∈ integralHolonomicSeries U hχ ↔
       IntegralSeries ℤ (f.subst χ) := by
   simp [integralHolonomicSeries, Subring.mem_inf, coe_substAlgHom hχ]
 
+/-- If `f` is holonomic on `U` over `ℚ` and `f ∘ χ` has integral coefficients, then `f` belongs to
+`H(U, χ, ℤ)`. -/
+theorem mem_integralHolonomicSeries_of_isHolonomicOn (hf : IsHolonomicOn ℚ U f)
+    (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ :=
+  mem_integralHolonomicSeries.2 ⟨(hf.map (algebraMap ℚ ℂ) fun _ ↦ rfl).tower_top, h⟩
+
 /-- The ring `H(U, χ, ℤ)` shrinks as `U` grows. -/
 theorem integralHolonomicSeries_antitone (hχ : HasSubst χ) :
     Antitone fun U ↦ integralHolonomicSeries U hχ := by
@@ -96,16 +103,13 @@ theorem coe_mem_integralHolonomicSeries_iff {P : ℚ[X]} :
 in `U`. -/
 theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
     (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ := by
-  refine mem_integralHolonomicSeries.2 ⟨?_, h⟩
+  refine mem_integralHolonomicSeries_of_isHolonomicOn ?_ h
   have hf : (p.denom : ℚ⟦X⟧) * f = p.num := HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
     rw [coe_mul, hp, RatFunc.coe_coe, RatFunc.coe_coe, ← _root_.map_mul]
     exact congrArg _ ((div_eq_iff (RatFunc.algebraMap_ne_zero p.denom_ne_zero)).1
       p.num_div_denom |>.trans (mul_comm _ _)).symm
-  refine isHolonomicOn_one.of_smul_eq_smul
-    (a := p.num.map (algebraMap ℚ _)) (b := p.denom.map (algebraMap ℚ _))
-    (Polynomial.map_ne_zero p.denom_ne_zero) ?_
-  rw [polynomial_map_algebraMap_smul, polynomial_map_algebraMap_smul, Algebra.smul_def,
-    Algebra.smul_def, algebraMap_apply', algebraMap_apply', ← _root_.map_mul, hf, mul_one]
+  refine isHolonomicOn_one.of_smul_eq_smul (a := p.num) (b := p.denom) p.denom_ne_zero ?_
+  simpa [Algebra.smul_def, algebraMap_apply'] using hf
 
 /-- If `p` is a rational function without a pole at the origin such that `p ∘ χ` has integral
 coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/

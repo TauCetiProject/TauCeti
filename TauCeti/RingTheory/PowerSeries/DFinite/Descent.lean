@@ -38,17 +38,6 @@ section Equation
 
 variable {k L : Type*} [CommRing k] [CommRing L] [Algebra k L]
 
-/-- Applying a linear functional to the coefficients of a polynomial commutes with multiplication by
-series over the smaller ring. -/
-private theorem coeff_map_smul (l : L →ₗ[k] k) (P : L[X]) (g : k⟦X⟧) (N : ℕ) :
-    coeff N (AddMonoidAlgebra.map (l : L →+ k) P • g) =
-      l (coeff N (P • map (algebraMap k L) g)) := by
-  simp only [Algebra.smul_def, algebraMap_apply', coeff_mul, map_sum]
-  refine Finset.sum_congr rfl fun ij _ ↦ ?_
-  simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
-    AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
-  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ g)]
-
 /-- **Coefficient descent.** If a power series over `k` satisfies a linear differential equation of
 order `n` with polynomial coefficients over an extension `L` that is projective over `k`, for
 instance an extension of fields, then it satisfies an equation of the same order over `k`, whose
@@ -66,12 +55,8 @@ theorem exists_equation_of_equation_map [Module.Projective k L] {f : k⟦X⟧} {
   · refine Polynomial.degree_le_iff_coeff_zero _ _ |>.2 fun m hm ↦ ?_
     simp [Polynomial.coeff_eq_zero_of_degree_lt hm]
   · ext N
-    have hiter (i : ℕ) : (d⁄dX)^[i] (map (algebraMap k L) f) =
-        map (algebraMap k L) ((d⁄dX)^[i] f) :=
-      ((Function.Semiconj.iterate_right (f := map (algebraMap k L)) (ga := d⁄dX) (gb := d⁄dX)
-        (fun g ↦ (derivative_map g _).symm) i) f).symm
-    simp only [hiter] at hpf
-    simp only [map_sum, coeff_map_smul, map_zero]
+    simp only [iterate_derivative_map] at hpf
+    simp only [map_sum, coeff_addMonoidAlgebraMap_smul, map_zero]
     rw [← map_sum, ← map_sum, hpf, map_zero, map_zero]
 
 end Equation

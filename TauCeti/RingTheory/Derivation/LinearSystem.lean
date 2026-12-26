@@ -52,6 +52,8 @@ for arbitrary matrices and linear forms, and for rings `B`, such as rings of pow
 
 ## Main results
 
+* `Derivation.IsSystemSolution.add`, `Derivation.IsSystemSolution.mul_map_algebraMap`: solutions of
+  one system are closed under linear combinations with constant coefficients.
 * `Derivation.IsSystemSolution.fromRows`, `Derivation.IsSystemSolution.fromBlocks`,
   `Derivation.IsSystemSolution.kronecker`: direct sums and tensor products of systems.
 * `Derivation.isSystemSolution_equationCompanion`: the successive derivatives of solutions of a
@@ -107,6 +109,30 @@ theorem IsSystemSolution.smul_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
     (hY : IsSystemSolution D φ q M Y) (r : A) : IsSystemSolution D φ (q * r) (r • M) Y := by
   rw [mul_comm q r]
   exact hY.smul r
+
+/-- The zero matrix is a solution of every system. -/
+@[simp]
+theorem isSystemSolution_zero {M : Matrix ι ι A} :
+    IsSystemSolution D φ q M (0 : Matrix ι τ B) := by
+  simp [isSystemSolution_iff]
+
+/-- The sum of two matrices of solutions of a system is a matrix of solutions. -/
+theorem IsSystemSolution.add {M : Matrix ι ι A} {Y Z : Matrix ι τ B}
+    (hY : IsSystemSolution D φ q M Y) (hZ : IsSystemSolution D φ q M Z) :
+    IsSystemSolution D φ q M (Y + Z) := by
+  rw [isSystemSolution_def] at hY hZ ⊢
+  rw [Matrix.map_add _ (map_add D), smul_add, hY, hZ, Matrix.mul_add]
+
+/-- Linear combinations, with constant coefficients, of the columns of a matrix of solutions are
+solutions. -/
+theorem IsSystemSolution.mul_map_algebraMap [Fintype τ] {M : Matrix ι ι A} {Y : Matrix ι τ B}
+    (hY : IsSystemSolution D φ q M Y) (C : Matrix τ σ S) :
+    IsSystemSolution D φ q M (Y * C.map (algebraMap S B)) := by
+  rw [isSystemSolution_def] at hY ⊢
+  rw [← Matrix.mul_assoc, ← hY, Matrix.smul_mul]
+  congr 1
+  ext i t
+  simp [Matrix.mul_apply, mul_comm (Y _ _), mul_comm (D _), ← Algebra.smul_def]
 
 /-- Selecting, repeating or reindexing columns of a matrix of solutions gives a matrix of
 solutions. -/

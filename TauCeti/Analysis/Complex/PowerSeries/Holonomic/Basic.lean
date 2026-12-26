@@ -30,6 +30,9 @@ and for the tensor product of two systems as soon as one exists for each of them
 provides a full meromorphic solution basis for the scalar equation of `f + g` or `f * g` extracted
 from the system (`PowerSeries.IsHolonomicOn.of_isSystemSolution`).
 
+The scalars `k` can be extended (`PowerSeries.IsHolonomicOn.tower_top`), and so can the
+coefficients `K` of the series (`PowerSeries.IsHolonomicOn.map`).
+
 ## Main definitions
 
 * `PowerSeries.IsHolonomicOn k U f`: the series `f` satisfies a linear differential equation over
@@ -90,6 +93,26 @@ theorem IsHolonomicOn.mono (hf : IsHolonomicOn k U f) (h : V ⊆ U) : IsHolonomi
   let ⟨n, p, hp, hpf, hU⟩ := hf
   ⟨n, p, hp, hpf, fun α hα ↦ hU α (h hα)⟩
 
+/-- A series that is holonomic on `U` over `k` is holonomic on `U` over any field `k'` between `k`
+and `K` whose map to `ℂ` extends that of `k`. -/
+theorem IsHolonomicOn.tower_top {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' K]
+    [IsScalarTower k k' K] [Algebra k' ℂ] [IsScalarTower k k' ℂ] (hf : IsHolonomicOn k U f) :
+    IsHolonomicOn k' U f := by
+  obtain ⟨n, p, hp, hpf, hU⟩ := hf
+  refine ⟨n, fun i ↦ (p i).map (algebraMap k k'),
+    (Polynomial.map_ne_zero_iff (algebraMap k k').injective).2 hp, ?_, fun α hα ↦ ?_⟩
+  · simpa only [polynomial_map_algebraMap_smul] using hpf
+  · simpa only [ofPolynomial_map_algebraMap] using hU α hα
+
+/-- Applying a homomorphism `σ : K → K'` that is compatible with the maps from `k` to the
+coefficients of a series preserves being holonomic on `U`. -/
+protected theorem IsHolonomicOn.map {K' : Type*} [CommRing K'] [Algebra k K']
+    (hf : IsHolonomicOn k U f) (σ : K →+* K')
+    (hσ : ∀ x, σ (algebraMap k K x) = algebraMap k K' x) : IsHolonomicOn k U (map σ f) := by
+  obtain ⟨n, p, hp, hpf, hU⟩ := hf
+  refine ⟨n, p, hp, ?_, hU⟩
+  simp only [iterate_derivative_map, ← map_polynomial_smul σ hσ, ← map_sum, hpf, map_zero]
+
 /-- Being holonomic on the empty set is the same as being D-finite. -/
 @[simp]
 theorem isHolonomicOn_empty : IsHolonomicOn k ∅ f ↔ IsDFinite k f := by
@@ -119,6 +142,16 @@ theorem isHolonomicOn_zero : IsHolonomicOn k U (0 : K⟦X⟧) := by
 @[simp]
 theorem isHolonomicOn_one : IsHolonomicOn k U (1 : K⟦X⟧) := by
   simpa using isHolonomicOn_polynomial (k := k) (U := U) (1 : K[X])
+
+/-- Constant series are holonomic on every set. -/
+@[simp]
+theorem isHolonomicOn_C (c : K) : IsHolonomicOn k U (C c : K⟦X⟧) := by
+  simpa using isHolonomicOn_polynomial (k := k) (U := U) (Polynomial.C c)
+
+/-- The variable is holonomic on every set. -/
+@[simp]
+theorem isHolonomicOn_X : IsHolonomicOn k U (X : K⟦X⟧) := by
+  simpa using isHolonomicOn_polynomial (k := k) (U := U) (Polynomial.X : K[X])
 
 /-! ### Linear systems -/
 
@@ -241,9 +274,7 @@ def holonomicSubalgebra : Subalgebra k K⟦X⟧ where
   carrier := {f | IsHolonomicOn k U f}
   mul_mem' hf hg := hf.mul hg
   add_mem' hf hg := hf.add hg
-  algebraMap_mem' c := by
-    simpa [PowerSeries.algebraMap_apply] using
-      isHolonomicOn_polynomial (k := k) (U := U) (Polynomial.C (algebraMap k K c))
+  algebraMap_mem' c := by simp [PowerSeries.algebraMap_apply]
 
 /-- Membership in the algebra of holonomic series on `U`. -/
 @[simp]

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Meromorphic.Germ
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Inductions
+import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Order.Filter.Germ.Polynomial
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
@@ -129,6 +130,13 @@ theorem coe_ofPolynomial (a : 𝕜) (P : k[X]) :
   rw [ofPolynomial, coe_eval₂RingHom, ← Subring.subtype_apply, hom_eval₂, hC, Subring.subtype_apply,
     coe_mk, Filter.Germ.eval₂_coeRingHom_comp_coe]
   simp only [heval, eval_map_algebraMap, id_eq]
+
+/-- The germ of a polynomial does not change when its scalars are extended. -/
+@[simp]
+theorem ofPolynomial_map_algebraMap {k' : Type*} [CommSemiring k'] [Algebra k k'] [Algebra k' 𝕜]
+    [IsScalarTower k k' 𝕜] (a : 𝕜) (P : k[X]) :
+    ofPolynomial k' a (P.map (algebraMap k k')) = ofPolynomial k a P :=
+  Subtype.ext (by simp only [coe_ofPolynomial, aeval_map_algebraMap])
 
 /-- The germ of a polynomial is represented by its evaluation function. -/
 theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :

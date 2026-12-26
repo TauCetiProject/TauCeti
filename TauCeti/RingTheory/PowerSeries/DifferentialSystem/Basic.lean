@@ -103,19 +103,22 @@ theorem solvesSystem_iff_isSystemSolution : SolvesSystem T M F ↔
   simp [solvesSystem_def, Derivation.isSystemSolution_iff]
 
 /-- The zero vector solves every system. -/
-theorem solvesSystem_zero : SolvesSystem T M 0 := by
-  simp [solvesSystem_def]
+theorem solvesSystem_zero : SolvesSystem T M 0 :=
+  solvesSystem_iff_isSystemSolution.2 (by simp)
 
 /-- The sum of two solutions of a system is a solution. -/
 theorem SolvesSystem.add (hF : SolvesSystem T M F) (hG : SolvesSystem T M G) :
     SolvesSystem T M (F + G) := by
-  intro i
-  simp [hF i, hG i, mul_add, Finset.sum_add_distrib]
+  rw [solvesSystem_iff_isSystemSolution] at hF hG ⊢
+  rw [Matrix.replicateCol_add]
+  exact hF.add hG
 
 /-- A constant multiple of a solution of a system is a solution. -/
 theorem SolvesSystem.smul (c : R) (hF : SolvesSystem T M F) : SolvesSystem T M (c • F) := by
-  intro i
-  simp only [Pi.smul_apply, Derivation.map_smul, mul_smul_comm, hF i, Finset.smul_sum]
+  rw [solvesSystem_iff_isSystemSolution] at hF ⊢
+  convert hF.mul_map_algebraMap (Matrix.diagonal fun _ ↦ c) using 1
+  ext i t : 2
+  simp [Matrix.diagonal_map, Matrix.mul_diagonal, mul_comm (F i), Algebra.smul_def]
 
 /-- Solutions of one system are closed under constant linear combinations. -/
 theorem SolvesSystem.sum {κ : Type*} (s : Finset κ) (c : κ → R) {F : κ → ι → R⟦X⟧}
