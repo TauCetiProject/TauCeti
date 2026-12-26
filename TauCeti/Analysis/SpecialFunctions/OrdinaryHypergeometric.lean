@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -93,6 +95,11 @@ transformations, are proved.
 ## References
 
 * NIST Digital Library of Mathematical Functions, §15.2 and equations 15.5.12 and 15.10.1.
+
+B. Braams's `lean-DLMF` treats the binomial sum in
+`DLMF/Hypergeometric/Basic/GaussSeries.lean` (`ordinaryHypergeometric_eq_sum_neg_nat`) and
+analyticity in the lower parameter in `DLMF/Hypergeometric/Continuation.lean`
+(`analyticOnNhd_gauss_neg_nat_param`).
 
 The coefficient and series lemmas `ordinaryHypergeometricCoefficient_self_one_self_add_one` and
 `hasSum_ordinaryHypergeometric_self_one_self_add_one` adapt the coefficient computations in
@@ -343,6 +350,19 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
 
+/-- **DLMF 15.2.4**: `₂F₁(-m, b; c; z) = ∑_{k ≤ m} (-1)ᵏ C(m, k) (b)ₖ / (c)ₖ zᵏ`, for all `b`, `c`
+and `z`. Terms with `(c)ₖ = 0` are zero by the convention `0⁻¹ = 0`. -/
+theorem ordinaryHypergeometric_neg_natCast_eq_sum_choose [CharZero 𝕂]
+    (m : ℕ) (b c : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b c z = ∑ k ∈ Finset.range (m + 1),
+      ((-1) ^ k * m.choose k * (ascPochhammer 𝕂 k).eval b / (ascPochhammer 𝕂 k).eval c) •
+        z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [ascPochhammer_eval_neg_natCast]
+  congr 1
+  field [k.factorial_ne_zero]
+
 /-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
 the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
 theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ) (b : 𝕂) (z : 𝔸) :
@@ -367,6 +387,18 @@ theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [Nontr
   rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
     funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
   fun_prop
+
+open Filter Finset in
+/-- For fixed `z`, the polynomial `₂F₁(-m, b; c; z)` is continuous in `c` where no `(c)ₖ` with
+`k ≤ m` vanishes. -/
+theorem continuousAt_ordinaryHypergeometric_neg_natCast (b : ℂ) {c : ℂ}
+    (m : ℕ) (hc : ∀ k < m, c ≠ -k) (z : ℂ) :
+    ContinuousAt (fun c => ₂F₁ (-m : ℂ) b c z) c := by
+  simp only [ordinaryHypergeometric_neg_natCast_eq_sum_choose, smul_eq_mul]
+  refine tendsto_finsetSum _ fun k hk => ((ContinuousAt.div continuousAt_const
+    (Polynomial.continuous _).continuousAt fun h => ?_).mul continuousAt_const)
+  obtain ⟨j, hj, hj'⟩ := (ascPochhammer_eval_eq_zero_iff k c).mp h
+  exact hc j (hj.trans_le (mem_range_succ_iff.mp hk)) (by rw [hj', neg_neg])
 
 end Terminating
 
