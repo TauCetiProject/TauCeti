@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
-public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Topology.VectorBundle.SpinStructure.Wedge
@@ -278,34 +276,19 @@ variable [I.Boundaryless] [ContMDiffFiberBundle ∞ SpinC s.P I IC]
   {A' : SmoothForm (I.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
 
-/-- The bracket of the Lie algebra of the circle, read on the model space, is zero. -/
-private theorem zero_apply_eq_lie (x y : GroupLieAlgebra (𝓡 1) Circle) :
-    (0 : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1))
-      x y = ⁅x, y⁆ :=
-  (trivial_lie_zero (GroupLieAlgebra (𝓡 1) Circle) _ x y).symm
-
 variable (o hQ b) in
 /-- **The self-dual curvature of the determinant connection**, `F_A⁺` as a smooth section of `Λ⁺_s`:
-the self-dual part of the real two-form `F` on the base for which the curvature of the connection
-form `A'` on the determinant circle bundle is `i F`. The bracket of the Lie algebra of the circle
-vanishes, and that algebra is read as `ℝ` through the weight of the identity character. -/
+the self-dual part of the real curvature two-form `F` of the connection form `A'` on the
+determinant circle bundle, whose curvature is `i F`
+(`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`). -/
 def selfDualCurvatureSection (hA' : IsConnectionForm A') :
     Cₛ^∞⟮I; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ :=
-  s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection
-    (hA'.curvaturePairing zero_apply_eq_lie
-      (ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap
-        (ContinuousMonoidHom.id Circle))))
+  s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection hA'.circleCurvature)
 
-/-- `F_A⁺` is the self-dual part of the central curvature form of `A'`, for the bracket `β` of the
-Lie algebra of the circle read on the model space. -/
-theorem selfDualCurvatureSection_apply (hA' : IsConnectionForm A')
-    {β : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
-    (hβ : ∀ x y : GroupLieAlgebra (𝓡 1) Circle, β x y = ⁅x, y⁆) (x : M) :
+/-- `F_A⁺` is the self-dual part of the real curvature two-form of `A'`. -/
+theorem selfDualCurvatureSection_apply (hA' : IsConnectionForm A') (x : M) :
     s.selfDualCurvatureSection o hQ b hs hA' x =
-      s.selfDualPartForm o hQ b x ((hA'.curvaturePairing hβ
-        (ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap
-          (ContinuousMonoidHom.id Circle))).val x) := by
-  obtain rfl := Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ
+      s.selfDualPartForm o hQ b x (hA'.circleCurvature.val x) := by
   rw [selfDualCurvatureSection, selfDualPartSection_apply,
     SmoothBundleForm.toContMDiffSection_apply]
 
@@ -319,18 +302,8 @@ theorem selfDualCurvatureSection_add_mpullback_proj_mapCoeff
     s.selfDualCurvatureSection o hQ b hs hA'' =
       s.selfDualCurvatureSection o hQ b hs hA' +
         s.selfDualDerivSection o hQ b hs (SmoothBundleForm.toContMDiffSection θ) := by
-  have ha := isAdTensorialForm_mpullback_proj (G := Circle)
-    (P := spinCDetCircleBundle 4 hpos s.P) (IG := 𝓡 1)
-    (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
-  -- The descended form of `π^* (i θ)` is `θ`, as the weight takes the value one at the generator.
-  have hL : ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)).comp
-      realToCircleLieAlgebra = ContinuousLinearMap.id ℝ ℝ :=
-    ContinuousLinearMap.ext_ring <| by
-      rw [ContinuousLinearMap.comp_apply, realToCircleLieAlgebra_apply]
-      exact (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans
-        imCircleLieAlgebra_mfderiv_circleExp
   rw [selfDualCurvatureSection, selfDualCurvatureSection, selfDualDerivSection_apply, ← map_add,
-    IsConnectionForm.curvaturePairing_add hA' ha, descendedPairing_mpullback_proj_mapCoeff hL ha]
+    hA'.circleCurvature_add_mpullback_proj_mapCoeff θ hA'']
   have hval : ⇑(SmoothBundleForm.toContMDiffSection θ) = θ.val :=
     funext (SmoothBundleForm.toContMDiffSection_apply θ)
   congr 1

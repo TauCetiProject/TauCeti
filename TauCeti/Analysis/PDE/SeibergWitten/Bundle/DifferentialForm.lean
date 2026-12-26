@@ -148,24 +148,8 @@ theorem twoFormBundleEquivAlternatingForm_symm_eq_sum (s : SpinCStructure F E 4)
     (s.twoFormBundleEquivAlternatingForm hQ b x).symm η =
       (2⁻¹ : ℝ) • ∑ i, ∑ j, η ![d i, d j] •
         s.twoFormEquiv hQ b x (exteriorPower.ιMulti ℝ 2 ![f i, f j]) := by
-  rw [LinearEquiv.symm_apply_eq]
-  ext v
-  -- Expand `η(v₀, v₁)` and `η(v₁, v₀)` in the vectors `dᵢ`.
-  have h (u w : E x) : ∑ i, ∑ j, η ![d i, d j] * (⟪f i, u⟫_ℝ * ⟪f j, w⟫_ℝ) = η ![u, w] := by
-    rw [← ContinuousAlternatingMap.flatL_apply_apply (𝕜 := ℝ) η u w]
-    conv_rhs => rw [← hfd u, ← hfd w]
-    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-      ContinuousAlternatingMap.flatL_apply_apply, smul_eq_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
-  have hswap : η ![v 1, v 0] = -η ![v 0, v 1] := by
-    simpa using ((ContinuousAlternatingMap.isAlt_toLinearMap₁₂_flatL η).neg (v 0) (v 1)).symm
-  rw [hv]
-  simp only [map_smul, map_sum, twoFormBundleEquivAlternatingForm_twoFormEquiv,
-    _root_.smul_apply, _root_.sum_apply, alternatingFormEquiv_apply,
-    exteriorPower.inner_ιMulti_two, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, h, hswap]
-  ring
+  rw [twoFormBundleEquivAlternatingForm_symm_apply, alternatingFormEquiv_symm_two_eq_sum hfd]
+  simp only [map_smul, map_sum]
 
 /-- **The form of a class in a frame**: the class `[p, α]` of a model two-vector `α` is the form
 `v ↦ ⟪α, κ_p v₀ ∧ κ_p v₁⟫`, for the isometry `κ_p : E x ≃ V` of the frame `p`. -/
