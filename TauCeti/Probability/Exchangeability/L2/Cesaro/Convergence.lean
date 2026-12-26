@@ -26,12 +26,11 @@ all sufficiently large lengths. The selection may *move* with the length: fixed-
 `k m i = r + i` are one instance, and disjoint windows `k m i = c * (m + 1) + i` — which fixed
 starts cannot express — are another.
 
-The proof first applies the two-window identity
-`Contractable.integral_sq_blockAverage_sub_of_disjoint` to compare two prefix averages through a
-third block disjoint from both. This makes the prefixes Cauchy in Mathlib's complete `L²` space.
-The same disjoint-block comparison shows that every such selection converges to
-the prefix limit: its bound depends on the block *lengths* and not on their positions, so a
-comparison block beyond the selection's range is available at every length. Finally,
+The proof bounds the `L²` distance between two block averages by their lengths alone. For disjoint
+blocks `Contractable.integral_sq_blockAverage_sub_of_disjoint` gives this distance exactly, and a
+coordinate shared by the blocks only decreases it. The bound makes the prefixes Cauchy in Mathlib's
+complete `L²` space, and shows that every such selection converges to the prefix limit, because it
+depends on the block *lengths* and not on their positions. Finally,
 `eLpNorm_le_eLpNorm_mul_rpow_measure_univ` turns the `L²` convergence into `L¹`
 convergence, at the cost of the fixed factor `μ univ ^ (1 - 1/2)`.
 
@@ -75,49 +74,28 @@ private theorem zero_le_variance_sub_covariance_of_contractable {μ : Measure Ω
     (hY_L2 0).aestronglyMeasurable.aemeasurable
   linarith [le_abs_self cov[Y 0, Y 1; μ], abs_covariance_le_add_variance (hY_L2 0) (hY_L2 1)]
 
-/-- Bound the `L²` distance from a block average to a longer disjoint block average. -/
-private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
-    [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
-    (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
-    {n l : ℕ} (hn : 0 < n) {k : Fin n → ℕ} {k₀ : Fin l → ℕ}
-    (hk : Function.Injective k) (hk₀ : Function.Injective k₀)
-    (hdisj : ∀ i j, k i ≠ k₀ j) (hnl : n ≤ l) :
-    dist
-        ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
-        ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀)) ≤
-      Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) := by
-  have hl : 0 < l := hn.trans_le hnl
-  let B : Ω → ℝ := blockAverage Y k₀
-  have hB_L2 : MemLp B 2 μ := memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)
-  have hformula :
-      ∫ ω, (blockAverage Y k ω - B ω) ^ 2 ∂μ =
-        (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n +
-          (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / l := by
-    simpa only [B] using
-      hY.integral_sq_blockAverage_sub_of_disjoint hY_L2 hn hl hk hk₀ hdisj
-  have hfrac :
-      (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / (l : ℝ) ≤
-        (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n := by
-    exact div_le_div_of_nonneg_left
-      (zero_le_variance_sub_covariance_of_contractable hY hY_L2) (by positivity)
-      (by exact_mod_cast hnl)
-  have hsq :
-      dist
-          ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
-          (hB_L2.toLp B) ^ 2 ≤
-        2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n := by
-    rw [dist_toLp_sq_eq_integral_sq _ hB_L2, hformula]
-    calc
-      (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / (n : ℝ) +
-            (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / (l : ℝ)
-          ≤ (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n +
-              (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n :=
-        add_le_add le_rfl hfrac
-      _ = 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n := by ring
-  simpa only [B] using Real.le_sqrt_of_sq_le hsq
+/-- The covariance of two block averages is at least the common off-diagonal covariance: a
+coordinate shared by the blocks contributes its variance, which is no smaller. -/
+private theorem covariance_le_covariance_blockAverage {μ : Measure Ω} [IsFiniteMeasure μ]
+    {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
+    {n m : ℕ} (hn : 0 < n) (hm : 0 < m) (k : Fin n → ℕ) (k' : Fin m → ℕ) :
+    cov[Y 0, Y 1; μ] ≤ cov[blockAverage Y k, blockAverage Y k'; μ] := by
+  have hmeas (i : ℕ) : AEMeasurable (Y i) μ := (hY_L2 i).aestronglyMeasurable.aemeasurable
+  have hle (i : Fin n) (j : Fin m) : cov[Y 0, Y 1; μ] ≤ cov[Y (k i), Y (k' j); μ] := by
+    obtain h | h := eq_or_ne (k i) (k' j)
+    · rw [h, covariance_self (hmeas _), hY.variance_coord_eq (hmeas _) (hmeas 0)]
+      linarith [zero_le_variance_sub_covariance_of_contractable hY hY_L2]
+    · exact (hY.covariance_eq_of_ne (hmeas _) (hmeas _) (hmeas 0) (hmeas 1) h zero_ne_one).ge
+  rw [blockAverage_eq_smul_sum ℝ, blockAverage_eq_smul_sum ℝ, covariance_smul_left,
+    covariance_smul_right, covariance_sum_sum (fun i ↦ hY_L2 (k i)) fun j ↦ hY_L2 (k' j)]
+  calc
+    cov[Y 0, Y 1; μ] = (n : ℝ)⁻¹ * ((m : ℝ)⁻¹ * ∑ _i : Fin n, ∑ _j : Fin m, cov[Y 0, Y 1; μ]) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp
+    _ ≤ _ := by gcongr with i _ j _; exact hle i j
 
-/-- Bound the `L²` distance between two block averages by the lengths of the blocks alone: compare
-both with a longer block disjoint from them. -/
+/-- Bound the `L²` distance between two block averages by the lengths of the blocks alone. The
+blocks may overlap: this only decreases the distance. -/
 private theorem dist_blockAverages_toLp_le {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
@@ -126,39 +104,23 @@ private theorem dist_blockAverages_toLp_le {μ : Measure Ω}
     dist
         ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
         ((memLp_blockAverage k' fun i ↦ hY_L2 (k' i)).toLp (blockAverage Y k')) ≤
-      Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) +
-        Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
-  -- A block of length `n + m` placed beyond the ranges of `k` and `k'`.
-  set N : ℕ := max (Finset.univ.sup k) (Finset.univ.sup k') + 1
-  let k₀ : Fin (n + m) → ℕ := fun j ↦ N + j
-  have hk₀ : Function.Injective k₀ := fun i j hij ↦ Fin.ext (Nat.add_left_cancel hij)
-  have hdisj (i : Fin n) (j : Fin (n + m)) : k i ≠ k₀ j := by
-    have := (Finset.le_sup (f := k) (Finset.mem_univ i)).trans (le_max_left _ (Finset.univ.sup k'))
-    dsimp only [k₀]
-    omega
-  have hdisj' (i : Fin m) (j : Fin (n + m)) : k' i ≠ k₀ j := by
-    have := (Finset.le_sup (f := k') (Finset.mem_univ i)).trans (le_max_right (Finset.univ.sup k) _)
-    dsimp only [k₀]
-    omega
-  have hk_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hn hk hk₀ hdisj (Nat.le_add_right n m)
-  have hk'_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hm hk' hk₀ hdisj' (Nat.le_add_left m n)
-  calc
-    dist
-          ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
-          ((memLp_blockAverage k' fun i ↦ hY_L2 (k' i)).toLp (blockAverage Y k'))
-        ≤ dist
-            ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
-            ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀)) +
-          dist ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀))
-            ((memLp_blockAverage k' fun i ↦ hY_L2 (k' i)).toLp (blockAverage Y k')) :=
-      dist_triangle _ _ _
-    _ ≤ Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) +
-          Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
-      rw [dist_comm
-        ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀))]
-      exact add_le_add hk_bound hk'_bound
+      Real.sqrt ((Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n +
+        (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
+  have hA := memLp_blockAverage k fun i ↦ hY_L2 (k i)
+  have hB := memLp_blockAverage k' fun i ↦ hY_L2 (k' i)
+  have hint (i : ℕ) : Integrable (Y i) μ := (hY_L2 i).integrable one_le_two
+  have hmean : μ[blockAverage Y k - blockAverage Y k'] = 0 := by
+    simp only [Pi.sub_apply]
+    rw [integral_sub (hA.integrable one_le_two) (hB.integrable one_le_two),
+      hY.integral_blockAverage (hint 0) hn fun i ↦ hint (k i),
+      hY.integral_blockAverage (hint 0) hm fun i ↦ hint (k' i), sub_self]
+  have hvar := variance_of_integral_eq_zero (hA.sub hB).aestronglyMeasurable.aemeasurable hmean
+  rw [variance_sub hA hB, hY.variance_blockAverage hY_L2 hn hk,
+    hY.variance_blockAverage hY_L2 hm hk'] at hvar
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [dist_toLp_sq_eq_integral_sq hA hB]
+  simp only [Pi.sub_apply] at hvar
+  linarith [covariance_le_covariance_blockAverage hY hY_L2 hn hm k k']
 
 /-- The prefix block averages of a contractable `L²` sequence are Cauchy in `L²`. -/
 private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMeasure μ]
@@ -168,21 +130,17 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
         (blockAverage Y fun i : Fin (m + 1) ↦ (i : ℕ)) := by
   rw [Metric.cauchySeq_iff]
   intro ε hε
-  have hquot : Tendsto (fun n : ℕ ↦ 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((n : ℝ) + 1))
+  have hquot : Tendsto (fun n : ℕ ↦ (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((n : ℝ) + 1))
       atTop (𝓝 0) := by
     simpa [Function.comp_def] using (tendsto_const_div_atTop_nhds_zero_nat
-      (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]))).comp (Filter.tendsto_add_atTop_nat 1)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hquot (Iio_mem_nhds (sq_pos_of_pos (half_pos hε))))
+      (Var[Y 0; μ] - cov[Y 0, Y 1; μ])).comp (Filter.tendsto_add_atTop_nat 1)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hquot (Iio_mem_nhds (half_pos (sq_pos_of_pos hε))))
   refine ⟨N, fun n hn m hm ↦ ?_⟩
-  have hdist :=
-    dist_blockAverages_toLp_le hY hY_L2 (Nat.succ_pos n) (Nat.succ_pos m)
-      Fin.val_injective Fin.val_injective
-  have hlt : ∀ j : ℕ, N ≤ j →
-      Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((j : ℝ) + 1)) < ε / 2 :=
-    fun j hj ↦ (Real.sqrt_lt' (half_pos hε)).mpr (hN j hj)
-  have hn_dist := hlt n hn
-  have hm_dist := hlt m hm
-  simp only [Nat.cast_succ] at hdist
+  refine (dist_blockAverages_toLp_le hY hY_L2 (Nat.succ_pos n) (Nat.succ_pos m)
+    Fin.val_injective Fin.val_injective).trans_lt ((Real.sqrt_lt' hε).mpr ?_)
+  have hn_lt : _ < _ := hN n hn
+  have hm_lt : _ < _ := hN m hm
+  simp only [Nat.cast_succ]
   linarith
 
 /-- **Compare a moving injective selection with the prefix in `L²`.** The selection `k n` may move
@@ -190,7 +148,7 @@ with the length `n + 1`; injectivity is needed only for all sufficiently large l
 the conclusion is a limit.
 
 This is where the length-only bound of `dist_blockAverages_toLp_le` earns its keep:
-that bound is `√(2(v−c)/n) + √(2(v−c)/m)`, depending on the two block *lengths* and not on where
+that bound is `√((v−c)/n + (v−c)/m)`, depending on the two block *lengths* and not on where
 the blocks sit, so it applies at every length, whatever the selection does. -/
 private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
@@ -201,21 +159,16 @@ private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
           ((memLp_blockAverage (fun i : Fin (m + 1) ↦ (i : ℕ)) fun i ↦ hY_L2 i).toLp
             (blockAverage Y fun i : Fin (m + 1) ↦ (i : ℕ))))
       atTop (𝓝 0) := by
-  have hsqrt :
-      Tendsto (fun m : ℕ ↦
-          2 * Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((m : ℝ) + 1))) atTop (𝓝 0) := by
-    have hquot : Tendsto (fun n : ℕ ↦ 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((n : ℝ) + 1))
-        atTop (𝓝 0) := by
-      simpa [Function.comp_def] using (tendsto_const_div_atTop_nhds_zero_nat
-        (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]))).comp (Filter.tendsto_add_atTop_nat 1)
-    simpa using
-      (Real.continuous_sqrt.continuousAt.tendsto.comp hquot).const_mul 2
+  have hquot : Tendsto (fun m : ℕ ↦ (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((m : ℝ) + 1))
+      atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (tendsto_const_div_atTop_nhds_zero_nat
+      (Var[Y 0; μ] - cov[Y 0, Y 1; μ])).comp (Filter.tendsto_add_atTop_nat 1)
+  have hsqrt := (hquot.add hquot).sqrt
+  rw [add_zero, Real.sqrt_zero] at hsqrt
   refine squeeze_zero' (Eventually.of_forall fun m ↦ dist_nonneg) ?_ hsqrt
   filter_upwards [hk] with m hkm
-  have hdist :=
+  simpa only [Nat.cast_succ] using
     dist_blockAverages_toLp_le hY hY_L2 (Nat.succ_pos m) (Nat.succ_pos m) hkm Fin.val_injective
-  simp only [Nat.cast_succ] at hdist
-  linarith
 
 /-- A measurable observable of a contractable process whose composite with a *single* coordinate is
 square-integrable has moving injective block averages converging in `L¹` to one common measurable
