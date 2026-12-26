@@ -39,9 +39,16 @@ at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
 `∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
+Every term of a sequence is bounded in norm by the norm of its first term plus the sum of the
+norms of its increments (`TauCeti.eNorm_le_add_tsum_eNorm_sub`).
+
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
+
+If `r (x, y) = O(‖y - x‖ ^ 2)` uniformly on a set `K`, then `r` is absolutely summable along every
+family of pairs of points of `K` whose differences are square-summable
+(`TauCeti.summable_norm_of_forall_norm_le_mul_sq`).
 
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
@@ -57,6 +64,13 @@ of the corresponding subsum of a summable family `f`, then `g` is summable
 (`Summable.of_norm_sum_le`) and the same bound holds for the sums
 (`Summable.norm_tsum_le_of_norm_sum_le`). This transfers unconditional convergence through
 estimates proved only for finite sums.
+
+## Provenance
+
+`TauCeti.eNorm_le_add_tsum_eNorm_sub` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
 -/
 
 public section
@@ -209,6 +223,21 @@ theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}
     simpa using norm_sub_sq_le_two_mul (a j) (b j) 0
   exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))).trans_eq (by ring)
 
+/-- Every term of a sequence is bounded in norm by the norm of the first term plus the sum of the
+norms of the increments. -/
+theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddGroup E] (u : ℕ → E) (n : ℕ) :
+    ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+  -- Without commutativity, `‖a - b‖ₑ` is the distance from `-a` to `-b`, not from `a` to `b`.
+  have hsum := edist_le_range_sum_edist (fun j ↦ -u j) n
+  simp only [eDist_eq_eNorm_neg_add, neg_neg, ← sub_eq_add_neg, eNorm_sub_rev (u _) (u (_ + 1)),
+    eNorm_sub_rev (u 0)] at hsum
+  calc ‖u n‖ₑ = ‖u n - u 0 + u 0‖ₑ := by rw [sub_add_cancel]
+    _ ≤ ‖u n - u 0‖ₑ + ‖u 0‖ₑ := eNorm_add_le _ _
+    _ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+      rw [add_comm]
+      gcongr
+      exact hsum.trans (sum_le_tsum _)
+
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/
 theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : ι → α → E}
@@ -218,6 +247,19 @@ theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : �
   · simp
   exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
     fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
+
+/-- Let `r (x, y) = O(‖y - x‖ ^ 2)` as `‖y - x‖ → 0`, uniformly on a set `K`. Then `r` is absolutely
+summable along every family of pairs of points of `K` whose differences are square-summable. -/
+theorem summable_norm_of_forall_norm_le_mul_sq {ι E G : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup G] {r : E × E → G} {K : Set E}
+    (hr : ∃ δ > 0, ∃ c, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ → ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2)
+    {x y : ι → E} (hx : ∀ i, x i ∈ K) (hy : ∀ i, y i ∈ K)
+    (hxy : Summable fun i ↦ ‖y i - x i‖ ^ 2) :
+    Summable fun i ↦ ‖r (x i, y i)‖ := by
+  obtain ⟨δ, hδ, c, h⟩ := hr
+  refine .of_norm_bounded_eventually (hxy.mul_left c) ?_
+  filter_upwards [hxy.tendsto_cofinite_zero.eventually_lt_const (sq_pos_of_pos hδ)] with i hi
+  simpa using h _ (hx i) _ (hy i) (lt_of_pow_lt_pow_left₀ 2 hδ.le hi)
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

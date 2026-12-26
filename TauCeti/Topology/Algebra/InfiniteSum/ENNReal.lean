@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
@@ -14,6 +15,7 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
@@ -84,6 +86,8 @@ infinite.
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_ofReal_ne_top_iff`: a nonnegative real family is summable exactly when the
+  `ℝ≥0∞` sum of its terms is finite.
 * `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
   families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
@@ -129,6 +133,9 @@ infinite.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 * `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
+* `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
+  Cauchy product of finitely many series, and the power of a single series, grouped by the total
+  degree `n = ∑ i, m i` of the multi-indices `m`.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -170,6 +177,13 @@ theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → 
     CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
   simp only [ENNReal.toReal_ofReal (hg _)] at hs
   exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
+
+/-- A family of nonnegative reals has finite `ℝ≥0∞` sum `∑' x, ofReal (g x)` exactly when it is
+summable. -/
+theorem ENNReal.tsum_ofReal_ne_top_iff {α : Type*} {g : α → ℝ} (hg : ∀ x, 0 ≤ g x) :
+    ∑' x, ENNReal.ofReal (g x) ≠ ∞ ↔ Summable g := by
+  refine ⟨fun h ↦ ?_, Summable.tsum_ofReal_ne_top⟩
+  simpa only [ENNReal.toReal_ofReal (hg _)] using ENNReal.summable_toReal h
 
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
@@ -741,6 +755,23 @@ theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddMonoid A]
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
   rw [← tsum_prod (f := fun i j ↦ f i * g j)]
   exact CompleteLattice.summable.hasSum.sum_antidiagonal.tsum_eq.symm
+
+/-- **The Cauchy product of finitely many series** in `ℝ≥0∞`:
+`∏ i, ∑' k, f i k` is the sum over `n` of the finite sums of `∏ i, f i (m i)` over the
+multi-indices `m` of total degree `n`. -/
+theorem ENNReal.prod_tsum_eq_tsum_sum_piAntidiag {ι μ : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid μ] [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : ι → μ → ℝ≥0∞) :
+    ∏ i, ∑' k, f i k = ∑' n, ∑ m ∈ (Finset.univ : Finset ι).piAntidiag n, ∏ i, f i (m i) := by
+  rw [ENNReal.prod_tsum, ← (Finset.sigmaPiAntidiagUnivEquiv ι μ).tsum_eq, tsum_sigma']
+  refine tsum_congr fun n ↦ ?_
+  simp only [Finset.sigmaPiAntidiagUnivEquiv_apply]
+  exact Finset.tsum_subtype _ fun m : ι → μ ↦ ∏ i, f i (m i)
+
+/-- The `d`-th power of a series in `ℝ≥0∞`, grouped by total degree. -/
+theorem ENNReal.tsum_pow_eq_tsum_sum_piAntidiag {μ : Type*} [AddCommMonoid μ]
+    [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : μ → ℝ≥0∞) (d : ℕ) :
+    (∑' k, f k) ^ d = ∑' n, ∑ m ∈ (Finset.univ : Finset (Fin d)).piAntidiag n, ∏ i, f (m i) := by
+  simpa using ENNReal.prod_tsum_eq_tsum_sum_piAntidiag fun _ : Fin d ↦ f
 
 namespace TauCeti
 

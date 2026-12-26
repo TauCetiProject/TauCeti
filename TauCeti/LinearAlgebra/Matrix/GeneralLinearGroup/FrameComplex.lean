@@ -78,6 +78,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
   column.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_one`: exactness in degree `1` when adjacency
   connects all members with one column.
+* `TauCeti.ColumnSystem.exact_map_sc'_chainComplex_iff`: exactness of the image of the complex
+  under a functor, in terms of the images of the differentials `d`.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_isWordExactAt`: exactness from that of the complex
   of the words formed by the columns of the members.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
@@ -97,7 +99,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Matrix
+open CategoryTheory Limits Matrix
 
 namespace TauCeti
 
@@ -194,6 +196,10 @@ theorem faceHom_comp_faceHom {p : ℕ} {i j : Fin (p + 1)} (hij : i ≤ j) :
 def d (p : ℕ) : Rep.ofMulAction k G (F.carrier (p + 1)) ⟶ Rep.ofMulAction k G (F.carrier p) :=
   ∑ i : Fin (p + 1), (-1 : ℤ) ^ (i : ℕ) • F.faceHom k i
 
+/-- Unfolding `TauCeti.ColumnSystem.d` as the alternating sum of the maps induced by the faces. -/
+theorem d_eq_sum (p : ℕ) : F.d k p = ∑ i : Fin (p + 1), (-1 : ℤ) ^ (i : ℕ) • F.faceHom k i :=
+  (rfl)
+
 /-- The alternating sum of the faces squares to zero. -/
 theorem d_comp_d (p : ℕ) : F.d k (p + 1) ≫ F.d k p = 0 := by
   rw [d, d, Preadditive.sum_comp]
@@ -241,6 +247,25 @@ theorem chainComplex_d (p : ℕ) :
   change _ = 𝟙 _ ≫ F.d k p ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   exact ChainComplex.of_d (fun p => Rep.ofMulAction k G (F.carrier p)) (F.d k) p
+
+/-- For a functor `Φ`, exactness of the image of the augmented chain complex in degree `p + 1` is
+exactness of `Φ (F.d k (p + 1))` followed by `Φ (F.d k p)`. -/
+theorem exact_map_sc'_chainComplex_iff {C : Type*} [Category* C] [HasZeroMorphisms C]
+    (Φ : Rep.{max w u u'} k G ⥤ C) [Φ.PreservesZeroMorphisms] (p : ℕ) :
+    (((F.chainComplex k).sc' (p + 2) (p + 1) p).map Φ).Exact ↔
+      (ShortComplex.mk (Φ.map (F.d k (p + 1))) (Φ.map (F.d k p))
+        (by rw [← Φ.map_comp, F.d_comp_d, Φ.map_zero])).Exact := by
+  refine ShortComplex.exact_iff_of_iso (ShortComplex.isoMk
+    (Φ.mapIso (F.chainComplexXIso k _)) (Φ.mapIso (F.chainComplexXIso k _))
+    (Φ.mapIso (F.chainComplexXIso k _)) ?_ ?_)
+  -- both squares are the images under `Φ` of the squares defining `F.chainComplex k`; the `change`s
+  -- unfold the components of `sc'`, `ShortComplex.map` and `Functor.mapIso`
+  · change Φ.map _ ≫ Φ.map _ = Φ.map ((F.chainComplex k).d _ _) ≫ Φ.map _
+    rw [← Φ.map_comp, ← Φ.map_comp, F.chainComplex_d]
+    simp
+  · change Φ.map _ ≫ Φ.map _ = Φ.map ((F.chainComplex k).d _ _) ≫ Φ.map _
+    rw [← Φ.map_comp, ← Φ.map_comp, F.chainComplex_d]
+    simp
 
 /-- Two members with one column are **adjacent** when they are the two faces of a member with two
 columns: `x` is its first column and `y` its second, `x = face 1 e` and `y = face 0 e`. -/

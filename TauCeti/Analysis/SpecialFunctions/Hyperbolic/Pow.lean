@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
-# Complex powers of hyperbolic functions
+# Real and complex powers of hyperbolic functions
 
 For real `t`, `1 ± tanh t = exp (± t) / cosh t` is positive (`Real.one_add_tanh`,
 `Real.one_sub_tanh`), so its complex powers are computed through the real logarithm:
@@ -21,6 +21,9 @@ The file also gives the derivative of `(2 cosh s)^σ` and the first and second d
 `(2 cosh s)^σ K w(cosh⁻² s)`, assuming respectively complex differentiability and analyticity
 of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeometric equations.
 
+For real powers, it bounds the change of `cosh (dist x z) ^ σ` when the point `x` of a pseudometric
+space moves.
+
 ## Main results
 
 * `Complex.one_add_ofReal_tanh_cpow`:
@@ -31,9 +34,32 @@ of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeom
 * `Complex.hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq` and
   `Complex.deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq`: the first and second derivatives of
   `(2 cosh s)^σ K w(cosh⁻² s)` under pointwise regularity assumptions on `w`.
+* `Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow`:
+  `cosh (dist x z) ^ σ ≤ exp (|σ| * dist x y) * cosh (dist y z) ^ σ` for every real `σ`.
 -/
 
 public section
+
+namespace Real
+
+/-- In a pseudometric space, moving one of two points from `y` to `x` multiplies a real power
+`cosh (dist · z) ^ σ` by at most `exp (|σ| * dist x y)`, whatever the sign of `σ`. -/
+theorem cosh_dist_rpow_le_exp_mul_cosh_dist_rpow {X : Type*} [PseudoMetricSpace X] (x y z : X)
+    (σ : ℝ) : cosh (dist x z) ^ σ ≤ exp (|σ| * dist x y) * cosh (dist y z) ^ σ := by
+  have key (a b : X) {τ : ℝ} (hτ : 0 ≤ τ) :
+      cosh (dist a z) ^ τ ≤ exp (τ * dist a b) * cosh (dist b z) ^ τ := by
+    rw [mul_comm τ, exp_mul, ← mul_rpow (exp_pos _).le (cosh_pos _).le]
+    exact rpow_le_rpow (cosh_pos _).le (cosh_dist_le_exp_dist_mul_cosh_dist a b z) hτ
+  rcases le_total 0 σ with hσ | hσ
+  · simpa only [abs_of_nonneg hσ] using key x y hσ
+  · have h := key y x (neg_nonneg.2 hσ)
+    rw [rpow_neg (cosh_pos _).le, rpow_neg (cosh_pos _).le, dist_comm y x, ← div_eq_mul_inv,
+      inv_le_comm₀ (rpow_pos_of_pos (cosh_pos _) _)
+        (div_pos (exp_pos _) (rpow_pos_of_pos (cosh_pos _) _)), inv_div,
+      div_le_iff₀' (exp_pos _)] at h
+    rwa [abs_of_nonpos hσ]
+
+end Real
 
 namespace Complex
 

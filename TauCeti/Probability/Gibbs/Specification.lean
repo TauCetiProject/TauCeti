@@ -533,6 +533,33 @@ theorem IsGibbs.lintegral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {C : Set 
     (hC : MeasurableSet C) : ∫⁻ ω, γ.kernel Λ ω C ∂μ = μ C := by
   simpa using hμ.setLIntegral_kernel Λ hC (@MeasurableSet.univ _ (X.exterior Λ))
 
+/-- If the conditional probability `γ_Λ (B | ω)` of `B` given the spins off `Λ` is at most `p` for
+almost every `ω`, every event `A` determined by the spins off `Λ` satisfies `μ (B ∩ A) ≤ p μ A`. -/
+theorem IsGibbs.measure_inter_le_mul (hμ : γ.IsGibbs μ) {Λ : Finset I} {B A : Set X}
+    (hB : MeasurableSet B) (hA : MeasurableSet[X.exterior Λ] A) {p : ℝ≥0∞}
+    (hp : ∀ᵐ ω ∂μ, γ.kernel Λ ω B ≤ p) : μ (B ∩ A) ≤ p * μ A := by
+  rw [← hμ.setLIntegral_kernel Λ hB hA, ← setLIntegral_const]
+  exact lintegral_mono_ae (ae_restrict_of_ae hp)
+
+/-- Let each `B j`, `j ∈ s`, be determined by the spins off `Λ i` for every other `i ∈ s`. If the
+conditional probability of `B i` given the spins off `Λ i` is almost surely at most `r i`, the
+events `B i` occur simultaneously with measure at most `∏ i ∈ s, r i` times the total mass. -/
+theorem IsGibbs.measure_biInter_le_prod (hμ : γ.IsGibbs μ) {ι : Type*} {Λ : ι → Finset I}
+    {B : ι → Set X} {s : Finset ι} (hB : ∀ i ∈ s, MeasurableSet (B i))
+    (hext : (s : Set ι).Pairwise fun i j ↦ MeasurableSet[X.exterior (Λ i)] (B j)) {r : ι → ℝ≥0∞}
+    (hr : ∀ i ∈ s, ∀ᵐ ω ∂μ, γ.kernel (Λ i) ω (B i) ≤ r i) :
+    μ (⋂ i ∈ s, B i) ≤ (∏ i ∈ s, r i) * μ univ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.coe_insert, pairwise_insert_of_notMem (by exact_mod_cast hi)] at hext
+    rw [Finset.forall_mem_insert] at hB hr
+    have hA : MeasurableSet[X.exterior (Λ i)] (⋂ j ∈ s, B j) :=
+      .biInter s.countable_toSet fun j hj ↦ (hext.2 j hj).1
+    rw [Finset.set_biInter_insert, Finset.prod_insert hi, mul_assoc]
+    exact (hμ.measure_inter_le_mul hB.1 hA hr.1).trans (by gcongr; exact ih hB.2 hext.1 hr.2)
+
 /-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
 specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
 theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}

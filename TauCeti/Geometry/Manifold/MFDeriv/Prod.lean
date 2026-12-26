@@ -86,6 +86,8 @@ fields on a product manifold.
   parameter-preserving map splits exactly when the differential of its slice splits.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map is injective exactly when the differential of its slice is.
+* `TauCeti.mfderiv_prod_left_apply`: the derivative of the slice inclusion `z ↦ (z, y)` sends `v` to
+  `(v, 0)`.
 * `TauCeti.mfderiv_swap`: the derivative of the exchange of factors exchanges the components.
 * `MDifferentiableAt.mfderiv_prodMk_apply`: the derivative of a pair of maps `x ↦ (f x, g x)`
   sends `v` to `(df v, dg v)`.
@@ -197,6 +199,15 @@ theorem mfderiv_snd_apply (p : M × N) (v : TangentSpace (I.prod J) p) :
   -- the coordinate tangent spaces, is the tangent space of the product only by definition, so
   -- `ContinuousLinearMap.coe_snd'` cannot be rewritten here.
   rfl
+
+/-- The derivative of the slice inclusion `z ↦ (z, y)` into a product sends a tangent vector `v` to
+`(v, 0)`. -/
+theorem mfderiv_prod_left_apply (x : M) (y : N) (v : TangentSpace I x) :
+    mfderiv I (I.prod J) (fun z : M ↦ (z, y)) x v = (v, (0 : TangentSpace J y)) := by
+  rw [mfderiv_prod_left]
+  -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
+  -- tangent spaces by definition.
+  exact ContinuousLinearMap.inl_apply v
 
 /-- The derivative of the exchange of factors `Prod.swap : M × N → N × M` exchanges the two
 components of a tangent vector. -/

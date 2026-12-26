@@ -128,7 +128,7 @@ private theorem exists_neg_apply_ne_zero {P : QuadraticForm ℝ V} {s : Finset �
     rw [coe_basisOfLinearIndependentOfCardEqFinrank', LinearMap.zero_apply]
     by_cases hν : (ν : ℝ) = -μ
     · exact hcon ν hν
-    · exact hA.apply_eq_zero_of_mem_genEigenspace (isUnit_iff_ne_zero.2 fun h ↦ hν (by linarith))
+    · exact hA.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero fun h ↦ hν (by linarith))
         (he μ).1 (he ν).1
   exact (he μ).2 (ω.nondegenerate.1 _ fun w ↦ by rw [h0, LinearMap.zero_apply])
 
@@ -144,7 +144,7 @@ private theorem isDarbouxBasis_of_hasEigenvector {P : QuadraticForm ℝ V} {n : 
     (ω.hamiltonianEnd_mem_skewAdjointLieSubalgebra P)
   have horth {μ ν : ℝ} {u v : V} (hu : (ω.hamiltonianEnd P).HasEigenvector μ u)
       (hv : (ω.hamiltonianEnd P).HasEigenvector ν v) (hμν : μ + ν ≠ 0) : ω u v = 0 :=
-    hA.apply_eq_zero_of_mem_genEigenspace hμν.isUnit hu.1 hv.1
+    hA.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero hμν) hu.1 hv.1
   refine ⟨fun k l ↦ horth (hq k) (hq l) (add_pos (ha0 k) (ha0 l)).ne',
     fun k l ↦ horth (hp k) (hp l) (add_neg (neg_neg_of_pos (ha0 k)) (neg_neg_of_pos (ha0 l))).ne,
     fun k l ↦ ?_⟩

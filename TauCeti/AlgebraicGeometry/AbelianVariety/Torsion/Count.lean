@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
@@ -73,10 +74,7 @@ theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
   have hpoints := GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed G n x
   rw [ker_zpowGroupHom_eq_torsionBy] at hpoints
   -- `A[n]` is the kernel of `[n]`, so its rank is `deg [n]`.
-  have hdeg := deg_eq_finrank_kernel (A.isIsogeny_mulBy hn₀)
-  rw [← intCast_asHom_eq_mulBy_hom, ← GroupScheme.torsion_eq_kernel] at hdeg
-  -- Both ranks are taken at the only point of `Spec K`.
-  rw [hdeg, ← Subsingleton.elim (x default) (IsLocalRing.closedPoint K)]
+  rw [← A.finrank_torsion_eq_deg_mulBy hn₀ (x default)]
   -- The subtype of `S.toSubgroup'` is that of `S = torsionBy (A.Points Ω) n`
   -- up to unfolding `Additive`, so the two cardinalities agree definitionally.
   exact hpoints

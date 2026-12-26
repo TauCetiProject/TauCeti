@@ -110,6 +110,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `TauCeti.setLAverage_ne_zero_of_ae_pos`: the lower average of an a.e. positive measurable
   function over a set of finite nonzero measure is nonzero.
 * `TauCeti.laverage_enorm_add_le`: the lower average of the extended norm is subadditive.
+* `TauCeti.laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ`
+  seminorm for the normalized measure.
 * `TauCeti.laverage_rpow_enorm_rpow_inv_eq`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ` seminorm divided by
   the `p`-th root of the total mass.
 * `TauCeti.setLAverage_enorm_sq_le_of_setIntegral_le`: an estimate between Bochner integrals of
@@ -400,13 +402,21 @@ theorem laverage_enorm_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMo
   gcongr with x
   exact eNorm_add_le (g x) (h x)
 
+/-- For `0 < p < ∞` and an a.e. strongly measurable `f`, the `p`-th root of the lower average of
+`‖f‖ₑ ^ p` is the `Lᵖ` seminorm of `f` for the normalized measure `(μ univ)⁻¹ • μ`. -/
+theorem laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure {F : Type*} [TopologicalSpace F]
+    [ENorm F] {f : X → F} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
+    (⨍⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ = eLpNorm f p ((μ Set.univ)⁻¹ • μ) := by
+  rw [laverage_eq', eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hf.smul_measure _), one_div]
+
 /-- For `0 < p < ∞`, the `p`-th root of the lower average of `‖f‖ₑ ^ p` is the `Lᵖ` seminorm of
 `f` divided by the `p`-th root of the total mass. -/
-theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [NormedAddCommGroup F] {f : X → F}
+theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [TopologicalSpace F] [ENorm F] {f : X → F}
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
     (⨍⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ = eLpNorm f p μ / μ Set.univ ^ p.toReal⁻¹ := by
-  rw [laverage_eq, ENNReal.div_rpow_of_nonneg _ _ (inv_nonneg.2 ENNReal.toReal_nonneg),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf, one_div]
+  rw [laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure hp0 hp hf,
+    eLpNorm_smul_measure_of_ne_zero_of_ne_top hp0 hp, smul_eq_mul, one_div, ENNReal.toReal_inv,
+    ENNReal.inv_rpow, ENNReal.div_eq_inv_mul]
 
 /-- An estimate `∫_s ‖g‖² ≤ α ∫_t ‖f‖² + β ∫_t ‖G‖²` between Bochner integrals, read as one
 between averages in `ℝ≥0∞`, when the measure of `t` is finite and `k` times that of `s`. -/
