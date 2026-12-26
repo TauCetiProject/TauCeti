@@ -47,8 +47,8 @@ lie on no wall `⟨·, βᵢ^∨⟩ = m ℓ_i`, and suppose that no wall separat
 `μ + ρ` lies on the wall `⟨·, βⱼ^∨⟩ = n ℓ_j`, and on the walls of no roots other than `±βⱼ`, then
 `μ + w (x - μ)`, for `w` in the Weyl group, lies in the dot orbit of `x` under the level-`ℓ` affine
 Weyl group exactly when it is `x` or `s ⬝ x = x - (⟨x + ρ, βⱼ^∨⟩ - n ℓ_j) βⱼ`, for the reflection
-`s` in that wall. Every root of the level-`ℓ` pairing is assumed to be bounded below by an integer at
-`x + ρ`. This holds over an archimedean field, and for `x + ρ` integral on every coroot
+`s` in that wall. Every root of the level-`ℓ` pairing is assumed to be bounded below by an integer
+at `x + ρ`. This holds over an archimedean field, and for `x + ρ` integral on every coroot
 (`RootPairing.exists_intCast_lt_root'_levelPairing`). -/
 theorem exists_dotAction_eq_add_smul_sub_iff {ρ x μ : M}
     (hx : ∀ i, ∃ m : ℤ, (m : K) < (P.levelPairing hd ℓ).root' i (x + ρ))

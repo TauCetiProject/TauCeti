@@ -85,9 +85,9 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [A
   [Module K M] [AddCommGroup N] [Module K N] [Finite ι] {P : RootPairing ι K M N}
   [P.IsCrystallographic] [P.IsReduced]
 
-/-- **Only the identity of the affine Weyl group carries a point of an alcove into that alcove**, for
-a finite, reduced, crystallographic root pairing over a linearly ordered field, which need not be
-irreducible: if `x` lies on no affine root hyperplane and none separates `x` from `f x`, then
+/-- **Only the identity of the affine Weyl group carries a point of an alcove into that alcove**,
+for a finite, reduced, crystallographic root pairing over a linearly ordered field, which need not
+be irreducible: if `x` lies on no affine root hyperplane and none separates `x` from `f x`, then
 `f = 1`. Every root is assumed to be bounded below by an integer at `x`; over an archimedean field
 this always holds. -/
 theorem eq_one_of_mem_affineWeylGroup_of_separatingAffineRoots_eq_empty {x : N}
