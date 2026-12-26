@@ -119,7 +119,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `AdjoinRoot.algebraTensorAlgEquiv`: the base change `T ⊗[R] R[X]/(g)` of `AdjoinRoot g` to an
   `R`-algebra `T` is `T[X]/(g)`, with `g` mapped into `T[X]`. Mathlib's `AdjoinRoot.tensorAlgEquiv`
   lands in `AdjoinRoot` over `T ⊗[R] R` instead; this is it followed by `T ⊗[R] R ≃ T`, the form
-  in which norms over `T` of base changes of `AdjoinRoot g` can be computed.
+  in which norms over `T` of base changes of `AdjoinRoot g` can be computed. It sends `a ⊗ p` to the
+  class of `a p` (`AdjoinRoot.algebraTensorAlgEquiv_tmul_mk`).
 * `AdjoinRoot.instCharZero`: a nontrivial root extension of a characteristic-zero field has
   characteristic zero.
 * `Algebra.IsIntegral.adjoinRoot`: adjoining a root of a nonzero polynomial to a field integral
@@ -848,14 +849,23 @@ theorem algebraTensorAlgEquiv_one_tmul_root :
     algebraTensorAlgEquiv T g (1 ⊗ₜ root g) = root (g.map (algebraMap R T)) := by
   rw [algebraTensorAlgEquiv, AlgEquiv.trans_apply, tensorAlgEquiv_root, coe_mapAlgEquiv, map_root]
 
-/-- The base change of the class of `p ∈ R[X]` is the class of the image of `p` in `T[X]`. -/
-@[simp]
+/-- The base change of the class of `p ∈ R[X]` is the class of the image of `p` in `T[X]`. This is
+the case `a = 1` of the simp lemma `algebraTensorAlgEquiv_tmul_mk`. -/
 theorem algebraTensorAlgEquiv_one_tmul_mk (p : R[X]) :
     algebraTensorAlgEquiv T g (1 ⊗ₜ mk g p) =
       mk (g.map (algebraMap R T)) (p.map (algebraMap R T)) := by
   rw [← aeval_eq (p.map (algebraMap R T)), aeval_map_algebraMap]
   exact (algHom_mk (((algebraTensorAlgEquiv T g).toAlgHom.restrictScalars R).comp
     Algebra.TensorProduct.includeRight) p).trans (by simp)
+
+/-- The base change of `AdjoinRoot g` sends `a ⊗ p` to the class of `a p`. -/
+@[simp]
+theorem algebraTensorAlgEquiv_tmul_mk (a : T) (p : R[X]) :
+    algebraTensorAlgEquiv T g (a ⊗ₜ mk g p) =
+      mk (g.map (algebraMap R T)) (C a * p.map (algebraMap R T)) := by
+  have h : a ⊗ₜ[R] mk g p = a • (1 ⊗ₜ mk g p) := by simp [smul_tmul']
+  rw [h, map_smul, algebraTensorAlgEquiv_one_tmul_mk]
+  simp [Algebra.smul_def]
 
 /-- The inverse of the base-change equivalence sends the root of the image of `g` in `T[X]` to the
 base change of the root of `g`. -/
