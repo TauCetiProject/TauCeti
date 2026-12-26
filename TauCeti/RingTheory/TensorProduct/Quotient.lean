@@ -17,6 +17,8 @@ This file complements `Mathlib.RingTheory.TensorProduct.Quotient` with algebra e
 tensor products involving quotient algebras:
 
 * `TauCeti.quotient_map_isPushout`: quotienting an algebra by an extended ideal is base change.
+* **Quotients of a base change** (`Ideal.tensorQuotientEquivOfIsPushout`): for a base change
+  `B = A ⊗[K] K'` and an ideal `p` of `A`, the quotient `B ⧸ p B` is `K' ⊗[K] (A ⧸ p)`.
 * **Double-quotient comparison** (`Algebra.TensorProduct.quotientTensorQuotientEquiv`): quotienting
   both factors of a tensor product is the same as quotienting the tensor product by the sum of the
   two extended ideals. This is the algebra analogue of Mathlib's linear
@@ -72,6 +74,41 @@ theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)
     ⟨IsBaseChange.of_equiv e.symm.toLinearEquiv fun b ↦ e.symm_apply_eq.mpr
       (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm⟩
   exact h.symm
+
+namespace Ideal
+
+section IsPushout
+
+variable {K A B : Type*} (K' : Type*) [CommRing K] [CommRing K'] [CommRing A] [CommRing B]
+  [Algebra K K'] [Algebra K A] [Algebra A B] [Algebra K' B] [Algebra K B] [IsScalarTower K A B]
+  [IsScalarTower K K' B] [Algebra.IsPushout K A K' B]
+
+/-- In a base change `B = A ⊗[K] K'`, the quotient `B ⧸ p B` by the extension of an ideal `p` of
+`A` is isomorphic to `K' ⊗[K] (A ⧸ p)` as a `K'`-algebra. -/
+noncomputable def tensorQuotientEquivOfIsPushout (p : Ideal A) :
+    K' ⊗[K] (A ⧸ p) ≃ₐ[K'] B ⧸ p.map (algebraMap A B) := by
+  have : Algebra.IsPushout K K' A B := .symm inferInstance
+  exact (((Algebra.TensorProduct.quotIdealMapEquivTensorQuot B p).restrictScalars K').trans
+    (Algebra.IsPushout.cancelBaseChangeAlg K K' A B (A ⧸ p))).symm
+
+/-- `tensorQuotientEquivOfIsPushout` sends `k ⊗ [a]` to the class of `a * k` in `B ⧸ p B`. -/
+@[simp]
+theorem tensorQuotientEquivOfIsPushout_tmul (p : Ideal A) (k : K') (a : A) :
+    tensorQuotientEquivOfIsPushout K' p (k ⊗ₜ[K] Ideal.Quotient.mk p a) =
+      Ideal.Quotient.mk _ (algebraMap A B a * algebraMap K' B k) := by
+  simp [tensorQuotientEquivOfIsPushout, Algebra.smul_def]
+
+/-- The inverse of `tensorQuotientEquivOfIsPushout` sends the class of `a ∈ A` to `1 ⊗ [a]`. -/
+@[simp]
+theorem tensorQuotientEquivOfIsPushout_symm_algebraMap (p : Ideal A) (a : A) :
+    (tensorQuotientEquivOfIsPushout K' p).symm (algebraMap A (B ⧸ p.map (algebraMap A B)) a) =
+      1 ⊗ₜ[K] Ideal.Quotient.mk p a := by
+  rw [AlgEquiv.symm_apply_eq, tensorQuotientEquivOfIsPushout_tmul, map_one, mul_one,
+    Ideal.Quotient.mk_algebraMap]
+
+end IsPushout
+
+end Ideal
 
 namespace Algebra.TensorProduct
 
