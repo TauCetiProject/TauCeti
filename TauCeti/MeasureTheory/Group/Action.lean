@@ -192,6 +192,8 @@ theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H 
 
 /-- An action on `X` by measurable maps that commutes with the action of `H` descends to an action
 on the orbit space by measurable maps. -/
+@[to_additive /-- An additive action on `X` by measurable maps that commutes with the additive
+action of `H` descends to an additive action on the orbit space by measurable maps. -/]
 instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Type*} [Group H]
     [MulAction H X] [MeasurableSpace X] [SMul L X] [SMulCommClass L H X]
     [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=

@@ -57,6 +57,8 @@ theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
 
 /-- The right coset `K (h * g)` depends on `h : H` only through the right coset of `h` for
 `K.subgroupOf H`: the chosen representative of that coset gives the same coset. -/
+@[to_additive /-- The right coset `K + (h + g)` depends on `h : H` only through the right coset of
+`h` for `K.addSubgroupOf H`: the chosen representative of that coset gives the same coset. -/]
 theorem quotientMk_out_mul {K H : Subgroup G} (h : H) (g : G) :
     Quotient.mk (MulAction.orbitRel K G)
         ((Quotient.mk (MulAction.orbitRel (K.subgroupOf H) H) h).out * g) =

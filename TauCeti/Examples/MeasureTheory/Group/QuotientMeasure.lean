@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.AxB
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
-public import TauCeti.MeasureTheory.Group.TypeTags
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -18,12 +17,11 @@ import TauCeti.GroupTheory.Coset.Basic
 
 Worked examples for `TauCeti/MeasureTheory/Group/QuotientMeasure/Subgroup.lean`.
 
-* *`ℤ \ ℝ`* (`quotientMeasure_int_univ`, `quotientMeasure_two_smul_int_univ`). With Lebesgue
+* *`ℤ \ ℝ`* (`addQuotientMeasure_int_univ`, `addQuotientMeasure_two_smul_int_univ`). With Lebesgue
   measure on `ℝ` and counting measure on `ℤ`, the quotient measure has total mass `1`; with twice
   counting measure on `ℤ` it has total mass `1/2`. The measure of a set of cosets is the Lebesgue
-  measure of its part over `(0, 1]` (`quotientMeasure_int_apply`), and Weil's formula reads
-  `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`). The groups are written multiplicatively,
-  as `Multiplicative ℝ`.
+  measure of its part over `(0, 1]` (`addQuotientMeasure_int_apply`), and Weil's formula reads
+  `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`).
 * *Discrete groups* (`Subgroup.quotientMeasure_count_count`). For a countable group and a subgroup,
   both with counting measure, every right coset has mass `1`. In the symmetric group `S₃` with the
   subgroup `H = {1, (1 2)}` there are three right cosets (`card_rightCosets_perm`), so the formula
@@ -49,69 +47,39 @@ namespace TauCeti.QuotientMeasureChecks
 
 section Int
 
-/-- The integers in the real line, written multiplicatively. -/
-abbrev int : Subgroup (Multiplicative ℝ) := AddSubgroup.toSubgroup (AddSubgroup.zmultiples (1 : ℝ))
-
-/-- Lebesgue measure on the real line, written multiplicatively. -/
-noncomputable abbrev lebesgue : Measure (Multiplicative ℝ) := (volume : Measure ℝ)
-
-/-- The Lebesgue measure of a set of real numbers, written multiplicatively, is its volume. -/
-theorem lebesgue_preimage_toAdd (s : Set ℝ) : lebesgue (Multiplicative.toAdd ⁻¹' s) = volume s :=
-  -- `Multiplicative ℝ` is `ℝ` with the same σ-algebra, `toAdd` is the identity, and `lebesgue` is
-  -- `volume`, all by definition.
-  (rfl)
-
--- The elements of `AddSubgroup.toSubgroup A` are those of `A` by definition, and the topology of
--- `Multiplicative ℝ` is that of `ℝ`, so the two subspace topologies are the same.
-instance discreteTopology_int : DiscreteTopology int :=
-  inferInstanceAs (DiscreteTopology (AddSubgroup.zmultiples (1 : ℝ)))
-
--- Instance search does not see through the abbreviation `lebesgue` here, so the instance for
--- `volume` on the type tag is restated.
-/-- Lebesgue measure on `Multiplicative ℝ` is a Haar measure. -/
-instance isHaarMeasure_lebesgue : lebesgue.IsHaarMeasure :=
-  instIsHaarMeasureMultiplicative (volume : Measure ℝ)
-
-/-- The half-open unit interval is a fundamental domain for `ℤ` acting on `ℝ`. -/
-theorem isFundamentalDomain_int :
-    IsFundamentalDomain int (Multiplicative.toAdd ⁻¹' Ioc (0 : ℝ) 1) lebesgue := by
-  have h := isAddFundamentalDomain_Ioc one_pos (0 : ℝ) volume
-  rw [zero_add] at h
-  -- `Multiplicative ℝ` is `ℝ` by definition, with the same σ-algebra, and `lebesgue` is `volume`.
-  -- `int` has the elements of `AddSubgroup.zmultiples 1`, and `n • x` for `int` is `n +ᵥ x`. So the
-  -- three conditions on a fundamental domain are the same for the two actions.
-  exact ⟨h.nullMeasurableSet, h.ae_covers, h.aedisjoint⟩
+/-- The integers as an additive subgroup of the real line. -/
+abbrev int : AddSubgroup ℝ := AddSubgroup.zmultiples 1
 
 /-- The mass of a set of cosets of `ℤ` in `ℝ` is the Lebesgue measure of the part of `(0, 1]` over
 it. -/
-theorem quotientMeasure_int_apply {U : Set (orbitRel.Quotient int (Multiplicative ℝ))}
+theorem addQuotientMeasure_int_apply {U : Set (AddAction.orbitRel.Quotient int ℝ)}
     (hU : MeasurableSet U) :
-    (count : Measure int).quotientMeasure lebesgue U =
-      lebesgue (Quotient.mk _ ⁻¹' U ∩ Multiplicative.toAdd ⁻¹' Ioc (0 : ℝ) 1) :=
-  isFundamentalDomain_int.projection_respects_measure_apply _ hU
+    (count : Measure int).addQuotientMeasure volume U =
+      volume (Quotient.mk _ ⁻¹' U ∩ Ioc (0 : ℝ) 1) := by
+  have h := isAddFundamentalDomain_Ioc one_pos (0 : ℝ) volume
+  rw [zero_add] at h
+  exact h.addProjection_respects_measure_apply _ hU
 
 /-- With counting measure on `ℤ`, the total mass of `ℤ \ ℝ` is `1`. -/
-theorem quotientMeasure_int_univ : (count : Measure int).quotientMeasure lebesgue univ = 1 := by
-  rw [quotientMeasure_int_apply .univ, preimage_univ, univ_inter, lebesgue_preimage_toAdd,
-    Real.volume_Ioc]
+theorem addQuotientMeasure_int_univ :
+    (count : Measure int).addQuotientMeasure (volume : Measure ℝ) univ = 1 := by
+  rw [addQuotientMeasure_int_apply .univ, preimage_univ, univ_inter, Real.volume_Ioc]
   simp
 
 /-- With twice counting measure on `ℤ`, the total mass of `ℤ \ ℝ` is `1/2`. -/
-theorem quotientMeasure_two_smul_int_univ :
-    ((2 : ℝ≥0∞) • (count : Measure int)).quotientMeasure lebesgue univ = 1 / 2 := by
+theorem addQuotientMeasure_two_smul_int_univ :
+    ((2 : ℝ≥0∞) • (count : Measure int)).addQuotientMeasure (volume : Measure ℝ) univ = 1 / 2 := by
   have : Countable int := int.countable_of_discreteTopology
-  have : IsClosed (int : Set (Multiplicative ℝ)) := int.isClosed_of_discreteTopology
-  have hmod := int.modularCharacter_coe_eq_of_discreteTopology fun _ ↦ by
-    rw [modularCharacter_eq_one_of_isMulRightInvariant lebesgue, one_apply]
-  rw [quotientMeasure_smul_left (int.measurePreserving_smul_cutoffMeasure hmod) two_ne_zero
-    ENNReal.ofNat_ne_top, smul_apply, quotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
+  have : MeasurableVAdd₂ int ℝ := measurableVAdd₂_of_countable
+  rw [addQuotientMeasure_smul_left measurePreserving_addCutoffMeasure two_ne_zero
+    ENNReal.ofNat_ne_top, smul_apply, addQuotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
 
 /-- Weil's formula for `ℤ ≤ ℝ`: summing over the translates by `ℤ` and integrating over `ℤ \ ℝ`
 gives the integral over `ℝ`. -/
-theorem integral_tsum_int {f : Multiplicative ℝ → ℝ} (hf : Integrable f lebesgue) :
-    ∫ q, ∑' n : int, f (n * q.out) ∂(count : Measure int).quotientMeasure lebesgue =
-      ∫ x, f x ∂lebesgue :=
-  int.integral_quotientMeasure_count_tsum lebesgue hf
+theorem integral_tsum_int {f : ℝ → ℝ} (hf : Integrable f) :
+    ∫ q, ∑' n : int, f (n + q.out) ∂(count : Measure int).addQuotientMeasure volume =
+      ∫ x, f x :=
+  int.integral_addQuotientMeasure_count_tsum volume hf
 
 end Int
 

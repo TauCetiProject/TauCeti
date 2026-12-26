@@ -93,6 +93,9 @@ theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
 /-- For `g : G`, the map from the right cosets of `H.subgroupOf K` in `K` to the right cosets of `H`
 in `G` that sends the coset of `b` to the coset of `b * g` (`Subgroup.quotientMk_out_mul`) is
 measurable. -/
+@[to_additive /-- For `g : G`, the map from the right cosets of `H.addSubgroupOf K` in `K` to the
+right cosets of `H` in `G` that sends the coset of `b` to the coset of `b + g`
+(`AddSubgroup.quotientMk_out_add`) is measurable. -/]
 theorem measurable_quotientMk_out_mul {H K : Subgroup G} [MeasurableMul G] (g : G) :
     Measurable fun p : MulAction.orbitRel.Quotient (H.subgroupOf K) K ↦
       Quotient.mk (MulAction.orbitRel H G) (p.out * g) := by
@@ -143,8 +146,9 @@ theorem measureSubgroupOf_add (h : H ≤ K) (ν ν' : Measure H) :
     measureSubgroupOf h (ν + ν') = measureSubgroupOf h ν + measureSubgroupOf h ν' := by
   simp only [measureSubgroupOf_def, Measure.map_add _ _ (measurable_subgroupOfEquivOfLe_symm h)]
 
-@[to_additive (attr := simp) measureAddSubgroupOf_smul]
-theorem measureSubgroupOf_smul (h : H ≤ K) (c : ENNReal) (ν : Measure H) :
+@[to_additive (attr := simp) (dont_translate := R) measureAddSubgroupOf_smul]
+theorem measureSubgroupOf_smul {R : Type*} [SMul R ENNReal] [IsScalarTower R ENNReal ENNReal]
+    (h : H ≤ K) (c : R) (ν : Measure H) :
     measureSubgroupOf h (c • ν) = c • measureSubgroupOf h ν := by
   simp only [measureSubgroupOf_def,
     Measure.map_smul _ (measurable_subgroupOfEquivOfLe_symm h).aemeasurable]

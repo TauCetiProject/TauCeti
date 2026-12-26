@@ -14,20 +14,26 @@ import TauCeti.Topology.Compactness.LocallyCompact
 # Quotient measures of proper actions
 
 Let a locally compact group `H` act on a second countable locally compact Hausdorff space `X`.
-`TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean` relates measures on the orbit space
-`H \ X` and on `X`. This file shows that both directions respect finiteness on compact sets: the
-quotient measure under the unfolding hypothesis of that file, and the unfolding if the action is
-proper. For proper actions, compactly supported continuous functions are enough to determine the
-quotient measure. A measure on `H \ X` that is finite on compact sets is then regular
+`TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean` relates measures on the orbit space `H \ X`
+and on `X`. This file shows that both directions respect finiteness on compact sets: the quotient
+measure under the unfolding hypothesis of that file, and the unfolding if the action is proper. If a
+proper action has an orbit cutoff for the measure `ν` on `H`, which it does whenever `ν ≠ 0`
+(`MeasureTheory.hasOrbitCutoff_of_properSMul`), and the measure on `X` is finite on compact sets,
+then the integration formula for compactly supported continuous functions determines the quotient
+measure among the measures finite on compact sets. A measure on `H \ X` that is finite on compact
+sets is then regular
 (`MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`).
 
 ## Main results
 
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_quotientMeasure`,
   `MeasureTheory.Measure.isFiniteMeasureOnCompacts_orbitUnfold`: finiteness on compact sets.
-* `MeasureTheory.Measure.eq_quotientMeasure_of_integral_eq`: a measure on `H \ X`, finite on compact
-  sets, for which the integration formula holds for compactly supported continuous real functions is
-  the quotient measure.
+* `MeasureTheory.Measure.eq_quotientMeasure_of_integral_eq`: if a proper action has an orbit cutoff
+  and `μ` is finite on compact sets, then a measure on `H \ X`, finite on compact sets, for which
+  the integration formula holds for compactly supported continuous real functions is the quotient
+  measure of `μ`.
+
+Each result has an additive version.
 
 ## References
 
@@ -53,6 +59,9 @@ omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- Let `ν` be positive on nonempty open sets. If `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν`
 to `μ`, and `μ` is finite on compact sets, then the quotient measure of `μ` is finite on compact
 sets. -/
+@[to_additive isFiniteMeasureOnCompacts_addQuotientMeasure /-- Let `ν` be positive on nonempty open
+sets. If `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, and `μ` is finite on compact
+sets, then the quotient measure of `μ` is finite on compact sets. -/]
 theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [ContinuousSMul H X]
     [WeaklyLocallyCompactSpace X] [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ) :
@@ -61,7 +70,7 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
   -- Lift `C` to a compact set `L`, and thicken `L` along the orbits to `D = V • L`, for a compact
   -- neighbourhood `V` of the identity. Orbits in `C` meet `D` in a set of mass at least `ν V`.
   obtain ⟨L, hL, hCL⟩ :=
-    (isOpenMap_quotient_mk'_mul (Γ := H) (T := X)).exists_isCompact_subset_image
+    (isOpenQuotientMap_quotientMk (Γ := H) (T := X)).isOpenMap.exists_isCompact_subset_image
       hC fun q _ ↦ Quotient.mk_surjective q
   obtain ⟨V, hV, hV_one⟩ := exists_compact_mem_nhds (1 : H)
   have hD : IsCompact ((fun p : H × X ↦ p.1 • p.2) '' V ×ˢ L) :=
@@ -72,9 +81,7 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
   have h_le : C ⊆ {q | ν V ≤ ∫⁻ h, D.indicator 1 (h • q.out) ∂ν} := by
     intro q hq
     obtain ⟨x, hx, rfl⟩ := hCL hq
-    -- `Quotient.mk'`, from the quotient map of the topology, is `Quotient.mk` by definition.
-    change ν V ≤ ∫⁻ h, D.indicator 1 (h • (Quotient.mk (orbitRel H X) x).out) ∂ν
-    rw [lintegral_smul_out (D.indicator (1 : X → ℝ≥0∞))]
+    rw [mem_ofPred_eq, lintegral_smul_out (D.indicator (1 : X → ℝ≥0∞))]
     calc ν V ≤ ν {h | h • x ∈ D} := measure_mono fun h hh ↦ ⟨(h, x), ⟨hh, hx⟩, rfl⟩
       _ = ∫⁻ h, {h : H | h • x ∈ D}.indicator 1 h ∂ν :=
           (lintegral_indicator_one (measurable_smul_const x hD.measurableSet)).symm
@@ -92,6 +99,8 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
 omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- For a proper action, a measure on the orbit space that is finite on compact sets unfolds to a
 measure finite on compact sets. -/
+@[to_additive isFiniteMeasureOnCompacts_addOrbitUnfold /-- For a proper additive action, a measure
+on the orbit space that is finite on compact sets unfolds to a measure finite on compact sets. -/]
 theorem isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
     (ρ : Measure (orbitRel.Quotient H X)) [IsFiniteMeasureOnCompacts ρ] :
     IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := by
@@ -117,12 +126,22 @@ theorem isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureO
     _ ≤ ∫⁻ q, (Quotient.mk (orbitRel H X) '' K).indicator (fun _ ↦ ν S) q ∂ρ :=
         lintegral_mono h_le
     _ ≤ ν S * ρ (Quotient.mk (orbitRel H X) '' K) := lintegral_indicator_const_le _ _
-    _ < ∞ := ENNReal.mul_lt_top hS.measure_lt_top (hK.image continuous_quotient_mk').measure_lt_top
+    _ < ∞ := ENNReal.mul_lt_top hS.measure_lt_top
+        (hK.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top
 
-/-- **Uniqueness of the quotient measure, for compactly supported continuous functions.** Let `ρ`
-be a measure on the orbit space of a proper action, finite on compact sets, with
+/-- **Uniqueness of the quotient measure, for compactly supported continuous functions.** Let the
+action be proper, with an orbit cutoff for `ν`, and let `μ` be finite on compact sets. Let `ρ` be a
+measure on the orbit space, finite on compact sets, with
 `∫_{H \ X} ∫_H f (h • x) dν(h) dρ = ∫_X f dμ` for every compactly supported continuous
-`f : X → ℝ`. Then `ρ` is the quotient measure of `μ`. -/
+`f : X → ℝ`. Then `ρ` is the quotient measure of `μ`. A proper action has an orbit cutoff whenever
+`ν ≠ 0` (`MeasureTheory.hasOrbitCutoff_of_properSMul`). -/
+@[to_additive eq_addQuotientMeasure_of_integral_eq /-- **Uniqueness of the quotient measure, for
+compactly supported continuous functions.** Let the additive action be proper, with an additive
+orbit cutoff for `ν`, and let `μ` be finite on compact sets. Let `ρ` be a measure on the orbit
+space, finite on compact sets, with `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) dρ = ∫_X f dμ` for every
+compactly supported continuous `f : X → ℝ`. Then `ρ` is the quotient measure of `μ`. A proper
+additive action has an additive orbit cutoff whenever `ν ≠ 0`
+(`MeasureTheory.hasAddOrbitCutoff_of_properVAdd`). -/]
 theorem eq_quotientMeasure_of_integral_eq [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
     [HasOrbitCutoff ν X] [IsFiniteMeasureOnCompacts μ] {ρ : Measure (orbitRel.Quotient H X)}
     [IsFiniteMeasureOnCompacts ρ]

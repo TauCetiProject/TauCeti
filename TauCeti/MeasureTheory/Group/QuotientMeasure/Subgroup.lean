@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -51,6 +52,10 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
   and the invariant measure is unique up to scaling.
+
+For commutative groups the modular characters are trivial, and the integration formulas with an
+invariant measure on `G` are those of `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, with
+`MeasureTheory.measurePreserving_cutoffMeasure` for their hypothesis. These have additive versions.
 
 ## References
 
@@ -169,6 +174,8 @@ variable {ρ : Measure (orbitRel.Quotient H G)}
 omit [LocallyCompactSpace G] [T2Space G] [IsClosed (H : Set G)] [LocallyCompactSpace H]
   [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] in
 /-- A right invariant measure on `H \ G` unfolds to a right invariant measure on `G`. -/
+@[to_additive isAddRightInvariant_addOrbitUnfold /-- A right invariant measure on `H \ G` unfolds to
+a right invariant measure on `G`. -/]
 theorem isMulRightInvariant_orbitUnfold [SFinite ν]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     (ν.orbitUnfold ρ).IsMulRightInvariant := by
@@ -210,22 +217,17 @@ omit [LocallyCompactSpace H] in
 that is finite on compact sets is a scalar multiple of the quotient measure. This needs no
 hypothesis on the modular characters: if they do not agree on `H`, such a measure is zero
 (`Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`). -/
+@[to_additive exists_eq_smul_addQuotientMeasure /-- **Uniqueness of the invariant measure on
+`H \ G`.** Every right invariant measure on `H \ G` that is finite on compact sets is a scalar
+multiple of the quotient measure. -/]
 theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     ∃ c : ℝ≥0, ρ = c • ν.quotientMeasure μ := by
   have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
   have : (ν.orbitUnfold ρ).IsMulRightInvariant := H.isMulRightInvariant_orbitUnfold
   have : IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := isFiniteMeasureOnCompacts_orbitUnfold ρ
-  have : μ.inv.IsHaarMeasure := {}
-  -- Uniqueness of left Haar measure, applied to the inverses of the right invariant measures.
-  have h_inv := isMulLeftInvariant_eq_smul (ν.orbitUnfold ρ).inv μ.inv
-  set c := haarScalarFactor (ν.orbitUnfold ρ).inv μ.inv
-  have h_unfold : ν.orbitUnfold ρ = c • μ := by
-    rw [← Measure.inv_inv (ν.orbitUnfold ρ), h_inv, Measure.inv_def,
-      Measure.map_smul _ measurable_inv.aemeasurable, ← Measure.inv_def, Measure.inv_inv]
-  refine ⟨c, ?_⟩
-  rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, h_unfold, ← coe_nnreal_smul,
-    quotientMeasure_smul_right, coe_nnreal_smul]
+  obtain ⟨c, hc⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
+  exact ⟨c, by rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, hc, quotientMeasure_smul_right]⟩
 
 end Invariant
 
