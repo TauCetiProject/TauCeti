@@ -54,6 +54,9 @@ orders of the indices, as in the proof that Dennis–Stein symbols generate rela
   `g'` is a product of generators at the other pairs of indices.
 * `TauCeti.IndexedSteinbergGroup.injOn_toGL_upperUnipotentSubgroup`: elements of `T_ι(R)` with
   the same matrix are equal.
+* `TauCeti.IndexedSteinbergGroup.eq_one_of_toGL_mul_mul_eq_one`: if a product `l d u` of a
+  lower unipotent element, an element with diagonal matrix and an upper unipotent element has
+  trivial matrix, then `l = u = 1`.
 * `TauCeti.IndexedSteinbergGroup.map_toGL_upperUnipotentSubgroup`: the image of `T_ι(R)` in
   `GL ι R` is `U_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.map_upperUnipotentSubgroup_le`,
@@ -169,10 +172,9 @@ theorem mem_normalizer_rootClosure {g : IndexedSteinbergGroup ι R}
   · rintro _ rfl _ ⟨k, l, hkl, hs, q, hq, rfl⟩
     exact (h hkl hs q hq).2
 
-/-- If the relation `s` is stable under replacing a first index `j` by `i` and a second index `i`
-by `j`, then `x_{ij}(a)` normalizes `rootClosure s I`, for every `a ∈ R`. The commutator relations
-give `x_{il}(a q) x_{jl}(q)` for the conjugate of `x_{jl}(q)` and `x_{kj}(-(q a)) x_{ki}(q)` for
-that of `x_{ki}(q)`, and the other generators commute with `x_{ij}(a)`. -/
+/-- Let `I` be a two-sided ideal and `i ≠ j`. If `s j l` implies `s i l` and `l ≠ i`, and `s k i`
+implies `s k j` and `k ≠ j`, so in particular `s j i` fails, then `x_{ij}(a)` normalizes
+`rootClosure s I` for every `a ∈ R`. -/
 theorem x_mem_normalizer_rootClosure [I.IsTwoSided] {i j : ι} (hij : i ≠ j)
     (h₁ : ∀ l, s j l → l ≠ i ∧ s i l) (h₂ : ∀ k, s k i → k ≠ j ∧ s k j) (a : R) :
     x hij a ∈ Subgroup.normalizer (rootClosure s I : Set (IndexedSteinbergGroup ι R)) := by
@@ -508,6 +510,44 @@ theorem upperUnipotentEquiv_symm_transvection {i j : ι} (hij : i < j) (a : R) :
 theorem toGL_upperUnipotentEquiv_symm_apply (u : upperUnitriangularGroup ι R) :
     toGL ((upperUnipotentEquiv ι R).symm u : IndexedSteinbergGroup ι R) = u :=
   congrArg Subtype.val ((upperUnipotentEquiv ι R).apply_symm_apply u)
+
+/-! ### Triangular factorizations -/
+
+/-- **Triangular factorizations of the identity are trivial.** Let `l` be a product of root elements
+`x_{ij}(q)` with `j < i`, `u` a product of root elements `x_{ij}(q)` with `i < j`, and `d` an
+element with diagonal matrix. If `l d u` maps to the identity of `GL ι R`, then `l = 1` and
+`u = 1`. -/
+theorem eq_one_of_toGL_mul_mul_eq_one {I : Ideal R} {l d u : IndexedSteinbergGroup ι R}
+    (hl : l ∈ rootClosure (Function.swap (· < ·)) I) {δ : ι → Rˣ}
+    (hd : toGL d = Matrix.GeneralLinearGroup.diagonal δ) (hu : u ∈ rootClosure (· < ·) I)
+    (h : toGL (l * d * u) = 1) : l = 1 ∧ u = 1 := by
+  have hu' : u ∈ upperUnipotentSubgroup ι R :=
+    rootClosure_le_iff.2 (fun _ _ _ hkl q _ ↦ x_mem_upperUnipotentSubgroup hkl q) hu
+  have hl' : transposeOp l ∈ upperUnipotentSubgroup ι Rᵐᵒᵖ := by
+    refine rootClosure_le_iff (H := (upperUnipotentSubgroup ι Rᵐᵒᵖ).comap
+      transposeOp.toMonoidHom).2 (fun _ _ hkl hlk q _ ↦ ?_) hl
+    rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, transposeOp_x]
+    exact x_mem_upperUnipotentSubgroup hlk _
+  have hU := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hu')
+  have hL := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hl')
+  -- `(toGL l)⁻¹ = diag(δ) toGL u`, where the left side is lower unitriangular. The uniqueness
+  -- theorem `Matrix.eq_of_blockLDU_eq` does not apply here, since it is for commutative rings.
+  have heq : (toGL l)⁻¹ = Matrix.GeneralLinearGroup.diagonal δ * toGL u := by
+    rw [← hd, inv_eq_iff_mul_eq_one, ← map_mul, ← map_mul, ← mul_assoc, h]
+  have hentry (a b : ι) : (toGL (transposeOp l) : Matrix ι ι Rᵐᵒᵖ) b a =
+      MulOpposite.op ((δ a : R) * (toGL u : Matrix ι ι R) a b) := by
+    rw [coe_toGL_transposeOp, heq]
+    simp
+  have hu₁ : toGL u = 1 := by
+    refine Units.ext (hU.ext Matrix.isUpperUnitriangular_one fun a b hab ↦ ?_)
+    have := (hentry a b).symm.trans (hL.isUpperTriangular hab)
+    simpa [Matrix.one_apply_ne hab.ne, -MulOpposite.op_mul] using this
+  have hl₁ : toGL (transposeOp l) = 1 := by
+    refine Units.ext (hL.ext Matrix.isUpperUnitriangular_one fun b a hba ↦ ?_)
+    rw [hentry, hu₁]
+    simp [Matrix.one_apply_ne hba.ne, Matrix.one_apply_ne hba.ne']
+  exact ⟨by simpa using eq_one_of_mem_upperUnipotentSubgroup hl' hl₁,
+    eq_one_of_mem_upperUnipotentSubgroup hu' hu₁⟩
 
 end Fintype
 

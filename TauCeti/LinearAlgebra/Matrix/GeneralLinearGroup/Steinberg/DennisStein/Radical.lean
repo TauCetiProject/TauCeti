@@ -12,7 +12,6 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol.NormalClosure
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Unipotent
-import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.RingTheory.DennisStein.LiftChange
 import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 import TauCeti.SetTheory.Cardinal.Finite
@@ -441,49 +440,6 @@ private theorem isLDU_of_mem_rootNormalClosure [LinearOrder ι] (hι : 3 ≤ Fin
     ⟨1, one_mem _, 1, one_mem _, 1, one_mem _, by simp⟩
   have := (hH.1 (hle hg) 1).2 h1
   rwa [mul_one] at this
-
-/-- If `l d u` maps to the identity of `GL ι R`, then `l = 1` and `u = 1`: a lower unitriangular
-matrix, a diagonal matrix and an upper unitriangular matrix with product `1` are all `1`, and
-`St_ι(R) → GL ι R` is injective on the unipotent subgroups. -/
-private theorem eq_one_of_toGL_mul_mul_eq_one [LinearOrder ι]
-    {l d u : IndexedSteinbergGroup ι R} (hl : l ∈ rootClosure (Function.swap (· < ·)) I)
-    {δ : ι → Rˣ} (hd : toGL d = Matrix.GeneralLinearGroup.diagonal δ)
-    (hu : u ∈ rootClosure (· < ·) I) (h : toGL (l * d * u) = 1) : l = 1 ∧ u = 1 := by
-  have hu' : u ∈ upperUnipotentSubgroup ι R :=
-    rootClosure_le_iff.2 (fun _ _ _ hkl q _ ↦ x_mem_upperUnipotentSubgroup hkl q) hu
-  have hl' : transposeOp l ∈ upperUnipotentSubgroup ι Rᵐᵒᵖ := by
-    refine rootClosure_le_iff (H := (upperUnipotentSubgroup ι Rᵐᵒᵖ).comap
-      transposeOp.toMonoidHom).2 (fun _ _ hkl hlk q _ ↦ ?_) hl
-    rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, transposeOp_x]
-    exact x_mem_upperUnipotentSubgroup hlk _
-  have hU := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hu')
-  have hL := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hl')
-  have hL₁ : (((toGL l)⁻¹ : Matrix.GeneralLinearGroup ι R) : Matrix ι ι R).BlockUnitriangular
-      (OrderDual.toDual ∘ id) := by
-    rw [coe_toGL_transposeOp] at hL
-    refine Matrix.blockUnitriangular_iff.2 ⟨fun a b hab ↦ ?_, fun a b hab ↦ ?_⟩
-    · simpa using hL.isUpperTriangular (i := b) (j := a) (OrderDual.toDual_lt_toDual.1 hab)
-    · obtain rfl : a = b := hab
-      simpa using hL.apply_diag a
-  have hU₁ : (toGL u : Matrix ι ι R).BlockUnitriangular id :=
-    Matrix.blockUnitriangular_iff.2 ⟨hU.isUpperTriangular, fun a b hab ↦ by
-      obtain rfl : a = b := hab
-      simpa using hU.apply_diag a⟩
-  -- `(toGL l)⁻¹ · 1 · 1 = 1 · diag(δ) · toGL u`, so both sides have the same factors.
-  have heq : ((toGL l)⁻¹ : Matrix.GeneralLinearGroup ι R) =
-      Matrix.GeneralLinearGroup.diagonal δ * toGL u := by
-    rw [← hd, inv_eq_iff_mul_eq_one, ← map_mul, ← map_mul, ← mul_assoc, h]
-  have heq' := congrArg (fun g : Matrix.GeneralLinearGroup ι R ↦ (g : Matrix ι ι R)) heq
-  obtain ⟨hl₁, -, hu₁⟩ := Matrix.eq_of_blockLDU_eq (b := id) hL₁ Matrix.blockTriangular_one
-    Matrix.blockTriangular_one Matrix.blockUnitriangular_one Matrix.blockUnitriangular_one
-    (Matrix.blockTriangular_diagonal _) (Matrix.blockTriangular_diagonal _) hU₁ (by simp)
-    (D' := Matrix.diagonal fun k ↦ (δ k : R)) (by simpa using heq')
-  have hl₂ : toGL (transposeOp l) = 1 := by
-    refine Units.ext ?_
-    rw [coe_toGL_transposeOp, hl₁]
-    simp
-  exact ⟨by simpa using eq_one_of_mem_upperUnipotentSubgroup hl' hl₂,
-    eq_one_of_mem_upperUnipotentSubgroup hu' (Units.ext hu₁.symm)⟩
 
 /-- An element of `torusSubgroup ι I` with trivial matrix lies in the Dennis–Stein subgroup of `I`:
 modulo the commutators `⁅h_{ij}(u), h_{ik}(v)⁆` with `u, v ≡ 1`, which are Dennis–Stein words, a
