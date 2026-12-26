@@ -23,8 +23,8 @@ shifted morphism.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.isStableUnderShift_of_tensorLE_top`: a class of objects closed under
-  isomorphisms and arbitrary left tensoring is stable under the shifts;
+* `CategoryTheory.ObjectProperty.isStableUnderShift_of_tensorLE_top`: a class of objects closed
+  under isomorphisms and arbitrary left tensoring is stable under the shifts;
 * `CategoryTheory.MonoidalCategory.shift_whiskerLeft`: `X⟦a⟧ ◁ f` is conjugate to `(X ◁ f)⟦a⟧'`;
 * `CategoryTheory.MonoidalCategory.shift_tensorUnit_whiskerLeft`: for a morphism `f` from the unit,
   `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms.

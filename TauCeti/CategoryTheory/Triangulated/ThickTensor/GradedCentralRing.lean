@@ -110,7 +110,8 @@ instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
     toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
       obtain ⟨m, hm⟩ := isNilpotentOn_iff.1 h₁
       obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h₃
-      exact isNilpotentOn_iff.2 ⟨m + n, pow_add x m n ▸ mul_mem_annihilator_of_distTriang hT hm hn⟩ }
+      exact isNilpotentOn_iff.2
+        ⟨m + n, pow_add x m n ▸ mul_mem_annihilator_of_distTriang hT hm hn⟩ }
 
 end Nilpotent
 
