@@ -204,8 +204,8 @@ lemma H.pullbackModule_map {F G : Sheaf J (ModuleCat.{w} Λ)} (φ : F ⟶ G) {n 
           (H.pullbackModule.{t₁, t₂} K u F n x) := by
   have h := (u.sheafPullbackForget J K Λ).naturality φ
   rw [Functor.comp_map, Functor.comp_map] at h
-  simp only [H.pullbackModule_apply, H.pullback_naturality, H.map_apply,
-    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
+  rw [H.pullbackModule_apply, H.pullbackModule_apply, H.pullback_naturality]
+  simp only [H.map_apply, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
 
 end Cohomology
 

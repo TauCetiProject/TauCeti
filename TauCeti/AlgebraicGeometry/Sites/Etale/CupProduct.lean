@@ -123,7 +123,7 @@ theorem etaleHPullback_cup {F G : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ
         (Functor.OplaxMonoidal.δ (f.smallEtalePullback (ModuleCat.{u} Λ)) F G) ≫
       (sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
         (Functor.LaxMonoidal.μ (f.smallEtalePullback (ModuleCat.{u} Λ)) F G) = 𝟙 _ := by
-    rw [← Functor.map_comp, Functor.Monoidal.δ_μ, Functor.map_id]
+    rw [← Functor.map_comp, Functor.Monoidal.δ_μ, CategoryTheory.Functor.map_id]
   rw [Sheaf.H.cup_pullbackModule.{t', t, u, u}, Sheaf.H.map_apply, Sheaf.H.map_apply,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, hμ, Ext.comp_mk₀_id]
 
