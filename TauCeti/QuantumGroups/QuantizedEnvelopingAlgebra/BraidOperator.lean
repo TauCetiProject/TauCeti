@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Lusztig's braid automorphisms
 
@@ -39,6 +41,8 @@ It maps each weight space `U_β` onto `U_(sᵢβ)`.
   reversed word conjugated by `reverse`.
 * `map_braidOperator_gradedPiece`: `Tᵢ(U_β) = U_(sᵢβ)`, for the simple reflection
   `CartanDatum.rootLatticeReflection` of the root lattice.
+* `coe_decompose_braidOperator`, `coe_decompose_braidOperator_symm`: the homogeneous components of
+  `Tᵢ x` and `Tᵢ⁻¹ x`.
 * `list_prod_map_braidOperator_mem_gradedPiece`: a word in the `Tᵢ` maps `U_β` into the weight space
   of the reflected degree.
 
@@ -64,7 +68,7 @@ the other composite is its conjugate by `σ`.
 
 public section
 
-open Finset MulOpposite
+open DirectSum Finset MulOpposite
 
 namespace TauCeti
 
@@ -329,6 +333,33 @@ theorem map_braidOperator_gradedPiece (i : ι) (c : ι →₀ ℤ) :
   have h := braidOperator_symm_mem_gradedPiece hgen i hx
   rw [D.rootLatticeReflection_rootLatticeReflection] at h
   exact ⟨_, h, (braidOperator hgen i).apply_symm_apply x⟩
+
+/-- The degree-`c` component of `Tᵢ x` is the image under `Tᵢ` of the degree-`sᵢc` component of
+`x`. -/
+@[simp]
+theorem coe_decompose_braidOperator (i : ι) (x : U) (c : ι →₀ ℤ) :
+    (decompose (gradedPiece D q) (braidOperator hgen i x) c : U) =
+      braidOperator hgen i (decompose (gradedPiece D q) x (D.rootLatticeReflection i c) : U) := by
+  have h := map_decompose_shift (gradedPiece D q) (gradedPiece D q)
+    (braidOperator hgen i : U →+ U) (D.rootLatticeReflection i)
+    (D.rootLatticeReflection i).injective (fun _ _ hx => braidOperator_mem_gradedPiece hgen i hx)
+    (D.rootLatticeReflection i c) x
+  rw [D.rootLatticeReflection_rootLatticeReflection] at h
+  exact h.symm
+
+/-- The degree-`c` component of `Tᵢ⁻¹ x` is the image under `Tᵢ⁻¹` of the degree-`sᵢc` component of
+`x`. -/
+@[simp]
+theorem coe_decompose_braidOperator_symm (i : ι) (x : U) (c : ι →₀ ℤ) :
+    (decompose (gradedPiece D q) ((braidOperator hgen i).symm x) c : U) =
+      (braidOperator hgen i).symm
+        (decompose (gradedPiece D q) x (D.rootLatticeReflection i c) : U) := by
+  have h := map_decompose_shift (gradedPiece D q) (gradedPiece D q)
+    ((braidOperator hgen i).symm : U →+ U) (D.rootLatticeReflection i)
+    (D.rootLatticeReflection i).injective
+    (fun _ _ hx => braidOperator_symm_mem_gradedPiece hgen i hx) (D.rootLatticeReflection i c) x
+  rw [D.rootLatticeReflection_rootLatticeReflection] at h
+  exact h.symm
 
 /-- **Braid automorphisms** (Lusztig, Chapter 37): when all quantum factorials `[n]_(qᵢ)!` are
 nonzero (equivalently, every `qᵢ` is generic), for every `i` there is a `K`-algebra automorphism

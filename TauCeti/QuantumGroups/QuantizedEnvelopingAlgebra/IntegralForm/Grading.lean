@@ -72,6 +72,13 @@ theorem mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U} :
   rw [integralFormPositivePiece, Submodule.mem_inf, Subalgebra.mem_toSubmodule,
     Submodule.restrictScalars_mem]
 
+/-- The anti-involution `reverse` maps the part of degree `β` of `U_A^+` into itself. -/
+theorem reverse_mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U}
+    (hx : x ∈ integralFormPositivePiece D K β) :
+    reverse D v x ∈ integralFormPositivePiece D K β := by
+  rw [mem_integralFormPositivePiece] at hx ⊢
+  exact ⟨reverse_mem_integralFormPositive hx.1, reverse_mem_gradedPiece hx.2⟩
+
 variable (D K)
 
 /-- The pieces of `U_A^+` multiply like those of `U_v`. -/
