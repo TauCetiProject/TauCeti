@@ -46,7 +46,7 @@ private theorem limπ_eq_of_graded
   obtain ⟨u, hu⟩ := quotientsπ_surjective F hF n ((quotients F hF).limπ n x)
   have he := limπ_limQuotientsMap hF hG f (fun m ↦ ⟨m, hf m⟩) (hf n) hu
   rw [← hu, quotientsπ_eq_quotientsπ_iff]
-  apply comap_le_of_graded hG f h0 hi n
+  apply hG.comap_le_of_graded f h0 hi n
   rw [Submodule.mem_comap, map_sub]
   exact (quotientsπ_eq_quotientsπ_iff G hG).mp (hb.trans he).symm
 
@@ -119,7 +119,8 @@ theorem limQuotientsMap_bijective_of_graded :
 
 variable {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
 
-/-- The semilinear equivalence of completions induced by a graded isomorphism. -/
+/-- The semilinear equivalence of completions induced by a filtration-preserving map
+that is bijective on the initial quotient and on every successive quotient. -/
 noncomputable def limQuotientsEquivOfGraded
     (hi0 : (G 0).comap f ≤ F 0)
     (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
@@ -201,7 +202,8 @@ noncomputable def limQuotientsEquivOfUnitScalar :
   rw [LinearEquiv.symm_apply_eq, limQuotientsEquivOfUnitScalar_apply,
     limQuotientsMap_toLimQuotients]
 
-/-- A representative of the image under the scalar action determines the inverse coordinate. -/
+/-- If `B b` represents the `n`th coordinate of `y`, then `b` represents the `n`th coordinate
+of its inverse image. -/
 theorem limπ_limQuotientsEquivOfUnitScalar_symm {n : ℕ} {y : (quotients J hJ).lim} {b : V}
     (hb : quotientsπ J hJ n (B b) = (quotients J hJ).limπ n y) :
     (quotients J hJ).limπ n ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) =
