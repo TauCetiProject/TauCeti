@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Topology.Algebra.IsUniformGroup.InfiniteProduct
+import Mathlib.Tactic.Group
 
 /-!
 # Successive approximation for twisted conjugation
@@ -67,10 +68,16 @@ theorem exists_twistedConjugate_mem_of_forall_step {F : ℕ → Subgroup G} (hF 
     have hσP : Tendsto (fun k ↦ σ x * (σ (((List.range k).map fun k ↦ g k (z k)).prod⁻¹ * x))⁻¹)
         atTop (𝓝 (σ x * 1⁻¹)) :=
       (hσ.of_smallSets (.of_forall fun k ↦ Set.mem_image_of_mem σ (hx k))).inv.const_mul (σ x)
-    simpa [mul_assoc] using (hPx.inv.mul_const y).mul hσP
+    have hP (p : G) : p⁻¹ * y * (σ x * (σ (p⁻¹ * x))⁻¹) = σ.twistedConjugate y p := by
+      rw [twistedConjugate_apply, map_mul, map_inv]
+      group
+    have hx' : x⁻¹ * y * (σ x * 1⁻¹) = σ.twistedConjugate y x := by
+      rw [twistedConjugate_apply, inv_one, mul_one]
+    exact hx' ▸ ((hPx.inv.mul_const y).mul hσP).congr fun k ↦ hP _
   choose c hc t ht hct using hz
   have htz (k : ℕ) : t k = (c k)⁻¹ * z k := by rw [← hct k, inv_mul_cancel_left]
   refine hT.mem_of_tendsto (f := t) (b := atTop) ?_ (.of_forall ht)
-  simpa [funext htz] using (hsmall.of_smallSets (.of_forall fun k ↦ inv_mem (hc k))).mul hzx
+  rw [← one_mul (σ.twistedConjugate y x), funext htz]
+  exact (hsmall.of_smallSets (.of_forall fun k ↦ inv_mem (hc k))).mul hzx
 
 end MonoidHom

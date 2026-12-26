@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.IwahoriFiltration
+import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.DoubleCoset.TwistedConj
 
@@ -164,7 +165,8 @@ contained in the coset `K w`. -/
 theorem mul_inv_mem_of_mem_twistedCell (hJ : J ≤ K) (h : ∀ x ∈ J, w * σ x * w⁻¹ ∈ K) {m : H}
     (hm : m ∈ twistedCell σ J w) : m * w⁻¹ ∈ K := by
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hm
-  simpa [mul_assoc] using mul_mem (hJ ha) (h b hb)
+  rw [mul_assoc a, mul_assoc a]
+  exact mul_mem (hJ ha) (h b hb)
 
 /-- The twisted cell of `K ⊓ I` is closed when `K` is closed, `I` is open and `x ↦ w * σ x * w⁻¹`
 maps `K ⊓ I` into `K`. -/
@@ -178,8 +180,10 @@ theorem isClosed_twistedCell [TopologicalSpace H] [ContinuousMul H] (hK : IsClos
     closure_minimal (fun m hm ↦ hsub hm) (hK.preimage (continuous_mul_const w⁻¹)) hx
   obtain ⟨y, hyI, hy⟩ := mem_closure_iff.mp hx _ (hI.preimage (continuous_mul_const x⁻¹))
     (by simp)
-  have hyx : y * x⁻¹ ∈ K ⊓ I := ⟨by simpa [mul_assoc] using mul_mem (hsub hy) (inv_mem hxK), hyI⟩
-  exact (mul_mem_twistedCell_iff hyx).mp (by simpa using hy)
+  have hyx : y * x⁻¹ ∈ K ⊓ I := by
+    have : y * x⁻¹ = y * w⁻¹ * (x * w⁻¹)⁻¹ := by group
+    exact mem_inf.mpr ⟨this ▸ mul_mem (hsub hy) (inv_mem hxK), hyI⟩
+  exact (mul_mem_twistedCell_iff hyx).mp (by rwa [inv_mul_cancel_right])
 
 end Conj
 
@@ -371,8 +375,9 @@ theorem exists_eq_mul_mul_of_mul_mul_inv_eq
   have hu' := conj_mem_of_mem_twistedCell (hnorm hMU) (hJM.trans hMU) hwU hm' hu
   have hv' := conj_mem_of_mem_twistedCell (hnorm hMV) (hJM.trans hMV) hwV hm hv
   have ha' : m' * σ a * m⁻¹ ∈ M := by
-    simpa [mul_assoc] using mul_mem (mul_mem (mul_inv_mem_of_mem_twistedCell hJM hwM hm')
-      (hwM a ha)) (inv_mem (mul_inv_mem_of_mem_twistedCell hJM hwM hm))
+    have : m' * σ a * m⁻¹ = m' * w⁻¹ * (w * σ a * w⁻¹) * (m * w⁻¹)⁻¹ := by group
+    exact this ▸ mul_mem (mul_mem (mul_inv_mem_of_mem_twistedCell hJM hwM hm') (hwM a ha))
+      (inv_mem (mul_inv_mem_of_mem_twistedCell hJM hwM hm))
   -- Both sides are products of elements of `U`, `M` and `V`.
   have key : u * a * v = m' * σ u * m'⁻¹ * (m' * σ a * m⁻¹) * (m * σ v * m⁻¹) := by
     rw [mul_inv_eq_iff_eq_mul, ← eq_mul_inv_iff_mul_eq] at h
@@ -433,7 +438,11 @@ theorem toCell_surjective (hF : IsIwahoriFiltration F M U V)
     (isClosed_twistedCell hMc (hopen 0) hwM)
     (fun a ha m hm ↦ (mul_mem_twistedCell_iff ha).mpr hm) hs hs₀ hU hV
     (Set.mul_mem_mul (mul_mem hb ha) (self_mem_twistedCell σ (M ⊓ F 0) w))
-  exact ⟨b⁻¹ * g, mul_mem (inv_mem hb) hg, by simpa [mul_assoc] using h⟩
+  -- Twisted conjugation by `b⁻¹` moves the factor `σ b` to the left.
+  have hbw : σ.twistedConjugate (a * w * σ b) b⁻¹ = b * a * w := by
+    rw [twistedConjugate_apply, map_inv]
+    group
+  exact ⟨b⁻¹ * g, mul_mem (inv_mem hb) hg, by rwa [← twistedConjugate_twistedConjugate, hbw]⟩
 
 end IsIwahoriFiltration
 

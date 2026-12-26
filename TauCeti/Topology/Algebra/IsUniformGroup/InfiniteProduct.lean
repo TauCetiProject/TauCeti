@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Cauchy
+import Mathlib.Tactic.Group
 
 /-!
 # Ordered infinite products in complete groups
@@ -46,8 +47,10 @@ theorem exists_tendsto_prod_and_forall_inv_mul_mem {F : ℕ → Subgroup G} (hF 
     rw [cauchySeq_iff_tendsto, uniformity_eq_comap_inv_mul_nhds_one, tendsto_comap_iff]
     intro s hs
     obtain ⟨k, hk⟩ := (hsmall.eventually (eventually_smallSets_subset.mpr hs)).exists
-    refine (eventually_ge_atTop (k, k)).mono fun n hn ↦ hk ?_
-    simpa [mul_assoc] using mul_mem (inv_mem (hP hn.1)) (hP hn.2)
+    have hmem {m n : ℕ} (hm : k ≤ m) (hn : k ≤ n) : (P m)⁻¹ * P n ∈ F k := by
+      have : (P m)⁻¹ * P n = ((P k)⁻¹ * P m)⁻¹ * ((P k)⁻¹ * P n) := by group
+      exact this ▸ mul_mem (inv_mem (hP hm)) (hP hn)
+    exact (eventually_ge_atTop (k, k)).mono fun n hn ↦ hk (hmem hn.1 hn.2)
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
   exact ⟨x, hx, fun k ↦ (hclosed k).mem_of_tendsto (hx.const_mul _)
     ((eventually_ge_atTop k).mono fun _ ↦ hP)⟩

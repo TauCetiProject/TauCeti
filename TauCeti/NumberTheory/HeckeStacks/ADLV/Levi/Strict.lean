@@ -121,17 +121,12 @@ private theorem exists_inv_mul_mul_eq_mul (hanti : Antitone F)
   have hF0 (r : ℕ) : F r ≤ F 0 := hanti r.zero_le
   obtain ⟨s, hs, hP⟩ := exists_seq_inv_prod_mul_mul_eq hanti hconj hMV hfac hU hc
   set P : ℕ → H := fun n ↦ ((List.range n).map fun n ↦ (s n).1).prod
-  have hPU (n : ℕ) : P n ∈ U := list_prod_mem fun y hy ↦ by
-    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
-    exact (hs j).1.1
+  have hPU (n : ℕ) : P n ∈ U := list_prod_mem (List.forall_mem_map.mpr fun j _ ↦ (hs j).1.1)
   -- The limit `x` of the products `P n` lies in `U`.
   obtain ⟨x, hx⟩ := hcomplete _ fun k ↦ (hs k).1.2
   have hx0 : x ∈ F 0 := by simpa using hx 0
-  have hxU : x ∈ U := by
-    obtain ⟨u, hu, a, ha, v, hv, rfl⟩ := hfac 0 x hx0
-    have key (r : ℕ) := (mul_mul_mem_iff_of_injective hinj (hfac r)
-      (mul_mem (inv_mem (hPU r)) hu.1) ha.1 hv.1).mp (by simpa [mul_assoc] using hx r)
-    simpa [hsep a fun r ↦ (key r).2.1, hsep v fun r ↦ (key r).2.2] using hu.1
+  have hxU : x ∈ U := mem_left_of_forall_exists_inv_mul_mem hinj hfac
+    ((eq_bot_iff_forall _).mpr fun y hy ↦ hsep y (mem_iInf.mp hy)) fun n ↦ ⟨P n, hPU n, hx n⟩
   -- The factor of `x⁻¹ * c * φ x` in `U` lies in every `F n`.
   have hφx : φ x ∈ F 0 := hF0 _ (hU 0 x ⟨hxU, hx0⟩)
   obtain ⟨u, hu, a, ha, v, hv, h⟩ := hfac 0 _ (mul_mem (mul_mem (inv_mem hx0) hc) hφx)
@@ -181,19 +176,11 @@ private theorem exists_map_eq_inv_mul (hanti : Antitone F) (hsep : ∀ x, (∀ r
     induction n with
     | zero => simpa [P, hg_zero] using hφψ 0 _ (inv_mem hc)
     | succ n ih => rw [hPsucc, map_mul, ih, hPsucc n, mul_assoc, hφg]
-  have hPV (n : ℕ) : P n ∈ V := list_prod_mem fun y hy ↦ by
-    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
-    exact (hg j).1
+  have hPV (n : ℕ) : P n ∈ V := list_prod_mem (List.forall_mem_map.mpr fun j _ ↦ (hg j).1)
   obtain ⟨x, hx⟩ := hcomplete _ fun k ↦ hanti k.le_succ (hg k).2
   have hx0 : x ∈ F 0 := by simpa using hx 0
-  have hxV : x ∈ V := by
-    obtain ⟨u, hu, a, ha, v, hv, h⟩ := hfac 0 x⁻¹ (inv_mem hx0)
-    have key (r : ℕ) := (mul_mul_mem_iff_of_injective hinj (hfac r) hu.1 ha.1
-      (mul_mem hv.1 (hPV r))).mp (by
-        rw [← mul_assoc, h]
-        simpa using inv_mem (hx r))
-    rw [← inv_mem_iff, ← h, hsep a fun r ↦ (key r).2.1, hsep u fun r ↦ (key r).1]
-    simpa using hv.1
+  have hxV : x ∈ V := mem_right_of_forall_exists_inv_mul_mem hinj hfac
+    ((eq_bot_iff_forall _).mpr fun y hy ↦ hsep y (mem_iInf.mp hy)) fun n ↦ ⟨P n, hPV n, hx n⟩
   -- The preimage `z` of `c⁻¹ * x` agrees with `x`, since both are limits of the products `P n`.
   obtain ⟨z, hzx⟩ : ∃ z, φ z = c⁻¹ * x :=
     ⟨_, hφψ 0 _ (mul_mem (inv_mem hc) (mem_inf.mpr ⟨hxV, hx0⟩))⟩
@@ -254,8 +241,8 @@ theorem toCell_injective_of_strict (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r,
         (inf_le_normalizer_inf hconj hMV r) (inf_le_normalizer_inf hconj hMV _) (hV r) m.property ih
       have : z = v := hσ (mul_left_cancel (mul_right_cancel (hzv.trans hvm.symm)))
       exact this ▸ hz
-  refine mk_eq_mk_iff.mpr ⟨a, ha, ?_, ham.symm⟩
-  simpa [hu1, hv1, eq_inv_mul_iff_mul_eq] using huav
+  rw [hu1, hv1, one_mul, mul_one, eq_inv_mul_iff_mul_eq] at huav
+  exact mk_eq_mk_iff.mpr ⟨a, ha, huav, ham.symm⟩
 
 /-- **Surjectivity of the comparison map for strict inclusions.** Let `σ` be injective and let `F`
 be a decreasing, separated and complete filtration by subgroups normalized by `F 0`. Let `M`
@@ -286,8 +273,9 @@ theorem toCell_surjective_of_strict (hanti : Antitone F)
     (φ := (MulAut.conj (a' * w)).toMonoidHom.comp σ)
     (by simpa only [coe_comp, MulEquiv.coe_toMonoidHom] using (MulAut.conj _).injective.comp hσ)
     (fun r x hx ↦ by
-      simpa [mul_assoc] using exists_conj_eq_of_mem_twistedCell
-        (inf_le_normalizer_inf hconj hMV r) (inf_le_normalizer_inf hconj hMV _) (hV r) hm hx) hv'
+      simpa only [coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
+        exists_conj_eq_of_mem_twistedCell (inf_le_normalizer_inf hconj hMV r)
+          (inf_le_normalizer_inf hconj hMV _) (hV r) hm hx) hv'
   refine ⟨b⁻¹ * u * z, mul_mem (mul_mem (inv_mem hb) hu.2) hz.2, ?_⟩
   convert hm using 1
   simp only [coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h hzc

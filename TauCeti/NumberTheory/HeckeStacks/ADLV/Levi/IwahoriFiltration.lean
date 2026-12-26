@@ -169,7 +169,8 @@ theorem symm (hF : IsIwahoriFiltration F M U V) : IsIwahoriFiltration F M V U wh
     obtain ⟨u, hu, a, ha, v, hv, h⟩ := hF.exists_inv_mul_mem r x⁻¹ (inv_mem hx)
     refine ⟨v⁻¹, inv_mem hv, a⁻¹, inv_mem ha, u⁻¹, inv_mem hu, ?_⟩
     have huav : u * a * v ∈ F 0 := hF.antitone r.zero_le (mul_mem (mul_mem hu.2 ha.2) hv.2)
-    simpa [mul_assoc] using hF.conj_mem _ _ huav _ (inv_mem h)
+    have : (v⁻¹ * a⁻¹ * u⁻¹)⁻¹ * x = u * a * v * ((u * a * v)⁻¹ * x⁻¹)⁻¹ * (u * a * v)⁻¹ := by group
+    exact this ▸ hF.conj_mem _ _ huav _ (inv_mem h)
   le_normalizer_left := hF.le_normalizer_right
   le_normalizer_right := hF.le_normalizer_left
 
@@ -270,9 +271,8 @@ private theorem exists_forall_prod_mul_prod_mul (hF : IsIwahoriFiltration F M U 
     | succ k ih => rw [List.prod_range_succ, ← ih, hz_succ_fst]
   have hz_mem (k : ℕ) : (z k).1 ∈ M ⊓ F 0 := by
     rw [hz]
-    refine list_prod_mem fun y hy ↦ ?_
-    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
-    exact ⟨(ha _ _ (hc j)).1, hF.antitone (Nat.zero_le _) (ha _ _ (hc j)).2⟩
+    exact list_prod_mem (List.forall_mem_map.mpr fun j _ ↦
+      ⟨(ha _ _ (hc j)).1, hF.antitone (Nat.zero_le _) (ha _ _ (hc j)).2⟩)
   have hx' (k : ℕ) : ((List.range k).map gu).prod * ((List.range k).map ga).prod * (z k).2 *
       ((List.range k).map gv).prod⁻¹ = x := by
     induction k with
