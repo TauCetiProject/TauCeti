@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.TestFunction
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Gradient
-public import TauCeti.Analysis.Sobolev.W1p.ContDiff
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Linearization
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
+import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -101,10 +101,12 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
       W1p.gradient w =ᵐ[μ.restrict Ω] ∇ (fun x ↦ fderiv ℝ u x e) ∧
       ∀ φ : W1p0 μ Ω 2, PDE.energyFormH1
         (fun x ↦ fluxJacobianMatrix (∇ u x)) 0 0 w (φ : W1p μ Ω 2) = 0 := by
-  have hd : ContDiffOn ℝ 1 (fun x ↦ fderiv ℝ u x e) Ω :=
-    hu.fderiv_apply_of_isOpen Ω.isOpen (by norm_num) e
-  obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn hd hv hg
-  refine ⟨w, hw, hgrad, PDE.forall_energyFormH1_eq_zero_of_forall_testFunction ?_ ?_⟩
+  refine ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
+    (hu.fderiv_apply_of_isOpen Ω.isOpen (by norm_num) e) hv hg (fun φ ↦ ?_) ?_
+  · rw [← setIntegral_inner_fluxJacobian_gradient_fderiv_eq_zero (μ := μ) hu hPDE e φ]
+    congr 1 with x
+    rw [PDE.matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM,
+      toEuclideanCLM_fluxJacobianMatrix, real_inner_comm]
   · have hcont : ContinuousOn (fun x ↦ fluxJacobianMatrix (∇ u x)) Ω := by
       refine continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_
       exact (contDiff_fluxJacobianMatrix_apply i j).continuous.comp_continuousOn
@@ -114,16 +116,6 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
       (fun x _ ↦ ?_) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
     rw [PDE.norm_matrixBilinearForm_eq_norm_toEuclideanCLM, toEuclideanCLM_fluxJacobianMatrix]
     exact norm_fluxJacobian_le_one (∇ u x)
-  · intro φ
-    rw [PDE.energyFormH1_test_eq_setIntegral]
-    calc
-      _ = ∫ x in Ω, ⟪fluxJacobian (∇ u x) (∇ (fun y ↦ fderiv ℝ u y e) x),
-          ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂μ := by
-        refine integral_congr_ae ?_
-        filter_upwards [hgrad] with x hx
-        rw [hx, PDE.matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM,
-          toEuclideanCLM_fluxJacobianMatrix, real_inner_comm]
-      _ = 0 := setIntegral_inner_fluxJacobian_gradient_fderiv_eq_zero hu hPDE e φ
 
 /-- On a relatively compact subdomain, each directional derivative of a C² minimal graph
 solution has an H¹ realization with the same value and gradient almost everywhere and zero
