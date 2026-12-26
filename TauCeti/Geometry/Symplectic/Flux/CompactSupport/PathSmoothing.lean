@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer.Topology
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.PathSmoothing
 import TauCeti.Topology.Homotopy.Path
 
@@ -84,9 +85,8 @@ theorem mem_compactIsotopyStabilizer_of_joined [SecondCountableTopology M] (hσ 
   obtain ⟨Φ, p, -, hp, -⟩ := hσ.exists_diffeotopy_path_homotopic_of_isCompact hK γ
   have hfin : Φ.final = g.val.val := by rw [Diffeotopy.final_def, ← hp, p.target]
   exact hfin ▸ SmoothForm.final_mem_compactIsotopyStabilizer hK
-    (fun t x hx ↦ by
-      rw [← Diffeotopy.timeSlice_apply, ← hp, id_eq]
-      exact Diffeomorph.apply_eq_of_mem_fixingSubgroup (p t).val.property hx)
+    (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1
+      (Diffeotopy.mem_sliceSubgroup.2 fun t ↦ hp t ▸ (p t).val.property))
     fun t ↦ hp t ▸ Subgroup.mem_subgroupOf.1 (p t).property
 
 -- The statement above only involves the weak Whitney topology, so the inductive limit topology is
@@ -129,15 +129,14 @@ theorem exists_diffeotopy_path_homotopic_compactIsotopyStabilizer (hσ : σ.IsSy
   have hpF (t : unitInterval) : (p' t : M ≃ₘ⟮I, I⟯ M) = Φ.timeSlice t := by
     rw [← hp]
     exact congrArg (fun h ↦ h.val.val) (F.apply_one t)
-  refine ⟨Φ, p', hΦ, ⟨K, hK, fun t x hx ↦ ?_⟩, hpF, ⟨{
+  refine ⟨Φ, p', hΦ, ⟨K, hK, Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1
+    (Diffeotopy.mem_sliceSubgroup.2 fun t ↦ hp t ▸ (p t).val.property)⟩, hpF, ⟨{
     toFun := fun x ↦ ⟨(F x).val.val, hF x⟩
     continuous_toFun := hFc
     map_zero_left := fun t ↦ by ext; simp [hγ']
     map_one_left := fun t ↦ rfl
     prop' := fun s t ht ↦ ?_ }⟩⟩
-  · rw [← Diffeotopy.timeSlice_apply, ← hp, id_eq]
-    exact Diffeomorph.apply_eq_of_mem_fixingSubgroup (p t).val.property hx
-  · exact Subtype.ext ((congrArg (fun h ↦ h.val.val) (F.eq_fst s ht)).trans (hγ' t))
+  exact Subtype.ext ((congrArg (fun h ↦ h.val.val) (F.eq_fst s ht)).trans (hγ' t))
 
 /-- **The identity path component of the compactly supported symplectomorphisms.** Let `σ` be a
 symplectic form on a σ-compact manifold `M`, which need not be compact. In the group `Symp_c(M, σ)`

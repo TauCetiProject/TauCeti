@@ -27,9 +27,6 @@ topologies, are continuously included. This file records two facts about it, whi
 
 ## Main results
 
-* `TauCeti.Diffeotopy.continuous_timeSlice_compactSupportTopology`: a compactly supported diffeotopy
-  through a group of diffeomorphisms is a continuous path of this group for the inductive limit
-  topology.
 * `TauCeti.SmoothForm.pathConnectedSpace_compactIsotopyStabilizer`: the compactly supported
   isotopy stabilizer is path connected.
 * `TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff_exists_isCompact`: compact families
@@ -51,26 +48,11 @@ open scoped ContDiff Manifold Topology TauCeti.DiffeomorphCompactSupport
 
 namespace TauCeti
 
-variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- A diffeotopy which is the identity outside a compact set at every time, and whose time slices
-lie in a group `G` of diffeomorphisms, moves continuously in `G` for the inductive limit
-topology. -/
-theorem Diffeotopy.continuous_timeSlice_compactSupportTopology {n : ℕ∞ω} [IsManifold J n M]
-    (Φ : Diffeotopy J n M) {K : Set M} (hK : IsCompact K)
-    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) {G : Subgroup (M ≃ₘ^n⟮J, J⟯ M)}
-    (hG : ∀ t, Φ.timeSlice t ∈ G) :
-    Continuous fun t ↦ (⟨Φ.timeSlice t, hG t⟩ : G) :=
-  Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
-    (fun t ↦ Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
-      simpa only [Diffeotopy.timeSlice_apply, id_eq] using hΦK t hx)
-    Φ.continuous_toContMDiffMap_timeSlice
-
 namespace SmoothForm
 
-variable [IsManifold J ∞ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-  {σ : SmoothForm J M F k}
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold J ∞ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {σ : SmoothForm J M F k}
 
 /-- **`Symp_(c,0)` is path connected.** The endpoints of the compactly supported isotopies
 preserving a smooth form `σ` form a path connected group for the inductive limit topology: such an

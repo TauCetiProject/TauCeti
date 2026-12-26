@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Diffeomorphism.Topology
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Homotopy.Path
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Topology.Homotopy.Path
 
@@ -36,6 +38,9 @@ interval.
 * `TauCeti.Diffeotopy.continuous_toContMDiffMap_timeSlice`,
   `TauCeti.Diffeotopy.continuous_timeSlice`: the time slices of a diffeotopy move continuously, as
   `C^n` maps, and for compact `M` as diffeomorphisms.
+* `TauCeti.Diffeotopy.continuous_timeSlice_compactSupportTopology`: a compactly supported diffeotopy
+  through a group of diffeomorphisms is a continuous path of this group for the inductive limit
+  topology.
 * `TauCeti.Diffeotopy.joined_one_final`: the identity is joined to the final diffeomorphism.
 * `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a group `G` of diffeomorphisms whose left
   and right translations are continuous, the path traced by the concatenation of two diffeotopies
@@ -53,7 +58,7 @@ public section
 namespace TauCeti.Diffeotopy
 
 open unitInterval
-open scoped _root_.Manifold ContDiff TauCeti.DiffeomorphWeakWhitney TauCeti.ManifoldWeakWhitney
+open scoped _root_.Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
@@ -69,6 +74,22 @@ theorem continuous_toContMDiffMap_timeSlice :
   apply ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓡∂ 1)
   simpa only [_root_.Diffeomorph.coe_toContMDiffMap, timeSlice_apply, Prod.mk.eta] using
     Φ.contMDiff
+
+open scoped TauCeti.DiffeomorphCompactSupport in
+/-- A diffeotopy which is the identity outside a compact set at every time, and whose time slices
+lie in a group `G` of diffeomorphisms, moves continuously in `G` for the inductive limit
+topology. -/
+theorem continuous_timeSlice_compactSupportTopology {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) {G : Subgroup (M ≃ₘ^n⟮J, J⟯ M)}
+    (hG : ∀ t, Φ.timeSlice t ∈ G) :
+    Continuous fun t ↦ (⟨Φ.timeSlice t, hG t⟩ : G) :=
+  _root_.Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
+    (mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK))
+    Φ.continuous_toContMDiffMap_timeSlice
+
+-- The remaining statements use the weak Whitney topology on all diffeomorphisms, which is not
+-- opened above so that it does not compete with the inductive limit topology on subgroups.
+open scoped TauCeti.DiffeomorphWeakWhitney
 
 variable [CompactSpace M]
 

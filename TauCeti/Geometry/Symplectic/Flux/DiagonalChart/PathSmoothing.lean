@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 public import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
 import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
 import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.LocallyContractible
@@ -153,21 +154,21 @@ theorem eventually_exists_diffeotopy_path_forall_mem
       hO)] with g hg
   obtain ⟨θ, -, -, -, hθK, hθO, -, hV', F, G, hgr, hGK, hfin, hslice⟩ :=
     hg (Subgroup.mem_subgroupOf.1 g.property)
-  have hGK' (t : unitInterval) : G.timeSlice t ∈ fixingSubgroup Kᶜ :=
-    mem_fixingSubgroup_of_forall fun x hx ↦ (G.timeSlice_apply t x).trans (hGK t hx)
-  refine ⟨G, { toFun := fun t ↦ ⟨⟨G.timeSlice t, hGK' t⟩, hslice t⟩
-               continuous_toFun := (continuous_fixingSubgroup_iff.2
-                 G.continuous_toContMDiffMap_timeSlice).subtype_mk _
-               source' := Subtype.ext (Subtype.ext
-                 (G.timeSlice_zero.trans Diffeomorph.one_def.symm))
-               target' := Subtype.ext (Subtype.ext (G.final_def.symm.trans hfin)) },
-    fun t ↦ rfl, fun t ↦ hN'N ?_⟩
+  have hGK' :=
+    Diffeotopy.mem_sliceSubgroup.1 (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hGK)
   -- The time-`t` slice is the inverse chart of the graph of `t θ`, which vanishes outside `K`.
-  obtain ⟨⟨hVt, f', hf', -⟩, hN't⟩ := hB'B ⟨hθO t t.property, fun x hx ↦ by
-    simp [zeroSection, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (hθK x hx)]⟩
-  change (G.timeSlice t).toContMDiffMap ∈ N'
-  rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
-  exact hN't
+  have hGN (t : unitInterval) : (G.timeSlice t).toContMDiffMap ∈ N' := by
+    obtain ⟨⟨hVt, f', hf', -⟩, hN't⟩ := hB'B ⟨hθO t t.property, fun x hx ↦ by
+      simp [zeroSection, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (hθK x hx)]⟩
+    rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
+    exact hN't
+  exact ⟨G, { toFun := fun t ↦ ⟨⟨G.timeSlice t, hGK' t⟩, hslice t⟩
+              continuous_toFun := (continuous_fixingSubgroup_iff.2
+                G.continuous_toContMDiffMap_timeSlice).subtype_mk _
+              source' := Subtype.ext (Subtype.ext
+                (G.timeSlice_zero.trans Diffeomorph.one_def.symm))
+              target' := Subtype.ext (Subtype.ext (G.final_def.symm.trans hfin)) },
+    fun t ↦ rfl, fun t ↦ hN'N (hGN t)⟩
 
 end Diffeomorph
 
