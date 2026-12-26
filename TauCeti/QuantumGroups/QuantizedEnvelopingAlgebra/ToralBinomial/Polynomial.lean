@@ -44,7 +44,9 @@ identities among these polynomials, evaluated at units of `K`-algebras.
 * `laurentEval_one_toralBinomialPolynomial`, `laurentEval_zpow_toralBinomialPolynomial`: for a
   unit parameter `u`, the value of `[T; c choose m]_u` at `T = u^N` is the signed Gaussian
   `[N + c choose m]` evaluated at `u`; for `u = v = laurentParameter K` it is the image of
-  `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`).
+  `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`),
+  and for `u = v^d` the image of `[N + c choose m]` in `v^d`
+  (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter_pow`).
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
 * `laurentEval_zpow_smul_toralBinomialPolynomial`: for a unit `x` of a `K`-algebra,
@@ -539,6 +541,18 @@ theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter (N c : ℤ) {m
     (by rwa [val_laurentParameterUnit])
   rwa [val_laurentParameterUnit, ← algebraMap_eq_laurentEval_laurentParameter] at h
 
+/-- The value of `[T; c choose m]` in the parameter `v^d` at `T = (v^d)^N` is the signed Gaussian
+`[N + c choose m]` in `v^d`, provided `[m]! ≠ 0` in `v^d`. For `d = 1` this is
+`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`. -/
+theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter_pow (d : ℕ) (N c : ℤ) {m : ℕ}
+    (hm : quantumFactorial (laurentParameter K ^ d) m ≠ 0) :
+    laurentEval ((laurentParameterUnit K ^ d) ^ N)
+        (toralBinomialPolynomial (laurentParameter K ^ d) c m) =
+      algebraMap ℤ[T;T⁻¹] K (laurentEval ((isUnit_T (R := ℤ) d).unit)
+        (signedLaurentQuantumBinomial (N + c) m)) := by
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ d) N c (m := m)
+    (by rwa [Units.val_pow_eq_pow_val, val_laurentParameterUnit])
+  rwa [Units.val_pow_eq_pow_val, val_laurentParameterUnit, ← algebraMap_laurentEval_T] at h
 
 /-- The value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the Laurent quantum binomial
 `[k choose m]_v`, provided `[m]_v! ≠ 0`. -/

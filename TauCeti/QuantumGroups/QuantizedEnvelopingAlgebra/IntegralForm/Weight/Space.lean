@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 /-!
 # Vectors of weight `μ` in modules over the specialized integral form
@@ -246,30 +247,14 @@ theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m 
     specializedSimpleToralBinomial D R i n • m =
       algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) • m := by
-  have hv := isGenericQuantumParameter_laurentParameter K₀
-  have ht := simpleToralBinomial_mem_integralFormTorus D (i := i) (Or.inl hv) n
-  rw [integralFormTorus_eq_map] at ht
-  obtain ⟨f, hf, hft⟩ := ht
-  rw [AlgHom.coe_toRingHom, AlgHom.restrictScalars_apply] at hft
-  obtain rfl : f = groupAlgebraEval K₀ (D.simpleTorus i)
-      (toralBinomialPolynomial (v ^ D.symmetrizer i) 0 n) := torusAlgHom_injective D v (by
-    rw [hft, torusAlgHom_groupAlgebraEval, simpleToralBinomial_def, toralBinomial_def])
-  rw [specializedSimpleToralBinomial_def, one_tmul_smul_of_mem_toralWeightSpace hm ⟨_, hf⟩ hft.symm]
-  congr 2
-  -- The value of `[Kᵢ; 0 choose n]` at the character `μ`.
-  refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K₀ ?_
-  have hu : Units.map ((laurentEval (laurentParameterUnit K₀) : K₀[T;T⁻¹] →ₐ[K₀] K₀) :
-      K₀[T;T⁻¹] →* K₀)
-      (genericUnit K₀ ^ (D.pairing μ).toAddMonoidHom (D.simpleTorus i)) =
-        (laurentParameterUnit K₀ ^ D.symmetrizer i) ^ D.pairing μ (D.coroot i) := by
-    rw [← zpow_natCast, ← zpow_mul, ← nsmul_eq_mul, ← map_nsmul, ← D.simpleTorus_def]
-    exact Units.ext (by simp)
-  have h := laurentEval_zpow_toralBinomialPolynomial
-    (laurentParameterUnit K₀ ^ D.symmetrizer i) (D.pairing μ (D.coroot i)) 0 (m := n) (by
-      rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
-      exact quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [AddMonoidHom.algebraMap_integralToralCharacter, mapDomainAlgHom_groupAlgebraEval,
-    ← AlgHom.comp_apply, comp_laurentEval, hu, h, algebraMap_laurentEval_T]
+  have hu : genericUnit ℤ ^ D.symmetrizer i = (isUnit_T (R := ℤ) (D.symmetrizer i)).unit :=
+    Units.ext (by simp [T_pow])
+  rw [← specializedToralBinomialPow_symmetrizer_coroot, specializedToralBinomialPow_def,
+    one_tmul_smul_of_mem_toralWeightSpace hm
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+        (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (D.coroot i) 0 n⟩
+      ((toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm),
+    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ (D.symmetrizer_pos i), add_zero, hu,
+    LinearMap.toAddMonoidHom_coe]
 
 end TauCeti.QuantizedEnvelopingAlgebra
