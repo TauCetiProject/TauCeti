@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Character.WeightSpace
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 
 /-!
 # Twists of period invariants and admissibility by scalar characters
+
+Twisting by a character `χ : Γ →* Fˣ` scales the diagonal period action at `g` by `χ g`.
+The χ-weight space is therefore the space of period invariants of the twist by `χ⁻¹`.
+Neither identity requires a period unit.
 
 If `χ : G → F` admits a period unit `u ∈ Bˣ` (`g • u = χ(g) · u`, e.g. Fontaine's cyclotomic
 period `t ∈ B_crisˣ`) and `σ g v = χ g • ρ g v`, multiplication by `u⁻¹` intertwines the diagonal
@@ -20,6 +25,8 @@ bijectivity of Fontaine's comparison map. Scalar-character representations with 
 
 ## Main definitions and results
 
+* `Representation.periodAction_charTwist`,
+  `Representation.weightSpace_periodRepresentation_eq_periodInvariants_charTwist_inv`
 * `Representation.periodAction_smul_of_twist`, `Representation.periodAction_smul_inv_of_twist`,
   `Representation.periodInvariantsTwist`, `Representation.coe_periodInvariantsTwist`,
   `Representation.coe_periodInvariantsTwist_symm`
@@ -46,6 +53,32 @@ open Module TensorProduct
 open scoped TensorProduct
 
 namespace Representation
+
+section CommSemiring
+
+variable {F Γ V : Type*} [CommSemiring F] [Monoid Γ] [AddCommMonoid V] [Module F V]
+  (C : Type*) [CommSemiring C] [Algebra F C] [MulSemiringAction Γ C] [SMulCommClass Γ F C]
+  (χ : Γ →* Fˣ)
+
+/-- Twisting the representation scales the diagonal period action by the character. -/
+@[simp]
+theorem periodAction_charTwist (ρ : Representation F Γ V) (g : Γ) (x : C ⊗[F] V) :
+    (ρ.charTwist χ).periodAction C g x = (χ g : F) • ρ.periodAction C g x := by
+  rw [periodAction_apply, periodAction_apply, charTwist_apply, TensorProduct.map_smul_right,
+    LinearMap.smul_apply]
+
+/-- The character space of the diagonal period action consists of the periods fixed
+after twisting the original representation by the inverse character. -/
+theorem weightSpace_periodRepresentation_eq_periodInvariants_charTwist_inv
+    (ρ : Representation F Γ V) :
+    (ρ.periodRepresentation C).weightSpace ((Units.coeHom F).comp χ) =
+      (ρ.charTwist χ⁻¹).periodInvariants C F := by
+  rw [weightSpace_coe_eq_weightSpace_charTwist_inv]
+  ext x
+  simp only [mem_weightSpace, mem_periodInvariants_iff, charTwist_apply_apply,
+    periodRepresentation_apply, periodAction_charTwist, one_apply, one_smul]
+
+end CommSemiring
 
 variable {F G B V : Type*} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
