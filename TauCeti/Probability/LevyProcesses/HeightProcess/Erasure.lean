@@ -36,9 +36,11 @@ This file proves the measure-theoretic properties of the two operations:
   finite measure, it is determined by its distribution function and lies below `μ`
   (`MeasureTheory.Measure.killTop_le`), so when `μ` also has no mass above some level, its top
   is at most that of `μ` (`MeasureTheory.Measure.topHeight_killTop_le`);
-* successive erasures add up (`MeasureTheory.Measure.killTop_killTop`);
+* successive erasures add up (`MeasureTheory.Measure.killTop_killTop`), and the erasure of a
+  finite measure decreases as the erased mass grows (`MeasureTheory.Measure.killTop_anti`);
 * the concatenation adds total masses and, for measures with no mass above some level, tops
-  (`MeasureTheory.Measure.topHeight_concatMeasure`);
+  (`MeasureTheory.Measure.topHeight_concatMeasure`), so it is associative when the two lower
+  measures have no mass above some level (`MeasureTheory.Measure.concatMeasure_assoc`);
 * **the erasure rule** (`MeasureTheory.Measure.killTop_concatMeasure_of_le`,
   `MeasureTheory.Measure.killTop_concatMeasure_of_ge`): for finite `μ` with no mass above some
   level and finite `ν` carried by `[0, ∞)`, erasing mass `m` from `[μ, ν]` erases from `ν` first
@@ -197,7 +199,7 @@ instance isFiniteMeasure_killTop [IsFiniteMeasure μ] (a : ℝ) : IsFiniteMeasur
   ⟨by rw [killTop_apply_univ]; exact tsub_le_self.trans_lt (measure_lt_top μ _)⟩
 
 /-- The erasure of mass `a` vanishes exactly when `a ≥ μ ℝ`. -/
-theorem killTop_eq_zero_iff : killTop a μ = 0 ↔ μ univ ≤ ENNReal.ofReal a := by
+@[simp] theorem killTop_eq_zero_iff : killTop a μ = 0 ↔ μ univ ≤ ENNReal.ofReal a := by
   rw [← measure_univ_eq_zero, killTop_apply_univ, tsub_eq_zero_iff_le]
 
 /-- Successive erasures of nonnegative masses add up: `k_a (k_b μ) = k_{a + b} μ`. -/
@@ -206,6 +208,13 @@ theorem killTop_killTop [IsFiniteMeasure μ] (ha : 0 ≤ a) (hb : 0 ≤ b) :
   refine ext_of_Iic _ _ fun r ↦ ?_
   rw [killTop_apply_Iic, killTop_apply_Iic, killTop_apply_univ, killTop_apply_Iic,
     min_assoc, min_eq_right tsub_le_self, ENNReal.ofReal_add ha hb, tsub_tsub, add_comm]
+
+/-- Erasing more mass from a finite measure leaves a smaller measure. -/
+theorem killTop_anti [IsFiniteMeasure μ] (hab : a ≤ b) : killTop b μ ≤ killTop a μ := by
+  rcases le_total a 0 with ha | ha
+  · exact (killTop_le b).trans_eq (killTop_of_nonpos ha μ).symm
+  · rw [← sub_add_cancel b a, ← killTop_killTop (sub_nonneg.2 hab) ha]
+    exact killTop_le _
 
 /-- The top of an erasure is at most the top of the measure, for a finite measure with no mass
 above some level. -/
@@ -266,6 +275,15 @@ theorem topHeight_concatMeasure (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) =
     have hle : μ.topHeight ≤ (concatMeasure μ ν).topHeight := topHeight_le (topHeight_nonneg _) h.1
     have := topHeight_le (sub_nonneg.2 hle) h.2
     linarith
+
+/-- **The concatenation is associative**, `[[μ, ν], ξ] = [μ, [ν, ξ]]`, when `μ` and `ν` have no
+mass above some level. -/
+theorem concatMeasure_assoc (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) = 0) (ξ : Measure ℝ) :
+    concatMeasure (concatMeasure μ ν) ξ = concatMeasure μ (concatMeasure ν ξ) := by
+  rw [concatMeasure_def _ ξ, topHeight_concatMeasure hμ hν, concatMeasure_def μ ν,
+    concatMeasure_def μ, concatMeasure_def ν, Measure.map_add _ _ (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), add_assoc]
+  simp only [Function.comp_def, add_assoc, add_comm ν.topHeight]
 
 /-! ### The erasure rule -/
 
