@@ -161,8 +161,8 @@ theorem norm_compression_toContinuousLinearMap_sub_one_le (V : F →ₗᵢ[𝕜]
 
 /-- The compression along a linear isometry of an operator at distance less than one from the
 identity is invertible. -/
-theorem isInvertible_compression_toContinuousLinearMap_of_norm_sub_one_lt_one (V : F →ₗᵢ[𝕜] E)
-    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+theorem _root_.LinearIsometry.isInvertible_compression_of_norm_sub_one_lt_one
+    (V : F →ₗᵢ[𝕜] E) {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
     (A.compression V.toContinuousLinearMap).IsInvertible := by
   have h := (A.norm_compression_toContinuousLinearMap_sub_one_le V).trans_lt hA
   rw [norm_sub_rev] at h
@@ -170,8 +170,8 @@ theorem isInvertible_compression_toContinuousLinearMap_of_norm_sub_one_lt_one (V
 
 /-- The Neumann bound for the inverse of the compression along a linear isometry of an operator
 close to the identity. -/
-theorem norm_inverse_compression_toContinuousLinearMap_le_of_norm_sub_one_lt_one (V : F →ₗᵢ[𝕜] E)
-    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+theorem _root_.LinearIsometry.norm_inverse_compression_le_of_norm_sub_one_lt_one
+    (V : F →ₗᵢ[𝕜] E) {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
     ‖(A.compression V.toContinuousLinearMap).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
   have h := A.norm_compression_toContinuousLinearMap_sub_one_le V
   have hinv := (isInvertible_id (R := 𝕜) (M := F)).norm_inverse_le_of_mul_norm_sub_lt
@@ -290,14 +290,14 @@ theorem norm_compression_subtypeL_sub_one_le (A : E →L[𝕜] E) :
 theorem isInvertible_compression_subtypeL_of_norm_sub_one_lt_one
     {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) : (A.compression S.subtypeL).IsInvertible := by
   simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
-    isInvertible_compression_toContinuousLinearMap_of_norm_sub_one_lt_one S.subtypeₗᵢ hA
+    S.subtypeₗᵢ.isInvertible_compression_of_norm_sub_one_lt_one hA
 
 /-- The Neumann bound for the inverse of a compression close to the identity. -/
 theorem norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one
     {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
     ‖(A.compression S.subtypeL).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
   simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
-    norm_inverse_compression_toContinuousLinearMap_le_of_norm_sub_one_lt_one S.subtypeₗᵢ hA
+    S.subtypeₗᵢ.norm_inverse_compression_le_of_norm_sub_one_lt_one hA
 
 end Norm
 

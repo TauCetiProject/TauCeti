@@ -24,8 +24,10 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 The tangential trace of an ambient endomorphism `B` on a subspace `S`, computed with the metric
 `⟪x, A y⟫`, contracts the compression of `A * B` with the inverse of the compressed metric
 operator. In any basis of `S` it is the trace of the inverse of the matrix of `⟪x, A y⟫` times the
-matrix of `⟪x, A (B y)⟫`. The trace changes by at most `dim S * (4 * ε * ‖B‖ + 3 * ‖Γ‖)` if `A`
-differs from the identity by `ε ≤ 1 / 2` and `Γ` is an additive change to the ambient endomorphism.
+matrix of `⟪x, A (B y)⟫`. If `A` differs from the identity by `ε < 1` and `Γ` is an additive change
+to the ambient endomorphism, the trace changes by at most
+`dim S * ((1 - ε)⁻¹ * (2 * ε * ‖B‖ + (1 + ε) * ‖Γ‖))`, hence by at most
+`dim S * (4 * ε * ‖B‖ + 3 * ‖Γ‖)` if `ε ≤ 1 / 2`.
 -/
 
 public noncomputable section
@@ -59,13 +61,13 @@ theorem metricTangentialTrace_zero_right [CompleteSpace S] (A : V →L[ℝ] V) :
   simp only [metricTangentialTrace_def, mul_zero, compression_zero, toLinearMap_zero, map_zero]
 
 /-- The metric tangential trace is additive in the endomorphism. -/
-theorem metricTangentialTrace_add [CompleteSpace S] (A B C : V →L[ℝ] V) :
+theorem metricTangentialTrace_add_right [CompleteSpace S] (A B C : V →L[ℝ] V) :
     S.metricTangentialTrace A (B + C) =
       S.metricTangentialTrace A B + S.metricTangentialTrace A C := by
   simp only [metricTangentialTrace_def, mul_add, compression_add, toLinearMap_add, map_add]
 
 /-- The metric tangential trace is homogeneous in the endomorphism. -/
-theorem metricTangentialTrace_smul [CompleteSpace S] (A B : V →L[ℝ] V) (r : ℝ) :
+theorem metricTangentialTrace_smul_right [CompleteSpace S] (A B : V →L[ℝ] V) (r : ℝ) :
     S.metricTangentialTrace A (r • B) = r * S.metricTangentialTrace A B := by
   simp only [metricTangentialTrace_def, mul_smul_comm, compression_smul, toLinearMap_smul,
     map_smul, smul_eq_mul]
@@ -77,26 +79,24 @@ theorem metricTangentialTrace_one_left [CompleteSpace S] (B : V →L[ℝ] V) :
   rw [metricTangentialTrace_def, one_mul, S.compression_one_subtypeL]
   rw [inverse_one, one_mul]
 
-/-- The change of tangential trace under a perturbation of the metric and of the ambient
-endomorphism, with explicit constants in the Euclidean operator norm. In infinite dimension the
-traces and `finrank ℝ S` are `0`. -/
+/-- The change of tangential trace under a perturbation of the metric, at distance less than one
+from the Euclidean metric in the operator norm, and of the ambient endomorphism. In infinite
+dimension the traces and `finrank ℝ S` are `0`. -/
 theorem abs_metricTangentialTrace_add_sub_trace_compression_le [CompleteSpace S]
-    {A : V →L[ℝ] V} (B Γ : V →L[ℝ] V) (hA : ‖A - 1‖ ≤ 1 / 2) :
+    {A : V →L[ℝ] V} (B Γ : V →L[ℝ] V) (hA : ‖A - 1‖ < 1) :
     |S.metricTangentialTrace A (B + Γ) -
         LinearMap.trace ℝ S (B.compression S.subtypeL).toLinearMap| ≤
-      (finrank ℝ S : ℝ) * (4 * ‖A - 1‖ * ‖B‖ + 3 * ‖Γ‖) := by
+      (finrank ℝ S : ℝ) *
+        ((1 - ‖A - 1‖)⁻¹ * (2 * ‖A - 1‖ * ‖B‖ + (1 + ‖A - 1‖) * ‖Γ‖)) := by
   by_cases hS : FiniteDimensional ℝ S
   swap
   · simp [metricTangentialTrace_def, TauCeti.LinearMap.trace_eq_zero_of_not_finite hS,
       finrank_of_not_finite hS]
   let L := A.compression S.subtypeL
   let Bₛ := B.compression S.subtypeL
-  have hA₁ : ‖A - 1‖ < 1 := hA.trans_lt (by norm_num)
-  have hL : L.IsInvertible := S.isInvertible_compression_subtypeL_of_norm_sub_one_lt_one hA₁
-  have hLinv : ‖L.inverse‖ ≤ 2 := by
-    refine (S.norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one hA₁).trans ?_
-    rw [← one_div, div_le_iff₀ (sub_pos.mpr hA₁)]
-    linarith
+  have hL : L.IsInvertible := S.isInvertible_compression_subtypeL_of_norm_sub_one_lt_one hA
+  have hLinv : ‖L.inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ :=
+    S.norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one hA
   have hleft : L.inverse * L = 1 := hL.inverse_comp_self
   have hE : ‖L - 1‖ ≤ ‖A - 1‖ := S.norm_compression_subtypeL_sub_one_le A
   have hB : ‖Bₛ‖ ≤ ‖B‖ := S.norm_compression_subtypeL_le B
@@ -111,23 +111,40 @@ theorem abs_metricTangentialTrace_add_sub_trace_compression_le [CompleteSpace S]
     abel
   have hrewrite : L.inverse * (A * (B + Γ)).compression S.subtypeL - Bₛ = L.inverse * D := by
     rw [hD, mul_sub, ← mul_assoc, hleft, one_mul]
-  have hDnorm : ‖D‖ ≤ 2 * ‖A - 1‖ * ‖B‖ + (3 / 2) * ‖Γ‖ := by
+  have hDnorm : ‖D‖ ≤ 2 * ‖A - 1‖ * ‖B‖ + (1 + ‖A - 1‖) * ‖Γ‖ := by
     calc
       ‖D‖ ≤ ‖((A - 1) * B).compression S.subtypeL‖ + ‖(L - 1) * Bₛ‖ +
           ‖(A * Γ).compression S.subtypeL‖ :=
         (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
-      _ ≤ ‖A - 1‖ * ‖B‖ + ‖A - 1‖ * ‖B‖ + (3 / 2) * ‖Γ‖ := by
+      _ ≤ ‖A - 1‖ * ‖B‖ + ‖A - 1‖ * ‖B‖ + (1 + ‖A - 1‖) * ‖Γ‖ := by
         refine add_le_add (add_le_add ((S.norm_compression_subtypeL_le _).trans (norm_mul_le _ _))
           ((norm_mul_le _ _).trans (mul_le_mul hE hB (norm_nonneg _) (norm_nonneg _)))) ?_
         exact (S.norm_compression_subtypeL_le _).trans ((norm_mul_le _ _).trans
-          (mul_le_mul_of_nonneg_right (hA'.trans (by linarith)) (norm_nonneg _)))
+          (mul_le_mul_of_nonneg_right hA' (norm_nonneg _)))
       _ = _ := by ring
   rw [metricTangentialTrace_def, ← traceCLM_apply, ← traceCLM_apply, ← map_sub,
     ← Real.norm_eq_abs, hrewrite]
-  refine (norm_traceCLM_le _).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
+  exact (norm_traceCLM_le _).trans (mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans
+    (mul_le_mul hLinv hDnorm (norm_nonneg _) (inv_nonneg.mpr (sub_nonneg.mpr hA.le))))
+    (Nat.cast_nonneg _))
+
+/-- For a metric at distance at most `1 / 2` from the Euclidean metric in the operator norm, the
+tangential trace changes by at most `dim S * (4 * ‖A - 1‖ * ‖B‖ + 3 * ‖Γ‖)`. -/
+theorem abs_metricTangentialTrace_add_sub_trace_compression_le_of_norm_sub_one_le_half
+    [CompleteSpace S] {A : V →L[ℝ] V} (B Γ : V →L[ℝ] V) (hA : ‖A - 1‖ ≤ 1 / 2) :
+    |S.metricTangentialTrace A (B + Γ) -
+        LinearMap.trace ℝ S (B.compression S.subtypeL).toLinearMap| ≤
+      (finrank ℝ S : ℝ) * (4 * ‖A - 1‖ * ‖B‖ + 3 * ‖Γ‖) := by
+  have hA₁ : ‖A - 1‖ < 1 := hA.trans_lt one_half_lt_one
+  have hinv : (1 - ‖A - 1‖)⁻¹ ≤ 2 := by
+    rw [← one_div, div_le_iff₀ (sub_pos.mpr hA₁)]
+    linarith
+  refine (S.abs_metricTangentialTrace_add_sub_trace_compression_le B Γ hA₁).trans
+    (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
   calc
-    ‖L.inverse * D‖ ≤ 2 * (2 * ‖A - 1‖ * ‖B‖ + (3 / 2) * ‖Γ‖) :=
-      (norm_mul_le _ _).trans (mul_le_mul hLinv hDnorm (norm_nonneg _) (by norm_num))
+    _ ≤ 2 * (2 * ‖A - 1‖ * ‖B‖ + (3 / 2) * ‖Γ‖) := by
+      gcongr
+      linarith
     _ = _ := by ring
 
 /-- In any basis of the plane, the metric tangential trace is the trace of the inverse of the matrix
