@@ -137,12 +137,14 @@ norm. -/
 theorem norm_primitivePerturbation_apply_sub_le (x : K⟮t⟯.topologicalClosure) :
     ‖(primitivePerturbation h x : L) - x‖ ≤
       ‖t' - t‖ / algebraicRadius K (algebraMap L M t) * ‖(x : L)‖ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  have hx0 : 0 < ‖(x : L)‖ := norm_pos_iff.mpr (Subtype.coe_ne_coe.mpr hx)
-  rw [← div_le_iff₀ hx0]
-  exact le_of_forall_gt fun α hα ↦
-    (div_lt_iff₀ hx0).mpr (norm_primitivePerturbation_apply_sub_lt h hα hx)
+  have hα (i : Unit) : ‖t' - t‖ ≤ ‖t' - t‖ / algebraicRadius K (algebraMap L M t) *
+      algebraicRadius (adjoin K ((fun _ : Unit ↦ t) '' {i}ᶜ)) (algebraMap L M t) := by
+    rw [algebraicRadius_adjoin_image_compl_of_subsingleton,
+      div_mul_cancel₀ _ ((norm_nonneg _).trans_lt h).ne']
+  have key := norm_generatorPerturbation_apply_sub_le (norm_sub_lt_algebraicRadius_adjoin h)
+    (div_nonneg (norm_nonneg (t' - t)) algebraicRadius_nonneg) hα
+    (equivOfEq (topologicalClosure_adjoin_simple t) x)
+  rwa [← coe_primitivePerturbation, equivOfEq_apply] at key
 
 /-- The primitive perturbation is the only continuous `K`-algebra isomorphism between the closures
 of `K(t)` and `K(t')` sending `t` to `t'`. -/
