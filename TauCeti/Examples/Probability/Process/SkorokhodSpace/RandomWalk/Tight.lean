@@ -70,7 +70,7 @@ example : IsTightMeasureSet (range fun n : ℕ ↦
   refine isTightMeasureSet_map_stepPath_iff.2 <|
     isTightMeasureSet_range_of_eventually_eq (ν := gaussianReal 0 1) ?_
   filter_upwards [(finite_singleton 0).compl_mem_cofinite] with n (hn : n ≠ 0)
-  simp [iidSumLaw_eq_convolutionPower, Probability.gaussianReal_convolutionPower, hn]
+  simp [hn]
 
 /-- At speed `1` in every row, the paths have tight laws iff the steps do. In particular the walk
 with fair Bernoulli steps in every row has tight laws, although its speed does not tend to

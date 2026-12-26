@@ -39,6 +39,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   same length have the same law.
 * `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times, as
   does every process continuous in probability (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`).
+* `TauCeti.IsLevyProcess.ae_continuousAt`: for every fixed time `u`, almost every path of a Lévy
+  process is continuous at `u`.
 * `TauCeti.IsLevyProcessInLaw.of_identDistrib`: a process with measurable coordinates and the path
   law of a Lévy process in law is a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
@@ -219,6 +221,14 @@ theorem shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
     (hasLaw_map (Measurable.of_eval hX.measurable).aemeasurable).identDistrib (hX.hasLaw_shift s)
 
 end IsLevyProcessInLaw
+
+/-- **Continuity at fixed times.** For every fixed time `u`, almost every path of a Lévy process is
+continuous at `u`. The exceptional null set may depend on `u`: the paths can still jump at random
+times. -/
+theorem IsLevyProcess.ae_continuousAt (hX : IsLevyProcess X P) (u : ℝ≥0) :
+    ∀ᵐ ω ∂P, ContinuousAt (fun t ↦ X t ω) u := by
+  filter_upwards [hX.ae_isCadlag, hX.ae_leftLim_eq u] with ω hω hu
+  exact hω.inseparable_leftLim_iff.1 (.of_eq hu)
 
 /-- **Affine images.** If `X` is a Lévy process, so is `t ↦ b t + c X t`, for all real `b` and
 `c`. -/
