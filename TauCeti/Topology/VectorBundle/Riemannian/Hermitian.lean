@@ -61,6 +61,8 @@ vector bundle.
 * `Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact`: with a finite-dimensional
   model fibre, the fibre norms are uniformly comparable to the norm of the model fibre over each
   compact subset of the base set of a linear trivialization.
+* `Bundle.Trivialization.exists_norm_continuousLinearMapAt_le_of_isCompact`: over a compact subset
+  of the base set, coordinates are bounded by the fibre norm.
 * `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
   trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
   supported function, is bounded by a constant times the fibre norm.
@@ -247,6 +249,17 @@ theorem exists_norm_symm_le_and_norm_le_of_isCompact (e : Trivialization F (π F
       _ ≤ m⁻¹ * ‖Φ v‖ := by rw [hnorm]; gcongr; exact hlow u hu
   exact ⟨h₁.trans (by gcongr; exact C.le_coe_toNNReal),
     h₂.trans (by gcongr; exact m⁻¹.le_coe_toNNReal)⟩
+
+/-- **Coordinates are bounded by the fibre norm over compact sets.** Over a compact subset of the
+base set of a linear trivialization `e`, the norm of the coordinates of a vector is at most a fixed
+multiple of its fibre norm. -/
+theorem exists_norm_continuousLinearMapAt_le_of_isCompact (e : Trivialization F (π F E))
+    [e.IsLinear 𝕜] {K : Set B} (hK : IsCompact K) (hKe : K ⊆ e.baseSet) :
+    ∃ C : NNReal, ∀ x ∈ K, ∀ v : E x, ‖e.continuousLinearMapAt 𝕜 x v‖ ≤ C * ‖v‖ := by
+  obtain ⟨_, C, hC⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 hK hKe
+  refine ⟨C, fun x hx v ↦ ?_⟩
+  have h := (hC x hx (e.continuousLinearMapAt 𝕜 x v)).2
+  rwa [← e.symmL_apply (R := 𝕜) (hKe hx), e.symmL_continuousLinearMapAt (hKe hx)] at h
 
 /-- **Cut-off coordinates are bounded by the fibre norm.** Let `ρ` be a continuous compactly
 supported function whose support lies in the base set of a linear trivialization `e` over any
