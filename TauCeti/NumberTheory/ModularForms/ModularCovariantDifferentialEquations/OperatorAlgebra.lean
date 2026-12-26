@@ -6,11 +6,10 @@ Authors: Jincheng Guu
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.MultisolutionCrumFactors.SerreCalculus
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SerreCalculus
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Derivative.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Algebra of finite Serre operators
@@ -99,49 +98,6 @@ theorem ordinarySecondDerivativeOperator_coeff_mdifferentiable (k : ℤ) (j : Fi
     rw [ordinarySecondDerivativeOperator_coeff_two]
     exact mdifferentiable_const
 
-/-- Expand the derivative of the first Serre iterate at a holomorphic germ. -/
-private theorem normalizedDerivOfComplex_serreIter_one (k : ℤ) (y : ℍ → ℂ)
-    {U : Set ℍ} (hU : IsOpen U) (hy : MDiff[U] y) {z : ℍ} (hz : z ∈ U) :
-    normalizedDerivOfComplex (serreIter k 1 y) z =
-      normalizedDerivOfComplex (normalizedDerivOfComplex y) z -
-        ((k : ℂ) * 12⁻¹) * (normalizedDerivOfComplex EisensteinSeries.E2 z * y z +
-          EisensteinSeries.E2 z * normalizedDerivOfComplex y z) := by
-  have hyz : MDiffAt y z := hy.mdifferentiableAt (hU.mem_nhds hz)
-  have hDy : MDiffAt (normalizedDerivOfComplex y) z := by
-    apply UpperHalfPlane.mdifferentiableAt_iff.mpr
-    apply (SerreDerivative.analyticAt_normalizedDerivOfComplex_comp_ofComplex z.im_pos
-      (Complex.analyticAt_iff_eventually_differentiableAt.mpr
-        ((TauCeti.UpperHalfPlane.differentiableOn_comp_ofComplex_image
-          hy).eventually_differentiableAt
-          ((UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU).mem_nhds
-            ⟨z, hz, rfl⟩)))).differentiableAt
-  let c : ℂ := (k : ℂ) * 12⁻¹
-  have h1 : serreIter k 1 y =
-      normalizedDerivOfComplex y - c • (EisensteinSeries.E2 * y) := by
-    ext w
-    simp only [serreIter_succ, serreIter_zero, Nat.cast_zero, mul_zero, add_zero,
-      serreDerivative_apply, Pi.sub_apply, Pi.smul_apply, Pi.mul_apply,
-      smul_eq_mul, c]
-    ring
-  have hD1 : normalizedDerivOfComplex (serreIter k 1 y) z =
-      normalizedDerivOfComplex (normalizedDerivOfComplex y) z -
-        c * (normalizedDerivOfComplex EisensteinSeries.E2 z * y z +
-          EisensteinSeries.E2 z * normalizedDerivOfComplex y z) := by
-    rw [h1]
-    have hE : DifferentiableAt ℂ (EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) (z : ℂ) :=
-      UpperHalfPlane.mdifferentiableAt_iff.mp E2_mdifferentiable.mdifferentiableAt
-    have hY := UpperHalfPlane.mdifferentiableAt_iff.mp hyz
-    have hD := UpperHalfPlane.mdifferentiableAt_iff.mp hDy
-    change (2 * Real.pi * Complex.I)⁻¹ *
-      deriv ((normalizedDerivOfComplex y ∘ UpperHalfPlane.ofComplex) -
-        fun w ↦ c * ((EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) *
-          (y ∘ UpperHalfPlane.ofComplex)) w) (z : ℂ) = _
-    rw [deriv_sub hD ((hE.mul hY).const_mul c),
-      deriv_const_mul c (hE.mul hY), deriv_mul hE hY]
-    simp only [normalizedDerivOfComplex, Function.comp_apply, UpperHalfPlane.ofComplex_apply]
-    ring
-  exact hD1
-
 /-- On an open domain where its input is holomorphic, the Serre-basis operator acts as
 ordinary normalized second differentiation. -/
 theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
@@ -151,13 +107,6 @@ theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
       (normalizedDerivOfComplex (normalizedDerivOfComplex y)) U := by
   intro z hz
   dsimp only
-  let c : ℂ := (k : ℂ) * 12⁻¹
-  have h1 : serreIter k 1 y =
-      normalizedDerivOfComplex y - c • (EisensteinSeries.E2 * y) := by
-    ext w
-    simp only [serreIter_succ, serreIter_zero, Nat.cast_zero, mul_zero, add_zero,
-      serreDerivative_apply, Pi.sub_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, c]
-    ring
   have hD1 := normalizedDerivOfComplex_serreIter_one k y hU hy hz
   have h2 : serreIter k 2 y =
       serreDerivative ((k : ℂ) + 2) (serreIter k 1 y) := by
@@ -174,9 +123,7 @@ theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
   rw [show (2 : Fin 3).val = 2 by rfl]
   rw [h2]
   simp only [serreDerivative_apply]
-  rw [hD1, congrFun h1 z]
-  simp only [Pi.sub_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-  dsimp only [c]
+  rw [hD1, serreIter_one, serreDerivative_apply]
   ring
 
 /-- Globally holomorphic inputs give the ordinary normalized second derivative. -/
@@ -195,18 +142,22 @@ def firstOrderFactor (k : ℤ) (g : ℍ → ℂ) : SerreOperator 1 where
 theorem firstOrderFactor_coeff_zero (k : ℤ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).coeff 0 = fun z ↦ -(serreIter k 1 g z / g z) := (rfl)
 
-@[simp]
 theorem firstOrderFactor_coeff_last (k : ℤ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).coeff (Fin.last 1) = 1 := by
   simp only [firstOrderFactor, Fin.lastCases_last]
+
+/-- The literal leading index of the first-order factor has coefficient one. -/
+@[simp]
+theorem firstOrderFactor_coeff_one (k : ℤ) (g : ℍ → ℂ) :
+    (firstOrderFactor k g).coeff 1 = 1 := by
+  rw [show (1 : Fin 2) = Fin.last 1 from Fin.ext rfl, firstOrderFactor_coeff_last]
 
 @[simp]
 theorem firstOrderFactor_apply (k : ℤ) (g y : ℍ → ℂ) (z : ℍ) :
     (firstOrderFactor k g).apply k y z =
       serreIter k 1 y z - serreIter k 1 g z / g z * y z := by
-  rw [apply_apply, Fin.sum_univ_two, firstOrderFactor_coeff_zero]
-  rw [show (1 : Fin 2) = Fin.last 1 from Fin.ext rfl, firstOrderFactor_coeff_last]
-  simp only [Fin.val_zero, Fin.val_last, serreIter_zero, Pi.one_apply, one_mul]
+  rw [apply_apply, Fin.sum_univ_two, firstOrderFactor_coeff_zero, firstOrderFactor_coeff_one]
+  simp only [Fin.val_zero, Fin.val_one, serreIter_zero, Pi.one_apply, one_mul]
   ring
 
 /-- The Darboux factor attached to a pointwise nonzero function annihilates that function. -/
@@ -230,28 +181,19 @@ theorem firstOrderFactor_coeff_zero_slash_eqOn_of_character (k : ℤ) {g : ℍ �
     Set.EqOn ((firstOrderFactor k g).coeff 0 ∣[(2 : ℤ)] γ)
       ((firstOrderFactor k g).coeff 0) U := by
   have hcoeff : (firstOrderFactor k g).coeff 0 = -(serreIter k 1 g / g) := by
-    rw [firstOrderFactor_coeff_zero]
-    rfl
+    funext z
+    simp only [firstOrderFactor_coeff_zero, Pi.neg_apply, Pi.div_apply]
   rw [hcoeff, SlashAction.neg_slash,
     show (2 : ℤ) = (k + 2) - k by ring, ModularForm.div_slash_SL2]
   intro z hz
   have hsg : MDiffAt (g ∣[k] γ) z :=
     ((hg.mdifferentiableAt (hU.mem_nhds hz)).const_smul χ).congr_of_eventuallyEq
       (hchar.eventuallyEq_of_mem (hU.mem_nhds hz))
-  have hgtrans : MDiffAt g (γ • z) := by
-    have hinv : MDiffAt ((g ∣[k] γ) ∣[k] γ⁻¹) (γ • z) := by
-      rw [ModularForm.SL_slash]
-      apply MDifferentiableAt.slash
-      rw [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
-        Matrix.SpecialLinearGroup.mapGL_smul, inv_smul_smul]
-      exact hsg
-    simpa only [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one] using hinv
   have hs : (serreIter k 1 g ∣[k + 2] γ) z = serreIter k 1 (g ∣[k] γ) z := by
-    simpa only [serreIter_succ, serreIter_zero, Nat.cast_zero, mul_zero, add_zero] using
-      (serreDerivative_slash_equivariant_at (k := k) hgtrans)
+    simpa only [serreIter_one] using
+      (serreDerivative_slash_equivariant_at (k := k) (mdifferentiableAt_smul_of_slash hsg))
   have heq := serreIter_eqOn_of_eqOn k hU hchar 1 hz
-  change -((serreIter k 1 g ∣[k + 2] γ) z / (g ∣[k] γ) z) =
-    -(serreIter k 1 g z / g z)
+  simp only [Pi.neg_apply, Pi.div_apply]
   rw [hs, heq, hchar hz, serreIter_smul]
   simp only [Pi.smul_apply, smul_eq_mul]
   congr 1
@@ -330,9 +272,9 @@ theorem firstOrderFactor_coeff_mdifferentiable (k : ℤ) {g : ℍ → ℂ} (hg :
 theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) :
-    Set.EqOn (serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w))
+    Set.EqOn (serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w))
       (fun z ↦ ∑ j : Fin (r + 1),
-        (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ)) 1 (L.coeff j) * serreIter k j y +
+        (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) * serreIter k j y +
           L.coeff j * serreIter k ((j : ℕ) + 1) y) z) U := by
   have happ : (fun z ↦ L.apply k y z) =
       ∑ j : Fin (r + 1), L.coeff j * serreIter k j y := apply_eq_sum L k _
@@ -347,19 +289,23 @@ theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : 
   have hw : k + 2 * (r : ℤ) =
       2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
     omega
-  rw [hw, serreIter_one_mul_at _ _
+  rw [hw]
+  have hprod := serreIter_one_mul_at (2 * ((r - (j : ℕ) : ℕ) : ℤ)) (k + 2 * (j : ℤ))
     ((hL j).mdifferentiableAt (hU.mem_nhds hz))
-    ((mdifferentiableOn_serreIter k hU hy j).mdifferentiableAt (hU.mem_nhds hz))]
-  rw [serreIter_serreIter k j 1 y]
+    ((mdifferentiableOn_serreIter k hU hy j).mdifferentiableAt (hU.mem_nhds hz))
+  have hcomp := congrFun (serreIter_serreIter k j 1 y) z
   simp only [Pi.add_apply, Pi.mul_apply]
+  rw [← hcomp]
+  simpa only [Pi.add_apply, Pi.mul_apply, Int.cast_add, Int.cast_mul, Int.cast_ofNat,
+    Int.cast_natCast] using hprod
 
 /-- One changing-weight derivative of an operator application, expanded coefficient by
 coefficient.  The two weights in each product add to the output weight `k + 2r`. -/
 theorem serreIter_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) :
-    serreIter (k + 2 * r) 1 (fun z ↦ L.apply k y z) =
+    serreIter (k + 2 * r : ℤ) 1 (fun z ↦ L.apply k y z) =
       ∑ j : Fin (r + 1),
-        (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ)) 1 (L.coeff j) * serreIter k j y +
+        (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) * serreIter k j y +
           L.coeff j * serreIter k ((j : ℕ) + 1) y) := by
   rw [← Set.eqOn_univ]
   intro z hz
@@ -376,8 +322,8 @@ theorem firstOrderFactor_comp_apply_sum_eqOn {r : ℕ} (L : SerreOperator r) (k 
     Set.EqOn (fun z ↦ (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r)
         (fun w ↦ L.apply k y w) z)
       (fun z ↦ ∑ j : Fin (r + 1),
-        ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ)) 1 (L.coeff j) z -
-            serreIter (k + 2 * r) 1 g z / g z * L.coeff j z) *
+        ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) z -
+            serreIter (k + 2 * r : ℤ) 1 g z / g z * L.coeff j z) *
             serreIter k j y z +
           L.coeff j z * serreIter k ((j : ℕ) + 1) y z)) U := by
   intro z hz
@@ -395,8 +341,8 @@ theorem firstOrderFactor_comp_apply_sum {r : ℕ} (L : SerreOperator r) (k : ℤ
     (g y : ℍ → ℂ) (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r) (fun w ↦ L.apply k y w) z =
       ∑ j : Fin (r + 1),
-        ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ)) 1 (L.coeff j) z -
-            serreIter (k + 2 * r) 1 g z / g z * L.coeff j z) *
+        ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) z -
+            serreIter (k + 2 * r : ℤ) 1 g z / g z * L.coeff j z) *
             serreIter k j y z +
           L.coeff j z * serreIter k ((j : ℕ) + 1) y z) := by
   exact firstOrderFactor_comp_apply_sum_eqOn L k g y isOpen_univ
@@ -408,9 +354,9 @@ left of an order-`r` operator. -/
 def serreLeftCompose {r : ℕ} (L : SerreOperator r) : SerreOperator (r + 1) where
   coeff := Fin.lastCases (L.coeff (Fin.last r)) <|
     Fin.cases
-      (serreIter (2 * (r : ℤ)) 1 (L.coeff 0))
+      (serreIter (2 * (r : ℤ) : ℤ) 1 (L.coeff 0))
       (fun j z ↦ L.coeff j.castSucc z +
-        serreIter (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ) z)
+        serreIter (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) : ℤ) 1 (L.coeff j.succ) z)
 
 @[simp]
 theorem serreLeftCompose_coeff_last {r : ℕ} (L : SerreOperator r) :
@@ -419,7 +365,7 @@ theorem serreLeftCompose_coeff_last {r : ℕ} (L : SerreOperator r) :
 
 @[simp]
 theorem serreLeftCompose_coeff_zero {r : ℕ} (L : SerreOperator r) :
-    (serreLeftCompose L).coeff 0 = serreIter (2 * (r : ℤ)) 1 (L.coeff 0) := by
+    (serreLeftCompose L).coeff 0 = serreIter (2 * (r : ℤ) : ℤ) 1 (L.coeff 0) := by
   rw [← Fin.castSucc_zero]
   simp only [serreLeftCompose, Fin.lastCases_castSucc, Fin.cases_zero]
 
@@ -427,7 +373,7 @@ theorem serreLeftCompose_coeff_zero {r : ℕ} (L : SerreOperator r) :
 theorem serreLeftCompose_coeff_succ {r : ℕ} (L : SerreOperator r) (j : Fin r) :
     (serreLeftCompose L).coeff j.castSucc.succ =
       fun z ↦ L.coeff j.castSucc z +
-        serreIter (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ) z := by
+        serreIter (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) : ℤ) 1 (L.coeff j.succ) z := by
   rw [← Fin.castSucc_succ]
   simp only [serreLeftCompose, Fin.lastCases_castSucc, Fin.cases_succ]
 
@@ -436,7 +382,7 @@ theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦ (serreLeftCompose L).apply k y z)
-      (serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w)) U := by
+      (serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w)) U := by
   intro z hz
   dsimp only
   rw [serreIter_one_apply_eqOn L k y hU hL hy hz]
@@ -458,7 +404,7 @@ theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
 theorem serreLeftCompose_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (serreLeftCompose L).apply k y z =
-      serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w) z := by
+      serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w) z := by
   exact serreLeftCompose_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
     (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
@@ -469,10 +415,10 @@ private theorem cast_sub_succ {r : ℕ} (j : Fin r) :
   push_cast
   rfl
 
-/-- Pure left Serre composition preserves coefficient weights on an invariant open domain. -/
+/-- Pure left Serre composition preserves coefficient weights on an open domain. -/
 theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
-    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (γ : SL(2, ℤ))
     (hcov : L.CoeffCovariantOn U (r : ℤ) γ) :
     (serreLeftCompose L).CoeffCovariantOn U ((r + 1 : ℕ) : ℤ) γ := by
   rw [coeffCovariantOn_iff] at hcov ⊢
@@ -485,7 +431,7 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
       rw [Fin.castSucc_zero, serreLeftCompose_coeff_zero,
         show 2 * ((((r + 1 : ℕ) : ℤ)) - ((0 : Fin (r + 2)) : ℤ)) = 2 * (r : ℤ) + 2 by
           simp only [Fin.val_zero, Nat.cast_zero, Nat.cast_add, Nat.cast_one]; ring]
-      exact serreIter_one_slash_eqOn_of_slash_eqOn _ hU (hL 0) hγU h0
+      exact serreIter_one_slash_eqOn_of_slash_eqOn _ hU (hL 0) h0
     · intro z hz
       rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ]
       have hsub := cast_sub_succ j
@@ -507,7 +453,7 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
         simp only [Fin.val_castSucc, Fin.val_succ]
         push_cast
         ring
-      have hsecond := serreIter_one_slash_eqOn_of_slash_eqOn _ hU (hL j.succ) hγU hnext
+      have hsecond := serreIter_one_slash_eqOn_of_slash_eqOn _ hU (hL j.succ) hnext
       rw [show 2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) + 2 = 2 * ((r : ℤ) - (j : ℤ)) by
         rw [hsub]; ring] at hsecond
       rw [hw]
@@ -521,7 +467,7 @@ theorem serreLeftCompose_coeffCovariant {r : ℕ} (L : SerreOperator r)
     (serreLeftCompose L).CoeffCovariant ((r + 1 : ℕ) : ℤ) γ := by
   exact (coeffCovariantOn_univ_iff _ _ _).mp
     (serreLeftCompose_coeffCovariantOn L isOpen_univ
-      (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ (Set.mapsTo_univ _ Set.univ)
+      (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ
       ((coeffCovariantOn_univ_iff _ _ _).mpr hcov))
 
 /-- Pure left Serre composition preserves coefficient holomorphy on an open subdomain. -/
@@ -532,7 +478,7 @@ theorem serreLeftCompose_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r)
   refine Fin.lastCases ?_ (fun i ↦ ?_) j
   · simpa using hL (Fin.last r)
   · refine Fin.cases ?_ (fun l ↦ ?_) i
-    · simpa using mdifferentiableOn_serreIter (2 * (r : ℤ)) hU (hL 0) 1
+    · simpa using mdifferentiableOn_serreIter (2 * (r : ℤ) : ℤ) hU (hL 0) 1
     · rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ]
       exact (hL l.castSucc).add <|
         mdifferentiableOn_serreIter
@@ -666,10 +612,10 @@ theorem serreLeftIterate_coeff_mdifferentiable {r : ℕ} (L : SerreOperator r)
   exact serreLeftIterate_coeff_mdifferentiableOn L isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) n j
 
-/-- Iterated pure left composition preserves coefficient weights on an invariant open domain. -/
+/-- Iterated pure left composition preserves coefficient weights on an open domain. -/
 theorem serreLeftIterate_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
-    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (γ : SL(2, ℤ))
     (hcov : L.CoeffCovariantOn U (r : ℤ) γ) :
     ∀ n, (serreLeftIterate L n).CoeffCovariantOn U ((r + n : ℕ) : ℤ) γ := by
   intro n
@@ -678,7 +624,7 @@ theorem serreLeftIterate_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
   | succ n ih =>
       simpa only [serreLeftIterate_succ, Nat.add_assoc] using
         serreLeftCompose_coeffCovariantOn (serreLeftIterate L n) hU
-          (serreLeftIterate_coeff_mdifferentiableOn L hU hL n) γ hγU ih
+          (serreLeftIterate_coeff_mdifferentiableOn L hU hL n) γ ih
 
 /-- Iterated pure left Serre composition gives coefficient weight `2(r+n-j)` at stage `n`. -/
 theorem serreLeftIterate_coeffCovariant {r : ℕ} (L : SerreOperator r)
@@ -688,7 +634,7 @@ theorem serreLeftIterate_coeffCovariant {r : ℕ} (L : SerreOperator r)
   intro n
   exact (coeffCovariantOn_univ_iff _ _ _).mp
     (serreLeftIterate_coeffCovariantOn L isOpen_univ
-      (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ (Set.mapsTo_univ _ Set.univ)
+      (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ
       ((coeffCovariantOn_univ_iff _ _ _).mpr hcov) n)
 
 /-- Iterated pure left composition preserves coefficientwise equality on an open subdomain. -/
@@ -712,7 +658,7 @@ theorem serreLeftIterate_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) : ∀ n,
     Set.EqOn (fun z ↦ (serreLeftIterate L n).apply k y z)
-      (serreIter (k + 2 * r) n (fun z ↦ L.apply k y z)) U := by
+      (serreIter (k + 2 * r : ℤ) n (fun z ↦ L.apply k y z)) U := by
   intro n
   induction n with
   | zero =>
@@ -728,14 +674,15 @@ theorem serreLeftIterate_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
       have hlocal := serreIter_eqOn_of_eqOn
         ((k + 2 * r) + 2 * n) hU ih 1 hz
       rw [hlocal]
-      rw [serreIter_serreIter]
+      simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
+        congrFun (serreIter_serreIter (k + 2 * r : ℤ) n 1 (fun w ↦ L.apply k y w)) z
 
 /-- Iterated pure left composition represents the corresponding changing-weight Serre iterate
 of the original operator application. -/
 theorem serreLeftIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) : ∀ n,
     (fun z ↦ (serreLeftIterate L n).apply k y z) =
-      serreIter (k + 2 * r) n (fun z ↦ L.apply k y z) := by
+      serreIter (k + 2 * r : ℤ) n (fun z ↦ L.apply k y z) := by
   intro n
   rw [← Set.eqOn_univ]
   exact serreLeftIterate_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
@@ -942,7 +889,7 @@ theorem composeMonomial_apply_eqOn {r d : ℕ} (R : SerreOperator r) (k : ℤ)
     (a : Fin (d + 1)) (y : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hR : ∀ j, MDiff[U] (R.coeff j)) (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦ (composeMonomial R a).apply k y z)
-      (serreIter (k + 2 * r) a (fun w ↦ R.apply k y w)) U := by
+      (serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w)) U := by
   intro z hz
   dsimp only
   rw [composeMonomial, orderCast_apply, raiseOrderIterate_apply]
@@ -953,7 +900,7 @@ theorem composeMonomial_apply {r d : ℕ} (R : SerreOperator r) (k : ℤ)
     (a : Fin (d + 1)) (y : ℍ → ℂ) (hR : ∀ j, MDiff (R.coeff j)) (hy : MDiff y)
     (z : ℍ) :
     (composeMonomial R a).apply k y z =
-      serreIter (k + 2 * r) a (fun w ↦ R.apply k y w) z := by
+      serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w) z := by
   exact composeMonomial_apply_eqOn R k a y isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
@@ -986,17 +933,16 @@ theorem composeMonomial_coeff_mdifferentiable {r d : ℕ} (R : SerreOperator r)
   exact composeMonomial_coeff_mdifferentiableOn R isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) a j
 
-/-- A padded composition monomial has its declared coefficient weights on an invariant open
-domain. -/
+/-- A padded composition monomial has its declared coefficient weights on an open domain. -/
 theorem composeMonomial_coeffCovariantOn {r d : ℕ} (R : SerreOperator r)
     {U : Set ℍ} (hU : IsOpen U) (hR : ∀ j, MDiff[U] (R.coeff j))
-    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (γ : SL(2, ℤ))
     (hcov : R.CoeffCovariantOn U (r : ℤ) γ) (a : Fin (d + 1)) :
     (composeMonomial R a).CoeffCovariantOn U ((r + (a : ℕ) : ℕ) : ℤ) γ := by
   rw [composeMonomial]
   apply orderCast_coeffCovariantOn
   apply raiseOrderIterate_coeffCovariantOn
-  exact serreLeftIterate_coeffCovariantOn R hU hR γ hγU hcov a
+  exact serreLeftIterate_coeffCovariantOn R hU hR γ hcov a
 
 /-- The `a`-th composition monomial has declared coefficient weight `2(r+a-j)`;
 zero-padding to the common order `r+d` does not alter this weight. -/
@@ -1006,7 +952,7 @@ theorem composeMonomial_coeffCovariant {r d : ℕ} (R : SerreOperator r)
     (composeMonomial R a).CoeffCovariant ((r + (a : ℕ) : ℕ) : ℤ) γ := by
   exact (coeffCovariantOn_univ_iff _ _ _).mp
     (composeMonomial_coeffCovariantOn R isOpen_univ
-      (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) γ (Set.mapsTo_univ _ Set.univ)
+      (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) γ
       ((coeffCovariantOn_univ_iff _ _ _).mpr hcov) a)
 
 /-- A lower quotient monomial cannot contribute to a strictly higher total derivative order. -/

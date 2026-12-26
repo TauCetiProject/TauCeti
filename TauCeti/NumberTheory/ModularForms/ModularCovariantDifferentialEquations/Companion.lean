@@ -6,7 +6,7 @@ Authors: Jincheng Guu
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.MultisolutionCrumFactors.SerreCalculus
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SerreCalculus
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.ODE.Complex.LinearSystem
 import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.OrdinaryEquation
@@ -137,15 +137,6 @@ theorem companionForcing_differentiableOn {r : ℕ} (q : ℍ → ℂ) {V : Set �
     simp only [companionForcing, Fin.lastCases_castSucc]
     exact differentiableOn_const (c := (0 : ℂ))
 
-/-- Convert the derivative of a germ representative to its Serre derivative. -/
-private theorem serreDerivative_eq_of_eventuallyEq_of_hasDerivAt (c : ℂ) {F : ℍ → ℂ}
-    {g : ℂ → ℂ} {g' : ℂ} {w : ℍ} (heq : F =ᶠ[𝓝 w] (fun u ↦ g u))
-    (hg : HasDerivAt g g' (w : ℂ)) :
-    serreDerivative c F w = (2 * Real.pi * Complex.I)⁻¹ * g' -
-      c * 12⁻¹ * EisensteinSeries.E2 w * g w := by
-  rw [serreDerivative_apply, normalizedDerivOfComplex_eq_of_eventuallyEq heq,
-    heq.self_of_nhds, normalizedDerivOfComplex_restrict_of_hasDerivAt w hg]
-
 /-- One nonfinal row of the companion system says exactly that the next state coordinate is the
 next changing-weight Serre derivative of the preceding coordinate. -/
 theorem companionSolution_serreDerivative_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
@@ -190,7 +181,8 @@ theorem companionSolution_jet_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : �
     · have ih' : Set.EqOn (serreIter k (j : ℕ) (fun u : ℍ ↦ v u 0))
           (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S) := by
         simpa only [Fin.val_castSucc] using ih
-      simpa only [Fin.val_succ, serreIter_succ] using
+      simpa only [Fin.val_succ, serreIter_succ, Int.cast_add, Int.cast_mul,
+        Int.cast_ofNat, Int.cast_natCast] using
         companionSolution_serreDerivative_eqOn R k q hS v hv j ih'
   intro w hw
   funext j
@@ -229,22 +221,24 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
       simpa only [jet_apply, Fin.val_last] using congrFun (hjet hu) (Fin.last r)
     exact heqOn.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
+  have hderiv : serreIter k (r + 1) y w =
+      (2 * Real.pi * Complex.I)⁻¹ *
+        (companionMatrix R k (w : ℂ) (v w) (Fin.last r) +
+          companionForcing q w (Fin.last r)) -
+        ((k : ℂ) + 2 * r) * 12⁻¹ * EisensteinSeries.E2 w * v w (Fin.last r) := by
+    rw [serreIter_succ]
+    simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
+      serreDerivative_eq_of_eventuallyEq_of_hasDerivAt ((k : ℂ) + 2 * r) heq hlast
   have htop : serreIter k (r + 1) y w =
       q w - ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
-    rw [serreIter_succ, serreDerivative_eq_of_eventuallyEq_of_hasDerivAt _ heq hlast]
-    simp only [companionMatrix_last, companionForcing_last]
-    rw [UpperHalfPlane.ofComplex_apply]
+    rw [hderiv]
+    simp only [companionMatrix_last, companionForcing_last, UpperHalfPlane.ofComplex_apply]
     rw [show (∑ j : Fin (r + 1),
         (-(2 * Real.pi * Complex.I) * R.coeff j.castSucc w) * v w j) =
         -(2 * Real.pi * Complex.I) *
           ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro j _hj
-      ring]
-    have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
-      Complex.two_pi_I_ne_zero
-    push_cast
+      simp only [mul_assoc, Finset.mul_sum]]
+    have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := Complex.two_pi_I_ne_zero
     field_simp [hC]
     ring
   apply (apply_eq_iff_serreIter_top R k y w (q w) (hR w hw)).mpr
