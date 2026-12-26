@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
+import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Module
 
@@ -49,19 +50,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : IntermediateField ℚ_[p] (PadicAlgC
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
   {ρ : Gal(PadicAlgCl p/K) → E → E} {η : E →L[ℚ_[p]] ℂ_[p]}
 
-omit [FiniteDimensional ℚ_[p] K] in
-private theorem eventually_norm_smul_sub_le (hc : IsCompactOperator η)
-    (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ σ : Gal(PadicAlgCl p/K) in 𝓝 1, ∀ y : E, ‖y‖ ≤ R → ‖σ • η y - η y‖ ≤ ε := by
-  have h := hc.isCompact_closure_image_closedBall R
-  have hnear : ∀ᶠ σ : Gal(PadicAlgCl p/K) in 𝓝 1, ∀ z ∈ closure (η '' Metric.closedBall 0 R),
-      ‖σ • z - z‖ < ε := by
-    refine h.eventually_forall_of_forall_eventually fun z _ => ?_
-    have hcont : Continuous fun u : Gal(PadicAlgCl p/K) × ℂ_[p] => ‖u.1 • u.2 - u.2‖ := by fun_prop
-    exact (hcont.tendsto (1, z)).eventually (gt_mem_nhds (by simpa using hε))
-  filter_upwards [hnear] with σ hσ y hy
-  exact (hσ (η y) (subset_closure ⟨y, by simpa using hy, rfl⟩)).le
-
 private theorem exists_small_orbit_sum (hc : IsCompactOperator η)
     (hη : ∀ σ x, η (ρ σ x) = σ • η x) {R ε : ℝ} (hε : 0 < ε)
     {U : Set Gal(PadicAlgCl p/K)} (hU : U ∈ 𝓝 1) :
@@ -69,7 +57,7 @@ private theorem exists_small_orbit_sum (hc : IsCompactOperator η)
       (∑ i ∈ range n, (σ ^ i) • a) = 1 ∧
       ∀ y : E, ‖y‖ ≤ R → ‖η (∑ i ∈ range n, ρ (σ ^ i) y)‖ ≤ ε := by
   obtain ⟨σ, hσ, hs⟩ := exists_forall_pow_mem_and_sum_smul_eq_one
-    (inter_mem hU (eventually_norm_smul_sub_le (K := K) hc R hε))
+    (inter_mem hU (hc.eventually_norm_smul_sub_lt (G := Gal(PadicAlgCl p/K)) R hε))
   have ht := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) (Padic.norm_p_lt_one
     (p := p))).mul_const (‖η‖ * R)
   obtain ⟨k, hk⟩ := (ht.eventually (gt_mem_nhds (by simpa using hε))).exists
@@ -85,7 +73,7 @@ private theorem exists_small_orbit_sum (hc : IsCompactOperator η)
   rw [← sum_sub_distrib]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hε.le fun i _ => ?_
   rw [hη]
-  exact (hσ i).2 y hy
+  exact ((hσ i).2 y hy).le
 
 variable [CompleteSpace E] {W : Type*} [AddCommGroup W] [Module ℂ_[p] W]
   [TopologicalSpace W] {ρW : SemilinearRep Gal(PadicAlgCl p/K) ℂ_[p] W} {q : E →+ W}
