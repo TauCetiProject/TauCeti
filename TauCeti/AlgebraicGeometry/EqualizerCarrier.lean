@@ -31,6 +31,8 @@ they differ.
 
 * `TauCeti.AlgebraicGeometry.range_equalizer_ι_left_comp`: the image of the equalizer of
   `y ≫ a` and `y ≫ b` is the preimage under `y` of the image of the equalizer of `a` and `b`.
+* `TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq`: if the equalizer of `a` and `b` is open,
+  they agree on a neighbourhood of each of its points.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base
@@ -93,6 +95,17 @@ theorem range_equalizer_ι_left_comp (y : Z ⟶ Y) (a b : Y ⟶ W) :
     refine ⟨(equalizer.lift v hv).left p, ?_⟩
     rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
     exact hp
+
+/-- **Morphisms with open equalizer agree near each point of it.** Let `a b : Y ⟶ W` be morphisms of
+schemes over `S` whose equalizer is an open subscheme of `Y`, for instance because `W` is unramified
+and locally of finite type over `S`. Every point of the image of the equalizer has an open
+neighbourhood on which `a` and `b` agree. -/
+theorem exists_opens_ι_comp_left_eq (a b : Y ⟶ W) [IsOpenImmersion (equalizer.ι a b).left]
+    {y : Y.left} (hy : y ∈ Set.range (equalizer.ι a b).left) :
+    ∃ U : Y.left.Opens, y ∈ U ∧ U.ι ≫ a.left = U.ι ≫ b.left := by
+  refine ⟨(equalizer.ι a b).left.opensRange, hy, ?_⟩
+  rw [← cancel_epi (equalizer.ι a b).left.isoOpensRange.hom]
+  simpa using congrArg (·.left) (equalizer.condition a b)
 
 /-- **Emptiness of the equalizer of two composites.** For morphisms `a b : Y ⟶ W` and
 `y : Z ⟶ Y` of schemes over `S`, the equalizer of `y ≫ a` and `y ≫ b` is empty exactly when no

@@ -19,6 +19,7 @@ import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.MonoidHomEquiv
+import TauCeti.GroupTheory.OrderOfElement.ZMod
 
 /-!
 # Points of exact order `N` on an elliptic curve
@@ -100,6 +101,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   order one is the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isEmpty_of_isOfExactOrder_zero`: a point of exact
   order zero exists only over the empty scheme.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_iff`: over a field, the points
+  with the same multiples divisor as an `N`-torsion point `P` are the `aP` for units `a` of `ℤ/Nℤ`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_pointsPullback`: the divisor
   `[P] + ⋯ + [NP]` commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pointsPullback`: points of exact
@@ -407,6 +410,29 @@ theorem IsOfExactOrder.zpow {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N :
     (h : E.IsOfExactOrder P N) {m : ℤ} (hm : IsUnit (m : ZMod N)) :
     E.IsOfExactOrder (P ^ m) N :=
   h.of_multiplesDivisor_eq (multiplesDivisor_zpow h.pow_eq_one hm)
+
+/-- **Points with the same multiples divisor over a field.** Let `P` be a point over a field killed
+by `N ≠ 0`. A point `Q` satisfies `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]` exactly when `Q = aP` for a unit
+`a` of `ℤ/Nℤ`. If `P` has exact order `N`, these are the points generating the same subgroup as `P`.
+The characteristic of the field may divide `N`. -/
+theorem multiplesDivisor_eq_iff {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
+    {P Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ} [NeZero N]
+    (hP : P ^ N = 1) :
+    E.multiplesDivisor Q N = E.multiplesDivisor P N ↔
+      ∃ a : (ZMod N)ˣ, Q = P ^ (a.val.cast : ℤ) := by
+  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
+  -- a point on the divisor of `R` is a multiple of `R`
+  have key {R R' : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap}
+      (h : E.multiplesDivisor R' N = E.multiplesDivisor R N) :
+      Subgroup.zpowers R' ≤ Subgroup.zpowers R := by
+    obtain ⟨a, -, ha⟩ := exists_eq_pow_of_mem_support_multiplesDivisor (P := R) (N := N) R' p <| by
+      rw [← h, coe_support_multiplesDivisor]
+      exact Set.mem_iUnion₂.2 ⟨0, NeZero.pos N, p, by simp⟩
+    exact Subgroup.zpowers_le.2 (ha ▸ Subgroup.npow_mem_zpowers R (a + 1))
+  refine ⟨fun h ↦ (Subgroup.zpowers_eq_zpowers_iff_exists_units hP).1
+    (le_antisymm (key h) (key h.symm)), ?_⟩
+  rintro ⟨a, rfl⟩
+  exact multiplesDivisor_zpow hP (by simp)
 
 /-! ### Exact order one -/
 

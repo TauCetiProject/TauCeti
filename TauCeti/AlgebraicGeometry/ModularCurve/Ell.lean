@@ -77,6 +77,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
 * `TauCeti.AlgebraicGeometry.EllObj.isFibered_forget`: `Ell/B` is a fibered category over `Sch/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.isIso_iff_isIso_base`: an arrow of `Ell/B` is an isomorphism
   if and only if its morphism of bases is.
+* `TauCeti.AlgebraicGeometry.EllObj.exists_isPullback_total`: two arrows of `Ell/B` with the same
+  target complete to a commutative square whose square of total spaces is cartesian.
 
 ## References
 
@@ -504,6 +506,19 @@ theorem isoBaseChange_hom_comp {X Y : EllObj B} (g : X ⟶ Y) :
 theorem isoBaseChange_inv_comp {X Y : EllObj B} (g : X ⟶ Y) :
     (isoBaseChange g).inv ≫ g = Y.baseChangeFunctorHom (Over.mk g.base) := by
   rw [Iso.inv_comp_eq, isoBaseChange_hom_comp]
+
+/-- **Squares in `Ell/B` with cartesian total spaces.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of
+`Ell/B` complete to a commutative square of `Ell/B` whose square of total spaces is cartesian. -/
+theorem exists_isPullback_total {X Y Z : EllObj B} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    ∃ (W : EllObj B) (p : W ⟶ X) (q : W ⟶ Y),
+      p ≫ f = q ≫ g ∧ IsPullback p.total q.total f.total g.total := by
+  obtain ⟨W, e, p, q, hp, hq, hpq⟩ := exists_comp_eq_comp f g (pullback.fst f.base g.base)
+    (pullback.snd f.base g.base) pullback.condition
+  have hb : IsPullback p.base q.base f.base g.base :=
+    .of_iso_pullback ⟨by rw [← comp_base, hpq, comp_base]⟩ e.symm (by simp [← hp]) (by simp [← hq])
+  refine ⟨_, p, q, hpq, .of_bot (h₁₁ := p.total) ?_ (congrArg Hom.total hpq) g.isPullback⟩
+  rw [f.total_structureMap, q.total_structureMap]
+  exact p.isPullback.paste_vert hb
 
 /-- An arrow `f : X ⟶ Y_T` to a base change of `Y`, lying over `g : X ⟶ Y`, is the identification
 `isoBaseChange g` of `X` with the base change of `Y` along `g.base`, followed by the base change of
