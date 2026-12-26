@@ -25,7 +25,7 @@ nonnegative self-adjoint operator `B` with `B†B = A`.
 
 ## Main results
 
-* `LinearPMap.complexifyL2_realSqrtPosPart`: the complexification of the real square root is the
+* `IsSelfAdjoint.complexifyL2_realSqrtPosPart`: the complexification of the real square root is the
   square root of the complexification.
 * `IsSelfAdjoint.adjointComp_realSqrtPosPart` and
   `IsSelfAdjoint.realSqrtPosPart_eq_of_adjointComp_eq`: the real square root squares to `A` for
@@ -53,16 +53,16 @@ def realSqrtPosPart (A : H →ₗ.[ℝ] H) (hA : IsSelfAdjoint A) : H →ₗ.[�
   A.realSpectralIntegral hA (fun t ↦ √(max t 0)) (by fun_prop)
 
 /-- Unfolding `LinearPMap.realSqrtPosPart`. -/
-theorem realSqrtPosPart_def (hA : IsSelfAdjoint A) :
+theorem _root_.IsSelfAdjoint.realSqrtPosPart_def (hA : IsSelfAdjoint A) :
     A.realSqrtPosPart hA = A.realSpectralIntegral hA (fun t ↦ √(max t 0)) (by fun_prop) :=
   (rfl)
 
 /-- **The complexification of the real square root** is the square root of the complexification. -/
 @[simp]
-theorem complexifyL2_realSqrtPosPart (hA : IsSelfAdjoint A) :
+theorem _root_.IsSelfAdjoint.complexifyL2_realSqrtPosPart (hA : IsSelfAdjoint A) :
     (A.realSqrtPosPart hA).complexifyL2 =
       A.complexifyL2.sqrtPosPart hA.complexifyL2_linearPMap := by
-  rw [realSqrtPosPart_def, complexifyL2_realSpectralIntegral,
+  rw [hA.realSqrtPosPart_def, hA.complexifyL2_realSpectralIntegral,
     IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral_ofReal]
 
 /-- The real square root of the positive part is self-adjoint. -/
@@ -73,17 +73,19 @@ theorem _root_.IsSelfAdjoint.isSelfAdjoint_realSqrtPosPart (hA : IsSelfAdjoint A
 /-- The real square root of the positive part is nonnegative. -/
 theorem _root_.IsSelfAdjoint.inner_realSqrtPosPart_apply_self_nonneg (hA : IsSelfAdjoint A)
     (x : (A.realSqrtPosPart hA).domain) : 0 ≤ ⟪A.realSqrtPosPart hA x, (x : H)⟫_ℝ :=
-  inner_realSpectralIntegral_apply_self_nonneg hA _ (fun _ ↦ Real.sqrt_nonneg _) x
+  hA.inner_realSpectralIntegral_apply_self_nonneg _ (fun _ ↦ Real.sqrt_nonneg _) x
 
 /-- **The real square root squares to `A`** when `A` is nonnegative, with equal domains. -/
 @[simp]
 theorem _root_.IsSelfAdjoint.adjointComp_realSqrtPosPart (hA : IsSelfAdjoint A)
     (hpos : ∀ x : A.domain, 0 ≤ ⟪A x, (x : H)⟫_ℝ) : (A.realSqrtPosPart hA).adjointComp = A := by
   apply complexifyL2_injective
-  rw [complexifyL2_adjointComp, complexifyL2_realSqrtPosPart]
+  rw [complexifyL2_adjointComp, hA.complexifyL2_realSqrtPosPart]
   refine hA.complexifyL2_linearPMap.adjointComp_sqrtPosPart fun z ↦ ?_
   rw [re_inner_complexifyL2_self]
-  exact add_nonneg (hpos _) (hpos _)
+  simpa using add_nonneg
+    (hpos (A.domain.complexifyL2Re ⟨z, A.complexifyL2_domain.le z.property⟩))
+    (hpos (A.domain.complexifyL2Im ⟨z, A.complexifyL2_domain.le z.property⟩))
 
 /-- **Uniqueness of the real square root**: a nonnegative self-adjoint operator `B` with `B†B = A`
 is the real square root of `A`. -/
@@ -91,18 +93,20 @@ theorem _root_.IsSelfAdjoint.realSqrtPosPart_eq_of_adjointComp_eq {B : H →ₗ.
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hpos : ∀ x : B.domain, 0 ≤ ⟪B x, (x : H)⟫_ℝ)
     (h : B.adjointComp = A) : A.realSqrtPosPart hA = B := by
   apply complexifyL2_injective
-  rw [complexifyL2_realSqrtPosPart]
+  rw [hA.complexifyL2_realSqrtPosPart]
   refine hA.complexifyL2_linearPMap.sqrtPosPart_eq_of_adjointComp_eq hB.complexifyL2_linearPMap
     (fun z ↦ ?_) (by rw [← complexifyL2_adjointComp, h])
   rw [re_inner_complexifyL2_self]
-  exact add_nonneg (hpos _) (hpos _)
+  simpa using add_nonneg
+    (hpos (B.domain.complexifyL2Re ⟨z, B.complexifyL2_domain.le z.property⟩))
+    (hpos (B.domain.complexifyL2Im ⟨z, B.complexifyL2_domain.le z.property⟩))
 
 /-- The square root of the positive part of `A - γ` is the real spectral restriction of `A` by
 `t ↦ √(max (t - γ) 0)`. -/
 theorem _root_.IsSelfAdjoint.realSqrtPosPart_subScalar (hA : IsSelfAdjoint A) (γ : ℝ) :
     (A.subScalar γ).realSqrtPosPart (hA.subScalar_ofReal γ) =
       A.realSpectralIntegral hA (fun t ↦ √(max (t - γ) 0)) (by fun_prop) := by
-  rw [eq_realSpectralIntegral_iff, complexifyL2_realSqrtPosPart,
+  rw [hA.eq_realSpectralIntegral_iff, IsSelfAdjoint.complexifyL2_realSqrtPosPart,
     IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral_ofReal]
   have h := hA.complexifyL2_linearPMap.spectralIntegral_spectralPVM_subScalar γ
     (f := fun t ↦ (√(max t 0) : ℂ)) (by fun_prop)

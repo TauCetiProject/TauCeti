@@ -28,6 +28,7 @@ variable {H G : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Complet
   [NormedAddCommGroup G] [InnerProductSpace ℝ G]
 
 /-- Complexification commutes with `T ↦ T†T`. -/
+@[simp]
 theorem complexifyL2_adjointComp (T : H →ₗ.[ℝ] G) :
     T.adjointComp.complexifyL2 = T.complexifyL2.adjointComp := by
   refine eq_of_eq_graph (Submodule.ext fun ⟨z, w⟩ ↦ ?_)

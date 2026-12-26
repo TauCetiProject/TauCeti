@@ -81,6 +81,12 @@ theorem antiunitaryConj_antiunitaryConj_symm :
   ext B hB
   simp
 
+/-- Transport by `J⁻¹` and then by `J` leaves the projection-valued measure unchanged. -/
+@[simp]
+theorem antiunitaryConj_symm_antiunitaryConj (P : ProjValMeasure X H) (J : H' ≃ₗᵢ⋆[ℂ] H) :
+    (P.antiunitaryConj J.symm).antiunitaryConj J = P := by
+  simpa using P.antiunitaryConj_antiunitaryConj_symm J.symm
+
 /-- Bounded spectral integrals of the transported measure: `∫ f d(J P J⁻¹) = J (∫ conj f dP) J⁻¹`.
 The symbol is conjugated because `J` is antilinear. -/
 theorem integral_antiunitaryConj_apply (f : BoundedBorelFunction X) (ξ : H') :
@@ -104,7 +110,7 @@ theorem integral_antiunitaryConj_apply (f : BoundedBorelFunction X) (ξ : H') :
 
 /-- The domain of an unbounded spectral integral of the transported measure. The symbol may be
 conjugated or not, since the domain only depends on its modulus. -/
-theorem mem_domain_spectralIntegral_antiunitaryConj_iff {f : X → ℂ} (hf : Measurable f) (ξ : H') :
+theorem mem_spectralIntegral_antiunitaryConj_domain_iff {f : X → ℂ} (hf : Measurable f) (ξ : H') :
     ξ ∈ ((P.antiunitaryConj J).spectralIntegral f hf).domain ↔
       J.symm ξ ∈ (P.spectralIntegral (star f) (continuous_star.measurable.comp hf)).domain := by
   rw [mem_spectralIntegral_domain_iff, mem_spectralIntegral_domain_iff, antiunitaryConj_diag]
@@ -133,10 +139,10 @@ theorem mem_graph_spectralIntegral_antiunitaryConj_iff {f : X → ℂ} (hf : Mea
   rw [← LinearPMap.exists_apply_eq_iff_mem_graph, ← LinearPMap.exists_apply_eq_iff_mem_graph]
   constructor
   · rintro ⟨hx, rfl⟩
-    have hx' := (P.mem_domain_spectralIntegral_antiunitaryConj_iff J hf x).1 hx
+    have hx' := (P.mem_spectralIntegral_antiunitaryConj_domain_iff J hf x).1 hx
     exact ⟨hx', by rw [key hx hx', J.symm_apply_apply]⟩
   · rintro ⟨hx', hy⟩
-    have hx := (P.mem_domain_spectralIntegral_antiunitaryConj_iff J hf x).2 hx'
+    have hx := (P.mem_spectralIntegral_antiunitaryConj_domain_iff J hf x).2 hx'
     exact ⟨hx, by rw [key hx hx', hy, J.apply_symm_apply]⟩
 
 end TauCeti.ProjValMeasure

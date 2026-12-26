@@ -31,14 +31,12 @@ namespace Submodule
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (S : Submodule ℝ E)
 
 /-- The real part of a vector of the complexified subspace, as a vector of the subspace. -/
-@[expose]
 def complexifyL2Re : S.complexifyL2 →ₗ[ℝ] S where
   toFun z := ⟨z.val.ofLp.re, ((S.mem_complexifyL2 _).1 z.property).1⟩
   map_add' _ _ := rfl
   map_smul' r z := Subtype.ext (by simp)
 
 /-- The imaginary part of a vector of the complexified subspace, as a vector of the subspace. -/
-@[expose]
 def complexifyL2Im : S.complexifyL2 →ₗ[ℝ] S where
   toFun z := ⟨z.val.ofLp.im, ((S.mem_complexifyL2 _).1 z.property).2⟩
   map_add' _ _ := rfl

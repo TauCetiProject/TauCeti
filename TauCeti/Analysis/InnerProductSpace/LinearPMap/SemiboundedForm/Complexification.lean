@@ -70,7 +70,7 @@ def complexifyL2 : SemiboundedForm ℂ (WithLp 2 (Complexification H)) where
     obtain ⟨γ, hγ⟩ := q.exists_lowerBound
     refine ⟨γ, fun z ↦ ?_⟩
     rw [complexification_norm_sq_eq, mul_add]
-    exact add_le_add (hγ (q.domain.complexifyL2Re z)) (hγ (q.domain.complexifyL2Im z))
+    simpa using add_le_add (hγ (q.domain.complexifyL2Re z)) (hγ (q.domain.complexifyL2Im z))
 
 @[simp]
 theorem complexifyL2_domain : q.complexifyL2.domain = q.domain.complexifyL2 :=
@@ -127,7 +127,9 @@ theorem isLowerBound_complexifyL2_iff {γ : ℝ} :
     simpa using hu
   · intro h z
     rw [complexification_norm_sq_eq, mul_add]
-    exact (add_le_add (h _) (h _)).trans_eq (q.complexifyL2_form_apply_re z z).symm
+    simpa using add_le_add
+      (h (q.domain.complexifyL2Re ⟨z, q.complexifyL2_domain.le z.property⟩))
+      (h (q.domain.complexifyL2Im ⟨z, q.complexifyL2_domain.le z.property⟩))
 
 /-- A form and its complexification have the same admissible shifts. -/
 @[simp]
@@ -153,11 +155,15 @@ private def complexifyL2FormSpaceLinearEquiv {α : ℝ} (hα : q.IsAdmissibleShi
     ((congrArg (q.toFormSpace hα) (q.domain.complexifyL2Im_smul c z)).trans
       (by simp [Complexification.smul_im]))
   left_inv z := Subtype.ext <| ofLp_injective 2 <| Complexification.ext
-    (congrArg Subtype.val ((q.toFormSpace hα).symm_apply_apply (q.domain.complexifyL2Re z)))
-    (congrArg Subtype.val ((q.toFormSpace hα).symm_apply_apply (q.domain.complexifyL2Im z)))
+    ((congrArg Subtype.val ((q.toFormSpace hα).symm_apply_apply (q.domain.complexifyL2Re z))).trans
+      (q.domain.coe_complexifyL2Re_apply z))
+    ((congrArg Subtype.val ((q.toFormSpace hα).symm_apply_apply (q.domain.complexifyL2Im z))).trans
+      (q.domain.coe_complexifyL2Im_apply z))
   right_inv w := ofLp_injective 2 <| Complexification.ext
-    ((q.toFormSpace hα).apply_symm_apply w.ofLp.re)
-    ((q.toFormSpace hα).apply_symm_apply w.ofLp.im)
+    ((congrArg (q.toFormSpace hα) (Subtype.ext (q.domain.coe_complexifyL2Re_apply _))).trans
+      ((q.toFormSpace hα).apply_symm_apply w.ofLp.re))
+    ((congrArg (q.toFormSpace hα) (Subtype.ext (q.domain.coe_complexifyL2Im_apply _))).trans
+      ((q.toFormSpace hα).apply_symm_apply w.ofLp.im))
 
 private theorem complexifyL2FormSpaceLinearEquiv_apply {α : ℝ} (hα : q.IsAdmissibleShift α)
     (z : q.complexifyL2.domain) : q.complexifyL2FormSpaceLinearEquiv hα z =
@@ -222,8 +228,10 @@ theorem operator_complexifyL2 (hd : Dense (q.domain : Set H)) :
     -- Test against real vectors.
     have hv (v : q.domain) := hu ⟨toLp 2 (Complexification.ofReal (v : H)),
       q.mem_complexifyL2_domain.2 ⟨by simp, by simp⟩⟩
-    refine ⟨⟨q.domain.complexifyL2Re ⟨u, q.complexifyL2_domain.le u.property⟩, rfl, fun v ↦ ?_⟩,
-      ⟨q.domain.complexifyL2Im ⟨u, q.complexifyL2_domain.le u.property⟩, rfl, fun v ↦ ?_⟩⟩
+    refine ⟨⟨q.domain.complexifyL2Re ⟨u, q.complexifyL2_domain.le u.property⟩,
+        q.domain.coe_complexifyL2Re_apply _, fun v ↦ ?_⟩,
+      ⟨q.domain.complexifyL2Im ⟨u, q.complexifyL2_domain.le u.property⟩,
+        q.domain.coe_complexifyL2Im_apply _, fun v ↦ ?_⟩⟩
     · simpa using congrArg Complex.re (hv v)
     · simpa using congrArg Complex.im (hv v)
   · rintro ⟨⟨a, ha, ha'⟩, b, hb, hb'⟩

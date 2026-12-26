@@ -142,7 +142,7 @@ theorem mem_domain_iff_mem_domain_sqrtPosPart_subScalar_complexifyL2 (hγ : q.Is
   have h : ((q.operator hd).complexifyL2.subScalar (γ : ℂ)).sqrtPosPart
         ((q.isSelfAdjoint_operator hd hq).complexifyL2_linearPMap.subScalar_ofReal γ) =
       (((q.operator hd).subScalar γ).realSqrtPosPart hA).complexifyL2 := by
-    rw [LinearPMap.complexifyL2_realSqrtPosPart]
+    rw [IsSelfAdjoint.complexifyL2_realSqrtPosPart]
     simp only [LinearPMap.complexifyL2_subScalar]
   rw [h, LinearPMap.mem_complexifyL2_domain,
     ← domain_eq_domain_realSqrtPosPart_subScalar hq hd hγ]

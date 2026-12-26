@@ -101,8 +101,10 @@ theorem mem_graph_complexifyL2_iff (T : E →ₗ.[ℝ] F)
   constructor
   · intro h
     obtain ⟨x, rfl, rfl⟩ := T.complexifyL2.mem_graph_iff.mp h
-    exact ⟨T.mem_graph ⟨_, ((T.mem_complexifyL2_domain _).1 x.property).1⟩,
-      T.mem_graph ⟨_, ((T.mem_complexifyL2_domain _).1 x.property).2⟩⟩
+    exact ⟨by simpa using
+        T.mem_graph (T.domain.complexifyL2Re ⟨x, T.complexifyL2_domain.le x.property⟩),
+      by simpa using
+        T.mem_graph (T.domain.complexifyL2Im ⟨x, T.complexifyL2_domain.le x.property⟩)⟩
   · rintro ⟨hr, hi⟩
     obtain ⟨xr, hxr, hyr⟩ := T.mem_graph_iff.mp hr
     obtain ⟨xi, hxi, hyi⟩ := T.mem_graph_iff.mp hi
@@ -113,9 +115,9 @@ theorem mem_graph_complexifyL2_iff (T : E →ₗ.[ℝ] F)
     apply ofLp_injective 2
     apply Complexification.ext
     · rw [complexifyL2_apply_re, ← hyr]
-      exact congrArg T (Subtype.ext hxr.symm)
+      exact congrArg T (Subtype.ext ((T.domain.coe_complexifyL2Re_apply _).trans hxr.symm))
     · rw [complexifyL2_apply_im, ← hyi]
-      exact congrArg T (Subtype.ext hxi.symm)
+      exact congrArg T (Subtype.ext ((T.domain.coe_complexifyL2Im_apply _).trans hxi.symm))
 
 /-- Complexification preserves and reflects closedness, for operators between arbitrary
 real normed spaces. -/
@@ -149,6 +151,7 @@ theorem isClosed_complexifyL2_iff (T : E →ₗ.[ℝ] F) :
     exact h.prod h
 
 /-- Complexification commutes with real scalar shifts. -/
+@[simp]
 theorem complexifyL2_subScalar (T : E →ₗ.[ℝ] E) (r : ℝ) :
     (T.subScalar r).complexifyL2 = T.complexifyL2.subScalar (r : ℂ) := by
   refine eq_of_eq_graph (Submodule.ext fun ⟨z, w⟩ ↦ ?_)
@@ -184,8 +187,8 @@ theorem IsFormalAdjoint.complexifyL2 {T : E →ₗ.[ℝ] F} {S : F →ₗ.[ℝ] 
   let wi := S.domain.complexifyL2Im ⟨w, S.complexifyL2_domain.le w.property⟩
   apply Complex.ext <;> simp only [complexification_re_inner, complexification_im_inner,
     complexifyL2_apply_re, complexifyL2_apply_im]
-  · exact congrArg₂ (· + ·) (h zr wr) (h zi wi)
-  · exact congrArg₂ (· - ·) (h zr wi) (h zi wr)
+  · simpa [zr, zi, wr, wi] using congrArg₂ (· + ·) (h zr wr) (h zi wi)
+  · simpa [zr, zi, wr, wi] using congrArg₂ (· - ·) (h zr wi) (h zi wr)
 
 /-- The quadratic form of the complexification is the sum of the quadratic forms at the real and
 imaginary parts. -/

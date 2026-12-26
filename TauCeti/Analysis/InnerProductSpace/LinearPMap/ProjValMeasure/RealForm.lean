@@ -33,11 +33,11 @@ Hilbert space; see `TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure
   conjugation.
 * `IsSelfAdjoint.spectralPVM_complexifyL2_diag_complexificationConj`: the scalar spectral measures
   of `A_ℂ` at a vector and at its conjugate agree.
-* `LinearPMap.complexifyL2_realSpectralIntegral` and `LinearPMap.eq_realSpectralIntegral_iff`:
+* `IsSelfAdjoint.complexifyL2_realSpectralIntegral` and `IsSelfAdjoint.eq_realSpectralIntegral_iff`:
   `f(A)` is the only operator on `H` whose complexification is `f(A_ℂ)`.
-* `LinearPMap.mem_domain_realSpectralIntegral_iff`: the second-moment domain of `f(A)`.
+* `IsSelfAdjoint.mem_realSpectralIntegral_domain_iff`: the second-moment domain of `f(A)`.
 * `IsSelfAdjoint.isSelfAdjoint_realSpectralIntegral`: `f(A)` is self-adjoint.
-* `LinearPMap.realSpectralIntegral_eq_toPMap`: for bounded `f` this is the restriction of the
+* `IsSelfAdjoint.realSpectralIntegral_eq_toPMap`: for bounded `f` this is the restriction of the
   bounded calculus of `A_ℂ`, in particular of its spectral projections.
 -/
 
@@ -67,7 +67,7 @@ section
 variable (hA : IsSelfAdjoint A) {f : ℝ → ℝ} (hf : Measurable f)
 
 /-- The graph of the real spectral restriction. -/
-theorem mem_graph_realSpectralIntegral_iff {x y : H} :
+theorem _root_.IsSelfAdjoint.mem_graph_realSpectralIntegral_iff {x y : H} :
     (x, y) ∈ (A.realSpectralIntegral hA f hf).graph ↔
       (complexificationOfRealₗᵢ H x, complexificationOfRealₗᵢ H y) ∈
         ((A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral
@@ -105,7 +105,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_complexifyL2_diag_complexificationConj
 
 /-- **The complexification of `f(A)` is `f(A_ℂ)`**, with equal domains. -/
 @[simp]
-theorem complexifyL2_realSpectralIntegral :
+theorem _root_.IsSelfAdjoint.complexifyL2_realSpectralIntegral :
     (A.realSpectralIntegral hA f hf).complexifyL2 =
       (A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral
         (fun t ↦ (f t : ℂ)) (Complex.measurable_ofReal.comp hf) :=
@@ -114,72 +114,75 @@ theorem complexifyL2_realSpectralIntegral :
 
 /-- **The real spectral restriction is determined by its complexification**: `f(A)` is the only
 operator on `H` whose complexification is `f(A_ℂ)`. -/
-theorem eq_realSpectralIntegral_iff {T : H →ₗ.[ℝ] H} :
+theorem _root_.IsSelfAdjoint.eq_realSpectralIntegral_iff {T : H →ₗ.[ℝ] H} :
     T = A.realSpectralIntegral hA f hf ↔
       T.complexifyL2 = (A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral
         (fun t ↦ (f t : ℂ)) (Complex.measurable_ofReal.comp hf) := by
-  rw [← complexifyL2_realSpectralIntegral hA hf, complexifyL2_injective.eq_iff]
+  rw [← hA.complexifyL2_realSpectralIntegral hf, complexifyL2_injective.eq_iff]
 
 /-- `x` lies in the domain of `f(A)` exactly when it lies in that of `f(A_ℂ)`. -/
-theorem mem_domain_realSpectralIntegral_iff_mem_domain_spectralIntegral {x : H} :
+theorem _root_.IsSelfAdjoint.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain
+    {x : H} :
     x ∈ (A.realSpectralIntegral hA f hf).domain ↔
       complexificationOfRealₗᵢ H x ∈
         ((A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral
           (fun t ↦ (f t : ℂ)) (Complex.measurable_ofReal.comp hf)).domain := by
-  rw [← complexifyL2_realSpectralIntegral hA hf, mem_complexifyL2_domain]
+  rw [← hA.complexifyL2_realSpectralIntegral hf, mem_complexifyL2_domain]
   simp
 
 /-- **The second-moment domain**: `x` lies in the domain of `f(A)` exactly when `f` is square
 integrable for the scalar spectral measure of `A_ℂ` at `x`. -/
-theorem mem_domain_realSpectralIntegral_iff {x : H} :
+theorem _root_.IsSelfAdjoint.mem_realSpectralIntegral_domain_iff {x : H} :
     x ∈ (A.realSpectralIntegral hA f hf).domain ↔
       ∫⁻ t, ‖f t‖ₑ ^ 2 ∂(A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).diag
         (complexificationOfRealₗᵢ H x) < ∞ := by
-  rw [mem_domain_realSpectralIntegral_iff_mem_domain_spectralIntegral,
+  rw [hA.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain,
     ProjValMeasure.mem_spectralIntegral_domain_iff]
   simp only [← ofReal_norm, Complex.norm_real]
 
 /-- On real vectors `f(A_ℂ)` acts as `f(A)`. -/
-theorem complexificationOfRealₗᵢ_realSpectralIntegral_apply
+theorem _root_.IsSelfAdjoint.complexificationOfRealₗᵢ_realSpectralIntegral_apply
     (x : (A.realSpectralIntegral hA f hf).domain) :
     complexificationOfRealₗᵢ H (A.realSpectralIntegral hA f hf x) =
       (A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral (fun t ↦ (f t : ℂ))
         (Complex.measurable_ofReal.comp hf) ⟨complexificationOfRealₗᵢ H x,
-          (mem_domain_realSpectralIntegral_iff_mem_domain_spectralIntegral hA hf).1 x.property⟩ :=
-  (image_iff _).2 ((mem_graph_realSpectralIntegral_iff hA hf).1 (mem_graph _ x))
+          (hA.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain hf).1 x.property⟩ :=
+  (image_iff _).2 ((hA.mem_graph_realSpectralIntegral_iff hf).1 (mem_graph _ x))
 
 /-- **Real spectral restrictions are self-adjoint.** -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_realSpectralIntegral :
     IsSelfAdjoint (A.realSpectralIntegral hA f hf) := by
-  rw [← isSelfAdjoint_complexifyL2_iff, complexifyL2_realSpectralIntegral]
+  rw [← isSelfAdjoint_complexifyL2_iff, hA.complexifyL2_realSpectralIntegral]
   exact ProjValMeasure.isSelfAdjoint_spectralIntegral_ofReal _ hf
 
 /-- The squared norm of `f(A) x` is the second moment of `f` for the scalar spectral measure. -/
-theorem norm_sq_realSpectralIntegral_apply (x : (A.realSpectralIntegral hA f hf).domain) :
+theorem _root_.IsSelfAdjoint.norm_sq_realSpectralIntegral_apply
+    (x : (A.realSpectralIntegral hA f hf).domain) :
     ‖A.realSpectralIntegral hA f hf x‖ ^ 2 =
       ∫ t, f t ^ 2 ∂(A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).diag
         (complexificationOfRealₗᵢ H x) := by
   rw [← (complexificationOfRealₗᵢ H).norm_map,
-    complexificationOfRealₗᵢ_realSpectralIntegral_apply,
+    hA.complexificationOfRealₗᵢ_realSpectralIntegral_apply,
     ProjValMeasure.norm_sq_spectralIntegral_apply]
   simp
 
 /-- `f(A)` is nonnegative when `f` is. -/
-theorem inner_realSpectralIntegral_apply_self_nonneg (h0 : ∀ t, 0 ≤ f t)
+theorem _root_.IsSelfAdjoint.inner_realSpectralIntegral_apply_self_nonneg (h0 : ∀ t, 0 ≤ f t)
     (x : (A.realSpectralIntegral hA f hf).domain) :
     0 ≤ ⟪A.realSpectralIntegral hA f hf x, (x : H)⟫_ℝ := by
   have h := ProjValMeasure.re_inner_spectralIntegral_ofReal_nonneg
     (A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap) hf ⟨complexificationOfRealₗᵢ H x,
-      (mem_domain_realSpectralIntegral_iff_mem_domain_spectralIntegral hA hf).1 x.property⟩
+      (hA.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain hf).1 x.property⟩
     (.of_forall h0)
-  rw [← complexificationOfRealₗᵢ_realSpectralIntegral_apply hA hf x,
+  rw [← hA.complexificationOfRealₗᵢ_realSpectralIntegral_apply hf x,
     inner_complexificationOfRealₗᵢ, Complex.ofReal_re, real_inner_comm] at h
   exact h
 
 /-- **Compatibility with the bounded calculus.** For a bounded Borel function `g` that agrees with
 `f`, the operator `f(A)` is defined everywhere and is the restriction of `g(A_ℂ)` to the real
 vectors. For the indicator of a Borel set this is the restriction of a spectral projection. -/
-theorem realSpectralIntegral_eq_toPMap (g : BoundedBorelFunction ℝ) (hg : ∀ t, g t = f t) :
+theorem _root_.IsSelfAdjoint.realSpectralIntegral_eq_toPMap (g : BoundedBorelFunction ℝ)
+    (hg : ∀ t, g t = f t) :
     A.realSpectralIntegral hA f hf =
       ((complexificationReCLM H ∘L
         ((A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).integral g).restrictScalars ℝ ∘L
@@ -195,9 +198,9 @@ theorem realSpectralIntegral_eq_toPMap (g : BoundedBorelFunction ℝ) (hg : ∀ 
     exact ProjValMeasure.spectralIntegral_coe_boundedBorelFunction _ g
   refine LinearPMap.ext ?_ fun x hx _ ↦ ?_
   · ext x
-    rw [mem_domain_realSpectralIntegral_iff_mem_domain_spectralIntegral, hint]
+    rw [hA.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain, hint]
     simp
-  · have h := complexificationOfRealₗᵢ_realSpectralIntegral_apply hA hf ⟨x, hx⟩
+  · have h := hA.complexificationOfRealₗᵢ_realSpectralIntegral_apply hf ⟨x, hx⟩
     rw [LinearPMap.congr_fun hint _ (by simp)] at h
     rw [← complexificationReCLM_complexificationOfRealₗᵢ
       (A.realSpectralIntegral hA f hf ⟨x, hx⟩), h]
@@ -207,9 +210,9 @@ end
 
 /-- **Recovery**: the real spectral restriction of `A` by the identity is `A`. -/
 @[simp]
-theorem realSpectralIntegral_id (hA : IsSelfAdjoint A) :
+theorem _root_.IsSelfAdjoint.realSpectralIntegral_id (hA : IsSelfAdjoint A) :
     A.realSpectralIntegral hA (fun t ↦ t) measurable_id = A :=
-  ((eq_realSpectralIntegral_iff hA measurable_id).2
+  ((hA.eq_realSpectralIntegral_iff measurable_id).2
     hA.complexifyL2_linearPMap.spectralIntegral_ofReal_spectralPVM.symm).symm
 
 end LinearPMap
