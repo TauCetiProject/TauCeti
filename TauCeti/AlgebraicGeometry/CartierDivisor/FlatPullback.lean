@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.AlgebraicCycle
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.MaximallyDominating
 import TauCeti.Topology.Sober
 
 /-!
@@ -29,7 +30,7 @@ For integral `X`, the component formula gives `f^* [D] = [f^* D]`
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed., §2.3 and Proposition 2.5(d).
+* W. Fulton, *Intersection Theory*, 2nd ed., Proposition 2.3(d) and its proof.
 -/
 
 public section
@@ -48,7 +49,8 @@ variable {X W : Scheme.{u}} [IsIntegral W]
 /-- **Flat pullback of a Cartier divisor cycle.** Its coefficient at `x` is the sum over the
 irreducible components of `X` through `x` of the coefficients of the pulled-back divisors,
 weighted by the lengths of the generic local rings. In particular the formula retains the
-multiplicities when `X` is nonreduced (Fulton, *Intersection Theory*, Proposition 2.5(d)). -/
+multiplicities when `X` is nonreduced (Fulton, *Intersection Theory*, Proposition 2.3(d)
+and its proof). -/
 theorem pullback_toAlgebraicCycle_apply (D : CartierDivisor W) (f : X ⟶ W) [Flat f]
     [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f] (x : X) :
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -102,9 +104,7 @@ theorem pullback_toAlgebraicCycle [IsIntegral X] (D : CartierDivisor W) (f : X �
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (W ↘ Spec (.of k))
   classical
-  have : IsDominant f := isDominant_iff_genericPoint_eq.mpr <|
-    (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous
-      (by simp [genericPoints_eq_singleton])
+  have : IsDominant f := f.isMaximallyDominating_iff_isDominant.mp f.isMaximallyDominating_of_flat
   let η : genericPoints X := ⟨genericPoint X, by simp [genericPoints_eq_singleton]⟩
   let i := (vanishingIdeal ⟨closure {genericPoint X}, isClosed_closure⟩).subschemeι
   have : IsLocallyNoetherian
