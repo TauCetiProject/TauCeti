@@ -59,8 +59,8 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
   `Ψ₂Sq(t)`, the isomorphism of `F`-points between the twist and `E`, with
   `quadraticTwistAtPointEquiv_some` and the nonsingularity of the image point
   `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`. Replacing `s` by `-s` negates it
-  (`quadraticTwistAtPointEquiv_neg`), and a `K`-algebra map `f` carries it to the isomorphism built
-  from `f s` (`map_quadraticTwistAtPointEquiv`).
+  (`quadraticTwistAtPointEquiv_neg_root_apply`), and a `K`-algebra map `f` carries it to the
+  isomorphism built from `f s` (`map_quadraticTwistAtPointEquiv`).
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
@@ -348,7 +348,7 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
 
 /-- **Changing the square root changes the isomorphism by a sign**: the isomorphism built from
 `-s` is the negative of the isomorphism built from `s`. -/
-theorem quadraticTwistAtPointEquiv_neg (ht : E.Ψ₂Sq.eval t ≠ 0)
+theorem quadraticTwistAtPointEquiv_neg_root_apply (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t))
     (P : ((E.quadraticTwistAt t).baseChange F).toAffine.Point) :
     E.quadraticTwistAtPointEquiv t ht ((neg_sq s).trans hs) P =
@@ -367,7 +367,8 @@ theorem quadraticTwistAtPointEquiv_neg (ht : E.Ψ₂Sq.eval t ≠ 0)
 /-- **The isomorphism commutes with field homomorphisms**: a `K`-algebra map `f : F → F'` carries
 the isomorphism built from `s` to the isomorphism built from `f s`. In particular a
 `K`-automorphism of `F` fixing `s` commutes with it, and one sending `s` to `-s` anticommutes with
-it (`quadraticTwistAtPointEquiv_neg`). -/
+it (`quadraticTwistAtPointEquiv_neg_root_apply`). -/
+@[simp]
 theorem map_quadraticTwistAtPointEquiv {F' : Type*} [Field F'] [Algebra K F'] [DecidableEq F']
     (f : F →ₐ[K] F') (ht : E.Ψ₂Sq.eval t ≠ 0) (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t))
     (P : ((E.quadraticTwistAt t).baseChange F).toAffine.Point) :

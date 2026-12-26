@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
+import TauCeti.Algebra.Group.Subgroup.EqOn
 
 /-!
 # A subgroup of index two inverted by one outside element
@@ -341,11 +342,7 @@ that of `f'`. -/
 theorem range_le_range_iff_of_eqOn_of_index_dvd_two {f f' : G →* H} {g : S →* H}
     {N : Subgroup G} (hS : ∀ T : Subgroup S, T.index ≠ 2) (hN : N.index ∣ 2)
     (hff' : Set.EqOn f f' N) : g.range ≤ f.range ↔ g.range ≤ f'.range := by
-  have hmap : N.map f = N.map f' := by
-    ext y
-    simp only [Subgroup.mem_map]
-    exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨x, hx, (hff' hx).symm.trans h⟩,
-      fun ⟨x, hx, h⟩ ↦ ⟨x, hx, (hff' hx).trans h⟩⟩
+  have hmap : N.map f = N.map f' := hff'.subgroup_map_eq
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f' N)
   · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f N)

@@ -18,17 +18,17 @@ group `SpecialLinearGroup R V` of the automorphisms of determinant one of an `R`
 its image `SpecialLinearGroup.toGeneralLinearGroup` in the general linear group.
 
 Over a field of characteristic other than `2`, the special linear group of a finite-dimensional
-vector space has no subgroup of index two (`SpecialLinearGroup.index_ne_two`), as is the case for
-the matrix group. Whether the image of a homomorphism `ρ : G →* GL(V)` contains `SL(V)` does not
-change under transport along a linear equivalence
+vector space has no subgroup of index two (`Subgroup.index_specialLinearGroup_ne_two`), as is the
+case for the matrix group. Whether the image of a homomorphism `ρ : G →* GL(V)` contains `SL(V)`
+does not change under transport along a linear equivalence
 (`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`). These are
 the two facts used to compare the images of Galois representations that differ by a quadratic
 character, read on isomorphic modules.
 
 ## Main results
 
-* `SpecialLinearGroup.index_ne_two`: absence of index-two subgroups over a field of characteristic
-  other than `2`.
+* `Subgroup.index_specialLinearGroup_ne_two`: absence of index-two subgroups over a field of
+  characteristic other than `2`.
 * `SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`: a
   homomorphism to `GL(V)` has image containing `SL(V)` exactly when its transport along a linear
   equivalence `V ≃ W` has image containing `SL(W)`.
@@ -36,16 +36,20 @@ character, read on isomorphic modules.
 
 public section
 
-namespace SpecialLinearGroup
+namespace Subgroup
 
 /-- Over a field of characteristic other than `2`, the special linear group of a
 finite-dimensional vector space has no subgroup of index `2`. This is
-`Subgroup.index_specialLinearGroup_ne_two` read through a basis. -/
-theorem index_ne_two {F V : Type*} [Field F] [NeZero (2 : F)] [AddCommGroup V] [Module F V]
-    [Module.Finite F V] (H : Subgroup (SpecialLinearGroup F V)) : H.index ≠ 2 := by
+`Subgroup.index_matrixSpecialLinearGroup_ne_two` read through a basis. -/
+theorem index_specialLinearGroup_ne_two {F V : Type*} [Field F] [NeZero (2 : F)] [AddCommGroup V]
+    [Module F V] [Module.Finite F V] (H : Subgroup (SpecialLinearGroup F V)) : H.index ≠ 2 := by
   let e := Matrix.SpecialLinearGroup.toLin_equiv (Module.finBasis F V)
   rw [← H.index_comap_of_surjective (f := e.toMonoidHom) e.surjective]
-  exact Subgroup.index_specialLinearGroup_ne_two _
+  exact index_matrixSpecialLinearGroup_ne_two _
+
+end Subgroup
+
+namespace SpecialLinearGroup
 
 variable {R V W G : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W]
   [Module R W] [Group G]

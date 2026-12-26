@@ -21,13 +21,13 @@ import TauCeti.LinearAlgebra.SpecialLinearGroup
 
 Let `E` be an elliptic curve over a field `K` of characteristic other than `2`, let `t ∈ K` with
 `d = Ψ₂Sq(t) ≠ 0`, and let `B_t = E.quadraticTwistAt t` be the quadratic twist of `E` by `d`, the
-twist `h(t) y² = h(x)` of `E : y² = h(x)`. Let `Ω` be a separably closed extension of `K` and
-`s ∈ Ω` a square root of `d`. Over `Ω` the twist becomes isomorphic to `E`
-(`WeierstrassCurve.quadraticTwistAtPointEquiv`), and on `n`-torsion this is a `ZMod n`-linear
-isomorphism `B_t[n] ≃ E[n]` (`AddEquiv.torsionByZModLinearEquiv`). A `K`-automorphism
-`σ` of `Ω` sends `s` to `±s`. The isomorphism commutes with the Galois actions when `σ s = s`, and
-anticommutes with them when `σ s = -s`: the mod `n` representation of `B_t` is that of `E` twisted
-by the quadratic character of `K(√d) / K`.
+twist `h(t) y² = h(x)` of `E : y² = h(x)`. Let `Ω` be an extension of `K` containing a square
+root `s` of `d`, for instance a separable closure of `K`. Over `Ω` the twist becomes isomorphic
+to `E` (`WeierstrassCurve.quadraticTwistAtPointEquiv`), and on `n`-torsion this is a
+`ZMod n`-linear isomorphism `B_t[n] ≃ E[n]` (`AddEquiv.torsionByZModLinearEquiv`). A
+`K`-automorphism `σ` of `Ω` sends `s` to `±s`. The isomorphism commutes with the Galois actions
+when `σ s = s`, and anticommutes with them when `σ s = -s`: the mod `n` representation of `B_t` is
+that of `E` twisted by the quadratic character of `K(√d) / K`.
 
 The main result is that, for every prime `p`, the image of the Galois action on `B_t[p]` contains
 the special linear group of `B_t[p]` exactly when the image of the Galois action on `E[p]` contains
@@ -35,9 +35,10 @@ that of `E[p]`
 (`WeierstrassCurve.range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff`).
 For `p` odd, the two actions agree, through the isomorphism, on the stabilizer of `s`, a subgroup of
 index at most two, and `SL(E[p])` has no subgroup of index two, even for `p = 3` where it is
-solvable (`SpecialLinearGroup.index_ne_two`). So its image lies in the image of the stabilizer as
-soon as it lies in the image of the whole group (`MonoidHom.range_le_map_of_index_dvd_two`). For
-`p = 2` the twist does not change the action at all, as `-P = P` on `E[2]`.
+solvable (`Subgroup.index_specialLinearGroup_ne_two`). So its image lies in the image of the
+stabilizer as soon as it lies in the image of the whole group
+(`MonoidHom.range_le_map_of_index_dvd_two`). For `p = 2` the twist does not change the action at
+all, as `-P = P` on `E[2]`.
 
 This is how the large image of `E[p]` given by Serre's open image theorem passes to every member
 `B_t` of the family of quadratic twists of `E` with a marked point of abscissa `t`.
@@ -109,7 +110,7 @@ theorem quadraticTwistAtPointEquiv_torsionGaloisRepresentation_of_apply_eq_neg
     coe_torsionGaloisRepresentation_apply, coe_torsionGaloisRepresentation_apply,
     AddEquiv.coe_torsionByZModLinearEquiv_apply, map_quadraticTwistAtPointEquiv,
     ← neg_eq_iff_eq_neg]
-  exact (quadraticTwistAtPointEquiv_neg ht hs _).symm.trans
+  exact (quadraticTwistAtPointEquiv_neg_root_apply ht hs _).symm.trans
     (DFunLike.congr_fun (quadraticTwistAtPointEquiv_congr E ht hσ.symm _ _) _)
 
 /-! ### Large image -/
@@ -162,25 +163,21 @@ private theorem comp_eq_of_two (ht : E.Ψ₂Sq.eval t ≠ 0)
       LinearEquiv.apply_symm_apply, ← neg_one_smul (ZMod 2), ZMod.neg_eq_self_mod_two, one_smul]
 
 /-- **Large mod `p` image is invariant under the twist at `t`.** Let `E` be an elliptic curve over
-a field `K` of characteristic other than `2`, `t ∈ K` with `Ψ₂Sq(t) ≠ 0`, `Ω` a separably closed
-extension of `K` and `p` a prime. The image of the Galois action of the `K`-automorphisms of `Ω`
-on the `p`-torsion of the twist `E.quadraticTwistAt t` contains its special linear group exactly
-when the image of the Galois action on the `p`-torsion of `E` contains the special linear group of
-`E[p]`. -/
-theorem range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff [IsSepClosed Ω]
-    [E.IsElliptic] (ht : E.Ψ₂Sq.eval t ≠ 0) (p : ℕ) [Fact p.Prime] :
+a field `K` of characteristic other than `2`, `t ∈ K` with `Ψ₂Sq(t) ≠ 0`, `Ω` an extension of `K`
+containing a square root `s` of `Ψ₂Sq(t)` and `p` a prime. The image of the Galois action of the
+`K`-automorphisms of `Ω` on the `p`-torsion of the twist `E.quadraticTwistAt t` contains its
+special linear group exactly when the image of the Galois action on the `p`-torsion of `E`
+contains the special linear group of `E[p]`. -/
+theorem range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff [E.IsElliptic]
+    (ht : E.Ψ₂Sq.eval t ≠ 0) (hs : s ^ 2 = algebraMap K Ω (E.Ψ₂Sq.eval t)) (p : ℕ)
+    [Fact p.Prime] :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p)
         (V := AddSubgroup.torsionBy ((E.quadraticTwistAt t)⁄Ω).toAffine.Point (p : ℤ))).range ≤
       ((E.quadraticTwistAt t).torsionGaloisRepresentation Ω p).asGroupHom.range ↔
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p)
         (V := AddSubgroup.torsionBy (E⁄Ω).toAffine.Point (p : ℤ))).range ≤
       (E.torsionGaloisRepresentation Ω p).asGroupHom.range := by
-  -- a square root `s` of `Ψ₂Sq(t)` in `Ω`; transport the left side to `E[p]` along the isomorphism
-  -- `B_t[p] ≃ E[p]` it gives
-  have : NeZero ((2 : ℕ) : Ω) := ⟨by
-    rw [Nat.cast_ofNat, ← map_ofNat (algebraMap K Ω) 2]
-    exact (_root_.map_ne_zero _).2 two_ne_zero⟩
-  obtain ⟨s, hs⟩ := IsSepClosed.exists_pow_nat_eq (algebraMap K Ω (E.Ψ₂Sq.eval t)) 2
+  -- transport the left side to `E[p]` along the isomorphism `B_t[p] ≃ E[p]` given by `s`
   rw [← SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff
     ((E.quadraticTwistAtPointEquiv t ht hs).torsionByZModLinearEquiv p)]
   rcases eq_or_ne p 2 with rfl | hp
@@ -191,7 +188,8 @@ theorem range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff [IsS
     exact fun h ↦ hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 h)⟩
   have : Finite (AddSubgroup.torsionBy (E⁄Ω).toAffine.Point (p : ℤ)) :=
     (E⁄Ω).toAffine.finite_torsionBy (Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  exact (MonoidHom.range_le_range_iff_of_eqOn_of_index_dvd_two SpecialLinearGroup.index_ne_two
+  exact (MonoidHom.range_le_range_iff_of_eqOn_of_index_dvd_two
+    Subgroup.index_specialLinearGroup_ne_two
     (TauCeti.index_stabilizer_dvd_two_of_sq_eq (F := K) hs) (eqOn_stabilizer E ht hs p)).symm
 
 end WeierstrassCurve
