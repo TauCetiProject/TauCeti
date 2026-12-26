@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Cotlar
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.HilbertSchmidt
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Holder
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Cotlar's bound for the Hilbert transform on Schatten classes
@@ -67,18 +67,10 @@ theorem SchattenClass.eLpNorm_periodicHilbertSum_two_eq {s : Finset ℤ}
     {c : ℤ → SchattenClass ℂ 2 E F} (hc : c 0 = 0) :
     eLpNorm (periodicHilbertSum (T := T) s c) 2 haarAddCircle =
       eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) 2 haarAddCircle := by
-  -- Transport to the inner product space `ℓ²(ι, F)` of columns in a Hilbert basis of `E`.
+  -- Pull back the inner product of `ℓ²(ι, F)` along the column isometry of a Hilbert basis of `E`.
   obtain ⟨_, b, -⟩ := exists_hilbertBasis ℂ E
-  let J := b.schattenColumnEquiv (F := F)
-  have hH : (fun x ↦ J (periodicHilbertSum (T := T) s c x)) =
-      periodicHilbertSum s fun n ↦ J (c n) :=
-    funext fun x ↦ by simp [periodicHilbertSum_def]
-  have hf : (fun x ↦ J (∑ n ∈ s, AddCircle.fourier n x • c n)) =
-      fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • J (c n) :=
-    funext fun x ↦ by simp
-  rw [← J.eLpNorm_comp (periodicHilbertSum s c),
-    ← J.eLpNorm_comp (fun x ↦ ∑ n ∈ s, AddCircle.fourier n x • c n), hH, hf]
-  exact TauCeti.eLpNorm_periodicHilbertSum_two_eq (by simp [hc])
+  let _ := InnerProductSpace.ofLinearIsometry (b.schattenColumnEquiv (F := F)).toLinearIsometry
+  exact TauCeti.eLpNorm_periodicHilbertSum_two_eq hc
 
 /-- One step of Cotlar's recursion on Schatten classes: a bound `cot θ` for mean-zero
 `S_p(E, E)`-valued polynomials in `Lᵖ` gives the bound `cot (θ / 2)` for mean-zero

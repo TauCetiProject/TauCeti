@@ -57,13 +57,12 @@ theorem toReal_schattenGauge_two (X : E →L[𝕜] F) :
 `∑ᵢ ‖X bᵢ‖²`, in any Hilbert basis `b` of the source. -/
 theorem sq_schattenGauge_two {ι : Type*} (X : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     schattenGauge 2 X ^ 2 = X.hilbertSchmidtEnergy b := by
-  rw [schattenGauge_two, OperatorIdealFamily.gauge_hilbertSchmidt X b, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul]
-  norm_num
+  rw [schattenGauge_two, OperatorIdealFamily.gauge_hilbertSchmidt X b]
+  simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero (X.hilbertSchmidtEnergy b)
 
 /-- The columns `i ↦ A bᵢ` of an operator of `S₂(E, F)` are square-summable. -/
-theorem SchattenClass.memℓp_two_apply {ι : Type*} (b : HilbertBasis ι 𝕜 E)
-    (A : SchattenClass 𝕜 2 E F) : Memℓp (fun i ↦ A.toContinuousLinearMap (b i)) 2 := by
+theorem SchattenClass.memℓp_two_apply {ι : Type*} (A : SchattenClass 𝕜 2 E F)
+    (b : HilbertBasis ι 𝕜 E) : Memℓp (fun i ↦ A.toContinuousLinearMap (b i)) 2 := by
   refine (A.toContinuousLinearMap.hilbertSchmidtEnergy_ne_top_iff_memℓp b).1 ?_
   rw [← sq_schattenGauge_two, ← SchattenClass.enorm_eq_schattenGauge]
   exact ENNReal.pow_ne_top eNorm_ne_top
@@ -83,7 +82,7 @@ Hilbert–Schmidt class `S₂(E, F)` corresponds to its square-summable family o
 `i ↦ A bᵢ` in `ℓ²(ι, F)`, and `‖A‖₂` is the `ℓ²` norm of the columns. The inverse sends a family
 of columns to the operator `HilbertBasis.columnOperator b` it represents. -/
 noncomputable def schattenColumnEquiv : SchattenClass 𝕜 2 E F ≃ₗᵢ[𝕜] ℓ²(ι, F) where
-  toFun A := ⟨fun i ↦ A.toContinuousLinearMap (b i), SchattenClass.memℓp_two_apply b A⟩
+  toFun A := ⟨fun i ↦ A.toContinuousLinearMap (b i), A.memℓp_two_apply b⟩
   invFun f := ⟨b.columnOperator f, by
     rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
     have h := sq_schattenGauge_two (b.columnOperator f) b
@@ -96,7 +95,7 @@ noncomputable def schattenColumnEquiv : SchattenClass 𝕜 2 E F ≃ₗᵢ[𝕜]
   right_inv f := lp.ext (funext fun i ↦ b.columnOperator_apply_self f i)
   norm_map' A := by
     rw [OperatorGauge.Carrier.norm_def, schattenOperatorGauge_apply, toReal_schattenGauge_two,
-      ← b.columnOperator_mk A.toContinuousLinearMap (SchattenClass.memℓp_two_apply b A),
+      ← b.columnOperator_mk A.toContinuousLinearMap (A.memℓp_two_apply b),
       hilbertSchmidtNorm_columnOperator]
     -- Both sides are the norm of the column family of `A`, which is `toFun A` by definition.
     rfl
