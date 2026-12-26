@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Order.Floor.Div
-import TauCeti.NumberTheory.HeckeStacks.ADLV.MonomialLattice
+import TauCeti.NumberTheory.HeckeStacks.ADLV.StratumNonempty
 
 /-!
 # Points of the superbasic affine Deligne–Lusztig locus and extended semi-modules
@@ -29,9 +29,9 @@ has an extended semi-module `(A(M), φ_M)` for `μ`
 (`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`), and by
 `TauCeti.finite_extendedSemiModule` only finitely many occur for `m` coprime to `h`.
 
-Conversely, for `m` coprime to `h` every cyclic extended semi-module occurs: some point of the locus
-has the prescribed leading indices and function `φ`. The proof takes the monomial lattice
-(`TauCeti.ADLV.monomialLattice`) of its semi-module. As the type of a semi-module can be any `μ` of
+Conversely, for `m` coprime to `h` every extended semi-module for `μ` occurs: some point of the
+locus has the prescribed leading indices and function `φ`
+(`TauCeti.ExtendedSemiModule.exists_hasHodgeType`). As the type of a semi-module can be any `μ` of
 sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component exactly when
 `∑ μ_i = m`.
 
@@ -52,9 +52,9 @@ sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component e
   the determinant-zero component.
 * `TauCeti.ADLV.sum_eq_of_mem_affineDeligneLusztigPoints`: for any `m` and `h`, a point of the
   locus of `ϖ^μ` forces `∑ μ_i = m`.
-* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_isCyclic`: for `m` coprime to `h` and
-  `v(ϖ) = 1`, every cyclic extended semi-module is the extended semi-module of a point of the
-  determinant-zero component.
+* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule`: for `m` coprime to
+  `h` and `v(ϖ) = 1`, every extended semi-module for `μ` is the extended semi-module of a point of
+  the determinant-zero component.
 * `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_iff_sum_eq`: for `m` coprime to `h` and
   `v(ϖ) = 1`, the locus of `ϖ^μ` meets the determinant-zero component exactly when `∑ μ_i = m`.
 
@@ -222,12 +222,12 @@ theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
     hM.extendedSemiModule_φ hσ hσs hϖ hA⟩, fun E hE => ExtendedSemiModule.ext
       (hE.2.trans (hM.extendedSemiModule_φ hσ hσs hϖ hA).symm)⟩
 
-/-- **Every cyclic stratum has a point** ([Vie06, §4]). Let `σ` preserve `v`, let `v(ϖ) = 1` and
-let `m` be coprime to `h`. For a cyclic extended semi-module `E` for `μ`, the locus of the
-superbasic element `b` and `ϖ^μ` has a point `g` in the determinant-zero component such that the
-lattice `g O^h` has set of leading indices `E.A` and function `φ` equal to `E.φ`. -/
-theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c) = v c)
-    (hϖ : v ϖ = 1) (hmh : m.Coprime h) {E : ExtendedSemiModule m h μ} (hE : E.IsCyclic) :
+/-- **Every stratum has a point** ([Vie06, Theorem 4.3]). Let `σ` preserve `v`, let `v(ϖ) = 1` and
+let `m` be coprime to `h`. For every extended semi-module `E` for `μ`, the locus of the superbasic
+element `b` and `ϖ^μ` has a point `g` in the determinant-zero component such that the lattice
+`g O^h` has set of leading indices `E.A` and function `φ` equal to `E.φ`. -/
+theorem exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : v ϖ = 1) (hmh : m.Coprime h) (E : ExtendedSemiModule m h μ) :
     ∃ g : GL (Fin h) K, v (g : Matrix (Fin h) (Fin h) K).det = 0 ∧
       (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
         (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
@@ -236,36 +236,23 @@ theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c)
       leadingIndices v ((GeneralLinearGroup.coefficientLattice g : Submodule
         (AddValuation.toValuation v).integer (Fin h → K)) : Set (Fin h → K)) = E.A ∧
       frobeniusDivisibility v m σ (ϖ : K) (GeneralLinearGroup.coefficientLattice g) = E.φ := by
-  have hA := E.isNormalizedSemiModule
-  have hL := leadingIndices_monomialLattice (v := v) (h := h) hϖ hA.add_h_mem
-  -- The monomial lattice of `E.A` has Hodge type `μ`.
-  obtain ⟨e, he⟩ := hE.exists_perm_comp_eq_semiModuleType hmh
-  have hM₀ := hasHodgeType_monomialLattice hσ (AddValuation.ne_zero_of_map_eq_one hϖ)
-    (zero_le_one.trans_eq hϖ.symm) hA.nonempty hA.bddBelow hA.add_m_mem hmh
-  have hM := hM₀.comp_perm e.symm
-  rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at hM
+  obtain ⟨M, hM, hL, hφ⟩ := E.exists_hasHodgeType hσ hϖ hmh
   obtain ⟨u, -, hu, -⟩ := hasHodgeType_iff.mp hM
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective u
-  have hP : GeneralLinearGroup.coefficientLattice P = monomialLattice v h (ϖ : K) E.A :=
+  obtain rfl : GeneralLinearGroup.coefficientLattice P = M :=
     (GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice P).symm.trans hu
-  refine ⟨P, ?_, ?_, by rw [hP, hL], funext fun a => ?_⟩
-  · -- The leading indices form a normalized semi-module, so `v(det P) = 0`.
-    have hof := GeneralLinearGroup.det_of_smul_basisFun P
-    rw [← hof]
-    refine (isNormalizedSemiModule_leadingIndices_span_iff (m := m) hσ hϖ ?_ fun x hx => ?_).mp ?_
-    · rw [hof]
-      exact isUnit_iff_ne_zero.mp (Matrix.isUnits_det_units P)
-    · rw [hu] at hx ⊢
-      exact hM₀.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hx
-    · rw [hu, hL]
-      exact hA
-  · rw [← hP] at hM
-    exact HasHodgeType.mk_mem_affineDeligneLusztigPoints
-      (by rwa [mulVecSemilinear_superbasicElement])
-  · rw [hP]
-    by_cases ha : a ∈ E.A
-    · rw [frobeniusDivisibility_monomialLattice hσ hϖ ha, E.isCyclic_iff.mp hE a ha]
-    · rw [frobeniusDivisibility_of_notMem (by rwa [hL]), (E.φ_eq_bot_iff a).mpr ha]
+  refine ⟨P, ?_, HasHodgeType.mk_mem_affineDeligneLusztigPoints
+    (by rwa [mulVecSemilinear_superbasicElement]), hL, hφ⟩
+  -- The leading indices form a normalized semi-module, so `v(det P) = 0`.
+  have hof := GeneralLinearGroup.det_of_smul_basisFun P
+  rw [← hof]
+  refine (isNormalizedSemiModule_leadingIndices_span_iff (m := m) hσ hϖ ?_ fun x hx => ?_).mp ?_
+  · rw [hof]
+    exact isUnit_iff_ne_zero.mp (Matrix.isUnits_det_units P)
+  · rw [hu] at hx ⊢
+    exact hM.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hx
+  · rw [hu, hL]
+    exact E.isNormalizedSemiModule
 
 /-- Let `σ` preserve `v` and let `v(ϖ) ≠ 0`. If the locus of the superbasic element of slope `m / h`
 and `ϖ^μ` has a point, then `∑ μ_i = m`. -/
@@ -299,8 +286,8 @@ theorem exists_mem_affineDeligneLusztigPoints_iff_sum_eq (hσ : ∀ c, v (σ c) 
   -- Realize a semi-module of type `μ` sorted.
   obtain ⟨A, hA, hAμ⟩ := exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone hmh
     (Tuple.monotone_sort μ) ((Equiv.sum_comp (Tuple.sort μ) μ).trans hsum)
-  obtain ⟨g, hdet, hg, -⟩ := exists_mem_affineDeligneLusztigPoints_of_isCyclic hσ hϖ hmh
-    (ExtendedSemiModule.isCyclic_cyclic hA hh hmh ⟨Tuple.sort μ, hAμ.symm⟩)
+  obtain ⟨g, hdet, hg, -⟩ := exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule hσ hϖ hmh
+    (ExtendedSemiModule.cyclic hA hh hmh ⟨Tuple.sort μ, hAμ.symm⟩)
   exact ⟨g, hdet, hg⟩
 
 end TauCeti.ADLV
