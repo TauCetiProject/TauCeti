@@ -37,11 +37,11 @@ instance on a disc with a nondegenerate segment removed, such as a slit disc
 
 ## The argument
 
-Identify `E` with `ℂ`. Let `p ∈ closure K` and let `k ∈ K` be another point. Continue `K` by the
-half-open segment from `k` to a point `q` beyond `K`, far from `p`, so that `C = K ∪ [k, q)` is a
-bounded preconnected set with `q ∈ closure C \ C`. The Borsuk map `f z = (z - p) / (z - q)` then
-has a continuous logarithm `L` on the complement of `closure C`
-(`TauCeti.hasContinuousLogOn_sub_div_sub_compl_closure`), which is holomorphic there
+Identify `E` with `ℂ`. Let `p ∈ closure K` and let `k ∈ K` be another point. Continue `closure K`
+by the segment from `k` to a point `q` beyond `K`, far from `p`, so that
+`C = closure K ∪ [k, q]` is closed and preconnected. The Borsuk map `f z = (z - p) / (z - q)` then
+has a continuous logarithm `L` on the complement of `C`
+(`TauCeti.hasContinuousLogOn_sub_div_sub_compl`), which is holomorphic there
 (`TauCeti.differentiableAt_of_continuousOn_exp_comp`). On the disc `ball p ρ`, `ρ = ‖k - p‖ / 2`,
 the segment is absent and `‖f‖ < 1`, so `Re L = log ‖f‖ < 0`, and
 
@@ -74,45 +74,6 @@ namespace TauCeti
 
 open InnerProductSpace Metric Set Filter Topology
 
-/-- **A logarithm off a continuum continued by a segment.** Let `K ⊆ ℂ` be bounded and
-preconnected, `p ∈ closure K`, `k ∈ K`, and `q ∉ closure K`. Then `z ↦ (z - p) / (z - q)` has a
-continuous logarithm off `closure K ∪ [k, q]`: the set `K ∪ [k, q)` is preconnected and
-accumulates at `q` without containing it. -/
-private lemma hasContinuousLogOn_compl_union_segment {K : Set ℂ} (hK : IsPreconnected K)
-    (hKb : Bornology.IsBounded K) {p k q : ℂ} (hp : p ∈ closure K) (hk : k ∈ K)
-    (hqK : q ∉ closure K) :
-    HasContinuousLogOn (fun z ↦ (z - p) / (z - q)) (closure K ∪ segment ℝ k q)ᶜ := by
-  set S := (fun θ : ℝ ↦ k + θ • (q - k)) '' Ico 0 1
-  have hSc : Continuous fun θ : ℝ ↦ k + θ • (q - k) := by fun_prop
-  have hC : IsPreconnected (K ∪ S) := hK.union k hk ⟨0, ⟨le_rfl, zero_lt_one⟩, by simp⟩
-    (isPreconnected_Ico.image _ hSc.continuousOn)
-  have hCb : Bornology.IsBounded (K ∪ S) := hKb.union <|
-    ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).image hSc).isBounded.subset
-      (image_mono Ico_subset_Icc_self)
-  have hqC : q ∈ closure (K ∪ S) := by
-    refine closure_mono subset_union_right ?_
-    have := hSc.continuousWithinAt.mem_closure_image (s := Ico 0 1) (x := 1)
-      (by rw [closure_Ico zero_ne_one]; exact right_mem_Icc.2 zero_le_one)
-    simpa only [one_smul, add_sub_cancel] using this
-  have hqC' : q ∉ K ∪ S := by
-    rintro (h | ⟨θ, hθ, hθq⟩)
-    · exact hqK (subset_closure h)
-    · -- `k + θ (q - k) = q` with `θ < 1` forces `q = k ∈ K`.
-      have : (1 - θ) • (q - k) = 0 := by
-        have h0 : (1 - θ) • (q - k) = q - (k + θ • (q - k)) := by module
-        rw [h0, show k + θ • (q - k) = q from hθq, sub_self]
-      rw [smul_eq_zero, sub_eq_zero, sub_eq_zero] at this
-      rcases this with h | h
-      · exact absurd h.symm hθ.2.ne
-      · exact hqK (h ▸ subset_closure hk)
-  have hpq : p ≠ q := fun h ↦ hqK (h ▸ hp)
-  refine (hasContinuousLogOn_sub_div_sub_compl_closure hC hCb hqC hqC'
-    (closure_mono subset_union_left hp) hpq).mono (compl_subset_compl.2 ?_)
-  rw [closure_union]
-  refine union_subset_union_right _ ((isCompact_segment ℝ k q).isClosed.closure_subset_iff.2 ?_)
-  rw [segment_eq_image']
-  exact image_mono Ico_subset_Icc_self
-
 /-- **The far point.** Let `K ⊆ ℂ` be bounded and preconnected, `p ∈ closure K`, and `k ∈ K`
 another point; put `ρ = ‖k - p‖ / 2`. There is a point `q` with `3 ρ ≤ ‖q - p‖` and an open set
 containing `(closure K)ᶜ ∩ ball p ρ` but not `q`, on which `z ↦ (z - p) / (z - q)` has a continuous
@@ -140,14 +101,14 @@ private lemma exists_hasContinuousLogOn_sub_div_sub {K : Set ℂ} (hK : IsPrecon
     simp only [one_smul, add_sub_cancel, one_mul] at this
     rw [this, add_mul, one_mul, div_mul_cancel₀ _ hd.ne']
     ring
-  have hqK : q ∉ closure K := fun h ↦ by
-    have := mem_closedBall.1 (isClosed_closedBall.closure_subset_iff.2 hB h)
-    rw [dist_eq_norm, hqp] at this
-    linarith
   refine ⟨q, by rw [hqp]; linarith, _,
     (isClosed_closure.union (isCompact_segment ℝ k q).isClosed).isOpen_compl,
     fun h ↦ h (Or.inr (right_mem_segment ℝ k q)), ?_,
-    hasContinuousLogOn_compl_union_segment hK hKb hp hk hqK⟩
+    hasContinuousLogOn_sub_div_sub_compl
+      (isClosed_closure.union (isCompact_segment ℝ k q).isClosed)
+      (hK.closure.union k (subset_closure hk) (left_mem_segment ℝ k q)
+        (convex_segment k q).isPreconnected)
+      (Or.inl hp) (Or.inr (right_mem_segment ℝ k q))⟩
   -- The segment `[k, q]` stays at distance at least `d` from `p`.
   rintro z ⟨hzK, hzρ⟩ (h | h)
   · exact hzK h
