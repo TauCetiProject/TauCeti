@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Projectivization.Desargues
+import TauCeti.LinearAlgebra.LinearIndependent.Triple
 import Mathlib.Algebra.Field.Rat
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -55,14 +56,10 @@ private theorem not_isCollinear_mk_of_forall {u v w : Fin 3 → K} (hu : u ≠ 0
     (hw : w ≠ 0)
     (h : ∀ a b c : K, a * u 0 + b * v 0 + c * w 0 = 0 → a * u 1 + b * v 1 + c * w 1 = 0 →
       a * u 2 + b * v 2 + c * w 2 = 0 → a = 0 ∧ b = 0 ∧ c = 0) :
-    ¬ IsCollinear {mk K u hu, mk K v hv, mk K w hw} := by
-  rw [← linearIndependent_iff_not_isCollinear_mk, Fintype.linearIndependent_iff]
-  intro g hg
-  have hg' (i : Fin 3) := congrFun hg i
-  simp only [Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hg'
-  obtain ⟨h₀, h₁, h₂⟩ := h (g 0) (g 1) (g 2) (hg' 0) (hg' 1) (hg' 2)
-  intro i
-  fin_cases i <;> assumption
+    ¬ IsCollinear {mk K u hu, mk K v hv, mk K w hw} :=
+  (linearIndependent_iff_not_isCollinear_mk hu hv hw).1 <| LinearIndependent.triple_iff.2
+    fun a b c habc => h a b c (by simpa using congrFun habc 0) (by simpa using congrFun habc 1)
+      (by simpa using congrFun habc 2)
 
 variable (K) in
 /-- The point `[1:0:0]`. -/
