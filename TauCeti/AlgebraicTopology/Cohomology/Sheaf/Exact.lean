@@ -26,9 +26,8 @@ On a locally contractible space, the sheafified singular cochain complex is exac
 degrees. Sheafification commutes with homology, and a nullhomotopic neighborhood inclusion
 annihilates positive-degree cohomology classes.
 
-On a locally path-connected space, `quasiIsoAt_zero_constantToSingularCochainSheafComplex` shows
-that `TopCat.constantToSingularCochainSheafComplex` induces an isomorphism on degree-zero
-cohomology.
+The constant-sheaf augmentation is a quasi-isomorphism on a locally contractible space. Its
+degree-zero comparison only requires local path-connectedness.
 
 Adapted from Paul-Lez/HodgeConjecture at commit 2ead713179628a3c738197d5996f51c8a9c886ac,
 `HodgeConjecture/Lemmas/AlgebraicGeometry/Cohomology/SingularComparison.lean` and
@@ -39,7 +38,7 @@ The degree-zero comparison is adapted from
 
 public section
 
-open CategoryTheory Limits Opposite TopologicalSpace
+open CategoryTheory Filter Limits Opposite Set TopologicalSpace
 
 universe u v
 
@@ -93,6 +92,16 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
   change (0 : ((K.sc n).homology.obj (op U)) ⟶
     ((K.sc n).homology.obj (op V'))).hom s = 0
   rw [ModuleCat.hom_zero, LinearMap.zero_apply]
+
+/-- The constant-sheaf augmentation is a quasi-isomorphism in each positive degree on a locally
+contractible space. -/
+theorem constantToSingularCochainSheafComplex_quasiIsoAt_succ_of_locallyContractible
+    (hX : LocallyContractibleSpace X) (n : ℕ) :
+    QuasiIsoAt (X.constantToSingularCochainSheafComplex R k M) (n + 1) := by
+  exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2 <|
+    (HomologicalComplex.exactAt_iff_isZero_homology _ _).2
+      (isZero_singularCochainSheafComplex_homology_of_locallyContractible
+        X R k M hX (Nat.succ_ne_zero n))
 
 end TopCat
 
@@ -210,6 +219,38 @@ theorem quasiIsoAt_zero_constantToSingularCochainSheafComplex
   · simpa only [augmentedSingularZeroCochains] using
       augmentedSingularZeroCochains_sheaf_exact X R k M
   · exact singularCochainPresheafAugmentation_sheaf_mono X R k M
+
+/-- A nullhomotopic neighborhood inclusion puts that neighborhood in the path component of its
+center in the larger open set. -/
+private theorem locallyPathConnectedSpace_of_locallyContractible {Y : Type*} [TopologicalSpace Y]
+    (hY : LocallyContractibleSpace Y) : LocallyPathConnectedSpace Y := by
+  apply locallyPathConnectedSpace_iff_pathComponentIn_mem_nhds.mpr
+  intro x U hU hxU
+  obtain ⟨V, hVU, hV, z, ⟨H⟩⟩ := hY x U (hU.mem_nhds hxU)
+  refine mem_of_superset hV ?_
+  intro y hy
+  have hxV : x ∈ V := mem_of_mem_nhds hV
+  apply (joinedIn_iff_joined (hVU hxV) (hVU hy)).2
+  exact ⟨(H.evalAt ⟨x, hxV⟩).trans (H.evalAt ⟨y, hy⟩).symm⟩
+
+end TopCat
+
+namespace TopCat
+
+variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Abelian C]
+  (X : TopCat.{u}) (R : C) (k : Type u) [Ring k] [Linear k C] (M : C)
+
+/-- On a locally contractible space the constant-sheaf augmentation of singular cochains is a
+quasi-isomorphism. -/
+theorem constantToSingularCochainSheafComplex_quasiIso_of_locallyContractible
+    (hX : LocallyContractibleSpace X) :
+    QuasiIso (X.constantToSingularCochainSheafComplex R k M) := by
+  let : LocallyPathConnectedSpace X := locallyPathConnectedSpace_of_locallyContractible hX
+  refine ⟨fun n ↦ ?_⟩
+  cases n with
+  | zero => exact X.quasiIsoAt_zero_constantToSingularCochainSheafComplex R k M
+  | succ n =>
+    exact X.constantToSingularCochainSheafComplex_quasiIsoAt_succ_of_locallyContractible R k M hX n
 
 end TopCat
 
