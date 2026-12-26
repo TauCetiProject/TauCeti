@@ -179,11 +179,15 @@ over the words `w = ((i₁, j₁), …, (iₙ, jₙ))`, with `|t_w| ≤ ∏ₖ �
 norm of `x` at the moment `2n` is at most that of the scalar tuple `(‖xᵢ‖)`. Both sides may be
 infinite. -/
 theorem SymmetricLaw.lawNorm_le_lawNorm_norm_of_forall_eq_sum (hν : SymmetricLaw 𝕜 id ν) {n : ℕ}
-    (hn : n ≠ 0) {x : ι → E} {t : (Fin n → ι × ι) → 𝕜}
+    {x : ι → E} {t : (Fin n → ι × ι) → 𝕜}
     (hx : ∀ z : ι → 𝕜, ((‖∑ i, z i • x i‖ ^ (2 * n) : ℝ) : 𝕜) =
       ∑ w, (∏ k, conj (z (w k).1) * z (w k).2) * t w)
     (ht : ∀ w, ‖t w‖ ≤ ∏ k, ‖x (w k).1‖ * ‖x (w k).2‖) :
     ν.lawNorm (2 * n : ℕ) x ≤ ν.lawNorm (2 * n : ℕ) fun i ↦ (‖x i‖ : 𝕜) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [mul_zero, Nat.cast_zero, Measure.lawNorm_def,
+      eLpNorm_exponent_zero (Continuous.aestronglyMeasurable (by fun_prop))]
+    exact zero_le
   have hp0 : ((2 * n : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (by simpa)
   by_cases hνn : MemLp id (2 * n : ℕ) ν
   · have hle := hν.integral_norm_pow_le hνn hx ht

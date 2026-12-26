@@ -50,16 +50,6 @@ namespace MeasureTheory.Measure
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [Fintype ι] {μ ν : Measure 𝕜} {s : ℝ≥0∞}
 
-/-- For a symmetric law `ν`, multiplying the coordinates by scalars of modulus one preserves the
-product law of independent coefficients with law `ν`. -/
-theorem _root_.TauCeti.SymmetricLaw.measurePreserving_smul_pi [SigmaFinite ν]
-    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
-    MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
-      (Measure.pi fun _ : ι ↦ ν) :=
-  measurePreserving_pi _ _ (f := fun i z ↦ a i • z) fun i ↦
-    ⟨measurable_const_smul (a i), by
-      simpa using ((TauCeti.symmetricLaw_iff.mp hν) (a i) (ha i)).map_eq⟩
-
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]

@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Power
 
 /-!
 # Ideal property and invariances of the extended Schatten gauge
@@ -318,7 +318,7 @@ theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_com
     intro n
     have hn : (X.singularValue n : ℝ≥0∞) ^ 2 ≤
         ((X† ∘L X).singularValue n : ℝ≥0∞) := by
-      exact_mod_cast X.sq_singularValue_le_singularValue_adjoint_comp_self n
+      exact_mod_cast (X.singularValue_adjoint_comp_self n).ge
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.rpow_mul,
       ENNReal.rpow_two] using ENNReal.rpow_le_rpow hn hpR.le
   exact (pow_le_pow_left₀ (by positivity) (schattenGauge_le_of_le (2 * p) hpq X) 2).trans hsq

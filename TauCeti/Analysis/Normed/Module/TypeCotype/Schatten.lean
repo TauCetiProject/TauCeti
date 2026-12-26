@@ -25,8 +25,10 @@ for `x₁, …, x_m ∈ S_p`,
   `𝔼 ‖∑ᵢ zᵢ xᵢ‖_p^p ≤ 𝔼 |∑ᵢ zᵢ ‖xᵢ‖_p|^p`.
 
 Thus at the random moment `p` every type constant of `S_p` is at most the constant of the scalar
-field, with equality unless `S_p = 0`. In particular the type two constant of `S_p` is at most every
-admissible multiplier in the comparison of the `p`-th with the second moments of scalar sums.
+field, with equality unless `S_p = 0`. If `K` compares the `p`-th and second moment norms of scalar
+sums, the type two constant of `S_p` at moment `p` is at most `K ‖ν‖₂`, where `‖ν‖₂` is the second
+moment norm of a coefficient. This reduces to `K` when `‖ν‖₂ = 1`, as for random signs, uniform
+phases and standard Gaussians normalized to have second moment one.
 
 The proof writes `‖x‖_p^p` as the trace of `(x† x)ⁿ` and multiplies out. Each word in the
 coefficients has nonnegative expectation, and Hölder's inequality bounds the trace of the matching
@@ -38,6 +40,8 @@ expansion for the scalar sum `∑ᵢ zᵢ ‖xᵢ‖_p`. No approximation by ope
 * `TauCeti.SchattenClass.lawNorm_le_lawNorm_norm`: the comparison of moments above.
 * `TauCeti.SchattenClass.typeAt_eq_typeAt`, `TauCeti.SchattenClass.tau_eq_tau`: the type constants
   of a nonzero `S_p` at the moment `p` are those of the scalar field.
+* `TauCeti.SchattenClass.tau_two_le_of_momentBound` bounds the type two constant at moment `p`
+  by `K ‖ν‖₂` for any symmetric coefficient law `ν`.
 * `TauCeti.SchattenClass.tau_two_two_le_of_isUnitLaw`: for random signs or phases, the type two
   constant of `S_p` is at most every admissible multiplier in the scalar comparison of the moments
   `p` and `2`.
@@ -68,9 +72,6 @@ common symmetric law, is at most that of the scalar sum `∑ᵢ zᵢ ‖xᵢ‖`
 theorem lawNorm_le_lawNorm_norm (hν : SymmetricLaw 𝕜 id ν) (hp : p = (2 * n : ℕ)) {ι : Type*}
     [Fintype ι] (x : ι → SchattenClass 𝕜 p H G) :
     ν.lawNorm p x ≤ ν.lawNorm p fun i ↦ (‖x i‖ : 𝕜) := by
-  have hn : n ≠ 0 := by
-    rintro rfl
-    exact absurd (Fact.out : 1 ≤ p) (by simp [hp])
   have hnorm (y : SchattenClass 𝕜 p H G) :
       ‖y‖ = (schattenGauge p y.toContinuousLinearMap).toReal := by
     rw [OperatorGauge.Carrier.norm_def, schattenOperatorGauge_apply]
@@ -79,18 +80,18 @@ theorem lawNorm_le_lawNorm_norm (hν : SymmetricLaw 𝕜 id ν) (hp : p = (2 * n
   have hsum (z : ι → 𝕜) : (∑ i, z i • x i).toContinuousLinearMap =
       ∑ i, z i • (x i).toContinuousLinearMap := by
     simp only [← OperatorGauge.Carrier.toContinuousLinearMapL_apply, map_sum, map_smul]
-  have key := hν.lawNorm_le_lawNorm_norm_of_forall_eq_sum hn (x := x)
+  have key := hν.lawNorm_le_lawNorm_norm_of_forall_eq_sum (n := n) (x := x)
     (t := fun w ↦ (List.ofFn fun k ↦ (x (w k).1).toContinuousLinearMap† ∘L
       (x (w k).2).toContinuousLinearMap).prod.trace)
     (fun z ↦ by
-      rw [hnorm, ← ContinuousLinearMap.trace_adjoint_comp_self_pow hn hp, hsum,
-        trace_adjoint_comp_self_sum_smul_pow hn hp z hfin])
+      rw [hnorm, ← ContinuousLinearMap.trace_adjoint_comp_self_pow hp, hsum,
+        trace_adjoint_comp_self_sum_smul_pow hp z hfin])
     fun w ↦ by
       rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm,
         ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ by positivity]
       simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, enorm_eq_schattenGauge]
       exact (ContinuousLinearMap.enorm_trace_le _).trans
-        (nuclearENorm_prod_ofFn_adjoint_comp_le hn hp _ _)
+        (nuclearENorm_prod_ofFn_adjoint_comp_le hp _ _)
   rwa [← hp] at key
 
 /-- At an even exponent `p`, the fixed-length type constants of the Schatten class `S_p` at the
@@ -126,17 +127,19 @@ theorem tau_eq_tau [Nontrivial (SchattenClass 𝕜 p H G)] (hν : SymmetricLaw �
     tau (SchattenClass 𝕜 p H G) ν r p = tau 𝕜 ν r p := by
   simp only [tau_def, typeAt_eq_typeAt hν hp]
 
-/-- Let `p` be an even exponent and let `ν` be a symmetric law with a finite second moment. If `K`
+/-- Let `p` be an even exponent and let `ν` be a symmetric law. If `K`
 is an admissible multiplier in the comparison of the `p`-th with the second moments of the scalar
 sums `∑ᵢ zᵢ aᵢ`, then the type two constant of the Schatten class `S_p` at the random moment `p` is
 at most `K ‖ν‖₂`. -/
-theorem tau_two_le_of_momentBound (hν : SymmetricLaw 𝕜 id ν) (hν₂ : MemLp id 2 ν)
+theorem tau_two_le_of_momentBound (hν : SymmetricLaw 𝕜 id ν)
     (hp : p = (2 * n : ℕ)) (hK : MomentBound ν 𝕜 p 2 K) :
     tau (SchattenClass 𝕜 p H G) ν 2 p ≤ K * eLpNorm id 2 ν := by
+  refine (tau_le_tau hν hp).trans ((tau_le_mul_of_momentBound hK).trans (mul_le_mul' le_rfl ?_))
+  rcases eq_or_ne (eLpNorm id 2 ν) ∞ with h | h
+  · exact h ▸ le_top
   have := hν.isNegInvariant
-  have h0 : ∫ z, z ∂ν = 0 := integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
-  exact (tau_le_tau hν hp).trans ((tau_le_mul_of_momentBound hK).trans
-    (mul_le_mul' le_rfl (tau_two_two_le hν₂ h0)))
+  exact tau_two_two_le ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h.lt_top)
+    (integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl))
 
 /-- **Type two of Schatten classes at even exponents.** Let `p = 2n ≥ 2` and let `ν` be the law of
 a random sign or of a uniform phase. The type two constant of the Schatten class `S_p`, with second
@@ -150,6 +153,6 @@ theorem tau_two_two_le_of_isUnitLaw (hν : ν.IsUnitLaw) (hp : p = (2 * n : ℕ)
     norm_cast at h1 ⊢
     lia
   simpa [hν.eLpNorm_id two_ne_zero] using
-    (tau_mono_moment h2).trans (tau_two_le_of_momentBound hν.symmetricLaw (hν.memLp_id 2) hp hK)
+    (tau_mono_moment h2).trans (tau_two_le_of_momentBound hν.symmetricLaw hp hK)
 
 end TauCeti.SchattenClass
