@@ -55,6 +55,9 @@ optimal stopping, where the filtration may carry more information than the proce
   `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
   `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
   `m` multiply, and so do events of `X` at distinct times.
+* `ProbabilityTheory.iIndepFun.indep_comap_natural_of_lt_of_lt`: for independent
+  `f 0, …, f (n - 1)`, each `f j`, `j < n`, is independent of the natural filtration at every
+  earlier time, which supplies the hypothesis of the two previous results for that filtration.
 -/
 
 public section
@@ -402,3 +405,26 @@ theorem measure_biInter_preimage_eq_prod [IsProbabilityMeasure μ] (hX : Adapted
     fun j hj ↦ hB j (Finset.mem_of_mem_erase hj)
 
 end MeasureTheory.Adapted
+
+namespace ProbabilityTheory
+
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [TopologicalSpace E]
+  [TopologicalSpace.MetrizableSpace E] [MeasurableSpace E] [BorelSpace E] {f : ℕ → Ω → E}
+  {n i j : ℕ}
+
+/-- If `f 0, …, f (n - 1)` are independent, then each `f j`, `j < n`, is independent of the
+natural filtration of `f` at every earlier time `i`. This is
+`ProbabilityTheory.iIndepFun.indep_comap_natural_of_lt` for a family that is only known to be
+independent up to time `n`, which supplies the hypothesis of
+`MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` for the natural filtration. -/
+theorem iIndepFun.indep_comap_natural_of_lt_of_lt (hf : ∀ k, StronglyMeasurable (f k))
+    (hfi : iIndepFun (fun k : Fin n ↦ f k) μ) (hij : i < j) (hj : j < n) :
+    Indep (MeasurableSpace.comap (f j) inferInstance) (Filtration.natural f hf i) μ := by
+  have h := indep_iSup_of_disjoint (fun k : Fin n ↦ (hf k).measurable.comap_le) hfi
+    (S := {⟨j, hj⟩}) (T := {k : Fin n | (k : ℕ) ≤ i})
+    (Set.disjoint_singleton_left.2 fun hk ↦ Nat.not_le.2 hij hk)
+  rw [iSup_singleton] at h
+  refine indep_of_indep_of_le_right h (iSup₂_le fun k hk ↦ ?_)
+  exact le_iSup₂_of_le (⟨k, hk.trans_lt (hij.trans hj)⟩ : Fin n) hk le_rfl
+
+end ProbabilityTheory
