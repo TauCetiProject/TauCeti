@@ -111,11 +111,15 @@ theorem includeA_smul (a : A) (m : M) : SmashProduct.includeA (μ := μ) a • m
 theorem includeH_smul (h : H) (m : M) : SmashProduct.includeH (μ := μ) h • m = h • m := by
   simp [SmashProduct.includeH_eq_pure]
 
+/-- A smash-product module whose `A`-action is compatible with `R` is compatible with `R` over
+`A # H`, since `R` acts on `A # H` through `A`. -/
+instance isScalarTower [Module R M] [IsScalarTower R A M] : IsScalarTower R (SmashProduct μ) M :=
+  IsScalarTower.of_algebraMap_smul fun r m => by
+    rw [← AlgHom.commutes (SmashProduct.includeA (μ := μ)) r, includeA_smul, algebraMap_smul]
+
 /-- An `R`-compatible `IsSmashModule` satisfies `IsCompatibleAction`. -/
 instance toIsCompatibleAction [Module R M] [IsScalarTower R A M] [IsScalarTower R H M] :
     μ.IsCompatibleAction M := by
-  let _ : IsScalarTower R (SmashProduct μ) M := IsScalarTower.of_algebraMap_smul fun r m => by
-    rw [← AlgHom.commutes (SmashProduct.includeA (μ := μ)) r, includeA_smul, algebraMap_smul]
   have hc := SmashProduct.smashCompatible_includeA_includeH.comp
     (Algebra.lsmul R (A := SmashProduct μ) R M)
   have hA : (Algebra.lsmul R (A := SmashProduct μ) R M).comp SmashProduct.includeA =
@@ -413,8 +417,7 @@ theorem mkLinearMap_apply (f : M →ₗ[A] N)
 variable (R μ M N) in
 /-- `R`-linear equivalence between `A # H`-linear maps `M →ₗ[SmashProduct μ] N` and
 `H`-equivariant `A`-linear maps `M →ₗ[A] N`. -/
-noncomputable def linearMapEquiv [Module R N] [IsScalarTower R A N] [SMulCommClass R H N]
-    [IsScalarTower R (SmashProduct μ) N] :
+noncomputable def linearMapEquiv [Module R N] [IsScalarTower R A N] [SMulCommClass R H N] :
     (M →ₗ[SmashProduct μ] N) ≃ₗ[R] equivariantLinearMaps R H A M N where
   toFun f := ⟨f.restrictScalars A, (mem_equivariantLinearMaps _).2 f.map_smul_of_tower⟩
   invFun f := mkLinearMap f.val ((mem_equivariantLinearMaps _).1 f.property)
@@ -425,13 +428,13 @@ noncomputable def linearMapEquiv [Module R N] [IsScalarTower R A N] [SMulCommCla
 
 @[simp]
 theorem linearMapEquiv_apply_coe [Module R N] [IsScalarTower R A N] [SMulCommClass R H N]
-    [IsScalarTower R (SmashProduct μ) N] (f : M →ₗ[SmashProduct μ] N) (m : M) :
+    (f : M →ₗ[SmashProduct μ] N) (m : M) :
     ((linearMapEquiv R μ M N f : M →ₗ[A] N) m) = f m :=
   (rfl)
 
 @[simp]
 theorem linearMapEquiv_symm_apply [Module R N] [IsScalarTower R A N] [SMulCommClass R H N]
-    [IsScalarTower R (SmashProduct μ) N] (f : equivariantLinearMaps R H A M N) (m : M) :
+    (f : equivariantLinearMaps R H A M N) (m : M) :
     (linearMapEquiv R μ M N).symm f m = (f : M →ₗ[A] N) m :=
   (rfl)
 

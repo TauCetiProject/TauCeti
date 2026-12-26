@@ -32,6 +32,7 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.det_submatrix_outLaplacian`: the directed matrix-tree theorem (Tutte), for the
   principal minors of the out-degree Laplacian.
 * `TauCeti.adjugate_outLaplacian`: the adjugate form, `adj L i j = arborescenceSum w j`.
+* `TauCeti.trace_adjugate_outLaplacian`: the trace of `adj L` is `∑ r, arborescenceSum w r`.
 * `TauCeti.det_outLaplacian_add_const`: adding the constant `c` to every entry of the Laplacian
   gives the determinant `c * card V * ∑ r, arborescenceSum w r`, a single determinant recording
   the sum of the arborescence sums over all roots.
@@ -221,6 +222,12 @@ theorem adjugate_outLaplacian (w : V → V → R) (i j : V) :
     (outLaplacian w).adjugate i j = arborescenceSum w j := by
   rw [adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero _ (fun k _ ↦ sum_outLaplacian_apply w k),
     adjugate_apply_self_eq_det_submatrix, det_submatrix_outLaplacian]
+
+/-- The trace of the adjugate of the out-degree Laplacian is the sum of the arborescence sums over
+all roots. -/
+theorem trace_adjugate_outLaplacian (w : V → V → R) :
+    (outLaplacian w).adjugate.trace = ∑ r, arborescenceSum w r := by
+  simp [trace, adjugate_outLaplacian]
 
 /-- Adding the constant `c` to every entry of the out-degree Laplacian on a nonempty vertex type
 gives a matrix whose determinant is `c` times the number of vertices times the sum of the

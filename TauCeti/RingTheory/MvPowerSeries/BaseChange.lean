@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Finite free base change of multivariate power series
@@ -40,16 +45,25 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
   `S ⊗[R] R⟦σ⟧ →ₐ[S] S⟦σ⟧`.
 * `MvPowerSeries.baseChangeEquiv σ R S`: the `S`-algebra isomorphism `S ⊗[R] R⟦σ⟧ ≃ₐ[S] S⟦σ⟧`
   when `S` is finite and free over `R`.
+* `MvPowerSeries.baseChangeRightEquiv σ R S` and `PowerSeries.baseChangeRightEquiv R S`: the
+  `R⟦σ⟧`- and `R⟦X⟧`-algebra isomorphisms `R⟦σ⟧ ⊗[R] S ≃ₐ[R⟦σ⟧] S⟦σ⟧` and
+  `R⟦X⟧ ⊗[R] S ≃ₐ[R⟦X⟧] S⟦X⟧` when `S` is finite and free over `R`, yielding `Module.Free`
+  instances and rank preservation (`MvPowerSeries.finrank_eq`, `PowerSeries.finrank_eq`).
 * `MvPowerSeries.mapLinearMap σ g`: an `R`-linear map `g` applied to every coefficient.
 
 ## Main results
 
+* `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
+  then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
 * `MvPowerSeries.baseChange_bijective`: `baseChange σ R S` is bijective when `S` is finite and
   free over `R`.
 * `MvPowerSeries.baseChangeEquiv_symm_apply`: the inverse, along a finite basis of `S`.
 * `MvPowerSeries.baseChangeEquiv_symm_map` and `MvPowerSeries.baseChangeEquiv_symm_X`: the inverse
   sends a series with coefficients from `R` to `1 ⊗ₜ` that series.
+* `MvPowerSeries.baseChangeRightEquiv_symm_apply`, `MvPowerSeries.baseChangeRightEquiv_symm_X`,
+  `PowerSeries.baseChangeRightEquiv_symm_apply`, and `PowerSeries.baseChangeRightEquiv_symm_X`:
+  the analogous inverse formulas for `baseChangeRightEquiv`.
 -/
 
 public noncomputable section
@@ -108,6 +122,26 @@ theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] 
     coeff n (mapLinearMap σ g F) = g (coeff n F) :=
   (rfl)
 
+/-- If `S` is finite over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
+instance instModuleFinite [Module.Finite R S] :
+    Module.Finite (MvPowerSeries σ R) (MvPowerSeries σ S) := by
+  classical
+  obtain ⟨s, hs⟩ := ‹Module.Finite R S›
+  refine ⟨⟨s.image C, eq_top_iff.mpr fun F _ ↦ ?_⟩⟩
+  have hmem (n : σ →₀ ℕ) : coeff n F ∈ Submodule.span R (s : Set S) := hs.symm ▸ trivial
+  simp_rw [Submodule.mem_span_finset] at hmem
+  choose c hc using hmem
+  let f (a : S) : MvPowerSeries σ R := fun n ↦ c n a
+  have hF : F = ∑ a ∈ s, f a • C a := by
+    refine MvPowerSeries.ext fun n ↦ ?_
+    simp only [map_sum, Algebra.smul_def, algebraMap_apply'', coeff_mul_C, coeff_map,
+      ← (hc n).2]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [coeff_apply]
+  rw [hF]
+  exact Submodule.sum_mem _ fun a ha ↦ Submodule.smul_mem _ _ <|
+    Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem C ha))
+
 section FiniteFree
 
 variable (σ R S) [Module.Free R S] [Module.Finite R S]
@@ -159,6 +193,147 @@ theorem baseChangeEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Basis �
     toLinearMap_baseChange]
   exact (TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord b F).symm
 
+variable (σ R S) in
+/-- **Finite free base-change equivalence over `R⟦σ⟧`.** When `S` is finite and free as an
+`R`-module, `R⟦σ⟧ ⊗[R] S` is canonically isomorphic as an `R⟦σ⟧`-algebra to `S⟦σ⟧`, sending
+`f ⊗ₜ s` to `s • map (algebraMap R S) f`. -/
+def baseChangeRightEquiv : MvPowerSeries σ R ⊗[R] S ≃ₐ[MvPowerSeries σ R] MvPowerSeries σ S :=
+  AlgEquiv.ofCommutes
+    ((Algebra.TensorProduct.comm R (MvPowerSeries σ R) S).toRingEquiv.trans
+      (baseChangeEquiv σ R S).toRingEquiv)
+    fun f ↦ by
+      simp [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, algebraMap_apply'']
+
+/-- `baseChangeRightEquiv σ R S` sends `f ⊗ₜ s` to `s • map (algebraMap R S) f`. -/
+@[simp]
+theorem baseChangeRightEquiv_tmul (f : MvPowerSeries σ R) (s : S) :
+    baseChangeRightEquiv σ R S (f ⊗ₜ[R] s) = s • map (algebraMap R S) f := by
+  simp [baseChangeRightEquiv]
+
+/-- `baseChangeRightEquiv σ R S` sends `1 ⊗ₜ s` to `C s`. -/
+theorem baseChangeRightEquiv_one_tmul (s : S) :
+    baseChangeRightEquiv σ R S (1 ⊗ₜ[R] s) = C s := by
+  simp [baseChangeRightEquiv_tmul, Algebra.smul_def, algebraMap_apply]
+
+/-- `(baseChangeRightEquiv σ R S).symm` sends `C s` to `1 ⊗ₜ s`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_C (s : S) :
+    (baseChangeRightEquiv σ R S).symm (C s) = 1 ⊗ₜ[R] s := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeRightEquiv_one_tmul]
+
+/-- `(baseChangeRightEquiv σ R S).symm` sends a series with coefficients mapped from `R` to
+that series `⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_map (f : MvPowerSeries σ R) :
+    (baseChangeRightEquiv σ R S).symm (map (algebraMap R S) f) = f ⊗ₜ[R] 1 := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeRightEquiv_tmul, one_smul]
+
+/-- `(baseChangeRightEquiv σ R S).symm` sends the variable `X i` to `X i ⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_X (i : σ) :
+    (baseChangeRightEquiv σ R S).symm (X i) = X i ⊗ₜ[R] 1 := by
+  rw [← map_X (algebraMap R S) i, baseChangeRightEquiv_symm_map]
+
+/-- **The inverse of the finite free base change over `R⟦σ⟧`.** Along a finite `R`-basis `b` of
+`S`, `(baseChangeRightEquiv σ R S).symm` sends a series `F` over `S` to `∑ i, Fᵢ ⊗ₜ b i`, where
+`Fᵢ` is the series of `i`-th coordinates of the coefficients of `F`
+(`MvPowerSeries.mapLinearMap`). -/
+theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι R S)
+    (F : MvPowerSeries σ S) :
+    (baseChangeRightEquiv σ R S).symm F =
+      ∑ i, mapLinearMap σ (b.coord i) F ⊗ₜ[R] b i := by
+  rw [AlgEquiv.symm_apply_eq, map_sum]
+  simp_rw [baseChangeRightEquiv_tmul, ← baseChangeEquiv_tmul, ← map_sum,
+    ← baseChangeEquiv_symm_apply b F, AlgEquiv.apply_symm_apply]
+
+/-- If `S` is finite and free over `R`, then `S⟦σ⟧` is free over `R⟦σ⟧`. -/
+instance instModuleFree : Module.Free (MvPowerSeries σ R) (MvPowerSeries σ S) :=
+  .of_equiv (baseChangeRightEquiv σ R S).toLinearEquiv
+
+/-- The rank of `S⟦σ⟧` over `R⟦σ⟧` equals the rank of `S` over `R`. -/
+@[simp]
+theorem finrank_eq [StrongRankCondition R] [StrongRankCondition (MvPowerSeries σ R)] :
+    Module.finrank (MvPowerSeries σ R) (MvPowerSeries σ S) = Module.finrank R S := by
+  rw [← (baseChangeRightEquiv σ R S).toLinearEquiv.finrank_eq, Module.finrank_baseChange]
+
 end FiniteFree
 
 end MvPowerSeries
+
+namespace PowerSeries
+
+open scoped TensorProduct
+
+variable {R : Type*} [CommSemiring R] {S : Type*} [CommSemiring S] [Algebra R S]
+
+/-- If `S` is finite over `R`, then `S⟦X⟧` is finite over `R⟦X⟧`. -/
+instance instModuleFinite [Module.Finite R S] : Module.Finite R⟦X⟧ S⟦X⟧ :=
+  MvPowerSeries.instModuleFinite (σ := Unit)
+
+section FiniteFree
+
+variable (R S) [Module.Free R S] [Module.Finite R S]
+
+/-- **Finite free base-change equivalence over `R⟦X⟧`.** When `S` is finite and free as an
+`R`-module, `R⟦X⟧ ⊗[R] S` is canonically isomorphic as an `R⟦X⟧`-algebra to `S⟦X⟧`. -/
+def baseChangeRightEquiv : R⟦X⟧ ⊗[R] S ≃ₐ[R⟦X⟧] S⟦X⟧ :=
+  MvPowerSeries.baseChangeRightEquiv Unit R S
+
+variable {R S}
+
+/-- `baseChangeRightEquiv R S` sends `f ⊗ₜ s` to `s • map (algebraMap R S) f`. -/
+@[simp]
+theorem baseChangeRightEquiv_tmul (f : R⟦X⟧) (s : S) :
+    baseChangeRightEquiv R S (f ⊗ₜ[R] s) = s • map (algebraMap R S) f :=
+  MvPowerSeries.baseChangeRightEquiv_tmul f s
+
+/-- `baseChangeRightEquiv R S` sends `1 ⊗ₜ s` to `C s`. -/
+theorem baseChangeRightEquiv_one_tmul (s : S) :
+    baseChangeRightEquiv R S (1 ⊗ₜ[R] s) = C s :=
+  MvPowerSeries.baseChangeRightEquiv_one_tmul s
+
+/-- `(baseChangeRightEquiv R S).symm` sends `C s` to `1 ⊗ₜ s`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_C (s : S) :
+    (baseChangeRightEquiv R S).symm (C s) = 1 ⊗ₜ[R] s :=
+  MvPowerSeries.baseChangeRightEquiv_symm_C s
+
+/-- `(baseChangeRightEquiv R S).symm` sends a series with coefficients mapped from `R` to
+that series `⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_map (f : R⟦X⟧) :
+    (baseChangeRightEquiv R S).symm (map (algebraMap R S) f) = f ⊗ₜ[R] 1 :=
+  MvPowerSeries.baseChangeRightEquiv_symm_map f
+
+/-- `(baseChangeRightEquiv R S).symm` sends the variable `X` to `X ⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_X :
+    (baseChangeRightEquiv R S).symm X = X ⊗ₜ[R] 1 := by
+  rw [← map_X (algebraMap R S), baseChangeRightEquiv_symm_map]
+
+/-- **The inverse of the finite free base change over `R⟦X⟧`.** Along a finite `R`-basis `b` of
+`S`, `(baseChangeRightEquiv R S).symm` sends a power series `F` over `S` to
+`∑ i, (mk fun n ↦ b.coord i (coeff n F)) ⊗ₜ b i`. -/
+theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι R S)
+    (F : S⟦X⟧) :
+    (baseChangeRightEquiv R S).symm F =
+      ∑ i, mk (fun n ↦ b.coord i (coeff n F)) ⊗ₜ[R] b i := by
+  rw [AlgEquiv.symm_apply_eq, map_sum]
+  ext n
+  simp only [baseChangeRightEquiv_tmul, map_sum, coeff_smul, coeff_map, coeff_mk, smul_eq_mul]
+  simpa only [Algebra.smul_def, mul_comm, Module.Basis.coord_apply] using
+    (b.sum_repr (coeff n F)).symm
+
+/-- If `S` is finite and free over `R`, then `S⟦X⟧` is free over `R⟦X⟧`. -/
+instance instModuleFree : Module.Free R⟦X⟧ S⟦X⟧ :=
+  MvPowerSeries.instModuleFree (σ := Unit)
+
+/-- The rank of `S⟦X⟧` over `R⟦X⟧` equals the rank of `S` over `R`. -/
+@[simp]
+theorem finrank_eq [StrongRankCondition R] [StrongRankCondition R⟦X⟧] :
+    Module.finrank R⟦X⟧ S⟦X⟧ = Module.finrank R S :=
+  MvPowerSeries.finrank_eq (σ := Unit)
+
+end FiniteFree
+
+end PowerSeries

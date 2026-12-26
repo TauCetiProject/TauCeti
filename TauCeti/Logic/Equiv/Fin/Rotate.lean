@@ -36,6 +36,7 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
 
 ## Main results
 
+* `Fin.finRotate_induction`: backward induction around the cycle.
 * `Fin.rev_finRotate_rev` and `Fin.rev_finRotate_symm`: reversal carries forward rotation to
   backward rotation and conversely.
 * `Fin.finRotate_rev_finRotate_rev`: negation modulo `n`, written as `i ↦ finRotate n i.rev`, is
@@ -138,6 +139,21 @@ theorem finRotate_pow_self (n : ℕ) : finRotate n ^ n = 1 :=
 theorem iterate_finRotate_apply {n : ℕ} (k : ℕ) (c : Fin n) :
     (finRotate n)^[k] c = ⟨(c + k) % n, Nat.mod_lt _ c.pos⟩ :=
   Fin.ext (by rw [← Equiv.Perm.coe_pow, coe_finRotate_pow])
+
+/-- **Backward induction around the cycle.** A property that holds at `j`, and at every other index
+whose rotation has it, holds everywhere. -/
+@[elab_as_elim]
+theorem finRotate_induction {n : ℕ} {motive : Fin n → Prop} (j : Fin n) (self : motive j)
+    (step : ∀ i, i ≠ j → motive (finRotate n i) → motive i) (i : Fin n) : motive i := by
+  obtain ⟨k, hi⟩ : ∃ k, (finRotate n)^[k] i = j := ⟨n - i + j, Fin.ext <| by
+    rw [← Equiv.Perm.coe_pow, coe_finRotate_pow, ← add_assoc, Nat.add_sub_cancel' i.isLt.le,
+      Nat.add_mod_left, Nat.mod_eq_of_lt j.isLt]⟩
+  induction k generalizing i with
+  | zero => rwa [show i = j from hi]
+  | succ k ih =>
+    by_cases hij : i = j
+    · exact hij ▸ self
+    · exact step i hij (ih _ (by rwa [← Function.iterate_succ_apply]))
 
 /-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
 @[simp]

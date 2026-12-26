@@ -42,12 +42,15 @@ the singular value decomposition.
 
 The singular values of an `m × n` matrix vanish from index `min (card m) (card n)` on
 (`Matrix.singularValues_toEuclideanLin_eq_zero_of_min_le`), and they agree with those of its
-conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). The rank is the
+conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). They depend only on
+the Gram matrix `Aᴴ * A` (`Matrix.singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`),
+so deleting zero rows does not change them. The rank is the
 number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
 Frobenius norm is the sum of the squared singular values
 (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
 matrix are the absolute values of its eigenvalues
-(`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`).
+(`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`). The entries of a matrix expand in its
+singular values and singular vectors (`Matrix.apply_eq_sum_singularValues_mul`).
 
 ## References
 
@@ -375,10 +378,38 @@ theorem singularValues_toEuclideanLin_transpose [DecidableEq m] (A : Matrix m n 
     (toEuclideanLin Aᵀ).singularValues = (toEuclideanLin A).singularValues := by
   rw [← conjTranspose_eq_transpose_of_trivial, singularValues_toEuclideanLin_conjTranspose]
 
+/-- The singular values of a matrix depend only on its Gram matrix `Aᴴ * A`: two matrices with
+the same column index type and the same Gram matrix have the same singular values, whatever their
+row index types. -/
+theorem singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq {p : Type*} [Fintype p]
+    {A : Matrix m n 𝕜} {B : Matrix p n 𝕜} (h : Aᴴ * A = Bᴴ * B) :
+    (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues := by
+  classical
+  refine LinearMap.singularValues_eq_of_norm_apply_eq fun x ↦ ?_
+  have hA := A.inner_toEuclideanLin_toEuclideanLin 1 x
+  have hB := B.inner_toEuclideanLin_toEuclideanLin 1 x
+  simp only [toLpLin_one, LinearMap.id_apply, Matrix.mul_one,
+    inner_self_eq_norm_sq_to_K] at hA hB
+  rw [h, ← hB] at hA
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by exact_mod_cast hA)
+
 /-- The rank of `A` is the number of its nonzero singular values. -/
 theorem rank_eq_card_support_singularValues (A : Matrix m n 𝕜) :
     A.rank = (toEuclideanLin A).singularValues.support.card := by
   rw [LinearMap.card_support_singularValues, Matrix.rank_eq_finrank_range_toEuclideanLin]
+
+open scoped ComplexConjugate in
+/-- The singular expansion of the entries of a matrix:
+`A r c = ∑ᵢ sᵢ(A) uᵢ(r) conj (vᵢ(c))`, with the left singular vectors `uᵢ` and the right singular
+basis `vᵢ` of `A.toEuclideanLin`. -/
+theorem apply_eq_sum_singularValues_mul (A : Matrix m n 𝕜) (r : m) (c : n) :
+    A r c = ∑ i : Fin (Module.finrank 𝕜 (EuclideanSpace 𝕜 n)),
+      (A.toEuclideanLin.singularValues i : 𝕜) * (A.toEuclideanLin.leftSingularVector i r *
+        conj (A.toEuclideanLin.rightSingularBasis i c)) := by
+  have h := congr($(A.toEuclideanLin.apply_eq_sum_singularValues_smul
+    (EuclideanSpace.single c 1)) r)
+  simpa [EuclideanSpace.inner_single_right, RCLike.real_smul_eq_coe_mul,
+    mul_comm (conj ((A.toEuclideanLin.rightSingularBasis _) c))] using h
 
 section Frobenius
 

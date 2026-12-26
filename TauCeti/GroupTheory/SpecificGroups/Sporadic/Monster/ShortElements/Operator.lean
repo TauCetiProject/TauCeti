@@ -32,6 +32,7 @@ is zero when the element is not short, and computes its square and the traces of
   is not short.
 * `TauCeti.BinaryGolay.shortOperator_ofLoop_neg_one_mul`: the elements `r` and `x_{-1} r` have the
   same operator.
+* `TauCeti.BinaryGolay.shortOperator_mul_mul_inv`: conjugate elements have the same operator.
 * `TauCeti.BinaryGolay.shortOperator_mul_self`, `TauCeti.BinaryGolay.trace_shortOperator`: the
   square of the operator is four times the operator, and the operator of a short element has
   trace `4`.
@@ -93,6 +94,19 @@ theorem shortOperator_ofLoop_neg_one_mul (x : DiagonalExtension θ) :
     shortOperator θ (DiagonalExtension.ofLoop (-1) * x) = shortOperator θ x :=
   Subtype.ext <| by
     rw [coe_shortOperator, coe_shortOperator, (leechModTwoHom_eq_iff θ).mpr (Or.inr rfl)]
+
+/-- Conjugate elements of `Q_x` have the same operator. -/
+@[simp]
+theorem shortOperator_mul_mul_inv (y x : DiagonalExtension θ) :
+    shortOperator θ (y * x * y⁻¹) = shortOperator θ x :=
+  Subtype.ext <| by
+    simp only [coe_shortOperator, map_mul, map_inv, mul_inv_cancel_comm]
+
+/-- The elements `y⁻¹ * x * y` and `x` of `Q_x` have the same operator. -/
+@[simp]
+theorem shortOperator_inv_mul_mul (y x : DiagonalExtension θ) :
+    shortOperator θ (y⁻¹ * x * y) = shortOperator θ x := by
+  simpa using shortOperator_mul_mul_inv y⁻¹ x
 
 /-- The square of the operator `λ_r ⊗ λ_r` is four times the operator: a minimal vector of the
 Leech lattice has norm `4`. -/

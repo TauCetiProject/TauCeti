@@ -28,6 +28,10 @@ empty wherever `f` is infinite.
 * `TauCeti.epsSubdifferential_mono`: the `ε`-subdifferential grows with `ε`.
 * `TauCeti.epsSubdifferential_eq_empty_of_eq_bot`, `TauCeti.epsSubdifferential_eq_empty_of_eq_top`:
   it is empty where `f` takes the value `⊥` or `⊤`.
+* `TauCeti.mem_epsSubdifferential_iff_of_mem_subdifferential`: a subgradient of `f` at `x` is an
+  `ε`-subgradient at `z` exactly when `f z` exceeds the affine minorant it defines by at most `ε`.
+* `TauCeti.exists_mem_epsSubdifferential_of_forall_add_le`: for `ε > 0`, the slope of an affine
+  minorant of a function that is finite somewhere is an `ε`-subgradient at some point.
 * `Convex.epsSubdifferential_nonempty`: on a locally convex space, a lower semicontinuous convex
   function has, for every `ε > 0`, an `ε`-subgradient in the continuous dual at each point where
   it is finite.
@@ -36,7 +40,7 @@ empty wherever `f` is infinite.
 
 * J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms II*,
   Grundlehren der mathematischen Wissenschaften 306, Springer, 1993, Chapter XI, Definition 1.1.1,
-  p. 92.
+  p. 92, and §4.2 for the transport of subgradients to nearby points.
 -/
 
 public section
@@ -116,6 +120,58 @@ theorem epsSubdifferential_mono (h : ε ≤ ε') :
 theorem subdifferential_subset_epsSubdifferential (h : 0 ≤ ε) :
     subdifferential B f x ⊆ epsSubdifferential B ε f x :=
   by simpa using epsSubdifferential_mono B (f := f) (x := x) h
+
+/-- **Transporting subgradients.** A subgradient `y` of `f` at `x` is an `ε`-subgradient of `f` at
+`z` exactly when the value at `z` of the affine minorant `f x + B (· - x) y` is within `ε` of
+`f z`. -/
+theorem mem_epsSubdifferential_iff_of_mem_subdifferential {z : E}
+    (h : y ∈ subdifferential B f x) :
+    y ∈ epsSubdifferential B ε f z ↔ f z ≤ f x + ((B (z - x) y + ε : ℝ) : EReal) := by
+  have hbot := apply_ne_bot_of_mem_subdifferential B h
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a :=
+    ⟨_, (EReal.coe_toReal (ne_top_of_mem_subdifferential B h) (hbot x)).symm⟩
+  have hsub (w : E) : B (w - x) y = B (w - z) y + B (z - x) y := by
+    rw [← LinearMap.add_apply, ← map_add, sub_add_sub_cancel]
+  rw [ha, ← EReal.coe_add]
+  refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
+  · obtain ⟨b, hb⟩ : ∃ b : ℝ, f z = b :=
+      ⟨_, (EReal.coe_toReal (ne_top_of_mem_epsSubdifferential B hz) (hbot z)).symm⟩
+    have hx := add_le_of_mem_epsSubdifferential B hz x
+    have h0 := hsub x
+    rw [sub_self, map_zero, LinearMap.zero_apply] at h0
+    rw [ha, hb, ← EReal.coe_add, EReal.coe_le_coe_iff] at hx
+    rw [hb, EReal.coe_le_coe_iff]
+    linarith
+  · have htop : f z ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top _) hz
+    obtain ⟨b, hb⟩ : ∃ b : ℝ, f z = b := ⟨_, (EReal.coe_toReal htop (hbot z)).symm⟩
+    refine (mem_epsSubdifferential_iff B).2 ⟨hbot z, htop, fun w ↦ ?_⟩
+    refine le_trans ?_ (add_le_of_mem_subdifferential B h w)
+    rw [hb, EReal.coe_le_coe_iff] at hz
+    rw [ha, hb, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, hsub w]
+    linarith
+
+/-- If the affine function `B · y + c` lies below `f`, and `f` is finite somewhere, then for every
+`ε > 0` its slope `y` is an `ε`-subgradient of `f` at some point. -/
+theorem exists_mem_epsSubdifferential_of_forall_add_le {c : ℝ}
+    (hle : ∀ x, ((B x y + c : ℝ) : EReal) ≤ f x) (hdom : ∃ x, f x ≠ ⊤) (hε : 0 < ε) :
+    ∃ x, y ∈ epsSubdifferential B ε f x := by
+  have hbot (x : E) : f x ≠ ⊥ := ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (hle x)
+  -- An `ε`-minimizer of `f - B · y` on the effective domain has the required property.
+  set S : Set ℝ := (fun x ↦ (f x).toReal - B x y) '' {x | f x ≠ ⊤}
+  have hS : BddBelow S := by
+    refine ⟨c, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    have h := hle x
+    rw [← EReal.coe_toReal hx (hbot x), EReal.coe_le_coe_iff] at h
+    exact le_sub_iff_add_le'.2 h
+  obtain ⟨_, ⟨x, hx, rfl⟩, hlt⟩ := Real.lt_sInf_add_pos (Set.Nonempty.image _ hdom : S.Nonempty) hε
+  refine ⟨x, (mem_epsSubdifferential_iff B).2 ⟨hbot x, hx, fun w ↦ ?_⟩⟩
+  rcases eq_or_ne (f w) ⊤ with hw | hw
+  · exact hw ▸ le_top
+  have h : sInf S ≤ (f w).toReal - B w y := csInf_le hS ⟨w, hw, rfl⟩
+  rw [← EReal.coe_toReal hx (hbot x), ← EReal.coe_toReal hw (hbot w), ← EReal.coe_add,
+    EReal.coe_le_coe_iff, map_sub, LinearMap.sub_apply]
+  linarith
 
 /-- Let `E` be a locally convex space, paired with its continuous dual `StrongDual ℝ E` by the
 canonical pairing `(topDualPairing ℝ E).flip`. A lower semicontinuous convex function `f` on `E` has

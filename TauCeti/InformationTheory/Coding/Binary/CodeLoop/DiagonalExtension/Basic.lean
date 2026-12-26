@@ -73,10 +73,16 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
   normal form.
 * `mul_self`, `mul_eq_ofLoop_ofSign_mul_swap`: squares and commutators.
 * `mem_center_iff`, `center_eq_zpowers`, `natCard_center`: the centre consists of the two signs.
-* `map_ofLoop_neg_one`, `inv_mul_mul_eq_ofLoop_ofSign_mul`: automorphisms fix the central
-  element `x_{-1}`, and conjugation multiplies by a sign.
+* `map_ofLoop_neg_one`, `inv_mul_mul_eq_ofLoop_ofSign_mul`,
+  `mul_mul_inv_eq_self_or_eq_ofLoop_neg_one_mul`: automorphisms fix the central element
+  `x_{-1}`, and conjugation multiplies by a sign.
+* `mul_mul_inv_eq_ofLoop_neg_one_mul_iff`, `exists_mul_mul_inv_eq_ofLoop_neg_one_mul`: the
+  conjugate of `x` by an element not commuting with it is `x_{-1} * x`, and a noncentral element
+  `x` is conjugate to `x_{-1} * x`.
 * `natCard`: the group has `2 * |C| ^ 2` elements.
 * `isExtraspecial`: the group is extraspecial when the code is not zero.
+* `natCard_centralizer_singleton`: the centralizer of a noncentral element has `|C| ^ 2`
+  elements.
 * `exists_commute_and_mul_mul_inv_eq_ofLoop_neg_one_mul`: for a noncentral element `x` other
   than `r` and `x_{-1} * r`, some element commuting with `r` conjugates `x` to `x_{-1} * x`.
 * `instMulDistribMulActionStandardAut`, `smul_ofLoop`, `smul_ofForm`: the standard automorphisms
@@ -402,6 +408,32 @@ theorem inv_mul_mul_eq_ofLoop_ofSign_mul (x y : DiagonalExtension θ) :
   rw [mul_assoc, mul_eq_ofLoop_ofSign_mul_swap x y, ← mul_assoc,
     Subgroup.mem_center_iff.mp (ofLoop_ofSign_mem_center _) y⁻¹, mul_assoc, inv_mul_cancel_left]
 
+/-- **A conjugate of an element `x` of the diagonal extension is `x` or `x_{-1} * x`.** -/
+theorem mul_mul_inv_eq_self_or_eq_ofLoop_neg_one_mul (x y : DiagonalExtension θ) :
+    y * x * y⁻¹ = x ∨ y * x * y⁻¹ = ofLoop (-1) * x := by
+  have h := inv_mul_mul_eq_ofLoop_ofSign_mul x y⁻¹
+  rw [inv_inv] at h
+  rw [h]
+  generalize x.form y⁻¹.loop.word + y⁻¹.form x.loop.word + _ = a
+  obtain rfl | rfl := ZMod.eq_zero_or_eq_one a
+  · exact Or.inl (by rw [CodeLoop.ofSign_zero, ofLoop_one, one_mul])
+  · exact Or.inr (by rw [CodeLoop.ofSign_one])
+
+/-- An element `y` of the diagonal extension conjugates `x` to `x_{-1} * x` exactly when it does
+not commute with `x`. -/
+theorem mul_mul_inv_eq_ofLoop_neg_one_mul_iff {x y : DiagonalExtension θ} :
+    y * x * y⁻¹ = ofLoop (-1) * x ↔ ¬Commute y x := by
+  refine ⟨fun h hc ↦ ofLoop_neg_one_ne_one (θ := θ) ?_, fun h ↦
+    (mul_mul_inv_eq_self_or_eq_ofLoop_neg_one_mul x y).resolve_left fun hc ↦
+      h (mul_inv_eq_iff_eq_mul.mp hc)⟩
+  rwa [hc.eq, mul_inv_cancel_right, eq_comm, mul_eq_right] at h
+
+/-- **A noncentral element `x` of the diagonal extension is conjugate to `x_{-1} * x`.** -/
+theorem exists_mul_mul_inv_eq_ofLoop_neg_one_mul {x : DiagonalExtension θ}
+    (hx : x ∉ center (DiagonalExtension θ)) : ∃ y, y * x * y⁻¹ = ofLoop (-1) * x := by
+  obtain ⟨y, hy⟩ := not_forall.mp (mt Subgroup.mem_center_iff.mpr hx)
+  exact ⟨y, mul_mul_inv_eq_ofLoop_neg_one_mul_iff.mpr fun h ↦ hy h.eq⟩
+
 /-- The centre of the diagonal extension has two elements. -/
 theorem natCard_center : Nat.card (center (DiagonalExtension θ)) = 2 := by
   rw [center_eq_zpowers, Nat.card_zpowers, orderOf_ofLoop_neg_one]
@@ -427,6 +459,18 @@ theorem isExtraspecial (θ : LoopFactorSet C) (hC : C ≠ ⊥) :
     obtain ⟨d, hd, hd0⟩ := (Submodule.ne_bot_iff C).mp hC
     have hmem : ofLoop (⟨0, d, hd⟩ : CodeLoop θ) ∈ center (DiagonalExtension θ) := h ▸ mem_top _
     exact hd0 (congrArg Subtype.val (mem_center_iff.mp hmem).1)
+
+/-- **The centralizer of a noncentral element of the diagonal extension has order `|C| ^ 2`**,
+half the order of the group. -/
+theorem natCard_centralizer_singleton {x : DiagonalExtension θ}
+    (hx : x ∉ center (DiagonalExtension θ)) : Nat.card (centralizer {x}) = Nat.card C ^ 2 := by
+  -- The code is not zero, because the group has a noncentral element.
+  have hC : C ≠ ⊥ := by
+    rintro rfl
+    exact hx (mem_center_iff.mpr ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩)
+  have h := card_mul_index (centralizer {x})
+  rw [(isExtraspecial θ hC).index_centralizer_singleton hx, natCard] at h
+  omega
 
 /-- **The centralizer of an element of the diagonal extension swaps the other pairs**: for a
 noncentral element `x` other than `r` and `x_{-1} * r`, some element commuting with `r`
@@ -456,12 +500,9 @@ theorem exists_commute_and_mul_mul_inv_eq_ofLoop_neg_one_mul {r x : DiagonalExte
       · exact hxr' (by simp)
   obtain ⟨y, hy, hyx⟩ : ∃ y ∈ centralizer {r}, y * x ≠ x * y := by
     simpa [mem_centralizer_iff] using hx'
-  -- The conjugate of `x` by `y` is `x` or `x_{-1} * x`, and `y` does not commute with `x`.
-  obtain ⟨s, hs⟩ : ∃ s : ZMod 2, y * x * y⁻¹ = ofLoop (CodeLoop.ofSign s) * x :=
-    ⟨_, inv_inv y ▸ inv_mul_mul_eq_ofLoop_ofSign_mul x y⁻¹⟩
-  obtain rfl | rfl := ZMod.eq_zero_or_eq_one s
-  · exact absurd (by simpa [mul_inv_eq_iff_eq_mul] using hs) hyx
-  · exact ⟨y, mem_centralizer_singleton_iff.mp hy, by rw [hs, CodeLoop.ofSign_one]⟩
+  -- The element `y` does not commute with `x`, so it conjugates `x` to `x_{-1} * x`.
+  exact ⟨y, mem_centralizer_singleton_iff.mp hy,
+    mul_mul_inv_eq_ofLoop_neg_one_mul_iff.mpr fun h ↦ hyx h.eq⟩
 
 /-! ### The action of the standard automorphisms -/
 

@@ -344,6 +344,17 @@ theorem span_range_jet (m : ℕ) :
     LinearMap.range_eq_top]
   exact mkQ_surjective R A M m
 
+/-- To prove an additive statement about principal parts, it suffices to prove it for the multiples
+`a • jet R A M m x` of jets. -/
+@[elab_as_elim]
+theorem induction_on {m : ℕ} {motive : PrincipalParts R A M m → Prop}
+    (z : PrincipalParts R A M m) (smul_jet : ∀ (a : A) (x : M), motive (a • jet R A M m x))
+    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
+  obtain ⟨z, rfl⟩ := mkQ_surjective R A M m z
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simpa using smul_jet a x
+  | add y z hy hz => simpa using add _ _ hy hz
+
 /-- Two `A`-linear maps out of `PrincipalParts R A M m` are equal as soon as they agree on
 `jet R A M m x` for all `x : M`. -/
 @[ext high + 1]
@@ -660,6 +671,10 @@ def counit (m : ℕ) : PrincipalParts R A M m →ₗ[A] M :=
 @[simp]
 theorem counit_jet (m : ℕ) (x : M) : counit R A M m (jet R A M m x) = x := by
   simp [counit]
+
+/-- The counit is surjective, since the jet is a section of it. -/
+theorem counit_surjective (m : ℕ) : Function.Surjective (counit R A M m) :=
+  Function.LeftInverse.surjective (counit_jet m)
 
 @[simp]
 theorem counit_zero : counit R A M 0 = (zeroEquiv R A M).toLinearMap := by

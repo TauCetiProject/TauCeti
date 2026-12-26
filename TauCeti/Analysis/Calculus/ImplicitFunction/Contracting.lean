@@ -32,6 +32,11 @@ Lemma 2.2 and Theorem A.1, here without continuity of the derivative.
 * `TauCeti.fderiv_fixedPointMap_eq_add_comp`: this derivative solves `D = ∂₁Φ + ∂₂Φ ∘ D`.
 * `TauCeti.norm_fderiv_fixedPointMap_le`: for a contraction of constant `q`, the norm of
   this derivative is at most `‖∂₁Φ‖ / (1 - q)`.
+* `TauCeti.fderiv_fixedPointMap_of_contractingWith_zero`: for constant slices the derivative is
+  `∂₁Φ`.
+* `TauCeti.hasFDerivAt_fixedPointMap_inverse`: for an affine family `Φ (r, v) = r + T v`, the
+  fixed point is `(1 - T)⁻¹ r` (`TauCeti.fixedPointMap_eq_inverse_apply`) and its derivative is
+  the resolvent `(1 - T)⁻¹`.
 * `TauCeti.hasFDerivAt_comp_fixedPointMap` gives the derivative of a possibly vector-valued
   outer objective `t ↦ E (t, fixedPointMap Φ hc t)` as `∂₁E + ∂₂E ∘ (1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`.
 * `TauCeti.hasFDerivAt_comp_fixedPointMap_of_comp_eq` gives the adjoint form. For a scalar
@@ -71,11 +76,8 @@ theorem ContractingWith.isInvertible_one_sub_spatialFDeriv [HasSummableGeomSerie
 has norm at most `1 / (1 - q)` at every point. -/
 theorem ContractingWith.norm_inverse_one_sub_spatialFDeriv_le
     (hc : ContractingWith q fun y ↦ Φ (t, y)) (x : X) :
-    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ := by
-  refine norm_inverse_one_sub_le ?_ hc.1
-  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, x)
-  · exact (hasFDerivAt_timeSlice hΦ).le_of_lipschitz hc.toLipschitzWith
-  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ]
+    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
+  norm_inverse_one_sub_le (hc.toLipschitzWith.norm_spatialFDeriv_le x) hc.1
 
 namespace TauCeti
 
@@ -156,6 +158,23 @@ theorem norm_fderiv_fixedPointMap_le (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPo
   exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
     ((hc t).norm_inverse_one_sub_spatialFDeriv_le (fixedPointMap Φ hc t)) (norm_nonneg _))
 
+/-- If the slices are constant (contracting with constant `0`), the derivative of the fixed point
+is the parameter derivative of the family. No differentiability is assumed: the family is the
+fixed point composed with the first projection, so if it is not differentiable at the solution,
+neither is the fixed point, and both sides vanish. -/
+theorem fderiv_fixedPointMap_of_contractingWith_zero (hc : ∀ t, ContractingWith 0 fun x ↦ Φ (t, x))
+    (t : P) :
+    fderiv 𝕜 (fixedPointMap Φ hc) t = fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X := by
+  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)
+  swap
+  · have hw : ¬DifferentiableAt 𝕜 (fixedPointMap Φ hc) t := fun hw ↦ hΦ <|
+      (hw.comp _ differentiableAt_fst).congr_of_eventuallyEq <| .of_forall fun p ↦
+        (fixedPointMap_eq_apply_of_contractingWith_zero hc p.1 p.2).symm
+    rw [fderiv_zero_of_not_differentiableAt hw, fderiv_zero_of_not_differentiableAt hΦ, zero_comp]
+  have h0 : spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t = 0 := by
+    simpa using (hasFDerivAt_timeSlice hΦ).le_of_lipschitz (hc t).toLipschitzWith
+  rw [fderiv_fixedPointMap hc hΦ, h0, sub_zero, one_def, inverse_id, id_comp]
+
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {E : P × X → Y}
 
 /-- **Fixed-point hypergradient.** The derivative of the outer objective along the inner
@@ -186,5 +205,72 @@ theorem hasFDerivAt_comp_fixedPointMap_of_comp_eq
   obtain ⟨e, he⟩ := (hc t).isInvertible_one_sub_spatialFDeriv (𝕜 := 𝕜) (fixedPointMap Φ hc t)
   rw [← he] at hv
   rw [← he, inverse_equiv, ← comp_assoc, ← (e.eq_comp_toContinuousLinearMap_symm _ _).mpr hv]
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Affine families -/
+
+section Affine
+
+variable {T : X →L[𝕜] X} {Φ : X × X → X}
+
+/-- The joint derivative of the affine family `Φ (r, v) = r + T v`. -/
+theorem hasFDerivAt_of_apply_eq_add (hΦ : ∀ r v, Φ (r, v) = r + T v) (p : X × X) :
+    HasFDerivAt Φ ((ContinuousLinearMap.id 𝕜 X).coprod T) p := by
+  have h : Φ = (ContinuousLinearMap.id 𝕜 X).coprod T := funext fun ⟨r, v⟩ ↦ by simp [hΦ]
+  subst h
+  exact ((ContinuousLinearMap.id 𝕜 X).coprod T).hasFDerivAt
+
+/-- The derivative of the affine family `Φ (r, v) = r + T v` in the weights is `T`. -/
+theorem spatialFDeriv_of_apply_eq_add (hΦ : ∀ r v, Φ (r, v) = r + T v) (r v : X) :
+    spatialFDeriv (𝕜 := 𝕜) Φ v r = T := by
+  rw [spatialFDeriv_def, (hasFDerivAt_of_apply_eq_add hΦ (r, v)).fderiv, coprod_comp_inr]
+
+/-- The derivative of the affine family `Φ (r, v) = r + T v` in the parameter is the identity. -/
+theorem fderiv_comp_inl_of_apply_eq_add (hΦ : ∀ r v, Φ (r, v) = r + T v) (r v : X) :
+    fderiv 𝕜 Φ (r, v) ∘L inl 𝕜 X X = .id 𝕜 X := by
+  rw [(hasFDerivAt_of_apply_eq_add hΦ (r, v)).fderiv, coprod_comp_inl]
+
+/-- If `‖T‖₊ < 1`, the slices of `Φ (r, v) = r + T v` are contractions with constant `‖T‖₊`. -/
+theorem contractingWith_of_apply_eq_add (hΦ : ∀ r v, Φ (r, v) = r + T v) (hT : ‖T‖₊ < 1)
+    (r : X) : ContractingWith ‖T‖₊ fun v ↦ Φ (r, v) :=
+  ⟨hT, LipschitzWith.of_dist_le_mul fun x y ↦ by simpa [hΦ] using T.dist_le_opNorm x y⟩
+
+/-- If one slice of `Φ (r, v) = r + T v` is a contraction, then `1 - T` is invertible. -/
+theorem isInvertible_one_sub_of_apply_eq_add [HasSummableGeomSeries (X →L[𝕜] X)]
+    (hΦ : ∀ r v, Φ (r, v) = r + T v) {q : ℝ≥0} {r₀ : X}
+    (hc : ContractingWith q fun v ↦ Φ (r₀, v)) : (1 - T).IsInvertible := by
+  simpa only [spatialFDeriv_of_apply_eq_add hΦ r₀ 0] using
+    hc.isInvertible_one_sub_spatialFDeriv (𝕜 := 𝕜) (0 : X)
+
+variable [CompleteSpace X] {q : ℝ≥0} (hΦ : ∀ r v, Φ (r, v) = r + T v)
+  (hc : ∀ r, ContractingWith q fun v ↦ Φ (r, v))
+include hΦ hc
+
+/-- The fixed point of the affine family `Φ (r, v) = r + T v` solves `(1 - T) w = r`. -/
+theorem one_sub_apply_fixedPointMap (r : X) : (1 - T) (fixedPointMap Φ hc r) = r := by
+  have h := apply_fixedPointMap Φ hc r
+  rw [hΦ] at h
+  rw [sub_apply, one_apply_eq_self, sub_eq_iff_eq_add]
+  exact h.symm
+
+/-- The fixed point of the affine family `Φ (r, v) = r + T v` is `(1 - T)⁻¹ r`. -/
+theorem fixedPointMap_eq_inverse_apply (r : X) :
+    fixedPointMap Φ hc r = (1 - T).inverse r := by
+  rw [← (isInvertible_one_sub_of_apply_eq_add hΦ (hc r)).inverse_apply_self
+    (fixedPointMap Φ hc r), one_sub_apply_fixedPointMap hΦ hc]
+
+/-- **The derivative of an affine fixed point is the resolvent.** For the affine family
+`Φ (r, v) = r + T v`, the formula `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ` of `TauCeti.hasFDerivAt_fixedPointMap`
+evaluates to `(1 - T)⁻¹`. -/
+theorem hasFDerivAt_fixedPointMap_inverse (r : X) :
+    HasFDerivAt (fixedPointMap Φ hc) (1 - T).inverse r := by
+  have h := hasFDerivAt_fixedPointMap (𝕜 := 𝕜) hc
+    (hasFDerivAt_of_apply_eq_add hΦ (r, fixedPointMap Φ hc r)).differentiableAt
+  rwa [spatialFDeriv_of_apply_eq_add hΦ, fderiv_comp_inl_of_apply_eq_add hΦ, comp_id] at h
+
+end Affine
 
 end TauCeti

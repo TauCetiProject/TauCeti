@@ -38,7 +38,9 @@ lax monoidal functors.
 
 A monoidal natural isomorphism `e : F ≅ G` between lax monoidal functors is an isomorphism
 `LaxMonoidalFunctor.isoMk e` of the bundled functors, so conjugation by it identifies their
-monoidal automorphism groups (Mathlib's `CategoryTheory.Aut.autMulEquivOfIso`).
+monoidal automorphism groups (Mathlib's `CategoryTheory.Aut.autMulEquivOfIso`). Whiskerings of
+monoidal natural isomorphisms, and their transports `CategoryTheory.Iso.inverseCompIso` along the
+inverse of a monoidal equivalence, are monoidal, as instances.
 
 These operations transport tensor automorphisms of fibre functors: base change of the value
 algebra of a fibre functor is right whiskering, and changing the source category along a monoidal
@@ -68,6 +70,14 @@ instance {G H : D ⥤ E} [G.LaxMonoidal] [H.LaxMonoidal] (F : C ⥤ D) [F.LaxMon
     [NatTrans.IsMonoidal u.hom] :
     NatTrans.IsMonoidal (Functor.isoWhiskerLeft F u).hom :=
   inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerLeft F u.hom))
+
+/-- Transporting a monoidal natural isomorphism `F ≅ e.functor ⋙ H` along the inverse of a monoidal
+equivalence `e` gives a monoidal natural isomorphism `e.inverse ⋙ F ≅ H`. -/
+instance {e : C ≌ D} [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal] {F : C ⥤ E}
+    {H : D ⥤ E} [F.LaxMonoidal] [H.LaxMonoidal] (u : F ≅ e.functor ⋙ H)
+    [NatTrans.IsMonoidal u.hom] : NatTrans.IsMonoidal (Iso.inverseCompIso u).hom := by
+  unfold Iso.inverseCompIso
+  infer_instance
 
 /-- Whiskering monoidal natural automorphisms of `F` on the right with a lax monoidal functor
 `G`. -/

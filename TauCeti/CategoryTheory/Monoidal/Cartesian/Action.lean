@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!
@@ -25,7 +25,10 @@ The action morphism `G ⊗ X ⟶ X` sends a point `r` to the action of its first
 A morphism is equivariant exactly when it commutes with the action on points with values in
 every object (`TauCeti.isModHom_iff_map_smul`). A point `x : Z ⟶ X` of a pseudo-torsor, an
 action for which `(g, x) ↦ (g • x, x)` is an isomorphism, trivialises it over `Z`
-(`TauCeti.isIso_lift_smul_snd_of_isIso_leftSMul`).
+(`TauCeti.isIso_lift_smul_snd_of_isIso_leftSMul`). A morphism equivariant along a morphism of the
+acting monoids intertwines these morphisms (`TauCeti.leftSMul_comp_tensorHom`), so being a
+pseudo-torsor is invariant under equivariant isomorphisms
+(`TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul`).
 
 A pseudo-torsor `X` under `G` has a **difference morphism** `TauCeti.ModObj.diff G X : X ⊗ X ⟶ G`,
 sending `(x, y)` to the unique `g` with `g • x = y` (`TauCeti.ModObj.lift_diff_smul`,
@@ -130,6 +133,23 @@ theorem isIso_lift_smul_snd_of_isIso_leftSMul [IsIso (ModObj.leftSMul G X)] {Z :
     refine ⟨lift g (y ≫ snd X Z), ?_⟩
     dsimp only
     rw [key, Category.assoc, hg, lift_comp_fst_snd]
+
+variable {G} in
+/-- A morphism `f` equivariant along a morphism `φ` of the acting monoids intertwines the
+morphisms `(g, x) ↦ (g • x, x)`. -/
+theorem leftSMul_comp_tensorHom {N Z : C} [MonObj N] [ModObj N Z] {φ : G ⟶ N} {f : X ⟶ Z}
+    (h : (φ ⊗ₘ f) ≫ γ[N,Z] = γ[G,X] ≫ f) :
+    leftSMul G X ≫ (f ⊗ₘ f) = (φ ⊗ₘ f) ≫ leftSMul N Z := by
+  ext1 <;> simp [leftSMul, h]
+
+variable {G} in
+/-- Let `e₂ : X ≅ Z` be equivariant along an isomorphism `e₁ : G ≅ N` of the acting monoids.
+Then `(g, x) ↦ (g • x, x)` is an isomorphism on `X` if and only if it is one on `Z`. -/
+theorem isIso_leftSMul_iff_of_tensorHom_comp_smul {N Z : C} [MonObj N] [ModObj N Z]
+    (e₁ : G ≅ N) (e₂ : X ≅ Z) (h : (e₁.hom ⊗ₘ e₂.hom) ≫ γ[N,Z] = γ[G,X] ≫ e₂.hom) :
+    IsIso (leftSMul G X) ↔ IsIso (leftSMul N Z) := by
+  rw [← isIso_comp_right_iff (leftSMul G X) (e₂.hom ⊗ₘ e₂.hom), leftSMul_comp_tensorHom h,
+    isIso_comp_left_iff]
 
 namespace ModObj
 

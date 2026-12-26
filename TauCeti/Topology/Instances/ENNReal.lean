@@ -26,6 +26,9 @@ finitely many `ℝ≥0∞`-valued families.
   `C`, `b` are finite.
 * `TauCeti.tendsto_of_le_add_of_le_add`: a family within `wᵢ` of `b` from both sides converges
   to `b` when `wᵢ → 0`.
+* `TauCeti.tendsto_of_eventually_le_add_tsub_iInf`: consistency from an oracle inequality; a
+  family bounded below by `t` and above by `t + ((A h + ρ h i) - ⨅ A)` for every `h`, with
+  `ρ h i → 0` for each fixed `h`, converges to `t`.
 * `ENNReal.tendsto_of_le_liminf_of_le_div`: a family with lower limit at least `a`, bounded by
   quotients `gᵢ / dᵢ` with `gᵢ → a` and `dᵢ → 1`, converges to `a`.
 * `ENNReal.tendsto_of_le_liminf_of_le_liminf_of_add_eq`: if `aᵢ + bᵢ = cᵢ` with `cᵢ → a₀ + b₀`
@@ -94,6 +97,35 @@ theorem tendsto_of_le_add_of_le_add {ι : Type*} {l : Filter ι} {a w : ι → �
     (h := fun i ↦ b + w i) ?_ ?_ (hge.mono fun i hi ↦ tsub_le_iff_right.2 hi) hle
   · simpa using ENNReal.Tendsto.sub tendsto_const_nhds hw (Or.inr ENNReal.zero_ne_top)
   · simpa using tendsto_const_nhds.add hw
+
+open Filter in
+/-- **Consistency from an oracle inequality**, for general error terms. Let `e i ≥ t` (eventually
+along `l`). Suppose that for every comparison element `h`, eventually along `l`,
+`e i ≤ t + ((A h + ρ h i) - ⨅ A)`, where the error term `ρ h i` tends to `0` along `l` for this
+fixed `h`. Then `e i → t`. When `⨅ A` is finite, the bound says that `e i` exceeds `t` by at most
+the approximation error `A h - ⨅ A` of `h` plus `ρ h i`.
+
+The least value `⨅ A` may be `∞`; then every `A h` is `∞`, the truncated difference vanishes,
+and the hypothesis reads `e i ≤ t`. -/
+theorem tendsto_of_eventually_le_add_tsub_iInf {ι T : Type*} [Nonempty T] {l : Filter ι}
+    {e : ι → ℝ≥0∞} {t : ℝ≥0∞} (A : T → ℝ≥0∞) {ρ : T → ι → ℝ≥0∞}
+    (hρ : ∀ h, Tendsto (ρ h) l (𝓝 0)) (hle : ∀ᶠ i in l, t ≤ e i)
+    (hup : ∀ h, ∀ᶠ i in l, e i ≤ t + (A h + ρ h i - ⨅ h', A h')) :
+    Tendsto e l (𝓝 t) := by
+  refine ENNReal.tendsto_nhds_of_Icc fun ε hε ↦ ?_
+  have hε2 : 0 < ε / 2 := ENNReal.half_pos hε.ne'
+  -- A comparison element whose approximation error is at most `ε / 2`.
+  obtain ⟨h, hh⟩ : ∃ h, A h ≤ (⨅ h', A h') + ε / 2 := by
+    rcases eq_or_ne (⨅ h', A h') ∞ with htop | hfin
+    · exact ⟨Classical.arbitrary T, by simp [htop]⟩
+    · obtain ⟨h, hh⟩ := iInf_lt_iff.1 (ENNReal.lt_add_right hfin hε2.ne')
+      exact ⟨h, hh.le⟩
+  filter_upwards [hle, hup h, (hρ h).eventually (gt_mem_nhds hε2)] with i hlei hupi hρi
+  refine ⟨tsub_le_self.trans hlei, hupi.trans ?_⟩
+  gcongr
+  rw [tsub_le_iff_left]
+  calc A h + ρ h i ≤ ((⨅ h', A h') + ε / 2) + ε / 2 := add_le_add hh hρi.le
+    _ = (⨅ h', A h') + ε := by rw [add_assoc, ENNReal.add_halves]
 
 /-- In `ℝ≥0∞`, if `cᵢ → 0` and the constants `C` and `b` are finite, then
 `C (b + cᵢ)^k cᵢ → 0`. -/

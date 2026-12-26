@@ -73,11 +73,17 @@ isomorphic (`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplexIs
   critical points below `b`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`: the DG Morse complex of the critical
   points at or above `b`.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelComplexFunctor`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplexFunctor`: these complexes as functors of
+  the DG local system.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplex`: the inclusion of the strict
   sublevel complex followed by the projection onto the superlevel complex.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainComplex`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCochainComplex`: the DG Morse cochain complexes
   of the critical points above `b` and at or below `b`.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainComplexFunctor`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCochainComplexFunctor`: the same complexes as
+  functors of the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainShortComplex`: the inclusion of
   the first followed by the projection onto the second.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelComplexIsoOfHomotopy`,
@@ -89,9 +95,17 @@ isomorphic (`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplexIs
 
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplex_shortExact`: the strict
   sublevel complex, the DG Morse complex and the superlevel complex form a short exact sequence.
+* `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseStrictSublevelComplexFunctor_map`,
+  `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseSuperlevelComplexFunctor_map`:
+  quasi-isomorphisms of DG local systems induce quasi-isomorphisms of both complexes.
+* `TauCeti.IsAdaptedPseudoGradient.isIso_dgMorseStrictSublevelShortComplex_g`: the projection onto
+  the superlevel complex is an isomorphism when no critical value is below `b`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainShortComplex_shortExact`: the
   strict superlevel cochain complex, the DG Morse cochain complex and the sublevel cochain complex
   form a short exact sequence.
+* `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseStrictSuperlevelCochainComplexFunctor_map`,
+  `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseSublevelCochainComplexFunctor_map`: a
+  quasi-isomorphism of DG local systems induces quasi-isomorphisms of these cochain complexes.
 
 ## References
 
@@ -107,6 +121,8 @@ open CategoryTheory Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+universe uM
 
 namespace IsAdaptedPseudoGradient
 
@@ -192,6 +208,76 @@ theorem dgMorseSuperlevelComplex_def (𝓕 : DGLocalSystem Y y₀ R) :
         𝓕.differential 𝓕.isDGRightModule :=
   (rfl)
 
+/-- **The strict sublevel DG Morse complex as a functor of the coefficients**: a morphism of DG
+local systems acts on the coefficient of every critical point below `b`. -/
+@[expose] def dgMorseStrictSublevelComplexFunctor :
+    DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
+  ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero
+      (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S
+        b))).twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ R)
+
+@[simp]
+theorem dgMorseStrictSublevelComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).obj 𝓕 =
+      hX.dgMorseStrictSublevelComplex hf hdense hθ hc S b 𝓕 :=
+  (rfl)
+
+/-- A morphism of DG local systems acts on the strict sublevel DG Morse complexes through the
+morphism of twisted complexes of the restricted Barraud–Cornea cocycle. -/
+@[simp]
+theorem dgMorseStrictSublevelComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map ψ =
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict
+        {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero
+          (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S
+            b))).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
+  (rfl)
+
+/-- **DG Morse homology of a strict sublevel is invariant under quasi-isomorphisms of DG local
+systems**: a quasi-isomorphism `𝓕 → 𝓖` induces a quasi-isomorphism of the strict sublevel
+complexes. -/
+theorem quasiIso_dgMorseStrictSublevelComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {ψ : 𝓕 ⟶ 𝓖} (hψ : DGRightModuleCat.IsQuasiIso ψ) :
+    QuasiIso ((hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map ψ) :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hψ
+
+/-- **The superlevel DG Morse complex as a functor of the coefficients**: a morphism of DG local
+systems acts on the coefficient of every critical point at or above `b`. -/
+@[expose] def dgMorseSuperlevelComplexFunctor :
+    DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
+  ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+      (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+        b))).twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ R)
+
+@[simp]
+theorem dgMorseSuperlevelComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).obj 𝓕 =
+      hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕 :=
+  (rfl)
+
+/-- A morphism of DG local systems acts on the superlevel DG Morse complexes through the morphism of
+twisted complexes of the restricted Barraud–Cornea cocycle. -/
+@[simp]
+theorem dgMorseSuperlevelComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map ψ =
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict
+        {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+          (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+            b))).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
+  (rfl)
+
+/-- **DG Morse homology relative to a strict sublevel is invariant under quasi-isomorphisms of DG
+local systems**: a quasi-isomorphism `𝓕 → 𝓖` induces a quasi-isomorphism of the superlevel
+complexes. -/
+theorem quasiIso_dgMorseSuperlevelComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {ψ : 𝓕 ⟶ 𝓖} (hψ : DGRightModuleCat.IsQuasiIso ψ) :
+    QuasiIso ((hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map ψ) :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hψ
+
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 
 /-- **The short complex of the strict sublevel `{f < b}`**: the inclusion of the strict sublevel DG
@@ -239,11 +325,36 @@ theorem dgMorseStrictSublevelShortComplex_g (𝓕 : DGLocalSystem Y y₀ R) :
         𝓕.isDGRightModule :=
   (rfl)
 
+/-- The projection of the DG Morse complex onto its superlevel complex at `b` restricts a family on
+the critical points to those at or above `b`. -/
+theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelShortComplex_g_f_apply
+    (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) (u : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).X k)
+    (x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}) :
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k
+        (((hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).g.f k).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} → 𝓕) x =
+      (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k u :
+        criticalPoints 𝓘(ℝ, E) f → 𝓕) x := by
+  rw [dgMorseStrictSublevelShortComplex_g]
+  -- `continuationHom_f_apply` is stated for twisted complexes, to which `dgMorseComplex` and
+  -- `dgMorseSuperlevelComplex` unfold, so `rw` does not find its left-hand side here.
+  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ _ k u) x).trans ?_
+  exact ContinuationCocycle.continuationMap_toRestrict_apply _ _ _ _ _ _
+
 /-- **The strict sublevel, the whole and the superlevel DG Morse complexes form a short exact
 sequence** `0 → 𝓕 ⊗ ⟨Crit f ∩ {f < b}⟩ → 𝓕 ⊗ ⟨Crit f⟩ → 𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩ → 0`. -/
 theorem dgMorseStrictSublevelShortComplex_shortExact (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).ShortExact :=
   TwistingCocycle.actionShortComplex_shortExact _ _ _ _
+
+/-- When no critical value is below `b`, the projection of the DG Morse complex onto its superlevel
+complex at `b` is an isomorphism. -/
+theorem isIso_dgMorseStrictSublevelShortComplex_g
+    (h : ∀ x : criticalPoints 𝓘(ℝ, E) f, b ≤ f x) (𝓕 : DGLocalSystem Y y₀ R) :
+    IsIso (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).g := by
+  have : IsEmpty {x : criticalPoints 𝓘(ℝ, E) f | f x < b} := ⟨fun x ↦ (h x).not_gt x.property⟩
+  exact (hX.barraudCorneaCocycle hf hdense hθ hc S).isIso_restrictShortComplex_g 𝓕.isDGRightModule
+    _ _ (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S b) fun _ ↦ not_lt.symm
 
 end Complexes
 
@@ -322,6 +433,77 @@ theorem dgMorseSublevelCochainComplex_def (𝓕 : DGLocalSystem Y y₀ R) :
             (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S b)))
         𝓕.differential 𝓕.isDGRightModule :=
   (rfl)
+
+/-- **The strict superlevel DG Morse cochain complex as a functor of the coefficients**: a morphism
+of DG local systems acts on the coefficient of every critical point above `b`. -/
+@[expose] def dgMorseStrictSuperlevelCochainComplexFunctor :
+    DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
+  ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict
+    {x : criticalPoints 𝓘(ℝ, E) f | b < f x}
+      ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero
+        (hX.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S
+          b))).twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ R)
+
+@[simp]
+theorem dgMorseStrictSuperlevelCochainComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).obj 𝓕 =
+      hX.dgMorseStrictSuperlevelCochainComplex hf hdense hθ hc S b 𝓕 :=
+  (rfl)
+
+/-- A morphism of DG local systems acts on the strict superlevel DG Morse cochain complexes through
+the morphism of twisted complexes of the restricted Barraud–Cornea cochain cocycle. -/
+@[simp]
+theorem dgMorseStrictSuperlevelCochainComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).map φ =
+      ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict
+        {x : criticalPoints 𝓘(ℝ, E) f | b < f x}
+        ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero
+          (hX.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S
+            b))).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ :=
+  (rfl)
+
+/-- **DG Morse cohomology relative to a sublevel is invariant under quasi-isomorphisms of DG local
+systems**: a quasi-isomorphism `𝓕 → 𝓖` induces a quasi-isomorphism of the cochain complexes. -/
+theorem quasiIso_dgMorseStrictSuperlevelCochainComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {φ : 𝓕 ⟶ 𝓖} (hφ : DGRightModuleCat.IsQuasiIso φ) :
+    QuasiIso ((hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).map φ) :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hφ
+
+/-- **The sublevel DG Morse cochain complex as a functor of the coefficients**: a morphism of
+DG local systems acts on the coefficient of every critical point at or below `b`. -/
+@[expose] def dgMorseSublevelCochainComplexFunctor :
+    DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
+  ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict
+    {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b}
+      ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+        (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+          b))).twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ R)
+
+@[simp]
+theorem dgMorseSublevelCochainComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).obj 𝓕 =
+      hX.dgMorseSublevelCochainComplex hf hdense hθ hc S b 𝓕 :=
+  (rfl)
+
+/-- A morphism of DG local systems acts on the sublevel DG Morse cochain complexes through the
+morphism of twisted complexes of the restricted Barraud–Cornea cochain cocycle. -/
+@[simp]
+theorem dgMorseSublevelCochainComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R} (φ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).map φ =
+      ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict
+        {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b}
+        ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+          (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+            b))).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ :=
+  (rfl)
+
+/-- **DG Morse cohomology of a sublevel is invariant under quasi-isomorphisms of DG local
+systems**: a quasi-isomorphism `𝓕 → 𝓖` induces a quasi-isomorphism of the cochain complexes. -/
+theorem quasiIso_dgMorseSublevelCochainComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {φ : 𝓕 ⟶ 𝓖} (hφ : DGRightModuleCat.IsQuasiIso φ) :
+    QuasiIso ((hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).map φ) :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hφ
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 

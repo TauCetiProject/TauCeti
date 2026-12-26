@@ -21,6 +21,8 @@ and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X
 `stalkSubringOver` from `TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField`. This file also
 shows that regular functions on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and
 describes transport along isomorphisms.
+
+Membership in the stalk subring and in spans over it defines open loci.
 -/
 
 public section
@@ -134,5 +136,56 @@ theorem coe_stalkSubringEquivOfIso_symm_apply {Y : Scheme.{u}} [IrreducibleSpace
     IsIso.inv_eq_of_hom_inv_id (by simp [← Scheme.Hom.functionFieldMap_comp])
   exact (e.hom.functionFieldEquiv_symm_apply (a : X.functionField)).trans
     (ConcreteCategory.congr_hom he _)
+
+end AlgebraicGeometry.Scheme
+
+open Filter
+open scoped Topology
+
+namespace AlgebraicGeometry.Scheme
+
+/-- A spanning set over the function field spans over the stalk subring
+at a point of coheight zero. -/
+theorem span_stalkSubring_eq_top_of_coheight_eq_zero (X : Scheme.{u})
+    [IrreducibleSpace X] {V : Type*} [AddCommMonoid V]
+    [Module X.functionField V] {s : Set V} {x : X} (hx : Order.coheight x = 0)
+    (hs : Submodule.span X.functionField s = ⊤) :
+    Submodule.span (X.stalkSubring x) s = ⊤ := by
+  have ht : X.stalkSubring x = ⊤ :=
+    Scheme.Hom.stalkSubringOver_eq_top_of_coheight_eq_zero (𝟙 X) hx
+  have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
+    fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
+  rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
+
+variable {X : Scheme.{u}} [IrreducibleSpace X]
+
+/-- The locus where a generic germ lies in the image of the local ring is open. -/
+theorem isOpen_setOfPred_mem_stalkSubring (f : X.functionField) :
+    IsOpen {x : X | f ∈ X.stalkSubring x} := by
+  refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_
+  obtain ⟨a, rfl⟩ := (mem_stalkSubring_iff x f).mp hx
+  obtain ⟨U, hxU, s, rfl⟩ := X.presheaf.exists_germ_eq a
+  have : Nonempty U := ⟨⟨x, hxU⟩⟩
+  rw [algebraMap_germ_eq_germToFunctionField X hxU]
+  exact Filter.mem_of_superset (U.isOpen.mem_nhds hxU) fun y hy ↦
+    germToFunctionField_mem_stalkSubring hy s
+
+/-- Membership in the local span of a fixed set of generic vectors is an open condition.
+The generating set need not be finite. -/
+theorem isOpen_setOfPred_mem_span_stalkSubring {V : Type*} [AddCommMonoid V]
+    [Module X.functionField V] (s : Set V) (v : V) :
+    IsOpen {x : X | v ∈ Submodule.span (X.stalkSubring x) s} := by
+  refine isOpen_iff_eventually.mpr fun x hx ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hx ⊢
+  induction hx
+      using Submodule.span_induction with
+  | mem z hz => exact Eventually.of_forall fun _ ↦ Submodule.subset_span hz
+  | zero => exact Eventually.of_forall fun _ ↦ Submodule.zero_mem _
+  | add u v _ _ hu hv => exact (hu.and hv).mono fun _ h ↦ Submodule.add_mem _ h.1 h.2
+  | smul a z _ hz =>
+    have ha : ∀ᶠ y in 𝓝 x, (a : X.functionField) ∈ X.stalkSubring y :=
+      (isOpen_setOfPred_mem_stalkSubring (a : X.functionField)).mem_nhds a.property
+    exact (ha.and hz).mono fun y h ↦
+      (Submodule.span (X.stalkSubring y) s).smul_mem ⟨a.val, h.1⟩ h.2
 
 end AlgebraicGeometry.Scheme

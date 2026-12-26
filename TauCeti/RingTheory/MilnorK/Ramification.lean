@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.Residue
+import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
 /-!
 # Residues of Milnor K-theory along a ramified extension
@@ -37,6 +38,8 @@ When `w` is trivial on `F`, which is not a valuation extension with positive ram
   `SerreAlgebra.rescale e ∘ SerreAlgebra.shift c⁻¹ ∘ SerreAlgebra.map ι`.
 * `Valuation.milnorResidue_map_algebraMap`: `∂_w(res_{E/F} x) = e · ι(∂_v x)`.
 * `Valuation.milnorSpecialization_map_algebraMap`: `λ_s(res_{E/F} x) = ι(λ_t x) + ι(∂_v x) {c}`.
+* `Valuation.milnorResidue_map_algebraMap_mul_ofUnit`:
+  `∂_w(res_{E/F} x · {y}) = ord_w y · ι(λ_t x) - ι(∂_v x) {∂_w{y, t}}` for `y ∈ Eˣ`.
 * `Valuation.milnorResidue_map_of_forall_ord_eq_zero`: if `ord_w` vanishes on the image of
   `Fˣ`, then `∂_w(res_{E/F} x) = 0`.
 
@@ -114,6 +117,32 @@ theorem milnorSpecialization_map_algebraMap (x : MilnorK F) :
     simpa [milnorSpecialization_apply, milnorResidue_apply] using RingHom.congr_fun H x
   refine MilnorK.ringHom_ext fun f ↦ ?_
   simp [v.unitPartResidue_map_algebraMap w t ht s hs f, zsmul_eq_mul]
+
+/-- **The residue of the product of a restricted class with a class of degree one.** Let `w` extend
+`v` along `E / F`. For `x` in `K_*ᴹ(F)` and `y ∈ Eˣ`,
+`∂_w(res_{E/F} x · {y}) = ord_w y · ι(λ_t x) - ι(∂_v x) {∂_w{y, t}}`, where `ι : k_v → k_w` is the
+residue-field embedding and `∂_w{y, t}` is the tame symbol. -/
+theorem milnorResidue_map_algebraMap_mul_ofUnit (x : MilnorK F) (y : Eˣ) :
+    w.milnorResidue s hs (MilnorK.map (algebraMap F E) x * ofUnit y) =
+      w.ord (y : E) • MilnorK.map (algebraMap (IsLocalRing.ResidueField v.valuationSubring)
+          (IsLocalRing.ResidueField w.valuationSubring)) (v.milnorSpecialization t ht x) -
+        MilnorK.map (algebraMap (IsLocalRing.ResidueField v.valuationSubring)
+          (IsLocalRing.ResidueField w.valuationSubring)) (v.milnorResidue t ht x) *
+          ofUnit (w.tameSymbol y (Units.map (algebraMap F E : F →* E) t)) := by
+  have h := ord_algebraMap_of_surjective v w (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
+    (w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩)
+  generalize (w.ramificationIdx F : ℤ) = e at h
+  set t' := Units.map (algebraMap F E : F →* E) t
+  have ht' : w.ord (t' : E) = e := by simp [t', h, ht]
+  -- `t = c s ^ e` with `c` a unit of the valuation ring of `w`.
+  have hsym : w.tameSymbol y t' =
+      w.tameSymbol y s ^ e * w.unitPartResidue s hs t' ^ (-w.ord (y : E)) := by
+    conv_lhs => rw [w.eq_zpow_mul_unitPart s hs t', ht']
+    rw [tameSymbol_mul_right, tameSymbol_zpow_right, tameSymbol_coe_right, unitPartResidue_apply]
+  rw [milnorResidue_mul_ofUnit, v.milnorSpecialization_map_algebraMap w t ht s hs,
+    v.milnorResidue_map_algebraMap w t ht s hs h, hsym, ofUnit_mul, ofUnit_zpow, ofUnit_zpow]
+  simp only [smul_add, mul_add, neg_smul, mul_neg, mul_smul_comm, smul_mul_assoc]
+  abel
 
 end Extension
 

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.InvariantSum
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.NumberTheory.NumberField.Cyclotomic.CyclicSubextension
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Cyclotomic.LocalDegree
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
@@ -111,9 +112,8 @@ theorem exists_cyclotomicField_brLocalization_eq_zero (x : Br K) :
   let L := CyclotomicField m K
   obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot K L
     (Set.mem_singleton m) hm
-  have : IsTotallyComplex L := nrRealPlaces_eq_zero_iff.mp
-    (InfinitePlace.IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt (by decide)
-      (hζ.pow (Nat.pos_of_ne_zero hm) (Nat.div_mul_cancel h4).symm))
+  have : IsTotallyComplex L :=
+    (hζ.pow (Nat.pos_of_ne_zero hm) (Nat.div_mul_cancel h4).symm).isTotallyComplex (by decide)
   refine ⟨m, hm, h4, brLocalization_brBaseChange_eq_zero_of_forall K L x fun w hv => ?_⟩
   have hd : c (w.under (𝓞 K)) ∣ m := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem c hv) 4
   have hroot := (hζ.pow (Nat.pos_of_ne_zero hm) (Nat.div_mul_cancel hd).symm).map_of_injective
@@ -142,8 +142,7 @@ theorem eventually_cyclotomicField_brLocalization_eq_zero {ℓ : ℕ} (hℓ : �
     (Set.mem_singleton (ℓ ^ r)) (NeZero.ne _)
   have h2 : 2 < ℓ ^ r := lt_of_lt_of_le (by norm_num)
     ((Nat.pow_le_pow_left hℓ.two_le 2).trans (Nat.pow_le_pow_right hℓ.pos hr))
-  have : IsTotallyComplex L := nrRealPlaces_eq_zero_iff.mp
-    (InfinitePlace.IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt h2 hζ)
+  have : IsTotallyComplex L := hζ.isTotallyComplex h2
   exact brLocalization_brBaseChange_eq_zero_of_forall K L x fun w hv =>
     brBaseChange_eq_zero_of_dvd_finrank _ _ (hloc _ hv L w) _ (by rw [← map_nsmul, hx, map_zero])
 

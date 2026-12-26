@@ -54,7 +54,7 @@ theorem multivariateGaussian_sq_smul_one_eq_map_stdGaussian
       (stdGaussian (EuclideanSpace ℝ ι)).map (fun z ↦ m + σ • z) := by
   -- Specialize the affine Gaussian transport to the standard Gaussian.
   simpa only [multivariateGaussian_zero_one, smul_zero, add_zero] using
-    (map_add_smul_multivariateGaussian 0 Matrix.PosSemidef.one m σ).symm
+    (map_add_smul_multivariateGaussian 0 1 m σ).symm
 
 end EuclideanSpace
 

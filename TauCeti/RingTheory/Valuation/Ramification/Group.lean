@@ -30,12 +30,16 @@ translate `c • A` exactly when `g` lies in that of `A`.
   action on `L`.
 * `ValuationSubring.decompositionSubgroup_apply_mem_iff`: the decomposition group preserves `A`
   and its complement in `L`.
+* `ValuationSubring.apply_mem_nonunits_iff_of_mem_decompositionSubgroup`: the decomposition group
+  preserves the nonunits of `A`.
 * `ValuationSubring.mem_decompositionSubgroup_iff`: an automorphism of `L` lies in the
   decomposition group exactly when it preserves `A` and its complement.
 * `ValuationSubring.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup`: an element of the
   decomposition group preserves the valuation preorder of `A`.
 * `ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff`: decomposition-group membership
   is unchanged by restricting scalars along a tower of fields `K ⊆ E ⊆ L`.
+* `ValuationSubring.decompositionSubgroupRestrictScalars`: for `K ⊆ E ⊆ L`, restricting scalars
+  maps the decomposition group of `A` over `E` to the one over `K`.
 * `ValuationSubring.decompositionSubgroup.ext`: two elements of the decomposition group that agree
   on `A` are equal.
 * `ValuationSubring.instFaithfulSMulDecompositionSubgroup`: the decomposition group acts
@@ -93,6 +97,13 @@ theorem decompositionSubgroup_apply_mem_iff (A : ValuationSubring L)
   rw [← AlgEquiv.smul_def, ← smul_mem_pointwise_smul_iff (g := (g : L ≃ₐ[K] L)) (x := x),
     MulAction.mem_stabilizer_iff.mp g.property]
 
+/-- Elements of the decomposition group of `A` preserve the nonunits of `A`. -/
+theorem apply_mem_nonunits_iff_of_mem_decompositionSubgroup {A : ValuationSubring L}
+    {g : L ≃ₐ[K] L} (hg : g ∈ A.decompositionSubgroup K) (x : L) :
+    g x ∈ A.nonunits ↔ x ∈ A.nonunits := by
+  have h := smul_mem_nonunits_pointwise_smul_iff (g := g) (A := A) (x := x)
+  rwa [MulAction.mem_stabilizer_iff.1 hg, AlgEquiv.smul_def] at h
+
 /-- **The decomposition group, elementwise**: an automorphism of `L` lies in the decomposition
 group of a valuation subring `A` exactly when it maps an element of `L` into `A` precisely when
 that element lies in `A`. -/
@@ -121,6 +132,24 @@ theorem restrictScalars_mem_decompositionSubgroup_iff {E : Type*} [Field E] [Alg
     [Algebra E L] [IsScalarTower K E L] (A : ValuationSubring L) (τ : L ≃ₐ[E] L) :
     τ.restrictScalars K ∈ A.decompositionSubgroup K ↔ τ ∈ A.decompositionSubgroup E := by
   simp only [mem_decompositionSubgroup_iff, AlgEquiv.restrictScalars_apply]
+
+variable (K) in
+/-- For a tower of fields `K ⊆ E ⊆ L`, restricting scalars from `E` to `K` maps the
+decomposition group of `A` over `E` into the decomposition group of `A` over `K`. -/
+def decompositionSubgroupRestrictScalars {E : Type*} [Field E] [Algebra K E] [Algebra E L]
+    [IsScalarTower K E L] (A : ValuationSubring L) :
+    A.decompositionSubgroup E →* A.decompositionSubgroup K where
+  toFun τ := ⟨τ.val.restrictScalars K,
+    (restrictScalars_mem_decompositionSubgroup_iff A τ.val).2 τ.property⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The restriction `decompositionSubgroupRestrictScalars` is `AlgEquiv.restrictScalars`. -/
+@[simp]
+theorem coe_decompositionSubgroupRestrictScalars_apply {E : Type*} [Field E] [Algebra K E]
+    [Algebra E L] [IsScalarTower K E L] (A : ValuationSubring L) (τ : A.decompositionSubgroup E) :
+    (A.decompositionSubgroupRestrictScalars K τ : L ≃ₐ[K] L) = τ.val.restrictScalars K :=
+  (rfl)
 
 /-- Two automorphisms in the decomposition group of a valuation subring that agree on the
 valuation subring are equal, because its ambient field is its field of fractions. -/

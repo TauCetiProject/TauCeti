@@ -26,7 +26,7 @@ Two instances motivate the construction. For an ideal `I` of a commutative ring 
 `M n = Iⁿ` it is Mathlib's Rees algebra `reesAlgebra I`, whose grading in
 `TauCeti.RingTheory.ReesAlgebra.Grading` is the one constructed here. For a divisor `D` of an
 algebraic function field and `M n = L(nD)` it is the section ring `⨁ₙ L(nD)` of `D`
-(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing`), the graded ring from which
+(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic`), the graded ring from which
 projective models of a curve are built as `Proj`.
 
 ## Main definitions
@@ -48,6 +48,7 @@ projective models of a curve are built as `Proj`.
 
 ## Main results
 
+* `TauCeti.coeffSubalgebra.ext_coeff`: elements with the same coefficients are equal.
 * `TauCeti.coeffSubalgebra.mem_grade_iff_monomial_coeff`: an element has degree `n` exactly when
   it is the monomial of degree `n` formed by its `n`-th coefficient.
 * `TauCeti.coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade`: an element of degree `n` vanishes
@@ -113,6 +114,11 @@ theorem monomial_mem_coeffSubalgebra_iff {n : ℕ} {b : B} :
   · exact zero_mem _
 
 namespace coeffSubalgebra
+
+/-- Elements of `coeffSubalgebra M` with the same coefficients are equal. -/
+theorem ext_coeff {p q : coeffSubalgebra M} (h : ∀ n, (p : B[X]).coeff n = (q : B[X]).coeff n) :
+    p = q :=
+  Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext h))
 
 variable (M) in
 /-- The monomial `b Xⁿ` of `coeffSubalgebra M`, for `b ∈ M n`. -/

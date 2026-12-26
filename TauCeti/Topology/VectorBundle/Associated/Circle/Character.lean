@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
+public import TauCeti.Topology.VectorBundle.Associated.Metric
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 import TauCeti.Analysis.Complex.Inner
@@ -32,6 +34,9 @@ finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of Tau Ceti these classes are co
 The line of a character is also a real inner product plane, with the inner product of `ℂ`, on
 which `G` acts by isometries (`TauCeti.CharacterLine.instIsIsometricSMul`) and multiplication by
 `i` is skew-adjoint (`TauCeti.CharacterLine.real_inner_I_smul_left`): the data of a Hermitian line.
+A principal frame identifies each fibre of `P ×_χ ℂ` with `ℂ`, so the fibre has an orthonormal
+basis `(e, i e)` positive for the orientation underlying the complex structure
+(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`).
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -83,6 +88,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 
 * `TauCeti.CharacterLine.real_inner_I_smul_left`: multiplication by `i` on the line of a character
   is skew-adjoint.
+* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`: the
+  orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
@@ -99,6 +106,9 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant`: an
+  equivariant map of principal bundles covering `f` pulls the class of the line of a character back
+  along `f`.
 
 ## References
 
@@ -202,6 +212,50 @@ instance instIsIsometricSMul : IsIsometricSMul G (CharacterLine χ) where
     simpa only [← smul_eq_circle_smul] using isometry_smul (CharacterLine χ) (χ g)
 
 end CharacterLine
+
+namespace AssociatedBundle
+
+variable {B : Type} [TopologicalSpace B] {P : B → Type} [TopologicalSpace (TotalSpace G P)]
+  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  {χ : G →ₜ* Circle}
+
+/-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
+`P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
+complex structure. -/
+theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
+    (h : 2 * finrank ℂ (CharacterLine χ) = 2) (x : B) :
+    ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
+      b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
+          (VectorBundleOrientation.complex (CharacterLine χ)
+            (AssociatedBundle G P (CharacterLine χ))) x ∧
+        b 1 = Complex.I • b 0 := by
+  have := VectorBundle.finiteDimensional ℂ (CharacterLine χ)
+    (AssociatedBundle G P (CharacterLine χ)) x
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
+  -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
+  let f : ℂ ≃ₗ[ℂ] AssociatedBundle G P (CharacterLine χ) x :=
+    (CharacterLine.toComplex χ).symm.toLinearEquiv.trans
+      (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
+  -- The line of a character is `ℂ` with its norm.
+  let ε : ℂ ≃ₗᵢ[ℝ] CharacterLine χ :=
+    { toLinearEquiv := (CharacterLine.toComplex χ).symm.toLinearEquiv.restrictScalars ℝ
+      norm_map' := fun _ ↦ rfl }
+  let e := ε.trans (mkLinearIsometryEquiv ℝ G p)
+  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
+  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
+        Complex.basisOneI.map (f.restrictScalars ℝ) := by
+      ext i
+      simp [e, ε, f]
+    rw [hb, Basis.orientation_map, ← Complex.orientation,
+      VectorBundleOrientation.reindex_apply, VectorBundleOrientation.complex_apply,
+      Orientation.reindex_finCongr_reindex_finCongr, ← reindex_complexOrientation_complex,
+      Orientation.map_reindex, f.map_complexOrientation,
+      Orientation.reindex_finCongr_reindex_finCongr]
+  · have h1 : f Complex.I = Complex.I • f 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one]
+    simpa [e, ε, f] using h1
+
+end AssociatedBundle
 
 namespace PrincipalBundle
 
@@ -386,6 +440,33 @@ theorem characterFirstChernClass_pullback [∀ b, Nonempty (P b)] {B' : Type} [T
   rw [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply]
   exact (Pullback.lift_mk (F := CharacterLine χ) _ _ _).trans (congrArg (TotalSpace.mk _)
     (AssociatedBundle.pullbackContinuousLinearEquiv_apply f v.proj v.snd).symm)
+
+/-- **The line of a character along an equivariant map covering a map of bases.** Let `P → B` and
+`Q → B'` be principal `G`-bundles and `Φ` a continuous equivariant map between their total spaces
+covering `f : B → B'`. Then `c₁(P ×_χ ℂ) = f^* c₁(Q ×_χ ℂ)` for every character `χ` of `G`: the map
+`Φ` identifies `P` with the pullback of `Q`. -/
+theorem characterFirstChernClass_eq_singularCohomologyMap_of_equivariant [IsTopologicalGroup G]
+    {B' : Type} [TopologicalSpace B'] (Q : B' → Type) [TopologicalSpace (TotalSpace G Q)]
+    [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
+    [PrincipalBundle G Q] (χ : G →ₜ* Circle) (f : C(B, B'))
+    {Φ : TotalSpace G P → TotalSpace G Q} (hΦ : Continuous Φ)
+    (hΦG : ∀ (g : G) x, Φ (op g • x) = op g • Φ x) (hΦf : ∀ x, (Φ x).proj = f x.proj) :
+    characterFirstChernClass P χ =
+      TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q χ) := by
+  have (b : B') : Nonempty (Q b) := nonempty_fiber_of_nonempty G Q b
+  -- Read `Φ` as a family of maps `P b → Q (f b)` of the fibres.
+  have h (b : B) (p : P b) : ∃ q : Q (f b), Φ ⟨b, p⟩ = ⟨f b, q⟩ := by
+    have hb := hΦf ⟨b, p⟩
+    generalize Φ ⟨b, p⟩ = y at hb ⊢
+    obtain ⟨c, q⟩ := y
+    obtain rfl : c = f b := hb
+    exact ⟨q, rfl⟩
+  choose φ hφ using h
+  rw [← characterFirstChernClass_pullback]
+  refine characterFirstChernClass_comp_of_equivariant P ((f : B → B') *ᵖ Q)
+    (ContinuousMonoidHom.id G) χ φ (fun b p g ↦ TotalSpace.mk_injective (F := G) (f b) ?_)
+    (Pullback.continuous_iff.2 ⟨FiberBundle.continuous_proj G P, hΦ.congr fun x ↦ hφ _ _⟩)
+  exact (hφ b _).symm.trans ((hΦG g ⟨b, p⟩).trans (congrArg (op g • ·) (hφ b p)))
 
 /-- **Naturality of the first Chern class of a circle bundle**: for a continuous map `f : B' → B`
 and a principal `U(1)`-bundle `Q` over `B`, the line of the pullback `f *ᵖ Q` has first Chern class

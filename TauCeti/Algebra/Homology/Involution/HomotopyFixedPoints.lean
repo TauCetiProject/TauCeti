@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
@@ -43,8 +43,12 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsCoeff`: the coefficient `φ ↦ φ_s`, from degree `n` to
   `X_{n + s}`.
 * `ChainComplex.homotopyFixedPointsLift`: the morphism into `X^{hC₂}` with given coefficients.
+* `ChainComplex.homotopyFixedPointsSingle`: the morphism into `X^{hC₂}` with a single nonzero
+  coefficient.
 * `ChainComplex.homotopyFixedPointsMap`: the chain map induced by an equivariant chain map.
 * `ChainComplex.homotopyFixedPointsπ`: the chain map `X^{hC₂} ⟶ X` taking `φ` to `φ₀`.
+* `ChainComplex.homotopyFixedPointsι`: the morphism `x ↦ (x, 0, 0, …)` from `X_n` to degree `n` of
+  `X^{hC₂}`.
 
 ## Main results
 
@@ -55,6 +59,9 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsMap_id`, `ChainComplex.homotopyFixedPointsMap_comp`:
   functoriality.
 * `ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ`: naturality of `φ ↦ φ₀`.
+* `ChainComplex.homotopyFixedPointsι_d`: the differential of `(x, 0, 0, …)` is
+  `(d x, (-1)ⁿ (x - T x), 0, …)`, so on elements fixed by the involution `x ↦ (x, 0, 0, …)`
+  commutes with the differentials.
 
 ## References
 
@@ -208,6 +215,35 @@ lemma comp_homotopyFixedPointsLift (n : ℤ) {Z Z' : C} (g : Z' ⟶ Z)
     g ≫ X.homotopyFixedPointsLift T hT n φ = X.homotopyFixedPointsLift T hT n fun s ↦ g ≫ φ s :=
   homotopyFixedPoints_hom_ext fun s ↦ by simp
 
+/-- The morphism into `X^{hC₂}` in degree `n` whose coefficient in position `k` is `u` and whose
+other coefficients vanish. -/
+noncomputable def homotopyFixedPointsSingle (n : ℤ) {Z : C} (k : ℕ) (u : Z ⟶ X.X (n + k)) :
+    Z ⟶ (X.homotopyFixedPoints T hT).X n :=
+  X.homotopyFixedPointsLift T hT n (Pi.single (M := fun s : ℕ ↦ (Z ⟶ X.X (n + s))) k u)
+
+/-- The coefficient of `homotopyFixedPointsSingle` in position `k` is the prescribed one. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsSingle_coeff_self (n : ℤ) {Z : C} (k : ℕ) (u : Z ⟶ X.X (n + k)) :
+    X.homotopyFixedPointsSingle T hT n k u ≫ X.homotopyFixedPointsCoeff T hT n k = u := by
+  simp [homotopyFixedPointsSingle]
+
+/-- The coefficients of `homotopyFixedPointsSingle` in positions other than `k` vanish. -/
+@[reassoc]
+lemma homotopyFixedPointsSingle_coeff_of_ne (n : ℤ) {Z : C} {k s : ℕ} (hs : s ≠ k)
+    (u : Z ⟶ X.X (n + k)) :
+    X.homotopyFixedPointsSingle T hT n k u ≫ X.homotopyFixedPointsCoeff T hT n s = 0 := by
+  simp [homotopyFixedPointsSingle, Pi.single_eq_of_ne hs]
+
+/-- Precomposing `homotopyFixedPointsSingle` precomposes its nonzero coefficient. -/
+@[reassoc]
+lemma comp_homotopyFixedPointsSingle (n : ℤ) {Z Z' : C} (g : Z' ⟶ Z) (k : ℕ)
+    (u : Z ⟶ X.X (n + k)) :
+    g ≫ X.homotopyFixedPointsSingle T hT n k u = X.homotopyFixedPointsSingle T hT n k (g ≫ u) := by
+  ext s
+  obtain rfl | hs := eq_or_ne s k
+  · simp
+  · simp [homotopyFixedPointsSingle_coeff_of_ne _ _ _ _ hs]
+
 /-- The coefficient `φ₀` of the differential of `X^{hC₂}` is `d φ₀`. -/
 @[reassoc (attr := simp)]
 lemma homotopyFixedPoints_d_coeff_zero (n m : ℤ) :
@@ -294,6 +330,18 @@ lemma homotopyFixedPointsMap_f_coeff (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (n 
       X.homotopyFixedPointsCoeff T hT n s ≫ f.f (n + s) :=
   homotopyFixedPointsMapF_coeff f n s
 
+/-- The induced chain map acts on the nonzero coefficient of `homotopyFixedPointsSingle`. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsSingle_homotopyFixedPointsMap_f (f : X ⟶ Y) (hf : T ≫ f = f ≫ T')
+    (n : ℤ) {A : C} (k : ℕ) (u : A ⟶ X.X (n + k)) :
+    X.homotopyFixedPointsSingle T hT n k u ≫ (homotopyFixedPointsMap hT hT' f hf).f n =
+      Y.homotopyFixedPointsSingle T' hT' n k (u ≫ f.f (n + k)) := by
+  ext s
+  obtain rfl | hs := eq_or_ne s k
+  · simp
+  · simp [homotopyFixedPointsSingle_coeff_of_ne _ _ _ _ hs,
+      homotopyFixedPointsSingle_coeff_of_ne_assoc _ _ _ _ hs]
+
 variable (hT) in
 /-- The identity induces the identity of `X^{hC₂}`. -/
 @[simp]
@@ -332,6 +380,31 @@ lemma homotopyFixedPointsπ_f (n : ℤ) :
       X.homotopyFixedPointsCoeff T hT n 0 ≫ (X.XIsoOfEq (by simp)).hom :=
   (rfl)
 
+variable (X T hT) in
+/-- The projection followed by the involution is homotopic to the projection. The homotopy
+in degree `n` is the signed first coefficient `(-1)^n φ₁`. -/
+noncomputable def homotopyFixedPointsπHomotopy :
+    Homotopy (X.homotopyFixedPointsπ T hT ≫ T) (X.homotopyFixedPointsπ T hT) where
+  hom i j := if h : i + 1 = j then
+    i.negOnePow • (X.homotopyFixedPointsCoeff T hT i 1 ≫ (X.XIsoOfEq (by simpa using h)).hom)
+    else 0
+  zero i j hij := dite_eq_right (by simp only [ComplexShape.down_Rel] at hij; omega)
+  comm i := by
+    rw [dNext_eq _ (show (ComplexShape.down ℤ).Rel i (i - 1) by simp),
+      prevD_eq _ (show (ComplexShape.down ℤ).Rel (i + 1) i by simp)]
+    have hsign : (i - 1).negOnePow = -i.negOnePow := by
+      simp [Int.negOnePow_sub]
+    simp [homotopyFixedPoints_d_coeff_succ_assoc _ _ _ (show i - 1 + 1 = i by omega),
+      Linear.units_smul_comp, Linear.comp_units_smul, Preadditive.add_comp, Preadditive.comp_add,
+      hsign, smul_add, smul_smul, HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- The degree-raising components of the projection homotopy are the signed first coefficients. -/
+@[simp]
+theorem homotopyFixedPointsπHomotopy_hom (i : ℤ) :
+    (X.homotopyFixedPointsπHomotopy T hT).hom i (i + 1) =
+      i.negOnePow • (X.homotopyFixedPointsCoeff T hT i 1 ≫ (X.XIsoOfEq (by simp)).hom) := by
+  simp [homotopyFixedPointsπHomotopy]
+
 /-- The coefficient `φ₀` is natural in equivariant chain maps. -/
 @[reassoc (attr := simp)]
 lemma homotopyFixedPointsMap_comp_homotopyFixedPointsπ (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
@@ -339,5 +412,58 @@ lemma homotopyFixedPointsMap_comp_homotopyFixedPointsπ (f : X ⟶ Y) (hf : T �
       X.homotopyFixedPointsπ T hT ≫ f := by
   ext n : 1
   simp [HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-! ### Invariant cycles -/
+
+variable (X T hT) in
+/-- The morphism `X_n ⟶ (X^{hC₂})_n` sending `x` to the family `(x, 0, 0, …)`. On elements fixed by
+the involution it is compatible with the differentials
+(`ChainComplex.homotopyFixedPointsι_d`), so it sends invariant cycles to cycles. -/
+noncomputable def homotopyFixedPointsι (n : ℤ) : X.X n ⟶ (X.homotopyFixedPoints T hT).X n :=
+  X.homotopyFixedPointsSingle T hT n 0 (X.XIsoOfEq (by simp)).hom
+
+/-- The coefficient `φ₀` of `(x, 0, 0, …)` is `x`. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsι_coeff_zero (n : ℤ) :
+    X.homotopyFixedPointsι T hT n ≫ X.homotopyFixedPointsCoeff T hT n 0 =
+      (X.XIsoOfEq (by simp)).hom :=
+  X.homotopyFixedPointsSingle_coeff_self T hT n 0 _
+
+/-- The coefficients of `(x, 0, 0, …)` in positive positions vanish. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsι_coeff_succ (n : ℤ) (s : ℕ) :
+    X.homotopyFixedPointsι T hT n ≫ X.homotopyFixedPointsCoeff T hT n (s + 1) = 0 :=
+  X.homotopyFixedPointsSingle_coeff_of_ne T hT n s.succ_ne_zero _
+
+/-- The chain map `X^{hC₂} ⟶ X` sends `(x, 0, 0, …)` to `x`. -/
+@[reassoc]
+lemma homotopyFixedPointsι_homotopyFixedPointsπ_f (n : ℤ) :
+    X.homotopyFixedPointsι T hT n ≫ (X.homotopyFixedPointsπ T hT).f n = 𝟙 _ := by
+  simp
+
+/-- The map `x ↦ (x, 0, 0, …)` is natural in equivariant chain maps. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsι_homotopyFixedPointsMap_f (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (n : ℤ) :
+    X.homotopyFixedPointsι T hT n ≫ (homotopyFixedPointsMap hT hT' f hf).f n =
+      f.f n ≫ Y.homotopyFixedPointsι T' hT' n := by
+  rw [homotopyFixedPointsι, homotopyFixedPointsι,
+    homotopyFixedPointsSingle_homotopyFixedPointsMap_f, comp_homotopyFixedPointsSingle,
+    HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- The differential of `X^{hC₂}` sends the family `(x, 0, 0, …)` of an element `x` of degree `n` to
+`(d x, (-1)ⁿ (x - T x), 0, …)`. For `x` fixed by the involution this is `(d x, 0, 0, …)`. -/
+@[reassoc]
+lemma homotopyFixedPointsι_d {n m : ℤ} (h : m + 1 = n) :
+    X.homotopyFixedPointsι T hT n ≫ (X.homotopyFixedPoints T hT).d n m =
+      X.d n m ≫ X.homotopyFixedPointsι T hT m +
+        n.negOnePow • (𝟙 _ - T.f n) ≫
+          X.homotopyFixedPointsSingle T hT m 1 (X.XIsoOfEq (by push_cast; omega)).hom := by
+  ext s
+  rcases s with _ | _ | s
+  · simp [homotopyFixedPointsSingle_coeff_of_ne _ _ _ _ zero_ne_one]
+  · simp [homotopyFixedPoints_d_coeff_succ _ _ _ h, sub_eq_add_neg,
+      HomologicalComplex.XIsoOfEq_hom_naturality]
+  · simp [homotopyFixedPoints_d_coeff_succ _ _ _ h,
+      homotopyFixedPointsSingle_coeff_of_ne _ _ _ _ (show s + 1 + 1 ≠ 1 by omega)]
 
 end ChainComplex

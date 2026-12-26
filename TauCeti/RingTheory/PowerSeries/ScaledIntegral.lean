@@ -479,23 +479,6 @@ section CharZero
 
 variable {K : Type*} [Field K] [CharZero K] [Algebra A K]
 
-/-- The binomial expansion of `(N Y + 1)ᴺ` for `N = L + 1`, with the terms of degree `0` and `1`
-in `Y` split off: `(N Y + 1)ᴺ = 1 + N² (Y + ∑_{i < L} Nⁱ (N choose (i + 2)) Y^(i + 2))`. -/
-private theorem C_mul_add_one_pow {S : Type*} [CommRing S] (Y : S⟦X⟧) (L : ℕ) :
-    (C ((L + 1 : ℕ) : S) * Y + 1) ^ (L + 1) = 1 + C (((L + 1 : ℕ) : S) ^ 2) * (Y +
-      ∑ i ∈ Finset.range L, C (((L + 1 : ℕ) : S) ^ i * ((L + 1).choose (i + 2) : S)) *
-        Y ^ (i + 2)) := by
-  rw [add_pow, Finset.sum_range_succ', Finset.sum_range_succ', mul_add, Finset.mul_sum]
-  simp only [one_pow, mul_one, pow_zero, zero_add, pow_one, Nat.choose_zero_right,
-    Nat.choose_one_right, Nat.cast_one, ← map_natCast (C (R := S)) (L + 1)]
-  rw [add_comm _ (1 : S⟦X⟧), add_comm (∑ i ∈ _, _)]
-  congr 2
-  · rw [map_pow]
-    ring
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← map_natCast (C (R := S)), mul_pow, map_mul, map_pow, map_pow]
-    ring
-
 /-- The case `M = 1` of `TauCeti.mem_scaledIntegralSeries_mul_sq_of_pow_mem`. Writing
 `s (N² X) = 1 + N Y`, the binomial expansion of `(1 + N Y)ᴺ = 1 + N² H` with `H` integral gives
 `Y + ∑_{k ≥ 2} (N choose k) Nᵏ⁻² Yᵏ = H`, which determines the coefficients of `Y` recursively
@@ -512,18 +495,19 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
   obtain ⟨Y, hY_def⟩ : ∃ Y, C n₀⁻¹ * (a - 1) = Y := ⟨_, rfl⟩
   have ha : a = C n₀ * Y + 1 := by simp [← hY_def, ← mul_assoc, ← map_mul, hn₀0]
   have hY₀ : constantCoeff Y = 0 := by simp [← hY_def, ← ha_def, hs]
-  -- `Y + ∑ᵢ Nⁱ (N choose (i + 2)) Y^(i + 2) = N⁻² (sᴺ (N² X) - 1)` is integral
-  have hsum : ∀ n, coeff n (Y + ∑ i ∈ Finset.range L,
-      C (n₀ ^ i * ((L + 1).choose (i + 2) : K)) * Y ^ (i + 2)) ∈ (algebraMap A K).range := by
+  have hN₀ : ((L + 1 : ℕ) : K⟦X⟧) = C n₀ := by rw [← map_natCast C, hn₀]
+  have hreg : IsLeftRegular ((L + 1 : ℕ) : K⟦X⟧) := by
+    rw [hN₀]
+    exact ((Ne.isUnit hn₀0).map C).isRegular.left
+  -- `(1 + N Y)ᴺ = 1 + N² H` with `H = N⁻² (sᴺ (N² X) - 1)` integral
+  have hpow : (1 + ((L + 1 : ℕ) : K⟦X⟧) ^ (0 + 1) * Y) ^ (L + 1) =
+      1 + ((L + 1 : ℕ) : K⟦X⟧) ^ (0 + 2) * (C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1)) := by
+    have hinv : C n₀ ^ 2 * C (n₀ ^ 2)⁻¹ = (1 : K⟦X⟧) := by
+      rw [← map_pow, ← map_mul, mul_inv_cancel₀ (pow_ne_zero 2 hn₀0), map_one]
+    rw [hN₀, ha]
+    linear_combination (1 - (C n₀ * Y + 1) ^ (L + 1)) * hinv
+  have hH : ∀ n, coeff n (C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1)) ∈ (algebraMap A K).range := by
     intro n
-    have hexp := C_mul_add_one_pow Y L
-    rw [hn₀, ← ha] at hexp
-    have hinv : C (n₀ ^ 2)⁻¹ * C (n₀ ^ 2) = (1 : K⟦X⟧) := by
-      rw [← map_mul]
-      simp [hn₀0]
-    rw [show Y + _ = C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1) by
-      linear_combination -(C (n₀ ^ 2)⁻¹ * hexp) - (Y + ∑ i ∈ Finset.range L,
-        C (n₀ ^ i * ((L + 1).choose (i + 2) : K)) * Y ^ (i + 2)) * hinv]
     obtain ⟨b, hb⟩ := integralSeries_iff.mp h n
     rw [coeff_C_mul, map_sub, ← ha_def, ← map_pow, coeff_rescale, ← hb, coeff_one]
     rcases n with _ | m
@@ -532,8 +516,7 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
       exact zero_mem _
     · convert mul_mem (pow_mem (pow_mem hn₀R 2) m) ⟨b, rfl⟩ using 1
       simp [pow_succ' (n₀ ^ 2) m, mul_assoc, hn₀0]
-  have hY := coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀
-    (fun i _ ↦ mul_mem (pow_mem hn₀R i) (natCast_mem _ _)) hsum
+  have hY := coeff_mem_of_one_add_pow_mul_pow_eq hreg hY₀ hpow hH
   intro n
   rw [← coeff_rescale, ha_def, ha, map_add, coeff_C_mul, coeff_one]
   refine add_mem (mul_mem hn₀R (hY n)) ?_

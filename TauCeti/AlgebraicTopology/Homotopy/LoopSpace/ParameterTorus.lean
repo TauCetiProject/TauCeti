@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.TorusClass
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.AddCircle
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # Torus classes of loops of free loops are push-forwards of the parameter torus

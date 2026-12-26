@@ -9,15 +9,18 @@ public import Mathlib.Algebra.Polynomial.Splits
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Roots, splitting and divisibility of `X ^ n - C a`
+# Roots, splitting, coprimality and divisibility of `X ^ n - C a`
 
 For `n ≠ 0`, membership in the root set of `X ^ n - C a` is the equation `x ^ n = a` in any
 domain algebra; for `n = 0` the root set is empty. For `n = 2`, a single square root `δ` of `a`
 splits the binomial over any commutative ring: its linear factors have roots `δ` and `-δ`. No
 primitive root of unity is needed, so the splitting statement also applies in characteristic `2`.
+Over any commutative ring, `X ^ m - C a` and `X ^ n - C b` are coprime when `a ^ n - b ^ m` is a
+unit, since modulo both of them `X ^ (m * n)` is equal to `a ^ n` and to `b ^ m`.
 Over an ordered field, `X ^ 2 + 1 = X ^ 2 - C (-1)` is irreducible since `-1` is not a square.
 Over any nontrivial ring, the monic `X ^ n - C a` of degree `n` does not divide the geometric sum
 `1 + X + ⋯ + X ^ (n - 1)`, which is monic of degree `n - 1`.
@@ -29,6 +32,8 @@ Over any nontrivial ring, the monic `X ^ n - C a` of degree `n` does not divide 
 * `Polynomial.splits_map_X_pow_two_sub_C`: a square root splits the quadratic binomial.
 * `Polynomial.map_X_pow_sub_C_eq_X_sub_C_pow`: in exponential characteristic `p`, a `p`-th root
   `δ` of `a` makes `X ^ p - C a` the `p`-th power `(X - C δ) ^ p`.
+* `Polynomial.isCoprime_X_pow_sub_C_X_pow_sub_C`: `X ^ m - C a` and `X ^ n - C b` are coprime when
+  `a ^ n - b ^ m` is a unit.
 * `Polynomial.irreducible_X_sq_add_one`: `X ^ 2 + 1` is irreducible over an ordered field.
 * `Polynomial.not_X_pow_sub_C_dvd_geom_sum`: `X ^ n - C a` does not divide
   `1 + X + ⋯ + X ^ (n - 1)`.
@@ -86,6 +91,20 @@ theorem map_X_pow_sub_C_eq_X_sub_C_pow (p : ℕ) [ExpChar E p] (hδ : δ ^ p = a
   rw [sub_pow_expChar, ← C_pow, hδ, Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
 
 end Splits
+
+/-- If `a ^ n - b ^ m` is a unit, then `X ^ m - C a` and `X ^ n - C b` are coprime: modulo both of
+them, `X ^ (m * n)` is equal to `a ^ n` and to `b ^ m`. -/
+theorem isCoprime_X_pow_sub_C_X_pow_sub_C {R : Type*} [CommRing R] {a b : R} {m n : ℕ}
+    (h : IsUnit (a ^ n - b ^ m)) : IsCoprime (X ^ m - C a) (X ^ n - C b) := by
+  obtain ⟨p, hp⟩ := sub_dvd_pow_sub_pow (X ^ m : R[X]) (C a) n
+  obtain ⟨q, hq⟩ := sub_dvd_pow_sub_pow (X ^ n : R[X]) (C b) m
+  obtain ⟨u, hu⟩ := h.exists_left_inv
+  have hone : (C u * (C a ^ n - C b ^ m) : R[X]) = 1 := by
+    rw [← C_pow, ← C_pow, ← C_sub, ← C_mul, hu, C_1]
+  have hpow : (X ^ m : R[X]) ^ n = (X ^ n) ^ m := pow_right_comm X m n
+  refine ⟨-C u * p, C u * q, ?_⟩
+  rw [← hone]
+  linear_combination C u * hp - C u * hq - C u * hpow
 
 /-- **`X ^ 2 + 1` is irreducible over an ordered field**: a square is never `-1`. -/
 theorem irreducible_X_sq_add_one (K : Type*) [Field K] [LinearOrder K]

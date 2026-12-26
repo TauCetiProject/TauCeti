@@ -22,7 +22,9 @@ coinvariants of the conjugation action of `G` on `Hₙ₊₁(N, A)`, and the ind
 the norm of `z` (`TauCeti.groupHomology.map_subtype_comp_transfer_eq_sum_conjNormalMap`), which is
 the index times `z` in the coinvariants, while the order of `N` kills `Hₙ₊₁(N, A)`. Hence
 `TauCeti.groupHomology.coresCoinvariantsEquivRange`: the coinvariants `Hₙ₊₁(N, A)_G` are the part
-of `Hₙ₊₁(G, A)` killed by powers of the order of `N`. With trivial integral coefficients in degree
+of `Hₙ₊₁(G, A)` killed by powers of the order of `N`, and
+`TauCeti.groupHomology.coresCoinvariantsEquiv` identifies them with all of `Hₙ₊₁(G, A)` when
+powers of the order of `N` kill every class. With trivial integral coefficients in degree
 two, the Schur multiplier of a finite group has the coinvariants of the multiplier of a normal Hall
 subgroup as its Hall-primary part (Löh, Theorem 1.7.15; Liu–Wood–Zureick-Brown, *A predicted
 distribution for Galois groups of maximal unramified extensions*, Lemma 12.10).
@@ -130,5 +132,33 @@ theorem _root_.groupHomology.coe_coresCoinvariantsEquivRange_mk
         groupHomology A (n + 1)) =
       map N.subtype (𝟙 (Rep.res N.subtype A)) (n + 1) z :=
   coresCoinvariants_mk N A (n + 1) z
+
+/-- **Corestriction from a normal Hall subgroup is bijective on coinvariants** when every class of
+`Hₙ₊₁(G, A)` is killed by a power of the order of the normal subgroup `N`: then the image of
+corestriction is everything
+(`Subgroup.mem_range_groupHomology_map_subtype_iff_exists_pow_nsmul_eq_zero`). -/
+theorem coresCoinvariants_bijective (hN : Nat.Coprime (Nat.card N) N.index) {n : ℕ}
+    (h : ∀ x : groupHomology A (n + 1), ∃ j : ℕ, Nat.card N ^ j • x = 0) :
+    Function.Bijective (coresCoinvariants N A (n + 1)) := by
+  refine ⟨coresCoinvariants_injective N A hN n, fun x ↦ ?_⟩
+  obtain ⟨z, hz⟩ :=
+    (Subgroup.mem_range_groupHomology_map_subtype_iff_exists_pow_nsmul_eq_zero N hN).2 (h x)
+  exact ⟨_, (coresCoinvariants_mk N A (n + 1) z).trans hz⟩
+
+/-- **Corestriction identifies the coinvariants of a normal Hall subgroup with the homology** when
+every class of `Hₙ₊₁(G, A)` is killed by a power of the order of the normal subgroup `N`: the
+coinvariants of the conjugation action of `G` on `Hₙ₊₁(N, A)` are then all of `Hₙ₊₁(G, A)`. -/
+noncomputable def coresCoinvariantsEquiv (hN : Nat.Coprime (Nat.card N) N.index) {n : ℕ}
+    (h : ∀ x : groupHomology A (n + 1), ∃ j : ℕ, Nat.card N ^ j • x = 0) :
+    Representation.Coinvariants (conjNormalRepresentation N A (n + 1)) ≃ₗ[R]
+      groupHomology A (n + 1) :=
+  LinearEquiv.ofBijective (coresCoinvariants N A (n + 1)) (coresCoinvariants_bijective N A hN h)
+
+/-- `coresCoinvariantsEquiv` is `coresCoinvariants`. -/
+@[simp]
+theorem coe_coresCoinvariantsEquiv (hN : Nat.Coprime (Nat.card N) N.index) {n : ℕ}
+    (h : ∀ x : groupHomology A (n + 1), ∃ j : ℕ, Nat.card N ^ j • x = 0) :
+    ⇑(coresCoinvariantsEquiv N A hN h) = coresCoinvariants N A (n + 1) :=
+  (rfl)
 
 end TauCeti.groupHomology

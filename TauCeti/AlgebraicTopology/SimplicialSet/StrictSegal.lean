@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
 
 /-!
 # Strict Segal simplicial sets
@@ -203,15 +204,12 @@ lemma ext_of_δ_zero_of_δ_last {n : ℕ} {x y : X _⦋n + 2⦌}
 `Δ[n + 3]`. -/
 lemma exists_boundary_extension {n : ℕ} (σ₀ : (∂Δ[n + 3] : SSet) ⟶ X) :
     ∃ σ : Δ[n + 3] ⟶ X, σ₀ = ∂Δ[n + 3].ι ≫ σ := by
-  have hΛ : Λ[n + 3, 1] ≤ ∂Δ[n + 3] := by
-    rw [horn_eq_iSup, boundary_eq_iSup]
-    exact iSup_le fun j ↦ le_iSup (fun k : Fin (n + 4) ↦ stdSimplex.face {k}ᶜ) j.val
   obtain ⟨σ, hσ⟩ := Quasicategory.hornFilling (n := n + 3) (i := 1) (Fin.lt_def.2 (by simp))
-    (Fin.lt_def.2 (by simp)) (Subcomplex.homOfLE hΛ ≫ σ₀)
+    (Fin.lt_def.2 (by simp)) (Subcomplex.homOfLE (horn_le_boundary 1) ≫ σ₀)
   refine ⟨σ, ?_⟩
   -- The faces of `σ₀` and of the restriction of `σ` agree away from the face `1`.
   have hface (j : Fin (n + 4)) (hj : j ≠ 1) : boundary.ι j ≫ σ₀ = stdSimplex.δ j ≫ σ := by
-    have : boundary.ι j = horn.ι 1 j hj ≫ Subcomplex.homOfLE hΛ := by
+    have : boundary.ι j = horn.ι 1 j hj ≫ Subcomplex.homOfLE (horn_le_boundary 1) := by
       rw [← cancel_mono (∂Δ[n + 3]).ι]
       simp
     rw [this, Category.assoc, hσ, horn.ι_ι_assoc]

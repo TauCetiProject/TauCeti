@@ -53,6 +53,10 @@ kernel bounds the sum over `(j, l, k)` by `C' ‖a‖₂ ‖b‖₂ = C' ‖u‖
 * `TauCeti.HomogeneousBesovSpace.smulL`: the product as a continuous bilinear map.
   `TauCeti.HomogeneousBesovSpace.toDistr_smulL_eq_toDistr_smulL` and
   `TauCeti.HomogeneousBesovSpace.inclusion_smulL`: it does not depend on the fine index `q`.
+* `TauCeti.HomogeneousBesovSpace.smulOnL`: the part of the product carried by a set of pairs
+  `(j, l)`, with `TauCeti.HomogeneousBesovSpace.hasSum_smulOnL`,
+  `TauCeti.HomogeneousBesovSpace.inclusion_smulOnL`, and
+  `TauCeti.HomogeneousBesovSpace.exists_norm_smulOnL_le`, a bound uniform in the set.
 * `TauCeti.HomogeneousBesovSpace.hasSum_smulL` and `TauCeti.HomogeneousBesovSpace.smulL_eq_iff`: the
   product is the sum of the double series, and is characterised by it.
 * `TauCeti.HomogeneousBesovSpace.tendsto_sum_block_smul_sum_block`: it is the limit of the products
@@ -382,46 +386,41 @@ private theorem exists_summable_two_rpow_mul_norm_and_tsum_le (φ : ContDiffBump
   gcongr
 
 /-- **The product as an absolutely convergent series in `\dot B^s_{2,1}`.** For `s₁, s₂ < n / 2`,
-`0 < s₁ + s₂` and `s = s₁ + s₂ - n / 2` there is `C` such that the double series
-`∑_{j, l} Pⱼ u · Pₗ v` converges unconditionally in the tempered distributions to an element of
-`\dot B^s_{2,1}` that vanishes at low frequencies, of seminorm at most `C ‖u‖ ‖v‖`. -/
+`0 < s₁ + s₂` and `s = s₁ + s₂ - n / 2` there is `C` such that for every set `S` of pairs of
+indices the double series `∑_{(j, l) ∈ S} Pⱼ u · Pₗ v` converges unconditionally in the tempered
+distributions to an element of `\dot B^s_{2,1}` that vanishes at low frequencies, of seminorm at
+most `C ‖u‖ ‖v‖`. -/
 private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0 : E)) {s : ℝ}
     (hs : s₁ + s₂ = s + (Module.finrank ℝ E : ℝ) / 2) (h₁ : s₁ < (Module.finrank ℝ E : ℝ) / 2)
     (h₂ : s₂ < (Module.finrank ℝ E : ℝ) / 2) (h₀ : 0 < s₁ + s₂) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Set (ℤ × ℤ))
+      (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2),
       ∃ w : HomogeneousBesovSpace F φ s 2 1, w.toDistr ∈ vanishingAtLowFrequencies F φ ∧
-        HasSum (fun x : ℤ × ℤ ↦
+        HasSum (S.indicator fun x : ℤ × ℤ ↦
           ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F))) w.toDistr ∧
         ‖w‖ ≤ C * (‖u‖ * ‖v‖) := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
     have : (0 : ℝ) < Module.finrank ℝ E := by linarith
     exact_mod_cast this
   obtain ⟨C, hC, hsumm⟩ := exists_summable_two_rpow_mul_norm_and_tsum_le (F := F) φ hs h₁ h₂ h₀
-  refine ⟨C, hC, fun u v ↦ ?_⟩
+  refine ⟨C, hC, fun S u v ↦ ?_⟩
   obtain ⟨h, hh, hsum, hle⟩ := hsumm u v
   have hcond : RealizationCondition E s 2 1 := realizationCondition_two_of_le (by linarith) le_rfl
   have := completeSpace (F := F) (φ := φ) hcond
   -- Each product of blocks is an element of `\dot B^s_{2,1}`.
-  have hfiber := hsum.prod_factor
   have hT (x : ℤ × ℤ) : ∃ T : HomogeneousBesovSpace F φ s 2 1,
       T.toDistr = ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) ∧
-        ‖T‖ = ∑' k : ℤ, (2 : ℝ) ^ (s * k) * ‖h (x, k)‖ := by
-    have hmem : ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) :
-        𝓢'(E, F)).MemHomogeneousBesov φ s 2 1 :=
-      memHomogeneousBesov_iff.2 ⟨fun k ↦ h (x, k), fun k ↦ hh (x, k),
-        (memℓp_gen_iff (by simp)).2 (by simpa using (hfiber x).norm)⟩
-    refine ⟨hmem.toHomogeneousBesovSpace, hmem.toDistr_toHomogeneousBesovSpace, ?_⟩
-    have hb (k : ℤ) : hmem.toHomogeneousBesovSpace.block k = h (x, k) :=
-      Lp.toTemperedDistribution_injective <| by
-        dsimp only
-        rw [coe_block, hmem.toDistr_toHomogeneousBesovSpace, hh (x, k)]
-    simp [norm_eq_tsum_rpow ENNReal.one_ne_top, hb]
+        ‖T‖ = ∑' k : ℤ, (2 : ℝ) ^ (s * k) * ‖h (x, k)‖ :=
+    exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq
+      (fun k ↦ hh (x, k)) (hsum.prod_factor x)
   choose T hTd hTn using hT
   have hTs : Summable fun x ↦ ‖T x‖ := by simpa only [hTn] using hsum.prod
-  obtain ⟨w₀, hw₀⟩ := hTs.of_norm
+  have hSs : Summable fun x ↦ ‖S.indicator T x‖ := by
+    simpa only [norm_indicator_eq_indicator_norm] using hTs.indicator S
+  obtain ⟨w₀, hw₀⟩ := hSs.of_norm
   have hw₀n : ‖w₀‖ ≤ C * (‖u‖ * ‖v‖) := by
-    refine (hw₀.norm_le_of_bounded hTs.hasSum fun _ ↦ le_rfl).trans (le_trans (le_of_eq ?_) hle)
+    refine (hw₀.norm_le_of_bounded hTs.hasSum fun x ↦ norm_indicator_le_norm_self T x).trans
+      (le_trans (le_of_eq ?_) hle)
     simp only [hTn]
     exact hsum.tsum_prod.symm
   -- The realisation is continuous, and is the identity on the products.
@@ -432,12 +431,17 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   refine ⟨w, hw ▸ realization_mem hcond w₀, ?_, ?_⟩
   · rw [hw]
     refine hreal.congr_fun fun x ↦ ?_
+    rw [Function.comp_apply]
+    by_cases hx : x ∈ S
+    swap
+    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, map_zero]
+    rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx]
     -- Each product of blocks lies in `L¹`, so it vanishes at low frequencies.
     have hvan : (T x).toDistr ∈ vanishingAtLowFrequencies F φ := by
       rw [hTd]
       exact (mem_vanishingAtLowFrequencies_iff φ).2
         (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
-    rw [Function.comp_apply, realization_eq_toDistr hcond _ hvan, hTd]
+    rw [realization_eq_toDistr hcond _ hvan, hTd]
   · have hins : Inseparable w w₀ := (realization_eq_realization_iff hcond w w₀).1 <| by
       rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀), hw]
     rwa [hins.norm_eq_norm]
@@ -448,30 +452,144 @@ variable {s : ℝ} (hs : s₁ + s₂ = s + (Module.finrank ℝ E : ℝ) / 2)
   (h₁ : s₁ < (Module.finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (Module.finrank ℝ E : ℝ) / 2)
   (h₀ : 0 < s₁ + s₂)
 
-/-- The product with values in `\dot B^s_{2,1}`, used to build
-`TauCeti.HomogeneousBesovSpace.smulL`. -/
-private def smulAux (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    HomogeneousBesovSpace F φ s 2 1 :=
-  ((exists_hasSum_block_smul_block_and_norm_le (F := F) φ hs h₁ h₂ h₀).choose_spec.2 u v).choose
+/-- The part of the product carried by the pairs of indices in `S`, with values in
+`\dot B^s_{2,1}`, used to build `TauCeti.HomogeneousBesovSpace.smulOnL`. -/
+private def smulAux (S : Set (ℤ × ℤ)) (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
+    (v : HomogeneousBesovSpace F φ s₂ 2 2) : HomogeneousBesovSpace F φ s 2 1 :=
+  ((exists_hasSum_block_smul_block_and_norm_le (F := F) φ hs h₁ h₂ h₀).choose_spec.2 S u v).choose
 
-private theorem smulAux_spec (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
+private theorem smulAux_spec (S : Set (ℤ × ℤ)) (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
     (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    (smulAux hs h₁ h₂ h₀ u v).toDistr ∈ vanishingAtLowFrequencies F φ ∧
-      HasSum (fun x : ℤ × ℤ ↦
+    (smulAux hs h₁ h₂ h₀ S u v).toDistr ∈ vanishingAtLowFrequencies F φ ∧
+      HasSum (S.indicator fun x : ℤ × ℤ ↦
         ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)))
-        (smulAux hs h₁ h₂ h₀ u v).toDistr ∧
-      ‖smulAux hs h₁ h₂ h₀ u v‖ ≤
+        (smulAux hs h₁ h₂ h₀ S u v).toDistr ∧
+      ‖smulAux hs h₁ h₂ h₀ S u v‖ ≤
         (exists_hasSum_block_smul_block_and_norm_le (F := F) φ hs h₁ h₂ h₀).choose *
           (‖u‖ * ‖v‖) :=
   ((exists_hasSum_block_smul_block_and_norm_le (F := F) φ hs h₁ h₂ h₀).choose_spec.2
-    u v).choose_spec
+    S u v).choose_spec
 
-private theorem smulAux_eq {u : HomogeneousBesovSpace ℂ φ s₁ 2 2}
+private theorem smulAux_eq {S : Set (ℤ × ℤ)} {u : HomogeneousBesovSpace ℂ φ s₁ 2 2}
     {v : HomogeneousBesovSpace F φ s₂ 2 2} {w : HomogeneousBesovSpace F φ s 2 1}
-    (h : HasSum (fun x : ℤ × ℤ ↦
+    (h : HasSum (S.indicator fun x : ℤ × ℤ ↦
       ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F))) w.toDistr) :
-    smulAux hs h₁ h₂ h₀ u v = w :=
-  ext ((smulAux_spec hs h₁ h₂ h₀ u v).2.1.unique h)
+    smulAux hs h₁ h₂ h₀ S u v = w :=
+  ext ((smulAux_spec hs h₁ h₂ h₀ S u v).2.1.unique h)
+
+/-- **The part of the product carried by a set of pairs of frequencies.** Let `n` be the dimension
+of `E`, and let `s₁, s₂ < n / 2`, `0 < s₁ + s₂` and `s = s₁ + s₂ - n / 2`. For a set `S` of pairs of
+indices, `u ∈ \dot B^{s₁}_{2,2}` and `v ∈ \dot B^{s₂}_{2,2}`, the series
+`∑_{(j, l) ∈ S} Pⱼ u · Pₗ v` of products of homogeneous blocks converges unconditionally in the
+tempered distributions (`TauCeti.HomogeneousBesovSpace.hasSum_smulOnL`). Its sum vanishes at low
+frequencies and lies in `\dot B^s_{2,q}` for every `1 ≤ q ≤ ∞`, and it is a continuous bilinear
+function of `(u, v)`. -/
+def smulOnL (S : Set (ℤ × ℤ)) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+    HomogeneousBesovSpace ℂ φ s₁ 2 2 →L[ℂ] HomogeneousBesovSpace F φ s₂ 2 2 →L[ℂ]
+      HomogeneousBesovSpace F φ s 2 q :=
+  (ContinuousLinearMap.compL ℂ _ _ _ (inclusion F φ s 2 (Fact.out : 1 ≤ q))).comp <|
+  LinearMap.mkContinuous₂
+    (LinearMap.mk₂ ℂ (smulAux hs h₁ h₂ h₀ S)
+      (fun u₁ u₂ v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
+        rw [toDistr_add]
+        refine ((smulAux_spec hs h₁ h₂ h₀ S u₁ v).2.1.add
+          (smulAux_spec hs h₁ h₂ h₀ S u₂ v).2.1).congr_fun fun x ↦ ?_
+        simp only [block_add, Lp.smul_add, Lp.toTemperedDistribution_add, Set.indicator_add])
+      (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
+        rw [toDistr_smul]
+        refine ((smulAux_spec hs h₁ h₂ h₀ S u v).2.1.const_smul c).congr_fun fun x ↦ ?_
+        simp only [block_smul, Lp.smul_assoc, Lp.toTemperedDistribution_smul,
+          Set.indicator_const_smul_apply])
+      (fun u v₁ v₂ ↦ smulAux_eq hs h₁ h₂ h₀ <| by
+        rw [toDistr_add]
+        refine ((smulAux_spec hs h₁ h₂ h₀ S u v₁).2.1.add
+          (smulAux_spec hs h₁ h₂ h₀ S u v₂).2.1).congr_fun fun x ↦ ?_
+        simp only [block_add, Lp.add_smul, Lp.toTemperedDistribution_add, Set.indicator_add])
+      (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
+        rw [toDistr_smul]
+        refine ((smulAux_spec hs h₁ h₂ h₀ S u v).2.1.const_smul c).congr_fun fun x ↦ ?_
+        simp only [block_smul, ← Lp.smul_comm, Lp.toTemperedDistribution_smul,
+          Set.indicator_const_smul_apply]))
+    _ fun u v ↦ ((smulAux_spec hs h₁ h₂ h₀ S u v).2.2).trans_eq (mul_assoc _ _ _).symm
+
+private theorem smulOnL_apply (S : Set (ℤ × ℤ)) (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    smulOnL hs h₁ h₂ h₀ S q u v = inclusion F φ s 2 Fact.out (smulAux hs h₁ h₂ h₀ S u v) :=
+  -- Definitional unfolding of `compL`, `comp`, `mkContinuous₂` and `mk₂`. Rewriting with their
+  -- `_apply` lemmas fails: the bound passed to `mkContinuous₂` is stated for `smulAux` itself,
+  -- so the motive is not type correct once `mk₂` is unfolded.
+  rfl
+
+private theorem toDistr_smulOnL_eq (S : Set (ℤ × ℤ)) (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    (smulOnL hs h₁ h₂ h₀ S q u v).toDistr = (smulAux hs h₁ h₂ h₀ S u v).toDistr := by
+  rw [smulOnL_apply, toDistr_inclusion]
+
+/-- The part of the product carried by `S` is the series `∑_{(j, l) ∈ S} Pⱼ u · Pₗ v`, which
+converges unconditionally in the tempered distributions. -/
+theorem hasSum_smulOnL (S : Set (ℤ × ℤ)) (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    HasSum (S.indicator fun x : ℤ × ℤ ↦
+      ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)))
+      (smulOnL hs h₁ h₂ h₀ S q u v).toDistr := by
+  rw [toDistr_smulOnL_eq]
+  exact (smulAux_spec hs h₁ h₂ h₀ S u v).2.1
+
+/-- The part of the product carried by `S` vanishes at low frequencies. -/
+@[simp]
+theorem toDistr_smulOnL_mem_vanishingAtLowFrequencies (S : Set (ℤ × ℤ)) (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    (smulOnL hs h₁ h₂ h₀ S q u v).toDistr ∈ vanishingAtLowFrequencies F φ := by
+  rw [toDistr_smulOnL_eq]
+  exact (smulAux_spec hs h₁ h₂ h₀ S u v).1
+
+/-- The part of the product carried by `S` is characterised by its series. -/
+theorem smulOnL_eq_iff {S : Set (ℤ × ℤ)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {u : HomogeneousBesovSpace ℂ φ s₁ 2 2} {v : HomogeneousBesovSpace F φ s₂ 2 2}
+    {w : HomogeneousBesovSpace F φ s 2 q} :
+    smulOnL hs h₁ h₂ h₀ S q u v = w ↔ HasSum (S.indicator fun x : ℤ × ℤ ↦
+      ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F))) w.toDistr :=
+  ⟨fun h ↦ h ▸ hasSum_smulOnL hs h₁ h₂ h₀ S q u v,
+    fun h ↦ ext ((hasSum_smulOnL hs h₁ h₂ h₀ S q u v).unique h)⟩
+
+/-- The part of the product carried by `S` does not depend on the fine index: its distribution is
+the same in `\dot B^s_{2,q}` for every `1 ≤ q ≤ ∞`. -/
+theorem toDistr_smulOnL_eq_toDistr_smulOnL (S : Set (ℤ × ℤ)) (q q' : ℝ≥0∞) [Fact (1 ≤ q)]
+    [Fact (1 ≤ q')] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    (smulOnL hs h₁ h₂ h₀ S q u v).toDistr = (smulOnL hs h₁ h₂ h₀ S q' u v).toDistr :=
+  (hasSum_smulOnL hs h₁ h₂ h₀ S q u v).unique (hasSum_smulOnL hs h₁ h₂ h₀ S q' u v)
+
+/-- The inclusion `\dot B^s_{2,q} ⊆ \dot B^s_{2,q'}`, `q ≤ q'`, maps the part of the product
+carried by `S` with fine index `q` to the one with fine index `q'`. -/
+@[simp]
+theorem inclusion_smulOnL (S : Set (ℤ × ℤ)) {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+    (hq : q ≤ q') (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    inclusion F φ s 2 hq (smulOnL hs h₁ h₂ h₀ S q u v) = smulOnL hs h₁ h₂ h₀ S q' u v :=
+  ext ((toDistr_inclusion hq _).trans (toDistr_smulOnL_eq_toDistr_smulOnL hs h₁ h₂ h₀ S q q' u v))
+
+/-- The parts of the product carried by two disjoint sets of pairs add up to the part carried by
+their union. -/
+theorem smulOnL_union {S T : Set (ℤ × ℤ)} (hST : Disjoint S T) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+    smulOnL (F := F) (φ := φ) hs h₁ h₂ h₀ (S ∪ T) q =
+      smulOnL hs h₁ h₂ h₀ S q + smulOnL hs h₁ h₂ h₀ T q := by
+  ext1 u
+  ext1 v
+  rw [smulOnL_eq_iff, Set.indicator_union_of_disjoint hST]
+  simp only [FunLike.coe_add, Pi.add_apply, toDistr_add]
+  exact (hasSum_smulOnL hs h₁ h₂ h₀ S q u v).add (hasSum_smulOnL hs h₁ h₂ h₀ T q u v)
+
+/-- **The parts of the product are bounded uniformly in the set of pairs of frequencies.** -/
+theorem exists_norm_smulOnL_le (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+    ∃ C : ℝ, ∀ (S : Set (ℤ × ℤ)) (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
+      (v : HomogeneousBesovSpace F φ s₂ 2 2),
+      ‖smulOnL hs h₁ h₂ h₀ S q u v‖ ≤ C * ‖u‖ * ‖v‖ := by
+  refine ⟨‖inclusion F φ s 2 (Fact.out : 1 ≤ q)‖ *
+    (exists_hasSum_block_smul_block_and_norm_le (F := F) φ hs h₁ h₂ h₀).choose, fun S u v ↦ ?_⟩
+  rw [smulOnL_apply]
+  refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+  rw [mul_assoc, mul_assoc]
+  gcongr
+  exact (smulAux_spec hs h₁ h₂ h₀ S u v).2.2
 
 /-- **The product of homogeneous Besov spaces.** Let `n` be the dimension of `E`, and let
 `s₁, s₂ < n / 2`, `0 < s₁ + s₂` and `s = s₁ + s₂ - n / 2`. For `u ∈ \dot B^{s₁}_{2,2}` and
@@ -483,41 +601,12 @@ bilinear map. -/
 def smulL (q : ℝ≥0∞) [Fact (1 ≤ q)] :
     HomogeneousBesovSpace ℂ φ s₁ 2 2 →L[ℂ] HomogeneousBesovSpace F φ s₂ 2 2 →L[ℂ]
       HomogeneousBesovSpace F φ s 2 q :=
-  (ContinuousLinearMap.compL ℂ _ _ _ (inclusion F φ s 2 (Fact.out : 1 ≤ q))).comp <|
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℂ (smulAux hs h₁ h₂ h₀)
-      (fun u₁ u₂ v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
-        rw [toDistr_add]
-        refine ((smulAux_spec hs h₁ h₂ h₀ u₁ v).2.1.add
-          (smulAux_spec hs h₁ h₂ h₀ u₂ v).2.1).congr_fun fun x ↦ ?_
-        simp only [block_add, Lp.smul_add, Lp.toTemperedDistribution_add])
-      (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
-        rw [toDistr_smul]
-        refine ((smulAux_spec hs h₁ h₂ h₀ u v).2.1.const_smul c).congr_fun fun x ↦ ?_
-        simp only [block_smul, Lp.smul_assoc, Lp.toTemperedDistribution_smul])
-      (fun u v₁ v₂ ↦ smulAux_eq hs h₁ h₂ h₀ <| by
-        rw [toDistr_add]
-        refine ((smulAux_spec hs h₁ h₂ h₀ u v₁).2.1.add
-          (smulAux_spec hs h₁ h₂ h₀ u v₂).2.1).congr_fun fun x ↦ ?_
-        simp only [block_add, Lp.add_smul, Lp.toTemperedDistribution_add])
-      (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
-        rw [toDistr_smul]
-        refine ((smulAux_spec hs h₁ h₂ h₀ u v).2.1.const_smul c).congr_fun fun x ↦ ?_
-        simp only [block_smul, ← Lp.smul_comm, Lp.toTemperedDistribution_smul]))
-    _ fun u v ↦ ((smulAux_spec hs h₁ h₂ h₀ u v).2.2).trans_eq (mul_assoc _ _ _).symm
+  smulOnL hs h₁ h₂ h₀ Set.univ q
 
-private theorem smulL_apply (q : ℝ≥0∞) [Fact (1 ≤ q)] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
-    (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    smulL hs h₁ h₂ h₀ q u v = inclusion F φ s 2 Fact.out (smulAux hs h₁ h₂ h₀ u v) :=
-  -- Definitional unfolding of `compL`, `comp`, `mkContinuous₂` and `mk₂`. Rewriting with their
-  -- `_apply` lemmas fails: the bound passed to `mkContinuous₂` is stated for `smulAux` itself,
-  -- so the motive is not type correct once `mk₂` is unfolded.
-  rfl
-
-private theorem toDistr_smulL_eq (q : ℝ≥0∞) [Fact (1 ≤ q)] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
-    (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulAux hs h₁ h₂ h₀ u v).toDistr := by
-  rw [smulL_apply, toDistr_inclusion]
+/-- The part of the product carried by all pairs of frequencies is the product. -/
+@[simp]
+theorem smulOnL_univ (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+    smulOnL (F := F) (φ := φ) hs h₁ h₂ h₀ Set.univ q = smulL hs h₁ h₂ h₀ q := (rfl)
 
 /-- **The product is the double series `∑_{j, l} Pⱼ u · Pₗ v`**, which converges unconditionally in
 the tempered distributions. So every regrouping of the pairs `(j, l)`, for instance Bony's
@@ -527,16 +616,14 @@ theorem hasSum_smulL (q : ℝ≥0∞) [Fact (1 ≤ q)] (u : HomogeneousBesovSpac
     HasSum (fun x : ℤ × ℤ ↦
       ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)))
       (smulL hs h₁ h₂ h₀ q u v).toDistr := by
-  rw [toDistr_smulL_eq]
-  exact (smulAux_spec hs h₁ h₂ h₀ u v).2.1
+  simpa only [smulOnL_univ, Set.indicator_univ] using hasSum_smulOnL hs h₁ h₂ h₀ Set.univ q u v
 
 /-- The product vanishes at low frequencies: it is the realisation in `𝓢'_h` of its class. -/
 @[simp]
 theorem toDistr_smulL_mem_vanishingAtLowFrequencies (q : ℝ≥0∞) [Fact (1 ≤ q)]
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    (smulL hs h₁ h₂ h₀ q u v).toDistr ∈ vanishingAtLowFrequencies F φ := by
-  rw [toDistr_smulL_eq]
-  exact (smulAux_spec hs h₁ h₂ h₀ u v).1
+    (smulL hs h₁ h₂ h₀ q u v).toDistr ∈ vanishingAtLowFrequencies F φ :=
+  toDistr_smulOnL_mem_vanishingAtLowFrequencies hs h₁ h₂ h₀ Set.univ q u v
 
 /-- The product is characterised by the series `∑_{j, l} Pⱼ u · Pₗ v`. -/
 theorem smulL_eq_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpace ℂ φ s₁ 2 2}
@@ -551,7 +638,7 @@ theorem smulL_eq_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpac
 theorem toDistr_smulL_eq_toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulL hs h₁ h₂ h₀ q' u v).toDistr :=
-  (hasSum_smulL hs h₁ h₂ h₀ q u v).unique (hasSum_smulL hs h₁ h₂ h₀ q' u v)
+  toDistr_smulOnL_eq_toDistr_smulOnL hs h₁ h₂ h₀ Set.univ q q' u v
 
 /-- The inclusion `\dot B^s_{2,q} ⊆ \dot B^s_{2,q'}`, `q ≤ q'`, maps the product with fine index
 `q` to the product with fine index `q'`. -/
@@ -559,7 +646,7 @@ theorem toDistr_smulL_eq_toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fac
 theorem inclusion_smulL {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')] (hq : q ≤ q')
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     inclusion F φ s 2 hq (smulL hs h₁ h₂ h₀ q u v) = smulL hs h₁ h₂ h₀ q' u v :=
-  ext ((toDistr_inclusion hq _).trans (toDistr_smulL_eq_toDistr_smulL hs h₁ h₂ h₀ q q' u v))
+  inclusion_smulOnL hs h₁ h₂ h₀ Set.univ hq u v
 
 /-- **The product is the limit of the products of the annular Fourier truncations** of `u` and `v`:
 `(∑_{-M < j ≤ M} Pⱼ u) (∑_{-M < l ≤ M} Pₗ v) → u v` in the tempered distributions. -/

@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
+import TauCeti.RingTheory.Etale.Torsor.Splitting
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
+import TauCeti.RingTheory.IntegralClosure.DirectLimit
 
 /-!
 # The colimit of a finite étale torsor tower over its base
@@ -37,6 +39,11 @@ describes `A_∞` as an `A`-algebra.
   `A`-algebra (`TauCeti.FiniteEtaleTorsorTower.indEtale_colim`): it is the colimit of the directed
   diagram of the finite étale algebras `A_i` in `CommAlgCat A`.
 
+* The images in `A_∞` of subrings of the levels that are compatible with the transition maps have
+  a directed union (`TauCeti.FiniteEtaleTorsorTower.mem_iSup_map_toColim`), which is integrally
+  closed in `A_∞` if each subring is integrally closed in its level
+  (`TauCeti.FiniteEtaleTorsorTower.isIntegrallyClosedIn_iSup_map_toColim`).
+
 Geometrically, `Spec A_∞ → Spec A` is a pro-finite étale cover which is surjective and flat, and
 every finite étale cover of `Spec A` becomes a finite disjoint union of clopen subschemes of the
 base after pullback to a finite stage of the tower.
@@ -49,6 +56,10 @@ base after pullback to a finite stage of the tower.
   becomes totally split over some level.
 * `TauCeti.FiniteEtaleTorsorTower.faithfullyFlat_colim`: `A_∞` is faithfully flat over `A`.
 * `TauCeti.FiniteEtaleTorsorTower.indEtale_colim`: `A_∞` is ind-étale over `A`.
+* `TauCeti.FiniteEtaleTorsorTower.mem_iSup_map_toColim`: membership in the union of the images of
+  compatible subrings of the levels.
+* `TauCeti.FiniteEtaleTorsorTower.isIntegrallyClosedIn_iSup_map_toColim`: the union of compatible
+  integrally closed subrings is integrally closed in `A_∞`.
 
 ## References
 
@@ -89,6 +100,32 @@ private theorem colimAlgEquiv_toColim (i : T.ι) (a : T.level i) :
 
 end DirectLimit
 
+section Subrings
+
+/-- An element of `A_∞` lies in the union of the images of a compatible family of subrings of the
+levels if and only if it is the image of an element of the subring at some level. -/
+theorem mem_iSup_map_toColim {S : ∀ i, Subring (T.level i)}
+    (hS : ∀ ⦃i j⦄ (h : i ≤ j), ∀ a ∈ S i, T.transition h a ∈ S j) {x : T.colim} :
+    x ∈ ⨆ i, (S i).map (T.toColim i) ↔ ∃ i, ∃ a ∈ S i, T.toColim i a = x := by
+  refine (Subring.mem_iSup_of_directed ?_).trans (by simp only [Subring.mem_map])
+  refine directed_of_isDirected_le fun i j h ↦ ?_
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨_, hS h a ha, T.toColim_transition h a⟩
+
+/-- The union of the images of a compatible family of integrally closed subrings of the levels is
+integrally closed in the colimit. -/
+theorem isIntegrallyClosedIn_iSup_map_toColim {S : ∀ i, Subring (T.level i)}
+    [∀ i, IsIntegrallyClosedIn (S i) (T.level i)]
+    (hS : ∀ ⦃i j⦄ (h : i ≤ j), ∀ a ∈ S i, T.transition h a ∈ S j) :
+    IsIntegrallyClosedIn (⨆ i, (S i).map (T.toColim i) : Subring T.colim) T.colim :=
+  TauCeti.DirectLimit.isIntegrallyClosedIn (t := fun _ _ h ↦ (T.transition h).toRingHom)
+    (fun _ _ h a ↦ T.toColim_transition h a) T.exists_toColim
+    (fun i _ _ hab ↦ ⟨i, le_rfl, congrArg _ (T.toColim_injective i hab)⟩) S
+    (fun _ _ h ↦ hS h) (fun i a ha ↦ (T.mem_iSup_map_toColim hS).mpr ⟨i, a, ha, rfl⟩)
+    fun _ hx ↦ (T.mem_iSup_map_toColim hS).mp hx
+
+end Subrings
+
 section Splitting
 
 /-- **Maps from algebras of finite type into the colimit factor through a level.** An `A`-algebra
@@ -116,9 +153,7 @@ theorem exists_level_totallySplit (S : Type*) [CommRing S] [_root_.Algebra A S]
   obtain ⟨φ⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := A) T.colim P
   -- The map `P → A_∞` factors through some level `A_i`, over which `S` then stays totally split.
   obtain ⟨i, ψ, -⟩ := T.exists_eq_comp_of_finiteType φ
-  let := ψ.toAlgebra
-  have : IsScalarTower A P (T.level i) := .of_algHom ψ
-  exact ⟨i, hS.tensorProduct_of_isScalarTower⟩
+  exact ⟨i, hS.tensorProduct_of_algHom ψ⟩
 
 end Splitting
 

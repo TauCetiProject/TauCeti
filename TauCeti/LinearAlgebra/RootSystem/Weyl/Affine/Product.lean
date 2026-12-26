@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Affine Weyl groups of root pairings that split into orthogonal parts
@@ -128,9 +129,7 @@ private theorem toPi_injective [Finite ι] [HasUniqueDiv N] : Injective S.toPi :
     obtain ⟨k, hk, -⟩ := S.existsUnique_mem i
     have h := S.toPi_apply_proj f k x
     rw [hf] at h
-    -- `P.flip.coroot'` is `P.root'` by definition
-    change P.root' i (f.val x - x) = 0
-    rw [← S.root'_proj k ⟨i, hk⟩, map_sub, ← h]
+    rw [flip_coroot', ← S.root'_proj k ⟨i, hk⟩, map_sub, ← h]
     simp
   exact sub_eq_zero.mp (Submodule.disjoint_def.mp P.flip.disjoint_rootSpan_corootKer _ hspan hker)
 

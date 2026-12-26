@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.FreeMonoid.Content
 public import TauCeti.RingTheory.WordSeries.Filtration
-public import Mathlib.RingTheory.MvPowerSeries.Basic
+public import Mathlib.RingTheory.MvPowerSeries.Order
 import TauCeti.Order.Filter.TendstoCofinite
 
 /-!
@@ -22,12 +22,15 @@ which sends each letter to the variable of the same name.
 
 It preserves constant coefficients (`TauCeti.WordSeries.constantCoeff_abelianize`), and it sends
 series without terms of length less than `m` to power series without terms of total degree less
-than `m` (`TauCeti.WordSeries.coeff_abelianize_eq_zero_of_mem_filtration`).
+than `m` (`TauCeti.WordSeries.coeff_abelianize_eq_zero_of_mem_filtration`), that is, to power series
+of order at least `m` (`TauCeti.WordSeries.le_order_abelianize`).
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999,
   Section 6.5, p. 197.
+* A. Salomaa, M. Soittola, *Automata-Theoretic Aspects of Formal Power Series*, Springer, 1978,
+  Chapter IV.
 * C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0). In the namespace
   `EnumerativeCombinatorics.NCPowerSeries`, the construction is adapted from `abelianize` in
@@ -44,7 +47,7 @@ public section
 noncomputable section
 
 open Filter (TendstoCofinite)
-open FreeMonoid (content finite_setOfPred_content_eq)
+open FreeMonoid (content finite_setOfPred_content_eq mem_wordsOfContent wordsOfContent)
 open Multiplicative (ofAdd)
 
 namespace TauCeti.WordSeries
@@ -102,7 +105,7 @@ def abelianize : WordSeries ι R →ₐ[R] MvPowerSeries ι R :=
         exact TendstoCofinite.mapDomain_smul _ r (coeff · f) }
     (by
       have h : (1 : WordSeries ι R) = monomial 1 1 := by ext w; simp
-      simp [h, abelianizeFun_monomial])
+      exact (congrArg abelianizeFun h).trans <| (abelianizeFun_monomial 1 1).trans (by simp))
     abelianizeFun_mul
 
 private theorem abelianize_eq_abelianizeFun (f : WordSeries ι R) :
@@ -119,6 +122,12 @@ theorem coeff_abelianize (n : ι →₀ ℕ) (f : WordSeries ι R) :
   refine Finset.sum_congr ?_ fun _ _ => rfl
   ext w
   simp [← ofAdd.symm_apply_eq]
+
+/-- The coefficient of `xⁿ` in the abelianization of `f`, as a sum over the finite set
+`FreeMonoid.wordsOfContent n` of the words of content `n`. -/
+@[simp] theorem coeff_abelianize_eq_sum (n : ι →₀ ℕ) (f : WordSeries ι R) :
+    MvPowerSeries.coeff n (abelianize f) = ∑ w ∈ wordsOfContent n, coeff w f := by
+  simp only [coeff_abelianize, Set.mem_ofPred, ← mem_wordsOfContent, finsum_mem_finset_eq_sum]
 
 /-- The abelianization of the monomial of a word is the monomial of its content. -/
 @[simp] theorem abelianize_monomial (w : FreeMonoid ι) (r : R) :
@@ -150,5 +159,10 @@ theorem coeff_abelianize_eq_zero_of_mem_filtration {f : WordSeries ι R} {m : �
   rw [coeff_abelianize]
   refine finsum_mem_eq_zero_of_forall_eq_zero fun w hw => (mem_filtration f m).1 hf w ?_
   rwa [← FreeMonoid.degree_toAdd_content, Set.mem_ofPred.1 hw, toAdd_ofAdd]
+
+/-- If `f` has no terms of length less than `m`, its abelianization has order at least `m`. -/
+theorem le_order_abelianize {f : WordSeries ι R} {m : ℕ} (hf : f ∈ filtration m) :
+    m ≤ (abelianize f).order :=
+  MvPowerSeries.nat_le_order fun _ hd => coeff_abelianize_eq_zero_of_mem_filtration hf hd
 
 end TauCeti.WordSeries

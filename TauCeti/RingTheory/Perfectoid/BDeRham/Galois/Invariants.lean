@@ -83,7 +83,7 @@ theorem forall_smul_bDeRham_eq_iff [FiniteDimensional ℚ_[p] K] {x : BDeRham O 
     have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
     obtain ⟨a, ha, h⟩ := (PadicComplex.forall_smul_eq_iff_exists_eq_algebraMap j hj
       (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r)
-      (bDeRhamPlusResidue p ℂ_[p] O)
+      (bDeRhamPlusResidue O p ℂ_[p])
       (fun g r ↦ (PadicComplexInt.bDeRhamPlusResidue_smul g r).trans
         (UniformSpace.Completion.algEquiv_restrictScalars_smul g _).symm)
       (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
@@ -107,7 +107,7 @@ theorem exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq {a b : BDeRham O p
   let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
   have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   exact PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq
-    (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r) (bDeRhamPlusResidue p ℂ_[p] O)
+    (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r) (bDeRhamPlusResidue O p ℂ_[p])
     PadicComplexInt.bDeRhamPlusResidue_smul (PadicAlgCl.toBDeRhamPlus p)
     (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p) PadicAlgCl.smul_toBDeRhamPlus
     (irreducible_bDeRhamLogarithm hε) (smul_bDeRhamLogarithm hε.untilt_eq_one) hb h
