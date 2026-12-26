@@ -49,7 +49,6 @@ vector of two basic examples:
   connection-based second fundamental form agrees with the Fréchet second fundamental form.
 * `TauCeti.immersionSecondFundamentalForm_model_space`: `B(X, Y) = (D_X (df Y))^⊥`.
 * `TauCeti.immersionSecondFundamentalFormAt_model_space`: the same formula for the form at a point.
-* `TauCeti.immersionSecondFundamentalFormAt_const`: a constant map has `B = 0`.
 * `TauCeti.immersionSecondFundamentalFormAt_model_space_eq_sub`: for an isometric immersion,
   `B(v, w) = D_v (df W) - df (∇_v W)`.
 * `TauCeti.immersionNormalConnection_model_space`: `∇^⊥_X ν = (D_X ν)^⊥`.
@@ -134,22 +133,6 @@ theorem immersionSecondFundamentalFormAt_model_space {f : M → F} {x : M}
       NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
   rw [immersionSecondFundamentalFormAt_apply hf hV hW,
     immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW]
-
-/-- **A constant map into a Euclidean space has vanishing second fundamental form.** -/
-@[simp]
-theorem immersionSecondFundamentalFormAt_const (a : F) (x : M) :
-    immersionSecondFundamentalFormAt (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
-      (fun _ : M ↦ a) x = 0 := by
-  ext v w
-  have h := immersionSecondFundamentalFormAt_model_space (f := fun _ : M ↦ a) contMDiffAt_const
-    (FiberBundle.mdifferentiableAt_extend I E v) (FiberBundle.mdifferentiableAt_extend I E w)
-  have h0 : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun _ : M ↦ a) y (FiberBundle.extend E w y) : F)) =
-      fun _ ↦ 0 := funext fun _ ↦ DFunLike.congr_fun mfderiv_const _
-  rw [h0] at h
-  simp only [FiberBundle.extend_apply_self] at h
-  -- The derivative of the zero map lies in the tangent space of `F` at `0`, not at `a`; both are
-  -- `F` by definition, so the last steps are applied by `exact`.
-  exact h.trans ((congrArg _ (DFunLike.congr_fun mfderiv_const v)).trans (map_zero _))
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
