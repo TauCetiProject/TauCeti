@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Completion
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Map
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Truncation
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Uniqueness
 
@@ -114,46 +113,12 @@ end TransportClass
 
 variable {ι : Type a} {κ : Type b}
 
-/-- Reindex a directed diagram along an equivalence of wall indices. -/
-def reindex (D : DirectedDiagram (d := d) h H ι) (e : κ ≃ ι) :
-    DirectedDiagram (d := d) h H κ where
-  wall j := D.wall (e j)
-  finite_active k := (D.finite_active k).preimage e.injective.injOn
-
-/-- The new index selects its wall through the index equivalence. -/
-@[simp]
-theorem reindex_wall (D : DirectedDiagram (d := d) h H ι) (e : κ ≃ ι) (j : κ) :
-    (D.reindex e).wall j = D.wall (e j) := (rfl)
-
-/-- Reindexing along the identity preserves the diagram. -/
-@[simp]
-theorem reindex_refl (D : DirectedDiagram (d := d) h H ι) :
-    D.reindex (Equiv.refl ι) = D := by
-  apply DirectedDiagram.ext
-  funext j
-  simp
-
-/-- Two reindexings are the reindexing along the composite equivalence. -/
-@[simp]
-theorem reindex_reindex {μ : Type*} (D : DirectedDiagram (d := d) h H ι)
-    (e : κ ≃ ι) (f : μ ≃ κ) : (D.reindex e).reindex f = D.reindex (f.trans e) := by
-  apply DirectedDiagram.ext
-  funext j
-  simp
-
-/-- Reindexing a consistent directed diagram preserves its transport. -/
-theorem IsConsistent.transportEquiv_reindex {D : DirectedDiagram (d := d) h H ι}
-    (hD : D.IsConsistent) (e : κ ≃ ι) : D.TransportEquiv (D.reindex e) :=
-  (Refinement.ofEquiv e (reindex_wall D e)).transportEquiv hD
-
 /-- The transport class of a consistent diagram, with its index type lifted to a larger
 universe when needed. -/
 def IsConsistent.transportClass.{w} {D : DirectedDiagram (d := d) h H ι} (hD : D.IsConsistent) :
     TransportClass.{_, _, _, _, _, max w a} d h H :=
   Quotient.mk _ ⟨ULift.{max w a} ι, D.reindex Equiv.ulift,
-    (transportEquiv_self_iff _).mp
-      ((hD.transportEquiv_reindex Equiv.ulift).symm.trans
-        (hD.transportEquiv_reindex Equiv.ulift))⟩
+    (D.isConsistent_reindex_iff Equiv.ulift).mpr hD⟩
 
 /-- Equality of order-`k` classes is precisely equivalence of transport at that order. -/
 theorem level_transportClass_eq_iff.{w} {D : DirectedDiagram (d := d) h H ι}
@@ -243,10 +208,77 @@ def TransportClass.map.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
     TransportClass.{_, _, _, _, _, w} d h H' :=
   Quotient.map (ConsistentPresentation.map f hf) (fun _ _ he => TransportEquiv.map he f hf) D
 
+/-- On a representative, the all-order coefficient map maps each wall. -/
+@[simp]
+theorem TransportClass.map_mk.{w} (D : ConsistentPresentation.{_, _, _, _, _, w} d h H) :
+    TransportClass.map f hf (Quotient.mk (transportSetoid d h H) D) =
+      Quotient.mk _ ⟨D.Index, D.diagram.map f hf, D.consistent.map f hf⟩ := (rfl)
+
 /-- A fixed-degree coefficient map acts on transport classes at the same cutoff. -/
 def LevelTransportClass.map.{w} {k : ℕ} (D : LevelTransportClass.{_, _, _, _, _, w} d h H k) :
     LevelTransportClass.{_, _, _, _, _, w} d h H' k :=
   Quotient.map (ConsistentPresentation.map f hf) (fun _ _ he => LevelTransportEquiv.map he f hf) D
+
+/-- On a representative, the finite-order coefficient map maps each wall. -/
+@[simp]
+theorem LevelTransportClass.map_mk.{w} (k : ℕ)
+    (D : ConsistentPresentation.{_, _, _, _, _, w} d h H) :
+    LevelTransportClass.map f hf (Quotient.mk (levelTransportSetoid d h H k) D) =
+      Quotient.mk _ ⟨D.Index, D.diagram.map f hf, D.consistent.map f hf⟩ := (rfl)
+
+/-- The identity on coefficients fixes every all-order transport class. -/
+@[simp]
+theorem TransportClass.map_id.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
+    D.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx) = D := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    rw [TransportClass.map_mk]
+    apply Quotient.sound
+    simpa only [transportSetoid_apply, DirectedDiagram.map_id] using
+      (P.diagram.transportEquiv_self_iff.mpr P.consistent)
+
+/-- The identity on coefficients fixes every finite-order transport class. -/
+@[simp]
+theorem LevelTransportClass.map_id.{w} {k : ℕ}
+    (D : LevelTransportClass.{_, _, _, _, _, w} d h H k) :
+    D.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx) = D := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    rw [LevelTransportClass.map_mk]
+    apply Quotient.sound
+    simpa only [levelTransportSetoid_apply, DirectedDiagram.map_id] using
+      (P.diagram.levelTransportEquiv_self_iff k).mpr (P.diagram.isConsistent_iff.mp P.consistent k)
+
+variable {L'' : Type*} [LieRing L''] [LieAlgebra R L''] [LieAlgebra ℚ L'']
+  [IsScalarTower ℚ R L''] {ℋ : Γ → Submodule R L''} [GradedLieAlgebra ℋ]
+  [IsPositiveGrading d ℋ] {H'' : DirectedWallSpaces ρ ℋ}
+  (g : GradedLieHom (PositiveDegreeMap.id d) ℳ ℋ)
+  (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m)
+  (cmap : GradedLieHom (PositiveDegreeMap.id d) ℒ ℋ) (hcmap : ∀ x, cmap x = g (f x))
+
+/-- Successive coefficient maps on all-order classes act by the composite map. -/
+theorem TransportClass.map_map.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
+    (D.map f hf).map g hg = D.map cmap
+      (fun n m x hx => hcmap x ▸ hg n m (f x) (hf n m x hx)) := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    simp only [TransportClass.map_mk]
+    apply Quotient.sound
+    simpa only [transportSetoid_apply, DirectedDiagram.map_map _ f hf g hg cmap hcmap] using
+      (P.diagram.transportEquiv_self_iff.mpr P.consistent).map cmap _
+
+/-- Successive coefficient maps on finite-order classes act by the composite map. -/
+theorem LevelTransportClass.map_map.{w} {k : ℕ}
+    (D : LevelTransportClass.{_, _, _, _, _, w} d h H k) :
+    (D.map f hf).map g hg = D.map cmap
+      (fun n m x hx => hcmap x ▸ hg n m (f x) (hf n m x hx)) := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    simp only [LevelTransportClass.map_mk]
+    apply Quotient.sound
+    simpa only [levelTransportSetoid_apply, DirectedDiagram.map_map _ f hf g hg cmap hcmap] using
+      ((P.diagram.levelTransportEquiv_self_iff k).mpr
+        (P.diagram.isConsistent_iff.mp P.consistent k)).map cmap _
 
 /-- Taking the order-`k` class commutes with changing coefficients. -/
 @[simp]
@@ -257,7 +289,7 @@ theorem TransportClass.level_map.{w} (D : TransportClass.{_, _, _, _, _, w} d h 
 
 /-- Mapping a class is represented by applying the coefficient map to each wall. -/
 @[simp]
-theorem IsConsistent.transportClass_map.{w} {D : DirectedDiagram (d := d) h H ι}
+theorem IsConsistent.map_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
     (hD : D.IsConsistent) :
     hD.transportClass.{_, _, _, _, _, _, w}.map f hf =
       (hD.map f hf).transportClass.{_, _, _, _, _, _, w} := by
@@ -268,29 +300,21 @@ theorem IsConsistent.transportClass_map.{w} {D : DirectedDiagram (d := d) h H ι
 
 /-- Completing commutes with fixed-degree coefficient maps, including maps that kill
 some wall labels. -/
-theorem scat_map.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
+theorem map_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
     (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
     (D.scat.{_, _, _, _, _, _, w} hfull).map f hf = (D.map f hf).scat.{_, _, _, _, _, _, w}
-      (fun j => by simpa only [map_wall, DirectedWall.map_support, DirectedWall.map_normal]
-        using hfull j) := by
+      (D.fullHyperplanes_map f hf hfull) := by
   obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, w} hfull hE
   refine (congrArg (fun q => TransportClass.map f hf q) hs).trans
-    ((hE.consistent.transportClass_map f hf).trans ?_)
+    ((hE.consistent.map_transportClass f hf).trans ?_)
   symm
-  refine scat_eq_transportClass.{_, _, _, _, _, _, _, w} ?_ (hE.map f hf)
-  intro j
-  simpa only [map_wall, DirectedWall.map_support, DirectedWall.map_normal] using hfull j
+  exact scat_eq_transportClass.{_, _, _, _, _, _, _, w}
+    (D.fullHyperplanes_map f hf hfull) (hE.map f hf)
 
 end Coefficients
 
 section Truncation
-
-/-- Truncate the coefficients of a directed diagram by the degree ideal at order `k`. -/
-def truncate (D : DirectedDiagram (d := d) h H ι) (k : ℕ) :
-    DirectedDiagram (d := d) h (H.truncated d k) ι :=
-  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
-    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
 
 /-- The coefficient quotient at order `k` acts on transport classes. -/
 def TransportClass.truncate.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
@@ -298,17 +322,33 @@ def TransportClass.truncate.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k
   D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
     simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
 
+/-- Truncating a transport class applies the canonical degree quotient to its coefficients. -/
+theorem TransportClass.truncate_def.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
+    D.truncate k = D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
+      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
+
+/-- Truncating a represented transport class truncates its representative diagram. -/
+@[simp]
+theorem IsConsistent.truncate_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) (k : ℕ) :
+    hD.transportClass.{_, _, _, _, _, _, w}.truncate k =
+      (show (D.truncate k).IsConsistent from by
+        rw [truncate_def]
+        exact hD.map _ _).transportClass.{_, _, _, _, _, _, w} := by
+  simp only [TransportClass.truncate_def, truncate_def, IsConsistent.map_transportClass]
+
 /-- A completion projected to the quotient by the degree ideal represents the completion of
 the truncated input. -/
-theorem scat_truncate.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι) (k : ℕ)
+theorem truncate_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι) (k : ℕ)
     (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
     (D.scat.{_, _, _, _, _, _, w} hfull).truncate k =
-      (D.truncate k).scat.{_, _, _, _, _, _, w} (fun j => by
-        simpa only [truncate, map_wall, DirectedWall.map_support, DirectedWall.map_normal]
-          using hfull j) :=
-  scat_map.{_, _, _, _, _, _, _, w} (GradedLieHom.truncation d ℒ k)
-    (fun _ _ _ hx => by simpa only [GradedLieHom.truncation_apply]
-      using H.mkQ_mem_truncated_wall d k hx) D hfull
+      (D.truncate k).scat.{_, _, _, _, _, _, w} (by
+        rw [truncate_def]
+        exact D.fullHyperplanes_map _ _ hfull) := by
+  simpa only [TransportClass.truncate_def, truncate_def] using
+    map_scat.{_, _, _, _, _, _, _, w} (GradedLieHom.truncation d ℒ k)
+      (fun _ _ _ hx => by simpa only [GradedLieHom.truncation_apply]
+        using H.mkQ_mem_truncated_wall d k hx) D hfull
 
 end Truncation
 
@@ -334,12 +374,86 @@ def TransportClass.image.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
   Quotient.map (ConsistentPresentation.image e F hF)
     (fun _ _ he => TransportEquiv.image e F hF he) D
 
+/-- On a representative, the all-order affine map takes the image of each wall. -/
+@[simp]
+theorem TransportClass.image_mk.{w} (D : ConsistentPresentation.{_, _, _, _, _, w} d h H) :
+    TransportClass.image e F hF (Quotient.mk (transportSetoid d h H) D) =
+      Quotient.mk _ ⟨D.Index, D.diagram.image e F hF, D.consistent.image e F hF⟩ := (rfl)
+
 /-- The order-`k` image class can be computed at any source cutoff covering the modulus. -/
 def LevelTransportClass.image.{w} {k l : ℕ} (hkl : F.degreeMap.modulus k ≤ l)
     (D : LevelTransportClass.{_, _, _, _, _, w} d h H l) :
     LevelTransportClass.{_, _, _, _, _, w} d' h' H' k :=
   Quotient.map (ConsistentPresentation.image e F hF)
     (fun _ _ he => LevelTransportEquiv.image e F hF hkl he) D
+
+/-- On a representative, the finite-order affine map takes the image of each wall. -/
+@[simp]
+theorem LevelTransportClass.image_mk.{w} {k l : ℕ} (hkl : F.degreeMap.modulus k ≤ l)
+    (D : ConsistentPresentation.{_, _, _, _, _, w} d h H) :
+    LevelTransportClass.image e F hF hkl (Quotient.mk (levelTransportSetoid d h H l) D) =
+      Quotient.mk _ ⟨D.Index, D.diagram.image e F hF, D.consistent.image e F hF⟩ := (rfl)
+
+/-- The identity coordinate change fixes every all-order transport class. -/
+@[simp]
+theorem TransportClass.image_refl.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
+    D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
+      (by simp) = D := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    rw [TransportClass.image_mk]
+    apply Quotient.sound
+    simpa only [transportSetoid_apply, DirectedDiagram.image_refl] using
+      (P.diagram.transportEquiv_self_iff.mpr P.consistent)
+
+/-- The identity coordinate change fixes every finite-order transport class. -/
+@[simp]
+theorem LevelTransportClass.image_refl.{w} {k : ℕ}
+    (hk : (DirectedWallSpaces.CoordinateChange.refl d H).degreeMap.modulus k ≤ k)
+    (D : LevelTransportClass.{_, _, _, _, _, w} d h H k) :
+    D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
+      (by simp) hk = D := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    rw [LevelTransportClass.image_mk]
+    apply Quotient.sound
+    simpa only [levelTransportSetoid_apply, DirectedDiagram.image_refl] using
+      (P.diagram.levelTransportEquiv_self_iff k).mpr (P.diagram.isConsistent_iff.mp P.consistent k)
+
+variable {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq Γ''] [AddCommGroup Λ'']
+  [LieRing L''] [LieAlgebra R L''] [LieAlgebra ℚ L''] [IsScalarTower ℚ R L'']
+  [NormedAddCommGroup V''] [NormedSpace ℝ V''] {ρ'' : Γ'' →+ Λ''} {ℋ : Γ'' → Submodule R L''}
+  {d'' : PositiveDegrees Γ''} [GradedLieAlgebra ℋ] [IsPositiveGrading d'' ℋ]
+  {i'' : Λ'' →+ V''} {h'' : Toric.IsIntegralLattice i''} {H'' : DirectedWallSpaces ρ'' ℋ}
+  (e' : Toric.IntegralAffineEquiv h' h'') (G : DirectedWallSpaces.CoordinateChange d' d'' H' H'')
+  (hG : G.tangentEquiv = e'.latticeEquiv)
+
+/-- Successive coordinate changes on all-order classes act by their composite. -/
+theorem TransportClass.image_image.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) :
+    (D.image e F hF).image e' G hG =
+      D.image (e.trans e') (F.trans G) (by simp [hF, hG]) := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    simp only [TransportClass.image_mk]
+    apply Quotient.sound
+    simpa only [transportSetoid_apply, DirectedDiagram.image_image] using
+      (P.diagram.transportEquiv_self_iff.mpr P.consistent).image _ _ _
+
+/-- Successive coordinate changes on finite-order classes act by their composite whenever
+the source and intermediate cutoffs cover the indicated moduli. -/
+theorem LevelTransportClass.image_image.{w} {k l m : ℕ}
+    (hlm : F.degreeMap.modulus l ≤ m) (hkl : G.degreeMap.modulus k ≤ l)
+    (hkm : (F.trans G).degreeMap.modulus k ≤ m)
+    (D : LevelTransportClass.{_, _, _, _, _, w} d h H m) :
+    (D.image e F hF hlm).image e' G hG hkl =
+      D.image (e.trans e') (F.trans G) (by simp [hF, hG]) hkm := by
+  induction D using Quotient.inductionOn with
+  | _ P =>
+    simp only [LevelTransportClass.image_mk]
+    apply Quotient.sound
+    simpa only [levelTransportSetoid_apply, DirectedDiagram.image_image] using
+      ((P.diagram.levelTransportEquiv_self_iff m).mpr
+        (P.diagram.isConsistent_iff.mp P.consistent m)).image _ _ _ hkm
 
 /-- The finite-order affine map computes the projection of the all-order affine map. -/
 theorem TransportClass.level_image.{w} {k l : ℕ} (hkl : F.degreeMap.modulus k ≤ l)
@@ -350,7 +464,7 @@ theorem TransportClass.level_image.{w} {k l : ℕ} (hkl : F.degreeMap.modulus k 
 
 /-- The image class is represented by the coordinate change of each wall. -/
 @[simp]
-theorem IsConsistent.transportClass_image.{w} {D : DirectedDiagram (d := d) h H ι}
+theorem IsConsistent.image_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
     (hD : D.IsConsistent) :
     hD.transportClass.{_, _, _, _, _, _, w}.image e F hF =
       (hD.image e F hF).transportClass.{_, _, _, _, _, _, w} := by
@@ -361,26 +475,19 @@ theorem IsConsistent.transportClass_image.{w} {D : DirectedDiagram (d := d) h H 
 
 /-- Completing commutes with affine coordinate changes. The two classes use a common wall-index
 universe, and `TransportClass.level_image` computes their finite-order comparison. -/
-theorem scat_image.{w} [Module.Free ℤ Γ] [Module.Free ℤ Γ']
+theorem image_scat.{w} [Module.Free ℤ Γ] [Module.Free ℤ Γ']
     (D : DirectedDiagram (d := d) h H ι)
     (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
     (D.scat.{_, _, _, _, _, _, max w b c} hfull).image e F hF =
       (D.image e F hF).scat.{_, _, _, _, _, _, max w u v}
-      (fun j => by
-        obtain ⟨t, ht⟩ := hfull j
-        exact ⟨t + h'.realCharacter ((D.image e F hF).wall j).normal (e 0),
-          by simpa only [image_wall]
-            using (D.wall j).image_support_eq_hyperplane e F hF ht⟩) := by
+      (D.fullHyperplanes_image e F hF hfull) := by
   obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c} hfull hE
   refine (congrArg (fun q => TransportClass.image e F hF q) hs).trans
-    ((hE.consistent.transportClass_image e F hF).trans ?_)
+    ((hE.consistent.image_transportClass e F hF).trans ?_)
   symm
-  refine scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c} ?_ (hE.image e F hF)
-  intro j
-  obtain ⟨t, ht⟩ := hfull j
-  exact ⟨t + h'.realCharacter ((D.image e F hF).wall j).normal (e 0),
-    by simpa only [image_wall] using (D.wall j).image_support_eq_hyperplane e F hF ht⟩
+  exact scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c}
+    (D.fullHyperplanes_image e F hF hfull) (hE.image e F hF)
 
 end Affine
 

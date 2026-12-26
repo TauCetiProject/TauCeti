@@ -244,6 +244,17 @@ end Transport
 
 end Refinement
 
+/-- Reindexing leaves consistency unchanged. -/
+@[simp]
+theorem isConsistent_reindex_iff {ι κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (e : κ ≃ ι) : (D.reindex e).IsConsistent ↔ D.IsConsistent :=
+  (Refinement.ofEquiv e (reindex_wall D e)).isConsistent_iff.symm
+
+/-- Reindexing a consistent directed diagram preserves its transport. -/
+theorem IsConsistent.transportEquiv_reindex {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) (e : κ ≃ ι) : D.TransportEquiv (D.reindex e) :=
+  (Refinement.ofEquiv e (reindex_wall D e)).transportEquiv hD
+
 /-- Consistency at order `k` of an iterated disjoint union does not depend on its bracketing. -/
 theorem isLevelConsistent_sum_assoc {ι κ μ : Type*} (D : DirectedDiagram (d := d) h H ι)
     (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ) (k : ℕ) :

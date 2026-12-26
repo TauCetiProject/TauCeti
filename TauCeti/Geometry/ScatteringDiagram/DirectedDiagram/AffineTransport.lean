@@ -64,6 +64,17 @@ def image : DirectedDiagram (d := d') h' H' ι where
       DirectedWallSpaces.CoordinateChange.completedEquiv_apply] using
       (E.restrictScalars ℚ).gradedLieHom.hasFiniteSupport_completedMap D.finite_active
 @[simp] theorem image_wall (j : ι) : (D.image e E hE).wall j = (D.wall j).image e E hE := (rfl)
+
+/-- An affine coordinate change takes a diagram of full hyperplanes to one of full hyperplanes. -/
+theorem fullHyperplanes_image
+    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    ∀ j, ∃ t, ((D.image e E hE).wall j).support =
+      {x | h'.realCharacter ((D.image e E hE).wall j).normal x = t} := by
+  intro j
+  obtain ⟨t, ht⟩ := hfull j
+  exact ⟨t + h'.realCharacter ((D.image e E hE).wall j).normal (e 0),
+    by simpa only [image_wall] using (D.wall j).image_support_eq_hyperplane e E hE ht⟩
+
 @[simp] theorem image_refl :
     D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
       (by simp) = D := by apply DirectedDiagram.ext; funext j; simp
