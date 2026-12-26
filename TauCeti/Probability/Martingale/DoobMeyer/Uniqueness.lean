@@ -113,16 +113,16 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hH : IsStronglyPredictable 𝓕 fun t ω ↦ (A - B) t ω / √(1 + (A - B) t ω ^ 2) :=
     hAB_pred.continuous_comp (g := fun x : ℝ ↦ x / √(1 + x ^ 2))
       (hderiv ▸ hC1.continuous_deriv_one)
-  have hbound (t : ι) (ω : Ω) : ‖(A - B) t ω / √(1 + (A - B) t ω ^ 2)‖ ≤ 1 := by
+  have hbound (p : ι × Ω) : ‖(A - B) p.1 p.2 / √(1 + (A - B) p.1 p.2 ^ 2)‖ ≤ 1 := by
     rw [Real.norm_eq_abs, add_comm]
     exact Real.abs_div_sqrt_sq_add_le_one zero_le_one _
   have hHm := hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
   have hIA := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hA hA_mono hA_rc
-    (hA_int b) hHm.aestronglyMeasurable hbound
+    (hA_int b) hHm.aestronglyMeasurable (ae_of_all _ hbound)
   have hIB := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hB hB_mono hB_rc
-    hB_int hHm.aestronglyMeasurable hbound
+    hB_int hHm.aestronglyMeasurable (ae_of_all _ hbound)
   have heq := hAB.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq hA hA_mono hA_rc hA_int
-    hB_mono hB_rc hH hbound ⊥ b
+    hB_mono hB_rc hH (a := ⊥) (b := b) (ae_of_all _ hbound)
   -- The pathwise inequality, whose right side has expectation `0`.
   have hpath : ∀ᵐ ω ∂P, √(1 + (A b ω - B b ω) ^ 2) - 1 ≤
       (∫ t in Ioc ⊥ b, (A - B) t ω / √(1 + (A - B) t ω ^ 2) ∂stieltjesMeasureOfMono (A · ω))
