@@ -26,6 +26,30 @@ open scoped ENNReal
 
 namespace ContinuousLinearMap
 
+/-- The projection onto the span of a vector propagates exactly across its support.
+For a nonzero input coordinate of the vector, testing against that coordinate itself
+detects every nonzero output coordinate. This also covers the zero vector. -/
+theorem propagation_starProjection_singleton {X : Type*} [EDist X] {E : X → Type*}
+    [∀ x, NormedAddCommGroup (E x)] (𝕜 : Type*) [RCLike 𝕜] [∀ x, InnerProductSpace 𝕜 (E x)]
+    (v : lp E 2) :
+    (𝕜 ∙ v).starProjection.propagation = Metric.ediam {x | v x ≠ 0} := by
+  classical
+  apply le_antisymm
+  · refine propagation_le_iff.mpr fun x y w h => ?_
+    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
+    by_cases hx : v x = 0
+    · simp [hx]
+    by_cases hy : v y = 0
+    · simp [hy]
+    exact (h.not_ge (le_iSup_of_le x (le_iSup_of_le hx
+      (le_iSup_of_le y (le_iSup_of_le hy le_rfl))))).elim
+  · refine iSup_le fun x => iSup_le fun hx => iSup_le fun y => iSup_le fun hy => ?_
+    have hv : v ≠ 0 := fun h => hx (by rw [h]; rfl)
+    apply edist_le_propagation (v := v x)
+    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
+    exact smul_ne_zero (div_ne_zero (inner_self_ne_zero.mpr hx)
+      (by simp [hv])) hy
+
 variable {X 𝕜 : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
 
 variable [PseudoEMetricSpace X] [RCLike 𝕜] [∀ x, InnerProductSpace 𝕜 (E x)]
