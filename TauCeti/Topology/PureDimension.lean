@@ -37,6 +37,8 @@ is irreducible of dimension one, while its generic point is an open subspace of 
   whose irreducible components have all nonempty open parts of full dimension.
 * `TauCeti.IsPureDimensional.topologicalKrullDim_eq_of_isOpenEmbedding`: on such a space, an
   irreducible component meeting an open subspace of pure dimension `d` has Krull dimension `d`.
+* `TauCeti.isPureDimensional_iff_of_isOpenEmbedding`: on such a space, pure dimension can be tested
+  on an open subspace meeting every irreducible component.
 * `TauCeti.isPureDimensional_iff_topologicalKrullDim_eq`: an irreducible space is pure of
   dimension `d` exactly when its Krull dimension is `d`.
 * `TauCeti.IsPureDimensional.of_isOpenEmbedding_of_irreducibleSpace`: on such a space, if it is
@@ -147,6 +149,20 @@ theorem IsPureDimensional.topologicalKrullDim_eq_of_isOpenEmbedding (hY : IsPure
     (hne : (Z ∩ Set.range e).Nonempty) : topologicalKrullDim Z = d := by
   rw [← hdim Z hZ _ he.isOpen_range hne, ← he.isEmbedding.topologicalKrullDim_preimage,
     hY _ (preimage_mem_irreducibleComponents hZ he hne)]
+
+/-- Let `X` be a space in which every nonempty open part of an irreducible component has the
+Krull dimension of the component. Then `X` is pure-dimensional of dimension `d` exactly when an open
+subspace meeting every irreducible component of `X` is. A dense open subspace meets every
+irreducible component if, for instance, the components form a locally finite family, but not in
+general. -/
+theorem isPureDimensional_iff_of_isOpenEmbedding
+    (hdim : ∀ Z ∈ irreducibleComponents X, ∀ U : Set X, IsOpen U → (Z ∩ U).Nonempty →
+      topologicalKrullDim ↥(Z ∩ U) = topologicalKrullDim Z)
+    {e : Y → X} (he : IsOpenEmbedding e)
+    (hne : ∀ Z ∈ irreducibleComponents X, (Z ∩ Set.range e).Nonempty) :
+    IsPureDimensional d Y ↔ IsPureDimensional d X :=
+  ⟨fun hY Z hZ ↦ hY.topologicalKrullDim_eq_of_isOpenEmbedding hdim he hZ (hne Z hZ),
+    fun hX ↦ hX.of_isOpenEmbedding hdim he⟩
 
 /-- Let `X` be a space in which every nonempty open part of an irreducible component has the
 Krull dimension of the component. Given open embeddings whose ranges cover `X`, the space `X` is

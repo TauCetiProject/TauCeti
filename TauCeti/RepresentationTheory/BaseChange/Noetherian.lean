@@ -30,6 +30,9 @@ finitely generated, so the finitely generated case
   vectors fixed by finitely many elements of the group.
 * `Representation.invariantsBaseChangeMap_bijective_of_isNoetherian`: the comparison map is
   bijective for flat coefficients and a Noetherian module.
+* `Representation.finrank_invariants_baseChange`: for a flat faithful `R`-algebra `A` without zero
+  divisors, for example the fraction field of a domain `R`, the rank of `(A ⊗_R V)^G` is the rank
+  of `V^G`.
 -/
 
 public section
@@ -77,5 +80,15 @@ theorem invariantsBaseChangeMap_bijective_of_isNoetherian [Module.Flat R A]
       rw [baseChange_comp]
       exact (mem_invariants _ _).1 y.property h
   exact ⟨x, Subtype.ext ((ρ.coe_invariantsBaseChangeMap x).trans hx)⟩
+
+/-- For a representation of any group `G` on a Noetherian `R`-module `V` and a flat faithful
+`R`-algebra `A` without zero divisors, the rank of `(A ⊗_R V)^G` over `A` is the rank of `V^G` over
+`R`. The main case is the fraction field `A` of a domain `R`. -/
+theorem finrank_invariants_baseChange [Module.Flat R A] [NoZeroDivisors A] [FaithfulSMul R A]
+    (ρ : Representation R G V) :
+    Module.finrank A (baseChange A ρ).invariants = Module.finrank R ρ.invariants :=
+  (LinearEquiv.ofBijective _
+    (ρ.invariantsBaseChangeMap_bijective_of_isNoetherian (A := A))).finrank_eq.symm.trans
+      (TensorProduct.isBaseChange R ρ.invariants A).finrank_eq
 
 end Representation

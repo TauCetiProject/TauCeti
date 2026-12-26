@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.VectorField
 public import TauCeti.Algebra.Lie.OnRange
-public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
+public import TauCeti.Analysis.Calculus.RightLineDeriv.Basic
 
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -83,34 +83,42 @@ theorem smoothMatrixFunctions.contDiffAt_coe (f : smoothMatrixFunctions n V)
   ContDiff.contDiffAt (𝕜 := ℝ) (n := ∞) (f := f.val) (x := x) f.property
 
 /-- The derivative along the vector field `x ↦ x * Y` on matrices: it sends a smooth
-function `f` to `x ↦ df_x (x * Y)`. -/
+function `f` to its right derivative `TauCeti.rightLineDeriv ℝ Y f`, `x ↦ df_x (x * Y)`. -/
 noncomputable def smoothMatrixFunctions.mulRightDeriv (Y : Matrix n n ℂ) :
     Module.End ℂ (smoothMatrixFunctions n V) where
   toFun f :=
-    ⟨fun x ↦ fderiv ℝ f.val x (x * Y),
-      (contDiff_infty_iff_fderiv.1 f.property).2.clm_apply (contDiff_id.mul contDiff_const)⟩
+    ⟨rightLineDeriv ℝ Y f.val, by
+      rw [smoothMatrixFunctions.mem_iff, rightLineDeriv_eq]
+      exact (contDiff_infty_iff_fderiv.1 f.property).2.clm_apply (contDiff_id.mul contDiff_const)⟩
   map_add' f g := by
     ext x
     simp only [Submodule.coe_add, Pi.add_apply]
-    exact DFunLike.congr_fun (fderiv_add (smoothMatrixFunctions.differentiable_coe f x)
-      (smoothMatrixFunctions.differentiable_coe g x)) (x * Y)
+    exact rightLineDeriv_add Y (smoothMatrixFunctions.differentiable_coe f x)
+      (smoothMatrixFunctions.differentiable_coe g x)
   map_smul' c f := by
     ext x
     simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply]
-    exact DFunLike.congr_fun
-      (fderiv_const_smul (smoothMatrixFunctions.differentiable_coe f x) c) (x * Y)
+    exact congrFun (rightLineDeriv_const_smul Y c f.val) x
+
+/-- The right derivative of a smooth function, as a function on matrices. -/
+theorem smoothMatrixFunctions.coe_mulRightDeriv (Y : Matrix n n ℂ)
+    (f : smoothMatrixFunctions n V) :
+    (smoothMatrixFunctions.mulRightDeriv Y f).val = rightLineDeriv ℝ Y f.val :=
+  (rfl)
 
 /-- The right derivative of a smooth function `f` along `Y`, evaluated at the matrix
 `x`, is the derivative of `f` at `x` in the direction `x * Y`. -/
 @[simp]
 theorem smoothMatrixFunctions.mulRightDeriv_apply (Y : Matrix n n ℂ)
     (f : smoothMatrixFunctions n V) (x : Matrix n n ℂ) :
-    (smoothMatrixFunctions.mulRightDeriv Y f).val x = fderiv ℝ f.val x (x * Y) :=
-  (rfl)
+    (smoothMatrixFunctions.mulRightDeriv Y f).val x = fderiv ℝ f.val x (x * Y) := by
+  rw [smoothMatrixFunctions.coe_mulRightDeriv]
+  exact rightLineDeriv_def ℝ Y f.val x
 
 /-- The commutator of two right derivatives along matrix directions is the right
 derivative along the commutator direction: at the level of values on a smooth function
-`f`, `D_P (D_Q f) = D_Q (D_P f) + df (x * (P * Q - Q * P))`. -/
+`f`, `D_P (D_Q f) = D_Q (D_P f) + df (x * (P * Q - Q * P))`. This is
+`TauCeti.rightLineDeriv_rightLineDeriv_sub`. -/
 theorem smoothMatrixFunctions.mulRightDeriv_apply_commutator (P Q : Matrix n n ℂ)
     (f : smoothMatrixFunctions n V) (x : Matrix n n ℂ) :
     ((smoothMatrixFunctions.mulRightDeriv P)
@@ -118,32 +126,11 @@ theorem smoothMatrixFunctions.mulRightDeriv_apply_commutator (P Q : Matrix n n �
       = ((smoothMatrixFunctions.mulRightDeriv Q)
           ((smoothMatrixFunctions.mulRightDeriv P) f)).val x
         + (fderiv ℝ f.val x) (x * (P * Q - Q * P)) := by
-  have hmin : minSmoothness ℝ 2 ≤ (∞ : ℕ∞ω) := by simp
-  have hV : DifferentiableAt ℝ (fun y : Matrix n n ℂ ↦ y * P) x :=
-    differentiableAt_id.mul_const P
-  have hW : DifferentiableAt ℝ (fun y : Matrix n n ℂ ↦ y * Q) x :=
-    differentiableAt_id.mul_const Q
-  have key := VectorField.fderiv_apply_lieBracket (𝕜 := ℝ) (n := ∞)
-    (smoothMatrixFunctions.contDiffAt_coe f x) hmin hV hW
-  -- The derivative of the linear map `y ↦ y * R` is itself.
-  have hmul (R v : Matrix n n ℂ) : fderiv ℝ (fun y : Matrix n n ℂ ↦ y * R) x v = v * R :=
-    (DFunLike.congr_fun ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip R).fderiv v).trans
-      (by simp)
-  have hD (R : Matrix n n ℂ) : (smoothMatrixFunctions.mulRightDeriv R f).val
-      = fun y ↦ fderiv ℝ f.val y (y * R) :=
-    funext (smoothMatrixFunctions.mulRightDeriv_apply R f)
-  have e : fderiv ℝ f.val x (x * (P * Q - Q * P))
-      = fderiv ℝ f.val x (VectorField.lieBracket ℝ (fun y ↦ y * P) (fun y ↦ y * Q) x) := by
-    rw [VectorField.lieBracket_eq]
-    beta_reduce
-    congr 1
-    -- Close by `refine` rather than `rw [hmul]`: the normed-space instances in
-    -- `VectorField.lieBracket_eq` agree with those of `hmul` only up to unfolding.
-    refine ((congrArg₂ (· - ·) (hmul Q (x * P)) (hmul P (x * Q))).trans ?_).symm
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
-  rw [smoothMatrixFunctions.mulRightDeriv_apply, smoothMatrixFunctions.mulRightDeriv_apply, hD,
-    hD, e]
-  exact (eq_add_of_sub_eq key.symm).trans (add_comm _ _)
+  have h := rightLineDeriv_rightLineDeriv_sub (X := P) (Y := Q)
+    ((smoothMatrixFunctions.contDiffAt_coe f x).of_le (by simp))
+  rw [rightLineDeriv_def ℝ (P * Q - Q * P)] at h
+  simp only [smoothMatrixFunctions.coe_mulRightDeriv]
+  exact eq_add_of_sub_eq' h
 
 /-- Right derivatives on smooth functions of a matrix, as a bare Lie homomorphism. For
 `X = Y₁ + i • Y₂` with `Y₁ = unitaryLiePart hJ hJJ X` and

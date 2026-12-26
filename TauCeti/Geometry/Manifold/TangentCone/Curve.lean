@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -60,6 +61,9 @@ theorem in dimension one inverts it near `0`.
   function `κ` ordering the curve as `G` does, with `ε G` increasing along the tangent vector.
 * `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
+* `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod`,
+  `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod`: the same two results for curves in
+  a product `M' × M`, with its product model `𝓘(ℝ, E').prod 𝓘(ℝ, E)`.
 * `TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`: a function with nonzero
   derivative along the curve parametrizes it near the point by its values.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
@@ -330,5 +334,61 @@ theorem isOrientingCoordinates_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn
       ∀ x, z ∈ V x → 0 < mvfderiv 𝓘(ℝ, E) (g x) z τ) :
     IsOrientingCoordinates (fun x ↦ Subtype.val ⁻¹' V x) (fun x z ↦ g x z) :=
   isOrientingCoordinates_of_mvfderiv_pos_of_subset hn subset_rfl hs hV hxV hg hinj hτ
+
+/-! ### Curves in a product `M' × M`
+
+The product manifold `M' × M` is modelled on `E' × E` by `𝓘(ℝ, E').prod 𝓘(ℝ, E)`, not by
+`𝓘(ℝ, E' × E)` as the results above need. The two models agree (`modelWithCornersSelf_prod`) once
+`M' × M` is read in the product charts with values in `E' × E` (`TauCeti.chartedSpaceProd`). -/
+
+section Prod
+
+variable {E' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace M']
+  [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') n M'] [IsManifold 𝓘(ℝ, E) n M]
+  {Q : OpenPartialHomeomorph (M' × M) (E' × E)} {x : M' × M}
+
+/-- **Functions with positive derivative along a tangent vector order a curve of `M' × M` alike**:
+`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos` for the product model
+`𝓘(ℝ, E').prod 𝓘(ℝ, E)` of `M' × M`. -/
+theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod (hn : n ≠ 0)
+    (hQ : Q ∈ IsManifold.maximalAtlas (𝓘(ℝ, E').prod 𝓘(ℝ, E)) n (M' × M))
+    {L : Submodule ℝ (E' × E)} {s : Set (M' × M)} (hs : IsSliceChart Q (L : Set (E' × E)) s)
+    (hL : Module.finrank ℝ L = 1)
+    (hx : x ∈ Q.source) (hxs : x ∈ s) {g g' : M' × M → ℝ}
+    (hg : MDifferentiableAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) g x)
+    (hg' : MDifferentiableAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) g' x)
+    {τ : TangentSpace (𝓘(ℝ, E').prod 𝓘(ℝ, E)) x}
+    (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) s x))
+    (hgτ : 0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) g x τ)
+    (hg'τ : 0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) g' x τ) :
+    ∀ᶠ w in 𝓝[s] x, (g x < g w ↔ g' x < g' w) := by
+  let _ := chartedSpaceProd E' E M' M
+  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
+  rw [← modelWithCornersSelf_prod] at hQ hg hg' hτ hgτ hg'τ
+  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hQ hL hx hxs hg hg' hτ hgτ hg'τ
+
+/-- **A linear form read in a slice chart is a coordinate of a curve of `M' × M`**:
+`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos` for the product model
+`𝓘(ℝ, E').prod 𝓘(ℝ, E)` of `M' × M`, together with the smoothness of the coordinate on the source
+of the chart. -/
+theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod (hn : n ≠ 0)
+    (hQ : Q ∈ IsManifold.maximalAtlas (𝓘(ℝ, E').prod 𝓘(ℝ, E)) n (M' × M))
+    {L : Submodule ℝ (E' × E)} {s : Set (M' × M)} (hs : IsSliceChart Q (L : Set (E' × E)) s)
+    (hL : Module.finrank ℝ L = 1)
+    (hx : x ∈ Q.source) (hxs : x ∈ s) {τ : TangentSpace (𝓘(ℝ, E').prod 𝓘(ℝ, E)) x}
+    (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) s x)) (hτ0 : τ ≠ 0) :
+    ∃ ℓ : E' × E →L[ℝ] ℝ, InjOn (ℓ ∘ Q) (Q.source ∩ s) ∧
+      0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) (ℓ ∘ Q) x τ ∧
+      ∀ y ∈ Q.source, ContMDiffAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) n (ℓ ∘ Q) y := by
+  let _ := chartedSpaceProd E' E M' M
+  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
+  rw [← modelWithCornersSelf_prod] at hQ hτ
+  obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos hn hQ hL hx hxs hτ hτ0
+  have hG (y : M' × M) (hy : y ∈ Q.source) : ContMDiffAt 𝓘(ℝ, E' × E) 𝓘(ℝ) n (ℓ ∘ Q) y :=
+    ℓ.contDiff.contMDiff.contMDiffAt.comp y (contMDiffAt_of_mem_maximalAtlas hQ hy)
+  rw [modelWithCornersSelf_prod] at hG hpos
+  exact ⟨ℓ, hinj, hpos, hG⟩
+
+end Prod
 
 end TauCeti

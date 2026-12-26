@@ -47,9 +47,8 @@ with integral coefficients for oriented cells.
   (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). The faces of the
   boundaries are those of `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face`, and the
   assembly is `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`.
-* When no two critical points have Morse indices differing by more than two, as for every Morse
-  function on a surface, the twisting chain system exists
-  (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`), and the charts and collars of the
+* The twisting chain system exists in every index difference
+  (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`), so the charts and collars of the
   boundaries of the cells give both chain systems together
   (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`).
 * **With integral coefficients** the fundamental classes are those of orientations `τ x` of the
@@ -80,7 +79,7 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
   chain systems over a representing twisting chain system.
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: both chain
-  systems in index differences at most two.
+  systems, given charts and collars of the boundaries of the cells.
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_boundaryOrientation`: integral
   representing cell chain systems of oriented Latour cells over an integral representing twisting
   chain system, changed to any commutative ring.
@@ -443,18 +442,14 @@ theorem exists_cellChainSystem_isRepresenting_of_subsingleton_units [Countable �
     (fun _ ↦ by rw [Subtype.range_coe, compl_compl])
     hμ hS hch hcol
 
-/-- **Representing twisting and cell chain systems in index differences at most two.** Suppose
-that no two critical points have Morse indices differing by more than two, as for every Morse
-function on a surface, and let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`.
-If the boundary `∂Ū(x)` of the Latour cell of every critical point `x` of positive Morse index is
-collared and is a topological manifold of dimension `ind x - 1`, then some twisting chain system on
-the trajectory spaces represents their fundamental classes relative to the boundaries, and some
-cell chain system over it represents the fundamental classes of the Latour cells relative to their
-boundaries. -/
+/-- **Representing twisting and cell chain systems**, in every index difference. Let `k` be a
+commutative ring whose only unit is `1`, such as `ZMod 2`. If the boundary `∂Ū(x)` of the Latour
+cell of every critical point `x` of positive Morse index is collared and is a topological manifold
+of dimension `ind x - 1`, then some twisting chain system on the trajectory spaces represents their
+fundamental classes relative to the boundaries, and some cell chain system over it represents the
+fundamental classes of the Latour cells relative to their boundaries. -/
 theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting [Countable ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2)
     (hch : ∀ x : criticalPoints 𝓘(ℝ, E) f, 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
       Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - 1)))
         ↥(hX.morseLatourCellBoundary c x)))
@@ -488,7 +483,7 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting [Countab
             CellChainSystem.IsRepresenting
               (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
               (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν := by
-  obtain ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k hind
+  obtain ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k
   exact ⟨μ, hμ, S, hS,
     h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hS hch hcol⟩
 
@@ -514,10 +509,6 @@ variable [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
     finrank ℝ (G x y) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 2).toNat)
-  (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-    manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-      IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-        hX.morseBrokenTrajectorySpace c x y))
   (o : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
     (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
     HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
@@ -589,7 +580,7 @@ private theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation_com
             (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
             ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
               (s := hX.morseBrokenTrajectorySpaceBoundary c x y)).symm ▸
-              h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+              h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
         else 0)) :
     haveI := fun x : criticalPoints 𝓘(ℝ, E) f ↦
       h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
@@ -630,7 +621,7 @@ private theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation_com
     (fun x y ↦ IsOpen.isOpenEmbedding_subtypeVal
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl) hF
     (fun x y _ ↦ (hoB x y).symm ▸
-      h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y)) o
+      h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y) o
     (fun x y hyx ↦ dite_eq_left hyx) hS
     (fun x ↦ IsOpen.isOpenEmbedding_subtypeVal
       (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
@@ -780,7 +771,7 @@ theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation
             (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
             ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
               (s := hX.morseBrokenTrajectorySpaceBoundary c x y)).symm ▸
-              h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+              h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
         else 0))
     (R : Type) [CommRing R] :
     haveI := fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -807,7 +798,7 @@ theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation
           (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
           (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν :=
   have ⟨_, hΓ⟩ := h.exists_cellChainSystem_isRepresenting_of_boundaryOrientation_compl_range hf hc
-    hdense hF hcol o hD hB hcolL τ horL hS
+    hdense hF o hD hB hcolL τ horL hS
   h.exists_cellChainSystem_isRepresenting_mapRingHom_of_compl_range_eq hf hc hdense hD hcolL τ hΓ R
     fun _ ↦ compl_range_subtypeVal_compl
 
@@ -864,7 +855,7 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_bound
             (IsOpen.isOpenEmbedding_subtypeVal
               (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
             (m := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
                 manifoldMorseIndex 𝓘(ℝ, E) f z - 1).toNat +
               ((manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
@@ -913,7 +904,7 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_bound
               (IsOpen.isOpenEmbedding_subtypeVal
                 (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
               (by rw [Subtype.range_coe, Subtype.range_coe])
-              (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))))) ∧
+              (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)))) ∧
       (∀ x y : criticalPoints 𝓘(ℝ, E) f,
         manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
           IsFundamentalClassRel (μ x y)) ∧
@@ -950,10 +941,10 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_bound
               (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   obtain ⟨S, hS⟩ := h.exists_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense hF hG
-    hcol o hor
-  have hΓ := h.exists_cellChainSystem_isRepresenting_of_boundaryOrientation hf hc hdense hF hcol o
+    o hor
+  have hΓ := h.exists_cellChainSystem_isRepresenting_of_boundaryOrientation hf hc hdense hF o
     hD hB hcolL τ horL hS R
-  exact (h.exists_isRepresenting_mapRingHom_of_boundaryOrientation hf hc hdense hF hcol o hS R).imp
+  exact (h.exists_isRepresenting_mapRingHom_of_boundaryOrientation hf hc hdense hF o hS R).imp
     fun μ hμ ↦ ⟨hμ.1, hμ.2.1, _, hμ.2.2, hΓ⟩
 
 end Integral

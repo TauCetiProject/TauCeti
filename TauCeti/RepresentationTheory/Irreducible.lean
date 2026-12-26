@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Irreducible.Density
 import TauCeti.RingTheory.SimpleModule.Endomorphism
 import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Criteria for irreducibility
@@ -41,6 +42,11 @@ translation between them is the correspondence sending a subrepresentation of `�
 to its image in `ρ` under the inclusion of `σ.toSubmodule`.  In practice the atom form is the one
 that gets proved -- one exhibits an invariant subspace of the ambient representation and shows it
 has no proper nonzero invariant subspace -- and the irreducibility form is the one that gets used.
+For the restriction of `ρ` to a subspace `W` that every `ρ g` maps into itself (Mathlib's
+`Representation.subrepresentation`) the criterion is also stated with submodules of `V` only: the
+restriction is irreducible when `W` is not zero and every submodule of `W` that every `ρ g` maps
+into itself is zero or `W`.  This form applies when the invariant submodules of `V` are known, for
+instance from a computation of the commutant of `ρ`.
 
 At the other extreme, a representation on a nonzero space `V` whose algebra map exhausts
 `End k V` is irreducible, because a nonzero vector space is a simple module over its own
@@ -64,10 +70,14 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_linearEquiv`: irreducibility transports along an
   equivariant linear equivalence.
 * `Representation.Equiv.isIrreducible`: the same for Mathlib's bundled `Representation.Equiv`.
+* `Representation.not_isIrreducible_prod`: a product of two nonzero representations is not
+  irreducible.
 * `Representation.IsIrreducible.nonempty_equiv_of_ne_zero`: a nonzero intertwining map between
   irreducible representations makes them equivalent.
 * `Representation.isIrreducible_toRepresentation_of_isAtom`: an atom of the lattice of
   subrepresentations carries an irreducible representation.
+* `Representation.isIrreducible_subrepresentation_of_forall_eq_bot_or_eq`: the same criterion
+  for the restriction to an invariant submodule, in terms of the invariant submodules it contains.
 * `Representation.isIrreducible_of_asAlgebraHom_surjective`: a representation on a nonzero space
   whose algebra map exhausts the endomorphisms is irreducible.
 * `AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top`: so a monoid acting on a nonzero space
@@ -245,6 +255,19 @@ theorem IsIrreducible.nonempty_equiv_of_ne_zero {W : Type*} [AddCommGroup W] [Mo
     (f : IntertwiningMap ρ σ) (hf : f ≠ 0) : Nonempty (ρ.Equiv σ) :=
   ⟨f.ofBijective ((bijective_or_eq_zero f).resolve_right hf)⟩
 
+/-- **A product of two nonzero representations is not irreducible.** -/
+theorem not_isIrreducible_prod {W : Type*} [AddCommGroup W] [Module k W] [Nontrivial V]
+    [Nontrivial W] (ρ : Representation k G V) (σ : Representation k G W) :
+    ¬ (ρ.prod σ).IsIrreducible := by
+  intro h
+  -- The first projection kills the second factor, and it is not zero.
+  rcases IsIrreducible.injective_or_eq_zero (IntertwiningMap.fst k ρ σ) with hf | hf
+  · obtain ⟨w, hw⟩ := exists_ne (0 : W)
+    refine hw (congrArg Prod.snd (hf (a₁ := (0, w)) (a₂ := 0) ?_))
+    simp
+  · obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    exact hv (by simpa using DFunLike.congr_fun hf (v, 0))
+
 /-- A subrepresentation that is an **atom** of the lattice of subrepresentations -- nonzero, with
 no subrepresentation strictly between it and zero -- carries an irreducible representation.  The
 translation is the correspondence between the subrepresentations of `σ.toRepresentation` and the
@@ -255,20 +278,35 @@ theorem isIrreducible_toRepresentation_of_isAtom {ρ : Representation k G V}
     σ.asModuleEquivAsSubmodule.isSimpleModule_iff, Subrepresentation.isSimpleModule_asSubmodule_iff]
   exact h
 
+/-- **Irreducibility of the restriction to an invariant submodule.** Let `W` be a nonzero
+submodule that every `ρ g` maps into itself. If every submodule of `W` that every `ρ g` maps into
+itself is zero or `W`, then the restriction of `ρ` to `W` is irreducible. This is
+`Representation.isIrreducible_toRepresentation_of_isAtom` for the subrepresentation with carrier
+`W`, with the condition that it is an atom spelled out in submodules of `V`. -/
+theorem isIrreducible_subrepresentation_of_forall_eq_bot_or_eq {ρ : Representation k G V}
+    {W : Submodule k V} (hW : ∀ g, W ≤ W.comap (ρ g)) (hne : W ≠ ⊥)
+    (h : ∀ U : Submodule k V, U ≤ W → (∀ g, U ≤ U.comap (ρ g)) → U = ⊥ ∨ U = W) :
+    (ρ.subrepresentation W hW).IsIrreducible := by
+  let S : Subrepresentation ρ := ⟨W, fun g _ hx ↦ hW g hx⟩
+  refine isIrreducible_toRepresentation_of_isAtom (σ := S) ⟨fun hS ↦ hne ?_, fun T hT ↦ ?_⟩
+  · simpa [S] using congrArg Subrepresentation.toSubmodule hS
+  · have hTW : T.toSubmodule < W := Subrepresentation.toSubmodule_lt_toSubmodule.mpr hT
+    refine Subrepresentation.toSubmodule_injective ?_
+    rw [Subrepresentation.toSubmodule_bot]
+    exact (h T.toSubmodule hTW.le fun g _ hx ↦ T.apply_mem_toSubmodule g hx).resolve_right hTW.ne
+
 /-- **A representation on a nonzero space whose algebra map exhausts the endomorphisms is
 irreducible.** Every nonzero vector then generates, because a nonzero vector space is a simple
 module over its endomorphism ring. -/
 theorem isIrreducible_of_asAlgebraHom_surjective [Nontrivial V] (ρ : Representation k G V)
     (h : Function.Surjective ρ.asAlgebraHom) : ρ.IsIrreducible := by
-  rw [Representation.irreducible_iff_isSimpleModule_asModule,
-    isSimpleModule_iff_toSpanSingleton_surjective]
-  refine ⟨ρ.asModuleEquiv.toEquiv.nontrivial, fun x hx y => ?_⟩
-  obtain ⟨T, hT⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k V)
-    (m := ρ.asModuleEquiv x) (by simpa using hx) (ρ.asModuleEquiv y)
-  rw [LinearMap.toSpanSingleton_apply, Module.End.smul_def] at hT
-  obtain ⟨r, rfl⟩ := h T
-  refine ⟨r, ρ.asModuleEquiv.injective ?_⟩
-  rw [LinearMap.toSpanSingleton_apply, Representation.asModuleEquiv_map_smul, hT]
+  rw [Representation.irreducible_iff_isSimpleModule_asModule]
+  have : Nontrivial ρ.asModule := ρ.asModuleEquiv.toEquiv.nontrivial
+  refine IsSimpleModule.of_lsmul_surjective (k := k) fun T ↦ ?_
+  obtain ⟨r, hr⟩ := h (ρ.asModuleEquiv.conj T)
+  refine ⟨r, LinearMap.ext fun x ↦ ρ.asModuleEquiv.injective ?_⟩
+  rw [Algebra.lsmul_coe, Representation.asModuleEquiv_map_smul, hr, LinearEquiv.conj_apply_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- **A monoid acting through a spanning image in an algebra of all endomorphisms acts
 irreducibly.** If `V` is nonzero, the image of `φ : G →* A` spans the `k`-algebra `A` and

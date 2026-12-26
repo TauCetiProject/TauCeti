@@ -22,6 +22,8 @@ generated.
 ## Main results
 
 * `LinearMap.finrank_map_add_finrank_inf_ker`: `dim f(p) + dim (p ⊓ ker f) = dim p`.
+* `LinearMap.finrank_ker_add_finrank_ker_inf`: if `G'` is induced by an endomorphism `G` on the
+  quotient by `W` and `range G ⊓ W = G(W)`, then `dim (ker G') + dim (ker G ⊓ W) = dim (ker G)`.
 * `LinearMap.finrank_span_inf_ker_of_map_eq_span_singleton`: the span of a finite independent
   family mapping onto a nonzero line loses one dimension on intersecting the kernel.
 * `LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero`: a linear form that does not vanish on `p`
@@ -47,6 +49,32 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
     Module.finrank K (p.map f) + Module.finrank K ↥(p ⊓ ker f) = Module.finrank K p := by
   rw [← (f.domRestrict p).finrank_range_add_finrank_ker, range_domRestrict, ker_domRestrict,
     ← Submodule.finrank_map_subtype_eq p, Submodule.map_comap_subtype]
+
+/-- Let `G'` be induced by an endomorphism `G` on the quotient by `W`. If the part of the range of
+`G` in `W` is the image of `W`, then the dimensions of the kernels of `G'` and of `G` on `W` add up
+to the dimension of the kernel of `G`. -/
+theorem finrank_ker_add_finrank_ker_inf {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [Module.Finite K V] (G : V →ₗ[K] V) {W : Submodule K V}
+    {G' : V ⧸ W →ₗ[K] V ⧸ W} (hG' : G'.comp W.mkQ = W.mkQ.comp G)
+    (hW : range G ⊓ W = W.map G) :
+    Module.finrank K (ker G') + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K (ker G) := by
+  have hrange : range G' = (range G).map W.mkQ := by
+    rw [← range_comp, ← range_comp_of_range_eq_top G' W.range_mkQ, hG']
+  have h1 := G'.finrank_range_add_finrank_ker
+  have h2 := G.finrank_range_add_finrank_ker
+  have h3 : Module.finrank K (W.map G) + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K W := by
+    rw [inf_comm]
+    exact G.finrank_map_add_finrank_inf_ker W
+  have h4 : Module.finrank K ((range G).map W.mkQ) + Module.finrank K W =
+      Module.finrank K ↥(range G ⊔ W) := by
+    have := W.mkQ.finrank_map_add_finrank_inf_ker (range G ⊔ W)
+    rwa [Submodule.ker_mkQ, inf_eq_right.2 le_sup_right, Submodule.map_sup,
+      Submodule.mkQ_map_self, sup_bot_eq] at this
+  have h5 := Submodule.finrank_sup_add_finrank_inf_eq (range G) W
+  have h6 := W.finrank_quotient_add_finrank
+  rw [hW] at h5
+  rw [hrange] at h1
+  omega
 
 /-- An independent family whose span maps onto a line loses one dimension on
 intersecting its span with the kernel. Neither ambient space need be finite-dimensional. -/

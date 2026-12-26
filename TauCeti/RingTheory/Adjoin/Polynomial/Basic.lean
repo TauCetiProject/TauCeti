@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.PowerBasis
 import TauCeti.Algebra.Group.Action.Pow
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Germ
 public import TauCeti.Algebra.Algebra.Rat
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
+import TauCeti.Algebra.Ring.Action.ConjAct
 
 /-!
 # Naturality of the local logarithm
@@ -28,6 +29,7 @@ identity, which also yields an equality of germs at one.
   with `log` on the open unit ball about one of the scalar field.
 * `RingEquiv.map_log_of_continuous`: a ring isomorphism that is a homeomorphism commutes with
   `log` everywhere.
+* `NormedSpace.log_units_conj`: the logarithm commutes with conjugation by a unit.
 
 ## See also
 
@@ -167,6 +169,18 @@ theorem _root_.RingEquiv.map_log_of_continuous (σ : A ≃+* B) (hσ : Continuou
       ⟨(σ.symm.toRingHom.comp (algebraMap ℚ B)).toRatAlgebra⟩⟩
     have hA : IsEmpty (Algebra ℚ A) := ⟨fun h => hQ ⟨h⟩⟩
     rw [log_of_isEmpty_algebra_rat, log_of_isEmpty_algebra_rat, map_zero]
+
+/-- The logarithm commutes with conjugation by a unit. This is the counterpart for `log` of
+`NormedSpace.exp_units_conj`. -/
+theorem log_units_conj [T2Space A] (u : Aˣ) (x : A) :
+    log (u * x * ↑u⁻¹) = u * log x * ↑u⁻¹ := by
+  have hsymm (y : A) : (Units.conjRingEquiv u).symm y = ↑u⁻¹ * y * u := by
+    rw [RingEquiv.symm_apply_eq, Units.conjRingEquiv_apply]
+    simp [mul_assoc]
+  have h := (Units.conjRingEquiv u).map_log_of_continuous
+    (by simp only [funext (Units.conjRingEquiv_apply u)]; fun_prop)
+    (by simp only [funext hsymm]; fun_prop) x
+  rw [← Units.conjRingEquiv_apply, ← h, Units.conjRingEquiv_apply]
 
 end RingEquiv
 

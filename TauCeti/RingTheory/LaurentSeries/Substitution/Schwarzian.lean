@@ -29,6 +29,8 @@ differentials: `{φ ∘ ψ, X} = {φ, X}(ψ) (ψ')² + {ψ, X}`.
 ## Main results
 
 * `TauCeti.FormalCoordinate.schwarzian_eq`: the formula in terms of the derivatives of `φ`.
+* `TauCeti.FormalCoordinate.schwarzian_relativeLaurentSeriesDerivation`: the Schwarzian computed
+  with the derivation `d/dX` over a base ring of the coefficients.
 * `TauCeti.FormalCoordinate.schwarzian_mul`, `TauCeti.FormalCoordinate.schwarzian_inv`: the
   Schwarzians of a composite and of an inverse.
 * `TauCeti.FormalCoordinate.schwarzian_infinitesimal`: the Schwarzian of `X + e a`, `e² = 0`, is
@@ -55,6 +57,21 @@ noncomputable def schwarzian (φ : FormalCoordinate R) : R⸨X⸩ :=
 
 theorem schwarzian_def (φ : FormalCoordinate R) :
     φ.schwarzian = (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := (rfl)
+
+section RestrictScalars
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The Schwarzian may be computed with the relative derivation `d/dX` over a base ring `k` of the
+coefficients. -/
+@[simp]
+theorem schwarzian_relativeLaurentSeriesDerivation (k : Type*) [CommRing k] [Algebra k R]
+    (φ : FormalCoordinate R) :
+    (relativeLaurentSeriesDerivation k R).schwarzian φ.derivativeUnit = φ.schwarzian := by
+  simp [schwarzian_def, Derivation.schwarzian_def]
+
+end RestrictScalars
 
 /-- The Schwarzian in terms of the first three derivatives of `φ`. -/
 theorem schwarzian_eq (φ : FormalCoordinate R) :

@@ -61,6 +61,8 @@ semicontinuous at points of differentiability, again with no convexity assumptio
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
   differentiability in the effective domain is a subgradient.
+* `TauCeti.continuousOn_gradient_toReal` — the gradient of a convex function is continuous on the
+  set of interior points of the effective domain where the function is differentiable.
 * `TauCeti.tendsto_snd_subdifferentialNhds` — near a point where `f` is finite nearby and
   differentiable, the subgradients tend to the gradient.
 * `ConvexOn.inner_gradient_sub_le` — a real convex function lies above its tangent plane at
@@ -227,6 +229,16 @@ theorem gradient_toReal_mem_subdifferential (hf : Convex ℝ {p : E × ℝ | f p
     gradient (fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
   mem_subdifferential_of_hasFDerivAt (innerₗ E) hf hbot hx hd.hasFDerivAt fun v => by
     rw [← toDual_gradient, toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+
+/-- **The gradient of a convex function is continuous where it exists.** If `f : E → EReal` has
+convex real epigraph and never takes the value `⊥`, then the gradient of its real representative is
+continuous on the set of interior points of the effective domain at which the real representative is
+differentiable. -/
+theorem continuousOn_gradient_toReal (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) :
+    ContinuousOn (gradient fun x' => (f x').toReal)
+      (interior {x | f x ≠ ⊤} ∩ {x | DifferentiableAt ℝ (fun x' => (f x').toReal) x}) :=
+  (convexOn_toReal hf hbot).continuousOn_gradient_interior_inter
 
 /-- **Subgradients near a point of differentiability are close to the gradient.** If `f : E → EReal`
 is finite near `x` and its real representative has gradient `y` at `x`, then the subgradients of
