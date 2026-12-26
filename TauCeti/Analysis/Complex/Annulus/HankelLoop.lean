@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.Annulus.Cut
 import TauCeti.Analysis.MellinTransform.UpperTail
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Hankel loop integrals
@@ -86,19 +87,6 @@ theorem hankelLoopIntegral_def (s : ℂ) (F : ℂ → E) (r : ℝ) :
         ∮ z in C(0, r), z ^ s • F z :=
   (rfl)
 
-/-- For `r > 0`, `e ^ log r = r` and `r ^ s = e ^ (s log r)`, with the real logarithm. -/
-private theorem exp_log_eq_and_cpow_eq_exp {r : ℝ} (hr : 0 < r) (s : ℂ) :
-    exp (Real.log r) = r ∧ (r : ℂ) ^ s = exp (Real.log r * s) :=
-  ⟨by rw [← ofReal_exp, Real.exp_log hr], by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hr.ne'), ofReal_log hr.le]⟩
-
-/-- The factor of the ray integral is the difference `e^{- i π s} - e^{i π s}` of the phases of the
-power on the lower and the upper side of the cut. -/
-private theorem neg_two_mul_I_mul_sin (s : ℂ) :
-    -2 * I * sin (π * s) = exp (-(π * s * I)) - exp (π * s * I) := by
-  rw [← neg_mul]
-  linear_combination -I * two_sin (π * s) - (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
-
 /-- The loop integral with the circle parametrized by the angle: the power is `r ^ s e^{i s θ}` at
 `z = r e^{i θ}`, `θ ∈ [-π, π]`, and its values `r ^ s e^{∓ i π s}` at the ends agree with those on
 the rays. -/
@@ -107,11 +95,12 @@ theorem hankelLoopIntegral_eq_add_intervalIntegral {r : ℝ} (hr : 0 < r) (s : �
       (exp (-(π * s * I)) - exp (π * s * I)) • (∫ t in Ioi r, (t : ℂ) ^ s • F (-t)) +
         ∫ θ in -π..π, ((r : ℂ) ^ s * exp (s * θ * I) * (r * exp (θ * I) * I)) •
           F (r * exp (θ * I)) := by
-  rw [hankelLoopIntegral, neg_two_mul_I_mul_sin,
+  rw [hankelLoopIntegral, neg_two_mul_I_mul_sin_pi_mul,
     circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr, ← intervalIntegral.integral_smul]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-  obtain ⟨hexp, hpow⟩ := exp_log_eq_and_cpow_eq_exp hr s
+  have hexp : exp (Real.log r) = r := by rw [← ofReal_exp, Real.exp_log hr]
+  have hpow : (r : ℂ) ^ s = exp (Real.log r * s) := by rw [← ofReal_exp_cpow, Real.exp_log hr]
   simp only [smul_smul]
   rw [exp_add, hexp, hpow, show (1 + s) * (Real.log r + θ * I) =
     Real.log r * s + s * θ * I + (Real.log r + θ * I) by ring, exp_add, exp_add _ (θ * I), hexp,
