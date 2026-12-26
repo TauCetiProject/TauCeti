@@ -16,6 +16,19 @@ A pseudomeasure on the p-adic units can be evaluated at every nontrivial weight 
 Dirac difference. On a disc with nontrivial finite character, a torsion element gives a constant
 nonzero clearing factor. On the trivial finite-character disc the principal generator gives the
 disc coordinate as clearing factor, so the only possible pole is simple and at the origin.
+On each disc the resulting function is given by a single power series on the whole open unit disc,
+divided by the coordinate on the trivial finite-character disc. This is stronger than being analytic
+near every point, since over a p-adic field a function can be locally constant on the disc without
+being constant.
+
+## Main results
+
+* `TauCeti.WeightSpace.exists_hasFPowerSeriesOnBall_pseudoMeasureFun`: on a disc with nontrivial
+  finite character, the function of a pseudomeasure is one power series.
+* `TauCeti.WeightSpace.exists_hasFPowerSeriesOnBall_mul_pseudoMeasureFun`: on every disc, the
+  coordinate times this function is one power series.
+* `TauCeti.WeightSpace.exists_meromorphicOn_pseudoMeasureFun`: on every disc the function is
+  meromorphic, with at most a simple pole, at the origin.
 
 ## References
 
@@ -97,11 +110,12 @@ variable [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
   [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
   (j : O →+* K) (hj : ∀ a, ‖j a‖ ≤ 1)
 
-/-- The pseudomeasure function on a disc with nontrivial finite character admits an analytic
-representative on the entire disc. -/
-theorem exists_analyticOnNhd_pseudoMeasureFun (z : P)
+/-- The pseudomeasure function on a disc with nontrivial finite character is given by a single
+power series `∑ cₙ tⁿ` on the entire open unit disc. -/
+theorem exists_hasFPowerSeriesOnBall_pseudoMeasureFun (z : P)
     {η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ} (hη : η ≠ 1) :
-    ∃ f : K → K, AnalyticOnNhd K f (Metric.ball 0 1) ∧
+    ∃ (f : K → K) (c : ℕ → K),
+      HasFPowerSeriesOnBall f (FormalMultilinearSeries.ofScalars K c) 0 1 ∧
       ∀ (t : K) (ht : ‖t‖ < 1)
         (hκ : ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht) ≠ 1),
         f t = pseudoMeasureFun j hj z ⟨_, hκ⟩ := by
@@ -109,25 +123,30 @@ theorem exists_analyticOnNhd_pseudoMeasureFun (z : P)
     obtain ⟨d, hd⟩ := DFunLike.ne_iff.mp hη
     exact ⟨d, fun h ↦ hd (Units.ext (by simpa using h))⟩
   let g := padicUnitsSection p d
-  obtain ⟨F, hF, heval⟩ :=
-    (extendCoefficients j hj (numerator δ (FractionRing M) g z)).exists_analyticOnNhd_weightDisc η
-  refine ⟨fun t ↦ F t / ((η d : K) - 1), fun t ht ↦ (hF t ht).div analyticAt_const
-    (sub_ne_zero.mpr hd), fun t ht hκ ↦ ?_⟩
+  obtain ⟨F, c, hF, heval⟩ := (extendCoefficients j hj
+    (numerator δ (FractionRing M) g z)).exists_hasFPowerSeriesOnBall_weightDisc η
+  refine ⟨((η d : K) - 1)⁻¹ • F, ((η d : K) - 1)⁻¹ • c, ?_, fun t ht hκ ↦ ?_⟩
+  · rw [FormalMultilinearSeries.ofScalars_smul]
+    exact hF.const_smul
   have hval : (ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht) g : K) = η d := by
     rw [← finiteChar_apply, finiteChar_ofCoord]
   rw [pseudoMeasureFun_eq_div j hj z ⟨_, hκ⟩ (g := g) (hval.trans_ne hd)]
-  simp only [heval t ht, hval, extendedCharacterRingHom_apply, characterIntegralAlgHom_apply]
+  simp only [Pi.smul_apply, smul_eq_mul, heval t ht, hval, extendedCharacterRingHom_apply,
+    characterIntegralAlgHom_apply, div_eq_inv_mul]
 
-/-- On the trivial finite-character disc, multiplying the pseudomeasure function by the disc
-coordinate extends analytically through the trivial weight. -/
-theorem exists_analyticOnNhd_mul_pseudoMeasureFun (z : P) :
-    ∃ f : K → K, AnalyticOnNhd K f (Metric.ball 0 1) ∧
+/-- On each disc, multiplying the pseudomeasure function by the disc coordinate `t` gives a
+function which is given by a single power series `∑ cₙ tⁿ` on the entire open unit disc. On the
+trivial finite-character disc it extends the product through the trivial weight. -/
+theorem exists_hasFPowerSeriesOnBall_mul_pseudoMeasureFun (z : P)
+    (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ) :
+    ∃ (f : K → K) (c : ℕ → K),
+      HasFPowerSeriesOnBall f (FormalMultilinearSeries.ofScalars K c) 0 1 ∧
       ∀ (t : K) (ht : ‖t‖ < 1)
-        (hκ : ofCoord (p := p) 1 t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht) ≠ 1),
+        (hκ : ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht) ≠ 1),
         f t = t * pseudoMeasureFun j hj z ⟨_, hκ⟩ := by
-  obtain ⟨F, hF, heval⟩ := (extendCoefficients j hj
-    (numerator δ (FractionRing M) (padicUnitsGenerator p) z)).exists_analyticOnNhd_weightDisc 1
-  refine ⟨F, hF, fun t ht hκ ↦ ?_⟩
+  obtain ⟨F, c, hF, heval⟩ := (extendCoefficients j hj (numerator δ (FractionRing M)
+    (padicUnitsGenerator p) z)).exists_hasFPowerSeriesOnBall_weightDisc η
+  refine ⟨F, c, hF, fun t ht hκ ↦ ?_⟩
   let κ : {κ : WeightSpace p K // κ ≠ 1} := ⟨_, hκ⟩
   have hcoord : κ.val.coord = t := coord_ofCoord ..
   have hcleared := coord_mul_pseudoMeasureFun j hj z κ
@@ -135,25 +154,32 @@ theorem exists_analyticOnNhd_mul_pseudoMeasureFun (z : P) :
   simpa only [extendedCharacterRingHom_apply, characterIntegralAlgHom_apply, κ, heval t ht]
     using hcleared.symm
 
-/-- Each disc admits a meromorphic representative of the pseudomeasure function. It is analytic
-away from the origin, is analytic even at the origin on a nontrivial finite-character disc, and
-has order at least `-1` at the origin. -/
+/-- Each disc admits a meromorphic representative `f` of the pseudomeasure function. It is analytic
+away from the origin and has order at least `-1` at the origin. It is given on the entire open unit
+disc by a single power series `g(t) = ∑ cₙ tⁿ`: on a nontrivial finite-character disc `f = g`, and
+on the trivial one `f(t) = g(t) / t`. -/
 theorem exists_meromorphicOn_pseudoMeasureFun (z : P)
     (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ) :
     ∃ f : K → K, MeromorphicOn f (Metric.ball 0 1) ∧
       AnalyticOnNhd K f (Metric.ball 0 1 \ {0}) ∧
-      (η ≠ 1 → AnalyticAt K f 0) ∧
+      (∃ (g : K → K) (c : ℕ → K),
+        HasFPowerSeriesOnBall g (FormalMultilinearSeries.ofScalars K c) 0 1 ∧
+          (η ≠ 1 → f = g) ∧ (η = 1 → ∀ t, f t = g t / t)) ∧
       (-1 : WithTop ℤ) ≤ meromorphicOrderAt f 0 ∧
       ∀ (t : K) (ht : ‖t‖ < 1)
         (hκ : ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht) ≠ 1),
         f t = pseudoMeasureFun j hj z ⟨_, hκ⟩ := by
   have h0 : (0 : K) ∈ Metric.ball (0 : K) 1 := Metric.mem_ball_self zero_lt_one
   have hneg : (-1 : WithTop ℤ) ≤ 0 := WithTop.coe_le_coe.mpr (by decide : (-1 : ℤ) ≤ 0)
+  have hball : Metric.eball (0 : K) 1 = Metric.ball 0 1 := by
+    simpa only [ENNReal.ofReal_one] using Metric.eball_ofReal (x := (0 : K)) (ε := 1)
   by_cases hη : η = 1
   · subst η
-    obtain ⟨F, hF, heval⟩ := exists_analyticOnNhd_mul_pseudoMeasureFun j hj z
+    obtain ⟨F, c, hP, heval⟩ := exists_hasFPowerSeriesOnBall_mul_pseudoMeasureFun j hj z 1
+    have hF : AnalyticOnNhd K F (Metric.ball 0 1) := hball ▸ hP.analyticOnNhd
     refine ⟨F / _root_.id, fun t ht ↦ (hF t ht).meromorphicAt.div analyticAt_id.meromorphicAt,
-      fun t ht ↦ (hF t ht.1).div analyticAt_id ht.2, by simp, ?_, fun t ht hκ ↦ ?_⟩
+      fun t ht ↦ (hF t ht.1).div analyticAt_id ht.2,
+      ⟨F, c, hP, fun h ↦ absurd rfl h, fun _ _ ↦ rfl⟩, ?_, fun t ht hκ ↦ ?_⟩
     · rw [meromorphicOrderAt_div (hF 0 h0).meromorphicAt analyticAt_id.meromorphicAt,
         meromorphicOrderAt_id, sub_eq_add_neg]
       simpa using add_le_add_left (hF 0 h0).meromorphicOrderAt_nonneg (-1)
@@ -165,9 +191,10 @@ theorem exists_meromorphicOn_pseudoMeasureFun (z : P)
         simp [finiteChar_apply]
       simp only [Pi.div_apply, id_eq, heval t ht hκ]
       exact mul_div_cancel_left₀ _ ht₀
-  · obtain ⟨F, hF, heval⟩ := exists_analyticOnNhd_pseudoMeasureFun j hj z hη
+  · obtain ⟨F, c, hP, heval⟩ := exists_hasFPowerSeriesOnBall_pseudoMeasureFun j hj z hη
+    have hF : AnalyticOnNhd K F (Metric.ball 0 1) := hball ▸ hP.analyticOnNhd
     exact ⟨F, fun t ht ↦ (hF t ht).meromorphicAt, fun t ht ↦ hF t ht.1,
-      fun _ ↦ hF 0 h0, hneg.trans
+      ⟨F, c, hP, fun _ ↦ rfl, fun h ↦ absurd h hη⟩, hneg.trans
         (hF 0 h0).meromorphicOrderAt_nonneg, heval⟩
 
 end Analytic

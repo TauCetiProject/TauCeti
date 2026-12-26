@@ -768,11 +768,10 @@ theorem mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
     {F : M → ℝ} {x : M} (hF : MDifferentiableAt I 𝓘(ℝ) F x)
     (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp s * F x) :
     mvfderiv I F x (v x) = F x := by
-  have hcurve := hasDerivAt_comp_flowOf hv (mem_flowDomain_zero (hv x))
-    (by rwa [flowOf_zero v])
-  rw [flowOf_zero v] at hcurve
-  refine hcurve.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-  simpa using (Real.hasDerivAt_exp 0).mul_const (F x)
+  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv x))
+  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := 1)
+  simp only [flowOf_zero, sub_zero, one_mul, smul_eq_mul] at h
+  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-- **A function translated by a flow has unit derivative along the field.** If `F` is
 differentiable at `x` and `F(φ_s x) = F(x) + s` for `s` near `0`, then `dF(v) = 1` at `x`. -/

@@ -14,7 +14,8 @@ Number the simple roots of `b` by `d : Fin m ≃ b.support` and let `σ` act on 
 Then the simple orbit of node `i` is the pair `{i, m - 1 - i}`, and the simple roots of an
 orbit-sum realization of `σ` are numbered by the first `k` nodes of the chain whenever
 `m ≤ 2 * k ≤ m + 1`: by the first half for even `m`, and by the first half and the middle node for
-odd `m`. The two type-A folds `Folding/EvenTypeA.lean` and `Folding/OddTypeA.lean` specialize this.
+odd `m`. The two type-A folds `Folding/EvenTypeA/Basic.lean` and `Folding/OddTypeA.lean` specialize
+this.
 
 ## Main results
 

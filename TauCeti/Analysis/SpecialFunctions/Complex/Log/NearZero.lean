@@ -20,7 +20,10 @@ cut. This is the estimate that makes a logarithmic singularity `log z · f(z)` n
 ## Main results
 
 * `Complex.norm_log_le_abs_log_norm_add_pi`: `‖log z‖ ≤ |Real.log ‖z‖| + π`.
+* `Complex.tendsto_log_nhdsNE_zero`: `log z → ∞` as `z → 0`, `z ≠ 0`.
 * `Complex.tendsto_mul_log_nhds_zero`: `z log z → 0` as `z → 0`.
+* `Complex.eq_zero_of_tendsto_mul_log_nhdsGT_zero`: if `c log t` converges as `t → 0⁺`, then
+  `c = 0`.
 -/
 
 public section
@@ -36,6 +39,14 @@ theorem norm_log_le_abs_log_norm_add_pi (z : ℂ) : ‖log z‖ ≤ |Real.log �
   rw [log_re, log_im] at h
   linarith [abs_arg_le_pi z]
 
+/-- The principal logarithm tends to infinity in norm at `0`. -/
+theorem tendsto_log_nhdsNE_zero : Tendsto log (𝓝[≠] 0) (Bornology.cobounded ℂ) := by
+  rw [← tendsto_norm_atTop_iff_cobounded]
+  refine tendsto_atTop_mono (fun z ↦ ?_)
+    (tendsto_neg_atBot_atTop.comp (Real.tendsto_log_nhdsGT_zero.comp tendsto_norm_nhdsNE_zero))
+  rw [Function.comp_apply, Function.comp_apply, ← log_re]
+  exact (neg_le_abs _).trans (abs_re_le_norm _)
+
 /-- The product `z log z` of a complex number with its principal logarithm tends to `0` as
 `z → 0` (its value at `0` is `0`, since `log 0 = 0`). -/
 theorem tendsto_mul_log_nhds_zero : Tendsto (fun z : ℂ ↦ z * log z) (𝓝 0) (𝓝 0) := by
@@ -46,5 +57,14 @@ theorem tendsto_mul_log_nhds_zero : Tendsto (fun z : ℂ ↦ z * log z) (𝓝 0)
   refine squeeze_zero_norm (fun z ↦ ?_) hlim
   rw [norm_mul, abs_mul, abs_norm, mul_comm Real.pi, ← mul_add]
   exact mul_le_mul_of_nonneg_left (norm_log_le_abs_log_norm_add_pi z) (norm_nonneg z)
+
+/-- A logarithmic singularity cannot be cancelled by a constant factor: if `c log t` converges as
+`t → 0⁺`, then `c = 0`. -/
+theorem eq_zero_of_tendsto_mul_log_nhdsGT_zero {c d : ℂ}
+    (h : Tendsto (fun t : ℝ ↦ c * (Real.log t : ℂ)) (𝓝[>] 0) (𝓝 d)) : c = 0 := by
+  by_contra hne
+  have h := (continuous_re.tendsto _).comp (h.const_mul c⁻¹)
+  refine not_tendsto_nhds_of_tendsto_atBot Real.tendsto_log_nhdsGT_zero _ (h.congr fun t ↦ ?_)
+  simp [← mul_assoc, inv_mul_cancel₀ hne]
 
 end Complex
