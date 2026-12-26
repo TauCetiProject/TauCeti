@@ -19,6 +19,7 @@ import TauCeti.Topology.UnitInterval.Basic
 * `Path.trans_mem_of_mem`: a concatenation of two paths lying in a set lies in that set.
 * `Path.image_Ioo_eq_range_sdiff_endpoints`: an injective path carries `(0, 1)` onto its range
   minus its endpoints.
+* `Path.symmHomeomorph`: reversal of paths, as a homeomorphism `Path x y ≃ₜ Path y x`.
 * `Path.injective_symm_iff`: reversing a path preserves injectivity.
 * `Path.injective_trans`: concatenating two injective paths that meet only at their shared endpoint
   yields an injective path.
@@ -80,6 +81,18 @@ theorem image_Ioo_eq_range_sdiff_endpoints {γ : Path x y} (hγ : Injective γ) 
     rw [unitInterval.univ_eq_Icc, Set.Icc_sdiff_both]
   rw [h, Set.image_sdiff hγ]
   simp
+
+variable (x y) in
+/-- **Reversal of paths** `γ ↦ γ.symm`, as a homeomorphism `Path x y ≃ₜ Path y x`; it is its own
+inverse. -/
+@[expose, simps]
+def symmHomeomorph : Path x y ≃ₜ Path y x where
+  toFun := Path.symm
+  invFun := Path.symm
+  left_inv := Path.symm_symm
+  right_inv := Path.symm_symm
+  continuous_toFun := Path.continuous_symm
+  continuous_invFun := Path.continuous_symm
 
 /-- Reversing a path preserves injectivity. -/
 @[simp]

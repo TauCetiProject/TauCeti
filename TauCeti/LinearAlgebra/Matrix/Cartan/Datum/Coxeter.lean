@@ -125,6 +125,12 @@ theorem isLiftable_coreflection : ArtinGroup.IsLiftable D.coxeterMatrix D.corefl
   (ArtinGroup.isLiftable_iff _ _).mpr
     (D.coxeterMatrix.isLiftable_iff.mp D.coreflection_mul_coreflection_pow_coxeterMatrix).2
 
+/-- **The braid relations on `X`**: the alternating products of length `mᵢⱼ` in the
+simple reflections of `X` agree. -/
+theorem isLiftable_reflection : ArtinGroup.IsLiftable D.coxeterMatrix D.reflection :=
+  (ArtinGroup.isLiftable_iff _ _).mpr
+    (D.coxeterMatrix.isLiftable_iff.mp D.reflection_mul_reflection_pow_coxeterMatrix).2
+
 /-! ### The actions of the Coxeter group -/
 
 /-- The action of the Coxeter group of `TauCeti.CartanDatum.coxeterMatrix` on the coweight lattice
