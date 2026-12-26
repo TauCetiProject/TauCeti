@@ -138,7 +138,8 @@ theorem linearMap_ext {R A : Type*} [Semiring R] [Module R (SingerModule M)] [Ad
 
 /-! ### Functoriality for additive maps
 
-`mapAddHom` is `Finsupp.mapRange` on the underlying type `ℤ →₀ M`, whose properties are used here. -/
+`mapAddHom` is `Finsupp.mapRange` on the underlying type `ℤ →₀ M`, whose properties are used
+here. -/
 
 section MapAddHom
 
