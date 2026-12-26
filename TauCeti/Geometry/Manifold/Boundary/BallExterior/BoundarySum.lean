@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.BallExterior
-public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 public import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Topology.OpenPartialHomeomorph.Composition
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Geometry.Manifold.Instances.Cylinder
@@ -25,6 +23,12 @@ If the image of a coordinate ball lies in the interior of a manifold with bounda
 has a natural atlas consisting of the original ambient charts away from the coordinate sphere and
 radial collar charts on that sphere. Its intrinsic boundary is the disjoint union of the original
 ambient boundary and the coordinate sphere.
+
+## References
+
+* `TauCeti/Geometry/Manifold/Boundary/BallExterior.lean`, especially the polar-coordinate
+  construction `TauCeti.isLocalDiffeomorph_sphereBicollar`, which is adapted here to an ambient
+  manifold with boundary.
 -/
 
 public section
@@ -232,14 +236,24 @@ private theorem radialChart_symm_apply (hφ : IsOpenEmbedding φ) (hr : 0 < r)
       ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
           ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
         ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2) := by
-  simp [radialChart]
+  simp only [radialChart, OpenPartialHomeomorph.coe_trans_symm,
+    OpenPartialHomeomorph.symm_symm, Function.comp_apply,
+    IsOpenEmbedding.toOpenPartialHomeomorph_apply,
+    Homeomorph.toOpenPartialHomeomorph_symm_apply, OpenPartialHomeomorph.prod_symm,
+    OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.prod_apply,
+    OpenPartialHomeomorph.refl_apply, id_eq, Diffeomorph.coe_toHomeomorph_symm]
 
 omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
 private theorem mem_radialChart_target (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (u : S E) {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (radialChart (n := n) hφ hr u).target) :
     ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) u).target := by
-  simpa [radialChart] using hz
+  simpa only [radialChart, OpenPartialHomeomorph.trans_target,
+    OpenPartialHomeomorph.symm_target, IsOpenEmbedding.toOpenPartialHomeomorph_source,
+    Homeomorph.toOpenPartialHomeomorph_target, preimage_univ, inter_univ,
+    OpenPartialHomeomorph.prod_target, OpenPartialHomeomorph.refl_target,
+    Homeomorph.toOpenPartialHomeomorph_symm_apply, Diffeomorph.coe_toHomeomorph_symm,
+    mem_inter_iff, mem_preimage, mem_prod, mem_univ, true_and, and_true] using hz
 
 omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
 private theorem exists_of_mem_radialChart_source (hφ : IsOpenEmbedding φ) (hr : 0 < r)
@@ -317,14 +331,6 @@ private theorem contMDiffAt_radialChart_symm_coe [IsManifold (𝓡 n) k (S E)]
     contMDiff_fst.prodMk ((contDiff_piLp_apply 2).contMDiff.comp
       ((𝓡∂ 1).contMDiff.comp contMDiff_snd))
   exact hbd.contMDiffAt.comp z (hq.contMDiffAt.comp z hp)
-
-omit [T2Space X] in
-private theorem contMDiffAt_ambientChart_symm_coe [IsManifold (𝓡∂ (n + 1)) k X] (x : X)
-    {z : EuclideanHalfSpace (n + 1)}
-    (hz : z ∈ (chartAt (EuclideanHalfSpace (n + 1)) x).target) :
-    ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
-      (fun z ↦ (chartAt (EuclideanHalfSpace (n + 1)) x).symm z) z :=
-  contMDiffAt_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hz
 
 private theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k (S E)] (u : S E)
     {g : EuclideanHalfSpace (n + 1) → S E × EuclideanHalfSpace 1}
@@ -432,7 +438,8 @@ private theorem contMDiffOn_ambient_symm_trans_ambient [IsManifold (𝓡∂ (n +
   have hzs' := (mem_ambientChart_source hφ hr x' hx' hzs).2
   rw [hzeq] at hzs'
   exact (contMDiffAt_ambient_chartAt (x' : X)
-    (contMDiffAt_ambientChart_symm_coe (x : X) hzt') hzs').contMDiffWithinAt
+    (contMDiffAt_symm_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas (x : X)) hzt') hzs').contMDiffWithinAt
 
 private theorem exists_collarPiece_eq_ambientChart_symm (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (x : C φ r) (hx : (x : X) ∉ range (f φ r)) (u : S E)
@@ -489,10 +496,10 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
     refine ContMDiffAt.comp z ((IsLocalDiffeomorphOn.contMDiffOn_invFunOn
       (hbd.isLocalDiffeomorphOn univ) isOpen_univ
       (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.injective.injOn).contMDiffAt ?_)
-      (contMDiffAt_ambientChart_symm_coe (x : X) hzt')
-    rw [image_univ]
-    exact (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isOpen_range.mem_nhds
-      ⟨_, hσz.symm⟩
+      (contMDiffAt_symm_of_mem_maximalAtlas
+        (IsManifold.chart_mem_maximalAtlas (x : X)) hzt')
+    simpa only [image_univ] using
+      (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isOpen_range.mem_nhds ⟨_, hσz.symm⟩
   refine (contMDiffAt_collarDiffeomorph_chartAt u (g := fun w ↦
     ((invFunOn b univ (σ w)).1, EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2))
     ((contMDiffAt_fst.comp z hB).prodMk ?_) (by simpa [hσz, hbinv] using
@@ -500,6 +507,18 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
   refine (EuclideanHalfSpace.contMDiffOn_normalRay.contMDiffAt (Ici_mem_nhds ?_)).comp z
     (contMDiffAt_snd.comp z hB)
   simpa [hσz, hbinv] using hq2
+
+include n in
+omit [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
+private theorem sphereBicollar_eq_comp (hr : r ≠ 0) :
+    ∃ L : E ≃L[ℝ] E, TauCeti.sphereBicollar φ r = φ ∘ L ∘ TauCeti.polar := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
+    (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
+  refine ⟨L, funext fun p ↦ ?_⟩
+  simp only [TauCeti.sphereBicollar_apply, Function.comp_apply, TauCeti.polar_apply, L,
+    LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, smul_smul]
+  rw [mul_assoc, ← Real.exp_add, add_sub_cancel]
 
 open scoped ContDiff in
 omit [T2Space X] in
@@ -509,19 +528,23 @@ private theorem isLocalDiffeomorph_bicollar
     IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
       (TauCeti.sphereBicollar φ r) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
-    (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
-  have h : TauCeti.sphereBicollar φ r = φ ∘ L ∘ TauCeti.polar := by
-    funext p
-    simp only [TauCeti.sphereBicollar_apply, Function.comp_apply, TauCeti.polar_apply, L,
-      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, smul_smul]
-    rw [mul_assoc, ← Real.exp_add, add_sub_cancel]
+  obtain ⟨L, h⟩ := sphereBicollar_eq_comp (n := n) (φ := φ) hr
   have hL : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) k L := fun x ↦ by
     simpa using (L.toPartialDiffeomorph (n := k)).isLocalDiffeomorphAt _ _ _ (x := x) (by simp)
   rw [h]
   exact fun p ↦ IsLocalDiffeomorphAt.comp (hg := hφd _)
     (hf := IsLocalDiffeomorphAt.comp (hg := hL _)
       (hf := (TauCeti.isLocalDiffeomorph_polar.of_le hk) p))
+
+omit [T2Space X] in
+private theorem contMDiff_bicollar (hk : k ≤ ∞) (hr : r ≠ 0)
+    (hφd : ContMDiff 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) :
+    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k (TauCeti.sphereBicollar φ r) := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  obtain ⟨L, h⟩ := sphereBicollar_eq_comp (n := n) (φ := φ) hr
+  have hL : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) k L := L.toDiffeomorph.contMDiff.of_le hk
+  rw [h]
+  exact hφd.comp (hL.comp (TauCeti.isLocalDiffeomorph_polar.of_le hk).contMDiff)
 
 end Smooth
 
@@ -534,6 +557,10 @@ def chartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
   chartAt := exteriorChart hφ hr
   mem_chart_source x := (exteriorChart_spec hφ hr x).1
   chart_mem_atlas x := mem_range_self x
+
+private theorem chartedSpace_chartAt (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r) :
+    letI := chartedSpace (n := n) hφ hr
+    chartAt (EuclideanHalfSpace (n + 1)) x = exteriorChart (n := n) hφ hr x := rfl
 
 /-- The direct exterior atlas is a `C^k` atlas when the coordinate embedding is a `C^k` local
 diffeomorphism. -/
@@ -566,6 +593,40 @@ theorem isManifold_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1
   simpa using symm_trans_trans_mem_contDiffGroupoid_of_contMDiffOn hrefl hrefl (key x x')
     (by rw [← OpenPartialHomeomorph.symm_source, hsymm]; exact key x' x)
 
+/-- If the open embedding `φ : E → X` is `C^k`, for some `k ≤ ∞`, then the inclusion of the
+exterior of the ball of radius `r` into `X` is `C^k` for the direct atlas `chartedSpace`. -/
+theorem contMDiff_subtypeVal_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
+    (hφ : IsOpenEmbedding φ) (hφd : ContMDiff 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
+    (hk : k ≤ ∞) (hr : 0 < r) :
+    letI := chartedSpace (n := n) hφ hr
+    ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
+      (Subtype.val : TauCeti.ballExterior φ r → X) := by
+  let := chartedSpace (n := n) hφ hr
+  have : IsManifold (𝓡 n) k (S E) := IsManifold.of_le le_top
+  intro x
+  have hx := (exteriorChart (n := n) hφ hr x).map_source (exteriorChart_spec hφ hr x).1
+  have key : ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
+      (fun z ↦ ((exteriorChart (n := n) hφ hr x).symm z : X))
+      (exteriorChart (n := n) hφ hr x x) := by
+    revert hx
+    unfold exteriorChart
+    split_ifs
+    · intro hx
+      refine (contMDiffAt_radialChart_symm_coe (contMDiff_bicollar hk hr.ne' hφd) _
+        (mem_radialChart_target hφ hr _ hx)).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun z ↦ ?_)
+      simp only [radialChart_symm_apply, coe_collarPiece]
+    · intro hx
+      obtain ⟨hzt, -⟩ := mem_ambientChart_target hφ hr x _ hx
+      refine (contMDiffAt_symm_of_mem_maximalAtlas
+        (IsManifold.chart_mem_maximalAtlas (x : X)) hzt).congr_of_eventuallyEq
+        (Filter.eventually_of_mem ((OpenPartialHomeomorph.open_target _).mem_nhds hx)
+          fun z hz ↦ ?_)
+      exact (mem_ambientChart_target hφ hr x _ hz).2
+  rw [contMDiffAt_iff_source]
+  exact key.comp_contMDiffWithinAt_of_eq ((𝓡∂ (n + 1)).contMDiffOn_symm _ (mem_range_self _))
+    ((𝓡∂ (n + 1)).left_inv _)
+
 /-- The intrinsic boundary of the direct exterior atlas consists of the ambient boundary and the
 radial sphere. -/
 theorem boundary_chartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
@@ -575,8 +636,7 @@ theorem boundary_chartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
         (𝓡∂ (n + 1)).boundary X) := by
   let := chartedSpace (n := n) hφ hr
   ext x
-  change x ∈ (𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r) ↔
-    (x : X) ∈ range (f φ r) ∪ (𝓡∂ (n + 1)).boundary X
+  simp only [mem_preimage]
   exact (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff
     (e := chartAt (EuclideanHalfSpace (n + 1)) x) (mem_chart_source _ _)).trans
       (exteriorChart_spec (n := n) hφ hr x).2
@@ -786,8 +846,7 @@ private theorem chartAt_homeomorph_of_mem_radial (hφ : IsOpenEmbedding φ) (hr 
   rw [TauCeti.boundaryChartedSpace_chartAt_source, mem_preimage] at hq
   have hpr : chartAt (EuclideanHalfSpace (n + 1)) p.val =
       radialChart (n := n) hφ hr hp.choose := by
-    change exteriorChart (n := n) hφ hr p.val = radialChart (n := n) hφ hr hp.choose
-    rw [exteriorChart, dite_eq_left hp]
+    rw [chartedSpace_chartAt, exteriorChart, dite_eq_left hp]
   rw [hpr] at hq
   obtain ⟨v, hv, -⟩ := exists_of_mem_radialChart_source (n := n) hφ hr hp.choose hq
   have hv0 := radial_normal_eq_zero hφ hr q hp.choose v hv hq
@@ -799,10 +858,21 @@ private theorem chartAt_homeomorph_of_mem_radial (hφ : IsOpenEmbedding φ) (hr 
         (chartAt (EuclideanSpace ℝ (Fin n)) hp.choose v.1, v.2) := by
     rw [← hv, radialChart_apply_collarPiece]
   have hvc : v.1 = hqr.choose := injective_radial hφ hr (hqv.trans hqr.choose_spec.symm)
-  rw [boundarySumHomeomorph_apply, boundarySumHomeomorph_apply,
-    boundarySplit_of_mem_radial hφ hr p hp, boundarySplit_of_mem_radial hφ hr q hqr,
-    sum_chartAt_inr_apply, TauCeti.boundaryChartedSpace_chartAt_apply, hpr, hformula,
-    boundaryProj_collarDiffeomorph, hvc]
+  have hpmap : boundarySumHomeomorph hφ hr hφi p = .inr hp.choose := by
+    rw [boundarySumHomeomorph_apply, boundarySplit_of_mem_radial hφ hr p hp]
+  have hqmap : boundarySumHomeomorph hφ hr hφi q = .inr hqr.choose := by
+    rw [boundarySumHomeomorph_apply, boundarySplit_of_mem_radial hφ hr q hqr]
+  calc
+    chartAt (EuclideanSpace ℝ (Fin n)) (boundarySumHomeomorph hφ hr hφi p)
+        (boundarySumHomeomorph hφ hr hφi q) = chartAt (EuclideanSpace ℝ (Fin n))
+          hp.choose hqr.choose := by rw [hpmap, hqmap, sum_chartAt_inr_apply]
+    _ = chartAt (EuclideanSpace ℝ (Fin n)) hp.choose v.1 := by rw [hvc]
+    _ = EuclideanHalfSpace.boundaryProj n (radialChart (n := n) hφ hr hp.choose q.val) := by
+      rw [hformula, boundaryProj_collarDiffeomorph]
+    _ = EuclideanHalfSpace.boundaryProj n (chartAt (EuclideanHalfSpace (n + 1)) p.val q.val) := by
+      rw [hpr]
+    _ = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
+      rw [TauCeti.boundaryChartedSpace_chartAt_apply]
 
 private theorem chartAt_homeomorph_of_not_mem_radial (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
@@ -815,15 +885,30 @@ private theorem chartAt_homeomorph_of_not_mem_radial (hφ : IsOpenEmbedding φ) 
   rw [TauCeti.boundaryChartedSpace_chartAt_source, mem_preimage] at hq
   have hpr : chartAt (EuclideanHalfSpace (n + 1)) p.val =
       ambientChart (n := n) hφ hr p.val hp := by
-    change exteriorChart (n := n) hφ hr p.val = ambientChart (n := n) hφ hr p.val hp
-    rw [exteriorChart, dite_eq_right hp]
+    rw [chartedSpace_chartAt, exteriorChart, dite_eq_right hp]
   rw [hpr] at hq
   have hqr := (mem_ambientChart_source hφ hr p.val hp hq).1
-  rw [boundarySumHomeomorph_apply, boundarySumHomeomorph_apply,
-    boundarySplit_of_not_mem_radial hφ hr p hp, boundarySplit_of_not_mem_radial hφ hr q hqr,
-    sum_chartAt_inl_apply, TauCeti.boundaryChartedSpace_chartAt_apply]
-  conv_rhs => rw [TauCeti.boundaryChartedSpace_chartAt_apply, hpr,
-    ambientChart_apply hφ hr p.val hp hqr]
+  have hpmap : boundarySumHomeomorph hφ hr hφi p =
+      .inl ⟨p.val.val, boundary_of_not_mem_radial hφ hr p hp⟩ := by
+    rw [boundarySumHomeomorph_apply, boundarySplit_of_not_mem_radial hφ hr p hp]
+  have hqmap : boundarySumHomeomorph hφ hr hφi q =
+      .inl ⟨q.val.val, boundary_of_not_mem_radial hφ hr q hqr⟩ := by
+    rw [boundarySumHomeomorph_apply, boundarySplit_of_not_mem_radial hφ hr q hqr]
+  calc
+    chartAt (EuclideanSpace ℝ (Fin n)) (boundarySumHomeomorph hφ hr hφi p)
+        (boundarySumHomeomorph hφ hr hφi q) = chartAt (EuclideanSpace ℝ (Fin n))
+          (⟨p.val.val, boundary_of_not_mem_radial hφ hr p hp⟩ : (𝓡∂ (n + 1)).boundary X)
+          ⟨q.val.val, boundary_of_not_mem_radial hφ hr q hqr⟩ := by
+      rw [hpmap, hqmap, sum_chartAt_inl_apply]
+    _ = EuclideanHalfSpace.boundaryProj n
+        (chartAt (EuclideanHalfSpace (n + 1)) (p.val.val : X) (q.val.val : X)) := by
+      rw [TauCeti.boundaryChartedSpace_chartAt_apply]
+    _ = EuclideanHalfSpace.boundaryProj n (ambientChart (n := n) hφ hr p.val hp q.val) := by
+      rw [ambientChart_apply hφ hr p.val hp hqr]
+    _ = EuclideanHalfSpace.boundaryProj n (chartAt (EuclideanHalfSpace (n + 1)) p.val q.val) := by
+      rw [hpr]
+    _ = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
+      rw [TauCeti.boundaryChartedSpace_chartAt_apply]
 
 private theorem eventually_chartAt_homeomorph (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
@@ -844,8 +929,7 @@ sphere.** The exterior atlas is `chartedSpace`, with ambient half-space charts a
 coordinate sphere and radial charts on it. -/
 def diffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
-    (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (_hX : Nonempty ((𝓡∂ (n + 1)).boundary X)) :
+    (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X) :
     letI := chartedSpace (n := n) hφ hr
     haveI := isManifold_chartedSpace hφ hφd hk hr
     (𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
@@ -861,10 +945,10 @@ def diffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
 theorem coe_diffeomorph_symm_apply_inl {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (hX : Nonempty ((𝓡∂ (n + 1)).boundary X)) (x : (𝓡∂ (n + 1)).boundary X) :
+    (x : (𝓡∂ (n + 1)).boundary X) :
     letI := chartedSpace (n := n) hφ hr
     haveI := isManifold_chartedSpace hφ hφd hk hr
-    ((diffeomorph hφ hφd hk hr hφi hX).symm (.inl x)).val.val = x.val := by
+    ((diffeomorph hφ hφd hk hr hφi).symm (.inl x)).val.val = x.val := by
   let := chartedSpace (n := n) hφ hr
   have := isManifold_chartedSpace hφ hφd hk hr
   rw [← Diffeomorph.coe_toHomeomorph_symm, diffeomorph,
@@ -876,10 +960,10 @@ theorem coe_diffeomorph_symm_apply_inl {k : WithTop ℕ∞} [IsManifold (𝓡∂
 theorem coe_diffeomorph_symm_apply_inr {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (hX : Nonempty ((𝓡∂ (n + 1)).boundary X)) (u : Metric.sphere (0 : E) 1) :
+    (u : Metric.sphere (0 : E) 1) :
     letI := chartedSpace (n := n) hφ hr
     haveI := isManifold_chartedSpace hφ hφd hk hr
-    ((diffeomorph hφ hφd hk hr hφi hX).symm (.inr u)).val.val = φ (r • (u : E)) := by
+    ((diffeomorph hφ hφd hk hr hφi).symm (.inr u)).val.val = φ (r • (u : E)) := by
   let := chartedSpace (n := n) hφ hr
   have := isManifold_chartedSpace hφ hφd hk hr
   rw [← Diffeomorph.coe_toHomeomorph_symm, diffeomorph,
@@ -890,12 +974,11 @@ theorem coe_diffeomorph_symm_apply_inr {k : WithTop ℕ∞} [IsManifold (𝓡∂
 theorem diffeomorph_apply_of_mem_radial {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (hX : Nonempty ((𝓡∂ (n + 1)).boundary X))
     (q : letI := chartedSpace (n := n) hφ hr
       haveI := isManifold_chartedSpace hφ hφd hk hr
       (𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r))
     (hq : (q.val.val : X) ∈ range (fun u : Metric.sphere (0 : E) 1 ↦ φ (r • (u : E)))) :
-    diffeomorph hφ hφd hk hr hφi hX q = .inr hq.choose := by
+    diffeomorph hφ hφd hk hr hφi q = .inr hq.choose := by
   let := chartedSpace (n := n) hφ hr
   have := isManifold_chartedSpace hφ hφd hk hr
   rw [diffeomorph, Homeomorph.coe_toDiffeomorphOfChartAt, boundarySumHomeomorph_apply]
@@ -905,36 +988,28 @@ theorem diffeomorph_apply_of_mem_radial {k : WithTop ℕ∞} [IsManifold (𝓡�
 theorem diffeomorph_apply_of_not_mem_radial {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (hX : Nonempty ((𝓡∂ (n + 1)).boundary X))
     (q : letI := chartedSpace (n := n) hφ hr
       haveI := isManifold_chartedSpace hφ hφd hk hr
       (𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r))
     (hq : (q.val.val : X) ∉ range (fun u : Metric.sphere (0 : E) 1 ↦ φ (r • (u : E)))) :
     ∃ hx : (q.val.val : X) ∈ (𝓡∂ (n + 1)).boundary X,
-      diffeomorph hφ hφd hk hr hφi hX q = .inl ⟨q.val.val, hx⟩ := by
+      diffeomorph hφ hφd hk hr hφi q = .inl ⟨q.val.val, hx⟩ := by
   let := chartedSpace (n := n) hφ hr
   have := isManifold_chartedSpace hφ hφd hk hr
   refine ⟨boundary_of_not_mem_radial hφ hr q hq, ?_⟩
   rw [diffeomorph, Homeomorph.coe_toDiffeomorphOfChartAt, boundarySumHomeomorph_apply]
   exact boundarySplit_of_not_mem_radial hφ hr q hq
 
-/-- The exterior boundary is nonempty, as witnessed by the ambient-boundary summand. -/
-theorem nonempty_boundary {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
-    (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
-    (hk : k ≤ ∞) (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
+/-- The exterior boundary is nonempty when the ambient boundary is nonempty. -/
+theorem nonempty_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r)
+    (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
     (hX : Nonempty ((𝓡∂ (n + 1)).boundary X)) :
     letI := chartedSpace (n := n) hφ hr
-    haveI := isManifold_chartedSpace hφ hφd hk hr
     Nonempty ((𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r)) := by
   let := chartedSpace (n := n) hφ hr
-  have := isManifold_chartedSpace hφ hφd hk hr
-  exact hX.elim fun x ↦ ⟨(diffeomorph hφ hφd hk hr hφi hX).symm (.inl x)⟩
-
-/-- The unit sphere in the coordinate model is nonempty. -/
-theorem nonempty_unitSphere (n : ℕ) [Fact (Module.finrank ℝ E = n + 1)] :
-    Nonempty (Metric.sphere (0 : E) 1) := by
-  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (R := ℝ) (M := E) (n := n) Fact.out
-  exact (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
+  exact hX.elim fun x ↦
+    ⟨⟨⟨x.val, mem_exterior_of_mem_boundary hφi x.property⟩,
+      mem_boundary_ambientPoint (n := n) hφ hr hφi x⟩⟩
 
 omit [Fact (Module.finrank ℝ E = n + 1)] [T2Space X] in
 /-- The ambient boundary and the radial sphere are disjoint. -/
