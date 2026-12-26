@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Push
 
 /-!
 # Extending homomorphisms from the nonnegative reals to the reals

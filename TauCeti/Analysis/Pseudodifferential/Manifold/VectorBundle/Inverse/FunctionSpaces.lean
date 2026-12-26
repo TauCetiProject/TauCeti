@@ -137,7 +137,7 @@ by the inverse `Q` of `P`. -/
 theorem besselPotentialSectionPseudodifferentialEquiv_symm :
     (A.besselPotentialSectionPseudodifferentialEquiv B hP hQ hQP hPQ hp hp_top).symm =
       B.besselPotentialSectionPseudodifferentialEquiv A hQ hP hPQ hQP hp hp_top :=
-  (rfl)
+  ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
 
 end BesselPotential
 
@@ -191,7 +191,7 @@ given by the inverse `Q` of `P`. -/
 theorem besovSectionPseudodifferentialEquiv_symm :
     (A.besovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ (p := p) (q := q)).symm =
       B.besovSectionPseudodifferentialEquiv A hQ hP hPQ hQP φ :=
-  (rfl)
+  ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
 
 /-! ### Little Besov spaces -/
 
@@ -248,7 +248,10 @@ given by the inverse `Q` of `P`. -/
 theorem littleBesovSectionPseudodifferentialEquiv_symm :
     (A.littleBesovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ (p := p)).symm =
       B.littleBesovSectionPseudodifferentialEquiv A hQ hP hPQ hQP φ :=
-  (rfl)
+  ContinuousLinearEquiv.ext <| funext fun u ↦ Subtype.ext <| by
+    rw [coe_littleBesovSectionPseudodifferentialEquiv_apply,
+      ← besovSectionPseudodifferentialEquiv_symm]
+    exact ContinuousLinearEquiv.ofSubmodules_symm_apply _ _ u
 
 end Besov
 

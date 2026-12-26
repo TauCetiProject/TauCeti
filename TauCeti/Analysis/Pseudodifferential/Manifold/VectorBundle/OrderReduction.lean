@@ -25,9 +25,10 @@ times the identity.
 
 Such a group shifts orders. Every classical operator `P : Γ(E) → Γ(F)` of order `m` is `P₀ ∘ Λ^m`
 with `P₀ = P ∘ Λ^{-m}` of order `0`, and `P₀` has the principal symbol of `P` on unit covectors.
-On distributional sections, `Λ^{s - t}` identifies the spaces of regularity `s` with those of
-regularity `t`, for all real `s` and `t`: the Bessel-potential spaces `H^{s,p}`, `1 < p < ∞`, the
-Besov spaces `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, and the little Besov spaces `b^s_{p,∞}`.
+For all real `s` and `t` there is also an elliptic operator of order `s - t`, constructed as a
+member of such a group, whose action on distributional sections identifies the spaces of regularity
+`s` with those of regularity `t`: the Bessel-potential spaces `H^{s,p}`, `1 < p < ∞`, the Besov
+spaces `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, and the little Besov spaces `b^s_{p,∞}`.
 
 No metric or connection on `E` appears in the statements, but the norm of the model fibre `V` must
 come from an inner product, as in the construction of the powers. For the construction, choose a
@@ -266,9 +267,9 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-- **All the spaces `H^{s,p}(E)`, `s` real, are isomorphic.** Let `E` be a smooth complex vector
 bundle of finite rank over a compact manifold of positive dimension, with model fibre a complex
 inner product space, let `A` and `B` be square chart partitions of its dual-density bundle, and let
-`1 < p < ∞`. For all real `s` and `t`, an elliptic classical pseudodifferential operator `P` of
-order `s - t` on `Γ(E)` acts on distributional sections as an isomorphism from the Bessel-potential
-space `H^{s,p}` of `A` to the Bessel-potential space `H^{t,p}` of `B`. -/
+`1 < p < ∞`. For all real `s` and `t`, there is an elliptic classical pseudodifferential operator
+`P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism from the
+Bessel-potential space `H^{s,p}` of `A` to the Bessel-potential space `H^{t,p}` of `B`. -/
 theorem exists_besselPotentialSpace_equiv (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))
@@ -286,10 +287,10 @@ variable (φ : ContDiffBump (0 : CoordinateSpace n))
 /-- **All the Besov spaces `B^s_{p,q}(E)`, `s` real, are isomorphic.** Let `E` be a smooth complex
 vector bundle of finite rank over a compact manifold of positive dimension, with model fibre a
 complex inner product space, let `A` and `B` be square chart partitions of its dual-density bundle,
-and let `1 ≤ p, q ≤ ∞`. For all real `s` and `t`, an elliptic classical pseudodifferential operator
-`P` of order `s - t` on `Γ(E)` acts on distributional sections as an isomorphism from the Besov
-space `B^s_{p,q}` of `A` to the Besov space `B^t_{p,q}` of `B`. For `p = q = ∞` these are the
-Hölder–Zygmund spaces `𝒞^s` and `𝒞^t`. -/
+and let `1 ≤ p, q ≤ ∞`. For all real `s` and `t`, there is an elliptic classical pseudodifferential
+operator `P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism
+from the Besov space `B^s_{p,q}` of `A` to the Besov space `B^t_{p,q}` of `B`. For `p = q = ∞` these
+are the Hölder–Zygmund spaces `𝒞^s` and `𝒞^t`. -/
 theorem exists_besovSpace_equiv {q : ℝ≥0∞} [Fact (1 ≤ q)] :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))
@@ -303,10 +304,10 @@ theorem exists_besovSpace_equiv {q : ℝ≥0∞} [Fact (1 ≤ q)] :
 
 /-- **All the little Besov spaces `b^s_{p,∞}(E)`, `s` real, are isomorphic.** In the setting of
 `TauCeti.SquareChartPartition.exists_besovSpace_equiv`, with model fibre of `E` a complex inner
-product space, for all real `s` and `t` an elliptic classical pseudodifferential operator `P` of
-order `s - t` on `Γ(E)` acts on distributional sections as an isomorphism from the little Besov
-space `b^s_{p,∞}` of `A` to the little Besov space `b^t_{p,∞}` of `B`. For `p = ∞` these are the
-little Hölder–Zygmund spaces `c^s` and `c^t`. -/
+product space, for all real `s` and `t` there is an elliptic classical pseudodifferential operator
+`P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism from the
+little Besov space `b^s_{p,∞}` of `A` to the little Besov space `b^t_{p,∞}` of `B`. For `p = ∞`
+these are the little Hölder–Zygmund spaces `c^s` and `c^t`. -/
 theorem exists_littleBesovSpace_equiv :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))

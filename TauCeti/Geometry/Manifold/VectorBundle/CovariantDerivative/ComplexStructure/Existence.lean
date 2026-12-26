@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
@@ -89,10 +89,7 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul
   obtain ⟨cov, hcov, hmet, hI⟩ :=
     exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm (IB := IB)
       (TauCeti.contMDiff_smulIEquiv_bundle (IB := IB) (G := F) (W := E) (n := ∞))
-      (fun y ↦ by ext u; simp [smul_smul]) fun y u w ↦ by
-        simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
-          TauCeti.real_inner_I_smul_left
-            (TauCeti.real_inner_smul_smul_of_norm_eq_one Complex.norm_I) u w
+      (fun y ↦ by ext u; simp [smul_smul]) fun _ ↦ Complex.real_inner_smulIEquiv_left
   exact ⟨cov, hcov, hmet, fun hσ v ↦ by simpa [Pi.smul_def] using hI hσ v⟩
 
 end CovariantDerivative
