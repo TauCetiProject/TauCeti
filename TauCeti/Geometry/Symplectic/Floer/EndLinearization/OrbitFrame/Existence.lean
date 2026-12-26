@@ -29,16 +29,18 @@ the orbit is read in a unitary frame `Θ_t(y) : F → T_y M` near the orbit
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_isUnitaryOrbitFrame`).
 
 The existence is a statement about the bundle `(TM, J)` along the orbit, not only at each of its
-points: the frame has to close up after one period. Along the orbit, take a family `Ψ_t : F → T_x M`
-of isomorphisms carrying `Im ⟪·, ·⟫` to `ω` with `dφ_{0,1}(x) ∘ Ψ_{t+1} = Ψ_t`, which exists since
-the symplectic group is connected (`TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one`).
-Then `dφ_{0,t}(x) ∘ Ψ_t` is a periodic symplectic frame along the orbit
+points: the frame has to close up after one period. Let `F` be a complex inner product space of the
+real dimension of `M`. Take a family `Ψ_t : F → T_x M` of isomorphisms carrying `Im ⟪·, ·⟫` to `ω`
+with `dφ_{0,1}(x) ∘ Ψ_{t+1} = Ψ_t`, which exists since the symplectic group is connected
+(`TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one`). Then `dφ_{0,t}(x) ∘ Ψ_t` is a
+periodic symplectic frame along the orbit
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_contMDiff_symplectic_frame_orbit`). It need not carry
 `i` to `J`, but it gives a unitary frame on a neighbourhood of the graph of the orbit in `S¹ × M`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_loop`).
 
-A frame `Θ` near the orbit which along it is `C⁴`, periodic, and carries `i` to `J` and
-`Im ⟪·, ·⟫` to `ω` is a unitary frame near the orbit, with the family `Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t`
+A family `Θ` of linear maps which is `C¹` near the orbit, and along it is `C⁴`, periodic, invertible
+and carries `i` to `J` and `Im ⟪·, ·⟫` to `ω`, is a unitary frame near the orbit, with the family
+`Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible`); this is how
 the frame above, and any frame read along the ends of a map, is checked to be one.
 
@@ -85,10 +87,12 @@ private theorem IsSymplectic.isInvertible_mfderiv_timeDependentFlowOf_and_eval�
       (fun _ _ ↦ hω.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _) hω.isClosed
       (fun t _ ↦ hG.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)) hX hx⟩
 
-/-- **The frame relative to the linearized flow.** Let `Θ_t(y) : F → T_y M` be `C¹` near a
-trajectory `γ(t) = φ_{0,t}(x)` of the Hamiltonian flow, and let `Θ_t(γ(t))` be a `C⁴` one-periodic
-family of isomorphisms carrying `i` to `J_t` and `Im ⟪·, ·⟫` to `ω`. Then `Θ` is a unitary frame
-near the orbit, with the family `Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t(γ(t))`. -/
+/-- **The frame relative to the linearized flow.** Let `ω` be a symplectic form on `M`, `G_t` a
+Hamiltonian of class `C⁶` with flow `φ`, and `γ(t) = φ_{0,t}(x)` a trajectory defined for all times.
+Let `F` be a complex inner product space, let `Θ_t(y) : F → T_y M` be linear maps, `C¹` near the
+trajectory, and let `Θ_t(γ(t))` be a `C⁴` one-periodic family of isomorphisms carrying `i` to `J_t`
+and `Im ⟪·, ·⟫` to `ω`. Then `Θ` is a unitary frame near the orbit, with the family
+`Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t(γ(t))`. -/
 theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteDimensional ℂ F]
     (hω : ω.IsSymplectic) (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 6 (uncurry G))
     (hx : ∀ t, ((0, t), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
@@ -143,9 +147,10 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteDimension
   · exact (hD t).1.inverse.comp (hΘi t)
   · rw [← hDω t, hDΨ, hDΨ, hΘω]
 
-/-- **A periodic symplectic frame along a periodic orbit.** Let `G_t` be a one-periodic Hamiltonian
-of class `Cⁿ⁺²` with flow `φ`, `x` a fixed point of `φ_{0,1}` and `γ(t) = φ_{0,t}(x)` its orbit.
-Then there is a `Cⁿ` one-periodic family of isomorphisms `Φ_t : F → T_{γ(t)} M` carrying
+/-- **A periodic symplectic frame along a periodic orbit.** Let `ω` be a symplectic form on `M`,
+`G_t` a one-periodic Hamiltonian of class `Cⁿ⁺²` with flow `φ`, `x` a fixed point of `φ_{0,1}` and
+`γ(t) = φ_{0,t}(x)` its orbit. Then, for `F` a complex inner product space of the real dimension of
+`M`, there is a `Cⁿ` one-periodic family of isomorphisms `Φ_t : F → T_{γ(t)} M` carrying
 `Im ⟪·, ·⟫` to `ω`. -/
 theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDimensional ℂ F]
     (hω : ω.IsSymplectic) {n : ℕ∞} (hG : Periodic G 1)

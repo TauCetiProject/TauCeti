@@ -65,9 +65,10 @@ variable {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteD
   [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G] {n : ℕ∞}
 
-/-- **A complex frame near the graph of a map.** If `σ` tames `J` and there is a `Cⁿ` symplectic
-frame `Φ` along `x`, then there are linear maps `A s y : G → T_y M`, `Cⁿ` over an open neighbourhood
-of the graph of `x`, which are there isomorphisms, complex linear for `J s`. -/
+/-- **A complex frame near the graph of a map.** Let `G` be a complex inner product space. If the
+family `J` is `Cⁿ` and tamed by `σ`, and there is a `Cⁿ` symplectic frame `Φ s : G ≃ T_(x s) M`
+along `x`, then there are linear maps `A s y : G → T_y M`, `Cⁿ` over an open neighbourhood of the
+graph of `x`, which are there isomorphisms, complex linear for `J s`. -/
 private theorem IsNondegenerate.exists_isOpen_contMDiffOn_complex_frame_graph
     (h : σ.IsNondegenerate) {x : S → M} {J : S → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     (hJ : ContMDiff (IS.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
@@ -130,10 +131,10 @@ private theorem IsNondegenerate.exists_isOpen_contMDiffOn_complex_frame_graph
 
 /-- **A unitary frame near the graph of a map.** Let `σ` be a nondegenerate two-form on `M`,
 `x : S → M` a map from a σ-compact Hausdorff manifold, `J s` almost complex structures on `M`
-compatible with `σ`, `Cⁿ` in `(s, y) ∈ S × M`, and `Φ s : G ≃ T_(x s) M` a `Cⁿ` frame along `x`
-carrying `Im ⟪·, ·⟫` to `σ`. Then there are an open neighbourhood `W` of the graph of `x` in `S × M`
-and linear maps `Θ s y : G → T_y M`, `Cⁿ` over `W`, which for `(s, y) ∈ W` are isomorphisms, complex
-linear for `J s`, carrying `Im ⟪·, ·⟫` to `σ`. -/
+compatible with `σ`, `Cⁿ` in `(s, y) ∈ S × M`, and `Φ s : G ≃ T_(x s) M` a `Cⁿ` frame along `x`,
+modelled on a complex inner product space `G`, carrying `Im ⟪·, ·⟫` to `σ`. Then there are an open
+neighbourhood `W` of the graph of `x` in `S × M` and linear maps `Θ s y : G → T_y M`, `Cⁿ` over `W`,
+which for `(s, y) ∈ W` are isomorphisms, complex linear for `J s`, carrying `Im ⟪·, ·⟫` to `σ`. -/
 theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_graph
     (h : σ.IsNondegenerate) {x : S → M} {J : S → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     (hJ : ContMDiff (IS.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
@@ -180,10 +181,10 @@ theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_graph
 
 /-- **A unitary frame near a loop.** Let `σ` be a nondegenerate two-form on `M`, `J t` a
 `p`-periodic `Cⁿ` family of almost complex structures on `M` compatible with `σ`, and
-`Φ t : G ≃ T_(x t) M` a `Cⁿ` frame along a loop `x`, `p`-periodic together with `x`, carrying
-`Im ⟪·, ·⟫` to `σ`. Then there are an open neighbourhood `W` of the graph of `x` in
-`AddCircle p × M` and linear maps `Θ c y : G → T_y M`, `Cⁿ` over `W`, which for `(t, y) ∈ W` are
-isomorphisms, complex linear for `J t`, carrying `Im ⟪·, ·⟫` to `σ`. -/
+`Φ t : G ≃ T_(x t) M` a `Cⁿ` frame along a loop `x`, `p`-periodic together with `x`, modelled on a
+complex inner product space `G`, carrying `Im ⟪·, ·⟫` to `σ`. Then there are an open neighbourhood
+`W` of the graph of `x` in `AddCircle p × M` and linear maps `Θ c y : G → T_y M`, `Cⁿ` over `W`,
+which for `(t, y) ∈ W` are isomorphisms, complex linear for `J t`, carrying `Im ⟪·, ·⟫` to `σ`. -/
 theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_loop {p : ℝ} [Fact (0 < p)]
     (h : σ.IsNondegenerate) {x : ℝ → M} {J : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     (hJ : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n

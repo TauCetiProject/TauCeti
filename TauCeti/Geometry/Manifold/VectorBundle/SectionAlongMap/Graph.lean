@@ -23,7 +23,9 @@ it to a family `A' s y : G → E y` of the same regularity over an open neighbou
 The map `x` need not be injective: the parameter `s` separates the values of `A` at a self-crossing
 of `x`. For a loop `x` the family `A'` is a time-dependent family of linear maps near the loop. For
 example, a frame of the tangent bundle along a periodic orbit of a time-dependent vector field
-extends to a time-dependent frame near the orbit, also when the orbit crosses itself.
+extends to a time-dependent family of linear maps near the orbit, also when the orbit crosses
+itself. The theorem does not assert that these maps are invertible away from the orbit; on a
+finite-dimensional manifold they are isomorphisms on a smaller neighbourhood.
 
 The extension is `A' s y = ∑ j, β j s • (e j)_y⁻¹ ∘ (e j)_(x s) ∘ A s`, a locally finite sum, for
 trivializations `e j` of `E` and a smooth partition of unity `β` on `S` with `x s` in the domain of
