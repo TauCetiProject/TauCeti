@@ -10,6 +10,7 @@ public import TauCeti.Condensed.Light.NullSequence.Basic
 public import TauCeti.Condensed.Light.Monoidal
 
 import TauCeti.Condensed.Light.Basic
+import TauCeti.Condensed.Light.NullSequence.Sections
 import Mathlib.CategoryTheory.Monoidal.Limits.Cokernels
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.Condensed.Light.EffectiveEpi
@@ -39,8 +40,8 @@ variable {R : Type u} [Ring R] (M : LightCondMod.{u} R)
 
 private lemma map_eq_zero_of_smash_eq_infty
     (x : M.obj.obj (op (liftedSequence ⊗ liftedSequence)))
-    (h₁ : M.obj.map sequenceEdgeLeft.op x = 0)
-    (h₂ : M.obj.map sequenceEdgeRight.op x = 0)
+    (h₁ : M.obj.map (inftyPoint ▷ liftedSequence).op x = 0)
+    (h₂ : M.obj.map (liftedSequence ◁ inftyPoint).op x = 0)
     {W : LightProfinite.{u}} (f : W ⟶ liftedSequence ⊗ liftedSequence)
     (hf : ∀ w, sequenceSmash (f w) = sequenceInfty) : M.obj.map f.op x = 0 := by
   apply M.ext_of_isClosed_cover
@@ -50,28 +51,25 @@ private lemma map_eq_zero_of_smash_eq_infty
     (isClosed_eq (by fun_prop) continuous_const)
     (fun w ↦ (sequenceSmash_eq_infty_iff _).mp (hf w))
   · intro T π hπ
-    have h : π ≫ f = (π ≫ f ≫ snd _ _) ≫ sequenceEdgeLeft := by
-      apply CartesianMonoidalCategory.hom_ext
-      · simp only [assoc, sequenceEdgeLeft_fst]
-        apply ConcreteCategory.hom_ext
-        intro t
-        exact hπ t
-      · simp
-    rw [M.map_map, map_zero, h, ← M.map_map, h₁, map_zero]
+    rw [M.map_map, map_zero]
+    exact map_eq_zero_of_fst_eq_sequenceInfty h₁ (π ≫ f) hπ
   · intro T π hπ
-    have h : π ≫ f = (π ≫ f ≫ fst _ _) ≫ sequenceEdgeRight := by
-      apply CartesianMonoidalCategory.hom_ext
-      · simp
-      · simp only [assoc, sequenceEdgeRight_snd]
-        apply ConcreteCategory.hom_ext
-        intro t
-        exact hπ t
+    have h : π ≫ f = CartesianMonoidalCategory.lift (π ≫ f ≫ fst _ _)
+        (CompHausLike.const _ (PUnit.unit : LightProfinite.of PUnit.{u + 1})) ≫
+          liftedSequence ◁ inftyPoint := by
+      refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
+      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, LightProfinite.lift_apply,
+        LightProfinite.whiskerLeft_prodMk, inftyPoint_apply, ConcreteCategory.comp_apply,
+        ConcreteCategory.comp_apply, ← hπ t]
+      generalize f (π t) = p
+      induction p using LightProfinite.prodMk_induction with | h a b
+      rw [LightProfinite.fst_prodMk, LightProfinite.snd_prodMk]
     rw [M.map_map, map_zero, h, ← M.map_map, h₂, map_zero]
 
 private lemma map_sequenceSmash_compatible
     (x : M.obj.obj (op (liftedSequence ⊗ liftedSequence)))
-    (h₁ : M.obj.map sequenceEdgeLeft.op x = 0)
-    (h₂ : M.obj.map sequenceEdgeRight.op x = 0)
+    (h₁ : M.obj.map (inftyPoint ▷ liftedSequence).op x = 0)
+    (h₂ : M.obj.map (liftedSequence ◁ inftyPoint).op x = 0)
     {W : LightProfinite.{u}} (f g : W ⟶ liftedSequence ⊗ liftedSequence)
     (hfg : f ≫ sequenceSmash = g ≫ sequenceSmash) :
     M.obj.map f.op x = M.obj.map g.op x := by
@@ -96,8 +94,8 @@ private lemma map_sequenceSmash_compatible
 quotient. The descended section vanishes at infinity. -/
 theorem existsUnique_map_sequenceSmash_eq
     (x : M.obj.obj (op (liftedSequence ⊗ liftedSequence)))
-    (h₁ : M.obj.map sequenceEdgeLeft.op x = 0)
-    (h₂ : M.obj.map sequenceEdgeRight.op x = 0) :
+    (h₁ : M.obj.map (inftyPoint ▷ liftedSequence).op x = 0)
+    (h₂ : M.obj.map (liftedSequence ◁ inftyPoint).op x = 0) :
     ∃! y : M.obj.obj (op liftedSequence),
       M.obj.map sequenceSmash.op y = x ∧ M.obj.map inftyPoint.op y = 0 := by
   have hcov : ∀ s : liftedSequence.{u}, ∃ (_ : Unit)
@@ -112,17 +110,17 @@ theorem existsUnique_map_sequenceSmash_eq
   have hy' := hy ()
   have hy₀ : M.obj.map inftyPoint.op y = 0 := by
     let a : LightProfinite.of PUnit.{u + 1} ⟶ liftedSequence ⊗ liftedSequence :=
-      inftyPoint ≫ sequenceEdgeLeft
+      CartesianMonoidalCategory.lift inftyPoint inftyPoint
     have ha : a ≫ sequenceSmash = inftyPoint := by
-      dsimp only [a]
-      rw [assoc, sequenceEdgeLeft_comp_sequenceSmash]
       apply ConcreteCategory.hom_ext
       intro t
-      exact (inftyPoint_apply t).symm
+      dsimp only [a]
+      rw [ConcreteCategory.comp_apply, LightProfinite.lift_apply, inftyPoint_apply,
+        sequenceSmash_infty_left]
     rw [← ha, ← M.map_map, hy']
     exact map_eq_zero_of_smash_eq_infty M x h₁ h₂ a fun t ↦ by
-      simp only [a, ConcreteCategory.comp_apply, sequenceEdgeLeft_apply,
-        sequenceSmash_infty_left]
+      dsimp only [a]
+      rw [LightProfinite.lift_apply, inftyPoint_apply, sequenceSmash_infty_left]
   refine ⟨y, ⟨hy', hy₀⟩, fun z hz ↦ ?_⟩
   exact M.ext_of_jointly_surjective (fun _ : Unit ↦ sequenceSmash) hcov
     fun _ ↦ hz.1.trans hy'.symm
@@ -168,22 +166,22 @@ private lemma exists_smashTensor_section (s : CokernelCofork b) :
   have h₂ : ((F).obj C ◁ (F).map inftyPoint) ≫ s.π = 0 := by
     have hs := coprod.inr ≫= s.condition
     simpa only [coprod.inr_desc_assoc, comp_zero, zero_comp] using hs
-  have he₁ : (F).map sequenceEdgeLeft ≫ h = 0 := by
+  have he₁ : (F).map (inftyPoint ▷ C) ≫ h = 0 := by
     dsimp only [h]
-    rw [sequenceEdgeLeft_eq, (F).map_comp, assoc,
-      ← Functor.OplaxMonoidal.δ_natural_left_assoc, h₁, comp_zero, comp_zero]
-  have he₂ : (F).map sequenceEdgeRight ≫ h = 0 := by
+    rw [← Functor.OplaxMonoidal.δ_natural_left_assoc, h₁, comp_zero]
+  have he₂ : (F).map (C ◁ inftyPoint) ≫ h = 0 := by
     dsimp only [h]
-    rw [sequenceEdgeRight_eq, (F).map_comp, assoc,
-      ← Functor.OplaxMonoidal.δ_natural_right_assoc, h₂, comp_zero, comp_zero]
+    rw [← Functor.OplaxMonoidal.δ_natural_right_assoc, h₂, comp_zero]
   obtain ⟨y, hy, -⟩ := s.pt.existsUnique_map_sequenceSmash_eq
     ((C ⊗ C).freeModuleHomEquiv h)
     (by
       rw [← LightProfinite.freeModuleHomEquiv_comp]
-      simpa only [Functor.comp_map, map_zero] using congrArg ((C).freeModuleHomEquiv) he₁)
+      simpa only [Functor.comp_map, map_zero] using
+        congrArg ((LightProfinite.of PUnit.{u + 1} ⊗ C).freeModuleHomEquiv) he₁)
     (by
       rw [← LightProfinite.freeModuleHomEquiv_comp]
-      simpa only [Functor.comp_map, map_zero] using congrArg ((C).freeModuleHomEquiv) he₂)
+      simpa only [Functor.comp_map, map_zero] using
+        congrArg ((C ⊗ LightProfinite.of PUnit.{u + 1}).freeModuleHomEquiv) he₂)
   exact ⟨y, hy⟩
 
 private lemma existsUnique_smashTensor_desc (s : CokernelCofork b) :
