@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
@@ -372,10 +373,10 @@ theorem IsProper.hasWalk (h : T.IsProper G) : T.HasWalk G := by
 /-- A spanning attachment path forces both attachment sets to be singletons. -/
 theorem IsAttachmentPath.eq_singletons (hp : T.IsAttachmentPath p) (hs : ∀ z ∈ X, z ∈ p.support) :
     T.A = {a} ∧ T.B = {b} :=
-  ⟨Set.Subset.antisymm (fun z hz ↦ hp.eq_start (hs z (T.A_subset hz)) hz)
-    (Set.singleton_subset_iff.2 hp.start_mem),
-    Set.Subset.antisymm (fun z hz ↦ hp.eq_end (hs z (T.B_subset hz)) hz)
-      (Set.singleton_subset_iff.2 hp.end_mem)⟩
+  ⟨Set.eq_singleton_iff_unique_mem.2
+      ⟨hp.start_mem, fun z hz ↦ hp.eq_start (hs z (T.A_subset hz)) hz⟩,
+    Set.eq_singleton_iff_unique_mem.2
+      ⟨hp.end_mem, fun z hz ↦ hp.eq_end (hs z (T.B_subset hz)) hz⟩⟩
 
 /-- An attachment path spanning a proper side has odd length at least three. -/
 theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsAttachmentPath p)
@@ -446,10 +447,7 @@ theorem ncard_neighborSet_eq_two (J : TwoJoin G X Y) (hq : J.right.IsAttachmentP
     have hi := (Walk.isInducedPath_iff_isInduced.1 hq.isInducedPath).2
     exact hi (q.mem_verts_toSubgraph.2 hm) (q.mem_verts_toSubgraph.2 (hs z hzY)) hz
   rw [he]
-  obtain ⟨i, rfl, hi⟩ := Walk.mem_support_iff_exists_getVert.1 hm
-  have hi₀ : i ≠ 0 := by rintro rfl; simp at hyc
-  have hil : i < q.length := hi.lt_of_ne (by rintro rfl; simp at hyd)
-  exact hq.isInducedPath.isPath.ncard_neighborSet_toSubgraph_internal_eq_two hi₀ hil
+  exact hq.isInducedPath.isPath.ncard_neighborSet_toSubgraph_eq_two_of_mem_support hm hyc hyd
 
 /-- When the block is the whole graph and the opposite side has at least three vertices,
 that side is a marker path with an internal vertex. -/
@@ -459,21 +457,16 @@ theorem IsBlock.exists_isMarkerPath_of_univ (h : J.IsBlock Set.univ) (hY : 3 ≤
   have hsub {U : Set V} (hu : Set.univ = X ∪ U) : Y ⊆ U := by
     rw [← J.isCompl.compl_eq]
     exact Set.compl_subset_iff_union.2 hu.symm
-  have hpair (c d : V) : ¬Y ⊆ {c, d} := by
-    intro hs
-    have hle := hY.trans ((Set.encard_mono hs).trans (Set.encard_insert_le {d} c))
-    rw [Set.encard_singleton, one_add_one_eq_two] at hle
-    exact (by decide : ¬ (3 : ℕ∞) ≤ 2) hle
-  rcases isBlock_iff.1 h with ⟨c, d, q, hq, hs⟩ | ⟨_, c, _, d, _, hs⟩
-  · refine ⟨_, _, q, hq, fun _ hz ↦ hsub hs hz, ?_⟩
-    by_contra hn
-    apply hpair c d
-    intro z hz
-    rcases Walk.mem_support_iff_eq_or_mem_interior.1 (hsub hs hz) with rfl | rfl | hi
-    · exact Set.mem_insert _ _
-    · exact Set.mem_insert_of_mem _ rfl
-    · exact (hn ⟨_, hi⟩).elim
-  · exact (hpair c d (hsub hs)).elim
+  have third {c d : V} (hc : c ∈ J.right.A) (hd : d ∈ J.right.B) :
+      ∃ z ∈ Y, z ≠ c ∧ z ≠ d := by
+    obtain ⟨z, hzc, hzd⟩ := ENat.exists_ne_ne_of_three_le (α := Y) hY
+      ⟨c, J.right.A_subset hc⟩ ⟨d, J.right.B_subset hd⟩
+    exact ⟨z, z.property, Subtype.coe_ne_coe.2 hzc, Subtype.coe_ne_coe.2 hzd⟩
+  rcases isBlock_iff.1 h with ⟨c, d, q, hq, hs⟩ | ⟨_, c, hc, d, hd, hs⟩
+  · obtain ⟨z, hz, hzc, hzd⟩ := third hq.start_mem hq.end_mem
+    exact ⟨_, _, q, hq, fun _ hw ↦ hsub hs hw, z, Walk.mem_interior.2 ⟨hsub hs hz, hzc, hzd⟩⟩
+  · obtain ⟨z, hz, hzc, hzd⟩ := third hc hd
+    exact ((hsub hs hz).elim hzc hzd).elim
 
 /-- The spanning-block case of the Cornuéjols–Cunningham corollary. If a block spans a minimal
 imperfect graph and the replaced side has at least three vertices, the graph is an odd cycle
