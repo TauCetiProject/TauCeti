@@ -78,8 +78,8 @@ missing from Mathlib.
   linear image.
 * `LieHom.lieIdealComap_injective`: restricting an injective Lie homomorphism to the preimage of
   a Lie ideal stays injective.
-* `LieEquiv.isSimple_iff` and `LieEquiv.isCompl_map_iff`: a Lie equivalence preserves and
-  reflects simplicity and complementary ideals.
+* `LieEquiv.isSimple_iff`, `LieEquiv.isSemisimple_iff` and `LieEquiv.isCompl_map_iff`: a Lie
+  equivalence preserves and reflects simplicity, semisimplicity and complementary ideals.
 
 ### Annihilator, adjoint action, and Engel subalgebras
 * `TauCeti.mem_lieAnnihilator`, `TauCeti.lieAnnihilator_eq_top_iff`,
@@ -97,9 +97,13 @@ missing from Mathlib.
   scalars.
 
 ### Centres and basis coordinates
+* `LieIdeal.center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero`: if two ideals span and `I`
+  centralizes `J`, the centre of `J` is its intersection with the ambient centre.
 * `LieIdeal.center_eq_comap_incl_of_codisjoint` and `LieIdeal.center_eq_bot_of_isCompl_center`:
   the centre of an ideal supplementing the ambient centre is its intersection with the centre, and
   hence vanishes for an ideal complementary to the centre.
+* `LieIdeal.center_eq_bot_of_isCompl`: a complemented ideal of a Lie algebra with trivial centre has
+  trivial centre.
 * `LieHom.center_eq_bot_of_range_eq_of_isCompl`: a Lie algebra embedded onto an ideal
   complementary to the centre is centreless.
 * `LieHom.map_center_le_center`, `LieEquiv.map_center`, `LieEquiv.apply_mem_center_iff`,
@@ -555,6 +559,29 @@ theorem LieEquiv.isSimple_iff (e : L ≃ₗ⁅R⁆ L') :
       ← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ (fun h' ↦ h (ha.mpr h'))]
     exact (LieIdeal.orderIsoMapComap e).isSimpleOrder_iff
 
+/-- Semisimplicity of Lie algebras passes along Lie algebra equivalences. -/
+theorem LieEquiv.isSemisimple [LieAlgebra.IsSemisimple R L] (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSemisimple R L' := by
+  let φ := LieIdeal.orderIsoMapComap e
+  have hatoms : {J : LieIdeal R L' | IsAtom J} = φ '' {I : LieIdeal R L | IsAtom I} := by
+    ext J
+    exact ⟨fun hJ ↦ ⟨φ.symm J, (φ.symm.isAtom_iff J).mpr hJ, φ.apply_symm_apply J⟩,
+      fun ⟨I, hI, h⟩ ↦ h ▸ (φ.isAtom_iff I).mpr hI⟩
+  refine ⟨?_, ?_, fun J hJ h ↦ ?_⟩
+  · rw [hatoms, sSup_image, ← φ.map_sSup, LieAlgebra.IsSemisimple.sSup_atoms_eq_top, φ.map_top]
+  · rw [hatoms]
+    rintro _ ⟨I, hI, rfl⟩
+    rw [← Set.image_singleton, ← Set.image_sdiff φ.injective, sSup_image, ← φ.map_sSup]
+    exact (LieAlgebra.IsSemisimple.sSupIndep_isAtom hI).map_orderIso φ
+  · exact LieAlgebra.IsSemisimple.non_abelian_of_isAtom (φ.symm J)
+      ((φ.symm.isAtom_iff J).mpr hJ)
+      ((e.toLieHom.lieIdealComap_injective J e.injective).isLieAbelian h)
+
+/-- Semisimplicity of Lie algebras is invariant under Lie algebra equivalences. -/
+theorem LieEquiv.isSemisimple_iff (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSemisimple R L ↔ LieAlgebra.IsSemisimple R L' :=
+  ⟨fun _ ↦ e.isSemisimple, fun _ ↦ e.symm.isSemisimple⟩
+
 /-- A Lie algebra isomorphism preserves and reflects complementarity of Lie ideals. -/
 @[simp]
 theorem LieEquiv.isCompl_map_iff (e : L ≃ₗ⁅R⁆ L') {I J : LieIdeal R L} :
@@ -801,35 +828,44 @@ variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
 
 namespace LieIdeal
 
-/-- If an ideal `J` supplements the centre of `L` (`center R L ⊔ J = ⊤`), then the centre of `J`
-is the preimage of `center R L` along the inclusion `J → L`. -/
-theorem center_eq_comap_incl_of_codisjoint (J : LieIdeal R L)
-    (h : Codisjoint (center R L) J) :
+/-- If `L` is the sum of two ideals `I` and `J`, and `I` centralizes `J`, then the centre of `J` is
+the preimage of the centre of `L` along the inclusion `J → L`. -/
+theorem center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero {I J : LieIdeal R L}
+    (h : Codisjoint I J) (hIJ : ∀ c ∈ I, ∀ x ∈ J, ⁅c, x⁆ = 0) :
     center R J = (center R L).comap J.incl := by
   ext x
   refine ⟨fun hx ↦ ?_, fun hx y ↦ Subtype.ext <|
     (LieModule.mem_maxTrivSubmodule R L L (x : L)).mp hx (y : L)⟩
   rw [LieIdeal.mem_comap, LieIdeal.incl_apply, LieModule.mem_maxTrivSubmodule]
   intro y
-  have hy : y ∈ center R L ⊔ J := by
+  have hy : y ∈ I ⊔ J := by
     rw [h.eq_top]
     exact LieSubmodule.mem_top y
-  obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup (center R L) J y).mp hy
-  have hcbr : ⁅c, (x : L)⁆ = 0 := by
-    rw [← lie_skew c (x : L),
-      (LieModule.mem_maxTrivSubmodule R L L c).mp hc (x : L), neg_zero]
-  rw [add_lie, hcbr, zero_add]
+  obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup I J y).mp hy
+  rw [add_lie, hIJ c hc x x.property, zero_add]
   have hdbr := (LieModule.mem_maxTrivSubmodule R J J x).mp hx (⟨d, hd⟩ : J)
   simpa only [LieHom.map_lie, map_zero, LieIdeal.incl_apply] using congrArg J.incl hdbr
+
+/-- If an ideal `J` supplements the centre of `L` (`center R L ⊔ J = ⊤`), then the centre of `J`
+is the preimage of `center R L` along the inclusion `J → L`. -/
+theorem center_eq_comap_incl_of_codisjoint (J : LieIdeal R L)
+    (h : Codisjoint (center R L) J) :
+    center R J = (center R L).comap J.incl :=
+  center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero h fun c hc x _ ↦ by
+    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L c).mp hc x, neg_zero]
 
 /-- An ideal complementary to the centre of a Lie algebra has zero centre. -/
 theorem center_eq_bot_of_isCompl_center (J : LieIdeal R L) (hcompl : IsCompl (center R L) J) :
     center R J = ⊥ := by
-  rw [center_eq_comap_incl_of_codisjoint J hcompl.codisjoint, LieSubmodule.eq_bot_iff]
-  intro x hx
-  have hzero : (x : L) ∈ (⊥ : LieIdeal R L) :=
-    hcompl.disjoint.le_bot ((LieSubmodule.mem_inf _ _ _).mpr ⟨hx, x.property⟩)
-  exact Subtype.ext ((LieSubmodule.mem_bot _).mp hzero)
+  rw [center_eq_comap_incl_of_codisjoint J hcompl.codisjoint, comap_incl_eq_bot]
+  exact hcompl.disjoint.symm
+
+/-- A direct summand of a Lie algebra with trivial centre has trivial centre. -/
+theorem center_eq_bot_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
+    (hcenter : center R L = ⊥) : center R J = ⊥ := by
+  rw [center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero h.codisjoint
+    fun _ hc _ hx ↦ lie_eq_zero_of_disjoint h.disjoint hc hx, hcenter, comap_incl_eq_bot]
+  exact disjoint_bot_right
 
 end LieIdeal
 
