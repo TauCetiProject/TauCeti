@@ -49,6 +49,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main results
 
+* `isUnit_laurentQuantumBinomialAt_iff`: `[n choose r]` in `vᵢ` is a unit of `A` exactly when
+  `r = 0` or `r = n`.
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
   `k_mem_integralForm`, `simpleToralBinomial_mem_integralForm`, `toralBinomial_mem_integralForm`,
   and, when `vᵢ ≠ vᵢ⁻¹`, `e_mem_integralForm` and `f_mem_integralForm`.
@@ -113,6 +115,22 @@ theorem laurentQuantumBinomialAt_self (i : ι) (n : ℕ) :
 theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
     laurentQuantumBinomialAt D i n r = 0 := by
   simp [laurentQuantumBinomialAt_def, h]
+
+/-- `[2 choose 1] = vᵢ + vᵢ⁻¹`. -/
+theorem laurentQuantumBinomialAt_two_one (i : ι) :
+    laurentQuantumBinomialAt D i 2 1 = T (D.symmetrizer i) + T (-D.symmetrizer i) := by
+  have h := laurentQuantumInteger_natCast_eq_sum 2
+  rw [Nat.cast_ofNat] at h
+  have hinv : ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit⁻¹ : ℤ[T;T⁻¹]ˣ) =
+      (T (-D.symmetrizer i) : ℤ[T;T⁻¹]) := by
+    simpa using val_isUnit_T_unit_inv_pow (R := ℤ) (D.symmetrizer i) 1
+  simp [laurentQuantumBinomialAt_def, h, sum_range_succ, laurentEval_T, hinv, add_comm]
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ` is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or
+`r = n`: at `v = 1` it is the binomial coefficient `n.choose r`. -/
+theorem isUnit_laurentQuantumBinomialAt_iff (i : ι) {n r : ℕ} :
+    IsUnit (laurentQuantumBinomialAt D i n r) ↔ r = 0 ∨ r = n := by
+  rw [laurentQuantumBinomialAt_def, isUnit_laurentEval_laurentQuantumBinomial_iff]
 
 /-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
 @[simp]
