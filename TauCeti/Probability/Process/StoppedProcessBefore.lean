@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import TauCeti.Probability.Process.LeftLimProcess
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.StoppedValue
 
