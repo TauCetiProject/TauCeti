@@ -62,8 +62,8 @@ dichotomy are in `TauCeti.QuantumGroups.Frobenius.FiniteType`.
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and the Quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 * S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
   Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Definition 2.3, for the orders `ℓᵢ`.
 -/
@@ -500,7 +500,7 @@ theorem modifiedDatum_cartan_of_symmetrizer_eq_one (hd : ∀ i, A.symmetrizer i 
   (A.nondivisible_of_symmetrizer_eq_one hd L).modifiedDatum_cartan hL
 
 /-- **Lusztig's root-of-unity conditions** on `A` at parameter order `L` (Lusztig 1993, §35.1.2;
-McGerty 2007, §4): the diagram of `A` is bipartite (equivalently, every closed walk — in particular
+McGerty 2010, §2): the diagram of `A` is bipartite (equivalently, every closed walk — in particular
 every cycle — has even length) and `1 - aᵢⱼ ≤ ℓᵢ` whenever `i ≠ j` and `2 ≤ ℓⱼ`. -/
 def LusztigConditions (L : ℕ) : Prop :=
   (diagramGraph A.cartan).IsBipartite ∧
