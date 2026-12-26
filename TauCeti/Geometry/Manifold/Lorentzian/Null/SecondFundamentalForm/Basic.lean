@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Null.Screen
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Trace.Free
-import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Gradient
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Smul
 
 /-!
@@ -30,8 +29,9 @@ for `X`, `Y` in the screen space `T_y S / ℝ L`
 Its trace with respect to the nondegenerate screen form is the *expansion* `θ`, and its trace-free
 part is the *shear*.
 
-If `L` is replaced by `f L`, then `B`, `θ` and the shear are multiplied by `f`. Moreover, `B` and
-`θ` at `y` depend only on the vector `L y`: if `L' y = c L y`, they are multiplied by `c`.
+If `L` is replaced by `f L`, then `B`, `θ` and the shear are multiplied by `f`. Moreover, their
+values at `y` depend only on the vector `L y`: if `L' y = c L y`, they are multiplied by `c`. The
+same holds for the *null Weingarten map* `X ↦ ∇_X L`, the endomorphism that represents `B`.
 
 The form `(v, w) ↦ g(∇_v L, dF w)` on `T_y S` makes sense for every field `L` along `F`
 (`tangentNullSecondFundamentalForm`). The definition of `B` descends it to the screen space whenever
@@ -52,10 +52,13 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsNormalOn.nullSecondFundamentalForm_mk_mk`: well-definedness.
 * `IsNormalOn.isSymm_nullSecondFundamentalForm`: symmetry.
-* `nullSecondFundamentalForm_smul`, `nullExpansion_smul`, `nullShear_smul`: the effect of rescaling
-  the null normal.
-* `IsNormalOn.nullSecondFundamentalForm_eq_smul_of_apply_eq` and
-  `IsNormalOn.nullExpansion_eq_mul_of_apply_eq`: the values at `y` depend only on `L y`.
+* `eq_nullWeingartenMap_iff`, `screenForm_nullWeingartenMap_comm`: the null Weingarten map is
+  determined by `B`, and is self-adjoint when `B` is symmetric.
+* `nullSecondFundamentalForm_smul`, `nullWeingartenMap_smul`, `nullExpansion_smul`,
+  `nullShear_smul`: the effect of rescaling the null normal.
+* `IsNormalOn.nullSecondFundamentalForm_eq_smul_of_apply_eq`,
+  `IsNormalOn.nullWeingartenMap_eq_smul_of_apply_eq`, `IsNormalOn.nullExpansion_eq_mul_of_apply_eq`
+  and `IsNormalOn.nullShear_eq_smul_of_apply_eq`: the values at `y` depend only on `L y`.
 * `IsOpticalFunctionOn.nullSecondFundamentalForm_neg_gradient_mk_mk`: for the levels of an optical
   function `u` and `L = -grad u`, it is minus the Hessian of `u`.
 
@@ -141,17 +144,25 @@ theorem nullSecondFundamentalForm_mk_mk_of_le
   rw [nullSecondFundamentalForm, dite_eq_left ⟨h1, h2⟩, LinearMap.liftQ₂_mk,
     tangentNullSecondFundamentalForm_apply]
 
+/-- The null second fundamental form is zero when the form on the tangent space does not descend. -/
+theorem nullSecondFundamentalForm_of_not_le
+    (h : ¬ (LinearMap.ker (g.inducedForm J F y) ≤
+        LinearMap.ker (g.tangentNullSecondFundamentalForm J cov F L y) ∧
+      LinearMap.ker (g.inducedForm J F y) ≤
+        LinearMap.ker (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)))) :
+    g.nullSecondFundamentalForm J cov F L y = 0 := by
+  rw [nullSecondFundamentalForm, dite_eq_right h]
+
 /-- If two fields along `F` have proportional forms on the tangent space, then their null second
 fundamental forms are proportional with the same factor. -/
 private theorem nullSecondFundamentalForm_eq_smul_of_tangent {L' : (y : S) → TangentSpace I (F y)}
     {c : ℝ} (h : g.tangentNullSecondFundamentalForm J cov F L' y =
       c • g.tangentNullSecondFundamentalForm J cov F L y) :
     g.nullSecondFundamentalForm J cov F L' y = c • g.nullSecondFundamentalForm J cov F L y := by
-  classical
   have hflip : (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L' y)) =
       c • (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) := by
     rw [h]
-    rfl
+    exact LinearMap.ext₂ fun v w ↦ by simp only [LinearMap.flip_apply, LinearMap.smul_apply]
   rcases eq_or_ne c 0 with rfl | hc
   · have h0 : g.tangentNullSecondFundamentalForm J cov F L' y = 0 := by rw [h, zero_smul]
     have h1 : (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L' y)) = 0 := by
@@ -162,7 +173,7 @@ private theorem nullSecondFundamentalForm_eq_smul_of_tangent {L' : (y : S) → T
     induction w using Submodule.Quotient.induction_on with | H w => ?_
     rw [nullSecondFundamentalForm_mk_mk_of_le (by simp [h0]) (by simp [h1]),
       ← tangentNullSecondFundamentalForm_apply, h0]
-    rfl
+    simp only [LinearMap.zero_apply]
   · by_cases hd : LinearMap.ker (g.inducedForm J F y) ≤
         LinearMap.ker (g.tangentNullSecondFundamentalForm J cov F L y) ∧
       LinearMap.ker (g.inducedForm J F y) ≤
@@ -175,8 +186,8 @@ private theorem nullSecondFundamentalForm_eq_smul_of_tangent {L' : (y : S) → T
         ← tangentNullSecondFundamentalForm_apply, h, LinearMap.smul_apply, LinearMap.smul_apply,
         LinearMap.smul_apply, LinearMap.smul_apply,
         nullSecondFundamentalForm_mk_mk_of_le hd.1 hd.2, tangentNullSecondFundamentalForm_apply]
-    · rw [nullSecondFundamentalForm, nullSecondFundamentalForm, dite_eq_right hd, smul_zero,
-        dite_eq_right (by rwa [hflip, h, LinearMap.ker_smul _ _ hc, LinearMap.ker_smul _ _ hc])]
+    · rw [nullSecondFundamentalForm_of_not_le hd, smul_zero, nullSecondFundamentalForm_of_not_le
+        (by rwa [hflip, h, LinearMap.ker_smul _ _ hc, LinearMap.ker_smul _ _ hc])]
 
 /-- **Rescaling the null normal**: `B_{fL} = f B_L`. -/
 theorem nullSecondFundamentalForm_smul {f : S → ℝ} (hf : MDifferentiableAt J 𝓘(ℝ) f y)
@@ -199,6 +210,57 @@ theorem nullSecondFundamentalForm_congr {L' : (y : S) → TangentSpace I (F y)}
 
 namespace IsNormalOn
 
+section MetricCompatible
+
+variable {U : Set S} (hL : g.IsNormalOn J F L U) (hF : g.IsNullHypersurface J F)
+  (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0) (hU : U ∈ 𝓝 y)
+  (hLd : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
+include hL hF hcov hk hU hLd
+
+/-- The null line lies in the kernel of the form `g(∇_v L, dF w)` in the second variable: by metric
+compatibility `g(∇_v L, L) = ½ v g(L, L) = 0`. -/
+theorem ker_inducedForm_le_ker_flip :
+    LinearMap.ker (g.inducedForm J F y) ≤
+      LinearMap.ker (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) := by
+  have hy : y ∈ U := mem_of_mem_nhds hU
+  obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
+  rw [hL.ker_inducedForm_eq_span hF hy hx, Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+  have hx' : mfderiv J I F y x = L y := hx
+  ext v
+  rw [LinearMap.flip_apply, tangentNullSecondFundamentalForm_apply, hx', LinearMap.zero_apply]
+  refine hcov.apply_alongMap_self_eq_zero hk
+    (hF.isImmersion.contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero)
+    (mdifferentiableAt_sectionCoord F L hLd
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F y))) (c := 0)
+    (Filter.eventually_of_mem hU fun z hz ↦ ?_) v
+  simpa using (LinearMap.BilinForm.isNull_iff.mp (hL.isNull hF hz)).1
+
+/-- The covariant derivative of a null normal along a null hypersurface is tangent to it. -/
+theorem alongMap_mem_range_mfderiv (v : TangentSpace J y) :
+    cov.alongMap J F L y v ∈ (mfderiv J I F y).range := by
+  have hy : y ∈ U := mem_of_mem_nhds hU
+  obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
+  have hinj := hF.isImmersion.mfderiv_injective one_ne_zero y
+  -- The tangent image is the orthogonal complement of its orthogonal complement `ℝ L`.
+  rw [← LinearMap.BilinForm.orthogonal_orthogonal (g.nondegenerate (F y)) (g.symm (F y)).isRefl
+    (mfderiv J I F y).range, hL.orthogonal_eq_span hinj hF.finrank_add_one hy,
+    LinearMap.BilinForm.mem_orthogonal_iff]
+  intro n hn
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hn
+  have h : (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) x = 0 := by
+    refine LinearMap.mem_ker.mp (hL.ker_inducedForm_le_ker_flip hF hcov hk hU hLd ?_)
+    rw [hL.ker_inducedForm_eq_span hF hy hx]
+    exact Submodule.mem_span_singleton_self x
+  have h' : g (F y) (cov.alongMap J F L y v) (mfderiv J I F y x) = 0 := by
+    simpa using LinearMap.congr_fun h v
+  rw [ContinuousLinearMap.toBilinForm_apply, map_smul, smul_apply, g.apply_comm, ← hx]
+  -- `mfderiv J I F y` and its underlying linear map agree on `x` by definition.
+  exact (congrArg (c • ·) h').trans (smul_zero c)
+
+end MetricCompatible
+
+section LeviCivita
+
 variable [IsManifold J 2 S] {U : Set S} (hL : g.IsNormalOn J F L U)
   (hF : g.IsNullHypersurface J F) (hcov : g.IsLeviCivitaConnection cov) (hk : k ≠ 0)
   (hU : U ∈ 𝓝 y) (hF2 : ContMDiffAt J I 2 F y)
@@ -216,29 +278,12 @@ theorem isSymm_tangentNullSecondFundamentalForm :
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F y)))
     (Filter.eventually_of_mem hU hL.apply_mfderiv) v w
 
-omit [IsManifold J 2 S] in
-/-- The null line lies in the kernel of the form `g(∇_v L, dF w)` in the second variable: by metric
-compatibility `g(∇_v L, L) = ½ v g(L, L) = 0`. -/
-theorem ker_inducedForm_le_ker_flip :
-    LinearMap.ker (g.inducedForm J F y) ≤
-      LinearMap.ker (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) := by
-  have hy : y ∈ U := mem_of_mem_nhds hU
-  obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
-  rw [hL.ker_inducedForm_eq_span hF hy hx, Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-  ext v
-  rw [LinearMap.flip_apply, tangentNullSecondFundamentalForm_apply]
-  refine (congrArg _ hx).trans (hcov.isMetricCompatible.apply_alongMap_self_eq_zero hk
-    (hF2.mdifferentiableAt two_ne_zero) (mdifferentiableAt_sectionCoord F L hLd
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F y))) (c := 0)
-    (Filter.eventually_of_mem hU fun z hz ↦ ?_) v)
-  simpa using (LinearMap.BilinForm.isNull_iff.mp (hL.isNull hF hz)).1
-
 /-- The null line lies in the kernel of the form `g(∇_v L, dF w)` in the first variable. -/
 theorem ker_inducedForm_le_ker :
     LinearMap.ker (g.inducedForm J F y) ≤
       LinearMap.ker (g.tangentNullSecondFundamentalForm J cov F L y) := by
   rw [← (hL.isSymm_tangentNullSecondFundamentalForm hF hcov hk hU hF2 hLd).isRefl.ker_flip]
-  exact hL.ker_inducedForm_le_ker_flip hF hcov hk hU hF2 hLd
+  exact hL.ker_inducedForm_le_ker_flip hF hcov.isMetricCompatible hk hU hLd
 
 /-- **The null second fundamental form is well defined.** For a null normal `L`, differentiable at
 `y`, of a null hypersurface `F` which is `C²` at `y`, it is `B([v], [w]) = g(∇_v L, dF w)`. -/
@@ -246,7 +291,7 @@ theorem nullSecondFundamentalForm_mk_mk (v w : TangentSpace J y) :
     g.nullSecondFundamentalForm J cov F L y (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) =
       g (F y) (cov.alongMap J F L y v) (mfderiv J I F y w) :=
   nullSecondFundamentalForm_mk_mk_of_le (hL.ker_inducedForm_le_ker hF hcov hk hU hF2 hLd)
-    (hL.ker_inducedForm_le_ker_flip hF hcov hk hU hF2 hLd) v w
+    (hL.ker_inducedForm_le_ker_flip hF hcov.isMetricCompatible hk hU hLd) v w
 
 /-- **The null second fundamental form is symmetric.** -/
 theorem isSymm_nullSecondFundamentalForm :
@@ -259,28 +304,7 @@ theorem isSymm_nullSecondFundamentalForm :
     hL.nullSecondFundamentalForm_mk_mk hF hcov hk hU hF2 hLd]
   simpa using h
 
-omit [IsManifold J 2 S] in
-/-- The covariant derivative of a null normal along a null hypersurface is tangent to it. -/
-theorem alongMap_mem_range_mfderiv (v : TangentSpace J y) :
-    cov.alongMap J F L y v ∈ (mfderiv J I F y).range := by
-  have hy : y ∈ U := mem_of_mem_nhds hU
-  obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
-  have hinj := hF.isImmersion.mfderiv_injective one_ne_zero y
-  -- The tangent image is the orthogonal complement of its orthogonal complement `ℝ L`.
-  rw [← LinearMap.BilinForm.orthogonal_orthogonal (g.nondegenerate (F y)) (g.symm (F y)).isRefl
-    (mfderiv J I F y).range, hL.orthogonal_eq_span hinj hF.finrank_add_one hy,
-    LinearMap.BilinForm.mem_orthogonal_iff]
-  intro n hn
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hn
-  have h : (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) x = 0 := by
-    refine LinearMap.mem_ker.mp (hL.ker_inducedForm_le_ker_flip hF hcov hk hU hF2 hLd ?_)
-    rw [hL.ker_inducedForm_eq_span hF hy hx]
-    exact Submodule.mem_span_singleton_self x
-  have h' : g (F y) (cov.alongMap J F L y v) (mfderiv J I F y x) = 0 := by
-    simpa using LinearMap.congr_fun h v
-  rw [ContinuousLinearMap.toBilinForm_apply, map_smul, smul_apply, g.apply_comm, ← hx]
-  -- `mfderiv J I F y` and its underlying linear map agree on `x` by definition.
-  exact (congrArg (c • ·) h').trans (smul_zero c)
+end LeviCivita
 
 end IsNormalOn
 
@@ -326,6 +350,55 @@ theorem screenForm_nullWeingartenMap (v w : g.ScreenSpace J F y) :
     g.screenForm J F y (g.nullWeingartenMap J cov F L y v) w =
       g.nullSecondFundamentalForm J cov F L y v w := by
   rw [nullWeingartenMap, LinearMap.BilinForm.symmCompOfNondegenerate_left_apply]
+
+/-- The null Weingarten map is the only endomorphism `b` of the screen space with
+`h(b X, Y) = B(X, Y)`. -/
+theorem eq_nullWeingartenMap_iff {b : g.ScreenSpace J F y →ₗ[ℝ] g.ScreenSpace J F y} :
+    b = g.nullWeingartenMap J cov F L y ↔
+      ∀ v w, g.screenForm J F y (b v) w = g.nullSecondFundamentalForm J cov F L y v w := by
+  refine ⟨?_, fun h ↦ LinearMap.ext fun v ↦
+    sub_eq_zero.mp ((g.nondegenerate_screenForm F y).1 _ fun w ↦ ?_)⟩
+  · rintro rfl v w
+    exact screenForm_nullWeingartenMap v w
+  · rw [map_sub, LinearMap.sub_apply, h, screenForm_nullWeingartenMap, sub_self]
+
+/-- The null Weingarten map is self-adjoint for the screen form where the null second fundamental
+form is symmetric, for instance for a null normal, see
+`IsNormalOn.isSymm_nullSecondFundamentalForm`. -/
+theorem screenForm_nullWeingartenMap_comm (h : (g.nullSecondFundamentalForm J cov F L y).IsSymm)
+    (v w : g.ScreenSpace J F y) :
+    g.screenForm J F y (g.nullWeingartenMap J cov F L y v) w =
+      g.screenForm J F y v (g.nullWeingartenMap J cov F L y w) := by
+  rw [(g.isSymm_screenForm F y).eq' v, screenForm_nullWeingartenMap, screenForm_nullWeingartenMap,
+    h.eq' v]
+
+/-- If two null second fundamental forms are proportional, then the null Weingarten maps are
+proportional with the same factor. -/
+private theorem nullWeingartenMap_eq_smul_of_eq_smul {L' : (y : S) → TangentSpace I (F y)} {c : ℝ}
+    (h : g.nullSecondFundamentalForm J cov F L' y = c • g.nullSecondFundamentalForm J cov F L y) :
+    g.nullWeingartenMap J cov F L' y = c • g.nullWeingartenMap J cov F L y :=
+  (eq_nullWeingartenMap_iff.mpr fun v w ↦ by
+    rw [h, LinearMap.smul_apply, map_smul, LinearMap.smul_apply, screenForm_nullWeingartenMap,
+      LinearMap.smul_apply, LinearMap.smul_apply]).symm
+
+/-- **Rescaling the null normal**: the null Weingarten map of `f L` is `f` times that of `L`. -/
+theorem nullWeingartenMap_smul {f : S → ℝ} (hf : MDifferentiableAt J 𝓘(ℝ) f y)
+    (hL : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
+    (horth : ∀ w : TangentSpace J y, g (F y) (L y) (mfderiv J I F y w) = 0) :
+    g.nullWeingartenMap J cov F (fun z ↦ f z • L z) y = f y • g.nullWeingartenMap J cov F L y :=
+  nullWeingartenMap_eq_smul_of_eq_smul (nullSecondFundamentalForm_smul hf hL horth)
+
+/-- **The null Weingarten map at a point depends only on the null normal at that point**: if
+`L' y = c L y`, then `b_{L'} = c b_L` at `y`. -/
+theorem IsNormalOn.nullWeingartenMap_eq_smul_of_apply_eq
+    {L' : (y : S) → TangentSpace I (F y)} {U : Set S} (hL : g.IsNormalOn J F L U)
+    (hL' : g.IsNormalOn J F L' U) (hF : g.IsNullHypersurface J F) (hU : U ∈ 𝓝 y)
+    (hLd : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
+    (hLd' : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L' z)) y)
+    {c : ℝ} (hc : L' y = c • L y) :
+    g.nullWeingartenMap J cov F L' y = c • g.nullWeingartenMap J cov F L y :=
+  nullWeingartenMap_eq_smul_of_eq_smul
+    (hL.nullSecondFundamentalForm_eq_smul_of_apply_eq hL' hF hU hLd hLd' hc)
 
 /-- **The null Weingarten map is `X ↦ ∇_X L`.** If `dF w = ∇_v L`, then `b [v] = [w]`. Such a `w`
 exists by `IsNormalOn.alongMap_mem_range_mfderiv`. -/
@@ -439,18 +512,30 @@ theorem IsNormalOn.nullExpansion_eq_mul_of_apply_eq
   rw [nullExpansion_def, hL.nullSecondFundamentalForm_eq_smul_of_apply_eq hL' hF hU hLd hLd' hc,
     map_smul, smul_eq_mul, nullExpansion_def]
 
+/-- **The null shear at a point depends only on the null normal at that point**: if `L' y = c L y`,
+then the shear of `L'` at `y` is `c` times the shear of `L`. -/
+theorem IsNormalOn.nullShear_eq_smul_of_apply_eq
+    {L' : (y : S) → TangentSpace I (F y)} {U : Set S} (hL : g.IsNormalOn J F L U)
+    (hL' : g.IsNormalOn J F L' U) (hF : g.IsNullHypersurface J F) (hU : U ∈ 𝓝 y)
+    (hLd : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
+    (hLd' : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L' z)) y)
+    {c : ℝ} (hc : L' y = c • L y) :
+    g.nullShear J cov F L' y = c • g.nullShear J cov F L y := by
+  rw [nullShear_def, hL.nullSecondFundamentalForm_eq_smul_of_apply_eq hL' hF hU hLd hLd' hc,
+    map_smul, nullShear_def]
+
 end FiniteDimensional
 
 /-! ### Optical functions -/
 
 /-- **The null second fundamental form of the levels of an optical function.** Let `u` be an optical
-function, `C²` at `F y`, and let `F` be a null hypersurface, `C²` at `y`, along which `u` is locally
-constant. With respect to the null normal `L = -grad u`, the null second fundamental form is
+function, `C²` at `F y`, and let `F` be a null hypersurface, `C²` at `y`, along which `u` is constant
+near `y`. With respect to the null normal `L = -grad u`, the null second fundamental form is
 `B([v], [w]) = -g(∇_{dF v} grad u, dF w)`, minus the Hessian of `u`. -/
 theorem IsOpticalFunctionOn.nullSecondFundamentalForm_neg_gradient_mk_mk [IsManifold J 2 S]
     {u : M → ℝ} {U : Set M} (hu : g.IsOpticalFunctionOn u U) (hcov : g.IsLeviCivitaConnection cov)
-    (hk : 1 ≤ k) (hF : g.IsNullHypersurface J F) (hFU : ∀ y, F y ∈ U)
-    (hconst : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hu2 : ContMDiffAt I 𝓘(ℝ) 2 u (F y))
+    (hk : 1 ≤ k) (hF : g.IsNullHypersurface J F) (hFU : F y ∈ U)
+    (hconst : ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hu2 : ContMDiffAt I 𝓘(ℝ) 2 u (F y))
     (hF2 : ContMDiffAt J I 2 F y) (v w : TangentSpace J y) :
     g.nullSecondFundamentalForm J cov F (fun z ↦ -g.gradient u (F z)) y
         (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) =
@@ -459,8 +544,9 @@ theorem IsOpticalFunctionOn.nullSecondFundamentalForm_neg_gradient_mk_mk [IsMani
   have hG := g.mdifferentiableAt_gradient hk hu2
   have hG' : MDiffAt (T% (fun x ↦ -g.gradient u x)) (F y) := by
     simpa only [gradient_neg] using g.mdifferentiableAt_gradient (u := -u) hk hu2.neg
-  rw [(hu.isNormalOn_neg_gradient hFU hconst hF.continuous).nullSecondFundamentalForm_mk_mk hF hcov
-      (zero_lt_one.trans_le hk).ne' Filter.univ_mem hF2 (hG'.comp y hFd),
+  obtain ⟨V, hV, hL⟩ := hu.exists_isNormalOn_neg_gradient (J := J) hF.continuous hFU hconst
+  rw [hL.nullSecondFundamentalForm_mk_mk hF hcov (zero_lt_one.trans_le hk).ne' hV hF2
+      (hG'.comp y hFd),
     cov.alongMap_fun_neg, cov.alongMap_pullback F hFd hG]
   simp
 

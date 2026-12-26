@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.DoubleFoliation
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -213,32 +214,32 @@ theorem isFutureCausal_neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0)
 variable (E) in
 /-- The parametrization `x ↦ (c + ‖x‖, x)`, for `x ≠ 0`, of the future light cone with vertex
 `(c, 0)` in Minkowski space `ℝ × E`, without its vertex. -/
-def lightCone (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) : ℝ × E :=
+def lightCone (c : ℝ) (x : puncturedSpace E) : ℝ × E :=
   (c + ‖(x : E)‖, x)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 @[simp]
-theorem lightCone_apply (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+theorem lightCone_apply (c : ℝ) (x : puncturedSpace E) :
     lightCone E c x = (c + ‖(x : E)‖, (x : E)) := (rfl)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The parametrized light cone does not meet the time axis. -/
-theorem snd_lightCone_ne_zero (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+theorem snd_lightCone_ne_zero (c : ℝ) (x : puncturedSpace E) :
     (lightCone E c x).2 ≠ 0 :=
-  x.property
+  mem_puncturedSpace.mp x.property
 
 omit [FiniteDimensional ℝ E] in
 /-- The parametrization of the light cone is smooth. -/
 theorem contMDiff_lightCone (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) ∞ (lightCone E c) := by
   intro x
+  have hx : (x : E) ≠ 0 := mem_puncturedSpace.mp x.property
   have h : ContDiffAt ℝ ∞ (fun x : E ↦ ((c + ‖x‖, x) : ℝ × E)) x :=
-    (contDiffAt_const.add (contDiffAt_norm ℝ x.property)).prodMk contDiffAt_id
+    (contDiffAt_const.add (contDiffAt_norm ℝ hx)).prodMk contDiffAt_id
   exact h.contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
 
 /-- The null normal `-grad (t - ‖x‖)` of the light cone at the point `(c + ‖x‖, x)` is
 `(1, x / ‖x‖)`. -/
-theorem neg_gradient_fst_sub_norm_lightCone (c : ℝ)
-    (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+theorem neg_gradient_fst_sub_norm_lightCone (c : ℝ) (x : puncturedSpace E) :
     -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (lightCone E c x) =
       ((1, ‖(x : E)‖⁻¹ • (x : E)) : ℝ × E) := by
   rw [gradient_fst_sub_norm (snd_lightCone_ne_zero c x), lightCone_apply]

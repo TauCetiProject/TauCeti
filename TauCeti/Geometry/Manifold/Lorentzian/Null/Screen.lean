@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Hypersurface
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
 public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
-import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 # The screen space of a null hypersurface
 
 Let `g` be a nondegenerate metric of any signature `(p, q)` on `M` and let `F : S → M` be a map from
-a manifold `S`. The induced form `F^* g` on `T_y S` is `(v, w) ↦ g(dF v, dF w)`. It descends to a
-nondegenerate form on the quotient of `T_y S` by its radical.
+a manifold `S`. The induced form `F^* g` on `T_y S`, `(v, w) ↦ g(dF v, dF w)`
+(`TauCeti.Manifold.ContMDiffNondegenerateMetric.inducedForm`), descends to a nondegenerate form on
+the quotient of `T_y S` by its radical.
 
 When `F` is a null hypersurface the radical is the line spanned by the tangent vector `x` with
 `dF x = L y`, for any null normal `L`. The quotient `T_y S / ℝ L` is the *screen space* of the null
@@ -31,7 +32,6 @@ normal, and it needs no choice of a complement of the null line.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `inducedForm`: the form `F^* g` on the tangent spaces of the source.
 * `ScreenSpace`: the quotient of a tangent space of the source by the radical of the induced form.
 * `screenForm`: the nondegenerate form induced on the screen space.
 
@@ -69,30 +69,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace ContMDiffNondegenerateMetric
 
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (F : S → M) (y : S)
-
-/-! ### The induced form -/
-
-variable (J) in
-/-- The **induced form** `(v, w) ↦ g(dF v, dF w)` of a map `F : S → M` on the tangent space of `S`
-at `y`. It may be degenerate. -/
-def inducedForm : LinearMap.BilinForm ℝ (TangentSpace J y) :=
-  (g (F y)).toBilinForm.comp (mfderiv J I F y).toLinearMap (mfderiv J I F y).toLinearMap
-
-@[simp]
-theorem inducedForm_apply (v w : TangentSpace J y) :
-    g.inducedForm J F y v w = g (F y) (mfderiv J I F y v) (mfderiv J I F y w) := (rfl)
-
-/-- The induced form is symmetric. -/
-theorem isSymm_inducedForm : (g.inducedForm J F y).IsSymm :=
-  ⟨fun v w ↦ by simp [g.apply_comm (F y) (mfderiv J I F y v)]⟩
-
-variable {F y} in
-/-- A tangent vector lies in the radical of the induced form exactly when its image is orthogonal
-to the tangent image. -/
-theorem mem_ker_inducedForm_iff {v : TangentSpace J y} :
-    v ∈ LinearMap.ker (g.inducedForm J F y) ↔
-      ∀ w : TangentSpace J y, g (F y) (mfderiv J I F y v) (mfderiv J I F y w) = 0 := by
-  simp [LinearMap.ext_iff]
 
 /-! ### The screen space and the screen form -/
 

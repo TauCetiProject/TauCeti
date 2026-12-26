@@ -29,12 +29,13 @@ A *normal* of `F` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn`) i
 nowhere vanishing section `L` of the ambient tangent bundle along `F` that is orthogonal to the
 tangent image. The gradient of a function that is locally constant along `F`, with nonzero
 differential, is a normal (`TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`).
-When `F` is a null hypersurface a normal is a *null normal*: it is null and tangent to `F`, spans
-the radical of the induced form, and is unique up to a continuous nowhere vanishing factor. The
-gradient of a local defining function of `F` is a normal, so null normals exist locally; a global
-one exists only when the normal line is trivial.
-The form induced on the tangent image has inertia indices `(p - 1, q - 1)`, and so has the
-nondegenerate form induced on its quotient by the null line.
+When `F` is a null hypersurface a normal is a *null normal*: it is null and tangent to `F`, and is
+unique up to a continuous nowhere vanishing factor. The gradient of a local defining function of `F`
+is a normal, so null normals exist locally; a global one exists only when the normal line is
+trivial.
+The form induced on the tangent image has inertia indices `(p - 1, q - 1)`. Its radical, the line of
+a null normal, and the nondegenerate form on the quotient by it are in
+`TauCeti.Geometry.Manifold.Lorentzian.Null.Screen`.
 
 For a Lorentzian metric with a time orientation, a causal vector is orthogonal to no timelike
 vector, so each normal line has a unique vector `L` with `g(L, T) = -1`, for a timelike vector
@@ -54,13 +55,11 @@ The manifolds `M` and `S` may have boundary and corners.
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNullHypersurface_iff_exists_orthogonal_eq_span`
   and `TauCeti.Manifold.ContMDiffNondegenerateMetric.not_restrict_range_mfderiv_nondegenerate_iff`:
   the equivalent forms of the definition.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_lift_radical`:
-  the indices `(p - 1, q - 1)` of the induced form and of its nondegenerate quotient.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull`,
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
-  a null normal is null, tangent, and spans the radical of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict`:
+  the indices `(p - 1, q - 1)` of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv`: a null normal is
+  null and tangent.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_mfderiv_eq`: a null normal is
   the image of a tangent field of the hypersurface.
 * `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
@@ -184,15 +183,6 @@ theorem sigPos_sigNeg_restrict (y : S) :
     (g.symm _) (finrank_range_mfderiv_add_one (hF.isImmersion.mfderiv_injective one_ne_zero y)
       hF.finrank_add_one) (hF.not_nondegenerate y)
 
-/-- **The screen form of a null hypersurface.** In signature `(p, q)`, the quotient of the induced
-form by its radical, the null normal line, has inertia indices `(p - 1, q - 1)`. -/
-theorem sigPos_sigNeg_lift_radical (y : S) :
-    letI Q := ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).toQuadraticMap
-    sigPos (Q.lift Q.radical le_rfl) = (g.signature (F y)).1 - 1 ∧
-      sigNeg (Q.lift Q.radical le_rfl) = (g.signature (F y)).2 - 1 := by
-  rw [QuadraticForm.sigPos_lift_radical, QuadraticForm.sigNeg_lift_radical]
-  exact hF.sigPos_sigNeg_restrict y
-
 omit [FiniteDimensional ℝ E] in
 /-- A null hypersurface is continuous. -/
 theorem continuous : Continuous F :=
@@ -224,15 +214,6 @@ theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy :
   rw [ContinuousLinearMap.toBilinForm_apply]
   nth_rewrite 2 [← hv]
   exact hL.apply_mfderiv y hy v
-
-/-- **The radical of the induced form** of a null hypersurface is the line of the null normal. -/
-theorem map_subtype_ker_restrict_eq_span (hL : g.IsNormalOn J F L s)
-    (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
-    (LinearMap.ker ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range)).map
-      (mfderiv J I F y).range.subtype = Submodule.span ℝ {L y} := by
-  rw [LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal (g.symm (F y)).isRefl,
-    inf_eq_right.mpr (hF.orthogonal_le y),
-    hL.orthogonal_eq_span (hF.isImmersion.mfderiv_injective one_ne_zero y) hF.finrank_add_one hy]
 
 end IsNormalOn
 
