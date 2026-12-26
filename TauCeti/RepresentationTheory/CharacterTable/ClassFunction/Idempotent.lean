@@ -43,7 +43,8 @@ orthogonal central idempotents. If `|G|` is zero in `k`, these elements are all 
   `TauCeti.Representation.classFunctionIdempotent_eq_sum`,
   `TauCeti.Representation.classFunctionIdempotent_zero`,
   `TauCeti.Representation.classFunctionIdempotentCenter_zero`,
-  `TauCeti.Representation.classFunctionIdempotent_eq_zero`: centrality, coefficient, sum, and
+  `TauCeti.Representation.classFunctionIdempotent_eq_zero`,
+  `TauCeti.Representation.classFunctionIdempotentCenter_eq_zero`: centrality, coefficient, sum, and
   zero formulas.
 * `Representation.classFunctionIdempotent_ofCharacter`,
   `Representation.classFunctionIdempotentCenter_ofCharacter`: agreement with
@@ -144,6 +145,11 @@ theorem classFunctionIdempotentCenter_zero :
     classFunctionIdempotentCenter (0 : ClassFunction k G) = 0 := by
   apply Subtype.ext
   exact classFunctionIdempotent_zero
+
+/-- If `|G|` is zero in `k`, then the central element attached to any class function is `0`. -/
+theorem classFunctionIdempotentCenter_eq_zero (h : (Nat.card G : k) = 0) (f : ClassFunction k G) :
+    classFunctionIdempotentCenter f = 0 :=
+  Subtype.ext (classFunctionIdempotent_eq_zero h f)
 
 /-- On the character of a representation `ρ`, `classFunctionIdempotent` agrees with
 `TauCeti.Representation.primitiveCentralIdempotent ρ`. -/
