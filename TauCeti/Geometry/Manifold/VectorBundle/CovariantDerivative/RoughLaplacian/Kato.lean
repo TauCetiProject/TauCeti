@@ -5,8 +5,13 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Norm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Bochner
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
 
 /-!
 # Kato's inequality for the rough Laplacian
@@ -20,6 +25,11 @@ This is the regularized form of Kato's inequality for the nonnegative rough Lapl
 `∇*∇ = -tr ∇²` and the scalar Laplace--Beltrami operator `Δ = div grad`.
 The statement includes zeros of the section. In particular the regularized norm of a
 rough-harmonic section is subharmonic. No differentiability of `|σ|` at its zeros is asserted.
+
+The same inequality holds for a section `A` of `Hom(TM, V)`, measured by the pointwise
+Hilbert–Schmidt pairing (`neg_hilbertSchmidtInner_roughLaplacian_div_sqrt_le`). It is stated
+separately because the fibres of that bundle carry the operator norm, which is not smooth, so the
+bundle is not a Riemannian bundle. For `V = TM` it applies to the skew endomorphism of a two-form.
 
 The proof combines the native norm-square Bochner identity with the scalar Laplacian product
 rule and the gradient estimate in `CovariantDerivative.IsMetricCompatible`.
@@ -107,5 +117,103 @@ theorem laplaceBeltrami_sqrt_norm_sq_add_nonneg (hcov : cov.IsMetricCompatible)
     0 ≤ TauCeti.Manifold.laplaceBeltrami I (fun y ↦ Real.sqrt (‖σ y‖ ^ 2 + ε)) x := by
   exact (div_nonneg (neg_nonneg.2 h) (Real.sqrt_nonneg _)).trans
     (hcov.neg_inner_roughLaplacian_div_sqrt_le hσ hε x)
+
+/-! ### Sections of `Hom(TM, V)` with the Hilbert–Schmidt norm -/
+
+section HilbertSchmidt
+
+variable {A : Π x : M, TangentSpace I x →L[ℝ] V x}
+
+/-- The Cauchy–Schwarz inequality for the Hilbert–Schmidt pairing. -/
+private theorem sq_hilbertSchmidtInner_le {W U : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [NormedAddCommGroup U] [InnerProductSpace ℝ U]
+    (A B : W →L[ℝ] U) :
+    A.hilbertSchmidtInner B ^ 2 ≤ A.hilbertSchmidtInner A * B.hilbertSchmidtInner B := by
+  let b := stdOrthonormalBasis ℝ W
+  simp only [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b, real_inner_self_eq_norm_sq]
+  refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
+  rw [← sq_abs]
+  gcongr
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun i _ ↦ abs_real_inner_le_norm _ _)
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- **The gradient of the regularized Hilbert–Schmidt norm.** For a differentiable section `A` of
+`Hom(TM, V)` and an orthonormal basis `eᵢ` of the tangent space at `x`,
+`‖grad √(|A|² + ε)‖² ≤ ∑ᵢ |∇_{eᵢ} A|²` for the Hilbert–Schmidt norm. -/
+theorem norm_sq_mgradient_sqrt_hilbertSchmidtInner_add_le (hcov : cov.IsMetricCompatible)
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (A y)))
+    {ε : ℝ} (hε : 0 < ε) (x : M) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    ‖TauCeti.Manifold.mgradient I
+        (fun y ↦ √((A y).hilbertSchmidtInner (A y) + ε)) x‖ ^ 2 ≤
+      ∑ i, ((leviCivitaConnection I M).hom cov A x (b i)).hilbertSchmidtInner
+        ((leviCivitaConnection I M).hom cov A x (b i)) := by
+  have hcovT := CovariantDerivative.isMetricCompatible_leviCivitaConnection I (M := M)
+  have hA' := hA.mdifferentiableAt (n := ∞) (by simp) (x := x)
+  have hN := (hA.hilbertSchmidtInner_bundle hA).mdifferentiableAt (by simp) (x := x)
+  set D := (leviCivitaConnection I M).hom cov A x
+  have hNpos : 0 < (A x).hilbertSchmidtInner (A x) + ε := by
+    linarith [(A x).hilbertSchmidtInner_self_nonneg]
+  have hNε : MDiffAt (fun y ↦ (A y).hilbertSchmidtInner (A y) + ε) x := by
+    simpa only [Pi.add_def] using hN.add (mdifferentiableAt_const (c := ε))
+  have hd (v : TangentSpace I x) :
+      mvfderiv I (fun y ↦ √((A y).hilbertSchmidtInner (A y) + ε)) x v =
+        (D v).hilbertSchmidtInner (A x) / √((A x).hilbertSchmidtInner (A x) + ε) := by
+    -- The scalar chain rule takes a composition; this equation expands only `Function.comp`.
+    rw [show (fun y ↦ √((A y).hilbertSchmidtInner (A y) + ε)) =
+        Real.sqrt ∘ (fun y ↦ (A y).hilbertSchmidtInner (A y) + ε) from rfl,
+      TauCeti.mvfderiv_scalar_comp hNε
+        (Real.hasDerivAt_sqrt hNpos.ne').differentiableAt]
+    simp only [smul_apply, smul_eq_mul, (Real.hasDerivAt_sqrt hNpos.ne').deriv,
+      TauCeti.mvfderiv_add_const]
+    rw [mvfderiv_hilbertSchmidtInner hcovT hcov hA' hA',
+      ContinuousLinearMap.hilbertSchmidtInner_comm (A x) (D v)]
+    field_simp
+    ring
+  rw [← b.sum_sq_inner_left]
+  simp only [TauCeti.Manifold.inner_mgradient, hd]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [div_pow, Real.sq_sqrt hNpos.le, div_le_iff₀ hNpos]
+  have h := sq_hilbertSchmidtInner_le (D (b i)) (A x)
+  nlinarith [mul_nonneg (D (b i)).hilbertSchmidtInner_self_nonneg hε.le]
+
+/-- **Regularized Kato inequality for the Hilbert–Schmidt norm.** For a metric connection `∇` on
+`V`, a smooth section `A` of `Hom(TM, V)` and `ε > 0`,
+`-⟪∇*∇A, A⟫ / √(|A|² + ε) ≤ Δ √(|A|² + ε)` for the Hilbert–Schmidt pairing, also at the zeros of
+`A`. The rough Laplacian is that of the connection on `Hom(TM, V)` induced by the Levi-Civita
+connection and `∇`. -/
+theorem neg_hilbertSchmidtInner_roughLaplacian_div_sqrt_le (hcov : cov.IsMetricCompatible)
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (A y)))
+    {ε : ℝ} (hε : 0 < ε) (x : M) :
+    -(((leviCivitaConnection I M).hom cov).roughLaplacian (leviCivitaConnection I M) A
+        x).hilbertSchmidtInner (A x) / √((A x).hilbertSchmidtInner (A x) + ε) ≤
+      TauCeti.Manifold.laplaceBeltrami I
+        (fun y ↦ √((A y).hilbertSchmidtInner (A y) + ε)) x := by
+  let r := fun y ↦ √((A y).hilbertSchmidtInner (A y) + ε)
+  have hpos (y : M) : 0 < (A y).hilbertSchmidtInner (A y) + ε := by
+    linarith [(A y).hilbertSchmidtInner_self_nonneg]
+  have hq : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ (A y).hilbertSchmidtInner (A y)) :=
+    (hA.hilbertSchmidtInner_bundle hA).of_le (by simp)
+  have hqε : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ (A y).hilbertSchmidtInner (A y) + ε) := by
+    simpa only [Pi.add_def] using hq.add (contMDiff_const (c := ε))
+  have hr : ContMDiff I 𝓘(ℝ) 2 r := hqε.sqrt fun y ↦ (hpos y).ne'
+  have hsq : r * r = (fun y ↦ (A y).hilbertSchmidtInner (A y)) + (fun _ ↦ ε) := by
+    funext y
+    exact Real.mul_self_sqrt (hpos y).le
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hgrad := hcov.norm_sq_mgradient_sqrt_hilbertSchmidtInner_add_le hA hε x b
+  have hprod := TauCeti.Manifold.laplaceBeltrami_mul I hr hr x
+  rw [hsq, TauCeti.Manifold.laplaceBeltrami_add I hq contMDiff_const,
+    TauCeti.Manifold.laplaceBeltrami_const, add_zero,
+    hcov.laplaceBeltrami_hilbertSchmidtInner_self hA x b, real_inner_self_eq_norm_sq] at hprod
+  rw [div_le_iff₀ (Real.sqrt_pos.2 (hpos x))]
+  -- Fold the local abbreviation `r` in both factors to match the product identity `hprod`.
+  change _ ≤ TauCeti.Manifold.laplaceBeltrami I r x * r x
+  linarith
+
+end HilbertSchmidt
 
 end CovariantDerivative.IsMetricCompatible

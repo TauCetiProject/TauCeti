@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.AlternatingForm
-import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.PhaseForm
 import TauCeti.Geometry.Symplectic.Complex.HilbertSchmidt
 
 /-!
@@ -29,9 +28,11 @@ with real curvature form `f`, so that `R(a, b) = f(a, b) J` and `i F_∇ = -f`
 `dθ(a, b) = 2 ⟪J ∇_a α, ∇_b α⟫ + f(a, b) |α|²`
 
 (`CovariantDerivative.IsHermitianLine.`
-`mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul`), by metric compatibility, `∇J = 0`
-and the definition of the curvature. On an open set where `|α| = 1`, `∇α` is a multiple of `J α`,
-so the first term vanishes and `f = dθ` there
+`mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul`). This is the formula for a parallel
+skew-adjoint `J` on a bundle with a metric connection,
+`CovariantDerivative.IsMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature`, with
+`R = f J`. On an open set where `|α| = 1`, `∇α` is a multiple of `J α`, so the first term vanishes
+and `f = dθ` there
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_mextDeriv`).
 
 Now let `M` carry a Riemannian metric and an orthogonal almost complex structure `j`, with Kähler
@@ -115,32 +116,9 @@ theorem mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul (hL : cov.IsH
     (x : M) (a b : TangentSpace I x) :
     mextDeriv θ.val x ![a, b] =
       2 * ⟪J x (cov α x a), cov α x b⟫ + cov.lineCurvatureForm J x ![a, b] * ‖α x‖ ^ 2 := by
-  -- Extend `a` and `b` to smooth vector fields and use `dθ(X, Y) = X θ(Y) - Y θ(X) - θ([X, Y])`.
-  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ a
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ b
-  rw [SmoothForm.mextDeriv_apply_one (hX.mdifferentiableAt (by simp))
-    (hY.mdifferentiableAt (by simp))]
-  simp only [hθ, phaseForm_apply]
-  have hαd (y : M) : MDiffAt (T% α) y := hα.mdifferentiableAt (by simp)
-  have hJα (y : M) : MDiffAt (T% fun y ↦ J y (α y)) y :=
-    ((hL.contMDiff y).mdifferentiableAt (by simp)).clm_bundle_apply (hαd y)
-  have hXα : CMDiff ∞ (T% fun y ↦ cov α y (X y)) := cov.contMDiff_apply hX hα
-  have hYα : CMDiff ∞ (T% fun y ↦ cov α y (Y y)) := cov.contMDiff_apply hY hα
-  -- Differentiate `⟪J α, ∇_Y α⟫` along `X` and `⟪J α, ∇_X α⟫` along `Y`.
-  have h₁ := hL.isMetricCompatible.mvfderiv_inner_eq X (hJα x) (hYα.mdifferentiableAt (by simp))
-  have h₂ := hL.isMetricCompatible.mvfderiv_inner_eq Y (hJα x) (hXα.mdifferentiableAt (by simp))
-  simp only at h₁ h₂
-  rw [h₁, h₂, hL.apply_comm (hαd x), hL.apply_comm (hαd x)]
-  -- The second derivatives combine into `⟪J α, R(X, Y) α⟫ = f(X, Y) |α|²`.
-  have hR := cov.curvatureTensor_apply x hX hY hα
-  rw [hL.curvatureTensor_eq_lineCurvatureForm_smul, curvatureOperator_apply] at hR
-  have hcurv := congrArg (inner ℝ (J x (α x))) hR
-  rw [inner_smul_right, real_inner_self_eq_norm_sq, hL.norm_apply, inner_sub_right,
-    inner_sub_right] at hcurv
-  have hskew : ⟪J x (cov α x (Y x)), cov α x (X x)⟫ = -⟪J x (cov α x (X x)), cov α x (Y x)⟫ := by
-    rw [hL.inner_apply_left, real_inner_comm]
-  rw [hskew]
-  linarith
+  rw [hL.isMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature hL.contMDiff
+    hL.inner_apply_left hL.hom_eq_zero hα θ hθ, hL.curvatureTensor_eq_lineCurvatureForm_smul,
+    inner_smul_right, real_inner_self_eq_norm_sq, hL.norm_apply]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
