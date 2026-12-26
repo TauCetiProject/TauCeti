@@ -64,6 +64,8 @@ change the point.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.exists_isStandardChainPivot_apply_eq_iff`: pivot families with a
+  prescribed nonempty set of steps `i` with `s (κ i) = i`.
 * `TauCeti.AlgebraicGeometry.exists_algHom_standardChainChartRow_eq`,
   `TauCeti.AlgebraicGeometry.StandardChainChartRing.algHom_ext`: normalized rows satisfying the
   equations of the chain come from a unique homomorphism out of the chart ring.
@@ -139,6 +141,17 @@ theorem apply_step (hκ : IsStandardChainPivot s κ) (i : Fin r) : κ (s (κ i))
 theorem apply_eq_of_mem_cIco (hκ : IsStandardChainPivot s κ) {i t : Fin r}
     (ht : t ∈ Grid.cIco i (s (κ i))) : κ t = κ i :=
   (hκ.apply_eq_aux (κ i) i rfl).2 t ht
+
+/-- The chart of a pivot family has `h` coordinates: the steps rescaling their pivot, and the basis
+vectors that are not pivots. -/
+theorem ncard_add_ncard_compl_range (hκ : IsStandardChainPivot s κ) :
+    {i | s (κ i) = i}.ncard + (Set.range κ)ᶜ.ncard = h := by
+  have himage : κ '' {i | s (κ i) = i} = Set.range κ :=
+    (Set.image_subset_range _ _).antisymm <| by
+      rintro _ ⟨i, rfl⟩
+      exact ⟨s (κ i), congrArg s (hκ.apply_step i), hκ.apply_step i⟩
+  have hinj : Set.InjOn κ {i | s (κ i) = i} := Set.LeftInvOn.injOn (f₁' := s) fun _ hi ↦ hi
+  rw [← hinj.ncard_image, himage, Set.ncard_add_ncard_compl, Nat.card_fin]
 
 end IsStandardChainPivot
 
@@ -492,8 +505,18 @@ private theorem isOpenImmersion_and_range_standardChainChart_left [NeZero r]
   rw [hUκ, hgU, mul_one] at hu₁
   rw [hf, ← hu, hu₁, one_mul]
 
-variable [NeZero r] (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
-  (hκ : IsStandardChainPivot s κ)
+variable (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k) (hκ : IsStandardChainPivot s κ)
+
+/-- A point of the chart at `κ` lies in the open subscheme attached to `κ'` exactly when no entry
+`κ' i` of the universal rows vanishes at it. -/
+theorem standardChainChart_left_apply_mem_standardChainPivotOpen_iff {κ' : Fin r → Fin h}
+    {p : Spec (.of (StandardChainChartRing π s κ))} :
+    (standardChainChart π hs hκ).left p ∈ standardChainPivotOpen π a κ' ↔
+      ∀ i, standardChainChartRow π s κ i (κ' i) ∉ p.asIdeal := by
+  simp only [standardChainChart_def, mem_standardChainPivotOpen_iff,
+    standardChainSchemeHomOfRows_left_π_apply_mem_iff]
+
+variable [NeZero r]
 
 /-- **The charts are open.** The chart at a pivot family is an open immersion. -/
 instance isOpenImmersion_standardChainChart_left :
@@ -553,6 +576,27 @@ private theorem exists_isStandardChainPivot {P : Fin r → Fin h → Prop} (h₀
       by_cases hi : T i
       · exact hκT hi ▸ (hτ i hi).2
       · exact h₁ i (fun k hk hP ↦ hi ⟨k, hk, hP⟩) _ (hκ hi ▸ ih)
+
+/-- For every nonempty set `S` of steps there is a pivot family whose steps rescaling their pivot
+are those in `S`. -/
+theorem exists_isStandardChainPivot_apply_eq_iff (hs : Function.Surjective s) {S : Set (Fin r)}
+    (hS : S.Nonempty) : ∃ κ, IsStandardChainPivot s κ ∧ ∀ i, s (κ i) = i ↔ i ∈ S := by
+  -- the pivot at `i` is rescaled at the first element of `S` reached from `i`
+  obtain ⟨κ, hκ, hκS⟩ := exists_isStandardChainPivot (s := s)
+    (P := fun i k ↦ s k ∈ S ∧ ∀ t ∈ Grid.cIco i (s k), t ∉ S)
+    (by obtain ⟨i, hi⟩ := hS
+        obtain ⟨k, rfl⟩ := hs i
+        exact ⟨k, hi, by simp⟩) fun i hi k ⟨hk, hkS⟩ ↦ by
+      have hiS : i ∉ S := fun h ↦ by
+        obtain ⟨l, rfl⟩ := hs i
+        exact hi l rfl ⟨h, by simp⟩
+      refine ⟨hk, ?_⟩
+      rw [Grid.cIco_eq_insert_cIco_finRotate (ne_of_mem_of_not_mem hk hiS).symm,
+        Finset.forall_mem_insert]
+      exact ⟨hiS, hkS⟩
+  refine ⟨κ, hκ, fun i ↦ ⟨fun hi ↦ hi ▸ (hκS i).1, fun hi ↦ ?_⟩⟩
+  by_contra h
+  exact (hκS i).2 i (Grid.left_mem_cIco (Ne.symm h)) hi
 
 /-- Every point of the incidence scheme with values in a local ring lands in the open subscheme
 attached to some pivot family. -/

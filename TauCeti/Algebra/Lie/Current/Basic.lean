@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.RingTheory.HahnSeries.PowerSeries
 
@@ -30,14 +31,15 @@ currents of a perfect Lie algebra are perfect.
 Every current has a finite lower bound. The coefficient, order and truncation API
 also applies to any coefficient module, without a Lie structure.
 
-When `L` is free, coefficients determine a current. For any coefficient module, membership
+When `L` is projective, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
 make the filtration independent of a choice of basis. A power-series current that vanishes modulo
 `Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
-`L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
-below some order is the coefficient family of a current.
+`L`-valued Laurent series. When `L` is finite, projective or not, every coefficient family vanishing
+below some order is the coefficient family of a current. The coefficients also detect the currents
+`W((t))` in a submodule `W` with projective quotient `L ⧸ W`.
 
 Polynomial currents embed through `LieAlgebra.ExtendScalars.map` and the existing
 Laurent-polynomial inclusion. Their coefficients agree with Mathlib's
@@ -129,13 +131,34 @@ theorem _root_.HahnModule.coeff_tensorProductToHahnModule {V : Type*}
   | add u v hu hv =>
     simp only [map_add, HahnModule.of_symm_add, HahnSeries.coeff_add, hu, hv]
 
-/-- Coefficients determine a formal current over a free coefficient module. -/
+/-- Coefficients determine a formal current over a projective coefficient module. -/
 @[ext]
-theorem ext [Module.Free R L] {u v : currentAlgebra R L}
+theorem ext [Module.Projective R L] {u v : currentAlgebra R L}
     (h : ∀ n, coeff R L n u = coeff R L n v) : u = v := by
   apply HahnModule.tensorProductToHahnModule_injective
   ext n
   simpa only [HahnModule.coeff_tensorProductToHahnModule] using h n
+
+/-- The coefficients of the image of a formal current under a linear map of coefficient modules. -/
+@[simp]
+theorem coeff_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    (u : currentAlgebra R L) (n : ℤ) :
+    coeff R V n (f.baseChange R⸨X⸩ u) = f (coeff R L n u) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul g x => simp
+  | add u v hu hv => simp only [map_add, hu, hv]
+
+variable {R L} in
+/-- A formal current lies in the extension of scalars of a submodule `W` exactly when all its
+coefficients lie in `W`, provided that `L ⧸ W` is projective. -/
+theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Projective R (L ⧸ W)]
+    {u : currentAlgebra R L} : u ∈ W.baseChange R⸨X⸩ ↔ ∀ n, coeff R L n u ∈ W := by
+  rw [← W.ker_mkQ, ← LinearMap.ker_baseChange_of_surjective _ _ W.mkQ_surjective,
+    LinearMap.mem_ker]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ext R _ fun n ↦ ?_⟩
+  · rw [LinearMap.mem_ker, ← coeff_baseChange, h, map_zero]
+  · rw [coeff_baseChange, map_zero]
+    exact h n
 
 /-- Over a finite coefficient module, every coefficient family vanishing below some order is the
 coefficient family of a formal current. Freeness is not needed. -/
@@ -187,9 +210,9 @@ theorem orderSubmodule_antitone : Antitone (orderSubmodule R L) := by
   rintro u ⟨f, x, hf, rfl⟩
   exact tmul_mem_orderSubmodule R L M ((WithTop.coe_le_coe.mpr hMN).trans hf) x
 
-/-- The order filtration is separated over a free coefficient module. -/
+/-- The order filtration is separated over a projective coefficient module. -/
 @[simp]
-theorem iInf_orderSubmodule [Module.Free R L] :
+theorem iInf_orderSubmodule [Module.Projective R L] :
     ⨅ N, orderSubmodule R L N = ⊥ := by
   apply le_antisymm _ bot_le
   intro u hu
