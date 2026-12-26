@@ -115,11 +115,13 @@ public noncomputable section
 open CategoryTheory HomologicalComplex Limits
 open scoped unitInterval
 
+universe u
+
 namespace TauCeti.MoorePathPullback
 
-variable {X : Type} [TopologicalSpace X] {b : X} {m : ℕ} {f : C(Fin (m + 1) → I, X)}
+variable {X : Type u} [TopologicalSpace X] {b : X} {m : ℕ} {f : C(Fin (m + 1) → I, X)}
   (τ : C(Fin (m + 1) → I, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
-  (h₁ : ∀ d, (τ d).target = f d) (k : Type) [CommRing k]
+  (h₁ : ∀ d, (τ d).target = f d) (k : Type u) [CommRing k]
 
 /-- **The relative homology of the based path fibration over a cube**: for a continuous family
 `τ` of Moore paths from `b` to the points of `f : Iᵐ⁺¹ → X`, acting on the section cube
@@ -208,7 +210,7 @@ open scoped _root_.DirectSum
 
 section Cells
 
-variable {B : Type} [TopologicalSpace B] {b : B} {C D : Set B} [RelCWComplex C D]
+variable {B : Type u} [TopologicalSpace B] {b : B} {C D : Set B} [RelCWComplex C D]
 
 variable (C) in
 /-- The disk of the `n`-cell `j` read on the cube: the cube is the closed unit ball of the sup norm
@@ -231,7 +233,7 @@ theorem isOpenEmbedding_cellCubeMap (n : ℕ) (j : cell C n) :
 
 section CellCubePair
 
-variable {n : ℕ} {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
+variable {n : ℕ} {Y Z : Type u} [TopologicalSpace Y] [TopologicalSpace Z]
   (ρ : C(Y, Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1)) (ρ' : C(Z, Fin n → I))
 
 /-- The map of pairs `(Z, ρ'⁻¹ ∂Iⁿ) ⟶ (Y, ρ⁻¹ ∂Dⁿ)` of a map `ι : Z → Y` from a space over the
@@ -266,8 +268,8 @@ If each `ιⱼ` is an open embedding whose image contains the part of `Y` over t
 maps of pairs `(Zⱼ, ρⱼ⁻¹ ∂Iⁿ) ⟶ (Y, ρ⁻¹ ∂Dⁿ)` they induce (`TauCeti.cellCubePairMap`) exhibit
 `(Y, ρ⁻¹ ∂Dⁿ)` as the coproduct of the pairs `(Zⱼ, ρⱼ⁻¹ ∂Iⁿ)` in `TopPair`. Pullbacks to the
 disks of the cells, read on the cubes through `TauCeti.cellCubeMap`, are of this form. -/
-noncomputable def isColimitCofanCellCubePairMap {n : ℕ} {Y : Type} [TopologicalSpace Y]
-    (ρ : C(Y, Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1)) {Z : cell C n → Type}
+noncomputable def isColimitCofanCellCubePairMap {n : ℕ} {Y : Type u} [TopologicalSpace Y]
+    (ρ : C(Y, Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1)) {Z : cell C n → Type u}
     [∀ j, TopologicalSpace (Z j)] (ρ' : ∀ j, C(Z j, Fin n → I)) (ι : ∀ j, C(Z j, Y))
     (hρ : ∀ j z, ρ (ι j z) = cellCubeMap C n j (ρ' j z))
     (hι : ∀ j, IsOpenEmbedding (ι j)) (hrange : ∀ j y, (ρ y).1 = j → y ∈ Set.range (ι j)) :
@@ -332,7 +334,7 @@ theorem subtypeVal_comp_characteristicCube (n : ℕ) (j : cell C n) :
 variable [T2Space B] in
 /-- Pushed forward to `B`, the chain of the characteristic cube of a cell, a chain of the skeleton,
 is the chain of `TauCeti.cellCube`. -/
-theorem map_ofCube_characteristicCube (R : Type) [Ring R] (n : ℕ) (j : cell C n) :
+theorem map_ofCube_characteristicCube (R : Type*) [Ring R] (n : ℕ) (j : cell C n) :
     NormalizedCubicalChain.map R (ContinuousMap.subtypeVal _ : C((skeletonPair C n).fst, B)) n
         (NormalizedCubicalChain.ofCube _ R (characteristicCube C n j)) =
       NormalizedCubicalChain.ofCube B R (cellCube C n j) :=
@@ -401,14 +403,14 @@ theorem cellRadialPaths_apply_length_add {n : ℕ}
 variable (b C) in
 /-- The pullback `P` of the based Moore path fibration `P_b B → B` to the disks of the `n`-cells,
 relative to its part `∂P` over their boundary spheres. -/
-abbrev cellPathPullbackPair (n : ℕ) : TopPair.{0} :=
+abbrev cellPathPullbackPair (n : ℕ) : TopPair.{u} :=
   TopPair.ofSubset (X := TopCat.of (MoorePathPullback (sigmaCellMap C n) b))
     (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1})
 
 variable (b C) in
 /-- The pullback `Pⱼ` of the based Moore path fibration to the disk of the `n`-cell `j`, read on
 the cube through `TauCeti.cellCubeMap`, relative to its part `∂Pⱼ` over the boundary of the cube. -/
-abbrev cellCubePathPullbackPair (n : ℕ) (j : cell C n) : TopPair.{0} :=
+abbrev cellCubePathPullbackPair (n : ℕ) (j : cell C n) : TopPair.{u} :=
   TopPair.ofSubset
     (X := TopCat.of (MoorePathPullback ((sigmaCellMap C n).comp (cellCubeMap C n j)) b))
     (MoorePathPullback.proj ((sigmaCellMap C n).comp (cellCubeMap C n j)) b ⁻¹'
@@ -486,7 +488,7 @@ theorem endpoint_comp_cellSectionCube {n : ℕ}
 section Homology
 
 variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0))
-  (k : Type) [CommRing k]
+  (k : Type u) [CommRing k]
 
 /-- The radial paths of `TauCeti.cellRadialPaths`, read on the cube of the cell `j` through
 `TauCeti.cellCubeMap`: a continuous family of Moore paths from `b` to the points of the
