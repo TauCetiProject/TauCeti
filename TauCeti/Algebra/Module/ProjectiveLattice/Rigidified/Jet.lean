@@ -295,7 +295,7 @@ private theorem ofStabilizer_bijective :
     have h := congrArg Subtype.val hq
     rw [coe_ofStabilizer, coe_ofStabilizer] at h
     obtain rfl : γ = γ' :=
-      (existsUnique_op_smul_eq_iff.mpr (lattice_op_smul γ' _).symm).unique h rfl
+      op_smul_eq_op_smul_iff.mp h
     rfl
   · have hker' : RingHom.ker (algebraMap B C) ≤ Ring.jacobson B := hker.trans <|
       (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.pow_mem_of_mem _ hπ _ (by omega))

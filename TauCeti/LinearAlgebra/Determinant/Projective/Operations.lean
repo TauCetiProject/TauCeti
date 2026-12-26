@@ -25,6 +25,10 @@ splittings split products, and transposes of a splitting split the dual module, 
 
 These extend `LinearMap.det_prodMap` and `LinearMap.det_dualMap` from free to projective modules.
 
+On a module of constant rank `d` the multiplication by `c` has determinant `c ^ d`
+(`LinearMap.projectiveDet_smul_id`). Without this hypothesis its determinant still divides a power
+of `c` (`LinearMap.exists_projectiveDet_smul_one_dvd_pow`).
+
 For linear maps `f : M → N` and `g : N → M` between modules of equal rank at every prime, the
 endomorphisms `g ∘ f` of `M` and `f ∘ g` of `N` have the same determinant
 (`LinearMap.projectiveDet_comp_comm`). After localizing at a maximal ideal, `M` and `N` are free of
@@ -69,6 +73,28 @@ theorem projectiveDet_dualMap (f : Module.End R M) : projectiveDet f.dualMap = p
   congr 1
   refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
   simp
+
+variable (R M) in
+/-- The determinant of the multiplication by `c` on a finite projective module divides a power of
+`c`. The rank of the module need not be constant. -/
+theorem exists_projectiveDet_smul_one_dvd_pow (c : R) :
+    ∃ k : ℕ, projectiveDet (c • (1 : Module.End R M)) ∣ c ^ k := by
+  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  -- The multiplication by `c` on `M`, extended by the identity to the complement of `M` in `R ^ n`,
+  -- composes with its analogue for the complement to the multiplication by `c` on `R ^ n`.
+  let e : Module.End R (Fin n → R) := σ ∘ₗ π
+  have he : e * e = e := by
+    simp only [e, Module.End.mul_eq_comp]
+    rw [comp_assoc, ← comp_assoc π, h, id_comp]
+  have hc : σ ∘ₗ (c • (1 : Module.End R M)) ∘ₗ π = c • e := by
+    ext
+    simp [e]
+  have hmul : (c • e + (1 - e)) * (e + c • (1 - e)) = c • 1 := by
+    simp only [mul_add, add_mul, mul_sub, sub_mul, smul_mul_assoc, mul_smul_comm, he, one_mul,
+      mul_one, sub_self, add_zero, ← smul_add]
+    simp
+  refine ⟨Module.finrank R (Fin n → R), LinearMap.det (e + c • (1 - e)), ?_⟩
+  rw [projectiveDet_eq_det_of_comp_eq_id π σ h, hc, ← map_mul, hmul, det_smul, map_one, mul_one]
 
 open TensorProduct in
 /-- **The determinants of `g ∘ f` and `f ∘ g` agree** for linear maps `f : M → N` and `g : N → M`

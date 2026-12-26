@@ -31,13 +31,15 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
   are closed under tensor products and pushouts, and they are closed under connected colimits (an
   instance of `ObjectProperty.IsClosedUnderColimitsOfShape`).
 * `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed under localization.
+* `TauCeti.uliftPerfectFpAlgebra`, `TauCeti.uliftPerfectFpAlgebraHomEquiv`: the universe lift of a
+  perfect ring with `p = 0` as an object of the category, and its morphisms.
 -/
 
 public section
 
 open CategoryTheory Limits TensorProduct
 
-universe u
+universe v u
 
 namespace TauCeti
 
@@ -89,6 +91,55 @@ instance : (isPerfectFpAlgebra.{u} p).IsClosedUnderIsomorphisms where
     have := h.1
     exact ⟨e.commRingCatIsoToRingEquiv.toMulEquiv.perfectRing p,
       by rw [← map_natCast e.hom.hom, h.2, map_zero]⟩
+
+section ULift
+
+/-- A universe lift of a perfect ring with `p = 0` is perfect. -/
+theorem isPerfectFpAlgebra.ulift {S : Type v} [CommRing S] (hS : isPerfectFpAlgebra p (.of S)) :
+    isPerfectFpAlgebra p (.of (ULift.{u} S)) := by
+  obtain ⟨hSp, hS0⟩ := isPerfectFpAlgebra_iff.mp hS
+  exact isPerfectFpAlgebra_iff.mpr ⟨ULift.ringEquiv.symm.toMulEquiv.perfectRing p, by
+    rw [← map_natCast (ULift.ringEquiv (R := S)).symm, hS0, map_zero]⟩
+
+variable (S : Type v) [CommRing S] (hS : isPerfectFpAlgebra p (.of S))
+
+/-- A perfect ring `S` with `p = 0`, lifted to a larger universe, as an object of the category of
+perfect rings with `p = 0`. -/
+abbrev uliftPerfectFpAlgebra : (isPerfectFpAlgebra.{max u v} p).FullSubcategory :=
+  ⟨.of (ULift.{u} S), hS.ulift⟩
+
+/-- The morphisms from the universe lift of `S` to `A` are the ring homomorphisms `S →+* A`. -/
+def uliftPerfectFpAlgebraHomEquiv (A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory) :
+    (uliftPerfectFpAlgebra.{v, u} S hS ⟶ A) ≃ (S →+* A.obj) where
+  toFun f := f.hom.hom.comp ULift.ringEquiv.symm.toRingHom
+  invFun g := ObjectProperty.homMk (CommRingCat.ofHom (g.comp ULift.ringEquiv.toRingHom))
+
+variable {S hS}
+
+/-- `uliftPerfectFpAlgebraHomEquiv` forgets the universe lift. -/
+@[simp]
+theorem uliftPerfectFpAlgebraHomEquiv_apply {A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory}
+    (f : uliftPerfectFpAlgebra.{v, u} S hS ⟶ A) (x : S) :
+    uliftPerfectFpAlgebraHomEquiv S hS A f x = f.hom.hom (ULift.up x) :=
+  (rfl)
+
+/-- The inverse of `uliftPerfectFpAlgebraHomEquiv` precomposes with the universe lift. -/
+@[simp]
+theorem uliftPerfectFpAlgebraHomEquiv_symm_apply
+    {A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory} (g : S →+* A.obj) (x : ULift.{u} S) :
+    ((uliftPerfectFpAlgebraHomEquiv S hS A).symm g).hom.hom x = g x.down :=
+  (rfl)
+
+/-- `uliftPerfectFpAlgebraHomEquiv` is natural in the target. -/
+theorem uliftPerfectFpAlgebraHomEquiv_comp
+    {A B : (isPerfectFpAlgebra.{max u v} p).FullSubcategory}
+    (f : uliftPerfectFpAlgebra.{v, u} S hS ⟶ A) (g : A ⟶ B) :
+    uliftPerfectFpAlgebraHomEquiv S hS B (f ≫ g) =
+      g.hom.hom.comp (uliftPerfectFpAlgebraHomEquiv S hS A f) := by
+  ext x
+  simp
+
+end ULift
 
 /-- A pushout of perfect rings with `p = 0` is perfect. -/
 theorem isPerfectFpAlgebra.of_isPushout [Fact p.Prime] {A B C P : CommRingCat.{u}} {f : A ⟶ B}
