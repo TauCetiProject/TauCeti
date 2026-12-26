@@ -300,8 +300,7 @@ theorem weightTwoPrincipalMatrix_apply (N : ℕ) (i r : Fin N) :
 theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
     (weightTwoPrincipalMatrix N).IsUpperTriangular := by
   intro i r hri
-  -- The Fin strict order is definitionally the order on natural-number values.
-  change (r : ℕ) < i at hri
+  rw [Fin.lt_def] at hri
   exact laurentQExpansion_weightTwoBasis_coeff_eq_zero_of_lt r (by
     push_cast
     omega)
