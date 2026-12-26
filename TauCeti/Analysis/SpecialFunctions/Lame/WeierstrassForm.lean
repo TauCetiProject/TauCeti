@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # Lamé's equation in Weierstrass form
@@ -20,6 +21,9 @@ equation in Weierstrass form is `Λ′′ = (n(n + 1)℘ + B)Λ`. This file defi
 ## Main results
 
 * `PeriodPair.IsLameWeierstrassSolution.mono`: a solution on a set is a solution on every subset.
+* `PeriodPair.IsLameWeierstrassSolution.hasDerivAt`,
+  `PeriodPair.IsLameWeierstrassSolution.hasDerivAt_deriv`: in the interior of the set, a solution
+  `Λ` has derivative `Λ′`, and `Λ′` has derivative `(n(n + 1)℘ + B)Λ`.
 
 ## References
 
@@ -29,6 +33,8 @@ equation in Weierstrass form is `Λ′′ = (n(n + 1)℘ + B)Λ`. This file defi
 -/
 
 public section
+
+open scoped Topology
 
 namespace PeriodPair
 
@@ -51,5 +57,18 @@ theorem IsLameWeierstrassSolution.mono {Λ : ℂ → ℂ} {U V : Set ℂ}
     (h : L.IsLameWeierstrassSolution n B Λ U) (hVU : V ⊆ U) :
     L.IsLameWeierstrassSolution n B Λ V :=
   ⟨h.1.mono hVU, fun u hu ↦ h.2 u (hVU hu)⟩
+
+/-- A solution `Λ` of Lamé's equation on a neighbourhood of `v` has derivative `Λ′(v)` at `v`. -/
+theorem IsLameWeierstrassSolution.hasDerivAt {Λ : ℂ → ℂ} {U : Set ℂ} {v : ℂ}
+    (h : L.IsLameWeierstrassSolution n B Λ U) (hU : U ∈ 𝓝 v) : HasDerivAt Λ (deriv Λ v) v :=
+  h.1.hasDerivAt hU
+
+/-- The derivative of a solution `Λ` of Lamé's equation on a neighbourhood of `v` has derivative
+`(n(n + 1)℘(v) + B)Λ(v)` at `v`. -/
+theorem IsLameWeierstrassSolution.hasDerivAt_deriv {Λ : ℂ → ℂ} {U : Set ℂ} {v : ℂ}
+    (h : L.IsLameWeierstrassSolution n B Λ U) (hU : U ∈ 𝓝 v) :
+    HasDerivAt (deriv Λ) (((n * (n + 1) : ℂ) * ℘[L] v + B) * Λ v) v := by
+  rw [← h.2 v (mem_of_mem_nhds hU)]
+  exact (h.1.analyticAt hU).deriv.differentiableAt.hasDerivAt
 
 end PeriodPair

@@ -422,24 +422,14 @@ theorem lameInvariant_lameHermitePoly {u : ℂ} (hu : u ∉ L.lattice) :
 
 namespace IsLameWeierstrassSolution
 
-variable {L n B} {Λ Λ₁ Λ₂ : ℂ → ℂ} {U : Set ℂ}
-
-/-- On an open set, a solution and its derivative have the derivatives `Λ′` and
-`(n(n + 1)℘ + B)Λ`. -/
-private theorem hasDerivAt (h : L.IsLameWeierstrassSolution n B Λ U) (hU : IsOpen U) {v : ℂ}
-    (hv : v ∈ U) : HasDerivAt Λ (deriv Λ v) v ∧
-      HasDerivAt (deriv Λ) (((n * (n + 1) : ℂ) * ℘[L] v + B) * Λ v) v := by
-  obtain ⟨hd, heq⟩ := (L.isLameWeierstrassSolution_def n B).1 h
-  have ha := hd.analyticOnNhd hU
-  refine ⟨(ha v hv).differentiableAt.hasDerivAt, ?_⟩
-  rw [← heq v hv]
-  exact (ha.deriv v hv).differentiableAt.hasDerivAt
+variable {L n B} {Λ₁ Λ₂ : ℂ → ℂ} {U : Set ℂ}
 
 private theorem deriv_mul_eventuallyEq (h₁ : L.IsLameWeierstrassSolution n B Λ₁ U)
     (h₂ : L.IsLameWeierstrassSolution n B Λ₂ U) (hU : IsOpen U) {u : ℂ} (hu : u ∈ U) :
     deriv (Λ₁ * Λ₂) =ᶠ[𝓝 u] fun v ↦ deriv Λ₁ v * Λ₂ v + Λ₁ v * deriv Λ₂ v := by
   filter_upwards [hU.mem_nhds hu] with v hv
-  exact ((h₁.hasDerivAt hU hv).1.mul (h₂.hasDerivAt hU hv).1).deriv
+  have hUv := hU.mem_nhds hv
+  exact ((h₁.hasDerivAt hUv).mul (h₂.hasDerivAt hUv)).deriv
 
 private theorem deriv_deriv_mul_eventuallyEq (h₁ : L.IsLameWeierstrassSolution n B Λ₁ U)
     (h₂ : L.IsLameWeierstrassSolution n B Λ₂ U) (hU : IsOpen U) {u : ℂ} (hu : u ∈ U) :
@@ -447,9 +437,9 @@ private theorem deriv_deriv_mul_eventuallyEq (h₁ : L.IsLameWeierstrassSolution
       2 * ((n * (n + 1) : ℂ) * ℘[L] v + B) * (Λ₁ v * Λ₂ v) + 2 * (deriv Λ₁ v * deriv Λ₂ v) := by
   filter_upwards [hU.mem_nhds hu] with v hv
   rw [(deriv_mul_eventuallyEq h₁ h₂ hU hv).deriv_eq]
-  have d₁ := h₁.hasDerivAt hU hv
-  have d₂ := h₂.hasDerivAt hU hv
-  convert ((d₁.2.mul d₂.1).add (d₁.1.mul d₂.2)).deriv using 1
+  have hUv := hU.mem_nhds hv
+  convert (((h₁.hasDerivAt_deriv hUv).mul (h₂.hasDerivAt hUv)).add
+    ((h₁.hasDerivAt hUv).mul (h₂.hasDerivAt_deriv hUv))).deriv using 1
   ring
 
 /-- **Products of solutions.** The product of two solutions of Lamé's equation in Weierstrass form
@@ -460,14 +450,14 @@ theorem isLameProductSolutionOn_mul (h₁ : L.IsLameWeierstrassSolution n B Λ�
     L.IsLameProductSolutionOn n B (Λ₁ * Λ₂) U := by
   intro u hu
   have hul : u ∉ L.lattice := Set.disjoint_left.1 hUL hu
-  have d₁ := h₁.hasDerivAt hU hu
-  have d₂ := h₂.hasDerivAt hU hu
+  have hUu := hU.mem_nhds hu
   have hq : HasDerivAt (fun v ↦ 2 * ((n * (n + 1) : ℂ) * ℘[L] v + B))
       (2 * ((n * (n + 1) : ℂ) * ℘'[L] u)) u :=
     (((L.hasDerivAt_weierstrassP hul).const_mul _).add_const B).const_mul 2
   have h₃ : HasDerivAt (fun v ↦ 2 * ((n * (n + 1) : ℂ) * ℘[L] v + B) * (Λ₁ v * Λ₂ v) +
       2 * (deriv Λ₁ v * deriv Λ₂ v)) _ u :=
-    (hq.mul (d₁.1.mul d₂.1)).add ((d₁.2.mul d₂.2).const_mul 2)
+    (hq.mul ((h₁.hasDerivAt hUu).mul (h₂.hasDerivAt hUu))).add
+      (((h₁.hasDerivAt_deriv hUu).mul (h₂.hasDerivAt_deriv hUu)).const_mul 2)
   rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_one,
     (deriv_deriv_mul_eventuallyEq h₁ h₂ hU hu).deriv_eq, h₃.deriv,
     (deriv_mul_eventuallyEq h₁ h₂ hU hu).eq_of_nhds, Pi.mul_apply]
