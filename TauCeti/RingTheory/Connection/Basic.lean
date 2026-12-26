@@ -114,6 +114,104 @@ def _root_.Derivation.moduleConnection (d : Derivation R A Ω) : ModuleConnectio
 theorem _root_.Derivation.moduleConnection_apply (d : Derivation R A Ω) (a : A) :
     d.moduleConnection a = (1 : A) ⊗ₜ[A] d a := (rfl)
 
+/-- Twist a connection `c` by an `A`-linear map `θ : M →ₗ[A] M ⊗[A] Ω`. -/
+def addLinearMap (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) :
+    ModuleConnection d M where
+  toAddMonoidHom := c.toAddMonoidHom + θ.toAddMonoidHom
+  leibniz' a m := by
+    simp only [_root_.add_apply, toAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
+      leibniz, LinearMap.map_smul, smul_add]
+    abel
+
+@[simp]
+theorem addLinearMap_apply (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) (m : M) :
+    c.addLinearMap θ m = c m + θ m := (rfl)
+
+@[simp]
+theorem addLinearMap_zero (c : ModuleConnection d M) : c.addLinearMap 0 = c := by
+  ext m
+  simp
+
+@[simp]
+theorem addLinearMap_addLinearMap (c : ModuleConnection d M) (θ₁ θ₂ : M →ₗ[A] M ⊗[A] Ω) :
+    (c.addLinearMap θ₁).addLinearMap θ₂ = c.addLinearMap (θ₁ + θ₂) := by
+  ext m
+  simp [add_assoc]
+
+theorem addLinearMap_add (c : ModuleConnection d M) (θ₁ θ₂ : M →ₗ[A] M ⊗[A] Ω) :
+    c.addLinearMap (θ₁ + θ₂) = (c.addLinearMap θ₁).addLinearMap θ₂ :=
+  (c.addLinearMap_addLinearMap θ₁ θ₂).symm
+
+/-- The **rank-one connection** on `A` determined by a one-form `ω : Ω` for a derivation `d`:
+`a ↦ 1 ⊗ da + a ⊗ ω`, obtained by twisting `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
+def _root_.Derivation.rankOneConnection (d : Derivation R A Ω) (ω : Ω) : ModuleConnection d A :=
+  d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω)
+
+/-- `d.rankOneConnection ω` is the twist of `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
+theorem _root_.Derivation.rankOneConnection_eq_addLinearMap (d : Derivation R A Ω) (ω : Ω) :
+    d.rankOneConnection ω =
+      d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω) := (rfl)
+
+@[simp]
+theorem _root_.Derivation.rankOneConnection_apply (d : Derivation R A Ω) (ω : Ω) (a : A) :
+    d.rankOneConnection ω a = (1 : A) ⊗ₜ[A] d a + a ⊗ₜ[A] ω := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
+
+/-- The rank-one connection attached to the zero one-form is `d.moduleConnection`. -/
+@[simp]
+theorem _root_.Derivation.rankOneConnection_zero (d : Derivation R A Ω) :
+    d.rankOneConnection (0 : Ω) = d.moduleConnection := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
+
+section Difference
+
+variable {M' : Type*} [AddCommGroup M'] [Module A M']
+
+/-- The difference of two connections on `M'` is an `A`-linear map `M' →ₗ[A] M' ⊗[A] Ω`. -/
+def difference (c₁ c₂ : ModuleConnection d M') : M' →ₗ[A] M' ⊗[A] Ω where
+  toFun m := c₁ m - c₂ m
+  map_add' m n := by simp only [map_add]; abel
+  map_smul' a m := by
+    simp only [leibniz, RingHom.id_apply, smul_sub]
+    abel
+
+@[simp]
+theorem difference_apply (c₁ c₂ : ModuleConnection d M') (m : M') :
+    c₁.difference c₂ m = c₁ m - c₂ m := (rfl)
+
+@[simp]
+theorem difference_self (c : ModuleConnection d M') : c.difference c = 0 := by
+  ext m
+  simp
+
+theorem neg_difference (c₁ c₂ : ModuleConnection d M') :
+    -c₁.difference c₂ = c₂.difference c₁ := by
+  ext m
+  simp
+
+@[simp]
+theorem addLinearMap_difference (c₁ c₂ : ModuleConnection d M') :
+    c₂.addLinearMap (c₁.difference c₂) = c₁ := by
+  ext m
+  simp
+
+@[simp]
+theorem difference_addLinearMap (c : ModuleConnection d M') (θ : M' →ₗ[A] M' ⊗[A] Ω) :
+    (c.addLinearMap θ).difference c = θ := by
+  ext m
+  simp
+
+/-- The difference of two rank-one connections is twisting by the difference of their forms. -/
+@[simp]
+theorem difference_rankOneConnection {A' Ω' : Type*} [CommRing A'] [Algebra R A'] [AddCommGroup Ω']
+    [Module A' Ω'] [Module R Ω'] (d : Derivation R A' Ω') (ω₁ ω₂ : Ω') :
+    (d.rankOneConnection ω₁).difference (d.rankOneConnection ω₂) =
+      (TensorProduct.mk A' A' Ω').flip (ω₁ - ω₂) := by
+  ext
+  simp
+
+end Difference
+
 /-- A linear map is horizontal if applying it to the coefficients commutes with the connections. -/
 def IsHorizontal (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N) : Prop :=
   ∀ m, c' (f m) = f.rTensor Ω (c m)

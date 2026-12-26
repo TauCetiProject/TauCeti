@@ -18,6 +18,8 @@ composite of the functional and the defining derivation.
 
 public section
 
+open scoped TensorProduct
+
 namespace TauCeti.ModuleConnection
 
 variable {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -51,6 +53,26 @@ theorem contract_moduleConnection [IsScalarTower R A Ω] (φ : Ω →ₗ[A] A) :
     d.moduleConnection.contract φ = (φ.compDer d).toLinearMap := by
   ext a
   simp [contract_apply]
+
+/-- Twisting a connection by `θ` shifts its contraction with `φ` by the contraction of `θ` with
+`φ`. -/
+@[simp]
+theorem contract_addLinearMap (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) (φ : Ω →ₗ[A] A) :
+    (c.addLinearMap θ).contract φ =
+      c.contract φ + (LinearMap.tensorComponent φ ∘ₗ θ).restrictScalars R := by
+  ext m
+  simp [contract_apply]
+
+/-- Contracting the rank-one connection `d.rankOneConnection ω` with `φ` gives
+`φ ∘ d + mulLeft (φ ω)`. -/
+@[simp]
+theorem contract_rankOneConnection [IsScalarTower R A Ω] (ω : Ω) (φ : Ω →ₗ[A] A) :
+    (d.rankOneConnection ω).contract φ =
+      (φ.compDer d).toLinearMap + LinearMap.mulLeft R (φ ω) := by
+  rw [Derivation.rankOneConnection_eq_addLinearMap, contract_addLinearMap,
+    contract_moduleConnection]
+  ext a
+  simp [LinearMap.tensorComponent_def, mul_comm]
 
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
