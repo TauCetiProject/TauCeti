@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -70,6 +71,11 @@ distinguished exactly when its constant coefficient is.
 * `TauCeti.DeltaRing.IsFrobeniusLift.frobeniusSubst`: `f ↦ f^σ((1 + X) ^ p - 1)` lifts Frobenius.
 * `TauCeti.DeltaRing.IsFrobeniusLift.cyclotomicFrobenius`: the cyclotomic Frobenius lifts
   Frobenius.
+* `TauCeti.DeltaRing.frobenius_X_of_delta_one_add_X_eq_zero`,
+  `TauCeti.DeltaRing.frobenius_monomial_of_delta_one_add_X_eq_zero`,
+  `TauCeti.DeltaRing.X_pow_dvd_frobenius_of_delta_one_add_X_eq_zero`: for any `δ`-structure on
+  `A⟦X⟧` with `δ q = 0`, where `q = 1 + X`, one has `φ(X) = X [p]_q` and
+  `φ(a X ^ n) = φ(a) X ^ n [p]_q ^ n`, and `φ` preserves the ideals `(X ^ n)`.
 * `TauCeti.DeltaRing.frobenius_powerSeries`, `TauCeti.DeltaRing.delta_X_powerSeries`: the
   Frobenius of `TauCeti.DeltaRing.powerSeries` and `δ X = 0`.
 * `TauCeti.DeltaRing.isDeltaMap_C_powerSeries`,
@@ -156,6 +162,34 @@ theorem IsFrobeniusLift.cyclotomicFrobenius {O : Type*} [CommRing O] [Algebra �
       TauCeti.cyclotomicFrobenius p σ := RingHom.ext fun f ↦ by
     simp [cyclotomicFrobenius_apply, PowerSeries.frobeniusSubst_apply]
   exact h ▸ hσ.frobeniusSubst
+
+section DeltaOneAddX
+
+variable [DeltaRing p A⟦X⟧] (hq : delta p (1 + PowerSeries.X : A⟦X⟧) = 0)
+include hq
+
+/-- For a `δ`-structure on `A⟦X⟧` with `δ q = 0`, where `q = 1 + X`, the Frobenius sends `X = q - 1`
+to `X [p]_q`. -/
+theorem frobenius_X_of_delta_one_add_X_eq_zero :
+    frobenius p A⟦X⟧ PowerSeries.X = PowerSeries.X * QCrys.qInteger (1 + PowerSeries.X) p := by
+  simpa [mul_comm] using QCrys.frobenius_sub_one_of_delta_eq_zero hq
+
+/-- For a `δ`-structure on `A⟦X⟧` with `δ q = 0`, where `q = 1 + X`, the Frobenius sends `a X ^ n`
+to `φ(a) X ^ n [p]_q ^ n`. -/
+theorem frobenius_monomial_of_delta_one_add_X_eq_zero (n : ℕ) (a : A) :
+    frobenius p A⟦X⟧ (PowerSeries.monomial n a) = frobenius p A⟦X⟧ (PowerSeries.C a) *
+      PowerSeries.X ^ n * QCrys.qInteger (1 + PowerSeries.X) p ^ n := by
+  rw [PowerSeries.monomial_eq_C_mul_X_pow, map_mul, map_pow,
+    frobenius_X_of_delta_one_add_X_eq_zero hq, mul_pow, mul_assoc]
+
+/-- For a `δ`-structure on `A⟦X⟧` with `δ (1 + X) = 0`, the Frobenius preserves the ideals
+`(X ^ n)`. -/
+theorem X_pow_dvd_frobenius_of_delta_one_add_X_eq_zero {n : ℕ} {f : A⟦X⟧}
+    (hf : PowerSeries.X ^ n ∣ f) : PowerSeries.X ^ n ∣ frobenius p A⟦X⟧ f := by
+  simpa using QCrys.sub_one_pow_dvd_frobenius_of_delta_eq_zero hq (n := n) (x := f)
+    (by simpa using hf)
+
+end DeltaOneAddX
 
 variable [DeltaRing p A]
 

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.QDividedPower.Denominators
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Module.Rat
+import TauCeti.RingTheory.DeltaRing.PowerSeries
 import TauCeti.RingTheory.DeltaRing.Subring
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.PowerSeries.Order
@@ -28,13 +29,14 @@ divided powers through `q`-divided ones.
 
 With `e_i = 2 (1 + p + ⋯ + p ^ (i - 1))` (`TauCeti.QCrys.denominatorExponent`), let `B ⊆ K⟦X⟧` be
 the set of power series in which the coefficients of `1, X, …, X ^ (p - 2)` come from `D`, and that
-of `X ^ (p - 2 + i)` lies in `p ^ (-e_i) D` for `i ≥ 1` (`TauCeti.QCrys.denominatorSeries`). As
-`e_i + e_j ≤ e_{i + j}`, this is a `D`-subalgebra, and it is closed for the `X`-adic topology. The
-inequality `p e_i + 1 ≤ e_{i + 1}` gives more: if `t ∈ B` has no constant term, then
-`t ^ p / p ∈ B` and `φ t / p ∈ B`. Hence `B` is stable under `δ`. Moreover `[p]_q / p` is a unit of
-`B`, because `[p]_q = p (1 + X c) + X ^ (p - 1)` with `c ∈ D⟦X⟧`. So `γ_q f ∈ B` for every `f ∈ B`
-with constant coefficient `a` such that `a ^ p / p ∈ D`, and the constant coefficient of `γ_q f` is
-`a ^ p / p`. It follows that for `x ∈ J` every iterate `γ_q ^ n x` has an expansion
+of `X ^ (p - 2 + i)` lies in `p ^ (-e_i) D` for `i ≥ 1`
+(`TauCeti.QCrys.denominatorSeriesSubalgebra`). As `e_i + e_j ≤ e_{i + j}`, this is a `D`-subalgebra,
+and it is closed for the `X`-adic topology. The inequality `p e_i + 1 ≤ e_{i + 1}` gives more: if
+`t ∈ B` has no constant term, then `t ^ p / p ∈ B` and `φ t / p ∈ B`. Hence `B` is stable under `δ`.
+Moreover `[p]_q / p` is a unit of `B`, because `[p]_q = p (1 + X c) + X ^ (p - 1)` with `c ∈ D⟦X⟧`.
+So `γ_q f ∈ B` for every `f ∈ B` with constant coefficient `a` such that `a ^ p / p ∈ D`, and the
+constant coefficient of `γ_q f` is `a ^ p / p`. It follows that for `x ∈ J` every iterate
+`γ_q ^ n x` has an expansion
 
 `y₀ + ∑_{i ≥ 1} p ^ (-e_i) X ^ (p - 2 + i) y_i`,
 
@@ -47,18 +49,19 @@ For odd `p` the polynomial `y₀` is not constant in general: the coefficient of
 
 ## Main definitions
 
-* `TauCeti.QCrys.denominatorSeries`: the subalgebra `B` of `K⟦X⟧`.
+* `TauCeti.QCrys.denominatorSeriesSubalgebra`: the subalgebra `B` of `K⟦X⟧`.
 
 ## Main results
 
-* `TauCeti.QCrys.exists_eq_add_X_pow_mul_of_mem_denominatorSeries`: the expansion of an element
-  of `B`.
-* `TauCeti.QCrys.exists_natCast_pow_mul_eq_add_of_mem_denominatorSeries`: modulo `X ^ n`, the power
-  `p ^ e_{n + 1 - p}` clears all denominators in `B`.
-* `TauCeti.QCrys.frobenius_mem_denominatorSeries`, `TauCeti.QCrys.delta_mem_denominatorSeries`,
-  `TauCeti.QCrys.gamma_mem_denominatorSeries`: stability of `B` under `φ`, `δ` and `γ_q`.
+* `TauCeti.QCrys.exists_eq_add_X_pow_mul_of_mem_denominatorSeriesSubalgebra`: the expansion of an
+  element of `B`.
+* `TauCeti.QCrys.exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgebra`: modulo `X ^ n`,
+  the power `p ^ e_{n + 1 - p}` clears all denominators in `B`.
+* `TauCeti.QCrys.frobenius_mem_denominatorSeriesSubalgebra`,
+  `TauCeti.QCrys.delta_mem_denominatorSeriesSubalgebra`,
+  `TauCeti.QCrys.gamma_mem_denominatorSeriesSubalgebra`: stability of `B` under `φ`, `δ` and `γ_q`.
 * `TauCeti.QCrys.qInteger_mul_gamma_add_delta`: `[p]_q (γ_q f + δ f) = φ f` for every `f ∈ K⟦X⟧`.
-* `TauCeti.QCrys.iterate_gamma_mem_denominatorSeries`,
+* `TauCeti.QCrys.iterate_gamma_mem_denominatorSeriesSubalgebra`,
   `TauCeti.QCrys.exists_iterate_gamma_eq_add`: the iterates of `γ_q` and their expansion.
 
 The operations are studied for any `δ`-structure on `K⟦X⟧` with `δ q = 0` for which `D → K⟦X⟧` is a
@@ -126,7 +129,7 @@ for `n ≤ p - 2`, and in `p ^ (-e_i) D` for `n = p - 2 + i` with `i ≥ 1`, whe
 `e_i = 2 (1 + p + ⋯ + p ^ (i - 1))` is `TauCeti.QCrys.denominatorExponent p i`. Here `D` stands for
 its image in `K`. As `e_0 = 0`, both cases say that `p ^ e_i` times the coefficient lies in `D`, for
 the truncated difference `i = n + 2 - p`. -/
-def denominatorSeries : Subalgebra D K⟦X⟧ where
+def denominatorSeriesSubalgebra : Subalgebra D K⟦X⟧ where
   carrier := {f | ∀ n, (p : K) ^ denominatorExponent p (n + 2 - p) * coeff n f ∈
     (algebraMap D K).range}
   mul_mem' {f g} hf hg n := by
@@ -141,7 +144,7 @@ def denominatorSeries : Subalgebra D K⟦X⟧ where
     rw [map_add, mul_add]
     exact add_mem (hf n) (hg n)
   algebraMap_mem' d n := by
-    rw [algebraMap_apply, coeff_C]
+    rw [PowerSeries.algebraMap_apply, coeff_C]
     split_ifs
     · exact mul_mem (pow_mem (natCast_mem _ p) _) ⟨d, rfl⟩
     · simp
@@ -150,24 +153,26 @@ variable {p D K}
 
 /-- A power series lies in `B` if and only if, for every `n`, its coefficient of `X ^ n` becomes an
 element of `D` after multiplication by `p ^ e_{n + 2 - p}`. -/
-theorem mem_denominatorSeries_iff {f : K⟦X⟧} : f ∈ denominatorSeries p D K ↔
+theorem mem_denominatorSeriesSubalgebra_iff {f : K⟦X⟧} : f ∈ denominatorSeriesSubalgebra p D K ↔
     ∀ n, (p : K) ^ denominatorExponent p (n + 2 - p) * coeff n f ∈ (algebraMap D K).range :=
   Iff.rfl
 
 /-- The coefficients of `1, X, …, X ^ (p - 2)` of an element of `B` lie in `D`. -/
-theorem coeff_mem_range_of_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K)
-    {n : ℕ} (hn : n + 2 ≤ p) : coeff n f ∈ (algebraMap D K).range := by
+theorem coeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) {n : ℕ} (hn : n + 2 ≤ p) :
+    coeff n f ∈ (algebraMap D K).range := by
   simpa [Nat.sub_eq_zero_of_le hn] using hf n
 
 /-- The constant coefficient of an element of `B` lies in `D`. -/
-theorem constantCoeff_mem_range_of_mem_denominatorSeries {f : K⟦X⟧}
-    (hf : f ∈ denominatorSeries p D K) : constantCoeff f ∈ (algebraMap D K).range := by
-  simpa using coeff_mem_range_of_mem_denominatorSeries hf (n := 0) (by simpa using hp.out.two_le)
+theorem constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) : constantCoeff f ∈ (algebraMap D K).range := by
+  simpa using coeff_mem_range_of_mem_denominatorSeriesSubalgebra hf (n := 0)
+    (by simpa using hp.out.two_le)
 
 /-- A monomial `z X ^ n` lies in `B` if and only if `p ^ e_{n + 2 - p} z ∈ D`. -/
 @[simp]
-theorem monomial_mem_denominatorSeries_iff {n : ℕ} {z : K} :
-    monomial n z ∈ denominatorSeries p D K ↔
+theorem monomial_mem_denominatorSeriesSubalgebra_iff {n : ℕ} {z : K} :
+    monomial n z ∈ denominatorSeriesSubalgebra p D K ↔
       (p : K) ^ denominatorExponent p (n + 2 - p) * z ∈ (algebraMap D K).range := by
   refine ⟨fun h ↦ by simpa using h n, fun h m ↦ ?_⟩
   rw [coeff_monomial]
@@ -176,24 +181,26 @@ theorem monomial_mem_denominatorSeries_iff {n : ℕ} {z : K} :
   · simp
 
 /-- Power series over `D` lie in `B`. -/
-theorem map_algebraMap_mem_denominatorSeries (g : D⟦X⟧) :
-    PowerSeries.map (algebraMap D K) g ∈ denominatorSeries p D K := fun n ↦ by
+theorem map_algebraMap_mem_denominatorSeriesSubalgebra (g : D⟦X⟧) :
+    PowerSeries.map (algebraMap D K) g ∈ denominatorSeriesSubalgebra p D K := fun n ↦ by
   rw [coeff_map]
   exact mul_mem (pow_mem (natCast_mem _ p) _) ⟨_, rfl⟩
 
 /-- The variable lies in `B`. -/
-theorem X_mem_denominatorSeries : (X : K⟦X⟧) ∈ denominatorSeries p D K := by
-  simpa using map_algebraMap_mem_denominatorSeries (p := p) (K := K) (X : D⟦X⟧)
+theorem X_mem_denominatorSeriesSubalgebra : (X : K⟦X⟧) ∈ denominatorSeriesSubalgebra p D K := by
+  simpa using map_algebraMap_mem_denominatorSeriesSubalgebra (p := p) (K := K) (X : D⟦X⟧)
 
 /-- The `q`-integer `[p]_q` at `q = 1 + X` lies in `B`. -/
-theorem qInteger_mem_denominatorSeries : qInteger (1 + X : K⟦X⟧) p ∈ denominatorSeries p D K := by
+theorem qInteger_mem_denominatorSeriesSubalgebra :
+    qInteger (1 + X : K⟦X⟧) p ∈ denominatorSeriesSubalgebra p D K := by
   rw [qInteger_eq_sum]
-  exact sum_mem fun i _ ↦ pow_mem (add_mem (one_mem _) X_mem_denominatorSeries) i
+  exact sum_mem fun i _ ↦ pow_mem (add_mem (one_mem _) X_mem_denominatorSeriesSubalgebra) i
 
 /-- The ring `B` is closed for the `X`-adic topology: a power series lies in `B` if for every `n` it
 is congruent modulo `X ^ n` to an element of `B`. -/
-theorem mem_denominatorSeries_of_forall_exists {f : K⟦X⟧}
-    (h : ∀ n, ∃ g ∈ denominatorSeries p D K, X ^ n ∣ f - g) : f ∈ denominatorSeries p D K :=
+theorem mem_denominatorSeriesSubalgebra_of_forall_exists {f : K⟦X⟧}
+    (h : ∀ n, ∃ g ∈ denominatorSeriesSubalgebra p D K, X ^ n ∣ f - g) :
+    f ∈ denominatorSeriesSubalgebra p D K :=
   fun n ↦ by
     obtain ⟨g, hg, hfg⟩ := h (n + 1)
     have := X_pow_dvd_iff.1 hfg n n.lt_succ_self
@@ -202,10 +209,11 @@ theorem mem_denominatorSeries_of_forall_exists {f : K⟦X⟧}
 
 /-- An additive endomorphism `ψ` of `K⟦X⟧` preserving the ideals `(X ^ n)` maps `f` into `B` if it
 maps every monomial of `f` into `B`. -/
-theorem apply_mem_denominatorSeries {ψ : K⟦X⟧ →+ K⟦X⟧} (hψ : ∀ n f, X ^ n ∣ f → X ^ n ∣ ψ f)
-    {f : K⟦X⟧} (hf : ∀ n, ψ (monomial n (coeff n f)) ∈ denominatorSeries p D K) :
-    ψ f ∈ denominatorSeries p D K := by
-  refine mem_denominatorSeries_of_forall_exists fun n ↦
+theorem apply_mem_denominatorSeriesSubalgebra {ψ : K⟦X⟧ →+ K⟦X⟧}
+    (hψ : ∀ n f, X ^ n ∣ f → X ^ n ∣ ψ f) {f : K⟦X⟧}
+    (hf : ∀ n, ψ (monomial n (coeff n f)) ∈ denominatorSeriesSubalgebra p D K) :
+    ψ f ∈ denominatorSeriesSubalgebra p D K := by
+  refine mem_denominatorSeriesSubalgebra_of_forall_exists fun n ↦
     ⟨∑ i ∈ range n, ψ (monomial i (coeff i f)), sum_mem fun i _ ↦ hf i, ?_⟩
   rw [← map_sum, ← map_sub]
   refine hψ n _ (X_pow_dvd_iff.2 fun m hm ↦ ?_)
@@ -213,14 +221,16 @@ theorem apply_mem_denominatorSeries {ψ : K⟦X⟧ →+ K⟦X⟧} (hψ : ∀ n f
 
 /-- The ring `B` is closed under inverses in `K⟦X⟧` of series whose constant coefficient has an
 inverse in `D`. -/
-theorem mem_denominatorSeries_of_mul_eq_one {f g : K⟦X⟧} (hf : f ∈ denominatorSeries p D K) {v : D}
+theorem mem_denominatorSeriesSubalgebra_of_mul_eq_one {f g : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) {v : D}
     (hv : algebraMap D K v * constantCoeff f = 1) (h : f * g = 1) :
-    g ∈ denominatorSeries p D K := by
+    g ∈ denominatorSeriesSubalgebra p D K := by
   -- With `t = 1 - v f`, which has no constant term, `g` is the geometric series `(∑ tⁱ) v`.
   set c := algebraMap D K⟦X⟧ v
-  have hc : c ∈ denominatorSeries p D K := algebraMap_mem _ v
-  have hX : X ∣ 1 - c * f := X_dvd_iff.2 (by simp [c, algebraMap_apply, hv])
-  refine mem_denominatorSeries_of_forall_exists fun n ↦ ⟨(∑ i ∈ range n, (1 - c * f) ^ i) * c,
+  have hc : c ∈ denominatorSeriesSubalgebra p D K := algebraMap_mem _ v
+  have hX : X ∣ 1 - c * f := X_dvd_iff.2 (by simp [c, PowerSeries.algebraMap_apply, hv])
+  refine mem_denominatorSeriesSubalgebra_of_forall_exists fun n ↦
+    ⟨(∑ i ∈ range n, (1 - c * f) ^ i) * c,
     mul_mem (sum_mem fun i _ ↦ pow_mem (sub_mem (one_mem _) (mul_mem hc hf)) i) hc, ?_⟩
   have : g - (∑ i ∈ range n, (1 - c * f) ^ i) * c = (1 - c * f) ^ n * g := by
     linear_combination (∑ i ∈ range n, (1 - c * f) ^ i) * c * h -
@@ -229,7 +239,7 @@ theorem mem_denominatorSeries_of_mul_eq_one {f g : K⟦X⟧} (hf : f ∈ denomin
 
 /-- For `t ∈ B` without constant term, the coefficient of `X ^ n` in `t ^ (k + 1)` is a sum of
 products of `k + 1` coefficients of `t` of degree at most `n - k`. -/
-private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominatorSeries p D K)
+private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominatorSeriesSubalgebra p D K)
     (h0 : constantCoeff t = 0) (k n : ℕ) :
     (p : K) ^ ((k + 1) * denominatorExponent p (n - k + 2 - p)) * coeff n (t ^ (k + 1)) ∈
       (algebraMap D K).range := by
@@ -253,69 +263,66 @@ private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominat
 
 variable [Algebra ℚ K]
 
-/-- One of the factors `p` cancels a denominator `p`. -/
-private theorem natCast_pow_mul_inv_smul (b : ℕ) (z : K) :
-    (p : K) ^ (b + 1) * ((p : ℚ)⁻¹ • z) = (p : K) ^ b * z := by
-  rw [pow_succ, mul_assoc, mul_smul_comm, inv_natCast_smul_natCast_mul hp.out.ne_zero]
-
 /-- If `t ∈ B` has no constant term, then `t ^ p / p ∈ B`. -/
 private theorem inv_smul_pow_mem_of_constantCoeff_eq_zero {t : K⟦X⟧}
-    (ht : t ∈ denominatorSeries p D K) (h0 : constantCoeff t = 0) :
-    (p : ℚ)⁻¹ • t ^ p ∈ denominatorSeries p D K := fun n ↦ by
+    (ht : t ∈ denominatorSeriesSubalgebra p D K) (h0 : constantCoeff t = 0) :
+    (p : ℚ)⁻¹ • t ^ p ∈ denominatorSeriesSubalgebra p D K := fun n ↦ by
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' hp.out.one_le
   rw [map_rat_smul]
   rcases lt_or_ge n p with hn | hn
   · simp [coeff_pow_eq_zero_of_lt h0 hn]
   refine pow_mul_mem_range p (mul_exponent_add_one_le (m := n - k) hp.out.two_le (by omega)) ?_
-  rw [natCast_pow_mul_inv_smul]
+  rw [pow_succ, mul_assoc, natCast_mul_inv_natCast_smul hp.out.ne_zero]
   simpa only [← hk] using pow_mul_coeff_pow_mem_range ht h0 k n
 
 /-- If `f ∈ B` has constant coefficient `a` with `a ^ p / p ∈ D`, then `f ^ p / p ∈ B`. -/
-theorem inv_smul_pow_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K)
+theorem inv_smul_pow_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K)
     (h0 : (p : ℚ)⁻¹ • constantCoeff f ^ p ∈ (algebraMap D K).range) :
-    (p : ℚ)⁻¹ • f ^ p ∈ denominatorSeries p D K := by
-  obtain ⟨a, ha⟩ := constantCoeff_mem_range_of_mem_denominatorSeries hf
-  have hC : C (constantCoeff f) ∈ denominatorSeries p D K := by
-    rw [← ha, ← algebraMap_apply]
+    (p : ℚ)⁻¹ • f ^ p ∈ denominatorSeriesSubalgebra p D K := by
+  obtain ⟨a, ha⟩ := constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra hf
+  have hC : C (constantCoeff f) ∈ denominatorSeriesSubalgebra p D K := by
+    rw [← ha, ← PowerSeries.algebraMap_apply]
     exact algebraMap_mem _ a
   have ht := inv_smul_pow_mem_of_constantCoeff_eq_zero (sub_mem hf hC) (by simp)
-  have hc : (p : ℚ)⁻¹ • C (constantCoeff f) ^ p ∈ denominatorSeries p D K := by
+  have hc : (p : ℚ)⁻¹ • C (constantCoeff f) ^ p ∈ denominatorSeriesSubalgebra p D K := by
     obtain ⟨b, hb⟩ := h0
-    rw [← map_pow, ← map_rat_smul, ← hb, ← algebraMap_apply]
+    rw [← map_pow, ← map_rat_smul, ← hb, ← PowerSeries.algebraMap_apply]
     exact algebraMap_mem _ b
-  have hadd : addCorrection p (C (constantCoeff f)) (f - C (constantCoeff f)) ∈
-      denominatorSeries p D K := addCorrection_mem hC (sub_mem hf hC)
-  have key := inv_natCast_smul_natCast_mul hp.out.ne_zero
-    (addCorrection p (C (constantCoeff f)) (f - C (constantCoeff f)))
-  rw [natCast_mul_addCorrection, add_sub_cancel, smul_sub, smul_add, sub_eq_iff_eq_add] at key
-  rw [← sub_eq_iff_eq_add'.2 key]
-  exact sub_mem (add_mem hc ht) hadd
+  have key : (p : ℚ)⁻¹ • f ^ p = (p : ℚ)⁻¹ • C (constantCoeff f) ^ p +
+      (p : ℚ)⁻¹ • (f - C (constantCoeff f)) ^ p -
+        addCorrection p (C (constantCoeff f)) (f - C (constantCoeff f)) := by
+    rw [← inv_natCast_smul_natCast_mul hp.out.ne_zero (addCorrection p _ _),
+      natCast_mul_addCorrection, add_sub_cancel]
+    module
+  exact key ▸ sub_mem (add_mem hc ht) (addCorrection_mem hC (sub_mem hf hC))
 
 /-- The quotient `[p]_q / p` at `q = 1 + X` lies in `B`. -/
-theorem inv_smul_qInteger_mem_denominatorSeries :
-    (p : ℚ)⁻¹ • qInteger (1 + X : K⟦X⟧) p ∈ denominatorSeries p D K := by
+theorem inv_smul_qInteger_mem_denominatorSeriesSubalgebra :
+    (p : ℚ)⁻¹ • qInteger (1 + X : K⟦X⟧) p ∈ denominatorSeriesSubalgebra p D K := by
   obtain ⟨c, hc⟩ := TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow p (1 + X : D⟦X⟧)
   have h := congrArg (PowerSeries.map (algebraMap D K)) hc
   simp only [map_qInteger, map_add, map_one, map_X, map_mul, map_natCast, map_pow,
     add_sub_cancel_left] at h
   rw [h, smul_add, inv_natCast_smul_natCast_mul hp.out.ne_zero]
-  refine add_mem (add_mem (one_mem _) (mul_mem X_mem_denominatorSeries
-    (map_algebraMap_mem_denominatorSeries c))) ?_
-  rw [X_pow_eq, ← map_rat_smul, monomial_mem_denominatorSeries_iff]
+  refine add_mem (add_mem (one_mem _) (mul_mem X_mem_denominatorSeriesSubalgebra
+    (map_algebraMap_mem_denominatorSeriesSubalgebra c))) ?_
+  rw [X_pow_eq, ← map_rat_smul, monomial_mem_denominatorSeriesSubalgebra_iff]
   refine ⟨p, ?_⟩
   have : p - 1 + 2 - p = 0 + 1 := by have := hp.out.two_le; omega
   rw [this, denominatorExponent_succ, denominatorExponent_zero, mul_zero, zero_add,
-    natCast_pow_mul_inv_smul]
+    pow_succ, mul_assoc, natCast_mul_inv_natCast_smul hp.out.ne_zero]
   simp
 
 /-- The quotient `[p]_q / p` at `q = 1 + X` has an inverse in `B`. -/
-theorem exists_mem_denominatorSeries_inv_smul_qInteger_mul_eq_one :
-    ∃ w ∈ denominatorSeries p D K, (p : ℚ)⁻¹ • qInteger (1 + X : K⟦X⟧) p * w = 1 := by
+theorem exists_mem_denominatorSeriesSubalgebra_inv_smul_qInteger_mul_eq_one :
+    ∃ w ∈ denominatorSeriesSubalgebra p D K, (p : ℚ)⁻¹ • qInteger (1 + X : K⟦X⟧) p * w = 1 := by
   have h1 : constantCoeff ((p : ℚ)⁻¹ • qInteger (1 + X : K⟦X⟧) p) = 1 := by
     rw [map_rat_smul, constantCoeff_qInteger_one_add_X, ← mul_one (p : K),
       inv_natCast_smul_natCast_mul hp.out.ne_zero]
   obtain ⟨w, hw⟩ := (isUnit_iff_constantCoeff.2 (h1 ▸ isUnit_one)).exists_right_inv
-  exact ⟨w, mem_denominatorSeries_of_mul_eq_one inv_smul_qInteger_mem_denominatorSeries (v := 1)
+  exact ⟨w, mem_denominatorSeriesSubalgebra_of_mul_eq_one
+    inv_smul_qInteger_mem_denominatorSeriesSubalgebra (v := 1)
     (by rw [map_one, one_mul, h1]) hw, hw⟩
 
 end Subalgebra
@@ -331,13 +338,13 @@ variable {p : ℕ} [hp : Fact p.Prime] {D K : Type*} [CommRing D] [CommRing K] [
 `y₀ + ∑_{i ≥ 1} p ^ (-e_i) X ^ (p - 2 + i) y_i` with `y_i ∈ D` and `y₀` a polynomial over `D` of
 degree less than `p - 1`. The constant coefficient of `y₀` can be any given lift to `D` of that
 of `f`. In the statement the sum is indexed from `0`. -/
-theorem exists_eq_add_X_pow_mul_of_mem_denominatorSeries {f : K⟦X⟧}
-    (hf : f ∈ denominatorSeries p D K) {a : D} (ha : algebraMap D K a = constantCoeff f) :
+theorem exists_eq_add_X_pow_mul_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) {a : D} (ha : algebraMap D K a = constantCoeff f) :
     ∃ y₀ : Polynomial D, y₀.natDegree < p - 1 ∧ y₀.coeff 0 = a ∧ ∃ y : ℕ → D,
       f = ((y₀.map (algebraMap D K) : Polynomial K) : K⟦X⟧) + X ^ (p - 1) *
         mk fun i ↦ ((p : ℚ) ^ denominatorExponent p (i + 1))⁻¹ • algebraMap D K (y i) := by
   have hp2 := hp.out.two_le
-  choose d hd using mem_denominatorSeries_iff.1 hf
+  choose d hd using mem_denominatorSeriesSubalgebra_iff.1 hf
   have hd0 (n : ℕ) (hn : n + 2 ≤ p) : algebraMap D K (d n) = coeff n f := by
     simpa [Nat.sub_eq_zero_of_le hn] using hd n
   refine ⟨trunc (p - 1) (mk fun n ↦ if n = 0 then a else d n), ?_, ?_, fun i ↦ d (i + (p - 1)), ?_⟩
@@ -365,8 +372,8 @@ omit [Algebra ℚ K] in
 /-- **Bounded denominators modulo `X ^ n`.** For `f ∈ B`, the multiple `p ^ e_{n + 1 - p} f` is
 congruent modulo `X ^ n` to a power series over `D`. In particular `f` is congruent to one if
 `n < p`. -/
-theorem exists_natCast_pow_mul_eq_add_of_mem_denominatorSeries {f : K⟦X⟧}
-    (hf : f ∈ denominatorSeries p D K) (n : ℕ) : ∃ (g : D⟦X⟧) (b : K⟦X⟧),
+theorem exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) (n : ℕ) : ∃ (g : D⟦X⟧) (b : K⟦X⟧),
       (p : K⟦X⟧) ^ denominatorExponent p (n + 1 - p) * f =
         PowerSeries.map (algebraMap D K) g + X ^ n * b := by
   have h (i : ℕ) : ∃ d : D, i < n → algebraMap D K d =
@@ -394,42 +401,20 @@ variable {p : ℕ} [hp : Fact p.Prime] {D K : Type*} [CommRing D] [DeltaRing p D
 
 variable (hE : IsDeltaMap p (algebraMap D K⟦X⟧)) (hq : delta p (1 + X : K⟦X⟧) = 0)
 
-include hq in
-omit [Algebra ℚ K] in
-/-- Since `δ q = 0`, the Frobenius sends `X = q - 1` to `X [p]_q`. -/
-private theorem frobenius_X : frobenius p K⟦X⟧ X = X * qInteger (1 + X) p := by
-  simpa [mul_comm] using frobenius_sub_one_of_delta_eq_zero hq
-
-include hq in
-omit [Algebra ℚ K] in
-/-- The Frobenius preserves the ideals `(X ^ n)`. -/
-private theorem X_pow_dvd_frobenius (n : ℕ) (f : K⟦X⟧) (h : X ^ n ∣ f) :
-    X ^ n ∣ frobenius p K⟦X⟧ f := by
-  obtain ⟨g, rfl⟩ := h
-  rw [map_mul, map_pow, frobenius_X hq, mul_pow, mul_assoc]
-  exact dvd_mul_right _ _
-
-include hq in
-omit [Algebra ℚ K] in
-/-- The Frobenius sends `z X ^ n` to `φ (z) X ^ n [p]_q ^ n`. -/
-private theorem frobenius_monomial (n : ℕ) (z : K) : frobenius p K⟦X⟧ (monomial n z) =
-    frobenius p K⟦X⟧ (C z) * X ^ n * qInteger (1 + X) p ^ n := by
-  rw [monomial_eq_C_mul_X_pow, map_mul, map_pow, frobenius_X hq, mul_pow, mul_assoc]
-
 include hE in
 omit [Algebra ℚ K] in
 /-- If `z X ^ n ∈ B`, then `φ (z) X ^ n ∈ B`: a power of `p` that carries `z` into `D` also carries
 `φ (z)` into `D`. -/
 private theorem frobenius_C_mul_X_pow_mem {n : ℕ} {z : K}
-    (hz : monomial n z ∈ denominatorSeries p D K) :
-    frobenius p K⟦X⟧ (C z) * X ^ n ∈ denominatorSeries p D K := by
-  obtain ⟨d, hd⟩ := monomial_mem_denominatorSeries_iff.1 hz
+    (hz : monomial n z ∈ denominatorSeriesSubalgebra p D K) :
+    frobenius p K⟦X⟧ (C z) * X ^ n ∈ denominatorSeriesSubalgebra p D K := by
+  obtain ⟨d, hd⟩ := monomial_mem_denominatorSeriesSubalgebra_iff.1 hz
   have h : C (algebraMap D K (frobenius p D d)) =
       C ((p : K) ^ denominatorExponent p (n + 2 - p)) * frobenius p K⟦X⟧ (C z) := by
     have h := hE.map_frobenius d
-    rw [algebraMap_apply, algebraMap_apply, hd, map_mul, map_mul] at h
+    rw [PowerSeries.algebraMap_apply, PowerSeries.algebraMap_apply, hd, map_mul, map_mul] at h
     simpa using h
-  refine mem_denominatorSeries_iff.2 fun m ↦ ?_
+  refine mem_denominatorSeriesSubalgebra_iff.2 fun m ↦ ?_
   rw [coeff_mul_X_pow']
   split_ifs with hm
   · refine pow_mul_mem_range p (denominatorExponent_mono p (by omega : n + 2 - p ≤ m + 2 - p)) ?_
@@ -442,37 +427,47 @@ include hE hq
 
 omit [Algebra ℚ K] in
 /-- The ring `B` is stable under the Frobenius. -/
-theorem frobenius_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K) :
-    frobenius p K⟦X⟧ f ∈ denominatorSeries p D K := by
-  refine apply_mem_denominatorSeries (ψ := (frobenius p K⟦X⟧).toAddMonoidHom)
-    (X_pow_dvd_frobenius hq) fun n ↦ ?_
-  have hw := frobenius_C_mul_X_pow_mem hE (monomial_mem_denominatorSeries_iff.2 (hf n))
-  simpa [frobenius_monomial hq] using mul_mem hw (pow_mem qInteger_mem_denominatorSeries n)
+theorem frobenius_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) :
+    frobenius p K⟦X⟧ f ∈ denominatorSeriesSubalgebra p D K := by
+  refine apply_mem_denominatorSeriesSubalgebra (ψ := (frobenius p K⟦X⟧).toAddMonoidHom)
+    (fun _ _ ↦ X_pow_dvd_frobenius_of_delta_one_add_X_eq_zero hq) fun n ↦ ?_
+  have hw := frobenius_C_mul_X_pow_mem hE (monomial_mem_denominatorSeriesSubalgebra_iff.2 (hf n))
+  simpa [frobenius_monomial_of_delta_one_add_X_eq_zero hq] using
+    mul_mem hw (pow_mem qInteger_mem_denominatorSeriesSubalgebra n)
 
 /-- If `f ∈ B` has no constant term, then `φ f / p ∈ B`. -/
-theorem inv_smul_frobenius_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K)
-    (h0 : constantCoeff f = 0) :
-    (p : ℚ)⁻¹ • frobenius p K⟦X⟧ f ∈ denominatorSeries p D K := by
-  refine apply_mem_denominatorSeries (ψ := (p : ℚ)⁻¹ • (frobenius p K⟦X⟧).toAddMonoidHom)
+theorem inv_smul_frobenius_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) (h0 : constantCoeff f = 0) :
+    (p : ℚ)⁻¹ • frobenius p K⟦X⟧ f ∈ denominatorSeriesSubalgebra p D K := by
+  refine apply_mem_denominatorSeriesSubalgebra (ψ := (p : ℚ)⁻¹ • (frobenius p K⟦X⟧).toAddMonoidHom)
     (fun n f h ↦ by
-      obtain ⟨g, hg⟩ := X_pow_dvd_frobenius hq n f h
+      obtain ⟨g, hg⟩ := X_pow_dvd_frobenius_of_delta_one_add_X_eq_zero hq h
       exact ⟨(p : ℚ)⁻¹ • g, by simp [hg]⟩) fun n ↦ ?_
   rcases n with - | n
   · simp [h0]
-  have hw := frobenius_C_mul_X_pow_mem hE (monomial_mem_denominatorSeries_iff.2 (hf (n + 1)))
-  have := mul_mem (mul_mem hw (pow_mem (qInteger_mem_denominatorSeries (p := p)) n))
-    (inv_smul_qInteger_mem_denominatorSeries (p := p) (D := D))
-  simpa [frobenius_monomial hq, pow_succ (qInteger _ _), mul_assoc] using this
+  have hw := frobenius_C_mul_X_pow_mem hE
+    (monomial_mem_denominatorSeriesSubalgebra_iff.2 (hf (n + 1)))
+  have h : (p : ℚ)⁻¹ • frobenius p K⟦X⟧ (monomial (n + 1) (coeff (n + 1) f)) =
+      frobenius p K⟦X⟧ (C (coeff (n + 1) f)) * X ^ (n + 1) * qInteger (1 + X) p ^ n *
+        ((p : ℚ)⁻¹ • qInteger (1 + X) p) := by
+    rw [frobenius_monomial_of_delta_one_add_X_eq_zero hq, pow_succ (qInteger _ _), ← mul_assoc,
+      mul_smul_comm]
+  rw [AddMonoidHom.smul_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, h]
+  exact mul_mem (mul_mem hw (pow_mem qInteger_mem_denominatorSeriesSubalgebra n))
+    inv_smul_qInteger_mem_denominatorSeriesSubalgebra
 
 /-- The ring `B` is stable under `δ`. -/
-theorem delta_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K) :
-    delta p f ∈ denominatorSeries p D K := by
-  obtain ⟨a, ha⟩ := constantCoeff_mem_range_of_mem_denominatorSeries hf
-  have ht := sub_mem hf (algebraMap_mem (denominatorSeries p D K) a)
-  have h0 : constantCoeff (f - algebraMap D K⟦X⟧ a) = 0 := by simp [algebraMap_apply, ha]
-  have hδ : delta p (f - algebraMap D K⟦X⟧ a) ∈ denominatorSeries p D K := by
+theorem delta_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K) :
+    delta p f ∈ denominatorSeriesSubalgebra p D K := by
+  obtain ⟨a, ha⟩ := constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra hf
+  have ht := sub_mem hf (algebraMap_mem (denominatorSeriesSubalgebra p D K) a)
+  have h0 : constantCoeff (f - algebraMap D K⟦X⟧ a) = 0 := by
+    simp [PowerSeries.algebraMap_apply, ha]
+  have hδ : delta p (f - algebraMap D K⟦X⟧ a) ∈ denominatorSeriesSubalgebra p D K := by
     rw [← inv_natCast_smul_natCast_mul hp.out.ne_zero (delta p _), ← frobenius_sub_pow, smul_sub]
-    exact sub_mem (inv_smul_frobenius_mem_denominatorSeries hE hq ht h0)
+    exact sub_mem (inv_smul_frobenius_mem_denominatorSeriesSubalgebra hE hq ht h0)
       (inv_smul_pow_mem_of_constantCoeff_eq_zero ht h0)
   rw [← add_sub_cancel (algebraMap D K⟦X⟧ a) f, delta_add, ← hE.map_delta]
   exact add_mem (add_mem (algebraMap_mem _ _) hδ) (addCorrection_mem (algebraMap_mem _ _) ht)
@@ -503,25 +498,26 @@ theorem constantCoeff_gamma_one_add_X (f : K⟦X⟧) :
   exact add_right_cancel h
 
 /-- If `f ∈ B` has constant coefficient `a` with `a ^ p / p ∈ D`, then `γ_q f ∈ B`. -/
-theorem gamma_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K)
+theorem gamma_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
+    (hf : f ∈ denominatorSeriesSubalgebra p D K)
     (h0 : (p : ℚ)⁻¹ • constantCoeff f ^ p ∈ (algebraMap D K).range) :
-    gamma p (1 + X) f ∈ denominatorSeries p D K := by
-  obtain ⟨w, hw, h1⟩ := exists_mem_denominatorSeries_inv_smul_qInteger_mul_eq_one (p := p)
+    gamma p (1 + X) f ∈ denominatorSeriesSubalgebra p D K := by
+  obtain ⟨w, hw, h1⟩ := exists_mem_denominatorSeriesSubalgebra_inv_smul_qInteger_mul_eq_one (p := p)
     (D := D) (K := K)
-  have hδ := delta_mem_denominatorSeries hE hq hf
+  have hδ := delta_mem_denominatorSeriesSubalgebra hE hq hf
   have h := inv_smul_qInteger_mul_gamma_add (p := p) f
   have : gamma p (1 + X) f = w * ((p : ℚ)⁻¹ • f ^ p + delta p f) - delta p f := by
     linear_combination w * h - (gamma p (1 + X) f + delta p f) * h1
   rw [this]
-  exact sub_mem (mul_mem hw (add_mem (inv_smul_pow_mem_denominatorSeries hf h0) hδ)) hδ
+  exact sub_mem (mul_mem hw (add_mem (inv_smul_pow_mem_denominatorSeriesSubalgebra hf h0) hδ)) hδ
 
 /-- **Iterates of `γ_q`.** Let `J` be an ideal of `D` in which every `a ^ p` is `p` times an element
 of `J`; for an ideal with divided powers that element is `(p - 1)! a^[p]`. If `f ∈ B` has constant
 coefficient in `J`, so do all its iterates under `γ_q`, and they lie in `B`. -/
-theorem iterate_gamma_mem_denominatorSeries {J : Ideal D} (hJ : ∀ a ∈ J, ∃ b ∈ J, a ^ p = p * b)
-    {f : K⟦X⟧} (hf : f ∈ denominatorSeries p D K)
+theorem iterate_gamma_mem_denominatorSeriesSubalgebra {J : Ideal D}
+    (hJ : ∀ a ∈ J, ∃ b ∈ J, a ^ p = p * b) {f : K⟦X⟧} (hf : f ∈ denominatorSeriesSubalgebra p D K)
     (h0 : ∃ a ∈ J, algebraMap D K a = constantCoeff f) (n : ℕ) :
-    (gamma p (1 + X))^[n] f ∈ denominatorSeries p D K ∧
+    (gamma p (1 + X))^[n] f ∈ denominatorSeriesSubalgebra p D K ∧
       ∃ a ∈ J, algebraMap D K a = constantCoeff ((gamma p (1 + X))^[n] f) := by
   induction n with
   | zero => exact ⟨hf, h0⟩
@@ -532,7 +528,7 @@ theorem iterate_gamma_mem_denominatorSeries {J : Ideal D} (hJ : ∀ a ∈ J, ∃
       rw [← han, ← map_pow, hab, map_mul, map_natCast,
         inv_natCast_smul_natCast_mul hp.out.ne_zero]
     rw [Function.iterate_succ_apply']
-    exact ⟨gamma_mem_denominatorSeries hE hq hn ⟨b, h.symm⟩, b, hb,
+    exact ⟨gamma_mem_denominatorSeriesSubalgebra hE hq hn ⟨b, h.symm⟩, b, hb,
       by rw [constantCoeff_gamma_one_add_X, h]⟩
 
 /-- **The expansion of iterated `q`-divided powers.** Let `J` be an ideal of `D` in which every
@@ -547,9 +543,10 @@ theorem exists_iterate_gamma_eq_add {J : Ideal D} (hJ : ∀ a ∈ J, ∃ b ∈ J
       (gamma p (1 + X))^[n] (algebraMap D K⟦X⟧ x) =
         ((y₀.map (algebraMap D K) : Polynomial K) : K⟦X⟧) + X ^ (p - 1) *
           mk fun i ↦ ((p : ℚ) ^ denominatorExponent p (i + 1))⁻¹ • algebraMap D K (y i) := by
-  obtain ⟨hn, a, ha, han⟩ := iterate_gamma_mem_denominatorSeries hE hq hJ
-    (algebraMap_mem (denominatorSeries p D K) x) ⟨x, hx, by simp [algebraMap_apply]⟩ n
-  obtain ⟨y₀, hdeg, rfl, h⟩ := exists_eq_add_X_pow_mul_of_mem_denominatorSeries hn han
+  obtain ⟨hn, a, ha, han⟩ := iterate_gamma_mem_denominatorSeriesSubalgebra hE hq hJ
+    (algebraMap_mem (denominatorSeriesSubalgebra p D K) x)
+    ⟨x, hx, by simp [PowerSeries.algebraMap_apply]⟩ n
+  obtain ⟨y₀, hdeg, rfl, h⟩ := exists_eq_add_X_pow_mul_of_mem_denominatorSeriesSubalgebra hn han
   exact ⟨y₀, hdeg, ha, h⟩
 
 omit hq in
@@ -562,7 +559,7 @@ theorem coeff_one_gamma_algebraMap (x : D) :
   have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
   set g := gamma p (1 + X) (algebraMap D K⟦X⟧ x) + delta p (algebraMap D K⟦X⟧ x) with hg
   have h : qInteger (1 + X) p * g = C (algebraMap D K (frobenius p D x)) := by
-    rw [hg, qInteger_mul_gamma_add_delta, ← hE.map_frobenius, algebraMap_apply]
+    rw [hg, qInteger_mul_gamma_add_delta, ← hE.map_frobenius, PowerSeries.algebraMap_apply]
   have hsmul (m : ℕ) (z : K) : (m : K) * z = (m : ℚ) • z := by simp [Algebra.smul_def]
   have h0 : (p : ℚ) • coeff 0 g = algebraMap D K (frobenius p D x) := by
     simpa [coeff_mul, qInteger_one_add_X_eq_cyclotomicSeries, hsmul] using congrArg (coeff 0) h
@@ -570,7 +567,7 @@ theorem coeff_one_gamma_algebraMap (x : D) :
     simpa [coeff_mul, qInteger_one_add_X_eq_cyclotomicSeries, hsmul, Nat.antidiagonal_succ] using
       congrArg (coeff 1) h
   have hδ : coeff 1 (delta p (algebraMap D K⟦X⟧ x)) = 0 := by
-    rw [← hE.map_delta, algebraMap_apply, coeff_C, ite_eq_right one_ne_zero]
+    rw [← hE.map_delta, PowerSeries.algebraMap_apply, coeff_C, ite_eq_right one_ne_zero]
   have h2 : coeff 1 (gamma p (1 + X) (algebraMap D K⟦X⟧ x)) = coeff 1 g := by simp [hg, hδ]
   rw [Nat.cast_choose_two] at h1
   rw [h2, ← h0, inv_smul_smul₀ hp0]

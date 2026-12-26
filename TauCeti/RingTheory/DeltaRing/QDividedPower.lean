@@ -195,6 +195,13 @@ theorem frobenius_sub_one_of_delta_eq_zero :
     frobenius p D (q - 1) = qInteger q p * (q - 1) := by
   rw [map_sub, map_one, frobenius_apply_of_delta_eq_zero hq, qInteger_mul_sub_one]
 
+/-- If `δ q = 0`, the Frobenius preserves the ideals `((q - 1) ^ n)`. -/
+theorem sub_one_pow_dvd_frobenius_of_delta_eq_zero {n : ℕ} {x : D} (hx : (q - 1) ^ n ∣ x) :
+    (q - 1) ^ n ∣ frobenius p D x := by
+  obtain ⟨c, rfl⟩ := hx
+  rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
+  exact (dvd_mul_left _ _).mul_right _
+
 /-- If `δ q = 0`, then `q - 1 ∈ N(D)`. -/
 theorem sub_one_mem_frobeniusPreimageIdeal : q - 1 ∈ frobeniusPreimageIdeal p q :=
   mem_frobeniusPreimageIdeal.mpr ⟨_, frobenius_sub_one_of_delta_eq_zero hq⟩
@@ -272,9 +279,8 @@ theorem gamma_mem_span_sub_one_pow (hreg : IsRegular (qInteger q p)) {n : ℕ} (
   have hδ := Ideal.mem_span_singleton.1
     (delta_mem_span_sub_one_pow hq (Ideal.mem_span_singleton.2 (dvd_mul_right ((q - 1) ^ m) c)))
   have hγ := Ideal.mem_span_singleton.1 (gamma_sub_one_mem hq hreg)
-  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) := by
-    rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
-    exact (dvd_mul_left _ _).mul_right _
+  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) :=
+    sub_one_pow_dvd_frobenius_of_delta_eq_zero hq (dvd_mul_right _ _)
   have hx : (q - 1) ^ (m + 1) * c = (q - 1) ^ m * c * (q - 1) := by ring
   have hpow : (q - 1) ^ (m + 1 + 1) = (q - 1) ^ m * (q - 1) ^ 2 := by ring
   rw [Ideal.mem_span_singleton, hx, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq), hpow]

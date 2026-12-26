@@ -41,6 +41,7 @@ coefficients. -/
 theorem addCorrection_mem {σ : Type*} [SetLike σ A] [SubringClass σ A] {s : σ} {x y : A}
     (hx : x ∈ s) (hy : y ∈ s) : addCorrection p x y ∈ s := by
   have h := map_addCorrection (p := p) (SubringClass.subtype s) ⟨x, hx⟩ ⟨y, hy⟩
+  simp only [SubringClass.subtype_apply] at h
   exact h ▸ SetLike.coe_mem _
 
 /-- The `δ`-structure on a subring of a `δ`-ring closed under `δ`, restricting that of the
