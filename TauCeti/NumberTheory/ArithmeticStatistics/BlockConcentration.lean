@@ -18,11 +18,14 @@ import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 A *block decomposition* of a natural number `g` is a finite family of pairs `(k j, n j)` of
 natural numbers with `∑ j, k j * n j = g`. In the count of principally polarized abelian
 varieties over a prime field by Lipnowski and Tsimerman, an abelian variety isogenous to
-`A₁ ^ n₁ × ⋯ × A_r ^ n_r` gives the blocks `(k j, n j) = ([K j : ℚ], n j)`, where `K j` is the
-totally real subfield of the CM field `L j = End⁰(A j)`. The logarithm of the number of orbits of
-the model ring `∏ j, M_{n j}(O_{L j})` on its positive symmetric units is at most
-`(1 / 2) * ∑ j, k j * n j ^ 2 * log (n j) + O(g ^ 2)` (their §5.4.5), and their Conjecture 5.2
-compares it with the logarithm of the number of principal polarizations up to `O(g ^ 2)`.
+`A₁ ^ n₁ × ⋯ × A_r ^ n_r`, with the `A j` simple, pairwise non-isogenous and with `End⁰(A j)` a
+CM field `L j`, gives the blocks `(k j, n j) = ([K j : ℚ], n j)`, where `K j` is the totally real
+subfield of `L j`. This excludes the simple surface with Frobenius polynomial `(x ^ 2 - p) ^ 2`,
+whose `End⁰` is a quaternion algebra. The logarithm of the number of orbits of the model ring
+`∏ j, M_{n j}(O_{L j})` on its positive symmetric units is at most
+`(1 / 2) * ∑ j, k j * n j ^ 2 * log (n j) + O(g ^ 2)`: this is their bound (55) of §5.4.5,
+corrected by the factor `1 / 2`. Their Conjecture 5.2 compares it with the logarithm of the
+number of principal polarizations up to `O(g ^ 2)`.
 
 This file shows that this quantity is small unless a single block with `k j = 1`, a power of one
 elliptic curve, carries almost all of `g`. The input is the convex concentration inequality
@@ -35,10 +38,11 @@ size `k j * n j / 2`, so only the blocks with `k j = 1` can concentrate.
   `∑ j, k j * n j ^ 2 ≤ (ε ^ 2 + (1 - ε) ^ 2) * g ^ 2`.
 * `TauCeti.sum_mul_sq_mul_log_le`: under the same hypothesis,
   `∑ j, k j * n j ^ 2 * log (n j) ≤ (ε ^ 2 + (1 - ε) ^ 2) * g ^ 2 * log g`.
-* `TauCeti.half_sum_mul_sq_mul_log_add_mul_sq_lt`: the weighted square concentration of
-  Lipnowski–Tsimerman: if no block has `k j = 1` and `n j ≥ 0.99 * g`, and
+* `TauCeti.half_sum_mul_sq_mul_log_add_mul_sq_lt`: the weighted square concentration, after
+  Lipnowski–Tsimerman: if `0 < g`, no block has `k j = 1` and `n j ≥ 0.99 * g`, and
   `C < 0.0049 * log g`, then `(1 / 2) * ∑ j, k j * n j ^ 2 * log (n j) + C * g ^ 2` is less than
-  `0.495 * g ^ 2 * log g`.
+  `0.495 * g ^ 2 * log g`. The threshold `0.495` replaces the printed threshold `0.99` of their
+  Proposition 5.10, which is never reached once the factor `1 / 2` is restored.
 * `TauCeti.eventually_half_sum_mul_sq_mul_log_add_mul_sq_lt`: for every `C`, this holds for all
   large enough `g`.
 
@@ -65,8 +69,8 @@ private lemma natCast_mul_sq_le_sq_div_two {k : ℕ} (hk : k ≠ 1) (x : R) :
     nlinarith [mul_nonneg (mul_nonneg (by positivity : (0 : R) ≤ k) (sub_nonneg.2 this))
       (sq_nonneg x)]
 
-/-- The constant `ε ^ 2 + (1 - ε) ^ 2` does not decrease when `ε` is replaced by `1 / 2` below
-`1 / 2`, where it attains its minimum `1 / 2`. -/
+/-- The constant `ε ^ 2 + (1 - ε) ^ 2` does not increase when `ε < 1 / 2` is replaced by `1 / 2`,
+where it attains its minimum `1 / 2`. -/
 private lemma max_sq_add_one_sub_max_sq_le (ε : R) :
     max ε (1 / 2) ^ 2 + (1 - max ε (1 / 2)) ^ 2 ≤ ε ^ 2 + (1 - ε) ^ 2 := by
   rcases le_total ε (1 / 2) with h | h
@@ -148,8 +152,8 @@ theorem sum_mul_sq_mul_log_le {ι : Type*} {s : Finset ι} {k n : ι → ℕ} {g
       exact sum_mul_sq_le_of_le_mul_sum (fun j _ ↦ Nat.cast_nonneg _)
         fun j hj hk ↦ hgR ▸ hε j hj hk
 
-/-- **Weighted square concentration** (Lipnowski–Tsimerman). Let natural numbers `k j`, `n j`
-have `∑ j, k j * n j = g > 0`, and let no block have both `k j = 1` and `n j ≥ 0.99 * g`. If
+/-- **Weighted square concentration**, after Lipnowski–Tsimerman. Let natural numbers `k j`,
+`n j` have `∑ j, k j * n j = g > 0`, and let no block have both `k j = 1` and `n j ≥ 0.99 * g`. If
 `C < 0.0049 * log g`, then `(1 / 2) * ∑ j, k j * n j ^ 2 * log (n j) + C * g ^ 2` is less than
 `0.495 * g ^ 2 * log g`. -/
 theorem half_sum_mul_sq_mul_log_add_mul_sq_lt {ι : Type*} {s : Finset ι} {k n : ι → ℕ} {g : ℕ}
@@ -160,8 +164,8 @@ theorem half_sum_mul_sq_mul_log_add_mul_sq_lt {ι : Type*} {s : Finset ι} {k n 
   have hg₂ : (0 : ℝ) < (g : ℝ) ^ 2 := by positivity
   nlinarith [mul_lt_mul_of_pos_right hC hg₂]
 
-/-- **Weighted square concentration**, eventual form (Lipnowski–Tsimerman). For every `C`, all
-large enough `g` have the following property. If natural numbers `k j`, `n j` have
+/-- **Weighted square concentration**, eventual form, after Lipnowski–Tsimerman. For every
+`C`, all large enough `g` have the following property. If natural numbers `k j`, `n j` have
 `∑ j, k j * n j = g`, and no block has both `k j = 1` and `n j ≥ 0.99 * g`, then
 `(1 / 2) * ∑ j, k j * n j ^ 2 * log (n j) + C * g ^ 2 < 0.495 * g ^ 2 * log g`. -/
 theorem eventually_half_sum_mul_sq_mul_log_add_mul_sq_lt (C : ℝ) :
