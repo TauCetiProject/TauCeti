@@ -216,7 +216,9 @@ theorem continuous_gl2DiscreteSeries_apply (f : gl2DiscreteSeriesSpace n) :
 theorem isUnitary_gl2DiscreteSeries (hμ : μ.re = 0) : (gl2DiscreteSeries n μ).IsUnitary := by
   rw [gl2DiscreteSeries_def]
   exact (isUnitary_induced isUnitary_gl2PosDiscreteSeries).charTwist fun g ↦ by
-    simp [GeneralLinearGroup.norm_coe_normDetCpowCharacter_apply, hμ]
+    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      GeneralLinearGroup.norm_coe_normDetCpowCharacter_apply, Complex.div_ofNat_re, hμ, zero_div,
+      Real.rpow_zero]
 
 /-- The space of `D_n(μ)` is nonzero for `n ≥ 2`. -/
 theorem nontrivial_gl2DiscreteSeriesSpace (hn : 2 ≤ n) :
