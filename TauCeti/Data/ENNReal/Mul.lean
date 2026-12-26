@@ -29,6 +29,7 @@ how a strict inequality between two ratios is separated by a rational number.
 * `ENNReal.le_mul_of_ne_top_imp_le`: the reduction of `L ≤ a * b` to finite `a` and `b`.
 * `ENNReal.le_mul_mul_of_ne_top_imp_le`: the reduction of `L ≤ c * a * b` to finite `c`, `a`
   and `b`.
+* `ENNReal.mul_min_one_div`: `a * min 1 (b / a) = min a b` for finite `a`.
 * `ENNReal.mul_mul_pow_le_mul_div_pow_mul`: a coefficient bound absorbs division by a finite
   positive factor in a natural power.
 * `ENNReal.one_le_of_le_mul_left`: a factor `a` with `b ≤ a * b` for a finite nonzero `b` is at
@@ -137,6 +138,12 @@ theorem le_mul_mul_of_ne_top_imp_le {L c a b : ℝ≥0∞} (hc : c = 0 → L = 0
   by_cases hc0 : c = 0
   · exact (hc hc0).le.trans zero_le
   exact hfin (fun h => hca (by rw [h, top_mul ha0])) (fun h => hca (by rw [h, mul_top hc0])) hbt
+
+/-- `a * min 1 (b / a) = min a b` for finite `a`, also for `a = 0`. -/
+theorem mul_min_one_div {a : ℝ≥0∞} (ha : a ≠ ∞) (b : ℝ≥0∞) : a * min 1 (b / a) = min a b := by
+  rcases eq_or_ne a 0 with rfl | h0
+  · simp
+  · rw [mul_min, mul_one, ENNReal.mul_div_cancel h0 ha]
 
 /-- If `c * C ^ n ≤ a`, dividing the power's base by a finite positive `C` absorbs the
 coefficient `c` into `a`, even when the base or an additional factor is infinite. -/

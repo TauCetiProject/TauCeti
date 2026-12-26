@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.VectorPartition.MarkovBasis
 public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Probability.MarkovChain.Invariant
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -200,10 +201,7 @@ theorem fiberChain_apply_singleton_of_ne (hxy : x ≠ y) :
 smaller weight. -/
 theorem mul_fiberChain_apply_singleton_of_ne (hxy : x ≠ y) (hx : p x ≠ ∞) :
     p x * A.fiberChain b M p x {y} = min (p x) (p y) * A.fiberProposal b M x {y} := by
-  rw [fiberChain_apply_singleton_of_ne hxy, ← mul_assoc]
-  rcases eq_or_ne (p x) 0 with h | h
-  · simp [h]
-  · rw [mul_min, mul_one, ENNReal.mul_div_cancel h hx]
+  rw [fiberChain_apply_singleton_of_ne hxy, ← mul_assoc, ENNReal.mul_min_one_div hx]
 
 /-- The chain is reversible for the measure of weights `p`, even if some weights vanish or
 the fibre is infinite. -/

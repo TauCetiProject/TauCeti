@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Statistics.Bayes.MetropolisHastings
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # The Metropolis–Hastings acceptance ratio for densities
@@ -79,9 +80,7 @@ theorem metropolisHastingsAcceptance_le_one (p : X → ℝ≥0∞) (q : X → X 
 theorem mul_mul_metropolisHastingsAcceptance_eq_min {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞} {x y : X}
     (h : p x * q x y ≠ ∞) :
     p x * q x y * metropolisHastingsAcceptance p q x y = min (p x * q x y) (p y * q y x) := by
-  rcases eq_or_ne (p x * q x y) 0 with h0 | h0
-  · simp [h0]
-  · rw [metropolisHastingsAcceptance_def, mul_min, mul_one, ENNReal.mul_div_cancel h0 h]
+  rw [metropolisHastingsAcceptance_def, ENNReal.mul_min_one_div h]
 
 /-- The acceptance probability does not change when the target density is multiplied by a
 positive finite constant: no normalization of `p` is needed. -/

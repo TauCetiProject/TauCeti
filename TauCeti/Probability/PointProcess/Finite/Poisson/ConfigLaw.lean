@@ -119,6 +119,13 @@ theorem toConfig_def [DecidableEq S] {n : ℕ} (x : Fin n → S) :
   ext a
   simp
 
+/-- Every configuration is the configuration of its own enumeration `x.equivFin.symm`. -/
+theorem toConfig_equivFin_symm (x : Finset S) :
+    toConfig (fun i ↦ (x.equivFin.symm i : S)) = x := by
+  ext a
+  simpa using ⟨fun ⟨i, hi⟩ ↦ hi ▸ (x.equivFin.symm i).property,
+    fun ha ↦ ⟨x.equivFin ⟨a, ha⟩, by simp⟩⟩
+
 /-- A tuple with distinct entries has a configuration of the same size. -/
 theorem card_toConfig_of_injective {n : ℕ} {x : Fin n → S} (hx : Injective x) :
     (toConfig x).card = n := by
