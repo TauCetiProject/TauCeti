@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Rescaled basis vectors
@@ -19,8 +20,8 @@ by diagonal matrices.
 
 ## Main results
 
-* `Module.Basis.smulOfIsRightRegular` gives a basis of the span of a family rescaled by
-  right-regular weights over a possibly noncommutative semiring.
+* `Module.Basis.smulOfIsRightRegular` rescales the vectors of a basis by right-regular weights
+  to give a basis of their span over a possibly noncommutative semiring.
 * `Module.Basis.span_image_unitsSMul`: the vectors of `v.unitsSMul u` indexed by a set `S` span
   the same submodule as the vectors of `v` indexed by `S`.
 * `LinearMap.toMatrix_unitsSMul_unitsSMul`: rescaling the bases of the source and the target by
@@ -52,11 +53,9 @@ theorem coe_smulOfIsRightRegular_apply (i : ι) :
 /-- Inclusion multiplies each coordinate on the right by its weight. -/
 theorem repr_coe_eq_smulOfIsRightRegular_repr_mul (x : L) (i : ι) :
     b.repr (x : M) i = (b.smulOfIsRightRegular w hw hL).repr x i * w i := by
-  let e := b.smulOfIsRightRegular w hw hL
-  have hx := congrArg L.subtype (e.linearCombination_repr x)
-  rw [Finsupp.linearCombination_apply, map_finsuppSum] at hx
-  simp only [map_smul, Submodule.subtype_apply, e, coe_smulOfIsRightRegular_apply] at hx
-  rw [← hx, repr_finsuppSum_smul_apply]
+  exact LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := L.subtype)
+    (b := b.smulOfIsRightRegular w hw hL) (b' := b) (a := w)
+    (b.coe_smulOfIsRightRegular_apply w hw hL) x i
 
 end Regular
 

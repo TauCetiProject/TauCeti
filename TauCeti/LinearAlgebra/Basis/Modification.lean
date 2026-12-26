@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
-public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import TauCeti.LinearAlgebra.Basis.SMul
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.SMul
+import TauCeti.LinearAlgebra.Span.Range
 
 /-!
 # Bases for elementary modifications
@@ -37,30 +37,6 @@ section Scaling
 variable [CommSemiring R] [AddCommMonoid M] [Module R M] (b : Basis ι R M)
   (s : Set ι) [DecidablePred (· ∈ s)] (z : R)
 
-/-- Keeping the vectors indexed by `s` and scaling the others by `z` generates the sum
-of the span of the retained vectors and `z` times the original span. -/
-theorem span_range_ite_smul (v : ι → M) :
-    span R (Set.range fun i ↦ (if i ∈ s then 1 else z) • v i) =
-      span R (v '' s) ⊔ z • span R (Set.range v) := by
-  apply le_antisymm
-  · refine span_le.mpr ?_
-    rintro _ ⟨i, rfl⟩
-    dsimp only
-    by_cases hi : i ∈ s
-    · rw [ite_eq_left hi, one_smul]
-      exact mem_sup_left (subset_span (Set.mem_image_of_mem v hi))
-    · rw [ite_eq_right hi]
-      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (subset_span (Set.mem_range_self i)))
-  · refine sup_le (span_le.mpr ?_) ?_
-    · rintro _ ⟨i, hi, rfl⟩
-      exact subset_span ⟨i, by simp [hi]⟩
-    rw [smul_span]
-    refine span_le.mpr ?_
-    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    by_cases hi : i ∈ s
-    · exact Submodule.smul_mem _ z (subset_span ⟨i, by simp [hi]⟩)
-    exact subset_span ⟨i, by simp [hi]⟩
-
 /-- For regular `z`, the basis of `span R (b '' s) ⊔ z • ⊤` with vector `b i` for `i ∈ s`
 and `z • b i` for `i ∉ s`. -/
 noncomputable def modification (hz : IsRightRegular z) :
@@ -72,22 +48,24 @@ noncomputable def modification (hz : IsRightRegular z) :
     · exact isRegular_one.right
     · exact hz
   b.smulOfIsRightRegular w hw (by
-    simpa only [b.span_eq] using span_range_ite_smul s z b)
+    simpa only [b.span_eq] using s.span_range_ite_smul z b)
 
 @[simp]
 theorem coe_modification_apply (hz : IsRightRegular z) (i : ι) :
     (b.modification s z hz i : M) = (if i ∈ s then 1 else z) • b i := by
   rw [modification, coe_smulOfIsRightRegular_apply]
 
-/-- Coordinates of the inclusion are diagonal in the original and modified bases. -/
-theorem repr_coe_eq_mul_modification_repr (hz : IsRightRegular z)
-    (x : (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M)) (i : ι) :
-    b.repr (x : M) i = (if i ∈ s then 1 else z) * (b.modification s z hz).repr x i := by
-  rw [modification, mul_comm, repr_coe_eq_smulOfIsRightRegular_repr_mul b _ _ _]
-
 end Scaling
 
+end Module.Basis
+
+namespace LinearMap
+
+open Module
+
 section Reduction
+
+variable {ι R M : Type*}
 
 variable {A N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
 
@@ -108,7 +86,7 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     ∃ (e : Basis ι R M) (d : Basis ι R ((span A (b '' s)).comap f)),
       (∀ i, f (e i) = b i) ∧ ∀ i, (d i : M) = (if i ∈ s then 1 else z) • e i := by
   choose v hv using fun i ↦ hf (b i)
-  obtain ⟨e, he⟩ := exists_coe_eq_of_ker_le f
+  obtain ⟨e, he⟩ := exists_basis_coe_eq_of_ker_le f
     (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr hj)
     (by rw [hk, ideal_span_singleton_smul]) hr v (by
       rw [show f ∘ v = b from funext hv]; exact hb)
@@ -176,4 +154,4 @@ theorem exists_basis_comap_of_quotient
 
 end Reduction
 
-end Module.Basis
+end LinearMap
