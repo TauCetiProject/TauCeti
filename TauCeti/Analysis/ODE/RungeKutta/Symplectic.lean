@@ -14,11 +14,12 @@ import TauCeti.Analysis.ODE.RungeKutta.Invariants
 
 A Runge–Kutta method whose coefficients satisfy `b i * A i j + b j * A j i = b i * b j` for all `i`
 and `j` is symplectic: applied to a `C²` Hamiltonian system with a globally Lipschitz vector field
-`X`, with a step `h` so small that the stage equations are uniquely solvable, the derivative of the
-step map `x ↦ x + h • T.increment (fun _ ↦ X) t x h` preserves the symplectic form.
+`X t`, which may depend on time, with a step `h` so small that the stage equations are uniquely
+solvable, the derivative of the step map `x ↦ x + h • T.increment X t x h` preserves the symplectic
+form.
 
 The derivatives of the stages in two directions `u` and `v` solve the stage equations of the
-variational equation `δ' = DX(Y) δ` (`TauCeti.ButcherTableau.fderiv_stages_apply`), and `DX` is
+variational equation `δ' = DX(t, Y) δ` (`TauCeti.ButcherTableau.fderiv_stages_apply`), and `DX` is
 infinitesimally symplectic. The condition on the coefficients turns this into conservation of `ω`,
 by `TauCeti.ButcherTableau.bilin_add_smul_sum_add_smul_sum_eq`.
 
@@ -46,34 +47,34 @@ variable {s : ℕ} {T : ButcherTableau s}
 
 /-- **Symplectic Runge–Kutta methods** (Lasagni, Sanz-Serna, Suris). Let the coefficients satisfy
 `b i * A i j + b j * A j i = b i * b j`, let the absolute row sums of `A` be at most `α`, and let
-`H` be a `C²` Hamiltonian whose vector field `X` is `L`-Lipschitz. For every step `h` with
-`|h| L α < 1`, the derivative of the step map `x ↦ x + h • T.increment (fun _ ↦ X) t x h` preserves
-the symplectic form at every point. The step map is differentiable by
-`TauCeti.ButcherTableau.hasFDerivAt_add_smul_increment`. -/
+`H t` be `C²` Hamiltonians whose vector fields `X t` are `L`-Lipschitz. For every step `h` with
+`|h| L α < 1`, the derivative of the step map `x ↦ x + h • T.increment X t x h` preserves the
+symplectic form at every point. An autonomous system is the case of a constant `H`. The step map is
+differentiable by `TauCeti.ButcherTableau.hasFDerivAt_add_smul_increment`. -/
 theorem symplecticForm_fderiv_step_eq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] (ω₀ : SymplecticForm V) {H : V → ℝ} {L : ℝ≥0} {α h : ℝ}
+    [FiniteDimensional ℝ V] (ω₀ : SymplecticForm V) {H : ℝ → V → ℝ} {L : ℝ≥0} {α h : ℝ}
     (hT : ∀ i j, T.b i * T.A i j + T.b j * T.A j i = T.b i * T.b j)
-    (hα : ∀ i, ∑ j, |T.A i j| ≤ α) (hH : ContDiff ℝ 2 H)
-    (hX : LipschitzWith L (ω₀.hamiltonianVectorField H)) (hsmall : |h| * L * α < 1)
+    (hα : ∀ i, ∑ j, |T.A i j| ≤ α) (hH : ∀ t, ContDiff ℝ 2 (H t))
+    (hX : ∀ t, LipschitzWith L (ω₀.hamiltonianVectorField (H t))) (hsmall : |h| * L * α < 1)
     (t : ℝ) (y u v : V) :
-    ω₀ (fderiv ℝ (fun x ↦ x + h • T.increment (fun _ ↦ ω₀.hamiltonianVectorField H) t x h) y u)
-        (fderiv ℝ (fun x ↦ x + h • T.increment (fun _ ↦ ω₀.hamiltonianVectorField H) t x h) y v) =
-      ω₀ u v := by
+    ω₀ (fderiv ℝ (fun x ↦ x + h • T.increment
+          (fun τ ↦ ω₀.hamiltonianVectorField (H τ)) t x h) y u)
+        (fderiv ℝ (fun x ↦ x + h • T.increment
+          (fun τ ↦ ω₀.hamiltonianVectorField (H τ)) t x h) y v) = ω₀ u v := by
   have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  have hd : Differentiable ℝ (ω₀.hamiltonianVectorField H) :=
+  have hd (τ : ℝ) : Differentiable ℝ (ω₀.hamiltonianVectorField (H τ)) :=
     (ω₀.contDiff_hamiltonianVectorField (n := 1)
-      (by simpa only [one_add_one_eq_two] using hH)).differentiable one_ne_zero
-  have hf (_ : ℝ) := hX
+      (by simpa only [one_add_one_eq_two] using hH τ)).differentiable one_ne_zero
   -- The derivative of the step map is a step of the method for the variational equation.
-  rw [(hasFDerivAt_add_smul_increment (T := T) (f := fun _ ↦ ω₀.hamiltonianVectorField H)
-    hα hf hsmall t y fun i ↦ hd _).fderiv]
-  have hK := fderiv_stages_apply (T := T) (f := fun _ ↦ ω₀.hamiltonianVectorField H)
-    hα hf hsmall t y fun i ↦ hd _
-  set K := fderiv ℝ (fun x ↦ T.stages (fun _ ↦ ω₀.hamiltonianVectorField H) t x h) y
+  rw [(hasFDerivAt_add_smul_increment (T := T) (f := fun τ ↦ ω₀.hamiltonianVectorField (H τ))
+    hα hX hsmall t y fun i ↦ hd _ _).fderiv]
+  have hK := fderiv_stages_apply (T := T) (f := fun τ ↦ ω₀.hamiltonianVectorField (H τ))
+    hα hX hsmall t y fun i ↦ hd _ _
+  set K := fderiv ℝ (fun x ↦ T.stages (fun τ ↦ ω₀.hamiltonianVectorField (H τ)) t x h) y
   simpa using bilin_add_smul_sum_add_smul_sum_eq (T.algStabMatrix_eq_zero_iff.2 hT)
     ω₀.toBilinForm (h := h) (y := u) (z := v) (k := K u) (l := K v) fun i ↦ by
       rw [hK u i, hK v i]
-      exact ω₀.apply_fderiv_hamiltonianVectorField_add hH.contDiffAt _ _
+      exact ω₀.apply_fderiv_hamiltonianVectorField_add (hH _).contDiffAt _ _
 
 end ButcherTableau
 
