@@ -20,6 +20,7 @@ exponents. Their determinant multiplier is `((qX - a)/(X - a))^m`.
 
 * `TauCeti.RatFunc.elementaryGaugeTransform_elementaryGaugeTransform` adds exponents.
 * `TauCeti.RatFunc.det_elementaryGaugeTransform` computes the determinant.
+* `TauCeti.RatFunc.elementaryGaugeTransforms_eq_gauge_matrix` gives the single product gauge.
 * `TauCeti.RatFunc.elementaryGaugeTransforms_perm` shows that finite compositions do
   not depend on the ordering. Negating the exponents inverts the composition.
 -/
@@ -117,10 +118,46 @@ def elementaryGaugeTransforms : GL (Fin n) (RatFunc K) :=
     elementaryGaugeTransforms i q a m (j :: l) A =
       elementaryGaugeTransform (i j) q (a j) (m j) (elementaryGaugeTransforms i q a m l A) := by rfl
 
-theorem elementaryGaugeTransforms_append (l' : List ι) :
+@[simp] theorem elementaryGaugeTransforms_append (l' : List ι) :
     elementaryGaugeTransforms i q a m (l ++ l') A =
       elementaryGaugeTransforms i q a m l (elementaryGaugeTransforms i q a m l' A) := by
   exact List.foldr_append
+
+local notation "V(" j ")" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C (a j))
+  (_root_.Polynomial.X_sub_C_ne_zero (a j))
+
+/-- The composite is a single gauge by the product of the elementary diagonal frames. -/
+theorem elementaryGaugeTransforms_eq_gauge_matrix :
+    elementaryGaugeTransforms i q a m l A =
+      (MatrixDifferenceSystem.gauge (σ := (rescale q).toRingHom) ⟨n, A⟩
+        (D (l.map fun j ↦ Pi.mulSingle (i j) (V(j) ^ m j)).prod)).matrix := by
+  let G := fun s : List ι ↦ D (s.map fun j ↦ Pi.mulSingle (i j) (V(j) ^ m j)).prod
+  let σ := Units.map ((rescale q).toRingHom.mapMatrix (m := Fin n) :
+    Matrix (Fin n) (Fin n) (RatFunc K) →* Matrix (Fin n) (Fin n) (RatFunc K))
+  -- Gauging preserves the size, so all products are in the same general linear group.
+  change _ = σ (G l) * A * (G l)⁻¹
+  induction l with
+  | nil => simp [G]
+  | cons j l ih =>
+    rw [elementaryGaugeTransforms_cons, ih]
+    let g := D (Pi.mulSingle (i j) (V(j) ^ m j))
+    change σ g * (σ (G l) * A * (G l)⁻¹) * g⁻¹ = _
+    have he : G (j :: l) = g * G l := map_mul D _ _
+    rw [he, map_mul, _root_.mul_inv_rev]
+    simp only [mul_assoc]
+
+/-- In the product gauge, rescale each diagonal factor on the left and divide by
+the unscaled product on the right. -/
+theorem elementaryGaugeTransforms_eq_diagGL_mul_mul_inv :
+    elementaryGaugeTransforms i q a m l A =
+      D (l.map fun j ↦ Pi.mulSingle (i j)
+        (Units.map (rescale q : RatFunc K →* RatFunc K) (V(j) ^ m j))).prod * A *
+        (D (l.map fun j ↦ Pi.mulSingle (i j) (V(j) ^ m j)).prod)⁻¹ := by
+  induction l with
+  | nil => simp
+  | cons j l ih =>
+    simp only [elementaryGaugeTransforms_cons, elementaryGaugeTransform_eq_diagGL_mul_mul_inv,
+      ih, List.map_cons, List.prod_cons, map_mul, _root_.mul_inv_rev, mul_assoc]
 
 /-- The order of the modifications is immaterial, without any separation assumption. -/
 theorem elementaryGaugeTransforms_perm {l l' : List ι} (h : l.Perm l') :
@@ -142,16 +179,12 @@ theorem elementaryGaugeTransforms_commute (j : Fin n) (r : Kˣ) (b : K) (e : ℤ
 
 /-- Right division by a diagonal frame commutes with the finite transformation.
 This transports the divided-column regularity test for another modification. -/
-theorem elementaryGaugeTransforms_mul_diagonal_inv (d : Fin n → (RatFunc K)ˣ) :
+theorem elementaryGaugeTransforms_mul_diagGL_inv (d : Fin n → (RatFunc K)ˣ) :
     elementaryGaugeTransforms i q a m l (A * (D d)⁻¹) =
       elementaryGaugeTransforms i q a m l A * (D d)⁻¹ := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    rw [elementaryGaugeTransforms_cons, ih, elementaryGaugeTransforms_cons,
-      elementaryGaugeTransform_eq_diagGL_mul_mul_inv,
-      elementaryGaugeTransform_eq_diagGL_mul_mul_inv, ← mul_assoc]
-    exact ((Commute.all d _).map D).inv_left.inv_right.right_comm _
+  rw [elementaryGaugeTransforms_eq_diagGL_mul_mul_inv,
+    elementaryGaugeTransforms_eq_diagGL_mul_mul_inv, ← mul_assoc]
+  exact ((Commute.all d _).map D).inv_left.inv_right.right_comm _
 
 /-- Composing finite modifications adds the exponents at each index, even with repetitions. -/
 theorem elementaryGaugeTransforms_add (m' : ι → ℤ) :
@@ -164,11 +197,11 @@ theorem elementaryGaugeTransforms_add (m' : ι → ℤ) :
     rw [elementaryGaugeTransforms_commute, elementaryGaugeTransform_elementaryGaugeTransform]
 
 /-- Negating the exponents undoes the entire list, without reordering it. -/
-@[simp] theorem elementaryGaugeTransforms_neg_left :
+@[simp] theorem elementaryGaugeTransforms_neg_elementaryGaugeTransforms :
     elementaryGaugeTransforms i q a (-m) l (elementaryGaugeTransforms i q a m l A) = A := by
   rw [← elementaryGaugeTransforms_add, neg_add_cancel, elementaryGaugeTransforms_zero]
 
-@[simp] theorem elementaryGaugeTransforms_neg_right :
+@[simp] theorem elementaryGaugeTransforms_elementaryGaugeTransforms_neg :
     elementaryGaugeTransforms i q a m l (elementaryGaugeTransforms i q a (-m) l A) = A := by
   rw [← elementaryGaugeTransforms_add, add_neg_cancel, elementaryGaugeTransforms_zero]
 

@@ -126,16 +126,18 @@ theorem cartanExponents_elementaryGaugeTransforms_filter (P : Place K (RatFunc K
 
 /-- The divided-column test at a finite place is unchanged after any sequence
 of modifications avoiding that place. This applies in particular to every prefix. -/
-theorem cartanExponents_elementaryGaugeTransforms_mul_diagonal_inv_of_ne
+theorem cartanExponents_elementaryGaugeTransforms_mul_diagGL_inv_of_ne
     (P : Place K (RatFunc K)) (hi : P ≠ infty K)
     (h : ∀ j ∈ l, P ≠ pt(a j) ∧ P ≠ pt(a j / q)) (d : Fin n → (RatFunc K)ˣ) :
     (elementaryGaugeTransforms i q a m l A * (D d)⁻¹).cartanExponents P.integers =
       (A * (D d)⁻¹).cartanExponents P.integers := by
-  rw [← elementaryGaugeTransforms_mul_diagonal_inv,
+  rw [← elementaryGaugeTransforms_mul_diagGL_inv,
     cartanExponents_elementaryGaugeTransforms_of_ne _ _ _ _ _ _ P hi h]
 
-/-- A marked elementary modification transfers its original Smith type provided
-the remaining moves avoid its two points. They may meet one another. -/
+/-- Suppose the remaining moves avoid both marked points. For the marked gauge `G`,
+assume that `A G(X)⁻¹` at `a j` and `A` at `a j / q` are integral isomorphisms.
+Then the composite has zero Smith type at `a j` and the original Smith type of `A`
+at `a j` is transferred to `a j / q`. The remaining moves may meet one another. -/
 theorem cartanExponents_elementaryGaugeTransforms_eq_zero_and_eq (j : ι) {rest : List ι}
     (hl : l.Perm (j :: rest))
     (hs : ∀ k ∈ rest, pt(a j) ≠ pt(a k) ∧ pt(a j) ≠ pt(a k / q))
@@ -152,7 +154,7 @@ theorem cartanExponents_elementaryGaugeTransforms_eq_zero_and_eq (j : ι) {rest 
   rw [elementaryGaugeTransforms_perm i q a m A hl, elementaryGaugeTransforms_cons]
   have hmove := cartanExponents_adicOfIrreducible_elementaryGaugeTransform_eq_zero_and_eq
     (i j) q (a j) (m j) (elementaryGaugeTransforms i q a m rest A)
-    ((cartanExponents_elementaryGaugeTransforms_mul_diagonal_inv_of_ne i q a m rest A _
+    ((cartanExponents_elementaryGaugeTransforms_mul_diagGL_inv_of_ne i q a m rest A _
       hsource hs _).trans hA)
     ((cartanExponents_elementaryGaugeTransforms_of_ne i q a m rest A _ htarget ht).trans hB)
   rwa [cartanExponents_elementaryGaugeTransforms_of_ne i q a m rest A _ hsource hs] at hmove
