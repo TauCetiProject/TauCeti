@@ -20,13 +20,12 @@ given by the extracted R-symbols.
 The compatibility with the braidings needs only the defining property of the R-matrices: it holds
 for pre-R-symbols `Q` of any F-symbols `P`, if the R-matrices of `Q` express the fusion basis
 `φ^{ab→c}` in the braided one, `φ^{ab→c}_i = ∑ j, R^{ab}_c[i,j] • (β ≫ φ^{ba→c}_j)`. On a pair of
-summands both sides are then the same combination of fusion vectors.
+summands both sides are then the same combination of fusion vectors. Neither the hexagons of `Q` nor
+additivity of the tensor product of `C` is used.
 
 ## Main definitions
 
 * `TauCeti.FSymbols.Reconstruction.extractedBraided`: the reconstruction functor is braided.
-* `TauCeti.FSymbols.Reconstruction.extractedEquivalenceBraided`: the same for the functor of the
-  reconstruction equivalence.
 
 ## Main results
 
@@ -81,12 +80,12 @@ theorem incl_comp_functor_map_braiding_inv (X Y : Model P.toPreFSymbols) {a b c 
   · simp [Q.braiding_inv_entry_of_grade_ne _ _ _ _ _ _ _ _ (Or.inr hb.symm)]
   · simp [Q.braiding_inv_entry_of_grade_ne _ _ _ _ _ _ _ _ (Or.inl ha.symm)]
 
-variable [MonoidalCategory C] [BraidedCategory C] [MonoidalPreadditive C] (φ : FusionBasis R S N)
+variable [MonoidalCategory C] [BraidedCategory C] (φ : FusionBasis R S N)
 
 /-- **The tensorator is compatible with the braidings.** If the R-matrices of `Q` express each
 fusion basis `φ^{ab→c}` in the braided one `(β_ (S a) (S b)).hom ≫ φ^{ba→c}`, then the tensorator of
 the reconstruction functor carries the isomorphism of the model given by `Q` to the braiding of
-`C`. No hexagon is assumed for `Q`. -/
+`C`. No hexagon is assumed for `Q`, and the tensor product of `C` need not be additive. -/
 theorem tensorator_comp_functor_map_braiding
     (h : ∀ a b c i, φ.basis a b c i =
       ∑ j, Q.R a b c i j • ((β_ (S a) (S b)).hom ≫ φ.basis b a c j))
@@ -96,14 +95,24 @@ theorem tensorator_comp_functor_map_braiding
   -- Compare the inverses, whose entries are the R-matrices.
   refine (Iso.eq_comp_inv ((functor _ S).mapIso (Q.braiding X Y))).mp ?_
   rw [Category.assoc, Functor.mapIso_inv]
-  apply tensor_hom_ext
-  intro a b x y
-  rw [BraidedCategory.braiding_naturality_assoc, incl_tensorHom_incl_comp_tensorator,
-    incl_tensorHom_incl_comp_tensorator_assoc, Preadditive.sum_comp, Preadditive.comp_sum]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  simp only [h a b c, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
-    incl_comp_functor_map_braiding_inv, Linear.comp_smul, Linear.smul_comp]
-  exact Finset.sum_comm
+  -- On each pair of summands, braid the projections and expand `φ^{ab→c}` in the braided basis.
+  have key (a b : ι) (x : X.basis a) (y : Y.basis b) :
+      ∑ c, ∑ i : Fin (N.N a b c), (proj _ S X a x ⊗ₘ proj _ S Y b y) ≫ φ.basis a b c i ≫
+          incl _ S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩ =
+        ∑ c, ∑ j : Fin (N.N b a c), (β_ ((functor _ S).obj X) ((functor _ S).obj Y)).hom ≫
+          (proj _ S Y b y ⊗ₘ proj _ S X a x) ≫ φ.basis b a c j ≫
+            incl _ S (Model.tensorObj Y X) c ⟨b, a, y, x, j⟩ ≫
+              (functor _ S).map (Q.braiding X Y).inv := by
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    simp only [h a b c, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
+      incl_comp_functor_map_braiding_inv, Linear.comp_smul, Linear.smul_comp,
+      BraidedCategory.braiding_naturality_assoc]
+    exact Finset.sum_comm
+  simp only [tensorator_eq_sum, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc, key]
+  -- Exchange the sums over the basis vectors of `X` with those over the basis vectors of `Y`.
+  exact (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans <| Finset.sum_comm.trans <|
+    Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans
+      Finset.sum_comm
 
 end PreRSymbols
 
@@ -113,7 +122,11 @@ variable [MonoidalCategory C] [BraidedCategory C] [MonoidalPreadditive C] [Monoi
 /-- **Braided reconstruction.** The reconstruction functor from the model of the extracted
 F-symbols, braided by the extracted R-symbols, is braided. Its monoidal structure is
 `TauCeti.FSymbols.Reconstruction.extractedMonoidal`. This is not an instance, because the braiding
-of the model depends on the R-symbols. -/
+of the model depends on the R-symbols.
+
+The functor of `TauCeti.FSymbols.Reconstruction.equivalence` unfolds to the reconstruction functor
+(`TauCeti.FSymbols.Reconstruction.equivalence_functor`), so this is also a braided structure on the
+functor of the reconstruction equivalence. -/
 @[instance_reducible]
 def extractedBraided :
     letI := (φ.rSymbols hS).braidedCategory
@@ -132,24 +145,6 @@ monoidal reconstruction. -/
 theorem extractedBraided_toMonoidal :
     letI := (φ.rSymbols hS).braidedCategory
     (extractedBraided S φ hS).toMonoidal = extractedMonoidal S φ hS :=
-  (rfl)
-
-/-- The functor of the reconstruction equivalence between the model of the extracted F-symbols,
-braided by the extracted R-symbols, and `C` is braided. The functor of the equivalence unfolds to
-the reconstruction functor, as in `TauCeti.FSymbols.Reconstruction.extractedEquivalenceMonoidal`.
--/
-@[instance_reducible]
-def extractedEquivalenceBraided :
-    letI := (φ.rSymbols hS).braidedCategory
-    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Braided :=
-  extractedBraided S φ hS
-
-/-- The monoidal structure of `TauCeti.FSymbols.Reconstruction.extractedEquivalenceBraided` is the
-one of the monoidal reconstruction equivalence. -/
-@[simp]
-theorem extractedEquivalenceBraided_toMonoidal :
-    letI := (φ.rSymbols hS).braidedCategory
-    (extractedEquivalenceBraided S φ hS).toMonoidal = extractedEquivalenceMonoidal S φ hS :=
   (rfl)
 
 end TauCeti.FSymbols.Reconstruction
