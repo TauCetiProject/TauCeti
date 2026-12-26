@@ -87,7 +87,7 @@ theorem rankOne_invDiscriminant_cuspMass :
   have hinv : (fun z : ℍ ↦ ModularForm.discriminant z ^ (-1 : ℤ)) =
       (ModularForm.discriminant⁻¹ : ℍ → ℂ) := by
     funext z
-    rw [zpow_neg_one, Pi.inv_apply]
+    rw [_root_.zpow_neg_one, Pi.inv_apply]
   rw [← hinv, ModularForm.meromorphicOrderAt_cuspFunction_discriminant_zpow (-1)]
   norm_num
 
