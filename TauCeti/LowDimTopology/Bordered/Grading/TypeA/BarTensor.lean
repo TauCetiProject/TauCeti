@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Ungraded.GradedTensor
 public import TauCeti.Algebra.Homology.SquareZero.HomologyImage
 public import TauCeti.LowDimTopology.Bordered.Grading.BalancedTensor
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.BarResolution
