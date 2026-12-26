@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
@@ -28,6 +29,8 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   algebra-valued points is group-theoretic conjugation.
 * `TauCeti.HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp`: an intertwining equation for
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self`: a central
+  algebra-valued point is unchanged by conjugation.
 * `TauCeti.HopfAlgebra.pointConjugationFiniteTypeIso`: the same automorphism as an isomorphism
   in the category of finite-type commutative Hopf algebras.
 
@@ -216,6 +219,17 @@ theorem mapDomain_pointConjugationBialgEquiv_self (g x : WithConv (H →ₐ[R] R
     BialgHom.mapDomain (pointConjugationBialgEquiv g).toBialgHom x = g * x * g⁻¹ := by
   rw [BialgHom.mapDomain_apply]
   exact comp_pointConjugationAlgHom_self g x
+
+/-- **A central point is unchanged by conjugation** by a rational point `g`. Here `π` is a central
+point with values in any commutative algebra, for instance the coordinate map of a central
+homomorphism to `Spec H`. -/
+theorem IsCentralPoint.comp_pointConjugationAlgHom_eq_self {R : Type u} [CommRing R] {H : Type v}
+    [CommRing H] [_root_.HopfAlgebra R H] {A : Type w} [CommRing A] [Algebra R A] {π : H →ₐ[R] A}
+    (hπ : IsCentralPoint (WithConv.toConv π)) (g : WithConv (H →ₐ[R] R)) :
+    π.comp (pointConjugationAlgHom g) = π := by
+  apply WithConv.toConv_injective
+  rw [← WithConv.ofConv_toConv π, comp_pointConjugationAlgHom, ← (hπ.commute _).eq,
+    mul_inv_cancel_right, WithConv.ofConv_toConv]
 
 section FiniteType
 

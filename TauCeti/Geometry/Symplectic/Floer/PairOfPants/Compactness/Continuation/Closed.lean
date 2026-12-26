@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation
@@ -29,7 +29,7 @@ The neck positions are given by a `C³` map `L : P → (Puncture → ℝ)` on a 
 normed space `P` of parameters, such as a path `P = ℝ` or the whole space of neck positions
 `P = Puncture → ℝ`. The compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 applies once its hypotheses are checked for the family.
 
 * **The data in the charts of `M`.** The perturbations are smooth jointly in the neck positions,
@@ -70,7 +70,7 @@ applies once its hypotheses are checked for the family.
 
 The almost complex structures `J_p(z, x)` of the general theorem are any family tamed by `ω` on `S`
 which, read in the charts of `M`, is `C²` jointly in `(p, z, y)` near the parameter and domain
-windows. As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured
+windows. As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured
 through an injective differentiable map `e : M → F` into a normed space, such as the Whitney
 embedding of a closed manifold, with the structures uniformly tame with respect to `e` and the
 pushforwards through `e` of the Hamiltonian vector fields bounded.

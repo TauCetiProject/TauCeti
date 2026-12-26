@@ -30,7 +30,9 @@ star projections `Pᵢ` this gives Bessel's inequality `∑ᵢ ‖Pᵢ x‖² �
 series `∑ᵢ Pᵢ x` converges unconditionally for an arbitrary index type
 (`ContinuousLinearMap.summable_apply_of_isStarProjection`). The combination acts as
 multiplication by `cᵢ` on the range of each `Pᵢ` and vanishes on the orthogonal complement of
-their sum; with unimodular coefficients it is a partial isometry.
+their sum; with unimodular coefficients it is a partial isometry. The rank-one projections onto
+the vectors of an orthonormal family are pairwise star-orthogonal
+(`Orthonormal.pairwise_isStarOrtho_rankOne`).
 
 For pairwise orthogonal projections `Pᵢ` on `H` and `Qⱼ` on `K`, compressing an operator
 `X : K → H` to `(∑_{k ∈ s} Pₖ) X (∑_{l ∈ t} Qₗ)` before taking its blocks `Pᵢ · Qⱼ` over larger
@@ -200,3 +202,14 @@ theorem sum_sum_smul_comp_sum_comp_comp_sum_comp {K : Type*} [NormedAddCommGroup
 end StarProjection
 
 end ContinuousLinearMap
+
+/-- The rank-one projections onto the vectors of an orthonormal family are pairwise
+star-orthogonal. -/
+theorem Orthonormal.pairwise_isStarOrtho_rankOne {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] {e : ι → E}
+    (he : Orthonormal 𝕜 e) :
+    Pairwise ((· ⋆⟂ ·) on fun i ↦ InnerProductSpace.rankOne 𝕜 (e i) (e i)) := by
+  intro i j hij
+  refine (InnerProductSpace.isStarProjection_rankOne_self
+    (he.1 i)).isSelfAdjoint.isStarOrtho_iff.2 ⟨?_, ?_⟩ <;>
+    ext x <;> simp [he.2 hij, he.2 hij.symm]

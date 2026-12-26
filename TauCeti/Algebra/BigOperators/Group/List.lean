@@ -14,6 +14,7 @@ import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.Data.List.TakeDrop
 import TauCeti.Data.List.Zip
 
@@ -70,6 +71,8 @@ entry on the right by `e` multiplies the ordered product on the right by `e`. A 
 entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
 element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
 and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
+A sequence with `s (n + 1) = s n * f n` is, after time `n`, its value at `n` times the ordered
+product of the later terms of `f`.
 
 If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
@@ -116,6 +119,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   quotients (differences) along consecutive pairs telescope between the list's endpoints.
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
+* `List.eq_mul_prod_ofFn_of_succ`, `List.eq_add_sum_ofFn_of_succ`: a sequence with
+  `s (n + 1) = s n * f n` satisfies `s (n + d) = s n (fₙ ⋯ fₙ₊d₋₁)`.
 * `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
   blocks is the ordered product of the tuple.
 * `List.prod_ofFn_contractNth`: contracting two adjacent entries of a tuple by multiplication does
@@ -455,6 +460,17 @@ theorem prod_ofFn_mul_prod_ofFn {n k : ℕ} (hk : k ≤ n) (b : Fin n → M) :
         (ofFn fun l : Fin (n - k) => b ⟨k + l, by omega⟩).prod = (ofFn b).prod := by
   rw [← prod_take_mul_prod_drop (ofFn b) k]
   congr 2 <;> apply ext_getElem <;> simp [hk]
+
+/-- **Solving the recurrence `s (n + 1) = s n * f n`.** After time `n` the sequence is its value
+at `n` times the ordered product of the next `d` terms: `s (n + d) = s n (fₙ ⋯ fₙ₊d₋₁)`. -/
+@[to_additive /-- **Solving the recurrence `s (n + 1) = s n + f n`.** After time `n` the sequence
+is its value at `n` plus the ordered sum of the next `d` terms. -/]
+theorem eq_mul_prod_ofFn_of_succ {s f : ℕ → M} (h : ∀ n, s (n + 1) = s n * f n) (n d : ℕ) :
+    s (n + d) = s n * (ofFn fun i : Fin d ↦ f (n + i)).prod := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [← add_assoc, h, ih, prod_ofFn_val_succ fun i ↦ f (n + i), mul_assoc]
 
 /-- The ordered product of the entries `bᵢ, …, bⱼ₋₁` of a tuple is the product of the window
 `((ofFn b).drop i).take (j - i)` of its list. -/

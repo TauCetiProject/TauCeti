@@ -44,6 +44,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 
 * `TauCeti.QuantizedEnvelopingAlgebra`: the quantized enveloping algebra, on the generator
   alphabet `TauCeti.QuantizedEnvelopingAlgebra.Generator`.
+* `TauCeti.IsGenericQuantumParameter.pow_symmetrizer_sq_ne_one`: `qᵢ² ≠ 1` for generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e`, `f`, `k`, `simpleK`, `simpleKInv`, `normalizedE`,
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
@@ -88,6 +89,12 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- For generic `q`, no `qᵢ²` is `1`. -/
+theorem IsGenericQuantumParameter.pow_symmetrizer_sq_ne_one {ι X Y K : Type*} [AddCommGroup X]
+    [AddCommGroup Y] [Field K] {D : CartanDatum ι X Y} {q : K} (hq : IsGenericQuantumParameter q)
+    (i : ι) : (q ^ D.symmetrizer i) ^ 2 ≠ 1 :=
+  (hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos
 
 /-- The quantized enveloping algebra `U_q(D)` of a symmetrizable Cartan datum
 `D : CartanDatum ι X Y` at the parameter `q : K`: the quotient of the free algebra on the `Eᵢ`,

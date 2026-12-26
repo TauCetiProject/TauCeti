@@ -1075,11 +1075,11 @@ theorem hasWeakFDerivOn_testFunction (φ : 𝓓(Ω, ℝ)) :
     HasWeakFDerivOn μ Ω (φ : E → ℝ) fun x => innerSL ℝ (∇ (φ : E → ℝ) x) :=
   hasWeakFDerivOn_gradient_of_contDiffOn (φ.contDiff.of_le (by simp)).contDiffOn
 
-omit [BorelSpace E] [μ.IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The gradient of a test function vanishes off its support, so pairing a field `g` with it
 over any set `s` containing that support is the same as over the whole space. -/
 theorem _root_.TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
-    (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
+    [CompleteSpace E] (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
     ∫ x in s, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = ∫ x, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [gradient, fderiv_of_notMem_tsupport ℝ fun h => hx (hs h)]

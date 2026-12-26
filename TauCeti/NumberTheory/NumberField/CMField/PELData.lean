@@ -423,6 +423,43 @@ data is alternating. -/
 theorem algebraMap_xi_mem_skewAdjoint : algebraMap E 𝔸ᶠ[E] D.xi ∈ skewAdjoint 𝔸ᶠ[E] := by
   rw [skewAdjoint.mem_iff, ← algebraMap_star_comm, D.star_xi, map_neg]
 
+open GlobalNumberFields in
+/-- `ψ_f (ξ wᴴ v) = 1` for integral vectors `w` and `v`. -/
+theorem finiteAdeleAddChar_xi_mul_dotProduct_eq_one {w v : n → 𝔸ᶠ[E]}
+    (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
+    finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ v)) = 1 := by
+  refine (D.mem_dualTorsion_iff v).1 ?_ w hw
+  convert D.dualTorsion.zero_mem
+  ext k
+  exact (Submodule.Quotient.mk_eq_zero _).2 (hv k)
+
+open GlobalNumberFields in
+/-- **Changing representatives in the pairing.** For an integral `u`, vectors `y`, `z` with
+`m • y` and `m • z` integral, and integral `p`, `q`, the value `ψ_f (u m ξ zᴴ y)` does not change
+when `y` and `z` are replaced by `y + p` and `z + q`. -/
+theorem finiteAdeleAddChar_mul_xi_dotProduct_add {u : 𝔸ᶠ[E]} (hu : u ∈ integralAdeles (𝓞 E) E)
+    (m : ℕ) {y z p q : n → 𝔸ᶠ[E]} (hy : ∀ k, m • y k ∈ integralAdeles (𝓞 E) E)
+    (hz : ∀ k, m • z k ∈ integralAdeles (𝓞 E) E) (hp : ∀ k, p k ∈ integralAdeles (𝓞 E) E)
+    (hq : ∀ k, q k ∈ integralAdeles (𝓞 E) E) :
+    finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p))))) =
+      finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y)))) := by
+  have key : u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p)))) =
+      u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y))) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star (m • z) ⬝ᵥ u • p) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ u • (m • y)) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ (m • u) • p) := by
+    simp only [star_add, star_nsmul, add_dotProduct, dotProduct_add, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul]
+    simp only [nsmul_eq_mul]
+    ring
+  have hint {u' : 𝔸ᶠ[E]} (hu' : u' ∈ integralAdeles (𝓞 E) E) {w v : n → 𝔸ᶠ[E]}
+      (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
+      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ u' • v)) = 1 :=
+    D.finiteAdeleAddChar_xi_mul_dotProduct_eq_one hw fun k ↦ mul_mem hu' (hv k)
+  rw [key]
+  simp only [AddChar.map_add_eq_mul, hint hu (w := m • z) hz hp, hint hu (v := m • y) hq hy,
+    hint (nsmul_mem hu m) hq hp, mul_one]
+
 /-! ### Good ideals -/
 
 /-- PEL data `D` are **good** at an ideal `w` of `𝓞_E` if neither `r` nor `#T` lies in `w`, and

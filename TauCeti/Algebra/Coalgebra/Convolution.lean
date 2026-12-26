@@ -763,6 +763,15 @@ variable {R C D E A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
   [CoalgebraStruct R C] [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
   [Semiring A] [Algebra R A]
 
+/-- Pulling an exterior product back along two maps followed by comultiplication gives
+convolution of the two pullbacks. -/
+theorem mulTensor_comp_map_comp_comul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (x : WithConv (D →ₗ[R] A)) (y : WithConv (E →ₗ[R] A)) :
+    (mulTensor x y).ofConv ∘ₗ (TensorProduct.map f g ∘ₗ Coalgebra.comul) =
+      (toConv (x.ofConv ∘ₗ f) * toConv (y.ofConv ∘ₗ g)).ofConv := by
+  simp only [mulTensor, LinearMap.convMul_def, ofConv_toConv, TensorProduct.map_comp,
+    LinearMap.comp_assoc]
+
 /-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
 `g : C →ₗ[R] E` be linear maps out of a module with a comultiplication, and `x : D →ₗ[R] A` and
 `y : E →ₗ[R] A` linear maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is
@@ -776,13 +785,8 @@ theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C
     (x : D →ₗ[R] A) (y : E →ₗ[R] A)
     (h : Function.Injective (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A))) :
     Function.Injective (TensorProduct.map f g ∘ₗ Coalgebra.comul (R := R) (A := C)) := by
-  have hcomp : (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A)).ofConv =
-      (LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ∘ₗ
-        (TensorProduct.map f g ∘ₗ Coalgebra.comul) := by
-    rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
-      TensorProduct.map_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
-  refine Function.Injective.of_comp (f := LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ?_
-  rw [← LinearMap.coe_comp, ← hcomp]
+  refine Function.Injective.of_comp (f := (mulTensor (toConv x) (toConv y)).ofConv) ?_
+  rw [← LinearMap.coe_comp, mulTensor_comp_map_comp_comul f g (toConv x) (toConv y)]
   exact h
 
 end LinearMap
