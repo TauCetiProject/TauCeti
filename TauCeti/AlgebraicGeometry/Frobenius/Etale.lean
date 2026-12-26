@@ -33,9 +33,9 @@ universally injective surjective morphism is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_iterateFrobenius_of_etale` and
   `AlgebraicGeometry.Scheme.Hom.isPullback_frobenius_of_etale`: for `π` étale, the square of
   (iterated) absolute Frobenii over `π` is cartesian.
-* `AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`: for `π` étale, the square
-  over `π` formed by a factor of the `n`-fold Frobenius of `X` and a factor of that of `S` is
-  cartesian.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`: for `π` étale, an
+  endomorphism `F` of `X` over a factor `φ` of the `n`-fold Frobenius of `S` forms a cartesian
+  square with `φ` if its composites in both orders with some `G` are the `n`-fold Frobenius of `X`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius_of_etale`: for an étale morphism
   `g : X ⟶ Y` over `S`, the relative Frobenius of `X` is the base change of that of `Y` along
   `g^{(p)} : X^{(p)} ⟶ Y^{(p)}`. This reduces properties of the relative Frobenius of a scheme

@@ -82,7 +82,8 @@ theorem complementAct_act : T.complementAct hψφ ≫ T.act = T.cover.obj.left.i
 theorem complementAct_hom : T.complementAct hψφ ≫ T.cover.obj.hom = T.cover.obj.hom ≫ ψ :=
   T.isPullback.lift_snd _ _ _
 
-/-- The characterization of `complementAct`. -/
+/-- An endomorphism `G` of the scheme underlying `T` is `complementAct` if and only if it lies over
+`ψ` and its composite `G ≫ T.act` is the `n`-fold Frobenius of `T`. -/
 theorem eq_complementAct_iff {G : T.cover.obj.left ⟶ T.cover.obj.left} :
     G = T.complementAct hψφ ↔ G ≫ T.act = T.cover.obj.left.iterateFrobenius p
       (Scheme.natCast_eq_zero_of_hom T.cover.obj.hom hS) n ∧
@@ -97,7 +98,9 @@ theorem isPullback_complementAct :
   rw [complementAct_act, hψφ]
   exact Scheme.Hom.isPullback_iterateFrobenius_of_etale _ p hS n
 
-/-- If `φ ≫ ψ` is also the `n`-fold Frobenius, the endomorphisms over `φ` and `ψ` commute. -/
+/-- If `φ ≫ ψ` is also the `n`-fold Frobenius, the composite of the endomorphisms of `T` over `φ`
+and over `ψ` is the `n`-fold Frobenius of `T`. By `complementAct_act`, the two endomorphisms then
+commute. -/
 @[reassoc]
 theorem act_complementAct (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) :
     T.act ≫ T.complementAct hψφ = T.cover.obj.left.iterateFrobenius p
@@ -107,7 +110,7 @@ theorem act_complementAct (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) :
   · rw [Category.assoc, complementAct_hom, act_hom_assoc, hφψ, Scheme.iterateFrobenius_naturality]
 
 /-- Morphisms of schemes equivariant for `φ` commute with the endomorphisms over `ψ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem complementAct_comp_hom_left {T T' : Equivariant φ} (α : T ⟶ T') :
     T.complementAct hψφ ≫ α.hom.hom.left = α.hom.hom.left ≫ T'.complementAct hψφ := by
   have hα : α.hom.hom.left ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
@@ -144,26 +147,50 @@ theorem complementAct_complementFunctor_obj (T : Equivariant φ) :
 
 /-- Passing to the endomorphism over `ψ` and back is the identity functor, through the identity on
 underlying schemes. -/
--- Exposed, since the two sides of the generated equations have the same type only by unfolding
--- `complementFunctor`.
-@[expose, simps! hom_app_hom inv_app_hom]
 noncomputable def complementFunctorCompIso :
     complementFunctor hψφ ⋙ complementFunctor hφψ ≅ 𝟭 (Equivariant φ) :=
   NatIso.ofComponents
     (fun T ↦ isoMk (Iso.refl T.cover) ((Category.comp_id _).trans <|
       (complementAct_complementFunctor_obj hφψ hψφ T).trans (Category.id_comp _).symm))
-    fun α ↦ hom_ext ((Category.comp_id α.hom).trans (Category.id_comp α.hom).symm)
+    fun α ↦ hom_ext <| by
+      simp only [comp_hom, Functor.comp_map, complementFunctor_map_hom, Functor.id_map]
+      -- `T` and its image under the composite functor have the same underlying scheme only by
+      -- unfolding `complementFunctor`, so `isoMk_hom_hom` is not found by rewriting.
+      have key (T : Equivariant φ) (h) :
+          (isoMk (T := (complementFunctor hψφ ⋙ complementFunctor hφψ).obj T)
+            (T' := (𝟭 _).obj T) (Iso.refl T.cover) h).hom.hom = 𝟙 T.cover := isoMk_hom_hom _ _
+      exact (congrArg (α.hom ≫ ·) (key _ _)).trans <| (Category.comp_id α.hom).trans <|
+        (Category.id_comp α.hom).symm.trans (congrArg (· ≫ α.hom) (key _ _).symm)
+
+/-- The components of `complementFunctorCompIso` are the identity on underlying schemes. -/
+@[simp]
+theorem complementFunctorCompIso_hom_app_hom (T : Equivariant φ) :
+    ((complementFunctorCompIso hφψ hψφ).hom.app T).hom = 𝟙 T.cover :=
+  isoMk_hom_hom ..
+
+/-- The components of the inverse of `complementFunctorCompIso` are the identity on underlying
+schemes. -/
+@[simp]
+theorem complementFunctorCompIso_inv_app_hom (T : Equivariant φ) :
+    ((complementFunctorCompIso hφψ hψφ).inv.app T).hom = 𝟙 T.cover :=
+  isoMk_inv_hom ..
 
 /-- **The two halves of the Frobenius carry the same covers.** If `φ` and `ψ` are endomorphisms of
 `S` whose composites are an iterated Frobenius, the finite étale `S`-schemes equivariant for `φ` are
 equivalent to those equivariant for `ψ`, with the same underlying schemes. -/
+-- Exposed, since the two sides of `complementEquivalence_unitIso` have the same type only by
+-- unfolding `complementEquivalence`.
 @[expose, simps]
 noncomputable def complementEquivalence : Equivariant φ ≌ Equivariant ψ where
   functor := complementFunctor hψφ
   inverse := complementFunctor hφψ
   unitIso := (complementFunctorCompIso hφψ hψφ).symm
   counitIso := complementFunctorCompIso hψφ hφψ
-  functor_unitIso_comp T := hom_ext (Category.comp_id (𝟙 T.cover))
+  functor_unitIso_comp T := hom_ext <| by
+    simp only [comp_hom, id_hom, complementFunctor_map_hom, Iso.symm_hom,
+      complementFunctorCompIso_inv_app_hom, complementFunctorCompIso_hom_app_hom]
+    -- `T` and its image under `complementFunctor` have the same underlying scheme by unfolding.
+    exact Category.comp_id (𝟙 T.cover)
 
 end Equivariant
 

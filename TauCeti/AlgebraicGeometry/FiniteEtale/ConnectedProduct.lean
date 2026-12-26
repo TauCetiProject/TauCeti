@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
@@ -37,9 +35,10 @@ reflects isomorphisms, for the category of equivariant covers.
 * `TauCeti.FiniteEtaleScheme.full_pullbackEquivariant_partialFrobenius` and
   `TauCeti.FiniteEtaleScheme.faithful_pullbackEquivariant_partialFrobenius`: base change from `X` to
   equivariant covers of `X ×_k Y` is fully faithful for connected `Y`.
-* `TauCeti.FiniteEtaleScheme.Equivariant.finrank_hom_eq`: an equivariant cover has constant rank.
-* `TauCeti.FiniteEtaleScheme.Equivariant.isIso_of_isIso_pullback_map`: isomorphisms of equivariant
-  covers are detected at one point.
+* `TauCeti.FiniteEtaleScheme.Equivariant.finrank_hom_eq_partialFrobenius`: for connected `X` and
+  `Y`, an equivariant cover has constant rank.
+* `TauCeti.FiniteEtaleScheme.Equivariant.isIso_of_isIso_pullback_map_partialFrobenius`: for
+  connected `X` and `Y`, isomorphisms of equivariant covers are detected at one point.
 
 ## References
 
@@ -93,18 +92,10 @@ variable [PreconnectedSpace X] [PreconnectedSpace Y]
 /-- **Equivariant covers have constant rank.** If `X` and `Y` are connected, the rank of a finite
 étale cover of `X ×_k Y` equivariant for the partial Frobenius is the same at all points, although
 `X ×_k Y` need not be connected. -/
-theorem finrank_hom_eq (x y : P) : T.cover.obj.hom.finrank x = T.cover.obj.hom.finrank y := by
-  have hW : IsClopen {z | T.cover.obj.hom.finrank z = T.cover.obj.hom.finrank y} :=
-    T.cover.obj.hom.isLocallyConstant_finrank.isClopen_fiber _
-  have hφ : Scheme.partialFrobenius h ha ⁻¹'
-      {z | T.cover.obj.hom.finrank z = T.cover.obj.hom.finrank y} =
-      {z | T.cover.obj.hom.finrank z = T.cover.obj.hom.finrank y} := by
-    ext z
-    rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-      ← Scheme.Hom.finrank_of_isPullback _ _ _ _ T.isPullback]
-  obtain h₀ | h₁ := Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha hW hφ
-  · exact absurd (h₀.le (Set.mem_ofPred.mpr rfl)) (Set.notMem_empty y)
-  · exact h₁.ge (Set.mem_univ x)
+theorem finrank_hom_eq_partialFrobenius (x y : P) :
+    T.cover.obj.hom.finrank x = T.cover.obj.hom.finrank y :=
+  T.finrank_hom_eq (fun _ ↦ Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha)
+    x y
 
 variable {T} {T' : Equivariant (Scheme.partialFrobenius h ha)}
 
@@ -112,47 +103,10 @@ variable {T} {T' : Equivariant (Scheme.partialFrobenius h ha)}
 A morphism of finite étale covers of `X ×_k Y` equivariant for the partial Frobenius is an
 isomorphism if its base change to some nonempty scheme `W ⟶ X ×_k Y`, for instance a geometric
 point, is. -/
-theorem isIso_of_isIso_pullback_map (α : T ⟶ T') {W : Scheme.{u}} [Nonempty W] (x : W ⟶ P)
-    [IsIso ((pullback x).map α.hom)] : IsIso α := by
-  let d := α.hom.hom.left
-  have hd : IsPullback T.act d d T'.act := by
-    refine .of_bot ?_ α.comm T'.isPullback
-    have hw : d ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
-    rw [hw]
-    exact T.isPullback
-  -- The set `C` of points of `P` over which `d` is not an isomorphism is open, closed and stable.
-  let C : Set P := T'.cover.obj.hom '' {t | d.finrank t ≠ 1}
-  have hC : IsClopen C := by
-    have hE : IsClopen {t | d.finrank t ≠ 1} :=
-      (d.isLocallyConstant_finrank.isClopen_fiber 1).compl
-    exact ⟨T'.cover.obj.hom.isClosedMap _ hE.1, T'.cover.obj.hom.isOpenMap _ hE.2⟩
-  have hφ : Scheme.partialFrobenius h ha ⁻¹' C = C := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, htz⟩
-      obtain ⟨t', rfl, rfl⟩ := Scheme.exists_preimage_of_isPullback T'.isPullback t z htz
-      exact ⟨t', by rwa [Set.mem_ofPred_eq, Scheme.Hom.finrank_of_isPullback _ _ _ _ hd], rfl⟩
-    · rintro ⟨t, ht, rfl⟩
-      refine ⟨T'.act t, ?_, ?_⟩
-      · rwa [Set.mem_ofPred_eq, ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
-      · rw [← Scheme.Hom.comp_apply, T'.act_hom, Scheme.Hom.comp_apply]
-  -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
-  obtain h₀ | h₁ := Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha hC hφ
-  · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
-      h₀.le ⟨t, ht, rfl⟩
-    have : IsIso ((forget _).map α) :=
-      (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty P).ι ⋙ Over.forget P)).mp this
-    exact isIso_of_reflects_iso α (forget _)
-  · obtain ⟨w⟩ := ‹Nonempty W›
-    obtain ⟨t, ht, htw⟩ := h₁.ge (Set.mem_univ (x w))
-    obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w htw
-    let β := (pullback x).map α.hom
-    have hβ : IsIso β.hom.left := inferInstanceAs
-      (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
-    have hd' : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) d :=
-      Over.isPullback_pullback_map_left x α.hom.hom
-    exact absurd ((Scheme.Hom.finrank_of_isPullback _ _ _ _ hd'.flip r).symm.trans
-      (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)) ht
+theorem isIso_of_isIso_pullback_map_partialFrobenius (α : T ⟶ T') {W : Scheme.{u}} [Nonempty W]
+    (x : W ⟶ P) [IsIso ((pullback x).map α.hom)] : IsIso α :=
+  isIso_of_isIso_pullback_map
+    (fun _ ↦ Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha) α x
 
 end Equivariant
 

@@ -40,9 +40,10 @@ morphisms are equal if they agree on a scheme surjecting onto `X`. Applied to th
   morphisms descend to `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq`: morphisms between
   base changes from `X` to `P` which commute with the partial Frobenius descend to `X`.
-* `AlgebraicGeometry.Scheme.existsUnique_prod_of_partialFrobenius_comp_eq`: a morphism from
-  `X ×_k Y` to a product of two covers which commutes with the partial Frobenius maps is a product
-  of morphisms.
+* `AlgebraicGeometry.Scheme.existsUnique_prod_of_partialFrobenius_comp_eq`: for connected `X` and
+  `Y`, a morphism from `X ×_k Y` to a product `Z ×_k Z'`, over a product of morphisms `X ⟶ B` and
+  `Y ⟶ B'` with `Z ⟶ B` and `Z' ⟶ B'` unramified, is a product of morphisms if it commutes with the
+  partial Frobenius maps.
 
 ## References
 
@@ -71,21 +72,9 @@ theorem ext_of_partialFrobenius_comp_eq_of_preconnectedSpace [PreconnectedSpace 
     [PreconnectedSpace Y] (s : Z ⟶ B) [IsSeparated s] [FormallyUnramified s]
     [LocallyOfFiniteType s] {u v : P ⟶ Z} (huv : u ≫ s = v ≫ s) (hu : partialFrobenius h ha ≫ u = u)
     (hv : partialFrobenius h ha ≫ v = v) {W : Scheme.{u}} [Nonempty W] (q : W ⟶ P)
-    (hq : q ≫ u = q ≫ v) : u = v := by
-  -- The two morphisms agree on an open and closed subset stable under the partial Frobenius.
-  obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s huv
-  have hmem (x : P) {T : Scheme.{u}} (t : T ⟶ P) (ht : Set.range t = {x}) :
-      x ∈ E ↔ t ≫ u = t ≫ v := by rw [hEq, ht, Set.singleton_subset_iff]
-  have hφ : partialFrobenius h ha ⁻¹' E = E := by
-    ext x
-    let t := P.fromSpecResidueField x
-    rw [Set.mem_preimage, hmem _ (t ≫ partialFrobenius h ha), hmem x t (by simp [t]),
-      Category.assoc, Category.assoc, hu, hv]
-    ext y
-    simp [t, eq_comm]
-  obtain rfl | rfl := eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha hE hφ
-  · exact absurd ((hEq q).mp hq (Set.mem_range_self (Classical.arbitrary W))) (Set.notMem_empty _)
-  · simpa using (hEq (𝟙 P)).mpr (Set.subset_univ _)
+    (hq : q ≫ u = q ≫ v) : u = v :=
+  ext_of_comp_eq_self_of_formallyUnramified
+    (fun _ ↦ eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha) s huv hu hv q hq
 
 variable (s : Z ⟶ B) [FormallyUnramified s] [LocallyOfFiniteType s]
 

@@ -16,7 +16,10 @@ Two morphisms `f, g : X ⟶ Y` over `Z` agree on an open and closed subscheme of
 equalizer (`TauCeti.AlgebraicGeometry.exists_isClopen_forall_comp_eq_iff_range_subset`). If `X` is
 connected, `f` and `g` are therefore equal as soon as they agree on one nonempty test scheme
 `W ⟶ X`, for instance at one residue field point of `X`
-(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`).
+(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). More generally, this
+holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial open and
+closed subset stable under `φ`
+(`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`).
 
 ## References
 
@@ -66,13 +69,36 @@ theorem exists_isClopen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y �
     exact ⟨(equalizer.lift q' hq').left w, by rw [← Scheme.Hom.comp_apply, hl]⟩
   · rw [← IsOpenImmersion.lift_fac e q hq, Category.assoc, Category.assoc, he]
 
+/-- **Rigidity of invariant morphisms.** Let `φ` be an endomorphism of `X` such that the only open
+and closed subsets of `X` stable under `φ` are `∅` and `X`. Two morphisms from `X` to a separated
+unramified scheme which are invariant under `φ` are equal if they agree on some nonempty test
+scheme. -/
+theorem ext_of_comp_eq_self_of_formallyUnramified [Nonempty W] {φ : X ⟶ X}
+    (hφ : ∀ E : Set X, IsClopen E → φ ⁻¹' E = E → E = ∅ ∨ E = Set.univ) {f g : X ⟶ Y} (s : Y ⟶ Z)
+    [IsSeparated s] [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s)
+    (hf : φ ≫ f = f) (hg : φ ≫ g = g) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g := by
+  -- The two morphisms agree on an open and closed subset stable under `φ`.
+  obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s h
+  have hmem (x : X) {T : Scheme.{u}} (t : T ⟶ X) (ht : Set.range t = {x}) :
+      x ∈ E ↔ t ≫ f = t ≫ g := by rw [hEq, ht, Set.singleton_subset_iff]
+  have hstable : φ ⁻¹' E = E := by
+    ext x
+    let t := X.fromSpecResidueField x
+    have ht : Set.range (t ≫ φ) = {φ x} := by
+      rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, X.range_fromSpecResidueField,
+        Set.image_singleton]
+    rw [Set.mem_preimage, hmem _ (t ≫ φ) ht, hmem x t (X.range_fromSpecResidueField x),
+      Category.assoc, Category.assoc, hf, hg]
+  obtain rfl | rfl := hφ E hE hstable
+  · exact absurd ((hEq q).mp hq (Set.mem_range_self (Classical.arbitrary W))) (Set.notMem_empty _)
+  · simpa using (hEq (𝟙 X)).mpr (Set.subset_univ _)
+
 /-- **Morphisms from a connected scheme into a separated unramified scheme are determined on any
 nonempty test scheme.** Neither a reduced source nor a dominant test morphism is needed. -/
 theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [Nonempty W]
     {f g : X ⟶ Y} (s : Y ⟶ Z) [IsSeparated s] [FormallyUnramified s] [LocallyOfFiniteType s]
-    (h : f ≫ s = g ≫ s) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g := by
-  obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s h
-  have hne : E.Nonempty := (Set.range_nonempty q).mono ((hEq q).mp hq)
-  simpa using (hEq (𝟙 X)).mpr (by simp [hE.eq_univ hne])
+    (h : f ≫ s = g ≫ s) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g :=
+  ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
+    (Category.id_comp f) (Category.id_comp g) q hq
 
 end TauCeti.AlgebraicGeometry
