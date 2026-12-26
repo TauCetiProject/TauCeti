@@ -337,12 +337,6 @@ theorem coe_unit_ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
     [NormedAlgebra K A] [NormOneClass A] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1) :
     (((ofAlgebraMap hc hc1 : PseudoUniformizer A).unit : Aˣ) : A) = algebraMap K A c := (rfl)
 
-/-- The unit of `ofAlgebraMap hc hc1` has the norm of `c`. -/
-theorem norm_unit_ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
-    [NormedAlgebra K A] [NormOneClass A] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1) :
-    ‖(((ofAlgebraMap hc hc1 : PseudoUniformizer A).unit : Aˣ) : A)‖ = ‖c‖ := by
-  simp
-
 section SpectralSeminorm
 
 variable {R : Type*} [SeminormedCommRing R] (ϖ : PseudoUniformizer R)
@@ -428,8 +422,8 @@ noncomputable def unitClosedBallQuotientMap (f : R →ₐ[K] S) (hf : ∀ a, ‖
     Subring.unitClosedBall R ⧸ Ideal.span {(ofAlgebraMap (A := R) hc hc1).toUnitClosedBall} →+*
       Subring.unitClosedBall S ⧸ Ideal.span {(ofAlgebraMap (A := S) hc hc1).toUnitClosedBall} :=
   Ideal.quotientMap _ ((f : R →+* S).unitClosedBallMap hf) fun a ha ↦ by
-    rw [mem_span_toUnitClosedBall_iff, norm_unit_ofAlgebraMap] at ha
-    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff, norm_unit_ofAlgebraMap]
+    rw [mem_span_toUnitClosedBall_iff, coe_unit_ofAlgebraMap, norm_algebraMap'] at ha
+    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff, coe_unit_ofAlgebraMap, norm_algebraMap']
     exact (congrArg norm (RingHom.coe_unitClosedBallMap _ _ a)).le.trans ((hf a).trans ha)
 
 /-- The induced map sends the class of `a` to the class of its image. -/

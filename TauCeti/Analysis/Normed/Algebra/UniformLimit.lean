@@ -30,7 +30,9 @@ automatic, and the uniform limit is the limit for continuous homomorphisms.
 The transition maps need not map closed balls to closed balls. They do when they are contractive,
 and this is automatic for power-multiplicative norms over a nontrivially normed field
 (`ContinuousAlgHom.norm_apply_le_of_isPowMul`). The statements about limits of the unit balls modulo
-`ϖ` therefore assume contractive transition maps.
+`ϖ` therefore assume contractive transition maps. All statements about unit balls modulo `ϖ` are for
+commutative algebras with ultrametric norms and a scalar `ϖ` with `ϖ ≠ 0` and `‖ϖ‖ < 1`; those that
+involve the unit ball of the uniform limit also assume that the index type is nonempty.
 
 The statements hold for any relation `≤` on the index type: neither transitivity of the order nor
 functoriality of `φ` is used.
@@ -53,10 +55,11 @@ functoriality of `φ` is used.
 
 * `TauCeti.uniformLimit.instCompleteSpace`, `TauCeti.uniformLimit.isPowMul_norm`: the uniform
   limit is complete with power-multiplicative norm if each `A i` is.
-* `TauCeti.uniformLimit.exists_norm_le_and_proj_eq_iff`: the elements of norm at most `C` are
-  the compatible families whose components have norm at most `C`.
-* `TauCeti.uniformLimit.exists_isPowerBounded_and_proj_eq_iff`: for power-multiplicative norms the
-  power-bounded elements of the uniform limit are the compatible families of power-bounded elements.
+* `TauCeti.uniformLimit.exists_norm_le_and_proj_eq_iff`: for `0 ≤ C`, the elements of norm at
+  most `C` are the compatible families whose components have norm at most `C`.
+* `TauCeti.uniformLimit.exists_isPowerBounded_and_proj_eq_iff`: for power-multiplicative norms over
+  a nontrivially normed field, the power-bounded elements of the uniform limit are the compatible
+  families of power-bounded elements.
 * `TauCeti.uniformLimit.unitClosedBallQuotientMap_injective`: the unit ball of the uniform limit
   modulo `ϖ` embeds into the product of the unit balls modulo `ϖ`.
 * `TauCeti.uniformLimit.unitClosedBallQuotientToLimit_injective`: for contractive transition maps it
@@ -355,8 +358,9 @@ variable [NontriviallyNormedField 𝕜] {A : ι → Type*} [∀ i, NormedRing (A
   [∀ i, NormOneClass (A i)] [∀ i, NormedAlgebra 𝕜 (A i)]
   {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i}
 
-/-- If the norm of each `A i` is power-multiplicative, the power-bounded elements of the uniform
-limit are the compatible families of power-bounded elements. -/
+/-- Over a nontrivially normed field, if the norm of each `A i` is power-multiplicative, the
+power-bounded elements of the uniform limit are the compatible families of power-bounded
+elements. -/
 theorem exists_isPowerBounded_and_proj_eq_iff
     (hA : ∀ i, IsPowMul (norm : A i → ℝ)) {x : ∀ i, A i} :
     (∃ a : uniformLimit φ, Huber.IsPowerBounded a ∧ ∀ i, proj φ i a = x i) ↔
@@ -380,9 +384,9 @@ section UnitClosedBall
 
 variable [NormedField 𝕜]
 
-section Ring
+section Transition
 
-variable {A : ι → Type*} [∀ i, NormedRing (A i)] [∀ i, NormOneClass (A i)]
+variable {A : ι → Type*} [∀ i, SeminormedRing (A i)] [∀ i, NormOneClass (A i)]
   [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
 
 /-- The restriction of a contractive transition map `φ h : A j → A i` to the closed unit balls. -/
@@ -398,7 +402,12 @@ theorem coe_unitClosedBallTransition {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j �
     (unitClosedBallTransition φ hφ h a : A i) = φ h a :=
   RingHom.coe_unitClosedBallMap _ (hφ h) a
 
-variable [Nonempty ι]
+end Transition
+
+section Projection
+
+variable {A : ι → Type*} [∀ i, NormedRing (A i)] [∀ i, NormOneClass (A i)]
+  [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)] [Nonempty ι]
 
 /-- The projection of the closed unit ball of the uniform limit to the closed unit ball of
 `A i`. -/
@@ -420,15 +429,14 @@ theorem unitClosedBallTransition_unitClosedBallProj {φ : ∀ ⦃i j : ι⦄, i 
     unitClosedBallTransition φ hφ h (unitClosedBallProj φ j a) = unitClosedBallProj φ i a :=
   Subtype.ext (by simp)
 
-end Ring
-
-variable {A : ι → Type*} [∀ i, NormedCommRing (A i)] [∀ i, NormOneClass (A i)]
-  [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
-  {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {ϖ : 𝕜} (hϖ : ϖ ≠ 0) (hϖ1 : ‖ϖ‖ < 1)
+end Projection
 
 section Limit
 
-variable (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖)
+variable {A : ι → Type*} [∀ i, SeminormedCommRing (A i)] [∀ i, NormOneClass (A i)]
+  [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
+  {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {ϖ : 𝕜} (hϖ : ϖ ≠ 0) (hϖ1 : ‖ϖ‖ < 1)
+  (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖)
 
 variable (φ) in
 /-- The map of the closed unit balls modulo `ϖ` induced by a contractive transition map. -/
@@ -469,7 +477,9 @@ theorem mem_unitClosedBallQuotientLimit {x : ∀ i, Subring.unitClosedBall (A i)
 
 end Limit
 
-variable [Nonempty ι]
+variable {A : ι → Type*} [∀ i, NormedCommRing (A i)] [∀ i, NormOneClass (A i)]
+  [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
+  {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {ϖ : 𝕜} (hϖ : ϖ ≠ 0) (hϖ1 : ‖ϖ‖ < 1) [Nonempty ι]
 
 /-- An element of the closed unit ball of the uniform limit is divisible by `ϖ` there exactly when
 each component is divisible by `ϖ` in the closed unit ball of `A i`. -/
@@ -479,7 +489,7 @@ theorem mem_span_toUnitClosedBall_iff {a : Subring.unitClosedBall (uniformLimit 
       ∀ i, unitClosedBallProj φ i a ∈
         Ideal.span {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} := by
   simp only [PseudoUniformizer.mem_span_toUnitClosedBall_iff,
-    PseudoUniformizer.norm_unit_ofAlgebraMap, coe_unitClosedBallProj]
+    PseudoUniformizer.coe_unit_ofAlgebraMap, norm_algebraMap', coe_unitClosedBallProj]
   exact norm_le_iff (norm_nonneg ϖ)
 
 variable (φ) in
@@ -550,9 +560,9 @@ into the limit of the closed unit balls of the `A i` modulo `ϖ`. The transition
 when the norms are power-multiplicative and `𝕜` is nontrivially normed, by
 `ContinuousAlgHom.norm_apply_le_of_isPowMul`. -/
 theorem unitClosedBallQuotientToLimit_injective :
-    Function.Injective (unitClosedBallQuotientToLimit φ hϖ hϖ1 hφ) := fun x y hxy ↦
-  unitClosedBallQuotientMap_injective φ hϖ hϖ1 <| by
-    simpa only [coe_unitClosedBallQuotientToLimit] using congrArg Subtype.val hxy
+    Function.Injective (unitClosedBallQuotientToLimit φ hϖ hϖ1 hφ) := by
+  unfold unitClosedBallQuotientToLimit
+  exact RingHom.injective_codRestrict.mpr (unitClosedBallQuotientMap_injective φ hϖ hϖ1)
 
 end UnitClosedBall
 

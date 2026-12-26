@@ -39,6 +39,8 @@ coefficients: `k[P] ≃ k × k(P)`.
 * `TauCeti.PointedMonoidAlgebra.lift`: the universal property.
 * `TauCeti.PointedMonoidAlgebra.map`, `TauCeti.PointedMonoidAlgebra.domCongr`,
   `TauCeti.PointedMonoidAlgebra.mapRingHom`: functoriality in `P` and in `k`.
+* `TauCeti.PointedMonoidAlgebra.mapAlgHom`: functoriality in `k`, for homomorphisms of algebras over
+  a base ring.
 * `TauCeti.PointedMonoidAlgebra.withZeroEquiv`: `k(WithZero M) ≃ k[M]` for a monoid `M`.
 * `TauCeti.PointedMonoidAlgebra.prodEquiv`: `k[P] ≃ k × k(P)`.
 
@@ -412,6 +414,32 @@ theorem mapRingHom_id : mapRingHom P (.id k) = .id (PointedMonoidAlgebra k P) :=
 theorem mapRingHom_comp (g : l →+* m) (f : k →+* l) :
     mapRingHom P (g.comp f) = (mapRingHom P g).comp (mapRingHom P f) :=
   ringHom_ext (by simp) (by simp)
+
+/-- The algebra homomorphism `k(P) → l(P)` induced by a homomorphism `k → l` of algebras over a base
+ring. -/
+def mapAlgHom {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] (f : k →ₐ[R] l) :
+    PointedMonoidAlgebra k P →ₐ[R] PointedMonoidAlgebra l P where
+  __ := mapRingHom P (f : k →+* l)
+  commutes' r := by
+    simp [IsScalarTower.algebraMap_apply R k (PointedMonoidAlgebra k P),
+      IsScalarTower.algebraMap_apply R l (PointedMonoidAlgebra l P)]
+
+@[simp]
+theorem mapAlgHom_apply {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] (f : k →ₐ[R] l)
+    (a : PointedMonoidAlgebra k P) : mapAlgHom P f a = mapRingHom P (f : k →+* l) a :=
+  (rfl)
+
+@[simp]
+theorem mapAlgHom_id (R : Type*) [CommSemiring R] [Algebra R k] :
+    mapAlgHom P (.id R k) = .id R (PointedMonoidAlgebra k P) :=
+  AlgHom.ext fun a ↦ by simp
+
+theorem mapAlgHom_comp {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] [Algebra R m]
+    (g : l →ₐ[R] m) (f : k →ₐ[R] l) :
+    mapAlgHom P (g.comp f) = (mapAlgHom P g).comp (mapAlgHom P f) :=
+  AlgHom.ext fun a ↦ by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, mapRingHom_comp,
+      RingHom.comp_apply]
 
 /-- The functorialities of `k(P)` in `k` and in `P` commute. -/
 theorem mapRingHom_map {Q : Type*} [MonoidWithZero Q] (f : k →+* l) (g : P →*₀ Q)

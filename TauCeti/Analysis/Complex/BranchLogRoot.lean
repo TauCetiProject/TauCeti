@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Module.LocallyConvex
+import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -204,21 +205,9 @@ theorem _root_.IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_c
     (hgc : ContinuousOn g S) (hgd : DifferentiableOn ℂ g (interior S)) (hS₀ : 0 ∉ g '' S) :
     ∃ f : ℂ → ℂ, ContinuousOn f S ∧ DifferentiableOn ℂ f (interior S) ∧
       EqOn (Complex.exp ∘ f) g S := by
-  -- The continuous branch comes from Mathlib's lifting theorem on the space `S` itself.
-  have hsc : IsSimplyConnected (univ : Set S) := by
-    rwa [← Topology.IsEmbedding.subtypeVal.isSimplyConnected_image, image_univ,
-      Subtype.range_coe]
-  obtain ⟨L, hLc, hLeq⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
-    (g := g ∘ Subtype.val) (hgc.comp_continuous continuous_subtypeVal Subtype.prop).continuousOn
-    (by rintro ⟨x, -, hx⟩; exact hS₀ ⟨x, x.property, hx⟩)
-  -- Extend the branch on `S` by `0` outside it.
-  set f : ℂ → ℂ := Function.extend Subtype.val L fun _ ↦ 0
-  have hfc : ContinuousOn f S := by
-    rw [continuousOn_iff_continuous_domRestrict, domRestrict_eq,
-      Function.extend_comp Subtype.val_injective]
-    exact continuousOn_univ.1 hLc
-  have hfeq : EqOn (Complex.exp ∘ f) g S := fun z hz ↦ by
-    simpa [f, Function.extend_val_apply hz] using hLeq (mem_univ ⟨z, hz⟩)
+  obtain ⟨f, hfc, hf⟩ := hasContinuousLogOn_iff.1
+    (hSc.hasContinuousLogOn hgc fun z hz h ↦ hS₀ ⟨z, hz, h⟩)
+  have hfeq : EqOn (Complex.exp ∘ f) g S := hf
   exact ⟨f, hfc, fun z hz ↦ (differentiableAt_of_continuousOn_exp_comp isOpen_interior
     (hfc.mono interior_subset) (hfeq.mono interior_subset) hgd hz).differentiableWithinAt, hfeq⟩
 

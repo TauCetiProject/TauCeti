@@ -26,10 +26,16 @@ algebras: the morphism `Sym (g^* F) ⟶ g^* (Sym F)` of graded algebras extends 
 a morphism of graded quasicoherent algebras whose direct sum is an isomorphism is one
 (`GradedQuasicoherentAlgebra.isIso_of_isIso_toQuasicoherentAlgebra_map`).
 
+The comparison is natural in `F` (`pullbackGradedSymmetricAlgebraNatIso`), including morphisms
+that are not isomorphisms. This makes it compatible with the maps of section algebras induced by
+morphisms of invertible sheaves.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso`: the isomorphism
   `g^* (Sym F) ≅ Sym (g^* F)` of graded quasicoherent algebras.
+* `TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraNatIso`: naturality of this
+  isomorphism in `F`.
 * `TauCeti.AlgebraicGeometry.symmetricAlgebraPullbackToPullback_degreeOne`: in degree one, the
   inverse `Sym (g^* F) ⟶ g^* (Sym F)` of this isomorphism is the pullback of `F ≅ Sym¹ F`; as
   morphisms of module sheaves, this is
@@ -163,6 +169,62 @@ theorem symmetricAlgebraPullbackToPullback_degreeOne :
         degreeOne.map (symmetricAlgebraPullbackToPullback g F) =
       pullbackDegreeOneSymmetricAlgebra g F :=
   gradedSymmetricAlgebraDegreeOneIso_inv_app_comp_degreeOne_map_lift _
+
+/-- The comparison `Sym (g^* F) ⟶ g^* (Sym F)` is natural in the quasicoherent sheaf `F`. -/
+@[reassoc]
+theorem symmetricAlgebraPullbackToPullback_naturality {F' : QuasicoherentSheaf Y}
+    (φ : F ⟶ F') :
+    (gradedSymmetricAlgebra X).map ((QuasicoherentSheaf.pullback g).map φ) ≫
+        symmetricAlgebraPullbackToPullback g F' =
+      symmetricAlgebraPullbackToPullback g F ≫
+        (GradedQuasicoherentAlgebra.pullback g).map ((gradedSymmetricAlgebra Y).map φ) := by
+  rw [symmetricAlgebraPullbackToPullback, symmetricAlgebraPullbackToPullback,
+    gradedSymmetricAlgebra_map_comp_lift, gradedSymmetricAlgebraLift_comp]
+  congr 1
+  dsimp only [pullbackDegreeOneSymmetricAlgebra]
+  have h' := (gradedSymmetricAlgebraDegreeOneIso Y).inv.naturality φ
+  dsimp only [Functor.id_map, Functor.comp_map] at h'
+  rw [← Functor.map_comp_assoc, h', Functor.map_comp, Category.assoc]
+  exact congrArg (_ ≫ ·)
+    ((pullbackDegreeIso g 1).inv.naturality ((gradedSymmetricAlgebra Y).map φ))
+
+/-- The isomorphism `g^* (Sym F) ≅ Sym (g^* F)` is natural in the quasicoherent sheaf `F`. -/
+@[reassoc]
+theorem pullbackGradedSymmetricAlgebraIso_hom_naturality {F' : QuasicoherentSheaf Y}
+    (φ : F ⟶ F') :
+    (GradedQuasicoherentAlgebra.pullback g).map ((gradedSymmetricAlgebra Y).map φ) ≫
+        (pullbackGradedSymmetricAlgebraIso g F').hom =
+      (pullbackGradedSymmetricAlgebraIso g F).hom ≫
+        (gradedSymmetricAlgebra X).map ((QuasicoherentSheaf.pullback g).map φ) := by
+  rw [← cancel_epi (pullbackGradedSymmetricAlgebraIso g F).inv,
+    ← cancel_mono (pullbackGradedSymmetricAlgebraIso g F').inv]
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.inv_hom_id_assoc]
+  rw [pullbackGradedSymmetricAlgebraIso_inv, pullbackGradedSymmetricAlgebraIso_inv]
+  exact (symmetricAlgebraPullbackToPullback_naturality g F φ).symm
+
+/-- Pulling back a graded symmetric algebra is naturally isomorphic to taking the graded
+symmetric algebra of the pulled-back quasicoherent sheaf. -/
+def pullbackGradedSymmetricAlgebraNatIso :
+    gradedSymmetricAlgebra Y ⋙ GradedQuasicoherentAlgebra.pullback g ≅
+      QuasicoherentSheaf.pullback g ⋙ gradedSymmetricAlgebra X :=
+  NatIso.ofComponents (pullbackGradedSymmetricAlgebraIso g)
+    (fun φ ↦ pullbackGradedSymmetricAlgebraIso_hom_naturality g _ φ)
+
+/-- The components of the natural comparison are the pullback comparisons of graded symmetric
+algebras. -/
+@[simp]
+theorem pullbackGradedSymmetricAlgebraNatIso_hom_app :
+    (pullbackGradedSymmetricAlgebraNatIso g).hom.app F =
+      (pullbackGradedSymmetricAlgebraIso g F).hom :=
+  (rfl)
+
+/-- The inverse components of the natural comparison are the maps extending the pulled-back
+degree-one generators. -/
+@[simp]
+theorem pullbackGradedSymmetricAlgebraNatIso_inv_app :
+    (pullbackGradedSymmetricAlgebraNatIso g).inv.app F =
+      symmetricAlgebraPullbackToPullback g F :=
+  (rfl)
 
 /-- In degree one, `symmetricAlgebraPullbackToPullback : Sym (g^* F) ⟶ g^* (Sym F)` carries the
 identification `g^* F ≅ Sym¹ (g^* F)` to the pullback of the identification `F ≅ Sym¹ F`, as

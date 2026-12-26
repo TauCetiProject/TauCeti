@@ -60,6 +60,8 @@ differential of the original diagram in `TauCeti.LowDimTopology.Heegaard.HandleS
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.exists_isStrictOrder_handleSlideSourceGenerators`:
+  the counted domains between the pairs of new generators are triangular for a strict order.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide`: the
   pivot block of the hat differential at the pairs of new generators is bijective.
 
@@ -185,6 +187,16 @@ section Cancellation
 
 variable [DecidableEq Region] [Fintype Point] [Fintype Region]
 
+/-- Exactly one domain is counted from a generator of the source family to its partner, when the
+original diagram is weakly admissible. It is the rectangle of
+`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDomains_handleSlideSwapGenerator`. -/
+theorem WeaklyAdmissible.exists_hatDomains_handleSlideSwapEquiv_eq_singleton
+    (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (g : handleSlideSourceGenerators h) :
+    ∃ D, (H.handleSlide h).hatDomains (Sum.elim χ 1) g (handleSlideSwapEquiv h g) = {D} := by
+  obtain ⟨p, q, hp, hq, hpq⟩ := mem_handleSlideSourceGenerators.mp g.property
+  rw [coe_handleSlideSwapEquiv_apply g hp hq]
+  exact ⟨_, hW.hatDomains_handleSlideSwapGenerator hp hq χ hpq⟩
+
 /-- The hat differential has coefficient one from a generator of the source family to its partner,
 when the original diagram is weakly admissible. -/
 private theorem WeaklyAdmissible.hatCoefficient_handleSlideSwapEquiv (hW : H.WeaklyAdmissible)
@@ -197,18 +209,33 @@ private theorem WeaklyAdmissible.hatCoefficient_handleSlideSwapEquiv (hW : H.Wea
 /-- A domain counted by the hat differential from a generator `g` of the source family to the
 partner of another one `g'`, minus the rectangle joining `g'` to its partner, makes `g` precede
 `g'`. -/
-private theorem inlPrecedes_of_hatCoefficient_ne_zero
+private theorem inlPrecedes_of_nonempty_hatDomains
     (χ' : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ)
     {g g' : handleSlideSourceGenerators h} (hgg' : g ≠ g')
-    (hc : (H.handleSlide h).hatCoefficient χ' g (handleSlideSwapEquiv h g') ≠ 0) :
+    (hc : ((H.handleSlide h).hatDomains χ' g (handleSlideSwapEquiv h g')).Nonempty) :
     (H.handleSlide h).InlPrecedes g g' := by
-  obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hc
+  obtain ⟨D, hD⟩ := hc
   obtain ⟨p, q, hp, hq, hpq⟩ := mem_handleSlideSourceGenerators.mp g'.property
   rw [coe_handleSlideSwapEquiv_apply g' hp hq] at hD
   exact inlPrecedes_of_mem_hatDomains hD (isDomainBetween_handleSlideRectangle hp hq hpq)
     (funext (H.handleSlideRectangle_inl p q)) (fun z => by simp)
     (fun _ hE h0 => eq_of_isDomainBetween_of_comp_inl_eq_zero g.property g'.property hE h0)
     (Subtype.coe_injective.ne hgg')
+
+variable (h) in
+/-- **The counted domains between new generators are triangular.** When the original diagram is
+weakly admissible, there is a strict order on the source family such that domains are counted from
+one of its generators to the partner of another only if the first precedes the second. -/
+theorem WeaklyAdmissible.exists_isStrictOrder_handleSlideSourceGenerators
+    (hW : H.WeaklyAdmissible) :
+    ∃ s : handleSlideSourceGenerators h → handleSlideSourceGenerators h → Prop,
+      IsStrictOrder _ s ∧ ∀ (χ' : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ)
+        (g g' : handleSlideSourceGenerators h), g ≠ g' →
+          ((H.handleSlide h).hatDomains χ' g (handleSlideSwapEquiv h g')).Nonempty → s g g' :=
+  have := hW.isStrictOrder_inlPrecedes
+    fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2
+  ⟨Subtype.val ⁻¹'o (H.handleSlide h).InlPrecedes, inferInstance,
+    fun χ' _ _ => inlPrecedes_of_nonempty_hatDomains χ'⟩
 
 variable (h) in
 /-- **The pairs of new generators can be cancelled.** When the original diagram is weakly
@@ -223,7 +250,7 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide (hW : H.Wea
   hW.bijective_blockEliminationPivot_of_inlPrecedes
     (fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2) (handleSlideSwapEquiv h)
     (hW.hatCoefficient_handleSlideSwapEquiv χ) fun _ _ hgg' hc =>
-      inlPrecedes_of_hatCoefficient_ne_zero _ hgg' hc
+      inlPrecedes_of_nonempty_hatDomains _ hgg' (nonempty_hatDomains_of_hatCoefficient_ne_zero hc)
 
 variable (hW : H.WeaklyAdmissible) (h) (χ : Region → ℤ)
   (hd : (H.handleSlide h).hatDifferential (Sum.elim χ 1) ∘ₗ

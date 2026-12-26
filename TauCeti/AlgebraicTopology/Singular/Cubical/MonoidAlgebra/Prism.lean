@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Prism
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Support
 
 /-!
 # Equivariant cubical prisms
@@ -17,7 +17,10 @@ coordinate, before both the space and acting-monoid coordinates. Consequently it
 with the right chain action without a sign.
 
 `cubicalChainModulePrism` is the degree-minus-one operator in cohomological grading. Its
-boundary is the difference of the endpoint maps. `cubicalChainModulePrismLinearMap` bundles
+boundary is the difference of the endpoint maps, and it sends the chains supported in a subset `S`
+to chains supported in any subset containing the track of `S` under the homotopy
+(`TauCeti.cubicalChainModulePrism_mem_cubicalChainModuleSupportedIn`).
+`cubicalChainModulePrismLinearMap` bundles
 its linearity over the acting chain algebra when every time slice is equivariant. Read on the
 direct sums of chains, it fills the difference of the two ends of a homotopy on every cycle, by a
 chain that every map forgetting the time of the homotopy pushes to zero
@@ -70,6 +73,25 @@ theorem cubicalChainModulePrism_mem (H : f.Homotopy g) {i : ℤ}
   · rw [cubicalChainModulePrism_lof]
     exact mem_cubicalChainModuleGrading_iff.2
       (Or.inr ⟨n + 1, _, by push_cast; omega, rfl⟩)
+
+/-- **The support of a prism.** If a homotopy `H` sends `S` into `T` at every time, its prism
+sends the chains supported in `S` to chains supported in `T`. -/
+theorem cubicalChainModulePrism_mem_cubicalChainModuleSupportedIn (H : f.Homotopy g) {S : Set X}
+    {T : Set Y} (hH : ∀ t, ∀ y ∈ S, H (t, y) ∈ T) {x : cubicalChainModule X G R}
+    (hx : x ∈ cubicalChainModuleSupportedIn G R S) :
+    cubicalChainModulePrism R H x ∈ cubicalChainModuleSupportedIn G R T := by
+  rw [cubicalChainModuleSupportedIn_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨n, c, hc, rfl⟩ := hx
+    rw [cubicalChainModulePrism_lof, NormalizedCubicalChain.prism_ofCube, map_neg]
+    refine neg_mem (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_)
+    rintro _ ⟨t, rfl⟩
+    rw [SingularCube.prism_apply]
+    exact hH _ _ (hc (Set.mem_range_self _))
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ r hx
 
 /-- The boundary of the module prism is the difference of the endpoint push-forwards. -/
 theorem cubicalChainModuleDifferential_prism_add_prism_differential (H : f.Homotopy g)

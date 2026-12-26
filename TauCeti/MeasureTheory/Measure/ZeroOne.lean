@@ -40,6 +40,10 @@ countable power of `ℝ≥0∞`.
   almost-everywhere measurable map into a standard Borel space agrees almost everywhere with a
   single value.
 
+* `TauCeti.MeasureTheory.exists_ae_eq_const_of_forall_zero_or_one`: a map into a countably
+  separated space, measurable for a sub-σ-algebra all of whose sets have measure `0` or `1`,
+  agrees almost everywhere with a single value.
+
 ## References
 
 * Edwin Hewitt and Leonard J. Savage, *Symmetric measures on Cartesian products*, Transactions of
@@ -154,6 +158,22 @@ theorem IsZeroOneMeasure.exists_ae_eq_const {Ω β : Type*} [MeasurableSpace Ω]
   refine ⟨q, ae_of_ae_map (p := fun y => y = q) hf ?_⟩
   rw [hq]
   simp
+
+/-- A function measurable for a `μ`-trivial σ-algebra — one all of whose sets have measure `0` or
+`1` — into a nonempty countably separated measurable space agrees `μ`-almost everywhere with a
+constant. -/
+theorem exists_ae_eq_const_of_forall_zero_or_one {Ω : Type*} {m0 : MeasurableSpace Ω}
+    {μ : Measure Ω} {m' : MeasurableSpace Ω} (hm' : m' ≤ m0)
+    (htriv : ∀ s, MeasurableSet[m'] s → μ s = 0 ∨ μ s = 1) {β : Type*} [Nonempty β]
+    [MeasurableSpace β] [MeasurableSpace.CountablySeparated β] {f : Ω → β}
+    (hf : Measurable[m'] f) : ∃ c, f =ᵐ[μ] fun _ => c := by
+  have : IsZeroOrProbabilityMeasure μ := ⟨htriv Set.univ MeasurableSet.univ⟩
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact ⟨Classical.arbitrary β, by simp [Filter.EventuallyEq, ae_zero]⟩
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
+  rcases htriv _ (hf hU) with h | h
+  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h)
+  · exact .inl (ae_iff.2 ((prob_compl_eq_zero_iff (hm' _ (hf hU))).2 h))
 
 end MeasureTheory
 
