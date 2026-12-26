@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weighted
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.Algebra.Module.Basic
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
@@ -232,8 +233,6 @@ section FormalGaussian
 
 variable [Algebra ℚ R]
 
-private theorem half_smul_add_self (a : R) : (2⁻¹ : ℚ) • (a + a) = a := by module
-
 /-- The **formal Gaussian functional** of covariance `C`: the linear functional
 `P ↦ [exp (½ ∑ᵢⱼ Cᵢⱼ ∂ᵢ ∂ⱼ) P](0)` on polynomials. The exponential series is finite on each
 polynomial, and it may be truncated anywhere past half the degree (`Matrix.formalGaussian_eq_sum`).
@@ -301,7 +300,7 @@ theorem IsSymm.formalGaussian_X_mul {C : Matrix σ σ R} (hC : C.IsSymm) (i : σ
     C.formalGaussian (X i * P) = ∑ j, C i j * C.formalGaussian (pderiv j P) := by
   rw [Matrix.formalGaussian_X_mul]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [hC.apply i j, add_mul, half_smul_add_self]
+  rw [hC.apply i j, add_mul, TauCeti.inv_two_smul_add_self]
 
 /-- The covariance of two variables. -/
 theorem IsSymm.formalGaussian_X_mul_X {C : Matrix σ σ R} (hC : C.IsSymm) (i j : σ) :
@@ -370,7 +369,7 @@ theorem eq_formalGaussian_smul_of_forall_X_mul {N : Type*} [AddCommMonoid N] [Mo
     refine sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ ?_
     rw [mul_comm, pderiv_comm]
   refine C.eq_formalGaussian_smul g (fun i P ↦ (hg i P).trans (sum_congr rfl fun j _ ↦ ?_)) P
-  conv_lhs => rw [← half_smul_add_self (C i j)]
+  conv_lhs => rw [← TauCeti.inv_two_smul_add_self (R := ℚ) (C i j)]
   rw [Algebra.smul_def, Algebra.smul_def, mul_smul, mul_smul, add_smul, add_smul, hsymm j i]
 
 /-- **Linear change of coordinates.** Substituting for the variables the linear forms given by the
@@ -433,8 +432,8 @@ theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd {P : MvP
       rw [map_zero]; grind), smul_zero]
 
 /-- On forms of degree `2 r` only the `r`-th term of the exponential series contributes. -/
-theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_of_two_mul {P : MvPolynomial σ R} {r : ℕ}
-    (hP : P.IsHomogeneous (2 * r)) (C : Matrix σ σ R) :
+theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_smul_constantCoeff_wickContraction_pow
+    {P : MvPolynomial σ R} {r : ℕ} (hP : P.IsHomogeneous (2 * r)) (C : Matrix σ σ R) :
     C.formalGaussian P =
       (2 ^ r * r ! : ℚ)⁻¹ • constantCoeff ((C.wickContraction ^ r) P) := by
   rw [C.formalGaussian_eq_sum (n := r + 1) (by have := hP.totalDegree_le; omega),
@@ -447,7 +446,8 @@ theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_of_two_mul {P : MvPolyn
 theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_smul {P : MvPolynomial σ R} {r : ℕ}
     (hP : P.IsHomogeneous (2 * r)) (c : R) (C : Matrix σ σ R) :
     (c • C).formalGaussian P = c ^ r * C.formalGaussian P := by
-  rw [hP.formalGaussian_of_two_mul, hP.formalGaussian_of_two_mul, wickContraction_smul, smul_pow,
+  rw [hP.formalGaussian_eq_smul_constantCoeff_wickContraction_pow,
+    hP.formalGaussian_eq_smul_constantCoeff_wickContraction_pow, wickContraction_smul, smul_pow,
     LinearMap.smul_apply, constantCoeff_smul, smul_eq_mul, mul_smul_comm]
 
 /-- The variables have mean zero. -/
@@ -461,7 +461,7 @@ theorem formalGaussian_X_pow_add_two (C : Matrix σ σ R) (i : σ) (n : ℕ) :
   classical
   rw [pow_succ', formalGaussian_X_mul, sum_eq_single i]
   · have hder : pderiv i (X i ^ (n + 1) : MvPolynomial σ R) = (n + 1) • X i ^ n := by simp
-    rw [hder, map_nsmul, add_mul, half_smul_add_self, nsmul_eq_mul]
+    rw [hder, map_nsmul, add_mul, TauCeti.inv_two_smul_add_self, nsmul_eq_mul]
     push_cast
     ring
   · intro j _ hj

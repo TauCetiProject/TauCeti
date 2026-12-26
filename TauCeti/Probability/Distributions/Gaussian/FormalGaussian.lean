@@ -11,6 +11,7 @@ import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
 import TauCeti.Probability.Distributions.Gaussian.Coordinate
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Wick
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -65,13 +66,8 @@ theorem PosSemidef.integral_eval_multivariateGaussian {S : Matrix ι ι ℝ} (hS
   have hint (P : MvPolynomial ι 𝕜) : Integrable
       (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ algebraMap ℝ 𝕜 (x i)) P)
       (multivariateGaussian 0 S) := by
-    induction P using MvPolynomial.induction_on' with
-    | monomial s c =>
-      simp only [heval]
-      simpa using ((IsGaussian.integrable_prod_clm (multivariateGaussian 0 S) univ
-        (fun a : (Σ i, Fin (s i)) ↦ (EuclideanSpace.proj a.1 : EuclideanSpace ℝ ι →L[ℝ] ℝ))
-        0).ofReal (𝕜 := 𝕜)).const_mul c
-    | add P Q hP hQ => exact (hP.add hQ).congr (.of_forall fun x ↦ by simp)
+    simpa using IsGaussian.integrable_eval_clm (multivariateGaussian 0 S)
+      (fun i ↦ (RCLike.ofRealCLM (K := 𝕜)).comp (EuclideanSpace.proj i)) P
   induction P using MvPolynomial.induction_on' with
   | monomial s c =>
     have hsymm : (S.map (algebraMap ℝ 𝕜)).IsSymm := hS.isHermitian.isSymm.map _

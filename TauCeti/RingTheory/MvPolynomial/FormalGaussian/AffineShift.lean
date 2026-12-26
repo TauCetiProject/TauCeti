@@ -67,8 +67,10 @@ noncomputable def formalGaussianSeries (C : Matrix σ σ R) :
 /-- The coefficients of `C.formalGaussianSeries F` are the values on the coefficients of `F`. -/
 @[simp]
 theorem coeff_formalGaussianSeries (C : Matrix σ σ R) (F : (MvPolynomial σ R)⟦X⟧) (n : ℕ) :
-    PowerSeries.coeff n (C.formalGaussianSeries F) = C.formalGaussian (PowerSeries.coeff n F) :=
-  MvPowerSeries.coeff_mapLinearMap _ _ _
+    PowerSeries.coeff n (C.formalGaussianSeries F) = C.formalGaussian (PowerSeries.coeff n F) := by
+  have h : Finsupp.single () n () = n := Finsupp.single_eq_same
+  rw [PowerSeries.coeff_def h, PowerSeries.coeff_def h]
+  exact MvPowerSeries.coeff_mapLinearMap _ _ _
 
 /-- On constant series the coefficientwise functional is the formal Gaussian functional. -/
 @[simp]
