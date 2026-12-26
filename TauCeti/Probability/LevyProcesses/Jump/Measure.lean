@@ -19,7 +19,10 @@ measure of its jumps, which the Lévy–Itô decomposition identifies as a Poiss
 
 The main result, `TauCeti.measurable_levyJumpMeasure`, says that the jump measure is a random
 measure: if every coordinate `X t` is measurable and every path is càdlàg, then
-`ω ↦ levyJumpMeasure X ω` is measurable for the Giry σ-algebra on measures on `ℝ≥0 × E`.
+`ω ↦ levyJumpMeasure X ω` is measurable for the Giry σ-algebra on measures on `ℝ≥0 × E`. Integrals
+against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMeasure`), and a window
+of times holds only finitely many jumps with size in a set bounded away from `0`
+(`TauCeti.levyJumpMeasure_Ioc_prod_lt_top`).
 
 ## References
 
@@ -31,7 +34,7 @@ measure: if every coordinate `X t` is measurable and every path is càdlàg, the
 public section
 
 open MeasureTheory Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -59,6 +62,62 @@ theorem levyJumpMeasure_apply [TopologicalSpace E] [Sub E] [MeasurableSpace E]
     levyJumpMeasure X ω A = {s | Function.leftLim (fun t ↦ X t ω) s ≠ X s ω ∧
       (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) ∈ A}.encard := by
   rw [levyJumpMeasure, Cadlag.jumpPointMeasure_apply _ hA, Cadlag.coe_ofFun hc]
+
+/-- **Integrals against the jump measure are sums over the jumps.** On a càdlàg path, the integral
+of a measurable `f ≥ 0` which vanishes at the points `(s, 0)` is the sum of `f (s, ΔX_s)` over all
+times `s`, where `ΔX_s = X s ω - X (s-) ω`. -/
+theorem lintegral_levyJumpMeasure [TopologicalSpace E] [AddGroup E] [MeasurableSpace E]
+    {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) {f : ℝ≥0 × E → ℝ≥0∞}
+    (hf : Measurable f) (hf0 : ∀ s, f (s, 0) = 0) :
+    ∫⁻ p, f p ∂levyJumpMeasure X ω =
+      ∑' s, f (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) := by
+  simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
+    (Cadlag.ofFun fun t ↦ X t ω).lintegral_jumpPointMeasure hf hf0
+
+/-- The jump measure has no mass at time `0`. -/
+@[simp]
+theorem levyJumpMeasure_singleton_zero_prod_univ [TopologicalSpace E] [Sub E] [MeasurableSpace E]
+    (X : ℝ≥0 → Ω → E) (ω : Ω) : levyJumpMeasure X ω ({0} ×ˢ univ) = 0 :=
+  Cadlag.jumpPointMeasure_singleton_zero_prod_univ _
+
+/-- The jump measure has no mass at jump size `0`. -/
+@[simp]
+theorem levyJumpMeasure_univ_prod_singleton_zero [TopologicalSpace E] [AddGroup E]
+    [MeasurableSpace E] [MeasurableSingletonClass E] (X : ℝ≥0 → Ω → E) (ω : Ω) :
+    levyJumpMeasure X ω (univ ×ˢ {0}) = 0 :=
+  Cadlag.jumpPointMeasure_univ_prod_singleton_zero _
+
+section Window
+
+variable [SeminormedAddCommGroup E] [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω}
+
+/-- On a càdlàg path, the integral over a window of a function of the jump size which vanishes near
+`0` is the finite sum of its values at the jumps in the window. -/
+theorem setLIntegral_levyJumpMeasure_Ioc_prod (hc : IsCadlag fun t ↦ X t ω) {h : E → ℝ≥0}
+    (hh : Measurable h) (h0 : ∀ᶠ r in 𝓝 0, h r = 0) (a b : ℝ≥0) :
+    ∫⁻ p in Ioc a b ×ˢ univ, h p.2 ∂levyJumpMeasure X ω =
+      ENNReal.ofReal
+        (∑ᶠ s ∈ Ioc a b, (h (X s ω - Function.leftLim (fun t ↦ X t ω) s) : ℝ)) := by
+  simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
+    (Cadlag.ofFun fun t ↦ X t ω).setLIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
+
+/-- On a càdlàg path, the number of jumps in a window with size in a set bounded away from `0` is
+the sum of the indicator of the set over the jumps in the window. -/
+theorem levyJumpMeasure_Ioc_prod (hc : IsCadlag fun t ↦ X t ω) {B : Set E}
+    (hB : MeasurableSet B) (hB0 : ∀ᶠ r in 𝓝 0, r ∉ B) (a b : ℝ≥0) :
+    levyJumpMeasure X ω (Ioc a b ×ˢ B) =
+      ENNReal.ofReal (∑ᶠ s ∈ Ioc a b,
+        B.indicator (1 : E → ℝ) (X s ω - Function.leftLim (fun t ↦ X t ω) s)) := by
+  simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
+    (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure_Ioc_prod hB hB0 a b
+
+/-- A window holds only finitely many jumps with size in a set bounded away from `0`. -/
+theorem levyJumpMeasure_Ioc_prod_lt_top (X : ℝ≥0 → Ω → E) (ω : Ω) {B : Set E}
+    (hB : MeasurableSet B) (hB0 : ∀ᶠ r in 𝓝 0, r ∉ B) (a b : ℝ≥0) :
+    levyJumpMeasure X ω (Ioc a b ×ˢ B) < ∞ :=
+  Cadlag.jumpPointMeasure_Ioc_prod_lt_top _ hB hB0 a b
+
+end Window
 
 /-- The jump measure vanishes at an outcome whose path is not càdlàg. -/
 theorem levyJumpMeasure_of_not_isCadlag [TopologicalSpace E] [T2Space E] [Sub E]
