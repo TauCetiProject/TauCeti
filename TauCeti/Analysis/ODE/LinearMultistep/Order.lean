@@ -12,6 +12,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.Polynomial.VanishingMoments
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -23,6 +24,9 @@ A linear `k`-step method `m` with coefficients `α` and `β` satisfies the *orde
 most `p` (`LinearMultistepMethod.orderConditions_iff_forall_natDegree_le`). The method is
 *consistent* (`LinearMultistepMethod.IsConsistent`) when `ρ(1) = 0` and `ρ'(1) = σ(1)`, which is
 the order conditions up to `1` (`LinearMultistepMethod.isConsistent_iff_orderConditions_one`).
+If two methods satisfy the order conditions up to `p`, then `(X - 1)^(p+1)` divides the difference
+of their `ρ` if and only if `(X - 1)^p` divides the difference of their `σ`
+(`LinearMultistepMethod.OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff`).
 Prefixing a zero coefficient to `α` and to `β` (`LinearMultistepMethod.shift`) shifts the
 generated sequences by one index and does not change the order conditions.
 
@@ -134,6 +138,37 @@ theorem orderConditions_iff_forall_natDegree_le {p : ℕ} :
     simp only [eval_pow, eval_X, derivative_X_pow, eval_mul, eval_C] at hq'
     rw [hq', Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+variable {m} in
+/-- Let two methods satisfy the order conditions up to `p`. Their first characteristic polynomials
+agree to order `p + 1` at `1`, that is `(X - 1) ^ (p + 1)` divides the difference, if and only if
+their second characteristic polynomials agree there to order `p`. -/
+theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {m' : LinearMultistepMethod k} {p : ℕ}
+    (h : m.OrderConditions p) (h' : m'.OrderConditions p) :
+    (X - 1) ^ (p + 1) ∣ m.rho - m'.rho ↔ (X - 1) ^ p ∣ m.sigma - m'.sigma := by
+  have hdeg {P Q : ℝ[X]} (hP : P.natDegree ≤ k) (hQ : Q.natDegree ≤ k) :
+      (P - Q).degree < ((k + 1 : ℕ) : WithBot ℕ) :=
+    (degree_le_of_natDegree_le ((natDegree_sub_le _ _).trans (max_le hP hQ))).trans_lt
+      (by exact_mod_cast k.lt_succ_self)
+  have hρ (q : ℕ) : (m.rho - m'.rho).sum (fun j a ↦ a * (j : ℝ) ^ q) =
+      ∑ j, m.α j * ((j : ℕ) : ℝ) ^ q - ∑ j, m'.α j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_rho_le m'.natDegree_rho_le),
+      ← Finset.sum_sub_distrib]
+    simp only [coeff_sub, coeff_rho, sub_mul]
+  have hσ (q : ℕ) : (m.sigma - m'.sigma).sum (fun j a ↦ a * (j : ℝ) ^ q) =
+      ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q - ∑ j, m'.β j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_sigma_le m'.natDegree_sigma_le),
+      ← Finset.sum_sub_distrib]
+    simp only [coeff_sub, coeff_sigma, sub_mul]
+  simp only [X_sub_one_pow_dvd_iff_forall_sum_coeff_mul_pow_eq_zero, hρ, hσ]
+  refine ⟨fun H q hq ↦ ?_, fun H q hq ↦ ?_⟩
+  · have := H (q + 1) (by lia)
+    rw [h (q + 1) hq, h' (q + 1) hq, ← mul_sub, Nat.add_sub_cancel] at this
+    exact (mul_eq_zero.1 this).resolve_left (by positivity)
+  · rw [h q (by lia), h' q (by lia), ← mul_sub]
+    rcases q with _ | q
+    · simp
+    · rw [Nat.add_sub_cancel, H q (by lia), mul_zero]
 
 /-- Consistency is the order conditions up to `1`. -/
 theorem isConsistent_iff_orderConditions_one : m.IsConsistent ↔ m.OrderConditions 1 := by

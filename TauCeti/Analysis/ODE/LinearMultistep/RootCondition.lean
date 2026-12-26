@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.LinearMultistep.ZeroStability
 public import TauCeti.Algebra.Polynomial.FieldDivision
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -22,6 +23,10 @@ in terms of the starting values. Under the root condition,
 `Polynomial.Splits.exists_l1Norm_X_pow_mod_le` bounds these coefficients independently of
 `n`. The argument uses the actual degree of `ρ`, which may be less than the step count.
 
+`RootCondition.norm_pow_natDegree_mul_norm_aeval_rho_inv_conj_le` is a necessary condition at a
+single point outside the unit disc, by which one can disprove the root condition without computing
+roots.
+
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes,
@@ -31,6 +36,7 @@ in terms of the starting values. Under the root condition,
 public section
 
 open Finset Polynomial
+open scoped ComplexConjugate
 
 namespace TauCeti.LinearMultistepMethod
 
@@ -102,5 +108,18 @@ example (β : Fin 3 → ℝ) : (⟨![-1, 1, 0], β⟩ : LinearMultistepMethod 2)
   subst z
   refine ⟨norm_one.le, fun _ ↦ ?_⟩
   simpa [hρ] using (rootMultiplicity_X_sub_C_self (x := (1 : ℂ)))
+
+variable {m} in
+/-- **A necessary condition for the root condition.** If `m` satisfies the root condition, then
+`‖w‖ ^ n * ‖ρ((conj w)⁻¹)‖ ≤ ‖ρ(w)‖` for `1 ≤ ‖w‖`, where `n` is the degree of `ρ`. One point `w`
+at which this fails shows that the root condition is violated. -/
+theorem RootCondition.norm_pow_natDegree_mul_norm_aeval_rho_inv_conj_le (h : m.RootCondition)
+    {w : ℂ} (hw : 1 ≤ ‖w‖) :
+    ‖w‖ ^ m.rho.natDegree * ‖aeval (conj w)⁻¹ m.rho‖ ≤ ‖aeval w m.rho‖ := by
+  have hle := norm_pow_natDegree_mul_norm_eval_inv_conj_le
+    (P := m.rho.map (algebraMap ℝ ℂ)) (fun z hz ↦ h.norm_le_one (by
+      rw [← eval_map_algebraMap]
+      exact (mem_roots'.1 hz).2)) hw
+  rwa [natDegree_map, eval_map_algebraMap, eval_map_algebraMap] at hle
 
 end TauCeti.LinearMultistepMethod
