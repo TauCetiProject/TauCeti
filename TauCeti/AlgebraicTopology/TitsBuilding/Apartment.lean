@@ -118,7 +118,7 @@ lemma apartmentChain_augmentedChainComplexMap_congr_hom_f (b : Basis (Fin (n + 1
   congr 2
   ext i : 3
   have : (b.mapₛₗ e).reindex π = (b.reindex π).mapₛₗ e := by ext; simp
-  simp [this, Basis.flag_mapₛₗ]
+  simp [this]
 
 /-- A change of coefficients is applied before the fundamental chain of an apartment. -/
 @[reassoc (attr := simp)]

@@ -428,10 +428,6 @@ end ValueCoefficients
 
 end TopCat
 
-namespace SSet
-
-end SSet
-
 namespace TopCat
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R M : C}
