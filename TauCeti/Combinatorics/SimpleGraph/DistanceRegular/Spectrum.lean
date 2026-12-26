@@ -35,6 +35,8 @@ at least `d + 1` of them by the diameter bound
   `u_j = (A_j w)_x` satisfies `u T = θ u`, so it is a left eigenvector of `T` once `w_x ≠ 0`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_sum_smul_distAdjMatrix_eq_smul`: if `T u = θ u`,
   then `A (∑_j u_j A_j) = θ ∑_j u_j A_j`.
+* `SimpleGraph.IsDistanceRegular.distAdjMatrix_mulVec_eq_smul`: if `T u = θ u`, `u_0 = 1` and
+  `A w = θ w`, then `A_j w = k_j u_j w`.
 * `SimpleGraph.IsDistanceRegular.mem_adjSpectrum_iff_isRoot_charpoly`: `θ` is an adjacency
   eigenvalue exactly when it is a root of the characteristic polynomial of `T`.
 * `SimpleGraph.IsDistanceRegular.card_adjSpectrum_toFinset`: there are exactly `diam + 1` distinct
@@ -95,6 +97,27 @@ theorem adjMatrix_mul_sum_smul_distAdjMatrix_eq_smul [CommSemiring R]
   simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at this
   rw [← this]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+
+/-- **The distance matrices on an eigenspace.** If `T u = θ u` with `u_0 = 1` for the
+intersection matrix `T`, and `A w = θ w` for the adjacency matrix `A`, then the distance matrix
+`A_j` acts on `w` as the scalar `k_j u_j`. -/
+theorem distAdjMatrix_mulVec_eq_smul [CommRing R] [IsAddTorsionFree R]
+    {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u)
+    (hu0 : u 0 = 1) {w : V → R} (hw : G.adjMatrix R *ᵥ w = θ • w) (j : Fin (G.diam + 1)) :
+    G.distAdjMatrix R j *ᵥ w = ((G.sphereCount j : R) * u j) • w := by
+  ext x
+  -- The vectors `j ↦ (A_j w)_x` and `w_x ℓ`, with `ℓ_j = k_j u_j`, satisfy `v T = θ v` and agree
+  -- at `0`.
+  have key := eq_zero_of_vecMul_intersectionMatrix_eq_smul (G := G)
+    (v := (fun j : Fin (G.diam + 1) ↦ (G.distAdjMatrix R j *ᵥ w) x) -
+      w x • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) (θ := θ) ?_ ?_
+  · have := congrFun key j
+    rw [Pi.sub_apply, Pi.zero_apply, sub_eq_zero, Pi.smul_apply, smul_eq_mul] at this
+    rw [this, Pi.smul_apply, smul_eq_mul, mul_comm]
+  · rw [sub_vecMul, smul_vecMul, hG.vecMul_intersectionMatrix_eq_smul hw x,
+      hG.sphereCount_mul_vecMul_intersectionMatrix_eq_smul hu, smul_sub, smul_comm]
+  · classical
+    simp [hG.connected.preconnected.distAdjMatrix_zero, hG.sphereCount_zero, hu0]
 
 variable [DecidableEq V]
 

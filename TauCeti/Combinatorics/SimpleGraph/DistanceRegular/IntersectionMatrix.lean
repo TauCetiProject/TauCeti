@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 
 /-!
 # The intersection matrix of a distance-regular graph
@@ -36,12 +37,16 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
   `SimpleGraph.intersectionMatrix_apply_of_add_one_eq`,
   `SimpleGraph.intersectionMatrix_apply_eq_zero`: `T` has diagonal `a_i`,
   superdiagonal `b_i` and subdiagonal `c_i`, and vanishes elsewhere.
+* `SimpleGraph.eq_zero_of_vecMul_intersectionMatrix_eq_smul`: a vector `v` with `v T = θ v` and
+  `v_0 = 0` vanishes, over an additively torsion-free semiring.
 * `SimpleGraph.IsDistanceRegular.intersectionMatrix_apply_eq_intersectionNumber`: on a
   distance-regular graph of diameter at least `1`, `T_(ij)` is the intersection number `p^i_(j1)`
   of the distance scheme, so `T` is the matrix `L_1` of that scheme.
 * `SimpleGraph.IsDistanceRegular.sphereCount_mul_intersectionMatrix_apply`: on a distance-regular
   graph, `k_i T_(ij) = k_j T_(ji)`, so the sphere sizes symmetrize `T`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_eq_sum`: `A A_j = ∑_i T_(ij) A_i`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: if
+  `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
 
 ## References
 
@@ -95,6 +100,24 @@ theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam
     (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : G.intersectionMatrix R i j = 0 := by
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
 
+/-- **A left eigenvector of `T` with first entry zero vanishes.** On every finite graph, a
+vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: `T` is upper
+Hessenberg and its subdiagonal entries `c_(i+1)` are positive natural numbers, so this is
+`Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`. Over a ring, applied to a difference, this
+says that a solution of `v T = θ v` is determined by `v_0`. -/
+theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAddTorsionFree R]
+    {v : Fin (G.diam + 1) → R} {θ : R}
+    (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by
+  refine Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul
+    (Matrix.isUpperHessenberg_fin_iff.2 fun i j h ↦ intersectionMatrix_apply_eq_zero (.inr h))
+    (fun j x y hxy ↦ ?_) hv h0
+  -- The subdiagonal entry is the positive natural number `c_(j+1)`, cancellable in `R`.
+  rw [intersectionMatrix_apply_of_add_one_eq (i := j.succ) (j := j.castSucc) (by simp)] at hxy
+  dsimp only at hxy
+  rw [← nsmul_eq_mul', ← nsmul_eq_mul'] at hxy
+  exact (AddCommute.all x y).eq_of_nsmul_eq_nsmul
+    (intersectionC_pos (by simp) (by simp)).ne' hxy
+
 namespace IsDistanceRegular
 
 variable (hG : G.IsDistanceRegular)
@@ -115,15 +138,8 @@ entries are either on the diagonal or zero. -/
 theorem sphereCount_mul_intersectionMatrix_apply [NonAssocSemiring R] (i j : Fin (G.diam + 1)) :
     (G.sphereCount i : R) * G.intersectionMatrix R i j =
       G.sphereCount j * G.intersectionMatrix R j i := by
-  obtain h | h | h | h : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-  · rw [Fin.ext h]
-  · rw [intersectionMatrix_apply_of_eq_add_one h, intersectionMatrix_apply_of_add_one_eq h.symm, h,
-      ← Nat.cast_mul, ← Nat.cast_mul, hG.sphereCount_succ_mul_intersectionC]
-  · rw [intersectionMatrix_apply_of_add_one_eq h.symm, intersectionMatrix_apply_of_eq_add_one h, h,
-      ← Nat.cast_mul, ← Nat.cast_mul, hG.sphereCount_succ_mul_intersectionC]
-  · rw [intersectionMatrix_apply_eq_zero h, intersectionMatrix_apply_eq_zero h.symm, mul_zero,
-      mul_zero]
+  rw [intersectionMatrix_apply, intersectionMatrix_apply, ← Nat.cast_mul, ← Nat.cast_mul,
+    hG.sphereCount_mul_intersectionCount_comm]
 
 /-- **The distance recurrence in matrix form.** On a distance-regular graph,
 `A A_j = ∑_i T_(ij) A_i` for every distance matrix `A_j` with `j ≤ diam`. -/
@@ -134,6 +150,22 @@ theorem adjMatrix_mul_distAdjMatrix_eq_sum [NonAssocSemiring R] (j : Fin (G.diam
   rw [hG.adjMatrix_mul_distAdjMatrix_apply, sum_smul_distAdjMatrix_apply hG.ediam_ne_top
     (fun i ↦ G.intersectionMatrix R i j), intersectionMatrix_apply,
     val_distRel_of_ediam_ne_top hG.ediam_ne_top]
+
+/-- If `T u = θ u` for the intersection matrix `T`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
+weighting by the sphere sizes turns solutions of the right eigenvector equation of `T` into
+solutions of the left one (the weighted vector `ℓ` vanishes when `u` does). -/
+theorem sphereCount_mul_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R]
+    {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u) :
+    (fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) ᵥ* G.intersectionMatrix R =
+      θ • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j := by
+  ext j
+  have h := congrFun hu j
+  -- Products with natural numbers are written as `ℕ`-multiples, which associate and commute.
+  simp only [mulVec, vecMul, dotProduct, Pi.smul_apply, smul_eq_mul, intersectionMatrix_apply,
+    ← nsmul_eq_mul, ← nsmul_eq_mul'] at h ⊢
+  rw [mul_smul_comm, ← h, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_smul, smul_smul, mul_comm, hG.sphereCount_mul_intersectionCount_comm]
 
 end IsDistanceRegular
 

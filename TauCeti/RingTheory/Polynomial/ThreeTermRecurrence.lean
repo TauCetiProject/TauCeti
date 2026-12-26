@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 
 /-!
 # Polynomials of a three-term recurrence
@@ -720,29 +721,14 @@ variable [IsDomain R]
 `a_k v_{k+1}` through `v_k` and `v_{k-1}`. -/
 theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
     {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
-  -- Extend `v` by zero to `w : ℕ → R`, so that the rows of `J_{n+1} v` are given by the
-  -- `jacobiMatrix_mulVec_apply` lemmas.
-  set w : ℕ → R := fun k ↦ if h : k < n + 1 then v ⟨k, h⟩ else 0 with hw
-  have hvw : v = fun j : Fin (n + 1) ↦ w j :=
-    funext fun j ↦ by simp only [hw, dite_eq_left j.isLt]
-  have hw₀ : w 0 = 0 := by simp [hw, h₀]
-  have hwn : w (n + 1) = 0 := by simp [hw]
-  rw [hvw] at hv ⊢
-  -- Row `k < n` of `J_{n+1} v = 0` determines `w (k + 1)` from `w k` and `w (k - 1)`.
-  have key (k : ℕ) (hk : k ≤ n) : w k = 0 := by
-    induction k using Nat.twoStepInduction with
-    | zero => exact hw₀
-    | one =>
-      have := congrFun hv ⟨0, by omega⟩
-      rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hw₀, mul_zero, zero_add,
-        Pi.zero_apply] at this
-      exact (mul_eq_zero.1 this).resolve_left (ha 0 (by omega))
-    | more k ih₀ ih₁ =>
-      have := congrFun hv ⟨k + 1, by omega⟩
-      rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, ih₀ (by omega), ih₁ (by omega), mul_zero,
-        mul_zero, zero_add, zero_add, Pi.zero_apply] at this
-      exact (mul_eq_zero.1 this).resolve_left (ha (k + 1) (by omega))
-  exact funext fun j ↦ key j (by omega)
+  have hJ : (jacobiMatrix a b c (n + 1))ᵀ.IsUpperHessenberg := by
+    rw [Matrix.isUpperHessenberg_fin_iff]
+    exact fun _ _ h ↦ jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
+  refine hJ.eq_zero_of_vecMul_eq_smul (θ := 0) ?_ ?_ h₀
+  · intro j
+    rw [Matrix.transpose_apply, jacobiMatrix_apply_superdiag _ _ _ rfl]
+    exact (IsRegular.of_ne_zero (ha j j.isLt)).right
+  · rw [Matrix.vecMul_transpose, hv, zero_smul]
 
 end Eigenvector
 
