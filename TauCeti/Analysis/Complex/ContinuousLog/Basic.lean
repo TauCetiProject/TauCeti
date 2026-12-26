@@ -107,6 +107,8 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
   `.congr`, and `TauCeti.hasContinuousLogOn_empty`.
 * `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on a simply
   connected, locally path-connected set has a continuous logarithm there.
+* `TauCeti.hasContinuousLogOn_range_of_isEmbedding` — the same on the range of an embedding of a
+  simply connected, locally path-connected space.
 * `Convex.hasContinuousLogOn` — a continuous function without zeros on a convex set of a real
   topological vector space, open or not, has a continuous logarithm there.
 * `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
@@ -500,6 +502,19 @@ theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X] {S
     exact continuousOn_univ.1 hLc
   · rw [Function.extend_val_apply hx]
     exact hL (Set.mem_univ (⟨x, hx⟩ : S))
+
+/-- **A function without zeros on an embedded simply connected space has a continuous
+logarithm.** Let `f` be an embedding of a simply connected, locally path-connected space. If `g` is
+continuous and nonzero on `range f`, then there is a function continuous on `range f` whose
+exponential is `g` there. -/
+theorem TauCeti.hasContinuousLogOn_range_of_isEmbedding {X Z : Type*} [TopologicalSpace X]
+    [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] [TopologicalSpace Z] {f : X → Z}
+    {g : Z → ℂ} (hf : Topology.IsEmbedding f) (hg : ContinuousOn g (Set.range f))
+    (hg₀ : ∀ z ∈ Set.range f, g z ≠ 0) : TauCeti.HasContinuousLogOn g (Set.range f) := by
+  have : LocallyPathConnectedSpace (Set.range f) := hf.toHomeomorph.locallyPathConnectedSpace
+  have hsc : IsSimplyConnected (Set.range f) :=
+    hf.toHomeomorph.toHomotopyEquiv.simplyConnectedSpace_iff.1 inferInstance
+  exact hsc.hasContinuousLogOn hg hg₀
 
 /-- **A function without zeros on a convex set has a continuous logarithm.** The set lies in a
 real topological vector space, which need not be locally convex, and need not be open. -/

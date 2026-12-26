@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.ContinuousLog.Basic
 public import Mathlib.Topology.Path
-import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.PathConnected
 

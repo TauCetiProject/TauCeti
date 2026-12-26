@@ -14,7 +14,6 @@ import Mathlib.Geometry.Manifold.Instances.Sphere
 import Mathlib.Topology.Covering.AddCircle
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Algebra.AddCircle
-import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 import TauCeti.Topology.Instances.AddCircle.BoundaryCircle
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.IsLocalHomeomorph.Basic
