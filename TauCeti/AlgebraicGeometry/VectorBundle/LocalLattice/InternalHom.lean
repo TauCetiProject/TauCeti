@@ -119,22 +119,12 @@ theorem existsUnique_ihomSection_iff_forall_mem (U : X.Opens) [Nonempty U] :
     ← mem_range_sectionsToGenericFiber_iff]
   exact (((ihom E).obj F).sectionsToGenericFiber_injective U).existsUnique_iff_exists
 
-omit [IsIntegral X] in
-private theorem forall_mem_iff_forall_codimensionOnePoint_mem {U : X.Opens}
-    (hU : ∀ x ∈ U, Order.coheight x ≤ 1) (P : X → Prop)
-    (h0 : ∀ x, Order.coheight x = 0 → P x) :
-    (∀ x ∈ U, P x) ↔ ∀ p : CodimensionOnePoint X, (p : X) ∈ U → P p := by
-  refine ⟨fun h p ↦ h p, fun h x hx ↦ ?_⟩
-  rcases eq_or_lt_of_le (hU x hx) with h1 | hlt
-  · exact h ⟨x, h1⟩ hx
-  · exact h0 x (Order.lt_one_iff.mp hlt)
-
 private theorem forall_mapsTo_localLattice_iff_forall_codimensionOnePoint_mem {U : X.Opens}
     (hU : ∀ x ∈ U, Order.coheight x ≤ 1) :
     (∀ x ∈ U, Set.MapsTo f (E.localLattice x) (F.localLattice x)) ↔
       ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
         Set.MapsTo f (E.localLattice p) (F.localLattice p) := by
-  refine forall_mem_iff_forall_codimensionOnePoint_mem hU _ fun x hx ↦ ?_
+  refine CodimensionOnePoint.forall_mem_iff_of_coheight_le_one hU _ fun x _ hx ↦ ?_
   rw [F.localLattice_eq_top_of_coheight_eq_zero hx]
   exact fun _ _ ↦ Submodule.mem_top
 
@@ -260,7 +250,7 @@ theorem existsUnique_overIso_iff_forall_codimensionOnePoint_mem
       ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
         e '' ↑(E.localLattice p) = F.localLattice p := by
   rw [existsUnique_overIso_iff_forall_mem]
-  refine forall_mem_iff_forall_codimensionOnePoint_mem hU _ fun x hx ↦ ?_
+  refine CodimensionOnePoint.forall_mem_iff_of_coheight_le_one hU _ fun x _ hx ↦ ?_
   rw [E.localLattice_eq_top_of_coheight_eq_zero hx, F.localLattice_eq_top_of_coheight_eq_zero hx]
   simp
 

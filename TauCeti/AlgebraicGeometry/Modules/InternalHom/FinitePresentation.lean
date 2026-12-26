@@ -32,8 +32,8 @@ morphism `φ : M ⟶ N` is the transpose of the stalk of `φ`
 (`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_comp_stalkₗ_pre`, pointwise
 `AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply`). More generally, the stalk
 of `𝓗om(φ, P) : 𝓗om(N, P) ⟶ 𝓗om(M, P)` is composition with the stalk of `φ`
-(`AlgebraicGeometry.Scheme.Modules.ihomStalkEquiv_stalkₗ_pre_apply`), so it is surjective when the
-stalk of `φ` has a retraction (`AlgebraicGeometry.Scheme.Modules.stalkₗ_pre_app_surjective`).
+(`AlgebraicGeometry.Scheme.Modules.ihomStalkLinearEquiv_stalkₗ_pre_apply`), so it is surjective when
+the stalk of `φ` has a retraction (`AlgebraicGeometry.Scheme.Modules.stalkₗ_pre_app_surjective`).
 
 Consequently, a depth bound `n ≤ 2` on `N_x` (or on `𝒪_{X,x}` for the dual) passes to
 `𝓗om(M, N)_x` (`AlgebraicGeometry.Scheme.Modules.le_stalkDepth_ihom` and
@@ -157,14 +157,14 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
 finitely presented `𝒪_X`-modules and an `𝒪_X`-module `P`, let `s` be a germ at `x` of `𝓗om(N, P)`,
 seen as a linear map `N_x → P_x`. The stalk of `𝓗om(φ, P) : 𝓗om(N, P) ⟶ 𝓗om(M, P)` sends `s` to
 `s ∘ φ_x`. -/
-theorem ihomStalkEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePresentation]
+theorem ihomStalkLinearEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePresentation]
     [N.IsFinitePresentation] (φ : M ⟶ N) (P : X.Modules) (x : X)
     (s : ((ihom N).obj P).presheaf.stalk x) (m : M.presheaf.stalk x) :
-    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M P x
-        (((pre φ).app P).stalkₗ x s) m =
-      SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) N P x s (φ.stalkₗ x m) := by
+    ihomStalkLinearEquiv M P x (((pre φ).app P).stalkₗ x s) m =
+      ihomStalkLinearEquiv N P x s (φ.stalkₗ x m) := by
   -- Both sides evaluate the stalk comparison of internal Hom, which is contravariant in the
   -- source (`SheafOfModules.ihomStalkComparison_pre`).
+  unfold ihomStalkLinearEquiv
   refine (congrArg (· m) (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
     M P x _)).trans (.trans ?_ (congrArg (· (φ.stalkₗ x m)) (SheafOfModules.ihomStalkEquiv_apply
       (X := X.toTopCat) (R := X.sheaf) N P x s)).symm)
@@ -182,7 +182,7 @@ theorem dualStalkLinearEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePre
     dualStalkLinearEquiv M x (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s) m =
       dualStalkLinearEquiv N x s (φ.stalkₗ x m) := by
   exact congrArg (unitStalkLinearEquiv x).symm
-    (ihomStalkEquiv_stalkₗ_pre_apply φ (𝟙_ X.Modules) x s m)
+    (ihomStalkLinearEquiv_stalkₗ_pre_apply φ (𝟙_ X.Modules) x s m)
 
 /-- **The stalk of a dual morphism is the transpose of the stalk.** For a morphism `φ : M ⟶ N` of
 finitely presented `𝒪_X`-modules, the stalk at `x` of its dual
@@ -204,13 +204,13 @@ theorem stalkₗ_pre_app_surjective {M N : X.Modules} [M.IsFinitePresentation]
     (r : N.presheaf.stalk x →ₗ[X.presheaf.stalk x] M.presheaf.stalk x)
     (hr : r ∘ₗ φ.stalkₗ x = LinearMap.id) :
     Function.Surjective (((pre φ).app P).stalkₗ x) := by
-  let eM := SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M P x
-  let eN := SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) N P x
+  let eM := ihomStalkLinearEquiv M P x
+  let eN := ihomStalkLinearEquiv N P x
   intro t
   let s := eN.symm (eM t ∘ₗ r)
   have hs : eN s = eM t ∘ₗ r := eN.apply_symm_apply _
   refine ⟨s, eM.injective (LinearMap.ext fun m ↦ ?_)⟩
-  refine (ihomStalkEquiv_stalkₗ_pre_apply φ P x s m).trans ?_
+  refine (ihomStalkLinearEquiv_stalkₗ_pre_apply φ P x s m).trans ?_
   exact (LinearMap.congr_fun hs _).trans (congrArg (eM t) (LinearMap.congr_fun hr m))
 
 /-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
@@ -220,10 +220,7 @@ theorem le_stalkDepth_ihom [IsLocallyNoetherian X] (M N : X.Modules)
     (x : X) {n : ℕ} (hn : n ≤ 2) (hdepth : (n : ℕ∞) ≤ N.stalkDepth x) :
     (n : ℕ∞) ≤ ((ihom M).obj N).stalkDepth x := by
   have := (isPseudoCoherent_of_isLocallyNoetherian M).isFinitePresentation
-  have e : ((ihom M).obj N).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] N.presheaf.stalk x) :=
-    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M N x
-  rw [stalkDepth_def, IsLocalRing.depth_eq_of_linearEquiv e]
+  rw [stalkDepth_def, IsLocalRing.depth_eq_of_linearEquiv (ihomStalkLinearEquiv M N x)]
   rw [stalkDepth_def] at hdepth
   exact IsLocalRing.depth_hom_ge hn hdepth
 
