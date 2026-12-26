@@ -11,13 +11,13 @@ public import TauCeti.Topology.VectorBundle.Projectivization.Splitting
 /-!
 # Chern classes and the splitting principle
 
-Let `E` be a complex vector bundle of rank `n` with fibre inner products over a compact base `B`.
+Let `E` be a complex vector bundle of rank `n` with fibre inner products over a base `B`.
 This file specializes the splitting principle to integral cohomology and computes the Chern classes
 of a split bundle.
 
 The projection `P(E) → B` is injective on integral cohomology in positive rank, by the Leray–Hirsch
 theorem for the line class (`TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`),
-so there are a compact space `X` and a map `f : X → B`, surjective and injective on `H*(-; ℤ)`, such
+so there are a space `X` and a proper map `f : X → B`, surjective and injective on `H*(-; ℤ)`, such
 that `f^* E` is an orthogonal sum of `n` line subbundles
 (`TauCeti.exists_isOrthogonalLineSplitting_complex`). An identity between integral classes that are
 natural in `E` therefore only has to be checked for bundles that split into lines.
@@ -60,7 +60,7 @@ open ProjectiveBundle
 -- `ModuleCat.instLinear` of a category of modules, which the cohomology rings use.
 attribute [local instance 1100] ModuleCat.instLinear
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
@@ -73,7 +73,7 @@ private abbrev integralSplittingMaps : MorphismProperty TopCat.{0} :=
   MorphismProperty.surjective TopCat ⊓
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
 
-/-- The projection of the projectivization of a complex bundle of positive rank over a compact base
+/-- The projection of the projectivization of a complex bundle of positive rank
 is surjective and injective on integral cohomology. -/
 private theorem integralSplittingMaps_projHom {V : Type} [NormedAddCommGroup V]
     [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V]
@@ -85,23 +85,23 @@ private theorem integralSplittingMaps_projHom {V : Type} [NormedAddCommGroup V]
 
 variable (E) in
 /-- **The splitting principle for integral cohomology.** For a complex vector bundle `E` of rank `n`
-with fibre inner products over a compact base `B` there are a compact space `X` and a surjective map
+with fibre inner products over a base `B` there are a space `X` and a proper surjective map
 `f : X → B`, injective on integral cohomology in every degree, such that the pullback of `E` along
 `f` is the orthogonal sum of `n` line subbundles. -/
 theorem exists_isOrthogonalLineSplitting_complex {n : ℕ} (hn : finrank ℂ F = n) :
-    ∃ (X : Type) (_ : TopologicalSpace X) (_ : CompactSpace X) (f : C(X, B)),
-      Surjective f ∧
+    ∃ (X : Type) (_ : TopologicalSpace X) (f : C(X, B)),
+      IsProperMap f ∧ Surjective f ∧
       TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
         (TopCat.ofHom f) ∧
       ∃ L : Fin n → Π x, Submodule ℂ (((f : X → B) *ᵖ E) x), IsOrthogonalLineSplitting F L := by
-  obtain ⟨X, _, _, f, hf, L, hL⟩ :=
+  obtain ⟨X, _, f, hfp, hf, L, hL⟩ :=
     exists_isOrthogonalLineSplitting (𝕜 := ℂ) integralSplittingMaps
       integralSplittingMaps_projHom E hn
-  exact ⟨X, inferInstance, inferInstance, f, hf.1, hf.2, L, hL⟩
+  exact ⟨X, inferInstance, f, hfp, hf.1, hf.2, L, hL⟩
 
 /-! ### The classes of a split bundle -/
 
-/-- **The Chern classes of a split bundle.** If a complex vector bundle `E` over a compact base is
+/-- **The Chern classes of a split bundle.** If a complex vector bundle `E` is
 the orthogonal sum of line subbundles `L 0, …, L (n - 1)`, then
 `c(E) = (1 + c₁(L 0)) ⋯ (1 + c₁(L (n - 1)))` in the even integral cohomology ring of the base, where
 `c₁(L i)` is the component of degree `2` of the total Chern class of the line subbundle `L i`. -/

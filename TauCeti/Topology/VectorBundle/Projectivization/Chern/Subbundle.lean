@@ -12,7 +12,7 @@ public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
 /-!
 # The Chern class of a subbundle
 
-Let `E` be a complex vector bundle with fibre inner products over a compact base, and let `W` be a
+Let `E` be a complex vector bundle with fibre inner products over a base, and let `W` be a
 subbundle of `E`, given as a family of subspaces of the fibres with continuous local frames
 (`TauCeti.HasLocalSubbundleFrames`). The total Chern class of `W`
 (`TauCeti.HasLocalSubbundleFrames.totalChernClass`) is the class of the vector bundle these
@@ -63,7 +63,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
@@ -141,7 +141,7 @@ omit [FiniteDimensional ℂ F] in
 `g` is the pullback of the class of `W`, `c(g^* W) = g^* c(W)`. -/
 @[simp]
 theorem totalChernClass_pullback (hW : HasLocalSubbundleFrames F (Fin n) W)
-    {B' : Type} [TopologicalSpace B'] [CompactSpace B'] (g : C(B', B)) :
+    {B' : Type} [TopologicalSpace B'] (g : C(B', B)) :
     (hW.pullback g).totalChernClass =
       TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom g) hW.totalChernClass := by
   refine hW.totalChernClass_induction
