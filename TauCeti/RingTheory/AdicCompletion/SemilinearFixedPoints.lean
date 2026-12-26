@@ -10,13 +10,16 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.FieldTheory.Frobenius.SepClosed
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.LocalRing.ResidueField.Semilinear
 
@@ -31,10 +34,11 @@ and `Ψ : M → M` a `φ`-semilinear map.
 The reduction of `Ψ` modulo `𝔪` is Frobenius-semilinear over `k`, so the equation `Ψ x - x = y`
 has a solution for it, and the same holds for the restriction of `Ψ` to each `𝔪 ^ n M`. Successive
 approximation then gives two consequences for `M`: the map `Ψ - 1` is surjective, and fixed vectors
-lift from the reduction. If `k` is algebraically closed, then Lang's lemma gives a third one: `Ψ`
-has a fixed vector outside `𝔪 M` as soon as some vector stays outside `𝔪 M` under all iterates of
-`Ψ`. The map `Ψ` is not assumed to be injective, nor bijective modulo `𝔪`; the last hypothesis says
-exactly that its reduction is not nilpotent.
+lift from the reduction. If the range of `Ψ` spans `M`, then the fixed vectors of the reduction span
+by Lang's lemma, and by Nakayama's lemma the fixed vectors of `Ψ` span `M`. If `k` is algebraically
+closed, then `Ψ` has a fixed vector outside `𝔪 M` as soon as some vector stays outside `𝔪 M` under
+all iterates of `Ψ`. In this last statement `Ψ` is not assumed to be injective, nor bijective modulo
+`𝔪`; the hypothesis says exactly that its reduction is not nilpotent.
 
 ## Main results
 
@@ -43,6 +47,10 @@ exactly that its reduction is not nilpotent.
   itself, so that `Ψ x - x = y` has a solution in the same step of the filtration as `y`.
 * `LinearMap.exists_isFixedPt_sub_mem_of_sub_mem`: every fixed vector of the reduction of `Ψ` modulo
   `𝔪` lifts to a fixed vector of `Ψ`.
+* `LinearMap.span_fixedPoints_eq_top_of_residue_eq_pow`: if the range of `Ψ` spans `M`, then the
+  fixed vectors span `M`.
+* `LinearMap.exists_basis_isFixedPt_of_residue_eq_pow`: if moreover `M` is flat, then it has a basis
+  of fixed vectors.
 
 For an algebraically closed residue field:
 
@@ -55,6 +63,10 @@ For an algebraically closed residue field:
 
 * N. M. Katz, *Slope filtration of F-crystals*, Astérisque 63 (1979), 113–163, for fixed vectors
   of the unit-root part of an `F`-crystal over a perfect field.
+* K. S. Kedlaya, *p-adic Differential Equations*, Cambridge University Press, 2010, Theorem 14.6.3
+  and Proposition 19.1.5, for the basis of fixed vectors of a unit-root Frobenius module.
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §4.1, for the same basis.
 -/
 
 public section
@@ -153,6 +165,55 @@ theorem exists_isFixedPt_sub_mem_of_sub_mem (h𝔪 : (maximalIdeal O).FG) (hf : 
   rw [IsFixedPt, map_sub, sub_eq_sub_iff_sub_eq_sub]
   exact huw.symm
 
+/-- The reduction modulo `𝔪` maps the fixed vectors of `Ψ` onto the fixed vectors of its
+reduction. -/
+private theorem image_mkQ_fixedPoints (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (Ψ : M →ₛₗ[φ] M) :
+    (maximalIdeal O • ⊤ : Submodule O M).mkQ '' fixedPoints Ψ =
+      fixedPoints (Ψ.mapResidueField (residue_eq_iterateFrobenius hφ)) := by
+  have hF := Ψ.semiconj_mkQ_mapResidueField (residue_eq_iterateFrobenius hφ)
+  refine Set.Subset.antisymm (Set.image_subset_iff.2 fun x hx ↦ hx.map hF) fun w hw ↦ ?_
+  obtain ⟨w, rfl⟩ := mkQ_surjective _ w
+  rw [mem_fixedPoints, IsFixedPt, ← hF w, ← sub_eq_zero, ← map_sub, mkQ_apply,
+    Quotient.mk_eq_zero] at hw
+  obtain ⟨x, hx, hxw⟩ := exists_isFixedPt_sub_mem_of_sub_mem h𝔪 hf hφ Ψ hw
+  refine ⟨x, hx, ?_⟩
+  rwa [← sub_eq_zero, ← map_sub, mkQ_apply, Quotient.mk_eq_zero]
+
+/-- **The fixed vectors span.** Let `O` be a local ring with finitely generated maximal ideal `𝔪`
+and separably closed residue field of characteristic `p`, and let `φ` be an endomorphism of `O`
+which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Let `Ψ` be a `φ`-semilinear endomorphism of
+a finite `𝔪`-adically complete `O`-module `M` whose range spans `M`, that is, whose linearization
+`φ^* M → M` is surjective. Then the fixed vectors of `Ψ` span `M`. -/
+theorem span_fixedPoints_eq_top_of_residue_eq_pow (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Ψ : M →ₛₗ[φ] M}
+    (hΨ : span O (Set.range Ψ) = ⊤) : span O (fixedPoints Ψ) = ⊤ := by
+  have hF := Ψ.semiconj_mkQ_mapResidueField (residue_eq_iterateFrobenius hφ)
+  set F := Ψ.mapResidueField (residue_eq_iterateFrobenius hφ)
+  let π := (maximalIdeal O • ⊤ : Submodule O M).mkQ
+  -- a set spans the reduction over `O` if and only if it spans over the residue field
+  have hres (s : Set (M ⧸ (maximalIdeal O • ⊤ : Submodule O M))) :
+      span (ResidueField O) s = ⊤ ↔ span O s = ⊤ := by
+    rw [← restrictScalars_eq_top_iff (S := O),
+      restrictScalars_span O (ResidueField O) residue_surjective]
+  have hspan : span (ResidueField O) (Set.range F) = ⊤ := by
+    rw [hres, eq_top_iff, ← IsLocalRing.map_mkQ_eq_top.2 hΨ, map_span, ← Set.range_comp]
+    exact span_mono (Set.range_subset_iff.2 fun x ↦ ⟨π x, (hF x).symm⟩)
+  rw [← IsLocalRing.map_mkQ_eq_top, map_span, image_mkQ_fixedPoints h𝔪 hf hφ, ← hres]
+  exact span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf hspan
+
+/-- **A basis of fixed vectors.** Under the hypotheses of
+`LinearMap.span_fixedPoints_eq_top_of_residue_eq_pow`, a flat module `M` is free and has a basis of
+fixed vectors of `Ψ`. This applies to the étale lattices of unit-root Frobenius modules. The
+coordinates of the other fixed vectors in this basis are the elements fixed by `φ`, by
+`Module.Basis.isFixedPt_iff_forall_repr`. -/
+theorem exists_basis_isFixedPt_of_residue_eq_pow [Module.Flat O M] (h𝔪 : (maximalIdeal O).FG)
+    (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Ψ : M →ₛₗ[φ] M}
+    (hΨ : span O (Set.range Ψ) = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank O M)) O M, ∀ i, IsFixedPt Ψ (b i) := by
+  exact TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_residue_eq_pow h𝔪 hf hφ hΨ)
+
 end IsSepClosed
 
 variable [IsAlgClosed (ResidueField O)] [IsAdicComplete (maximalIdeal O) M]
@@ -170,12 +231,8 @@ theorem exists_isFixedPt_notMem_of_iterate_notMem (h𝔪 : (maximalIdeal O).FG) 
   obtain ⟨w, hw0, hw⟩ := exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius hf
     (Ψ.mapResidueField (residue_eq_iterateFrobenius hφ)) (v := mkQ _ v) fun n h => hv n <| by
       rwa [← hF.iterate_right n v, mkQ_apply, Quotient.mk_eq_zero] at h
-  obtain ⟨w, rfl⟩ := mkQ_surjective _ w
-  rw [IsFixedPt, ← hF w, ← sub_eq_zero, ← map_sub, mkQ_apply, Quotient.mk_eq_zero] at hw
-  obtain ⟨x, hx, hxw⟩ := exists_isFixedPt_sub_mem_of_sub_mem h𝔪 hf hφ Ψ hw
-  refine ⟨x, fun h => hw0 ?_, hx⟩
-  rw [mkQ_apply, Quotient.mk_eq_zero]
-  exact (Submodule.sub_mem_iff_right _ h).1 hxw
+  obtain ⟨x, hx, rfl⟩ := (image_mkQ_fixedPoints h𝔪 hf hφ Ψ).ge hw
+  exact ⟨x, fun h ↦ hw0 (by rwa [mkQ_apply, Quotient.mk_eq_zero]), hx⟩
 
 omit [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in
 /-- **A fixed vector in a stable submodule.** Let `O` be a local ring with finitely generated
