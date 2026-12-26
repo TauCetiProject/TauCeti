@@ -116,8 +116,9 @@ theorem isAlmostZero_homology_moduleCatQuotSMulTop_iff (ϖ : V)
     (K : HomologicalComplex (ModuleCat.{v} V) c) (i : ι) :
     S.IsAlmostZero ((K.moduleCatQuotSMulTop ϖ).homology i) ↔
       S.ideal • ker (QuotSMulTop.map ϖ (K.d i (c.next i)).hom) ≤
-        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) :=
-  S.isAlmostZero_homology_iff (K.moduleCatQuotSMulTop ϖ) i
+        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) := by
+  rw [S.isAlmostZero_homology_iff, K.moduleCatQuotSMulTop_d, K.moduleCatQuotSMulTop_d]
+  rfl
 
 /-- If the homology in degree `i` of the reduction of `K` modulo `ϖ` is almost zero, then so is that
 of `K`, when the term before is `ϖ`-adically precomplete, the term in degree `i` is `ϖ`-adically

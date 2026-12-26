@@ -86,6 +86,17 @@ noncomputable def moduleCatToQuotSMulTop : K ⟶ K.moduleCatQuotSMulTop r where
 
 variable {K r}
 
+/-- The differential of `K / r K` is the map induced on the quotients `QuotSMulTop r` by that of
+`K`. -/
+lemma moduleCatQuotSMulTop_d (i j : ι) :
+    (K.moduleCatQuotSMulTop r).d i j = ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom) :=
+  (rfl)
+
+/-- The projection `K ⟶ K / r K` sends `x` to its class in `QuotSMulTop r (K.X i)`. -/
+lemma moduleCatToQuotSMulTop_f_apply {i : ι} (x : K.X i) :
+    (K.moduleCatToQuotSMulTop r).f i x = Submodule.Quotient.mk x :=
+  (rfl)
+
 /-- The differential of `K / r K` on the class of `x` is the class of `d x`. -/
 @[simp]
 lemma moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply {i j : ι} (x : K.X i) :
