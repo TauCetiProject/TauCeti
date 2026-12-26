@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.CyclicQuotient
-public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RingTheory.CyclicCohomology.PrecyclicBar.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 
 /-!
 # Hochschild homology in degree zero
@@ -78,10 +77,9 @@ lemma map_range_hochschildComplex_d_one_zero :
 /-- The Hochschild homology of `A` in degree zero is the cyclic quotient `A / [A, A]`. -/
 noncomputable def homologyZeroEquiv :
     (precyclicBar R A).hochschildComplex.homology 0 ≃ₗ[R] cyclicQuotient R A :=
-  ((precyclicBar R A).hochschildComplex.homologyZeroIsoCokernel ≪≫
-      ModuleCat.cokernelIsoRangeQuotient _).toLinearEquiv ≪≫ₗ
-    Submodule.Quotient.equiv _ _ (TensorPower.oneEquiv R A)
-      (map_range_hochschildComplex_d_one_zero R A)
+  (precyclicBar R A).hochschildComplex.homologyEquivQuotOfOutgoingDEqZero (i := 1) (k := 0)
+    (by simp) (by simp) (TensorPower.oneEquiv R A) (HomologicalComplex.shape _ 0 0 (by simp))
+    (map_range_hochschildComplex_d_one_zero R A)
 
 variable {R A}
 
@@ -92,12 +90,7 @@ lemma homologyZeroEquiv_homologyπ (z : (precyclicBar R A).hochschildComplex.cyc
     homologyZeroEquiv R A (((precyclicBar R A).hochschildComplex.homologyπ 0).hom z) =
       Submodule.Quotient.mk
         (TensorPower.oneEquiv R A (((precyclicBar R A).hochschildComplex.iCycles 0).hom z)) := by
-  have h := (precyclicBar R A).hochschildComplex.homologyπ_comp_homologyZeroIsoCokernel_hom =≫
-    (ModuleCat.cokernelIsoRangeQuotient _).hom
-  rw [Category.assoc, Category.assoc, ModuleCat.cokernel_π_cokernelIsoRangeQuotient_hom] at h
-  rw [homologyZeroEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Iso.trans_hom,
-    ← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply]
-  simp
+  rw [homologyZeroEquiv, HomologicalComplex.homologyEquivQuotOfOutgoingDEqZero_homologyπ]
 
 /-- The inverse of `homologyZeroEquiv` sends the class of `x` modulo commutators to the homology
 class of `x`, regarded as a cycle of degree zero. -/
