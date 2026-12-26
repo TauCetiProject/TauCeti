@@ -456,13 +456,19 @@ theorem ncard_ideal_absNorm_le_nat (F : Type*) [Field F] [NumberField F] (N : �
   have hcount' := ncard_idealsWithAbsNormNatLe_real_le F (N := N + 1) hreal
   exact_mod_cast hcount'
 
-/-- If `1 ≤ X` and `[F : ℚ] ≤ n`, then the number of nonzero integral ideals of norm at most
-`X` is at most `X² * 2^n`. This is the degree-monotone form of
-`NumberField.card_ideal_absNorm_le`. -/
+/-- If `[F : ℚ] ≤ n`, then the number of nonzero integral ideals of norm at most `X` is at most
+`X² * 2^n`. This is the degree-monotone form of `NumberField.card_ideal_absNorm_le`, for every real
+`X`: when `X < 1` there are no such ideals. -/
 theorem ncard_ideal_absNorm_le_of_finrank_le (F : Type*) [Field F] [NumberField F]
-    {X : ℝ} {n : ℕ} (hX : 1 ≤ X) (hn : finrank ℚ F ≤ n) :
+    {X : ℝ} {n : ℕ} (hn : finrank ℚ F ≤ n) :
     (({I : Ideal (𝓞 F) | I ≠ ⊥ ∧ (Ideal.absNorm I : ℝ) ≤ X}.ncard : ℝ)) ≤
       X ^ 2 * 2 ^ n := by
+  rcases lt_or_ge X 1 with hX | hX
+  · have hempty : {I : Ideal (𝓞 F) | I ≠ ⊥ ∧ (Ideal.absNorm I : ℝ) ≤ X} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun I ⟨hI, hIX⟩ ↦ hI <| Ideal.absNorm_eq_zero_iff.mp <|
+        Nat.lt_one_iff.mp <| by exact_mod_cast hIX.trans_lt hX
+    rw [hempty, Set.ncard_empty, Nat.cast_zero]
+    positivity
   calc
     (({I : Ideal (𝓞 F) | I ≠ ⊥ ∧ (Ideal.absNorm I : ℝ) ≤ X}.ncard : ℝ))
         ≤ X ^ 2 * 2 ^ finrank ℚ F := (card_ideal_absNorm_le F hX).2
