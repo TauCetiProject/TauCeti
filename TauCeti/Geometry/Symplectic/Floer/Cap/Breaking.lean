@@ -34,9 +34,12 @@ at an orbit, whatever cap class is chosen at the orbit where it breaks:
   `p₂ : γ₂ ⟶ γ₂'` into the inputs of `P`, placed side by side as `HSpace.pathHmul p₁ p₂`, the
   class of `P ≫ (p₁ ⋀ p₂)` is the class of `P` plus the classes of `p₁` and `p₂`
   (`TauCeti.Floer.SphericalCapClass.productClass_pantsGlue_comp_pathHmul`);
-* **a cylinder bubbles off a sphere**: gluing a sphere `a` to a cylinder adds the class of `a` to
-  its class (`TauCeti.Floer.SphericalCapClass.cylinderClass_glue_insertSphere`), as
+* **a cylinder bubbles off a sphere**: gluing a sphere `a` to a cylinder subtracts the class of `a`
+  from its class (`TauCeti.Floer.SphericalCapClass.cylinderClass_glue_insertSphere`), as
   `TauCeti.Floer.SphericalCapClass.productClass_pantsGlue_insertSphere` does for a pair of pants.
+  The sign is that of caps oriented from the loop to the centre; in the classes of
+  `TauCeti.Floer.OrbitCapClass`, whose caps have the opposite orientation, the class of `a` is
+  added.
 
 The class of a configuration therefore determines the classes of the pieces it breaks into only
 up to their sum: this is the bookkeeping that makes the boundary of a one-dimensional moduli space
@@ -126,14 +129,15 @@ theorem productClass_pantsGlue_comp_pathHmul {γ₁' γ₂' : Ω X x} [Nonempty 
   simp only [pantsGlue_glue_glue]
 
 /-- **Classes split off with sphere bubbles on cylinders.** The class of a cylinder
-`p : γ₀ ⟶ γ₁` relative to cap classes `q₁` of its input and `q₀` of its output increases by the
-class of a sphere `a` glued to `p` in the spherical period group. -/
+`p : γ₀ ⟶ γ₁` relative to cap classes `q₁` of its input and `q₀` of its output, with caps oriented
+from the loop to the centre, decreases by the class of a sphere `a` glued to `p` in the spherical
+period group. -/
 @[simp]
 theorem cylinderClass_glue_insertSphere [Nonempty (RawCap γ₀)] (a : Additive (π_ 2 X x))
     (p : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁⟩) (q₁ : SphericalCapClass ω c γ₁)
     (q₀ : SphericalCapClass ω c γ₀) :
     (cylinderClass (glue (insertSphere a p)) q₁ q₀ : SphericalPeriodGroup ω c) =
-      cylinderClass (glue p) q₁ q₀ + SphericalPeriodGroup.ofHomotopyGroup ω c x a := by
-  rw [cylinderClass_eq_sub_of_eq_vadd (glue_insertSphere a p q₁) q₀, sub_neg_eq_add]
+      cylinderClass (glue p) q₁ q₀ - SphericalPeriodGroup.ofHomotopyGroup ω c x a := by
+  exact cylinderClass_eq_sub_of_eq_vadd (glue_insertSphere a p q₁) q₀
 
 end TauCeti.Floer.SphericalCapClass
