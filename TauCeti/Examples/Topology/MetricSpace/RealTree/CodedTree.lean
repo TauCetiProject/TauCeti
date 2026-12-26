@@ -34,6 +34,18 @@ noncomputable def tent : C(I, ℝ) :=
 theorem tent_apply (s : I) : tent s = min (2 * (s : ℝ)) (2 - 2 * s) :=
   coe_iccTent s
 
+/-- The tent vanishes at `0`. -/
+theorem tent_zero : tent 0 = 0 := by
+  simp [tent_apply]
+
+/-- The largest value of the tent is `1`, at the time `1 / 2`. -/
+theorem iSup_tent : ⨆ s, tent s = 1 := by
+  refine le_antisymm (ciSup_le fun s ↦ ?_)
+    (le_ciSup_of_le (isCompact_range tent.continuous).bddAbove half ?_)
+  · rw [tent_apply, ← coe_iccTent]
+    exact le_one _
+  · norm_num [tent_apply]
+
 /-- Distances in the tree coded by the tent are differences of heights. -/
 theorem codingDist_tent (s t : I) : codingDist tent s t = dist (iccTent s) (iccTent t) := by
   rw [Subtype.dist_eq, coe_iccTent, coe_iccTent, ← tent_apply, ← tent_apply, Real.dist_eq,

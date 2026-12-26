@@ -114,6 +114,11 @@ equal. -/]
 theorem ext {U V : CompactOpenSubgroup G} (h : ∀ x, x ∈ U ↔ x ∈ V) : U = V :=
   SetLike.ext h
 
+/-- The trivial group has at most one compact open subgroup. -/
+@[to_additive /-- The trivial additive group has at most one compact open additive subgroup. -/]
+instance [Subsingleton G] : Subsingleton (CompactOpenSubgroup G) :=
+  ⟨fun U V ↦ ext fun x ↦ by simp [Subsingleton.elim x 1, one_mem]⟩
+
 variable (U V : CompactOpenSubgroup G)
 
 @[to_additive (attr := simp)]

@@ -21,7 +21,9 @@ All value algebras are allowed, including nonreduced ones. No flatness, smoothne
 finite-type, or field hypothesis is needed.
 
 The constructions use `TauCeti.AlgHom.baseChangePointsMulEquiv` and the scalar extension
-`BialgHom.baseChangeCocharacter` of a cocharacter.
+`BialgHom.baseChangeCocharacter` of a cocharacter. For a cocharacter `l` of the group over `K` and a
+`K`-algebra `S`, the image of the point `l(u)` under `K → S` is the value of the scalar extension of
+`l` to `S` (`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`).
 
 ## References
 
@@ -68,6 +70,28 @@ theorem _root_.BialgHom.baseChangeCocharacter_trivialCocharacter :
     (trivialCocharacter R H).baseChangeCocharacter S = trivialCocharacter S (S ⊗[R] H) := by
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   simp [Algebra.smul_def]
+
+/-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K`, where
+`G = Spec H`, and a unit `u` of `K`, the image of `l(u)` in `G(S)` is the value of the base change
+of `l` to `S` at the image of `u`. -/
+theorem _root_.BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower (S K : Type*)
+    [CommSemiring S] [Algebra R S] [CommSemiring K] [Algebra R K] [Algebra K S]
+    [IsScalarTower R K S]
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) (u : Kˣ) :
+    AlgHom.mapValue (IsScalarTower.toAlgHom R K S)
+        ((AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom K l u)) =
+      (AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom S
+        ((l.baseChangeCocharacter S).comp
+          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom)
+        (Units.map (algebraMap K S) u)) := by
+  ext h
+  have key := LaurentPolynomial.hom_eval₂ (l (1 ⊗ₜ h)) (algebraMap K K) (algebraMap K S) u
+  have hmap : AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (l (1 ⊗ₜ h)) =
+      AddMonoidAlgebra.mapRingHom ℤ (algebraMap K S) (l (1 ⊗ₜ h)) := by
+    ext n
+    simp [Algebra.ofId_apply]
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, hmap,
+    LaurentPolynomial.eval₂_mapRingHom] using key
 
 /-- Base change carries the generic value of a cocharacter to the generic value of its
 scalar extension. -/
