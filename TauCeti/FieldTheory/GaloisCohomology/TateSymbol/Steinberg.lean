@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule
 # Dividing the pairs `(a, 1 - a)` by transfer
 
 Let `Ω` be a separably closed field with an action of a group `G`, and `n` an integer invertible in
-`Ω`. The polynomial `Xⁿ - a` splits over `Ω` into distinct linear factors, so evaluating it at `1`
-gives
+`Ω`. For a unit `a` of `Ω` the polynomial `Xⁿ - a` splits over `Ω` into distinct linear factors, so
+evaluating it at `1` gives
 
 `1 - a = ∏ (1 - x)`, the product over the `n`-th roots `x` of `a`.
 

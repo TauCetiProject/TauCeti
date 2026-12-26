@@ -183,7 +183,8 @@ private theorem explicitCor2_explicitCor2_mem_transferSubgroup {S : Set (A × A)
 
 /-- **Tate's transfer argument.** If the set `S` has transfer division by `p` over all open
 subgroups of finite index of `G`, then `κ(a) ⌣ κ(b) = 0` in `H²(G, P)` for all `G`-invariant pairs
-`(a, b) ∈ S`, for every pairing of the Tate modules into a compact Hausdorff `ℤ_p`-module. -/
+`(a, b) ∈ S`, for every continuous `G`-equivariant biadditive pairing of the Tate modules into a
+compact Hausdorff topological `ℤ_p`-module `P`. -/
 theorem explicitCup11_tateKummerMap_eq_zero [Fact p.Prime] [CompactSpace P] [T2Space P]
     [Module ℤ_[p] P] [ContinuousSMul ℤ_[p] P] {S : Set (A × A)}
     (hS : ∀ U : Subgroup G, U.FiniteIndex → IsOpen (U : Set G) → HasTransferDivision p U S)

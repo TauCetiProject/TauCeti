@@ -116,7 +116,7 @@ theorem tsum_pow_smul_eq_add [T2Space M] (ha : IsTopologicallyNilpotent a) (m : 
 
 /-- **Successive approximation in a compact module.** Let `δ` be an additive map from `M`-valued
 functions on `X` to `M`-valued functions on `Y` that commutes with `a`. If `cₙ - a • cₙ₊₁ = δ bₙ`
-with every `bₙ` continuous, then `c₀ = δ β` for a continuous `β`, namely `β = ∑ aⁿ • bₙ`. -/
+with every `bₙ` continuous, then `c₀ = δ β` for a continuous `β`. -/
 theorem exists_continuous_map_eq [T2Space M] [TopologicalSpace X] {Y : Type*}
     (ha : IsTopologicallyNilpotent a) (δ : (X → M) →+ (Y → M)) (hδ : ∀ f, δ (a • f) = a • δ f)
     {c : ℕ → Y → M} {b : ℕ → X → M} (hb : ∀ n, Continuous (b n))

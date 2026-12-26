@@ -29,6 +29,8 @@ choice of roots of unity, and neither does the definition here.
 
 * `TauCeti.PadicTateTwistTwo p Ω`: the module `ℤ_p(2)`, with its topology and Galois action.
 * `TauCeti.PadicTateTwistTwo.tmul`: the pairing `ℤ_p(1) × ℤ_p(1) → ℤ_p(2)`, `(x, y) ↦ x ⊗ y`.
+* `TauCeti.PadicTateTwistTwo.equivTensorProduct`: the `ℤ_p`-linear identification of `ℤ_p(2)` with
+  the tensor square.
 * `TauCeti.PadicTateTwistTwo.lift`: the additive map out of `ℤ_p(2)` given by a `ℤ_p`-balanced
   pairing.
 
@@ -36,7 +38,7 @@ choice of roots of unity, and neither does the definition here.
 
 * `TauCeti.PadicTateTwistTwo.eq_lift`: the universal property, uniqueness of `lift`;
   `TauCeti.PadicTateTwistTwo.addMonoidHom_ext` is the corresponding extensionality lemma.
-* `TauCeti.PadicTateTwistTwo.tmul_galois_smul`: the Galois action is diagonal.
+* `TauCeti.PadicTateTwistTwo.galois_smul_tmul`: the Galois action is diagonal.
 * `TauCeti.PadicTateTwistTwo.smul_eq_cyclotomicCharacter_sq_smul`: it is multiplication by the
   square of the cyclotomic character.
 * `TauCeti.PadicTateTwistTwo.continuous_tmul`: the pairing is jointly continuous.
@@ -90,6 +92,22 @@ def tmul : PadicTateTwist p Ω →+ PadicTateTwist p Ω →+ PadicTateTwistTwo p
 -- `PadicTateTwistTwo p Ω` is by definition the tensor product, and `tmul p Ω x y` is by definition
 -- `x ⊗ₜ y`. The next proofs, up to `lift_tmul`, quote the lemmas on `TensorProduct` through this
 -- identification.
+
+variable (p Ω) in
+/-- The identification of `ℤ_p(2)` with the tensor square `ℤ_p(1) ⊗ ℤ_p(1)`, as `ℤ_p`-modules. -/
+def equivTensorProduct :
+    PadicTateTwistTwo p Ω ≃ₗ[ℤ_[p]] PadicTateTwist p Ω ⊗[ℤ_[p]] PadicTateTwist p Ω :=
+  LinearEquiv.refl _ _
+
+@[simp]
+theorem equivTensorProduct_tmul (x y : PadicTateTwist p Ω) :
+    equivTensorProduct p Ω (tmul p Ω x y) = x ⊗ₜ y :=
+  (rfl)
+
+@[simp]
+theorem equivTensorProduct_symm_tmul (x y : PadicTateTwist p Ω) :
+    (equivTensorProduct p Ω).symm (x ⊗ₜ y) = tmul p Ω x y :=
+  (rfl)
 
 /-- The pairing is `ℤ_p`-linear in the second variable. -/
 @[simp]
@@ -190,7 +208,7 @@ instance : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) :=
 
 /-- The Galois action on `ℤ_p(2)` is diagonal. -/
 @[simp]
-theorem tmul_galois_smul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
+theorem galois_smul_tmul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
     tmul p Ω (σ • x) (σ • y) = σ • tmul p Ω x y := by
   rw [← PadicTateTwist.galoisRepresentation_apply, ← PadicTateTwist.galoisRepresentation_apply]
   -- the instance is `DistribMulAction.compHom` of the tensor square of the representation, which
@@ -202,7 +220,7 @@ theorem smul_eq_cyclotomicCharacter_sq_smul (σ : Ω ≃ₐ[F] Ω) (z : PadicTat
     σ • z = ((cyclotomicCharacter Ω p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) ^ 2 • z := by
   induction z using induction_on with
   | tmul x y =>
-    rw [← tmul_galois_smul, PadicTateTwist.smul_eq_cyclotomicCharacter_smul,
+    rw [← galois_smul_tmul, PadicTateTwist.smul_eq_cyclotomicCharacter_smul,
       PadicTateTwist.smul_eq_cyclotomicCharacter_smul, ← smul_tmul', tmul_smul, smul_smul, sq]
   | add z w hz hw => rw [smul_add, smul_add, hz, hw]
 

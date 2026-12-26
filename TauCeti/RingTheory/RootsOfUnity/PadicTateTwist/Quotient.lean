@@ -19,7 +19,7 @@ roots of unity the transition maps are surjective
 `TauCeti.TateModule.quotientEquivLevel` gives
 `ℤ_p(1) / p^n ≅ μ_{p^n}(K)` (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity`). For a field
 extension `K / F`, the projection intertwines the Galois action on `ℤ_p(1)` with the action of
-`Gal(K / F)` on `μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galoisRepresentation`), so the
+`Gal(K / F)` on `μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galois_smul`), so the
 isomorphism is Galois-equivariant
 (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`).
 
@@ -35,9 +35,8 @@ isomorphism is Galois-equivariant
   `TauCeti.PadicTateTwist.proj_surjective`: the transition maps and `proj n` are surjective.
 * `TauCeti.PadicTateTwist.natCard_quotient_range_nsmulAddMonoidHom`: `ℤ_p(1) / p^n` has `p^n`
   elements.
-* `TauCeti.PadicTateTwist.proj_galoisRepresentation`: `proj n` is Galois-equivariant.
-* `TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`: so is the quotient
-  isomorphism.
+* `TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`: the quotient isomorphism
+  is Galois-equivariant.
 
 ## References
 
@@ -115,22 +114,15 @@ section Galois
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] [Fact p.Prime]
 
-/-- **The projection to `μ_{p^n}` is Galois-equivariant**: it carries the Galois action on
-`ℤ_p(1)` to the action of `Gal(L / F)` on `μ_{p^n}(L)`. -/
-theorem proj_galoisRepresentation (σ : L ≃ₐ[F] L) (x : PadicTateTwist p L) (n : ℕ) :
-    proj n (galoisRepresentation (F := F) σ x) =
-      Additive.ofMul (restrictRootsOfUnity σ (p ^ n) (proj n x).toMul) := by
-  rw [galoisRepresentation_apply, proj_galois_smul]
-  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp
-
 /-- **`ℤ_p(1) / p^n ≅ μ_{p^n}` is Galois-equivariant.** -/
 theorem quotientEquivRootsOfUnity_galoisRepresentation
     [∀ n, HasEnoughRootsOfUnity L (p ^ n)] (σ : L ≃ₐ[F] L) (x : PadicTateTwist p L) (n : ℕ) :
     quotientEquivRootsOfUnity n (QuotientAddGroup.mk (galoisRepresentation (F := F) σ x)) =
       Additive.ofMul (restrictRootsOfUnity σ (p ^ n)
         (quotientEquivRootsOfUnity n (QuotientAddGroup.mk x)).toMul) := by
-  rw [quotientEquivRootsOfUnity_mk, quotientEquivRootsOfUnity_mk]
-  exact proj_galoisRepresentation σ x n
+  rw [quotientEquivRootsOfUnity_mk, quotientEquivRootsOfUnity_mk, galoisRepresentation_apply,
+    proj_galois_smul]
+  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp
 
 end Galois
 

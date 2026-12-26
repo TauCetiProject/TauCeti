@@ -488,6 +488,13 @@ theorem coe_proj_smul (g : G) (x : TateModule p A) (n : ℕ) :
     (proj n (g • x) : A) = g • (proj n x : A) :=
   (rfl)
 
+/-- The map of Tate modules induced by an equivariant map `f` is equivariant: if
+`f (g • a) = h • f a` for all `a`, then `f (g • x) = h • f x` on Tate modules. -/
+theorem map_smul_of_equivariant {B H : Type*} [AddCommGroup B] [Group H] [DistribMulAction H B]
+    {f : A →+ B} {g : G} {h : H} (hf : ∀ a, f (g • a) = h • f a) (x : TateModule p A) :
+    map f (g • x) = h • map f x :=
+  ext fun n ↦ Subtype.ext <| by simp [hf]
+
 /-- The componentwise action on the Tate module is by additive maps. -/
 scoped instance : DistribMulAction G (TateModule p A) where
   one_smul x := ext fun n ↦ Subtype.ext <| by simp

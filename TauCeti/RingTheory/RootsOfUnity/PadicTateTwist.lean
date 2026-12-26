@@ -428,14 +428,6 @@ theorem galoisRepresentation_apply (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K)
     galoisRepresentation (p := p) (F := F) σ x = σ • x :=
   (rfl)
 
-/-- The Galois representation applies the field automorphism to every roots-of-unity component. -/
-theorem coe_tateModuleProj_galoisRepresentation (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) (n : ℕ) :
-    (((TateModule.proj n (galoisRepresentation (p := p) (F := F) σ x) :
-        Additive Kˣ).toMul : Kˣ) : K) =
-      σ (((TateModule.proj n x : Additive Kˣ).toMul : Kˣ) : K) := by
-  rw [galoisRepresentation_apply, TateModule.coe_proj_smul]
-  simp
-
 /-- A field automorphism acts on `ℤ_p(1)` through the `p`-adic cyclotomic character. When `K` lacks
 some primitive `p`-power root of unity, `ℤ_p(1)` is trivial. -/
 theorem smul_eq_cyclotomicCharacter_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
@@ -510,8 +502,8 @@ theorem toPadicTateTwist_smul (σ : K ≃ₐ[F] K) (x : PrimeToPTateModule p K) 
       .ofAdd (galoisRepresentation (p := ℓ) σ (toPadicTateTwist ℓ hℓ x).toAdd) := by
   refine Multiplicative.toAdd.injective <| PadicTateTwist.ext fun n ↦ ?_
   refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
-  rw [proj_toPadicTateTwist, coe_proj, toAdd_ofAdd, coe_tateModuleProj_galoisRepresentation,
-    ← coe_proj, proj_toPadicTateTwist]
+  rw [proj_toPadicTateTwist, coe_proj, toAdd_ofAdd, galoisRepresentation_apply,
+    TateModule.coe_proj_smul, Additive.toMul_smul, ← coe_proj, proj_toPadicTateTwist]
   exact PrimeToPTateModule.coe_proj_smul σ x _
 
 end Galois

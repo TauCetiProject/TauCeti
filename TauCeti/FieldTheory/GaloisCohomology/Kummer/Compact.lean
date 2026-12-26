@@ -89,8 +89,9 @@ def compactTateCoeffProj (m : ℕ) :
       -- Evaluate the restricted action and use the named Tate-action comparison.
       change PadicTateTwist.proj m
         ((restrictScalarsInt.obj (compactTateCoefficients p K)).ρ g x) = _
-      rw [restrictScalarsInt_obj_ρ_apply, compactTateCoefficients_ρ_apply]
-      exact PadicTateTwist.proj_galoisRepresentation g x m }
+      rw [restrictScalarsInt_obj_ρ_apply, compactTateCoefficients_ρ_apply,
+        PadicTateTwist.galoisRepresentation_apply]
+      exact PadicTateTwist.proj_galois_smul g x m }
 
 /-- The additive coefficient projection is the roots-of-unity component. -/
 @[simp]
@@ -209,7 +210,7 @@ private def compactTateCoeffConeLiftHom (s : Cone (kummerCoeffTower p K)) :
       change PadicTateTwist.proj m (compactTateCoeffConeLift p K s (s.pt.ρ g x)) =
         PadicTateTwist.proj m ((compactTateCoefficients p K).ρ g (compactTateCoeffConeLift p K s x))
       rw [compactTateCoefficients_ρ_apply, proj_compactTateCoeffConeLift,
-        PadicTateTwist.proj_galoisRepresentation,
+        PadicTateTwist.galoisRepresentation_apply, PadicTateTwist.proj_galois_smul,
         proj_compactTateCoeffConeLift]
       let q : s.pt ⟶ ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
           (KummerCoeff K (p ^ m)) := s.π.app (op m)

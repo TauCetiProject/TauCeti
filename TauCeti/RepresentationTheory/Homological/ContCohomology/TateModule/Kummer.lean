@@ -151,7 +151,7 @@ theorem explicitMap1_tateKummerMap {H : Type*} [Group H] [TopologicalSpace H] {B
     (hequiv : ∀ (h : H) (a : A), f (φ h • a) = h • f a) (a : H0 G A) :
     explicitMap1 G (TateModule p A) H (TateModule p B) φ (TateModule.map f)
         (TateModule.continuous_map f)
-        (fun h x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [hequiv]) (tateKummerMap G hp a) =
+        (fun h x ↦ TateModule.map_smul_of_equivariant (hequiv h) x) (tateKummerMap G hp a) =
       tateKummerMap H hpB (explicitMap0 G A (φ : H →* G) f hequiv a) := by
   obtain ⟨α, hα0, hα⟩ := exists_forall_smul_succ_eq hp (a : A)
   rw [tateKummerMap_eq_mk hp hα a hα0, explicitMap1_mk,
@@ -166,7 +166,8 @@ theorem explicitMap1_id_tateKummerMap {H : Type*} [Group H] [TopologicalSpace H]
     [DistribMulAction H A] [ContinuousSMul H A] (φ : H →ₜ* G)
     (hφ : ∀ (h : H) (a : A), φ h • a = h • a) (a : H0 G A) :
     explicitMap1 G (TateModule p A) H (TateModule p A) φ (.id _) continuous_id
-        (fun h x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [hφ]) (tateKummerMap G hp a) =
+        (fun h x ↦ by simpa using TateModule.map_smul_of_equivariant (f := .id A) (hφ h) x)
+        (tateKummerMap G hp a) =
       tateKummerMap H hp (explicitMap0 G A (φ : H →* G) (.id A) hφ a) :=
   (DFunLike.congr_fun
     (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ rfl TateModule.map_id.symm) _).trans
