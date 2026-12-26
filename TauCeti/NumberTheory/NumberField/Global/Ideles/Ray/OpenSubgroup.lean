@@ -52,6 +52,8 @@ concentrated at `v` with component in `U(K_v, n)`
 * `TauCeti.GlobalNumberFields.ofCompletion_mem_of_isOpen`: an open subgroup of the idele group
   contains every idele concentrated at a complex place and every positive idele concentrated at a
   real place.
+* `TauCeti.GlobalNumberFields.mem_of_isOpen_of_ofFiniteIdele_mem`: an open subgroup of the idele
+  group contains an idele that is positive at the real places if it contains its finite part.
 * `TauCeti.GlobalNumberFields.exists_ideleCongruenceSubgroup_ofFiniteIdele_mem_of_mem_nhds`: every
   neighbourhood of `1` in the idele group contains the finite parts of the ideles of some idele
   congruence subgroup.
@@ -101,6 +103,16 @@ theorem ofCompletion_mem_of_isOpen {V : Subgroup (IdeleGroup R K)}
     IdeleGroup.ofCompletion R K w u ∈ V :=
   Subgroup.connectedComponentOfOne_le_of_isOpen hV
     (ofCompletion_mem_connectedComponentOfOne w u hu)
+
+/-- An open subgroup of the idele group contains an idele that is positive at the real places as
+soon as it contains the finite part of that idele. -/
+theorem mem_of_isOpen_of_ofFiniteIdele_mem [NumberField K] {V : Subgroup (IdeleGroup R K)}
+    (hV : IsOpen (V : Set (IdeleGroup R K))) {x : IdeleGroup R K}
+    (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
+      0 < InfinitePlace.Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x))
+    (hfin : IdeleGroup.ofFiniteIdele R K (IdeleGroup.toFiniteIdele R K x) ∈ V) : x ∈ V := by
+  rw [← IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele x]
+  exact V.mul_mem (V.prod_mem fun w _ ↦ ofCompletion_mem_of_isOpen hV w _ (hpos w)) hfin
 
 end
 
@@ -168,13 +180,11 @@ theorem exists_ideleCongruenceSubgroup_le_of_isOpen (V : Subgroup (IdeleGroup (�
   let 𝔪 : Modulus K := ⟨𝔪₀.finitePart, 𝔪₀.finitePart_ne_bot, Finset.univ⟩
   have h𝔪 : 𝔪₀ ∣ 𝔪 := Modulus.dvd_iff.mpr ⟨dvd_rfl, Finset.subset_univ _⟩
   refine ⟨𝔪, fun x hx ↦ ?_⟩
-  -- Decompose `x` into its archimedean components, which lie in `V` by connectedness, and its
-  -- finite component, which lies in `V` by the choice of `𝔪₀`.
-  rw [← IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele x]
-  refine V.mul_mem (V.prod_mem fun w _ ↦ ofCompletion_mem_of_isOpen hV w _ fun hw ↦ ?_)
+  -- The finite part of `x` lies in `V` by the choice of `𝔪₀`.
+  exact mem_of_isOpen_of_ofFiniteIdele_mem hV
+    (fun w hw ↦ ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
+      (Finset.mem_univ _))
     (h𝔪₀ x (ideleCongruenceSubgroup_antitone h𝔪 hx))
-  exact ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
-    (Finset.mem_univ _)
 
 /-- **A subgroup of the idele group is open exactly when it contains an idele congruence
 subgroup.** -/
