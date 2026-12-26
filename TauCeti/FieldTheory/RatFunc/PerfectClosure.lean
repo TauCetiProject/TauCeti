@@ -38,8 +38,9 @@ generation, and fails its conclusion. So finite generation cannot be dropped fro
   separably generated over `K` only when it is algebraic over `K`, while `t` is transcendental.
 
 Hence `E` is not finitely generated over `K`: in characteristic `p > 0` a finitely generated
-perfect extension is separable algebraic (`Algebra.isSeparable_of_essFiniteType_of_perfectField`),
-while `t` is transcendental. This holds over every field `K` of characteristic `p`, perfect or
+perfect extension is separable algebraic
+(`Algebra.isSeparable_of_essFiniteType_of_perfectField_top`), while `t` is transcendental.
+This holds over every field `K` of characteristic `p`, perfect or
 not, and for every perfect field `E` containing `K(t)`, without using the automorphisms.
 Rosenlicht applies his criterion to function fields, which are finitely generated, and the
 fixed-field computation shows that this hypothesis is the one that fails here.
@@ -48,9 +49,9 @@ fixed-field computation shows that this hypothesis is the one that fails here.
 
 * `TauCeti.RatFunc.fixedField_top_eq_bot_of_isPurelyInseparable`: for perfect `K`, the
   `K`-automorphisms of `E` fix only `K`.
-* `TauCeti.RatFunc.not_isSeparablyGenerated_of_perfectField`: a perfect field containing `K(t)`
+* `TauCeti.RatFunc.not_isSeparablyGenerated_of_perfectField_top`: a perfect field containing `K(t)`
   is not separably generated over `K` in characteristic `p > 0`.
-* `TauCeti.RatFunc.not_essFiniteType_of_perfectField`: for `K` of characteristic `p > 0`, a
+* `TauCeti.RatFunc.not_essFiniteType_of_perfectField_top`: for `K` of characteristic `p > 0`, a
   perfect field containing `K(t)` is not finitely generated over `K`.
 * `TauCeti.RatFunc.not_essFiniteType_perfectClosure_algebraicClosure_zmod`: the case of the
   perfect closure of `K(t)` inside an algebraic closure, for an algebraic closure `K` of `𝔽_p`.
@@ -101,9 +102,9 @@ closure of `K(t)`, then `E / K` is not separably generated.
 
 The characteristic hypothesis cannot be dropped: in characteristic zero, `K(t)` is perfect and
 separably generated over `K`. -/
-theorem not_isSeparablyGenerated_of_perfectField (p : ℕ) [Fact p.Prime] [CharP K p]
+theorem not_isSeparablyGenerated_of_perfectField_top (p : ℕ) [Fact p.Prime] [CharP K p]
     [PerfectField E] : ¬ Algebra.IsSeparablyGenerated K E := by
-  rw [Algebra.isSeparablyGenerated_iff_isSeparable_of_perfectField K E p]
+  rw [Algebra.isSeparablyGenerated_iff_isSeparable_of_perfectField_top K E p]
   exact fun h ↦ transcendental_algebraMap_X (h.isAlgebraic.isAlgebraic _)
 
 /-- **A perfect field containing `K(t)` is not finitely generated over `K`**: if `K` is a field
@@ -114,20 +115,20 @@ When `K` is perfect and `E` is purely inseparable over `K(t)`, the `K`-automorph
 only `K` (`fixedField_top_eq_bot_of_isPurelyInseparable`), so this is the hypothesis of finite
 generation in Rosenlicht's criterion
 `TauCeti.exists_isTranscendenceBasis_and_isSeparable_of_fixedField_eq_bot` that fails. -/
-theorem not_essFiniteType_of_perfectField (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectField E] :
+theorem not_essFiniteType_of_perfectField_top (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectField E] :
     ¬ Algebra.EssFiniteType K E := fun _ ↦ transcendental_algebraMap_X
-  ((Algebra.isSeparable_of_essFiniteType_of_perfectField K E p).isAlgebraic.isAlgebraic _)
+  ((Algebra.isSeparable_of_essFiniteType_of_perfectField_top K E p).isAlgebraic.isAlgebraic _)
 
 /-- **The perfect closure of `K(t)` for an algebraic closure `K` of `𝔽_p` is not finitely
 generated over `K`**: the perfect closure of `K(t)` in an algebraic closure of `K(t)` is not
 finitely generated over `K`.
 
 Its `K`-automorphisms fix only `K` (`fixedField_top_eq_bot_of_isPurelyInseparable`), and it has
-no separating transcendence basis over `K` (`not_isSeparablyGenerated_of_perfectField`). -/
+no separating transcendence basis over `K` (`not_isSeparablyGenerated_of_perfectField_top`). -/
 theorem not_essFiniteType_perfectClosure_algebraicClosure_zmod (p : ℕ) [Fact p.Prime] :
     ¬ Algebra.EssFiniteType (AlgebraicClosure (ZMod p))
       (perfectClosure (RatFunc (AlgebraicClosure (ZMod p)))
         (AlgebraicClosure (RatFunc (AlgebraicClosure (ZMod p))))) :=
-  not_essFiniteType_of_perfectField p
+  not_essFiniteType_of_perfectField_top p
 
 end TauCeti.RatFunc

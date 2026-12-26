@@ -46,17 +46,17 @@ This shows that finite generation cannot be dropped from Rosenlicht's criterion
 `TauCeti.exists_isTranscendenceBasis_and_isSeparable_of_fixedField_eq_bot`: for a perfect field
 `K` of positive characteristic, the `K`-automorphisms of the perfect closure of `K(t)` fix only
 `K` (`TauCeti.RatFunc.fixedField_top_eq_bot_of_isPurelyInseparable`), but it is not separably
-generated over `K` (`TauCeti.RatFunc.not_isSeparablyGenerated_of_perfectField`), and so it is not
-finitely generated over `K` (`TauCeti.RatFunc.not_essFiniteType_of_perfectField`).
+generated over `K` (`TauCeti.RatFunc.not_isSeparablyGenerated_of_perfectField_top`), and so it is
+not finitely generated over `K` (`TauCeti.RatFunc.not_essFiniteType_of_perfectField_top`).
 
 ## Main results
 
 * `Algebra.IsSeparable.of_perfectField_top`: a finite extension with perfect top field is
   separable.
 * `IsGalois.of_isAlgClosed_top`: a finite extension with algebraically closed top field is Galois.
-* `Algebra.isSeparablyGenerated_iff_isSeparable_of_perfectField`: a perfect field of positive
+* `Algebra.isSeparablyGenerated_iff_isSeparable_of_perfectField_top`: a perfect field of positive
   characteristic is separably generated over `k` if and only if it is separable over `k`.
-* `Algebra.isSeparable_of_essFiniteType_of_perfectField`: in positive characteristic, a finitely
+* `Algebra.isSeparable_of_essFiniteType_of_perfectField_top`: in positive characteristic, a finitely
   generated extension with perfect top field is separable.
 
 ## References
@@ -105,7 +105,7 @@ transcendence basis if and only if `E` is separable algebraic over `k`.
 
 The characteristic hypothesis cannot be dropped: in characteristic zero every field is perfect and
 every transcendence basis is separating, while `ℚ(t)` is not algebraic over `ℚ`. -/
-theorem isSeparablyGenerated_iff_isSeparable_of_perfectField (k E : Type*) [Field k] [Field E]
+theorem isSeparablyGenerated_iff_isSeparable_of_perfectField_top (k E : Type*) [Field k] [Field E]
     [Algebra k E] (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField E] :
     IsSeparablyGenerated k E ↔ Algebra.IsSeparable k E := by
   refine ⟨fun ⟨s, hs, hsep⟩ ↦ ?_, fun _ ↦ inferInstance⟩
@@ -129,7 +129,7 @@ has prime characteristic `p` and `E` is a perfect field essentially of finite ty
 
 The characteristic hypothesis cannot be dropped: in characteristic zero `ℚ(t)` is perfect and
 finitely generated over `ℚ`, but not algebraic. -/
-theorem isSeparable_of_essFiniteType_of_perfectField (k E : Type*) [Field k] [Field E]
+theorem isSeparable_of_essFiniteType_of_perfectField_top (k E : Type*) [Field k] [Field E]
     [Algebra k E] (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField E] [EssFiniteType k E] :
     Algebra.IsSeparable k E := by
   -- Over the relative perfect closure `k'` of `k` in `E`, a perfect field, `E` is separable.
@@ -137,7 +137,7 @@ theorem isSeparable_of_essFiniteType_of_perfectField (k E : Type*) [Field k] [Fi
   have : CharP k' p := charP_of_injective_algebraMap (algebraMap k k').injective p
   have : EssFiniteType k' E := .of_comp k k' E
   have : Algebra.IsSeparable k' E :=
-    (isSeparablyGenerated_iff_isSeparable_of_perfectField k' E p).1 inferInstance
+    (isSeparablyGenerated_iff_isSeparable_of_perfectField_top k' E p).1 inferInstance
   -- So `E` is algebraic, hence finite, over `k`.
   have : Algebra.IsAlgebraic k E := .trans k k' E
   have := finite_of_essFiniteType_of_isAlgebraic (F := k) (E := E)
