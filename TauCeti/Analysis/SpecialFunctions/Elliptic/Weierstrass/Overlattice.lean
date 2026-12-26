@@ -31,7 +31,8 @@ lattices of two period pairs is itself the lattice of a period pair
 ## Main results
 
 * `PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`: the lattice `Λ ∪ (Λ - u) = Λ + ℤ u` exists.
-* `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `2 u ∈ Λ`, so that `u ∉ Λ` has order two modulo `Λ`.
+* `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `2 u ∈ Λ`; if moreover `u ∉ Λ`,
+  then `u` has order two modulo `Λ`.
 * `PeriodPair.mul_mem_lattice_of_mem_iff`: a multiplier of `Λ` that sends `u` into `Λ_M` is a
   multiplier of `Λ_M`.
 * `PeriodPair.weierstrassP_eq_add_sub_of_mem_iff`: `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)`.
