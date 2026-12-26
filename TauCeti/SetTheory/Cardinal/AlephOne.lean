@@ -90,6 +90,20 @@ theorem Set.Countable.exists_lt_omega_one_forall_lt {s : Set X} (hs : s.Countabl
   simpa using HasCardinalLT.exists_lt_forall_lt (f := fun x : s ↦ r x.val)
     (by simpa [Set.countable_coe_iff] using hs) fun x ↦ hr x x.property
 
+/-- An increasing family of subsets of a countable type indexed by the countable ordinals
+is constant from some countable stage onward. -/
+theorem Monotone.exists_forall_ge_eq_of_Iio_omega_one [Countable X]
+    {T : Iio (ω₁ : Ordinal.{w}) → Set X} (hT : Monotone T) :
+    ∃ a, ∀ b, a ≤ b → T a = T b := by
+  -- Bound one witnessing stage for each point that ever enters the family.
+  choose r hr using fun p : ↥(⋃ a, T a) => mem_iUnion.1 p.property
+  let a : Iio (ω₁ : Ordinal.{w}) := ⟨⨆ p, (r p).val, iSup_lt_omega_one fun p => (r p).property⟩
+  refine ⟨a, fun b hab => Subset.antisymm (hT hab) ?_⟩
+  intro p hp
+  let q : ↥(⋃ a, T a) := ⟨p, mem_iUnion.2 ⟨b, hp⟩⟩
+  have hqa : r q ≤ a := Ordinal.le_iSup (fun p => (r p).val) q
+  exact hT hqa (hr q)
+
 namespace TauCeti
 
 /-- **Bounding a set by a rank below `ω₁`.** If `r` takes values below `ω₁` and every fibre of

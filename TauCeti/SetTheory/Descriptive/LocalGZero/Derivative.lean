@@ -8,10 +8,9 @@ module
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
 import Mathlib.Data.Fintype.Vector
-import Mathlib.SetTheory.Cardinal.Regular
+import TauCeti.SetTheory.Cardinal.AlephOne
 import TauCeti.SetTheory.Descriptive.InvariantSeparation
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
-import TauCeti.MeasureTheory.Measure.BooleanPartition
 
 /-!
 # The derivative in the local G₀ dichotomy
@@ -160,7 +159,6 @@ private theorem exists_odd_refinement (hX : Continuous S.point)
     ∃ F' : Setoid X, E ≤ F' ∧ F' ≤ s.F ∧ F'.IsSmooth ∧
       ∀ {n} (p : GlobalApproximation n), Odd n → S.IsTerminal p s.F s.Y →
         ∀ x ∈ S.fstPoints p s.F s.Y, ∀ y ∈ S.sndPoints p s.F s.Y, ¬ F' x y := by
-  classical
   let P := {p : Σ n, GlobalApproximation n // Odd p.1 ∧ S.IsTerminal p.2 s.F s.Y}
   have hsep (p : P) : ∃ C, MeasurableSet C ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' C) = C ∧
       S.fstPoints p.val.2 s.F s.Y ⊆ C ∧ Disjoint C (S.sndPoints p.val.2 s.F s.Y) := by
@@ -171,16 +169,12 @@ private theorem exists_odd_refinement (hX : Continuous S.point)
       simp only [mem_sndPoints_iff]
       exact analyticSet_points hX hedge s p.val.2 (S.word p.val.1).2
   choose C hCm hCi hAC hCB using hsep
-  let ψ : X → P → Bool := fun x i => decide (x ∈ C i)
-  refine ⟨s.F ⊓ Setoid.ker ψ, le_inf s.le ?_, inf_le_left,
-    s.smooth.inf_ker (measurable_pi_decide_mem hCm), ?_⟩
-  · intro x y hxy
-    refine Setoid.ker_def.2 (funext fun i => decide_eq_decide.2 ?_)
-    rw [← hCi i, mem_preimage, mem_preimage, Quotient.sound (s := E) hxy]
-  · intro n p hn hp x hx y hy hxy
-    let i : P := ⟨⟨n, p⟩, hn, hp⟩
-    have he : x ∈ C i ↔ y ∈ C i := decide_eq_decide.1 (congrFun (Setoid.ker_def.1 hxy.2) i)
-    exact disjoint_left.1 (hCB i) (he.1 (hAC i hx)) hy
+  obtain ⟨F', hEF', hF', hs, hrel⟩ := s.smooth.exists_refinement_of_invariant s.le hCm hCi
+  refine ⟨F', hEF', hF', hs, ?_⟩
+  intro n p hn hp x hx y hy hxy
+  let i : P := ⟨⟨n, p⟩, hn, hp⟩
+  have he := ((hrel x y).1 hxy).2 i
+  exact disjoint_left.1 (hCB i) (he.1 (hAC i hx)) hy
 
 /-- **Miller's derivative step** (Lemmas 7 and 9). There is a refinement at which no
 previously terminal approximation has a compatible local approximation. The edge
@@ -308,26 +302,20 @@ private theorem exists_stable (S : Data X) (hd : ∀ s, (d s).F ≤ s.F ∧ (d s
     intro a b hab
     obtain ⟨hF, hY⟩ := stages_anti d hd a.property b.property hab
     exact Data.terminalSet_anti hF hY
-  -- Choose one witnessing stage for each approximation that ever becomes terminal.
-  choose r hr using fun p : ↥(⋃ a, T a) => mem_iUnion.1 p.property
-  let a : Iio (ω₁ : Ordinal.{0}) := ⟨⨆ p, (r p).val, iSup_lt_omega_one fun p => (r p).property⟩
-  refine ⟨a, fun b hab => Subset.antisymm (hT hab) ?_⟩
-  intro p hp
-  let q : ↥(⋃ a, T a) := ⟨p, mem_iUnion.2 ⟨b, hp⟩⟩
-  have hqa : r q ≤ a := Ordinal.le_iSup (fun p => (r p).val) q
-  exact hT hqa (hr q)
+  exact hT.exists_forall_ge_eq_of_Iio_omega_one
 
 end Stage
 
 namespace Data
 
-/-- If the unique level-zero approximation is terminal, the remaining set itself is
-independent. Adding it to the cover gives a countable Borel coloring inside the classes
-of the current relation. -/
+/-- Suppose `S.point` is surjective and the edges of index zero cover `G`. If the unique
+level-zero approximation is terminal at `s`, the part of `G` inside the classes of `s.F`
+has a countable Borel coloring. -/
 theorem IsTerminal.hasCountableBorelColoring [MeasurableSpace X] {s : Stage E G}
     {p : GlobalApproximation 0} (h : S.IsTerminal p s.F s.Y)
     (hsurj : Function.Surjective S.point) (hG : G ⊆ range (S.edge 0)) :
     SetRel.HasCountableBorelColoring {q ∈ G | s.F q.1 q.2} := by
+  -- The remaining set is independent, so it completes the cover of its complement.
   have hi := h.isIndependent_fstPoints (Subsingleton.elim _ _) hG
   rw [fstPoints_zero, hsurj.range_eq, inter_univ] at hi
   obtain ⟨B, hBc, hB, hcov⟩ := s.cover
@@ -366,6 +354,11 @@ private theorem exists_approximations_of_not_isTerminal
   · exact hlocal n (p n)
 
 /-- **The coloring alternative and the input to fusion** in Miller's local G₀ dichotomy.
+Suppose `X` is Hausdorff with its Borel σ-algebra, `E` and `G` are analytic, and the point
+and edge parametrizations are continuous with `S.point` surjective. At each even index the
+two words must agree and the edges cover `G`. At each odd index the edges cover `E`.
+The intended instance is `Data.ofEvenOdd`.
+
 At a single stage either the part of `G` inside the smooth classes has a countable Borel
 coloring, or there is a chain of successive global approximations, each admitting a
 compatible local approximation at that stage. -/
