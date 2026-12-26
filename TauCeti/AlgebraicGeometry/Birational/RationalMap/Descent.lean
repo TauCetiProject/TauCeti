@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 
 /-!
 # Descent of the domain of definition of a rational map

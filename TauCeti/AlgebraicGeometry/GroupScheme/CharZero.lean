@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.Group.Cartier
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.RingTheory.Etale.Reduced
 
 /-!

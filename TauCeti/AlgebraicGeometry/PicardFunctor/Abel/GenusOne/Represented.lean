@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Finite
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme

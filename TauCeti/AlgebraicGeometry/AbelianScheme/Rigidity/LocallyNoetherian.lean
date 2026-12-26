@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 
 /-!

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Birational.AlgHom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Lift
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Equation
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 

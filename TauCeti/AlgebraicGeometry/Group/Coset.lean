@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import TauCeti.AlgebraicGeometry.Group.Cartier
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.OfCoset
 public import TauCeti.RingTheory.FiniteType.PointSeparation
 

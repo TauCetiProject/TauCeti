@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange
 
 /-!

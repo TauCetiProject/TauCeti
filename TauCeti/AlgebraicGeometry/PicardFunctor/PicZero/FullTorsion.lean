@@ -13,7 +13,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Splitting
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!

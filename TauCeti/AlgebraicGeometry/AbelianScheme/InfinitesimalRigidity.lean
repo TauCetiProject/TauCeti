@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Rigidity.SurjectiveBaseChange
 
 /-!

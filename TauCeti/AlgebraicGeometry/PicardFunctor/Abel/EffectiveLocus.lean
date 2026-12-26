@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian

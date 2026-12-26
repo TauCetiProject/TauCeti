@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.Noetherian

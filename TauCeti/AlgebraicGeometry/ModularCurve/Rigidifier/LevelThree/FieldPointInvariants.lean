@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Geometry
 public import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 
 /-!
 # Testing cyclic-subgroup invariants over a fixed algebraically closed field

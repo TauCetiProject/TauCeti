@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Scheme.ConstructibleStratification.Descent
 
 /-!

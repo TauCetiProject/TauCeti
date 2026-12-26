@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.NashBlowup.Setting
 public import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.WeilPairing
 
 /-!

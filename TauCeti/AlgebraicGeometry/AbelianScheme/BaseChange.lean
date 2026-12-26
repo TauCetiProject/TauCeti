@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 
 /-!
 # Base change of commutative abelian schemes and their global functions

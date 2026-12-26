@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 
 /-!
 # Surjective homomorphisms of abelian varieties are faithfully flat

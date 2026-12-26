@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Proper
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!

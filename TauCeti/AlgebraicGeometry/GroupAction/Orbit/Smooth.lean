@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Scheme
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Translation
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.BaseChange

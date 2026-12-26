@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Dual
 import TauCeti.AlgebraicGeometry.Modules.Sections
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 
 /-!

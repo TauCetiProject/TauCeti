@@ -16,8 +16,8 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Sum
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalSections
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 import TauCeti.AlgebraicGeometry.Descent.LocalSections
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon

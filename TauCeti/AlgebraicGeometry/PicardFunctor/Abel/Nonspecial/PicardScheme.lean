@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Decomposition
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 import TauCeti.AlgebraicGeometry.PicardFunctor.NonspecialTranslate

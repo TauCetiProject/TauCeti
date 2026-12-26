@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.KernelPair
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 
 /-!
 # Smooth orbit maps and scheme-theoretic stabilizers

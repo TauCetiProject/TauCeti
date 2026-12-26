@@ -46,7 +46,7 @@ The file also provides:
 
 A smooth morphism with geometrically connected fibres is geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`). That instance lives in
-`TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral`, which this file does not
+`TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral`, which this file does not
 import; once it is imported, as in `TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety`, the
 structure morphism of an abelian scheme is geometrically integral by instance search. Together
 with properness this is what identifies abelian schemes over a field with Tau Ceti's

@@ -13,7 +13,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 

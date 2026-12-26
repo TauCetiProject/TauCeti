@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyRegular
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
 
 /-!
 # Genus drop forces a closed nonsmooth point

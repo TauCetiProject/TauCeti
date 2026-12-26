@@ -19,7 +19,7 @@ that a smooth morphism has geometrically reduced fibres.
 The main results are `AlgebraicGeometry.Scheme.Hom.isReduced_of_smooth` and the instance
 `TauCeti.AlgebraicGeometry.Smooth.geometricallyReduced`. Smooth,
 geometrically connected morphisms are also shown to be geometrically integral in
-`TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral`.
+`TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral`.
 
 No formalization is vendored. The commutative-algebra input is
 `TauCeti.isReduced_of_smooth`; the passage from affine opens to the whole scheme uses
