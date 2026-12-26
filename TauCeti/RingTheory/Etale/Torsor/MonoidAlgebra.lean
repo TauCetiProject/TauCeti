@@ -27,8 +27,12 @@ and `n ≥ 1`, and `A` flat over `O ⧸ ϖⁿ`, it is a free `(O ⧸ ϖⁿ)[G]`-
 
 No assumption is made on the order of `G`: by the Chase–Harrison–Rosenberg criterion a torsor has
 an element `c` of trace `∑ g, g • c = 1`
-(`TauCeti.Algebra.IsFiniteEtaleTorsor.exists_sum_smul_eq_one`), which splits the action map from
-the induced module `Λ[G] ⊗[Λ] B` onto `B` (`TauCeti.MonoidAlgebra.projective_of_sum_smul_eq_one`).
+(`TauCeti.Algebra.IsFiniteEtaleTorsor.exists_sum_smul_eq_one`). Multiplication by `c` is a
+`Λ`-linear endomorphism of `B` whose sum of conjugates `∑_g g⁻¹ c (g ·)` is the identity, so `B` is
+projective over `Λ[G]` as soon as it is projective over `Λ`
+(`TauCeti.MonoidAlgebra.projective_of_sum_smul_eq_one`). For commutative `G`, the same endomorphism
+makes `B` a retract of the induced module `Λ[G] ⊗[Λ] B`, so `B` is flat over `Λ[G]` as soon as it is
+flat over `Λ` (`TauCeti.MonoidAlgebra.flat_of_sum_smul_eq_one`).
 The `Λ[G]`-module structure on `B` is any one in which `g ∈ G` acts through the given action;
 Mathlib's `Representation.asModule` provides one.
 
