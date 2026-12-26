@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 /-!
 # Covering by adelic balls: the lattice of a family of balls

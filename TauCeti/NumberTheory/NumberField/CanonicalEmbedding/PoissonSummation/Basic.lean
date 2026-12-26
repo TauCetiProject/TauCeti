@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
@@ -367,18 +368,18 @@ theorem mixedDual_map_mulLeft (L : Submodule ℤ (mixedSpace K)) {u : realSpace 
       (mixedDual K L).map (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace u⁻¹)) := by
   have h1 : mixedSpaceOfRealSpace u⁻¹ * mixedSpaceOfRealSpace u = 1 := by
     ext w <;> simp [mixedSpaceOfRealSpace_apply, hu]
-  ext y
-  simp only [mem_mixedDual, Submodule.mem_map, LinearMap.mulLeft_apply, forall_exists_index,
-    and_imp, forall_apply_eq_imp_iff₂]
-  constructor
-  · intro h
-    refine ⟨mixedSpaceOfRealSpace u * y, fun x hx ↦ ?_, by rw [← mul_assoc, h1, one_mul]⟩
-    rw [← mixedInner_mixedSpaceOfRealSpace_mul]
-    exact h x hx
-  · rintro ⟨z, hz, rfl⟩ x hx
-    rw [mixedInner_mixedSpaceOfRealSpace_mul, ← mul_assoc, mul_comm _ (mixedSpaceOfRealSpace u⁻¹),
-      h1, one_mul]
-    exact hz x hx
+  have hid (n : ℤ) : RingHom.id ℝ (algebraMap ℤ ℝ n) ∈ (1 : Submodule ℤ ℝ) :=
+    Submodule.mem_one.2 ⟨n, rfl⟩
+  let e : mixedSpace K ≃ₗ[ℤ] mixedSpace K :=
+    .ofLinearMap (.mulLeft ℤ (mixedSpaceOfRealSpace u)) (.mulLeft ℤ (mixedSpaceOfRealSpace u⁻¹))
+      (by rw [← LinearMap.mulLeft_mul, mul_comm, h1, LinearMap.mulLeft_one])
+      (by rw [← LinearMap.mulLeft_mul, h1, LinearMap.mulLeft_one])
+  simp only [mixedDual, ← LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ hid]
+  rw [LinearMap.dualSubmodule_map (mixedInnerBilin K) hid _
+    (g := .mulLeft ℤ (mixedSpaceOfRealSpace u)) fun w v ↦ by
+      simp [mixedInner_mixedSpaceOfRealSpace_mul]]
+  simpa only [e, LinearEquiv.symm_ofLinearMap, LinearEquiv.toLinearMap_ofLinearMap] using
+    Submodule.comap_equiv_eq_map_symm e _
 
 open scoped Classical in
 /-- **Biduality**: the dual of the dual of a discrete lattice of the mixed space is the lattice. -/

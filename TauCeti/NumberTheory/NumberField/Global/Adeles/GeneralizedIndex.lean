@@ -180,14 +180,9 @@ theorem forall_norm_sub_le_iff_sub_mem {c : 𝔸ᶠ[K]} {t : 𝔸ᶠ[K]ˣ} {y₀
   have hsub : ((a - y₀ : K) : v.adicCompletion K) = (a : v.adicCompletion K) - y₀ := by
     rw [← hcoe, map_sub, hcoe, hcoe]
   rw [hsub]
-  constructor
-  · intro h
-    rw [← sub_sub_sub_cancel_right _ _ (c v), sub_eq_add_neg]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le h ((norm_neg _).trans_le (hy₀ v)))
-  · intro h
-    rw [← sub_add_sub_cancel _ (y₀ : v.adicCompletion K)]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h (hy₀ v))
+  simpa only [Metric.mem_closedBall, dist_eq_norm] using Set.ext_iff.mp
+    (IsUltrametricDist.closedBall_eq_of_mem (mem_closedBall_iff_norm.mpr (hy₀ v)))
+    (a : v.adicCompletion K)
 
 /-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
 completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite

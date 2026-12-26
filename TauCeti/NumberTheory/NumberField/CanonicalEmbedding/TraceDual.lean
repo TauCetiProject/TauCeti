@@ -137,6 +137,7 @@ variable [NumberField K]
 
 /-- `traceToEuclidean K` multiplies the norm `mixedEmbedding.norm` by `4 ^ r₂`, with `r₂` the
 number of complex places: it doubles each complex coordinate, which counts twice in the norm. -/
+@[simp]
 theorem norm_traceToEuclidean (x : mixedSpace K) :
     mixedEmbedding.norm (traceToEuclidean K x) =
       4 ^ nrComplexPlaces K * mixedEmbedding.norm x := by
@@ -356,13 +357,12 @@ theorem finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual {I : (FractionalIde
       traceToEuclidean K (mixedEmbedding K β)) =
         4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| / |P| := by
     have hu' : mixedEmbedding.norm (mixedSpaceOfRealSpace u⁻¹) = |P|⁻¹ := by
-      rw [hPdef, Finset.abs_prod, ← Finset.prod_inv_distrib, mixedEmbedding.norm_apply]
-      refine Finset.prod_congr rfl fun w _ ↦ ?_
-      rw [abs_pow, ← inv_pow]
-      congr 1
-      rcases isReal_or_isComplex w with hw | hw
-      · simp [normAtPlace_apply_of_isReal hw, mixedSpaceOfRealSpace_apply]
-      · simp [normAtPlace_apply_of_isComplex hw, mixedSpaceOfRealSpace_apply]
+      have h (w : InfinitePlace K) : normAtPlace w (mixedSpaceOfRealSpace u⁻¹) = |u w|⁻¹ := by
+        rcases isReal_or_isComplex w with hw | hw <;>
+          simp [normAtPlace_apply_of_isReal, normAtPlace_apply_of_isComplex, hw,
+            mixedSpaceOfRealSpace_apply]
+      simp_rw [hPdef, Finset.abs_prod, abs_pow, mixedEmbedding.norm_apply, h, inv_pow,
+        Finset.prod_inv_distrib]
     rw [map_mul, hu', norm_traceToEuclidean, norm_eq_norm, Rat.cast_abs, div_eq_inv_mul]
   -- `|N(β)| ≥ N(I^∨) = (|d_K| N(I))⁻¹`
   have hβN : (|(discr K : ℝ)| * (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ))⁻¹ ≤
@@ -374,17 +374,15 @@ theorem finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual {I : (FractionalIde
     mul_pos (abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K)))
       (Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero))
   have : 0 < |P| := abs_pos.mpr hP
-  refine le_trans ?_ (finrank_mul_rpow_le_mixedInner_self K _)
-  refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) ?_ (by positivity))
-    (Nat.cast_nonneg _)
+  refine (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) ?_ (by positivity))
+    (Nat.cast_nonneg _)).trans (finrank_mul_rpow_le_mixedInner_self K _)
   rw [hnorm, ← sq_abs (_ * P), abs_mul, abs_of_pos hD]
   calc (4 : ℝ) ^ nrComplexPlaces K / (|(discr K : ℝ)| *
         (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) * |P|) ^ 2
       = 4 ^ nrComplexPlaces K * ((|(discr K : ℝ)| *
         (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ))⁻¹) ^ 2 / |P| ^ 2 := by
         field_simp
-    _ ≤ 4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| ^ 2 / |P| ^ 2 := by
-      gcongr
+    _ ≤ 4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| ^ 2 / |P| ^ 2 := by gcongr
     _ = (4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| / |P|) ^ 2 /
           4 ^ nrComplexPlaces K := by field_simp
 

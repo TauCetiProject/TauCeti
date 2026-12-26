@@ -84,26 +84,6 @@ theorem ringEquiv_mixedSpace_mem_convexBodyLT_iff (f : InfinitePlace K → ℝ�
   · exact hr w hw
   · exact hc w (InfinitePlace.not_isReal_iff_isComplex.mp hw)
 
-open scoped Classical in
-/-- The absolute value at an infinite place `w` of the mixed-space image of an infinite adele is
-the absolute value of its component at `w`. -/
-theorem normAtPlace_ringEquiv_mixedSpace (x : K∞) (w : InfinitePlace K) :
-    mixedEmbedding.normAtPlace w (ringEquiv_mixedSpace K x) = ‖x w‖ := by
-  by_cases hw : w.IsReal
-  · simp [mixedEmbedding.normAtPlace_apply_of_isReal hw,
-      InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal]
-  · simp [mixedEmbedding.normAtPlace_apply_of_isComplex
-      (InfinitePlace.not_isReal_iff_isComplex.mp hw),
-      InfinitePlace.Completion.norm_extensionEmbedding]
-
-open scoped Classical in
-/-- Every component of an infinite adele has absolute value at most the norm of the adele in the
-mixed space, the largest absolute value of its components. -/
-theorem norm_apply_le_norm_ringEquiv_mixedSpace [NumberField K] (x : K∞) (w : InfinitePlace K) :
-    ‖x w‖ ≤ ‖ringEquiv_mixedSpace K x‖ := by
-  rw [← normAtPlace_ringEquiv_mixedSpace, mixedEmbedding.norm_eq_sup'_normAtPlace]
-  exact Finset.le_sup' (fun w ↦ mixedEmbedding.normAtPlace w _) (Finset.mem_univ w)
-
 end NumberField.InfiniteAdeleRing
 
 namespace TauCeti.GlobalNumberFields

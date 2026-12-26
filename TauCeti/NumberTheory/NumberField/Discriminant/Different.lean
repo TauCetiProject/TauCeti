@@ -56,6 +56,7 @@ theorem absNorm_dual_one :
 
 /-- The trace dual `I^∨ = 𝔇_K⁻¹ I⁻¹` of a fractional ideal `I` of a number field `K` has absolute
 norm `(|D_K| N(I))⁻¹`. Both sides are `0` for `I = 0`. -/
+@[simp]
 theorem absNorm_dual (I : FractionalIdeal (𝓞 K)⁰ K) :
     FractionalIdeal.absNorm (FractionalIdeal.dual ℤ ℚ I) =
       (|discr K| * FractionalIdeal.absNorm I : ℚ)⁻¹ := by
