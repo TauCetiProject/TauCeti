@@ -88,6 +88,16 @@ theorem pullback_map_fst [HasPullback pX pY] [HasPullback pX' pY'] (wX : pX' ≫
     (IsPullback.of_hasPullback pX pY).flip
   simpa [wX] using (IsPullback.of_hasPullback pX' pY').flip.paste_horiz hY.flip
 
+/-- If the first factor is a base change, the comparison of fibre products is Cartesian over
+the second factor. This is the second-projection version of `pullback_map_fst`. -/
+theorem pullback_map_snd [HasPullback pX pY] [HasPullback pX' pY']
+    (hX : IsPullback pX' iX f pX) (wY : pY' ≫ f = iY ≫ pY) :
+    IsPullback (pullback.map pX' pY' pX pY iX iY f hX.w wY)
+      (pullback.snd pX' pY') (pullback.snd pX pY) iY := by
+  refine .of_right (h₁₂ := pullback.fst pX pY) ?_ (by simp)
+    (IsPullback.of_hasPullback pX pY)
+  simpa [wY] using (IsPullback.of_hasPullback pX' pY').paste_horiz hX.flip
+
 /-- **Base change preserves fibre products.** If `X' ⟶ S'` and `Y' ⟶ S'` are the base changes of
 `X ⟶ S` and `Y ⟶ S` along `f : S' ⟶ S`, then `X' ×_{S'} Y'`, as an object over `S'`, is the base
 change of `X ×_S Y` along `f`. -/
