@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair.Basic
 public import TauCeti.LinearAlgebra.Span.Flag
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The Bessel subgroup and the Bessel character of a framed relevant pair
@@ -469,7 +470,7 @@ noncomputable def besselEmbedding :
 theorem besselEmbedding_apply (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup) :
     f.besselEmbedding p = ((p.left : HV.form.isometryGroup) * f.unitaryEmbedding p.right,
       p.right) := by
-  simp [besselEmbedding, SemidirectProduct.lift]
+  simp [besselEmbedding]
 
 /-- The embedding of the Bessel subgroup is injective. -/
 theorem besselEmbedding_injective : Function.Injective f.besselEmbedding := by
@@ -505,16 +506,14 @@ additive group of `K`, extending the Bessel coordinate `b` of `N` trivially on `
 homomorphism because `b` is invariant under conjugation by `U(W)`. -/
 noncomputable def besselSubgroupCoordinate :
     f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup →* Multiplicative K :=
-  SemidirectProduct.lift f.besselCoordinate 1 fun g ↦ MonoidHom.ext fun n ↦ by
-    simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-      one_apply, map_one, besselCoordinate_besselAction, MulAut.one_apply]
+  SemidirectProduct.liftOfInvariant f.besselCoordinate f.besselCoordinate_besselAction
 
 /-- The coordinate of `(n, g)` is `b(n)`. -/
 @[simp]
 theorem besselSubgroupCoordinate_apply
     (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup) :
     f.besselSubgroupCoordinate p = f.besselCoordinate p.left := by
-  simp [besselSubgroupCoordinate, SemidirectProduct.lift]
+  simp [besselSubgroupCoordinate]
 
 /-- The **Bessel character** `ν` of the Bessel subgroup `N ⋊ U(W)` attached to an additive
 character `ψ` of `K`: `ν(n, g) = ψ(b(n))`, that is,

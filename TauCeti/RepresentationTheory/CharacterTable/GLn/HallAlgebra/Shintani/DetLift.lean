@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.NormHom
 
 /-!
@@ -57,10 +58,10 @@ variable {k k' n : Type*} [Field k] [Field k'] [Algebra k k'] [Fintype n] [Decid
 noncomputable def detCharExtend {χ' : MulChar k' ℂ}
     (hinv : ∀ (σ : k' ≃ₐ[k] k') (x : k'), χ' (σ x) = χ' x) :
     GalSemidirect k k' n →* ℂˣ :=
-  SemidirectProduct.lift (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det) 1 fun σ ↦
-    MonoidHom.ext fun g ↦ Units.ext <| by
-      simp only [_root_.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
-        MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut, AlgEquiv.smul_def]
+  SemidirectProduct.liftOfInvariant (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det)
+    fun σ g ↦ Units.ext <| by
+      simp only [MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut,
+        AlgEquiv.smul_def]
       exact hinv σ g.det
 
 /-- Evaluation of `detCharExtend hinv` on `(g, σ)`. -/
