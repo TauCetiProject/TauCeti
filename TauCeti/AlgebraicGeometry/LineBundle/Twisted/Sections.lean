@@ -47,6 +47,11 @@ global section of `F ⊗ Lⁿ`. These global sections generate `F ⊗ Lⁿ`.
 
 * `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus`:
   for an invertible sheaf `L`, `t ↦ t ⊗ eⁿ` is bijective over the nonvanishing locus of `e`.
+* `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight_tensorPowSection_map_nonvanishingLocus`:
+  the case of the restriction to `X_s` of a section `s` of `L` over `U`.
+* `AlgebraicGeometry.Scheme.Modules.exists_addMonoidHom_eq_iff_map_eq_tmulRight_tensorPowSection`:
+  division by `sⁿ`, an additive map from `Γ(U, F ⊗ Lⁿ)` to `Γ(X_s, F)`, semilinear over the
+  restriction of functions.
 * `AlgebraicGeometry.Scheme.Modules.exists_tmulRight_tensorPowSection_eq_zero`: a section over a
   quasi-compact open vanishing on `X_s` is killed by tensoring with a power of `s`.
 * `AlgebraicGeometry.Scheme.Modules.exists_map_eq_tmulRight_tensorPowSection`: on a quasi-compact
@@ -88,6 +93,36 @@ theorem bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus {U : X.Open
     Function.Bijective (tmulRight F (tensorPowSection e n)) :=
   bijective_tmulRight_tensorPowSection F e (fun W i ↦ by
     simpa only [Category.comp_id] using (le_nonvanishingLocus_iff e (𝟙 U)).mp h W i) n
+
+/-- Let `L` be invertible and `s` a section of `L` over `U`, with nonvanishing locus `X_s`. Over
+`X_s`, tensoring with `sⁿ` is a bijection from the sections of `F` to the sections of `F ⊗ Lⁿ`. -/
+theorem bijective_tmulRight_tensorPowSection_map_nonvanishingLocus {U : X.Opens} (s : Γ(L, U))
+    (n : ℕ) :
+    Function.Bijective (tmulRight F
+      (tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n)) :=
+  bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus F _
+    ((nonvanishingLocus_map ..).ge.trans' (le_inf le_rfl le_rfl)) n
+
+/-- **Division by a power of a section over its nonvanishing locus.** Let `L` be invertible and `s`
+a section of `L` over `U`, with nonvanishing locus `X_s`. For every `n` there is an additive map `σ`
+from the sections of `F ⊗ Lⁿ` over `U` to the sections of `F` over `X_s` such that `σ y = x` exactly
+when `y` restricts to `x ⊗ sⁿ` on `X_s`, and `σ (r • y) = r|_{X_s} • σ y` for every function `r`
+on `U`. -/
+theorem exists_addMonoidHom_eq_iff_map_eq_tmulRight_tensorPowSection {U : X.Opens}
+    (s : Γ(L, U)) (n : ℕ) :
+    ∃ σ : Γ(F ⊗ tensorPow L n, U) →+ Γ(F, L.nonvanishingLocus s),
+      (∀ y x, σ y = x ↔
+        (F ⊗ tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op y =
+          tmulRight F
+            (tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n) x) ∧
+      ∀ (r : Γ(X, U)) y,
+        σ (r • y) = X.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op r • σ y := by
+  let e := LinearEquiv.ofBijective _
+    (F.bijective_tmulRight_tensorPowSection_map_nonvanishingLocus s n)
+  refine ⟨e.symm.toAddMonoidHom.comp ((F ⊗ tensorPow L n).presheaf.map
+    (homOfLE (L.nonvanishingLocus_le s)).op).hom, fun y x ↦ ?_, fun r y ↦ ?_⟩
+  · exact e.symm_apply_eq
+  · exact (congrArg e.symm (Scheme.Modules.map_smul _ _ r y)).trans (e.symm.map_smul _ _)
 
 /-- A quasi-compact open `U` is covered by finitely many affine opens `V i ≤ U`, each carrying a
 section `e i` of `L` that vanishes nowhere on `V i`. -/

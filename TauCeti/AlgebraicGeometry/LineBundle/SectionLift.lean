@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Tensor.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 
 /-!

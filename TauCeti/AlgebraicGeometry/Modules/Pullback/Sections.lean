@@ -23,7 +23,8 @@ pullback-composition isomorphism, so sections can be compared across successive 
 Pullback of sections is also compatible with the oplax monoidal structure of pullback: the
 tensor comparison `g^* (M ⊗ N) ⟶ g^* M ⊗ g^* N` sends the pullback of the image of `x ⊗ y` to the
 image of the tensor product of the pullbacks of `x` and `y`, and the identification
-`g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` to `g^♯ r`. These make pullback of sections
+`g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` to `g^♯ r`, also over a smaller open
+(`Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE`). These make pullback of sections
 multiplicative on sections of algebras. Under the same identification, the morphism `𝒪_Y ⟶ g^* M`
 of a pulled-back global section is the pullback of the morphism `𝒪_X ⟶ M` of the section
 (`Scheme.Modules.unitHomEquivTop_symm_pullbackSections`), so the pullback of a free generator is a
@@ -816,6 +817,31 @@ lemma pullbackCompIsoId_hom_app_pullbackSectionsLE {X Y : Scheme.{u}} {f : X ⟶
     Scheme.Hom.pullbackSectionsLE_comp_hom, Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h]
   exact (congrArg _ (Scheme.Hom.pullbackSectionsLE_self (𝟙 X) M U s)).trans
     (Scheme.Hom.pullbackSections_id M U s)
+
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pull-back of a function `r` on `U`, viewed as a
+section of `𝒪_X`, restricted to an open `V ≤ g ⁻¹ᵁ U`, to the function `g^♯ r` on `V`. -/
+@[simp↓]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE
+    {X Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app V (g.pullbackSectionsLE (𝟙_ X.Modules) U V hV r) =
+      g.appLE U V hV r := by
+  rw [← (Equiv.symm_apply_eq _).mpr
+    (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g).symm]
+  -- The transposed map `𝒪_X ⟶ g_* 𝒪_Y` is by definition `g.app U` on sections over `U`, and
+  -- `g.appLE U V hV` is by definition `g.app U` followed by the restriction to `V`.
+  exact pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE g
+    (SheafOfModules.unitToPushforwardObjUnit g.toRingCatSheafHom) U V hV r
+
+/-- The inverse of the identification `g^* 𝒪_X ≅ 𝒪_Y` sends the function `g^♯ r` on an open
+`V ≤ g ⁻¹ᵁ U`, for a function `r` on `U`, to the pull-back of `r`, viewed as a section of `𝒪_X`,
+restricted to `V`. -/
+@[simp↓]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackObjUnitIso_inv_app_appLE
+    {X Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).inv.app V (g.appLE U V hV r) =
+      g.pullbackSectionsLE (𝟙_ X.Modules) U V hV r :=
+  (congrArg _ (g.pullbackObjUnitIso_hom_app_pullbackSectionsLE V hV r).symm).trans
+    ((pullbackObjUnitIso g).modules_hom_inv_id_app_apply V _)
 
 end AlgebraicGeometry.Scheme.Modules
 
