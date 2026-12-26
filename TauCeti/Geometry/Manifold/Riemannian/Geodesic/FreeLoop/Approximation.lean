@@ -15,7 +15,7 @@ import TauCeti.Data.Fin.PartialProd
 Let `M` be a Riemannian manifold whose distance is the Riemannian distance, and let `r > 0` be a
 radius such that the tangent ball of radius `r` at every point is a normal domain. Points at
 distance less than `r` are joined by the radial geodesic between them, which gives a path
-interpolation `TauCeti.Manifold.geodesicInterpolation` on the pairs of points at distance less
+interpolation `TauCeti.Manifold.normalInterpolation` on the pairs of points at distance less
 than `r`. Run at unit speed on each arc, the broken Moore path through `q 0, …, q n` for this
 interpolation is the broken geodesic through these points
 (`TauCeti.Manifold.brokenGeodesic_eq_brokenMoorePath`).
@@ -150,7 +150,7 @@ include hr
 private def arcDurationMap :
     C(unitInterval × MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1),
       MooreFreeLoopSpace M) where
-  toFun p := ⟨brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) (n + 1)
+  toFun p := ⟨brokenMoorePath (isPathInterpolation_normalInterpolation_of_dist_lt hr) (n + 1)
       ((p.2 : MooreFreeLoopSpace M).closedSample (n + 1))
       (arcDuration n p.1 (p.2 : MooreFreeLoopSpace M)) fun i ↦
         ⟨MooreFreeLoopSpace.closedSample_mem_of_mem_arcsWithin p.2.property i,
@@ -249,7 +249,7 @@ broken geodesics through the same vertices. At time `s` the `i`-th arc runs alon
 between its vertices in time `(1 - s) L / (n + 1) + s d`, for a loop of duration `L` and vertices
 at distance `d`. -/
 def brokenPathDurationHomotopy :
-    (MooreFreeLoopSpace.brokenPathMap (isPathInterpolation_geodesicInterpolation hr)
+    (MooreFreeLoopSpace.brokenPathMap (isPathInterpolation_normalInterpolation_of_dist_lt hr)
       n.succ_pos).Homotopy (sampleBrokenGeodesicLoop hr n) where
   toContinuousMap := arcDurationMap hr n
   map_zero_left γ := by
@@ -276,7 +276,7 @@ theorem toMoorePath_brokenPathDurationHomotopy (s : unitInterval)
         (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.castSucc =
           (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ)) :
     (brokenPathDurationHomotopy hr n (s, γ)).toMoorePath =
-      brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) (n + 1)
+      brokenMoorePath (isPathInterpolation_normalInterpolation_of_dist_lt hr) (n + 1)
         ((γ : MooreFreeLoopSpace M).closedSample (n + 1))
         (fun i ↦ unitInterval.toNNReal (unitInterval.symm s) *
             ((γ : MooreFreeLoopSpace M).length / (n + 1)) +
@@ -290,14 +290,14 @@ from the inclusion to the closed broken geodesic through the sampled vertices: t
 straightened into geodesics run in equal times, and then run at unit speed. -/
 def sampleBrokenGeodesicLoopHomotopy :
     (ContinuousMap.subtypeVal _).Homotopy (sampleBrokenGeodesicLoop hr n) :=
-  (MooreFreeLoopSpace.arcStraightening (isPathInterpolation_geodesicInterpolation hr)
+  (MooreFreeLoopSpace.arcStraightening (isPathInterpolation_normalInterpolation_of_dist_lt hr)
     n.succ_pos).trans (brokenPathDurationHomotopy hr n)
 
 /-- The homotopy from a free loop to the broken geodesic through its sampled vertices straightens
 the arcs and then changes their durations. -/
 theorem sampleBrokenGeodesicLoopHomotopy_eq_trans :
     sampleBrokenGeodesicLoopHomotopy hr n =
-      (MooreFreeLoopSpace.arcStraightening (isPathInterpolation_geodesicInterpolation hr)
+      (MooreFreeLoopSpace.arcStraightening (isPathInterpolation_normalInterpolation_of_dist_lt hr)
         n.succ_pos).trans (brokenPathDurationHomotopy hr n) :=
   (rfl)
 
@@ -461,7 +461,7 @@ theorem brokenPathDurationHomotopy_constOfLength (s : unitInterval) :
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     push_cast
     field_simp
-  rw [hsum, ← brokenMoorePath_const (isPathInterpolation_geodesicInterpolation hr) (n + 1)
+  rw [hsum, ← brokenMoorePath_const (isPathInterpolation_normalInterpolation_of_dist_lt hr) (n + 1)
     (mk_self_mem_setOf_dist_lt hr x)]
   refine brokenMoorePath_congr _ _ _ (closedSample_constOfLength_toFreeLoop x L (n + 1))
     (funext fun i ↦ ?_)

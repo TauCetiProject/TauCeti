@@ -137,7 +137,7 @@ private theorem contMDiffAt_smoothGeodesicSidePath (k : ℤ) {s : ℝ} (hs : s �
   have hy := (hr (v k)).mem_image_riemannianExp_ball subset_rfl (hv k)
   have hseg := contMDiffAt_riemannianExp_smul_riemannianLog
     (I := I) (M := M) isOpen_univ (fun x _ ↦ hr x) (mem_univ (v k)) hy
-    ((hr (v k)).subset_expDomain ((hr (v k)).smul_mem (riemannianLog_mem hy) hs.1 hs.2))
+    ((hr (v k)).smul_riemannianLog_mem_expDomain hy hs)
   exact hseg.comp s (contMDiffAt_const.prodMk contMDiffAt_id)
 
 private theorem contDiff_smoothGeodesicSideTime (k : ℤ) :
