@@ -66,7 +66,9 @@ injectivity of inflation then gives the identity, composition, and injectivity l
 * `TauCeti.NonabelianH1.exists_mem_range_infl`: for `G` compact and `A` discrete, every class is
   inflated from the quotient by an open normal subgroup.
 * `TauCeti.NonabelianH1.Cocycle.exists_openNormalSubgroup_forall_apply_eq_one`: for `G` compact,
-  finitely many cocycles with discrete coefficients are trivial on one open normal subgroup.
+  finitely many cocycles with discrete coefficients are trivial on one open normal subgroup, and
+  so (`TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`) on a common positive power of
+  a given element.
 
 ## References
 
@@ -478,6 +480,16 @@ theorem Cocycle.exists_openNormalSubgroup_forall_apply_eq_one (f : ∀ i, Cocycl
     (isClopen_iInter_of_finite fun i ↦ (isClopen_discrete {1}).preimage (f i).continuous)
     (Set.mem_iInter.mpr fun i ↦ by simp)
   exact ⟨U, fun i n hn ↦ Set.mem_iInter.mp (hU hn) i⟩
+
+/-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
+positive power of a given `g : G`. -/
+theorem Cocycle.exists_forall_apply_pow_eq_one (f : ∀ i, Cocycle G (B i)) (g : G) :
+    ∃ n ≠ 0, ∀ i, f i (g ^ n) = 1 := by
+  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_forall_apply_eq_one f
+  have := U.toSubgroup.quotient_finite_of_isOpen U.isOpen'
+  obtain ⟨n, hn, -, hg⟩ :=
+    Subgroup.exists_pow_mem_of_index_ne_zero U.toSubgroup.index_ne_zero_of_finite g
+  exact ⟨n, hn.ne', fun i ↦ hU i _ hg⟩
 
 /-- For `G` compact, finitely many classes with discrete coefficients are all inflated from the
 quotient by a single open normal subgroup `U`. Such a quotient is finite

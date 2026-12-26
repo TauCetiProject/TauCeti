@@ -30,9 +30,9 @@ namespace TauCeti
 
 open LFunctions
 
-private theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_height_le :
+private theorem exists_norm_riemannZetaPerronIntegral_sub_residue_at_safe_height_le :
     ∃ C > (0 : ℝ), ∀ T ≥ (2 : ℝ), ∃ H ∈ Icc T (T + 1), ∀ {x c : ℝ}, 1 < x → 1 < c →
-      ‖(∫ t in (-H)..H, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) -
+      ‖riemannZetaPerronIntegral x c H -
           ((x : ℂ) - (Real.log (2 * π) : ℂ) -
             (∑ z ∈ zetaZerosWithinHeight H, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) -
             (1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ))‖ ≤
@@ -85,7 +85,7 @@ private theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_
   have heq : V / p - (S - (1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ)) =
       (V - p * (S + (-(1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ)))) / p := by
     field_simp; ring
-  rw [heq, norm_div, hp]
+  rw [riemannZetaPerronIntegral_def, heq, norm_div, hp]
   exact (div_le_div_of_nonneg_right h (by positivity)).trans_eq (by dsimp [E]; ring)
 
 /-- The contour estimate for the truncated explicit formula for `ζ`. One height
@@ -93,15 +93,15 @@ private theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_
 height `H`, but the zero sum includes exactly the nontrivial zeros with `|Im ρ| ≤ T`, counted
 with multiplicity. The trivial zeros contribute the term `-(1/2) log (1 - x⁻²)` to the main
 term. In particular, the stated cutoff `T ≥ 2` need not avoid zero ordinates. -/
-theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_le :
+theorem exists_norm_riemannZetaPerronIntegral_sub_residue_le :
     ∃ C > (0 : ℝ), ∀ T ≥ (2 : ℝ), ∃ H ∈ Icc T (T + 1), ∀ {x c : ℝ}, 1 < x → 1 < c →
-      ‖(∫ t in (-H)..H, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) -
+      ‖riemannZetaPerronIntegral x c H -
           ((x : ℂ) - (Real.log (2 * π) : ℂ) -
             (∑ z ∈ zetaZerosWithinHeight T, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) -
             (1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ))‖ ≤
         C * Real.log (T + 2) / T *
           (Real.log (T + 2) * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)) + x) := by
-  obtain ⟨A, hA, hs⟩ := exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_height_le
+  obtain ⟨A, hA, hs⟩ := exists_norm_riemannZetaPerronIntegral_sub_residue_at_safe_height_le
   obtain ⟨B, -, hz⟩ := exists_norm_finsum_zetaZeroMult_mul_cpow_div_sub_le
   refine ⟨max A B, hA.trans_le (le_max_left ..), fun T hT ↦ ?_⟩
   obtain ⟨H, hH, hshift⟩ := hs T hT

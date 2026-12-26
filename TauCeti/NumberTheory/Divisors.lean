@@ -35,6 +35,9 @@ the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the od
 `2 m` with those of `m`. For a prime `q ∤ m`, `Nat.prod_divisors_prime_mul` pairs each divisor
 `d` of `m` with the divisor `q * d` of `q * m`.
 
+`Nat.prod_divisors_apply_div_left` exchanges the two factors of `n = (n / d) * d` in a product of
+`f (n / d) d` over the divisors `d` of `n`.
+
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
 
@@ -123,6 +126,15 @@ theorem prod_divisors_filter_dvd {m n : ℕ} (h : m ∣ n) (f : ℕ → M) :
     exact ⟨Nat.dvd_of_mul_dvd_mul_left hm hdk, right_ne_zero_of_mul hn⟩
   · exact Nat.mul_div_cancel_left d hm
   · exact Nat.mul_div_cancel' (Finset.mem_filter.mp hd).2
+
+/-- In a product over the divisors `d` of `n`, the complementary divisors `n / d` and `d` can be
+exchanged. -/
+@[to_additive sum_divisors_apply_div_left /-- In a sum over the divisors `d` of `n`, the
+complementary divisors `n / d` and `d` can be exchanged. For example, the two forms
+`∑ μ (n / d) * f d` and `∑ μ d * f (n / d)` of a Möbius sum are equal. -/]
+theorem prod_divisors_apply_div_left (n : ℕ) (f : ℕ → ℕ → M) :
+    ∏ d ∈ n.divisors, f (n / d) d = ∏ d ∈ n.divisors, f d (n / d) := by
+  rw [← prod_divisorsAntidiagonal' f, prod_divisorsAntidiagonal f]
 
 /-- The odd divisors of `2 m` are the odd divisors of `m`. -/
 theorem divisors_two_mul_filter_odd (m : ℕ) :

@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -75,9 +76,12 @@ defined, it agrees with Mathlib's multipliers.
   In convolution notation this is `SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution`.
 * `SchwartzMap.integral_fourierInv_sub_mul_fourierChar`: convolution with `𝓕⁻ σ` multiplies the
   character `𝐞 ⟪·, ξ⟫` by `σ ξ`.
-* `TauCeti.convolutionLp_eq_fourierMultiplierCLM`: convolution with an integrable kernel `k` is
-  the multiplier whose symbol is the Fourier transform of `k`, and
-  `TauCeti.coeFn_fourier_convolutionLp`, its Fourier-side form `𝓕 (k ⋆ f) = 𝓕 k • 𝓕 f`.
+* `TauCeti.addConvolutionL_toL1_eq_fourierMultiplierCLM`: convolution with an integrable complex
+  kernel `k` is the multiplier whose symbol is the Fourier transform of `k`. So
+  `‖k ⋆ f‖₂ = ‖T_{𝓕 k} f‖₂` (`TauCeti.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM`).
+* `TauCeti.convolutionLp_eq_fourierMultiplierCLM`: the same for a real kernel and the operator
+  `TauCeti.convolutionLp`, and `TauCeti.coeFn_fourier_convolutionLp`, its Fourier-side form
+  `𝓕 (k ⋆ f) = 𝓕 k • 𝓕 f`.
 * `MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`: if the symbols `m i` are eventually
   uniformly bounded and converge to `m₀` almost everywhere along a countably generated filter,
   then `T_{m i} f → T_{m₀} f` in `L²`.
@@ -99,6 +103,8 @@ defined, it agrees with Mathlib's multipliers.
   to a bounded `S`, with the bounds
   `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
   `MeasureTheory.Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq` (from `S ≤ C`).
+* `TauCeti.tsum_eLpNorm_convolution_sq_le`: the upper bound for the convolutions with a family of
+  integrable kernels, `∑ᵢ ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²`.
 * `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
   `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: a lower or
   upper constant valid for every `f ∈ L²` is bounded by `S` at its points of continuity.
@@ -931,32 +937,28 @@ open MeasureTheory
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [CompleteSpace F] {k : E → ℝ}
+  [CompleteSpace F]
 
-/-- **Convolution with an integrable kernel is a Fourier multiplier on `L²`.** If `k` is
+/-- **Convolution with an integrable complex kernel is a Fourier multiplier on `L²`.** If `k` is
 integrable and the symbol `m ∈ L^∞` is almost everywhere the Fourier transform of `k`, then
 convolution with `k` on `L²` is the multiplier with symbol `m`. -/
-theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
-    {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] 𝓕 (fun x ↦ (k x : ℂ))) :
-    (convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume :
-        Lp F 2 (volume : Measure E) →L[ℝ] Lp F 2 (volume : Measure E)) =
-      (Lp.fourierMultiplierCLM F m).restrictScalars ℝ := by
+theorem addConvolutionL_toL1_eq_fourierMultiplierCLM {k : E → ℂ} (hk : Integrable k)
+    {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] 𝓕 k) :
+    Lp.addConvolutionL volume 2 (hk.toL1 k) = Lp.fourierMultiplierCLM F m := by
   -- Both sides are continuous, and they agree on the dense set of Schwartz functions.
   refine ContinuousLinearMap.coeFn_injective <|
     (SchwartzMap.denseRange_toLpCLM (F := F) (E := E) (p := 2) ENNReal.ofNat_ne_top).equalizer
       (map_continuous _) (map_continuous _) (funext fun φ ↦ ?_)
-  simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply, coe_restrictScalars']
+  simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply]
   -- The class `φ.toLp 2` is represented by `φ`, so the operator is the convolution `k ⋆ φ`.
-  have hconv : convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (φ.toLp 2) =ᵐ[volume]
-      k ⋆ (φ : E → F) := by
-    have h := convolutionLp_ae_eq_convolution (p := 2) ENNReal.ofNat_ne_top hk
-      (Lp.memLp (φ.toLp 2))
-    rw [Lp.toLp_coeFn] at h
-    refine h.trans (.of_eq ?_)
-    exact convolution_congr _ (EventuallyEq.refl _ k) (φ.coeFn_toLp (p := 2) two_ne_zero volume)
-  have hh₁ : Integrable (k ⋆ (φ : E → F)) := hk.integrable_convolution _ φ.integrable
-  have hh₂ : MemLp (k ⋆ (φ : E → F)) 2 := (Lp.memLp _).ae_eq hconv
-  have hS : convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (φ.toLp 2) = hh₂.toLp _ :=
+  have hconv : Lp.addConvolutionL volume 2 (hk.toL1 k) (φ.toLp 2) =ᵐ[volume]
+      k ⋆[lsmul ℂ ℂ, volume] (φ : E → F) :=
+    (Lp.coeFn_addConvolutionL _ _).trans <| .of_eq <|
+      convolution_congr _ hk.coeFn_toL1 (φ.coeFn_toLp (p := 2) two_ne_zero volume)
+  have hh₁ : Integrable (k ⋆[lsmul ℂ ℂ, volume] (φ : E → F)) :=
+    hk.integrable_convolution _ φ.integrable
+  have hh₂ : MemLp (k ⋆[lsmul ℂ ℂ, volume] (φ : E → F)) 2 := (Lp.memLp _).ae_eq hconv
+  have hS : Lp.addConvolutionL volume 2 (hk.toL1 k) (φ.toLp 2) = hh₂.toLp _ :=
     Lp.ext (hconv.trans hh₂.coeFn_toLp.symm)
   -- On the Fourier side, both sides are multiplication of `𝓕 φ` by `𝓕 k`.
   have key : (𝓕 (hh₂.toLp _) : Lp F 2 (volume : Measure E)) =
@@ -965,10 +967,60 @@ theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
     refine Lp.ext ?_
     filter_upwards [hh₁.coeFn_fourier_toLp hh₂, Lp.coeFn_lpSMul (r := 2) m ((𝓕 φ).toLp 2),
       (𝓕 φ).coeFn_toLp two_ne_zero, hm] with ξ hhξ hmξ hφξ hkξ
-    rw [hhξ, hmξ, Pi.smul_apply', hkξ, hφξ, Real.fourier_convolution_eq hk φ.integrable,
+    rw [hhξ, hmξ, Pi.smul_apply', hkξ, hφξ, Real.fourier_smul_convolution_eq hk φ.integrable,
       SchwartzMap.fourier_coe]
   rw [hS]
   exact (Lp.fourierTransformₗᵢ E F).injective key
+
+/-- For an integrable kernel `k` and `f ∈ L²` with values in a complex Hilbert space, the `L²` norm
+of `k ⋆ f` is that of the `L²` Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
+theorem eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM {k : E → ℂ} (hk : Integrable k)
+    {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] 𝓕 k) {f : E → F} (hf : MemLp f 2) :
+    eLpNorm (k ⋆[lsmul ℂ ℂ, volume] f) 2 volume = ‖Lp.fourierMultiplierCLM F m (hf.toLp f)‖ₑ := by
+  rw [← addConvolutionL_toL1_eq_fourierMultiplierCLM hk hm, Lp.eNorm_def,
+    eLpNorm_congr_ae (Lp.coeFn_addConvolutionL_toL1_toLp hk hf)]
+
+/-- **The `L²` square function bound for integrable kernels.** If the Fourier transforms of the
+integrable functions `k i` satisfy `∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ` and every finite
+`s`, then `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert
+space. -/
+theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} {C : ℝ} {k : ι → E → ℂ}
+    (hki : ∀ i, Integrable (k i)) (hk : ∀ ξ (s : Finset ι), ∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C)
+    {f : E → F} (hf : MemLp f 2) :
+    ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
+      ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
+  have hk' (i : ι) : MemLp (𝓕 (k i)) ∞ volume := (hki i).memLp_fourier_top
+  simp only [fun i ↦ eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM (hki i)
+    (hk' i).coeFn_toLp hf]
+  -- It is enough to bound the finite sums, where Plancherel's theorem applies.
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_
+  have h := Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq (fun i : s ↦ (hk' i).coeFn_toLp)
+    (.of_forall fun ξ ↦ hasSum_fintype fun i : s ↦ ‖𝓕 (k i) ξ‖ ^ 2)
+    (.of_forall fun ξ ↦ (s.sum_coe_sort fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2).trans_le (hk ξ s)) (hf.toLp f)
+  rw [tsum_fintype,
+    s.sum_coe_sort fun i ↦ ‖Lp.fourierMultiplierCLM F ((hk' i).toLp _) (hf.toLp f)‖ ^ 2] at h
+  have h' := ENNReal.ofReal_le_ofReal h
+  rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ENNReal.ofReal_mul' (by positivity)]
+    at h'
+  simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, Lp.eNorm_toLp] using h'
+
+variable {k : E → ℝ}
+
+/-- **Convolution with an integrable real kernel is a Fourier multiplier on `L²`.** If `k` is
+integrable and the symbol `m ∈ L^∞` is almost everywhere the Fourier transform of `k`, then
+convolution with `k` on `L²` is the multiplier with symbol `m`. For a complex kernel this is
+`TauCeti.addConvolutionL_toL1_eq_fourierMultiplierCLM`. -/
+theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
+    {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] 𝓕 (fun x ↦ (k x : ℂ))) :
+    (convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume :
+        Lp F 2 (volume : Measure E) →L[ℝ] Lp F 2 (volume : Measure E)) =
+      (Lp.fourierMultiplierCLM F m).restrictScalars ℝ := by
+  have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
+  ext1 f
+  rw [coe_restrictScalars', ← addConvolutionL_toL1_eq_fourierMultiplierCLM hki hm,
+    convolutionLp_apply _ hk,
+    addConvolutionL_toL1_eq_integral_smul_translateLp (p := 2) ENNReal.ofNat_ne_top]
+  exact integral_congr_ae (.of_forall fun y ↦ RCLike.real_smul_eq_coe_smul (K := ℂ) (k y) _)
 
 /-- **The Fourier transform of a convolution on `L²`.** For an integrable kernel `k` and
 `f ∈ L²`, the `L²` Fourier transform of `k ⋆ f` is almost everywhere `ξ ↦ 𝓕 k ξ • 𝓕 f ξ`, with
@@ -978,9 +1030,7 @@ theorem coeFn_fourier_convolutionLp (hk : Integrable k) (f : Lp F 2 (volume : Me
         Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ 𝓕 (fun x ↦ (k x : ℂ)) ξ • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
   have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
-  have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume :=
-    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
-      ((eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top)
+  have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume := hki.memLp_fourier_top
   have h := congr($(convolutionLp_eq_fourierMultiplierCLM (F := F) hk hk'.coeFn_toLp) f)
   rw [coe_restrictScalars'] at h
   rw [h]

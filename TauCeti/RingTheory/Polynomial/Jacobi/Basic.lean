@@ -53,6 +53,10 @@ orthogonality theory consumes.
   identities between Jacobi polynomials of neighbouring indices and parameters reduce to them.
 * `Polynomial.jacobi α β n`: the Jacobi polynomial `Pₙ^{(α,β)}`, with the defining sum
   `Polynomial.jacobi_def`.
+* `Polynomial.map_jacobi`: a ring homomorphism `f` of `ℚ`-algebras maps `Pₙ^{(α,β)}` to
+  `Pₙ^{(f α,f β)}`, coefficient by coefficient (`Polynomial.map_jacobiCoeff`), so an identity
+  between Jacobi polynomials with rational parameters holds over every `ℚ`-algebra once it holds
+  over `ℝ`.
 * `Polynomial.coeff_jacobi_self`: the coefficient of `X^n` is `(n + α + β + 1)_n / (2ⁿ n!)`,
   by the Chu–Vandermonde identity `Ring.descPochhammer_smeval_add`.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
@@ -121,6 +125,14 @@ theorem jacobiCoeff_natCast (a b i k : ℕ) :
   let : Module ℚ≥0 R := TauCeti.moduleNNRat
   simp only [jacobiCoeff_eq_choose_mul_choose, ← Nat.cast_add, Ring.choose_natCast, Nat.cast_mul]
 
+/-- A ring homomorphism `f` between `ℚ`-algebras maps the coefficients of the Jacobi polynomials
+with parameters `α`, `β` to those with parameters `f α`, `f β`. -/
+@[simp]
+theorem map_jacobiCoeff {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α β : R)
+    (i k : ℕ) : f (jacobiCoeff α β i k) = jacobiCoeff (f α) (f β) i k := by
+  simp only [jacobiCoeff_def, ← eval_eq_smeval, map_rat_smul, map_mul, ← eval_map_apply,
+    ascPochhammer_map, map_add, map_natCast, map_one]
+
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and
 `X + 1` up to sign. -/
@@ -186,6 +198,13 @@ theorem jacobi_def (α β : R) (n : ℕ) :
     jacobi α β n = ((1 : ℚ) / 2 ^ n) • ∑ k ∈ Finset.range (n + 1),
       jacobiCoeff α β (n - k) k • ((X - 1) ^ (n - k) * (X + 1) ^ k) := by
   rw [jacobi]
+
+/-- A ring homomorphism `f` between `ℚ`-algebras maps `Pₙ^{(α,β)}` to `Pₙ^{(f α,f β)}`. -/
+@[simp]
+theorem map_jacobi {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α β : R) (n : ℕ) :
+    (jacobi α β n).map f = jacobi (f α) (f β) n := by
+  rw [jacobi_def, jacobi_def, ← coe_mapRingHom, map_rat_smul]
+  simp
 
 omit [Algebra ℚ R] in
 private lemma coeff_X_sub_one_pow_mul_X_add_one_pow (m k : ℕ) :

@@ -167,26 +167,20 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
   rcases subsingleton_or_nontrivial A.obj with hs | hs
   · exact Subsingleton.elim _ _
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
-  have hI : I.map WittVector.constantCoeff = ⊤ := by
-    by_contra hne
-    obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
-    obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
-    let := (WittVector.map (p := p) φ).toAlgebra
-    -- At a perfect field `K` over the residue field of `𝔪` the quotient `Λ' ⧸ Λ` vanishes.
-    have := subsingleton_relQuotient_iff.mpr (hK φ).ge
-    have htop := (fittingIdeal_zero_map_eq_top_iff (𝕎 K)).mpr
-      (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h).toEquiv.subsingleton
-    have hker : I.map (WittVector.map φ) ≤ RingHom.ker WittVector.constantCoeff :=
-      Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
-        have hx' : φ (x.coeff 0) = 0 :=
-          RingHom.mem_ker.mp (hφ.ge (hle (Ideal.mem_map_of_mem _ hx)))
-        simp [RingHom.mem_ker, WittVector.map_coeff, hx']
-    exact RingHom.ker_ne_top _ (top_le_iff.mp (htop.ge.trans hker))
-  obtain ⟨x, hx, hx1⟩ := (Ideal.mem_map_iff_of_surjective _
-    (WittVector.constantCoeff_surjective p)).mp (hI ▸ Submodule.mem_top (x := (1 : A.obj)))
-  exact Ideal.eq_top_of_isUnit_mem _ hx
-    (WittVector.isUnit_iff_isUnit_coeff_zero.mpr <| by
-      rw [← WittVector.constantCoeff_apply, hx1]
-      exact isUnit_one)
+  rw [← WittVector.map_constantCoeff_eq_top_iff]
+  by_contra hne
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+  obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
+  let := (WittVector.map (p := p) φ).toAlgebra
+  -- At a perfect field `K` over the residue field of `𝔪` the quotient `Λ' ⧸ Λ` vanishes.
+  have := subsingleton_relQuotient_iff.mpr (hK φ).ge
+  have htop := (fittingIdeal_zero_map_eq_top_iff (𝕎 K)).mpr
+    (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h).toEquiv.subsingleton
+  have hker : I.map (WittVector.map φ) ≤ RingHom.ker WittVector.constantCoeff :=
+    Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
+      have hx' : φ (x.coeff 0) = 0 :=
+        RingHom.mem_ker.mp (hφ.ge (hle (Ideal.mem_map_of_mem _ hx)))
+      simp [RingHom.mem_ker, WittVector.map_coeff, hx']
+  exact RingHom.ker_ne_top _ (top_le_iff.mp (htop.ge.trans hker))
 
 end TauCeti.AffineGrassmannian

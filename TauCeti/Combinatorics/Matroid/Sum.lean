@@ -25,6 +25,11 @@ takes a basis of the intersection with the ground set. Thus ranks add and closur
 even for sets containing elements outside the ground set. A set is a flat exactly when
 both preimages are flats. If both ground sets are finite, so is the ground set of the sum.
 
+For a family `M : ι → Matroid α` of matroids on one type with pairwise disjoint ground sets,
+Mathlib's `Matroid.disjointSigma M h` is their direct sum on the union of the ground sets. For
+finitely many summands, the rank of a set in it is the sum of the ranks of that set in the
+summands, and the direct sum of finitely many finite matroids is finite.
+
 ## Main declarations
 
 * `Matroid.eRk_sigma`: the rank function of the sum of finitely many matroids.
@@ -36,6 +41,8 @@ both preimages are flats. If both ground sets are finite, so is the ground set o
 * `Matroid.eRk_sum`, `Matroid.eRank_sum`: subset ranks and total ranks add in a binary sum.
 * `Matroid.sum_closure_eq`, `Matroid.sum_isFlat_iff`: closure and flatness in a binary sum
   are computed componentwise.
+* `Matroid.eRk_disjointSigma`, `Matroid.eRank_disjointSigma`: ranks add in the direct sum of
+  finitely many matroids with disjoint ground sets.
 -/
 
 public section
@@ -161,5 +168,40 @@ lemma sum_isFlat_iff : (M.sum N).IsFlat X ↔
   simp only [isFlat_iff_closure_eq, sum_closure_eq]
   rw [← Set.sumEquiv_symm_apply (s := (_, _)), Set.sumEquiv.symm_apply_eq,
     Set.sumEquiv_apply, Prod.mk.injEq]
+
+section disjointSigma
+
+variable {M : ι → Matroid α} {h : Pairwise (Disjoint on fun i ↦ (M i).E)}
+
+/-- The direct sum of finitely many finite matroids with disjoint ground sets is finite. -/
+instance disjointSigma_finite [Finite ι] [∀ i, (M i).Finite] :
+    (Matroid.disjointSigma M h).Finite where
+  ground_finite := by
+    rw [disjointSigma_ground_eq]
+    exact finite_iUnion fun i ↦ (M i).ground_finite
+
+/-- The rank of a set `X` in the direct sum of finitely many matroids `M i` with disjoint ground
+sets is the sum over `i` of the ranks of `X` in `M i`. -/
+@[simp]
+lemma eRk_disjointSigma [Fintype ι] (X : Set α) :
+    (Matroid.disjointSigma M h).eRk X = ∑ i, (M i).eRk X := by
+  obtain ⟨I, hI⟩ := (Matroid.disjointSigma M h).exists_isBasis' X
+  obtain ⟨hIi, hIX, hXE⟩ := disjointSigma_isBasis_iff.1 hI.isBasis_inter_ground
+  have hIE : I = ⋃ i, I ∩ (M i).E := by
+    rw [← inter_iUnion, inter_eq_left.2 (hIX.trans hXE)]
+  rw [hI.eRk_eq_encard, hIE, encard_iUnion_of_finite fun i j hij ↦ (h hij).mono inter_subset_right
+    inter_subset_right, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← (hIi i).eRk_eq_encard, disjointSigma_ground_eq, inter_assoc,
+    inter_eq_right.2 (subset_iUnion (fun j ↦ (M j).E) i), eRk_inter_ground]
+
+/-- The rank of the direct sum of finitely many matroids with disjoint ground sets is the sum of
+their ranks. -/
+@[simp]
+lemma eRank_disjointSigma [Fintype ι] :
+    (Matroid.disjointSigma M h).eRank = ∑ i, (M i).eRank := by
+  simp [← eRk_univ_eq]
+
+end disjointSigma
 
 end Matroid

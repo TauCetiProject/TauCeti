@@ -50,7 +50,7 @@ inclusion of pairs `(M_{c-ε} ∪ Θ(D_ε), M_{c-ε}) ⟶ (M_{c+ε}, M_{c-ε})` 
 relative homology, where `D_ε` is the negative disc bundle and `Θ` a Morse–Bott normal form
 (`IsNondegenerateCriticalSubmanifold.exists_isIso_singularHomologyMap_negativeDiscBundle`). The
 negative normal spaces have dimension the Morse index
-(`IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace`), so in index zero `D_ε` is the
+(`IsCriticalSubmanifold.finrank_negativeNormalSpace`), so in index zero `D_ε` is the
 zero section and `Θ(D_ε)` is the image of `i`, a compact set on the level `c`, disjoint from the
 closed set `M_{c-ε}`. Excising `M_{c-ε}`
 (`TopPair.isIso_singularHomologyMap_ofInclusionMap_union_of_disjoint`) leaves the homology of the

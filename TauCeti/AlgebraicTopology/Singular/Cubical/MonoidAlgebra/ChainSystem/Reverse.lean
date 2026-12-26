@@ -223,6 +223,16 @@ theorem reverse_chain (S : TwistingChainSystem ind ι R) (y x : P) :
       cubicalChainSumReverse (M x y) R (S.chain x y)) :=
   (rfl)
 
+/-- **The `0`-chains of the reversed system** at a pair of consecutive indices are those of `S` with
+the opposite sign: a `0`-cube is its own reversal, and the sign `-(-1) ^ (1 choose 2)` is `-1`. -/
+theorem reverse_chain_zero (S : TwistingChainSystem ind ι R) {x y : P} (hxy : ind x = ind y + 1) :
+    S.reverse.chain y x 0 = -S.chain x y 0 := by
+  -- `DirectSum` has no `neg_apply` lemma: the component of `-a` is computed by the linear
+  -- projection `DirectSum.component`.
+  rw [reverse_chain, hxy, add_sub_cancel_left, quadraticExponent_one, Int.negOnePow_zero, one_smul,
+    DirectSum.apply_eq_component R, map_neg, ← DirectSum.apply_eq_component,
+    cubicalChainSumReverse_apply, NormalizedCubicalChain.reverse_zero, LinearMap.id_apply]
+
 /-- **Reversing twice gives back the chains**: the two signs and the two reversals cancel. -/
 theorem reverse_reverse_chain (S : TwistingChainSystem ind ι R) (x y : P) :
     S.reverse.reverse.chain x y = S.chain x y := by

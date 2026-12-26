@@ -13,6 +13,7 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LaplaceTransform.Bromwich
+import TauCeti.Analysis.LaplaceTransform.Fourier
 
 /-!
 # Haar's method for inverse Laplace transforms
@@ -43,6 +44,10 @@ integrating by parts `m` times improves this to `q(t) = f(t) + o(t^{-m} e^{ct})`
 * `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow`: DLMF 2.4.9, the same conclusion
   when the complex derivatives of `Q - F` below order `m` are differentiable at every point of the
   line and those of order at most `m` are integrable there.
+* `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow_of_analyticAt`: the holomorphic case
+  with integrability stated for the differences of the individual derivatives.
+* `MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_inverseLaplace`: the absolutely
+  convergent integral formula for the difference.
 
 ## Implementation notes
 
@@ -59,6 +64,11 @@ needed.
 
 * NIST *Digital Library of Mathematical Functions*, Chapter 2 (F. W. J. Olver and R. Wong),
   §2.4(ii), <https://dlmf.nist.gov/2.4.ii>, equations 2.4.6–2.4.9.
+
+Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMF/AsymptoticApproximations/Integrals/Watson.lean` (`haar_sub`, `haar_isLittleO`,
+`haar_isLittleO_pow'`), where the integrals of the difference are assumed to converge uniformly
+for large `t`; here the difference is integrable.
 -/
 
 public section
@@ -69,6 +79,34 @@ open MeasureTheory Set Filter Complex Asymptotics
 open scoped Topology Real FourierTransform
 
 namespace TauCeti
+
+variable {Q F : ℂ → ℂ} {c : ℝ}
+
+/-- **The difference of two inverse Laplace transforms** (DLMF 2.4.6–2.4.7). Let the symmetric
+truncations of the Bromwich integrals of `Q` and of `F` on the line `Re z = c` tend to `v` and to
+`w` at `t`. If `F` is locally integrable and `Q - F` is integrable along the line, then
+`v - w = (2π)⁻¹ ∫ e^{t(c+iy)} (Q - F)(c + iy) dy`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_inverseLaplace
+    {t : ℝ} {v w : ℂ}
+    (hF : LocallyIntegrable fun y : ℝ ↦ F (c + y * I))
+    (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))
+    (hq : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
+      ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 v))
+    (hf : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
+      ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 w)) :
+    v - w = (2 * π : ℂ)⁻¹ * ∫ y : ℝ, cexp (t * (c + y * I)) * (Q (c + y * I) - F (c + y * I)) := by
+  have he : Integrable fun y : ℝ ↦ cexp (t * (c + y * I)) * (Q - F) (c + y * I) := by
+    refine hQF.bdd_mul (c := Real.exp (t * c)) (by fun_prop) (.of_forall fun y ↦ ?_)
+    simp [norm_exp]
+  refine tendsto_nhds_unique (hq.sub hf)
+    (he.tendsto_inverseLaplace.congr fun η ↦ ?_)
+  have hFi : IntervalIntegrable (fun y : ℝ ↦ F (c + y * I)) volume (-η) η :=
+    (hF.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  have hQi : IntervalIntegrable (fun y : ℝ ↦ Q (c + y * I)) volume (-η) η := by
+    simpa only [sub_add_cancel] using hQF.intervalIntegrable.add hFi
+  rw [← mul_sub, ← intervalIntegral.integral_sub ((t.intervalIntegrable_bromwich_iff _ _).mpr hQi)
+    ((t.intervalIntegrable_bromwich_iff _ _).mpr hFi)]
+  simp only [Pi.sub_apply, mul_sub, sub_mul]
 
 /-- On the line `Re z = c`, two improper Bromwich integrals `q(t)` and `f(t)` whose transforms
 differ by an integrable function differ by `(2π)⁻¹ e^{ct}` times a value of the Fourier transform
@@ -83,29 +121,10 @@ theorem _root_.Filter.Tendsto.inverseLaplace_sub_eq_fourier {Q F : ℂ → ℂ} 
     (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) :
     q t - f t = (2 * π : ℂ)⁻¹ * Real.exp (c * t) *
       𝓕 (fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) ((2 * π)⁻¹ • -t) := by
-  have hφ : Continuous fun y : ℝ ↦ cexp (t * (c + y * I)) := by fun_prop
-  have hg : Integrable fun y : ℝ ↦ cexp (t * (c + y * I)) * (Q (c + y * I) - F (c + y * I)) :=
-    hQF.bdd_mul (c := Real.exp (c * t)) hφ.aestronglyMeasurable (.of_forall fun y ↦ by
-      rw [Complex.norm_exp]
-      simp [mul_comm])
-  refine (tendsto_nhds_unique ((hq.sub hf).congr fun η ↦ ?_)
-    (hg.tendsto_inverseLaplace (R := fun z ↦ Q z - F z))).trans ?_
-  · have hFi : IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * F (c + y * I) * I)
-        volume (-η) η :=
-      ((hF.integrableOn_isCompact isCompact_uIcc).intervalIntegrable.continuousOn_mul
-        hφ.continuousOn).mul_const I
-    rw [← mul_sub, ← intervalIntegral.integral_sub
-      (hFi.add (hg.mul_const I).intervalIntegrable |>.congr fun y _ ↦ by ring) hFi]
-    congr 1
-    exact intervalIntegral.integral_congr fun y _ ↦ by ring
-  · rw [← integral_exp_smul_eq_fourier, mul_assoc, ← integral_const_mul (Real.exp (c * t) : ℂ)]
-    congr 1
-    refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, ofReal_exp, ← mul_assoc,
-      ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
+  have h := integral_bromwich_eq_fourier (c := c) (fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) t
+  simp only [smul_eq_mul] at h
+  rw [hF.sub_eq_integral_of_tendsto_inverseLaplace hQF hq hf, h,
+    ← mul_assoc, ofReal_exp, ofReal_mul, smul_eq_mul, mul_neg]
 
 /-- If `y ↦ G(c + iy)` is not locally integrable, then, for every `t`, the truncated Bromwich
 integrals of `G` on the line `Re z = c` are eventually the junk value `0`. -/
@@ -119,13 +138,10 @@ private theorem eventually_intervalIntegral_bromwich_eq_zero {G : ℂ → ℂ} {
   filter_upwards [eventually_ge_atTop (max R 0)] with η hη
   refine intervalIntegral.integral_undef fun hi ↦ hKi ?_
   have hη0 : -η ≤ η := by linarith [le_max_right R 0]
-  have h := hi.continuousOn_mul (g := fun y : ℝ ↦ (cexp (t * (c + y * I)) * I)⁻¹)
-    (by fun_prop (disch := exact fun y _ ↦ mul_ne_zero (Complex.exp_ne_zero _) I_ne_zero))
-  rw [intervalIntegrable_iff_integrableOn_Icc_of_le hη0] at h
-  refine (h.congr_fun (fun y _ ↦ ?_) measurableSet_Icc).mono_set (hR.trans ?_)
-  · field_simp [Complex.exp_ne_zero]
-  · rw [Real.closedBall_eq_Icc, zero_sub, zero_add]
-    exact Icc_subset_Icc (by linarith [le_max_left R 0]) (by linarith [le_max_left R 0])
+  rw [Real.intervalIntegrable_bromwich_iff, intervalIntegrable_iff_integrableOn_Icc_of_le hη0] at hi
+  refine hi.mono_set (hR.trans ?_)
+  rw [Real.closedBall_eq_Icc, zero_sub, zero_add]
+  exact Icc_subset_Icc (by linarith [le_max_left R 0]) (by linarith [le_max_left R 0])
 
 /-- The common estimate behind Haar's method: if `y ↦ Q(c + iy) - F(c + iy)` is integrable on
 `ℝ` and its Fourier transform is `o(|u|^{-m})`, then `q(t) - f(t) = o(e^{ct} / t^m)`. -/
@@ -228,5 +244,27 @@ theorem isLittleO_inverseLaplace_sub_exp_div_pow {Q F : ℂ → ℂ} {q f : ℝ 
     exact fun y ↦ (((hQF k hk y).restrictScalars ℝ).comp y (hline y)).const_smul (I ^ k)
   · rw [hl hk]
     simpa only [smul_eq_mul] using (hQF' k hk).const_mul (I ^ k)
+
+variable {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ}
+
+/-- **Haar's method with `m` derivatives, for holomorphic functions** (DLMF 2.4.9). Let `Q` and `F`
+be holomorphic at every point of the line `Re z = c`, and let the symmetric truncations of their
+Bromwich integrals on this line tend to `q t` and to `f t` for all large `t`. If `Q⁽ʲ⁾ - F⁽ʲ⁾` is
+integrable along the line for every `j ≤ m`, then `q(t) = f(t) + o(t^{-m} e^{ct})` as
+`t → +∞`. -/
+theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_analyticAt {m : ℕ}
+    (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
+      ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
+    (hf : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
+      ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t)))
+    (hQ : ∀ y : ℝ, AnalyticAt ℂ Q (c + y * I)) (hF : ∀ y : ℝ, AnalyticAt ℂ F (c + y * I))
+    (hQF : ∀ j ≤ m, Integrable fun y : ℝ ↦
+      iteratedDeriv j Q (c + y * I) - iteratedDeriv j F (c + y * I)) :
+    (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m := by
+  refine hq.isLittleO_inverseLaplace_sub_exp_div_pow hf (fun j _ y ↦ ?_) fun j hj ↦ ?_
+  · rw [iteratedDeriv_eq_iterate]
+    exact (((hQ y).fun_sub (hF y)).iterated_deriv j).differentiableAt
+  · refine (hQF j hj).congr (.of_forall fun y ↦ ?_)
+    exact (iteratedDeriv_sub (hQ y).contDiffAt (hF y).contDiffAt).symm
 
 end Filter.Eventually

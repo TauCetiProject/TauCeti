@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.SerreAlgebra
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Ring.Units
 
@@ -50,6 +51,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
 * `Valuation.serreMap v t ht`: Serre's ring homomorphism `d_t : K_*ᴹ(F) → L(k)`.
 * `Valuation.milnorSpecialization v t ht`: the specialization `λ_t : K_*ᴹ(F) → K_*ᴹ(k)`.
 * `Valuation.milnorResidue v t ht`: the residue `∂_v : K_*ᴹ(F) → K_*ᴹ(k)`, lowering degrees by one.
+* `Valuation.degreeMilnorResidue v t ht n`: its restriction `K_{n+1}ᴹ(F) → K_nᴹ(k)` to the graded
+  pieces.
 
 ## Main results
 
@@ -63,6 +66,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   units of the valuation ring.
 * `Valuation.milnorResidue_ofUnit`, `Valuation.milnorResidue_ofUnit_mul_ofUnit`: in degree one the
   residue is the order, in degree two the tame symbol.
+* `Valuation.milnorResidue_degreeTwoEquiv_symm`: under Matsumoto's presentation the residue on
+  `K_2ᴹ(F)` is the homomorphism `Valuation.tameSymbolHom`.
 * `Valuation.milnorSpecialization_mem_degree`, `Valuation.milnorResidue_mem_degree`: `λ_t`
   preserves degrees and `∂_v` lowers them by one.
 * `Valuation.milnorSpecialization_surjOn_degree`, `Valuation.milnorResidue_surjOn_degree`: both maps
@@ -75,7 +80,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   for `t' = c t` with `γ` the residue of `c`; the specialization does depend on the uniformizer.
 * `Valuation.rho_serreMap`: the `ρ`-part of Serre's map is the specialization `λ_{-t}`.
 * `Valuation.serreMap_mul_ofUnit_self`: `d_t(y {t}) = ρ_t(y) Π`.
-* `Valuation.milnorResidue_mul`, `Valuation.milnorResidue_mul_of_mem_degree`: the product formula.
+* `Valuation.milnorResidue_mul`, `Valuation.milnorResidue_mul_of_mem_degree`: the product formula;
+  `Valuation.milnorResidue_mul_ofUnit` is the case of a factor of degree one.
 * `Valuation.C_milnorSpecialization_add_X_mul_C_neg_one_pow_mul_milnorResidue`,
   `Valuation.milnorResidue_symbol_cons`: comparison with Weibel's normalization of the residue.
 
@@ -288,6 +294,16 @@ theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
     v.milnorResidue t ht (ofUnit f * ofUnit g) = ofUnit (v.tameSymbol f g) := by
   simp [milnorResidue_apply, serreMap_ofUnit_mul_ofUnit]
 
+/-- **The residue in degree two is the tame symbol homomorphism.** Under Matsumoto's presentation of
+`K_2ᴹ(F)` by the symbol group of `F`, the residue `∂_v : K_2ᴹ(F) → K_1ᴹ(k) = kˣ` is
+`Valuation.tameSymbolHom`. -/
+@[simp]
+theorem milnorResidue_degreeTwoEquiv_symm (x : SymbolGroup F) :
+    v.milnorResidue t ht ((degreeTwoEquiv F).symm x) = ofUnit (v.tameSymbolHom x).toMul := by
+  induction x using SymbolGroup.induction_on with
+  | symbol f g => simp
+  | add x y hx hy => simp [hx, hy]
+
 /-- The residue of a symbol of units of the valuation ring vanishes: `∂_v{u₁, …, uₙ} = 0`. -/
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}
     (hl : ∀ f ∈ l, v.ord (f : F) = 0) : v.milnorResidue t ht (symbol l) = 0 := by
@@ -316,6 +332,18 @@ theorem milnorResidue_symbol_append_singleton {l : List Fˣ}
 theorem milnorResidue_mem_degree {n : ℕ} {x : MilnorK F} (hx : x ∈ MilnorK.degree F (n + 1)) :
     v.milnorResidue t ht x ∈ MilnorK.degree _ n :=
   (SerreAlgebra.mem_degree_succ.1 (v.serreMap_mem_degree t ht hx)).2
+
+/-- The residue `∂_v : K_{n+1}ᴹ(F) → K_nᴹ(k)` in degree `n + 1`: the restriction of
+`Valuation.milnorResidue` to the graded pieces. -/
+noncomputable def degreeMilnorResidue (n : ℕ) :
+    degree F (n + 1) →ₗ[ℤ] degree (IsLocalRing.ResidueField v.valuationSubring) n :=
+  (v.milnorResidue t ht).toIntLinearMap.restrict fun _ hx ↦ v.milnorResidue_mem_degree t ht hx
+
+/-- Read in `K_*ᴹ(k)`, the residue in degree `n + 1` is `∂_v`. -/
+@[simp]
+theorem coe_degreeMilnorResidue_apply {n : ℕ} (x : degree F (n + 1)) :
+    (v.degreeMilnorResidue t ht n x : MilnorK _) = v.milnorResidue t ht x :=
+  LinearMap.coe_restrict_apply _ x
 
 /-- The residue vanishes in degree zero. -/
 theorem milnorResidue_of_mem_degree_zero {x : MilnorK F} (hx : x ∈ MilnorK.degree F 0) :
@@ -407,6 +435,18 @@ theorem milnorResidue_mul_of_mem_degree (x : MilnorK F) {j : ℕ} {y : MilnorK F
         v.milnorSpecialization (-t) (by simpa using ht) y := by
   rw [milnorResidue_mul, involute_of_mem_degree (milnorSpecialization_mem_degree _ _ _ hy),
     mul_neg_one_pow_mul, mul_assoc]
+
+/-- **The residue of a product with a class of degree one**:
+`∂_v(x {f}) = ord_v f · λ_t(x) - ∂_v(x) {∂_v{f, t}}`, where `∂_v{f, t}` is the tame symbol. -/
+theorem milnorResidue_mul_ofUnit (x : MilnorK F) (f : Fˣ) :
+    v.milnorResidue t ht (x * ofUnit f) =
+      v.ord (f : F) • v.milnorSpecialization t ht x -
+        v.milnorResidue t ht x * ofUnit (v.tameSymbol f t) := by
+  have h : v.unitPartResidue (-t) (by simpa using ht) f = v.tameSymbol f t := by
+    rw [v.unitPartResidue_eq_mul_zpow t ht, v.tameSymbol_eq_unitPart t ht, ht]
+    simp [mul_comm, zpow_neg, ← inv_zpow]
+  rw [milnorResidue_mul, milnorResidue_ofUnit, milnorSpecialization_ofUnit, involute_ofUnit, h,
+    mul_neg, ← sub_eq_add_neg, zsmul_eq_mul, Int.cast_comm]
 
 /-- The residue is linear over symbols of units of the valuation ring:
 `∂_v({u₁, …, uₙ} y) = {ū₁, …, ūₙ} ∂_v(y)`. -/
