@@ -37,6 +37,11 @@ theorem randomPhaseCosine_apply (ν t : ℝ) :
     randomPhaseCosine ν t = !₂[(Real.cos (2 * π * ν * t) : ℂ), (Real.sin (2 * π * ν * t) : ℂ)] :=
   (rfl)
 
+/-- The random-phase cosine is continuous. -/
+theorem continuous_randomPhaseCosine (ν : ℝ) : Continuous (randomPhaseCosine ν) := by
+  rw [funext (randomPhaseCosine_apply ν)]
+  fun_prop
+
 /-- The inner product depends only on the lag, through a cosine. -/
 @[simp] theorem inner_randomPhaseCosine (ν s t : ℝ) :
     ⟪randomPhaseCosine ν s, randomPhaseCosine ν t⟫_ℂ = Real.cos (2 * π * ν * (t - s)) := by
@@ -67,11 +72,9 @@ theorem isInnerStationary_randomPhaseCosine (ν : ℝ) :
 @[simp] theorem periodogram_randomPhaseCosine (ν T ξ : ℝ) :
     periodogram (randomPhaseCosine ν) T ξ =
       (squaredSinc (π * T) (ν - ξ) + squaredSinc (π * T) (-ν - ξ)) / 2 := by
-  have hc : Continuous (randomPhaseCosine ν) := by
-    rw [funext (randomPhaseCosine_apply ν)]
-    fun_prop
   rw [(isInnerStationary_randomPhaseCosine ν).periodogram_eq_integral_squaredSinc
-    hc.continuousAt, spectralMeasure_randomPhaseCosine, integral_smul_measure,
+    (continuous_randomPhaseCosine ν).continuousAt, spectralMeasure_randomPhaseCosine,
+    integral_smul_measure,
     integral_add_measure (integrable_dirac eNorm_lt_top) (integrable_dirac eNorm_lt_top)]
   simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul, div_eq_inv_mul]
 

@@ -99,7 +99,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
 * `TauCeti.mem_range_absoluteGaloisGroupExtend_iff`,
   `TauCeti.isOpen_range_absoluteGaloisGroupExtend`,
   `TauCeti.index_range_absoluteGaloisGroupExtend`: the image of `G_L` in Mathlib's `G_K` is the
-  open subgroup `galoisSubgroup K L σ`, of index `[L : K]`; its image under the restriction
+  open subgroup `galoisSubgroup K L σ`, of index `[L : K]`, in particular of finite index
+  (`TauCeti.finiteIndex_range_absoluteGaloisGroupExtend`); its image under the restriction
   isomorphism is the subgroup fixing `σ(L)` (`TauCeti.map_range_absoluteGaloisGroupExtend`).
 * `TauCeti.range_absoluteGaloisGroupExtend_eq_fixingSubgroup`: for a finite intermediate field `M`
   of `Kᵃˡᵍ/K` embedded into `Kˢ` by the inclusion, the image of `G_M` in `G_K` is
@@ -360,6 +361,12 @@ theorem index_range_absoluteGaloisGroupExtend :
     Subgroup.ext fun _ ↦ mem_range_absoluteGaloisGroupExtend_iff K L σ
   rw [h, Subgroup.index_comap_of_surjective _ (absoluteGaloisGroupRestrictEquiv K).surjective,
     galoisSubgroup_index]
+
+/-- **The image of `G_L` in `G_K` has finite index**; the index is `[L : K]` by
+`TauCeti.index_range_absoluteGaloisGroupExtend`. -/
+instance finiteIndex_range_absoluteGaloisGroupExtend :
+    (absoluteGaloisGroupExtend K L σ).range.FiniteIndex :=
+  ⟨by rw [index_range_absoluteGaloisGroupExtend]; exact Module.finrank_pos.ne'⟩
 
 /-- **`G_L` as a subgroup of `G_K`.** The embedding `absoluteGaloisGroupExtend K L σ` is an
 isomorphism of topological groups onto any subgroup `U` of `G_K` that is its image: it is a
