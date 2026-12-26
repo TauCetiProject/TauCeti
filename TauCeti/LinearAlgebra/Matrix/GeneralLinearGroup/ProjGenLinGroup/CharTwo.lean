@@ -28,10 +28,11 @@ has no element of order four, so no subgroup isomorphic to the symmetric group `
 invertible matrices commute only if the matrices do, since a scalar `u` with `u ^ 2 = 1` is `1`.
 
 Over a perfect field, a nontrivial `2`-subgroup fixes a unique projective point, which its
-normaliser therefore preserves. Thus **the projective image of a two-dimensional
-representation without an invariant line has no nontrivial normal `2`-subgroup**. In particular
-it is not isomorphic to the alternating group `A₄`, whose Klein four subgroup is normal, nor to a
-dihedral group of order `2 n` with `n` even, whose rotation of order two is central.
+normaliser therefore preserves. By `MonoidHom.eq_bot_of_isPGroup_of_not_hasInvariantLine` in
+`ProjGenLinGroup/FixedPoints.lean`, the projective image of a two-dimensional representation
+without an invariant line has no nontrivial normal `2`-subgroup. This excludes the alternating
+group `A₄`, whose Klein four subgroup is normal, and dihedral groups of order `2 n` with
+`n ≠ 0` even, whose rotation of order two is central.
 
 These are the characteristic-two exclusions used in the proof of Khare and Wintenberger's
 Lemma 6.1, which combines them with Dickson's classification of the finite subgroups of
@@ -51,9 +52,9 @@ projective image of order two but no invariant line, since `s` has no square roo
 * `Matrix.ProjGenLinGroup.commute_of_commute_mk`: lifts of commuting elements of `PGL(2, R)`
   commute.
 * `MonoidHom.isEmpty_mulEquiv_alternatingGroup_fin_four`,
-  `MonoidHom.isEmpty_mulEquiv_dihedralGroup`: the projective image of a representation without an
-  invariant line has no nontrivial normal `2`-subgroup, so it is neither `A₄` nor dihedral of
-  order `2 n` with `n ≠ 0` even.
+  `MonoidHom.isEmpty_mulEquiv_dihedralGroup`: over a perfect field of characteristic two, the
+  projective image of a two-dimensional representation without an invariant line is isomorphic
+  neither to `A₄` nor to a dihedral group of order `2 n` with `n ≠ 0` even.
 
 ## References
 
