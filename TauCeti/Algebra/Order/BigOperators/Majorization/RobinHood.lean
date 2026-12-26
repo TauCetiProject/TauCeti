@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
 import Mathlib.Order.Monotone.MonovaryOrder
+import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
@@ -44,6 +46,7 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
   prefix sums; `TauCeti.exists_mem_of_prefixSum_le_of_sum_eq` also counts the transfers.
 * `TauCeti.Majorizes.exists_mem_of_monovary`: the counted transfer closure for similarly ordered
   vectors on an arbitrary finite index type.
+* `TauCeti.Majorizes.mem_of_forall_robinHood_mem`: transfer closure for arbitrary finite tuples.
 * `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
   majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
 * `TauCeti.robinHood_mem_segment`: over a linearly ordered field, such a transfer lies in the
@@ -86,6 +89,13 @@ def robinHood (x : ι → M) (i j : ι) (δ : M) : ι → M :=
 theorem robinHood_def (x : ι → M) (i j : ι) (δ : M) :
     robinHood x i j δ = x - Pi.single i δ + Pi.single j δ :=
   (rfl)
+
+/-- A Robin Hood transfer moves along the line through `x` in the direction
+`Pi.single j 1 - Pi.single i 1`. -/
+theorem robinHood_eq_add_smul {R : Type*} [Ring R] (x : ι → R) (i j : ι) (δ : R) :
+    robinHood x i j δ = x + δ • (Pi.single j 1 - Pi.single i 1) := by
+  simp only [robinHood_def, smul_sub, ← Pi.single_smul', smul_eq_mul, mul_one]
+  abel
 
 @[simp]
 theorem robinHood_self (x : ι → M) (i : ι) (δ : M) : robinHood x i i δ = x := by
@@ -158,6 +168,29 @@ theorem robinHood_add_add (x y : ι → M) (i j : ι) (δ ε : M) :
     robinHood (x + y) i j (δ + ε) = robinHood x i j δ + robinHood y i j ε := by
   simp only [robinHood_def, Pi.single_add]
   abel
+
+/-- The transfer of `δ` from `i` to `j` is the transfer of `x i - x j - δ` followed by swapping
+the two coordinates. -/
+theorem robinHood_eq_robinHood_sub_comp_swap (x : ι → M) (i j : ι) (δ : M) :
+    robinHood x i j δ = robinHood x i j (x i - x j - δ) ∘ Equiv.swap i j := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  ext k
+  rcases eq_or_ne k i with rfl | hki
+  · simp only [comp_apply, Equiv.swap_apply_left, robinHood_apply_left x hij,
+      robinHood_apply_right x hij]
+    abel
+  rcases eq_or_ne k j with rfl | hkj
+  · simp only [comp_apply, Equiv.swap_apply_right, robinHood_apply_right x hij,
+      robinHood_apply_left x hij]
+    abel
+  · simp [robinHood_apply_of_ne x hki hkj, Equiv.swap_apply_of_ne_of_ne hki hkj]
+
+/-- The transfer of the whole difference `x i - x j` from `i` to `j` swaps the two
+coordinates. -/
+theorem robinHood_sub_eq_comp_swap (x : ι → M) (i j : ι) :
+    robinHood x i j (x i - x j) = x ∘ Equiv.swap i j := by
+  rw [robinHood_eq_robinHood_sub_comp_swap, sub_self, robinHood_zero]
 
 section LinearOrder
 
@@ -363,6 +396,41 @@ theorem Majorizes.exists_mem_of_monovary {ι : Type*} [Fintype ι] [DecidableEq 
   congr 1
   exact card_equiv e (by simp [ne_comm])
 
+/-- A set of tuples that is closed under Robin Hood transfers from a coordinate to one with
+no larger value is closed under permutations of the coordinates, since swapping two coordinates
+is the transfer of their whole difference. -/
+theorem comp_perm_mem_of_forall_robinHood_mem {ι : Type*} [Finite ι] [DecidableEq ι]
+    {K : Set (ι → M)}
+    (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : M), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
+    (σ : Equiv.Perm ι) {x : ι → M} (hx : x ∈ K) : x ∘ σ ∈ K := by
+  have hswap (z : ι → M) (hz : z ∈ K) (i j : ι) : z ∘ Equiv.swap i j ∈ K := by
+    rcases le_total (z j) (z i) with h | h
+    · rw [← robinHood_sub_eq_comp_swap]
+      exact hK z hz i j _ (sub_nonneg.2 h) le_rfl
+    · rw [Equiv.swap_comm, ← robinHood_sub_eq_comp_swap]
+      exact hK z hz j i _ (sub_nonneg.2 h) le_rfl
+  induction σ using Equiv.Perm.swap_induction_on generalizing x with
+  | one => simpa using hx
+  | swap_mul f a b _ ih =>
+    rw [Equiv.Perm.coe_mul, ← comp_assoc]
+    exact ih (hswap x hx a b)
+
+/-- **Majorization through Robin Hood transfers** (Hardy–Littlewood–Pólya, Muirhead). Let `K`
+be a set of tuples on a finite index type that is closed under every Robin Hood transfer from
+a coordinate to one with no larger value. If `K` contains `y`, then it contains every `x` that is
+majorized by `y`. -/
+theorem Majorizes.mem_of_forall_robinHood_mem {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : Set (ι → M)}
+    (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : M), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
+    {x y : ι → M} (hxy : Majorizes x y) (hy : y ∈ K) : x ∈ K := by
+  obtain ⟨s, hs⟩ := Fintype.exists_equiv_fin_antitone_comp_symm x
+  obtain ⟨t, ht⟩ := Fintype.exists_equiv_fin_antitone_comp_symm y
+  have hmv : Monovary x (y ∘ s.trans t.symm) := by
+    simpa [Function.comp_def] using (hs.monovary ht).comp_right s
+  obtain ⟨_, _, hx⟩ := ((majorizes_comp_perm_right_iff _).2 hxy).exists_mem_of_monovary
+    (K := fun _ ↦ K) (fun _ ↦ hK) hmv (comp_perm_mem_of_forall_robinHood_mem hK _ hy)
+  exact hx
+
 /-! ### Vectors majorized by a sum -/
 
 /-- An admissible transfer on `x + y` splits into admissible transfers on `x` and on `y`. -/
@@ -387,31 +455,12 @@ private theorem exists_robinHood_add_eq {ι : Type*} [Fintype ι] [DecidableEq �
 `c = x + y` with `x` majorized by `a` and `y` majorized by `b`. -/
 theorem Majorizes.exists_eq_add {ι : Type*} [Fintype ι] {a b c : ι → M}
     (h : Majorizes c (a + b)) : ∃ x y, c = x + y ∧ Majorizes x a ∧ Majorizes y b := by
-  -- Enumerate `ι` by `Fin n`, and sort `c` and `a + b` decreasingly by `σ` and `τ`.
-  let e := (Fintype.equivFin ι).symm
-  let σ := Tuple.sortDesc (c ∘ e)
-  let τ := Tuple.sortDesc ((a + b) ∘ e)
-  obtain ⟨hle, hsum⟩ := (majorizes_iff_prefixSum (c ∘ e) ((a + b) ∘ e)).1
-    ((majorizes_comp_equiv_iff e).2 h)
-  -- The sums `x + y` with `x ≺ a` and `y ≺ b` are closed under transfers.
-  obtain ⟨x, y, hc, hx, hy⟩ := mem_of_prefixSum_le_of_sum_eq
-    (K := {d | ∃ x y, d = x + y ∧ Majorizes x (a ∘ e) ∧ Majorizes y (b ∘ e)})
-    (y := ((a + b) ∘ e) ∘ τ) (d := (c ∘ e) ∘ σ)
-    (by
-      rintro _ ⟨x, y, rfl, hx, hy⟩ i j δ hδ hδ'
-      obtain ⟨x', y', he, hx', hy'⟩ := exists_robinHood_add_eq hδ hδ'
-      exact ⟨x', y', he, hx'.trans hx, hy'.trans hy⟩)
-    ⟨(a ∘ e) ∘ τ, (b ∘ e) ∘ τ, by simp only [Pi.add_comp],
-      (majorizes_comp_perm_left_iff τ).2 (.refl _), (majorizes_comp_perm_left_iff τ).2 (.refl _)⟩
-    (Tuple.antitone_sortDesc _) hle
-    ((Equiv.sum_comp σ (c ∘ e)).trans (hsum.trans (Equiv.sum_comp τ ((a + b) ∘ e)).symm))
-  have hback {z : Fin (Fintype.card ι) → M} {w : ι → M} (hz : Majorizes z (w ∘ e)) :
-      Majorizes ((z ∘ σ.symm) ∘ e.symm) w := by
-    rw [← majorizes_comp_equiv_iff e, comp_assoc, e.symm_comp_self, comp_id]
-    exact (majorizes_comp_perm_left_iff σ.symm).2 hz
-  refine ⟨_, _, ?_, hback hx, hback hy⟩
-  ext k
-  simpa using congrFun hc (σ.symm (e.symm k))
+  classical
+  refine h.mem_of_forall_robinHood_mem
+    (K := {d | ∃ x y, d = x + y ∧ Majorizes x a ∧ Majorizes y b}) ?_ ⟨a, b, rfl, .refl _, .refl _⟩
+  rintro _ ⟨x, y, rfl, hx, hy⟩ i j δ hδ hδ'
+  obtain ⟨x', y', he, hx', hy'⟩ := exists_robinHood_add_eq hδ hδ'
+  exact ⟨x', y', he, hx'.trans hx, hy'.trans hy⟩
 
 /-- If `c` is majorized by a finite sum `∑ k ∈ s, a k`, then `c = ∑ k ∈ s, x k` with each `x k`
 majorized by `a k`. -/

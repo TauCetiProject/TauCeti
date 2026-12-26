@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Birkhoff
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -147,6 +148,15 @@ theorem Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff {R ι : Type*} [
 
 namespace TauCeti
 
+/-- The convex hull of a permutation orbit is closed under Robin Hood transfers. -/
+theorem robinHood_mem_convexHull_range_comp_perm {R ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [DecidableEq ι] {w z : ι → R} {i j : ι} {δ : R}
+    (hz : z ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ))
+    (h₀ : 0 ≤ δ) (h₁ : δ ≤ z i - z j) :
+    robinHood z i j δ ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) :=
+  (convex_convexHull R _).robinHood_mem hz
+    ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hz) h₀ h₁
+
 variable {ι : Type*} [Fintype ι]
 
 /-- For a single rearrangement `w ∘ σ` of a vector `w` with `γ`-separated coordinates, the
@@ -275,10 +285,9 @@ theorem mem_convexHull_range_comp_perm_iff_of_antitone {w x : Fin n → ℝ} (hw
       (∀ k, prefixSum k x ≤ prefixSum k w) ∧ ∑ i, x i = ∑ i, w i := by
   refine ⟨fun h ↦ ⟨prefixSum_le_of_mem_convexHull_range_comp_perm hw h,
     sum_eq_of_mem_convexHull_range_comp_perm h⟩, fun ⟨hle, hsum⟩ ↦ ?_⟩
-  refine mem_of_prefixSum_le_of_sum_eq (fun y hy i j δ hδ hδ' ↦ ?_)
+  exact mem_of_prefixSum_le_of_sum_eq
+    (fun _ hy _ _ _ ↦ robinHood_mem_convexHull_range_comp_perm hy)
     (subset_convexHull ℝ _ ⟨1, rfl⟩) hx hle hsum
-  exact (convex_convexHull ℝ _).robinHood_mem hy
-    ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hy) hδ hδ'
 
 /-- **Rado's theorem.** For antitone `w`, a tuple `x` lies in the convex hull of the permutation
 orbit of `w` exactly when `x` is majorized by `w`: the prefix sums of the decreasing

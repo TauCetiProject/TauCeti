@@ -1,0 +1,261 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Convex.Quasiconvex
+public import TauCeti.Algebra.Order.BigOperators.Majorization
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Data.Set.Pi
+import TauCeti.LinearAlgebra.Pi.Swap
+
+/-!
+# Schur-convex functions and the Schur–Ostrowski criterion
+
+A function `φ` on a set `s` of tuples is *Schur-convex* on `s` (`TauCeti.SchurConvexOn s φ`)
+when `φ x ≤ φ y` for all `x, y ∈ s` with `x ≺ y` (`TauCeti.Majorizes x y`). Since `x` and every
+rearrangement `x ∘ σ` majorize each other, a Schur-convex function with a partially ordered
+codomain is symmetric wherever both points lie in `s`.
+
+On a convex set `s ⊆ (ι → ℝ)` closed under permutations, the **Schur–Ostrowski criterion**
+says that a function `φ` differentiable on `s` is Schur-convex there exactly when it is symmetric
+and `(x i - x j) (∂ᵢφ (x) - ∂ⱼφ (x)) ≥ 0` for all `x ∈ s` and all `i, j`. The partial derivatives
+use `fderivWithin ℝ φ s`. For an open interval `I`, the product `Iⁿ` is open, so the criterion
+there uses `fderiv ℝ φ`.
+
+* Necessity: the segment from `x` to `x ∘ Equiv.swap i j` stays in `s` and is majorized by `x`,
+  so `φ` is maximal at `x` along it, and its derivative at `x` in the direction of the segment is
+  nonpositive. This holds without any differentiability hypothesis, because `fderivWithin` is `0`
+  where `φ` is not differentiable.
+* Sufficiency: a Robin Hood transfer of `δ` from `x i` to `x j ≤ x i` moves along the line
+  `x + t • (eⱼ - eᵢ)`. By symmetry we may take `δ ≤ (x i - x j) / 2`, and along that part of the
+  line the sign condition makes `φ` nonincreasing. Every `x ≺ y` is reached from `y` by finitely
+  many transfers (`TauCeti.Majorizes.mem_of_forall_robinHood_mem`).
+
+A symmetric function that is quasiconvex on a set closed under rearrangements is Schur-convex
+there (`QuasiconvexOn.schurConvexOn`), by Rado's theorem
+(`TauCeti.mem_convexHull_range_comp_perm_iff_majorizes`).
+
+## Main definitions
+
+* `TauCeti.SchurConvexOn s φ`: `φ` is Schur-convex on `s`.
+
+## Main results
+
+* `TauCeti.SchurConvexOn.apply_comp_perm`: symmetry for a partially ordered codomain.
+* `TauCeti.SchurConvexOn.mul_fderivWithin_sub_nonneg`: the sign condition is necessary.
+* `TauCeti.schurConvexOn_of_mul_fderivWithin_sub_nonneg`: symmetry and the sign condition are
+  sufficient.
+* `TauCeti.schurConvexOn_iff_fderivWithin`, `TauCeti.schurConvexOn_iff_fderiv`: the
+  **Schur–Ostrowski criterion**, for convex permutation-invariant sets and open intervals.
+* `QuasiconvexOn.schurConvexOn`: symmetric quasiconvex functions are Schur-convex.
+
+## References
+
+* A. W. Marshall, I. Olkin, B. C. Arnold, *Inequalities: Theory of Majorization and Its
+  Applications*, 2nd ed., Springer (2011), 3.A.4 (p. 84) and 3.C.2 (p. 97).
+* C. P. Niculescu, L.-E. Persson, *Convex Functions and Their Applications*, 2nd ed., Springer
+  (2018), Theorem 4.3.3 (p. 198).
+* A. M. Ostrowski, Sur quelques applications des fonctions convexes et concaves au sens de
+  I. Schur, *J. Math. Pures Appl.* (9) **31** (1952), 253–292.
+-/
+
+public section
+
+open Set Function
+
+namespace TauCeti
+
+variable {ι β : Type*} [Fintype ι]
+
+section Coordinates
+
+variable {M : Type*} [AddCommMonoid M] [LinearOrder M]
+
+/-- `φ` is *Schur-convex* on `s`: `φ x ≤ φ y` whenever `x, y ∈ s` and `x` is majorized by `y`. -/
+def SchurConvexOn [Preorder β] (s : Set (ι → M)) (φ : (ι → M) → β) : Prop :=
+  ∀ x ∈ s, ∀ y ∈ s, Majorizes x y → φ x ≤ φ y
+
+section Preorder
+
+variable [Preorder β] {s t : Set (ι → M)} {φ : (ι → M) → β}
+
+/-- Unfolding `SchurConvexOn`. -/
+theorem schurConvexOn_iff :
+    SchurConvexOn s φ ↔ ∀ x ∈ s, ∀ y ∈ s, Majorizes x y → φ x ≤ φ y :=
+  Iff.rfl
+
+/-- A Schur-convex function is monotone for majorization on its set. -/
+theorem SchurConvexOn.apply_le (h : SchurConvexOn s φ) {x y : ι → M} (hx : x ∈ s) (hy : y ∈ s)
+    (hxy : Majorizes x y) : φ x ≤ φ y :=
+  h x hx y hy hxy
+
+/-- Schur-convexity passes to subsets. -/
+theorem SchurConvexOn.mono (h : SchurConvexOn t φ) (hst : s ⊆ t) : SchurConvexOn s φ :=
+  fun x hx y hy hxy ↦ h x (hst hx) y (hst hy) hxy
+
+end Preorder
+
+/-- **Symmetry for a partially ordered codomain.** If `x` and its rearrangement `x ∘ σ` both lie in
+`s`, then `φ (x ∘ σ) = φ x`, since each of the two majorizes the other. -/
+theorem SchurConvexOn.apply_comp_perm [PartialOrder β] {s : Set (ι → M)} {φ : (ι → M) → β}
+    (h : SchurConvexOn s φ) {x : ι → M} (hx : x ∈ s) (σ : Equiv.Perm ι) (hxσ : x ∘ σ ∈ s) :
+    φ (x ∘ σ) = φ x :=
+  le_antisymm (h _ hxσ _ hx ((majorizes_comp_perm_left_iff σ).2 (.refl x)))
+    (h _ hx _ hxσ ((majorizes_comp_perm_right_iff σ).2 (.refl x)))
+
+end Coordinates
+
+/-- **Symmetric quasiconvex functions are Schur-convex.** If `s` is closed under rearrangements and
+`φ` is quasiconvex on `s` and invariant under rearrangements of the points of `s`, then `φ` is
+Schur-convex on `s`. -/
+theorem _root_.QuasiconvexOn.schurConvexOn {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Preorder β] {s : Set (ι → 𝕜)} {φ : (ι → 𝕜) → β}
+    (hφ : QuasiconvexOn 𝕜 s φ) (hs : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+    (hsym : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x) : SchurConvexOn s φ := by
+  intro x _ y hy hxy
+  have horbit : range (fun σ : Equiv.Perm ι ↦ y ∘ σ) ⊆ {z ∈ s | φ z ≤ φ y} := by
+    rintro _ ⟨σ, rfl⟩
+    exact ⟨hs y hy σ, (hsym y hy σ).le⟩
+  exact (convexHull_min horbit (hφ (φ y))
+    ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)).2
+
+section SchurOstrowski
+
+variable [DecidableEq ι] {s : Set (ι → ℝ)} {φ : (ι → ℝ) → ℝ}
+
+/-- **Necessity of the Schur–Ostrowski sign condition.** If `φ` is Schur-convex on a convex set
+`s` closed under permutations, then `(x i - x j) (∂ᵢφ (x) - ∂ⱼφ (x)) ≥ 0` at every `x ∈ s`, for the
+derivative `fderivWithin ℝ φ s x`; where `φ` is not differentiable within `s` at `x`, that
+derivative is `0` and the inequality is trivial. -/
+theorem SchurConvexOn.mul_fderivWithin_sub_nonneg (hs : Convex ℝ s)
+    (hperm : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+    (h : SchurConvexOn s φ) {x : ι → ℝ} (hx : x ∈ s)
+    (i j : ι) :
+    0 ≤ (x i - x j) * (fderivWithin ℝ φ s x (Pi.single i 1) -
+      fderivWithin ℝ φ s x (Pi.single j 1)) := by
+  by_cases hd : DifferentiableWithinAt ℝ φ s x
+  swap
+  · simp [fderivWithin_zero_of_not_differentiableWithinAt hd]
+  -- Along the segment from `x` to `x ∘ swap i j`, inside `s` and majorized by `x`, `φ` is
+  -- maximal at `x`.
+  have hx' : x ∘ Equiv.swap i j ∈ s := hperm x hx _
+  have hseg : segment ℝ x (x ∘ Equiv.swap i j) ⊆ s :=
+    hs.segment_subset hx hx'
+  have hmaj : segment ℝ x (x ∘ Equiv.swap i j) ⊆ {z | Majorizes z x} :=
+    (convex_setOf_majorizes x).segment_subset (Majorizes.refl x)
+      ((majorizes_comp_perm_left_iff _).2 (.refl x))
+  have hmax : IsLocalMaxOn φ (segment ℝ x (x ∘ Equiv.swap i j)) x :=
+    (isMaxOn_iff.2 fun z hz ↦ h z (hseg hz) x hx (hmaj hz)).isLocalMaxOn
+  have hle := hmax.hasFDerivWithinAt_nonpos (hd.hasFDerivWithinAt.mono hseg)
+    (sub_mem_posTangentConeAt_of_segment_subset subset_rfl)
+  have hdir : x ∘ Equiv.swap i j - x = (x i - x j) • (Pi.single j 1 - Pi.single i 1) := by
+    rw [← neg_sub x, sub_comp_swap, ← smul_neg, neg_sub]
+  rw [hdir, map_smul, map_sub, smul_eq_mul] at hle
+  simpa only [← mul_neg, neg_sub] using neg_nonneg.mpr hle
+
+omit [Fintype ι] in
+/-- Under the hypotheses of the Schur–Ostrowski criterion, a Robin Hood transfer of `δ` from
+`z i` to `z j ≤ z i`, with `0 ≤ δ ≤ z i - z j`, does not increase `φ`. -/
+private theorem apply_robinHood_le [Finite ι] (hs : Convex ℝ s)
+    (hperm : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+    (hφ : DifferentiableOn ℝ φ s)
+    (hsym : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x)
+    (hsign : ∀ x ∈ s, ∀ i j, 0 ≤ (x i - x j) *
+      (fderivWithin ℝ φ s x (Pi.single i 1) -
+        fderivWithin ℝ φ s x (Pi.single j 1)))
+    {z : ι → ℝ} (hz : z ∈ s) {i j : ι} {δ : ℝ} (h₀ : 0 ≤ δ)
+    (h₁ : δ ≤ z i - z j) : φ (robinHood z i j δ) ≤ φ z := by
+  have := Fintype.ofFinite ι
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  -- By symmetry, transferring `δ` or `z i - z j - δ` gives the same value.
+  wlog hδ : δ ≤ (z i - z j) / 2 generalizing δ
+  · rw [robinHood_eq_robinHood_sub_comp_swap,
+      hsym _ (hs.robinHood_mem hz (hperm _ hz _) (by linarith) (by linarith))]
+    exact this (by linarith) (by linarith) (by linarith)
+  set v : ι → ℝ := Pi.single j 1 - Pi.single i 1
+  have hmaps : MapsTo (fun t : ℝ ↦ z + t • v) (Icc 0 δ) s := fun t ht ↦ by
+    simpa only [v, ← robinHood_eq_add_smul] using
+      hs.robinHood_mem hz (hperm _ hz _) ht.1 (by linarith [ht.2])
+  -- Along the line `z + t • v`, the derivative `∂ⱼφ - ∂ᵢφ` is nonpositive for `t < δ`.
+  have hanti : AntitoneOn (fun t : ℝ ↦ φ (z + t • v)) (Icc 0 δ) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 δ)
+      (hφ.continuousOn.comp (by fun_prop) hmaps) (fun t ht ↦ ?_) (fun t ht ↦ ?_)
+      (f' := fun t ↦ fderivWithin ℝ φ s (z + t • v) ((1 : ℝ) • v))
+    · rw [interior_Icc] at ht
+      exact HasFDerivWithinAt.comp_hasDerivWithinAt t
+        (hφ _ (hmaps (Ioo_subset_Icc_self ht))).hasFDerivWithinAt
+        (((hasDerivAt_id t).smul_const v).const_add z).hasDerivWithinAt
+        (hmaps.mono_left interior_subset)
+    · rw [interior_Icc] at ht
+      have hw := hsign _ (hmaps (Ioo_subset_Icc_self ht)) i j
+      have hpos : 0 < (z + t • v) i - (z + t • v) j := by
+        simp only [v, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Pi.single_eq_same,
+          Pi.single_eq_of_ne hij, Pi.single_eq_of_ne hij.symm, smul_eq_mul]
+        linarith [ht.2]
+      rw [one_smul, map_sub]
+      linarith [(mul_nonneg_iff_of_pos_left hpos).1 hw]
+  have h := hanti (left_mem_Icc.2 h₀) (right_mem_Icc.2 h₀) h₀
+  simpa only [v, ← robinHood_eq_add_smul, robinHood_zero] using h
+
+/-- **Sufficiency in the Schur–Ostrowski criterion.** Let `s` be convex and closed under
+permutations, and `φ` differentiable on `s`. If `φ` is symmetric on `s` and
+`(x i - x j) (∂ᵢφ (x) - ∂ⱼφ (x)) ≥ 0` for all `x ∈ s` and all `i, j`, with the derivative
+`fderivWithin ℝ φ s x`, then `φ` is Schur-convex on `s`. -/
+theorem schurConvexOn_of_mul_fderivWithin_sub_nonneg (hs : Convex ℝ s)
+    (hperm : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+    (hφ : DifferentiableOn ℝ φ s)
+    (hsym : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x)
+    (hsign : ∀ x ∈ s, ∀ i j, 0 ≤ (x i - x j) *
+      (fderivWithin ℝ φ s x (Pi.single i 1) -
+        fderivWithin ℝ φ s x (Pi.single j 1))) :
+    SchurConvexOn s φ := fun _ _ y hy hxy ↦
+  -- The points of `s` where `φ` is at most `φ y` are closed under transfers, so contain `x`.
+  (hxy.mem_of_forall_robinHood_mem (K := {z | z ∈ s ∧ φ z ≤ φ y})
+    (fun _ hz _ _ _ h₀ h₁ ↦ ⟨hs.robinHood_mem hz.1 (hperm _ hz.1 _) h₀ h₁,
+      (apply_robinHood_le hs hperm hφ hsym hsign hz.1 h₀ h₁).trans hz.2⟩) ⟨hy, le_rfl⟩).2
+
+/-- **The Schur–Ostrowski criterion.** Let `s` be convex and closed under
+permutations, and `φ` differentiable on `s`. Then
+`φ` is Schur-convex on `s` exactly when it is symmetric on `s` and
+`(x i - x j) (∂ᵢφ (x) - ∂ⱼφ (x)) ≥ 0` for all `x ∈ s` and all `i, j`, with the derivative
+`fderivWithin ℝ φ s x`. -/
+theorem schurConvexOn_iff_fderivWithin (hs : Convex ℝ s)
+    (hperm : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+    (hφ : DifferentiableOn ℝ φ s) :
+    SchurConvexOn s φ ↔
+      (∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x) ∧
+        ∀ x ∈ s, ∀ i j, 0 ≤ (x i - x j) *
+          (fderivWithin ℝ φ s x (Pi.single i 1) -
+            fderivWithin ℝ φ s x (Pi.single j 1)) :=
+  ⟨fun h ↦ ⟨fun _ hx σ ↦ h.apply_comp_perm hx σ (hperm _ hx σ),
+    fun _ hx i j ↦ h.mul_fderivWithin_sub_nonneg hs hperm hx i j⟩,
+    fun h ↦ schurConvexOn_of_mul_fderivWithin_sub_nonneg hs hperm hφ h.1 h.2⟩
+
+variable {I : Set ℝ}
+
+/-- **The Schur–Ostrowski criterion for an open interval.** Let `I ⊆ ℝ` be open and
+order-connected and `φ` differentiable on `Iⁿ`. Then `φ` is Schur-convex on `Iⁿ` exactly when it is
+symmetric on `Iⁿ` and `(x i - x j) (∂ᵢφ (x) - ∂ⱼφ (x)) ≥ 0` for all `x ∈ Iⁿ` and all `i, j`. -/
+theorem schurConvexOn_iff_fderiv (hIo : IsOpen I) (hI : I.OrdConnected)
+    (hφ : DifferentiableOn ℝ φ (univ.pi fun _ ↦ I)) :
+    SchurConvexOn (univ.pi fun _ ↦ I) φ ↔
+      (∀ x ∈ univ.pi (fun _ ↦ I), ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x) ∧
+        ∀ x ∈ univ.pi (fun _ ↦ I), ∀ i j, 0 ≤ (x i - x j) *
+          (fderiv ℝ φ x (Pi.single i 1) - fderiv ℝ φ x (Pi.single j 1)) := by
+  have hS : IsOpen (univ.pi fun _ : ι ↦ I) := isOpen_set_pi finite_univ fun _ _ ↦ hIo
+  rw [schurConvexOn_iff_fderivWithin (convex_pi fun _ _ ↦ hI.convex)
+    (fun _ hx σ ↦ comp_mem_univ_pi_const hx σ) hφ]
+  refine and_congr_right fun _ ↦ forall₂_congr fun x hx ↦ ?_
+  rw [fderivWithin_of_isOpen hS hx]
+
+end SchurOstrowski
+
+end TauCeti
