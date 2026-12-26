@@ -32,9 +32,9 @@ converge together with their derivatives
 (`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`). For a sequence of
 smooth functions with all derivatives in `Lᵖ`, a diagonal choice of cutoffs gives smooth compactly
 supported `u k` that approach the `k`-th function in every derivative
-(`TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub`). For `C¹`
-integrable functions it gives compactly supported `C¹` approximants
-converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
+(`TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub`). For `Cᵐ`
+functions in `Lᵖ`, `1 ≤ m` and `1 ≤ p < ∞`, it gives compactly supported `Cᵐ` approximants
+converging in `Lᵖ`, with `Lᵖ` norms of the derivatives bounded by `‖Du‖ₚ`, finite or not,
 plus a sequence tending to zero
 (`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). An open-set form
 (`TauCeti.tendsto_eLpNorm_iteratedFDeriv_cutoff_sub_of_isOpen`) proves convergence in
@@ -294,31 +294,32 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
       norm_iteratedFDeriv_one, Pi.sub_apply, fderiv_sub ((hg1 n).differentiable one_ne_zero x)
       (hf1.differentiable one_ne_zero x)]
 
-/-- A `C¹` integrable function has compactly supported `C¹` approximations `g n` that converge to
-it in `L¹`, with `L¹` norms of the derivatives at most `‖Du‖₁ + ε n` for a sequence `ε n → 0`. Here
-`‖Du‖₁` may be infinite. -/
+/-- A `Cᵐ` function `u` in `Lᵖ`, `1 ≤ m` and `1 ≤ p < ∞`, has compactly supported `Cᵐ`
+approximations `g n` that converge to it in `Lᵖ`, with `Lᵖ` norms of the derivatives at most
+`‖Du‖ₚ + ε n` for a sequence `ε n → 0`. Here `‖Du‖ₚ` may be infinite. -/
 theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
-    {u : E → F} (hu : ContDiff ℝ 1 u) (hi : Integrable u μ) :
-    ∃ (g : ℕ → E → F) (ε : ℕ → ℝ≥0∞), (∀ n, ContDiff ℝ 1 (g n)) ∧
-      (∀ n, HasCompactSupport (g n)) ∧ Tendsto (fun n => eLpNorm (g n - u) 1 μ) atTop (𝓝 0) ∧
+    {p : ENNReal} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {m : ℕ∞} {u : E → F} (hu : ContDiff ℝ m u)
+    (hm : 1 ≤ m) (hup : MemLp u p μ) :
+    ∃ (g : ℕ → E → F) (ε : ℕ → ℝ≥0∞), (∀ n, ContDiff ℝ m (g n)) ∧
+      (∀ n, HasCompactSupport (g n)) ∧ Tendsto (fun n => eLpNorm (g n - u) p μ) atTop (𝓝 0) ∧
       Tendsto ε atTop (𝓝 0) ∧
-      ∀ n, eLpNorm (fderiv ℝ (g n)) 1 μ ≤ eLpNorm (fderiv ℝ u) 1 μ + ε n := by
-  rcases eq_or_ne (eLpNorm (fderiv ℝ u) 1 μ) ⊤ with htop | htop
+      ∀ n, eLpNorm (fderiv ℝ (g n)) p μ ≤ eLpNorm (fderiv ℝ u) p μ + ε n := by
+  rcases eq_or_ne (eLpNorm (fderiv ℝ u) p μ) ⊤ with htop | htop
   · -- The bound on the derivatives holds trivially.
     obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
-      (μ := μ) ENNReal.one_ne_top hu 0 (by simp) fun i hi0 ↦ by
+      (μ := μ) hp hu 0 (by simp) fun i hi0 ↦ by
         rw [Nat.le_zero.1 hi0]
-        exact memLp_iteratedFDeriv_zero_iff.2 (memLp_one_iff_integrable.2 hi)
+        exact memLp_iteratedFDeriv_zero_iff.2 hup
     exact ⟨g, 0, fun n ↦ (hg n).1, fun n ↦ (hg n).2,
       (hlim 0 le_rfl).congr fun n ↦ eLpNorm_iteratedFDeriv_zero_sub _ _ _ _,
       tendsto_const_nhds, by simp [htop]⟩
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
-    (μ := μ) ENNReal.one_ne_top hu le_rfl (memLp_one_iff_integrable.2 hi)
-    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 htop.lt_top)
+    (μ := μ) hp hu hm hup
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 htop.lt_top)
   refine ⟨g, _, fun n => (hg n).1, fun n => (hg n).2, hval, hlim, fun n => ?_⟩
   rw [add_comm]
   simpa using eLpNorm_add_le (μ := μ)
-    (f := fderiv ℝ (g n) - fderiv ℝ u) (g := fderiv ℝ u) le_rfl
+    (f := fderiv ℝ (g n) - fderiv ℝ u) (g := fderiv ℝ u) hp1
 
 end TauCeti
