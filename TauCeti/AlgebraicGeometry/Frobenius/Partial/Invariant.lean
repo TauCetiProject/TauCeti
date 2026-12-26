@@ -100,10 +100,8 @@ theorem ext_of_partialFrobenius_comp_eq [PreconnectedSpace Y] (b : X ⟶ B) {u v
   have hj (x : X) (z : P) (hz : fst z = x) : ∃ z', j x z' = z := by
     rw [← Set.mem_range, Pullback.range_snd]
     simp [hz]
-  have : Surjective (Sigma.desc j) := ⟨fun z ↦ by
-    obtain ⟨z', hz'⟩ := hj _ z rfl
-    exact ⟨Sigma.ι (fun x ↦ pullback (X.fromSpecResidueField x) fst) _ z', by
-      rw [← Hom.comp_apply, Sigma.ι_comp_desc, hz']⟩⟩
+  have : Surjective (Sigma.desc j) := Surjective.sigmaDesc_of_union_range_eq_univ
+    (Set.eq_univ_of_forall fun z ↦ Set.mem_iUnion.mpr ⟨_, hj _ z rfl⟩)
   refine ext_of_surjective_of_formallyUnramified s (hub.trans hvb.symm) (Sigma.desc j)
     (Sigma.hom_ext _ _ fun x ↦ ?_)
   rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
@@ -143,7 +141,6 @@ partial Frobenius `id × Frob_Y`, and lies over a morphism `b : X ⟶ B`, comes 
 theorem existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq (b : X ⟶ B) (u : P ⟶ Z)
     (hub : u ≫ s = fst ≫ b) (hu : partialFrobenius h ha ≫ u = u) :
     ∃! v : X ⟶ Z, v ≫ s = b ∧ fst ≫ v = u := by
-  have : Surjective g := ⟨Function.surjective_to_subsingleton _⟩
   have : IsFpqcCover fst := MorphismProperty.of_isPullback h.flip inferInstance
   -- On `P ×_X P = P ×_k Y` the two pullbacks of `u` are invariant and agree on the diagonal.
   have h₂ := (IsPullback.of_hasPullback fst fst).paste_vert h

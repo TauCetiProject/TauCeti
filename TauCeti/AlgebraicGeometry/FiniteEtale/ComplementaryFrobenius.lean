@@ -146,21 +146,13 @@ theorem complementAct_complementFunctor_obj (T : Equivariant φ) :
 underlying schemes. -/
 -- Exposed, since the two sides of the generated equations have the same type only by unfolding
 -- `complementFunctor`.
-@[expose, simps]
+@[expose, simps! hom_app_hom inv_app_hom]
 noncomputable def complementFunctorCompIso :
-    complementFunctor hψφ ⋙ complementFunctor hφψ ≅ 𝟭 (Equivariant φ) where
-  hom.app T :=
-    { hom := 𝟙 T.cover
-      comm := (Category.comp_id _).trans <|
-        (complementAct_complementFunctor_obj hφψ hψφ T).trans (Category.id_comp _).symm }
-  hom.naturality _ _ α := hom_ext ((Category.comp_id α.hom).trans (Category.id_comp α.hom).symm)
-  inv.app T :=
-    { hom := 𝟙 T.cover
-      comm := (Category.comp_id _).trans <|
-        (complementAct_complementFunctor_obj hφψ hψφ T).symm.trans (Category.id_comp _).symm }
-  inv.naturality _ _ α := hom_ext ((Category.comp_id α.hom).trans (Category.id_comp α.hom).symm)
-  hom_inv_id := by ext1; ext1 T; exact hom_ext (Category.comp_id (𝟙 T.cover))
-  inv_hom_id := by ext1; ext1 T; exact hom_ext (Category.comp_id (𝟙 T.cover))
+    complementFunctor hψφ ⋙ complementFunctor hφψ ≅ 𝟭 (Equivariant φ) :=
+  NatIso.ofComponents
+    (fun T ↦ isoMk (Iso.refl T.cover) ((Category.comp_id _).trans <|
+      (complementAct_complementFunctor_obj hφψ hψφ T).trans (Category.id_comp _).symm))
+    fun α ↦ hom_ext ((Category.comp_id α.hom).trans (Category.id_comp α.hom).symm)
 
 /-- **The two halves of the Frobenius carry the same covers.** If `φ` and `ψ` are endomorphisms of
 `S` whose composites are an iterated Frobenius, the finite étale `S`-schemes equivariant for `φ` are

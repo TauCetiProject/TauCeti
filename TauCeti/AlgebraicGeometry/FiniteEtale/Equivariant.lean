@@ -119,6 +119,9 @@ instance : (forget φ).Faithful where
 
 /-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
 equivariant schemes. -/
+-- Exposed, so that the components of a natural isomorphism built from `isoMk` reduce to the
+-- underlying isomorphisms `e`.
+@[expose]
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
     (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : T ≅ T' where
   hom := ⟨e.hom, h⟩

@@ -81,7 +81,6 @@ theorem full_pullbackEquivariant_partialFrobenius [ConnectedSpace Y] :
 Frobenius is faithful if `Y` is nonempty, as `X ×_k Y ⟶ X` is then faithfully flat. -/
 theorem faithful_pullbackEquivariant_partialFrobenius [Nonempty Y] :
     (pullbackEquivariant fst (Scheme.partialFrobenius_fst h ha)).Faithful := by
-  have : Surjective g := ⟨Function.surjective_to_subsingleton _⟩
   have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
   have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
   infer_instance

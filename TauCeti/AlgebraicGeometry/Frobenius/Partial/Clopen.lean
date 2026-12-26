@@ -139,7 +139,6 @@ theorem isClopen_and_partialFrobenius_preimage_eq_self_iff {W : Set P} :
       have : IsEmpty P := Function.isEmpty snd
       exact ⟨∅, isClopen_empty, Subsingleton.elim _ _⟩
     | inr hY =>
-      have : Surjective g := ⟨Function.surjective_to_subsingleton _⟩
       have : UniversallyOpen fst := MorphismProperty.of_isPullback h.flip inferInstance
       have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
       exact (fst.isOpenMap.isQuotientMap fst.continuous fst.surjective).exists_isClopen_preimage_eq
