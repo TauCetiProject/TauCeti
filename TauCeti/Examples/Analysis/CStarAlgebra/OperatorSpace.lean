@@ -5,18 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
-import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
 # Examples of operator spaces
 
-* For a compact space `X`, the operator space structure of the C⋆-algebra `C(X, ℂ)` is
-  `M_n(C(X)) = C(X, M_n)`: the norm of a matrix of functions is the supremum over `X` of the
-  operator norms of its values (`matrixNorm_continuousMap_le_iff`).
 * The entrywise supremum norms on the matrices over `ℂ` are not the matrix norms of an operator
   space (`not_exists_operatorSpace_entrywise_sup`). Ruan's second axiom fails for the all-ones
   `2 × 2` matrix `x` and `α = [1, 1]`, `β = αᵀ`: here `‖α‖ = ‖β‖ = √2`, so the axiom would bound
@@ -29,46 +23,6 @@ open Matrix CStarMatrix
 open scoped ComplexOrder
 
 namespace TauCeti.OperatorSpaceExample
-
-section ContinuousMap
-
-variable {X n : Type*} [TopologicalSpace X] [CompactSpace X] [Fintype n]
-
-/-- Evaluation of a matrix of continuous functions at the points of `X`, as an injective star
-homomorphism `M_n(C(X)) → C(X, M_n)`. -/
-private def evalHom :
-    CStarMatrix n n C(X, ℂ) →⋆ₙₐ[ℂ] C(X, CStarMatrix n n ℂ) where
-  toFun x := ⟨fun t ↦ x.map fun f ↦ f t, continuous_matrix fun i j ↦ (x i j).continuous⟩
-  map_smul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' x y := ContinuousMap.ext fun t ↦ CStarMatrix.ext fun i j ↦ by
-    -- Unfold the evaluation of the continuous map built in `toFun` at `t`, and `CStarMatrix.map`.
-    change (x * y) i j t = ((x.map fun f ↦ f t) * y.map fun f ↦ f t) i j
-    simp [CStarMatrix.mul_apply]
-  map_star' _ := rfl
-
-omit [CompactSpace X] in
-private theorem evalHom_apply (x : CStarMatrix n n C(X, ℂ)) (t : X) :
-    evalHom x t = x.map fun f ↦ f t :=
-  (rfl)
-
-omit [CompactSpace X] in
-private theorem evalHom_injective : Function.Injective (evalHom (X := X) (n := n)) :=
-  fun x y h ↦ by
-    ext i j t
-    exact congr($h t i j)
-
-/-- `M_n(C(X)) = C(X, M_n)`: a matrix of continuous functions on a compact space has norm at most
-`c` exactly when all of its values, which are scalar matrices, have norm at most `c`. -/
-theorem matrixNorm_continuousMap_le_iff (x : Matrix n n C(X, ℂ)) {c : ℝ} (hc : 0 ≤ c) :
-    OperatorSpace.matrixNorm x ≤ c ↔ ∀ t, ‖ofMatrix (x.map fun f ↦ f t)‖ ≤ c := by
-  rw [OperatorSpace.matrixNorm_eq_norm_ofMatrix,
-    ← NonUnitalStarAlgHom.norm_map (evalHom (X := X) (n := n)) evalHom_injective,
-    ContinuousMap.norm_le _ hc]
-  simp only [evalHom_apply, ofMatrix_map]
-
-end ContinuousMap
 
 section Entrywise
 

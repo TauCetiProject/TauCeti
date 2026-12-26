@@ -38,6 +38,7 @@ The levels `m = 0` and `n = 0` are included; there the matrix space and the norm
 * `TauCeti.OperatorSpace.norm_entry_le_matrixNorm`,
   `TauCeti.OperatorSpace.matrixNorm_le_sum_norm_entry`: the matrix norm lies between the largest
   norm of an entry and the sum of the norms of the entries.
+* `TauCeti.OperatorSpace.matrixNorm_diagonal`: the norm of a diagonal matrix.
 * `TauCeti.OperatorSpace.Core`: Ruan matrix norms on a complex vector space without a given norm,
   with the normed space and the operator space that they define (`Core.norm_def`,
   `Core.matrixNorm_toOperatorSpace`).
@@ -400,6 +401,33 @@ theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :
   conv_lhs => rw [matrix_eq_sum_single x]
   exact (matrixNorm_sum_le _ _).trans <| Finset.sum_le_sum fun i _ ↦
     (matrixNorm_sum_le _ _).trans (by simp)
+
+private theorem matrixNorm_diagonal_fin_le {k : ℕ} (d : Fin k → E) :
+    matrixNorm (diagonal d) ≤ ‖d‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h : (diagonal d).submatrix finSumFinEquiv finSumFinEquiv =
+        fromBlocks (diagonal (d ∘ Fin.castAdd 1)) 0 0 (diagonal (d ∘ Fin.natAdd k)) := by
+      rw [fromBlocks_diagonal, submatrix_diagonal_equiv]
+      congr 1
+      ext (i | i) <;> simp
+    rw [← matrixNorm_submatrix_equiv _ finSumFinEquiv finSumFinEquiv, h,
+      matrixNorm_fromBlocks_zero₁₂_zero₂₁]
+    refine max_le ((ih _).trans ?_) ?_
+    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ norm_le_pi_norm d _
+    · rw [matrixNorm_of_unique]
+      simpa using norm_le_pi_norm d _
+
+/-- The norm of a diagonal matrix is the largest norm of a diagonal entry. -/
+@[simp]
+theorem matrixNorm_diagonal [DecidableEq m] (d : m → E) : matrixNorm (diagonal d) = ‖d‖ := by
+  refine le_antisymm ?_ ((pi_norm_le_iff_of_nonneg (matrixNorm_nonneg _)).2 fun i ↦ by
+    simpa using norm_entry_le_matrixNorm (diagonal d) i i)
+  let e := (Fintype.equivFin m).symm
+  rw [← matrixNorm_submatrix_equiv _ e e, submatrix_diagonal_equiv]
+  exact (matrixNorm_diagonal_fin_le _).trans <|
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ norm_le_pi_norm d _
 
 end MatrixNorm
 

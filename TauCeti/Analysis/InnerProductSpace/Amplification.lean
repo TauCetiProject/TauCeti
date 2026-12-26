@@ -24,8 +24,9 @@ acts diagonally on the Hilbert sum `PiLp 2 (fun _ : ι => H)` of copies of `H`, 
 `ContinuousLinearMap.piLpEntry T i j : E →L[𝕜] F`, and `T` acts through them
 (`ContinuousLinearMap.apply_eq_sum_piLpEntry`), so it is determined by them
 (`ContinuousLinearMap.ext_piLpEntry`). Every family of entries arises from the operator
-`ContinuousLinearMap.ofPiLpEntries`. Entries compute products as matrix products
-(`ContinuousLinearMap.piLpEntry_mul`) and adjoints as conjugate transposes
+`ContinuousLinearMap.ofPiLpEntries`, which allows rectangular families of entries and has the norm
+bounds of `ContinuousLinearMap.norm_ofPiLpEntries_le_iff`. Entries compute products as matrix
+products (`ContinuousLinearMap.piLpEntry_mul`) and adjoints as conjugate transposes
 (`ContinuousLinearMap.piLpEntry_star`), and are bounded in norm by the operator
 (`ContinuousLinearMap.norm_piLpEntry_le`); the adjoint formula reads coordinates off through
 `PiLp.inner_single_left`. The amplification of `s` has `s` on the diagonal
@@ -173,24 +174,41 @@ theorem norm_piLpEntry_le (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _
 
 end EntryAlgebra
 
-variable [Fintype ι]
+section OfPiLpEntries
 
-/-- The operator on the Hilbert sum with prescribed matrix entries `A i j`: it sends `w` to the
-vector with components `∑ j, A i j (w j)`. -/
-noncomputable def ofPiLpEntries (A : ι → ι → H →L[𝕜] H) :
-    PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H) :=
-  (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : ι => H)).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun i => ∑ j, A i j ∘L PiLp.proj 2 (fun _ : ι => H) j
+variable {κ : Type*} [Fintype κ]
+
+/-- The operator between Hilbert sums with prescribed matrix entries `A i j`, for a rectangular
+matrix `A`: it sends `w` to the vector with components `∑ j, A i j (w j)`. -/
+noncomputable def ofPiLpEntries (A : ι → κ → E →L[𝕜] F) :
+    PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F) :=
+  (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : ι => F)).symm.toContinuousLinearMap ∘L
+    ContinuousLinearMap.pi fun i => ∑ j, A i j ∘L PiLp.proj 2 (fun _ : κ => E) j
 
 @[simp]
-theorem ofPiLpEntries_apply (A : ι → ι → H →L[𝕜] H) (w : PiLp 2 (fun _ : ι => H)) (i : ι) :
+theorem ofPiLpEntries_apply (A : ι → κ → E →L[𝕜] F) (w : PiLp 2 (fun _ : κ => E)) (i : ι) :
     ofPiLpEntries A w i = ∑ j, A i j (w j) := by
   simp [ofPiLpEntries, sum_apply]
+
+/-- The operator with matrix entries `A i j` has norm at most `c` exactly when
+`∑ i, ‖∑ j, A i j (ξ j)‖² ≤ c² ∑ j, ‖ξ j‖²` for every family `ξ`. -/
+theorem norm_ofPiLpEntries_le_iff [Fintype ι] {A : ι → κ → E →L[𝕜] F} {c : ℝ} (hc : 0 ≤ c) :
+    ‖ofPiLpEntries A‖ ≤ c ↔
+      ∀ ξ : κ → E, ∑ i, ‖∑ j, A i j (ξ j)‖ ^ 2 ≤ c ^ 2 * ∑ j, ‖ξ j‖ ^ 2 := by
+  rw [opNorm_le_iff hc, (WithLp.equiv 2 (κ → E)).forall_congr_left]
+  refine forall_congr' fun ξ => ?_
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, PiLp.norm_sq_eq_of_L2,
+    PiLp.norm_sq_eq_of_L2]
+  simp
+
+end OfPiLpEntries
+
+variable [Fintype ι]
 
 variable [DecidableEq ι]
 
 @[simp]
-theorem piLpEntry_ofPiLpEntries (A : ι → ι → H →L[𝕜] H) (i j : ι) :
+theorem piLpEntry_ofPiLpEntries (A : ι → ι → E →L[𝕜] F) (i j : ι) :
     (ofPiLpEntries A).piLpEntry i j = A i j := by
   ext h
   rw [piLpEntry_apply, ofPiLpEntries_apply,
@@ -198,7 +216,7 @@ theorem piLpEntry_ofPiLpEntries (A : ι → ι → H →L[𝕜] H) (i j : ι) :
   simp
 
 @[simp]
-theorem ofPiLpEntries_piLpEntry (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) :
+theorem ofPiLpEntries_piLpEntry (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) :
     ofPiLpEntries T.piLpEntry = T :=
   ext_piLpEntry fun i j => piLpEntry_ofPiLpEntries _ i j
 
