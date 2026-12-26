@@ -7,8 +7,12 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Cotensor induction on points
@@ -60,6 +64,10 @@ convention in which the induced modules of a reductive group are usually written
   functions that are equivariant at every pair of points with values in every commutative algebra.
 * `TauCeti.Comodule.inducedPointsHom`: the comparison map from the points of `Ind_f M` to the
   representation coinduced from the points of `M`.
+* `TauCeti.Comodule.lTensor_restrictMulRight_of_mem_induced`: on the coset `H s` of a point `s` with
+  values in `R`, an induced function is `h ↦ h • F(s)`.
+* `TauCeti.Comodule.inducedEvalAt`: evaluation at a point `s` with values in `R`, as a morphism of
+  representations of a group `N` that maps to `G` and for which `s n = θ(n) s` with `θ : N → H`.
 * `TauCeti.Comodule.pointCochain_inducedLift`: the function attached to `u` by Frobenius
   reciprocity is `g ↦ u(g • n)`.
 * `TauCeti.Comodule.pointCochain_lTensor_antipode_convMul_mapDomain_of_mem_induced` and
@@ -332,5 +340,100 @@ theorem inducedPointsHom_apply_mapValue_ofId (x : A ⊗[R] induced f.toCoalgHom 
     liftBaseChange_pointCochain_ofId_comp]
 
 end Coind
+
+/-! ### Values on a coset -/
+
+section Coset
+
+variable [CommSemiring C] [HopfAlgebra R C] [Module.Flat R C] [CommSemiring D] [Bialgebra R D]
+variable [Comodule R D M]
+
+/-- On the coset `H s` an induced function is `h ↦ h • F(s)`. -/
+theorem lTensor_restrictMulRight_of_mem_induced (f : C →ₐc[R] D)
+    (s : WithConv (C →ₐ[R] R)) {t : M ⊗[R] C} (ht : t ∈ induced f.toCoalgHom M) :
+    (f.restrictMulRight s).toLinearMap.lTensor M t =
+      coact (TensorProduct.lid R M (pointCochain M s.ofConv t)) := by
+  apply (TensorProduct.comm R M D).injective
+  rw [← pointCochain_apply, ← AlgHom.id_comp (f.restrictMulRight s),
+    ← ofConv_toConv ((AlgHom.id R D).comp _), BialgHom.toConv_comp_restrictMulRight,
+    pointCochain_mapDomain_convMul_of_mem_induced f ht, AlgHom.mapValue_apply, ofConv_toConv,
+    pointCochain_ofId_comp, endOfPoint_one_tmul, pointCochain_apply]
+  simp
+
+variable {E : Type*} [CommSemiring E] [Bialgebra R E] {f : C →ₐc[R] D}
+
+/-- Let `s a = b s` for points `a` of `G` and `b` of `H`. Then the value at `s` of the translate by
+`a` of an induced function `F` is `b • F(s)`. -/
+private theorem baseChange_eval_endOfPoint {A : Type*} [CommSemiring A] [Algebra R A]
+    {s : WithConv (C →ₐ[R] R)} {a : WithConv (C →ₐ[R] A)} {b : WithConv (D →ₐ[R] A)}
+    (h : AlgHom.mapValue (Algebra.ofId R A) s * a =
+      f.mapDomain b * AlgHom.mapValue (Algebra.ofId R A) s)
+    (x : A ⊗[R] induced f.toCoalgHom M) :
+    ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange A
+        (endOfPoint (induced f.toCoalgHom M) a.ofConv x) =
+      endOfPoint M b.ofConv (((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange A x) := by
+  -- Points of `G` act on the functions by right translation.
+  have hright : (inducedPointsHom M A f (endOfPoint (induced f.toCoalgHom M) a.ofConv x)).val
+      (AlgHom.mapValue (Algebra.ofId R A) s) =
+        (inducedPointsHom M A f x).val (AlgHom.mapValue (Algebra.ofId R A) s * a) := by
+    rw [← pointsRepresentation_apply, (inducedPointsHom M A f).isIntertwining]
+    simp
+  rw [← inducedPointsHom_apply_mapValue_ofId, ← inducedPointsHom_apply_mapValue_ofId, hright, h,
+    (inducedPointsHom M A f x).property, pointsRepresentation_apply]
+
+/-- Evaluation at a point `s` with `s n = θ(n) s` is compatible with the coactions of `N`. -/
+private theorem rTensor_eval_lTensor_coact {s : WithConv (C →ₐ[R] R)} {g : C →ₐc[R] E}
+    {θ : D →ₐc[R] E}
+    (h : AlgHom.mapValue (Algebra.ofId R E) s * g.mapDomain (toConv (AlgHom.id R E)) =
+      f.mapDomain (toConv (θ : D →ₐ[R] E)) * AlgHom.mapValue (Algebra.ofId R E) s)
+    (F : induced f.toCoalgHom M) :
+    ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).rTensor E
+        ((g : C →ₐ[R] E).toLinearMap.lTensor _ (coact F)) =
+      (θ : D →ₐ[R] E).toLinearMap.lTensor M
+        (coact (TensorProduct.lid R M (pointCochain M s.ofConv F))) := by
+  -- Both sides are values at the point `s n`, for the universal point `n` of `N`.
+  have key := baseChange_eval_endOfPoint h (1 ⊗ₜ F)
+  rw [LinearMap.baseChange_tmul, endOfPoint_one_tmul, endOfPoint_one_tmul, ← pointCochain_rTensor,
+    pointCochain_apply, pointCochain_apply] at key
+  rw [← LinearMap.lTensor_rTensor_comm]
+  simpa [BialgHom.mapDomain_apply] using (TensorProduct.comm R M E).injective key
+
+variable (M) in
+/-- **Evaluation at a point that intertwines two subgroups.** Let `N → G` be a homomorphism dual to
+`g`, and `s` a point of `G` with `s n = θ(n) s` for a homomorphism `θ : N → H`. Evaluation at `s` is
+a morphism of representations of `N` from the restriction of the induced module to `M`, on which `N`
+acts through `θ`. -/
+noncomputable def inducedEvalAt (s : WithConv (C →ₐ[R] R)) (g : C →ₐc[R] E) (θ : D →ₐc[R] E)
+    (h : AlgHom.mapValue (Algebra.ofId R E) s * g.mapDomain (toConv (AlgHom.id R E)) =
+      f.mapDomain (toConv (θ : D →ₐ[R] E)) * AlgHom.mapValue (Algebra.ofId R E) s) :
+    letI := Corestrict (M := induced f.toCoalgHom M) g.toCoalgHom
+    letI := Corestrict (M := M) θ.toCoalgHom
+    Hom R E (induced f.toCoalgHom M) M :=
+  letI := Corestrict (M := induced f.toCoalgHom M) g.toCoalgHom
+  letI := Corestrict (M := M) θ.toCoalgHom
+  { toLinearMap := (TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+      SMulMemClass.subtype (induced f.toCoalgHom M)
+    map_coact := LinearMap.ext fun F ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply,
+        corestrict_coact_apply, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+        BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, ← LinearMap.lTensor_def,
+        ← LinearMap.lTensor_def, ← LinearMap.rTensor_def]
+      exact rTensor_eval_lTensor_coact h F }
+
+/-- Evaluation at `s` sends an induced function to its value at `s`. -/
+@[simp]
+theorem inducedEvalAt_apply (s : WithConv (C →ₐ[R] R)) (g : C →ₐc[R] E) (θ : D →ₐc[R] E)
+    (h : AlgHom.mapValue (Algebra.ofId R E) s * g.mapDomain (toConv (AlgHom.id R E)) =
+      f.mapDomain (toConv (θ : D →ₐ[R] E)) * AlgHom.mapValue (Algebra.ofId R E) s)
+    (F : induced f.toCoalgHom M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) g.toCoalgHom
+    letI := Corestrict (M := M) θ.toCoalgHom
+    inducedEvalAt M s g θ h F = TensorProduct.lid R M (pointCochain M s.ofConv F) :=
+  (rfl)
+
+end Coset
 
 end TauCeti.Comodule

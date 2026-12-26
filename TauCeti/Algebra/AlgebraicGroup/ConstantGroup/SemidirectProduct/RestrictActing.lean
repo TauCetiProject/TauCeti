@@ -60,15 +60,10 @@ def restrictActing : (action ρ).coordinateHopfAlgebra ⟶ (action (ρ.comp j)).
 theorem semidirectProductAlgEquiv_restrictActing (x : (action ρ).coordinateHopfAlgebra) (δ : Δ) :
     semidirectProductAlgEquiv (ρ.comp j) ((restrictActing ρ j).hom x) δ =
       semidirectProductAlgEquiv ρ x (j δ) := by
-  have h (Θ : Type u) [Finite Θ] [Group Θ] (φ : Θ →* Aut H) (y : (action φ).coordinateHopfAlgebra)
-      (θ : Θ) : semidirectProductAlgEquiv φ y θ = Algebra.TensorProduct.lift (AlgHom.id R H)
-        ((Algebra.ofId R H).comp (eval R Θ θ)) (fun _ _ ↦ .all _ _)
-          ((action φ).coordinateAlgEquiv y) :=
-    (lift_ofId_comp_eval_coordinateAlgEquiv φ (AlgHom.id R H) θ y).symm
-  rw [h, h, restrictActing, GrpObj.Action.coordinateAlgEquiv_coordinateMap]
-  induction (action ρ).coordinateAlgEquiv x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a b => simp [functionAlgEquiv_coordinateMap_apply, -functionAlgEquiv_apply]
+  rw [semidirectProductAlgEquiv_apply, semidirectProductAlgEquiv_apply, restrictActing,
+    GrpObj.Action.coordinateAlgEquiv_coordinateMap]
+  simpa using tensorCoordinateRingAlgEquiv_map_coordinateMap (H := H) R j
+    ((action ρ).coordinateAlgEquiv x) δ
 
 /-- The restriction of a function on `Spec H ⋊ Γ_R` to `Spec H ⋊ Δ_R` and then to `Spec H` is its
 restriction to `Spec H`. -/

@@ -38,7 +38,9 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 * `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
 * `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
   evaluation at one component in each tensor order.
-* `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group.
+* `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv_map_coordinateMap` and
+  `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group,
+  in each tensor order.
 
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
   `K ⊗[k] (G → k) ≃ (G → K)`.
@@ -79,6 +81,21 @@ theorem tensorCoordinateRingAlgEquiv_tmul {R : Type*} (S : Type*) [CommRing R] [
   let := Fintype.ofFinite Γ
   simp [tensorCoordinateRingAlgEquiv]
 
+/-- The identification of `H ⊗ O(Γ_R)` with the functions `Γ → H` is natural in the group: the map
+`O(Γ_R) → O(Δ_R)` given by `j : Δ → Γ` becomes composition with `j`. -/
+theorem tensorCoordinateRingAlgEquiv_map_coordinateMap {R : Type*} (S : Type*) [CommRing R]
+    [CommSemiring S] [Algebra R S] {H Γ Δ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] [Group Γ] [Finite Δ] [Group Δ] (j : Δ →* Γ)
+    (t : H ⊗[R] coordinateRing R Γ) (δ : Δ) :
+    tensorCoordinateRingAlgEquiv R S H Δ
+        (Algebra.TensorProduct.map (AlgHom.id S H) (coordinateMap R Δ Γ j) t) δ =
+      tensorCoordinateRingAlgEquiv R S H Γ t (j δ) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul x a =>
+    rw [Algebra.TensorProduct.map_tmul, tensorCoordinateRingAlgEquiv_tmul,
+      tensorCoordinateRingAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
+
 /-- Lifting a point and evaluation at `γ` amounts to applying the point to the `γ`-component. -/
 theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
     [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
@@ -108,11 +125,9 @@ theorem coordinateRingTensorAlgEquiv_map_coordinateMap {R Γ Δ H : Type*} [Comm
     coordinateRingTensorAlgEquiv R Δ H
         (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H) t) δ =
       coordinateRingTensorAlgEquiv R Γ H t (j δ) := by
-  induction t with
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul a x =>
-    rw [Algebra.TensorProduct.map_tmul, coordinateRingTensorAlgEquiv_tmul,
-      coordinateRingTensorAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
+  rw [coordinateRingTensorAlgEquiv, coordinateRingTensorAlgEquiv, AlgEquiv.trans_apply,
+    AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply,
+    tensorCoordinateRingAlgEquiv_map_coordinateMap]
 
 /-- Evaluation with the coordinate ring as the first tensor factor. -/
 theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]

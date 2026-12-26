@@ -78,15 +78,6 @@ variable {K : Type u} [CommRing K] [Algebra k K] [Module.Flat k H]
   {ψ : W' →* W}
 
 omit [Module.Flat k H] in
-/-- The points of `G ⋊ Δ` and `G ⋊ Γ` given by `φ'` and `φ` agree along `ψ`. -/
-private theorem IsRestriction.mapDomain_comp (h : IsRestriction φ φ' ψ) :
-    (BialgHom.mapDomain (restrictActing ρ j).hom).comp ((semidirectPoint (ρ.comp j) K).comp φ') =
-      ((semidirectPoint ρ K).comp φ).comp ψ := by
-  ext1 w
-  exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
-    (congrArg _ (DFunLike.congr_fun h.map_comp w))
-
-omit [Module.Flat k H] in
 /-- Every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`. -/
 private theorem IsRestriction.exists_mapDomain_mul_eq [PreconnectedSpace (PrimeSpectrum K)]
     (h : IsRestriction φ φ' ψ) (g : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[k] K)) :
@@ -126,11 +117,13 @@ def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective
     Representation.Equiv
       ((representation ρ K (induced (restrictActing ρ j).hom.toCoalgHom M)).comp φ)
       (Representation.coind ψ ((representation (ρ.comp j) K M).comp φ')) :=
+  -- By the definition of `representation`, the two sides are composites with the points `φ` and
+  -- `φ'` of `G ⋊ Γ` and `G ⋊ Δ`; composition of homomorphisms is associative by definition.
   inducedPointsCompEquiv (φ := (semidirectPoint ρ K).comp φ)
     (φ' := (semidirectPoint (ρ.comp j) K).comp φ')
     (isRightTransversal_restrictActing_of_isComplement ρ hj
       (j.range.exists_isComplement_right 1).choose_spec.1)
-    (h.mapDomain_comp ρ) (h.exists_mapDomain_mul_eq ρ) (h.exists_eq_of_eq_mapDomain ρ hj)
+    h.mapDomain_comp (h.exists_mapDomain_mul_eq ρ) (h.exists_eq_of_eq_mapDomain ρ hj)
 
 -- The next two lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in
 -- the types of their left-hand sides.

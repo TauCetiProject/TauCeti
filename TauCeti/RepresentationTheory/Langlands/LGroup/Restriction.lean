@@ -36,6 +36,8 @@ of the affine groups `G ⋊ Δ` and `G ⋊ Γ`.
   and the projection of `φ` to `Γ` is transitive on the cosets of `j(Δ)`.
 * `TauCeti.Langlands.LGroup.mapDomain_restrictActing_semidirectPoint_eq_map`: the homomorphism of
   L-groups given by `j`, on the points of `G ⋊ Δ` and `G ⋊ Γ`.
+* `TauCeti.Langlands.LGroup.IsRestriction.mapDomain_comp`: a homomorphism and its restriction agree
+  as families of points of `G ⋊ Γ`.
 
 ## References
 
@@ -138,5 +140,16 @@ theorem mapDomain_restrictActing_semidirectPoint_eq_map {Γ Δ K : Type u} [Grou
       semidirectPoint ρ K (map (𝟙 H) j (fun _ ↦ by simp) K x) :=
   (mapDomain_restrictActing_semidirectPoint ρ j x.left x.right).trans <|
     congrArg _ <| SemidirectProduct.ext (by simp) (by simp)
+
+/-- Let `φ'` be the restriction of `φ` along `ψ`. Then the points of `G ⋊ Δ` given by `φ'` have as
+images in `G ⋊ Γ` the points given by `φ ∘ ψ`. -/
+theorem IsRestriction.mapDomain_comp {Γ Δ K : Type u} [Group Γ] [Finite Γ] [Group Δ] [Finite Δ]
+    [CommRing K] [Algebra k K] {ρ : Γ →* Aut H} {j : Δ →* Γ} {φ : W →* LGroup ρ K}
+    {φ' : W' →* LGroup (ρ.comp j) K} (h : IsRestriction φ φ' ψ) :
+    (BialgHom.mapDomain (restrictActing ρ j).hom).comp ((semidirectPoint (ρ.comp j) K).comp φ') =
+      ((semidirectPoint ρ K).comp φ).comp ψ := by
+  ext1 w
+  exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
+    (congrArg _ (DFunLike.congr_fun h.map_comp w))
 
 end TauCeti.Langlands.LGroup

@@ -225,6 +225,12 @@ def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
     (action ρ).coordinateHopfAlgebra ≃ₐ[R] (Γ → H) :=
   (action ρ).coordinateAlgEquiv.trans (tensorCoordinateRingAlgEquiv R R H Γ)
 
+/-- `semidirectProductAlgEquiv` reads an element of `H ⊗ O(Γ_R)` as a function from `Γ` to `H`. -/
+theorem semidirectProductAlgEquiv_apply (ρ : Γ →* Aut H) (x : (action ρ).coordinateHopfAlgebra)
+    (γ : Γ) : semidirectProductAlgEquiv ρ x γ =
+      tensorCoordinateRingAlgEquiv R R H Γ ((action ρ).coordinateAlgEquiv x) γ := by
+  rw [semidirectProductAlgEquiv, AlgEquiv.trans_apply]
+
 -- Instance search does not find `coordinateHopfAlgebra_flat` for `action ρ`, because it reduces the
 -- carrier of the object `CommHopfAlgCat.of R (coordinateRing R Γ)` to `coordinateRing R Γ`.
 /-- If `H` is flat, then so is the coordinate algebra of the semidirect product `Spec H ⋊ Γ_R`. -/
