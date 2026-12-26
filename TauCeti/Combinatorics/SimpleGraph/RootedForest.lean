@@ -82,8 +82,8 @@ expected crossing of the path of a weighted random spanning tree.
   `n - #R` edges.
 * `SimpleGraph.mem_rootedForests_iff_card`: the forests rooted at `R` are the sets of `n - #R`
   edges in which every vertex is joined to some vertex of `R`.
-* `SimpleGraph.numSpanningTrees_pos_iff`: a graph has a spanning tree if and only if it is
-  connected.
+* `SimpleGraph.numSpanningTrees_pos_iff`, `SimpleGraph.spanningTrees_nonempty_iff`: a graph has a
+  spanning tree if and only if it is connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
   `n - 1` edges.
 * `SimpleGraph.mem_rootedForests_pair_iff`: the forests rooted at two distinct vertices are the
@@ -235,6 +235,10 @@ theorem numSpanningTrees_pos_iff : 0 < G.numSpanningTrees ↔ G.Connected := by
     have : Fintype T.edgeSet :=
       ((Set.toFinite G.edgeSet).subset (edgeSet_mono hTG)).fintype
     exact card_pos.2 ⟨_, hT.edgeFinset_mem_spanningTrees hTG⟩
+
+/-- The set of spanning trees of a graph is nonempty if and only if the graph is connected. -/
+theorem spanningTrees_nonempty_iff : G.spanningTrees.Nonempty ↔ G.Connected := by
+  rw [← numSpanningTrees_pos_iff, numSpanningTrees_def, card_pos]
 
 /-- **Forests with unique roots by counting.** A finite graph is acyclic and joins every vertex to
 exactly one vertex of `R` exactly when it joins every vertex to some vertex of `R` and has

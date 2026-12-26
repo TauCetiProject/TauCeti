@@ -13,6 +13,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
@@ -28,8 +29,9 @@ addition and subtraction when translations on both sides preserve the extended d
 that the variation is unchanged by postcomposition with a map that preserves the distances between
 the values of the function, bounds the variation of a nonnegative nondecreasing real function by
 the supremum of its norm, and computes the variation of constant extensions from closed
-intervals. Along a monotone sequence, the distances between consecutive values of a function of
-bounded variation form a summable series. A function of locally bounded variation with values in
+intervals. Along a monotone grid, the distances between consecutive values of a function of
+bounded variation add up to at most its variation, so along a monotone sequence they form a
+summable series. A function of locally bounded variation with values in
 a complete space has a left limit at every point.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
@@ -53,6 +55,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
   the sum of the distances between consecutive values.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
+* `BoundedVariationOn.sum_dist_le`: along a monotone grid, the increment sizes of a function of
+  bounded variation add up to at most its variation.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
 * `LocallyBoundedVariationOn.exists_tendsto_nhdsLT`: a function of locally bounded variation with
@@ -65,6 +69,7 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   the values of a function does not change its variation.
 * `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
   function is at most the supremum of its norm.
+* `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
@@ -335,6 +340,18 @@ theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f :
 
 namespace TauCeti
 
+/-- The sign function has variation `2` on every interval `[a, b]` with `a < 0 < b`. -/
+@[simp]
+theorem eVariationOn_sign_Icc {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
+    eVariationOn (fun x : ℝ ↦ (SignType.sign x : ℝ)) (Icc a b) = 2 := by
+  have hcast {s t : SignType} : s ≤ t → (s : ℝ) ≤ t := by cases s <;> cases t <;> simp
+  have hmono : MonotoneOn (fun x : ℝ ↦ (SignType.sign x : ℝ)) (Icc a b) :=
+    fun _ _ _ _ hst ↦ hcast (SignType.sign.monotone hst)
+  have h := hmono.eVariationOn_eq (left_mem_Icc.2 (ha.trans hb).le)
+    (right_mem_Icc.2 (ha.trans hb).le)
+  rw [inter_self] at h
+  norm_num [h, sign_neg ha, sign_pos hb]
+
 section IccExtend
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
@@ -389,6 +406,16 @@ theorem LocallyBoundedVariationOn.exists_tendsto_nhdsLT {α E : Type*} [LinearOr
   · have h := (hf b x (mem_univ _) (mem_univ _)).exists_tendsto_left x
     rwa [univ_inter, show Icc b x ∩ Iio x = Ico b x by grind, nhdsWithin_Ico_eq_nhdsLT hb] at h
 
+/-- Along a monotone grid in `s`, the increment sizes of a function of bounded variation on `s`
+add up to at most its variation on `s`. -/
+theorem BoundedVariationOn.sum_dist_le {α E : Type*} [LinearOrder α] [PseudoMetricSpace E]
+    {f : α → E} {s : Set α} (hf : BoundedVariationOn f s) {n : ℕ} {u : ℕ → α}
+    (hu : MonotoneOn u (Iic n)) (hus : ∀ i ≤ n, u i ∈ s) :
+    ∑ i ∈ Finset.range n, dist (f (u (i + 1))) (f (u i)) ≤ (eVariationOn f s).toReal := by
+  have hvar := ENNReal.toReal_mono hf (eVariationOn.sum_le_of_monotoneOn_Iic (f := f) hu hus)
+  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
+  simpa only [← dist_edist] using hvar
+
 /-- **Bounded variation gives summable increments.** Along a monotone sequence in `s`, the
 distances between consecutive values of a function of bounded variation on `s` form a summable
 series. -/
@@ -397,9 +424,8 @@ theorem BoundedVariationOn.summable_dist {α E : Type*} [LinearOrder α] [Pseudo
     (us : ∀ k, u k ∈ s) : Summable fun k ↦ dist (f (u k)) (f (u (k + 1))) := by
   refine summable_of_sum_range_le (c := (eVariationOn f s).toReal) (fun _ ↦ dist_nonneg)
     fun n ↦ ?_
-  rw [← ENNReal.ofReal_le_iff_le_toReal hf, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ dist_nonneg]
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun k _ ↦ ?_) (eVariationOn.sum_le hu us)
-  rw [edist_comm, edist_dist]
+  exact (Finset.sum_congr rfl fun _ _ ↦ dist_comm _ _).trans_le
+    (hf.sum_dist_le (hu.monotoneOn _) fun i _ ↦ us i)
 
 section AdditionSubtraction
 

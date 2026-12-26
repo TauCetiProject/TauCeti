@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Normed.Ring.CyclicResultant
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Basic
 
 /-!
 # Point counts determined by a Weil polynomial

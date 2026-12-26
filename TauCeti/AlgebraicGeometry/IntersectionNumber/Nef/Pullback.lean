@@ -8,10 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.AlgebraicGeometry.Curves.Basic
-import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Lift
-import TauCeti.AlgebraicGeometry.Curves.Morphism
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Real
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 
@@ -134,7 +131,6 @@ theorem isNef_pullback_iff_of_surjective [IsSeparated y] [LocallyOfFiniteType y]
     [IsProper (f ≫ y)] [Surjective f] : IsNef k (f ≫ y) (pullback f a) ↔ IsNef k y a := by
   refine ⟨fun h ↦ isNef_iff_intersectionNumber_nonneg.mpr ?_, fun h ↦ h.pullback f⟩
   intro C _ _ i hi
-  have hdim := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
   let T := Limits.pullback f i
   let r : T ⟶ C := pullback.snd f i
   let l : T ⟶ X := pullback.fst f i
@@ -146,20 +142,15 @@ theorem isNef_pullback_iff_of_surjective [IsSeparated y] [LocallyOfFiniteType y]
   have hl : l ≫ f = r ≫ i := pullback.condition
   obtain ⟨I, hI, hdom⟩ := r.exists_isCurveOver_subscheme_of_surjective (k := k)
   let p := I.subschemeι ≫ r
-  have : IsFinite p := p.isFinite_of_isDominant_of_isCurveOver (k := k)
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim.le
-  have hdeg : 0 < p.toRationalMap.topologicalDegree :=
-    (Scheme.RationalMap.topologicalDegree_pos_iff k p.toRationalMap).2
-      ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans hdim.symm)
-  rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
+  obtain ⟨n, hn, hpull⟩ := exists_intersectionNumber_pullback_eq_mul_of_isDominant k p i f
+    (ι' := I.subschemeι ≫ l)
+    (by simpa only [p, Category.assoc] using congrArg (I.subschemeι ≫ ·) hl)
   have hover : I.subscheme ↘ Spec (.of k) = (I.subschemeι ≫ l) ≫ f ≫ y := by
     rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, ← comp_over r (Spec (.of k)), hi,
       Category.assoc, reassoc_of% hl]
   have hpos := h.intersectionNumber_nonneg_of_isCurveOver (I.subschemeι ≫ l) hover
-  rw [intersectionNumber_pullback_of_isDominant k p i f
-    (by simpa only [p, Category.assoc] using congrArg (I.subschemeι ≫ ·) hl) a] at hpos
-  exact nonneg_of_mul_nonneg_right hpos (by exact_mod_cast hdeg)
+  rw [hpull] at hpos
+  exact nonneg_of_mul_nonneg_right hpos (by exact_mod_cast hn)
 
 end Absolute
 
