@@ -114,6 +114,14 @@ theorem exp_two_mul_generalizedAiryOrder_mul_pi_mul_I_zpow_pow (n : ℕ) (j : �
   push_cast
   linear_combination (j * (2 * π * I)) * hp
 
+/-- `e^{πip}`, with `p = 1/(n + 2)`, is an `(n + 2)`-th root of `−1`. -/
+theorem exp_generalizedAiryOrder_mul_pi_mul_I_pow (n : ℕ) :
+    exp (generalizedAiryOrder n * π * I) ^ (n + 2) = -1 := by
+  rw [← exp_natCast_mul, ← exp_pi_mul_I]
+  congr 1
+  push_cast
+  linear_combination (π * I) * ofReal_generalizedAiryOrder_mul n
+
 /-- **Connection between rotated solutions**: `A_n(z) = c₁ A_n(ε₁z) + c₂ A_n(ε₂z)` whenever
 `ε₁^{n+2} = ε₂^{n+2} = 1`, `c₁ + c₂ = 1` and `c₁ ε₁ + c₂ ε₂ = 1`. -/
 theorem generalizedAiryA_eq_add_of_pow_eq_one {n : ℕ} {ε₁ ε₂ c₁ c₂ : ℂ} (h₁ : ε₁ ^ (n + 2) = 1)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
@@ -45,10 +46,15 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 * `Complex.hasSum_regularizedHGFun_zero_singleton_add`,
   `Complex.hasSum_neg_pow_mul_regularizedHGFun_zero_singleton`: the Taylor expansion of `₀F₁`,
   `𝐅(; b; x + y) = ∑ⱼ yʲ / j! 𝐅(; b + j; x)`, and its value `1 / Γ(b)` at `y = -x`.
+* `Complex.hasDerivAt_regularizedHGFun_neg_rpow_div_sq`: for real `t ≠ 0` and `m`, the
+  derivative of `t ↦ 𝐅(; b; −t^m/m²)` is `−(t^{m−1}/m) 𝐅(; b + 1; −t^m/m²)`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, §16.3, <https://dlmf.nist.gov/16.3>.
+* B. Braams, `lean-DLMF`, file `DLMF/Airy/Generalized/OlverSmirnov.lean`,
+  <https://github.com/bjbraams/lean-DLMF>: `Complex.hasDerivAt_regularizedHGFun_neg_rpow_div_sq` is
+  adapted from `hasDerivAt_smirnovF` there.
 -/
 
 public section
@@ -140,5 +146,24 @@ theorem hasSum_regularizedHGFun_zero_singleton_add (b x y : ℂ) :
 theorem hasSum_neg_pow_mul_regularizedHGFun_zero_singleton (b x : ℂ) :
     HasSum (fun j : ℕ => (-x) ^ j / j ! * regularizedHGFun 0 {b + j} x) (Gamma b)⁻¹ := by
   simpa using hasSum_regularizedHGFun_zero_singleton_add b x (-x)
+
+/-- For real `m` and `t ≠ 0`, the derivative of `t ↦ 𝐅(; b; −t^m/m²)`, with the real power `t^m`,
+is `−(t^{m−1}/m) 𝐅(; b + 1; −t^m/m²)`; at `m = 0` both the function and the derivative are
+constant `𝐅(; b; 0)` and `0` (Lean's `0⁻¹ = 0`). -/
+theorem hasDerivAt_regularizedHGFun_neg_rpow_div_sq (m : ℝ) (b : ℂ) {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun t : ℝ => regularizedHGFun 0 {b} (-((t ^ m / m ^ 2 : ℝ) : ℂ)))
+      (-((t ^ (m - 1) / m : ℝ) : ℂ) *
+        regularizedHGFun 0 {b + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ))) t := by
+  have hw : HasDerivAt (fun t : ℝ => t ^ m / m ^ 2) (m * t ^ (m - 1) / m ^ 2) t :=
+    (Real.hasDerivAt_rpow_const (Or.inl ht)).div_const _
+  refine ((hasDerivAt_regularizedHGFun_zero_singleton b _).comp t
+    hw.ofReal_comp.neg).congr_deriv ?_
+  dsimp only [Pi.neg_apply]
+  rw [mul_comm]
+  congr 1
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  · push_cast
+    field_simp
 
 end Complex
