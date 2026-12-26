@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 
 /-!
 # Basic properties of quadratic maps
@@ -24,6 +25,9 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.comp_id`: pulling a quadratic map back along the identity does not change it.
 * `QuadraticMap.Anisotropic.comp`: injective pullback preserves anisotropy.
 * `QuadraticMap.anisotropic_smul_iff`: scaling by a unit preserves anisotropy.
+* `QuadraticMap.not_anisotropic_of_isSquare_neg_one`: when multiplication by `2` is injective on the
+  source and `-1` is a square, two polar-orthogonal vectors with equal values, not both zero, make
+  a quadratic map isotropic.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
 * `QuadraticMap.anisotropic_of_finrank_eq_one`: a nonzero quadratic map on a one-dimensional
   space is anisotropic.
@@ -34,6 +38,7 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.isRefl_polarBilin`: the polar bilinear map of any quadratic map is reflexive.
 * `QuadraticMap.map_add_of_mem_ker_polarBilin`: a quadratic map is additive along the kernel of
   its polar form.
+* `QuadraticMap.apply_smul_add_smul`: the value of a quadratic map at `a • x + b • y`.
 * `QuadraticMap.apply_sub_smul_of_apply_eq_zero`: translation along an isotropic direction
   changes the value by the polar term alone.
 * `QuadraticMap.apply_sub_smul_of_polar_eq_smul`: a reflection `x ↦ x - c • v`, for `c` with
@@ -150,6 +155,26 @@ theorem anisotropic_smul_iff {S R M N : Type*} [Monoid S] [CommSemiring R]
     (a • Q).Anisotropic ↔ Q.Anisotropic := by
   simp only [Anisotropic, smul_apply, ha.smul_eq_zero]
 
+/-- Let multiplication by `2` be injective on `M` and `-1 = i ^ 2` for some `i` in `R`. If
+`Q u = Q v` and `polar Q u v = 0`, so that `Q` vanishes at `u + i v` and at `u - i v`, and `u` and
+`v` are not both zero, then `Q` is isotropic. -/
+theorem not_anisotropic_of_isSquare_neg_one {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (Q : QuadraticMap R M N)
+    (h₂ : IsSMulRegular M (2 : R)) (hi : IsSquare (-1 : R)) {u v : M} (h0 : u ≠ 0 ∨ v ≠ 0)
+    (hre : Q u = Q v) (him : polar Q u v = 0) : ¬Q.Anisotropic := by
+  obtain ⟨i, hi⟩ := hi
+  intro han
+  have key (j : R) (hj : -1 = j * j) : u + j • v = 0 := han _ <| by
+    rw [QuadraticMap.map_add Q, Q.map_smul, polar_smul_right, him, hre, ← hj]
+    simp
+  have hadd := key i hi
+  have hsub := key (-i) (by rw [neg_mul_neg, hi])
+  have hu : u = 0 := h₂.right_eq_zero_of_smul <| by
+    rw [neg_smul, ← sub_eq_add_neg, sub_eq_zero] at hsub
+    rwa [← hsub, ← two_smul R] at hadd
+  have hiu : IsUnit i := .of_mul_eq_one (-i) (by rw [mul_neg, ← hi, neg_neg])
+  exact h0.elim (· hu) (· (hiu.smul_eq_zero.mp (by simpa only [hu, zero_add] using hadd)))
+
 /-- For a pairwise `Q`-orthogonal family on a finite set `s`, `Q` is additive across
 `∑ i ∈ s, u i`. -/
 theorem map_sum_of_pairwise_isOrtho {R M P ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
@@ -178,6 +203,14 @@ theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup
     [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) (x : M) {y : M}
     (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y :=
   (isOrtho_polarBilin.mp (LinearMap.congr_fun hy x)).symm
+
+/-- The value of a quadratic map at a linear combination of two vectors. -/
+theorem apply_smul_add_smul {R M N : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (Q : QuadraticMap R M N) (a b : R) (x y : M) :
+    Q (a • x + b • y) = (a * a) • Q x + (b * b) • Q y + (a * b) • polar Q x y := by
+  obtain ⟨B, hB⟩ := Q.exists_companion
+  have h : polar Q x y = B x y := by rw [polar, hB, sub_sub, add_sub_cancel_left]
+  simp [h, hB, Q.map_smul, smul_smul, mul_comm]
 
 /-- Along an isotropic direction, a quadratic map changes by the polar term alone. -/
 theorem apply_sub_smul_of_apply_eq_zero {R M N : Type*} [CommSemiring R]

@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Clique.ConnectedComponent
 import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Petersen.Connectivity
+import TauCeti.Combinatorics.SimpleGraph.Kneser.Petersen
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
+import Mathlib.Tactic.NormNum
 
 /-!
 # The toughness of the Petersen graph
 
+The toughness of a graph is the least value of `#S / c(G - S)` over the vertex sets `S` whose
+deletion leaves at least two connected components, `c(G - S)` being their number.
 The Petersen graph has toughness exactly `4/3`. If a vertex deletion leaves more than one
 component, three times the number of deleted vertices is at least four times the number of
 components. Deleting the four pairs that contain a fixed point leaves three disjoint edges,
@@ -24,6 +29,20 @@ Representatives of the remaining components form an independent set. If there ar
 components, `TauCeti.card_neighborFinset_inter_petersenGraph` forces every remaining vertex
 to be a representative: any other vertex would be adjacent to representatives of two
 different components. The bounds for fewer components follow from Hamiltonian vertex deletions.
+
+## Main results
+
+* `TauCeti.four_mul_card_connectedComponent_petersenGraph_induce_compl_le`: deleting a set `S`
+  that leaves at least two components leaves at most `3/4 · #S` of them.
+* `TauCeti.card_connectedComponent_petersenGraph_induce_compl_kneserStar`: deleting the star of a
+  point leaves three components.
+* `TauCeti.isLeast_card_div_natCard_connectedComponent_petersenGraph`: the toughness of the
+  Petersen graph is `4/3`.
+
+## References
+
+* J. A. Bondy and U. S. R. Murty, *Graph Theory with Applications*, North-Holland, 1976,
+  Theorem 4.2 and the remark following it on the Petersen graph.
 -/
 
 public section
@@ -93,5 +112,22 @@ theorem card_connectedComponent_petersenGraph_induce_compl_kneserStar (a : Fin 5
   -- The induced graph has six vertices. Compute its quotient by Mathlib's decidable reachability.
   revert a
   decide +kernel
+
+/-- The toughness of the Petersen graph is `4/3`: over the vertex sets `S` whose deletion leaves
+at least two components, the least value of `#S` divided by the number of components is `4/3`. -/
+theorem isLeast_card_div_natCard_connectedComponent_petersenGraph :
+    IsLeast {r : ℚ | ∃ S : Finset {s : Finset (Fin 5) | s.card = 2},
+      2 ≤ Nat.card (petersenGraph.induce ((S : Set _)ᶜ)).ConnectedComponent ∧
+        r = #S / Nat.card (petersenGraph.induce ((S : Set _)ᶜ)).ConnectedComponent} (4 / 3) := by
+  refine ⟨⟨kneserStar 2 4, ?_, ?_⟩, ?_⟩
+  · rw [card_connectedComponent_petersenGraph_induce_compl_kneserStar]
+    decide
+  · rw [card_connectedComponent_petersenGraph_induce_compl_kneserStar,
+      card_kneserStar_two_fin_five]
+    norm_num
+  · rintro r ⟨S, hS, rfl⟩
+    have h := four_mul_card_connectedComponent_petersenGraph_induce_compl_le hS
+    rw [div_le_div_iff₀ (by norm_num) (by exact_mod_cast (by omega))]
+    exact_mod_cast (by omega)
 
 end TauCeti

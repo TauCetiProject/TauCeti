@@ -43,8 +43,7 @@ on tangent fibers rather than restating the linear algebra.
   hyperbolic partner for every nonzero vector.
 * `TauCeti.SymplecticForm.Tames`: the positivity condition `0 < ω v (J v)` for `v ≠ 0`.
 * `TauCeti.SymplecticForm.ofTames`: an alternating form `B` with `B v (J v) > 0` for every
-  nonzero `v` is a symplectic form, which tames `J` (`TauCeti.SymplecticForm.tames_ofTames`),
-  and is compatible with `J` if `B` is `J`-invariant (`TauCeti.SymplecticForm.compatible_ofTames`).
+  nonzero `v` is a symplectic form, which tames `J` (`TauCeti.SymplecticForm.tames_ofTames`).
 * `TauCeti.SymplecticForm.Compatible`: `J`-invariance plus positivity of `ω(·, J ·)`.
 * `TauCeti.SymplecticForm.exists_tames_not_compatible`: a tame pair on `ℝ⁴` which is not
   compatible, so taming is strictly weaker than compatibility.
@@ -1060,12 +1059,6 @@ lemma Compatible.of_tames {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (hinvariant : ω.Invariant J) (htames : ω.Tames J) : ω.Compatible J :=
   (ω.compatible_iff J).mpr ⟨hinvariant, htames⟩
 
-/-- A `J`-invariant alternating form tamed by `J` is a symplectic form compatible with `J`. -/
-theorem compatible_ofTames {B : LinearMap.BilinForm ℝ V} {J : AlmostComplexStructure V}
-    (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) (hinv : ∀ v w, B (J v) (J w) = B v w) :
-    (ofTames B hB hJ).Compatible J :=
-  .of_tames ((invariant_iff _ _).mpr hinv) (tames_ofTames hB hJ)
-
 lemma Compatible.tames {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) : ω.Tames J :=
   (ω.tames_iff_associated_pos J).mpr h.positive
@@ -1083,6 +1076,15 @@ theorem Tames.injective_add {ω : SymplecticForm V} {J₀ J₁ : AlmostComplexSt
     rw [eq_neg_of_add_eq_zero_right hv]
     exact map_neg (ω.toBilinForm v) (J₀ v)
   linarith [h₀ v hv₀, h₁ v hv₀]
+
+/-- On a nonzero symplectic space, a form that tames a complex structure cannot tame its
+opposite. -/
+theorem Tames.not_tames_neg [Nontrivial V] {ω : SymplecticForm V}
+    {J : AlmostComplexStructure V} (h : ω.Tames J) : ¬ ω.Tames (-J) := by
+  intro hneg
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  have hinj := h.injective_add hneg
+  exact hx (hinj (by simp))
 
 lemma Compatible.invariant_apply {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) (v w : V) : ω (J v) (J w) = ω v w :=

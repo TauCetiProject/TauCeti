@@ -144,6 +144,9 @@ On the dyadic block `2^k ≤ y ≤ 2^{k+1}` in `ℝ≥0∞`, the power `y^t` lie
 of `2^{tk}`, for every real `t`; this compares a weight `(n + 1)^t` with its dyadic condensation.
 The real counterparts on dyadic intervals `[2^{-(k+1)}, 2^{-k}]` are in `Pow/Scaling.lean`.
 
+For `r ≥ 0`, the decay profile `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is antitone on `[0, ∞)`,
+as needed for radially decreasing majorants of kernels.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
@@ -248,6 +251,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
+* `TauCeti.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
+  antitone on `[0, ∞)` for `0 ≤ r`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
 * `TauCeti.bddAbove_setOf_ofReal_rpow_mul_le`: `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above for
   `γ > 0`, a monotone `a` that is nonzero somewhere and a finite cutoff `ENNReal.ofReal b`
@@ -1172,6 +1177,12 @@ theorem eNorm_abs_rpow_of_ne_zero {y : ℝ} (hy : y ≠ 0) (s : ℝ) : ‖|y| ^ 
 end Real
 
 namespace TauCeti
+
+/-- For `0 ≤ r`, the profile `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is antitone on `[0, ∞)`. -/
+theorem antitoneOn_ofReal_one_add_rpow_neg {r : ℝ} (hr : 0 ≤ r) :
+    AntitoneOn (fun s : ℝ ↦ ENNReal.ofReal ((1 + s) ^ (-r))) (Set.Ici 0) :=
+  fun a ha b _ hab ↦ ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos
+    (by linarith [Set.mem_Ici.1 ha]) (by linarith) (neg_nonpos.2 hr))
 
 /-- For a positive exponent `a`, the map `x ↦ c * ‖x‖₊ ^ a` on a seminormed group tends to `0`
 at `0`. -/

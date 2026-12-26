@@ -74,6 +74,9 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 * `TauCeti.ContCohomology.H1EquivOfSmulEqSelf`: for a trivial action, `H¹(G, M)` is the group of
   continuous homomorphisms `G →ₜ* Multiplicative M`. This is the statement that makes `H¹` of a
   profinite group computable, and it is false without continuity.
+* `TauCeti.ContCohomology.subsingleton_H1_of_isAddTorsionFree` and
+  `subsingleton_H1_of_finite_of_isAddTorsionFree`: for a trivial action on a torsion-free `M`,
+  `H¹(G, M) = 0` if `G` is compact and `M` discrete, or if `G` is finite.
 
 ## Implementation notes
 
@@ -1249,6 +1252,20 @@ theorem subsingleton_H1_of_isAddTorsionFree [CompactSpace G] [DiscreteTopology M
   refine subsingleton_of_forall_eq 0 fun x ↦ (H1EquivOfSmulEqSelf htriv).injective ?_
   apply Additive.toMul.injective
   exact (Additive.toMul ((H1EquivOfSmulEqSelf htriv) x)).eq_one_of_isMulTorsionFree
+
+/-- A finite monoid has vanishing first continuous cohomology with trivial torsion-free
+coefficients. In contrast to `subsingleton_H1_of_isAddTorsionFree`, the topology on the
+coefficients is arbitrary. -/
+theorem subsingleton_H1_of_finite_of_isAddTorsionFree [Finite G] [IsAddTorsionFree M] :
+    Subsingleton (H1 G M) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ (H1EquivOfSmulEqSelf htriv).injective <|
+    Additive.toMul.injective <| ContinuousMonoidHom.ext fun g ↦ ?_
+  let φ := Additive.toMul (H1EquivOfSmulEqSelf htriv x)
+  -- the powers of `φ g` lie in the finite range of `φ`
+  have hφ : IsOfFinOrder (φ g) := finite_powers.1 <| (Set.finite_range φ).subset <| by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨g ^ n, map_pow φ g n⟩
+  simpa using hφ.eq_one'
 
 end TrivialCohomology
 

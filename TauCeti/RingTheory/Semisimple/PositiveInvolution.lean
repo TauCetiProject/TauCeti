@@ -45,8 +45,6 @@ finite-dimensional and semisimple.
   `TauCeti.PositiveInvolution.semisimpleReducedTrace_star_mul_eq_zero`: `Trd(x x*)` and `Trd(x* x)`
   vanish only at `x = 0`.
 * `TauCeti.PositiveInvolution.isProperStar`: a positive involution is proper.
-* `TauCeti.PositiveInvolution.isSemisimpleRing`: a finite-dimensional `ℚ`-algebra with a positive
-  involution is semisimple.
 * `TauCeti.PositiveInvolution.center_stable`: a positive involution preserves the centre.
 * `TauCeti.PositiveInvolution.centralIdempotent_fixed`: it fixes every central idempotent.
 * `TauCeti.forall_pos_semisimpleReducedTrace_mul_star_iff_forall_pos_trace`: on a
@@ -83,6 +81,17 @@ section TracePos
 variable {F R : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F] [Ring R] [Algebra F R]
   [FiniteDimensional F R] [StarRing R]
 
+omit [IsStrictOrderedRing F] in
+/-- A finite-dimensional algebra with an involution positive for the reduced trace is
+semisimple. -/
+theorem isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star
+    (h : ∀ x : R, x ≠ 0 → 0 < Algebra.semisimpleReducedTrace F R (x * star x)) :
+    IsSemisimpleRing R := by
+  have := IsArtinianRing.of_finite F R
+  have := isProperStar_of_forall_pos_mul_star
+    (Algebra.semisimpleReducedTrace F R).toAddMonoidHom h
+  exact isSemisimpleRing_of_isProperStar R
+
 /-- **Positivity for the reduced trace is positivity for the regular trace.** On a
 finite-dimensional algebra over an ordered field `F`, an involution has `Trd_{R/F}(x x*) > 0` for
 every `x ≠ 0` exactly when it has `Tr_{R/F}(L_{x x*}) > 0` for every `x ≠ 0`: either condition
@@ -111,7 +120,7 @@ theorem forall_pos_semisimpleReducedTrace_mul_star_iff_forall_pos_trace :
       (Ideal.mul_mem_right (star y) c hy)
   simp only [← hτ]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := hss (isProperStar_of_forall_pos_mul_star Trd h)
+  · have := isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star h
     exact forall_pos_mul_star_of_isotypicComponents Trd τ h fun c hc y hy ↦ (hsign c hc y hy).mpr
   · have := hss (isProperStar_of_forall_pos_mul_star τ h)
     exact forall_pos_mul_star_of_isotypicComponents τ Trd h fun c hc y hy ↦ (hsign c hc y hy).mp
@@ -211,16 +220,6 @@ theorem centralIdempotent_fixed {e : B} (he : e ∈ centralIdempotents B) :
   let := P.toStarRing
   have := P.isProperStar
   exact star_eq_self_of_mem_centralIdempotents he
-
-include P in
-/-- **An algebra with a positive involution is semisimple**, if it is finite-dimensional: a
-positive involution is proper, and a finite-dimensional algebra with a proper involution has no
-nonzero nilpotent ideal. -/
-theorem isSemisimpleRing [FiniteDimensional ℚ B] : IsSemisimpleRing B := by
-  let := P.toStarRing
-  have := P.isProperStar
-  have := IsArtinianRing.of_finite ℚ B
-  exact isSemisimpleRing_of_isProperStar B
 
 section Trace
 
