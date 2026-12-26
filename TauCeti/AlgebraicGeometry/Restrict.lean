@@ -251,11 +251,9 @@ end
 /-- Restricting a morphism to an open contained in its image gives a surjective morphism. -/
 theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
     (hV : (V : Set Y) ⊆ Set.range f) : Surjective (f ∣_ V) := by
-  constructor
-  intro y
-  obtain ⟨z, hz⟩ := hV y.property
-  exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
-    Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+  erw [surjective_iff, ← Set.range_eq_univ, morphismRestrict_base, Set.range_restrictPreimage,
+    Set.preimage_eq_univ_iff, Subtype.range_val]
+  exact hV
 
 /-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
 range. -/

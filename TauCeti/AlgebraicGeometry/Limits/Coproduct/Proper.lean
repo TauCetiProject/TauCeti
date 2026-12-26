@@ -7,8 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Separated
-import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Proper morphisms from coproducts
@@ -45,25 +46,17 @@ theorem universallyClosed_sigmaDesc_of_locallyFinite [Small.{u} ι] (f : ∀ i, 
   intro S hS
   -- The base changes of the summands cover the new source.
   have he : g '' S = ⋃ i, (p i ≫ g) '' (p i ⁻¹' S) := by
-    ext y
-    simp only [Set.mem_image, Set.mem_iUnion, Set.mem_preimage, Scheme.Hom.comp_apply]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      obtain ⟨i, z, hz⟩ := sigmaι_jointly_surjective X (a x)
-      obtain ⟨t, ht, _⟩ := Scheme.Pullback.exists_preimage_pullback x z hz.symm
-      -- `p i` is the first projection of this pullback.
-      change p i t = x at ht
-      exact ⟨i, t, ht.symm ▸ hx, congrArg g ht⟩
-    · rintro ⟨i, t, ht, rfl⟩
-      exact ⟨_, ht, rfl⟩
+    have hU : (⋃ i, Set.range (p i)) = Set.univ :=
+      Scheme.Cover.iUnion_range ((sigmaOpenCover X).pullback₁ a)
+    simp_rw [Scheme.Hom.image_comp, Set.image_preimage_eq_inter_range]
+    rw [← Set.image_iUnion, ← Set.inter_iUnion, hU, Set.inter_univ]
   rw [he]
   refine LocallyFinite.isClosed_iUnion ((hlf.preimage_continuous b.continuous).subset ?_)
     (fun i ↦ hc i _ (hS.preimage (p i).continuous))
-  rintro i _ ⟨x, _, rfl⟩
-  refine ⟨pullback.snd a (Sigma.ι X i) x, ?_⟩
+  intro i
+  refine Set.image_subset_range _ _ |>.trans ?_
   have he := (IsPullback.of_hasPullback a (Sigma.ι X i)).paste_horiz h
-  simpa only [Category.assoc, Sigma.ι_comp_desc, Scheme.Hom.comp_apply] using
-    (congrArg (fun u ↦ (u : _ ⟶ Y) x) he.w).symm
+  rw [Scheme.Pullback.range_fst_of_isPullback he, Sigma.ι_comp_desc]
 
 /-- A family of proper morphisms with locally finite images induces a proper map
 from the coproduct. -/
