@@ -45,7 +45,7 @@ This file establishes the four structural properties of the Hodge–Tate map:
   `genericRingMap_genericScalar`): natural scalar family on Hodge–Tate pairs induced by
   `ψ : k →+* Localization.Away (p : R)`.
 * `TauCeti.PadicTest.HodgeTatePair.freeModuleULiftEquiv` (`freeModuleULiftEquiv_apply`,
-  `freeModuleULiftEquiv_symm_apply`): reindexing equivalence between
+  `freeModuleULiftEquiv_symm_apply`, `freeModuleULiftEquiv_single`): reindexing equivalence between
   `ULift (Fin P.rank) → P.GenericRing` and `P.FreeModule`.
 * `TauCeti.PadicTest.HodgeTatePair.toHodgePair` (`toHodgePair_obj_baseAlg`,
   `toHodgePair_obj_Index`, `toHodgePair_map_alg_apply`, `toHodgePair_map_mod_apply`): the functor
@@ -141,6 +141,15 @@ theorem freeModuleULiftEquiv_symm_apply (P : HodgeTatePair p R)
     (x : P.FreeModule) (i : ULift.{u} (Fin P.rank)) :
     P.freeModuleULiftEquiv.symm x i = x i.down := by
   simp [freeModuleULiftEquiv]
+
+/-- The basis vector `e_i` of `ULift (Fin n) → T` corresponds to the basis vector `e_i` of
+`T ^ n`. -/
+@[simp]
+theorem freeModuleULiftEquiv_single (P : HodgeTatePair p R) (i : Fin P.rank) :
+    P.freeModuleULiftEquiv (Pi.single (ULift.up i) 1) = Pi.single i 1 := by
+  ext j
+  rw [freeModuleULiftEquiv_apply]
+  exact congrFun (Pi.single_comp_equiv Equiv.ulift.symm (ULift.up i) 1) j
 
 end Scalar
 
