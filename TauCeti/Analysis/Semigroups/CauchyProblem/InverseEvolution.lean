@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
+import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -45,19 +45,14 @@ theorem norm_le_of_apply_deriv_add_eq_zero {T : H → H}
     (hT : ∀ z, 0 ≤ ⟪T z, z⟫_ℝ) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
     {t : ℝ} (ht : 0 ≤ t) : ‖x t‖ ≤ ‖x 0‖ := by
-  have hanti : AntitoneOn (fun s ↦ ‖x s‖ ^ 2) (Ici 0) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici _)
-      (by simpa only [Pi.pow_def] using hc.norm.pow 2)
-    · intro s hs
-      rw [interior_Ici] at hs
-      exact ((hx s hs).hasDerivAt.norm_sq.differentiableAt).differentiableWithinAt
-    · intro s hs
-      rw [interior_Ici] at hs
-      rw [(hx s hs).hasDerivAt.norm_sq.deriv, eq_neg_of_add_eq_zero_right (he s hs),
-        inner_neg_left]
-      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num)
-        (neg_nonpos.mpr (hT _))
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hanti le_rfl ht ht)
+  have hbound := enorm_le_enorm_add_lintegral_of_inner_deriv_right_le
+    (f' := deriv x) (g := 0) ht (hc.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hx s hs.1).hasDerivAt.hasDerivWithinAt)
+    (fun s hs ↦ by
+      rw [eq_neg_of_add_eq_zero_right (he s hs.1), inner_neg_right, real_inner_comm]
+      rw [ENNReal.ofReal_eq_zero.mpr (neg_nonpos.mpr (hT _))]
+      exact zero_le)
+  exact eNorm_le_iff_norm_le.mp (by simpa using hbound)
 
 end TauCeti
 
