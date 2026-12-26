@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.Index
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Coprime.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
@@ -65,6 +66,8 @@ and `true` is `t`, respectively `y`.
 * `TauCeti.GraphOfGroups.index_range_α_baumslagSolitar`,
   `TauCeti.GraphOfGroups.index_range_ω_baumslagSolitar`: the boundary images of `baumslagSolitar`
   have indices `|m|` and `|n|`.
+* `TauCeti.GraphOfGroups.not_isOfFinOrder_baumslagSolitar_of_false`: for `m ≠ 0` and `n ≠ 0`, the
+  generator `a` of the Baumslag–Solitar group has infinite order.
 
 ## References
 
@@ -285,6 +288,19 @@ noncomputable def baumslagSolitarEquiv :
   ofBaumslagSolitar_of_true m n hm hn
 
 end π₁Tree
+
+include hm hn in
+/-- For `m ≠ 0` and `n ≠ 0`, the generator `a` of the Baumslag–Solitar group
+`⟨a, t ∣ t a ^ n t⁻¹ = a ^ m⟩` has infinite order. -/
+theorem not_isOfFinOrder_baumslagSolitar_of_false :
+    ¬IsOfFinOrder (PresentedGroup.of false : PresentedGroup {baumslagSolitarRelator m n}) := by
+  -- The vertex group of the loop embeds in the fundamental group.
+  rw [← injective_zpow_iff_not_isOfFinOrder]
+  intro a b h
+  have h' := (π₁Tree.baumslagSolitarEquiv_of m n hm hn (ofAdd a)).trans
+    (h.trans (π₁Tree.baumslagSolitarEquiv_of m n hm hn (ofAdd b)).symm)
+  exact ofAdd.injective (π₁Tree.of_injective_loop (zpowGroupHom (α := Multiplicative ℤ) m)
+    (zpowGroupHom n) (zpow_left_injective hm) (zpow_left_injective hn) (MulEquiv.injective _ h'))
 
 /-! ### The segment: amalgams of infinite cyclic groups -/
 

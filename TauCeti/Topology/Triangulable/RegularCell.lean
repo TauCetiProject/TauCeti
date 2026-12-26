@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 public import TauCeti.Topology.Triangulable.Basic
-public import TauCeti.Topology.CWComplex.Regular
+public import TauCeti.Topology.CWComplex.Regular.Basic
 import Mathlib.Data.List.Sort
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Basic
 import TauCeti.Topology.Triangulable.Vertices
 
 /-!

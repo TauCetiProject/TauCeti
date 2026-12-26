@@ -37,7 +37,7 @@ open TauCeti.EisensteinSeries
 
 /-- Eventual initial holomorphy on canonical lifts suffices for every Serre iterate
 `serreIter k j f`. -/
-theorem eventually_mdifferentiableAt_serreIter_lift (k : ℤ) {f : ℍ → ℂ}
+theorem eventually_mdifferentiableAt_serreIter_lift (k : ℂ) {f : ℍ → ℂ}
     (h0 : ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (f) (ofComplex (Function.Periodic.invQParam 1 q)))
     (j : ℕ) :
@@ -209,26 +209,26 @@ theorem HasShiftedCuspGerm.eventually_mdifferentiableAt_lift
     hvq.differentiableAt hq
 
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
-def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
+def shiftedSerreCuspGerm (k : ℂ) (n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
   | 0 => v₀
   | j + 1 => fun q => q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+      (((n : ℂ) + r) - (k + 2 * j) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
         shiftedSerreCuspGerm k n r v₀ j q
 
-@[simp] theorem shiftedSerreCuspGerm_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) :
+@[simp] theorem shiftedSerreCuspGerm_zero (k : ℂ) (n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) :
     shiftedSerreCuspGerm k n r v₀ 0 = v₀ := by rfl
 
-@[simp] theorem shiftedSerreCuspGerm_succ (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ)
+@[simp] theorem shiftedSerreCuspGerm_succ (k : ℂ) (n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ)
     (j : ℕ) (q : ℂ) :
     shiftedSerreCuspGerm k n r v₀ (j + 1) q =
       q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-        (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+        (((n : ℂ) + r) - (k + 2 * j) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
           shiftedSerreCuspGerm k n r v₀ j q := by rfl
 
 /-- Analyticity of the initial germ propagates to every germ forced by the Serre recurrence. -/
-theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ → ℂ}
+theorem analyticAt_shiftedSerreCuspGerm_zero {k : ℂ} {n : ℤ} {r : ℂ} {v₀ : ℂ → ℂ}
     (hv₀ : AnalyticAt ℂ v₀ 0) :
     ∀ j, AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 := by
   intro j
@@ -241,15 +241,15 @@ theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ �
           (analyticAt_const.mul analyticAt_cuspFunction_E2_zero)).mul ih)
 
 theorem shiftedSerreCuspGerm_succ_apply_zero
-    (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
+    (k : ℂ) (n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
     shiftedSerreCuspGerm k n r v₀ (j + 1) 0 =
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) *
+      (((n : ℂ) + r) - (k + 2 * j) / 12) *
         shiftedSerreCuspGerm k n r v₀ j 0 := by
   simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
 /-- One Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
-    {k n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v : ℂ → ℂ}
+    {k : ℂ} {n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v : ℂ → ℂ}
     (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq₁ : ‖q‖ < 1)
     (hJj : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (serreIter k j f)
       (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
@@ -258,7 +258,7 @@ private theorem shifted_serre_next_on_slit
     _root_.UpperHalfPlane.cuspFunction 1 (serreIter k (j + 1) f) q =
       cuspPrefactor n r q *
         (q * deriv v q +
-          (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+          (((n : ℂ) + r) - (k + 2 * j) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
@@ -288,7 +288,7 @@ private theorem shifted_serre_next_on_slit
 of some punctured neighbourhood of 0. -/
 theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
     {n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hF : HasShiftedCuspGerm n r f v₀) (k : ℤ) (j : ℕ) :
+    (hF : HasShiftedCuspGerm n r f v₀) (k : ℂ) (j : ℕ) :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       IsCuspRep n r (serreIter k j f) (shiftedSerreCuspGerm k n r v₀ j) q := by
   rcases (hasShiftedCuspGerm_iff n r f v₀).mp hF with ⟨hv₀, hrep₀⟩
@@ -321,29 +321,29 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
           hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
-def serreIndicialFactorEval (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
-  ∏ t ∈ Finset.range j, (X - ((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12)
+def serreIndicialFactorEval (k : ℂ) (j : ℕ) (X : ℂ) : ℂ :=
+  ∏ t ∈ Finset.range j, (X - (k + 2 * t) / 12)
 
 /-- The indicial polynomial of a monic Serre equation from its cusp coefficient values. -/
-def serreIndicialPolynomialEval (k : ℤ) (s : ℕ)
+def serreIndicialPolynomialEval (k : ℂ) (s : ℕ)
     (b0 : Fin s → ℂ) (X : ℂ) : ℂ :=
   serreIndicialFactorEval k s X + ∑ j : Fin s, b0 j * serreIndicialFactorEval k j.val X
 
-@[simp] theorem serreIndicialFactorEval_zero (k : ℤ) (X : ℂ) :
+@[simp] theorem serreIndicialFactorEval_zero (k : ℂ) (X : ℂ) :
     serreIndicialFactorEval k 0 X = 1 := by simp [serreIndicialFactorEval]
 
-theorem serreIndicialPolynomialEval_def (k : ℤ) (s : ℕ) (b0 : Fin s → ℂ) (X : ℂ) :
+theorem serreIndicialPolynomialEval_def (k : ℂ) (s : ℕ) (b0 : Fin s → ℂ) (X : ℂ) :
     serreIndicialPolynomialEval k s b0 X =
       serreIndicialFactorEval k s X + ∑ j : Fin s, b0 j * serreIndicialFactorEval k j.val X := by
   rfl
 
-@[simp] theorem serreIndicialFactorEval_succ (k : ℤ) (j : ℕ) (X : ℂ) :
+@[simp] theorem serreIndicialFactorEval_succ (k : ℂ) (j : ℕ) (X : ℂ) :
     serreIndicialFactorEval k (j + 1) X =
-      serreIndicialFactorEval k j X * (X - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) := by
+      serreIndicialFactorEval k j X * (X - (k + 2 * j) / 12) := by
   simp [serreIndicialFactorEval, Finset.prod_range_succ]
 
 /-- The recursively constructed cusp germs have the expected indicial leading coefficients. -/
-theorem shiftedSerreCuspGerm_apply_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
+theorem shiftedSerreCuspGerm_apply_zero (k : ℂ) (n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
     shiftedSerreCuspGerm k n r v₀ j 0 =
       serreIndicialFactorEval k j ((n : ℂ) + r) * v₀ 0 := by
   induction j with
@@ -390,9 +390,8 @@ private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : �
         _root_.UpperHalfPlane.cuspFunction 1 (Derivative.serreDerivative l F) q =
         serreEuler l (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) c q := by
   constructor
-  · change AnalyticAt ℂ (fun q ↦ serreEuler l
-      (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) c q) 0
-    simp only [serreEuler_apply, eulerDeriv_apply, smul_eq_mul]
+  · rw [funext (serreEuler_apply l _ c)]
+    simp only [eulerDeriv_apply, smul_eq_mul]
     exact (analyticAt_id.mul hc.deriv).sub
       ((analyticAt_const.mul analyticAt_cuspFunction_E2_zero).mul hc)
   · intro q hs hq
@@ -404,7 +403,7 @@ private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : �
     simp only [serreEuler_apply, eulerDeriv_apply, heq.eq_of_nhds, heq.deriv_eq]
 
 open scoped Derivative in
-private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : ℕ) :
+private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℂ) (j t : ℕ) :
     ∃ c : ℂ → ℂ, AnalyticAt ℂ c 0 ∧
       ∀ q ∈ Complex.slitPlane, ‖q‖ < 1 →
         _root_.UpperHalfPlane.cuspFunction 1 (serreIterCoeff k j t) q = c q := by
@@ -422,7 +421,7 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : �
         (Complex.slitPlane_ne_zero hq)]
       rfl
   | succ j ih =>
-    let l : ℂ := ((k + 2 * j : ℤ) : ℂ)
+    let l : ℂ := k + 2 * j
     cases t with
     | zero =>
       obtain ⟨c, hc, heq⟩ := ih 0
@@ -441,7 +440,7 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : �
         TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Pi.add_apply] at h₃ h₄ ⊢
       rw [h₃, h₄]
 
-private theorem sum_mul_serreIterCoeff_last (k : ℤ) (n : ℕ)
+private theorem sum_mul_serreIterCoeff_last (k : ℂ) (n : ℕ)
     (b : Fin (n + 1) → ℂ) (τ : ℍ) :
     ∑ j : Fin (n + 1), b j * serreIterCoeff k j.val n τ = b (Fin.last n) := by
   rw [Fin.sum_univ_castSucc]
@@ -450,18 +449,37 @@ private theorem sum_mul_serreIterCoeff_last (k : ℤ) (n : ℕ)
   simp [hzero]
 
 open scoped Derivative in
+private theorem serreIter_apply_eq_sum_range (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f)
+    (τ : ℍ) {j m : ℕ} (hj : j < m) :
+    serreIter k j f τ = ∑ t ∈ Finset.range m, serreIterCoeff k j t τ * D^[t] f τ := by
+  rw [serreIter_eq_sum hf, Finset.sum_apply]
+  simp only [Pi.mul_apply]
+  apply Finset.sum_subset (Finset.range_mono hj)
+  intro t _ ht
+  have hjt : j < t := by simpa [Finset.mem_range, Nat.lt_succ_iff] using ht
+  rw [serreIterCoeff_eq_zero_of_lt k hjt, Pi.zero_apply, zero_mul]
+
+private theorem sum_monicEuler_terms {n : ℕ} (a v : ℕ → ℂ) (b : Fin (n + 1) → ℂ)
+    (c : Fin (n + 1) → ℕ → ℂ) :
+    (∑ t ∈ Finset.range (n + 1), a t * v t) +
+      ∑ j : Fin (n + 1), b j * ∑ t ∈ Finset.range (n + 1), c j t * v t =
+    ∑ t ∈ Finset.range (n + 1), (a t + ∑ j : Fin (n + 1), b j * c j t) * v t := by
+  simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+  rw [Finset.sum_comm (s := Finset.univ)]
+
+open scoped Derivative in
 /-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower
 coefficient germs has a monic Euler-derivative expansion on the slit disc near zero.
 All lower Euler coefficients are analytic at zero. The coefficient of the `n`-th Euler
 derivative is the final lower Serre coefficient minus `(n + 1) * (k + n) / 12` times
 the cusp function of `E₂`. -/
 theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
-    (k : ℤ) {n : ℕ} {b : Fin (n + 1) → ℍ → ℂ} {b₀ : Fin (n + 1) → ℂ}
+    (k : ℂ) {n : ℕ} {b : Fin (n + 1) → ℍ → ℂ} {b₀ : Fin (n + 1) → ℂ}
     {β : Fin (n + 1) → ℂ → ℂ} (hb : HasCuspCoefficientGerms b b₀ β) :
     ∃ u : Fin (n + 1) → ℂ → ℂ, (∀ t, AnalyticAt ℂ (u t) 0) ∧
       ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
         u (Fin.last n) q = β (Fin.last n) q -
-          (((n + 1 : ℕ) : ℂ) * ((k : ℂ) + (n : ℂ)) * 12⁻¹ *
+          (((n + 1 : ℕ) : ℂ) * (k + (n : ℂ)) * 12⁻¹ *
             _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) ∧
         ∀ (f : ℍ → ℂ), MDiff f →
           _root_.UpperHalfPlane.cuspFunction 1
@@ -496,30 +514,22 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
         one_pow, one_mul, v, τ] using
         (TauCeti.UpperHalfPlane.iterate_eulerDeriv_cuspFunction
         (h := 1) one_pos.le hf t hs hq).symm
+    have hsum {j m : ℕ} (hj : j < m) : serreIter k j f τ =
+        ∑ t ∈ Finset.range m, c j t q * v t := by
+      simpa only [← hcq, hD] using serreIter_apply_eq_sum_range k hf τ hj
     have htop : serreIter k (n + 1) f τ =
         v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t := by
-      rw [serreIter_eq_sum hf, Finset.sum_apply, Finset.sum_range_succ]
-      simp only [Pi.mul_apply, serreIterCoeff_self, Pi.one_apply, one_mul, hD, hcq]
-      exact add_comm _ _
+      rw [hsum (Nat.lt_succ_self (n + 1)), Finset.sum_range_succ,
+        hcq (n + 1) (n + 1), serreIterCoeff_self, Pi.one_apply, one_mul, add_comm]
     have hlower (j : Fin (n + 1)) : serreIter k j.val f τ =
-        ∑ t ∈ Finset.range (n + 1), c j.val t q * v t := by
-      rw [serreIter_eq_sum hf, Finset.sum_apply]
-      simp only [Pi.mul_apply, hD, hcq]
-      apply Finset.sum_subset (Finset.range_mono (by omega))
-      intro t _ hnot
-      rw [serreIterCoeff_eq_zero_of_lt k (by simpa [Finset.mem_range, Nat.lt_succ_iff] using hnot),
-        Pi.zero_apply, zero_mul]
+        ∑ t ∈ Finset.range (n + 1), c j.val t q * v t := hsum j.isLt
+    have hv (t : ℕ) : eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q = v t := rfl
     rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, monicSerreOperator_apply, htop]
+    dsimp only [τ] at hbτ hlower
+    simp only [hv, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, hbτ, hlower]
     rw [Fin.sum_univ_eq_sum_range (fun t : ℕ ↦
-      (c (n + 1) t + ∑ j : Fin (n + 1), β j * c j.val t) q * v t)]
-    change (v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t) +
-        ∑ j : Fin (n + 1), b j τ * serreIter k j.val f τ =
-      v (n + 1) + ∑ t ∈ Finset.range (n + 1),
-        (c (n + 1) t + ∑ j : Fin (n + 1), β j * c j.val t) q * v t
-    simp only [hlower, hbτ, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, add_mul,
-      Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm (s := Finset.univ), add_assoc]
-    simp only [mul_assoc]
+      (c (n + 1) t q + ∑ j : Fin (n + 1), β j q * c j.val t q) * v t), add_assoc,
+      sum_monicEuler_terms]
 
 /-- The monic equation becomes the punctured canonical cusp equation. -/
 private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
@@ -550,7 +560,7 @@ private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
   ring
 
 private theorem actual_cusp_monic_eventually_zero_on_pos
-    {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
+    {k : ℂ} {n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
     {β : Fin s → ℂ → ℂ} {f : ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hF : HasShiftedCuspGerm n r f v₀)
     (hb : HasCuspCoefficientGerms b b₀ β)
@@ -583,7 +593,7 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     (fun j => hjs j hslit) hbs
 
 private theorem actual_cusp_monic_eq_zero_at_cusp
-    {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
+    {k : ℂ} {n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
     {β : Fin s → ℂ → ℂ} {f : ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hF : HasShiftedCuspGerm n r f v₀)
     (hb : HasCuspCoefficientGerms b b₀ β)
@@ -617,7 +627,7 @@ and the lower coefficients have analytic cusp germs with values `b0` at zero, th
 `serreIndicialPolynomialEval k s b0` vanishes at the exponent `n + r`.
 The monic equation is required eventually on the canonical slit-plane cusp lifts. -/
 theorem serreIndicialPolynomialEval_apply_eq_zero_of_monicSerreOperator_eq_zero
-    (k n : ℤ) (r : ℂ) (s : ℕ)
+    (k : ℂ) (n : ℤ) (r : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ)
     (f : ℍ → ℂ) (v₀ : ℂ → ℂ)
     (hF : HasShiftedCuspGerm n r f v₀)

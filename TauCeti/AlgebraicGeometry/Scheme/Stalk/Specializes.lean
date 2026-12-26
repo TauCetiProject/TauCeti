@@ -46,7 +46,10 @@ off.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_germ_comap_stalkSpecializes_maximalIdeal`: on an affine
   open containing `y`, that prime pulls back to the prime ideal of `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.specializes_of_comap_stalkSpecializes_maximalIdeal_le`: the
-  primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are.
+  primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are, with
+  converse `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_le`.
+* `AlgebraicGeometry.Scheme.Hom.comap_stalkMap_comap_stalkSpecializes_maximalIdeal`: under the
+  stalk map of a morphism `f`, the prime of a generization `x` pulls back to that of `f x`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
   of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
@@ -54,8 +57,6 @@ off.
 * `TauCeti.AlgebraicGeometry.Scheme.residueFieldAlgEquivOfSpecializes`: over a base ring `k`,
   the residue field of that prime is `κ(x)` as a `k`-algebra, restricting the general
   `Ideal.residueFieldAlgEquivOfIsLocalization` along `isLocalization_stalkSpecializes`.
-* `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
-  specialization map is a map of `k`-algebras.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_comap_stalkSpecializes_maximalIdeal_eq_span_singleton`:
   on a locally Noetherian integral scheme, every prime element of `𝒪_{X,y}` generates the prime of
   a codimension-one generization of `y`, by Krull's principal ideal theorem.
@@ -226,6 +227,15 @@ theorem specializes_of_comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x �
   have hsp := ((PrimeSpectrum.le_iff_specializes _ _).mp hle').map hU.fromSpec.continuous
   rwa [hU.fromSpec_primeIdealOf, hU.fromSpec_primeIdealOf] at hsp
 
+/-- If `x` specializes to `x'` and `x'` to `y`, then the prime of `𝒪_{X,y}` of `x` lies in that of
+`x'`. The converse is `specializes_of_comap_stalkSpecializes_maximalIdeal_le`. -/
+theorem comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x ⤳ x') (h' : x' ⤳ y) :
+    (maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes (h.trans h')).hom ≤
+      (maximalIdeal (X.presheaf.stalk x')).comap (X.presheaf.stalkSpecializes h').hom := by
+  rw [← TopCat.Presheaf.stalkSpecializes_comp X.presheaf h h', CommRingCat.hom_comp,
+    ← Ideal.comap_comap]
+  exact Ideal.comap_mono (le_maximalIdeal (Ideal.comap_ne_top _ (maximalIdeal.isMaximal _).ne_top))
+
 /-- For a point `q` of `Spec 𝒪_{X,x}`, whose image in `X` generizes `x`
 (`Scheme.range_fromSpecStalk`), the prime of `𝒪_{X,x}` lying under the maximal ideal of the local
 ring at that image is `q` itself. -/
@@ -249,12 +259,10 @@ theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
     ∃ η : X, Order.coheight η = P.height ∧ ∃ h : η ⤳ x,
       (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom = P := by
   let q : Spec (X.presheaf.stalk x) := ⟨P, ‹_›⟩
-  let η : X := X.fromSpecStalk x q
-  have hηx : η ⤳ x := _root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
-  have hcoh : Order.coheight η = P.height := by
-    have h := X.height_eq_ringKrullDim_fromSpecStalk x q
-    rw [ringKrullDim_stalk_eq_coheight] at h; exact_mod_cast h.symm
-  exact ⟨η, hcoh, hηx, comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hηx⟩
+  have hqx : X.fromSpecStalk x q ⤳ x :=
+    _root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
+  exact ⟨_, X.coheight_fromSpecStalk x q, hqx,
+    comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hqx⟩
 
 variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
 /-- **Residue fields at a generization.** For a specialization `x ⤳ y` of a scheme over `Spec k`,
@@ -288,16 +296,6 @@ theorem residueFieldAlgEquivOfSpecializes_algebraMap (h : x ⤳ y) (a : X.preshe
   letI := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   haveI := isLocalization_stalkSpecializes h
   Ideal.residueFieldAlgEquivOfIsLocalization_algebraMap (X.presheaf.stalk x) _ a
-
-variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
-/-- For a specialization `x ⤳ y` of a scheme over `Spec k`, the specialization map
-`𝒪_{X,y} ⟶ 𝒪_{X,x}` is compatible with the `k`-algebra structures of the stalks. -/
-theorem stalkSpecializes_algebraMap (h : x ⤳ y) (c : k) :
-    X.presheaf.stalkSpecializes h (algebraMap k (X.presheaf.stalk y) c) =
-      algebraMap k (X.presheaf.stalk x) c := by
-  simp only [_root_.AlgebraicGeometry.Scheme.algebraMap_stalk_eq_baseRingToStalk,
-    _root_.AlgebraicGeometry.Scheme.baseRingToStalk_apply]
-  exact congr($(X.presheaf.germ_stalkSpecializes trivial h) _)
 
 /-- **Prime elements of a local ring and codimension-one generizations.** On a locally Noetherian
 integral scheme, every prime element `p` of the local ring `𝒪_{X,y}` generates the prime of
@@ -387,5 +385,16 @@ theorem stalkSpecializes_residue_residueFieldCongr_residueFieldMap {X X' : Schem
       g.stalkMap ξ' ≫ X'.presheaf.stalkSpecializes h' ≫ X'.residue x' := by
   subst hx
   simp [Scheme.residue_residueFieldMap, ← Scheme.Hom.stalkSpecializes_stalkMap_assoc]
+
+/-- For a morphism `f : X ⟶ Y` and a specialization `x ⤳ x'`, the prime of `𝒪_{Y,f x'}` of `f x` is
+the preimage of the prime of `𝒪_{X,x'}` of `x`. -/
+theorem comap_stalkMap_comap_stalkSpecializes_maximalIdeal {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {x x' : X} (h : x ⤳ x') :
+    ((maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom).comap
+        (f.stalkMap x').hom =
+      (maximalIdeal (Y.presheaf.stalk (f x))).comap
+        (Y.presheaf.stalkSpecializes (h.map f.continuous)).hom := by
+  rw [Ideal.comap_comap, ← CommRingCat.hom_comp, ← f.stalkSpecializes_stalkMap x x' h,
+    CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
 
 end AlgebraicGeometry.Scheme.Hom

@@ -32,7 +32,7 @@ theorem ContinuousLinearMap.hasDerivWithinAt_of_comp_of_injective
     {t : ℝ} (ht : t ∈ Icc a b) : HasDerivWithinAt f (g t) (Icc a b) t := by
   let F := fun r ↦ (∫ x in t..r, g x) + f t
   have hF (r : ℝ) (hr : r ∈ Icc a b) : HasDerivWithinAt F (g r) (Icc a b) r :=
-    (TauCeti.intervalIntegral.hasDerivWithinAt_integral hg ht hr).add_const _
+    (hg.hasDerivWithinAt_integral ht hr).add_const _
   have hsub (r : ℝ) (hr : r ∈ Icc a b) :
       HasDerivWithinAt (fun x ↦ L (f x) - L (F x)) 0 (Icc a b) r := by
     simpa only [Function.comp_def, sub_self] using

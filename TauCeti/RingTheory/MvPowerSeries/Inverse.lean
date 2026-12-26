@@ -23,6 +23,10 @@ coefficient at `t` the number of ways of writing `t = ∑ₖ mₖ eₖ` with nat
 products of geometric series are the generating functions of combinatorial objects built from
 finitely many kinds of pieces, each of which can be used any number of times.
 
+## Main definitions
+
+* `MvPowerSeries.oneAddX R i`: the unit `1 + Xᵢ`, for integer powers of `1 + Xᵢ`.
+
 ## Main results
 
 * `MvPowerSeries.map_invOfUnit`: for a monoid homomorphism `φ` between multivariate power
@@ -102,6 +106,14 @@ theorem val_inv_eq_invOfUnit (u : (MvPowerSeries σ R)ˣ) :
       invOfUnit (u : MvPowerSeries σ R)
         (Units.map (constantCoeff (σ := σ) (R := R)).toMonoidHom u) :=
   Units.inv_eq_of_mul_eq_one_right (mul_invOfUnit (u : MvPowerSeries σ R) _ rfl)
+
+/-- The unit `1 + Xᵢ` of the ring of power series. -/
+noncomputable def oneAddX (R : Type*) [Ring R] (i : σ) : (MvPowerSeries σ R)ˣ :=
+  (isUnit_iff_constantCoeff.2 (by simp) : IsUnit (1 + X i : MvPowerSeries σ R)).unit
+
+@[simp]
+theorem val_oneAddX (i : σ) : (oneAddX R i : MvPowerSeries σ R) = 1 + X i :=
+  IsUnit.unit_spec _
 
 /-- Applying a coefficient ring homomorphism to `invOfUnit` is `invOfUnit` of the image with the
 mapped unit, without any hypothesis on the constant coefficient of `φ`. -/

@@ -146,8 +146,7 @@ theorem measureReal_ge_le_exp_klBin_of_mgf_le_prod {ι : Type*} {S : Ω → ℝ}
   · -- For `p = 0` the junk value `klBin q 0 = (1 - q) log (1 - q)` is nonpositive.
     refine hmass.trans (one_le_exp (neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity)
       ?_)))
-    rw [klBin_zero_right]
-    exact mul_nonpos_of_nonneg_of_nonpos (by linarith) (log_nonpos (by linarith) (by linarith))
+    exact klBin_nonpos_of_eq_zero_or_one ⟨hpq.le, hq⟩ (.inl rfl)
   rcases hq.eq_or_lt with rfl | hq
   · -- For `q = 1` the bound `((1 - p) e^(-t) + p)^#s` tends to `p^#s` as `t → ∞`.
     rw [klBin_one_left, show -(#s * -log p) = (#s : ℝ) * log p by ring, exp_natCast_mul,

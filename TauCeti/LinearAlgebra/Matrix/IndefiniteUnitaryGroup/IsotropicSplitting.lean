@@ -69,8 +69,9 @@ For `Z + Zᴴ = cᴴ A₀ c`, the unipotent element `n(c, j Z)` has prescribed c
 to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
 
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
-(`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
-the coordinate `lCoord = kᴴ A` satisfies `lCoord g = (t⁻¹)ᴴ lCoord`
+(`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), `g⁻¹` then acts by `a⁻¹`
+(`TauCeti.IsotropicSplitting.inv_mul_k_of_mul_k`), and for `g` in the unitary group and `a = t` a
+unit the coordinate `lCoord = kᴴ A` satisfies `lCoord g = (t⁻¹)ᴴ lCoord`
 (`TauCeti.IsotropicSplitting.lCoord_mul_of_mul_k`) and `lCoord g⁻¹ = tᴴ lCoord`
 (`TauCeti.IsotropicSplitting.lCoord_mul_inv_of_mul_k`); if moreover `g ι = ι g₀ + k B` with `g₀` in
 the unitary group of `A₀`, then `ιCoord g⁻¹ = g₀⁻¹ ιCoord + A₀⁻¹ Bᴴ lCoord`
@@ -394,6 +395,14 @@ theorem conjTranspose_mul_core_mul_eq_zero_of_k_eq (h : D₁.k = D.ι * u) : u�
   rw [h, conjTranspose_mul] at hk
   simpa only [Matrix.mul_assoc, ← D.gram_ιι] using hk
 
+/-- If `ι u` and `ι v` are the frame and the dual frame of a splitting `D₁` of the same form, then
+`u* A₀ v = 1`. -/
+theorem conjTranspose_mul_core_mul_eq_one_of_k_eq_of_l_eq {v : Matrix n₀ q R}
+    (hk : D₁.k = D.ι * u) (hl : D₁.l = D.ι * v) : uᴴ * A₀ * v = 1 := by
+  have h := D₁.gram_kl
+  rw [hk, hl, conjTranspose_mul] at h
+  simpa only [Matrix.mul_assoc, ← D.gram_ιι] using h
+
 /-- If `ι u` is the frame of a splitting `D₁` of the same form, then the frame `(ι u, k)` has a left
 inverse. -/
 theorem exists_mul_fromCols_eq_one_of_k_eq (h : D₁.k = D.ι * u) :
@@ -449,6 +458,13 @@ def swap : IsotropicSplitting A A₀ p where
 @[simp] theorem swap_ιCoord : D.swap.ιCoord = D.ιCoord := (rfl)
 
 @[simp] theorem swap_swap : D.swap.swap = D := (rfl)
+
+/-- If the dual frame of a splitting `D₁` of the same form is `ι u`, with columns in the core of
+`D`, then the coordinate `kCoord` of `D₁` vanishes on the frame `k` of `D`. -/
+theorem kCoord_mul_k_of_l_eq {n₁ q : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype q]
+    [DecidableEq q] {A₁ : Matrix n₁ n₁ R} {D₁ : IsotropicSplitting A A₁ q} {u : Matrix n₀ q R}
+    (h : D₁.l = D.ι * u) : D₁.kCoord * D.k = 0 := by
+  simpa using D.lCoord_mul_k_of_k_eq (D₁ := D₁.swap) (by simpa using h)
 
 /-! ### Spanning and extensionality -/
 
@@ -835,6 +851,18 @@ end OppositeShear
 
 /-! ### The parabolic subgroup -/
 
+/-- If an invertible `g` acts on the frame `k` by `a ∈ GL_p(R)`, that is `g k = k a`, then `g⁻¹`
+acts on it by `a⁻¹`. -/
+theorem inv_mul_k_of_mul_k {g : GL n R} {a : GL p R}
+    (h : (g : Matrix n n R) * D.k = D.k * (a : Matrix p p R)) :
+    ((g⁻¹ : GL n R) : Matrix n n R) * D.k = D.k * ((a⁻¹ : GL p R) : Matrix p p R) :=
+  calc ((g⁻¹ : GL n R) : Matrix n n R) * D.k
+      = ((g⁻¹ : GL n R) : Matrix n n R) * (D.k * (a : Matrix p p R)) *
+          ((a⁻¹ : GL p R) : Matrix p p R) := by
+        rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+    _ = D.k * ((a⁻¹ : GL p R) : Matrix p p R) := by
+        rw [← h, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+
 /-- The **parabolic subgroup** of the splitting: the elements `g` of the unitary group of `A`
 stabilizing the isotropic subspace spanned by the frame `k`, that is `g k = k a` for some
 `a ∈ GL_p(R)`. For an empty core it is a Siegel parabolic subgroup. -/
@@ -848,13 +876,7 @@ def parabolic : Subgroup (unitaryGroupOf A) where
   one_mem' := ⟨1, by simp⟩
   inv_mem' := by
     rintro g ⟨a, ha⟩
-    refine ⟨a⁻¹, ?_⟩
-    -- `g⁻¹ k = g⁻¹ (g k) a⁻¹ = k a⁻¹`.
-    have hk : D.k = (((g : GL n R)⁻¹ : GL n R) : Matrix n n R) * D.k * (a : Matrix p p R) := by
-      rw [Matrix.mul_assoc, ← ha, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-    rw [Subgroup.coe_inv]
-    conv_rhs => rw [hk]
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+    exact ⟨a⁻¹, by rw [Subgroup.coe_inv]; exact D.inv_mul_k_of_mul_k ha⟩
 
 /-- Membership in the parabolic subgroup: `g k = k a` for some `a ∈ GL_p(R)`. -/
 theorem mem_parabolic_iff {g : unitaryGroupOf A} :

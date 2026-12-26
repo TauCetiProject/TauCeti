@@ -55,11 +55,9 @@ theorem exists_integralTopForm_wedgeWith_ne_zero {m k l : ℕ} [NeZero m]
   -- `c`; then `ψ = c z` works, since `μ(φ ∧ c z) = μ(φ, z) ∧ c`.
   obtain ⟨z, hz⟩ := exists_mapCoeff_flip_ne_zero hμ hφ₀
   have hsupp : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (mapCoeff (μ.flip z) φ).val ⊆
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ.val :=
-    closure_mono fun x hx h0 ↦ hx <| by
-      ext v
-      rw [coe_mapCoeff, RoughForm.mapCoeff_apply, h0]
-      exact map_zero (μ.flip z)
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ.val := by
+    rw [coe_mapCoeff]
+    exact RoughForm.tsupport_mapCoeff_subset _ _
   obtain ⟨c, hc⟩ := exists_integralTopForm_wedge_ne_zero o hkl
     ((mem_compactlySupportedForms I).mpr <| hφ.of_isClosed_subset (isClosed_tsupport _) hsupp) hz
   exact ⟨mapCoeff ((ContinuousLinearMap.id ℝ ℝ).smulRight z) c, by

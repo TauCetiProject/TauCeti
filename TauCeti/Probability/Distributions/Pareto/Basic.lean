@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Distributions.Pareto
 public import Mathlib.Probability.HasLaw
 
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Distributions.Pareto.PDF
@@ -43,7 +44,9 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   `TauCeti.Probability.variance_id_paretoMeasure` compute the mean and variance.
 * `TauCeti.Probability.integrable_sq_paretoMeasure_iff` gives the sharp second-moment
   threshold.
-* `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf.
+* `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf, and
+  `TauCeti.Probability.measureReal_paretoMeasure_Ioi` and
+  `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails.
 * `TauCeti.Probability.integrableExpSet_id_paretoMeasure` identifies the exponential-moment
   domain as `Set.Iic 0`.
 * `ProbabilityTheory.HasLaw.integrable_rpow_paretoMeasure_iff`,
@@ -80,6 +83,11 @@ variable {t r q : ℝ}
 theorem paretoMeasure_eq_withDensity_ofReal (t r : ℝ) :
     paretoMeasure t r = volume.withDensity fun x => ENNReal.ofReal (paretoPDFReal t r x) :=
   (rfl)
+
+/-- Every singleton has zero Pareto measure, for every threshold and shape. -/
+instance nullSingletonClass_paretoMeasure (t r : ℝ) : NullSingletonClass (paretoMeasure t r) := by
+  rw [paretoMeasure_eq_withDensity_ofReal]
+  infer_instance
 
 section Transfer
 
@@ -277,6 +285,25 @@ theorem cdf_paretoMeasure_eq (ht : 0 < t) (hr : 0 < r) (x : ℝ) :
       Real.rpow_neg hx0.le, Real.div_rpow ht.le hx0.le]
     field_simp [hr.ne', (Real.rpow_pos_of_pos ht r).ne', (Real.rpow_pos_of_pos hx0 r).ne']
     ring
+
+/-- The upper tail of a Pareto law above a level `x ≥ t` is `(t / x) ^ r`. At the threshold `t = 0`
+the measure is zero, and so is the right-hand side. -/
+theorem measureReal_paretoMeasure_Ioi (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx : t ≤ x) :
+    (paretoMeasure t r).real (Ioi x) = (t / x) ^ r := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [paretoMeasure_eq_withDensity_ofReal, paretoPDFReal, hr.ne']
+  have := isProbabilityMeasure_paretoMeasure ht hr
+  rw [Measure.measureReal_Ioi_eq_one_sub_cdf, cdf_paretoMeasure_eq ht hr,
+    ite_eq_right hx.not_gt, sub_sub_cancel]
+
+/-- The tail of the absolute value under a Pareto law of nonnegative threshold is its upper
+tail. -/
+theorem measureReal_paretoMeasure_lt_abs (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx : t ≤ x) :
+    (paretoMeasure t r).real {y | x < |y|} = (t / x) ^ r := by
+  rw [← measureReal_paretoMeasure_Ioi ht hr hx]
+  refine measureReal_congr ?_
+  filter_upwards [ae_paretoMeasure_mem_Ici t r] with y hy
+  simp only [mem_Ioi, abs_of_nonneg (ht.trans hy)]
 
 /-- Every nonpositive exponential rate is integrable under a nondegenerate Pareto law. -/
 theorem integrable_exp_mul_id_paretoMeasure_of_nonpos (ht : 0 < t) (hr : 0 < r)

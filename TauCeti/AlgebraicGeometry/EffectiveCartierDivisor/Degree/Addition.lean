@@ -129,7 +129,7 @@ theorem homEquiv_effectiveCartierAddition_val :
 theorem universalIdeal_le_ker_lift_effectiveCartierAddition :
     e'.universalIdeal ιCartierSucc ≤
       (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left.ker := by
-  rw [← graphSection_comp_pullback_map_eq_lift]
+  rw [← graphSection_comp_baseChangeMap_eq_lift]
   simp only [← Scheme.IdealSheafData.map_ker,
     Scheme.IdealSheafData.le_map_iff_comap_le,
     e'.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,

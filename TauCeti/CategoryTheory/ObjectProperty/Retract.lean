@@ -26,11 +26,14 @@ endomorphisms.
 The zero objects form a property stable under retracts; since stability under retracts passes to
 inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
 form a property stable under retracts too. A property closed under subobjects or under quotients is
-stable under retracts.
+stable under retracts; conversely, when every monomorphism splits, a property stable under retracts
+is closed under subobjects.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
-comes from an idempotent of `Z`, and its splitting in the source is sent to the retract.
+comes from an idempotent of `Z`, and its splitting in the source is sent to the retract. So such a
+functor is an equivalence if every object of the target is a retract of an object of the essential
+image.
 
 For an arbitrary functor `P`, the retract closure of the essential image of `P` consists of the
 retracts of the objects `P.obj X`.
@@ -39,8 +42,13 @@ retracts of the objects `P.obj X`.
 
 * `CategoryTheory.ObjectProperty.isIdempotentComplete_fullSubcategory`: the full subcategory of a
   property stable under retracts in an idempotent-complete category is idempotent complete.
+* `CategoryTheory.ObjectProperty.isClosedUnderSubobjects_of_isStableUnderRetracts`: when
+  monomorphisms split, stability under retracts gives closure under subobjects.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
+* `CategoryTheory.Functor.FullyFaithful.isEquivalence_of_retractClosure_eq_top`: a fully faithful
+  functor out of an idempotent-complete category is an equivalence if the retract closure of its
+  essential image contains every object.
 * `CategoryTheory.Functor.prop_retractClosure_essImage_iff`: an object is in the retract closure of
   the essential image of `P` exactly when it is a retract of an object `P.obj X`.
 -/
@@ -94,6 +102,15 @@ instance (priority := 100) isStableUnderRetracts_of_isClosedUnderSubobjects {C :
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderSubobjects] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_mono h.i hY
 
+/-- In a category in which every monomorphism splits, a property of objects stable under retracts
+is closed under subobjects, since a split monomorphism exhibits its source as a retract. -/
+theorem isClosedUnderSubobjects_of_isStableUnderRetracts {C : Type*} [Category* C]
+    [SplitMonoCategory C] (P : ObjectProperty C) [P.IsStableUnderRetracts] :
+    P.IsClosedUnderSubobjects where
+  prop_of_mono f _ hX :=
+    have := isSplitMono_of_mono f
+    P.prop_of_retract ⟨f, retraction f, IsSplitMono.id f⟩ hX
+
 /-- A property closed under quotients is stable under retracts, since the retraction of a retract
 is an epimorphism. -/
 instance (priority := 100) isStableUnderRetracts_of_isClosedUnderQuotients {C : Type*}
@@ -121,6 +138,15 @@ instance essImage_isStableUnderRetracts {C D : Type*} [Category* C] [Category* D
       simp [h₁]
     · rw [Category.assoc, ← F.map_comp_assoc, ← hri]
       simp
+
+/-- A fully faithful functor from an idempotent complete category is an equivalence if every object
+of the target is a retract of an object of the essential image. -/
+theorem FullyFaithful.isEquivalence_of_retractClosure_eq_top {C D : Type*} [Category* C]
+    [Category* D] [IsIdempotentComplete C] {F : C ⥤ D} (hF : F.FullyFaithful)
+    (h : F.essImage.retractClosure = ⊤) : F.IsEquivalence :=
+  have := hF.full
+  have := hF.faithful
+  { essSurj := F.essSurj_iff_essImage_eq_top.2 (F.essImage.retractClosure_eq_self.symm.trans h) }
 
 /-- An object is in the retract closure of the essential image of a functor `P` exactly when it is a
 retract of an object `P.obj X`. -/

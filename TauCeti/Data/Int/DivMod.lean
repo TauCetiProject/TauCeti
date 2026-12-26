@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -29,6 +30,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
 * `Int.ediv_emod_of_mul_add_fin_eq`: if `n q + j = m` with `j : Fin n`, then `m / n = q` and
   `m % n = j`.
+* `Int.divModEquiv_natCast`, `Int.divModEquiv_add_natCast`: quotient and remainder by `d` of `r < d`
+  and of `i + d`, for the equivalence `Int.divModEquiv d`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
 * `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
@@ -157,6 +160,17 @@ theorem ediv_emod_of_mul_add_fin_eq {n : ℕ} {q m : ℤ} {j : Fin n} (h : (n : 
     m / n = q ∧ m % n = j :=
   (Int.ediv_emod_unique (by exact_mod_cast j.pos)).mpr
     ⟨by rw [← h]; ring, by omega, by exact_mod_cast j.isLt⟩
+
+/-- The quotient of `r < d` by `d` is `0` and its remainder is `r`. -/
+theorem divModEquiv_natCast {d : ℕ} [NeZero d] (r : Fin d) : divModEquiv d (r : ℕ) = (0, r) := by
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, zero_mul, zero_add]
+
+/-- Adding `d` to an integer raises its quotient by `d` by one and keeps its remainder. -/
+theorem divModEquiv_add_natCast {d : ℕ} [NeZero d] (i : ℤ) :
+    divModEquiv d (i + d) = ((divModEquiv d i).1 + 1, (divModEquiv d i).2) := by
+  have h := (divModEquiv d).symm_apply_apply i
+  rw [divModEquiv_symm_apply] at h
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, add_one_mul, add_right_comm, h]
 
 end Int
 

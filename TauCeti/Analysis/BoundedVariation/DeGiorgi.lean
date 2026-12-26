@@ -323,8 +323,8 @@ private theorem eventually_forall_variationMeasure_preimage_le (hn : 2 ≤ finra
         ((hJfin.subset hI).isClosed_biUnion fun p _ => isClosed_closedBall) (by positivity)
         (hCball I hI) (ENNReal.ofReal_pos.2 hη)
   filter_upwards [hev] with r hr T hT
-  obtain ⟨I, hIJ, hTI, hdiam⟩ := exists_subset_biUnion_closedBall_and_ediam_le hη.le
-    (hT.trans hJcov)
+  obtain ⟨I, hIJ, hTI, hdiam⟩ := exists_subset_biUnion_closedBall_and_ediam_le
+    ((hT.trans hJcov).trans (iUnion₂_mono fun _ _ => ball_subset_closedBall))
   calc _ ≤ variationMeasure volume Ω (s.indicator 1)
         ((↑) ⁻¹' ((fun z => r⁻¹ • (z - x)) ⁻¹' C I)) :=
         measure_mono (preimage_mono (preimage_mono hTI))

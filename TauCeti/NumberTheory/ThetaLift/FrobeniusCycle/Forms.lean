@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -38,6 +41,8 @@ forms are two instances.
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
   in each letter, as a monoid homomorphism.
+* `TauCeti.FrobeniusCycle.blockLetterRep`: the matrix on forms of degree `n` in each letter of
+  acting by a family of `k × k` matrices, one per letter.
 * `TauCeti.FrobeniusCycle.realDepthWeight`: weight one on deep variables and zero elsewhere,
   for Gauss filtrations indexed by real levels.
 * `TauCeti.FrobeniusCycle.translatesIn`, `TauCeti.FrobeniusCycle.defectConditions`,
@@ -46,9 +51,11 @@ forms are two instances.
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
-  the action on a variable, the second through `g` at even and its inverse transpose at odd
-  letters.
+* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`,
+  `TauCeti.FrobeniusCycle.commute_twistedAction_expand`,
+  `TauCeti.FrobeniusCycle.twistedAction_expand`: the action on a variable, the second
+  through `g` at even and its inverse transpose at odd letters, and commutation (as `Commute` and
+  pointwise) with variable expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.mul_sum_exponent_apply`: every variable has the mean exponent `n / k`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
@@ -56,12 +63,22 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
   Levi action preserves homogeneity for the depth weight.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
-  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
-  forms are exactly the polynomials of degree `n` in each letter.
+  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`,
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial`: the polynomials of forms are exactly the
+  polynomials of degree `n` in each letter, and their expansion by `m`.
+* `TauCeti.FrobeniusCycle.isWeightedHomogeneous_polynomialAction_blockDiagonal`,
+  `TauCeti.FrobeniusCycle.polynomialAction_blockDiagonal_formToMvPolynomial`: the action of a
+  family of matrices, one per letter, preserves the degree in each letter, and `blockLetterRep`
+  is its matrix on forms.
 * `TauCeti.FrobeniusCycle.twistedAction_formToMvPolynomial`: `letterRep n g` is the matrix of
   the twisted action on forms of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.map_twistedAction`, `TauCeti.FrobeniusCycle.map_letterRep`: changing
   the coefficients along `f : R →+* S` takes the action of the cycle to that of `T.map f`.
+* `TauCeti.FrobeniusCycle.blockLetterRep_one`, `TauCeti.FrobeniusCycle.blockLetterRep_mul`,
+  `TauCeti.FrobeniusCycle.blockLetterRep_map`,
+  `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
+  `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
+  and degree-bound properties of the general letterwise matrix action on forms.
 * `TauCeti.FrobeniusCycle.letterRep_mulVec_mem_translatesIn`: the conditions on translates by
   the Levi subgroup of `τ` are stable under that subgroup.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
@@ -83,6 +100,11 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
+* `TauCeti.FrobeniusCycle.commute_twistedAction_expand` and
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are adapted from
+  `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
+  `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -156,6 +178,31 @@ theorem totalDegree_twistedAction_le (g : GL (Fin k) W) (f : MvPolynomial (Fin k
   have := T.neZero
   rw [twistedAction_apply]
   exact totalDegree_polynomialAction_le _ f
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes with variable
+expansion `x ↦ x ^ m` for every power `m = T.q ^ j`. -/
+theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j)
+    (g : GL (Fin k) W) :
+    Commute (T.twistedAction g) (expand m) := by
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hpow : m = T.p ^ (T.e * (N * j)) := by
+    rw [hm, T.q_def, T.P_def, ← pow_mul, ← pow_mul]
+  have hfixed (s : ZMod N) (y : W) : T.ι s y ^ m = T.ι s y := by
+    rw [hm, T.ι_pow_q_pow]
+  refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
+  rw [AlgHom.mul_apply, AlgHom.mul_apply, expand_X, map_pow, T.twistedAction_X_eq_sum_C_mul,
+    map_sum, hpow, sum_pow_char_pow]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [mul_pow, ← C_pow, ← hpow, hfixed, map_mul, expand_C, expand_X]
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes pointwise with
+variable expansion `x ↦ x ^ T.q ^ j`. -/
+@[simp]
+theorem twistedAction_expand [CharP R T.p] (j : ℕ) (g : GL (Fin k) W)
+    (f : MvPolynomial (Fin k × ZMod N) R) :
+    T.twistedAction g (expand (T.q ^ j) f) = expand (T.q ^ j) (T.twistedAction g f) := by
+  simpa only [AlgHom.mul_apply] using
+    AlgHom.congr_fun (T.commute_twistedAction_expand rfl g).eq f
 
 /-! ### Forms of degree `n` in each letter -/
 
@@ -333,26 +380,122 @@ theorem formToMvPolynomial_injective :
     Function.Injective (formToMvPolynomial : (Exponent N k n → A) → _) := fun F G h ↦
   funext fun β ↦ by rw [← coeff_formToMvPolynomial F β, h, coeff_formToMvPolynomial]
 
+/-- Expanding a form's polynomial by `m` scales every exponent by `m`. -/
+theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → A) :
+    expand m (formToMvPolynomial G) = ∑ δ : Exponent N k n, monomial (m • δ.val) (G δ) := by
+  simp only [formToMvPolynomial, map_sum, expand_monomial]
+
 end Semiring
 
-/-- The twisted action sends a variable to a linear form in the variables of the same letter. -/
-private theorem isWeightedHomogeneous_twistedAction_X (g : GL (Fin k) W) (x : Fin k × ZMod N) :
-    IsWeightedHomogeneous letterDegree (T.twistedAction g (X x)) (letterDegree x) := by
-  rw [twistedAction_X]
-  exact IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ by
-    rw [smul_eq_C_mul]
-    exact (isWeightedHomogeneous_X R letterDegree (b, x.2)).C_mul _
+/-! ### Letterwise matrix action on forms -/
 
-/-- The twisted action sends a monomial to a polynomial of the same degree in each letter. -/
-private theorem isWeightedHomogeneous_twistedAction_monomial (g : GL (Fin k) W)
-    (β : Fin k × ZMod N →₀ ℕ) :
-    IsWeightedHomogeneous letterDegree (T.twistedAction g (monomial β 1))
-      (Finsupp.weight letterDegree β) := by
-  induction β using Finsupp.induction with
-  | zero => simpa using isWeightedHomogeneous_one R letterDegree
-  | single_add x m β _ _ ih =>
-    rw [monomial_single_add, map_mul, map_pow, map_add, Finsupp.weight_single]
-    exact ((T.isWeightedHomogeneous_twistedAction_X g x).pow m).mul ih
+section BlockLetterRep
+
+variable {S : Type*} [CommSemiring S]
+
+/-- The matrix on forms of degree `n` in each letter of acting by a family of `k × k` matrices
+`M : ZMod N → Matrix (Fin k) (Fin k) S`, one for each letter. Its `(α, β)` entry is the
+coefficient of `x ^ α` in the image of `x ^ β` under `polynomialAction (blockDiagonal M)`. -/
+noncomputable def blockLetterRep [NeZero N] (n : ℕ) (M : ZMod N → Matrix (Fin k) (Fin k) S) :
+    Matrix (Exponent N k n) (Exponent N k n) S :=
+  Matrix.of fun α β ↦ (polynomialAction (blockDiagonal M) (monomial β.val 1)).coeff α.val
+
+/-- The `(α, β)` entry of `blockLetterRep n M` is the coefficient of `x ^ α` in the image of
+`x ^ β`. -/
+@[simp]
+theorem blockLetterRep_apply [NeZero N] (n : ℕ) (M : ZMod N → Matrix (Fin k) (Fin k) S)
+    (α β : Exponent N k n) :
+    blockLetterRep n M α β =
+      (polynomialAction (blockDiagonal M) (monomial β.val 1)).coeff α.val :=
+  (rfl)
+
+/-- The identity family acts as the identity matrix on forms. -/
+@[simp]
+theorem blockLetterRep_one [NeZero N] (n : ℕ) :
+    blockLetterRep n (fun _ : ZMod N ↦ (1 : Matrix (Fin k) (Fin k) S)) = 1 := by
+  classical
+  ext α β
+  rw [blockLetterRep_apply, polynomialAction_blockDiagonal_one]
+  simp [coeff_monomial, Matrix.one_apply, Subtype.val_inj]
+
+/-- The action of a family of matrices, one for each letter, preserves the degree in each letter:
+it sends a polynomial of degree `m s` in the variables of each letter `s` to such a polynomial. -/
+theorem isWeightedHomogeneous_polynomialAction_blockDiagonal [NeZero N]
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) {φ : MvPolynomial (Fin k × ZMod N) S} {m : ZMod N → ℕ}
+    (hφ : IsWeightedHomogeneous letterDegree φ m) :
+    IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M) φ) m := by
+  rw [aeval_unique (polynomialAction (blockDiagonal M))]
+  refine hφ.aeval fun ⟨c, s⟩ ↦ ?_
+  -- a variable goes to a linear form in the variables of the same letter
+  rw [Function.comp_apply, polynomialAction_blockDiagonal_X]
+  exact IsWeightedHomogeneous.sum _ _ _ fun b _ ↦
+    (isWeightedHomogeneous_X S letterDegree (b, s)).C_mul _
+
+/-- `blockLetterRep n M` is the matrix of `polynomialAction (blockDiagonal M)` on forms of degree
+`n` in each letter. -/
+theorem polynomialAction_blockDiagonal_formToMvPolynomial [NeZero N]
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) (F : Exponent N k n → S) :
+    polynomialAction (blockDiagonal M) (formToMvPolynomial F) =
+      formToMvPolynomial (blockLetterRep n M *ᵥ F) := by
+  rw [eq_formToMvPolynomial_of_isWeightedHomogeneous
+    (isWeightedHomogeneous_polynomialAction_blockDiagonal M
+      (isWeightedHomogeneous_formToMvPolynomial F))]
+  congr 1
+  ext α
+  have hmono (β : Exponent N k n) : monomial β.val (F β) = F β • monomial β.val (1 : S) := by
+    simp [smul_monomial]
+  simp only [formToMvPolynomial, map_sum, hmono, map_smul, coeff_sum]
+  simp only [smul_eq_C_mul, coeff_C_mul, Matrix.mulVec, dotProduct, blockLetterRep_apply, mul_comm]
+
+/-- `blockLetterRep` turns letterwise matrix multiplication into matrix multiplication on forms. -/
+theorem blockLetterRep_mul [NeZero N] (n : ℕ) (M M' : ZMod N → Matrix (Fin k) (Fin k) S) :
+    blockLetterRep n (fun s ↦ M s * M' s) = blockLetterRep n M * blockLetterRep n M' := by
+  refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
+  simp only [← mulVec_mulVec, ← polynomialAction_blockDiagonal_formToMvPolynomial,
+    blockDiagonal_mul, polynomialAction_mul_apply]
+
+/-- Applying a ring homomorphism commutes with `blockLetterRep`. -/
+theorem blockLetterRep_map [NeZero N] {S' : Type*} [CommSemiring S'] (f : S →+* S') (n : ℕ)
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) :
+    (blockLetterRep n M).map f = blockLetterRep n (fun s ↦ (M s).map f) := by
+  ext α β
+  simp only [Matrix.map_apply, blockLetterRep_apply, ← coeff_map, map_polynomialAction,
+    map_monomial, map_one, Matrix.blockDiagonal_map M f (map_zero f)]
+
+/-- If every entry of each `M s` is a polynomial of total degree at most `D`, then every entry of
+`blockLetterRep n M` has total degree at most `N * n * D`. -/
+theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ)
+    (M : ZMod N → Matrix (Fin k) (Fin k) (MvPolynomial σ S))
+    (hM : ∀ s b c, (M s b c).totalDegree ≤ D) (α β : Exponent N k n) :
+    (blockLetterRep n M α β).totalDegree ≤ N * n * D := by
+  have haux (γ : Fin k × ZMod N →₀ ℕ) :
+      ∀ δ, ((polynomialAction (blockDiagonal M) (monomial γ 1)).coeff δ).totalDegree ≤
+        γ.sum (fun _ e ↦ e) * D := by
+    induction γ using Finsupp.induction with
+    | zero => intro δ; by_cases hδ : δ = 0 <;> simp [hδ, coeff_one]
+    | single_add x e γ _ _ ih =>
+      intro δ
+      rw [monomial_single_add, map_mul, map_pow,
+        Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
+        Finsupp.sum_single_index rfl, Nat.add_mul]
+      have hX (η : Fin k × ZMod N →₀ ℕ) :
+          ((polynomialAction (blockDiagonal M) (X x)).coeff η).totalDegree ≤ D := by
+        rcases x with ⟨xb, xs⟩
+        rw [polynomialAction_blockDiagonal_X, coeff_sum]
+        refine totalDegree_finsetSum_le fun yb _ ↦ ?_
+        rw [C_mul_X_eq_monomial, coeff_monomial]
+        split_ifs
+        · exact hM xs yb xb
+        · simp
+      exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
+  have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fintype.sum_prod_type_right]
+    simp [β.property, ZMod.card]
+  simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
+
+end BlockLetterRep
+
+/-! ### The twisted action on forms -/
 
 /-- The twisted action preserves the degree in each letter: it sends a polynomial of degree
 `m s` in the variables of each letter `s` to such a polynomial. -/
@@ -360,11 +503,9 @@ theorem isWeightedHomogeneous_twistedAction (g : GL (Fin k) W)
     {φ : MvPolynomial (Fin k × ZMod N) R} {m : ZMod N → ℕ}
     (hφ : IsWeightedHomogeneous letterDegree φ m) :
     IsWeightedHomogeneous letterDegree (T.twistedAction g φ) m := by
-  rw [φ.as_sum, map_sum]
-  refine IsWeightedHomogeneous.sum _ _ _ fun β hβ ↦ ?_
-  rw [← hφ (mem_support_iff.mp hβ), ← mul_one (φ.coeff β), ← smul_eq_mul, ← smul_monomial,
-    map_smul, smul_eq_C_mul]
-  exact (T.isWeightedHomogeneous_twistedAction_monomial g β).C_mul _
+  have := T.neZero
+  rw [twistedAction_apply]
+  exact isWeightedHomogeneous_polynomialAction_blockDiagonal _ hφ
 
 /-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
 theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
@@ -390,62 +531,38 @@ theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
   · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
     exact isWeightedHomogeneous_zero R _ _
 
-/-- The matrix of the twisted action on forms of degree `n` in each letter: its entry at
-`(α, β)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
-private noncomputable def actionMatrix (n : ℕ) (g : GL (Fin k) W) :
-    Matrix (Exponent N k n) (Exponent N k n) R :=
-  Matrix.of fun α β ↦ (T.twistedAction g (monomial β.val 1)).coeff α.val
-
-private theorem twistedAction_formToMvPolynomial_aux (g : GL (Fin k) W)
-    (F : Exponent N k n → R) :
-    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.actionMatrix n g *ᵥ F) := by
-  classical
-  have := T.neZero
-  ext α
-  have hmono : ∀ β : Exponent N k n, monomial β.val (F β) = F β • monomial β.val (1 : R) := by
-    simp [smul_monomial]
-  simp only [formToMvPolynomial, map_sum, hmono, map_smul, coeff_sum, coeff_monomial]
-  simp only [smul_eq_C_mul, coeff_C_mul]
-  by_cases hα : ∀ s, ∑ b, α (b, s) = n
-  · symm
-    rw [Finset.sum_eq_single_of_mem (⟨α, hα⟩ : Exponent N k n) (Finset.mem_univ _)
-      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h).symm, ite_eq_left rfl]
-    simp only [actionMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_comm]
-  · -- `x ^ α` occurs neither in the image (wrong degree) nor in the form
-    refine (Finset.sum_eq_zero fun β _ ↦ ?_).trans (Finset.sum_eq_zero fun γ _ ↦ ?_).symm
-    · rw [(T.isWeightedHomogeneous_twistedAction_monomial g β.val).coeff_eq_zero, mul_zero]
-      rw [weight_letterDegree, weight_letterDegree]
-      exact fun h ↦ hα fun s ↦ (congrFun h s).trans (β.property s)
-    · exact ite_eq_right_iff.mpr fun h ↦ (hα (h ▸ γ.property)).elim
-
 /-- The matrix `ρ_n(g)` of the twisted action of `g` on forms of degree `n` in each letter: its
 entry at `(α, β)` is the coefficient of `x ^ α` in `g • x ^ β` (`letterRep_apply`), and
 `ρ_n(g) *ᵥ F` is the form of `g • F` (`twistedAction_formToMvPolynomial`). As `g` acts on the
 variables of each letter `s` separately, through `g_s`, this is the Kronecker product over the
 letters of the `n`-th symmetric powers of the `g_s`; that description is not used here. -/
 noncomputable def letterRep (n : ℕ) :
-    GL (Fin k) W →* Matrix (Exponent N k n) (Exponent N k n) R where
-  toFun := T.actionMatrix n
-  map_one' := by
-    classical
-    ext α β
-    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj]
-  map_mul' g h := by
-    refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
-    rw [← mulVec_mulVec, ← T.twistedAction_formToMvPolynomial_aux g,
-      ← T.twistedAction_formToMvPolynomial_aux h, ← T.twistedAction_formToMvPolynomial_aux (g * h),
-      map_mul, AlgHom.mul_apply]
+    GL (Fin k) W →* Matrix (Exponent N k n) (Exponent N k n) R :=
+  letI := T.neZero
+  { toFun g := blockLetterRep n fun s ↦ T.letterMatrix s g
+    map_one' := by simp only [map_one, blockLetterRep_one]
+    map_mul' g h := by simp only [map_mul, blockLetterRep_mul] }
+
+/-- `blockLetterRep` of the letter matrices of `g` is `T.letterRep n g`. -/
+@[simp]
+theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
+    letI := T.neZero
+    blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
+  rfl
 
 /-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
 theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :
-    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val :=
-  (rfl)
+    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val := by
+  have := T.neZero
+  rw [← blockLetterRep_letterMatrix, blockLetterRep_apply, twistedAction_apply]
 
 /-- `letterRep n g` is the matrix of the twisted action of `g` on forms of degree `n` in each
 letter. -/
 theorem twistedAction_formToMvPolynomial (g : GL (Fin k) W) (F : Exponent N k n → R) :
-    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.letterRep n g *ᵥ F) :=
-  T.twistedAction_formToMvPolynomial_aux g F
+    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.letterRep n g *ᵥ F) := by
+  have := T.neZero
+  rw [twistedAction_apply, polynomialAction_blockDiagonal_formToMvPolynomial,
+    blockLetterRep_letterMatrix]
 
 section Map
 
@@ -467,9 +584,9 @@ entrywise. -/
 @[simp]
 theorem map_letterRep (g : GL (Fin k) W) :
     (T.map f).letterRep n g = (T.letterRep n g).map f := by
-  ext α β
-  rw [letterRep_apply, Matrix.map_apply, letterRep_apply, ← coeff_map, map_twistedAction,
-    map_monomial, map_one f]
+  have := T.neZero
+  rw [← blockLetterRep_letterMatrix, ← blockLetterRep_letterMatrix, blockLetterRep_map]
+  simp only [map_letterMatrix]
 
 end Map
 
@@ -609,15 +726,7 @@ private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
       | simp only [realDepthWeight_apply, hi, hj, ite_true, ite_false] at h; norm_num at h
   obtain ⟨hi, hj⟩ := hdeep
   apply hne
-  have hdiv := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (s := s) (i := j) (j := i) (by
-    cases hs : T.isEven s
-    · have hi' : (i : ℕ) < r := by simpa [hs] using hi
-      have hj' : r ≤ (j : ℕ) := by simpa [hs] using hj
-      exact Or.inr ⟨rfl, (twoBlockLabel_lt_iff r i j).mpr ⟨hi', hj'⟩⟩
-    · have hi' : r ≤ (i : ℕ) := by simpa [hs] using hi
-      have hj' : (j : ℕ) < r := by simpa [hs] using hj
-      exact Or.inl ⟨rfl, (twoBlockLabel_lt_iff r j i).mpr ⟨hj', hi'⟩⟩)
-  simpa [hp] using hdiv
+  simpa [hp] using T.p_dvd_letterMatrix_of_isDeep_of_not_isDeep hg hi hj
 
 /-- Over a coefficient ring where the cycle prime vanishes, a parahoric translate of a form
 supported at depth at least `d` is still supported at depth at least `d`. -/

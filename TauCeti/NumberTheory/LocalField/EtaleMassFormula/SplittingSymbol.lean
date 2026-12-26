@@ -300,34 +300,25 @@ theorem card_ramificationPartition (σ : Multiset (ℕ × ℕ)) :
       rw [Multiset.eq_of_mem_replicate ha]; omega, Multiset.card_zero]
     simp only [h, ↓reduceIte]
 
-/-- **The degree of a splitting symbol** with positive ramification indices is `k + #π + n₀`, where
-`π` is its ramification partition, `k` the sum of `π`, and `n₀` the total residue degree of the
-unramified factors. -/
-theorem sum_map_mul_eq_sum_ramificationPartition_add (σ : Multiset (ℕ × ℕ))
-    (hσ : ∀ x ∈ σ, 0 < x.2) :
+/-- **The degree of a splitting symbol** is `k + #π + n₀`, where `π` is its ramification partition,
+`k` the sum of `π`, and `n₀` the total residue degree of the unramified factors, those with
+`e = 1`. -/
+theorem sum_map_mul_eq_sum_ramificationPartition_add (σ : Multiset (ℕ × ℕ)) :
     (σ.map fun x => x.1 * x.2).sum =
       (ramificationPartition σ).sum + Multiset.card (ramificationPartition σ) +
         (σ.map fun x => if x.2 = 1 then x.1 else 0).sum := by
   rw [sum_ramificationPartition, splittingSymbolExponent_def, card_ramificationPartition,
     ← Multiset.sum_map_add, ← Multiset.sum_map_add]
-  refine congrArg _ (Multiset.map_congr rfl fun x hx => ?_)
-  obtain ⟨e, he⟩ : ∃ e, x.2 = e + 1 := ⟨x.2 - 1, by have := hσ x hx; omega⟩
-  rw [he]
-  rcases e with _ | e
-  · simp
-  · simp only [Nat.add_sub_cancel, show 2 ≤ e + 1 + 1 by omega, show e + 1 + 1 ≠ 1 by omega,
-      ↓reduceIte]
-    ring
+  refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
+  rcases x with ⟨f, _ | _ | e⟩ <;> simp [Nat.mul_succ]
 
 /-- **The ramification partition of a symbol of degree `n` has at most `n - k` parts**, where `k`
 is its sum: the sum and the number of parts add up to at most the degree. -/
 theorem sum_add_card_ramificationPartition_le (σ : Multiset (ℕ × ℕ)) :
     (ramificationPartition σ).sum + Multiset.card (ramificationPartition σ) ≤
       (σ.map fun x => x.1 * x.2).sum := by
-  rw [sum_ramificationPartition, splittingSymbolExponent_def, card_ramificationPartition,
-    ← Multiset.sum_map_add]
-  refine Multiset.sum_map_le_sum_map _ _ fun x _ ↦ ?_
-  rcases x with ⟨f, _ | _ | e⟩ <;> simp [Nat.mul_succ]
+  rw [sum_map_mul_eq_sum_ramificationPartition_add]
+  exact Nat.le_add_right _ _
 
 /-- The ramification partition is empty exactly when every factor `(f, e)` with `f ≠ 0` is
 unramified, `e ≤ 1`. -/
@@ -451,7 +442,7 @@ private theorem forall_sum_eq_residueDegreeTotal {σ : Multiset (ℕ × ℕ)}
     (∀ x ∈ σ, 0 < x.1 ∧ x.2 ∈ Finset.Icc 1 (k + 1)) ∧
       ∀ e ∈ Finset.Icc 1 (k + 1),
         (σ.map fun x => if x.2 = e then x.1 else 0).sum = residueDegreeTotal n π e := by
-  have hdeg' := sum_map_mul_eq_sum_ramificationPartition_add σ fun x hx => (hpos x hx).2
+  have hdeg' := sum_map_mul_eq_sum_ramificationPartition_add σ
   rw [hram, π.parts_sum, hdeg] at hdeg'
   refine ⟨fun x hx => ⟨(hpos x hx).1, Finset.mem_Icc.2 ⟨(hpos x hx).2, ?_⟩⟩, fun e he => ?_⟩
   · -- a ramification index `e ≥ 2` contributes the part `e - 1 ≤ k` to `π`
@@ -469,11 +460,11 @@ private theorem forall_sum_eq_residueDegreeTotal {σ : Multiset (ℕ × ℕ)}
       simp only [residueDegreeTotal, he', ↓reduceIte, Nat.add_sub_cancel]
       rw [← hram, count_ramificationPartition σ (by omega)]
 
-/-- Conversely, a symbol with positive residue degrees, ramification indices in `[1, k + 1]` and
-the residue degree totals `residueDegreeTotal n π` has ramification partition `π` and, when `π`
-has at most `n - k` parts, degree `n`. -/
+/-- Conversely, a symbol with ramification indices at most `k + 1` and the residue degree totals
+`residueDegreeTotal n π` has ramification partition `π` and degree `n`, when `π` has at most
+`n - k` parts. -/
 private theorem ramificationPartition_eq_and_sum_eq {σ : Multiset (ℕ × ℕ)}
-    (hπ : Multiset.card π.parts ≤ n - k) (hpos : ∀ x ∈ σ, 0 < x.1 ∧ x.2 ∈ Finset.Icc 1 (k + 1))
+    (hπ : Multiset.card π.parts ≤ n - k) (hle : ∀ x ∈ σ, x.2 ≤ k + 1)
     (hsum : ∀ e ∈ Finset.Icc 1 (k + 1),
       (σ.map fun x => if x.2 = e then x.1 else 0).sum = residueDegreeTotal n π e) :
     (σ.map fun x => x.1 * x.2).sum = n ∧ ramificationPartition σ = π.parts := by
@@ -495,11 +486,11 @@ private theorem ramificationPartition_eq_and_sum_eq {σ : Multiset (ℕ × ℕ)}
       rw [Multiset.count_eq_zero_of_notMem fun h => htk (Nat.Partition.le_of_mem_parts h)]
       refine Multiset.sum_eq_zero fun a ha => ?_
       obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.1 ha
-      have := (Finset.mem_Icc.1 (hpos x hx).2).2
+      have := hle x hx
       simp only [show x.2 ≠ t + 1 by omega, ↓reduceIte]
   refine ⟨?_, hram⟩
-  rw [sum_map_mul_eq_sum_ramificationPartition_add σ fun x hx => (Finset.mem_Icc.1 (hpos x hx).2).1,
-    hram, hk, hsum 1 (Finset.mem_Icc.2 ⟨le_rfl, by omega⟩)]
+  rw [sum_map_mul_eq_sum_ramificationPartition_add, hram, hk,
+    hsum 1 (Finset.mem_Icc.2 ⟨le_rfl, by omega⟩)]
   simp only [residueDegreeTotal, ↓reduceIte]
   omega
 
@@ -519,7 +510,8 @@ theorem tsum_one_div_splittingSymbolAut_ramificationPartition (n k : ℕ) (π : 
           (σ.map fun x => if x.2 = e then x.1 else 0).sum = residueDegreeTotal n π e) :=
     fun σ => ⟨fun ⟨hpos, hdeg, hram⟩ => forall_sum_eq_residueDegreeTotal hpos hdeg hram,
       fun ⟨hpos, hsum⟩ => ⟨fun x hx => ⟨(hpos x hx).1, (Finset.mem_Icc.1 (hpos x hx).2).1⟩,
-        ramificationPartition_eq_and_sum_eq hπ hpos hsum⟩⟩
+        ramificationPartition_eq_and_sum_eq hπ
+          (fun x hx => (Finset.mem_Icc.1 (hpos x hx).2).2) hsum⟩⟩
   have h := (Equiv.subtypeEquivRight key).tsum_eq fun σ => 1 / (splittingSymbolAut σ.val : ℝ≥0∞)
   rw [tsum_one_div_splittingSymbolAut_eq_one] at h
   exact h

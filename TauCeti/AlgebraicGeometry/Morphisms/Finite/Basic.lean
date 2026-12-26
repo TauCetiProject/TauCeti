@@ -31,8 +31,9 @@ This finiteness is used to compute the rank of a finite morphism over a field as
 of its global sections.
 
 A scheme finite over `Spec R` is the spectrum of a finite `R`-algebra, flat over `R` when the
-morphism is flat (`AlgebraicGeometry.Scheme.Hom.exists_iso_Spec_of_isFinite`). So is the fibre
-`X ×_Y Spec R` of a finite morphism `X ⟶ Y` over any `Spec R ⟶ Y`
+morphism is flat (`AlgebraicGeometry.Scheme.Hom.exists_iso_Spec_of_isFinite`), and the
+isomorphism can be taken in `Over (Spec R)` (`AlgebraicGeometry.exists_overIso_Spec_of_isFinite`).
+So is the fibre `X ×_Y Spec R` of a finite morphism `X ⟶ Y` over any `Spec R ⟶ Y`
 (`AlgebraicGeometry.Scheme.Hom.exists_iso_Spec_pullback_of_isFinite`), for instance over the
 identity section of a group scheme over `Spec R`.
 
@@ -100,6 +101,22 @@ theorem Scheme.Hom.exists_iso_Spec_of_isFinite {R : CommRingCat.{u}} {X : Scheme
   -- Naturality of `isoSpec` turns the goal into `Spec.map` of `Γ(Spec R, ⊤) ≅ R` and back.
   rw [Spec.map_comp, Scheme.isoSpec_hom_naturality_assoc, Scheme.isoSpec_Spec_hom]
   simp
+
+/-- **A finite scheme over `Spec R` is `Spec` of a finite `R`-algebra, over `Spec R`.** An object
+`X` of `Over (Spec R)` with finite structure morphism is isomorphic, in `Over (Spec R)`, to `Spec S`
+with `Spec.algebraMap R S`, for a finite `R`-algebra `S`, flat over `R` when `X.hom` is flat. -/
+theorem exists_overIso_Spec_of_isFinite {R : Type u} [CommRing R] (X : Over (Spec (.of R)))
+    [IsFinite X.hom] :
+    ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Over.mk (Spec.algebraMap R S) ≅ X),
+      Module.Finite R S ∧ (Flat X.hom → Module.Flat R S) := by
+  obtain ⟨S, φ, e, he, hfin, hflat⟩ := X.hom.exists_iso_Spec_of_isFinite
+  let := φ.hom.toAlgebra
+  have hS : Spec.algebraMap R S = Spec.map φ := by
+    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  refine ⟨S, inferInstance, inferInstance, Over.isoMk e.symm ?_, RingHom.finite_algebraMap.mp hfin,
+    fun h ↦ RingHom.flat_algebraMap_iff.mp (hflat h)⟩
+  rw [Iso.symm_hom, Iso.inv_comp_eq]
+  exact he.symm.trans (congrArg (e.hom ≫ ·) hS.symm)
 
 /-- **The fibre of a finite morphism over an affine point.** For a finite morphism `f : X ⟶ Y` and
 any `s : Spec R ⟶ Y`, the fibre `X ×_Y Spec R` is `Spec A` for a finite `R`-algebra `A`,

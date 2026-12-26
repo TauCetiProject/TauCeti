@@ -7,19 +7,19 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
-import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
 # Frobenius series solutions at a regular singularity
@@ -135,14 +135,14 @@ private theorem sq_div_two_le_norm {β γ : ℂ} {s : ℕ} (hs : 2 * (‖β‖ +
   have hs1 : (1 : ℝ) ≤ s := by linarith [norm_nonneg β, norm_nonneg γ]
   nlinarith [norm_nonneg β, norm_nonneg γ]
 
-/-- A term of the recursion at index `n + 1`, bounded through the bound `|aₖ| tᵏ ≤ Bₖ` on the
-earlier coefficients, when `fₛ tˢ` and `gₛ tˢ` are bounded by `M`. -/
-private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ} {t M B : ℝ} {n k : ℕ}
-    (ht : 0 ≤ t) (hM : 0 ≤ M) (hfs : ∀ n, ‖fs n‖ * t ^ n ≤ M) (hgs : ∀ n, ‖gs n‖ * t ^ n ≤ M)
-    (hkn : k ≤ n) (hak : ‖a k‖ * t ^ k ≤ B) :
+/-- A recursion term at index `n + 1` is bounded by
+`(|ρ| + 1) * (n + 1) * M * (|aₖ| * tᵏ)` when `fₛ tˢ` and `gₛ tˢ` are bounded by `M`. -/
+private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ} {t M : ℝ} {n k : ℕ}
+    (ht : 0 ≤ t) (hfs : ∀ n, ‖fs n‖ * t ^ n ≤ M) (hgs : ∀ n, ‖gs n‖ * t ^ n ≤ M)
+    (hkn : k ≤ n) :
     ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ * t ^ (n + 1) ≤
-      (‖ρ‖ + 1) * (n + 1) * M * B := by
-  have hB : 0 ≤ B := (by positivity : 0 ≤ ‖a k‖ * t ^ k).trans hak
+      (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) := by
+  have hM : 0 ≤ M := (by positivity : 0 ≤ ‖fs 0‖ * t ^ 0).trans (hfs 0)
   have hρk : ‖ρ + k‖ + 1 ≤ (‖ρ‖ + 1) * (n + 1) := by
     have : (k : ℝ) ≤ n := by exact_mod_cast hkn
     have := norm_add_le ρ (k : ℂ)
@@ -156,34 +156,12 @@ private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ
         exact (norm_add_le _ _).trans_eq (by rw [norm_mul])
     _ = (‖ρ + k‖ * (‖fs (n + 1 - k)‖ * t ^ (n + 1 - k)) +
           ‖gs (n + 1 - k)‖ * t ^ (n + 1 - k)) * (‖a k‖ * t ^ k) := by ring
-    _ ≤ (‖ρ + k‖ * M + M) * B :=
-        mul_le_mul (add_le_add (mul_le_mul_of_nonneg_left (hfs _) (norm_nonneg _)) (hgs _))
-          hak (by positivity) (add_nonneg (mul_nonneg (norm_nonneg _) hM) hM)
-    _ ≤ (‖ρ‖ + 1) * (n + 1) * M * B := by
+    _ ≤ (‖ρ + k‖ * M + M) * (‖a k‖ * t ^ k) :=
+        mul_le_mul_of_nonneg_right
+          (add_le_add (mul_le_mul_of_nonneg_left (hfs _) (norm_nonneg _)) (hgs _)) (by positivity)
+    _ ≤ (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) := by
         gcongr
         nlinarith
-
-/-- The arithmetic of the majorant step: when `2 K M ≤ m` and `2 Mₑ ≤ B`, the bound that the
-recursion gives at index `n + 1` is at most `(n + 1)² B C(n + 1 + m, m)`, by the hockey-stick
-identity. -/
-private theorem two_mul_sum_choose_add_le {K M Me B : ℝ} {m n : ℕ} (hB : 0 ≤ B)
-    (hm : 2 * (K * M) ≤ m) (hMe : 2 * Me ≤ B) :
-    2 * (∑ k ∈ range (n + 1), K * (n + 1) * M * (B * ((k + m).choose m : ℝ)) + Me) ≤
-      (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by
-  have hbinom : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
-      (n + 1) * ((n + 1 + m).choose m : ℝ) := mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
-  have hsum0 : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by positivity
-  calc 2 * (∑ k ∈ range (n + 1), K * (n + 1) * M * (B * ((k + m).choose m : ℝ)) + Me)
-      = (n + 1) * B * (2 * (K * M) * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + 2 * Me := by
-        rw [← mul_sum, ← mul_sum]
-        ring
-    _ ≤ (n + 1) * B * (m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + (n + 1) * B := by
-        refine add_le_add (mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_right hm hsum0) (by positivity)) ?_
-        nlinarith
-    _ = (n + 1) * B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
-    _ ≤ (n + 1) * B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
-    _ = (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by ring
 
 /-- The majorant bound. Suppose that from an index `s₀ ≥ 1` on, `qₛ aₛ + ∑_{k < s} ((ρ + k)
 f_{s-k} + g_{s-k}) aₖ + eₛ = 0` with `|qₛ| ≥ s² / 2`, and that `fₛ tˢ` and `gₛ tˢ` are bounded by
@@ -198,45 +176,47 @@ private theorem norm_mul_pow_le_mul_choose {ρ : ℂ} {q fs gs es a : ℕ → �
       q s * a s + ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0)
     (n : ℕ) :
     ‖a n‖ * t ^ n ≤ B * (n + m).choose m := by
-  have hM : 0 ≤ M := (by positivity : 0 ≤ ‖fs 0‖ * t ^ 0).trans (hfs 0)
-  have hB0 : 0 ≤ B := by linarith [(by positivity : 0 ≤ ‖es 0‖ * t ^ 0).trans (hes 0)]
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rcases lt_or_ge n s₀ with hn | hn
-    · exact (hB n hn).trans
-        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
-    obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-    have hstep : ‖q (n + 1)‖ * ‖a (n + 1)‖ ≤ ∑ k ∈ range (n + 1),
-        ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ + ‖es (n + 1)‖ := by
-      rw [← norm_mul, show q (n + 1) * a (n + 1) = -(∑ k ∈ range (n + 1),
-        ((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k + es (n + 1)) by
-          linear_combination ha (n + 1) hn, norm_neg]
-      exact (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
-    -- bound `(n + 1)² |a_{n+1}| t^{n+1} / 2` through the recursion and the hockey-stick identity
-    have hkey : (n + 1) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1))) ≤
-        (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by
-      calc (n + 1 : ℝ) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1)))
-          = 2 * (((n + 1 : ℕ) : ℝ) ^ 2 / 2 * ‖a (n + 1)‖) * t ^ (n + 1) := by
-            push_cast
-            ring
-        _ ≤ 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ +
-              ‖es (n + 1)‖) * t ^ (n + 1) := by
-            gcongr
-            exact (mul_le_mul_of_nonneg_right (hq (n + 1) hn) (norm_nonneg _)).trans hstep
-        _ = 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ *
-              t ^ (n + 1) + ‖es (n + 1)‖ * t ^ (n + 1)) := by
-            rw [← sum_mul]
-            ring
-        _ ≤ 2 * (∑ k ∈ range (n + 1), (‖ρ‖ + 1) * (n + 1) * M * (B * ((k + m).choose m : ℝ)) +
-              Me) := by
-            gcongr 2 * (?_ + ?_)
-            · exact sum_le_sum fun k hk ↦ norm_recursion_term_mul_pow_le ht hM hfs hgs
-                (mem_range_succ_iff.1 hk) (ih k (mem_range.1 hk))
-            · exact hes (n + 1)
-        _ ≤ (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) :=
-            two_mul_sum_choose_add_le hB0 hm hMe
-    simpa [add_right_comm n 1 m] using
-      le_of_mul_le_mul_left (le_of_mul_le_mul_left hkey (by positivity)) (by positivity)
+  have hMe0 : 0 ≤ Me := (by positivity : 0 ≤ ‖es 0‖ * t ^ 0).trans (hes 0)
+  have hB0 : 0 ≤ B := by linarith [hMe0, hMe]
+  apply le_mul_choose_of_natCast_mul_le_sum_range (a := fun n ↦ ‖a n‖ * t ^ n)
+    (D := 2 * ((‖ρ‖ + 1) * M)) (fun _ ↦ by positivity) hs₀ hm hB
+  intro n hn
+  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have hstep : ‖q (n + 1)‖ * ‖a (n + 1)‖ ≤ ∑ k ∈ range (n + 1),
+      ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ + ‖es (n + 1)‖ := by
+    rw [← norm_mul, show q (n + 1) * a (n + 1) = -(∑ k ∈ range (n + 1),
+      ((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k + es (n + 1)) by
+        linear_combination ha (n + 1) hn, norm_neg]
+    exact (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
+  have hkey : (n + 1) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1))) ≤
+      (n + 1) * (2 * ((‖ρ‖ + 1) * M) *
+        ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k + B) := by
+    calc (n + 1 : ℝ) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1)))
+        = 2 * (((n + 1 : ℕ) : ℝ) ^ 2 / 2 * ‖a (n + 1)‖) * t ^ (n + 1) := by
+          push_cast
+          ring
+      _ ≤ 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ +
+            ‖es (n + 1)‖) * t ^ (n + 1) := by
+          gcongr
+          exact (mul_le_mul_of_nonneg_right (hq (n + 1) hn) (norm_nonneg _)).trans hstep
+      _ = 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ *
+            t ^ (n + 1) + ‖es (n + 1)‖ * t ^ (n + 1)) := by
+          rw [← sum_mul]
+          ring
+      _ ≤ 2 * (∑ k ∈ range (n + 1), (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) + Me) := by
+          gcongr 2 * (?_ + ?_)
+          · exact sum_le_sum fun k hk ↦ norm_recursion_term_mul_pow_le ht hfs hgs
+              (mem_range_succ_iff.1 hk)
+          · exact hes (n + 1)
+      _ = (n + 1) * (2 * ((‖ρ‖ + 1) * M) * ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k) +
+          2 * Me := by rw [← mul_sum]; ring
+      _ ≤ (n + 1) * (2 * ((‖ρ‖ + 1) * M) * ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k) +
+          (n + 1) * B := by
+          have hBmul : B ≤ (n + 1 : ℝ) * B := by nlinarith [hB0, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+          exact add_le_add le_rfl (hMe.trans hBmul)
+      _ = _ := by ring
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    le_of_mul_le_mul_left hkey (by positivity)
 
 /-- **Convergence of the Frobenius series.** Let `Q(α) = α (α - 1) + f₀ α + g₀` be the indicial
 polynomial, and let the coefficients `aₛ` satisfy, from some index `s₀` on, the recursion
@@ -252,13 +232,8 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
     (ha : ∀ s : ℕ, s₀ ≤ s → ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s +
       ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0) :
     r ≤ (ofScalars ℂ a).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
-  rcases eq_or_ne R 0 with rfl | hR0
-  · simp
-  obtain ⟨t, hRt_coe, htr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
-  have hRt : (R : ℝ) < t := ENNReal.coe_lt_coe.mp hRt_coe
-  have hR : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
-  have ht : (0 : ℝ) < t := hR.trans hRt
+  apply (ofScalars ℂ a).le_radius_of_forall_mul_choose_bound
+  intro t htr
   obtain ⟨Mf, -, hMf⟩ := (ofScalars ℂ fs).norm_mul_pow_le_of_lt_radius (htr.trans_le hfs)
   obtain ⟨Mg, -, hMg⟩ := (ofScalars ℂ gs).norm_mul_pow_le_of_lt_radius (htr.trans_le hgs)
   obtain ⟨Me, -, hMe⟩ := (ofScalars ℂ es).norm_mul_pow_le_of_lt_radius (htr.trans_le hes)
@@ -281,23 +256,14 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
       (mem_range.2 hk)
     linarith
   have hbound := norm_mul_pow_le_mul_choose (a := a) (q := fun s ↦
-      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.val_nonneg
+      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.coe_nonneg
     (le_max_of_le_right (le_max_right _ _)) hq
     (fun n ↦ (hMf n).trans (le_max_left _ _)) (fun n ↦ (hMg n).trans (le_max_right _ _)) hMe hm
     (by simp only [B]; linarith [sum_nonneg fun k (_ : k ∈ range s₂) ↦
       (by positivity : 0 ≤ ‖a k‖ * (t : ℝ) ^ k)]) hB
     (fun s hs ↦ ha s ((le_max_left _ _).trans hs))
-  -- compare with `B ∑ C(n + m, m) qⁿ` for `q = R / t < 1`
-  set q : ℝ := R / t
-  have hq1 : ‖q‖ < 1 := by
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact (div_lt_one ht).mpr hRt
-  apply FormalMultilinearSeries.le_radius_of_summable_norm
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
-    ((summable_choose_mul_geometric_of_norm_lt_one m hq1).mul_left B)
-  rw [ofScalars_norm, show (R : ℝ) = t * q from (mul_div_cancel₀ _ ht.ne').symm, mul_pow,
-    ← mul_assoc, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hbound n) (by positivity)
+  refine ⟨B, m, ?_⟩
+  simpa only [ofScalars_norm] using hbound
 
 /-! ### The Frobenius series solves the equation -/
 
@@ -527,8 +493,7 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have eq2 := deriv_deriv_cpow_mul_add_eq_zero hT hζs hζ hζf hζg hF hG
     (hasSum_log_forcing (c := c) (N := N) (hasSum_log_coeff (α := α₁) hS hζ hζf hF)) hb
   have hL1 := Complex.deriv_mul_log (h1.differentiableAt hUn) hζs
-  have hL2 := Complex.deriv_deriv_mul_log (eventually_of_mem hUn fun y hy ↦
-    h1.differentiableAt (hU.mem_nhds hy)) ((h1.deriv hU).differentiableAt hUn) hζs
+  have hL2 := Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs
   have hW₁ : deriv W₁ ζ = α₁ * ζ ^ (α₁ - 1) * S ζ + ζ ^ α₁ * deriv S ζ :=
     (hasDerivAt_cpow_mul hS hζs hζ).deriv
   -- `w = W₂ + c L`, so its derivatives split

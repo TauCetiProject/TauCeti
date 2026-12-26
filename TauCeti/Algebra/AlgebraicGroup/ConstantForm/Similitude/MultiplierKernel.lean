@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.QuotientKernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.Group.Subgroup.Prod
@@ -120,20 +119,26 @@ theorem multiplierKernelHopfIdeal_def :
       CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C) :=
   (rfl)
 
+/-- `multiplierKernelHopfIdeal` is the instance of `quotientMultiplierKernelHopfIdeal` for the
+defining Hopf ideal of `GSim(C)`. -/
+theorem multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal :
+    multiplierKernelHopfIdeal R n C =
+      quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C) := by
+  rw [multiplierKernelHopfIdeal_def, quotientMultiplierKernelHopfIdeal_def,
+    multiplierCoordinateMap_def, coordinateMap_def]
+
 /-- A point of `GSim(C)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
 @[simp]
-theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [CommRing A]
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C)
         (multiplierKernelHopfIdeal R n C) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n C (A := A) f ∈ (multiplierPoints R n C A).ker := by
-  rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
-    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv, mem_ker_multiplierPoints_iff]
-  simp only [Units.ext_iff, Units.val_one]
-  rw [pointsMulEquiv_snd]
-  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+  rw [multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal,
+    mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff, pointsMulEquiv_coe,
+    mem_ker_multiplierPoints_iff]
 
 /-! ### The functor of points of the kernel -/
 

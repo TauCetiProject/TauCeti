@@ -29,11 +29,15 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
 
 * `TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis`: the trace vanishes on a module with no
   finite basis.
+* `TauCeti.LinearMap.exists_basis_of_trace_ne_zero`: a module carrying an endomorphism of
+  nonzero trace has a finite basis.
 * `TauCeti.LinearMap.trace_eq_zero_of_not_finite`: the trace vanishes on a module that is not
   finite.
 * `LinearMap.trace_eq_zero_of_subsingleton`: the trace vanishes on a subsingleton module.
 * `LinearMap.trace_id_eq_finrank`: the trace of the identity of a free module over a commutative
   semiring is its `finrank`, including in infinite rank.
+* `LinearMap.trace_linearEquiv_conj`: the trace is invariant under conjugation by a linear
+  equivalence, over a commutative semiring.
 * `LinearMap.trace_list_prod_rotate`, `LinearMap.trace_list_prod_of_isRotated`:
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
@@ -64,6 +68,13 @@ theorem trace_eq_zero_of_not_exists_basis (h : ¬∃ s : Finset M, Nonempty (Mod
     _root_.LinearMap.trace R M = 0 :=
   dite_eq_right fun hb ↦ (h hb).elim
 
+/-- A module carrying an endomorphism of nonzero trace has a finite basis. In particular it is
+free and finite. -/
+theorem exists_basis_of_trace_ne_zero {f : M →ₗ[R] M} (h : _root_.LinearMap.trace R M f ≠ 0) :
+    ∃ s : Finset M, Nonempty (Module.Basis s R M) := by
+  by_contra H
+  exact h (by rw [trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply])
+
 /-- The trace vanishes on a module that is not finite. -/
 theorem trace_eq_zero_of_not_finite (h : ¬Module.Finite R M) : _root_.LinearMap.trace R M = 0 :=
   trace_eq_zero_of_not_exists_basis fun ⟨_, ⟨b⟩⟩ ↦ h (.of_basis b)
@@ -93,6 +104,24 @@ theorem trace_id_eq_finrank [Module.Free R M] :
     rw [trace_eq_matrix_trace R b, toMatrix_id, Matrix.trace_one, Module.finrank_eq_card_basis b]
   · simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
       finrank_eq_zero_of_not_exists_basis_finset hb]
+
+/-- The trace is invariant under conjugation by a linear equivalence. This extends Mathlib's
+`LinearMap.trace_conj'` to commutative semirings. -/
+@[simp]
+theorem trace_linearEquiv_conj {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
+    (f : M →ₗ[R] M) : _root_.LinearMap.trace R N (e.conj f) = _root_.LinearMap.trace R M f := by
+  classical
+  nontriviality R
+  by_cases hb : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  · obtain ⟨_, ⟨b⟩⟩ := hb
+    rw [trace_eq_matrix_trace R (b.map e), trace_eq_matrix_trace R b]
+    congr 1
+    ext i j
+    simp [toMatrix_apply, LinearEquiv.conj_apply_apply]
+  · have hN : ¬∃ s : Finset N, Nonempty (Module.Basis s R N) := fun ⟨_, ⟨b⟩⟩ ↦
+      hb ⟨_, ⟨(b.map e.symm).reindexFinsetRange⟩⟩
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
+      TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hN]
 
 /-- **Cyclic invariance of the trace of a product.** Rotating the list of factors of a product of
 endomorphisms does not change its trace. -/

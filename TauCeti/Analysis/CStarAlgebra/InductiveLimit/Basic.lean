@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.CStarAlgebra.Hom
+public import TauCeti.Analysis.Normed.Ring.DirectLimit
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.Normed.Operator.Completion
@@ -171,79 +172,54 @@ theorem of_eq_of_iff {i j : ι} {a : A i} {b : A j} :
   Quotient.eq
 
 /-- The C⋆-seminorm of the algebraic direct limit: the norm of `z` is the infimum of `‖a‖` over
-the representatives `a ∈ A i` of `z`. -/
+the representatives `a ∈ A i` of `z`. It is the infimum seminorm `DirectLimit.ringSeminorm`, since
+⋆-homomorphisms between C⋆-algebras do not increase the norm. -/
 instance : Norm (CStarSeminormedDirectLimit A f) where
-  norm z := ⨅ p : {p : Σ i, A i // of A f p.1 p.2 = z}, ‖p.val.2‖
+  norm z := DirectLimit.ringSeminorm
+    (fun i j h a => NonUnitalStarAlgHom.norm_apply_le (f i j h) a) (starAlgEquiv A f z)
 
-private instance (z : CStarSeminormedDirectLimit A f) :
-    Nonempty {p : Σ i, A i // of A f p.1 p.2 = z} := by
-  obtain ⟨i, a, h⟩ := exists_of z
-  exact ⟨⟨⟨i, a⟩, h⟩⟩
-
-private theorem bddBelow_norm (z : CStarSeminormedDirectLimit A f) :
-    BddBelow (Set.range fun p : {p : Σ i, A i // of A f p.1 p.2 = z} => ‖p.val.2‖) :=
-  ⟨0, Set.forall_mem_range.2 fun _ => norm_nonneg _⟩
+/-- The norm is the infimum seminorm of the algebraic direct limit, by definition. -/
+private theorem norm_def (z : CStarSeminormedDirectLimit A f) :
+    ‖z‖ = DirectLimit.ringSeminorm
+      (fun i j h a => NonUnitalStarAlgHom.norm_apply_le (f i j h) a) (starAlgEquiv A f z) :=
+  rfl
 
 /-- The norm of an element is at most the norm of each of its representatives. -/
 theorem norm_le_of_of_eq {z : CStarSeminormedDirectLimit A f} {i : ι} {a : A i}
-    (h : of A f i a = z) : ‖z‖ ≤ ‖a‖ :=
-  ciInf_le (bddBelow_norm z) ⟨⟨i, a⟩, h⟩
+    (h : of A f i a = z) : ‖z‖ ≤ ‖a‖ := by
+  rw [← h, norm_def, ← starAlgEquiv_symm_mk, StarAlgEquiv.apply_symm_apply]
+  exact DirectLimit.ringSeminorm_mk_le _ i a
 
 /-- A lower bound for the norms of all representatives of an element bounds its norm. -/
 theorem le_norm_of_forall {z : CStarSeminormedDirectLimit A f} {c : ℝ}
-    (h : ∀ i (a : A i), of A f i a = z → c ≤ ‖a‖) : c ≤ ‖z‖ :=
-  le_ciInf fun p => h _ _ p.property
+    (h : ∀ i (a : A i), of A f i a = z → c ≤ ‖a‖) : c ≤ ‖z‖ := by
+  rw [norm_def]
+  exact DirectLimit.le_ringSeminorm _ fun i a ha =>
+    h i a (by rw [← starAlgEquiv_symm_mk, ha, StarAlgEquiv.symm_apply_apply])
 
-private theorem norm_nonneg_aux (z : CStarSeminormedDirectLimit A f) : 0 ≤ ‖z‖ :=
-  le_norm_of_forall fun _ _ _ => norm_nonneg _
-
-/-- Two representatives can be moved to a common stage without increasing their norms. -/
-private theorem exists_common {i j : ι} (a : A i) (b : A j) :
-    ∃ k, ∃ a' b' : A k, of A f k a' = of A f i a ∧ of A f k b' = of A f j b ∧
-      ‖a'‖ ≤ ‖a‖ ∧ ‖b'‖ ≤ ‖b‖ := by
-  obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
-  exact ⟨k, f i k hik a, f j k hjk b, of_f hik a, of_f hjk b,
-    NonUnitalStarAlgHom.norm_apply_le _ _, NonUnitalStarAlgHom.norm_apply_le _ _⟩
-
-private theorem norm_add_le_aux (z w : CStarSeminormedDirectLimit A f) : ‖z + w‖ ≤ ‖z‖ + ‖w‖ :=
-  le_ciInf_add_ciInf fun ⟨⟨i, a⟩, ha⟩ ⟨⟨j, b⟩, hb⟩ => by
-    obtain ⟨k, a', b', ha', hb', hna, hnb⟩ := exists_common (f := f) a b
-    calc ‖z + w‖ ≤ ‖a' + b'‖ := norm_le_of_of_eq (by rw [map_add, ha', hb', ha, hb])
-      _ ≤ ‖a'‖ + ‖b'‖ := norm_add_le _ _
-      _ ≤ ‖a‖ + ‖b‖ := add_le_add hna hnb
-
-private theorem norm_neg_le_aux (z : CStarSeminormedDirectLimit A f) : ‖-z‖ ≤ ‖z‖ :=
-  le_norm_of_forall fun _ a ha => (norm_le_of_of_eq (by rw [map_neg, ha])).trans_eq (norm_neg a)
+/-- The norm of the image of `a ∈ A i` is the infimum of the norms of its images in the later
+stages. -/
+theorem norm_of (i : ι) (a : A i) : ‖of A f i a‖ = ⨅ j : {j // i ≤ j}, ‖f i j j.property a‖ := by
+  rw [norm_def, ← starAlgEquiv_symm_mk, StarAlgEquiv.apply_symm_apply, DirectLimit.ringSeminorm_mk]
 
 instance : SeminormedAddCommGroup (CStarSeminormedDirectLimit A f) where
   __ := AddGroupSeminorm.toSeminormedAddCommGroup
     { toFun z := ‖z‖
-      map_zero' := by
-        obtain ⟨i⟩ := ‹Nonempty ι›
-        exact le_antisymm ((norm_le_of_of_eq (map_zero (of A f i))).trans_eq norm_zero)
-          (norm_nonneg_aux 0)
-      add_le' := by exact norm_add_le_aux
-      neg' z := by exact le_antisymm (norm_neg_le_aux z) (by simpa using norm_neg_le_aux (-z)) }
+      map_zero' := by simp only [norm_def, map_zero]
+      add_le' z w := by simpa only [norm_def, map_add] using map_add_le_add _ _ _
+      neg' z := by simp only [norm_def, map_neg, map_neg_eq_map] }
   toNorm := inferInstance
 
 instance : NormedSpace ℂ (CStarSeminormedDirectLimit A f) where
   norm_smul_le c z := by
-    refine (le_ciInf fun ⟨⟨i, a⟩, ha⟩ => ?_).trans_eq
-      (Real.mul_iInf_of_nonneg (norm_nonneg c) _).symm
-    exact (norm_le_of_of_eq (by rw [map_smul, ha])).trans_eq (norm_smul c a)
+    obtain ⟨i, a, rfl⟩ := exists_of z
+    rw [← map_smul, norm_of, norm_of, Real.mul_iInf_of_nonneg (norm_nonneg c)]
+    simp only [map_smul, norm_smul, le_refl]
 
 instance : NonUnitalSeminormedRing (CStarSeminormedDirectLimit A f) where
   __ : SeminormedAddCommGroup (CStarSeminormedDirectLimit A f) := inferInstance
   __ : NonUnitalRing (CStarSeminormedDirectLimit A f) := inferInstance
-  norm_mul_le z w := by
-    refine (le_ciInf fun ⟨⟨i, a⟩, ha⟩ => ?_).trans_eq
-      (Real.iInf_mul_of_nonneg (norm_nonneg w) _).symm
-    refine (le_ciInf fun ⟨⟨j, b⟩, hb⟩ => ?_).trans_eq
-      (Real.mul_iInf_of_nonneg (norm_nonneg a) _).symm
-    obtain ⟨k, a', b', ha', hb', hna, hnb⟩ := exists_common (f := f) a b
-    calc ‖z * w‖ ≤ ‖a' * b'‖ := norm_le_of_of_eq (by rw [map_mul, ha', hb', ha, hb])
-      _ ≤ ‖a'‖ * ‖b'‖ := norm_mul_le _ _
-      _ ≤ ‖a‖ * ‖b‖ := mul_le_mul hna hnb (norm_nonneg _) (norm_nonneg _)
+  norm_mul_le z w := by simpa only [norm_def, map_mul] using map_mul_le_mul _ _ _
 
 instance : NormedStarGroup (CStarSeminormedDirectLimit A f) where
   norm_star_le z :=
@@ -263,19 +239,6 @@ theorem norm_mul_self_le (z : CStarSeminormedDirectLimit A f) : ‖z‖ * ‖z�
   rw [hk, map_mul, map_star, CStarRing.norm_star_mul_self] at hnorm
   have hle := norm_le_of_of_eq (of_f (f := f) hik a)
   exact (mul_self_le_mul_self (norm_nonneg _) hle).trans hnorm
-
-/-- The norm of the image of `a ∈ A i` is the infimum of the norms of its images in the later
-stages. -/
-theorem norm_of (i : ι) (a : A i) : ‖of A f i a‖ = ⨅ j : {j // i ≤ j}, ‖f i j j.property a‖ := by
-  have : Nonempty {j // i ≤ j} := ⟨⟨i, le_rfl⟩⟩
-  have hbdd : BddBelow (Set.range fun j : {j // i ≤ j} => ‖f i j j.property a‖) :=
-    ⟨0, Set.forall_mem_range.2 fun _ => norm_nonneg _⟩
-  refine le_antisymm (le_ciInf fun j => norm_le_of_of_eq (of_f j.property a)) ?_
-  refine le_norm_of_forall fun j b hb => ?_
-  obtain ⟨k, hjk, hik, hk⟩ := of_eq_of_iff.1 hb
-  calc ⨅ j : {j // i ≤ j}, ‖f i j j.property a‖ ≤ ‖f i k hik a‖ := ciInf_le hbdd ⟨k, hik⟩
-    _ = ‖f j k hjk b‖ := by rw [hk]
-    _ ≤ ‖b‖ := NonUnitalStarAlgHom.norm_apply_le _ _
 
 end CStarSeminormedDirectLimit
 
@@ -536,10 +499,12 @@ private def liftCLMAux : CStarSeminormedDirectLimit A f →L[ℂ] E :=
   (liftLinearMap g hg).mkContinuous C fun z => by
     obtain ⟨i₀⟩ := ‹Nonempty ι›
     have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC i₀)
-    refine (le_ciInf fun p => ?_).trans_eq (Real.mul_iInf_of_nonneg hC0 _).symm
-    obtain ⟨⟨i, a⟩, rfl⟩ := p
-    rw [liftLinearMap_of]
-    exact (g i).le_of_opNorm_le (hC i) a
+    obtain ⟨i, a, rfl⟩ := CStarSeminormedDirectLimit.exists_of z
+    have : Nonempty {j // i ≤ j} := ⟨⟨i, le_rfl⟩⟩
+    rw [liftLinearMap_of, CStarSeminormedDirectLimit.norm_of, Real.mul_iInf_of_nonneg hC0]
+    refine le_ciInf fun j => ?_
+    rw [← hg i j j.property a]
+    exact (g j).le_of_opNorm_le (hC j) _
 
 @[simp]
 private theorem liftCLMAux_of (i : ι) (a : A i) :
