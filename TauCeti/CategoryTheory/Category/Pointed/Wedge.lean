@@ -94,9 +94,10 @@ lemma exists_wedgeSummand_map_eq {l : L} {c d : C} (f : c ⟶ d) {a : X.obj c}
     ∃ y, ((wedgeSummandι ℓ hℓ l).app c).toFun y = a ∧
       ((wedgeSummand ℓ hℓ l).map f).toFun y = z := by
   have hz' : z.val ≠ (X.obj d).point := fun h ↦ hz (Subtype.ext h)
-  replace h : (X.map f).toFun a = z.val := h
+  rw [wedgeSummandι_app_toFun] at h
   have ha : ℓ c a = l := (hℓ f a (h ▸ hz')).symm.trans (h ▸ z.property.resolve_left hz')
-  exact ⟨⟨a, .inr ha⟩, rfl, Subtype.ext h⟩
+  exact ⟨⟨a, .inr ha⟩, wedgeSummandι_app_toFun .., Subtype.ext <|
+    (wedgeSummand_map_toFun_val ..).trans h⟩
 
 instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) :=
   have (c : C) := ConcreteCategory.mono_of_injective

@@ -88,6 +88,11 @@ theorem X_ne_one (i : ι) : X i ≠ 1 :=
 theorem X_injective : Function.Injective (X : ι → CoordinateAxesMonoid ι) :=
   fun _ _ h ↦ (powSucc.inj h).1
 
+/-- Two coordinates are equal exactly when they belong to the same axis. -/
+@[simp]
+theorem X_inj {i j : ι} : X i = X j ↔ i = j :=
+  X_injective.eq_iff
+
 variable [DecidableEq ι]
 
 /-- The multiplication on normal forms; use the notation `*` instead. -/
@@ -142,6 +147,7 @@ theorem ind {motive : CoordinateAxesMonoid ι → Prop} (zero : motive 0) (one :
     exact X_pow_succ i n
 
 /-- Positive powers of coordinates are equal only if the coordinates and the exponents are. -/
+@[simp]
 theorem X_pow_succ_eq_X_pow_succ_iff {i j : ι} {m n : ℕ} :
     X i ^ (m + 1) = X j ^ (n + 1) ↔ i = j ∧ m = n := by
   rw [X_pow_succ, X_pow_succ, powSucc.injEq]
@@ -153,6 +159,7 @@ theorem X_pow_succ_ne_one (i : ι) (n : ℕ) : X i ^ (n + 1) ≠ 1 := by
   exact nofun
 
 /-- The product of two different coordinates is zero. -/
+@[simp]
 theorem X_mul_X_of_ne {i j : ι} (h : i ≠ j) : X i * X j = 0 := by
   rw [X, X, powSucc_mul_powSucc, ite_eq_right h]
 
@@ -249,11 +256,6 @@ theorem word_X_pow (i : ι) (n : ℕ) : word (X i ^ n) = n • FreeAddMonoid.of 
 theorem word_X (i : ι) : word (X i) = FreeAddMonoid.of i := by
   rw [← one_nsmul (FreeAddMonoid.of i), ← word_X_pow, pow_one]
 
-/-- The word of `xᵢⁿ` as a list. -/
-theorem toList_word_X_pow (i : ι) (n : ℕ) :
-    (word (X i ^ n)).toList = List.replicate n i := by
-  simp
-
 /-- The only nonzero element with the empty word is `1`. -/
 theorem word_eq_zero_iff {a : CoordinateAxesMonoid ι} (ha : a ≠ 0) : word a = 0 ↔ a = 1 := by
   cases a with
@@ -261,8 +263,7 @@ theorem word_eq_zero_iff {a : CoordinateAxesMonoid ι} (ha : a ≠ 0) : word a =
   | one => simp
   | X_pow_succ i n =>
     have h : word (X i ^ (n + 1)) ≠ 0 := fun h ↦ by
-      simpa only [toList_word_X_pow, FreeAddMonoid.toList_zero, List.replicate_eq_nil_iff,
-        Nat.succ_ne_zero] using congrArg FreeAddMonoid.toList h
+      simpa using congrArg FreeAddMonoid.toList h
     refine iff_of_false h fun h' ↦ h ?_
     rw [h', PointedMonoidWeight.map_one]
 
