@@ -230,6 +230,20 @@ private theorem poissonBracket_eq_of_eventuallyEq (hσ : σ.IsNondegenerate) {f 
   rwa [poissonBracket_sub_right (hf.mdifferentiableAt (by simp))
     (hf'.mdifferentiableAt (by simp)), sub_eq_zero] at h0
 
+/-- The Poisson bracket of smooth functions at `x ∈ μ⁻¹(O)` depends only on their values at the
+points of `μ⁻¹(O)` near `x`: if `f₁ = f₁'` and `f₂ = f₂'` there, and `f₁` and `f₂'` are invariant,
+then `{f₁, f₂} x = {f₁', f₂'} x`. -/
+private theorem poissonBracket_congr_of_eventuallyEq (hσ : σ.IsNondegenerate)
+    {f₁ f₁' f₂ f₂' : M → ℝ} (hf₁ : ContMDiff I' 𝓘(ℝ) ∞ f₁) (hf₁' : ContMDiff I' 𝓘(ℝ) ∞ f₁')
+    (hf₂ : ContMDiff I' 𝓘(ℝ) ∞ f₂) (hf₂' : ContMDiff I' 𝓘(ℝ) ∞ f₂')
+    (hf₁G : ∀ (a : G) x, f₁ (a • x) = f₁ x) (hf₂'G : ∀ (a : G) x, f₂' (a • x) = f₂' x)
+    (x : h.orbitPreimageSubMulAction c)
+    (h₁ : ∀ᶠ y : h.orbitPreimageSubMulAction c in 𝓝 x, f₁ y = f₁' y)
+    (h₂ : ∀ᶠ y : h.orbitPreimageSubMulAction c in 𝓝 x, f₂ y = f₂' y) :
+    σ.poissonBracket f₁ f₂ x = σ.poissonBracket f₁' f₂' x := by
+  rw [h.poissonBracket_eq_of_eventuallyEq hσ hf₂ hf₂' hf₁ hf₁G x h₂, ← neg_poissonBracket,
+    h.poissonBracket_eq_of_eventuallyEq hσ hf₁ hf₁' hf₂' hf₂'G x h₁, neg_poissonBracket]
+
 /-- At an orbit `q`, the reduced bracket is the bracket of any smooth invariant lifts at the chosen
 representative of `q`. -/
 private theorem reducedPoissonBracket_eq_poissonBracket_out (hσ : σ.IsNondegenerate)
@@ -245,11 +259,9 @@ private theorem reducedPoissonBracket_eq_poissonBracket_out (hσ : σ.IsNondegen
   obtain ⟨hg₁, hg₁G, hG₁⟩ := hF.1.choose_spec
   obtain ⟨hg₂, -, hG₂⟩ := hF.2.choose_spec
   -- The chosen lifts agree with `f₁` and `f₂` on `μ⁻¹(O)`.
-  rw [reducedPoissonBracket, dite_eq_left hF,
-    h.poissonBracket_eq_of_eventuallyEq hσ hg₂ hf₂ hg₁ hg₁G q.out
-      (.of_forall fun y ↦ (hG₂ y).symm.trans (hF₂ y)), ← neg_poissonBracket,
-    h.poissonBracket_eq_of_eventuallyEq hσ hg₁ hf₁ hf₂ hf₂G q.out
-      (.of_forall fun y ↦ (hG₁ y).symm.trans (hF₁ y)), neg_poissonBracket]
+  rw [reducedPoissonBracket, dite_eq_left hF]
+  exact h.poissonBracket_congr_of_eventuallyEq hσ hg₁ hf₁ hg₂ hf₂ hg₁G hf₂G q.out
+    (.of_forall fun y ↦ (hG₁ y).symm.trans (hF₁ y)) (.of_forall fun y ↦ (hG₂ y).symm.trans (hF₂ y))
 
 /-- **The reduced bracket is local**: its value at an orbit `q` depends only on the germs at `q` of
 the two smooth functions. -/
@@ -269,13 +281,10 @@ theorem reducedPoissonBracket_apply_eq_of_eventuallyEq (hσ : σ.IsNondegenerate
       (𝓝 (Quotient.mk _ q.out)) := continuous_quotient_mk'.tendsto q.out
   rw [Quotient.out_eq] at hmk
   rw [h.reducedPoissonBracket_eq_poissonBracket_out hσ hf₁ hf₁G hF₁ hf₂ hf₂G hF₂,
-    h.reducedPoissonBracket_eq_poissonBracket_out hσ hf₁' hf₁'G hF₁' hf₂' hf₂'G hF₂',
-    h.poissonBracket_eq_of_eventuallyEq hσ hf₂ hf₂' hf₁ hf₁G q.out
-      ((hmk.eventually h₂).mono fun y hy ↦ (hF₂ y).symm.trans (hy.trans (hF₂' y))),
-    ← neg_poissonBracket,
-    h.poissonBracket_eq_of_eventuallyEq hσ hf₁ hf₁' hf₂' hf₂'G q.out
-      ((hmk.eventually h₁).mono fun y hy ↦ (hF₁ y).symm.trans (hy.trans (hF₁' y))),
-    neg_poissonBracket]
+    h.reducedPoissonBracket_eq_poissonBracket_out hσ hf₁' hf₁'G hF₁' hf₂' hf₂'G hF₂']
+  exact h.poissonBracket_congr_of_eventuallyEq hσ hf₁ hf₁' hf₂ hf₂' hf₁G hf₂'G q.out
+    ((hmk.eventually h₁).mono fun y hy ↦ (hF₁ y).symm.trans (hy.trans (hF₁' y)))
+    ((hmk.eventually h₂).mono fun y hy ↦ (hF₂ y).symm.trans (hy.trans (hF₂' y)))
 
 /-- **The reduced bracket is computed by any lifts.** Let `M` be boundaryless and let `G` preserve
 the nondegenerate form `σ`. If `f₁` and `f₂` are smooth invariant lifts of `F₁` and `F₂` to `M`,
