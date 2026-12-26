@@ -78,7 +78,7 @@ automorphism-group name and the two aggregations are carrier data that validity 
   numOrbits := 1
   maxdegbf := 1
   isPrimitive := true
-  primitivization := "3T2-3_2.1_2.1-a"
+  primitivization := "3T2-3_2.1_2.1"
   primitivizationBlock := {0}
   autGroup := "C1"
   autGroupGenerators := []
@@ -145,7 +145,7 @@ are carrier data that validity does not read. -/
   numOrbits := 1
   maxdegbf := 1
   isPrimitive := false
-  primitivization := "2T1-2_2_1.1-a"
+  primitivization := "2T1-2_2_1.1"
   primitivizationBlock := {0, 2}
   autGroup := "C4"
   autGroupGenerators := [finRotate 4]
@@ -208,7 +208,7 @@ validity does not read. -/
   numOrbits := 3
   maxdegbf := 1
   isPrimitive := true
-  primitivization := "5T1-5_5_5-a"
+  primitivization := "5T1-5_5_5"
   primitivizationBlock := {0}
   autGroup := "C5"
   autGroupGenerators := [finRotate 5]
