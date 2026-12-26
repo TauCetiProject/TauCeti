@@ -280,7 +280,6 @@ abbrev ReducedAlgebra : Type _ := π.normalizer I ⧸ I.under (π.normalizer I)
 
 variable {I} in
 /-- The ideal `I ∩ N(I)` of the normalizer consists of the elements which lie in `I`. -/
-@[simp]
 theorem mem_under_normalizer_iff {b : π.normalizer I} :
     b ∈ I.under (π.normalizer I) ↔ (b : A) ∈ I := by
   rw [Ideal.mem_under, Subalgebra.algebraMap_apply]
