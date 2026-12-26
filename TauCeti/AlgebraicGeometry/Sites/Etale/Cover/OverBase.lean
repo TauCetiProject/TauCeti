@@ -27,9 +27,6 @@ of `Y` over `X` it is the action `a^♮`
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_smallEtaleCoverMapOver` and
   `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMapOver_smallEtaleCoverMap`: the composite of `h^*`
   with the map of covers of a square, in either order, is the map of covers of the pasted square.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_congr` and
-  `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_congr_base`: the map of covers for equal top or
-  bottom morphisms.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMapOver_comp`: `(h ∘ h')^* = h'^* ∘ h^*`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverAction_smallEtaleCoverMapOver`: `h^*` intertwines
   the actions of endomorphisms `a` of `Y` and `a'` of `Y'` over `X` with `h ∘ a' = a ∘ h`.
@@ -52,36 +49,6 @@ open CategoryTheory Limits Abelian
 namespace AlgebraicGeometry.Scheme.Hom
 
 noncomputable section
-
-section Congr
-
-variable {X Y X' Y' : Scheme.{u}} (p : Y ⟶ X) (p' : Y' ⟶ X')
-  [HasExt.{w} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
-  [HasExt.{w} (Sheaf (smallEtaleTopology Y') AddCommGrpCat.{u})]
-
-/-- Equal top morphisms `h₁ = h₂` of two squares with the same other sides have the same map of
-covers. -/
-theorem smallEtaleCoverMap_congr {g : X' ⟶ X} {h₁ h₂ : Y' ⟶ Y} (hh : h₁ = h₂)
-    (w₁ : h₁ ≫ p = p' ≫ g) (w₂ : h₂ ≫ p = p' ≫ g)
-    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) (n : ℕ) :
-    smallEtaleCoverMap p p' g h₁ w₁ F n = smallEtaleCoverMap p p' g h₂ w₂ F n := by
-  subst hh
-  rfl
-
-/-- Replacing the bottom morphism `g₁` of a square by an equal morphism `g₂` changes the map of
-covers by the identification `g₁⁻¹ F ≅ g₂⁻¹ F` on coefficients. -/
-theorem smallEtaleCoverMap_congr_base {g₁ g₂ : X' ⟶ X} (h : Y' ⟶ Y) (hg : g₁ = g₂)
-    (w₁ : h ≫ p = p' ≫ g₁) (w₂ : h ≫ p = p' ≫ g₂)
-    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) {n : ℕ}
-    (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
-    smallEtaleCoverMap p p' g₂ h w₂ F n x =
-      Sheaf.H.map ((p'.smallEtalePullback AddCommGrpCat.{u}).map
-        ((smallEtalePullbackCongr hg AddCommGrpCat.{u}).hom.app F)) n
-        (smallEtaleCoverMap p p' g₁ h w₁ F n x) := by
-  subst hg
-  simp
-
-end Congr
 
 section Over
 
@@ -181,19 +148,11 @@ theorem smallEtaleCoverMap_smallEtaleCoverMapOver (p : Y ⟶ X) (p' : Y' ⟶ X) 
     (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
     smallEtaleCoverMap p' p'' g h' w' F n (smallEtaleCoverMapOver p p' h w F n x) =
       smallEtaleCoverMap p p'' g (h' ≫ h) (by rw [Category.assoc, w, w']) F n x := by
-  have hid := congrArg (fun e ↦ e.hom.app F) (smallEtalePullbackComp_id_right AddCommGrpCat.{u} g)
-  have hc : (g.smallEtalePullbackComp (𝟙 X) AddCommGrpCat.{u}).inv.app F ≫
-      (smallEtalePullbackCongr (Category.comp_id g) AddCommGrpCat.{u}).hom.app F =
-        (g.smallEtalePullback AddCommGrpCat.{u}).map
-          ((smallEtalePullbackId X AddCommGrpCat.{u}).hom.app F) := by
-    rw [← Iso.symm_hom, hid]
-    simp only [Iso.trans_hom, Category.assoc, ← NatTrans.comp_app]
-    simp
   rw [smallEtaleCoverMapOver_apply, smallEtaleCoverMap_naturality,
     smallEtaleCoverMap_congr_base p p'' (h' ≫ h) (Category.comp_id g)
       (by rw [Category.assoc, w, w', Category.comp_id]),
     smallEtaleCoverMap_comp p p' p'' (𝟙 X) h (w.trans (Category.comp_id p').symm) g h' w',
-    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, hc]
+    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, smallEtalePullbackComp_id_right_inv_app]
 
 /-- The map of covers of a square `h ≫ p = p' ≫ g`, followed by the pullback along a morphism
 `h' : Y'' ⟶ Y'` over `X'`, is the map of covers of the square `(h' ≫ h) ≫ p = p'' ≫ g`. -/
@@ -204,19 +163,11 @@ theorem smallEtaleCoverMapOver_smallEtaleCoverMap (p : Y ⟶ X) (p' : Y' ⟶ X')
     smallEtaleCoverMapOver p' p'' h' w' ((g.smallEtalePullback AddCommGrpCat.{u}).obj F) n
         (smallEtaleCoverMap p p' g h w F n x) =
       smallEtaleCoverMap p p'' g (h' ≫ h) (by rw [Category.assoc, w, reassoc_of% w']) F n x := by
-  have hid := congrArg (fun e ↦ e.hom.app F) (smallEtalePullbackComp_id_left AddCommGrpCat.{u} g)
-  have hc : (smallEtalePullbackComp (𝟙 X') g AddCommGrpCat.{u}).inv.app F ≫
-      (smallEtalePullbackCongr (Category.id_comp g) AddCommGrpCat.{u}).hom.app F =
-        (smallEtalePullbackId X' AddCommGrpCat.{u}).hom.app
-          ((g.smallEtalePullback AddCommGrpCat.{u}).obj F) := by
-    rw [← Iso.symm_hom, hid]
-    simp only [Iso.trans_hom, Category.assoc, ← NatTrans.comp_app]
-    simp
   rw [smallEtaleCoverMapOver_apply,
     smallEtaleCoverMap_congr_base p p'' (h' ≫ h) (Category.id_comp g)
       (by rw [Category.assoc, w, reassoc_of% w', Category.id_comp]),
     smallEtaleCoverMap_comp p p' p'' g h w (𝟙 X') h' (w'.trans (Category.comp_id p'').symm),
-    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, hc]
+    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, smallEtalePullbackComp_id_left_inv_app]
 
 /-- **The pullback along a composite over `X`** is the composite of the pullbacks:
 `(h ∘ h')^* = h'^* ∘ h^*`. -/

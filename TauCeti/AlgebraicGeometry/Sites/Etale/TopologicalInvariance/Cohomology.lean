@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
-public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
 public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
 import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
-import TauCeti.CategoryTheory.Adjunction.Linear
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback.Bijective
 
@@ -25,16 +23,16 @@ homeomorphism in characteristic `p`, or the projection `Y_L ⟶ Y` for a purely 
 extension `L / K` and a `K`-scheme `Y`. Then pullback along `f` is an isomorphism on étale
 cohomology:
 
-* `AlgebraicGeometry.Scheme.Hom.bijective_pullback_smallEtalePullback`: for every abelian sheaf `F`
+* `AlgebraicGeometry.Scheme.Hom.pullback_smallEtalePullback_bijective`: for every abelian sheaf `F`
   on `Y`, torsion or not, `Hⁿ(Y, F) → Hⁿ(X, f⁻¹ F)` is bijective;
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_bijective` and
   `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMapOver_bijective`: the same for the maps of covers
   along `f`, with coefficients pulled back from a base;
-* `AlgebraicGeometry.Scheme.Hom.bijective_mapExtLinearMap_smallEtalePullback`: for a commutative
+* `AlgebraicGeometry.Scheme.Hom.mapExtLinearMap_smallEtalePullback_bijective`: for a commutative
   ring `Λ` and étale sheaves of `Λ`-modules `M` and `N` on `Y`, the `Λ`-linear map
   `Extⁿ(M, N) → Extⁿ(f⁻¹ M, f⁻¹ N)` is bijective; for the constant sheaf `M = Λ`, whose inverse
   image is the constant sheaf `Λ`, this is
-  `AlgebraicGeometry.Scheme.Hom.bijective_mapExtLinearMap_smallEtalePullback_constantSheaf`,
+  `AlgebraicGeometry.Scheme.Hom.mapExtLinearMap_smallEtalePullback_constantSheaf_bijective`,
   `Extⁿ(Λ, N) ≃ Extⁿ(Λ, f⁻¹ N)`;
 * `AlgebraicGeometry.Scheme.Hom.isEquivalence_mapDerivedCategory_smallEtalePullback`: for every ring
   `Λ`, the inverse image `D(Y, Λ) ⥤ D(X, Λ)` of unbounded derived categories is an equivalence.
@@ -60,7 +58,7 @@ section Abelian
 /-- **Topological invariance of étale cohomology.** Let `f : X ⟶ Y` be a surjective morphism along
 which base change is an equivalence of étale schemes. For every abelian sheaf `F` on the small étale
 site of `Y`, the pullback `Hⁿ(Y, F) → Hⁿ(X, f⁻¹ F)` is bijective. -/
-theorem bijective_pullback_smallEtalePullback {X Y : Scheme.{u}} (f : X ⟶ Y) [Surjective f]
+theorem pullback_smallEtalePullback_bijective {X Y : Scheme.{u}} (f : X ⟶ Y) [Surjective f]
     [f.smallEtaleBaseChange.IsEquivalence]
     [HasExt.{w} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
     [HasExt.{w'} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
@@ -107,11 +105,6 @@ section Linear
 
 variable (Λ : Type u) [CommRing Λ]
 
-/-- Inverse image of étale sheaves of `Λ`-modules is a `Λ`-linear functor. -/
-instance linear_smallEtalePullback : (f.smallEtalePullback (ModuleCat.{u} Λ)).Linear Λ :=
-  have : (f.smallEtalePushforward (ModuleCat.{u} Λ)).Linear Λ := { map_smul _ _ := rfl }
-  (f.smallEtaleAdjunction (ModuleCat.{u} Λ)).left_adjoint_linear Λ
-
 variable [Surjective f] [f.smallEtaleBaseChange.IsEquivalence]
   [HasExt.{w} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
   [HasExt.{w'} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
@@ -121,7 +114,7 @@ variable {Λ} in
 surjective morphism along which base change is an equivalence of étale schemes. For étale sheaves of
 `Λ`-modules `M` and `N` on `Y`, inverse image is a `Λ`-linear bijection
 `Extⁿ(M, N) → Extⁿ(f⁻¹ M, f⁻¹ N)`. -/
-theorem bijective_mapExtLinearMap_smallEtalePullback
+theorem mapExtLinearMap_smallEtalePullback_bijective
     (M N : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
     Function.Bijective ((f.smallEtalePullback (ModuleCat.{u} Λ)).mapExtLinearMap Λ M N n) := by
   have : (f.smallEtalePullback (ModuleCat.{u} Λ)).asEquivalence.functor.Additive :=
@@ -133,7 +126,7 @@ computed in sheaves of `Λ`-modules. Let `f : X ⟶ Y` be a surjective morphism 
 is an equivalence of étale schemes. For an étale sheaf of `Λ`-modules `N` on `Y`, the `Λ`-linear map
 `Extⁿ(Λ, N) → Extⁿ(Λ, f⁻¹ N)` given by inverse image and the identification `Λ ≅ f⁻¹ Λ` of constant
 sheaves is bijective. -/
-theorem bijective_mapExtLinearMap_smallEtalePullback_constantSheaf
+theorem mapExtLinearMap_smallEtalePullback_constantSheaf_bijective
     (N : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
     Function.Bijective
       ((Ext.bilinearCompOfLinear Λ _ _ _ 0 n n (zero_add n)
@@ -141,7 +134,7 @@ theorem bijective_mapExtLinearMap_smallEtalePullback_constantSheaf
         ((f.smallEtalePullback (ModuleCat.{u} Λ)).mapExtLinearMap Λ
           ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (.of Λ Λ)) N n)) := by
   rw [LinearMap.coe_comp]
-  refine Function.Bijective.comp ?_ (f.bijective_mapExtLinearMap_smallEtalePullback _ N n)
+  refine Function.Bijective.comp ?_ (f.mapExtLinearMap_smallEtalePullback_bijective _ N n)
   exact (isExtEquivFor_of_isIso
     (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (.of Λ Λ)).inv).bijective n
 

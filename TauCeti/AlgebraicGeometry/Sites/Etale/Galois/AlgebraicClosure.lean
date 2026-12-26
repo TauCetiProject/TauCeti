@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.PurelyInseparable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Cohomology
-import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Functoriality
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.PurelyInseparable
 
@@ -27,8 +26,6 @@ The isomorphism has the following properties.
 
 * It is equivariant for the absolute Galois group `G_k`, which acts on the left side through its
   restriction to `k^sep` (`TauCeti.smallEtaleAlgebraicClosureEquiv_smallEtaleAbsoluteGaloisAction`).
-  This is `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMap_separableClosure_val` with
-  coefficients `F` in place of `(𝟙 X)⁻¹ F` in the target.
 * It is natural in `F` and commutes with connecting homomorphisms. For the abelian sheaf underlying
   an étale sheaf of `Λ`-modules, naturality for the multiplications by elements of `Λ` says that it
   is `Λ`-linear.
@@ -38,9 +35,13 @@ The isomorphism has the following properties.
   `k` and the embedding `k^sep → k'^sep` that it induces
   (`TauCeti.smallEtaleAlgebraicClosureEquiv_smallEtaleCoverMap_genericFiberTowerIso`).
 
-The first three hold for the pullback along `X_{Ω'} ⟶ X_Ω` for every map `Ω → Ω'` of algebras over
-a commutative ring `R`, and it is an isomorphism if `Ω → Ω'` is a purely inseparable extension of
-fields (`TauCeti.smallEtaleCoverMapOver_genericFiberMap_bijective`).
+The first two are cases of statements about the pullback along `X_{Ω'} ⟶ X_Ω` for every map
+`Ω → Ω'` of algebras over a commutative ring `R`:
+`TauCeti.smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap` for compatible
+automorphisms of `Ω` and `Ω'`, and `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMapOver_naturality`
+and `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMapOver_δ`. That pullback is an isomorphism if
+`Ω → Ω'` is a purely inseparable extension of fields
+(`TauCeti.smallEtaleCoverMapOver_genericFiberMap_bijective`).
 
 ## References
 
@@ -64,52 +65,9 @@ section ChangeOfAlgebra
 
 variable (R : Type u) {Ω Ω' : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 
-section Action
-
-variable [CommRing Ω] [CommRing Ω'] [Algebra R Ω] [Algebra R Ω'] (φ : Ω →ₐ[R] Ω')
-  [HasExt.{w} (Sheaf ((genericFiber R Ω toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
-  [HasExt.{w} (Sheaf ((genericFiber R Ω' toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
-
-/-- **Change of the algebra intertwines compatible automorphisms.** For an `R`-algebra map
-`φ : Ω → Ω'` and `R`-algebra automorphisms `σ` of `Ω` and `σ'` of `Ω'` with `σ' ∘ φ = φ ∘ σ`, the
-pullback `Hⁿ(X_Ω, pr⁻¹ F) →+ Hⁿ(X_{Ω'}, pr⁻¹ F)` along the comparison map `X_{Ω'} ⟶ X_Ω` of `φ`
-intertwines `ρ(σ)` with `ρ(σ')`. -/
-theorem smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap (σ : Ω ≃ₐ[R] Ω)
-    (σ' : Ω' ≃ₐ[R] Ω') (hσ : (σ' : Ω' →ₐ[R] Ω').comp φ = φ.comp σ)
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {n : ℕ}
-    (x : Sheaf.H (((genericFiberι R Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
-    smallEtaleGaloisAction R Ω' toBase F n σ'
-        ((genericFiberι R Ω toBase).smallEtaleCoverMapOver (genericFiberι R Ω' toBase)
-          (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n x) =
-      (genericFiberι R Ω toBase).smallEtaleCoverMapOver (genericFiberι R Ω' toBase)
-          (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n
-        (smallEtaleGaloisAction R Ω toBase F n σ x) := by
-  simp only [smallEtaleGaloisAction_apply]
-  refine Scheme.Hom.smallEtaleCoverAction_smallEtaleCoverMapOver _ _ _ _ _ _ _ _ ?_ F x
-  rw [← genericFiberMap_comp, ← genericFiberMap_comp, hσ]
-
-end Action
-
 section PurelyInseparable
 
 variable [Field Ω] [Field Ω'] [Algebra R Ω] [Algebra R Ω'] {φ : Ω →ₐ[R] Ω'}
-
-/-- For a homomorphism `φ : Ω → Ω'` of fields over `R`, the comparison map `X_{Ω'} ⟶ X_Ω` is
-surjective. -/
-instance surjective_genericFiberMap : Surjective (genericFiberMap R φ toBase) :=
-  MorphismProperty.of_isPullback (P := @Surjective) (isPullback_genericFiberMap R φ toBase).flip
-    inferInstance
-
-/-- For a purely inseparable extension `φ : Ω → Ω'` of fields over `R`, base change along the
-comparison map `X_{Ω'} ⟶ X_Ω` is an equivalence from étale `X_Ω`-schemes to étale
-`X_{Ω'}`-schemes. -/
-theorem isEquivalence_smallEtaleBaseChange_genericFiberMap
-    (hφ : φ.toRingHom.IsPurelyInseparable) :
-    (genericFiberMap R φ toBase).smallEtaleBaseChange.IsEquivalence := by
-  algebraize [φ.toRingHom]
-  exact Scheme.Hom.isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ Ω Ω'
-    (isPullback_genericFiberMap R φ toBase)
-
 variable [HasExt.{w} (Sheaf ((genericFiber R Ω toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
   [HasExt.{w} (Sheaf ((genericFiber R Ω' toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
 
@@ -159,7 +117,10 @@ def smallEtaleAlgebraicClosureEquiv (F : Sheaf X.smallEtaleTopology AddCommGrpCa
         AddCommGrpCat.{u}).obj F) n :=
   AddEquiv.ofBijective _ (smallEtaleCoverMapOver_separableClosure_val_bijective k toBase F n)
 
-/-- `smallEtaleAlgebraicClosureEquiv` is the pullback along `X_{k^alg} ⟶ X_{k^sep}` over `X`. -/
+/-- `smallEtaleAlgebraicClosureEquiv` is the pullback along `X_{k^alg} ⟶ X_{k^sep}` over `X`.
+
+This is not a simp lemma: `simp` first unfolds the scheme `(genericFiber k _ toBase).left` in the
+type of the left-hand side, so the lemma would never apply. -/
 lemma smallEtaleAlgebraicClosureEquiv_apply (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
     {n : ℕ} (x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
       AddCommGrpCat.{u}).obj F) n) :
@@ -187,7 +148,7 @@ theorem smallEtaleAlgebraicClosureEquiv_smallEtaleAbsoluteGaloisAction
       (separableClosure k (AlgebraicClosure k)).val.comp
         (AlgEquiv.toAlgHom (A₁ := SeparableClosure k) (absoluteGaloisGroupRestrictEquiv k σ)) :=
     AlgHom.ext fun y ↦ (coe_absoluteGaloisGroupRestrictEquiv_apply k σ y).symm
-  exact (smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap k toBase _ _ _ hσ F x).symm
+  exact (smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap k _ toBase _ _ hσ F x).symm
 
 /-- The comparison of étale cohomology over `k^sep` and over `k^alg` is natural in the coefficient
 sheaf on `X`. -/
