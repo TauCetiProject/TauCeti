@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.FieldTheory.IsPerfectClosure
 public import TauCeti.RingTheory.Etale.Weakly.Basic
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.RootsOfUnity.Closeness
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -21,12 +22,11 @@ by the Frobenius maps of `A` and `B` is a pushout, that is, the relative Frobeni
 `B ⊗[A, Frob] A → B` is an isomorphism. In particular a weakly étale algebra over a perfect ring
 is perfect.
 
-The argument: a weakly étale ring map of characteristic `p` which has nil kernel, and such that
-every element of the target has a `p`-power in the image, is bijective.
+The argument: a weakly étale `p`-radical ring map is bijective if `p = 0` in the source.
 
 ## Main results
 
-* `Algebra.WeaklyEtale.bijective_algebraMap_of_pow_mem_range`: the criterion for bijectivity.
+* `Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical`: the criterion for bijectivity.
 * `Algebra.WeaklyEtale.isPushout_frobenius`: the relative Frobenius is an isomorphism.
 * `Algebra.WeaklyEtale.perfectRing`: weakly étale algebras over a perfect ring in which `p = 0`
   are perfect.
@@ -44,26 +44,24 @@ universe u v
 
 namespace Algebra.WeaklyEtale
 
-/-- A weakly étale ring map of prime characteristic `p` with nil kernel, such that every element
-of the target has a `p`-power in the image, is bijective. -/
-theorem bijective_algebraMap_of_pow_mem_range {R S : Type*} [CommRing R] [CommRing S]
+/-- A weakly étale `p`-radical ring map, for a prime `p` that is zero in the source, is
+bijective. -/
+theorem bijective_algebraMap_of_isPRadical {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [WeaklyEtale R S] (p : ℕ) [Fact p.Prime] (hp0 : (p : R) = 0)
-    (hker : ∀ x, algebraMap R S x = 0 → IsNilpotent x)
-    (hpow : ∀ s : S, ∃ n, s ^ p ^ n ∈ (algebraMap R S).range) :
+    [IsPRadical (algebraMap R S) p] :
     Function.Bijective (algebraMap R S) := by
-  have hp : p.Prime := Fact.out
   have h0 : (p : S ⊗[R] S) = 0 := TauCeti.natCast_eq_zero_of_algebra hp0 _
   -- The kernel of the multiplication map is nil.
   have hmul : KaehlerDifferential.ideal R S ≤ nilradical (S ⊗[R] S) := by
     rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
     rintro _ ⟨s, rfl⟩
-    obtain ⟨n, r, hr⟩ := hpow s
+    obtain ⟨n, r, hr⟩ := IsPRadical.pow_mem (algebraMap R S) p s
     have hs : ((1 : S) ⊗ₜ[R] s) ^ p ^ n = (s ⊗ₜ[R] (1 : S)) ^ p ^ n := by
       simp only [Algebra.TensorProduct.tmul_pow, one_pow, ← hr,
         Algebra.TensorProduct.tmul_one_eq_one_tmul]
     exact ⟨p ^ n, by
       simpa only [h0, Ideal.span_singleton_zero, Ideal.zero_eq_bot, Ideal.mem_bot] using
-      TauCeti.sub_pow_prime_pow_mem_span hp hs⟩
+      TauCeti.sub_pow_prime_pow_mem_span Fact.out hs⟩
   -- Hence the multiplication map is injective, so `S` is an epimorphic `R`-algebra.
   have : Algebra.IsEpi R S := by
     suffices h : Function.Injective (Algebra.TensorProduct.lmul' R (S := S)).toRingHom from ⟨h⟩
@@ -75,9 +73,7 @@ theorem bijective_algebraMap_of_pow_mem_range {R S : Type*} [CommRing R] [CommRi
       (hmul.trans (nilradical_le_jacobson _)) hne (WeaklyEtale.flat_lmul' R S)
   -- The map is a homeomorphism on spectra, hence faithfully flat.
   have : Module.FaithfullyFlat R S := .of_comap_surjective
-    (PrimeSpectrum.isHomeomorph_comap (algebraMap R S)
-      (fun s ↦ let ⟨n, h⟩ := hpow s; ⟨p ^ n, pow_pos hp.pos n, h⟩)
-      fun x hx ↦ hker x hx).surjective
+    (IsPRadical.isHomeomorph_comap (algebraMap R S) p).surjective
   -- A faithfully flat epimorphism is an isomorphism.
   exact ⟨FaithfulSMul.algebraMap_injective R S, fun s ↦
     (Algebra.IsEffective.of_faithfullyFlat R S s).1
@@ -115,11 +111,14 @@ theorem isPushout_frobenius [CharP A p] [CharP B p] :
   have hd : Function.Bijective d.hom := by
     have hinl : pushout.inl _ _ ≫ d = CommRingCat.ofHom (algebraMap A B) := h.inl_desc _ _ w
     have hinr : pushout.inr _ _ ≫ d = CommRingCat.ofHom (frobenius B p) := h.inr_desc _ _ w
-    rw [← hd']
-    refine bijective_algebraMap_of_pow_mem_range (R := P) (S := B) p hp0 (fun x hx ↦ ?_)
-      fun s ↦ ⟨1, (pushout.inr _ _ : CommRingCat.of B ⟶ P).hom s, ?_⟩
-    · rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hp0 with _ | _
-      · exact ⟨1, Subsingleton.elim _ _⟩
+    have : IsPRadical (algebraMap P B) p := by
+      refine ⟨fun s ↦ ⟨1, (pushout.inr _ _ : CommRingCat.of B ⟶ P).hom s, ?_⟩,
+        fun x hx ↦ mem_pNilradical.2 ⟨1, ?_⟩⟩
+      · rw [pow_one, hd', ← frobenius_def]
+        exact ConcreteCategory.congr_hom hinr s
+      rw [pow_one]
+      rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hp0 with _ | _
+      · exact Subsingleton.elim _ _
       -- The relative Frobenius followed by the second coprojection is the Frobenius of `P`.
       have hP : d ≫ pushout.inr _ _ = CommRingCat.ofHom (frobenius P p) := by
         refine h.hom_ext ?_ ?_
@@ -127,14 +126,13 @@ theorem isPushout_frobenius [CharP A p] [CharP B p] :
           exact CommRingCat.hom_ext (RingHom.ext (RingHom.map_frobenius _ p))
         · rw [reassoc_of% hinr]
           exact CommRingCat.hom_ext (RingHom.ext (RingHom.map_frobenius _ p))
-      refine ⟨p, ?_⟩
       have := ConcreteCategory.congr_hom hP x
       simp only [CommRingCat.comp_apply] at this
-      rw [hd'] at hx
+      rw [RingHom.mem_ker, hd'] at hx
       rw [hx, map_zero] at this
       exact this.symm
-    · rw [pow_one, hd', ← frobenius_def]
-      exact ConcreteCategory.congr_hom hinr s
+    rw [← hd']
+    exact bijective_algebraMap_of_isPRadical p hp0
   have : IsIso d := (ConcreteCategory.isIso_iff_bijective d).2 hd
   exact h.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso d) (by simp) (by simp)
     (by simp [d]) (by simp [d])

@@ -79,7 +79,9 @@ on `s(x)` (`TauCeti.apply_eq_apply_of_map_smul`). Read in a second trivializatio
 change from `t` to `t'` applied to `w`
 (`Bundle.Trivialization.contMDiffOn_continuousLinearMapAt_symmL`), and a complex-linear functional
 `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ w)` on the cut-off frame section `g t⁻¹ w`
-(`Bundle.Trivialization.apply_cutoffFrameSection`).
+(`Bundle.Trivialization.apply_cutoffFrameSection`). The cut-off frame section `g t⁻¹ w` is the
+combination `∑ⱼ bⱼ*(w) · g t⁻¹ bⱼ` of those of a basis
+(`Bundle.Trivialization.cutoffFrameSection_eq_sum_coord_smul`).
 
 In a chart `e` whose source lies in the base set of `t`, a Schwartz function `u` on the model space
 and a cutoff `ψ` with compact support in the chart target give the **chart cut-off section**
@@ -329,6 +331,19 @@ theorem apply_cutoffFrameSection (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t
     (φ : F x →L[ℂ] ℂ) : φ (t.cutoffFrameSection g hg v x) = (g x : ℂ) * φ (t.symmL ℂ x v) := by
   by_cases hx : x ∈ t.baseSet
   · rw [t.cutoffFrameSection_apply_eq_symmL g hg v hx, map_smul, map_smul, smul_eq_mul]
+  · have h0 : g x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h)
+    simp [h0]
+
+/-- **A cut-off frame section in a basis.** For a basis `(bⱼ)` of the model fibre `W`, the real
+cut-off frame section `g t⁻¹ v` is the combination of the sections `g t⁻¹ bⱼ` with the coordinates
+`bⱼ*(v)` of `v`. -/
+theorem cutoffFrameSection_eq_sum_coord_smul (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet)
+    {κ : Type*} [Fintype κ] (b : Module.Basis κ ℂ W) (v : W) :
+    t.cutoffFrameSection g hg v = ∑ j, b.coord j v • t.cutoffFrameSection g hg (b j) := by
+  ext x
+  by_cases hx : x ∈ t.baseSet
+  · simp [t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul, smul_comm _ (g x), ← map_sum,
+      ← Finset.smul_sum]
   · have h0 : g x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h)
     simp [h0]
 
