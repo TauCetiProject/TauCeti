@@ -172,7 +172,7 @@ theorem exists_isLocalizingSequence_countable_range_level (hX : StronglyAdapted 
   filter_upwards [hcY, hcov, hb] with ω hω hcovω hbound n
   refine ⟨hbound n, stoppedProcess_mem (s := {x | ‖x - X ⊥ ω‖ ≤ (n : ℝ) + 1}) fun t ht ↦ ?_⟩
   exact hω.isLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy
-    (fun s t hst ↦ by simp only [Y, hcovω s t hst]) bot_le
+    (fun s t hst ↦ by simp only [Y, hcovω s t hst, le_refl]) bot_le
     (by simp only [Y, sub_self, norm_zero]; positivity) (ht.trans (hbound n).2)
 
 end MeasureTheory.StronglyAdapted

@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Countable
+import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
@@ -135,11 +136,8 @@ theorem apply_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a x) : 
 
 /-- A path that exceeds `a` exactly at the times after `t` has first-passage time `t`. -/
 theorem firstPassage_eq_coe_of_forall_lt_apply_iff (h : ∀ s, a < x s ↔ t < s) :
-    firstPassage a x = t := by
-  refine le_antisymm (le_of_forall_gt fun r hr ↦ ?_)
-    (le_firstPassage_iff.2 fun s hs ↦ ENNReal.coe_le_coe.2 ((h s).1 hs).le)
-  obtain ⟨s, hts, hsr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hr
-  exact firstPassage_lt_iff.2 ⟨s, hsr, (h s).2 (ENNReal.coe_lt_coe.1 hts)⟩
+    firstPassage a x = t :=
+  Function.hittingAfter_eq_coe_of_forall_mem_iff zero_le fun s _ ↦ h s
 
 /-- A path that starts strictly above the level passes it at time `0`. -/
 theorem firstPassage_eq_zero_of_lt_apply_zero (h : a < x 0) : firstPassage a x = 0 :=
@@ -156,12 +154,9 @@ theorem firstPassage_eq_zero_of_lt_apply_zero (h : a < x 0) : firstPassage a x =
 /-- At a finite first-passage time the path is at least the level, by right continuity. It need
 not exceed the level there: `t ↦ t` passes above `1` at time `1`, where it equals `1`. -/
 theorem le_apply_firstPassage (h : firstPassage a x ≠ ⊤) :
-    a ≤ x (firstPassage a x).toNNReal := by
-  obtain ⟨u, hu, -, hmem⟩ := x.isCadlag.isRightContinuous.exists_hittingAfter_eq_and_mem_closure h
-  rw [closure_Ioi] at hmem
-  -- `hu` is stated in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
-  have hu' : firstPassage a x = u := hu
-  simpa only [hu', ENNReal.toNNReal_coe, mem_Ici] using hmem
+    a ≤ x (firstPassage a x).toNNReal :=
+  -- The lemma is about hitting times in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  x.isCadlag.isRightContinuous.le_apply_of_hittingAfter_Ioi_eq (ENNReal.coe_toNNReal h).symm
 
 /-! ### The running supremum -/
 
@@ -192,20 +187,12 @@ theorem le_firstPassage_of_runningSup_le (h : x.runningSup t ≤ a) : t ≤ firs
 
 /-- The first-passage time is nondecreasing in the level. -/
 theorem monotone_firstPassage (x : Cadlag ℝ) : Monotone fun a ↦ firstPassage a x :=
-  fun _ _ hab ↦ Function.hittingAfter_set_antitone _ _ (Ioi_subset_Ioi hab)
+  Function.monotone_hittingAfter_Ioi x 0
 
 /-- The first-passage time is right-continuous in the level. -/
 theorem isRightContinuous_firstPassage (x : Cadlag ℝ) :
-    IsRightContinuous fun a ↦ firstPassage a x := by
-  intro a
-  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
-  · filter_upwards [self_mem_nhdsWithin] with b hb
-    exact hc.trans_le (monotone_firstPassage x (le_of_lt hb))
-  · -- A time at which the path exceeds `a` is one at which it exceeds every level close enough
-    -- above `a`.
-    obtain ⟨t, htc, hat⟩ := firstPassage_lt_iff.1 hc
-    filter_upwards [Ioo_mem_nhdsGT hat] with b hb
-    exact (firstPassage_le_of_lt_apply hb.2).trans_lt htc
+    IsRightContinuous fun a ↦ firstPassage a x :=
+  Function.isRightContinuous_hittingAfter_Ioi x 0
 
 /-! ### Measurability and the stopping-time property -/
 

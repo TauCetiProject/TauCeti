@@ -14,6 +14,7 @@ import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Restart
+import TauCeti.Probability.Process.Filtration.StoppingTimes
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
@@ -402,16 +403,16 @@ theorem iIndepFun_ladderIncrement
     (hfin : ∀ᵐ w ∂Measure.infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤) :
     iIndepFun (ladderIncrement weak) (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   -- The increments are adapted to the filtration of the events known at the epochs.
-  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → ℝ)) :=
-    { seq := fun k ↦ (isStoppingTime_ladderTime weak (k + 1)).measurableSpace
-      mono' := fun _ _ h ↦ (isStoppingTime_ladderTime weak _).measurableSpace_mono
-        (isStoppingTime_ladderTime weak _) fun w ↦
-          monotone_ladderTime weak w (Nat.succ_le_succ h)
-      le' := fun k ↦ (isStoppingTime_ladderTime weak (k + 1)).measurableSpace_le }
-  have hX : Adapted ℱ (ladderIncrement weak) := measurable_measurableSpace_ladderIncrement weak
+  let ℱ := Filtration.ofStoppingTimes _ (fun k ↦ ladderTime weak (k + 1))
+    (fun k ↦ isStoppingTime_ladderTime weak (k + 1))
+    fun _ _ h w ↦ monotone_ladderTime weak w (Nat.succ_le_succ h)
+  have hX : Adapted ℱ (ladderIncrement weak) := fun k ↦
+    (Filtration.measurable_ofStoppingTimes_iff ..).2
+      (measurable_measurableSpace_ladderIncrement weak k)
   refine (iIndepFun_iff_measure_inter_preimage_eq_mul).2 fun s B hB ↦ ?_
   exact hX.measure_biInter_preimage_eq_prod (n := s.sup id + 1)
-    (fun i _ ↦ indep_comap_ladderIncrement hfin (i + 1))
+    (fun i _ ↦ indep_of_indep_of_le_right (indep_comap_ladderIncrement hfin (i + 1))
+      (Filtration.ofStoppingTimes_apply ..).le)
     (fun j hj ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)) hB
 
 end TauCeti.Probability.RandomWalk
