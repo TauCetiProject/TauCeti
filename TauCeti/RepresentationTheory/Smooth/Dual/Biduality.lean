@@ -20,7 +20,8 @@ invertible pro-order. Applying that comparison twice turns smooth bidual evaluat
 
 When such subgroups form a neighbourhood basis, the smooth dual separates points of a
 representation on a projective module. Over a field, evaluation into the smooth bidual is
-bijective exactly for admissible representations.
+bijective exactly for admissible representations, so it is an equivalence of representations
+`Representation.smoothBidualEquiv` for these.
 
 Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
 dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
@@ -164,6 +165,24 @@ theorem smoothDualEval_bijective_iff_isAdmissible (hG : TauCeti.HasCofinalUnitPr
     exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
 
 end Field
+
+section Bidual
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+  [IsAdmissible ρ]
+
+/-- **An admissible representation over a field is equivalent to its smooth bidual** by evaluation,
+if the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. -/
+noncomputable def smoothBidualEquiv (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    ρ.Equiv ρ.smoothDual.smoothDual :=
+  ρ.smoothDualEval.ofBijective ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 ‹_›)
+
+@[simp]
+theorem smoothBidualEquiv_apply (hG : TauCeti.HasCofinalUnitProOrder k G) (v : V) :
+    ρ.smoothBidualEquiv hG v = ρ.smoothDualEval v := by
+  rw [smoothBidualEquiv, IntertwiningMap.coe_ofBijective]
+
+end Bidual
 
 section Admissible
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+public import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import Mathlib.CategoryTheory.Adjunction.Limits
@@ -19,6 +19,10 @@ The smooth-dual adjunction supplies exactness and preservation of epimorphisms t
 left-adjoint finite-colimit interface. Cofinal compact-open averaging supplies the remaining
 monomorphism condition in the opposite category. `Smooth.Dual.LeftExact` separately treats
 unbundled right exact pairs whose original representations need not be smooth.
+
+Exactness and the adjunction show that the smooth dual of a projective object is injective
+(`TauCeti.SmoothRep.injective_smoothDualObj`). For an admissible representation, the unit of the
+adjunction is an isomorphism with the smooth bidual (`TauCeti.SmoothRep.smoothBidualIso`).
 
 ## References
 
@@ -73,5 +77,33 @@ theorem preservesHomology_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
     (smoothDualFunctor.{w} k G).PreservesHomology :=
   ((Functor.exact_tfae (smoothDualFunctor.{w} k G)).out 1 3).mp
     (fun _ hS ↦ shortExact_map_smoothDualFunctor hG hS)
+
+/-- Over a field, the smooth dual of a projective object is injective when compact open subgroups of
+invertible pro-order are cofinal. -/
+theorem injective_smoothDualObj (hG : HasCofinalUnitProOrder k G) (P : SmoothRep.{max u w} k G)
+    [CategoryTheory.Projective P] : CategoryTheory.Injective (smoothDualObj.{w} P) := by
+  have := preservesHomology_smoothDualFunctor.{w} hG
+  have h : CategoryTheory.Injective ((smoothDualFunctor.{w} k G).leftOp.obj (.op P)) :=
+    Injective.injective_of_adjoint (smoothDualAdjunction.{w} k G) (.op P)
+  simpa only [Functor.leftOp_obj, Opposite.unop_op] using h
+
+/-- Over a field, an admissible representation is isomorphic to its smooth bidual by evaluation when
+compact open subgroups of invertible pro-order are cofinal. -/
+noncomputable def smoothBidualIso (hG : HasCofinalUnitProOrder k G) (W : SmoothRep.{max u w} k G)
+    [W.obj.ρ.IsAdmissible] : W ≅ smoothDualObj.{w} (smoothDualObj.{w} W) :=
+  ObjectProperty.isoMk _ (Rep.mkIso (W.obj.ρ.smoothBidualEquiv hG))
+
+/-- The isomorphism with the smooth bidual is the unit of the smooth duality adjunction. -/
+theorem smoothBidualIso_hom (hG : HasCofinalUnitProOrder k G) (W : SmoothRep.{max u w} k G)
+    [W.obj.ρ.IsAdmissible] :
+    (smoothBidualIso.{w} hG W).hom = (smoothDualAdjunction.{w} k G).unit.app W := by
+  ext v : 4
+  simp [smoothBidualIso]
+
+@[simp]
+theorem smoothBidualIso_hom_hom_hom_apply (hG : HasCofinalUnitProOrder k G)
+    (W : SmoothRep.{max u w} k G) [W.obj.ρ.IsAdmissible] (v : W.obj.V) :
+    (smoothBidualIso.{w} hG W).hom.hom.hom v = W.obj.ρ.smoothDualEval v := by
+  rw [smoothBidualIso_hom, smoothDualAdjunction_unit_app_hom_hom]
 
 end TauCeti.SmoothRep
