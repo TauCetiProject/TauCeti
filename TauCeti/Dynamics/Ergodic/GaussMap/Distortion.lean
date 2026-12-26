@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.GaussMap.Cylinder
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecificLimits.Fibonacci
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
@@ -24,7 +23,8 @@ This gives the two estimates behind the metric theory of continued fractions:
   most `4`, and its logarithm is `2`-Lipschitz on `[0, ∞)`, uniformly in the word;
 * *uniform shrinking*: `q` is at least the Fibonacci number `fib (n + 1)`, so `v_w` maps `[0, 1]`
   onto an interval of length at most `1 / fib (n + 1) ^ 2`, and every cylinder of length `n` has
-  diameter at most `1 / fib (n + 1) ^ 2`; this bound tends to zero as `n → ∞`.
+  diameter at most `1 / fib (n + 1) ^ 2`; this bound tends to zero as `n → ∞`
+  (`Nat.tendsto_inv_fib_add_one_sq_atTop`).
 
 By the change of variables formula, bounded distortion makes the Gauss cylinders almost
 independent of later digits for Lebesgue measure `m` on `(0, 1)`: for every word `w` of length
@@ -42,8 +42,6 @@ ergodicity of the Gauss measure.
   `TauCeti.abs_log_abs_deriv_gaussInverseWord_sub_le`: bounded distortion of inverse words.
 * `TauCeti.abs_gaussInverseWord_sub_le`, `TauCeti.abs_sub_le_of_mem_gaussCylinder`: inverse words
   and cylinders of length `n` have diameter at most `1 / fib (n + 1) ^ 2`.
-* `TauCeti.tendsto_inv_fib_add_one_sq_atTop`: the bound `1 / fib (n + 1) ^ 2` tends to zero, by
-  `Nat.tendsto_fib_atTop`.
 * `TauCeti.volume_image_gaussInverseWord`: the change of variables formula for inverse words.
 * `TauCeti.volume_restrict_gaussCylinder_inter_preimage_le`,
   `TauCeti.volume_restrict_gaussCylinder_mul_le`: the constant-four comparison of
@@ -225,13 +223,6 @@ theorem abs_sub_le_of_mem_gaussCylinder {w : List ℕ} {x y : ℝ} (hx : x ∈ g
     exact abs_gaussInverseWord_sub_le hw (hmem hx) (hmem hy)
   · rw [hw] at hx
     exact absurd hx (notMem_empty x)
-
-/-- The uniform shrinking bound `1 / fib (n + 1) ^ 2` for cylinders of length `n` tends to zero as
-`n → ∞`. -/
-theorem tendsto_inv_fib_add_one_sq_atTop :
-    Tendsto (fun n : ℕ => ((Nat.fib (n + 1) : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
-  tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
-    (tendsto_natCast_atTop_atTop.comp (Nat.tendsto_fib_atTop.comp (tendsto_add_atTop_nat 1))))
 
 /-! ### Distortion of Lebesgue measure -/
 
