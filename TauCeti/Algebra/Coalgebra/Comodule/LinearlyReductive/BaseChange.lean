@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Complete reducibility descends along scalar extension
@@ -139,13 +140,9 @@ theorem IsCompletelyReducible.of_baseChange [Nontrivial A]
   have hWA : ∀ y ∈ WA, TensorProduct.lid k V (l.rTensor V y) ∈ W := by
     intro y hy
     obtain ⟨z, rfl⟩ := Hom.mem_range.1 hy
-    clear hy
-    rw [← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap]
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      rw [map_add, map_add, map_add]
-      exact add_mem hx hy
-    | tmul a w => simpa using W.toSubmodule.smul_mem (l a) w.property
+    refine W.toSubmodule.lid_rTensor_mem_of_mem_baseChange l ?_
+    rw [← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, Subcomodule.subtype_toLinearMap]
+    exact ⟨z, rfl⟩
   refine ⟨descendHom A l (Subcomodule.projection WA QA hQA), fun v ↦ ?_, fun w hw ↦ ?_⟩
   · rw [Hom.coe_toLinearMap, descendHom_apply]
     exact hWA _ (Subcomodule.projection_apply_mem hQA _)
