@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Norms of products with powers of a generator
@@ -123,7 +124,7 @@ private theorem norm_mul_sum_div {p : K} (h0 : p ≠ 0) (t : ℕ) :
   by_cases ht : p ^ (2 * (t + 1)) = 1
   · simp [hq, ht, ← pow_mul, mul_comm (t + 1) 2]
   have h2' : p ^ 2 - 1 ≠ 0 := fun h => ht (by rw [pow_mul, sub_eq_zero.1 h, one_pow])
-  have h2 : p - p⁻¹ ≠ 0 := fun h => h2' (by linear_combination p * h + mul_inv_cancel₀ h0)
+  have h2 : p - p⁻¹ ≠ 0 := (sub_inv_eq_zero_iff h0).not.2 (sub_ne_zero.1 h2')
   have ht' : (p ^ (t + 1)) ^ 2 - 1 ≠ 0 := sub_ne_zero.2 (by rwa [← pow_mul, mul_comm])
   simp_rw [← pow_mul]
   rw [sum_range_pow_two_mul_eq_pow_mul_quantumInteger h2, hq, mul_comm 2 (t + 1),
@@ -170,6 +171,7 @@ theorem lusztigHalfPairing_quantumDividedPower_mul (hq : q ≠ 0) {x y : Half χ
 
 /-- The divided powers of `θᵢ` are orthogonal for Lusztig's form, and the norm of `θᵢ^(n)` is
 `∏ (1 - qᵢ^(-2t))⁻¹`, over `1 ≤ t ≤ n`. -/
+@[simp]
 theorem lusztigHalfPairing_quantumDividedPower (hq : q ≠ 0) (i : ι) (m n : ℕ) :
     D.lusztigHalfPairing q (quantumDividedPower (q ^ D.symmetrizer i) (θ i) m)
         (quantumDividedPower (q ^ D.symmetrizer i) (θ i) n) =
