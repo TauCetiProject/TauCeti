@@ -1,0 +1,195 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Presheaf
+import Mathlib.Algebra.Module.Projective
+import Mathlib.RingTheory.Finiteness.Basic
+
+/-!
+# Gluing of elements and morphisms of finite projective modules
+
+Let `R` be a presheaf of commutative rings on a category `C` and `f i : X i ⟶ S` a family of
+morphisms. Suppose that `R` satisfies the sheaf condition for `f` (`Glues R f`). Then the same is
+true for every finite projective module over `R(S)`, by the coordinates of a dual basis, and the
+functor from finite projective modules over `R(S)` to descent data along `f` is fully faithful.
+
+The sheaf condition is stated for all pairs of morphisms to the members of the family instead of for
+fibre products, so `C` need not have fibre products.
+
+## Main definitions
+
+* `TauCeti.finiteProjectiveOver.Glues`: the sheaf condition of `R` for the family `f`.
+
+## Main statements
+
+* `TauCeti.finiteProjectiveOver.Glues.exists_oneTmul_eq`,
+  `TauCeti.finiteProjectiveOver.Glues.eq_of_forall`: gluing of elements of a finite projective
+  module.
+* `TauCeti.finiteProjectiveOver.Glues.full`, `TauCeti.finiteProjectiveOver.Glues.faithful`: descent
+  of morphisms.
+* `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero
+  rings.
+
+## References
+
+* [Stacks Project, Tag 023N](https://stacks.math.columbia.edu/tag/023N), the descent of morphisms of
+  modules.
+-/
+
+public section
+
+open CategoryTheory Bicategory Opposite
+open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm objIsoMk toDescentData_map_eq_iff)
+
+universe u v w t
+
+namespace TauCeti.finiteProjectiveOver
+
+variable {C : Type w} [Category.{v} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : Type t} {S : C}
+  {X : ι → C} {f : ∀ i, X i ⟶ S}
+
+/-- The sheaf condition of the presheaf of rings `R` for a family `f i : X i ⟶ S`: compatible
+elements of the rings `R(X i)` come from a unique element of `R(S)`. -/
+-- The body is exposed because the condition is verified by hand for concrete presheaves.
+@[expose]
+def Glues (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
+  ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
+    u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
+      ∃! a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
+
+/-- An element of a finite projective module `M` over `S` is determined by its restrictions to the
+`X i`. -/
+theorem Glues.eq_of_forall (h : Glues R f) (M : Fiber R S) {m m' : carrier M}
+    (hm : ∀ i, oneTmul (f i) M m = oneTmul (f i) M m') : m = m' := by
+  obtain ⟨n, e, l, hl, -⟩ := exists_dualBasis M
+  rw [← hl m, ← hl m']
+  refine Finset.sum_congr rfl fun a _ ↦ congrArg (· • e a) ?_
+  refine (h (fun i ↦ (R.map (f i).op).hom (l a m)) fun Y i j u v huv ↦ ?_).unique (fun _ ↦ rfl)
+    fun i ↦ ?_
+  · rw [map_map_apply R rfl, map_map_apply R huv.symm]
+  · rw [← functional_oneTmul, ← functional_oneTmul, hm]
+
+/-- Compatible elements of the restrictions of a finite projective module `M` to the `X i` come from
+an element of `M`. -/
+theorem Glues.exists_oneTmul_eq (h : Glues R f) (M : Fiber R S)
+    {t : ∀ i, carrier (pullbackObj (f i) M)}
+    (ht : ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+      (hv : v ≫ f j = q), restrict (f i) u q hu M (t i) = restrict (f j) v q hv M (t j)) :
+    ∃ m, ∀ i, oneTmul (f i) M m = t i := by
+  obtain ⟨n, e, l, -, hl⟩ := exists_dualBasis M
+  choose a ha _ using fun b ↦ h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
+    rw [← functional_restrict (f i) u _ rfl, ← functional_restrict (f j) v _ huv.symm,
+      ht _ u v rfl huv.symm]
+  refine ⟨∑ b, a b • e b, fun i ↦ ?_⟩
+  rw [map_sum, ← hl (f i) (t i)]
+  exact Finset.sum_congr rfl fun b _ ↦ by rw [LinearMap.map_smulₛₗ, ha]
+
+private theorem Glues.exists_map_eq (h : Glues R f) {M M' : Fiber R S}
+    (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
+      ((finiteProjectiveOver R).toDescentData f).obj M') :
+    ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
+  choose φ hφ using fun m ↦ h.exists_oneTmul_eq M'
+    (t := fun i ↦ linearMap (homApp ψ i) (oneTmul (f i) M m)) fun Y q i j u v hu hv ↦ by
+      have h1 := congrArg (fun k ↦ linearMap k (oneTmul u _ (oneTmul (f i) M m)))
+        (homApp_comm ψ q u v hu hv)
+      beta_reduce at h1
+      rw [linearMap_comp_apply, linearMap_map_oneTmul, linearMap_comp_apply, ← restrict_apply,
+        linearMap_comp_apply, linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul,
+        ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
+      exact injective_linearMap _ h1
+  let φ' : carrier M →ₗ[R.obj (op S)] carrier M' :=
+    { toFun := φ
+      map_add' m m' := h.eq_of_forall M' fun i ↦ by simp only [map_add, hφ]
+      map_smul' a m := h.eq_of_forall M' fun i ↦ by
+        simp only [LinearMap.map_smulₛₗ, hφ, map_smul, RingHom.id_apply] }
+  refine ⟨homOfLinearMap φ', (toDescentData_map_eq_iff _ _).mpr fun i ↦ hom_ext fun m ↦ ?_⟩
+  rw [linearMap_map_oneTmul, linearMap_homOfLinearMap]
+  exact hφ m i
+
+/-- If `R` satisfies the sheaf condition for `f`, then morphisms between finite projective modules
+satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism
+over `S`. -/
+theorem Glues.full (h : Glues R f) : ((finiteProjectiveOver R).toDescentData f).Full :=
+  ⟨fun ψ ↦ h.exists_map_eq ψ⟩
+
+/-- If `R` satisfies the sheaf condition for `f`, then a morphism between finite projective modules
+over `S` is determined by its restrictions to the `X i`. -/
+theorem Glues.faithful (h : Glues R f) : ((finiteProjectiveOver R).toDescentData f).Faithful where
+  map_injective {M M' φ φ'} hφ := by
+    refine linearMap_injective (LinearMap.ext fun m ↦ h.eq_of_forall M' fun i ↦ ?_)
+    rw [← linearMap_map_oneTmul, ← linearMap_map_oneTmul]
+    exact congrArg (fun k ↦ linearMap k (oneTmul (f i) M m))
+      (((toDescentData_map_eq_iff φ _).mp hφ i).trans
+        ((toDescentData_map_eq_iff φ' _).mp rfl i).symm)
+
+/-- Multiplication by a section of the presheaf of rings. -/
+private noncomputable def scalar (M : Fiber R S) (a : R.obj (op S)) : M ⟶ M :=
+  homOfLinearMap (a • LinearMap.id)
+
+private theorem linearMap_scalar (M : Fiber R S) (a : R.obj (op S)) (x : carrier M) :
+    linearMap (scalar M a) x = a • x := by rw [scalar, linearMap_homOfLinearMap]; rfl
+
+private theorem pullbackMap_scalar {Y : C} (u : Y ⟶ S) (M : Fiber R S) (a : R.obj (op S)) :
+    pullbackMap u (scalar M a) = scalar (pullbackObj u M) ((R.map u.op).hom a) := by
+  refine hom_ext fun x ↦ ?_
+  rw [linearMap_map_oneTmul, linearMap_scalar, linearMap_scalar, LinearMap.map_smulₛₗ]
+
+/-- Compatible scalars act on every descent datum. -/
+private noncomputable def scalarOfCompatible (D : (finiteProjectiveOver R).DescentData f)
+    (c : ∀ i, R.obj (op (X i)))
+    (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
+      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) : D ⟶ D where
+  hom i := scalar (D.obj i) (c i)
+  comm Y q i j u v hu hv := by
+    change pullbackMap u (scalar (D.obj i) (c i)) ≫ D.hom q u v hu hv =
+      D.hom q u v hu hv ≫ pullbackMap v (scalar (D.obj j) (c j))
+    refine linearMap_injective (LinearMap.ext fun x ↦ ?_)
+    rw [pullbackMap_scalar, pullbackMap_scalar, linearMap_comp_apply, linearMap_comp_apply,
+      linearMap_scalar, linearMap_scalar, map_smul, hc u v (hu.trans hv.symm)]
+
+/-- Descent of morphisms of finite projective modules implies the sheaf condition for the ring. -/
+theorem glues_of_full_of_faithful [((finiteProjectiveOver R).toDescentData f).Full]
+    [((finiteProjectiveOver R).toDescentData f).Faithful] : Glues R f := by
+  intro c hc
+  let M := ofModule S R (R.obj (op S))
+  let e := ofModuleEquiv S R (R.obj (op S))
+  let F := (finiteProjectiveOver R).toDescentData f
+  obtain ⟨φ, hφ⟩ := F.map_surjective (scalarOfCompatible (F.obj M) c hc)
+  have hφ' (i) : pullbackMap (f i) φ = scalar (pullbackObj (f i) M) (c i) :=
+    congrArg (fun g ↦ g.hom i) hφ
+  refine ⟨e (linearMap φ (e.symm 1)), fun i ↦ ?_, fun a ha ↦ ?_⟩
+  · change (R.map (f i).op).hom (e.toLinearMap _) = _
+    rw [← functional_oneTmul, ← linearMap_map_oneTmul, hφ', linearMap_scalar, map_smul,
+      functional_oneTmul, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      map_one, smul_eq_mul, mul_one]
+  · have h : scalar M a = φ := by
+      refine F.map_injective (Pseudofunctor.DescentData.hom_ext fun i ↦ ?_)
+      change pullbackMap (f i) (scalar M a) = pullbackMap (f i) φ
+      rw [pullbackMap_scalar, ha, hφ']
+    rw [← h, linearMap_scalar, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+
+/-- When the base ring `R(S)` vanishes, descent along every family over `S` is effective. -/
+theorem isEquivalence_toDescentData_of_subsingleton [Subsingleton (R.obj (op S))] :
+    ((finiteProjectiveOver R).toDescentData f).IsEquivalence := by
+  have hsub {Y : C} (q : Y ⟶ S) (M : Fiber R Y) : Subsingleton (carrier M) :=
+    let _ : Module (R.obj (op S)) (carrier M) := Module.compHom _ (R.map q.op).hom
+    Module.subsingleton (R.obj (op S)) _
+  have hhom {Y : C} (q : Y ⟶ S) (M N : Fiber R Y) : Subsingleton (M ⟶ N) :=
+    have := hsub q N
+    ⟨fun _ _ ↦ linearMap_injective (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  exact
+    { faithful := ⟨fun {M N} _ _ _ ↦ (hhom (𝟙 S) M N).elim _ _⟩
+      full := ⟨fun ψ ↦ ⟨homOfLinearMap 0,
+        (toDescentData_map_eq_iff _ ψ).mpr fun i ↦ (hhom (f i) _ _).elim _ _⟩⟩
+      essSurj := ⟨fun D ↦ ⟨ofModule S R PUnit, ⟨objIsoMk (fun i ↦
+        { hom := homOfLinearMap 0
+          inv := homOfLinearMap 0
+          hom_inv_id := (hhom (f i) _ _).elim _ _
+          inv_hom_id := (hhom (f i) _ _).elim _ _ }) fun _ q _ _ _ _ _ _ ↦
+          (hhom q _ _).elim _ _⟩⟩⟩ }
+
+end TauCeti.finiteProjectiveOver
