@@ -47,6 +47,8 @@ Hermite invariant of every form, so the Hermite constant is finite.
 * `TauCeti.PosDefForm.hermite_actGL`, `TauCeti.PosDefForm.hermite_smulPos` and
   `TauCeti.PosDefForm.Similar.hermite_eq`: the Hermite invariant is a similarity invariant.
 * `TauCeti.PosDefForm.hermite_pow_mul_det`: `γ(A)ⁿ det A = (min A)ⁿ`.
+* `TauCeti.PosDefForm.hermite_le_hermite`, `TauCeti.PosDefForm.hermite_lt_hermite`: monotonicity in
+  the minimum and antitonicity in the determinant.
 * `TauCeti.PosDefForm.centerDensity_eq_rpow` and `TauCeti.PosDefForm.density_eq_rpow`:
   `δ(A) = (γ(A) / 4)^{n/2}` and `Δ(A) = ω_n (γ(A) / 4)^{n/2}`.
 * `TauCeti.PosDefForm.minimum_pow_mul_pi_pow_le`: `(min A)ⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² det A`.
@@ -134,6 +136,25 @@ theorem hermite_pow_mul_det : A.hermite ^ n * A.val.det = A.minimum ^ n := by
   · simp
   rw [hermite_def, div_pow, one_div, Real.rpow_inv_natCast_pow A.prop.det_pos.le hn,
     div_mul_cancel₀ _ A.prop.det_pos.ne']
+
+variable {A} in
+/-- If `min A ≤ min B` and `det B ≤ det A`, then `γ(A) ≤ γ(B)`. -/
+theorem hermite_le_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
+    (hdet : B.val.det ≤ A.val.det) : A.hermite ≤ B.hermite := by
+  rw [hermite_def, hermite_def]
+  exact div_le_div₀ B.minimum_nonneg hmin (Real.rpow_pos_of_pos B.prop.det_pos _)
+    (Real.rpow_le_rpow B.prop.det_pos.le hdet (by positivity))
+
+variable {A} in
+/-- If `min A ≤ min B` and `det B < det A`, then `γ(A) < γ(B)`. -/
+theorem hermite_lt_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
+    (hdet : B.val.det < A.val.det) : A.hermite < B.hermite := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp at hdet
+  have : NeZero n := ⟨hn⟩
+  rw [hermite_def, hermite_def]
+  exact div_lt_div₀' hmin (Real.rpow_lt_rpow B.prop.det_pos.le hdet (by positivity))
+    B.minimum_pos (Real.rpow_pos_of_pos B.prop.det_pos _)
 
 /-- The Hermite invariant is invariant under the action of `GL_n(ℤ)`. -/
 @[simp]
