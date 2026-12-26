@@ -47,7 +47,7 @@ omit [LinearOrder K] [IsStrictOrderedRing K] [Finite ι] [Nonempty ι] [P.IsRedu
   [P.IsIrreducible] in
 /-- An element of the coroot lattice is an integral combination of the simple coroots, so the values
 of the simple roots on it are the product of the Cartan matrix with the vector of coefficients. -/
-private theorem exists_mulVec_eq_of_mem_corootSpan [CharZero K] {t : N} (ht : t ∈ P.corootSpan ℤ) :
+private theorem exists_mulVec_eq_of_mem_corootSpan {t : N} (ht : t ∈ P.corootSpan ℤ) :
     ∃ c : b.support → ℤ, ∀ i : b.support, P.root' i t = (b.cartanMatrix.mulVec c i : ℤ) := by
   rw [corootSpan, ← b.span_int_coroot_support, Set.image_eq_range,
     Submodule.mem_span_range_iff_exists_fun] at ht

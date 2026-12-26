@@ -116,11 +116,12 @@ theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d 
 
 /-- Let `p` be a prime and `d_j = p d_i`. Either `ℓ_j = ℓ_i` and `p` does not divide `ℓ_i`, or
 `ℓ_i = p ℓ_j`. -/
-theorem rootLevel_eq_or_eq_mul [NeZero ℓ] {i j : ι} {p : ℕ} (hp : p.Prime)
-    (h : d j = p * d i) :
+theorem rootLevel_eq_or_eq_mul {i j : ι} {p : ℕ} (hp : p.Prime) (h : d j = p * d i) :
     (rootLevel d ℓ j = rootLevel d ℓ i ∧ ¬ p ∣ rootLevel d ℓ i) ∨
       rootLevel d ℓ i = p * rootLevel d ℓ j := by
-  have hg : 0 < ℓ.gcd (d i) := Nat.gcd_pos_of_pos_left _ (NeZero.pos ℓ)
+  obtain rfl | hℓ := Nat.eq_zero_or_pos ℓ
+  · exact .inr (by simp [rootLevel_def])
+  have hg : 0 < ℓ.gcd (d i) := Nat.gcd_pos_of_pos_left _ hℓ
   have hi := rootLevel_mul_gcd (d := d) (ℓ := ℓ) i
   have hj := rootLevel_mul_gcd (d := d) (ℓ := ℓ) j
   -- `gcd(ℓ, d_j) = gcd(ℓ_i, p) gcd(ℓ, d_i)`

@@ -217,6 +217,17 @@ private theorem coroot'_highestShortRoot_weylVector [CharZero K] {t : DynkinType
   rw [coroot'_weylVector_eq_height_flip, highestShortRoot_def,
     eq_sub_of_add_eq (h.height_highestRoot_add_one ht)]
 
+include hd in
+omit [Nonempty ι] [NeZero ℓ] [Invertible (2 : K)] in
+/-- In type `E₈` the numbers `ℓ_β` are all equal, since a symmetrizer is constant. -/
+private theorem rootLevel_eq_of_E8 (h : HasCartanType P b .E8) (i j : ι) :
+    rootLevel d ℓ i = rootLevel d ℓ j := by
+  have hsl := (h.isSimplyLaced_iff_of_valid DynkinType.valid_E8).mpr DynkinType.isSimplyLaced_E8
+  have hd1 : d i = d j := by
+    simpa using hd.mul_eq_mul (P.isSymmetrizer_one_of_pairing_comm
+      (b.pairing_comm_of_isSimplyLaced hsl)) i j
+  rw [rootLevel_def, rootLevel_def, hd1]
+
 /-- Type `E₈`: every `k ≥ ⟨ρ, θ_s^∨⟩ + 2 = 31` is a value of `θ_s^∨` at `z + ρ`. -/
 private theorem exists_dominant_of_E8 (h : HasCartanType P b .E8) {k : ℕ} (hk : 31 ≤ k) :
     ∃ z : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n) ∧
@@ -366,13 +377,8 @@ theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq_iff
     ((isPos_levelPairing_iff hd ℓ b _).mp (b.levelPairing hd ℓ).isPos_highestRoot)).2
   constructor
   · rintro ⟨z, hz, hzθ⟩ ⟨hE, h30⟩
-    -- `d` is constant in type `E₈`, so `θ` is the highest short root
-    have hsl := (hE.isSimplyLaced_iff_of_valid DynkinType.valid_E8).mpr DynkinType.isSimplyLaced_E8
-    have hd1 (i j : ι) : d i = d j := by
-      simpa using hd.mul_eq_mul (P.isSymmetrizer_one_of_pairing_comm
-        (b.pairing_comm_of_isSimplyLaced hsl)) i j
-    rw [b.highestRoot_levelPairing_of_forall_rootLevel_eq hd fun i ↦ by
-      rw [rootLevel_def, rootLevel_def, hd1 i b.highestShortRoot]] at hzθ h30
+    rw [b.highestRoot_levelPairing_of_forall_rootLevel_eq hd fun i ↦
+      b.rootLevel_eq_of_E8 hd hE i _] at hzθ h30
     exact b.coroot'_add_weylVector_ne_of_E8 hE hz (by rw [hzθ, h30, Nat.cast_ofNat])
   · intro hexc
     by_cases hdet : IsUnit b.flip.cartanMatrix.det
@@ -435,20 +441,32 @@ theorem exists_dominant_mem_lowerWall
   exact b.exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel hd hz hzθ hx hreg hxA
 
 /-- **The exception in `RootPairing.Base.exists_dominant_mem_lowerWall` is necessary.** Let `P` be a
-finite, reduced, crystallographic root pairing of type `E₈` over a linearly ordered field, `d` a
-symmetrizer and `ℓ > 0` with `ℓ_θ = 30`, where `θ` is the highest root of `P_ℓ`. If `ρ` lies in the
-fundamental alcove, there is a dominant integral `x` with `x + ρ` on no wall of `W_ℓ` and outside
-the fundamental alcove, such that no hyperplane `⟨·, βⱼ^∨⟩ = n ℓ_j` below `x + ρ`, with `βⱼ`
-positive and `n ≥ 1`, contains `y + ρ` for a dominant integral `y`. -/
+finite, reduced, irreducible, crystallographic root pairing of type `E₈` over a linearly ordered
+field, `d` a symmetrizer and `ℓ > 0` with `ℓ_θ = 30`, where `θ` is the highest root of `P_ℓ`. Then
+`ρ` lies in the fundamental alcove, and there is a dominant integral `x` with `x + ρ` on no wall of
+`W_ℓ` and outside the fundamental alcove, such that no hyperplane `⟨·, βⱼ^∨⟩ = n ℓ_j` below `x + ρ`,
+with `βⱼ` positive and `n ≥ 1`, contains `y + ρ` for a dominant integral `y`. -/
 theorem exists_dominant_forall_lowerWall_ne (hE : HasCartanType P b .E8)
-    (h30 : rootLevel d ℓ (b.levelPairing hd ℓ).highestRoot = 30)
-    (hρ : weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ)) :
+    (h30 : rootLevel d ℓ (b.levelPairing hd ℓ).highestRoot = 30) :
+    weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ∧
     ∃ x : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       (∀ j (n : ℤ), P.coroot' j (x + weylVector P b) ≠ n * rootLevel d ℓ j) ∧
       x + weylVector P b ∉ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ∧
       ∀ y : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i y = n) → ∀ (j : ι) (n : ℤ), b.IsPos j →
         1 ≤ n → n * rootLevel d ℓ j < P.coroot' j (x + weylVector P b) →
           P.coroot' j (y + weylVector P b) ≠ n * rootLevel d ℓ j := by
+  have hρ : weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
+    refine (mem_fundamentalAlcove_levelPairing_iff P hd ℓ b).mpr fun j hj ↦ ?_
+    have hone : ∀ i ∈ b.support, P.coroot' i (weylVector P b) = 1 := fun i hi ↦
+      coroot'_weylVector P b hi
+    refine ⟨coroot'_pos_of_mem_posRoots P b ((mem_openDominantChamber P b _).mpr fun i hi ↦ by
+      rw [hone i hi]; exact one_pos) ((mem_posRoots P b j).mpr hj), ?_⟩
+    refine (b.coroot'_le_coroot'_highestShortRoot (fun i hi ↦ by
+      rw [hone i hi]; exact zero_le_one) j).trans_lt ?_
+    rw [b.coroot'_highestShortRoot_weylVector hE.flip DynkinType.valid_E8,
+      b.rootLevel_eq_of_E8 hd hE j (b.levelPairing hd ℓ).highestRoot, h30]
+    norm_num
+  refine ⟨hρ, ?_⟩
   by_contra! h
   refine (b.exists_dominant_coroot'_highestRoot_add_weylVector_eq_iff hd hρ).mp
     (b.exists_dominant_coroot'_highestRoot_add_weylVector_eq hd hρ fun x hx hreg hxA ↦ ?_)
