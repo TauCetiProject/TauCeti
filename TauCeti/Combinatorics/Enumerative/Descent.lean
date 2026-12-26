@@ -47,6 +47,7 @@ word backwards, with the order of the letters reversed, exchanges the two
   lengths preserves the descent set.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
+  So it has at most `n - 1` elements (`TauCeti.card_descentSet_le`).
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
@@ -142,6 +143,10 @@ theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
     descentSet u ⊆ Finset.range (n - 1) := fun i hi => by
   have := lt_of_mem_descentSet hi
   exact Finset.mem_range.mpr (by omega)
+
+/-- A word of length `n` has at most `n - 1` descents. -/
+theorem card_descentSet_le {n : ℕ} (u : Fin n → L) : (descentSet u).card ≤ n - 1 := by
+  simpa using Finset.card_le_card (descentSet_subset_range u)
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/

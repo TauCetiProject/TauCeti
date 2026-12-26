@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Comparable
 public import Mathlib.Order.Fin.Basic
+import TauCeti.Order.Extension.Fintype
 
 /-!
 # Linear extensions of a finite poset as words
@@ -25,6 +27,11 @@ The definition makes sense for a preorder `P`, where only the strict order has t
   extensions of `Q`.
 * `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
   opposite order `Pᵒᵈ`.
+
+## Main results
+
+* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension. For `n = Fintype.card P` this
+  is also an instance.
 
 ## References
 
@@ -63,6 +70,17 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
   have hnle : ¬ w.val b ≤ w.val a := fun hle =>
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
+
+/-- **A finite preorder has a linear extension.** Only its strict order has to be respected. -/
+theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
+    Nonempty (LinExt P n) := by
+  -- in the opposite order, listing larger elements first lists smaller elements of `P` first
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_lt_of_lt (OrderDual.toDual : P → Pᵒᵈ) hn
+  exact ⟨⟨e, fun s t hst => he _ _ (by simpa using hst)⟩⟩
+
+/-- A finite preorder `P` has a linear extension, with positions in `Fin (Fintype.card P)`. -/
+instance [Preorder P] [Fintype P] : Nonempty (LinExt P (Fintype.card P)) :=
+  LinExt.nonempty rfl
 
 end LinExt
 
