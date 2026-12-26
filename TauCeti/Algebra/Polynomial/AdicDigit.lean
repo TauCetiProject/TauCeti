@@ -27,17 +27,23 @@ polynomial `g`.
 
 ## Main results
 
-* `Polynomial.Monic.eq_sum_adicDigit_mul_pow`: `f` is the sum of its digits times the powers
+* `Polynomial.Monic.sum_adicDigit_mul_pow`: `f` is the sum of its digits times the powers
   of `h`.
+* `Polynomial.Monic.degree_adicDigit_lt`, `Polynomial.Monic.natDegree_adicDigit_lt`: the digits
+  have degree less than that of `h`.
+* `Polynomial.Monic.adicDigit_eq_zero_of_lt`: the digits beyond `deg f / deg h` vanish.
 * `Polynomial.Monic.adicDigit_sum_mul_pow`: the digits of `∑ aᵢ hⁱ` with `deg aᵢ < deg h` are
   the `aᵢ`.
 * `Polynomial.Monic.eq_comp_iff_adicDigit_eq`: `f = g ∘ h` exactly when the digits of `f` are the
   coefficients of `g`.
+* `Polynomial.adicDigit_X`: the digits of `f` with respect to `X` are the coefficients of `f`.
 
 ## References
 
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University
   Press, 2013, §20.1 and Exercise 20.3, pp. 576 and 581.
+* J. Guàrdia, J. Montes and E. Nart, *Newton polygons of higher order in algebraic number
+  theory*, arXiv:0807.2620v2, §1.2, Definition 1.6, p. 7.
 -/
 
 public section
@@ -59,6 +65,11 @@ noncomputable def adicDigit (h f : R[X]) (i : ℕ) : R[X] :=
 theorem adicDigit_def (h f : R[X]) (i : ℕ) : adicDigit h f i = (f /ₘ h ^ i) %ₘ h :=
   (rfl)
 
+/-- Every digit of `0` is `0`. -/
+@[simp]
+theorem adicDigit_zero_poly (h : R[X]) (i : ℕ) : adicDigit h 0 i = 0 := by
+  simp [adicDigit_def]
+
 /-- The digit of index `0` is the remainder modulo `h`. -/
 @[simp]
 theorem adicDigit_zero (h f : R[X]) : adicDigit h f 0 = f %ₘ h := by
@@ -68,6 +79,12 @@ theorem adicDigit_zero (h f : R[X]) : adicDigit h f 0 = f %ₘ h := by
 theorem Monic.degree_adicDigit_lt [Nontrivial R] {h : R[X]} (hh : h.Monic) (f : R[X]) (i : ℕ) :
     (adicDigit h f i).degree < h.degree :=
   degree_modByMonic_lt _ hh
+
+/-- The digits with respect to a monic `h` of positive degree have `natDegree` less than that
+of `h`. -/
+theorem Monic.natDegree_adicDigit_lt {h : R[X]} (hh : h.Monic) (hdeg : 0 < h.natDegree) (f : R[X])
+    (i : ℕ) : (adicDigit h f i).natDegree < h.natDegree :=
+  natDegree_modByMonic_lt _ hh fun h1 ↦ by simp [h1] at hdeg
 
 end Ring
 
@@ -93,10 +110,18 @@ theorem Monic.sum_adicDigit_mul_pow_add (hh : h.Monic) (f : R[X]) (n : ℕ) :
 
 /-- **The expansion in powers of `h`**: a polynomial is the sum of its digits times the powers
 of `h`. -/
-theorem Monic.eq_sum_adicDigit_mul_pow (hh : h.Monic) (hdeg : 0 < h.natDegree) {f : R[X]} {n : ℕ}
-    (hn : f.natDegree / h.natDegree < n) : f = ∑ i ∈ range n, adicDigit h f i * h ^ i := by
-  conv_lhs => rw [← hh.sum_adicDigit_mul_pow_add f n,
+theorem Monic.sum_adicDigit_mul_pow (hh : h.Monic) (hdeg : 0 < h.natDegree) {f : R[X]} {n : ℕ}
+    (hn : f.natDegree / h.natDegree < n) : ∑ i ∈ range n, adicDigit h f i * h ^ i = f := by
+  conv_rhs => rw [← hh.sum_adicDigit_mul_pow_add f n,
     hh.divByMonic_pow_eq_zero_of_div_lt hdeg hn, mul_zero, add_zero]
+
+/-- The digits of `f` with respect to a monic `h` vanish beyond the index
+`f.natDegree / h.natDegree`. -/
+theorem Monic.adicDigit_eq_zero_of_lt (hh : h.Monic) {f : R[X]} {i : ℕ}
+    (hi : f.natDegree / h.natDegree < i) : adicDigit h f i = 0 := by
+  rcases Nat.eq_zero_or_pos h.natDegree with hdeg | hdeg
+  · simp [adicDigit_def, eq_one_of_monic_natDegree_zero hh hdeg]
+  · rw [adicDigit_def, hh.divByMonic_pow_eq_zero_of_div_lt hdeg hi, zero_modByMonic]
 
 /-- **Uniqueness of the expansion in powers of `h`**: if the `aᵢ` have degree less than that
 of `h`, then they are the digits of `∑ aᵢ hⁱ`. -/
@@ -120,12 +145,12 @@ theorem Monic.adicDigit_sum_mul_pow (hh : h.Monic) {a : ℕ → R[X]} {n : ℕ}
 /-- A polynomial is determined by its digits with respect to a monic `h` of positive degree. -/
 theorem Monic.eq_of_adicDigit_eq (hh : h.Monic) (hdeg : 0 < h.natDegree) {f g : R[X]}
     (hfg : ∀ i, adicDigit h f i = adicDigit h g i) : f = g := by
-  have hf := hh.eq_sum_adicDigit_mul_pow hdeg
+  have hf := hh.sum_adicDigit_mul_pow hdeg
     (Nat.lt_succ_of_le (Nat.le_add_right (f.natDegree / h.natDegree) (g.natDegree / h.natDegree)))
-  have hg := hh.eq_sum_adicDigit_mul_pow hdeg
+  have hg := hh.sum_adicDigit_mul_pow hdeg
     (Nat.lt_succ_of_le (Nat.le_add_left (g.natDegree / h.natDegree) (f.natDegree / h.natDegree)))
   simp only [hfg] at hf
-  exact hf.trans hg.symm
+  exact hf.symm.trans hg
 
 /-- The digits of the composite `g ∘ h` are the coefficients of `g`. -/
 theorem Monic.adicDigit_comp (hh : h.Monic) (hdeg : 0 < h.natDegree) (g : R[X]) (i : ℕ) :
@@ -135,6 +160,12 @@ theorem Monic.adicDigit_comp (hh : h.Monic) (hdeg : 0 < h.natDegree) (g : R[X]) 
   split_ifs with hi
   · rfl
   · rw [coeff_eq_zero_of_natDegree_lt (by omega), C_0]
+
+/-- The digits of `f` with respect to `X` are the constant polynomials `C (f.coeff i)`. -/
+@[simp]
+theorem adicDigit_X (f : R[X]) (i : ℕ) : adicDigit X f i = C (f.coeff i) := by
+  nontriviality R
+  simpa using monic_X.adicDigit_comp (by simp) f i
 
 /-- **Digits detect composition**: for `h` monic of positive degree, `f = g ∘ h` holds exactly when
 the digits of `f` with respect to `h` are the coefficients of `g`. -/

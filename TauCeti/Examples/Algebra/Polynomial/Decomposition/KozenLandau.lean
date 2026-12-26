@@ -25,7 +25,8 @@ correctness theorem, and shows what its hypotheses exclude.
 * With outer degree `1` it returns the trivial decomposition: it does not test indecomposability.
 * Over `𝔽₂`, the polynomial `X⁴ + X²` has two normal decompositions with outer degree `2`, so the
   outer degree has to be a unit in the uniqueness theorem.
-* The digits of `X³` with respect to `X²` are not all constant.
+* The digits of `X³` with respect to `X²` are not all constant, and those of `X²` with respect to
+  `X - 1` are `1`, `2` and `1`.
 
 ## References
 
@@ -136,5 +137,18 @@ example : adicDigit (X ^ 2) (X ^ 3 : ℚ[X]) 1 = X := by
       norm_num
     · rw [degree_zero]
       exact WithBot.bot_lt_coe _
+
+/-- `X² = 1 + 2(X - 1) + (X - 1)²`: the digits of `X²` with respect to `X - 1` are `1`, `2`
+and `1`. -/
+example : adicDigit (X - 1) (X ^ 2 : ℤ[X]) 0 = 1 ∧ adicDigit (X - 1) (X ^ 2 : ℤ[X]) 1 = 2 ∧
+    adicDigit (X - 1) (X ^ 2 : ℤ[X]) 2 = 1 := by
+  have hh : (X - 1 : ℤ[X]).Monic := by monicity!
+  have hdeg : (X - 1 : ℤ[X]).natDegree = 1 := by compute_degree!
+  have hf : (X ^ 2 : ℤ[X]) = (X ^ 2 + 2 * X + 1 : ℤ[X]).comp (X - 1) := by
+    simp only [add_comp, mul_comp, pow_comp, X_comp, one_comp, ofNat_comp]
+    ring
+  rw [hf]
+  simp only [hh.adicDigit_comp (hdeg ▸ one_pos)]
+  norm_num [coeff_X_pow, coeff_X, coeff_one]
 
 end TauCeti.Examples
