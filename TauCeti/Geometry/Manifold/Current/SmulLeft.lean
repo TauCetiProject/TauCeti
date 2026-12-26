@@ -84,13 +84,6 @@ theorem norm_formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M
   rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply]
   exact h (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) _ _
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- A functional on the forms at `x` takes on `ρ s` the value `ρ x` times its value on `s`. -/
-theorem apply_formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) {x : M}
-    (τ : StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :
-    τ (formEquiv (BundleTest.smulLeftCLM ρ s) x) = ρ x * τ (formEquiv s x) := by
-  rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply, map_smul, smul_eq_mul]
-
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 
 /-- The comass of `dρ ∧ s` is at most the comass of `dρ` times that of `s`. -/
