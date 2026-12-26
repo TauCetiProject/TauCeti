@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 
 /-!
@@ -63,7 +62,8 @@ theorem determinant_eq_mul_relIndex_sq (L M : IntegralLattice V) (hform : L.form
     ((Module.Free.chooseBasis ℤ L).extendOfIsFullLattice ℚ).indexEquiv (bM.extendOfIsFullLattice ℚ)
   apply Int.cast_injective (α := ℚ)
   rw [L.determinant_eq_gramDet bL, M.determinant_eq_gramDet bM, L.intCast_gramDet_eq_form_gramDet,
-    Int.cast_mul, M.intCast_gramDet_eq_form_gramDet, Int.cast_pow, Int.cast_natCast, hform, mul_comm]
+    Int.cast_mul, M.intCast_gramDet_eq_form_gramDet, Int.cast_pow, Int.cast_natCast, hform,
+    mul_comm]
   simpa only [Function.comp_def, Submodule.subtype_apply, Submodule.coe_inclusion] using
     M.form.gramDet_comp_eq_relIndex_sq_mul M.carrier.subtype hle bL bM
 

@@ -18,8 +18,8 @@ The **Gram determinant** of a finite family `v` for a bilinear form `B` on an `R
 determinants of trace forms: `Algebra.regularDiscr` for the trace of left multiplication,
 `TauCeti.Algebra.semisimpleReducedTraceDiscr` for the reduced trace of a semisimple algebra and
 `QuaternionAlgebra.discr` for the reduced trace of a quaternion algebra. The determinant of an
-integral lattice (`TauCeti.IntegralLattice.determinant`) is the Gram determinant of a basis. This file proves the change
-of family formula and its consequences for lattices once for all of them.
+integral lattice (`TauCeti.IntegralLattice.determinant`) is the Gram determinant of a basis. This
+file proves the change of family formula and its consequences for lattices once for all of them.
 
 Replacing `v` by the combinations `∑ i, P i j • v i` multiplies the Gram determinant by `det P ^ 2`.
 Here the entries of `P` may lie in a ring `S` acting through `R`, for instance a subring of a field

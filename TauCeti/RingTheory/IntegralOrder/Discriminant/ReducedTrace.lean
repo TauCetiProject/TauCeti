@@ -43,10 +43,10 @@ trace need not, so the definitions below need not give the classical invariants.
 
 Over `ℤ`, an order with its reduced trace form is an integral lattice
 (`TauCeti.IntegralOrder.IsOrder.toIntegralLattice`). Its signed determinant is an integer `discr Λ`,
-the **reduced trace discriminant** of the order. The absolute value is the index `[Diff⁻¹ : Λ]`. For the ring of integers of a number
-field it is the discriminant of the number field. For orders `Λ ≤ Γ` one has
-`discr Λ = [Γ : Λ]² discr Γ`, so a prime not dividing `discr Λ` divides the index of `Λ` in no order
-containing it.
+the **reduced trace discriminant** of the order. The absolute value of `discr Λ` is the index
+`[Diff⁻¹ : Λ]`. For the ring of integers of a number field, `discr Λ` is the discriminant of the
+number field. For orders `Λ ≤ Γ` one has `discr Λ = [Γ : Λ]² discr Γ`, so a prime not dividing
+`discr Λ` divides the index of `Λ` in no order containing it.
 
 An order with an `R`-basis whose discriminant is a unit equals its inverse different, and is
 maximal: if `Γ` is an order containing `Λ`, then `Γ ⊆ Diff⁻¹ Γ ⊆ Diff⁻¹ Λ = Λ`. This applies after
@@ -452,7 +452,8 @@ theorem cast_discr_eq_det (hΛ : IsOrder ℚ Λ) (b : Basis ι ℤ Λ) : (hΛ.di
 theorem discr_map {B' : Type*} [Ring B'] [Algebra ℚ B'] [FiniteDimensional ℚ B']
     [IsSemisimpleRing B'] (e : B ≃ₐ[ℚ] B') (hΛ : IsOrder ℚ Λ) :
     ((isOrder_map_iff e).2 hΛ).discr = hΛ.discr := by
-  let E : IntegralLattice.Isometry hΛ.toIntegralLattice ((isOrder_map_iff e).2 hΛ).toIntegralLattice :=
+  let E : IntegralLattice.Isometry hΛ.toIntegralLattice
+      ((isOrder_map_iff e).2 hΛ).toIntegralLattice :=
     { Algebra.semisimpleReducedTraceFormIsometryEquiv e with
       map_app' := by
         simpa only [toIntegralLattice_form] using
