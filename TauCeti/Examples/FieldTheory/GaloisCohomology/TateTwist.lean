@@ -36,16 +36,19 @@ variable {ζ : K} (hζ : IsPrimitiveRoot ζ 5) (hζ2 : IsPrimitiveRoot (ζ ^ 2) 
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `1` is `2` times that of `ζ`. -/
 theorem five_weight_one : hζ2.tateTwistTrivialization 1 1 = hζ.tateTwistTrivialization 1 2 :=
-  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 1 1
+  (hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) (by decide)
+    1 1).trans (congrArg _ (by decide))
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `2` is `4` times that of `ζ`. -/
 theorem five_weight_two : hζ2.tateTwistTrivialization 2 1 = hζ.tateTwistTrivialization 2 4 :=
-  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 2 1
+  (hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) (by decide)
+    2 1).trans (congrArg _ (by decide))
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `-1` is `3` times that of `ζ`. -/
 theorem five_weight_neg_one :
     hζ2.tateTwistTrivialization (-1) 1 = hζ.tateTwistTrivialization (-1) 3 :=
-  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl (-1) 1
+  (hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) (by decide)
+    (-1) 1).trans (congrArg _ (by decide))
 
 include hζ in
 /-- For `n = 5`, the basis vectors of `ζ ^ 2` in weights `-1` and `1`, computed from those of `ζ`,
