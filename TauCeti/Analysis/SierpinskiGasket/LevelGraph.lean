@@ -93,6 +93,13 @@ theorem card_vertices_zero : (vertices 0).card = 3 := by
     simp
   rw [h, Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
 
+/-- A sum over the level-`0` vertices is a sum over the three corners. -/
+theorem sum_vertices_zero {M : Type*} [AddCommMonoid M] (g : Plane → M) :
+    ∑ x ∈ vertices 0, g x = ∑ i, g (corner i) := by
+  classical
+  rw [← Finset.sum_image (f := g) corner_injective.injOn]
+  exact Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
+
 theorem mem_vertices_succ {m : ℕ} {x : Plane} :
     x ∈ vertices (m + 1) ↔ ∃ i, ∃ y ∈ vertices m, cellMap i y = x := by
   constructor

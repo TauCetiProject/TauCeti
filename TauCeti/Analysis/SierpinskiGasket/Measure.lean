@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
+public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.WordMass
 
 /-!
@@ -26,7 +26,10 @@ Instead, no point lies in all three first-level cells
 point, so they overlap in a null set, and every cell `F_w(K)` has mass exactly the product of
 the weights of the letters of `w` (`measure_wordMap_image`). For the weights `1/3` a cell of
 level `m` has mass `3^(-m)` (`measure_wordMap_image_eq_inv_three_pow`), and integrals against
-`μ` split over the cells of level `m` (`integral_eq_inv_three_pow_smul_sum`).
+`μ` split over the cells of level `m` (`integral_eq_inv_three_pow_smul_sum`). Dividing the mass of
+each cell equally between its corners gives a quadrature formula: for a function continuous on `K`,
+the sums of its values at the non-corner vertices of level `m`, times `(2/3) 3^(-m)`, converge to
+its integral (`tendsto_smul_sum_vertices_sdiff`).
 
 ## References
 
@@ -38,7 +41,7 @@ level `m` has mass `3^(-m)` (`measure_wordMap_image_eq_inv_three_pow`), and inte
 
 public section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti.SierpinskiGasket
@@ -90,5 +93,38 @@ theorem integral_eq_inv_three_pow_smul_sum {E : Type*} [NormedAddCommGroup E] [N
       ∑ w : Fin m → Fin 3, ∫ x, g (sierpinskiIFS.wordMap (List.ofFn w) x) ∂μ := by
   rw [hμ.integral_eq_sum m hg, Finset.smul_sum]
   simp [ENNReal.toReal_inv]
+
+open Classical in
+/-- **Integrals as limits of sums over the vertices.** For `μ` the self-similar measure with weights
+`1/3` and `g` continuous on an attractor `K`, the sums `(2/3) 3^(-m) ∑ g(x)` over the vertices `x`
+of level `m` outside the corners converge to the integral of `g` over `K`. The factor `(2/3) 3^(-m)`
+is the share of a non-corner vertex: it is a corner of two cells, each of mass `3^(-m)` divided
+equally between its three corners. -/
+theorem tendsto_smul_sum_vertices_sdiff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {g : Plane → E}
+    (hg : ContinuousOn g K) :
+    Tendsto (fun m ↦ (2 / 3 * (3 ^ m)⁻¹ : ℝ) • ∑ x ∈ vertices m \ vertices 0, g x) atTop
+      (𝓝 (∫ x in K, g x ∂μ)) := by
+  -- Average the sums over the images of the three corners; every non-corner vertex is counted
+  -- twice, and the corners contribute a term tending to `0`.
+  have h₁ := (tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
+    hK.tendsto_sum_smul_wordMap hμ hg (corner_mem_of_isAttractor hK i)).const_smul (3⁻¹ : ℝ)
+  have h₂ : Tendsto (fun m : ℕ ↦ ((3 : ℝ)⁻¹ * 3⁻¹ ^ m) • ∑ i, g (corner i)) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (r := (3 : ℝ)⁻¹) (by norm_num)
+      (by norm_num)).const_mul (3 : ℝ)⁻¹).smul_const (∑ i, g (corner i))
+  have hlim : (3⁻¹ : ℝ) • ∑ _i : Fin 3, ∫ x in K, g x ∂μ - 0 = ∫ x in K, g x ∂μ := by
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
+      smul_smul]
+    norm_num
+  rw [← hlim]
+  refine (h₁.sub h₂).congr fun m ↦ ?_
+  have hw : (∏ _k : Fin m, (3⁻¹ : ℝ≥0∞)).toReal = 3⁻¹ ^ m := by
+    simp
+  simp only [hw]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.smul_sum]
+  rw [sum_wordMap_corner, ← Nat.cast_smul_eq_nsmul ℝ, inv_pow]
+  module
 
 end TauCeti.SierpinskiGasket

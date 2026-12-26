@@ -264,6 +264,24 @@ theorem mem_vertices_succ_iff_mem_or_exists_midpoint {m : ℕ} {x : Plane} :
   · rintro (hx | ⟨w, i, rfl⟩)
     exacts [vertices_subset_vertices_succ m hx, wordMap_midpoint_mem_vertices_succ w i]
 
+/-- A sum over the vertices of level `m + 1` is the sum over those of level `m` plus the sum over
+the images `F_w(qᵢ)` of the midpoints of the sides under the words of length `m`. -/
+theorem sum_vertices_succ {M : Type*} [AddCommMonoid M] (m : ℕ) (g : Plane → M) :
+    ∑ x ∈ vertices (m + 1), g x = ∑ x ∈ vertices m, g x + ∑ w : Fin m → Fin 3, ∑ i,
+      g (sierpinskiIFS.wordMap (List.ofFn w)
+        (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) := by
+  classical
+  have hset : vertices (m + 1) = (vertices m).disjUnion
+      (Finset.univ.map ⟨_, wordMap_midpoint_injective m⟩) (by
+        rw [Finset.disjoint_left]
+        rintro x hx hx'
+        obtain ⟨p, -, rfl⟩ := Finset.mem_map.1 hx'
+        exact wordMap_midpoint_notMem_vertices p.1 p.2 hx) := by
+    ext x
+    simp [mem_vertices_succ_iff_mem_or_exists_midpoint]
+  rw [hset, Finset.sum_disjUnion, Finset.sum_map, ← Fintype.sum_prod_type']
+  simp only [Function.Embedding.coeFn_mk]
+
 /-! ### The rule extension and renormalisation -/
 
 /-- The extension of the values of `f` on `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule: at the
@@ -303,6 +321,19 @@ theorem ruleExtension_wordMap_midpoint {m : ℕ} (f : Plane → ℝ) (w : Fin m 
       1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) :=
   (wordMap_midpoint_injective m).extend_apply _ f (w, i)
 
+/-- The rule extension follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`: its value
+at the image `F_w(qᵢ)` of the midpoint of the side opposite the corner `pᵢ` is `2/5` of the sum of
+its own values at the images of the two ends of that side plus `1/5` of its value at `F_w(pᵢ)`. -/
+theorem ruleExtension_wordMap_midpoint_eq_ruleExtension {m : ℕ} (f : Plane → ℝ)
+    (w : Fin m → Fin 3) (i : Fin 3) :
+    ruleExtension m f
+        (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      2 / 5 * (ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+      1 / 5 * ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
+  have hc (j : Fin 3) := eqOn_ruleExtension m f (mem_vertices.2 ⟨w, j, rfl⟩)
+  rw [ruleExtension_wordMap_midpoint, hc, hc, hc]
+
 /-- On the vertices of level `m + 1`, the rule extension of `f` depends only on the values of `f`
 on the vertices of level `m`. -/
 theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (vertices m)) :
@@ -315,15 +346,31 @@ theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (v
       h (mem_vertices.2 ⟨w, j, rfl⟩)
     simp only [ruleExtension_wordMap_midpoint, hc]
 
+/-- The rule has nonnegative weights: the rule extension of a nonnegative function is
+nonnegative. -/
+theorem ruleExtension_nonneg {m : ℕ} {f : Plane → ℝ} (hf : 0 ≤ f) : 0 ≤ ruleExtension m f := by
+  refine Function.extend_nonneg (fun p ↦ ?_) hf
+  have h (j : Fin 3) := hf (sierpinskiIFS.wordMap (List.ofFn p.1) (corner j))
+  simp only [Pi.zero_apply] at h ⊢
+  have := h p.2; have := h (p.2 + 1); have := h (p.2 + 2)
+  positivity
+
+/-- The weights of the rule sum to `1`: over the new points `F_w(qᵢ)` of level `m + 1`, the rule
+extension of `f` has the same sum as `f` over the corners of the cells of level `m`. -/
+theorem sum_ruleExtension_wordMap_midpoint (m : ℕ) (f : Plane → ℝ) :
+    ∑ w : Fin m → Fin 3, ∑ i, ruleExtension m f
+        (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      ∑ w : Fin m → Fin 3, ∑ i, f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  simp only [ruleExtension_wordMap_midpoint, Fin.sum_univ_three, Fin.isValue, zero_add,
+    Fin.reduceAdd]
+  ring
+
 /-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
 @[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
     energy (m + 1) (ruleExtension m f) = energy m f := by
-  have hc (w : Fin m → Fin 3) (j : Fin 3) :
-      ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
-        f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
-    eqOn_ruleExtension m f (mem_vertices.2 ⟨w, j, rfl⟩)
-  rw [(energy_succ_eq_iff m _).2 fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
+  rw [(energy_succ_eq_iff m _).2 (ruleExtension_wordMap_midpoint_eq_ruleExtension f)]
   exact energy_congr (eqOn_ruleExtension m f)
 
 /-- **The `(2/5, 2/5, 1/5)` rule via the rule extension.** `E_(m+1)(g) = E_m(g)` exactly when `g`
