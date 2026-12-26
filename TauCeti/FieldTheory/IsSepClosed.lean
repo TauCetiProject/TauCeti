@@ -9,8 +9,6 @@ public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.RingTheory.RootsOfUnity.NthRoots
 
 /-!
 # Separably closed fields
@@ -124,19 +122,11 @@ theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] 
         Units.ext (by simpa using h)⟩, rfl⟩
     · rintro ⟨⟨x, rfl⟩, rfl⟩
       simp
-  have : NeZero (n : K) := ⟨hn⟩
-  obtain ⟨α, hα⟩ := IsSepClosed.exists_pow_nat_eq (a : K) n
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-  have hcard := hζ.card_nthRoots (a : K)
-  have hprod := hζ.prod_nthRoots_add hα hn0 (-c)
-  rw [ite_eq_left ⟨α, hα⟩, hroots, Multiset.card_map, Finset.card_val, Finset.card_univ] at hcard
-  rw [hroots, Multiset.map_map, neg_neg] at hprod
-  refine mul_left_cancel₀ (pow_ne_zero n (neg_ne_zero.2 (one_ne_zero (α := K)))) (.trans ?_ hprod)
-  have hneg : ∏ x : {x : Kˣ // x ^ n = a}, -(c - (x : Kˣ)) =
-      (-1) ^ n * ∏ x : {x : Kˣ // x ^ n = a}, (c - (x : Kˣ)) := by
-    rw [Finset.prod_neg, Finset.card_univ, hcard]
-  rw [← hneg, ← Finset.prod_eq_multiset_prod]
-  exact Finset.prod_congr rfl fun x _ ↦ by simp [sub_eq_add_neg]
+  have heval := (IsSepClosed.splits_of_separable _
+    (Polynomial.separable_X_pow_sub_C _ hn a.ne_zero)).eval_eq_prod_roots_of_monic
+    (Polynomial.monic_X_pow_sub_C (a : K) hn0.ne') c
+  rw [← Polynomial.nthRoots, hroots, Multiset.map_map] at heval
+  simpa using heval.symm
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
