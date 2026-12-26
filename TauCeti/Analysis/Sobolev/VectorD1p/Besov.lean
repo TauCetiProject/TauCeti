@@ -230,7 +230,7 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
       (B.holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V₁
   set f := valueL volume V₁ q 2 u
-  have hq1 : 1 < q := one_lt_two.trans
+  have hq1 : 1 < q := ENNReal.one_lt_two.trans
     (ENNReal.lt_of_inv_add_inv_eq_inv two_ne_zero (ENNReal.natCast_ne_top _) hexp)
   have hm : 1 ≤ m := Fact.out
   have hp₂' : 1 < p₂ := hm.trans_lt <| ENNReal.lt_of_inv_add_inv_eq_inv
