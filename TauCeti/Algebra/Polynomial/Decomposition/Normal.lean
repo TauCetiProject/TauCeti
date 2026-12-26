@@ -186,9 +186,10 @@ theorem dvd_pow_sub_reverse_iff (H : IsNormalDecomposition f r g h) (hr : IsUnit
 
 /-- The coefficients of the outer polynomial of a normal decomposition are the digits of `f` with
 respect to the inner polynomial. -/
-theorem adicDigit_eq [Nontrivial R] (H : IsNormalDecomposition f r g h) (i : ℕ) :
-    adicDigit h f i = C (g.coeff i) :=
-  (H.monic_right.eq_comp_iff_adicDigit_eq H.natDegree_right_pos f g).1 H.eq_comp i
+theorem adicDigit_eq (H : IsNormalDecomposition f r g h) (i : ℕ) :
+    adicDigit h f i = C (g.coeff i) := by
+  nontriviality R
+  exact (H.monic_right.eq_comp_iff_adicDigit_eq H.natDegree_right_pos f g).1 H.eq_comp i
 
 /-- **Uniqueness of normal decompositions**: if `r` is a unit, a polynomial has at most one normal
 decomposition with outer degree `r`. -/
