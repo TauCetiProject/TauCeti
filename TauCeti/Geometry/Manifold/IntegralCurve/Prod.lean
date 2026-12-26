@@ -126,9 +126,9 @@ theorem maximalIntegralCurve_prodVectorField [T2Space M] [IsManifold I 1 M]
     (ht : t ∈ maximalIntegralCurveInterval (prodVectorField X Y) (x, y)) :
     maximalIntegralCurve (prodVectorField X Y) (x, y) t =
       (maximalIntegralCurve X x t, maximalIntegralCurve Y y t) := by
-  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
   have hγ' := isMIntegralCurveOn_prodVectorField_iff.1 hγ
-  rw [hγ.eqOn_maximalIntegralCurve (fun _ _ ↦ contMDiff_prodVectorField hX hY _) h0 hγ0 ht,
+  rw [heq,
     hγ'.1.eqOn_maximalIntegralCurve (fun _ _ ↦ hX _) h0 (by simp [hγ0]) ht,
     hγ'.2.eqOn_maximalIntegralCurve (fun _ _ ↦ hY _) h0 (by simp [hγ0]) ht]
 

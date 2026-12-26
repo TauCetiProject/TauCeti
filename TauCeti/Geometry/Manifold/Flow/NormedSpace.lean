@@ -58,7 +58,7 @@ theorem isCompleteVectorField_const (v : E) :
 theorem flowOf_const (v : E) (t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun _ : E ↦ v) t x = x + t • v := by
   simpa only [zero_smul, add_zero] using
-    flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_translation v x)
+    (isMIntegralCurve_translation v x).flowOf_eq
       (fun _ ↦ contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const _) t
 
 end Translation
@@ -94,7 +94,7 @@ theorem isCompleteVectorField_dilation (c : ℝ) :
 theorem flowOf_dilation (c t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) t x = Real.exp (c * t) • x := by
   simpa only [mul_zero, Real.exp_zero, one_smul] using
-    flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_dilation c x)
+    (isMIntegralCurve_dilation c x).flowOf_eq
       (fun _ ↦ contMDiff_dilation c 1 _) t
 
 end Dilation
@@ -139,7 +139,7 @@ theorem flowOf_planarRotation (ω t : ℝ) (p : ℝ × ℝ) :
         Real.sin (ω * t) * p.1 + Real.cos (ω * t) * p.2) := by
   simpa only [mul_zero, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, sub_zero,
     zero_add, Prod.mk.eta] using
-    flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_planarRotation ω p)
+    (isMIntegralCurve_planarRotation ω p).flowOf_eq
       (fun _ ↦ contMDiff_planarRotation ω 1 _) t
 
 /-- At angular velocity one, the point `(1, 0)` reaches `(0, 1)` at time `π / 2`, fixing the

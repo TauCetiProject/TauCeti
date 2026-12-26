@@ -25,13 +25,13 @@ field defined using its inverse. This holds everywhere in finite dimension. At p
 `g` is not differentiable, its differential is zero by convention. The pullback is also
 nondifferentiable throughout the fibre, so the field vanishes there.
 
-For a `C²` function `g` on a finite-dimensional Hausdorff manifold, the Hamiltonian
-flow of `g ∘ π` translates each fibre by
+On a finite-dimensional Hausdorff manifold, if `g` is `C²` at `x`, the Hamiltonian flow of
+`g ∘ π` translates the fibre over `x` by
 
 `φ_t(x, p) = (x, p - t dg_x)`
 
 (`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`). The fibre over `x` is
-invariant and the flow is complete. This is the cotangent-bundle form of the action of `T*_x M`
+invariant. For globally `C²` functions the flow is complete. This describes the action of `T*_x M`
 on the fibres of a Lagrangian fibration, by which a covector `dg_x` acts through the time-one map
 of the Hamiltonian flow of `g ∘ π`; on `T*M` itself the action of `β` is translation by `-β`.
 
@@ -145,21 +145,23 @@ theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ}
 
 variable [T2Space M]
 
-/-- **The Hamiltonian flow of a function on the base translates the fibres.** For a `C²`
-function `g` on `M`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to
-`p - t dg_x` at time `t`. -/
-theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 2 g)
-    (t : ℝ) (z : CotangentBundle I M) :
+/-- **The Hamiltonian flow of a function on the base translates the fibres.** If `g` is
+`C²` at `x`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to `p - t dg_x`
+at time `t`. -/
+theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I M)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g z.proj) (t : ℝ) :
     flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) t z =
       (⟨z.proj, z.snd - t • mvfderiv I g z.proj⟩ : CotangentBundle I M) := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hgπ : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) 2 (g ∘ TotalSpace.proj) :=
-    hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
-  have h := flowOf_eq_of_isMIntegralCurve hγ
-    (fun _ ↦ hσ.contMDiff_hamiltonianVectorField (by simp)
-      (by rw [one_add_one_eq_two]; exact hgπ) _) t
-  simpa using h
+  have hgπ (s : ℝ) : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (1 + 1)
+      (g ∘ TotalSpace.proj) (⟨z.proj, z.snd - s • mvfderiv I g z.proj⟩ : CotangentBundle I M) := by
+    rw [one_add_one_eq_two]
+    refine ContMDiffAt.comp _ ?_ (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) _)
+    exact hg
+  simpa using hγ.flowOf_eq (fun s ↦
+    SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
+      (hσ.isInvertible_flat _) (hgπ s)) t
 
 /-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`
 function `g` on `M`, the time-one map of the Hamiltonian flow of `g ∘ π` sends the zero covector
@@ -171,7 +173,7 @@ theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection {g : M → 
       fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y
         (mvfderiv I (-g) y) := by
   ext1 y
-  rw [Function.comp_apply, flowOf_hamiltonianVectorField_comp_proj hg, mvfderiv_neg]
+  rw [Function.comp_apply, flowOf_hamiltonianVectorField_comp_proj _ (hg _), mvfderiv_neg]
   -- The zero covector moves to `0 - 1 • dg_y = -dg_y` in the fibre over `y`.
   exact congrArg (TotalSpace.mk y) ((zero_sub _).trans (congrArg Neg.neg (one_smul ℝ _)))
 

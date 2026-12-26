@@ -306,18 +306,19 @@ variable [T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued] [J.Bound
 
 omit [J.Boundaryless] in
 /-- **The Liouville flow on the end translates the collar coordinate**:
-`φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. -/
+`φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. The field need only
+be `C¹` along that line. -/
 theorem flowOf_glueInr
     (hω : SmoothTwoForm.IsNondegenerate
       (mextDerivₗ (𝓘(ℝ).prod J) 1 (Φ.glueForm hl hr α β.symplectization hαβ)))
     (hZ : RoughForm.interior Z
       (mextDerivₗ (𝓘(ℝ).prod J) 1 (Φ.glueForm hl hr α β.symplectization hαβ)).val =
         (Φ.glueForm hl hr α β.symplectization hαβ).val)
-    (hZs : ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1 (T% Z)) (y : ℝ × S) (τ : ℝ) :
+    (y : ℝ × S) (hZs : ∀ u : ℝ, ContMDiffAt (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1
+      (T% Z) (Φ.toOpenPartialHomeomorph.glueInr (y.1 + u, y.2))) (τ : ℝ) :
     flowOf Z τ (Φ.toOpenPartialHomeomorph.glueInr y) =
       Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2) := by
-  have h := flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_glueInr hω hZ y) (fun _ ↦ hZs _) τ
-  simpa only [add_zero] using h
+  simpa only [add_zero] using (isMIntegralCurve_glueInr hω hZ y).flowOf_eq hZs τ
 
 /-! ### Completeness of the Liouville field -/
 
@@ -350,7 +351,7 @@ theorem isCompleteVectorField_of_interior_glueForm [CompleteSpace F]
   have hτy : flowOf Z τ p = Φ.toOpenPartialHomeomorph.glueInr y := by
     rw [flowOf_apply]
     exact hy.symm
-  rw [← flowOf_neg_flowOf hZs hτ', hτy, flowOf_glueInr hω hZ hZs]
+  rw [← flowOf_neg_flowOf hZs hτ', hτy, flowOf_glueInr hω hZ y (fun _ ↦ hZs _)]
   exact mem_range_self _
 
 /-! ### The Liouville domain and its completion -/
@@ -410,8 +411,8 @@ theorem isLiouvilleCompletion_glueForm [FiniteDimensional ℝ F] [CompactSpace S
     by_cases hp : p ∈ Φ.toOpenPartialHomeomorph.glueInr '' (Prod.fst ⁻¹' Ioi 0)
     · obtain ⟨y, -, rfl⟩ := hp
       refine ⟨-y.1, ?_⟩
-      rw [flowOf_glueInr hω hZ (hZs.of_le (by simp)), add_neg_cancel, mem_compl_iff,
-        hinj.mem_set_image, mem_preimage, mem_Ioi]
+      rw [flowOf_glueInr hω hZ y (fun _ ↦ hZs.of_le (by simp) _), add_neg_cancel,
+        mem_compl_iff, hinj.mem_set_image, mem_preimage, mem_Ioi]
       exact lt_irrefl 0
     · exact ⟨0, by rwa [flowOf_zero]⟩
 

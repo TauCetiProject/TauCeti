@@ -29,9 +29,10 @@ Hamiltonian vector field of a time-dependent Hamiltonian these are the 1-periodi
 count is the subject of the Arnold conjecture, and which generate the Hamiltonian Floer complex.
 
 The time-dependent flow `TauCeti.timeDependentFlowOf X s t` of a jointly `C¹` field is only defined
-on the open set `TauCeti.timeDependentFlowDomain X`, and this file works on that domain, with no
-completeness assumption. Translating both times by a period of the field preserves the domain and
-the flow (`TauCeti.timeDependentFlowOf_add_period_of_mem`). So for `T ≠ 0` a point `x` which
+on `TauCeti.timeDependentFlowDomain X`. This domain is open on Hausdorff boundaryless manifolds
+with complete model space. The field need not be complete. Translating both times by a
+period of the field preserves the domain and the flow
+(`TauCeti.timeDependentFlowOf_add_period_of_mem`). So for `T ≠ 0` a point `x` which
 returns to itself after one period, `timeDependentFlowOf X s (s + T) x = x`, can be flowed on period
 after period in both directions: its trajectory is defined for all time
 (`TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`) and is a `T`-periodic solution. Evaluation at

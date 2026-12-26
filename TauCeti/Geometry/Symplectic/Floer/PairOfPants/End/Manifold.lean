@@ -71,7 +71,7 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   the ends of other punctured spheres built from `S`;
 * along the whole end `s → ∞`, when `(e ∘ u) ∘ φ'_q` has bounded derivative on a strip and the
   `1`-periodic orbits of `H_q` in `B` (or only the contractible ones, when some end loop is
-  contractible in `M`) are isolated — in particular when `H_q` is `C²` on a Hausdorff boundaryless
+  contractible in `M`) are isolated — in particular when `H_q` is `C²` on a Hausdorff
   manifold and each such orbit starts at a nondegenerate fixed point of
   `timeDependentFlowOf X_{H_q} 0 1` — uniform and pointwise convergence of `t ↦ u(φ_q(±s, t))` to
   a single `1`-periodic orbit `y_q` of `H_q`, again also for a map defined only on an open set
@@ -557,7 +557,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ) hC hc hJc hiso
 
 /-- **Convergence of an end of a Floer pair of pants in a manifold to a nondegenerate orbit.** Let
-`ω` be a nondegenerate two-form on a Hausdorff boundaryless manifold `M`, `K` equal to `H_q(t) dt`
+`ω` be a nondegenerate two-form on a Hausdorff manifold `M`, `K` equal to `H_q(t) dt`
 beyond `T₀` on an end `q` for a `1`-periodic `C²` Hamiltonian `H_q`, and `u` a `C¹` map on `S` with
 image in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `S` with finite energy. Let
 `e : M → F` be `C¹`, injective on `B` with injective differential at the points of `B`. Suppose that
@@ -599,7 +599,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (hHs.of_le one_le_two) he hB he_inj hde hu huB J hfloer hE hC hc hJc
     (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hHs hnd)
 
-/-- **Convergence of an end of a Floer pair of pants in a closed manifold to a nondegenerate
+/-- **Convergence of an end of a Floer pair of pants in a compact manifold to a nondegenerate
 orbit.** Specialization of
 `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact` when `M` is
 compact and `B = univ`. -/
@@ -732,7 +732,7 @@ theorem
 /-- **Convergence of a contractible end of a Floer pair of pants to a nondegenerate contractible
 orbit.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated` on
-a Hausdorff boundaryless manifold with `H_q` of class `C²`, assuming nondegeneracy only on
+a Hausdorff manifold with `H_q` of class `C²`, assuming nondegeneracy only on
 `TauCeti.contractiblePeriodicSolutions`. -/
 theorem
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
@@ -774,7 +774,7 @@ theorem
         (contractiblePeriodicSolutions_subset hy) (hnd y hy hyB)).mono fun _ hp y' hy' _ ↦
           hp y' (contractiblePeriodicSolutions_subset hy')
 
-/-- **Convergence of a contractible end of a Floer pair of pants in a closed manifold.**
+/-- **Convergence of a contractible end of a Floer pair of pants in a compact manifold.**
 Specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact`
 when `M` is compact and `B = univ`. -/

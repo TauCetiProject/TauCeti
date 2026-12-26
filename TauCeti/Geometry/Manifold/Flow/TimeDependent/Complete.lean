@@ -18,9 +18,10 @@ This file establishes the escape criterion and completeness criteria for time-de
 fields on manifolds, together with the global properties of a time-dependent flow whose suspension
 is complete.
 
-The **escape criterion** says a solution can fail to reach a finite time only by leaving every
-compact subset. It follows from the autonomous escape criteria applied to the suspension
-`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field vanishing outside a
+Suppose that the manifold is Hausdorff and boundaryless with complete model space, and the
+field is jointly `C¹`. The **escape criterion** says a solution can fail to reach a finite time
+only by leaving every compact subset. It follows by applying the autonomous escape criteria to
+the suspension `TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A field vanishing outside a
 fixed compact subset of `M` at all times has a complete suspension (providing the ambient
 diffeomorphisms used in isotopy extension), and on a compact manifold every jointly `C¹`
 time-dependent field has a complete suspension.
@@ -39,6 +40,9 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
   time map as a continuous linear equivalence of tangent spaces.
 
 ## Main results
+
+The escape criterion and the compactness consequences below assume a Hausdorff boundaryless
+manifold modelled on a complete normed space.
 
 * `TauCeti.timeDependentFlowOf_const_smul`: the time-dependent flow of a constant multiple `c • v`
   of a complete autonomous field `v` is a time map of the flow of `v`.

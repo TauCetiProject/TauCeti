@@ -241,7 +241,7 @@ vector field of a real vector bundle is `z ↦ e^t • z`. -/
 theorem flowOf_vectorBundleEulerField [IsManifold (I.prod 𝓘(ℝ, F)) 1 (TotalSpace F V)]
     [T2Space (TotalSpace F V)] (t : ℝ) (z : TotalSpace F V) :
     flowOf (vectorBundleEulerField I) t z = ⟨z.proj, Real.exp t • z.snd⟩ := by
-  have h := flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_vectorBundleEulerField z)
+  have h := (isMIntegralCurve_vectorBundleEulerField z).flowOf_eq
     (fun _ ↦ contMDiff_vectorBundleEulerField (I := I) (m := 1) _) t
   simp only [Real.exp_zero, one_smul] at h
   exact h

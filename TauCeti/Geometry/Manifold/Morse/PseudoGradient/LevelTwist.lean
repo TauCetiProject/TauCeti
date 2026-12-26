@@ -167,7 +167,7 @@ private theorem apply_flow_sub (hx : f x ∈ ball c ρ.rOut) : f (hX.flow (f x -
 
 variable (hVf : ∀ i x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x (V i x) = 0)
 
-include hunit hV hVf in
+include hunit hVf in
 /-- The level twist preserves `f`. -/
 theorem apply_levelTwist (t : Fin k → ℝ) (x : M) : f (hX.levelTwist ρ V t x) = f x := by
   by_cases hx : f x ∈ ball c ρ.rOut
@@ -176,9 +176,8 @@ theorem apply_levelTwist (t : Fin k → ℝ) (x : M) : f (hX.levelTwist ρ V t x
   have := (convex_ball c ρ.rOut).ordConnected
   -- The ordered flow keeps the level `c`, from which the flow of `X` returns to the level of `x`.
   have hz : f (orderedFlowOf V (ρ (f x) • t) (hX.flow (f x - c) x)) = c := by
-    rw [apply_orderedFlowOf_of_mfderiv_apply_eq_zero (fun i ↦ (hV i).of_le (by simp))
-      (fun i ↦ isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))) hX.mdifferentiable
-      hVf, hX.apply_flow_sub ρ hunit hx]
+    rw [apply_orderedFlowOf_of_mfderiv_apply_eq_zero hX.mdifferentiable hVf,
+      hX.apply_flow_sub ρ hunit hx]
   rw [levelTwist_apply, hX.apply_flow_eq_sub isOpen_ball hunit, hz, sub_sub_cancel]
   · rw [hz]
     exact mem_ball_self ρ.rOut_pos
@@ -189,7 +188,7 @@ include hunit hV hVf in
 twist. -/
 theorem levelTwist_rev_neg_levelTwist (t : Fin k → ℝ) (x : M) :
     hX.levelTwist ρ (fun i ↦ V i.rev) (fun i ↦ -t i.rev) (hX.levelTwist ρ V t x) = x := by
-  have hfx := hX.apply_levelTwist ρ hunit hV hVf t x
+  have hfx := hX.apply_levelTwist ρ hunit hVf t x
   rw [levelTwist_apply, hfx]
   have h (z : M) : hX.flow (f x - c) (hX.flow (c - f x) z) = z := by
     rw [← Flow.map_add]
@@ -244,7 +243,7 @@ theorem levelTwistDiffeomorph_zero :
 /-- The level twist preserves `f`, as an identity of functions. -/
 theorem comp_levelTwistDiffeomorph (t : Fin k → ℝ) :
     f ∘ hX.levelTwistDiffeomorph ρ hunit hV hVf hf t = f :=
-  funext fun x ↦ hX.apply_levelTwist ρ hunit hV hVf t x
+  funext fun x ↦ hX.apply_levelTwist ρ hunit hVf t x
 
 include hunit in
 /-- Near the level `f⁻¹(c)` the level twist commutes with the flow of `X`. -/

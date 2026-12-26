@@ -305,16 +305,16 @@ theorem norm_mgradient_sq_model_space {F : Type*} [NormedAddCommGroup F] [Normed
   rw [← h, hinv.inverse_apply_self, ← real_inner_self_eq_norm_sq, hg]
 
 /-- **Negative gradient trajectories of a flat space.** On a finite-dimensional real inner product
-space with its standard metric, let `f` be `C²` and let `γ` solve `γ' = -∇ f (γ)` on an open
-interval around `0`. Then `γ` is the maximal integral curve of `-grad f` through `γ 0` on that
-interval. -/
+space with its standard metric, let `γ` solve `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at the points of `γ` on this interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`. -/
 theorem eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} (hf : ContDiff ℝ 2 f)
-    {γ : ℝ → F} {a b : ℝ} (h0 : (0 : ℝ) ∈ Ioo a b)
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} {γ : ℝ → F} {a b : ℝ}
+    (hf : ∀ t ∈ Ioo a b, ContDiffAt ℝ 2 f (γ t)) (h0 : (0 : ℝ) ∈ Ioo a b)
     (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (-gradient f (γ t)) t) :
     EqOn (maximalIntegralCurve (-mgradient 𝓘(ℝ, F) f) (γ 0)) γ (Ioo a b) := by
   refine IsMIntegralCurveOn.eqOn_maximalIntegralCurve
-    ?_ (fun _ _ ↦ contMDiff_neg_mgradient_one hf.contMDiff _) h0 rfl
+    ?_ (fun t ht ↦ (hf t ht).contMDiffAt.neg_mgradient_one) h0 rfl
   rw [isMIntegralCurveOn_iff_isIntegralCurveOn]
   intro t ht
   -- The tangent space of `F` at `γ t` is `F` itself, with the same negation.

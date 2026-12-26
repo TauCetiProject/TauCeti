@@ -231,7 +231,7 @@ theorem
 /-- **The pair-of-pants energy identity with nondegenerate asymptotic orbits, for a manifold
 target.** Specialization of
 `exists_mem_periodicSolutions_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isolated` on
-a Hausdorff boundaryless manifold with `H_q` of class `C²`, when every `1`-periodic orbit of `H_q`
+a Hausdorff manifold with `H_q` of class `C²`, when every `1`-periodic orbit of `H_q`
 in `B` is nondegenerate. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_of_eq_smul_endAngularForm
     [T2Space M] (hω : ω.IsNondegenerate)
@@ -406,7 +406,7 @@ theorem
     hH (fun q ↦ (hHs q).of_le one_le_two) he hB he_inj hde hu huB J hc hJc hfloer hA hC fun q ↦
       hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq (hHs q) (hnd q)
 
-/-- **The energy identity for `pairOfPantsPerturbation` on a closed manifold.** Specialization of
+/-- **The energy identity for `pairOfPantsPerturbation` on a compact manifold.** Specialization of
 `exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact` when
 `M` is compact and `B = univ`. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation
@@ -539,7 +539,7 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_
 /-- **The pair-of-pants energy identity with nondegenerate contractible asymptotic orbits.**
 Specialization of
 `exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_of_isolated` on a Hausdorff
-boundaryless manifold with `H_q` of class `C²`, assuming nondegeneracy only on
+manifold with `H_q` of class `C²`, assuming nondegeneracy only on
 `TauCeti.contractiblePeriodicSolutions`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_of_isCompact
     [T2Space M] (hω : ω.IsNondegenerate)
@@ -664,7 +664,7 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbatio
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs1 hu.continuousOn) hC hnd
 
 /-- **The energy identity for `pairOfPantsPerturbation` with contractible asymptotic orbits on a
-closed manifold.** Specialization of
+compact manifold.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation_of_isCompact` when `M` is
 compact and `B = univ`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation

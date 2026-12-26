@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
@@ -24,8 +25,8 @@ Let `v₀, …, v_(k-1)` be vector fields on a manifold `M`, with flows `ψ^(v i
 (`TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`), so
 the ordered flows of complete smooth fields are diffeomorphisms
 (`TauCeti.orderedFlowDiffeomorph`) depending smoothly on the times, with inverses depending
-smoothly on the times as well. An ordered flow of `C¹` fields fixes every
-point at which all the fields vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
+smoothly on the times as well. An ordered flow fixes every point at which all the fields
+are `C¹` and vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
 ordered flows of fields vanishing outside a set `L` are the identity outside `L`.
 
 At the times zero, the derivative of `s ↦ orderedFlowOf v s x` sends `τ` to `∑ i, τ i • v i x`
@@ -180,38 +181,42 @@ theorem orderedFlowOf_orderedFlowOf_rev_neg
     rw [ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ s i.succ)]
     exact flowOf_flowOf_neg (hv 0) (hc 0) (s 0) _
 
-/-- **Ordered flows fix common zeros.** For `C¹` vector fields, the ordered flow
-`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` fixes every point at which all the fields vanish. -/
-theorem orderedFlowOf_eq_self_of_forall_eq_zero
-    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M))) {x : M}
+omit [T2Space M] in
+/-- **Ordered flows fix common zeros.** If all the fields vanish at `x` and are `C¹` there,
+their ordered flow fixes `x`. -/
+theorem orderedFlowOf_eq_self_of_forall_eq_zero {x : M}
+    (hv : ∀ i, CMDiffAt 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)) x)
     (hx : ∀ i, v i x = 0) (s : Fin k → ℝ) : orderedFlowOf v s x = x := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [orderedFlowOf_succ, Function.comp_apply,
       ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
-    exact flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_const (hx 0)) (fun _ ↦ hv 0 _) (s 0)
+    exact (hv 0).flowOf_eq_self_of_eq_zero (hx 0) (s 0)
 
+omit [T2Space M] [IsManifold I 1 M] in
 /-- **Ordered flows preserve common first integrals.** If the derivative of a map `g` vanishes on
-each of the complete `C¹` vector fields, the ordered flow
+each vector field, the ordered flow
 `ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` preserves `g`. -/
 theorem apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N}
-    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
-    (hc : ∀ i, IsCompleteVectorField (v i)) (hg : MDifferentiable I J g)
+    (hg : MDifferentiable I J g)
     (hvg : ∀ i x, mfderiv I J g x (v i x) = 0) (s : Fin k → ℝ) (x : M) :
     g (orderedFlowOf v s x) = g x := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    -- The first flow moves `y` along an integral curve, along which `g` is constant.
     have h (y : M) : g (flowOf (v 0) (s 0) y) = g y := by
-      simpa using (((hc 0).isMIntegralCurve_flowOf (hv 0) y).isMIntegralCurveOn
-        Set.univ).apply_eq_of_mfderiv_apply_eq_zero isPreconnected_univ
-        (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) (Set.mem_univ 0) (Set.mem_univ (s 0))
+      by_cases ht : (s 0, y) ∈ flowDomain (v 0)
+      · obtain ⟨γ, a, b, hγ, hy, h0, ht', heq⟩ :=
+          exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+        rw [flowOf_apply, heq, ← hy]
+        exact hγ.apply_eq_of_mfderiv_apply_eq_zero isPreconnected_Ioo
+          (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) h0 ht'
+      · rw [flowOf_of_notMem ht]
     rw [orderedFlowOf_succ, Function.comp_apply, h]
-    exact ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ hvg i.succ) _
+    exact ih (fun i ↦ hvg i.succ) _
 
 end Inverse
 

@@ -38,16 +38,17 @@ for an arbitrary Riemannian metric, of the vector-space theorem
 connected and invariant under the local flow, and `f` is constant on it, so the gradient vanishes
 there.
 
-A trajectory cannot linger where the gradient is long. If `‖grad f‖² ≥ c` along `γ` on `[0, t]`,
+Suppose that `t ≥ 0` lies in the maximal interval. If `‖grad f‖² ≥ c` along `γ` on `[0, t]`,
 then `f (γ t) ≤ f x - c t` (`TauCeti.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul`). Hence
 if `‖grad f‖² ≥ c` on a band `f⁻¹[a, b]` and `f x ≤ b`, then `f (γ t) < a` as soon as
 `c t > b - a` (`TauCeti.comp_maximalIntegralCurve_neg_mgradient_lt`). On a compact band without
-critical points `‖grad f‖²` has a positive lower bound, so the trajectories of all points of
-`{f ≤ b}` pass below `a` within a common time
+critical points `‖grad f‖²` has a positive lower bound, so there is a common time by which
+all trajectories from `{f ≤ b}` defined up to that time pass below `a`
 (`TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`). No nondegeneracy is
 involved: only the critical points in the band matter, not their type elsewhere.
 
-A proper Morse function bounded below traps each forward trajectory in its initial compact
+On a boundaryless manifold a proper Morse function bounded below traps each forward
+trajectory in its initial compact
 sublevel, so every forward negative gradient trajectory of such a function converges to a critical
 point (`TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`). The metric is
 arbitrary: it need not be adapted to the Morse charts of `f`.
@@ -73,7 +74,7 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul`,
   `TauCeti.comp_maximalIntegralCurve_neg_mgradient_lt` and
   `TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`: a trajectory crosses a band
-  on which the gradient is bounded away from zero in bounded time.
+  on which the gradient is bounded away from zero in bounded time provided it exists that long.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
 * `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: a flow orbit solving the negative
@@ -92,7 +93,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient`: a trapped forward trajectory
   converges to a critical point when only finitely many critical points lie in the trap.
 * `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative
-  gradient trajectory of a proper Morse function bounded below converges to a critical point.
+  gradient trajectory of a proper Morse function bounded below on a boundaryless manifold
+  converges to a critical point.
 * `ContMDiffAt.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point
   is constant.
 * `TauCeti.negGradientStableSet`: the stable set of a set `C`, the points whose trajectory

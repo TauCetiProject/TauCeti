@@ -22,7 +22,7 @@ Hamiltonian vector field of the manifold theory
   (`TauCeti.SymplecticForm.isMIntegralCurve_hamiltonianFlow_constSmooth`);
 * the Hamiltonian vector field of `ω.constSmooth` is complete as soon as `X_H` is globally
   Lipschitz (`TauCeti.SymplecticForm.isCompleteVectorField_hamiltonianVectorField_constSmooth`);
-* for a `C²` Hamiltonian its flow is `φ_t`
+* under the same Lipschitz assumption its flow is `φ_t`
   (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`).
 
 ## References
@@ -61,17 +61,18 @@ theorem isCompleteVectorField_hamiltonianVectorField_constSmooth
   isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
     ⟨_, by simp, ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x⟩
 
-/-- **The two Hamiltonian flows agree.** For a `C²` Hamiltonian with globally Lipschitz vector
+/-- **The two Hamiltonian flows agree.** For a Hamiltonian with globally Lipschitz vector
 field, the flow of the Hamiltonian vector field of the constant symplectic form `ω.constSmooth` is
 the Hamiltonian flow of the linear theory. -/
-theorem flowOf_hamiltonianVectorField_constSmooth (hH : ContDiff ℝ 2 H)
+theorem flowOf_hamiltonianVectorField_constSmooth
     (hX : LipschitzWith L (ω.hamiltonianVectorField H)) (t : ℝ) :
     flowOf (ω.constSmooth.hamiltonianVectorField H) t = ω.hamiltonianFlow H hX t := by
   funext x
-  have hv := (isNondegenerate_constSmooth ω).contMDiff_hamiltonianVectorField (n := 1) (by simp)
-    (by simpa [one_add_one_eq_two] using hH.contMDiff)
-  simpa using
-    flowOf_eq_of_isMIntegralCurve (ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x)
-      (fun _ ↦ hv _) t
+  have hc := ω.isCompleteVectorField_hamiltonianVectorField_constSmooth hX
+  obtain ⟨γ, a, b, hγ, hx, h0, ht, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp (hc.mem_flowDomain t x))
+  rw [isMIntegralCurveOn_iff_isIntegralCurveOn, hamiltonianVectorField_constSmooth] at hγ
+  rw [flowOf_apply, heq, hamiltonianFlow_eq, ← hx]
+  exact eq_flowOfLipschitz_of_isIntegralCurveOn hX hγ (ordConnected_Ioo.uIcc_subset h0 ht)
 
 end TauCeti.SymplecticForm

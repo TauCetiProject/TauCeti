@@ -268,7 +268,7 @@ theorem isMIntegralCurveAt_flowOf
 
 /-- A global integral curve is the maximal flow through its initial value if the field is C¹ at
 each point of the curve. No boundary or completeness hypothesis is needed. -/
-theorem flowOf_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v)
+theorem _root_.IsMIntegralCurve.flowOf_eq {γ : ℝ → M} (hγ : IsMIntegralCurve γ v)
     (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u)) (t : ℝ) :
     flowOf v t (γ 0) = γ t := by
   rw [flowOf_apply]

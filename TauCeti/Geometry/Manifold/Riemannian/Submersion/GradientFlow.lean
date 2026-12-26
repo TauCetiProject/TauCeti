@@ -23,8 +23,9 @@ negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. F
 `g` on the base of a fibre bundle, `g ∘ f` is the Morse–Bott function whose critical submanifolds
 are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
 fibre bundles. The results here describe its trajectories: each is determined by its projection,
-a trajectory of `W`, and its value at time `0` in a fibre. A trajectory of `V` over a trajectory
-of `W` running from a nondegenerate critical point `x` of `g` to another one `y` converges
+a trajectory of `W`, and its value at time `0` in a fibre. For convergence assume that
+both manifolds are boundaryless. A trajectory of `V` over a trajectory of `W` running from a
+nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
 and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
 
@@ -34,8 +35,8 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
   the same Riemannian length on every time interval
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`).
-* **Lifting.** When `V` is complete, as on a compact `M`, the global trajectories of `V`
-  correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
+* **Lifting.** When `V` is complete, as on a compact boundaryless `M`, the global trajectories of
+  `V` correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
 * **Convergence into the critical fibres.** If the trajectory of `W` through `f z` converges to a

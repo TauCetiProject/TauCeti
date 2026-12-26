@@ -14,8 +14,9 @@ import Mathlib.Topology.Connected.Clopen
 /-!
 # The flow law for maximal integral curves
 
-The maximal integral curve of an autonomous vector field can be restarted at any time in its
-interval of existence. Its new maximal interval is the translate of the original interval, and
+On a Hausdorff manifold the maximal integral curve of an autonomous `C^1` field can be restarted
+at any time in its interval of existence. Its new maximal interval is the translate of the
+original interval, and
 the restarted curve is the corresponding translate of the original curve. These are the domain
 and value laws that turn the family `maximalIntegralCurve v` into a partial flow.
 
@@ -31,8 +32,10 @@ be false. The results below always carry the precise membership hypotheses.
   `φ x (t + s) = φ (φ x t) s`.
 * `maximalIntegralCurveFlowDomain`: the natural domain of the maximal flow, which is everything
   for a complete field (`maximalIntegralCurveFlowDomain_eq_univ`).
-* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain is open.
-* `contMDiffOn_maximalIntegralCurve`: the maximal flow of a `C^n` vector field (`1 ≤ n ≤ ∞`) is
+* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain of a `C^1` field on a
+  boundaryless manifold with complete model space is open.
+* `contMDiffOn_maximalIntegralCurve`: on such a manifold the maximal flow of a `C^n` vector field
+  (`1 ≤ n ≤ ∞`) is
   `C^n` on its natural domain, and `continuousAt_maximalIntegralCurve` records its joint
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined

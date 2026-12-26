@@ -183,7 +183,8 @@ theorem maximalIntegralCurve_neg_mgradient_sq (x₀ t : ℝ) :
       x₀ * Real.exp (-(2 * t)) := by
   have hb : 0 < |t| + 1 := by positivity
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt
-    (f := fun y : ℝ ↦ y ^ 2) (by fun_prop) (a := -(|t| + 1)) (b := |t| + 1) ⟨neg_lt_zero.2 hb, hb⟩
+    (f := fun y : ℝ ↦ y ^ 2) (fun _ _ ↦ by fun_prop) (a := -(|t| + 1)) (b := |t| + 1)
+    ⟨neg_lt_zero.2 hb, hb⟩
     (fun s _ ↦ (hasDerivAt_mul_exp_neg_mul 2 x₀ s).congr_deriv (by simp [gradient_eq_deriv']))
     ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
 

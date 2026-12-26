@@ -56,7 +56,7 @@ the derivative of `e ∘ u ∘ φ` in the end coordinates `(s, t)` is bounded on
 `0 ≤ t ≤ 1` of the end and the one-periodic orbits in `K` are isolated, then `ℓ_R → x` for a
 single orbit `x`
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact`). On a
-compact boundaryless manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
+compact Hausdorff manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
 nondegenerate, the orbits are isolated, so the end of a finite-energy PSS plane with bounded
 derivative in end coordinates converges to one nondegenerate orbit
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation`). For structures that
@@ -764,8 +764,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
   · simp only [cylindricalEndLift_negative_endSign_mul]
     exact hpt (-t)
 
-/-- **Convergence of the end of a finite-energy PSS plane in a closed manifold to a nondegenerate
-orbit.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let `𝔎` be
+/-- **Convergence of the end of a finite-energy PSS plane in a compact manifold to a nondegenerate
+orbit.** Let `ω` be a nondegenerate two-form on a compact Hausdorff manifold `M`, and let `𝔎` be
 the perturbation of a PSS plane `p` given by a period-one `C²` Hamiltonian `H`, all of whose
 one-periodic orbits `x` are nondegenerate: `x 0` is a nondegenerate fixed point of the time-one
 map. Let `u` be `C¹` on a part `‖w‖ > r` of the end, solving the Floer equation

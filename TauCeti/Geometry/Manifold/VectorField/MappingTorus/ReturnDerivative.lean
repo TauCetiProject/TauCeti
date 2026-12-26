@@ -101,7 +101,7 @@ theorem mem_flowDomain_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
 @[simp high]
 theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (timeVectorField φ) s y = flow φ s y := by
-  simpa using flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_flow φ y)
+  simpa using (isMIntegralCurve_flow φ y).flowOf_eq
     (fun _ ↦ contMDiff_timeVectorField φ _) s
 
 /-- **The flow of `-T` is the suspension flow run backwards**: `flowOf (-T) s [t, x] = [t - s, x]`.
@@ -109,8 +109,7 @@ theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
 @[simp high]
 theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (-timeVectorField φ) s y = flow φ (-s) y := by
-  simpa using flowOf_eq_of_isMIntegralCurve
-    (isMIntegralCurve_flow φ y).comp_neg
+  simpa using (isMIntegralCurve_flow φ y).comp_neg.flowOf_eq
       (fun _ ↦ (contMDiff_timeVectorField (n := 1) φ).neg_section _) s
 
 /-- At a periodic point `x` of `φ` of period `d`, the flow of the suspension vector field returns

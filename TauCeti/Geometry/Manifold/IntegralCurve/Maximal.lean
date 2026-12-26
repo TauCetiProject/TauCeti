@@ -79,6 +79,10 @@ arbitrary initial time is recovered by translating the parameter with
   `IsMIntegralCurveOn.tendsto_maximalIntegralCurve_iff` transfers limits at positive infinity.
 * `exists_Ioo_subset_maximalIntegralCurveInterval_of_isLUB` and its `IsGLB` counterpart: a finite
   endpoint of the maximal interval is reached by an open subinterval straddling `0`.
+
+For the escape and compactness results assume that the manifold is Hausdorff and boundaryless
+with complete model space, and that the field is `C^1`.
+
 * `not_mapClusterPt_nhdsLT_maximalIntegralCurve` and
   `not_mapClusterPt_nhdsGT_maximalIntegralCurve`: at a finite endpoint of the maximal interval the
   maximal curve has no cluster point in the manifold, with
@@ -94,7 +98,7 @@ arbitrary initial time is recovered by translating the parameter with
   positive (or negative) time.
 * `maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo`: a maximal curve confined to a
   compact set is defined for all time, and `isMIntegralCurve_maximalIntegralCurve` specializes
-  this to a compact manifold: **a `C^1` vector field on a compact manifold is complete**
+  this to a compact Hausdorff manifold without boundary, where **every `C^1` field is complete**
   (stated as `TauCeti.isCompleteVectorField_of_compactSpace`).
 * `maximalIntegralCurveInterval_eq_univ_of_forall_isCompact_mapsTo`: a maximal curve confined, over
   each bounded time interval, to a compact set depending on that interval is defined for all time.
