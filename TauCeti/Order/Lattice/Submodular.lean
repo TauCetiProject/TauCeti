@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Submodular functions on lattices
@@ -67,8 +68,6 @@ or network representation.
 * `TauCeti.apply_eq_add_sum_symmDiff_of_modular`: if equality holds in these inequalities, then
   the difference of the values at two finite sets is the sum of the changes under flipping, in one
   of them, the elements of their symmetric difference.
-* `TauCeti.apply_symmDiff_singleton_eq_add_or_sub`: a set function that changes by `± c` when `a`
-  is inserted also does so when `a` is flipped.
 * `TauCeti.IsSubmodular.nsmul_le_sum_of_le_card_filter_mem`: Shearer's inequality. For a monotone
   submodular set function vanishing at `∅`, if every element of `U` lies in at least `k` of the
   sets `F j`, then `k • f U ≤ ∑ j, f (F j)`.
@@ -199,10 +198,9 @@ theorem apply_eq_add_sum_symmDiff_of_modular
       rw [Finset.sum_insert ha, ← apply_insert_sub_apply_of_modular hf ha, add_left_comm, ← ih,
         sub_add_cancel]
   have hout {a : α} (ha : a ∉ S) : f (S ∆ {a}) - f S = f {a} - f ∅ := by
-    rw [(Finset.disjoint_singleton_right.mpr ha).symmDiff_eq_sup, Finset.union_comm,
-      ← Finset.insert_eq, apply_insert_sub_apply_of_modular hf ha]
+    rw [Finset.symmDiff_singleton, ite_eq_right ha, apply_insert_sub_apply_of_modular hf ha]
   have hin {a : α} (ha : a ∈ S) : f (S ∆ {a}) - f S = -(f {a} - f ∅) := by
-    rw [symmDiff_of_ge (Finset.singleton_subset_iff.mpr ha), ← Finset.erase_eq,
+    rw [Finset.symmDiff_singleton, ite_eq_left ha,
       ← apply_insert_sub_apply_of_modular hf (Finset.notMem_erase a S), Finset.insert_erase ha,
       neg_sub]
   rw [symmDiff_def, Finset.sum_union disjoint_sdiff_sdiff,
@@ -210,20 +208,6 @@ theorem apply_eq_add_sum_symmDiff_of_modular
     Finset.sum_congr rfl fun a ha ↦ hin (Finset.mem_sdiff.mp ha).1, Finset.sum_neg_distrib,
     ← sub_eq_add_neg, Finset.sum_sdiff_sub_sum_sdiff, hsum S, hsum T]
   abel
-
-/-- If inserting `a` into a finite set changes the set function `f` by `c` or `-c`, then so does
-flipping `a`, that is, inserting or removing it. -/
-theorem apply_symmDiff_singleton_eq_add_or_sub {a : α} {c : G}
-    (hf : ∀ S, a ∉ S → f (insert a S) = f S + c ∨ f (insert a S) = f S - c) (S : Finset α) :
-    f (S ∆ {a}) = f S + c ∨ f (S ∆ {a}) = f S - c := by
-  by_cases ha : a ∈ S
-  · rw [symmDiff_of_ge (Finset.singleton_subset_iff.mpr ha), ← Finset.erase_eq]
-    have h := hf _ (Finset.notMem_erase a S)
-    rw [Finset.insert_erase ha] at h
-    exact h.symm.imp (fun h ↦ sub_eq_iff_eq_add.mp h.symm) fun h ↦ eq_sub_of_add_eq h.symm
-  · rw [(Finset.disjoint_singleton_right.mpr ha).symmDiff_eq_sup, Finset.union_comm,
-      ← Finset.insert_eq]
-    exact hf S ha
 
 end Modular
 

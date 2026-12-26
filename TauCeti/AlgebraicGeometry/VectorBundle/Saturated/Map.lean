@@ -65,28 +65,6 @@ variable {X : Scheme.{u}} [IsIntegral X] {E F G : FiniteLocallyFreeSheaf X}
 
 variable [IsLocallyNoetherian X] [IsNormalScheme X] (hX : topologicalKrullDim X ≤ 1)
 
-/-- **The universal property of a saturated subbundle.** A morphism `g : M ⟶ E` from a sheaf of
-modules to a vector bundle on a normal curve factors through the saturated subbundle of `W` exactly
-when it takes all sections over nonempty affine opens to sections with generic value in `W`. The
-factorization is unique, since the inclusion of the saturated subbundle is a monomorphism. -/
-theorem exists_comp_saturatedSubbundleι_hom_eq_iff {M : X.Modules} (g : M ⟶ E.obj)
-    {W : Submodule X.functionField ((genericFiber X).obj E).obj} :
-    (∃ g' : M ⟶ (E.saturatedSubbundle W hX).obj, g' ≫ (E.saturatedSubbundleι W hX).hom = g) ↔
-      ∀ (U : X.affineOpens) [Nonempty (U : X.Opens)] (s : Γ(M, U)),
-        sectionsToGenericFiber E U (g.app U s) ∈ W := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨g', rfl⟩ U _ s
-    rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-    exact (E.exists_saturatedSubbundleι_app_eq_iff W hX).mp ⟨_, rfl⟩
-  · have hg : g ≫ (E.saturatedSubsheaf W).π = 0 :=
-      (Scheme.Modules.AffineSubmoduleData.comp_π_eq_zero_iff _ _).mpr fun U s ↦ by
-        rcases isEmpty_or_nonempty (U : X.Opens) with hU | hU
-        · rw [Subsingleton.elim (g.app U s) 0]
-          exact zero_mem _
-        · exact mem_submodule_saturatedSubsheaf_iff.mpr (h U s)
-    rw [saturatedSubbundleι_hom]
-    exact ⟨(E.saturatedSubsheaf W).exact_ι_π.lift g hg, ShortComplex.Exact.lift_f _ _ _⟩
-
 private theorem exists_saturatedSubbundleMap (f : E ⟶ F)
     {W : Submodule X.functionField ((genericFiber X).obj E).obj}
     {W' : Submodule X.functionField ((genericFiber X).obj F).obj}

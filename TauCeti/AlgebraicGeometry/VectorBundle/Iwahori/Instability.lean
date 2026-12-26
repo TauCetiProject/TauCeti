@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Instability
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Twist
 import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Degree
+import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finsupp.Single
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.Order.Lattice.Submodular
@@ -70,19 +71,19 @@ variable {X : Scheme.{u}} {σ : Type w} {D : σ → X.IdealSheafData} {d d' d'' 
 
 section Line
 
-variable [IsIntegral X] (E : IwahoriBundle D 2)
+variable [IsIntegral X] {n : ℕ} (E : IwahoriBundle D n)
 
-/-- For an Iwahori bundle of rank two, the map from the lines of the generic fiber of `E(d)` to
+/-- For an Iwahori bundle `E`, the map from the lines of the generic fiber of `E(d)` to
 those of the generic fiber of `E(d')` given by the inclusion `E(d) ⟶ E(d')`. -/
 def mapLine (f : d ⟶ d') :
-    ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 d).obj E).obj).obj →
-      ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 d').obj E).obj).obj :=
+    ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d).obj E).obj).obj →
+      ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d').obj E).obj).obj :=
   Projectivization.map ((genericFiber X).map (E.toFixedRankMap f).hom).hom.hom
     (genericFiber_map_injective _)
 
 /-- As subspaces, `mapLine` is the image under the map of generic fibers. -/
 theorem submodule_mapLine (f : d ⟶ d')
-    (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 d).obj E).obj).obj) :
+    (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d).obj E).obj).obj) :
     (E.mapLine f L).submodule =
       L.submodule.map ((genericFiber X).map (E.toFixedRankMap f).hom).hom.hom :=
   Projectivization.submodule_map _ _ _
@@ -90,7 +91,7 @@ theorem submodule_mapLine (f : d ⟶ d')
 /-- The maps of lines compose. -/
 @[simp]
 theorem mapLine_mapLine (f : d ⟶ d') (g : d' ⟶ d'')
-    (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 d).obj E).obj).obj) :
+    (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d).obj E).obj).obj) :
     E.mapLine g (E.mapLine f L) = E.mapLine (f ≫ g) L := by
   simp only [mapLine, ← toFixedRankMap_comp, ObjectProperty.FullSubcategory.comp_hom,
     Functor.map_comp, ModuleCat.hom_comp]
@@ -211,7 +212,7 @@ private theorem exists_index_eq (S : Finset σ) :
 private theorem index_symmDiff [DecidableEq σ] (L) (S : Finset σ) (i : σ)
     [IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] :
     index k E L (S ∆ {i}) = index k E L S + 1 ∨ index k E L (S ∆ {i}) = index k E L S - 1 := by
-  refine apply_symmDiff_singleton_eq_add_or_sub (fun S hi ↦ ?_) S
+  refine Finset.apply_symmDiff_singleton_eq_add_or_sub (fun S hi ↦ ?_) S
   have h := E.instabilityAlong_mapLine_eq_add_one_or_sub_one k i (homOfSubset (S.subset_insert i))
     ((Finset.sum_insert hi).trans (add_comm _ _)) (E.mapLine (zeroHom S) L)
   rwa [mapLine_mapLine, ← index_def, ← index_def] at h
@@ -239,7 +240,7 @@ theorem instability_halfTwist_symmDiff_singleton_eq_add_one_or_sub_one [Decidabl
     (S : Finset σ) (i : σ) [IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] :
     instability k (E.halfTwist (S ∆ {i})) = instability k (E.halfTwist S) + 1 ∨
       instability k (E.halfTwist (S ∆ {i})) = instability k (E.halfTwist S) - 1 := by
-  refine apply_symmDiff_singleton_eq_add_or_sub
+  refine Finset.apply_symmDiff_singleton_eq_add_or_sub
     (f := fun S ↦ instability k (E.halfTwist S)) (fun S hi ↦ ?_) S
   rw [halfTwist_def, halfTwist_def]
   exact instability_eq_add_one_or_sub_one (E.toFixedRankMap (homOfSubset (S.subset_insert i))).hom
@@ -486,12 +487,10 @@ theorem instabilityIndex_le_iff_forall [DecidableEq σ] :
     instabilityIndex hE ≤ κ ↔ ∀ S : Finset σ,
       instability k (E.halfTwist S) ≤ κ.value + (S ∆ κ.divisor).card := by
   refine ⟨fun h S ↦ ?_, fun h ↦ (instabilityIndex_le_iff hD hE).mpr (by simpa using h κ.divisor)⟩
-  have h₁ := (Finset.card_le_card (symmDiff_triangle S κ.divisor
-    (instabilityIndex hE).divisor)).trans (Finset.card_union_le _ _)
-  rw [InstabilityIndex.le_iff, symmDiff_comm] at h
-  rw [instability_halfTwist_eq_value_add_card_symmDiff hD hE]
-  zify at h₁
-  linarith
+  let κ' : InstabilityIndex σ :=
+    ⟨S, κ.value + (S ∆ κ.divisor).card, add_pos_of_pos_of_nonneg κ.value_pos (Nat.cast_nonneg _)⟩
+  have hκ : κ ≤ κ' := InstabilityIndex.le_iff.mpr (by simp [κ', symmDiff_comm])
+  exact (instabilityIndex_le_iff hD hE).mp (h.trans hκ)
 
 end Index
 

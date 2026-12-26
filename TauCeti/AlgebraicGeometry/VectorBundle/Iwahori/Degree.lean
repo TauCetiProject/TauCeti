@@ -8,11 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
+import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Map
 
 /-!
@@ -29,8 +27,6 @@ not depend on the position in the direction `j`.
 
 ## Main declarations
 
-* `IwahoriBundle.isIso_stalkFunctor_map`: the inclusion `E(d) ⟶ E(d + i)` is an isomorphism on the
-  stalks outside `Dᵢ`.
 * `IwahoriBundle.vectorBundleDegree_toFixedRank_obj`: `deg E(d + i) = deg E(d) + deg Dᵢ`.
 * `IwahoriBundle.degree_saturatedSubbundle_add_degree_saturatedSubbundle`: steps along disjoint
   divisors change the degrees of saturated subbundles independently.
@@ -55,21 +51,6 @@ noncomputable section
 
 variable {X : Scheme.{u}} {σ : Type w} {D : σ → X.IdealSheafData} {n : ℕ} {d d' : σ →₀ ℤ}
 
-/-- The inclusion `E(d) ⟶ E(d + i)` of members of an Iwahori bundle is an isomorphism on the stalks
-at the points outside `Dᵢ`. -/
-theorem isIso_stalkFunctor_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
-    (h : d' = d + Finsupp.single i 1) {x : X} (hx : x ∉ (D i).support) :
-    IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) := by
-  obtain ⟨L, -, ⟨e⟩⟩ := E.property.exists_cokernel_iso i f h
-  have hL : Subsingleton (((Scheme.Modules.pushforward (D i).subschemeι).obj L).presheaf.stalk x) :=
-    Scheme.Modules.subsingleton_stalk_pushforward _ _ <| by
-      rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq]
-  have : Subsingleton ((cokernel (E.obj.map f)).presheaf.stalk x) :=
-    AddCommGrpCat.isZero_iff_subsingleton.mp <|
-      (AddCommGrpCat.isZero_iff_subsingleton.mpr hL).of_iso
-        ((Scheme.Modules.stalkFunctor x).mapIso e)
-  exact Scheme.Modules.Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel _ x
-
 /-- **The degree of a unit step**: on a proper scheme of dimension at most one over `k`, passing
 from `E(d)` to `E(d + i)` in an Iwahori bundle raises the degree by the degree of the divisor `Dᵢ`.
 -/
@@ -82,24 +63,24 @@ theorem vectorBundleDegree_toFixedRank_obj (k : Type u) [Field k] [X.Over (Spec 
   have hle : d ≤ d' := h ▸ le_add_of_nonneg_right (Finsupp.single_nonneg.mpr zero_le_one)
   obtain ⟨L, hL, ⟨e⟩⟩ := E.property.exists_cokernel_iso i (homOfLE hle) h
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hX
-  let _ : (D i).subscheme.Over (Spec (.of k)) := ⟨(D i).subschemeι ≫ X ↘ Spec (.of k)⟩
-  have : IsFinite ((D i).subscheme ↘ Spec (.of k)) :=
+  have : IsFinite ((D i).subschemeι ≫ X ↘ Spec (.of k)) :=
     (E.property.isEffectiveCartier i).isFinite_subschemeι_comp
-  have : (D i).subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
   -- A line bundle on the finite scheme `Dᵢ` is trivial, since `Dᵢ` is discrete.
   have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
   have : IsLocallyArtinian (D i).subscheme :=
-    .of_locallyQuasiFinite ((D i).subscheme ↘ Spec (.of k))
+    .of_locallyQuasiFinite ((D i).subschemeι ≫ X ↘ Spec (.of k))
   obtain ⟨t⟩ := LineBundleClass.mk_eq_one_iff.mp
     (Subsingleton.elim (LineBundleClass.mk (⟨L, hL⟩ : InvertibleSheaf (D i).subscheme)) 1)
-  let t' : L ≅ SheafOfModules.unit (D i).subscheme.ringCatSheaf := t
+  -- The monoidal unit is the structure sheaf.
+  let t' : L ≅ SheafOfModules.unit (D i).subscheme.ringCatSheaf :=
+    t ≪≫ eqToIso (TauCeti.SheafOfModules.tensorUnit_eq (D i).subscheme.sheaf)
   let E₁ := (toFixedRank D n d).obj E
   let E₂ := (toFixedRank D n d').obj E
   rw [FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
     k hX (E₁ := E₁) (E₂ := E₂) (TauCeti.cokernelSequence_shortExact (E.obj.map (homOfLE hle)))]
   exact congrArg _ <| (Scheme.Modules.eulerCharBelow_congr k
     (e ≪≫ (Scheme.Modules.pushforward (D i).subschemeι).mapIso t') 2).trans
-      ((D i).subschemeι.eulerCharBelow_pushforward_structureSheaf k s 1)
+      ((D i).eulerCharBelow_pushforwardSubscheme k s 1)
 
 /-- On a proper scheme of dimension at most one over `k`, passing from `E(d)` to `E(d + i)` in an
 Iwahori bundle raises the degree by one if `Dᵢ` is a rational point. -/

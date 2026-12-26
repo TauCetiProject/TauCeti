@@ -30,9 +30,9 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_injective_of_mono`), complementing Tau Ceti's
   surjectivity of epimorphisms on stalks;
 * an exact sequence of `𝒪_X`-modules is exact on stalks
-  (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`), and a short complex is short exact if
-  all its stalk complexes are
-  (`AlgebraicGeometry.Scheme.Modules.shortExact_of_forall_shortExact_map_stalkFunctor`), for
+  (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`), and a short complex is short exact
+  exactly when all its stalk complexes are
+  (`AlgebraicGeometry.Scheme.Modules.shortExact_iff_forall_shortExact_map_stalkFunctor`), for
   instance the one given by a commutative square with two opposite sides isomorphisms on each stalk;
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
   of the map on stalks, over the original local ring;
@@ -98,10 +98,11 @@ theorem exact_stalkₗ_of_exact {K : ShortComplex X.Modules} (hK : K.Exact) (x :
   rw [Hom.stalkₗ_eq_stalkMapCommRing, Hom.stalkₗ_eq_stalkMapCommRing]
   exact SheafOfModules.exact_stalkMapCommRing_of_exact hK x
 
-/-- **Short exactness is detected on stalks**: a short complex of `𝒪_X`-modules is short exact as
-soon as all its stalk complexes are. -/
-theorem shortExact_of_forall_shortExact_map_stalkFunctor {S : ShortComplex X.Modules}
-    (hS : ∀ x : X, (S.map (stalkFunctor x)).ShortExact) : S.ShortExact := by
+/-- **Short exactness is detected on stalks**: a short complex of `𝒪_X`-modules is short exact
+exactly when all its stalk complexes are. -/
+theorem shortExact_iff_forall_shortExact_map_stalkFunctor {S : ShortComplex X.Modules} :
+    S.ShortExact ↔ ∀ x : X, (S.map (stalkFunctor x)).ShortExact := by
+  refine ⟨fun h x ↦ h.map_of_exact (stalkFunctor x), fun hS ↦ ?_⟩
   apply ShortExact.reflects_shortExact_of_faithful
     (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
   have h : JointlyReflectIsomorphisms fun x : X ↦
@@ -117,7 +118,7 @@ theorem shortExact_shortComplex_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃
     (h : ∀ x : X, (IsIso ((stalkFunctor x).map t) ∧ IsIso ((stalkFunctor x).map b)) ∨
       (IsIso ((stalkFunctor x).map l) ∧ IsIso ((stalkFunctor x).map r))) :
     sq.shortComplex.ShortExact := by
-  refine shortExact_of_forall_shortExact_map_stalkFunctor fun x ↦ ?_
+  refine shortExact_iff_forall_shortExact_map_stalkFunctor.mpr fun x ↦ ?_
   have sqx := (stalkFunctor x).map_commSq sq
   have hx : BicartesianSq ((stalkFunctor x).map t) ((stalkFunctor x).map l)
       ((stalkFunctor x).map r) ((stalkFunctor x).map b) := by
