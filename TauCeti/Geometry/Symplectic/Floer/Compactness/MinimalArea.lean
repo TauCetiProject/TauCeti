@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity

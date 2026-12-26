@@ -53,6 +53,9 @@ a broken trajectory is labelled by the class of its path.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `finsum_brokenTrajectorySign_smul_apply_brokenTrajectoryPathClass_eq_zero`: the signs of the
+  broken index-two trajectories between two critical points, weighted by any function of the
+  homotopy classes of their paths, sum to zero.
 * `finsum_brokenTrajectorySign_smul_transport_eq_zero`: the signed transports along the broken
   index-two trajectories between two critical points cancel.
 * `twistedMorseBoundary_comp_twistedMorseBoundary`: the Morse boundary with coefficients in a local
@@ -294,17 +297,17 @@ variable (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrient
   {R : Type u} [Ring R] (L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M))
 include h hf
 
-/-- **The signed transports along broken index-two trajectories cancel.** Let `X` be a Morse–Smale
-pseudo-gradient adapted to a Morse function on a compact boundaryless manifold, with orientation
-data `𝔬`, and `L` a local coefficient system. Between any two critical points `p` and `r`, the sum
-over the broken index-two trajectories from `p` to `r` of their signs times the transports of
-`a ∈ L(p)` along their concatenated paths vanishes. Indeed, within each homotopy class of paths the
-signs of the broken trajectories sum to zero. -/
-theorem finsum_brokenTrajectorySign_smul_transport_eq_zero (p r : criticalPoints 𝓘(ℝ, E) f)
-    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
+/-- **Broken index-two trajectories cancel in every weight depending on their path class.** Let `X`
+be a Morse–Smale pseudo-gradient adapted to a Morse function on a compact boundaryless manifold,
+with orientation data `𝔬`. For a function `w` on the homotopy classes of paths from `p` to `r`, with
+values in an additive commutative group, the sum over the broken index-two trajectories from `p` to
+`r` of their signs times the values of `w` on the classes of their concatenated paths vanishes.
+Indeed, within each homotopy class of paths the signs of the broken trajectories sum to zero. -/
+theorem finsum_brokenTrajectorySign_smul_apply_brokenTrajectoryPathClass_eq_zero {A : Type*}
+    [AddCommGroup A] (p r : criticalPoints 𝓘(ℝ, E) f)
+    (w : Path.Homotopic.Quotient (p : M) r → A) :
     ∑ᶠ x : hX.morseBrokenTrajectorySet p r,
-      hX.brokenTrajectorySign 𝔬 p r x •
-        LocalCoefficientSystem.transport L (hX.brokenTrajectoryPathClass x) a = 0 := by
+      hX.brokenTrajectorySign 𝔬 p r x • w (hX.brokenTrajectoryPathClass x) = 0 := by
   classical
   rcases (hX.morseBrokenTrajectorySet p r).eq_empty_or_nonempty with h0 | ⟨b₀, hb₀⟩
   · have : IsEmpty (hX.morseBrokenTrajectorySet p r) := by rw [h0]; infer_instance
@@ -324,7 +327,7 @@ theorem finsum_brokenTrajectorySign_smul_transport_eq_zero (p r : criticalPoints
   have hfin := h.finite_morseBrokenTrajectorySet hf p r
   -- Group the broken trajectories by their path classes.
   rw [finsum_congr fun x ↦ by rw [← hℓ x], finsum_set_coe_eq_finsum_mem
-      (f := fun b ↦ hX.brokenTrajectorySign 𝔬 p r b • LocalCoefficientSystem.transport L (ℓ b) a)
+      (f := fun b ↦ hX.brokenTrajectorySign 𝔬 p r b • w (ℓ b))
       (hX.morseBrokenTrajectorySet p r),
     finsum_mem_eq_finite_toFinset_sum _ hfin,
     ← Finset.sum_fiberwise_of_maps_to (fun b hb ↦ Finset.mem_image_of_mem ℓ hb)]
@@ -335,6 +338,18 @@ theorem finsum_brokenTrajectorySign_smul_transport_eq_zero (p r : criticalPoints
   rw [← finsum_mem_coe_finset, Finset.coe_filter]
   simp only [Set.Finite.mem_toFinset]
   rw [hsum, zero_smul]
+
+/-- **The signed transports along broken index-two trajectories cancel.** For a local coefficient
+system `L` and any two critical points `p` and `r`, the sum over the broken index-two trajectories
+from `p` to `r` of their signs times the transports of `a ∈ L(p)` along their concatenated paths
+vanishes. -/
+theorem finsum_brokenTrajectorySign_smul_transport_eq_zero (p r : criticalPoints 𝓘(ℝ, E) f)
+    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
+    ∑ᶠ x : hX.morseBrokenTrajectorySet p r,
+      hX.brokenTrajectorySign 𝔬 p r x •
+        LocalCoefficientSystem.transport L (hX.brokenTrajectoryPathClass x) a = 0 :=
+  h.finsum_brokenTrajectorySign_smul_apply_brokenTrajectoryPathClass_eq_zero hf 𝔬 p r
+    fun γ ↦ LocalCoefficientSystem.transport L γ a
 
 /-- **The Morse boundary with local coefficients squares to zero.** For a Morse function on a
 compact boundaryless manifold, a Morse–Smale adapted pseudo-gradient, any orientations of the
