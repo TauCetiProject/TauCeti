@@ -774,6 +774,30 @@ theorem cobarWeight_def (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n) :
       (Fin.last n.len) (Fin.le_last _)) (weightCharacter k : ArrowRing) :=
   (rfl)
 
+variable {R} in
+/-- Evaluating the twist on a string gives the inverse power of the scaling factor
+of the arrow from the last selected vertex to the last vertex of the string. -/
+theorem map_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n)
+    (φ : cobarRing n.len →+* R) :
+    φ (cobarWeight k f) =
+      (((((cobarNerveEquiv R n.len φ).map
+        (homOfLE (Fin.le_last (f.toOrderHom (Fin.last m.len))))).hom :
+          VariableChange R).u ^ (-k) : Rˣ) : R) := by
+  let e := SimplexCategory.mkOfLe (f.toOrderHom (Fin.last m.len)) (Fin.last n.len)
+    (Fin.le_last _)
+  have h := congrArg (fun p ↦ p.2 0)
+    (nerveEquiv_cobarNerveEquiv R 1 (φ.comp (cobarMap e)))
+  rw [cobarNerveEquiv_comp_cobarMap, nerveEquiv_nerve_map, cobarRingEquiv_one_apply] at h
+  have he : (arrowEquiv R (φ.comp (cobarMap e))).2 =
+      ((cobarNerveEquiv R n.len φ).map
+        (homOfLE (Fin.le_last (f.toOrderHom (Fin.last m.len))))).hom :=
+    -- The two vertices selected by mkOfLe compute definitionally.
+    h.symm
+  have ha : φ.comp (cobarMap e) = (arrowEquiv R).symm (arrowEquiv R (φ.comp (cobarMap e))) :=
+    (Equiv.symm_apply_apply _ _).symm
+  rw [cobarWeight_def, ← RingHom.comp_apply, ha, arrowEquiv_symm_apply,
+    weightCharacter_specialize, he]
+
 /-- A map `f : [m] ⟶ [n]` keeping the last vertex has trivial weight. -/
 theorem cobarWeight_eq_one (k : ℤ) {m n : SimplexCategory} {f : m ⟶ n}
     (hf : f.toOrderHom (Fin.last m.len) = Fin.last n.len) : cobarWeight k f = 1 := by
