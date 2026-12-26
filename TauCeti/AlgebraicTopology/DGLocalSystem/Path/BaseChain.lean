@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Brown's model of a CW complex pushed to the base
@@ -365,12 +366,10 @@ theorem brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIn
       simp [hm]
   -- `(n + 2) choose 2 = (n + 1) + (n + 1) choose 2`, and the sign `(-1) ^ ((n + 1) choose 2)` is
   -- its own inverse.
-  have hs : ((-1 : R) ^ (n + 1).choose 2) * (-1) ^ (n + 1).choose 2 = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    simp
-  rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add] at h'
+  rw [neg_one_pow_add_one_choose_two (n + 1)] at h'
   linear_combination (-(-1 : R) ^ (n + 1).choose 2) * h' +
-    ((-1) ^ (n + 1) * cellularIncidence C R n y x - ε y) * hs
+    ((-1) ^ (n + 1) * cellularIncidence C R n y x - ε y) *
+      neg_one_pow_mul_neg_one_pow (α := R) ((n + 1).choose 2)
 
 end CW
 

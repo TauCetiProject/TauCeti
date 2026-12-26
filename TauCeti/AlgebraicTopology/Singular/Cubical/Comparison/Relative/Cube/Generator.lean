@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cub
 public import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Calibrating the identity cube against the selected relative generator
@@ -787,19 +788,13 @@ section TriangularSign
 
 variable (k : Type u) [Ring k]
 
-private theorem cubeCoordinateValue_choose (n : ℕ) :
-    cubeCoordinateValue k n = (-1 : k) ^ ((n + 2).choose 2) := by
+private theorem cubeCoordinateValue_triangular (n : ℕ) :
+    cubeCoordinateValue k n = (-1 : k) ^ ((n + 1) * (n + 2) / 2) := by
   induction n with
   | zero => rw [cubeCoordinateValue_zero]; simp
   | succ n ih =>
     rw [cubeCoordinateValue_succ, ih]
-    rw [Nat.choose_succ_succ' (n + 2) 1, Nat.choose_one_right]
-    exact (pow_add (-1 : k) (n + 2) ((n + 2).choose 2)).symm
-
-private theorem cubeCoordinateValue_triangular (n : ℕ) :
-    cubeCoordinateValue k n = (-1 : k) ^ ((n + 1) * (n + 2) / 2) := by
-  rw [cubeCoordinateValue_choose, Nat.choose_two_right, Nat.mul_comm (n + 1) (n + 2)]
-  rfl
+    exact (neg_one_pow_mul_succ_div_two_succ (n + 1)).symm
 
 end TriangularSign
 

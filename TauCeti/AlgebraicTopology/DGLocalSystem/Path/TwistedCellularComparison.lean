@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidenc
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedBaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Representative
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Zero.Comparison
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
@@ -502,12 +503,9 @@ private theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_
     ← Finset.smul_sum] at key
   -- The signs combine since `(m + 3 choose 2) = (m + 2) + (m + 2 choose 2)`.
   have hs₁ : ((-1 : R) ^ (m + 1 + 2).choose 2) * (-1) ^ (m + 2).choose 2 = (-1) ^ (m + 1 + 1) := by
-    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, mul_assoc, ← pow_add,
-      Even.neg_one_pow ⟨_, rfl⟩, mul_one]
-  have hs₂ : ((-1 : R) ^ (m + 1 + 2).choose 2) * (-1) ^ (m + 1 + 2).choose 2 = 1 := by
-    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
+    rw [neg_one_pow_add_one_choose_two (m + 2), mul_assoc, neg_one_pow_mul_neg_one_pow, mul_one]
   have key' := congrArg (((-1 : R) ^ (m + 1 + 2).choose 2) • ·) key
-  simp only [smul_smul, hs₂, one_smul, hs₁] at key'
+  simp only [smul_smul, neg_one_pow_mul_neg_one_pow, one_smul, hs₁] at key'
   refine key'.trans (congrArg _ (Finset.sum_congr rfl fun y _ ↦ ?_))
   rw [restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient]
   -- The two sides differ only in how the fibres of the restriction of `L` are written.

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Topology.Homotopy.GenLoop.Loop
 
 /-!
@@ -79,9 +80,8 @@ theorem hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz {n : ℕ}
     (GenLoop.hurewicz (ModuleCat.of k k) p).hom 1 =
       (-1 : k) ^ ((n + 1) * (n + 2) / 2) •
         (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (GenLoop.cubicalHurewicz k p) := by
-  set ε : k := (-1 : k) ^ ((n + 1) * (n + 2) / 2) with hε
-  have hεε : ε * ε = 1 := by
-    rw [hε, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+  set ε : k := (-1 : k) ^ ((n + 1) * (n + 2) / 2)
+  have hεε : ε * ε = 1 := neg_one_pow_mul_neg_one_pow _
   -- `p` carries the identity cube, which is `ε` times the selected generator, to the image of its
   -- cubical Hurewicz class in `Hₙ₊₁(X, {x})`
   have h := singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPairCycle k p

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Normalized
 public import Mathlib.Topology.Homotopy.Basic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Cubical prisms
@@ -318,10 +319,8 @@ theorem boundary_prismLast_add_prismLast_boundary (H : ContinuousMap.Homotopy f 
     Finset.smul_sum, smul_add]
   simp only [smul_smul]
   -- The swept faces cancel in pairs, and the time faces carry the sign `((-1) ^ (n + 1)) ^ 2`.
-  have hs : ((-1 : ℤ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    simp
-  rw [add_right_comm, ← Finset.sum_add_distrib, Finset.sum_eq_zero fun x _ ↦ ?_, zero_add, hs]
+  rw [add_right_comm, ← Finset.sum_add_distrib, Finset.sum_eq_zero fun x _ ↦ ?_, zero_add,
+    neg_one_pow_mul_neg_one_pow]
   · rw [one_smul, one_smul]
   · rw [pow_succ, mul_comm ((-1 : ℤ) ^ (x : ℕ)), mul_neg_one, neg_mul, neg_smul, neg_smul]
     abel

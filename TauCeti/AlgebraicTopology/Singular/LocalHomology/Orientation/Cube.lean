@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -526,16 +527,6 @@ private lemma homologyMap_cubicalChainComplexMap_cubeClass_cross (a b : ℕ) :
   erw [SingularCube.cast_rfl]
   exact euclideanULiftAppendEquiv_comp_crossProduct (a + 1) (b + 1)
 
-/-- The signs `(-1) ^ ((n + 1) (n + 2) / 2)` of the identity cubes of dimensions `a + 1`, `b + 1`
-and `a + 1 + (b + 1)` combine to the Koszul sign. -/
-private lemma neg_one_pow_cubeSign_mul_neg_one_pow_cubeSign (a b : ℕ) :
-    (-1 : k) ^ ((a + 1) * (a + 2) / 2) * (-1) ^ ((b + 1) * (b + 2) / 2) =
-      (-1) ^ ((a + 1) * (b + 1)) * (-1) ^ ((a + 1 + b + 1) * (a + 1 + b + 2) / 2) := by
-  rw [neg_one_pow_mul_succ_div_two_succ a, neg_one_pow_mul_succ_div_two_succ b,
-    neg_one_pow_mul_succ_div_two_succ (a + 1 + b), mul_mul_mul_comm, ← pow_add,
-    neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, mul_left_comm,
-    add_assoc (a + 1) b 1]
-
 /-- **The cross product of standard local generators.** Over a commutative ring `k`, the Künneth
 cross product of the generators of `Hₐ₊₁(ℝᵃ⁺¹, ℝᵃ⁺¹ ∖ {0}; k)` and `H_{b+1}(ℝᵇ⁺¹, ℝᵇ⁺¹ ∖ {0}; k)`
 selected by the standard orientations, carried to `ℝᵃ⁺¹⁺ᵇ⁺¹` by the concatenation of coordinates,
@@ -567,8 +558,7 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
         (TopPair.cubicalChainComplexMap k (cubeBoundaryPairToComplZero.{w} (m + 1))) (m + 1)
         (((cubeBoundaryPair.{w} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
           (cubeBoundaryPairCycle k m))) := by
-    rw [singularCubicalHomologyIso_inv_cubeClass, smul_smul, ← mul_pow, neg_one_mul, neg_neg,
-      one_pow, one_smul]
+    rw [singularCubicalHomologyIso_inv_cubeClass, smul_smul, neg_one_pow_mul_neg_one_pow, one_smul]
   -- The Künneth map reads the cubical Künneth class through the comparison with singular chains.
   have hK := congrArg (fun φ ↦ HomologicalComplex.homologyMap φ (a + 1 + (b + 1)))
     (cubicalChainComplexProdComparison_comp_cubicalToSingularRel k
@@ -605,7 +595,9 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
   simp only [ConcreteCategory.comp_apply] at hK'
   -- `hK'` and `hB` type the append map on presentations of its source equal up to defeq.
   erw [← hK', hB, ← TopPair.singularCubicalHomologyIso_inv]
-  rw [neg_one_pow_cubeSign_mul_neg_one_pow_cubeSign, smul_smul]
+  have hT := neg_one_pow_mul_succ_div_two_succ (M := k)
+  rw [hT a, hT b, hT (a + 1 + b), mul_mul_mul_comm, ← pow_add,
+    neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, mul_left_comm, smul_smul]
   -- The sides differ only in the degrees `a + 1 + (b + 1)` and `a + 1 + b + 1`, equal by `rfl`.
   rfl
 
