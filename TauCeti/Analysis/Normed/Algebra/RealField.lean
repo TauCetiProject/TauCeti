@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.GelfandMazur
 
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.AbsoluteValue.Complex
 import TauCeti.Analysis.Normed.Algebra.Basic
 
@@ -26,7 +27,8 @@ Consequently a normed field `E` equipped with a norm-preserving ring homomorphis
 isometrically isomorphic to `ℝ` or to `ℂ` (`RingHom.exists_ringEquiv_real_or_complex`).
 
 In particular every normed field `F` over `ℝ` admits a norm-preserving `ℝ`-algebra homomorphism
-`F →ₐ[ℝ] ℂ` (`NormedAlgebra.Real.exists_algHom_complex_norm_eq`). More generally, any normed field
+`F →ₐ[ℝ] ℂ` (`NormedAlgebra.Real.exists_algHom_complex_norm_eq`). Thus `F` is complete
+(`NormedAlgebra.Real.completeSpace`). More generally, any normed field
 equipped with a norm-preserving ring homomorphism `ℝ →+* E` admits a norm-preserving ring
 homomorphism `E →+* ℂ` compatible with `ℝ →+* ℂ`
 (`RingHom.exists_comp_eq_ofRealHom_and_norm_eq`). Applied to the completion of a field at an
@@ -87,6 +89,12 @@ theorem exists_algHom_complex_norm_eq (F : Type*) [NormedField F] [NormedAlgebra
   · obtain ⟨e⟩ := h
     refine ⟨e.toAlgHom, fun x ↦ ?_⟩
     simpa only [AlgEquiv.coe_toAlgHom] using e.norm_apply_of_complex x
+
+/-- A normed field that is a normed real algebra is complete. -/
+theorem completeSpace (F : Type*) [NormedField F] [NormedAlgebra ℝ F] : CompleteSpace F := by
+  obtain ⟨ι, -⟩ := exists_algHom_complex_norm_eq F
+  have : FiniteDimensional ℝ F := FiniteDimensional.of_injective ι.toLinearMap ι.injective
+  exact FiniteDimensional.completeSpace ℝ F
 
 end NormedAlgebra.Real
 

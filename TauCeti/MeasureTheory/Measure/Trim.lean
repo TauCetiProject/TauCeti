@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Trim
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Restricting a measure to a sub-σ-algebra
 
 The identity is measure preserving from `μ` to its restriction `μ.trim hm` to a sub-σ-algebra
-(`MeasureTheory.measurePreserving_id_trim`).
+(`MeasureTheory.measurePreserving_id_trim`). Finiteness on compact sets passes to this
+restriction when compact sets remain measurable. On spaces with measurable singletons,
+left invariance passes to a sub-σ-algebra on which translations are measurable.
 
 A map `cell : α → ι` to a countable type partitions `α` into its fibres, and the σ-algebra
 `MeasurableSpace.comap cell ⊤` consists of the unions of fibres. The restriction of a measure to
@@ -39,6 +44,29 @@ theorem measurePreserving_id_trim {α : Type*} {m mα : MeasurableSpace α} (hm 
     (μ : Measure α) : @MeasurePreserving α α mα m id μ (μ.trim hm) :=
   -- Both σ-algebras live on `α` and are unnamed instance arguments, so they are given by position.
   @MeasurePreserving.mk α α mα m id μ (μ.trim hm) (measurable_id'' hm) (trim_eq_map hm).symm
+
+/-- If compact sets are measurable in the smaller σ-algebra, restricting a measure
+to it preserves finiteness on compact sets. -/
+theorem IsFiniteMeasureOnCompacts.trim {X : Type*} [TopologicalSpace X]
+    {m m₀ : MeasurableSpace X} {μ : @Measure X m₀} [IsFiniteMeasureOnCompacts μ]
+    (hm : m ≤ m₀) (hK : ∀ K : Set X, IsCompact K → MeasurableSet[m] K) :
+    IsFiniteMeasureOnCompacts (μ.trim hm) :=
+  ⟨fun K h ↦ (trim_measurableSet_eq hm (hK K h)).trans_lt h.measure_lt_top⟩
+
+/-- A left-invariant measure on a space with measurable singletons remains left invariant
+on a smaller σ-algebra for which translations are measurable. -/
+@[to_additive /-- A left-invariant measure on a space with measurable singletons remains
+left invariant on a smaller σ-algebra for which translations are measurable. -/]
+theorem Measure.IsMulLeftInvariant.trim {G : Type*} [Mul G] {m₀ : MeasurableSpace G}
+    [MeasurableSingletonClass G] {μ : Measure G} [μ.IsMulLeftInvariant]
+    {m : MeasurableSpace G} [@MeasurableMul G m _] (hm : m ≤ m₀) :
+    (μ.trim hm).IsMulLeftInvariant := by
+  refine (forall_measure_preimage_mul_iff _).mp fun w s hs ↦ ?_
+  rw [trim_measurableSet_eq hm (measurable_const_mul w hs), trim_measurableSet_eq hm hs]
+  -- The original invariance and a.e. measurability use the larger σ-algebra.
+  let : MeasurableSpace G := m₀
+  have h := MeasureTheory.map_mul_left_eq_self μ w
+  rw [← Measure.map_apply_of_aemeasurable (Measure.aemeasurable_of_map_eq_self h) (hm _ hs), h]
 
 variable {α ι : Type*} {m0 : MeasurableSpace α} {μ : Measure α} [Countable ι] {cell : α → ι}
 

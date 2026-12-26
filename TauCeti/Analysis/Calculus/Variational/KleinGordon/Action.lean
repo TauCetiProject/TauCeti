@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.Variational.KleinGordon.Operator
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Normed.Algebra.RealField.Complete
+import TauCeti.Analysis.Normed.Algebra.RealField
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,18 +19,21 @@ On real test functions this is the action with kinetic sign `(+, -, …, -)`. Ov
 complex numbers we use its **bilinear** extension. It is generally complex-valued.
 Multiplying a field by `I` changes the sign of the quadratic term.
 
-The action is defined by the integral of its first-order density. Integration by parts
-identifies this integral with `(φ, Aφ)` for `A = -P/2`, where `P` is the massive wave
-operator. The first variation pairs the test direction with `2 Aφ`. The mixed derivative
-is the symmetric bilinear form represented by `2 A = -P`, independent of the background
-and of any linear source.
+The action integrates the first-order density. The pairing and continuity results use a
+measure finite on compact sets for which opens are measurable. If the measure is also
+translation invariant, integration by parts gives the quadratic form `(φ, Aφ)`, where
+`A = -P/2` for the massive wave operator `P`. Under this hypothesis the first variation
+pairs the test direction with `2 Aφ`. The mixed derivative is the symmetric bilinear form
+represented by `2 A = -P`, independent of the background and of any linear source.
 
 All derivatives are on actual lines or affine planes of test functions. These statements
 do not assume an inverse for the wave operator or a norm on the test function space.
 
 ## References
 
-* *Quantum Field Theory - Borcherds.pdf* (121-page edition), p. 52, for the scalar action.
+* R. E. Borcherds, *Quantum Field Theory* (handwritten lecture notes, 2001), physical p. 52
+  of the 121-page scan in the LocalVariationalFieldTheory inventory, flat scalar example
+  with quadratic form `(φ, Aφ)`. See also §3.9, `LVF3.Borcherds52Quadratic`, of that roadmap.
 -/
 
 public section
@@ -58,6 +61,19 @@ theorem action_def (φ : 𝓓(Ω, 𝕜)) :
       ∫ x, ((∂_{τ} φ x) ^ 2 - (∑ i, (∂_{v i} φ x) ^ 2) - m ^ 2 * φ x ^ 2) / 2 ∂μ :=
   (rfl)
 
+@[simp]
+theorem action_zero : action (Ω := Ω) τ v m μ 0 = 0 := by
+  simp [action_def]
+
+/-- Homogeneity of degree two holds for arbitrary measures. In particular, scaling
+a complex field by the imaginary unit negates the action. -/
+theorem action_smul (c : 𝕜) (φ : 𝓓(Ω, 𝕜)) :
+    action τ v m μ (c • φ) = c ^ 2 * action τ v m μ φ := by
+  rw [action_def, action_def, ← smul_eq_mul (c ^ 2), ← integral_smul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  simp only [LineDeriv.lineDerivOp_smul, smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
+  ring
+
 /-- Add a linear source with the positive coupling sign. The continuous dual allows
 both smooth and distributional sources. -/
 def actionWithSource (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ : 𝓓(Ω, 𝕜)) : 𝕜 :=
@@ -66,6 +82,11 @@ def actionWithSource (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ : 𝓓(Ω, 𝕜)) 
 theorem actionWithSource_def (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ : 𝓓(Ω, 𝕜)) :
     actionWithSource τ v m μ J φ = action τ v m μ φ + J φ :=
   (rfl)
+
+@[simp]
+theorem actionWithSource_zero (φ : 𝓓(Ω, 𝕜)) :
+    actionWithSource τ v m μ 0 φ = action τ v m μ φ := by
+  simp [actionWithSource_def]
 
 variable [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
 
@@ -76,9 +97,7 @@ theorem action_eq_sub (φ : 𝓓(Ω, 𝕜)) :
       (bilinearPairing μ (∂_{τ} φ) (∂_{τ} φ) -
         (∑ i, bilinearPairing μ (∂_{v i} φ) (∂_{v i} φ)) - m ^ 2 * bilinearPairing μ φ φ) := by
   have hi (f : 𝓓(Ω, 𝕜)) : Integrable (fun x ↦ f x ^ 2) μ := by
-    simp only [sq]
-    exact (f.continuous.mul f.continuous).integrable_of_hasCompactSupport
-      f.hasCompactSupport.mul_right
+    simpa only [sq] using f.integrable_mul (μ := μ) f
   have hv := integrable_finsetSum Finset.univ fun i _ ↦ hi (∂_{v i} φ)
   have hm : Integrable (fun x ↦ m ^ 2 • (φ x ^ 2)) μ := (hi φ).smul (m ^ 2)
   have hd (x : E) :
@@ -108,7 +127,8 @@ variable [μ.IsAddLeftInvariant]
 the operator representing the action in the bilinear integral pairing. -/
 theorem action_eq_bilinearPairing (φ : 𝓓(Ω, 𝕜)) :
     action τ v m μ φ = bilinearPairing μ φ (quadraticOperator τ v m φ) := by
-  rw [action_eq_sub, quadraticOperator_apply, map_smul, bilinearPairing_waveOperator, smul_eq_mul]
+  rw [action_eq_sub, quadraticOperator_apply, map_smul, bilinearPairing_massiveWaveOperator,
+    smul_eq_mul]
   ring
 
 /-- Exact quadratic expansion on an affine line. The source only affects the constant
@@ -125,12 +145,12 @@ theorem actionWithSource_add_smul (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ h : �
 /-- The directional derivative is the pairing with `-Pφ` plus the source. -/
 theorem hasDerivAt_actionWithSource (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ h : 𝓓(Ω, 𝕜)) :
     HasDerivAt (fun t : 𝕜 ↦ actionWithSource τ v m μ J (φ + t • h))
-      (J h - bilinearPairing μ h (waveOperator τ v m φ)) 0 := by
+      (J h - bilinearPairing μ h (massiveWaveOperator τ v m φ)) 0 := by
   have hd (a b c : 𝕜) : HasDerivAt (fun t : 𝕜 ↦ a + t * b + t ^ 2 * c) b 0 := by
     have hi := hasDerivAt_id' (0 : 𝕜)
     simpa [Pi.add_def] using (((hi.mul_const b).const_add a).add ((hi.pow 2).mul_const c))
   have hc : 2 * bilinearPairing μ h (quadraticOperator τ v m φ) + J h =
-      J h - bilinearPairing μ h (waveOperator τ v m φ) := by
+      J h - bilinearPairing μ h (massiveWaveOperator τ v m φ) := by
     rw [← smul_eq_mul, ← map_smul, two_smul_quadraticOperator, map_neg, add_comm, sub_eq_add_neg]
   rw [funext (actionWithSource_add_smul τ v m μ J φ h), hc]
   exact hd _ _ _
@@ -141,13 +161,13 @@ theorem hasDerivAt_action (φ h : 𝓓(Ω, 𝕜)) :
     HasDerivAt (fun t : 𝕜 ↦ action τ v m μ (φ + t • h))
       (2 * bilinearPairing μ h (quadraticOperator τ v m φ)) 0 := by
   rw [← smul_eq_mul, ← map_smul, two_smul_quadraticOperator, map_neg]
-  simpa [actionWithSource] using hasDerivAt_actionWithSource τ v m μ 0 φ h
+  simpa using hasDerivAt_actionWithSource τ v m μ 0 φ h
 
 /-- Stationarity in the presence of a dual source means the field represents that
 source after application of the massive wave operator. -/
 theorem stationary_iff (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ : 𝓓(Ω, 𝕜)) :
     (∀ h, HasDerivAt (fun t : 𝕜 ↦ actionWithSource τ v m μ J (φ + t • h)) 0 0) ↔
-      J = bilinearPairing μ (waveOperator τ v m φ) := by
+      J = bilinearPairing μ (massiveWaveOperator τ v m φ) := by
   constructor
   · intro H
     ext h
@@ -155,31 +175,32 @@ theorem stationary_iff (J : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜) (φ : 𝓓(Ω, 𝕜)
     exact sub_eq_zero.mp ((hasDerivAt_actionWithSource τ v m μ J φ h).unique (H h))
   · rintro rfl h
     simpa only [bilinearPairing_comm μ h, sub_self] using
-      hasDerivAt_actionWithSource τ v m μ (bilinearPairing μ (waveOperator τ v m φ)) φ h
+      hasDerivAt_actionWithSource τ v m μ (bilinearPairing μ (massiveWaveOperator τ v m φ)) φ h
 
 /-- With a source that is itself a test function the equation is an equality in the
 test function space, by nondegeneracy of the pairing. -/
-theorem stationary_iff_waveOperator_eq [μ.IsOpenPosMeasure] (J φ : 𝓓(Ω, 𝕜)) :
+theorem stationary_iff_massiveWaveOperator_eq [μ.IsOpenPosMeasure] (J φ : 𝓓(Ω, 𝕜)) :
     (∀ h, HasDerivAt (fun t : 𝕜 ↦
         actionWithSource τ v m μ (bilinearPairing μ J) (φ + t • h)) 0 0) ↔
-      waveOperator τ v m φ = J := by
+      massiveWaveOperator τ v m φ = J := by
   rw [stationary_iff, (bilinearPairing_injective μ).eq_iff, eq_comm]
 
 /-- In the absence of a source both `Pφ = 0` and `Aφ = 0` describe the stationary points. -/
 theorem stationary_iff_quadraticOperator_eq_zero [μ.IsOpenPosMeasure] (φ : 𝓓(Ω, 𝕜)) :
     (∀ h, HasDerivAt (fun t : 𝕜 ↦ action τ v m μ (φ + t • h)) 0 0) ↔
       quadraticOperator τ v m φ = 0 := by
-  simpa [actionWithSource, quadraticOperator_eq_zero_iff] using
-    stationary_iff_waveOperator_eq τ v m μ 0 φ
+  simpa using stationary_iff_massiveWaveOperator_eq τ v m μ 0 φ
 
 omit [μ.IsAddLeftInvariant] in
-/-- The bilinear form represented by the negative wave operator. -/
+/-- The bilinear form `(h, k) ↦ -∫ h (P k)`. For a translation-invariant measure it
+is symmetric and gives the mixed second variation of `action`, even after adding a
+linear source (see `hasDerivAt_deriv_actionWithSource`). -/
 def hessian : 𝓓(Ω, 𝕜) →L[𝕜] 𝓓(Ω, 𝕜) →L[𝕜] 𝕜 :=
-  -((waveOperator τ v m).precomp 𝕜 ∘L bilinearPairing μ)
+  -((massiveWaveOperator τ v m).precomp 𝕜 ∘L bilinearPairing μ)
 
 omit [μ.IsAddLeftInvariant] in
 theorem hessian_apply (h k : 𝓓(Ω, 𝕜)) :
-    hessian τ v m μ h k = -bilinearPairing μ h (waveOperator τ v m k) :=
+    hessian τ v m μ h k = -bilinearPairing μ h (massiveWaveOperator τ v m k) :=
   (rfl)
 
 omit [μ.IsAddLeftInvariant] in
@@ -187,8 +208,14 @@ theorem hessian_eq_two_mul (h k : 𝓓(Ω, 𝕜)) :
     hessian τ v m μ h k = 2 * bilinearPairing μ h (quadraticOperator τ v m k) := by
   rw [hessian_apply, ← smul_eq_mul, ← map_smul, two_smul_quadraticOperator, map_neg]
 
+/-- For a translation-invariant measure the diagonal of the Hessian is twice the action. -/
+theorem hessian_self (φ : 𝓓(Ω, 𝕜)) :
+    hessian τ v m μ φ φ = 2 * action τ v m μ φ := by
+  rw [hessian_eq_two_mul, action_eq_bilinearPairing]
+
+/-- Translation invariance of the measure makes the Hessian symmetric. -/
 theorem hessian_comm (h k : 𝓓(Ω, 𝕜)) : hessian τ v m μ h k = hessian τ v m μ k h := by
-  rw [hessian_apply, hessian_apply, waveOperator_symm, bilinearPairing_comm]
+  rw [hessian_apply, hessian_apply, massiveWaveOperator_symm, bilinearPairing_comm]
 
 /-- **Mixed second variation.** The derivative in `k` of the first variation in `h`
 is the same bilinear form at every field, with or without a source. -/
@@ -208,15 +235,14 @@ theorem hasDerivAt_action_add_integral {J : E → 𝕜} (hJ : LocallyIntegrableO
     (φ h : 𝓓(Ω, 𝕜)) :
     HasDerivAt (fun t : 𝕜 ↦ action τ v m μ (φ + t • h) +
       ∫ x, (φ + t • h) x * J x ∂μ)
-      (∫ x, h x * (J x - waveOperator τ v m φ x) ∂μ) 0 := by
+      (∫ x, h x * (J x - massiveWaveOperator τ v m φ x) ∂μ) 0 := by
   let j : 𝓓(Ω, 𝕜) →L[𝕜] 𝕜 := integralAgainstBilinCLM (ContinuousLinearMap.mul 𝕜 𝕜) μ J
   have hj (f : 𝓓(Ω, 𝕜)) : j f = ∫ x, f x * J x ∂μ :=
     integralAgainstBilinCLM_eq_integral hJ
   have hi : Integrable (fun x ↦ h x * J x) μ :=
     h.integrable_bilin (ContinuousLinearMap.mul 𝕜 𝕜) hJ
-  have hp : Integrable (fun x ↦ h x * waveOperator τ v m φ x) μ :=
-    (h.continuous.mul (waveOperator τ v m φ).continuous).integrable_of_hasCompactSupport
-      h.hasCompactSupport.mul_right
+  have hp : Integrable (fun x ↦ h x * massiveWaveOperator τ v m φ x) μ :=
+    h.integrable_mul (massiveWaveOperator τ v m φ)
   simp_rw [mul_sub]
   rw [integral_sub hi hp]
   simpa only [actionWithSource_def, hj, bilinearPairing_apply] using
@@ -224,29 +250,25 @@ theorem hasDerivAt_action_add_integral {J : E → 𝕜} (hJ : LocallyIntegrableO
 
 /-- A continuous external source gives the pointwise inhomogeneous equation on `Ω`,
 including when the source extends beyond the support of the field. -/
-theorem stationary_iff_waveOperator_eqOn [FiniteDimensional ℝ E] [μ.IsOpenPosMeasure]
+theorem stationary_iff_massiveWaveOperator_eqOn [FiniteDimensional ℝ E] [μ.IsOpenPosMeasure]
     {J : E → 𝕜} (hJ : ContinuousOn J Ω) (φ : 𝓓(Ω, 𝕜)) :
     (∀ h, HasDerivAt (fun t : 𝕜 ↦ action τ v m μ (φ + t • h) +
-      ∫ x, (φ + t • h) x * J x ∂μ) 0 0) ↔ Set.EqOn (waveOperator τ v m φ) J Ω := by
+      ∫ x, (φ + t • h) x * J x ∂μ) 0 0) ↔ Set.EqOn (massiveWaveOperator τ v m φ) J Ω := by
   have hd := hasDerivAt_action_add_integral τ v m μ
     (hJ.locallyIntegrableOn Ω.isOpen.measurableSet) φ
-  set P := waveOperator τ v m φ
+  set P := massiveWaveOperator τ v m φ
   constructor
   · intro H
     have hn : Set.EqOn (J - ⇑P) 0 Ω := by
       refine Ω.isOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero (μ := μ)
         (hJ.sub P.continuous.continuousOn) fun g hg hc hs ↦ ?_
-      let f : 𝓓(Ω, 𝕜) := ⟨fun x ↦ g x • (1 : 𝕜), hg.smul contDiff_const, hc.smul_right,
-        (tsupport_smul_subset_left _ _).trans hs⟩
-      have hf (x : E) : f x = g x • (1 : 𝕜) := rfl
-      simpa only [Pi.sub_apply, hf, smul_mul_assoc, one_mul] using (hd f).unique (H f)
+      obtain ⟨f, hf⟩ := exists_mul_eq_smul (R := 𝕜) (Ω := Ω) (n := ⊤) ⟨g, hg, hc, hs⟩
+      simpa only [Pi.sub_apply, hf, TestFunction.coe_mk] using (hd f).unique (H f)
     exact fun x hx ↦ (sub_eq_zero.mp (hn hx)).symm
   · intro he h
-    have hz (x : E) : h x * (J x - P x) = 0 := by
-      by_cases hx : x ∈ Ω
-      · rw [he hx, sub_self, mul_zero]
-      · rw [h.zero_on_compl hx]
-        exact zero_mul _
-    simpa only [hz, integral_zero] using hd h
+    have hz : ∫ x, h x * (J x - P x) ∂μ = 0 := by
+      simpa using h.integral_smul_congr_of_eqOn (μ := μ) (g₁ := J - ⇑P) (g₂ := 0)
+        fun x hx ↦ by simp [he hx]
+    simpa only [hz] using hd h
 
 end TauCeti.KleinGordon

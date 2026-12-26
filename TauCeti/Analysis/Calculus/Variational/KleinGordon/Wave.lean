@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.Variational.KleinGordon.Action
 public import TauCeti.Analysis.PDE.Wave.Operator
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 
 /-!
@@ -32,39 +31,37 @@ variable {X ι 𝕜 : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [F
   [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {Ω : Opens (ℝ × X)}
   (b : OrthonormalBasis ι ℝ X) (m : 𝕜)
 
-private theorem time_derivative (φ : 𝓓(Ω, 𝕜)) (t : ℝ) (x : X) :
-    ∂_{((1 : ℝ), (0 : X))} φ (t, x) = deriv (fun s ↦ φ (s, x)) t := by
-  rw [lineDerivOp_apply, lineDeriv]
-  simpa using deriv_comp_const_add (fun s ↦ φ (s, x)) t 0
-
-/-- The test function operator evaluated at a spacetime point agrees with the
-classical time derivative and spatial Laplacian, in signature `(+, -, …, -)`. -/
-theorem waveOperator_eq_waveOp (φ : 𝓓(Ω, 𝕜)) (t : ℝ) (x : X) :
+/-- At a spacetime point the massive wave operator gives the classical second time
+derivative minus the spatial Laplacian, plus the mass term `m² φ`. -/
+theorem massiveWaveOperator_apply_eq_waveOp_add (φ : 𝓓(Ω, 𝕜)) (t : ℝ) (x : X) :
     let := b.toBasis.finiteDimensional_of_finite
-    waveOperator (1, (0 : X)) (fun i ↦ (0, b i)) m φ (t, x) =
+    massiveWaveOperator (1, (0 : X)) (fun i ↦ (0, b i)) m φ (t, x) =
       waveOp (fun s y ↦ φ (s, y)) t x + m ^ 2 * φ (t, x) := by
   intro hX
   have hO : Set.MapsTo Prod.snd (Ω : Set (ℝ × X)) (⊤ : Opens X) := fun _ _ ↦ Set.mem_univ _
   have hx := DFunLike.congr_fun (laplacianCLM_sliceRight (hO := hO) b φ t) x
   rw [laplacianCLM_apply, sliceRight_apply, funext (sliceRight_apply (hO := hO) φ t)] at hx
-  rw [waveOperator_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, waveOp_def, hx,
-    time_derivative, funext (fun s ↦ time_derivative φ s x)]
+  rw [massiveWaveOperator_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, waveOp_def, hx,
+    lineDerivOp_one_zero_apply_eq_deriv,
+    funext (fun s ↦ lineDerivOp_one_zero_apply_eq_deriv φ s x)]
 
-/-- A test source specifies the inhomogeneous Klein–Gordon equation at each spacetime
-point. For three spatial dimensions take a basis indexed by `Fin 3`. -/
-theorem stationary_iff_waveOp_eq [MeasurableSpace (ℝ × X)] [OpensMeasurableSpace (ℝ × X)]
-    (μ : Measure (ℝ × X)) [μ.IsAddHaarMeasure] (J φ : 𝓓(Ω, 𝕜)) :
+/-- A source continuous on `Ω` gives the inhomogeneous Klein–Gordon equation there.
+The source may be nonzero outside `Ω` and need not have compact support. -/
+theorem stationary_iff_waveOp_add_eq [MeasurableSpace (ℝ × X)] [OpensMeasurableSpace (ℝ × X)]
+    (μ : Measure (ℝ × X)) [μ.IsAddHaarMeasure] {J : ℝ × X → 𝕜}
+    (hJ : ContinuousOn J Ω) (φ : 𝓓(Ω, 𝕜)) :
     let := b.toBasis.finiteDimensional_of_finite
-    (∀ h, HasDerivAt (fun r : 𝕜 ↦ actionWithSource (1, (0 : X)) (fun i ↦ (0, b i)) m μ
-      (bilinearPairing μ J) (φ + r • h)) 0 0) ↔
-      ∀ t x, waveOp (fun s y ↦ φ (s, y)) t x + m ^ 2 * φ (t, x) = J (t, x) := by
+    (∀ h, HasDerivAt (fun r : 𝕜 ↦ action (1, (0 : X)) (fun i ↦ (0, b i)) m μ (φ + r • h) +
+      ∫ p, (φ + r • h) p * J p ∂μ) 0 0) ↔
+      ∀ p ∈ Ω, waveOp (fun s y ↦ φ (s, y)) p.1 p.2 + m ^ 2 * φ p = J p := by
   intro hX
-  rw [stationary_iff_waveOperator_eq]
+  rw [stationary_iff_massiveWaveOperator_eqOn _ _ _ _ hJ]
   constructor
-  · intro h t x
-    rw [← waveOperator_eq_waveOp b, h]
-  · intro h
-    ext ⟨t, x⟩
-    rw [waveOperator_eq_waveOp, h]
+  · rintro h ⟨t, x⟩ hp
+    rw [← massiveWaveOperator_apply_eq_waveOp_add b]
+    exact h hp
+  · rintro h ⟨t, x⟩ hp
+    rw [massiveWaveOperator_apply_eq_waveOp_add]
+    exact h (t, x) hp
 
 end TauCeti.KleinGordon

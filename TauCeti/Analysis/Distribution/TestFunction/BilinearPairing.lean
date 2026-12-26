@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.MeasureTheory.Measure.AEMeasurable
-import TauCeti.Analysis.Normed.Algebra.RealField.Complete
+public import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.MeasureTheory.Measure.Trim
+import TauCeti.Analysis.Normed.Algebra.RealField
 
 /-!
 # The bilinear integral pairing on scalar test functions
@@ -25,11 +25,20 @@ public section
 noncomputable section
 
 open MeasureTheory TopologicalSpace
-open scoped Distributions LineDeriv
+open scoped Distributions LineDeriv ENat
 
 attribute [local instance] NormedAlgebra.Real.completeSpace
 
 namespace TestFunction
+
+/-- A real test function can act by multiplication on scalar-valued integrands.
+The new test is the postcomposition of the real one by `r ↦ r • 1`. -/
+theorem exists_mul_eq_smul {E R : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedRing R] [NormedAlgebra ℝ R] {Ω : Opens E} {n : ℕ∞} (g : 𝓓^{n}(Ω, ℝ)) :
+    ∃ f : 𝓓^{n}(Ω, R), ∀ (x : E) (a : R), f x * a = g x • a := by
+  refine ⟨postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (1 : R)) g, fun x a ↦ ?_⟩
+  rw [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    smul_mul_assoc, one_mul]
 
 variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
@@ -43,23 +52,23 @@ private theorem exists_bilinearPairing :
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have : IsFiniteMeasureOnCompacts (μ.trim hm) :=
-    ⟨fun _ hK ↦ (trim_measurableSet_eq hm hK.measurableSet).trans_lt hK.measure_lt_top⟩
+    IsFiniteMeasureOnCompacts.trim hm fun _ hK ↦ hK.measurableSet
   let L : 𝓓(Ω, 𝕜) →L[𝕜] Lp 𝕜 2 (μ.trim hm) →L[𝕜] 𝕜 :=
     lpPairingCLM (ContinuousLinearMap.mul 𝕜 𝕜) 2 (μ.trim hm)
   let i := ambientToLp 𝕜 2 (μ.trim hm) (Ω := Ω) (F := 𝕜) (n := ⊤)
   refine ⟨i.precomp 𝕜 ∘L L, ?_, (L.continuous.comp continuous_fst).clm_apply
     (i.continuous.comp continuous_snd)⟩
   intro φ ψ
-  change lpPairingCLM (ContinuousLinearMap.mul 𝕜 𝕜) 2 (μ.trim hm) φ (i ψ) = _
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
+    ContinuousLinearMap.comp_apply]
+  dsimp only [L, i]
   rw [lpPairingCLM_apply]
   refine Eq.trans ?_ (integral_trim (μ := μ) hm
     ((φ.continuous.mul ψ.continuous).stronglyMeasurable_of_hasCompactSupport
       φ.hasCompactSupport.mul_right)).symm
   refine integral_congr_ae ?_
   filter_upwards [coeFn_ambientToLp (𝕜 := 𝕜) (p := 2) (ν := μ.trim hm) ψ] with x hx
-  change φ x * i ψ x = _
-  rw [show i ψ x = ψ x from hx]
-  rfl
+  rw [ContinuousLinearMap.mul_apply', hx, Pi.mul_apply]
 
 /-- The pairing `(φ, ψ) ↦ ∫ φ ψ`. Neither factor is conjugated. -/
 def bilinearPairing : 𝓓(Ω, 𝕜) →L[𝕜] 𝓓(Ω, 𝕜) →L[𝕜] 𝕜 :=
@@ -84,40 +93,23 @@ theorem bilinearPairing_injective [μ.IsOpenPosMeasure] :
     Function.Injective (bilinearPairing μ (Ω := Ω) (𝕜 := 𝕜)) := by
   intro φ ψ h
   refine ext_of_forall_integral_smul_eq (μ := μ) fun g hg hc hs ↦ ?_
-  let f : 𝓓(Ω, 𝕜) := ⟨fun x ↦ g x • (1 : 𝕜), hg.smul contDiff_const, hc.smul_right,
-    (tsupport_smul_subset_left _ _).trans hs⟩
+  obtain ⟨f, hf⟩ := exists_mul_eq_smul (R := 𝕜) (Ω := Ω) (n := ⊤) ⟨g, hg, hc, hs⟩
   have he := DFunLike.congr_fun h f
   rw [bilinearPairing_comm, bilinearPairing_comm μ ψ, bilinearPairing_apply,
     bilinearPairing_apply] at he
-  have hf (x : E) : f x = g x • (1 : 𝕜) := rfl
-  simpa only [hf, smul_mul_assoc, one_mul] using he
+  simpa only [hf, TestFunction.coe_mk] using he
 
 variable [μ.IsAddLeftInvariant]
 
 /-- Integration by parts for the bilinear pairing. -/
 theorem bilinearPairing_lineDerivOp_right (φ ψ : 𝓓(Ω, 𝕜)) (v : E) :
     bilinearPairing μ φ (∂_{v} ψ) = -bilinearPairing μ (∂_{v} φ) ψ := by
-  have hi (f g : 𝓓(Ω, 𝕜)) : Integrable (fun x ↦ f x * g x) μ :=
-    (f.continuous.mul g.continuous).integrable_of_hasCompactSupport f.hasCompactSupport.mul_right
   have he : (∫ x, ∂_{v} (smulLeftCLM Ω 𝕜 ⊤ φ ψ) x ∂μ) = 0 := by
-    have hm := OpensMeasurableSpace.borel_le (X := E)
-    have hμ (w : E) (s : Set E) (hs : MeasurableSet s) : μ ((w + ·) ⁻¹' s) = μ s := by
-      have h := map_add_left_eq_self μ w
-      rw [← Measure.map_apply_of_aemeasurable (Measure.aemeasurable_of_map_eq_self h) hs, h]
-    let : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    have : (μ.trim hm).IsAddLeftInvariant := by
-      refine (forall_measure_preimage_add_iff _).mp fun w s hs ↦ ?_
-      rw [trim_measurableSet_eq hm (measurable_const_add w hs), trim_measurableSet_eq hm hs]
-      exact hμ w s (hm _ hs)
-    have hz := (smulLeftCLM Ω 𝕜 ⊤ φ ψ).integral_lineDeriv_eq_zero (μ := μ.trim hm) (by simp) v
-    simp_rw [← lineDerivOp_apply] at hz
-    let χ : 𝓓(Ω, 𝕜) := ∂_{v} (smulLeftCLM Ω 𝕜 ⊤ φ ψ)
-    exact (integral_trim (μ := μ) hm (χ.continuous.stronglyMeasurable_of_hasCompactSupport
-      χ.hasCompactSupport)).trans hz
+    simpa only [lineDerivOp_apply] using
+      (smulLeftCLM Ω 𝕜 ⊤ φ ψ).integral_lineDeriv_eq_zero (μ := μ) le_top v
   simp_rw [lineDerivOp_smulLeftCLM_apply φ.contDiff,
     ← lineDerivOp_apply_eq_fderiv, smul_eq_mul] at he
-  rw [integral_add (hi _ _) (hi _ _)] at he
+  rw [integral_add (integrable_mul _ _) (integrable_mul _ _)] at he
   rw [bilinearPairing_apply, bilinearPairing_apply]
   exact eq_neg_of_add_eq_zero_left he
 
