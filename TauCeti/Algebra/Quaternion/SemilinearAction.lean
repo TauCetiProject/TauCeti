@@ -40,9 +40,10 @@ Replacing `L` by `σ(z) L` for a unit `z ∈ E` replaces `c` by `N(z) c`. The tw
 correspond under the isomorphism `TauCeti.QuaternionAlgebra.normMulEquiv` from `ℍ[R,a,b,N(z) c]`
 to `ℍ[R,a,b,c]` sending `j` to `z j`: the actions agree, and the forms correspond.
 
-When `E` is a field with `σ ≠ id` and `c ≠ 0`, a finite-dimensional `X` of dimension `2 r` over
-`E` is free of rank `r` as a right `B`-module. Then `B` is simple
-(`TauCeti.QuaternionAlgebra.isSimpleRing_of_starRingEnd_ne_id`), and `X` and `Bʳ` both have
+Over a field `R = K`, suppose that `c` and the discriminant of `E` are nonzero, so that `E` is
+either a separable quadratic field extension of `K` or split. Then a free `E`-module `X` of rank
+`2 r` is free of rank `r` as a right `B`-module: `B` is simple
+(`TauCeti.QuaternionAlgebra.isSimpleRing_of_j_sq_mul_discr_ne_zero`), and `X` and `Bʳ` both have
 dimension `4 r` over `K`, so they are isomorphic by the classification of modules over a simple
 algebra (`IsSimpleRing.nonempty_linearEquiv_of_finrank_eq`).
 
@@ -74,8 +75,9 @@ algebra (Ichino–Prasanna, §5.2).
 * `TauCeti.QuaternionAlgebra.rightAction_normMulEquiv`,
   `TauCeti.QuaternionAlgebra.normMulEquiv_skewHermitianForm`: rescaling `L` by `σ(z)` corresponds
   to `normMulEquiv` on the action and on the form.
-* `TauCeti.QuaternionAlgebra.nonempty_basis_rightModule`: if `E` is a field, `σ ≠ id` and
-  `c ≠ 0`, an `E`-space of dimension `2 r` is a free right `B`-module of rank `r`.
+* `TauCeti.QuaternionAlgebra.nonempty_basis_rightModule`: over a field, if `c` and the
+  discriminant of `E` are nonzero, a free `E`-module of rank `2 r` is a free right `B`-module of
+  rank `r`.
 
 ## References
 
@@ -341,16 +343,17 @@ namespace QuaternionAlgebra
 
 open _root_.QuaternionAlgebra MulOpposite Module
 
-variable {K : Type*} [Field K] {a b c : K} [Fact (∀ r : K, r ^ 2 ≠ a + b * r)]
+variable {K : Type*} [Field K] {a b c : K}
   {X : Type*} [AddCommGroup X] [Module (QuadraticAlgebra K a b) X]
-  [Module.Finite (QuadraticAlgebra K a b) X]
+  [Module.Finite (QuadraticAlgebra K a b) X] [Module.Free (QuadraticAlgebra K a b) X]
 
-/-- **Freeness of the right quaternionic module.** Let `E = QuadraticAlgebra K a b` be a field
-whose conjugation `σ` is not the identity, and let `L` be a `σ`-semilinear operator on a
-finite-dimensional `E`-space `X` with `L ∘ L = c ≠ 0`. If `X` has dimension `2 r` over `E`, then
-it is a free right `ℍ[K,a,b,c]`-module of rank `r` (`TauCeti.QuaternionAlgebra.rightModule`). -/
-theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) ≠ RingHom.id _)
-    (hc : c ≠ 0) (L : X →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X)
+/-- **Freeness of the right quaternionic module.** Let `E = QuadraticAlgebra K a b` over a field
+`K` have nonzero discriminant; it may be a field or split. Let `L` be a semilinear operator, for the
+conjugation of `E`, on a finite free `E`-module `X`, with `L ∘ L = c ≠ 0`. If `X` has rank `2 r`
+over `E`, then it is a free right `ℍ[K,a,b,c]`-module of rank `r`
+(`TauCeti.QuaternionAlgebra.rightModule`). -/
+theorem nonempty_basis_rightModule (h : c * QuadraticAlgebra.discr a b ≠ 0)
+    (L : X →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X)
     (hL : ∀ x, L (L x) = algebraMap K (QuadraticAlgebra K a b) c • x) {r : ℕ}
     (hr : finrank (QuadraticAlgebra K a b) X = 2 * r) :
     letI := rightModule L hL
@@ -363,7 +366,7 @@ theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) �
     rw [MulOpposite.algebraMap_apply, rightModule_smul, ← (ofQuadraticAlgebra c).commutes,
       rightAction_op_ofQuadraticAlgebra, algebraMap_smul]
   have : FiniteDimensional K X := Module.Finite.trans (QuadraticAlgebra K a b) X
-  have := isSimpleRing_of_starRingEnd_ne_id hσ hc
+  have := isSimpleRing_of_j_sq_mul_discr_ne_zero h
   -- `X` and `ℍ[K,a,b,c]ʳ` both have dimension `4 r` over `K`.
   have hX : finrank K X = 2 * (2 * r) := by
     rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two]

@@ -31,10 +31,12 @@ on `⋀²U` is skew-Hermitian (`LinearMap.IsSymm.smul_apply_eq_neg_star`) and sa
 nondegenerate when `i` is not a zero divisor and the volume is a unit, because the Gram form `h` is
 then nondegenerate (`LinearMap.IsSymm.separatingLeft_sesqExteriorPower`).
 
-When `E` is a field with nontrivial conjugation and `J ≠ 0`, the space `⋀²U`, of dimension six
-over `E`, is free of rank three over `B`. Replacing `vol` by `vol'` with `vol = σ(z) vol'` replaces
-`L` by `σ(z) L` and `J` by `N(z) J`. The resulting structure over `ℍ[F,a,b,N(z) J]` is carried to
-the one over `ℍ[F,a,b,J]` by `TauCeti.QuaternionAlgebra.normMulEquiv`, which sends `j` to `z j`.
+When `F` is a field and `J` and the discriminant of `E` are nonzero, `⋀²U`, free of rank six over
+`E`, is free of rank three over `B`. Here `E` may be a field or split.
+
+Replacing `vol` by `vol'` with `vol = σ(z) vol'` replaces `L` by `σ(z) L` and `J` by `N(z) J`. The
+resulting structure over `ℍ[F,a,b,N(z) J]` is carried to the one over `ℍ[F,a,b,J]` by
+`TauCeti.QuaternionAlgebra.normMulEquiv`, which sends `j` to `z j`.
 
 This is the quaternionic skew-Hermitian space of Ichino–Prasanna, (5.6). The exterior square of a
 unitary similitude `g` of `U` with multiplier `ν` acts on it `B`-linearly when `det g = ν ^ 2`,
@@ -210,29 +212,24 @@ theorem IsSymm.forall_skewHermitianForm_exteriorStar_eq_zero_iff (hH : H.IsSymm)
   exact (mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hi.1).1
     (by simpa only [LinearMap.smul_apply, smul_eq_mul] using hx y)
 
-end LinearMap
-
-namespace LinearMap
-
-variable {K : Type*} [Field K] {a b : K} [Fact (∀ r : K, r ^ 2 ≠ a + b * r)] {U : Type*}
-  [AddCommGroup U] [Module (QuadraticAlgebra K a b) U] [Module.Finite (QuadraticAlgebra K a b) U]
-  {H : U →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] U →ₗ[QuadraticAlgebra K a b]
-    QuadraticAlgebra K a b}
-  {vol : ⋀[QuadraticAlgebra K a b]^(finrank (QuadraticAlgebra K a b) U) U ≃ₗ[QuadraticAlgebra K a b]
-    QuadraticAlgebra K a b}
-  {J : K}
-
 /-- **`⋀²U` is free of rank three over the quaternion algebra**: if `E = QuadraticAlgebra K a b`
-is a field with nontrivial conjugation and the volume `J ∈ K` of the Hermitian form `H` on `U` is
-nonzero, then `⋀²U`, of dimension six over `E`, is a free right `ℍ[K,a,b,J]`-module of rank three
-for the action in which `j` acts by the exterior operator. -/
-theorem IsSymm.nonempty_basis_rightModule_exteriorStar
-    (hσ : starRingEnd (QuadraticAlgebra K a b) ≠ RingHom.id _) (hH : H.IsSymm)
+over a field `K` has nonzero discriminant and the volume `J ∈ K` of the Hermitian form `H` on `U` is
+nonzero, then `⋀²U`, of rank six over `E`, is a free right `ℍ[K,a,b,J]`-module of rank three for the
+action in which `j` acts by the exterior operator. The algebra `E` may be a field or split. -/
+theorem IsSymm.nonempty_basis_rightModule_exteriorStar {K : Type*} [Field K] {a b J : K}
+    {U : Type*} [AddCommGroup U] [Module (QuadraticAlgebra K a b) U]
+    [Module.Finite (QuadraticAlgebra K a b) U] [Module.Free (QuadraticAlgebra K a b) U]
+    {H : U →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] U →ₗ[QuadraticAlgebra K a b]
+      QuadraticAlgebra K a b}
+    {vol : ⋀[QuadraticAlgebra K a b]^(finrank (QuadraticAlgebra K a b) U) U
+      ≃ₗ[QuadraticAlgebra K a b] QuadraticAlgebra K a b}
+    (hd : QuadraticAlgebra.discr a b ≠ 0) (hH : H.IsSymm)
     (hkk : 2 + 2 = finrank (QuadraticAlgebra K a b) U)
     (hJ : algebraMap K (QuadraticAlgebra K a b) J = H.sesqVolume vol) (hJ0 : J ≠ 0) :
     letI := rightModule (H.exteriorStar vol hkk)
       (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk hJ)
     Nonempty (Basis (Fin 3) ℍ[K,a,b,J]ᵐᵒᵖ (⋀[QuadraticAlgebra K a b]^2 U)) :=
-  nonempty_basis_rightModule hσ hJ0 _ _ (by rw [exteriorPower.finrank_eq, ← hkk]; rfl)
+  nonempty_basis_rightModule (mul_ne_zero hJ0 hd) _ _
+    (by rw [exteriorPower.finrank_eq, ← hkk]; rfl)
 
 end LinearMap
