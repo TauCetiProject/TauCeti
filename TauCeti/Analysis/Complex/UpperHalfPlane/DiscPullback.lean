@@ -30,7 +30,7 @@ public section
 noncomputable section
 
 open Complex Filter Matrix.SpecialLinearGroup Metric ModularGroup UpperHalfPlane
-open scoped ComplexConjugate Manifold MatrixGroups ModularForm Topology
+open scoped ComplexConjugate Manifold MatrixGroups Topology
 
 namespace UpperHalfPlane
 
@@ -67,7 +67,8 @@ theorem discPullback_add (z : ℍ) (k : ℤ) (f g : ℍ → E) :
 theorem discPullback_const_smul (z : ℍ) (k : ℤ) (c : ℂ) (f : ℍ → E) :
     z.discPullback k (c • f) = c • z.discPullback k f := by
   funext w
-  simp only [discPullback, Pi.smul_apply, smul_comm]
+  simp only [discPullback, Pi.smul_apply]
+  exact smul_comm _ _ _
 
 /-- The pullback of a product has the sum of the two weights. -/
 theorem discPullback_mul (z : ℍ) (k l : ℤ) (f g : ℍ → ℂ) {w : ℂ} (hw : w ≠ 1) :

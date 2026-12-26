@@ -57,7 +57,8 @@ lemma denom_S_I : denom (mapGL ℝ S) UpperHalfPlane.I = Complex.I := by
 
 /-- The automorphy factor of `S * T` at its fixed point `ρ` is `ρ + 1`. -/
 lemma denom_S_mul_T_ρ : denom (mapGL ℝ (S * T)) ρ = ρ + 1 := by
-  simp [ModularGroup.denom_mapGL, coe_S, coe_T, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [ModularGroup.denom_mapGL]
+  norm_num [coe_S, coe_T, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The inversion carries `ρ` to `ρ + 1`. -/
 @[simp]
