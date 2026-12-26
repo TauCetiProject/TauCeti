@@ -449,6 +449,18 @@ private theorem log_recursion_iff {α₁ α₂ c : ℂ} {N : ℕ} {fs gs a b : �
       push_cast at this
       linear_combination this
 
+/-- Both powers in the logarithmic solution have a common singular-power factor. -/
+private theorem log_solution_power_identities {α₁ α₂ ζ : ℂ} {N : ℕ}
+    (hN : α₁ = α₂ + N) (hζ0 : ζ ≠ 0) :
+    ζ ^ (α₁ - 1) = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ ∧
+      ζ ^ α₁ = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ ^ 2 := by
+  constructor
+  · rw [hN, show α₂ + N - 1 = α₂ - 1 - 1 + N + 1 by ring,
+      cpow_add _ _ hζ0, cpow_add _ _ hζ0, cpow_natCast, cpow_one]
+  · rw [hN, show α₂ + N = α₂ - 1 - 1 + N + 2 by ring,
+      cpow_add _ _ hζ0, cpow_add _ _ hζ0, cpow_natCast,
+      show (2 : ℂ) = (2 : ℕ) by norm_num, cpow_natCast]
+
 /-- The equation at a point `ζ` of the slit disc, for the logarithmic solution about the origin:
 `w(ζ) = ζ^{α₂} T(ζ) + c ζ^{α₁} S(ζ) log ζ`, where `ζ^{α₁} S` is a Frobenius solution and the
 coefficients of `T` satisfy the recursion forced by `c ζ^{α₁ - α₂} D`. -/
@@ -507,12 +519,7 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   simp only [W₁, W₂, L] at eq1 eq2 hW₁ ⊢
   rw [hW₁] at eq1 ⊢
   -- write the powers of `ζ` through `P = ζ^{α₂ - 2}`
-  have e1 : ζ ^ (α₁ - 1) = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ := by
-    rw [hN, show α₂ + N - 1 = α₂ - 1 - 1 + N + 1 by ring, cpow_add _ _ hζ0, cpow_add _ _ hζ0,
-      cpow_natCast, cpow_one]
-  have e2 : ζ ^ α₁ = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ ^ 2 := by
-    rw [hN, show α₂ + N = α₂ - 1 - 1 + N + 2 by ring, cpow_add _ _ hζ0, cpow_add _ _ hζ0,
-      cpow_natCast, show (2 : ℂ) = (2 : ℕ) by norm_num, cpow_natCast]
+  obtain ⟨e1, e2⟩ := log_solution_power_identities hN hζ0
   rw [e1, e2] at eq1 ⊢
   have hinv : ζ * ζ⁻¹ = 1 := mul_inv_cancel₀ hζ0
   -- `eq2 + c log ζ eq1` leaves the terms of `c (W₁ log)'' + c fζ (W₁ log)'` without `log ζ`,

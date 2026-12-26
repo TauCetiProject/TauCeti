@@ -799,8 +799,11 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {Ω : Set ℂ} (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
-    (hr : 0 < r) (d : ℕ) :
+    (d : ℕ) :
     DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) (frobeniusSlitSolution s u α)) Ω := by
+  intro q hq
+  have hqr := hΩr q hq
+  have hr : 0 < r := lt_of_le_of_lt bot_le hqr
   have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u α)
       (ofScalars ℂ (normalizedFrobeniusCoeff s u α)) 0 r :=
     hasFPowerSeriesOnBall_frobeniusHolomorphicFactor hr
@@ -809,9 +812,7 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
       (shiftedIteratedEulerDeriv α e (frobeniusHolomorphicFactor s u α))
       (ofScalars ℂ fun n ↦ (α + n) ^ e * normalizedFrobeniusCoeff s u α n) 0 r :=
     HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor α e
-  intro q hq
   have hqS := hΩS hq
-  have hqr := hΩr q hq
   have hopen : IsOpen (slitPlane ∩ Metric.eball (0 : ℂ) r) :=
     isOpen_slitPlane.inter Metric.isOpen_eball
   have hqopen : q ∈ slitPlane ∩ Metric.eball (0 : ℂ) r :=

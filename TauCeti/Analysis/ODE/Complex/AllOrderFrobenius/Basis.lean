@@ -116,7 +116,7 @@ private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
   intro i _
   exact (differentiableOn_eulerJet fun d ↦
     differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
-      hU hΩS hΩr (hU i).r_pos d).const_smul (c i)
+      hU hΩS hΩr d).const_smul (c i)
 
 /-- Constant linear combinations of Frobenius Euler jets solve the same companion system. -/
 private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
@@ -134,7 +134,7 @@ private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
           (eulerJet s (frobeniusSlitSolution s u (a i)) q)) q :=
     hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero (slitPlane_ne_zero (hΩS hq))
       (fun d ↦ (differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
-        hU hΩS hΩr (hU i).r_pos d q hq).differentiableAt (hΩ.mem_nhds hq))
+        hU hΩS hΩr d q hq).differentiableAt (hΩ.mem_nhds hq))
       (scalarEulerOperator_frobeniusSlitSolution_eq_zero hroots hnr hU i
         (hΩS hq) (hΩr q hq))
   have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦

@@ -28,7 +28,7 @@ namespace TauCeti
 
 open ModularCovariantDifferentialEquations
 
-/-- The lower coefficient of the first-order changing-weight Serre equation corresponding to
+/-- The lower coefficient of the fixed-weight first-order Serre equation corresponding to
 the scalar Euler coefficient `β`. -/
 def firstOrderSerreCoeff (k : ℂ) (β : ℂ → ℂ) (_ : Fin 1) (τ : ℍ) : ℂ :=
   β (Function.Periodic.qParam 1 τ) + k / 12 * EisensteinSeries.E2 τ
@@ -179,7 +179,7 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
     rwa [exp_cuspLogCoordinate]
   rw [funext fun z ↦ frobeniusCuspSolution_eq_logCoverSolution 1 u α z]
   rw [monicSerreOperator_firstOrder_comp_cuspLogCoordinate k β _ τ
-    (analyticAt_frobeniusLogCoverSolution hU hβ.r_pos hqr').differentiableAt]
+    (analyticAt_frobeniusLogCoverSolution hU hqr').differentiableAt]
   exact scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero_of_isNonresonantIndicialExponent
     (isNonresonantIndicialExponent_one hroot) hU hqr'
 

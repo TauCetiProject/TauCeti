@@ -41,11 +41,11 @@ holomorphic Frobenius factor. -/
 theorem iteratedDeriv_frobeniusLogCoverSolution {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    (hr : 0 < r) {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) (d : ℕ) :
+    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) (d : ℕ) :
     iteratedDeriv d (frobeniusLogCoverSolution s u α) z =
       Complex.exp (z * α) * shiftedIteratedEulerDeriv α d
         (frobeniusHolomorphicFactor s u α) (Complex.exp z) := by
-  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor hr
+  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (lt_of_le_of_lt bot_le hz)
     (fun j ↦ (hU j).r_le) α
   have hshift (e : ℕ) := HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hf α e
   induction d generalizing z with
@@ -108,9 +108,9 @@ def scalarLogCoverOperator (s : ℕ) (U : Fin s → ℂ → ℂ)
 theorem analyticAt_frobeniusLogCoverSolution {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    (hr : 0 < r) {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) :
+    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) :
     AnalyticAt ℂ (frobeniusLogCoverSolution s u α) z := by
-  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor hr
+  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (lt_of_le_of_lt bot_le hz)
     (fun j ↦ (hU j).r_le) α
   exact ((analyticAt_id.mul analyticAt_const).cexp.mul
     ((hf.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp
@@ -125,8 +125,8 @@ theorem scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero_of_isNonresonan
     {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) :
     scalarLogCoverOperator s U (frobeniusLogCoverSolution s u α) z = 0 := by
   rw [scalarLogCoverOperator_apply,
-    iteratedDeriv_frobeniusLogCoverSolution hU (hU ⟨0, hα.order_pos⟩).r_pos hz]
-  simp_rw [iteratedDeriv_frobeniusLogCoverSolution hU (hU ⟨0, hα.order_pos⟩).r_pos hz]
+    iteratedDeriv_frobeniusLogCoverSolution hU hz]
+  simp_rw [iteratedDeriv_frobeniusLogCoverSolution hU hz]
   calc
     _ = Complex.exp (z * α) *
         (shiftedIteratedEulerDeriv α s
@@ -173,7 +173,7 @@ theorem frobeniusLogCoverSolution_add_two_pi_mul_I_eq_diagonal_mulVec
       (Matrix.diagonal fun j ↦ Complex.exp (2 * Real.pi * I * a j)).mulVec
         (fun i ↦ frobeniusLogCoverSolution s u (a i) z) := by
   ext i
-  simp only [Matrix.diagonal_mulVec]
+  simp only [Matrix.mulVec_diagonal]
   exact frobeniusLogCoverSolution_add_two_pi_mul_I s u (a i) z
 
 end TauCeti
