@@ -247,9 +247,8 @@ theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ :
     ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
   have hcont := ψ.contDiff.continuous
   have hint : Integrable (fun y ↦ ψ y • f y) μ :=
-    ((hf.mono_set hψ).continuousOn_smul hcont.continuousOn
-      ψ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
-      fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+    hf.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport hcont.continuousOn
+      ψ.hasCompactSupport hψ
   simp only [smul_sub]
   rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
     integral_smul_const]

@@ -262,12 +262,11 @@ theorem IsRescaled.smul_mem_testBall (h : IsRescaled φ ψ x l) (hφ : φ ∈ te
     simp only [Pi.smul_apply, smul_apply, h y, Real.rpow_neg_natCast, zpow_neg, zpow_natCast,
       pow_add, smul_eq_mul]
     field_simp
-  refine ⟨closure_minimal (fun y hy ↦ ?_) isClosed_closedBall, fun k hk y ↦ ?_⟩
-  · have hψ : ψ y ≠ 0 := fun h0 ↦ hy (by rw [smul_apply, h0, smul_zero])
-    have hdist : dist y x ≤ l := not_lt.1 fun hlt ↦ hψ (h.apply_eq_zero hφ hl hlt)
-    rw [mem_closedBall_zero_iff]
-    rw [dist_eq_norm] at hdist
-    linarith [norm_le_norm_add_norm_sub' y x]
+  refine ⟨?_, fun k hk y ↦ ?_⟩
+  · rw [FunLike.coe_smul]
+    exact (tsupport_smul_subset_right (fun _ : EuclideanSpace ℝ (Fin m) ↦ l ^ (m + r)) ψ).trans
+      ((h.tsupport_subset hφ hl).trans
+        (closedBall_subset_closedBall' (by rw [dist_zero_right]; linarith)))
   · have hcd : ContDiff ℝ k fun y ↦ φ (l⁻¹ • (y - x)) :=
       (φ.contDiff.of_le (mod_cast le_top)).comp (by fun_prop : ContDiff ℝ k fun y ↦ l⁻¹ • (y - x))
     rw [hcoe, iteratedFDeriv_const_smul_apply hcd.contDiffAt, norm_smul, norm_pow,
