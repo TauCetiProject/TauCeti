@@ -272,19 +272,6 @@ theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω} (hg : Measurable fun z : �
   rw [add_comm]
   exact eNorm_add_le _ _
 
-/-- The energy does not grow beyond a time after which the field vanishes. -/
-theorem fieldEnergy_eq_of_forall_eq_zero [SFinite ν] {S T : ℝ≥0} (hST : S ≤ T) {ω : Ω}
-    (hg : ∀ s y, S < s → g s y ω = 0) : ν.fieldEnergy g T ω = ν.fieldEnergy g S ω := by
-  have hS : (Probability.timeMeasure S).prod ν =
-      ((Probability.timeMeasure T).prod ν).restrict (Ioc 0 S ×ˢ univ) := by
-    rw [← Measure.prod_restrict, Measure.restrict_univ, Probability.timeMeasure_restrict_of_le hST]
-  rw [fieldEnergy_def, fieldEnergy_def, hS, ← lintegral_indicator (measurableSet_Ioc.prod .univ)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
-  by_cases hzS : z.1 ≤ S
-  · simp [hz.1, hzS]
-  · simp [hzS, hg z.1 z.2 (not_le.1 hzS)]
-
 /-- The defining formula of the cutoff field. -/
 theorem fieldEnergyCutoff_def (ν : Measure E) (c : ℝ≥0∞) (g : ℝ≥0 → E → Ω → ℝ) :
     ν.fieldEnergyCutoff c g =
@@ -329,18 +316,23 @@ theorem fieldEnergy_add_setLIntegral_prod (g : ℝ≥0 → E → Ω → ℝ) {u 
       ν.fieldEnergy g v ω := by
   have h (T : ℝ≥0) : (Probability.timeMeasure T).prod ν =
       (nnvolume.prod ν).restrict (Ioc 0 T ×ˢ univ) := by
-    rw [Probability.timeMeasure_eq_nnvolume_restrict, ← Measure.prod_restrict,
-      Measure.restrict_univ]
+    rw [Probability.timeMeasure_eq_nnvolume_restrict, Measure.restrict_prod_eq_prod_univ]
   rw [fieldEnergy_def, fieldEnergy_def, h, h, ← lintegral_union (measurableSet_Ioc.prod .univ)
     ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), ← union_prod,
     Ioc_union_Ioc_eq_Ioc zero_le huv]
+
+/-- The energy does not grow beyond a time after which the field vanishes. -/
+theorem fieldEnergy_eq_of_forall_eq_zero {S T : ℝ≥0} (hST : S ≤ T) {ω : Ω}
+    (hg : ∀ s y, S < s → g s y ω = 0) : ν.fieldEnergy g T ω = ν.fieldEnergy g S ω := by
+  rw [← fieldEnergy_add_setLIntegral_prod g hST, setLIntegral_eq_zero (measurableSet_Ioc.prod .univ)
+    fun z hz ↦ by simp [hg _ _ hz.1.1], add_zero]
 
 /-- If the sections of a field at fixed times have squared `L²(ν)` norm at most `K`, its energy
 grows at most at the rate `K`. -/
 theorem fieldEnergy_le_add_mul {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) {K : ℝ≥0∞}
     (hK : ∀ s, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) {u v : ℝ≥0} (huv : u ≤ v) :
     ν.fieldEnergy g v ω ≤ ν.fieldEnergy g u ω + K * (v - u : ℝ≥0) := by
-  rw [← fieldEnergy_add_setLIntegral_prod g huv, ← Measure.prod_restrict, Measure.restrict_univ,
+  rw [← fieldEnergy_add_setLIntegral_prod g huv, ← Measure.restrict_prod_eq_prod_univ,
     lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
   gcongr
   exact (lintegral_mono hK).trans_eq (by simp)

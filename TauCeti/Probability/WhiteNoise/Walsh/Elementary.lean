@@ -43,7 +43,8 @@ integrals against Brownian motion.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
-* `TauCeti.WhiteNoise.elementaryWalsh.integral_mul_integral`: the isometry, in polarized form.
+* `TauCeti.WhiteNoise.elementaryWalsh.integral_integral_mul_integral`: the isometry, in polarized
+  form.
 * `TauCeti.WhiteNoise.elementaryWalsh.measure_abs_integral_ge_le`: the energy estimate.
 
 ## References
@@ -240,7 +241,7 @@ theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   | smul c p _ hp => exact hp.const_smul c
 
 /-- Elementary integrals have mean zero. -/
-theorem integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem integral_integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : ∫ ω, p.2 T ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   induction hp using elementaryWalsh.induction_on with
@@ -293,8 +294,8 @@ private theorem measureReal_Ioc_inter_Ioc_timeMeasure (t₀ : ℝ) (r r' u u' T 
   grind
 
 /-- The isometry in polarized form for two generators of the elementary integrals. -/
-private theorem integral_mul_integral_step [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    {r r' u u' : ℝ≥0} (hr : r ≤ r') (hu : u ≤ u') {a b : Ω → ℝ} (haC : ∃ C, ∀ ω, |a ω| ≤ C)
+private theorem integral_integral_mul_integral_step [SFinite ν]
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r r' u u' : ℝ≥0} (hr : r ≤ r') (hu : u ≤ u') {a b : Ω → ℝ} (haC : ∃ C, ∀ ω, |a ω| ≤ C)
     (hbC : ∃ C, ∀ ω, |b ω| ≤ C) (ha : Measurable[ℱ r] a) (hb : Measurable[ℱ u] b) {A B : Set E}
     (hA : MeasurableSet A) (hB : MeasurableSet B) (hνA : ν A ≠ ∞) (hνB : ν B ≠ ∞) (T : ℝ≥0) :
     ∫ ω, a ω * (martingaleMeasure W t₀ (min r' T) hA hνA ω -
@@ -330,7 +331,7 @@ private theorem integral_mul_integral_step [SFinite ν] (hW : IsSpaceTimeWhiteNo
 
 /-- **The isometry for elementary integrals**, in polarized form: the covariance of two integrals up
 to `T` is the scalar product of the integrands in `L²((0, T] × Ω × E)`. -/
-theorem integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem integral_integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W)
     (hq : q ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     ∫ ω, p.2 T ω * q.2 T ω ∂P =
@@ -341,7 +342,7 @@ theorem integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ 
   | step r r' hr a haC ha A hA hνA =>
     induction hq using elementaryWalsh.induction_on with
     | step u u' hu b hbC hb B hB hνB =>
-      exact integral_mul_integral_step hW hr hu haC hbC ha hb hA hB hνA hνB T
+      exact integral_integral_mul_integral_step hW hr hu haC hbC ha hb hA hB hνA hνB T
     | zero => simp
     | add q q' hq hq' h h' =>
       have hp := step_mem (t₀ := t₀) (W := W) hr haC ha hA hνA
@@ -373,7 +374,7 @@ theorem eLpNorm_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   rw [(memLp_two_integral hW hp T).eLpNorm_two_eq_ofReal_sqrt_integral,
     (memLp_two_field hp T).eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [Real.norm_eq_abs, sq_abs]
-  simp only [pow_two (p.2 T _), pow_two (p.1 _ _ _), integral_mul_integral hW hp hp T]
+  simp only [pow_two (p.2 T _), pow_two (p.1 _ _ _), integral_integral_mul_integral hW hp hp T]
 
 /-- The isometry for elementary integrals: the second moment of the integral up to `T` is the mean
 energy of the integrand. -/

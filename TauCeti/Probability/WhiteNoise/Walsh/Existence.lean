@@ -345,7 +345,7 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg) (fun _ ↦ zero_le)
       fun n ↦ eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
-  exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_eq_zero hW (hp _) T])
+  exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_integral_eq_zero hW (hp _) T])
 
 /-- **The Walsh isometry**, for Bochner integrals: the second moment of the Walsh integral of a
 field of finite mean energy is the integral of the squared field over `(0, T] × Ω × E`. -/
