@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
 public import TauCeti.AlgebraicTopology.TitsBuilding.Basic
+public import TauCeti.LinearAlgebra.Basis.Semilinear
 import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Nondegenerate
-import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # The Steinberg module of a vector space
@@ -264,9 +264,10 @@ lemma isoOfRankLeOne_hom_homologyIso_hom (h : Module.rank K V ≤ 1)
 /-- The identification of the Steinberg module of a line with the coefficient object is compatible
 with semilinear equivalences. -/
 @[reassoc (attr := simp)]
-lemma isoOfRankLeOne_hom_congr_hom (h : Module.rank K V ≤ 1) (h' : Module.rank L W ≤ 1)
-    (e : V ≃ₛₗ[σ] W) :
-    (isoOfRankLeOne R h).hom ≫ (congr R e).hom = (isoOfRankLeOne R h').hom := by
+lemma isoOfRankLeOne_hom_congr_hom (h : Module.rank K V ≤ 1) (e : V ≃ₛₗ[σ] W) :
+    (isoOfRankLeOne R h).hom ≫ (congr R e).hom =
+      (isoOfRankLeOne R (e.rank_eqₛₗ.symm.trans_le h)).hom := by
+  have h' := e.rank_eqₛₗ.symm.trans_le h
   have hW : finrank L W - 1 = 0 := Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h'))
   rw [← cancel_mono (homologyIso R hW).hom]
   simp [SSet.augmentedHomologyZeroπ_naturality]
@@ -285,7 +286,7 @@ lemma congr_eq_refl_of_rank_le_one {σ σ' : K →+* K} [RingHomInvPair σ σ'] 
     (h : Module.rank K V ≤ 1) (e : V ≃ₛₗ[σ] V) :
     congr R e = .refl _ := by
   ext
-  rw [← cancel_epi (isoOfRankLeOne R h).hom, isoOfRankLeOne_hom_congr_hom R h h]
+  rw [← cancel_epi (isoOfRankLeOne R h).hom, isoOfRankLeOne_hom_congr_hom]
   simp
 
 end RankLeOne
@@ -302,8 +303,9 @@ def toHomology {n : ℕ} (h : finrank K V = n + 2) :
 /-- The map to the homology of the building, in terms of the identification of the Steinberg module
 with the homology of the augmented chain complex. -/
 @[reassoc]
-lemma toHomology_def {n : ℕ} (h : finrank K V = n + 2) (h' : finrank K V - 1 = n + 1) :
-    toHomology R h = (homologyIso R h').hom ≫ (titsBuilding K V).augmentedHomologyι R n := (rfl)
+lemma toHomology_def {n : ℕ} (h : finrank K V = n + 2) :
+    toHomology R h = (homologyIso R (by lia)).hom ≫ (titsBuilding K V).augmentedHomologyι R n :=
+  (rfl)
 
 instance {n : ℕ} (h : finrank K V = n + 2) : Mono (toHomology R h) := by
   unfold toHomology
@@ -328,10 +330,9 @@ def toHomologyIsKernel {n : ℕ} (h : finrank K V = n + 2) :
 /-- The map from the Steinberg module to the homology of the Tits building is compatible with
 semilinear equivalences. -/
 @[reassoc]
-lemma congr_hom_toHomology (e : V ≃ₛₗ[σ] W) {n : ℕ} (h : finrank K V = n + 2)
-    (h' : finrank L W = n + 2) :
-    (congr R e).hom ≫ toHomology R h' =
-      toHomology R h ≫ SSet.homologyMap (titsBuilding.congr e).hom R n := by
+lemma congr_hom_toHomology (e : V ≃ₛₗ[σ] W) {n : ℕ} (h : finrank L W = n + 2) :
+    (congr R e).hom ≫ toHomology R h =
+      toHomology R (e.finrank_eqₛₗ.trans h) ≫ SSet.homologyMap (titsBuilding.congr e).hom R n := by
   simp [toHomology, SSet.augmentedHomologyι_naturality]
 
 /-- The map from the Steinberg module to the homology of the Tits building is natural in the
