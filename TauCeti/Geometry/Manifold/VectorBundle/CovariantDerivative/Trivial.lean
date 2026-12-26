@@ -8,10 +8,10 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -207,35 +207,18 @@ theorem IsMetricCompatible.apply_I_smul
 
 /-- **Hermitian connections on the trivial complex line.** A connection on the trivial line
 `M × ℂ` which is compatible with the standard real fibre metric `Re (conj z w)` is compatible with
-the standard Hermitian metric `conj z w`: `d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`. The real part of
-this identity is metric compatibility, and its imaginary part is metric compatibility for the pair
-`(i σ, τ)`, since `∇` commutes with `i` (`CovariantDerivative.IsMetricCompatible.apply_I_smul`). -/
+the standard Hermitian metric `conj z w`: `d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`. This is the general
+product rule `CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex_of_apply_I_smul`, since
+`∇` commutes with `i` (`CovariantDerivative.IsMetricCompatible.apply_I_smul`). -/
 theorem IsMetricCompatible.mvfderiv_inner_complex
     {cov : CovariantDerivative I ℂ (Bundle.Trivial M ℂ)} (hcov : cov.IsMetricCompatible)
     {σ τ : M → ℂ} {x : M}
     (hσ : MDifferentiableAt I 𝓘(ℝ, ℂ) σ x) (hτ : MDifferentiableAt I 𝓘(ℝ, ℂ) τ x)
     (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ inner ℂ (σ y) (τ y)) x v =
-      inner ℂ (cov σ x v) (τ x) + inner ℂ (σ x) (cov τ x v) := by
-  have hIσ : MDifferentiableAt I 𝓘(ℝ, ℂ) (Complex.I • σ) x :=
-    (mdifferentiableAt_const (c := Complex.I)).mul hσ
-  -- Metric compatibility for the pairs `(σ, τ)` and `(i σ, τ)`, along the constant field `v`.
-  have h₁ := hcov.mvfderiv_inner_eq (fun _ ↦ v)
-    (Trivial.mdifferentiableAt_section_iff.2 hσ) (Trivial.mdifferentiableAt_section_iff.2 hτ)
-  have h₂ := hcov.mvfderiv_inner_eq (fun _ ↦ v)
-    (Trivial.mdifferentiableAt_section_iff.2 hIσ) (Trivial.mdifferentiableAt_section_iff.2 hτ)
-  beta_reduce at h₁ h₂
-  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℝ) hσ hτ] at h₁
-  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℝ) hIσ hτ, hcov.apply_I_smul hσ,
-    TauCeti.mvfderiv_const_smul_field] at h₂
-  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℂ) hσ hτ]
-  -- Compare real and imaginary parts: `Re ⟪z, w⟫_ℂ = ⟪z, w⟫_ℝ` and `Im ⟪z, w⟫_ℂ = ⟪i z, w⟫_ℝ`.
-  apply Complex.ext
-  · simp only [TauCeti.inner_real_eq_re_inner ℂ, RCLike.re_to_complex] at h₁
-    simpa only [Complex.add_re] using h₁
-  · simp only [Pi.smul_apply, smul_apply,
-      ← TauCeti.im_inner_eq_real_inner_I_smul] at h₂
-    simpa only [Complex.add_im] using h₂
+      inner ℂ (cov σ x v) (τ x) + inner ℂ (σ x) (cov τ x v) :=
+  hcov.mvfderiv_inner_complex_of_apply_I_smul (Trivial.mdifferentiableAt_section_iff.2 hσ)
+    (Trivial.mdifferentiableAt_section_iff.2 hτ) (ContinuousLinearMap.ext (hcov.apply_I_smul hσ)) v
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 

@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Determinant
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 public import TauCeti.RingTheory.DedekindDomain.LocallyFree.K0
 public import TauCeti.RingTheory.PicardGroup.ClassGroup
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
-import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.RingTheory.DedekindDomain.Steinitz.Determinant
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
@@ -27,7 +28,8 @@ K₀(A) ≃+* ℤ ⋉ Cl(A),   [P] ↦ (rank P, st(P)),   (n, c) ↦ n + ([I] - 
 ```
 
 so `(m, c) * (n, d) = (mn, m d + n c)`. Through `ClassGroup.equivPic` the same ring is
-`ℤ ⋉ Pic(A)`, where the class of an invertible module `L` goes to `(1, L)`.
+`ℤ ⋉ Pic(A)`, where the class of an invertible module `L` goes to `(1, L)`. The Picard coordinate is
+the determinant: `[P] ↦ (rank P, det P)`, for `det P` the class of the determinant line of `P`.
 
 The only new input is that the reduced classes multiply to zero:
 `([I] - [A]) ([J] - [A]) = 0` for invertible fractional ideals `I` and `J`, over any Noetherian
@@ -64,6 +66,10 @@ carries only one module structure over `ℤᵐᵒᵖ`, as over `ℤ`; `Module.co
   multiply to zero.
 * `TauCeti.FiniteProjectiveModules.mul_eq_zero_of_rankSteinitz_fst_eq_zero`: classes of rank zero
   multiply to zero.
+* `TauCeti.FiniteProjectiveModules.rank_eq_rankSteinitz_fst` and
+  `TauCeti.FiniteProjectiveModules.equivPic_rankSteinitz_snd`: the rank–Steinitz coordinates are the
+  locally constant rank and the determinant, for `Cl(A) ≃ Pic(A)`.
+* `TauCeti.FiniteProjectiveModules.snd_rankPicRingEquiv`: the Picard coordinate is the determinant.
 * `TauCeti.FiniteProjectiveModules.rankPicRingEquiv_of_fin` and
   `TauCeti.FiniteProjectiveModules.rankPicRingEquiv_of_pic`: the normalizations `[Aⁿ] ↦ (n, 1)` and
   `[L] ↦ (1, L)`.
@@ -145,6 +151,26 @@ theorem mul_eq_zero_of_rankSteinitz_fst_eq_zero
   obtain ⟨d, rfl⟩ := (mem_range_idealClassHom_iff A).mpr hy
   exact idealClassHom_mul_idealClassHom A c d
 
+/-- The locally constant rank of a class in projective `K₀` of a Dedekind domain is constant, equal
+to its first rank–Steinitz coordinate. -/
+theorem rank_eq_rankSteinitz_fst (x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) :
+    rank A x = ((rankSteinitz A x).1 : LocallyConstant (PrimeSpectrum A) ℤ) := by
+  have h : (rank A).toAddMonoidHom =
+      (Int.castAddHom _).comp ((AddMonoidHom.fst _ _).comp (rankSteinitz A)) :=
+    SplitK0.hom_ext fun P ↦ LocallyConstant.ext fun p ↦ by simp
+  exact DFunLike.congr_fun h x
+
+/-- The Steinitz class of a class in projective `K₀` of a Dedekind domain corresponds to its
+determinant under `ClassGroup.equivPic`. -/
+theorem equivPic_rankSteinitz_snd (x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) :
+    Additive.ofMul (ClassGroup.equivPic A (rankSteinitz A x).2.toMul) = det A x := by
+  have h : (ClassGroup.equivPic A).toMonoidHom.toAdditive.comp
+      ((AddMonoidHom.snd _ _).comp (rankSteinitz A)) = det A :=
+    SplitK0.hom_ext fun P ↦ by
+      simp [ClassGroup.equivPic_steinitzClass_eq_mk_projectiveDeterminant,
+        -ClassGroup.equivPic_apply]
+  exact DFunLike.congr_fun h x
+
 section RingEquiv
 
 variable {M : Type*} [AddCommGroup M] [Module ℤᵐᵒᵖ M] [IsCentralScalar ℤ M]
@@ -196,8 +222,8 @@ noncomputable def rankSteinitzRingEquiv [Module ℤᵐᵒᵖ (Additive (ClassGro
       TrivSqZeroExt ℤ (Additive (ClassGroup A)) :=
   ringEquivOfAddEquiv A (.refl _)
 
-/-- **Projective `K₀` of a Dedekind domain as a ring, in Picard coordinates.** Rank and Picard
-class identify projective `K₀(A)` with the trivial square-zero extension `ℤ ⋉ Pic(A)`; the class of
+/-- **Projective `K₀` of a Dedekind domain as a ring, in Picard coordinates.** Rank and determinant
+identify projective `K₀(A)` with the trivial square-zero extension `ℤ ⋉ Pic(A)`; the class of
 `Aⁿ` goes to `(n, 1)` and the class of an invertible module `L` to `(1, L)`. -/
 noncomputable def rankPicRingEquiv [Module ℤᵐᵒᵖ (Additive (Pic A))]
     [IsCentralScalar ℤ (Additive (Pic A))] :
@@ -241,13 +267,13 @@ theorem fst_rankPicRingEquiv (x : SplitK0.{u} (finiteProjectiveModules A).FullSu
   simp [rankPicRingEquiv, rankSteinitz_eq_ringEquivOfAddEquiv A
     (ClassGroup.equivPic A).symm.toAdditive x]
 
-/-- The Picard coordinate of `TauCeti.FiniteProjectiveModules.rankPicRingEquiv` is the Picard
-class corresponding to the Steinitz class. -/
+/-- The Picard coordinate of `TauCeti.FiniteProjectiveModules.rankPicRingEquiv` is the
+determinant. -/
 @[simp]
 theorem snd_rankPicRingEquiv (x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) :
-    (rankPicRingEquiv A x).snd =
-      Additive.ofMul (ClassGroup.equivPic A (rankSteinitz A x).2.toMul) := by
-  rw [rankSteinitz_eq_ringEquivOfAddEquiv A (ClassGroup.equivPic A).symm.toAdditive]
+    (rankPicRingEquiv A x).snd = det A x := by
+  rw [← equivPic_rankSteinitz_snd, rankSteinitz_eq_ringEquivOfAddEquiv A
+    (ClassGroup.equivPic A).symm.toAdditive]
   simp only [rankPicRingEquiv, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
     MulEquiv.apply_symm_apply, ofMul_toMul]
 
@@ -268,13 +294,11 @@ theorem rankPicRingEquiv_of_fin (n : ℕ) :
 theorem rankPicRingEquiv_of_pic (L : Pic A) :
     rankPicRingEquiv A (SplitK0.of.{u} (of A L)) =
       TrivSqZeroExt.inl 1 + TrivSqZeroExt.inr (Additive.ofMul L) := by
-  obtain ⟨I, ⟨e⟩⟩ := Module.Invertible.exists_linearEquiv_nonZeroDivisors (A := A) L
-  have hL : Module.finrank A L = 1 :=
-    e.finrank_eq.trans
-      (Ideal.finrank_eq_one_of_ne_bot (mem_nonZeroDivisors_iff_ne_zero.mp I.property))
+  have hL : Module.finrank A L = 1 := by
+    simpa using Module.Invertible.rankAtStalk_eq_one (R := A) (M := L) ⊥
   ext
   · simp [hL]
-  · simp [ClassGroup.equivPic_steinitzClass, -ClassGroup.equivPic_apply]
+  · simp
 
 /-- The reduced class `[L] - [A]` of an invertible module `L` has rank zero and Picard class
 `L`. -/

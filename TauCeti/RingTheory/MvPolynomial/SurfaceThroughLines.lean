@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
 /-!

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
 import TauCeti.Algebra.BigOperators.Fin
 
 /-!
@@ -19,7 +19,7 @@ length `m` (`energy_add_eq_sum_comp_wordMap`).
 
 Taking `n = 0` and `n = 1`, the difference `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the
 cells `F_w` of level `m` of `E₁(g ∘ F_w) - E₀(g ∘ F_w)`, and the computation on one cell in
-`TauCeti.Analysis.SierpinskiGasket.Energy` shows that each of these terms is nonnegative and
+`TauCeti.Analysis.SierpinskiGasket.Energy.Basic` shows that each of these terms is nonnegative and
 vanishes exactly when `g ∘ F_w` follows the `(2/5, 2/5, 1/5)` rule at the three midpoints. Hence the
 level energies are nondecreasing in the level (`monotone_energy`), and `E_(m+1)(g) = E_m(g)` holds
 exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_iff`).
