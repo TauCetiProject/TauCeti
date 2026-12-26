@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
+import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 
 /-!
 # The universal Taylor product and its weighted filtration
@@ -46,6 +48,12 @@ constant, and these eventual coefficients form the limit. By
 `TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
 reductions comes from a unique collection.
 
+The components of a collection can also be read as series in the additive variable `x = q - z_m`.
+The two variables are related by `q = z_m (1 - u)`, that is `x = -z_m u`. As `z_m` is a unit, this
+change of variable in every order is an automorphism of the product
+(`TauCeti.TaylorProduct.multiplicativeCoordinates`). It multiplies the coefficient of degree `k` in
+order `m` by the unit `(-z_m) ^ k`, so it preserves the weighted filtration.
+
 A topology on each `A_m(R)` gives the product topology on the coefficients: the product over `m` of
 Mathlib's coefficientwise topologies on `A_m(R)⟦u⟧`, which are in the scope
 `PowerSeries.WithPiTopology`. When the `A_m(R)` are discrete, every `P_{R,N}` is open, as only
@@ -59,6 +67,8 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.weightIdeal R N`: the weighted Taylor filtration `P_{R,N}`.
 * `TauCeti.TaylorProduct.jetIndex N`, `TauCeti.TaylorProduct.jet N`: the index set and the vector
   of jet coordinates at precision `N`.
+* `TauCeti.TaylorProduct.multiplicativeCoordinates R`: the change of variable `x = -z_m u` in every
+  order `m`, as an `R`-algebra automorphism of `TaylorProduct R`.
 
 ## Main results
 
@@ -90,6 +100,11 @@ finitely many coefficients have weight less than `N`.
   `TauCeti.TaylorProduct.instFintypeJetIndex`, `TauCeti.TaylorProduct.ker_jet`,
   `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are finitely many, also as a type,
   cut out exactly `P_{R,N}`, and take every value.
+* `TauCeti.TaylorProduct.jet_map`: the jet coordinates of `map f x` are the images under `f` of
+  those of `x`.
+* `TauCeti.TaylorProduct.map_multiplicativeCoordinates`,
+  `TauCeti.TaylorProduct.multiplicativeCoordinates_mem_weightIdeal_iff`: the change of variable
+  commutes with coefficient change and preserves the weighted filtration.
 * `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
   coefficients of weight less than `N`.
 * `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
@@ -383,6 +398,12 @@ theorem jet_apply (N : ℕ) (x : TaylorProduct R) (i : jetIndex N) :
     jet N x i = coord i.val.1 i.val.2.1 i.val.2.2 x := by
   simp [jet]
 
+/-- Coefficient change acts on the jet coordinates by applying the coefficient map to each. -/
+theorem jet_map {S : Type*} [CommRing S] (f : R →+* S) (N : ℕ) (x : TaylorProduct R) :
+    jet N (map f x) = f ∘ jet N x := by
+  ext
+  simp
+
 /-- **The jet kernel.** The jet coordinate vector at precision `N` vanishes exactly on `P_{R,N}`. -/
 theorem ker_jet (N : ℕ) :
     LinearMap.ker (jet (R := R) N) = (weightIdeal R N).restrictScalars R := by
@@ -418,6 +439,57 @@ theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
   exact dite_eq_left hi
 
 end Jet
+
+section MultiplicativeCoordinates
+
+variable (R) in
+/-- **From the additive to the multiplicative variable.** The `R`-algebra automorphism of the
+universal Taylor product which substitutes `x = -z_m u` in the component of order `m`, for every
+`m`. It turns a collection of series in `x = q - z_m` into the collection of the same series in the
+variable `u` with `q = z_m (1 - u)`. -/
+noncomputable def multiplicativeCoordinates : TaylorProduct R ≃ₐ[R] TaylorProduct R :=
+  AlgEquiv.piCongrRight fun m ↦ (FormalCoordinate.homothety
+    (Polynomial.isUnit_root_adjoinRoot_cyclotomic R m).neg.unit).substAlgEquiv.restrictScalars R
+
+@[simp]
+theorem multiplicativeCoordinates_apply (x : TaylorProduct R) (m : ℕ+) :
+    multiplicativeCoordinates R x m =
+      PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R)) (x m) := by
+  simp [multiplicativeCoordinates, FormalCoordinate.substAlgEquiv_homothety_apply,
+    -FormalCoordinate.substAlgEquiv_apply]
+
+/-- The inverse change of variable is `u = -z_m⁻¹ x`, where `z_m⁻¹ = z_m ^ (m - 1)`. -/
+@[simp]
+theorem multiplicativeCoordinates_symm_apply (x : TaylorProduct R) (m : ℕ+) :
+    (multiplicativeCoordinates R).symm x m =
+      PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R) ^ ((m : ℕ) - 1)) (x m) := by
+  suffices h : (multiplicativeCoordinates R).symm x = fun m : ℕ+ ↦
+      PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R) ^ ((m : ℕ) - 1)) (x m) by
+    rw [h]
+  rw [AlgEquiv.symm_apply_eq]
+  funext m
+  rw [multiplicativeCoordinates_apply, PowerSeries.rescale_rescale, neg_mul_neg,
+    pow_sub_one_mul m.ne_zero, Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one,
+    PowerSeries.rescale_one, RingHom.id_apply]
+
+/-- The change of variable commutes with coefficient change. -/
+theorem map_multiplicativeCoordinates {S : Type*} [CommRing S] (f : R →+* S)
+    (x : TaylorProduct R) :
+    map f (multiplicativeCoordinates R x) = multiplicativeCoordinates S (map f x) := by
+  funext m
+  ext k
+  simp [PowerSeries.coeff_rescale]
+
+/-- The change of variable preserves the weighted Taylor filtration. -/
+@[simp]
+theorem multiplicativeCoordinates_mem_weightIdeal_iff {N : ℕ} {x : TaylorProduct R} :
+    multiplicativeCoordinates R x ∈ weightIdeal R N ↔ x ∈ weightIdeal R N := by
+  have h (m : ℕ+) (k : ℕ) :=
+    ((Polynomial.isUnit_root_adjoinRoot_cyclotomic R m).neg.pow k).mul_right_eq_zero
+      (b := PowerSeries.coeff k (x m))
+  simp [mem_weightIdeal_iff_coeff_eq_zero, PowerSeries.coeff_rescale, h]
+
+end MultiplicativeCoordinates
 
 section Reconstruction
 

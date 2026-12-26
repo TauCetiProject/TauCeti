@@ -30,6 +30,8 @@ structure and `volume` live in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.
 * `selfAdjoint.coe_inner`, `selfAdjoint.isHermitian_coe`, `selfAdjoint.conjTranspose_coe`,
   `selfAdjoint.inner_eq_rclike_re_trace_mul`, `selfAdjoint.norm_sq_eq_rclike_re_trace_sq`.
 * `Matrix.UnitaryGroup.selfAdjointConj`.
+* `TauCeti.selfAdjointRealEquiv`: when `RCLike.I = 0`, the self-adjoint matrices over `𝕜` are the
+  real symmetric matrices.
 * `TauCeti.selfAdjointCoordinates` reads the real diagonal and strict upper entries.
 * `TauCeti.selfAdjointDiagonal` embeds real diagonal entries as a self-adjoint diagonal matrix.
 * `TauCeti.unitaryConjCoordinates` expresses unitary conjugation in these coordinates.
@@ -239,6 +241,50 @@ end Matrix.UnitaryGroup
 namespace TauCeti
 
 open Matrix
+
+section RealEquiv
+
+variable {𝕜 ι : Type*} [RCLike 𝕜]
+
+/-- When `RCLike.I = 0`, so that `𝕜` is a copy of `ℝ`, reading the real parts of the entries
+identifies the self-adjoint matrices over `𝕜` with the real symmetric matrices. -/
+def selfAdjointRealEquiv (h : (RCLike.I : 𝕜) = 0) :
+    selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix ι ι ℝ) where
+  toFun A := ⟨(A : Matrix ι ι 𝕜).map RCLike.re, isHermitian_iff_isSelfAdjoint.1 <|
+    (isHermitian_iff_isSelfAdjoint.2 A.property).map _ fun z ↦ by
+      rw [RCLike.star_def, RCLike.conj_re, star_trivial]⟩
+  invFun B := ⟨(B : Matrix ι ι ℝ).map (↑), isHermitian_iff_isSelfAdjoint.1 <|
+    (isHermitian_iff_isSelfAdjoint.2 B.property).map _ fun r ↦ by
+      rw [star_trivial, RCLike.star_def, RCLike.conj_ofReal]⟩
+  map_add' A B := by
+    ext1
+    simp only [Submodule.coe_add, Matrix.map_add _ (map_add RCLike.re)]
+  map_smul' c A := by
+    ext i j
+    simp [RCLike.smul_re]
+  left_inv A := by
+    ext i j
+    -- Since `I = 0`, every element of `𝕜` is the coercion of its real part.
+    simpa [h] using RCLike.re_add_im ((A : Matrix ι ι 𝕜) i j)
+  right_inv B := by
+    ext i j
+    exact RCLike.ofReal_re _
+
+/-- `TauCeti.selfAdjointRealEquiv` takes the real parts of the entries. -/
+@[simp]
+theorem coe_selfAdjointRealEquiv_apply (h : (RCLike.I : 𝕜) = 0)
+    (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    (selfAdjointRealEquiv h A : Matrix ι ι ℝ) = (A : Matrix ι ι 𝕜).map RCLike.re :=
+  (rfl)
+
+/-- The inverse of `TauCeti.selfAdjointRealEquiv` coerces the entries into `𝕜`. -/
+@[simp]
+theorem coe_selfAdjointRealEquiv_symm_apply (h : (RCLike.I : 𝕜) = 0)
+    (B : selfAdjoint.submodule ℝ (Matrix ι ι ℝ)) :
+    ((selfAdjointRealEquiv h).symm B : Matrix ι ι 𝕜) = (B : Matrix ι ι ℝ).map (↑) :=
+  (rfl)
+
+end RealEquiv
 
 variable {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 

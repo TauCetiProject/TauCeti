@@ -104,9 +104,8 @@ private theorem uniformVertex_real_preimage_toCodedTree_le_of_pos (ha : 0 ≤ a)
         (unitInterval.volume_real_preimage_cellFin S).symm
     _ ≤ volume.real (CodedTree.proj (a • t.contourFunction) ⁻¹' cthickening a B) :=
         measureReal_mono hS
-    _ = _ := by
-        rw [CodedTree.coe_mass, map_measureReal_apply (CodedTree.continuous_proj _).measurable
-          isClosed_cthickening.measurableSet]
+    _ = _ := (CodedTree.measurePreserving_proj _).measureReal_preimage
+        isClosed_cthickening.measurableSet.nullMeasurableSet
 
 /-- The mass measure of the points at distance at most `a` from `B` is at least the proportion of
 vertices sent to `B`. -/

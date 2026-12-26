@@ -34,6 +34,9 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
+  then `1 - T` is bijective on its initial submodule, which may be proper.
+
 * `Module.End.mem_of_one_add_apply_mem`: if `T` raises a decreasing filtration with `F 0 = ⊤`,
   then `(1 + T) u ∈ F k` forces `u ∈ F k`.
 * `TauCeti.IsCompleteFiltration.isUnit_one_add`: `1 + T` is a unit when `T` raises a complete
@@ -270,26 +273,36 @@ namespace TauCeti.IsCompleteFiltration
 
 variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = ⊤)
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
-include hF hF0 hT
+include hF hT
 
+/-- If `T` raises a complete separated filtration, then `1 - T` is bijective on `F 0`,
+even when this initial submodule is proper. -/
+theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
+  have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
+    rintro _ ⟨x, hx, rfl⟩
+    rw [LinearMap.sub_apply, one_apply_eq_self]
+    exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
+  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T) hle ?_⟩
+  · rw [Set.injOn_iff_map_eq_zero]
+    intro x hx he
+    have hh : T x = x := (sub_eq_zero.mp he).symm
+    apply hF.eq_zero_of_forall_mem
+    intro n
+    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using
+      Module.End.pow_apply_mem_of_map_le hT hx n
+  · intro n z hz
+    refine ⟨z, hz, ?_⟩
+    simpa using hT n ⟨z, hz, rfl⟩
+
+include hF0
 /-- **Inverting `1 + T` on a complete filtered module.**  If `T` raises a complete separated
 filtration with `F 0 = ⊤`, then `1 + T` is invertible, its inverse being the convergent geometric
 series `∑ₖ (-T)ᵏ` (`Module.End.ringInverse_one_add_apply_sub_sum_mem`). -/
 theorem isUnit_one_add : IsUnit (1 + T) := by
-  rw [Module.End.isUnit_iff]
-  refine ⟨(injective_iff_map_eq_zero (1 + T)).2 fun u hu ↦ ?_, fun y ↦ ?_⟩
-  · exact hF.eq_zero_of_forall_mem u fun n ↦
-      Module.End.mem_of_one_add_apply_mem hF.antitone hF0 hT (hu ▸ zero_mem (F n))
-  · -- Successive approximation correcting `z ∈ F n` by `z` itself, as `z - (1 + T) z = -T z`;
-    -- the corrections are the terms `(-T) ^ k y` of the geometric series.
-    have hle (n : ℕ) {z : M} (hz : z ∈ F n) : T z ∈ F (n + 1) := hT n ⟨z, hz, rfl⟩
-    have hsurj := hF.surjOn hF.eq_zero_of_forall_mem (1 + T)
-      (fun n ↦ Submodule.map_le_iff_le_comap.2 fun z hz ↦ by
-        rw [Submodule.mem_comap, LinearMap.add_apply, one_apply_eq_self]
-        exact add_mem hz (hF.antitone n.le_succ (hle n hz)))
-      fun n z hz ↦ ⟨z, hz, by simpa using hle n hz⟩
-    obtain ⟨L, -, hL⟩ := hsurj (by simp [hF0] : y ∈ F 0)
-    exact ⟨L, hL⟩
+  have hneg (n : ℕ) : (F n).map (-T) ≤ F (n + 1) := by
+    simpa only [Submodule.map_neg] using hT n
+  simpa only [hF0, Submodule.top_coe, sub_neg_eq_add, Set.bijOn_univ, Module.End.isUnit_iff]
+    using hF.bijOn_one_sub hneg
 
 end TauCeti.IsCompleteFiltration
 

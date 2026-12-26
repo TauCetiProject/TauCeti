@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 
@@ -34,6 +35,8 @@ natural in continuous maps, and it does not depend on the base point.
 * `TauCeti.HurewiczOne.hurewiczHomologyUliftAddEquiv_naturality`: naturality in continuous maps.
 * `TauCeti.HurewiczOne.hurewiczHomologyUliftAddEquiv_fundamentalGroupMulEquivOfPath`:
   independence of the base point.
+* `TauCeti.HurewiczOne.isPerfect_fundamentalGroup_iff_isZero_singularHomology`: `π₁(X, x)` is
+  perfect exactly when `H₁(X; ℤ) = 0`.
 
 ## References
 
@@ -44,7 +47,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicTopology
+open CategoryTheory AlgebraicTopology Limits
 
 universe u
 
@@ -105,5 +108,15 @@ theorem hurewiczHomologyUliftAddEquiv_fundamentalGroupMulEquivOfPath [PathConnec
       hurewiczHomologyUliftAddEquiv x (Additive.ofMul (Group.Abelianization.of a)) := by
   rw [hurewiczHomologyUliftAddEquiv_apply, hurewiczHomologyUliftAddEquiv_apply,
     hurewiczHomologyAddEquiv_fundamentalGroupMulEquivOfPath p ULift.ringEquiv a]
+
+/-- **The fundamental group is perfect exactly when `H₁` vanishes.** For a path-connected space `X`,
+the group `π₁(X, x)` is equal to its commutator subgroup exactly when `H₁(X; ℤ) = 0`. -/
+theorem isPerfect_fundamentalGroup_iff_isZero_singularHomology [PathConnectedSpace X] (x : X) :
+    Group.IsPerfect (FundamentalGroup X x) ↔
+      IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) := by
+  rw [← Group.subsingleton_abelianization_iff_isPerfect, ModuleCat.isZero_iff_subsingleton,
+    ← (hurewiczHomologyUliftAddEquiv x).toEquiv.subsingleton_congr]
+  exact Additive.ofMul.subsingleton_congr
 
 end TauCeti.HurewiczOne

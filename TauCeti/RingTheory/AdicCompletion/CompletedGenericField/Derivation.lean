@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.AdicCompletion
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Derivation.ValuationIntegers
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # Derivations of the completed generic field
@@ -287,38 +288,15 @@ theorem completedGenericField_derivation_uniformizer_eq_zero (ϖ : R)
     (congrArg (algebraMap A (completedGenericField π hπ)) hϖ)
   rw [← ht, D.map_algebraMap]
 
-open scoped WithZero in
 /-- A derivation preserving the valuation ring and vanishing on the uniformizer does not increase
 the valuation of any element of the completed generic field. -/
 theorem valuation_completedGenericField_derivation_le
     (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ))
     (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
     (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (a : completedGenericField π hπ) :
-    Valued.v (D a) ≤ Valued.v a := by
-  let v : Valuation (completedGenericField π hπ) ℤᵐ⁰ := Valued.v
-  let t := algebraMap A (completedGenericField π hπ) π
-  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
-  by_cases ha : a = 0
-  · simp [ha]
-  -- Divide by a power of the uniformizer with the same valuation as `a`.
-  have hva : v a ≠ 0 := by simpa [v] using ha
-  let n := -WithZero.log (v a)
-  have hn : v (t ^ n) = v a := by
-    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
-    simpa [n] using WithZero.exp_log hva
-  have huv : v (a / t ^ n) ≤ 1 := by rw [map_div₀, hn, div_self hva]
-  have hDu : v (D (a / t ^ n)) ≤ 1 := hD _ huv
-  have hDpow : D (t ^ n) = 0 := by rw [D.leibniz_zpow, hDt, smul_zero, smul_zero]
-  have hne : t ^ n ≠ 0 := by
-    intro hz
-    exact hva (by simpa [hz] using hn.symm)
-  have hmul : t ^ n * (a / t ^ n) = a := by rw [mul_comm, div_mul_cancel₀ _ hne]
-  have hcalc : D a = t ^ n * D (a / t ^ n) := calc
-    D a = D (t ^ n * (a / t ^ n)) := congrArg D hmul.symm
-    _ = _ := by simp [D.leibniz, hDpow, smul_eq_mul]
-  calc
-    v (D a) = v (t ^ n) * v (D (a / t ^ n)) := by rw [hcalc, map_mul]
-    _ ≤ v a := hn ▸ mul_le_of_le_one_right zero_le hDu
+    Valued.v (D a) ≤ Valued.v a :=
+  Valued.v.map_le_of_zpow_mul (valuation_completedGenericField_algebraMap π hπ) D
+    (fun m b ↦ by simp [D.leibniz, D.leibniz_zpow, hDt]) hD a
 
 open scoped WithZero in
 /-- A derivation preserving the valuation ring and vanishing on the uniformizer is continuous. -/

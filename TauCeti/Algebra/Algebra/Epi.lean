@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Epi algebras: localizations, the ring-hom criterion and bilinear maps
@@ -18,16 +19,20 @@ A commutative `R`-algebra `A` is epi (`Algebra.IsEpi R A`) when the multiplicati
 extends Mathlib's instance for fraction rings. On an epi algebra, every `R`-bilinear map
 `Φ : A → A → M` factors through the multiplication of `A`: `Φ x y = Φ 1 (x * y)`
 (`Algebra.IsEpi.linearMap_apply_apply_eq`). For a localization `A = S⁻¹R` this says that
-`Hom_R(S⁻¹R, Hom_R(S⁻¹R, M)) = Hom_R(S⁻¹R, M)`.
+`Hom_R(S⁻¹R, Hom_R(S⁻¹R, M)) = Hom_R(S⁻¹R, M)`. In particular an `R`-linear map between `A`-modules
+is `A`-linear (`Algebra.IsEpi.linearMap_map_smul`). Hence over a field `k` an epi algebra is a
+quotient of `k`, so it is `k` or zero (`Algebra.IsEpi.surjective_algebraMap_of_field`).
 
 Epi algebras are the epimorphisms of commutative semirings: ring homomorphisms out of an epi
 algebra into a commutative semiring are determined by their restriction along the structure map
 (`Algebra.IsEpi.ringHom_ext`), and for a commutative algebra this characterises being epi
 (`Algebra.isEpi_iff_ringHom_ext`). Equivalently, the codiagonal `A ⊗[R] A → A` is bijective
 (`Algebra.isEpi_iff_bijective_lift_mul`). Epi algebras are stable under composition
-(`Algebra.IsEpi.trans`) and base change (`Algebra.IsEpi.baseChange`). None of this needs additive
-inverses. Epi algebras need not be surjective: `ℕ → ℤ`, `ℕ → ℚ≥0` and `ℕ → ℤ[1/2]` are epi
-(`Int.isEpi_nat`, `NNRat.isEpi_nat`, `Localization.Away.isEpi_nat_two`) and not surjective.
+(`Algebra.IsEpi.trans`) and base change (`Algebra.IsEpi.baseChange`), and an algebra that is epi
+over `R` is epi over every `R`-algebra below it (`Algebra.IsEpi.tower_top`). Apart from the
+statement over a field, none of this needs additive inverses. Epi algebras need not be surjective:
+`ℕ → ℤ`, `ℕ → ℚ≥0` and `ℕ → ℤ[1/2]` are epi (`Int.isEpi_nat`, `NNRat.isEpi_nat`,
+`Localization.Away.isEpi_nat_two`) and not surjective.
 
 The argument of `Algebra.IsEpi.ringHom_ext` is that of Mathlib's `CommRingCat.epi_iff_epi`.
 -/
@@ -58,7 +63,7 @@ instance Localization.isEpi {R : Type*} [CommSemiring R] (M : Submonoid R) :
 
 namespace Algebra.IsEpi
 
-variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Algebra.IsEpi R A]
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Algebra.IsEpi R A]
   [AddCommMonoid M] [Module R M]
 
 /-- On an epi algebra `A`, an `R`-bilinear map `Φ : A → A → M` factors through the multiplication
@@ -69,6 +74,15 @@ theorem linearMap_apply_apply_eq (Φ : A →ₗ[R] A →ₗ[R] M) (x y : A) : Φ
       _ = (1 ⊗ₜ[R] x) * (1 ⊗ₜ[R] y) := by rw [(isEpi_iff_forall_one_tmul_eq R A).1 ‹_› x]
       _ = 1 ⊗ₜ[R] (x * y) := by simp
   simpa using congr(_root_.TensorProduct.lift Φ $h)
+
+/-- An `R`-linear map between modules over an epi `R`-algebra `A` is `A`-linear. -/
+theorem linearMap_map_smul {N P : Type*} [AddCommMonoid N] [AddCommMonoid P] [Module R N]
+    [Module R P] [Module A N] [Module A P] [IsScalarTower R A N] [IsScalarTower R A P]
+    (f : N →ₗ[R] P) (a : A) (x : N) : f (a • x) = a • f x := by
+  let Φ : A →ₗ[R] A →ₗ[R] P := LinearMap.mk₂ R (fun b c ↦ b • f (c • x))
+    (by simp [add_smul]) (by simp) (by simp [add_smul]) (fun r b c ↦ by
+      rw [smul_assoc, map_smul, smul_comm])
+  simpa [Φ] using (linearMap_apply_apply_eq Φ a 1).symm
 
 end Algebra.IsEpi
 
@@ -114,6 +128,29 @@ theorem IsEpi.trans (R A B : Type*) [CommSemiring R] [CommSemiring A] [CommSemir
   (isEpi_iff_ringHom_ext R B).mpr fun _ _ _ _ h ↦ IsEpi.ringHom_ext (R := A) <|
     IsEpi.ringHom_ext (R := R) <| by
       rw [RingHom.comp_assoc, RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, h]
+
+/-- If `B` is epi over `R`, then it is epi over every `R`-algebra `A` between `R` and `B`. -/
+theorem IsEpi.tower_top (R A B : Type*) [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] [Algebra.IsEpi R B] :
+    Algebra.IsEpi A B :=
+  (isEpi_iff_ringHom_ext A B).mpr fun _ _ _ _ h ↦ IsEpi.ringHom_ext (R := R) <| by
+    rw [IsScalarTower.algebraMap_eq R A B, ← RingHom.comp_assoc, h, RingHom.comp_assoc]
+
+/-- A commutative semiring is epi over itself. -/
+instance IsEpi.self (R : Type*) [CommSemiring R] : Algebra.IsEpi R R :=
+  isEpi_of_surjective_algebraMap R R Function.surjective_id
+
+/-- An epi algebra over a field `k` is a quotient of `k`, so it is `k` or the zero ring. -/
+theorem IsEpi.surjective_algebraMap_of_field (k A : Type*) [Field k] [CommRing A] [Algebra k A]
+    [Algebra.IsEpi k A] : Function.Surjective (algebraMap k A) := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact fun a ↦ ⟨0, Subsingleton.elim _ _⟩
+  -- A linear retraction `l` of `k → A` is `A`-linear, so `a = a • 1` is the image of `l a`.
+  obtain ⟨l, hl⟩ := (Algebra.linearMap k A).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr (algebraMap k A).injective)
+  have h1 : l 1 = 1 := by simpa using congr($hl 1)
+  exact fun a ↦ ⟨l a, by
+    simpa [h1] using IsEpi.linearMap_map_smul (Algebra.linearMap k A ∘ₗ l) a 1⟩
 
 /-- Epi algebras are stable under base change: if `A` is epi over `R`, then `B ⊗[R] A` is epi over
 `B`. -/

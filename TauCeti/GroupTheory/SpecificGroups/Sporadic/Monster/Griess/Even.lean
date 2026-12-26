@@ -723,6 +723,14 @@ theorem griessAxis_eq (r : shortElements θ) :
       (-2 : ℚ) • ((0, shortVector ℚ θ r) : GriessEven θ) := by
   simp [Prod.ext_iff]
 
+/-- The axis of the short element `x_{-1} r` is `1 / 2 (λ_r ⊗ λ_r) + 2 X_r`. -/
+theorem griessAxis_ofLoop_neg_one_mul (r : shortElements θ) :
+    griessAxis θ ⟨DiagonalExtension.ofLoop (-1) * (r : DiagonalExtension θ),
+        ofLoop_neg_one_mul_mem_shortElements_iff.mpr r.property⟩ =
+      (1 / 2 : ℚ) • ((shortOperator θ r, 0) : GriessEven θ) +
+        (2 : ℚ) • ((0, shortVector ℚ θ r) : GriessEven θ) := by
+  simp [Prod.ext_iff, shortOperator_ofLoop_neg_one_mul]
+
 /-- **The axes of distinct short elements are distinct**: the component in `98280_x` of the axis
 of `r` is `-2 X_r`, which determines `r`. -/
 theorem griessAxis_injective : Function.Injective (griessAxis θ) := fun r s h ↦ by

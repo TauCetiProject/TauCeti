@@ -1,0 +1,448 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Topology.Algebra.Module.Cardinality
+
+/-!
+# Gamma-product kernels of Fox `H`- and Meijer `G`-functions
+
+A Mellin–Barnes integral is a contour integral of a ratio of products of Gamma functions against
+a power `z^{-s}`. The Fox `H`-function is the general such integral. Its parameters are four lists
+of pairs `(value, weight)` with positive real weights:
+
+* `aTop`, the pairs `(a_j, α_j)`, `j ≤ n`, giving numerator factors `Γ(1 - a_j - α_j s)`;
+* `aBot`, the pairs `(a_j, α_j)`, `j > n`, giving denominator factors `Γ(a_j + α_j s)`;
+* `bTop`, the pairs `(b_j, β_j)`, `j ≤ m`, giving numerator factors `Γ(b_j + β_j s)`;
+* `bBot`, the pairs `(b_j, β_j)`, `j > m`, giving denominator factors `Γ(1 - b_j - β_j s)`.
+
+The kernel is `K(s) = N(s) / D(s)`, with the denominator written through the reciprocal Gamma
+function, which is entire; the Mellin–Barnes integrand is `K(s) e^{-s w}`, written in the
+logarithmic variable `w`, with `z = e^w`. This is the convention of Prudnikov–Brychkov–Marichev and
+Yakubovich–Luchko; the Meijer `G`-function is the case of unit weights.
+
+This file sets up the parameters, the kernel and its integrand, the constants `Δ`, `κ` and `ρ`
+that govern the growth of the kernel on vertical lines and along horizontal rays, and the two
+families of poles: the *left* poles `-(b_j + k)/β_j` of the factors `Γ(b_j + β_j s)` and the
+*right* poles `(1 - a_j + k)/α_j` of the factors `Γ(1 - a_j - α_j s)`. These are the inputs of the
+separating-contour integral defining the Fox `H`-function.
+
+## Main declarations
+
+* `TauCeti.FoxHParams`: the parameters of a Fox `H`-function.
+* `TauCeti.FoxHParams.foxHKernel`, `TauCeti.FoxHParams.foxHIntegrand`: the kernel `K(s)` and the
+  integrand `K(s) e^{-s w}`.
+* `TauCeti.FoxHParams.delta`, `TauCeti.FoxHParams.kappa`, `TauCeti.FoxHParams.radius`: the
+  constants `Δ`, `κ` and `ρ`.
+* `TauCeti.FoxHParams.leftPoles`, `TauCeti.FoxHParams.rightPoles`: the two families of poles, with
+  `TauCeti.FoxHParams.Separated` (they are disjoint) and `TauCeti.FoxHParams.LineAvoidsPoles`
+  (a vertical line meets neither).
+
+## Main results
+
+* `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
+  the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
+* `TauCeti.FoxHParams.finite_leftPoles_inter_le_re`,
+  `TauCeti.FoxHParams.finite_rightPoles_inter_re_le`: only finitely many left poles lie to the
+  right of a vertical line, and only finitely many right poles to its left.
+* `TauCeti.FoxHParams.isClosed_poles`: the set of all poles is closed.
+* `TauCeti.FoxHParams.dense_setOf_lineAvoidsPoles`: the lines meeting no pole are dense.
+* `TauCeti.FoxHParams.separated_iff`: separation in terms of the parameters.
+* `TauCeti.FoxHParams.separated_of_forall_re_lt`: a vertical line between the two families
+  separates them.
+
+## References
+
+* R. B. Paris, D. Kaminski, *Asymptotics and Mellin–Barnes Integrals*, Cambridge University Press,
+  2001, §2.4, (2.4.1)–(2.4.3), p. 63.
+* A. P. Prudnikov, Yu. A. Brychkov, O. I. Marichev, *Integrals and Series*, vol. 3, Gordon and
+  Breach, 1990, 8.3.1.1, pp. 626–627.
+* S. B. Yakubovich, Yu. F. Luchko, *The Hypergeometric Approach to Integral Transforms and
+  Convolutions*, Kluwer, 1994, (1.50)–(1.53), p. 7.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Set
+
+namespace TauCeti
+
+/-- The parameters of a Fox `H`-function: four lists of pairs `(value, weight)` with positive real
+weights. The groups `aTop` and `bTop` give the numerator factors `Γ(1 - a - α s)` and
+`Γ(b + β s)` of the kernel, the groups `aBot` and `bBot` its denominator factors `Γ(a + α s)` and
+`Γ(1 - b - β s)`. -/
+@[ext]
+structure FoxHParams where
+  /-- The pairs `(a_j, α_j)`, `j ≤ n`: numerator factors `Γ(1 - a_j - α_j s)`. -/
+  aTop : List (ℂ × ℝ)
+  /-- The pairs `(a_j, α_j)`, `j > n`: denominator factors `Γ(a_j + α_j s)`. -/
+  aBot : List (ℂ × ℝ)
+  /-- The pairs `(b_j, β_j)`, `j ≤ m`: numerator factors `Γ(b_j + β_j s)`. -/
+  bTop : List (ℂ × ℝ)
+  /-- The pairs `(b_j, β_j)`, `j > m`: denominator factors `Γ(1 - b_j - β_j s)`. -/
+  bBot : List (ℂ × ℝ)
+  /-- All weights are positive. -/
+  pos : ∀ x ∈ aTop ++ aBot ++ bTop ++ bBot, 0 < x.2
+
+namespace FoxHParams
+
+variable (P : FoxHParams)
+
+/-! ### Weights -/
+
+/-- The weights of the group `aTop` are positive. -/
+theorem aTop_pos {x : ℂ × ℝ} (hx : x ∈ P.aTop) : 0 < x.2 :=
+  P.pos x (by simp [hx])
+
+/-- The weights of the group `aBot` are positive. -/
+theorem aBot_pos {x : ℂ × ℝ} (hx : x ∈ P.aBot) : 0 < x.2 :=
+  P.pos x (by simp [hx])
+
+/-- The weights of the group `bTop` are positive. -/
+theorem bTop_pos {x : ℂ × ℝ} (hx : x ∈ P.bTop) : 0 < x.2 :=
+  P.pos x (by simp [hx])
+
+/-- The weights of the group `bBot` are positive. -/
+theorem bBot_pos {x : ℂ × ℝ} (hx : x ∈ P.bBot) : 0 < x.2 :=
+  P.pos x (by simp [hx])
+
+/-! ### The kernel and the constants -/
+
+/-- The Mellin–Barnes kernel
+`K(s) = ∏_{j≤m} Γ(b_j + β_j s) ∏_{j≤n} Γ(1 - a_j - α_j s) / (∏_{j>m} Γ(1 - b_j - β_j s)
+∏_{j>n} Γ(a_j + α_j s))`, with the denominator written through the reciprocal Gamma function. -/
+def foxHKernel (s : ℂ) : ℂ :=
+  (P.bTop.map fun x => Gamma (x.1 + x.2 * s)).prod *
+    (P.aTop.map fun x => Gamma (1 - x.1 - x.2 * s)).prod *
+    (P.bBot.map fun x => (Gamma (1 - x.1 - x.2 * s))⁻¹).prod *
+    (P.aBot.map fun x => (Gamma (x.1 + x.2 * s))⁻¹).prod
+
+theorem foxHKernel_def (s : ℂ) :
+    P.foxHKernel s =
+      (P.bTop.map fun x => Gamma (x.1 + x.2 * s)).prod *
+        (P.aTop.map fun x => Gamma (1 - x.1 - x.2 * s)).prod *
+        (P.bBot.map fun x => (Gamma (1 - x.1 - x.2 * s))⁻¹).prod *
+        (P.aBot.map fun x => (Gamma (x.1 + x.2 * s))⁻¹).prod := (rfl)
+
+/-- The Mellin–Barnes integrand `K(s) e^{-s w}` in the logarithmic variable `w`, `z = e^w`. -/
+def foxHIntegrand (w s : ℂ) : ℂ := P.foxHKernel s * cexp (-(s * w))
+
+theorem foxHIntegrand_def (w s : ℂ) :
+    P.foxHIntegrand w s = P.foxHKernel s * cexp (-(s * w)) := (rfl)
+
+/-- The constant `Δ = Σ_{j≤n} α_j - Σ_{j>n} α_j + Σ_{j≤m} β_j - Σ_{j>m} β_j`, the weights of the
+numerator factors minus those of the denominator factors. On a vertical line `Re s = c`, as
+`|Im s| → ∞`, the kernel has size `|Im s|^{γ(c)} e^{-πΔ|Im s|/2}` for an exponent `γ(c)`
+depending on `c`, so it decays exponentially when `Δ > 0`. -/
+def delta : ℝ :=
+  (P.aTop.map Prod.snd).sum - (P.aBot.map Prod.snd).sum + (P.bTop.map Prod.snd).sum -
+    (P.bBot.map Prod.snd).sum
+
+theorem delta_def :
+    P.delta = (P.aTop.map Prod.snd).sum - (P.aBot.map Prod.snd).sum +
+      (P.bTop.map Prod.snd).sum - (P.bBot.map Prod.snd).sum := (rfl)
+
+/-- The constant `κ = Σ β_j - Σ α_j`, which governs the growth of the kernel along horizontal
+rays. -/
+def kappa : ℝ := ((P.bTop ++ P.bBot).map Prod.snd).sum - ((P.aTop ++ P.aBot).map Prod.snd).sum
+
+theorem kappa_def :
+    P.kappa = ((P.bTop ++ P.bBot).map Prod.snd).sum - ((P.aTop ++ P.aBot).map Prod.snd).sum :=
+  (rfl)
+
+/-- The constant `ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}`, the radius of convergence of the loop integrals
+when `κ = 0` (the reciprocal of Paris–Kaminski's `h`). -/
+def radius : ℝ :=
+  ((P.bTop ++ P.bBot).map fun x => x.2 ^ x.2).prod /
+    ((P.aTop ++ P.aBot).map fun x => x.2 ^ x.2).prod
+
+theorem radius_def :
+    P.radius = ((P.bTop ++ P.bBot).map fun x => x.2 ^ x.2).prod /
+      ((P.aTop ++ P.aBot).map fun x => x.2 ^ x.2).prod := (rfl)
+
+/-- The radius `ρ` is positive, so that `log ρ` is meaningful. -/
+theorem radius_pos : 0 < P.radius := by
+  rw [radius_def]
+  refine div_pos (List.prod_pos fun r hr => ?_) (List.prod_pos fun r hr => ?_) <;>
+    · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hr
+      refine Real.rpow_pos_of_pos (P.pos x ?_) _
+      simp only [List.mem_append] at hx ⊢
+      tauto
+
+/-! ### Poles -/
+
+/-- The left poles `-(b_j + k)/β_j`, `j ≤ m`, `k ∈ ℕ`: the poles of the numerator factors
+`Γ(b_j + β_j s)`. -/
+def leftPoles : Set ℂ := {s | ∃ x ∈ P.bTop, ∃ k : ℕ, s = -(x.1 + k) / x.2}
+
+/-- The right poles `(1 - a_j + k)/α_j`, `j ≤ n`, `k ∈ ℕ`: the poles of the numerator factors
+`Γ(1 - a_j - α_j s)`. -/
+def rightPoles : Set ℂ := {s | ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k) / x.2}
+
+/-- The two families of poles are disjoint, so that a contour can separate them. -/
+def Separated : Prop := Disjoint P.leftPoles P.rightPoles
+
+/-- The vertical line `Re s = c` meets no point of `leftPoles ∪ rightPoles`, the poles of the
+numerator Gamma factors. -/
+def LineAvoidsPoles (c : ℝ) : Prop := ∀ s ∈ P.leftPoles ∪ P.rightPoles, s.re ≠ c
+
+variable {P}
+
+@[simp]
+theorem mem_leftPoles_iff {s : ℂ} :
+    s ∈ P.leftPoles ↔ ∃ x ∈ P.bTop, ∃ k : ℕ, s = -(x.1 + k) / x.2 := Iff.rfl
+
+@[simp]
+theorem mem_rightPoles_iff {s : ℂ} :
+    s ∈ P.rightPoles ↔ ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k) / x.2 := Iff.rfl
+
+theorem separated_iff_disjoint : P.Separated ↔ Disjoint P.leftPoles P.rightPoles := Iff.rfl
+
+theorem lineAvoidsPoles_iff {c : ℝ} :
+    P.LineAvoidsPoles c ↔ ∀ s ∈ P.leftPoles ∪ P.rightPoles, s.re ≠ c := Iff.rfl
+
+/-- `s` is a left pole exactly when the argument `b_j + β_j s` of some numerator factor
+`Γ(b_j + β_j s)`, `j ≤ m`, is a non-positive integer. -/
+theorem mem_leftPoles_iff_exists_eq_neg_natCast {s : ℂ} :
+    s ∈ P.leftPoles ↔ ∃ x ∈ P.bTop, ∃ k : ℕ, x.1 + x.2 * s = -k := by
+  rw [mem_leftPoles_iff]
+  refine exists_congr fun x => and_congr_right fun hx => exists_congr fun k => ?_
+  have hβ : (x.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.bTop_pos hx).ne'
+  rw [eq_div_iff hβ]
+  constructor <;> intro h <;> linear_combination h
+
+/-- `s` is a right pole exactly when the argument `1 - a_j - α_j s` of some numerator factor
+`Γ(1 - a_j - α_j s)`, `j ≤ n`, is a non-positive integer. -/
+theorem mem_rightPoles_iff_exists_eq_neg_natCast {s : ℂ} :
+    s ∈ P.rightPoles ↔ ∃ x ∈ P.aTop, ∃ k : ℕ, 1 - x.1 - x.2 * s = -k := by
+  rw [mem_rightPoles_iff]
+  refine exists_congr fun x => and_congr_right fun hx => exists_congr fun k => ?_
+  have hα : (x.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.aTop_pos hx).ne'
+  rw [eq_div_iff hα]
+  constructor <;> intro h <;> linear_combination -h
+
+/-- The real part of the left pole `-(b + k)/β`. -/
+private theorem re_neg_add_div (b : ℂ) (β : ℝ) (k : ℕ) :
+    (-(b + k) / β).re = -(b.re + k) / β := by
+  rw [div_ofReal_re]
+  simp
+
+/-- The real part of the right pole `(1 - a + k)/α`. -/
+private theorem re_one_sub_add_div (a : ℂ) (α : ℝ) (k : ℕ) :
+    ((1 - a + k) / α).re = (1 - a.re + k) / α := by
+  rw [div_ofReal_re]
+  simp
+
+variable (P)
+
+/-- Only finitely many left poles lie on or to the right of the line `Re s = c`. -/
+theorem finite_leftPoles_inter_le_re (c : ℝ) : (P.leftPoles ∩ {s | c ≤ s.re}).Finite := by
+  refine (P.bTop.finite_toSet.biUnion fun x _ =>
+    ((finite_Iic ⌊-(c * x.2) - x.1.re⌋₊).image fun k : ℕ => -(x.1 + k) / x.2)).subset ?_
+  rintro s ⟨⟨x, hx, k, rfl⟩, hs⟩
+  refine mem_biUnion hx ⟨k, ?_, rfl⟩
+  have hβ := P.bTop_pos hx
+  rw [mem_ofPred_eq, re_neg_add_div, le_div_iff₀ hβ] at hs
+  exact mem_Iic.2 (Nat.le_floor (by linarith))
+
+/-- Only finitely many right poles lie on or to the left of the line `Re s = c`. -/
+theorem finite_rightPoles_inter_re_le (c : ℝ) : (P.rightPoles ∩ {s | s.re ≤ c}).Finite := by
+  refine (P.aTop.finite_toSet.biUnion fun x _ =>
+    ((finite_Iic ⌊c * x.2 - 1 + x.1.re⌋₊).image fun k : ℕ => (1 - x.1 + k) / x.2)).subset ?_
+  rintro s ⟨⟨x, hx, k, rfl⟩, hs⟩
+  refine mem_biUnion hx ⟨k, ?_, rfl⟩
+  have hα := P.aTop_pos hx
+  rw [mem_ofPred_eq, re_one_sub_add_div, div_le_iff₀ hα] at hs
+  exact mem_Iic.2 (Nat.le_floor (by linarith))
+
+/-- Only finitely many poles lie in a closed vertical strip. -/
+theorem finite_poles_inter_re_mem_Icc (u v : ℝ) :
+    ((P.leftPoles ∪ P.rightPoles) ∩ {s | s.re ∈ Icc u v}).Finite := by
+  rw [union_inter_distrib_right]
+  exact ((P.finite_leftPoles_inter_le_re u).subset
+      (inter_subset_inter_right _ fun s (hs : s ∈ {z : ℂ | z.re ∈ Icc u v}) => hs.1)).union
+    ((P.finite_rightPoles_inter_re_le v).subset
+      (inter_subset_inter_right _ fun s (hs : s ∈ {z : ℂ | z.re ∈ Icc u v}) => hs.2))
+
+/-- The set of all poles is closed: it meets every closed vertical strip in a finite set. -/
+theorem isClosed_poles : IsClosed (P.leftPoles ∪ P.rightPoles) := by
+  refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun s hs => ?_)
+  set F := (P.leftPoles ∪ P.rightPoles) ∩ {z | z.re ∈ Icc (s.re - 1) (s.re + 1)}
+  have hU : IsOpen ({z : ℂ | z.re ∈ Ioo (s.re - 1) (s.re + 1)} ∩ Fᶜ) :=
+    (isOpen_Ioo.preimage continuous_re).inter
+      (P.finite_poles_inter_re_mem_Icc _ _).isClosed.isOpen_compl
+  refine Filter.mem_of_superset (hU.mem_nhds ⟨by simp, fun h => hs h.1⟩) ?_
+  rintro z ⟨hz, hzF⟩ hzP
+  exact hzF ⟨hzP, Ioo_subset_Icc_self hz⟩
+
+/-- The left poles form a countable set. -/
+theorem countable_leftPoles : P.leftPoles.Countable := by
+  refine (P.bTop.finite_toSet.countable.biUnion fun x _ =>
+    countable_range fun k : ℕ => -(x.1 + k) / x.2).mono ?_
+  rintro s ⟨x, hx, k, rfl⟩
+  exact mem_biUnion hx ⟨k, rfl⟩
+
+/-- The right poles form a countable set. -/
+theorem countable_rightPoles : P.rightPoles.Countable := by
+  refine (P.aTop.finite_toSet.countable.biUnion fun x _ =>
+    countable_range fun k : ℕ => (1 - x.1 + k) / x.2).mono ?_
+  rintro s ⟨x, hx, k, rfl⟩
+  exact mem_biUnion hx ⟨k, rfl⟩
+
+/-- The vertical lines meeting no pole are dense: the real parts of the poles form a countable
+set. -/
+theorem dense_setOf_lineAvoidsPoles : Dense {c : ℝ | P.LineAvoidsPoles c} := by
+  have h : {c : ℝ | P.LineAvoidsPoles c} = (re '' (P.leftPoles ∪ P.rightPoles))ᶜ := by
+    ext c
+    simp only [mem_ofPred_eq, lineAvoidsPoles_iff, mem_compl_iff, mem_image, not_exists, not_and]
+  rw [h]
+  exact ((P.countable_leftPoles.union P.countable_rightPoles).image re).dense_compl ℝ
+
+/-- Between any two abscissae there is a vertical line meeting no pole. -/
+theorem exists_lineAvoidsPoles_mem_Ioo {u v : ℝ} (huv : u < v) :
+    ∃ c ∈ Ioo u v, P.LineAvoidsPoles c :=
+  let ⟨c, hc, huc, hcv⟩ := P.dense_setOf_lineAvoidsPoles.exists_between huv
+  ⟨c, ⟨huc, hcv⟩, hc⟩
+
+/-- Some vertical line meets no pole. -/
+theorem exists_lineAvoidsPoles : ∃ c : ℝ, P.LineAvoidsPoles c :=
+  let ⟨c, _, hc⟩ := P.exists_lineAvoidsPoles_mem_Ioo zero_lt_one
+  ⟨c, hc⟩
+
+variable {P}
+
+/-! ### Separation -/
+
+/-- The parameters are separated exactly when no left pole `-(b + k)/β` equals a right pole
+`(1 - a + j)/α`, that is when `α (b + k) + β (1 - a + j)` never vanishes. For unit weights this is
+the classical condition `a_i - b_j ∉ {1, 2, 3, …}`. -/
+theorem separated_iff :
+    P.Separated ↔ ∀ x ∈ P.aTop, ∀ y ∈ P.bTop, ∀ j k : ℕ,
+      x.2 * (y.1 + k) + y.2 * (1 - x.1 + j) ≠ 0 := by
+  rw [separated_iff_disjoint, disjoint_left]
+  constructor
+  · intro h x hx y hy j k hzero
+    have hα : (x.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.aTop_pos hx).ne'
+    have hβ : (y.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.bTop_pos hy).ne'
+    refine h ⟨y, hy, k, rfl⟩ ⟨x, hx, j, ?_⟩
+    rw [div_eq_div_iff hβ hα]
+    linear_combination -hzero
+  · rintro h s ⟨y, hy, k, rfl⟩ ⟨x, hx, j, hs⟩
+    have hα : (x.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.aTop_pos hx).ne'
+    have hβ : (y.2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (P.bTop_pos hy).ne'
+    rw [div_eq_div_iff hβ hα] at hs
+    exact h x hx y hy j k (by linear_combination -hs)
+
+/-- Every left pole lies strictly to the left of `Re s = c` exactly when `-Re b_j / β_j < c` for
+every `j ≤ m`: the rightmost pole of `Γ(b_j + β_j s)` is `-b_j / β_j`. -/
+theorem forall_leftPoles_re_lt_iff {c : ℝ} :
+    (∀ p ∈ P.leftPoles, p.re < c) ↔ ∀ x ∈ P.bTop, -x.1.re / x.2 < c := by
+  constructor
+  · intro h x hx
+    simpa [re_neg_add_div] using h _ ⟨x, hx, 0, rfl⟩
+  · rintro h _ ⟨x, hx, k, rfl⟩
+    have hβ := P.bTop_pos hx
+    rw [re_neg_add_div]
+    exact lt_of_le_of_lt (div_le_div_of_nonneg_right (by linarith [k.cast_nonneg (α := ℝ)])
+      hβ.le) (h x hx)
+
+/-- Every right pole lies strictly to the right of `Re s = c` exactly when
+`c < (1 - Re a_j) / α_j` for every `j ≤ n`: the leftmost pole of `Γ(1 - a_j - α_j s)` is
+`(1 - a_j) / α_j`. -/
+theorem forall_rightPoles_lt_re_iff {c : ℝ} :
+    (∀ p ∈ P.rightPoles, c < p.re) ↔ ∀ x ∈ P.aTop, c < (1 - x.1.re) / x.2 := by
+  constructor
+  · intro h x hx
+    simpa [re_one_sub_add_div] using h _ ⟨x, hx, 0, rfl⟩
+  · rintro h _ ⟨x, hx, k, rfl⟩
+    have hα := P.aTop_pos hx
+    rw [re_one_sub_add_div]
+    exact lt_of_lt_of_le (h x hx) (div_le_div_of_nonneg_right
+      (by linarith [k.cast_nonneg (α := ℝ)]) hα.le)
+
+/-- A vertical line with every left pole strictly to its left and every right pole strictly to
+its right separates the two families. -/
+theorem separated_of_forall_re_lt {c : ℝ} (hl : ∀ p ∈ P.leftPoles, p.re < c)
+    (hr : ∀ p ∈ P.rightPoles, c < p.re) : P.Separated :=
+  disjoint_left.2 fun s hsl hsr => (hl s hsl).not_gt (hr s hsr)
+
+/-- A vertical line with every left pole strictly to its left and every right pole strictly to
+its right meets no pole. -/
+theorem lineAvoidsPoles_of_forall_re_lt {c : ℝ} (hl : ∀ p ∈ P.leftPoles, p.re < c)
+    (hr : ∀ p ∈ P.rightPoles, c < p.re) : P.LineAvoidsPoles c := by
+  rintro s (hs | hs)
+  · exact (hl s hs).ne
+  · exact (hr s hs).ne'
+
+/-! ### Holomorphy of the kernel -/
+
+/-- The kernel is complex differentiable at every point off `leftPoles ∪ rightPoles`. -/
+theorem differentiableAt_foxHKernel {s : ℂ} (hs : s ∉ P.leftPoles ∪ P.rightPoles) :
+    DifferentiableAt ℂ P.foxHKernel s := by
+  have hl : s ∉ P.leftPoles := fun h => hs (Or.inl h)
+  have hr : s ∉ P.rightPoles := fun h => hs (Or.inr h)
+  rw [mem_leftPoles_iff_exists_eq_neg_natCast] at hl
+  rw [mem_rightPoles_iff_exists_eq_neg_natCast] at hr
+  have hlin (a b : ℂ) : Differentiable ℂ fun z : ℂ => a + b * z := by fun_prop
+  have hlin' (a b : ℂ) : Differentiable ℂ fun z : ℂ => 1 - a - b * z := by fun_prop
+  have hprod {l : List (ℂ × ℝ)} {g : ℂ × ℝ → ℂ → ℂ}
+      (h : ∀ x ∈ l, DifferentiableAt ℂ (g x) s) :
+      DifferentiableAt ℂ (fun z => (l.map (g · z)).prod) s :=
+    (HasFDerivAt.list_prod' fun x hx => (h x hx).hasFDerivAt).differentiableAt
+  rw [show P.foxHKernel = _ from funext P.foxHKernel_def]
+  refine (((hprod fun x hx => ?_).mul
+      (hprod fun x hx => ?_)).mul (hprod fun x _ => ?_)).mul (hprod fun x _ => ?_)
+  · exact (differentiableAt_Gamma _ fun k hk => hl ⟨x, hx, k, hk⟩).comp s (hlin _ _ s)
+  · exact (differentiableAt_Gamma _ fun k hk => hr ⟨x, hx, k, hk⟩).comp s (hlin' _ _ s)
+  · exact (differentiable_one_div_Gamma.comp (hlin' _ _)) s
+  · exact (differentiable_one_div_Gamma.comp (hlin _ _)) s
+
+variable (P) in
+/-- The kernel is holomorphic off `leftPoles ∪ rightPoles`, on the complement of a closed set. -/
+theorem analyticOnNhd_foxHKernel :
+    AnalyticOnNhd ℂ P.foxHKernel (P.leftPoles ∪ P.rightPoles)ᶜ :=
+  DifferentiableOn.analyticOnNhd
+    (fun _ hs => (differentiableAt_foxHKernel hs).differentiableWithinAt)
+    P.isClosed_poles.isOpen_compl
+
+/-- The integrand `K(s) e^{-s w}` is complex differentiable in `s` off
+`leftPoles ∪ rightPoles`. -/
+theorem differentiableAt_foxHIntegrand (w : ℂ) {s : ℂ} (hs : s ∉ P.leftPoles ∪ P.rightPoles) :
+    DifferentiableAt ℂ (P.foxHIntegrand w) s := by
+  rw [show P.foxHIntegrand w = _ from funext (P.foxHIntegrand_def w)]
+  exact (differentiableAt_foxHKernel hs).mul (by fun_prop)
+
+variable (P) in
+/-- The integrand `K(s) e^{-s w}` is holomorphic in `s` off `leftPoles ∪ rightPoles`. -/
+theorem analyticOnNhd_foxHIntegrand (w : ℂ) :
+    AnalyticOnNhd ℂ (P.foxHIntegrand w) (P.leftPoles ∪ P.rightPoles)ᶜ :=
+  DifferentiableOn.analyticOnNhd
+    (fun _ hs => (differentiableAt_foxHIntegrand w hs).differentiableWithinAt)
+    P.isClosed_poles.isOpen_compl
+
+/-- On a vertical line meeting no pole, the kernel is continuous in the height `τ`. -/
+theorem continuous_foxHKernel_line {c : ℝ} (hc : P.LineAvoidsPoles c) :
+    Continuous fun τ : ℝ => P.foxHKernel (c + τ * I) := by
+  refine continuous_iff_continuousAt.2 fun τ => ?_
+  have hs : (c + τ * I : ℂ) ∉ P.leftPoles ∪ P.rightPoles := fun h => hc _ h (by simp)
+  exact (differentiableAt_foxHKernel hs).continuousAt.comp (f := fun τ : ℝ => (c : ℂ) + τ * I)
+    (by fun_prop)
+
+/-- On a vertical line meeting no pole, the integrand `K(s) e^{-s w}` is continuous in the
+height `τ`. -/
+theorem continuous_foxHIntegrand_line (w : ℂ) {c : ℝ} (hc : P.LineAvoidsPoles c) :
+    Continuous fun τ : ℝ => P.foxHIntegrand w (c + τ * I) := by
+  simp only [foxHIntegrand_def]
+  exact (continuous_foxHKernel_line hc).mul (by fun_prop)
+
+end FoxHParams
+
+end TauCeti

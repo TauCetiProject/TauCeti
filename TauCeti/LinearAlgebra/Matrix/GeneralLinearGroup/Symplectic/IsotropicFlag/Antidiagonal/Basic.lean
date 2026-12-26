@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The antidiagonal symplectic form
@@ -72,8 +75,15 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
   `Q` after the flag-order reindexing.
 * `TauCeti.isPerfPair_toBilin'_JAntidiag` and `TauCeti.isAlt_toBilin'_JAntidiag`: the antidiagonal
   form is a perfect pairing, and it is alternating.
+* `TauCeti.toMatrix_toBilin'_JAntidiag_reindex`: a reindexing of the standard basis is a
+  symplectic basis for the antidiagonal form, with Gram matrix `Matrix.J`.
+* `TauCeti.toBilin'_JAntidiag_single_left`, `TauCeti.toBilin'_JAntidiag_single_right` and
+  `TauCeti.toBilin'_JAntidiag_row`: pairing with `e_j` gives, up to sign, the coordinate at
+  `2m - 1 - j`, and pairing with the `j`th row of `Q` gives the coordinate at `j`.
 * `TauCeti.toBilin'_JAntidiag_mul_mul`: rescaling the coordinates of the two arguments changes the
   antidiagonal form only through the products of the scalars at `k` and `2m - 1 - k`.
+* `TauCeti.baseChange_toBilin'_JAntidiag_apply`: the base change of the antidiagonal form is the
+  antidiagonal form in the coordinates `A ⊗[R] R^(m + m) ≃ A^(m + m)`.
 * `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
   exactly when its entries at `u_i` and `f_i` multiply to `c` for every `i`.
 * `TauCeti.mul_JAntidiag_mul_transpose_eq_smul_iff`: a block diagonal matrix `diag(A, D)` scales
@@ -89,7 +99,7 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
 
 public section
 
-open Matrix
+open Matrix TensorProduct
 
 namespace TauCeti
 
@@ -163,6 +173,13 @@ theorem JAntidiag_addNat_castAdd (i j : Fin m) :
 theorem JAntidiag_castAdd_rev_addNat (i j : Fin m) :
     JAntidiag m R (i.castAdd m) (j.rev.addNat m) = if i = j then 1 else 0 := by
   simp
+
+/-- The `j`th row of the antidiagonal form is supported at the index `2m - 1 - j`. -/
+theorem JAntidiag_apply_of_ne_rev {j k : Fin (m + m)} (h : k ≠ j.rev) :
+    JAntidiag m R j k = 0 := by
+  contrapose! h
+  induction j using Fin.addCases <;> induction k using Fin.addCases <;>
+    simp_all [Fin.natAdd_eq_addNat, Fin.rev_castAdd, Fin.rev_addNat]
 
 /-- `Q(f_i, u_j) = -δ_ij`. -/
 theorem JAntidiag_rev_addNat_castAdd (i j : Fin m) :
@@ -264,6 +281,48 @@ theorem toBilin'_JAntidiag_apply (x y : Fin (m + m) → R) :
 theorem isAlt_toBilin'_JAntidiag : (toBilin' (JAntidiag m R)).IsAlt := fun x ↦ by
   simp [toBilin'_JAntidiag_apply, mul_comm]
 
+/-- **A symplectic basis for the antidiagonal form.** In the standard basis reindexed so that
+`inl i` is `f_i = e_(2m-1-i)` and `inr i` is `u_i = e_i`, the antidiagonal form has Gram matrix
+`Matrix.J`: `Q(f_i, u_i) = -1`. -/
+theorem toMatrix_toBilin'_JAntidiag_reindex :
+    (toBilin' (JAntidiag m R)).toMatrix ((Pi.basisFun R (Fin (m + m))).reindex
+      ((Equiv.sumComm _ _).trans (antidiagEquiv m)).symm) = J (Fin m) R := by
+  ext (i | i) (j | j) <;>
+    simp [LinearMap.BilinForm.toMatrix_apply, J, Matrix.one_apply, Fin.rev_eq_iff]
+
+variable {R} in
+/-- `Q(e_j, y)` is, up to the sign `Q(e_j, e_(2m-1-j))`, the coordinate of `y` at `2m - 1 - j`. -/
+@[simp]
+theorem toBilin'_JAntidiag_single_left (j : Fin (m + m)) (y : Fin (m + m) → R) :
+    toBilin' (JAntidiag m R) (Pi.single j 1) y = JAntidiag m R j j.rev * y j.rev := by
+  rw [toBilin'_apply', single_one_dotProduct, mulVec, dotProduct,
+    Finset.sum_eq_single_of_mem _ (Finset.mem_univ j.rev)]
+  exact fun k _ hk ↦ by rw [JAntidiag_apply_of_ne_rev R hk, zero_mul]
+
+variable {R} in
+/-- `Q(x, e_j)` is, up to the sign `Q(e_(2m-1-j), e_j)`, the coordinate of `x` at `2m - 1 - j`. -/
+@[simp]
+theorem toBilin'_JAntidiag_single_right (x : Fin (m + m) → R) (j : Fin (m + m)) :
+    toBilin' (JAntidiag m R) x (Pi.single j 1) = JAntidiag m R j.rev j * x j.rev := by
+  rw [← (isAlt_toBilin'_JAntidiag R).neg_eq, toBilin'_JAntidiag_single_left, ← neg_mul,
+    ← Matrix.neg_apply, ← JAntidiag_transpose, transpose_apply]
+
+variable {R} in
+/-- Pairing with the `j`th row of `Q` gives the `j`th coordinate. -/
+@[simp]
+theorem toBilin'_JAntidiag_row (x : Fin (m + m) → R) (j : Fin (m + m)) :
+    toBilin' (JAntidiag m R) x (JAntidiag m R j) = x j := by
+  rw [toBilin'_JAntidiag_apply]
+  induction j using Fin.addCases with
+  | left j => simp
+  | right j => simp [Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
+/-- The entry `Q(e_j, e_(2m-1-j))` of the antidiagonal form squares to `1`. -/
+@[simp]
+theorem JAntidiag_rev_mul_self (j : Fin (m + m)) :
+    JAntidiag m R j j.rev * JAntidiag m R j j.rev = 1 := by
+  rw [← toBilin'_JAntidiag_single_left, toBilin'_JAntidiag_row, Pi.single_eq_same]
+
 variable {R} in
 /-- **Rescaling the coordinates of the antidiagonal form.** Since `Q` pairs `e_k` only with
 `e_(2m-1-k)`, rescaling the two arguments by `c` and `d` depends only on the products
@@ -278,6 +337,28 @@ theorem toBilin'_JAntidiag_mul_mul {c d c' d' : Fin (m + m) → R}
   simp only [Fin.rev_castAdd, Fin.rev_addNat, Fin.rev_rev] at h₁ h₂
   linear_combination x (i.castAdd m) * y (i.rev.addNat m) * h₁ -
     x (i.rev.addNat m) * y (i.castAdd m) * h₂
+
+variable {R} in
+/-- Two rescalings of the same vector are orthogonal for the antidiagonal form if the products
+`c_k d_(2m-1-k)` of the scalars are symmetric under `k ↦ 2m - 1 - k`. -/
+theorem toBilin'_JAntidiag_mul_mul_self {c d : Fin (m + m) → R}
+    (h : ∀ k, c k * d k.rev = c k.rev * d k) (x : Fin (m + m) → R) :
+    toBilin' (JAntidiag m R) (c * x) (d * x) = 0 := by
+  rw [toBilin'_JAntidiag_apply]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  have := h (i.castAdd m)
+  rw [Fin.rev_castAdd] at this
+  simp only [Pi.mul_apply]
+  linear_combination x (i.castAdd m) * x (i.rev.addNat m) * this
+
+/-- **Base change of the antidiagonal form.** In the coordinates
+`A ⊗[R] R^(m + m) ≃ A^(m + m)`, the base change of the antidiagonal form is the antidiagonal
+form. -/
+theorem baseChange_toBilin'_JAntidiag_apply {A : Type*} [CommRing A] [Algebra R A]
+    (x y : A ⊗[R] (Fin (m + m) → R)) :
+    (toBilin' (JAntidiag m R)).baseChange A x y =
+      toBilin' (JAntidiag m A) (piScalarRight R A A _ x) (piScalarRight R A A _ y) := by
+  rw [baseChange_toBilin'_apply, JAntidiag_map]
 
 /-! ### Comparison of the symplectic groups -/
 
