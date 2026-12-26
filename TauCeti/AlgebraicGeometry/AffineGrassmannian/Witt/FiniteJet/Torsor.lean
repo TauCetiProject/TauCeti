@@ -191,9 +191,9 @@ noncomputable def rigidifiedWittLatticeSMul :
 
 /-- `rigidifiedWittLatticeSMul` sends `(x, γ)` to `x` with its trivialization changed by `γ`. -/
 @[simp]
-theorem rigidifiedWittLatticeSMul_app {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    (x : RigidifiedWittLattice p h A.obj (Fin n)) (γ : GL (Fin n) (TruncatedWittVector p h A.obj)) :
-    dsimp% (rigidifiedWittLatticeSMul p h n).app A (x, γ) = op γ • x :=
+theorem rigidifiedWittLatticeSMul_app (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
+    (rigidifiedWittLatticeSMul p h n).app A =
+      ↾fun x ↦ (op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1 :=
   (rfl)
 
 variable (p h n) in
@@ -204,12 +204,8 @@ theorem rigidifiedWittLatticeSMul_comp_forget :
       FunctorToTypes.prod.fst ≫ rigidifiedWittLatticeForget p h n := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.fst_app,
-    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-  exact (congrArg _ (rigidifiedWittLatticeSMul_app x.1 x.2)).trans <|
-    (rigidifiedWittLatticeForget_app p h n _).trans <|
-      (RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1).trans
-        (rigidifiedWittLatticeForget_app p h n x.1).symm
+  -- `x.2` is an element of `GL_n(W_h(A))` only after unfolding, so `simp` needs the arguments.
+  simp [RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1]
 
 variable (p h n) in
 /-- **Rigidified lattices form a torsor under `GL_n(W_h)`.** The square of `(x, γ) ↦ x`,
@@ -222,8 +218,7 @@ theorem isPullback_rigidifiedWittLatticeSMul :
     (rigidifiedWittLatticeSMul_comp_forget p h n).symm fun A x y hxy ↦ ?_
   rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
   obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
-  exact ⟨γ, (rigidifiedWittLatticeSMul_app x γ).trans hγ,
-    fun δ hδ ↦ hu δ ((rigidifiedWittLatticeSMul_app x δ).symm.trans hδ)⟩
+  exact ⟨γ, by simpa using hγ, fun δ hδ ↦ hu δ (by simpa using hδ)⟩
 
 /-- **The Witt vector affine Grassmannian is the quotient of the rigidified lattices by
 `GL_n(W_h)`.** A map from the functor of rigidified lattices to an fpqc sheaf `H` which is invariant
@@ -285,11 +280,11 @@ noncomputable def rigidifiedWittLatticeSMulPreimage :
 /-- `rigidifiedWittLatticeSMulPreimage` sends `(x, γ)` to `x` with its trivialization changed by
 `γ`. -/
 @[simp]
-theorem coe_rigidifiedWittLatticeSMulPreimage_app
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    (x : (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor.obj A)
-    (γ : GL (Fin n) (TruncatedWittVector p h A.obj)) :
-    dsimp% ((rigidifiedWittLatticeSMulPreimage h U).app A (x, γ)).val = op γ • x.val :=
+theorem rigidifiedWittLatticeSMulPreimage_app
+    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
+    (rigidifiedWittLatticeSMulPreimage h U).app A =
+      ↾fun x ↦ ⟨(op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1.val,
+        (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩ :=
   (rfl)
 
 /-- Changing the trivialization of a rigidified lattice over `U` does not change the lattice. -/
@@ -299,12 +294,8 @@ theorem rigidifiedWittLatticeSMulPreimage_comp_fromPreimage :
       FunctorToTypes.prod.fst ≫ U.fromPreimage (rigidifiedWittLatticeForget p h n) := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.fst_app,
-    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-  exact (coe_fromPreimage_rigidifiedWittLatticeForget_app h U _).trans <|
-    (congrArg _ (coe_rigidifiedWittLatticeSMulPreimage_app h U x.1 x.2)).trans <|
-      (RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1.val).trans
-        (coe_fromPreimage_rigidifiedWittLatticeForget_app h U x.1).symm
+  -- The arguments are given for the reason in `rigidifiedWittLatticeSMul_comp_forget`.
+  simp [RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1.val]
 
 /-- **The torsor of rigidified lattices over a piece of the affine Grassmannian.** For a subfunctor
 `U` of the functor of lattices, for instance the bounded piece of the lattices of determinant
@@ -319,9 +310,8 @@ theorem isPullback_rigidifiedWittLatticeSMulPreimage :
   rw [Subtype.ext_iff, coe_fromPreimage_rigidifiedWittLatticeForget_app,
     coe_fromPreimage_rigidifiedWittLatticeForget_app] at hxy
   obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
-  exact ⟨γ, Subtype.ext ((coe_rigidifiedWittLatticeSMulPreimage_app h U x γ).trans hγ),
-    fun δ hδ ↦ hu δ ((coe_rigidifiedWittLatticeSMulPreimage_app h U x δ).symm.trans
-      (congrArg Subtype.val hδ))⟩
+  exact ⟨γ, Subtype.ext (by simpa using hγ),
+    fun δ hδ ↦ hu δ (by simpa using congrArg Subtype.val hδ)⟩
 
 /-- **A piece of the Witt vector affine Grassmannian is the quotient of its rigidified lattices by
 `GL_n(W_h)`.** Let `U` be a subfunctor of the functor of lattices, for instance the bounded piece of
