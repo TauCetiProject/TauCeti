@@ -454,7 +454,7 @@ theorem ContDiffAt.isBigO_quadrature {s : ℕ} {u v : ℝ → F} {p : ℕ}
     simp only [smul_smul]
     congr 1
     ring
-  simp only [comp_apply, Pi.smul_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
+  simp only [Function.comp_apply, Pi.smul_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
   abel
 
 end RemainderBound

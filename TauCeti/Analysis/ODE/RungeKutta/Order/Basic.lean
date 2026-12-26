@@ -159,8 +159,9 @@ private theorem tendsto_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup
 private theorem isBigO_smul_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {k : ℝ → Fin s → E} (hk : ContinuousAt k 0) (a : Fin s → ℝ) :
     (fun h ↦ h • ∑ i, a i • k h i) =O[𝓝 0] fun h ↦ h := by
-  simpa only [pow_zero, pow_one] using
-    isBigO_smul_sum (n := 0) a fun i ↦ (continuousAt_pi.1 hk i).isBigO_one ℝ
+  refine (isBigO_smul_sum (n := 0) a fun i ↦
+    (continuousAt_pi.1 hk i).isBigO_one ℝ).congr_right fun h ↦ ?_
+  rw [pow_zero, pow_one]
 
 /-- Every tableau has local order `0`: the solution and the step both move by `O(h)`. -/
 @[simp]
@@ -285,7 +286,7 @@ private theorem hasLocalOrder_one_of_sum_eq_one (hb : ∑ i, T.b i = 1) : T.HasL
     rw [isStage_iff.1 hh i]
     simp [z₀]
   have hstep : (fun h ↦ h • ∑ i, T.b i • (f t₀ (u t₀) - k h i)) =O[𝓝 0] fun h ↦ h ^ 2 :=
-    isBigO_smul_sum T.b hstage'
+    isBigO_smul_sum (n := 1) T.b fun i ↦ (hstage' i).congr_right fun h ↦ (pow_one h).symm
   refine ((isBigO_add_sub_sub_smul_sq hu hslope).add hstep).congr_left fun h ↦ ?_
   simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hb, one_smul]
   abel
