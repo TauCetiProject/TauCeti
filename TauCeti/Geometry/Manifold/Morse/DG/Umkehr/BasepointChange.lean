@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.MixedComp
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Transpose
 import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
-import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Reversal

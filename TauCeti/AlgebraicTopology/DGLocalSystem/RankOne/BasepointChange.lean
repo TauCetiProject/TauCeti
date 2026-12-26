@@ -22,7 +22,8 @@ constant along paths of paths, and `h δ = 1`. A loop `ω` at `a` in front of `p
 `ρ ω`, by associativity of the concatenation of Moore paths, and a loop `β` at `b` behind `p`
 multiplies it by the unit by which `β` acts on the moved local system, since `p` is joined to
 `p ⋆ δ⁻¹ ⋆ δ`. In particular the moved local system is multiplicative in the loop. As the units of
-the ground ring commute, it does not depend on `δ`.
+the ground ring commute, it does not depend on `δ`, and moving along a concatenation of paths moves
+along each path in turn, as the concatenation of Moore paths is associative.
 
 On fundamental groups, the monodromy of the moved local system is the monodromy of `L` composed with
 Mathlib's change of basepoint along `δ`. Moving a local system along a path is compatible with
@@ -43,8 +44,12 @@ products and with pullbacks along maps `f : B' → B`.
   path.
 * `TauCeti.RankOneLocalSystem.changeBasepoint_self`: moving a local system along a loop does not
   change it.
+* `TauCeti.RankOneLocalSystem.changeBasepoint_trans`: moving a local system along a concatenation
+  of paths moves it along each path in turn.
 * `TauCeti.RankOneLocalSystem.monodromy_changeBasepoint`: the monodromy of the moved local system.
 * `TauCeti.RankOneLocalSystem.changeBasepoint_pullback`: moving along a path commutes with pullback.
+* `TauCeti.RankOneLocalSystem.mul_eq_pullback_of_changeBasepoint`: a relation `N ⊗ L₀ = f^* L₁` is
+  kept when the local systems are moved along a path and its image.
 
 ## References
 
@@ -98,25 +103,20 @@ theorem pathHolonomy_self : L.pathHolonomy δ δ = 1 := by
   have h := L.eq_of_joined ⟨H.evalAt 1⟩
   simpa [pathHolonomy_def] using h
 
-/-- Every path is joined to the reference path preceded by a loop, `p ∼ (p ⋆ δ⁻¹) ⋆ δ`. -/
-private theorem joined_symm_smul (p : MoorePathBetween B a b) :
-    Joined ((MoorePathBetween.loopAppendHomotopyEquiv δ).symm p • δ) p := by
-  obtain ⟨H⟩ := (MoorePathBetween.loopAppendHomotopyEquiv δ).right_inv
-  have h : Joined _ _ := ⟨H.evalAt p⟩
-  simpa using h
-
 /-- **Changing the reference path** from `δ'` to `δ` multiplies the holonomy by that of `δ'`. -/
 theorem pathHolonomy_mul_pathHolonomy (δ' p : MoorePathBetween B a b) :
     L.pathHolonomy δ' p * L.pathHolonomy δ δ' = L.pathHolonomy δ p := by
   rw [pathHolonomy_def L δ' p, ← pathHolonomy_smul]
-  exact L.pathHolonomy_eq_of_joined δ (joined_symm_smul δ' p)
+  exact L.pathHolonomy_eq_of_joined δ
+    (MoorePathBetween.joined_loopAppendHomotopyEquiv_symm_smul δ' p)
 
 /-- A loop behind a path multiplies the holonomy by that of the conjugated loop `δ ⋆ β ⋆ δ⁻¹`. -/
 private theorem pathHolonomy_op_smul_aux (β : MooreLoopSpace B b) (p : MoorePathBetween B a b) :
     L.pathHolonomy δ (op β • p) = L.pathHolonomy δ p * L.pathHolonomy δ (op β • δ) := by
   rw [pathHolonomy_def L δ p, ← pathHolonomy_smul, smul_comm]
   exact L.pathHolonomy_eq_of_joined δ
-    ((joined_symm_smul δ p).symm.map (continuous_const_smul (op β)))
+    ((MoorePathBetween.joined_loopAppendHomotopyEquiv_symm_smul δ p).symm.map
+      (continuous_const_smul (op β)))
 
 variable (R) in
 /-- **The rank-one local system moved along a path**: for a Moore path `δ` from `a` to `b`, a loop
@@ -161,6 +161,30 @@ theorem changeBasepoint_self (δ : MoorePathBetween B a a) : changeBasepoint R �
     MoorePathBetween.loopAppendHomotopyEquiv_loopHomeomorph_one_symm_apply,
     MoorePathBetween.loopHomeomorph_symm_op_smul, Homeomorph.symm_apply_apply, one_mul]
 
+/-- **Moving a local system along a concatenation of paths** moves it along each path in turn. -/
+theorem changeBasepoint_trans {c : B} (ε : MoorePathBetween B b c) :
+    changeBasepoint R (δ.trans ε) L = changeBasepoint R ε (changeBasepoint R δ L) :=
+  RankOneLocalSystem.ext <| MonoidHom.ext fun γ ↦ by
+    rw [changeBasepoint_ρ_apply, changeBasepoint_ρ_apply, pathHolonomy_def, pathHolonomy_def,
+      changeBasepoint_ρ_apply, pathHolonomy_def]
+    -- Both loops are `δ ⋆ ε ⋆ γ ⋆ ε⁻¹ ⋆ δ⁻¹`, as the concatenation of Moore paths is associative.
+    refine congrArg L.ρ (MooreLoopSpace.ext ?_)
+    simp [MoorePathBetween.op_smul_eq_rightAct, MoorePathBetween.toMoorePath_rightAct,
+      MoorePath.trans_assoc, MoorePathBetween.toMoorePath_trans]
+
+/-- Moving a local system along a path and back along its reversal does not change it. -/
+@[simp]
+theorem changeBasepoint_symm_changeBasepoint :
+    changeBasepoint R δ.symm (changeBasepoint R δ L) = L := by
+  rw [← changeBasepoint_trans, changeBasepoint_self]
+
+/-- Moving a local system along the reversal of a path and back along the path does not change
+it. -/
+@[simp]
+theorem changeBasepoint_changeBasepoint_symm (L : RankOneLocalSystem B b R) :
+    changeBasepoint R δ (changeBasepoint R δ.symm L) = L := by
+  rw [← changeBasepoint_trans, changeBasepoint_self]
+
 /-- The holonomy of the trivial local system is trivial. -/
 @[simp]
 theorem pathHolonomy_one (p : MoorePathBetween B a b) :
@@ -168,12 +192,20 @@ theorem pathHolonomy_one (p : MoorePathBetween B a b) :
   (rfl)
 
 /-- The holonomy is multiplicative in the local system. -/
+@[simp]
 theorem pathHolonomy_mul (p : MoorePathBetween B a b) :
     (L * L').pathHolonomy δ p = L.pathHolonomy δ p * L'.pathHolonomy δ p :=
   (rfl)
 
+/-- The holonomy of the inverse local system is the inverse of the holonomy. -/
+@[simp]
+theorem pathHolonomy_inv (p : MoorePathBetween B a b) :
+    L⁻¹.pathHolonomy δ p = (L.pathHolonomy δ p)⁻¹ :=
+  (rfl)
+
 /-- **The monodromy of the moved local system** is the monodromy composed with Mathlib's change of
 basepoint of fundamental groups along `δ`. -/
+@[simp]
 theorem monodromy_changeBasepoint :
     (changeBasepoint R δ L).monodromy = L.monodromy.comp
       (FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm.toMonoidHom :=
@@ -205,6 +237,16 @@ theorem changeBasepoint_pullback :
   RankOneLocalSystem.ext <| MonoidHom.ext fun β ↦ by
     rw [changeBasepoint_ρ_apply, pathHolonomy_pullback, MoorePathBetween.map_op_smul,
       pullback_ρ_apply, changeBasepoint_ρ_apply]
+
+/-- The relation `N₀ ⊗ L₀ = f^* L₁` between rank-one local systems is kept when they are moved along
+a path `δ'` and its image `f ∘ δ'`. -/
+theorem mul_eq_pullback_of_changeBasepoint {L₀ N₀ : RankOneLocalSystem B' a' R}
+    {L₁ : RankOneLocalSystem B (f a') R} {L₀' N₀' : RankOneLocalSystem B' b' R}
+    {L₁' : RankOneLocalSystem B (f b') R} (hL₀ : changeBasepoint R δ' L₀ = L₀')
+    (hN₀ : changeBasepoint R δ' N₀ = N₀')
+    (hL₁ : changeBasepoint R (MoorePathBetween.map f δ') L₁ = L₁')
+    (hN : N₀ * L₀ = pullback f rfl L₁) : N₀' * L₀' = pullback f rfl L₁' := by
+  rw [← hL₀, ← hN₀, ← hL₁, ← map_mul, hN, changeBasepoint_pullback]
 
 end Pullback
 

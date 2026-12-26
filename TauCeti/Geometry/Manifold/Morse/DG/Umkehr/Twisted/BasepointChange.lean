@@ -9,21 +9,25 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Orientation.BasepointChang
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.RankOneTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.BasepointChange
-import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.Naturality
 
 /-!
 # The twisted Umkehr maps of DG Morse homology are natural in the basepoint
 
 Let `φ : M → M'` be a continuous map between compact boundaryless manifolds of dimensions `n` and
-`n'`, with Morse–Smale pairs `(f₀, X₀)` and `(f₁, X₁)`, with collapse maps `θ₀ : M → Y₀` onto `x₀`
-and `θ : M' → Y` onto `g x₀`, for a map `g : Y₀ → Y`. Let `L₀` and `N` be rank-one local systems at
+`n'`, with Morse–Smale pairs `(f₀, X₀)` and `(f₁, X₁)`. Let `θ₀ : M → Y₀` and `θ : M' → Y` be
+collapse maps, sending the critical points to `x₀` and to `g x₀` for a map `g : Y₀ → Y`, with
+`g ∘ θ₀` homotopic to `θ ∘ φ`, and such that `θ (φ x) = g x₀` at every critical point `x` of `f₀`
+as well. Let `L₀` and `N` be rank-one local systems at
 `x₀` and `L₁` one at `g x₀`, with `N ⊗ L₀ = g^* L₁`. The Umkehr map twisted by these local systems
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTwistedUmkehrHom`) goes from the DG Morse complex
 of `-f₁` with coefficients in `𝓕`, for the chain system twisted by `L₁`, to the DG Morse complex of
 `-f₀` with coefficients in `g^* 𝓕 ⊗ N`, for the chain system twisted by `L₀`, shifted by `n' - n`.
 
-Let `θ₀'` and `θ'` be collapse maps onto other points `x₁` and `g x₁`, homotopic to `θ₀` and `θ`. A
+Let `θ₀'` and `θ'` be collapse maps onto other points `x₁` and `g x₁`, homotopic to `θ₀` and `θ`,
+with `g ∘ θ₀'` homotopic to `θ' ∘ φ` and `θ' (φ x) = g x₁` at every critical point `x` of `f₀`. A
 Moore path `δ` from `x₀` to `x₁` moves `L₀` and `N` to local systems `L₀'` and `N'` at `x₁`, and its
 image `g ∘ δ` moves `L₁` to `L₁'` at `g x₁` (`TauCeti.RankOneLocalSystem.changeBasepoint`), and
 `N' ⊗ L₀' = g^* L₁'`. Write `P₀` for the paths from `x₀` to `x₁` in `Y₀` and `P` for the paths from
@@ -47,8 +51,8 @@ which scales the paths by the holonomy of `N` relative to `δ` and pushes them f
 
 As for the untwisted maps, the statement holds over any commutative ring, when the Barraud–Cornea
 cocycle of `f₁` at `g x₀` is the cocycle of a Brown model (`TauCeti.BrownModel`), and no
-compatibility is asked of the homotopies. No relation is asked between the path `δ` and the
-homotopies either: replacing `δ` by another path does not change the moved local systems
+compatibility is asked between the four homotopies above. No relation is asked between the path `δ`
+and these homotopies either: replacing `δ` by another path does not change the moved local systems
 (`TauCeti.RankOneLocalSystem.changeBasepoint_eq`).
 
 The orientation local systems of the manifolds are moved to the orientation local systems at the new
@@ -91,14 +95,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 universe u v
-
-/-- A functor carries an equality of two triple composites to the equality of the composites of the
-images. -/
-private theorem map_comp_map_comp_map_eq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
-    {X X₁ X₂ X₁' X₂' X₃ : C} {a : X ⟶ X₁} {b : X₁ ⟶ X₂} {c : X₂ ⟶ X₃} {a' : X ⟶ X₁'}
-    {b' : X₁' ⟶ X₂'} {c' : X₂' ⟶ X₃} (h : a ≫ b ≫ c = a' ≫ b' ≫ c') :
-    F.map a ≫ F.map b ≫ F.map c = F.map a' ≫ F.map b' ≫ F.map c' := by
-  simp only [← F.map_comp, h]
 
 /-- The formal part of the naturality of the twisted Umkehr maps in the basepoint. Let the square of
 `U` and `U'` along `b` and `b₀ ≫ κ` commute up to homotopy. Conjugate the horizontal maps `U` and
@@ -194,7 +190,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **The twisted Umkehr map is natural in the basepoint, up to homotopy.** Let `(f₀, X₀)` and
 `(f₁, X₁)` be Morse–Smale pairs on the manifolds `M` and `M'`, of dimensions `n` and `n'`, with
 collapse maps `θ₀, θ₀' : M → Y₀` onto `x₀` and `x₁`, and `θ, θ' : M' → Y` onto `g x₀` and `g x₁`,
-and homotopies `H`, `H'`, `K₀` and `K` as in
+such that `θ (φ x) = g x₀` and `θ' (φ x) = g x₁` at every critical point `x` of `f₀`, and homotopies
+`H : g ∘ θ₀ ≃ θ ∘ φ`, `H' : g ∘ θ₀' ≃ θ' ∘ φ`, `K₀ : θ₀ ≃ θ₀'` and `K : θ ≃ θ'` as in
 `nonempty_homotopy_dgMorseComplexBasepointHom_comp_dgMorseComplexUmkehrHom`. Suppose that the
 Barraud–Cornea cocycle of `f₁` for `θ` is the cocycle of a Brown model at `g x₀`. Let
 `N ⊗ L₀ = g^* L₁` for local systems of rank one, moved along a Moore path `δ` from `x₀` to `x₁` and
@@ -245,6 +242,14 @@ theorem nonempty_homotopy_dgMorseComplexTwistedBasepointHom_comp_dgMorseComplexT
   obtain ⟨h⟩ := hX₀.nonempty_homotopy_dgMorseComplexBasepointHom_comp_dgMorseComplexUmkehrHom
     φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ g hθ₀ hθ₀' hθφ hθφ' hθ hθ' H H' K₀ K Tm Tm' T₀ T₁ T
     𝓜 h𝓜 (L₁.tensor.obj 𝓕)
+  -- The untwisted square `h` for `𝓕 ⊗ L₁` is conjugated by the four unfoldings `_def` of the
+  -- twisted maps (in the order: left vertical, upper and lower horizontal, right vertical map), and
+  -- pasted with the naturality squares of the Umkehr map at `g x₁` and of the change of basepoint
+  -- of `-f₀`, with the compatibility of the comparisons of coefficients, and with the naturality
+  -- of the isomorphism moving the twist by `L₀'`. These squares meet at objects which agree only
+  -- after unfolding: `(DGLocalSystem.basepointChange _ _ _).obj _` against the `tensorBimoduleObj`
+  -- it is, and `dgMorseComplexFunctor.obj` against `dgMorseComplex`. So they are pasted by
+  -- unification in `nonempty_homotopy_of_conjugate`, which `rw` could not do.
   exact nonempty_homotopy_of_conjugate
     ((hX₁.neg hf₁).dgMorseComplexTwistedBasepointHom_def hf₁.neg _ _ _ _ K T₁ _ hL₁ 𝓕)
     (hX₀.dgMorseComplexTwistedUmkehrHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀' hθφ'
@@ -257,9 +262,9 @@ theorem nonempty_homotopy_dgMorseComplexTwistedBasepointHom_comp_dgMorseComplexT
       ((RankOneLocalSystem.tensorBasepointChangeIso (MoorePathBetween.map g δ) L₁ hL₁).hom.app 𝓕))
     ((hX₀.neg hf₀).dgMorseComplexBasepointHom_naturality hf₀.neg _ _ _ _ K₀ T₀
       ((RankOneLocalSystem.tensorPullbackMulIso g rfl hN).hom.app 𝓕))
-    (map_comp_map_comp_map_eq _
+    (Functor.map_comp_map_comp_map_eq _
       (RankOneLocalSystem.changeBasepointPullbackHom_comp_tensorBasepointChangeIso g δ hL₀ hN₀ hL₁
-        hN (RankOneLocalSystem.mul_eq_pullback_of_changeBasepoint g δ hL₀ hN₀ hL₁ hN) 𝓕))
+        hN 𝓕))
     ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
       (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀' _)
 
