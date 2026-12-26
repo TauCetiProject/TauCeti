@@ -178,15 +178,7 @@ theorem div_symm [IsGroupoid C] {x y : X} (hxy : a x = a y) :
   set g := hP.div hxy
   have hg : g.left = p x := hP.div_left hxy
   refine ((hP.eq_div_iff _).2 ⟨hP.div_right hxy, ?_⟩).symm
-  -- Acting on `y = g · x` by `g⁻¹` is acting on `x` by `g ≫ g⁻¹`, the identity at `p x`.
-  calc act ⟨g.right, g.left, inv g.hom⟩ y (hP.div_right hxy)
-      _ = act ⟨g.right, g.left, inv g.hom⟩ (act g x hg) ((p_act g x hg).symm) :=
-        act_congr rfl (hP.act_div hxy).symm _ _
-      _ = act (g.comp ⟨g.right, g.left, inv g.hom⟩ rfl) x
-          ((Quiver.Total.comp_left _ _ _).trans hg) := (act_comp _ _ _ _ _).symm
-      _ = act ⟨p x, p x, 𝟙 (p x)⟩ x rfl :=
-        act_congr ((Quiver.Total.comp_inv_self g).trans (by rw [hg])) rfl _ _
-      _ = x := act_unit x
+  exact (act_congr rfl (hP.act_div hxy).symm _ _).trans (act_inv_act g x hg)
 
 end IsPrincipal
 

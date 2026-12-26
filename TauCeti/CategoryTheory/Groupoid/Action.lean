@@ -234,6 +234,13 @@ theorem fiberEquiv_symm_apply {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p
     (fiberEquiv f).symm x = fiberMap (inv f) x :=
   (rfl)
 
+/-- Acting by an arrow whose morphism is an isomorphism, for instance any arrow of a groupoid, and
+then by its inverse is the identity. -/
+@[simp]
+theorem act_inv_act (a : Quiver.Total C) [IsIso a.hom] (x : X) (h : a.left = p x) :
+    act (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C) (act a x h) (p_act a x h).symm = x := by
+  simpa only [coe_fiberMap] using congrArg Subtype.val (fiberMap_inv_fiberMap a.hom ⟨x, h.symm⟩)
+
 /-- An arrow `a` whose morphism is an isomorphism, for instance any arrow of a groupoid, acts
 injectively on the points over its source. The bijection onto the points over its target is
 `TauCeti.GroupoidAction.fiberEquiv`. -/

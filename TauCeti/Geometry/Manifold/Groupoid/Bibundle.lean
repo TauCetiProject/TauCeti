@@ -65,6 +65,9 @@ biprincipal, the identity Morita equivalence of `Γ`.
   the action is principal exactly when the principal action map is a diffeomorphism.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: the arrow carrying one smooth family
   of points to another depends smoothly on the parameter.
+* `TauCeti.IsPrincipalLieGroupoidAction.continuous_div_comp`: the same for continuous families.
+* `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_anchor`: the anchor of a smooth principal action
+  is smooth.
 * `TauCeti.IsPrincipalLieGroupoidAction.isOpenQuotientMap`: the base map of a smooth principal
   action is an open quotient map.
 * `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalLeft`,
@@ -149,6 +152,26 @@ theorem contMDiff_div_comp {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpac
     (((hP.isSubmersion.isSmoothEmbedding_coe_fiberPairs (by simp)).of_le hn).contMDiff_iff_comp).2
       (hx.prodMk hx')
   exact (hP.contMDiff_div.of_le hn).comp hz
+
+omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
+  [IsManifold J ∞ (Quiver.Total C)] in
+/-- **Arrows between points depending continuously on a parameter depend continuously on it.** For a
+principal action and two continuous families of points `x y` and `x' y` with the same image under
+`a`, the arrow carrying `x y` to `x' y` is a continuous function of `y`. -/
+theorem continuous_div_comp {Y : Type*} [TopologicalSpace Y] {x x' : Y → X} (hx : Continuous x)
+    (hx' : Continuous x') (h : ∀ y, a (x y) = a (x' y)) :
+    Continuous fun y ↦ hP.isPrincipal.div (h y) :=
+  let := hP.isSubmersion.fiberPairsChartedSpace (by simp)
+  hP.contMDiff_div.continuous.comp
+    (f := fun y ↦ (⟨(x y, x' y), h y⟩ : {z : X × X // a z.1 = a z.2}))
+    ((hx.prodMk hx').subtype_mk _)
+
+/-- **The anchor of a smooth principal action is smooth**: `p x` is the source of the arrow carrying
+`x` to itself, which depends smoothly on `x`. -/
+theorem contMDiff_anchor : ContMDiff K I ∞ p :=
+  ((IsLieGroupoid.contMDiff_source I J C).comp
+    (hP.contMDiff_div_comp le_rfl contMDiff_id contMDiff_id fun _ ↦ rfl)).congr
+      fun _ ↦ (hP.isPrincipal.div_left _).symm
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
   [IsManifold J ∞ (Quiver.Total C)] in

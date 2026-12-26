@@ -32,7 +32,8 @@ submersion (`TauCeti.IsLieGroupoid.isSubmersion_snd_actionDomain`), and so is it
 The action is **smooth** (`TauCeti.IsLieGroupoidAction I J K p`) when its anchor is smooth and
 the action map `(g, x) ↦ g · x` is smooth on the action domain. Then acting by arrows that
 depend smoothly on a parameter on points that depend smoothly on it gives points that depend
-smoothly on it (`ContMDiff.groupoidAct`, `ContMDiffOn.groupoidAct`). In particular the orbit map
+smoothly on it (`ContMDiff.groupoidAct`, `ContMDiffOn.groupoidAct`), and likewise for continuous
+dependence (`TauCeti.IsLieGroupoidAction.continuous_act_comp`). In particular the orbit map
 `g ↦ g · x` is smooth on the source fibre `s⁻¹(p(x))`
 (`TauCeti.IsLieGroupoidAction.contMDiff_act_sourceFiber`); its differential at the unit is the
 infinitesimal action `a ↦ a_X(x)` of the Lie algebroid
@@ -272,6 +273,19 @@ theorem _root_.ContMDiff.groupoidAct {p : X → C} [GroupoidAction C p]
     (hx : ContMDiff L K n x) (h : ∀ y, (a y).left = p (x y)) :
     ContMDiff L K n fun y ↦ GroupoidAction.act (a y) (x y) (h y) :=
   contMDiffOn_univ.1 ((contMDiffOn_univ.2 ha).groupoidAct I J hn (contMDiffOn_univ.2 hx) h)
+
+/-- **Continuous families act continuously.** For a smooth action, if the arrows `a y` and the
+points `x y` with `s(a y) = p(x y)` depend continuously on the parameter `y`, then so does
+`a y · x y`. -/
+theorem IsLieGroupoidAction.continuous_act_comp {p : X → C} [GroupoidAction C p]
+    [IsLieGroupoidAction I J K p] {Y : Type*} [TopologicalSpace Y] {a : Y → Quiver.Total C}
+    {x : Y → X} (ha : Continuous a) (hx : Continuous x) (h : ∀ y, (a y).left = p (x y)) :
+    Continuous fun y ↦ GroupoidAction.act (a y) (x y) (h y) :=
+  let := IsLieGroupoid.actionDomainChartedSpace I J
+    (IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
+  (IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := p)).continuous.comp
+    (f := fun y ↦ (⟨(a y, x y), h y⟩ : {q : Quiver.Total C × X // q.1.left = p q.2}))
+    ((ha.prodMk hx).subtype_mk _)
 
 /-- **Transport of a smooth action along a diffeomorphism.** For a smooth action on `p : X → C` and
 a diffeomorphism `e : Y → X` over `C`, that is, `p ∘ e = q`, the transported action
