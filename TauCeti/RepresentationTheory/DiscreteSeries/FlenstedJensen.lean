@@ -40,9 +40,11 @@ is `c_λ(1) = 1` (`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is contin
 `1`, so `‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is
 `|m_Λ(k)|²`.
 
-The definitions make sense for every `l`; the analytic properties of `c_λ` (its independence of
-the splitting `g = a_g · a_g⁻¹ g`, its decay, square integrability and Schur orthogonality) need a
-gap between the entries of `l` of different signs (`TauCeti.DiscreteSeries.HasGap`). When `c_λ` is
+The definitions make sense for every `l`. When the entries of `l` are distinct and of one parity,
+`c_λ(g)` does not depend on the splitting `g = a_g · a_g⁻¹ g`
+(`TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting`). The decay of `c_λ`, its
+square integrability and Schur orthogonality need a gap between the entries of `l` of different
+signs (`TauCeti.DiscreteSeries.HasGap`). When `c_λ` is
 not square integrable the integral defining `deg_λ` is `0`, and so is `deg_λ`, the value
 `1 / ∞` of the formal degree of a function that is not square integrable.
 
