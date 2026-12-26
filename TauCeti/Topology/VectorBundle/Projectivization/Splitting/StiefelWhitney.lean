@@ -12,16 +12,16 @@ public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Subb
 /-!
 # Stiefel–Whitney classes and the splitting principle
 
-Let `E` be a real vector bundle of rank `n` with fibre inner products over a compact base `B`. This
+Let `E` be a real vector bundle of rank `n` with fibre inner products over a space `B`. This
 file specializes the splitting principle to mod `2` cohomology and computes the Stiefel–Whitney
 classes of a split bundle.
 
 The projection `P(E) → B` is injective on mod `2` cohomology in positive rank, by the Leray–Hirsch
 theorem for the line class (`TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`), so
-there are a compact space `X` and a map `f : X → B`, surjective and injective on `H*(-; 𝔽₂)`, such
-that `f^* E` is an orthogonal sum of `n` line subbundles
-(`TauCeti.exists_isOrthogonalLineSplitting_modTwo`). An identity between mod `2` classes that are
-natural in `E` therefore only has to be checked for bundles that split into lines.
+there is a proper map `f : X → B`, surjective and injective on `H*(-; 𝔽₂)`, such that `f^* E` is an
+orthogonal sum of `n` line subbundles (`TauCeti.exists_isOrthogonalLineSplitting_modTwo`). An
+identity between mod `2` classes that are natural in `E` therefore only has to be checked for
+bundles that split into lines.
 
 If `E` is the orthogonal sum of line subbundles `L 0, …, L (n - 1)`, then
 
@@ -57,7 +57,7 @@ namespace TauCeti
 
 open ProjectiveBundle
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -71,8 +71,8 @@ private abbrev modTwoSplittingMaps : MorphismProperty TopCat.{0} :=
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2)))
 
-/-- The projection of the projectivization of a bundle of positive rank over a compact base is
-surjective and injective on mod `2` cohomology. -/
+/-- The projection of the projectivization of a bundle of positive rank is surjective
+and injective on mod `2` cohomology. -/
 private theorem modTwoSplittingMaps_projHom {V : Type} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [CompleteSpace V] [FiniteDimensional ℝ V]
     [Fact (finrank ℝ V = finrank ℝ F)] (h : 0 < finrank ℝ F) :
@@ -83,23 +83,22 @@ private theorem modTwoSplittingMaps_projHom {V : Type} [NormedAddCommGroup V]
 
 variable (E) in
 /-- **The splitting principle for mod `2` cohomology.** For a real vector bundle `E` of rank `n`
-with fibre inner products over a compact base `B` there are a compact space `X` and a surjective map
-`f : X → B`, injective on mod `2` cohomology in every degree, such that the pullback of `E` along
-`f` is the orthogonal sum of `n` line subbundles. -/
+with fibre inner products over a space `B` there is a proper surjective map `f : X → B`, injective
+on mod `2` cohomology in every degree, such that the pullback of `E` along `f` is the orthogonal sum
+of `n` line subbundles. In particular `X` is compact when `B` is. -/
 theorem exists_isOrthogonalLineSplitting_modTwo {n : ℕ} (hn : finrank ℝ F = n) :
-    ∃ (X : Type) (_ : TopologicalSpace X) (_ : CompactSpace X) (f : C(X, B)),
-      Surjective f ∧
+    ∃ (X : Type) (_ : TopologicalSpace X) (f : C(X, B)), IsProperMap f ∧ Surjective f ∧
       TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
         (𝟙_ (ModuleCat.{0} (ZMod 2))) (TopCat.ofHom f) ∧
       ∃ L : Fin n → Π x, Submodule ℝ (((f : X → B) *ᵖ E) x), IsOrthogonalLineSplitting F L := by
-  obtain ⟨X, _, _, f, hf, L, hL⟩ :=
+  obtain ⟨X, _, f, hfp, hf, L, hL⟩ :=
     exists_isOrthogonalLineSplitting (𝕜 := ℝ) modTwoSplittingMaps modTwoSplittingMaps_projHom E hn
-  exact ⟨X, inferInstance, inferInstance, f, hf.1, hf.2, L, hL⟩
+  exact ⟨X, inferInstance, f, hfp, hf.1, hf.2, L, hL⟩
 
 /-! ### The classes of a split bundle -/
 
-/-- **The Stiefel–Whitney classes of a split bundle.** If a real vector bundle `E` over a
-compact base is the orthogonal sum of line subbundles `L 0, …, L (n - 1)`, then
+/-- **The Stiefel–Whitney classes of a split bundle.** If a real vector bundle `E` is the
+orthogonal sum of line subbundles `L 0, …, L (n - 1)`, then
 `w(E) = (1 + w₁(L 0)) ⋯ (1 + w₁(L (n - 1)))` in the mod `2` cohomology ring of the base, where
 `w₁(L i)` is the component of degree `1` of the total class of the line subbundle `L i`. -/
 theorem IsOrthogonalLineSplitting.totalStiefelWhitneyClass_eq_prod {n : ℕ}

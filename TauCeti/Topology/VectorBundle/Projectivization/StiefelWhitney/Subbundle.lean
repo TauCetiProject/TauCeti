@@ -12,7 +12,7 @@ public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
 /-!
 # The Stiefel–Whitney class of a subbundle
 
-Let `E` be a real vector bundle with fibre inner products over a compact base, and let `W` be a
+Let `E` be a real vector bundle with fibre inner products over a space `B`, and let `W` be a
 subbundle of `E`, given as a family of subspaces of the fibres with continuous local frames
 (`TauCeti.HasLocalSubbundleFrames`). The total Stiefel–Whitney class of `W`
 (`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass`) is the class of the vector bundle these
@@ -55,7 +55,7 @@ open Bundle Module DirectSum Function Topology
 
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -136,7 +136,7 @@ omit [FiniteDimensional ℝ F] in
 `g` is the pullback of the class of `W`, `w(g^* W) = g^* w(W)`. -/
 @[simp]
 theorem totalStiefelWhitneyClass_pullback (hW : HasLocalSubbundleFrames F (Fin n) W)
-    {B' : Type} [TopologicalSpace B'] [CompactSpace B'] (g : C(B', B)) :
+    {B' : Type} [TopologicalSpace B'] (g : C(B', B)) :
     (hW.pullback g).totalStiefelWhitneyClass =
       TopCat.singularCohomologyAlgHom (TopCat.ofHom g) hW.totalStiefelWhitneyClass := by
   refine hW.totalStiefelWhitneyClass_induction

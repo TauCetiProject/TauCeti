@@ -51,8 +51,9 @@ cannot be dropped: a trivial action on a symplectic two-torus has one fixed comp
 the two-torus has rank two.
 
 The Borel construction only uses the continuous action of `(S¹)^ι`. The Hamiltonian action of `G`
-enters through the cohomology of `M`: freeness of `H_*(M; k)` and vanishing of `H^odd(M; k)` are
-the inputs of `TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective` and
+enters through the cohomology of `M`: a finite basis of `Hᵈ(M; k)` and the vanishing of
+`H^odd(M; k)` are the inputs of
+`TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective` and
 `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective`.
 
 ## Main results
@@ -163,8 +164,6 @@ theorem exists_lerayHirsch_torusBorel_bijective (hξ : Lie.closedOneParameterSub
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
   have := h.finite_fixedPoints_manifoldMorseIndex_eq hσ hξ hiso
-  have := h.projective_singularHomology hσ hσG k hξ hiso
-  have hM := h.finite_singularHomology hσ hσG k hξ hiso
   -- A basis of `Hᵈ(M; k)` indexed by the fixed points of index `d`.
   let b d := (Pi.basisFun k _).map
     (h.nonempty_singularCohomology_linearEquiv_pi hσ hσG hξ hiso (𝟙_ (ModuleCat.{u} k)) d).some.symm
@@ -172,10 +171,11 @@ theorem exists_lerayHirsch_torusBorel_bijective (hξ : Lie.closedOneParameterSub
     ⟨(b d).linearIndependent, (b d).span_eq.ge⟩
   -- Lift the basis to the Borel construction, since `M` has no odd cohomology.
   obtain ⟨e, he, -⟩ := ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective 0
-    (fun d _ ↦ hM d) (fun _ hq ↦ h.isZero_singularCohomology_of_odd_of_eq_top hσ hσG hξ hiso
+    (fun _ _ ↦ inferInstance)
+    (fun _ hq ↦ h.isZero_singularCohomology_of_odd_of_eq_top hσ hσG hξ hiso
       (𝟙_ (ModuleCat.{u} k)) hq) (fun d ↦ ⇑(b d)) (fun d _ ↦ hb d) x₀
-  refine ⟨b, e, he, fun m ↦ lerayHirsch_torusBorel_bijective m (fun d _ ↦ hM d) e x₀
-    (fun d _ ↦ ?_) m le_rfl⟩
+  refine ⟨b, e, he, fun m ↦ lerayHirsch_torusBorel_bijective m (fun _ _ ↦ inferInstance) e x₀
+    fun d _ ↦ ?_⟩
   simp only [he]
   exact hb d
 

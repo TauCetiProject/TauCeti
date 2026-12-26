@@ -6,28 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
-public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.FiniteCover
+public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.SerreFibration
 public import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
 
 /-!
 # The Leray–Hirsch theorem for associated bundles
 
-Let `P` be a principal `G`-bundle over a compact base `B`, let `F` be a space with a continuous
+Let `P` be a principal `G`-bundle over a space `B`, let `F` be a space with a continuous
 action of `G`, and let `π : P ×_G F → B` be the associated bundle, with fibre `F`. Every frame `p`,
 a point of the total space of `P`, includes `F` as the fibre over `p.proj` by `v ↦ [p, v]`
 (`TauCeti.AssociatedBundle.fiberInclusion`). Let `k` be a commutative ring and let
-`e d : ι d → Hᵈ(P ×_G F; k)` be families of global classes. This file proves the **Leray–Hirsch
-theorem** for `π`: if the homology `H_d(F; k)` is projective, and finitely generated for `d ≤ n`,
-and the classes `e d` restrict along every fibre inclusion to a basis of `Hᵈ(F; k)`, then the
-Leray–Hirsch map
+`e d : ι d → Hᵈ(P ×_G F; k)` be families of global classes, finite for `d ≤ n`. This file proves the
+**Leray–Hirsch theorem** for `π`: if the classes `e d`, for `d ≤ n`, restrict along every fibre
+inclusion to a basis of `Hᵈ(F; k)`, then the Leray–Hirsch map
 
-`⨁_{d + q = m} ⨁_{i : ι d} H^q(B; k) ⟶ Hᵐ(P ×_G F; k)`, `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}`,
+`⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(P ×_G F; k)`, `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}`,
 
-is bijective in every degree `m ≤ n`
-(`TauCeti.AssociatedBundle.lerayHirsch_bijective_of_forall_fiberInclusion`). The fibre inclusions
-of frames are the fibre inclusions of the preferred charts of `P ×_G F`, and finitely many charts
-cover the compact base, so this is the Leray–Hirsch theorem for a finite trivializing cover,
-`TopCat.lerayHirsch_bijective_of_trivializations`.
+is bijective (`TauCeti.AssociatedBundle.lerayHirsch_bijective_of_forall_fiberInclusion`). The fibre
+inclusions of frames are the fibre inclusions of the preferred charts of `P ×_G F`, so this is the
+Leray–Hirsch theorem for fibre bundles, `TopCat.lerayHirsch_bijective_of_exists_fiberInclusion`.
 
 Frames joined by a path give homotopic fibre inclusions, hence the same restriction maps on
 cohomology (`TauCeti.AssociatedBundle.singularCohomologyMap_fiberInclusion_eq_of_joined`). So
@@ -42,7 +39,7 @@ connected.
 * `TauCeti.AssociatedBundle.singularCohomologyMap_fiberInclusion_eq_of_joined`: the fibre
   inclusions of two frames joined by a path induce the same map on cohomology.
 * `TauCeti.AssociatedBundle.lerayHirsch_bijective_of_forall_fiberInclusion`: the Leray–Hirsch
-  theorem for an associated bundle over a compact base.
+  theorem for an associated bundle.
 * `TauCeti.AssociatedBundle.lerayHirsch_bijective_of_fiberInclusion`: the same, with the basis
   hypothesis along one fibre inclusion, when the total space of the principal bundle is path
   connected.
@@ -82,19 +79,14 @@ theorem singularCohomologyMap_fiberInclusion_eq_of_joined {p q : TotalSpace G P}
   TopCat.Homotopy.congr_singularCohomologyMap (homotopic_fiberInclusion_of_joined h).some R k M n
 
 variable {k : Type w} [CommRing k] {ι : ℕ → Type u} [∀ d, DecidableEq (ι d)]
-  [∀ d, Projective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).obj
-    (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F))]
 
-/-- **The Leray–Hirsch theorem for an associated bundle.** Let `P` be a principal `G`-bundle over a
-compact base `B` and `F` a space with a continuous action of `G` whose homology `H_d(F; k)` is
-projective, and finitely generated for `d ≤ n`. Let `e d : ι d → Hᵈ(P ×_G F; k)` be families of
-classes which, for every frame `p` and every `d ≤ n`, restrict along the fibre inclusion
-`v ↦ [p, v]` to a basis of `Hᵈ(F; k)`. Then the Leray–Hirsch map
-`⨁_{d + q = m} ⨁_{i : ι d} H^q(B; k) ⟶ Hᵐ(P ×_G F; k)`, `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}`,
-is bijective in every degree `m ≤ n`. -/
-theorem lerayHirsch_bijective_of_forall_fiberInclusion [CompactSpace B] (n : ℕ)
-    (hF : ∀ d ≤ n, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{w} k) d).obj (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F)))
+/-- **The Leray–Hirsch theorem for an associated bundle.** Let `P` be a principal `G`-bundle over
+`B` and `F` a space with a continuous action of `G`. Let `e d i ∈ Hᵈ(P ×_G F; k)` be classes,
+finitely many in each degree `d ≤ n`, which, for every frame `p` and every `d ≤ n`, restrict along
+the fibre inclusion `v ↦ [p, v]` to a basis of `Hᵈ(F; k)`. Then the Leray–Hirsch map
+`⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(P ×_G F; k)`, `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}`,
+is bijective. -/
+theorem lerayHirsch_bijective_of_forall_fiberInclusion (n : ℕ) (hfin : ∀ d ≤ n, Finite (ι d))
     (e : ∀ d, ι d → (TopCat.of (TotalSpace F (AssociatedBundle G P F))).singularCohomology
       (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d)
     (he : ∀ (p : TotalSpace G P), ∀ d ≤ n,
@@ -102,28 +94,22 @@ theorem lerayHirsch_bijective_of_forall_fiberInclusion [CompactSpace B] (n : ℕ
         (TopCat.ofHom (fiberInclusion G F p)) d (e d i)) ∧
       ⊤ ≤ Submodule.span k (Set.range fun i ↦
         TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F p)) d (e d i))) :
-    ∀ m ≤ n, Function.Bijective (TopCat.lerayHirsch (projHom G P F) m e) := by
-  -- Finitely many preferred charts cover the compact base.
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
-    (fun b ↦ (trivializationAt G P b).baseSet) (fun b ↦ (trivializationAt G P b).open_baseSet)
-    fun b _ ↦ Set.mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt G P b⟩
-  refine TopCat.lerayHirsch_bijective_of_trivializations (p := projHom G P F) e s
-    (fun b ↦ trivializationAt F (AssociatedBundle G P F) b) ?_ n hF fun b _ x hx d hd ↦ ?_
-  · simpa only [baseSet_trivializationAt, Set.univ_subset_iff] using hs
-  · rw [trivialization_fiberInclusion_trivializationAt hx]
-    exact he _ d hd
+    Function.Bijective (TopCat.lerayHirsch (projHom G P F) n e) :=
+  TopCat.lerayHirsch_bijective_of_exists_fiberInclusion (p := projHom G P F) (F := TopCat.of F) n
+    hfin fun b ↦ ⟨trivializationAt F (AssociatedBundle G P F) b,
+      FiberBundle.mem_baseSet_trivializationAt' b, fun d hd ↦ by
+        rw [trivialization_fiberInclusion_trivializationAt
+          (FiberBundle.mem_baseSet_trivializationAt' b)]
+        exact he _ d hd⟩
 
 /-- **The Leray–Hirsch theorem for an associated bundle with a path-connected principal total
-space.** Let `P` be a principal `G`-bundle over a compact base whose total space is path connected,
-and `F` a space with a continuous action of `G` whose homology `H_d(F; k)` is projective, and
-finitely generated for `d ≤ n`. If the classes `e d : ι d → Hᵈ(P ×_G F; k)` restrict, along the
-fibre inclusion `v ↦ [p₀, v]` of one frame `p₀` and for every `d ≤ n`, to a basis of `Hᵈ(F; k)`,
-then the Leray–Hirsch map `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` is bijective in every degree
-`m ≤ n`. -/
-theorem lerayHirsch_bijective_of_fiberInclusion [CompactSpace B]
-    [PathConnectedSpace (TotalSpace G P)] (n : ℕ)
-    (hF : ∀ d ≤ n, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{w} k) d).obj (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F)))
+space.** Let `P` be a principal `G`-bundle whose total space is path connected, and `F` a space with
+a continuous action of `G`. If the classes `e d i ∈ Hᵈ(P ×_G F; k)`, finitely many in each degree
+`d ≤ n`, restrict, along the fibre inclusion `v ↦ [p₀, v]` of one frame `p₀` and for every `d ≤ n`,
+to a basis of `Hᵈ(F; k)`, then the Leray–Hirsch map `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` is
+bijective in degree `n`. -/
+theorem lerayHirsch_bijective_of_fiberInclusion [PathConnectedSpace (TotalSpace G P)] (n : ℕ)
+    (hfin : ∀ d ≤ n, Finite (ι d))
     (e : ∀ d, ι d → (TopCat.of (TotalSpace F (AssociatedBundle G P F))).singularCohomology
       (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d)
     (p₀ : TotalSpace G P)
@@ -132,8 +118,8 @@ theorem lerayHirsch_bijective_of_fiberInclusion [CompactSpace B]
         (TopCat.ofHom (fiberInclusion G F p₀)) d (e d i)) ∧
       ⊤ ≤ Submodule.span k (Set.range fun i ↦
         TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F p₀)) d (e d i))) :
-    ∀ m ≤ n, Function.Bijective (TopCat.lerayHirsch (projHom G P F) m e) :=
-  lerayHirsch_bijective_of_forall_fiberInclusion n hF e fun p d hd ↦ by
+    Function.Bijective (TopCat.lerayHirsch (projHom G P F) n e) :=
+  lerayHirsch_bijective_of_forall_fiberInclusion n hfin e fun p d hd ↦ by
     rw [singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined p p₀)]
     exact he d hd
 

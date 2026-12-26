@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Defs
 Let `p : E ⟶ B` be a map, `K` a commutative ring and `c ∈ H²(E; K)` a class for which the
 Leray–Hirsch map of the powers `1, c, …, cᴺ` is bijective in degree `2 (N + 1)`, as for a bundle
 with fibre `CPᴺ` and a class restricting to a generator on the fibres
-(`TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations_complexProjectiveSpace`).
+(`lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_complexProjectiveSpace`).
 Then every class `y ∈ H^{2 (N + 1)}(E; K)` has unique coordinates `bᵢ ∈ H^{2 (i + 1)}(B; K)`,
 `i ≤ N`, with
 

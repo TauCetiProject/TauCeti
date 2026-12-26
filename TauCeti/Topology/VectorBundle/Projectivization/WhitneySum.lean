@@ -8,11 +8,12 @@ module
 public import TauCeti.Topology.VectorBundle.Projectivization.DirectSum
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 
 /-!
 # The Whitney sum formula for Stiefel–Whitney classes
 
-Let `E₁` and `E₂` be real vector bundles with fibre inner products over a compact base `B`, of
+Let `E₁` and `E₂` be real vector bundles with fibre inner products over a space `B`, of
 ranks `n₁` and `n₂`, and `E₁ ⊕ E₂` their orthogonal direct sum `TauCeti.HermitianSum ℝ E₁ E₂`. The
 **Whitney sum formula** says that for every `k`
 
@@ -69,8 +70,7 @@ variable {B : Type} [TopologicalSpace B]
 
 section WhitneySum
 
-variable [CompactSpace B]
-  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+variable {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℝ (E₁ x)]
   [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℝ F₁ E₁]
   [ContinuousFiberNorm F₁ E₁]
@@ -136,7 +136,7 @@ private theorem relation_mul_relation :
     (fun j hj ↦ by rw [stiefelWhitneyClass_eq_zero_of_finrank_lt hj, map_zero, map_zero])
 
 /-- **The Whitney sum formula for Stiefel–Whitney classes.** For real vector bundles `E₁` and `E₂`
-with fibre inner products over a compact base `B`, the Stiefel–Whitney classes of their orthogonal
+with fibre inner products over a space `B`, the Stiefel–Whitney classes of their orthogonal
 direct sum are
 
 `wₖ(E₁ ⊕ E₂) = ∑_{i = 0}^{k} wᵢ(E₁) ⌣ wₖ₋ᵢ(E₂)`

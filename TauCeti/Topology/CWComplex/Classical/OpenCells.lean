@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Topology.PartialHomeomorph.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # The open cells lying between two consecutive skeleta
@@ -32,6 +35,8 @@ difference of the two skeleta.
 
 * `TauCeti.openCellHomeomorph`: the characteristic map of a cell is a homeomorphism from the open
   unit ball onto the open cell.
+* `TauCeti.contractibleSpace_openCell_inter`: the nonempty part of an open cell corresponding to a
+  convex set under the characteristic map is contractible.
 * `TauCeti.isClosed_skeletonLT_union_iUnion_closedCell`: adjoining any family of closed `n`-cells
   to the `(n-1)`-skeleton gives a closed set.
 * `TauCeti.notMem_skeletonLT_union_of_mem_openCell`: a point of an open `n`-cell lies outside the
@@ -112,6 +117,33 @@ map. -/
 @[simp]
 lemma openCellHomeomorph_symm_apply (i : cell C n) (x : (openCell (C := C) n i)) :
     ((openCellHomeomorph n i).symm x : Fin n → ℝ) = (map n i).symm x := (rfl)
+
+variable {n} in
+/-- The part of an open cell which corresponds to a convex set under the characteristic map is
+contractible if it is nonempty. -/
+lemma contractibleSpace_openCell_inter (i : cell C n) {A : Set (Fin n → ℝ)}
+    (hA : Convex ℝ A) (hne : (openCell n i ∩ (map n i).symm ⁻¹' A).Nonempty) :
+    ContractibleSpace ↥(openCell n i ∩ (map n i).symm ⁻¹' A) := by
+  -- The characteristic map embeds the convex set `A ∩ ball 0 1` onto this subset.
+  have hemb : IsEmbedding fun y : ↥(A ∩ ball (0 : Fin n → ℝ) 1) ↦ map n i y := by
+    simpa only [Function.comp_def, openCellHomeomorph_apply, coe_inclusion] using
+      IsEmbedding.subtypeVal.comp ((openCellHomeomorph n i).isEmbedding.comp
+        (IsEmbedding.inclusion inter_subset_right))
+  have hrange : (range fun y : ↥(A ∩ ball (0 : Fin n → ℝ) 1) ↦ map n i y) =
+      openCell n i ∩ (map n i).symm ⁻¹' A := by
+    ext x
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact ⟨⟨y, y.property.2, rfl⟩, by
+        rw [mem_preimage, (map n i).left_inv (by rw [source_eq]; exact y.property.2)]
+        exact y.property.1⟩
+    · rintro ⟨hx, hxA⟩
+      exact ⟨⟨(map n i).symm x, hxA, map_symm_mem_ball n hx⟩, map_map_symm n hx⟩
+  have hAne : (A ∩ ball (0 : Fin n → ℝ) 1).Nonempty :=
+    let ⟨x, hx, hxA⟩ := hne
+    ⟨(map n i).symm x, hxA, map_symm_mem_ball n hx⟩
+  have := (hA.inter (convex_ball 0 1)).contractibleSpace hAne
+  exact (hemb.toHomeomorph.trans (Homeomorph.setCongr hrange)).symm.contractibleSpace
 
 /-- The characteristic map of an `n`-cell `i`, precomposed with the radial retraction of
 `Fin n → ℝ` onto the closed unit ball: a continuous map on all of `Fin n → ℝ` that agrees with the
