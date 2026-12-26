@@ -351,8 +351,8 @@ theorem eq_zero_of_intertwines_standardBlock {Γ₀ : Type*} [LinearOrderedCommG
 open WittVector Isocrystal
 
 /-- Mathlib's standard one-dimensional isocrystal is a finite `K(p, k)`-module. -/
-instance (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]
-    (m : ℤ) : Module.Finite K(p, k) (StandardOneDimIsocrystal p k m) :=
+instance (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] (m : ℤ) :
+    Module.Finite K(p, k) (StandardOneDimIsocrystal p k m) :=
   -- `StandardOneDimIsocrystal p k m` is a type synonym for `K(p, k)`.
   inferInstanceAs (Module.Finite K(p, k) K(p, k))
 
