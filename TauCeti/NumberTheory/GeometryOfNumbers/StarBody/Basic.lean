@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 
 /-!
@@ -51,8 +52,8 @@ convex and bounded is a convex body.
 
 ## References
 
-* K. Mahler, *Lattice points in two-dimensional star domains I*, Proc. London Math. Soc. (2) 49
-  (1946), 128–157, §§4–7.
+* K. Mahler, *On lattice points in n-dimensional star bodies I. Existence theorems*, Proc. Roy.
+  Soc. London Ser. A 187 (1946), 151–187, §§4–7.
 * J. W. S. Cassels, *An Introduction to the Geometry of Numbers*, Springer, 1959, Chapter IV.
 -/
 
@@ -95,9 +96,9 @@ theorem gauge_le_iff_inv_smul {r : ℝ} (hr : 0 < r) (x : E) :
     K.gauge x ≤ r ↔ K.gauge (r⁻¹ • x) ≤ 1 := by
   rw [K.gauge_smul_of_nonneg (inv_nonneg.2 hr.le), inv_mul_le_iff₀ hr, mul_one]
 
-/-- The Minkowski functional of the closed sublevel set `{x | K.gauge x ≤ 1}` is `K.gauge`, so a
-star body is determined by its body. -/
-theorem gauge_setOf_gauge_le_one : _root_.gauge {x | K.gauge x ≤ 1} = K.gauge := by
+/-- The Minkowski functional of the closed sublevel set `{x | K.gauge x ≤ 1}` is `K.gauge`. This is
+`TauCeti.StarBody.gauge_coe`, stated before the coercion to `Set E` is available. -/
+private theorem gauge_setOf_gauge_le_one : _root_.gauge {x | K.gauge x ≤ 1} = K.gauge := by
   ext x
   refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) ?_
   · -- `x` lies in `(K.gauge x + ε) • K` for every `ε > 0`.
@@ -113,17 +114,13 @@ theorem gauge_setOf_gauge_le_one : _root_.gauge {x | K.gauge x ≤ 1} = K.gauge 
     · rintro r ⟨hr, hrx⟩
       exact (K.gauge_le_iff_inv_smul hr x).2 hrx
 
-/-- Two star bodies with the same closed sublevel set `{x | K.gauge x ≤ 1}` are equal. -/
-theorem setOf_gauge_le_one_injective :
-    Function.Injective fun K : StarBody E ↦ {x | K.gauge x ≤ 1} := fun K H h ↦ by
-  ext1
-  rw [← K.gauge_setOf_gauge_le_one, ← H.gauge_setOf_gauge_le_one]
-  exact congrArg _root_.gauge h
-
 /-- A star body is identified with its body, the closed sublevel set `{x | K.gauge x ≤ 1}`. -/
 instance : SetLike (StarBody E) E where
   coe K := {x | K.gauge x ≤ 1}
-  coe_injective := setOf_gauge_le_one_injective
+  coe_injective K H h := by
+    ext1
+    rw [← K.gauge_setOf_gauge_le_one, ← H.gauge_setOf_gauge_le_one]
+    exact congrArg _root_.gauge h
 
 /-- Star bodies are ordered by inclusion of their bodies. -/
 instance : PartialOrder (StarBody E) := .ofSetLike (StarBody E)
@@ -191,19 +188,18 @@ noncomputable instance : SMul ℝ (StarBody E) where
 
 /-- The gauge of the dilate `a • K` at `x` is the gauge of `K` at `a⁻¹ • x`. -/
 @[simp]
-theorem smul_gauge (a : ℝ) (x : E) : (a • K).gauge x = K.gauge (a⁻¹ • x) := rfl
+theorem gauge_smul_left_apply (a : ℝ) (x : E) : (a • K).gauge x = K.gauge (a⁻¹ • x) := rfl
 
 /-- For `a ≥ 0` the dilate `a • K` has gauge `a⁻¹ * K.gauge`. -/
-theorem smul_gauge_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : E) :
+theorem gauge_smul_left_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : E) :
     (a • K).gauge x = a⁻¹ * K.gauge x := by
-  rw [smul_gauge, K.gauge_smul_of_nonneg (inv_nonneg.2 ha)]
+  rw [gauge_smul_left_apply, K.gauge_smul_of_nonneg (inv_nonneg.2 ha)]
 
 /-- For `a ≠ 0` the body of the dilate `a • K` is the dilate of the body of `K`. -/
 @[simp]
 theorem coe_smul {a : ℝ} (ha : a ≠ 0) : ((a • K : StarBody E) : Set E) = a • (K : Set E) := by
   ext x
-  rw [mem_smul_set_iff_inv_smul_mem₀ ha]
-  rfl
+  simp only [mem_smul_set_iff_inv_smul_mem₀ ha, SetLike.mem_coe, mem_iff, gauge_smul_left_apply]
 
 /-! ### Admissible lattices -/
 
@@ -256,7 +252,8 @@ admissible for `K`. -/
 theorem isAdmissible_smul_iff {a : ℝ} (ha : a ≠ 0) {L : Submodule ℤ E} :
     (a • K).IsAdmissible (a • L) ↔ K.IsAdmissible L := by
   simp only [isAdmissible_iff, mem_smul_pointwise_iff_exists, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, smul_gauge, inv_smul_smul₀ ha, ne_eq, smul_eq_zero, ha, false_or]
+    forall_apply_eq_imp_iff₂, gauge_smul_left_apply, inv_smul_smul₀ ha, ne_eq, smul_eq_zero, ha,
+    false_or]
 
 /-- For `a ≠ 0`, the dilate `a • K` is of finite type exactly when `K` is. -/
 theorem isFiniteType_smul_iff {a : ℝ} (ha : a ≠ 0) : (a • K).IsFiniteType ↔ K.IsFiniteType := by
@@ -271,14 +268,10 @@ theorem isFiniteType_smul_iff {a : ℝ} (ha : a ≠ 0) : (a • K).IsFiniteType 
 lattice. -/
 theorem not_isFiniteType_zero_smul [Nontrivial E] (K : StarBody E) :
     ¬((0 : ℝ) • K).IsFiniteType := by
-  rintro ⟨L, _, hz, hL⟩
-  obtain ⟨x, hx, hx0⟩ : ∃ x ∈ L, x ≠ 0 := by
-    by_contra! h
-    have hspan := hz.span_top
-    rw [(Submodule.eq_bot_iff L).2 h, Submodule.bot_coe, span_zero_singleton] at hspan
-    exact bot_ne_top hspan
+  rintro ⟨L, _, _, hL⟩
+  obtain ⟨x, hx, hx0⟩ := L.ne_bot_iff.1 (IsZLattice.ne_bot ℝ L)
   have h1 := hL.one_le_gauge hx hx0
-  rw [smul_gauge, inv_zero, zero_smul, gauge_zero] at h1
+  rw [gauge_smul_left_apply, inv_zero, zero_smul, gauge_zero] at h1
   exact zero_lt_one.not_ge h1
 
 /-- The nonzero vectors of the lattices admissible for a star body are uniformly bounded away
@@ -288,9 +281,9 @@ theorem exists_pos_forall_le_norm_of_isAdmissible (K : StarBody E) :
   obtain ⟨ρ, hρ, h⟩ := K.exists_pos_forall_mul_gauge_le_norm
   exact ⟨ρ, hρ, fun L hL x hx hx0 ↦ (le_mul_of_one_le_right hρ.le (hL x hx hx0)).trans (h x)⟩
 
-/-- **Admissibility passes to limits of bases.** If the families `b m` tend to `b₀` and, eventually,
-the integer span of `b m` is admissible for `K`, then the integer span of `b₀` is admissible for
-`K`. No linear independence is needed. -/
+/-- **Admissibility passes to limits of generating families.** If the families `b m` tend to `b₀`
+and, eventually, the integer span of `b m` is admissible for `K`, then the integer span of `b₀` is
+admissible for `K`. No linear independence is needed. -/
 theorem isAdmissible_span_of_tendsto {α ι : Type*} {l : Filter α} [l.NeBot]
     {b : α → ι → E} {b₀ : ι → E} (hb : Tendsto b l (𝓝 b₀))
     (h : ∀ᶠ m in l, K.IsAdmissible (span ℤ (range (b m)))) :
@@ -333,8 +326,8 @@ theorem isBounded_iff (K : StarBody E) :
   rw [le_inv_comm₀ hnx hm]
   exact hle.trans (mul_le_of_le_one_right (inv_nonneg.2 hnx.le) hx)
 
-/-- **Bounded star bodies are of finite type.** A large multiple of the integer span of a basis is
-admissible for a star body with bounded body. -/
+/-- **Bounded star bodies are of finite type.** A star body with bounded body has an admissible
+discrete full lattice. -/
 theorem isFiniteType_of_isBounded (h : Bornology.IsBounded (K : Set E)) : K.IsFiniteType := by
   obtain ⟨R, hR⟩ := h.subset_closedBall 0
   obtain ⟨L, hd, hz, hL⟩ := ZLattice.exists_forall_ne_zero_lt_norm (E := E) R
@@ -398,6 +391,14 @@ theorem coe_toStarBody : ((K.toStarBody h : StarBody E) : Set E) = K := by
     gauge_le_one_iff_mem_closure K.convex (mem_interior_iff_mem_nhds.1 h),
     K.isCompact.isClosed.closure_eq]
 
+/-- The star body of a convex body, viewed again as a convex body, is the original convex body. -/
+@[simp]
+theorem toConvexBody_toStarBody [FiniteDimensional ℝ E]
+    (hc : Convex ℝ ((K.toStarBody h : StarBody E) : Set E))
+    (hb : Bornology.IsBounded ((K.toStarBody h : StarBody E) : Set E)) :
+    (K.toStarBody h).toConvexBody hc hb = K :=
+  SetLike.coe_injective (by simp)
+
 /-- The star body of a convex body with `0` in its interior is of finite type. -/
 theorem isFiniteType_toStarBody : (K.toStarBody h).IsFiniteType := by
   -- A compact neighbourhood of `0` forces `E` to be finite-dimensional (Riesz's theorem).
@@ -418,14 +419,6 @@ theorem toStarBody_toConvexBody (K : StarBody E) (hc : Convex ℝ (K : Set E))
     (hb : Bornology.IsBounded (K : Set E))
     (h : (0 : E) ∈ interior ((K.toConvexBody hc hb) : Set E)) :
     (K.toConvexBody hc hb).toStarBody h = K :=
-  SetLike.coe_injective (by simp)
-
-/-- The star body of a convex body, viewed again as a convex body, is the original convex body. -/
-@[simp]
-theorem toConvexBody_toStarBody (K : ConvexBody E) (h : (0 : E) ∈ interior (K : Set E))
-    (hc : Convex ℝ ((K.toStarBody h : StarBody E) : Set E))
-    (hb : Bornology.IsBounded ((K.toStarBody h : StarBody E) : Set E)) :
-    (K.toStarBody h).toConvexBody hc hb = K :=
   SetLike.coe_injective (by simp)
 
 end TauCeti.StarBody

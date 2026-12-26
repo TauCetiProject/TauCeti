@@ -41,13 +41,13 @@ approximation of irrationals.
   type.
 * `TauCeti.StarBody.criticalDeterminant_smul`: `Δ(a • K) = |a|ⁿ Δ(K)` in dimension `n`.
 * `TauCeti.StarBody.exists_pos_forall_le_covolume`: the covolumes of the lattices admissible for
-  `K` are bounded below by a positive constant, by Minkowski's first theorem for a ball inside `K`.
+  `K` are bounded below by a positive constant.
 * `TauCeti.StarBody.criticalDeterminant_pos`: `0 < Δ(K)` for every star body of finite type.
 
 ## References
 
-* K. Mahler, *Lattice points in two-dimensional star domains I*, Proc. London Math. Soc. (2) 49
-  (1946), 128–157, §§5–6.
+* K. Mahler, *On lattice points in n-dimensional star bodies I. Existence theorems*, Proc. Roy.
+  Soc. London Ser. A 187 (1946), 151–187, §§5–6.
 * J. W. S. Cassels, *An Introduction to the Geometry of Numbers*, Springer, 1959, Chapter IV, §1.
 -/
 
@@ -165,8 +165,7 @@ theorem criticalDeterminant_smul (K : StarBody E) (μ : Measure E) [μ.IsAddHaar
       ZLattice.covolume_smul L μ⟩
 
 /-- **Admissible lattices are not too dense.** The covolumes of the discrete full lattices
-admissible for a star body `K` are bounded below by a positive constant. In positive dimension
-this is Minkowski's first theorem applied to a ball contained in `{x | K.gauge x < 1}`. -/
+admissible for a star body `K` are bounded below by a positive constant. -/
 theorem exists_pos_forall_le_covolume (K : StarBody E) (μ : Measure E) [μ.IsAddHaarMeasure] :
     ∃ c > 0, ∀ (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L],
       K.IsAdmissible L → c ≤ ZLattice.covolume L μ := by
