@@ -74,15 +74,19 @@ private theorem locallyFinite_faceRanges (h : IsCombinatorialManifold P n) :
   intro x
   obtain ⟨v, hv⟩ := K.exists_mem_openStarRealization x
   refine ⟨_, (K.isOpen_openStarRealization v).mem_nhds hv, ?_⟩
+  have hvertices : Function.Injective (fun c : SubcomplexCell K P n ↦ c.val.val.val) :=
+    fun _ _ he ↦ Subtype.ext (RealizationCell.ext he)
   let vertices : SubcomplexCell K P n ↪ Finset ι :=
-    ⟨fun c ↦ c.val.val.val, fun _ _ he ↦ Subtype.ext (RealizationCell.ext he)⟩
+    ⟨fun c ↦ c.val.val.val, hvertices⟩
   refine ((h.finite_faces_closedStar v).preimage_embedding vertices).subset ?_
   rintro c ⟨y, hy, hyv⟩
   have hvc := (mem_range_faceInclusion_iff K c.val.val y).mp hy
     (K.mem_openStarRealization_iff_mem_support.mp hyv)
-  change c.val.val.val ∈ closedStar P {v}
-  exact mem_closedStar.mpr ⟨c.property, by
-    simpa only [Finset.union_singleton, Finset.insert_eq_of_mem hvc] using c.property⟩
+  have hstar : c.val.val.val ∈ closedStar P {v} :=
+    mem_closedStar.mpr ⟨c.property, by
+      simpa only [Finset.union_singleton, Finset.insert_eq_of_mem hvc] using c.property⟩
+  simpa only [Set.mem_preimage, vertices, Function.Embedding.coeFn_mk,
+    PreAbstractSimplicialComplex.mem_faces] using hstar
 
 private theorem preconnected_subcomplexFaceAdjacencyGraph_of_overlap
     (hPK : P ≤ K.toPreAbstractSimplicialComplex) (h : IsCombinatorialManifold P n)
@@ -136,13 +140,17 @@ private def eraseLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialComplex) {v : 
     (card_pos.mp (hcard.trans_gt (Nat.zero_lt_succ n)))
   ⟨⟨⟨_, hPK (link_le hface)⟩, hcard⟩, hface⟩
 
+private theorem eraseLinkVertex_val (hPK : P ≤ K.toPreAbstractSimplicialComplex) {v : ι}
+    (c : SubcomplexCell K P (n + 1)) (hv : v ∈ c.val.val.val) :
+    (eraseLinkVertex hPK c hv).val.val.val = c.val.val.val.erase v :=
+  rfl
+
 private theorem adjoin_eraseLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialComplex) {v : ι}
     (c : SubcomplexCell K P (n + 1)) (hv : v ∈ c.val.val.val) :
     adjoinLinkVertex hPK v (eraseLinkVertex hPK c hv) = c := by
   apply Subtype.ext
   apply RealizationCell.ext
-  rw [adjoinLinkVertex_val]
-  exact insert_erase hv
+  rw [adjoinLinkVertex_val, eraseLinkVertex_val, Finset.insert_erase hv]
 
 private theorem preconnected_subcomplexFaceAdjacencyGraph (K : AbstractSimplicialComplex ι)
     (n : ℕ) {P : PreAbstractSimplicialComplex ι}
@@ -188,10 +196,7 @@ private theorem preconnected_subcomplexFaceAdjacencyGraph (K : AbstractSimplicia
         rw [adjoinLinkVertex_val, adjoinLinkVertex_val, ← Finset.insert_inter_distrib,
           card_insert_of_notMem hv', hadj] }
     have hreach := (ih hLK hL hconn (eraseLinkVertex hPK a ha) (eraseLinkVertex hPK b hb)).map lift
-    change (subcomplexFaceAdjacencyGraph K P (n + 2)).Reachable
-      (adjoinLinkVertex hPK v (eraseLinkVertex hPK a ha))
-      (adjoinLinkVertex hPK v (eraseLinkVertex hPK b hb)) at hreach
-    simpa only [adjoin_eraseLinkVertex] using hreach
+    simpa only [lift, RelHom.coeFn_mk, adjoin_eraseLinkVertex] using hreach
 
 /-- The graph on the top-dimensional cells of a combinatorial manifold with connected realization
 is connected. This includes manifolds with boundary. -/
