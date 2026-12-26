@@ -81,6 +81,8 @@ as the trajectory stays where the equation holds
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
+* `TauCeti.isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq`: it suffices to test the
+  scaling law for small times depending on the starting point, even for incomplete fields.
 
 ## References
 
@@ -315,5 +317,36 @@ theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
       (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
       right_mem_uIcc
   rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+
+/-- **Local flow criterion for homogeneity at infinity.** Outside a compact set, it suffices
+to test exponential scaling for times in a neighbourhood of zero that may shrink with the
+starting point. We only need the flow lines near infinity to be local integral curves, as
+provided by `isMIntegralCurveAt_flowOf` in the domain of a smooth flow. -/
+theorem isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq [T2Space M]
+    (hflow : ∀ᶠ x in cocompact M, IsMIntegralCurveAt (fun t ↦ flowOf Z t x) Z 0)
+    (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
+    IsHomogeneousAtInfinity Z α F ↔
+      ∀ᶠ x in cocompact M, ∀ᶠ t in 𝓝 (0 : ℝ), F (flowOf Z t x) = Real.exp (α * t) * F x := by
+  constructor
+  · intro h
+    obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (h.and hF)
+    filter_upwards [hK.compl_mem_cocompact, hflow] with x hx hγ
+    have hnear : ∀ᶠ t in 𝓝 (0 : ℝ), flowOf Z t x ∉ K :=
+      hγ.continuousAt.eventually
+        (hK.isClosed.isOpen_compl.eventually_mem (by simpa [flowOf_zero] using hx))
+    obtain ⟨s, hs, hcurve⟩ := isMIntegralCurveAt_iff.mp hγ
+    obtain ⟨a, b, h0, hab⟩ := (hnear.and (eventually_mem_set.mpr hs)).exists_Ioo_subset
+    have hseg := hcurve.mono (show Ioo a b ⊆ s from fun _ ht ↦ (hab ht).2)
+    filter_upwards [Ioo_mem_nhds h0.1 h0.2] with t ht
+    have heq := hseg.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_Ioo
+      (fun _ hu ↦ (hKF (hab hu).1).2) (fun _ hu ↦ (hKF (hab hu).1).1) h0 ht
+    rwa [sub_zero, flowOf_zero, smul_eq_mul] at heq
+  · intro h
+    filter_upwards [h, hflow, hF] with x hx hγ hFx
+    have hd := Manifold.hasDerivAt_comp_curve (g := F)
+      (by simpa [flowOf_zero] using hFx) hγ.hasMFDerivAt
+    have he := ((hasDerivAt_id' (0 : ℝ)).const_mul α).exp.mul_const (F x)
+    refine (congrArg (fun y ↦ mvfderiv I F y (Z y)) (flowOf_zero Z x)).symm.trans ?_
+    exact (hd.unique (he.congr_of_eventuallyEq hx)).trans (by simp)
 
 end TauCeti
