@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Presentable.Comma
-public import Mathlib.CategoryTheory.Presentable.Type
 public import TauCeti.CategoryTheory.SmallObject.AccessibleFactorization
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
@@ -44,7 +43,6 @@ variable {C : Type u} [Category.{v} C]
 
 /-- A weak factorization system on a locally presentable category is accessible when it has a
 functorial factorization whose middle-object functor is accessible. -/
-@[expose]
 def IsAccessibleWFS (L R : MorphismProperty C) : Prop :=
   IsLocallyPresentable.{w} C ∧ IsWeakFactorizationSystem L R ∧
     ∃ h : FunctorialFactorizationData L R, h.Z.IsAccessible.{w}
@@ -83,7 +81,6 @@ lemma exists_functorialFactorizationData (h : IsAccessibleWFS.{w} L R) :
 
 /-- A chosen functorial factorization witnessing accessibility. Exposing this construction makes
 the factorization available to downstream definitions, rather than only to existential proofs. -/
-@[expose]
 noncomputable def functorialFactorizationData (h : IsAccessibleWFS.{w} L R) :
     FunctorialFactorizationData L R :=
   h.2.2.choose
@@ -94,7 +91,6 @@ lemma functorialFactorizationData_Z_isAccessible (h : IsAccessibleWFS.{w} L R) :
   h.2.2.choose_spec
 
 /-- The chosen functorial factorization gives ordinary factorization data for every morphism. -/
-@[expose]
 noncomputable def factorizationData (h : IsAccessibleWFS.{w} L R) : FactorizationData L R :=
   h.functorialFactorizationData.factorizationData
 
@@ -139,7 +135,7 @@ lemma isomorphismsTopFactorizationData_p_app (f : Arrow C) :
 
 /-- Isomorphisms and arbitrary morphisms form a weak factorization system. If `f` lifts against
 every morphism, its diagonal in the square with both vertical maps `f` is a two-sided inverse. -/
-lemma isWeakFactorizationSystem_isomorphisms_top :
+instance isWeakFactorizationSystem_isomorphisms_top :
     IsWeakFactorizationSystem (isomorphisms C) ⊤ where
   rlp := by
     ext A B p
@@ -162,7 +158,7 @@ lemma isWeakFactorizationSystem_isomorphisms_top :
   hasFactorization := ⟨fun f => ⟨isomorphismsTopFactorizationData.factorizationData f⟩⟩
 
 /-- The source-projection middle functor of the identity-left factorization is accessible. -/
-lemma isomorphismsTopFactorizationData_Z_isAccessible [IsLocallyPresentable.{w} C] :
+lemma isomorphismsTopFactorizationData_Z_isAccessible [IsAccessibleCategory.{w} C] :
     (isomorphismsTopFactorizationData (C := C)).Z.IsAccessible.{w} := by
   -- This is the actual `Z` field, definitionally `Arrow.leftFunc`, not either factor endofunctor.
   change (Arrow.leftFunc : Arrow C ⥤ C).IsAccessible.{w}

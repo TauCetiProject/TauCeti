@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
+public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Limits.Fubini
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
-# Colimits and uniform presentability for accessible categories
+# Colimits of accessible functors
 
-For a regular cardinal `κ`, a pointwise colimit of `κ`-accessible functors is `κ`-accessible when
-the required colimits exist. A small family of objects in a locally presentable category admits one
-regular cardinal at which the category is accessible and every object in the family is presentable.
+For a regular cardinal `κ`, a pointwise colimit of `κ`-accessible functors is `κ`-accessible
+when the required `κ`-filtered colimits and the colimit over the indexing category exist. The same
+conclusion holds for the point of any colimit cocone of such functors.
 -/
 
 public section
 
-universe w v u
+universe w
 
 namespace CategoryTheory
 
 open Limits Opposite
 
-namespace SmallObject
 
 section AccessibleColimits
 
@@ -110,10 +109,11 @@ lemma Functor.colimitPostIso_hom {J : Type w} [Category.{w} J]
 
 /-- A pointwise colimit of `κ`-accessible functors is `κ`-accessible. -/
 lemma Functor.isCardinalAccessible_colimit (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [HasColimitsOfShape K E] [HasColimitsOfSize.{w, w} E]
+    [HasColimitsOfShape K E] [HasCardinalFilteredColimits E κ]
     [∀ k, (F.obj k).IsCardinalAccessible κ] :
     (colimit F).IsCardinalAccessible κ := by
   refine ⟨fun J _ _ ↦ ⟨fun {G} ↦ ?_⟩⟩
+  have := HasCardinalFilteredColimits.hasColimitsOfShape E κ J
   have (k : K) := Functor.preservesColimitsOfShape_of_isCardinalAccessible (F.obj k) κ J
   apply PreservesColimit.mk'
   intro hG
@@ -124,42 +124,13 @@ lemma Functor.isCardinalAccessible_colimit (κ : Cardinal.{w}) [Fact κ.IsRegula
 
 /-- Any colimit cocone of `κ`-accessible functors has a `κ`-accessible point. -/
 lemma Functor.isCardinalAccessible_of_isColimit {c : Cocone F} (hc : IsColimit c)
-    (κ : Cardinal.{w}) [Fact κ.IsRegular] [HasColimitsOfShape K E] [HasColimitsOfSize.{w, w} E]
+    (κ : Cardinal.{w}) [Fact κ.IsRegular] [HasColimitsOfShape K E]
+    [HasCardinalFilteredColimits E κ]
     [∀ k, (F.obj k).IsCardinalAccessible κ] : c.pt.IsCardinalAccessible κ := by
   have : (colimit F).IsCardinalAccessible κ := Functor.isCardinalAccessible_colimit F κ
   exact Functor.isCardinalAccessible_of_natIso (F := colimit F) (G := c.pt)
     (hc.coconePointUniqueUpToIso (colimit.isColimit F)).symm κ
 
 end AccessibleColimits
-
-end SmallObject
-
-section UniformPresentability
-
-/-- In a locally presentable category, there is one regular cardinal at which the category is
-accessible and every object in a given small family is presentable. -/
-lemma exists_isCardinalAccessibleCategory_and_isCardinalPresentable
-    {C : Type u} [Category.{v} C] [IsLocallyPresentable.{w} C]
-    {ι : Type*} [Small.{w} ι] (X : ι → C) :
-    ∃ (κ : Cardinal.{w}) (_ : Fact κ.IsRegular),
-      IsCardinalAccessibleCategory C κ ∧ ∀ i, IsCardinalPresentable (X i) κ := by
-  obtain ⟨κ₀, hκ₀, hC⟩ := IsLocallyPresentable.exists_cardinal.{w} C
-  choose κ hκ hX using fun i ↦ Functor.IsAccessible.exists_cardinal (coyoneda.obj (op (X i)))
-  obtain ⟨κ₁, hκ₁, hκκ₁⟩ := HasCardinalLT.exists_regular_cardinal_forall.{w}
-    (fun i ↦ (κ i).ord.ToType)
-  let _ : Fact κ₁.IsRegular := ⟨hκ₁⟩
-  obtain ⟨κ₂, hκ₂, hκ₀κ₂, hκ₁κ₂⟩ :=
-    Cardinal.SharplyLT.exists_of_pair κ₀ κ₁
-  let _ : Fact κ₂.IsRegular := hκ₂
-  refine ⟨κ₂, hκ₂, hκ₀κ₂.isCardinalAccessibleCategory C, fun i ↦ ?_⟩
-  let _ : Fact (κ i).IsRegular := hκ i
-  let _ : IsCardinalPresentable (X i) (κ i) := hX i
-  have hlt := hκκ₁ i
-  simp only [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType,
-    Cardinal.card_ord] at hlt
-  let _ : IsCardinalPresentable (X i) κ₁ := isCardinalPresentable_of_le (X i) hlt.le
-  exact isCardinalPresentable_of_le (X i) (hlt.le.trans hκ₁κ₂.le)
-
-end UniformPresentability
 
 end CategoryTheory

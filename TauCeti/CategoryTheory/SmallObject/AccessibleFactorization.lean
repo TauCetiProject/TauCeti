@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.SmallObject.LocallyPresentable
-public import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 public import Mathlib.CategoryTheory.Presentable.Comma
-public import Mathlib.CategoryTheory.Presentable.Type
 public import Mathlib.CategoryTheory.Comma.LocallySmall
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
@@ -60,14 +58,6 @@ lemma isCardinalAccessible_shrinkCoyoneda_obj (X : C) [IsCardinalPresentable X �
   have := Functor.preservesColimitsOfShape_of_isCardinalAccessible
     (shrinkCoyoneda.{w}.obj (op X) ⋙ uliftFunctor.{v, w}) κ J
   exact preservesColimitsOfShape_of_reflects_of_preserves _ uliftFunctor.{v, w}
-
-omit [LocallySmall.{w} C] in
-/-- An arrow is presentable when its source and target are presentable and the base category
-has the relevant filtered colimits. -/
-lemma isCardinalPresentable_arrowMk {X Y : C} (f : X ⟶ Y)
-    [IsCardinalPresentable X κ] [IsCardinalPresentable Y κ] :
-    IsCardinalPresentable (Arrow.mk f) κ :=
-  Comma.isCardinalPresentable_mk (F₁ := 𝟭 C) (F₂ := 𝟭 C) f
 
 end SquareRepresentables
 
@@ -317,7 +307,7 @@ generating morphism are presentable. -/
 lemma isCardinalAccessible_cellCoproduct (X : ι → C) :
     (cellCoproduct f X).IsCardinalAccessible κ := by
   let _ (i : ι) : IsCardinalPresentable (Arrow.mk (f i)) κ :=
-    isCardinalPresentable_arrowMk κ (f i)
+    Comma.isCardinalPresentable_mk (F₁ := 𝟭 C) (F₂ := 𝟭 C) (f i)
   let _ (i : ι) : (squareRepresentable f i).IsCardinalAccessible κ :=
     isCardinalAccessible_shrinkCoyoneda_obj κ _
   have (k : Discrete ι) :
@@ -383,7 +373,7 @@ section IterationAccessibility
 
 variable (I : MorphismProperty C) (κ κ' : Cardinal.{w}) [Fact κ.IsRegular]
   [OrderBot κ.ord.ToType] [I.IsCardinalForSmallObjectArgument κ]
-  [Fact κ'.IsRegular] [LocallySmall.{w} C] [HasColimitsOfSize.{w, w} C]
+  [Fact κ'.IsRegular] [HasColimitsOfSize.{w, w} C]
   [∀ f : I.toSet, IsCardinalPresentable f.val.left κ']
   [∀ f : I.toSet, IsCardinalPresentable f.val.right κ']
 
@@ -395,6 +385,7 @@ noncomputable instance arrow_hasColimitsOfSize :
 /-- Every stage of the small-object iteration is accessible. -/
 lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
     ((iterationFunctor I κ).obj j).IsCardinalAccessible κ' := by
+  let _ : LocallySmall.{w} C := locallySmall I κ
   let _ : I.IsSmall.{w} := isSmall I κ
   let _ := hasIterationOfShape I κ
   have hone : (functor I.homFamily).IsCardinalAccessible κ' :=
@@ -424,6 +415,7 @@ lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
 /-- The full small-object iteration is accessible. -/
 lemma isCardinalAccessible_iteration :
     (iteration I κ).IsCardinalAccessible κ' := by
+  let _ : LocallySmall.{w} C := locallySmall I κ
   let _ : I.IsSmall.{w} := isSmall I κ
   let _ := hasIterationOfShape I κ
   let c := (succStruct I κ).iterationCocone κ.ord.ToType
@@ -510,19 +502,16 @@ lemma exists_isCardinalAccessible_llp_rlpFactorizationData_Z (I : MorphismProper
     [IsLocallyPresentable.{w} C] [I.IsSmall.{w}] :
     ∃ (κ : Cardinal.{w}) (_ : Fact κ.IsRegular),
       (llpRlpFactorizationData I).Z.IsCardinalAccessible κ := by
-  let _ : HasSmallObjectArgument.{w} I := hasSmallObjectArgument_of_isLocallyPresentable I
-  let _ : Fact I.smallObjectκ.IsRegular :=
-    HasSmallObjectArgument.exists_cardinal.choose_spec.choose
-  obtain ⟨κ', hκ', hC, hP⟩ := exists_isCardinalAccessibleCategory_and_isCardinalPresentable
-    (Sum.elim (fun f : I.toSet ↦ f.val.left) (fun f : I.toSet ↦ f.val.right))
+  -- Reuse Mathlib's uniform presentability theorem for the small family of generator endpoints.
+  obtain ⟨κ', hκ', hP⟩ := ObjectProperty.le_isCardinalPresentable.{w}
+    (ObjectProperty.ofObj
+      (Sum.elim (fun f : I.toSet ↦ f.val.left) (fun f : I.toSet ↦ f.val.right)))
   let _ : Fact κ'.IsRegular := hκ'
-  let _ : IsCardinalAccessibleCategory C κ' := hC
-  let _ (f : I.toSet) : IsCardinalPresentable f.val.left κ' := hP (Sum.inl f)
-  let _ (f : I.toSet) : IsCardinalPresentable f.val.right κ' := hP (Sum.inr f)
-  refine ⟨κ', hκ', ?_⟩
-  -- The small-object middle-object functor is the iteration followed by `Arrow.leftFunc`.
-  change (iteration I I.smallObjectκ ⋙ Arrow.leftFunc).IsCardinalAccessible κ'
-  exact isCardinalAccessible_iterationCompLeft I I.smallObjectκ κ'
+  let _ (f : I.toSet) : IsCardinalPresentable f.val.left κ' :=
+    (ObjectProperty.ofObj_le_iff _ _).1 hP (Sum.inl f)
+  let _ (f : I.toSet) : IsCardinalPresentable f.val.right κ' :=
+    (ObjectProperty.ofObj_le_iff _ _).1 hP (Sum.inr f)
+  exact ⟨κ', hκ', llp_rlpFactorizationData_Z_isCardinalAccessible I κ'⟩
 
 /-- For a small family `I` of morphisms in a locally presentable category, the middle-object
 functor of its small-object factorization is accessible. -/
