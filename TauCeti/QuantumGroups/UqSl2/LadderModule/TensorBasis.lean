@@ -42,6 +42,6 @@ theorem tensorBasis_repr_tmul (x : LadderModule q m ε) (y : LadderModule q n δ
     (p : Fin (m + 1) × Fin (n + 1)) :
     (tensorBasis m ε n δ).repr (tmul ℂ (UqSl2 q) x y) p =
       (basis q m ε).repr x p.1 * (basis q n δ).repr y p.2 := by
-  rw [tensorBasis, BialgebraModule.tensorBasis_repr_tmul, smul_eq_mul, mul_comm]
+  rw [tensorBasis, BialgebraModule.tensorBasis_repr_tmul]
 
 end TauCeti.UqSl2.LadderModule

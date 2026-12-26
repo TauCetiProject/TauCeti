@@ -137,24 +137,26 @@ noncomputable def tmul (m : M) (n : N) : Tensor R H M N :=
     (tensorEquiv R H M N).symm (m ⊗ₜ[R] n) = tmul R H m n := by rfl
 
 /-- The pure-tensor basis of two modules, transported to the carrier with the coproduct action. -/
-noncomputable def tensorBasis {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N) :
-    Basis (ι × κ) R (Tensor R H M N) :=
+noncomputable def tensorBasis {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N) :
+    Module.Basis (ι × κ) R (Tensor R H M N) :=
   (b.tensorProduct c).map (tensorEquiv R H M N).symm
 
 /-- The coproduct tensor basis consists of pure tensors of the two original basis vectors. -/
 @[simp]
-theorem tensorBasis_apply {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N) (p : ι × κ) :
+theorem tensorBasis_apply {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N)
+    (p : ι × κ) :
     tensorBasis R H b c p = tmul R H (b p.1) (c p.2) := by
   rcases p with ⟨i, j⟩
-  simp [tensorBasis, Basis.tensorProduct_apply]
+  simp [tensorBasis, Module.Basis.tensorProduct_apply]
 
 /-- The coordinates of a pure tensor are the products of its two factor coordinates. -/
 @[simp]
-theorem tensorBasis_repr_tmul {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N)
+theorem tensorBasis_repr_tmul {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N)
     (x : M) (y : N) (p : ι × κ) :
     (tensorBasis R H b c).repr (tmul R H x y) p = b.repr x p.1 * c.repr y p.2 := by
-  rw [tensorBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
-    tensorEquiv_tmul, Basis.tensorProduct_repr_tmul_apply]
+  rw [tensorBasis, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    tensorEquiv_tmul, Module.Basis.tensorProduct_repr_tmul_apply]
+  simp only [smul_eq_mul, mul_comm]
 
 /-- Pure tensors are additive in the first factor. -/
 @[simp] theorem add_tmul (m m' : M) (n : N) :
