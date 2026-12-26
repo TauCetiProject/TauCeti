@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Over.Opens
+import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -55,16 +56,17 @@ theorem existsUnique_map_eq_of_sup_eq_top {J : GrothendieckTopology Scheme.{u}}
     (h : ∀ ⦃Y : Over S⦄ (g₁ : Y ⟶ overOpens T W₁) (g₂ : Y ⟶ overOpens T W₂),
       g₁ ≫ overOpensι T W₁ = g₂ ≫ overOpensι T W₂ → P.map g₁.op s₁ = P.map g₂.op s₂) :
     ∃! t : P.obj (op T), P.map (overOpensι T W₁).op t = s₁ ∧ P.map (overOpensι T W₂).op t = s₂ := by
-  have hcov : Sieve.ofTwoArrows (overOpensι T W₁) (overOpensι T W₂) ∈ J.over S T := by
-    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+  let g : ∀ k, pairFunction (overOpens T W₁) (overOpens T W₂) k ⟶ T :=
+    fun k ↦ WalkingPair.casesOn k (overOpensι T W₁) (overOpensι T W₂)
+  have hg : Sieve.ofArrows (fun k ↦ (pairFunction (overOpens T W₁) (overOpens T W₂) k).left)
+      (fun k ↦ (g k).left) ∈ J T.left := by
     refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr fun k ↦ ?_)
       (hJ _ (ofTwoArrows_mem_zariskiTopology hW))
     cases k
     · exact Sieve.ofArrows_mk _ _ WalkingPair.left
     · exact Sieve.ofArrows_mk _ _ WalkingPair.right
-  have hsheaf := (Presieve.isSheafFor_arrows_iff _ _).1 ((Presieve.isSheafFor_iff_generate
-    (Presieve.ofArrows (pairFunction (overOpens T W₁) (overOpens T W₂))
-      fun k ↦ WalkingPair.casesOn k (overOpensι T W₁) (overOpensι T W₂))).2 (hP _ hcov))
+  have hsheaf := (Presieve.isSheafFor_arrows_iff _ _).1
+    (hP.isSheafFor_ofArrows_over g hg)
   obtain ⟨t, ht, huniq⟩ := hsheaf (fun k ↦ WalkingPair.casesOn k s₁ s₂) (by
     rintro (_ | _) (_ | _) Y g₁ g₂ hg
     · exact congrArg (fun g ↦ P.map (Quiver.Hom.op g) s₁) ((cancel_mono (overOpensι T W₁)).1 hg)

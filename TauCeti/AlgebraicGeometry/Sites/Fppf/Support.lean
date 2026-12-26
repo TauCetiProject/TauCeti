@@ -135,6 +135,12 @@ def δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     fppfCohomology F (overOpens T Z.compl) n₀ →+ fppfCohomologyWithSupport F T Z n₁ :=
   RelativeExt.δ _ F (overOpensι T Z.compl) h
 
+/-- The connecting map of supports is the connecting map in relative cohomology. -/
+lemma δ_apply {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
+    (x : fppfCohomology F (overOpens T Z.compl) n₀) :
+    δ F T Z h x = RelativeExt.δ _ F (overOpensι T Z.compl) h x :=
+  (rfl)
+
 /-- The long exact sequence of supports is exact at `Hⁿ_fppf(T, F)`. -/
 theorem exact_toFppfCohomology_restrict (n : ℕ) :
     Function.Exact (toFppfCohomology F T Z n)
@@ -214,6 +220,14 @@ def restrict (n : ℕ) : fppfCohomologyWithSupport F T Z n →+ fppfCohomologyWi
 
 variable {F}
 
+/-- Restriction of supported cohomology is the map induced on relative cohomology by the
+commutative square of complements. -/
+lemma restrict_apply {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
+    restrict F f h n x =
+      RelativeExt.map _ F (overOpensι T Z.compl) (overOpensι T' Z'.compl) (overComplMap f h) f
+        (overComplMap_comp_overOpensι f h).symm n x :=
+  (rfl)
+
 /-- Under `H⁰_Z(T, F) = ker(F(T) ⟶ F(T ∖ Z))`, restriction of classes is restriction of sections
 along `f`. -/
 @[simp]
@@ -270,23 +284,13 @@ instance subsingleton_bot (n : ℕ) : Subsingleton (fppfCohomologyWithSupport F 
   exact RelativeExt.subsingleton_of_epi _ F _ n
 
 variable (F T) in
-/-- The free sheaf on the complement of the whole support vanishes, since the empty family covers
-the empty scheme. -/
-private lemma isZero_uliftFreeYonedaSheaf_compl_top :
-    IsZero ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).obj
-      (overOpens T (⊤ : Closeds T.left).compl)) := by
-  have : IsEmpty (overOpens T (⊤ : Closeds T.left).compl).left :=
-    ⟨fun x ↦ Closeds.mem_compl.1 x.property (Set.mem_univ _)⟩
-  refine isZero_uliftFreeYonedaSheaf_of_bot_mem _ ?_
-  rw [GrothendieckTopology.mem_over_iff, map_bot]
-  exact bot_mem_grothendieckTopology _
-
-variable (F T) in
 /-- With support all of `T`, cohomology with supports is fppf cohomology, through forgetting the
 supports. -/
-def topAddEquiv (n : ℕ) : fppfCohomologyWithSupport F T ⊤ n ≃+ fppfCohomology F T n :=
-  RelativeExt.toExtAddEquiv _ F (overOpensι T (⊤ : Closeds T.left).compl)
-    (isZero_uliftFreeYonedaSheaf_compl_top T) n
+def topAddEquiv (n : ℕ) : fppfCohomologyWithSupport F T ⊤ n ≃+ fppfCohomology F T n := by
+  have : IsEmpty (overOpens T (⊤ : Closeds T.left).compl).left :=
+    ⟨fun x ↦ Closeds.mem_compl.1 x.property (Set.mem_univ _)⟩
+  exact RelativeExt.toExtAddEquiv _ F (overOpensι T (⊤ : Closeds T.left).compl)
+    (isZero_uliftFreeYonedaSheaf_of_isEmpty _) n
 
 @[simp]
 lemma topAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T ⊤ n) :
@@ -298,28 +302,6 @@ lemma topAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T ⊤ n) :
 section Excision
 
 variable (V : T.left.Opens)
-
-/-- A morphism to an open `V ⊆ T` whose composite with `V ⟶ T` factors through `T ∖ Z` factors
-through `V ∖ Z`. -/
-private lemma exists_comp_overOpensι_eq {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl)
-    (g₂ : Y ⟶ overOpens T V) (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ overOpensι T V) :
-    ∃ c : Y ⟶ overOpens (overOpens T V) (Z.preimage V.ι.continuous).compl,
-      c ≫ overOpensι _ _ = g₂ := by
-  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ V.ι := by
-    simpa using congrArg CommaMorphism.left hg
-  have hr : Set.range g₂.left ⊆ Set.range (Scheme.Opens.ι (Z.preimage V.ι.continuous).compl) := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨y, rfl⟩ hy
-    have e : V.ι (g₂.left y) ∉ Z := by
-      rw [← Scheme.Hom.comp_apply, ← hg', Scheme.Hom.comp_apply]
-      exact Closeds.mem_compl.1 (g₁.left y).property
-    exact e (by simpa using hy)
-  refine ⟨Over.homMk (IsOpenImmersion.lift _ g₂.left hr) ?_, ?_⟩
-  · dsimp only [overOpens, Over.mk_hom]
-    rw [IsOpenImmersion.lift_fac_assoc]
-    exact Over.w g₂
-  · ext1
-    simp
 
 /-- For an open `V ⊆ T` containing `Z`, the square formed by `V ∖ Z ⟶ V`, `T ∖ Z ⟶ T` and the
 inclusions of `V` induces an isomorphism of relative cokernels, the excision isomorphism of free
@@ -385,35 +367,6 @@ end Excision
 section Triple
 
 variable {Z' : Closeds T.left} (hZ : (Z' : Set T.left) ⊆ Z)
-
-include hZ in
-/-- For closed `Z' ⊆ Z ⊆ T`, the complement of the trace of `Z` on `T ∖ Z'` is `T ∖ Z`: the
-restriction `(T ∖ Z') ∖ Z ⟶ T ∖ Z` of the inclusion of `T ∖ Z'` is an isomorphism. -/
-private lemma isIso_overComplMap_overOpensι :
-    IsIso (overComplMap (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl)) := by
-  let e := overComplMap (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl)
-  have he : e.left ≫ Scheme.Opens.ι Z.compl =
-      Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
-        Scheme.Opens.ι Z'.compl := by
-    have := congrArg CommaMorphism.left
-      (overComplMap_comp_overOpensι (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl))
-    simpa only [Over.comp_left, overOpensι, Over.homMk_left] using this
-  have hrange : Set.range (Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
-      Scheme.Opens.ι Z'.compl) = Set.range (Scheme.Opens.ι Z.compl) := by
-    refine Set.Subset.antisymm ?_ ?_
-    · rintro _ ⟨y, rfl⟩
-      exact ⟨e.left y, by rw [← Scheme.Hom.comp_apply, he]⟩
-    rw [Scheme.Opens.range_ι]
-    intro x hx
-    have hx' : x ∉ Z := Closeds.mem_compl.1 hx
-    exact ⟨⟨⟨x, Closeds.mem_compl.2 fun h ↦ hx' (hZ h)⟩, Closeds.mem_compl.2 hx'⟩, rfl⟩
-  have : IsIso e.left := by
-    rw [(cancel_mono (Scheme.Opens.ι Z.compl)).1 (he.trans
-      (IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange).symm)]
-    infer_instance
-  have : IsIso ((Over.forget S).map e) := by
-    rwa [Over.forget_map]
-  exact isIso_of_reflects_iso e (Over.forget S)
 
 variable (F) in
 /-- The connecting map `Hⁿ_{Z ∩ (T ∖ Z')}(T ∖ Z', F) ⟶ Hⁿ⁺¹_{Z'}(T, F)` of the long exact sequence

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.Topology.Sets.Closeds
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.Topology.Sets.Closeds
 
 /-!
@@ -119,5 +120,53 @@ lemma preimage_id_subset {T : Over S} {Z' Z : Closeds T.left} (hZ : (Z' : Set T.
     Over.Hom.left (𝟙 T) ⁻¹' Z' ⊆ Z := by
   intro x hx
   exact hZ (by simpa using hx)
+
+/-- A morphism to an open `V ⊆ T` whose composite with `V ⟶ T` factors through `T ∖ Z` factors
+through `V ∖ Z`. -/
+lemma exists_comp_overOpensι_eq {T : Over S} {Z : Closeds T.left} (V : T.left.Opens)
+    {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl)
+    (g₂ : Y ⟶ overOpens T V) (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ overOpensι T V) :
+    ∃ c : Y ⟶ overOpens (overOpens T V) (Z.preimage V.ι.continuous).compl,
+      c ≫ overOpensι _ _ = g₂ := by
+  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ V.ι := by
+    simpa using congrArg CommaMorphism.left hg
+  have hr : Set.range g₂.left ⊆ Set.range (Scheme.Opens.ι (Z.preimage V.ι.continuous).compl) := by
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨y, rfl⟩ hy
+    have e : V.ι (g₂.left y) ∉ Z := by
+      rw [← Scheme.Hom.comp_apply, ← hg', Scheme.Hom.comp_apply]
+      exact Closeds.mem_compl.1 (g₁.left y).property
+    exact e (by simpa using hy)
+  exact ⟨(TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion (overOpensι _ _)).symm
+    ⟨g₂, hr⟩, TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion_symm_comp _ _⟩
+
+/-- For closed `Z' ⊆ Z ⊆ T`, the complement of the trace of `Z` on `T ∖ Z'` is `T ∖ Z`: the
+restriction `(T ∖ Z') ∖ Z ⟶ T ∖ Z` of the inclusion of `T ∖ Z'` is an isomorphism. -/
+lemma isIso_overComplMap_overOpensι {T : Over S} {Z' Z : Closeds T.left}
+    (hZ : (Z' : Set T.left) ⊆ Z) :
+    IsIso (overComplMap (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl)) := by
+  let e := overComplMap (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl)
+  have he : e.left ≫ Scheme.Opens.ι Z.compl =
+      Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
+        Scheme.Opens.ι Z'.compl := by
+    have := congrArg CommaMorphism.left
+      (overComplMap_comp_overOpensι (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl))
+    simpa only [Over.comp_left, overOpensι, Over.homMk_left] using this
+  have hrange : Set.range (Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
+      Scheme.Opens.ι Z'.compl) = Set.range (Scheme.Opens.ι Z.compl) := by
+    refine Set.Subset.antisymm ?_ ?_
+    · rintro _ ⟨y, rfl⟩
+      exact ⟨e.left y, by rw [← Scheme.Hom.comp_apply, he]⟩
+    rw [Scheme.Opens.range_ι]
+    intro x hx
+    have hx' : x ∉ Z := Closeds.mem_compl.1 hx
+    exact ⟨⟨⟨x, Closeds.mem_compl.2 fun h ↦ hx' (hZ h)⟩, Closeds.mem_compl.2 hx'⟩, rfl⟩
+  have : IsIso e.left := by
+    rw [(cancel_mono (Scheme.Opens.ι Z.compl)).1 (he.trans
+      (IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange).symm)]
+    infer_instance
+  have : IsIso ((Over.forget S).map e) := by
+    rwa [Over.forget_map]
+  exact isIso_of_reflects_iso e (Over.forget S)
 
 end AlgebraicGeometry.Scheme
