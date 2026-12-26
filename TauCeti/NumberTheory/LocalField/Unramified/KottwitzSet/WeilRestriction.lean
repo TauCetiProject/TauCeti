@@ -92,6 +92,19 @@ theorem kottwitzSetWeilRestrictionEquiv_mk
         ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm (inertiaDegree E E') b)) := by
   rw [kottwitzSetWeilRestrictionEquiv, Algebra.WeilRestriction.twistedConjClassesEquiv_mk]
 
+variable {H} in
+/-- The inverse of the bijection sends the class of `a` to the class of any `b` such that the
+evaluation of `b` is `a` and the evaluations of `σ b, …, σ ^ (d - 1) b` are trivial. -/
+theorem kottwitzSetWeilRestrictionEquiv_symm_mk {a : WithConv (H →ₐ[E'] Breve E')}
+    {b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E)}
+    (hb : Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E') b = a)
+    (hb' : ∀ i, 0 < i → i < inertiaDegree E E' →
+      Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+        ((⇑(mapValue (frobenius E : Breve E →ₐ[E] Breve E)))^[i] b) = 1) :
+    (kottwitzSetWeilRestrictionEquiv H hψ).symm (.mk _ a) = .mk _ b := by
+  rw [kottwitzSetWeilRestrictionEquiv,
+    Algebra.WeilRestriction.twistedConjClassesEquiv_symm_mk _ _ _ _ _ hb hb']
+
 /-- **Naturality in the group.** For a morphism `κ : H →ₐc[E'] H'` of coordinate rings, that is, a
 homomorphism of affine groups over `E'`, the bijections commute with the maps on Kottwitz's sets
 induced by `κ` and by its Weil restriction. -/
@@ -136,5 +149,27 @@ theorem coe_fixedSubgroupWeilRestrictionEquiv_apply
       Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E') x := by
   rw [fixedSubgroupWeilRestrictionEquiv,
     Algebra.WeilRestriction.coe_fixedSubgroupConjCompEquiv_apply]
+
+/-- The evaluations of the iterates under `σ` of the element of `J_b(E)` that corresponds to `y`:
+the `i`-th one is the conjugate of `y` by the inverse of the evaluation of
+`b * σ b * ⋯ * σ ^ (i - 1) b`. -/
+theorem evalPoints_iterate_fixedSubgroupWeilRestrictionEquiv_symm_apply
+    (b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E))
+    (y : fixedSubgroup ((MulAut.conj (Algebra.WeilRestriction.evalPoints H
+      (ψ : Breve E →ₐ[E] Breve E')
+      ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm (inertiaDegree E E') b)) :
+        WithConv (H →ₐ[E'] Breve E') →* _).comp
+      (mapValue (frobenius E' : Breve E' →ₐ[E'] Breve E')))) (i : ℕ) :
+    Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+        ((⇑(mapValue (frobenius E : Breve E →ₐ[E] Breve E)))^[i]
+          ((fixedSubgroupWeilRestrictionEquiv hψ b).symm y :
+            WithConv (WeilRestriction E E' H →ₐ[E] Breve E))) =
+      (Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+          ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm i b))⁻¹ *
+        (y : WithConv (H →ₐ[E'] Breve E')) *
+        Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+          ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm i b) := by
+  rw [fixedSubgroupWeilRestrictionEquiv,
+    Algebra.WeilRestriction.evalPoints_iterate_fixedSubgroupConjCompEquiv_symm_apply]
 
 end TauCeti.MaxUnramifiedCompletion

@@ -26,10 +26,10 @@ and `S`, and `σ` and `φ` are their Frobenius automorphisms.
 
 A point of `Res G₀` over `A` is a point of `G₀` over `S ⊗[R] A`, and the `S`-algebra homomorphism
 `S ⊗[R] A → A'`, `s ⊗ a ↦ s * ψ a`, sends it to a point of `G₀` over `A'`. This defines a
-homomorphism `e : (Res G₀)(A) → G₀(A')`. The maps `s ⊗ a ↦ s * ψ (σ ^ i a)` for `0 ≤ i < d` identify
-`S ⊗[R] A` with a power of `A'`. So the group `(Res G₀)(A)` with `σ` is coinduced from the group
-`G₀(A')` with `φ`, and Shapiro's lemma for twisted conjugacy
-(`TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro`) applies:
+homomorphism `e : (Res G₀)(A) → G₀(A')`, which is `TauCeti.Algebra.WeilRestriction.evalPoints H ψ`.
+The maps `s ⊗ a ↦ s * ψ (σ ^ i a)` for `0 ≤ i < d` identify `S ⊗[R] A` with a power of `A'`. So the
+group `(Res G₀)(A)` with `σ` is coinduced from the group `G₀(A')` with `φ`, and Shapiro's lemma for
+twisted conjugacy (`TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro`) applies:
 
 * the norm `b ↦ e (b * σ b * ⋯ * σ ^ (d - 1) b)` induces a bijection from the `σ`-conjugacy classes
   of `(Res G₀)(A)` to the `φ`-conjugacy classes of `G₀(A')`;
@@ -37,7 +37,6 @@ homomorphism `e : (Res G₀)(A) → G₀(A')`. The maps `s ⊗ a ↦ s * ψ (σ 
 
 ## Main definitions
 
-* `TauCeti.Algebra.WeilRestriction.evalPoints H ψ`: the homomorphism `e`.
 * `TauCeti.Algebra.WeilRestriction.twistedConjClassesEquiv`: the bijection on twisted conjugacy
   classes.
 * `TauCeti.Algebra.WeilRestriction.fixedSubgroupConjCompEquiv`: the isomorphism of twisted
@@ -59,7 +58,7 @@ homomorphism `e : (Res G₀)(A) → G₀(A')`. The maps `s ⊗ a ↦ s * ψ (σ 
 public section
 
 open WithConv
-open AlgHom (mapValue mapValue_mapValue)
+open AlgHom (mapValue)
 open scoped TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
@@ -67,67 +66,6 @@ namespace TauCeti.Algebra.WeilRestriction
 variable {R S H A A' : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S] [CommRing H] [CommRing A] [Algebra R A] [CommRing A'] [Algebra R A']
   [Algebra S A'] [IsScalarTower R S A']
-
-section Bialgebra
-
-variable [Bialgebra S H]
-
-variable (H) in
-/-- **Evaluation of the points of a Weil restriction.** Let `ψ : A → A'` be a homomorphism over `R`
-from an `R`-algebra to an `S`-algebra. A point of `Res G₀` over `A` is a point of `G₀` over
-`S ⊗[R] A`, and `evalPoints H ψ` sends it to its image under `S ⊗[R] A → A'`, `s ⊗ a ↦ s * ψ a`. -/
-noncomputable def evalPoints (ψ : A →ₐ[R] A') :
-    WithConv (WeilRestriction R S H →ₐ[R] A) →* WithConv (H →ₐ[S] A') :=
-  (mapValue (_root_.Algebra.TensorProduct.productLeftAlgHom (_root_.Algebra.ofId S A') ψ)).comp
-    (pointsMulEquiv R S H A : _ →* _)
-
-/-- The evaluation is the map on points along `s ⊗ a ↦ s * ψ a`, after the universal bijection of
-the Weil restriction. -/
-theorem evalPoints_apply (ψ : A →ₐ[R] A') (f : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    evalPoints H ψ f = mapValue
-      (_root_.Algebra.TensorProduct.productLeftAlgHom (_root_.Algebra.ofId S A') ψ)
-      (pointsMulEquiv R S H A f) :=
-  (rfl)
-
-/-- The evaluation is natural in the source of `ψ`. -/
-theorem evalPoints_mapValue {B : Type*} [CommRing B] [Algebra R B] (ψ : B →ₐ[R] A')
-    (φ : A →ₐ[R] B) (f : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    evalPoints H ψ (mapValue φ f) = evalPoints H (ψ.comp φ) f := by
-  have h' : (_root_.Algebra.TensorProduct.productLeftAlgHom (_root_.Algebra.ofId S A') ψ).comp
-      (_root_.Algebra.TensorProduct.lTensor (S := S) S φ) =
-      _root_.Algebra.TensorProduct.productLeftAlgHom (_root_.Algebra.ofId S A') (ψ.comp φ) := by
-    ext; simp
-  rw [evalPoints_apply, evalPoints_apply, ← h', ← mapValue_mapValue]
-  refine congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_))
-  rw [pointsMulEquiv_mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
-
-/-- The evaluation is natural in the target of `ψ`. -/
-theorem mapValue_evalPoints {B' : Type*} [CommRing B'] [Algebra R B'] [Algebra S B']
-    [IsScalarTower R S B'] (φ : A' →ₐ[S] B') (ψ : A →ₐ[R] A')
-    (f : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    mapValue φ (evalPoints H ψ f) = evalPoints H ((φ.restrictScalars R).comp ψ) f := by
-  rw [evalPoints_apply, evalPoints_apply, AlgHom.mapValue_mapValue]
-  congr 2
-  ext; simp
-
-/-- The evaluation is natural in the group `G₀`. -/
-theorem evalPoints_mapDomain_mapBialgHom {H' : Type*} [CommRing H'] [Bialgebra S H']
-    (φ : H →ₐc[S] H') (ψ : A →ₐ[R] A') (f : WithConv (WeilRestriction R S H' →ₐ[R] A)) :
-    evalPoints H ψ (BialgHom.mapDomain (mapBialgHom R S φ) f) =
-      BialgHom.mapDomain φ (evalPoints H' ψ f) := by
-  rw [evalPoints_apply, evalPoints_apply, pointsMulEquiv_mapDomain_mapBialgHom,
-    BialgHom.mapDomain_mapValue_apply]
-
-/-- If `ψ` carries `σ ^ n` to an endomorphism `φ` over `S`, the evaluation intertwines the `n`-th
-iterate of the action of `σ` on points with the action of `φ`. -/
-theorem evalPoints_iterate_mapValue {ψ : A →ₐ[R] A'} {σ : A →ₐ[R] A} {φ : A' →ₐ[S] A'} {n : ℕ}
-    (hφ : ∀ a, φ (ψ a) = ψ ((⇑σ)^[n] a)) (f : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    evalPoints H ψ ((⇑(mapValue σ))^[n] f) = mapValue φ (evalPoints H ψ f) := by
-  rw [AlgHom.iterate_mapValue, evalPoints_mapValue, mapValue_evalPoints]
-  refine congrArg (evalPoints H · f) (AlgHom.ext fun a ↦ ?_)
-  simpa using (hφ a).symm
-
-end Bialgebra
 
 section Torsor
 
@@ -189,6 +127,16 @@ theorem twistedConjClassesEquiv_mk (b : WithConv (WeilRestriction R S H →ₐ[R
   rw [twistedConjClassesEquiv, MonoidHom.TwistedConjClasses.normEquiv_apply,
     MonoidHom.TwistedConjClasses.norm_mk]
 
+variable {H} in
+/-- The inverse of the bijection sends the class of `a` to the class of any `b` such that the
+evaluation of `b` is `a` and the evaluations of `σ b, …, σ ^ (d - 1) b` are trivial. -/
+theorem twistedConjClassesEquiv_symm_mk {a : WithConv (H →ₐ[S] A')}
+    {b : WithConv (WeilRestriction R S H →ₐ[R] A)} (hb : evalPoints H (ψ : A →ₐ[R] A') b = a)
+    (hb' : ∀ i, 0 < i → i < d →
+      evalPoints H (ψ : A →ₐ[R] A') ((⇑(mapValue (σ : A →ₐ[R] A)))^[i] b) = 1) :
+    (twistedConjClassesEquiv H hγ hd ψ hσ hφ).symm (.mk _ a) = .mk _ b := by
+  rw [twistedConjClassesEquiv, MonoidHom.TwistedConjClasses.normEquiv_symm_mk _ _ _ hb hb']
+
 variable {H}
 
 /-- **Twisted centralizers in a Weil restriction.** For a cyclic torsor `S / R` of degree `d` and a
@@ -214,6 +162,23 @@ theorem coe_fixedSubgroupConjCompEquiv_apply (b : WithConv (WeilRestriction R S 
     (fixedSubgroupConjCompEquiv hγ hd ψ hσ hφ b g : WithConv (H →ₐ[S] A')) =
       evalPoints H (ψ : A →ₐ[R] A') g := by
   rw [fixedSubgroupConjCompEquiv, MonoidHom.coe_fixedSubgroupConjCompEquiv_apply]
+
+/-- The evaluations of the iterates under `σ` of the point that corresponds to `h`: the `i`-th one
+is the conjugate of `h` by the inverse of the evaluation of `b * σ b * ⋯ * σ ^ (i - 1) b`. By
+`bijective_evalPoints_iterate_mapValue`, these evaluations for `i < d` determine the point. -/
+theorem evalPoints_iterate_fixedSubgroupConjCompEquiv_symm_apply
+    (b : WithConv (WeilRestriction R S H →ₐ[R] A))
+    (h : fixedSubgroup ((MulAut.conj (evalPoints H (ψ : A →ₐ[R] A')
+      ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b)) :
+        WithConv (H →ₐ[S] A') →* _).comp (mapValue φ))) (i : ℕ) :
+    evalPoints H (ψ : A →ₐ[R] A') ((⇑(mapValue (σ : A →ₐ[R] A)))^[i]
+        ((fixedSubgroupConjCompEquiv hγ hd ψ hσ hφ b).symm h :
+          WithConv (WeilRestriction R S H →ₐ[R] A))) =
+      (evalPoints H (ψ : A →ₐ[R] A') ((mapValue (σ : A →ₐ[R] A)).twistedNorm i b))⁻¹ *
+        (h : WithConv (H →ₐ[S] A')) *
+        evalPoints H (ψ : A →ₐ[R] A') ((mapValue (σ : A →ₐ[R] A)).twistedNorm i b) := by
+  rw [fixedSubgroupConjCompEquiv,
+    MonoidHom.apply_iterate_fixedSubgroupConjCompEquiv_symm_apply]
 
 /-- **Naturality in the group.** For a morphism `κ : H →ₐc[S] H'` of coordinate rings, that is, a
 homomorphism of affine groups over `S`, the bijections commute with the maps on classes induced

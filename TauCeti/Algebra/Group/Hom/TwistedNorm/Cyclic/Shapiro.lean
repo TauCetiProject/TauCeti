@@ -45,9 +45,6 @@ the proofs are the case of the family `1, …, 1, τ` of the statements on cycli
 
 ## Main results
 
-* `MonoidHom.existsUnique_apply_eq_and_mul_mul_inv_eq`: in the coinduced case, each element which
-  conjugates the norm of `b` to the norm of `c` is the image of exactly one element which conjugates
-  `b` to `c`.
 * `MonoidHom.TwistedConjClasses.map_norm`: the norm on classes is natural.
 
 ## References
@@ -121,13 +118,27 @@ private theorem partialProd_lastFamily_last {n : ℕ} {τ : Monoid.End Q} :
   rw [Fin.partialProd_last_eq_init_mul, lastFamily, Fin.init_snoc, Fin.partialProd_const, one_pow,
     one_mul, Fin.snoc_last]
 
-/-- The coordinates `e g, e (F g), …, e (F ^ n g)` turn `F` into the cyclic shift. -/
-private theorem cyclicShift_lastFamily {n : ℕ} {τ : Monoid.End Q}
-    (hF : ∀ g, e ((⇑F)^[n + 1] g) = τ (e g)) (g : G) :
-    cyclicShift (lastFamily n τ) (fun i ↦ e ((⇑F)^[i] g)) =
-      fun i : Fin (n + 1) ↦ e ((⇑F)^[i] (F g)) := by
-  funext i
-  rw [cyclicShift_apply, finRotate_apply, ← Function.iterate_succ_apply]
+/-- The coordinates `g ↦ (e g, e (F g), …, e (F ^ (m - 1) g))`, as an isomorphism of groups. -/
+private noncomputable def coordEquiv
+    (he : Function.Bijective fun (g : G) (i : Fin m) ↦ e ((⇑F)^[i] g)) : G ≃* (Fin m → Q) :=
+  .mk' (.ofBijective _ he) fun g h ↦ funext fun i ↦ by
+    simp only [Equiv.ofBijective_apply, iterate_map_mul, map_mul, Pi.mul_apply]
+
+/-- The defining formula of `coordEquiv`. -/
+private theorem coordEquiv_apply
+    (he : Function.Bijective fun (g : G) (i : Fin m) ↦ e ((⇑F)^[i] g)) (g : G) :
+    coordEquiv he g = fun i : Fin m ↦ e ((⇑F)^[i] g) :=
+  (rfl)
+
+/-- The coordinates turn `F` into the cyclic shift. -/
+private theorem coordEquiv_comp {n : ℕ} {τ : Monoid.End Q}
+    (hF : ∀ g, e ((⇑F)^[n + 1] g) = τ (e g))
+    (he : Function.Bijective fun (g : G) (i : Fin (n + 1)) ↦ e ((⇑F)^[i] g)) :
+    (coordEquiv he : G →* _).comp F =
+      (cyclicShift (lastFamily n τ)).comp (coordEquiv he : G →* _) := by
+  refine MonoidHom.ext fun g ↦ funext fun i ↦ ?_
+  simp only [comp_apply, MonoidHom.coe_ofClass, cyclicShift_apply, coordEquiv_apply,
+    finRotate_apply, ← Function.iterate_succ_apply]
   cases i using Fin.lastCases with
   | last =>
     rw [lastFamily_last, Fin.last_add_one, Fin.val_zero, Function.iterate_zero_apply, Fin.val_last,
@@ -136,32 +147,14 @@ private theorem cyclicShift_lastFamily {n : ℕ} {τ : Monoid.End Q}
     rw [lastFamily_castSucc, Fin.coeSucc_eq_succ, Fin.val_succ, Monoid.End.coe_one, id_eq,
       Fin.val_castSucc]
 
-private theorem familyTwistedProd_lastFamily {n : ℕ} (τ : Monoid.End Q) (b : G) :
-    familyTwistedProd (lastFamily n τ) (fun i ↦ e ((⇑F)^[i] b)) =
-      e (F.twistedNorm (n + 1) b) := by
+private theorem familyTwistedProd_coordEquiv {n : ℕ} (τ : Monoid.End Q)
+    (he : Function.Bijective fun (g : G) (i : Fin (n + 1)) ↦ e ((⇑F)^[i] g)) (b : G) :
+    familyTwistedProd (lastFamily n τ) (coordEquiv he b) = e (F.twistedNorm (n + 1) b) := by
   have h (i : Fin (n + 1)) (x : Q) : Fin.partialProd (lastFamily n τ) i.castSucc x = x := by
     rw [partialProd_lastFamily_castSucc, Monoid.End.coe_one, id_eq]
-  simp only [familyTwistedProd_def, h, twistedNorm_eq_list_prod_iterate, map_list_prod,
-    List.map_map, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range, Function.comp_def]
-
-/-- **Transporters in a coinduced group.** Let `e` intertwine `F ^ m` with `τ`, for `m ≠ 0`, and let
-`g ↦ (e g, e (F g), …, e (F ^ (m - 1) g))` be a bijection from `G` to `Q ^ m`. If `h` conjugates the
-norm of `b` to the norm of `c`, for conjugation twisted by `τ`, then there is exactly one `g` with
-`e g = h` which conjugates `b` to `c`, for conjugation twisted by `F`. -/
-theorem existsUnique_apply_eq_and_mul_mul_inv_eq (hm : m ≠ 0)
-    (hF : ∀ g, e ((⇑F)^[m] g) = τ (e g))
-    (he : Function.Bijective fun (g : G) (i : Fin m) ↦ e ((⇑F)^[i] g)) {b c : G} {h : Q}
-    (hh : h * e (F.twistedNorm m b) * (τ h)⁻¹ = e (F.twistedNorm m c)) :
-    ∃! g, e g = h ∧ g * b * (F g)⁻¹ = c := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rw [← familyTwistedProd_lastFamily τ, ← familyTwistedProd_lastFamily τ] at hh
-  -- In the coordinates given by `he` this is the statement on the cyclic shift.
-  refine (he.existsUnique_iff.trans (existsUnique_congr fun g ↦ and_congr ?_ ?_)).mp
-    (existsUnique_mul_mul_cyclicShift_inv_eq partialProd_lastFamily_last hh)
-  · simp
-  · rw [cyclicShift_lastFamily hF, ← he.injective.eq_iff]
-    simp only [funext_iff, Pi.mul_apply, Pi.inv_apply, iterate_map_mul, iterate_map_inv, map_mul,
-      map_inv]
+  simp only [coordEquiv_apply, familyTwistedProd_def, h, twistedNorm_eq_list_prod_iterate,
+    map_list_prod, List.map_map, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range,
+    Function.comp_def]
 
 variable (hm : m ≠ 0) (hF : ∀ g, e ((⇑F)^[m] g) = τ (e g))
   (he : Function.Bijective fun (g : G) (i : Fin m) ↦ e ((⇑F)^[i] g))
@@ -172,19 +165,14 @@ include hm he in
 /-- **Shapiro's lemma for twisted conjugacy classes**: in the coinduced case the norm is a bijection
 from the `F`-twisted conjugacy classes of `G` to the `τ`-twisted conjugacy classes of `Q`. -/
 theorem norm_bijective : Function.Bijective (norm hF) := by
-  refine ⟨fun c c' h ↦ ?_, fun c ↦ ?_⟩
-  · obtain ⟨a, rfl⟩ := mk_surjective F c
-    obtain ⟨b, rfl⟩ := mk_surjective F c'
-    rw [norm_mk, norm_mk, mk_eq_mk_iff] at h
-    obtain ⟨h, hh⟩ := h
-    obtain ⟨g, ⟨-, hg⟩, -⟩ := existsUnique_apply_eq_and_mul_mul_inv_eq hm hF he hh
-    exact mk_eq_mk_iff.mpr ⟨g, hg⟩
-  · obtain ⟨a, rfl⟩ := mk_surjective τ c
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-    obtain ⟨b, hb⟩ := he.surjective (Pi.mulSingle 0 a)
-    refine ⟨mk F b, ?_⟩
-    rw [norm_mk, ← familyTwistedProd_lastFamily τ]
-    exact congrArg (mk τ) ((congrArg _ hb).trans (familyTwistedProd_mulSingle_zero _ a))
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  -- In the coordinates given by `he` the norm is the twisted product for the cyclic shift.
+  convert ((congr (coordEquiv he) (coordEquiv_comp hF he)).trans
+    (cyclicShiftTwistedConjClassesEquiv partialProd_lastFamily_last)).bijective using 1
+  funext c
+  obtain ⟨b, rfl⟩ := mk_surjective F c
+  rw [norm_mk, Equiv.trans_apply, congr_mk, cyclicShiftTwistedConjClassesEquiv_mk,
+    familyTwistedProd_coordEquiv τ]
 
 /-- **Shapiro's lemma for twisted conjugacy classes**, as an equivalence: in the coinduced case, the
 bijection from the `F`-twisted conjugacy classes of `G` to the `τ`-twisted conjugacy classes of `Q`
@@ -218,24 +206,22 @@ fixed subgroup of the inner twist of `τ` by the norm `e (b * F b * ⋯ * F ^ (m
 noncomputable def fixedSubgroupConjCompEquiv (b : G) :
     ↥(fixedSubgroup ((MulAut.conj b : G →* G).comp F)) ≃*
       ↥(fixedSubgroup ((MulAut.conj (e (F.twistedNorm m b)) : Q →* Q).comp τ)) :=
-  MulEquiv.ofBijective
-    ((e.comp (Subgroup.subtype _)).codRestrict _ fun g ↦ by
-      have hg := (mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq F b g).mp g.property
-      rw [mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq, comp_apply, Subgroup.subtype_apply,
-        ← apply_twistedNorm_mul_mul_inv hF, hg])
-    ((Function.bijective_iff_existsUnique _).mpr fun h ↦ by
-      obtain ⟨g, ⟨hgh, hg⟩, huniq⟩ := existsUnique_apply_eq_and_mul_mul_inv_eq hm hF he
-        ((mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq _ _ _).mp h.property)
-      exact ⟨⟨g, (mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq F b g).mpr hg⟩, Subtype.ext hgh,
-        fun g' hg' ↦ Subtype.ext (huniq _ ⟨congrArg Subtype.val hg',
-          (mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq F b g').mp g'.property⟩)⟩)
+  match m, hm, hF, he with
+  | n + 1, _, hF, he =>
+    (fixedSubgroupCongr (coordEquiv he)
+      (comp_conj_comp_of_comp_eq _ (coordEquiv_comp hF he) b)).trans <|
+    (MulEquiv.subgroupCongr (stabilizer_twistedConjAction _ _).symm).trans <|
+    (cyclicShiftStabilizerEquiv partialProd_lastFamily_last (coordEquiv he b)).trans <|
+    .subgroupCongr <| by
+      rw [stabilizer_twistedConjAction, familyTwistedProd_coordEquiv τ]
 
 /-- The isomorphism `MonoidHom.fixedSubgroupConjCompEquiv` is the restriction of `e`. -/
 @[simp]
 theorem coe_fixedSubgroupConjCompEquiv_apply (b : G)
     (g : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
-    (fixedSubgroupConjCompEquiv hm hF he b g : Q) = e g :=
-  (rfl)
+    (fixedSubgroupConjCompEquiv hm hF he b g : Q) = e g := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  simp [fixedSubgroupConjCompEquiv, coordEquiv_apply]
 
 /-- The coordinates of the fixed point that corresponds to `h`: the `i`-th one is the conjugate
 of `h` by the inverse of the image of the twisted norm of length `i`. -/
@@ -271,8 +257,9 @@ of `e`. -/
 @[simp]
 theorem coe_fixedSubgroupConjCompEquivCentralizer_apply (x : G)
     (g : fixedSubgroup ((MulAut.conj x : G →* G).comp F)) :
-    (F.fixedSubgroupConjCompEquivCentralizer e hm hF he x g : Q) = e g :=
-  (rfl)
+    (F.fixedSubgroupConjCompEquivCentralizer e hm hF he x g : Q) = e g := by
+  rw [fixedSubgroupConjCompEquivCentralizer, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_fixedSubgroupConjCompEquiv_apply]
 
 /-- The coordinates of the fixed point that corresponds to `h`: the `i`-th one is the conjugate
 of `h` by the inverse of the image of the twisted norm of length `i`. -/

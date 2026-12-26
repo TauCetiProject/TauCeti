@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 public import TauCeti.RingTheory.Invariant.IterTensorToPi
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 
 /-!
 # The Galois isomorphisms of a finite étale torsor
@@ -98,11 +99,10 @@ theorem bijective_productLeftAlgHom_pow {g : G} (hg : ∀ x, x ∈ Subgroup.zpow
       _root_.Algebra.TensorProduct.productLeftAlgHom (_root_.Algebra.ofId B C)
         ((τ ^ (i : ℕ) : C ≃ₐ[A] C) : C →ₐ[A] C) x := by
   have hpow (n : ℕ) (b : B) : (⇑τ)^[n] (algebraMap B C b) = algebraMap B C (g ^ n • b) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Function.iterate_succ_apply', ih, hτ, pow_succ', mul_smul]
-  let r : Fin (orderOf g) ≃ G := (finEquivZPowers (isOfFinOrder_of_finite g)).trans
-    ((Equiv.subtypeUnivEquiv hg).trans (.inv G))
+    rw [← smul_iterate_apply]
+    exact (Function.Semiconj.iterate_right (fun b ↦ (hτ b).symm) n b).symm
+  have : NeZero (orderOf g) := ⟨(orderOf_pos g).ne'⟩
+  let r : Fin (orderOf g) ≃ G := (cyclicPowEquiv g hg rfl).trans (.inv G)
   -- `b * τ ^ i c` is the value at `τ ^ i` of `g ^ (-i) • b * c`, a coordinate of the Galois
   -- isomorphism of `C ⊗[A] B`.
   convert ((Equiv.piCongrRight fun i : Fin (orderOf g) ↦ (τ ^ (i : ℕ)).toEquiv).bijective.comp
@@ -112,7 +112,7 @@ theorem bijective_productLeftAlgHom_pow {g : G} (hg : ∀ x, x ∈ Subgroup.zpow
   ext x i
   induction x using TensorProduct.inductionOn with
   | tmul b c =>
-    simp [r, finEquivZPowers_apply, hpow, _root_.Algebra.ofId_apply, mul_comm]
+    simp [r, hpow, _root_.Algebra.ofId_apply, mul_comm]
   | add x y hx hy => simp_all
 
 end Algebra

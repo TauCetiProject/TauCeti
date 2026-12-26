@@ -89,6 +89,18 @@ theorem breveTowerEquiv_coe (x : Unramified E) :
 theorem continuous_breveTowerEquiv : Continuous (breveTowerEquiv E E') :=
   Completion.continuous_mapAlgEquiv _ _ _
 
+/-- The inverse of `breveTowerEquiv E E'` extends the inverse of `unramifiedTowerEquiv E E'`. -/
+@[simp]
+theorem breveTowerEquiv_symm_coe (y : Unramified E') :
+    (breveTowerEquiv E E').symm (y : Breve E') =
+      ((unramifiedTowerEquiv E E').symm y : Breve E) := by
+  rw [AlgEquiv.symm_apply_eq, breveTowerEquiv_coe, AlgEquiv.apply_symm_apply]
+
+/-- The inverse of the isomorphism `breveTowerEquiv E E'` is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_breveTowerEquiv_symm : Continuous (breveTowerEquiv E E').symm :=
+  Completion.continuous_mapAlgEquiv_symm _ _ _
+
 variable {E E'}
 
 omit [IsUnramified E E'] in
