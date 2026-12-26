@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.PluckerPath
-public import TauCeti.Analysis.Polynomial.VectorPathNorm
+public import TauCeti.NumberTheory.Height.IsHeight.PolynomialPath
 public import TauCeti.NumberTheory.Height.RationalSubspace.Basic
 
 /-!
@@ -26,10 +25,7 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {d : ℕ} {W : Submodule ℝ
 height, with a single degree bound for every possible subspace. -/
 theorem isPolynomialNorm_rationalSubspaceHeight {Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
     (hQ : ∀ x, IsPolynomialPath d (fun t ↦ Q t x)) (hW : W ∈ rationalSubspaces ι) :
-    IsPolynomialNorm (Fintype.card ι * d) (fun t ↦ rationalSubspaceHeight (Q t) W) := by
-  obtain ⟨_, v, hv, he⟩ := exists_rationalSubspaceHeight_eq hW
-  simp only [he]
-  exact (isPolynomialPath_plucker (v := fun t ↦ Q t ∘ v)
-    (fun i ↦ hQ (v i))).isPolynomialNorm.mono (Nat.mul_le_mul_right _ hv.le_card)
+    IsPolynomialNorm (Fintype.card ι * d) (fun t ↦ rationalSubspaceHeight (Q t) W) :=
+  (isHeight_rationalSubspaceHeight hW).isPolynomialNorm hQ
 
 end TauCeti.Polynomial
