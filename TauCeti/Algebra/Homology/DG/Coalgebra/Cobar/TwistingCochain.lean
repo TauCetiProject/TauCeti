@@ -163,17 +163,11 @@ only if it does so on the desuspended generators. -/
 theorem IsDGAlgebra.map_cobarDifferential_iff (hA : IsDGAlgebra 𝒜 dA)
     (φ : tensorAlgebraPiece (G.shift (-1)) →ₐᵍ[R] 𝒜) :
     (∀ x, dA (φ x) = φ (cobarDifferential G Δ dC x)) ↔
-      ∀ c, dA (φ (ι R c)) = φ (cobarDifferential G Δ dC (ι R c)) := by
-  refine ⟨fun h _ ↦ h _, fun h x ↦ ?_⟩
-  induction x using TensorAlgebra.induction with
-  | ι c => exact h c
-  | algebraMap r =>
-    simp [AlgHomClass.commutes, hA.map_algebraMap, cobarDifferential_algebraMap]
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | mul a b ha hb =>
-    rw [map_mul, hA.toIsNonUnitalDGAlgebra.leibniz_koszulTwist,
-      cobarDifferential_mul_koszulTwist, map_add, map_mul, map_mul, ha, hb,
-      InternalGrading.koszulTwistAlgEquiv_apply, φ.map_koszulTwist]
+      ∀ c, dA (φ (ι R c)) = φ (cobarDifferential G Δ dC (ι R c)) :=
+  ⟨fun h _ ↦ h _, fun h _ ↦ hA.map_d_eq_of_mem_adjoin_of_leibniz
+    (by simpa only [InternalGrading.koszulTwistAlgEquiv_apply] using
+      cobarDifferential_mul_koszulTwist G Δ dC) φ
+    (Set.forall_mem_range.mpr h) (adjoin_range_ι (R := R) (M := C) ▸ Algebra.mem_top)⟩
 
 namespace IsNonCounitalDGCoalgebra
 
@@ -222,17 +216,8 @@ theorem eq_cobarLift_iff (τ : C →ₗ[R] A) (hτ : IsTwistingCochain G Δ dC �
 cochain. -/
 theorem isTwistingCochain_restrict (φ : DGAlgHom hC.isDGAlgebra_cobarDifferential hA) :
     IsTwistingCochain G Δ dC 𝒜 dA
-      (-((φ : TensorAlgebra R C →ₗ[R] A) ∘ₗ ι R)) where
-  isHomogeneous := LinearMap.isHomogeneous_def.mpr fun p c hc ↦ by
-    have hmem := φ.map_mem (ι_mem_tensorAlgebraPiece (G.shift (-1))
-      (p := p + 1) (by simpa [InternalGrading.shift_piece, add_assoc] using hc))
-    exact neg_mem hmem
-  equation c := by
-    have he := φ.map_d (ι R c)
-    rw [cobarDifferential_ι, map_sub, map_cobar_quadratic] at he
-    rw [quadratic_neg]
-    simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.coe_ofClass, map_neg]
-    grind
+      (-((φ : TensorAlgebra R C →ₗ[R] A) ∘ₗ ι R)) := by
+  simpa only [LinearMap.comp_neg] using isTwistingCochain_neg_ι.map φ φ.map_d
 
 /-- The **cobar universal property**: DG algebra maps `ΩC → A` correspond bijectively to
 cohomological twisting cochains `C → A`. The forward map is negative restriction to
