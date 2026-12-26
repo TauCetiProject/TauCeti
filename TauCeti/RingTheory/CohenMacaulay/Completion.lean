@@ -136,8 +136,8 @@ private lemma isWeaklyRegular_cons_of_isSystemOfParameters {R : Type u} {M : Typ
     [IsAdicComplete (maximalIdeal R) M] {x z : R} {xs' : List R}
     (hxs : IsSystemOfParameters R (x :: xs')) (hzx : IsSystemOfParameters R (z :: xs'))
     (hreg : IsWeaklyRegular M (x :: xs')) : IsWeaklyRegular M (z :: xs') := by
-  have := (hxs.isAdicComplete_ofList_iff M).mpr inferInstance
-  have := (hzx.isAdicComplete_ofList_iff M).mpr inferInstance
+  have := (hxs.isAdicComplete_ofList_iff (IsNoetherian.noetherian _) M).mpr inferInstance
+  have := (hzx.isAdicComplete_ofList_iff (IsNoetherian.noetherian _) M).mpr inferInstance
   have hperm : (x :: xs').Perm (xs' ++ [x]) := (List.perm_append_singleton x xs').symm
   have hperm' : (xs' ++ [z]).Perm (z :: xs') := List.perm_append_singleton z xs'
   have h1 : IsWeaklyRegular M (xs' ++ [x]) := hreg.of_perm_of_isAdicComplete hperm
@@ -177,7 +177,7 @@ private lemma isWeaklyRegular_of_isSystemOfParameters_of_isAdicComplete :
         obtain ⟨z, hzx, hzy⟩ := IsSystemOfParameters.exists_isSystemOfParameters_cons hxs hys
         have hz_xs' : IsWeaklyRegular M (z :: xs') :=
           isWeaklyRegular_cons_of_isSystemOfParameters hxs hzx hreg
-        have := (hzx.isAdicComplete_ofList_iff M).mpr inferInstance
+        have := (hzx.isAdicComplete_ofList_iff (IsNoetherian.noetherian _) M).mpr inferInstance
         have := hz_xs'.isAdicComplete_quotSMulTop
         obtain ⟨_, hxs'_q⟩ := hzx.quotient
         obtain ⟨_, hys'_q⟩ := hzy.quotient
@@ -186,7 +186,8 @@ private lemma isWeaklyRegular_of_isSystemOfParameters_of_isAdicComplete :
           rw [← Ideal.map_ofList]
           exact (IsAdicComplete.map_algebraMap_iff (ofList xs') (QuotSMulTop z M)).mpr inferInstance
         have : IsAdicComplete (maximalIdeal (R ⧸ span {z})) (QuotSMulTop z M) :=
-          (hxs'_q.isAdicComplete_ofList_iff (QuotSMulTop z M)).mp inferInstance
+          (hxs'_q.isAdicComplete_ofList_iff (IsNoetherian.noetherian _) (QuotSMulTop z M)).mp
+            inferInstance
         rw [isWeaklyRegular_cons_iff'] at hz_xs'
         have hys'_reg : IsWeaklyRegular (QuotSMulTop z M)
             (ys'.map (Ideal.Quotient.mk (span {z}))) :=

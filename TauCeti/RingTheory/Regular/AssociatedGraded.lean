@@ -79,7 +79,8 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
   have hsum : (F.coeff.sum fun d r ↦ (∏ i : Fin rs.length, rs[i] ^ d i) • r) =
       F.eval (fun i ↦ rs[i]) := by
     rw [MvPolynomial.eval_eq', Finsupp.sum]
-    exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_eq_mul, mul_comm]
+    exact Finset.sum_congr (MvPolynomial.finsupp_support_eq_support F) fun d _ ↦ by
+      rw [smul_eq_mul, mul_comm]
   have hmem := h.mem_ofList_smul_top_of_sum_smul_mem_pow_succ (c := F.coeff) hc
     (by rwa [hsum, Ideal.smul_eq_mul, Ideal.mul_top]) e
   rwa [Ideal.smul_eq_mul, Ideal.mul_top] at hmem

@@ -35,6 +35,8 @@ representing homogeneous forms with coefficients in `M` by finitely supported fa
 
 ## Main results
 
+* `TauCeti.mem_span_pow_smul_top_of_smul_mem`: if a family `a` is quasi-regular on `M` and `x` is
+  regular on `M ⧸ (a) M`, then `x` is regular on `M ⧸ (a)^μ M` for every `μ`.
 * `RingTheory.Sequence.IsWeaklyRegular.mem_ofList_smul_top_of_sum_smul_mem_pow_succ`: every
   weakly regular sequence on an `R`-module `M` is quasi-regular on `M`.
 * `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_ofList_pow_smul_top`: if `rs ++ [y]`
@@ -52,6 +54,41 @@ representing homogeneous forms with coefficients in `M` by finitely supported fa
 public section
 
 open Ideal Pointwise
+
+namespace TauCeti
+
+/-- If a family `a` is quasi-regular on an `R`-module `M` and `x` is regular on `M ⧸ (a) M`, then
+`x` is regular on `M ⧸ (a)^μ M` for every `μ : ℕ`. -/
+theorem mem_span_pow_smul_top_of_smul_mem {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {a : ι → R}
+    (hQ : ∀ {ν : ℕ} {c : (ι →₀ ℕ) →₀ M}, (∀ e ∈ c.support, e.degree = ν) →
+      (c.sum fun e m ↦ (e.prod fun i k ↦ a i ^ k) • m) ∈
+        span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M) →
+      ∀ e, c e ∈ span (Set.range a) • (⊤ : Submodule R M))
+    {x : R}
+    (hx : ∀ m : M, x • m ∈ span (Set.range a) • (⊤ : Submodule R M) →
+      m ∈ span (Set.range a) • (⊤ : Submodule R M))
+    (μ : ℕ) {m : M} (hm : x • m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M)) :
+    m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M) := by
+  induction μ with
+  | zero => simp
+  | succ μ ih =>
+    have hmμ : m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M) :=
+      ih (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ μ)) hm)
+    obtain ⟨c, hc, -, rfl⟩ := (Ideal.mem_span_pow_smul_iff_exists_sum_smul a μ ⊤ m).mp hmμ
+    have hxc_deg : ∀ e ∈ (x • c).support, e.degree = μ :=
+      fun e he ↦ hc e (Finsupp.support_smul he)
+    have hxc_sum : ((x • c).sum fun e y ↦ (e.prod fun i k ↦ a i ^ k) • y) =
+        x • (c.sum fun e y ↦ (e.prod fun i k ↦ a i ^ k) • y) := by
+      rw [Finsupp.sum_smul_index' (fun _ ↦ smul_zero _), Finsupp.sum, Finsupp.sum, Finset.smul_sum]
+      exact Finset.sum_congr rfl fun e _ ↦ smul_comm _ _ _
+    have hmem := hQ hxc_deg (hxc_sum ▸ hm)
+    rw [pow_succ, Submodule.mul_smul]
+    refine (Ideal.mem_span_pow_smul_iff_exists_sum_smul a μ (span (Set.range a) • ⊤) _).mpr
+      ⟨c, hc, fun e ↦ hx _ ?_, rfl⟩
+    simpa [smul_apply] using hmem e
+
+end TauCeti
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 
@@ -81,11 +118,13 @@ private lemma evalModule_eq_apply_zero {n : ℕ} (a : Fin n → R)
   by_cases h0 : (0 : Fin n →₀ ℕ) ∈ c.support
   · rw [Finset.sum_eq_single 0]
     · simp
-    · exact fun e' he' hne ↦ absurd ((Finsupp.degree_eq_zero_iff e').mp (hc he')) hne
+    · exact fun e' he' hne ↦ absurd ((Finsupp.degree_eq_zero_iff e').mp
+        ((Finsupp.mem_supported R c).mp hc (Finset.mem_coe.mpr he'))) hne
     · exact fun h0' ↦ absurd h0 h0'
   · rw [Finsupp.notMem_support_iff.mp h0]
     exact Finset.sum_eq_zero fun e' he' ↦
-      absurd ((Finsupp.degree_eq_zero_iff e').mp (hc he') ▸ he') h0
+      absurd ((Finsupp.degree_eq_zero_iff e').mp
+        ((Finsupp.mem_supported R c).mp hc (Finset.mem_coe.mpr he')) ▸ he') h0
 
 private lemma mem_span_pow_smul_top_iff_exists_evalModule {n : ℕ} (a : Fin n → R) (ν : ℕ)
     (m : M) :
@@ -105,28 +144,6 @@ private lemma mem_span_pow_succ_smul_top_iff_exists_evalModule {n : ℕ} (a : Fi
   simp only [Ideal.mem_span_pow_smul_iff_exists_sum_smul a ν (span (Set.range a) • ⊤) m,
     ← evalModule_eq_sum_prod, Finsupp.mem_supported,
     Set.subset_def, Finset.mem_coe, Set.mem_ofPred_eq]
-
-/-- If `a` is quasi-regular on `M` and `x` is regular on `M ⧸ (a) M`, then `x` is regular on
-`M ⧸ (a)^μ M` for every `μ`. -/
-private lemma mem_span_pow_smul_top_of_smul_mem {n : ℕ} {a : Fin n → R}
-    (hQ : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, c ∈ Finsupp.supported M R {e | e.degree = ν} →
-      evalModule a c ∈ span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M) →
-      ∀ e, c e ∈ span (Set.range a) • (⊤ : Submodule R M))
-    {x : R} (hx : ∀ m : M, x • m ∈ span (Set.range a) • (⊤ : Submodule R M) →
-      m ∈ span (Set.range a) • (⊤ : Submodule R M))
-    (μ : ℕ) {m : M} (hm : x • m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M)) :
-    m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M) := by
-  induction μ with
-  | zero => simp
-  | succ μ ih =>
-    have hmμ : m ∈ span (Set.range a) ^ μ • (⊤ : Submodule R M) :=
-      ih (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ μ)) hm)
-    obtain ⟨c, hc, rfl⟩ := (mem_span_pow_smul_top_iff_exists_evalModule a μ m).mp hmμ
-    have hxc : evalModule a (x • c) ∈ span (Set.range a) ^ (μ + 1) • (⊤ : Submodule R M) := by
-      rwa [map_smul]
-    have hmem := hQ (Submodule.smul_mem _ x hc) hxc
-    exact (mem_span_pow_succ_smul_top_iff_exists_evalModule a μ _).mpr
-      ⟨c, hc, fun e ↦ hx _ (by simpa [smul_apply] using hmem e), rfl⟩
 
 /-- Restrict a coefficient family in `n + 1` variables to exponents supported on `Fin.castSucc`. -/
 private noncomputable def restrictCastSucc {n : ℕ} (c : (Fin (n + 1) →₀ ℕ) →₀ M) :
@@ -192,15 +209,18 @@ private lemma exists_split_evalModule_succ {n ν : ℕ} (a : Fin (n + 1) → R)
         (∀ e, h e = c (e + Finsupp.single (Fin.last n) 1)) := by
   classical
   intro a'
-  refine ⟨restrictCastSucc c, fun e he ↦ ?_, shiftLast c, fun e he ↦ ?_, ?_,
+  refine ⟨restrictCastSucc c, (Finsupp.mem_supported R _).mpr fun e he ↦ ?_,
+    shiftLast c, (Finsupp.mem_supported R _).mpr fun e he ↦ ?_, ?_,
     fun _ ↦ by rw [restrictCastSucc, Finsupp.comapDomain_apply],
     fun _ ↦ by rw [shiftLast, Finsupp.comapDomain_apply]⟩
-  · have := hc (show e.mapDomain Fin.castSucc ∈ (c.support : Set _) by
-      simpa [restrictCastSucc, Finsupp.mem_support_iff] using he)
+  · have hmem : e.mapDomain Fin.castSucc ∈ c.support := by
+      simpa [restrictCastSucc, Finsupp.mem_support_iff] using Finset.mem_coe.mp he
+    have := (Finsupp.mem_supported R c).mp hc (Finset.mem_coe.mpr hmem)
     rw [Set.mem_ofPred_eq, Finsupp.degree_mapDomain] at this
     exact this
-  · have := hc (show e + Finsupp.single (Fin.last n) 1 ∈ (c.support : Set _) by
-      simpa [shiftLast, Finsupp.mem_support_iff] using he)
+  · have hmem : e + Finsupp.single (Fin.last n) 1 ∈ c.support := by
+      simpa [shiftLast, Finsupp.mem_support_iff] using Finset.mem_coe.mp he
+    have := (Finsupp.mem_supported R c).mp hc (Finset.mem_coe.mpr hmem)
     rw [Set.mem_ofPred_eq, map_add, Finsupp.degree_single] at this
     rw [Set.mem_ofPred_eq]
     omega
@@ -232,7 +252,8 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fi
       rw [← evalModule_eq_apply_zero a hc]
       simpa using hca
     · rw [Finsupp.notMem_support_iff.mp fun hmem ↦
-        he ((Finsupp.degree_eq_zero_iff e).mp (hc hmem))]
+        he ((Finsupp.degree_eq_zero_iff e).mp
+          ((Finsupp.mem_supported R c).mp hc (Finset.mem_coe.mpr hmem)))]
       exact zero_mem _
   | succ ν ih =>
     obtain ⟨c', hc', hc'I, hc'a⟩ :=
@@ -242,8 +263,13 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fi
     obtain ⟨g, hg, h, hh, hgh, hg_eq, hh_eq⟩ := exists_split_evalModule_succ a (sub_mem hc hc')
     have h0 : evalModule a' g + x • evalModule a h = 0 := by
       rw [← hgh, map_sub, hc'a, sub_self]
+    have hQ' : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, (∀ e ∈ c.support, e.degree = ν) →
+        (c.sum fun e m ↦ (e.prod fun i k ↦ a' i ^ k) • m) ∈
+          span (Set.range a') ^ (ν + 1) • (⊤ : Submodule R M) →
+        ∀ e, c e ∈ span (Set.range a') • (⊤ : Submodule R M) :=
+      fun hc hca ↦ hQ ((Finsupp.mem_supported R _).mpr hc) (by rwa [evalModule_eq_sum_prod])
     have hHJ : evalModule a h ∈ span (Set.range a') ^ (ν + 1) • (⊤ : Submodule R M) :=
-      mem_span_pow_smul_top_of_smul_mem hQ hx (ν + 1) <| by
+      TauCeti.mem_span_pow_smul_top_of_smul_mem hQ' hx (ν + 1) <| by
         rw [eq_neg_of_add_eq_zero_right h0]
         exact neg_mem ((mem_span_pow_smul_top_iff_exists_evalModule a' (ν + 1) _).mpr ⟨g, hg, rfl⟩)
     have hHI := ih hh (Submodule.smul_mono_left (Ideal.pow_right_mono hJI (ν + 1)) hHJ)
@@ -276,7 +302,8 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_aux :
       Submodule.bot_smul] at hca
     rw [hI, Submodule.bot_smul]
     have hval : evalModule a c = c 0 :=
-      evalModule_eq_apply_zero a fun e _ ↦ by simp [Subsingleton.elim e 0]
+      evalModule_eq_apply_zero a ((Finsupp.mem_supported R c).mpr fun e _ ↦ by
+        simp [Subsingleton.elim e 0])
     rw [Subsingleton.elim e 0, ← hval]
     exact hca
   | succ n ih =>
@@ -312,17 +339,21 @@ theorem isSMulRegular_quotient_ofList_pow_smul_top {rs : List R} {y : R}
     IsSMulRegular (M ⧸ (ofList rs ^ n • ⊤ : Submodule R M)) y := by
   rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff] at h
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-  have hreg : IsWeaklyRegular M (List.ofFn (fun i : Fin rs.length ↦ rs[i])) := by
-    convert h.1
-    exact List.ofFn_getElem
   have hy : ∀ m : M, y • m ∈ span (Set.range fun i : Fin rs.length ↦ rs[i]) •
       (⊤ : Submodule R M) →
       m ∈ span (Set.range fun i : Fin rs.length ↦ rs[i]) • (⊤ : Submodule R M) := by
     rw [← ofList_eq_span_range_getElem]
     exact (isSMulRegular_quotient_iff_mem_of_smul_mem _ y).mp h.2
+  have hQ : ∀ {ν : ℕ} {c : (Fin rs.length →₀ ℕ) →₀ M}, (∀ e ∈ c.support, e.degree = ν) →
+      (c.sum fun e m ↦ (e.prod fun i k ↦ rs[i] ^ k) • m) ∈
+        span (Set.range fun i : Fin rs.length ↦ rs[i]) ^ (ν + 1) • (⊤ : Submodule R M) →
+      ∀ e, c e ∈ span (Set.range fun i : Fin rs.length ↦ rs[i]) • (⊤ : Submodule R M) := by
+    intro ν c hc hca e
+    rw [← ofList_eq_span_range_getElem] at hca ⊢
+    refine h.1.mem_ofList_smul_top_of_sum_smul_mem_pow_succ hc ?_ e
+    simpa only [Finsupp.prod_pow] using hca
   rw [ofList_eq_span_range_getElem]
-  exact fun m hm ↦
-    mem_span_pow_smul_top_of_smul_mem (coeff_mem_of_evalModule_mem_pow_succ_aux hreg) hy n hm
+  exact fun m hm ↦ TauCeti.mem_span_pow_smul_top_of_smul_mem hQ hy n hm
 
 /-- **Cancellation modulo powers of a weakly regular sequence.** As a consequence of
 quasi-regularity, if `rs` is weakly regular on `M` and `x ∈ rs`, then
@@ -345,10 +376,11 @@ theorem mem_ofList_pow_smul_top_of_smul_mem_pow_succ {rs : List R} (h : IsWeakly
       ih (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ (k + 1))) hm)
     obtain ⟨c, hc, rfl⟩ := (mem_span_pow_smul_top_iff_exists_evalModule a k m).mp hmk
     let c' := c.mapDomain (· + Finsupp.single ⟨i, hi⟩ 1)
-    have hc' : c' ∈ Finsupp.supported M R {e | e.degree = k + 1} := fun e he ↦ by
-      simpa [Finsupp.degree_single] using
-        Finsupp.degree_of_mem_support_mapDomain_add (fun e₀ he₀ ↦ hc he₀)
-          (Finsupp.single ⟨i, hi⟩ 1) he
+    have hc' : c' ∈ Finsupp.supported M R {e | e.degree = k + 1} :=
+      (Finsupp.mem_supported R c').mpr fun e he ↦ by
+        simpa [Finsupp.degree_single] using
+          Finsupp.degree_of_mem_support_mapDomain_add
+            ((Finsupp.mem_supported R c).mp hc) (Finsupp.single ⟨i, hi⟩ 1) (Finset.mem_coe.mp he)
     have hmem : evalModule a c' ∈ span (Set.range a) ^ (k + 1 + 1) • (⊤ : Submodule R M) := by
       rw [evalModule_eq_sum_prod, Finsupp.sum_mapDomain_add_prod_pow_smul,
         Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), pow_one,

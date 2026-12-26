@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.CofinalLimit
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.AdicCompletion.Pow

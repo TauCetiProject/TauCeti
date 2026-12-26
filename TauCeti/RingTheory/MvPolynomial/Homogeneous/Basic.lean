@@ -883,21 +883,17 @@ theorem mem_mul_span_pow_iff_exists_isHomogeneous {ι R : Type*} [CommSemiring R
     (a : ι → R) (ν : ℕ) (y : R) :
     y ∈ K * span (Set.range a) ^ ν ↔
       ∃ F : MvPolynomial ι R, F.IsHomogeneous ν ∧ (∀ e, F.coeff e ∈ K) ∧ F.eval a = y := by
-  constructor
-  · intro hy
-    refine Submodule.mul_induction_on hy (fun k hk z hz ↦ ?_) ?_
-    · obtain ⟨P, hP, rfl⟩ := (mem_span_pow_iff_exists_isHomogeneous a z).mp hz
-      exact ⟨C k * P, hP.C_mul k, fun e ↦ by simpa using K.mul_mem_right _ hk, by simp⟩
-    · rintro _ _ ⟨F, hF, hFK, rfl⟩ ⟨G, hG, hGK, rfl⟩
-      exact ⟨F + G, hF.add hG, fun e ↦ by simpa using K.add_mem (hFK e) (hGK e), by simp⟩
-  · rintro ⟨F, hF, hFK, rfl⟩
-    rw [F.as_sum, map_sum]
-    refine Ideal.sum_mem _ fun e he ↦ ?_
-    rw [← mul_one (F.coeff e), ← C_mul_monomial, eval_mul, eval_C]
-    refine mul_mem_mul (hFK e) ((mem_span_pow_iff_exists_isHomogeneous a _).mpr
-      ⟨monomial e 1, isHomogeneous_monomial 1 ?_, rfl⟩)
-    rw [Finsupp.degree_eq_weight_one]
-    exact hF (mem_support_iff.mp he)
+  rw [mul_comm, ← Ideal.smul_eq_mul, mem_span_pow_smul_iff_exists_sum_smul (M := R) a ν K y,
+    AddMonoidAlgebra.coeffEquiv.symm.exists_congr_left]
+  refine exists_congr fun (F : MvPolynomial ι R) ↦ ?_
+  have hhom : (∀ e ∈ F.coeff.support, e.degree = ν) ↔ F.IsHomogeneous ν := by
+    simp only [MvPolynomial.IsHomogeneous, MvPolynomial.IsWeightedHomogeneous,
+      Finsupp.mem_support_iff, Finsupp.degree_eq_weight_one, Pi.one_def]
+  have hsum : (F.coeff.sum fun e x ↦ (e.prod fun i k ↦ a i ^ k) • x) = F.eval a := by
+    rw [MvPolynomial.eval_eq, Finsupp.sum]
+    exact Finset.sum_congr (MvPolynomial.finsupp_support_eq_support F) fun e _ ↦ by
+      rw [smul_eq_mul, mul_comm, Finsupp.prod]
+  simp only [Equiv.symm_symm, AddMonoidAlgebra.coeffEquiv_apply, hhom, hsum]
 
 end Ideal
 
