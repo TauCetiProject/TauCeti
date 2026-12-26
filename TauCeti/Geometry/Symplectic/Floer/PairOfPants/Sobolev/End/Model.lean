@@ -674,26 +674,28 @@ theorem floerConformalJetCoeff_positiveEndChart_comp_transferCoeff (ω : Symplec
 /-- **The linearized operator of a pair of pants along an end chart, off solutions.** Let `u` be
 differentiable at the point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`, where the
 perturbation is the pair-of-pants perturbation of period-one `C²` Hamiltonians `H_q`, and let the
-cutoff `β` be `1` with vanishing derivative at `w`. The coefficient field on conformal jets at
-`w`, composed with the jet coefficient of the transfer along `φ'_q`, differs from
-`r⁻¹ (a + b J)` composed with the coefficient field on jets at `ζ` of the linearized operator
-along `u ∘ φ'_q` of the end datum `H'_q(t) dt` by at most `(1 + ‖J‖)² ‖dJ‖ ‖F_end‖`, where
-`J = J(w, u w)`, `dJ` is the target derivative of `J(w, ·)` at `u w`, `F_end` is the Floer
-operator of the end datum along `u ∘ φ'_q` at `ζ`, `(a, b) = dφ'_q (1, 0)` and `r` is the
-conformal scale of the chart. Where `u` solves the Floer equation the two agree
+cutoff `β` be `1` with vanishing derivative at `w`. For every weight `ρ` positive at `w`, the
+coefficient field on conformal jets of `ρ` at `w`, composed with the jet coefficient of the
+transfer along `φ'_q`, differs from `r⁻¹ (a + b J)` composed with the coefficient field on jets at
+`ζ` of the linearized operator along `u ∘ φ'_q` of the end datum `H'_q(t) dt` by at most
+`(1 + ‖J‖)² ‖dJ‖ ‖F_end‖`, where `J = J(w, u w)`, `dJ` is the target derivative of `J(w, ·)` at
+`u w`, `F_end` is the Floer operator of the end datum along `u ∘ φ'_q` at `ζ`,
+`(a, b) = dφ'_q (1, 0)` and `r` is the conformal scale of the chart. Where `u` solves the Floer
+equation the two agree
 (`TauCeti.SymplecticForm.floerConformalJetCoeff_positiveEndChart_comp_transferCoeff`). -/
 theorem norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
     (ω : SymplecticForm V) {q : Puncture} (hH : Periodic (H q) 1)
     (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {u : ℝ × ℝ → V} {β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    {u : ℝ × ℝ → V} {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hρ : 0 < ρ (positiveEndChart q ζ))
     (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
     (hβ : β (positiveEndChart q ζ) = 1) (hdβ : fderiv ℝ β (positiveEndChart q ζ) = 0) :
-    ‖(ω.floerConformalJetCoeff cylindricalWeight
+    ‖(ω.floerConformalJetCoeff ρ
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
           (positiveEndChart q ζ)).comp
-            ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
+            ((positiveEndBandChart q).transferCoeff ρ β ζ) -
         ((positiveEndChartScale q ζ)⁻¹ •
             ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
               (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J (positiveEndChart q ζ)
@@ -713,7 +715,6 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
   have hCe := ω.floerLinearizationCoeff_comp_positiveEndChart_eq_sub (J := J) hH hHs hζ hu
   rw [stdComplexLineReal] at hCe
   have hF := ω.positiveEndChartScale_mul_norm_floerOperator_le (J := J) hH hHs hζ hu
-  have hρ := Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
   -- Read everything through the end chart as a conformal band chart.
   rw [← positiveEndBandChart_chart q] at hβ hdβ hCe hF hρ ⊢
   rw [← positiveEndBandChart_scale q] at hF ⊢
