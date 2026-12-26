@@ -22,6 +22,8 @@ adjunction between their inclusion and firmification. It is linear and natural i
   `TauCeti.Almost.Module.homLinearEquiv_natural`.
 * `TauCeti.Almost.Module.hom_eq_zero_of_ideal_smul`: almost Hom-modules have no nonzero
   almost zero elements.
+* `TauCeti.Almost.Module.isIso_of_forall_exists_comp_eq_smul_id`: a morphism with an inverse up to
+  every `ε` in the ideal of the setup is an isomorphism.
 
 ## References
 
@@ -200,5 +202,19 @@ theorem hom_eq_zero_of_ideal_smul {M N : Module S} (f : M ⟶ N)
   intro ε hε
   have h := congrArg (fun g => (S.isFirm.ι.map ((firmEquiv S).functor.map g)).hom) (hf ε hε)
   simpa only [Functor.map_smul, Functor.map_zero, ModuleCat.hom_smul, ModuleCat.hom_zero] using h
+
+/-- A morphism of almost modules which has, for every `ε` in the ideal of the setup, an inverse up
+to multiplication by `ε`, is an isomorphism. -/
+theorem isIso_of_forall_exists_comp_eq_smul_id {X Y : Module S} (f : X ⟶ Y)
+    (h : ∀ ε ∈ S.ideal, ∃ g : Y ⟶ X, f ≫ g = ε • 𝟙 X ∧ g ≫ f = ε • 𝟙 Y) : IsIso f := by
+  have : Mono f := Preadditive.mono_of_cancel_zero f fun k hk ↦
+    hom_eq_zero_of_ideal_smul S k fun ε hε ↦ by
+      obtain ⟨g, hg, -⟩ := h ε hε
+      rw [← Category.comp_id k, ← Linear.comp_smul, ← hg, ← Category.assoc, hk, Limits.zero_comp]
+  have : Epi f := Preadditive.epi_of_cancel_zero f fun k hk ↦
+    hom_eq_zero_of_ideal_smul S k fun ε hε ↦ by
+      obtain ⟨g, -, hg⟩ := h ε hε
+      rw [← Category.id_comp k, ← Linear.smul_comp, ← hg, Category.assoc, hk, Limits.comp_zero]
+  exact isIso_of_mono_of_epi f
 
 end TauCeti.Almost.Module
