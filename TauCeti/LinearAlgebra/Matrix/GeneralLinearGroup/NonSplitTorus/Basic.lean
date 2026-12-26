@@ -57,8 +57,9 @@ also admits a purely inseparable `E/F` (characteristic `2` only), where, for an 
 `K` of `F`, the *algebra* `E ⊗[F] K` is the nonreduced `K[X]/(X²)` rather than `K × K`. The image
 of `Eˣ` is then not a torus: after base change to `K` it is the unit group of `K[X]/(X²)`, which is
 `Gₘ × Gₐ` — still smooth and reduced as a group, but with a nontrivial unipotent part — and its
-non-scalar elements are not semisimple. Everything stated below, non-splitness included, is true in
-that case too: no proof here uses separability, so no statement assumes it.
+non-scalar elements are not semisimple. The non-splitness result still holds in this case. However,
+every square in `E` then lies in `F`, so every element of the subgroup has scalar square. This is
+why `TauCeti.GL2NonSplitTorus.exists_sq_notMem_center` assumes separability.
 
 "Non-split" is the assertion that, away from the scalars, the torus is not conjugate into the Borel
 subgroup: `TauCeti.GL2NonSplitTorus.conj_notMem_gl2Borel` says that if `x : Eˣ` does not lie in `F`
@@ -87,6 +88,8 @@ choice.
   `Fˣ`, because the determinant is the norm and the norm of finite fields is surjective.
 * `TauCeti.GL2NonSplitTorus.notMem_range_scalar_gl2NonSplitTorusHom`: an element of the torus not
   coming from `F` is not a scalar matrix, hence is regular.
+* `TauCeti.GL2NonSplitTorus.exists_sq_notMem_center`: if `E/F` is separable, the torus contains
+  an element whose square is not a scalar matrix.
 * `TauCeti.GL2NonSplitTorus.conj_notMem_of_det_sub_algebraMap_eq_zero`: a non-scalar element with
   an eigenvalue in `F` has no conjugate in the torus. In particular,
   `TauCeti.GL2NonSplitTorus.conj_notMem_gl2Borel` says an element of the torus not coming from `F`
