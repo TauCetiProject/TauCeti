@@ -110,6 +110,36 @@ theorem hom_ext_of_pre {X Y : Grothendieck (G ⋙ C)} {f g : X ⟶ Y}
   have h := Grothendieck.congr hf
   simpa only [pre_map_fiber, eqToHom_comp_iff] using h
 
+section
+
+variable {F : D ⥤ Cat.{w, z}} (L : E ⥤ D)
+
+/-- Functors into a reindexed Grothendieck construction are determined by their two
+projections. -/
+theorem functor_ext_of_pre {A : Type*} [Category* A] {S T : A ⥤ Grothendieck (L ⋙ F)}
+    (hb : S ⋙ forget (L ⋙ F) = T ⋙ forget (L ⋙ F))
+    (hf : S ⋙ pre F L = T ⋙ pre F L) : S = T := by
+  refine Functor.ext (fun a ↦ ?_) fun a b f ↦ ?_
+  · have h : (S.obj a).base = (T.obj a).base := Functor.congr_obj hb a
+    have h' : (pre F L).obj (S.obj a) = (pre F L).obj (T.obj a) := Functor.congr_obj hf a
+    generalize S.obj a = X, T.obj a = Y at *
+    rcases X with ⟨x, i⟩
+    rcases Y with ⟨y, j⟩
+    -- The base projection of a pair is its first coordinate.
+    change x = y at h
+    subst h
+    injection h' with _ hij
+    -- After matching bases, pre preserves the fiber coordinate definitionally.
+    change i = j at hij
+    rw [hij]
+  · apply hom_ext_of_pre L
+    · simp only [comp_base, base_eqToHom]
+      exact Functor.congr_hom hb f
+    · simp only [Functor.map_comp, eqToHom_map]
+      exact Functor.congr_hom hf f
+
+end
+
 /-- Reindexing a morphism twice agrees with reindexing along the composite base functor. -/
 theorem liftHom_comp {B : Type*} [Category* B] (H : B ⥤ E)
     {X Y : Grothendieck C} {b b' : B} (f : X ⟶ Y) (g : b ⟶ b')
