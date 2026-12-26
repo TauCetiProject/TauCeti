@@ -88,21 +88,20 @@ private theorem pathFromEndpoint_mem_serreFibrations :
 
 variable (b C) in
 /-- The pullback of the based path fibration to the disks of the `n`-cells, as the pullback
-`TauCeti.TopCat.cellPullback` of a map in `TopCat`. Both spaces are subtypes of the product of the
-disks of the `n`-cells with `P_b B`, since the carrier of `TopCat.of X` is `X` by definition, so the
-homeomorphism is the identity on the underlying pairs and only the two defining equations, which
-are symmetric to each other, differ. -/
+`TauCeti.TopCat.cellPullback` of a map in `TopCat`: this is
+`TauCeti.MoorePathPullback.homeomorphPullback`, since the carrier of `TopCat.of X` is `X` by
+definition. -/
 private def cellPullbackHomeomorph (n : ℕ) :
     MoorePathPullback (sigmaCellMap C n) b ≃ₜ TopCat.cellPullback (pathFromEndpoint B b) C n :=
-  Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
-    simp [MoorePathFrom.endpoint_apply, eq_comm]
+  MoorePathPullback.homeomorphPullback (sigmaCellMap C n) b
 
 omit [T2Space B] in
 variable (b C) in
 /-- `cellPullbackHomeomorph` is the identity on the underlying pairs. -/
 private theorem val_cellPullbackHomeomorph (n : ℕ) (z : MoorePathPullback (sigmaCellMap C n) b) :
-    (cellPullbackHomeomorph b C n z).val = z.val :=
-  (rfl)
+    (cellPullbackHomeomorph b C n z).val = z.val := by
+  rw [cellPullbackHomeomorph, MoorePathPullback.coe_homeomorphPullback,
+    MoorePathPullback.point_def, MoorePathPullback.toMoorePathFrom_apply]
 
 variable {H} in
 /-- **The quotients of the skeletal filtration of the chains on the based path space are computed
@@ -171,7 +170,8 @@ theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap {n p : ℕ} (h
       (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1}) ≅
         TopCat.cellPullbackPair (pathFromEndpoint B b) C n :=
     TopPair.ofSubsetIso (cellPullbackHomeomorph b C n) fun ⟨⟨d, γ⟩, h⟩ ↦ by
-      simp [cellPullbackHomeomorph, MoorePathPullback.proj_apply, MoorePathPullback.point_mk]
+      rw [mem_preimage, MoorePathPullback.proj_apply, MoorePathPullback.point_mk, mem_ofPred_eq,
+        mem_ofPred_eq, val_cellPullbackHomeomorph]
   exact h₃.of_iso (asIso (HomologicalComplex.homologyMap
     (TopPair.cubicalChainComplexMap R e.hom) p))
 

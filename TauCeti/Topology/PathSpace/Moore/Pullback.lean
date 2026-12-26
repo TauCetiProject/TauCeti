@@ -21,6 +21,8 @@ gives an explicit fibre homotopy equivalence with `D × Ω_b X`. The forward map
 appends `τ d` to a loop; the inverse appends its reversal. Both maps and both
 inverse homotopies commute strictly with left concatenation by loops at `b`.
 All topologies are the raw compact-open Moore topologies, with duration retained.
+As a space, `MoorePathPullback f b` is the subspace of `D × P_b X` on which `f` agrees
+with the endpoint map (`homeomorphPullback`).
 
 For a map on a star-convex set, `radialPaths` supplies this family by following
 a chosen path to the centre and then the image of a radial segment. In particular
@@ -125,6 +127,19 @@ def proj (f : C(D, X)) (b : X) : C(MoorePathPullback f b, D) :=
 
 @[simp]
 theorem proj_apply (x : MoorePathPullback f b) : proj f b x = x.point := (rfl)
+
+/-- The pullback along `f`, as the subspace of `D × P_b X` where `f` agrees with the end point map:
+the two are cut out by the same equation, read in opposite directions. -/
+def homeomorphPullback (f : C(D, X)) (b : X) :
+    MoorePathPullback f b ≃ₜ
+      {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2} :=
+  Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
+    simp [MoorePathFrom.endpoint_apply, eq_comm]
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullback` is the identity on the underlying pairs. -/
+@[simp]
+theorem coe_homeomorphPullback (x : MoorePathPullback f b) :
+    (homeomorphPullback f b x : D × MoorePathFrom X b) = (x.point, toMoorePathFrom x) := (rfl)
 
 /-- Concatenate a loop in front using the action on the based path space. -/
 def leftAct (ω : MooreLoopSpace X b) (x : MoorePathPullback f b) :

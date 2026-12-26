@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Prism
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Support
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Prism
 
 /-!
 # Chains over a deformation of the base of a Hurewicz fibration
@@ -31,7 +31,6 @@ proved here is the one used to compare filtered complexes with
 
 ## Main results
 
-* `TauCeti.cubicalChainModulePrism_mem_cubicalChainModuleSupportedIn`: the support of a prism.
 * `TauCeti.IsHurewiczFibration.exists_sub_differential_mem_cubicalChainModuleSupportedIn`: the
   chains over `S` are acyclic relative to the chains over `A`.
 
@@ -49,26 +48,6 @@ open Set unitInterval
 namespace TauCeti
 
 universe u v
-
-/-- **The support of a prism.** If a homotopy `H` sends `S` into `T` at every time, its prism
-sends the chains supported in `S` to chains supported in `T`. -/
-theorem cubicalChainModulePrism_mem_cubicalChainModuleSupportedIn {Y Y' : Type u}
-    [TopologicalSpace Y] [TopologicalSpace Y'] {G R : Type*} [CommRing R] {f g : C(Y, Y')}
-    (H : f.Homotopy g) {S : Set Y} {T : Set Y'} (hH : ∀ t, ∀ y ∈ S, H (t, y) ∈ T)
-    {x : cubicalChainModule Y G R} (hx : x ∈ cubicalChainModuleSupportedIn G R S) :
-    cubicalChainModulePrism R H x ∈ cubicalChainModuleSupportedIn G R T := by
-  rw [cubicalChainModuleSupportedIn_eq_span] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨n, c, hc, rfl⟩ := hx
-    rw [cubicalChainModulePrism_lof, NormalizedCubicalChain.prism_ofCube, map_neg]
-    refine neg_mem (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_)
-    rintro _ ⟨t, rfl⟩
-    rw [SingularCube.prism_apply]
-    exact hH _ _ (hc (mem_range_self _))
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ r hx
 
 /-- **The chains of a Hurewicz fibration over a deformation are relatively acyclic.** Let
 `p : E → B` be a Hurewicz fibration and `Φ` a deformation of `B` starting at the identity, which

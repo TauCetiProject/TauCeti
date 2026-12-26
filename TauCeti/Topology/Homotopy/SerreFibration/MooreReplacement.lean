@@ -96,16 +96,10 @@ namespace TauCeti.MoorePathPullback
 fibration** over `D`, for test spaces in every universe. -/
 theorem isHurewiczFibration_proj {D X : Type*} [TopologicalSpace D] [TopologicalSpace X]
     (f : C(D, X)) (b : X) : IsHurewiczFibration.{w} (proj f b) := by
-  -- the two pullbacks are cut out of `D × P_b X` by the same equation, read in both directions
-  let e : MoorePathPullback f b ≃ₜ
-      {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2} :=
-    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
-      simp [MoorePathFrom.endpoint_apply, eq_comm]
-  convert ((MoorePathFrom.isHurewiczFibration_endpoint.{w} b).pullback f).comp_homeomorph e
-    using 1
+  convert ((MoorePathFrom.isHurewiczFibration_endpoint.{w} b).pullback f).comp_homeomorph
+    (homeomorphPullback f b) using 1
   ext x : 1
-  -- the right-hand side is the first coordinate of `e x`, which is that of `x` by definition
-  exact (proj_apply x).trans x.point_def
+  simp
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
 
@@ -117,13 +111,8 @@ theorem isWeakHomotopyEquivalence_toMoorePathFrom (hf : f.IsWeakHomotopyEquivale
     _root_.TopCat.ofHom (MoorePathFrom.endpoint X b)
   have h := TopCat.isWeakHomotopyEquivalence_pullbackSnd (g := _root_.TopCat.ofHom f)
     ((MoorePathFrom.isHurewiczFibration_endpoint.{0} b).mem_serreFibrations (p := p)) hf
-  -- the two pullbacks are cut out of `Y × P_b X` by the same equation, read in both directions
-  let e : MoorePathPullback f b ≃ₜ {z : Y × MoorePathFrom X b // f z.1 = p z.2} :=
-    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
-      simp [p, MoorePathFrom.endpoint_apply, eq_comm]
-  convert h.comp e.isWeakHomotopyEquivalence using 1
+  convert h.comp (homeomorphPullback f b).isWeakHomotopyEquivalence using 1
   ext x : 1
-  -- the right-hand side is the second coordinate of `e x`, which is that of `x` by definition
-  exact toMoorePathFrom_apply x
+  simp
 
 end TauCeti.MoorePathPullback

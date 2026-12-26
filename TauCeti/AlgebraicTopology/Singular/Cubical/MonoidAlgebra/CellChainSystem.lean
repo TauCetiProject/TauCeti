@@ -100,8 +100,6 @@ public section
 
 noncomputable section
 
-universe u
-
 namespace TauCeti
 
 open NormalizedCubicalChain
@@ -326,7 +324,7 @@ theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :
 
 /-- Pushing the evaluated chains forward along a map `φ : Y → Y'` gives the chains evaluated
 along `φ ∘ e`. -/
-theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type u} [TopologicalSpace Y]
+theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type*} [TopologicalSpace Y]
     [TopologicalSpace Y'] {e : ∀ x, C(U x, Y)} {K K' : Type*} (C : CellChainSystem κ S)
     (φ : C(Y, Y')) (x : P) :
     cubicalChainModuleLinearMap (G' := K') R φ (C.evaluatedChain e K x) =
@@ -337,7 +335,7 @@ theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type u} [TopologicalS
 
 /-- If the evaluation map of the cell `U x` takes its values in `T`, the evaluated chain of `x` is
 supported in `T`. -/
-theorem evaluatedChain_mem_cubicalChainModuleSupportedIn {Y : Type u} [TopologicalSpace Y]
+theorem evaluatedChain_mem_cubicalChainModuleSupportedIn {Y : Type*} [TopologicalSpace Y]
     {e : ∀ x, C(U x, Y)} {K : Type*} (C : CellChainSystem κ S) {x : P} {T : Set Y}
     (hT : ∀ v, e x v ∈ T) :
     C.evaluatedChain e K x ∈ cubicalChainModuleSupportedIn K R T := by

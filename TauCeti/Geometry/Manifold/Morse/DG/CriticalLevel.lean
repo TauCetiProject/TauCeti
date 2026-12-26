@@ -10,6 +10,7 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.Algebra.Homology.DG.Module.Filtration
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Deformation
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Deformation
 import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
@@ -18,12 +19,16 @@ import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient, and `θ : M → Y` a map sending every critical point to one point `y₀`. The
-fibration theorem of Barraud, Damian, Humilière and Oancea says that the DG Morse complex with
-coefficients in the DG local system of a map `p : Z → Y` computes the homology of the total space.
-In `TauCeti.Geometry.Manifold.Morse.DG.Fibration` it is deduced from a statement about the
-path-loop fibration alone: the DG Morse complex with coefficients in the loop chains, the free
-module `K_m = ⟨Crit f⟩ ⊗ C_*(Ω_{y₀} Y)`, has the homology of a point. This file reduces that global
-statement to one about each critical level of `f`, when `θ` is a weak homotopy equivalence.
+fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1) says that for
+`Y = M` and `θ` homotopic to the identity, the DG Morse complex with coefficients in the DG local
+system of a Hurewicz fibration `p : Z → Y` computes the homology of the total space. In
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration` the same conclusion, for every map `p` whose
+Moore-path replacement has its end points in a CW complex containing the path component of `y₀`, is
+deduced from a statement about the path-loop fibration alone: the DG Morse complex with coefficients
+in the loop chains, the free module `K_m = ⟨Crit f⟩ ⊗ C_*(Ω_{y₀} Y)`, has the homology of a point.
+This file reduces that global statement to one about each critical level of `f`, when `θ` is a weak
+homotopy equivalence; without a hypothesis of this kind on `θ` the statement can fail, for instance
+for a constant map.
 
 The space in between is the **pulled-back path fibration** `θ^*P_{y₀} Y`
 (`TauCeti.MoorePathPullback`), the pairs of a point `y` of `M` and a Moore path from `y₀` to `θ y`.
@@ -54,9 +59,10 @@ points in `{f ≤ b}` on one side and by the chains over `{f ≤ b}` on the othe
   of a point.
 
 The condition that remains, `TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso`, is
-local to a critical level: the Latour cells of the critical points on it freely generate, over the
-loop chains, the chains of the pulled-back path fibration across the level. It is a hypothesis of
-the theorems here, and does not depend on the levels used to isolate the critical one
+local to a critical level: the free module over the loop chains on the critical points on it maps
+quasi-isomorphically, by their Latour cells, to the relative chains of the pulled-back path
+fibration across the level. It is a hypothesis of the theorems here, and does not depend on the
+levels used to isolate the critical one
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`).
 
 ## Main definitions
@@ -72,8 +78,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `cubicalChainModuleLinearMap_morsePathPullbackComparison`: it lifts the comparison of the Latour
+  cells with the based path space.
 * `morsePathPullbackComparison_differential`: the comparison commutes with the differentials.
 * `morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn`: it preserves sublevels.
+* `isMorseSublevelQuasiIso_iff`, `isMorseCriticalLevelQuasiIso_iff`: the two conditions, written
+  out.
 * `IsMorseSublevelQuasiIso.of_forall_notMem_criticalPoints`: it is a quasi-isomorphism between two
   levels with no critical point between them.
 * `IsMorseSublevelQuasiIso.of_forall_criticalPoints`: it is a quasi-isomorphism between two regular
@@ -189,6 +199,26 @@ theorem morsePathPullbackComparison_single (x : criticalPoints 𝓘(ℝ, E) f)
       a • Γ.evaluatedChain (hX.morsePathPullbackEvaluation h hf hc hdense hθ) K x :=
   Finsupp.linearCombination_single _ _ _
 
+/-- **Forgetting the end point in `M`**, the comparison with the pulled-back path fibration is the
+comparison with the based path space, which sends a critical point to the evaluated chain of its
+Latour cell. -/
+theorem cubicalChainModuleLinearMap_morsePathPullbackComparison
+    (u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R) :
+    cubicalChainModuleLinearMap R MoorePathPullback.toMoorePathFrom
+        (hX.morsePathPullbackComparison h hf hc hdense hθ K Γ u) =
+      Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+        (Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u v hu hv => rw [map_add, map_add, hu, hv, map_add]
+  | single x a =>
+    rw [morsePathPullbackComparison_single, Finsupp.linearCombination_single,
+      cubicalChainModuleLinearMap_smul _ MoorePathPullback.toMoorePathFrom_leftAct,
+      CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain]
+    congr 3
+    exact funext fun x ↦ ContinuousMap.ext fun v ↦
+      hX.toMoorePathFrom_morsePathPullbackEvaluation h hf hc hdense hθ x v
+
 /-- **The comparison commutes with the differentials**, the twisted differential of the
 Barraud–Cornea cocycle and the boundary of chains. -/
 theorem morsePathPullbackComparison_differential
@@ -233,9 +263,11 @@ theorem morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn {b : ℝ}
 quasi-isomorphism from the quotient of the span of the critical points in `{f ≤ b}` by that of the
 critical points in `{f ≤ a}`, over the loop chains, onto the chains of the pulled-back path
 fibration over `{f ≤ b}` relative to those over `{f ≤ a}`. This is stated on elements: every
-relative cycle is a relative boundary. When a single critical value lies between `a` and `b`, it
-says that the evaluated Latour cells of the critical points on that level freely generate, over the
-loop chains, the relative chains of the pulled-back path fibration. -/
+relative cycle is a relative boundary
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSublevelQuasiIso_iff`). When a single critical value lies
+between `a` and `b`, it says that the free module over the loop chains on the critical points on
+that level maps quasi-isomorphically, by their evaluated Latour cells, to the relative chains of the
+pulled-back path fibration. -/
 def IsMorseSublevelQuasiIso (a b : ℝ) : Prop :=
   ∀ u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b},
     ∀ w ∈ cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}),
@@ -262,6 +294,39 @@ def IsMorseSublevelQuasiIso (a b : ℝ) : Prop :=
               cubicalChainModuleDifferential (MoorePathPullback θ y₀) K R w' - w ∈
             cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a})
 
+/-- The comparison is a quasi-isomorphism between the levels `a` and `b` exactly when every
+relative cycle `(u, w)` between them is a relative boundary: if `u` is a combination of critical
+points in `{f ≤ b}` and `w` a chain over `{f ≤ b}`, with `D u` in `{f ≤ a}` and `g(u) - ∂ w` over
+`{f ≤ a}`, then `u = D u'` and `w = g(u') + ∂ w'` modulo `{f ≤ a}`, for some `u'` and `w'` in
+`{f ≤ b}`. -/
+theorem isMorseSublevelQuasiIso_iff {a b : ℝ} :
+    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b ↔
+      ∀ u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b},
+        ∀ w ∈ cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}),
+          rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+              (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+              (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+              (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u ∈
+            Finsupp.supported (loopChainAlgebra Y y₀ R) R
+              {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} →
+          hX.morsePathPullbackComparison h hf hc hdense hθ K Γ u -
+              cubicalChainModuleDifferential (MoorePathPullback θ y₀) K R w ∈
+            cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a}) →
+          ∃ u' ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
+              {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b},
+            ∃ w' ∈ cubicalChainModuleSupportedIn K R
+                (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}),
+              rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+                  (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+                  (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+                  (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u' - u ∈
+                Finsupp.supported (loopChainAlgebra Y y₀ R) R
+                  {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} ∧
+              hX.morsePathPullbackComparison h hf hc hdense hθ K Γ u' +
+                  cubicalChainModuleDifferential (MoorePathPullback θ y₀) K R w' - w ∈
+                cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a}) :=
+  Iff.rfl
+
 /-- **The comparison is a quasi-isomorphism at the critical level of `x`**: it is a
 quasi-isomorphism between two levels `a < f x < b` with no critical value in `[a, b]` other than
 `f x`. The choice of `a` and `b` does not matter
@@ -270,20 +335,13 @@ def IsMorseCriticalLevelQuasiIso (x : criticalPoints 𝓘(ℝ, E) f) : Prop :=
   ∃ a b, a < f x ∧ f x < b ∧ (∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = f x) ∧
     hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b
 
-omit [Countable ι] in
-/-- The Barraud–Cornea cocycle over the row-finite coefficient vectors squares to zero. -/
-private theorem differential_differential
-    (u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R) :
-    rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
-      (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
-      (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m
-      (rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
-        (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
-        (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u) = 0 :=
-  (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.differential_sq_zero
-    (loopChain_isDGAlgebra Y y₀ R) u
+/-- The comparison is a quasi-isomorphism at the critical level of `x` exactly when it is one
+between some two levels `a < f x < b` with no critical value in `[a, b]` other than `f x`. -/
+theorem isMorseCriticalLevelQuasiIso_iff {x : criticalPoints 𝓘(ℝ, E) f} :
+    hX.IsMorseCriticalLevelQuasiIso h hf hc hdense hθ K Γ x ↔
+      ∃ a b, a < f x ∧ f x < b ∧ (∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = f x) ∧
+        hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b :=
+  Iff.rfl
 
 omit [CompactSpace M] [T2Space M] in
 /-- The chains of the pulled-back path fibration over a sublevel grow with the level. -/
@@ -339,7 +397,8 @@ theorem trans (hab : a ≤ b) (hbb' : b ≤ b')
   fun _ hu _ hw hdu huw ↦ exists_differential_sub_mem_and_add_sub_mem_of_le
     (f := (hX.morsePathPullbackComparison h hf hc hdense hθ K Γ).restrictScalars R)
     (hX.morsePathPullbackComparison_differential h hf hc hdense hθ K Γ)
-    (hX.differential_differential hf hc hdense hθ)
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.differential_sq_zero
+      (loopChain_isDGAlgebra Y y₀ R))
     cubicalChainModuleDifferential_cubicalChainModuleDifferential
     (Finsupp.supported_mono fun _ hx ↦ le_trans hx hab) (supportedIn_sublevel_mono K hab)
     (Finsupp.supported_mono fun _ hx ↦ le_trans hx hbb') (supportedIn_sublevel_mono K hbb')
@@ -361,46 +420,37 @@ theorem of_forall_notMem_criticalPoints
   rw [map_zero, zero_add, ← neg_sub]
   exact neg_mem hwy
 
-/-- **The upper level may be lowered** through a band without critical points. -/
+/-- **The upper level may be lowered** through levels between which the comparison is a
+quasi-isomorphism. -/
 theorem of_le_right (hab : a ≤ b) (hbb' : b ≤ b')
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, b ≤ f y → b' < f y)
-    (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b') :
-    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b := by
-  intro u hu w hw hdu huw
-  obtain ⟨u', hu', w', hw', hdu', huw'⟩ := h₁ u (Finsupp.supported_mono
-    (fun _ hx ↦ le_trans hx hbb') hu) w (supportedIn_sublevel_mono K hbb' hw) hdu huw
-  have hub := mem_supported_of_forall_notMem hcrit hu'
-  -- The boundary of `w'` lies over `{f ≤ b}`: replace `w'` by a chain over `{f ≤ b}` with the same
-  -- boundary.
-  have hdw' : cubicalChainModuleDifferential (MoorePathPullback θ y₀) K R w' ∈
-      cubicalChainModuleSupportedIn K R (MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}) := by
-    convert sub_mem (add_mem (supportedIn_sublevel_mono K hab huw') hw)
-      (hX.morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn h hf hc hdense hθ K Γ hub)
-      using 1
-    abel
-  obtain ⟨y, -, hy⟩ := exists_sub_differential_mem_of_forall_notMem hf K hcrit hw' hdw'
-  refine ⟨u', hub, _, hy, hdu', ?_⟩
-  rwa [map_sub, cubicalChainModuleDifferential_cubicalChainModuleDifferential, sub_zero]
+    (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b')
+    (h₂ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ b b') :
+    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b :=
+  fun _ hu _ hw hdu huw ↦ exists_differential_sub_mem_and_add_sub_mem_cancel_right
+    (f := (hX.morsePathPullbackComparison h hf hc hdense hθ K Γ).restrictScalars R)
+    (hX.morsePathPullbackComparison_differential h hf hc hdense hθ K Γ)
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.differential_sq_zero
+      (loopChain_isDGAlgebra Y y₀ R))
+    cubicalChainModuleDifferential_cubicalChainModuleDifferential
+    (Finsupp.supported_mono fun _ hx ↦ le_trans hx hab) (supportedIn_sublevel_mono K hab)
+    (Finsupp.supported_mono fun _ hx ↦ le_trans hx hbb') (supportedIn_sublevel_mono K hbb')
+    h₁ h₂ hu hw hdu huw
 
-/-- **The lower level may be raised** through a band without critical points. -/
+/-- **The lower level may be raised** through levels between which the comparison is a
+quasi-isomorphism. -/
 theorem of_le_left (haa' : a' ≤ a) (hab : a ≤ b)
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, a' ≤ f y → a < f y)
-    (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a' b) :
-    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b := by
-  intro u hu w hw hdu huw
-  have hdu' := mem_supported_of_forall_notMem hcrit hdu
-  -- The error `Ψ u - ∂ w` has boundary over `{f ≤ a'}`, so it is a boundary up to a chain over
-  -- `{f ≤ a'}`: correct `w` by it.
-  have hdz := hX.morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn h hf hc hdense hθ K Γ
-    hdu'
-  rw [morsePathPullbackComparison_differential, ← sub_zero (cubicalChainModuleDifferential _ _ _ _),
-    ← cubicalChainModuleDifferential_cubicalChainModuleDifferential w, ← map_sub] at hdz
-  obtain ⟨y, hy, hzy⟩ := exists_sub_differential_mem_of_forall_notMem hf K hcrit huw hdz
-  obtain ⟨u', hu', w', hw', hdu'', huw'⟩ := h₁ u hu (w + y)
-    (add_mem hw (supportedIn_sublevel_mono K hab hy)) hdu' (by rwa [map_add, ← sub_sub])
-  refine ⟨u', hu', w', hw', Finsupp.supported_mono (fun _ hx ↦ le_trans hx haa') hdu'', ?_⟩
-  convert add_mem (supportedIn_sublevel_mono K haa' huw') hy using 1
-  abel
+    (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a' b)
+    (h₂ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a' a) :
+    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b :=
+  fun _ hu _ hw hdu huw ↦ exists_differential_sub_mem_and_add_sub_mem_cancel_left
+    (f := (hX.morsePathPullbackComparison h hf hc hdense hθ K Γ).restrictScalars R)
+    (hX.morsePathPullbackComparison_differential h hf hc hdense hθ K Γ)
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.differential_sq_zero
+      (loopChain_isDGAlgebra Y y₀ R))
+    cubicalChainModuleDifferential_cubicalChainModuleDifferential
+    (Finsupp.supported_mono fun _ hx ↦ le_trans hx haa') (supportedIn_sublevel_mono K haa')
+    (Finsupp.supported_mono fun _ hx ↦ le_trans hx hab) (supportedIn_sublevel_mono K hab)
+    h₁ h₂ hu hw hdu huw
 
 /-- **From the critical levels to all levels.** Let `a ≤ b` be regular values of `f`, and suppose
 that the comparison is a quasi-isomorphism at every critical level between them. Then it is a
@@ -410,52 +460,29 @@ theorem of_forall_criticalPoints (hab : a ≤ b) (ha : ∀ x ∈ criticalPoints 
     (hlevel : ∀ x : criticalPoints 𝓘(ℝ, E) f, a < f x → f x < b →
       hX.IsMorseCriticalLevelQuasiIso h hf hc hdense hθ K Γ x) :
     hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b := by
-  classical
-  -- Induct on the set of critical points between the two levels.
-  induction hs : Finset.univ.filter (fun x : criticalPoints 𝓘(ℝ, E) f ↦ a < f x ∧ f x < b)
-    using Finset.strongInduction generalizing b with
-  | H s ih =>
-  subst hs
-  rcases (Finset.univ.filter
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ a < f x ∧ f x < b)).eq_empty_or_nonempty with hs | hs
-  · refine of_forall_notMem_criticalPoints fun y hy hay ↦ ?_
-    by_contra! hyb
-    exact Finset.notMem_empty (⟨y, hy⟩ : criticalPoints 𝓘(ℝ, E) f) <| hs ▸ Finset.mem_filter.2
-      ⟨Finset.mem_univ _, hay.lt_of_ne' (ha y hy), hyb.lt_of_ne (hb y hy)⟩
-  -- Otherwise let `x` be a critical point on the highest critical level below `b`.
-  obtain ⟨x, hx, hmax⟩ := Finset.exists_max_image _ (fun x : criticalPoints 𝓘(ℝ, E) f ↦ f x) hs
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hmax
-  obtain ⟨a', b', hax, hxb, hiso, hQ⟩ := hlevel x hx.1 hx.2
-  -- The comparison is a quasi-isomorphism from the level `a` to the level `max a' a`, by
-  -- induction, and from there to `b'`.
-  have hma : max a' a < f x := max_lt hax hx.1
-  have h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a (max a' a) := by
-    rcases le_total a' a with h' | h'
-    · rw [max_eq_right h']
-      exact of_forall_notMem_criticalPoints fun y hy hay ↦ hay.lt_of_ne' (ha y hy)
-    · rw [max_eq_left h']
-      refine ih _ ?_ h' (fun y hy hya ↦ hax.ne ?_)
-        (fun y hay hya ↦ hlevel y hay (hya.trans (hax.trans hx.2))) rfl
-      · refine Finset.ssubset_iff_subset_ne.2 ⟨fun y hy ↦ ?_, fun he ↦ ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-          exact ⟨hy.1, hy.2.trans (hax.trans hx.2)⟩
-        · have := he.symm ▸ Finset.mem_filter.2 ⟨Finset.mem_univ x, hx⟩
-          exact hax.not_gt (Finset.mem_filter.1 this).2.2
-      · rw [← hiso y hy ⟨hya.ge, hya.trans_le (hax.trans hxb).le⟩, hya]
-  have h₂ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ (max a' a) b' :=
-    of_le_left (le_max_left _ _) (hma.trans hxb).le (fun y hy hay ↦ by
-      by_contra! hya
-      exact hma.not_ge (hiso y hy ⟨hay, hya.trans (hma.trans hxb).le⟩ ▸ hya)) hQ
-  have h₃ := trans (le_max_right _ _) (hma.trans hxb).le h₁ h₂
-  -- No critical value lies between `b'` and `b`.
-  rcases le_total b' b with h' | h'
-  · refine trans (hx.1.trans hxb).le h' h₃ (of_forall_notMem_criticalPoints fun y hy hby ↦ ?_)
-    by_contra! hyb
-    exact (hxb.trans_le hby).not_ge
-      (hmax ⟨y, hy⟩ ⟨(hx.1.trans hxb).trans_le hby, hyb.lt_of_ne (hb y hy)⟩)
-  · refine of_le_right hab h' (fun y hy hby ↦ ?_) h₃
-    by_contra! hyb
-    exact (hx.2.trans_le hby).ne' (hiso y hy ⟨(hax.trans hx.2).le.trans hby, hyb⟩)
+  have : IsManifold 𝓘(ℝ, E) 1 M := .of_le (n := ∞) (by simp)
+  refine hf.band_induction (P := fun s t _ ↦ hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ s t)
+    hab (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact
+    (isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hxa⟩ ↦ ha x hx hxa)
+    (isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hxb⟩ ↦ hb x hx hxb)
+    (fun s t _ _ hst ↦ of_forall_notMem_criticalPoints fun y hy hsy ↦
+      not_le.1 fun hyt ↦ hst y hy ⟨hsy, hyt⟩)
+    (fun p hp hap hpb δ hδ _ ↦ ?_) (fun _ _ _ hsm hmt _ ↦ trans hsm hmt)
+  -- Shrink an isolating interval `[a', b']` of the level of `p` to `[f p - ε, f p + ε]`.
+  obtain ⟨a', b', hap', hpb', hiso, hQ⟩ := hlevel ⟨p, hp⟩ hap hpb
+  dsimp only at hap' hpb' hiso
+  obtain ⟨ε, hε, hεδ⟩ : ∃ ε, 0 < ε ∧ ε ≤ min δ (min (f p - a') (b' - f p)) :=
+    ⟨_, lt_min hδ (lt_min (sub_pos.2 hap') (sub_pos.2 hpb')), le_rfl⟩
+  simp only [le_min_iff] at hεδ
+  obtain ⟨hεδ, hεa, hεb⟩ := hεδ
+  refine ⟨ε, hε, hεδ, of_le_left (a' := a') (by linarith) (by linarith)
+    (of_le_right (b' := b') (by linarith) (by linarith) hQ
+      (of_forall_notMem_criticalPoints fun y hy hby ↦ ?_))
+    (of_forall_notMem_criticalPoints fun y hy hay ↦ ?_)⟩
+  · by_contra! hyb
+    linarith [hiso y hy ⟨by linarith, hyb⟩]
+  · by_contra! hya
+    linarith [hiso y hy ⟨hay, by linarith⟩]
 
 end IsMorseSublevelQuasiIso
 
@@ -537,28 +564,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
-
-/-- **Forgetting the end point in `M`**, the comparison with the pulled-back path fibration is the
-comparison with the based path space, which sends a critical point to the evaluated chain of its
-Latour cell. -/
-theorem cubicalChainModuleLinearMap_morsePathPullbackComparison
-    {R : Type*} [CommRing R] {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-    (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
-    (u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R) :
-    cubicalChainModuleLinearMap R MoorePathPullback.toMoorePathFrom
-        (hX.morsePathPullbackComparison h hf hc hdense hθ K Γ u) =
-      Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
-        (Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u := by
-  induction u using Finsupp.induction_linear with
-  | zero => simp
-  | add u v hu hv => rw [map_add, map_add, hu, hv, map_add]
-  | single x a =>
-    rw [morsePathPullbackComparison_single, Finsupp.linearCombination_single,
-      cubicalChainModuleLinearMap_smul _ MoorePathPullback.toMoorePathFrom_leftAct,
-      CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain]
-    congr 3
-    exact funext fun x ↦ ContinuousMap.ext fun v ↦
-      hX.toMoorePathFrom_morsePathPullbackEvaluation h hf hc hdense hθ x v
 
 /-- **The path-loop fibration has the homology of a point, from the critical levels.** Let
 `θ : M → Y` be a weak homotopy equivalence, for instance the quotient of `M` by a contractible
