@@ -33,8 +33,8 @@ When `A♭` is a domain, there are two fixed-point criteria on `Λ` inside `A_in
 * **General criterion** (`fixes_roots_iff_map_map_subtype_eq`): assuming
   `Nat.card 𝔽_[A, p, f] = p ^ f`, for any ring homomorphism `φ : Λ →+* R` into a domain `R`, an
   endomorphism `τ : PreTilt A p →+* PreTilt A p`,
-  and an endomorphism `g : R →+* R` satisfying the pointwise equivalence `hcomm`
-  (`WittVector.map τ` fixes `WittVector.map 𝔽_[A, p, f].subtype c` iff `g (φ c) = φ c`),
+  and an endomorphism `g : R →+* R` satisfying the pointwise equivalence `hcomm` on Teichmüller
+  representatives (`τ` fixes `x ∈ 𝔽_[A, p, f]` iff `g` fixes `φ [x]`),
   `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ` pointwise in
   `A_inf`.
 * **Lift-based criterion** (`map_map_subtype_eq_iff_map_thetaConstLift_eq`,
@@ -64,7 +64,7 @@ When `A♭` is a domain, there are two fixed-point criteria on `Λ` inside `A_in
   two commuting squares `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq`: for `φ : Λ →+* R` into a domain
   `R`, `τ : PreTilt A p →+* PreTilt A p`, and `g : R →+* R` satisfying the pointwise equivalence
-  `hcomm`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ`
+  `hcomm` on Teichmüller representatives, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ`
   pointwise in `A_inf`, assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift`: lift-based specialization
   for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying `∀ x, σ (ι x) = ι (g x)` and
@@ -91,15 +91,14 @@ local notation "𝔽_[" A ", " p ", " f "]" => frobeniusFixedSubring (PreTilt A 
 local notation "𝕎" => _root_.WittVector p
 
 /-- Assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f` (so that `f ≠ 0`), for any
-`φ : W(𝔽_[A, p, f]) →+* R` into a domain and endomorphisms `τ, g` such that fixing `c` in `A_inf`
-matches `g (φ c) = φ c`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `τ` fixes
-`W(𝔽_[A, p, f])` pointwise in `A_inf`. -/
+`φ : W(𝔽_[A, p, f]) →+* R` into a domain and endomorphisms `τ, g` such that `τ` fixes
+`x ∈ 𝔽_[A, p, f]` exactly when `g` fixes `φ [x]`, `g` fixes all `(p ^ f - 1)`-th roots of unity in
+`R` iff `τ` fixes `W(𝔽_[A, p, f])` pointwise in `A_inf`. -/
 theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ}
     (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) {R : Type*} [CommRing R] [IsDomain R]
     (φ : 𝕎 𝔽_[A, p, f] →+* R) (g : R →+* R) (τ : PreTilt A p →+* PreTilt A p)
-    (hcomm : ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
-        (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c ↔
-      g (φ c) = φ c) :
+    (hcomm : ∀ x : 𝔽_[A, p, f],
+      τ x = x ↔ g (φ (teichmuller p x)) = φ (teichmuller p x)) :
     (∀ ζ : R, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
       ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c := by
@@ -108,8 +107,20 @@ theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ}
     exact not_subsingleton _ (Nat.card_eq_one_iff_unique.1 hcard).1
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
-  rw [← hcard]
-  exact 𝔽_[A, p, f].subtype.fixes_roots_iff_map_map_eq τ φ g hcomm
+  -- `τ` fixes `W(𝔽_[A, p, f])` pointwise exactly when it fixes every coefficient.
+  have hfix : (∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ (WittVector.map 𝔽_[A, p, f].subtype c) =
+      WittVector.map 𝔽_[A, p, f].subtype c) ↔ ∀ x : 𝔽_[A, p, f], τ x = x := by
+    refine ⟨fun H x ↦ ?_, fun H c ↦ ?_⟩
+    · simpa using congrArg (fun w ↦ w.coeff 0) (H (teichmuller p x))
+    · ext n
+      simp [H (c.coeff n)]
+  simp_rw [hfix, hcomm, ← hcard]
+  refine ⟨fun H x ↦ ?_, fun H ζ hζ ↦ ?_⟩
+  · obtain rfl | hx := eq_or_ne x 0
+    · simp [teichmuller_zero]
+    exact H _ ((φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).2 ⟨Units.mk0 x hx, rfl⟩)
+  · obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).1 hζ
+    exact H u
 
 variable [IsAdicComplete (span {(p : A)}) A]
 
@@ -236,15 +247,16 @@ theorem fixes_roots_iff_map_map_subtype_eq_of_lift [IsDomain (PreTilt A p)]
     rintro rfl
     exact not_subsingleton _ (Nat.card_eq_one_iff_unique.1 hcard).1
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
-  have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   obtain ⟨res, hres⟩ := exists_map_restrict_thetaConstLift ι j h g σ τ hι hj
-  have hrig := (thetaConstLift ι j h).eq_id_iff_forall_pow_natCard_sub_one_eq_one_imp_apply_eq_self
-    (ψ := WittVector.map res) (σ := g) (RingHom.ext fun c ↦ (hres c).2.symm)
-  rw [hcard] at hrig
-  rw [← hrig, RingHom.ext_iff]
-  refine forall_congr' fun c ↦ ?_
-  rw [(hres c).1, (WittVector.map_injective (p := p) _ Subtype.val_injective).eq_iff,
-    RingHom.id_apply]
+  refine fixes_roots_iff_map_map_subtype_eq hcard (thetaConstLift ι j h) g (PreTilt.map p τ)
+    fun x ↦ ?_
+  obtain ⟨hsub, hlift⟩ := hres (teichmuller p x)
+  simp only [WittVector.map_teichmuller] at hsub hlift
+  -- `res` is the restriction of `PreTilt.map p τ`.
+  have hres' : PreTilt.map p τ x = res x := by
+    simpa using congrArg (fun w ↦ w.coeff 0) hsub
+  rw [hres', ← Subtype.ext_iff, ← hlift]
+  exact (thetaConstLift ι j h).injective_comp_teichmuller.eq_iff.symm
 
 end Lift
 
