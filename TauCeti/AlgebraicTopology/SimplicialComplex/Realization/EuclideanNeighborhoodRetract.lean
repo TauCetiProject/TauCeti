@@ -17,6 +17,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighbor
 import TauCeti.Analysis.Convex.StdSimplex.Boundary
 import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import TauCeti.Probability.Distributions.LogisticNormal.Chart
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 
 /-!
 # Finite polyhedra and Euclidean neighbourhood retracts
@@ -166,11 +167,10 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
       (ContinuousMap.inclusion (T.setOf_support_mem_subset_openSimplicialNeighborhood P))
       (T.openSimplicialNeighborhoodRetraction P)
       (T.openSimplicialNeighborhoodRetraction_inclusion P)
-  have hmap : P.map (Function.Embedding.refl ι) = P := by
-    simpa only [Function.Embedding.coe_refl] using PreAbstractSimplicialComplex.map_id (K := P)
   exact IsEuclideanNeighborhoodRetract.of_homeomorph
-    (P.realizationRelabelingHomeomorph (L := T) (Function.Embedding.refl ι) hmap rfl
-      (PreAbstractSimplicialComplex.le_top P)).symm
+    ((Homeomorph.setCongr (s := {x : Realization T | x.val.support ∈ P})
+      (Set.ext fun _ => mem_facePoints.symm)).trans
+      K.realizationHomeomorphFacePoints.symm)
 
 /-- **The skeleta of a finite polyhedron are Euclidean neighbourhood retracts.** For a complex on a
 finite vertex type, the `n`-skeleton of `|K|`, the closed subspace of points with at most `n + 1`

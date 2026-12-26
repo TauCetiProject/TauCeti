@@ -20,6 +20,8 @@ those whose points lie in a common closed ball of radius `r`, with centre anywhe
 
 ## Main results
 
+* `TauCeti.ripsComplex_le_ripsComplex_add`, `TauCeti.cechComplex_le_cechComplex_add`: moving every
+  point by at most `δ` keeps the faces, at a scale larger by `δ`.
 * `TauCeti.cechComplex_le_ripsComplex_le`: `Čech(r) ⊆ Rips(r) ⊆ Čech(2 r)` in every
   pseudometric space.
 * `TauCeti.pair_mem_cechComplex_iff_of_dist_le`: given a midpoint of the two endpoints, the edge
@@ -88,6 +90,20 @@ theorem ripsComplex_mono (x : ι → E) : Monotone (ripsComplex x) := fun _ _ h 
 /-- The Čech complexes grow with the scale. -/
 theorem cechComplex_mono (x : ι → E) : Monotone (cechComplex x) := fun _ _ h _ hσ =>
   ⟨hσ.1, hσ.2.imp fun _ hz a ha => (hz a ha).trans h⟩
+
+/-- Moving every point by at most `δ` keeps the faces of the Vietoris–Rips complex, at a scale
+larger by `δ`. -/
+theorem ripsComplex_le_ripsComplex_add {y : ι → E} {δ : ℝ} (h : ∀ i, dist (x i) (y i) ≤ δ)
+    (r : ℝ) : ripsComplex x r ≤ ripsComplex y (r + δ) := fun _ ⟨hσ, hr⟩ =>
+  ⟨hσ, fun a ha b hb => by
+    linarith [dist_triangle4 (y a) (x a) (x b) (y b), hr a ha b hb, h a, h b,
+      dist_comm (x a) (y a)]⟩
+
+/-- Moving every point by at most `δ` keeps the faces of the Čech complex, at a scale larger by
+`δ`. -/
+theorem cechComplex_le_cechComplex_add {y : ι → E} {δ : ℝ} (h : ∀ i, dist (x i) (y i) ≤ δ)
+    (r : ℝ) : cechComplex x r ≤ cechComplex y (r + δ) := fun _ ⟨hσ, z, hz⟩ =>
+  ⟨hσ, z, fun a ha => by linarith [dist_triangle_left (y a) z (x a), hz a ha, h a]⟩
 
 /-- A vertex is a face of the Vietoris–Rips complex exactly at nonnegative scales. -/
 @[simp high]

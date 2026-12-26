@@ -44,6 +44,8 @@ sets, so their offset modules are interleaved by the Hausdorff distance.
 
 * `TauCeti.isInterleaved_setFiltrationModule`: filtrations `F` and `G` with `F t ⊆ G (t + δ)` and
   `G t ⊆ F (t + δ)` have `δ`-interleaved persistent homology in every degree.
+* `TauCeti.rankInv_setFiltrationModule_le`: if the inclusion `F s ⊆ F t` factors through
+  `G s' ⊆ G t'`, the rank invariant of `F` at `(s, t)` is at most that of `G` at `(s', t')`.
 * `TauCeti.isInterleaved_sublevelModule`: functions with `|f x - g x| ≤ δ` everywhere have
   `δ`-interleaved sublevel modules in every degree.
 * `TauCeti.interleavingDist_sublevelModule_le`: the interleaving distance between the sublevel
@@ -159,6 +161,14 @@ theorem isZero_offsetModule_obj {E : Type} [PseudoMetricSpace E] (A : Set E) (p 
   offsetModule_eq_sublevelModule R A p ▸
     isZero_sublevelModule_obj R p fun _ ↦ hr.trans_le infDist_nonneg
 
+private theorem functor_comp_eq_setFiltrationModule {F : ℝ → Set X} (hF : Monotone F) (p : ℕ) :
+    hF.functor ⋙ (subsetDiagram (X := TopCat.of X) (U := id) monotone_id ⋙
+      (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)) =
+        setFiltrationModule R F hF p := by
+  -- The resulting subset diagram is indexed by `id ∘ F`, definitionally equal to `F`.
+  rw [← Functor.assoc, hF.functor_comp_subsetDiagram]
+  rfl
+
 /-- **Interleaved filtrations have interleaved persistent homology.** If `F t ⊆ G (t + δ)` and
 `G t ⊆ F (t + δ)` for every `t`, the persistent homology modules of `F` and `G` are
 `δ`-interleaved in every degree, by the maps induced by these inclusions. -/
@@ -168,10 +178,18 @@ theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F
   have I := Interleaving.ofMonotone (subsetDiagram (X := TopCat.of X) (U := id)
     monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
     hF hG hFG hGF
-  rw [← Functor.assoc, ← Functor.assoc, hF.functor_comp_subsetDiagram,
-    hG.functor_comp_subsetDiagram] at I
-  -- `I` interleaves the homology of `subsetDiagram` of `id ∘ F` and `id ∘ G`
+  rw [functor_comp_eq_setFiltrationModule R hF, functor_comp_eq_setFiltrationModule R hG] at I
   exact I.isInterleaved
+
+/-- If `F s ⊆ G s'` and `G t' ⊆ F t` with `s' ≤ t'`, the inclusion `F s ⊆ F t` factors through
+`G s' ⊆ G t'`, so the rank of `H_p(F s) → H_p(F t)` is at most that of `H_p(G s') → H_p(G t')`. -/
+theorem rankInv_setFiltrationModule_le {F G : ℝ → Set X} (hF : Monotone F) (hG : Monotone G)
+    {s s' t t' : ℝ} (hs : F s ⊆ G s') (hst : s' ≤ t') (ht : G t' ⊆ F t) (p : ℕ) :
+    rankInv (setFiltrationModule R F hF p) s t ≤ rankInv (setFiltrationModule R G hG p) s' t' := by
+  have h := rankInv_functor_comp_le (subsetDiagram (X := TopCat.of X) (U := id)
+    monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
+    hF hG hs hst ht
+  rwa [functor_comp_eq_setFiltrationModule R hF, functor_comp_eq_setFiltrationModule R hG] at h
 
 /-- **Sublevel interleaving.** If `|f x - g x| ≤ δ` for every `x`, the inclusions
 `{f ≤ t} ⊆ {g ≤ t + δ}` and `{g ≤ t} ⊆ {f ≤ t + δ}` give a `δ`-interleaving of the sublevel
