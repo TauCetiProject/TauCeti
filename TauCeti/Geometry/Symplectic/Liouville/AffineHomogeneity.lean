@@ -30,19 +30,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {F : M → ℝ} {a b d : ℝ}
 
-/-- The Liouville derivative of a function linear at infinity agrees with its radial
-term outside a compact set, regardless of regularity on the compact part. -/
-theorem IsLinearAtInfinity.eventually_mvfderiv_apply (hF : IsLinearAtInfinity Z W F a)
-    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) :
-    ∀ᶠ x in cocompact M, mvfderiv I F x (Z x) = a * liouvilleRadialCoordinate Z W x := by
-  obtain ⟨K, hK, b, hb⟩ := isLinearAtInfinity_def.mp hF
-  filter_upwards [hK.compl_mem_cocompact, h.isCompact.compl_mem_cocompact] with x hx hxW
-  let := h.finiteDimensional x
-  have he : F =ᶠ[𝓝 x] fun y ↦ (a • liouvilleRadialCoordinate Z W) y + b :=
-    eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) fun y hy ↦ hb y hy
-  rw [he.mvfderiv_eq, mvfderiv_add_const, mvfderiv_const_smul_field]
-  simp [h.mvfderiv_liouvilleRadialCoordinate_apply hZ hxW]
-
 /-- An affine radial function on a noncompact completion is homogeneous at infinity
 exactly when multiplication by the degree fixes the slope and kills the intercept. -/
 theorem IsLiouvilleCompletion.isHomogeneousAtInfinity_iff_of_eventually_affine
