@@ -42,8 +42,8 @@ and a vector `v` of weight `0` spans a trivial or a sign character if `w v = v` 
 
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
-* `map_torusNormalizerWeylPoint_cocharacterWeightSpace`: the Weyl point acts by inversion on the
-  weights.
+* `map_cocharacterWeightSpace_basePointsRepresentation_torusNormalizerWeylPoint`: the Weyl
+  point acts by inversion on the weights.
 * `torusNormalizer_coact_of_mem_cocharacterWeightSpace`: the coaction on vectors of weight `n ≥ 1`.
 * `torusNormalizerPowerRepresentationLift`: the morphism `W_n → V` given by a vector of weight `n`.
 * `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple.
@@ -84,7 +84,7 @@ variable {V : Type v} [AddCommGroup V] [Module k V]
 
 /-- **The Weyl point acts by inversion on the weights of the torus**: it sends a vector of weight
 `n` to a vector of weight `-n`. -/
-theorem basePointsRepresentation_torusNormalizerWeylPoint_mem
+theorem basePointsRepresentation_torusNormalizerWeylPoint_mem_cocharacterWeightSpace_neg
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n) :
     Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ∈
       (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n) := by
@@ -101,7 +101,7 @@ theorem endOfPoint_torusNormalizerAntidiagonal
   rw [torusNormalizerAntidiagonal_eq_mul, Comodule.endOfPoint_convMul, LinearMap.comp_apply,
     Comodule.endOfPoint_mapValue_algebraOfId_tmul, BialgHom.genericPoint_self, ofConv_toConv]
   exact (BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint _).mp
-    (basePointsRepresentation_torusNormalizerWeylPoint_mem hv)
+    (basePointsRepresentation_torusNormalizerWeylPoint_mem_cocharacterWeightSpace_neg hv)
 
 /-- The square of the Weyl point acts on a vector of weight `n` by `(-1)ⁿ`. -/
 theorem basePointsRepresentation_torusNormalizerWeylPoint_apply_apply
@@ -114,7 +114,7 @@ theorem basePointsRepresentation_torusNormalizerWeylPoint_apply_apply
 
 variable (k V n) in
 /-- **The Weyl point carries the weight space of weight `n` onto that of weight `-n`.** -/
-theorem map_torusNormalizerWeylPoint_cocharacterWeightSpace :
+theorem map_cocharacterWeightSpace_basePointsRepresentation_torusNormalizerWeylPoint :
     ((torusNormalizerCocharacter k).cocharacterWeightSpace V n).map
         (Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k)) =
       (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n) := by
@@ -136,12 +136,12 @@ theorem torusNormalizer_exists_mem_cocharacterWeightSpace_ne_zero [Nontrivial V]
   · exact ⟨_, h ▸ hv, hm⟩
   · refine ⟨_, ?_, (map_ne_zero_iff _ (Representation.apply_bijective
       (Comodule.basePointsRepresentation V) (torusNormalizerWeylPoint k)).injective).mpr hm⟩
-    have hw := basePointsRepresentation_torusNormalizerWeylPoint_mem hv
+    have hw := basePointsRepresentation_torusNormalizerWeylPoint_mem_cocharacterWeightSpace_neg hv
     rwa [neg_eq_iff_eq_neg.mpr h] at hw
 
 /-- The coaction of a vector `v` of weight `n` is the only element of `V ⊗ O(N(T))` with value
 `v ⊗ Tⁿ` at the generic diagonal point and value `w v ⊗ T⁻ⁿ` at the generic antidiagonal point. -/
-theorem torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace
+theorem torusNormalizer_coact_eq_of_lTensor_eq_of_lTensor_eq
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n)
     {z : V ⊗[k] diagonalTorusNormalizerCoordinateHopfAlgebra k}
     (h : (torusNormalizerCocharacter k).toLinearMap.lTensor V z = v ⊗ₜ LaurentPolynomial.T n)
@@ -169,7 +169,7 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace {n : ℕ} (hn : n �
       v ⊗ₜ[k] (torusNormalizerMatrix k 0 0 ^ n) +
         Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ⊗ₜ[k]
           (torusNormalizerMatrix k 1 0 ^ n) := by
-  refine torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace hv ?_ ?_
+  refine torusNormalizer_coact_eq_of_lTensor_eq_of_lTensor_eq hv ?_ ?_
   · simp [zero_pow hn, LaurentPolynomial.T_pow]
   · simp [zero_pow hn, LaurentPolynomial.T_pow]
 
@@ -179,7 +179,7 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_neg {n : ℕ} (hn : 
     Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) v =
       ((-1 : k) ^ n • Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v) ⊗ₜ[k]
           (torusNormalizerMatrix k 0 1 ^ n) + v ⊗ₜ[k] (torusNormalizerMatrix k 1 1 ^ n) := by
-  refine torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace hv ?_ ?_
+  refine torusNormalizer_coact_eq_of_lTensor_eq_of_lTensor_eq hv ?_ ?_
   · simp [zero_pow hn, LaurentPolynomial.T_pow]
   · have hT : (-LaurentPolynomial.T 1 : LaurentPolynomial k) ^ n =
         (-1 : k) ^ n • LaurentPolynomial.T n := by
@@ -195,7 +195,7 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero
           (torusNormalizerMatrix k 0 1 * torusNormalizerMatrix k 1 0) := by
   have hT : (LaurentPolynomial.T 1 * LaurentPolynomial.T (-1) : LaurentPolynomial k) = 1 := by
     rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
-  refine torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace hv ?_ ?_
+  refine torusNormalizer_coact_eq_of_lTensor_eq_of_lTensor_eq hv ?_ ?_
   · simp [-LaurentPolynomial.T_mul, hT]
   · simp [-LaurentPolynomial.T_mul, hT, TensorProduct.tmul_neg]
 
@@ -215,7 +215,7 @@ noncomputable def torusNormalizerPowerRepresentationLift (n : ℕ+) (v : V)
       Basis.constr_basis]
     fin_cases j
     · simp [torusNormalizer_coact_of_mem_cocharacterWeightSpace n.ne_zero hv]
-    · have hw := basePointsRepresentation_torusNormalizerWeylPoint_mem hv
+    · have hw := basePointsRepresentation_torusNormalizerWeylPoint_mem_cocharacterWeightSpace_neg hv
       simp [torusNormalizer_coact_of_mem_cocharacterWeightSpace_neg n.ne_zero hw,
         basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv, smul_smul, ← mul_pow]
 
@@ -275,7 +275,9 @@ instance isSimpleOrder_torusNormalizerPowerRepresentation (n : ℕ+) :
     exact hc' ▸ SMulMemClass.smul_mem c hpN
   -- The Weyl point sends `b 0` to `b 1`.
   have h1 := Comodule.basePointsRepresentation_mem N (torusNormalizerWeylPoint k) h0
-  rw [basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero] at h1
+  rw [
+    basePointsRepresentation_torusNormalizerWeylPoint_torusNormalizerPowerRepresentationBasis_zero]
+    at h1
   refine Subcomodule.toSubmodule_eq_top.mp (top_unique ?_)
   rw [← b.span_eq, Submodule.span_le]
   exact Set.range_subset_iff.mpr (Fin.forall_fin_two.mpr ⟨h0, h1⟩)
@@ -326,14 +328,14 @@ theorem torusNormalizer_exists_hom_bijective_of_isSimpleOrder :
     exact .inr (.inr ⟨n, _, torusNormalizerPowerRepresentationLift_bijective n hv0 hv⟩)
   subst hn
   rw [Nat.cast_zero] at hv
-  have hwv := basePointsRepresentation_torusNormalizerWeylPoint_mem hv
+  have hwv := basePointsRepresentation_torusNormalizerWeylPoint_mem_cocharacterWeightSpace_neg hv
   have hww := basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv
   rw [neg_zero] at hwv
   rw [zpow_zero, Units.val_one, one_smul] at hww
   -- If `w v = -v` then `v` spans the sign character; otherwise `v + w v` is a fixed vector.
   by_cases hs : v + Comodule.basePointsRepresentation L (torusNormalizerWeylPoint k) v = 0
   · refine .inr (.inl ⟨_, GroupLike.lineHom_bijective _ hv0 ?_⟩)
-    rw [torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero hv, coe_torusNormalizerSign,
+    rw [torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero hv, val_torusNormalizerSign,
       TensorProduct.tmul_add, eq_neg_of_add_eq_zero_right hs, TensorProduct.neg_tmul,
       sub_neg_eq_add]
   · refine .inl ⟨_, GroupLike.lineHom_bijective 1 hs ?_⟩

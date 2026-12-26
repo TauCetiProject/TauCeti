@@ -56,7 +56,8 @@ about the equations of `N(T)` and does not follow from the rational points.
 * `TauCeti.SpecialLinear.not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one`:
   `N(T)` is not connected.
 * `TauCeti.SpecialLinear.diagonalTorusNormalizerCoordinateHopfAlgebra`: the coordinate Hopf
-  algebra of `N(T)`.
+  algebra of `N(T)`, isomorphic to the quotient of that of `SL₂` by the ideal of `N(T)`
+  (`TauCeti.SpecialLinear.torusNormalizerIsoQuotient`).
 * `TauCeti.SpecialLinear.torusNormalizerMatrix`: its coordinate matrix `[[a, b], [c, d]]`.
 * `TauCeti.SpecialLinear.torusNormalizerCocharacter`,
   `TauCeti.SpecialLinear.torusNormalizerWeylPoint`: the cocharacter `t ↦ diag(t, t⁻¹)` and the Weyl
@@ -350,6 +351,39 @@ noncomputable def torusNormalizerRestrict :
     (diagonalTorusDefiningIdeal 1 k).normalizer).hom
 
 variable (k) in
+/-- The coordinate Hopf algebra of the normalizer of the diagonal torus of `SL₂` is the quotient of
+that of `SL₂` by the ideal of the normalizer. Statements about the quotient, such as
+`smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one`, can be transported
+along this isomorphism. -/
+noncomputable def torusNormalizerIsoQuotient :
+    diagonalTorusNormalizerCoordinateHopfAlgebra k ≅
+      CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
+        (diagonalTorusDefiningIdeal 1 k).normalizer :=
+  Iso.refl _
+
+variable (k) in
+/-- The isomorphism with the quotient takes the restriction of functions to the quotient map. -/
+@[reassoc (attr := simp)]
+theorem torusNormalizerRestrict_comp_torusNormalizerIsoQuotient_hom :
+    _root_.CommHopfAlgCat.ofHom (torusNormalizerRestrict k) ≫
+        (torusNormalizerIsoQuotient k).hom =
+      CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k 2)
+        (diagonalTorusDefiningIdeal 1 k).normalizer :=
+  -- Both the restriction and the isomorphism are defined from the quotient.
+  Category.comp_id _
+
+variable (k) in
+/-- The inverse of the isomorphism with the quotient takes the quotient map to the restriction of
+functions. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_torusNormalizerIsoQuotient_inv :
+    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k 2)
+        (diagonalTorusDefiningIdeal 1 k).normalizer ≫
+        (torusNormalizerIsoQuotient k).inv =
+      _root_.CommHopfAlgCat.ofHom (torusNormalizerRestrict k) := by
+  rw [Iso.comp_inv_eq, torusNormalizerRestrict_comp_torusNormalizerIsoQuotient_hom]
+
+variable (k) in
 /-- Restriction of functions from `SL₂` to the normalizer of the diagonal torus is surjective. -/
 theorem torusNormalizerRestrict_surjective : Function.Surjective (torusNormalizerRestrict k) :=
   CommHopfAlgCat.mkQuotient_surjective _ _
@@ -547,6 +581,14 @@ theorem mapDomain_pointsHom_torusNormalizerCocharacter (s : Aˣ) :
   ext x
   simp [Cocharacter.pointsHom_apply]
 
+variable (k) in
+/-- The Weyl point of the normalizer, as a point of `SL₂`. -/
+@[simp]
+theorem mapDomain_torusNormalizerWeylPoint :
+    BialgHom.mapDomain (torusNormalizerRestrict k) (torusNormalizerWeylPoint k) = weylPoint k := by
+  ext x
+  rw [BialgHom.mapDomain_apply_apply, torusNormalizerWeylPoint_torusNormalizerRestrict]
+
 /-- The Weyl point of the normalizer over an algebra, as a point of `SL₂`. -/
 theorem mapDomain_mapValue_torusNormalizerWeylPoint :
     BialgHom.mapDomain (torusNormalizerRestrict k)
@@ -590,11 +632,7 @@ theorem torusNormalizerCocharacter_torusNormalizerMatrix (i j : Fin 2) :
 @[simp]
 theorem torusNormalizerWeylPoint_torusNormalizerMatrix (i j : Fin 2) :
     (torusNormalizerWeylPoint k).ofConv (torusNormalizerMatrix k i j) = !![0, -1; 1, 0] i j := by
-  have h : BialgHom.mapDomain (torusNormalizerRestrict k) (torusNormalizerWeylPoint k) =
-      weylPoint k := by
-    ext x
-    rw [BialgHom.mapDomain_apply_apply, torusNormalizerWeylPoint_torusNormalizerRestrict]
-  rw [apply_torusNormalizerMatrix, h, pointsMulEquiv_weylPoint,
+  rw [apply_torusNormalizerMatrix, mapDomain_torusNormalizerWeylPoint, pointsMulEquiv_weylPoint,
     TauCeti.Matrix.SpecialLinearGroup.coe_modularGroup_S]
 
 -- `@[simp]` would fail `simpNF`: `simp` already evaluates the left-hand side by

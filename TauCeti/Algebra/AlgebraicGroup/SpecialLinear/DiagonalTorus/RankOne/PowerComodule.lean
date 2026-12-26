@@ -32,9 +32,9 @@ in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.Normalize
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
 * `torusNormalizerPowerRepresentation`: the representation `W_n`, for `n ≥ 1`.
-* `basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero`,
-  `basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one`: the action of the Weyl
-  point on the standard basis of `W_n`.
+* `basePointsRepresentation_torusNormalizerWeylPoint_torusNormalizerPowerRepresentationBasis_zero`,
+  `basePointsRepresentation_torusNormalizerWeylPoint_torusNormalizerPowerRepresentationBasis_one`:
+  the action of the Weyl point on the standard basis of `W_n`.
 * `torusNormalizerSign`: the sign character `a d + b c`.
 * `finrank_cocharacterWeightSpace_torusNormalizerPowerRepresentation`,
   `cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff`: the weights of `W_n`.
@@ -114,7 +114,9 @@ theorem coact_torusNormalizerPowerRepresentationBasis (n : ℕ+) (j : Fin 2) :
 
 /-- The Weyl point sends the first basis vector of `W_n` to the second. -/
 @[simp]
-theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero (n : ℕ+) :
+theorem
+    basePointsRepresentation_torusNormalizerWeylPoint_torusNormalizerPowerRepresentationBasis_zero
+    (n : ℕ+) :
     Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
       (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 0) =
         torusNormalizerPowerRepresentationBasis k n 1 := by
@@ -124,7 +126,9 @@ theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero (n
 
 /-- The Weyl point sends the second basis vector of `W_n` to `(-1)ⁿ` times the first. -/
 @[simp]
-theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one (n : ℕ+) :
+theorem
+    basePointsRepresentation_torusNormalizerWeylPoint_torusNormalizerPowerRepresentationBasis_one
+    (n : ℕ+) :
     Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
       (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 1) =
         (-1 : k) ^ (n : ℕ) • torusNormalizerPowerRepresentationBasis k n 0 := by
@@ -166,7 +170,7 @@ noncomputable def torusNormalizerSign :
       abel
 
 /-- The sign character is the function `a d + b c`. -/
-theorem coe_torusNormalizerSign :
+theorem val_torusNormalizerSign :
     (torusNormalizerSign k : diagonalTorusNormalizerCoordinateHopfAlgebra k) =
       torusNormalizerMatrix k 0 0 * torusNormalizerMatrix k 1 1 +
         torusNormalizerMatrix k 0 1 * torusNormalizerMatrix k 1 0 :=
@@ -176,7 +180,7 @@ theorem coe_torusNormalizerSign :
 @[simp]
 theorem torusNormalizerCocharacter_torusNormalizerSign :
     torusNormalizerCocharacter k (torusNormalizerSign k) = 1 := by
-  rw [coe_torusNormalizerSign]
+  rw [val_torusNormalizerSign]
   simp only [map_add, map_mul, torusNormalizerCocharacter_torusNormalizerMatrix]
   simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, zero_mul, add_zero]
   rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
@@ -185,7 +189,7 @@ theorem torusNormalizerCocharacter_torusNormalizerSign :
 @[simp]
 theorem torusNormalizerWeylPoint_torusNormalizerSign :
     (torusNormalizerWeylPoint k).ofConv (torusNormalizerSign k) = -1 := by
-  simp [coe_torusNormalizerSign]
+  simp [val_torusNormalizerSign]
 
 /-- **The sign character is trivial exactly in characteristic two.** -/
 @[simp]
@@ -200,7 +204,7 @@ theorem torusNormalizerSign_eq_one_iff : torusNormalizerSign k = 1 ↔ (2 : k) =
     have h₂ : (2 : diagonalTorusNormalizerCoordinateHopfAlgebra k) = 0 := by
       rw [← map_ofNat (algebraMap k (diagonalTorusNormalizerCoordinateHopfAlgebra k)) 2, h,
         map_zero]
-    rw [coe_torusNormalizerSign, GroupLike.val_one]
+    rw [val_torusNormalizerSign, GroupLike.val_one]
     linear_combination torusNormalizerMatrix_mul_sub_mul_eq_one (k := k) +
       torusNormalizerMatrix k 0 1 * torusNormalizerMatrix k 1 0 * h₂
 
