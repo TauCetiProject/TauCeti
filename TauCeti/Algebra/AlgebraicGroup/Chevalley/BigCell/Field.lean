@@ -42,8 +42,9 @@ exactly when `m` projects to the identity Weyl element, and then `m` is a torus 
   `E(K) = U⁻(K) N(K) B(K)`.
 * `ChevalleyDatum.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul`: every big-cell product,
   over every commutative ring, has unit leading weight-block minors.
-* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: over over a field, a
-  point of `E(K)` lies in the big cell exactly when its leading weight-block minors are units.
+* `mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup`:
+  over a field, a point of `E(K)` lies in the big cell exactly when its leading weight-block minors
+  are units.
 
 ## References
 
@@ -150,8 +151,9 @@ theorem mem_extendedElementarySubgroup_iff_exists_negativePoints_mul_mul
 and the actual torus is a product `v * t * u` with `v ∈ U⁻(K)`, `t ∈ T(K)` and `u ∈ U(K)` exactly
 when every leading principal minor at a boundary between the weight blocks, ordered by decreasing
 height, is a unit. -/
-theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {g : D.points K}
-    (hg : g ∈ D.extendedElementarySubgroup K) :
+theorem
+    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup
+    {g : D.points K} (hg : g ∈ D.extendedElementarySubgroup K) :
     g ∈ Set.range (D.bigCellMul K) ↔
       ∀ a : Fin (Nat.card (Set.range D.weight)),
         IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) K) :

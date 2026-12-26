@@ -159,7 +159,7 @@ theorem frobeniusEnd_sub_pow_mem_span {p : ℕ+} (hp : p.Prime) (x : BigWittVect
     (frobenius_sub_pow_mem_span hp x)
   have hx : restrict (TruncationSet.top_div p.ne_zero).ge
       (restrict (TruncationSet.div_le_self ⊤ p) x) = x := by
-    rw [← RingHom.comp_apply, restrict_comp_restrict, restrict_self, RingHom.id_apply]
+    rw [restrict_restrict, restrict_self, RingHom.id_apply]
   rwa [Ideal.map_span, Set.image_singleton, map_natCast, map_sub, map_pow, hx,
     ← frobeniusEnd_apply] at h
 

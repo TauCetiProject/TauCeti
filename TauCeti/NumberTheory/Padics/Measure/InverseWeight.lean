@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+public import TauCeti.NumberTheory.Padics.UnitLocus
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Dividing measures on `ℤ_p` by the coordinate on the units
@@ -28,6 +30,9 @@ The statements are made for measures with values in a normed commutative `ℤ_p`
 coordinate being `x_R = ContinuousMap.id ℤ_[p] • 1 : C(ℤ_[p], R)` as in the moment formulas, and
 are specialised to `R = ℤ_p`, where the coordinate is `x` itself.
 
+The function `x ↦ x⁻¹` on `ℤ_pˣ` is the case `k = 1` of the functions `x ↦ x ^ (-k)` on `ℤ_pˣ`,
+extended by `0` on `pℤ_p`, for integers `k`, which are `AbstractMeasure.unitsZPowNeg`.
+
 ## Main definitions
 
 * `AbstractMeasure.ringInverse p R`: the continuous function `x ↦ x⁻¹` on `ℤ_pˣ`, `0` on `pℤ_p`,
@@ -45,6 +50,9 @@ are specialised to `R = ℤ_p`, where the coordinate is `x` itself.
   unit `a`.
 * `AbstractMeasure.existsUnique_unitSupported_div_id`: a measure supported on `ℤ_pˣ` is `x · ν`
   for a unique measure `ν` supported on `ℤ_pˣ`.
+* `AbstractMeasure.unitsZPowNeg_zero`, `AbstractMeasure.unitsZPowNeg_one`: the function
+  `unitsZPowNeg` is `1 - χ` in weight `0`, for values in a ring with continuous subtraction, and
+  `ringInverse` in weight `1`.
 
 ## References
 
@@ -60,7 +68,9 @@ namespace AbstractMeasure
 
 open scoped AbstractMeasure
 
-variable (p : ℕ) [Fact p.Prime] (R : Type*) [NormedCommRing R] [Algebra ℤ_[p] R]
+section RingInverse
+
+variable (p : ℕ) [Fact p.Prime] (R : Type*) [Semiring R] [TopologicalSpace R] [Algebra ℤ_[p] R]
   [ContinuousSMul ℤ_[p] R]
 
 /-- The continuous function `x ↦ x⁻¹` on `ℤ_pˣ`, extended by `0` on `pℤ_p`, with values in a
@@ -85,6 +95,11 @@ theorem ringInverse_unit (u : ℤ_[p]ˣ) :
 @[simp]
 theorem ringInverse_of_dvd {x : ℤ_[p]} (hx : (p : ℤ_[p]) ∣ x) : ringInverse p R x = 0 := by
   rw [ringInverse_apply, Ring.inverse_non_unit x (PadicInt.not_isUnit_iff_dvd.mpr hx), map_zero]
+
+end RingInverse
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [NormedCommRing R] [Algebra ℤ_[p] R]
+  [ContinuousSMul ℤ_[p] R]
 
 /-- `ringInverse` inverts the coordinate on `ℤ_pˣ`: the product of the two is the characteristic
 function `1 - χ` of `ℤ_pˣ`. -/
@@ -197,5 +212,20 @@ theorem existsUnique_unitSupported_div_id (μ : D(ℤ_[p], ℤ_[p])) (hμ : rest
     ext x
     simp
   simpa only [h] using existsUnique_unitSupported_div_id_smul_one μ hμ
+
+/-! ### Comparison with the integer powers of the coordinate on the units -/
+
+/-- In weight `0`, with values in a ring with continuous subtraction, the function `unitsZPowNeg` is
+the characteristic function `1 - χ` of `ℤ_pˣ`. -/
+theorem unitsZPowNeg_zero {S : Type*} [Ring S] [TopologicalSpace S] [ContinuousSub S]
+    [Algebra ℤ_[p] S] [ContinuousSMul ℤ_[p] S] :
+    unitsZPowNeg p S 0 = 1 - pMultiplesIndicator p S :=
+  DFunLike.ext_units (fun u ↦ by simp [mt PadicInt.not_isUnit_iff_dvd.mpr (not_not.mpr u.isUnit)])
+    fun _ hx ↦ by simp [hx, PadicInt.not_isUnit_iff_dvd.mp hx]
+
+/-- In weight `1` the function `unitsZPowNeg` is `ringInverse`. -/
+theorem unitsZPowNeg_one {S : Type*} [Semiring S] [TopologicalSpace S] [Algebra ℤ_[p] S]
+    [ContinuousSMul ℤ_[p] S] : unitsZPowNeg p S 1 = ringInverse p S :=
+  DFunLike.ext_units (fun _ ↦ by simp) fun _ hx ↦ by simp [hx, PadicInt.not_isUnit_iff_dvd.mp hx]
 
 end AbstractMeasure

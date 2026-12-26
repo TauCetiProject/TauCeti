@@ -125,9 +125,10 @@ theorem dualForm_acousticalForm_apply_self (hc : c ≠ 0) (ζ : (ℝ × E) →L[
     (acousticalForm (innerₗ E) c v).dualForm
         (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc) ζ ζ =
       -(ζ (1, v) ^ 2 / c ^ 2) + ‖ζ.comp (.inr ℝ ℝ E)‖ ^ 2 := by
-  rw [dualForm_apply, acousticalForm_toDual_symm_toDual_symm TauCeti.nondegenerate_inner hc,
-    ← ContinuousLinearMap.coe_inr, ← ContinuousLinearMap.toLinearMap_comp,
-    TauCeti.innerₗ_toDual_symm_toDual_symm, sq (ζ (1, v)), ContinuousLinearMap.coe_coe]
+  have h := TauCeti.innerₗ_toDual_symm_toDual_symm (ζ.comp (.inr ℝ ℝ E))
+  rw [← dualForm_apply, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.coe_inr] at h
+  rw [dualForm_acousticalForm_apply TauCeti.nondegenerate_inner hc, h, sq (ζ (1, v)),
+    ContinuousLinearMap.coe_coe]
 
 /-- The sign of the inverse square of a covector is that of `c |ζ'| - |ζ (1, v)|`. -/
 private theorem dualForm_acousticalForm_mul_sq (hc : 0 < c) (ζ : (ℝ × E) →L[ℝ] ℝ) :

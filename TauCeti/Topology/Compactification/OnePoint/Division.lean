@@ -29,6 +29,10 @@ denominator and with the rule for an infinite numerator.
 
 * `OnePoint.projDiv a b`: the quotient `a / b` of two points of the projective line.
 * `OnePoint.IsIndeterminateDiv a b`: the quotient `a / b` is `0 / 0` or `∞ / ∞`.
+
+## Main results
+
+* `OnePoint.map_projDiv`: homomorphisms of division rings commute with these quotients.
 -/
 
 public section

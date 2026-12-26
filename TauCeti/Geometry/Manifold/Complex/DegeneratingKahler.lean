@@ -160,7 +160,7 @@ private theorem Compatible.pow_le_prod_relEigenvalueFunction_degeneratingKahlerF
       rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     _ ≤ _ := Finset.prod_le_prod₀ (fun _ _ ↦ ht) fun i _ ↦
       le_add_of_nonneg_left
-        (hκ.relEigenvalueFunction_zero_nonneg (hχ.apply_I_smul_I_smul x) (hχ0 x) i)
+        (relEigenvalueFunction_zero_nonneg κ (hχ0 x) i)
 
 /-- The volume of the background is at least `t^n` times the reference volume, using the
 invariance and semipositivity of the background. -/

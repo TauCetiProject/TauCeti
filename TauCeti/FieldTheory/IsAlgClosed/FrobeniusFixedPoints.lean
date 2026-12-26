@@ -335,12 +335,8 @@ is `B σ(B)⁻¹` for an invertible matrix `B`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k}
     (hA : IsUnit A) : ∃ B : Matrix n n k, IsUnit B ∧ A * B.map (iterateFrobenius k p f) = B := by
   set σ := iterateFrobenius k p f
-  have hF : Injective (A.mulVecSemilinear σ) := by
-    have : Injective fun x : n → k ↦ A *ᵥ (σ ∘ x) :=
-      (mulVec_injective_iff_isUnit.2 hA).comp (Injective.comp_left σ.injective)
-    intro x y hxy
-    rw [mulVecSemilinear_apply, mulVecSemilinear_apply] at hxy
-    exact this hxy
+  have hF : Injective (A.mulVecSemilinear σ) :=
+    mulVecSemilinear_injective σ.injective (mulVec_injective_of_isUnit hA)
   obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius hf hF
   let b' := b.reindex (b.indexEquiv (Pi.basisFun k n))
   have hb' (j : n) : A *ᵥ (σ ∘ b' j) = b' j := by

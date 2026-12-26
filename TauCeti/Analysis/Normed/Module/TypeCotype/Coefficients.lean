@@ -15,10 +15,10 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
+import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -92,7 +92,7 @@ private theorem exists_synthesis [TopologicalSpace ι] [Fact (1 ≤ s)] (hν : M
     hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)
   refine ⟨(⟨synthesisLp ha, continuous_synthesisLp ha⟩ : (ι → E) →L[𝕜] _).comp
     (ContinuousLinearMap.pi fun i ↦ (ContinuousMap.evalCLM 𝕜 i).smulRight (x i)), fun g ↦ ?_⟩
-  simp [enorm_synthesisLp, jointSumNorm_def, lawNorm_def]
+  simpa using eNorm_synthesisLp_coordinates hν fun i ↦ g i • x i
 
 /-- By the contraction principle, an operator on `C(ι, 𝕜)` whose norm at each `g` is the random
 norm of `(g i • x i)ᵢ` has norm at most `H_s(x)`. -/

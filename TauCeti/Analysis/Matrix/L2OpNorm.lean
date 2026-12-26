@@ -45,6 +45,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`, and
   `Matrix.norm_toContinuousLinearMap_toEuclideanLin`: so does the operator norm of the continuous
   linear map `A.toEuclideanLin`.
+* `Matrix.isometry_toEuclideanLin_trans_toContinuousLinearMap`: sending a matrix to its continuous
+  linear map between Euclidean spaces is an isometry for the operator norms.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
 * `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
@@ -102,7 +104,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   Hermitian quadratic form bounds the operator norm.
 * `Matrix.l2_opNNNorm_le_iff_lipschitzWith_mulVec_add` and
   `Matrix.lipschitzWith_l2_opNNNorm_mulVec_add`: `‖A‖` is the least Lipschitz constant of the
-  affine map `x ↦ A x + b` between Euclidean spaces.
+  affine map `x ↦ A x + b` between Euclidean spaces. So `Matrix.lipschitzWith_diagonal_mulVec_iff`:
+  the map `x ↦ diagonal a *ᵥ x` is `K`-Lipschitz exactly when every `‖a i‖ ≤ K`.
 * `Matrix.l2_opNorm_sq_le_iff_posSemidef`: for `C ≥ 0`, `‖A‖² ≤ C` exactly when
   `C • 1 - Aᴴ * A` is positive semidefinite;
   `Matrix.norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef` is the same criterion
@@ -141,6 +144,12 @@ norm instance, reach the `ℓ²` operator-norm API through this equality. -/
 theorem norm_toContinuousLinearMap_toEuclideanLin {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
     ‖(toEuclideanLin A).toContinuousLinearMap‖ = ‖A‖ := by
   rw [l2_opNorm_def, LinearEquiv.trans_apply]
+
+/-- Sending a rectangular matrix to its continuous linear map between Euclidean spaces is an
+isometry from the scoped `ℓ²` operator norm to the operator norm. -/
+theorem isometry_toEuclideanLin_trans_toContinuousLinearMap {m : Type*} [Fintype m] :
+    Isometry (toEuclideanLin (𝕜 := 𝕜) (m := m) (n := n) ≪≫ₗ LinearMap.toContinuousLinearMap) :=
+  AddMonoidHomClass.isometry_of_norm _ fun A ↦ (l2_opNorm_def A).symm
 
 /-- The scoped `ℓ²` operator norm of a rectangular matrix is its largest singular value,
 with singular values indexed from zero and extended by zero. This applies
@@ -764,6 +773,16 @@ theorem lipschitzWith_l2_opNNNorm_mulVec_add {m : Type*} [Fintype m] (A : Matrix
     (b : m → 𝕜) :
     LipschitzWith ‖A‖₊ fun x : EuclideanSpace 𝕜 n ↦ WithLp.toLp 2 (A *ᵥ x.ofLp + b) :=
   (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add A b).1 le_rfl
+
+/-- The diagonal map `x ↦ diagonal a *ᵥ x` on Euclidean space is `K`-Lipschitz exactly when every
+entry of `a` has norm at most `K`. So the largest of these norms is its least Lipschitz
+constant. -/
+theorem lipschitzWith_diagonal_mulVec_iff {a : n → 𝕜} {K : NNReal} :
+    LipschitzWith K (fun x : EuclideanSpace 𝕜 n ↦ WithLp.toLp 2 (diagonal a *ᵥ x.ofLp)) ↔
+      ∀ i, ‖a i‖ ≤ K := by
+  have h := (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add (diagonal a) 0 (K := K)).symm
+  rw [l2_opNNNorm_diagonal, pi_nnNorm_le_iff] at h
+  simpa only [add_zero, ← NNReal.coe_le_coe, coe_nnNorm] using h
 
 open scoped ComplexOrder in
 /-- **A semidefinite certificate for the `ℓ²` operator norm.** For `C ≥ 0`, the square of the

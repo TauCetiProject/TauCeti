@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.MeasureTheory.Measure.AtomMixture
 public import TauCeti.Probability.Distributions.Dirac
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Mixtures with one atom
@@ -156,13 +157,9 @@ theorem charFun_atomMixture (μ : Measure ℝ) [IsFiniteMeasure μ] (c : ℝ)
     charFun (μ.atomMixture c w) t =
       (w : ℝ) * Complex.exp (t * c * Complex.I) +
         (1 - (w : ℝ)) * charFun μ t := by
-  have hμ : Integrable (fun x : ℝ => Complex.exp (t * x * Complex.I)) μ := by
-    refine (integrable_const (1 : ℝ)).mono (by fun_prop) ?_
-    filter_upwards with x
-    convert le_rfl
-    simp [← Complex.ofReal_mul]
   simpa [charFun_apply_real] using
-    μ.integral_atomMixture c w (fun x : ℝ => Complex.exp (t * x * Complex.I)) hμ
+    μ.integral_atomMixture c w (fun x : ℝ => Complex.exp (t * x * Complex.I))
+      (TauCeti.integrable_exp_mul_mul_I t)
 
 /-! ### Quantiles at a lower support boundary -/
 

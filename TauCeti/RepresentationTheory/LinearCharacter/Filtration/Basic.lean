@@ -307,17 +307,15 @@ theorem charFiltration_eq_bot_of_isUnit_sub (hρ : ∀ g u, ρ g u = (χ g : R) 
     rw [hρ, pow_apply, Units.val_pow_eq_pow_val] at hu'
     rw [Submodule.mem_bot, ← hg.smul_left_cancel, smul_zero, sub_smul, ← hu', sub_self]
 
-/-- If `G` acts on `U` through the scalar character `χ ^ j` with `j < n`, and `χ ^ k - χ ^ j`
-takes a unit value for each `j < k < n`, then every term of the character filtration of index at
-most `j` is all of `U`. -/
-theorem charFiltration_eq_top_of_le (hρ : ∀ g u, ρ g u = (χ g : R) ^ j • u)
-    (hχ : ∀ k, j < k → k < n → ∃ g, IsUnit ((χ g : R) ^ k - (χ g : R) ^ j)) (hjn : j < n)
+/-- If `G` acts on `U` through the scalar character `χ ^ j` with `j < n`, then every term of the
+character filtration of index at most `j` is all of `U`. -/
+theorem charFiltration_eq_top_of_le (hρ : ∀ g u, ρ g u = (χ g : R) ^ j • u) (hjn : j < n)
     (hij : i ≤ j) : ρ.charFiltration χ n i = ⊤ := by
   induction h : j - i generalizing i with
   | zero =>
     obtain rfl : i = j := by omega
-    rw [charFiltration_of_lt _ _ hjn, charFiltration_eq_bot_of_isUnit_sub hρ hχ, eq_top_iff]
-    exact fun u _ ↦ mem_charStep_bot.2 fun g ↦ by simp [hρ]
+    rw [charFiltration_of_lt _ _ hjn, eq_top_iff]
+    exact fun u _ ↦ mem_charStep.2 fun g ↦ by simp [hρ]
   | succ k ih =>
     rw [charFiltration_of_lt _ _ (by omega), ih (by omega) (by omega), charStep_top]
 
@@ -330,7 +328,7 @@ unit. -/
 theorem charFiltration_eq_top_iff [Nontrivial U] (hρ : ∀ g u, ρ g u = (χ g : R) ^ j • u)
     (hχ : ∀ k, j < k → k < n → ∃ g, IsUnit ((χ g : R) ^ k - (χ g : R) ^ j)) (hjn : j < n) :
     ρ.charFiltration χ n i = ⊤ ↔ i ≤ j := by
-  refine ⟨fun h ↦ not_lt.1 fun hji ↦ ?_, charFiltration_eq_top_of_le hρ hχ hjn⟩
+  refine ⟨fun h ↦ not_lt.1 fun hji ↦ ?_, charFiltration_eq_top_of_le hρ hjn⟩
   rw [charFiltration_eq_bot_of_isUnit_sub hρ fun k hk hkn ↦ hχ k (hji.trans_le hk) hkn] at h
   exact bot_ne_top h
 

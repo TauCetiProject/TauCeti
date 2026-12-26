@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.EquivFin
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -39,6 +40,7 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   block-insertion and signed-matching predicates, and their equivalence on arbitrary finite index
   types.
 * `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`, `.comp_equiv`,
+  `TauCeti.DiscreteSeries.exists_hasGap`,
   `TauCeti.DiscreteSeries.IsBlockRule.symm`, `.neg`, `.neg_signs`, `.shift`,
   `.shiftedEntry_ne_zero`, `TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets`,
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
@@ -56,6 +58,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   is above `card ι₂ - card ι₁`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add`: the second weight of a matching is at most
+  `l c / 2 + card ι₁ / 2` when the sign of `c` agrees with every sign on the second space.
 
 ## References
 
@@ -84,6 +88,12 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
   are also adapted from the closed Tau Ceti pull request
   [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add` is adapted from
+  `New.Exchange.le_div_two_add_of_paramsCorrespond` in
+  `src/New/Determinant/AuxiliaryForms/LastPath.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from grh-lean (Copyright 2026 Anthropic, PBC). Here it is stated for a single
+  matching with any gap, and the ranks are not compared.
 -/
 
 public section
@@ -299,6 +309,25 @@ theorem HasGap.mono {ι : Type*} [Fintype ι] {gap gap' : ℕ} {s : ι → ℤˣ
     (h : HasGap gap s l) (hle : gap' ≤ gap) : HasGap gap' s l :=
   ⟨h.injective, h.parity, fun i j hne ↦ le_trans (by omega) (h.gap_le i j hne)⟩
 
+/-- Every sign vector carries doubled parameters of every gap: list the indices as
+`0, 1, …, n - 1` and space them `2 (gap + 1)` apart. -/
+theorem exists_hasGap {ι : Type*} [Fintype ι] (gap : ℕ) (s : ι → ℤˣ) :
+    ∃ l : ι → ℤ, HasGap gap s l := by
+  have hpos : (0 : ℤ) < 2 * (gap + 1) := by omega
+  let e := equivFin ι
+  refine ⟨fun a ↦ 2 * (gap + 1) * ((e a : ℕ) : ℤ) + (card ι - 1),
+    fun a b hab ↦ ?_, fun a ↦ ⟨(gap + 1) * ((e a : ℕ) : ℤ) + (card ι - 1), ?_⟩,
+    fun a b hab ↦ ?_⟩
+  · have : ((e a : ℕ) : ℤ) = (e b : ℕ) := mul_left_cancel₀ hpos.ne' (by omega)
+    exact e.injective (Fin.ext (by exact_mod_cast this))
+  · simp only [two_mul, add_mul]; omega
+  · have hne : (e a : ℕ) ≠ e b := fun h ↦ hab (by rw [e.injective (Fin.ext h)])
+    have h₁ : (1 : ℤ) ≤ |((e a : ℕ) : ℤ) - (e b : ℕ)| := Int.one_le_abs (by omega)
+    rw [add_sub_add_right_eq_sub, ← mul_sub, abs_mul, abs_of_pos hpos]
+    calc 2 * (gap : ℤ) ≤ 2 * (gap + 1) * 1 := by omega
+      _ ≤ 2 * (gap + 1) * |((e a : ℕ) : ℤ) - (e b : ℕ)| :=
+        mul_le_mul_of_nonneg_left h₁ hpos.le
+
 /-- `HasGap` does not depend on the numbering of the entries: a parameter has gap `gap` if and only
 if the parameter renumbered along an equivalence has gap `gap`. -/
 @[simp]
@@ -408,6 +437,19 @@ theorem IsMatching.exists_right_of_le (h : IsMatching gap s t γ γ' l l') (hle 
     (c : ι₁) : ∃ r : ι₂, IsMatchedPair s t γ γ' l l' c r :=
   (h.left_matched_or_central c).resolve_right ((by omega : (card ι₁ : ℤ) - card ι₂ ≤ 0).trans
     (abs_nonneg _)).not_gt
+
+/-- If `l`, `l'` match for the weights `γ`, `γ'` and the sign of the entry `c` of `l` agrees with
+every sign on the second space, then the second weight satisfies
+`γ' ≤ l c / 2 + card ι₁ / 2` (in integer division). The bound involves neither `l'` nor the rank
+`card ι₂`. -/
+theorem IsMatching.le_div_two_add (h : IsMatching gap s t γ γ' l l') (c : ι₁)
+    (hst : ∀ r, t r = s c) : γ' ≤ l c / 2 + card ι₁ / 2 := by
+  rcases h.left_matched_or_central c with ⟨r, hr⟩ | hc
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hr
+    rw [hst r, Int.units_mul_self, Units.val_one, one_mul, heq, shiftedEntry_def, abs_lt] at hlt
+    omega
+  · rw [shiftedEntry_def, abs_lt] at hc
+    omega
 
 private theorem isBlockRule_iff_isMatching_of_le (hle : card ι₁ ≤ card ι₂) :
     IsBlockRule gap s t γ γ' l l' ↔ IsMatching gap s t γ γ' l l' := by

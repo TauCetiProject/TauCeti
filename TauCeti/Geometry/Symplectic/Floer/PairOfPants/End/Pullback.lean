@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -50,7 +51,9 @@ a map `u : S → M` to `u ∘ φ'_q`:
 * pointwise, its energy density is the Jacobian of `φ'_q` times the energy density of `u`
   (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_positiveEndChart`);
 * at the time `±t` of the end, `X_{H'_q(±t)} = ±X_{H_q(t)}`
-  (`TauCeti.SmoothTwoForm.hamiltonianVectorField_positiveEndHamiltonian_endSign_mul`).
+  (`TauCeti.SmoothTwoForm.hamiltonianVectorField_positiveEndHamiltonian_endSign_mul`), so the
+  Hamiltonian flow of `H'_q` from the time `0` to the time `t` is that of `H_q` from `0` to `±t`
+  (`TauCeti.Floer.timeDependentFlowOf_positiveEndHamiltonian`).
 
 The datum `H'_q(t) dt` does not depend on `s`, so the same holds for the translated ends
 `v(z) = u(φ'_q(z + (R, 0)))` at every height `R`: they solve one cylindrical Floer equation,
@@ -580,5 +583,44 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Punctu
     R hs hst
 
 end SmoothTwoForm
+
+namespace Floer
+
+open SmoothTwoForm
+
+/-! ### The flow of the end Hamiltonian of a positive end -/
+
+section Flow
+
+variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
+  {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
+
+/-- **The flow of the end Hamiltonian of a positive end.** The Hamiltonian flow of
+`H'_q(t) = ±H_q(±t)` from the time `0` to the time `t` is the flow of `H_q` from `0` to `±t`, for
+the sign `±` of the end. -/
+theorem timeDependentFlowOf_positiveEndHamiltonian
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+      (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
+    (hc : IsCompleteVectorField
+      (timeDependentSuspensionField fun t ↦ σ.hamiltonianVectorField (H q t))) (t : ℝ) :
+    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t =
+      timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 (q.endSign * t) := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rw [h, one_mul, positiveEndHamiltonian_of_endSign_eq_one H h]
+  · have hrev (r : ℝ) (y : M) : σ.hamiltonianVectorField (positiveEndHamiltonian H q r) y =
+        -σ.hamiltonianVectorField (H q (0 - r)) y := by
+      have h' := hamiltonianVectorField_positiveEndHamiltonian_endSign_mul (ω := σ) (H := H) q
+        (-r) y
+      rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
+    rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
+      zero_sub]
+
+end Flow
+
+end Floer
 
 end TauCeti
