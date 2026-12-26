@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.GaussMap.Cylinder
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Data.Nat.Fib.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
@@ -24,14 +23,15 @@ This gives the two estimates behind the metric theory of continued fractions:
   most `4`, and its logarithm is `2`-Lipschitz on `[0, ∞)`, uniformly in the word;
 * *uniform shrinking*: `q` is at least the Fibonacci number `fib (n + 1)`, so `v_w` maps `[0, 1]`
   onto an interval of length at most `1 / fib (n + 1) ^ 2`, and every cylinder of length `n` has
-  diameter at most `1 / fib (n + 1) ^ 2`.
+  diameter at most `1 / fib (n + 1) ^ 2`; this bound tends to zero as `n → ∞`.
 
 By the change of variables formula, bounded distortion makes the Gauss cylinders almost
 independent of later digits for Lebesgue measure `m` on `(0, 1)`: for every word `w` of length
 `n` and every Borel set `B`,
 `m (C_w) m (B) / 4 ≤ m (C_w ∩ T^{-n} B) ≤ 4 m (C_w) m (B)`.
-This comparison, with its explicit constant `4`, is what makes the tail events of the Gauss map
-trivial, and hence gives exactness, mixing and ergodicity of the Gauss measure.
+Together with the uniform shrinking of cylinders, this comparison with its explicit constant `4` is
+the input that makes the tail events of the Gauss map trivial, which gives exactness, mixing and
+ergodicity of the Gauss measure.
 
 ## Main statements
 
@@ -39,10 +39,9 @@ trivial, and hence gives exactness, mixing and ergodicity of the Gauss measure.
   an inverse word and its absolute value `(r y + q) ^ (-2)`.
 * `TauCeti.abs_deriv_gaussInverseWord_le_four_mul`,
   `TauCeti.abs_log_abs_deriv_gaussInverseWord_sub_le`: bounded distortion of inverse words.
-* `TauCeti.gaussInverseWord_sub`: the exact difference `v_w x - v_w y`.
-* `TauCeti.fib_length_add_one_le_gaussWordMatrix_one_one`: the Fibonacci lower bound for `q`.
 * `TauCeti.abs_gaussInverseWord_sub_le`, `TauCeti.abs_sub_le_of_mem_gaussCylinder`: inverse words
   and cylinders of length `n` have diameter at most `1 / fib (n + 1) ^ 2`.
+* `TauCeti.tendsto_inv_fib_add_one_sq_atTop`: the bound `1 / fib (n + 1) ^ 2` tends to zero.
 * `TauCeti.volume_image_gaussInverseWord`: the change of variables formula for inverse words.
 * `TauCeti.volume_restrict_gaussCylinder_inter_preimage_le`,
   `TauCeti.volume_restrict_gaussCylinder_mul_le`: the constant-four comparison of
@@ -57,8 +56,8 @@ trivial, and hence gives exactness, mixing and ergodicity of the Gauss measure.
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -109,8 +108,8 @@ theorem deriv_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {y : ℝ
 theorem abs_deriv_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {y : ℝ} (hy : 0 ≤ y) :
     |deriv (gaussInverseWord w) y| =
       ((gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
-  rw [deriv_gaussInverseWord hw hy, abs_div, abs_pow, abs_neg, abs_one, one_pow, one_div,
-    abs_of_pos (pow_pos (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy) 2)]
+  simp [deriv_gaussInverseWord hw hy, abs_div,
+    abs_of_pos (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy)]
 
 /-! ### Bounded distortion -/
 
@@ -179,43 +178,6 @@ theorem abs_log_abs_deriv_gaussInverseWord_sub_le {w : List ℕ} (hw : ∀ a ∈
 
 /-! ### Uniform shrinking -/
 
-/-- **Difference of an inverse word.** For a word of positive letters and `x, y ≥ 0`,
-`v_w x - v_w y = (-1) ^ n (x - y) / ((r x + q) (r y + q))`, where `n = w.length` and `(r, q)` is
-the bottom row of the word matrix. -/
-theorem gaussInverseWord_sub {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ} (hx : 0 ≤ x)
-    (hy : 0 ≤ y) :
-    gaussInverseWord w x - gaussInverseWord w y =
-      (-1) ^ w.length * (x - y) / ((gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) *
-        (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1)) := by
-  have hdet : gaussWordMatrix w 0 0 * gaussWordMatrix w 1 1 -
-      gaussWordMatrix w 0 1 * gaussWordMatrix w 1 0 = (-1) ^ w.length := by
-    rw [← Matrix.det_fin_two, det_gaussWordMatrix]
-  rw [gaussInverseWord_eq_div hw hx, gaussInverseWord_eq_div hw hy,
-    div_sub_div _ _ (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hx).ne'
-      (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy).ne', ← hdet]
-  congr 1
-  ring
-
-/-- The two entries of the right column of the word matrix of a word of positive letters of
-length `n` are at least `fib n` and `fib (n + 1)`. -/
-private theorem fib_le_gaussWordMatrix_right {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
-    (Nat.fib w.length : ℝ) ≤ gaussWordMatrix w 0 1 ∧
-      (Nat.fib (w.length + 1) : ℝ) ≤ gaussWordMatrix w 1 1 := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    have ha : 1 ≤ (a : ℝ) := Nat.one_le_cast.2 (hw a List.mem_cons_self)
-    obtain ⟨h₀, h₁⟩ := ih fun b hb => hw b (List.mem_cons_of_mem a hb)
-    rw [gaussWordMatrix_cons_apply_zero_one, gaussWordMatrix_cons_apply_one_one, List.length_cons,
-      Nat.fib_add_two, Nat.cast_add]
-    exact ⟨h₁, by nlinarith [gaussWordMatrix_nonneg w 1 1]⟩
-
-/-- **Fibonacci lower bound for continuants.** For a word of positive letters of length `n`, the
-bottom-right entry `q` of the word matrix is at least `fib (n + 1)`. -/
-theorem fib_length_add_one_le_gaussWordMatrix_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
-    (Nat.fib (w.length + 1) : ℝ) ≤ gaussWordMatrix w 1 1 :=
-  (fib_le_gaussWordMatrix_right hw).2
-
 /-- **Uniform shrinking of inverse words.** For a word of positive letters of length `n`, the
 inverse word maps `[0, 1]` onto a set of diameter at most `1 / fib (n + 1) ^ 2`. -/
 theorem abs_gaussInverseWord_sub_le {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ}
@@ -228,8 +190,9 @@ theorem abs_gaussInverseWord_sub_le {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x 
   have hqx := (gaussWordMatrix_one_one_le_denom (w := w) hx.1)
   have hqy := (gaussWordMatrix_one_one_le_denom (w := w) hy.1)
   have hxy : |x - y| ≤ 1 := abs_sub_le_iff.2 ⟨by linarith [hx.2, hy.1], by linarith [hx.1, hy.2]⟩
-  rw [gaussInverseWord_sub hw hx.1 hy.1, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
-    one_mul, abs_of_pos (mul_pos hdx hdy), ← one_div]
+  rw [gaussInverseWord_sub hw hx.1 hy.1, ← one_div]
+  simp only [abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+    abs_of_pos (mul_pos hdx hdy)]
   calc |x - y| / ((gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) *
         (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1))
       ≤ 1 / ((gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) *
@@ -239,13 +202,6 @@ theorem abs_gaussInverseWord_sub_le {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x 
         rw [sq]
         exact one_div_le_one_div_of_le (mul_pos hfib hfib)
           (mul_le_mul (hq.trans hqx) (hq.trans hqy) hfib.le hdx.le)
-
-/-- A word containing a letter that is not positive has empty cylinder. -/
-private theorem forall_pos_or_gaussCylinder_eq_empty (w : List ℕ) :
-    (∀ a ∈ w, 0 < a) ∨ gaussCylinder w = ∅ := by
-  by_cases h0 : 0 ∈ w
-  · exact Or.inr (gaussCylinder_eq_empty_of_zero_mem h0)
-  · exact Or.inl fun a ha => Nat.pos_of_ne_zero fun h => h0 (h ▸ ha)
 
 /-- **Uniform shrinking of cylinders.** Any two points of a Gauss cylinder of length `n` are at
 distance at most `1 / fib (n + 1) ^ 2`. -/
@@ -259,6 +215,16 @@ theorem abs_sub_le_of_mem_gaussCylinder {w : List ℕ} {x y : ℝ} (hx : x ∈ g
     exact abs_gaussInverseWord_sub_le hw (hmem hx) (hmem hy)
   · rw [hw] at hx
     exact absurd hx (notMem_empty x)
+
+/-- The uniform shrinking bound `1 / fib (n + 1) ^ 2` for cylinders of length `n` tends to zero as
+`n → ∞`. -/
+theorem tendsto_inv_fib_add_one_sq_atTop :
+    Tendsto (fun n : ℕ => ((Nat.fib (n + 1) : ℝ) ^ 2)⁻¹) atTop (𝓝 0) := by
+  refine tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
+    (tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (fun n => ?_) tendsto_id)))
+  have := Nat.le_fib_add_one (n + 1)
+  simp only [id]
+  omega
 
 /-! ### Distortion of Lebesgue measure -/
 
@@ -334,21 +300,23 @@ private theorem volume_restrict_gaussCylinder_inter_preimage_mem_Icc {w : List �
   exact ⟨le_volume_image_gaussInverseWord hw hs hs01,
     volume_image_gaussInverseWord_le hw fun y hy => (hs01 hy).1⟩
 
+/-- For a word of positive letters, the restricted Lebesgue measure `m` on `(0, 1)` of the cylinder
+is between `(r + q)⁻²` and `q⁻²`. -/
+private theorem volume_restrict_gaussCylinder_mem_Icc {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
+    ENNReal.ofReal ((gaussWordMatrix w 1 0 + gaussWordMatrix w 1 1) ^ 2)⁻¹ ≤
+        volume.restrict (Ioo 0 1) (gaussCylinder w) ∧
+      volume.restrict (Ioo 0 1) (gaussCylinder w) ≤
+        ENNReal.ofReal (gaussWordMatrix w 1 1 ^ 2)⁻¹ := by
+  simpa using volume_restrict_gaussCylinder_inter_preimage_mem_Icc hw MeasurableSet.univ
+
 /-- The ratio of the two distortion bounds is at most `4`: `q⁻² ≤ 4 (r + q)⁻²`. -/
 private theorem ofReal_inv_sq_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
     ENNReal.ofReal (gaussWordMatrix w 1 1 ^ 2)⁻¹ ≤
       4 * ENNReal.ofReal ((gaussWordMatrix w 1 0 + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
-  have hr := gaussWordMatrix_nonneg w 1 0
-  have hrq := gaussWordMatrix_one_zero_le_one_one hw
-  have hq := one_le_gaussWordMatrix_one_one hw
   rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
   refine ENNReal.ofReal_le_ofReal ?_
-  calc (gaussWordMatrix w 1 1 ^ 2)⁻¹
-      ≤ (((gaussWordMatrix w 1 0 + gaussWordMatrix w 1 1) / 2) ^ 2)⁻¹ :=
-        inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) (by linarith) 2)
-    _ = 4 * ((gaussWordMatrix w 1 0 + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
-        rw [div_pow, inv_div]
-        ring
+  simpa [abs_deriv_gaussInverseWord hw, zero_le_one] using
+    abs_deriv_gaussInverseWord_le_four_mul hw le_rfl ⟨zero_le_one, le_rfl⟩
 
 /-- **Cylinder distortion, upper bound.** For every word `w` and every set `B`, with `m` the
 Lebesgue measure on `(0, 1)` and `T` the Gauss map,
@@ -357,9 +325,7 @@ theorem volume_restrict_gaussCylinder_inter_preimage_le (w : List ℕ) (B : Set 
     volume.restrict (Ioo 0 1) (gaussCylinder w ∩ (gaussMap^[w.length]) ⁻¹' B) ≤
       4 * volume.restrict (Ioo 0 1) (gaussCylinder w) * volume.restrict (Ioo 0 1) B := by
   rcases forall_pos_or_gaussCylinder_eq_empty w with hw | hw
-  · have hC := (volume_restrict_gaussCylinder_inter_preimage_mem_Icc hw MeasurableSet.univ).1
-    rw [preimage_univ, inter_univ, Measure.restrict_apply_univ, Real.volume_Ioo, sub_zero,
-      ENNReal.ofReal_one, mul_one] at hC
+  · have hC := (volume_restrict_gaussCylinder_mem_Icc hw).1
     -- Pass to the measurable hull `B'` of `B`, which has the same measure.
     set B' := toMeasurable (volume.restrict (Ioo 0 1)) B
     calc volume.restrict (Ioo 0 1) (gaussCylinder w ∩ (gaussMap^[w.length]) ⁻¹' B)
@@ -385,9 +351,7 @@ theorem volume_restrict_gaussCylinder_mul_le (w : List ℕ) {B : Set ℝ} (hB : 
     volume.restrict (Ioo 0 1) (gaussCylinder w) * volume.restrict (Ioo 0 1) B ≤
       4 * volume.restrict (Ioo 0 1) (gaussCylinder w ∩ (gaussMap^[w.length]) ⁻¹' B) := by
   rcases forall_pos_or_gaussCylinder_eq_empty w with hw | hw
-  · have hC := (volume_restrict_gaussCylinder_inter_preimage_mem_Icc hw MeasurableSet.univ).2
-    rw [preimage_univ, inter_univ, Measure.restrict_apply_univ, Real.volume_Ioo, sub_zero,
-      ENNReal.ofReal_one, mul_one] at hC
+  · have hC := (volume_restrict_gaussCylinder_mem_Icc hw).2
     calc volume.restrict (Ioo 0 1) (gaussCylinder w) * volume.restrict (Ioo 0 1) B
         ≤ ENNReal.ofReal (gaussWordMatrix w 1 1 ^ 2)⁻¹ * volume.restrict (Ioo 0 1) B := by
           gcongr

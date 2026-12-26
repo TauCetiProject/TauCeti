@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.GaussMap.Digit
 public import TauCeti.Dynamics.Ergodic.GaussMap.Word
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Irrational
 import TauCeti.NumberTheory.Real.Irrational
 import TauCeti.Order.Interval.Set.UnorderedInterval
 
@@ -41,7 +42,9 @@ fraction digits.
   is the set of points of the cylinder of `u` whose image under the iterate of the Gauss map
   `u.length` times lies in the cylinder of `w`; in particular it lies in the cylinder of `u`.
 * `TauCeti.measurableSet_gaussCylinder`: cylinders are Borel sets.
-* `TauCeti.gaussCylinder_eq_empty_of_zero_mem`: a word containing `0` has empty cylinder.
+* `TauCeti.gaussCylinder_eq_empty_of_zero_mem`, `TauCeti.forall_pos_or_gaussCylinder_eq_empty`:
+  a word containing `0` has empty cylinder, so every word either has positive letters or has
+  empty cylinder.
 * `TauCeti.mapsTo_gaussMap_gaussCylinder_nil`, `TauCeti.volume_gaussCylinder_nil`,
   `TauCeti.gaussMeasure_gaussCylinder_nil`: the irrational points of `(0, 1)` are mapped into
   themselves by the Gauss map, and have Lebesgue and Gauss measure one.
@@ -164,6 +167,13 @@ theorem gaussCylinder_eq_empty_of_zero_mem {w : List ℕ} (h : 0 ∈ w) : gaussC
   rw [hx.2.2 i hi, hwi] at hpos
   exact lt_irrefl 0 hpos
 
+/-- Every word either has positive letters or has empty cylinder. -/
+theorem forall_pos_or_gaussCylinder_eq_empty (w : List ℕ) :
+    (∀ a ∈ w, 0 < a) ∨ gaussCylinder w = ∅ := by
+  by_cases h0 : 0 ∈ w
+  · exact Or.inr (gaussCylinder_eq_empty_of_zero_mem h0)
+  · exact Or.inl fun a ha => Nat.pos_of_ne_zero fun h => h0 (h ▸ ha)
+
 /-! ### Inverse words and cylinders -/
 
 /-- For a word of positive letters, the inverse word maps the irrational points of `(0, 1)` into
@@ -225,14 +235,10 @@ theorem gaussCylinder_inter_preimage_eq_image_gaussInverseWord {w : List ℕ} (h
     (B : Set ℝ) :
     gaussCylinder w ∩ (gaussMap^[w.length]) ⁻¹' B =
       gaussInverseWord w '' (gaussCylinder [] ∩ B) := by
-  ext x
-  constructor
-  · rintro ⟨hx, hB⟩
-    exact ⟨_, ⟨mapsTo_gaussMap_gaussCylinder_nil.iterate _ (gaussCylinder_subset_nil w hx), hB⟩,
-      gaussInverseWord_iterate_gaussMap hx⟩
-  · rintro ⟨y, ⟨hy, hB⟩, rfl⟩
-    exact ⟨mapsTo_gaussInverseWord hw hy, by
-      rwa [mem_preimage, iterate_gaussMap_gaussInverseWord hw hy.1]⟩
+  have hinv : LeftInvOn (gaussMap^[w.length]) (gaussInverseWord w) (gaussCylinder []) :=
+    fun y hy => iterate_gaussMap_gaussInverseWord hw hy.1
+  rw [inter_comm (gaussCylinder []), hinv.image_inter', (bijOn_gaussInverseWord hw).image_eq,
+    inter_comm]
 
 /-- **Cylinders are cut out by intervals.** For a word of positive letters, the cylinder of the
 word is the set of irrational points strictly between `v_w 0` and `v_w 1`. -/
@@ -298,9 +304,7 @@ in `(0, 1)` have the Lebesgue measure of `s` restricted to `(0, 1)`. -/
 theorem volume_gaussCylinder_nil_inter (s : Set ℝ) :
     volume (gaussCylinder [] ∩ s) = volume.restrict (Ioo 0 1) s := by
   rw [gaussCylinder_nil, Measure.restrict_apply' measurableSet_Ioo, inter_right_comm,
-    measure_inter_conull, inter_comm]
-  rw [compl_setOf_irrational]
-  exact (countable_range _).measure_zero _
+    measure_inter_conull (Measure.measure_compl_setOf_irrational volume), inter_comm]
 
 /-- The Gauss measure of the irrational points of `(0, 1)` is one. -/
 theorem gaussMeasure_gaussCylinder_nil : gaussMeasure (gaussCylinder []) = 1 := by
