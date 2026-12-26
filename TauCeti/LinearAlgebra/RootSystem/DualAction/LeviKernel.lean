@@ -180,11 +180,9 @@ the coweight representation. -/
 private theorem finiteIndex_ker_quotient [μ.ker.FiniteIndex]
     (U : Subrepresentation (P.dualGaloisRepresentation (b.basedAut.subtype.comp μ))) :
     U.quotient.ker.FiniteIndex :=
-  Subgroup.finiteIndex_of_le (H := μ.ker) fun γ hγ ↦ by
-    have h1 : P.dualGaloisRepresentation (b.basedAut.subtype.comp μ) γ = 1 := by
-      rw [dualGaloisRepresentation_comp, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hγ, map_one]
-    refine MonoidHom.mem_ker.2 <| Submodule.linearMap_qext _ <| LinearMap.ext fun v ↦ ?_
-    simp only [LinearMap.comp_apply, mkQ_apply, U.quotient_apply_quotientMk, h1, one_apply_eq_self]
+  Subgroup.finiteIndex_of_le (H := μ.ker) <| le_trans (fun γ hγ ↦ MonoidHom.mem_ker.2 <| by
+    rw [dualGaloisRepresentation_comp, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hγ, map_one])
+    U.ker_le_ker_quotient
 
 variable [HasUniqueDiv R] [μ.ker.FiniteIndex]
 

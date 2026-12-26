@@ -94,6 +94,7 @@ theorem linearIndependent_coinvariantsMk [ρ.ker.FiniteIndex]
   have h := (((MonoidAlgebra.basis _ k).map (ofMulActionCoinvariantsEquiv k G X).symm
     ).linearIndependent.comp _ hs).map' (Coinvariants.map _ _ f) (LinearMap.ker_eq_bot.2 hf)
   have hf_apply (x : X) : f (MonoidAlgebra.single x 1) = e x := by
+    -- By definition, `f` is `linearCombination k e` after `coeffLinearEquiv k`.
     change linearCombination k e (coeffLinearEquiv k (MonoidAlgebra.single x 1)) = e x
     rw [coeffLinearEquiv_apply, MonoidAlgebra.coeff_single, linearCombination_single, one_smul]
   convert h using 1

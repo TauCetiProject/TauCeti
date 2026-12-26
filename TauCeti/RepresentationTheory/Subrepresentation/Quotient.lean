@@ -35,13 +35,20 @@ complement.
 * `Subrepresentation.mkQ`: the quotient map onto the quotient by a subrepresentation, as an
   intertwining map.
 * `Subrepresentation.liftQ`: the map on the quotient induced by an intertwining map that vanishes on
-  the subrepresentation.
+  the subrepresentation. It is the only such map (`Subrepresentation.liftQ_unique`).
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
   the same kernel have equivalent targets, by the first isomorphism theorem.
 * `Representation.IntertwiningMap.quotientRangeCongr`: isomorphic intertwining maps have
   isomorphic cokernels.
+
+## Main results
+
+* `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
+  with the quotient map.
+* `Subrepresentation.ker_le_ker_quotient`: elements acting trivially also act trivially on each
+  quotient.
 -/
 
 public section
@@ -123,6 +130,20 @@ lemma liftQ_comp_mkQ : (ρ'.liftQ f h).comp ρ'.mkQ = f :=
 theorem liftQ_surjective (hf : Function.Surjective f) : Function.Surjective (ρ'.liftQ f h) :=
   fun w ↦ (hf w).imp' Submodule.Quotient.mk fun v hv ↦ (ρ'.liftQ_mk f h v).trans hv
 
+/-- Two intertwining maps out of the quotient by a subrepresentation are equal if their composites
+with the quotient map are equal: the analogue of `Submodule.linearMap_qext`. -/
+@[ext]
+theorem quotient_hom_ext {g₁ g₂ : ρ'.quotient.IntertwiningMap σ}
+    (hg : g₁.comp ρ'.mkQ = g₂.comp ρ'.mkQ) : g₁ = g₂ :=
+  Representation.IntertwiningMap.ext <| Submodule.linearMap_qext _ <|
+    congrArg Representation.IntertwiningMap.toLinearMap hg
+
+/-- `Subrepresentation.liftQ` is the only map on the quotient whose composite with the quotient map
+is the original map. -/
+theorem liftQ_unique (g : ρ'.quotient.IntertwiningMap σ) (hg : g.comp ρ'.mkQ = f) :
+    g = ρ'.liftQ f h :=
+  quotient_hom_ext ρ' (hg.trans (liftQ_comp_mkQ ρ' f h).symm)
+
 end liftQ
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
@@ -169,6 +190,19 @@ theorem sub_quotientEquivOfIsCompl_apply_mk_mem {ρ₁ ρ₂ : Subrepresentation
     x - (quotientEquivOfIsCompl h (Submodule.Quotient.mk x) : W) ∈ ρ₁ := by
   rw [← mem_toSubmodule, ← Submodule.Quotient.eq, ← quotientEquivOfIsCompl_symm_apply h,
     Representation.Equiv.symm_apply_apply]
+
+end Subrepresentation
+
+namespace Subrepresentation
+
+variable {A G W : Type*} [Ring A] [Group G] [AddCommGroup W] [Module A W]
+  {ρ : Representation A G W}
+
+/-- An element that acts trivially on a representation acts trivially on each quotient of it. -/
+theorem ker_le_ker_quotient (ρ' : Subrepresentation ρ) : ρ.ker ≤ ρ'.quotient.ker := fun g hg ↦
+  MonoidHom.mem_ker.2 <| Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      MonoidHom.mem_ker.1 hg, one_apply_eq_self]
 
 end Subrepresentation
 
