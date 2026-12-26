@@ -34,7 +34,9 @@ This file computes the trivializations and charts in coordinates. The canonical 
 tangent case of `TauCeti.dual_trivializationAt_apply_snd`), and it is the identity over `x` itself
 (`TauCeti.CotangentBundle.inCoordinates_self`,
 `TauCeti.CotangentBundle.continuousLinearMapAt_trivializationAt_self`,
-`TauCeti.CotangentBundle.symmL_trivializationAt_self`). The preferred chart at a covector over
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`). Its inverse reads a model covector `p` as
+`p` on the coordinates of tangent vectors in the tangent trivialization at `x`
+(`TauCeti.CotangentBundle.symmL_trivializationAt_apply`). The preferred chart at a covector over
 `x₀` sends a covector `p` at `x` to `(φ₀ x, p ∘ d(φ₀⁻¹))`, where `φ₀` is the extended chart of `M`
 at `x₀` (`TauCeti.CotangentBundle.extChartAt_apply`,
 `TauCeti.CotangentBundle.extChartAt_symm_apply`).
@@ -169,6 +171,15 @@ theorem symmL_trivializationAt_self (x : M) (p : E →L[𝕜] 𝕜) :
     (Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _
       (FiberBundle.mem_baseSet_trivializationAt (E →L[𝕜] 𝕜)
         (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x) p)
+
+/-- The inverse of the canonical trivialization at `x` reads a model covector `p` as the covector
+that is `p` on the coordinates of tangent vectors in the tangent trivialization at `x`: the tangent
+case of `TauCeti.dual_trivializationAt_symmL_apply`. At `x` itself this is
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`. -/
+theorem symmL_trivializationAt_apply (x y : M) (p : E →L[𝕜] 𝕜) :
+    (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x).symmL 𝕜 y p =
+      p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y :=
+  dual_trivializationAt_symmL_apply (TangentSpace I) x y p
 
 /-- The preferred chart of the cotangent bundle at `z₀` sends a covector `z` to the chart image of
 its base point and to the covector precomposed with the inverse of the tangent chart at `z₀`. -/
