@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
