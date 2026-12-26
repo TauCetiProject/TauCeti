@@ -56,8 +56,8 @@ noncomputable def reindexAEvalEquiv {m n : Type*} [Fintype m] [DecidableEq m] [F
     ext i
     simp [submatrix_mulVec_equiv, LinearMap.funLeft]⟩
 
+-- Not `@[simp]`: `simp` rewrites `toLin' M` to `M.mulVecLin` inside the left-hand side.
 /-- `Matrix.reindexAEvalEquiv` relabels the coordinates of a vector. -/
-@[simp]
 theorem reindexAEvalEquiv_of {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
     [DecidableEq n] (M : Matrix m m R) (σ : m ≃ n) (v : n → R) :
     reindexAEvalEquiv M σ (AEval'.of _ v) = AEval'.of _ (v ∘ σ) := by
@@ -80,8 +80,8 @@ noncomputable def blockDiagonal'AEvalEquiv (M : ∀ i, Matrix (m i) (m i) R) :
     ext j
     simp [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply, Sigma.curry]
 
+-- Not `@[simp]`: `simp` rewrites `toLin' M` to `M.mulVecLin` inside the left-hand side.
 /-- `Matrix.blockDiagonal'AEvalEquiv` cuts a vector into its blocks. -/
-@[simp]
 theorem blockDiagonal'AEvalEquiv_of (M : ∀ i, Matrix (m i) (m i) R) (v : (Σ i, m i) → R) (i : ι) :
     blockDiagonal'AEvalEquiv M (AEval'.of _ v) i = AEval'.of _ fun j ↦ v ⟨i, j⟩ := by
   rw [blockDiagonal'AEvalEquiv, LinearEquiv.ofAEval_of, LinearEquiv.trans_apply,

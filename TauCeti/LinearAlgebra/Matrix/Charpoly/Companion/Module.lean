@@ -60,8 +60,8 @@ noncomputable def companionAEvalEquiv {p : R[X]} (hp : p.Monic) :
     -- `e.symm` is by definition the coordinate function of the latter.
     exact h
 
+-- Not `@[simp]`: `simp` rewrites `toLin' M` to `M.mulVecLin` inside the left-hand side.
 /-- `Polynomial.Monic.companionAEvalEquiv` sends a vector `v` to the class of `∑ i, v i * X ^ i`. -/
-@[simp]
 theorem companionAEvalEquiv_of {p : R[X]} (hp : p.Monic) (v : Fin p.natDegree → R) :
     hp.companionAEvalEquiv (AEval'.of _ v) =
       Ideal.Quotient.mk (Ideal.span {p}) (∑ i, C (v i) * X ^ (i : ℕ)) := by
@@ -85,9 +85,9 @@ noncomputable def blockDiagonal'CompanionAEvalEquiv [Fintype ι] (hp : ∀ i, (p
       ∀ i, R[X] ⧸ Ideal.span {p i} :=
   blockDiagonal'AEvalEquiv _ ≪≫ₗ LinearEquiv.piCongrRight fun i ↦ (hp i).companionAEvalEquiv
 
+-- Not `@[simp]`: `simp` rewrites `toLin' M` to `M.mulVecLin` inside the left-hand side.
 /-- `TauCeti.blockDiagonal'CompanionAEvalEquiv` sends a vector to the family of the classes of the
 polynomials whose coefficients are the entries of its blocks. -/
-@[simp]
 theorem blockDiagonal'CompanionAEvalEquiv_of [Fintype ι] (hp : ∀ i, (p i).Monic)
     (v : (Σ i, Fin (p i).natDegree) → R) (i : ι) :
     blockDiagonal'CompanionAEvalEquiv hp (AEval'.of _ v) i =
