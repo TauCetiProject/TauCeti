@@ -15,10 +15,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
-import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Teichmuller
@@ -146,22 +146,25 @@ theorem exists_generalLinearGroup_map_eq_mul {n : Type*} [Fintype n] [DecidableE
   -- the semilinear map `x ↦ u⁻¹ φ(x)` of `Oⁿ`; its range contains the columns of `u⁻¹`
   let Ψ : (n → O) →ₛₗ[φ] (n → O) := (↑u⁻¹ : Matrix n n O).mulVecSemilinear φ
   have hΨ : Submodule.span O (Set.range Ψ) = ⊤ := by
-    refine eq_top_iff.2 fun y _ ↦ ?_
-    have hy : y = ∑ j, ((u : Matrix n n O) *ᵥ y) j • Ψ (Pi.single j 1) := by
-      ext i
-      simpa [Ψ, Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite φ, mul_comm] using
-        congrFun (show y = (↑u⁻¹ : Matrix n n O) *ᵥ ((u : Matrix n n O) *ᵥ y) by simp) i
-    rw [hy]
-    exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+    rw [eq_top_iff, ← GeneralLinearGroup.span_range_col_eq_top u⁻¹]
+    exact Submodule.span_mono (Set.range_subset_iff.2 fun j ↦
+      ⟨Pi.single j 1, Matrix.mulVecSemilinear_single_one φ _ j⟩)
   -- the columns of a solution are a basis of fixed vectors
   obtain ⟨b, hb⟩ := Ψ.exists_basis_isFixedPt_of_residue_eq_pow h𝔪 hf hφ hΨ
-  let b' := b.reindex (Fintype.equivFinOfCardEq (Module.finrank_pi O).symm).symm
+  obtain ⟨b', hb'⟩ : ∃ b' : Module.Basis n O (n → O), ∀ j, IsFixedPt Ψ (b' j) :=
+    ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_pi O).symm).symm, fun j ↦ by
+      rw [b.reindex_apply]
+      exact hb _⟩
   let e := Pi.basisFun O n
+  have hcol (j : n) : (e.toMatrix b').col j = b' j := by
+    ext i
+    simp [e, Module.Basis.toMatrix_apply]
   refine ⟨⟨e.toMatrix b', b'.toMatrix e, e.toMatrix_mul_toMatrix_flip b',
-    b'.toMatrix_mul_toMatrix_flip e⟩, eq_mul_of_inv_mul_eq (Units.ext (Matrix.ext fun i j ↦ ?_))⟩
-  have := congrFun (hb (Fintype.equivFinOfCardEq (Module.finrank_pi O).symm j)) i
-  simpa [Ψ, e, b', Matrix.mulVecSemilinear_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-    Module.Basis.toMatrix_apply] using this
+    b'.toMatrix_mul_toMatrix_flip e⟩, eq_mul_of_inv_mul_eq (Units.ext (Matrix.ext_col fun j ↦ ?_))⟩
+  -- column `j` of `u⁻¹ φ(x)` is `Ψ` of column `j` of `x`
+  rw [Units.val_mul, Matrix.col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, Matrix.col_map,
+    hcol, ← Matrix.mulVecSemilinear_apply]
+  exact (hb' j).eq
 
 omit [Fact p.Prime] in
 /-- **Surjectivity of the Lang map of `GLₙ`.** Under the hypotheses of

@@ -63,6 +63,8 @@ Splitting off these summands one at a time shows that `M` is free.
   generated submodule is the dimension of the space of its linear maps to the residue field.
 * `TauCeti.IsLocalRing.exists_mem_span_singleton_eq_top_of_finrank_eq_one`: a free module of
   rank one over a local ring is spanned by one element of any spanning set.
+* `TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top`: every spanning set of a finite flat
+  module over a local ring contains a basis.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
@@ -175,6 +177,22 @@ theorem span_singleton_eq_top_iff_one_tmul_ne_zero [Module.Finite R M]
   have := Module.nontrivial_of_finrank_eq_succ h
   rw [h0, Submodule.span_zero_singleton] at hs
   exact bot_ne_top hs
+
+/-- **Every spanning set of a finite flat module over a local ring contains a basis.** The module is
+free, and the basis is indexed by `Fin (finrank R M)`. Over a division ring this is
+`Module.Basis.exists_forall_mem_of_span_eq_top`. -/
+theorem exists_basis_forall_mem_of_span_eq_top [Module.Finite R M] [Module.Flat R M] {s : Set M}
+    (hs : Submodule.span R s = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank R M)) R M, ∀ i, b i ∈ s := by
+  have : Module.Free R M := Module.free_of_flat_of_isLocalRing
+  have : Module.FinitePresentation R M := Module.finitePresentation_of_projective R M
+  obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
+    (Subtype.val : s → M) (by rwa [Subtype.range_coe])
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite κ
+  refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
+  rw [Module.Basis.reindex_apply, hb]
+  exact (a _).property
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,

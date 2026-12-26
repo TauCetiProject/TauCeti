@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.Frobenius.SepClosed
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.LocalRing.ResidueField.Semilinear
 
@@ -62,6 +63,10 @@ For an algebraically closed residue field:
 
 * N. M. Katz, *Slope filtration of F-crystals*, Astérisque 63 (1979), 113–163, for fixed vectors
   of the unit-root part of an `F`-crystal over a perfect field.
+* K. S. Kedlaya, *p-adic Differential Equations*, Cambridge University Press, 2010, Theorem 14.6.3
+  and Proposition 19.1.5, for the basis of fixed vectors of a unit-root Frobenius module.
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §4.1, for the same basis.
 -/
 
 public section
@@ -206,17 +211,8 @@ theorem exists_basis_isFixedPt_of_residue_eq_pow [Module.Flat O M] (h𝔪 : (max
     (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Ψ : M →ₛₗ[φ] M}
     (hΨ : span O (Set.range Ψ) = ⊤) :
     ∃ b : Module.Basis (Fin (Module.finrank O M)) O M, ∀ i, IsFixedPt Ψ (b i) := by
-  have : Module.Free O M := Module.free_of_flat_of_isLocalRing
-  have : Module.FinitePresentation O M := Module.finitePresentation_of_projective O M
-  obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
-    (Subtype.val : fixedPoints Ψ → M) (by
-      rw [Subtype.range_coe]
-      exact span_fixedPoints_eq_top_of_residue_eq_pow h𝔪 hf hφ hΨ)
-  have : Finite κ := Module.Finite.finite_basis b
-  have := Fintype.ofFinite κ
-  refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
-  rw [Module.Basis.reindex_apply, hb]
-  exact (a _).property
+  exact TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_residue_eq_pow h𝔪 hf hφ hΨ)
 
 end IsSepClosed
 
@@ -235,12 +231,8 @@ theorem exists_isFixedPt_notMem_of_iterate_notMem (h𝔪 : (maximalIdeal O).FG) 
   obtain ⟨w, hw0, hw⟩ := exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius hf
     (Ψ.mapResidueField (residue_eq_iterateFrobenius hφ)) (v := mkQ _ v) fun n h => hv n <| by
       rwa [← hF.iterate_right n v, mkQ_apply, Quotient.mk_eq_zero] at h
-  obtain ⟨w, rfl⟩ := mkQ_surjective _ w
-  rw [IsFixedPt, ← hF w, ← sub_eq_zero, ← map_sub, mkQ_apply, Quotient.mk_eq_zero] at hw
-  obtain ⟨x, hx, hxw⟩ := exists_isFixedPt_sub_mem_of_sub_mem h𝔪 hf hφ Ψ hw
-  refine ⟨x, fun h => hw0 ?_, hx⟩
-  rw [mkQ_apply, Quotient.mk_eq_zero]
-  exact (Submodule.sub_mem_iff_right _ h).1 hxw
+  obtain ⟨x, hx, rfl⟩ := (image_mkQ_fixedPoints h𝔪 hf hφ Ψ).ge hw
+  exact ⟨x, fun h ↦ hw0 (by rwa [mkQ_apply, Quotient.mk_eq_zero]), hx⟩
 
 omit [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in
 /-- **A fixed vector in a stable submodule.** Let `O` be a local ring with finitely generated
