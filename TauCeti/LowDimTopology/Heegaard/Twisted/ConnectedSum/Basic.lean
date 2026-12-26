@@ -148,7 +148,7 @@ formalized here.
   coefficients, and the twisted Floer homology of `S¹ × S²`).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830),
-  §10 (twisted coefficients for nice diagrams with several basepoints, and the auxiliary connected
+  §9 (twisted coefficients for nice diagrams with several basepoints, and the auxiliary connected
   sums with `S¹ × S²`).
 -/
 
