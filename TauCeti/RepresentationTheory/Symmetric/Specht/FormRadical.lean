@@ -241,13 +241,13 @@ theorem exists_asAlgebraHom_spechtModule_eq_smul {μ : n.Partition}
   classical
   -- Take the column antisymmetrizer of `t`, with its labels renamed.
   let φ := (finCongr (card_ofPartition μ).symm).permCongrHom
+  have hφ (σ) : (finCongr (card_ofPartition μ).symm).permCongr (φ.symm σ) = σ := by
+    rw [← Equiv.permCongrHom_coe, MulEquiv.apply_symm_apply]
   refine ⟨MonoidAlgebra.domCongr R R φ.symm (columnAntisymmetrizer (R := R) t), fun v ↦ ?_⟩
   have hρ : (spechtModule (R := R) μ).ρ.comp φ.symm.toMonoidHom =
       (spechtSubrepresentation (R := R) (ofPartition μ)).toRepresentation :=
     MonoidHom.ext fun σ ↦ LinearMap.ext fun w ↦ by
-      rw [MonoidHom.comp_apply, spechtModule_ρ_apply]
-      exact congrArg (fun τ ↦ (spechtSubrepresentation (R := R) (ofPartition μ)).toRepresentation
-        τ w) (φ.apply_symm_apply σ)
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, spechtModule_ρ_apply, hφ]
   rw [_root_.Representation.asAlgebraHom_domCongr, hρ]
   refine Subtype.ext ?_
   rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]

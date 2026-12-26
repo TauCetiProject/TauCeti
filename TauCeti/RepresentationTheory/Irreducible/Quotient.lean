@@ -35,16 +35,24 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 maximal**, that is, a coatom of the lattice of subrepresentations. -/
 theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
     σ.quotient.IsIrreducible ↔ IsCoatom σ := by
+  -- `ρ.asModule` is the type `V` with another module structure, and `f` has the values of `σ.mkQ`.
   let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
   have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
     rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
+  have hf : Function.Surjective f := fun y ↦ by
+    obtain ⟨x, hx⟩ := σ.mkQ_surjective y
+    refine ⟨ρ.asModuleEquiv.symm x, ?_⟩
+    rw [IntertwiningMap.equivLinearMapAsModule_apply]
+    -- `ρ.asModuleEquiv` is the identity of `V`.
+    exact hx
   have hker : LinearMap.ker f = σ.asSubmodule := by
     ext v
     rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
+    -- `ρ.asModuleEquiv` is the identity of `V`, and the zero of `σ.quotient.asModule` is the zero
+    -- of the quotient.
     exact (hmk (ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
   rw [irreducible_iff_isSimpleModule_asModule,
-    ← (f.quotKerEquivOfSurjective σ.mkQ_surjective).isSimpleModule_iff, isSimpleModule_iff_isCoatom,
-    hker]
+    ← (f.quotKerEquivOfSurjective hf).isSimpleModule_iff, isSimpleModule_iff_isCoatom, hker]
   exact subrepresentationSubmoduleOrderIso.isCoatom_iff σ
 
 end Subrepresentation
