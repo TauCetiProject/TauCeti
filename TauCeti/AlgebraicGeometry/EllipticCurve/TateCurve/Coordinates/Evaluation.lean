@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.AnnulusEvaluation
-public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates
+public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Specialization
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Analysis.SpecificLimits.Normed

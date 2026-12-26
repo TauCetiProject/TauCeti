@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
-import TauCeti.Algebra.Group.Pow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # Multiplicative markings of the Tate curve
@@ -33,6 +31,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.tateMarkedCurve`: the marked Tate curve.
 * `TauCeti.tateMarkedCurve_curve`: its curve is the Tate curve over `L⸨q⸩`, base changed along
   `q ↦ X ^ M`.
+* `TauCeti.specialize_tateMarkedCurve_curve`: the values of integral polynomials in the coefficients
+  of the curve.
 * `TauCeti.exists_tateMarkedCurve_eq_ofPoint`: the coordinates of the marked point.
 * `TauCeti.map_tateMarkedCurve`: compatibility with extensions of the coefficient field.
 * `TauCeti.tateMarkedCurve_pow`: the effect of changing the primitive section.
@@ -64,7 +64,7 @@ namespace TauCeti
 
 section Order
 
-variable {L : Type*} [Field L]
+variable {L : Type*} [CommRing L]
 
 /-- The unit `ζ ^ d X ^ b` of `L⸨X⸩`, for a unit `ζ` of `L`. -/
 noncomputable def tateCuspParameter (ζ : Lˣ) (d b : ℤ) : L⸨X⸩ˣ :=
@@ -79,9 +79,9 @@ theorem tateCuspParameter_pow (ζ : Lˣ) (d b : ℤ) (n : ℕ) :
     tateCuspParameter ζ d b ^ n = tateCuspParameter ζ (d * n) (b * n) := by
   simp only [tateCuspParameter_def, mul_pow, zpow_mul, zpow_natCast, map_pow]
 
-/-- Extension of the coefficient field on the parameters. -/
+/-- Change of the coefficient ring on the parameters. -/
 @[simp]
-theorem map_tateCuspParameter {L' : Type*} [Field L'] (σ : L →+* L') (ζ : Lˣ) (d b : ℤ) :
+theorem map_tateCuspParameter {L' : Type*} [CommRing L'] (σ : L →+* L') (ζ : Lˣ) (d b : ℤ) :
     Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩)
       (tateCuspParameter ζ d b) =
       tateCuspParameter (Units.map (σ : L →* L') ζ) d b := by
@@ -92,8 +92,8 @@ theorem map_tateCuspParameter {L' : Type*} [Field L'] (σ : L →+* L') (ζ : L�
   simp only [tateCuspParameter_def, map_mul, map_zpow, hζ, map_mapRingHom_unitX]
 
 /-- The powers of `ζ ^ d X ^ b` which are trivial modulo the powers of `X ^ M`. -/
-private theorem mk_tateCuspParameter_pow_eq_one_iff {N M : ℕ} {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N)
-    {d b : ℤ} (n : ℕ) :
+private theorem mk_tateCuspParameter_pow_eq_one_iff [Nontrivial L] {N M : ℕ} {ζ : Lˣ}
+    (hζ : IsPrimitiveRoot ζ N) {d b : ℤ} (n : ℕ) :
     (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) ^ n = 1 ↔
       (N : ℤ) ∣ d * n ∧ (M : ℤ) ∣ b * n := by
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, tateCuspParameter_pow,
@@ -102,7 +102,7 @@ private theorem mk_tateCuspParameter_pow_eq_one_iff {N M : ℕ} {ζ : Lˣ} (hζ 
 /-- **The order of the parameter of a cusp.** Let `ζ` be a primitive `N`-th root of unity, let `c`
 and `d` be coprime, and let `M ≠ 0` and `M c = N b`. Then `ζ ^ d X ^ b` has order `N` modulo the
 powers of `X ^ M`. -/
-theorem orderOf_mk_tateCuspParameter {N M : ℕ} (hM : M ≠ 0) {ζ : Lˣ}
+theorem orderOf_mk_tateCuspParameter [Nontrivial L] {N M : ℕ} (hM : M ≠ 0) {ζ : Lˣ}
     (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (hcd : IsCoprime c d) (h : M * c = N * b) :
     orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N := by
   have key := mk_tateCuspParameter_pow_eq_one_iff (M := M) hζ (d := d) (b := b)
@@ -120,8 +120,8 @@ theorem orderOf_mk_tateCuspParameter {N M : ℕ} (hM : M ≠ 0) {ζ : Lˣ}
 
 /-- For a primitive `N`-th root of unity `ζ` and the bottom row `(c, d)` of a matrix in `SL₂(ℤ)`,
 the parameter `ζ ^ d X ^ c` has order `N` modulo the powers of `X ^ N`. -/
-theorem orderOf_mk_tateCuspParameter_row {N : ℕ} [NeZero N] {ζ : L} (hζ : IsPrimitiveRoot ζ N)
-    (γ : SL(2, ℤ)) : orderOf (tateCuspParameter (L := L) hζ.toRootsOfUnity (γ 1 1) (γ 1 0) :
+theorem orderOf_mk_tateCuspParameter_row [Nontrivial L] {N : ℕ} [NeZero N] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ N) (γ : SL(2, ℤ)) : orderOf (tateCuspParameter (L := L) hζ.toRootsOfUnity (γ 1 1) (γ 1 0) :
       L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N :=
   orderOf_mk_tateCuspParameter (NeZero.ne N) (IsPrimitiveRoot.coe_units_iff.mp hζ)
     (Matrix.SpecialLinearGroup.isCoprime_row γ 1) rfl
@@ -137,15 +137,16 @@ theorem mk_tateCuspParameter_eq_of_intCast_eq {N M : ℕ} {ζ : Lˣ} (hζ : ζ ^
       Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) (ζ ^ (d' - d)) * unitX ^ (b' - b) := by
     simp only [tateCuspParameter_def, zpow_sub, map_mul, map_inv, mul_inv]
     ac_rfl
-  rw [QuotientGroup.eq, h,
-    map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm, zpow_mul, zpow_natCast, hζ,
-    one_zpow]
+  cases subsingleton_or_nontrivial L
+  · exact congrArg _ (Units.ext (Subsingleton.elim _ _))
+  rw [QuotientGroup.eq, h, map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm, zpow_mul,
+    zpow_natCast, hζ, one_zpow]
   exact ⟨rfl, (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hb⟩
 
 /-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b` and `d` generate the unit
 ideal modulo `N`. -/
-private theorem isCoprime_of_orderOf_mk_tateCuspParameter {N : ℕ} [NeZero N] {ζ : Lˣ}
-    (hζ : IsPrimitiveRoot ζ N) {d b : ℤ}
+private theorem isCoprime_of_orderOf_mk_tateCuspParameter [Nontrivial L] {N : ℕ} [NeZero N]
+    {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {d b : ℤ}
     (h : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     IsCoprime (b : ZMod N) (d : ZMod N) := by
   -- otherwise the order divides the quotient `n` of `N` by a common divisor of `b`, `d` and `N`
@@ -168,24 +169,28 @@ private theorem isCoprime_of_orderOf_mk_tateCuspParameter {N : ℕ} [NeZero N] {
   rw [ZMod.natCast_self, mul_zero, add_zero] at this
   linear_combination this
 
-/-- **The parameters of the cusps.** Let `ζ` be a primitive `N`-th root of unity in `L`. Modulo the
+/-- **The parameters of the cusps.** Let `ζ` be a primitive `N`-th root of unity in a domain `L`. Modulo the
 powers of `X ^ N`, every unit of `L⸨X⸩` of order `N` is `ζ ^ d X ^ c` for the bottom row `(c, d)` of
 some matrix in `SL₂(ℤ)`. -/
-theorem exists_mk_eq_tateCuspParameter {N : ℕ} [NeZero N] {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N)
-    {u : L⸨X⸩ˣ} (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
+theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : Lˣ}
+    (hζ : IsPrimitiveRoot ζ N) {u : L⸨X⸩ˣ} (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     ∃ γ : SL(2, ℤ), (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) =
       tateCuspParameter ζ (γ 1 1) (γ 1 0) := by
-  -- `u ^ N = X ^ (N a)`, so `u X ^ (-a)` is a root of unity, which is constant
-  obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp ((QuotientGroup.eq_one_iff (u ^ N)).mp
-    (by rw [QuotientGroup.mk_pow, ← hu, pow_orderOf_eq_one]))
-  have hroot : (u / unitX ^ a) ^ N = 1 := by
-    rw [div_pow, div_eq_one, ← ha, zpow_pow_eq_of_pow_eq rfl]
-  obtain ⟨η, hη⟩ := TauCeti.exists_rootsOfUnity_algebraMap_eq (R := L)
-    (w := ((u / unitX ^ a : L⸨X⸩ˣ) : L⸨X⸩)) (by simpa using congrArg Units.val hroot)
+  -- modulo the powers of `X`, the class of `u` is that of a root of unity in `L`
+  have huN : u ^ N ∈ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ) :=
+    (QuotientGroup.eq_one_iff _).mp (orderOf_dvd_iff_pow_eq_one.mp hu.dvd)
+  have hpow : (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX : L⸨X⸩ˣ)) ^ N = 1 :=
+    (QuotientGroup.eq_one_iff (u ^ N)).mpr
+      (Subgroup.zpowers_le.mpr (pow_mem (Subgroup.mem_zpowers _) N) huN)
+  obtain ⟨η, hη, -⟩ :=
+    (unitX.pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq N
+      (by simp [isCoprime_one_right]) _).mp hpow
+  rw [Units.periodQuotientConstants_apply, QuotientGroup.eq, Subgroup.mem_zpowers_iff] at hη
+  obtain ⟨a, ha⟩ := hη
   obtain ⟨i, hi⟩ := hζ.zpowers_eq.ge η.property
   obtain rfl : u = tateCuspParameter ζ i a := by
-    rw [tateCuspParameter_def, ← div_eq_iff_eq_mul]
-    exact Units.ext (hη.symm.trans (by simp [← hi]))
+    rw [tateCuspParameter_def, ha]
+    simp [← hi]
   have hcop := isCoprime_of_orderOf_mk_tateCuspParameter hζ hu
   obtain ⟨g, hg₀, hg₁⟩ := hcop.exists_SL2_row 1
   obtain ⟨γ, rfl⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective g
@@ -260,6 +265,7 @@ theorem tateMarkedCurve_curve_eq_tateCurveAt :
 
 /-- The curve underlying the marked Tate curve is the Tate curve `Tate(q)` over `L⸨q⸩`, base changed
 along `q ↦ X ^ M`. -/
+@[simp]
 theorem tateMarkedCurve_curve : (tateMarkedCurve hξ M u hu).curve =
     (tateCurveLaurent L).map
       (_root_.LaurentSeries.expand L M.toPNat' : L⸨X⸩ →+* L⸨X⸩) := by
@@ -276,6 +282,14 @@ theorem tateMarkedCurve_curve : (tateMarkedCurve hξ M u hu).curve =
   rw [tateMarkedCurve_curve_eq_tateCurveAt]
   congr 1
   exact h.symm
+
+/-- A polynomial with integral coefficients in the coefficients of the curve has the value
+`p(Tate(X ^ M))` at the marked Tate curve with `q = X ^ M`. -/
+theorem specialize_tateMarkedCurve_curve (p : MvPolynomial Coeff ℤ) :
+    (tateMarkedCurve hξ M u hu).curve.specialize p = _root_.LaurentSeries.expand L M.toPNat'
+      ((PowerSeries.map (Int.castRingHom L) (tateCurve.specialize p) : L⟦X⟧) : L⸨X⸩) := by
+  rw [tateMarkedCurve_curve, tateCurveLaurent_eq_map]
+  simp only [specialize_map, RingHom.comp_apply, RingHom.coe_coe]
 
 open scoped Classical in
 /-- **The marked point of the marked Tate curve** at level `N ≠ 1` is the affine point whose

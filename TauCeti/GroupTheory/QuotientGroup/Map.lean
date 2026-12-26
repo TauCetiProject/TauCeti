@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # The quotient homomorphism between two quotients of a group
@@ -42,6 +43,8 @@ rewritable.
 * `TauCeti.QuotientGroup.closure_range_quotient_mk_eq_top_of_le`: a family generating `G ⧸ N'`
   also generates `G ⧸ N` when `N' ≤ N`.
 * `TauCeti.QuotientGroup.ker_mapOfLE`: its kernel is the image of `U` in `G ⧸ V`.
+* `TauCeti.QuotientGroup.orderOf_mk_apply`: a homomorphism `f : G →* H` preserves the order of
+  classes modulo `f⁻¹(M)` and `M`, for a normal subgroup `M` of `H`.
 
 ## Usage
 
@@ -142,6 +145,14 @@ theorem closure_range_quotient_mk_eq_top_of_le {ι : Type*} {N N' : Subgroup G}
 theorem ker_mapOfLE [U.Normal] [V.Normal] (hVU : V ≤ U) :
     (mapOfLE hVU).ker = U.map (_root_.QuotientGroup.mk' V) :=
   (_root_.QuotientGroup.ker_map V U (.id G) fun _ hv ↦ hVU hv).trans (by rw [Subgroup.comap_id])
+
+/-- If `N` is the preimage of `M` under `f : G →* H`, the class of `f g` modulo `M` has the same
+order as the class of `g` modulo `N`. -/
+theorem orderOf_mk_apply {H : Type*} [Group H] {N : Subgroup G} [N.Normal] {M : Subgroup H}
+    [M.Normal] (f : G →* H) (h : M.comap f = N) (g : G) :
+    orderOf (f g : H ⧸ M) = orderOf (g : G ⧸ N) := by
+  rw [← _root_.QuotientGroup.map_mk N M f h.ge]
+  exact orderOf_injective _ ((_root_.QuotientGroup.map_injective_iff _ _ _ h.ge).mpr h.le) _
 
 end QuotientGroup
 

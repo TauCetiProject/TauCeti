@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
+import TauCeti.NumberTheory.ModularForms.QExpansion.CoeffBound
 import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
 
 /-!
@@ -106,19 +107,20 @@ theorem exists_eval_eq_and_laurentQExpansionAlgHom_eq (hh : 0 < h) {G : PowerSer
     (hf : ∀ τ : ℍ, HasSum (fun n ↦ G.coeff n * Periodic.qParam h τ ^ n) (f τ)) :
     ∃ F : periodicCuspMeromorphicSubalgebra h, (∀ τ, eval τ F = f τ) ∧
       laurentQExpansionAlgHom h F = G := by
-  have hhol : MDiff f := mdifferentiable_of_hasSum_cexp (a := fun n ↦ G.coeff n) hh fun τ ↦
+  have hf' (τ : ℍ) : HasSum
+      (fun n : ℕ ↦ G.coeff n * Complex.exp (2 * Real.pi * Complex.I * n * τ / h)) (f τ) :=
     (hf τ).congr_fun fun n ↦ by
       rw [Periodic.qParam, ← Complex.exp_natCast_mul]
       ring_nf
-  have hper : Periodic (f ∘ ofComplex) h := UpperHalfPlane.periodic_comp_ofComplex fun τ ↦
-    (hf (h +ᵥ τ)).unique <| (hf τ).congr_fun fun n ↦ by
-      rw [UpperHalfPlane.coe_vadd, add_comm, (Periodic.periodic_qParam h) τ]
+  have hhol : MDiff f := mdifferentiable_of_hasSum_cexp hh hf'
+  have hper : Periodic (f ∘ ofComplex) h :=
+    UpperHalfPlane.periodic_comp_ofComplex (apply_vadd_of_hasSum_cexp hh.ne' hf')
   have han := UpperHalfPlane.analyticAt_cuspFunction_zero hh hper hhol
     (UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion hh hf)
   refine ⟨⟨f, hhol, hper, han.meromorphicAt⟩, fun τ ↦ by simp, ?_⟩
   rw [laurentQExpansionAlgHom_apply, laurentQExpansion_of_analyticAt han]
   exact congrArg _ (PowerSeries.ext fun n ↦
-    (UpperHalfPlane.qExpansion_coeff_unique hh han hf n).symm)
+    qExpansion_coeff_of_hasSum_cexp hh hf' n)
 
 end periodicCuspMeromorphicSubalgebra
 

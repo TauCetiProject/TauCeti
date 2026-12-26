@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateCur
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CoordinateExpansion
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates.Expansion
 import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
@@ -33,10 +33,12 @@ with its level structures. A rule which is natural in the base ring takes a valu
 curve, and its values at the complex fibres are therefore the values of a function whose
 Laurent expansion is its value at the Tate curve.
 
-The coefficients of the curve and the coordinates of the marked point are the functions of
-`exp (2 π i z / M)` given by the power series of
-`TauCeti.exists_hasSum_tateUniformizationX_pow` and `TauCeti.exists_hasSum_tateUniformizationY_pow`,
-which compute the Tate coordinates over `ℂ` and over `ℂ⸨X⸩` at the same time.
+The coefficients of the curve are given by the integral power series `a₄` and `a₆` of the Tate curve
+in `q = exp (2 π i z / M) ^ M` (`TauCeti.hasSum_coeff_tateCurve_a₄`,
+`TauCeti.hasSum_coeff_tateCurve_a₆`). The coordinates of the marked point are given by the power
+series in `exp (2 π i z / M)` of `TauCeti.exists_hasSum_tateUniformizationX_pow` and
+`TauCeti.exists_hasSum_tateUniformizationY_pow`, which compute the Tate coordinates over `ℂ` and over
+`ℂ⸨X⸩` at the same time.
 
 ## References
 

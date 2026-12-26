@@ -218,17 +218,6 @@ theorem IsWeakArithmeticForm.isArithmeticCuspForm_iff (hf : IsWeakArithmeticForm
 
 /-! ### Forms of level one -/
 
-/-- A polynomial with integral coefficients in the coefficients of the curve has the value
-`p(Tate(q))` at the marked Tate curve with `q = X ^ N`. -/
-private theorem specialize_tateMarkedCurve_curve {L : Type u} [Field L]
-    {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ : IsPrimitiveSection ξ)
-    (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N)
-    (p : MvPolynomial Coeff ℤ) : (tateMarkedCurve hξ N u hu).curve.specialize p =
-      _root_.LaurentSeries.expand L N.toPNat'
-        ((PowerSeries.map (Int.castRingHom L) (tateCurve.specialize p) : L⟦X⟧) : L⸨X⸩) := by
-  rw [tateMarkedCurve_curve, tateCurveLaurent_eq_map]
-  simp only [specialize_map, RingHom.comp_apply, RingHom.coe_coe]
-
 /-- **Integral modular forms are arithmetic modular forms** of the same weight and of every level
 `N`. -/
 theorem _root_.WeierstrassCurve.IsIntegralModularForm.isArithmeticForm {m : ℕ}

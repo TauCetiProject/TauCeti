@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.IntegralClosure.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
+import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
@@ -143,9 +144,8 @@ theorem orderOf_mk_map_mapRingHom {σ : R →+* S} (hσ : Function.Injective σ)
       orderOf (u : R⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : R⸨X⸩ˣ)) := by
   have hX : Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩)
       (unitX ^ M) = unitX ^ M := by rw [map_pow, map_mapRingHom_unitX]
-  refine orderOf_eq_orderOf_iff.mpr fun n ↦ ?_
-  rw [← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff,
-    QuotientGroup.eq_one_iff, ← hX, ← map_pow, ← MonoidHom.map_zpowers]
-  exact Subgroup.mem_map_iff_mem (Units.map_injective (HahnSeries.mapRingHom_injective hσ))
+  refine QuotientGroup.orderOf_mk_apply _ ?_ u
+  rw [← hX, ← MonoidHom.map_zpowers, Subgroup.comap_map_eq_self_of_injective
+    (Units.map_injective (HahnSeries.mapRingHom_injective hσ))]
 
 end TauCeti.LaurentSeries

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates
+public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
