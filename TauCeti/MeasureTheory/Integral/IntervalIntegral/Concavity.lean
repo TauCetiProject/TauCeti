@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 point of an interval, including jumps of the integrand. Comparing adjacent secant slopes with
 the slope of this line gives `AntitoneOn.concaveOn_primitive`.
 
-`MonotoneOn.convexOn_intervalIntegral` is a convex counterpart on a closed interval `[a, b]`: the
+`MonotoneOn.convexOn_primitive` is a convex counterpart on a closed interval `[a, b]`: the
 integrand is nondecreasing on the open interval `(a, b)` only and integrable on `[a, b]`, so it may
 be unbounded near the endpoints.
 -/
@@ -54,7 +54,7 @@ theorem AntitoneOn.concaveOn_primitive (hf : AntitoneOn f D) (hD : Convex ℝ D)
 /-- If `f` is nondecreasing on the open interval `(a, b)` and integrable on `[a, b]`, then its
 primitive `u ↦ ∫ x in a..u, f x` is convex on `[a, b]`. The values of `f` at `a` and `b` do not
 matter. -/
-theorem MonotoneOn.convexOn_intervalIntegral {b : ℝ} (hf : MonotoneOn f (Ioo a b))
+theorem MonotoneOn.convexOn_primitive {b : ℝ} (hf : MonotoneOn f (Ioo a b))
     (hint : IntervalIntegrable f volume a b) :
     ConvexOn ℝ (Icc a b) (fun u ↦ ∫ x in a..u, f x) := by
   have hsub {u v : ℝ} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) : IntervalIntegrable f volume u v :=

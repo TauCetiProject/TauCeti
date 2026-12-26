@@ -179,7 +179,7 @@ theorem convexOn_lorenzCurve [IsProbabilityMeasure μ] (hpos : 0 < ∫ x, x ∂�
     ConvexOn ℝ (Icc 0 1) (lorenzCurve μ) ∧ lorenzCurve μ 0 = 0 ∧ lorenzCurve μ 1 = 1 := by
   refine ⟨?_, lorenzCurve_zero μ, lorenzCurve_one hpos.ne'⟩
   have hint := Measure.integrableOn_quantile_Icc μ (.of_integral_ne_zero hpos.ne')
-  refine (((Measure.monotoneOn_quantile μ).convexOn_intervalIntegral
+  refine (((Measure.monotoneOn_quantile μ).convexOn_primitive
     ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hint)).smul
     (inv_nonneg.2 hpos.le)).congr fun u hu ↦ ?_
   rw [lorenzCurve_def, ← intervalIntegral.integral_of_le hu.1]
