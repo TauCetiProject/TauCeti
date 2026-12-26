@@ -234,8 +234,8 @@ private theorem volume_setOf_exists_eq_zero (e : E) (he : ‖e‖ = 1) {A C : Se
   refine measure_mono_null (t := ⋃ j : ℤ, {y : (ℝ ∙ e)ᗮ | ∃ t : ℝ, SlabStart c ρ A C δ σ j y t})
     (fun y hy => ?_)
     (measure_iUnion_null fun j : ℤ =>
-    measure_eq_zero_of_forall_measure_inter_closedBall_le _ _
-      (ENNReal.inv_lt_one.2 ENNReal.one_lt_two) fun z => ?_)
+    measure_eq_zero_of_forall_measure_inter_closedBall_le _ _ fun z _ =>
+      ⟨2⁻¹, ENNReal.inv_lt_one.2 ENNReal.one_lt_two, Eventually.frequently ?_⟩)
   · obtain ⟨t, ht⟩ := hy
     refine mem_iUnion.2 ⟨⌊σ * t / (δ / 2)⌋, t, ht, ?_, ?_⟩
     · have := Int.floor_le (σ * t / (δ / 2))

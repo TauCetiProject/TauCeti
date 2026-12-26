@@ -34,6 +34,10 @@ is a Pólya urn. The proportion of each colour is a martingale for the filtratio
 
 * `TauCeti.Probability.exists_abs_urnProportion_le`: the proportions of a colour are bounded
   uniformly in the number of draws, for any real weights.
+* `TauCeti.Probability.urnProportion_add`: the proportions after `n` draws are those of the urn
+  restarted from the weights reached at time `n`.
+* `TauCeti.Probability.tendsto_urnProportion_iff`: the proportion of a colour and its frequency
+  among the draws have the same limits.
 * `TauCeti.Probability.IsPolyaUrn.condExp_indicator_eq`: the predictive rule
   `P(X n = c | X 0, …, X (n - 1)) = urnProportion a X c n` almost surely.
 * `TauCeti.Probability.isPolyaUrn_of_condExp_indicator`: recognition of a Pólya urn from its
@@ -145,6 +149,50 @@ theorem urnProportion_succ (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) {n 
   by_cases hc : X n ω = c
   · simp [hc, Set.indicator_of_mem, add_assoc]
   · simp [hc, add_assoc]
+
+/-- **Restarting the proportions.** The proportions after `n + m` draws are those of the urn
+restarted after `n` draws: its initial weights are the weights reached after `n` draws, and its
+draws are the later draws `X (n + i)`. -/
+theorem urnProportion_add (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n m : ℕ) (ω : Ω) :
+    urnProportion a X c (n + m) ω =
+      urnProportion (fun j => a j + (#{i ∈ range n | X i ω = j} : ℕ)) (fun i => X (n + i)) c m
+        ω := by
+  have hcount : #{i ∈ range (n + m) | X i ω = c} =
+      #{i ∈ range n | X i ω = c} + #{i ∈ range m | X (n + i) ω = c} := by
+    simp only [card_filter, sum_range_add]
+  have htotal : ∑ j, (a j + (#{i ∈ range n | X i ω = j} : ℕ)) = ∑ j, a j + (n : ℝ) := by
+    rw [sum_add_distrib, ← Nat.cast_sum, ← card_eq_sum_card_fiberwise fun i _ => mem_univ (X i ω),
+      card_range]
+  rw [urnProportion_def, urnProportion_def, hcount, htotal]
+  push_cast
+  simp only [add_assoc]
+
+open Filter Topology in
+/-- The proportion of a colour and its frequency `#{i < n | X i = c} / n` among the draws have the
+same limits as `n → ∞`, whatever the initial weights. -/
+theorem tendsto_urnProportion_iff (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (ω : Ω) {l : ℝ} :
+    Tendsto (fun n => urnProportion a X c n ω) atTop (𝓝 l) ↔
+      Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω = c} : ℝ) / n) atTop (𝓝 l) := by
+  have hc := tendsto_const_div_atTop_nhds_zero_nat (a c)
+  have hA := (tendsto_const_div_atTop_nhds_zero_nat (∑ j, a j)).add_const 1
+  rw [zero_add] at hA
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < (n : ℝ) ∧ 0 < ∑ j, a j + (n : ℝ) :=
+    (tendsto_natCast_atTop_atTop.eventually_gt_atTop 0).and
+      ((tendsto_const_nhds.add_atTop tendsto_natCast_atTop_atTop).eventually_gt_atTop 0)
+  constructor <;> intro h
+  · have h' := (h.mul hA).sub hc
+    rw [mul_one, sub_zero] at h'
+    refine h'.congr' ?_
+    filter_upwards [hpos] with n ⟨hn, hAn⟩
+    rw [urnProportion_def]
+    field_simp
+    ring
+  · have h' := (hc.add h).div hA one_ne_zero
+    rw [zero_add, div_one] at h'
+    refine h'.congr' ?_
+    filter_upwards [hpos] with n ⟨hn, hAn⟩
+    rw [urnProportion_def, Pi.div_apply]
+    field_simp
 
 end Proportion
 

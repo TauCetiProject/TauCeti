@@ -16,6 +16,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Star.Free
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # The quantized enveloping algebra of a Cartan datum
@@ -67,6 +68,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.conjK_eq_rescale`: conjugation by `K_y` is a rescaling;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
@@ -321,6 +323,20 @@ theorem f_mul_simpleK (i j : ι) : f D q j * simpleK D q i =
 theorem f_mul_simpleKInv (i j : ι) : f D q j * simpleKInv D q i =
     (q ^ D.symmetrizer i) ^ (-D.cartan i j) • (simpleKInv D q i * f D q j) := by
   rw [simpleKInv_def, f_mul_k, map_neg, zpow_neg_pairing_simpleTorus]
+
+variable {D q} in
+/-- If `w` has weight `a` for `Kᵢ`, then `w` has weight `-a` for `Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_of_simpleK_mul {i : ι} {a : ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hK : simpleK D q i * w = (q ^ D.symmetrizer i) ^ a • (w * simpleK D q i)) :
+    simpleKInv D q i * w = (q ^ D.symmetrizer i) ^ (-a) • (w * simpleKInv D q i) := by
+  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) hK
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
+    simpleK_mul_simpleKInv, mul_one] at h
+  by_cases h0 : (q ^ D.symmetrizer i) ^ a = 0
+  · have hw : w = 0 := by
+      rw [← mul_one w, ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
+    rw [hw, mul_zero, zero_mul, smul_zero]
+  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
 
 theorem k_mul_quantumDividedPower_e (q' : K) (y : Y) (i : ι) (n : ℕ) :
     k D q y * quantumDividedPower q' (e D q i) n =
@@ -868,14 +884,11 @@ theorem smul_mem_span_of_generators {s : Set M}
     (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
     (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
     (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
-    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
-  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
-      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
-    rw [← Algebra.lsmul_apply K K M]
-    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
-      (Submodule.mem_map_of_mem hx)
-  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
-    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s :=
+  (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i _ => smul_mem_span_of_forall_smul_mem (he i))
+    (fun i _ => smul_mem_span_of_forall_smul_mem (hf i))
+    (fun y _ => smul_mem_span_of_forall_smul_mem (hk y)) u hx
 
 end Stable
 
@@ -936,6 +949,43 @@ noncomputable def rescale (c : ι → Kˣ) :
     rescale D q c (k D q y) = k D q y := lift_k (rescaleTuple D q c) y
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
     (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by ext; rfl
+
+/-- The composite of the diagonal rescalings by `c` and `d` is the diagonal rescaling by `c * d`. -/
+theorem rescale_mul_rescale (c d : ι → Kˣ) :
+    rescale D q c * rescale D q d = rescale D q (c * d) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun y => ?_)
+  · simp [AlgEquiv.mul_apply, smul_smul, mul_comm]
+  · simp [AlgEquiv.mul_apply, smul_smul]
+  · simp [AlgEquiv.mul_apply]
+
+/-- For `q ≠ 0`, conjugation by `K_y` is the diagonal rescaling `Eᵢ ↦ q^⟨αᵢ, y⟩ Eᵢ`,
+`Fᵢ ↦ q^(-⟨αᵢ, y⟩) Fᵢ`. -/
+theorem conjK_eq_rescale (hq : q ≠ 0) (y : Y) :
+    conjK D q y = rescale D q (fun i => Units.mk0 q hq ^ D.pairing (D.root i) y) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun z => ?_)
+  · simp [k_mul_e_mul_k_neg]
+  · simp [k_mul_f_mul_k_neg]
+  · simp
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` is the diagonal rescaling `Eⱼ ↦ qᵢ^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ qᵢ^(-aᵢⱼ) Fⱼ`. -/
+theorem conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_eq_rescale D q hq]
+  congr 1
+  ext j
+  simp [zpow_pairing_simpleTorus]
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` followed by the signs `Eⱼ ↦ (-1)^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ (-1)^(aᵢⱼ) Fⱼ` is the diagonal rescaling `Eⱼ ↦ (-qᵢ)^(aᵢⱼ) Eⱼ`, `Fⱼ ↦ (-qᵢ)^(-aᵢⱼ) Fⱼ`. -/
+theorem rescale_mul_conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    rescale D q (fun j => (-1) ^ D.cartan i j) * conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (-Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_simpleTorus D q hq, rescale_mul_rescale]
+  congr 1
+  ext j
+  rw [Pi.mul_apply, ← mul_zpow, neg_one_mul]
 
 private noncomputable def chevalleyTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
