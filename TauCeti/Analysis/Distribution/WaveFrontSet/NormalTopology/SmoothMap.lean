@@ -29,7 +29,7 @@ This file proves that the pullback is continuous for the normal topologies of H�
 
 `f^* : 𝓓'_Γ(Ω') →L[ℂ] 𝓓'_{f^* Γ}(Ω)`
 
-(Brouder, Dang and Hélein, Theorem 6.3). It is assembled from the continuity of the pullback to
+(Brouder, Dang and Hélein, Proposition 5.1). It is assembled from the continuity of the pullback to
 `E × {0}`, along surjective linear maps and along changes of variables.
 
 ## The argument
@@ -106,7 +106,7 @@ continuous in the normal topology:
   Theorem 8.2.13 (the wave front set of a pushforward).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -390,7 +390,7 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [MeasurableSpace E
 `Ω' × (E' \ {0})`, which does not meet the normal set of `f`: no `(f x, η) ∈ Γ` with `x ∈ Ω` has
 `Df(x)ᵀ η = 0`. Then the pullback `f^* T` (`Distribution.pullback`) is a continuous linear map from
 `𝓓'_Γ(Ω')` to `𝓓'_{f^* Γ}(Ω)`, where `f^* Γ = {(x, Df(x)ᵀ η) | x ∈ Ω, (f x, η) ∈ Γ}`
-(`TauCeti.covectorPullback`) (Brouder, Dang and Hélein, Theorem 6.3). -/
+(`TauCeti.covectorPullback`) (Brouder, Dang and Hélein, Proposition 5.1). -/
 def pullbackCLM (f : E → E') (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
     (hΓ : IsOpen (((Ω' : Set E') ×ˢ {0}ᶜ) \ Γ))
     (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0)
