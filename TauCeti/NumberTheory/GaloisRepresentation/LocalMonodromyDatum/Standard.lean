@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.NumberTheory.LocalField.Tame.Monodromy
+import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
 # The standard local monodromy datum of a local field
@@ -82,19 +84,22 @@ variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ℓ : ℕ} [Fact ℓ.Prime]
 
 variable (K) in
-/-- The tame coordinate `T ∘ t_ℓ : I_K → ℤ_ℓ`, read in `ℚ_ℓ`. -/
-private def standardTame (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
-    (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
-    inertiaSubgroup K →ₜ* Multiplicative ℚ_[ℓ] where
-  toMonoidHom := (PadicInt.Coe.ringHom : ℤ_[ℓ] →+* ℚ_[ℓ]).toAddMonoidHom.toMultiplicative.comp
-    (inertiaTameCoordinate K hℓ T).toMonoidHom
-  continuous_toFun := continuous_ofAdd.comp <| continuous_subtypeVal.comp <|
-    continuous_toAdd.comp (inertiaTameCoordinate K hℓ T).continuous
+/-- An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ`, which is automatically a homeomorphism. -/
+private def standardCoordinate (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
+    PadicTateTwist ℓ (AlgebraicClosure K) ≃ₜ+ ℤ_[ℓ] :=
+  have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) := .equiv T.symm
+  { T.toAddEquiv with
+    continuous_toFun := T.toLinearMap.continuous_of_finite_of_compactSpace
+    continuous_invFun := T.symm.toLinearMap.continuous_of_finite_of_compactSpace }
 
-private theorem toAdd_standardTame (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
-    (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ]) (σ : inertiaSubgroup K) :
-    (standardTame K hℓ T σ).toAdd = (inertiaTameCoordinate K hℓ T σ).toAdd :=
-  (rfl)
+/-- The tame monodromy character with parameter `1` and coordinate `T` is the tame coordinate. -/
+private theorem toAdd_tameMonodromyCharacter_standardCoordinate
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ])
+    (σ : inertiaSubgroup K) :
+    (tameMonodromyCharacter K hℓ (standardCoordinate K T) 1 σ).toAdd =
+      (inertiaTameCoordinate K hℓ T σ).toAdd := by
+  rw [toAdd_tameMonodromyCharacter, one_mul, toAdd_inertiaTameCoordinate]
+  rfl
 
 namespace LocalMonodromyDatum
 
@@ -109,12 +114,11 @@ of the arithmetic Frobenius lifts (`mem_standard_frobenius_iff`). -/
 def standard : LocalMonodromyDatum ℓ (Field.absoluteGaloisGroup K) where
   inertia := inertiaSubgroup K
   isClosed_inertia := isClosed_inertiaSubgroup K
-  tame := standardTame K hℓ T
-  tame_ne_one h := by
-    obtain ⟨σ, hσ⟩ := inertiaTameCoordinate_surjective hℓ T (.ofAdd 1)
-    have h' := congrArg Multiplicative.toAdd (DFunLike.congr_fun h σ)
-    rw [toAdd_standardTame, hσ, toAdd_ofAdd] at h'
-    simp at h'
+  -- The tame monodromy character with parameter `1` is `σ ↦ T(t_ℓ(σ))`.
+  tame := ⟨tameMonodromyCharacter K hℓ (standardCoordinate K T) 1,
+    continuous_tameMonodromyCharacter K hℓ (standardCoordinate K T) 1⟩
+  tame_ne_one h := tameMonodromyCharacter_ne_one K hℓ (standardCoordinate K T) 1 one_ne_zero <|
+    MonoidHom.ext fun σ ↦ DFunLike.congr_fun h σ
   q := Nat.card 𝓀[K]
   two_le_q := Finite.one_lt_card
   coprime_q := by
@@ -134,8 +138,9 @@ def standard : LocalMonodromyDatum ℓ (Field.absoluteGaloisGroup K) where
     have h := hΦ'.toAdd_inertiaTameCoordinate_conjNormal hℓ T (MulAut.conjNormal Φ σ)
     rw [map_inv, MulAut.inv_apply_self] at h
     have hq : (Nat.card 𝓀[K] : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-    rw [toAdd_standardTame, toAdd_standardTame, eq_inv_mul_iff_mul_eq₀ hq, h, PadicInt.coe_mul,
-      PadicInt.coe_natCast]
+    rw [ContinuousMonoidHom.coe_mk, toAdd_tameMonodromyCharacter_standardCoordinate,
+      toAdd_tameMonodromyCharacter_standardCoordinate, eq_inv_mul_iff_mul_eq₀ hq, h,
+      PadicInt.coe_mul, PadicInt.coe_natCast]
 
 /-- The inertia of the standard datum is the inertia subgroup `I_K`. -/
 @[simp]
@@ -147,7 +152,7 @@ theorem standard_inertia : (standard K hℓ T).inertia = inertiaSubgroup K :=
 theorem toAdd_standard_tame (σ : (standard K hℓ T).inertia) :
     ((standard K hℓ T).tame σ).toAdd =
       (inertiaTameCoordinate K hℓ T ⟨σ, (standard_inertia K hℓ T).le σ.property⟩).toAdd :=
-  (rfl)
+  toAdd_tameMonodromyCharacter_standardCoordinate hℓ T _
 
 /-- The integer `q` of the standard datum is the cardinality of the residue field. -/
 @[simp]
@@ -179,17 +184,8 @@ theorem toAdd_standard_tame_eq_iff {σ : Gal(AlgebraicClosure K/K)}
     ((standard K hℓ T).tame ⟨σ, hσ⟩).toAdd = T ζ ↔
       ∀ (n : ℕ) (α : AlgebraicClosure K), α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π →
         σ α / α = (((proj n ζ).toMul : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) := by
-  rw [toAdd_standard_tame, PadicInt.coe_inj, toAdd_inertiaTameCoordinate, T.injective.eq_iff]
-  refine ⟨fun h n α hα ↦ ?_, fun h ↦ PadicTateTwist.ext fun n ↦ ?_⟩
-  · rw [← coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) ((standard_inertia K hℓ T).le hσ) hπ
-      n hα, h]
-  · -- Both sides are `ℓ ^ n`-th roots of unity with the same value `σ(α)/α` at a root `α`.
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
-      (pow_pos (Fact.out : ℓ.Prime).pos n)
-    refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
-    rw [← h n α hα]
-    exact coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) ((standard_inertia K hℓ T).le hσ) hπ
-      n hα
+  rw [toAdd_standard_tame, PadicInt.coe_inj, toAdd_inertiaTameCoordinate, T.injective.eq_iff,
+    toAdd_inertiaPadicTameCharacter_eq_iff _ hπ]
 
 variable (K hℓ T) in
 /-- **The values of the tame character of the standard datum** are exactly the `ℓ`-adic
