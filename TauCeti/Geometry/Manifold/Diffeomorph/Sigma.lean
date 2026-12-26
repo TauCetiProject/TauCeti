@@ -22,6 +22,7 @@ diffeomorphisms of a disjoint union supported on a single component.
 ## Main definitions
 
 * `Diffeomorph.sigmaCongrRight`: the diffeomorphism of disjoint unions acting componentwise.
+* `Diffeomorph.sigmaCongr`: the componentwise diffeomorphism with a relabelling of the indices.
 * `Diffeomorph.sigmaCongrRightHom`: the same construction as a group homomorphism.
 * `Diffeomorph.sigmaFiber`: restriction of an index-preserving diffeomorphism to a fibre.
   Reassembling the restrictions by `sigmaCongrRight` recovers the original diffeomorphism.
@@ -83,6 +84,79 @@ theorem sigmaCongrRight_refl :
 theorem sigmaCongrRight_trans (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ M' i) (e' : ∀ i, M' i ≃ₘ^n⟮J, K⟯ M'' i) :
     (sigmaCongrRight e).trans (sigmaCongrRight e') = sigmaCongrRight fun i ↦ (e i).trans (e' i) :=
   Diffeomorph.ext fun _ ↦ rfl
+
+section Reindex
+
+variable {ι' ι'' : Type*} {N : ι' → Type*} [∀ j, TopologicalSpace (N j)]
+  [∀ j, ChartedSpace H' (N j)] {P : ι'' → Type*} [∀ j, TopologicalSpace (P j)]
+  [∀ j, ChartedSpace H'' (P j)]
+
+/-- The componentwise diffeomorphism sending the component `i` to the component `l i`. -/
+def sigmaCongr (l : ι ≃ ι') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i)) :
+    (Σ i, M i) ≃ₘ^n⟮I, J⟯ Σ j, N j where
+  toEquiv := Equiv.sigmaCongr l fun i ↦ (e i).toEquiv
+  contMDiff_toFun := ContMDiff.sigmaMap (f := l) (g := fun i ↦ ⇑(e i)) fun i ↦ (e i).contMDiff
+  contMDiff_invFun := by
+    apply TauCeti.contMDiff_sigma_iff.mpr
+    rintro j
+    obtain ⟨i, rfl⟩ := l.surjective j
+    refine ((TauCeti.contMDiff_sigmaMk i).comp (e i).symm.contMDiff).congr fun x ↦ ?_
+    -- The inverse field is the inverse of `Equiv.sigmaCongr`. Applying its forward map
+    -- reduces to applying `e i` on the fibre and relabelling the index by `l`.
+    apply (Equiv.symm_apply_eq _).2
+    exact congrArg (Sigma.mk (l i)) ((e i).apply_symm_apply x).symm
+
+/-- The relabelled diffeomorphism applies the specified map on each component. -/
+@[simp]
+theorem sigmaCongr_apply (l : ι ≃ ι') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i)) (x : Σ i, M i) :
+    sigmaCongr l e x = ⟨l x.1, e x.1 x.2⟩ :=
+  (rfl)
+
+/-- The underlying equivalence of the relabelled diffeomorphism. -/
+@[simp]
+theorem sigmaCongr_toEquiv (l : ι ≃ ι') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i)) :
+    (sigmaCongr l e).toEquiv = Equiv.sigmaCongr l fun i ↦ (e i).toEquiv :=
+  (rfl)
+
+/-- The inverse map sends the component `l i` back to `i` by the inverse of `e i`. -/
+@[simp]
+theorem sigmaCongr_symm_apply (l : ι ≃ ι') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i))
+    (i : ι) (x : N (l i)) :
+    (sigmaCongr l e).symm ⟨l i, x⟩ = ⟨i, (e i).symm x⟩ := by
+  refine EquivLike.injective (sigmaCongr l e) ?_
+  rw [Diffeomorph.apply_symm_apply, sigmaCongr_apply, Diffeomorph.apply_symm_apply]
+
+/-- The inverse relabels by `l.symm` and uses the inverse maps on the corresponding fibres. -/
+theorem sigmaCongr_symm (l : ι ≃ ι') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i)) :
+    (sigmaCongr l e).symm = sigmaCongr l.symm
+      (fun j ↦ Eq.ndrec (motive := fun j' ↦ N j' ≃ₘ^n⟮J, I⟯ M (l.symm j))
+        (e (l.symm j)).symm (l.apply_symm_apply j)) := by
+  have cast_apply {j j' : ι'} {i : ι} (h : j = j') (f : N j ≃ₘ^n⟮J, I⟯ M i)
+      (x : N j') : (h ▸ f : N j' ≃ₘ^n⟮J, I⟯ M i) x = f (h.symm ▸ x) := by
+    subst j'
+    rfl
+  apply Diffeomorph.ext
+  rintro ⟨j, x⟩
+  rw [sigmaCongr_apply, cast_apply]
+  refine EquivLike.injective (sigmaCongr l e) ?_
+  rw [Diffeomorph.apply_symm_apply, sigmaCongr_apply, Diffeomorph.apply_symm_apply]
+  exact Sigma.ext (l.apply_symm_apply j).symm (eqRec_heq _ _).symm
+
+/-- The componentwise identity with the identity relabelling is the identity. -/
+@[simp]
+theorem sigmaCongr_refl :
+    sigmaCongr (Equiv.refl ι) (fun i ↦ Diffeomorph.refl I (M i) n) =
+      Diffeomorph.refl I (Σ i, M i) n :=
+  Diffeomorph.ext fun _ ↦ rfl
+
+/-- The composition of relabelled diffeomorphisms composes both the labels and the fibre maps. -/
+theorem sigmaCongr_trans (l : ι ≃ ι') (m : ι' ≃ ι'') (e : ∀ i, M i ≃ₘ^n⟮I, J⟯ N (l i))
+    (e' : ∀ j, N j ≃ₘ^n⟮J, K⟯ P (m j)) :
+    (sigmaCongr l e).trans (sigmaCongr m e') =
+      sigmaCongr (l.trans m) (fun i ↦ (e i).trans (e' (l i))) :=
+  Diffeomorph.ext fun _ ↦ rfl
+
+end Reindex
 
 /-- **Componentwise action as a group homomorphism.** The self-diffeomorphisms of the components
 act on their disjoint union, the family `e` acting by `sigmaCongrRight e`. -/

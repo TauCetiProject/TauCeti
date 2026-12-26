@@ -39,6 +39,9 @@ associativity assumes that tensoring with any object preserves cokernels, as in 
 
 * `TopCat.pontryaginProduct`: the Pontryagin product `Hₚ(G; R) ⊗ H_q(G; R) ⟶ Hₙ(G; R)`.
 * `TopCat.homologyπ_tensorHom_pontryaginProduct`: its value on classes of cycles.
+* `TopCat.map_tensorHom_map_pontryaginProduct`: the Pontryagin product of classes pushed forward
+  along `f : A ⟶ G` and `g : B ⟶ G` is the image of their cross product under
+  `(x, y) ↦ f x * g y`.
 * `TopCat.pontryaginProduct_naturality`, `TopCat.pontryaginProduct_coefficient_naturality`:
   naturality in the monoid object and in the coefficients.
 * `TopCat.pontryaginProduct_assoc`: associativity.
@@ -47,8 +50,8 @@ associativity assumes that tensoring with any object preserves cokernels, as in 
   bilinear map `Hₚ(G; k) → H_q(G; k) → Hₙ(G; k)`, with its associativity
   (`TopCat.pontryaginMul_assoc`), graded commutativity (`TopCat.pontryaginMul_comm`) and naturality
   (`TopCat.singularHomologyFunctor_map_pontryaginMul`).
-* `TopCat.pontryaginMul_map_map`: the Pontryagin product of classes pushed forward along
-  `f : A ⟶ G` and `g : B ⟶ G` is the image of their cross product under `(x, y) ↦ f x * g y`.
+* `TopCat.pontryaginMul_map_map`: the bilinear form of
+  `TopCat.map_tensorHom_map_pontryaginProduct`.
 
 ## References
 
@@ -124,6 +127,38 @@ lemma homologyπ_tensorHom_pontryaginProduct :
 
 end Product
 
+section Pushforward
+
+variable {A B G : TopCat.{w}} [MonObj G] (f : A ⟶ G) (g : B ⟶ G) (R : C) [MonObj R] (p q n : ℕ)
+  (h : p + q = n)
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((toSSet.obj A).chainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj B).chainComplex R).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj B).chainComplex R).X ((ComplexShape.down ℕ).prev q)))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((toSSet.obj G).chainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj G).chainComplex R).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj G).chainComplex R).X ((ComplexShape.down ℕ).prev q)))]
+
+/-- **The Pontryagin product of pushed-forward classes**: for maps `f : A ⟶ G` and `g : B ⟶ G`
+into a monoid object `G`, `f_* a · g_* b` is the image of the cross product `a × b` under the
+multiplication of the coefficients and the map `A × B ⟶ G`, `(x, y) ↦ f x * g y`. -/
+@[reassoc]
+lemma map_tensorHom_map_pontryaginProduct :
+    (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj R).map g) ≫
+        pontryaginProduct G R p q n h =
+      singularHomologyCross A B R R p q n h ≫
+        ((singularHomologyFunctor C n).map μ[R]).app (A ⊗ B) ≫
+          ((singularHomologyFunctor C n).obj R).map ((f ⊗ₘ g) ≫ μ[G]) := by
+  rw [pontryaginProduct_def, singularHomologyCross_naturality_assoc, NatTrans.naturality_assoc,
+    ← Functor.map_comp]
+
+end Pushforward
+
 section Naturality
 
 variable {G G' : TopCat.{w}} [MonObj G] [MonObj G'] (f : G ⟶ G') [IsMonHom f]
@@ -149,8 +184,8 @@ lemma pontryaginProduct_naturality :
     (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj R).map f) ≫
         pontryaginProduct G' R p q n h =
       pontryaginProduct G R p q n h ≫ ((singularHomologyFunctor C n).obj R).map f := by
-  rw [pontryaginProduct_def, pontryaginProduct_def, singularHomologyCross_naturality_assoc,
-    NatTrans.naturality_assoc, ← Functor.map_comp, ← IsMonHom.mul_hom, Functor.map_comp]
+  rw [map_tensorHom_map_pontryaginProduct, pontryaginProduct_def, ← IsMonHom.mul_hom,
+    Functor.map_comp]
   simp only [Category.assoc]
 
 end Naturality
@@ -361,8 +396,7 @@ theorem pontryaginMul_map_map {A B : TopCat.{w}} (f : A ⟶ G) (g : B ⟶ G) (p 
         (((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ _)).hom).app (A ⊗ B)
           (singularHomologyCross A B (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) p q n h (a ⊗ₜ b))) := by
   rw [pontryaginMul_apply, ← ModuleCat.MonoidalCategory.tensorHom_tmul,
-    ← CategoryTheory.comp_apply, pontryaginProduct_def, singularHomologyCross_naturality_assoc,
-    NatTrans.naturality_assoc, ← Functor.map_comp, CategoryTheory.comp_apply,
+    ← CategoryTheory.comp_apply, map_tensorHom_map_pontryaginProduct, CategoryTheory.comp_apply,
     CategoryTheory.comp_apply]
   -- the multiplication of the unit `𝟙_ (ModuleCat k)` is its left unitor
   rfl

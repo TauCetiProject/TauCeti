@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Order.DiscreteOrder
 public import TauCeti.Order.MarkedFlag
 public import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
@@ -175,9 +176,9 @@ theorem UniformSublevelBounds.exists_sublevel_bound_of_sup (h : UniformSublevelB
 
 /-- Suppose that every function in a family with uniform sublevel bounds reaches `ρ`
 somewhere in the interval. For a suitable `δ`, the times when some value is below `δ`
-and no value is in `[δ, ρ]` occupy at most a fraction `ε` of the interval. The choice of
+and all values avoid the gap `[δ, ρ]` occupy at most a fraction `ε` of the interval. The choice of
 `δ` is independent of the interval and of the size of the family. -/
-theorem UniformSublevelBounds.exists_bound_of_gap (h : UniformSublevelBounds P)
+theorem UniformSublevelBounds.exists_gap_bound (h : UniformSublevelBounds P)
     (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ δ ∈ Ioo 0 ρ, ∀ {J : Type*} (F : J → ℝ → ℝ), (∀ i, P (F i)) →
       ∀ {a b : ℝ}, a < b → (∀ i, ∃ t ∈ Icc a b, ρ ≤ F i t) →
@@ -186,14 +187,13 @@ theorem UniformSublevelBounds.exists_bound_of_gap (h : UniformSublevelBounds P)
   obtain ⟨δ, hδ, bound⟩ := h.exists_unmarked_bound 1 hε hρ
   refine ⟨δ, hδ, ?_⟩
   intro J F hf a b hab hreach
-  let : Preorder J := { le := Eq, le_refl := fun _ ↦ rfl, le_trans := fun _ _ _ ↦ Eq.trans }
+  let : PartialOrder J := ⊥
   have hk : (univ : Set J).chainHeight (· ≤ ·) ≤ ↑(1 : ℕ) := by
     apply chainHeight_le_natCast_iff.mpr
     intro C _ hc
     refine Finset.card_le_one.mpr ?_
     intro a ha b hb
-    by_contra hne
-    exact (hc ha hb hne).elim hne (fun he ↦ hne (Eq.symm he))
+    exact (hc.total ha hb).elim bot_le_iff_eq.mp fun h ↦ (bot_le_iff_eq.mp h).symm
   have hb := bound univ F hk (fun i _ ↦ hf i) hab (fun i _ ↦ hreach i)
   refine (measure_mono ?_).trans hb
   rintro t ⟨ht, ⟨j, hj⟩, hs⟩

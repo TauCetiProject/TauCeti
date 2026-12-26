@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Comap
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 import TauCeti.LinearAlgebra.Matrix.Module
@@ -24,7 +25,8 @@ gauge group on F-symbols: the F-symbols extracted in the basis `g • φ` are `g
 those extracted in `φ` (`TauCeti.FusionBasis.smul_fSymbols`). Conversely, any two fusion bases
 with the same identification of the tensor unit differ by exactly one normalized gauge
 (`TauCeti.FusionBasis.existsUnique_smul_eq_iff`). So the F-symbols of a split simple family are
-determined by the family and the identification of the unit up to the gauge action.
+determined by the family up to the gauge action; they do not depend on the identification of the
+unit, because changing it amounts to an automorphism of the family.
 
 ## Main definitions
 
@@ -43,8 +45,10 @@ determined by the family and the identification of the unit up to the gauge acti
 * `TauCeti.FusionBasis.smul_left_injective` and `TauCeti.FusionBasis.existsUnique_smul_eq_iff`:
   normalized gauges act simply transitively on the fusion bases with a fixed identification of
   the tensor unit.
-* `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in two such fusion bases
-  differ by a normalized gauge.
+* `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in any two fusion bases of
+  a split simple family differ by a normalized gauge.
+* `TauCeti.FusionBasis.exists_fSymbols_eq_smul_reindex`: the F-symbols extracted in fusion bases of
+  any two split simple families of a category differ by a relabeling and a normalized gauge.
 
 ## References
 
@@ -60,7 +64,7 @@ noncomputable section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Module
 open scoped Kronecker
 
-universe w v u u'
+universe w v u u' u''
 
 namespace TauCeti.FusionBasis
 
@@ -211,12 +215,43 @@ theorem existsUnique_smul_eq_iff (ψ : FusionBasis R S N) :
 variable [Fintype ι] [DecidableEq ι] [MonoidalPreadditive C] [MonoidalLinear R C]
   [HasFiniteBiproducts C]
 
-/-- The F-symbols extracted in two fusion bases with the same identification of the tensor unit
-differ by a normalized gauge. -/
-theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis R S N)
-    (h : ψ.unitIso = φ.unitIso) : ∃ g : N.gaugeGroup R, ψ.fSymbols hS = g • φ.fSymbols hS := by
-  obtain ⟨g, hg, -⟩ := (φ.existsUnique_smul_eq_iff ψ).2 h
-  exact ⟨g, hg ▸ smul_fSymbols g φ hS⟩
+/-- The F-symbols extracted in two fusion bases of a split simple family differ by a normalized
+gauge. The two bases may identify the tensor unit with `S u` by different isomorphisms. -/
+theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis R S N) :
+    ∃ g : N.gaugeGroup R, ψ.fSymbols hS = g • φ.fSymbols hS := by
+  -- Transport `φ` along an automorphism of the family that corrects the identification of the
+  -- unit. This does not change the F-symbols.
+  let e : ∀ a, S a ≅ S a :=
+    Function.update (fun a ↦ Iso.refl (S a)) N.unit (φ.unitIso.symm ≪≫ ψ.unitIso)
+  have he : ψ.unitIso = (φ.congrIso e).unitIso := by
+    rw [congrIso_unitIso, show e N.unit = _ from Function.update_self ..]
+    simp
+  obtain ⟨g, hg, -⟩ := ((φ.congrIso e).existsUnique_smul_eq_iff ψ).2 he
+  exact ⟨g, by rw [← hg, smul_fSymbols, congrIso_fSymbols φ e hS hS]⟩
+
+/-- **Comparison of fusion bases.** The F-symbols extracted in fusion bases of any two split simple
+families `S` and `T` of a linear monoidal category differ by a relabeling and a normalized gauge.
+The relabeling `σ` is the bijection of the labels for which `S a` is isomorphic to `T (σ a)`. -/
+theorem exists_fSymbols_eq_smul_reindex [StrongRankCondition R] {ι' : Type u''} [Fintype ι']
+    [DecidableEq ι'] {T : ι' → C} {N' : FusionRules ι'} (hS : IsSplitSimpleFamily R S)
+    (ψ : FusionBasis R T N') (hT : IsSplitSimpleFamily R T) :
+    ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), (∀ a, Nonempty (S a ≅ T (σ a))) ∧
+      ψ.fSymbols hT = g • (φ.fSymbols hS).reindex σ := by
+  obtain ⟨s, hs⟩ := hS.exists_equiv_nonempty_iso hT
+  -- Transport `φ` to the family `a ↦ T (s a)`.
+  let χ := φ.congrIso fun a ↦ (hs a).some
+  let σ : N.Equiv N' :=
+    { s with
+      map_unit' := hT.eq_of_iso (χ.unitIso.symm ≪≫ ψ.unitIso)
+      map_N' := fun a b c ↦ (ψ.finrank_hom (s a) (s b) (s c)).symm.trans (χ.finrank_hom a b c) }
+  have hTσ : IsSplitSimpleFamily R fun a ↦ T (σ a) := hT.comp_equiv σ.toEquiv
+  -- Relabel it to a fusion basis of `T`, and compare that with `ψ`.
+  let ω := (χ.comap σ.symm).congrIso fun b ↦ eqToIso (congrArg T (σ.apply_symm_apply b))
+  have hω : ω.fSymbols hT = (φ.fSymbols hS).reindex σ := by
+    rw [congrIso_fSymbols _ _ (hTσ.comp_equiv σ.symm.toEquiv) hT, comap_fSymbols _ _ hTσ,
+      congrIso_fSymbols _ _ hS hTσ, FusionRules.Equiv.symm_symm]
+  obtain ⟨g, hg⟩ := ω.exists_fSymbols_eq_smul hT ψ
+  exact ⟨σ, g, hs, by rw [hg, hω]⟩
 
 end Transitive
 
