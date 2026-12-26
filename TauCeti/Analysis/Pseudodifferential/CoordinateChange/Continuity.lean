@@ -53,9 +53,10 @@ classical expansion.
 
 As operations on symbols, changes of coordinates commute with the inclusions of orders, preserve
 smoothing symbols and asymptotic sums, and compose: changing coordinates by `κ₂` and then by `κ₁` is
-the change of coordinates by `κ₂ ∘ κ₁`, with the products of the cutoffs, as an exact identity of
-symbols (`TauCeti.Symbol.coordinateChangeCLM_coordinateChangeCLM`). For the transition
-maps of three charts of a manifold this is their cocycle property.
+the change of coordinates by any `κ` extending `κ₂ ∘ κ₁`, with the products of the cutoffs, as an
+exact identity of symbols (`TauCeti.Symbol.coordinateChangeCLM_coordinateChangeCLM`). For the
+transition maps of three charts of a manifold this is their cocycle property: the transition map
+from the first chart to the third extends the composite of the other two.
 
 ## The argument
 
@@ -277,21 +278,36 @@ theorem IsAsymptoticSum.coordinateChangeCLM {m : ℕ → ℝ} {b : Symbol n V W 
     fun hμ c ↦ coordinateChangeCLM_inclusion hκ hκ' φ ψ hμ c
 
 /-- **Changes of coordinates compose.** Changing coordinates by `κ₂` with the cutoffs `φ₂`, `ψ₂` and
-then by `κ₁` with the cutoffs `φ₁`, `ψ₁` is the change of coordinates by `κ₂ ∘ κ₁` with the cutoffs
-`φ₁ · (φ₂ ∘ κ₁)` and `ψ₁ · (ψ₂ ∘ κ₁)`. This is an identity of symbols, with no smoothing error. -/
+then by `κ₁` with the cutoffs `φ₁`, `ψ₁` is the change of coordinates by any diffeomorphism `κ`
+extending `κ₂ ∘ κ₁`, with the cutoffs `φ₁ · (φ₂ ∘ κ₁)` and `ψ₁ · (ψ₂ ∘ κ₁)`. This is an identity of
+symbols, with no smoothing error.
+
+For the transition maps `κ₁ = e₂ ∘ e₁⁻¹` and `κ₂ = e₃ ∘ e₂⁻¹` of three charts, `κ` can be
+`e₃ ∘ e₁⁻¹`, whose source is in general larger than that of `κ₂ ∘ κ₁`. -/
 theorem coordinateChangeCLM_coordinateChangeCLM
     {κ₁ κ₂ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
     (hκ₁ : ContDiffOn ℝ ∞ κ₁ κ₁.source) (hκ₁' : ContDiffOn ℝ ∞ κ₁.symm κ₁.target)
     (hκ₂ : ContDiffOn ℝ ∞ κ₂ κ₂.source) (hκ₂' : ContDiffOn ℝ ∞ κ₂.symm κ₂.target)
-    (hκ : ContDiffOn ℝ ∞ (κ₁.trans κ₂) (κ₁.trans κ₂).source)
-    (hκ' : ContDiffOn ℝ ∞ (κ₁.trans κ₂).symm (κ₁.trans κ₂).target)
+    (hs : (κ₁.trans κ₂).source ⊆ κ.source) (hE : EqOn κ (κ₁.trans κ₂) (κ₁.trans κ₂).source)
     (φ₁ ψ₁ : 𝓓(⟨κ₁.source, κ₁.open_source⟩, ℝ)) (φ₂ ψ₂ : 𝓓(⟨κ₂.source, κ₂.open_source⟩, ℝ))
-    (φ ψ : 𝓓(⟨(κ₁.trans κ₂).source, (κ₁.trans κ₂).open_source⟩, ℝ))
     (hφ : ∀ x, φ x = φ₁ x * φ₂ (κ₁ x)) (hψ : ∀ x, ψ x = ψ₁ x * ψ₂ (κ₁ x)) (a : Symbol n V W m) :
     coordinateChangeCLM hκ₁ hκ₁' φ₁ ψ₁ (coordinateChangeCLM hκ₂ hκ₂' φ₂ ψ₂ a) =
       coordinateChangeCLM hκ hκ' φ ψ a := by
+  -- The products of the cutoffs are supported where `κ` agrees with `κ₂ ∘ κ₁`.
+  have hmem (f : 𝓓(⟨κ₁.source, κ₁.open_source⟩, ℝ)) (g : 𝓓(⟨κ₂.source, κ₂.open_source⟩, ℝ))
+      {x : CoordinateSpace n} (hx : f x * g (κ₁ x) ≠ 0) : x ∈ (κ₁.trans κ₂).source := by
+    rw [OpenPartialHomeomorph.trans_source]
+    exact ⟨f.tsupport_subset (subset_tsupport _ (left_ne_zero_of_mul hx)),
+      g.tsupport_subset (subset_tsupport _ (right_ne_zero_of_mul hx))⟩
   refine Symbol.ext <| coefficient_eq_coefficient_coordinateChangeCLM hκ hκ' φ ψ
     fun u v hv hv0 x ↦ ?_
+  have hv_ne {z : CoordinateSpace n} (hz : v z ≠ 0) :
+      ∃ y ∈ (κ₁.trans κ₂).source, κ₂ (κ₁ y) = z := by
+    have hzt : z ∈ κ.target := not_imp_comm.1 (hv0 z) hz
+    have hvz := hv _ (κ.map_target hzt)
+    rw [κ.right_inv hzt] at hvz
+    have hy := hmem ψ₁ ψ₂ (hψ _ ▸ left_ne_zero_of_smul (hvz ▸ hz))
+    exact ⟨_, hy, by rw [← OpenPartialHomeomorph.trans_apply, ← hE hy, κ.right_inv hzt]⟩
   -- The input `w = (ψ₁ u) ∘ κ₁⁻¹` of the intermediate operator, for which `v = (ψ₂ w) ∘ κ₂⁻¹`.
   obtain ⟨w, hw, hw0⟩ := exists_schwartzMap_apply_eq_smul hκ₁' ψ₁.contDiff ψ₁.hasCompactSupport
     ψ₁.tsupport_subset u
@@ -299,18 +315,27 @@ theorem coordinateChangeCLM_coordinateChangeCLM
     by_cases hzt : z ∈ κ₁.target
     · have hy : κ₁.symm z ∈ (κ₁.trans κ₂).source := by
         simpa [κ₁.right_inv hzt] using ⟨κ₁.map_target hzt, hz⟩
-      have hvz := hv _ hy
+      have hvz := hv _ (hs hy)
       have hwz := hw _ (κ₁.map_target hzt)
-      rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, κ₁.right_inv hzt, hψ,
+      rw [hE hy, OpenPartialHomeomorph.trans_apply, κ₁.right_inv hzt, hψ,
         κ₁.right_inv hzt] at hvz
       rw [κ₁.right_inv hzt] at hwz
       rw [hvz, hwz, smul_smul, mul_comm]
     · rw [hw0 z hzt, smul_zero]
-      exact hv0 _ fun h ↦ hzt (by simpa [κ₂.left_inv hz] using h.2)
-  have hvw0 : ∀ z ∉ κ₂.target, v z = 0 := fun z hz ↦ hv0 z fun h ↦ hz h.1
+      by_contra h
+      obtain ⟨y, hy, hyz⟩ := hv_ne h
+      rw [OpenPartialHomeomorph.trans_source] at hy
+      exact hzt (κ₂.injOn hy.2 hz hyz ▸ κ₁.map_source hy.1)
+  have hvw0 : ∀ z ∉ κ₂.target, v z = 0 := fun z hz ↦ by
+    by_contra h
+    obtain ⟨y, hy, rfl⟩ := hv_ne h
+    rw [OpenPartialHomeomorph.trans_source] at hy
+    exact hz (κ₂.map_source hy.2)
   rw [quantizeSchwartzValue_coordinateChangeCLM hκ₁ hκ₁' φ₁ ψ₁ _ hw hw0,
-    quantizeSchwartzValue_coordinateChangeCLM hκ₂ hκ₂' φ₂ ψ₂ a hvw hvw0, smul_smul, ← hφ,
-    OpenPartialHomeomorph.trans_apply]
+    quantizeSchwartzValue_coordinateChangeCLM hκ₂ hκ₂' φ₂ ψ₂ a hvw hvw0, smul_smul, ← hφ]
+  by_cases hx : φ x = 0
+  · rw [hx, zero_smul, zero_smul]
+  · rw [hE (hmem φ₁ φ₂ (hφ x ▸ hx)), OpenPartialHomeomorph.trans_apply]
 
 /-! ### The expansion and its remainders -/
 
