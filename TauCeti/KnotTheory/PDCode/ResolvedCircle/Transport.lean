@@ -78,6 +78,9 @@ on the two summands (`TauCeti.PDCode.disjointUnionResolvedCircleEquiv_coarsening
   bijections commute with saddle correspondences.
 * `TauCeti.PDCode.eqvGen_circleStep_disjointUnion_iff`: two half-edges of a disjoint union lie on
   one circle exactly when they do so within one summand.
+* `TauCeti.PDCode.map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd` and
+  `TauCeti.PDCode.map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd`: the circles through a
+  crossing are carried onto the corresponding summand circle set.
 * `TauCeti.PDCode.card_circlesAt_disjointUnion_castAdd` and
   `TauCeti.PDCode.card_circlesAt_disjointUnion_natAdd`: a crossing meets the same number of circles
   in its summand and in the disjoint union.
@@ -990,35 +993,39 @@ theorem disjointUnionResolvedCircleEquiv_inr_natAdd
   exact ((D.disjointUnionResolvedCircleEquiv E s).symm_apply_eq.mp
     (D.disjointUnionResolvedCircleEquiv_symm_inr_inr E s j)).symm
 
+/-- The circles through a crossing of the first summand are transported to exactly the circles
+through that crossing in the first diagram. -/
+theorem map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd
+    (t : Fin (n + m) → Bool) (j : Fin n) :
+    ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).map
+        (D.disjointUnionCrossingCircleEquiv E t).toEmbedding =
+      (D.circlesAt (t ∘ Fin.castAdd m) j).map Function.Embedding.inl := by
+  classical
+  simp only [circlesAt, Finset.map_eq_image, Finset.image_image, Function.comp_def,
+    Equiv.toEmbedding_apply, crossing_disjointUnion_castAdd,
+    disjointUnionCrossingCircleEquiv_mk_inl]
+
+/-- The circles through a crossing of the second summand are transported to exactly the circles
+through that crossing in the second diagram. -/
+theorem map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd
+    (t : Fin (n + m) → Bool) (j : Fin m) :
+    ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).map
+        (D.disjointUnionCrossingCircleEquiv E t).toEmbedding =
+      (E.circlesAt (t ∘ Fin.natAdd n) j).map Function.Embedding.inr := by
+  classical
+  simp only [circlesAt, Finset.map_eq_image, Finset.image_image, Function.comp_def,
+    Equiv.toEmbedding_apply, crossing_disjointUnion_natAdd,
+    disjointUnionCrossingCircleEquiv_mk_inr]
+
 /-- A crossing in the first summand meets the same number of circles before and after forming the
 disjoint union. -/
 @[simp]
 theorem card_circlesAt_disjointUnion_castAdd (t : Fin (n + m) → Bool) (j : Fin n) :
     ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).card =
       (D.circlesAt (t ∘ Fin.castAdd m) j).card := by
-  have h_one : ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).card = 1 ↔
-      (D.circlesAt (t ∘ Fin.castAdd m) j).card = 1 := by
-    rw [(D.disjointUnion E).card_circlesAt_eq_one_iff,
-      D.card_circlesAt_eq_one_iff]
-    constructor
-    · intro h
-      have h' := congrArg (D.disjointUnionCrossingCircleEquiv E t) h
-      simpa only [crossing_disjointUnion_castAdd,
-        disjointUnionCrossingCircleEquiv_mk_inl, Sum.inl.injEq] using h'
-    · intro h
-      apply (D.disjointUnionCrossingCircleEquiv E t).injective
-      simpa only [crossing_disjointUnion_castAdd,
-        disjointUnionCrossingCircleEquiv_mk_inl] using congrArg Sum.inl h
-  by_cases h : ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).card = 1
-  · exact h.trans (h_one.mp h).symm
-  · have h' : (D.circlesAt (t ∘ Fin.castAdd m) j).card ≠ 1 :=
-      fun hj ↦ h (h_one.mpr hj)
-    have hpos := Finset.card_pos.mpr
-      ((D.disjointUnion E).circlesAt_nonempty t (Fin.castAdd m j))
-    have hpos' := Finset.card_pos.mpr (D.circlesAt_nonempty (t ∘ Fin.castAdd m) j)
-    have hle := (D.disjointUnion E).card_circlesAt_le_two t (Fin.castAdd m j)
-    have hle' := D.card_circlesAt_le_two (t ∘ Fin.castAdd m) j
-    omega
+  have h := congrArg Finset.card
+    (D.map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd E t j)
+  simpa only [Finset.card_map] using h
 
 /-- A crossing in the second summand meets the same number of circles before and after forming the
 disjoint union. -/
@@ -1026,29 +1033,9 @@ disjoint union. -/
 theorem card_circlesAt_disjointUnion_natAdd (t : Fin (n + m) → Bool) (j : Fin m) :
     ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).card =
       (E.circlesAt (t ∘ Fin.natAdd n) j).card := by
-  have h_one : ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).card = 1 ↔
-      (E.circlesAt (t ∘ Fin.natAdd n) j).card = 1 := by
-    rw [(D.disjointUnion E).card_circlesAt_eq_one_iff,
-      E.card_circlesAt_eq_one_iff]
-    constructor
-    · intro h
-      have h' := congrArg (D.disjointUnionCrossingCircleEquiv E t) h
-      simpa only [crossing_disjointUnion_natAdd,
-        disjointUnionCrossingCircleEquiv_mk_inr, Sum.inr.injEq] using h'
-    · intro h
-      apply (D.disjointUnionCrossingCircleEquiv E t).injective
-      simpa only [crossing_disjointUnion_natAdd,
-        disjointUnionCrossingCircleEquiv_mk_inr] using congrArg Sum.inr h
-  by_cases h : ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).card = 1
-  · exact h.trans (h_one.mp h).symm
-  · have h' : (E.circlesAt (t ∘ Fin.natAdd n) j).card ≠ 1 :=
-      fun hj ↦ h (h_one.mpr hj)
-    have hpos := Finset.card_pos.mpr
-      ((D.disjointUnion E).circlesAt_nonempty t (Fin.natAdd n j))
-    have hpos' := Finset.card_pos.mpr (E.circlesAt_nonempty (t ∘ Fin.natAdd n) j)
-    have hle := (D.disjointUnion E).card_circlesAt_le_two t (Fin.natAdd n j)
-    have hle' := E.card_circlesAt_le_two (t ∘ Fin.natAdd n) j
-    omega
+  have h := congrArg Finset.card
+    (D.map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd E t j)
+  simpa only [Finset.card_map] using h
 
 
 variable {s} {t : Fin (n + m) → Bool}
