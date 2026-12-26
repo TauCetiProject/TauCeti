@@ -51,6 +51,11 @@ any real Hilbert space.
 * `TauCeti.norm_heavyBall_sub_le`: the error bound for every step size `α` and momentum `q²` with
   `(1 - q)² ‖v‖² ≤ α ⟪A v, v⟫ ≤ (1 + q)² ‖v‖²`.
 * `TauCeti.heavyBall_quadratic_rate`: the rate for Polyak's parameters.
+* `TauCeti.heavyBall_sub_eq_of_gradient_eq_smul`: evaluating the Chebyshev formula at the
+  identity gives the error for a double root.
+* `TauCeti.exists_heavyBall_error_eq`: the upper spectral endpoint attains the bound in
+  `TauCeti.norm_heavyBall_sub_le` for every `k` in any nontrivial real Hilbert space.
+* `TauCeti.le_of_heavyBall_quadratic_bound`: no smaller nonnegative geometric factor works.
 
 ## References
 
@@ -254,5 +259,94 @@ theorem heavyBall_quadratic_rate (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hμ :
     exact hup w
   · gcongr
     nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+
+/-- When the gradient is scalar multiplication about `xstar` and the characteristic polynomial
+has a double root `q`, the error is an explicit multiple of the initial error. A negative `q`
+covers the upper spectral endpoint of Polyak's parameters. -/
+theorem heavyBall_sub_eq_of_gradient_eq_smul (hf : ∀ x, ∇ f x = K • (x - xstar))
+    (hstep : α * K = (1 - q) ^ 2) (x₀ : E) (k : ℕ) :
+    heavyBall f α (q ^ 2) x₀ k - xstar =
+      (((1 - q) * k + 1) * q ^ k) • (x₀ - xstar) := by
+  let D : E →L[ℝ] E := K • 1
+  have hg : ∀ x, ∇ f x = D x - D xstar := fun x ↦ by simp [hf, D, smul_sub]
+  have hS (v : E) : (2 * q) • (1 : E →L[ℝ] E) v = (1 + q ^ 2) • v - α • D v := by
+    simp only [D, smul_apply, one_apply_eq_self, smul_smul, hstep]
+    module
+  have hU (n : ℤ) (x : E) :
+      aeval (1 : E →L[ℝ] E) (Chebyshev.U ℝ n) x = ((n : ℝ) + 1) • x := by
+    simpa [Chebyshev.U_eval_one, Algebra.algebraMap_eq_smul_one] using
+      DFunLike.congr_fun (aeval_algebraMap_apply_eq_algebraMap_eval (A := E →L[ℝ] E)
+        (1 : ℝ) (Chebyshev.U ℝ n)) x
+  rw [heavyBall_sub_eq hg hS, hU, hU]
+  push_cast
+  module
+
+variable (E) in
+/-- **Sharpness of the heavy-ball error bound.** In every nontrivial real Hilbert space
+a single quadratic attains the bound of `norm_heavyBall_sub_le` at every iteration with
+Polyak's parameters. Its Hessian is `K` times the identity. -/
+theorem exists_heavyBall_error_eq [Nontrivial E] (hK : 0 < K) (hμK : μ ≤ K) :
+    ∃ (A : E →L[ℝ] E) (b xstar x₀ : E), (A : E →ₗ[ℝ] E).IsSymmetric ∧
+      (∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A v, v⟫_ℝ ∧ ⟪A v, v⟫_ℝ ≤ K * ‖v‖ ^ 2) ∧
+      A xstar = b ∧ x₀ ≠ xstar ∧
+      let q := (√K - √μ) / (√K + √μ)
+      ∀ k : ℕ, ‖heavyBall (fun x ↦ ⟪A x, x⟫_ℝ / 2 - ⟪b, x⟫_ℝ)
+        (4 / (√K + √μ) ^ 2) (q ^ 2) x₀ k - xstar‖ =
+        ((1 + q) * k + 1) * q ^ k * ‖x₀ - xstar‖ := by
+  let A : E →L[ℝ] E := K • 1
+  have hA : (A : E →ₗ[ℝ] E).IsSymmetric := by
+    simp only [A, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one]
+    exact LinearMap.IsSymmetric.one.smul (conj_trivial K)
+  obtain ⟨x₀, hx⟩ := exists_ne (0 : E)
+  refine ⟨A, 0, 0, x₀, hA, fun v ↦ ?_, map_zero A, hx, ?_⟩
+  · simpa [A, real_inner_smul_left, real_inner_self_eq_norm_sq] using
+      mul_le_mul_of_nonneg_right hμK (sq_nonneg ‖v‖)
+  let q := (√K - √μ) / (√K + √μ)
+  have hq : 0 ≤ q := div_nonneg (sub_nonneg.mpr (Real.sqrt_le_sqrt hμK)) (by positivity)
+  have hs : 4 / (√K + √μ) ^ 2 * K = (1 - -q) ^ 2 := by
+    dsimp [q]
+    field_simp
+    nlinarith [Real.sq_sqrt hK.le]
+  have hf (x : E) : ∇ (fun y ↦ ⟪A y, y⟫_ℝ / 2 - ⟪(0 : E), y⟫_ℝ) x = K • (x - (0 : E)) := by
+    rw [hA.gradient_inner_apply_self_div_two_sub_inner]
+    simp [A]
+  dsimp only
+  intro k
+  have he := heavyBall_sub_eq_of_gradient_eq_smul hf hs x₀ k
+  rw [neg_sq, sub_neg_eq_add] at he
+  rw [he, norm_smul, Real.norm_eq_abs, abs_mul, abs_pow, abs_neg, abs_of_nonneg hq,
+    abs_of_nonneg (by positivity)]
+
+/-- A dimension-independent bound of the form `C (k + 1) r ^ k` on the relative heavy-ball
+error requires `r ≥ (√K - √μ) / (√K + √μ)`. In fact, a bound in one nontrivial space suffices. -/
+theorem le_of_heavyBall_quadratic_bound [Nontrivial E] {r c : ℝ} (hr : 0 ≤ r)
+    (bound : ∀ (A : E →L[ℝ] E) (b xstar x₀ : E), (A : E →ₗ[ℝ] E).IsSymmetric →
+      (∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A v, v⟫_ℝ ∧ ⟪A v, v⟫_ℝ ≤ K * ‖v‖ ^ 2) →
+      A xstar = b → ∀ k : ℕ,
+        ‖heavyBall (fun x ↦ ⟪A x, x⟫_ℝ / 2 - ⟪b, x⟫_ℝ)
+          (4 / (√K + √μ) ^ 2) (((√K - √μ) / (√K + √μ)) ^ 2) x₀ k - xstar‖ ≤
+        c * (k + 1) * r ^ k * ‖x₀ - xstar‖) :
+    (√K - √μ) / (√K + √μ) ≤ r := by
+  by_contra! h
+  let q := (√K - √μ) / (√K + √μ)
+  have hq : 0 < q := hr.trans_lt h
+  have hs : √μ < √K := by
+    by_contra! hle
+    exact hq.not_ge (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hle) (by positivity))
+  have hK : 0 < K := Real.sqrt_pos.mp ((Real.sqrt_nonneg μ).trans_lt hs)
+  have hμK := le_of_not_gt (fun hlt : K < μ ↦ hs.not_ge (Real.sqrt_le_sqrt hlt.le))
+  obtain ⟨A, b, z, x, hA, hspec, hz, hx, he⟩ := exists_heavyBall_error_eq E hK hμK
+  have hle (k : ℕ) : q ^ k ≤ c * r ^ k := by
+    have hk := bound A b z x hA hspec hz k
+    rw [he k] at hk
+    apply le_of_mul_le_mul_left _ (show 0 < (k : ℝ) + 1 by positivity)
+    calc
+      _ ≤ ((1 + q) * k + 1) * q ^ k := by gcongr; nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+      _ ≤ c * (k + 1) * r ^ k := le_of_mul_le_mul_right hk (norm_pos_iff.mpr (sub_ne_zero.mpr hx))
+      _ = _ := by ring
+  have hc : 0 < c := zero_lt_one.trans_le (by simpa using hle 0)
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (inv_pos.mpr hc) ((div_lt_one hq).mpr h)
+  rw [div_pow, div_lt_iff₀ (pow_pos hq _), ← div_eq_inv_mul, lt_div_iff₀ hc] at hk
+  exact (hle k).not_gt (by rwa [mul_comm] at hk)
 
 end TauCeti
