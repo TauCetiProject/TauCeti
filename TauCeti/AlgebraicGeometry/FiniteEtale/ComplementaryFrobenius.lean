@@ -19,9 +19,10 @@ composites in both orders are the `n`-fold absolute Frobenius of `S`. The main e
 
 A finite étale `S`-scheme `T` equivariant for `φ` has an endomorphism `F` over `φ` forming a
 cartesian square. The `n`-fold absolute Frobenius of `T` factors uniquely as `G ≫ F` with `G` over
-`ψ` (`TauCeti.FiniteEtaleScheme.Equivariant.complementAct`). This `G` commutes with `F`, it makes
-`T` equivariant for `ψ`, and morphisms commuting with `F` commute with `G`. Hence the finite étale
-schemes equivariant for `φ` and those equivariant for `ψ` form equivalent categories
+`ψ` (`TauCeti.FiniteEtaleScheme.Equivariant.complementAct`). This `G` commutes with `F`
+(`TauCeti.FiniteEtaleScheme.Equivariant.act_complementAct_comm`), it makes `T` equivariant for `ψ`,
+and morphisms commuting with `F` commute with `G`. Hence the finite étale schemes equivariant for
+`φ` and those equivariant for `ψ` form equivalent categories
 (`TauCeti.FiniteEtaleScheme.Equivariant.complementEquivalence`).
 
 Conversely, let `T` be étale over `S`, and let `F` be an endomorphism of `T` over `φ` whose
@@ -98,13 +99,13 @@ theorem isPullback_complementAct :
   rw [complementAct_act, hψφ]
   exact Scheme.Hom.isPullback_iterateFrobenius_of_etale _ p hS n
 
-/-- If `φ ≫ ψ` is also the `n`-fold Frobenius, the composite of the endomorphisms of `T` over `φ`
-and over `ψ` is the `n`-fold Frobenius of `T`. By `complementAct_act`, the two endomorphisms then
-commute. -/
+/-- If `φ ≫ ψ` is also the `n`-fold Frobenius, the endomorphisms of `T` over `φ` and over `ψ`
+commute. By `complementAct_act`, their composite in either order is the `n`-fold Frobenius of
+`T`. -/
 @[reassoc]
-theorem act_complementAct (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) :
-    T.act ≫ T.complementAct hψφ = T.cover.obj.left.iterateFrobenius p
-      (Scheme.natCast_eq_zero_of_hom T.cover.obj.hom hS) n := by
+theorem act_complementAct_comm (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) :
+    T.act ≫ T.complementAct hψφ = T.complementAct hψφ ≫ T.act := by
+  rw [complementAct_act]
   apply T.isPullback.hom_ext
   · rw [Category.assoc, complementAct_act, Scheme.iterateFrobenius_naturality]
   · rw [Category.assoc, complementAct_hom, act_hom_assoc, hφψ, Scheme.iterateFrobenius_naturality]
@@ -143,7 +144,8 @@ variable (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) (hψφ : ψ ≫ φ = S.
 @[simp]
 theorem complementAct_complementFunctor_obj (T : Equivariant φ) :
     ((complementFunctor hψφ).obj T).complementAct hφψ = T.act :=
-  ((eq_complementAct_iff hφψ _).mpr ⟨T.act_complementAct hψφ hφψ, T.act_hom⟩).symm
+  ((eq_complementAct_iff hφψ _).mpr
+    ⟨(T.act_complementAct_comm hψφ hφψ).trans (T.complementAct_act hψφ), T.act_hom⟩).symm
 
 /-- Passing to the endomorphism over `ψ` and back is the identity functor, through the identity on
 underlying schemes. -/
