@@ -27,6 +27,10 @@ commutative ring, those with flat coefficients are flat. Simplicial chains with 
 coefficients are projective, both as modules and, for coefficients in any preadditive category with
 coproducts, as objects of that category.
 
+A morphism `e : R ⟶ M` defines the constant `0`-cochain `C₀(X; R) ⟶ M` with value `e` on every
+vertex (`SSet.constCochain`), which vanishes on boundaries. For `e = 𝟙 R` it is the augmentation of
+the chain complex.
+
 For a module `V` over a ring `k`, the simplicial `n`-chains
 `(X.chainComplex (ModuleCat.of k V)).X n` are the finitely supported functions from the
 `n`-simplices of `X` to `V` (`SSet.chainsLinearEquivFinsupp`): a chain is a finite sum
@@ -112,6 +116,72 @@ lemma chainComplexMap_f_comp_eq_zero_iff {Y : SSet.{w}} (f : X ⟶ Y) (R : C) {n
   · rw [ι_chainComplexMap_f_assoc, h, comp_zero]
 
 end
+
+section ConstCochain
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
+
+/-- The `0`-cochain of a simplicial set `K` which takes the value `e : R ⟶ M` on every vertex. -/
+def constCochain (K : SSet.{w}) (e : R ⟶ M) :
+    (K.chainComplex R).X 0 ⟶ M :=
+  Cofan.IsColimit.desc (K.isColimitChainComplexXCofan R 0) fun _ ↦ e
+
+/-- The constant `0`-cochain with value `e` takes the value `e` on every vertex. -/
+@[reassoc (attr := simp)]
+lemma ιChainComplex_constCochain (K : SSet.{w}) (e : R ⟶ M)
+    (x : K _⦋0⦌) :
+    K.ιChainComplex x ≫ K.constCochain e = e :=
+  Cofan.IsColimit.fac _ _ x
+
+/-- Constant zero-cochains are additive in their value. -/
+@[simp]
+lemma constCochain_add (K : SSet.{w}) (e f : R ⟶ M) :
+    K.constCochain (e + f) = K.constCochain e + K.constCochain f := by
+  ext x
+  simp
+
+/-- Constant zero-cochains respect scalar multiplication of their value. -/
+@[simp]
+lemma constCochain_smul (K : SSet.{w}) {k : Type*} [Semiring k] [Linear k C]
+    (a : k) (e : R ⟶ M) :
+    K.constCochain (a • e) = a • K.constCochain e := by
+  ext x
+  simp
+
+/-- Pullback along a simplicial map preserves a constant zero-cochain. -/
+@[reassoc (attr := simp)]
+lemma chainComplexMap_f_comp_constCochain {K L : SSet.{w}} (f : K ⟶ L) (e : R ⟶ M) :
+    (chainComplexMap f R).f 0 ≫ L.constCochain e = K.constCochain e := by
+  ext x
+  simp [ι_chainComplexMap_f_assoc]
+
+/-- The constant `0`-cochain is a cocycle: it takes the same value at both ends of an edge. -/
+@[reassoc (attr := simp)]
+lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
+    (K.chainComplex R).d 1 0 ≫ K.constCochain e = 0 := by
+  ext σ
+  simp [Fin.sum_univ_two]
+
+-- Not a `simp` lemma: it would rewrite the left-hand sides of the `reassoc` forms of the `simp`
+-- lemmas above, which would then not be in simp normal form.
+/-- Composing a constant zero-cochain with a morphism composes its value with the morphism. -/
+@[reassoc]
+lemma constCochain_comp {N : C} (K : SSet.{w}) (e : R ⟶ M) (φ : M ⟶ N) :
+    K.constCochain e ≫ φ = K.constCochain (e ≫ φ) := by
+  ext x
+  simp
+
+/-- A change of coefficients on chains composes the value of a constant zero-cochain with the
+morphism of coefficients. -/
+@[reassoc (attr := simp)]
+lemma chainComplexFunctor_map_app_f_comp_constCochain {R' : C} (φ : R' ⟶ R) (K : SSet.{w})
+    (e : R ⟶ M) :
+    (((chainComplexFunctor C).map φ).app K).f 0 ≫ K.constCochain e =
+      K.constCochain (φ ≫ e) := by
+  ext x
+  simp
+
+end ConstCochain
 
 /-- The boundary of the chain of a simplex `x` with coefficient `a` is the alternating sum of the
 chains of its faces with coefficient `a`. This is `SSet.ιChainComplex_d` evaluated at `a`. -/
