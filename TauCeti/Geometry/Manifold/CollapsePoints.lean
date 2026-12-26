@@ -55,6 +55,7 @@ The proof has two steps.
 * `ContinuousMap.exists_homotopicRel_compl_apply_eq_of_joined`,
   `Set.Finite.exists_homotopic_apply_eq_of_joined`: a map `M → Y` whose values at one point, or at
   finitely many points, are joined to `y₀` is homotopic to a map sending these points to `y₀`.
+* `IsOpen.exists_homotopic_apply_eq_of_joined`: the same for a map on an open set of `M`.
 
 ## References
 
@@ -329,6 +330,21 @@ theorem _root_.Set.Finite.exists_homotopic_apply_eq_of_joined {S : Set M} (hS : 
     rintro s (rfl | hs)
     · exact ha₂
     · rw [hθ₂.fst_eq_snd (not_not_intro hs), hS₁ s hs]
+
+include I in
+/-- **Moving the values of a map on an open set at finitely many points.** Let `W` be an open set
+of a Hausdorff manifold without boundary modelled on a finite-dimensional real normed space,
+`θ : W → Y` a continuous map and `S` a finite set of points of `M` such that the values of `θ` at
+the points of `W` in `S` are joined to `y₀`. Then `θ` is homotopic to a map which sends every
+point of `W` in `S` to `y₀`. -/
+theorem _root_.IsOpen.exists_homotopic_apply_eq_of_joined {W : Set M} (hW : IsOpen W)
+    {S : Set M} (hS : S.Finite) (θ : C(W, Y)) {y₀ : Y}
+    (h : ∀ w : W, (w : M) ∈ S → Joined (θ w) y₀) :
+    ∃ θ' : C(W, Y), θ'.Homotopic θ ∧ ∀ w : W, (w : M) ∈ S → θ' w = y₀ := by
+  -- As an open set, `W` is a manifold, and finitely many of its points are in question.
+  lift W to TopologicalSpace.Opens M using hW
+  have hSW : {w : W | (w : M) ∈ S}.Finite := hS.preimage Subtype.val_injective.injOn
+  exact hSW.exists_homotopic_apply_eq_of_joined I θ h
 
 end Collapse
 

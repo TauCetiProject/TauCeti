@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSyst
 public import TauCeti.Geometry.Manifold.Morse.DG.CollapseMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel
 public import TauCeti.Geometry.Manifold.Morse.Stable.SublevelRegion
-import TauCeti.Geometry.Manifold.CollapsePoints
 
 /-!
 # DG Morse complexes of sublevels with coefficients on the sublevel
@@ -42,13 +41,13 @@ two DG Morse complexes under the Morse–Smale condition
 from which it is built exist for every twisting chain system
 (`TauCeti.IsAdaptedPseudoGradient.nonempty_regionChainSystem_markedHomotopy`).
 
-Every continuous map `W → Y` on an open region, whose values at the critical points are joined to
-`y₀`, is homotopic to an evaluation map
-(`TauCeti.IsMorse.exists_homotopic_forall_criticalPoints_union_apply_eq`), and homotopic evaluation
-maps have quasi-isomorphic complexes
-(`TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseRegionComplex_of_homotopic`). So the
-DG Morse homology of `W` with coefficients pulled back along any such map is defined up to
-isomorphism.
+Let the saturated region `W` be open as well. Every continuous map `W → Y` whose values at the
+finitely many critical points in `W` are joined to `y₀` is homotopic to an evaluation map
+(`IsOpen.exists_homotopic_apply_eq_of_joined`), and under the Morse–Smale condition homotopic
+evaluation maps have quasi-isomorphic complexes
+(`TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseRegionComplex_of_homotopic`). So, under
+the Morse–Smale condition, the DG Morse homology of `W` with coefficients pulled back along any such
+map is defined up to isomorphism.
 
 Such coefficients occur for the finite-dimensional approximations of a free loop space `𝓛M`: the
 broken geodesic through a tuple of points of `M` is defined on an energy sublevel of a power of `M`,
@@ -79,11 +78,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `quasiIso_dgMorseRegionComplexCollapseHom`, `exists_quasiIso_dgMorseRegionComplex_of_homotopic`:
   homotopic evaluation maps give quasi-isomorphic complexes.
 
-In the namespace `TauCeti`:
-
-* `IsMorse.exists_homotopic_forall_criticalPoints_union_apply_eq`: a map on an open region whose
-  values at the critical points are joined to `y₀` is homotopic to an evaluation map.
-
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
@@ -102,28 +96,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 universe u uM
-
-/-! ### Evaluation maps on open regions -/
-
-/-- **Evaluation maps exist on open regions.** Let `f` be a Morse function on a compact boundaryless
-manifold, `W` an open set and `θ : W → Y` a continuous map whose values at the critical points of
-`f` in `W` are joined to `y₀`. Then `θ` is homotopic to a map `θ'` which sends every critical point
-of `f` in `W` to `y₀`, as the evaluation of the trajectories in `W` into the Moore loops of `Y` at
-`y₀` asks for. The points in `W` of a further finite set `A` can be sent to `y₀` as well: for a
-direct map into the complex of `W`, these are the images of the critical points of the source. -/
-theorem IsMorse.exists_homotopic_forall_criticalPoints_union_apply_eq {E H M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
-    {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I 1 M] [CompactSpace M] [T2Space M] {f : M → ℝ} (hf : IsMorse I f) {W : Set M}
-    (hW : IsOpen W) {A : Set M} (hA : A.Finite) {Y : Type*} [TopologicalSpace Y] (θ : C(W, Y))
-    {y₀ : Y} (h : ∀ w : W, (w : M) ∈ criticalPoints I f ∪ A → Joined (θ w) y₀) :
-    ∃ θ' : C(W, Y), θ'.Homotopic θ ∧
-      ∀ w : W, (w : M) ∈ criticalPoints I f ∪ A → θ' w = y₀ := by
-  -- As an open set, `W` is a manifold, and finitely many of its points are in question.
-  lift W to TopologicalSpace.Opens M using hW
-  have hfin : {w : W | (w : M) ∈ criticalPoints I f ∪ A}.Finite :=
-    (hf.finite_criticalPoints.union hA).preimage Subtype.val_injective.injOn
-  exact hfin.exists_homotopic_apply_eq_of_joined I θ h
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Morse
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Sublevel
+import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.ModelTransport
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 import TauCeti.Geometry.Manifold.Topology
@@ -157,44 +158,49 @@ def energyCarrierOverGeodesic : C(energyCarrierOver hr hc S n, S) where
 
 variable {S n}
 
+/-- The value of `geoⁿ` at a tuple is the leg of the cocone of broken geodesics at it. -/
+theorem coe_energyCarrierOverGeodesic_apply_eq_ι_app (q : energyCarrierOver hr hc S n)
+    (h : q.val ∈ cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c) :
+    (energyCarrierOverGeodesic hr hc S n q : MooreFreeLoopSpace M) =
+      ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⟨q.val, h⟩ :=
+  (rfl)
+
 /-- The value of `geoⁿ` at a tuple is the closed broken geodesic through it. -/
 theorem coe_energyCarrierOverGeodesic_apply (q : energyCarrierOver hr hc S n)
     (h : ∀ i, dist (q.val i) (q.val (i - 1)) < r) :
     (energyCarrierOverGeodesic hr hc S n q : MooreFreeLoopSpace M) =
       brokenGeodesicLoop hr n q.val h :=
-  cyclicDiscreteEnergyCocone_ι_app_hom_apply hr hc n ⟨q.val, q.property.choose⟩ h
+  (coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc q q.property.fst).trans
+    (cyclicDiscreteEnergyCocone_ι_app_hom_apply hr hc n _ h)
 
 variable (S n)
-
-/-- Repeating the base vertex of a tuple of an energy carrier gives a tuple of the next energy
-carrier with the same broken geodesic. -/
-private theorem exists_cyclicDiscreteEnergyCocone_ι_app_succ_cons_eq {q : Fin (n + 1) → M}
-    (h : q ∈ cyclicDiscreteEnergyStrictSublevel 1 c) :
-    ∃ h' : (Fin.cons (q 0) q : Fin (n + 2) → M) ∈ cyclicDiscreteEnergyStrictSublevel 1 c,
-      ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom ⟨_, h'⟩ =
-        ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⟨q, h⟩ := by
-  refine ⟨by simpa using h, ?_⟩
-  rw [← (cyclicDiscreteEnergyCocone hr hc).w (homOfLE (Nat.le_add_right n 1))]
-  exact congrArg ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom <| Subtype.ext
-    (coe_cyclicDiscreteEnergyFunctor_map_succ_apply c n ⟨q, h⟩).symm
 
 /-- Repeating the base vertex maps the energy carrier over `S` at each stage into the one at the
 next stage: it changes neither the energy nor the broken geodesic. -/
 theorem mapsTo_repeatFirstVertex_energyCarrierOver :
     MapsTo (repeatFirstVertex I M n) (energyCarrierOver hr hc S n)
-      (energyCarrierOver hr hc S (n + 1)) := fun _ ⟨h, hq⟩ ↦
-  have ⟨h', hq'⟩ := exists_cyclicDiscreteEnergyCocone_ι_app_succ_cons_eq hr hc n h
-  ⟨h', hq' ▸ hq⟩
+      (energyCarrierOver hr hc S (n + 1)) := fun q ⟨h, hq⟩ ↦
+  have h' : (Fin.cons ((q : Fin (n + 1) → M) 0) q : Fin (n + 2) → M) ∈
+      cyclicDiscreteEnergyStrictSublevel 1 c :=
+    mem_cyclicDiscreteEnergyStrictSublevel.2 <| (cyclicDiscreteEnergy_one_cons_self _).trans_lt <|
+      mem_cyclicDiscreteEnergyStrictSublevel.1 h
+  ⟨h', cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q, h⟩ h' ▸ hq⟩
 
 /-- **Repeating the base vertex does not change the broken geodesic**: `geoⁿ⁺¹ ∘ ιⁿ = geoⁿ`. -/
 theorem energyCarrierOverGeodesic_comp_repeatFirstVertex :
     (energyCarrierOverGeodesic hr hc S (n + 1)).comp ((repeatFirstVertex I M n).mapsToRestrict
         (mapsTo_repeatFirstVertex_energyCarrierOver hr hc S n)) =
       energyCarrierOverGeodesic hr hc S n :=
-  ContinuousMap.ext fun q ↦ Subtype.ext <|
-    (congrArg ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom <|
-      Subtype.ext (ContinuousMap.coe_mapsToRestrict_apply _ _ q)).trans
-    (exists_cyclicDiscreteEnergyCocone_ι_app_succ_cons_eq hr hc n q.property.choose).choose_spec
+  ContinuousMap.ext fun q ↦ Subtype.ext <| by
+    have h := q.property.fst
+    have h' := ((repeatFirstVertex I M n).mapsToRestrict
+      (mapsTo_repeatFirstVertex_energyCarrierOver hr hc S n) q).property.fst
+    rw [ContinuousMap.comp_apply, coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc _ h',
+      coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc q h,
+      ← cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q.val, h⟩
+        (by rwa [ContinuousMap.coe_mapsToRestrict_apply] at h')]
+    congr 2
+    exact ContinuousMap.coe_mapsToRestrict_apply _ _ q
 
 variable {S}
 
@@ -211,8 +217,9 @@ theorem isOpen_energyCarrierOver (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) :
     ((map_continuous _).pathComponent_subset_preimage hS hq)
 
 /-- **The energy carrier over a union of path components of the free loop space is saturated** for
-the sublevels of every function `f` on `Mⁿ⁺¹` which has the energy carrier as a strict sublevel.
-So the broken trajectories of a pseudo-gradient of `f` which start in it stay in it. -/
+the sublevels of every function `f` on `Mⁿ⁺¹` whose strict sublevel `{f < t}` is the energy
+sublevel `{E < c}`. So the broken trajectories of a pseudo-gradient of `f` which start in it stay
+in it. -/
 theorem isSublevelSaturated_energyCarrierOver (hS : ∀ γ ∈ S, pathComponent γ ⊆ S)
     {f : VertexManifold I M n → ℝ} {t : ℝ}
     (hf : {q | f q < t} = cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c) :
@@ -256,9 +263,9 @@ theorem exists_forall_homotopic_energyCarrierOverGeodesic (hS : ∀ γ ∈ S, pa
     | 0 => finite_empty
     | n + 1 => (hf n).finite_criticalPoints.image _
   choose θ hθ hθγ using fun n ↦
-    (hf n).exists_homotopic_forall_criticalPoints_union_apply_eq
-      (isOpen_energyCarrierOver hr hc n hS) (hA n) (energyCarrierOverGeodesic hr hc S n) (y₀ := γ₀)
-      fun _ _ ↦ PathConnectedSpace.joined _ _
+    (isOpen_energyCarrierOver hr hc n hS).exists_homotopic_apply_eq_of_joined
+      𝓘(ℝ, Fin (n + 1) → E) ((hf n).finite_criticalPoints.union (hA n))
+      (energyCarrierOverGeodesic hr hc S n) (y₀ := γ₀) fun _ _ ↦ PathConnectedSpace.joined _ _
   refine ⟨θ, fun n ↦ ⟨hθ n, fun x ↦ hθγ n _ (Or.inl x.val.property), fun x ↦ ?_, (hθ n).trans ?_⟩⟩
   · refine hθγ (n + 1) _ (Or.inr ⟨x, x.val.property, ?_⟩)
     rw [ContinuousMap.coe_mapsToRestrict_apply]
