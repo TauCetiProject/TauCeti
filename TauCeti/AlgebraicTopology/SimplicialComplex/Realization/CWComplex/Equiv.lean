@@ -7,17 +7,26 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Basic
 
+import Mathlib.Tactic.TypeStar
+
 /-!
 # Simplicial isomorphisms permute CW cells
 
 Mutually inverse simplicial maps induce dimension-preserving equivalences of the cells of
-weak realizations. Their realization homeomorphisms carry open cells, closed cells, and cell
-frontiers onto the corresponding cells. No compatibility with the chosen vertex orders is
-required: those orders parametrize the cells, but do not affect their underlying subsets.
+weak realizations and bijections of the vertices of corresponding cells. Their realization
+homeomorphisms carry open cells, closed cells, and cell frontiers onto the corresponding cells.
+The chosen vertex orders parametrize the cells, while their underlying subsets and vertex
+bijections are independent of these orders.
 
 The equivalences respect identities, inverses, and composition, so a simplicial group action
 can act on the cells as well as on the realization. This is the cell-permutation input for
 constructing CW structures on orbit spaces of simplicial actions.
+
+## Main declarations
+
+* `vertexEquiv` is the equivalence of ambient vertex types.
+* `cellEquiv` is the equivalence of cells in a fixed dimension.
+* `cellVertexEquiv` is the equivalence of the vertex subtypes of corresponding cells.
 
 ## References
 
@@ -34,7 +43,34 @@ open _root_.PreAbstractSimplicialComplex.SimplicialMap
 namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
 variable {α β γ : Type*} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
-  {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
+
+section Vertices
+
+variable {K : _root_.PreAbstractSimplicialComplex α} {L : _root_.PreAbstractSimplicialComplex β}
+  (f : _root_.PreAbstractSimplicialComplex.SimplicialMap K L)
+  (g : _root_.PreAbstractSimplicialComplex.SimplicialMap L K)
+  (hgf : g.comp f = SimplicialMap.id K) (hfg : f.comp g = SimplicialMap.id L)
+
+/-- Mutually inverse simplicial maps give an equivalence of the ambient vertex types. -/
+def vertexEquiv : α ≃ β where
+  toFun := f
+  invFun := g
+  left_inv x := by simpa using DFunLike.congr_fun hgf x
+  right_inv x := by simpa using DFunLike.congr_fun hfg x
+
+/-- The forward vertex equivalence evaluates to the forward simplicial map. -/
+@[simp]
+theorem vertexEquiv_apply (x : α) : vertexEquiv f g hgf hfg x = f x :=
+  (rfl)
+
+/-- The inverse vertex equivalence evaluates to the inverse simplicial map. -/
+@[simp]
+theorem vertexEquiv_symm_apply (x : β) : (vertexEquiv f g hgf hfg).symm x = g x :=
+  (rfl)
+
+end Vertices
+
+variable {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
   {M : AbstractSimplicialComplex γ}
   (f : _root_.PreAbstractSimplicialComplex.SimplicialMap
     K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
@@ -63,6 +99,35 @@ def cellEquiv (n : ℕ) : RealizationCell K n ≃ RealizationCell L n := by
 theorem cellEquiv_face {n : ℕ} (c : RealizationCell K n) :
     (cellEquiv f g hgf hfg n c).val.val = c.val.val.image f :=
   coe_faceOrderHom_apply f c.val
+
+/-- An image vertex belongs to the image cell exactly when its preimage belongs to the cell. -/
+theorem mem_cellEquiv_face {n : ℕ} (c : RealizationCell K n) (x : α) :
+    f x ∈ (cellEquiv f g hgf hfg n c).val.val ↔ x ∈ c.val.val := by
+  rw [cellEquiv_face, (injective_of_comp_eq_id f g hgf).mem_finset_image]
+
+/-- The ambient vertex equivalence restricts to the vertices of a cell and its image. -/
+def cellVertexEquiv {n : ℕ} (c : RealizationCell K n) :
+    ↥c.val.val ≃ ↥(cellEquiv f g hgf hfg n c).val.val :=
+  (vertexEquiv f g hgf hfg).subtypeEquiv fun x ↦ by
+    rw [vertexEquiv_apply, mem_cellEquiv_face]
+
+/-- Evaluation of the cell vertex equivalence on a vertex of the original cell. -/
+theorem cellVertexEquiv_apply {n : ℕ} (c : RealizationCell K n) (x : ↥c.val.val) :
+    cellVertexEquiv f g hgf hfg c x = ⟨f x, (mem_cellEquiv_face f g hgf hfg c x).2 x.property⟩ :=
+  (rfl)
+
+/-- The underlying value of an image cell vertex is its image under the simplicial map. -/
+@[simp]
+theorem cellVertexEquiv_apply_val {n : ℕ} (c : RealizationCell K n) (x : ↥c.val.val) :
+    (cellVertexEquiv f g hgf hfg c x).val = f x :=
+  (rfl)
+
+/-- The underlying value of an inverse image cell vertex is its image under the inverse map. -/
+@[simp]
+theorem cellVertexEquiv_symm_apply_val {n : ℕ} (c : RealizationCell K n)
+    (x : ↥(cellEquiv f g hgf hfg n c).val.val) :
+    ((cellVertexEquiv f g hgf hfg c).symm x).val = g x :=
+  (rfl)
 
 /-- The inverse cell equivalence is obtained by exchanging the two simplicial maps. -/
 theorem cellEquiv_symm (n : ℕ) :
