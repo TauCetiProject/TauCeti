@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.Connected.Basic
 import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Frontier
 
 /-!
 # First exit from a neighborhood of the identity coset
@@ -96,16 +97,10 @@ theorem exists_pos_le_dist_of_isPreconnected (hq : Continuous q)
     rw [heq]
     exact (hw.image hq).isClosed.preimage hq
   refine ⟨δ, hd, ?_⟩
-  rintro C hc ⟨a, ha, ha'⟩ hC
-  by_contra! h
-  have hin {z : G} (hz : z ∈ C) (hz' : z ∈ W * (U : Set G)) :
-      z ∈ interior W * (U : Set G) := by
-    by_contra hbad
-    exact (h z hz).not_ge (he z hz' hbad)
-  have hle := mul_subset_mul (interior_subset (s := W)) (Subset.refl (U : Set G))
-  apply hC
-  exact (hc.subset_of_closure_inter_subset isOpen_interior.mul_right
-    ⟨a, ha, hin ha ha'⟩ fun _ hy ↦ hin hy.2 (closure_minimal hle hs hy.1)).trans hle
+  intro C hc hmeet hexit
+  obtain ⟨z, hz, hzf⟩ := hc.inter_frontier_nonempty hmeet (not_subset.mp hexit)
+  exact ⟨z, hz, he z (hs.frontier_subset hzf) fun h ↦
+    hzf.2 (interior_maximal (mul_subset_mul_right interior_subset) isOpen_interior.mul_right h)⟩
 
 /-- Suppose `g` tends to the identity and a word in the compact set `B` eventually
 moves each `g i` outside `W * U`. The last length before the first exit tends to

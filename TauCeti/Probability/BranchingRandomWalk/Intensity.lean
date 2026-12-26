@@ -90,7 +90,7 @@ variable (L : Measure Family)
 
 /-- A function of the occupant of slot `i`, zero on an empty slot, is the indicator of the
 occupation event. -/
-private theorem elim_slot_eq_indicator {β : Type*} [Zero β] (g : ℝ → β) (i : ℕ) :
+theorem elim_slot_eq_indicator {β : Type*} [Zero β] (g : ℝ → β) (i : ℕ) :
     (fun f : Family ↦ (f i).elim 0 g) =
       {f : Family | f i ≠ none}.indicator fun f ↦ g ((f i).getD 0) := by
   ext f
