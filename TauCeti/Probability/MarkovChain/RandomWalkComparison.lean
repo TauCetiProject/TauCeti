@@ -45,12 +45,6 @@ variable {G : Type*}
 
 namespace List
 
-/-- The partial products start at the chosen point. -/
-@[to_additive /-- The partial sums start at the chosen point. -/]
-theorem head?_scanl_mul [Mul G] (x : G) (w : List G) :
-    (w.scanl (· * ·) x).head? = some x :=
-  head?_scanl
-
 /-- Left cancellation recovers the letters from successive partial products. -/
 @[to_additive /-- Left cancellation recovers the letters from successive partial sums. -/]
 theorem scanl_mul_injective [Mul G] [IsLeftCancelMul G] (x : G) :
@@ -64,7 +58,7 @@ theorem scanl_mul_injective [Mul G] [IsLeftCancelMul G] (x : G) :
     | cons u v =>
       simp only [scanl_cons, cons.injEq, true_and] at h
       have htu := congrArg List.head? h
-      simp only [head?_scanl_mul, Option.some.injEq, mul_right_inj] at htu
+      simp only [head?_scanl, Option.some.injEq, mul_right_inj] at htu
       subst u
       rw [ih _ h]
 
@@ -72,16 +66,7 @@ theorem scanl_mul_injective [Mul G] [IsLeftCancelMul G] (x : G) :
 @[to_additive /-- The final partial sum adds the word sum to the starting point. -/]
 theorem getLast?_scanl_mul [Monoid G] (x : G) (w : List G) :
     (w.scanl (· * ·) x).getLast? = some (x * w.prod) := by
-  rw [getLast?_scanl]
-  induction w generalizing x with
-  | nil => simp
-  | cons t w ih => rw [foldl_cons, ih, prod_cons, mul_assoc]
-
-/-- A partial-product path has one edge per letter. -/
-@[to_additive /-- A partial-sum path has one edge per letter. -/]
-theorem consecutivePairs_scanl_mul_length [Mul G] (x : G) (w : List G) :
-    (w.scanl (· * ·) x).consecutivePairs.length = w.length := by
-  simp [consecutivePairs]
+  rw [getLast?_scanl, prod_eq_foldl, ← foldl_assoc (op := fun a b : G => a * b), mul_one]
 
 @[to_additive]
 private theorem consecutivePairs_scanl_mul_cons [Mul G] (x t : G) (w : List G) :
@@ -113,7 +98,7 @@ theorem isChain_scanl_mul [Mul G] {R : G → G → Prop} (x : G) (w : List G)
   induction w generalizing x with
   | nil => simp
   | cons t w ih =>
-    rw [scanl_cons, isChain_cons, head?_scanl_mul]
+    rw [scanl_cons, isChain_cons, head?_scanl]
     exact ⟨by simpa using h t (by simp) x, ih _ fun s hs => h s (mem_cons_of_mem _ hs)⟩
 
 end List
@@ -176,7 +161,7 @@ theorem isPathFlow_wordPathFlow [SFinite μ] [SFinite μ'] :
     obtain ⟨w, hw', rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hl)
     obtain ⟨hp, hs, hc⟩ := hw w hw'
     rw [Finsupp.mapDomain_apply_of_injective (List.scanl_mul_injective x), isChainPath_iff]
-    refine ⟨⟨List.head?_scanl_mul x w, ?_, List.isChain_scanl_mul x w ?_⟩, hc⟩
+    refine ⟨⟨List.head?_scanl, ?_, List.isChain_scanl_mul x w ?_⟩, hc⟩
     · rw [List.getLast?_scanl_mul, hp, mul_inv_cancel_left]
     · intro s hsw z
       rw [real_singleton_eq_real_one_of_isMulLeftInvariant, multiplicativeWalk_real_singleton,
@@ -193,9 +178,10 @@ private theorem sum_wordPathFlow_count (a z s : G) :
     ∑ x, (wordPathFlow ν x (x * a)).sum (fun l c =>
       c * (l.consecutivePairs.count (z, z * s) : ℝ) * (l.consecutivePairs.length : ℝ)) =
     (ν a).sum (fun w c => c * ((w.count s : ℝ) * (w.length : ℝ))) := by
+  have hlen (x : G) (w : List G) : (w.scanl (· * ·) x).consecutivePairs.length = w.length := by
+    simp [List.consecutivePairs]
   simp only [wordPathFlow, inv_mul_cancel_left,
-    Finsupp.sum_mapDomain_index_inj (List.scanl_mul_injective _),
-    List.consecutivePairs_scanl_mul_length]
+    Finsupp.sum_mapDomain_index_inj (List.scanl_mul_injective _), hlen]
   unfold Finsupp.sum
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun w _ => ?_
@@ -255,12 +241,8 @@ private theorem spectralGap_le_mul_of_dirichletForm_le {S : Type*} [Fintype S]
   · by_cases h : ∃ f : S → ℝ, Var[f; π] ≠ 0
     · refine (div_le_iff₀' hB).mp (le_spectralGap h fun f hf => ?_)
       have hV : 0 < Var[f; π] := (variance_nonneg f π).lt_of_ne' hf
-      refine (div_le_div_of_nonneg_right (spectralGap_le_dirichletForm_div_variance hf) hB.le).trans
-        ?_
-      rw [div_div, div_le_div_iff₀ (mul_pos hV hB) hV]
-      calc κ'.dirichletForm π f * Var[f; π]
-          ≤ (B * κ.dirichletForm π f) * Var[f; π] := mul_le_mul_of_nonneg_right (hE f) hV.le
-        _ = κ.dirichletForm π f * (Var[f; π] * B) := by ring
+      rw [div_le_div_iff₀ hB hV]
+      exact (spectralGap_mul_variance_le_dirichletForm f).trans ((hE f).trans_eq (mul_comm _ _))
     · push Not at h
       rw [spectralGap_eq_zero_of_forall_variance_eq_zero h,
         spectralGap_eq_zero_of_forall_variance_eq_zero h, mul_zero]
