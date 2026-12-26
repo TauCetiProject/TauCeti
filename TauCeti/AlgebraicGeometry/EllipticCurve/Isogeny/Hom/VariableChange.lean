@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.PointMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Place
@@ -26,9 +27,12 @@ Consequently an isomorphism of pointed Weierstrass curves is realised by an isog
 carrying one marked point to the other
 (`TauCeti.PointedWeierstrassCurve.exists_degree_eq_one_and_pointMap_eq_of_smul_eq`).
 
+Since this isogeny has degree one, a change of variables preserves the Weil pairing
+(`WeierstrassCurve.VariableChange.weilPairing_eq_of_smul_eq`).
+
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and III.4.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1, III.4 and III.8.
 -/
 
 public section
@@ -67,6 +71,24 @@ theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
     ← Point.infinityPlace_translation]
   exact Valuation.isEquiv_iff_val_lt_one.mp
     (variableChangeIsogeny C (W₁ := W) rfl).isEquiv_comap_infinityPlace
+
+/-- **Changes of variables preserve the Weil pairing**: if `C • W = W'`, and `S'` and `T'` are the
+`N`-torsion points of `W'` that the change of variables `C` carries to `S` and `T`, then
+`e_N(S', T') = e_N(S, T)`. This is functoriality of the Weil pairing for the degree-one isogeny
+`W → W'` (Silverman III.8.2). -/
+theorem weilPairing_eq_of_smul_eq [IsSepClosed F] [W.IsElliptic] [W'.IsElliptic]
+    (C : VariableChange F) (h : C • W = W') (N : ℕ) [NeZero N] (hN : (N : F) ≠ 0)
+    {S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)}
+    {S' T' : Submodule.torsionBy ℤ W'.toAffine.Point (N : ℤ)}
+    (hS : AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) h
+      ((Point.addEquivVariableChange W C).symm S) = S')
+    (hT : AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) h
+      ((Point.addEquivVariableChange W C).symm T) = T') :
+    weilPairing W' N hN S' T' = weilPairing W N hN S T := by
+  simpa only [degree_variableChangeIsogeny, one_smul] using
+    (variableChangeIsogeny C h).weilPairing_eq_degree_nsmul_weilPairing N hN
+      ((pointMap_ofIsogeny_variableChangeIsogeny C h _).trans hS)
+      ((pointMap_ofIsogeny_variableChangeIsogeny C h _).trans hT)
 
 end WeierstrassCurve.VariableChange
 
