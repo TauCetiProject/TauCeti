@@ -26,9 +26,8 @@ seminorms `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖` (`TauCeti.LieSchwartzFunctio
 This is the archimedean stage of the space of rapidly decreasing functions on the adelic points of a
 reductive group.
 
-The seminorms are indexed by pairs of words in `𝔤` rather than by pairs of elements of the
-enveloping algebra; `TauCeti.Geometry.Lie.SchwartzFunction.Enveloping` proves that both families
-define the same functions and the same topology.
+The seminorms are indexed by pairs of words in `𝔤`. A word gives, up to sign, the invariant
+differential operator of a monomial in the enveloping algebra of `𝔤`.
 
 ## Main definitions
 
