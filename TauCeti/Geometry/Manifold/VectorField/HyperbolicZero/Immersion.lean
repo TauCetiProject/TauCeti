@@ -226,9 +226,7 @@ private theorem exists_mdifferentiableAt_eventually_apply_eq (hWn : ContDiff ℝ
       by rw [(extChartAt I p).right_inv ht, add_sub_cancel_left]⟩
   refine ⟨fun y ↦ flowOfLipschitz W hW (-T) (extChartAt I p (flowOf V T y) - extChartAt I p p),
     ?_, hT.mono fun w hw ↦ ?_⟩
-  · have h1 : MDifferentiableAt I I (flowOf V T) (F v) :=
-      (contMDiffAt_flowOf_comp le_rfl hV1 (τ := fun _ : M ↦ (T : ℝ)) contMDiffAt_const
-        contMDiffAt_id (hc.mem_flowDomain _ _)).mdifferentiableAt one_ne_zero
+  · have h1 := mdifferentiableAt_flowOf_apply hV1 (hc.mem_flowDomain T (F v))
     have h2 : MDifferentiableAt I 𝓘(ℝ, E) (extChartAt I p) (flowOf V T (F v)) :=
       mdifferentiableAt_extChartAt (by simpa using (hread hT.self_of_nhds).1)
     have h3 : Differentiable ℝ fun z ↦ flowOfLipschitz W hW (-T) (z - extChartAt I p p) :=

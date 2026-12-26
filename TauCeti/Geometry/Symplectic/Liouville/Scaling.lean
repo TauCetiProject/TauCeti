@@ -46,6 +46,7 @@ field are the case where the maximal flow is defined everywhere.
 The rescaling makes `β` vanish on stable sets: if the flow carries a family of points to a point `p`
 as `t → ∞` with derivative bounded in a chart at `p`, then `e^t β` stays bounded on the tangent
 vectors of the family, so `β` vanishes on them (`TauCeti.apply_mfderiv_eq_zero_of_tendsto_flowOf`).
+Again `L_Z β = β` is needed only along the forward trajectories of these points.
 For `β = σ` this says that stable sets are isotropic
 (`TauCeti.IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf`).
 
@@ -58,9 +59,9 @@ For `β = σ` this says that stable sets are isotropic
   wherever it is defined.
 * `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc`: `(φₜ^* β)ₓ = e^t βₓ` for a
   form `β` with `L_Z β = β` only along the trajectory from `x` to `φₜ x`.
-* `TauCeti.apply_mfderiv_eq_zero_of_tendsto_flowOf`: a form `β` with `L_Z β = β` vanishes on the
-  tangent vectors of a family of points converging to a point under the flow, with bounded
-  derivative; `TauCeti.IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf` is
+* `TauCeti.apply_mfderiv_eq_zero_of_tendsto_flowOf`: a form `β` with `L_Z β = β` along the forward
+  trajectory of `f x` vanishes on the image of the derivative of `f` at `x`, if the trajectory
+  converges and the derivatives of the flow along `f` at `x` stay bounded; `TauCeti.IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf` is
   the case of `σ`.
 
 ## References
@@ -133,24 +134,24 @@ theorem mpullback_flowOf_apply_eq_exp_smul_of_interior_eq {α : RoughForm I M �
       (by rw [hdα, hZα])) _
 
 /-- **A form rescaled by `e^t` vanishes on a stable set.** Let `Z` be a `C¹` vector field with flow
-`φ`, let `β` be a differentiable `k`-form with `L_Z β = β`, and let `f` be a map from a normed
-space. If `φₜ (f x)` is defined for large `t` and converges to a point `p` as `t → ∞`, and the
-derivatives of `φₜ ∘ f` at `x`, read in the chart at `p`, stay bounded, then `β` vanishes on the
-image of the derivative of `f` at `x`. Indeed `e^t β (df v₁, …, df vₖ)` is the value of `β` on the
+`φ`, let `f` be a map from a normed space, and let `β` be a differentiable `k`-form with
+`L_Z β = β` at the points `φₛ (f x)`, `s ≥ 0`. If `φₜ (f x)` is defined for large `t` and converges
+to a point `p` as `t → ∞`, and the derivatives of `φₜ ∘ f` at `x`, read in the chart at `p`, stay
+bounded, then `β` vanishes on the image of the derivative of `f` at `x`. Indeed `e^t β (df v₁, …, df vₖ)` is the value of `β` on the
 vectors `d(φₜ ∘ f) vᵢ`, which is bounded. -/
 theorem apply_mfderiv_eq_zero_of_tendsto_flowOf {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {k : ℕ} {β : RoughForm I M F k}
     (hβ : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (β y)))
-    (hZβ : mlieDerivForm Z β = β)
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : V → M} {x : V}
+    (hZβ : ∀ s, 0 ≤ s → mlieDerivForm Z β (flowOf Z s (f x)) = β (flowOf Z s (f x)))
     (hdom : ∀ᶠ t in atTop, (t, f x) ∈ flowDomain Z) {p : M}
     (hlim : Tendsto (fun t ↦ flowOf Z t (f x)) atTop (𝓝 p)) {C : ℝ}
     (hC : ∀ᶠ t in atTop, ‖fderiv ℝ (fun w ↦ extChartAt I p (flowOf Z t (f w))) x‖ ≤ C)
     (v : Fin k → V) : β (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)) = 0 := by
   -- If `f` is not differentiable at `x`, its derivative is that of the constant map `f x`.
   wlog hf : MDifferentiableAt 𝓘(ℝ, V) I f x generalizing f C
-  · have h := this (f := fun _ ↦ f x) (C := 0) hdom hlim (.of_forall fun t ↦ by simp)
+  · have h := this (f := fun _ ↦ f x) (C := 0) hZβ hdom hlim (.of_forall fun t ↦ by simp)
       mdifferentiableAt_const
     rwa [mfderiv_const, ← mfderiv_zero_of_not_mdifferentiableAt hf] at h
   obtain ⟨r, hr, B, hB, -, hbound⟩ :=
@@ -160,10 +161,12 @@ theorem apply_mfderiv_eq_zero_of_tendsto_flowOf {F : Type*} [NormedAddCommGroup 
   have hle : ∀ᶠ t in atTop, Real.exp t * ‖β (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i))‖ ≤
       B * ∏ i, C * ‖v i‖ := by
     filter_upwards [hC, hdom, hlim'.eventually (Metric.ball_mem_nhds _ hr),
-      hlim.eventually (extChartAt_source_mem_nhds (I := I) p)] with t htC htd htr hts
+      hlim.eventually (extChartAt_source_mem_nhds (I := I) p), eventually_ge_atTop 0]
+      with t htC htd htr hts ht0
     have hψ := mdifferentiableAt_flowOf_apply hZ htd
     have hscale := DFunLike.congr_fun (mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc hZ htd
-      (fun _ _ ↦ hβ _) fun _ _ ↦ congrFun hZβ _) fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)
+      (fun _ _ ↦ hβ _) fun s hs ↦ hZβ s (Set.uIcc_of_le ht0 ▸ hs).1)
+      fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)
     have hchart := β.inChartAt_apply_fderiv_extChartAt_comp p
       (f := fun w ↦ flowOf Z t (f w)) (hψ.comp x hf).continuousAt hts v
     have hdψ (u : V) : mfderiv 𝓘(ℝ, V) I (fun w ↦ flowOf Z t (f w)) x u =
@@ -198,8 +201,8 @@ theorem IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf
     (hlim : Tendsto (fun t ↦ flowOf Z t (f x)) atTop (𝓝 p)) {C : ℝ}
     (hC : ∀ᶠ t in atTop, ‖fderiv ℝ (fun w ↦ extChartAt I p (flowOf Z t (f w))) x‖ ≤ C) (v w : V) :
     σ (f x) ![mfderiv 𝓘(ℝ, V) I f x v, mfderiv 𝓘(ℝ, V) I f x w] = 0 := by
-  rw [← apply_mfderiv_eq_zero_of_tendsto_flowOf hZ hσ (isLiouvilleVectorField_iff.1 hZσ) hdom hlim
-    hC ![v, w]]
+  rw [← apply_mfderiv_eq_zero_of_tendsto_flowOf hZ hσ
+    (fun _ _ ↦ congrFun (isLiouvilleVectorField_iff.1 hZσ) _) hdom hlim hC ![v, w]]
   congr 1
   funext i
   fin_cases i <;> rfl

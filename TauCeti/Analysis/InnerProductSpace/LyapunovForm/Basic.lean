@@ -85,8 +85,9 @@ open scoped InnerProductSpace Topology
 
 namespace ContinuousLinearMap
 
-/-- **An operator with a bilinear Lyapunov form is hyperbolic.** If `B` is symmetric and
-`B (A v) v > 0` for `v ≠ 0`, then `A` has no purely imaginary eigenvalue, stated over `ℝ`. -/
+/-- **An operator with a bilinear Lyapunov form has no purely imaginary eigenvalue.** If `B` is
+symmetric, `B (A v) v > 0` for `v ≠ 0`, and `A v = -θ • w` and `A w = θ • v`, so that
+`A (v + i w) = i θ (v + i w)` in the complexification, then `v = 0` and `w = 0`. -/
 theorem eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E →L[ℝ] E} {B : E →L[ℝ] E →L[ℝ] ℝ}
     (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {θ : ℝ} {v w : E}
