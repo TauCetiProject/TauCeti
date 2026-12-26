@@ -127,6 +127,15 @@ theorem algebraicCharacter_neg (k : (K →ₐ[F] E) → ℤ) :
   ext x
   simp [algebraicCharacter_apply, zpow_neg, Finset.prod_inv_distrib]
 
+/-- Summing exponents multiplies algebraic characters: `z^{∑ᵢ kᵢ} = ∏ᵢ z^{kᵢ}`. -/
+@[simp]
+theorem algebraicCharacter_sum {ι : Type*} (s : Finset ι) (k : ι → (K →ₐ[F] E) → ℤ) :
+    algebraicCharacter F K E (∑ i ∈ s, k i) = ∏ i ∈ s, algebraicCharacter F K E (k i) := by
+  refine MonoidHom.ext fun x ↦ ?_
+  simp_rw [prod_apply, algebraicCharacter_apply, Finset.sum_apply,
+    ← Finset.prod_zpow_eq_zpow_sum]
+  exact Finset.prod_comm
+
 /-- An automorphism `σ` of `E` carries the algebraic character with exponents `k` to the one with
 exponents `τ ↦ k (σ⁻¹ ∘ τ)`. -/
 @[simp]

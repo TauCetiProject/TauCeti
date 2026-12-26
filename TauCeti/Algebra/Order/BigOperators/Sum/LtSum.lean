@@ -15,7 +15,9 @@ Two finite sets of the same size, one of which carries a strictly larger weight 
 than the other carries at any of its points, have strictly ordered sums
 (`TauCeti.sum_lt_sum_of_forall_lt`). The two sets may be indexed by different types and weighted
 by different functions; the sizes agreeing is what makes the comparison work without any pointwise
-pairing of the two sets, since any bijection between them compares the weights termwise.
+pairing of the two sets, since any bijection between them compares the weights termwise. For two
+sets that overlap and one weight function, it is enough to compare the weights of the elements that
+the sets do not share (`Finset.sum_lt_sum_of_card_eq`).
 
 `TauCeti.sum_lt_sum_image_sdiff` is the form in which the comparison is used. A map `σ` that
 permutes a finite set `X` but does not map a part `A` of it to itself must move some point of `A`
@@ -56,6 +58,25 @@ theorem sum_lt_sum_of_forall_lt {ι κ : Type*} (f : ι → M) (g : κ → M) {s
       (ih (by simp [Finset.card_erase_of_mem hj, hcard, hi]) fun a ha b hb =>
         hlt a (by simp [ha]) b (Finset.mem_of_mem_erase hb))
 
+/-- **Two sets of the same size are compared through the elements they do not share.** Let `s ≠ t`
+be finite sets with equally many elements. If every weight on `t` outside `s` is smaller than every
+weight on `s` outside `t`, then `t` has the smaller sum. -/
+theorem _root_.Finset.sum_lt_sum_of_card_eq {ι : Type*} (f : ι → M) {s t : Finset ι}
+    (hcard : t.card = s.card) (hne : t ≠ s)
+    (hlt : ∀ i ∈ s, i ∉ t → ∀ j ∈ t, j ∉ s → f j < f i) :
+    ∑ j ∈ t, f j < ∑ i ∈ s, f i := by
+  classical
+  have hlt' : ∑ j ∈ t \ s, f j < ∑ i ∈ s \ t, f i :=
+    sum_lt_sum_of_forall_lt f f (Finset.card_sdiff_comm hcard)
+      (Finset.sdiff_nonempty.mpr fun h ↦ hne (Finset.eq_of_subset_of_card_le h hcard.le).symm)
+      fun i hi j hj ↦ hlt i (Finset.mem_sdiff.mp hi).1 (Finset.mem_sdiff.mp hi).2 j
+        (Finset.mem_sdiff.mp hj).1 (Finset.mem_sdiff.mp hj).2
+  -- the two sums agree on the common part, so comparing the differences compares them
+  rw [← Finset.sum_sdiff (Finset.inter_subset_left (s₁ := t) (s₂ := s)),
+    ← Finset.sum_sdiff (Finset.inter_subset_right (s₁ := t) (s₂ := s)),
+    Finset.sdiff_inter_self_left, Finset.sdiff_inter_self_right]
+  exact add_lt_add_left hlt' _
+
 /-- **A map permuting a set but not a prescribed part of it increases the sum over the other
 part.** If every weight of `A ⊆ X` exceeds every weight of `X \ A`, and `σ` maps `X` onto itself
 without mapping `A` onto itself, then the image of `X \ A` under `σ` has the larger sum. -/
@@ -69,17 +90,10 @@ theorem sum_lt_sum_image_sdiff {α : Type*} [DecidableEq α] (f : α → M) {X A
   -- the image of `X \ A` is `X \ σ(A)`; it differs from `X \ A` by trading `σ(A) \ A`, which
   -- lies in `X \ A`, for `A \ σ(A)`, which lies in `A`
   rw [Finset.image_sdiff_of_injOn hinj hAX, hXimg]
-  have hlt' :
-      ∑ z ∈ (X \ A) \ (X \ A.image σ), f z < ∑ z ∈ (X \ A.image σ) \ (X \ A), f z := by
-    rw [sdiff_sdiff_sdiff_cancel_left hσAX, sdiff_sdiff_sdiff_cancel_left hAX]
-    exact sum_lt_sum_of_forall_lt f f (Finset.card_sdiff_comm hcard)
-      (Finset.sdiff_nonempty.mpr fun h => himg (Finset.eq_of_subset_of_card_le h hcard.le).symm)
-      fun a ha b hb =>
-        hlt a (Finset.mem_sdiff.mp ha).1 b (Finset.sdiff_subset_sdiff hσAX le_rfl hb)
-  -- the two sums agree on the common part, so comparing the differences compares them
-  rw [← Finset.sum_sdiff (Finset.inter_subset_left (s₁ := X \ A) (s₂ := X \ A.image σ)),
-    ← Finset.sum_sdiff (Finset.inter_subset_right (s₁ := X \ A) (s₂ := X \ A.image σ)),
-    Finset.sdiff_inter_self_left, Finset.sdiff_inter_self_right]
-  exact add_lt_add_left hlt' _
+  refine Finset.sum_lt_sum_of_card_eq f ?_ (fun h ↦ himg ?_) fun a ha haA b hb _ ↦ hlt a ?_ b hb
+  · rw [Finset.card_sdiff_of_subset hAX, Finset.card_sdiff_of_subset hσAX, hcard]
+  · rw [← Finset.sdiff_sdiff_eq_self hσAX, ← h, Finset.sdiff_sdiff_eq_self hAX]
+  · by_contra h
+    exact haA (Finset.mem_sdiff.mpr ⟨(Finset.mem_sdiff.mp ha).1, h⟩)
 
 end TauCeti

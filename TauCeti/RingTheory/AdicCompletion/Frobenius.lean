@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.Pi
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.AdicCompletion.Surjective
 
 /-!
 # Surjectivity of Frobenius in a `π`-adically complete ring
@@ -36,8 +38,16 @@ tested modulo `p` and that it does not depend on the choice of `ϖ`. Condition 2
 of Mathlib's `WittVector.surjective_fontaineTheta`, in the form of
 `TauCeti.surjective_frobenius_modP_iff` (in `TauCeti.RingTheory.Ideal.Quotient.Frobenius`).
 
+In a `π`-adically complete ring `R` of exponential characteristic `p`, on the other hand, the map
+`c ↦ ∑ i < p, c i ^ p * π ^ i` is additive and carries multiplication by `π` to multiplication by
+`π ^ p`. If every element of `R` is a `p`-th power modulo `π`, then this map is onto modulo `π ^ p`,
+so by successive approximation it is onto `R`.
+
 ## Main results
 
+* `TauCeti.exists_eq_sum_pow_mul_pow`: every element of a `π`-adically complete ring of exponential
+  characteristic `p`, in which every element is a `p`-th power modulo `π`, is
+  `∑ i < p, c i ^ p * π ^ i` for some `c`.
 * `TauCeti.exists_mul_dvd_sub_pow`: in a `π`-adically complete ring in which every element is a
   `p`-th power modulo `π ^ p`, every element is a `p`-th power modulo `π p`.
 * `TauCeti.tfae_forall_exists_dvd_sub_pow`: the equivalence of the three conditions above.
@@ -56,6 +66,36 @@ of Mathlib's `WittVector.surjective_fontaineTheta`, in the form of
 public section
 
 namespace TauCeti
+
+/-- **Frobenius expansions.** Let `R` be a commutative ring of exponential characteristic `p`,
+adically complete for `π`, in which every element is a `p`-th power modulo `π`. Then every element
+of `R` has the form `∑ i < p, c i ^ p * π ^ i`. -/
+theorem exists_eq_sum_pow_mul_pow (p : ℕ) {R : Type*} [CommRing R] [ExpChar R p] {π : R}
+    [IsAdicComplete (Ideal.span {π}) R] (h : ∀ x : R, ∃ y, π ∣ x - y ^ p) (x : R) :
+    ∃ c : Fin p → R, x = ∑ i, c i ^ p * π ^ (i : ℕ) := by
+  -- Modulo `π ^ n`, successive approximation gives `n` coefficients.
+  have step (n : ℕ) (x : R) : ∃ (c : Fin n → R) (z : R),
+      x - ∑ i, c i ^ p * π ^ (i : ℕ) = π ^ n * z := by
+    induction n with
+    | zero => exact ⟨0, x, by simp⟩
+    | succ n ih =>
+      obtain ⟨c, z, hz⟩ := ih
+      obtain ⟨y, w, hw⟩ := h z
+      refine ⟨Fin.snoc c y, w, ?_⟩
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+      linear_combination hz + π ^ n * hw
+  -- `c ↦ ∑ i, c i ^ p * π ^ i` is additive and carries multiplication by `π` to that by `π ^ p`.
+  let f : (Fin p → R) →+ R :=
+    { toFun c := ∑ i, c i ^ p * π ^ (i : ℕ)
+      map_zero' := by simp [expChar_ne_zero R p]
+      map_add' c d := by simp [add_pow_expChar, add_mul, Finset.sum_add_distrib] }
+  have : IsHausdorff (Ideal.span {π ^ p}) R := by
+    rw [← Ideal.span_singleton_pow]
+    exact .pow (expChar_ne_zero R p)
+  obtain ⟨c, hc⟩ := f.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π ^ p)
+    (fun c ↦ by simp [f, mul_pow, Finset.mul_sum, mul_assoc]) (step p) x
+  exact ⟨c, hc.symm⟩
 
 variable {A : Type*} [CommRing A] {π : A} {p : ℕ} [Fact p.Prime]
 

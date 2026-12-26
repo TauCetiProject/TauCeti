@@ -22,7 +22,9 @@ lies in `IsLocalRing.maximalIdeal R` (`Irreducible.mem_maximalIdeal`) and is nev
 elements of `IsLocalRing.maximalIdeal R` (`Irreducible.ne_mul_of_mem_maximalIdeal`).
 
 In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal ideal and every
-`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`).
+`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`). A homomorphism from a
+commutative local ring to a nontrivial semiring sends no element of the maximal ideal to `1`
+(`RingHom.map_ne_one_of_mem_maximalIdeal`).
 
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
@@ -83,6 +85,15 @@ theorem isUnit_one_sub_pow_of_mem_maximalIdeal {R : Type*} [CommRing R] [IsLocal
   _root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
     ((_root_.IsLocalRing.mem_maximalIdeal _).mp
       (Ideal.pow_mem_of_mem _ hx _ (Nat.pos_of_ne_zero hn)))
+
+/-- A homomorphism from a commutative local ring to a nontrivial semiring sends no element of
+the maximal ideal to `1`. -/
+theorem _root_.RingHom.map_ne_one_of_mem_maximalIdeal {R S : Type*} [CommRing R] [IsLocalRing R]
+    [Semiring S] [Nontrivial S] (f : R →+* S) {a : R}
+    (ha : a ∈ _root_.IsLocalRing.maximalIdeal R) : f a ≠ 1 := fun h ↦
+  ((_root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits a
+    ((_root_.IsLocalRing.mem_maximalIdeal a).mp ha)).map f).ne_zero
+    (by rw [sub_eq_add_neg, map_add, map_one, ← h, ← map_add, add_neg_cancel, map_zero])
 
 end TauCeti.IsLocalRing
 

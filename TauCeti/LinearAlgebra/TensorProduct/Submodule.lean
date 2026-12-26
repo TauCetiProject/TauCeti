@@ -13,7 +13,9 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Span.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -49,6 +51,10 @@ image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `
 `R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
 consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
 (`LinearMap.surjective_of_one_tmul_mem_range`).
+
+For a module `B` over an `R`-algebra `A`, a submodule stays embedded after tensoring with `B` over
+`R` if it does so after extending scalars to `A` and then after tensoring with `B` over `A`
+(`Submodule.lTensor_subtype_injective_of_baseChange`).
 
 Tensor injectivity of a submodule descends along a surjection under a kernel condition.
 Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
@@ -189,9 +195,7 @@ equals the `B`-span of the image of `s`. -/
 theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
     span B (f.toLinearMap.rTensor M '' (span A s : Set (A ⊗[R] M))) =
       span B (f.toLinearMap.rTensor M '' s) := by
-  rw [← LinearMap.coe_baseChangeₛₗ_id]
-  exact le_antisymm (span_le.mpr (image_span_subset_span _ s))
-    (span_mono (Set.image_mono subset_span))
+  rw [← LinearMap.coe_baseChangeₛₗ_id, span_image_span]
 
 end ScalarMap
 
@@ -322,8 +326,9 @@ variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCom
   [Module R M]
 
 /-- Extension of scalars commutes with multiplication by an ideal: the base change of `I • p` is
-`I A • p A`, where `I A` is the extension of `I` to `A`. -/
-theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
+`I A • p A`, where `I A` is the extension of `I` to `A`. The algebra `A` need not be commutative;
+then `I A` is a left ideal. -/
+theorem baseChange_smul {A : Type*} [Semiring A] [Algebra R A] (I : Ideal R) (p : Submodule R M) :
     (I • p).baseChange A = I.map (algebraMap R A) • p.baseChange A := by
   -- A scalar `a` of `R` acts on `1 ⊗ x` as its image in `A`.
   have h (a : R) (x : M) : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
@@ -336,11 +341,12 @@ theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
   refine (Ideal.map_le_iff_le_comap.2 fun a ha ↦ ?_) hr
   rw [Ideal.mem_comap, mem_colon]
   intro y hy
-  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (algebraMap R A a • LinearMap.id) := by
+  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (a • LinearMap.id) := by
     refine baseChange_le_iff_le_comap.2 fun n hn ↦ ?_
     rw [mem_comap, restrictScalars_mem, mem_comap, TensorProduct.mk_apply, LinearMap.smul_apply,
-      LinearMap.id_apply, ← h]
+      LinearMap.id_apply, ← TensorProduct.tmul_smul]
     exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
+  rw [algebraMap_smul]
   exact hle hy
 
 /-- The base change of `I ^ i • M` is `(I A) ^ i • (A ⊗[R] M)`, where `I A` is the extension of
@@ -373,6 +379,33 @@ theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
   LinearEquiv.ofBijective_apply _ y
 
 end EquivOfInjective
+
+section Tower
+
+variable {R A B M M' : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid B]
+  [Module R B] [Module A B] [IsScalarTower R A B] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module A M']
+
+/-- **A submodule stays embedded after tensoring in two steps**: let `B` be a module over an
+`R`-algebra `A`, for instance an algebra in a tower `R → A → B`. If `A ⊗[R] N → A ⊗[R] M ≃ M'` is
+injective, and tensoring the inclusion of its image with `B` over `A` is too, then
+`B ⊗[R] N → B ⊗[R] M` is injective. -/
+theorem lTensor_subtype_injective_of_baseChange (e : A ⊗[R] M ≃ₗ[A] M') {N : Submodule R M}
+    (hN : Function.Injective (N.subtype.lTensor A))
+    (hN' : Function.Injective (((N.baseChange A).map e.toLinearMap).subtype.lTensor B)) :
+    Function.Injective (N.subtype.lTensor B) := by
+  let u := N.baseChangeEquivOfInjective hN ≪≫ₗ e.submoduleMap (N.baseChange A)
+  have hu : e.toLinearMap ∘ₗ N.subtype.baseChange A =
+      ((N.baseChange A).map e.toLinearMap).subtype ∘ₗ u.toLinearMap := by
+    refine LinearMap.ext_one_tmul fun x ↦ ?_
+    simp [u]
+  rw [← LinearMap.injective_lTensor_baseChange_iff _ A B]
+  refine Function.Injective.of_comp (f := e.toLinearMap.lTensor B) ?_
+  rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, hu, LinearMap.lTensor_comp,
+    LinearMap.coe_comp]
+  exact hN'.comp (u.lTensor B).injective
+
+end Tower
 
 end Submodule
 

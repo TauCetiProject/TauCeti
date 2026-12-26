@@ -44,6 +44,9 @@ modulo two, which the finite places already detect.
   discriminants and Clifford invariants agree in `K_v`.
 * `QuadraticForm.wittClass_formClass_atRealPlace_eq_iff`: the localizations at a real place have
   the same Witt class exactly when their signatures agree.
+* `QuadraticForm.wittClass_formClass_atFinitePlace_eq_iff_equivalent`,
+  `QuadraticForm.wittClass_formClass_atRealPlace_eq_iff_equivalent`: for forms of the same rank,
+  the localizations have the same Witt class exactly when they are isometric.
 * `QuadraticForm.locally_wittClass_formClass_eq_iff`: the localizations have the same Witt class
   at every finite and every real place exactly when the ranks have the same parity, the signed
   discriminants and Clifford invariants agree at every finite place, and the signatures agree at
@@ -82,6 +85,16 @@ theorem wittClass_formClass_atRealPlace_eq_iff (Q : _root_.QuadraticForm K V)
   rw [wittClass_eq_iff_signature_eq]
   simp only [signature_formClass, realPositiveIndex_eq_sigPos, realNegativeIndex_eq_sigNeg]
 
+/-- At a real place, the localizations of two regular forms of the same rank have the same Witt
+class exactly when they are isometric. -/
+theorem wittClass_formClass_atRealPlace_eq_iff_equivalent {Q : _root_.QuadraticForm K V}
+    {R : _root_.QuadraticForm K W} (hQ : Q.Nondegenerate) (hR : R.Nondegenerate)
+    (hr : Module.finrank K V = Module.finrank K W) (w : {w : InfinitePlace K // w.IsReal}) :
+    wittClass (formClass (Q.atRealPlace w) (Nondegenerate.atRealPlace hQ w)) =
+        wittClass (formClass (R.atRealPlace w) (Nondegenerate.atRealPlace hR w)) ↔
+      (Q.atRealPlace w).Equivalent (R.atRealPlace w) :=
+  wittClass_formClass_eq_iff_equivalent _ _ (by rw [finrank_atRealPlace, finrank_atRealPlace, hr])
+
 variable [NumberField K]
 
 /-- **Witt classes at a finite place.** The localizations of two regular forms `Q` and `R` at a
@@ -105,6 +118,18 @@ theorem wittClass_formClass_atFinitePlace_eq_iff (Q : _root_.QuadraticForm K V)
   rw [wittClass_eq_iff_rank_modEq_and_signedDiscr_eq_and_cliffordInvariant_eq,
     formClass_atFinitePlace Q hQ, formClass_atFinitePlace R hR]
   simp
+
+/-- At a finite place, the localizations of two regular forms of the same rank have the same Witt
+class exactly when they are isometric. -/
+theorem wittClass_formClass_atFinitePlace_eq_iff_equivalent {Q : _root_.QuadraticForm K V}
+    {R : _root_.QuadraticForm K W} (hQ : Q.Nondegenerate) (hR : R.Nondegenerate)
+    (hr : Module.finrank K V = Module.finrank K W) (v : HeightOneSpectrum (𝓞 K)) :
+    wittClass (formClass (Q.atFinitePlace v) (Nondegenerate.atFinitePlace hQ v)) =
+        wittClass (formClass (R.atFinitePlace v) (Nondegenerate.atFinitePlace hR v)) ↔
+      (Q.atFinitePlace v).Equivalent (R.atFinitePlace v) :=
+  wittClass_formClass_eq_iff_equivalent _ _ (by
+    rw [HeightOneSpectrum.finrank_FiniteScalarExtension,
+      HeightOneSpectrum.finrank_FiniteScalarExtension, hr])
 
 /-- **Witt classes at every place.** The localizations of two regular forms over a number field
 have the same Witt class at every finite and every real place exactly when their ranks have the

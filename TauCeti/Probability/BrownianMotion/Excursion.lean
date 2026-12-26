@@ -13,6 +13,7 @@ public import Mathlib.Topology.UnitInterval
 public import TauCeti.Probability.Distributions.Levy.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # The normalized Brownian excursion
@@ -46,7 +47,13 @@ tree, which is the tree coded by `2 e`; Vervaat's theorem obtains it from the Br
 
 * `TauCeti.hittingDensity_eq_levyPDFReal`: for `x ≥ 0`, `q_t(x)` is the Lévy density of scale
   `x²` at `t`.
+* `TauCeti.hittingDensity_eq_div_mul_gaussianPDFReal`: `q_t(x) = (x / t) p_t(0, x)`.
 * `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`.
+* `TauCeti.excursionDensity_fin_one`: the one-time marginal density; at time `1 / 2` it is
+  `(8 √2 / √π) x² exp (-2x²)` (`TauCeti.excursionDensity_half`).
+* `TauCeti.killedHeatKernel_comm`: the killed transition density is symmetric.
+* `TauCeti.excursionDensity_one_sub_rev`: the marginal densities are invariant under the time
+  reversal `t ↦ 1 - t`.
 * `TauCeti.integral_hittingDensity_mul_hittingDensity`:
   `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`.
 * `TauCeti.lintegral_excursionDensity_fin_one`: the one-time marginal density has mass `1`.
@@ -108,6 +115,20 @@ theorem killedHeatKernel_def (t x y : ℝ) :
     killedHeatKernel t x y = gaussianPDFReal x t.toNNReal y - gaussianPDFReal x t.toNNReal (-y) :=
   (rfl)
 
+/-- The killed transition density in terms of the centred Gaussian density:
+`p*_t(x, y) = p_t(0, y - x) - p_t(0, x + y)`. -/
+theorem killedHeatKernel_eq_sub (t x y : ℝ) :
+    killedHeatKernel t x y =
+      gaussianPDFReal 0 t.toNNReal (y - x) - gaussianPDFReal 0 t.toNNReal (x + y) := by
+  rw [killedHeatKernel, gaussianPDFReal_sub, zero_add,
+    ← Probability.gaussianPDFReal_zero_neg _ (x + y), show -(x + y) = -y - x by ring,
+    gaussianPDFReal_sub, zero_add]
+
+/-- The transition density of Brownian motion killed at `0` is symmetric. -/
+theorem killedHeatKernel_comm (t x y : ℝ) : killedHeatKernel t x y = killedHeatKernel t y x := by
+  rw [killedHeatKernel_eq_sub, killedHeatKernel_eq_sub,
+    ← Probability.gaussianPDFReal_zero_neg _ (y - x), neg_sub, add_comm]
+
 theorem hittingDensity_def (t x : ℝ) :
     hittingDensity t x = x / √(2 * π * t ^ 3) * exp (-x ^ 2 / (2 * t)) :=
   (rfl)
@@ -118,6 +139,13 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
       hittingDensity (1 - t (Fin.last p)) (x (Fin.last p)) :=
   (rfl)
 
+/-- The hitting-time density vanishes for `t ≤ 0`. -/
+@[simp]
+theorem hittingDensity_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : ℝ) : hittingDensity t x = 0 := by
+  have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
+    (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
+  rw [hittingDensity, this, div_zero, zero_mul]
+
 /-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`. For
 `x > 0` this is the density of the law of the first time Brownian motion started at `x` hits `0`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`). At `x = 0` both sides vanish
@@ -126,9 +154,7 @@ density. Both sides also vanish for `t ≤ 0`. -/
 theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     hittingDensity t x = Probability.levyPDFReal 0 (x ^ 2) t := by
   rcases le_or_gt t 0 with ht | ht
-  · have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
-      (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
-    rw [Probability.levyPDFReal_of_le ht, hittingDensity, this, div_zero, zero_mul]
+  · rw [Probability.levyPDFReal_of_le ht, hittingDensity_of_nonpos ht]
   rcases hx.eq_or_lt with rfl | hx
   · rw [Probability.levyPDFReal_of_nonpos (by simp), hittingDensity, zero_div, zero_mul]
   have h3 : √(t ^ 3) = t ^ (3 / 2 : ℝ) := by
@@ -136,6 +162,17 @@ theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     norm_num
   rw [Probability.levyPDFReal_of_lt ht, sub_zero, hittingDensity, sqrt_div (sq_nonneg x),
     sqrt_sq hx.le, sqrt_mul (by positivity), h3, rpow_neg ht.le]
+  field_simp
+
+/-- `q_t(x) = (x / t) p_t(0, x)`, with `p_t(0, x)` the density at `x` of Brownian motion at time
+`t`. Both sides vanish for `t ≤ 0`. -/
+theorem hittingDensity_eq_div_mul_gaussianPDFReal (t x : ℝ) :
+    hittingDensity t x = x / t * gaussianPDFReal 0 t.toNNReal x := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [hittingDensity_of_nonpos ht, Real.toNNReal_of_nonpos ht]
+  have hsqrt : √(2 * π * t ^ 3) = t * √(2 * π * t) := by
+    rw [show 2 * π * t ^ 3 = t ^ 2 * (2 * π * t) by ring, sqrt_mul (sq_nonneg t), sqrt_sq ht.le]
+  rw [hittingDensity, gaussianPDFReal, hsqrt, coe_toNNReal t ht.le, sub_zero]
   field_simp
 
 theorem hittingDensity_pos {t x : ℝ} (ht : 0 < t) (hx : 0 < x) : 0 < hittingDensity t x := by
@@ -174,6 +211,62 @@ private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu :
     ring
   rw [hittingDensity, hittingDensity, ← this, exp_add]
   field_simp
+
+/-- The density of the one-time marginal of the normalized excursion at time `s`:
+`2 x² (2π s³ (1 - s)³)^(-1/2) exp (-x² / (2 s (1 - s)))`. Both sides vanish unless
+`0 < s < 1`. -/
+theorem excursionDensity_fin_one (s x : ℝ) :
+    excursionDensity (fun _ : Fin 1 ↦ s) (fun _ ↦ x) =
+      2 * x ^ 2 / √(2 * π * (s ^ 3 * (1 - s) ^ 3)) * exp (-x ^ 2 / (2 * (s * (1 - s)))) := by
+  rw [excursionDensity, Fin.prod_univ_zero, mul_one]
+  by_cases hs : 0 < s ∧ s < 1
+  · obtain ⟨hs0, hs1⟩ := hs
+    have hsqrt : √(2 * π * s ^ 3) * √(2 * π * (1 - s) ^ 3) =
+        √(2 * π) * √(2 * π * (s ^ 3 * (1 - s) ^ 3)) := by
+      rw [← sqrt_mul (by positivity), ← sqrt_mul (by positivity)]
+      ring_nf
+    have hne : √(2 * π) ≠ 0 := by positivity
+    rw [mul_assoc, hittingDensity_mul_hittingDensity hs0 (sub_pos.2 hs1), hsqrt, add_sub_cancel,
+      show -(1 / (2 * s * (1 - s))) * x ^ 2 = -x ^ 2 / (2 * (s * (1 - s))) by ring]
+    field_simp
+  · -- One of the two cubes is nonpositive and the other nonnegative.
+    have hcube : √(2 * π * (s ^ 3 * (1 - s) ^ 3)) = 0 := by
+      refine sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) ?_)
+      rw [← mul_pow]
+      refine Odd.pow_nonpos (by decide) ?_
+      rcases le_or_gt s 0 with h | h
+      · exact mul_nonpos_of_nonpos_of_nonneg h (by linarith)
+      · exact mul_nonpos_of_nonneg_of_nonpos h.le (by linarith [not_lt.1 fun h1 ↦ hs ⟨h, h1⟩])
+    rw [hcube, div_zero, zero_mul]
+    rcases le_or_gt s 0 with h | h
+    · rw [hittingDensity_of_nonpos h, mul_zero, zero_mul]
+    · rw [hittingDensity_of_nonpos (sub_nonpos.2 (not_lt.1 fun h1 ↦ hs ⟨h, h1⟩)), mul_zero]
+
+/-- The density of the normalized excursion at time `1 / 2`. -/
+theorem excursionDensity_half (x : ℝ) :
+    excursionDensity (fun _ : Fin 1 ↦ 1 / 2) (fun _ ↦ x) =
+      8 * √2 / √π * x ^ 2 * exp (-2 * x ^ 2) := by
+  have hsqrt : √(2 * π * ((1 / 2) ^ 3 * (1 - 1 / 2) ^ 3)) = √2 * √π / 8 := by
+    rw [show 2 * π * ((1 / 2 : ℝ) ^ 3 * (1 - 1 / 2) ^ 3) = 2 * π / 8 ^ 2 by ring,
+      sqrt_div' _ (by simp), sqrt_sq (by simp), sqrt_mul zero_le_two]
+  have h2 : √(2 : ℝ) ^ 2 = 2 := sq_sqrt zero_le_two
+  rw [excursionDensity_fin_one, hsqrt,
+    show -x ^ 2 / (2 * (1 / 2 * (1 - 1 / 2))) = -2 * x ^ 2 by ring]
+  field_simp
+  linear_combination -x ^ 2 * h2
+
+/-- The marginal densities of the normalized excursion are invariant under the time reversal
+`t ↦ 1 - t`. -/
+theorem excursionDensity_one_sub_rev {p : ℕ} (t x : Fin (p + 1) → ℝ) :
+    excursionDensity (fun i ↦ 1 - t i.rev) (fun i ↦ x i.rev) = excursionDensity t x := by
+  have hprod : ∏ i : Fin p, killedHeatKernel (1 - t i.succ.rev - (1 - t i.castSucc.rev))
+      (x i.castSucc.rev) (x i.succ.rev) =
+      ∏ i : Fin p, killedHeatKernel (t i.succ - t i.castSucc) (x i.castSucc) (x i.succ) := by
+    refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
+    rw [killedHeatKernel_comm, Fin.revPerm_apply, Fin.rev_castSucc, Fin.rev_succ]
+    ring_nf
+  rw [excursionDensity, excursionDensity, hprod, Fin.rev_zero, Fin.rev_last, sub_sub_cancel]
+  ring
 
 theorem integrableOn_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
     IntegrableOn (fun x ↦ hittingDensity s x * hittingDensity u x) (Ioi 0) := by

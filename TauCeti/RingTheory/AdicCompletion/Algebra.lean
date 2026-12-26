@@ -52,7 +52,8 @@ exponential characteristic of `R`.
 * `AdicCompletion.natCast_pow_dvd_algebraMap_iff`: in this completion, the image of `x ∈ R` is
   divisible by `n ^ k` if and only if `x` is.
 * `AdicCompletion.of_smul`: the canonical map `N → N̂` from an `R̂`-module to its `I`-adic
-  completion is `R̂`-linear.
+  completion is `R̂`-linear. The bundled map is `AdicCompletion.ofCompletionLinearMap`,
+  an equivalence `AdicCompletion.ofCompletionLinearEquiv` for complete modules.
 * `AdicCompletion.ringHom_ext`: two ring homomorphisms out of `R̂` into a ring that is Hausdorff
   for an ideal `J`, which carry `I R̂` into `J` and agree on the image of `R`, are equal.
 * `AdicCompletion.mvPolynomial_algHom_ext`: `R`-algebra homomorphisms out of the completion of
@@ -236,6 +237,39 @@ theorem of_smul (fg : I.FG) {N : Type*} [AddCommGroup N] [Module (AdicCompletion
   have hx : evalₐ I n d = 0 := RingHom.mem_ker.mp ((ker_evalₐ_eq_map_pow fg n).ge hd)
   simpa [add_smul, smul_eval, hx, (Submodule.Quotient.mk_eq_zero _).mpr hm] using
     val_smul_eq_evalₐ_smul I n d (Submodule.Quotient.mk m)
+
+section
+
+variable (fg : I.FG) (N : Type*) [AddCommGroup N] [Module (AdicCompletion I R) N]
+  [Module R N] [IsScalarTower R (AdicCompletion I R) N]
+
+/-- The canonical map to the completion, linear over the completed ring. -/
+noncomputable def ofCompletionLinearMap : N →ₗ[AdicCompletion I R] AdicCompletion I N where
+  toFun := of I N
+  map_add' := map_add _
+  map_smul' := of_smul fg
+
+@[simp]
+theorem ofCompletionLinearMap_apply (x : N) :
+    ofCompletionLinearMap fg N x = of I N x := (rfl)
+
+variable [IsAdicComplete I N]
+
+/-- For a complete module the canonical map is an equivalence over the completed ring. -/
+noncomputable def ofCompletionLinearEquiv : N ≃ₗ[AdicCompletion I R] AdicCompletion I N :=
+  LinearEquiv.ofBijective (ofCompletionLinearMap fg N) (ofLinearEquiv I N).bijective
+
+@[simp]
+theorem ofCompletionLinearEquiv_apply (x : N) :
+    ofCompletionLinearEquiv fg N x = of I N x := (rfl)
+
+@[simp]
+theorem ofCompletionLinearEquiv_symm_apply (x : AdicCompletion I N) :
+    (ofCompletionLinearEquiv fg N).symm x = (ofLinearEquiv I N).symm x := by
+  apply (ofCompletionLinearEquiv fg N).injective
+  simp
+
+end
 
 /-- For a finitely generated ideal `I`, if two ring homomorphisms `R̂ → T` into a ring that is
 Hausdorff for an ideal `J` both carry `I R̂` into `J` and their multiples by `c : T` agree on the

@@ -24,7 +24,10 @@ precisely on the Gram fibre at `β` when `j ≠ 0`.
 The frame coordinates `V.rationalFrameCoords X = (x_∞⁻¹ X, x_f⁻¹ X)` of a rational matrix `X`,
 assembled into one adelic matrix by `Matrix.prodEquiv`, form `V.adelicFrameInvMul X`, the adelic
 matrix `x⁻¹ X` whose unipotent radical appears in the reduction theory of cusps; it equals
-`V.adelicFrame⁻¹ * X` over `𝔸` (`FramedHermitianSpace.adelicFrameInvMul_eq`).
+`V.adelicFrame⁻¹ * X` over `𝔸` (`FramedHermitianSpace.adelicFrameInvMul_eq`). Its infinite part
+determines `X` (`FramedHermitianSpace.map_fst_adelicFrameInvMul_injective`), and the infinite
+component of a rational point `x⁻¹ γ x` acts on it as `γ` acts on `X`
+(`FramedHermitianSpace.map_fst_adelicFrameInvMul_mul`).
 
 The calculation is the phase computation in `New.Space.Splitting.thetaTerm_radicalCentre_mul`
 in [grh-lean, DescentVanishing.lean][phase]. It is the step that extracts the Gram fibre from
@@ -133,6 +136,33 @@ theorem map_snd_adelicFrameInvMul (X : Matrix ι p E) :
     (V.adelicFrameInvMul X).map Prod.snd =
       (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]) := by
   rw [adelicFrameInvMul, Matrix.map_snd_prodEquiv_symm, rationalFrameCoords_snd, coe_units_inv]
+
+/-- The infinite part `x_∞⁻¹ X` of `V.adelicFrameInvMul X` determines `X`. -/
+theorem map_fst_adelicFrameInvMul_injective :
+    Function.Injective fun X : Matrix ι p E ↦ (V.adelicFrameInvMul X).map Prod.fst := by
+  intro X Y h
+  have h' := congrArg ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) * ·) h
+  simp only [map_fst_adelicFrameInvMul, ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
+    Units.val_one, Matrix.one_mul] at h'
+  exact Matrix.map_injective (algebraMap E (InfiniteAdeleRing E)).injective h'
+
+/-- If `X ≠ 0`, the infinite part `x_∞⁻¹ X` of `V.adelicFrameInvMul X` is not zero. -/
+theorem map_fst_adelicFrameInvMul_ne_zero {X : Matrix ι p E} (hX : X ≠ 0) :
+    (V.adelicFrameInvMul X).map Prod.fst ≠ 0 := fun h ↦
+  hX <| V.map_fst_adelicFrameInvMul_injective <| h.trans <| by simp
+
+/-- The infinite part of `x⁻¹ (γ X)` for a rational point `γ` is the infinite component of
+`x⁻¹ γ x` times the infinite part of `x⁻¹ X`. -/
+theorem map_fst_adelicFrameInvMul_mul (γ : unitaryGroupOf V.gram) (X : Matrix ι p E) :
+    (V.adelicFrameInvMul (((γ : GL ι E) : Matrix ι ι E) * X)).map Prod.fst =
+      (((V.rationalEmbedding γ : adelicUnitaryGroup E s) :
+        GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)) *
+        (V.adelicFrameInvMul X).map Prod.fst := by
+  simp only [coe_rationalEmbedding, map_fst_adelicFrameInvMul, Units.val_mul, Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)), Units.mul_inv,
+    Matrix.one_mul, Matrix.map_mul]
+  -- The matrix of `GeneralLinearGroup.map f γ` is `γ.map f` by definition.
+  rfl
 
 /-- `V.adelicFrameInvMul X` is `x⁻¹ X` over `𝔸`, with `x = V.adelicFrame`. -/
 theorem adelicFrameInvMul_eq (X : Matrix ι p E) :

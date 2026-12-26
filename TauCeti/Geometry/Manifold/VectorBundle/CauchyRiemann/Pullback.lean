@@ -274,6 +274,25 @@ theorem isComplexLinearOperator_operatorPullback [∀ y, IsScalarTower ℝ ℂ (
   complex_I_smul hσ := φ.operatorPullback_const_smul_apply Complex.I
     (hD.complex_I_smul (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ))
 
+omit [VectorBundle ℝ F V] [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [∀ y, ContinuousSMul ℝ (V y)] in
+/-- The complex linear part of the transport of an operator along a diffeomorphism is the transport
+of its complex linear part. -/
+theorem sectionComplexLinearPart_operatorPullback [∀ y, IsScalarTower ℝ ℂ (V y)]
+    [∀ y, ContinuousSMul ℂ (V y)] (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y) :
+    sectionComplexLinearPart (V := PB) (φ.operatorPullback D) =
+      φ.operatorPullback (sectionComplexLinearPart D) := by
+  funext σ x
+  ext v
+  have hI : φ.toEquiv.sectionPullbackEquiv.symm (Complex.I • σ) =
+      Complex.I • φ.toEquiv.sectionPullbackEquiv.symm σ :=
+    Equiv.sectionPullbackEquiv_symm_const_smul _ _ σ
+  simp only [sectionComplexLinearPart_apply, operatorPullback_apply, _root_.smul_apply,
+    sub_apply, hI]
+  -- The scalar actions on the pullback fibre at `x` are those on `V (φ x)`.
+  rfl
+
 omit [∀ y, Module ℂ (V y)] in
 /-- If `D` takes sections of class `C^(n + 1)` on an open set `s` to forms of class `Cⁿ` there,
 with `n + 1 ≤ ∞`, then its transport `φ.operatorPullback D` does the same on `φ ⁻¹' s`. -/
@@ -290,6 +309,17 @@ theorem contMDiffCovariantDerivativeOn_operatorPullback [FiniteDimensional ℝ E
     intro x hx
     exact ((φ.contMDiffAt_formPullback_iff hn _ x).2
       (hη.contMDiffAt (hs.mem_nhds hx))).contMDiffWithinAt
+
+omit [∀ y, Module ℂ (V y)] in
+/-- If `D` takes sections of class `C^(n + 1)` to forms of class `Cⁿ`, with `n + 1 ≤ ∞`, then so
+does its transport `φ.operatorPullback D`. -/
+theorem contMDiffCovariantDerivativeOn_univ_operatorPullback [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ E'] {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
+    {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
+    (hD : ContMDiffCovariantDerivativeOn F n D univ) :
+    ContMDiffCovariantDerivativeOn (V := PB) F n (φ.operatorPullback D) univ := by
+  simpa only [preimage_univ] using
+    φ.contMDiffCovariantDerivativeOn_operatorPullback hn isOpen_univ hD
 
 end Operators
 

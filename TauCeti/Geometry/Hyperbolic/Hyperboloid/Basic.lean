@@ -129,6 +129,14 @@ lemma hyperboloid_subset_futureCone : hyperboloid E ⊆ futureCone E := by
   rw [minkowskiNormSq_def] at hq
   exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hv.le two_ne_zero).1 (by linarith)
 
+/-- A map preserving the Minkowski square norm and the future cone maps the hyperboloid to
+itself. -/
+lemma map_mem_hyperboloid {f : ℝ × E → ℝ × E}
+    (hq : ∀ v, minkowskiNormSq (f v) = minkowskiNormSq v)
+    (hf : MapsTo f (futureCone E) (futureCone E)) {v : ℝ × E} (hv : v ∈ hyperboloid E) :
+    f v ∈ hyperboloid E :=
+  ⟨(norm_nonneg _).trans_lt (hf (hyperboloid_subset_futureCone hv)), (hq v).trans hv.2⟩
+
 namespace Hyperboloid
 
 /-- The time coordinate of a point of the upper hyperboloid is positive. -/
@@ -324,9 +332,6 @@ lemma hyperboloidNormalize_map (v : ℝ × E) :
   rw [hyperboloidNormalize, hyperboloidNormalize, hq, map_smul]
 
 include hL
-
-lemma map_mem_hyperboloid {v : ℝ × E} (hv : v ∈ hyperboloid E) : L v ∈ hyperboloid E :=
-  ⟨(norm_nonneg _).trans_lt (hL (hyperboloid_subset_futureCone hv)), (hq v).trans hv.2⟩
 
 /-- The self-map of the hyperboloid induced by a continuous linear map of `ℝ × E` preserving the
 Minkowski square norm and the future cone. -/

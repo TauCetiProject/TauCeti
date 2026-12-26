@@ -7,22 +7,28 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Adjunction.Reflective
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
+public import TauCeti.CategoryTheory.Localization.Bousfield
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
+import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Algebra.Epi
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.DerivedCategory.KInjective.Single
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 import TauCeti.Algebra.Homology.ModuleCat.KInjective.Flat
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Derived completion at a multiplicative subset
@@ -73,11 +79,25 @@ this are:
   `TauCeti.derivedCompleteAt.singleFunctor_hom_eq_zero_of_bijective_smul`: complexes of
   `A`-modules on which every element of `S` acts bijectively are left orthogonal to the derived
   `S`-complete objects.
+* `TauCeti.isLocal_derivedCompleteAt_singleFunctor_map`: if every element of `S` acts bijectively on
+  the kernel and the cokernel of a map of modules `Y ⟶ Z`, then every map from `Y` to a derived
+  `S`-complete object extends uniquely to `Z`. So if `Z` is derived complete at `S`, it is the
+  derived completion of `Y` (`CategoryTheory.Adjunction.isoOfIsLocal`).
+* `TauCeti.isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule`: this holds for the
+  localization of a module at a multiplicative subset whose elements are coprime to those of `S`.
+* `TauCeti.derivedCompleteAt_mono`: derived completeness at `T ≤ S` implies derived completeness at
+  `S`; `TauCeti.derivedCompletionAtCompIsoOfLE`: the derived completion at `T` is unchanged by a
+  previous derived completion at `S`.
+* `TauCeti.isIso_derivedCompletionAt_map_iff`: the derived completion inverts exactly the maps
+  inducing bijections into the derived `S`-complete objects.
 * `Reflective (TauCeti.derivedCompleteAt S).ι`: the derived `S`-complete objects form a
   reflective subcategory of `D(A)`.
 * `TauCeti.derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp`,
   `TauCeti.isIso_derivedCompletionAtUnit_app_iff`: the universal property of the derived
   completion, and its unit is an isomorphism exactly on derived `S`-complete objects.
+* `TauCeti.derivedCompletionAtIsoOfMappingCone`: an endofunctor `G` of `D(A)` with a natural map
+  `M ⟶ G M` is the derived completion if this map is the inclusion into the cone of evaluation at
+  `1` on K-injective complexes of injective modules.
 * `TauCeti.derivedCompletionAt_obj`, `TauCeti.derivedCompletionAtUnit_app`: the derived
   completion of `M` is the cone of evaluation at `1` on the K-injective replacement of `M`, and its
   unit is the inclusion of that replacement into the cone.
@@ -125,6 +145,17 @@ lemma localizationEval_app_apply (Y : ModuleCat.{u} A)
     (φ : (ihom (ModuleCat.of A (Localization S))).obj Y) :
     dsimp% (localizationEval S).app Y φ = φ.hom 1 :=
   (rfl)
+
+variable {S} in
+/-- Restriction along a map of `A`-algebras `T⁻¹A → S⁻¹A` does not change evaluation at `1`. -/
+theorem localizationEval_app_ofHom_comp {T : Submonoid A}
+    (f : Localization T →ₐ[A] Localization S) {Y : ModuleCat.{u} A}
+    (φ : ModuleCat.of A (Localization S) ⟶ Y) :
+    dsimp% (localizationEval T).app Y (ModuleCat.ofHom f.toLinearMap ≫ φ) =
+      (localizationEval S).app Y φ :=
+  -- The composite sends `1` to `φ (f 1)`, by `ModuleCat.hom_comp` and `ModuleCat.hom_ofHom`.
+  (localizationEval_app_apply T Y _).trans
+    ((congrArg φ.hom (map_one f)).trans (localizationEval_app_apply S Y φ).symm)
 
 /-- An element `Φ` of `Hom_A(S⁻¹A, Hom_A(S⁻¹A, Y))` satisfies `Φ x y = Φ 1 (x * y)`. -/
 private lemma apply_apply_eq (Y : ModuleCat.{u} A)
@@ -362,6 +393,16 @@ theorem derivedCompleteAt.hom_eq_zero_of_bijective_smul {X : CochainComplex (Mod
   have : IsIso (localizationEvalComplex S X) := HomologicalComplex.Hom.isIso_of_components _
   exact hN.hom_eq_zero_of_isIso_localizationEvalComplex φ
 
+/-- If multiplication by every element of `S` is an automorphism of the complex `X`, then every map
+from `X` to a derived `S`-complete object vanishes. -/
+theorem derivedCompleteAt.hom_eq_zero_of_isIso_smul_id {X : CochainComplex (ModuleCat.{u} A) ℤ}
+    (hX : ∀ s ∈ S, IsIso (s • 𝟙 X)) {N : DerivedCategory (ModuleCat.{u} A)}
+    (hN : derivedCompleteAt S N) (φ : Q.obj X ⟶ N) : φ = 0 :=
+  hN.hom_eq_zero_of_bijective_smul (fun n s hs ↦ by
+    have := hX s hs
+    have h := (ConcreteCategory.isIso_iff_bijective ((s • 𝟙 X).f n)).1 inferInstance
+    exact (funext fun x ↦ by simp : ⇑((s • 𝟙 X).f n) = fun x : X.X n ↦ s • x) ▸ h) φ
+
 /-- **`S⁻¹A`-modules are left orthogonal to derived `S`-complete objects.** If every element of `S`
 acts bijectively on `Y`, then every map from `Y`, placed in any degree, to a derived `S`-complete
 object vanishes. -/
@@ -384,6 +425,62 @@ theorem derivedCompleteAt.singleFunctor_hom_eq_zero_of_bijective_smul {Y : Modul
   · have := ModuleCat.subsingleton_of_isZero
       (HomologicalComplex.isZero_single_obj_X (.up ℤ) n Y i hi)
     exact Function.bijective_of_subsingleton _
+
+/-- **Maps with `S`-local kernel and cokernel.** Let `f : Y ⟶ Z` be a map of `A`-modules such that
+every element of `S` acts bijectively on the kernel and on the cokernel of `f`. Then every map from
+`Y` to a derived `S`-complete object, with `Y` placed in degree zero, factors uniquely through
+`f`. -/
+theorem isLocal_derivedCompleteAt_singleFunctor_map {Y Z : ModuleCat.{u} A} (f : Y ⟶ Z)
+    (hker : ∀ s ∈ S, Function.Bijective fun y : LinearMap.ker f.hom ↦ s • y)
+    (hcoker : ∀ s ∈ S, Function.Bijective fun z : Z ⧸ LinearMap.range f.hom ↦ s • z) :
+    (derivedCompleteAt S).isLocal
+      ((DerivedCategory.singleFunctor (ModuleCat.{u} A) 0).map f) := by
+  -- Factor `f` through its range. The two factors sit in short exact sequences whose third terms
+  -- are the kernel and the cokernel of `f`.
+  have hrange : (derivedCompleteAt S).isLocal ((DerivedCategory.singleFunctor
+      (ModuleCat.{u} A) 0).map (ModuleCat.ofHom f.hom.rangeRestrict)) := by
+    rw [← LinearMap.ker_rangeRestrict] at hker
+    exact ObjectProperty.trW_leftOrthogonal_le_isLocal _ _ (ObjectProperty.trW.mk' _
+      (LinearMap.shortExact_shortComplexKer
+        f.hom.surjective_rangeRestrict).singleTriangle_distinguished
+      fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hker 0 φ)
+  have hsubtype : (derivedCompleteAt S).isLocal ((DerivedCategory.singleFunctor
+      (ModuleCat.{u} A) 0).map (ModuleCat.ofHom (LinearMap.range f.hom).subtype)) :=
+    ObjectProperty.trW_leftOrthogonal_le_isLocal _ _
+      (ObjectProperty.trW.mk _
+        (LinearMap.range f.hom).shortExact_quotientShortComplex.singleTriangle_distinguished
+        fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hcoker 0 φ)
+  have h := (derivedCompleteAt S).isLocal.comp_mem _ _ hrange hsubtype
+  rwa [← Functor.map_comp, ← ModuleCat.ofHom_comp, LinearMap.subtype_comp_rangeRestrict,
+    ModuleCat.ofHom_hom] at h
+
+/-- **Localizations away from `S`.** Let `f : Y ⟶ Z` be a localization of `A`-modules at a
+multiplicative subset `T` all of whose elements are coprime to all elements of `S`. Then every map
+from `Y` to a derived `S`-complete object, with `Y` placed in degree zero, factors uniquely through
+`f`, so `Y` and `Z` have the same derived completion at `S`. -/
+theorem isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule {T : Submonoid A}
+    (hST : ∀ s ∈ S, ∀ t ∈ T, IsCoprime s t) {Y Z : ModuleCat.{u} A} (f : Y ⟶ Z)
+    [IsLocalizedModule T f.hom] :
+    (derivedCompleteAt S).isLocal
+      ((DerivedCategory.singleFunctor (ModuleCat.{u} A) 0).map f) := by
+  -- Every element of the kernel and of the cokernel of `f` is killed by an element of `T`.
+  refine isLocal_derivedCompleteAt_singleFunctor_map f
+    (fun s hs ↦ bijective_smul_of_forall_exists_isCoprime_smul_eq_zero fun ⟨y, hy⟩ ↦ ?_)
+    (fun s hs ↦ bijective_smul_of_forall_exists_isCoprime_smul_eq_zero fun z ↦ ?_)
+  · obtain ⟨t, ht⟩ := (IsLocalizedModule.eq_zero_iff T f.hom).1 hy
+    exact ⟨t, hST s hs t t.property, Subtype.ext ht⟩
+  · obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    obtain ⟨⟨y, t⟩, h⟩ := IsLocalizedModule.surj T f.hom z
+    refine ⟨t, hST s hs t t.property, ?_⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, ← Submonoid.smul_def, h]
+    exact LinearMap.mem_range_self _ y
+
+/-- Derived completeness at a multiplicative subset implies derived completeness at every larger
+one. -/
+theorem derivedCompleteAt_mono {T : Submonoid A} (h : T ≤ S) :
+    derivedCompleteAt.{w} T ≤ derivedCompleteAt S := fun M hM ↦
+  (derivedCompleteAt_iff S M).2 fun n φ ↦ hM.singleFunctor_hom_eq_zero_of_bijective_smul
+    (fun s hs ↦ IsLocalization.smul_bijective (Localization S) (⟨s, h hs⟩ : S)) n φ
 
 /-- **The universal property of the cone of evaluation at `1`.** For a complex `J` and a derived
 `S`-complete `N`, precomposition with `J ⟶ Cone(Hom_A(S⁻¹A, J) ⟶ J)` is a bijection from maps
@@ -543,6 +640,103 @@ theorem derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp
     Function.Bijective fun f : (derivedCompletionAt S).obj M ⟶ N ↦
       (derivedCompletionAtUnit S).app M ≫ f :=
   ObjectProperty.bijective_unit_app_comp (reflectorAdjunction _) M hN
+
+variable (S) in
+/-- The unit `M ⟶ derivedCompletionAt S M` induces bijections into the derived `S`-complete
+objects. -/
+theorem isLocal_derivedCompletionAtUnit_app (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedCompleteAt S).isLocal ((derivedCompletionAtUnit S).app M) :=
+  fun _ hN ↦ hN.bijective_derivedCompletionAtUnit_app_comp M
+
+/-- The derived completion at `S` inverts exactly the maps which induce bijections into the derived
+`S`-complete objects. -/
+theorem isIso_derivedCompletionAt_map_iff {M N : DerivedCategory (ModuleCat.{u} A)} (f : M ⟶ N) :
+    IsIso ((derivedCompletionAt S).map f) ↔ (derivedCompleteAt S).isLocal f :=
+  (ObjectProperty.isLocal_iff_isIso_comp_ι_map (reflectorAdjunction _) f).symm
+
+/-- For `T ≤ S`, the derived completion at `T` does not change under a previous derived completion
+at `S`. The isomorphism is inverse to the completion at `T` of the unit of the completion at `S`
+(`TauCeti.derivedCompletionAtCompIsoOfLE_inv_app`). -/
+def derivedCompletionAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S) :
+    derivedCompletionAt S ⋙ derivedCompletionAt T ≅ derivedCompletionAt T :=
+  let α := Functor.whiskerRight (derivedCompletionAtUnit S) (derivedCompletionAt T)
+  have (M : DerivedCategory (ModuleCat.{u} A)) : IsIso (α.app M) :=
+    (isIso_derivedCompletionAt_map_iff _).2 fun N hN ↦
+      isLocal_derivedCompletionAtUnit_app S M N (derivedCompleteAt_mono h N hN)
+  have : IsIso α := NatIso.isIso_of_isIso_app α
+  (asIso α).symm ≪≫ (derivedCompletionAt T).leftUnitor
+
+/-- The inverse of `derivedCompletionAtCompIsoOfLE` is the completion at `T` of the unit of the
+completion at `S`. -/
+@[simp]
+theorem derivedCompletionAtCompIsoOfLE_inv_app {T : Submonoid A} (h : T ≤ S)
+    (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedCompletionAtCompIsoOfLE h).inv.app M =
+      (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app M) := by
+  simp [derivedCompletionAtCompIsoOfLE]
+
+section Recognition
+
+variable (S) {G : DerivedCategory (ModuleCat.{u} A) ⥤ DerivedCategory (ModuleCat.{u} A)}
+  (η : 𝟭 _ ⟶ G)
+  (h : ∀ (J : CochainComplex (ModuleCat.{u} A) ℤ) [∀ n, Injective (J.X n)] [J.IsKInjective],
+    ∃ e : Q.obj (mappingCone (localizationEvalComplex S J)) ≅ G.obj (Q.obj J),
+      Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ e.hom = η.app (Q.obj J))
+
+include h in
+/-- If `η : M ⟶ G M` is the inclusion into the cone of evaluation at `1` on K-injective complexes of
+injective modules, then it has the universal property of the derived completion at `S`. -/
+private theorem derivedCompleteAt_and_bijective_of_mappingCone
+    (M : DerivedCategory (ModuleCat.{u} A)) :
+    derivedCompleteAt S (G.obj M) ∧ ∀ N, derivedCompleteAt S N →
+      Function.Bijective fun f : G.obj M ⟶ N ↦ η.app M ≫ f := by
+  -- Replace `M` by a K-injective complex `J` of injective modules.
+  obtain ⟨J, _, _, ⟨i⟩⟩ : ∃ J : CochainComplex (ModuleCat.{u} A) ℤ, (∀ n, Injective (J.X n)) ∧
+      J.IsKInjective ∧ Nonempty (M ≅ Q.obj J) :=
+    ⟨(injectiveReplacement (ModuleCat.{u} A)).obj (Q.objPreimage M), inferInstance, inferInstance,
+      ⟨(Q.objObjPreimageIso M).symm ≪≫
+        asIso (Q.map ((ιInjectiveReplacement (ModuleCat.{u} A)).app (Q.objPreimage M)))⟩⟩
+  obtain ⟨e, he⟩ := h J
+  -- Up to isomorphism, `η.app M` is the inclusion of `J` into the cone.
+  obtain ⟨e', he'⟩ : ∃ e' : Q.obj (mappingCone (localizationEvalComplex S J)) ≅ G.obj M,
+      i.hom ≫ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ e'.hom = η.app M := by
+    refine ⟨e ≪≫ (G.mapIso i).symm, ?_⟩
+    rw [Iso.trans_hom, reassoc_of% he, ← Category.assoc]
+    exact (Iso.comp_inv_eq (G.mapIso i)).2 (η.naturality i.hom)
+  refine ⟨(derivedCompleteAt S).prop_of_iso e' (derivedCompleteAt_Q_obj_mappingCone S J),
+    fun N hN ↦ ?_⟩
+  have hfun : (fun f : G.obj M ⟶ N ↦ η.app M ≫ f) = i.symm.homFromEquiv ∘
+      (fun g ↦ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ g) ∘
+        e'.symm.homFromEquiv := by
+    funext f
+    simp [← he']
+  exact hfun ▸ i.symm.homFromEquiv.bijective.comp
+    ((hN.bijective_Q_map_mappingCone_inr_comp J).comp e'.symm.homFromEquiv.bijective)
+
+/-- **Recognition of the derived completion.** Let `G` be an endofunctor of `D(A)` with a natural
+map `η : M ⟶ G M`. If, for every K-injective complex `J` of injective modules, `η` is isomorphic to
+the inclusion of `J` into the cone of evaluation at `1`, `Hom_A(S⁻¹A, J) ⟶ J`, then `G` is the
+derived completion at `S`. The isomorphisms for the individual `J` need not be natural. -/
+def derivedCompletionAtIsoOfMappingCone : derivedCompletionAt S ≅ G :=
+  have H := derivedCompleteAt_and_bijective_of_mappingCone S η h
+  ObjectProperty.leftAdjointUniqOfEq (reflectorAdjunction _)
+      (ObjectProperty.adjunctionOfBijectiveComp η (fun M ↦ (H M).1) fun M N hN ↦ (H M).2 N hN)
+      rfl ≪≫
+    (derivedCompleteAt S).liftCompιIso _ _
+
+/-- Under `derivedCompletionAtIsoOfMappingCone`, the unit of the derived completion at `S` is the
+given natural map `η`. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoOfMappingCone_hom_app
+    (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtIsoOfMappingCone S η h).hom.app M =
+      η.app M := by
+  -- The second isomorphism `P.lift G _ ⋙ P.ι ≅ G` has identity components.
+  refine (congrArg _ (Category.comp_id _)).trans ?_
+  exact (ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_hom_app _ _ _ M).trans
+    (ObjectProperty.adjunctionOfBijectiveComp_unit_app _ _ _ M)
+
+end Recognition
 
 end Derived
 

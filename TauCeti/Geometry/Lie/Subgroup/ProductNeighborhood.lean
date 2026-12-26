@@ -17,8 +17,10 @@ import TauCeti.Geometry.Lie.Subgroup.LogProduct
 Let `R` be a finite-dimensional real normed algebra, `H` a closed subgroup of its units, and `K ≤ H`
 and `L` subgroups. If the Lie algebra of `H` lies in the sum of those of `K` and `L`, then every
 element of `H` near `1` is a product `k * l` with `k ∈ K` and `l ∈ L`
-(`Subgroup.eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup`). If moreover `K` is compact,
-then `K * (L ⊓ H)` is open and closed in `H`, so it contains the identity component of `H`
+(`Subgroup.eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup`), and `k` can be taken in any
+given neighbourhood of `1` (`Subgroup.eventually_exists_mem_mul_eq_of_linearLieSubalgebra_le_sup`).
+If moreover `K` is compact, then `K * (L ⊓ H)` is open and closed in `H`, so it contains the
+identity component of `H`
 (`Subgroup.exists_mul_eq_of_mem_ambientConnectedComponentOfOne`). Neither `L` nor, in the first
 statement, `K` need be closed.
 
@@ -44,13 +46,14 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ
   {H K L : Subgroup Rˣ}
 
 /-- If the Lie algebra of `H` is the sum of those of `K` and `L`, then `exp v` is a product `k * l`
-with `k ∈ K` and `l ∈ L` for every small `v` in the Lie algebra of `H`. -/
+with `k ∈ K` near `1` and `l ∈ L` for every small `v` in the Lie algebra of `H`. -/
 private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH : K ≤ H)
     (hLH : L ≤ H)
     (h : H.linearLieSubalgebra.toSubmodule ≤
-      K.linearLieSubalgebra.toSubmodule ⊔ L.linearLieSubalgebra.toSubmodule) :
+      K.linearLieSubalgebra.toSubmodule ⊔ L.linearLieSubalgebra.toSubmodule)
+    {U : Set Rˣ} (hU : U ∈ 𝓝 1) :
     ∀ᶠ v : H.linearLieSubalgebra.toSubmodule in 𝓝 0,
-      ∃ k ∈ K, ∃ l ∈ L, ((k * l : Rˣ) : R) = exp (v : R) := by
+      ∃ k ∈ K, k ∈ U ∧ ∃ l ∈ L, ((k * l : Rˣ) : R) = exp (v : R) := by
   have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
   set V := H.linearLieSubalgebra.toSubmodule
   set E := K.linearLieSubalgebra.toSubmodule
@@ -86,12 +89,15 @@ private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH 
     exact h
   have hgood := hj.eventually
     (hexp.and (TauCeti.eventually_log_exp_mul_exp_mem_linearLieSubalgebra R))
+  have hexpU : ∀ᶠ p : E × F in 𝓝 0, TauCeti.expUnit (p.1 : R) ∈ U :=
+    ((TauCeti.continuous_expUnit.comp (continuous_subtypeVal.comp continuous_fst)).tendsto' 0 1
+      (by simp)).eventually hU
   rw [← hmap, eventually_map]
-  filter_upwards [hgood] with p hp
+  filter_upwards [hgood, hexpU] with p hp hpU
   have hx := mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.1 p.1.property 1
   have hy := mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.1 p.2.property 1
   rw [one_smul] at hx hy
-  refine ⟨_, hx, _, hy, ?_⟩
+  refine ⟨_, hx, hpU, _, hy, ?_⟩
   have hV : f (j p) ∈ V := hp.2 H hH (hEV p.1.property) (hFV p.2.property)
   rw [Units.val_mul, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
   exact (hp.1.symm).trans (congrArg exp (hπV _ hV).symm)
@@ -113,11 +119,12 @@ private theorem linearLieSubalgebra_le_sup_inf (hKH : K ≤ H)
 /-- **The product of two subgroups whose Lie algebras span is a neighbourhood of `1`.** Let `H` be a
 closed subgroup of the units of a finite-dimensional real normed algebra, and `K ≤ H` and `L`
 subgroups. If the Lie algebra of `H` lies in the sum of those of `K` and `L`, then every element of
-`H` near `1` is `k * l` with `k ∈ K` and `l ∈ L`. -/
-theorem eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup (hH : IsClosed (H : Set Rˣ))
+`H` near `1` is `k * l` with `k ∈ K` in a prescribed neighbourhood of `1` and `l ∈ L`. -/
+theorem eventually_exists_mem_mul_eq_of_linearLieSubalgebra_le_sup (hH : IsClosed (H : Set Rˣ))
     (hKH : K ≤ H) (h : H.linearLieSubalgebra.toSubmodule ≤
-      K.linearLieSubalgebra.toSubmodule ⊔ L.linearLieSubalgebra.toSubmodule) :
-    ∀ᶠ g : H in 𝓝 1, ∃ k ∈ K, ∃ l ∈ L, k * l = g := by
+      K.linearLieSubalgebra.toSubmodule ⊔ L.linearLieSubalgebra.toSubmodule)
+    {U : Set Rˣ} (hU : U ∈ 𝓝 1) :
+    ∀ᶠ g : H in 𝓝 1, ∃ k ∈ K, k ∈ U ∧ ∃ l ∈ L, k * l = g := by
   have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
   set V := H.linearLieSubalgebra.toSubmodule
   obtain ⟨π, hπ⟩ := V.subtype.exists_leftInverse_of_injective V.ker_subtype
@@ -134,11 +141,20 @@ theorem eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup (hH : IsClosed (H
     ((Units.continuous_val.comp continuous_subtypeVal).tendsto' (1 : H) 1 rfl).eventually
       (eventually_exp_log R)
   filter_upwards [hlog.eventually (eventually_exists_mul_eq_exp hH hKH inf_le_right
-      (linearLieSubalgebra_le_sup_inf hKH h)), hexplog,
+      (linearLieSubalgebra_le_sup_inf hKH h) hU), hexplog,
     eventually_log_mem_linearLieAlgebra_of_isClosed hH] with g hg he hm
-  obtain ⟨k, hk, l, hl, hkl⟩ := hg
-  refine ⟨k, hk, l, (mem_inf.1 hl).1, Units.ext ?_⟩
+  obtain ⟨k, hk, hkU, l, hl, hkl⟩ := hg
+  refine ⟨k, hk, hkU, l, (mem_inf.1 hl).1, Units.ext ?_⟩
   rw [hkl, hπV _ (mem_linearLieSubalgebra_iff.2 hm), he]
+
+/-- The version of `Subgroup.eventually_exists_mem_mul_eq_of_linearLieSubalgebra_le_sup` without a
+condition on the size of `k`: every element of `H` near `1` is `k * l` with `k ∈ K` and `l ∈ L`. -/
+theorem eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup (hH : IsClosed (H : Set Rˣ))
+    (hKH : K ≤ H) (h : H.linearLieSubalgebra.toSubmodule ≤
+      K.linearLieSubalgebra.toSubmodule ⊔ L.linearLieSubalgebra.toSubmodule) :
+    ∀ᶠ g : H in 𝓝 1, ∃ k ∈ K, ∃ l ∈ L, k * l = g :=
+  (eventually_exists_mem_mul_eq_of_linearLieSubalgebra_le_sup hH hKH h univ_mem).mono
+    fun _ ⟨k, hk, _, hl⟩ ↦ ⟨k, hk, hl⟩
 
 /-- **The product of a compact subgroup and a subgroup whose Lie algebras span contains the identity
 component.** Let `H` be a closed subgroup of the units of a finite-dimensional real normed algebra,

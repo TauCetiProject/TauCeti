@@ -124,11 +124,12 @@ theorem pow_pow_mem_frobeniusOrbit {q d : ℕ} {a : M} (hd : 0 < d) (hfix : a ^ 
     rw [Nat.pow_add_one, pow_mul]
     exact pow_mem_frobeniusOrbit ih hfix
 
-/-- If `a` is fixed by the `q ^ d`-th power map (`0 < d`) and `b` lies in the `d`-step Frobenius
+/-- If `a` is fixed by the `q ^ d`-th power map and `b` lies in the `d`-step Frobenius
 orbit of `a`, then `b` and `a` have the same `d`-step Frobenius orbit. -/
-theorem frobeniusOrbit_eq_of_mem {q d : ℕ} {a b : M} (hd : 0 < d) (hfix : a ^ (q ^ d) = a)
+theorem frobeniusOrbit_eq_of_mem {q d : ℕ} {a b : M} (hfix : a ^ (q ^ d) = a)
     (hb : b ∈ frobeniusOrbit q d a) : frobeniusOrbit q d b = frobeniusOrbit q d a := by
   obtain ⟨i, hi, rfl⟩ := mem_frobeniusOrbit.mp hb
+  have hd := Nat.zero_lt_of_lt hi
   have hfix' : (a ^ q ^ i) ^ (q ^ d) = a ^ q ^ i := by
     rw [pow_right_comm, hfix]
   ext c

@@ -22,6 +22,9 @@ finite type into a preorder admits an injective ranking into `ℕ` strictly incr
 
 A nonzero function on a finite preorder has a maximal point of its support: an index `a` with
 `v a ≠ 0` past which `v` vanishes (`TauCeti.exists_ne_zero_forall_gt_eq_zero`).
+
+A nonempty finite set of pairs, whose entries are placed in a partial order by an injective map,
+contains a pair that is not nested inside another one (`Function.Injective.exists_maximal_pair`).
 -/
 
 public section
@@ -92,3 +95,15 @@ theorem exists_ne_zero_forall_gt_eq_zero {ι S : Type*} [Preorder ι] [Finite ι
     exact hab.not_ge (hmax hb hab.le)⟩
 
 end TauCeti
+
+/-- Let `p` be an injective map to a partial order. A nonempty finite set `E` of pairs contains a
+pair `(a, b)` that is not nested inside another one: the only pair `(i, j)` in `E` with
+`p i ≤ p a` and `p b ≤ p j` is `(a, b)` itself. -/
+theorem Function.Injective.exists_maximal_pair {ι κ : Type*} [PartialOrder κ] {p : ι → κ}
+    (hp : Function.Injective p) {E : Finset (ι × ι)} (hne : E.Nonempty) :
+    ∃ a b, (a, b) ∈ E ∧ ∀ i j, (i, j) ∈ E → p i ≤ p a → p b ≤ p j → (i, j) = (a, b) := by
+  obtain ⟨⟨a, b⟩, hab, hmax⟩ :=
+    E.exists_maximalFor (fun e ↦ (OrderDual.toDual (p e.1), p e.2)) hne
+  refine ⟨a, b, hab, fun i j hij h₁ h₂ ↦ ?_⟩
+  obtain ⟨h₃, h₄⟩ := hmax hij ⟨h₁, h₂⟩
+  exact Prod.ext (hp (h₁.antisymm h₃)) (hp (h₄.antisymm h₂))

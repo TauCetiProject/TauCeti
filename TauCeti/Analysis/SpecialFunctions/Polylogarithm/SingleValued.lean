@@ -69,6 +69,9 @@ zero the sum is empty.
 
 * `TauCeti.Polylog.singleValued`: Zagier's single-valued polylogarithm `Lₙ : ℂ → ℝ`.
 * `TauCeti.Polylog.singleValuedSphere`: its extension to `OnePoint ℂ` by `Lₙ(∞) = 0`.
+* `TauCeti.Polylog.parityProj`, `TauCeti.Polylog.bernoulliSum`: the parity projection `πₙ` and the
+  Bernoulli sum, with `Lₙ = πₙ ∘ (∑_{k < n} cₖ Li_{n - k} log^k |·|)`
+  (`TauCeti.Polylog.singleValued_eq_parityProj`).
 
 ## Main results
 
@@ -130,6 +133,49 @@ theorem singleValued_def (n : ℕ) (z : ℂ) :
         (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
       if Odd n then w.re else w.im :=
   (rfl)
+
+/-- Zagier's parity projection `πₙ : ℂ →L[ℝ] ℝ`: the real part in odd weight `n`, the imaginary
+part in even weight `n`. As a continuous `ℝ`-linear map it is additive, commutes with finite sums
+and real scalars, and is continuous, through the generic `ContinuousLinearMap` API. -/
+noncomputable def parityProj (n : ℕ) : ℂ →L[ℝ] ℝ :=
+  if Odd n then Complex.reCLM else Complex.imCLM
+
+/-- Evaluating the parity projection. -/
+theorem parityProj_apply (n : ℕ) (w : ℂ) : parityProj n w = if Odd n then w.re else w.im := by
+  unfold parityProj
+  split_ifs <;> simp only [Complex.reCLM_apply, Complex.imCLM_apply]
+
+/-- In odd weight the parity projection is the real part. -/
+@[simp]
+theorem parityProj_of_odd {n : ℕ} (hn : Odd n) (w : ℂ) : parityProj n w = w.re := by
+  simp [parityProj_apply, hn]
+
+/-- In even weight the parity projection is the imaginary part. -/
+@[simp]
+theorem parityProj_of_even {n : ℕ} (hn : Even n) (w : ℂ) : parityProj n w = w.im := by
+  simp [parityProj_apply, Nat.not_odd_iff_even.mpr hn]
+
+/-- The parity projection commutes with multiplication by a real number. -/
+@[simp]
+theorem parityProj_ofReal_mul (n : ℕ) (r : ℝ) (w : ℂ) :
+    parityProj n ((r : ℂ) * w) = r * parityProj n w := by
+  rw [← Complex.real_smul, map_smul, smul_eq_mul]
+
+/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` of the principal
+polylogarithms, whose parity projection is `Lₙ(z)` (`singleValued_eq_parityProj`). -/
+noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
+  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+
+/-- Unfolding the Bernoulli sum. -/
+theorem bernoulliSum_def (n : ℕ) (z : ℂ) :
+    bernoulliSum n z =
+      ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k :=
+  (rfl)
+
+/-- `Lₙ(z)` is the parity projection `πₙ` of the Bernoulli sum. -/
+theorem singleValued_eq_parityProj (n : ℕ) (z : ℂ) :
+    singleValued n z = parityProj n (bernoulliSum n z) := by
+  rw [singleValued_def, parityProj_apply, bernoulliSum_def]
 
 /-- In odd weight, `Lₙ(z)` is the real part of the Bernoulli sum. -/
 theorem singleValued_of_odd {n : ℕ} (hodd : Odd n) (z : ℂ) :
@@ -272,15 +318,6 @@ theorem singleValued_two_eq_blochWigner (z : ℂ) : singleValued 2 z = blochWign
 
 /-! ### Conjugation, inversion and distribution -/
 
-/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` whose parity projection is
-`Lₙ(z)`. -/
-private noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
-  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
-
-private theorem singleValued_eq_bernoulliSum (n : ℕ) (z : ℂ) :
-    singleValued n z = if Odd n then (bernoulliSum n z).re else (bernoulliSum n z).im :=
-  (rfl)
-
 /-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ` and every weight
 `n`, including the cut `(1, ∞)`. -/
 @[simp]
@@ -291,7 +328,8 @@ theorem singleValued_conj (n : ℕ) (z : ℂ) :
   · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
       simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
         Complex.norm_conj, polylog_conj _ (Or.inr hz)]
-    rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum, hS]
+    rw [singleValued_eq_parityProj, singleValued_eq_parityProj, hS, parityProj_apply,
+      parityProj_apply]
     obtain _ | n := n
     · simp [bernoulliSum]
     rcases Nat.even_or_odd n with hn | hn
@@ -333,11 +371,8 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   dsimp only at hv
   rw [← key] at hv
   have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
-  rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum]
-  rw [hreal] at hv
-  split_ifs at hv ⊢
-  · rwa [Complex.add_re, Complex.re_ofReal_mul] at hv
-  · rwa [Complex.add_im, Complex.im_ofReal_mul] at hv
+  rw [← parityProj_apply, hreal, map_add, parityProj_ofReal_mul] at hv
+  rwa [singleValued_eq_parityProj, singleValued_eq_parityProj]
 
 /-- **Inversion**: in every weight `n ≠ 1` and for every `z ∈ ℂ`, `Lₙ(z) + (-1)^n Lₙ(1/z) = 0`,
 so `L₂(1/z) = -L₂(z)` and `L₃(1/z) = L₃(z)`. At `0` it holds with `0⁻¹ = 0`. In weight one it
@@ -429,10 +464,7 @@ theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m
         mul_sum, sum_mul]
       refine sum_congr rfl fun j _ ↦ ?_
       ring
-  simp only [singleValued_eq_bernoulliSum, key]
-  split_ifs
-  · rw [Complex.re_ofReal_mul, Complex.re_sum]
-  · rw [Complex.im_ofReal_mul, Complex.im_sum]
+  simp only [singleValued_eq_parityProj, key, parityProj_ofReal_mul, map_sum]
 
 /-- **Distribution** over the standard `m`-th roots of unity: in every weight `n ≠ 1`, for `0 < m`
 and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(e^{2πij/m} z)`. -/

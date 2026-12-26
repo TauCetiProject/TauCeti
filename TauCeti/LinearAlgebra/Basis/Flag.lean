@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
 # Pivots of a subspace relative to a basis flag and Schubert cells
@@ -239,10 +240,9 @@ vectors, has dimension `k`. -/
 @[simp]
 theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n + 1)) :
     finrank R (b.flag k) = k := by
-  rw [flag, Set.image_eq_range]
-  refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
-  simp [Fintype.card_subtype, Fin.lt_def, Fin.card_filter_val_lt]
-  omega
+  have h : b.flag k = TauCeti.spanFlag R b k := by
+    simp only [flag, TauCeti.spanFlag_def, Fin.lt_def, Fin.val_castSucc]
+  rw [h, b.linearIndependent.finrank_spanFlag (Nat.lt_succ_iff.1 k.isLt)]
 
 /-- The member `b.flag j` of the flag of a basis `b` indexed by `Fin n` is the span of the first
 `j` basis vectors. -/

@@ -22,11 +22,11 @@ Proposition 5.3, (5.18), pp. 119–120.
 
 Time changes can also be cut and pasted. The kink `NNReal.kinkOrderIso c σ hσ` is the identity
 on `[0, c]` and has slope `σ` after `c`. Following a time change `e₁` up to `u` and then
-`e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change fixing `s` induces
-the time change `t ↦ r (s + t) - s` of the times after `s` (`OrderIso.exists_shift`); and for
-`a < u, v < b` some time change sends `u` to `v` while fixing every time outside `(a, b)`
-(`NNReal.exists_orderIso_apply_eq_of_lt`). For positive `u` and `v`, such a time change can move
-only times within `2 * dist v u` of `u`, keeping them there
+`e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change `r` sending `u` to
+`v` induces the time change `t ↦ r (u + t) - v` from the times after `u` to those after `v`
+(`OrderIso.exists_shift`); and for `a < u, v < b` some time change sends `u` to `v` while fixing
+every time outside `(a, b)` (`NNReal.exists_orderIso_apply_eq_of_lt`). For positive `u` and `v`,
+such a time change can move only times within `2 * dist v u` of `u`, keeping them there
 (`NNReal.exists_orderIso_apply_eq_of_pos`). These are the moves used to align càdlàg paths at a
 prescribed time, as in P. Billingsley, *Convergence of Probability Measures*, second edition,
 Wiley, 1999, §16, Lemma 1, p. 167. Uniform convergence of time changes to the identity gives
@@ -90,21 +90,22 @@ theorem exists_concat (e₁ e₂ : ℝ≥0 ≃o ℝ≥0) (h : e₁ u = v) :
     exact (ite_eq_left le_rfl).trans (by simp [h, h0])
   · exact ite_eq_right (not_le.2 ht)
 
-/-- **Shift of a time change.** A time change fixing `s` induces the time change
-`t ↦ r (s + t) - s` of the times after `s`. -/
-theorem exists_shift (r : ℝ≥0 ≃o ℝ≥0) {s : ℝ≥0} (h : r s = s) :
-    ∃ φ : ℝ≥0 ≃o ℝ≥0, ∀ t, φ t = r (s + t) - s := by
-  have inv (r : ℝ≥0 ≃o ℝ≥0) (h : r s = s) (t : ℝ≥0) : r.symm (s + (r (s + t) - s)) - s = t := by
-    have hs : s ≤ r (s + t) := h.symm.le.trans (r.monotone le_self_add)
-    rw [add_tsub_cancel_of_le hs, symm_apply_apply, add_tsub_cancel_left]
-  have h' : r.symm s = s := by rw [← h, symm_apply_apply, h]
+/-- **Shift of a time change.** A time change sending `u` to `v` induces the time change
+`t ↦ r (u + t) - v` from the times after `u` to the times after `v`. -/
+theorem exists_shift (r : ℝ≥0 ≃o ℝ≥0) (h : r u = v) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, ∀ t, φ t = r (u + t) - v := by
+  have inv {u v : ℝ≥0} (r : ℝ≥0 ≃o ℝ≥0) (h : r u = v) (t : ℝ≥0) :
+      r.symm (v + (r (u + t) - v)) - u = t := by
+    have hv : v ≤ r (u + t) := h.symm.le.trans (r.monotone le_self_add)
+    rw [add_tsub_cancel_of_le hv, symm_apply_apply, add_tsub_cancel_left]
+  have h' : r.symm v = u := by rw [← h, symm_apply_apply]
   exact ⟨Equiv.toOrderIso
-    { toFun t := r (s + t) - s
-      invFun t := r.symm (s + t) - s
+    { toFun t := r (u + t) - v
+      invFun t := r.symm (v + t) - u
       left_inv := inv r h
       right_inv t := by simpa using inv r.symm h' t }
-    (fun _ _ htt' ↦ tsub_le_tsub_right (r.monotone (by gcongr)) s)
-    (fun _ _ htt' ↦ tsub_le_tsub_right (r.symm.monotone (by gcongr)) s), fun _ ↦ rfl⟩
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.monotone (by gcongr)) v)
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.symm.monotone (by gcongr)) u), fun _ ↦ rfl⟩
 
 end Concat
 

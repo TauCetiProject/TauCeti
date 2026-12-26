@@ -32,6 +32,7 @@ characters of these `Z` separate the matrices `X` up to their components at `S �
 
 ## Main results
 
+* `TauCeti.WeilData.continuous_characterWeight`: `X ↦ β_{s′}(2X, Z) · |vac(X)|²` is continuous.
 * `TauCeti.IsotropicSplitting.projOn_translatedVacuum`: the translate of the vacuum by `Z lCoord x`
   is a vacuum above `S` if `Z` vanishes at the finite places of `S ∪ conj S`.
 * `TauCeti.IsotropicSplitting.exists_ne_zero_homSlice_translatedVacuum`: its slice at `X` is
@@ -79,6 +80,16 @@ theorem characterWeight_apply (s' : n' → ℤˣ)
           (adelicUncurry E n' p (X + X)) (adelicUncurry E n' p Z) *
         ‖W.adelicVacuum (n' × p) (adelicUncurry E n' p X)‖ ^ 2 :=
   (rfl)
+
+/-- The weighted character `X ↦ β_{s′}(2X, Z) · |vac(X)|²` is continuous. -/
+theorem continuous_characterWeight (s' : n' → ℤˣ)
+    (Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    Continuous (W.characterWeight s' Z) := by
+  have vac_cont := (W.isVacuum_adelicVacuum (pairSigns s' (1 : p → ℤˣ))).continuous
+  simp only [funext (W.characterWeight_apply s' Z)]
+  exact (HeisenbergDatum.continuous_apply_apply _
+    (continuous_adelicUncurry.comp (continuous_id.add continuous_id)) continuous_const).mul
+      ((Complex.continuous_ofReal.comp (vac_cont.comp continuous_adelicUncurry).norm).pow 2)
 
 end WeilData
 

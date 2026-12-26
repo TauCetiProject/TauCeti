@@ -47,12 +47,15 @@ pairs with pattern `γ` and `0` elsewhere. It is equivariant, and it vanishes wh
 (`TauCeti.patternMap_eq_zero_iff`). The pattern maps of the partitions with at most `n` blocks
 form the basis `TauCeti.patternBasis` of the equivariant maps (`TauCeti.coe_patternBasis`), and
 the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_repr_apply`).
+In particular all the pattern maps together span the equivariant maps
+(`TauCeti.span_range_patternMap`).
 
 Counting the basis gives the dimension. Over any commutative semiring with the strong rank
 condition (every field, every nontrivial commutative ring), the equivariant maps are free of rank
 `∑_{j ≤ n} S(k + l, j)`, a truncated row sum of Stirling numbers of the second kind
 (`TauCeti.finrank_equivariantMaps`). This is the Bell number `B(k + l)` exactly when `k + l ≤ n`
-(`TauCeti.finrank_equivariantMaps_eq_bell_iff`).
+(`TauCeti.finrank_equivariantMaps_eq_bell_iff`). For `n < k + l` the partitions with more than `n`
+blocks give zero pattern maps, and the rank is smaller (`TauCeti.finrank_equivariantMaps_lt_bell`).
 
 ## References
 
@@ -360,6 +363,21 @@ theorem patternBasis_repr_apply (T : equivariantMaps K n k l) (a : Fin k → Fin
   rw [patternBasis, Module.Basis.ofEquivFun_repr_apply]
   exact toMatrix'_patternRep_pairPattern T a b
 
+/-- The pattern maps span the equivariant tensor layers. The pattern maps of partitions with more
+than `n` blocks are zero (`TauCeti.patternMap_eq_zero_of_lt`), so the others, which form the
+pattern basis, already span. -/
+theorem span_range_patternMap :
+    Submodule.span K (Set.range (patternMap K n k l)) = equivariantMaps K n k l := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun T hT ↦ ?_
+  · rintro _ ⟨γ, rfl⟩
+    exact Setoid.patternMap_mem_equivariantMaps γ
+  · have h := (Submodule.apply_mem_span_image_iff_mem_span
+      (equivariantMaps K n k l).injective_subtype).mpr ((patternBasis K n k l).mem_span ⟨T, hT⟩)
+    rw [← Set.range_comp] at h
+    refine Submodule.span_mono ?_ h
+    rintro _ ⟨γ, rfl⟩
+    exact ⟨γ, (coe_patternBasis K n k l γ).symm⟩
+
 end PatternBasis
 
 section Dimension
@@ -384,6 +402,14 @@ theorem finrank_equivariantMaps [StrongRankCondition K] :
       ∑ j ∈ Finset.range (n + 1), Nat.stirlingSecond (k + l) j := by
   rw [Module.finrank_eq_nat_card_basis (patternBasis K n k l),
     Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond, Nat.card_fin]
+
+/-- For `n < k + l` the rank of the permutation-equivariant layers from order-`k` to order-`l`
+tensors over `Fin n` is less than the Bell number `B(k + l)`: the partitions of `Fin (k + l)` into
+more than `n` blocks are not equality patterns of tuples with values in `Fin n`. -/
+theorem finrank_equivariantMaps_lt_bell [StrongRankCondition K] (h : n < k + l) :
+    Module.finrank K (equivariantMaps K n k l) < Nat.bell (k + l) := by
+  rw [finrank_equivariantMaps]
+  exact Nat.sum_range_stirlingSecond_lt_bell h
 
 /-- The dimension of the equivariant tensor layers is the Bell number `B(k + l)`, the value
 claimed by Maron, Ben-Hamu, Shamir and Lipman for every `n`, exactly when `k + l ≤ n`. -/

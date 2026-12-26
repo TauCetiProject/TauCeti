@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 
 /-!
 # Cartan data and based root data

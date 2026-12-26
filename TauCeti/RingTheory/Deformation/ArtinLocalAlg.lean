@@ -491,6 +491,16 @@ theorem pullbackSnd_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
     (pullbackSnd f g hg).hom.left.hom x = x.val.2 :=
   (rfl)
 
+/-- The first projection of `A' ×_A A''` is the first projection of the algebra pullback. -/
+theorem pullbackFst_hom_left_hom :
+    (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
+  (rfl)
+
+/-- The second projection of `A' ×_A A''` is the second projection of the algebra pullback. -/
+theorem pullbackSnd_hom_left_hom :
+    (pullbackSnd f g hg).hom.left.hom = f.hom.left.hom.pullbackSnd g.hom.left.hom :=
+  (rfl)
+
 /-- An element of the fibre product is determined by its two projections. -/
 theorem pullback_ext {x y : (pullback f g hg).obj.left}
     (h₁ : (pullbackFst f g hg).hom.left.hom x = (pullbackFst f g hg).hom.left.hom y)

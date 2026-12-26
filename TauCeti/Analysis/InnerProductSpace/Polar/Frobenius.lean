@@ -54,13 +54,8 @@ theorem _root_.LinearMap.nuclear_polarFactor (A : E →ₗ[𝕜] F) :
 
 /-- The Frobenius normalization `‖A‖_F⁻¹ A` has the same polar factor as `A`. -/
 theorem _root_.LinearMap.polarFactor_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
-    ((((frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor := by
-  rcases eq_or_ne A 0 with rfl | hA
-  · simp
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (A.singularValues_eq_zero_iff.not.2 hA)
-  have hpos : 0 < frobenius 𝕜 E F A :=
-    ((A.singularValues_nonneg i).lt_of_ne' hi).trans_le (A.singularValues_le_frobenius i)
-  exact A.polarFactor_ofReal_smul (inv_pos.2 hpos)
+    ((((frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor :=
+  polarFactor_ofReal_inv_smul A.singularValues_le_frobenius
 
 /-- The squared Frobenius seminorm of the polar factor plus an orthogonal kernel block is the
 rank of the original map plus the squared Frobenius seminorm of that block. -/

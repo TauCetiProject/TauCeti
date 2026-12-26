@@ -27,6 +27,9 @@ the original half as the subalgebra generated over the original coefficients by 
 generators. When the extended coefficient ring is free over the original ring, taking the
 radical commutes with extension, giving a scalar-extension isomorphism. This identification
 preserves the descended form, augmentation, skew derivatives and diagonal scalings.
+For the same extensions, and without symmetry, elements satisfying the relations in the radical over
+the original ring satisfy those over the extended ring
+(`lift_one_tmul_eq_zero_of_mem_halfRadical`).
 Without freeness, scalars that are independent over the original ring are independent over the
 image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
 
@@ -163,6 +166,26 @@ theorem comap_halfRadical_baseChangeEquiv :
     (halfRadical χₛ).comap (FreeAlgebra.baseChangeEquiv R S).toLinearMap =
       (halfRadical χ).baseChange S :=
   Submodule.ext (freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ)
+
+variable [Module.Free R S] in
+/-- Let `S` be free as an `R`-module. If the elements `g i` of an `R`-algebra satisfy the relations
+in the radical of the form for `χ`, then the elements `1 ⊗ g i` of its extension to `S` satisfy the
+relations in the radical of the form for the extended parameters. -/
+theorem lift_one_tmul_eq_zero_of_mem_halfRadical {A : Type*} [Semiring A] [Algebra R A] {g : I → A}
+    (hg : ∀ x ∈ halfRadical χ, FreeAlgebra.lift R g x = 0) {x : FreeAlgebra S I}
+    (hx : x ∈ halfRadical χₛ) : FreeAlgebra.lift S (fun i => (1 : S) ⊗ₜ[R] g i) x = 0 := by
+  obtain ⟨w, rfl⟩ := (FreeAlgebra.baseChangeEquiv R S (X := I)).surjective x
+  let φ := (FreeAlgebra.lift S fun i => (1 : S) ⊗ₜ[R] g i).comp
+    (FreeAlgebra.baseChangeEquiv R S).toAlgHom
+  have hφ : (φ.restrictScalars R).comp Algebra.TensorProduct.includeRight =
+      Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift R g) := by
+    ext i
+    simp [φ]
+  have hle : (halfRadical χ).baseChange S ≤ LinearMap.ker φ.toLinearMap := by
+    refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy => ?_
+    have h : φ (1 ⊗ₜ y) = 1 ⊗ₜ FreeAlgebra.lift R g y := DFunLike.congr_fun hφ y
+    simpa [hg y hy] using h
+  exact hle ((freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ w).mp hx)
 
 end Free
 
@@ -437,5 +460,41 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
       (fun z => (halfAugmentation_halfMap S χ hχ z).symm) x
 
 end Half
+
+section RingHom
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [DecidableEq I]
+variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+
+/-- Extension of coefficients of half algebras along a ring homomorphism `τ`, as a ring
+homomorphism: `halfMap` for the algebra structure given by `τ`. -/
+def halfMapRingHom (τ : R →+* S) :
+    Half χ hχ →+* Half (fun i j ↦ τ (χ i j)) (fun i j ↦ congrArg τ (hχ i j)) :=
+  letI := τ.toAlgebra
+  (halfMap S χ hχ).toRingHom
+
+/-- Extension of coefficients along a ring homomorphism fixes the simple generators. -/
+@[simp]
+theorem halfMapRingHom_generator (τ : R →+* S) (i : I) :
+    halfMapRingHom χ hχ τ (halfGenerator χ hχ i) = halfGenerator _ _ i :=
+  let := τ.toAlgebra
+  halfMap_generator S χ hχ i
+
+/-- Extension of coefficients along `τ` acts by `τ` on scalars. -/
+@[simp]
+theorem halfMapRingHom_algebraMap (τ : R →+* S) (r : R) :
+    halfMapRingHom χ hχ τ (algebraMap R _ r) = algebraMap S _ (τ r) := by
+  let := τ.toAlgebra
+  exact ((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)
+
+/-- For an `R`-algebra `S`, extension of coefficients along `algebraMap R S` is `halfMap`. -/
+theorem halfMapRingHom_algebraMap_eq_halfMap [Algebra R S] :
+    halfMapRingHom χ hχ (algebraMap R S) = (halfMap S χ hχ).toRingHom :=
+  half_ringHom_ext χ hχ
+    (fun r ↦ (halfMapRingHom_algebraMap χ hχ _ r).trans
+      (((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)).symm)
+    fun i ↦ (halfMapRingHom_generator χ hχ _ i).trans (halfMap_generator S χ hχ i).symm
+
+end RingHom
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Extension
 public import TauCeti.FieldTheory.KrullTopology
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 
 /-!
 # The symmetrisation of a Galois character of a CM field

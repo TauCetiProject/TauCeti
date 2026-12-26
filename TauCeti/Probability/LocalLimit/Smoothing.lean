@@ -80,10 +80,9 @@ theorem exists_integrable_norm_charFun_pow_iff [IsProbabilityMeasure P] (X : ℕ
     rw [abs_of_nonneg (Measure.charFunDensity_nonneg x)]
     exact Measure.charFunDensity_le μ x
   · rintro ⟨n, f, hf, ⟨C, hC⟩, hμ⟩
-    have h2 := memLp_charFun_withDensity_two_of_ae_le hf.ennreal_ofReal.aemeasurable
-      (C := C.toNNReal) (ae_of_all _ fun x ↦ ENNReal.ofReal_le_ofReal
-        ((le_abs_self (f x)).trans (hC x)))
-    rw [← hμ, memLp_two_iff_integrable_sq_norm (hm _), hφ] at h2
+    have h2 := integrable_norm_charFun_withDensity_ofReal_sq hf.aemeasurable (C := C)
+      (ae_of_all _ fun x ↦ (le_abs_self (f x)).trans (hC x))
+    rw [← hμ, hφ] at h2
     refine ⟨n * 2, h2.congr (ae_of_all _ fun t ↦ ?_)⟩
     simp [norm_pow, pow_mul]
 

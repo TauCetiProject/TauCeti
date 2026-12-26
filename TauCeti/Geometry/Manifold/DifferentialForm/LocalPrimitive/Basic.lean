@@ -14,6 +14,7 @@ public import Mathlib.Topology.WithTopology
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import Mathlib.Topology.Germ
 
 /-!
 # Local primitives of closed `1`-forms and their covering space
@@ -50,6 +51,12 @@ exactness of closed `1`-forms on simply connected manifolds and the period homom
   back along a local diffeomorphism descends along its local inverse.
 * `TauCeti.isPrimitiveOn_of_forall_eventuallyEq_add_const`: a function locally equal to translates
   of primitives of `φ` is a primitive of `φ`.
+* `TauCeti.IsPrimitiveNear φ g x`: `g` is a primitive of `φ` on an open set containing `x`
+  (`TauCeti.isPrimitiveNear_iff_exists`).
+* `TauCeti.IsPrimitiveOn.isPrimitiveNear_iff`: near a point of the domain of a primitive `h` of
+  `φ`, the primitives of `φ` are the translates of `h`.
+* `TauCeti.IsPrimitiveOn.sub_eq_sub_of_isPreconnected`: a function which is a primitive of `φ` near
+  every point of a preconnected set differs there from `h` by a constant.
 * `TauCeti.mextDeriv_eq_zero_of_forall_exists_isPrimitiveOn`: a `1`-form with `C²` local primitives
   is closed.
 * `TauCeti.PrimitiveSpace φ`: the space of points and values with the topology of local primitives.
@@ -66,6 +73,9 @@ exactness of closed `1`-forms on simply connected manifolds and the period homom
 * `TauCeti.PrimitiveSpace.value_sub_value_eq_of_isPreconnected`: over a preconnected set of
   parameters mapped into the domain of a primitive, the value of such a map changes as the
   primitive does.
+* `TauCeti.PrimitiveSpace.continuous_graph_of_isPrimitiveOn_mpullback`: a local diffeomorphism
+  `p : X → M` on which the pulled-back form has a global primitive `h` maps continuously to the
+  space of local primitives by `x ↦ (p x, h x)`.
 
 ## References
 
@@ -311,6 +321,53 @@ theorem isPrimitiveOn_of_forall_eventuallyEq_add_const {f : M → F} (hV : IsOpe
       mdifferentiableAt_const).congr_of_eventuallyEq hc).mdifferentiableWithinAt
   · rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const hc, hg.mextDeriv_eq x hxU]
 
+/-- `g` is a primitive of the `1`-form `φ` near `x`: on some open set containing `x`. -/
+def IsPrimitiveNear (φ : RoughForm I M F 1) (g : M → F) (x : M) : Prop :=
+  ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U
+
+/-- `g` is a primitive of `φ` near `x` exactly when it is one on some open set containing `x`. -/
+theorem isPrimitiveNear_iff_exists {x : M} :
+    IsPrimitiveNear φ g x ↔ ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U :=
+  Iff.rfl
+
+/-- A primitive of `φ` on `U` is a primitive of `φ` near every point of `U`. -/
+theorem IsPrimitiveOn.isPrimitiveNear (hg : IsPrimitiveOn φ g U) {x : M} (hx : x ∈ U) :
+    IsPrimitiveNear φ g x :=
+  ⟨U, hx, hg⟩
+
+/-- The differential at `x` of a primitive of `φ` near `x` is the value of `φ` at `x`. -/
+theorem IsPrimitiveNear.mextDeriv_eq {x : M} (hg : IsPrimitiveNear φ g x) :
+    mextDeriv (RoughForm.ofFunction I g) x = φ x :=
+  let ⟨_, hx, hU⟩ := hg
+  hU.mextDeriv_eq x hx
+
+variable (φ g) in
+/-- The points near which `g` is a primitive of `φ` form an open set. -/
+theorem isOpen_setOf_isPrimitiveNear : IsOpen {x | IsPrimitiveNear φ g x} :=
+  isOpen_iff_forall_mem_open.2 fun _ ⟨U, hx, hU⟩ ↦ ⟨U, fun _ ↦ hU.isPrimitiveNear, hU.isOpen, hx⟩
+
+/-- Near a point where `φ` has a primitive `h`, a function is a primitive of `φ` exactly when it
+differs from `h` by a constant. -/
+theorem IsPrimitiveOn.isPrimitiveNear_iff [IsManifold I 1 M] (hh : IsPrimitiveOn φ h U) {x : M}
+    (hx : x ∈ U) : IsPrimitiveNear φ g x ↔ ∃ c, ∀ᶠ y in 𝓝 x, g y = h y + c := by
+  constructor
+  · rintro ⟨V, hxV, hV⟩
+    exact ⟨_, hV.eventuallyEq_add_const hh hxV hx⟩
+  · rintro ⟨c, hc⟩
+    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.1 (hc.and (hh.isOpen.mem_nhds hx))
+    exact ⟨V, hxV, isPrimitiveOn_of_forall_eventuallyEq_add_const hVo fun y hy ↦
+      ⟨h, U, (hV y hy).2, hh, c, eventually_of_mem (hVo.mem_nhds hy) fun z hz ↦ (hV z hz).1⟩⟩
+
+/-- On a preconnected set `C` inside the domain of a primitive `h` of `φ`, a function `g` which is a
+primitive of `φ` near every point of `C` differs from `h` by a constant. -/
+theorem IsPrimitiveOn.sub_eq_sub_of_isPreconnected [IsManifold I 1 M] (hh : IsPrimitiveOn φ h U)
+    {C : Set M} (hC : IsPreconnected C) (hCU : C ⊆ U) (hg : ∀ y ∈ C, IsPrimitiveNear φ g y)
+    {y y' : M} (hy : y ∈ C) (hy' : y' ∈ C) :
+    g y - h y = g y' - h y' := by
+  refine eq_of_germ_isConstant_on (f := fun y ↦ g y - h y) (fun u hu ↦ ?_) hC hy hy'
+  obtain ⟨c, hc⟩ := (hh.isPrimitiveNear_iff (hCU hu)).1 (hg u hu)
+  exact ⟨c, hc.mono fun y hy ↦ by simp [hy]⟩
+
 /-- A `1`-form with a `C^(n + 1)` primitive is `C^n` at every point of its domain. -/
 theorem IsPrimitiveOn.contMDiffAt [IsManifold I 2 M] {n : ℕ∞ω}
     (hprim : IsPrimitiveOn φ g U) (hg : ContMDiffOn I 𝓘(ℝ, F) (n + 1) g U)
@@ -415,6 +472,23 @@ theorem continuousAt_of_eventually_value_eq [IsManifold I 1 M] {X : Type*} [Topo
   refine hc.congr ?_
   filter_upwards [hval] with s hs
   exact ext rfl hs.symm
+
+/-- **A global primitive upstairs maps into the space of local primitives.** If `p : X → M` is a
+`C^n` local diffeomorphism (`n ≠ 0`) and `h` is a primitive of the pullback `p^* φ` on all of `X`,
+then `x ↦ (p x, h x)` is a continuous map into `PrimitiveSpace φ`: near each point it runs along
+the graph of the primitive of `φ` obtained from `h` through a local inverse of `p`. -/
+theorem continuous_graph_of_isPrimitiveOn_mpullback [IsManifold I 1 M] {E' H' X : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace X] [ChartedSpace H' X] {n : WithTop ℕ∞} {p : X → M} {h : X → F}
+    (hp : IsLocalDiffeomorph I' I n p) (hn : n ≠ 0)
+    (hh : IsPrimitiveOn (mpullback I' I p φ) h univ) :
+    Continuous fun x ↦ graph φ (fun _ ↦ h x) (p x) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  have hx := hp x
+  refine continuousAt_of_eventually_value_eq (by simpa using hx.contMDiffAt.continuousAt)
+    (hx.isPrimitiveOn_comp_localInverse hn hh) (by simp [hx.localInverse_mem_source]) ?_
+  filter_upwards [hx.localInverse.open_target.mem_nhds hx.localInverse_mem_target] with y hy
+  simp [hx.localInverse_left_inv hy]
 
 variable (φ) in
 /-- Translation of the value by `c`, as a map of `PrimitiveSpace φ` over `M`. -/

@@ -62,7 +62,11 @@ factor `D_2(N) = |det|`: a pair with `e = d p ^ a`, for a prime `p` and `a > 0`,
   is surjective, hence bijective, if `N` is a unit.
 * `TauCeti.simultaneousRemainderMatrix`, `TauCeti.simultaneousRemainderMatrix_apply`: the
   remainder matrix of `E_N`, over any ring, and its entries.
-* `Nat.sum_map_totient_sort_divisors`: the rows of the remainder matrix number `N`.
+* `Nat.sum_map_totient_sort_divisors`,
+  `TauCeti.length_listRemainderLabels_totient_sort_divisors`: the rows of the remainder matrix
+  number `N`.
+* `TauCeti.exists_getElem?_listRemainderLabels_totient_sort_divisors`: every row has a label
+  `(m, j)`, with `m` a positive divisor of `N` and `j < φ(m)`.
 * `TauCeti.det_simultaneousRemainderMatrix`: its determinant is `∏_{d < e} Res(Φ_e, Φ_d)`.
 * `TauCeti.natAbs_det_simultaneousRemainderMatrix`: over `ℤ`,
   `D_2(N) = ∏_{d < e} cycloAdjIndex e d ^ φ(gcd(e, d))`, and
@@ -172,6 +176,25 @@ theorem simultaneousRemainder_bijective (hN : IsUnit (N : R)) :
   ⟨simultaneousRemainder_injective hN.isRegular.left, simultaneousRemainder_surjective hN⟩
 
 /-! ### The remainder matrix of `E_N` -/
+
+/-- The remainder matrix of `E_N` has `N` row labels. -/
+theorem length_listRemainderLabels_totient_sort_divisors (N : ℕ) :
+    (listRemainderLabels Nat.totient N.divisors.sort).length = N := by
+  rw [length_listRemainderLabels, Nat.sum_map_totient_sort_divisors]
+
+/-- Every row of the remainder matrix of `E_N` has a label `(m, j)`, where `m` is a positive
+divisor of `N` and `j < φ(m)`. The first conjunct is the hypothesis of
+`TauCeti.simultaneousRemainderMatrix_apply`. -/
+theorem exists_getElem?_listRemainderLabels_totient_sort_divisors {N : ℕ} (r : Fin N) :
+    ∃ m j : ℕ, (listRemainderLabels Nat.totient N.divisors.sort)[(r : ℕ)]? = some (m, j) ∧
+      m ∣ N ∧ 0 < m ∧ j < m.totient := by
+  have hr : (r : ℕ) < (listRemainderLabels Nat.totient N.divisors.sort).length := by
+    rw [length_listRemainderLabels_totient_sort_divisors]
+    exact r.isLt
+  obtain ⟨hm, hj⟩ := mem_listRemainderLabels.1 (List.getElem_mem hr)
+  rw [Finset.mem_sort] at hm
+  exact ⟨_, _, List.getElem?_eq_getElem hr, Nat.dvd_of_mem_divisors hm,
+    Nat.pos_of_mem_divisors hm, hj⟩
 
 section Ring
 

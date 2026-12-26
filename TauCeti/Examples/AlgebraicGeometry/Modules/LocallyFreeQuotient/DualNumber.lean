@@ -42,7 +42,7 @@ abbrev dualNumberRing : CommRingCat.{u} := .of (DualNumber k)
 
 variable (k) in
 /-- The closed point of `Spec k[ε]/(ε²)`, its only point. -/
-abbrev closedPt : Spec (dualNumberRing k) := IsLocalRing.closedPoint (dualNumberRing k)
+abbrev closedPt : Spec (dualNumberRing k) := specClosedPoint (dualNumberRing k)
 
 /-- **Check.** For a field `k` with `2 ≠ 0`, `Ω_{X/k}` for `X = Spec k[ε]/(ε²)` admits no locally
 free quotient of any rank `d ≠ 0`; the Check is the case `d = 1`. -/

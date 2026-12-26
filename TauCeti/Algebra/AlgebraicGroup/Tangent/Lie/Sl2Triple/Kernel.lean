@@ -105,7 +105,7 @@ theorem kernelHopfIdeal_sl2CoordinateMap_eq_augmentation_or_eq_centerDefiningIde
   have hZK : Z ≤ K := t.centerDefiningIdeal_le_kernelHopfIdeal_sl2CoordinateMap
   have hKε : K ≤ ε := HopfIdeal.le_augmentation k A K
   let _ : Module.Finite k (CommHopfAlgCat.quotient A Z) :=
-    SpecialLinear.moduleFinite_centerCoordinate 2 zero_lt_two
+    SpecialLinear.moduleFinite_centerCoordinate 2
   let _ : Module.Finite k (CommHopfAlgCat.quotient A K) :=
     t.moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap
   let _ := HopfIdeal.moduleFinite_quotient_augmentation (R := k) A

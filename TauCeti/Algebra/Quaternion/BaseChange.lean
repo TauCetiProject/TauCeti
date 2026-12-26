@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import TauCeti.Algebra.Quaternion.Map
+public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.BrauerGroup.BaseChange
 public import TauCeti.Algebra.BrauerGroup.ULift
@@ -28,6 +29,11 @@ image `TauCeti.QuaternionAlgebra.map`. The inverse formula `baseChange_symm_mk` 
 quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
 `ℍ[S,algebraMap R S a,algebraMap R S b]`.
+
+When `2` is invertible in `R`, the norm form can be extended to `S` too. The equivalence
+`baseChange` is then an isometry onto the norm form of the extended algebra
+(`TauCeti.QuaternionAlgebra.baseChangeNormForm`). For the two-parameter notation this is
+`TauCeti.QuaternionAlgebra.equivalent_baseChange_normForm`.
 
 Over fields in which `2` is invertible, the Brauer class of a quaternion algebra is therefore
 carried by scalar extension to the class with the same parameters
@@ -105,6 +111,37 @@ theorem baseChange_symm_mk (w x y z : S) :
   simp only [AlgEquiv.apply_symm_apply, map_add, baseChange_tmul, map_one, map_mk,
     map_zero]
   ext <;> simp
+
+/-- **The norm form commutes with scalar extension.** The equivalence `baseChange` is an isometry
+from the scalar extension of the norm form of `ℍ[R,a,b,c]` to the norm form of the quaternion
+algebra over `S` with the extended parameters. -/
+noncomputable def baseChangeNormForm [Invertible (2 : R)] :
+    ((_root_.QuaternionAlgebra.normForm a b c).baseChange S).IsometryEquiv
+      (_root_.QuaternionAlgebra.normForm (algebraMap R S a) (algebraMap R S b)
+        (algebraMap R S c)) where
+  __ := (baseChange R S a b c).toLinearEquiv
+  map_app' x := by
+    have h : (_root_.QuaternionAlgebra.normForm (algebraMap R S a) (algebraMap R S b)
+        (algebraMap R S c)).comp (baseChange R S a b c).toLinearEquiv.toLinearMap =
+          (_root_.QuaternionAlgebra.normForm a b c).baseChange S := by
+      apply _root_.baseChange_ext
+      intro q
+      simp [Algebra.smul_def]
+    exact DFunLike.congr_fun h x
+
+/-- The isometry of the norm forms is the base-change equivalence of the algebras. -/
+@[simp]
+theorem baseChangeNormForm_apply [Invertible (2 : R)] (x : S ⊗[R] ℍ[R,a,b,c]) :
+    baseChangeNormForm R S a b c x = baseChange R S a b c x := (rfl)
+
+/-- The scalar extension of the norm form of `ℍ[R,a,b]` is isometric to the norm form of
+`ℍ[S,algebraMap R S a,algebraMap R S b]`. -/
+theorem equivalent_baseChange_normForm [Invertible (2 : R)] :
+    ((_root_.QuaternionAlgebra.normForm a 0 b).baseChange S).Equivalent
+      (_root_.QuaternionAlgebra.normForm (algebraMap R S a) 0 (algebraMap R S b)) := by
+  have h : ((_root_.QuaternionAlgebra.normForm a 0 b).baseChange S).Equivalent _ :=
+    ⟨baseChangeNormForm R S a 0 b⟩
+  rwa [map_zero (algebraMap R S)] at h
 
 /-- Scalar extension of the two-parameter quaternion algebra, with zero middle parameter. -/
 noncomputable def baseChangeTwoParams :

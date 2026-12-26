@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.DisjointSections
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 
 /-!
 # Local effacement on the small étale site
@@ -46,7 +47,7 @@ theorem exists_affine_surjective_etale_restriction_eq_zero
   classical
   let R := injectiveResolution F
   let T := Presheaf.equalizerSieve x 0
-  have hT : T ∈ smallEtaleTopology S U := R.cohomologyPresheaf_equalizerSieve_zero_mem n x
+  have hT : T ∈ smallEtaleTopology S U := F.cohomologyPresheaf_equalizerSieve_zero_mem n x
   choose V f y hV hf hy using (mem_smallEtaleTopology_iff_isAffine T).mp hT
   have hs : Set.univ ⊆ ⋃ z, Set.range (f z).left := fun z _ ↦
     Set.mem_iUnion.mpr ⟨z, y z, hy z⟩

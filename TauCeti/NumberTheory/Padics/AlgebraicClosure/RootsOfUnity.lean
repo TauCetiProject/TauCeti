@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import TauCeti.FieldTheory.Minpoly.MultisetProd
+import TauCeti.Algebra.Group.End
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.SepClosedSubfield
@@ -73,6 +74,8 @@ Specializing the general local-field unramified-extension results in
   lies within distance `< 1` of a `((p ^ f) ^ m - 1)`-th root of unity `ζ` with `‖ζ‖ = 1`.
 * `TauCeti.PadicAlgCl.eq_of_pow_eq_one_of_norm_sub_lt_one`: two `n`-th roots of unity in
   `PadicAlgCl p` with `p ∤ n` within norm `< 1` agree.
+* `AlgEquiv.pow_apply_eq_self_of_pow_prime_pow_sub_one_eq_one`: for every
+  `σ ∈ Gal(PadicAlgCl p / ℚ_[p])`, `σ ^ f` fixes the `(p ^ f - 1)`-th roots of unity.
 
 ## Provenance
 
@@ -242,3 +245,25 @@ theorem eq_of_pow_eq_one_of_norm_sub_lt_one {n : ℕ} (hndvd : ¬ p ∣ n) {a b 
 end Teichmuller
 
 end TauCeti.PadicAlgCl
+
+namespace AlgEquiv
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- For every `σ ∈ Gal(PadicAlgCl p / ℚ_[p])`, `σ ^ f` fixes the `(p ^ f - 1)`-th roots of
+unity. -/
+theorem pow_apply_eq_self_of_pow_prime_pow_sub_one_eq_one {f : ℕ}
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ f - 1) = 1) :
+    (σ ^ f) ζ = ζ := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · rw [pow_zero, AlgEquiv.one_apply]
+  -- `σ` raises the roots to a power `p ^ i`, and `ζ ^ p ^ f = ζ`.
+  obtain ⟨i, -, hi⟩ :=
+    TauCeti.PadicAlgCl.exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one hf σ
+  have hζp : ζ ^ p ^ f = ζ :=
+    TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero f hp.out.ne_zero) hζ
+  have h := TauCeti.iterate_map_pow_eq_pow_pow_mul σ (hi ζ hζ) f 1
+  rw [pow_one, mul_one, pow_right_comm, TauCeti.pow_pow_eq_self hζp] at h
+  rw [AlgEquiv.coe_pow, h]
+
+end AlgEquiv

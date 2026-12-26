@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.Square
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Dirichlet.GaussSum
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Dirichlet.Group
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.CharacterSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Character.Subfield
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.GaussSum
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed

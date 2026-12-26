@@ -34,7 +34,9 @@ simple `k[G]`-modules, these are the decomposition numbers `d_{χφ}` of a finit
   Brauer character of `S i` (`TauCeti.character_eq_sum_decompositionMatrix_mul`).
 
 For a finite `p`-group in residue characteristic `p` the decomposition numbers are the ranks of
-the lattices (`TauCeti.decompositionMatrix_eq_finrank_of_isPGroup`).
+the lattices (`TauCeti.decompositionMatrix_eq_finrank_of_isPGroup`). A lattice whose reduction is a
+simple module `S i` has decomposition number `1` there
+(`TauCeti.decompositionMatrix_eq_one_of_linearEquiv`).
 
 For an arbitrary family of lattices the rows are the decomposition vectors of possibly reducible
 characters, and for an arbitrary family of simple modules the columns are some of the columns of
@@ -88,6 +90,20 @@ theorem decompositionMatrix_apply (c : κ) (i : ι) :
 theorem decompositionMatrix_nonneg (c : κ) (i : ι) : 0 ≤ decompositionMatrix ρ S c i := by
   rw [decompositionMatrix_apply]
   exact Int.natCast_nonneg _
+
+variable {ρ S} in
+/-- If the reduction of `ρ c` is isomorphic to the simple module `S i`, the decomposition number at
+`(c, i)` is `1`. -/
+theorem decompositionMatrix_eq_one_of_linearEquiv {c : κ} {i : ι}
+    [IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)]
+    (e : (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule
+      ≃ₗ[(IsLocalRing.ResidueField O)[G]] S i) :
+    decompositionMatrix ρ S c i = 1 := by
+  have : IsSimpleModule (IsLocalRing.ResidueField O)[G]
+      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule :=
+    IsSimpleModule.congr e
+  rw [decompositionMatrix_apply,
+    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e, Nat.cast_one]
 
 end Definition
 

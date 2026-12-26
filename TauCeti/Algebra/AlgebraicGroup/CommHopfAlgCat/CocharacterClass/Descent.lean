@@ -120,8 +120,7 @@ theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebr
     (by simpa using HopfIdeal.conjugate_mono y⁻¹ hy)
   -- The torus `T` is split over `k`, so its cocharacters over `K` are defined over `k`.
   have hTspan := (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-    ((torusCommHopfAlgProperty.split k _
-      ((HopfIdeal.isMaximalTorus_iff _ _ _).mp hT).1).groupLikeSpanned k _)
+    ((torusCommHopfAlgProperty.split k _ hT.torus).groupLikeSpanned k _)
   rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hTspan
   obtain ⟨ρ₀, hρ₀⟩ := BialgHom.exists_baseChangeCocharacter_eq hTspan ρ.hom
   refine ⟨(ρ₀.comp (CommHopfAlgCat.mkQuotient S.obj T).hom).comp

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
 import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FiniteAtlas
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 
 /-!
@@ -259,6 +260,7 @@ variable {ι : Type*} [Fintype ι]
       (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
         (extChartAt I (c i)).target) ∈ interior (K i : Set (extChartAt I (c i)).target))
 
+omit [LocallyCompactSpace E] in
 include hK in
 /-- **Frame coefficients are jointly `C^k` in charts.** Give the `C^k` sections of `V` the norm of
 a finite chart-frame atlas whose compact pieces have relative interiors covering `M`. For any smooth
@@ -273,6 +275,8 @@ theorem contDiffOn_frameCoordinates_extChartAt_symm_finiteAtlas
     ContDiffOn 𝕜 k
       (fun p : Cₛ^k⟮I; F, V⟯ × E ↦ e'.frameCoordinates hU' p.1 ((extChartAt I x).symm p.2))
       (univ ×ˢ (extChartAt I x).target) := by
+  have : Nonempty M := ⟨x⟩
+  have : LocallyCompactSpace E := I.locallyCompactSpace_of_extChartAt_interior_cover hK
   let := finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK
   let := finiteAtlasNormedSpace (𝕜 := 𝕜) k e U hU hK
   -- The norm topology is the frame topology of the atlas, so the identity is continuous.
@@ -281,17 +285,20 @@ theorem contDiffOn_frameCoordinates_extChartAt_symm_finiteAtlas
     (continuous_id_iff_le.2
       (topologicalSpace_finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK).le) e' hU' x
 
+omit [LocallyCompactSpace E] in
 include hK in
-/-- **Evaluation is `C^k`.** Let `V` be a smooth vector bundle over a boundaryless manifold `M`
-modelled on a locally compact space, and give the `C^k` sections of `V` the norm of a finite
-chart-frame atlas whose compact pieces have relative interiors covering `M`. Then the evaluation
-map `(s, x) ↦ s x`, with values in the total space of `V`, is `C^k` on the product of this normed
-space with `M`. -/
+/-- **Evaluation is `C^k`.** Let `V` be a smooth vector bundle over a boundaryless manifold `M`, and
+give the `C^k` sections of `V` the norm of a finite chart-frame atlas whose compact pieces have
+relative interiors covering `M`. Then the evaluation map `(s, x) ↦ s x`, with values in the total
+space of `V`, is `C^k` on the product of this normed space with `M`. -/
 theorem contMDiff_totalSpace_eval_finiteAtlas :
     letI := finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK
     letI := finiteAtlasNormedSpace (𝕜 := 𝕜) k e U hU hK
     ContMDiff (𝓘(𝕜, Cₛ^k⟮I; F, V⟯).prod I) (I.prod 𝓘(𝕜, F)) k
       (fun p : Cₛ^k⟮I; F, V⟯ × M ↦ TotalSpace.mk' F p.2 (p.1 p.2)) := by
+  cases isEmpty_or_nonempty M
+  · exact fun p ↦ isEmptyElim p.2
+  have : LocallyCompactSpace E := I.locallyCompactSpace_of_extChartAt_interior_cover hK
   let := finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK
   let := finiteAtlasNormedSpace (𝕜 := 𝕜) k e U hU hK
   -- The norm topology is the frame topology of the atlas, so the identity is continuous.

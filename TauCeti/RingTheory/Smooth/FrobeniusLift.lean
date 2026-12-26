@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import Mathlib.RingTheory.Smooth.AdicCompletion
 public import TauCeti.RingTheory.DeltaRing.Basic
 
-import Mathlib.NumberTheory.Multiplicity
+import TauCeti.RingTheory.AdicCompletion.ModPrime
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -72,16 +72,8 @@ theorem pow_succ_dvd_map_sub_map (hσ : IsFrobeniusLift p σ) {S : Type*} [CommR
     {Q Q' : A →+* S} {m : ℕ} (hm : m ≠ 0) (h : ∀ x, (p : S) ^ m ∣ Q x - Q' x) (x : A) :
     (p : S) ^ (m + 1) ∣ Q (σ x) - Q' (σ x) := by
   obtain ⟨y, hy⟩ := (isFrobeniusLift_iff_exists σ).mp hσ x
-  -- `σ x = x ^ p + p y`; the `p`-th powers gain a factor `p` from the geometric sum.
-  have hpow : (p : S) ^ (m + 1) ∣ Q x ^ p - Q' x ^ p := by
-    have := mul_dvd_mul (dvd_geom_sum₂_self ((dvd_pow_self _ hm).trans (h x))) (h x)
-    rwa [geom_sum₂_mul, ← pow_succ'] at this
-  have hlin : (p : S) ^ (m + 1) ∣ p * Q y - p * Q' y := by
-    rw [← mul_sub, pow_succ']
-    exact mul_dvd_mul_left _ (h y)
-  simp only [hy, map_add, map_pow, map_mul, map_natCast]
-  convert dvd_add hpow hlin using 1
-  ring
+  rw [hy]
+  exact RingHom.pow_succ_dvd_map_pow_add_mul_sub hm h x y
 
 /-- **Uniqueness of Frobenius-compatible points.** Let `R` be `p`-adically separated with an
 automorphism `F`, and `σ` a Frobenius lift on `A`. Two ring homomorphisms `P, P' : A →+* R` with
