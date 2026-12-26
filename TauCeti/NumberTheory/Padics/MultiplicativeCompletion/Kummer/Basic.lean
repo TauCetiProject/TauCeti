@@ -228,14 +228,10 @@ theorem padicKummerMap_padicCompletionUnitsOf_val_eq_zero_iff (hp : IsUnit (p : 
     (m : ℕ) :
     (padicKummerMap p K hp (Additive.ofMul (padicCompletionUnitsOf p K a))).val m = 0 ↔
       ∃ y : K, y ^ p ^ m = a := by
-  rw [padicKummerMap_padicCompletionUnitsOf, AddEquivClass.map_eq_zero_iff, toAdd_eq_zero,
-    kummerMap_eq_one_iff]
-  refine ⟨fun ⟨b, hb⟩ ↦ ⟨b, by rw [← Units.val_pow_eq_pow_val, hb]⟩, fun ⟨y, hy⟩ ↦ ?_⟩
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    rw [zero_pow (pow_ne_zero m (by rintro rfl; simp at hp))] at hy
-    exact a.ne_zero hy.symm
-  exact ⟨Units.mk0 y hy0, Units.ext (by simpa using hy)⟩
+  have h := padicKummerMap_apply_eq_iff hp (Additive.ofMul (padicCompletionUnitsOf p K a)) 0 m
+  rwa [map_zero, ZeroMemClass.coe_zero, Pi.zero_apply, toMul_zero, OneMemClass.coe_one,
+    Pi.one_apply, toMul_ofMul, padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply,
+    powMonoidHom_range_mk_eq_one_iff_exists_pow] at h
 
 /-- **The limit Kummer map is injective.** -/
 theorem padicKummerMap_injective (hp : IsUnit (p : K)) :
