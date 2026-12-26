@@ -22,7 +22,8 @@ This file characterizes the monads that are isomorphic to a monad over the codom
   has invertible codomain components;
 * `CategoryTheory.Monad.exists_iso_isOverCodomain_iff_nonempty_identityAlgebras`: they are the
   monads for which the identities of `C` are algebras, functorially in the object of `C`, in such a
-  way that every algebra `g : A ⟶ B` has the algebra map `(g, 𝟙 B)` to the identity of `B`.
+  way that every algebra `g : A ⟶ B` has the algebra map `(g, 𝟙 B)` to the identity of `B`. These
+  algebra structures are constructed in `CategoryTheory.Monad.identityAlgebrasOfIsIso`.
 
 The second criterion is the one that is visible on a double category of algebras, whose vertical
 identities provide the algebra structures on identities. It is used to recognize the double
@@ -250,35 +251,47 @@ lemma isIso_η_app_right (f : Arrow C) : IsIso (R.η.app f).right := by
 
 end IdentityAlgebras
 
-/-- A monad whose unit is invertible on codomains has a retraction of the unit at each identity. -/
-@[to_dual exists_comp_ε_mk_id]
-private lemma exists_η_comp_mk_id (A : C) [IsIso (R.η.app (Arrow.mk (𝟙 A))).right] :
-    ∃ a : R.obj (Arrow.mk (𝟙 A)) ⟶ Arrow.mk (𝟙 A),
-      R.η.app (Arrow.mk (𝟙 A)) ≫ a = 𝟙 (Arrow.mk (𝟙 A)) :=
-  ⟨(R.obj (Arrow.mk (𝟙 A))).toMkId ≫
-    Arrow.homMk' (inv (R.η.app (Arrow.mk (𝟙 A))).right) (inv (R.η.app (Arrow.mk (𝟙 A))).right),
-    Arrow.hom_ext_of_mono_hom (by simp)⟩
-
 variable (R)
 
-/-- A monad whose unit is invertible on codomains has identity algebras. -/
-@[to_dual nonempty_identityCoalgebras_of_isIso /-- A comonad whose counit is invertible on domains
-has identity coalgebras. -/]
-lemma nonempty_identityAlgebras_of_isIso [∀ f, IsIso (R.η.app f).right] :
-    Nonempty R.IdentityAlgebras := by
-  choose a ha using fun A : C => exists_η_comp_mk_id (R := R) A
-  exact ⟨{
-    a := a
-    unit := ha
-    assoc := fun A => hom_ext_of_η_comp (by
-      dsimp only [Functor.id_obj]
-      rw [← R.unit_naturality_assoc, ha, R.left_unit_assoc, Category.comp_id])
-    map_comp_a := fun f => hom_ext_of_η_comp (by
-      dsimp only [Functor.id_obj]
-      rw [← R.unit_naturality_assoc, ha, reassoc_of% ha, Category.comp_id])
-    map_toMkId_comp_a := fun X => hom_ext_of_η_comp (by
-      dsimp only [Functor.id_obj]
-      rw [← R.unit_naturality_assoc, ha, X.unit_assoc, Category.comp_id]) }⟩
+/-- The retraction of the unit at the identity of `A`, when the unit is invertible on codomains. -/
+@[to_dual
+/-- The section of the counit at the identity of `A`, when the counit is invertible on domains. -/]
+private noncomputable def retractionMkId (A : C) [IsIso (R.η.app (Arrow.mk (𝟙 A))).right] :
+    R.obj (Arrow.mk (𝟙 A)) ⟶ Arrow.mk (𝟙 A) :=
+  (R.obj (Arrow.mk (𝟙 A))).toMkId ≫
+    Arrow.homMk' (inv (R.η.app (Arrow.mk (𝟙 A))).right) (inv (R.η.app (Arrow.mk (𝟙 A))).right)
+
+@[to_dual sectionMkId_comp_ε]
+private lemma η_comp_retractionMkId (A : C) [IsIso (R.η.app (Arrow.mk (𝟙 A))).right] :
+    R.η.app (Arrow.mk (𝟙 A)) ≫ R.retractionMkId A = 𝟙 (Arrow.mk (𝟙 A)) :=
+  Arrow.hom_ext_of_mono_hom (by simp [retractionMkId])
+
+/-- The identity algebras of a monad whose unit is invertible on codomains, such as a monad over
+the codomain. The structure map on the identity of `A` is the canonical map from `R (𝟙 A)` to the
+identity of its codomain, followed by the inverse of the codomain component of the unit. -/
+@[to_dual identityCoalgebrasOfIsIso /-- The identity coalgebras of a comonad whose counit is
+invertible on domains, such as a comonad over the domain. The structure map on the identity of `A`
+is the inverse of the domain component of the counit, followed by the canonical map to `R (𝟙 A)`
+from the identity of its domain. -/]
+noncomputable def identityAlgebrasOfIsIso [∀ f, IsIso (R.η.app f).right] : R.IdentityAlgebras where
+  a A := R.retractionMkId A
+  unit A := R.η_comp_retractionMkId A
+  assoc A := hom_ext_of_η_comp (by
+    dsimp only [Functor.id_obj]
+    rw [← R.unit_naturality_assoc, η_comp_retractionMkId, R.left_unit_assoc, Category.comp_id])
+  map_comp_a f := hom_ext_of_η_comp (by
+    dsimp only [Functor.id_obj]
+    rw [← R.unit_naturality_assoc, η_comp_retractionMkId,
+      reassoc_of% R.η_comp_retractionMkId, Category.comp_id])
+  map_toMkId_comp_a X := hom_ext_of_η_comp (by
+    dsimp only [Functor.id_obj]
+    rw [← R.unit_naturality_assoc, η_comp_retractionMkId, X.unit_assoc, Category.comp_id])
+
+@[to_dual (attr := simp) identityCoalgebrasOfIsIso_a]
+lemma identityAlgebrasOfIsIso_a [∀ f, IsIso (R.η.app f).right] (A : C) :
+    R.identityAlgebrasOfIsIso.a A = (R.obj (Arrow.mk (𝟙 A))).toMkId ≫
+      Arrow.homMk' (inv (R.η.app (Arrow.mk (𝟙 A))).right)
+        (inv (R.η.app (Arrow.mk (𝟙 A))).right) := (rfl)
 
 @[to_dual]
 instance : Subsingleton R.IdentityAlgebras where
@@ -312,8 +325,9 @@ theorem exists_iso_isOverCodomain_iff_forall_isIso :
   · have := hS.isIso_η_app_right f
     have he : (R.η.app f).right ≫ (e.hom.app f).right = (S.η.app f).right :=
       congr(($(e.hom.app_η f)).right)
-    have : IsIso (e.hom.app f).right :=
-      inferInstanceAs (IsIso ((MonadIso.toNatIso e).app f).hom.right)
+    have : IsIso (e.hom.app f) := by
+      simpa only [MonadIso.toNatIso_hom, monadToFunctor_map] using
+        inferInstanceAs (IsIso ((MonadIso.toNatIso e).hom.app f))
     exact IsIso.of_isIso_fac_right he
   · have hη : (R.η.app f).right ≫ (R.isoHomCompInv f).hom.right = 𝟙 f.right := by simp
     rw [transport_η_app, Functor.isoCopyObj_hom_app]
@@ -333,7 +347,7 @@ Bourke–Garner, Proposition 5.) -/]
 theorem exists_iso_isOverCodomain_iff_nonempty_identityAlgebras :
     (∃ S : Monad (Arrow C), S.IsOverCodomain ∧ Nonempty (R ≅ S)) ↔ Nonempty R.IdentityAlgebras := by
   rw [exists_iso_isOverCodomain_iff_forall_isIso]
-  exact ⟨fun _ => R.nonempty_identityAlgebras_of_isIso, fun ⟨I⟩ => I.isIso_η_app_right⟩
+  exact ⟨fun _ => ⟨R.identityAlgebrasOfIsIso⟩, fun ⟨I⟩ => I.isIso_η_app_right⟩
 
 end Monad
 

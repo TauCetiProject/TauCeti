@@ -30,6 +30,9 @@ lemma Monad.Algebra.η_app_comp_map_comp_a {T : Monad C} (X : T.Algebra) {Y : C}
     dsimp% T.η.app Y ≫ T.map φ ≫ X.a = φ := by
   rw [← T.unit_naturality_assoc, X.unit, Category.comp_id]
 
+-- The duals `a_comp_map_comp_ε_app` and `a_comp_map_comp_ε_app_assoc` are not `simp` lemmas: their
+-- left-hand sides are not in simp-normal form, since `NatTrans.naturality` rewrites
+-- `T.map φ ≫ T.ε.app Y` to `T.ε.app X.A ≫ φ`, after which `Comonad.Coalgebra.counit_assoc` applies.
 attribute [simp] Monad.Algebra.η_app_comp_map_comp_a_assoc
 
 end CategoryTheory

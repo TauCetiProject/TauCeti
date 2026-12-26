@@ -96,8 +96,11 @@ theorem rightFuncIdentityArrowAdjunction_unit_app (a : Arrow I) :
   change _ = a.toMkId ≫ 𝟙 (Arrow.mk (𝟙 a.right))
   rw [Category.comp_id]
   refine Arrow.hom_ext_of_mono_hom (g := Arrow.mk (𝟙 a.right)) ?_
-  rw [Arrow.toMkId_right]
-  rfl
+  rw [Arrow.toMkId_right, ← Adjunction.homEquiv_id, rightFuncIdentityArrowAdjunction,
+    Adjunction.mkOfHomEquiv_homEquiv]
+  -- The hom-set equivalence sends `f` to `Arrow.homMk (a.hom ≫ f) f`, here with `f = 𝟙 a.right`.
+  -- Rewriting with `Equiv.coe_fn_mk` fails, since its codomain is stated with `identityArrow`.
+  exact Arrow.homMk_right (g := Arrow.mk (𝟙 a.right)) (a.hom ≫ 𝟙 a.right) (𝟙 a.right) (by simp)
 
 instance : (identityArrow : I ⥤ Arrow I).Final := by
   have := (rightFuncIdentityArrowAdjunction (I := I)).isRightAdjoint
