@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Operator.RangeClosure
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!
 # Coordinate evaluation and finite families of operators in sequence-valued `Lᵖ`
@@ -27,6 +29,11 @@ For a finite set `s` of indices and continuous linear maps `Tⱼ : E → Lᵖ(μ
 applied to `f`, this is `MeasureTheory.Lp.evalCLM_compLp_lpPi` and
 `MeasureTheory.Lp.evalCLM_compLp_lpPi_of_notMem`. For `p = q = 2` between Hilbert spaces, the
 adjoint of `lpPi 2 s T` is `(gⱼ) ↦ ∑_{j ∈ s} Tⱼ† gⱼ` (`MeasureTheory.Lp.adjoint_lpPi`).
+
+For finite exponents, finite sums of single-coordinate functions are dense
+(`MeasureTheory.Lp.denseRange_lsum_compLpL_single`). In an unconditional expansion,
+coordinate evaluation recovers each summand
+(`HasSum.evalCLM_compLp_single`).
 
 A typical use is a vector-valued square function: with `q = 2` and blocks `Tⱼ`, the norm of
 `lpPi 2 s T f` at `x` is `(∑_{j ∈ s} ‖Tⱼ f x‖²)^{1/2}` for `μ`-almost every `x`.
@@ -128,5 +135,53 @@ theorem adjoint_lpPi (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F j) 2 μ) :
     sum_inner, inner_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_left, L2.inner_evalCLM_compLpL]
+
+end MeasureTheory.Lp
+
+namespace MeasureTheory.Lp
+
+variable {α 𝕜 ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [DecidableEq ι]
+
+/-- For finite exponents, finite sums of single-coordinate functions are dense in
+`Lᵖ(μ; ℓ^q(ι; E))`. Neither the measure nor the index set needs a countability hypothesis. -/
+theorem denseRange_lsum_compLpL_single (hp : p ≠ ∞) (hq : q ≠ ∞) :
+    DenseRange (Finsupp.lsum 𝕜 fun i : ι ↦
+      ((lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ E) q i).compLpL p μ).toLinearMap) := by
+  let S (i : ι) := ((lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ E) q i).compLpL p μ).toLinearMap
+  let R := Finsupp.lsum 𝕜 S
+  intro f
+  rw [← R.mem_rangeClosure_iff]
+  induction f using Lp.induction hp with
+  | indicatorConst c hs hμs =>
+    rw [Lp.simpleFunc.coe_indicatorConst]
+    have h := (lp.hasSum_single hq c).mapL (TauCeti.indicatorConstLpL 𝕜 p hs hμs.ne)
+    rw [TauCeti.indicatorConstLpL_apply] at h
+    refine R.isClosed_rangeClosure.mem_of_tendsto h (.of_forall fun s ↦ ?_)
+    refine R.rangeClosure.sum_mem fun i _ ↦ ?_
+    simpa only [R, S, Finsupp.lsum_single, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp,
+      lp.singleContinuousLinearMap_apply, TauCeti.indicatorConstLpL_apply] using
+      R.apply_mem_rangeClosure (Finsupp.single i (indicatorConstLp p hs hμs.ne (c i)))
+  | add _ _ _ hf hg => exact R.rangeClosure.add_mem hf hg
+  | isClosed => exact R.isClosed_rangeClosure
+
+/-- An unconditional sum of single-coordinate functions recovers its summands by evaluation
+in `Lᵖ`. This implication also holds at either infinite exponent. -/
+theorem _root_.HasSum.evalCLM_compLp_single {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+    [∀ i, NormedSpace 𝕜 (F i)] {x : ∀ i, Lp (F i) p μ} {f : Lp (lp F q) p μ}
+    (h : HasSum (fun i ↦ (lp.singleContinuousLinearMap 𝕜 F q i).compLp (x i)) f) (j : ι) :
+    (lp.evalCLM 𝕜 F q j).compLp f = x j := by
+  have hj := h.mapL ((lp.evalCLM 𝕜 F q j).compLpL p μ)
+  refine hj.unique ((hasSum_ite_eq j (x j)).congr_fun fun i ↦ ?_)
+  rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_compLp]
+  by_cases hij : i = j
+  · subst i
+    simp [ContinuousLinearMap.id_compLp]
+  · have hz : (lp.evalCLM 𝕜 F q j).comp (lp.singleContinuousLinearMap 𝕜 F q i) = 0 := by
+      ext v
+      simp [Ne.symm hij]
+    simp [hz, hij, ContinuousLinearMap.zero_compLp]
 
 end MeasureTheory.Lp
