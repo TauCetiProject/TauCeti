@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
-import TauCeti.CategoryTheory.Shift.CommShift.Two
+import TauCeti.CategoryTheory.Monoidal.Shift
 
 /-!
 # The action of the central ring commutes with the shifts

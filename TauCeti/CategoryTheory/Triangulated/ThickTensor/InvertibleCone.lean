@@ -8,8 +8,8 @@ module
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
+import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
-import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
 # Cones of morphisms from the unit to invertible objects

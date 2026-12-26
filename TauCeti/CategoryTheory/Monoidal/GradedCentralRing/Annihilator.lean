@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Shift.CommShiftTwo
+public import Mathlib.CategoryTheory.Shift.CommShift
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
-import TauCeti.CategoryTheory.Shift.CommShift.Two
+import TauCeti.CategoryTheory.Monoidal.Shift
 
 /-!
 # Annihilators of objects in the graded central ring
