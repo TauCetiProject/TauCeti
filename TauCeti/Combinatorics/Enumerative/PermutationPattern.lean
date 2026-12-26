@@ -10,7 +10,7 @@ public import Mathlib.Order.Hom.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.Perm.Fin
 import Mathlib.Data.Fintype.Card
-import Mathlib.Order.Fin.Basic
+import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -40,6 +40,10 @@ act compatibly on permutations and patterns.
 * `Equiv.Perm.containsPattern_mul_revPerm_iff`, `Equiv.Perm.containsPattern_revPerm_mul_iff`,
   `Equiv.Perm.containsPattern_inv_iff`: containment is invariant under reversal, complement and
   inversion applied to both the permutation and the pattern.
+* `Equiv.Perm.containsPattern_revPerm_iff`: `σ` contains the reversal of `Fin k` if and only if it
+  has a decreasing subsequence of length `k`. For `k = 3`,
+  `Equiv.Perm.containsPattern_revPerm_three_iff` says that `σ` contains `321` if and only if there
+  are positions `i < j < k` with `σ k < σ j < σ i`.
 
 ## References
 
@@ -81,6 +85,28 @@ theorem containsPattern_finRotate_three_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) 
     · have hkj := hki.trans hij'
       fin_cases a <;> fin_cases b <;>
         simp [finRotate_apply, hki, hij', hkj, hki.le, hij'.le, hkj.le]
+
+/-- A permutation `σ` contains the reversal `Fin.revPerm` of `Fin k` if and only if it has a
+decreasing subsequence of length `k`. -/
+theorem containsPattern_revPerm_iff {n k : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.ContainsPattern (Fin.revPerm : Equiv.Perm (Fin k)) ↔
+      ∃ f : Fin k ↪o Fin n, StrictAnti fun i => σ (f i) :=
+  exists_congr fun f => ⟨fun h i j hij => (h j i).2 (by simpa using hij), fun h i j => by
+    simpa using h.lt_iff_gt (a := i) (b := j)⟩
+
+/-- A permutation `σ` of `Fin n` contains `321`, the reversal `Fin.revPerm` of `Fin 3`, if and only
+if there are positions `i < j < k` with `σ k < σ j < σ i`. -/
+theorem containsPattern_revPerm_three_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.ContainsPattern (Fin.revPerm : Equiv.Perm (Fin 3)) ↔
+      ∃ i j k, i < j ∧ j < k ∧ σ k < σ j ∧ σ j < σ i := by
+  rw [containsPattern_revPerm_iff]
+  constructor
+  · rintro ⟨f, hf⟩
+    exact ⟨f 0, f 1, f 2, f.strictMono (by decide), f.strictMono (by decide), hf (by decide),
+      hf (by decide)⟩
+  · rintro ⟨i, j, k, hij, hjk, hkj, hji⟩
+    exact ⟨OrderEmbedding.ofStrictMono ![i, j, k] (by simp [hij, hjk]),
+      Fin.strictAnti_iff_succ_lt.2 (Fin.forall_fin_two.2 ⟨by simpa, by simpa⟩)⟩
 
 /-- Every permutation contains itself as a pattern. -/
 @[simp]

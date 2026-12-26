@@ -37,6 +37,7 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 
 ## Main results
 
+* `TauCeti.DyckArea.toList_toDyckWord_eq_flatMap`: the steps of the path in terms of the areas.
 * `TauCeti.DyckArea.ofDyckWord_apply`: the area of row `j` is `j` minus the number of East steps
   before the `j`-th North step, that is, the height of the path just before that step.
 * `TauCeti.DyckArea.coarea_ofDyckWord`: the coarea `j - a j` is the number of East steps before
@@ -321,6 +322,27 @@ def toDyckWord (a : DyckArea n) : DyckWord where
 private theorem toList_toDyckWord (a : DyckArea n) :
     a.toDyckWord.toList = stepsFrom 0 (List.ofFn a) :=
   rfl
+
+private theorem stepsFrom_map_range : ∀ (n h : ℕ) (f : ℕ → ℕ), f n = 0 →
+    stepsFrom h ((List.range n).map f) = replicate (h - f 0) D ++
+      (List.range n).flatMap fun j => U :: replicate (f j + 1 - f (j + 1)) D
+  | 0, h, f, hf => by simp [stepsFrom, hf]
+  | n + 1, h, f, hf => by
+    rw [range_succ_eq_map, map_cons, map_map, stepsFrom,
+      stepsFrom_map_range n (f 0 + 1) (f ∘ Nat.succ) hf]
+    simp [flatMap_map]
+
+/-- The steps of the Dyck word of an area sequence: the North step of row `j` is followed by
+`a j + 1 - a (j + 1)` East steps. Here the area sequence is extended by the value `0` at `n`, the
+height at which the path ends. -/
+theorem toList_toDyckWord_eq_flatMap (a : DyckArea n) {f : ℕ → ℕ} (hf : ∀ j : Fin n, f j = a j)
+    (hn : f n = 0) :
+    a.toDyckWord.toList =
+      (List.range n).flatMap fun j => U :: replicate (f j + 1 - f (j + 1)) D := by
+  have h : List.ofFn a = (List.range n).map f :=
+    List.ext_getElem (by simp) fun i _ _ => by simp [← hf]
+  rw [toList_toDyckWord, h, stepsFrom_map_range n 0 f hn]
+  simp
 
 @[simp]
 theorem semilength_toDyckWord (a : DyckArea n) : a.toDyckWord.semilength = n := by
