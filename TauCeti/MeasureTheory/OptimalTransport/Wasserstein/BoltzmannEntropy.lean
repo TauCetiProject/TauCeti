@@ -50,8 +50,10 @@ theory of the heat and Fokker–Planck equations rests.
   identity on `P_p(X)`.
 * `TauCeti.WassersteinSpace.boltzmannEntropy_ne_bot`: the entropy of a law with finite `p`-moment
   is not `⊥`. For an additive Haar measure on a finite-dimensional real normed space and
-  `1 ≤ p < ∞` the integrability condition always holds
-  (`TauCeti.WassersteinSpace.boltzmannEntropy_volume_ne_bot`).
+  `0 < p < ∞` the integrability condition always holds (`TauCeti.integrable_exp_neg_norm_rpow`
+  and `TauCeti.WassersteinSpace.boltzmannEntropy_volume_ne_bot`).
+* `TauCeti.WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy`: the lower bound
+  `Ent_m(μ) ≥ -a ∫ d(x, x₀)^p dμ - log Z` by the `p`-moment.
 * `TauCeti.WassersteinSpace.lowerSemicontinuous_boltzmannEntropy`: the Boltzmann entropy is lower
   semicontinuous on the `p`-Wasserstein space.
 * `TauCeti.WassersteinSpace.isTightMeasureSet_of_boltzmannEntropy_add_le` and
@@ -112,6 +114,25 @@ theorem boltzmannEntropy_ne_bot
     (μ : WassersteinSpace p X) :
     boltzmannEntropy m ((μ : ProbabilityMeasure X) : Measure X) ≠ ⊥ :=
   boltzmannEntropy_ne_bot_of_integrable_exp hm ((integrable_dist_rpow μ x₀).const_mul a).neg
+
+omit [Fact (1 ≤ p)] in
+/-- **A moment bound on the entropy from below.** If `exp (-a d(x, x₀)^p)` is integrable against
+the reference `m`, then every law `μ` with finite `p`-moment has
+`Ent_m(μ) ≥ -a ∫ d(x, x₀)^p dμ - log Z`, where `Z = ∫ exp (-a d(x, x₀)^p) dm`: in the change of
+reference the relative entropy against the tilted reference is nonnegative. -/
+theorem neg_mul_integral_sub_log_le_boltzmannEntropy
+    (hm : Integrable (fun x ↦ Real.exp (-(a * dist x x₀ ^ p.toReal))) m)
+    (μ : WassersteinSpace p X) :
+    ((-(a * ∫ x, dist x x₀ ^ p.toReal ∂((μ : ProbabilityMeasure X) : Measure X)) -
+        Real.log (∫ x, Real.exp (-(a * dist x x₀ ^ p.toReal)) ∂m) : ℝ) : EReal) ≤
+      boltzmannEntropy m ((μ : ProbabilityMeasure X) : Measure X) := by
+  rcases eq_zero_or_neZero m with rfl | hm0
+  · -- Against the zero reference every probability measure has entropy `⊤`.
+    rw [boltzmannEntropy_of_not_absolutelyContinuous fun h ↦
+      IsProbabilityMeasure.ne_zero _ (Measure.absolutelyContinuous_zero_iff.1 h)]
+    exact le_top
+  rw [boltzmannEntropy_eq_klDiv_tilted_add hm]
+  exact le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
 
 omit [Fact (1 ≤ p)] in
 /-- A bound `Ent_m(μ) + b ∫ d(x, x₀)^p dμ ≤ C` bounds the relative entropy against the tilted
@@ -224,19 +245,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 omit [Fact (1 ≤ p)] in
 /-- On a finite-dimensional real normed space with an additive Haar measure `volume`, such as
-Lebesgue measure on `ℝⁿ`, every law of finite `p`-moment with `1 ≤ p < ∞` has Boltzmann entropy
-relative to `volume` different from `⊥`: the weight `exp (-‖x‖ᵖ) ≤ e exp (-‖x‖)` is integrable. -/
-theorem boltzmannEntropy_volume_ne_bot (hp : 1 ≤ p.toReal) (μ : WassersteinSpace p E) :
-    boltzmannEntropy volume ((μ : ProbabilityMeasure E) : Measure E) ≠ ⊥ := by
-  refine boltzmannEntropy_ne_bot (a := 1) (x₀ := 0) ?_ μ
-  refine ((integrable_exp_neg_mul_norm volume one_pos).const_mul (Real.exp 1)).mono'
-    (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp,
-    dist_zero_right, one_mul, one_mul]
-  -- `‖x‖ - 1 ≤ ‖x‖ ^ p`, trivially for `‖x‖ ≤ 1` and since `‖x‖ ≤ ‖x‖ ^ p` otherwise.
-  rcases le_total ‖x‖ 1 with hx | hx
-  · linarith [Real.rpow_nonneg (norm_nonneg x) p.toReal]
-  · linarith [Real.rpow_one ‖x‖ ▸ Real.rpow_le_rpow_of_exponent_le hx hp]
+Lebesgue measure on `ℝⁿ`, every law of finite `p`-moment with `0 < p < ∞` has Boltzmann entropy
+relative to `volume` different from `⊥`: the weight `exp (-‖x‖ᵖ)` is integrable
+(`TauCeti.integrable_exp_neg_norm_rpow`). -/
+theorem boltzmannEntropy_volume_ne_bot (hp : 0 < p.toReal) (μ : WassersteinSpace p E) :
+    boltzmannEntropy volume ((μ : ProbabilityMeasure E) : Measure E) ≠ ⊥ :=
+  boltzmannEntropy_ne_bot (a := 1) (x₀ := 0)
+    (by simpa using integrable_exp_neg_norm_rpow volume hp) μ
 
 end Volume
 
