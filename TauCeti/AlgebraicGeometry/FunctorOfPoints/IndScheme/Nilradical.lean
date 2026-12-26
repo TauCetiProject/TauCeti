@@ -137,15 +137,6 @@ theorem yoneda_map_algHomOfDvd_comp_powEqZeroSubfunctorIso_hom {M N : ℕ} (h : 
       ((powEqZeroSubfunctorIso M).hom.app A φ).val.val
   simp
 
-private instance isClosedImmersion_algSpec_map_algHomOfDvd (N : ℕ) :
-    AlgebraicGeometry.IsClosedImmersion
-      ((algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom (AdjoinRoot.algHomOfDvd R
-        (X ^ (N + 1) : R[X]) (X ^ N) (pow_dvd_pow X N.le_succ))).op).left := by
-  rw [algSpec_map_left_ofAlgHom]
-  refine AlgebraicGeometry.IsClosedImmersion.spec_of_surjective _ ?_
-  simpa only [ConcreteCategory.hom_ofHom, RingHom.coe_coe] using
-    AdjoinRoot.algHomOfDvd_surjective R _
-
 private instance isProjectiveOver_algSpec_adjoinRoot (N : ℕ) :
     ((algSpec (CommRingCat.of R)).obj
       (op (.of R (AdjoinRoot (X ^ N : R[X]))))).left.IsProjectiveOver R :=
@@ -170,13 +161,6 @@ theorem isIndProjectiveIndScheme_nilpotentSubfunctor :
   Functor.isIndProjectiveIndScheme_of_iSup_eq_top
     (fun N ↦ powEqZeroSubfunctor_monotone R N.le_succ) (iSup_powEqZeroSubfunctor R)
     (X := fun N ↦ (algSpec (CommRingCat.of R)).obj (op (.of R (AdjoinRoot (X ^ N : R[X])))))
-    (fun N ↦ (pointsFunctorAlgSpecIso R).app _ ≪≫ powEqZeroSubfunctorIso N)
-    (fun N ↦ (algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom (AdjoinRoot.algHomOfDvd R
-      (X ^ (N + 1) : R[X]) (X ^ N) (pow_dvd_pow X N.le_succ))).op) fun N ↦ by
-      simp only [Iso.trans_hom, Iso.app_hom, Category.assoc]
-      rw [← yoneda_map_algHomOfDvd_comp_powEqZeroSubfunctorIso_hom N.le_succ]
-      -- This is naturality on `algSpec _ ⋙ pointsFunctor R`, whose `map` is the composite one by
-      -- definition (`Functor.comp_map`).
-      exact (pointsFunctorAlgSpecIso R).hom.naturality_assoc _ _
+    fun N ↦ (pointsFunctorAlgSpecIso R).app _ ≪≫ powEqZeroSubfunctorIso N
 
 end TauCeti.FunctorOfPoints
