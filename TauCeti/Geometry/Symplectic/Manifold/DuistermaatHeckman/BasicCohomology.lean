@@ -316,7 +316,7 @@ theorem gaussManinTransport_basicClass (hσ : σ.IsClosed)
 by the coadjoint action, as for every value of a torus, and let `A` be a `𝔤`-valued one-form on `P₀`
 with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{P₀}) = -ξ`. Then the Gauss–Manin transport carries the
 reduced class at `c₁` to the reduced class at `c₀` plus the class
-`TauCeti.basicCohomology.connectionPairing` of the closed basic form `⟨c₁ - c₀, dA⟩`; for a torus,
+`TauCeti.basicCohomology.curvaturePairing` of the closed basic form `⟨c₁ - c₀, dA⟩`; for a torus,
 `dA` is the curvature of `A`. -/
 theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -333,7 +333,7 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
         haveI := hi₀.isEmbedding.t2Space
-        basicCohomology.connectionPairing (c₁ - c₀) hc A hAinv hA := by
+        basicCohomology.curvaturePairing (c₁ - c₀) hc A hAinv hA := by
   have := hi₀.isEmbedding.t2Space
   -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, and `dα = ⟨c₁ - c₀, dA⟩`.
   have hαinv (g : G) :=
@@ -341,7 +341,7 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
   have hα (p : P₀) (ξ : GroupLieAlgebra I G) :=
     Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀)
   rw [h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv
-    hαinv hα, basicCohomology.connectionPairing_eq_transgression hc hαinv hα]
+    hαinv hα, basicCohomology.curvaturePairing_eq_transgression hc hαinv hα]
 
 end GaussManin
 

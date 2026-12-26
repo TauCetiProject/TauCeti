@@ -348,7 +348,7 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
       h.basicClass hσ hσinv (hΘ.isSmoothEmbedding_slice u₀).contMDiff
           (fun g p ↦ hΘ.map_smul g p u₀) (hΘ.apply_eq hu₀) +
         haveI := (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.t2Space
-        basicCohomology.connectionPairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
+        basicCohomology.curvaturePairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
   have := (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.t2Space
   have hν (u : U) (i : ι) : b.constr ℝ (u : ι → ℝ) (b i) = (u : ι → ℝ) i := b.constr_basis ℝ _ i
   obtain rfl : c₀ = b.constr ℝ (u₀ : ι → ℝ) := b.ext fun i ↦ (hu₀ i).trans (hν u₀ i).symm
@@ -357,7 +357,7 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
   have hD := (isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_segment_subset U.isOpen
     (f := fun u ↦ h.basicClass hσ hσinv (hΘ.isSmoothEmbedding_slice u).contMDiff
         (fun g p ↦ hΘ.map_smul g p u) (hΘ.apply_eq (hν u)) -
-      basicCohomology.connectionPairing (b.constr ℝ (u : ι → ℝ)) (fun g ↦ hAd g _) A hAinv hA)
+      basicCohomology.curvaturePairing (b.constr ℝ (u : ι → ℝ)) (fun g ↦ hAd g _) A hAinv hA)
     (fun u v huv' ↦ by
       have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
           (fun i ↦ c (b i)) ∈ U :=
@@ -370,11 +370,11 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
         (fun g p ↦ hΘ.map_smul g p u) (fun g p ↦ hΘ.map_smul g p v) (hΘ.range_slice (hν u))
         (hΘ.range_slice (hν v)) hσ hσinv (fun g ↦ hAd g _) hAinv hA
       rw [h.gaussManinTransport_slice_eq_refl hμG b hμp hΘ hreg' huv (hν u) (hν v),
-        LinearEquiv.refl_apply, basicCohomology.connectionPairing_sub (fun g ↦ hAd g _)
+        LinearEquiv.refl_apply, basicCohomology.curvaturePairing_sub (fun g ↦ hAd g _)
           (fun g ↦ hAd g _)] at hvar
       rw [hvar]
       abel) u₁ u₀
-  rw [basicCohomology.connectionPairing_sub (fun g ↦ hAd g _) (fun g ↦ hAd g _),
+  rw [basicCohomology.curvaturePairing_sub (fun g ↦ hAd g _) (fun g ↦ hAd g _),
     ← sub_eq_iff_eq_add', sub_eq_sub_iff_sub_eq_sub]
   exact hD
 
@@ -507,7 +507,7 @@ theorem chamberTransport_basicClass_of_connection [FiniteDimensional ℝ E'] (h�
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
         haveI := hi₀.isEmbedding.t2Space
-        basicCohomology.connectionPairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
+        basicCohomology.curvaturePairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
   obtain ⟨e, Θ, he, hΘ, hΘ₀, hie⟩ := h.exists_isLevelTrivialization_and_diffeomorph hμG b hμp hreg
     hc₀ hc₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   obtain rfl : (fun p ↦ Θ (p, ⟨_, hc₀⟩)) = i₀ := funext hΘ₀

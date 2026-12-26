@@ -46,10 +46,10 @@ from this description by naturality.
   (`TauCeti.basicCohomology.transgression_eq`). For a connection form `A` and a
   coadjoint-fixed covector `ν`, taking `α = ⟨ν, A⟩` shows that `⟨ν, dA⟩` is basic
   (`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`); its class
-  `TauCeti.basicCohomology.connectionPairing` is the pairing of the curvature class with `ν`. It is
-  the transgression of `⟨ν, A⟩` (`TauCeti.basicCohomology.connectionPairing_eq_transgression`), so
-  it does not depend on `A` (`TauCeti.basicCohomology.connectionPairing_eq`); it is linear in `ν`
-  and natural under equivariant maps (`TauCeti.basicCohomology.map_connectionPairing`), because an
+  `TauCeti.basicCohomology.curvaturePairing` is the pairing of the curvature class with `ν`. It is
+  the transgression of `⟨ν, A⟩` (`TauCeti.basicCohomology.curvaturePairing_eq_transgression`), so
+  it does not depend on `A` (`TauCeti.basicCohomology.curvaturePairing_eq`); it is linear in `ν`
+  and natural under equivariant maps (`TauCeti.basicCohomology.map_curvaturePairing`), because an
   equivariant map pulls a connection form back to a connection form
   (`TauCeti.SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`,
   `TauCeti.SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul`).
@@ -62,7 +62,7 @@ from this description by naturality.
   cohomology.
 * `TauCeti.basicCohomology.map`, `TauCeti.basicCohomology.equivOfDiffeomorph`: the maps induced by
   equivariant smooth maps and equivariant diffeomorphisms.
-* `TauCeti.basicCohomology.connectionPairing`: the class `[⟨ν, dA⟩]` of a connection form `A` and
+* `TauCeti.basicCohomology.curvaturePairing`: the class `[⟨ν, dA⟩]` of a connection form `A` and
   a coadjoint-fixed covector `ν`.
 * `TauCeti.basicCohomology.transgression`: the class `[dα]` of an invariant one-form constant on
   the fundamental vector fields.
@@ -558,9 +558,10 @@ theorem transgression_eq {α α' : SmoothForm I' M ℝ 1}
 variable [FiniteDimensional ℝ E] in
 /-- The class `[⟨ν, dA⟩]` in basic cohomology of the pairing of a coadjoint-fixed covector `ν` with
 the derivative of a `𝔤`-valued one-form `A` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`
-(`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`). For a torus, `dA` is the curvature of
-the connection form `A`. -/
-def connectionPairing (ν : Module.Dual ℝ (GroupLieAlgebra I G))
+(`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`). A coadjoint-fixed `ν` vanishes on
+brackets, so `⟨ν, dA⟩` is the pairing of `ν` with the curvature of the connection form `A`; for a
+torus, `dA` is itself the curvature. -/
+def curvaturePairing (ν : Module.Dual ℝ (GroupLieAlgebra I G))
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) (A : SmoothForm I' M E 1)
     (hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
@@ -571,7 +572,7 @@ def connectionPairing (ν : Module.Dual ℝ (GroupLieAlgebra I G))
     rw [SmoothForm.mextDerivₗ_mapCoeff]
     exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)
 
-section ConnectionPairing
+section CurvaturePairing
 
 variable [FiniteDimensional ℝ E] {A : SmoothForm I' M E 1}
   {hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -581,38 +582,38 @@ variable [FiniteDimensional ℝ E] {A : SmoothForm I' M E 1}
   {ν ν' : Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-- The class `[⟨ν, dA⟩]` is the class of the closed basic form `⟨ν, dA⟩`. -/
-theorem connectionPairing_def (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
+theorem curvaturePairing_def (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
     (hbasic : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
       (mextDerivₗ I' 1 A) ∈ basicForms I G I' M ℝ 2)
     (hclosed : mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
       (mextDerivₗ I' 1 A)) = 0) :
-    connectionPairing ν hν A hAinv hA = mk I G _ hbasic hclosed :=
+    curvaturePairing ν hν A hAinv hA = mk I G _ hbasic hclosed :=
   (rfl)
 
 /-- The class `[⟨ν, dA⟩]` is additive in the covector `ν`. -/
-theorem connectionPairing_add (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
+theorem curvaturePairing_add (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
     (hν' : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν' = ν') :
-    connectionPairing (ν + ν') (fun g ↦ by rw [map_add, hν, hν']) A hAinv hA =
-      connectionPairing ν hν A hAinv hA + connectionPairing ν' hν' A hAinv hA := by
-  rw [connectionPairing, connectionPairing, connectionPairing, ← mk_add]
+    curvaturePairing (ν + ν') (fun g ↦ by rw [map_add, hν, hν']) A hAinv hA =
+      curvaturePairing ν hν A hAinv hA + curvaturePairing ν' hν' A hAinv hA := by
+  rw [curvaturePairing, curvaturePairing, curvaturePairing, ← mk_add]
   congr 1
   rw [← LinearMap.add_apply, ← SmoothForm.mapCoeff_add_left]
   exact congrArg (fun L ↦ SmoothForm.mapCoeff (F := E) L (mextDerivₗ I' 1 A))
     (map_add LinearMap.toContinuousLinearMap ν ν')
 
 /-- The class `[⟨ν, dA⟩]` takes differences of covectors to differences. -/
-theorem connectionPairing_sub (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
+theorem curvaturePairing_sub (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
     (hν' : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν' = ν') :
-    connectionPairing (ν - ν') (fun g ↦ by rw [map_sub, hν, hν']) A hAinv hA =
-      connectionPairing ν hν A hAinv hA - connectionPairing ν' hν' A hAinv hA := by
-  rw [eq_sub_iff_add_eq, ← connectionPairing_add]
+    curvaturePairing (ν - ν') (fun g ↦ by rw [map_sub, hν, hν']) A hAinv hA =
+      curvaturePairing ν hν A hAinv hA - curvaturePairing ν' hν' A hAinv hA := by
+  rw [eq_sub_iff_add_eq, ← curvaturePairing_add]
   simp only [sub_add_cancel]
 
 /-- The class `[⟨ν, dA⟩]` is homogeneous in the covector `ν`. -/
-theorem connectionPairing_smul (r : ℝ) (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
-    connectionPairing (r • ν) (fun g ↦ by rw [map_smul, hν]) A hAinv hA =
-      r • connectionPairing ν hν A hAinv hA := by
-  rw [connectionPairing, connectionPairing, ← mk_smul]
+theorem curvaturePairing_smul (r : ℝ) (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
+    curvaturePairing (r • ν) (fun g ↦ by rw [map_smul, hν]) A hAinv hA =
+      r • curvaturePairing ν hν A hAinv hA := by
+  rw [curvaturePairing, curvaturePairing, ← mk_smul]
   congr 1
   rw [← LinearMap.smul_apply, ← SmoothForm.mapCoeff_smul_left]
   exact congrArg (fun L ↦ SmoothForm.mapCoeff (F := E) L (mextDerivₗ I' 1 A))
@@ -620,14 +621,14 @@ theorem connectionPairing_smul (r : ℝ) (hν : ∀ g : G, Lie.coadjointRepresen
 
 /-- The class `[⟨ν, dA⟩]` is zero for the zero covector. -/
 @[simp]
-theorem connectionPairing_zero :
-    connectionPairing 0 (fun _ ↦ map_zero _) A hAinv hA = 0 := by
-  simpa using connectionPairing_smul (A := A) (hAinv := hAinv) (hA := hA) 0
+theorem curvaturePairing_zero :
+    curvaturePairing 0 (fun _ ↦ map_zero _) A hAinv hA = 0 := by
+  simpa using curvaturePairing_smul (A := A) (hAinv := hAinv) (hA := hA) 0
     (ν := 0) fun _ ↦ map_zero _
 
 /-- **The class `[⟨ν, dA⟩]` is a transgression.** It is the transgression of the invariant
 one-form `⟨ν, A⟩`, which takes the constant value `-ν(ξ)` on every fundamental vector field. -/
-theorem connectionPairing_eq_transgression
+theorem curvaturePairing_eq_transgression
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
     (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g)
@@ -635,31 +636,31 @@ theorem connectionPairing_eq_transgression
       SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
     (hα : ∀ x ξ, (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A).val x
       ![fundamentalVectorField I' ξ x] = -ν ξ) :
-    connectionPairing ν hν A hAinv hA =
+    curvaturePairing ν hν A hAinv hA =
       transgression (c := -ν) (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
         hinv hα := by
-  rw [connectionPairing, transgression]
+  rw [curvaturePairing, transgression]
   congr 1
   exact (SmoothForm.mextDerivₗ_mapCoeff _ _).symm
 
 /-- **The class `[⟨ν, dA⟩]` does not depend on the connection form.** Two `𝔤`-valued one-forms
 with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ` give the same class. -/
-theorem connectionPairing_eq {A' : SmoothForm I' M E 1}
+theorem curvaturePairing_eq {A' : SmoothForm I' M E 1}
     (hAinv' : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A' =
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A')
     (hA' : ∀ x (ξ : GroupLieAlgebra I G), A'.val x ![fundamentalVectorField I' ξ x] = -ξ)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
-    connectionPairing ν hν A hAinv hA = connectionPairing ν hν A' hAinv' hA' := by
-  rw [connectionPairing_eq_transgression hν
+    curvaturePairing ν hν A hAinv hA = curvaturePairing ν hν A' hAinv' hA' := by
+  rw [curvaturePairing_eq_transgression hν
       (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
       (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν),
-    connectionPairing_eq_transgression hν
+    curvaturePairing_eq_transgression hν
       (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv' g) (hν g))
       (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA' x ξ) ν)]
   exact transgression_eq _ _ _ _
 
-end ConnectionPairing
+end CurvaturePairing
 
 section Naturality
 
@@ -672,20 +673,20 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpa
 /-- **Naturality of the class `[⟨ν, dA⟩]`.** An equivariant smooth map `f` pulls the class of a
 connection form `A` back to the class of the connection form `f^* A`. -/
 @[simp]
-theorem map_connectionPairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, f (g • x) = g • f x)
+theorem map_curvaturePairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, f (g • x) = g • f x)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {A : SmoothForm J N E 1}
     (hAinv : ∀ g : G, SmoothForm.mpullback (fun y : N ↦ g • y)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
     (hA : ∀ y (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField J ξ y] = -ξ) :
-    map contMDiff_id f hf hfG 2 (connectionPairing ν hν A hAinv hA) =
-      connectionPairing ν hν (SmoothForm.mpullback f hf A)
+    map contMDiff_id f hf hfG 2 (curvaturePairing ν hν A hAinv hA) =
+      curvaturePairing ν hν (SmoothForm.mpullback f hf A)
         (fun g ↦ SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul (I := I) hf (hfG g)
           (hAinv g))
         (fun x ξ ↦
           (SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul hf hfG A x ξ).trans
             (hA (f x) ξ)) := by
-  rw [connectionPairing, map_mk, connectionPairing]
+  rw [curvaturePairing, map_mk, curvaturePairing]
   congr 1
   rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mpullback_mapCoeff]
 
