@@ -318,17 +318,17 @@ variable {n : ℕ} (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n)
 /-- **Positivity of intersections of holomorphic discs in `ℂ²`.** Let `u₁` and `u₂` be holomorphic
 near `z₀` and `w₀`, meeting at `u₁ z₀ = u₂ w₀` in an isolated point: `u₁ z ≠ u₂ w` for
 `(z, w) ≠ (z₀, w₀)` near `(z₀, w₀)`. Then their local intersection number, the local index at
-`(z₀, w₀)` of the map `F (z, w) = u₁ z - u₂ w`, is positive. -/
+`(z₀, w₀)` of a map `F` which is `(z, w) ↦ u₁ z - u₂ w` near `(z₀, w₀)`, is positive. -/
 theorem localIndex_pos_of_apply_eq_sub (hn : finrank ℝ (ℂ × ℂ) = n) {F : C(ℂ × ℂ, ℂ × ℂ)}
-    {u₁ u₂ : ℂ → ℂ × ℂ} (hF : ∀ p, F p = u₁ p.1 - u₂ p.2) {z₀ w₀ : ℂ} (h₁ : AnalyticAt ℂ u₁ z₀)
-    (h₂ : AnalyticAt ℂ u₂ w₀) (h : u₁ z₀ = u₂ w₀)
+    {u₁ u₂ : ℂ → ℂ × ℂ} {z₀ w₀ : ℂ} (hF : ∀ᶠ p in 𝓝 (z₀, w₀), F p = u₁ p.1 - u₂ p.2)
+    (h₁ : AnalyticAt ℂ u₁ z₀) (h₂ : AnalyticAt ℂ u₂ w₀) (h : u₁ z₀ = u₂ w₀)
     (hiso : ∀ᶠ p in 𝓝[≠] (z₀, w₀), u₁ p.1 ≠ u₂ p.2) : 0 < o.localIndex o F (z₀, w₀) := by
   refine o.localIndex_pos_of_analyticAt hn
     (((h₁.comp analyticAt_fst).sub (h₂.comp analyticAt_snd)).congr
-      (.of_forall fun p ↦ (hF p).symm)) ?_
-  filter_upwards [hiso] with p hp
-  rw [hF p, hF (z₀, w₀), h, sub_self]
-  exact sub_ne_zero.2 hp
+      (hF.mono fun _ hp ↦ hp.symm)) ?_
+  filter_upwards [nhdsWithin_le_nhds hF, hiso] with p hp hp'
+  rw [hp, hF.self_of_nhds, h, sub_self]
+  exact sub_ne_zero.2 hp'
 
 /-- **A transverse intersection of holomorphic discs counts `1`.** If `u₁` and `u₂` have
 derivatives `a` at `z₀` and `b` at `w₀` which are linearly independent over `ℂ`, then the local
