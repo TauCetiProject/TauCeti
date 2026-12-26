@@ -205,9 +205,7 @@ theorem exists_monoidAlgebraBaseChange_eq_iff (hK : Function.Injective (algebraM
     have hF₀ (c : C) : F₀ c ∈ φ.range := by
       obtain ⟨x, hx⟩ := (MonoidAlgebra.mem_rangeS_mapRingHom_iff (algebraMap k K) (F₀ c)).2
         (by simpa [F₀] using h c)
-      rw [← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe,
-        ← MonoidAlgebra.toRingHom_mapAlgHom, AlgHom.coe_toRingHom] at hx
-      exact ⟨x, hx⟩
+      exact ⟨x, (MonoidAlgebra.mapAlgHom_ofId_apply x).trans hx⟩
     let f₀ := (AlgEquiv.ofInjective φ hφ).symm.toAlgHom.comp (F₀.codRestrict φ.range hF₀)
     have hf₀ (c : C) : φ (f₀ c) = F (1 ⊗ₜ c) := by
       rw [← AlgEquiv.ofInjective_apply φ hφ]
