@@ -41,13 +41,9 @@ variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 /-- **Positive characteristic** (Stanley EC2, Note after Theorem 6.4.6): if `k` has
 characteristic `p`, every series over `K` is D-finite over `k`, since `(d⁄dX)^[p] f = 0`. -/
 theorem isDFinite_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (f : K⟦X⟧) : IsDFinite k f := by
-  have hp : (d⁄dX)^[p] f = 0 := by
-    ext n
-    have : (p : K) = 0 := by
-      rw [← map_natCast (algebraMap k K), CharP.cast_eq_zero, map_zero]
-    obtain ⟨c, hc⟩ := Nat.factorial_dvd_ascFactorial (n + 1) p
-    obtain ⟨d, hd⟩ := Nat.dvd_factorial (Nat.Prime.pos Fact.out) (le_refl p)
-    simp [coeff_iterate_derivative, hc, hd, this]
+  have hp : (d⁄dX)^[p] f = 0 := iterate_derivative_eq_zero_of_natCast_eq_zero
+    (Nat.Prime.ne_zero Fact.out) (by rw [← map_natCast (algebraMap k K), CharP.cast_eq_zero,
+      map_zero]) f
   refine isDFinite_def.2 ⟨p, fun i ↦ if i = Fin.last p then 1 else 0, by simp, ?_⟩
   rw [Fin.sum_univ_castSucc]
   simp [hp, Fin.castSucc_ne_last]
