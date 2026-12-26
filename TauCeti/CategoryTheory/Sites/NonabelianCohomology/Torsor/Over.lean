@@ -54,7 +54,8 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
 * `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`: the endomorphisms of the trivial torsor under
-  `G.over U` are the sections of `G` over `U`, as monoids.
+  `G.over U` are the sections of `G` over `U`, as monoids. Restriction along `V ⟶ U` corresponds to
+  restriction of sections (`Torsor.overMapPullback_map_trivialOverEndEquiv_symm`).
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
@@ -372,6 +373,31 @@ lemma trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (g : G.obj.obj (op U)) (T
   (trivialEndEquiv_symm_apply_asHom_hom_hom_app ((overSectionsMulEquiv G U).symm g) T p).trans
     (congrArg (p * ·) ((congrArg (·⁻¹) (overSectionsMulEquiv_symm_apply_val G U g T)).trans
       (map_inv (G.obj.map T.unop.hom.op).hom g).symm))
+
+/-- The restriction along `a : V ⟶ U` of the endomorphism of the trivial torsor under `G.over U`
+given by a section `g` of `G` over `U` is, once the restriction of the trivial torsor is identified
+with the trivial torsor by `restrictTrivialIso`, the endomorphism given by the restriction of `g`
+to `V`. -/
+lemma overMapPullback_map_trivialOverEndEquiv_symm (a : V ⟶ U) (g : G.obj.obj (op U)) :
+    (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv ≫
+        (overMapPullback a).map ((trivialOverEndEquiv G U).symm g).asHom ≫
+        (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom =
+      ((trivialOverEndEquiv G V).symm (G.obj.map a.op g)).asHom := by
+  ext T p
+  -- The composite acts on sections by composing the actions of its factors.
+  change (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom.hom.hom.app T
+      (((overMapPullback a).map ((trivialOverEndEquiv G U).symm g).asHom).hom.hom.app T
+        ((restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv.hom.hom.app T p)) = _
+  -- The restriction isomorphisms are the identity on sections, but their sections are those of the
+  -- restriction of the trivial torsor, which agree with those of the trivial torsor under
+  -- `G.over V` only up to unfolding the restriction, hence `erw`.
+  erw [restrictTrivialIso_hom_hom_app, restrictTrivialIso_inv_hom_hom_app]
+  refine (overMapPullback_map_hom_hom_app a ((trivialOverEndEquiv G U).symm g).asHom T p).trans
+    (((trivialOverEndEquiv_symm_apply_asHom_hom_hom_app g (op ((Over.map a).obj T.unop)) p).trans
+      ?_).trans (trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (G.obj.map a.op g) T p).symm)
+  -- The slice object `(Over.map a).obj T` has structure morphism `T.hom ≫ a`.
+  change (show G.obj.obj (op T.unop.left) from p) * G.obj.map (T.unop.hom ≫ a).op g⁻¹ = _
+  rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, map_inv]
 
 end Torsor
 
