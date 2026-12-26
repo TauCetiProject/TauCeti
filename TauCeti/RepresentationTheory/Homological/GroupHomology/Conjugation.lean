@@ -359,6 +359,21 @@ theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap N A g n = map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n :=
   (rfl)
 
+/-- With trivial coefficients, conjugation acts on homology by conjugating the group
+and leaving the coefficients unchanged. -/
+theorem conjNormalMap_trivial (V : Type u) [AddCommGroup V] [Module k V] (g : G) (n : ℕ) :
+    conjNormalMap N (Rep.trivial k G V) g n =
+      map (A := Rep.trivial k N V) (B := Rep.trivial k N V)
+        (MulAut.conjNormal g).toMonoidHom (Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩) n := by
+  -- Restriction preserves the trivial action, so the coefficient map is the identity.
+  have hcoeff : conjNormalCoeff N (Rep.trivial k G V) g =
+      Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩ := by
+    ext
+    rw [conjNormalCoeff_hom_toLinearMap]
+    rfl
+  rw [conjNormalMap_def, hcoeff]
+  rfl
+
 /-- The action of `g` on `Hₙ(N, A)` is conjugation-corestriction from `N` to itself for the
 inclusion of `N` and the conjugating element `g⁻¹`. -/
 theorem conjNormalMap_eq_conjCores (g : G) (n : ℕ) :
