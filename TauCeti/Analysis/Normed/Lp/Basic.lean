@@ -83,10 +83,11 @@ A uniformly bounded family of operators with a common domain assembles into an `
 operator (`ContinuousLinearMap.piLpInfty`), with the same norm bound.
 
 For `p ≠ ∞`, every sequence in `ℓᵖ` has countable support (`Memℓp.countable_dsupport`,
-`lp.countable_dsupport`). For `1 ≤ p ≤ ∞`, if `lp E p` is separable then every fibre `E i` is
-separable (`lp.separableSpace_apply_of_separableSpace`) and `{i | Nontrivial (E i)}` is countable
-because the open balls of radius `‖v i‖ / 2` around `lp.single p i (v i)` (`v i ≠ 0`) are pairwise
-disjoint (`lp.countable_nontrivial_of_separableSpace`, `lp.countable_of_separableSpace`,
+`lp.countable_dsupport`). The norms of its terms tend to `0` along the cofinite filter
+(`Memℓp.tendsto_norm_cofinite_zero`). For `1 ≤ p ≤ ∞`, if `lp E p` is separable then every fibre
+`E i` is separable (`lp.separableSpace_apply_of_separableSpace`) and `{i | Nontrivial (E i)}` is
+countable because the open balls of radius `‖v i‖ / 2` around `lp.single p i (v i)` (`v i ≠ 0`) are
+pairwise disjoint (`lp.countable_nontrivial_of_separableSpace`, `lp.countable_of_separableSpace`,
 `lp.not_separableSpace_of_not_countable`); for instance `lp E p` over `[a, b]` (`a < b`) with
 nontrivial fibres is nonseparable (`lp.not_separableSpace_Icc`). Conversely, for `1 ≤ p < ∞`,
 separable fibres and countably many nontrivial fibres suffice for separability
@@ -166,6 +167,20 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
   · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
     refine (hf.summable hpr).countable_support.mono fun i hi ↦ ?_
     exact (Real.rpow_pos_of_pos (norm_pos_iff.2 hi) p.toReal).ne'
+
+/-- For `p ≠ ∞`, the norms of the terms of a sequence in `ℓᵖ` tend to `0` along the cofinite
+filter. -/
+theorem Memℓp.tendsto_norm_cofinite_zero {ι : Type*} {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞} {f : ∀ i, E i} (hf : Memℓp f p) (hp : p ≠ ∞) :
+    Tendsto (fun i ↦ ‖f i‖) cofinite (𝓝 0) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [(memℓp_zero_iff.1 hf).compl_mem_cofinite] with i hi
+    simpa [eq_comm] using hi
+  · have hp' := ENNReal.toReal_pos hp0 hp
+    have h := (hf.summable hp').tendsto_cofinite_zero.rpow_const
+      (p := p.toReal⁻¹) (.inr (by positivity))
+    simpa [Real.rpow_rpow_inv (norm_nonneg _) hp'.ne', Real.zero_rpow (inv_ne_zero hp'.ne')] using h
 
 namespace lp
 

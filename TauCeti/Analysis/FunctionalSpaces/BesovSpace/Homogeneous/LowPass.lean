@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Low-frequency parts in homogeneous Besov spaces
@@ -225,8 +226,16 @@ theorem coe_lowPass_of_mem_vanishingAtLowFrequencies (hs : RealizationCondition 
     {u : HomogeneousBesovSpace F φ s p q} (hu : u.toDistr ∈ vanishingAtLowFrequencies F φ)
     (m : ℤ) : (u.lowPass m : 𝓢'(E, F)) =
       fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ (m - 1))⁻¹ • ξ) : ℂ)) u.toDistr := by
-  exact (fourierMultiplierCLM_two_zpow_eq_of_hasSum φ hu
-    (by simpa only [coe_block] using hasSum_lowPass hs u m)).symm
+  have h := (hasSum_lowPass hs u m).tendsto_sum_Ioc_atBot (f := fun j ↦ (u.block j : 𝓢'(E, F)))
+  have h' := (tendsto_const_nhds (x := fourierMultiplierCLM F
+    (fun ξ ↦ (φ (((2 : ℝ) ^ (m - 1))⁻¹ • ξ) : ℂ)) u.toDistr)).sub
+      ((mem_vanishingAtLowFrequencies_iff φ).1 hu)
+  rw [sub_zero] at h'
+  refine tendsto_nhds_unique h (h'.congr' ?_)
+  filter_upwards [eventually_le_atBot (m - 1)] with a ha
+  have hsum := congr($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ ha) u.toDistr)
+  simp only [coe_block]
+  simpa only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, Pi.sub_apply] using hsum.symm
 
 end TauCeti.HomogeneousBesovSpace
 

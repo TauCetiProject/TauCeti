@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.Support
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Data.ENNReal.Finrank
 
 /-!
@@ -26,16 +27,16 @@ takes values in `𝓢'_h` and, for `1 ≤ q`, vanishes exactly on the null space
 
 The space `𝓢'_h` is defined through a bump function `φ`, here the one from which the Besov space is
 built. The realisation lies in the space `𝓢'_h` of every bump function
-(`TauCeti.HomogeneousBesovSpace.realization_mem`), because below the critical regularity the
-low-frequency blocks are summable in `L^∞`.
+(`TauCeti.HomogeneousBesovSpace.realization_mem`), because the blocks `Pⱼ u` tend to `0` in `L^∞` as
+`j → -∞`.
 
 ## Main declarations
 
 * `TemperedDistribution.MemHomogeneousBesov.existsUnique_mem_vanishingAtLowFrequencies`: the
   unique representative in `𝓢'_h` below the critical regularity.
-* `TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump`: below the
-  critical regularity, an element of `\dot B^s_{p,q}` in the space `𝓢'_h` of one bump function lies
-  in that of every other.
+* `TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump`: for
+  `s < n / p`, or `s = n / p` and `q < ∞`, an element of `\dot B^s_{p,q}` in the space `𝓢'_h` of one
+  bump function lies in that of every other.
 * `TauCeti.HomogeneousBesovSpace.realization`: the realisation as a linear map, with
   `realization_mem`, `isVanishingOn_fourier_toDistr_sub_realization`, `tendsto_sum_realization`
   and `realization_eq_zero_iff`.
@@ -80,16 +81,19 @@ theorem MemHomogeneousBesov.existsUnique_mem_vanishingAtLowFrequencies {u : 𝓢
   rw [← sub_sub_sub_cancel_left v w u, fourier_sub]
   exact hv.sub hw'
 
-/-- **Independence of the bump function, below the critical regularity.** Let `u ∈ \dot B^s_{p,q}`
-with `s < n / p`, or `s = n / p` and `q ≤ 1`. If `u` lies in the space `𝓢'_h` of the bump function
-`φ`, then it lies in the space `𝓢'_h` of every bump function `φ'`. -/
+/-- **Independence of the bump function, up to the critical regularity.** Let `u ∈ \dot B^s_{p,q}`
+with `s < n / p`, or `s = n / p` and `q < ∞`, where `n` is the dimension of `E` and `1/∞ = 0`. If
+`u` lies in the space `𝓢'_h` of the bump function `φ`, then it lies in the space `𝓢'_h` of every
+bump function `φ'`: the blocks of `u` tend to `0` in `L^∞` as `j → -∞`. -/
 theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, F)}
     (hu : u.MemHomogeneousBesov φ s p q)
-    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1))
+    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≠ ∞))
     (hu' : u ∈ vanishingAtLowFrequencies F φ) (φ' : ContDiffBump (0 : E)) :
-    u ∈ vanishingAtLowFrequencies F φ' :=
-  let ⟨_, hg, hsum⟩ := hu.exists_eq_and_summable_norm hs
-  mem_vanishingAtLowFrequencies_of_summable hu' (fun k ↦ hg (-k)) hsum.of_norm φ'
+    u ∈ vanishingAtLowFrequencies F φ' := by
+  obtain ⟨C, b, hb, g, hg, hgb⟩ := hu.exists_eq_and_norm_le
+  refine mem_vanishingAtLowFrequencies_of_tendsto_block hu' (.of_forall hg)
+    (squeeze_zero_norm hgb ?_) φ'
+  simpa using (hb.tendsto_two_rpow_mul_atBot hs).const_mul C
 
 end TemperedDistribution
 
@@ -173,7 +177,8 @@ function `φ` from which the Besov space is built. -/
 @[simp]
 theorem realization_mem (u : HomogeneousBesovSpace F φ s p q) (φ' : ContDiffBump (0 : E)) :
     realization hs u ∈ vanishingAtLowFrequencies F φ' :=
-  (memHomogeneousBesov_realization hs u).mem_vanishingAtLowFrequencies_of_bump hs
+  (memHomogeneousBesov_realization hs u).mem_vanishingAtLowFrequencies_of_bump
+    (hs.imp_right (.imp_right fun hq ↦ ne_top_of_le_ne_top ENNReal.one_ne_top hq))
     (realizationFun_spec hs u).1 φ'
 
 /-- The realisation is characterised by the two properties `realization_mem` and

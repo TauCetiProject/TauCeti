@@ -83,8 +83,8 @@ low-frequency blocks sum in `L^∞`
   `\dot B^s_{p,q} ⊆ \dot B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`.
 * `TemperedDistribution.MemBesov.memHomogeneousBesov`: the inclusion
   `B^s_{p,q} ⊆ \dot B^s_{p,q}` for `s > 0` and `q ≠ 0`.
-* `TemperedDistribution.MemHomogeneousBesov.exists_eq_and_summable_norm`: for `s < n / p`, or
-  `s = n / p` and `q ≤ 1`, the blocks are bounded functions whose norms are summable over `j ≤ 0`.
+* `TemperedDistribution.MemHomogeneousBesov.exists_eq_and_norm_le`: the blocks are bounded
+  functions, with norms at most `C 2^{j (n/p - s)}` times an `ℓ^q` sequence.
 * `TemperedDistribution.MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
   the reconstruction modulo distributions with spectrum at the origin, for `s < n / p`, or
   `s = n / p` and `q ≤ 1`.
@@ -473,25 +473,22 @@ theorem MemHomogeneousBesov.of_bump {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBeso
   rw [Real.norm_of_nonneg (by positivity)]
   exact hle j
 
-/-- **Summable low-frequency blocks, below the critical regularity.** Let `u ∈ \dot B^s_{p,q}` with
-`s < n / p`, or `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E` and `1/∞ = 0`. Then the
-homogeneous blocks `Pⱼ u` are bounded functions `g j` with `∑_{k ≥ 0} ‖g (-k)‖_∞ < ∞`. -/
-theorem MemHomogeneousBesov.exists_eq_and_summable_norm {u : 𝓢'(E, F)}
-    (hu : u.MemHomogeneousBesov φ s p q)
-    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1)) :
-    ∃ g : ℤ → Lp F ∞ (volume : Measure E),
-      (∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j) ∧ Summable fun k : ℕ ↦ ‖g (-k)‖ := by
-  set e : ℝ := Module.finrank ℝ E * p.toReal⁻¹
+/-- **The blocks of a homogeneous Besov distribution are bounded functions.** By Bernstein's
+inequality the homogeneous blocks `Pⱼ u` of `u ∈ \dot B^s_{p,q}` are bounded functions `g j` with
+`‖g j‖_∞ ≤ C 2^{j (n/p - s)} b j`, where `b ∈ ℓ^q(ℤ)` (the weighted norms `2^{js} ‖Pⱼ u‖_p`), `n` is
+the dimension of `E` and `1/∞ = 0`. -/
+theorem MemHomogeneousBesov.exists_eq_and_norm_le {u : 𝓢'(E, F)}
+    (hu : u.MemHomogeneousBesov φ s p q) :
+    ∃ C : ℝ, ∃ b : ℤ → ℝ, Memℓp b q ∧ ∃ g : ℤ → Lp F ∞ (volume : Measure E),
+      (∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j) ∧
+        ∀ j : ℤ, ‖g j‖ ≤ C * (2 ^ ((Module.finrank ℝ E * p.toReal⁻¹ - s) * j) * b j) := by
   obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
-  -- Bernstein's inequality: the blocks are bounded functions `gⱼ`,
-  -- `‖gⱼ‖_∞ ≤ C 2^{je} ‖Pⱼ u‖_p = C 2^{j(e - s)} (2^{js} ‖Pⱼ u‖_p)`.
   obtain ⟨C, -, hB⟩ :=
     exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ (le_top : p ≤ ∞)
   choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
   simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hgf
-  refine ⟨g, hg, Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hgf _).trans_eq ?_)
-    ((hmem.summable_two_rpow_mul_neg hs).mul_left C)⟩
-  rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos e s ((-k : ℤ) : ℝ)]
+  refine ⟨C, _, hmem, g, hg, fun j ↦ (hgf j).trans_eq ?_⟩
+  rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos (Module.finrank ℝ E * p.toReal⁻¹) s (j : ℝ)]
   ring
 
 /-- **Reconstruction modulo spectrum at the origin, below the critical regularity.** Let
@@ -506,8 +503,11 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
     ∃ v : 𝓢'(E, F), Tendsto (fun ab : ℤ × ℤ ↦
         ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
           (atBot ×ˢ atTop) (𝓝 v) ∧ IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ := by
-  obtain ⟨g, hg, hsum⟩ := hu.exists_eq_and_summable_norm hs
-  exact exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k)) hsum
+  obtain ⟨C, b, hb, g, hg, hgb⟩ := hu.exists_eq_and_norm_le
+  -- The bounded blocks of nonpositive index are summable in `L^∞`.
+  exact exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k))
+    (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ hgb (-k))
+      ((hb.summable_two_rpow_mul_neg hs).mul_left C))
 
 end MemHomogeneousBesov
 
