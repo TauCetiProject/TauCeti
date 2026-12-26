@@ -5,11 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-!
-# Local isomorphisms out of irreducible separated schemes
+# Local isomorphisms
+
+A local isomorphism is flat and locally of finite presentation, since both properties are local on
+the source and hold for open immersions (`AlgebraicGeometry.IsLocalIso.flat` and
+`AlgebraicGeometry.IsLocalIso.locallyOfFinitePresentation`).
+
+## Local isomorphisms out of irreducible separated schemes
 
 A local isomorphism `f : X ⟶ Y` (Mathlib's `AlgebraicGeometry.IsLocalIso`: every point of `X` has
 an open neighbourhood on which `f` is an open immersion) need not be injective, as the projection
@@ -33,6 +41,34 @@ open CategoryTheory
 universe u
 
 namespace AlgebraicGeometry
+
+section FlatFinitePresentation
+
+variable {X Y : Scheme.{u}}
+
+/-- A local isomorphism is flat: flatness is local on the source and holds for open immersions. -/
+instance (priority := 100) IsLocalIso.flat (f : X ⟶ Y) [IsLocalIso f] : Flat f := by
+  -- Instance search does not find this instance of `HasRingHomProperty.instIsZariskiLocalAtSource`
+  -- on its own.
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  have : MorphismProperty.ContainsIdentities @Flat.{u} :=
+    (inferInstance : MorphismProperty.IsMultiplicative @Flat.{u}).toContainsIdentities
+  exact IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ f ‹_›
+
+/-- A local isomorphism is locally of finite presentation: this property is local on the source and
+holds for open immersions. -/
+instance (priority := 100) IsLocalIso.locallyOfFinitePresentation (f : X ⟶ Y) [IsLocalIso f] :
+    LocallyOfFinitePresentation f := by
+  -- Instance search does not find this instance of `HasRingHomProperty.instIsZariskiLocalAtSource`
+  -- on its own.
+  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  have : MorphismProperty.ContainsIdentities @LocallyOfFinitePresentation.{u} :=
+    ⟨fun X ↦ inferInstanceAs (LocallyOfFinitePresentation (𝟙 X))⟩
+  exact IsLocalIso.le_of_isZariskiLocalAtSource @LocallyOfFinitePresentation _ _ f ‹_›
+
+end FlatFinitePresentation
 
 variable {X Y : Scheme.{u}} [IrreducibleSpace X] [IsReduced X]
 
