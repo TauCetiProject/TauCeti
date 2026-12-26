@@ -55,6 +55,8 @@ of Valiant's class `VNP` that sum over permutations.
   its diagonal entries.
 * `Matrix.isConj_diagonal_comp_perm`: over a semiring, permuting the entries of a diagonal matrix
   gives a conjugate matrix.
+* `Matrix.permMatrix_prodComm_mulVec_single_sub_single`: the flip `(i, j) ↦ (j, i)` of the index
+  pairs negates `e_(i,j) - e_(j,i)`, an eigenvector with eigenvalue `-1` for `i ≠ j`.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
 * `Matrix.commute_permMatrix_iff`: a matrix commutes with the permutation matrix of `σ` exactly
@@ -187,6 +189,16 @@ theorem isConj_diagonal_comp_perm {m R : Type*} [Fintype m] [DecidableEq m] [Sem
   have h := (diagonal_mul_permMatrix σ (d ∘ σ)).symm
   rw [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at h
   rwa [Units.coe_map, val_toUnits_apply, permMatrixHom_apply, inv_inv, SemiconjBy]
+
+/-- The flip sends `e_(i,j) - e_(j,i)` to its negative: for `i ≠ j` this vector is an eigenvector
+with eigenvalue `-1`. -/
+theorem permMatrix_prodComm_mulVec_single_sub_single {n R : Type*} [Fintype n] [DecidableEq n]
+    [Ring R] (i j : n) :
+    Equiv.Perm.permMatrix R (Equiv.prodComm n n) *ᵥ (Pi.single (i, j) 1 - Pi.single (j, i) 1) =
+      -(Pi.single (i, j) 1 - Pi.single (j, i) 1) := by
+  funext p
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mulVec, Pi.single_apply,
+    Prod.swap_eq_iff_eq_swap]
 
 section Commutant
 
