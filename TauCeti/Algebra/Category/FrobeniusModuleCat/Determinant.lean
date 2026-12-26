@@ -131,16 +131,9 @@ theorem det_frobenius_projectiveDeterminantOfExteriorPower (n : ℕ) (x : ⋀[R]
     TauCeti.extendScalarsProjectiveDeterminantIso_hom_tmul_ofExteriorPower σ n M.carrier 1 x
   refine (frobenius_apply M.det _).trans ((M.det_linearization_hom_apply _).trans ?_)
   refine (congrArg M.linearization.toLinearEquiv.projectiveDeterminantCongr h1).trans ?_
-  apply Subtype.ext
-  have hrid :=
-    rankIdempotent_eq_of_rankAtStalk_eq (rankAtStalk_extendScalars_eq_of_linearization M) n
-  refine (LinearEquiv.coe_projectiveDeterminantCongr_apply _ _).trans ?_
-  refine (congrArg (ExteriorAlgebra.map M.linearization.toLinearEquiv.toLinearMap)
-    (coe_projectiveDeterminantOfExteriorPower n _)).trans ((map_smul _ _ _).trans ?_)
-  refine Eq.trans ?_ (coe_projectiveDeterminantOfExteriorPower n _).symm
-  rw [hrid]
-  exact congrArg (rankIdempotent R M.carrier n • ·)
-    (M.exteriorPower_frobenius_coe n x)
+  exact (LinearEquiv.projectiveDeterminantCongr_ofExteriorPower _ n _).trans
+    (congrArg _ ((M.exteriorPower_linearization_hom_apply n _).symm.trans
+      (frobenius_apply ((exteriorPower σ n).obj M) x).symm))
 
 /-- The degree-`n` component projection `M.det ⟶ ⋀ⁿ M` intertwines the Frobenii. -/
 @[simp]
@@ -301,18 +294,8 @@ theorem detMap_hom_f (f : M ⟶ N)
   apply hom_ext
   rw [comp_hom_f, comp_hom_f, detMap_hom_f, projectiveDeterminantOfExteriorPowerHom_hom_f,
     projectiveDeterminantOfExteriorPowerHom_hom_f, exteriorPower_map_hom_f]
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro (x : ⋀[R]^n M.carrier)
-  apply Subtype.ext
-  -- Identify the bundled maps on carriers with the underlying exterior algebra maps.
-  change (f.hom.f.hom.projectiveDeterminantMap h (projectiveDeterminantOfExteriorPower n x) :
-    ExteriorAlgebra R N.carrier) =
-      (projectiveDeterminantOfExteriorPower n (_root_.exteriorPower.map n f.hom.f.hom x) :
-        ExteriorAlgebra R N.carrier)
-  rw [LinearMap.coe_projectiveDeterminantMap_apply, coe_projectiveDeterminantOfExteriorPower,
-    coe_projectiveDeterminantOfExteriorPower, map_smul, _root_.exteriorPower.coe_map,
-    rankIdempotent_eq_of_rankAtStalk_eq h]
+  exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    LinearMap.projectiveDeterminantMap_ofExteriorPower f.hom.f.hom h n x
 
 /-- At constant rank the determinant comparison is natural in morphisms. -/
 @[reassoc] theorem detConstantRankIso_hom_naturality (f : M ⟶ N) {r : ℕ}

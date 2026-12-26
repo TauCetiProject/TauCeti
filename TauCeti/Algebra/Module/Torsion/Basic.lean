@@ -78,6 +78,8 @@ submodule.
 
 ## Main results
 
+* `Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero`: a finite family
+  with individual annihilators in a submonoid admits a common annihilator in it.
 * `AddSubgroup.le_torsionBy_natCard`: a subgroup `H` is contained in the `Nat.card H`-torsion
   subgroup.
 * `TauCeti.Submodule.torsionBy_zero`, `TauCeti.AddSubgroup.torsionBy_zero`: the `0`-torsion of
@@ -162,6 +164,20 @@ submodule.
 -/
 
 public section
+
+/-- If each member of a finite family is annihilated by some element of a
+submonoid, one element of the submonoid annihilates the entire family. -/
+theorem Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+    {R ι : Type*} [CommMonoid R] {N : ι → Type*} [∀ i, Zero (N i)] [∀ i, MulAction R (N i)]
+    (S : Submonoid R) (t : Finset ι)
+    (h : ∀ i ∈ t, ∃ s ∈ S, ∀ z : N i, s • z = 0) :
+    ∃ s ∈ S, ∀ i ∈ t, ∀ z : N i, s • z = 0 := by
+  classical
+  choose! r hr he using h
+  refine ⟨∏ i ∈ t, r i, S.prod_mem hr, ?_⟩
+  intro i hi z
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem r hi
+  rw [hc, mul_smul, he i hi]
 
 namespace TauCeti
 

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Matching conditions along a tree of components
@@ -43,7 +44,7 @@ which is not constructed here; its surjectivity is what makes `H¹(C, V)` vanish
 component to reach every vector of the fibre at its node. For the pullback `V = u* TX` along a
 genus-zero stable map with one nonconstant component, choose that component as the root: every
 other component is contracted, `u* TX` is trivial on it, and its constant sections evaluate
-bijectively onto the fibre. On a finite tree with finite-dimensional data the matched families
+bijectively onto the fibre. On a finite tree with finite-dimensional `X a` the matched families
 have dimension `∑ₐ dim X a - ∑ᵢ dim E i` (`TauCeti.finrank_ker_treeMatching_add_sum_finrank`).
 
 **Regularity of the nodal problem.** The same argument works for operators. Let
@@ -158,13 +159,12 @@ finite-dimensional sections and surjective evaluations at the nodes, the familie
 every node have dimension `∑ₐ dim X a - ∑ᵢ dim E i`: each node imposes `dim E i` independent
 conditions. -/
 theorem finrank_ker_treeMatching_add_sum_finrank [Fintype ι] [∀ a, FiniteDimensional R (X a)]
-    [∀ i, FiniteDimensional R (E i)] (hwf : WellFounded fun j i : ι ↦ parent i = some j)
+    (hwf : WellFounded fun j i : ι ↦ parent i = some j)
     (hchild : ∀ i, Surjective (evChild i)) :
     finrank R (ker (treeMatching parent evChild evParent)) + ∑ i, finrank R (E i) =
       ∑ a, finrank R (X a) := by
-  rw [← Module.finrank_pi_fintype, ← Module.finrank_pi_fintype,
-    ← (treeMatching parent evChild evParent).finrank_range_add_finrank_ker,
-    range_eq_top.2 (treeMatching_surjective hwf hchild), finrank_top, add_comm]
+  rw [add_comm, sum_finrank_add_finrank_ker_of_surjective _ (treeMatching_surjective hwf hchild),
+    finrank_pi_fintype]
 
 end DivisionRing
 
