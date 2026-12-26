@@ -10,8 +10,7 @@ public import TauCeti.RepresentationTheory.RepresentationRing.AugmentationIdeal
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import Mathlib.RingTheory.AdicCompletion.Topology
-import Mathlib.Topology.Algebra.Module.Equiv.Prod
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 
 /-!
 # The completed representation ring
@@ -190,44 +189,38 @@ dimension and the completed augmentation ideal, as topological groups. It sends 
 `(dim x, x - dim x)`. -/
 def completedRepRingEquivProd :
     completedRepRing k G ≃ₜ+ ℤ × completedRepRingAugmentationIdeal k G :=
-  let f₁ : completedRepRing k G →L[ℤ] ℤ :=
-    ⟨(completedRepRingFinrank k G).toAddMonoidHom.toIntLinearMap,
-      continuous_completedRepRingFinrank⟩
-  let f₂ : ℤ →L[ℤ] completedRepRing k G :=
-    ⟨(Int.castAddHom _).toIntLinearMap, continuous_of_discreteTopology⟩
-  have h : Function.RightInverse f₂ f₁ := fun n ↦ by simp [f₁, f₂]
-  have hker : f₁.ker = (completedRepRingAugmentationIdeal k G).restrictScalars ℤ := by
-    ext x
-    rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_completedRepRingAugmentationIdeal_iff]
-    simp [f₁]
-  ((ContinuousLinearEquiv.equivOfRightInverse f₁ f₂ h).trans
-    ((ContinuousLinearEquiv.refl ℤ ℤ).prodCongr (.ofEq _ _ hker))).toContinuousAddEquiv
+  let f : completedRepRing k G →ₜ+ ℤ :=
+    ⟨(completedRepRingFinrank k G).toAddMonoidHom, continuous_completedRepRingFinrank⟩
+  let s : ℤ →ₜ+ completedRepRing k G := ⟨Int.castAddHom _, continuous_of_discreteTopology⟩
+  (ContinuousAddEquiv.kerProdOfRightInverse f s (fun n ↦ map_intCast (completedRepRingFinrank k G) n)
+    (N := (completedRepRingAugmentationIdeal k G).toAddSubgroup)
+    fun _ ↦ mem_completedRepRingAugmentationIdeal_iff).trans
+      ⟨AddEquiv.prodComm, continuous_swap, continuous_swap⟩
 
 /-- The first component of the splitting is the virtual dimension. -/
 @[simp]
 theorem completedRepRingEquivProd_apply_fst (x : completedRepRing k G) :
     (completedRepRingEquivProd k G x).1 = completedRepRingFinrank k G x :=
-  -- This is `ContinuousLinearEquiv.fst_equivOfRightInverse`, which holds by definition. It does not
-  -- rewrite here, because the splitting identifies `C_G` with its restriction of scalars to `ℤ`.
-  (rfl)
+  -- The swap exchanges the components by definition.
+  ContinuousAddEquiv.kerProdOfRightInverse_apply_snd ..
 
 /-- The second component of the splitting is the difference with the virtual dimension. -/
 @[simp]
 theorem coe_completedRepRingEquivProd_apply_snd (x : completedRepRing k G) :
     ((completedRepRingEquivProd k G x).2 : completedRepRing k G) =
       x - completedRepRingFinrank k G x :=
-  -- This is `ContinuousLinearEquiv.snd_equivOfRightInverse`, which holds by definition:
-  -- `ContinuousLinearEquiv.ofEq` and restriction of scalars do not change the underlying element.
-  (rfl)
+  -- The swap exchanges the components by definition, and `C_G` and its additive subgroup have the
+  -- same elements by definition.
+  (ContinuousAddEquiv.coe_kerProdOfRightInverse_apply_fst ..).trans (sub_eq_add_neg _ _).symm
 
 /-- The inverse of the splitting is addition. -/
 @[simp]
 theorem completedRepRingEquivProd_symm_apply (p : ℤ × completedRepRingAugmentationIdeal k G) :
     (completedRepRingEquivProd k G).symm p =
-      (p.1 : completedRepRing k G) + (p.2 : completedRepRing k G) := by
-  apply (completedRepRingEquivProd k G).injective
-  rw [ContinuousAddEquiv.apply_symm_apply]
-  ext <;> simp [mem_completedRepRingAugmentationIdeal_iff.1 p.2.property]
+      (p.1 : completedRepRing k G) + (p.2 : completedRepRing k G) :=
+  -- The swap exchanges the components by definition, and `C_G` and its additive subgroup have the
+  -- same elements by definition.
+  (ContinuousAddEquiv.kerProdOfRightInverse_symm_apply ..).trans (add_comm _ _)
 
 end Monoid
 

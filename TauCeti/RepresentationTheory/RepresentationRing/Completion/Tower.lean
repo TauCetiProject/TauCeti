@@ -161,7 +161,8 @@ theorem subsingleton_limOne_completedRepRingTower :
   have := subsingleton_limOne_completedRepRingAugmentationTower k φ
   have : Subsingleton Z.limOne :=
     Z.subsingleton_limOne_of_surjective fun _ ↦ Function.surjective_id
-  refine Tower.subsingleton_limOne_of_exact ι d (fun n x ↦ ?_) fun n m ↦ ⟨(AddEquiv.ulift m : ℤ), ?_⟩
+  refine Tower.subsingleton_limOne_of_exact ι d (fun n x ↦ ?_)
+    fun n m ↦ ⟨(AddEquiv.ulift m : ℤ), ?_⟩
   · simp [ι, d]
   · simp [d]
 
