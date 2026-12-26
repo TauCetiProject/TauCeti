@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+-- Non-public: the sum of two disjoint submodules is isomorphic to their product.
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Freeness and dimension of an exterior algebra
@@ -93,12 +95,8 @@ theorem finrank_exteriorPower_sup [Nontrivial R] [Module.Free R M] [Module.Finit
   have hdisj : Disjoint (⋀[R]^i M) (⋀[R]^j M) :=
     (DirectSum.Decomposition.isInternal fun k : ℕ ↦ ⋀[R]^k M).submodule_iSupIndep.pairwiseDisjoint
       hij
-  -- The sum map `⋀ⁱ M × ⋀ʲ M → ⋀ⁱ M ⊔ ⋀ʲ M` is an isomorphism.
-  have hf : LinearMap.ker ((⋀[R]^i M).subtype.coprod (⋀[R]^j M).subtype) = ⊥ := by
-    rw [LinearMap.ker_coprod_of_disjoint_range _ _ (by simpa using hdisj)]
-    simp
-  rw [Submodule.sup_eq_range, ← (LinearEquiv.ofInjective _ (LinearMap.ker_eq_bot.1 hf)).finrank_eq,
-    finrank_prod, exteriorPower.finrank_eq, exteriorPower.finrank_eq]
+  rw [← (Submodule.prodEquivSupOfDisjoint _ _ hdisj).finrank_eq, finrank_prod,
+    exteriorPower.finrank_eq, exteriorPower.finrank_eq]
 
 /-- **The scalars and the top exterior power span a submodule of rank two**: for a free module `M`
 of nonzero finite rank `n`, the scalars `1 = ⋀⁰ M` and the top exterior power `⋀ⁿ M` have rank one
