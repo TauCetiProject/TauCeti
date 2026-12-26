@@ -30,7 +30,7 @@ example (n : ℕ) : ((finiteLowerSets.orderIsoNat ℕ).symm n : LowerSet ℕ) = 
 
 example : (⊤ : LowerSet ℕ) ∉ finiteLowerSets ℕ := by simp [Set.infinite_univ]
 
-local instance : Infinite (WithTop ℕ) := inferInstanceAs (Infinite (Option ℕ))
+local instance : Infinite (WithTop ℕ) := .of_injective _ WithTop.coe_injective
 
 example : Nonempty (finiteLowerSets (WithTop ℕ) ≃o ℕ) :=
   ⟨finiteLowerSets.orderIsoNat _⟩
@@ -41,6 +41,8 @@ example : Nonempty ({s : finiteLowerSets (WithTop ℕ) // SupIrred s} ≃o ℕ) 
   have h (s : finiteLowerSets (WithTop ℕ)) : SupIrred s ↔ 0 < e s := by
     rw [supIrred_iff_not_isMin, ← e.isMin_apply, isMin_iff_eq_bot, Nat.bot_eq_zero,
       Nat.pos_iff_ne_zero]
+  -- ℕ+ is by definition {n : ℕ // 0 < n} with the order inherited from ℕ,
+  -- so subtypeEquiv h has the required target and e.le_iff_le compares the underlying values.
   let f : {s : finiteLowerSets (WithTop ℕ) // SupIrred s} ≃o ℕ+ :=
     { toEquiv := e.toEquiv.subtypeEquiv h
       map_rel_iff' := e.le_iff_le }
