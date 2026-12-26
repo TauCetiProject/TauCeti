@@ -671,15 +671,12 @@ theorem peterWeylBlockAveraging_eq_of_equiv {model model' : IrrepModel 𝕜 G}
     peterWeylBlockAveraging model = peterWeylBlockAveraging model' := by
   have hdim : model.dim = model'.dim := by
     simpa using φ.toContinuousLinearEquiv.toLinearEquiv.finrank_eq
-  have hrep : Representation.Equiv model.rep.toRepresentation model'.rep.toRepresentation :=
-    Representation.Equiv.mk φ.toContinuousLinearEquiv.toLinearEquiv fun g =>
-      LinearMap.ext fun v => φ.toContIntertwiningMap.isIntertwining g v
   have hchar : ContRepresentation.character model.rep model.continuous_rep =
       ContRepresentation.character model'.rep model'.continuous_rep := by
     refine ContinuousMap.ext fun g => ?_
     rw [congrFun (ContRepresentation.coe_character model.rep model.continuous_rep) g,
       congrFun (ContRepresentation.coe_character model'.rep model'.continuous_rep) g]
-    exact congrFun (Representation.char_iso hrep) g
+    exact congrFun (Representation.char_iso φ.toRepresentationEquiv) g
   rw [peterWeylBlockAveraging_def, peterWeylBlockAveraging_def, hchar, hdim]
 
 /-- **The character averaging operator fixes the matrix coefficients of its own model.** The

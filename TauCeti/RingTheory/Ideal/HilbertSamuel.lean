@@ -13,7 +13,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor

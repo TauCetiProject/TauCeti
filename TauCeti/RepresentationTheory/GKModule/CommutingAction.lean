@@ -252,7 +252,7 @@ theorem isSubquotientOf_of_injective (q : N.Hom P)
   exact ⟨_, hs, i.inverse hi', isIntertwiningMap_inverse i h hi', (i.inverse_bijective hi').2⟩
 
 /-- Every stable submodule occurs as a joint subquotient. -/
-theorem submodule_isSubquotientOf (A : CommutingAction M G) (U : GKSubmodule M)
+theorem isSubquotientOf_submodule (A : CommutingAction M G) (U : GKSubmodule M)
     (hU : A.IsStable U) : (A.submodule U hU).IsSubquotientOf A :=
   isSubquotientOf_of_injective U.incl (A.isIntertwiningMap_incl U hU) U.incl_injective
 

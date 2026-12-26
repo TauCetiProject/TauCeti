@@ -58,6 +58,7 @@ the first.
 
 * `Valuation.exists_pow_lt_of_isTopologicallyNilpotent`
 * `Valuation.IsContinuous.lt_one_of_isTopologicallyNilpotent`
+* `Valuation.IsContinuous.map_mul_max_lt_of_isTopologicallyNilpotent`
 * `Valuation.IsContinuous.cofinalValue_of_isTopologicallyNilpotent`
 * `Valuation.HasFullCharacteristicGroup.isContinuous` : a full characteristic group and an
   open unit ball that is a neighbourhood of `0` imply continuity on a topological ring.
@@ -129,6 +130,14 @@ theorem IsContinuous.lt_one_of_isTopologicallyNilpotent {v : Valuation A Γ₀}
 end Monoid
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- For a continuous valuation, multiplication by the value of a topologically nilpotent element
+strictly decreases a maximum with a nonzero value. -/
+theorem IsContinuous.map_mul_max_lt_of_isTopologicallyNilpotent {v : Valuation A Γ₀}
+    (hv : v.IsContinuous) {a c : A} (ha : IsTopologicallyNilpotent a) (hc : v c ≠ 0) (γ : Γ₀) :
+    v a * max γ (v c) < max γ (v c) :=
+  mul_lt_of_lt_one_left (lt_max_of_lt_right (pos_iff_ne_zero.mpr hc))
+    (hv.lt_one_of_isTopologicallyNilpotent ha)
 
 /-- **Wedhorn Remark 7.11(1), the direction that holds for any topological ring.** A continuous
 valuation has cofinal values at every topologically nilpotent element: the powers of `a` are
