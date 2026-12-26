@@ -117,6 +117,8 @@ theorem pullbackDifferentialLineIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   apply ObjectProperty.hom_ext
   refine (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_comp g.isPullback f.isPullback
     g.zero_total f.zero_total).symm.trans ?_
+  -- composites and pullbacks of isomorphisms of line bundles are by definition those of the
+  -- underlying morphisms of modules, so only the first factor has to be compared
   exact congrArg (· ≫ _) (InvertibleSheaf.pullbackComp_inv_app_hom _ _ _).symm
 
 end Hom
@@ -203,6 +205,7 @@ theorem pullbackDifferentialPower_apply (f : X ⟶ Y) {k : ℕ} (s : Γ(Y.differ
 theorem pullbackDifferentialPower_id (X : EllObj (Spec (.of R))) (k : ℕ) :
     pullbackDifferentialPower (𝟙 X) k = LinearMap.id := by
   rw [pullbackDifferentialPower, pullbackDifferentialLineIso_id]
+  -- the morphism of bases of `𝟙 X` is `𝟙 X.base` by definition
   exact pullbackTensorPowSectionsOfIso_pullbackId R _ k
 
 /-- Pullback along a composite arrow is the composite of the pullbacks. -/
@@ -210,6 +213,7 @@ theorem pullbackDifferentialPower_comp (f : X ⟶ Y) (g : Y ⟶ Z) (k : ℕ) :
     pullbackDifferentialPower (f ≫ g) k =
       pullbackDifferentialPower f k ∘ₗ pullbackDifferentialPower g k := by
   rw [pullbackDifferentialPower, pullbackDifferentialLineIso_comp]
+  -- the morphism of bases of `f ≫ g` is `f.base ≫ g.base` by definition
   exact pullbackTensorPowSectionsOfIso_comp R f.base g.base _ _ k
 
 /-- Pullback of sections of `ω^{⊗k}` is semilinear over the pullback of functions on the bases. -/
@@ -225,7 +229,9 @@ theorem pullbackDifferentialPower_tensorPowSection (f : X ⟶ Y)
     (η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)) (k : ℕ) :
     pullbackDifferentialPower f k (Scheme.Modules.tensorPowSection η k) =
       Scheme.Modules.tensorPowSection (pullbackDifferential f η) k := by
-  rw [pullbackDifferential_apply]
+  rw [pullbackDifferential_apply, ← pullbackDifferentialLineIso_hom_hom]
+  -- `pullbackDifferentialPower` is `pullbackTensorPowSectionsOfIso` for this isomorphism, by
+  -- definition
   exact pullbackTensorPowSectionsOfIso_tensorPowSection R f.base (pullbackDifferentialLineIso f) η k
 
 end Hom

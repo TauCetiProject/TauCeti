@@ -163,8 +163,10 @@ the structure sheaf. -/
 theorem isSectionLift_appTop (f : X' ⟶ X) :
     f.IsSectionLift (𝟙_ X.Modules) (𝟙_ X'.Modules) f.appTop := by
   refine isSectionLift_iff.2 ⟨Scheme.Modules.pullbackObjUnitIso f, fun r ↦ ?_⟩
-  exact ((f.pullbackObjUnitIso_hom_app_pullbackSectionsLE ⊤ ⊤ f.preimage_top.ge r).trans
-    (congrArg (fun ψ : Γ(X, ⊤) ⟶ Γ(X', ⊤) ↦ ψ r) f.appLE_eq_app)).symm
+  rw [pullbackSectionsLE_top]
+  -- by definition the sections of `𝟙_ X.Modules` are the functions, `f.appTop` is `f.app ⊤`, and
+  -- `f ⁻¹ᵁ ⊤` is `⊤`
+  exact (f.pullbackObjUnitIso_hom_app_pullbackSections ⊤ r).symm
 
 namespace IsSectionLift
 
@@ -501,8 +503,8 @@ theorem linearMap_isSectionLift_of_iso_pullbackId (M : X.Modules) :
     (isSectionLift_of_iso (𝟙 X) ((Scheme.Modules.pullbackId X).app M)).linearMap R =
       LinearMap.id := by
   ext s
-  rw [IsSectionLift.coe_linearMap, pullbackSectionsLE_top]
-  exact pullbackSections_id M ⊤ s
+  rw [IsSectionLift.coe_linearMap, pullbackSectionsLE_top, Iso.app_hom, LinearMap.id_apply,
+    pullbackSections_id]
 
 /-- **Pull-back of sections along isomorphisms is functorial.** For `e : g^* M ≅ M'` and
 `e' : f^* M' ≅ M''`, pull-back along `f ≫ g`, with the composite isomorphism

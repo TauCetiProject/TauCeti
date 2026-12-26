@@ -265,6 +265,7 @@ the right factor. -/
 @[simp]
 theorem objTensorPowIso_succ_hom_hom (L : InvertibleSheaf X) (n : ℕ) :
     (L.objTensorPowIso (n + 1)).hom.hom = L.obj ◁ (L.objTensorPowIso n).hom.hom :=
+  -- by definition both comparisons are transports `eqToHom`, and `L^{⊗(n+1)}` is `L ⊗ L^{⊗n}`
   (whiskerLeft_eqToHom L.obj (tensorPow_obj L n).symm).symm
 
 /-- On `L^{⊗(n+1)} = L ⊗ L^{⊗n}`, the inverse of `objTensorPowIso` is the inverse of the comparison
@@ -272,6 +273,7 @@ for `L^{⊗n}` on the right factor. -/
 @[simp]
 theorem objTensorPowIso_succ_inv_hom (L : InvertibleSheaf X) (n : ℕ) :
     (L.objTensorPowIso (n + 1)).inv.hom = L.obj ◁ (L.objTensorPowIso n).inv.hom :=
+  -- by definition both comparisons are transports `eqToHom`, and `L^{⊗(n+1)}` is `L ⊗ L^{⊗n}`
   (whiskerLeft_eqToHom L.obj (tensorPow_obj L n)).symm
 
 end
@@ -725,27 +727,39 @@ private lemma pullbackTensorPowIsoOfIso_succ_hom (m : ℕ) :
     (pullbackTensorPowIsoOfIso f e (m + 1)).hom =
       Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L.obj m) ≫
         (e.hom.hom ⊗ₘ (pullbackTensorPowIsoOfIso f e m).hom) := by
-  rw [pullbackTensorPowIsoOfIso_hom_aux, pullbackTensorPowIsoOfIso_hom_aux,
-    Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ]
-  simp only [ObjectProperty.whiskerLeft_def, ObjectProperty.tensorHom_def, Category.assoc,
-    ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullback_map,
-    ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPowIso_succ_hom_hom,
-    InvertibleSheaf.objTensorPow_obj, InvertibleSheaf.pullback_δ_hom, eqToHom_tensorHom_eqToHom,
-    ObjectProperty.homMk_hom, InvertibleSheaf.objTensorPowIso_succ_inv_hom, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp]
-  -- the transports are identities, and the rest is naturality of `δ` in the second factor
+  -- The module underlying `(InvertibleSheaf.pullback f).obj A` is by definition
+  -- `(Scheme.Modules.pullback f).obj A.obj`, so the transports `eqToHom` between the two in
+  -- `InvertibleSheaf.pullback_map` and `InvertibleSheaf.pullback_δ_hom` are identities. They are
+  -- removed here by `exact`: their source and target are different terms, so `Category.id_comp`
+  -- does not rewrite them.
+  have hmap {A B : InvertibleSheaf Y} (g : A ⟶ B) :
+      ((InvertibleSheaf.pullback f).map g).hom = (Scheme.Modules.pullback f).map g.hom := by
+    rw [InvertibleSheaf.pullback_map]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  have hδ (A : InvertibleSheaf Y) :
+      (Functor.OplaxMonoidal.δ (InvertibleSheaf.pullback f) L A).hom =
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A.obj := by
+    rw [InvertibleSheaf.pullback_δ_hom, eqToHom_tensorHom_eqToHom]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  -- naturality of `δ` in the second factor
   have key {A A' : Y.Modules} (g : A ⟶ A') {B C D : X.Modules}
       (p : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj)
       (q : (Scheme.Modules.pullback f).obj A' ⟶ B) (r : B ⟶ C) (t : C ⟶ D) :
-      𝟙 _ ≫ (Scheme.Modules.pullback f).map (L.obj ◁ g) ≫
-        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A' ≫ 𝟙 _ ≫
+      (Scheme.Modules.pullback f).map (L.obj ◁ g) ≫
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A' ≫
           _ ◁ q ≫ (p ⊗ₘ r) ≫ M.obj ◁ t =
       Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A ≫
-        (p ⊗ₘ (𝟙 _ ≫ (Scheme.Modules.pullback f).map g ≫ 𝟙 _ ≫ q ≫ r ≫ t)) := by
-    simp only [Category.id_comp]
+        (p ⊗ₘ ((Scheme.Modules.pullback f).map g ≫ q ≫ r ≫ t)) := by
     rw [← Functor.OplaxMonoidal.δ_natural_right_assoc, whiskerLeft_comp_tensorHom_assoc,
       tensorHom_comp_whiskerLeft, whiskerLeft_comp_tensorHom]
     simp only [Category.assoc]
+  rw [pullbackTensorPowIsoOfIso_hom_aux, pullbackTensorPowIsoOfIso_hom_aux,
+    Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ]
+  simp only [ObjectProperty.whiskerLeft_def, ObjectProperty.tensorHom_def, Category.assoc,
+    ObjectProperty.FullSubcategory.comp_hom, hmap, hδ, ObjectProperty.homMk_hom,
+    InvertibleSheaf.objTensorPowIso_succ_hom_hom, InvertibleSheaf.objTensorPowIso_succ_inv_hom]
+  -- the goal is `key`, with the module underlying `(InvertibleSheaf.pullback f).obj L` in place of
+  -- `(Scheme.Modules.pullback f).obj L.obj`
   exact key _ _ _ _ _
 
 private lemma pullbackTensorPowIsoOfIso_zero_hom :
@@ -767,12 +781,22 @@ theorem pullbackTensorPowIsoOfIso_hom (m : ℕ) :
         TauCeti.tensorPowMap (C := X.Modules) e.hom.hom m := by
   induction m with
   | zero =>
-    rw [pullbackTensorPowIsoOfIso_zero_hom, Functor.mapTensorPowIso_zero, tensorPowMap_zero]
-    exact ((Category.comp_id _).trans (Scheme.Modules.pullback_η f)).symm
+    rw [pullbackTensorPowIsoOfIso_zero_hom, Functor.mapTensorPowIso_zero, tensorPowMap_zero,
+      Iso.symm_hom, Functor.Monoidal.εIso_inv, Scheme.Modules.pullback_η, Category.comp_id]
   | succ m ih =>
-    rw [pullbackTensorPowIsoOfIso_succ_hom, ih, Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ]
-    exact (congrArg (_ ≫ ·) (whiskerLeft_comp_tensorHom _ _ _).symm).trans
-      (Category.assoc _ _ _).symm
+    -- The source of `e.hom.hom` is the module underlying `(InvertibleSheaf.pullback f).obj L`,
+    -- which is `(Scheme.Modules.pullback f).obj L.obj` only by definition; `key` is typed with the
+    -- latter, so that rewriting applies.
+    have key (a : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj) :
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L.obj m) ≫
+            (a ⊗ₘ (((Scheme.Modules.pullback f).mapTensorPowIso L.obj m).hom ≫
+              TauCeti.tensorPowMap a m)) =
+          ((Scheme.Modules.pullback f).mapTensorPowIso L.obj (m + 1)).hom ≫
+            TauCeti.tensorPowMap a (m + 1) := by
+      rw [Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ, Category.assoc,
+        whiskerLeft_comp_tensorHom]
+    rw [pullbackTensorPowIsoOfIso_succ_hom, ih]
+    exact key e.hom.hom
 
 /-- For the identity morphism and the identity comparison `(𝟙 X)^* L ≅ L`, the isomorphism of tensor
 powers is the identity comparison `(𝟙 X)^* (L^{⊗m}) ≅ L^{⊗m}`. -/
