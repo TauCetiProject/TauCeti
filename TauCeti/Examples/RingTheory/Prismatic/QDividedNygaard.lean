@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Prismatic.QDividedObstruction
 
 /-!
@@ -67,6 +69,34 @@ example (h : ¬ IsUnit (qInteger q 3)) :
   exact h (isUnit_of_dvd_one ((dvd_sub_right (dvd_pow hd (by decide))).mp hsub))
 
 end Three
+
+section Polynomial
+
+open Polynomial
+
+local notation "A" => Polynomial ℤ
+local notation "K" => FractionRing A
+local notation "q" => (X : A)
+local notation "σ₃" => scale (p := 3) (by decide)
+local notation "b" => generator K q (weight (p := 3))
+local notation "r₂" => AddEquiv.symm σ₃ ((2 : ℕ) : rootExponents 3)
+local notation "r₄" => AddEquiv.symm σ₃ ((4 : ℕ) : rootExponents 3)
+
+/-- In the root algebra over ℤ[X] the product at exponents 2/3 and 4/3 has the
+expected nonconstant structure coefficient. -/
+example : b (r₂) * b (r₄) = (1 + q) • b ((2 : ℕ) : rootExponents 3) := by
+  have hs : r₂ + r₄ = ((2 : ℕ) : rootExponents 3) := by
+    apply (σ₃).injective
+    rw [map_add, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply, scale_apply,
+      nsmul_eq_mul, ← Nat.cast_mul, ← Nat.cast_add]
+  conv_rhs => rw [← hs]
+  apply generator_mul K (qFactorial_X_ne_zero _)
+  rw [hs, weight_natCast, weight_scale_symm, weight_scale_symm, weight_natCast, weight_natCast]
+  change qFactorial q 2 = qFactorial q 0 * qFactorial q 1 * (1 + q)
+  rw [qFactorial_succ]
+  simp [Finset.sum_range_succ]
+
+end Polynomial
 
 section Crystalline
 
