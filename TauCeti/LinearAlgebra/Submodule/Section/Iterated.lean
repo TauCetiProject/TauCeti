@@ -31,9 +31,15 @@ variable (B D : Section R M)
 
 /-- Intersect a submodule with the upper endpoint of a section and take its image
 in the factor. -/
-@[expose] def imageInFactor : Submodule R M →o Submodule R B.Factor where
+def imageInFactor : Submodule R M →o Submodule R B.Factor where
   toFun X := (X.comap B.snd.subtype).map (B.fst.comap B.snd.subtype).mkQ
   monotone' _ _ h := map_mono (comap_mono h)
+
+/-- The image of `X` in the factor is the image under the quotient map of `X` intersected with
+the upper endpoint. -/
+theorem imageInFactor_apply (X : Submodule R M) :
+    B.imageInFactor X = (X.comap B.snd.subtype).map (B.fst.comap B.snd.subtype).mkQ :=
+  (rfl)
 
 /-- A class belongs to the induced submodule if it admits a representative in the
 original submodule. -/
@@ -134,7 +140,8 @@ represents the class of `x` to the class of `x` in the common factor. -/
 theorem pairEquivInduced_symm_mk_of_coe_eq (x : (B.pair D).snd) {y : (B.induced D).snd}
     (hy : (y : B.Factor) = Quotient.mk ⟨x, (mem_pair_snd.mp x.property).1⟩) :
     (B.pairEquivInduced D).symm (Quotient.mk y) = Quotient.mk x := by
-  rw [← B.pairEquivInduced_symm_mk D x, show y = B.pairProjection D x from Subtype.ext hy]
+  rw [← B.pairEquivInduced_symm_mk D x,
+    Subtype.ext (hy.trans (B.coe_pairProjection_apply D x).symm)]
 
 variable {B D} {C E : Section R N} {f : M →ₗ[R] N}
 
