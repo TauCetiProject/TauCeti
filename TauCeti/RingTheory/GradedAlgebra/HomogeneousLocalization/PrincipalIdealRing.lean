@@ -142,23 +142,22 @@ theorem exists_eq_span_mk_of_isPrime (ht : t ∈ 𝒜 d)
 
 /-- **A chart of `Proj A` with principal coordinate ring.** Let `t` be homogeneous of degree `d` in
 a graded commutative ring `A`. Suppose that every nonzero element of degree `(n + 1) • d` has a
-divisor of degree `d`. Suppose also that for every nonzero `s` of degree `d` that does not
-divide `t` the ring homomorphism `φ s` from `A` to a field `K s` maps the piece of degree `n s • d`
-onto `K s`, kills `s`, and kills only multiples of `s` in the degrees `m • d`. Then `A_{(t)}` is a
-principal ideal ring. -/
+divisor of degree `d`. Suppose also that for every nonzero `s` of degree `d` that does not divide
+`t` a ring homomorphism `φ s` from `A` to a field `K s` maps the piece of degree `n s • d` onto
+`K s`, kills `s`, and kills only multiples of `s` in the degrees `m • d`. Then `A_{(t)}` is a
+principal ideal ring. The data are only needed at these elements `s`. -/
 theorem isPrincipalIdealRing (ht : t ∈ 𝒜 d)
     (hfac : ∀ n : ℕ, ∀ x ∈ 𝒜 ((n + 1) • d), x ≠ 0 → ∃ s ∈ 𝒜 (1 • d), s ∣ x)
-    {K : A → Type*} [∀ s, Field (K s)] (φ : ∀ s, A →+* K s) (n : A → ℕ)
-    (hφs : ∀ s ∈ 𝒜 (1 • d), s ≠ 0 → ¬ s ∣ t → φ s s = 0)
-    (hker : ∀ s ∈ 𝒜 (1 • d), s ≠ 0 → ¬ s ∣ t →
-      ∀ m : ℕ, ∀ x ∈ 𝒜 (m • d), φ s x = 0 → s ∣ x)
-    (hsurj : ∀ s ∈ 𝒜 (1 • d), s ≠ 0 → ¬ s ∣ t →
-      Set.SurjOn (φ s) (𝒜 (n s • d)) Set.univ) :
+    {K : {s : A // s ∈ 𝒜 (1 • d) ∧ s ≠ 0 ∧ ¬ s ∣ t} → Type*} [∀ s, Field (K s)]
+    (φ : ∀ s, A →+* K s) (n : {s : A // s ∈ 𝒜 (1 • d) ∧ s ≠ 0 ∧ ¬ s ∣ t} → ℕ)
+    (hφs : ∀ s, φ s s.val = 0)
+    (hker : ∀ s, ∀ m : ℕ, ∀ x ∈ 𝒜 (m • d), φ s x = 0 → s.val ∣ x)
+    (hsurj : ∀ s, Set.SurjOn (φ s) (𝒜 (n s • d)) Set.univ) :
     IsPrincipalIdealRing (Away 𝒜 t) := by
   refine .of_prime_ne_bot fun p _ hp ↦ ?_
   obtain ⟨s, hs, -, -, rfl⟩ := exists_eq_span_mk_of_isPrime ht hfac (fun s hs hs0 hst ↦
-    isMaximal_span_mk (φ s) hs ht hst (hφs s hs hs0 hst) (hker s hs hs0 hst)
-      (hsurj s hs hs0 hst)) p hp
+    isMaximal_span_mk (φ ⟨s, hs, hs0, hst⟩) hs ht hst (hφs ⟨s, hs, hs0, hst⟩)
+      (hker ⟨s, hs, hs0, hst⟩) (hsurj ⟨s, hs, hs0, hst⟩)) p hp
   exact ⟨_, rfl⟩
 
 end HomogeneousLocalization.Away

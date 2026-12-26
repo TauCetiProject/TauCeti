@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -30,6 +31,12 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map, and
   `IsPrimitiveRoot.aeval_sub_one_cyclotomic_comp_X_add_one` says that `ζ - 1` is a root of
   `Φ_e(X + 1)` for such a root `ζ`.
+* `Polynomial.aeval_primitiveRoots_val_cyclotomic`: the primitive `n`-th roots of unity `ξ` of a
+  domain `A` form together a root of `Φ_n` in `∏_ξ A`.
+* `IsPrimitiveRoot.cyclotomic_dvd_iff_forall_aeval_eq_zero`,
+  `IsPrimitiveRoot.cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero`: over a subring of a domain
+  `A` containing a primitive `n`-th root of unity, `Φ_n` divides exactly the polynomials vanishing
+  at all primitive `n`-th roots of unity of `A`, that is at the root of `Φ_n` in `∏_ξ A`.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
   together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
@@ -90,9 +97,38 @@ theorem aeval_eq_zero_of_aeval_eq_zero {n : ℕ} [NeZero n] {R S : Type*}
   rw [cyclotomic_eq_minpoly hμ (NeZero.pos n)]
   exact minpoly.isIntegrallyClosed_dvd (hμ.isIntegral (NeZero.pos n)) hg
 
+/-- Let `A` be a domain containing `R` and a primitive `n`-th root of unity. The cyclotomic
+polynomial `Φ_n` divides a polynomial over `R` exactly when that polynomial vanishes at all
+primitive `n`-th roots of unity of `A`. -/
+theorem cyclotomic_dvd_iff_forall_aeval_eq_zero {n : ℕ} {R A : Type*} [CommRing R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] {ζ : A} (hζ : IsPrimitiveRoot ζ n) {p : R[X]} :
+    cyclotomic n R ∣ p ↔ ∀ ξ ∈ primitiveRoots n A, aeval ξ p = 0 := by
+  rw [← map_dvd_map (algebraMap R A) (FaithfulSMul.algebraMap_injective R A)
+    (cyclotomic.monic n R), map_cyclotomic, cyclotomic_eq_prod_X_sub_primitiveRoots hζ,
+    Finset.prod_X_sub_C_dvd_iff]
+  simp only [IsRoot.def, eval_map_algebraMap]
+
+/-- Let `A` be a domain containing `R` and a primitive `n`-th root of unity. The cyclotomic
+polynomial `Φ_n` divides a polynomial over `R` exactly when that polynomial vanishes at the root
+`(ξ)_ξ` of `Φ_n` in `∏_ξ A` formed by all primitive `n`-th roots of unity `ξ` of `A`. -/
+theorem cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero {n : ℕ} {R A : Type*} [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A] {ζ : A} (hζ : IsPrimitiveRoot ζ n)
+    {p : R[X]} :
+    cyclotomic n R ∣ p ↔ aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) p = 0 := by
+  rw [hζ.cyclotomic_dvd_iff_forall_aeval_eq_zero, aeval_pi_apply, _root_.funext_iff]
+  simp only [Subtype.forall, Pi.zero_apply]
+
 end IsPrimitiveRoot
 
 namespace Polynomial
+
+/-- The primitive `n`-th roots of unity of a domain `A` form together a root of `Φ_n` in the product
+algebra `∏_ξ A`. -/
+theorem aeval_primitiveRoots_val_cyclotomic {n : ℕ} [NeZero n] {R A : Type*}
+    [CommRing R] [CommRing A] [IsDomain A] [Algebra R A] :
+    aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) (cyclotomic n R) = 0 := by
+  rw [aeval_pi_apply]
+  exact _root_.funext fun ξ ↦ (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).aeval_cyclotomic
 
 /-- In an integral domain `K`, the `n`-th roots of unity (`n ≠ 0`) are `1` together with the roots
 of `∑ k ∈ Finset.range n, X ^ k`, since that sum times `X - 1` is `X ^ n - 1`. -/

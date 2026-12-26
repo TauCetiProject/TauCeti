@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Finiteness
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
