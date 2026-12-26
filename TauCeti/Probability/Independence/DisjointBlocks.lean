@@ -35,6 +35,8 @@ next coordinate, and the two halves of a family indexed by a sum type.
 * `TauCeti.Probability.blockSigma_def` — its defining supremum, for use across module boundaries;
 * `TauCeti.Probability.blockSigma_eq_comap_restrict` — it is the σ-algebra pulled back along the
   restriction of the family to the block;
+* `TauCeti.Probability.measurableSet_blockSigma_of_determined` — an event determined by a finite
+  block of countably valued members is measurable for the σ-algebra it generates;
 * `TauCeti.Probability.blockSigma_empty` — an empty block generates the bottom σ-algebra;
 * `TauCeti.Probability.blockSigma_mono` — monotonicity in the block;
 * `TauCeti.Probability.blockSigma_le_iff` — the universal property of that σ-algebra;
@@ -93,6 +95,18 @@ theorem blockSigma_eq_comap_restrict (Z : ∀ i, Ω → β i) (S : Set ι) :
     blockSigma Z S = MeasurableSpace.comap (fun ω => fun i : S => Z i ω) inferInstance := by
   rw [blockSigma_def, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
   simp only [MeasurableSpace.comap_comp, iSup_subtype, Function.comp_def]
+
+/-- An event determined by the members of a finite block of a family with countable values and
+measurable singletons is measurable for the σ-algebra that block generates. -/
+theorem measurableSet_blockSigma_of_determined {Z : ∀ i, Ω → β i} [∀ i, Countable (β i)]
+    [∀ i, MeasurableSingletonClass (β i)] {S : Set ι} (hS : S.Finite) {E : Set Ω}
+    (hE : ∀ ω ω', (∀ i ∈ S, Z i ω = Z i ω') → ω ∈ E → ω' ∈ E) :
+    MeasurableSet[blockSigma Z S] E := by
+  have := hS.to_subtype
+  rw [blockSigma_eq_comap_restrict]
+  refine ⟨(fun ω (i : S) ↦ Z i ω) '' E, (Set.to_countable _).measurableSet, ?_⟩
+  ext ω
+  refine ⟨fun ⟨ω', hω', h⟩ ↦ hE ω' ω (fun i hi ↦ congrFun h ⟨i, hi⟩) hω', fun hω ↦ ⟨ω, hω, rfl⟩⟩
 
 /-- The block σ-algebra of a finite block is the σ-algebra pulled back along the `Finset`
 restriction of the family to the block. -/
