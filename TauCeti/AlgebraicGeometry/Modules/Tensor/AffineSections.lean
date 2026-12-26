@@ -168,28 +168,24 @@ theorem bijective_μ_sectionsFunctor (hU : IsAffineOpen U) :
 /-- **Sections of tensor powers over affine opens.** For a quasi-coherent `M` and an affine open
 `U`, the isomorphism of `Γ(X, U)`-modules from the `n`-th tensor power of `Γ(M, U)` to `Γ(Mⁿ, U)`.
 It sends pure tensors to products of sections (`tensorPowSectionsEquiv_tprod`). -/
-def tensorPowSectionsEquiv (hU : IsAffineOpen U) :
-    (n : ℕ) → (⨂[Γ(X, U)]^n Γ(M, U)) ≃ₗ[Γ(X, U)] Γ(tensorPow M n, U)
-  | 0 => PiTensorProduct.isEmptyEquiv (R := Γ(X, U)) (Fin 0) (s := fun _ ↦ Γ(M, U))
-  | n + 1 => (PiTensorProduct.finConsEquiv Γ(X, U) fun _ ↦ Γ(M, U)).symm ≪≫ₗ
-      TensorProduct.congr (.refl _ _) (tensorPowSectionsEquiv hU n) ≪≫ₗ
-        .ofBijective _ (bijective_μ_sectionsFunctor M (tensorPow M n) hU)
+def tensorPowSectionsEquiv (hU : IsAffineOpen U) (n : ℕ) :
+    (⨂[Γ(X, U)]^n Γ(M, U)) ≃ₗ[Γ(X, U)] Γ(tensorPow M n, U) :=
+  -- The sections functor with values in semimodules has the values `Γ(M, U)` by definition.
+  (sectionsFunctor U ⋙ ModuleCat.equivalenceSemimoduleCat.functor).mapTensorPowEquiv M
+    ((funext sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply : _ = id) ▸
+      Function.bijective_id)
+    (fun n ↦ (funext ((sectionsFunctor U).μ_comp_equivalenceSemimoduleCat_apply M (tensorPow M n)) :
+      _ = ⇑(Functor.LaxMonoidal.μ (sectionsFunctor U) M (tensorPow M n))) ▸
+        bijective_μ_sectionsFunctor M (tensorPow M n) hU) n
 
 /-- The isomorphism `tensorPowSectionsEquiv` sends `x₁ ⊗ ⋯ ⊗ xₙ` to the product of the sections
 `xᵢ`. -/
 @[simp]
 theorem tensorPowSectionsEquiv_tprod (hU : IsAffineOpen U) {n : ℕ} (x : Fin n → Γ(M, U)) :
     M.tensorPowSectionsEquiv hU n (PiTensorProduct.tprod _ x) = tensorPowProdSection x := by
-  induction n with
-  | zero =>
-    rw [tensorPowProdSection_zero]
-    exact PiTensorProduct.isEmptyEquiv_apply_tprod (R := Γ(X, U)) _ _
-  | succ n ih =>
-    rw [tensorPowProdSection_succ, tmulRight_apply, ← ih, tensorPowSectionsEquiv]
-    simp only [LinearEquiv.trans_apply, PiTensorProduct.finConsEquiv_symm_tprod]
-    -- What remains is the value of `TensorProduct.congr` on a pure tensor, which `rw` does not see
-    -- because the tensor map of the sections functor starts at the monoidal product of `ModuleCat`.
-    rfl
+  rw [tensorPowSectionsEquiv, tensorPowProdSection_eq_mapTensorPowMk]
+  exact (sectionsFunctor U ⋙ ModuleCat.equivalenceSemimoduleCat.functor).mapTensorPowEquiv_tprod
+    M _ _ n x
 
 /-- The inverse of `tensorPowSectionsEquiv` sends the product of the sections `xᵢ` to
 `x₁ ⊗ ⋯ ⊗ xₙ`. -/

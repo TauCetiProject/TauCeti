@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Twist
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
-public import TauCeti.AlgebraicGeometry.VectorBundle.KoszulComplex
-import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
-import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Twist
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # The Koszul complex of a projective bundle
@@ -27,8 +26,8 @@ is exact, and this file identifies its terms.
 * `projectiveBundle.twistedUniversalQuotient`: the epimorphism `π^* E ⊗ 𝒪(-1) ⟶ 𝒪`;
 * `projectiveBundle.exteriorPowerTensorTwistingSheafIso`: the isomorphism
   `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ π^*(⋀ⁿ E) ⊗ 𝒪(-n)`;
-* `projectiveBundle.isFiniteLocallyFree_pullback_tensor_twistingSheaf`: if `E` is a vector bundle,
-  so is `π^* E ⊗ 𝒪(n)`.
+* `projectiveBundle.isFiniteLocallyFree_pullback_tensor_twistingSheaf`: for a vector bundle `V` on
+  `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles.
 
 ## References
 
@@ -84,6 +83,15 @@ def exteriorPowerTensorTwistingSheafIso (n : ℕ) :
   exteriorPowerTensorLineIso _ _ n ≪≫
     ((E.pullbackExteriorPowerIso (projection S E) n).symm ⊗ᵢ
       (tensorPowTwistingSheafIso S E (-1) n ≪≫ eqToIso (by rw [mul_neg_one])))
+
+/-- `exteriorPowerTensorTwistingSheafIso` is `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ ⋀ⁿ(π^* E) ⊗ 𝒪(-1)ⁿ`, followed by
+the identifications `⋀ⁿ(π^* E) ≅ π^*(⋀ⁿ E)` and `𝒪(-1)ⁿ ≅ 𝒪(n * -1) = 𝒪(-n)` of the factors. -/
+theorem exteriorPowerTensorTwistingSheafIso_def (n : ℕ) :
+    exteriorPowerTensorTwistingSheafIso E n =
+      exteriorPowerTensorLineIso _ _ n ≪≫
+        ((E.pullbackExteriorPowerIso (projection S E) n).symm ⊗ᵢ
+          (tensorPowTwistingSheafIso S E (-1) n ≪≫ eqToIso (by rw [mul_neg_one]))) :=
+  (rfl)
 
 /-- For a vector bundle `V` on `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles. -/
 theorem isFiniteLocallyFree_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) (n : ℤ) :

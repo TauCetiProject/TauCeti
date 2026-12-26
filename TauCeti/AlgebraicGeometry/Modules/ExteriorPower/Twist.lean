@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
-import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.ExteriorPower.Twist
 
 /-!
@@ -146,26 +145,29 @@ private theorem twistSectionsEquiv_wedgeTmul (m : Fin n → Γ(M, U)) (l : Fin n
   simp only [twistSectionsEquiv, LinearEquiv.trans_apply, ← wedgeTmulEquiv_ιMulti hU,
     LinearEquiv.symm_apply_apply, exteriorPower.tensorLineEquiv_ιMulti, tmulWedgeEquiv_tmul]
 
+variable (M L n) in
 include hU in
-/-- Linear maps out of the sections of `⋀ⁿ(M ⊗ L)` over an affine open are determined by the
-wedges of pure tensors. -/
-private theorem linearMap_ext_wedgeTmul {P : Type*} [AddCommMonoid P] [Module Γ(X, U) P]
-    {f g : Γ(D[n, M ⊗ L.obj], U) →ₗ[Γ(X, U)] P}
-    (h : ∀ m l, f (wedgeTmul M L m l) = g (wedgeTmul M L m l)) : f = g :=
-  (LinearMap.cancel_right (wedgeTmulEquiv M L n hU).surjective).1 <|
-    exteriorPower.linearMap_ext_tmul fun m l ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeTmulEquiv_ιMulti, h]
+/-- Over an affine open, the wedges `(m₁ ⊗ l₁) ∧ ⋯ ∧ (mₙ ⊗ lₙ)` span the sections of
+`⋀ⁿ(M ⊗ L)`. -/
+private theorem span_range_wedgeTmul_eq_top :
+    Submodule.span Γ(X, U) (Set.range fun p : (Fin n → Γ(M, U)) × (Fin n → Γ(L.obj, U)) ↦
+      wedgeTmul M L p.1 p.2) = ⊤ := by
+  -- The wedges of pure tensors span `⋀ⁿ(Γ(M, U) ⊗ Γ(L, U))`, and `wedgeTmulEquiv` is surjective.
+  have h := congrArg (Submodule.map (wedgeTmulEquiv M L n hU).toLinearMap)
+    (exteriorPower.ιMulti_span_of_span Γ(X, U) n _
+      (TensorProduct.span_tmul_eq_top Γ(X, U) Γ(M, U) Γ(L.obj, U)))
+  rw [Submodule.map_top, LinearEquiv.range, Submodule.map_span] at h
+  refine top_unique (h.ge.trans (Submodule.span_mono ?_))
+  rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
+  choose m l h using fun i ↦ hw ⟨i, rfl⟩
+  obtain rfl : (fun i ↦ m i ⊗ₜ l i) = w := funext h
+  exact ⟨(m, l), (wedgeTmulEquiv_ιMulti hU m l).symm⟩
 
 private lemma twistSectionsEquiv_naturality (hV : IsAffineOpen V) (j : V ⟶ U)
     (s : Γ(D[n, M ⊗ L.obj], U)) :
     twistSectionsEquiv M L n hV (D[n, M ⊗ L.obj].presheaf.map j.op s) =
       (D[n, M] ⊗ tensorPow L.obj n).presheaf.map j.op (twistSectionsEquiv M L n hU s) := by
-  have hs : s ∈ Submodule.span Γ(X, U) (Set.range fun p :
-      (Fin n → Γ(M, U)) × (Fin n → Γ(L.obj, U)) ↦ wedgeTmul M L p.1 p.2) := by
-    rw [← Submodule.ker_mkQ (Submodule.span _ _), LinearMap.ker_eq_top.2]
-    · exact Submodule.mem_top
-    · refine linearMap_ext_wedgeTmul hU fun m l ↦ (Submodule.Quotient.mk_eq_zero _).2 ?_
-      exact Submodule.subset_span ⟨(m, l), rfl⟩
+  have hs := (span_range_wedgeTmul_eq_top M L n hU).ge (Submodule.mem_top (x := s))
   induction hs using Submodule.span_induction with
   | mem s hs =>
     obtain ⟨⟨m, l⟩, rfl⟩ := hs
@@ -249,9 +251,10 @@ theorem exteriorPower_tensor_line_hom_ext {P : X.Modules}
           (ModuleCat.exteriorPower.mk fun i ↦ tmulRight M (l i) (m i)))) :
     f = g := by
   refine TauCeti.SheafOfModules.hom_ext_of_isBasis X.isBasis_range_affineOpens fun U s ↦ ?_
-  have := linearMap_ext_wedgeTmul U.property (f := f.appₗ U.val) (g := g.appₗ U.val) fun m l ↦ by
-    rw [Hom.coe_appₗ, Hom.coe_appₗ]
-    exact h U.val U.property m l
+  have := LinearMap.ext_on_range (f := f.appₗ U.val) (g := g.appₗ U.val)
+    (span_range_wedgeTmul_eq_top M L n U.property) fun p ↦ by
+      rw [Hom.coe_appₗ, Hom.coe_appₗ]
+      exact h U.val U.property p.1 p.2
   exact (f.appₗ_apply U.val s).symm.trans
     ((LinearMap.congr_fun this s).trans (g.appₗ_apply U.val s))
 

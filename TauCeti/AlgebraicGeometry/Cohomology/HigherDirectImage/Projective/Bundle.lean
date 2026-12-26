@@ -39,18 +39,13 @@ projective space over `Γ(S, U)`, on which the cohomology of `𝒪(n)` is known.
 
 ## Main results
 
-* `Scheme.Hom.isZero_restrict_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle`:
-  if `E` is spanned by at most `q` sections over an affine open `U`, then `R^q (f ≫ π)_* F` vanishes
-  on `U` for every affine `f : X ⟶ P(E)` and quasi-coherent sheaf `F` on `X`.
 * `Scheme.Hom.isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle`:
   if `E` is spanned by at most `q` sections over each member of an affine open cover of `S`, then
   `R^q (f ≫ π)_* F = 0` for every affine `f : X ⟶ P(E)` and quasi-coherent sheaf `F` on `X`.
 * `Scheme.Hom.isZero_higherDirectImage_of_rank_le_of_isAffineHom_to_projectiveBundle`:
   the case of a vector bundle of rank at most `q`.
-* `projectiveBundle.isZero_restrict_higherDirectImage_projection_of_card_le` and
-  `projectiveBundle.isZero_higherDirectImage_projection_of_rank_le`, in the namespace
-  `TauCeti.AlgebraicGeometry.ProjectiveBundles`: the first statement, and the case of a vector
-  bundle, for `π` itself.
+* `projectiveBundle.isZero_higherDirectImage_projection_of_rank_le`, in the namespace
+  `TauCeti.AlgebraicGeometry.ProjectiveBundles`: the case of a vector bundle for `π` itself.
 * `projectiveBundle.isZero_higherDirectImage_twistingSheaf`: `R^q π_* 𝒪(n) = 0` for `q > 0`,
   provided `-rank E < n` wherever `E` has rank `q + 1`.
 * `projectiveBundle.isZero_pushforward_twistingSheaf_of_neg`: `π_* 𝒪(n) = 0` for `n < 0` if `E` has
@@ -82,28 +77,6 @@ open Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules ProjectiveBundles
 
 variable {S X : Scheme.{u}}
 
-/-- **The cohomological dimension of a projective bundle over an affine open.** Let `E` be a
-quasi-coherent module on `S` which is spanned by at most `q` sections over an affine open `U` of
-`S`, and `f : X ⟶ P(E)` an affine morphism. Then the `q`-th higher direct images of quasi-coherent
-sheaves under the composite `X ⟶ P(E) ⟶ S` vanish on `U`. -/
-theorem isZero_restrict_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle
-    {E : S.Modules} [E.IsQuasicoherent] (f : X ⟶ projectiveBundle S E) [IsAffineHom f]
-    {U : S.Opens} (hU : IsAffineOpen U) {κ : Type*} [Fintype κ] (v : κ → Γ(E, U))
-    (hv : Submodule.span Γ(S, U) (Set.range v) = ⊤)
-    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : Fintype.card κ ≤ q) :
-    IsZero ((((f ≫ projection S E).higherDirectImage q).obj F).restrict U.ι) := by
-  refine ((f ≫ projection S E).higherDirectImageRestrictIso U q |>.app F).isZero_iff.mpr ?_
-  have : IsAffine U.toScheme := hU
-  -- `Γ(E, U)` is the value of the sections functor by definition
-  let w : κ → (sectionsFunctor U).obj E := v
-  have hw : Submodule.span Γ(S, U) (Set.range w) = ⊤ := hv
-  have : IsAffineHom (f ∣_ projection S E ⁻¹ᵁ U) := IsZariskiLocalAtTarget.restrict ‹_› _
-  have := isQuasicoherent_restrictFunctor (f ⁻¹ᵁ projection S E ⁻¹ᵁ U).ι F
-  -- the preimage of `U` in `X` is affine over `Proj (Sym Γ(E, U))`
-  exact (f ∣_ projection S E ⁻¹ᵁ U ≫ (projectionChartIso hU).hom)
-    |>.isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgebra
-      ((f ≫ projection S E) ∣_ U) w hw (F.restrict (f ⁻¹ᵁ projection S E ⁻¹ᵁ U).ι) q hq
-
 /-- **The cohomological dimension of a projective bundle, for schemes affine over it.** Let `E` be a
 quasi-coherent module on `S` which is spanned by at most `q` sections over each member of an affine
 open cover of `S`, and `f : X ⟶ P(E)` an affine morphism, for instance a closed immersion. Then the
@@ -114,10 +87,19 @@ theorem isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle
     {κ : ι → Type*} [∀ i, Fintype (κ i)] (v : ∀ i, κ i → Γ(E, U i))
     (hv : ∀ i, Submodule.span Γ(S, U i) (Set.range (v i)) = ⊤)
     (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : ∀ i, Fintype.card (κ i) ≤ q) :
-    IsZero (((f ≫ projection S E).higherDirectImage q).obj F) :=
-  (Scheme.Modules.isZero_iff_of_iSup_eq_top U hcover _).2 fun i ↦
-    f.isZero_restrict_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle (hU i) (v i)
-      (hv i) F (hq i)
+    IsZero (((f ≫ projection S E).higherDirectImage q).obj F) := by
+  refine ((f ≫ projection S E).isZero_higherDirectImage_iff_of_iSup_eq_top U hcover F q).mpr
+    fun i ↦ ?_
+  have : IsAffine (U i).toScheme := hU i
+  -- `Γ(E, U i)` is the value of the sections functor by definition
+  let w : κ i → (sectionsFunctor (U i)).obj E := v i
+  have hw : Submodule.span Γ(S, U i) (Set.range w) = ⊤ := hv i
+  have : IsAffineHom (f ∣_ projection S E ⁻¹ᵁ U i) := IsZariskiLocalAtTarget.restrict ‹_› _
+  have := isQuasicoherent_restrictFunctor (f ⁻¹ᵁ projection S E ⁻¹ᵁ U i).ι F
+  -- the preimage of `U i` in `X` is affine over `Proj (Sym Γ(E, U i))`
+  exact (f ∣_ projection S E ⁻¹ᵁ U i ≫ (projectionChartIso (hU i)).hom)
+    |>.isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgebra
+      ((f ≫ projection S E) ∣_ U i) w hw (F.restrict (f ⁻¹ᵁ projection S E ⁻¹ᵁ U i).ι) q (hq i)
 
 /-- **The cohomological dimension of the projective bundle of a vector bundle, for schemes affine
 over it.** If `E` has rank at most `q` at every point of `S` and `f : X ⟶ P(E)` is affine, then the
@@ -137,17 +119,6 @@ namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}}
-
-/-- **The cohomological dimension of a projective bundle over an affine open.** If the
-quasi-coherent module `E` is spanned by at most `q` sections over an affine open `U` of `S`, then
-`R^q π_* F` vanishes on `U` for every quasi-coherent sheaf `F` on `P(E)`. -/
-theorem isZero_restrict_higherDirectImage_projection_of_card_le {E : S.Modules} [E.IsQuasicoherent]
-    {U : S.Opens} (hU : IsAffineOpen U) {κ : Type*} [Fintype κ] (v : κ → Γ(E, U))
-    (hv : Submodule.span Γ(S, U) (Set.range v) = ⊤)
-    (F : (projectiveBundle S E).Modules) [F.IsQuasicoherent] {q : ℕ} (hq : Fintype.card κ ≤ q) :
-    IsZero ((((projection S E).higherDirectImage q).obj F).restrict U.ι) := by
-  simpa only [Category.id_comp] using (𝟙 _ : _ ⟶ projectiveBundle S E)
-    |>.isZero_restrict_higherDirectImage_of_card_le_of_isAffineHom_to_projectiveBundle hU v hv F hq
 
 /-- **The cohomological dimension of the projective bundle of a vector bundle.** If `E` has rank at
 most `q` at every point of `S`, then `R^q π_* F = 0` for every quasi-coherent sheaf `F` on

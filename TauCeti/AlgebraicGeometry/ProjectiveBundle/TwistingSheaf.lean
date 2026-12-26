@@ -225,6 +225,23 @@ def tensorTwistingSheafIso (F : (projectiveBundle S E).Modules) {m n k : ℤ} (h
   α_ _ _ _ ≪≫ whiskerLeftIso F (twistingSheafObjTensorIso S E h)
 
 open MonoidalCategory in
+/-- `tensorTwistingSheafIso` is the associator followed by `F ⊗ (𝒪(m) ⊗ 𝒪(n)) ≅ F ⊗ 𝒪(k)`. -/
+theorem tensorTwistingSheafIso_hom (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).hom =
+      (α_ _ _ _).hom ≫ F ◁ (twistingSheafObjTensorIso S E h).hom :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The inverse of `tensorTwistingSheafIso` is `F ⊗ 𝒪(k) ≅ F ⊗ (𝒪(m) ⊗ 𝒪(n))` followed by the
+inverse associator. -/
+theorem tensorTwistingSheafIso_inv (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).inv =
+      F ◁ (twistingSheafObjTensorIso S E h).inv ≫ (α_ _ _ _).inv :=
+  (rfl)
+
+open MonoidalCategory in
 /-- The isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` is natural in `F`. -/
 @[reassoc]
 theorem tensorTwistingSheafIso_hom_naturality {F G : (projectiveBundle S E).Modules} (f : F ⟶ G)
@@ -232,7 +249,7 @@ theorem tensorTwistingSheafIso_hom_naturality {F G : (projectiveBundle S E).Modu
     f ▷ (twistingSheaf S E m).obj ▷ (twistingSheaf S E n).obj ≫
         (tensorTwistingSheafIso S E G h).hom =
       (tensorTwistingSheafIso S E F h).hom ≫ f ▷ (twistingSheaf S E k).obj := by
-  simp [tensorTwistingSheafIso, whisker_exchange]
+  simp [tensorTwistingSheafIso_hom, whisker_exchange]
 
 open MonoidalCategory in
 /-- The tensor powers of a twisting sheaf: `𝒪(m)ⁿ ≅ 𝒪(n * m)` for `m ∈ ℤ` and `n ∈ ℕ`. -/
