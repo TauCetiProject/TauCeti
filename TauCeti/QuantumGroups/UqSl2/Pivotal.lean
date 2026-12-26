@@ -71,7 +71,7 @@ abbrev pivotalCategory :
     letI := rigidCategory q
     PivotalCategory (FiniteHopfModuleCat ℂ (UqSl2 q)) :=
   FiniteHopfModuleCat.pivotalCategory (g := (kUnit q)⁻¹)
-    (fun x => by simpa using antipode_antipode q x)
+    (antipode_antipode_eq_kUnit_inv_conj q)
     (val_inv_kUnit (q := q) ▸ isGroupLikeElem_kInv q)
 
 variable {q}

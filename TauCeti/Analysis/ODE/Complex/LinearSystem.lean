@@ -10,13 +10,13 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Choose.Bounds
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -50,12 +50,12 @@ in a complex Banach space `E`:
 Full-disc convergence (`TauCeti.le_radius_mkPiRingSeries_linearSystemCoeff`) is proved directly by
 Cauchy's method of majorants: on every smaller radius `ρ < r`, choosing `m : ℕ` with `ρ * CA ≤ m`
 bounds `‖cₙ‖ ρⁿ` by `max ‖v₀‖ (ρ * Cb) * (n + m).choose m` via
-`Nat.one_add_mul_sum_range_add_choose_le`, whose weighted geometric series converges on `R < ρ` by
-`summable_choose_mul_geometric_of_norm_lt_one`. Termwise differentiation
-(`HasFPowerSeriesOnBall.deriv`) and Banach-space Cauchy products (`HasFPowerSeriesOnBall.clm_apply`)
-verify the differential equation on the disc, while global uniqueness on preconnected open domains
-combines local power-series vanishing at `z₀` with analytic continuation
-(`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`).
+`TauCeti.le_mul_choose_of_natCast_mul_le_sum_range`. These bounds give convergence on the full
+disc through `FormalMultilinearSeries.le_radius_of_forall_mul_choose_bound`. Termwise
+differentiation (`HasFPowerSeriesOnBall.deriv`) and Banach-space Cauchy products
+(`HasFPowerSeriesOnBall.clm_apply`) verify the differential equation on the disc, while global
+uniqueness on preconnected open domains combines local power-series vanishing at `z₀` with
+analytic continuation (`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`).
 
 ## References
 
@@ -163,61 +163,43 @@ private theorem norm_linearSystemCoeff_mul_pow_le_mul_choose
     (hm : ρ * CA ≤ m) (n : ℕ) :
     ‖linearSystemCoeff A b v₀ n‖ * ρ ^ n ≤
       max ‖v₀‖ (ρ * Cb) * (n + m).choose m := by
-  let μ₀ : ℝ := max ‖v₀‖ (ρ * Cb)
-  have hμ₀ : 0 ≤ μ₀ := (norm_nonneg v₀).trans (le_max_left _ _)
-  have hCA_nonneg : 0 ≤ CA := le_trans (by positivity) (hCA 0)
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rcases n with _ | n
-    · simp only [linearSystemCoeff_zero, pow_zero, mul_one, zero_add, Nat.choose_self,
-        Nat.cast_one]
-      exact le_max_left _ _
-    · -- Express `(n + 1) * ‖c_{n+1}‖ ρ^{n+1}` via the cleared-denominator recurrence.
-      have hn_norm : ‖((n + 1 : ℂ))‖ = (n + 1 : ℝ) := mod_cast Complex.norm_natCast (n + 1)
-      have hlhs : ((n + 1 : ℝ)) * (‖linearSystemCoeff A b v₀ (n + 1)‖ * ρ ^ (n + 1)) =
-          ‖((n + 1 : ℂ)) • linearSystemCoeff A b v₀ (n + 1)‖ * ρ ^ (n + 1) := by
-        rw [norm_smul, hn_norm, mul_assoc]
-      have hbinom :
-          (1 : ℝ) + (m : ℝ) * ∑ k ∈ Finset.range (n + 1), ((k + m).choose m : ℝ) ≤
-            (n + 1 : ℝ) * ((n + 1 + m).choose m : ℝ) := by
-        exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
-      -- Bound the Cauchy-product recurrence termwise by the binomial majorant.
-      have hbound : ((n + 1 : ℝ)) * (‖linearSystemCoeff A b v₀ (n + 1)‖ * ρ ^ (n + 1)) ≤
-          (n + 1 : ℝ) * (μ₀ * ((n + 1 + m).choose m : ℝ)) := by
-        rw [hlhs, natCast_add_one_smul_linearSystemCoeff_succ]
-        calc
-          ‖b n + ∑ k ∈ Finset.range (n + 1), A (n - k) (linearSystemCoeff A b v₀ k)‖ * ρ ^ (n + 1)
-              ≤ (‖b n‖ + ‖∑ k ∈ Finset.range (n + 1),
-                  A (n - k) (linearSystemCoeff A b v₀ k)‖) * ρ ^ (n + 1) := by
-                gcongr
-                exact norm_add_le _ _
-          _ = ρ * (‖b n‖ * ρ ^ n) + ρ * (‖∑ k ∈ Finset.range (n + 1),
-                A (n - k) (linearSystemCoeff A b v₀ k)‖ * ρ ^ n) := by
-                rw [pow_succ]
-                ring
-          _ ≤ ρ * Cb + ρ * ∑ k ∈ Finset.range (n + 1),
-                (‖A (n - k)‖ * ρ ^ (n - k)) * (‖linearSystemCoeff A b v₀ k‖ * ρ ^ k) :=
-                add_le_add (mul_le_mul_of_nonneg_left (hCb n) hρ)
-                  (mul_le_mul_of_nonneg_left
-                    (norm_sum_range_clm_apply_mul_pow_le A (linearSystemCoeff A b v₀) hρ n) hρ)
-          _ ≤ ρ * Cb + ρ * ∑ k ∈ Finset.range (n + 1), CA * (μ₀ * ((k + m).choose m : ℝ)) :=
-                add_le_add le_rfl (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k hk ↦
-                  mul_le_mul (hCA (n - k)) (ih k (Finset.mem_range.mp hk))
-                    (by positivity) hCA_nonneg) hρ)
-          _ = ρ * Cb + (ρ * CA) * (μ₀ * ∑ k ∈ Finset.range (n + 1), ((k + m).choose m : ℝ)) := by
-                simp_rw [← mul_assoc]
-                rw [← Finset.mul_sum]
-                ring
-          _ ≤ μ₀ * (1 + (m : ℝ) * ∑ k ∈ Finset.range (n + 1), ((k + m).choose m : ℝ)) := by
-                have h1 : ρ * Cb ≤ μ₀ := le_max_right _ _
-                have h2 : (ρ * CA) * (μ₀ * ∑ k ∈ Finset.range (n + 1), ((k + m).choose m : ℝ)) ≤
-                    (m : ℝ) * (μ₀ * ∑ k ∈ Finset.range (n + 1), ((k + m).choose m : ℝ)) :=
-                  mul_le_mul_of_nonneg_right hm (by positivity)
-                linarith
-          _ ≤ μ₀ * ((n + 1 : ℝ) * ((n + 1 + m).choose m : ℝ)) :=
-                mul_le_mul_of_nonneg_left hbinom hμ₀
-          _ = (n + 1 : ℝ) * (μ₀ * ((n + 1 + m).choose m : ℝ)) := by ring
-      exact le_of_mul_le_mul_left hbound (by positivity)
+  refine le_mul_choose_of_natCast_mul_le_sum_range
+    (a := fun n ↦ ‖linearSystemCoeff A b v₀ n‖ * ρ ^ n)
+    (D := ρ * CA) (B := max ‖v₀‖ (ρ * Cb)) (N := 1)
+    (fun _ ↦ by positivity) le_rfl hm ?_ ?_ n
+  · intro n hn
+    have hn0 : n = 0 := by omega
+    subst n
+    simpa only [linearSystemCoeff_zero, pow_zero, mul_one] using le_max_left ‖v₀‖ (ρ * Cb)
+  · intro n hn
+    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hn_norm : ‖((n + 1 : ℂ))‖ = (n + 1 : ℝ) := mod_cast Complex.norm_natCast (n + 1)
+    have hlhs : (n + 1 : ℝ) * (‖linearSystemCoeff A b v₀ (n + 1)‖ * ρ ^ (n + 1)) =
+        ‖((n + 1 : ℂ)) • linearSystemCoeff A b v₀ (n + 1)‖ * ρ ^ (n + 1) := by
+      rw [norm_smul, hn_norm, mul_assoc]
+    simp only [Nat.cast_add, Nat.cast_one]
+    rw [hlhs, natCast_add_one_smul_linearSystemCoeff_succ]
+    calc
+      ‖b n + ∑ k ∈ range (n + 1), A (n - k) (linearSystemCoeff A b v₀ k)‖ * ρ ^ (n + 1)
+          ≤ (‖b n‖ + ‖∑ k ∈ range (n + 1),
+              A (n - k) (linearSystemCoeff A b v₀ k)‖) * ρ ^ (n + 1) := by
+            gcongr
+            exact norm_add_le _ _
+      _ = ρ * (‖b n‖ * ρ ^ n) + ρ * (‖∑ k ∈ range (n + 1),
+            A (n - k) (linearSystemCoeff A b v₀ k)‖ * ρ ^ n) := by rw [pow_succ]; ring
+      _ ≤ ρ * Cb + ρ * ∑ k ∈ range (n + 1),
+            (‖A (n - k)‖ * ρ ^ (n - k)) * (‖linearSystemCoeff A b v₀ k‖ * ρ ^ k) :=
+            add_le_add (mul_le_mul_of_nonneg_left (hCb n) hρ)
+              (mul_le_mul_of_nonneg_left
+                (norm_sum_range_clm_apply_mul_pow_le A (linearSystemCoeff A b v₀) hρ n) hρ)
+      _ ≤ ρ * Cb + ρ * ∑ k ∈ range (n + 1),
+            CA * (‖linearSystemCoeff A b v₀ k‖ * ρ ^ k) :=
+            add_le_add le_rfl (mul_le_mul_of_nonneg_left (sum_le_sum fun k _ ↦
+              mul_le_mul_of_nonneg_right (hCA (n - k)) (by positivity)) hρ)
+      _ = (ρ * CA) * (∑ k ∈ range (n + 1), ‖linearSystemCoeff A b v₀ k‖ * ρ ^ k) + ρ * Cb := by
+            rw [← mul_sum]
+            ring
+      _ ≤ _ := add_le_add le_rfl (le_max_right _ _)
 
 /-- **Cauchy majorant convergence bound for first-order linear systems.** If the formal power series
 for `A` and `b` have convergence radius at least `r`, then so does the formal solution series
@@ -226,34 +208,17 @@ theorem le_radius_mkPiRingSeries_linearSystemCoeff
     {A : ℕ → E →L[ℂ] E} {b : ℕ → E} (v₀ : E) {r : ℝ≥0∞}
     (hA : r ≤ (mkPiRingSeries ℂ A).radius) (hb : r ≤ (mkPiRingSeries ℂ b).radius) :
     r ≤ (mkPiRingSeries ℂ (linearSystemCoeff A b v₀)).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
-  rcases eq_or_ne R 0 with rfl | hR0
-  · simp
-  obtain ⟨ρ, hRρ_coe, hρr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
-  have hRρ : (R : ℝ) < ρ := ENNReal.coe_lt_coe.mp hRρ_coe
-  have hR_pos : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
-  have hρ_pos : (0 : ℝ) < ρ := hR_pos.trans hRρ
+  apply (mkPiRingSeries ℂ (linearSystemCoeff A b v₀)).le_radius_of_forall_mul_choose_bound
+  intro ρ hρr
   obtain ⟨CA, _, hCA⟩ :=
     (mkPiRingSeries ℂ A).norm_mul_pow_le_of_lt_radius (hρr.trans_le hA)
   obtain ⟨Cb, _, hCb⟩ :=
     (mkPiRingSeries ℂ b).norm_mul_pow_le_of_lt_radius (hρr.trans_le hb)
   simp only [norm_mkPiRingSeries] at hCA hCb
   obtain ⟨m, hm⟩ := exists_nat_ge ((ρ : ℝ) * CA)
-  let q : ℝ := R / ρ
-  have hq_pos : 0 < q := div_pos hR_pos hρ_pos
-  have hR : (R : ℝ) = ρ * q := (mul_div_cancel₀ _ hρ_pos.ne').symm
-  have hq_norm : ‖q‖ < 1 := by
-    rw [Real.norm_of_nonneg hq_pos.le]
-    exact (div_lt_one hρ_pos).mpr hRρ
-  have hchoose_sum :=
-    (summable_choose_mul_geometric_of_norm_lt_one (R := ℝ) m hq_norm).mul_left
-      (max ‖v₀‖ ((ρ : ℝ) * Cb))
-  apply FormalMultilinearSeries.le_radius_of_summable_norm
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hchoose_sum
-  rw [norm_mkPiRingSeries, hR, mul_pow, ← mul_assoc, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right
-    (norm_linearSystemCoeff_mul_pow_le_mul_choose ρ.val_nonneg hCA hCb hm n)
-    (pow_nonneg hq_pos.le n)
+  refine ⟨max ‖v₀‖ ((ρ : ℝ) * Cb), m, fun n ↦ ?_⟩
+  simpa only [norm_mkPiRingSeries] using
+    norm_linearSystemCoeff_mul_pow_le_mul_choose ρ.coe_nonneg hCA hCb hm n
 
 variable [CompleteSpace E]
 

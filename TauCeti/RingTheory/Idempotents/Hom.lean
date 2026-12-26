@@ -270,10 +270,6 @@ theorem exists_mul_eq_of_linearEquiv (he : IsIdempotentElem e) (hf : IsIdempoten
     rw [hφ', map_smul] at this
     simpa using this
 
-private theorem isIdempotentElem_toSpanSingleton (he : IsIdempotentElem e) :
-    IsIdempotentElem (LinearMap.toSpanSingleton A A e : Module.End A A) :=
-  LinearMap.ext fun x ↦ by simp [mul_assoc, he.eq]
-
 /-- **Mutually inverse module maps from equivalence witnesses.** When `a * b = e` and `b * a = f`
 for idempotents `e` and `f`, right multiplication by `a` is an isomorphism of left ideals
 `Ae ≃ₗ[A] Af`, with inverse right multiplication by `b`. It is the isomorphism
@@ -285,7 +281,8 @@ def spanSingletonLinearEquivOfMulEq (he : IsIdempotentElem e) (hf : IsIdempotent
   (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton e).symm).trans <|
     (LinearMap.IsIdempotentElem.rangeEquivOfCompEq
       (x := LinearMap.toSpanSingleton A A a) (y := LinearMap.toSpanSingleton A A b)
-      he.isIdempotentElem_toSpanSingleton hf.isIdempotentElem_toSpanSingleton
+      (LinearMap.toSpanSingleton_isIdempotentElem_iff.2 he)
+      (LinearMap.toSpanSingleton_isIdempotentElem_iff.2 hf)
       (LinearMap.ext fun x ↦ by simp [mul_assoc, hab])
       (LinearMap.ext fun x ↦ by simp [mul_assoc, hba])).trans <|
     LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton f)
