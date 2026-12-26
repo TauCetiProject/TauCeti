@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 
 /-!
 # The maximal unramified extension
@@ -63,6 +64,9 @@ Frobenius corresponding to `1`.
   infinite over `K`.
 * `AlgHom.map_maximalUnramifiedExtension_le`: for an extension `L/K` of local fields, a
   `K`-algebra map from an extension of `K` to an extension of `L` sends `K^{ur}` into `L^{ur}`.
+* `AlgEquiv.map_maximalUnramifiedExtension`: an isomorphism of extensions of `K` preserves `K^{ur}`.
+* `TauCeti.IsUnramified.restrictScalars_maximalUnramifiedExtension`: `L^{ur} = K^{ur}` for an
+  unramified extension `L/K` of local fields.
 * `IntermediateField.le_maximalUnramifiedExtension_iff`: for `Ω` separably closed, a finite
   intermediate field lies in `K^{ur}` exactly when it is unramified over `K`.
 * `TauCeti.maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self`,
@@ -299,6 +303,43 @@ theorem _root_.AlgHom.map_maximalUnramifiedExtension_le {L : Type*} [Field L] [V
   exact unramifiedExtension_le_maximalUnramifiedExtension L Ω' f
     (unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
       (map_unramifiedExtension_le f τ ⟨x, hx, rfl⟩))
+
+variable {K Ω} in
+/-- An isomorphism `e : Ω ≃ₐ[K] Ω'` of extensions of `K` carries the maximal unramified extension
+of `K` in `Ω` onto the one in `Ω'`. -/
+theorem _root_.AlgEquiv.map_maximalUnramifiedExtension {Ω' : Type*} [Field Ω'] [Algebra K Ω']
+    (e : Ω ≃ₐ[K] Ω') :
+    (maximalUnramifiedExtension K Ω).map (e : Ω →ₐ[K] Ω') = maximalUnramifiedExtension K Ω' := by
+  refine le_antisymm ((e : Ω →ₐ[K] Ω').map_maximalUnramifiedExtension_le (L := K)) fun x hx ↦ ?_
+  exact ⟨e.symm x, (e.symm : Ω' →ₐ[K] Ω).map_maximalUnramifiedExtension_le (L := K) ⟨x, hx, rfl⟩,
+    e.apply_symm_apply x⟩
+
+variable {K} in
+/-- **The maximal unramified extension in an unramified tower.** Let `L/K` be an unramified
+extension of nonarchimedean local fields, and let `Ω` be an extension of `L`. Then the maximal
+unramified extension of `L` in `Ω` is that of `K`. -/
+theorem IsUnramified.restrictScalars_maximalUnramifiedExtension {L : Type*} [Field L]
+    [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
+    [ValuativeExtension K L] [Algebra L Ω] [IsScalarTower K L Ω] [IsUnramified K L] :
+    (maximalUnramifiedExtension L Ω).restrictScalars K = maximalUnramifiedExtension K Ω := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · have hL (y : L) : algebraMap L Ω y ∈ maximalUnramifiedExtension K Ω :=
+      unramifiedExtension_le_maximalUnramifiedExtension K Ω _
+        (map_unramifiedExtension_le (inertiaDegree K L) (IsScalarTower.toAlgHom K L Ω)
+          ⟨y, by rw [IsUnramified.unramifiedExtension_inertiaDegree_eq_top]; trivial, rfl⟩)
+    rw [mem_restrictScalars, maximalUnramifiedExtension_eq_adjoin] at hx
+    induction hx using adjoin_induction with
+    | mem x hx =>
+      obtain ⟨f, hf, hx⟩ := hx
+      rw [natCard_residueField K L, ← pow_mul] at hx
+      rw [maximalUnramifiedExtension_eq_adjoin]
+      exact subset_adjoin _ _ ⟨_, mul_ne_zero inertiaDegree_pos.ne' hf, hx⟩
+    | algebraMap y => exact hL y
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | inv x _ hx => exact inv_mem hx
+    | mul x y _ _ hx hy => exact mul_mem hx hy
+  · exact (IntermediateField.map_id _).symm.trans_le
+      ((AlgHom.id K Ω).map_maximalUnramifiedExtension_le (L := L))
 
 /-- Two `K`-embeddings of `K_f` agreeing on the roots of `X^{q^f} − X` are equal. -/
 private theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [Algebra K A]

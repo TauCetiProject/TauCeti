@@ -51,6 +51,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   exactly when the section upstairs is.
 * `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
   a continuous equivariant map descends to a continuous map of orbit spaces.
+* `MulActionHom.compactSpace_orbitRelQuotient` and `AddActionHom.compactSpace_orbitRelQuotient`:
+  compactness of the orbit space passes to the target of a continuous surjective equivariant map.
 * `SubMulAction.continuous_orbitRelQuotientMap` and `SubAddAction.continuous_orbitRelQuotientMap`:
   the map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset is continuous.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
@@ -278,6 +280,17 @@ theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
     (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap :=
   isQuotientMap_quotient_mk'.continuous_iff.2 <|
     φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
+
+/-- A continuous surjective equivariant map from an action with compact orbit space shows that the
+orbit space of the target is compact. -/
+@[to_additive /-- A continuous surjective equivariant map from an additive action with compact orbit
+space shows that the orbit space of the target is compact. -/]
+theorem _root_.MulActionHom.compactSpace_orbitRelQuotient
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    [CompactSpace (MulAction.orbitRel.Quotient G X)] (hφ : Continuous φ)
+    (hφs : Function.Surjective φ) : CompactSpace (MulAction.orbitRel.Quotient H Y) :=
+  (φ.orbitRelQuotientMap_surjective hφs).compactSpace (φ.continuous_orbitRelQuotientMap hφ)
 
 /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
 continuous. -/

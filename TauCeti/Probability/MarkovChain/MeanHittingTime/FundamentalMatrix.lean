@@ -34,7 +34,9 @@ and `y`.
 ## Main statements
 
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq`: `E_x τ_y = (Z y y - Z x y) / π(y)`.
-* `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`.
+* `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`; its form in
+  `ℝ` is `ProbabilityTheory.Kernel.toReal_meanHittingTime_stationary_eq`.
+* `ProbabilityTheory.Kernel.fundamentalMatrix_apply_self_nonneg`: `0 ≤ Z x x`.
 * `ProbabilityTheory.Kernel.sum_mul_meanHittingTime_eq_trace`: `∑ y, π(y) E_x τ_y = trace Z`.
 * `ProbabilityTheory.Kernel.meanHittingTime_cycle`: the cycle identity of a reversible chain.
 
@@ -103,23 +105,37 @@ theorem meanHittingTime_dirac_eq (hπ : κ.Invariant π) (x y : S) :
   rw [← toReal_meanHittingTime_dirac_eq hπ, ENNReal.ofReal_toReal
     (meanHittingTime_dirac_ne_top (fun z => exists_pos_pow_apply_singleton z y) x)]
 
-/-- **Hitting from stationarity** (Aldous–Fill, Lemma 2.11). For an irreducible chain on a finite
-state space with stationary law `π` and fundamental matrix `Z`, `E_π τ_x = Z x x / π(x)`. -/
-theorem meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
-    κ.meanHittingTime π {x} = ENNReal.ofReal (κ.fundamentalMatrix π x x / π.real {x}) := by
+/-- **Hitting from stationarity, in `ℝ`.** For an irreducible chain on a finite state space with
+stationary law `π` and fundamental matrix `Z`, the real number `E_π τ_x` is `Z x x / π(x)`. -/
+theorem toReal_meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
+    (κ.meanHittingTime π {x}).toReal = κ.fundamentalMatrix π x x / π.real {x} := by
   have hA := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
   -- `π Z = 0`, read in the column of `x`.
   have hvec : ∑ y, π.real {y} * κ.fundamentalMatrix π y x = 0 := by
     simpa only [Matrix.vecMul, dotProduct, Pi.zero_apply] using
       congrFun (vecMul_fundamentalMatrix hπ hA) x
   have hmass : ∑ y, π.real {y} = 1 := by simp
-  rw [meanHittingTime_eq_lintegral (measurableSet_singleton x)]
-  simp_rw [meanHittingTime_dirac_eq hπ _ x]
-  rw [← ofReal_integral_eq_lintegral_ofReal Integrable.of_finite (ae_of_all _ fun y =>
-    fundamentalMatrix_sub_fundamentalMatrix_div_nonneg hπ y x),
-    integral_fintype Integrable.of_finite]
-  simp only [smul_eq_mul, mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib,
-    ← Finset.sum_mul, hmass, one_mul, hvec, sub_zero]
+  rw [meanHittingTime_eq_sum, ENNReal.toReal_sum fun y _ => ENNReal.mul_ne_top (measure_ne_top _ _)
+    (meanHittingTime_dirac_ne_top (fun z => exists_pos_pow_apply_singleton z x) y)]
+  simp only [ENNReal.toReal_mul, ← measureReal_def, toReal_meanHittingTime_dirac_eq hπ,
+    mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hmass,
+    one_mul, hvec, sub_zero]
+
+/-- **Hitting from stationarity** (Aldous–Fill, Lemma 2.11). For an irreducible chain on a finite
+state space with stationary law `π` and fundamental matrix `Z`, `E_π τ_x = Z x x / π(x)`; in
+particular it is finite. -/
+theorem meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
+    κ.meanHittingTime π {x} = ENNReal.ofReal (κ.fundamentalMatrix π x x / π.real {x}) := by
+  rw [← toReal_meanHittingTime_stationary_eq hπ, ENNReal.ofReal_toReal]
+  exact hπ.forall_meanHittingTime_ne_top_iff.2 inferInstance x
+
+/-- The diagonal entries of the fundamental matrix of an irreducible chain on a finite state space
+are nonnegative: `Z x x = π(x) E_π τ_x`. -/
+theorem fundamentalMatrix_apply_self_nonneg (hπ : κ.Invariant π) (x : S) :
+    0 ≤ κ.fundamentalMatrix π x x := by
+  rw [← div_mul_cancel₀ (κ.fundamentalMatrix π x x) (hπ.measureReal_singleton_pos x).ne',
+    ← toReal_meanHittingTime_stationary_eq hπ]
+  positivity
 
 /-- **The random target lemma** (Levin–Peres, Lemma 10.1; Aldous–Fill, Corollary 2.14). For an
 irreducible chain on a finite state space with stationary law `π` and fundamental matrix `Z`, the

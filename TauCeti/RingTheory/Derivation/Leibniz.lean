@@ -20,8 +20,9 @@ rule `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y`. If moreov
 every binomial coefficient `p choose i` with `0 < i < p` vanishes on `A`, so `f ^ p` again
 satisfies the Leibniz rule.
 
-The first statement holds for any product `B : M → N → P` and endomorphisms of `P`, `M` and `N`
-related by the Leibniz rule, such as tensor products and Lie brackets.
+Both statements hold for any product `B : M → N → P` and endomorphisms of `P`, `M` and `N`
+related by the Leibniz rule, such as tensor products and Lie brackets; for the second, `p` has to
+kill `P`.
 
 The statements use only linearity and the Leibniz rule. They are stated once here and specialise
 to Mathlib's `Derivation` of a commutative algebra and to the derivations of noncommutative
@@ -31,10 +32,10 @@ algebras in `TauCeti.derivationLieAlgebra`, such as those of an exterior algebra
 
 * `Module.End.pow_apply_of_leibniz`: the general Leibniz rule for endomorphisms `f`, `g`, `h` with
   `f (B x y) = B (g x) y + B x (h y)`, where `B : M → N → P` is any function.
+* `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`: if moreover `p` is prime and `p` kills `P`,
+  then `fᵖ (B x y) = B (gᵖ x) y + B x (hᵖ y)`.
 * `Module.End.pow_apply_mul_of_leibniz`: the general Leibniz rule
   `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y` for a Leibniz endomorphism `f`.
-* `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`: if `p` is prime and `p` kills `P`, then
-  `f ^ p (B x y) = B (g ^ p x) y + B x (h ^ p y)`.
 * `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
   endomorphism lie in a left ideal are closed under left multiplication.
 * `Module.End.pow_leibniz_of_nsmul_eq_zero`: if `p` is prime and `p` kills `A`, the `p`-th power
@@ -67,9 +68,11 @@ theorem pow_apply_of_leibniz {R M N P : Type*} [Semiring R] [AddCommMonoid M] [M
     refine sum_congr rfl fun ij hij ↦ ?_
     rw [n.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
 
-/-- **The `p`-th power of a general Leibniz rule in characteristic `p`.** If `p` is prime and
-`p • z = 0` for every `z : P`, then `f (B x y) = B (g x) y + B x (h y)` implies
-`(f ^ p) (B x y) = B ((g ^ p) x) y + B x ((h ^ p) y)`. -/
+/-- **The `p`-th power of Leibniz endomorphisms for a product `B : M → N → P` in characteristic
+`p`.** If `p` is prime, `p • z = 0` for every `z : P`, and `f (B x y) = B (g x) y + B x (h y)`, then
+`fᵖ (B x y) = B (gᵖ x) y + B x (hᵖ y)`: in the general Leibniz rule `pow_apply_of_leibniz` every
+binomial coefficient `p choose i` with `0 < i < p` is divisible by `p`. No linearity of `B` is
+required. -/
 theorem pow_apply_of_leibniz_of_nsmul_eq_zero {R M N P : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
     {f : Module.End R P} {g : Module.End R M} {h : Module.End R N} {B : M → N → P}
@@ -77,8 +80,9 @@ theorem pow_apply_of_leibniz_of_nsmul_eq_zero {R M N P : Type*} [Semiring R] [Ad
     (hP : ∀ z : P, p • z = 0) (x : M) (y : N) :
     (f ^ p) (B x y) = B ((g ^ p) x) y + B x ((h ^ p) y) := by
   rw [pow_apply_of_leibniz hB, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j ↦ p.choose i • B ((g ^ i) x) ((h ^ j) y)),
-    hp.out.sum_range_choose_nsmul_eq_add (fun _ ↦ hP _)]
+      (fun i j ↦ p.choose i • B ((g ^ i) x) ((h ^ j) y)),
+    hp.out.sum_range_choose_nsmul_eq_add (f := fun i ↦ B ((g ^ i) x) ((h ^ (p - i)) y))
+      fun _ ↦ hP _]
   simp [add_comm]
 
 variable {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]

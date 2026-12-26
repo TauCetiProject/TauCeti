@@ -7,35 +7,37 @@ module
 
 public import TauCeti.RingTheory.Connection.TensorProduct
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
-import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
-# `p`-curvature of tensor product connections
+# The `p`-curvature of tensor product connections
 
-For Kähler-valued connections `c₁ : ModuleConnection (KaehlerDifferential.D R A) M` and
-`c₂ : ModuleConnection (KaehlerDifferential.D R A) N`, this file proves Katz's tensor-product
-`p`-curvature formula:
-`(c₁.tensor c₂).pCurvature p D = (c₁.pCurvature p D).rTensor N + (c₂.pCurvature p D).lTensor M`.
-It follows from `TauCeti.ModuleConnection.evalDerivation_tensor_tmul` and the characteristic-`p`
-Leibniz rule `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`.
+The `p`-curvature is compatible with tensor products of modules with connection: for connections
+`∇` on `M` and `∇'` on `N`, and a derivation `D`, the `p`-curvature of the tensor product is
+`ψ(D) = ψ_M(D) ⊗ 1 + 1 ⊗ ψ_N(D)` (`TauCeti.ModuleConnection.pCurvature_tensor`).
+
+The covariant derivative of the tensor product satisfies the Leibniz rule
+`∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n` (`TauCeti.ModuleConnection.evalDerivation_tensor_tmul`),
+so its `p`-th power expands binomially, and in characteristic `p` only the two extreme terms
+survive.
+
+The `p`-curvatures of Hom and dual connections are in
+`TauCeti.RingTheory.Derivation.PCurvature.Hom`.
 
 ## Main results
 
 * `TauCeti.ModuleConnection.pCurvature_tensor_tmul`, `TauCeti.ModuleConnection.pCurvature_tensor`:
-  Katz's tensor-product `p`-curvature law ([Kat72, Remark 6.0.1]):
-  `ψ_{p, M ⊗ N}(D) = ψ_{p, M}(D) ⊗ id_N + id_M ⊗ ψ_{p, N}(D)`.
+  the `p`-curvature of a tensor product.
 
 ## References
 
-* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
-  filtration)*, Invent. Math. **18** (1972), Remark 6.0.1.
+* N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS 39 (1970),
+  §5 and (1.1). <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
 -/
 
 public section
 
 open TensorProduct
-open scoped KaehlerDifferential
 
 namespace TauCeti.ModuleConnection
 
@@ -43,34 +45,35 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
-/-- **Katz's tensor-product `p`-curvature formula** ([Kat72, Remark 6.0.1]) on pure tensors:
-`ψ_{p, M ⊗ N}(D)(m ⊗ n) = ψ_{p, M}(D)(m) ⊗ n + m ⊗ ψ_{p, N}(D)(n)`. -/
-theorem pCurvature_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
-    (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+/-- **The `p`-curvature of a tensor product** on pure tensors:
+`ψ(D)(m ⊗ n) = ψ_M(D) m ⊗ n + m ⊗ ψ_N(D) n`. -/
+theorem pCurvature_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) (m : M) (n : N) :
-    (c₁.tensor c₂).pCurvature p D (m ⊗ₜ[A] n) =
-      c₁.pCurvature p D m ⊗ₜ[A] n + m ⊗ₜ[A] c₂.pCurvature p D n := by
-  obtain _ | ⟨hp⟩ := ‹ExpChar A p›
-  · simp
-  · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
-    have : Fact p.Prime := ⟨hp⟩
-    have hpow := Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero (B := (· ⊗ₜ[A] ·))
-      (evalDerivation_tensor_tmul c₁ c₂ D)
-      (fun _ ↦ Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) _) m n
-    rw [pCurvature_apply, hpow, evalDerivation_tensor_tmul,
-      pCurvature_apply, pCurvature_apply, sub_tmul, tmul_sub]
-    abel
+    (c.tensor c').pCurvature p D (m ⊗ₜ n) =
+      c.pCurvature p D m ⊗ₜ n + m ⊗ₜ c'.pCurvature p D n := by
+  have hpow : ((c.tensor c').evalDerivation D ^ p) (m ⊗ₜ n) =
+      (c.evalDerivation D ^ p) m ⊗ₜ n + m ⊗ₜ (c'.evalDerivation D ^ p) n := by
+    rcases expChar_is_prime_or_one A p with hp | rfl
+    · have : Fact p.Prime := ⟨hp⟩
+      have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
+      -- In characteristic `p` only the extreme terms of the binomial expansion survive.
+      exact Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero (B := (· ⊗ₜ ·))
+        (evalDerivation_tensor_tmul c c' D)
+        (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p)) m n
+    · simp
+  rw [pCurvature_apply, hpow, evalDerivation_tensor_tmul, pCurvature_apply, pCurvature_apply,
+    sub_tmul, tmul_sub]
+  abel
 
-/-- **Katz's tensor-product `p`-curvature formula** ([Kat72, Remark 6.0.1]) as an `A`-linear
-endomorphism identity: `ψ_{p, M ⊗ N}(D) = ψ_{p, M}(D) ⊗ id_N + id_M ⊗ ψ_{p, N}(D)`. -/
+/-- **The `p`-curvature of a tensor product** is `ψ_M(D) ⊗ 1 + 1 ⊗ ψ_N(D)`. -/
 @[simp]
-theorem pCurvature_tensor (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
-    (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+theorem pCurvature_tensor (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) :
-    (c₁.tensor c₂).pCurvature p D =
-      (c₁.pCurvature p D).rTensor N + (c₂.pCurvature p D).lTensor M := by
+    (c.tensor c').pCurvature p D =
+      (c.pCurvature p D).rTensor N + (c'.pCurvature p D).lTensor M := by
   refine TensorProduct.ext' fun m n ↦ ?_
-  simp only [LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-    pCurvature_tensor_tmul]
+  rw [pCurvature_tensor_tmul, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
 
 end TauCeti.ModuleConnection
