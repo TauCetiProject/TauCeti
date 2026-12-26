@@ -26,7 +26,9 @@ two different points are compared in the base change `{(k, e) | g k = p e}` of `
 they are homotopic through the evaluations at the points of a path in `K`
 (`TopCat.Hom.liftEvalHomotopy`). Lifts can also be restricted along a map into `K`
 (`TopCat.Hom.liftPrecomp`), functorially (`TopCat.Hom.liftPrecomp_id`,
-`TopCat.Hom.liftPrecomp_comp_liftPrecomp`).
+`TopCat.Hom.liftPrecomp_comp_liftPrecomp`). A commutative square from `p` to `p'` sends lifts along
+`p` to lifts along `p'` (`CategoryTheory.CommSq.liftPostcomp`), and evaluation carries this to the
+map of fibres (`CategoryTheory.CommSq.liftPostcomp_comp_liftEval`).
 
 ## References
 
@@ -161,3 +163,35 @@ lemma coe_liftEvalHomotopy_apply (g : C(K, B)) {v₀ v₁ : K} (γ : Path v₀ v
   (rfl)
 
 end TopCat.Hom
+
+namespace CategoryTheory.CommSq
+
+variable {E B E' B' K : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+
+/-- **Composition of lifts with a map of fibrations.** For a commutative square from `p` to `p'`
+with top map `f` and bottom map `g`, the map sending a lift `w : K → E` of `h : K → B` along `p` to
+the lift `f ∘ w` of `g ∘ h` along `p'`. The equation `g ∘ h = h'` lets the space of lifts be named
+by its map to `B'`. -/
+def liftPostcomp (sq : CommSq f p p' g) (h : C(K, B)) {h' : C(K, B')} (hh' : g.hom.comp h = h') :
+    ((TopCat.mappingSpace K).map p).fiber h ⟶ ((TopCat.mappingSpace K).map p').fiber h' :=
+  TopCat.ofHom ⟨fun w ↦ ⟨f.hom.comp (w.val : C(K, E)),
+    ((congrArg (fun φ : C(E, B') ↦ φ.comp (w.val : C(K, E))) sq.hom_comp_eq).trans
+      (congrArg g.hom.comp (p.hom_comp_coe_mappingSpace_fiber w))).trans hh'⟩,
+    ((ContinuousMap.continuous_postcomp f.hom).comp continuous_subtypeVal).subtype_mk _⟩
+
+@[simp]
+lemma coe_liftPostcomp_apply (sq : CommSq f p p' g) (h : C(K, B)) {h' : C(K, B')}
+    (hh' : g.hom.comp h = h') (w : ((TopCat.mappingSpace K).map p).fiber h) :
+    (sq.liftPostcomp h hh' w).val = ContinuousMap.comp f.hom (w.val : C(K, E)) :=
+  (rfl)
+
+/-- Evaluating the composite of a lift with a map of fibrations at a point is applying the map of
+fibres to the value of the lift. -/
+@[reassoc (attr := simp)]
+lemma liftPostcomp_comp_liftEval (sq : CommSq f p p' g) (h : C(K, B)) {h' : C(K, B')}
+    (hh' : g.hom.comp h = h') {v : K} {b : B} (hv : h v = b) (hv' : h' v = g b) :
+    sq.liftPostcomp h hh' ≫ p'.liftEval h' hv' = p.liftEval h hv ≫ sq.fiberMap b :=
+  TopCat.ext fun w ↦ Subtype.ext <|
+    (sq.fiberMap_apply_coe b (p.liftEval h hv w)).symm
+
+end CategoryTheory.CommSq
