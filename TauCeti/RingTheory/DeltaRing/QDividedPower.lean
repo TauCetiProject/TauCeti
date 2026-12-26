@@ -38,9 +38,10 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
   (`TauCeti.QCrys.sub_one_mem_frobeniusPreimageIdeal`, `TauCeti.QCrys.gamma_sub_one`), where
   `δ (q - 1) ≡ q - 1` modulo `(q - 1) ^ 2` (`TauCeti.QCrys.delta_sub_one_sub_mem`), so that the
   ideal `(q - 1)` satisfies the conditions of a `q`-PD ideal
-  (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); more precisely `δ` preserves the ideals
+  (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); more precisely `φ` and `δ` preserve the ideals
   `((q - 1) ^ n)`, and `γ` maps `((q - 1) ^ n)` into `((q - 1) ^ (n + 1))` for `n ≥ 1`
-  (`TauCeti.QCrys.delta_mem_span_sub_one_pow`, `TauCeti.QCrys.gamma_mem_span_sub_one_pow`); and the
+  (`TauCeti.QCrys.sub_one_pow_dvd_frobenius_of_delta_eq_zero`,
+  `TauCeti.QCrys.delta_mem_span_sub_one_pow`, `TauCeti.QCrys.gamma_mem_span_sub_one_pow`); and the
   congruence `δ [p]_q ≡ 1` modulo `[p]_q` (`TauCeti.QCrys.delta_pAnalog_sub_one_mem`), which makes
   `[p]_q` distinguished once it lies in the Jacobson radical
   (`TauCeti.QCrys.isDistinguished_qInteger_of_delta_eq_zero`);
