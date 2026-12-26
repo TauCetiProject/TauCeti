@@ -12,11 +12,13 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Substitution
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -61,6 +63,9 @@ sequences (`max (-Re a, -Re b) < σ < min (Re c, Re d)`).
   `s` with `0 < Re s < Re a` and equals `Γ(s) Γ(a - s) / Γ(a)` there.
 * `Complex.integrableOn_cpow_mul_one_add_cpow_neg`, `Complex.integral_cpow_mul_one_add_cpow_neg`:
   the same Beta integral as an integrable function and a set integral on `(0, ∞)`.
+* `Complex.hasMellin_indicator_sub_one_cpow`: the same Beta integral as the Mellin transform at
+  `1 - a` of the kernel `(u - 1)^{s - 1}` on `(1, ∞)`; `Complex.integral_indicator_sub_one_cpow_mul`
+  writes integration against this kernel as a Mellin transform at `s`.
 * `Complex.hasMellin_one_add_mul_cpow_neg`: the dilated form, the Mellin transform of
   `(1 + x t)^{-a}` for `t > 0` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`.
 * `Complex.integral_norm_cpow_mul_one_add_mul_cpow_neg`: the norm of the Mellin integrand of
@@ -137,6 +142,38 @@ theorem integral_cpow_mul_one_add_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.
     ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * (1 + (u : ℂ)) ^ (-a) =
       Gamma s * Gamma (a - s) / Gamma a := by
   simpa [mellin] using (hasMellin_one_add_cpow_neg hs hsa).2
+
+/-- Integration on `(0, ∞)` against the kernel `(u - 1)^{s - 1}` on `(1, ∞)`, extended by zero,
+is the Mellin transform at `s` of the translate `t ↦ g (t + 1)`, by the substitution `u = t + 1`. -/
+theorem integral_indicator_sub_one_cpow_mul (s : ℂ) (g : ℝ → ℂ) :
+    ∫ u in Ioi (0 : ℝ), (Ioi 1).indicator (fun u : ℝ ↦ ((u - 1 : ℝ) : ℂ) ^ (s - 1)) u * g u =
+      mellin (fun t ↦ g (t + 1)) s := by
+  simp_rw [← indicator_mul_left]
+  rw [setIntegral_indicator measurableSet_Ioi, inter_eq_right.2 (Ioi_subset_Ioi zero_le_one),
+    mellin]
+  simpa using (TauCeti.integral_comp_add_right_Ioi
+    (fun u : ℝ ↦ ((u - 1 : ℝ) : ℂ) ^ (s - 1) * g u) 0 1).symm
+
+/-- **Euler's Beta integral of the second kind for the shifted kernel** (DLMF 5.12.3). For
+`0 < Re s < Re a`, the kernel `(u - 1)^{s - 1}` on `(1, ∞)`, extended by zero, has a convergent
+Mellin transform at `1 - a`, equal to `Γ(s) Γ(a - s) / Γ(a)`. -/
+theorem hasMellin_indicator_sub_one_cpow {s a : ℂ} (hs : 0 < s.re) (hsa : s.re < a.re) :
+    HasMellin ((Ioi 1).indicator fun u : ℝ ↦ ((u - 1 : ℝ) : ℂ) ^ (s - 1)) (1 - a)
+      (Gamma s * Gamma (a - s) / Gamma a) := by
+  have h := hasMellin_one_add_cpow_neg hs hsa
+  have hexp : 1 - a - 1 = -a := by ring
+  -- after `u = t + 1`, the Mellin integrand is that of `(1 + t)^{-a}` at `s`
+  have hfun (t : ℝ) : ((t + 1 : ℝ) : ℂ) ^ (-a) • ((t + 1 - 1 : ℝ) : ℂ) ^ (s - 1) =
+      (t : ℂ) ^ (s - 1) • (1 + (t : ℂ)) ^ (-a) := by
+    rw [add_sub_cancel_right, smul_eq_mul, smul_eq_mul, mul_comm, ofReal_add, ofReal_one,
+      add_comm (t : ℂ)]
+  constructor
+  · rw [TauCeti.mellinConvergent_indicator_Ioi_iff zero_le_one, hexp, ← zero_add (1 : ℝ),
+      ← TauCeti.integrableOn_Ioi_comp_add_right_iff]
+    simpa only [zero_add, hfun, MellinConvergent] using h.1
+  · rw [TauCeti.mellin_indicator_Ioi _ zero_le_one, hexp, ← zero_add (1 : ℝ),
+      ← TauCeti.integral_comp_add_right_Ioi]
+    simpa only [zero_add, hfun, mellin] using h.2
 
 /-- The scaled Beta integral of the second kind: for `t > 0` and `0 < Re s < Re a`, the Mellin
 transform of `x ↦ (1 + x t)^{-a}` at `s` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`. -/
