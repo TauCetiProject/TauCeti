@@ -59,6 +59,8 @@ defect zero to blocks of defect zero.
 * `TauCeti.centerBrauerCorrespondent_one`, `TauCeti.centerBrauerCorrespondent_mul`: on centres it is
   unital, and multiplicative for a `p`-subgroup `D` in characteristic `p`.
 * `TauCeti.IsDefectGroup.brauerCorrespondent_ne_zero`: it is nonzero at a defect group.
+* `TauCeti.brauerCorrespondent_eq_domCongr_of_coeff_eq_zero`: for `D` normal in `G`, the Brauer
+  correspondent of an element supported on `C_G(D)` is its transport along `G ≃* N_G(D)`.
 * `TauCeti.brauerCorrespondent_bot`: the Brauer correspondent at `1` is the transport along
   `G ≃* N_G(1)`.
 * `TauCeti.IsBlockIdempotent.isBlockIdempotent_brauerCorrespondent_bot`,
@@ -253,16 +255,30 @@ theorem isIdempotentElem_centerBrauerCorrespondent [Finite G] {p : ℕ} [Fact p.
     IsIdempotentElem (centerBrauerCorrespondent hCH hHN e) := by
   rw [IsIdempotentElem, ← centerBrauerCorrespondent_mul hCH hHN hD, he.eq]
 
+/-! ### The Brauer correspondent at a normal subgroup -/
+
+/-- **The Brauer correspondent at a normal subgroup.** If `D` is normal in `G` and the coefficients
+of `x ∈ R[G]` vanish outside `C_G(D)`, the Brauer correspondent of `x` at `D` is the transport of
+`x` along `G ≃* N_G(D)`. -/
+theorem brauerCorrespondent_eq_domCongr_of_coeff_eq_zero [D.Normal] {x : MonoidAlgebra R G}
+    (hx : ∀ g ∉ Subgroup.centralizer (D : Set G), x.coeff g = 0) :
+    brauerCorrespondent (Subgroup.centralizer_le_normalizer (D : Set G)) x =
+      domCongr R R (Subgroup.normalizerEquivOfNormal D) x := by
+  ext n
+  rw [coeff_domCongr, Subgroup.normalizerEquivOfNormal_symm_apply]
+  by_cases hn : (n : G) ∈ Subgroup.centralizer (D : Set G)
+  · rw [coeff_brauerCorrespondent_of_mem _ _ hn]
+  · rw [coeff_brauerCorrespondent_of_notMem _ _ hn, hx _ hn]
+
 /-! ### The Brauer correspondent at `D = 1` -/
 
 /-- **The Brauer correspondent at `D = 1`** is the transport along `G ≃* N_G(1)`: the Brauer
 projection at the trivial subgroup keeps every coefficient. -/
 theorem brauerCorrespondent_bot (x : MonoidAlgebra R G) :
     brauerCorrespondent (Subgroup.centralizer_le_normalizer ((⊥ : Subgroup G) : Set G)) x =
-      domCongr R R (Subgroup.normalizerEquivOfNormal ⊥) x := by
-  ext n
-  rw [coeff_brauerCorrespondent_of_mem _ _ (Subgroup.mem_centralizer_iff.2 (by simp)),
-    coeff_domCongr, Subgroup.normalizerEquivOfNormal_symm_apply]
+      domCongr R R (Subgroup.normalizerEquivOfNormal ⊥) x :=
+  brauerCorrespondent_eq_domCongr_of_coeff_eq_zero fun _ hg ↦
+    absurd (Subgroup.mem_centralizer_iff.2 (by simp)) hg
 
 /-- The Brauer correspondent at `1` of a block idempotent of `R[G]` is a block idempotent of
 `R[N_G(1)]`. -/

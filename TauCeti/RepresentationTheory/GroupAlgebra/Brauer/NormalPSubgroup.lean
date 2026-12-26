@@ -37,6 +37,10 @@ Let `k` be a field of characteristic `p`, `G` a finite group and `Q` a normal `p
   `Br_Q(z) = 0` acts as `0` on every irreducible representation.
 * `TauCeti.brauerProjection_ne_zero_of_isPGroup_of_normal`: a nonzero idempotent of `k[G]^Q` has
   nonzero Brauer projection at `Q`.
+* `TauCeti.eq_of_commute_of_brauerProjection_eq`: commuting idempotents of `k[G]^Q` with the same
+  Brauer projection at `Q` are equal.
+* `TauCeti.coeff_eq_zero_of_notMem_centralizer_of_isPGroup`: the coefficients of a central
+  idempotent of `k[G]` vanish outside `C_G(Q)`.
 
 ## References
 
@@ -95,5 +99,64 @@ theorem brauerProjection_ne_zero_of_isPGroup_of_normal (hQ : IsPGroup p Q)
   -- So `e` is an idempotent in the Jacobson radical, hence `0`.
   exact hne (hidem.eq_zero_of_mem_jacobson (by
     rw [Ring.jacobson_eq_sInf_isMaximal]; exact Submodule.mem_sInf.2 hmem))
+
+/-- Let `Q` be a normal `p`-subgroup of a finite group `G` and `k` a field of characteristic `p`. If
+`e, f ∈ k[G]^Q` are commuting idempotents with the same Brauer projection at `Q`, then `e f = e`:
+the idempotent `e (1 - f)` has vanishing Brauer projection. -/
+private theorem mul_eq_left_of_commute_of_brauerProjection_eq (hQ : IsPGroup p Q)
+    {e f : MonoidAlgebra k G} (he : e ∈ conjInvariants k Q) (hf : f ∈ conjInvariants k Q)
+    (hee : IsIdempotentElem e) (hff : IsIdempotentElem f) (hef : Commute e f)
+    (h : brauerProjection Q e = brauerProjection Q f) : e * f = e := by
+  have hf' : 1 - f ∈ conjInvariants k Q := sub_mem (one_mem _) hf
+  have h0 : e * (1 - f) = 0 := by
+    by_contra hne
+    refine brauerProjection_ne_zero_of_isPGroup_of_normal hQ (mul_mem he hf')
+      (hee.mul_of_commute ((Commute.one_right e).sub_right hef) hff.one_sub) hne ?_
+    rw [brauerProjection_mul hQ he hf', map_sub, brauerProjection_one, h, mul_sub, mul_one,
+      ← brauerProjection_mul hQ hf hf, hff.eq, sub_self]
+  rw [mul_sub, mul_one, sub_eq_zero] at h0
+  exact h0.symm
+
+/-- **Commuting idempotents fixed by a normal `p`-subgroup are determined by their Brauer
+projections there.** Let `Q` be a normal `p`-subgroup of a finite group `G` and `k` a field of
+characteristic `p`. If `e, f ∈ k[G]^Q` are commuting idempotents with `Br_Q(e) = Br_Q(f)`, then
+`e = f`. -/
+theorem eq_of_commute_of_brauerProjection_eq (hQ : IsPGroup p Q) {e f : MonoidAlgebra k G}
+    (he : e ∈ conjInvariants k Q) (hf : f ∈ conjInvariants k Q) (hee : IsIdempotentElem e)
+    (hff : IsIdempotentElem f) (hef : Commute e f)
+    (h : brauerProjection Q e = brauerProjection Q f) : e = f := by
+  rw [← mul_eq_left_of_commute_of_brauerProjection_eq hQ he hf hee hff hef h, hef.eq,
+    mul_eq_left_of_commute_of_brauerProjection_eq hQ hf he hff hee hef.symm h.symm]
+
+/-- **Central idempotents are supported on the centralizer of a normal `p`-subgroup.** Let `Q` be a
+normal `p`-subgroup of a finite group `G` and `k` a field of characteristic `p`. The coefficient of
+a central idempotent `e` of `k[G]`, for instance of a block idempotent, vanishes at every
+`g ∉ C_G(Q)`. -/
+theorem coeff_eq_zero_of_notMem_centralizer_of_isPGroup (hQ : IsPGroup p Q)
+    {e : MonoidAlgebra k G} (he : e ∈ Subalgebra.center k (MonoidAlgebra k G))
+    (hee : IsIdempotentElem e) {g : G} (hg : g ∉ Subgroup.centralizer (Q : Set G)) :
+    e.coeff g = 0 := by
+  classical
+  have heQ := center_le_conjInvariants Q he
+  -- `f` has the coefficients of `e` on `C_G(Q)` and `0` elsewhere.
+  set f := mapDomainRingHom k (Subgroup.centralizer (Q : Set G)).subtype (brauerProjection Q e)
+  have hf (x : G) : f.coeff x = if x ∈ Subgroup.centralizer (Q : Set G) then e.coeff x else 0 :=
+    coeff_mapDomainRingHom_brauerProjection Q e x
+  have hfQ : f ∈ conjInvariants k Q := by
+    refine mem_conjInvariants_iff_coeff.2 fun q hq x ↦ ?_
+    by_cases hx : x ∈ Subgroup.centralizer (Q : Set G)
+    · rw [(Subgroup.mem_centralizer_iff.1 hx q hq), mul_inv_cancel_right]
+    · have hx' : q * x * q⁻¹ ∉ Subgroup.centralizer (Q : Set G) := fun h ↦ hx <| by
+        simpa [mul_assoc] using
+          Subgroup.Normal.conj_mem (H := Subgroup.centralizer (Q : Set G)) _ h q⁻¹
+      rw [hf, hf, ite_eq_right hx, ite_eq_right hx']
+  have hff : IsIdempotentElem f := by
+    refine IsIdempotentElem.map ?_ (mapDomainRingHom k (Subgroup.centralizer (Q : Set G)).subtype)
+    rw [IsIdempotentElem, ← brauerProjection_mul hQ heQ heQ, hee.eq]
+  have hBr : brauerProjection Q e = brauerProjection Q f := by
+    ext c
+    rw [coeff_brauerProjection, coeff_brauerProjection, hf, ite_eq_left c.property]
+  rw [eq_of_commute_of_brauerProjection_eq hQ heQ hfQ hee hff
+    (Subalgebra.mem_center_iff.1 he f).symm hBr, hf, ite_eq_right hg]
 
 end TauCeti

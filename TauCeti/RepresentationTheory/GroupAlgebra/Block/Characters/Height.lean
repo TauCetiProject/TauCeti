@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Valuation
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.RepresentationTheory.CharacterTable.BaseChange
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Principal
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.ScalarExtension
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
@@ -58,6 +60,9 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
   of groups.
 * `TauCeti.characterHeight_mapRingHom`, `TauCeti.characterHeight_ringHom_comp`: invariance under
   extension of the two coefficient fields.
+* `TauCeti.heightZeroCharacters_eq_blockCharacters_of_blockDefect_eq_zero`,
+  `TauCeti.heightZeroCharacters_eq_blockCharacters_of_isMulCommutative`: over a splitting field
+  `Irr₀(B) = Irr(B)` for a block of defect zero and for a block of a commutative group.
 * `TauCeti.characterHeight_principalBlockIdempotent`,
   `TauCeti.IsBlockIdempotent.characterHeight_of_isPGroup`: in the principal block, and in the block
   of a `p`-group, `h(χ) = ν(χ(1))`;
@@ -72,7 +77,7 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
 
 public section
 
-open MonoidAlgebra
+open CategoryTheory MonoidAlgebra
 
 namespace TauCeti
 
@@ -246,6 +251,34 @@ theorem heightZeroCharacters_ringHom_comp {k' : Type*} [CommSemiring k'] {f : k 
   ext χ
   rw [mem_heightZeroCharacters_iff, mem_heightZeroCharacters_iff,
     ← characterHeight_mapRingHom hf p (mapRingHom G π b) χ, mapRingHom_comp, RingHom.comp_apply]
+
+/-- **Defect zero.** When `K` splits `G`, every character of a block of defect zero has height
+zero: `Irr₀(B) = Irr(B)`. -/
+theorem heightZeroCharacters_eq_blockCharacters_of_blockDefect_eq_zero [CharZero K] [Finite G]
+    (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1)
+    (hb : blockDefect p (mapRingHom G π b) = 0) :
+    heightZeroCharacters K p π b = blockCharacters K b :=
+  (heightZeroCharacters_subset_blockCharacters K p π b).antisymm fun _ hχ ↦
+    mem_heightZeroCharacters_iff.2 ⟨hχ, characterHeight_eq_zero_of_blockDefect_eq_zero hb <|
+      degreeValuation_le_of_mem_irreducibleCharacters hK p
+        (blockCharacters_subset_irreducibleCharacters K b hχ)⟩
+
+/-- **Commutative groups.** When `K` splits the finite commutative group `G`, all its irreducible
+characters are linear, so have height zero: `Irr₀(B) = Irr(B)` for every block `B`. -/
+theorem heightZeroCharacters_eq_blockCharacters_of_isMulCommutative [CharZero K] [Finite G]
+    [IsMulCommutative G] (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1) :
+    heightZeroCharacters K p π b = blockCharacters K b := by
+  refine (heightZeroCharacters_subset_blockCharacters K p π b).antisymm fun χ hχ ↦
+    mem_heightZeroCharacters_iff.2 ⟨hχ, ?_⟩
+  have h : algebraMap K (AlgebraicClosure K) (χ 1) = 1 :=
+    apply_one_eq_one_of_mem_irreducibleCharacters_of_isMulCommutative <|
+      (algebraMap_comp_mem_irreducibleCharacters_iff (AlgebraicClosure K) hK).2
+        (blockCharacters_subset_irreducibleCharacters K b hχ)
+  have h1 : χ 1 = (1 : ℕ) := by
+    rw [Nat.cast_one]
+    exact (algebraMap K (AlgebraicClosure K)).injective (h.trans (map_one _).symm)
+  rw [characterHeight_def, degreeValuation_eq h1, Nat.factorization_one, FunLike.coe_zero,
+    Pi.zero_apply, Nat.zero_sub]
 
 end HeightZero
 
