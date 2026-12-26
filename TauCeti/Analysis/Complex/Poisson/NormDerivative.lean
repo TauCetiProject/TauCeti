@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Poisson.Fourier
 public import TauCeti.MeasureTheory.Integral.Entropy.LpNorm
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Entropy dissipation along Poisson polynomials
