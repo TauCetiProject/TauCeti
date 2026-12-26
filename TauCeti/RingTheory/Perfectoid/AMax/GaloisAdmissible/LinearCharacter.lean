@@ -53,32 +53,6 @@ open scoped TauCeti.Perfectoid.ACris
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- The map `W(𝓞_ℂ_ℓ♭) ⊗ O → B_max ⊗ ℚ_ℓᵃˡᵍ` for a coefficient ring `O`. -/
-def periodTensorMap (O : PadicAlgCl.CoeffRing ℓ) :
-    WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) ⊗[ℤ_[ℓ]] O.val →ₐ[ℤ_[ℓ]] BMax ℓ ⊗[ℤ_[ℓ]] PadicAlgCl ℓ :=
-  Algebra.TensorProduct.map (IsScalarTower.toAlgHom ℤ_[ℓ] _ (BMax ℓ)) O.val.val
-
-/-- `periodTensorMap` on pure tensors. -/
-@[simp]
-theorem periodTensorMap_tmul (O : PadicAlgCl.CoeffRing ℓ) (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ))
-    (t : O.val) :
-    periodTensorMap O (w ⊗ₜ t) = algebraMap _ (BMax ℓ) w ⊗ₜ[ℤ_[ℓ]] (t : PadicAlgCl ℓ) :=
-  Algebra.TensorProduct.map_tmul _ _ _ _
-
-/-- `periodTensorMap` intertwines `φ ^ m ∘ s` on Witt vectors with `frobGal ℓ m s`. -/
-theorem periodTensorMap_frobeniusTensor_pow_mapTensor (O : PadicAlgCl.CoeffRing ℓ) (m : ℕ)
-    (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
-    (y : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) ⊗[ℤ_[ℓ]] O.val) :
-    periodTensorMap O ((TauCeti.WittVector.frobeniusTensor ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) O.val ^ m)
-        (TauCeti.WittVector.mapTensor ℓ O.val (PreTilt.map ℓ (galoisEquiv s).toRingHom) y)) =
-      (frobGal ℓ m s).toLinearMap.rTensor (PadicAlgCl ℓ) (periodTensorMap O y) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul w t =>
-    rw [TauCeti.WittVector.mapTensor_tmul, TauCeti.WittVector.frobeniusTensor_pow_tmul,
-      periodTensorMap_tmul, periodTensorMap_tmul, LinearMap.rTensor_tmul,
-      AlgHom.toLinearMap_apply, frobGal_algebraMap]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add, map_add]
-
 /-- **A `B_max` period of a character trivial on inertia near `1`.** Let `j : Γ → Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`
 be an open embedding and `ν` a continuous character of `Γ` with `ν g = 1` for `g` near `1` in
 inertia. There is a unit `z` of `B_max ⊗ ℚ_ℓᵃˡᵍ` fixed by `φ ^ m ∘ s` for every Weil pair
