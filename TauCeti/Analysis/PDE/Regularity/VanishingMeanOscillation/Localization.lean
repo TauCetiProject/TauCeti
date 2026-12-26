@@ -12,7 +12,6 @@ import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
-import TauCeti.Analysis.Sobolev.W1p.Exponent
 
 /-!
 # Interior `W^{1,p}` estimates for coefficients of vanishing mean oscillation, `1 < p < ∞`

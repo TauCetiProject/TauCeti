@@ -289,7 +289,8 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_add_of_vmoModul
   have e₂ : ∫ x, ⟪G x, W1p.gradient w' x⟫_ℝ = ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ :=
     integral_congr_ae (hv2.mono fun x hx => by simp only [hx])
   rw [integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p (ne_top_of_le_ne_top hr_top hpr)
-    (ENNReal.conjExponent_ne_top hp) hell ham hG (hf₁.add hf₂) (hH _) (hg _) hu hw', e₁, e₂]
+    (ENNReal.conjExponent_ne_top hp) (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x))
+    ham hG (hf₁.add hf₂) (hH _) (hg _) hu hw', e₁, e₂]
   have hsplit : ∫ x, (f₁ + f₂) x * W1p.value w x =
       (∫ x, f₁ x * W1p.value w x) + ∫ x in ball x₀ R, f₂ x * W1p.value w x := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by rw [hsupp x hx, zero_mul],

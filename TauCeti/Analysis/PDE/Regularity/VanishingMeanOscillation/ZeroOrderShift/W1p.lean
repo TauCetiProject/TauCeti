@@ -793,7 +793,7 @@ conjugate exponent `q < ∞`:
 Both sides are continuous in `v` by Hölder's inequality, and they agree on the test functions,
 which are dense in `W^{1,q}(ℝ^{n+1})`. -/
 private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (hq : q ≠ ⊤) {lam : ℝ} (hell : UniformlyEllipticOn univ a lam Lam)
+    [p.HolderConjugate q] (hq : q ≠ ⊤) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
     (ha : AEStronglyMeasurable a volume) {u : W1p volume (⊤ : Opens E) p} {G : E → E}
     {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) (hu : IsWeakSolution a κ f G u)
     (v : W1p volume (⊤ : Opens E) q) :
@@ -802,18 +802,31 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
       ∫ x, f x * W1p.value v x ∂volume + ∫ x, ⟪G x, W1p.gradient v x⟫_ℝ ∂volume := by
   set μ := volume.restrict ((⊤ : Opens E) : Set E) with hμ
   have hκu : MemLp (fun x => κ * W1p.value u x) p μ := ((W1p.memLp_value u).const_mul κ).restrict _
-  -- The left side is continuous in `v`: its gradient part is the energy form of `aᵀ`.
+  -- The left side is continuous in `v`: its gradient part pairs `∇v` with `aᵀ ∇u ∈ Lᵖ`.
+  set F : E → E →L[ℝ] ℝ := fun x => matrixBilinearForm (a x)ᵀ (W1p.gradient u x)
+  have hF : MemLp F p μ := by
+    refine (Lp.memLp (W1p.gradient u)).of_le_mul (c := Lam)
+      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+        (((continuous_matrixBilinearForm.comp
+          continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict).prodMk
+            (Lp.aestronglyMeasurable _))) (ae_of_all _ fun x => ?_)
+    exact ((matrixBilinearForm (a x)ᵀ).le_opNorm _).trans (mul_le_mul_of_nonneg_right
+      ((norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x)) (norm_nonneg _))
+  let L := (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).lpPairing μ p q (hF.toLp F)
   have hΦ : Continuous fun w : W1p volume (⊤ : Opens E) q =>
       ∫ x, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂volume +
         ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
-    refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
-      (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
+    refine ((L.comp W1p.gradient).continuous.add
       ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.value).continuous).congr fun w => ?_
-    rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
-      MemLp.innerLpCLM_apply]
-    simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
+    rw [Pi.add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      MemLp.innerLpCLM_apply, ContinuousLinearMap.lpPairing_eq_integral]
+    have hFae : hF.toLp F =ᵐ[volume] F := by
+      simpa only [hμ, Opens.coe_top, Measure.restrict_univ] using hF.coeFn_toLp
+    simp only [hμ, Opens.coe_top, Measure.restrict_univ]
     congr 1
-    · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
+    · refine integral_congr_ae ?_
+      filter_upwards [hFae] with x hx
+      simp only [ContinuousLinearMap.id_apply, hx, F, matrixBilinearForm_transpose_apply]
     · exact integral_congr_ae (ae_of_all _ fun x => by
         simp only [RCLike.inner_apply, conj_trivial]
         ring)
@@ -832,11 +845,11 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
   refine (W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := q) hq).induction_on v
     (isClosed_eq hΦ Ψ.continuous) fun φ => ?_
   rw [hΨ]
-  exact integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution ha
-    (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu φ
+  exact integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution ha hbd hu φ
 
 /-- **Reciprocity of the shifted equation and its adjoint, for conjugate exponents.** Let `p` and
-`q` be finite Hölder conjugate exponents and let `a` be measurable and uniformly elliptic. Let
+`q` be finite Hölder conjugate exponents and let `a` be measurable and bounded, with
+`‖⟨a(x) ·, ·⟩‖ ≤ Λ` for every `x`; no ellipticity is needed. Let
 `u ∈ W^{1,p}(ℝ^{n+1})` solve `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` weakly with `f, G ∈ Lᵖ`, and let
 `w ∈ W^{1,q}(ℝ^{n+1})` solve the adjoint equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H` weakly with
 `g, H ∈ L^q`. Then
@@ -848,8 +861,8 @@ Neither solution need have finite energy; compare
 solution in `H¹(ℝ^{n+1})` with value and gradient in `L^q` is one in `W^{1,q}(ℝ^{n+1})`
 (`TauCeti.PDE.exists_w1p_forall_integral_eq`). -/
 theorem integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (hp_top : p ≠ ⊤) (hq_top : q ≠ ⊤) {lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) (ha : AEStronglyMeasurable a volume)
+    [p.HolderConjugate q] (hp_top : p ≠ ⊤) (hq_top : q ≠ ⊤)
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (ha : AEStronglyMeasurable a volume)
     {u : W1p volume (⊤ : Opens E) p} {G H : E → E} {f g : E → ℝ} (hG : MemLp G p volume)
     (hf : MemLp f p volume) (hH : MemLp H q volume) (hg : MemLp g q volume)
     (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
@@ -862,8 +875,9 @@ theorem integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p {q : ℝ�
     ∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
   -- Testing each equation with the other solution.
-  rw [← integral_add_integral_eq_of_isWeakSolution hq_top hell ha hG hf hu w,
-    ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top hell.transpose
+  rw [← integral_add_integral_eq_of_isWeakSolution hq_top hbd ha hG hf hu w,
+    ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top
+      (fun x => (norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x))
       ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha) hH hg hw u]
   congr 1
   · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
@@ -916,7 +930,8 @@ private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModu
   obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq (p := q) hgw hvw hw
   -- Testing each equation with the other solution.
   exact ⟨W1p.value w', W1p.gradient w',
-    integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p hp_top hq_top hell ham hG hf hHq
+    integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p hp_top hq_top
+      (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) ham hG hf hHq
       hgq hu hw', by rwa [eLpNorm_congr_ae hv1, eLpNorm_congr_ae hv2]⟩
 
 /-- **Krylov's whole-space estimate for `W^{1,p}` solutions.** Let `2 < p < ∞` and `0 < λ ≤ Λ`.
