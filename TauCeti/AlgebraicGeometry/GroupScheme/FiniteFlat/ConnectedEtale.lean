@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.ShortExact
+import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.ConnectedComponents
@@ -276,12 +277,6 @@ variable (R) in
 def etaleQuotientFunctorπ : 𝟭 _ ⟶ etaleQuotientFunctor R where
   app G := G.etaleQuotientπ
   naturality _ H _ := (etaleQuotientπ_etaleQuotientDesc (H := H.etaleQuotient) _).symm
-
-/-- The rank of `G` is the product of the ranks of its identity component and étale quotient. -/
-theorem finrank_structureMap_eq_mul_etaleQuotient (s : Spec R) :
-    G.structureMap.finrank s =
-      G.identityComponent.structureMap.finrank s * G.etaleQuotient.structureMap.finrank s :=
-  G.isShortExact_connectedEtale.finrank_structureMap_eq_mul s
 
 end EtaleQuotient
 

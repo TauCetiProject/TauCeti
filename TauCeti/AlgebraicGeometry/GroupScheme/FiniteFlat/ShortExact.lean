@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Projection
 import TauCeti.AlgebraicGeometry.Descent.Immersion
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
@@ -14,9 +15,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
@@ -46,8 +46,6 @@ map of a short exact sequence: the quotient of `G` by `A` is again finite locall
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.IsShortExact.etale_structureMap_iff`: the
   quotient is étale if and only if the subgroup is open.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.exists_isShortExact`: existence of quotients.
-* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.hom_eq_zero_of_etale`: homomorphisms from
-  connected to étale group schemes are trivial.
 
 ## References
 
@@ -177,7 +175,7 @@ theorem baseChange {T : Scheme.{u}} (f : T ⟶ S) :
     have hp := Over.isPullback_pullback_map_left f p.hom.hom.hom
     refine ⟨?_, MorphismProperty.of_isPullback hp.flip h.flat,
       MorphismProperty.of_isPullback hp.flip h.surjective⟩
-    exact GroupScheme.isPullback_pullback_map_one f h.isPullback
+    exact Over.isPullback_pullback_map_one f h.isPullback
   obtain ⟨h₁, h₂, h₃⟩ := key _ _ _ (A.grpMk_baseChange f).symm (G.grpMk_baseChange f).symm
     (Q.grpMk_baseChange f).symm _ _ (baseChangeFunctor_map_hom f i) (baseChangeFunctor_map_hom f p)
   exact ⟨h₁, h₂, h₃⟩
@@ -202,26 +200,6 @@ theorem etale_structureMap_iff :
   exact .of_formallyUnramified_of_flat _
 
 end IsShortExact
-
-/-- A homomorphism from a connected finite flat group scheme to an étale one is trivial. -/
-theorem hom_eq_zero_of_etale [PreconnectedSpace H.carrier] [Etale Q.structureMap] (f : H ⟶ Q) :
-    f.hom = 0 := by
-  have hzero : (0 : Grp.mk H.toOver ⟶ Grp.mk Q.toOver).hom.hom = toUnit _ ≫ η[Q.toOver] := by
-    rw [Grp.zero_hom, Mon.zero_hom]
-  apply Grp.hom_ext
-  rw [hzero]
-  apply Over.OverMorphism.ext
-  cases isEmpty_or_nonempty S with
-  | inl _ =>
-    have : IsEmpty H.carrier := Function.isEmpty H.structureMap
-    exact (isInitialOfIsEmpty (X := H.carrier)).hom_ext _ _
-  | inr _ =>
-    -- Both homomorphisms agree on the unit section of `H`.
-    exact ext_of_preconnectedSpace_of_formallyUnramified (X := H.carrier) Q.structureMap
-      ((Over.w f.hom.hom.hom).trans (Over.w (toUnit H.toOver ≫ η[Q.toOver])).symm)
-      η[H.toOver].left (by
-        rw [← Over.comp_left, ← Over.comp_left, IsMonHom.one_hom, ← Category.assoc,
-          toUnit_unique (η[H.toOver] ≫ toUnit _) (𝟙 _), Category.id_comp])
 
 /-- **Quotients of finite flat commutative group schemes.** A homomorphism `i : A ⟶ G` of finite
 flat commutative group schemes which is a monomorphism of schemes is the first map of a short exact
