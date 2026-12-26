@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Fedor K. Popov, jcguu95
 -/
 module
 
@@ -33,6 +33,12 @@ The definition, the commutator formula and the `L(0)` degree identity are adapte
 `FusionImpliesPivotal/ComplexIntertwiner.lean` in the Lean project `fusion-implies-pivotal`,
 developed with Codex GPT-6.
 
+The vacuum-coefficient section—mode vanishing, the morphism `vacuumModeHom`, and its
+injectivity—follows Fedor K. Popov's Lean_VOA
+[`VOA/Maintained/Intertwining/Huang/FusionUnit.lean`](https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Intertwining/Huang/FusionUnit.lean#L246-L310)
+at revision 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1 (Apache 2.0), with the vacuum Jacobi
+specialization replacing the source's annihilator-closure step.
+
 The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: the mode indexed by
 `r` is the coefficient of `z^(-r-1)`.
 
@@ -59,11 +65,16 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
   `L(-1)` and `L(0)`.
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.mode_mem_weightSpace`: if `x` and
   `y` have weights `α` and `β`, then `x₍ᵣ₎ y` has weight `α + β - r - 1`.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.vacuumModeHom`:
+  extraction of the vacuum coefficient as a module morphism, which determines an
+  adjoint-input intertwining operator.
 
 ## References
 
 * I. Frenkel, Y.-Z. Huang, J. Lepowsky, *On axiomatic approaches to vertex operator algebras
   and modules*, Section 5.4.
+* F. K. Popov, `FusionUnit.lean` in Lean_VOA, revision
+  72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
 -/
 
 public section
@@ -388,6 +399,11 @@ end Map
 
 variable (I : IntertwiningOperator B C D)
 
+private theorem finsum_choose_zero_smul (f : ℕ → P) :
+    ∑ᶠ i : ℕ, Ring.choose (0 : ℤ) i • f i = f 0 := by
+  simpa only [one_mul, one_smul] using
+    TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ)) f
+
 /-- The commutator formula: `a₍ₘ₎ (x₍ᵣ₎ y) - x₍ᵣ₎ (a₍ₘ₎ y) = ∑ᵢ (m choose i) (a₍ᵢ₎ x)₍ₘ₊ᵣ₋ᵢ₎ y`. -/
 theorem ncoeff_field_mode_sub_eq_finsum (a : V) (x : M) (y : N) (m : ℤ) (r : K) :
     ((D.field a)[[m]]) (I.mode r x y) - I.mode r x (((C.field a)[[m]]) y) =
@@ -397,14 +413,21 @@ theorem ncoeff_field_mode_sub_eq_finsum (a : V) (x : M) (y : N) (m : ℤ) (r : K
     rw [TauCeti.Ring.finsum_choose_zero_mul_smul]
   simpa using h.symm
 
+/-- The iterate formula obtained by specializing the first Jacobi index to zero. -/
+theorem mode_ncoeff_field_eq_finsum (a : V) (x : M) (y : N) (n : ℤ) (r : K) :
+    I.mode r (((B.field a)[[n]]) x) y =
+      ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
+        (((D.field a)[[n - i]]) (I.mode (r + i) x y) -
+          (n.negOnePow : ℤ) • I.mode (n + r - i) x (((C.field a)[[(i : ℤ)]]) y)) := by
+  have h := I.jacobi a x y 0 n r
+  rw [finsum_choose_zero_smul] at h
+  simpa using h
+
 /-- The bracket of `L(-1)` with a mode: `L(-1) (x₍ᵣ₎ y) = x₍ᵣ₎ (L(-1) y) - r x₍ᵣ₋₁₎ y`. -/
 theorem L_neg_one_mode (r : K) (x : M) (y : N) :
     D.L (-1) (I.mode r x y) = I.mode r x (C.L (-1) y) - r • I.mode (r - 1) x y := by
   have h := I.ncoeff_field_mode_sub_eq_finsum A.conformalVector x y 0 r
-  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ)) (fun i : ℕ ↦
-    I.mode ((0 : ℤ) + r - i) (((B.field A.conformalVector)[[(i : ℤ)]]) x) y)
-  simp only [one_mul, one_smul] at hz
-  rw [hz] at h
+  rw [finsum_choose_zero_smul] at h
   have hx := I.mode_L_neg_one r x y
   simp only [L_def, neg_add_cancel] at hx ⊢
   simp only [Int.cast_zero, zero_add, Nat.cast_zero, sub_zero, hx] at h
@@ -435,6 +458,67 @@ theorem mode_mem_weightSpace {α β : K} {x : M} {y : N} (hx : x ∈ B.weightSpa
   rw [L_zero_mode, hx, hy]
   simp only [map_smul, LinearMap.smul_apply]
   module
+
+/-! ### The vacuum coefficient of an adjoint-input intertwining operator -/
+
+section Vacuum
+
+variable [HasUniqueDiv V]
+variable (Y : IntertwiningOperator A.adjointWeakModule C D)
+
+/-- For an adjoint-input intertwining operator, every mode of the vacuum with index other than −1
+vanishes. -/
+@[simp]
+theorem mode_vacuum_eq_zero_of_ne {r : K} (hr : r ≠ -1) : Y.mode r A.vacuum = 0 := by
+  ext y
+  have h := Y.mode_L_neg_one (r + 1) A.vacuum y
+  simp only [A.L_adjointWeakModule, A.L_neg_one_eq_translation, A.translation_vacuum,
+    map_zero, LinearMap.zero_apply, add_sub_cancel_right] at h
+  exact (smul_eq_zero.mp h.symm).resolve_left
+    (neg_ne_zero.mpr (fun e ↦ hr (eq_neg_of_add_eq_zero_left e)))
+
+/-- The vacuum coefficient at index −1 of an adjoint-input intertwining operator is a
+weak-module morphism. -/
+def vacuumModeHom : Hom C D where
+  toLinearMap := Y.mode (-1) A.vacuum
+  map_ncoeff_field_apply' a m y := by
+    have h := Y.ncoeff_field_mode_sub_eq_finsum a A.vacuum y m (-1)
+    have hz (i : ℕ) :
+        ((A.adjointWeakModule.field a)[[(i : ℤ)]]) A.vacuum = 0 := by
+      rw [FormalVertexAxioms.adjointWeakModule_field]
+      exact A.ncoeff_field_apply_vacuum_of_nonneg a i (Int.natCast_nonneg i)
+    simp only [hz, map_zero, LinearMap.zero_apply, smul_zero, finsum_zero] at h
+    exact (sub_eq_zero.mp h).symm
+
+/-- The vacuum-mode morphism evaluates the −1 coefficient on the vacuum. -/
+@[simp]
+theorem vacuumModeHom_apply (y : N) : Y.vacuumModeHom y = Y.mode (-1) A.vacuum y := (rfl)
+
+/-- The underlying linear map of the vacuum-mode morphism is the −1 mode at the vacuum. -/
+@[simp]
+theorem toLinearMap_vacuumModeHom : Y.vacuumModeHom.toLinearMap = Y.mode (-1) A.vacuum := (rfl)
+
+/-- An adjoint-input intertwining operator is determined by its vacuum-mode morphism. -/
+theorem vacuumModeHom_injective :
+    Function.Injective
+      (vacuumModeHom : IntertwiningOperator A.adjointWeakModule C D → Hom C D) := by
+  intro Y Z h
+  apply sub_eq_zero.mp
+  have hv (r : K) (y : N) : (Y - Z).mode r A.vacuum y = 0 := by
+    by_cases hr : r = -1
+    · subst r
+      simpa only [mode_sub, Pi.sub_apply, LinearMap.sub_apply, vacuumModeHom_apply] using
+        sub_eq_zero.mpr (congrArg (fun f : Hom C D ↦ f y) h)
+    · rw [(Y - Z).mode_vacuum_eq_zero_of_ne hr, LinearMap.zero_apply]
+  apply mode_injective
+  funext r
+  refine LinearMap.ext fun a ↦ LinearMap.ext fun y ↦ ?_
+  have hj := (Y - Z).mode_ncoeff_field_eq_finsum a A.vacuum y (-1) r
+  simpa only [hv, map_zero, smul_zero, sub_zero, finsum_zero,
+    FormalVertexAxioms.adjointWeakModule_field, A.ncoeff_neg_one_field_apply_vacuum,
+    mode_zero, Pi.zero_apply, LinearMap.zero_apply] using hj
+
+end Vacuum
 
 end IntertwiningOperator
 
