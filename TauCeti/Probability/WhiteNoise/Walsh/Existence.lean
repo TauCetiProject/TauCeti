@@ -35,7 +35,8 @@ of the elementary integrands corresponds to `TauCeti.SimpleProcess.exists_eLpNor
 
 ## Main results
 
-* `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
+* `TauCeti.WhiteNoise.elementaryWalsh.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the
+  elementary integrands.
 * `TauCeti.IsWalshIntegral.exists_of_tendsto`: a predictable field that is the limit in energy, in
   probability, of fields that have Walsh integrals has one.
 * `TauCeti.exists_isWalshIntegral`: existence of the integral, and
@@ -107,6 +108,8 @@ private theorem uncurryIntegrand_apply (p : (ℝ≥0 → E → Ω → ℝ) × (�
     uncurryIntegrand p = fun z ↦ p.1 z.1.1 z.2 z.1.2 :=
   rfl
 
+namespace WhiteNoise.elementaryWalsh
+
 /-- **Density of the elementary integrands.** A predictable field of finite mean energy is
 approximated in mean energy by elementary integrands. -/
 theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite ν]
@@ -172,6 +175,8 @@ theorem exists_seq_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] [SigmaF
   exact ⟨p, hp, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hpg n).le⟩
 
+end WhiteNoise.elementaryWalsh
+
 /-- **Completeness.** If fields that have Walsh integrals converge to a predictable field `g` in
 energy, in probability, then `g` has a Walsh integral, and it is known at the time `T`. -/
 theorem IsWalshIntegral.exists_of_tendsto [SFinite ν] {ι : Type*} {l : Filter ι} [l.NeBot]
@@ -205,25 +210,21 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
     (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞) :
     ∃ I : Ω → ℝ, StronglyMeasurable[ℱ T] I ∧ IsWalshIntegral ℱ t₀ W P T g I := by
   have := hW.isProbabilityMeasure
-  have hr (n : ℕ) : 0 < ((n : ℝ≥0∞))⁻¹ := by simp
   have hcut (n : ℕ) : ∫⁻ ω, ν.fieldEnergy (ν.fieldEnergyCutoff n g) T ω ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) ((lintegral_mono fun ω ↦
       Measure.fieldEnergy_fieldEnergyCutoff_le (hg.measurable_section ω) n T).trans (by simp))
-  choose p hp hpg using fun n : ℕ ↦
-    exists_mem_lintegral_fieldEnergy_sub_lt W t₀ (hg.fieldEnergyCutoff n) (hcut n) (hr n)
-  have hpm (n : ℕ) := elementaryWalsh.isPredictableField (hp n)
-  -- the approximants converge to `g`, since almost surely the cutoffs are eventually inactive
-  have h₁ : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1 - ν.fieldEnergyCutoff n g) atTop 0 :=
-    tendstoInFieldEnergy_of_tendsto_lintegral (fun n ↦ ((((hpm n).sub
-      (hg.fieldEnergyCutoff n)).sub .zero).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
-        |>.aemeasurable)
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ by simpa using (hpg n).le)
-  have hpg' : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g := by
-    simpa using h₁.add (fun n ↦ (((hpm n).sub
-      (hg.fieldEnergyCutoff n)).sub .zero).measurable)
-      (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
-  exact IsWalshIntegral.exists_of_tendsto (fun n ↦ isWalshIntegral_of_mem (hp n) T) hW hg hpg'
+  -- the cutoffs have finite mean energy, so they are limits of elementary integrands
+  have hK (n : ℕ) : ∃ K, IsWalshIntegral ℱ t₀ W P T (ν.fieldEnergyCutoff n g) K := by
+    have hgn := hg.fieldEnergyCutoff (ν := ν) n
+    obtain ⟨p, hp, hpg⟩ :=
+      elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hgn (hcut n)
+    obtain ⟨K, -, hK⟩ := IsWalshIntegral.exists_of_tendsto
+      (fun m ↦ isWalshIntegral_of_mem (hp m) T) hW hgn
+      (tendstoInFieldEnergy_of_tendsto_lintegral (fun m ↦ ((((elementaryWalsh.isPredictableField
+        (hp m)).sub hgn).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) hpg)
+    exact ⟨K, hK⟩
+  choose K hK using hK
+  exact IsWalshIntegral.exists_of_tendsto hK hW hg (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
 
 /-- A field has a Walsh integral up to `T` exactly when it is predictable and its energy up to `T`
 is almost surely finite. -/
@@ -283,7 +284,7 @@ theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
       (((Probability.timeMeasure T).prod P).prod ν) := by
   have := hW.isProbabilityMeasure
   obtain ⟨p, hp, hpg⟩ :=
-    exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
+    elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
   have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
@@ -338,7 +339,7 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
     ∫ ω, I ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   obtain ⟨p, hp, hpg⟩ :=
-    exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
+    elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
   have h := tendsto_integral_of_L1' I
     (.of_forall fun n ↦ (elementaryWalsh.memLp_two_integral hW (hp n) T).integrable one_le_two)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
