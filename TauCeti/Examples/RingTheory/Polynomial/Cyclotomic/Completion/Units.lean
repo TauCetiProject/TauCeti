@@ -95,6 +95,14 @@ example (R : Type*) [CommRing R] :
   · rw [proj_ringInverse_fromPoly hu (cyclotomic_mem_cycloIndex rfl) h, Finset.mul_sum]
     simp only [mul_one]
 
+/-- If `2` is a unit of `R`, for instance for `R = ℤ[1/2]`, then `1 - q` is a unit of `R[q]^{2}`, as
+`Φ₂(1) = 2`. -/
+theorem isUnit_fromPoly_one_sub_X_order_two {R : Type*} [CommRing R] (h2 : IsUnit (2 : R)) :
+    IsUnit (fromPoly R {2} (1 - X)) := by
+  rw [← C_1, isUnit_fromPoly_C_sub_X_iff]
+  rintro n rfl
+  simpa [one_add_one_eq_two] using h2
+
 section OrderTwo
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
@@ -104,13 +112,6 @@ private theorem one_sub_X_mul_add_cyclotomic_two_mul :
   have h2 : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
   rw [cyclotomic_two]
   linear_combination h2
-
-/-- If `2` is invertible in `R`, for instance for `R = ℤ[1/2]`, then `1 - q` is a unit of
-`R[q]^{2}`, as `Φ₂(1) = 2`. -/
-theorem isUnit_fromPoly_one_sub_X_order_two : IsUnit (fromPoly R {2} (1 - X)) := by
-  rw [← C_1, isUnit_fromPoly_C_sub_X_iff]
-  rintro n rfl
-  simpa [one_add_one_eq_two] using isUnit_of_invertible (2 : R)
 
 /-- **The inverse of `1 - q` at the order two.** If `2` is invertible in `R`, for instance for
 `R = ℤ[1/2]`, then the inverse of `1 - q` in `R[q]^{2}` is `∑_{k ≥ 0} Φ₂ ^ k / 2 ^ (k + 1)`. -/
@@ -126,7 +127,7 @@ theorem hasSum_ringInverse_fromPoly_one_sub_X_order_two :
 `(1 - q) ∑_{k ≤ K} Φ₂ ^ k / 2 ^ (k + 1) ≡ 1` modulo `Φ₂ ^ (K + 1)`. -/
 example (K : ℕ) : cyclotomic 2 R ^ (K + 1) ∣
     (1 - X) * ∑ k ∈ Finset.range (K + 1), C (⅟2 ^ (k + 1)) * cyclotomic 2 R ^ k - 1 := by
-  have hu := isUnit_fromPoly_one_sub_X_order_two (R := R)
+  have hu := isUnit_fromPoly_one_sub_X_order_two (isUnit_of_invertible (2 : R))
   have h := proj_ringInverse_fromPoly hu (cyclotomic_mem_cycloIndex rfl)
     one_sub_X_mul_add_cyclotomic_two_mul (K + 1)
   have h1 := congrArg (proj (⟨cyclotomic 2 R ^ (K + 1),
@@ -137,24 +138,23 @@ example (K : ℕ) : cyclotomic 2 R ^ (K + 1) ∣
   rw [C_pow]
   ring
 
+end OrderTwo
+
 /-- The inverse of `1 - q` over `ℤ[1/2]` at the order two does not come from the integral
 completion `ℤ[q]^{2}`, in which `1 - q` is not a unit. -/
 example : (fromPoly (Localization.Away ((2 : ℕ) : ℤ)) {2} (1 - X))⁻¹ʳ ∉
     Set.range (map (algebraMap ℤ (Localization.Away ((2 : ℕ) : ℤ))) {2}) := by
   rintro ⟨x, hx⟩
-  let : Invertible (2 : Localization.Away ((2 : ℕ) : ℤ)) :=
-    IsUnit.invertible (by simpa using isUnit_natCast_localizationAway_self 2)
   have hinj : Function.Injective (algebraMap ℤ (Localization.Away ((2 : ℕ) : ℤ))) :=
     IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors
       (show ((2 : ℕ) : ℤ) ≠ 0 by norm_num))
   have hmul : fromPoly ℤ {2} (1 - X) * x = 1 := map_injective hinj {2} <| by
     rw [map_mul, map_one, hx, map_fromPoly]
     simpa using Ring.mul_inverse_cancel _
-      (isUnit_fromPoly_one_sub_X_order_two (R := Localization.Away ((2 : ℕ) : ℤ)))
+      (isUnit_fromPoly_one_sub_X_order_two (R := Localization.Away ((2 : ℕ) : ℤ))
+        (by simpa using isUnit_natCast_localizationAway_self 2))
   simpa [Nat.prime_two.minFac_eq, Int.isUnit_iff] using
     (isUnit_fromPoly_one_sub_X_iff.1 (IsUnit.of_mul_eq_one _ hmul) 2 rfl).2 Nat.prime_two.isPrimePow
-
-end OrderTwo
 
 /-- `2 - q` is a unit of `R[q]^{1}`, as `Φ₁(2) = 1`, and its inverse is the geometric series
 `∑_{k ≥ 0} (q - 1) ^ k`. Over `ℤ` it is not a unit at the orders one and two, as `Φ₂(2) = 3`. -/

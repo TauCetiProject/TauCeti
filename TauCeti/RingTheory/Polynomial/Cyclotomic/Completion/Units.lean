@@ -122,15 +122,10 @@ theorem hasSum_ringInverse_fromPoly (hS : S.Finite) {p b g : R[X]}
     rw [map_mul]
     exact ((isAdic_span_cycloProd hS).isTopologicallyNilpotent_of_mem
       (Ideal.mem_span_singleton_self _)).mul_right _
-  have hinv : fromPoly R S p * fromPoly R S b *
-      ∑' k : ℕ, fromPoly R S (cycloProd R hS * g) ^ k = 1 := by
+  have hp : fromPoly R S p * fromPoly R S b = 1 - fromPoly R S (cycloProd R hS * g) := by
     rw [← map_mul, eq_sub_of_add_eq h, map_sub, map_one]
-    exact ht.summable_pow.one_sub_mul_tsum_pow
-  rw [mul_assoc] at hinv
-  have heq := (Ring.eq_mul_inverse_iff_mul_eq _ 1 _ (IsUnit.of_mul_eq_one _ hinv)).2
-    ((mul_comm _ _).trans hinv)
-  rw [one_mul] at heq
-  simpa only [map_mul, map_pow, ← heq] using ht.summable_pow.hasSum.mul_left (fromPoly R S b)
+  simpa only [map_mul, map_pow] using ht.hasSum_ringInverse_of_mul_eq_one_sub
+    (isUnit_of_mul_isUnit_left (hp ▸ ht.isUnit_one_sub)) hp
 
 /-- If `p` is a unit of `R[q]^S` and `p b + f g = 1` for an index `f`, then modulo `f ^ K` the
 inverse of `p` is the finite sum `∑_{k < K} b (f g) ^ k`. -/
