@@ -14,6 +14,7 @@ import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Projective.Trace
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -40,6 +41,7 @@ the `p`-singular elements and `|G|_p` divides `Φ(1)`.
   vanishes at the `p`-singular elements.
 * `Representation.card_dvd_finrank_of_isPGroup`: the order of a `p`-subgroup divides the rank.
 * `Representation.ordProj_card_dvd_finrank`: the `p`-part of `|G|` divides the rank.
+* `Representation.natCard_dvd_finrank`: the group order divides the rank in the coefficient ring.
 
 ## References
 
@@ -105,5 +107,15 @@ theorem ordProj_card_dvd_finrank (hp : ¬IsUnit (p : A)) :
   obtain ⟨P⟩ : Nonempty (Sylow p G) := inferInstance
   rw [← P.card_eq_multiplicity]
   exact ρ.card_dvd_finrank_of_isPGroup hp P.isPGroup
+
+/-- The group order divides the degree of a projective representation in the coefficient ring:
+its prime-to-`p` part is a unit, and its `p`-part divides the degree in `ℕ`. -/
+theorem natCard_dvd_finrank (hp : ¬ IsUnit (p : A)) :
+    (Nat.card G : A) ∣ (Module.finrank A V : A) := by
+  obtain ⟨a, ha⟩ := (Fact.out : p.Prime).exists_natCast_mul_eq_prime_pow hp
+    (n := Nat.card G) Nat.card_pos.ne' le_rfl
+  have hcard : (Nat.card G : A) ∣ (ordProj[p] (Nat.card G) : ℕ) :=
+    ⟨a, by simpa only [Nat.cast_pow] using ha.symm⟩
+  exact hcard.trans (Nat.cast_dvd_cast (ρ.ordProj_card_dvd_finrank hp))
 
 end Representation
