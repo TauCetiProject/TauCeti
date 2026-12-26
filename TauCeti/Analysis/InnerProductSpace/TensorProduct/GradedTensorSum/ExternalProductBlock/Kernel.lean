@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.ExternalProductBlock
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Kernel
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Index
 
 /-!
 # The kernels of the external product block and of its adjoint

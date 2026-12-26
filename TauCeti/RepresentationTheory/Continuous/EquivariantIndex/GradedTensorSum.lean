@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.ExternalProductBlock
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Index
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Kernel
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.EvenToOdd
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
