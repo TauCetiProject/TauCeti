@@ -425,8 +425,8 @@ theorem order_taylor_tprod_polynomialHom_one_sub_C_inv_mul_X [CompleteSpace K]
     exact zero_ne_one h1
   have hFent : (F : K⟦X⟧).IsEntire := _root_.PowerSeries.IsEntire.mem_subring.mp F.property
   have hdisc := isDiscPreparation_tprod_polynomialHom_one_sub_C_inv_mul_X hα hα0 hr0.le hs
-  rw [(hFent.isRestricted r).order_taylor_eq_count_zeroMultiset hr0 hF0 hx,
-    hdisc.zeroMultiset_eq_roots_map hr0,
+  rw [(hFent.isRestricted r).order_taylor_eq_count_zeroMultiset hF0 hx,
+    hdisc.zeroMultiset_eq_roots_map hr0.le,
     Polynomial.prod_one_sub_C_inv_mul_X_eq_C_mul_prod_X_sub_C s fun i _ ↦ hα0 i,
     Polynomial.map_mul, Polynomial.map_C, Polynomial.map_prod]
   have hc0 : algebraMap K L (∏ i ∈ s, (-α i)⁻¹) ≠ 0 :=

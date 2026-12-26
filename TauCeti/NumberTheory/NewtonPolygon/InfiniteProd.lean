@@ -96,7 +96,7 @@ theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : I
     (F : K⟦X⟧) v hb hv hface
   have hu_eq : u = s.card := hu_dist.unique hprep.isDistinguished
   have hroots : P.roots = s.val.map a := by
-    have hz1 := hprep.zeroMultiset_eq_roots_map (L := K) hr
+    have hz1 := hprep.zeroMultiset_eq_roots_map (L := K) hr.le
     have hz2 := zeroMultiset_tprod_polynomialHom_one_sub_C_inv_mul_X (L := K) ha ha0 hs
     simpa [P] using hz1.symm.trans hz2
   have hsplits : P.Splits := Polynomial.splits_iff_card_roots.mpr (by

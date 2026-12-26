@@ -22,15 +22,15 @@ The polynomial root estimate is
 `Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`.
 
 Over an ultrametric normed field the two dominant degrees of a nonzero polynomial `P` at a
-radius `c > 0` count its roots, with multiplicity: the distinguished degree (the last index
+radius `c` count its roots, with multiplicity: the distinguished degree (the last index
 attaining the Gauss norm) bounds the number of roots in the closed disc `‖x‖ ≤ c`, and the
 lowest dominant degree (the first such index) bounds the number in the open disc `‖x‖ < c`.
-When `P` splits both bounds are equalities, so their difference counts the roots on the sphere
-`‖x‖ = c`. The linear factor `X - b` has distinguished degree `1` or `0` according as `‖b‖ ≤ c`
-or not, and lowest dominant degree `1` or `0` according as `‖b‖ < c` or not; both degrees add
-under products, and the factor of `P` without roots contributes nonnegative degrees. No
-valuation, Newton polygon or completeness is involved; the counts in terms of the endpoints of a
-finite Newton face for a real additive valuation are
+These two upper bounds hold at every radius `c`. If `c ≥ 0` and `P` splits, both bounds are
+equalities, so their difference counts the roots on the sphere `‖x‖ = c`. The linear factor `X - b`
+has distinguished degree `1` or `0` according as `‖b‖ ≤ c` or not, and lowest dominant degree `1` or
+`0` according as `‖b‖ < c` or not; both degrees add under products, and the factor of `P` without
+roots contributes nonnegative degrees. No valuation, Newton polygon or completeness is involved; the
+counts in terms of the endpoints of a finite Newton face for a real additive valuation are
 `Polynomial.card_filter_roots_lt_addValuation` and `Polynomial.card_filter_roots_le_addValuation`.
 
 ## Main results
@@ -41,12 +41,13 @@ finite Newton face for a real additive valuation are
 * `TauCeti.PowerSeries.gaussNorm_X_sub_C`: the Gauss norm of `X - b` at a radius `c` is `max c ‖b‖`.
 * `TauCeti.PowerSeries.IsDistinguished.card_filter_roots_norm_le_le` and
   `TauCeti.PowerSeries.IsDistinguished.card_filter_roots_norm_le_eq`: the distinguished degree
-  bounds, and for a split polynomial equals, the number of roots in the closed disc.
+  bounds, and for a split polynomial at a radius `c ≥ 0` equals, the number of roots in the closed
+  disc.
 * `TauCeti.PowerSeries.IsLowestDominant.card_filter_roots_norm_lt_le` and
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_roots_norm_lt_eq`: the same for the lowest
   dominant degree and the open disc.
 * `TauCeti.PowerSeries.card_filter_roots_norm_eq_eq`: for a split polynomial the difference of the
-  two degrees is the number of roots on the sphere.
+  two degrees at a radius `c ≥ 0` is the number of roots on the sphere.
 
 ## References
 
@@ -192,22 +193,20 @@ theorem IsDistinguished.card_filter_roots_norm_le_le
       intro x hx hxc
       have hc0 : c = 0 := le_antisymm hc ((norm_nonneg x).trans hxc)
       have hx0 : x = 0 := norm_le_zero_iff.mp (hc0 ▸ hxc)
-      have hd : d = 0 := by
-        by_contra hd
-        have := hP.gaussNorm_pos
-        rw [← hP.norm_coeff_mul_pow_eq, hc0, zero_pow hd, mul_zero] at this
-        exact lt_irrefl _ this
-      subst hd hx0
-      have hne : P.coeff 0 ≠ 0 := by simpa using hP.coeff_ne_zero
-      exact hne (by rw [Polynomial.coeff_zero_eq_eval_zero]; exact (Polynomial.mem_roots'.mp hx).2)
+      subst hc0 hx0
+      have h0 := Polynomial.coeff_zero_eq_zero_of_zero_isRoot (Polynomial.mem_roots'.mp hx).2
+      exact hP.constantCoeff_ne_zero_of_radius_eq_zero (by simpa using h0)
     rw [Multiset.filter_eq_nil.mpr hroot]
     simp
 
 /-- **Roots in the closed disc of a split polynomial.** A split polynomial over an ultrametric
-normed field distinguished of degree `d` at the radius `c > 0` has exactly `d` roots `x` with
+normed field distinguished of degree `d` at the radius `c ≥ 0` has exactly `d` roots `x` with
 `‖x‖ ≤ c`, counted with multiplicity. -/
 theorem IsDistinguished.card_filter_roots_norm_le_eq (hP : IsDistinguished c d (P : PowerSeries K))
-    (hc : 0 < c) (hs : P.Splits) : (P.roots.filter (‖·‖ ≤ c)).card = d := by
+    (hc : 0 ≤ c) (hs : P.Splits) : (P.roots.filter (‖·‖ ≤ c)).card = d := by
+  rcases hc.eq_or_lt with rfl | hc
+  · obtain rfl := hP.eq_zero_of_radius_eq_zero
+    exact Nat.le_zero.mp hP.card_filter_roots_norm_le_le
   have hlc : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.mpr (mt Polynomial.coe_eq_zero_iff.mpr hP.ne_zero)
   have h := (isDistinguished_monomial hc hlc 0).mul
@@ -232,11 +231,14 @@ theorem IsLowestDominant.card_filter_roots_norm_lt_le
     simp
 
 /-- **Roots in the open disc of a split polynomial.** A split polynomial over an ultrametric normed
-field with lowest dominant degree `l` at the radius `c > 0` has exactly `l` roots `x` with
+field with lowest dominant degree `l` at the radius `c ≥ 0` has exactly `l` roots `x` with
 `‖x‖ < c`, counted with multiplicity. -/
 theorem IsLowestDominant.card_filter_roots_norm_lt_eq
-    (hP : IsLowestDominant c l (P : PowerSeries K)) (hc : 0 < c) (hs : P.Splits) :
+    (hP : IsLowestDominant c l (P : PowerSeries K)) (hc : 0 ≤ c) (hs : P.Splits) :
     (P.roots.filter (‖·‖ < c)).card = l := by
+  rcases hc.eq_or_lt with rfl | hc
+  · obtain rfl := hP.eq_zero_of_radius_eq_zero
+    exact Nat.le_zero.mp hP.card_filter_roots_norm_lt_le
   have hlc : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.mpr (mt Polynomial.coe_eq_zero_iff.mpr hP.ne_zero)
   have h0 := isLowestDominant_monomial hc hlc 0
@@ -246,10 +248,10 @@ theorem IsLowestDominant.card_filter_roots_norm_lt_eq
   exact hP.unique h |>.symm
 
 /-- **Roots on the sphere of a split polynomial.** A split polynomial over an ultrametric normed
-field distinguished of degree `d` and with lowest dominant degree `l` at the radius `c > 0` has
+field distinguished of degree `d` and with lowest dominant degree `l` at the radius `c ≥ 0` has
 exactly `d - l` roots `x` with `‖x‖ = c`, counted with multiplicity. -/
 theorem card_filter_roots_norm_eq_eq (hd : IsDistinguished c d (P : PowerSeries K))
-    (hl : IsLowestDominant c l (P : PowerSeries K)) (hc : 0 < c) (hs : P.Splits) :
+    (hl : IsLowestDominant c l (P : PowerSeries K)) (hc : 0 ≤ c) (hs : P.Splits) :
     (P.roots.filter (‖·‖ = c)).card = d - l := by
   have h : P.roots.filter (‖·‖ < c) + P.roots.filter (‖·‖ = c) = P.roots.filter (‖·‖ ≤ c) := by
     rw [Multiset.filter_add_filter,

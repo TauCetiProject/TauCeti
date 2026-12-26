@@ -203,7 +203,7 @@ variable {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L] [CompleteSpace L]
 `1`: its last active index at the unit radius is `0`. -/
 theorem zeroMultiset_ceilSqrtSeries : (ceilSqrtSeries p).zeroMultiset 1 L = 0 :=
   Multiset.card_eq_zero.mp <| Nat.le_zero.mp <|
-    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le one_pos isRestricted_one_ceilSqrtSeries
+    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le isRestricted_one_ceilSqrtSeries
 
 /-! ### The series with one boundary zero -/
 
@@ -319,16 +319,16 @@ private theorem exists_isUnit_isMonicOfDegree_one_mul_eq_boundaryZeroSeries :
 at most `1`, counted with multiplicity. -/
 theorem card_zeroMultiset_boundaryZeroSeries :
     ((boundaryZeroSeries p).zeroMultiset 1 L).card = 1 := by
-  obtain ⟨e, P, he, hP, hf, hs⟩ :=
+  obtain ⟨e, P, he, _, hf, hs⟩ :=
     exists_isUnit_isMonicOfDegree_one_mul_eq_boundaryZeroSeries (p := p) (L := L)
-  exact isDistinguished_boundaryZeroSeries.card_zeroMultiset_eq_of_splits one_pos he hP hf hs
+  exact isDistinguished_boundaryZeroSeries.card_zeroMultiset_eq_of_splits zero_le_one he hf hs
 
 /-- **No zeros in the open unit disc.** In every complete normed field extension `L` of `ℚ_[p]`,
 the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has no zeros of norm less than `1`. -/
 theorem card_filter_zeroMultiset_norm_lt_boundaryZeroSeries :
     (((boundaryZeroSeries p).zeroMultiset 1 L).filter (‖·‖ < 1)).card = 0 :=
   Nat.le_zero.mp <| isLowestDominant_boundaryZeroSeries.card_filter_zeroMultiset_norm_lt_le
-    one_pos isRestricted_one_boundaryZeroSeries
+    isRestricted_one_boundaryZeroSeries
 
 /-- **One zero on the unit sphere.** In every complete normed field extension `L` of `ℚ_[p]`,
 such as `ℂ_[p]`, the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has exactly one zero of norm `1`,
@@ -336,10 +336,10 @@ counted with multiplicity, although its Newton polygon is the same horizontal ra
 `ceilSqrtSeries p`, which has none. -/
 theorem card_filter_zeroMultiset_norm_eq_boundaryZeroSeries :
     (((boundaryZeroSeries p).zeroMultiset 1 L).filter (‖·‖ = 1)).card = 1 := by
-  obtain ⟨e, P, he, hP, hf, hs⟩ :=
+  obtain ⟨e, P, he, _, hf, hs⟩ :=
     exists_isUnit_isMonicOfDegree_one_mul_eq_boundaryZeroSeries (p := p) (L := L)
   exact card_filter_zeroMultiset_norm_eq_eq_of_splits isDistinguished_boundaryZeroSeries
-    isLowestDominant_boundaryZeroSeries one_pos he hP hf hs
+    isLowestDominant_boundaryZeroSeries zero_le_one he hf hs
 
 /-- In every complete normed field extension `L` of `ℚ_[p]`, the zeros of
 `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` in the closed unit disc consist of a single simple zero, of
