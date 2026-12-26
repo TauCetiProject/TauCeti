@@ -137,6 +137,16 @@ theorem IsIntegerValued.sum {μ : ι → Measure X} (hμ : ∀ i, (μ i).IsInteg
 @[simp] theorem isIntegerValued_count : (count : Measure X).IsIntegerValued :=
   IsIntegerValued.sum fun x => isIntegerValued_dirac x
 
+/-- An integer-valued measure of total mass at most one gives every set mass `0` or `1`. -/
+theorem IsIntegerValued.isZeroOneMeasure (hμ : μ.IsIntegerValued) (h : μ Set.univ ≤ 1) :
+    IsZeroOneMeasure μ where
+  zero_one₀ A hA := by
+    have hA1 : μ A ≤ 1 := (measure_mono (Set.subset_univ A)).trans h
+    obtain ⟨n, hn⟩ := hμ.exists_eq_natCast hA (hA1.trans_lt ENNReal.one_lt_top)
+    rw [hn, Nat.cast_eq_zero, Nat.cast_eq_one]
+    rw [hn, Nat.cast_le_one] at hA1
+    lia
+
 /-- Restricting to any set preserves integrality. -/
 theorem IsIntegerValued.restrict (hμ : μ.IsIntegerValued) {A : Set X} :
     (μ.restrict A).IsIntegerValued := by

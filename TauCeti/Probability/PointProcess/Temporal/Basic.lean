@@ -173,8 +173,8 @@ theorem isTimeSimple_iff {N : TemporalPointMeasure E} :
 simple. -/
 theorem isTimeSimple_iff_isSimple_ground {N : TemporalPointMeasure E} :
     N.IsTimeSimple ↔ N.toMarkedPointMeasure.ground.IsSimple := by
-  simp only [isTimeSimple_iff, PointMeasure.isSimple_def, MarkedPointMeasure.toMeasure_ground,
-    Measure.fst_apply (measurableSet_singleton _), ← prod_univ, toMeasure_toMarkedPointMeasure]
+  simp only [isTimeSimple_iff, PointMeasure.isSimple_def,
+    MarkedPointMeasure.ground_apply _ (measurableSet_singleton _), toMeasure_toMarkedPointMeasure]
 
 end TemporalPointMeasure
 
