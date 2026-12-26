@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import Mathlib.RingTheory.Regular.Category
-import TauCeti.LinearAlgebra.Quotient.BoundedTorsion
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Map

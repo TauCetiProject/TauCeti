@@ -11,8 +11,8 @@ public import TauCeti.RingTheory.Ideal.ArtinRees
 
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
-import TauCeti.LinearAlgebra.Quotient.BoundedTorsion
 import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 

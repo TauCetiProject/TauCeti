@@ -12,10 +12,8 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 
 For a submodule contained in the kernel of a map, bounds on power torsion in the kernel
 quotient and in the map's range give a bound in the source quotient. Applied to a complex,
-these are bounds in its homology, last map's range, and preceding cokernel. Such bounds also
-transfer along linear equivalences, as a case of `LinearEquiv.smul_eq_zero_of_smul_eq_zero`,
-which holds for arbitrary scalars. These statements require no finiteness or regularity
-assumptions and are independent of completion.
+these are bounds in its homology, last map's range, and preceding cokernel. These statements
+require no finiteness or regularity assumptions and are independent of completion.
 
 ## References
 
@@ -66,18 +64,3 @@ theorem pow_smul_coker_eq_zero_of_bounded_torsion_of_pow_smul_eq_zero
     (range_le_ker_iff.mpr hgh) hrange hH n x hx
 
 end LinearMap
-
-namespace LinearEquiv
-
-/-- Implications between annihilation by two scalars transfer along a linear equivalence: if
-`s • y = 0` implies `t • y = 0` for every `y : P`, then the same implication holds for every
-`y : Q`. With `s = r ^ n` and `t = r ^ k`, this transfers a bound on power torsion. -/
-theorem smul_eq_zero_of_smul_eq_zero {R : Type*} [Semiring R] {s t : R}
-    {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
-    (e : P ≃ₗ[R] Q) (h : ∀ y : P, s • y = 0 → t • y = 0) {y : Q}
-    (hy : s • y = 0) : t • y = 0 :=
-  e.symm.injective <| by
-    rw [map_smul, map_zero]
-    exact h _ (by rw [← map_smul, hy, map_zero])
-
-end LinearEquiv
