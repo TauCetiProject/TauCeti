@@ -56,6 +56,8 @@ gives the invariance of Ranicki's groups of quadratic structures under homotopy 
   quasi-isomorphisms.
 * `ChainComplex.exactAt_homotopyFixedPoints`, `ChainComplex.acyclic_homotopyFixedPoints`: vanishing
   of the homology of the homotopy fixed points.
+* `ChainComplex.epi_homologyMap_homotopyOrbitsMap`: the map `X_{hC₂} ⟶ Y_{hC₂}` is an epimorphism
+  on `H_n` when `f` is a quasi-isomorphism in all degrees below `n` and an epimorphism on `H_n`.
 * `ChainComplex.quasiIsoAt_homotopyOrbitsMap`, `ChainComplex.quasiIso_homotopyOrbitsMap`,
   `ChainComplex.exactAt_homotopyOrbits`, `ChainComplex.acyclic_homotopyOrbits`: the analogues for
   homotopy orbits.
@@ -481,7 +483,7 @@ private lemma opOrbitsHom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
 
 /-- The comparison is an isomorphism in each degree, because the opposite of a coproduct is a
 product. -/
-private lemma isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
+private instance isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
   let g : (X.homotopyOrbits T hT).X (-n) ⟶ ((opFixedPoints hT).X n).unop :=
     X.homotopyOrbitsDesc T hT fun s p h ↦ (X.XIsoOfEq (show p = -(n + s) by omega)).hom ≫
       (opFixedPointsCoeff hT n s).unop
@@ -496,6 +498,8 @@ private lemma isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
     simp
   · rw [Category.assoc, opOrbitsHom_f_coeff hT n s (by omega), ← op_comp, hg]
     simp
+
+private instance isIso_opOrbitsHom : IsIso (opOrbitsHom hT) := Hom.isIso_of_components _
 
 /-- The comparison is natural. -/
 private lemma opOrbitsHom_naturality (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
@@ -520,6 +524,21 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasCountableCoproducts C]
 
 variable [CountableAB4 C]
 
+/-- Let `f : X ⟶ Y` be a chain map commuting with the involutions. If `H_n(f)` is an epimorphism and
+`f` is a quasi-isomorphism in all degrees below `n`, then the map `X_{hC₂} ⟶ Y_{hC₂}` induces an
+epimorphism on `H_n`. -/
+theorem epi_homologyMap_homotopyOrbitsMap {n : ℤ} [Epi (homologyMap f n)]
+    (h : ∀ j < n, QuasiIsoAt f j) : Epi (homologyMap (homotopyOrbitsMap hT hT' f hf) n) := by
+  obtain ⟨n, rfl⟩ := neg_surjective n
+  have := (mono_homologyMap_opEquivalence_map_iff f n).2 inferInstance
+  have := mono_homologyMap_homotopyFixedPointsMap (op_involution hT') (op_involution hT)
+    ((opEquivalence C).functor.map f.op) (op_equivariant hf) (n := n)
+    fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
+  rw [← mono_homologyMap_opEquivalence_map_iff,
+    ← mono_comp_iff_of_mono _ (homologyMap (opOrbitsHom hT) n), ← homologyMap_comp,
+    opOrbitsHom_naturality hT hT' f hf, homologyMap_comp]
+  exact mono_comp _ _
+
 /-- **Homotopy orbits and homology, one degree at a time.** Let `f : X ⟶ Y` be a chain map commuting
 with the involutions. If `f` is a quasi-isomorphism in all degrees at most `n`, then the induced map
 `X_{hC₂} ⟶ Y_{hC₂}` is a quasi-isomorphism in degree `n`. -/
@@ -529,10 +548,6 @@ theorem quasiIsoAt_homotopyOrbitsMap {n : ℤ} (h : ∀ j ≤ n, QuasiIsoAt f j)
   have := quasiIsoAt_homotopyFixedPointsMap (op_involution hT') (op_involution hT)
     ((opEquivalence C).functor.map f.op) (op_equivariant hf) (n := n)
     fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
-  have (n : ℤ) := isIso_opOrbitsHom_f hT n
-  have (n : ℤ) := isIso_opOrbitsHom_f hT' n
-  have : IsIso (opOrbitsHom hT) := Hom.isIso_of_components _
-  have : IsIso (opOrbitsHom hT') := Hom.isIso_of_components _
   rw [← quasiIsoAt_opEquivalence_map_iff,
     ← quasiIsoAt_iff_comp_right _ (opOrbitsHom hT), opOrbitsHom_naturality hT hT' f hf]
   exact quasiIsoAt_comp _ _ _
