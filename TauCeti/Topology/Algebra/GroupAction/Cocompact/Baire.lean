@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Group.SigmaCompact
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Minimal
 
 /-!
 # Compact orbit spaces without cocompactness
@@ -28,29 +29,6 @@ open scoped Pointwise
 namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
-
-/-- The orbit space of a dense subgroup acting by left translations is indiscrete. -/
-@[to_additive indiscreteTopology_addOrbitRelQuotient_of_dense
-  /-- The orbit space of a dense additive subgroup acting by translations is indiscrete. -/]
-theorem indiscreteTopology_orbitRelQuotient_of_dense [SeparatelyContinuousMul G]
-    {H : Subgroup G} (hd : Dense (H : Set G)) :
-    IndiscreteTopology (MulAction.orbitRel.Quotient H G) := by
-  let π : G → MulAction.orbitRel.Quotient H G := Quotient.mk _
-  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
-  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
-  · exact .inl rfl
-  refine .inr (eq_univ_of_forall fun y ↦ ?_)
-  obtain ⟨x, rfl⟩ := Quotient.exists_rep y
-  obtain ⟨z, rfl⟩ := Quotient.exists_rep u
-  -- The orbit of x meets the preimage of U since right translation preserves density.
-  have ho : IsOpen ((π ∘ (· * x)) ⁻¹' U) :=
-    hU.preimage (continuous_quot_mk.comp SeparatelyContinuousMul.continuous_mul_const)
-  obtain ⟨g, hg, hgH⟩ := hd.inter_open_nonempty _ ho ⟨z * x⁻¹, by simpa [π] using hu⟩
-  have he : π (g * x) = π x := by
-    rw [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-    exact ⟨⟨g, hgH⟩, by rw [Subgroup.smul_def, smul_eq_mul]⟩
-  change π (g * x) ∈ U at hg
-  rwa [he] at hg
 
 variable [IsTopologicalGroup G] [BaireSpace G]
 
