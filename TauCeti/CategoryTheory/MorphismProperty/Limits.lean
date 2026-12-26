@@ -54,7 +54,7 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd`: `P (pullback.snd f k)` implies
   `P (pullback.snd (pullback.snd f v) a)` whenever `a ≫ v` factors through `k`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_isPullback`: transfer a
-  property from a map between chosen pullbacks to the canonical base change.
+  property from a map between chosen pullbacks to any further base change.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_baseChange`: a property on
   the base change along `Y ×_S T ⟶ Y` persists after replacing `Y` by any `V ⟶ Y`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_of_iterated_pullback`: a property invariant
@@ -363,10 +363,10 @@ theorem pullback_snd_pullback_snd {Y' T : C} (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T
   rw [hfac] at hpb
   exact P.of_isPullback (hpb.of_right' (.of_hasPullback f k)) h
 
-/-- If the map between two chosen pullbacks has `P`, then the canonical base change of
-`f` along the first projection has `P`, even for an isomorphic choice of base. -/
+/-- If the map induced by `f` between chosen pullbacks over `T` has `P`, then the base change
+of `f` along `Y ×_S T' ⟶ Y` has `P` for any morphism `T' ⟶ T` over `S`. -/
 theorem pullback_snd_pullback_fst_of_isPullback {S T T' X' Y' : C}
-    {x : X ⟶ S} {y : Y ⟶ S} {a : T ⟶ S} {a' : T' ⟶ S} (e : T ≅ T') (ha : e.hom ≫ a' = a)
+    {x : X ⟶ S} {y : Y ⟶ S} {a : T ⟶ S} {a' : T' ⟶ S} (e : T' ⟶ T) (ha : e ≫ a = a')
     {u : X' ⟶ X} {p : X' ⟶ T} (hX : IsPullback u p x a)
     {v : Y' ⟶ Y} {q : Y' ⟶ T} (hY : IsPullback v q y a)
     {f : X ⟶ Y} {l : X' ⟶ Y'} (hf : f ≫ y = x)
@@ -374,14 +374,13 @@ theorem pullback_snd_pullback_fst_of_isPullback {S T T' X' Y' : C}
     [HasPullback f (pullback.fst y a')] (hP : P l) :
     P (pullback.snd f (pullback.fst y a')) := by
   have h : IsPullback u l f v := .of_bot (by rw [hlq, hf]; exact hX) hl.symm hY
-  have h' : IsPullback v (q ≫ e.hom) y a' := hY.of_iso (.refl _) (.refl _) e (.refl _)
-    (by simp) (by simp) (by simp) (by simpa using ha.symm)
-  have hp := IsPullback.of_hasPullback f (pullback.fst y a')
-  have hp' : IsPullback (pullback.fst f (pullback.fst y a'))
-      (pullback.snd f (pullback.fst y a')) f (h'.isoPullback.inv ≫ v) := by
-    rw [h'.isoPullback_inv_fst]
-    exact hp
-  exact P.of_isPullback (hp'.of_right' h) hP
+  let w := hY.lift (pullback.fst y a') (pullback.snd y a' ≫ e)
+    (by rw [Category.assoc, ha, pullback.condition])
+  have hp : IsPullback (pullback.fst f (pullback.fst y a'))
+      (pullback.snd f (pullback.fst y a')) f (w ≫ v) := by
+    rw [show w ≫ v = pullback.fst y a' from hY.lift_fst _ _ _]
+    exact IsPullback.of_hasPullback _ _
+  exact P.of_isPullback (hp.of_right' h) hP
 
 /-- If the base change of `f` along `Y ×_S T ⟶ Y` has `P`, the corresponding base change
 after restriction along any `v : V ⟶ Y` has `P` as well. -/

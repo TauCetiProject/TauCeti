@@ -42,8 +42,8 @@ over the target local ring from flatness on the fibre through `y`.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_flat_pullback_fiberι`: the fibrewise criterion for
   flatness of a finite, locally finitely presented morphism.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_flat_pullback_closedFiber`: over a local ring with
-  universally closed target family, flatness on the closed fibre suffices. Every target point
-  specializes to a point of this fibre, where the local criterion applies.
+  universally closed source family, flatness on the closed fibre suffices. Each source point
+  specializes to a point over the closed point of the base.
 
 ## References
 
@@ -199,15 +199,16 @@ theorem Scheme.Hom.flat_of_flat_pullback_fiberι (f : X ⟶ Y) (g : Y ⟶ S) [Is
     (h : ∀ s : S, Flat (pullback.snd f (g.fiberι s))) : Flat f := by
   exact f.flat_of_specializes_flat_pullback_fiberι g fun x ↦ ⟨f x, specializes_refl _, h _⟩
 
-/-- A finite, locally finitely presented map from a flat family to a universally closed
-family over a local ring is flat if its restriction to the closed fibre is flat. -/
+/-- A finite, locally finitely presented map from a flat, universally closed family over
+a local ring is flat if its restriction to the closed fibre is flat. -/
 theorem Scheme.Hom.flat_of_flat_pullback_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
     (f : X ⟶ Y) (g : Y ⟶ Spec (.of R)) [IsFinite f] [LocallyOfFinitePresentation f]
-    [Flat (f ≫ g)] [UniversallyClosed g]
+    [Flat (f ≫ g)] [UniversallyClosed (f ≫ g)]
     (h : Flat (pullback.snd f (g.fiberι (IsLocalRing.closedPoint R)))) : Flat f := by
   refine f.flat_of_specializes_flat_pullback_fiberι g fun x ↦ ?_
-  obtain ⟨y, hxy, hy⟩ :=
-    g.isClosedMap.specializingMap (IsLocalRing.specializes_closedPoint (g (f x)))
-  exact ⟨y, hxy, hy ▸ h⟩
+  obtain ⟨x', hxx', hx'⟩ :=
+    (f ≫ g).isClosedMap.specializingMap (IsLocalRing.specializes_closedPoint ((f ≫ g) x))
+  have hy : g (f x') = IsLocalRing.closedPoint R := hx'
+  exact ⟨f x', hxx'.map f.continuous, hy ▸ h⟩
 
 end AlgebraicGeometry

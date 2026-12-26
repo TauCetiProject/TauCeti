@@ -50,8 +50,8 @@ theorem isIso_of_reduction (f : X ⟶ W.projModel) (hf : f ≫ W.projModelOver =
   apply f.isIso_of_isIso_pullback_closedFiber W.projModelOver
   unfold Scheme.Hom.fiberι
   exact MorphismProperty.pullback_snd_pullback_fst_of_isPullback
-    (P := MorphismProperty.isomorphisms _) (specLocalResidueFieldIso (.of R))
-    (specLocalResidueFieldIso_hom_fromSpecResidueField (.of R)) H
+    (P := MorphismProperty.isomorphisms _) (specLocalResidueFieldIso (.of R)).inv
+    ((Iso.inv_comp_eq _).mpr (specLocalResidueFieldIso_hom_fromSpecResidueField (.of R)).symm) H
     (W.isPullback_projModelBaseChange ρ) hf hl hlq (show IsIso l by infer_instance)
 
 end WeierstrassCurve
