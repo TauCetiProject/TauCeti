@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.MaximallyDominating
-import TauCeti.Topology.Sober
 
 /-!
 # Flat pullback of the cycle of a Cartier divisor
