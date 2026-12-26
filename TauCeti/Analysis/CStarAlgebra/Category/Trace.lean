@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Closure
+public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.CStarAlgebra.State.TraceKernel
 public import TauCeti.Analysis.CStarAlgebra.TracialFunctional
 import TauCeti.Analysis.CStarAlgebra.Category.Standard
@@ -17,7 +18,8 @@ Closing an endomorphism of `X` with a standard solution of the conjugate equatio
 endomorphism of the tensor unit whether the coevaluation or the evaluation is used, and the result
 does not depend on the standard solution. When the unit is nonzero and its endomorphisms are the
 scalars, this is a faithful positive trace on the C*-algebra `End X`, the canonical trace of `X`.
-It is not normalized: its value at the identity is the squared norm of the coevaluation.
+It is not normalized: its value at the identity is the squared norm of the coevaluation, which is
+the intrinsic dimension of `X`.
 
 The canonical traces of different objects are compatible:
 
@@ -40,6 +42,8 @@ identity of `X` and using two standard solutions for `X`.
 * `CategoryTheory.ExactPairing.IsStandard.trace`: the canonical trace, as a
   `TauCeti.PositiveTracialFunctional`;
 * `CategoryTheory.ExactPairing.IsStandard.isFaithfulTrace_trace`: it is faithful;
+* `CategoryTheory.ExactPairing.IsStandard.trace_one_eq_intrinsicDimension`: its value at the
+  identity is the intrinsic dimension;
 * `CategoryTheory.ExactPairing.IsStandard.trace_eq`: it does not depend on the standard solution;
 * `CategoryTheory.ExactPairing.IsStandard.trace_comp_comm`: the trace property for arrows between
   two objects;
@@ -121,6 +125,10 @@ theorem trace_apply_eq_evaluationFunctional (a : End X) :
 /-- The canonical trace takes the value `‖η‖ ^ 2` at the identity. -/
 @[simp] theorem trace_one : hP.trace hC 1 = (‖η_ X Y‖ : ℂ) ^ 2 := by
   rw [trace_apply_eq_coevaluationFunctional, coevaluationFunctional_one]
+
+/-- The canonical trace takes the intrinsic dimension of `X` as its value at the identity. -/
+theorem trace_one_eq_intrinsicDimension : hP.trace hC 1 = (intrinsicDimension X : ℂ) := by
+  rw [trace_one, hP.intrinsicDimension_eq_norm_coevaluation_sq, Complex.ofReal_pow]
 
 /-- The canonical trace is faithful. -/
 theorem isFaithfulTrace_trace : (hP.trace hC).toPositiveContinuousLinearMap.IsFaithfulTrace := by
