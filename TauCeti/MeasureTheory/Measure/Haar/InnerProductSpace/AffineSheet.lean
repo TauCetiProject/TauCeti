@@ -80,10 +80,10 @@ theorem exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul
       MeasurableEquiv.coe_addLeft, hμ v]⟩
   exact ⟨ν.addHaarScalarFactor volume, ν.isAddLeftInvariant_eq_smul volume⟩
 
-/-- If the normal projection of `x` lies in the interior of a normal strip on which the horizontal
-marginal is finite on compact sets, and `μ (ball x ε)` is at least the plane volume of a
-radius-`ε` ball for arbitrarily small `ε > 0`, then that marginal dominates the volume of the
-plane. -/
+/-- Let `μ` be invariant under translations along the plane `S`. If the projection of `x` onto `Sᗮ`
+lies in the interior of a normal strip on which the horizontal marginal of `μ` is finite on compact
+sets, and `μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for arbitrarily small
+`ε > 0`, then that marginal dominates the volume of the plane. -/
 theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_frequently_le
     (S : Submodule ℝ V) [FiniteDimensional ℝ S] (μ : Measure V)
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ}
@@ -163,10 +163,11 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) [Finite
         (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hEB)
     _ ≤ _ := by simpa only [R, sub_add_cancel] using hr
 
-/-- If an invariant measure has mass at least the plane ball volume at arbitrarily small
-positive radii about each of two points, their normal projections coincide if, at arbitrarily
-large radii, the mass of the ball about the origin is bounded by a fixed coefficient below two
-times the plane ball volume. -/
+/-- Let `μ` be invariant under translations along the plane `S`, and suppose that, at arbitrarily
+large radii, the mass of the ball about the origin is at most `m` times the volume of the ball of
+the same radius in `S`, for a fixed `m < 2`. If the balls about each of two points have, at
+arbitrarily small positive radii, mass at least the volume of the ball of the same radius in `S`,
+then the projections of the two points onto `Sᗮ` coincide. -/
 theorem orthogonalProjectionOnto_orthogonal_eq_of_growth_lt_two_of_frequently_le_measure_ball
     (S : Submodule ℝ V) [FiniteDimensional ℝ S] (μ : Measure V)
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ≥0} (hm : m < 2)
