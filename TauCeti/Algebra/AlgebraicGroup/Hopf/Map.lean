@@ -221,6 +221,12 @@ lemma _root_.BialgHom.mapDomain_mapValue_apply (φ : H₁ →ₐc[R] H₂) (χ :
     mapDomain φ (AlgHom.mapValue χ m) = AlgHom.mapValue χ (mapDomain φ m) :=
   DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ χ) m
 
+/-- Pre-composing the point `f` of `C` with `φ` is pushing the point `φ` along `f`. -/
+lemma _root_.BialgHom.mapDomain_toConv {C : Type*} [CommSemiring C] [_root_.Bialgebra R C]
+    (φ : H₁ →ₐc[R] C) (f : C →ₐ[R] A) :
+    BialgHom.mapDomain φ (toConv f) = AlgHom.mapValue f (toConv (φ : H₁ →ₐ[R] C)) := by
+  rw [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv]
+
 end BialgebraMapValue
 
 section Hopf
