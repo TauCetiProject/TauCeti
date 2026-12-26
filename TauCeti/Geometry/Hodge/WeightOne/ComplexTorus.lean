@@ -33,6 +33,8 @@ forms (`TauCeti.AlmostComplexStructure.IsRiemannForm`) and the weight-one Hodge 
 
 ## Main results
 
+* `TauCeti.ComplexTorus.bilinForm_ext`: a real bilinear form is determined by its values on the
+  lattice.
 * `TauCeti.ComplexTorus.isRiemannForm_iff`: an integral form on `Λ` is a Riemann form for the
   complex torus exactly when it is alternating and its real extension `E_ℝ` on `E` satisfies
   `E_ℝ(i v, i w) = E_ℝ(v, w)` and `E_ℝ(i v, v) > 0` for `v ≠ 0`.
@@ -80,6 +82,14 @@ theorem baseChangeEquiv_symm_smul_I (v : E) :
       almostComplexStructure Λ ((ZLattice.baseChangeEquiv ℝ Λ).symm v) := by
   rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_almostComplexStructure,
     LinearEquiv.apply_symm_apply]
+
+/-- Two real bilinear forms on `E` that agree on the lattice are equal. -/
+theorem bilinForm_ext {ω ω' : LinearMap.BilinForm ℝ E} (h : ∀ x y : Λ, ω x y = ω' x y) :
+    ω = ω' := by
+  have := ZLattice.module_free ℝ Λ
+  have := ZLattice.module_finite ℝ Λ
+  let b := (Module.finBasis ℤ Λ).ofZLatticeBasis ℝ Λ
+  exact b.ext fun i ↦ b.ext fun j ↦ by simpa [b] using h _ _
 
 /-- The real extension `E_ℝ` of an integral bilinear form on `Λ`, as a real bilinear form on
 `E = ℝ ⊗[ℤ] Λ`. -/
