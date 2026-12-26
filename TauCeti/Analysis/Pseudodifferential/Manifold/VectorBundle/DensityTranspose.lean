@@ -630,6 +630,8 @@ private theorem exists_forall_extendBundleDistributionCLM_sectionPseudodifferent
           TotalSpace.mk' (W →L[ℝ] ℝ)
             (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
             (ψ p.proj p.snd)),
+      (∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w)) ∧
+      (∀ x v w, ψ x (Complex.I • v) w = -ψ x v (Complex.I • w)) ∧
       let rel := fun (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
           (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -670,7 +672,8 @@ private theorem exists_forall_extendBundleDistributionCLM_sectionPseudodifferent
   borelize M
   have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
   refine ⟨dualDensityEquiv gE hρ, contMDiff_dualDensityEquiv gE hρ, dualDensityEquiv gF hρ,
-    contMDiff_dualDensityEquiv gF hρ, fun P hP ↦ ?_, fun Q hQ ↦ ?_⟩
+    contMDiff_dualDensityEquiv gF hρ, dualDensityEquiv_I_smul_apply gE hgE hρ,
+    dualDensityEquiv_I_smul_apply gF hgF hρ, fun P hP ↦ ?_, fun Q hQ ↦ ?_⟩
   · -- The formal adjoint `Q` of `P`, for the fibre inner products just installed from `gE` and
     -- `gF` and the Riemannian volume.
     obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
@@ -696,8 +699,9 @@ operator of order `m`. There are a classical pseudodifferential operator `Q : Γ
 and `ψ` of `E` and `F` with their dual-density bundles, such that `P` acts on a distributional
 section `u` of `E` as follows: read `u` through `ϕ` as the functional `t ↦ u (ϕ t)` on the tests of
 `E`, transpose it by `Q`, and read the result back through `ψ⁻¹` as a distributional section of
-`F`. Here `Q` is the formal adjoint of `P` and `ϕ`, `ψ` are `v ↦ ⟪v, ·⟫ ρ`, for chosen fibre metrics
-and Riemannian density `ρ`
+`F`. The isomorphisms are conjugate-linear for the complex structure `τ ↦ τ ∘ i` of the dual-density
+bundles: `ϕ (i v) = -ϕ v ∘ i`, and likewise for `ψ`. Here `Q` is the formal adjoint of `P` and `ϕ`,
+`ψ` are `v ↦ ⟪v, ·⟫ ρ`, for chosen fibre metrics invariant under `i` and Riemannian density `ρ`
 (`extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
 Smooth bundle isomorphisms preserve the invariant notions of regularity of functionals on bundle
 tests (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), so this
@@ -720,6 +724,8 @@ theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
             TotalSpace.mk' (W →L[ℝ] ℝ)
               (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
               (ψ p.proj p.snd)),
+        (∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w)) ∧
+        (∀ x v w, ψ x (Complex.I • v) w = -ψ x v (Complex.I • w)) ∧
         ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
           localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
               (contMDiff_bundle_symm ψ hψ))
@@ -727,11 +733,11 @@ theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
             (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
               (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
               (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  obtain ⟨ϕ, hϕ, ψ, hψ, h⟩ :=
+  obtain ⟨ϕ, hϕ, ψ, hψ, hϕI, hψI, h⟩ :=
     exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
       (V := V) (E := E) (W := W) (F := F) (m := m)
   obtain ⟨Q, hQ, hσ, hPu⟩ := h.1 P hP
-  exact ⟨Q, hQ, fun x ξ ↦ (hσ x ξ).symm, ϕ, hϕ, ψ, hψ, hPu⟩
+  exact ⟨Q, hQ, fun x ξ ↦ (hσ x ξ).symm, ϕ, hϕ, ψ, hψ, hϕI, hψI, hPu⟩
 
 /-- **Every transpose read through fixed bundle isomorphisms is an action on distributional
 sections.** On a σ-compact manifold of positive dimension there are smooth isomorphisms `ϕ` and `ψ`
@@ -770,7 +776,7 @@ theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferenti
             (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
               (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
               (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  obtain ⟨ϕ, hϕ, ψ, hψ, h⟩ :=
+  obtain ⟨ϕ, hϕ, ψ, hψ, -, -, h⟩ :=
     exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
       (V := V) (E := E) (W := W) (F := F) (m := m)
   exact ⟨ϕ, hϕ, ψ, hψ, h.2⟩
