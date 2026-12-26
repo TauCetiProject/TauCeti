@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.LocallyClosed
-public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.Order.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
+import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.Geometry.RealAlgebraic.Stack.Fiber
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Cells of an o-minimal structure
@@ -32,9 +35,11 @@ over any linear order.
 
 The topology of `R` is arbitrary in the definition. The topological results (cells are locally
 closed, cells of dimension `n` in `Rⁿ` are open, and the projection of a cell onto its image is an
-open map) assume that the topology is order-closed (`OrderClosedTopology R`). For nonemptiness, for
-the uniqueness of the dimension and for the projection of a cell being a cell, `R` is a nonempty
-dense linear order without endpoints, so that every fibre of a band is infinite.
+open map) assume that the topology is order-closed (`OrderClosedTopology R`). That cells of
+dimension less than `n` in `Rⁿ` have empty interior and are nowhere dense is proved for the order
+topology of a nontrivial dense linear order. For nonemptiness, for the uniqueness of the dimension
+and for the projection of a cell being a cell, `R` is a nonempty dense linear order without
+endpoints, so that every fibre of a band is infinite.
 
 ## Main definitions
 
@@ -54,6 +59,8 @@ dense linear order without endpoints, so that every fibre of a band is infinite.
   otherwise.
 * `TauCeti.OMinimalStructure.IsCell.dim_unique`: a set is a cell of at most one dimension.
 * `TauCeti.OMinimalStructure.IsCell.isOpen`: a cell of dimension `n` in `Rⁿ` is open.
+* `TauCeti.OMinimalStructure.IsCell.isNowhereDense`: a cell of dimension less than `n` in `Rⁿ` is
+  nowhere dense.
 * `TauCeti.OMinimalStructure.IsCell.map_tail_nhdsWithin`: the projection of a cell onto its image is
   an open map.
 * `TauCeti.OMinimalStructure.isCell_univ`, `TauCeti.OMinimalStructure.isCell_singleton`: the whole
@@ -319,6 +326,42 @@ theorem map_tail_nhdsWithin {C : Set (Fin (n + 1) → R)} (h : S.IsCell (n + 1) 
     simpa using ⟨hy, hly, huy⟩
 
 end Topology
+
+section Interior
+
+variable [OrderTopology R] [DenselyOrdered R] [Nontrivial R]
+
+/-- A cell of `Rⁿ` with nonempty interior has dimension `n`. -/
+theorem dim_eq_of_nonempty_interior {C : Set (Fin n → R)} (h : S.IsCell n d C)
+    (hC : (interior C).Nonempty) : d = n := by
+  induction h with
+  | zero => rfl
+  | @graph n d D f _ _ _ _ =>
+    -- The vertical line through an interior point would lie in the graph near that point.
+    obtain ⟨z, hz⟩ := hC
+    have hcont : Continuous fun t : R => (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) := by fun_prop
+    have hmem := hcont.continuousAt.preimage_mem_nhds (x := z 0)
+      (by simpa using mem_interior_iff_mem_nhds.1 hz)
+    obtain ⟨t, ht, htz⟩ := Filter.nonempty_of_mem
+      (inter_mem (nhdsWithin_le_nhds (s := {z 0}ᶜ) hmem) self_mem_nhdsWithin)
+    have ht' : t = f (Fin.tail z) := by simpa using ht.2
+    exact absurd (ht'.trans (interior_subset hz).2.symm) htz
+  | @band n d D l u _ _ _ _ ih =>
+    -- The horizontal slice through an interior point is a neighbourhood in the base.
+    obtain ⟨z, hz⟩ := hC
+    have hcont : Continuous fun y : Fin n → R => (Fin.cons (z 0) y : Fin (n + 1) → R) := by
+      fun_prop
+    refine congrArg (· + 1) (ih ⟨Fin.tail z, interior_maximal (fun y hy => ?_)
+      (isOpen_interior.preimage hcont) (by simpa using hz)⟩)
+    simpa using (interior_subset hy).1
+
+/-- A cell of `Rⁿ` of dimension less than `n` is nowhere dense. -/
+theorem isNowhereDense {C : Set (Fin n → R)}
+    (h : S.IsCell n d C) (hd : d < n) : IsNowhereDense C :=
+  h.isLocallyClosed.isNowhereDense_iff.2 <| not_nonempty_iff_eq_empty.1 fun hC =>
+    hd.ne (h.dim_eq_of_nonempty_interior hC)
+
+end Interior
 
 end IsCell
 

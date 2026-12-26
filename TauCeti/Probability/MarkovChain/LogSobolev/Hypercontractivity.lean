@@ -14,7 +14,8 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 This file contains the differential inequality at the heart of Gross's theorem: a logarithmic
 Sobolev inequality makes the derivative of the `L^{q(t)}` norms of a solution of the backward
 equation nonpositive at each time when `q (t) = 1 + e ^ (4 c t)`. Integrating this pointwise sign
-is what makes those norms nonincreasing; that step is not carried out here.
+is what makes those norms nonincreasing; that step is carried out in
+`TauCeti.Probability.MarkovChain.LogSobolev.Gross`.
 
 For a kernel `κ` on a finite state space, a probability measure `π`, a constant
 `c ≤ α = Kernel.logSobolevConstant κ π`, a nonnegative function `g` and `q ≥ 1`, the logarithmic

@@ -184,20 +184,11 @@ theorem hasCardinalFilteredColimits_nerve_iff :
         ∃ b, IsLUB s b := by
   refine ⟨fun _ s _ hs ↦ ?_, fun h ↦ ⟨fun K _ _ p ↦ ?_⟩⟩
   · -- The inclusion of `s` is a diagram indexed by the nerve of `s`, which is `κ`-filtered and,
-    -- as a simplex of the nerve of `s` is determined by its vertices, `w`-small.
+    -- as a nerve of a `w`-small preorder, `w`-small.
     have := isCardinalFiltered_nerve_iff.2 hs
-    have (n : ℕ) : Small.{w} ((nerve s) _⦋n⦌) :=
-      small_of_injective (f := fun x : (nerve s) _⦋n⦌ ↦ x.obj) fun _ _ ↦ nerve.ext_of_isThin
-    let ι : nerve s ⟶ nerve P :=
-      nerve.homOfVertex (fun v ↦ (nerveEquiv v).val) fun _ _ e ↦ nerve.le_of_edge (𝟙 _) e
-    have hι : (Set.range fun v : (nerve s) _⦋0⦌ ↦ nerveEquiv (ι.app _ v)) = s := by
-      ext x
-      simp only [ι, nerve.nerveEquiv_homOfVertex_app, Set.mem_range]
-      exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ (nerveEquiv v).property,
-        fun hx ↦ ⟨nerveEquiv.symm ⟨x, hx⟩, by rw [Equiv.apply_symm_apply]⟩⟩
-    rw [← hι]
-    exact (coslice.exists_isColimit_iff_exists_isLUB ι).1
-      (HasCardinalFilteredColimits.exists_isColimit κ ι)
+    rw [← nerve.range_nerveMap_subtype s]
+    exact (coslice.exists_isColimit_iff_exists_isLUB _).1
+      (HasCardinalFilteredColimits.exists_isColimit κ _)
   · -- The vertices of a `κ`-filtered diagram form a `κ`-directed subset: fewer than `κ` of them
     -- are bounded by a common one.
     have : Small.{w} (K _⦋0⦌) := small_of_injective (sigma_mk_injective (β := fun n : ℕ ↦ K _⦋n⦌))
