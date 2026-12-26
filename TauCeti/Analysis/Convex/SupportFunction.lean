@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import TauCeti.Analysis.InnerProductSpace.Continuous
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Support functions
@@ -43,7 +46,14 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
 * `TauCeti.supportFunction B C`: the support function of `C` for the pairing `B`.
 * `TauCeti.fenchelConjugate_constraintIndicator`: `ι_C⋆ = σ_C` for any pairing.
 * `TauCeti.supportFunction_add_le` and `TauCeti.supportFunction_smul`: sublinearity.
-* `TauCeti.convex_epigraph_supportFunction` and `TauCeti.lowerSemicontinuous_supportFunction`.
+* `TauCeti.convex_epigraph_supportFunction` and `TauCeti.lowerSemicontinuous_supportFunction`; for
+  nonempty `C`, `TauCeti.closedProperConvex_supportFunction`.
+* `TauCeti.le_supportFunction_of_lowerSemicontinuousAt`: if `σ_C z ≠ ⊤`, a lower semicontinuous
+  function lying below `σ_C` at points `y + t • z` with `t > 0` arbitrarily small lies below `σ_C`
+  at `y`.
+* `TauCeti.supportFunction_univ_of_flip_ne_zero`: `σ` of the whole space is `⊤` at `y` when the
+  functional `B · y` is not zero; for the inner product, this is every `y ≠ 0`
+  (`TauCeti.supportFunction_innerₗ_univ_of_ne_zero`).
 * `TauCeti.supportFunction_closure_convexHull`: `σ` of the closed convex hull of `C` is `σ_C`.
 * `TauCeti.fenchelConjugate_flip_supportFunction`: for a pairing representing the continuous
   dual, `σ_C⋆` is the indicator of the closed convex hull of `C`;
@@ -81,8 +91,8 @@ public section
 
 noncomputable section
 
-open Set
-open scoped RealInnerProductSpace
+open Filter Set
+open scoped RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -142,6 +152,14 @@ theorem supportFunction_ne_bot (hC : C.Nonempty) (y : F) : supportFunction B C y
 theorem supportFunction_singleton (x : E) (y : F) : supportFunction B {x} y = B x y := by
   simp [supportFunction_apply]
 
+/-- The support function of the whole space is `⊤` in every direction `y` for which the functional
+`B · y` is not zero. -/
+theorem supportFunction_univ_of_flip_ne_zero (hy : B.flip y ≠ 0) :
+    supportFunction B univ y = ⊤ := by
+  have hs : Function.Surjective fun x ↦ B x y := LinearMap.surjective hy
+  rw [← not_ne_iff, supportFunction_ne_top_iff, image_univ_of_surjective hs]
+  exact not_bddAbove_univ
+
 /-- The support function of a union is the pointwise maximum. -/
 @[simp]
 theorem supportFunction_union (C D : Set E) (y : F) :
@@ -180,6 +198,11 @@ theorem supportFunction_smul (C : Set E) {t : ℝ} (ht : 0 < t) (y : F) :
   rw [EReal.mul_iSup (EReal.coe_pos.2 ht) (EReal.coe_ne_top t)]
   exact iSup_congr fun x ↦ EReal.mul_iSup (EReal.coe_pos.2 ht) (EReal.coe_ne_top t) _ |>.symm
 
+/-- The support function of a nonempty set vanishes at `0`. -/
+@[simp]
+theorem supportFunction_zero (hC : C.Nonempty) : supportFunction B C 0 = 0 := by
+  simp [supportFunction_apply, biSup_const hC]
+
 /-- The real epigraph of a support function is convex. -/
 theorem convex_epigraph_supportFunction (C : Set E) :
     Convex ℝ {p : F × ℝ | supportFunction B C p.1 ≤ p.2} := by
@@ -192,6 +215,46 @@ theorem lowerSemicontinuous_supportFunction [TopologicalSpace F] (hB : ∀ x, Co
     (C : Set E) : LowerSemicontinuous (supportFunction B C) := by
   rw [← fenchelConjugate_constraintIndicator]
   exact lowerSemicontinuous_fenchelConjugate B hB _
+
+/-- The support function of a nonempty set is closed proper convex, for every topology on `F` in
+which each functional `B x` is continuous. -/
+theorem closedProperConvex_supportFunction [TopologicalSpace F] (hB : ∀ x, Continuous (B x))
+    (hC : C.Nonempty) : ClosedProperConvex (supportFunction B C) where
+  convex_epigraph := convex_epigraph_supportFunction B C
+  lowerSemicontinuous := lowerSemicontinuous_supportFunction B hB C
+  ne_bot := supportFunction_ne_bot B hC
+  exists_ne_top := ⟨0, by simp [supportFunction_zero B hC]⟩
+
+/-- Let `z` be a direction in which the support function of `C` is not `⊤`. A function `G` that is
+lower semicontinuous at `y` and lies below the support function at points `y + t • z` with `t > 0`
+arbitrarily small lies below it at `y`. -/
+theorem le_supportFunction_of_lowerSemicontinuousAt [TopologicalSpace F] [ContinuousAdd F]
+    [ContinuousSMul ℝ F] {G : F → EReal} (hG : LowerSemicontinuousAt G y) {z : F}
+    (hz : supportFunction B C z ≠ ⊤)
+    (hle : ∃ᶠ t in 𝓝[>] (0 : ℝ), G (y + t • z) ≤ supportFunction B C (y + t • z)) :
+    G y ≤ supportFunction B C y := by
+  -- With `r = σ_C z`, sublinearity bounds `σ_C (y + t • z)` by `σ_C y + t * r` for `t > 0`.
+  set r : ℝ := (supportFunction B C z).toReal
+  have hbound : ∀ t : ℝ, 0 < t →
+      supportFunction B C (y + t • z) ≤ supportFunction B C y + ((t * r : ℝ) : EReal) := by
+    intro t ht
+    refine (supportFunction_add_le B C y (t • z)).trans (add_le_add le_rfl ?_)
+    rw [supportFunction_smul B C ht, EReal.coe_mul]
+    exact mul_le_mul_of_nonneg_left (EReal.le_coe_toReal hz) (EReal.coe_nonneg.2 ht.le)
+  have hlim : Tendsto (fun t : ℝ ↦ supportFunction B C y + ((t * r : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 (supportFunction B C y)) := by
+    have hreal : Tendsto (fun t : ℝ ↦ ((t * r : ℝ) : EReal)) (𝓝[>] 0) (𝓝 0) := by
+      have hcont : Continuous fun t : ℝ ↦ ((t * r : ℝ) : EReal) :=
+        continuous_coe_real_ereal.comp (continuous_id.mul continuous_const)
+      simpa using hcont.tendsto 0 |>.mono_left nhdsWithin_le_nhds
+    have hadd := EReal.Tendsto.add (tendsto_const_nhds (x := supportFunction B C y)) hreal
+      (.inr EReal.zero_ne_bot) (.inr EReal.zero_ne_top)
+    rwa [add_zero] at hadd
+  refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ge_of_tendsto_of_frequently hlim ?_
+  have hnear := (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) y z).eventually (hG a ha)
+  refine (hle.and_eventually (hnear.and self_mem_nhdsWithin)).mono ?_
+  rintro t ⟨htG, hat, ht⟩
+  exact hat.le.trans (htG.trans (hbound t ht))
 
 /-- The support function of the convex hull of `C` is the support function of `C`. -/
 @[simp]
@@ -266,6 +329,19 @@ theorem supportFunction_eq_supportFunction_iff (hB : ∀ ℓ : E →L[ℝ] ℝ, 
   · rw [← supportFunction_closure_convexHull B hBc, h, supportFunction_closure_convexHull B hBc]
 
 end DualPairing
+
+section InnerProduct
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- For the inner product pairing, the support function of the whole space is `⊤` away from `0`. -/
+@[simp]
+theorem supportFunction_innerₗ_univ_of_ne_zero {x : H} (hx : x ≠ 0) :
+    supportFunction (innerₗ H) univ x = ⊤ :=
+  supportFunction_univ_of_flip_ne_zero _ fun h ↦
+    hx (by simpa using LinearMap.congr_fun h x)
+
+end InnerProduct
 
 section Hilbert
 
