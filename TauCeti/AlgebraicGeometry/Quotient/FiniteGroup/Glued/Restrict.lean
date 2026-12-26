@@ -69,18 +69,15 @@ theorem existsUnique_comp_eq_of_isPullback_projection (hσ : HasInvariantAffineC
   have (k : K) : IsOpenImmersion (l k) :=
     have : IsOpenImmersion (l k ≫ i) := by rw [hl]; infer_instance
     IsOpenImmersion.of_comp _ i
+  have hr (k : K) : (l k).opensRange = i ⁻¹ᵁ (chartι σ k.val).opensRange := by
+    simp only [← hl k, Scheme.Hom.opensRange_comp, Scheme.Hom.preimage_image_eq]
   refine q.existsUnique_comp_eq_of_isBasis h l (Opens.isBasis_iff_nbhd.mpr fun {W y} hy ↦ ?_)
     fun k ↦ ?_
-  · obtain ⟨_, ⟨U, rfl⟩, ⟨z, hz⟩, hU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_opensRange_chartι hσ)
+  · obtain ⟨_, ⟨U, rfl⟩, hyU, hU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_opensRange_chartι hσ)
       (show i y ∈ i ''ᵁ W from ⟨y, hy, rfl⟩)
-    have hK : (chartι σ U).opensRange ≤ i.opensRange := hU.trans (i.image_le_opensRange W)
-    refine ⟨_, ⟨⟨U, hK⟩, rfl⟩, ⟨z, i.isOpenEmbedding.injective ?_⟩, ?_⟩
-    · rw [← Scheme.Hom.comp_apply, hl, hz]
-    · rintro _ ⟨z, rfl⟩
-      obtain ⟨w, hw, hwz⟩ := hU ⟨z, rfl⟩
-      have hw' : w = l ⟨U, hK⟩ z := i.isOpenEmbedding.injective
-        (hwz.trans (by rw [← hl ⟨U, hK⟩, Scheme.Hom.comp_apply]))
-      rwa [← hw']
+    refine ⟨_, ⟨⟨U, hU.trans (i.image_le_opensRange W)⟩, rfl⟩, ?_⟩
+    simp only [hr]
+    exact ⟨hyU, (i.preimage_mono hU).trans_eq (i.preimage_image_eq W)⟩
   · let := Scheme.sectionsMulSemiringAction σ k.val.property.2
     let π := AffineInvariantQuotient.projection Γ(X, k.val.val) G
     let c := k.val.property.1.fromSpec
