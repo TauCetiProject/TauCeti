@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.SupClosed
 public import TauCeti.Topology.Sheaves.KSheaf.IntervalDiagram
 public import TauCeti.Topology.Sheaves.KSheaf.LocalHom
 public import TauCeti.Topology.Sheaves.KSheaf.QuasiIso
@@ -45,18 +44,22 @@ total is that of `F[m, m]`, which vanishes outside degree `0`. This is the only 
 that does not pass from the values to the total by itself
 (`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff`).
 
-For complexes of modules, the degree-zero cohomology of the total is then identified with a given
-K-sheaf `G` (`TopCat.KPresheaf.pureGluingIso`). The data of Pardon's Lemma A.8.2, isomorphisms of
-`H^0 F[s, t]` with the extension by zero of `G` from `U s ∩ U t` compatible with the arrows, enter
-as morphisms `e I : H^0 F[I] ⟶ G` compatible with the arrows of the diagram and invertible on the
-compact subsets of `U I.fst ∩ U I.snd`, together with the acyclicity of the stalks `F({x})[s, t]`
-for `x ∉ U s ∩ U t`; the stalk conditions of the purity criterion follow. Every point should
-have some `U s` as a neighbourhood, as for an open cover.
+The data of Pardon's Lemma A.8.2, isomorphisms of `H^0 F[s, t]` with the extension by zero of a
+K-sheaf `G` from `U s ∩ U t` compatible with the arrows, enter as morphisms `e I : H^0 F[I] ⟶ G`
+compatible with the arrows of the diagram and invertible on the compact subsets of
+`U I.fst ∩ U I.snd`, together with the acyclicity of the stalks `F({x})[s, t]` for
+`x ∉ U s ∩ U t`; the stalk conditions of the purity criterion follow. For complexes of modules,
+the degree-zero cohomology of the total is then identified with `G`
+(`TopCat.KPresheaf.pureGluingIso`). For this every point should have some `U s` as a
+neighbourhood, as for an open cover.
 
-* `TopCat.KPresheaf.isPure_pureGluing`: the total is pure.
+* `TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app`:
+  the total is pure. This holds for complexes in any abelian category satisfying `AB5`.
 * `TopCat.KPresheaf.pureGluingIso`: the isomorphism `G ≅ H^0(Tot F)`.
 * `TopCat.KPresheaf.e_app_comp_pureGluingIso_hom_app`: on a compact subset of `U s`, after
-  `e [s, s]`, it is the map induced by the inclusion of `F[s, s]` in the total.
+  `e [s, s]`, it is the map induced by the inclusion of `F[s, s]` in the total. Equivalently
+  (`TopCat.KPresheaf.homologyMap_comp_pureGluingIso_inv_app`), its inverse after that map is
+  `e [s, s]`.
 * `TopCat.KPresheaf.eq_pureGluingIso_hom`: it is the only morphism with this property.
 
 On a compact subset `K` of `U s` the comparison is `e [s, s]` inverted followed by the inclusion of
@@ -160,6 +163,94 @@ theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subs
     (fun _ hx ↦ SupClosed.exists_isGreatest (fun s hs u hu ↦ hsup s u ⟨hs, hu⟩) (Set.toFinite _)
       hx) hA₀ hA
 
+variable
+  (hF : ∀ I : NonemptyInterval S,
+    IsPure (F ⋙ (evaluation _ _).obj (op I) ⋙ (embeddingUpIntLE N).extendFunctor C))
+  (U : S → Set X) (hU : ∀ ⦃s t u : S⦄, s ≤ t → t ≤ u → U s ∩ U u ⊆ U t)
+  (hsup : ∀ s t : S, U s ∩ U t ⊆ U (s ⊔ t))
+  (hA₀ : ∀ (x : X) (I : NonemptyInterval S), x ∉ U I.fst ∩ U I.snd →
+    ((F.obj (op {x})).obj (op I)).Acyclic)
+  {G : KPresheaf C X}
+  (e : ∀ I : NonemptyInterval S, (F ⋙ (evaluation _ _).obj (op I) ⋙
+    (embeddingUpIntLE N).extendFunctor C) ⋙ HomologicalComplex.homologyFunctor C _ 0 ⟶ G)
+  (he : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J) (K : Compacts X),
+    HomologicalComplex.homologyMap (HomologicalComplex.extendMap ((F.obj (op K)).map (homOfLE h).op)
+      (embeddingUpIntLE N)) 0 ≫ (e I).app (op K) = (e J).app (op K))
+  (he_iso : ∀ (I : NonemptyInterval S) (K : Compacts X), (K : Set X) ⊆ U I.fst ∩ U I.snd →
+    IsIso ((e I).app (op K)))
+
+omit [WeaklyLocallyCompactSpace X] [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C]
+  [Finite S] [HasCoproducts.{w'} C] in
+include hF hU he he_iso in
+/-- At a point of `U J.fst ∩ U J.snd`, the arrows of the stalk diagram out of `F[J]` are
+quasi-isomorphisms: they are isomorphisms on the cohomology in degree `0`, through the
+identifications `e`, and the stalks have no other cohomology. -/
+private lemma quasiIso_map_singleton {I J : NonemptyInterval S} (h : I ≤ J) {x : X}
+    (hx : x ∈ U J.fst ∩ U J.snd) : QuasiIso ((F.obj (op {x})).map (homOfLE h).op) := by
+  have hIJ := NonemptyInterval.le_def.1 h
+  have hxI : x ∈ U I.fst ∩ U I.snd :=
+    ⟨hU hIJ.1 (I.fst_le_snd.trans hIJ.2) hx, hU (hIJ.1.trans I.fst_le_snd) hIJ.2 hx⟩
+  rw [← HomologicalComplex.quasiIso_extendMap_iff _ (embeddingUpIntLE N), quasiIso_iff]
+  intro i
+  by_cases hi : i = 0
+  · subst hi
+    have := he_iso I {x} (by simpa using hxI)
+    have : IsIso (HomologicalComplex.homologyMap (HomologicalComplex.extendMap
+        ((F.obj (op {x})).map (homOfLE h).op) (embeddingUpIntLE N)) 0 ≫ (e I).app (op {x})) := by
+      rw [he h]
+      exact he_iso J {x} (by simpa using hx)
+    rw [quasiIsoAt_iff_isIso_homologyMap]
+    exact IsIso.of_isIso_comp_right _ ((e I).app (op {x}))
+  · exact (quasiIsoAt_iff_exactAt _ _ ((hF J).exactAt_singleton x hi)).2
+      ((hF I).exactAt_singleton x hi)
+
+omit [WeaklyLocallyCompactSpace X] [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] in
+include hF hU hsup hA₀ he he_iso in
+/-- At a point `x` of `U s`, the inclusion of the stalk `F({x})[s, s]` in the stalk of the total
+is a quasi-isomorphism. For the greatest index `m` with `x ∈ U m` this is Pardon's Lemma A.7.3
+relative to the indices `t` with `x ∈ U t`; for `s ≤ m` the edge homotopy of `[s, m]` compares
+the two vertices through quasi-isomorphisms. -/
+private lemma quasiIso_vertexι_singleton {s : S} {x : X} (hx : x ∈ U s) :
+    QuasiIso ((F.obj (op {x})).vertexι s) := by
+  obtain ⟨m, hm⟩ := SupClosed.exists_isGreatest (s := {t | x ∈ U t})
+    (fun s hs u hu ↦ hsup s u ⟨hs, hu⟩) (Set.toFinite _) ⟨s, hx⟩
+  have hT : Set.OrdConnected {t | x ∈ U t} := ⟨fun _ ht _ hu _ hv ↦ hU hv.1 hv.2 ⟨ht, hu⟩⟩
+  have hvm : QuasiIso ((F.obj (op {x})).vertexι m) :=
+    (F.obj (op {x})).quasiIso_vertexι hT hm (fun I hI ↦ hA₀ x I hI)
+      fun _ _ h _ hs ht ↦ quasiIso_map_singleton F hF U hU e he he_iso h ⟨hs, ht⟩
+  -- compare the vertices `s ≤ m` along the edge homotopy of the interval `[s, m]`
+  let I : NonemptyInterval S := ⟨(s, m), hm.2 hx⟩
+  have hI : x ∈ U I.fst ∩ U I.snd := ⟨hx, hm.1⟩
+  have := quasiIso_map_singleton F hF U hU e he he_iso I.pure_fst_le hI
+  have := quasiIso_map_singleton F hF U hU e he he_iso I.pure_snd_le hI
+  have hvm' : QuasiIso ((F.obj (op {x})).vertexι I.snd) := hvm
+  have H := (F.obj (op {x})).edgeHomotopy I
+  have : QuasiIso ((F.obj (op {x})).map (homOfLE I.pure_fst_le).op ≫
+      (F.obj (op {x})).vertexι I.fst) := by
+    refine (quasiIso_iff _).2 fun i ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2 ?_
+    rw [← H.homologyMap_eq i]
+    exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 inferInstance
+  exact quasiIso_of_comp_left ((F.obj (op {x})).map (homOfLE I.pure_fst_le).op)
+    ((F.obj (op {x})).vertexι I.fst)
+
+include hF hU hsup hA₀ he he_iso in
+/-- **The total of a pure gluing is pure** (the purity in Pardon's Lemma A.8.2, from the data of
+the pure gluing). Let `S` be a finite join-semilattice and `F` a K-presheaf of interval diagrams on
+`S` of chain complexes in an abelian category, whose values `K ↦ F(K)[I]`, read in cochain degrees
+`N - •`, are pure homotopy K-sheaves. Let `U : S → Set X` satisfy `U s ∩ U u ⊆ U t` for
+`s ≤ t ≤ u` and `U s ∩ U t ⊆ U (s ⊔ t)`, and let the stalk `F({x})[s, t]` be acyclic whenever
+`x ∉ U s ∩ U t`.
+Given morphisms `e I : H^0 F[I] ⟶ G` to a K-presheaf `G`, compatible with the arrows of the
+diagram and invertible on the compact subsets of `U I.fst ∩ U I.snd`, the flag totals
+`K ↦ Tot F(K)`, read in cochain degrees `N - •`, form a pure homotopy K-sheaf. The stalk
+quasi-isomorphism hypothesis of
+`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subset_sup`
+follows from `e`. -/
+theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app :
+    IsPure (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) :=
+  isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subset_sup F hF U hU hsup
+    hA₀ fun _ _ _ h _ hx ↦ quasiIso_map_singleton F hF U hU e he he_iso h hx
+
 end SemilatticeSup
 
 end Abelian
@@ -206,83 +297,14 @@ variable {N : ℤ}
   (he_iso : ∀ (I : NonemptyInterval S) (K : Compacts X), (K : Set X) ⊆ U I.fst ∩ U I.snd →
     IsIso ((e I).app (op K)))
 
-omit [WeaklyLocallyCompactSpace X] [Finite S] [HasCoproducts.{w'} (ModuleCat.{w} R)] in
-include hF hU he he_iso in
-/-- At a point of `U J.fst ∩ U J.snd`, the arrows of the stalk diagram out of `F[J]` are
-quasi-isomorphisms: they are isomorphisms on the cohomology in degree `0`, through the
-identifications `e`, and the stalks have no other cohomology. -/
-private lemma quasiIso_map_singleton {I J : NonemptyInterval S} (h : I ≤ J) {x : X}
-    (hx : x ∈ U J.fst ∩ U J.snd) : QuasiIso ((F.obj (op {x})).map (homOfLE h).op) := by
-  have hIJ := NonemptyInterval.le_def.1 h
-  have hxI : x ∈ U I.fst ∩ U I.snd :=
-    ⟨hU hIJ.1 (I.fst_le_snd.trans hIJ.2) hx, hU (hIJ.1.trans I.fst_le_snd) hIJ.2 hx⟩
-  rw [← HomologicalComplex.quasiIso_extendMap_iff _ (embeddingUpIntLE N), quasiIso_iff]
-  intro i
-  by_cases hi : i = 0
-  · subst hi
-    have := he_iso I {x} (by simpa using hxI)
-    have : IsIso (HomologicalComplex.homologyMap (HomologicalComplex.extendMap
-        ((F.obj (op {x})).map (homOfLE h).op) (embeddingUpIntLE N)) 0 ≫ (e I).app (op {x})) := by
-      rw [he h]
-      exact he_iso J {x} (by simpa using hx)
-    rw [quasiIsoAt_iff_isIso_homologyMap]
-    exact IsIso.of_isIso_comp_right _ ((e I).app (op {x}))
-  · exact (quasiIsoAt_iff_exactAt _ _ ((hF J).exactAt_singleton x hi)).2
-      ((hF I).exactAt_singleton x hi)
-
-omit [WeaklyLocallyCompactSpace X] in
-include hF hU hsup hA₀ he he_iso in
-/-- At a point `x` of `U s`, the inclusion of the stalk `F({x})[s, s]` in the stalk of the total
-is a quasi-isomorphism. For the greatest index `m` with `x ∈ U m` this is Pardon's Lemma A.7.3
-relative to the indices `t` with `x ∈ U t`; for `s ≤ m` the edge homotopy of `[s, m]` compares
-the two vertices through quasi-isomorphisms. -/
-private lemma quasiIso_vertexι_singleton {s : S} {x : X} (hx : x ∈ U s) :
-    QuasiIso ((F.obj (op {x})).vertexι s) := by
-  obtain ⟨m, hm⟩ := SupClosed.exists_isGreatest (s := {t | x ∈ U t})
-    (fun s hs u hu ↦ hsup s u ⟨hs, hu⟩) (Set.toFinite _) ⟨s, hx⟩
-  have hT : Set.OrdConnected {t | x ∈ U t} := ⟨fun _ ht _ hu _ hv ↦ hU hv.1 hv.2 ⟨ht, hu⟩⟩
-  have hvm : QuasiIso ((F.obj (op {x})).vertexι m) :=
-    (F.obj (op {x})).quasiIso_vertexι hT hm (fun I hI ↦ hA₀ x I hI)
-      fun _ _ h _ hs ht ↦ quasiIso_map_singleton F hF U hU e he he_iso h ⟨hs, ht⟩
-  -- compare the vertices `s ≤ m` along the edge homotopy of the interval `[s, m]`
-  let I : NonemptyInterval S := ⟨(s, m), hm.2 hx⟩
-  have hI : x ∈ U I.fst ∩ U I.snd := ⟨hx, hm.1⟩
-  have := quasiIso_map_singleton F hF U hU e he he_iso I.pure_fst_le hI
-  have := quasiIso_map_singleton F hF U hU e he he_iso I.pure_snd_le hI
-  have hvm' : QuasiIso ((F.obj (op {x})).vertexι I.snd) := hvm
-  have H := (F.obj (op {x})).edgeHomotopy I
-  have : QuasiIso ((F.obj (op {x})).map (homOfLE I.pure_fst_le).op ≫
-      (F.obj (op {x})).vertexι I.fst) := by
-    refine (quasiIso_iff _).2 fun i ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2 ?_
-    rw [← H.homologyMap_eq i]
-    exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 inferInstance
-  exact quasiIso_of_comp_left ((F.obj (op {x})).map (homOfLE I.pure_fst_le).op)
-    ((F.obj (op {x})).vertexι I.fst)
-
-include hF hU hsup hA₀ he he_iso in
-/-- **The total of a pure gluing is pure** (the purity in Pardon's Lemma A.8.2, from the data of
-the pure gluing). Let `S` be a finite join-semilattice and `F` a K-presheaf of interval diagrams on
-`S` of chain complexes of `R`-modules whose values `K ↦ F(K)[I]`, read in cochain degrees `N - •`,
-are pure homotopy K-sheaves. Let `U : S → Set X` satisfy `U s ∩ U u ⊆ U t` for `s ≤ t ≤ u` and
-`U s ∩ U t ⊆ U (s ⊔ t)`, and let the stalk `F({x})[s, t]` be acyclic whenever `x ∉ U s ∩ U t`.
-Given morphisms `e I : H^0 F[I] ⟶ G` to a K-presheaf `G`, compatible with the arrows of the
-diagram and invertible on the compact subsets of `U I.fst ∩ U I.snd`, the flag totals
-`K ↦ Tot F(K)`, read in cochain degrees `N - •`, form a pure homotopy K-sheaf. The stalk
-quasi-isomorphism hypothesis of
-`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subset_sup`
-follows from `e`. -/
-theorem isPure_pureGluing :
-    IsPure (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) :=
-  isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subset_sup F hF U hU hsup
-    hA₀ fun _ _ _ h _ hx ↦ quasiIso_map_singleton F hF U hU e he he_iso h hx
-
 include hF hU hsup hA₀ he he_iso in
 /-- On a compact subset of `U s`, the inclusion of `F[s, s]` in the total is an isomorphism on
 the cohomology in degree `0`. -/
 private lemma isIso_homologyMap_vertexExt {s : S} {K : Compacts X} (hK : (K : Set X) ⊆ U s) :
     IsIso (HomologicalComplex.homologyMap ((vertexExt F N s).app (op K)) 0) := by
   have := quasiIso_app_of_isPure_of_subset (vertexExt F N s) (hF _)
-    (isPure_pureGluing F hF U hU hsup hA₀ e he he_iso) (W := U s) (fun x hx ↦ ?_) K hK
+    (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀
+      e he he_iso) (W := U s) (fun x hx ↦ ?_) K hK
   · exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 inferInstance
   · have := quasiIso_vertexι_singleton F hF U hU hsup hA₀ e he he_iso hx
     rw [vertexExt_app]
@@ -388,7 +410,8 @@ private lemma exists_mem_nhds_forall_subset (x : X) :
 private noncomputable def pureGluingHom :
     G ⟶ (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) ⋙
       HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0 :=
-  (isPure_pureGluing F hF U hU hsup hA₀ e he he_iso).isKSheaf_homology_zero.glueHom
+  (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀
+    e he he_iso).isKSheaf_homology_zero.glueHom
     (exists_mem_nhds_forall_subset U hcov)
     (fun _ _ hLK ⟨s, hs⟩ ↦ ⟨s, (SetLike.coe_subset_coe.2 hLK).trans hs⟩)
     (fun _ hK ↦ localMap F U e he_iso hK.choose_spec)
@@ -418,10 +441,12 @@ and `U s ∩ U t ⊆ U (s ⊔ t)`, such that the stalk `F({x})[s, t]` is acyclic
 `e I : H^0 F[I] ⟶ G`, compatible with the arrows of the diagram, that are isomorphisms on the
 compact subsets of `U I.fst ∩ U I.snd`: this is what an isomorphism of `H^0 F[s, t]` with the
 extension by zero of `G` from `U s ∩ U t` provides. Then the total `K ↦ Tot F(K)` is pure
-(`TopCat.KPresheaf.isPure_pureGluing`) and its cohomology in degree `0` is isomorphic to `G`. The
-isomorphism is the unique morphism `G ⟶ H^0(Tot F)` which on the compact subsets of each `U s` is
-`e [s, s]` inverted, followed by the inclusion of `F[s, s]` in the total
-(`TopCat.KPresheaf.e_app_comp_pureGluingIso_hom_app`, `TopCat.KPresheaf.eq_pureGluingIso_hom`). -/
+(`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app`) and
+its cohomology in degree `0` is isomorphic to `G`. The isomorphism is the unique morphism
+`G ⟶ H^0(Tot F)` which on the compact subsets of each `U s` is `e [s, s]` inverted, followed by the
+inclusion of `F[s, s]` in the total (`TopCat.KPresheaf.e_app_comp_pureGluingIso_hom_app`,
+`TopCat.KPresheaf.homologyMap_comp_pureGluingIso_inv_app`,
+`TopCat.KPresheaf.eq_pureGluingIso_hom`). -/
 noncomputable def pureGluingIso :
     G ≅ (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) ⋙
       HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0 :=
@@ -440,6 +465,21 @@ theorem e_app_comp_pureGluingIso_hom_app {s : S} {K : Compacts X} (hK : (K : Set
   rw [pureGluingIso, asIso_hom, pureGluingHom_app F hF U hcov hU hsup hA₀ e he he_iso hK,
     e_app_comp_localMap]
 
+/-- On a compact subset `K` of `U s`, the inverse of the pure gluing isomorphism, after the map
+induced on the cohomology in degree `0` by the inclusion of `F(K)[s, s]` in the total, is the
+identification `e [s, s] : H^0 F[s, s] ⟶ G`. -/
+@[reassoc]
+theorem homologyMap_comp_pureGluingIso_inv_app {s : S} {K : Compacts X}
+    (hK : (K : Set X) ⊆ U s) :
+    HomologicalComplex.homologyMap
+        (HomologicalComplex.extendMap ((F.obj (op K)).vertexι s) (embeddingUpIntLE N)) 0 ≫
+      (pureGluingIso F hF U hcov hU hsup hA₀ hG e he he_iso).inv.app (op K) =
+    (e (.pure s)).app (op K) :=
+  -- the map induced by the inclusion of `F(K)[s, s]` is `e [s, s]` followed by the isomorphism
+  (congrArg (· ≫ (pureGluingIso F hF U hcov hU hsup hA₀ hG e he he_iso).inv.app (op K))
+    (e_app_comp_pureGluingIso_hom_app F hF U hcov hU hsup hA₀ hG e he he_iso hK).symm).trans
+    (by rw [Category.assoc, Iso.hom_inv_id_app, Category.comp_id])
+
 /-- **Uniqueness of the pure gluing isomorphism.** A morphism `G ⟶ H^0(Tot F)` which, on the
 compact subsets `K` of each `U s`, composed with `e [s, s]` is the map induced by the inclusion of
 `F(K)[s, s]` in the total, is the pure gluing isomorphism. -/
@@ -449,7 +489,8 @@ theorem eq_pureGluingIso_hom {φ : G ⟶ (F ⋙ IntervalDiagram.totalFunctor S _
       (e (.pure s)).app (op K) ≫ φ.app (op K) = HomologicalComplex.homologyMap
         (HomologicalComplex.extendMap ((F.obj (op K)).vertexι s) (embeddingUpIntLE N)) 0) :
     φ = (pureGluingIso F hF U hcov hU hsup hA₀ hG e he he_iso).hom := by
-  refine (isPure_pureGluing F hF U hU hsup hA₀ e he he_iso).isKSheaf_homology_zero.hom_ext_of_small
+  refine (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup
+    hA₀ e he he_iso).isKSheaf_homology_zero.hom_ext_of_forall_app_eq
     (exists_mem_nhds_forall_subset U hcov) fun K ⟨s, hK⟩ ↦ ?_
   have := he_iso (.pure s) K (Set.subset_inter hK hK)
   rw [← cancel_epi ((e (.pure s)).app (op K)), hφ s K hK,

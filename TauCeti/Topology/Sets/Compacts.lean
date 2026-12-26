@@ -41,7 +41,10 @@ space, for instance a Hausdorff space, a compact set covered by two open sets is
 compact sets, one inside each of them (`TopologicalSpace.Compacts.exists_sup_eq_of_subset_union`),
 and a compact set covered by any family of open sets lies under the union of finitely many compact
 sets, each inside a member of the family
-(`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`).
+(`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`). If a
+property of compact sets holds for every compact set inside some neighbourhood of each point of
+`K`, then `K` lies under the union of finitely many compact subsets of `K` all of whose compact
+subsets have the property (`TopologicalSpace.Compacts.exists_finset_le_sup_of_forall_mem_nhds`).
 The coercion of compact sets to sets is a monotone map (`TopologicalSpace.Compacts.coeOrderHom`).
 In a Hausdorff space, viewing a compact set as a closed set is monotone, and so a functor
 (`TopologicalSpace.Compacts.toClosedsFunctor`). In a
@@ -64,7 +67,7 @@ its factors (`TopologicalSpace.Compacts.coe_piObj_subset_piObj`).
 
 public section
 
-open Set
+open Set Topology
 
 namespace TopologicalSpace.Compacts
 
@@ -224,6 +227,35 @@ lemma exists_finset_le_sup_of_subset_iUnion [R1Space α] {ι : Type*} {U : ι �
   refine ⟨t, fun i ↦ ⟨L i, hL i⟩, hLU, ?_⟩
   rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
   exact subset_rfl
+
+/-- In an `R₁` space, for instance a Hausdorff space, let `p` be a property of compact sets which
+holds for every compact set inside some neighbourhood of each point of a compact set `K`. Then `K`
+lies under the union of finitely many compact subsets `L x` of `K`, all of whose compact subsets
+have property `p`. -/
+lemma exists_finset_le_sup_of_forall_mem_nhds [R1Space α] {p : Compacts α → Prop}
+    {K : Compacts α} (hp : ∀ x ∈ K, ∃ N ∈ 𝓝 x, ∀ L : Compacts α, (L : Set α) ⊆ N → p L) :
+    ∃ (t : Finset K) (L : K → Compacts α), (∀ x, L x ≤ K ∧ ∀ M ≤ L x, p M) ∧ K ≤ t.sup L := by
+  classical
+  choose N hN hNp using hp
+  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun x : K ↦ interior (N x x.property))
+    (fun _ ↦ isOpen_interior)
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.2 (hN x hx)⟩
+  obtain ⟨L, hL, hLN, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) ht
+  -- the pieces indexed outside `t` are not needed, and are taken empty
+  refine ⟨t, fun x ↦ if x ∈ t then ⟨L x, hL x⟩ else ⊥,
+    fun x ↦ ⟨?_, fun M hM ↦ hNp x x.property M ?_⟩, ?_⟩
+  · dsimp only
+    split_ifs with hx
+    · rw [← SetLike.coe_subset_coe, coe_mk, hKL]
+      exact subset_biUnion_of_mem (u := L) hx
+    · exact bot_le
+  · dsimp only at hM
+    split_ifs at hM with hx
+    · exact (SetLike.coe_subset_coe.2 hM).trans ((hLN x).trans interior_subset)
+    · rw [le_bot_iff.1 hM, coe_bot]
+      exact empty_subset _
+  · rw [← SetLike.coe_subset_coe, coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
+    exact iUnion₂_mono fun x hx ↦ by simp [hx]
 
 variable (α) in
 /-- The coercion `K ↦ (K : Set α)` of compact sets to sets, as a monotone map. -/

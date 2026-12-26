@@ -58,17 +58,10 @@ lemma isFlag_edge (I : NonemptyInterval S) :
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
       simp [ofLinearExtension_toLinearExtension, I.fst_le_snd]
 
-/-- The two ends of an interval are distinct vertices of the linear extension when the interval
-has more than one point. -/
-private lemma toLinearExtension_fst_lt_snd {I : NonemptyInterval S} (h : I.fst < I.snd) :
-    toLinearExtension I.fst < toLinearExtension I.snd :=
-  lt_of_le_of_ne (toLinearExtension.monotone h.le) fun h' ↦ h.ne (by
-    simpa [ofLinearExtension_toLinearExtension] using congrArg ofLinearExtension h')
-
 /-- The flag of the two ends of an interval with more than one point has two vertices. -/
 lemma card_edge {I : NonemptyInterval S} (h : I.fst < I.snd) :
     #({toLinearExtension I.fst, toLinearExtension I.snd} : Finset (LinearExtension S)) = 1 + 1 :=
-  card_pair (toLinearExtension_fst_lt_snd h).ne
+  card_pair (strictMono_toLinearExtension h).ne
 
 /-- The flag of the two ends of an interval spans the interval. -/
 lemma flagInterval_edge (I : NonemptyInterval S) : flagInterval (isFlag_edge I) = I := by
@@ -129,7 +122,7 @@ private lemma edgeι_d (A : IntervalDiagram S C) {I : NonemptyInterval S} (h : I
     A.edgeι h ≫ A.flagComplex.d 1 0 =
       A.map (homOfLE I.pure_snd_le).op ≫ A.vertexFlagι I.snd -
         A.map (homOfLE I.pure_fst_le).op ≫ A.vertexFlagι I.fst := by
-  rw [edgeι, Category.assoc, A.flagComplexι_pair_d (toLinearExtension_fst_lt_snd h),
+  rw [edgeι, Category.assoc, A.flagComplexι_pair_d (strictMono_toLinearExtension h),
     Preadditive.comp_sub]
   simp only [vertexFlagι_def, ← Category.assoc, ← A.map_comp, ← op_comp, homOfLE_comp]
 

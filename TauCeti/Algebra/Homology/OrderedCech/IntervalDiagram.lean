@@ -87,8 +87,11 @@ The two results are Pardon's Lemmas A.7.4 and A.7.3.
   `TauCeti.IntervalDiagram.totalFunctor`, isomorphic to the total complex of the flipped flag
   complex (`TauCeti.IntervalDiagram.totalFunctorIsoFlip`).
 * `TauCeti.IntervalDiagram.vertexFlagι`, `TauCeti.IntervalDiagram.vertexι`: the inclusions of
-  the value `A[m, m]` in the column `0` of the flag complex and in the total; the latter is natural
-  in the interval diagram (`TauCeti.IntervalDiagram.vertexNatTrans`).
+  the value `A[m, m]` in the column `0` of the flag complex and in the total. Both are natural in
+  the interval diagram (`TauCeti.IntervalDiagram.vertexFlagι_flagComplexMap_f`,
+  `TauCeti.IntervalDiagram.vertexNatTrans`), and the legs of a cocone restrict on them to the leg
+  at `[m, m]` (`TauCeti.IntervalDiagram.vertexFlagι_flagComplexDescCocone`,
+  `TauCeti.IntervalDiagram.vertexι_totalDesc`).
 * `TauCeti.IntervalDiagram.totalDesc`: the chain map from the total to the point of a cocone over
   `A`, given by the legs on the one-vertex flags and by zero on the longer flags. Pardon's global
   trace of an implicit atlas is of this form.
@@ -492,6 +495,13 @@ lemma flagComplexι_flagComplexMap_f (α : A ⟶ B) {p : ℕ} {s : Finset (Linea
   simp only [flagComplexι, flagComplexMap, Category.assoc, NatTrans.ι_orderedCechComplexMap_f]
   exact flagObjι_flagFunctorMap_app_assoc α (s := op s) hs _
 
+/-- The summand inclusion of a one-vertex flag is natural in the interval diagram. -/
+@[reassoc (attr := simp)]
+lemma vertexFlagι_flagComplexMap_f (α : A ⟶ B) (m : S) :
+    A.vertexFlagι m ≫ (flagComplexMap α).f 0 =
+      α.app (op (NonemptyInterval.pure m)) ≫ B.vertexFlagι m := by
+  simp [vertexFlagι_def]
+
 @[simp]
 lemma flagComplexMap_id (A : IntervalDiagram S C) : flagComplexMap (𝟙 A) = 𝟙 A.flagComplex := by
   ext
@@ -642,12 +652,10 @@ diagram. -/
 lemma vertexι_totalMap {A B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) (m : S) :
     A.vertexι m ≫ totalMap α = α.app (op (NonemptyInterval.pure m)) ≫ B.vertexι m := by
   -- `vertexι` is `vertexFlagι` followed by the inclusion of column `0` in the total.
-  have h : A.vertexFlagι m ≫ (flagComplexMap α).f 0 =
-      α.app (op (NonemptyInterval.pure m)) ≫ B.vertexFlagι m := by
-    simp [vertexFlagι_def]
   ext q : 1
   simp only [HomologicalComplex.comp_f, vertexι, Category.assoc, ιTotal_totalMap]
-  rw [← HomologicalComplex.comp_f_assoc, h, HomologicalComplex.comp_f_assoc]
+  rw [← HomologicalComplex.comp_f_assoc, vertexFlagι_flagComplexMap_f,
+    HomologicalComplex.comp_f_assoc]
 
 variable (S D) in
 /-- The inclusion of the value on the one-point interval `[m, m]` in the flag total, as a natural
@@ -862,6 +870,13 @@ lemma flagComplexι_flagComplexDescCocone (c : Cocone A)
     {s : Finset (LinearExtension S)} (hs : IsFlag s) (hp : #s = 0 + 1) :
     A.flagComplexι hs hp ≫ flagComplexDescCocone c = c.ι.app (op (flagInterval hs)) :=
   A.flagComplexι_flagComplexDesc _ hs hp
+
+/-- On the summand `A[m, m]` of the one-vertex flag `m`, the map of column `0` given by the legs of
+a cocone is the leg at `[m, m]`. -/
+@[reassoc (attr := simp)]
+lemma vertexFlagι_flagComplexDescCocone (c : Cocone A) (m : S) :
+    A.vertexFlagι m ≫ flagComplexDescCocone c = c.ι.app (op (NonemptyInterval.pure m)) := by
+  rw [vertexFlagι_def, Category.assoc, flagComplexι_flagComplexDescCocone, Cocone.w]
 
 /-- The legs of a cocone kill the boundaries of the two-vertex flags: on the summand `A[s₀, s₁]`
 the differential is the difference of the arrows to `A[s₁, s₁]` and `A[s₀, s₀]`, which the legs

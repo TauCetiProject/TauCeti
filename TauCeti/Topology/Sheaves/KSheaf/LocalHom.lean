@@ -6,32 +6,40 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sheaves.KSheaf
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
-import Mathlib.CategoryTheory.Limits.Yoneda
 import TauCeti.CategoryTheory.Sites.FiniteGluing
 import TauCeti.Topology.Sets.Compacts
 import TauCeti.Topology.Sheaves.KSheaf.Basic
 
 /-!
-# Morphisms into a K-sheaf are local
+# Locality and gluing on compact sets
 
 Let `X` be a Hausdorff space and `P` a property of compact subsets of `X` which holds for every
 compact set inside some neighbourhood of each point (for instance, being contained in a member of
 a fixed open cover), and which passes to smaller compact sets. Call the compact sets with property
 `P` *small*. Every compact set lies under a finite union of compact sets all of whose compact
-subsets are small (`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`).
+subsets are small (`TopologicalSpace.Compacts.exists_finset_le_sup_of_forall_mem_nhds`).
 
-A morphism of K-presheaves `G ⟶ H` into a K-sheaf `H` is determined by its components on the
-small compact sets (`TopCat.KPresheaf.IsKSheaf.hom_ext_of_small`), and a family of maps
-`G(K) ⟶ H(K)` on the small compact sets, natural for inclusions, extends to a morphism
+For a K-presheaf of types satisfying the first two K-sheaf axioms, an element of the value on a
+compact set `K` is determined by its restrictions to the small compact subsets of `K`
+(`TopCat.KPresheaf.eq_of_forall_map_eq_of_forall_mem_nhds`), and a family of elements on these,
+compatible under restriction, is the family of restrictions of a unique element
+(`TopCat.KPresheaf.existsUnique_forall_map_eq_of_forall_mem_nhds`). This is finite gluing along
+compact sets (`CategoryTheory.Functor.existsUnique_forall_map_eq_of_finset`) applied to such a
+finite cover. Here `P` only has to be local at the points of `K`; for the compact sets inside a
+member of an open cover of `K` these are
+`TopCat.KPresheaf.IsKSheaf.eq_of_forall_map_eq_types` and
+`TopCat.KPresheaf.IsKSheaf.existsUnique_forall_map_eq_types`.
+
+Applied to the presheaf of types of maps from a fixed object to the values of a K-sheaf `H`, in
+any category, which inherits the first two K-sheaf axioms from `H`, this says that maps into `H`
+are local. A morphism of K-presheaves `G ⟶ H` into a K-sheaf `H` is determined by its components
+on the small compact sets (`TopCat.KPresheaf.IsKSheaf.hom_ext_of_forall_app_eq`), and a family of
+maps `G(K) ⟶ H(K)` on the small compact sets, natural for inclusions, extends to a morphism
 `TopCat.KPresheaf.IsKSheaf.glueHom` (`TopCat.KPresheaf.IsKSheaf.glueHom_app`). Its component on
 an arbitrary compact `K` is the map `G(K) ⟶ H(K)` whose restriction to every small compact
-`L ⊆ K` is the restriction from `K` to `L` followed by the given map on `L`. These local maps are
-compatible, so they glue by finite gluing along compact sets
-(`CategoryTheory.Functor.existsUnique_forall_map_eq_of_finset`), applied to the presheaf of types
-of maps from `G(K)` to the values of `H`, which inherits the first two K-sheaf axioms from `H`. If
-`G` is a K-sheaf too and the given maps are isomorphisms, the glued morphism is an isomorphism
+`L ⊆ K` is the restriction from `K` to `L` followed by the given map on `L`. If `G` is a K-sheaf
+too and the given maps are isomorphisms, the glued morphism is an isomorphism
 (`TopCat.KPresheaf.IsKSheaf.isIso_glueHom`).
 
 This is the K-sheaf form of the gluing of morphisms of sheaves along an open cover. It is how a
@@ -54,21 +62,44 @@ namespace TopCat.KPresheaf
 
 variable {X : TopCat.{w}} [T2Space X] {P : Compacts X → Prop}
 
-/-- A compact set `K` lies under the union of finitely many compact subsets `L x` of `K`, all of
-whose compact subsets have property `P`, if `P` holds for every compact set inside some
-neighbourhood of each point. -/
-private lemma exists_finset_le_sup
-    (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) (K : Compacts X) :
-    ∃ (t : Finset X) (L : X → Compacts X), (∀ x, L x ≤ K ∧ ∀ M ≤ L x, P M) ∧ K ≤ t.sup L := by
-  choose N hN hNP using hP
-  obtain ⟨t, L, hLN, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion
-    (U := fun x ↦ ⟨interior (N x), isOpen_interior⟩) (K := K)
-    fun x _ ↦ Set.mem_iUnion.2 ⟨x, mem_interior_iff_mem_nhds.2 (hN x)⟩
-  refine ⟨t, fun x ↦ K ⊓ L x, fun x ↦ ⟨inf_le_left, fun M hM ↦ hNP x M ?_⟩, ?_⟩
-  · exact (SetLike.coe_subset_coe.2 (hM.trans inf_le_right)).trans
-      ((hLN x).trans interior_subset)
-  · rw [← Finset.sup_inf_distrib_left]
-    exact le_inf le_rfl hKL
+section Types
+
+variable {F : KPresheaf (Type v) X} (hF₀ : Nonempty (IsTerminal (F.obj (op ⊥))))
+  (hF : ∀ {a b c d : Compacts X} (h : Lattice.BicartSq a b c d),
+    IsPullback (F.map (homOfLE h.le₂₄).op) (F.map (homOfLE h.le₃₄).op)
+      (F.map (homOfLE h.le₁₂).op) (F.map (homOfLE h.le₁₃).op))
+  {K : Compacts X} (hP : ∀ x ∈ K, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L)
+
+include hF₀ hF hP
+
+/-- **Locality on compact sets.** Let `F` be a K-presheaf of types on a Hausdorff space satisfying
+the first two K-sheaf axioms, and let `P` be a property of compact sets which holds for every
+compact set inside some neighbourhood of each point of a compact set `K`. Two elements of `F(K)`
+are equal if their restrictions to every compact subset of `K` with property `P` are. -/
+theorem eq_of_forall_map_eq_of_forall_mem_nhds {y y' : F.obj (op K)}
+    (h : ∀ L (hL : L ≤ K), P L → F.map (opHomOfLE hL) y = F.map (opHomOfLE hL) y') : y = y' := by
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds hP
+  exact Functor.eq_of_forall_map_eq_of_finset F hF₀ hF L t hKL
+    fun x _ M hM hMx ↦ h M hM ((hL x).2 M hMx)
+
+/-- **Gluing on compact sets.** Let `F` be a K-presheaf of types on a Hausdorff space satisfying
+the first two K-sheaf axioms, and let `P` be a property of compact sets which passes to smaller
+compact sets and holds for every compact set inside some neighbourhood of each point of a compact
+set `K`. A family of elements of the values of `F` on the compact subsets of `K` with property `P`,
+compatible under restriction, is the family of restrictions of a unique element of `F(K)`. -/
+theorem existsUnique_forall_map_eq_of_forall_mem_nhds
+    (hPle : ∀ ⦃L M : Compacts X⦄, M ≤ L → P L → P M) (y : ∀ L, L ≤ K → P L → F.obj (op L))
+    (hy : ∀ ⦃L M : Compacts X⦄ (hL : L ≤ K) (hPL : P L) (h : M ≤ L),
+      F.map (opHomOfLE h) (y L hL hPL) = y M (h.trans hL) (hPle h hPL)) :
+    ∃! z : F.obj (op K), ∀ L (h : L ≤ K) (hL : P L), F.map (opHomOfLE h) z = y L h hL := by
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds hP
+  obtain ⟨z, hz, hzu⟩ := Functor.existsUnique_forall_map_eq_of_finset F hF₀ hF L
+    (fun M ↦ M ≤ K ∧ P M) (fun M hM ↦ y M hM.1 hM.2) (fun _ _ hM _ h ↦ hy hM.1 hM.2 h)
+    (fun _ _ hNM hM ↦ ⟨hNM.trans hM.1, hPle hNM hM.2⟩) (fun x ↦ ⟨(hL x).1, (hL x).2 _ le_rfl⟩)
+    t hKL
+  exact ⟨z, fun M hM hPM ↦ hz M hM ⟨hM, hPM⟩, fun z' hz' ↦ hzu z' fun M hM hPM ↦ hz' M hM hPM.2⟩
+
+end Types
 
 variable {C : Type u} [Category.{v} C] {G H : KPresheaf C X}
 
@@ -91,15 +122,13 @@ theorem IsKSheaf.eq_of_forall_map_eq (hH : H.IsKSheaf)
     (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) {T : C} {K : Compacts X}
     {a b : T ⟶ H.obj (op K)}
     (h : ∀ L (hL : L ≤ K), P L → a ≫ H.map (opHomOfLE hL) = b ≫ H.map (opHomOfLE hL)) :
-    a = b := by
-  obtain ⟨t, L, hL, hKL⟩ := exists_finset_le_sup hP K
-  exact Functor.eq_of_forall_map_eq_of_finset _ (hH.finiteGluing_coyoneda T).1
-    (hH.finiteGluing_coyoneda T).2 L t hKL
-    fun x _ M hM hMx ↦ h M hM ((hL x).2 M hMx)
+    a = b :=
+  eq_of_forall_map_eq_of_forall_mem_nhds (F := H ⋙ coyoneda.obj (op T))
+    (hH.finiteGluing_coyoneda T).1 (hH.finiteGluing_coyoneda T).2 (fun x _ ↦ hP x) h
 
 /-- **Morphisms into a K-sheaf are determined on small compact sets.** Two morphisms of
 K-presheaves into a K-sheaf agree if their components on every small compact set agree. -/
-theorem IsKSheaf.hom_ext_of_small (hH : H.IsKSheaf)
+theorem IsKSheaf.hom_ext_of_forall_app_eq (hH : H.IsKSheaf)
     (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) {φ φ' : G ⟶ H}
     (h : ∀ K, P K → φ.app (op K) = φ'.app (op K)) : φ = φ' := by
   refine NatTrans.ext (funext fun ⟨K⟩ ↦ hH.eq_of_forall_map_eq hP fun L hL hPL ↦ ?_)
@@ -118,26 +147,20 @@ include hH hP hψ in
 compact subset `L` is the restriction from `K` to `L` followed by `ψ L`. -/
 private lemma existsUnique_glue (K : Compacts X) :
     ∃! φ : G.obj (op K) ⟶ H.obj (op K), ∀ L (hL : L ≤ K) (hPL : P L),
-      φ ≫ H.map (opHomOfLE hL) = G.map (opHomOfLE hL) ≫ ψ L hPL := by
-  -- restricting the local map on `M` to `N ≤ M` gives the local map on `N`, by naturality of `ψ`
-  have hx (M N : Compacts X) (hM : M ≤ K ∧ P M) (hN : N ≤ K ∧ P N) (hNM : N ≤ M) :
-      (G.map (opHomOfLE hM.1) ≫ ψ M hM.2) ≫ H.map (opHomOfLE hNM) =
-        G.map (opHomOfLE hN.1) ≫ ψ N hN.2 := by
-    rw [Category.assoc, ← hψ hNM hM.2, ← Category.assoc, map_opHomOfLE_comp_map_opHomOfLE]
-  obtain ⟨t, L, hL, hKL⟩ := exists_finset_le_sup hP K
-  obtain ⟨φ, hφ, hφu⟩ := Functor.existsUnique_forall_map_eq_of_finset _
-    (hH.finiteGluing_coyoneda _).1 (hH.finiteGluing_coyoneda _).2 L (fun M ↦ M ≤ K ∧ P M)
-    (fun M hM ↦ G.map (opHomOfLE hM.1) ≫ ψ M hM.2) hx
-    (fun _ _ hNM hM ↦ ⟨hNM.trans hM.1, hPle hNM hM.2⟩) (fun x ↦ ⟨(hL x).1, (hL x).2 _ le_rfl⟩)
-    t hKL
-  -- the elements of the presheaf of maps out of `G(K)` are maps, restricted by composition
-  exact ⟨φ, fun M hM hPM ↦ hφ M hM ⟨hM, hPM⟩, fun φ' hφ' ↦ hφu φ' fun M hM hPM ↦ hφ' M hM hPM.2⟩
+      φ ≫ H.map (opHomOfLE hL) = G.map (opHomOfLE hL) ≫ ψ L hPL :=
+  existsUnique_forall_map_eq_of_forall_mem_nhds (F := H ⋙ coyoneda.obj (op (G.obj (op K))))
+    (hH.finiteGluing_coyoneda _).1 (hH.finiteGluing_coyoneda _).2 (fun x _ ↦ hP x) hPle
+    (fun L hL hPL ↦ G.map (opHomOfLE hL) ≫ ψ L hPL) fun L M hL hPL h ↦ by
+      -- the elements of the presheaf of maps out of `G(K)` are maps, restricted by composition
+      change (G.map (opHomOfLE hL) ≫ ψ L hPL) ≫ H.map (opHomOfLE h) = _
+      -- restricting the local map on `L` to `M ≤ L` gives the local map on `M`, by naturality
+      rw [Category.assoc, ← hψ h hPL, ← Category.assoc, map_opHomOfLE_comp_map_opHomOfLE]
 
 /-- **Gluing morphisms into a K-sheaf.** Let `P` be a property of compact sets which passes to
 smaller compact sets and holds for every compact set inside some neighbourhood of each point. A
 family of maps `ψ K : G(K) ⟶ H(K)` on the compact sets with property `P`, natural for inclusions,
 into a K-sheaf `H` is the family of components of a unique morphism `G ⟶ H`
-(`TopCat.KPresheaf.IsKSheaf.glueHom_app`, `TopCat.KPresheaf.IsKSheaf.hom_ext_of_small`). -/
+(`TopCat.KPresheaf.IsKSheaf.glueHom_app`, `TopCat.KPresheaf.IsKSheaf.hom_ext_of_forall_app_eq`). -/
 noncomputable def IsKSheaf.glueHom : G ⟶ H where
   app K := (existsUnique_glue hH hP hPle ψ hψ K.unop).exists.choose
   naturality := by
@@ -166,8 +189,8 @@ theorem IsKSheaf.isIso_glueHom (hG : G.IsKSheaf) (hψiso : ∀ K hK, IsIso (ψ K
       H.map (opHomOfLE hLK) ≫ inv (ψ L (hPle hLK hK)) = inv (ψ K hK) ≫ G.map (opHomOfLE hLK) := by
     intro K L hLK hK
     rw [IsIso.comp_inv_eq, Category.assoc, hψ hLK hK, IsIso.inv_hom_id_assoc]
-  refine ⟨hG.glueHom hP hPle (fun K hK ↦ inv (ψ K hK)) hψ', hG.hom_ext_of_small hP fun K hK ↦ ?_,
-    hH.hom_ext_of_small hP fun K hK ↦ ?_⟩
+  refine ⟨hG.glueHom hP hPle (fun K hK ↦ inv (ψ K hK)) hψ',
+    hG.hom_ext_of_forall_app_eq hP fun K hK ↦ ?_, hH.hom_ext_of_forall_app_eq hP fun K hK ↦ ?_⟩
   · rw [NatTrans.comp_app, hH.glueHom_app hP hPle ψ hψ hK, hG.glueHom_app hP hPle _ hψ' hK,
       IsIso.hom_inv_id, NatTrans.id_app]
   · rw [NatTrans.comp_app, hH.glueHom_app hP hPle ψ hψ hK, hG.glueHom_app hP hPle _ hψ' hK,
