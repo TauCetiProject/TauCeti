@@ -223,6 +223,7 @@ private theorem transportedNormalExp_eq :
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
+omit [T2Space N] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :
     transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =

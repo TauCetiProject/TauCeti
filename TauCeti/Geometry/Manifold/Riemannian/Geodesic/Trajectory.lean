@@ -232,11 +232,13 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
 
+omit [T2Space M] in
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
-  exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
+  funext t
+  rw [maximalGeodesic_def, (contMDiff_one_geodesicSpray _).maximalIntegralCurve_eq_const_of_eq_zero
+    ((leviCivitaConnection I M).geodesicSpray_zero p)]
 
 end Comparison
 

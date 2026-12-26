@@ -28,13 +28,13 @@ Let `X` be a time-dependent vector field on a manifold `M` which is periodic in 
 Hamiltonian vector field of a time-dependent Hamiltonian these are the 1-periodic orbits whose
 count is the subject of the Arnold conjecture, and which generate the Hamiltonian Floer complex.
 
-The time-dependent flow `TauCeti.timeDependentFlowOf X s t` of a jointly `C¹` field is only defined
-on `TauCeti.timeDependentFlowDomain X`. This domain is open on Hausdorff boundaryless manifolds
-with complete model space. The field need not be complete. Translating both times by a
-period of the field preserves the domain and the flow
-(`TauCeti.timeDependentFlowOf_add_period_of_mem`). So for `T ≠ 0` a point `x` which
-returns to itself after one period, `timeDependentFlowOf X s (s + T) x = x`, can be flowed on period
-after period in both directions: its trajectory is defined for all time
+For a jointly `C¹` field on a Hausdorff manifold, consider `TauCeti.timeDependentFlowOf X s t`
+on its domain `TauCeti.timeDependentFlowDomain X`. This domain is open when the manifold is
+boundaryless with complete model space. The field need not be complete. Translating both times
+by a period of the field preserves the domain and the flow
+(`TauCeti.timeDependentFlowOf_add_period_of_mem`). Suppose `T ≠ 0` and the flow from `s` to `s + T`
+is defined at `x` and fixes it. Then `x` can be flowed on period after period in both directions.
+Its trajectory is defined for all time
 (`TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`) and is a `T`-periodic solution. Evaluation at
 the initial time `s` is therefore an equivalence between `T`-periodic solutions and the fixed points
 of the **return map** `timeDependentFlowOf X s (s + T)` in its domain
@@ -72,16 +72,17 @@ points, which is finite.
 **Shifting time.** The shift `t ↦ γ (t + θ)` of a periodic solution of `X` is a periodic solution
 of the shifted field `t ↦ X (t + θ)`, contractible exactly when `γ` is
 (`TauCeti.comp_add_right_mem_periodicSolutions_iff`,
-`TauCeti.comp_add_right_mem_contractiblePeriodicSolutions_iff`). On a manifold modelled on a
-complete normed space, the flow along a `T`-periodic solution `γ` of a `T`-periodic field `X`
+`TauCeti.comp_add_right_mem_contractiblePeriodicSolutions_iff`). On a boundaryless Banach
+manifold, the flow along a `T`-periodic solution `γ` of a jointly `C¹`, `T`-periodic field `X`
 conjugates the differentials of the return maps at any two initial times `s` and `s'`, with no
 completeness assumption on the suspension and no finite-dimensionality assumption, so nondegeneracy
 of `γ` does not depend on the initial time
 (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions`), and shifting
 time preserves it (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff`). When
 the suspension is complete, the flow from time `s` to time `s'` globally conjugates the return maps
-at `s` and `s'` (`TauCeti.semiconj_timeDependentFlowOf_add_period`), giving the same equivalence at
-any point `x` (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_iff`). For a Hamiltonian field,
+even on a manifold with boundary (`TauCeti.semiconj_timeDependentFlowOf_add_period`). On a
+boundaryless Banach manifold this gives the same equivalence of nondegeneracy at any point `x`
+(`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_iff`). For a Hamiltonian field,
 the shift is the change of the asymptotic marker of an end of a Floer solution, which rotates the
 orbit at that end.
 
@@ -125,25 +126,27 @@ orbit at that end.
   `TauCeti.timeDependentFlowOf_add_period_of_mem`: translating both times by a period of the field
   preserves the flow and its domain.
 * `TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`: for `T ≠ 0`, the trajectory of a fixed point
-  of the return map is defined for all time.
-* `TauCeti.mfderiv_timeDependentFlowOf_add_period_apply`: for a jointly `C¹` periodic field, the
-  derivative of the flow over one more period factors through the derivative of the return map,
-  wherever both are defined. At a fixed point `x` of the return map in its domain, both
-  derivatives are taken at `x`: `dφ_{s, t + T}(x) = dφ_{s, t}(x) ∘ dφ_{s, s + T}(x)`
+  of the return map in its domain is defined for all time.
+* `TauCeti.mfderiv_timeDependentFlowOf_add_period_apply`: for a jointly `C¹` periodic field on a
+  boundaryless Banach manifold, the flow derivative over one more period factors through the
+  derivative of the return map wherever both are defined. At a fixed point `x` of the return
+  map in its domain, both derivatives are taken at `x`:
+  `dφ_{s, t + T}(x) = dφ_{s, t}(x) ∘ dφ_{s, s + T}(x)`
   (`TauCeti.mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt`), so a vector fixed by the
   derivative of the return map spreads to a periodic solution of the linearized flow
   (`TauCeti.mfderiv_timeDependentFlowOf_add_period_apply_of_eq`).
 * `TauCeti.eventually_forall_mem_periodicSolutions_eq_of_eventually_not_isFixedPt`,
   `TauCeti.IsNondegenerateFixedPt.eventually_forall_mem_periodicSolutions_eq`: periodic solutions
-  through isolated (in particular nondegenerate) fixed points of the return map are isolated.
+  through isolated fixed points of the return map are isolated. In finite dimension this applies
+  in particular to nondegenerate fixed points.
 * `TauCeti.timeDependentFlowOf_add_period` and `TauCeti.timeDependentFlowOf_add_period_eq_iff`:
   for a complete suspension, the flow over one more period is the return map followed by the flow,
   so points at times `t + T` and `t` match exactly across the inverse return map.
-* `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions`: on a complete
-  model space, nondegeneracy of a periodic solution of a periodic field does not depend on the
-  initial time.
-* `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff`: on a complete model
-  space, shifting time preserves nondegeneracy of a periodic solution of a periodic field.
+* `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions`: on a
+  boundaryless Banach manifold, nondegeneracy of a periodic solution of a periodic field does
+  not depend on the initial time.
+* `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff`: on a boundaryless
+  Banach manifold, shifting time preserves nondegeneracy of a periodic solution of a periodic field.
 * `TauCeti.finite_periodicSolutions`: on a compact boundaryless manifold, a jointly `C¹` field
   whose `T`-periodic solutions are all nondegenerate has finitely many of them.
 * `TauCeti.finite_contractiblePeriodicSolutions`: the same for the contractible `T`-periodic
@@ -710,7 +713,7 @@ theorem mfderiv_timeDependentFlowOf_add_period_apply_of_eq (hT : Periodic X T)
     (congrArg (mfderiv I I (timeDependentFlowOf X s t) x) hv)
 
 /-- **Nondegeneracy of a periodic solution does not depend on the initial time.** If `X` is jointly
-`C¹` and `T`-periodic on a manifold modelled on a complete normed space and `γ` is a `T`-periodic
+`C¹` and `T`-periodic on a boundaryless Banach manifold and `γ` is a `T`-periodic
 solution, then `γ s'` is a nondegenerate fixed point of the return map at time `s'` exactly when
 `γ s` is one of the return map at time `s`. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions
@@ -759,7 +762,7 @@ theorem isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions
     ((congrArg (mfderiv I I (timeDependentFlowOf X a b) (γ a) : E →L[ℝ] E) h0).trans (map_zero _))
 
 /-- **Shifting time preserves nondegeneracy.** If `X` is jointly `C¹` and `T`-periodic on a
-manifold modelled on a complete normed space and `γ` is a `T`-periodic solution, then the shifted
+boundaryless Banach manifold and `γ` is a `T`-periodic solution, then the shifted
 solution `t ↦ γ (t + θ)` of the shifted field `t ↦ X (t + θ)` starts at a nondegenerate fixed point
 of its return map at time `s` exactly when `γ` starts at a nondegenerate fixed point of the return
 map of `X` at time `s`. -/
@@ -822,7 +825,7 @@ theorem semiconj_timeDependentFlowOf_add_period (hT : Periodic X T) (s s' : ℝ)
         rw [timeDependentFlowOf_trans hc hX, timeDependentFlowOf_trans hc hX]
 
 /-- **Nondegeneracy does not depend on the initial time.** If `X` is `T`-periodic and its
-suspension is complete on a manifold modelled on a complete normed space,
+suspension is complete on a boundaryless Banach manifold,
 `timeDependentFlowOf X s s' x` is a nondegenerate fixed point of the return map at time `s'`
 exactly when `x` is a nondegenerate fixed point of the return map at time `s`. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_iff [CompleteSpace E]
@@ -848,8 +851,8 @@ private theorem timeDependentFlowOf_mem_periodicSolutions_of_periodic
 
 variable [BoundarylessManifold I M]
 
-/-- For a complete suspension on a complete model space, the initial points whose trajectory from
-time `s` is `T`-periodic form a closed set. -/
+/-- For a complete suspension on a boundaryless Banach manifold, the initial points whose
+trajectory from time `s` is `T`-periodic form a closed set. -/
 private theorem isClosed_setOf_forall_timeDependentFlowOf_add_eq [CompleteSpace E] (s T : ℝ) :
     IsClosed {x : M | ∀ t, timeDependentFlowOf X s (t + T) x = timeDependentFlowOf X s t x} := by
   rw [ofPred_forall]

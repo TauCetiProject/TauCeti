@@ -49,7 +49,7 @@ the other.
 
 * `TauCeti.notMem_liouvilleSkeleton_of_tendsto_atTop`: a point along whose forward trajectory a
   continuous function tends to `+∞` lies off the skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: a zero lies in the skeleton if the field is `C¹`
+* `ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero`: a zero lies in the skeleton if the field is `C¹`
   there.
 * `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
   its skeleton.
@@ -135,8 +135,8 @@ variable [T2Space M] [IsManifold I 1 M]
 
 omit [T2Space M] in
 /-- A zero of a vector field lies in its skeleton if the field is `C¹` there. -/
-theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiffAt I I.tangent 1 (T% Z) x)
-    (hx : Z x = 0) : x ∈ liouvilleSkeleton Z :=
+theorem _root_.ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero
+    (hZ : ContMDiffAt I I.tangent 1 (T% Z) x) (hx : Z x = 0) : x ∈ liouvilleSkeleton Z :=
   ⟨{x}, isCompact_singleton, fun t _ ↦ hZ.flowOf_eq_self_of_eq_zero hx t⟩
 
 /-- **The periodic points of a vector field lie in its skeleton**: the trajectory of a point which

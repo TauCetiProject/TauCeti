@@ -30,7 +30,7 @@ of `E`:
   (`TauCeti.Manifold.inner_mfderiv_riemannianExpAlong_eq_mul_add`);
 * `h_r` is positive definite where `dE` is injective
   (`TauCeti.Manifold.fermiCoordinateForm_self_pos`), and `h_0` is the form induced by `f`
-  (`TauCeti.Manifold.fermiCoordinateForm_zero`);
+  (`TauCeti.Manifold.fermiCoordinateForm_zero`), even for `N` with boundary or non-Hausdorff;
 * `h_r` depends smoothly on `(x, r)` (`TauCeti.Manifold.contMDiffAt_fermiCoordinateForm`,
   `TauCeti.Manifold.contMDiffOn_fermiCoordinateForm`);
 * `∂_r h_r = -2 ⟪B(u, w), ν⟫` at `r = 0`, for the second fundamental form `B` of `f`
@@ -121,7 +121,7 @@ theorem fermiCoordinateForm_self_pos {p : M × ℝ}
 
 variable [J.Boundaryless] [T2Space N]
 
-omit [J.Boundaryless] in
+omit [J.Boundaryless] [T2Space N] in
 /-- The metric in Fermi coordinates at `r = 0` is the form induced by `f`: `h_0 = f* g`. -/
 @[simp]
 theorem fermiCoordinateForm_zero (x : M) (u w : TangentSpace I x) :

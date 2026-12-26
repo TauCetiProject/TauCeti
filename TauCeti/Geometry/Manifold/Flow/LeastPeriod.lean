@@ -11,18 +11,19 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 # Least periods and images of closed orbits of a maximal flow
 
 Let `v` be a `C¹` vector field on a Hausdorff manifold, with maximal flow
-`flowOf v`. A point `p` returning to itself at a nonzero time has a trajectory defined for all
-time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
+`flowOf v`. A return of `p` at time `T` means that `(T, p)` lies in the flow domain and
+`flowOf v T p = p`. A nonzero return time gives a globally defined periodic trajectory
+(`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 `TauCeti.periodic_flowOf_of_flowOf_eq`). This file collects the facts about such closed orbits that
 treat the orbit as a whole rather than one of its points.
 
-* **Least periods.** A point of nonzero velocity returning to itself at a time `T > 0` has a least
-  period `T₀ ∈ (0, T]` (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`).
-  The return times are
-  bounded away from `0` near a point of nonzero velocity
-  (`TauCeti.exists_pos_period_le_nhds_flowOf`), and they form a closed set. Its returns are then
-  the multiples of `T₀` (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v` returns at
-  every time and has no least period.
+* **Least periods.** Suppose the manifold is boundaryless and its model space is complete.
+  For a point of nonzero velocity returning at `T > 0`, there is a least period `T₀ ∈ (0, T]`
+  (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`). Positive return times are
+  uniformly bounded away from `0` near such a point (`TauCeti.exists_pos_period_le_nhds_flowOf`).
+  The nonnegative return times are then the natural multiples of `T₀`
+  (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v` returns at every time and has no
+  least period.
 * **Returns along an orbit.** Flowing a point `flowOf v s p` of the orbit for time `t` gives
   `flowOf v (s + t) p` (`TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`), with no domain
   hypothesis. So a point of the orbit returns to itself at exactly the times at which `p` does:

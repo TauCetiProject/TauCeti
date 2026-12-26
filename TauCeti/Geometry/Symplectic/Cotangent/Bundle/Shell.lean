@@ -44,9 +44,9 @@ the outward ones too.
   `TauCeti.IsLiouvilleDomain.flowOf_notMem` for this outward component.
 
 Neither closed set is a Liouville domain for `-λ`, as no nonempty set of nonzero covectors is
-(`TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`). For a compact `M` the
-outer boundary component of a shell still bounds one: the closed codisc bundle `{‖p‖ ≤ b}` of
-radius `b > 0`, which contains the zero section and has boundary `{‖p‖ = b}`
+(`TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`). When `M` is compact
+and boundaryless, the outer boundary component of a shell still bounds one. The closed codisc
+bundle `{‖p‖ ≤ b}` of radius `b > 0` contains the zero section and has boundary `{‖p‖ = b}`
 (`TauCeti.CotangentBundle.isLiouvilleDomain_setOf_norm_snd_le`,
 `TauCeti.CotangentBundle.frontier_setOf_norm_snd_le`). This is how the conclusion of Corollary E
 for a shell is reached through its outer component.

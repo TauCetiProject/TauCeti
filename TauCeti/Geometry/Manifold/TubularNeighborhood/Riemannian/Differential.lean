@@ -60,6 +60,7 @@ variable {E F W H G B N : Type*}
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace B] [K.Boundaryless]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] in
+omit [T2Space N] in
 /-- The exponential of a fibrewise linear image of a vector bundle sends the zero section to the
 base map. -/
 theorem riemannianExp_fiberwise_zeroSection {b : B → N}

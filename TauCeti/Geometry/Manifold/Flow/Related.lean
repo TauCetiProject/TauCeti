@@ -31,7 +31,8 @@ coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hen
 domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
 completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
 
-Naturality is also local. A map that is differentiable at the points of a trajectory segment of
+For local naturality on closed segments, suppose that the target is boundaryless and modelled on
+a complete normed space. A map that is differentiable at the points of a trajectory segment of
 a `C¹` field `X` and relates `X` to a `C¹` field `Y` there carries this segment to the trajectory
 segment of `Y` of the same length, which is therefore defined
 (`TauCeti.mem_flowDomain_and_apply_flowOf`). This rests on the fact that an integral curve of a

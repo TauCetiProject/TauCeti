@@ -49,8 +49,8 @@ direction when the values `v i x` span the tangent space at `x`
   the reversed ordered flow for the negated times is the inverse of the ordered flow.
 * `TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`: ordered flows fix the common zeros of the
   fields.
-* `TauCeti.apply_orderedFlowOf_of_mfderiv_apply_eq_zero`: ordered flows preserve the common first
-  integrals of the fields.
+* `MDifferentiable.apply_orderedFlowOf_of_mfderiv_apply_eq_zero`: ordered flows preserve the
+  common first integrals of the fields.
 * `TauCeti.mfderiv_orderedFlowOf_zero_apply`: the derivative in the times at the times zero.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_zero`: it is onto where the fields span.
 
@@ -198,7 +198,7 @@ omit [T2Space M] [IsManifold I 1 M] in
 /-- **Ordered flows preserve common first integrals.** If the derivative of a map `g` vanishes on
 each vector field, the ordered flow
 `ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` preserves `g`. -/
-theorem apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
+theorem _root_.MDifferentiable.apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N}
     (hg : MDifferentiable I J g)

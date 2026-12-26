@@ -132,7 +132,7 @@ theorem normalExp_of_notMem_normalExpDomain
 
 /-- The normal exponential sends the zero section to the original embedding. -/
 @[simp]
-theorem normalExp_zeroSection [T2Space N] (x : M) :
+theorem normalExp_zeroSection (x : M) :
     f.normalExp hn (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x := by
   rw [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero, zeroSection_proj]
 

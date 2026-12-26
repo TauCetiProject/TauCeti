@@ -85,8 +85,6 @@ theorem coordinate_riemannianExpAlong (h : IsNormalTube i ν ε c) {p : M × ℝ
   rw [← h.eqOn hp]
   exact NormalCollar.coordinate_apply hp
 
-variable [T2Space N]
-
 /-- The signed distance vanishes on the hypersurface. -/
 theorem coordinate_apply_eq_zero (h : IsNormalTube i ν ε c) (x : M) :
     coordinate c.toOpenPartialHomeomorph (i x) = 0 := by
@@ -103,7 +101,7 @@ theorem coordinate_eq_zero_iff (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ 
   · rintro ⟨x, rfl⟩
     exact h.coordinate_apply_eq_zero x
 
-variable [J.Boundaryless]
+variable [J.Boundaryless] [T2Space N]
 
 /-! ### The sign -/
 

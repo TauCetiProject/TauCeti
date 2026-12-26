@@ -159,8 +159,8 @@ connected regular fibre with a torus.
   an open subset where the restricted flows are complete, the flow action of the restricted family
   is the restriction of the flow action.
 * `IsSymplectic.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val`: on such
-  an open subset, with no completeness on `M`, the restricted action of `t • v` is the maximal
-  flow of `v ⬝ᵥ F` for time `t`.
+  an open subset, the restricted action of `t • v` is the maximal flow of `v ⬝ᵥ F` for time `t`,
+  without global smoothness or completeness on `M`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_hamiltonianFlowAction_comp` and
   `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`: the derivative of
   a map `n ↦ h n • g n`, and its pullback `(h • g)^* σ = g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`.
@@ -867,10 +867,9 @@ theorem hamiltonianFlowAction_apply_of_eq_mulVec (A : Matrix κ ι ℝ) (hGF : �
 
 /-! ### Restriction to open subsets -/
 
-include hF in
 /-- **The flow action on an open subset is a Hamiltonian flow of `M`.** Let `V` be an open subset
 of `M` on which the restrictions of the `Fᵢ` have complete Hamiltonian vector fields for the
-restriction of `σ`. The Hamiltonian vector fields of the `Fᵢ` need not be complete on `M`, but for
+restriction of `σ`. The family needs to be smooth only on `V`. For
 `v : ι → ℝ` the maximal flow of the Hamiltonian vector field of `v ⬝ᵥ F` moves each point `y` of
 `V` in time `t` to `(t • v) • y`, for the flow action of the restricted family on `V`. -/
 theorem flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
@@ -893,10 +892,12 @@ theorem flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
       (((hσ.mpullback_subtype_val V).isMIntegralCurve_hamiltonianFlowAction_smul hF' hcomm' hc' v
         y).isMIntegralCurveOn Set.univ).coe_of_hamiltonianVectorField_mpullback_subtype_val
           (f := fun z ↦ v ⬝ᵥ F z)
-  have hX : ContMDiff I I.tangent 1
-      (fun z ↦ (⟨z, σ.hamiltonianVectorField (fun z ↦ v ⬝ᵥ F z) z⟩ : TangentBundle I M)) :=
-    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := 1) (by simp)
-      (contMDiff_const.dotProduct (hF.of_le (by simp)))
+  have hX (z : V) : ContMDiffAt I I.tangent 1
+      (fun z ↦ (⟨z, σ.hamiltonianVectorField (fun z ↦ v ⬝ᵥ F z) z⟩ : TangentBundle I M)) z := by
+    apply contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
+      (hσ.isNondegenerate.isInvertible_flat _)
+    apply (contMDiffAt_subtype_iff (U := V) (x := z)).mp
+    exact (contMDiff_const.dotProduct (hF'.of_le (by simp))) z
   have h := hγ.flowOf_eq (fun _ ↦ hX _) t
   rwa [zero_smul, hamiltonianFlowAction_zero_apply] at h
 
@@ -915,7 +916,7 @@ theorem coe_hamiltonianFlowAction_mpullback_subtype_val_apply {V : TopologicalSp
     (((hσ.mpullback_subtype_val V).hamiltonianFlowAction hF' hcomm' hc' v).toMul y : M) =
       (hσ.hamiltonianFlowAction hF hcomm hc v).toMul y := by
   -- Both are the time-one map of the maximal flow of `X_(v ⬝ᵥ F)` on `M`.
-  have h := hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hF'
+  have h := hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF'
     hcomm' hc' v 1 y
   rw [one_smul] at h
   rw [← h, hσ.flowOf_hamiltonianVectorField_dotProduct hF hcomm hc, one_smul]

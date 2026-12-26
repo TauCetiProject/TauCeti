@@ -317,17 +317,17 @@ theorem isMIntegralCurveOn_bumpChartField
       simp only [ρ.one_of_mem_closedBall (ball_subset_closedBall (hJ s hs)), one_smul]
       rfl
 
+omit [IsManifold I 1 M] in
 /-- Near the centre of `ρ`, the maximal integral curve of the cut-off field `bumpChartField x ρ v`
 through `(extChartAt I x).symm c` is the straight line `t ↦ (extChartAt I x).symm (c + t • v)` in
 the chart, for every time `t` with `‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn` (so the segment
 from `c` to `c + t • v` stays in the inner ball of `ρ`). -/
-theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
-    {n : ℕ∞ω} {m : ℕ∞} [IsManifold I n M] (hm : 1 ≤ m)
-    (hmn : (m : ℕ∞ω) + 1 ≤ n)
+theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M] [IsManifold I 2 M]
     (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {c : E} {t : ℝ}
     (hct : ‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn) :
     maximalIntegralCurve (bumpChartField x ρ v) ((extChartAt I x).symm c) t =
       (extChartAt I x).symm (c + t • v) := by
+  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
   -- The segment `s ↦ c + s • v` stays in the inner ball of `ρ` for `|s| < |t| + δ`.
   set δ := (ρ.rIn - ‖c - extChartAt I x x‖ - |t| * ‖v‖) / (‖v‖ + 1)
   have hv1 : 0 < ‖v‖ + 1 := by positivity
@@ -345,7 +345,8 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
   have h0 : (0 : ℝ) ∈ Ioo (-(|t| + δ)) (|t| + δ) :=
     ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
   exact (isMIntegralCurveOn_bumpChartField v hρ hseg).eqOn_maximalIntegralCurve
-    (fun _ _ ↦ (contMDiff_bumpChartField v hmn hρ).of_le (by exact_mod_cast hm) _) h0 (by simp)
+    (fun _ _ ↦ contMDiff_bumpChartField v (m := 1) (n := 2)
+      (by rw [WithTop.coe_one, one_add_one_eq_two]) hρ _) h0 (by simp)
     (abs_lt.1 (lt_add_of_pos_right _ hδ0))
 
 omit [IsManifold I 1 M] in
@@ -356,10 +357,8 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M]
     (hz : z ∈ (extChartAt I x).source)
     (hzρ : extChartAt I x z ∈ ball (extChartAt I x x) ρ.rIn) :
     maximalIntegralCurve (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x 1 = z := by
-  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
   have h := maximalIntegralCurve_bumpChartField_extChartAt_symm
-    (extChartAt I x z - extChartAt I x x) (m := 1) (n := 2) le_rfl
-    (by rw [WithTop.coe_one, one_add_one_eq_two]) hρ (c := extChartAt I x x) (t := 1)
+    (extChartAt I x z - extChartAt I x x) hρ (c := extChartAt I x x) (t := 1)
     (by simpa only [sub_self, norm_zero, abs_one, one_mul, zero_add] using mem_ball_iff_norm.1 hzρ)
   rwa [(extChartAt I x).left_inv (mem_extChartAt_source x), one_smul, add_sub_cancel,
     (extChartAt I x).left_inv hz] at h

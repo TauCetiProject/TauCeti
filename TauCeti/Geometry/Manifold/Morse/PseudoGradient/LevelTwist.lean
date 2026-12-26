@@ -176,7 +176,7 @@ theorem apply_levelTwist (t : Fin k → ℝ) (x : M) : f (hX.levelTwist ρ V t x
   have := (convex_ball c ρ.rOut).ordConnected
   -- The ordered flow keeps the level `c`, from which the flow of `X` returns to the level of `x`.
   have hz : f (orderedFlowOf V (ρ (f x) • t) (hX.flow (f x - c) x)) = c := by
-    rw [apply_orderedFlowOf_of_mfderiv_apply_eq_zero hX.mdifferentiable hVf,
+    rw [hX.mdifferentiable.apply_orderedFlowOf_of_mfderiv_apply_eq_zero hVf,
       hX.apply_flow_sub ρ hunit hx]
   rw [levelTwist_apply, hX.apply_flow_eq_sub isOpen_ball hunit, hz, sub_sub_cancel]
   · rw [hz]

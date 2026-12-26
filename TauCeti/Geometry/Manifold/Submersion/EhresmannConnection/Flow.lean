@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.Flow.Parametric
 /-!
 # Flows of horizontal lifts and the transport of fibres
 
-Let `D` be an Ehresmann connection on a map `f : P → B` between boundaryless manifolds, and let
+Let `f : P → B` be a map between Hausdorff manifolds. Suppose that `P` is boundaryless with a
+complete model space. The base `B` may have boundary. Let `D` be an Ehresmann connection on `f` and
 `X^h` be the horizontal lift of a `C¹` vector field `X` on `B`
 (`TauCeti.IsEhresmannConnection.horizontalLiftField`), assumed `C¹` as well; this holds for
 instance for a `C¹` connection on a `C²` map
@@ -35,8 +36,9 @@ complete vector field is complete
 `P` and no completeness of the connection is assumed: properness of `f` replaces both. Without it
 the lifts can escape in finite time, as for the first projection of `ℝ² \ {0}` onto `ℝ`.
 
-Since the time-`t` map of the lifted flow covers that of `X`, it carries the fibre `f⁻¹(b)` onto
-the fibre `f⁻¹(φ^X_t b)`. On a connected base any point `x` is carried to any other point `y` by
+For transport between fibres suppose also that `B` is boundaryless. Since the time-`t` map of the
+lifted flow covers that of `X`, it carries the fibre `f⁻¹(b)` onto the fibre `f⁻¹(φ^X_t b)` when
+`X` is complete. On a connected finite-dimensional base any point `x` is carried to any other `y` by
 the time-one flow of a compactly supported smooth vector field (Milnor's homogeneity lemma,
 `TauCeti.exists_flowOf_one_eq`). Lifting that field gives, for a proper smooth submersion `f`
 onto a connected base, a diffeomorphism `Φ` of `P` covering a diffeomorphism `ψ` of `B` with
@@ -63,13 +65,13 @@ the flow of the lifted field on a linear parameter
   `TauCeti.IsEhresmannConnection.contMDiff_flowOf_horizontalLiftField_clm`: the horizontal lifts of
   smooth fields depending linearly on a parameter, and their flows when the lifts are complete,
   are jointly smooth in the parameter and the point.
-* `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected base, a proper smooth
-  submersion has diffeomorphisms of its source covering diffeomorphisms of the base which move a
-  given point to any other point.
+* `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected boundaryless base,
+  a proper smooth submersion has diffeomorphisms of its source covering diffeomorphisms of the
+  base which move a given point to any other point.
 * `Manifold.IsSubmersion.exists_diffeomorph_image_preimage_singleton_eq`,
   `Manifold.IsSubmersion.nonempty_homeomorph_preimage_singleton`: any two fibres of a proper
-  smooth submersion onto a connected base are carried onto each other by a diffeomorphism of the
-  source, and are homeomorphic.
+  smooth submersion onto a connected boundaryless base are carried onto each other by a
+  diffeomorphism of the source, and are homeomorphic.
 
 ## References
 

@@ -32,14 +32,14 @@ vanishes is an orbit (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_e
 flow fixes it, and since an integral curve through a zero of a vector field is constant, no other
 point flows to it.
 
-On a Hausdorff manifold without boundary, the flow laws of `TauCeti.flowOf` apply
+On a Hausdorff manifold, the flow laws of `TauCeti.flowOf` apply
 (`TauCeti.neg_mem_flowDomain_flowOf`, `TauCeti.flowOf_neg_flowOf`). A step along the flow of `ρ(a)`
 for a time `t` of the flow domain is then undone by the flow for time `-t`, which is again in the
 flow domain, so the orbit of `x` consists of the points reached from `x` by finitely many
 successive flows (`TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`). Each trajectory is continuous
 on the times of the flow domain, so the trajectory segments joining these points show that orbits
-are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If moreover the anchors of finitely many
-sections span the tangent space at `x`, the orbit of `x` is a neighbourhood of `x`
+are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If the manifold is boundaryless and the
+anchors of finitely many sections span the tangent space at `x`, the orbit is a neighbourhood of `x`
 (`TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`). Multiplied by a bump function at `x`, the
 sections keep their anchors at `x` and have complete anchors, whose composite flow
 `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is a submersion at `t = 0`.
@@ -79,10 +79,9 @@ The two extreme cases of the theorem are proved directly:
   vanishes is an orbit.
 * `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`: for zero anchor the orbits are
   points.
-* `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold without boundary, the
-  orbit of `x` consists of the points reached from `x` by piecewise flows.
-* `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold without boundary, orbits are
-  connected.
+* `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold, the orbit of `x`
+  consists of the points reached from `x` by piecewise flows.
+* `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold, orbits are connected.
 * `TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`: on a Hausdorff manifold without boundary,
   an orbit is a neighbourhood of each of its points at which the anchors of finitely many sections
   span the tangent space.
