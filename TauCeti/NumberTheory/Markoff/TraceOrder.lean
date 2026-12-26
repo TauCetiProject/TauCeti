@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.Markoff.Rotation
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Trace orders of Markoff–Hurwitz rotations
@@ -29,7 +32,19 @@ characteristic, not by the eigenvalue `±1`: it is `ringChar R` for `a = 2` and
 
 Every point of a level-zero conic section `markoffHurwitzConic c 0 i a` with `(c a)² ≠ 4` has
 period exactly `traceOrder (c * a)` under the rotation about `i`; this is the starting point for
-counting rotation orbits on `X(𝔽_p)`.
+counting rotation orbits on `X(𝔽_p)`. At an arbitrary level `k` the same holds for every triple
+whose two moving coordinates are not both zero, provided `c² k ≠ 4`, including the
+repeated-root traces `c * x i = ±2`: there the rotation matrix is a nontrivial Jordan block, and
+`c² k ≠ 4` keeps the moving coordinates off its eigenline, since `x i ^ 2 - k` is the determinant
+of those coordinates and their image.
+
+The trace order is also the order of every noncentral element of `SL(2, K)` of the given trace,
+over a field `K`, because such an element is similar to the companion matrix of `T² - a T + 1`,
+the transpose of the rotation matrix. With the Fricke identity this reads the rotation period in
+trace coordinates: for `A, B ∈ SL(2, K)` with `tr ⁅A, B⁆ ≠ 2`, the trace triple
+`(tr A, tr B, tr (A B))` lies on the surface of coefficient `1` and level `tr ⁅A, B⁆ + 2`, the
+rotation about its first coordinate is the trace transformation of `(A, B) ↦ (A, A B)`, and
+unless `tr B = tr (A B) = 0` its period is `orderOf A`.
 
 ## Main definitions
 
@@ -51,13 +66,26 @@ counting rotation orbits on `X(𝔽_p)`.
   repeated-root and zero traces.
 * `TauCeti.minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic`: every point of a
   level-zero conic section with `(c a)² ≠ 4` has rotation period `traceOrder (c * a)`.
+* `TauCeti.minimalPeriod_markoffHurwitzRotation_of_sq_ne`: a triple of level `k` with
+  `x i ^ 2 ≠ k` has rotation period `traceOrder (c * x i)`, whatever the trace.
+* `TauCeti.minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzSet`: **the exact rotation
+  order** at every level `k` with `c² k ≠ 4`.
+* `TauCeti.orderOf_eq_traceOrder_trace` and `TauCeti.orderOf_eq_traceOrder_trace_of_notMem_center`:
+  over a field, a non-scalar matrix of determinant one, and a noncentral element of `SL(2, K)`,
+  has order `traceOrder` of its trace.
+* `Matrix.SpecialLinearGroup.traceTriple_mem_markoffHurwitzSet` and
+  `Matrix.SpecialLinearGroup.markoffHurwitzRotation_traceTriple`: trace triples lie on the
+  Markoff–Hurwitz surface of level `tr ⁅A, B⁆ + 2`, and the rotation is the transvection
+  `(A, B) ↦ (A, A B)`.
+* `TauCeti.minimalPeriod_markoffHurwitzRotation_traceTriple`: for `tr ⁅A, B⁆ ≠ 2` and
+  `(tr B, tr (A B)) ≠ (0, 0)`, the trace triple has rotation period `orderOf A`.
 
 ## References
 
 * J. Bourgain, A. Gamburd and P. Sarnak, *Markoff surfaces and strong approximation: 1*,
   arXiv:1607.01530, §2, equations (6)–(15).
 * W. Y. Chen, *Nonabelian level structures, Nielsen equivalence, and Markoff triples*,
-  Ann. of Math. 199 (2024), 301–443, Definition 5.1.4 and Proposition 5.1.5.
+  Ann. of Math. 199 (2024), 301–443, Definition 5.1.4, Proposition 5.1.5 and Lemma 5.3.1.
 -/
 
 public section
@@ -168,6 +196,46 @@ theorem traceOrder_zero (h2 : (2 : R) ≠ 0) : traceOrder (0 : R) = 4 := by
   exact orderOf_eq_prime_pow (p := 2) (n := 1) (by rwa [pow_one, hsq])
     (by rw [show 2 ^ (1 + 1) = 2 * 2 by norm_num, pow_mul, hsq, neg_one_sq])
 
+section NoZeroDivisors
+
+variable [NoZeroDivisors R]
+
+/-- A vector `(b, c)` that is not an eigenvector of the rotation matrix, in the sense that the
+determinant `b (a c - b) - c²` of the matrix with rows `(b, c)` and its image `(c, a c - b)` is
+nonzero, is fixed by a power of the rotation matrix only if that power is the identity. -/
+theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff_of_det_ne_zero {a b c : R}
+    (h : b * (a * c - b) - c * c ≠ 0) {n : ℕ} :
+    markoffHurwitzRotationMatrix a ^ n *ᵥ ![b, c] = ![b, c] ↔
+      markoffHurwitzRotationMatrix a ^ n = 1 := by
+  refine ⟨fun hv ↦ ?_, fun h1 ↦ by rw [h1, one_mulVec]⟩
+  -- The power also fixes the image `(c, a c - b)` of `(b, c)` under the rotation matrix.
+  have hM : markoffHurwitzRotationMatrix a ^ n *ᵥ ![c, a * c - b] = ![c, a * c - b] := by
+    rw [← markoffHurwitzRotationMatrix_mulVec_vecCons, mulVec_mulVec, ← pow_succ, pow_succ',
+      ← mulVec_mulVec, hv]
+  exact eq_one_of_mulVec_eq_self_fin_two hv hM h
+
+/-- On the Markoff–Hurwitz surface of coefficient `c` and level `k`, a triple with `x i ^ 2 ≠ k`
+has period exactly `traceOrder (c * x i)` under the rotation about `i`. The quantity `x i ^ 2 - k`
+is the determinant of the two other coordinates and their image under the rotation matrix, so its
+nonvanishing says that they are not an eigenvector. No condition on the trace `c * x i` is needed;
+in particular this covers the repeated-root traces `c * x i = ±2`, where the rotation matrix is a
+nontrivial Jordan block. -/
+theorem minimalPeriod_markoffHurwitzRotation_of_sq_ne {c k : R} {i : Fin 3} {x : Fin 3 → R}
+    (hx : x ∈ markoffHurwitzSet 3 c k) (hk : x i ^ 2 ≠ k) :
+    minimalPeriod (markoffHurwitzRotation c i) x = traceOrder (c * x i) := by
+  have hX : x i ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 = c * x i * x (i + 1) * x (i + 2) + k := by
+    rw [mem_markoffHurwitzSet, ← Equiv.sum_comp (Equiv.addLeft i),
+      ← Equiv.prod_comp (Equiv.addLeft i)] at hx
+    simpa [Fin.sum_univ_three, Fin.prod_univ_three, mul_assoc] using hx
+  have hdet : x (i + 1) * (c * x i * x (i + 2) - x (i + 1)) - x (i + 2) * x (i + 2) ≠ 0 :=
+    fun h ↦ hk (by linear_combination hX + h)
+  refine eq_of_forall_dvd fun n ↦ ?_
+  rw [← isPeriodicPt_iff_minimalPeriod_dvd, isPeriodicPt_markoffHurwitzRotation_iff,
+    markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff_of_det_ne_zero hdet,
+    traceOrder_dvd_iff_pow_eq_one]
+
+end NoZeroDivisors
+
 section IsDomain
 
 variable [IsDomain R]
@@ -261,10 +329,6 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff {a : K} (ha : a ^ 2 
     markoffHurwitzRotationMatrix a ^ n *ᵥ v = v ↔ markoffHurwitzRotationMatrix a ^ n = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, one_mulVec]⟩
   obtain ⟨b, c, rfl⟩ : ∃ b c, v = ![b, c] := ⟨v 0, v 1, (FinVec.etaExpand_eq v).symm⟩
-  -- The power also fixes the image of `v` under the rotation matrix.
-  have hM : markoffHurwitzRotationMatrix a ^ n *ᵥ ![c, a * c - b] = ![c, a * c - b] := by
-    rw [← markoffHurwitzRotationMatrix_mulVec_vecCons, mulVec_mulVec, ← pow_succ, pow_succ',
-      ← mulVec_mulVec, h]
   by_cases hdet : b * (a * c - b) - c * c = 0
   · -- Otherwise `v` is an eigenvector `b • (1, μ)` for a root `μ = c / b` in `K`.
     have hb : b ≠ 0 := by
@@ -279,7 +343,7 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff {a : K} (ha : a ^ 2 
       fin_cases j <;> simp [mul_div_cancel₀ _ hb]
     rw [hvμ, mulVec_smul, markoffHurwitzRotationMatrix_pow_mulVec_eigenvector hμ, smul_smul] at h
     simpa [hb] using congrFun h 0
-  · exact eq_one_of_mulVec_eq_self_fin_two h hM hdet
+  · exact (markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff_of_det_ne_zero hdet).1 h
 
 /-- A triple with `(c x i)² ≠ 4`, whose two other coordinates are not both zero, has period
 exactly `traceOrder (c * x i)` under the rotation about `i`. -/
@@ -307,6 +371,122 @@ theorem minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic {c : K} 
     simpa [Fin.sum_univ_three, h₁, h₂] using hX
   exact hx0 (funext_fin_three i hi h₁ h₂)
 
+/-- **The exact rotation order at every level.** On the Markoff–Hurwitz surface of coefficient
+`c` and level `k` with `c ^ 2 * k ≠ 4`, a triple whose two coordinates other than the `i`-th are not
+both zero has period exactly `traceOrder (c * x i)` under the rotation about `i`. For `c = 1` and
+`k = t + 2` this is the trace-coordinate surface of commutator trace `t`, and the hypothesis is
+`t ≠ 2`; the trace `x i` may be `±2`. -/
+theorem minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzSet {c k : K} {i : Fin 3}
+    {x : Fin 3 → K} (hx : x ∈ markoffHurwitzSet 3 c k) (hk : c ^ 2 * k ≠ 4)
+    (hyz : x (i + 1) ≠ 0 ∨ x (i + 2) ≠ 0) :
+    minimalPeriod (markoffHurwitzRotation c i) x = traceOrder (c * x i) := by
+  by_cases h : x i ^ 2 = k
+  · -- Then `(c * x i) ^ 2 = c ^ 2 * k ≠ 4`, the case of distinct eigenvalues.
+    exact minimalPeriod_markoffHurwitzRotation (by rwa [mul_pow, h]) hyz
+  · exact minimalPeriod_markoffHurwitzRotation_of_sq_ne hx h
+
+/-! ### Orders of elements of `SL(2, K)` -/
+
+/-- **The trace order is the order of every non-scalar matrix of determinant one.** Over a field,
+a non-scalar `2 × 2` matrix `M` of determinant one is similar to the companion matrix
+`!![0, -1; 1, trace M]` of `X² - (trace M) X + 1`, the transpose of the rotation matrix of
+`trace M`, so its order is `traceOrder (trace M)`. -/
+theorem orderOf_eq_traceOrder_trace {M : Matrix (Fin 2) (Fin 2) K} (hdet : M.det = 1)
+    (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) : orderOf M = traceOrder M.trace := by
+  obtain ⟨P, hP, hMP⟩ := exists_det_ne_zero_mul_eq_mul_companionFinTwo hM
+  have hPu : IsUnit P := (isUnit_iff_isUnit_det P).2 hP.isUnit
+  have hC : companionFinTwo M.trace M.det = (markoffHurwitzRotationMatrix M.trace)ᵀ := by
+    rw [hdet, companionFinTwo_def, markoffHurwitzRotationMatrix_def]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [hC] at hMP
+  rw [traceOrder_def, orderOf_eq_orderOf_iff]
+  intro n
+  -- `P` intertwines the powers: `P * (L ^ n)ᵀ = M ^ n * P`.
+  have hn : P * (markoffHurwitzRotationMatrix M.trace ^ n)ᵀ = M ^ n * P := by
+    rw [transpose_pow]
+    exact SemiconjBy.pow_right hMP.symm n
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact transpose_eq_one.1 (hPu.mul_left_cancel (by rw [hn, h, one_mul, mul_one]))
+  · exact hPu.mul_right_cancel (by rw [← hn, h, transpose_one, mul_one, one_mul])
+
+open scoped MatrixGroups in
+/-- **The trace order is the order of every noncentral element of `SL(2, K)`** over a field: such
+an element is not a scalar matrix, so `TauCeti.orderOf_eq_traceOrder_trace` applies. -/
+theorem orderOf_eq_traceOrder_trace_of_notMem_center {A : SL(2, K)}
+    (hA : A ∉ Subgroup.center SL(2, K)) :
+    orderOf A = traceOrder (A : Matrix (Fin 2) (Fin 2) K).trace := by
+  have hM : (A : Matrix (Fin 2) (Fin 2) K) ∉ Set.range (Matrix.scalar (Fin 2)) := by
+    rintro ⟨r, hr⟩
+    refine hA (Matrix.SpecialLinearGroup.mem_center_iff.2 ⟨r, ?_, hr⟩)
+    simpa [← hr] using A.det_coe
+  rw [← orderOf_eq_traceOrder_trace A.det_coe hM, ← Matrix.SpecialLinearGroup.coeMonoidHom_apply,
+    orderOf_injective _ Matrix.SpecialLinearGroup.coeMonoidHom_injective]
+
 end Field
+
+end TauCeti
+
+/-! ### Trace triples of pairs in `SL(2, R)` -/
+
+namespace Matrix.SpecialLinearGroup
+
+open TauCeti
+open scoped commutatorElement MatrixGroups
+
+variable {R : Type*} [CommRing R]
+
+/-- **The Fricke identity on the Markoff–Hurwitz surface.** The trace triple
+`(tr A, tr B, tr (A B))` of a pair in `SL(2, R)` lies on the Markoff–Hurwitz surface
+`x² + y² + z² = x y z + k` of coefficient `1` and level `k = tr ⁅A, B⁆ + 2`. -/
+theorem traceTriple_mem_markoffHurwitzSet (A B : SL(2, R)) :
+    ![(A : Matrix (Fin 2) (Fin 2) R).trace, (B : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] ∈
+      markoffHurwitzSet 3 1 (((⁅A, B⁆ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace + 2) := by
+  rw [mem_markoffHurwitzSet, Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two]
+  simp only [Fin.sum_univ_three, Fin.prod_univ_three, cons_val]
+  ring
+
+/-- The rotation `(x, y, z) ↦ (x, z, x z - y)` about the first coordinate sends the trace triple of
+`(A, B)` to the trace triple of `(A, A B)`: it is the trace transformation of the transvection
+`(a, b) ↦ (a, a b)` of the free group on `a, b`. -/
+theorem markoffHurwitzRotation_traceTriple (A B : SL(2, R)) :
+    markoffHurwitzRotation 1 0 ![(A : Matrix (Fin 2) (Fin 2) R).trace,
+        (B : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] =
+      ![(A : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * (A * B) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] := by
+  rw [markoffHurwitzRotation_zero_apply, ← mul_assoc, ← sq,
+    Matrix.SpecialLinearGroup.trace_sq_mul_fin_two]
+  simp
+
+end Matrix.SpecialLinearGroup
+
+namespace TauCeti
+
+open Function
+
+open scoped commutatorElement MatrixGroups in
+/-- **The rotation order of a trace triple is the order of the first matrix.** For `A, B` in
+`SL(2, K)` with `tr ⁅A, B⁆ ≠ 2` and `(tr B, tr (A B)) ≠ (0, 0)`, the trace triple
+`(tr A, tr B, tr (A B))` has period exactly `orderOf A` under the rotation
+`(x, y, z) ↦ (x, z, x z - y)` of `Matrix.SpecialLinearGroup.markoffHurwitzRotation_traceTriple`.
+The condition on the commutator makes `A` noncentral. -/
+theorem minimalPeriod_markoffHurwitzRotation_traceTriple {K : Type*} [Field K] {A B : SL(2, K)}
+    (ht : ((⁅A, B⁆ : SL(2, K)) : Matrix (Fin 2) (Fin 2) K).trace ≠ 2)
+    (hB : (B : Matrix (Fin 2) (Fin 2) K).trace ≠ 0 ∨
+      ((A * B : SL(2, K)) : Matrix (Fin 2) (Fin 2) K).trace ≠ 0) :
+    minimalPeriod (markoffHurwitzRotation 1 0) ![(A : Matrix (Fin 2) (Fin 2) K).trace,
+        (B : Matrix (Fin 2) (Fin 2) K).trace,
+        ((A * B : SL(2, K)) : Matrix (Fin 2) (Fin 2) K).trace] = orderOf A := by
+  -- A central `A` commutes with `B`, so its commutator with `B` would have trace `2`.
+  have hA : A ∉ Subgroup.center SL(2, K) := fun hA ↦ ht <| by
+    rw [commutatorElement_eq_one_iff_commute.2 (Subgroup.mem_center_iff.1 hA B).symm]
+    simp [Matrix.trace_one]
+  rw [minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzSet
+      (A.traceTriple_mem_markoffHurwitzSet B) (fun h ↦ ht (by linear_combination h))
+      (by simpa using hB), one_mul, orderOf_eq_traceOrder_trace_of_notMem_center hA]
+  simp
 
 end TauCeti
