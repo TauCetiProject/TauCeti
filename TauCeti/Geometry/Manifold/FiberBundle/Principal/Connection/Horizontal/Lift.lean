@@ -443,7 +443,8 @@ private theorem horizontalLift_spec :
 theorem horizontalLift_self : horizontalLift A γ s p₀ s = p₀ :=
   (horizontalLift_spec A γ s p₀).1
 
-private theorem proj_horizontalLift_or_eq_const :
+/-- The chosen lift either projects to the prescribed path or defaults to the constant curve. -/
+theorem proj_horizontalLift_or_eq_const :
     (∀ t, proj G P (horizontalLift A γ s p₀ t) = γ t) ∨ horizontalLift A γ s p₀ = fun _ ↦ p₀ := by
   unfold horizontalLift
   split
@@ -625,19 +626,27 @@ theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm 
   simp only [rightEvolution_self, one_mul] at h
   exact h.symm
 
+omit [CompleteSpace EG] in
+/-- Reparametrizing a lift that projects to the path gives a lift of the reparametrized path
+through its value at any chosen time. -/
+private theorem comp_horizontalLift_eq (hA : IsConnectionForm A)
+    (hproj : ∀ t, proj G P (horizontalLift A γ s p₀ t) = γ t)
+    {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (a : ℝ) :
+    horizontalLift A γ s p₀ ∘ φ =
+      horizontalLift A (γ ∘ φ) a (horizontalLift A γ s p₀ (φ a)) := by
+  have hd := mdifferentiable_horizontalLift A γ s p₀
+  have hφd : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) φ := hφ.mdifferentiable
+  exact hA.eq_horizontalLift (hd.comp hφd)
+    ((isHorizontalMap_horizontalLift A γ s p₀).comp hφd fun t ↦ hd (φ t))
+    (fun t ↦ hproj (φ t)) a
+
 /-- **Reparametrization.** For a differentiable change of time `φ : ℝ → ℝ`, the lift of `γ ∘ φ`
 through `p₀` at time `s` is the horizontal lift of `γ` through `p₀` at time `φ s`, composed with
 `φ`. For `φ t = c - t` this is the horizontal lift of the reversed path. -/
 theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hp₀ : proj G P p₀ = γ (φ s)) :
     horizontalLift A (γ ∘ φ) s p₀ = horizontalLift A γ (φ s) p₀ ∘ φ := by
-  have hd := mdifferentiable_horizontalLift A γ (φ s) p₀
-  have hφd : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) φ := hφ.mdifferentiable
-  have h := hA.eq_horizontalLift (hd.comp hφd)
-    ((isHorizontalMap_horizontalLift A γ (φ s) p₀).comp hφd fun t ↦ hd (φ t))
-    (fun t ↦ hA.proj_horizontalLift hγ hp₀ (φ t)) s
-  rw [Function.comp_apply, horizontalLift_self] at h
-  exact h.symm
+  rw [hA.comp_horizontalLift_eq (hA.proj_horizontalLift hγ hp₀) hφ s, horizontalLift_self]
 
 /-- **Transport between two times is transport from time `0` to time `1` along a
 reparametrization.** For a `C²` path `γ`, times `s` and `t` and a point `p₀` over `γ s`, transport
@@ -651,59 +660,58 @@ theorem horizontalLift_comp_smoothTransition (hA : IsConnectionForm A)
     (by fun_prop) (s := 0) (by simpa using hp₀)]
   simp
 
-omit [CompleteSpace EG] in
+section
+
+omit [CompleteSpace EG]
+
 /-- The horizontal lift of a constant path is constant. -/
 theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} :
     horizontalLift A (fun _ ↦ b) s p₀ = fun _ ↦ p₀ := by
-  by_cases hp₀ : proj G P p₀ = b
-  · exact (hA.eq_horizontalLift (γ := fun _ ↦ b) (p := fun _ ↦ p₀)
+  rcases proj_horizontalLift_or_eq_const A (fun _ ↦ b) s p₀ with h | h
+  · have hp₀ := h s
+    rw [horizontalLift_self] at hp₀
+    exact (hA.eq_horizontalLift (γ := fun _ ↦ b) (p := fun _ ↦ p₀)
       mdifferentiable_const (isHorizontalMap_iff.2 fun t v ↦ by
         rw [mfderiv_const]
         exact Submodule.zero_mem _) (fun _ ↦ hp₀) s).symm
-  · unfold horizontalLift
-    split
-    · rename_i h
-      exact (hp₀ (h.choose_spec.2.2.2 ▸ h.choose_spec.2.2.1 s)).elim
-    · rfl
+  · exact h
 
-/-- If `γ` rests at `b` on the image of a differentiable change of time `φ` with `φ a = a`, then the
-horizontal lift of `γ` from time `a` is constant on that image. -/
+/-- If `γ` rests at `b` on the image of a differentiable change of time `φ`, then its horizontal
+lift is constant on that image. -/
 private theorem horizontalLift_comp_eq_of_comp_eq_const (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {a : ℝ} {b : B} {φ : ℝ → ℝ}
-    (hφ : Differentiable ℝ φ) (hφa : φ a = a) (hγφ : γ ∘ φ = fun _ ↦ b) (t : ℝ) :
-    horizontalLift A γ s p₀ (φ t) = horizontalLift A γ s p₀ a := by
-  have hpa : proj G P (horizontalLift A γ s p₀ a) = γ (φ a) := by
-    rw [hφa, hA.proj_horizontalLift hγ hp₀]
-  have hc := hA.horizontalLift_comp hγ hφ hpa (s := a)
-  rw [hγφ, hφa, hA.horizontalLift_horizontalLift hγ hp₀,
-    hA.horizontalLift_const] at hc
-  exact (congrFun hc t).symm
+    {b : B} {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hγφ : γ ∘ φ = fun _ ↦ b) (t a : ℝ) :
+    horizontalLift A γ s p₀ (φ t) = horizontalLift A γ s p₀ (φ a) := by
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · have hc := hA.comp_horizontalLift_eq h hφ a
+    rw [hγφ, hA.horizontalLift_const] at hc
+    exact congrFun hc t
+  · rw [h]
 
-/-- **Transport along a path at rest.** If a `C²` path rests at a point from time `a` on, its
+/-- **Transport along a path at rest.** If a path rests at a point from time `a` on, its
 horizontal lift is constant from time `a` on. -/
 theorem horizontalLift_eq_of_forall_ge (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {a : ℝ} {b : B}
-    (hb : ∀ t, a ≤ t → γ t = b) {t : ℝ} (ht : a ≤ t) :
+    {a : ℝ} {b : B} (hb : ∀ t, a ≤ t → γ t = b) {t : ℝ} (ht : a ≤ t) :
     horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
-  -- Reparametrize by `u ↦ a + (u - a)²`, which takes `ℝ` onto `[a, ∞)` and fixes `a`.
-  have h := hA.horizontalLift_comp_eq_of_comp_eq_const hγ hp₀ (a := a)
-    (φ := fun u ↦ a + (u - a) ^ 2) (b := b) (by fun_prop) (by norm_num)
-    (funext fun u ↦ hb _ (by nlinarith [sq_nonneg (u - a)]))
-    (a + √(t - a))
-  rwa [add_sub_cancel_left, Real.sq_sqrt (sub_nonneg.2 ht), add_sub_cancel] at h
+  -- Reparametrize by `u ↦ a + u²`, which takes `ℝ` onto `[a, ∞)`.
+  have h := hA.horizontalLift_comp_eq_of_comp_eq_const (s := s) (p₀ := p₀) (γ := γ)
+    (φ := fun u ↦ a + u ^ 2) (b := b) (by fun_prop)
+    (funext fun u ↦ hb _ (le_add_of_nonneg_right (sq_nonneg u)))
+    (√(t - a)) 0
+  simpa [Real.sq_sqrt (sub_nonneg.2 ht)] using h
 
-/-- **Transport along a path at rest.** If a `C²` path rests at a point up to time `a`, its
+/-- **Transport along a path at rest.** If a path rests at a point up to time `a`, its
 horizontal lift is constant up to time `a`. -/
 theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {a : ℝ} {b : B}
-    (hb : ∀ t ≤ a, γ t = b) {t : ℝ} (ht : t ≤ a) :
+    {a : ℝ} {b : B} (hb : ∀ t ≤ a, γ t = b) {t : ℝ} (ht : t ≤ a) :
     horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
-  -- Reparametrize by `u ↦ a - (u - a)²`, which takes `ℝ` onto `(-∞, a]` and fixes `a`.
-  have h := hA.horizontalLift_comp_eq_of_comp_eq_const hγ hp₀ (a := a)
-    (φ := fun u ↦ a - (u - a) ^ 2) (b := b) (by fun_prop) (by norm_num)
-    (funext fun u ↦ hb _ (by nlinarith [sq_nonneg (u - a)]))
-    (a + √(a - t))
-  rwa [add_sub_cancel_left, Real.sq_sqrt (sub_nonneg.2 ht), sub_sub_cancel] at h
+  -- Reparametrize by `u ↦ a - u²`, which takes `ℝ` onto `(-∞, a]`.
+  have h := hA.horizontalLift_comp_eq_of_comp_eq_const (s := s) (p₀ := p₀) (γ := γ)
+    (φ := fun u ↦ a - u ^ 2) (b := b) (by fun_prop)
+    (funext fun u ↦ hb _ (sub_le_self _ (sq_nonneg u)))
+    (√(a - t)) 0
+  simpa [Real.sq_sqrt (sub_nonneg.2 ht)] using h
+
+end
 
 /-- **Locality of parallel transport.** Horizontal lifts of two `C²` paths which agree on an open
 interval `S` (an open preconnected subset of `ℝ`) agree on `S` as soon as they agree at one of its
@@ -750,7 +758,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   set z := horizontalLift A γ₁ 0 p₀ 1
   have hz : horizontalLift A δ 0 p₀ (1 / 2) = z := by
     rw [hL₁ (by norm_num : (1 / 2 : ℝ) ∈ Iio (2 / 3)), hM₁, comp_apply, mul_zero]
-    exact hA.horizontalLift_eq_of_forall_ge hγ₁ hp₀ h₁ (by norm_num)
+    exact hA.horizontalLift_eq_of_forall_ge h₁ (by norm_num)
   -- After time `1/3`, `δ` is `γ₂` at triple speed, shifted, and its lift is the lift of that path
   -- through `z` at time `1/2`.
   have hφ₂ : ContDiff ℝ 2 fun u : ℝ ↦ 3 * u - 2 := by fun_prop
@@ -767,7 +775,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   -- Transport along `γ₂` from time `-1/2` agrees with transport from time `0`, where it rests.
   have hpz' : proj G P z = γ₂ (-1 / 2) := by rw [hpz]; norm_num
   have hz₀ : horizontalLift A γ₂ (-1 / 2) z 0 = z := by
-    rw [← hA.horizontalLift_eq_of_forall_le hγ₂ hpz' h₂ (by norm_num : (-1 / 2 : ℝ) ≤ 0),
+    rw [← hA.horizontalLift_eq_of_forall_le h₂ (by norm_num : (-1 / 2 : ℝ) ≤ 0),
       horizontalLift_self]
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,

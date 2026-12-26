@@ -311,53 +311,37 @@ theorem normal_restrictedHolonomyGroup_subgroupOf (hA : IsConnectionForm A)
 
 /-! ### Change of the point of the fibre -/
 
+section
+
+omit [CompleteSpace EG]
+
 /-- **Change of the point of the fibre**: the holonomy group at `x₀ · g` is the conjugate
 `g⁻¹ Hol(x₀) g` of the holonomy group at `x₀`. -/
 theorem holonomyGroup_op_smul (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) (g : G) :
     holonomyGroup A (op g • x₀) = MulAut.conj g⁻¹ • holonomyGroup A x₀ := by
+  rw [holonomyGroup_def, holonomyGroup_def, Subgroup.smul_closure]
+  apply congrArg Subgroup.closure
   ext h
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
-    MulAut.conj_apply, hA.mem_holonomyGroup, hA.mem_holonomyGroup]
-  have hproj := ManifoldTotalSpace.proj_smul (op g) x₀
-  constructor
-  · intro hh
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-    refine mem_holonomySet.2 ⟨γ, s, t, hγ, hs.trans hproj, hts, ?_⟩
-    rw [hA.holonomy_op_smul]
-    group
-  · intro hh
-    obtain ⟨γ, s, t, hγ, hs, hts, hk⟩ := mem_holonomySet.1 hh
-    refine mem_holonomySet.2 ⟨γ, s, t, hγ, hs.trans hproj.symm, hts, ?_⟩
-    rw [hA.holonomy_op_smul, hk]
-    group
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, mem_holonomySet,
+    ManifoldTotalSpace.proj_smul, hA.holonomy_op_smul, eq_inv_smul_iff]
+  simp only [MulAut.smul_def, MulAut.conj_apply, inv_inv]
 
 /-- **Change of the point of the fibre**: the restricted holonomy group at `x₀ · g` is the
 conjugate `g⁻¹ Hol⁰(x₀) g` of the restricted holonomy group at `x₀`. -/
 theorem restrictedHolonomyGroup_op_smul (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P)
     (g : G) :
     restrictedHolonomyGroup A (op g • x₀) = MulAut.conj g⁻¹ • restrictedHolonomyGroup A x₀ := by
+  rw [restrictedHolonomyGroup_def, restrictedHolonomyGroup_def, Subgroup.smul_closure]
+  apply congrArg Subgroup.closure
+  -- Rewrite the base point before introducing the dependent loop class.
+  unfold restrictedHolonomySet
+  rw [ManifoldTotalSpace.proj_smul]
   ext h
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
-    MulAut.conj_apply, hA.mem_restrictedHolonomyGroup, hA.mem_restrictedHolonomyGroup]
-  have hproj := ManifoldTotalSpace.proj_smul (op g) x₀
-  -- Loop classes at equal base points are trivial together.
-  have hcl {γ : ℝ → B} (hγ : Continuous γ) {s t : ℝ} {b b' : B} (hb : b = b') (hs : γ s = b)
-      (ht : γ t = b) :
-      FundamentalGroup.ofCurve hγ hs ht = 1 ↔
-        FundamentalGroup.ofCurve hγ (hs.trans hb) (ht.trans hb) = 1 := by
-    subst hb
-    rfl
-  constructor
-  · rintro ⟨γ, s, t, hγ, hs, ht, hγcl, rfl⟩
-    refine ⟨γ, s, t, hγ, hs.trans hproj, ht.trans hproj,
-      (hcl hγ.continuous hproj hs ht).1 hγcl, ?_⟩
-    rw [hA.holonomy_op_smul]
-    group
-  · rintro ⟨γ, s, t, hγ, hs, ht, hγcl, hk⟩
-    refine ⟨γ, s, t, hγ, hs.trans hproj.symm, ht.trans hproj.symm,
-      (hcl hγ.continuous hproj.symm hs ht).1 hγcl, ?_⟩
-    rw [hA.holonomy_op_smul, hk]
-    group
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, Set.mem_ofPred_eq, hA.holonomy_op_smul,
+    eq_inv_smul_iff]
+  simp only [MulAut.smul_def, MulAut.conj_apply, inv_inv]
+
+end
 
 /-! ### Invariance along horizontal lifts -/
 
