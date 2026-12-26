@@ -132,8 +132,7 @@ def baseChangeIso :
     (groupSpace ((X.toSchPseudofunctor.map q.op.toLoc).toFunctor.obj x) h).toGrp ≅
       ((groupSpace x h).baseChange q).toGrp :=
   (Over.sigmaGrp T').mapIso (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).symm ≪≫
-    GroupSpace.ofPresheafBaseChangeIso _ _ q (GroupSpace.isAlgebraicSpaceOver_restrict _
-      (isAlgebraicSpaceOver_automorphismPresheafOfSets x h) q)
+    GroupSpace.ofPresheafBaseChangeIso _ (isAlgebraicSpaceOver_automorphismPresheafOfSets x h) q
 
 /-- The projection of the base change of `G_x` to `G_x`, read through `baseChangeIso x h q`, is the
 morphism `automorphismGroupSpace.baseChange x q`. So `baseChangeIso x h q` is the comparison with

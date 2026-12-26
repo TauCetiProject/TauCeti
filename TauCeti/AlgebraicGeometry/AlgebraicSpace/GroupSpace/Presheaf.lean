@@ -78,18 +78,9 @@ variable (q : S' ⟶ S)
 /-- **Base change of the group algebraic space of a presheaf of groups.** The base change of
 `ofPresheaf P h` along `q : S' ⟶ S` is isomorphic, as a group object over `h_{S'}`, to the group
 algebraic space of the restriction of `P` to schemes over `S'`. -/
-noncomputable abbrev ofPresheafBaseChangeIso
-    (h' : IsAlgebraicSpaceOver S' (((Over.map q).op ⋙ P) ⋙ forget GrpCat)) :
-    (ofPresheaf ((Over.map q).op ⋙ P) h').toGrp ≅ ((ofPresheaf P h).baseChange q).toGrp :=
+noncomputable abbrev ofPresheafBaseChangeIso :
+    (ofPresheaf ((Over.map q).op ⋙ P) (h.restrict q)).toGrp ≅
+      ((ofPresheaf P h).baseChange q).toGrp :=
   Over.sigmaGrpRestrictIso P q
-
-include h in
-/-- The restriction to schemes over `S'` of a presheaf of groups which is an algebraic space over
-`S` is an algebraic space over `S'`. -/
-theorem isAlgebraicSpaceOver_restrict :
-    IsAlgebraicSpaceOver S' (((Over.map q).op ⋙ P) ⋙ forget GrpCat) :=
-  (isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).2
-    (((ofPresheaf P h).baseChange q).isSpace.of_iso
-      ((Over.forget _).mapIso (Over.sigmaGrpRestrictIsoX P q)).symm)
 
 end TauCeti.AlgebraicGeometry.Groups.GroupSpace
