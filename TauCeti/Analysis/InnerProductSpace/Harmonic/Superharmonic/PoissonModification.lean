@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.SmallBalls
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 
 /-!
@@ -48,6 +49,8 @@ ball.
 * `TauCeti.IsSuperharmonicOn.poissonModification_le`: it lies below `s`.
 * `TauCeti.IsSuperharmonicOn.poissonModification`: it is superharmonic on `Ω`.
 * `TauCeti.IsSuperharmonicOn.poissonModification_mono`: it is monotone in `s`.
+* `TauCeti.poissonModification_neg`: it commutes with negation. Hence the subharmonic versions
+  `TauCeti.ESubharmonicOn.le_poissonModification` and `TauCeti.ESubharmonicOn.poissonModification`.
 
 ## References
 
@@ -63,7 +66,7 @@ namespace TauCeti
 
 open InnerProductSpace MeasureTheory Metric Set Filter Topology
 
-variable {n : ℕ} {s t : EuclideanSpace ℝ (Fin n) → EReal} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+variable {n : ℕ} {s t u : EuclideanSpace ℝ (Fin n) → EReal} {Ω : Set (EuclideanSpace ℝ (Fin n))}
   {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
 
 open scoped Classical in
@@ -86,6 +89,21 @@ theorem poissonModification_of_mem (hx : x ∈ ball c R) :
 @[simp]
 theorem poissonModification_of_notMem (hx : x ∉ ball c R) : poissonModification s c R x = s x := by
   simp [poissonModification, hx]
+
+/-- Poisson modification commutes with negation. This carries statements about superharmonic
+functions over to subharmonic ones. -/
+@[simp]
+theorem poissonModification_neg (s : EuclideanSpace ℝ (Fin n) → EReal)
+    (c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
+    poissonModification (-s) c R = -poissonModification s c R := by
+  ext1 x
+  by_cases hx : x ∈ ball c R
+  · have h := rescaledBallPoissonIntegral_smul c R (-1) (fun y ↦ (s y).toReal) x
+    rw [neg_one_smul, neg_one_smul] at h
+    rw [Pi.neg_apply, poissonModification_of_mem hx, poissonModification_of_mem hx,
+      ← EReal.coe_neg, ← h]
+    simp only [Pi.neg_def, EReal.toReal_neg_eq]
+  · simp [hx]
 
 /-- **The Poisson modification is harmonic in the ball.** It is real-valued there, and its real
 part is harmonic on `ball c R`. -/
@@ -251,5 +269,34 @@ theorem IsSuperharmonicOn.poissonModification_mono (hs : IsSuperharmonicOn s Ω)
     exact EReal.toReal_le_toReal (hst _ hθΩ) (hs.ne_bot _ hθΩ) hθ
   · rw [poissonModification_of_notMem hxB, poissonModification_of_notMem hxB]
     exact hst x hx
+
+/-- **The Poisson modification of a subharmonic function lies above it.** If `u` is subharmonic
+on a set containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, then `u` is at most its Poisson
+modification on `ball c R` everywhere. -/
+theorem ESubharmonicOn.le_poissonModification (hn : n ≠ 0) (hu : ESubharmonicOn u Ω)
+    (hsub : closedBall c R ⊆ Ω) : u ≤ poissonModification u c R := by
+  by_cases hbot : ∃ y ∈ closedBall c R, u y ≠ ⊥
+  · have hneg : IsSuperharmonicOn (-u) (closedBall c R) := by
+      refine (hu.mono hsub).isSuperharmonicOn_neg fun x hx ↦ ?_
+      rwa [(convex_closedBall c R).isPreconnected.connectedComponentIn hx]
+    intro x
+    simpa [EReal.neg_le_neg_iff] using hneg.poissonModification_le hn subset_rfl x
+  · push Not at hbot
+    intro x
+    by_cases hx : x ∈ ball c R
+    · simp [hbot x (ball_subset_closedBall hx)]
+    · exact (poissonModification_of_notMem hx).ge
+
+/-- **Poisson modification preserves subharmonicity.** If `u` is subharmonic on an open set `Ω`
+of `ℝⁿ`, `n ≠ 0`, containing `closedBall c R`, and finite somewhere on each connected component
+of `Ω`, then its Poisson modification on `ball c R` is subharmonic on `Ω`. The finiteness
+hypothesis excludes `u = ⊥` near the ball, whose modification is `0` in the ball and `⊥` on the
+sphere, hence not upper semicontinuous. -/
+theorem ESubharmonicOn.poissonModification (hn : n ≠ 0) (hu : ESubharmonicOn u Ω)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥) (hΩ : IsOpen Ω)
+    (hsub : closedBall c R ⊆ Ω) : ESubharmonicOn (TauCeti.poissonModification u c R) Ω := by
+  have h := (hu.isSuperharmonicOn_neg hfin).poissonModification hn hΩ hsub
+  rw [poissonModification_neg] at h
+  exact (isSuperharmonicOn_neg_iff.1 h).1
 
 end TauCeti
