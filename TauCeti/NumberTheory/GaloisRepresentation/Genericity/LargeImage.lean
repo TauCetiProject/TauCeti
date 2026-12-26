@@ -232,15 +232,11 @@ theorem infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_
     {p | r.IsDecomposedGenericPrime p ∧
       ((span {(p : ℤ)}).primesOver (𝓞 F)).ncard = finrank ℚ F}.Infinite := by
   -- `r` factors through `Gal(M/K)` for a finite Galois subextension `M / K` of `L / K`.
-  obtain ⟨M, hM⟩ := TauCeti.exists_ker_restrictNormalHom_subset (ho.mem_nhds r.ker.one_mem)
-  have hsurj : Function.Surjective (AlgEquiv.restrictNormalHom M : Gal(L/K) →* Gal(M/K)) :=
-    AlgEquiv.restrictNormalHom_surjective L
-  obtain ⟨r, rfl⟩ : ∃ r₀ : Gal(M/K) →* GL (Fin 2) k, r₀.comp (AlgEquiv.restrictNormalHom M) = r :=
-    ⟨liftOfSurjective _ hsurj ⟨r, hM⟩, liftOfRightInverse_comp _ _ _ _⟩
+  obtain ⟨M, _, _, r, rfl⟩ := TauCeti.exists_isGalois_comp_restrictNormalHom_eq r ho
   have : NumberField M := NumberField.of_module_finite K M
   simpa only [isDecomposedGenericPrime_comp_restrictNormalHom_iff] using
     infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_of_finite F
-      (range_comp_of_surjective r _ hsurj ▸ hr) hk4 hk
+      (range_comp_of_surjective r _ (AlgEquiv.restrictNormalHom_surjective L) ▸ hr) hk4 hk
 
 /-- **Two-dimensional representations with large image are decomposed generic.** Let `K` be a
 number field Galois over `ℚ`, and let `r : Gal(L/K) →* GL₂(k)`, with `L / K` Galois, possibly

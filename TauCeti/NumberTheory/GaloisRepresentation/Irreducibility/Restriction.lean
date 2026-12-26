@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Restriction
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.GroupTheory.IsPerfect
 
 /-!
 # Absolute irreducibility on subgroups of a Galois group

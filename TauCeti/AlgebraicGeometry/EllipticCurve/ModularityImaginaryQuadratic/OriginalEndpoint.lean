@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.NumberTheory.Cyclotomic.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.LargeImage
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedPoint
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
