@@ -316,8 +316,10 @@ theorem isIso_polynomialSchubertClosureToSpec {c : ι → ℤ} (hc : ∀ i j, ν
   let D : R[X] := ∏ i, (X - C (a i)) ^ (N + c i).toNat
   have hD (j) : splitDivisor a N ν j = D := Finset.prod_congr rfl fun i _ ↦ by rw [hc]
   let := GeneralLinear.standardComodule (SplitWindowRing a N) n
-  refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_mem_iff _ _
-    (AdjoinRoot.mk _ D) fun m ↦ ⟨fun hm ↦ ?_, ?_⟩
+  refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range _ _
+    (AdjoinRoot.mk _ D) (Submodule.ext fun m ↦ ?_)
+  simp only [LinearMap.mem_range, Algebra.lsmul_coe]
+  refine ⟨fun hm ↦ ?_, ?_⟩
   · obtain ⟨x, rfl⟩ := exists_mk_eq a m
     choose y hy using fun j ↦ hD j ▸ (mk_mem_splitWindowPoint_iff a hν x).1 hm j
     exact ⟨fun j ↦ AdjoinRoot.mk _ (y j), (mk_smul_mk a N D y).trans (by simp only [← hy])⟩

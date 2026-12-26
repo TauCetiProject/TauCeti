@@ -48,7 +48,8 @@ of `G`.
   is cartesian for `R'` flat over `R`, and schematically dominant for `R → R'` injective and `H`
   flat over `R`.
 * `TauCeti.Comodule.isIso_grassmannianOrbitClosureToSpec`: the orbit closure of a fixed point is the
-  base.
+  base. In particular this holds for the image of a morphism of representations
+  (`TauCeti.Comodule.isIso_grassmannianOrbitClosureToSpec_of_eq_range`).
 * `TauCeti.Comodule.schemeStableLocus_le_ker_grassmannianOrbitMap`: if `W` is stable under an
   endomorphism of the representation, then the orbit morphism factors through the locus of stable
   submodules.
@@ -225,6 +226,20 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
   -- So the orbit closure is cut out by the ideal sheaf of the section `σ`.
   exact (Scheme.IdealSheafData.isIso_subschemeι_comp_iff _).2
     ⟨σ, hσ, by rw [← hj, j.ker_comp_of_isSchemeTheoreticallyDominant]⟩
+
+/-- If `W` is the image of a morphism `t : N → M` of representations, then the orbit closure of `W`
+is the base `Spec R`. -/
+theorem isIso_grassmannianOrbitClosureToSpec_of_eq_range (W : G(k, M; R)) {N : Type*}
+    [AddCommMonoid N] [Module R N] [Comodule R H N] (t : Hom R H N M)
+    (hW : W.toSubmodule = t.toLinearMap.range) :
+    IsIso (grassmannianOrbitClosureToSpec H W) := by
+  refine isIso_grassmannianOrbitClosureToSpec W fun m hm ↦ ?_
+  rw [hW] at hm ⊢
+  obtain ⟨n, rfl⟩ := hm
+  have h := LinearMap.congr_fun (baseChange_comp_endOfPoint t (AlgHom.id R H)) (1 ⊗ₜ n)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul] at h
+  rw [← h, ← LinearMap.range_baseChange]
+  exact LinearMap.mem_range_self _ _
 
 /-- If `W` is stable under an endomorphism `t` of the representation `M`, then the orbit morphism of
 `W` factors through the closed subscheme of `t`-stable submodules: the ideal sheaf of that

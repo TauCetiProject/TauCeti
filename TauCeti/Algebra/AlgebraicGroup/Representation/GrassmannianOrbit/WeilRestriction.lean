@@ -22,8 +22,8 @@ consequences for the orbit closures of `Res_{B/R} G` in the Grassmannians of quo
 
 * `TauCeti.Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι`: the
   orbit closure of a submodule stable under `b : B` consists of submodules stable under `b`.
-* `TauCeti.Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_mem_iff`: the orbit
-  closure of `c M`, for `c : B`, is the base.
+* `TauCeti.Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range`: the
+  orbit closure of `c M`, for `c : B`, is the base.
 
 ## References
 
@@ -35,7 +35,6 @@ public section
 universe u
 
 open CategoryTheory AlgebraicGeometry Module.Grassmannian
-open TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
@@ -60,19 +59,12 @@ theorem schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι (W : G(k, M; R
 /-- The orbit closure of a submodule of the form `c M` with `c : B` under the Weil restriction of a
 group acting on the `B`-module `M` is the base `Spec R`, since the points of the Weil restriction
 act `B`-linearly. -/
-theorem isIso_grassmannianOrbitClosureToSpec_of_mem_iff (W : G(k, M; R)) (c : B)
-    (hW : ∀ m, m ∈ W.toSubmodule ↔ ∃ m', c • m' = m) :
+theorem isIso_grassmannianOrbitClosureToSpec_of_eq_range (W : G(k, M; R)) (c : B)
+    (hW : W.toSubmodule = (Algebra.lsmul R R M c).range) :
     letI := comodule R B H M
     IsIso (Comodule.grassmannianOrbitClosureToSpec (WeilRestriction R B H) W) := by
   let := comodule R B H M
-  refine Comodule.isIso_grassmannianOrbitClosureToSpec W fun m hm ↦ ?_
-  obtain ⟨m, rfl⟩ := (hW m).1 hm
-  have h := LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint (lsmulHom R H M c)
-    (AlgHom.id R (WeilRestriction R B H))) (1 ⊗ₜ m)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    lsmulHom_toLinearMap, Algebra.lsmul_coe] at h
-  have hr : W.toSubmodule = (Algebra.lsmul R R M c).range := Submodule.ext hW
-  rw [← h, hr, ← LinearMap.range_baseChange]
-  exact LinearMap.mem_range_self _ _
+  exact Comodule.isIso_grassmannianOrbitClosureToSpec_of_eq_range W (lsmulHom R H M c)
+    (by rw [hW, lsmulHom_toLinearMap])
 
 end TauCeti.Algebra.WeilRestriction
