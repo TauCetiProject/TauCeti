@@ -39,6 +39,8 @@ finitely generated over `R`.
 
 * `TauCeti.Algebra.mem_span_range_iff_exists_aeval`: `x` lies in the `R[F]`-span of a finite
   family `v` if and only if `x = ∑ i, u i (F) • v i` for some polynomials `u i`.
+* `TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert`: if `x ^ p ∈ K`, every element
+  of `K[S, x]` is a `K[S]`-linear combination of `1, x, …, x ^ (p - 1)`.
 * `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
   polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
@@ -208,5 +210,38 @@ theorem fg_restrictScalars_of_forall_pow_smul_eq_zero (hc : Algebra.adjoin R {c}
   exact heq ▸ Submodule.fg_span (hfin.image _)
 
 end Torsion
+
+
+/-- If `x ^ p` lies in `Algebra.adjoin K S` with `p ≠ 0`, every element of `K[S, x]` is a
+polynomial in `x` of degree less than `p` with coefficients in `K[S]`. -/
+theorem exists_sum_pow_mul_of_mem_adjoin_insert {K A : Type*} [CommRing K] [CommRing A]
+    [Algebra K A] {x : A} {p : ℕ} (hp : p ≠ 0) {S : Set A} (hx : x ^ p ∈ Algebra.adjoin K S)
+    {a : A} (ha : a ∈ Algebra.adjoin K (insert x S)) :
+    ∃ u : ℕ → A, (∀ k, u k ∈ Algebra.adjoin K S) ∧ a = ∑ k ∈ Finset.range p, x ^ k * u k := by
+  nontriviality A
+  have : Nontrivial (Algebra.adjoin K S) := inferInstance
+  let f : Polynomial (Algebra.adjoin K S) := .X ^ p - .C ⟨x ^ p, hx⟩
+  have hf : f.Monic := Polynomial.monic_X_pow_sub_C _ hp
+  have hfx : Polynomial.aeval x f = 0 := by simp [f]
+  rw [← Set.union_singleton, Algebra.adjoin_union_eq_adjoin_adjoin,
+    Subalgebra.mem_restrictScalars, ← Subalgebra.mem_toSubmodule,
+    ← Submodule.span_range_natDegree_eq_adjoin hf hfx, Polynomial.natDegree_X_pow_sub_C] at ha
+  induction ha using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨k, hk, rfl⟩ := by simpa using hy
+    refine ⟨fun j ↦ if j = k then 1 else 0, fun j ↦ ?_, by simp [hk]⟩
+    dsimp only
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  | zero => exact ⟨0, fun _ ↦ zero_mem _, by simp⟩
+  | add y z _ _ hy hz =>
+    obtain ⟨u, hu, rfl⟩ := hy
+    obtain ⟨v, hv, rfl⟩ := hz
+    exact ⟨u + v, fun k ↦ add_mem (hu k) (hv k), by simp [mul_add, Finset.sum_add_distrib]⟩
+  | smul r y _ hy =>
+    obtain ⟨u, hu, rfl⟩ := hy
+    refine ⟨fun k ↦ r * u k, fun k ↦ mul_mem r.property (hu k), ?_⟩
+    rw [Algebra.smul_def, Subalgebra.algebraMap_def, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ mul_left_comm ..
 
 end TauCeti.Algebra
