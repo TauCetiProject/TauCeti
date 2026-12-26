@@ -32,17 +32,6 @@ variable (A B C : Type*) [CommRing A] [CommRing B] [CommRing C] [Algebra A B] [A
 theorem isBaseChange_pullbackTowerLinear [Algebra.FormallyEtale B C] (n : ℕ) :
     IsBaseChange C (pullbackTowerLinear A B C n) := by
   convert (KaehlerDifferential.isBaseChange_of_formallyEtale A B C).exteriorPower n using 1
-  have hmap : ∀ ω : Ω[B⁄A], mapSemilinear (IsScalarTower.toAlgHom A B C) ω =
-      KaehlerDifferential.map A A B C ω := fun ω ↦
-    Submodule.span_induction (R := B) (s := Set.range (KaehlerDifferential.D A B))
-      (p := fun ω _ ↦
-        mapSemilinear (IsScalarTower.toAlgHom A B C) ω = KaehlerDifferential.map A A B C ω)
-      (mem := by rintro _ ⟨b, rfl⟩; rw [mapSemilinear_D, KaehlerDifferential.map_D]; rfl)
-      (zero := by rw [map_zero, map_zero])
-      (add := fun _ _ _ _ hx hy ↦ by rw [map_add, map_add, hx, hy])
-      (smul := fun b _ _ hx ↦ by
-        rw [mapSemilinear_smul, map_smul, hx, IsScalarTower.coe_toAlgHom', algebraMap_smul])
-      (hx := by rw [KaehlerDifferential.span_range_derivation]; trivial)
   refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
   simp only [LinearMap.compAlternatingMap_apply, pullbackTowerLinear_apply, pullback_ιMulti,
     AlgHom.toRingHom_eq_coe, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
@@ -50,7 +39,7 @@ theorem isBaseChange_pullbackTowerLinear [Algebra.FormallyEtale B C] (n : ℕ) :
     IsBaseChange.exteriorPowerEquiv_tmul_ιMulti, one_smul]
   congr 1
   funext i
-  exact hmap (v i)
+  exact KaehlerDifferential.mapSemilinear_toAlgHom_apply (v i)
 
 /-- **Differential forms commute with localization.** -/
 instance isLocalizedModule_pullbackTowerLinear (S : Submonoid B) [IsLocalization S C] (n : ℕ) :
