@@ -27,6 +27,8 @@ factors the difference of two such integrals through `m₁ - m₂`, and bounds t
 the Cauchy–Schwarz inequality. When `ν` has a finite second moment and `s |m|² ≤ Im m` for some
 `s > 0`, it bounds `Im m ∫ |t / (1 + t m)|² dν` by `s⁻¹ ∫ t² dν`.
 
+The integral of the bounded kernel `(1 + t m)⁻¹` is `ν(ℝ) - m ∫ t / (1 + t m) dν`.
+
 Off the real axis, `m ↦ ∫ t / (1 + t m) dν` is complex differentiable with derivative
 `-∫ (t / (1 + t m))² dν`, so it is analytic there.
 
@@ -40,6 +42,8 @@ Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite mea
 
 * `TauCeti.integrable_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.memLp_norm_ofReal_div_one_add_ofReal_mul`: integrability of the kernel.
+* `TauCeti.integral_inv_one_add_ofReal_mul`: the integral of `(1 + t m)⁻¹` in terms of the integral
+  of the kernel.
 * `TauCeti.hasDerivAt_integral_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.analyticOnNhd_integral_ofReal_div_one_add_ofReal_mul`: the derivative of the integral
   in `m`, and its analyticity off the real axis.
@@ -72,6 +76,19 @@ theorem integrable_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im
     (continuous_ofReal.div (by fun_prop)
       fun t ↦ slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hm t)).aestronglyMeasurable
     _ (ae_of_all _ (Complex.norm_ofReal_div_one_add_ofReal_mul_le hm))
+
+/-- For a finite measure `ν` and `m` off the real axis,
+`∫ (1 + t m)⁻¹ dν = ν(ℝ) - m ∫ t / (1 + t m) dν`. -/
+theorem integral_inv_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im ≠ 0) :
+    ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = ν.real Set.univ - m * ∫ t, (t : ℂ) / (1 + t * m) ∂ν := by
+  have h (t : ℝ) : (1 + (t : ℂ) * m)⁻¹ = 1 - m * ((t : ℂ) / (1 + t * m)) := by
+    have := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hm t)
+    field_simp
+    ring
+  simp_rw [h]
+  rw [integral_sub (integrable_const _)
+    ((integrable_ofReal_div_one_add_ofReal_mul hm).const_mul _), integral_const_mul]
+  simp
 
 /-- For a finite measure `ν` and `m` off the real axis, `t ↦ |t / (1 + t m)|` is in `L²(ν)`. -/
 theorem memLp_norm_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im ≠ 0) :
