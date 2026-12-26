@@ -25,7 +25,7 @@ field defined using its inverse. This holds everywhere in finite dimension. At p
 `g` is not differentiable, its differential is zero by convention. The pullback is also
 nondifferentiable throughout the fibre, so the field vanishes there.
 
-For a `C²` function `g` on a finite-dimensional Hausdorff manifold without boundary, the Hamiltonian
+For a `C²` function `g` on a finite-dimensional Hausdorff manifold, the Hamiltonian
 flow of `g ∘ π` translates each fibre by
 
 `φ_t(x, p) = (x, p - t dg_x)`
@@ -143,7 +143,7 @@ theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ}
   isMIntegralCurve_hamiltonianVectorField_comp_proj_of_isInvertible_flat z
     (fun _ ↦ isSymplectic_symplecticForm.isNondegenerate.isInvertible_flat _)
 
-variable [T2Space M] [I.Boundaryless]
+variable [T2Space M]
 
 /-- **The Hamiltonian flow of a function on the base translates the fibres.** For a `C²`
 function `g` on `M`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to
@@ -156,8 +156,9 @@ theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (hg : ContMDiff 
   have hgπ : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) 2 (g ∘ TotalSpace.proj) :=
     hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
-  have h := flowOf_eq_of_isMIntegralCurve
-    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rw [one_add_one_eq_two]; exact hgπ)) hγ t
+  have h := flowOf_eq_of_isMIntegralCurve hγ
+    (fun _ ↦ hσ.contMDiff_hamiltonianVectorField (by simp)
+      (by rw [one_add_one_eq_two]; exact hgπ) _) t
   simpa using h
 
 /-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`

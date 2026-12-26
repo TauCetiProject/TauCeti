@@ -343,7 +343,7 @@ from `s + θ` to `t + θ` is. This holds for any field, even when solutions are 
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
@@ -388,7 +388,7 @@ theorem timeDependentFlowOf_eq_of_hasMFDerivAt {γ : ℝ → M} {a b : ℝ}
   have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hts : t - s ∈ Ioo (a - s) (b - s) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have heq := (isMIntegralCurveOn_lift (s := s) hγ).eqOn_maximalIntegralCurve (x := (s, γ s))
-    (contMDiff_timeDependentSuspensionField hX) h0 (by simp) hts
+    (fun _ _ ↦ contMDiff_timeDependentSuspensionField hX _) h0 (by simp) hts
   rw [timeDependentFlowOf_def, flowOf_apply, heq]
   simp only [add_sub_cancel]
 
@@ -436,7 +436,6 @@ theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDo
   refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
   rw [timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ ht hs, timeDependentFlowOf_self]
 
-omit [BoundarylessManifold I M] in
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
 the flow of `X` from `s + θ` to `t + θ`. Outside the corresponding domains both sides return `x`. -/
 theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
@@ -445,6 +444,8 @@ theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
   have heq := (Diffeomorph.addRightProd I M 1 θ).apply_flowOf one_ne_zero
     (contMDiff_timeDependentSuspensionField hX) (mfderiv_clockShift X θ) (t - s) (s, x)
   simpa only [Diffeomorph.addRightProd_apply] using congrArg Prod.snd heq
+
+variable [BoundarylessManifold I M]
 
 /-- On a complete normed model space, the domain of the time-dependent flow of a `C¹` field
 is open. -/
@@ -521,7 +522,7 @@ flow of `v` is defined for time `t - s` at `x`, the time-dependent flow of the t
 field `v` from time `s` to time `t` is defined at `x` and is the time-`(t - s)` map of the flow of
 `v`. Unlike `TauCeti.timeDependentFlowOf_const_smul`, no completeness of `v` is assumed. -/
 theorem timeDependentFlowOf_const_eq_flowOf_of_mem [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
+    {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (h : (t - s, x) ∈ flowDomain v) :
     ((s, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) ∧
@@ -816,7 +817,7 @@ theorem timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
     timeDependentFlowOf X s t x = x := by
   obtain ⟨γ, l, r, h0, ht, hγ0, hγt, hγ⟩ :=
     exists_isMIntegralCurveOn_eq_clock_const_on_uIcc hX s t hx
-  have heq := hγ.eqOn_maximalIntegralCurve (contMDiff_timeDependentSuspensionField hX)
+  have heq := hγ.eqOn_maximalIntegralCurve (fun _ _ ↦ contMDiff_timeDependentSuspensionField hX _)
     h0 hγ0 ht
   rw [timeDependentFlowOf_def, flowOf_apply, heq, hγt]
 

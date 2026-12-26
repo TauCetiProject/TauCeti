@@ -23,8 +23,8 @@ solution exists at that time. In that case both maps take their initial values. 
 requires `Y` to be `C¹` only at points in the image of `f` on a Hausdorff target, which may have
 boundary (`MDifferentiable.apply_flowOf_of_mem_imp`).
 
-Suppose `f` is **proper**, both fields are `C¹`, both manifolds are Hausdorff and boundaryless,
-and the source model space is complete. Over a compact time interval in the target domain, the
+Suppose `f` is **proper**, both fields are `C¹`, both manifolds are Hausdorff, and the source is
+boundaryless with complete model space. Over a compact time interval in the target domain, the
 source curve stays in the preimage of a compact target arc for as long as it exists. That
 preimage is compact, so by the escape lemma the two maximal intervals
 coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
@@ -122,7 +122,6 @@ theorem apply_flowOf (hf : MDifferentiable I I' f)
     f (flowOf X t x) = flowOf Y t (f x) :=
   hf.apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY (fun _ ↦ ht)
 
-variable [BoundarylessManifold I' M']
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **Related integral curves over a proper map live equally long.** If a proper differentiable
@@ -195,15 +194,15 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
   {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
 
-/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a manifold
-modelled on a complete space, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
+/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a
+boundaryless Banach manifold, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
 `f` is differentiable at every point `φ_τ x` with `τ ∈ [[0, t]]` and relates `X` to `Y` there, then
 `ψₜ (f x)` is defined and `f (φₜ x) = ψₜ (f x)`. -/
 theorem mem_flowDomain_and_apply_flowOf

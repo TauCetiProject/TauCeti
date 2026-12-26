@@ -146,7 +146,7 @@ theorem contMDiff_orderedFlowOf_uncurry [CompleteSpace E] [T2Space M] [Boundaryl
 
 section Inverse
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
+variable [T2Space M] [IsManifold I 1 M] {k : ℕ}
   {v : Fin k → (x : M) → TangentSpace I x}
 
 /-- **The reversed ordered flow undoes the ordered flow.** For complete `C¹` vector fields, running
@@ -190,7 +190,7 @@ theorem orderedFlowOf_eq_self_of_forall_eq_zero
   | succ k ih =>
     rw [orderedFlowOf_succ, Function.comp_apply,
       ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
-    exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
+    exact flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_const (hx 0)) (fun _ ↦ hv 0 _) (s 0)
 
 /-- **Ordered flows preserve common first integrals.** If the derivative of a map `g` vanishes on
 each of the complete `C¹` vector fields, the ordered flow

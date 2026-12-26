@@ -170,6 +170,7 @@ variable [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M]
   (hZ : ContMDiff I I.tangent 1 (T% Z))
 include hZ
 
+omit [BoundarylessManifold I M] in
 /-- **The points of the ideal contact boundary are the trajectories off the skeleton**, for a `C¹`
 field on a Hausdorff manifold without boundary: two points have the same class exactly when the flow
 carries one to the other. -/

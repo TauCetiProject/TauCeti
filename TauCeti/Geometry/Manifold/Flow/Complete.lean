@@ -145,7 +145,7 @@ theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
   exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
     (abs_lt.mp (by rw [abs_zero]; positivity)) hx (abs_lt.mp (lt_add_one _))
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
 exists. -/
@@ -214,7 +214,7 @@ theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
   have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
   rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
-variable [CompleteSpace E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- A `C¹` vector field that vanishes outside a compact set is complete. -/
 theorem isCompleteVectorField_of_isCompact_of_eq_zero_off {v : (x : M) → TangentSpace I x}

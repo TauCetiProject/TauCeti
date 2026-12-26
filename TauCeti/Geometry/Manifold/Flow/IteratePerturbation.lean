@@ -143,7 +143,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [BoundarylessManifold I M] in
 /-- A neighbourhood of a point `p i` of one of finitely many pairwise distinct closed orbits
 contains a neighbourhood avoiding all the other orbits. -/
 private theorem inter_mem_nhds_forall_ne_flowOf [IsManifold I 1 M] {ι : Type*} [Finite ι]

@@ -409,14 +409,13 @@ private theorem contMDiff_two_fundamentalVectorField (ξ : GroupLieAlgebra I G) 
       (fun x ↦ (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) :=
   contMDiff_fundamentalVectorField (m := 2) (n := ∞) (by simp) ξ
 
-omit [FiniteDimensional ℝ E'] in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] [IsManifold I' ∞ M] in
 /-- **Fundamental vector fields are complete**: the integral curve of `ξ_M` through `x` is
 `t ↦ exp(t ξ) • x`, defined for all times. -/
 theorem isCompleteVectorField_fundamentalVectorField (ξ : GroupLieAlgebra I G) :
     IsCompleteVectorField (fundamentalVectorField I' (M := M) ξ) :=
-  (isCompleteVectorField_iff_exists_isMIntegralCurve
-    ((contMDiff_two_fundamentalVectorField ξ).of_le one_le_two)).2 fun x ↦
-      ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x⟩
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x⟩
 
 omit [FiniteDimensional ℝ E'] in
 /-- **The flow of a fundamental vector field** is the action of the one-parameter subgroup

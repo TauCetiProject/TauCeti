@@ -121,6 +121,7 @@ theorem fermiCoordinateForm_self_pos {p : M × ℝ}
 
 variable [J.Boundaryless] [T2Space N]
 
+omit [J.Boundaryless] in
 /-- The metric in Fermi coordinates at `r = 0` is the form induced by `f`: `h_0 = f* g`. -/
 @[simp]
 theorem fermiCoordinateForm_zero (x : M) (u w : TangentSpace I x) :

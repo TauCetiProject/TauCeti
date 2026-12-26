@@ -198,7 +198,7 @@ theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B �
 `x` of the Hamiltonian vector field of a `C²` pulled-back function `g ∘ π`, the projection `π` is
 constant. -/
 theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensional ℝ E]
-    [T2Space M] [BoundarylessManifold I M] [IsManifold J 1 B] {g : B → ℝ}
+    [T2Space M] [IsManifold J 1 B] {g : B → ℝ}
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : M} {t : ℝ}
     (ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x) :
     π (maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t) = π x := by
@@ -246,7 +246,7 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
       (by rw [hπγ]; exact hgg')]
     exact hγ s
   have h0 : γ 0 = x := maximalIntegralCurve_zero
-  have h1 := hγ'.maximalIntegralCurve_eq (h.contMDiff_hamiltonianVectorField_comp hg') t
+  have h1 := hγ'.maximalIntegralCurve_eq (fun _ ↦ h.contMDiff_hamiltonianVectorField_comp hg' _) t
   rw [h0] at h1
   rw [flowOf_apply, flowOf_apply, h1]
 

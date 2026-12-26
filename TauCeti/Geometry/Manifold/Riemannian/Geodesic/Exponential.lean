@@ -208,15 +208,15 @@ theorem mem_expDomain_of_norm_le_dist {p : M} {v : TangentSpace I p}
 
 end Metric
 
-section Boundaryless
-
-variable [I.Boundaryless]
-
 /-- The exponential map sends the zero vector to the base point. -/
 @[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
     riemannianExp I M p 0 = p := by
   rw [riemannianExp_eq_exp_leviCivitaConnection]
   exact (leviCivitaConnection I M).exp_zero p
+
+section Boundaryless
+
+variable [I.Boundaryless]
 
 /-! ### Homogeneity -/
 
@@ -651,6 +651,7 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
   funext fun t ↦ by rw [hF, zero_smul, add_zero]
 
+omit [I.Boundaryless] in
 /-- Every curve of the radial variation starts at `p`. -/
 theorem radialVariation_apply_zero
     (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) : F u 0 = p := by

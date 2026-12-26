@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 /-!
 # Least periods and images of closed orbits of a maximal flow
 
-Let `v` be a `C¹` vector field on a Hausdorff boundaryless manifold, with maximal flow
+Let `v` be a `C¹` vector field on a Hausdorff manifold, with maximal flow
 `flowOf v`. A point `p` returning to itself at a nonzero time has a trajectory defined for all
 time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 `TauCeti.periodic_flowOf_of_flowOf_eq`). This file collects the facts about such closed orbits that
@@ -52,7 +52,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  [BoundarylessManifold I M] [IsManifold I 1 M] {v : (x : M) → TangentSpace I x}
+  [IsManifold I 1 M] {v : (x : M) → TangentSpace I x}
   {T s t : ℝ} {p x z : M}
 
 variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))

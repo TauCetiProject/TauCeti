@@ -130,8 +130,6 @@ theorem normalExp_of_notMem_normalExpDomain
   rw [normalExp_apply]
   exact Manifold.riemannianExp_of_notMem_expDomain (mt (f.mem_normalExpDomain hn p).2 hp)
 
-variable [J.Boundaryless]
-
 /-- The normal exponential sends the zero section to the original embedding. -/
 @[simp]
 theorem normalExp_zeroSection [T2Space N] (x : M) :

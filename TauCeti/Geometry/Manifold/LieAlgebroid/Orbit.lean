@@ -281,7 +281,7 @@ theorem orbit_eq_singleton_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.an
 
 section Flow
 
-variable [T2Space M] [BoundarylessManifold I M]
+variable [T2Space M]
 
 /-- A step of the orbit relation can be undone: running the flow of `ρ(a)` for time `-t` undoes
 running it for a time `t` of the flow domain. -/
@@ -327,6 +327,8 @@ theorem isPreconnected_orbit (x : M) : IsPreconnected (A.orbit x) := by
 /-- **Orbits are connected.** -/
 theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
+
+variable [BoundarylessManifold I M]
 
 /-- **An orbit is a neighbourhood of each point at which the anchors span.** Let the anchors of
 finitely many sections `a i` span the tangent space at `y`, so that the model space is

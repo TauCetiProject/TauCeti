@@ -130,14 +130,14 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- **The zeros of a vector field lie in its skeleton**: the trajectory through a zero of a `C¹`
 field is constant. -/
 theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (hx : Z x = 0) :
     x ∈ liouvilleSkeleton Z :=
   ⟨{x}, isCompact_singleton, fun t _ ↦
-    flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
+    flowOf_eq_of_isMIntegralCurve (isMIntegralCurve_const (I := I) hx) (fun _ ↦ hZ _) t⟩
 
 /-- **The periodic points of a vector field lie in its skeleton**: the trajectory of a point which
 returns to itself at a nonzero time is compact. -/
@@ -158,7 +158,7 @@ theorem mem_liouvilleSkeleton_of_tendsto (hZ : ContMDiff I I.tangent 1 (T% Z))
   rw [cocompact_eq_atTop]
   exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
 
-variable [CompleteSpace E]
+variable [CompleteSpace E] [BoundarylessManifold I M]
 
 /-- **The forward trajectory of a point of the skeleton is defined for all `t ≥ 0`.** A trajectory
 of a `C¹` field that stays in a compact set cannot end at a finite time. No completeness of the

@@ -141,7 +141,7 @@ private theorem flowOf_backwardFlowInterior (x : M) {r T : ℝ} (hr : r < 0) (hr
       𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))).tangent 1 (T% ((𝓡∂ (n + 1)).restrictInterior V)) :=
     ((𝓡∂ (n + 1)).contMDiff_restrictInterior hV.contMDiff).of_le (by simp)
   refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 hT), ?_⟩
-  rw [flowOf_apply, hγ.eqOn_maximalIntegralCurve hW h0 hγ0 hT, comp_apply]
+  rw [flowOf_apply, hγ.eqOn_maximalIntegralCurve (fun _ _ ↦ hW _) h0 hγ0 hT, comp_apply]
   exact congrArg _ (add_comm T r)
 
 /-- **The backward flow is a trajectory of `V` in the interior.** For an outward-pointing field

@@ -116,7 +116,7 @@ theorem liouvilleBoundaryTime_def (x : M) :
 Liouville domain `W` is complete, with flow `ψ`, then the boundary time of the point `ψ_t(y)`
 reached from a boundary point `y` is `t`. The manifold need not be a completion of `W`. -/
 theorem IsLiouvilleDomain.liouvilleBoundaryTime_flowOf_of_mem_frontier [IsManifold I (⊤ : ℕ∞) M]
-    [T2Space M] [BoundarylessManifold I M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+    [T2Space M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
     (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
     (hc : IsCompleteVectorField Z) (hy : y ∈ frontier W) (t : ℝ) :
     liouvilleBoundaryTime Z W (flowOf Z t y) = t := by

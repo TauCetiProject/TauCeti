@@ -204,6 +204,7 @@ theorem flowOf_eq_iff {x : ↥(liouvilleSkeleton Z)ᶜ} {t : ℝ} {s : S} :
     (hσ.injective_flowOf_comp hZ hc).eq_iff (a := (_, _)) (b := (t, s)), Prod.mk.injEq]
 
 include hZ hc in
+omit [BoundarylessManifold I M] in
 /-- Flowing `x` back for its crossing time gives the point of the section on its trajectory. -/
 theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
     flowOf Z (-hσ.crossingTime x) x = ι (hσ.projection x) := by
@@ -211,6 +212,7 @@ theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
   exact flowOf_neg_flowOf hZ (hc.mem_flowDomain _ _)
 
 include hZ hc in
+omit [BoundarylessManifold I M] in
 /-- **The projection to a section is constant along the flow.** -/
 theorem projection_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
     (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
@@ -278,6 +280,7 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
   (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hc : IsCompleteVectorField Z)
 
 include hc in
+omit [BoundarylessManifold I M] in
 /-- **For the boundary of a Liouville domain, the crossing time is the boundary time.** The manifold
 need not be a completion of the domain. -/
 theorem crossingTime_eq_liouvilleBoundaryTime {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}

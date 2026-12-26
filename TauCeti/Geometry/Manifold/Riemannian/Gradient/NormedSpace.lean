@@ -314,7 +314,7 @@ theorem eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt {F : Type*} [Norme
     (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (-gradient f (γ t)) t) :
     EqOn (maximalIntegralCurve (-mgradient 𝓘(ℝ, F) f) (γ 0)) γ (Ioo a b) := by
   refine IsMIntegralCurveOn.eqOn_maximalIntegralCurve
-    (contMDiff_neg_mgradient_one hf.contMDiff) ?_ h0 rfl
+    ?_ (fun _ _ ↦ contMDiff_neg_mgradient_one hf.contMDiff _) h0 rfl
   rw [isMIntegralCurveOn_iff_isIntegralCurveOn]
   intro t ht
   -- The tangent space of `F` at `γ t` is `F` itself, with the same negation.

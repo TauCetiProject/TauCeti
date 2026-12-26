@@ -198,13 +198,13 @@ end
 
 variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [T2Space M] [BoundarylessManifold I M]
+  [T2Space M]
 
 /-- **A lifted trajectory has the length of its projection.** On every time interval within its
 interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
 Riemannian length as the maximal trajectory of `-grad g` through `f z`: their speeds are the
 lengths of the gradients, which agree since `df` is isometric on horizontal vectors. -/
-theorem pathELength_maximalIntegralCurve [BoundarylessManifold J N]
+theorem pathELength_maximalIntegralCurve
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {a b : ℝ}
     (hab : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) a b =
@@ -226,7 +226,7 @@ theorem pathELength_maximalIntegralCurve [BoundarylessManifold J N]
 /-! ### Lifting trajectories -/
 
 /-- **Horizontal lifting of trajectories.** If `-grad (g ∘ f)` is complete, as on a compact
-manifold, its global trajectories correspond to the pairs of a global trajectory `c` of
+boundaryless manifold, its global trajectories correspond to the pairs of a global trajectory `c` of
 `-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
 `(f ∘ γ, γ 0)`, and `(c, z)` to the maximal trajectory through `z`, which lies over `c`. -/
 def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
@@ -246,7 +246,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   left_inv γ := by
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     exact Subtype.ext (funext (γ.property.maximalIntegralCurve_eq
-      (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))))
+      (fun _ ↦ contMDiff_neg_mgradient_one (h.contMDiff_comp hg) _)))
   right_inv p := Sigma.subtype_ext
     (Subtype.ext
       (h.comp_maximalIntegralCurve_of_isMIntegralCurve hg hV p.1.property p.2.property))
@@ -291,6 +291,7 @@ variable [IsManifold I 2 M] [IsManifold J 2 N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
+omit [BoundarylessManifold I M] in
 /-- **The tail length of a lifted trajectory is controlled by the energy on the base.** If the
 maximal trajectory `c` of `-grad g` through `f z` converges to a nondegenerate critical point `x`
 of `g`, and the maximal trajectory `γ` of `-grad (g ∘ f)` through `z` exists for all positive

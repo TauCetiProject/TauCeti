@@ -240,6 +240,7 @@ variable {Φ Ψ : Isom I M} {p : M}
 
 namespace IsSymmetryAt
 
+omit [I.Boundaryless] in
 /-- **A symmetry at `p` is `exp_p v ↦ exp_p (-v)`.** -/
 theorem apply_riemannianExp (hΦ : Φ.IsSymmetryAt p) (v : TangentSpace I p) :
     Φ (riemannianExp I M p v) = riemannianExp I M p (-v) := by
@@ -326,6 +327,7 @@ section GeodesicSymmetry
 
 variable [IsRiemannianSymmetricSpace I M]
 
+omit [I.Boundaryless] in
 /-- The geodesic symmetry at `p` is `exp_p v ↦ exp_p (-v)`. -/
 @[simp]
 theorem geodesicSymmetry_riemannianExp (p : M) (v : TangentSpace I p) :

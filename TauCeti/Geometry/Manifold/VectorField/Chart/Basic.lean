@@ -322,7 +322,7 @@ through `(extChartAt I x).symm c` is the straight line `t ↦ (extChartAt I x).s
 the chart, for every time `t` with `‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn` (so the segment
 from `c` to `c + t • v` stays in the inner ball of `ρ`). -/
 theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
-    [BoundarylessManifold I M] {n : ℕ∞ω} {m : ℕ∞} [IsManifold I n M] (hm : 1 ≤ m)
+    {n : ℕ∞ω} {m : ℕ∞} [IsManifold I n M] (hm : 1 ≤ m)
     (hmn : (m : ℕ∞ω) + 1 ≤ n)
     (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {c : E} {t : ℝ}
     (hct : ‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn) :
@@ -345,13 +345,13 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
   have h0 : (0 : ℝ) ∈ Ioo (-(|t| + δ)) (|t| + δ) :=
     ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
   exact (isMIntegralCurveOn_bumpChartField v hρ hseg).eqOn_maximalIntegralCurve
-    ((contMDiff_bumpChartField v hmn hρ).of_le (by exact_mod_cast hm)) h0 (by simp)
+    (fun _ _ ↦ (contMDiff_bumpChartField v hmn hρ).of_le (by exact_mod_cast hm) _) h0 (by simp)
     (abs_lt.1 (lt_add_of_pos_right _ hδ0))
 
 omit [IsManifold I 1 M] in
 /-- For `z` in the chart at `x` with coordinates in the inner ball of `ρ`, the cut-off field in the
 direction of the coordinate difference of `z` and `x` moves `x` to `z` in time one. -/
-theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M] [BoundarylessManifold I M]
+theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M]
     [IsManifold I 2 M] (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {z : M}
     (hz : z ∈ (extChartAt I x).source)
     (hzρ : extChartAt I x z ∈ ball (extChartAt I x x) ρ.rIn) :

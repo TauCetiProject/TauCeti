@@ -115,7 +115,7 @@ theorem zeroSection_mem_normalExpDomain (y : N) :
   change J (ι y) (mfderiv I' I ι y 0) ∈ Manifold.expDomain I M (ι y)
   simp
 
-variable [I.Boundaryless] [T2Space M] in
+variable [T2Space M] in
 /-- **The tube sends the zero section to the submanifold.** -/
 @[simp]
 theorem normalExp_zeroSection (y : N) :
@@ -124,7 +124,7 @@ theorem normalExp_zeroSection (y : N) :
   change Manifold.riemannianExp I M (ι y) (J (ι y) (mfderiv I' I ι y 0)) = ι y
   simp
 
-variable [I.Boundaryless] [T2Space M] in
+variable [T2Space M] in
 /-- The tube composed with the zero section is the map itself. -/
 @[simp]
 theorem normalExp_comp_zeroSection :

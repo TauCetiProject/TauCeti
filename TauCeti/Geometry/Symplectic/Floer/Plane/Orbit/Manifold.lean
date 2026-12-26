@@ -778,7 +778,7 @@ end lift `p.cylindricalEndLift` and `ε = p.endSign`. Then the loops `ℓ_R(t) =
 converge, as `R → ∞`, to a single one-periodic orbit `x` of the Hamiltonian vector field, pointwise
 in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ q, Injective (mvfderiv I e q)) {r : ℝ}

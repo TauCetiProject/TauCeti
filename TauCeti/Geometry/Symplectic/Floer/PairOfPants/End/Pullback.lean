@@ -594,7 +594,7 @@ section Flow
 
 variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
   {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
 
 /-- **The flow of the end Hamiltonian of a positive end.** The Hamiltonian flow of

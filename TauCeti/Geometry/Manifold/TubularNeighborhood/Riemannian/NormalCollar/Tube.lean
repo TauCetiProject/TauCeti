@@ -197,7 +197,7 @@ theorem exists_pos_forall_lt [CompactSpace M] (h : IsNormalTube i ν ε c) :
     exact half_lt_self hδ)⟩
   exact (le_abs_self _).trans_lt (h.mem_source_iff.1 hmem)
 
-variable [J.Boundaryless] [T2Space N]
+variable [T2Space N]
 
 /-- The image of `i` lies in the target of a normal tube. -/
 theorem mem_target (h : IsNormalTube i ν ε c) (x : M) : i x ∈ c.target := by
@@ -211,6 +211,8 @@ theorem isEmbedding (h : IsNormalTube i ν ε c) : Topology.IsEmbedding i := by
   convert hc using 1
   funext x
   exact (riemannianExpAlong_mk_zero x).symm.trans (h.eqOn (h.mk_zero_mem_source x)).symm
+
+variable [J.Boundaryless]
 
 /-- **The sides of a normal tube.** Let the image of `i` be the level set `f⁻¹(a)` and let `f`
 increase along `ν`. Then `f (E (x, r)) - a` has the sign of `r` on the tube. -/
@@ -235,6 +237,7 @@ end IsNormalTube
 
 variable [J.Boundaryless] [T2Space N]
 
+omit [J.Boundaryless] in
 /-- **Closed tubes.** Let `i` have closed image, for example a properly embedded hypersurface. For a
 normal tube of radius `ε` there is a positive smooth radius `δ < ε` for which the closed tube
 `E '' {(x, r) | |r| ≤ δ x}` is closed in `N`. -/

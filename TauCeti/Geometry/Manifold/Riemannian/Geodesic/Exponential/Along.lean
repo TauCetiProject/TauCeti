@@ -119,6 +119,7 @@ theorem riemannianExpAlong_mk (x : M) :
     (fun r ↦ riemannianExpAlong J f ν (x, r)) = maximalGeodesic J N (f x) (ν x) :=
   funext fun r ↦ riemannianExp_smul (f x) (ν x) r
 
+omit [J.Boundaryless] in
 @[simp]
 theorem riemannianExpAlong_mk_zero (x : M) : riemannianExpAlong J f ν (x, 0) = f x := by
   simp [riemannianExpAlong_def]

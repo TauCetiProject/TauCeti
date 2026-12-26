@@ -95,7 +95,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {B : Type*} [TopologicalSpace B] [ChartedSpace G B] [T2Space B] [IsManifold J 1 B]
-  [BoundarylessManifold J B]
   {n : ℕ∞ω} {f : P → B} {D : Π x : P, Submodule ℝ (TangentSpace I x)}
   (hD : IsEhresmannConnection I J n f D) {X : Π b : B, TangentSpace J b}
 

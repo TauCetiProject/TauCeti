@@ -13,7 +13,7 @@ import TauCeti.Topology.Connected.Clopen
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` and `w` be `C¹` vector fields on a Hausdorff boundaryless manifold. If `w` agrees with
+Let `v` and `w` be `C¹` vector fields on a Hausdorff manifold. If `w` agrees with
 `v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
 it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
 same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). If `w` agrees with `v` on an open set `U`
@@ -229,7 +229,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
 
 /-- **A trajectory along which two fields agree.** If `w` agrees with `v` at the points of the
@@ -244,7 +244,7 @@ theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Ta
     simpa only [hvw s hs] using (isMIntegralCurveOn_flowOf hv x).mono hdom s hs
   refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht), ?_⟩
   rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
+  exact hγ.eqOn_maximalIntegralCurve (fun _ _ ↦ hw _) h0 (flowOf_zero v x) ht
 
 /-- **Fields agreeing along a closed orbit.** If `x` returns to itself at time `T₀ > 0` and a `C¹`
 field `w` agrees with `v` at the points `flowOf v s x`, `s ∈ [0, T₀]`, then the trajectory of `x`
@@ -261,6 +261,8 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
   rw [hsr]
   exact hvw r (Ico_subset_Icc_self hr)
+
+variable [BoundarylessManifold I M]
 
 /-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
 the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for

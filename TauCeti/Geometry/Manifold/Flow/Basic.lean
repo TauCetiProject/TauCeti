@@ -22,8 +22,9 @@ as time followed by initial point.  The domain and value are adapters for
 domain-aware group law records both the value equation and the condition that the composite time
 remains in the interval of existence.
 
-For complete normed model spaces, the existing smooth-dependence theorem for maximal integral
-curves gives joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
+The comparison of trajectories and the group law apply on Hausdorff C¹ manifolds with or without
+boundary. On boundaryless manifolds modelled on a complete normed space, smooth dependence gives
+joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
 family of points for a `C^n` family of times is again `C^n`.  At time zero, the derivative of the
 flow is the field in the time direction and the identity in the space directions, so flowing for a
 time `τ` vanishing at `x` has derivative `w ↦ w + dτ_x(w) • v x` at `x`.  Along a trajectory, a
@@ -240,7 +241,7 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
 
 section FlowLaw
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x}
 
 /-- The trajectory `t ↦ flowOf v t x` is an integral curve on its maximal interval of
@@ -265,11 +266,10 @@ theorem isMIntegralCurveAt_flowOf
       isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp ht)
   exact (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt hdom
 
-/-- A global integral curve of a `C¹` field is the maximal flow through its initial value.
-No completeness hypothesis is needed on the field or the model space. -/
-theorem flowOf_eq_of_isMIntegralCurve
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
+/-- A global integral curve is the maximal flow through its initial value if the field is C¹ at
+each point of the curve. No boundary or completeness hypothesis is needed. -/
+theorem flowOf_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u)) (t : ℝ) :
     flowOf v t (γ 0) = γ t := by
   rw [flowOf_apply]
   exact hγ.maximalIntegralCurve_eq hv t

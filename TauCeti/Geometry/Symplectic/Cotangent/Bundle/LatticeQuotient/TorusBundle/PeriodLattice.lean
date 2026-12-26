@@ -81,6 +81,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hΛ : IsSmoothLatticeFamily ι Λ) (hc : IsClosedLatticeFamily ι Λ)
 
+omit [I.Boundaryless] in
 /-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** For a `C²` function `g` on `B`, the
 Hamiltonian flow of `g ∘ proj` for the descended symplectic form moves the class of a covector `p`
 over `x` to the class of `p - t dg_x` at time `t`. -/
@@ -104,8 +105,8 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (hg : ContMDi
       rw [← he]
       exact e.surjective)
     (fun s ↦ ((hgπ _).mdifferentiableAt (by simp))) hγ
-  have h := flowOf_eq_of_isMIntegralCurve
-    ((isLagrangianTorusFibration_proj hΛ hc).contMDiff_hamiltonianVectorField_comp hg) hγ' t
+  have h := flowOf_eq_of_isMIntegralCurve hγ'
+    (fun _ ↦ (isLagrangianTorusFibration_proj hΛ hc).contMDiff_hamiltonianVectorField_comp hg _) t
   simpa using h
 
 /-- **The action of `T*_b B` on a fibre of `T*B/Λ`.** A covector `β` at `b` acts on the fibre of

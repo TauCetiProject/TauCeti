@@ -117,7 +117,7 @@ theorem liouvilleRetraction_liouvilleRetraction (x : M) :
 theorem liouvilleRetraction_eq_self_iff : liouvilleRetraction Z W x = x ↔ x ∈ W :=
   ⟨fun hx ↦ hx ▸ h.liouvilleRetraction_mem hZ x, h.liouvilleRetraction_of_mem hZ⟩
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **A point is the Liouville flow of its retraction**: flowing the Liouville retraction of `x`
 forward for the time `log r(x)` gives back `x`. -/
 theorem flowOf_log_liouvilleRadialCoordinate_liouvilleRetraction (x : M) :
