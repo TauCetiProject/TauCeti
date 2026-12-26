@@ -186,13 +186,18 @@ theorem IsRegularOfDegree.card_outNeighborFinset_le {r : ℕ}
   simpa [h.outDegree_eq, mul_comm] using G.card_outNeighborFinset_le S
 
 variable (G) in
+/-- The targets of the edges from `S` to `T` are the out-neighbours of `S` in `T`. -/
+@[simp]
+theorem image_tgt_interedges (S T : Finset V) :
+    (G.interedges S T).image G.tgt = G.outNeighborFinset S ∩ T := by
+  rw [← filter_mem_eq_inter, outNeighborFinset, filter_image, filter_filter, interedges]
+
+variable (G) in
 /-- The out-neighbours of `S` in `T` are at most as many as the edges from `S` to `T`. -/
 theorem card_outNeighborFinset_inter_le_card_interedges (S T : Finset V) :
     #(G.outNeighborFinset S ∩ T) ≤ #(G.interedges S T) := by
-  refine card_le_card_of_surjOn G.tgt fun v hv ↦ ?_
-  obtain ⟨hv, hvT⟩ := mem_inter.1 (mem_coe.1 hv)
-  obtain ⟨e, he, rfl⟩ := mem_outNeighborFinset.1 hv
-  exact ⟨e, mem_coe.2 (mem_interedges.2 ⟨he, hvT⟩), rfl⟩
+  rw [← image_tgt_interedges]
+  exact card_image_le
 
 theorem outNeighborFinset_mono (h : S ⊆ T) : G.outNeighborFinset S ⊆ G.outNeighborFinset T :=
   fun _ hw ↦ by
@@ -255,6 +260,24 @@ theorem repeatCount_empty : G.repeatCount ∅ = 0 := by
 @[simp]
 theorem repeatCount_univ : G.repeatCount univ = 0 := by
   simp [repeatCount, interedges]
+
+/-- There are no repeats exactly when the boundary edges have distinct targets. -/
+theorem repeatCount_eq_zero_iff (S : Finset V) :
+    G.repeatCount S = 0 ↔ Set.InjOn G.tgt (G.interedges S Sᶜ) := by
+  rw [← card_image_iff, image_tgt_interedges, ← sdiff_eq_inter_compl,
+    ← repeatCount_add_card_outNeighborFinset_sdiff]
+  omega
+
+/-- The excess of the outgoing edge count over the number of distinct neighbours
+comes from repeated outside targets and the excess of internal edges over internal targets.
+The additive form avoids truncated subtraction. -/
+theorem card_outNeighborFinset_add_card_interedges_add_repeatCount (S : Finset V) :
+    #(G.outNeighborFinset S) + #(G.interedges S S) + G.repeatCount S =
+      (∑ v ∈ S, G.outDegree v) + #(G.outNeighborFinset S ∩ S) := by
+  have := G.repeatCount_add_card_outNeighborFinset_sdiff S
+  have := G.card_interedges_add_card_interedges_compl S S
+  have := card_sdiff_add_card_inter (G.outNeighborFinset S) S
+  omega
 
 end RepeatCount
 
