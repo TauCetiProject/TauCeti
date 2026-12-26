@@ -192,6 +192,8 @@ theorem exists_continuous_forall_mem_range_edge [TopologicalSpace X] [T2Space X]
   refine ⟨S.point ∘ π, hpoint.comp hπ, fun k x => ?_⟩
   -- the edge positions of index `k` along the tail `x`, and the streams there
   let e (m : ℕ) : EdgeIndex (k + m + 1) := ⟨k, List.ofFn fun i : Fin m => x i, by simp⟩
+  have hlevel : Tendsto (fun m => k + m + 1) atTop atTop :=
+    tendsto_atTop_mono (fun m => (by omega : m ≤ k + m + 1)) tendsto_id
   obtain ⟨ρ, hρ⟩ := exists_tendsto_of_mem_wordCylinder (γ := fun m => (l (k + m + 1)).2 (e m))
     (c := fun m => List.ofFn fun j : Fin (k + m + 1) => (l (k + m + 1)).2 (e m) j)
     (fun m => by
@@ -199,21 +201,21 @@ theorem exists_continuous_forall_mem_range_edge [TopologicalSpace X] [T2Space X]
         (List.ofFn_prefix_ofFn x m.le_succ)
       simp only [GlobalApproximation.toList_edge_truncate] at hpre
       exact hpre)
-    (by simpa using tendsto_atTop_mono (fun m => (by omega : m ≤ k + m + 1)) tendsto_id)
+    (by simpa using hlevel)
     fun m => mem_wordCylinder_ofFn_iff.2 rfl
+  -- the words of these edges consist of the first letters of the two points
+  have hword (w : List.Vector Bool k) (b : Bool) (m : ℕ) :
+      (List.Vector.ofFn fun i : Fin (k + m + 1) => prependWord (w.toList ++ [b]) x i).toList =
+        w.toList ++ b :: List.ofFn fun i : Fin m => x i := by
+    rw [List.Vector.toList_ofFn, ofFn_prependWord _ x (m := m) (by simp; omega)]
+    simp
   have hfst (m : ℕ) : S.edgeWordFst (e m) = List.Vector.ofFn fun i =>
       prependWord ((S.word k).1.toList ++ [false]) x i :=
-    List.Vector.toList_injective <| by
-      rw [List.Vector.toList_ofFn, ofFn_prependWord _ x (m := m) (by simp; omega)]
-      simp [e]
+    List.Vector.toList_injective <| by rw [hword]; simp [e]
   have hsnd (m : ℕ) : S.edgeWordSnd (e m) = List.Vector.ofFn fun i =>
       prependWord ((S.word k).2.toList ++ [true]) x i :=
-    List.Vector.toList_injective <| by
-      rw [List.Vector.toList_ofFn, ofFn_prependWord _ x (m := m) (by simp; omega)]
-      simp [e]
+    List.Vector.toList_injective <| by rw [hword]; simp [e]
   -- pass to the limit in the defining equation of a local approximation
-  have hlevel : Tendsto (fun m => k + m + 1) atTop atTop :=
-    tendsto_atTop_mono (fun m => (by omega : m ≤ k + m + 1)) tendsto_id
   refine ⟨ρ, tendsto_nhds_unique (((hedge k).tendsto ρ).comp hρ) ?_⟩
   refine ((((hpoint.tendsto _).comp (hlim _)).comp hlevel).prodMk_nhds
     (((hpoint.tendsto _).comp (hlim _)).comp hlevel)).congr fun m => ?_
@@ -279,15 +281,8 @@ private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableS
 private theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
     SetRel.HasCountableBorelColoring {q ∈ G | F q.1 q.2} := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
-  -- add the empty set, so that the cover can be enumerated
-  obtain ⟨B, hB⟩ := (hc.insert ∅).exists_eq_range (insert_nonempty _ _)
-  refine SetRel.hasCountableBorelColoring_iff_exists_cover.2 ⟨B, fun n => ?_, ?_⟩
-  · rcases (hB ▸ mem_range_self n : B n ∈ insert ∅ 𝓑) with hn | hn
-    · rw [hn]
-      exact ⟨.empty, .empty⟩
-    · exact h𝓑 _ hn
-  · rw [← sUnion_range, ← hB, sUnion_insert, empty_union]
-    exact univ_subset_iff.1 (compl_empty ▸ hcov)
+  rw [compl_empty, univ_subset_iff] at hcov
+  exact SetRel.hasCountableBorelColoring_iff_exists_countable.2 ⟨𝓑, hc, h𝓑, hcov⟩
 
 /-- A global approximation is *refutable* when some stage leaves it without a compatible local
 approximation. -/
@@ -445,27 +440,14 @@ theorem local_g0_dichotomy {X : Type*} [TopologicalSpace X] [T2Space X] [Measura
   · intro y z hyz
     obtain ⟨s, hs, x, rfl, rfl⟩ := mem_orientedGS_iff.1 hyz
     have hk := hIJ.even_I s hs
-    -- `s` is the word of the data at index `s.length`
-    have hword : (S.word s.length).1.toList = s :=
-      (hIJ.existsUnique_I (s.length / 2)).unique
-        ⟨Data.ofEvenOdd_word_fst_mem_of_even hIJ φX φG φE hk, by
-          rw [List.Vector.toList_length, Nat.two_mul_div_two_of_even hk]⟩
-        ⟨hs, (Nat.two_mul_div_two_of_even hk).symm⟩
     have := hφS s.length x
-    rwa [Data.ofEvenOdd_word_snd_eq_fst_of_even _ _ _ _ hk, hword,
-      Data.ofEvenOdd_edge_of_even _ _ _ _ hk, hφGr] at this
+    rwa [Data.ofEvenOdd_word_snd_eq_fst_of_even _ _ _ _ hk,
+      Data.ofEvenOdd_word_fst_of_mem_I _ _ _ _ hs, Data.ofEvenOdd_edge_of_even _ _ _ _ hk,
+      hφGr] at this
   · intro y z hyz
     obtain ⟨s, hs, x, rfl, rfl⟩ := mem_orientedHJ_iff.1 hyz
-    have hk := hIJ.odd_J s hs
-    -- `s` is the pair of words of the data at index `s.1.length`
-    have hword : ((S.word s.1.length).1.toList, (S.word s.1.length).2.toList) = s :=
-      (hIJ.existsUnique_J (s.1.length / 2)).unique
-        ⟨Data.ofEvenOdd_word_mem_of_odd hIJ φX φG φE hk, by
-          rw [List.Vector.toList_length, Nat.two_mul_div_two_add_one_of_odd hk]⟩
-        ⟨hs, (Nat.two_mul_div_two_add_one_of_odd hk).symm⟩
+    obtain ⟨hs₁, hs₂⟩ := Data.ofEvenOdd_word_of_mem_J hIJ φX φG φE hs
     have := hφS s.1.length x
-    rwa [show (S.word s.1.length).1.toList = s.1 from congrArg Prod.fst hword,
-      show (S.word s.1.length).2.toList = s.2 from congrArg Prod.snd hword,
-      Data.ofEvenOdd_edge_of_odd _ _ _ _ hk, hφEr] at this
+    rwa [hs₁, hs₂, Data.ofEvenOdd_edge_of_odd _ _ _ _ (hIJ.odd_J s hs), hφEr] at this
 
 end TauCeti

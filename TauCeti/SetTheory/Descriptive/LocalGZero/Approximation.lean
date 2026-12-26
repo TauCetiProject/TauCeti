@@ -217,6 +217,29 @@ theorem ofEvenOdd_word_mem_of_odd (hk : Odd k) :
   simp only [ofEvenOdd, Nat.not_even_iff_odd.2 hk, ↓reduceDIte, List.Vector.toList_mk]
   exact (h.existsUnique_J (k / 2)).exists.choose_spec.1
 
+/-- For a word `s` of `I`, the first word of the even/odd data at the index `s.length` is `s`. -/
+theorem ofEvenOdd_word_fst_of_mem_I {s : List Bool} (hs : s ∈ I) :
+    ((ofEvenOdd h φX φG φE).word s.length).1.toList = s := by
+  have hk := h.even_I s hs
+  refine (h.existsUnique_I (s.length / 2)).unique
+    ⟨ofEvenOdd_word_fst_mem_of_even h φX φG φE hk, ?_⟩
+    ⟨hs, (Nat.two_mul_div_two_of_even hk).symm⟩
+  rw [List.Vector.toList_length, Nat.two_mul_div_two_of_even hk]
+
+/-- For a pair `s` of `J`, the two words of the even/odd data at the index `s.1.length` are `s.1`
+and `s.2`. -/
+theorem ofEvenOdd_word_of_mem_J {s : List Bool × List Bool} (hs : s ∈ J) :
+    ((ofEvenOdd h φX φG φE).word s.1.length).1.toList = s.1 ∧
+      ((ofEvenOdd h φX φG φE).word s.1.length).2.toList = s.2 := by
+  have hk := h.odd_J s hs
+  have hword : (((ofEvenOdd h φX φG φE).word s.1.length).1.toList,
+      ((ofEvenOdd h φX φG φE).word s.1.length).2.toList) = s := by
+    refine (h.existsUnique_J (s.1.length / 2)).unique
+      ⟨ofEvenOdd_word_mem_of_odd h φX φG φE hk, ?_⟩
+      ⟨hs, (Nat.two_mul_div_two_add_one_of_odd hk).symm⟩
+    rw [List.Vector.toList_length, Nat.two_mul_div_two_add_one_of_odd hk]
+  exact Prod.ext_iff.1 hword
+
 end EvenOdd
 
 end Data
