@@ -17,6 +17,8 @@ nonzero object which is not simple receives a nonzero monomorphism that is not a
 that is, it has a nonzero proper subobject. It also shows that a nonzero object decomposed as a
 coproduct of simple objects receives a nonzero morphism from one of the summands. Finally, the
 image subobject of a morphism from a simple object is an atom exactly when the morphism is nonzero.
+A monomorphism into a simple object is an isomorphism as soon as its source is the target of a
+nonzero morphism.
 
 ## Main results
 
@@ -26,6 +28,8 @@ image subobject of a morphism from a simple object is an atom exactly when the m
   coproduct of simple objects receives a nonzero morphism from a simple object.
 * `TauCeti.isAtom_imageSubobject_iff_ne_zero_from_simple`: the image of a morphism from a simple
   object is an atom of the subobject lattice exactly when the morphism is nonzero.
+* `TauCeti.isIso_of_mono_of_ne_zero_to_source`: a monomorphism into a simple object is an
+  isomorphism if its source receives a nonzero morphism.
 -/
 
 public section
@@ -43,6 +47,12 @@ theorem exists_mono_ne_zero_not_isIso_of_not_simple {X : C} (hX : ¬IsZero X) (h
   by_contra! h
   -- A zero isomorphism into `X` is a zero epimorphism, which forces `X` to be a zero object.
   exact hs ⟨fun f _ => ⟨fun _ hf => hX (.of_epi_eq_zero f hf), h _ f inferInstance⟩⟩
+
+/-- A monomorphism to a simple object is an isomorphism if its source receives a nonzero
+morphism. -/
+theorem isIso_of_mono_of_ne_zero_to_source {X Y Z : C} [Simple X] {a : Z ⟶ Y} (ha : a ≠ 0)
+    (m : Y ⟶ X) [Mono m] : IsIso m :=
+  isIso_of_mono_of_ne_zero fun h ↦ ha (by rw [← cancel_mono m, h, comp_zero, comp_zero])
 
 /-- A nonzero object isomorphic to a coproduct of simple objects receives a nonzero morphism from
 a simple object: the inclusion of a summand. -/
