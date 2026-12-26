@@ -22,7 +22,10 @@ process without negative jumps:
   function `TauCeti.Cadlag.coe_negPath` (`TauCeti.Cadlag.continuous_negPath`,
   `TauCeti.Cadlag.measurable_negPath`).
 * `TauCeti.Cadlag.firstPassageBelow a x` is the first time `x` passes strictly below the level
-  `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path.
+  `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path. At a finite
+  passage time the path is at most `-a` (`TauCeti.Cadlag.apply_firstPassageBelow_le`). The passage
+  time is nondecreasing and right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
+  `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`).
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
   `TauCeti.Cadlag.runningInf_apply` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
@@ -148,12 +151,34 @@ theorem firstPassageBelow_le_of_apply_lt (h : x t < -a) : firstPassageBelow a x 
     rw [negPath_apply, lt_neg]
     exact h)
 
+/-- Before its first-passage time below `-a`, a path stays at least `-a`. -/
+theorem le_apply_of_lt_firstPassageBelow (h : (t : ℝ≥0∞) < firstPassageBelow a x) :
+    -a ≤ x t :=
+  not_lt.1 fun hlt ↦ (firstPassageBelow_le_of_apply_lt hlt).not_gt h
+
 /-- The first-passage time below `-a` is the infimum of the times at which the path is below
 `-a`. -/
 theorem firstPassageBelow_eq_iInf (a : ℝ) (x : Cadlag ℝ) :
     firstPassageBelow a x = ⨅ (t : ℝ≥0) (_ : x t < -a), (t : ℝ≥0∞) := by
   rw [firstPassageBelow_def, firstPassage_eq_iInf]
   simp only [negPath_apply, lt_neg]
+
+/-- At a finite first-passage time below `-a` the path is at most `-a`, by right continuity. It
+need not be strictly below `-a` there: `t ↦ -t` passes below `-1` at time `1`, where it equals
+`-1`. -/
+theorem apply_firstPassageBelow_le (h : firstPassageBelow a x ≠ ⊤) :
+    x (firstPassageBelow a x).toNNReal ≤ -a := by
+  rw [firstPassageBelow_def] at h ⊢
+  simpa only [negPath_apply, le_neg] using le_apply_firstPassage h
+
+/-- The first-passage time below `-a` is nondecreasing in `a`. -/
+theorem monotone_firstPassageBelow (x : Cadlag ℝ) : Monotone fun a ↦ firstPassageBelow a x := by
+  simpa only [firstPassageBelow_def] using monotone_firstPassage (negPath x)
+
+/-- The first-passage time below `-a` is right-continuous in `a`. -/
+theorem isRightContinuous_firstPassageBelow (x : Cadlag ℝ) :
+    IsRightContinuous fun a ↦ firstPassageBelow a x := by
+  simpa only [firstPassageBelow_def] using isRightContinuous_firstPassage (negPath x)
 
 end FirstPassageBelow
 
