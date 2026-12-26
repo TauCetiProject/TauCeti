@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure.Standard
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Antilinear
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.Standard
@@ -36,8 +35,6 @@ for the other closure, and the pairing is standard.
 * `LinearMap.whiskerLeft_cup_comp_dagger_cup`: the contraction of two cups.
 * `LinearMap.cup_comp_comp_dagger_cup`: the closure of a morphism with two cups.
 * `LinearMap.isSignedCup_cup_iff`: the zigzag sign of the cup of `J` is the sign of `J²`.
-* `TauCeti.FDHilbertCat.isSignedCup_cup_stdQuaternionicStructure`: the cup of
-  `J(a, b) = (-conj b, conj a)` on `ℂ²` has sign `-1`.
 * `LinearEquiv.exactPairingFDHilbertCat`: the pairing of an invertible conjugate-linear map, with
   `LinearEquiv.dagger_exactPairingFDHilbertCat`.
 * `LinearIsometry.cup_comp_whiskerRight_comp_dagger_cup`,
@@ -183,18 +180,6 @@ theorem cup_comp_comp_dagger_cup {X' Y' : FDHilbertCat.{u, u} 𝕜} (J : X →�
   exact (mul_one _).symm
 
 end LinearMap
-
-namespace TauCeti.FDHilbertCat
-
-/-- The antiunitary `J(a, b) = (-conj b, conj a)` of `ℂ²` squares to `-1`, so its cup is a
-self-duality of `ℂ²` with sign `-1`. -/
-theorem isSignedCup_cup_stdQuaternionicStructure :
-    IsSignedCup (-1) (LinearMap.cup (X := of ℂ (EuclideanSpace ℂ (Fin 2)))
-      (Y := of ℂ (EuclideanSpace ℂ (Fin 2))) stdQuaternionicStructure.toLinearMap) :=
-  (LinearMap.isSignedCup_cup_iff _).2 fun x ↦
-    (stdQuaternionicStructure_stdQuaternionicStructure x).trans (by simp)
-
-end TauCeti.FDHilbertCat
 
 open TauCeti FDHilbertCat
 
