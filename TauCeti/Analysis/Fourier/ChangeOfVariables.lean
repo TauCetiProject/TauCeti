@@ -52,6 +52,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 * `ContinuousLinearEquiv.eLpNorm_fourierInv_comp`: composing frequency data with `A`
   multiplies the inverse Fourier `Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`.
 * `TauCeti.fourier_comp_smul`, `TauCeti.fourierInv_comp_smul`: the dilation formulas.
+* `TauCeti.fourier_const`, `TauCeti.fourierInv_const`: on a nonzero space the (inverse) Fourier
+  transform of a constant vanishes.
 * `TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul`,
   `TauCeti.fourierInv_inv_pow_finrank_smul_comp_inv_smul`: for `c > 0`, the `L¹`-normalized
   dilation `c⁻ⁿ f (c⁻¹ • ·)` has (inverse) Fourier transform `𝓕 f (c • ·)` (`𝓕⁻ f (c • ·)`).
@@ -202,6 +204,13 @@ theorem fourier_comp_smul (f : E → F) (c : ℝ) (y : E) :
     simp_rw [hinner]
     rw [Measure.integral_comp_smul volume (fun x ↦ 𝐞 (-⟪x, c⁻¹ • y⟫) • f x), abs_inv]
 
+/-- **Fourier transform of a constant**: on a nonzero space a constant function is not integrable
+unless it vanishes, so its Fourier transform vanishes. -/
+@[simp]
+theorem fourier_const [Nontrivial E] (c : F) : 𝓕 (fun _ : E ↦ c) = 0 := by
+  ext y
+  simpa [zero_pow finrank_pos.ne'] using fourier_comp_smul (fun _ : E ↦ c) 0 y
+
 /-- **Frequencies of a dilation**: for `c ≠ 0`, the Fourier transform of `f (c • ·)` is supported
 on the dilate `c • support (𝓕 f)` of the support of `𝓕 f`. -/
 theorem support_fourier_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) :
@@ -215,6 +224,13 @@ theorem support_fourier_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) :
 theorem fourierInv_comp_smul (f : E → F) (c : ℝ) (y : E) :
     𝓕⁻ (fun x ↦ f (c • x)) y = |c ^ finrank ℝ E|⁻¹ • 𝓕⁻ f (c⁻¹ • y) := by
   simp only [Real.fourierInv_eq_fourier_neg, fourier_comp_smul f, smul_neg]
+
+/-- **Inverse Fourier transform of a constant**: on a nonzero space the inverse Fourier transform
+of a constant vanishes. -/
+@[simp]
+theorem fourierInv_const [Nontrivial E] (c : F) : 𝓕⁻ (fun _ : E ↦ c) = 0 := by
+  ext y
+  simpa [zero_pow finrank_pos.ne'] using fourierInv_comp_smul (fun _ : E ↦ c) 0 y
 
 /-- Composing frequency data with a nonzero dilation rescales the inverse Fourier `Lᵖ`
 seminorm by `|c| ^ (dim E / p - dim E)`. This includes negative dilations and both extended

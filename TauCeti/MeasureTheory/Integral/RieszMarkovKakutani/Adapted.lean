@@ -30,6 +30,10 @@ unbounded functions. As there, `μ` need not be finite.
 
 * `TauCeti.IsAdapted`: adapted subspaces of `C(X, ℝ)`.
 * `TauCeti.isAdapted_top`: on a compact space, `C(X, ℝ)` itself is adapted.
+* `TauCeti.isAdapted_toSubmodule_of_tendsto_atTop`: a subalgebra of `C(X, ℝ)` containing a
+  function that tends to infinity along the cocompact filter is adapted.
+* `TauCeti.IsAdapted.compactSpace`: an adapted space of bounded functions containing `1` lives on
+  a compact space, so the bounded continuous functions on `ℝ` are not adapted.
 * `TauCeti.IsAdapted.exists_abs_le_of_hasCompactSupport`: every compactly supported continuous
   function is bounded in absolute value by a nonnegative element of an adapted space.
 * `TauCeti.nonneg_iff_exists_measure_of_isAdapted`: the representation theorem on adapted spaces.
@@ -84,9 +88,52 @@ theorem isAdapted_top [CompactSpace X] : IsAdapted (⊤ : Submodule ℝ C(X, ℝ
   exists_dominating f _ hf :=
     ⟨f, trivial, hf, fun _ _ ↦ ⟨univ, isCompact_univ, fun _ hx ↦ (hx (mem_univ _)).elim⟩⟩
 
+/-- A subalgebra of `C(X, ℝ)` containing a function that tends to infinity along the cocompact
+filter is adapted. -/
+theorem isAdapted_toSubmodule_of_tendsto_atTop (A : Subalgebra ℝ C(X, ℝ)) {u : C(X, ℝ)}
+    (hu : u ∈ A) (hlim : Tendsto u (cocompact X) atTop) :
+    IsAdapted (Subalgebra.toSubmodule A) where
+  exists_eq_sub f hf := by
+    -- `f = ((f + 1)² - (f - 1)²) / 4`
+    refine ⟨(4⁻¹ : ℝ) • ((f + 1) * (f + 1)),
+      A.smul_mem (A.mul_mem (A.add_mem hf A.one_mem) (A.add_mem hf A.one_mem)) _,
+      (4⁻¹ : ℝ) • ((f - 1) * (f - 1)),
+      A.smul_mem (A.mul_mem (A.sub_mem hf A.one_mem) (A.sub_mem hf A.one_mem)) _,
+      ContinuousMap.le_def.2 fun x ↦ ?_, ContinuousMap.le_def.2 fun x ↦ ?_, ?_⟩
+    · simpa using mul_self_nonneg (f x + 1)
+    · simpa using mul_self_nonneg (f x - 1)
+    · ext x
+      simp only [sub_apply, smul_apply, mul_apply, add_apply, one_apply, smul_eq_mul]
+      ring
+  exists_pos _ := ⟨1, A.one_mem, fun _ ↦ zero_le_one, one_pos⟩
+  exists_dominating f hf hf₀ := by
+    -- `f` is dominated by `f u²`
+    refine ⟨f * (u * u), A.mul_mem hf (A.mul_mem hu hu), ContinuousMap.le_def.2 fun x ↦
+      mul_nonneg (ContinuousMap.le_def.1 hf₀ x) (mul_self_nonneg _), fun ε hε ↦ ?_⟩
+    obtain ⟨K, hK, hKu⟩ := mem_cocompact.1 (hlim (Ici_mem_atTop (max 1 ε⁻¹)))
+    refine ⟨K, hK, fun x hx ↦ ?_⟩
+    have hx' : max 1 ε⁻¹ ≤ u x := hKu hx
+    have h1 : 1 ≤ ε * (u x * u x) := by
+      have h2 : ε⁻¹ ≤ u x * u x := by nlinarith [le_max_left 1 ε⁻¹, le_max_right 1 ε⁻¹]
+      simpa [hε.ne'] using mul_le_mul_of_nonneg_left h2 hε.le
+    simp only [mul_apply, abs_mul, abs_mul_abs_self]
+    nlinarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg (f x))]
+
 namespace IsAdapted
 
 variable {E : Submodule ℝ C(X, ℝ)}
+
+/-- An adapted space of bounded functions containing the constant `1` lives on a compact space.
+In particular the bounded continuous functions on `ℝ` do not form an adapted space. -/
+theorem compactSpace (hE : IsAdapted E) (h1 : (1 : C(X, ℝ)) ∈ E)
+    (hb : ∀ f ∈ E, ∃ C : ℝ, ∀ x, |f x| ≤ C) : CompactSpace X := by
+  obtain ⟨g, hg, -, hdom⟩ := hE.exists_dominating 1 h1 fun _ ↦ zero_le_one
+  obtain ⟨C, hC⟩ := hb g hg
+  obtain ⟨K, hK, hKg⟩ := hdom (|C| + 1)⁻¹ (by positivity)
+  refine ⟨hK.of_isClosed_subset isClosed_univ fun x _ ↦ by_contra fun hx ↦ ?_⟩
+  have h := hKg x hx
+  rw [one_apply, abs_one, inv_mul_eq_div, one_le_div (by positivity)] at h
+  linarith [hC x, le_abs_self C]
 
 /-- Every compactly supported continuous function is bounded in absolute value by a nonnegative
 element of an adapted space (Schmüdgen, Lemma 1.6). -/

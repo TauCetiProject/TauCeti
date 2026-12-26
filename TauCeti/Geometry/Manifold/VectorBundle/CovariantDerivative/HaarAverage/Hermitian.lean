@@ -10,8 +10,10 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
+import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.Topology.VectorBundle.LinearAction.RestrictScalars
@@ -39,10 +41,9 @@ two compatibilities that make a connection Hermitian. That moving by a single `g
   `J`, multiplication by `i` on a complex vector bundle, this says that the average of a
   complex-linear connection over a complex-linear action is complex linear.
 
-Together with the existence of smooth metric connections
-(`CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible`) and the
-complex-linear part of a connection (`CovariantDerivative.complexLinearPart`), this gives smooth
-invariant Hermitian connections
+Together with the existence of smooth Hermitian connections
+(`exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm`, in
+`CovariantDerivative`), this gives smooth invariant Hermitian connections
 (`exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`, in
 `TauCeti.LinearBundleAction`): a smooth action of a compact Lie group on a smooth vector bundle,
 preserving a smooth fibre metric and an orthogonal complex structure `J`, preserves a smooth
@@ -219,18 +220,10 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_an
         cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
           (Φ g y : E (g⁻¹ • y) →L[ℝ] E y) ∘L cov σ (g⁻¹ • y) ∘L
             mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
-  have hJd (x : B) := (hJ x).mdifferentiableAt (by simp)
-  -- A smooth metric connection, made complex linear by taking its complex-linear part.
-  obtain ⟨cov₀, hcov₀, hmet₀⟩ :=
-    CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible
-      (I := IB) (F := F) (V := E) (n := ⊤) (k := ∞) (by simp)
-  set cov := cov₀.complexLinearPart J
-  have hcov : CovariantDerivative.ContMDiffCovariantDerivative cov ∞ :=
-    CovariantDerivative.contMDiffCovariantDerivative_complexLinearPart hJ
-  have hmet : cov.IsMetricCompatible := hmet₀.complexLinearPart hJd hJ2 hskew
-  have hcomm {σ : ∀ x, E x} {x : B} (hσ : MDiffAt (T% σ) x) (v : TangentSpace IB x) :
-      cov (fun z ↦ J z (σ z)) x v = J x (cov σ x v) :=
-    CovariantDerivative.complexLinearPart_apply_comm (hJd x) hJ2 hσ v
+  -- A smooth metric connection for which `J` is parallel.
+  obtain ⟨cov, hcov, hmet, hcomm⟩ :=
+    CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm
+      (IB := IB) hJ hJ2 hskew
   -- Its Haar average for the normalized Haar measure.
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   borelize G
@@ -238,7 +231,8 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_an
   exact ⟨Φ.averageCovariantDerivative hΦ cov μ,
     Φ.contMDiffCovariantDerivative_averageCovariantDerivative hΦ cov μ,
     Φ.isMetricCompatible_averageCovariantDerivative hΦ cov μ hiso hmet,
-    fun hσ v ↦ Φ.averageCovariantDerivative_apply_comm hΦ cov μ (hJd _) hΦJ hcomm hσ v,
+    fun hσ v ↦ Φ.averageCovariantDerivative_apply_comm hΦ cov μ
+      ((hJ _).mdifferentiableAt (by simp)) hΦJ hcomm hσ v,
     fun g _ _ hσ ↦ Φ.averageCovariantDerivative_smul_section hΦ cov μ g hσ⟩
 
 /-- **Smooth invariant complex-linear metric connections exist.** Let a compact Lie group `G` act
@@ -283,15 +277,12 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_sm
       inner ℝ (Φ.restrictScalars ℝ g y u) (Φ.restrictScalars ℝ g y w) = inner ℝ u w := by
     simpa using ((LinearMap.norm_map_iff_inner_map_map
       ((Φ g y : E (g⁻¹ • y) →L[ℂ] E y).restrictScalars ℝ)).1 (hnorm g y)) u w
-  have hskew (y : B) (u w : E y) :
-      inner ℝ ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) u) w =
-        -inner ℝ u ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) w) := by
-    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   obtain ⟨cov, hcov, hmet, hI, hinv⟩ :=
     exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section
       (IB := IB) (IG := IG) (Φ.restrictScalars ℝ) (by simpa using hΦ) hiso
       (contMDiff_smulIEquiv_bundle (IB := IB) (G := F) (W := E) (n := ∞))
-      (fun y ↦ by ext u; simp [smul_smul]) hskew (fun g y u ↦ by simp)
+      (fun y ↦ by ext u; simp [smul_smul]) (fun _ ↦ Complex.real_inner_smulIEquiv_left)
+      (fun g y u ↦ by simp)
   exact ⟨cov, hcov, hmet, fun hσ v ↦ by simpa [Pi.smul_def] using hI hσ v,
     fun g _ _ hσ ↦ by simpa using hinv g hσ⟩
 

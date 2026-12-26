@@ -45,6 +45,8 @@ resolvent `TemperedDistribution.laplacianResolvent F c` on tempered distribution
   so `(c - Δ) P_c χ = χ`.
 * `MeasureTheory.Lp.laplacianResolvent_toTemperedDistribution_eq`: `P_c` is the restriction to
   `L²` of the resolvent `TemperedDistribution.laplacianResolvent F c`.
+* `MeasureTheory.Lp.laplacianResolventCLM_smul_sub`: `P_c (c u - h) = u` for `u ∈ L²` with
+  distributional Laplacian `h ∈ L²`.
 * `MeasureTheory.Lp.isSelfAdjoint_laplacianResolventCLM`,
   `MeasureTheory.Lp.isSelfAdjoint_laplacianMulResolventCLM`: both are self-adjoint.
 * `MeasureTheory.Lp.laplacianResolventCLM_injective`: the resolvent is injective.
@@ -220,6 +222,17 @@ theorem laplacianResolvent_toTemperedDistribution_eq (hc : 0 < c)
   conv_lhs => rw [← smul_laplacianResolventCLM_apply_sub_laplacianMulResolventCLM_apply hc χ,
     toTemperedDistribution_sub, toTemperedDistribution_smul,
     ← laplacian_laplacianResolventCLM_apply hc, sub_eq_neg_add, Complex.coe_smul]
+  exact TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc _
+
+/-- **The resolvent inverts `c - Δ` on its domain**: if the distributional Laplacian of `u ∈ L²` is
+the `L²` function `h`, then `(c - Δ)⁻¹ (c u - h) = u`. -/
+theorem laplacianResolventCLM_smul_sub (hc : 0 < c) {u h : Lp F 2 (volume : Measure E)}
+    (hu : Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
+    laplacianResolventCLM F hc ((c : ℂ) • u - h) = u := by
+  apply toTemperedDistribution_injective
+  beta_reduce
+  rw [← laplacianResolvent_toTemperedDistribution_eq hc, toTemperedDistribution_sub,
+    toTemperedDistribution_smul, ← hu, Complex.coe_smul, sub_eq_neg_add]
   exact TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc _
 
 /-- The resolvent `(c - Δ)⁻¹` is self-adjoint, since its symbol is real. -/

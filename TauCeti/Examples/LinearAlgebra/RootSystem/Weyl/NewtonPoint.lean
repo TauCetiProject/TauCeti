@@ -103,7 +103,7 @@ example (b : P.Base) (w : P.extendedAffineWeylGroup)
   obtain ⟨_, _, hne⟩ := exists_coinvariants_normOneTorusAction_equiv P
   refine ⟨?_, by simpa [hw, ← ofAdd_zero] using hne⟩
   have hneg : (normOneTorusAction P (-1)).coweightEquiv.symm (1 : ℤ) = -1 := by
-    rw [← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply,
+    rw [← dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
       dualGaloisRepresentation_normOneTorusAction_neg_one, LinearMap.neg_apply, one_apply_eq_self]
   have hσ : P.conjExtendedAffineWeylGroup (normOneTorusAction P (-1)) w = w⁻¹ := by
     refine Subtype.ext ?_

@@ -15,6 +15,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 and every box on `Fin 1` is the interval box of its endpoints
 (`BoxIntegral.Box.eq_intervalBox_lower_upper`). The volume weights in an integral sum
 are interval lengths (`BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one`).
+The intervals of a Henstock prepartition subordinate to a gauge contain their tags and extend
+from them by at most the gauge (`BoxIntegral.TaggedPrepartition.IsHenstock.bounds_fin_one`).
 `BoxIntegral.Box.exists_radius_norm_sum_sub_le_of_continuousWithinAt` bounds the
 error on sufficiently fine Henstock prepartitions with a common tag.
 For a Bochner integrable function, the box integral agrees with its interval integral for
@@ -126,6 +128,23 @@ theorem _root_.BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one
     integralSum (fun x ↦ f (x 0)) BoxAdditiveMap.volume π =
       ∑ J ∈ π.boxes, (J.upper 0 - J.lower 0) • f (π.tag J 0) := by
   simp only [integralSum, BoxAdditiveMap.volume_apply, Fin.prod_univ_one]
+
+/-- Each interval `(c, d]` of a Henstock prepartition of a one-dimensional box, subordinate to a
+gauge `r`, lies between the endpoints of that box, and its tag `t` satisfies `c ≤ t ≤ d`,
+`t - c ≤ r t` and `d - t ≤ r t`. -/
+theorem _root_.BoxIntegral.TaggedPrepartition.IsHenstock.bounds_fin_one {I J : Box (Fin 1)}
+    {π : TaggedPrepartition I} {r : (Fin 1 → ℝ) → Ioi (0 : ℝ)} (hH : π.IsHenstock)
+    (hs : π.IsSubordinate r) (hJ : J ∈ π) :
+    I.lower 0 ≤ J.lower 0 ∧ J.upper 0 ≤ I.upper 0 ∧
+      π.tag J 0 ∈ Icc (J.lower 0) (J.upper 0) ∧
+      π.tag J 0 - J.lower 0 ≤ r (π.tag J) ∧ J.upper 0 - π.tag J 0 ≤ r (π.tag J) := by
+  have hle := Box.le_iff_bounds.1 (π.le_of_mem hJ)
+  have ht := hH J hJ
+  rw [Box.Icc_def] at ht
+  have hdist {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : |z 0 - π.tag J 0| ≤ r (π.tag J) :=
+    (dist_le_pi_dist z (π.tag J) 0).trans (Metric.mem_closedBall.1 (hs J hJ hz))
+  exact ⟨hle.1 0, hle.2 0, ⟨ht.1 0, ht.2 0⟩, (abs_sub_le_iff.1 (hdist J.lower_mem_Icc)).2,
+    (abs_sub_le_iff.1 (hdist J.upper_mem_Icc)).1⟩
 
 open Metric in
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} in

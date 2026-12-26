@@ -172,6 +172,15 @@ noncomputable def dgMorseComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
   TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
     (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕
 
+/-- The isomorphism `dgMorseComplexTensorIso` is the identification of the twisted complex with
+coefficients restricted along `Φ^L` with that of the image of the Barraud–Cornea cocycle under
+`Φ^L`, which is the Barraud–Cornea cocycle of the twist (`barraudCorneaCocycle_rankOneTwist`). -/
+theorem dgMorseComplexTensorIso_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕 =
+      TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
+        (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕 :=
+  (rfl)
+
 /-- The isomorphism `dgMorseComplexTensorIso` is the identity of the underlying families. -/
 @[simp]
 theorem twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply
