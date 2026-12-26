@@ -59,7 +59,8 @@ private theorem restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen
   obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hV
   have heq : Subtype.val ⁻¹' (O ∩ U) = (Subtype.val ⁻¹' O : Set Ω) :=
     preimage_inter.trans (inter_eq_left.mpr hVU)
-  rw [← heq, smul_apply, massMeasureOfLinearEquivField_preimage_coe hT B hB' (hO.inter hU),
+  rw [← heq, smul_apply, ENNReal.smul_def, smul_eq_mul,
+    massMeasureOfLinearEquivField_preimage_coe hT B hB' (hO.inter hU),
     massMeasure_preimage_coe hT (hO.inter hU), ← localMassWithComass_normSeminorm]
   exact localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using hcomp x hx.2 v
 
@@ -79,7 +80,7 @@ theorem restrict_massMeasureOfLinearEquivField_le_smul
     have hz (v : F) : v = 0 := norm_le_zero_iff.mp (by simpa using hcomp x hx v)
     have hT0 : T = 0 := by
       ext φ
-      have hφ : φ = 0 := by ext y; exact hz (φ y)
+      have hφ : φ = 0 := by ext y; simpa using hz (φ y)
       simp [hφ]
     subst T
     simp [massMeasureOfLinearEquivField_def]
@@ -114,8 +115,9 @@ theorem restrict_massMeasure_le_smul_massMeasureOfLinearEquivField
     (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
   let : CompleteSpace F :=
     (completeSpace_congr (e := (B 0).toEquiv) (B 0).isUniformEmbedding).2 inferInstance
-  have hB := TauCeti.contDiffOn_symm_symm_toContinuousLinearMap
-    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
+  have hB : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω := by
+    simpa only [ContinuousLinearEquiv.symm_symm] using
+      TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
   have h := restrict_massMeasureOfLinearEquivField_le_smul
     (mapLinearEquivField B hB' T) (fun x ↦ (B x).symm)
     hB (A := A) (c := c) (by
