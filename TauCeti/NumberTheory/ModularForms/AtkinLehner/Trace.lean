@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.LevelSupported
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.BadPrime.Eigenvector
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.Degeneracy
 
 /-!
 # Ribet's trace formula at `Γ₁(N / p) ∩ Γ₀(p)`
@@ -158,7 +158,6 @@ theorem restrict_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp_restrict (
             (CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hpN)) g)) =
       ((p : ℂ) + 1) •
         CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hpN)) g := by
-  have : NeZero p := ⟨hp.ne_zero⟩
   set u := ZMod.unitOfCoprime p (h.isExactDivisor hp.ne_zero hpN).coprime
   rw [atkinLehnerOperatorGamma1Cusp_restrict hp.pos hpN h (u := u)
     (by rw [hM, ZMod.coe_unitOfCoprime]) hg, map_smul, smul_smul]
@@ -166,16 +165,10 @@ theorem restrict_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp_restrict (
     rw [mul_mul_mul_comm, ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.ne_zero),
       show 2 - k + (k - 1) = 1 by ring, zpow_one, ← Units.val_mul, inv_mul_cancel, Units.val_one,
       mul_one]
-  rw [hc]
-  refine CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
-    (PowerSeries.ext fun n ↦ ?_)
-  dsimp only
-  rw [qExpansion_coeff_add_smul_heckeUCuspNat, FunLike.coe_smul,
-    ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-    PowerSeries.coeff_smul, smul_eq_mul,
-    CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map (N / p))]
-  simp only [dvd_mul_right, ite_true, Nat.mul_div_cancel_left n hp.pos, CuspForm.coe_restrict]
-  ring
-
+  -- `U_p (V_p g) = g`
+  have hUV := heckeTCuspNat_levelRaise_mul k (n := p) (e := 1)
+    (by rw [mul_one, Nat.mul_div_cancel' hpN] : p * 1 * (N / p) ∣ N) g
+  simp only [mul_one, CuspForm.levelRaise_one] at hUV
+  rw [hc, heckeUCuspNat_eq_heckeTCuspNat, hUV, add_smul, one_smul, add_comm]
 
 end TauCeti
