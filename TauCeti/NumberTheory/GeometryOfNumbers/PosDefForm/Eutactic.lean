@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Perfect
 import TauCeti.Analysis.Matrix.Hermitian.Dual
 import TauCeti.Geometry.Convex.Cone.Alternative
+import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Dual
 
 /-!
 # Eutactic forms
@@ -31,6 +32,8 @@ are those along which the minimum of `A` does not decrease, and `tr(A⁻¹H)` is
 
 * `TauCeti.PosDefForm.minimum_mul_sum_eq`: `min A · ∑ cₓ = n` for the coefficients of a eutaxy
   relation.
+* `TauCeti.PosDefForm.dotProduct_inv_mulVec_eq_sum`: `vᵀA⁻¹v = ∑ cₓ (v ⬝ x)²` for the coefficients
+  of a eutaxy relation.
 * `TauCeti.PosDefForm.IsEutactic.isWellRounded`: eutactic forms are well-rounded.
 * `TauCeti.PosDefForm.isPerfect_and_isEutactic_iff`: the dual description of forms that are both
   perfect and eutactic.
@@ -78,6 +81,18 @@ theorem minimum_mul_sum_eq (A : PosDefForm n) {c : (Fin n → ℤ) → ℝ}
     ((A.mem_minimalVectors_iff x).1 (A.finite_minimalVectors.mem_toFinset.1 hx)).2,
     smul_eq_mul, mul_comm]
 
+/-- **Eutaxy in terms of inner products.** If `A⁻¹ = ∑ cₓ xxᵀ` over the minimal vectors of `A`, then
+`vᵀA⁻¹v = ∑ cₓ (v ⬝ x)²` for every vector `v`. The signs of the coefficients play no role. -/
+theorem dotProduct_inv_mulVec_eq_sum (A : PosDefForm n) {c : (Fin n → ℤ) → ℝ}
+    (hc : A.val⁻¹ = ∑ x ∈ A.finite_minimalVectors.toFinset, c x • rankOneMatrix x)
+    (v : Fin n → ℝ) :
+    v ⬝ᵥ (A.val⁻¹ *ᵥ v) =
+      ∑ x ∈ A.finite_minimalVectors.toFinset, c x * (v ⬝ᵥ intCast x) ^ 2 := by
+  rw [hc, sum_mulVec, dotProduct_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [smul_mulVec, rankOneMatrix_mulVec_eq_smul, dotProduct_smul, dotProduct_smul,
+    dotProduct_comm (intCast x), smul_eq_mul, smul_eq_mul, sq]
+
 /-- **Eutactic forms are well-rounded.** If `u` is orthogonal to all minimal vectors, then
 `uᵀA⁻¹u = ∑ cₓ (u ⬝ x)² = 0`, so `u = 0`. -/
 theorem IsEutactic.isWellRounded {A : PosDefForm n} (hA : A.IsEutactic) : A.IsWellRounded := by
@@ -86,12 +101,78 @@ theorem IsEutactic.isWellRounded {A : PosDefForm n} (hA : A.IsEutactic) : A.IsWe
   by_contra hu0
   have hpos := A.prop.inv.dotProduct_mulVec_pos hu0
   refine hpos.ne' ?_
-  rw [hc, sum_mulVec, dotProduct_sum]
+  rw [star_trivial, A.dotProduct_inv_mulVec_eq_sum hc]
   refine Finset.sum_eq_zero fun x hx ↦ ?_
-  simp [rankOneMatrix_def, smul_mulVec, vecMulVec_mulVec, dotProduct_comm (intCast x),
-    hu x (A.finite_minimalVectors.mem_toFinset.1 hx)]
+  rw [hu x (A.finite_minimalVectors.mem_toFinset.1 hx), zero_pow two_ne_zero, mul_zero]
 
 /-! ### The dual description -/
+
+/-- The matrix `xxᵀ` as an element of the space of symmetric matrices. -/
+private noncomputable def symmRankOne (x : Fin n → ℤ) :
+    selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
+  ⟨rankOneMatrix x, isHermitian_iff_isSymm.2 (isSymm_rankOneMatrix x)⟩
+
+/-- Perfection as a spanning condition inside the space of symmetric matrices. -/
+private theorem isPerfect_iff_span_symmRankOne (A : PosDefForm n) :
+    A.IsPerfect ↔ span ℝ (Set.range fun x : A.finite_minimalVectors.toFinset ↦
+      symmRankOne x.val) = ⊤ := by
+  have himage : Submodule.subtype _ '' (Set.range fun x : A.finite_minimalVectors.toFinset ↦
+      symmRankOne x.val) = rankOneMatrix '' A.minimalVectors := by
+    rw [← Set.range_comp]
+    ext M
+    simp [symmRankOne]
+  rw [isPerfect_iff, ← himage, span_image, ← (map_injective_of_injective
+    (injective_subtype (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)))).eq_iff,
+    map_subtype_top]
+
+/-- Eutaxy as a relation inside the space of symmetric matrices, with coefficients indexed by the
+minimal vectors. -/
+private theorem isEutactic_iff_exists_sum_symmRankOne (A : PosDefForm n) :
+    A.IsEutactic ↔ ∃ c : A.finite_minimalVectors.toFinset → ℝ, (∀ x, 0 < c x) ∧
+      ∑ x, c x • symmRankOne x.val = ⟨A.val⁻¹, A.prop.inv.isHermitian⟩ := by
+  classical
+  have hmem (x : Fin n → ℤ) := A.finite_minimalVectors.mem_toFinset (a := x)
+  simp only [Subtype.ext_iff, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, symmRankOne]
+  constructor
+  · rintro ⟨c, hc, hA⟩
+    refine ⟨fun x ↦ c x, fun x ↦ hc x ((hmem x).1 x.prop), ?_⟩
+    rw [hA, Finset.sum_coe_sort _ fun x ↦ c x • rankOneMatrix x]
+  · rintro ⟨c, hc, hA⟩
+    have hext := Subtype.val_injective.extend_apply c 0
+    refine ⟨Function.extend Subtype.val c 0, fun x hx ↦ ?_, ?_⟩
+    · exact (hc _).trans_eq (hext ⟨x, (hmem x).2 hx⟩).symm
+    · rw [← hA, ← Finset.sum_coe_sort _ fun x ↦ Function.extend Subtype.val c 0 x • rankOneMatrix x]
+      simp only [hext]
+
+/-- Every functional on symmetric matrices is the trace pairing with a symmetric matrix `H`, so a
+condition on functionals is a condition on symmetric matrices. -/
+private theorem forall_dual_pos_iff_forall_trace_pos (A : PosDefForm n) :
+    (∀ f : Module.Dual ℝ (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)), f ≠ 0 →
+      (∀ x : A.finite_minimalVectors.toFinset, 0 ≤ f (symmRankOne x.val)) →
+        0 < f ⟨A.val⁻¹, A.prop.inv.isHermitian⟩) ↔
+    ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
+      (∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)) → 0 < (A.val⁻¹ * H).trace := by
+  constructor
+  · intro h H hH hH0 hx
+    let f : Module.Dual ℝ (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :=
+      traceLinearMap (Fin n) ℝ ℝ ∘ₗ LinearMap.mulLeft ℝ H ∘ₗ Submodule.subtype _
+    have hf (X) : f X = (H * X.val).trace := rfl
+    rw [trace_mul_comm]
+    refine h f (fun hf0 ↦ hH0 ?_) fun x ↦ ?_
+    · -- The functional is `tr(HᵀH) ≠ 0` at `H` itself.
+      refine trace_conjTranspose_mul_self_eq_zero_iff.1 ?_
+      rw [(isHermitian_iff_isSymm.2 hH).eq, ← hf ⟨H, isHermitian_iff_isSymm.2 hH⟩, hf0,
+        LinearMap.zero_apply]
+    · rw [hf, symmRankOne, trace_mul_rankOneMatrix]
+      exact hx x (A.finite_minimalVectors.mem_toFinset.1 x.prop)
+  · intro h f hf hfv
+    obtain ⟨H, hH, hfH⟩ := f.exists_isHermitian_forall_apply_eq_re_trace_mul
+    simp only [RCLike.re_to_real] at hfH
+    rw [hfH, trace_mul_comm]
+    have hH0 : H ≠ 0 := fun hH0 ↦ hf (LinearMap.ext fun X ↦ by simp [hfH, hH0])
+    refine h H (isHermitian_iff_isSymm.1 hH) hH0 fun x hx ↦ ?_
+    rw [← trace_mul_rankOneMatrix]
+    exact (hfv ⟨x, A.finite_minimalVectors.mem_toFinset.2 hx⟩).trans_eq (hfH _)
 
 /-- **The dual description of perfect eutactic forms.** A form `A` is perfect and eutactic if and
 only if `tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 0` for all minimal vectors
@@ -99,51 +180,8 @@ only if `tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 
 theorem isPerfect_and_isEutactic_iff (A : PosDefForm n) :
     A.IsPerfect ∧ A.IsEutactic ↔ ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
       (∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)) → 0 < (A.val⁻¹ * H).trace := by
-  classical
-  constructor
-  · rintro ⟨hperf, c, hc, hA⟩ H hH hH0 hx
-    -- `tr(A⁻¹H) = ∑ cₓ xᵀHx` is a sum of nonnegative terms, not all zero by perfection.
-    have htr : (A.val⁻¹ * H).trace =
-        ∑ x ∈ A.finite_minimalVectors.toFinset, c x * (intCast x ⬝ᵥ (H *ᵥ intCast x)) := by
-      rw [trace_mul_comm, hA, Matrix.mul_sum, trace_sum]
-      simp only [Matrix.mul_smul, trace_smul, trace_mul_rankOneMatrix, smul_eq_mul]
-    obtain ⟨x, hxA, hx0⟩ : ∃ x ∈ A.minimalVectors, intCast x ⬝ᵥ (H *ᵥ intCast x) ≠ 0 := by
-      by_contra! h
-      exact hH0 (A.isPerfect_iff_forall_isSymm.1 hperf H hH h)
-    rw [htr]
-    refine Finset.sum_pos' (fun y hy ↦ ?_) ⟨x, by simpa using hxA, ?_⟩
-    · have hy := A.finite_minimalVectors.mem_toFinset.1 hy
-      exact mul_nonneg (hc y hy).le (hx y hy)
-    · exact mul_pos (hc x hxA) ((hx x hxA).lt_of_ne' hx0)
-  · intro h
-    refine ⟨A.isPerfect_iff_forall_isSymm.2 fun H hH hx ↦ ?_, ?_⟩
-    · -- If `H ≠ 0` vanishes on the minimal vectors, then both `tr(A⁻¹H)` and its negative are
-      -- positive.
-      by_contra hH0
-      have h₁ := h H hH hH0 fun x hxA ↦ (hx x hxA).ge
-      have h₂ := h (-H) hH.neg (neg_ne_zero.2 hH0) fun x hxA ↦ by simp [neg_mulVec, hx x hxA]
-      rw [Matrix.mul_neg, trace_neg] at h₂
-      linarith
-    · -- Every functional on symmetric matrices is a trace pairing, so `A⁻¹` is a positive
-      -- combination of the matrices `xxᵀ` by the theorem of the alternative.
-      let S := A.finite_minimalVectors.toFinset
-      let a : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
-        ⟨A.val⁻¹, A.prop.inv.isHermitian⟩
-      let v : S → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
-        fun x ↦ ⟨rankOneMatrix x.val, isHermitian_iff_isSymm.2 (isSymm_rankOneMatrix x.val)⟩
-      obtain ⟨-, c, hc, hsum⟩ :=
-          (span_eq_top_and_exists_pos_sum_smul_eq_iff v a).2 fun f hf hfv ↦ by
-        obtain ⟨H, hH, hfH⟩ := exists_isHermitian_forall_apply_eq_re_trace_mul f
-        rw [hfH, RCLike.re_to_real, trace_mul_comm]
-        have hH0 : H ≠ 0 := fun hH0 ↦ hf (LinearMap.ext fun X ↦ by simp [hfH, hH0])
-        refine h H (isHermitian_iff_isSymm.1 hH) hH0 fun x hx ↦ ?_
-        rw [← trace_mul_rankOneMatrix]
-        exact (hfv ⟨x, A.finite_minimalVectors.mem_toFinset.2 hx⟩).trans_eq (hfH _)
-      refine ⟨fun x ↦ if hx : x ∈ S then c ⟨x, hx⟩ else 0, fun x hx ↦ ?_, ?_⟩
-      · simpa only [S, dite_eq_left (A.finite_minimalVectors.mem_toFinset.2 hx)] using hc _
-      · have hsum' := congrArg Subtype.val hsum
-        rw [← Finset.sum_attach]
-        simpa [v, a, S] using hsum'.symm
+  rw [isPerfect_iff_span_symmRankOne, isEutactic_iff_exists_sum_symmRankOne,
+    span_eq_top_and_exists_pos_sum_smul_eq_iff, forall_dual_pos_iff_forall_trace_pos]
 
 /-! ### Similarity invariance -/
 
@@ -157,19 +195,10 @@ theorem IsEutactic.actGL (hA : A.IsEutactic) (U : GL (Fin n) ℤ) :
   refine ⟨fun x ↦ c ((U : Matrix (Fin n) (Fin n) ℤ) *ᵥ x),
     fun x hx ↦ hc _ ((mem_minimalVectors_actGL U).1 hx), ?_⟩
   set V := ((U⁻¹ : GL (Fin n) ℤ) : Matrix (Fin n) (Fin n) ℤ).map ((↑) : ℤ → ℝ)
-  set W := (U : Matrix (Fin n) (Fin n) ℤ).map ((↑) : ℤ → ℝ)
-  have hWV : W * V = 1 := by
-    simp [V, W, ← Int.coe_castRingHom, ← Matrix.map_mul]
-  -- `(WᵀAW)⁻¹ = VA⁻¹Vᵀ`, and `V(xxᵀ)Vᵀ` is the rank-one matrix of `U⁻¹x`.
+  -- `(UᵀAU)⁻¹ = VA⁻¹Vᵀ`, and `V(xxᵀ)Vᵀ` is the rank-one matrix of `U⁻¹x`.
   have hinv : (PosDefForm.actGL U A).val⁻¹ = V * A.val⁻¹ * Vᵀ := by
-    refine inv_eq_right_inv ?_
-    have hdet := A.prop.det_pos.ne'.isUnit
-    calc (PosDefForm.actGL U A).val * (V * A.val⁻¹ * Vᵀ)
-        = Wᵀ * (A.val * ((W * V) * A.val⁻¹)) * Vᵀ := by
-          rw [coe_actGL]
-          simp only [Matrix.mul_assoc, W]
-      _ = (V * W)ᵀ := by rw [hWV, one_mul, mul_nonsing_inv _ hdet, mul_one, transpose_mul]
-      _ = 1 := by rw [mul_eq_one_comm.1 hWV, transpose_one]
+    simpa only [coe_dual, coe_actGL, GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_map,
+      transpose_transpose] using congrArg Subtype.val (dual_actGL U A)
   rw [hinv, hsum, Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_bij' (fun x _ ↦ ((U⁻¹ : GL (Fin n) ℤ) : Matrix (Fin n) (Fin n) ℤ) *ᵥ x)
     (fun x _ ↦ (U : Matrix (Fin n) (Fin n) ℤ) *ᵥ x) ?_ ?_ ?_ ?_ ?_
@@ -195,9 +224,7 @@ theorem IsEutactic.smulPos (hA : A.IsEutactic) (c : ℝ) (hc : 0 < c) :
   obtain ⟨d, hd, hsum⟩ := hA
   refine ⟨fun x ↦ c⁻¹ * d x, fun x hx ↦ mul_pos (inv_pos.2 hc) (hd x (by simpa using hx)), ?_⟩
   have hinv : (PosDefForm.smulPos c hc A).val⁻¹ = c⁻¹ • A.val⁻¹ := by
-    refine inv_eq_right_inv ?_
-    rw [coe_smulPos, smul_mul_smul_comm, mul_inv_cancel₀ hc.ne',
-      mul_nonsing_inv _ A.prop.det_pos.ne'.isUnit, one_smul]
+    simpa only [coe_dual, coe_smulPos] using congrArg Subtype.val (dual_smulPos c hc A)
   simp only [hinv, hsum, minimalVectors_smulPos, Finset.smul_sum, smul_smul]
 
 @[simp]
@@ -223,7 +250,7 @@ theorem isEutactic_one : IsEutactic (⟨1, .one⟩ : PosDefForm n) := by
   refine ⟨fun _ ↦ 1 / 2, fun _ _ ↦ by norm_num, ?_⟩
   ext i j
   have hentry (x : Fin n → ℤ) : ((1 / 2 : ℝ) • rankOneMatrix x) i j = 1 / 2 * (x i * x j) := by
-    simp [rankOneMatrix_def, vecMulVec_apply]
+    simp
   simp only [Matrix.sum_apply, hentry]
   rcases eq_or_ne i j with rfl | hij
   · -- Only `eᵢ` and `-eᵢ` contribute to the `i`-th diagonal entry.

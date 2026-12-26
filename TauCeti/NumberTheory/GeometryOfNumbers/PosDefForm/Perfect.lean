@@ -68,6 +68,16 @@ theorem rankOneMatrix_def (x : Fin n → ℤ) :
     rankOneMatrix x = vecMulVec (intCast x) (intCast x) :=
   (rfl)
 
+@[simp]
+theorem rankOneMatrix_apply (x : Fin n → ℤ) (i j : Fin n) :
+    rankOneMatrix x i j = (x i : ℝ) * x j := by
+  simp [rankOneMatrix_def, vecMulVec_apply]
+
+/-- The matrix `xxᵀ` sends `v` to `(x ⬝ v) x`. -/
+theorem rankOneMatrix_mulVec_eq_smul (x : Fin n → ℤ) (v : Fin n → ℝ) :
+    rankOneMatrix x *ᵥ v = (intCast x ⬝ᵥ v) • intCast x := by
+  rw [rankOneMatrix_def, vecMulVec_mulVec, op_smul_eq_smul]
+
 theorem isSymm_rankOneMatrix (x : Fin n → ℤ) : (rankOneMatrix x).IsSymm := by
   rw [IsSymm, rankOneMatrix_def, transpose_vecMulVec]
 
@@ -135,7 +145,7 @@ theorem isPerfect_iff_forall_isSymm (A : PosDefForm n) :
     obtain ⟨X, hX, hXs⟩ := exists_mem_notMem_of_lt (A.span_rankOneMatrix_le.lt_of_ne hne)
     obtain ⟨g, hg, hgX⟩ := Submodule.exists_le_ker_of_notMem hXs
     obtain ⟨H, hH, hfH⟩ :=
-      exists_isHermitian_forall_apply_eq_re_trace_mul (g ∘ₗ Submodule.subtype _)
+      Module.Dual.exists_isHermitian_forall_apply_eq_re_trace_mul (g ∘ₗ Submodule.subtype _)
     refine hg ?_
     have hH0 : H = 0 := h H (isHermitian_iff_isSymm.1 hH) fun x hx ↦ by
       rw [← trace_mul_rankOneMatrix]
@@ -168,6 +178,7 @@ theorem IsPerfect.isWellRounded (hA : A.IsPerfect) : A.IsWellRounded := by
 vectors, that is, at least `n(n+1)/2` pairs `±x`. -/
 theorem IsPerfect.le_kissingNumber (hA : A.IsPerfect) : n * (n + 1) ≤ A.kissingNumber := by
   classical
+  rw [kissingNumber_def, Set.ncard_eq_toFinset_card _ A.finite_minimalVectors]
   set S := A.finite_minimalVectors.toFinset
   have hS (x : Fin n → ℤ) : x ∈ S ↔ x ∈ A.minimalVectors := A.finite_minimalVectors.mem_toFinset
   -- `x` and `-x` give the same matrix, so there are at most `#S(A) / 2` matrices `xxᵀ`.
@@ -187,8 +198,6 @@ theorem IsPerfect.le_kissingNumber (hA : A.IsPerfect) : n * (n + 1) ≤ A.kissin
     have h := finrank_span_finset_le_card (R := ℝ) (S.image rankOneMatrix)
     rwa [Finset.coe_image, Set.Finite.coe_toFinset] at h
   have heven := Nat.div_mul_cancel (Nat.even_mul_succ_self n).two_dvd
-  rw [kissingNumber_def, Set.ncard_eq_toFinset_card _ A.finite_minimalVectors]
-  change n * (n + 1) ≤ S.card
   omega
 
 /-! ### Similarity invariance -/

@@ -146,11 +146,13 @@ theorem hermite_le_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
     (Real.rpow_le_rpow B.prop.det_pos.le hdet (by positivity))
 
 variable {A} in
-/-- In positive rank, strictly lowering the determinant without lowering the minimum strictly
-raises the Hermite invariant. -/
-theorem hermite_lt_hermite [NeZero n] {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
+/-- Strictly lowering the determinant without lowering the minimum strictly raises the Hermite
+invariant. -/
+theorem hermite_lt_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
     (hdet : B.val.det < A.val.det) : A.hermite < B.hermite := by
-  have hn : 0 < (n : ℝ) := Nat.cast_pos.2 (NeZero.pos n)
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp at hdet
+  have : NeZero n := ⟨hn⟩
   rw [hermite_def, hermite_def]
   exact div_lt_div₀' hmin (Real.rpow_lt_rpow B.prop.det_pos.le hdet (by positivity))
     B.minimum_pos (Real.rpow_pos_of_pos B.prop.det_pos _)

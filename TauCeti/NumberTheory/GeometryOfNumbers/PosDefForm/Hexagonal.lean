@@ -132,7 +132,7 @@ theorem isPerfect_hexagonal : hexagonal.IsPerfect := by
 private theorem rankOneMatrix_vecCons (a b : ℤ) :
     rankOneMatrix ![a, b] = !![(a : ℝ) * a, a * b; b * a, b * b] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [rankOneMatrix_def, vecMulVec_apply]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The hexagonal form is eutactic, with all coefficients equal to `1/6`. -/
 theorem isEutactic_hexagonal : hexagonal.IsEutactic := by

@@ -20,7 +20,7 @@ the real Frobenius pairing. This representative is positive definite when the fu
 strictly positive on all nonzero positive rank-one matrices.
 
 In finite dimension every linear functional is continuous, so the representation holds for all
-linear functionals (`Matrix.exists_isHermitian_forall_apply_eq_re_trace_mul`).
+linear functionals (`Module.Dual.exists_isHermitian_forall_apply_eq_re_trace_mul`).
 -/
 
 public section
@@ -81,7 +81,7 @@ theorem posDef_hermitianTraceDual (L : Hermitian →L[ℝ] ℝ)
 
 end ContinuousLinearMap
 
-namespace Matrix
+namespace Module.Dual
 
 /-- Every real linear functional on Hermitian matrices is the real trace pairing with a Hermitian
 matrix. This is `ContinuousLinearMap.hermitianTraceDual_apply` for a functional given without its
@@ -92,4 +92,4 @@ theorem exists_isHermitian_forall_apply_eq_re_trace_mul {ι 𝕜 : Type*} [Finty
   ⟨(LinearMap.toContinuousLinearMap f).hermitianTraceDual, Subtype.prop _,
     (LinearMap.toContinuousLinearMap f).hermitianTraceDual_apply⟩
 
-end Matrix
+end Module.Dual

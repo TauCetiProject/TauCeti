@@ -72,12 +72,16 @@ theorem eventually_forall_eval_div_two_le :
   rw [eval_apply, eval_apply]
   linarith
 
-/-- **The gap above the minimum is uniform near a form.** In positive rank there is a level `μ`
-above `min A` such that, for all forms `B` near `A`, every nonzero integer vector that is not
-minimal for `A` has `B`-value above `μ`. -/
-theorem exists_minimum_lt_eventually_lt_eval [NeZero n] :
+/-- **The gap above the minimum is uniform near a form.** There is a level `μ` above `min A`
+such that, for all forms `B` near `A`, every nonzero integer vector that is not minimal for `A` has
+`B`-value above `μ`. -/
+theorem exists_minimum_lt_eventually_lt_eval :
     ∃ μ, A.minimum < μ ∧ ∀ᶠ B in 𝓝 A, ∀ x : Fin n → ℤ, x ≠ 0 → x ∉ A.minimalVectors →
       μ < B.eval (intCast x) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨A.minimum + 1, lt_add_one _,
+      Eventually.of_forall fun B x hx ↦ (hx (Subsingleton.elim _ _)).elim⟩
+  have : NeZero n := ⟨hn⟩
   have hmin := A.minimum_pos
   -- Only the finitely many vectors of value at most `4 min A` need attention.
   set T : Set (Fin n → ℤ) := {x | x ≠ 0 ∧ x ∉ A.minimalVectors ∧ A.eval (intCast x) ≤ 4 * A.minimum}
