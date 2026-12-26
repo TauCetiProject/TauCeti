@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 import Mathlib.Algebra.Homology.ShortComplex.Pullback
 import Mathlib.Analysis.Complex.Arg
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 
 /-!
@@ -91,13 +90,6 @@ private lemma mem_destabilizingCharges (i : X ⟶ Y) [Mono i] (h : Z.phase Y < Z
   ⟨Subobject.mk i, by rwa [Z.phase_eq_of_iso (Subobject.underlyingIso i)],
     congrArg Z.centralCharge (AbelianK0.of_congr (Subobject.underlyingIso i))⟩
 
-/-- The preimage in `E` of a subobject `Y` of `E / M` has central charge `Z(M) + Z(Y)`. -/
-private lemma centralCharge_pullback {E : C} (M : Subobject E) (j : Y ⟶ cokernel M.arrow) :
-    Z.centralCharge (AbelianK0.of (pullback j (cokernel.π M.arrow))) =
-      Z.centralCharge (AbelianK0.of (M : C)) + Z.centralCharge (AbelianK0.of Y) :=
-  -- The three terms of `ShortComplex.pull` are the objects in the statement, by definition.
-  AbelianK0.map_of_shortExact Z.centralCharge ((cokernelSequence_shortExact M.arrow).pull j)
-
 /-- An object `E` with finitely many central charges in `destabilizingCharges Z E` which is not
 semistable has a *maximal destabilising subobject* `M`: it is semistable of larger phase than `E`,
 and the nonzero subobjects of `E / M` have smaller phase than `M`. -/
@@ -123,17 +115,21 @@ private lemma exists_isSemistable_of_finite {E : C} (hE : ¬ IsZero E) (hE' : ¬
     · exact (hmax (i ≫ M.arrow) hYE).elim (·.le) (·.1.le)
   -- If `Y` has at least the phase of `M`, so has its preimage `L` in `E`. By the choice of `M` the
   -- phases agree, and then `|Z(L)| = |Z(M)| + |Z(Y)|`.
-  · -- The terms of this sequence are `M`, the preimage of `Y` and `Y`, by definition.
-    have hS := (cokernelSequence_shortExact M.arrow).pull j
-    have hL₀ : ¬ IsZero (pullback j (cokernel.π M.arrow)) :=
-      fun h₀ ↦ hY (h₀.of_epi (pullback.fst _ _))
-    have hML := Z.le_phase_of_shortExact hS hL₀ (φ := Z.phase (M : C)) (fun _ ↦ le_rfl) fun _ ↦ hle
+  · let L := pullback j (cokernel.π M.arrow)
+    have hS : (ShortComplex.mk (pullback.lift 0 M.arrow (by simp)) (pullback.fst _ _ : L ⟶ Y)
+        (by simp)).ShortExact := by
+      simpa [ShortComplex.pull] using
+        ((ExactStructure.abelian_conflation _).1
+          (ExactStructure.abelian_conflation_of_mono M.arrow)).pull j
+    have hL₀ : ¬ IsZero L := fun h₀ ↦ hY (h₀.of_epi (pullback.fst _ _))
+    have hML : Z.phase (M : C) ≤ Z.phase L :=
+      Z.le_phase_of_shortExact hS hL₀ (fun _ ↦ le_rfl) fun _ ↦ hle
     obtain hlt | ⟨heq, hnorm⟩ := hmax (pullback.snd j (cokernel.π M.arrow)) (hM.trans_le hML)
     · exact hlt.not_ge hML
     have hYM : Z.phase (M : C) = Z.phase Y :=
       heq.symm.trans ((Z.phase_eq_phase_iff_of_shortExact hS hM₀ hY).1 heq.symm)
     rw [phase_apply, phase_apply, div_left_inj₀ Real.pi_ne_zero] at hYM
-    rw [centralCharge_pullback, Complex.norm_add_eq hYM] at hnorm
+    rw [AbelianK0.map_of_shortExact Z.centralCharge hS, Complex.norm_add_eq hYM] at hnorm
     exact hnorm.not_gt
       (lt_add_of_pos_right _ (norm_pos_iff.2 (mt Z.centralCharge_eq_zero_iff.1 hY)))
 
@@ -153,11 +149,10 @@ private lemma finite_destabilizingCharges_cokernel {E : C} (M : Subobject E)
       -- The preimage of `S` in `E` is the kernel of `E ⟶ (E / M) / S`, whose target has smaller
       -- phase than `E`.
       let p := cokernel.π M.arrow ≫ cokernel.π S.arrow
-      -- The terms of `ShortComplex.kernelSequence p` are `kernel p`, `E` and `cokernel S.arrow`, by
-      -- definition.
       have hp : Z.phase E < Z.phase (kernel p) :=
         (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact
-          (kernelSequence_shortExact p) (Z.not_isZero_cokernel_of_phase_lt S.arrow hS))).2
+          ((ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_epi p))
+          (Z.not_isZero_cokernel_of_phase_lt S.arrow hS))).2
             ((Z.phase_cokernel_lt S.arrow hS).trans (Z.phase_cokernel_lt M.arrow hEM))
       convert mem_destabilizingCharges (kernel.ι p) hp using 1
       have h₁ := congrArg Z.centralCharge (AbelianK0.of_eq_add_of_cokernel M.arrow)
@@ -187,9 +182,8 @@ theorem nonempty_hnFiltration_of_finite_phase_lt (E : C)
   obtain ⟨M, hM, hEM, hmax⟩ := exists_isSemistable_of_finite hE hE' h
   obtain ⟨hfin, hlt⟩ := finite_destabilizingCharges_cokernel M hEM h
   obtain ⟨G⟩ := ih _ (hlt.trans_eq hn) (cokernel M.arrow) hfin rfl
-  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
-  have hS : (ShortComplex.mk _ _ (cokernel.condition M.arrow)).ShortExact :=
-    cokernelSequence_shortExact _
+  have hS := (ExactStructure.abelian_conflation _).1
+    (ExactStructure.abelian_conflation_of_mono M.arrow)
   refine ⟨.ofShortExact hS (.single hM) G (fun _ _ e _ _ ↦ Z.phase_eq_of_iso e) fun i hi j hj ↦ ?_⟩
   rw [Abelian.HNFiltration.phase_factor_eq_of_isSemistable _ hM hi]
   obtain ⟨m, _⟩ := G.exists_mono_factor_zero
