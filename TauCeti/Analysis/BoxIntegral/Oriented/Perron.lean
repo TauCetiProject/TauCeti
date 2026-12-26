@@ -40,7 +40,7 @@ The corresponding facts for minor functions are `TauCeti.IsPerronMinor.exists_ga
 
 public section
 
-open Set Metric
+open Set
 open BoxIntegral TauCeti.BoxIntegral
 
 namespace TauCeti
@@ -61,15 +61,10 @@ theorem IsPerronMajor.exists_gauge_sum_le (hab : a < b) (hM : IsPerronMajor f M 
   have hJ : ∀ J ∈ π.boxes, f (π.tag J 0) * (J.upper 0 - J.lower 0) ≤
       (M (J.upper 0) - M (J.lower 0)) + ε / (b - a) * (J.upper 0 - J.lower 0) := by
     intro J hJ
-    have hle := π.le_of_mem hJ
-    rw [J.eq_intervalBox_lower_upper, intervalBox_le_intervalBox_iff] at hle
-    have ht := hH J hJ
-    rw [Box.Icc_def] at ht
-    have hdist {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : |z 0 - π.tag J 0| ≤ δ (π.tag J 0) :=
-      (dist_le_pi_dist z (π.tag J) 0).trans (mem_closedBall.1 (hs J hJ hz))
-    have := h _ _ _ hle.1 hle.2 ⟨ht.1 0, ht.2 0⟩
-      (by linarith [neg_abs_le (J.lower 0 - π.tag J 0), hdist J.lower_mem_Icc])
-      ((le_abs_self _).trans (hdist J.upper_mem_Icc))
+    obtain ⟨hac, hdb, ht, hl, hu⟩ := hH.bounds_fin_one hs hJ
+    rw [intervalBox_lower] at hac
+    rw [intervalBox_upper] at hdb
+    have := h _ _ _ hac hdb ht hl hu
     linarith
   -- the increments of `G` over the boxes of a partition add up to the increment over `[a, b]`
   have htel (G : ℝ → ℝ) : ∑ J ∈ π.boxes, (G (J.upper 0) - G (J.lower 0)) = G b - G a := by

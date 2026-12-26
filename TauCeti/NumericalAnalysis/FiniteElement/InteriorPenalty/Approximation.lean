@@ -8,18 +8,19 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Error
 public import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Approximation
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.FacetError
-import TauCeti.NumericalAnalysis.FiniteElement.Green
 
 /-!
 # Approximation in the augmented interior penalty norm
 
-For a homogeneous Dirichlet function in H^{s+1}, a single broken polynomial of degree
-at most `s` approximates its gradient, its zero jumps and its outward fluxes to order
-`s` in the augmented norm. The constant is uniform in the mesh. This gives the comparison
+For a homogeneous Dirichlet function in `H^{s+1}` with `s ≥ 1`, a single broken polynomial
+of degree at most `s` approximates its gradient, its zero jumps and its outward fluxes to order
+`s` in the augmented norm. In dimension at least two, the constant is uniform over meshes
+whose cells satisfy a fixed shape bound. This gives the comparison
 function for the symmetric interior penalty energy estimate `SimplicialMesh.sipgErrorSq_le`.
 
 ## References
@@ -55,8 +56,7 @@ private theorem integral_gradient_sub_sq (i : Fin M.numCells)
   filter_upwards [W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) u] with x hx
   rw [hx, EuclideanSpace.real_norm_sq_eq]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [PiLp.sub_apply, ← q.fderiv_polynomialEvalₗ_single, ← inner_gradient_left,
-    EuclideanSpace.inner_single_right, RCLike.conj_to_real, one_mul]
+  rw [PiLp.sub_apply, gradient_apply_eq_fderiv_apply_single, q.fderiv_polynomialEvalₗ_single]
 
 -- The zero boundary condition and trace matching eliminate all exact jumps.
 private theorem jumpForm_le_sum_facetTrace_error {u : W1p volume M.domainOpens 2}
@@ -73,10 +73,11 @@ private theorem jumpForm_le_sum_facetTrace_error {u : W1p volume M.domainOpens 2
   rw [M.facetTrace_restrictL_eq_zero_of_isBoundaryFacet ENNReal.ofNat_ne_top hb hu]
   exact Lp.coeFn_zero _ _ _
 
-/-- **Global approximation in the augmented SIPG norm.** In dimension `n + 2`, the squared
-energy and averaged normal derivative errors together are bounded by a constant times
-`h^{2(m+1)} |u|²_{H^{m+2}}`. The comparison has degree at most `m + 1` on each
-cell. Only the dimension, order and cell shape bound enter the constant. -/
+/-- **Global approximation in the augmented SIPG norm.** For `u ∈ H^{m+2}` with zero
+boundary values on a mesh in dimension `n + 2` satisfying `cellDiam ≤ σ * cellInball`
+on every cell, some broken polynomial of degree at most `m + 1` has squared energy
+and weighted squared averaged normal derivative errors whose sum is at most
+`C h^{2(m+1)} |u|²_{H^{m+2}}`. Only the dimension, `m` and `σ` enter the constant. -/
 theorem exists_sipg_approximation (σ : ℝ) (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 2),
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
@@ -91,15 +92,10 @@ theorem exists_sipg_approximation (σ : ℝ) (m : ℕ) :
   choose v hv he using fun i ↦ h (M.cell i) (hM i)
     (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2) u)
   refine ⟨v, M.mem_brokenPoly.mpr hv, ?_⟩
-  have hr (i : Fin M.numCells) :
-      Wkp.firstOrder (m + 1) (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2) u) =
-        W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder (m + 1) u) := by
-    have ht := Wkp.toOrderL_restrictL (M.cellOpen_le_domainOpens i) (Nat.succ_pos (m + 1)) u
-    rw [Wkp.toOrderL_one_left_apply, Wkp.toOrderL_one_left_apply, Wkp.restrictL_one] at ht
-    exact ht
   -- Sum the one-sided errors before replacing the cell diameters by the mesh size.
   have hs := Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ he i
-  simp only [hr, M.integral_gradient_sub_sq, Finset.sum_add_distrib, ← Finset.mul_sum] at hs
+  simp only [Wkp.firstOrder_restrictL _ (m + 1) u, M.integral_gradient_sub_sq,
+    Finset.sum_add_distrib, ← Finset.mul_sum] at hs
   have hmesh := M.sum_cellDiam_pow_mul_seminorm_rpow_le ENNReal.ofNat_ne_top (m + 1) le_rfl u
   simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hmesh
   have hlocal := hs.trans (mul_le_mul_of_nonneg_left hmesh hC)

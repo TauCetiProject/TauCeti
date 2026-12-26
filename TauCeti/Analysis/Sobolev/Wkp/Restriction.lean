@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Wkp.Basic
-public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
@@ -289,6 +288,21 @@ theorem toOrderL_restrictL (hU : U ≤ Omega) {j k : ℕ} (h : j ≤ k) (u : Wkp
     toOrderL h (restrictL hU k u) = restrictL hU j (toOrderL h u) := by
   apply ext j
   rw [value_toOrderL, value_restrictL, value_restrictL, value_toOrderL]
+
+/-- Taking the first-order part commutes with restriction to an open subdomain. -/
+theorem firstOrder_restrictL (hU : U ≤ Omega) (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
+    firstOrder k (restrictL hU (k + 1) u) = W1p.restrictL hU (firstOrder k u) := by
+  have h := toOrderL_restrictL hU (Nat.succ_pos k) u
+  rw [toOrderL_one_left_apply, toOrderL_one_left_apply, restrictL_one] at h
+  exact h
+
+/-- Weak directional differentiation commutes with restriction to an open subdomain. -/
+theorem lineDerivL_restrictL (hU : U ≤ Omega) (v : E) (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
+    lineDerivL v k (restrictL hU (k + 1) u) = restrictL hU k (lineDerivL v k u) := by
+  have h := (hasWeakLineDerivOn_lineDerivL v k u).mono hU
+  exact lineDerivL_eq_of_hasWeakLineDerivOn
+    ((h.congr_ae (value_restrictL_ae hU _ u).symm).congr_ae_deriv
+      (value_restrictL_ae hU _ _).symm)
 
 /-- Subdomain restriction and order truncation commute as continuous linear maps. -/
 theorem restrictL_comp_toOrderL (hU : U ≤ Omega) {j k : ℕ} (h : j ≤ k) :
