@@ -97,8 +97,7 @@ private theorem IsNondegenerate.pairOfPantsPerturbation_add_aux
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
     {K : ℂ → M → ℂ →L[ℝ] ℝ} (hKdef : K = fun w y ↦ pairOfPantsPerturbation H w y +
-      (δs (Complex.equivRealProdCLM w) y • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) y • Complex.imCLM)) :
+      perturbationOfComponents δs δt w y) :
     ((fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1) =
       fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1 + δs z y) ∧
     ((fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) =
@@ -183,8 +182,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_add
             δt z x) z (u z) := by
   -- The perturbed datum as a one-form on `ℂ`, with components `K_s + δ_s` and `K_t + δ_t`.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w y ↦ pairOfPantsPerturbation H w y +
-    (δs (Complex.equivRealProdCLM w) y • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) y • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w y with hKdef
   obtain ⟨hKs, hKt, hK, hKH, hR, hh⟩ := hω.pairOfPantsPerturbation_add_aux hH hHs hB hδs hδt hD hU
     hDU hcore hs ht hu hx hKdef
   have hS : volume.restrict thricePuncturedSphereReal = volume :=
@@ -224,8 +222,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation_
       (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
         δt z x) u) thricePuncturedSphereReal := by
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w y ↦ pairOfPantsPerturbation H w y +
-    (δs (Complex.equivRealProdCLM w) y • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) y • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w y with hKdef
   obtain ⟨hKs, hKt, hK, hKH, hR, hh⟩ := hω.pairOfPantsPerturbation_add_aux hH hHs hB hδs hδt hD hU
     hDU hcore hs ht hu hx hKdef
   rw [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hA ⊢
@@ -432,8 +429,7 @@ private theorem pairOfPantsPerturbation_add_aux (hH : ∀ q, Periodic (H q) 1)
     (hDU : D ⊆ U)
     (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {K : ℂ → V → ℂ →L[ℝ] ℝ}
-    (hKdef : K = fun w y ↦ pairOfPantsPerturbation H w y +
-      (δs (equivRealProdCLM w) y • reCLM + δt (equivRealProdCLM w) y • imCLM)) :
+    (hKdef : K = fun w y ↦ pairOfPantsPerturbation H w y + perturbationOfComponents δs δt w y) :
     ((fun z y ↦ K (equivRealProdCLM.symm z) y 1) =
       fun z y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1 + δs z y) ∧
     ((fun z y ↦ K (equivRealProdCLM.symm z) y I) =
@@ -451,12 +447,12 @@ private theorem pairOfPantsPerturbation_add_aux (hH : ∀ q, Periodic (H q) 1)
     -- part since it is a combination of `δ_s` and `δ_t` with constant coefficients.
     have h : (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) = fun r ↦
         uncurry (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x v) r +
-          (uncurry δs r * v.re + uncurry δt r * v.im) := by
+          (v.re * uncurry δs r + v.im * uncurry δt r) := by
       funext ⟨w, y⟩
       simp [hKdef]
     rw [h]
     exact (contDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x v).add
-      ((hδs.contDiffAt.mul contDiffAt_const).add (hδt.contDiffAt.mul contDiffAt_const))
+      ((contDiffAt_const.mul hδs.contDiffAt).add (contDiffAt_const.mul hδt.contDiffAt))
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
     exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht
@@ -509,7 +505,7 @@ theorem exists_integrable_and_integral_floerEnergyDensity_pairOfPantsPerturbatio
   refine ⟨C, hC, fun p hp u hu huQ J hJ hfl a ha ↦ ?_⟩
   -- The perturbed datum as a one-form on `ℂ`, with components `K_s + δ_s` and `K_t + δ_t`.
   set K : ℂ → V → ℂ →L[ℝ] ℝ := fun w y ↦ pairOfPantsPerturbation H w y +
-    (δs p (equivRealProdCLM w) y • reCLM + δt p (equivRealProdCLM w) y • imCLM) with hKdef
+    perturbationOfComponents (δs p) (δt p) w y with hKdef
   have hι : ContDiff ℝ 1 (fun r : (ℝ × ℝ) × V ↦ ((p, r.1), r.2)) :=
     (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
   obtain ⟨hKs, hKt, hK, hKH⟩ := pairOfPantsPerturbation_add_aux hH hHs (δs := δs p) (δt := δt p)
