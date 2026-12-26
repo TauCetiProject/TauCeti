@@ -116,10 +116,8 @@ lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
   have hc : ((Scheme.Modules.pullbackComp f g).hom.app E.obj).app ⊤
       (f.pullbackSections _ ⊤ (g.pullbackSections E.obj ⊤ s)) =
         (f ≫ g).pullbackSections E.obj ⊤ s := by
-    refine (congrArg _ (g.pullbackSections_comp E.obj ⊤ f s).symm).trans ?_
-    refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
-    rw [Iso.inv_hom_id_app, Scheme.Modules.Hom.id_app]
-    exact ConcreteCategory.id_apply _
+    rw [← g.pullbackSectionsLE_top, ← f.pullbackSectionsLE_top, ← (f ≫ g).pullbackSectionsLE_top]
+    exact g.pullbackSectionsLE_comp_hom E.obj ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge s
   rw [pullbackSection_def f, pullbackSection_def (f ≫ g), hf]
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
