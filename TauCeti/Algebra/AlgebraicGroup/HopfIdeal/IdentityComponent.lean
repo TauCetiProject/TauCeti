@@ -90,7 +90,7 @@ theorem identityComponent_le_of_le {I J : HopfIdeal k H} (hIJ : I ≤ J)
   intro x hx
   apply (CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj J x).mp
   rw [← CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe H.obj hIJ]
-  exact CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected f
+  exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker f.hom
     (HopfIdeal.mem_toIdeal.mpr ((mem_identityComponent I x).mp hx))
 
 /-- Computing the coordinate algebra of `N°` inside `G` or inside `N` gives isomorphic
