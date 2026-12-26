@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
+public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 import Mathlib.MeasureTheory.MeasurableSpace.Prod
 
@@ -15,9 +15,9 @@ import Mathlib.MeasureTheory.MeasurableSpace.Prod
 Strong measurability of a family of vector measures can be checked on a generating π-system
 and the whole space. In particular, if every evaluation `ω ↦ μ ω s` is strongly measurable, then so
 is `ω ↦ μ ω C_ω`, where `C_ω` is the section at `ω` of a measurable subset `C` of the product space.
-Applied to Mathlib's derivative vector measure of a BV path, this gives
-strong measurability of every fixed-set evaluation from strong measurability of the path's
-evaluations, without right-continuity assumptions.
+Applied to the Stieltjes vector measure `BoundedVariationOn.stieltjesMeasure` of a BV path, this
+gives strong measurability of every fixed-set evaluation from strong measurability of the path's
+evaluations, without right-continuity assumptions and on index orders which may have gaps.
 -/
 
 public section
@@ -93,47 +93,55 @@ theorem MeasureTheory.VectorMeasure.stronglyMeasurable_vectorMeasure_preimage_pr
 namespace BoundedVariationOn
 
 variable {α Ω E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
-  [SecondCountableTopology α] [DenselyOrdered α] [MeasurableSpace Ω]
-  [NormedAddCommGroup E] [CompleteSpace E] {X : α → Ω → E}
+  [SecondCountableTopology α] [CompactIccSpace α] [MeasurableSpace α] [BorelSpace α]
+  [MeasurableSpace Ω] [NormedAddCommGroup E] [CompleteSpace E] {X : α → Ω → E}
 
-variable [CompactIccSpace α] [MeasurableSpace α] [BorelSpace α]
-
-/-- Fixed-set evaluations of the derivative vector measures of globally BV paths are strongly
-measurable when every path evaluation is strongly measurable. Endpoints and unbounded domains
+/-- Fixed-set evaluations of the Stieltjes vector measures of globally BV paths are strongly
+measurable when every path evaluation is strongly measurable. Endpoints, gaps and unbounded domains
 are allowed; no right continuity is required. -/
-theorem stronglyMeasurable_vectorMeasure_apply
+theorem stronglyMeasurable_stieltjesMeasure_apply
     (hX : ∀ t, StronglyMeasurable (X t))
     (hv : ∀ ω, BoundedVariationOn (fun t => X t ω) univ) (s : Set α) :
-    StronglyMeasurable (fun ω => (hv ω).vectorMeasure s) := by
+    StronglyMeasurable (fun ω => (hv ω).stieltjesMeasure s) := by
   rcases isEmpty_or_nonempty α with hα | hα
   · simp only [eq_empty_of_isEmpty s, VectorMeasure.empty]
     exact stronglyMeasurable_const
-  have htop : StronglyMeasurable (fun ω => limUnder atTop (fun t => X t ω)) :=
-    stronglyMeasurable_of_tendsto (atTop : Filter α) hX
-      (tendsto_pi_nhds.mpr fun ω => (hv ω).tendsto_atTop_limUnder)
-  have hbot : StronglyMeasurable (fun ω => limUnder atBot (fun t => X t ω)) :=
-    stronglyMeasurable_of_tendsto (atBot : Filter α) hX
-      (tendsto_pi_nhds.mpr fun ω => (hv ω).tendsto_atBot_limUnder)
   have hright (z : α) : StronglyMeasurable (fun ω => (fun t => X t ω).rightLim z) := by
-    by_cases hz : ∃ b, z < b
-    · have : (𝓝[>] z).NeBot := nhdsGT_neBot_of_exists_gt hz
-      exact stronglyMeasurable_of_tendsto (𝓝[>] z) hX
+    rcases (𝓝[>] z).eq_or_neBot with hz | hz
+    · simpa only [rightLim_eq_of_eq_bot _ hz] using hX z
+    · exact stronglyMeasurable_of_tendsto (𝓝[>] z) hX
         (tendsto_pi_nhds.mpr fun ω => (hv ω).tendsto_rightLim z)
-    · have hz' : IsTop z := fun t => le_of_not_gt (fun ht => hz ⟨t, ht⟩)
-      simpa only [rightLim_eq_of_isTop hz'] using hX z
+  have hIoc (u v : α) : StronglyMeasurable (fun ω => (hv ω).stieltjesMeasure (Ioc u v)) := by
+    rcases le_total u v with huv | hvu
+    · simpa only [stieltjesMeasure_Ioc _ huv] using (hright v).fun_sub (hright u)
+    · simpa only [Ioc_eq_empty_of_le hvu, VectorMeasure.empty] using
+        (stronglyMeasurable_const (b := (0 : E)))
+  have hbot : StronglyMeasurable (fun ω => (hv ω).stieltjesMeasure botSet) := by
+    rcases (botSet : Set α).eq_empty_or_nonempty with h | ⟨z, hz⟩
+    · simpa only [h, VectorMeasure.empty] using (stronglyMeasurable_const (b := (0 : E)))
+    · simpa only [botSet_eq_singleton_of_isBot hz, stieltjesMeasure_singleton_of_isBot _ hz] using
+        (hright z).fun_sub (hX z)
   apply VectorMeasure.stronglyMeasurable_apply_of_isPiSystem
-    (fun ω => (hv ω).vectorMeasure)
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic
-  · simpa only [vectorMeasure_univ] using htop.fun_sub hbot
-  · rintro _ ⟨z, rfl⟩
-    simpa only [vectorMeasure_Iic] using (hright z).fun_sub hbot
+    (fun ω => (hv ω).stieltjesMeasure)
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc α)) (isPiSystem_Ioc id id)
+  · -- Away from a bottom element, the space is an increasing union of intervals `(u n, v n]`.
+    obtain ⟨u, v, hmono, huv⟩ := TauCeti.exists_monotone_Ioc_iUnion_eq_compl_botSet (R := α)
+    have hcompl : StronglyMeasurable (fun ω => (hv ω).stieltjesMeasure botSetᶜ) :=
+      stronglyMeasurable_of_tendsto atTop (fun n => hIoc (u n) (v n))
+        (tendsto_pi_nhds.mpr fun ω => huv ▸
+          (hv ω).stieltjesMeasure.tendsto_vectorMeasure_iUnion_atTop_nat hmono
+            fun _ => measurableSet_Ioc)
+    simpa only [← VectorMeasure.of_union disjoint_compl_right measurableSet_botSet
+      measurableSet_botSet.compl, union_compl_self] using hbot.fun_add hcompl
+  · rintro _ ⟨u, v, -, rfl⟩
+    exact hIoc u v
 
-/-- Fixed-set evaluations of derivative vector measures of globally BV paths in a
+/-- Fixed-set evaluations of the Stieltjes vector measures of globally BV paths in a
 second-countable Borel space are measurable when every path evaluation is measurable. -/
-theorem measurable_vectorMeasure_apply [MeasurableSpace E] [BorelSpace E]
+theorem measurable_stieltjesMeasure_apply [MeasurableSpace E] [BorelSpace E]
     [SecondCountableTopology E] (hX : ∀ t, Measurable (X t))
     (hv : ∀ ω, BoundedVariationOn (fun t => X t ω) univ) (s : Set α) :
-    Measurable (fun ω => (hv ω).vectorMeasure s) :=
-  (stronglyMeasurable_vectorMeasure_apply (fun t => (hX t).stronglyMeasurable) hv s).measurable
+    Measurable (fun ω => (hv ω).stieltjesMeasure s) :=
+  (stronglyMeasurable_stieltjesMeasure_apply (fun t => (hX t).stronglyMeasurable) hv s).measurable
 
 end BoundedVariationOn
