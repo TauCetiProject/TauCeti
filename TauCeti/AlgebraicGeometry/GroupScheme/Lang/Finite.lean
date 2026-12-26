@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
--- Identify the degree of the Lang map with the rank of `langKernel`, defined as its kernel.
-import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 
 /-!
 # Finiteness and degree of the Lang map
@@ -86,8 +84,7 @@ theorem finrank_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G
   refine (Hom.finrank_SpecMap_algebraMap k (P → k) s).trans ?_
   rw [Module.rankAtStalk_eq_finrank_of_free, Module.finrank_fintype_fun_eq_card,
     Nat.card_eq_fintype_card]
-  -- The constant function `Fintype.card P` evaluated at `s`.
-  rfl
+  exact Pi.natCast_apply _ _
 
 /-- **The degree of the Lang map is `|G(k)|`.** For a commutative group scheme `G` of finite type
 over a finite field `k`, the degree of the Lang map, the rank of its kernel, is the number of
@@ -96,14 +93,11 @@ theorem degree_langMap [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.h
     (s : Spec (CommRingCat.of k)) :
     degree ((CommGrp.forget₂Grp _).map (langMap k a ha G)) s =
       Nat.card (𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) := by
-  rw [degree_apply]
-  -- The kernel of the Lang map is by definition the kernel of this homomorphism.
+  rw [degree_apply, ← langKernel_eq_kernel]
   exact finrank_langKernel k a ha G s
 
 /-- **The Lang map is finite.** The Lang map `F − id` of a geometrically connected commutative
-group scheme `G` of finite type over a finite field `k` is a finite morphism. Its base change
-along itself is the projection from the product of `G` with the finite kernel, and finiteness
-descends along the fppf covering given by the Lang map. -/
+group scheme `G` of finite type over a finite field `k` is a finite morphism. -/
 instance isFinite_langMap [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom]
     [GeometricallyConnected G.X.hom] : IsFinite (langMap k a ha G).hom.hom.hom.left := by
   have := surjective_langMap k a ha G

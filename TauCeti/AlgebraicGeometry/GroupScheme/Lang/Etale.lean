@@ -15,8 +15,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
--- Apply the general étale kernel theorem using the construction of the Lang kernel.
-import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 
 /-!
 # Étaleness of the Lang map
@@ -135,7 +133,7 @@ instance etale_langMap [LocallyOfFinitePresentation G.X.hom] :
 /-- The scheme-theoretic kernel of the Lang map is étale over the finite field. -/
 instance etale_langKernel [LocallyOfFinitePresentation G.X.hom] :
     Etale (langKernel k a ha G).X.hom := by
-  rw [langKernel]
+  rw [langKernel_eq_kernel]
   exact Grp.etale_kernel_hom ((CommGrp.forget₂Grp _).map (langMap k a ha G))
     (etale_langMap k a ha G)
 
