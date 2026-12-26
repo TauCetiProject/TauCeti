@@ -60,27 +60,14 @@ theorem finrank_ker_add_finrank_ker_inf {K : Type*} {V : Type v} [Ring K]
     {W₂ : Submodule K V₂} {G' : V ⧸ W →ₗ[K] V₂ ⧸ W₂} (hG' : G'.comp W.mkQ = W₂.mkQ.comp G)
     (hW : range G ⊓ W₂ = W.map G) :
     Module.finrank K (ker G') + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K (ker G) := by
+  have hle : W ≤ W₂.comap G := Submodule.map_le_iff_le_comap.1 (hW ▸ inf_le_right)
+  have hmapQ : G' = W.mapQ W₂ G hle :=
+    W.linearMap_qext (hG'.trans (W.mapQ_mkQ W₂ G).symm)
+  have hcomap : W₂.comap G = W ⊔ ker G := by
+    rw [← Submodule.comap_map_eq, ← hW, Submodule.comap_inf, range_eq_map,
+      Submodule.comap_map_eq, top_sup_eq, top_inf_eq]
   have hker : ker G' = (ker G).map W.mkQ := by
-    refine le_antisymm (fun y hy ↦ ?_) ?_
-    · obtain ⟨x, rfl⟩ := W.mkQ_surjective y
-      have h := LinearMap.congr_fun hG' x
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_ker.1 hy] at h
-      have hGx : G x ∈ ker W₂.mkQ := mem_ker.2 h.symm
-      rw [Submodule.ker_mkQ] at hGx
-      -- correct `x` by an element of `W` with the same image under `G`
-      obtain ⟨w, hw, hwx⟩ : G x ∈ W.map G := by
-        rw [← hW]
-        exact Submodule.mem_inf.2 ⟨mem_range_self G x, hGx⟩
-      have hwQ : w ∈ ker W.mkQ := by
-        rw [Submodule.ker_mkQ]
-        exact hw
-      refine Submodule.mem_map.2 ⟨x - w, mem_ker.2 ?_, ?_⟩
-      · rw [map_sub, hwx, sub_self]
-      · rw [map_sub, mem_ker.1 hwQ, sub_zero]
-    · rintro _ ⟨x, hx, rfl⟩
-      have h := LinearMap.congr_fun hG' x
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_ker.1 hx, map_zero] at h
-      exact mem_ker.2 h
+    rw [hmapQ, Submodule.ker_mapQ, hcomap, Submodule.map_sup, Submodule.mkQ_map_self, bot_sup_eq]
   have h := W.mkQ.finrank_map_add_finrank_inf_ker (ker G)
   rwa [Submodule.ker_mkQ, ← hker] at h
 

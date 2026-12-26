@@ -74,11 +74,8 @@ theorem coe_restrictEnd_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule S
 /-- The range of `φ b` is invariant under `φ` if `b` commutes with every element of `A`. -/
 theorem apply_mem_range_of_forall_commute (φ : A →ₐ[R] Module.End S M) {b : A}
     (hb : ∀ a, Commute a b) (a : A) :
-    ∀ x ∈ LinearMap.range (φ b), φ a x ∈ LinearMap.range (φ b) := by
-  rintro _ ⟨u, rfl⟩
-  have h := LinearMap.congr_fun (congrArg φ (hb a).eq) u
-  simp only [map_mul, mul_apply_eq_comp] at h
-  exact ⟨φ a u, h.symm⟩
+    ∀ x ∈ LinearMap.range (φ b), φ a x ∈ LinearMap.range (φ b) :=
+  Function.Semiconj.mapsTo_range (LinearMap.congr_fun ((hb a).map φ).symm.eq)
 
 /-- Let `φ` be a faithful action of `A` and let `b` commute with every element of `A`. The image of
 the action of `A` on the range of `φ b` has the dimension of the ideal `b A`: both are the quotient
