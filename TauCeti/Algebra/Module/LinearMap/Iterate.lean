@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -28,6 +29,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   scalar twist is the identity.
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
   `φ`.
+* `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `c`, an equation `φ^[n] x = c ^ k • x`
+  for a `σ`-semilinear map `φ` persists for the multiples of `n`.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -104,5 +107,14 @@ theorem iterate_smul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [A
     (⇑(c • φ))^[n] v = (σ : E →* E).twistedNorm n c • φ^[n] v := by
   simpa only [LinearMap.coe_smul] using
     (σ : E →* E).iterate_smul_apply_eq_twistedNorm_smul (fun a x ↦ by simp) c n v
+
+/-- If `σ` fixes `c` and an iterate of a `σ`-semilinear map satisfies `φ^[n] x = c ^ k • x`, then
+`φ^[n * m] x = c ^ (k * m) • x`. This is `TauCeti.iterate_mul_apply_eq_pow_smul` for integer powers
+of `c`. -/
+theorem iterate_mul_apply_eq_zpow_smul {E V : Type*} [DivisionRing E] [AddCommMonoid V]
+    [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {c : E} (hc : σ c = c) {n : ℕ} {k : ℤ} {x : V}
+    (hx : φ^[n] x = c ^ k • x) (m : ℕ) : φ^[n * m] x = c ^ (k * m) • x := by
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (by rw [map_zpow₀, hc]) hx m, ← zpow_natCast,
+    ← zpow_mul]
 
 end LinearMap

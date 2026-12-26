@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Order.Filter.Basic
+public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.Data.Multiset.Filter
 
 /-!
 # Multiplicities of labelled roots
@@ -52,7 +56,9 @@ divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_su
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
 occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`); over a
 commutative ring without zero divisors, `∏_{a ∈ s} (X - a)` for a finite set `s` divides exactly
-the polynomials vanishing on `s` (`Finset.prod_X_sub_C_dvd_iff`). The root
+the polynomials vanishing on `s` (`Finset.prod_X_sub_C_dvd_iff`); in particular the linear
+factors at a finite family of distinct roots of `p` in a domain `S` have a product dividing the
+base change of `p` to `S` (`Polynomial.prod_X_sub_C_dvd_map`). The root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
 its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
 nonzero polynomials is the sum of the mapped root sums of the factors
@@ -89,7 +95,12 @@ product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `
 multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
 (`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
 (`Polynomial.roots_rootsFactor`), and its degree is their number
-(`Polynomial.natDegree_rootsFactor`).
+(`Polynomial.natDegree_rootsFactor`). The roots of its cofactor in `p` are the remaining roots
+(`Polynomial.roots_of_eq_rootsFactor_mul`), it is coprime to `B` exactly when `B` takes unit
+values at its roots (`Polynomial.isCoprime_rootsFactor_iff`), so over a field factors for
+predicates disjoint on the common roots are coprime
+(`Polynomial.isCoprime_rootsFactor_of_disjoint`), and a split monic polynomial is the product of
+its factors for a family of predicates partitioning its roots (`Polynomial.prod_rootsFactor`).
 
 Over a commutative ring without zero divisors of characteristic zero, a nonzero polynomial has
 roots `β` and `β + N`, `N ∈ ℕ`, for only finitely many `N`
@@ -107,6 +118,11 @@ ring without zero divisors only finitely many elements have their `d`-th power (
 finite set (`Set.Finite.preimage_pow`).
 The same bound refines finite covers by powered coordinate ratios into covers by ordinary
 coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
+
+Over a domain in which `-1` is not a square, for instance a semireal one (through the instance in
+`TauCeti.Algebra.Ring.Semireal`), `X ^ 2 + 1` has no roots (`Polynomial.roots_X_sq_add_one`), so
+every degree `d` and number `e ≤ d` of roots with `d - e` even is attained, by
+`X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` (`Polynomial.exists_natDegree_eq_and_card_roots_eq`).
 
 Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
 the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
@@ -595,6 +611,10 @@ theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
 theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
   roots_multiset_prod_X_sub_C _
 
+/-- The points where `rootsFactor P p` vanishes are the roots of `p` satisfying `P`. -/
+theorem isRoot_rootsFactor_iff {a : R} : (rootsFactor P p).IsRoot a ↔ a ∈ p.roots ∧ P a := by
+  rw [← mem_roots (rootsFactor_ne_zero P p), roots_rootsFactor, Multiset.mem_filter]
+
 theorem natDegree_rootsFactor :
     (rootsFactor P p).natDegree = Multiset.card (p.roots.filter P) :=
   natDegree_multiset_prod_X_sub_C_eq_card _
@@ -605,7 +625,105 @@ theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
 
 end RootsFactor
 
+section RootsFactorCofactor
+
+variable {P : R → Prop} [DecidablePred P] {p B : R[X]}
+
+/-- If `p = rootsFactor P p * B`, the roots of the complementary factor `B` are the roots of `p`
+that do not satisfy `P`, with multiplicity. -/
+theorem roots_of_eq_rootsFactor_mul (hB : p = rootsFactor P p * B) :
+    B.roots = p.roots.filter (¬P ·) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [rootsFactor_def, roots_zero, Multiset.filter_zero, Multiset.map_zero,
+      Multiset.prod_zero, one_mul] at hB ⊢
+    simp [← hB]
+  refine add_left_cancel (a := p.roots.filter P) ?_
+  rw [Multiset.filter_add_not, ← roots_rootsFactor, ← roots_mul (hB ▸ hp), ← hB]
+
+/-- If `p = rootsFactor P p * B` with `p ≠ 0`, the complementary factor `B` vanishes at no point
+satisfying `P`. -/
+theorem eval_ne_zero_of_eq_rootsFactor_mul (hp : p ≠ 0) (hB : p = rootsFactor P p * B) {a : R}
+    (ha : P a) : B.eval a ≠ 0 := fun h0 ↦ by
+  have haB := (mem_roots (right_ne_zero_of_mul (hB ▸ hp))).2 h0
+  rw [roots_of_eq_rootsFactor_mul hB] at haB
+  exact (Multiset.mem_filter.1 haB).2 ha
+
+/-- The factor `rootsFactor P p` is coprime to `B` exactly when `B` takes unit values at the
+roots of `p` satisfying `P`. -/
+theorem isCoprime_rootsFactor_iff :
+    IsCoprime (rootsFactor P p) B ↔ ∀ a ∈ p.roots, P a → IsUnit (B.eval a) := by
+  simp [rootsFactor_def]
+
+/-- If every root of `p` satisfies `P` and `p` is monic and splits, then `rootsFactor P p = p`. -/
+theorem rootsFactor_eq_self (hp : p.Monic) (hs : p.Splits) (h : ∀ a ∈ p.roots, P a) :
+    rootsFactor P p = p := by
+  rw [rootsFactor_def, Multiset.filter_eq_self.2 h, ← hs.eq_prod_roots_of_monic hp]
+
+/-- A monic polynomial that splits is the product of the factors `rootsFactor (P i) p` over a
+finite set `S` of indices such that each root of `p` satisfies `P i` for exactly one `i ∈ S`. -/
+theorem prod_rootsFactor {ι : Type*} {S : Finset ι} {P : ι → R → Prop}
+    [∀ i, DecidablePred (P i)] (hp : p.Monic) (hs : p.Splits)
+    (h : ∀ a ∈ p.roots, ∃! i, i ∈ S ∧ P i a) : ∏ i ∈ S, rootsFactor (P i) p = p := by
+  have hmap := map_sum (Multiset.mapAddMonoidHom (X - C · : R → R[X]))
+    (fun i ↦ p.roots.filter (P i)) S
+  simp only [Multiset.coe_mapAddMonoidHom] at hmap
+  simp only [rootsFactor_def]
+  rw [← Multiset.prod_sum, ← hmap, Multiset.sum_filter_eq_self h, ← hs.eq_prod_roots_of_monic hp]
+
+end RootsFactorCofactor
+
 end IsDomain
+
+section RootsFactorField
+
+variable {K : Type*} [Field K] {P Q : K → Prop} [DecidablePred P] [DecidablePred Q] {p B : K[X]}
+
+/-- If `p = rootsFactor P p * B` with `p ≠ 0`, the complementary factor `B` is coprime to
+`rootsFactor P q` for every polynomial `q`. -/
+theorem isCoprime_rootsFactor_of_eq_mul (hp : p ≠ 0) (hB : p = rootsFactor P p * B) (q : K[X]) :
+    IsCoprime (rootsFactor P q) B :=
+  isCoprime_rootsFactor_iff.2 fun _ _ ha ↦
+    isUnit_iff_ne_zero.2 (eval_ne_zero_of_eq_rootsFactor_mul hp hB ha)
+
+/-- Over a field, the factors `rootsFactor P p` and `rootsFactor Q q` are coprime when no common
+root of `p` and `q` satisfies both `P` and `Q`. -/
+theorem isCoprime_rootsFactor_of_disjoint {q : K[X]}
+    (h : ∀ a ∈ p.roots, a ∈ q.roots → P a → ¬Q a) :
+    IsCoprime (rootsFactor P p) (rootsFactor Q q) :=
+  isCoprime_rootsFactor_iff.2 fun a ha hPa ↦ isUnit_iff_ne_zero.2 fun h0 ↦
+    have hq := (isRoot_rootsFactor_iff Q q).1 h0
+    h a ha hq.1 hPa hq.2
+
+end RootsFactorField
+
+section NotIsSquareNegOne
+
+variable {R : Type*} [CommRing R] [IsDomain R] [Fact (¬ IsSquare (-1 : R))]
+
+/-- If `-1` is not a square, then `X ^ 2 + 1` has no roots. -/
+@[simp]
+theorem roots_X_sq_add_one : (X ^ 2 + 1 : R[X]).roots = 0 := by
+  simpa only [nthRoots, C_neg, C_1, sub_neg_eq_add] using
+    nthRoots_two_eq_zero_iff.mpr (Fact.out : ¬ IsSquare (-1 : R))
+
+/-- Over a domain in which `-1` is not a square, every pair of a degree `d` and a number `e ≤ d`
+of roots with `d - e` even occurs: the polynomial `X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` has degree
+`d` and exactly `e` roots, counted with multiplicity. Over a real closed field the parity condition
+is necessary (`Polynomial.even_natDegree_sub_card_roots`). -/
+theorem exists_natDegree_eq_and_card_roots_eq {d e : ℕ} (hed : e ≤ d) (he : Even (d - e)) :
+    ∃ P : R[X], P.natDegree = d ∧ P.roots.card = e := by
+  obtain ⟨j, hj⟩ := he
+  have hq : (X ^ 2 + 1 : R[X]).Monic := by
+    simpa using monic_X_pow_add_C (1 : R) two_ne_zero
+  have hP := (monic_X_pow e).mul (hq.pow j)
+  refine ⟨X ^ e * (X ^ 2 + 1) ^ j, ?_, ?_⟩
+  · rw [(monic_X_pow e).natDegree_mul (hq.pow j), natDegree_X_pow, hq.natDegree_pow,
+      ← C_1, natDegree_X_pow_add_C]
+    omega
+  · rw [roots_mul hP.ne_zero, roots_X_pow, roots_pow, roots_X_sq_add_one]
+    simp
+
+end NotIsSquareNegOne
 
 /-- Over an ordered ring, every root of `p` has absolute value less than one more than the sum of
 the absolute values of the distinct roots of `p`. -/
@@ -778,3 +896,20 @@ theorem prod_X_sub_C_dvd_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {s : Fi
   simp [mem_roots hf]
 
 end Finset
+
+namespace Polynomial
+
+/-- The product of the linear factors at a finite family of distinct roots of `p` in a domain `S`
+divides the base change of `p` to `S`. -/
+theorem prod_X_sub_C_dvd_map {T S ι : Type*} [CommRing T] [CommRing S] [IsDomain S]
+    [Algebra T S] [Fintype ι] {p : T[X]} (x : ι ↪ p.rootSet S) :
+    ∏ i, (X - C (x i : S)) ∣ p.map (algebraMap T S) := by
+  have := Finset.prod_X_sub_C_dvd_iff (s := Finset.univ.map (x.trans (.subtype _)))
+    (f := p.map (algebraMap T S))
+  rw [Finset.prod_map] at this
+  refine this.2 fun a ha => ?_
+  obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
+  rw [IsRoot.def, eval_map_algebraMap]
+  exact aeval_eq_zero_of_mem_rootSet (x i).property
+
+end Polynomial

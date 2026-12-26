@@ -21,7 +21,8 @@ generic point of that subset, which has no proper generization in the subset
 without Noetherianity or a dimension argument. Likewise, a component-generic point in the image of
 a continuous map from a quasi-sober space is the image of a component-generic point
 (`Continuous.exists_mem_genericPoints_specializes_apply_eq`). In a Noetherian space, every dense
-open set contains all the component-generic points.
+open set contains all the component-generic points. In a `T₀` space, so does every dense set which
+is locally finite near them (`Dense.genericPoints_subset_of_locallyFinite`).
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
@@ -36,7 +37,8 @@ irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
 closure of image; a continuous generalizing map between quasi-sober spaces sends irreducible
 components onto irreducible components by closure of image, and, when the target is irreducible,
-every component-generic point to its generic point. Bijections on component-generic
+every component-generic point to its generic point; its fibre over that generic point is then
+dense (`GeneralizingMap.dense_preimage_genericPoint`). Bijections on component-generic
 points restrict along open embeddings, and can be checked on an open cover of the target and its
 inverse-image cover of the source; this permits component labels obtained on affine charts to be
 glued. For a generalizing map, such as a flat morphism of schemes, a bijection on irreducible
@@ -174,15 +176,24 @@ theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
   obtain ⟨y, hyo, hyU⟩ := hU.inter_open_nonempty o ho hne
   exact (isGenericPoint_closure (x := η)).mem_open_set_iff hUo |>.mpr ⟨y, hoC hyo, hyU⟩
 
-/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
-theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
-    (hs : s.Finite) : genericPoints X ⊆ s := by
+/-- A dense subset of a `T₀` space which is locally finite near the component-generic points
+contains all of them. -/
+theorem Dense.genericPoints_subset_of_locallyFinite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : ∀ x ∈ genericPoints X, ∃ W ∈ 𝓝 x, (W ∩ s).Finite) : genericPoints X ⊆ s := by
   intro x hx
-  have h := hd x
-  rw [← biUnion_of_singleton s, hs.closure_biUnion] at h
+  obtain ⟨W, hW, hfin⟩ := hs x hx
+  have h : x ∈ closure (W ∩ s) := mem_closure_iff_nhds.mpr fun t ht ↦ by
+    simpa only [inter_assoc] using mem_closure_iff_nhds.mp (hd x) _ (Filter.inter_mem ht hW)
+  rw [← biUnion_of_singleton (W ∩ s), hfin.closure_biUnion] at h
   obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp h
   have hxy := (specializes_iff_mem_closure.mpr hyx).closure_eq_of_mem_genericPoints hx
-  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy
+  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy.2
+
+/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
+theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : s.Finite) : genericPoints X ⊆ s :=
+  hd.genericPoints_subset_of_locallyFinite fun _ _ ↦
+    ⟨univ, Filter.univ_mem, hs.subset inter_subset_right⟩
 
 section Maps
 
@@ -238,6 +249,15 @@ theorem GeneralizingMap.apply_eq_genericPoint_of_mem_genericPoints [QuasiSober Y
     (hx : x ∈ genericPoints X) : f x = genericPoint Y :=
   (TauCeti.mem_genericPoints_iff.mp (hf.mapsTo_genericPoints hc hx) _
     ((genericPoint_spec Y).specializes (mem_univ (f x)))).symm
+
+/-- The fibre over the generic point of a generalizing map, for instance of a flat morphism of
+schemes, into an irreducible quasi-sober space is dense: every point of the source generalizes to
+a point over the generic point. -/
+theorem GeneralizingMap.dense_preimage_genericPoint [QuasiSober Y] [IrreducibleSpace Y]
+    {f : X → Y} (hf : GeneralizingMap f) : Dense (f ⁻¹' {genericPoint Y}) := by
+  intro x
+  obtain ⟨x', hx'x, hx'⟩ := hf (genericPoint_specializes (f x))
+  exact closure_mono (singleton_subset_iff.2 hx') (specializes_iff_mem_closure.1 hx'x)
 
 /-- A continuous generalizing map between quasi-sober spaces, for instance a flat morphism of
 schemes, sends the irreducible components of its source onto irreducible components of its

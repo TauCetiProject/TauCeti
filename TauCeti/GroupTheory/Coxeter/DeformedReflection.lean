@@ -121,11 +121,12 @@ theorem deformedReflection_symm_apply (q : Rˣ) (i : V) (x : V → R) :
     TauCeti.oneSubVecMulVecGL_toLinearEquiv_symm_apply, deformedCartanRow_apply, dotProduct]
   simp
 
-/-- Distinct nonadjacent vertex operators commute. -/
-theorem deformedReflection_commute (q : Rˣ) {i j : V}
-    (hne : i ≠ j) (h : ¬ G.Adj i j) :
+/-- Nonadjacent vertex operators commute. -/
+theorem deformedReflection_commute (q : Rˣ) {i j : V} (h : ¬ G.Adj i j) :
     G.deformedReflection q i * G.deformedReflection q j =
       G.deformedReflection q j * G.deformedReflection q i := by
+  rcases eq_or_ne i j with rfl | hne
+  · rfl
   have hji : ¬ G.Adj j i := fun h' ↦ h h'.symm
   have hmatrix : G.deformedReflectionGL q i * G.deformedReflectionGL q j =
       G.deformedReflectionGL q j * G.deformedReflectionGL q i := by
@@ -159,7 +160,7 @@ theorem deformedReflection_braid (q : Rˣ) {i j : V} (h : G.Adj i j) :
 def deformedReflectionRepresentation (q : Rˣ) :
     TauCeti.ArtinGroup G.coxeterMatrix →* ((V → R) ≃ₗ[R] (V → R)) :=
   G.artinGroupLift (G.deformedReflection q)
-    (G.deformedReflection_commute q) (G.deformedReflection_braid q)
+    (fun _ h ↦ G.deformedReflection_commute q h) (G.deformedReflection_braid q)
 
 /-- The representation sends each Artin generator to its vertex operator. -/
 @[simp]

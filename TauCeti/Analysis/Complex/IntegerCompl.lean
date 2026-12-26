@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.IntegerCompl
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The complement of the integers in `ℂ`
@@ -14,13 +15,19 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 The set `Complex.integerComplement` of complex numbers that are not integers is dense in `ℂ`
 (`Complex.dense_integerComplement`), since the integers form a countable set. Two continuous
 functions on `ℂ` with values in a Hausdorff space that agree off the integers therefore agree
-everywhere (`Complex.eq_of_forall_ne_intCast`).
+everywhere (`Complex.eq_of_forall_ne_intCast`). If a function is continuous at an integer `n`
+and agrees with `g` off the integers, then `g` tends to its value at `n` along the punctured
+neighbourhoods of `n` (`Complex.tendsto_of_forall_ne_intCast`).
 The complement contains every nonzero real number of absolute value below one, and each of its
 points differs from every integer (`Complex.integerComplement.ne_intCast`); conversely, a point
 that differs from every integer lies in it (`Complex.mem_integerComplement_of_forall_ne_intCast`).
+A leftward horizontal ray avoiding all nonpositive integers has nonzero imaginary part
+(`Complex.im_ne_zero_of_forall_add_mul_ofReal_ne_neg_natCast`).
 -/
 
 public section
+
+open Filter Topology
 
 namespace Complex
 
@@ -44,6 +51,16 @@ theorem eq_of_forall_ne_intCast {X : Type*} [TopologicalSpace X] [T2Space X]
     (h : ∀ b : ℂ, (∀ n : ℤ, b ≠ n) → f b = g b) : f = g :=
   hf.ext_on dense_integerComplement hg fun c hc => h c fun n hn => hc ⟨n, hn.symm⟩
 
+/-- If `H` is continuous at an integer `n` and agrees with `g` off the integers, then `g` tends to
+`H n` along the punctured neighbourhoods of `n`. -/
+theorem tendsto_of_forall_ne_intCast {X : Type*} [TopologicalSpace X] {g H : ℂ → X}
+    (hH : ∀ ν : ℂ, (∀ m : ℤ, ν ≠ m) → H ν = g ν) {n : ℤ} (hc : ContinuousAt H n) :
+    Tendsto g (𝓝[≠] (n : ℂ)) (𝓝 (H n)) := by
+  refine (hc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
+    self_mem_nhdsWithin] with ν hν hne
+  exact hH ν (TauCeti.ne_intCast_of_mem_ball hν hne)
+
 /-- A nonzero real number of absolute value below one is in the complex integer complement. -/
 theorem ofReal_mem_integerComplement_of_abs_lt_one {t : ℝ} (ht : |t| < 1)
     (ht0 : t ≠ 0) : (t : ℂ) ∈ integerComplement := by
@@ -54,5 +71,18 @@ theorem ofReal_mem_integerComplement_of_abs_lt_one {t : ℝ} (ht : |t| < 1)
   rw [abs_lt] at hklt
   have hk0 : k = 0 := by omega
   exact ht0 (by simpa [hk0] using he.symm)
+
+/-- A leftward horizontal ray avoiding the nonpositive integers lies off the real axis. -/
+theorem im_ne_zero_of_forall_add_mul_ofReal_ne_neg_natCast {a : ℂ} {b c : ℝ} (hb : b < 0)
+    (h : ∀ t ∈ Set.Ici c, ∀ n : ℕ, a + b * (t : ℂ) ≠ -n) : a.im ≠ 0 := by
+  intro ha
+  obtain ⟨n, hn⟩ := exists_nat_gt (-(a.re + b * c))
+  have hc : c ≤ (-(n : ℝ) - a.re) / b := (le_div_iff_of_neg hb).mpr (by linarith)
+  apply h _ hc n
+  apply Complex.ext
+  · simp only [add_re, mul_re, ofReal_re, ofReal_im, neg_re, natCast_re, zero_mul, sub_zero]
+    rw [mul_div_cancel₀ _ hb.ne]
+    ring
+  · simp [ha]
 
 end Complex

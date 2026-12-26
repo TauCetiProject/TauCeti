@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 public import TauCeti.NumberTheory.DirichletCharacter.FixedField
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.CharacterSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Character.Subfield
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
 
 /-!

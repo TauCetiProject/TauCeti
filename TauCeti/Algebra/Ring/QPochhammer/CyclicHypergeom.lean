@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Ring.QPochhammer.Quotient
+import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -35,11 +38,15 @@ Multiplying the sum by the full denominator `(ζ x; ζ)_n` gives an expression w
 * `TauCeti.cyclicHypergeom n ζ x y z`: the cyclic hypergeometric sum `f(x, y | z)`.
 * `TauCeti.cyclicHypergeomNumerator n ζ x y z`: the sum with its denominators cleared,
   `∑ k < n, (ζ y; ζ)_k * (ζ ^ (k + 1) x; ζ)_(n - k) * z ^ k`.
+* `TauCeti.cyclicHypergeomReducedNumerator n ζ x y z`: the numerator without its factor `1 - x`.
 
 ## Main results
 
 * `IsPrimitiveRoot.qPochhammer_eq_one_sub_pow`: `(a; ζ)_n = 1 - a ^ n` for a primitive `n`-th
   root of unity `ζ`.
+* `TauCeti.pow_ne_one_of_one_sub_pow_mul_pow_eq`,
+  `TauCeti.mul_div_pow_ne_one_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with
+  `x ^ n ≠ y ^ n`, neither `z ^ n` nor `(y * z / x) ^ n` is `1`.
 * `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `x ^ n ≠ 1` the
   coordinate `z` is nonzero.
 * `List.qPochhammerRatio_add_mul_zpow`: the integer-indexed summand of the cyclic hypergeometric
@@ -49,6 +56,14 @@ Multiplying the sum by the full denominator `(ζ x; ζ)_n` gives an expression w
 * `TauCeti.cyclicHypergeom_self`: the diagonal geometric sum.
 * `TauCeti.cyclicHypergeomNumerator_eq_mul_cyclicHypergeom`: where no denominator vanishes, the
   numerator is `(ζ x; ζ)_n * f(x, y | z)`.
+* `TauCeti.cyclicHypergeomNumerator_eq_one_sub_mul`: for `ζ ^ n = 1` the numerator is `1 - x` times
+  the reduced numerator.
+* `IsPrimitiveRoot.mul_cyclicHypergeomReducedNumerator_mul_left`,
+  `IsPrimitiveRoot.mul_prod_cyclicHypergeomReducedNumerator_mul_left`: the difference equations for
+  `x ↦ ζ x` of the reduced numerator and of its product over the points `(x, y, ζ ^ j z)`, `j < n`.
+* `TauCeti.degree_coeff_cyclicHypergeomReducedNumerator_add_le`: the reduced numerator has total
+  degree at most `n - 1` in `x` and `z`.
+* `IsPrimitiveRoot.cyclicHypergeomReducedNumerator_one_zero`: its value at `x = 1`, `z = 0` is `n`.
 
 ## References
 
@@ -77,6 +92,22 @@ theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z 
   rintro rfl
   rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
   exact hx (sub_eq_zero.mp h.symm).symm
+
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ y ^ n`, also
+`z ^ n ≠ 1`. -/
+theorem pow_ne_one_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
+    (hxy : x ^ n ≠ y ^ n) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ^ n ≠ 1 := fun hz ↦
+  hxy (by simpa [hz] using h.symm)
+
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ y ^ n`, also
+`(y * z / x) ^ n ≠ 1`. -/
+theorem mul_div_pow_ne_one_of_one_sub_pow_mul_pow_eq {K : Type*} [Field K] {n : ℕ} {x y z : K}
+    (hxy : x ^ n ≠ y ^ n) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : (y * z / x) ^ n ≠ 1 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hn : n ≠ 0 := by rintro rfl; simp at hxy
+    simp [hn]
+  rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]
+  exact fun hw ↦ pow_ne_one_of_one_sub_pow_mul_pow_eq hxy h (by linear_combination h + hw)
 
 end TauCeti
 
@@ -271,6 +302,157 @@ theorem cyclicHypergeomNumerator_eq_mul_cyclicHypergeom {K : Type*} [Field K] {n
   rw [Nat.add_sub_cancel' hk'.le, mul_right_comm, ← pow_succ'] at hsplit
   rw [hsplit]
   field_simp [h k hk']
+
+/-- The numerator of the cyclic hypergeometric sum without its factor `1 - x`:
+`∑ k < n, (ζ y; ζ)_k * (ζ ^ (k + 1) x; ζ)_(n - 1 - k) * z ^ k`. For `ζ ^ n = 1` the numerator is
+`1 - x` times this sum, by `TauCeti.cyclicHypergeomNumerator_eq_one_sub_mul`. -/
+def cyclicHypergeomReducedNumerator (n : ℕ) (ζ x y z : R) : R :=
+  ∑ k ∈ range n, qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - 1 - k) * z ^ k
+
+/-- The defining formula of `cyclicHypergeomReducedNumerator`. -/
+theorem cyclicHypergeomReducedNumerator_def (n : ℕ) (ζ x y z : R) :
+    cyclicHypergeomReducedNumerator n ζ x y z =
+      ∑ k ∈ range n,
+        qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - 1 - k) * z ^ k :=
+  (rfl)
+
+/-- At order zero the sum is empty. -/
+@[simp] theorem cyclicHypergeomReducedNumerator_zero (ζ x y z : R) :
+    cyclicHypergeomReducedNumerator 0 ζ x y z = 0 := by
+  simp [cyclicHypergeomReducedNumerator_def]
+
+/-- At order one the reduced numerator is `1`. -/
+@[simp] theorem cyclicHypergeomReducedNumerator_one (ζ x y z : R) :
+    cyclicHypergeomReducedNumerator 1 ζ x y z = 1 := by
+  simp [cyclicHypergeomReducedNumerator_def]
+
+/-- A ring homomorphism maps the reduced numerator to the reduced numerator at the images of its
+parameters. -/
+@[simp] theorem map_cyclicHypergeomReducedNumerator {S F : Type*} [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (n : ℕ) (ζ x y z : R) :
+    f (cyclicHypergeomReducedNumerator n ζ x y z) =
+      cyclicHypergeomReducedNumerator n (f ζ) (f x) (f y) (f z) := by
+  simp [cyclicHypergeomReducedNumerator_def, map_qPochhammer]
+
+/-- If `ζ ^ n = 1`, the numerator of the cyclic hypergeometric sum is `1 - x` times the reduced
+numerator. -/
+theorem cyclicHypergeomNumerator_eq_one_sub_mul {n : ℕ} {ζ : R} (hζ : ζ ^ n = 1) (x y z : R) :
+    cyclicHypergeomNumerator n ζ x y z = (1 - x) * cyclicHypergeomReducedNumerator n ζ x y z := by
+  rw [cyclicHypergeomNumerator_def, cyclicHypergeomReducedNumerator_def, mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk' := mem_range.mp hk
+  have h : ζ ^ (k + 1) * x * ζ ^ (n - 1 - k) = x := by
+    rw [mul_right_comm, ← pow_add, show k + 1 + (n - 1 - k) = n by omega, hζ, one_mul]
+  rw [show n - k = n - 1 - k + 1 by omega, qPochhammer_succ, h]
+  ring
+
+/-- For a primitive `n`-th root of unity `ζ` in a domain, the reduced numerator is `n` at `x = 1`
+and `z = 0`. -/
+theorem _root_.IsPrimitiveRoot.cyclicHypergeomReducedNumerator_one_zero [IsDomain R] {n : ℕ}
+    {ζ : R} (hζ : IsPrimitiveRoot ζ n) (y : R) :
+    cyclicHypergeomReducedNumerator n ζ 1 y 0 = n := by
+  rcases n with _ | m
+  · simp
+  rw [cyclicHypergeomReducedNumerator_def, sum_range_succ',
+    sum_eq_zero fun k _ ↦ by rw [zero_pow k.succ_ne_zero, mul_zero]]
+  simp [qPochhammer_self, hζ.prod_one_sub_pow_eq_order]
+
+/-- **The difference equation in `x`.** For a primitive `n`-th root of unity `ζ` in a domain, on the
+hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n`, the numerator `N` and the reduced numerator `G` of the
+cyclic hypergeometric sum satisfy `z (x - y) G(ζ x, y, z) = (x - y z) N(x, y, z)`. -/
+theorem _root_.IsPrimitiveRoot.mul_cyclicHypergeomReducedNumerator_mul_left
+    [IsDomain R] {n : ℕ} {ζ x y z : R} (hζ : IsPrimitiveRoot ζ n)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    z * (x - y) * cyclicHypergeomReducedNumerator n ζ (ζ * x) y z =
+      (x - y * z) * cyclicHypergeomNumerator n ζ x y z := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  have hper (a : R) : qPochhammer (ζ * a) ζ n = 1 - a ^ n := by
+    rw [hζ.qPochhammer_eq_one_sub_pow hn, mul_pow, hζ.pow_eq_one, one_mul]
+  -- `b k` are the terms of `G(ζ x, y, z)`, and `c k` those of `N(x, y, z)`, extended to `k = n`.
+  set b : ℕ → R := fun k ↦
+    qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * (ζ * x)) ζ (n - 1 - k) * z ^ k with hb
+  set c : ℕ → R := fun k ↦
+    qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - k) * z ^ k with hc
+  have h1 : cyclicHypergeomNumerator n ζ x y z = ∑ k ∈ range n, (1 - ζ ^ (k + 1) * x) * b k := by
+    rw [cyclicHypergeomNumerator_def]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk' := mem_range.mp hk
+    simp only [hb]
+    rw [show n - k = n - 1 - k + 1 by omega, qPochhammer_succ',
+      show ζ ^ (k + 1) * x * ζ = ζ ^ (k + 1) * (ζ * x) by ring]
+    ring
+  have h2 : cyclicHypergeomNumerator n ζ x y z =
+      z * ∑ k ∈ range n, (1 - ζ ^ (k + 1) * y) * b k := by
+    have hends : c 0 = c n := by simp [hc, hper, hrel]
+    have h := (sum_range_succ c n).symm.trans (sum_range_succ' c n)
+    rw [hends] at h
+    rw [cyclicHypergeomNumerator_def, add_right_cancel h, mul_sum]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [hb, hc]
+    rw [qPochhammer_succ, show n - (k + 1) = n - 1 - k by omega,
+      show ζ ^ (k + 1 + 1) * x = ζ ^ (k + 1) * (ζ * x) by ring]
+    ring
+  have hsplit (a : R) : ∑ k ∈ range n, (1 - ζ ^ (k + 1) * a) * b k =
+      cyclicHypergeomReducedNumerator n ζ (ζ * x) y z - a * ∑ k ∈ range n, ζ ^ (k + 1) * b k := by
+    rw [cyclicHypergeomReducedNumerator_def, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun k _ ↦ by simp only [hb]; ring
+  rw [hsplit] at h1 h2
+  linear_combination y * z * h1 - x * h2
+
+/-- **The difference equation in `x` of the norm.** For a primitive `n`-th root of unity `ζ` in a
+domain, on the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n`, the product `M(x)` of the reduced
+numerators at `(x, y, ζ ^ j z)` over `j < n` satisfies
+`ζ ^ (n (n - 1) / 2) (1 - x ^ n) (x - y) ^ n M(ζ x) = (1 - x) ^ n (x ^ n - y ^ n) M(x)`. -/
+theorem _root_.IsPrimitiveRoot.mul_prod_cyclicHypergeomReducedNumerator_mul_left
+    [IsDomain R] {n : ℕ} {ζ x y z : R} (hζ : IsPrimitiveRoot ζ n)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    ζ ^ (n * (n - 1) / 2) * ((1 - x ^ n) * (x - y) ^ n) *
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ (ζ * x) y (ζ ^ j * z) =
+      (1 - x) ^ n * (x ^ n - y ^ n) *
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  have h := prod_congr (rfl : range n = range n) fun j _ ↦
+    hζ.mul_cyclicHypergeomReducedNumerator_mul_left (x := x) (y := y) (z := ζ ^ j * z)
+      (by rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, hrel])
+  have hprod : ∏ j ∈ range n, (x - y * (ζ ^ j * z)) = x ^ n - (y * z) ^ n := by
+    rw [← hζ.prod_sub_pow_mul hn]
+    exact prod_congr rfl fun j _ ↦ by ring
+  simp only [cyclicHypergeomNumerator_eq_one_sub_mul hζ.pow_eq_one, prod_mul_distrib, prod_const,
+    card_range, hprod] at h
+  rw [prod_pow_eq_pow_sum, sum_range_id] at h
+  set A := ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ (ζ * x) y (ζ ^ j * z)
+  set B := ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z)
+  linear_combination (1 - y ^ n) * h - ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * A * hrel -
+    y ^ n * (1 - x) ^ n * B * hrel
+
+open Polynomial in
+/-- The total degree of the reduced numerator, as a polynomial in `x` and `z`, is at most
+`n - 1`. -/
+theorem degree_coeff_cyclicHypergeomReducedNumerator_add_le (n : ℕ) (ζ y : R) (k : ℕ) :
+    ((cyclicHypergeomReducedNumerator n (C (C ζ)) (C X) (C (C y)) (X : R[X][X])).coeff k).degree +
+      k ≤ (n - 1 : ℕ) := by
+  -- The coefficient of `z ^ i` is a product of `n - 1 - i` linear polynomials in `x`.
+  let q (i : ℕ) : R[X] :=
+    qPochhammer (C ζ * C y) (C ζ) i * qPochhammer (C ζ ^ (i + 1) * X) (C ζ) (n - 1 - i)
+  have hq (i : ℕ) : (q i).natDegree ≤ n - 1 - i := by
+    have h1 : (qPochhammer (C ζ * C y) (C ζ) i).natDegree = 0 := by
+      rw [← C_mul, ← map_qPochhammer (C : R →+* R[X]), natDegree_C]
+    refine natDegree_mul_le.trans ?_
+    rw [h1, zero_add, ← C_pow]
+    exact natDegree_qPochhammer_le _ _ _
+  have hsum : cyclicHypergeomReducedNumerator n (C (C ζ)) (C X) (C (C y)) (X : R[X][X]) =
+      ∑ i ∈ range n, C (q i) * X ^ i := by
+    simp [cyclicHypergeomReducedNumerator_def, q, map_qPochhammer (C : R[X] →+* R[X][X])]
+  rw [hsum, finsetSum_coeff]
+  simp only [coeff_C_mul_X_pow, sum_ite_eq, mem_range]
+  split_ifs with hk
+  · calc (q k).degree + k ≤ (n - 1 - k : ℕ) + (k : WithBot ℕ) := by
+          gcongr
+          exact degree_le_of_natDegree_le (hq k)
+      _ = (n - 1 : ℕ) := by exact_mod_cast (by omega : n - 1 - k + k = n - 1)
+  · simp
 
 end Numerator
 
