@@ -346,6 +346,40 @@ theorem _root_.Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub {R E : 
     rw [mul_comm]
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hzb _) (norm_nonneg _))
 
+section GeometricBounds
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If `‖cₙ‖ ≤ C Bⁿ` and `2Bσ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2Bσ)ᴺ`. -/
+theorem norm_sum_pow_smul_le_of_geometric_bound
+    {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
+    (hx : 1 ≤ 2 * B * σ) (N : ℕ) :
+    ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
+      ≤ ∑ n ∈ Finset.range N, C * (2 * B * σ) ^ N * (1 / 2) ^ n := by
+        refine Finset.sum_le_sum fun n hn ↦ ?_
+        rw [norm_smul, norm_pow, Real.norm_eq_abs]
+        calc |σ| ^ n * ‖c n‖ ≤ |σ| ^ n * (C * |B| ^ n) := by
+              gcongr
+              exact (hc n).trans
+                (mul_le_mul_of_nonneg_left ((le_abs_self _).trans (abs_pow B n).le) hC)
+          _ = C * (|2 * B * σ| * (1 / 2)) ^ n := by
+              rw [abs_mul, abs_mul, abs_two]; ring
+          _ = C * ((2 * B * σ) ^ n * (1 / 2) ^ n) := by
+              rw [abs_of_pos (by linarith), mul_pow]
+          _ ≤ C * ((2 * B * σ) ^ N * (1 / 2) ^ n) := by
+            gcongr
+            exact (Finset.mem_range.1 hn).le
+          _ = _ := by ring
+    _ = C * (2 * B * σ) ^ N * ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ n := by
+        rw [Finset.mul_sum]
+    _ ≤ C * (2 * B * σ) ^ N * 2 := by gcongr; exact sum_geometric_two_le N
+    _ = 2 * C * (2 * B * σ) ^ N := by ring
+
+end GeometricBounds
+
 section SummationByParts
 
 open Finset

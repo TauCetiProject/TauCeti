@@ -115,6 +115,28 @@ theorem borelTransform_one_apply [SMul ℝ E] (a : ℕ → E) (n : ℕ) :
 
 end Def
 
+open Complex in
+/-- The `n`-th Borel term of the level-`k` Laplace integral: with `u = k (iθ - ζ)`, the term
+`Γ(1 + n / k) exp (-u n / k) exp (inθ) bₙ` equals `exp (n ζ) aₙ`, `bₙ = aₙ / Γ(1 + n / k)`. -/
+theorem cexp_natCast_mul_smul_eq_smul_borelTransform
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {k : ℝ} (hk : 0 < k) (θ : ℝ) (ζ : ℂ) (a : ℕ → E)
+    (n : ℕ) :
+    cexp (n * ζ) • a n = (Real.Gamma (1 + n / k) * cexp (-(k * (θ * I - ζ) * n / k))) •
+      cexp (n * θ * I) • borelTransform k a n := by
+  have hΓ : (Real.Gamma (1 + n / k) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have hk' : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
+  rw [borelTransform_apply, ← Complex.coe_smul, smul_smul, smul_smul]
+  congr 1
+  calc cexp (n * ζ) = (Real.Gamma (1 + n / k) * (Real.Gamma (1 + n / k) : ℂ)⁻¹) *
+        cexp (-(k * (θ * I - ζ) * n / k) + n * θ * I) := by
+        rw [mul_inv_cancel₀ hΓ, one_mul]
+        congr 1
+        field_simp
+        ring
+    _ = _ := by rw [Complex.exp_add, ofReal_inv]; ring
+
 /-- For `k ≥ 0`, the sequence `Γ(1 + n / k)` is Gevrey of order `1 / k`. -/
 theorem isGevrey_Gamma_one_add_div {k : ℝ} (hk : 0 ≤ k) :
     IsGevrey (1 / k) fun n : ℕ ↦ Real.Gamma (1 + n / k) :=
