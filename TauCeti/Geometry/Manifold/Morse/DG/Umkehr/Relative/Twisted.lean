@@ -23,10 +23,13 @@ their target twisted by the orientation local systems:
   the superlevels.
 
 This file constructs them on DG Morse complexes. As for closed manifolds
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTwistedUmkehrHom`), the local systems are read
-through collapse maps, and the construction is carried out for any rank-one local systems `L₀` on
-the source and `L₁` on the target, and any `N` with `N ⊗ L₀ = g^* L₁`. The twisted map is the
-untwisted one with coefficients in `𝓕 ⊗ L₁`
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTwistedUmkehrHom`), the local systems are read on
+`M` and `M'` through collapse maps `θ₀` and `θ` sending the critical points to base points, so the
+twists are by the pullbacks `θ₀^* o_M` and `θ^* o_{M'}`. These are `o_M` and `o_{M'}`, and the map
+`g` of the target coefficients is homotopic to `φ`, when `θ₀` and `θ` are homotopic to the identity;
+for other collapse maps, for instance constant ones, the twists may be trivial. The construction is
+carried out for any rank-one local systems `L₀` on the source and `L₁` on the target, and any `N`
+with `N ⊗ L₀ = g^* L₁`. The twisted map is the untwisted one with coefficients in `𝓕 ⊗ L₁`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplexUmkehrHom`,
 `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelComplexUmkehrHom`), between isomorphisms which
 move the twist from the chain system to the coefficients
@@ -42,8 +45,8 @@ connecting maps up to the sign `(-1)^(n' - n)`.
 
 As in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative`, every statement is about the specified
 DG Morse complexes. The readings in terms of the homology of `(W, ∂W)` are the intended
-interpretation, for regular values and for chain systems representing the trajectory and
-continuation spaces.
+interpretation, for regular values, for collapse maps homotopic to the identity and for chain
+systems representing the trajectory and continuation spaces.
 
 ## Main definitions
 
@@ -58,7 +61,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `dgMorseSuperlevelComplexTwistedUmkehrHomHomotopy`: the chain homotopies between the twisted
   Umkehr maps of two continuation chain systems joined by a parametrized chain system.
 * `dgMorseStrictSublevelComplexOrientationUmkehrHom`,
-  `dgMorseSuperlevelComplexOrientationUmkehrHom`: the maps twisted by the orientation local systems.
+  `dgMorseSuperlevelComplexOrientationUmkehrHom`: the maps twisted by the orientation local systems,
+  read through the collapse maps.
 
 ## Main results
 
@@ -156,9 +160,9 @@ the strict sublevel DG Morse complex of `-f₁` at `-b` with coefficients in `�
 chain system of `S₁` twisted by `L₁`, to that of `-f₀` at `-a` with coefficients in `g^* 𝓕 ⊗ N`, for
 the backward chain system of `S₀` twisted by `L₀`, shifted by `n' - n`. It is the Umkehr map
 `dgMorseStrictSublevelComplexUmkehrHom` with coefficients in `𝓕 ⊗ L₁`, with the twists moved between
-the chain systems and the coefficients (`dgMorseStrictSublevelComplexTensorIso`). For regular values
-and `L₀` and `L₁` the orientation local systems, this is the chain-level form of
-`φ_! : H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕 ⊗ N)`. -/
+the chain systems and the coefficients (`dgMorseStrictSublevelComplexTensorIso`). For regular
+values, `L₀` and `L₁` the orientation local systems and `θ₀` and `θ` homotopic to the identity, this
+is the chain-level form of `φ_! : H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕 ⊗ N)`. -/
 def dgMorseStrictSublevelComplexTwistedUmkehrHom (𝓕 : DGLocalSystem Y y₀ R) :
     (hX₁.neg hf₁).dgMorseStrictSublevelComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -215,8 +219,8 @@ in `𝓕`, for the backward chain system of `S₁` twisted by `L₁`, to that of
 coefficients in `g^* 𝓕 ⊗ N`, for the backward chain system of `S₀` twisted by `L₀`, shifted by
 `n' - n`. It is the Umkehr map `dgMorseSuperlevelComplexUmkehrHom` with coefficients in `𝓕 ⊗ L₁`,
 with the twists moved between the chain systems and the coefficients
-(`dgMorseSuperlevelComplexTensorIso`). For regular values and `L₀` and `L₁` the orientation local
-systems, this is the chain-level form of
+(`dgMorseSuperlevelComplexTensorIso`). For regular values, `L₀` and `L₁` the orientation local
+systems and `θ₀` and `θ` homotopic to the identity, this is the chain-level form of
 `φ_! : H_k(W', ∂W'; 𝓕) → H_{k + n - n'}(W, ∂W; g^* 𝓕 ⊗ N)`. -/
 def dgMorseSuperlevelComplexTwistedUmkehrHom (𝓕 : DGLocalSystem Y y₀ R) :
     (hX₁.neg hf₁).dgMorseSuperlevelComplex hf₁.neg
@@ -304,43 +308,23 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTwistedUmkehrHom
               {x : criticalPoints 𝓘(ℝ, E') (-f₁) | (-f₁) x < -b} → 𝓕)
               (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
                 z) := by
-  -- The images of `u` under the first factor, the first two and the first three.
-  set u₁ := ((((hX₁.neg hf₁).dgMorseStrictSublevelComplexTensorIso hf₁.neg _ _ _
-    (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕).inv.f k).hom u)
-  set u₂ := ((hX₀.dgMorseStrictSublevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕)).f k).hom u₁
-  set u₃ := ((((hX₀.neg hf₀).dgMorseStrictSublevelComplexFunctor hf₀.neg _ _ _
-    (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map
-      ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)).f
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))).hom u₂
-  have h₁' :=
-    (hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTensorIso_inv_f_apply
-      hf₁.neg _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕 k u
-  have h₂' := hX₀.twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexUmkehrHom_f_apply φ hX₁ h₀
-    h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕) k u₁
-  have h₃' := TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _ _
-    ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)
-      (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) u₂
-  have h₄' :=
-    (hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTensorIso_hom_f_apply
-      hf₀.neg _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-      (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕))
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) u₃
-  rw [dgMorseStrictSublevelComplexTwistedUmkehrHom_def, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f']
-  -- The middle objects of the last two factors agree only up to unfolding
-  -- `dgMorseStrictSublevelComplexFunctor`, so `HomologicalComplex.comp_f` does not rewrite there
-  -- and the remaining steps are terms.
-  refine (congrArg _ (congrArg _ (congrFun h₄' x))).trans ?_
-  refine (congrArg _ (congrArg _ (congrArg _ (congrFun h₃' x)))).trans ?_
-  refine (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
-    _).trans ?_
-  refine (congrArg _ (congrArg _ (congrFun h₂' x))).trans ?_
-  rw [Pi.smul_apply, map_zsmul_unit, map_zsmul_unit, LinearEquiv.apply_symm_apply, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun z _ ↦ ?_)
-  rw [DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op]
-  refine congrArg _ ((congrArg _ (congrFun h₁' _)).trans ?_)
-  exact LinearEquiv.apply_symm_apply _ _
+  rw [dgMorseStrictSublevelComplexTwistedUmkehrHom_def]
+  -- The complexes and the functor of the coefficients unfold to twisted complexes and to
+  -- `twistedCochainComplexMap` only at default transparency.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply
+    L₁.twist L₀.twist _ _ _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕) _ _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) (L₁.tensor.obj 𝓕)).symm.toLinearMap
+    ((DGRightModuleCat.restrictScalarsEquiv N.twist
+      ((DGLocalSystem.pullback R g hg).obj 𝓕)).trans
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕)).toLinearMap k _
+    ((hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTensorIso_inv_f_apply
+      hf₁.neg _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕 k)
+    ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTensorIso_hom_f_apply
+      hf₀.neg _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a) _ _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexUmkehrHom_f_apply φ hX₁
+      h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕) k)
+    (fun y ↦ (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
+      _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ y))) u x
 
 /-- **The twisted relative Umkehr map of the sublevels on the underlying families.** Up to the
 identifications of the underlying modules of `g^* 𝓕 ⊗ N`, `g^* 𝓕` and `𝓕`, in degree `k` it sends a
@@ -377,43 +361,23 @@ theorem twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTwistedUmkehrHom_f_a
               {x : criticalPoints 𝓘(ℝ, E') (-f₁) | -b ≤ (-f₁) x} → 𝓕)
               (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm
                 z) := by
-  -- The images of `u` under the first factor, the first two and the first three.
-  set u₁ := ((((hX₁.neg hf₁).dgMorseSuperlevelComplexTensorIso hf₁.neg _ _ _
-    (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕).inv.f k).hom u)
-  set u₂ := ((hX₀.dgMorseSuperlevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕)).f k).hom u₁
-  set u₃ := ((((hX₀.neg hf₀).dgMorseSuperlevelComplexFunctor hf₀.neg _ _ _
-    (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map
-      ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)).f
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))).hom u₂
-  have h₁' :=
-    (hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTensorIso_inv_f_apply
-      hf₁.neg _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕 k u
-  have h₂' := hX₀.twistedCochainComplexXEquiv_dgMorseSuperlevelComplexUmkehrHom_f_apply φ hX₁ h₀
-    h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕) k u₁
-  have h₃' := TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _ _
-    ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)
-      (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) u₂
-  have h₄' :=
-    (hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTensorIso_hom_f_apply
-      hf₀.neg _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-      (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕))
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) u₃
-  rw [dgMorseSuperlevelComplexTwistedUmkehrHom_def, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f']
-  -- The middle objects of the last two factors agree only up to unfolding
-  -- `dgMorseSuperlevelComplexFunctor`, so `HomologicalComplex.comp_f` does not rewrite there
-  -- and the remaining steps are terms.
-  refine (congrArg _ (congrArg _ (congrFun h₄' x))).trans ?_
-  refine (congrArg _ (congrArg _ (congrArg _ (congrFun h₃' x)))).trans ?_
-  refine (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
-    _).trans ?_
-  refine (congrArg _ (congrArg _ (congrFun h₂' x))).trans ?_
-  rw [Pi.smul_apply, map_zsmul_unit, map_zsmul_unit, LinearEquiv.apply_symm_apply, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun z _ ↦ ?_)
-  rw [DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op]
-  refine congrArg _ ((congrArg _ (congrFun h₁' _)).trans ?_)
-  exact LinearEquiv.apply_symm_apply _ _
+  rw [dgMorseSuperlevelComplexTwistedUmkehrHom_def]
+  -- The complexes and the functor of the coefficients unfold to twisted complexes and to
+  -- `twistedCochainComplexMap` only at default transparency.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply
+    L₁.twist L₀.twist _ _ _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕) _ _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) (L₁.tensor.obj 𝓕)).symm.toLinearMap
+    ((DGRightModuleCat.restrictScalarsEquiv N.twist
+      ((DGLocalSystem.pullback R g hg).obj 𝓕)).trans
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕)).toLinearMap k _
+    ((hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTensorIso_inv_f_apply
+      hf₁.neg _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) 𝓕 k)
+    ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTensorIso_hom_f_apply
+      hf₀.neg _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a) _ _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseSuperlevelComplexUmkehrHom_f_apply φ hX₁
+      h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.obj 𝓕) k)
+    (fun y ↦ (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
+      _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ y))) u x
 
 /-! ### Naturality in the coefficients -/
 
@@ -987,12 +951,16 @@ variable {R : Type w} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
   {a b : ℝ} (hφ : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b})
 
 /-- **The Umkehr map of the superlevels twisted by the orientation local systems** `o_M` and
-`o_{M'}`, the chain-level form of
-`φ_! : H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕 ⊗ o_M ⊗ g^* o_{M'})`. Neither manifold is
-assumed orientable. This is `dgMorseStrictSublevelComplexTwistedUmkehrHom` for `L₀ = o_M`,
-`L₁ = o_{M'}` and `N = o_M ⊗ g^* o_{M'}`, so the results about that map apply to it. The local
-systems are read through the collapse maps `θ₀` and `θ`, as in
-`dgMorseComplexOrientationUmkehrHom`. -/
+`o_{M'}`. Neither manifold is assumed orientable. This is
+`dgMorseStrictSublevelComplexTwistedUmkehrHom` for `L₀ = o_M`, `L₁ = o_{M'}` and
+`N = o_M ⊗ g^* o_{M'}`, so the results about that map apply to it.
+
+The local systems are read through the collapse maps `θ₀` and `θ`, as in
+`dgMorseComplexOrientationUmkehrHom`: the twists are by the pullbacks `θ₀^* o_M` and `θ^* o_{M'}`.
+These are the orientation local systems `o_M` and `o_{M'}` when `θ₀` and `θ` are homotopic to the
+identity, and then, for regular values, this map is the chain-level form of
+`φ_! : H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕 ⊗ o_M ⊗ g^* o_{M'})`. For other collapse
+maps, for instance constant ones, the twists may be trivial. -/
 abbrev dgMorseStrictSublevelComplexOrientationUmkehrHom (𝓕 : DGLocalSystem M' y₀ R) :=
   hX₀.dgMorseStrictSublevelComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
     hθφ hθ g hg H Tm T (L₀ := RankOneLocalSystem.orientation R hd x₀)
@@ -1002,12 +970,16 @@ abbrev dgMorseStrictSublevelComplexOrientationUmkehrHom (𝓕 : DGLocalSystem M'
     (by rw [mul_right_comm, RankOneLocalSystem.orientation_mul_self, one_mul]) hφ 𝓕
 
 /-- **The relative Umkehr map of the sublevels twisted by the orientation local systems** `o_M` and
-`o_{M'}`, the chain-level form of
-`φ_! : H_k(W', ∂W'; 𝓕) → H_{k + n - n'}(W, ∂W; g^* 𝓕 ⊗ o_M ⊗ g^* o_{M'})` for `W = {f₀ ≤ a}` and
-`W' = {f₁ ≤ b}`. Neither manifold is assumed orientable. This is
+`o_{M'}`, for `W = {f₀ ≤ a}` and `W' = {f₁ ≤ b}`. Neither manifold is assumed orientable. This is
 `dgMorseSuperlevelComplexTwistedUmkehrHom` for `L₀ = o_M`, `L₁ = o_{M'}` and
-`N = o_M ⊗ g^* o_{M'}`, so the results about that map apply to it. The local systems are read
-through the collapse maps `θ₀` and `θ`, as in `dgMorseComplexOrientationUmkehrHom`. -/
+`N = o_M ⊗ g^* o_{M'}`, so the results about that map apply to it.
+
+The local systems are read through the collapse maps `θ₀` and `θ`, as in
+`dgMorseComplexOrientationUmkehrHom`: the twists are by the pullbacks `θ₀^* o_M` and `θ^* o_{M'}`.
+These are the orientation local systems `o_M` and `o_{M'}` when `θ₀` and `θ` are homotopic to the
+identity, and then, for regular values, this map is the chain-level form of
+`φ_! : H_k(W', ∂W'; 𝓕) → H_{k + n - n'}(W, ∂W; g^* 𝓕 ⊗ o_M ⊗ g^* o_{M'})`. For other collapse
+maps, for instance constant ones, the twists may be trivial. -/
 abbrev dgMorseSuperlevelComplexOrientationUmkehrHom (𝓕 : DGLocalSystem M' y₀ R) :=
   hX₀.dgMorseSuperlevelComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
     hθφ hθ g hg H Tm T (L₀ := RankOneLocalSystem.orientation R hd x₀)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.RestrictedCoefficients.Shift
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.OrientationTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -231,46 +232,23 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexTwistedUmkehrHom_f_apply
             hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg x))) •
           (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k a :
             criticalPoints 𝓘(ℝ, E') (-f₁) → 𝓕) ((Set.equivOfEq criticalPoints_neg).symm z) := by
-  -- The images of `a` under the first factor, the first two and the first three.
-  set a₁ := ((((hX₁.neg hf₁).dgMorseComplexTensorIso hf₁.neg _ _ _
-    (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ 𝓕).inv.f k).hom a)
-  set a₂ := ((hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
-    hg H Tm T (L₁.tensor.obj 𝓕)).f k).hom a₁
-  set a₃ := ((((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg _ _ _
-    (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
-      ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)).f
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))).hom a₂
-  have h₁' := (hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseComplexTensorIso_inv_f_apply hf₁.neg
-    _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ 𝓕 k a
-  have h₂' := hX₀.twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply φ hX₁ h₀ h₁ hf₀ hf₁
-    hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T (L₁.tensor.obj 𝓕) k a₁
-  have h₃' := ((hX₀.neg hf₀).barraudCorneaCocycle hf₀.neg _ _ _
-    (hX₀.negMorseTwistingChainSystem hf₀ hc₀
-      S₀)).twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _
-        ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕)
-          (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) a₂
-  have h₄' := (hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply hf₀.neg
-    _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
-      (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕))
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) a₃
-  rw [dgMorseComplexTwistedUmkehrHom_def, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
-    CochainComplex.shiftFunctor_map_f']
-  -- The remaining steps are terms. The density hypotheses of the last two factors are stated
-  -- through `Set.equivOfEq criticalPoints_neg`, and their middle object is a value of
-  -- `dgMorseComplexFunctor` for one and a `dgMorseComplex` for the other, so
-  -- `HomologicalComplex.comp_f` no longer matches. The terms unfold the composites
-  -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), and `h₃'` unfolds the functor in `a₃` to
-  -- the morphism of twisted complexes (`dgMorseComplexFunctor_map`).
-  refine (congrArg _ (congrArg _ (congrFun h₄' x))).trans ?_
-  refine (congrArg _ (congrArg _ (congrArg _ (congrFun h₃' x)))).trans ?_
-  refine (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
-    _).trans ?_
-  refine (congrArg _ (congrArg _ (congrFun h₂' x))).trans ?_
-  rw [Pi.smul_apply, map_zsmul_unit, map_zsmul_unit, LinearEquiv.apply_symm_apply, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun z _ ↦ ?_)
-  rw [DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op]
-  refine congrArg _ ((congrArg _ (congrFun h₁' _)).trans ?_)
-  exact LinearEquiv.apply_symm_apply _ _
+  rw [dgMorseComplexTwistedUmkehrHom_def]
+  -- The complexes and the functor of the coefficients unfold to twisted complexes and to
+  -- `twistedCochainComplexMap` only at default transparency.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply
+    L₁.twist L₀.twist _ _ _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.app 𝓕) _ _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) (L₁.tensor.obj 𝓕)).symm.toLinearMap
+    ((DGRightModuleCat.restrictScalarsEquiv N.twist
+      ((DGLocalSystem.pullback R g hg).obj 𝓕)).trans
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕)).toLinearMap k _
+    ((hX₁.neg hf₁).twistedCochainComplexXEquiv_dgMorseComplexTensorIso_inv_f_apply
+      hf₁.neg _ _ _ (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ 𝓕 k)
+    ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply
+      hf₀.neg _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ _ _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply φ hX₁
+      h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T (L₁.tensor.obj 𝓕) k)
+    (fun y ↦ (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
+      _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ y))) a x
 
 /-- **The twisted Umkehr map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG
 local systems on `(Y, y₀)`, it commutes with the morphisms of DG Morse complexes induced by `ψ` on
