@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.RibbonGraph.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Face lengths of bipartite ribbon graphs

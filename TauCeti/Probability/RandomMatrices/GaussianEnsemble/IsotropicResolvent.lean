@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Integrable
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Concentration
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
+import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.AlmostSure
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -62,8 +62,10 @@ it at real `x` outside `[-2, 2]` also requires the convergence of the extreme ei
   the mean of `uᴴ (H_N - z)⁻¹ u` is `uᴴ u` times the mean normalized resolvent trace.
 * `TauCeti.Probability.tendsto_integral_normalizedResolventTrace_gaussianEnsemble`: the mean
   normalized resolvent trace tends to the resolvent transform of the semicircle law.
-* `TauCeti.Probability.lipschitzWith_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`:
-  the quadratic form `uᴴ (H - z)⁻¹ u` is `‖u‖² |Im z|⁻² √2 / √N`-Lipschitz in the array.
+* `lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one_mulVec`:
+  for a Hermitian matrix `D`, the form `uᴴ (D + s H - z)⁻¹ v` is
+  `‖u‖ ‖v‖ |Im z|⁻² |s| √2 / √N`-Lipschitz in the array; its case `D = 0`, `s = 1`, `u = v` is
+  `TauCeti.Probability.lipschitzWith_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`.
 * `TauCeti.Probability.ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`: for
   deterministic unit vectors `u_N`, almost surely `uᴴ (H_N - z)⁻¹ u` tends to the resolvent
   transform of the semicircle law at `z`.
@@ -198,14 +200,8 @@ theorem integral_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     ∫ ω, star u ⬝ᵥ (gaussianEnsemble β n (G ω) - z • 1)⁻¹ *ᵥ u ∂P =
       (star u ⬝ᵥ u) * ∫ ω, (gaussianEnsemble β n (G ω)).normalizedResolventTrace z ∂P := by
   have hR := integrable_inv_gaussianEnsemble_sub_smul_one (β := β) hG hz
-  let q : Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] ℂ :=
-    { toFun := fun A ↦ star u ⬝ᵥ A *ᵥ u
-      map_add' := fun A B ↦ by simp [add_mulVec, dotProduct_add]
-      map_smul' := fun c A ↦ by simp [smul_mulVec, dotProduct_smul] }
-  have hq := (LinearMap.toContinuousLinearMap q).integral_comp_comm hR
-  simp only [LinearMap.coe_toContinuousLinearMap', q, LinearMap.coe_mk, AddHom.coe_mk] at hq
-  rw [hq, hG.integral_inv_gaussianEnsemble_sub_smul_one hz, smul_mulVec, one_mulVec,
-    dotProduct_smul, smul_eq_mul, mul_comm]
+  rw [integral_dotProduct_matrix_mulVec hR, hG.integral_inv_gaussianEnsemble_sub_smul_one hz,
+    smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul, mul_comm]
 
 end ProbabilityTheory.HasLaw
 
@@ -242,6 +238,33 @@ theorem tendsto_integral_normalizedResolventTrace_gaussianEnsemble
     exact resolventTransform_spectralMeasure _ _
       ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).notMem_spectrum_of_im_ne_zero hz)
 
+/-- Let `D` be a Hermitian matrix. At a non-real `z`, the sesquilinear form `uᴴ (D + s H - z)⁻¹ v`
+of the resolvent of `D + s H`, `H = gaussianEnsemble β n g`, is a
+`‖u‖ ‖v‖ |Im z|⁻² |s| √2 / √n`-Lipschitz function of the Euclidean coordinates `g`. -/
+theorem lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one_mulVec (β : ℕ)
+    {D : Matrix (Fin n) (Fin n) ℂ} (hD : D.IsHermitian) (s : ℝ) {z : ℂ} (hz : z.im ≠ 0)
+    (u v : Fin n → ℂ) :
+    LipschitzWith (‖WithLp.toLp 2 u‖₊ * ‖WithLp.toLp 2 v‖₊ * ‖z.im‖₊⁻¹ ^ 2 * ‖s‖₊ *
+        (NNReal.sqrt 2 / NNReal.sqrt n))
+      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
+        star u ⬝ᵥ (D + s • gaussianEnsemble β n x.ofLp - z • 1)⁻¹ *ᵥ v) := by
+  refine lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_
+  refine ((isHermitian_add_smul_gaussianEnsemble hD β s x.ofLp)
+    |>.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le
+      (isHermitian_add_smul_gaussianEnsemble hD β s y.ofLp) hz u v).trans ?_
+  rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul]
+  calc ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * (‖s‖ * ‖gaussianEnsemble β n y.ofLp -
+        gaussianEnsemble β n x.ofLp‖) * |z.im|⁻¹) * ‖WithLp.toLp 2 v‖
+      ≤ ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * (‖s‖ * ((NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) *
+        ‖x - y‖)) * |z.im|⁻¹) * ‖WithLp.toLp 2 v‖ := by
+        gcongr
+        rw [norm_sub_rev x y]
+        exact l2_opNorm_gaussianEnsemble_sub_le β n y x
+    _ = _ := by
+        push_cast
+        rw [Real.norm_eq_abs z.im]
+        ring
+
 /-- At a non-real `z`, the quadratic form `uᴴ (H - z)⁻¹ u` of the resolvent of
 `H = gaussianEnsemble β n g` is a `‖u‖² |Im z|⁻² √2 / √n`-Lipschitz function of the Euclidean
 coordinates `g`. -/
@@ -250,28 +273,8 @@ theorem lipschitzWith_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (
     LipschitzWith (‖WithLp.toLp 2 u‖₊ ^ 2 * ‖z.im‖₊⁻¹ ^ 2 * (NNReal.sqrt 2 / NNReal.sqrt n))
       (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
         star u ⬝ᵥ (gaussianEnsemble β n x.ofLp - z • 1)⁻¹ *ᵥ u) := by
-  refine lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_
-  have hx := isHermitian_gaussianEnsemble β n x.ofLp
-  refine (hx.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le
-    (isHermitian_gaussianEnsemble β n y.ofLp) hz u u).trans ?_
-  -- `lipschitzWith_gaussianEnsemble` is stated for the Frobenius norm, which dominates the
-  -- operator norm.
-  have hFrob : (open scoped Matrix.Norms.Frobenius in
-      ‖gaussianEnsemble β n y.ofLp - gaussianEnsemble β n x.ofLp‖) ≤
-        (NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖y - x‖ := by
-    open scoped Matrix.Norms.Frobenius in
-    exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) y x
-  calc ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * ‖gaussianEnsemble β n y.ofLp - gaussianEnsemble β n x.ofLp‖ *
-        |z.im|⁻¹) * ‖WithLp.toLp 2 u‖
-      ≤ ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * ((NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖x - y‖) *
-        |z.im|⁻¹) * ‖WithLp.toLp 2 u‖ := by
-        gcongr
-        rw [norm_sub_rev x y]
-        exact (l2_opNorm_le_frobenius_norm _).trans hFrob
-    _ = _ := by
-        push_cast
-        rw [Real.norm_eq_abs]
-        ring
+  simpa [sq] using lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one_mulVec
+    β (isHermitian_zero (n := Fin n) (α := ℂ)) 1 hz u u
 
 /-- **The isotropic semicircle law for the GOE and GUE.** Let each array `G n` have independent
 standard Gaussian coordinates, with any coupling across `n`, and let `u n` be deterministic unit

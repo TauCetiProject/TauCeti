@@ -20,14 +20,28 @@ the chains of length zero, is a sum over the chains from the elements above `a` 
 put in front. This is the recursion along which sums over strictly increasing paths, such as the
 terms of homological perturbation along a triangular perturbation, are computed.
 
+The file also has the evaluation lemmas for parts of a series, and the chain read backwards.
+Mathlib's `RelSeries.reverse` is a series for the inverse relation, and `LTSeries.dual` is the same
+series as a strictly increasing chain in the order dual.
+
+## Main definitions
+
+* `LTSeries.dual`: the chain in `αᵒᵈ` with the terms in the opposite order.
+
 ## Main results
 
 * `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `RelSeries.exists_succ_eq_last_and_castSucc_eq_last_eraseLast`: a series of nonzero length has a
+  last step, from `p.eraseLast.last` to `p.last`.
 * `RelSeries.take_apply`: evaluating `p.take i` at index `k` gives `p k`.
 * `RelSeries.drop_apply`: evaluating `p.drop i` at index `k` gives `p (i + k)`.
 * `RelSeries.apply_eq_of_eq`: equal series agree at every common index.
+* `LTSeries.map_apply`: evaluating `p.map f` at index `i` gives `f (p i)`.
 * `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
+* `RelSeries.apply_head_add_length_nsmul_le`, `LTSeries.apply_head_add_length_nsmul_le`: a function
+  which grows by at least `c` from each term to the next grows by at least `n • c` along a series of
+  length `n`.
 -/
 
 public section
@@ -46,6 +60,15 @@ theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
   have hlast := p.getLast_toList
   simp only [ha, List.getLast_singleton] at hlast
   rw [ha, RelSeries.toList_singleton, hlast]
+
+/-- A series of nonzero length has a last step, from `p.eraseLast.last` to `p.last`. -/
+theorem exists_succ_eq_last_and_castSucc_eq_last_eraseLast (p : RelSeries r) (hp : p.length ≠ 0) :
+    ∃ j : Fin p.length, p j.succ = p.last ∧ p j.castSucc = p.eraseLast.last := by
+  refine ⟨⟨p.length - 1, by omega⟩, ?_, ?_⟩
+  · rw [← p.apply_last]
+    exact congrArg p (Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega))
+  · rw [p.last_eraseLast]
+    simp [Fin.castSucc_mk, Nat.pred_eq_sub_one]
 
 /-- Evaluating `p.take i` at index `k` gives the `k`-th entry of `p`. -/
 @[simp]
@@ -69,6 +92,20 @@ theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.len
   subst h
   rfl
 
+/-- A function `f` with `f a + c ≤ f b` whenever `a` is related to `b` satisfies
+`f x₀ + n • c ≤ f xₙ` for every series `x₀, x₁, …, xₙ` of the relation. -/
+theorem apply_head_add_length_nsmul_le {G : Type*} [AddMonoid G] [Preorder G] [AddRightMono G]
+    {f : α → G} {c : G} (p : RelSeries r) (hf : ∀ ⦃a b⦄, (a, b) ∈ r → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last := by
+  suffices h : ∀ i : Fin (p.length + 1), f p.head + (i : ℕ) • c ≤ f (p i) from h (Fin.last _)
+  intro i
+  induction i using Fin.induction with
+  | zero => simp [RelSeries.head]
+  | succ i ih =>
+    rw [Fin.val_succ, succ_nsmul, ← add_assoc]
+    rw [Fin.val_castSucc] at ih
+    exact (add_le_add_left ih c).trans (hf (p.step i))
+
 /-- A finite preorder has only finitely many saturated chains: forgetting that the steps
 are covers embeds them into the finite type `LTSeries α`. -/
 instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
@@ -89,6 +126,62 @@ instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
 end RelSeries
 
 namespace LTSeries
+
+/-- Evaluating `p.map f` at index `i` gives the image under `f` of the `i`-th entry of `p`.
+
+The index runs over `Fin ((p.map f hf).length + 1)`, the type of the indices in a statement about
+the series `p.map f hf`. Mathlib's `LTSeries.map_toFun` has the index type `Fin (p.length + 1)`,
+and so `simp` does not use it there. -/
+@[simp]
+theorem map_apply {α β : Type*} [Preorder α] [Preorder β] (p : LTSeries α) (f : α → β)
+    (hf : StrictMono f) (i : Fin ((p.map f hf).length + 1)) : p.map f hf i = f (p i) :=
+  (rfl)
+
+section Dual
+
+open OrderDual
+
+variable {α : Type*} [Preorder α]
+
+/-- The chain `p` read backwards, as a strictly increasing chain in the order dual. -/
+-- Exposed so that `p.dual.length` reduces to `p.length` in the types of indices.
+@[expose, simps! length]
+def dual (p : LTSeries α) : LTSeries αᵒᵈ :=
+  p.reverse.map ⟨toDual, fun h ↦ toDual_lt_toDual.2 (SetRel.mem_inv.1 h)⟩
+
+/-- The term `i` of the dual chain is the term `i.rev` of the chain. -/
+@[simp]
+theorem dual_apply (p : LTSeries α) (i : Fin (p.length + 1)) : p.dual i = toDual (p i.rev) :=
+  (rfl)
+
+/-- The dual chain starts at the last term of the chain. -/
+@[simp]
+theorem head_dual (p : LTSeries α) : p.dual.head = toDual p.last := by
+  rw [dual, RelSeries.head_map, RelSeries.head_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- The dual chain ends at the head of the chain. -/
+@[simp]
+theorem last_dual (p : LTSeries α) : p.dual.last = toDual p.head := by
+  rw [dual, RelSeries.last_map, RelSeries.last_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- Reading a chain backwards twice gives the chain. -/
+@[simp]
+theorem dual_dual (p : LTSeries α) : p.dual.dual = p :=
+  -- `αᵒᵈᵒᵈ` is `α` by definition, and the term `i` of the double dual is the term `i.rev.rev`.
+  RelSeries.ext rfl (funext fun i ↦ congrArg p (Fin.rev_rev i))
+
+end Dual
+
+/-- A function `f` with `f a + c ≤ f b` for all `a < b` satisfies `f k₀ + n • c ≤ f kₙ` for every
+strictly increasing chain `k₀ < k₁ < ⋯ < kₙ`. -/
+theorem apply_head_add_length_nsmul_le {α G : Type*} [Preorder α] [AddMonoid G] [Preorder G]
+    [AddRightMono G] {f : α → G} {c : G} (p : LTSeries α) (hf : ∀ ⦃a b⦄, a < b → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last :=
+  RelSeries.apply_head_add_length_nsmul_le p fun _ _ h ↦ hf (by simpa using h)
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]

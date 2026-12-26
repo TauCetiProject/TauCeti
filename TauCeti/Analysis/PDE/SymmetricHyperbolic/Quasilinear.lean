@@ -10,19 +10,24 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symbol
 import TauCeti.Data.Set.Function
 
 /-!
 # Quasilinear symmetric hyperbolic systems
 
-Here the coefficients depend smoothly on the state. A classical solution takes values in
-the admissible open region and satisfies the equations with derivatives within its spacetime
-domain. The principal symbol pairs the time and spatial coefficient matrices with a covector.
-A round cone dominates at a state when every covector in its dual cone gives a positive
-semidefinite symbol. Domination is monotone under cone enlargement and closed in the admissible
-state space for fixed cone parameters. Cone domination bounds the propagation speeds of the system,
-which the domain of dependence and energy estimates of the local theory rely on.
+Here the coefficients depend smoothly on the state. The principal part
+`A⁰(u) T(1, 0) + Σᵢ Aⁱ(u) T(0, eᵢ)` of a state `u` and a spacetime derivative `T` is the left side
+of the system, and it is smooth in `(u, T)` over the admissible states. A classical solution takes
+values in the admissible open region and its principal part equals the source, with derivatives
+within its spacetime domain. The principal symbol pairs the time and spatial coefficient matrices
+with a covector. A round cone dominates at a state when every covector in its dual cone gives a
+positive semidefinite symbol. Domination is monotone under cone enlargement and closed in the
+admissible state space for fixed cone parameters. Cone domination bounds the propagation speeds of
+the system, which the domain of dependence and energy estimates of the local theory rely on.
 
 See Friedrichs, *Symmetric hyperbolic linear differential equations* (1954), and
 Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space Variables*,
@@ -92,6 +97,65 @@ theorem ext {Q Q' : QuasilinearSystem n N} (hdomain : Q.domain = Q'.domain)
   subst hdomain hA hB hF
   rfl
 
+/-- The left side `A⁰(u) T(1, 0) + Σᵢ Aⁱ(u) T(0, eᵢ)` of the system at a state `u`, for a
+spacetime derivative `T`. -/
+noncomputable def principalPart (u : EuclideanSpace ℝ (Fin N))
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    EuclideanSpace ℝ (Fin N) :=
+  WithLp.toLp 2 (Q.timeCoefficient u *ᵥ (T (1, 0)).ofLp +
+    ∑ i, Q.spaceCoefficient i u *ᵥ (T (0, EuclideanSpace.single i 1)).ofLp)
+
+/-- The components of the principal part of the system. -/
+theorem ofLp_principalPart (u : EuclideanSpace ℝ (Fin N))
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    (Q.principalPart u T).ofLp = Q.timeCoefficient u *ᵥ (T (1, 0)).ofLp +
+      ∑ i, Q.spaceCoefficient i u *ᵥ (T (0, EuclideanSpace.single i 1)).ofLp := (rfl)
+
+/-- The principal part of the zero spacetime derivative vanishes. -/
+@[simp]
+theorem principalPart_zero (u : EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u 0 = 0 := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp [ofLp_principalPart]
+
+/-- The principal part of a sum of spacetime derivatives. -/
+@[simp]
+theorem principalPart_add (u : EuclideanSpace ℝ (Fin N))
+    (T T' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (T + T') = Q.principalPart u T + Q.principalPart u T' := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_add, add_apply, mulVec_add,
+    Finset.sum_add_distrib]
+  abel
+
+/-- The principal part commutes with scalar multiplication of spacetime derivatives. -/
+@[simp]
+theorem principalPart_smul (u : EuclideanSpace ℝ (Fin N)) (r : ℝ)
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (r • T) = r • Q.principalPart u T := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_smul, smul_apply, mulVec_smul, Finset.smul_sum,
+    smul_add]
+
+/-- The principal part of a negated spacetime derivative. -/
+@[simp]
+theorem principalPart_neg (u : EuclideanSpace ℝ (Fin N))
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (-T) = -Q.principalPart u T := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_neg, neg_apply, mulVec_neg, Finset.sum_neg_distrib,
+    neg_add]
+
+/-- The principal part of a difference of spacetime derivatives. -/
+@[simp]
+theorem principalPart_sub (u : EuclideanSpace ℝ (Fin N))
+    (T T' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (T - T') = Q.principalPart u T - Q.principalPart u T' := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_sub, sub_apply, mulVec_sub,
+    Finset.sum_sub_distrib]
+  abel
+
 /-- A continuously differentiable field satisfies the first-order system on its region.
 All derivatives are taken within that region. At each of its points the tangent cone of the
 region spans the ambient spacetime, so these derivatives are determined by the field. -/
@@ -105,11 +169,7 @@ structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
   /-- The state field takes admissible values. -/
   mapsTo_state : MapsTo U D Q.domain
   /-- Time and spatial derivatives satisfy the quasilinear first-order system at each point. -/
-  equation : ∀ z ∈ D,
-    Q.timeCoefficient (U z) *ᵥ (fderivWithin ℝ U D z (1, 0)).ofLp +
-      ∑ i, Q.spaceCoefficient i (U z) *ᵥ
-        (fderivWithin ℝ U D z (0, EuclideanSpace.single i 1)).ofLp =
-      (Q.source (U z)).ofLp
+  equation : ∀ z ∈ D, Q.principalPart (U z) (fderivWithin ℝ U D z) = Q.source (U z)
 
 /-- The time coefficient is continuous on the admissible states. -/
 theorem continuousOn_timeCoefficient : ContinuousOn Q.timeCoefficient Q.domain :=
@@ -120,23 +180,40 @@ theorem continuousOn_spaceCoefficient (i : Fin n) :
     ContinuousOn (Q.spaceCoefficient i) Q.domain :=
   (Q.contDiffOn_spaceCoefficient i).continuousOn
 
+/-- The principal part is smooth in the state and the spacetime derivative. -/
+theorem contDiffOn_principalPart :
+    ContDiffOn ℝ ∞ (fun p : EuclideanSpace ℝ (Fin N) ×
+      ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) ↦
+        Q.principalPart p.1 p.2) (Q.domain ×ˢ univ) := by
+  have hT (y : ℝ × EuclideanSpace ℝ (Fin n)) : ContDiff ℝ ∞
+      (fun p : EuclideanSpace ℝ (Fin N) ×
+        ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) ↦ (p.2 y).ofLp) :=
+    (PiLp.contDiff_ofLp (p := 2)).comp (contDiff_snd.clm_apply contDiff_const)
+  refine (PiLp.contDiff_toLp (p := 2)).comp_contDiffOn (ContDiffOn.add ?_
+    (ContDiffOn.sum fun i _ ↦ ?_))
+  · exact (Q.contDiffOn_timeCoefficient.comp contDiffOn_fst fun _ h ↦
+      (mem_prod.1 h).1).matrix_mulVec (hT _).contDiffOn
+  · exact ((Q.contDiffOn_spaceCoefficient i).comp contDiffOn_fst fun _ h ↦
+      (mem_prod.1 h).1).matrix_mulVec (hT _).contDiffOn
+
 /-- The principal symbol evaluated at a continuous spacetime covector. -/
 noncomputable def symbol (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : Matrix (Fin N) (Fin N) ℝ :=
-  ζ (1, 0) • Q.timeCoefficient U + ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U
+  firstOrderSymbol (Q.timeCoefficient U) (fun i ↦ Q.spaceCoefficient i U) ζ
 
 /-- Evaluate the principal symbol using the time and spatial components of its covector. -/
 theorem symbol_apply (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     Q.symbol U ζ =
       ζ (1, 0) • Q.timeCoefficient U +
-        ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U := (rfl)
+        ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U :=
+  firstOrderSymbol_def _ _ ζ
 
 /-- The symbol of the time covector is the time coefficient. -/
 @[simp]
 theorem symbol_fst (U : EuclideanSpace ℝ (Fin N)) :
     Q.symbol U (fst ℝ ℝ (EuclideanSpace ℝ (Fin n))) = Q.timeCoefficient U := by
-  simp [symbol]
+  simp [symbol_apply]
 
 /-- At an admissible state the time symbol is positive definite. -/
 theorem posDef_symbol_fst {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain) :
@@ -148,16 +225,22 @@ theorem posDef_symbol_fst {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain)
 @[simp]
 theorem symbol_add (U : EuclideanSpace ℝ (Fin N))
     (ζ η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    Q.symbol U (ζ + η) = Q.symbol U ζ + Q.symbol U η := by
-  simp only [symbol, add_apply, add_smul, Finset.sum_add_distrib]
-  abel
+    Q.symbol U (ζ + η) = Q.symbol U ζ + Q.symbol U η :=
+  firstOrderSymbol_add _ _ ζ η
 
 /-- The symbol commutes with scalar multiplication of covectors. -/
 @[simp]
 theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
-  simp only [symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
+    Q.symbol U (r • ζ) = r • Q.symbol U ζ :=
+  firstOrderSymbol_smul _ _ r ζ
+
+/-- The symbol of a negated covector is the negated symbol. -/
+@[simp]
+theorem symbol_neg (U : EuclideanSpace ℝ (Fin N))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    Q.symbol U (-ζ) = -Q.symbol U ζ :=
+  firstOrderSymbol_neg _ _ ζ
 
 /-- The symbol is symmetric at every state: the coefficients are symmetric at admissible states
 and vanish elsewhere. -/
@@ -167,6 +250,7 @@ theorem isHermitian_symbol (U : EuclideanSpace ℝ (Fin N))
   · have hi (i : Fin n) :
         (ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U).IsHermitian :=
       (Q.isHermitian_spaceCoefficient i U hU).smul (IsSelfAdjoint.all _)
+    rw [symbol_apply]
     exact ((Q.posDef_timeCoefficient U hU).isHermitian.smul (IsSelfAdjoint.all _)).add
       (isSelfAdjoint_sum Finset.univ fun i _ ↦ hi i)
   · simp [symbol_apply, Q.timeCoefficient_of_notMem U hU, Q.spaceCoefficient_of_notMem _ U hU]
@@ -176,14 +260,13 @@ coefficients. -/
 theorem dotProduct_symbol_mulVec (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (x : Fin N → ℝ) :
     x ⬝ᵥ Q.symbol U ζ *ᵥ x = ζ (1, 0) * (x ⬝ᵥ Q.timeCoefficient U *ᵥ x) +
-      ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) := by
-  simp [symbol_apply, add_mulVec, smul_mulVec, Matrix.sum_mulVec, dotProduct_add,
-    dotProduct_sum, dotProduct_smul]
+      ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) :=
+  dotProduct_firstOrderSymbol_mulVec _ _ ζ x
 
 /-- The symbol is continuous in the state within the constitutive domain. -/
 theorem continuousOn_symbol (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ContinuousOn (fun U ↦ Q.symbol U ζ) Q.domain := by
-  unfold symbol
+  simp only [symbol_apply]
   exact (Q.continuousOn_timeCoefficient.const_smul (ζ (1, 0))).add
     (continuousOn_finsetSum Finset.univ fun i _ ↦
       (Q.continuousOn_spaceCoefficient i).const_smul (ζ (0, EuclideanSpace.single i 1)))

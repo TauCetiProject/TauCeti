@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.Constructions
@@ -15,7 +16,11 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 /-!
-# The powers are open in the units of a normed field
+# The powers in a normed field
+
+The `n`-th powers of a complete normed field are open among the units when `n` is invertible. In
+characteristic `p` the `p`-th powers form a closed subset instead, because the Frobenius
+endomorphism raises distances to the power `p`.
 
 Openness of the `n`-th powers, and in particular of the squares, in the units `Kˣ` of a complete
 normed field is what makes the square-class group `Kˣ ⧸ (Kˣ)²` discrete, so that invariants with
@@ -28,6 +33,10 @@ values in it, such as the spinor norm, have open kernels. This is the `NormedFie
   normed field in which `n ≠ 0`.
 * `TauCeti.isOpen_square_units`: the squares are open in the units of a complete normed field in
   which `2 ≠ 0`.
+* `TauCeti.isUniformInducing_frobenius`: the Frobenius endomorphism of a normed field of
+  exponential characteristic `p` is uniformly inducing.
+* `TauCeti.isClosed_range_frobenius`: the `p`-th powers are closed in a complete normed field of
+  exponential characteristic `p`.
 -/
 
 public section
@@ -63,5 +72,28 @@ theorem isOpen_square_units {K : Type*} [NormedField K] [CompleteSpace K]
     (h2 : (2 : K) ≠ 0) : IsOpen (Subgroup.square Kˣ : Set Kˣ) := by
   rw [square_eq_range_powMonoidHom]
   exact isOpen_range_powMonoidHom_units (n := 2) (by exact_mod_cast h2)
+
+section Frobenius
+
+variable {K : Type*} [NormedField K] (p : ℕ) [ExpChar K p]
+
+/-- The Frobenius endomorphism of a normed field of exponential characteristic `p` is uniformly
+inducing. -/
+theorem isUniformInducing_frobenius : IsUniformInducing (frobenius K p) := by
+  have hp : p ≠ 0 := (expChar_pos K p).ne'
+  have h (x y : K) : dist (frobenius K p x) (frobenius K p y) = dist x y ^ p := by
+    rw [dist_eq_norm, ← map_sub, frobenius_def, norm_pow, dist_eq_norm]
+  rw [Metric.isUniformInducing_iff, Metric.uniformContinuous_iff]
+  simp_rw [h]
+  refine ⟨fun ε hε ↦ ⟨min ε 1, by positivity, fun {x y} hxy ↦ ?_⟩, fun δ hδ ↦
+    ⟨δ ^ p, by positivity, fun {x y} hxy ↦ lt_of_pow_lt_pow_left₀ p hδ.le hxy⟩⟩
+  exact (pow_le_of_le_one dist_nonneg (hxy.le.trans (min_le_right _ _)) hp).trans_lt
+    (hxy.trans_le (min_le_left _ _))
+
+/-- The `p`-th powers are closed in a complete normed field of exponential characteristic `p`. -/
+theorem isClosed_range_frobenius [CompleteSpace K] : IsClosed (Set.range (frobenius K p)) :=
+  (isUniformInducing_frobenius p).isComplete_range.isClosed
+
+end Frobenius
 
 end TauCeti

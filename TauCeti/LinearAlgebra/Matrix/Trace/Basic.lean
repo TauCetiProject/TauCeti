@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.Algebra.Star.Module
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Tactic.NoncommRing
@@ -35,6 +37,8 @@ the sum of the entries `N a (t a)`.
 ## Main results
 
 * `Matrix.trace_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `B * X * A` has the same trace as `X`.
+* `Matrix.trace_commutator_mul_of_commutator_eq_smul`: if `H * X - X * H = c • X`, then
+  `trace ((X * Y - Y * X) * H) = c * trace (X * Y)`.
 * `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
@@ -56,8 +60,12 @@ the sum of the entries `N a (t a)`.
   `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
 * `Matrix.trace_map_mul_scalar`: `trace (M.map f * scalar n e) = f (trace M) * e` for a ring
   homomorphism `f`.
+* `Matrix.trace_conjTranspose_map_mul_map`: along a star-compatible algebra map, the trace of the
+  Gram matrix `ξᴴ ξ` maps to the trace of the Gram matrix of the image.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
+* `Matrix.trace_commutator_mul`: invariance of the trace pairing,
+  `tr ([Z, A] * B) = tr (Z * [A, B])`.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
   `trace (P * X * (1 - P) * D) = 0`.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
@@ -67,6 +75,15 @@ the sum of the entries `N a (t a)`.
 * `Matrix.map_trace_mul_comm`: `f (trace (u * v)) = f (trace (v * u))` for such an `f`.
 * `Matrix.trace_submatrix_mul_mul_eq_sum`: if `Z * w = 1` and `Y * v = w * N`, then
   `trace (v.submatrix id t * Z * Y) = ∑ a, N a (t a)`.
+
+## Attribution
+
+`Matrix.trace_conjTranspose_map_mul_map` is a step of
+`integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -85,6 +102,13 @@ theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype 
     [DecidableEq n] (A : Matrix n n R) (d : n → R) :
     (A * diagonal d).trace = ∑ i, A i i * d i := by
   simp only [trace, diag, mul_diagonal]
+
+/-- **Invariance of the trace pairing**: `tr ([Z, A] * B) = tr (Z * [A, B])`. -/
+theorem trace_commutator_mul {R n : Type*} [NonUnitalCommRing R] [Fintype n]
+    (Z A B : Matrix n n R) :
+    ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
+  rw [Matrix.sub_mul, Matrix.mul_sub, trace_sub, trace_sub, Matrix.mul_assoc, Matrix.mul_assoc,
+    trace_mul_comm A, Matrix.mul_assoc]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
@@ -184,6 +208,16 @@ theorem trace_map_mul_scalar {R E : Type*} [DecidableEq n] [Semiring R] [Semirin
   rw [h]
   exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
 
+/-- Along an algebra map compatible with the stars, the trace of the Gram matrix `ξᴴ ξ` maps to
+the trace of the Gram matrix of the image of `ξ`. -/
+theorem trace_conjTranspose_map_mul_map {l p S A : Type*} [Fintype l] [Fintype p]
+    [CommSemiring S] [StarRing S] [Semiring A] [StarMul A] [Algebra S A] [StarModule S A]
+    (ξ : Matrix l p S) :
+    ((ξ.map (algebraMap S A))ᴴ * ξ.map (algebraMap S A)).trace =
+      algebraMap S A (ξᴴ * ξ).trace := by
+  rw [← conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul]
+  exact (AddMonoidHom.map_trace (algebraMap S A) (ξᴴ * ξ)).symm
+
 /-- The trace of an ordered product is invariant under the simultaneous infinitesimal
 conjugation action on all its arguments. -/
 theorem sum_trace_prod_update_lie {A : Type*} [CommRing A] [DecidableEq n] {k : ℕ}
@@ -215,6 +249,16 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
   simp only [Matrix.mul_apply, map_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ hf _ _
+
+/-- If `X` is an eigenvector of the commutator with `H`, of eigenvalue `c`, then the trace form of
+`H` and the commutator of `X` with any `Y` is `c * trace (X * Y)`. -/
+theorem trace_commutator_mul_of_commutator_eq_smul {R : Type*} [NonUnitalCommRing R]
+    {H X : Matrix n n R} {c : R} (h : H * X - X * H = c • X) (Y : Matrix n n R) :
+    ((X * Y - Y * X) * H).trace = c * (X * Y).trace := by
+  -- `Matrix.smul_mul` asks for a monoid of scalars.
+  have hc : (c • X) * Y = c • (X * Y) := Matrix.ext fun _ _ ↦ smul_dotProduct c _ _
+  rw [← smul_eq_mul c, ← trace_smul, ← hc, ← h, Matrix.sub_mul, Matrix.sub_mul,
+    trace_sub, trace_sub, trace_mul_cycle X Y H, trace_mul_cycle X H Y]
 
 /-- **Trace property through a cyclic map.** If an additive map `f` satisfies
 `f (a * b) = f (b * a)`, then `f (trace (u * v)) = f (trace (v * u))` for `u : Matrix m n R` and

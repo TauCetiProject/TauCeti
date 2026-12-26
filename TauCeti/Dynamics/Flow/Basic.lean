@@ -11,6 +11,7 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Invariant sets and basic flow lemmas
@@ -40,15 +41,25 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact`: uniform
+  equicontinuity, at the points of a compact set, of the time-`u` maps for `u` in a compact set of
+  times.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: the same at all points of a
+  compact space.
 * `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space, a flow of `ℝ`
   moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
+* `Flow.exists_apply_eq_apply_iterate`: for `0 < T`, the time-`t` map with `t ≥ N • T` is a
+  time-`s` map, `0 ≤ s < T`, after at least `N` iterates of the time-`T` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.timeChange_one`, `Flow.timeChange_timeChange`: the time change by `1` is the flow, and time
+  changes compose by multiplying the factors.
+* `Flow.reverse_reverse`: reversing a flow twice gives it back.
 * `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
 * `Flow.reverse_timeChange`, `Flow.timeChange_neg`: reversing a time change by `c` is the time
   change by `c` of the reversed flow, and the time change by `-c` is that of the reversed flow
@@ -185,6 +196,34 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
 
+open scoped Uniformity in
+/-- The time-`u` maps of a flow for `u` in a compact set `K` of times are uniformly equicontinuous
+at the points of a compact set `L`: every entourage `U` has an entourage `V` such that the pairs
+`(x, y) ∈ V` with `x ∈ L` stay in `U` under all of them. The point `y` need not lie in `L`. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact {X : Type*}
+    [UniformSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {L : Set X}
+    (hL : IsCompact L) {U : SetRel X X} (hU : U ∈ 𝓤 X) :
+    ∃ V ∈ 𝓤 X, ∀ x ∈ L, ∀ y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The map sending `x` to its flow line on `K` is continuous for the uniform convergence on `K`,
+  -- hence uniformly continuous at the points of the compact set `L`.
+  let F : C(X, C(K, X)) := ContinuousMap.curry
+    ⟨fun p : X × K ↦ ϕ p.2 p.1, ϕ.continuous (continuous_subtypeVal.comp continuous_snd)
+      continuous_fst⟩
+  exact ⟨_, hL.uniformContinuousAt_of_continuousAt F (fun _ _ ↦ F.continuous.continuousAt)
+    (ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU),
+    fun x hx y hxy u hu ↦ hxy hx ⟨u, hu⟩⟩
+
+open scoped Uniformity in
+/-- On a compact uniform space, the time-`u` maps of a flow for `u` in a compact set `K` of times
+are uniformly equicontinuous: every entourage `U` has an entourage `V` whose pairs stay in `U` under
+all of them. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {X : Type*} [UniformSpace X]
+    [CompactSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {U : SetRel X X}
+    (hU : U ∈ 𝓤 X) : ∃ V ∈ 𝓤 X, ∀ x y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  simpa only [Set.mem_univ, true_imp_iff] using
+    ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact hK isCompact_univ hU
+
 /-- On a compact space a flow moves no point far in a short time. -/
 theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
     (g : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
@@ -226,6 +265,23 @@ theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k �
     funext x
     rw [succ_nsmul', ϕ.map_add, ih, Function.iterate_succ_apply']
 
+/-- **Division of a time by a period.** For `0 < T` and `N • T ≤ t`, write `t = n • T + s` with
+`n ≥ N` and `0 ≤ s < T`. Then the time-`t` map of a flow is `n` iterates of the time-`T` map
+followed by the time-`s` map. -/
+theorem exists_apply_eq_apply_iterate [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]
+    [Archimedean τ] (ϕ : Flow τ α) {T t : τ} (hT : 0 < T) {N : ℕ} (hN : N • T ≤ t) :
+    ∃ n ≥ N, ∃ s ∈ Set.Ico 0 T, n • T + s = t ∧ ∀ x, ϕ t x = ϕ s ((ϕ T)^[n] x) := by
+  obtain ⟨k, ⟨hk, hk'⟩, -⟩ := existsUnique_zsmul_near_of_pos hT (t - N • T)
+  have hk₀ : 0 ≤ k := Int.lt_add_one_iff.1 <|
+    (zsmul_lt_zsmul_iff_left hT).1 ((zero_zsmul T).trans_le (sub_nonneg.2 hN) |>.trans_lt hk')
+  lift k to ℕ using hk₀
+  rw [add_zsmul, one_zsmul, natCast_zsmul] at hk'
+  rw [natCast_zsmul] at hk
+  have hs : (N + k) • T + (t - N • T - k • T) = t := by rw [add_nsmul]; abel
+  refine ⟨N + k, Nat.le_add_right N k, t - N • T - k • T,
+    ⟨sub_nonneg.2 hk, sub_lt_iff_lt_add'.2 hk'⟩, hs, fun x ↦ ?_⟩
+  rw [← ϕ.map_nsmul, ← ϕ.map_add, add_comm, hs]
+
 /-- The homeomorphism `ϕ.toHomeomorph t` is the time-`t` map. -/
 @[simp]
 theorem coe_toHomeomorph [AddGroup τ] (ϕ : Flow τ α) (t : τ) : ⇑(ϕ.toHomeomorph t) = ϕ t :=
@@ -251,6 +307,18 @@ theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ :
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
 
+/-- The time change by `1` of a flow is the flow. -/
+@[simp]
+theorem timeChange_one [NonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) :
+    ϕ.timeChange 1 = ϕ :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, one_mul]
+
+/-- The time change by `b` of the time change by `a` is the time change by `a * b`. -/
+@[simp]
+theorem timeChange_timeChange [NonUnitalSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (a b : τ) :
+    (ϕ.timeChange a).timeChange b = ϕ.timeChange (a * b) :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, timeChange_apply, mul_assoc]
+
 /-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
 @[simp]
 theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
@@ -262,6 +330,12 @@ rewrites the coerced flow as a whole, so `rw` can use it under a binder over the
 theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
     ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
   funext ϕ.coe_reverse_apply
+
+/-- Reversing a flow twice gives it back. -/
+@[simp]
+theorem reverse_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ϕ.reverse.reverse = ϕ :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, reverse_apply, neg_neg]
 
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :

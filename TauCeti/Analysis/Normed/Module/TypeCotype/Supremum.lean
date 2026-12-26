@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
-public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus

@@ -43,8 +43,9 @@ holds for the finger move across a `β`-arc having the finger on its left
 `β`-arc ending at `P.betaStart`.
 
 This is the part of the twisted hat complex of the new diagram among old generators. The new
-generators, joined by the tip of the finger, and their cancellation, which identifies the twisted
-homologies of the two diagrams, are not treated here.
+generators, joined by the tip of the finger, are cancelled in
+`TauCeti.LowDimTopology.Heegaard.Twisted.FingerMove.Cancellation`, which identifies the twisted
+homologies of the two diagrams for a finger leaving into a region containing a basepoint.
 
 ## Main definitions
 
@@ -123,6 +124,13 @@ theorem fingerMoveDomainTransport_generator :
 theorem fingerMoveDomainTransport_domain :
     (H.fingerMoveDomainTransport hP).domain = H.fingerMoveDomain P :=
   (rfl)
+
+/-- Every periodic domain of the diagram after a finger move is the transport of one of the old
+diagram. -/
+theorem fingerMoveDomainTransport_periodicDomainsHom_surjective :
+    Function.Surjective (H.fingerMoveDomainTransport hP).periodicDomainsHom := fun Q =>
+  ⟨(H.fingerMovePeriodicDomainsEquiv hP).symm Q,
+    Subtype.ext (by simpa using (H.mem_periodicDomains_fingerMove_iff.mp Q.property).1.symm)⟩
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
   {r' : (H.fingerMove hP).ReferenceDomains}
@@ -221,6 +229,13 @@ theorem leftFingerMoveDomainTransport_generator :
 theorem leftFingerMoveDomainTransport_domain :
     (H.leftFingerMoveDomainTransport hP).domain = H.reverseBeta.fingerMoveDomain P :=
   (rfl)
+
+/-- Every periodic domain of the diagram after a finger move across a `β`-arc having the finger on
+its left is the transport of one of the old diagram. -/
+theorem leftFingerMoveDomainTransport_periodicDomainsHom_surjective :
+    Function.Surjective (H.leftFingerMoveDomainTransport hP).periodicDomainsHom := fun Q =>
+  ⟨⟨_, (H.mem_periodicDomains_leftFingerMove_iff.mp Q.property).2⟩,
+    Subtype.ext (by simpa using (H.mem_periodicDomains_leftFingerMove_iff.mp Q.property).1.symm)⟩
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
   {r' : (H.leftFingerMove hP).ReferenceDomains}
