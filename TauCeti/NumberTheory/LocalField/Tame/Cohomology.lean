@@ -65,7 +65,7 @@ open scoped ValuativeRel
 
 namespace TauCeti.TameCohomology
 
-variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction (Field.absoluteGaloisGroup K) M] [DiscreteTopology M]
 

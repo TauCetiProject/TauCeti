@@ -57,7 +57,7 @@ open scoped DualNumber ValuativeRel
 
 namespace MonoidHom.IsProtectedAt
 
-variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
   {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) k}
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
@@ -228,13 +228,13 @@ theorem natCard_H0_eq [DecidableEq k] :
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
     (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
-  have hc' : IsLocallyConstant ((MulAut.conj P).toMonoidHom.comp ρ) := by
+  let ψ' := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv
+  have hψ' (m : M) : ψ' m = adZeroConjEquiv ρ P (ψ m) := by simp [ψ']
+  have hc' : IsLocallyConstant ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ) := by
     rw [MonoidHom.coe_comp]
     exact hc.comp _
   exact ((isProtectedAt_conj_iff P).2 h).natCard_H0_eq_of_apply_eq_upperRightHom hc' hp h2 hτ
-    (ψ := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv)
-    (fun σ m ↦ (congrArg _ (hψ σ m)).trans
-      ((adZeroConjEquiv ρ P).toIntertwiningMap.isIntertwining _ _ σ (ψ m))) hP
+    (ψ := ψ') (fun σ m ↦ by rw [hψ', hψ', hψ, adZeroConjEquiv_adZeroRepresentation]) hP
 
 /-- **The size of the tangent line at a protected place.** For `ρ` as in
 `MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, the unramified

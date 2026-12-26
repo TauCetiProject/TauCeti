@@ -378,7 +378,7 @@ end ConjMap
 `g ↦ Q (ρ g) Q⁻¹`. -/
 def adZeroConjEquiv (ρ : G →* GL n A) (Q : GL n A) :
     (adZeroRepresentation ρ).Equiv
-      (adZeroRepresentation ((MulAut.conj Q).toMonoidHom.comp ρ)) :=
+      (adZeroRepresentation ((MulAut.conj Q : GL n A →* GL n A).comp ρ)) :=
   -- Both sides are restrictions of `ad⁰` of the identity, by `adZeroRepresentation_comp`.
   (adZeroRepresentation (.id (GL n A))).compConjEquiv ρ Q
 
@@ -391,6 +391,14 @@ theorem coe_adZeroConjEquiv_apply (ρ : G →* GL n A) (Q : GL n A)
     Representation.compConjEquiv_apply _ ρ Q X
   rw [h, coe_adZeroRepresentation_apply, adRepresentation_apply, MonoidHom.id_apply,
     GeneralLinearGroup.innerAut_apply]
+
+/-- Conjugation by `Q` carries the action of `g` on `ad⁰ ρ` to its action on `ad⁰` of
+`g ↦ Q (ρ g) Q⁻¹`. -/
+theorem adZeroConjEquiv_adZeroRepresentation (ρ : G →* GL n A) (Q : GL n A) (g : G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroConjEquiv ρ Q (adZeroRepresentation ρ g X) =
+      adZeroRepresentation ((MulAut.conj Q : GL n A →* GL n A).comp ρ) g (adZeroConjEquiv ρ Q X) :=
+  (adZeroConjEquiv ρ Q).toIntertwiningMap.isIntertwining _ _ g X
 
 end adRepresentation
 
