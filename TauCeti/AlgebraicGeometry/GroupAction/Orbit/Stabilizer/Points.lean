@@ -23,8 +23,9 @@ The stabilizer is not assumed to be reduced: only its underlying closed subset i
 
 ## Main declarations
 
-* `TauCeti.SchemeAction.left_apply_mem_range_stabilizer_incl_iff`: a rational point of `G` lies in
-  the stabilizer of `x` exactly when it fixes `x`.
+* `TauCeti.SchemeAction.left_apply_mem_range_orbitFiber_incl_iff`: a rational point `g` of `G` lies
+  in the orbit fibre of `x` over `y` exactly when `g • x = y`. For `y = x`, it lies in the
+  stabilizer of `x` exactly when it fixes `x`.
 * `TauCeti.SchemeAction.range_stabilizer_incl_subset_iff`: inclusions of stabilizers are tested on
   rational points.
 * `TauCeti.SchemeAction.topologicalKrullDim_orbit_le_of_forall_smul_eq`: if each rational point that
@@ -46,15 +47,15 @@ universe u
 
 section Field
 
-variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X Y : Over (Spec (.of k))} [GrpObj G]
-  [ModObj G X] [ModObj G Y]
+variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G]
+  [ModObj G X]
 
-/-- A rational point of `G` lies in the stabilizer of the rational point `x` exactly when it
-fixes `x`. -/
-theorem left_apply_mem_range_stabilizer_incl_iff (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+/-- A rational point `g` of `G` lies in the orbit fibre of `x` over the rational point `y` exactly
+when `g • x = y`. -/
+theorem left_apply_mem_range_orbitFiber_incl_iff (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) (a : (𝟙_ (Over (Spec (.of k)))).left) :
-    g.left a ∈ Set.range (stabilizer.incl G x).left ↔ g • x = x := by
-  rw [range_stabilizer_incl, Set.mem_preimage, ← Scheme.Hom.comp_apply, left_comp_orbitMap_left]
+    g.left a ∈ Set.range (orbitFiber.incl G x y).left ↔ g • x = y := by
+  rw [range_orbitFiber_incl, Set.mem_preimage, ← Scheme.Hom.comp_apply, left_comp_orbitMap_left]
   refine ⟨fun ⟨b, hb⟩ ↦ ?_, fun h ↦ ⟨a, by rw [h]⟩⟩
   -- The unit object is the spectrum of the field `k`, so it has only one point.
   obtain rfl : b = a := Subsingleton.elim (α := Spec (.of k)) _ _
@@ -73,15 +74,16 @@ theorem range_stabilizer_incl_subset_iff (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
     Set.range (stabilizer.incl G x).left ⊆ Set.range (stabilizer.incl G y).left ↔
       ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = x → g • y = y := by
-  refine ⟨fun h g hg ↦ (left_apply_mem_range_stabilizer_incl_iff G y g
-    (IsLocalRing.closedPoint k)).mp (h ((left_apply_mem_range_stabilizer_incl_iff G x g _).mpr hg)),
+  refine ⟨fun h g hg ↦ (left_apply_mem_range_orbitFiber_incl_iff G y y g
+    (IsLocalRing.closedPoint k)).mp
+      (h ((left_apply_mem_range_orbitFiber_incl_iff G x x g _).mpr hg)),
     fun h ↦ ?_⟩
   refine ((stabilizer.incl G x).left.range_subset_range_iff_forall_rationalPoint G.hom
     (stabilizer.incl G y).left).mpr fun p hp hx ↦ ?_
   rw [Scheme.Hom.exists_comp_eq_iff_mem_range] at hx ⊢
   let g : 𝟙_ (Over (Spec (.of k))) ⟶ G := Over.homMk p hp
-  exact (left_apply_mem_range_stabilizer_incl_iff G y g _).mpr
-    (h g ((left_apply_mem_range_stabilizer_incl_iff G x g _).mp hx))
+  exact (left_apply_mem_range_orbitFiber_incl_iff G y y g _).mpr
+    (h g ((left_apply_mem_range_orbitFiber_incl_iff G x x g _).mp hx))
 
 /-- If each rational point of `G` that fixes `x` also fixes `y`, then the orbit of `y` has at most
 the dimension of the orbit of `x`. -/

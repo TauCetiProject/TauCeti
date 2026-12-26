@@ -32,10 +32,11 @@ over every translate of the base section. This supplies smooth fibres for the
 characteristic-zero study of orbit maps; it does not assert that an arbitrary
 orbit map to the ambient scheme is smooth.
 
-Over any base scheme, the points of the stabilizer of a section `x` are the points that the orbit
-morphism sends to the image of `x` (`TauCeti.SchemeAction.range_stabilizer_incl`). The stabilizer of
-a closed section is a closed subset of the group
-(`TauCeti.SchemeAction.isClosed_range_stabilizer_incl`).
+Over any base scheme, the points of the orbit fibre of `x` over a section `y` are the points that
+the orbit morphism of `x` sends to the image of `y`
+(`TauCeti.SchemeAction.range_orbitFiber_incl`). The orbit fibre over a closed section is a closed
+subset of the monoid (`TauCeti.SchemeAction.isClosed_range_orbitFiber_incl`). The stabilizer of `x`
+is the orbit fibre over `x`.
 
 ## References
 
@@ -83,20 +84,19 @@ instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left
   have := MorphismProperty.of_isPullback (P := @LocallyOfFiniteType) h inferInstance
   simpa only [Over.toUnit_left] using this
 
+omit [IsClosedImmersion y.left] in
+/-- The points of the orbit fibre over `y` are the points of `G` that the orbit morphism of `x`
+sends to the image of `y`. For `y = x` these are the points of the stabilizer of `x`. -/
+theorem range_orbitFiber_incl :
+    Set.range (orbitFiber.incl G x y).left = (orbitMap G x).left ⁻¹' Set.range y.left :=
+  Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
+
+/-- The orbit fibre over a closed section is a closed subset of the acting monoid. For `y = x` this
+is the stabilizer of `x`. -/
+theorem isClosed_range_orbitFiber_incl : IsClosed (Set.range (orbitFiber.incl G x y).left) :=
+  (orbitFiber.incl G x y).left.isClosedEmbedding.isClosed_range
+
 end Fibers
-
-/-- The points of the stabilizer of `x` are the points of `G` that the orbit morphism sends to the
-image of `x`. -/
-theorem range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G] [ModObj G X]
-    (x : 𝟙_ (Over S) ⟶ X) :
-    Set.range (stabilizer.incl G x).left = (orbitMap G x).left ⁻¹' Set.range x.left :=
-  Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x x).map (Over.forget S))
-
-/-- The stabilizer of a closed section is a closed subset of the group. -/
-theorem isClosed_range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G]
-    [ModObj G X] (x : 𝟙_ (Over S) ⟶ X) [IsClosedImmersion x.left] :
-    IsClosed (Set.range (stabilizer.incl G x).left) :=
-  (stabilizer.incl G x).left.isClosedEmbedding.isClosed_range
 
 section BaseChange
 

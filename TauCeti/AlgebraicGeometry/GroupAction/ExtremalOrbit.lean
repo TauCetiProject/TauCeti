@@ -151,7 +151,8 @@ theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
       ∀ j, (∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z j = z j → g • z i = z i) →
         ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z i = z i → g • z j = z j := by
   have (i : I) : IsClosedImmersion (z i).left := isClosedImmersion_section (z i)
-  let s (i : I) : TopologicalSpace.Closeds G.left := ⟨_, isClosed_range_stabilizer_incl G (z i)⟩
+  let s (i : I) : TopologicalSpace.Closeds G.left :=
+    ⟨_, isClosed_range_orbitFiber_incl G (z i) (z i)⟩
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
   have : IsNoetherian G.left := {}
   obtain ⟨i, hi⟩ := exists_minimalFor_of_wellFoundedLT (fun _ : I ↦ True)

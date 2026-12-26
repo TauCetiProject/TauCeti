@@ -231,7 +231,7 @@ theorem topologicalKrullDim_orbit_comp_le (p : Y ⟶ X) [IsModHom G p]
     topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G y) := by
   refine topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G y (y ≫ p)
     (IsEmbedding.inclusion ?_).isInducing.topologicalKrullDim_le
-  rw [range_stabilizer_incl, range_stabilizer_incl, ← orbitMap_comp]
+  rw [range_orbitFiber_incl, range_orbitFiber_incl, ← orbitMap_comp]
   rintro c ⟨b, hb⟩
   exact ⟨b, by simp only [Over.comp_left, Scheme.Hom.comp_apply, hb]⟩
 
