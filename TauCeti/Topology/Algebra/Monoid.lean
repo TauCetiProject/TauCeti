@@ -27,6 +27,8 @@ homomorphisms with commuting images. In a Hausdorff monoid with separately conti
 multiplication, the powers of an element tend to `1` only when the element is `1`. A jointly
 continuous family `(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its
 parameter `t` is translated.
+For open sets `U` and `W` and an open map `f`, the
+pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form an open set.
 
 ## Main definitions
 
@@ -39,6 +41,9 @@ parameter `t` is translated.
 
 * `Continuous.uncurry_comp_mul_left`: if `(t, x) ↦ g t x` is continuous, then so is
   `(t, x) ↦ g (a * t) x`, with additive version `Continuous.uncurry_comp_add_left`.
+* `IsOpenMap.isOpen_exists_mem_mul_mem`: for an open map `f` and open sets `U` and `W`,
+  the pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form an open set. The additive version is
+  `IsOpenMap.isOpen_exists_mem_add_mem`.
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
@@ -120,6 +125,32 @@ theorem MonoidHom.continuous_noncommPiCoprod {ι M : Type*} [Fintype ι] [Monoid
     exact Finset.noncommProd_toFinset _ _ _ (Finset.nodup_toList _)
   rw [funext h]
   exact continuous_list_prod _ fun i _ ↦ (hϕ i).comp (continuous_apply i)
+
+open Set in
+/-- For an open map `f`, pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form
+an open set when `U` and `W` are open. -/
+@[to_additive
+/-- For an open map `f`, pairs `(g, f u)` with `u ∈ U` and `g + u ∈ W` form
+an open set when `U` and `W` are open. -/]
+theorem IsOpenMap.isOpen_exists_mem_mul_mem {G X : Type*} [Mul G]
+    [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace X] {f : G → X}
+    (ho : IsOpenMap f) {U W : Set G} (hU : IsOpen U) (hW : IsOpen W) :
+    IsOpen {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W} := by
+  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
+  have he : S = Prod.map id f ''
+      {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
+    ext ⟨g, y⟩
+    constructor
+    · rintro ⟨u, hu, rfl, hgu⟩
+      exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
+    · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
+      simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
+      obtain ⟨rfl, rfl⟩ := he
+      exact ⟨u, hu, rfl, hgu⟩
+  suffices IsOpen S from this
+  rw [he]
+  exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
+    (hW.preimage (continuous_fst.mul continuous_snd)))
 
 namespace IsCompact
 

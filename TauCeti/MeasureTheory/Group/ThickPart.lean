@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.OrbitImage
+public import TauCeti.MeasureTheory.Group.ModularCharacter.DiscreteStabilizer
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -19,11 +20,16 @@ For a continuous action on a Hausdorff space, the points fixed by a
 nonidentity element in a prescribed set form a measurable set when
 the nonidentity elements form a countable union of compact sets.
 
-For a continuous transitive action with a finite nonzero invariant measure,
-`isCompact_compl_thinPart` gives compactness of the thick part for each open
-neighborhood `U` of the identity. This is the set of points whose stabilizer
-has no nonidentity element in `U`.
+Suppose the group acts continuously and transitively on a space with a finite
+nonzero invariant measure. Then `isCompact_compl_thinPart` gives compactness of the
+thick part for each open identity neighborhood `U`. If this set is nonempty, any
+point in it has discrete stabilizer. Hence the group is unimodular. Injective orbit
+charts of uniform size have equal positive measure, which gives compactness.
 
+## References
+
+* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ch. I, for the
+  compactness criterion.
 -/
 
 public section
@@ -50,40 +56,56 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction.IsPretransitive G X]
 
 variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ]
+  [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
-variable [MeasurableSpace G] [BorelSpace G] (m : Measure G) [m.IsHaarMeasure]
-  [m.IsInvInvariant]
+omit [LocallyCompactSpace G] [MeasurableSpace X] [BorelSpace X] in
+private theorem secondCountableTopology_of_injOn_smul {V : Set G} (x : X)
+    (hV : IsOpen V) (h1 : 1 ∈ V) (hi : InjOn (fun g : G ↦ g • x) V) :
+    SecondCountableTopology G := by
+  have he : Topology.IsOpenEmbedding ((fun g : G ↦ g • x) ∘ (Subtype.val : V → G)) :=
+    Topology.isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
+      ⟨continuous_subtypeVal.smul continuous_const, hi.injective,
+        (isOpenMap_smul_of_sigmaCompact x).comp hV.isOpenMap_subtypeVal⟩
+  have : SecondCountableTopology V := he.isEmbedding.secondCountableTopology
+  obtain ⟨S, hS, hcov⟩ : ∃ S : Set G, S.Countable ∧ ⋃ g ∈ S, g • V = univ :=
+    countable_cover_nhds_of_sigmaCompact fun g ↦ (hV.smul g).mem_nhds
+      ⟨1, h1, mul_one g⟩
+  let := hS.to_subtype
+  have : ∀ g : S, SecondCountableTopology (g.val • V : Set G) := fun g ↦
+    ((Homeomorph.mulLeft g.val).image V).symm.isEmbedding.secondCountableTopology
+  exact TopologicalSpace.secondCountableTopology_of_countable_cover (U := fun g : S ↦ g.val • V)
+    (fun g ↦ hV.smul g.val) (by rw [iUnion_subtype]; exact hcov)
 
-include μ m in
-/-- In a transitive space of finite nonzero volume, points whose stabilizers avoid
-an open neighborhood of the identity apart from the identity form a compact set. -/
+variable [IsFiniteMeasure μ]
+
+include μ in
+/-- For a continuous transitive action with finite nonzero invariant measure, the points
+whose stabilizers meet an open identity neighborhood `U` only at the identity form
+a compact set. -/
 theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     IsCompact (thinPart X U)ᶜ := by
-  have : m.IsMulRightInvariant := by
-    rw [← Measure.inv_eq_self m]
-    infer_instance
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
   · exact he.symm ▸ isCompact_empty
-  obtain ⟨V, hV, _, hv, hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset (ho.mem_nhds h1)
-  obtain ⟨K, hK, hK1, hKV⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr hV)
-  have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
-      InjOn (fun g : G ↦ g • y) (interior K) := by
-    apply injOn_smul_of_notMem_thinPart _ hy
-    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
-    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
-      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
+  have hu : (Subtype.val : stabilizer G x → G) ⁻¹' U = {1} :=
+    Set.Subset.antisymm (fun g hg ↦ Subtype.ext (mem_compl_thinPart_iff.mp hx g hg g.property))
+      (singleton_subset_iff.mpr h1)
+  have : DiscreteTopology (stabilizer G x) :=
+    discreteTopology_of_isOpen_singleton_one (hu ▸ ho.preimage continuous_subtypeVal)
+  borelize G
+  let m : Measure G := Measure.haar
+  have : m.IsMulRightInvariant := Measure.isMulRightInvariant_of_discreteTopology_stabilizer m μ x
+  obtain ⟨K, hK, hK1, hinj⟩ :=
+    exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
+  have : SecondCountableTopology G :=
+    secondCountableTopology_of_injOn_smul x isOpen_interior hK1 (hinj x hx)
+  have : m.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant m
   have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
   have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
   let A := (fun g : G ↦ g • x) '' interior K
-  have hA : A ∈ 𝓝 x := by
-    simpa only [one_smul] using (isOpenMap_smul_of_sigmaCompact x (G := G)).image_mem_nhds
-      (isOpen_interior.mem_nhds hK1)
   have hpos : 0 < μ A :=
-    (measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ) isOpen_interior
-      ⟨x, mem_interior_iff_mem_nhds.mpr hA⟩).trans_le (measure_mono interior_subset)
+    measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
+      (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
   obtain ⟨C, _, hC, hC'⟩ := MeasurableSet.univ.exists_isCompact_sdiff_lt
     (measure_ne_top μ univ) hpos.ne'
   have hop : IsOpen (thinPart X U) := isOpen_thinPart isOpenMap_smul_of_sigmaCompact ho
