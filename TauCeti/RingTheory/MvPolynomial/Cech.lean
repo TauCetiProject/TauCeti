@@ -82,7 +82,8 @@ variable (k : Type u) [CommRing k] (σ : Type v)
 /-- The coproduct property of a term of the polynomial Čech nerve.
 The forward map restricts an algebra homomorphism to each copy of the variables. -/
 def cechHomEquiv (i : SimplexCategory) (D : Type*) [CommRing D] [Algebra k D] :
-    (MvPolynomial (Fin (i.len + 1) × σ) k →ₐ[k] D) ≃ (Fin (i.len + 1) → MvPolynomial σ k →ₐ[k] D) where
+    (MvPolynomial (Fin (i.len + 1) × σ) k →ₐ[k] D) ≃
+      (Fin (i.len + 1) → MvPolynomial σ k →ₐ[k] D) where
   toFun φ j := φ.comp (rename (Prod.mk j))
   invFun f := aeval (fun a ↦ f a.1 (X a.2))
   left_inv φ := by
