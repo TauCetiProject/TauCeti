@@ -372,13 +372,11 @@ theorem partitionFunction_neg_right (N : ℕ) (β h : ℝ) :
 every spin is the law in the field `-h`. -/
 theorem map_not_curieWeiss (N : ℕ) (β h : ℝ) :
     (curieWeiss N β h).map (fun x i ↦ !x i) = curieWeiss N β (-h) := by
-  refine Measure.ext_iff_singleton.mpr fun y ↦ ?_
-  have hpre : (fun (x : Fin N → Bool) (i : Fin N) ↦ !x i) ⁻¹' {y} = {fun i ↦ !y i} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff]
-    exact ⟨fun h ↦ h ▸ (involutive_not x).symm, fun h ↦ h ▸ involutive_not y⟩
-  rw [Measure.map_apply .of_discrete (measurableSet_singleton y), hpre, curieWeiss_singleton,
-    curieWeiss_singleton, energy_not, partitionFunction_neg_right]
+  have hflip : energy N β h = energy N β (-h) ∘ (involutive_not (ι := Fin N)).toPerm := by
+    funext x
+    rw [Function.comp_apply, Function.Involutive.coe_toPerm, energy_not, neg_neg]
+  rw [curieWeiss_def, curieWeiss_def, hflip]
+  exact map_gibbs_comp (e := (involutive_not (ι := Fin N)).toPerm) .of_discrete _ 1
 
 /-- At zero field the magnetisation has a symmetric law: `-m` and `m` lie in any set `s` with the
 same probability. -/
