@@ -156,8 +156,7 @@ variable (M) in
 include hj in
 /-- **The rank of an induced representation.** The representation of `Spec H ⋊ Γ_R` induced from a
 representation `M` of `Spec H ⋊ Δ_R` has rank `[Γ : Δ]` times the rank of `M`. -/
-theorem finrank_induced_restrictActing [StrongRankCondition R] [Module.Free R M]
-    [Module.Finite R M] :
+theorem finrank_induced_restrictActing [StrongRankCondition R] [Module.Free R M] :
     Module.finrank R (induced (restrictActing ρ j).hom.toCoalgHom M) =
       j.range.index * Module.finrank R M := by
   obtain ⟨T, hT, -⟩ := j.range.exists_isComplement_right 1

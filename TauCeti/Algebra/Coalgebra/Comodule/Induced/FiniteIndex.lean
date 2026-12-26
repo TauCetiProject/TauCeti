@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -201,11 +202,9 @@ variable (M) in
 include hs in
 /-- **The rank of an induced module.** Induction from a subgroup of finite index multiplies the rank
 by the index. -/
-theorem finrank_induced [StrongRankCondition R] [Module.Free R M] [Module.Finite R M] :
+theorem finrank_induced [StrongRankCondition R] [Module.Free R M] :
     Module.finrank R (induced f.toCoalgHom M) = Nat.card ι * Module.finrank R M := by
-  have := Fintype.ofFinite ι
-  rw [(inducedEquivPi M hs).finrank_eq, Module.finrank_pi_fintype]
-  simp
+  rw [(inducedEquivPi M hs).finrank_eq, Module.finrank_fun_eq_nat_card_mul]
 
 end Transversal
 
