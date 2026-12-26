@@ -74,6 +74,10 @@ def pointwiseEdges : Set (C _⦋1⦌) := {f | ∀ i, (p i).app (op ⦋1⦌) f �
 
 variable {p F}
 
+@[simp]
+lemma mem_pointwiseEdges {f : C _⦋1⦌} :
+    f ∈ pointwiseEdges p F ↔ ∀ i, (p i).app (op ⦋1⦌) f ∈ F i := Iff.rfl
+
 /-- Pullback preservation along the pointwise class makes every component functor a
 morphism of setups. -/
 lemma isGeometricSetupHom_of_pointwise (i : ι)
