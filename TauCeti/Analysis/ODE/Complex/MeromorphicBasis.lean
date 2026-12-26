@@ -245,7 +245,8 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMu
     MeromorphicAt g α := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hp
   simp only [ofPolynomial_eq_mk] at h
-  exact h.meromorphicAt ((Polynomial.eventually_aeval_ne_zero hi α).mono fun _ hz ↦ ⟨i, hz⟩) hg hgsol
+  exact h.meromorphicAt
+    ((Polynomial.eventually_aeval_ne_zero hi α).mono fun _ hz ↦ ⟨i, hz⟩) hg hgsol
 
 end Polynomial
 
