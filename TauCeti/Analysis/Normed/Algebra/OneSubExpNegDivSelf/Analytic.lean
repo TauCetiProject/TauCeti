@@ -19,6 +19,8 @@ of convergence, so it is analytic, and in particular smooth, in `a`.
 
 ## Main results
 
+* `FormalMultilinearSeries.ofScalars_factorial_succ_inv_radius_eq_top`: the series
+  `∑ n, (n + 1)!⁻¹ xⁿ` has infinite radius.
 * `analyticAt_oneSubExpNegDivSelf`, `contDiff_oneSubExpNegDivSelf`: analyticity and smoothness.
 -/
 
@@ -34,8 +36,10 @@ section Analytic
 variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
   [NormedRing A] [NormedAlgebra 𝕂 A]
 
-/-- The series defining `oneSubExpNegDivSelf` has infinite radius of convergence. -/
-private theorem radius_ofScalars_inv_factorial_succ :
+/-- The scalar power series `∑ n, (n + 1)!⁻¹ xⁿ`, which defines `oneSubExpNegDivSelf` at `x = -a`,
+has infinite radius of convergence in every normed algebra over `𝕂`, like the exponential series
+(`FormalMultilinearSeries.ofScalars_factorial_inv_radius_eq_top`). -/
+theorem FormalMultilinearSeries.ofScalars_factorial_succ_inv_radius_eq_top :
     (FormalMultilinearSeries.ofScalars A fun n ↦ ((n + 1).factorial⁻¹ : 𝕂)).radius = ⊤ := by
   refine FormalMultilinearSeries.ofScalars_radius_eq_top_of_tendsto A _
     (.of_forall fun n ↦ inv_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))) ?_
@@ -54,9 +58,10 @@ variable [CompleteSpace A]
 over a field `𝕂` as above, on which `ℚ` acts continuously. -/
 theorem analyticAt_oneSubExpNegDivSelf (a : A) :
     AnalyticAt 𝕂 (oneSubExpNegDivSelf 𝕂 : A → A) a := by
+  have hr := FormalMultilinearSeries.ofScalars_factorial_succ_inv_radius_eq_top (𝕂 := 𝕂) (A := A)
   have h := (FormalMultilinearSeries.ofScalars A fun n ↦ ((n + 1).factorial⁻¹ : 𝕂))
-    |>.hasFPowerSeriesOnBall (by simp [radius_ofScalars_inv_factorial_succ])
-  rw [radius_ofScalars_inv_factorial_succ] at h
+    |>.hasFPowerSeriesOnBall (by simp [hr])
+  rw [hr] at h
   refine ((h.analyticAt_of_mem (y := -a) (by simp)).comp analyticAt_id.neg).congr
     (.of_forall fun b ↦ ?_)
   rw [oneSubExpNegDivSelf_eq_tsum]

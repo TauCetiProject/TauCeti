@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
@@ -32,7 +32,10 @@ This file identifies this action on smooth data. For a smooth section `ξ` of `a
 is the pullback of the connection form `Θ + η` by the gauge transformation `exp ξ`
 (`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). In the frame
 of a local section of `P`, both sides are given by the power series of the exponential of the affine
-vector field `a ↦ dξ + [a, ξ]` on `𝔤`.
+vector field `a ↦ dξ + [a, ξ]` on `𝔤`. For the left action `u • φ = Φ_{u⁻¹}^* φ` of the gauge group
+on forms, this pullback is `(exp ξ)⁻¹ • (Θ + η)`: the action of `exp ξ` on connections defined here
+is the left action of the inverse gauge function
+(`TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`).
 
 It then specializes the slice theorem for metric connections to principal connections. If the inner
 product of `𝔤` is `Ad`-invariant and `N` is a closed complement of the infinitesimal stabilizer
@@ -51,6 +54,8 @@ the slice `Θ + a₀ + ker d_{Θ + a₀}*` by `exp ξ` for a unique small `ξ �
 
 * `TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`: on smooth
   data, the Sobolev exponential is the action of gauge transformations on connections.
+* `TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`: the transform by `exp ξ` is the
+  gauge-group action of `(exp ξ)⁻¹`.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_sobolevGaugeExp`: the slice.
 * `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge.
 
@@ -178,7 +183,9 @@ variable [IG.Boundaryless]
 
 /-- **The gauge transform of `Θ + η` by `exp ξ`, seen from the connection form `Θ`**: the tensorial
 one-form `Φ_{exp ξ}^* (Θ + η) - Θ`, for a section `ξ` of the adjoint bundle and a tensorial one-form
-`η`, both given by their equivariant forms on the total space of `P`. -/
+`η`, both given by their equivariant forms on the total space of `P`. For the left action
+`u • φ = Φ_{u⁻¹}^* φ` of the gauge group, `Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`
+(`TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`). -/
 def expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
     (η : adTensorialForms G P I₀ IG 1) : adTensorialForms G P I₀ IG 1 :=
   haveI : T2Space G := IG.t2Space_of_lieGroup ∞
@@ -190,6 +197,7 @@ def expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I�
         (mem_adTensorialForms.1 ξ.property))).isAdTensorialForm_sub hΘ)⟩
 
 /-- The one-form underlying `expGaugeTransform hΘ ξ η` is `Φ_{exp ξ}^* (Θ + η) - Θ`. -/
+@[simp]
 theorem coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
     (η : adTensorialForms G P I₀ IG 1) :
     haveI : T2Space G := IG.t2Space_of_lieGroup ∞
@@ -209,6 +217,20 @@ theorem add_coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialF
         (ξ.val.val y 0 : GroupLieAlgebra IG G))
         (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) := by
   rw [coe_expGaugeTransform, add_sub_cancel]
+
+/-- **The transform by `exp ξ` is the gauge-group action of `(exp ξ)⁻¹`.** For the left action
+`u • φ = Φ_{u⁻¹}^* φ` of the gauge group on forms, the connection form
+`Θ + expGaugeTransform hΘ ξ η = Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`. So the action
+`Θ + η ↦ Θ + exp(ξ) · η` on connections is the left action of the inverse of the gauge function
+`exp ξ`, not of `exp ξ` itself. -/
+theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
+    (ξ : adTensorialForms G P I₀ IG 0) (η : adTensorialForms G P I₀ IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    Θ + (expGaugeTransform hΘ ξ η).val =
+      (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ :
+        gaugeGroup G P I₀ IG)⁻¹ • (Θ + η.val) := by
+  rw [inv_smul_eq_mpullback]
+  exact add_coe_expGaugeTransform hΘ ξ η
 
 /-- In the frame `p`, the covariant derivative of the section of `ξ` is `dξ + [Θ, ξ(p)]`. -/
 private theorem smoothCovariantDerivative_eq_inFrame [∀ x, Nonempty (P x)]
