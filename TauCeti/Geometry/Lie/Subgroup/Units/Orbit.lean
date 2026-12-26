@@ -38,9 +38,6 @@ variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional �
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   (G : Subgroup Rˣ) [ChartedSpace H G] [LieGroup I ∞ G]
 
-local instance : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-local instance : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
-
 /-- The tangent Lie algebra at the identity of a linear Lie group in algebra coordinates. -/
 def groupLieAlgebraEquivLinearLieSubalgebra :
     GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ G.linearLieSubalgebra :=
@@ -59,6 +56,7 @@ theorem coe_groupLieAlgebraEquivLinearLieSubalgebra_apply (v : GroupLieAlgebra I
 theorem hasDerivAt_coe_lieExp_smul_linearLieEquiv_symm (X : G.linearLieSubalgebra) :
     HasDerivAt (fun t : ℝ ↦
       (((lieExp (t • (G.linearLieEquiv I).symm X) : G) : Rˣ) : R)) (X : R) 0 := by
+  have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
   simp only [coe_lieExp, map_smul, lieInclusion_linearLieEquiv_symm]
   simpa only [expUnitHom_apply, expUnit_coe] using hasDerivAt_expUnitHom_val_zero (X : R)
 
