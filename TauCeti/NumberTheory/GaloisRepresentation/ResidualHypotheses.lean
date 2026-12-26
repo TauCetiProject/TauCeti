@@ -34,7 +34,9 @@ apply to any model of the Galois groups.
   on a module whose rank is not one (`Representation.not_hasRankOneImage_of_le_ker`), in
   particular on the identity subgroup and for the trivial representation, and holds for the natural
   representation of the full automorphism group of a free rank-two module, witnessed by a
-  unipotent (`Representation.hasRankOneImage_unitsCoeHom`).
+  unipotent (`Representation.hasRankOneImage_unitsCoeHom`). On a free rank-two module over a local
+  ring it holds on every subgroup containing a subgroup that acts by unipotents, not all of them
+  residually trivial (`Representation.hasRankOneImage_of_unipotent`).
 * `Representation.FWAuxiliaryCondition ρ D I`, the auxiliary local condition of Fouquet–Wan at a
   prime `ℓ ≠ p` (in their cohomological normalisation): the `I`-invariants of `ρ₀` form a line
   and the `D`-invariants vanish. It forces `I` to act nontrivially on a representation whose
@@ -134,6 +136,20 @@ theorem not_hasRankOneImage_trivial [StrongRankCondition O] (H : Subgroup G)
 end Ring
 
 variable [CommRing O] [Module O T]
+
+/-- **A residually nontrivial unipotent subgroup gives the image condition.** Let `T` be free of
+rank two over a commutative local ring with maximal ideal `𝔪`. If every element `σ` of a subgroup
+`I` acts on `T` with `(σ - 1) ^ 2 = 0`, and some element of `I` acts nontrivially on `T / 𝔪 T`,
+then the image condition holds on every subgroup `H` containing `I`. This applies to the inertia
+group `I` at a prime `q ≠ p` at which the representation is of Steinberg type and residually
+ramified, and to `H` the absolute Galois group of `ℚ(μ_{p^∞})`, an extension unramified at `q`. -/
+theorem hasRankOneImage_of_unipotent [IsLocalRing O] [Free O T] {ρ : Representation O G T}
+    {I H : Subgroup G} (hIH : I ≤ H) (hrank : finrank O T = 2)
+    (hsq : ∀ σ ∈ I, (ρ σ - 1) ^ 2 = 0)
+    (hres : ∃ σ ∈ I, ¬ LinearMap.range (ρ σ - 1) ≤ IsLocalRing.maximalIdeal O • ⊤) :
+    ρ.HasRankOneImage H := by
+  obtain ⟨σ, hσ, hσ'⟩ := hres
+  exact ⟨σ, hIH hσ, Module.End.hasRankOneCoinvariants_of_primitive_unipotent hrank (hsq σ hσ) hσ'⟩
 
 /-- **The full automorphism group satisfies the image condition.** On a free module `T` of rank
 two over a commutative ring, the natural representation of the unit group of `End O T` satisfies

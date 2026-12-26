@@ -41,6 +41,8 @@ so it is stated basis-free, on `T_ℓ E` itself.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_iff`: over a separably closed field in
   which `ℓ` is invertible, an automorphism acts trivially on `T_ℓ E` exactly when it fixes every
   point of every level `E[ℓ ^ k]`.
+* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_iff`: it acts trivially modulo
+  the maximal ideal of `ℤ_ℓ` exactly when it fixes every point of `E[ℓ]`.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_of_isOfFinOrder`: an automorphism
   fixing `E[ℓ ^ k]` pointwise, with `ℓ ^ k ≥ 3`, and acting on `T_ℓ E` with finite order acts
   trivially on `T_ℓ E` (Serre's lemma).
@@ -172,6 +174,36 @@ theorem tateModuleGaloisRepresentation_eq_one_iff [IsSepClosed K] [W.IsElliptic]
     exact h.symm
   · rw [coe_proj_tateModuleGaloisRepresentation, one_apply_eq_self,
       h k _ (AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj k x).property)]
+
+/-- **Residual triviality.** Over a separably closed field `K` in which `ℓ` is invertible, an
+automorphism `σ` acts trivially on `T_ℓ E` modulo the maximal ideal of `ℤ_ℓ` exactly when it fixes
+every point of `E[ℓ]`. -/
+theorem range_tateModuleGaloisRepresentation_sub_one_le_iff [IsSepClosed K] [W.IsElliptic]
+    (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} :
+    LinearMap.range (W.tateModuleGaloisRepresentation ℓ σ - 1) ≤
+        IsLocalRing.maximalIdeal ℤ_[ℓ] • ⊤ ↔
+      ∀ P : (W⁄K).toAffine.Point, ℓ • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
+  -- Membership in `ℓ T_ℓ E` is the vanishing of the component in `E[ℓ]`.
+  have hmem (x : TateModule ℓ (W⁄K).toAffine.Point) :
+      x ∈ (IsLocalRing.maximalIdeal ℤ_[ℓ] • ⊤ :
+        Submodule ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point)) ↔ TateModule.proj 1 x = 0 := by
+    rw [PadicInt.maximalIdeal_eq_span_p, Submodule.ideal_span_singleton_smul,
+      Submodule.mem_smul_pointwise_iff_exists, TateModule.proj_eq_zero_iff]
+    simp [eq_comm, Nat.cast_smul_eq_nsmul]
+  -- The count of `E[ℓ ^ n]` is stated with the classical decidable equality on `K`.
+  have hcard (n : ℕ) : Nat.card (TateModuleLevel ℓ (W⁄K).toAffine.Point n) = (ℓ ^ n) ^ 2 := by
+    convert (W⁄K).natCard_tateModuleLevel hℓ n
+  rw [LinearMap.range_le_iff_comap, Submodule.eq_top_iff']
+  simp only [Submodule.mem_comap, hmem, LinearMap.sub_apply, one_apply_eq_self, map_sub,
+    sub_eq_zero]
+  refine ⟨fun h P hP ↦ ?_, fun h x ↦ Subtype.ext ?_⟩
+  · -- Every point of `E[ℓ]` is the component of a point of `T_ℓ E`.
+    obtain ⟨x, hx⟩ := TateModule.proj_surjective
+      (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : ℓ.Prime).ne_zero hcard) 1
+      ⟨P, AddSubgroup.torsionBy.nsmul_iff.2 (by rwa [pow_one])⟩
+    simpa [coe_proj_tateModuleGaloisRepresentation, hx] using congrArg Subtype.val (h x)
+  · rw [coe_proj_tateModuleGaloisRepresentation]
+    exact h _ (by simpa using AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj 1 x).property)
 
 end Representation
 

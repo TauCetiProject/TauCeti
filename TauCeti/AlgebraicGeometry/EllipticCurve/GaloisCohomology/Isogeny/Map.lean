@@ -197,7 +197,7 @@ theorem pointCoeffBaseChange_pointCoeffMap (f : Hom W₁.toAffine W₂.toAffine)
       (f.map (algebraMap K L)).pointCoeffMap (W₁.pointCoeffBaseChange τ P) := by
   obtain ⟨Q, rfl⟩ := W₁.pointCoeffEquiv.surjective P
   rw [pointCoeffMap_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv,
-    pointCoeffBaseChange_pointCoeffEquiv]
+    pointCoeffBaseChange_pointCoeffEquiv, pointBaseChange_apply, pointBaseChange_apply]
   refine (congrArg (W₂⁄L).pointCoeffEquiv ?_).trans (pointCoeffMap_pointCoeffEquiv _ _).symm
   rw [AddEquiv.cast_apply, AddEquiv.cast_apply]
   -- Over `Lˢ`, the base change of `f` to `L` and then to `Lˢ` is the base change of `f` to `Lˢ`,
