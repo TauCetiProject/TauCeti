@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 
 /-!
 # Watson's expansion of `θ₂(0)θ₃θ₄/θ₂`
@@ -78,31 +79,17 @@ private noncomputable def regularTerm (τ : ℂ) (n : ℤ) (t : ℂ) : ℂ :=
 /-- The cosecant series with the term `n = 0` removed. -/
 private noncomputable def regularPart (τ t : ℂ) : ℂ := ∑' n : ℤ, regularTerm τ n t
 
-/-- The strip `|Im t| < ¾ Im τ`. -/
-private def centralStrip (τ : ℂ) : Set ℂ := {t | |t.im| < 3 / 4 * τ.im}
-
-private theorem mem_centralStrip {τ t : ℂ} :
-    t ∈ centralStrip τ ↔ |t.im| < 3 / 4 * τ.im := Iff.rfl
-
-private theorem isOpen_centralStrip (τ : ℂ) : IsOpen (centralStrip τ) :=
-  isOpen_lt (continuous_abs.comp continuous_im) continuous_const
-
 private theorem sinh_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < Real.sinh (π * τ.im / 4) :=
   Real.sinh_pos_iff.2 (by positivity)
 
 private theorem sinh_le_norm_sin {τ t : ℂ} (ht : |t.im| ≤ 3 / 4 * τ.im) {n : ℤ}
     (hn : n ≠ 0) : Real.sinh (π * τ.im / 4) ≤ ‖sin (π * (t + n * τ))‖ := by
   have hτ : 0 ≤ τ.im := by linarith [abs_nonneg t.im]
-  have h : (π * (t + n * τ)).im = π * (t.im + n * τ.im) := by simp
-  have hn' : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
-  have hdiff := abs_sub_abs_le_abs_sub ((n : ℝ) * τ.im) (-t.im)
-  rw [abs_mul, abs_of_nonneg hτ, abs_neg, sub_neg_eq_add, add_comm] at hdiff
   have hmin : π * τ.im / 4 ≤ |(π * (t + n * τ)).im| := by
-    rw [h, abs_mul, abs_of_pos Real.pi_pos]
-    have hnτ := mul_le_mul_of_nonneg_right hn' hτ
-    have := mul_le_mul_of_nonneg_left (show τ.im / 4 ≤ |t.im + n * τ.im| by linarith)
-      Real.pi_pos.le
-    linarith
+    have hn' : (1 : ℝ) ≤ n.natAbs := by exact_mod_cast Int.natAbs_pos.2 hn
+    have h := le_abs_im_pi_mul_sub_of_abs_im_le (-n) ht
+    simp only [Int.natAbs_neg, Int.cast_neg, neg_mul, sub_neg_eq_add] at h
+    exact (le_mul_of_one_le_right (by positivity) hn').trans h
   exact (Real.sinh_le_sinh.2 hmin).trans
     (by simpa only [Real.abs_sinh] using abs_sinh_im_le_norm_sin _)
 
@@ -139,26 +126,16 @@ private theorem hasSum_term_of_strip {τ t : ℂ} (hτ : 0 < τ.im) (ht : |t.im|
   · simp [term, regularPart, jacobiTheta₂_term]
 
 private theorem differentiableOn_regularPart {τ : ℂ} (hτ : 0 < τ.im) :
-    DifferentiableOn ℂ (regularPart τ) (centralStrip τ) := by
+    DifferentiableOn ℂ (regularPart τ) (cosecantStrip τ) := by
   refine differentiableOn_tsum_of_summable_norm (F := regularTerm τ) (summable_majorant hτ)
-    (fun n ↦ ?_) (isOpen_centralStrip τ) (fun n t ht ↦ norm_regularTerm_le hτ (le_of_lt ht) n)
+    (fun n ↦ ?_) (isOpen_cosecantStrip τ)
+    (fun n t ht ↦ norm_regularTerm_le hτ (mem_cosecantStrip.mp ht).le n)
   unfold regularTerm
   by_cases hn : n = 0
   · simpa only [hn, ite_true] using differentiableOn_const (0 : ℂ)
   · simp only [hn, ite_false, term, jacobiTheta₂_term]
     refine DifferentiableOn.div (by fun_prop) (by fun_prop) fun t ht ↦ ?_
-    exact norm_pos_iff.1 ((sinh_pos hτ).trans_le (sinh_le_norm_sin (le_of_lt ht) hn))
-
-private theorem exists_central_translate {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
-    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
-  refine ⟨round (t.im / τ.im), ?_⟩
-  have h := abs_sub_round (t.im / τ.im)
-  have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
-      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
-    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
-    field_simp
-  rw [he, abs_mul, abs_of_pos hτ]
-  nlinarith
+    exact norm_pos_iff.1 ((sinh_pos hτ).trans_le (sinh_le_norm_sin (mem_cosecantStrip.mp ht).le hn))
 
 /-- The common multiplier of the cosecant series and the theta quotient under `t ↦ t + jτ`. -/
 private noncomputable def multiplier (τ : ℂ) (j : ℤ) (t : ℂ) : ℂ :=
@@ -209,7 +186,7 @@ private theorem series_add_lattice (τ : ℂ) (m j : ℤ) (t : ℂ) :
 
 private theorem summable_term {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
     Summable fun n : ℤ ↦ term τ n t := by
-  obtain ⟨j, hj⟩ := exists_central_translate hτ t
+  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le hτ t
   have h := (hasSum_term_of_strip hτ (t := t - j * τ) (by linarith)).summable
   have ht (n : ℤ) : term τ n t = multiplier τ j (t - j * τ) * term τ (n + j) (t - j * τ) := by
     simpa using term_add_lattice τ 0 j n (t - j * τ)
@@ -304,9 +281,9 @@ private theorem analyticAt_thetaNumerator {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ)
     (differentiable_id.const_mul (π : ℂ))).analyticAt t
   exact (analyticAt_const.mul h₃).mul h₄
 
-private theorem analyticAt_regularPart {τ t : ℂ} (hτ : 0 < τ.im) (ht : t ∈ centralStrip τ) :
+private theorem analyticAt_regularPart {τ t : ℂ} (hτ : 0 < τ.im) (ht : t ∈ cosecantStrip τ) :
     AnalyticAt ℂ (regularPart τ) t :=
-  (differentiableOn_regularPart hτ).analyticAt ((isOpen_centralStrip τ).mem_nhds ht)
+  (differentiableOn_regularPart hτ).analyticAt ((isOpen_cosecantStrip τ).mem_nhds ht)
 
 private theorem sin_ne_zero_of_thetaDenominator_ne_zero {τ t : ℂ} (hτ : 0 < τ.im)
     (ht : thetaDenominator τ t ≠ 0) : sin (π * t) ≠ 0 := by
@@ -319,10 +296,10 @@ private theorem sin_ne_zero_of_thetaDenominator_ne_zero {τ t : ℂ} (hτ : 0 < 
 
 private theorem analyticAt_series {τ t : ℂ} (hτ : 0 < τ.im)
     (ht : thetaDenominator τ t ≠ 0) : AnalyticAt ℂ (series τ) t := by
-  obtain ⟨j, hj⟩ := exists_central_translate hτ t
+  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le hτ t
   let v (s : ℂ) := s - j * τ
-  have hv : v t ∈ centralStrip τ := by
-    rw [mem_centralStrip]
+  have hv : v t ∈ cosecantStrip τ := by
+    rw [mem_cosecantStrip]
     dsimp only [v]
     linarith
   have hθ : thetaDenominator τ (v t) ≠ 0 := by
@@ -337,11 +314,11 @@ private theorem analyticAt_series {τ t : ℂ} (hτ : 0 < τ.im)
     unfold multiplier v
     fun_prop
   refine (hM.mul (hS.comp_of_eq (by unfold v; fun_prop) rfl)).congr ?_
-  have hV : v ⁻¹' centralStrip τ ∈ 𝓝 t :=
+  have hV : v ⁻¹' cosecantStrip τ ∈ 𝓝 t :=
     (show Continuous v by unfold v; fun_prop).continuousAt.preimage_mem_nhds
-      ((isOpen_centralStrip τ).mem_nhds hv)
+      ((isOpen_cosecantStrip τ).mem_nhds hv)
   filter_upwards [hV] with s hs
-  have hstrip := (hasSum_term_of_strip hτ (t := v s) (le_of_lt hs)).tsum_eq
+  have hstrip := (hasSum_term_of_strip hτ (t := v s) (mem_cosecantStrip.mp hs).le).tsum_eq
   have e := series_add_lattice τ 0 j (v s)
   simp only [v, Int.cast_zero, zero_add, sub_add_cancel, zpow_zero, one_mul] at e
   rw [e]
@@ -411,16 +388,12 @@ private theorem even_slopeDiff (τ : ℂ) : Function.Even (slopeDiff τ) := by
   simp only [slopeDiff, hA t, hB t, thetaNumerator, mul_neg, jacobiThetaThree_neg,
     jacobiThetaFour_neg]
 
-private theorem zero_mem_centralStrip {τ : ℂ} (hτ : 0 < τ.im) : (0 : ℂ) ∈ centralStrip τ := by
-  rw [mem_centralStrip]
-  simp [hτ]
-
 private theorem analyticAt_germ {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ (germ τ) 0 := by
   have hb := analyticAt_thetaSlope hτ
   have hF : AnalyticAt ℂ (slopeDiff τ) 0 :=
     hb.sub ((analyticAt_thetaNumerator hτ 0).mul analyticAt_sineSlope)
   refine ((hF.dslope 0).div (analyticAt_sineSlope.mul hb) ?_).add
-    (analyticAt_regularPart hτ (zero_mem_centralStrip hτ))
+    (analyticAt_regularPart hτ (zero_mem_cosecantStrip hτ))
   rw [Pi.mul_apply, sineSlope_zero]
   exact mul_ne_zero pi_ne_zero (thetaSlope_zero_ne_zero hτ)
 
@@ -435,11 +408,12 @@ private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
   have hb_ne := thetaSlope_zero_ne_zero hτ
   refine ⟨fun t ↦ dslope (germ τ) 0 t / thetaSlope τ t, ((analyticAt_germ hτ).dslope 0).div hb
     hb_ne, ?_⟩
-  filter_upwards [nhdsWithin_le_nhds ((isOpen_centralStrip τ).mem_nhds (zero_mem_centralStrip hτ)),
+  filter_upwards [
+    nhdsWithin_le_nhds ((isOpen_cosecantStrip τ).mem_nhds (zero_mem_cosecantStrip hτ)),
     nhdsWithin_le_nhds (ha.continuousAt.eventually_ne ha_ne),
     nhdsWithin_le_nhds (hb.continuousAt.eventually_ne hb_ne), self_mem_nhdsWithin]
     with t ht hat hbt (ht₀ : t ≠ 0)
-  have hseries := (hasSum_term_of_strip hτ (t := t) (le_of_lt ht)).tsum_eq
+  have hseries := (hasSum_term_of_strip hτ (t := t) (mem_cosecantStrip.mp ht).le).tsum_eq
   have factor {f : ℂ → ℂ} (hf : f 0 = 0) : f t = t * dslope f 0 t := by
     simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero hf t).symm
   have ha_t : sin (π * t) = t * sineSlope t :=
