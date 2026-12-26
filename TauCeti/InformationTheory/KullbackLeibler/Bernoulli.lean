@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
@@ -38,6 +39,12 @@ gives `ENNReal.ofReal (klBin (P.real A) (Q.real A)) ≤ klDiv P Q`; its left sid
 entropy bound `h(a) ≤ log 2` gives `-a log b - log 2 ≤ klBin a b` for `a, b ∈ [0, 1]`, used in
 Fano's inequality.
 
+On that domain `klBin` is the supremum over `u, v > 0` of the affine functions
+`a log u + (1 - a) log v - (b u + (1 - b) v - 1)` of `(a, b)`. The domain is not closed, so Jensen's
+inequality for functions that are convex and continuous on a closed set does not apply to `klBin`;
+integrating the affine lower bounds replaces it, and does not need `klBin (f x) (g x)` to be
+integrable.
+
 ## Main definitions and statements
 
 * `TauCeti.klBin`: the binary Kullback–Leibler divergence, as a real number, with the
@@ -54,6 +61,12 @@ Fano's inequality.
   `Ber(x, y, b)` when some measurable set contains `x` but not `y`, for `a ∈ [0, 1]` and
   `b ∈ (0, 1)`.
 * `TauCeti.convexOn_klBin`: joint convexity on `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}`.
+* `TauCeti.isLUB_mul_log_add_mul_log_sub_klBin`: on that domain, `klBin` is the supremum of its
+  affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`.
+* `TauCeti.two_mul_sq_sub_le_klBin`: Pinsker's inequality `2 (a - b)² ≤ klBin a b` on that domain.
+* `TauCeti.integral_mem_klBin_domain`: means of functions with values in that domain lie in it.
+* `TauCeti.exists_integrable_le_klBin_of_lt_klBin_integral`: Jensen's inequality for `klBin`,
+  through integrable lower bounds of `klBin (f x) (g x)`.
 * `TauCeti.neg_mul_log_sub_log_two_le_klBin`: `-a log b - log 2 ≤ klBin a b` for
   `a, b ∈ [0, 1]`.
 * `TauCeti.mul_log_sub_log_two_le_klBin`: `a log M - log 2 ≤ klBin a (1 / M)` for `a ∈ [0, 1]`
@@ -103,6 +116,11 @@ noncomputable def klBin (a b : ℝ) : ℝ :=
 theorem klBin_def (a b : ℝ) :
     klBin a b = a * log (a / b) + (1 - a) * log ((1 - a) / (1 - b)) := by
   rw [klBin]
+
+/-- The binary divergence is a measurable function of its two parameters. -/
+theorem measurable_klBin : Measurable fun p : ℝ × ℝ ↦ klBin p.1 p.2 := by
+  simp only [klBin_def]
+  fun_prop
 
 /-- The binary divergence of a parameter from itself vanishes, for every real `a`. -/
 @[simp]
@@ -396,6 +414,152 @@ theorem convexOn_klBin :
   have h₂ : 0 ≤ (t : ℝ) * klBin a₂ b₂ := mul_nonneg t.coe_nonneg (hnn ha₂ hab₂)
   rwa [hsmul s, hsmul t,
     ← ENNReal.ofReal_add h₁ h₂, ENNReal.ofReal_le_ofReal_iff (add_nonneg h₁ h₂)] at key
+
+/-- **Affine lower bounds of the binary divergence.** For `(a, b)` in the domain of joint convexity
+of `klBin` and `u, v > 0`, the function `a log u + (1 - a) log v - (b u + (1 - b) v - 1)`, affine in
+`(a, b)`, is at most `klBin a b`. For `a, b ∈ (0, 1)` equality holds at `u = a / b` and
+`v = (1 - a) / (1 - b)`. -/
+theorem mul_log_add_mul_log_sub_le_klBin {a b u v : ℝ}
+    (hab : (a, b) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)))
+    (hu : 0 < u) (hv : 0 < v) :
+    a * log u + (1 - a) * log v - (b * u + (1 - b) * v - 1) ≤ klBin a b := by
+  -- each of the two terms of `klBin` satisfies the bound, by `log x ≤ x - 1`
+  have key {x y w : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : y = 0 → x = 0) (hw : 0 < w) :
+      x * log w + x - y * w ≤ x * log (x / y) := by
+    rcases hx.eq_or_lt with rfl | hx
+    · simpa using mul_nonneg hy hw.le
+    have hy : 0 < y := hy.lt_of_ne' fun h ↦ hx.ne' (hxy h)
+    have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (x := y * w / x) (by positivity))
+      hx.le
+    rw [log_div (by positivity) hx.ne', log_mul hy.ne' hw.ne', mul_sub x (y * w / x),
+      mul_div_cancel₀ _ hx.ne'] at h
+    rw [log_div hx.ne' hy.ne']
+    linarith
+  have h : 0 ≤ a ∧ 0 ≤ 1 - a ∧ 0 ≤ b ∧ 0 ≤ 1 - b ∧ (b = 0 → a = 0) ∧ (1 - b = 0 → 1 - a = 0) := by
+    simp only [mem_union, mem_prod, mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, mem_Icc,
+      mem_Ioo] at hab
+    grind
+  obtain ⟨ha₀, ha₁, hb₀, hb₁, h₀, h₁⟩ := h
+  rw [klBin_def]
+  linarith [key ha₀ hb₀ h₀ hu, key ha₁ hb₁ h₁ hv]
+
+/-- For `(a, b)` in the domain of joint convexity of `klBin`, the binary divergence `klBin a b` is
+the supremum of its affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`. -/
+theorem isLUB_mul_log_add_mul_log_sub_klBin {a b : ℝ}
+    (hab : (a, b) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
+    IsLUB ((fun p : ℝ × ℝ ↦ a * log p.1 + (1 - a) * log p.2 - (b * p.1 + (1 - b) * p.2 - 1)) ''
+      (Ioi 0 ×ˢ Ioi 0)) (klBin a b) := by
+  refine ⟨forall_mem_image.2 fun p hp ↦ mul_log_add_mul_log_sub_le_klBin hab hp.1 hp.2,
+    fun c hc ↦ le_of_not_gt fun hlt ↦ ?_⟩
+  suffices ∃ u v : ℝ, 0 < u ∧ 0 < v ∧
+      c < a * log u + (1 - a) * log v - (b * u + (1 - b) * v - 1) by
+    obtain ⟨u, v, hu, hv, huv⟩ := this
+    exact huv.not_ge (hc ⟨(u, v), ⟨hu, hv⟩, rfl⟩)
+  obtain ⟨ha, hb⟩ | h := hab
+  swap
+  · -- at the diagonal endpoints `klBin` vanishes, and so does the lower bound at `u = v = 1`
+    refine ⟨1, 1, one_pos, one_pos, ?_⟩
+    rcases h with h | h <;> obtain ⟨rfl, rfl⟩ := Prod.mk.inj h <;> simpa using hlt
+  simp only at ha hb
+  have ha' : 0 ≤ 1 - a := sub_nonneg.2 ha.2
+  have hb' : 0 < 1 - b := sub_pos.2 hb.2
+  set ε := (klBin a b - c) / 3 with hε_def
+  have hε : 0 < ε := div_pos (sub_pos.2 hlt) three_pos
+  -- increasing the numerators by `ε` keeps `u` and `v` positive for `a ∈ {0, 1}`
+  have key {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y) : x * log (x / y) ≤ x * log ((x + ε) / y) := by
+    rcases hx.eq_or_lt with rfl | hx
+    · simp
+    · gcongr
+      linarith
+  refine ⟨(a + ε) / b, (1 - a + ε) / (1 - b), div_pos (add_pos_of_nonneg_of_pos ha.1 hε) hb.1,
+    div_pos (add_pos_of_nonneg_of_pos ha' hε) hb', ?_⟩
+  have h₁ := key ha.1 hb.1
+  have h₂ := key ha' hb'
+  rw [mul_div_cancel₀ _ hb.1.ne', mul_div_cancel₀ _ hb'.ne']
+  rw [klBin_def] at hε_def
+  linarith
+
+/-- **Pinsker's inequality for the binary divergence**: `2 (a - b)² ≤ klBin a b` on the domain of
+joint convexity of `klBin`. For `a ∈ [0, 1]` and `b ∈ {0, 1}` with `a ≠ b` it fails, since there
+`klBin a b ≤ 0`. -/
+theorem two_mul_sq_sub_le_klBin {a b : ℝ}
+    (hab : (a, b) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
+    2 * (a - b) ^ 2 ≤ klBin a b := by
+  obtain ⟨ha, hb⟩ | h := hab
+  · have h := two_mul_sq_measureReal_sub_le_klDiv (μ := bernoulliMeasure true false ⟨a, ha⟩)
+      (ν := bernoulliMeasure true false ⟨b, Ioo_subset_Icc_self hb⟩)
+      (measurableSet_singleton true)
+    rw [klDiv_bernoulliMeasure (measurableSet_singleton true) rfl (by simp) ha hb,
+      ENNReal.ofReal_le_ofReal_iff (klBin_nonneg ha hb)] at h
+    simpa using h
+  · rcases h with h | h <;> obtain ⟨rfl, rfl⟩ := Prod.mk.inj h <;> simp
+
+section Integral
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] {f g : α → ℝ}
+
+/-- The domain `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}` of joint convexity of `klBin` is stable under
+averages, although it is not closed: if `(f x, g x)` lies in it almost surely, so does the pair of
+the means of `f` and `g`. -/
+theorem integral_mem_klBin_domain (hg : Integrable g μ)
+    (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
+    (∫ x, f x ∂μ, ∫ x, g x ∂μ) ∈
+      (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)) := by
+  simp only [mem_klBin_domain_iff] at h ⊢
+  have hfI : ∫ x, f x ∂μ ∈ Icc 0 1 := by
+    by_cases hf : Integrable f μ
+    · exact (convex_Icc 0 1).integral_mem isClosed_Icc (h.mono fun _ hx ↦ hx.1) hf
+    · simp [integral_undef hf]
+  have hgI := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (h.mono fun _ hx ↦ hx.2.1) hg
+  refine ⟨hfI, hgI, ?_⟩
+  -- a mean at an endpoint of `[0, 1]` forces the variable to be almost surely constant
+  rcases hgI.1.eq_or_lt with h₀ | h₀
+  · have hg₀ := (integral_eq_zero_iff_of_nonneg_ae (h.mono fun _ hx ↦ hx.2.1.1) hg).1 h₀.symm
+    refine .inr (integral_congr_ae ?_)
+    filter_upwards [h, hg₀] with x hx hx₀
+    exact hx.2.2.resolve_left fun h' ↦ h'.1.ne' hx₀
+  rcases hgI.2.eq_or_lt with h₁ | h₁
+  · have hg₁ := (integral_eq_iff_of_ae_le hg (integrable_const 1)
+      (h.mono fun _ hx ↦ hx.2.1.2)).1 (by simpa using h₁)
+    refine .inr (integral_congr_ae ?_)
+    filter_upwards [h, hg₁] with x hx hx₁
+    exact hx.2.2.resolve_left fun h' ↦ h'.2.ne hx₁
+  exact .inl ⟨h₀, h₁⟩
+
+/-- **Jensen's inequality for the binary divergence**, through integrable lower bounds. If
+`(f x, g x)` almost surely lies in the domain of joint convexity of `klBin`, then every
+`c < klBin (∫ f) (∫ g)` is less than the integral of an integrable lower bound of
+`klBin (f x) (g x)`. The function `klBin (f x) (g x)` itself need not be integrable. -/
+theorem exists_integrable_le_klBin_of_lt_klBin_integral (hf : Integrable f μ)
+    (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) {c : ℝ}
+    (hc : c < klBin (∫ x, f x ∂μ) (∫ x, g x ∂μ)) :
+    ∃ φ : α → ℝ, Integrable φ μ ∧ (∀ᵐ x ∂μ, φ x ≤ klBin (f x) (g x)) ∧ c < ∫ x, φ x ∂μ := by
+  by_cases hg : Integrable g μ
+  swap
+  · -- the mean of `g` is the junk value `0`, where `klBin` is nonpositive
+    have hfI : ∫ x, f x ∂μ ∈ Icc 0 1 := (convex_Icc 0 1).integral_mem isClosed_Icc
+      (h.mono fun _ hx ↦ (mem_klBin_domain_iff.1 hx).1) hf
+    refine ⟨0, integrable_zero _ _ _, h.mono fun x hx ↦ ?_, ?_⟩
+    · simpa using mul_log_add_mul_log_sub_le_klBin hx one_pos one_pos
+    · simpa using hc.trans_le (klBin_nonpos_of_eq_zero_or_one hfI (.inl (integral_undef hg)))
+  obtain ⟨_, ⟨⟨u, v⟩, ⟨hu, hv⟩, rfl⟩, huv⟩ :=
+    (lt_isLUB_iff (isLUB_mul_log_add_mul_log_sub_klBin (integral_mem_klBin_domain hg h))).1 hc
+  have hf' : Integrable (fun x ↦ 1 - f x) μ := (integrable_const 1).sub hf
+  have hg' : Integrable (fun x ↦ 1 - g x) μ := (integrable_const 1).sub hg
+  have h₁ : Integrable (fun x ↦ f x * log u + (1 - f x) * log v) μ :=
+    (hf.mul_const _).add (hf'.mul_const _)
+  have h₂ : Integrable (fun x ↦ g x * u + (1 - g x) * v) μ :=
+    (hg.mul_const _).add (hg'.mul_const _)
+  have h₃ : Integrable (fun x ↦ g x * u + (1 - g x) * v - 1) μ := h₂.sub (integrable_const 1)
+  refine ⟨fun x ↦ f x * log u + (1 - f x) * log v - (g x * u + (1 - g x) * v - 1), h₁.sub h₃,
+    h.mono fun x hx ↦ mul_log_add_mul_log_sub_le_klBin hx hu hv, huv.trans_eq ?_⟩
+  rw [integral_sub h₁ h₃, integral_sub h₂ (integrable_const 1),
+    integral_add (hf.mul_const _) (hf'.mul_const _),
+    integral_add (hg.mul_const _) (hg'.mul_const _)]
+  simp only [integral_mul_const, integral_sub (integrable_const (1 : ℝ)) hf,
+    integral_sub (integrable_const (1 : ℝ)) hg, integral_const, probReal_univ, one_smul]
+
+end Integral
 
 end TauCeti
 

@@ -23,6 +23,12 @@ The argument combines Markov's inequality with the Donsker–Varadhan inequality
 *User-friendly introduction to PAC-Bayes bounds*, Lemma 2.2 and proof of Theorem 2.1,
 and O. Catoni, *PAC-Bayesian supervised classification*, Theorem 1.1.4.
 
+The integral of the exponent `f θ ω` over the posterior is a Bochner integral, which is `0` when
+the exponent is not integrable, so the inequality says nothing there.
+`TauCeti.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le` covers exponents unbounded above: the
+bound holds, outside one exceptional set, for the integral of every function `g ≤ f · ω` that is
+integrable for the posterior.
+
 For a family of real random variables `X θ` whose moment generating functions are sub-Gaussian with
 a common parameter `σ`, the inequality applied to the exponent `β X θ − σ β² / 2` gives a
 PAC-Bayesian bound: with probability at least `1 − δ`, every posterior of finite relative entropy
@@ -32,9 +38,9 @@ has `∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`
 
 public section
 
-open MeasureTheory ProbabilityTheory InformationTheory Function
+open MeasureTheory ProbabilityTheory InformationTheory Function Filter
 open Real (exp log)
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -84,6 +90,60 @@ theorem measure_exists_integral_gt_klDiv_add_log_le {Θ Ω : Type*}
           (ENNReal.ofReal_pos.mpr hpos).ne' ENNReal.ofReal_ne_top
       _ ≤ 1 / ENNReal.ofReal (1 / δ) := by gcongr
       _ = _ := by simp [one_div, ENNReal.ofReal_inv_of_pos hδ]
+
+/-- **The change of measure inequality for integrable lower bounds of the exponent.** If `π`-almost
+every hypothesis has exponential moment at most one under the sample law `μ`, then the samples on
+which some posterior `ρ` of finite relative entropy to `π`, and some `ρ`-integrable `g` with
+`g θ ≤ f θ ω` for `ρ`-almost every `θ`, have `KL(ρ‖π) + log (1 / δ) < ∫ g dρ` have outer probability
+at most `δ`. The exponent `f · ω` need not be `ρ`-integrable. -/
+theorem measure_exists_integral_gt_klDiv_add_log_le_of_ae_le {Θ Ω : Type*}
+    [MeasurableSpace Θ] [MeasurableSpace Ω] (μ : Measure Ω) [IsZeroOrProbabilityMeasure μ]
+    (π : Measure Θ) [IsProbabilityMeasure π] {f : Θ → Ω → ℝ}
+    (hf : Measurable (uncurry f))
+    (hmoment : ∀ᵐ θ ∂π, ∫⁻ ω, ENNReal.ofReal (exp (f θ ω)) ∂μ ≤ 1) {δ : ℝ} (hδ : 0 < δ) :
+    μ {ω | ∃ (ρ : Measure Θ) (g : Θ → ℝ), IsProbabilityMeasure ρ ∧ klDiv ρ π ≠ ∞ ∧
+      Integrable g ρ ∧ (∀ᵐ θ ∂ρ, g θ ≤ f θ ω) ∧
+        (klDiv ρ π).toReal + log (1 / δ) < ∫ θ, g θ ∂ρ} ≤ ENNReal.ofReal δ := by
+  -- the exceptional sets of the truncations `min (f θ ω) K`, with an integrability condition that
+  -- makes them increasing in `K`
+  let B (K : ℕ) : Set Ω := {ω | ∃ ρ : Measure Θ, IsProbabilityMeasure ρ ∧ klDiv ρ π ≠ ∞ ∧
+    Integrable (fun θ ↦ min (f θ ω) K) ρ ∧
+      (klDiv ρ π).toReal + log (1 / δ) < ∫ θ, min (f θ ω) K ∂ρ}
+  have hint {ω : Ω} {ρ : Measure Θ} [IsProbabilityMeasure ρ] {h : Θ → ℝ} (K : ℕ)
+      (hh : Integrable h ρ) (hle : ∀ᵐ θ ∂ρ, h θ ≤ min (f θ ω) K) :
+      Integrable (fun θ ↦ min (f θ ω) K) ρ :=
+    integrable_of_le_of_le (hf.of_uncurry_right.min measurable_const).aestronglyMeasurable hle
+      (ae_of_all _ fun _ ↦ min_le_right _ _) hh (integrable_const (K : ℝ))
+  have hB (K : ℕ) : μ (B K) ≤ ENNReal.ofReal δ := by
+    refine (measure_mono ?_).trans (measure_exists_integral_gt_klDiv_add_log_le μ π
+      (f := fun θ ω ↦ min (f θ ω) K) (hf.min measurable_const) ?_ hδ)
+    · rintro ω ⟨ρ, hρ, hKL, -, hbad⟩
+      exact ⟨ρ, hρ, hKL, hbad⟩
+    · filter_upwards [hmoment] with θ hθ
+      refine (lintegral_mono fun ω ↦ ?_).trans hθ
+      gcongr
+      exact min_le_left _ _
+  have hmono : Monotone B := by
+    rintro K L hKL ω ⟨ρ, hρ, hKLdiv, hK, hbad⟩
+    have hle (θ : Θ) : min (f θ ω) K ≤ min (f θ ω) L := by gcongr
+    have hL := hint L hK (ae_of_all _ hle)
+    exact ⟨ρ, hρ, hKLdiv, hL, hbad.trans_le (integral_mono hK hL hle)⟩
+  refine (measure_mono (t := ⋃ K, B K) ?_).trans (hmono.measure_iUnion.trans_le (iSup_le hB))
+  rintro ω ⟨ρ, g, hρ, hKL, hg, hgf, hbad⟩
+  -- the integrals of the truncations of `g` converge to the integral of `g`
+  have hlim : Tendsto (fun K : ℕ ↦ ∫ θ, min (g θ) K ∂ρ) atTop (𝓝 (∫ θ, g θ ∂ρ)) := by
+    refine integral_tendsto_of_tendsto_of_monotone (fun K ↦ hg.inf (integrable_const (K : ℝ))) hg
+      (ae_of_all _ fun θ K L hKL ↦ min_le_min_left _ (Nat.cast_le.2 hKL))
+      (ae_of_all _ fun θ ↦ tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop ⌈g θ⌉₊] with K hK
+    exact (min_eq_left (Nat.ceil_le.1 hK)).symm
+  obtain ⟨K, hK⟩ := (hlim.eventually (lt_mem_nhds hbad)).exists
+  have hle : ∀ᵐ θ ∂ρ, min (g θ) K ≤ min (f θ ω) K := by
+    filter_upwards [hgf] with θ hθ
+    gcongr
+  have hgK : Integrable (fun θ ↦ min (g θ) (K : ℝ)) ρ := hg.inf (integrable_const (K : ℝ))
+  have hfK := hint K hgK hle
+  exact Set.mem_iUnion.2 ⟨K, ρ, hρ, hKL, hfK, hK.trans_le (integral_mono_ae hgK hfK hle)⟩
 
 /-- **The PAC-Bayesian bound for sub-Gaussian families.** Let `X θ` be real random variables
 indexed by hypotheses, jointly measurable, such that for `π`-almost every hypothesis `X θ` has a
