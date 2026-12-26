@@ -10,6 +10,9 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FixedDetMatrices
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 
 /-!
 # Laurent `q`-expansions under real translations and positive scalings
@@ -34,10 +37,24 @@ invariant along the cyclic isogenies of degree `a d`.
 
 * `TauCeti.UpperHalfPlane.qExpansion_vadd`: the `q`-expansion of a translate.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_vadd`: the Laurent `q`-expansion of a translate.
+* `TauCeti.UpperHalfPlane.vadd_eventuallyEq_smul_iff`: translation by `x` multiplies `f` by `ζ`
+  exactly when every nonzero coefficient of `qᵐ` has phase `(𝕢 h x) ^ m = ζ`.
+* `TauCeti.UpperHalfPlane.vadd_eq_smul_iff`: the same characterization on the whole upper
+  half-plane for holomorphic `f`.
+* `TauCeti.UpperHalfPlane.vadd_one_eventuallyEq_exp_smul_iff`: at integral width `w`, the
+  eigenvalue `exp (2πi L / w)` of translation by `1` confines the coefficients to the residue
+  class of `L` modulo `w`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_pos_real_smul`: the Laurent `q`-expansion of a
   rescaling.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_comp_toGLReal_smul`: the Laurent `q`-expansion along
   an upper-triangular integral matrix.
+
+## References
+
+* P. Bantay, T. Gannon, *Vector-valued modular functions for the modular group and the
+  hypergeometric equation*, Commun. Number Theory Phys. 1 (2007), §2, for the expansion
+  `q^{-Λ} X(τ) = ∑ X[n] qⁿ` of a vector-valued form whose translation matrix is
+  `exp (2πi Λ)`; at width `w` its components are the translation eigenfunctions treated here.
 -/
 
 public section
@@ -158,6 +175,91 @@ theorem laurentQExpansion_vadd (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) 
     LaurentSeries.rescale_coe]
   ext n
   simp [HahnSeries.coeff_single_mul, PowerSeries.coeff_coe, u, F]
+
+/-! ### Translation eigenfunctions -/
+
+/-- **Translation eigenfunctions and coefficient support.** Let `f` be `h`-periodic with
+meromorphic cusp function. Sufficiently high in the upper half-plane, translation by a real number
+`x` multiplies `f` by `ζ` exactly when every nonzero Laurent coefficient `a(m)` of `f` has the
+phase `(𝕢 h x) ^ m = ζ`. -/
+theorem vadd_eventuallyEq_smul_iff (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (x : ℝ) (ζ : ℂ) :
+    (fun τ ↦ f (x +ᵥ τ)) =ᶠ[atImInfty] ζ • f ↔
+      ∀ m : ℤ, (laurentQExpansion h f).coeff m ≠ 0 → 𝕢 h x ^ m = ζ := by
+  have hζ : MeromorphicAt (cuspFunction h (ζ • f)) 0 := by
+    have hc : ζ • f = (fun _ ↦ ζ) * f := by
+      funext
+      simp
+    rw [hc]
+    exact meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_const ζ) hf
+  have hζper : Periodic ((ζ • f) ∘ ofComplex) h :=
+    periodic_comp_ofComplex_iff.mpr fun τ ↦ by
+      rw [Pi.smul_apply, Pi.smul_apply, periodic_comp_ofComplex_iff.mp hfper τ]
+  rw [← laurentQExpansion_eq_laurentQExpansion_iff hh (periodic_vadd_comp_ofComplex hfper x)
+    hζper (meromorphicAt_cuspFunction_vadd hh hfper hf x) hζ,
+    laurentQExpansion_vadd hh hfper hf x, laurentQExpansion_smul hf]
+  simp only [LaurentSeries.rescale_eq_smul_iff, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+
+/-- **Translation eigenfunctions on the whole upper half-plane.** For a holomorphic `f` with
+meromorphic cusp function at positive width `h`, `f (x + τ) = ζ f (τ)` for every `τ` exactly when
+every nonzero Laurent coefficient `a(m)` of `f` has phase `(𝕢 h x) ^ m = ζ`. -/
+theorem vadd_eq_smul_iff (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (x : ℝ) (ζ : ℂ) :
+    (fun τ ↦ f (x +ᵥ τ)) = ζ • f ↔
+      ∀ m : ℤ, (laurentQExpansion h f).coeff m ≠ 0 → 𝕢 h x ^ m = ζ := by
+  rw [← vadd_eventuallyEq_smul_iff hh (periodic_of_meromorphicAt_cuspFunction hh hf hfhol) hf x ζ]
+  refine ⟨fun H ↦ by rw [H], fun H ↦ ?_⟩
+  exact eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp
+      ((mdifferentiable_comp_vadd_iff x).2 hfhol)).analyticOnNhd isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp (hfhol.const_smul ζ)).analyticOnNhd
+      isOpen_upperHalfPlaneSet) H
+
+/-- A translation eigenfunction that is not eventually zero has as eigenvalue an integral power
+of `𝕢 h x`. -/
+theorem exists_zpow_eq_of_vadd_eventuallyEq_smul (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) {x : ℝ}
+    {ζ : ℂ} (hζ : (fun τ ↦ f (x +ᵥ τ)) =ᶠ[atImInfty] ζ • f) (hne : ¬f =ᶠ[atImInfty] 0) :
+    ∃ m : ℤ, 𝕢 h x ^ m = ζ := by
+  have hL : laurentQExpansion h f ≠ 0 := by
+    intro h0
+    apply hne
+    have hzero : Periodic ((0 : ℍ → ℂ) ∘ ofComplex) h :=
+      periodic_comp_ofComplex_iff.mpr fun _ ↦ by rw [Pi.zero_apply, Pi.zero_apply]
+    rw [← laurentQExpansion_eq_laurentQExpansion_iff hh hfper hzero hf
+      (by simpa using meromorphicAt_cuspFunction_sub hf hf), h0, laurentQExpansion_zero]
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, (laurentQExpansion h f).coeff m ≠ 0 :=
+    not_forall.mp fun hc ↦ hL (HahnSeries.ext (funext fun m ↦ by simpa using hc m))
+  exact ⟨m, (vadd_eventuallyEq_smul_iff hh hfper hf x ζ).mp hζ m hm⟩
+
+/-- **Residue-class support at integral width.** Let `w` be a positive integer and `f` be
+`w`-periodic with meromorphic cusp function. Sufficiently high in the upper half-plane,
+`f (τ + 1) = exp (2πi L / w) f (τ)` exactly when the Laurent coefficients of `f` at width `w`
+vanish outside the residue class of `L` modulo `w`. -/
+theorem vadd_one_eventuallyEq_exp_smul_iff {w : ℕ} (hw : 0 < w) (L : ℤ)
+    (hfper : Periodic (f ∘ ofComplex) (w : ℝ)) (hf : MeromorphicAt (cuspFunction w f) 0) :
+    (fun τ ↦ f ((1 : ℝ) +ᵥ τ)) =ᶠ[atImInfty]
+        Complex.exp (2 * Real.pi * Complex.I * (L / w)) • f ↔
+      ∀ m : ℤ, (laurentQExpansion w f).coeff m ≠ 0 → (w : ℤ) ∣ m - L := by
+  have hw' : (w : ℂ) ≠ 0 := by exact_mod_cast hw.ne'
+  rw [vadd_eventuallyEq_smul_iff (by exact_mod_cast hw) hfper hf]
+  refine forall₂_congr fun m _ ↦ ?_
+  have hq : 𝕢 (w : ℝ) ((1 : ℝ) : ℂ) ^ m =
+      Complex.exp (2 * Real.pi * Complex.I * (m / w)) := by
+    rw [TauCeti.Periodic.qParam_zpow]
+    simp only [Complex.ofReal_one, Complex.ofReal_natCast, mul_one, mul_div_assoc]
+  rw [hq, Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff]
+  constructor
+  · rintro ⟨n, hn⟩
+    refine ⟨n, ?_⟩
+    have hmn : (m : ℂ) - L = w * n := by
+      field_simp at hn
+      linear_combination hn
+    exact_mod_cast hmn
+  · rintro ⟨n, hn⟩
+    refine ⟨n, ?_⟩
+    have hmn : (m : ℂ) = L + w * n := by exact_mod_cast (by linarith : m = L + w * n)
+    rw [hmn, add_div, mul_div_cancel_left₀ _ hw']
 
 /-! ### Positive scalings -/
 

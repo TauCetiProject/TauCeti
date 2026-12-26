@@ -11,6 +11,9 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -81,6 +84,8 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.UpperHalfPlane.cuspFunction_map₂_eventuallyEq`,
   `TauCeti.UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq` and
   `TauCeti.UpperHalfPlane.qExpansion_congr`: cusp functions off `q = 0`.
+* `TauCeti.UpperHalfPlane.periodic_of_meromorphicAt_cuspFunction`: a holomorphic function
+  with a meromorphic cusp function at positive width is periodic.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul` and its companions: meromorphy at `0`
   of cusp functions under the field operations.
 * `TauCeti.UpperHalfPlane.cuspFunction_pow` and `TauCeti.UpperHalfPlane.qExpansion_pow`: powers of
@@ -363,6 +368,58 @@ theorem UpperHalfPlane.qExpansion_pow (hf : AnalyticAt ℂ (cuspFunction h f) 0)
       rw [cuspFunction_pow hf.continuousAt n]
       exact hf.pow n
     rw [pow_succ, pow_succ, _root_.UpperHalfPlane.qExpansion_mul h_an hf, qExpansion_pow hf n]
+
+open Function in
+/-- A holomorphic function with a meromorphic cusp function at positive width `h` is
+`h`-periodic. -/
+theorem UpperHalfPlane.periodic_of_meromorphicAt_cuspFunction {f : ℍ → ℂ}
+    (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) : Periodic (f ∘ ofComplex) h := by
+  have hq : Tendsto (fun τ : ℍ ↦ Function.Periodic.qParam h τ) atImInfty (𝓝[≠] 0) :=
+    (Periodic.qParam_tendsto hh).comp tendsto_coe_atImInfty
+  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp (hq.eventually hf.eventually_analyticAt)
+  let B := max A 0
+  let F := f ∘ ofComplex
+  let G := cuspFunction h f ∘ Function.Periodic.qParam h
+  have hF : AnalyticOnNhd ℂ F upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet
+  have hB {z : ℂ} (hz : B < z.im) : 0 < z.im := (le_max_right A 0).trans_lt hz
+  have hG : AnalyticOnNhd ℂ G {z : ℂ | B < z.im} := by
+    intro z hz
+    have hz' : B < z.im := hz
+    have hc := hA (⟨z, hB hz'⟩ : ℍ) ((le_max_left A 0).trans hz'.le)
+    exact hc.comp (Function.Periodic.differentiable_qParam.analyticAt z)
+  let r := Real.exp (-2 * Real.pi * (B + 1) / h)
+  have hr : 0 < r := Real.exp_pos _
+  have hr' : (r : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hr
+  have h0 : B < (Periodic.invQParam h (r : ℂ)).im := by
+    rw [Periodic.im_invQParam, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
+    dsimp only [r]
+    rw [Real.log_exp]
+    have he : -h / (2 * Real.pi) * (-2 * Real.pi * (B + 1) / h) = B + 1 := by
+      field_simp [hh.ne', Real.pi_ne_zero]
+    rw [he]
+    linarith
+  have hloc : F =ᶠ[𝓝 (Periodic.invQParam h (r : ℂ))] G := by
+    filter_upwards [TauCeti.Periodic.invQParam_qParam_eventuallyEq hh.ne' hr'] with z hz
+    simp only [F, G, Function.comp_apply, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
+      (Periodic.qParam_ne_zero z), hz, id_eq]
+  have hF' : AnalyticOnNhd ℂ F {z : ℂ | B < z.im} := fun z hz ↦ hF z (hB hz)
+  have hFG := hF'.eqOn_of_preconnected_of_eventuallyEq hG
+    (convex_halfSpace_im_gt B).isPreconnected h0 hloc
+  have hGper : Periodic G h := (TauCeti.Periodic.periodic_qParam h).comp (cuspFunction h f)
+  have hEq : (fun τ : ℍ ↦ f (h +ᵥ τ)) = f :=
+    UpperHalfPlane.eq_of_forall_im_gt_eq B
+    ((UpperHalfPlane.mdifferentiable_iff.mp
+      ((UpperHalfPlane.mdifferentiable_comp_vadd_iff h).2 hfhol)).analyticOnNhd
+        isOpen_upperHalfPlaneSet) hF
+    fun τ hτ ↦ by
+      have hτ' : B < (h +ᵥ τ).im := by simpa only [vadd_im] using hτ
+      have heq : F ((h +ᵥ τ : ℍ) : ℂ) = F (τ : ℂ) := by
+        rw [hFG hτ', hFG hτ]
+        simpa only [coe_vadd, add_comm] using hGper (τ : ℂ)
+      simpa only [F, Function.comp_apply, ofComplex_apply] using heq
+  exact UpperHalfPlane.periodic_comp_ofComplex_iff.mpr (congrFun hEq)
 
 /-- The cusp function of a product is meromorphic at `0` when both cusp functions are. -/
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_mul (hf : MeromorphicAt (cuspFunction h f) 0)

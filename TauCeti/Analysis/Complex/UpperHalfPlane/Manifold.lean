@@ -61,6 +61,8 @@ roots `aᵢ` are holomorphic.
   `∏ (X - aᵢ(τ))` are holomorphic when every `aᵢ` is.
 * `TauCeti.UpperHalfPlane.mdifferentiable_comp_smul_iff` — `τ ↦ f (g • τ)` is holomorphic
   exactly when `f` is, for `g : GL (Fin 2) ℝ` of positive determinant.
+* `TauCeti.UpperHalfPlane.mdifferentiable_comp_vadd_iff` — holomorphy is invariant under
+  real translations.
 * `TauCeti.UpperHalfPlane.contMDiff_J_smul`,
   `TauCeti.UpperHalfPlane.instContMDiffConstSMulGLReal`,
   `TauCeti.UpperHalfPlane.instContMDiffConstSMulPGLReal`, and
@@ -285,6 +287,13 @@ lemma mdifferentiable_comp_smul_iff {g : GL (Fin 2) ℝ} (hg : 0 < (g.det : ℝ)
     simp [smul_smul]
   rw [hcomp]
   exact hf.comp (mdifferentiable_smul hg')
+
+/-- Precomposing with a real translation preserves and reflects holomorphy on `ℍ`. -/
+lemma mdifferentiable_comp_vadd_iff (x : ℝ) {f : ℍ → ℂ} :
+    MDiff (fun τ : ℍ ↦ f (x +ᵥ τ)) ↔ MDiff f := by
+  simpa only [_root_.UpperHalfPlane.upperRightHom_smul] using
+    (mdifferentiable_comp_smul_iff (g := Matrix.GeneralLinearGroup.upperRightHom x)
+      (f := f) (by simp))
 
 /-- The reflection `UpperHalfPlane.J : z ↦ -conj z` is real-analytic on `ℍ` (and hence `C^n` of
 every order `n : ℕ∞ω`). -/
