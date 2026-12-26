@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Opposite
+public import TauCeti.Algebra.Homology.CochainComplex.Opposite
 
 import Mathlib.CategoryTheory.Localization.LocalizerMorphism
-import TauCeti.Algebra.Homology.CochainComplex.Opposite
 
 /-!
 # The derived category of the opposite abelian category
@@ -76,5 +75,21 @@ noncomputable def opEquivalenceCompHomologyFunctorIso (n : ℤ) :
       Functor.isoWhiskerLeft _ (homologyFunctorFactors Cᵒᵖ n) ≪≫
       CochainComplex.opEquivalenceCompHomologyFunctorIso C n ≪≫
       NatIso.op (homologyFunctorFactors C (-n)))
+
+variable {C} in
+/-- On a complex, `opEquivalenceCompHomologyFunctorIso` is the comparison of homology of complexes
+`CochainComplex.opEquivalenceCompHomologyFunctorIso`, up to the identifications of homology in the
+derived category with homology of complexes. -/
+@[simp]
+lemma opEquivalenceCompHomologyFunctorIso_hom_app_op_Q_obj (n : ℤ) (K : CochainComplex C ℤ) :
+    (opEquivalenceCompHomologyFunctorIso C n).hom.app (op (Q.obj K)) =
+      (homologyFunctor Cᵒᵖ n).map ((opEquivalenceCompQIso C).hom.app (op K)) ≫
+        (homologyFunctorFactors Cᵒᵖ n).hom.app _ ≫
+          (CochainComplex.opEquivalenceCompHomologyFunctorIso C n).hom.app (op K) ≫
+            ((homologyFunctorFactors C (-n)).hom.app K).op := by
+  rw [opEquivalenceCompHomologyFunctorIso, Localization.liftNatIso_hom]
+  -- `op (Q.obj K)` is `Q.op.obj (op K)`, the form in which the lifting lemma applies.
+  refine (Localization.liftNatTrans_app (Q (C := C)).op _ _ _ _ _ _ (op K)).trans ?_
+  simp
 
 end DerivedCategory

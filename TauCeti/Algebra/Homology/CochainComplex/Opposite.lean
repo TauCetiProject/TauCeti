@@ -9,11 +9,18 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Single
 
 /-!
-# Quasi-isomorphisms and single complexes under opposition
+# Homology, quasi-isomorphisms and single complexes under opposition
 
 Mathlib's `CochainComplex.opEquivalence` reverses the degrees. It preserves and reflects
-quasi-isomorphisms and sends a complex supported in one degree to the corresponding complex
-supported in the negative degree.
+quasi-isomorphisms (`CochainComplex.quasiIso_opEquivalence_map_iff`) and sends a complex supported
+in one degree to the corresponding complex supported in the negative degree
+(`CochainComplex.opEquivalenceSingleIso`). The homology in degree `n` of the opposite complex is
+the opposite of the homology in degree `-n`, naturally in the complex
+(`CochainComplex.opEquivalenceCompHomologyFunctorIso`).
+
+An additive contravariant functor, given as `F : C ⥤ Dᵒᵖ`, acts on cochain complexes by reversing
+the degrees and applying `F.leftOp` to each term. If the degrees are reversed once more, the result
+is `F` applied to each term (`CategoryTheory.Functor.mapCochainComplexLeftOpRightOpIso`).
 -/
 
 public section
@@ -84,3 +91,44 @@ noncomputable def opEquivalenceCompHomologyFunctorIso [CategoryWithHomology C] (
       (by simp; omega) (by simp; omega))
 
 end CochainComplex
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  (F : C ⥤ Dᵒᵖ) [F.Additive]
+
+/-- For an additive functor `F : C ⥤ Dᵒᵖ`, reversing the degrees of a cochain complex, applying
+`F.leftOp` to each term and reversing the degrees again is the same as applying `F` to each term. In
+degree `n` the comparison is `F` applied to the identification of the terms in degrees `- -n` and
+`n`. -/
+noncomputable def mapCochainComplexLeftOpRightOpIso :
+    ((CochainComplex.opEquivalence C).functor ⋙
+        F.leftOp.mapHomologicalComplex (.up ℤ)).rightOp ⋙
+        (CochainComplex.opEquivalence D).functor ≅ F.mapHomologicalComplex (.up ℤ) :=
+  NatIso.ofComponents (fun K ↦ HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ F.mapIso (K.XIsoOfEq (neg_neg n)))
+    (fun i j _ ↦ by
+      simp [CochainComplex.opEquivalence, ChainComplex.cochainComplexEquivalence,
+        ← Functor.map_comp]))
+    (fun f ↦ by
+      ext n
+      simp [CochainComplex.opEquivalence, ChainComplex.cochainComplexEquivalence,
+        ← Functor.map_comp, HomologicalComplex.XIsoOfEq_hom_naturality])
+
+/-- In degree `n`, `mapCochainComplexLeftOpRightOpIso` is `F` applied to the identification of the
+term in degree `- -n` with the term in degree `n`. -/
+@[simp]
+lemma mapCochainComplexLeftOpRightOpIso_hom_app_f (K : CochainComplex C ℤ) (n : ℤ) :
+    (F.mapCochainComplexLeftOpRightOpIso.hom.app K).f n =
+      F.map (K.XIsoOfEq (neg_neg n)).hom :=
+  (rfl)
+
+/-- In degree `n`, the inverse of `mapCochainComplexLeftOpRightOpIso` is `F` applied to the
+identification of the term in degree `n` with the term in degree `- -n`. -/
+@[simp]
+lemma mapCochainComplexLeftOpRightOpIso_inv_app_f (K : CochainComplex C ℤ) (n : ℤ) :
+    (F.mapCochainComplexLeftOpRightOpIso.inv.app K).f n =
+      F.map (K.XIsoOfEq (neg_neg n)).inv :=
+  (rfl)
+
+end CategoryTheory.Functor
