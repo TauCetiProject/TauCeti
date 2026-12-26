@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
+import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.PowerSeries.Binomial
@@ -32,8 +34,9 @@ other Adem relations, which express `P^i β P^j`, say that the family
 `P^(i + 1) β P^j - β P^(i + 1) P^j` is an Adem family as well
 (`TauCeti.IsAdemFamily.succ_sub_succ_iff`).
 
-This file proves two facts about Adem families in an `𝔽_p`-vector space, which are used to construct
-modules over the Steenrod algebra.
+This file proves three facts about Adem families in an `𝔽_p`-vector space. The first and the last
+one are used to construct modules over the Steenrod algebra. The second one gives the Adem relations
+for the reduced powers in the dual of the Milnor Hopf algebra.
 
 * In each degree `n` an Adem family satisfies, for every integer `r` and every natural number `s`,
   the identity
@@ -42,6 +45,8 @@ modules over the Steenrod algebra.
   (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_eq`). The binomial coefficients have integral
   upper argument, and vanish for negative lower argument. The Adem relation for `i < p j` is the
   case `n = i + j`, `s = i`, `r = (p - 1) j - 1`.
+* The coefficients of a polynomial in `x + y` and `x ^ p * y` form an Adem family
+  (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`).
 * The families obtained from Adem families by the Cartan formula, with the operations
   `P^i y^q = (q choose i) y^(q + (p - 1) i)` on the powers of a class `y` in the other factor, are
   Adem families (`TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`). Negative `q` are
@@ -49,13 +54,13 @@ modules over the Steenrod algebra.
 
 ## The proof
 
-By linear functionals both statements reduce to families with values in `𝔽_p`. The proof
-characterizes the Adem families `a` among these by a symmetry of the polynomials
+By linear functionals the first and the last statement reduce to families with values in `𝔽_p`. The
+proof characterizes the Adem families `a` among these by a symmetry of the polynomials
 `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and `x ^ p * y`. This is a
-form of the description of the Adem relations by Bullett and Macdonald. The first statement
-compares the values of the polynomial at `(X, -(1 + X) ^ (1 - p))` and
-`(-1, X ^ p * (1 + X) ^ (1 - p))`, and the second one holds because the symmetry is inherited by
-products.
+form of the description of the Adem relations by Bullett and Macdonald, and contains the second
+statement. The first statement compares the values of the polynomial at
+`(X, -(1 + X) ^ (1 - p))` and `(-1, X ^ p * (1 + X) ^ (1 - p))`, and the last one holds because the
+symmetry is inherited by products.
 
 ## References
 
@@ -284,6 +289,46 @@ private theorem isDicksonInvariant_dickson (m q n : ℕ) :
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia),
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia), mul_zero, mul_zero]
 
+/-- The value at `(x, y)` of the homogeneous part of degree `n` of a polynomial `g` is the
+coefficient of `T ^ n` in `g(x T, y T)`. -/
+private theorem degreeEval_coeff_coeff (x y : (ZMod p)⟦X⟧) (n : ℕ)
+    (g : Polynomial (Polynomial (ZMod p))) :
+    degreeEval (fun k l ↦ (g.coeff k).coeff l) n x y =
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X)
+        g).coeff n := by
+  induction g using Polynomial.induction_on' with
+  | add g₁ g₂ h₁ h₂ =>
+    simp only [Polynomial.coeff_add, degreeEval_add, map_add, h₁, h₂]
+  | monomial k g =>
+    induction g using Polynomial.induction_on' with
+    | add g₁ g₂ h₁ h₂ =>
+      simp only [map_add, Polynomial.coeff_add, degreeEval_add, h₁, h₂]
+    | monomial l a =>
+      have h : Polynomial.aevalAeval (Polynomial.C y * Polynomial.X)
+          (Polynomial.C x * Polynomial.X) (Polynomial.monomial k (Polynomial.monomial l a)) =
+          Polynomial.C (a • (x ^ k * y ^ l)) * Polynomial.X ^ (k + l) := by
+        rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, Polynomial.aevalAeval_C,
+          Polynomial.aevalAeval_Y, Polynomial.aeval_monomial]
+        simp only [mul_pow, Algebra.smul_def, map_mul, map_pow, Polynomial.algebraMap_apply]
+        ring
+      rw [h, Polynomial.coeff_C_mul_X_pow, degreeEval]
+      simp only [Polynomial.coeff_monomial]
+      split_ifs with hn
+      · rw [sum_eq_single (k, l)]
+        · simp
+        · rintro ⟨k', l'⟩ _ hne
+          by_cases hk : k = k'
+          · have hl : l ≠ l' := fun hl ↦ hne (by rw [hk, hl])
+            simp [hk, Polynomial.coeff_monomial, hl]
+          · simp [hk]
+        · simp [hn]
+      · refine sum_eq_zero fun kl hkl ↦ ?_
+        rw [mem_antidiagonal] at hkl
+        by_cases hk : k = kl.1
+        · have hl : l ≠ kl.2 := by lia
+          simp [hk, Polynomial.coeff_monomial, hl]
+        · simp [hk]
+
 variable [hp : Fact p.Prime]
 
 /-- The binomial identity satisfied by an invariant family: compare the coefficients of `X ^ s` in
@@ -382,6 +427,29 @@ private theorem isAdemFamily_of_isDicksonInvariant {a : ℕ → ℕ → ZMod p}
     · exact zero_smul _ _
   · intro h
     exact (h (by simp)).elim
+
+/-- **Dickson invariants give Adem families**: the coefficients of a polynomial in `x + y` and
+`x ^ p * y` form an Adem family, where `a k l` is the coefficient of `x ^ k * y ^ l`. Polynomials in
+`x` and `y` are regarded as polynomials in `x` whose coefficients are polynomials in `y`. -/
+theorem isAdemFamily_coeff_coeff_of_mem_adjoin {f : Polynomial (Polynomial (ZMod p))}
+    (hf : f ∈ Algebra.adjoin (ZMod p)
+      {Polynomial.X + Polynomial.C Polynomial.X, Polynomial.X ^ p * Polynomial.C Polynomial.X}) :
+    IsAdemFamily p fun k l ↦ (f.coeff k).coeff l := by
+  refine isAdemFamily_of_isDicksonInvariant fun n x y x' y' h₁ h₂ ↦ ?_
+  rw [degreeEval_coeff_coeff, degreeEval_coeff_coeff]
+  refine congrArg (fun g ↦ g.coeff n)
+    (AlgHom.adjoin_le_equalizer
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X))
+      (Polynomial.aevalAeval (Polynomial.C y' * Polynomial.X) (Polynomial.C x' * Polynomial.X))
+      ?_ hf)
+  rintro _ (rfl | rfl)
+  · rw [map_add, map_add, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y,
+      Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y, ← add_mul, ← add_mul, ← map_add,
+      ← map_add, h₁]
+  · have h := congrArg (fun z ↦ Polynomial.C z * Polynomial.X ^ (p + 1)) h₂
+    simp only [map_mul, map_pow] at h
+    simp only [map_mul, map_pow, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y]
+    linear_combination h
 
 private theorem isAdemFamily_dickson (m q : ℕ) : IsAdemFamily p (dickson p m q) :=
   isAdemFamily_of_isDicksonInvariant (isDicksonInvariant_dickson m q)
