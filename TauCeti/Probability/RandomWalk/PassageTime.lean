@@ -38,7 +38,8 @@ generating function `G` of `T₁` satisfies `G(z) = z (1 + G(z)²) / 2`. At `z =
 
 Each theorem is in the namespace `TauCeti.Probability.IsSimpleRandomWalk`.
 
-* `natCast_mul_measure_hittingAfter_natCast_eq`: the hitting-time theorem.
+* `natCast_mul_measure_hittingAfter_natCast_eq`,
+  `natCast_mul_measureReal_hittingAfter_natCast_eq`: the hitting-time theorem.
 * `measureReal_hittingAfter_natCast_eq_add_two_mul`, `measure_hittingAfter_natCast_eq_eq_zero`: the
   law of `Tₙ`.
 * `ae_hittingAfter_singleton_ne_top`: the walk visits every `x : ℤ` almost surely.
@@ -110,6 +111,13 @@ theorem natCast_mul_measure_hittingAfter_natCast_eq (h : IsSimpleRandomWalk P ξ
   simp only [partialSum_apply, Pi.neg_apply, sum_neg_distrib, ← sub_eq_add_neg, sub_eq_zero,
     eq_comm (a := (n : ℤ))]
 
+/-- **The hitting-time theorem for the simple random walk**, with real-valued probabilities. -/
+theorem natCast_mul_measureReal_hittingAfter_natCast_eq (h : IsSimpleRandomWalk P ξ) (n m : ℕ) :
+    (m : ℝ) * P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m} =
+      n * P.real {ω | partialSum ξ m ω = n} := by
+  simpa [measureReal_def] using
+    congrArg ENNReal.toReal (h.natCast_mul_measure_hittingAfter_natCast_eq n m)
+
 /-- The passage time to `n` takes no finite value outside `{n, n + 2, n + 4, …}`: it is at least
 `n` and has the parity of `n`. -/
 theorem measure_hittingAfter_natCast_eq_eq_zero (h : IsSimpleRandomWalk P ξ) {n m : ℕ}
@@ -138,9 +146,8 @@ theorem measureReal_hittingAfter_natCast_eq_add_two_mul (h : IsSimpleRandomWalk 
     rw [Nat.cast_add, Nat.cast_mul, Nat.cast_two, add_sub_cancel_right] at this
     rw [measureReal_def, this]
     simp
-  have key := congrArg ENNReal.toReal (h.natCast_mul_measure_hittingAfter_natCast_eq n (n + 2 * j))
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-    ← measureReal_def, ← measureReal_def, hbin, Nat.cast_add, Nat.cast_mul, Nat.cast_two] at key
+  have key := h.natCast_mul_measureReal_hittingAfter_natCast_eq n (n + 2 * j)
+  rw [hbin, Nat.cast_add, Nat.cast_mul, Nat.cast_two] at key
   rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm, key]
 
 /-- The passage time to `0` is `0`. -/

@@ -54,6 +54,8 @@ at the points `n c + d k` (`TauCeti.Probability.localLimit_lattice_of_hasMaximal
   infinite, `(√n / h) · P(Sₙ = n b + h k) → 0` uniformly in `k`.
 * `TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan`: the lattice local limit theorem for
   integer laws of maximal span `d` on `c + dℤ`, with no moment hypothesis.
+* `ProbabilityTheory.iIndepFun.localLimit_lattice_gaussianPDFReal`: the same theorem, stated at the
+  integers `j` with `d ∣ j - n c`.
 
 ## References
 
@@ -240,3 +242,28 @@ theorem localLimit_lattice_of_hasMaximalSpan {c : ℤ} {d : ℕ} (X : ℕ → Ω
     _ = ε := by field_simp
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- **The lattice local limit theorem for integer laws of any span, on residue classes.** Let `X i`
+be independent identically distributed integer random variables whose law has maximal span `d` on
+`c + dℤ`, with mean `m` and variance `σ²`, and let `g` be the density of `N(0, σ²)`. Then
+`(√n / d) · P(X 0 + ⋯ + X (n - 1) = j) - g((j - n m) / √n) → 0` uniformly over the integers `j` with
+`d ∣ j - n c`. This is `TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan` at
+`j = n c + d k`. No moment is assumed: if `X 0` is not square integrable, then `σ² = 0` by the
+convention of `variance`, and `g = 0`. -/
+theorem localLimit_lattice_gaussianPDFReal {X : ℕ → Ω → ℤ} {c : ℤ} {d : ℕ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hspan : (P.map (X 0)).HasMaximalSpan c d) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (d : ℤ) ∣ j - n * c →
+      |√(n : ℝ) / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = j} -
+        gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
+          ((j - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
+  intro ε hε
+  filter_upwards [TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan X hindep hident hspan
+    ε hε] with n hn j ⟨i, hi⟩
+  obtain rfl : j = n * c + d * i := Int.sub_eq_iff_eq_add'.1 hi
+  simpa using hn i
+
+end ProbabilityTheory.iIndepFun

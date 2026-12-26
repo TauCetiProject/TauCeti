@@ -203,20 +203,6 @@ theorem tendsto_mul_measureReal_firstHit_of_localLimit (hindep : iIndepFun Y P)
 
 end Transfer
 
-/-- The local limit theorem for integer laws of maximal span `d` on `c + dℤ`, stated at the integers
-`j` with `d ∣ j - n c`, the form in which the transfer to first passage times takes it. -/
-private theorem localLimit_of_hasMaximalSpan (hindep : iIndepFun Y P)
-    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hspan : (P.map (Y 0)).HasMaximalSpan c d) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (d : ℤ) ∣ j - n * c →
-      |√(n : ℝ) / d * P.real {ω | ∑ i ∈ range n, Y i ω = j} -
-        gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
-          ((j - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
-  intro ε hε
-  filter_upwards [TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan Y hindep hident hspan
-    ε hε] with n hn j ⟨i, hi⟩
-  obtain rfl : j = n * c + d * i := by linarith
-  simpa using hn i
-
 /-- **The local limit theorem for first passage times at the scale `√n`.** Let `Y i` be independent
 identically distributed integer random variables with `Y 0 ≥ -1` almost surely, whose law has
 maximal span `d` on `c + dℤ`, and let `m` and `σ²` be the mean and the variance of `Y 0`. Let `τₖ`
@@ -234,7 +220,7 @@ theorem localLimit_firstHit_gaussianPDFReal (hindep : iIndepFun Y P)
         k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
           ((-k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε * k :=
   hindep.localLimit_firstHit_of_localLimit hident hstep
-    (hindep.localLimit_of_hasMaximalSpan hident hspan)
+    (hindep.localLimit_lattice_gaussianPDFReal hident hspan)
 
 /-- **First passage times of a centred left-continuous walk.** Let `Y i` be independent identically
 distributed integer random variables with mean `0` and `Y 0 ≥ -1` almost surely, whose law has
@@ -252,7 +238,7 @@ theorem tendsto_mul_sqrt_mul_measureReal_firstHit (hindep : iIndepFun Y P)
           (k : ℤ) + ∑ i ∈ range n, Y i ω = 0})
       (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c})
       (𝓝 (d * k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal 0)) := by
-  have hloc := hindep.localLimit_of_hasMaximalSpan hident hspan
+  have hloc := hindep.localLimit_lattice_gaussianPDFReal hident hspan
   simp only [hmean, mul_zero] at hloc
   simpa using hindep.tendsto_mul_measureReal_firstHit_of_localLimit hident hstep
     (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (b := 0) (y := 0) (by simp)
