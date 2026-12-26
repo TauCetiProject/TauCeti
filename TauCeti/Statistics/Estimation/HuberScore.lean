@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.Analysis.Calculus.Deriv.Add
 import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Analysis.Calculus.FDeriv.Clamp
 
 /-!
 # The Huber score
@@ -21,6 +24,10 @@ Huber's location M-estimator (van der Vaart, *Asymptotic Statistics*, Examples 5
 ## Main results
 
 * `TauCeti.abs_huberScore_le`: for `k ≥ 0`, `|ψₖ(x)| ≤ k`.
+* `TauCeti.lipschitzWith_huberScore`: `ψₖ` is 1-Lipschitz.
+* `TauCeti.hasDerivAt_huberScore_of_abs_lt`, `TauCeti.hasDerivAt_huberScore_of_lt_abs`, and
+  `TauCeti.deriv_huberScore`: `ψₖ` has derivative `1` on `(-k, k)` and `0` outside `[-k, k]`, and
+  its totalized derivative `deriv (huberScore k)` equals `(Ioo (-k) k).indicator 1`.
 * `TauCeti.sub_huberScore_mul_huberScore_sub_nonneg`: for `|y| ≤ k`,
   `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, the variational inequality of `ψₖ(x)` as the nearest point of
   `[-k, k]` to `x`.
@@ -31,6 +38,8 @@ The definition and its basic bounds are adapted from the project `lean-CKSD`
 -/
 
 public section
+
+open Set
 
 namespace TauCeti
 
@@ -68,6 +77,55 @@ theorem continuous_huberScore (k : ℝ) : Continuous (huberScore k) := by
 @[fun_prop]
 theorem measurable_huberScore (k : ℝ) : Measurable (huberScore k) :=
   (continuous_huberScore k).measurable
+
+/-- The Huber score is 1-Lipschitz. -/
+theorem lipschitzWith_huberScore (k : ℝ) : LipschitzWith 1 (huberScore k) := by
+  have h : huberScore k = fun x ↦ max (-k) (min k (id x)) := funext (huberScore_def k)
+  rw [h]
+  simpa using (LipschitzWith.const (-k)).max ((LipschitzWith.const k).min .id)
+
+/-- On `(-k, k)`, the Huber score has derivative `1`. -/
+theorem hasDerivAt_huberScore_of_abs_lt {k x : ℝ} (hx : |x| < k) :
+    HasDerivAt (huberScore k) 1 x :=
+  (hasDerivAt_id x).congr_of_eventuallyEq <|
+    Filter.eventually_of_mem (Ioo_mem_nhds (abs_lt.1 hx).1 (abs_lt.1 hx).2) fun _ hy ↦
+      huberScore_of_abs_le (abs_le.2 ⟨hy.1.le, hy.2.le⟩)
+
+/-- Outside `[-k, k]`, the Huber score has derivative `0`. -/
+theorem hasDerivAt_huberScore_of_lt_abs {k x : ℝ} (hx : k < |x|) :
+    HasDerivAt (huberScore k) 0 x := by
+  rcases lt_or_ge k 0 with hk | hk
+  · have hconst : huberScore k = fun _ ↦ -k := funext fun y ↦ by
+      rw [huberScore_def, max_eq_left ((min_le_left k y).trans (by linarith))]
+    rw [hconst]
+    exact hasDerivAt_const x (-k)
+  · rcases lt_abs.1 hx with hgt | hlt
+    · exact (hasDerivAt_const x k).congr_of_eventuallyEq <|
+        Filter.eventually_of_mem (Ioi_mem_nhds hgt) fun _ hy ↦ huberScore_of_ge hk hy.le
+    · exact (hasDerivAt_const x (-k)).congr_of_eventuallyEq <|
+        Filter.eventually_of_mem (Iio_mem_nhds (by linarith : x < -k)) fun _ hy ↦
+          huberScore_of_le_neg hy.le
+
+/-- Lean's totalized derivative of the Huber score equals the indicator of `(-k, k)` at every
+point (at `±k`, `deriv` vanishes by convention without asserting differentiability there; for
+`k ≤ 0`, `huberScore k` is constant and `(-k, k)` is empty). -/
+theorem deriv_huberScore (k : ℝ) : deriv (huberScore k) = (Ioo (-k) k).indicator 1 := by
+  ext x
+  rcases le_or_gt k 0 with hk | hk
+  · have hconst : huberScore k = fun _ ↦ -k := funext fun y ↦ by
+      rw [huberScore_def, max_eq_left ((min_le_left k y).trans (by linarith))]
+    rw [hconst, deriv_const, Ioo_eq_empty (by linarith), indicator_empty]
+  · have hEq : huberScore k = fun y ↦ max 0 (min (y + k) (2 * k)) - k := funext fun y ↦ by
+      rw [huberScore_def, two_mul, min_add_add_right, min_comm y k,
+        show (0 : ℝ) = -k + k by ring, max_add_add_right, add_sub_cancel_right]
+    have hpre : (fun y ↦ y + k) ⁻¹' Ioo 0 (2 * k) = Ioo (-k) k := by
+      ext y
+      simp only [mem_preimage, mem_Ioo]
+      constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
+    rw [hEq, deriv_sub_const, ← fderiv_apply_one_eq_deriv,
+      fderiv_max_min_eq_indicator (w := fun y ↦ y + k) (by fun_prop) (η := 2 * k) (by linarith) x,
+      hpre]
+    by_cases hx : x ∈ Ioo (-k) k <;> simp [hx]
 
 /-- The variational inequality of the clipping: for every `y` with `|y| ≤ k`,
 `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, that is, `ψₖ(x)` is the nearest point of `[-k, k]` to `x`. -/

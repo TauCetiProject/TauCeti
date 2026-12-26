@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -18,6 +19,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -58,6 +60,9 @@ where this derivative always exists, for the canonical one.
   `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
+* `TauCeti.integral_mul_deriv_eq_neg_integral_deriv_mul`: global integration by parts on `ℝ` for
+  locally absolutely continuous functions valued in a finite-dimensional real normed ring with
+  supplied almost-everywhere derivatives whose product and product-derivative terms are integrable.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
   logarithmic derivative of a nonvanishing absolutely continuous real function.
 * `TauCeti.Probability.survival_eq_exp_integral_hazard`: a positive absolutely continuous
@@ -333,6 +338,54 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
   exact eq_sub_of_add_eq' h
 
 end AbsolutelyContinuousOnInterval
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Integration by parts on `ℝ` for locally absolutely continuous functions.** If `f` and `g` are
+valued in a finite-dimensional real normed ring, are absolutely continuous on every compact
+interval, have derivatives `f'` and `g'` almost everywhere, and `f * g`, `f * g'`, and `f' * g`
+are integrable on `ℝ`, then `∫ x, f x * g' x = -∫ x, f' x * g x`. -/
+theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
+    [NormedAlgebra ℝ A] [FiniteDimensional ℝ A] {f f' g g' : ℝ → A}
+    (hf : ∀ a b, AbsolutelyContinuousOnInterval f a b)
+    (hg : ∀ a b, AbsolutelyContinuousOnInterval g a b)
+    (hff' : ∀ᵐ t, HasDerivAt f (f' t) t)
+    (hgg' : ∀ᵐ t, HasDerivAt g (g' t) t)
+    (hfg : Integrable (fun x ↦ f x * g x))
+    (hfg' : Integrable (fun x ↦ f x * g' x))
+    (hf'g : Integrable (fun x ↦ f' x * g x)) :
+    ∫ x, f x * g' x = -∫ x, f' x * g x := by
+  have hsum : Integrable (fun x ↦ f x * g' x + f' x * g x) := hfg'.add hf'g
+  have hsub (a b : ℝ) : f b * g b - f a * g a =
+      ∫ x in a..b, (f x * g' x + f' x * g x) := by
+    rw [intervalIntegral.integral_add hfg'.intervalIntegrable hf'g.intervalIntegrable,
+      (hf a b).integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt (hg a b)
+        (hff'.mono fun _ ht _ ↦ ht) (hgg'.mono fun _ ht _ ↦ ht), sub_add_cancel]
+  have htop : Tendsto (fun b ↦ f b * g b) atTop
+      (𝓝 (f 0 * g 0 + ∫ x in Ioi 0, (f x * g' x + f' x * g x))) := by
+    have h := (intervalIntegral_tendsto_integral_Ioi 0 hsum.integrableOn tendsto_id).const_add
+      (f 0 * g 0)
+    exact h.congr fun b ↦ by simp only [id_eq]; rw [← hsub 0 b, add_sub_cancel]
+  have hbot : Tendsto (fun a ↦ f a * g a) atBot
+      (𝓝 (f 0 * g 0 - ∫ x in Iic 0, (f x * g' x + f' x * g x))) := by
+    have h := (intervalIntegral_tendsto_integral_Iic 0 hsum.integrableOn tendsto_id).const_sub
+      (f 0 * g 0)
+    exact h.congr fun a ↦ by simp only [id_eq]; rw [← hsub a 0, sub_sub_cancel]
+  have htop0 : f 0 * g 0 + ∫ x in Ioi 0, (f x * g' x + f' x * g x) = 0 :=
+    IntegrableAtFilter.eq_zero_of_tendsto ⟨Ioi 0, Ioi_mem_atTop 0, hfg.integrableOn⟩
+      (fun _ ↦ volume_eq_top_of_mem_atTop) htop
+  have hbot0 : f 0 * g 0 - ∫ x in Iic 0, (f x * g' x + f' x * g x) = 0 :=
+    IntegrableAtFilter.eq_zero_of_tendsto ⟨Iic 0, Iic_mem_atBot 0, hfg.integrableOn⟩
+      (fun _ ↦ volume_eq_top_of_mem_atBot) hbot
+  have htot : ∫ x, (f x * g' x + f' x * g x) = 0 := by
+    rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hsum.integrableOn hsum.integrableOn,
+      (sub_eq_zero.1 hbot0).symm, eq_neg_of_add_eq_zero_right htop0, add_neg_cancel]
+  rw [integral_add hfg' hf'g] at htot
+  exact eq_neg_of_add_eq_zero_left htot
+
+end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
