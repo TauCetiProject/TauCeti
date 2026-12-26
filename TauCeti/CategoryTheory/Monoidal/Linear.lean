@@ -50,12 +50,7 @@ whether that scalar annihilates the morphism. -/
 lemma smul_id_tensorUnit_tensorHom_eq_zero_iff {X Y : C} (r : R) (f : X ⟶ Y) :
     (r • 𝟙 (𝟙_ C)) ⊗ₘ f = 0 ↔ r • f = 0 := by
   rw [smul_tensorHom, ← tensorHom_smul, id_tensorHom]
-  constructor
-  · intro h
-    apply (cancel_epi (λ_ X).hom).mp
-    rw [← leftUnitor_naturality, h, Limits.zero_comp, Limits.comp_zero]
-  · intro h
-    simp [h]
+  simpa only [MonoidalPreadditive.whiskerLeft_zero] using whiskerLeft_iff (r • f) 0
 
 end
 

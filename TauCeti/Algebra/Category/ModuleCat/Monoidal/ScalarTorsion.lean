@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
@@ -41,14 +42,15 @@ theorem ModuleCat.isTensorZeroDivisorHom_smul_id_iff {R : Type u} [CommRing R] (
     refine ⟨?_, M, M, 𝟙 M, ?_, (smul_id_tensorUnit_tensorHom_eq_zero_iff r _).mpr ?_⟩
     · intro h
       apply hr
-      have e : r * 1 = 0 := congrArg (fun f => f.hom (1 : R)) h
-      simpa using e
+      -- The tensor unit in ModuleCat is the regular module R.
+      have e := congrArg (fun f => f.hom (1 : R)) h
+      simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero,
+        LinearMap.smul_apply, LinearMap.id_apply, LinearMap.zero_apply, smul_eq_mul, mul_one] using e
     · rw [Ne, ← IsZero.iff_id_eq_zero, ModuleCat.isZero_iff_subsingleton]
       exact not_subsingleton (R ⧸ I)
     · apply ModuleCat.hom_ext
       apply LinearMap.ext
-      change ∀ x : R ⧸ I, r • x = 0
       intro x
-      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-      change Ideal.Quotient.mk I (r * a) = 0
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr (dvd_mul_right r a))
+      simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero,
+        LinearMap.smul_apply, LinearMap.id_apply, LinearMap.zero_apply] using
+        Module.isTorsionBy_quotient_span_singleton r (x := x)
