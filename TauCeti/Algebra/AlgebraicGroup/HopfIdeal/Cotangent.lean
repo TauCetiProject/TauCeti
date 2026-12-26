@@ -42,13 +42,15 @@ Dualizing recovers the injective differential constructed in
   closed-subgroup differential is onto exactly when its conormal space vanishes.
 * `TauCeti.HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal`: conormal
   vanishing means that the defining ideal has no linear term at the identity.
-* `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula.
-* `TauCeti.HopfIdeal.finrank_quotientLie_le`: the resulting closed-subgroup dimension bound.
+* `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula,
+  if the ambient cotangent space is finite-dimensional.
+* `TauCeti.HopfIdeal.finrank_quotientLie_le`: under the same hypothesis, the resulting
+  closed-subgroup dimension bound.
 * `TauCeti.HopfIdeal.exists_maximal_finrank_quotientLie`: if the ambient cotangent space is
   finite-dimensional, every nonempty family of closed subgroups contains one of maximal Lie
   dimension.
-* `TauCeti.HopfIdeal.finrank_quotientLie_antitone`: inclusion of closed subgroups cannot increase
-  Lie dimension.
+* `TauCeti.HopfIdeal.finrank_quotientLie_antitone`: if the ambient cotangent space is
+  finite-dimensional, inclusion of closed subgroups cannot increase Lie dimension.
 
 ## References
 
@@ -322,8 +324,9 @@ theorem exists_maximal_finrank_quotientLie
     ⟨J, hJ, rfl⟩
   simpa only [id_eq, hIn] using hnmax _ hJmem
 
-/-- Lie dimension is antitone in the defining Hopf ideal: if `I ≤ J`, then the closed subgroup
-cut out by `J` is contained in the one cut out by `I`, so its Lie dimension is no larger. -/
+/-- If the ambient cotangent space is finite-dimensional, Lie dimension is antitone in the defining
+Hopf ideal: if `I ≤ J`, then the closed subgroup cut out by `J` is contained in the one cut out by
+`I`, so its Lie dimension is no larger. -/
 theorem finrank_quotientLie_antitone
     [FiniteDimensional k (Bialgebra.CotangentSpace k H)] :
     Antitone fun I : HopfIdeal k H ↦
