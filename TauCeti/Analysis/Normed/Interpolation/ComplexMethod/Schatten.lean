@@ -69,22 +69,22 @@ variable (n : Type*) [Fintype n] [DecidableEq n] (p₀ p₁ : ℝ≥0∞) [Fact 
 /-- The couple of matrix Schatten classes `(S_{p₀}^n, S_{p₁}^n)`, both embedded in `Matrix n n ℂ`
 by `TauCeti.SchattenMatrix.ofMatrix`. -/
 def schattenMatrix :
-    CompatibleCouple ℂ (SchattenMatrix n p₀) (SchattenMatrix n p₁) (Matrix n n ℂ) where
-  embed₀ := LinearMap.toContinuousLinearMap (SchattenMatrix.ofMatrix n p₀).symm.toLinearMap
-  embed₁ := LinearMap.toContinuousLinearMap (SchattenMatrix.ofMatrix n p₁).symm.toLinearMap
-  embed₀_injective := (SchattenMatrix.ofMatrix n p₀).symm.injective
-  embed₁_injective := (SchattenMatrix.ofMatrix n p₁).symm.injective
+    CompatibleCouple ℂ (SchattenMatrix ℂ n p₀) (SchattenMatrix ℂ n p₁) (Matrix n n ℂ) where
+  embed₀ := LinearMap.toContinuousLinearMap (SchattenMatrix.ofMatrix ℂ n p₀).symm.toLinearMap
+  embed₁ := LinearMap.toContinuousLinearMap (SchattenMatrix.ofMatrix ℂ n p₁).symm.toLinearMap
+  embed₀_injective := (SchattenMatrix.ofMatrix ℂ n p₀).symm.injective
+  embed₁_injective := (SchattenMatrix.ofMatrix ℂ n p₁).symm.injective
 
 variable {n p₀ p₁}
 
 @[simp]
-theorem schattenMatrix_embed₀_apply (x : SchattenMatrix n p₀) :
-    (schattenMatrix n p₀ p₁).embed₀ x = (SchattenMatrix.ofMatrix n p₀).symm x :=
+theorem schattenMatrix_embed₀_apply (x : SchattenMatrix ℂ n p₀) :
+    (schattenMatrix n p₀ p₁).embed₀ x = (SchattenMatrix.ofMatrix ℂ n p₀).symm x :=
   (rfl)
 
 @[simp]
-theorem schattenMatrix_embed₁_apply (x : SchattenMatrix n p₁) :
-    (schattenMatrix n p₀ p₁).embed₁ x = (SchattenMatrix.ofMatrix n p₁).symm x :=
+theorem schattenMatrix_embed₁_apply (x : SchattenMatrix ℂ n p₁) :
+    (schattenMatrix n p₀ p₁).embed₁ x = (SchattenMatrix.ofMatrix ℂ n p₁).symm x :=
   (rfl)
 
 namespace ComplexMethodSpace
@@ -126,12 +126,12 @@ private theorem pinch_diagonalEmbed (U V : unitaryGroup n ℂ) (a : n → ℂ) :
 variable (p₀) in
 /-- The isometry `a ↦ U diag(a) V` from `ℓ^{p₀}` to `S_{p₀}`. -/
 private def diagonalCLM (U V : unitaryGroup n ℂ) :
-    (PiLp p₀ fun _ : n => ℂ) →L[ℂ] SchattenMatrix n p₀ :=
-  LinearMap.toContinuousLinearMap ((SchattenMatrix.ofMatrix n p₀).toLinearMap ∘ₗ
+    (PiLp p₀ fun _ : n => ℂ) →L[ℂ] SchattenMatrix ℂ n p₀ :=
+  LinearMap.toContinuousLinearMap ((SchattenMatrix.ofMatrix ℂ n p₀).toLinearMap ∘ₗ
     diagonalEmbed U V ∘ₗ (WithLp.linearEquiv p₀ ℂ (n → ℂ)).toLinearMap)
 
 private theorem diagonalCLM_apply (U V : unitaryGroup n ℂ) (a : PiLp p₀ fun _ : n => ℂ) :
-    diagonalCLM p₀ U V a = SchattenMatrix.ofMatrix n p₀ (diagonalEmbed U V (WithLp.ofLp a)) :=
+    diagonalCLM p₀ U V a = SchattenMatrix.ofMatrix ℂ n p₀ (diagonalEmbed U V (WithLp.ofLp a)) :=
   (rfl)
 
 private theorem norm_diagonalCLM (U V : unitaryGroup n ℂ) (a : PiLp p₀ fun _ : n => ℂ) :
@@ -141,15 +141,15 @@ private theorem norm_diagonalCLM (U V : unitaryGroup n ℂ) (a : PiLp p₀ fun _
 variable (p₀) in
 /-- The contraction `y ↦ ((U⋆ y V⋆)ᵢᵢ)ᵢ` from `S_{p₀}` to `ℓ^{p₀}`. -/
 private def pinchCLM (U V : unitaryGroup n ℂ) :
-    SchattenMatrix n p₀ →L[ℂ] PiLp p₀ fun _ : n => ℂ :=
+    SchattenMatrix ℂ n p₀ →L[ℂ] PiLp p₀ fun _ : n => ℂ :=
   LinearMap.toContinuousLinearMap ((WithLp.linearEquiv p₀ ℂ (n → ℂ)).symm.toLinearMap ∘ₗ
-    pinch U V ∘ₗ (SchattenMatrix.ofMatrix n p₀).symm.toLinearMap)
+    pinch U V ∘ₗ (SchattenMatrix.ofMatrix ℂ n p₀).symm.toLinearMap)
 
-private theorem pinchCLM_apply (U V : unitaryGroup n ℂ) (y : SchattenMatrix n p₀) :
-    pinchCLM p₀ U V y = WithLp.toLp p₀ (pinch U V ((SchattenMatrix.ofMatrix n p₀).symm y)) :=
+private theorem pinchCLM_apply (U V : unitaryGroup n ℂ) (y : SchattenMatrix ℂ n p₀) :
+    pinchCLM p₀ U V y = WithLp.toLp p₀ (pinch U V ((SchattenMatrix.ofMatrix ℂ n p₀).symm y)) :=
   (rfl)
 
-private theorem norm_pinchCLM_le (U V : unitaryGroup n ℂ) (y : SchattenMatrix n p₀) :
+private theorem norm_pinchCLM_le (U V : unitaryGroup n ℂ) (y : SchattenMatrix ℂ n p₀) :
     ‖pinchCLM p₀ U V y‖ ≤ ‖y‖ := by
   rw [pinchCLM_apply, pinch_apply]
   refine (SchattenMatrix.norm_toLp_diag_le _).trans_eq ?_
@@ -185,12 +185,12 @@ private theorem schattenMatrix_embed₁_diagonalCLM (U V : unitaryGroup n ℂ)
   rw [schattenMatrix_embed₁_apply, diagonalCLM_apply, LinearEquiv.symm_apply_apply,
     refl_piLp_embed₁]
 
-private theorem refl_piLp_embed₀_pinchCLM (U V : unitaryGroup n ℂ) (y : SchattenMatrix n p₀) :
+private theorem refl_piLp_embed₀_pinchCLM (U V : unitaryGroup n ℂ) (y : SchattenMatrix ℂ n p₀) :
     ((refl ℂ ℂ).piLp n p₀ p₁).embed₀ (pinchCLM p₀ U V y) =
       pinch U V ((schattenMatrix n p₀ p₁).embed₀ y) := by
   rw [refl_piLp_embed₀, pinchCLM_apply, WithLp.ofLp_toLp, schattenMatrix_embed₀_apply]
 
-private theorem refl_piLp_embed₁_pinchCLM (U V : unitaryGroup n ℂ) (y : SchattenMatrix n p₁) :
+private theorem refl_piLp_embed₁_pinchCLM (U V : unitaryGroup n ℂ) (y : SchattenMatrix ℂ n p₁) :
     ((refl ℂ ℂ).piLp n p₀ p₁).embed₁ (pinchCLM p₁ U V y) =
       pinch U V ((schattenMatrix n p₀ p₁).embed₁ y) := by
   rw [refl_piLp_embed₁, pinchCLM_apply, WithLp.ofLp_toLp, schattenMatrix_embed₁_apply]
@@ -204,13 +204,13 @@ private theorem exists_norm_le_and_le_norm (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (x : Matrix n n ℂ) :
     (∃ u : (schattenMatrix n p₀ p₁).ComplexMethodSpace θ,
         (schattenMatrix n p₀ p₁).sumSpaceEmbed (toSum u) = x ∧
-          ‖u‖ ≤ ‖SchattenMatrix.ofMatrix n p x‖) ∧
+          ‖u‖ ≤ ‖SchattenMatrix.ofMatrix ℂ n p x‖) ∧
       ∀ u : (schattenMatrix n p₀ p₁).ComplexMethodSpace θ,
         (schattenMatrix n p₀ p₁).sumSpaceEmbed (toSum u) = x →
-          ‖SchattenMatrix.ofMatrix n p x‖ ≤ ‖u‖ := by
+          ‖SchattenMatrix.ofMatrix ℂ n p x‖ ≤ ‖u‖ := by
   obtain ⟨d, U, V, hx⟩ := exists_unitary_mul_diagonal_mul_unitary_of_fintype x
   have hxd : x = diagonalEmbed U V d := hx.trans (diagonalEmbed_apply U V d).symm
-  have hnorm : ‖SchattenMatrix.ofMatrix n p x‖ = ‖WithLp.toLp p d‖ := by
+  have hnorm : ‖SchattenMatrix.ofMatrix ℂ n p x‖ = ‖WithLp.toLp p d‖ := by
     simp [hxd, diagonalEmbed_apply]
   set E := piLpReflEquiv (ι := n) (X := ℂ) hθ hp
   refine ⟨?_, fun u hu => ?_⟩
@@ -239,9 +239,9 @@ classes `(S_{p₀}^n, S_{p₁}^n)` is the Schatten class `S_p^n`, with equal nor
 (`ComplexMethodSpace.schattenMatrixEquiv_apply`). -/
 def schattenMatrixEquiv (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    (schattenMatrix n p₀ p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] SchattenMatrix n p :=
+    (schattenMatrix n p₀ p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] SchattenMatrix ℂ n p :=
   LinearIsometryEquiv.ofSurjective
-    { toLinearMap := (SchattenMatrix.ofMatrix n p).toLinearMap ∘ₗ
+    { toLinearMap := (SchattenMatrix.ofMatrix ℂ n p).toLinearMap ∘ₗ
         ((schattenMatrix n p₀ p₁).sumSpaceEmbed.comp toSum).toLinearMap
       norm_map' := fun u => by
         obtain ⟨⟨u', hu', hle⟩, hge⟩ :=
@@ -250,7 +250,7 @@ def schattenMatrixEquiv (hθ : θ ∈ Ioo 0 1)
         exact ((hge u' rfl).antisymm' hle).symm }
     fun y => by
       obtain ⟨⟨u, hu, -⟩, -⟩ :=
-        exists_norm_le_and_le_norm hθ hp ((SchattenMatrix.ofMatrix n p).symm y)
+        exists_norm_le_and_le_norm hθ hp ((SchattenMatrix.ofMatrix ℂ n p).symm y)
       exact ⟨u, by simp [hu]⟩
 
 /-- The identification `[S_{p₀}^n, S_{p₁}^n]_θ = S_p^n` sends an element to the matrix it
@@ -260,7 +260,7 @@ theorem schattenMatrixEquiv_apply (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (schattenMatrix n p₀ p₁).ComplexMethodSpace θ) :
     schattenMatrixEquiv hθ hp u =
-      SchattenMatrix.ofMatrix n p ((schattenMatrix n p₀ p₁).sumSpaceEmbed (toSum u)) :=
+      SchattenMatrix.ofMatrix ℂ n p ((schattenMatrix n p₀ p₁).sumSpaceEmbed (toSum u)) :=
   (rfl)
 
 /-- The inverse of `[S_{p₀}^n, S_{p₁}^n]_θ = S_p^n` sends a matrix to the element representing
@@ -268,10 +268,10 @@ it. -/
 @[simp]
 theorem sumSpaceEmbed_toSum_schattenMatrixEquiv_symm (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (y : SchattenMatrix n p) :
+    (y : SchattenMatrix ℂ n p) :
     (schattenMatrix n p₀ p₁).sumSpaceEmbed (toSum ((schattenMatrixEquiv hθ hp).symm y)) =
-      (SchattenMatrix.ofMatrix n p).symm y :=
-  (SchattenMatrix.ofMatrix n p).injective <| by
+      (SchattenMatrix.ofMatrix ℂ n p).symm y :=
+  (SchattenMatrix.ofMatrix ℂ n p).injective <| by
     rw [← schattenMatrixEquiv_apply hθ hp, LinearIsometryEquiv.apply_symm_apply,
       LinearEquiv.apply_symm_apply]
 
@@ -295,9 +295,9 @@ theorem norm_ofMatrix_apply_le (hθ : θ ∈ Icc 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     (T : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ) {M₀ M₁ : ℝ}
-    (h₀ : ∀ x, ‖ofMatrix m q₀ (T x)‖ ≤ M₀ * ‖ofMatrix n p₀ x‖)
-    (h₁ : ∀ x, ‖ofMatrix m q₁ (T x)‖ ≤ M₁ * ‖ofMatrix n p₁ x‖) (x : Matrix n n ℂ) :
-    ‖ofMatrix m q (T x)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖ofMatrix n p x‖ := by
+    (h₀ : ∀ x, ‖ofMatrix ℂ m q₀ (T x)‖ ≤ M₀ * ‖ofMatrix ℂ n p₀ x‖)
+    (h₁ : ∀ x, ‖ofMatrix ℂ m q₁ (T x)‖ ≤ M₁ * ‖ofMatrix ℂ n p₁ x‖) (x : Matrix n n ℂ) :
+    ‖ofMatrix ℂ m q (T x)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖ofMatrix ℂ n p x‖ := by
   rcases hθ.1.eq_or_lt with rfl | hθ₀
   · obtain rfl : p = p₀ := by simpa using hp
     obtain rfl : q = q₀ := by simpa using hq
@@ -316,24 +316,24 @@ theorem norm_ofMatrix_apply_le (hθ : θ ∈ Icc 0 1)
   · obtain rfl : x = 0 := by
       simpa using nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h₁ x)) hM₁
     simp
-  let T₀ : SchattenMatrix n p₀ →L[ℂ] SchattenMatrix m q₀ := LinearMap.toContinuousLinearMap
-    ((ofMatrix m q₀).toLinearMap ∘ₗ T ∘ₗ (ofMatrix n p₀).symm.toLinearMap)
-  let T₁ : SchattenMatrix n p₁ →L[ℂ] SchattenMatrix m q₁ := LinearMap.toContinuousLinearMap
-    ((ofMatrix m q₁).toLinearMap ∘ₗ T ∘ₗ (ofMatrix n p₁).symm.toLinearMap)
+  let T₀ : SchattenMatrix ℂ n p₀ →L[ℂ] SchattenMatrix ℂ m q₀ := LinearMap.toContinuousLinearMap
+    ((ofMatrix ℂ m q₀).toLinearMap ∘ₗ T ∘ₗ (ofMatrix ℂ n p₀).symm.toLinearMap)
+  let T₁ : SchattenMatrix ℂ n p₁ →L[ℂ] SchattenMatrix ℂ m q₁ := LinearMap.toContinuousLinearMap
+    ((ofMatrix ℂ m q₁).toLinearMap ∘ₗ T ∘ₗ (ofMatrix ℂ n p₁).symm.toLinearMap)
   have hT₀ : ∀ y, (schattenMatrix m q₀ q₁).embed₀ (T₀ y) = T ((schattenMatrix n p₀ p₁).embed₀ y) :=
     fun _ => by simp [T₀]
   have hT₁ : ∀ y, (schattenMatrix m q₀ q₁).embed₁ (T₁ y) = T ((schattenMatrix n p₀ p₁).embed₁ y) :=
     fun _ => by simp [T₁]
   have hT := fstToSum_interFst_eq_sndToSum_interSnd_of_embed_eq T₀ T₁ T hT₀ hT₁
-  set u := (schattenMatrixEquiv (n := n) hθ hp).symm (ofMatrix n p x)
-  have hu : schattenMatrixEquiv hθ hq (map θ T₀ T₁ hT u) = ofMatrix m q (T x) := by
+  set u := (schattenMatrixEquiv (n := n) hθ hp).symm (ofMatrix ℂ n p x)
+  have hu : schattenMatrixEquiv hθ hq (map θ T₀ T₁ hT u) = ofMatrix ℂ m q (T x) := by
     rw [schattenMatrixEquiv_apply, sumSpaceEmbed_toSum_map T₀ T₁ hT T hT₀ hT₁,
       sumSpaceEmbed_toSum_schattenMatrixEquiv_symm, LinearEquiv.symm_apply_apply]
   rw [← hu, LinearIsometryEquiv.norm_map]
   refine (norm_map_le T₀ T₁ hT (Ioo_subset_Icc_self hθ) hM₀ hM₁ (fun y => ?_) (fun y => ?_)
     u).trans_eq ?_
-  · simpa [T₀] using h₀ ((ofMatrix n p₀).symm y)
-  · simpa [T₁] using h₁ ((ofMatrix n p₁).symm y)
+  · simpa [T₀] using h₀ ((ofMatrix ℂ n p₀).symm y)
+  · simpa [T₁] using h₁ ((ofMatrix ℂ n p₁).symm y)
   · rw [LinearIsometryEquiv.norm_map]
 
 end SchattenMatrix
