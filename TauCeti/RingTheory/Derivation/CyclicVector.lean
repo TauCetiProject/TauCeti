@@ -10,9 +10,10 @@ public import Mathlib.RingTheory.Derivation.DifferentialRing
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Perturbation
 import TauCeti.RingTheory.Derivation.Leibniz
-import TauCeti.RingTheory.Derivation.PPow
+import TauCeti.RingTheory.Derivation.Lie
 
 /-!
 # The cyclic-vector theorem for differential modules
