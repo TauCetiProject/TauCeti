@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
@@ -44,7 +45,9 @@ function `y`, the defect for the field `y'` is bounded by `C h^(p+1)` uniformly 
 fit in any given bounded interval. This holds exactly when the order conditions hold up to `p`
 (`LinearMultistepMethod.hasOrder_iff_orderConditions`): sufficiency is the defect bound, and
 necessity comes from `y (t) = t^q`, whose defect at `0` is the single monomial `h^q c_q`
-(`LinearMultistepMethod.defect_pow`), with `c_q = ∑ j, α j j^q - q ∑ j, β j j^(q-1)`.
+(`LinearMultistepMethod.defect_pow`), with `c_q = ∑ j, α j j^q - q ∑ j, β j j^(q-1)`. In terms of
+the characteristic polynomials, the order conditions up to `p` give `ρ(e^h) - h σ(e^h) = O(h^(p+1))`
+(`LinearMultistepMethod.OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp`).
 
 ## References
 
@@ -518,6 +521,37 @@ theorem hasOrder_iff_orderConditions {p : ℕ} : m.HasOrder p ↔ m.OrderConditi
   ⟨HasOrder.orderConditions, OrderConditions.hasOrder⟩
 
 variable {m}
+
+/-- **The order conditions in terms of `ρ` and `σ`.** If `m` satisfies the order conditions up to
+`p`, then `ρ(e ^ h) - h σ(e ^ h) = O(h ^ (p + 1))` as `h → 0`. -/
+theorem OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp {p : ℕ} (hord : m.OrderConditions p) :
+    (fun h : ℝ ↦ m.rho.eval (Real.exp h) - h * m.sigma.eval (Real.exp h)) =O[𝓝 0]
+      (fun h ↦ h ^ (p + 1)) := by
+  -- the remainder of the exponential series of `e ^ (j h)` after `n` terms
+  have hrem (n : ℕ) (j : Fin (k + 1)) :
+      (fun h : ℝ ↦ Real.exp h ^ (j : ℕ) -
+        ∑ q ∈ Finset.range n, (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q) =O[𝓝 0] (fun h ↦ h ^ n) := by
+    have h₀ : Tendsto (fun h : ℝ ↦ ((j : ℕ) : ℝ) * h) (𝓝 0) (𝓝 0) :=
+      Continuous.tendsto' (by fun_prop) _ _ (mul_zero _)
+    have h₁ := (Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto h₀
+    simp only [Function.comp_def, Real.exp_natCast_mul, div_eq_inv_mul] at h₁
+    refine h₁.trans (IsBigO.of_bound (((j : ℕ) : ℝ) ^ n) (.of_forall fun h ↦ ?_))
+    rw [mul_pow, norm_mul, Real.norm_of_nonneg (by positivity)]
+  have hα : (fun h : ℝ ↦ ∑ j, m.α j * (Real.exp h ^ (j : ℕ) -
+      ∑ q ∈ Finset.range (p + 1), (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q)) =O[𝓝 0]
+        (fun h ↦ h ^ (p + 1)) :=
+    IsBigO.fun_sum fun j _ ↦ (hrem (p + 1) j).const_mul_left _
+  have hβ : (fun h : ℝ ↦ h * ∑ j, m.β j * (Real.exp h ^ (j : ℕ) -
+      ∑ q ∈ Finset.range p, (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q)) =O[𝓝 0]
+        (fun h ↦ h ^ (p + 1)) := by
+    simp only [pow_succ']
+    exact (isBigO_refl _ _).mul (IsBigO.fun_sum fun j _ ↦ (hrem p j).const_mul_left _)
+  refine (hα.sub hβ).congr_left fun h ↦ ?_
+  -- the partial sums cancel by the order conditions
+  have hcancel := hord.sum_taylor_sub_smul_sum_taylor_eq_zero h fun _ ↦ (1 : ℝ)
+  simp only [smul_eq_mul, mul_one] at hcancel
+  simp only [rho_eval, sigma_eval, mul_sub, Finset.sum_sub_distrib]
+  linear_combination -hcancel
 
 /-- A method of order at least `p` has order at least any `q ≤ p`. -/
 theorem HasOrder.mono {p q : ℕ} (h : m.HasOrder p) (hqp : q ≤ p) : m.HasOrder q :=
