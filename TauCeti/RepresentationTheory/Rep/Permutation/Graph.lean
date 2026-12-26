@@ -168,10 +168,12 @@ def graphCoefficientSequenceMap (s t : E →[G] V) {M M' : Rep.{u} k G}
   comm₁₂ := by
     refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦
       LinearMap.ext fun x ↦ ?_
-    -- Both sides send `m` to the cochain `x ↦ ε x • f m`.
+    -- Both sides send `m` to the cochain `x ↦ ε x • f m`. The composites on the two sides are
+    -- applied definitionally: `(f ≫ g).hom m` is `g.hom (f.hom m)`.
     refine (constCochain_hom_apply k V M' (f.hom m) x).trans ?_
     refine (map_smul f.hom _ m).symm.trans ?_
-    exact congrArg f.hom (constCochain_hom_apply k V M m x).symm
+    exact (congrArg f.hom (constCochain_hom_apply k V M m x).symm).trans
+      (LinearMap.congr_fun (Rep.ihom_map_hom_apply _ f ((constCochain k V M).hom m)) x).symm
   comm₂₃ := ((MonoidalClosed.pre (graphBoundary k s t)).naturality f).symm
 
 @[simp]

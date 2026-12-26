@@ -136,16 +136,8 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_naturality {M' : Rep.{u} 
         (map (MonoidHom.id G) ((Rep.ihom (Rep.ofMulAction k G X)).map f) n z) i =
       map (MonoidHom.id _) ((resFunctor (stabilizer G (x i)).subtype).map f) n
         (M.groupCohomologyIhomOfMulActionEquiv hx n z i) := by
-  have h : map (MonoidHom.id G) ((Rep.ihom (Rep.ofMulAction k G X)).map f) n ≫
-        map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M') n =
-      map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n ≫
-        map (MonoidHom.id _) ((resFunctor (stabilizer G (x i)).subtype).map f) n := by
-    rw [← map_comp, ← map_comp]
-    refine map_congr rfl (LinearMap.ext fun ℓ ↦ ?_) n
-    exact (stabilizerEvalHom_hom_apply (x i) M' _).trans
-      (congrArg f.hom (stabilizerEvalHom_hom_apply (x i) M ℓ).symm)
   rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.groupCohomologyIhomOfMulActionEquiv_apply]
-  exact congr(($h).hom z)
+  exact congr(($(map_ihom_map_comp_map_stabilizerEvalHom (x i) f n)).hom z)
 
 /-- If the family `x` meets every orbit of `G` on `X`, possibly more than once, then a class in
 `Hⁿ(G, Hom(k[X], M))` vanishes exactly when its image in the cohomology of the stabilizer of every
