@@ -21,6 +21,7 @@ conjugate of `z`, of `z + 1/2` and of `z + 1`, give closed forms in the hyperbol
 
 * `Complex.Gamma_quarter_add_mul_I`:
   `Γ(1/4 + i y) Γ(3/4 - i y) = π √2 / (cosh (π y) + i sinh (π y))`.
+* `Real.Gamma_one_fourth_mul_Gamma_three_fourths`: `Γ(1/4) Γ(3/4) = π √2`, the case `y = 0`.
 * `Complex.im_digamma_mul_I`: `Im ψ(i y) = 1 / (2 y) + (π / 2) coth (π y)`.
 * `Complex.im_digamma_half_add_mul_I`: `Im ψ(1/2 + i y) = (π / 2) tanh (π y)`.
 * `Complex.im_digamma_one_add_mul_I`: `Im ψ(1 + i y) = -1 / (2 y) + (π / 2) coth (π y)`.
@@ -80,6 +81,12 @@ theorem Gamma_quarter_add_mul_I (y : ℝ) :
   congr 1
   field_simp
   linear_combination (-1 : ℂ) * hsqrt
+
+/-- **The reflection formula at `1/4`**: `Γ(1/4) Γ(3/4) = π √2`. -/
+theorem _root_.Real.Gamma_one_fourth_mul_Gamma_three_fourths :
+    Real.Gamma (1 / 4) * Real.Gamma (3 / 4) = π * √2 := by
+  rw [← ofReal_inj, ofReal_mul, ← Gamma_ofReal, ← Gamma_ofReal]
+  simpa using Gamma_quarter_add_mul_I 0
 
 /-- **The digamma function on the imaginary axis** (DLMF 5.4.16): for real `y`,
 `Im ψ(i y) = 1 / (2 y) + (π / 2) coth (π y)`. At `y = 0` both sides are `0`. -/
