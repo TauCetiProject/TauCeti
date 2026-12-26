@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Correspondence.Span
 public import TauCeti.AlgebraicTopology.Quasicategory.Correspondence.Glue
+import TauCeti.AlgebraicTopology.Quasicategory.GeometricSetup.WideSubcategory
 
 /-!
 # Composition of correspondences
@@ -26,16 +27,6 @@ namespace SSet.corr
 
 variable {C : SSet.{u}} {E : Set (C _⦋1⦌)}
 
-private lemma diagonal_mem (hE : IsGeometricSetup C E) (s : Δ[2] ⟶ C)
-    (ha : yonedaEquiv (stdSimplex.δ 2 ≫ s) ∈ E)
-    (hb : yonedaEquiv (stdSimplex.δ 0 ≫ s) ∈ E) :
-    yonedaEquiv (stdSimplex.δ 1 ≫ s) ∈ E := by
-  obtain ⟨_, _, _, _, _, _, t, ht⟩ := Edge.CompStruct.exists_of_simplex (yonedaEquiv s)
-  rw [stdSimplex.yonedaEquiv_δ_comp, ← ht, t.d₂] at ha
-  rw [stdSimplex.yonedaEquiv_δ_comp, ← ht, t.d₀] at hb
-  rw [stdSimplex.yonedaEquiv_δ_comp, ← ht, t.d₁]
-  exact hE.mem_of_compStruct t ha hb
-
 private lemma horizontal_mem (hE : IsGeometricSetup C E) (f : shape.obj ⦋2⦌ ⟶ C)
     (ha : yonedaEquiv (right ≫ shape.map (SimplexCategory.δ 2) ≫ f) ∈ E)
     (hb : yonedaEquiv (right ≫ shape.map (SimplexCategory.δ 0) ≫ f) ∈ E)
@@ -52,10 +43,11 @@ private lemma horizontal_mem (hE : IsGeometricSetup C E) (f : shape.obj ⦋2⦌ 
   · obtain rfl : j = 2 := le_antisymm (Fin.le_last _) h
     change yonedaEquiv (right ≫ shape.map (SimplexCategory.δ 1) ≫ f) ∈ E
     rw [right_δ_one_assoc]
-    apply diagonal_mem hE
-    · rw [δ_two_rightTriangle_assoc]
+    rw [stdSimplex.yonedaEquiv_δ_comp]
+    apply hE.mem_of_δ_two_of_δ_zero
+    · rw [← stdSimplex.yonedaEquiv_δ_comp, δ_two_rightTriangle_assoc]
       exact hu
-    · rwa [← right_δ_zero_assoc]
+    · rwa [← stdSimplex.yonedaEquiv_δ_comp, ← right_δ_zero_assoc]
   · match j with
     | 0 => exact False.elim (by revert h; decide)
     | 1 => exact ha
