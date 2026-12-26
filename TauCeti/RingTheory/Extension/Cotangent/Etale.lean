@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.OrzechProperty
 public import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.RingTheory.OrzechProperty
 
@@ -16,9 +15,12 @@ import TauCeti.RingTheory.OrzechProperty
 
 A quotient of a formally smooth algebra is formally étale when the differentials of its
 defining equations form a basis of the relative cotangent space. For a smooth presentation,
-the same basis condition makes the quotient étale. In either case, spanning differentials
-suffice when the cotangent space also contains an independent family indexed by the defining
-equations. These are the affine criteria used in
+the same basis condition makes the quotient étale. For a formally smooth presentation, the
+spanning criterion requires a finite family of defining equations; for a smooth presentation,
+it works for an arbitrary family. In either case, spanning differentials suffice when the
+cotangent space also contains an independent family indexed by the defining equations. The
+module also characterizes formal étaleness of a formally smooth presentation by bijectivity of
+its cotangent complex. These are the affine criteria used in
 [Stacks, Theorem 101.21.6](https://stacks.math.columbia.edu/tag/06N3).
 
 Adapted from Claude, GromovWitten, `GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean`,
@@ -73,8 +75,9 @@ theorem formallyEtale_of_span_eq_ker_of_basis_D [FormallySmooth A P.Ring] {ι : 
     ⟨(hsection.rightInverse_of_surjective hs).injective, hsection.surjective⟩
   exact P.formallyEtale_iff_bijective_cotangentComplex.mpr hbij
 
-/-- If the cotangent space contains an independent family as large as the finite family of
-defining equations, it suffices that their differentials span the cotangent space. -/
+/-- If `b` generates the kernel of a formally smooth presentation `P`, `ι` is finite, and the
+cotangent space contains an independent family indexed by `ι`, spanning of the differentials of
+`b` implies that the presented algebra `C` is formally étale over `A`. -/
 theorem formallyEtale_of_span_eq_ker_of_span_D_eq_top [FormallySmooth A P.Ring] {ι : Type*}
     [Finite ι] (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
     {v : ι → P.CotangentSpace} (hv : LinearIndependent C v)
@@ -107,8 +110,9 @@ theorem etale_of_span_eq_ker_of_basis_D [Smooth A P.Ring] {ι : Type*}
     Algebra.FinitePresentation.of_surjective (f := IsScalarTower.toAlgHom A P.Ring C)
       P.algebraMap_surjective hfg⟩
 
-/-- For a smooth presentation, spanning differentials suffice if the cotangent space contains
-an independent family indexed by the same set as the defining equations. -/
+/-- If `b` generates the kernel of a smooth presentation `P` and the cotangent space contains an
+independent family indexed by `ι`, spanning of the differentials of `b` implies that the
+presented algebra `C` is étale over `A`; no finiteness assumption on `ι` is needed. -/
 theorem etale_of_span_eq_ker_of_span_D_eq_top [Smooth A P.Ring] {ι : Type*}
     (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
     {v : ι → P.CotangentSpace} (hv : LinearIndependent C v)

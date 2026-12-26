@@ -31,8 +31,9 @@ submodules need not be independent.
 
 * `OrzechProperty.ker_eq_of_surjective`: a surjection `X ↠ P ≅ X ⧸ L` whose kernel contains `L`
   has kernel `L`.
-* `OrzechProperty.linearIndependent_of_span_eq_top`: an independent family is still independent
-  when replaced by a spanning family indexed by the same type.
+* `OrzechProperty.linearIndependent_of_span_eq_top`: over a ring with the Orzech property, in a
+  finitely generated module containing a linearly independent family indexed by `ι`, every
+  spanning family indexed by `ι` is linearly independent.
 * `Submodule.map_eq_iff_mapsTo_of_surjective`: a surjective endomorphism that maps a submodule
   with finitely generated quotient into itself maps it onto itself.
 * `LinearMap.bijective_of_forall_mem_eq_units_smul`: an endomorphism that is multiplication by a
