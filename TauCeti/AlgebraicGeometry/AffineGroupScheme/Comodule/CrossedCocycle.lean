@@ -97,6 +97,25 @@ private theorem map_injective_of_corepresentableBy_pi {k : Type u} [CommRing k]
     CommAlgCat.hom_ext <| AlgHom.ext fun y ↦ hg (congrArg (fun q : T ⟶ S' ↦ q.hom y) h)
   exact congrFun ((E.homEquiv (Y := S)).symm.injective hpq) i
 
+/-- If `Γ` is trivial and has a crossed cocycle with values in the `k`-points, then every
+homomorphism into the coordinate ring of the crossed cocycles of `Γ` is surjective. -/
+private theorem surjective_of_forall_eq_one {k : Type u} [CommRing k]
+    (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) {Γ : Type w} [Monoid Γ]
+    (α : ∀ R, Γ →* MulAut (N.obj R))
+    (hα : ∀ ⦃R S : CommAlgCat.{u} k⦄ (f : R ⟶ S) (γ : Γ) (n : N.obj R),
+      N.map f (α R γ n) = α S γ (N.map f n))
+    {A T : CommAlgCat.{u} k} (e : (crossedCocycleFunctor N α hα).CorepresentableBy A)
+    (hΓ : ∀ γ : Γ, γ = 1) (c : CrossedCocycle (α (.of k k))) (t : T ⟶ A) :
+    Function.Surjective t.hom := fun x ↦ by
+  -- The structure map of `A` is surjective.
+  let ε : A ⟶ .of k k := (e.homEquiv (Y := .of k k)).symm c
+  have hε : ε ≫ CommAlgCat.ofHom (Algebra.ofId k A) = 𝟙 A :=
+    e.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
+      rw [hΓ γ]
+      exact (CrossedCocycle.apply_one _).trans (CrossedCocycle.apply_one _).symm
+  exact ⟨algebraMap k T (ε.hom x), (t.hom.commutes _).trans
+    (congrArg (fun q : A ⟶ A ↦ q.hom x) hε)⟩
+
 /-- The comparison of closed orbits, for a homomorphism `t` of coordinate rings that classifies
 the restriction along `f` and is surjective. -/
 private theorem isClosed_orbit_iff_of_classifies {Δ : Type w} [Monoid Δ] {Δ' : Type w'}
@@ -243,14 +262,7 @@ theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ
       have hΓ (γ : Γ) : γ = 1 := by
         have hγ : γ ∈ Subgroup.closure (Set.range s) := hs ▸ Subgroup.mem_top γ
         rwa [Set.range_eq_empty, Subgroup.closure_empty, Subgroup.mem_bot] at hγ
-      let ε : A ⟶ .of k k := (e.homEquiv (Y := .of k k)).symm c
-      have hε : ε ≫ CommAlgCat.ofHom (Algebra.ofId k A) = 𝟙 A :=
-        e.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
-          rw [hΓ γ]
-          exact (CrossedCocycle.apply_one _).trans (CrossedCocycle.apply_one _).symm
-      intro x
-      exact ⟨algebraMap k T (ε.hom x), (t.hom.commutes _).trans
-        (congrArg (fun q : A ⟶ A ↦ q.hom x) hε)⟩
+      exact surjective_of_forall_eq_one N _ _ e hΓ c t
     · -- The constant tuples show that `N` preserves injective maps.
       exact surjective_of_homEquiv_apply_eq _ _ _ _ _ (E.ofIso F.symm) e ht
         (map_injective_of_corepresentableBy_pi N E i)
