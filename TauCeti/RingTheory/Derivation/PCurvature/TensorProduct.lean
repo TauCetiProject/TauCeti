@@ -23,15 +23,14 @@ connections `∇` on `M` and `∇'` on `N`, and a derivation `D`,
   (`TauCeti.ModuleConnection.pCurvature_dual_apply`).
 
 The covariant derivative of the tensor product satisfies the Leibniz rule
-`∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n`, so its `p`-th power expands binomially, and in
-characteristic `p` only the two extreme terms survive. The formula for `Hom_A(M, N)` follows
+`∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n` (`TauCeti.ModuleConnection.evalDerivation_tensor_tmul`),
+so its `p`-th power expands binomially, and in characteristic `p` only the two extreme terms
+survive. The formula for `Hom_A(M, N)` follows
 because evaluation `Hom_A(M, N) ⊗ M → N` is horizontal, so intertwines the `p`-curvatures; the
 dual is the case `N = A` with the connection `d`, whose `p`-curvature vanishes.
 
 ## Main results
 
-* `TauCeti.ModuleConnection.evalDerivation_tensor_tmul`: the Leibniz rule for the covariant
-  derivative of a tensor product.
 * `TauCeti.ModuleConnection.pCurvature_tensor_tmul`, `TauCeti.ModuleConnection.pCurvature_tensor`:
   the `p`-curvature of a tensor product.
 * `TauCeti.ModuleConnection.pCurvature_hom_apply`, `TauCeti.ModuleConnection.pCurvature_hom`:
@@ -52,25 +51,7 @@ open TensorProduct
 namespace TauCeti.ModuleConnection
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
-section AddCommMonoid
-
-variable [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
-  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
-
-/-- The covariant derivative of the tensor product connection along `D` obeys the Leibniz rule:
-`∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n`. -/
-@[simp]
-theorem evalDerivation_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D R A) M)
-    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (m : M)
-    (n : N) :
-    (c.tensor c').evalDerivation D (m ⊗ₜ n) =
-      c.evalDerivation D m ⊗ₜ n + m ⊗ₜ c'.evalDerivation D n := by
-  simp only [evalDerivation_eq_contract, contract_tensor_tmul]
-
-end AddCommMonoid
-
-variable [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- **The `p`-curvature of a tensor product** on pure tensors:

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
+public import TauCeti.RingTheory.Connection.Evaluation
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -44,7 +45,9 @@ structure on modules with connection.
   of `M ⊗[A] N` on pure tensors; `TauCeti.ModuleConnection.isIntegrable_iff_tmul` does the same
   for integrability.
 * `TauCeti.ModuleConnection.contract_tensor_tmul`: contraction against a functional on the
-  one-forms differentiates pure tensors by the Leibniz rule.
+  one-forms differentiates pure tensors by the Leibniz rule, and
+  `TauCeti.ModuleConnection.evalDerivation_tensor_tmul` is the resulting Leibniz rule for the
+  covariant derivative along a derivation.
 * `TauCeti.ModuleConnection.curvature_tensor_tmul`: the curvature of the tensor product is
   `K ⊗ 1 + 1 ⊗ K'`.
 * `TauCeti.ModuleConnection.IsIntegrable.tensor`: the tensor product of integrable connections is
@@ -251,6 +254,24 @@ theorem contract_tensor_tmul (c : ModuleConnection d M) (c' : ModuleConnection d
   simp [contract_apply, LinearMap.tensorComponent_rTensor]
 
 end Contraction
+
+section EvalDerivation
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The covariant derivative of the tensor product connection along `D` obeys the Leibniz rule:
+`∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n`. -/
+@[simp]
+theorem evalDerivation_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (m : M)
+    (n : N) :
+    (c.tensor c').evalDerivation D (m ⊗ₜ n) =
+      c.evalDerivation D m ⊗ₜ n + m ⊗ₜ c'.evalDerivation D n := by
+  simp only [evalDerivation_eq_contract, contract_tensor_tmul]
+
+end EvalDerivation
 
 /-! ### Curvature -/
 
