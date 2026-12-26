@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
@@ -35,6 +37,10 @@ those of `T'`.
 
 ## Main results
 
+* `Module.Basis.isFixedPt_iff_forall_repr`: in a basis of fixed vectors, a vector is fixed if and
+  only if its coordinates are fixed by `σ`.
+* `Module.Basis.coe_span_eqLocus_range`: such a basis spans the fixed vectors over the subring of
+  the elements fixed by `σ`.
 * `LinearMap.span_fixedPoints_le_comap`: the span of the fixed vectors is `F`-stable.
 * `LinearMap.injective_mapQ_span_fixedPoints`: for `F` injective and `σ` surjective, the map
   induced on the quotient by that span is injective.
@@ -50,6 +56,43 @@ those of `T'`.
 public section
 
 open Function Submodule
+
+namespace Module.Basis
+
+variable {ι R M : Type*}
+
+/-- In a basis of vectors fixed by a `σ`-semilinear map `F`, the coordinates of `F x` are the images
+of the coordinates of `x` under `σ`. -/
+theorem repr_apply_of_forall_isFixedPt [Semiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}
+    {F : M →ₛₗ[σ] M} (b : Basis ι R M) (hb : ∀ i, IsFixedPt F (b i)) (x : M) (i : ι) :
+    b.repr (F x) i = σ (b.repr x i) := by
+  have h : F = b.semilinearMap σ b := b.ext fun i ↦ by simpa using (hb i).eq
+  rw [h, repr_semilinearMap_apply]
+
+/-- In a basis of vectors fixed by a `σ`-semilinear map `F`, a vector is fixed by `F` if and only if
+its coordinates are fixed by `σ`. -/
+theorem isFixedPt_iff_forall_repr [Semiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}
+    {F : M →ₛₗ[σ] M} (b : Basis ι R M) (hb : ∀ i, IsFixedPt F (b i)) {x : M} :
+    IsFixedPt F x ↔ ∀ i, σ (b.repr x i) = b.repr x i := by
+  simp_rw [IsFixedPt, b.ext_elem_iff, b.repr_apply_of_forall_isFixedPt hb]
+
+/-- **The fixed vectors are free over the fixed ring.** A basis of vectors fixed by a `σ`-semilinear
+map `F` spans the set of all fixed vectors of `F` over the subring of the elements fixed by `σ`. It
+is linearly independent over this subring, because it is so over the whole ring. -/
+theorem coe_span_eqLocus_range [Ring R] [AddCommGroup M] [Module R M] {σ : R →+* R}
+    {F : M →ₛₗ[σ] M} (b : Basis ι R M) (hb : ∀ i, IsFixedPt F (b i)) :
+    (span (σ.eqLocus (.id R)) (Set.range b) : Set M) = fixedPoints F := by
+  refine Set.Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · induction hx using span_induction with
+    | mem x hx => obtain ⟨i, rfl⟩ := hx; exact hb i
+    | zero => exact map_zero F
+    | add x y _ _ hx hy => exact (map_add F x y).trans (congrArg₂ _ hx hy)
+    | smul a x _ hx => exact (map_smulₛₗ F (a : R) x).trans (congrArg₂ _ a.property hx)
+  · rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
+    exact sum_mem fun i _ ↦ smul_mem _ (⟨b.repr x i, (b.isFixedPt_iff_forall_repr hb).1 hx i⟩ :
+      σ.eqLocus (.id R)) (subset_span ⟨i, rfl⟩)
+
+end Module.Basis
 
 namespace LinearMap
 
