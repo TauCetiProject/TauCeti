@@ -174,8 +174,8 @@ theorem lattice_dual_standard [Algebra R A] [IsScalarTower R A B] (T : Type u) [
     refine (b.baseChange B).ext fun j ↦ ?_
     simp [e, baseChangeEvaluationEquiv_apply, Module.Dual.baseChangeEvaluation_tmul,
       Finsupp.single_apply, apply_ite (algebraMap R B)]
-  rw [lattice_dual, lattice_standard, standardLattice_eq_span_baseChange R A B b,
-    standardLattice_eq_span_baseChange R A B b.dualBasis, Basis.dualLattice_span,
+  rw [lattice_dual, lattice_standard, standardLattice_eq_span_baseChange A B b,
+    standardLattice_eq_span_baseChange A B b.dualBasis, Basis.dualLattice_span,
     Submodule.map_span, ← Set.range_comp]
   exact congrArg (fun f ↦ span A (Set.range f)) (funext he)
 
@@ -257,7 +257,8 @@ theorem hom_exactPairing_evaluation : (ε_ X (dual X)).hom = contractLeft R X :=
 /-- The underlying linear map of the coevaluation `η_ X X^∨` sends `1` to `∑ eᵢ ⊗ eᵢ^∨`. -/
 @[simp]
 theorem hom_exactPairing_coevaluation :
-    (η_ X (dual X)).hom = LinearMap.toSpanSingleton R (X ⊗[R] Module.Dual R X) (coevaluationTensor R X) := (rfl)
+    (η_ X (dual X)).hom =
+      LinearMap.toSpanSingleton R (X ⊗[R] Module.Dual R X) (coevaluationTensor R X) := (rfl)
 
 noncomputable instance : HasRightDual X := ⟨dual X⟩
 

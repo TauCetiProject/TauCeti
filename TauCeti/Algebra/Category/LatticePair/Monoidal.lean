@@ -254,32 +254,32 @@ theorem hom_whiskerRight (f : X₁ ⟶ X₂) (X : LatticePair.{u} R A B) :
 
 @[simp]
 theorem hom_hom_associator (X Y Z : LatticePair.{u} R A B) :
-    (α_ X Y Z).hom.hom = (TensorProduct.assoc R X Y Z).toLinearMap := 
+    (α_ X Y Z).hom.hom = (TensorProduct.assoc R X Y Z).toLinearMap :=
   isoMk_hom_hom _ _
 
 @[simp]
 theorem hom_inv_associator (X Y Z : LatticePair.{u} R A B) :
-    (α_ X Y Z).inv.hom = (TensorProduct.assoc R X Y Z).symm.toLinearMap := 
+    (α_ X Y Z).inv.hom = (TensorProduct.assoc R X Y Z).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
 @[simp]
 theorem hom_hom_leftUnitor (X : LatticePair.{u} R A B) :
-    (λ_ X).hom.hom = (TensorProduct.lid R X).toLinearMap := 
+    (λ_ X).hom.hom = (TensorProduct.lid R X).toLinearMap :=
   isoMk_hom_hom _ _
 
 @[simp]
 theorem hom_inv_leftUnitor (X : LatticePair.{u} R A B) :
-    (λ_ X).inv.hom = (TensorProduct.lid R X).symm.toLinearMap := 
+    (λ_ X).inv.hom = (TensorProduct.lid R X).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
 @[simp]
 theorem hom_hom_rightUnitor (X : LatticePair.{u} R A B) :
-    (ρ_ X).hom.hom = (TensorProduct.rid R X).toLinearMap := 
+    (ρ_ X).hom.hom = (TensorProduct.rid R X).toLinearMap :=
   isoMk_hom_hom _ _
 
 @[simp]
 theorem hom_inv_rightUnitor (X : LatticePair.{u} R A B) :
-    (ρ_ X).inv.hom = (TensorProduct.rid R X).symm.toLinearMap := 
+    (ρ_ X).inv.hom = (TensorProduct.rid R X).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
 /-! ### The lattice of a tensor product is the tensor product of the lattices -/
@@ -342,12 +342,12 @@ noncomputable instance : BraidedCategory (LatticePair.{u} R A B) :=
 
 @[simp]
 theorem hom_hom_braiding (X Y : LatticePair.{u} R A B) :
-    (β_ X Y).hom.hom = (TensorProduct.comm R X Y).toLinearMap := 
+    (β_ X Y).hom.hom = (TensorProduct.comm R X Y).toLinearMap :=
   isoMk_hom_hom _ _
 
 @[simp]
 theorem hom_inv_braiding (X Y : LatticePair.{u} R A B) :
-    (β_ X Y).inv.hom = (TensorProduct.comm R X Y).symm.toLinearMap := 
+    (β_ X Y).inv.hom = (TensorProduct.comm R X Y).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
 /-- The forgetful functor to `R`-modules is braided. -/
@@ -384,8 +384,8 @@ theorem lattice_standard_tensorObj_standard (T T' : Type u) [AddCommGroup T] [Mo
   let b := Module.Free.chooseBasis R T
   let b' := Module.Free.chooseBasis R T'
   rw [lattice_tensorObj_eq_map₂, lattice_standard, lattice_standard,
-    standardLattice_eq_span_baseChange R A B b, standardLattice_eq_span_baseChange R A B b',
-    standardLattice_eq_span_baseChange R A B (b.tensorProduct b'), map₂_span_span]
+    standardLattice_eq_span_baseChange A B b, standardLattice_eq_span_baseChange A B b',
+    standardLattice_eq_span_baseChange A B (b.tensorProduct b'), map₂_span_span]
   congr 1
   ext x
   simp [Set.mem_image2, Basis.tensorProduct_apply']

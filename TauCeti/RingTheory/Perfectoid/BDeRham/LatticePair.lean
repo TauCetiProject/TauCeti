@@ -116,10 +116,10 @@ theorem exists_zpow_smul_standardLattice_le
     (hu : (u : BDeRham R p) = algebraMap (BDeRhamPlus R p) (BDeRham R p) ξ)
     (X : BDeRhamLatticePair.{u} p R) :
     ∃ n : ℕ,
-      u ^ (n : ℤ) • LatticePair.standardLattice ℤ_[p] (BDeRhamPlus R p) (BDeRham R p) X ≤
+      u ^ (n : ℤ) • standardLattice ℤ_[p] (BDeRhamPlus R p) (BDeRham R p) X ≤
           X.lattice ∧
         X.lattice ≤
-          u ^ (-n : ℤ) • LatticePair.standardLattice ℤ_[p] (BDeRhamPlus R p) (BDeRham R p) X :=
+          u ^ (-n : ℤ) • standardLattice ℤ_[p] (BDeRhamPlus R p) (BDeRham R p) X :=
   have : IsLocalization.Away ξ (BDeRham R p) :=
     (irreducible_iff_ker_fontaineThetaBDeRhamPlus_eq_span.2 hξ).isLocalizationAway_fractionRing
   LatticePair.exists_zpow_smul_standardLattice_le ξ hu X

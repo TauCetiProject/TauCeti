@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.Algebra.Module.Lattice
+public import TauCeti.Algebra.Module.Lattice.StandardLattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
@@ -40,9 +40,8 @@ On `T = R` every unit `u` of `B` gives the pair `(R, u A)`. If `ξ ∈ A` is a u
 * `TauCeti.LatticePair.isoMk`: an isomorphism from a linear equivalence matching the lattices.
 * `TauCeti.LatticePair.forget`: the forgetful functor `(T, Ξ) ↦ T`.
 * `TauCeti.LatticePair.latticeFunctor`: the functor `(T, Ξ) ↦ Ξ`.
-* `TauCeti.LatticePair.standardLattice`, `TauCeti.LatticePair.standard`: the standard lattice and
-  the standard pair of a finite free `R`-module.
-* `TauCeti.LatticePair.standardLatticeEquiv`: the standard lattice is `A ⊗[R] T`.
+* `TauCeti.LatticePair.standard`: the standard pair of a finite free `R`-module `T`, whose lattice
+  is the standard lattice `TauCeti.standardLattice R A B T`.
 * `TauCeti.LatticePair.line`: the pair `(R, u A)` for a unit `u` of `B`.
 
 ## Main results
@@ -297,79 +296,27 @@ end General
 section Standard
 
 variable (R : Type r) (A : Type v) (B : Type w) [CommRing R] [CommRing A] [CommRing B]
-  [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
-
-/-- The **standard lattice** in `B ⊗[R] T`: the image of `A ⊗[R] T`. -/
-def standardLattice (T : Type*) [AddCommGroup T] [Module R T] : Submodule A (B ⊗[R] T) :=
-  LinearMap.range (AlgebraTensorModule.rTensor R T (Algebra.linearMap A B))
-
-variable {T : Type*} [AddCommGroup T] [Module R T]
-
-theorem tmul_mem_standardLattice (a : A) (t : T) :
-    algebraMap A B a ⊗ₜ[R] t ∈ standardLattice R A B T :=
-  ⟨a ⊗ₜ t, by simp⟩
-
-/-- The standard lattice is the `A`-span of the vectors `1 ⊗ t`. -/
-theorem standardLattice_eq_span :
-    standardLattice R A B T = Submodule.span A (Set.range fun t : T ↦ (1 : B) ⊗ₜ[R] t) := by
-  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
-  · rintro _ ⟨x, rfl⟩
-    induction x using TensorProduct.inductionOn with
-    | tmul a t =>
-      have h : algebraMap A B a ⊗ₜ[R] t = a • ((1 : B) ⊗ₜ[R] t) := by
-        rw [smul_tmul', Algebra.algebraMap_eq_smul_one]
-      simpa [h] using Submodule.smul_mem _ a (Submodule.subset_span (Set.mem_range_self t))
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  · rintro _ ⟨t, rfl⟩
-    simpa using tmul_mem_standardLattice R A B 1 t
-
-/-- The standard lattice is the `A`-span of the scalar extension of any `R`-basis of `T`. -/
-theorem standardLattice_eq_span_baseChange {ι : Type*} (b : Basis ι R T) :
-    standardLattice R A B T = Submodule.span A (Set.range (b.baseChange B)) := by
-  rw [standardLattice_eq_span]
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
-  · rintro _ ⟨t, rfl⟩
-    induction b.mem_span t using Submodule.span_induction with
-    | mem t ht =>
-      obtain ⟨i, rfl⟩ := ht
-      exact Submodule.subset_span (Set.mem_range.2 ⟨i, by simp⟩)
-    | zero => simp
-    | add x y _ _ hx hy => simpa [tmul_add] using add_mem hx hy
-    | smul c x _ hx =>
-      simpa [tmul_smul, algebraMap_smul] using Submodule.smul_mem _ (algebraMap R A c) hx
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨b i, by simp⟩
-
-/-- If `A → B` is injective and `T` is flat, the standard lattice is `A ⊗[R] T`. -/
-noncomputable def standardLatticeEquiv [FaithfulSMul A B] [Module.Flat R T] :
-    A ⊗[R] T ≃ₗ[A] standardLattice R A B T :=
-  LinearEquiv.ofInjective (AlgebraTensorModule.rTensor R T (Algebra.linearMap A B))
-    (Module.Flat.rTensor_preserves_injective_linearMap
-      ((Algebra.linearMap A B).restrictScalars R) (FaithfulSMul.algebraMap_injective A B))
-
-@[simp]
-theorem coe_standardLatticeEquiv_tmul [FaithfulSMul A B] [Module.Flat R T] (a : A) (t : T) :
-    (standardLatticeEquiv R A B (a ⊗ₜ[R] t) : B ⊗[R] T) = algebraMap A B a ⊗ₜ[R] t := (rfl)
+  [Algebra A B] [Algebra R B] {T : Type*} [AddCommGroup T] [Module R T]
 
 /-- The scalar extension of a linear map carries the standard lattice into the standard
 lattice. -/
 theorem baseChange_mem_standardLattice {T' : Type*} [AddCommGroup T'] [Module R T']
     (f : T →ₗ[R] T') {x : B ⊗[R] T} (hx : x ∈ standardLattice R A B T) :
     f.baseChange B x ∈ standardLattice R A B T' := by
-  obtain ⟨x, rfl⟩ := hx
-  induction x using TensorProduct.inductionOn with
-  | tmul a t => simpa using tmul_mem_standardLattice R A B a (f t)
-  | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
+  rw [standardLattice_eq_span] at hx
+  refine (Submodule.span_le (p := (standardLattice R A B T').comap
+    ((f.baseChange B).restrictScalars A))).2 ?_ hx
+  rintro _ ⟨t, rfl⟩
+  simp
+
+variable [Algebra R A] [IsScalarTower R A B]
+
+/-- If `A → B` is injective and `T` is free, the standard lattice of `B ⊗[R] T` is free. -/
+instance free_standardLattice [FaithfulSMul A B] [Module.Free R T] :
+    Module.Free A (standardLattice R A B T) :=
+  Module.Free.of_equiv (isBaseChange_toStandardLattice (L := R) (A := A) (B := B) (D := T)).equiv
 
 variable [IsFractionRing A B]
-
-instance isFullLattice_standardLattice [Module.Free R T] [Module.Finite R T] :
-    (standardLattice R A B T).IsFullLattice B := by
-  rw [standardLattice_eq_span_baseChange R A B (Module.Free.chooseBasis R T)]
-  infer_instance
-
-instance free_standardLattice [Module.Free R T] : Module.Free A (standardLattice R A B T) :=
-  Module.Free.of_equiv (standardLatticeEquiv R A B)
 
 /-- The **standard pair** `(T, A ⊗[R] T)` on a finite free `R`-module `T`. -/
 noncomputable abbrev standard (T : Type u) [AddCommGroup T] [Module R T] [Module.Free R T]
@@ -405,7 +352,8 @@ variable {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra A B]
 /-- If `B` is obtained from `A` by inverting `ξ`, any two full lattices `L` and `M` in a
 `B`-module satisfy `ξⁿ L ⊆ M ⊆ ξ⁻ⁿ L` for some `n`. Here `u` is `ξ` as a unit of `B`. -/
 theorem exists_zpow_smul_le_and_le {V : Type*} [AddCommGroup V] [Module A V] [Module B V]
-    [IsScalarTower A B V] (ξ : A) [IsLocalization.Away ξ B] {u : Bˣ} (hu : (u : B) = algebraMap A B ξ)
+    [IsScalarTower A B V] (ξ : A) [IsLocalization.Away ξ B] {u : Bˣ}
+    (hu : (u : B) = algebraMap A B ξ)
     (L M : Submodule A V) [L.IsFullLattice B] [M.IsFullLattice B] :
     ∃ n : ℕ, u ^ (n : ℤ) • L ≤ M ∧ M ≤ u ^ (-n : ℤ) • L := by
   have key (P Q : Submodule A V) [P.IsFullLattice B] [Q.IsFullLattice B] :
@@ -468,7 +416,8 @@ instance isFullLattice_span_unit_tmul_one (u : Bˣ) :
 instance free_span_unit_tmul_one (u : Bˣ) :
     Module.Free A (Submodule.span A {(u : B) ⊗ₜ[R] (1 : R)}) := by
   rw [← range_lineBasis]
-  exact .of_basis (.span ((LinearIndependent.iff_fractionRing A B).2 (lineBasis R u).linearIndependent))
+  exact .of_basis
+    (.span ((LinearIndependent.iff_fractionRing A B).2 (lineBasis R u).linearIndependent))
 
 /-- The rank-one pair `(R, u A)`, for a unit `u` of `B`: the lattice is the `A`-span of `u ⊗ 1` in
 `B ⊗[R] R ≃ B`. For `A = B_dR⁺`, `B = B_dR` and `u = ξⁿ`, it is `(ℤ_p, ξⁿ B_dR⁺)`. -/
@@ -516,7 +465,7 @@ omit [IsFractionRing A B] in
 /-- The standard lattice of `T = R` is the lattice `A (1 ⊗ 1)`. -/
 theorem standardLattice_self :
     standardLattice R A B R = Submodule.span A {((1 : Bˣ) : B) ⊗ₜ[R] (1 : R)} := by
-  rw [standardLattice_eq_span_baseChange R A B (Basis.singleton Unit R)]
+  rw [standardLattice_eq_span_baseChange A B (Basis.singleton Unit R)]
   simp [Set.range_unique]
 
 /-- **A nonstandard pair.** If `ξ ∈ A` is a unit `u` in `B` but not a unit in `A`, then the pair
