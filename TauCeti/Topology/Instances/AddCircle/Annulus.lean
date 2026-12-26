@@ -52,6 +52,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
   deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
   itself.
+* `TauCeti.snd_apply_mem_iff_of_apply_add`: for `ℓ ≠ 0`, an injective such map preserving the
+  height off a band `ℝ × J` preserves that band.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -132,6 +134,20 @@ theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ 
     exact hp ▸ hy x
   · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
     exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
+
+/-- For a nonzero period, an injective map of the strip commuting with the deck translation,
+continuous along horizontal lines and preserving the height off a set `J` of heights, preserves the
+band `ℝ × J`: it maps a point into the band exactly when the point lies in it. -/
+theorem snd_apply_mem_iff_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
+    (hc : ∀ y : Y, Continuous fun x : ℝ => (F (x, y)).1) (hinj : Injective F) {J : Set Y}
+    (hout : ∀ p : ℝ × Y, p.2 ∉ J → (F p).2 = p.2) (p : ℝ × Y) : (F p).2 ∈ J ↔ p.2 ∈ J := by
+  refine ⟨fun h ↦ by_contra fun hp ↦ hp (hout p hp ▸ h), fun hp ↦ by_contra fun h ↦ ?_⟩
+  -- The horizontal line through `F p` is mapped onto itself, so `p` lies on it.
+  obtain ⟨q, hq, hqp⟩ := (image_setOf_snd_eq_of_apply_add hℓ hF (hc (F p).2)
+    fun _ ↦ hout _ h).symm.subset (show F p ∈ {q : ℝ × Y | q.2 = (F p).2} from rfl)
+  rw [hinj hqp] at hq
+  exact h (hq ▸ hp)
 
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is

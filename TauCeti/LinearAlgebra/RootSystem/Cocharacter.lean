@@ -54,6 +54,25 @@ theorem cocharacterHom_neg (y : Y) :
   ext u x
   simp
 
+@[simp]
+theorem cocharacterHom_sub (y z : Y) :
+    (P.cocharacterHom (y - z) : A →* (Multiplicative X →* A)) =
+      P.cocharacterHom y / P.cocharacterHom z := by
+  rw [sub_eq_add_neg, cocharacterHom_add, cocharacterHom_neg, div_eq_mul_inv]
+
+@[simp]
+theorem cocharacterHom_zsmul (n : ℤ) (y : Y) :
+    (P.cocharacterHom (n • y) : A →* (Multiplicative X →* A)) =
+      P.cocharacterHom y ^ n := by
+  ext u x
+  simp [zpow_mul']
+
+@[simp]
+theorem cocharacterHom_nsmul (n : ℕ) (y : Y) :
+    (P.cocharacterHom (n • y) : A →* (Multiplicative X →* A)) =
+      P.cocharacterHom y ^ n := by
+  simpa only [natCast_zsmul, zpow_natCast] using P.cocharacterHom_zsmul (A := A) (n : ℤ) y
+
 /-- Cocharacter evaluation commutes with changing the value group. -/
 @[simp]
 theorem comp_cocharacterHom {B : Type*} [CommGroup B] (f : A →* B) (y : Y) (u : A) :
@@ -63,6 +82,7 @@ theorem comp_cocharacterHom {B : Type*} [CommGroup B] (f : A →* B) (y : Y) (u 
 
 /-- Pulling a torus point back along the map on weights amounts to applying
 the contravariant coweight map to the cocharacter. -/
+@[simp]
 theorem Hom.cocharacterHom_comp_weightMap {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
     {P : RootPairing ι ℤ X Y} {Q : RootPairing ι' ℤ X' Y'} (f : P.Hom Q) (y : Y') (u : A) :
     (Q.cocharacterHom y u).comp f.weightMap.toAddMonoidHom.toMultiplicative =

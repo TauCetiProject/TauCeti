@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Perron.Regular
 import Mathlib.MeasureTheory.Constructions.UnitInterval
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral

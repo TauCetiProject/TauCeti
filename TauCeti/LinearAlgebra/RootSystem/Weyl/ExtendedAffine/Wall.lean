@@ -58,7 +58,7 @@ the Weyl group, which preserves the pairing of roots and coroots
 * `RootPairing.fundamentalAlcoveStabilizerToPerm_mem_matrixSymmetryGroup`: **the action of `Ω` on
   the walls preserves the affine Cartan matrix.**
 * `RootPairing.fundamentalAlcoveStabilizerToPerm_injective`: for a root system the action is
-  faithful.
+  faithful, so `Ω` is finite.
 
 ## References
 
@@ -249,6 +249,10 @@ theorem fundamentalAlcoveStabilizerToPerm_injective [P.IsRootSystem] :
   -- Hence so does every root, and the roots span the weight space.
   simpa [sub_eq_zero] using (P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr
     (P.flip.coroot'_eq_zero_of_forall_mem_support b.flip hsimple))
+
+/-- For a root system, the stabilizer `Ω` of the fundamental alcove is finite. -/
+instance [P.IsRootSystem] : Finite (P.fundamentalAlcoveStabilizer b) :=
+  .of_injective _ (fundamentalAlcoveStabilizerToPerm_injective b)
 
 /-- For a root system, the homomorphism from the fundamental alcove stabilizer to the symmetry
 group of the affine Cartan matrix is injective. -/

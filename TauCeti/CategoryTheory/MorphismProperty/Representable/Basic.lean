@@ -34,6 +34,12 @@ point of `B(T)`, as an object of `C`, with its universal property in terms of po
 * `CategoryTheory.MorphismProperty.relative_of_descendsAlong`: if `P` descends along `Q`, and for
   every `g : F.obj a ⟶ Y` there is `p : a' ⟶ a` satisfying `Q` such that the base change of `f`
   along `F.map p ≫ g` satisfies `P`, then `f` satisfies `P.relative F`.
+* `CategoryTheory.MorphismProperty.of_isPullback_map`: if the base change of `f` along `l` is
+  `F.map k` with `P k`, then the base changes of `f` along the morphisms factoring through `l`
+  satisfy `P`.
+* `CategoryTheory.MorphismProperty.relative.exists_map_comp_eq`: two morphisms `F.obj T ⟶ X` lift
+  along `a : F.obj U ⟶ X` satisfying `Q.relative F` after base change along a morphism satisfying
+  `Q`.
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
 * `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
@@ -103,7 +109,35 @@ theorem relative_of_descendsAlong [P.RespectsIso] [P.DescendsAlong Q]
       (by simp [k, ← Functor.map_comp]) (hf.isPullback g)
   exact of_isPullback_of_descendsAlong (sq.of_map_of_faithful F).flip hp hP
 
+/-- Let `P` be stable under base change. If the base change of `f` along `l : F.obj b ⟶ Y` is
+`F.map k` with `P k`, then the base change of `f` along any morphism `l' : F.obj b' ⟶ Y` that
+factors through `l` satisfies `P`. -/
+theorem of_isPullback_map [P.IsStableUnderBaseChange] {b b' c c' : C} {l : F.obj b ⟶ Y} {k : c ⟶ b}
+    {x : F.obj c ⟶ X} (sq : IsPullback x (F.map k) f l) {l' : F.obj b' ⟶ Y} {k' : c' ⟶ b'}
+    {y : F.obj c' ⟶ X} (sq' : IsPullback y (F.map k') f l') {s : b' ⟶ b} (hs : F.map s ≫ l = l')
+    (hk : P k) : P k' := by
+  subst hs
+  obtain ⟨m, hm⟩ := F.map_surjective (sq.lift y (F.map (k' ≫ s)) (by simp [sq'.w]))
+  have h : IsPullback (F.map m) (F.map k') (F.map k) (F.map s) :=
+    .of_right (by simpa [hm] using sq') (by simp [hm]) sq
+  exact P.of_isPullback (h.of_map_of_faithful F) hk
+
 end
+
+/-- Let `a : F.obj U ⟶ X` satisfy `Q.relative F`, for `Q` stable under composition. Every two
+morphisms `x, y : F.obj T ⟶ X` lift along `a` after base change along one morphism `p : T' ⟶ T`
+satisfying `Q`. -/
+theorem relative.exists_map_comp_eq {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D}
+    [F.Full] {Q : MorphismProperty C} [Q.IsStableUnderComposition] {X : D} {U T : C}
+    {a : F.obj U ⟶ X} (ha : Q.relative F a) (x y : F.obj T ⟶ X) :
+    ∃ (T' : C) (p : T' ⟶ T) (u v : T' ⟶ U),
+      Q p ∧ F.map p ≫ x = F.map u ≫ a ∧ F.map p ≫ y = F.map v ≫ a := by
+  -- Base change to `a` along `x`, and then along `y`.
+  let p₁ := ha.rep.snd x
+  let p₂ := ha.rep.snd (F.map p₁ ≫ y)
+  exact ⟨_, p₂ ≫ p₁, p₂ ≫ ha.rep.fst' x, ha.rep.fst' (F.map p₁ ≫ y),
+    comp_mem _ _ _ (ha.property_snd _) (ha.property_snd _), by simp [ha.rep.w, p₁],
+    by simp [ha.rep.w, p₂]⟩
 
 /-- If `F` reflects monomorphisms, a relatively representable monomorphism `f` satisfies
 `(monomorphisms C).relative F`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -18,8 +19,9 @@ changes along morphisms from integral subsingleton schemes (such as spectra of f
 flatness or Noetherian hypothesis), and shows that every reduced scheme over a perfect field is
 geometrically reduced over that field, without any finiteness hypothesis. In particular, typeclass
 search supplies `GeometricallyReduced` for reduced schemes over algebraically closed, finite, and
-characteristic-zero fields. Likewise the fibre product of two reduced schemes over a perfect field
-is reduced, with no finiteness hypothesis on either factor.
+characteristic-zero fields. The spectrum of a geometrically reduced algebra is geometrically reduced
+over the spectrum of the base ring. Finally, the fibre product of two reduced schemes over a perfect
+field is reduced, with no finiteness hypothesis on either factor.
 
 ## Main declarations
 
@@ -33,6 +35,8 @@ is reduced, with no finiteness hypothesis on either factor.
   field `K`) yields a reduced scheme.
 * `TauCeti.AlgebraicGeometry.geometricallyReduced_of_perfectField`: a reduced scheme over a
   perfect field is geometrically reduced over that field.
+* `TauCeti.AlgebraicGeometry.geometricallyReduced_specAlgebraMap`: `Spec A ⟶ Spec R` is
+  geometrically reduced for a geometrically reduced `R`-algebra `A`.
 * `TauCeti.AlgebraicGeometry.isReduced_pullback_of_perfectField`: the fibre product of two reduced
   schemes over a perfect field is reduced.
 
@@ -118,6 +122,17 @@ instance (priority := low) geometricallyReduced_of_perfectField {k : Type u} [Fi
   rw [geometricallyReduced_iff, geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
   intro K _ _
   exact isReduced_pullback_of_perfectField f (Spec.algebraMap k K)
+
+/-- If `A` is a geometrically reduced `R`-algebra, the morphism `Spec A ⟶ Spec R` is geometrically
+reduced. -/
+instance geometricallyReduced_specAlgebraMap (R A : Type u) [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra.IsGeometricallyReduced R A] : GeometricallyReduced (Spec.algebraMap R A) := by
+  rw [geometricallyReduced_iff, geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+  intro K _ _
+  have : _root_.IsReduced (K ⊗[R] A) := Algebra.isReduced_of_isGeometricallyReduced K
+  have : _root_.IsReduced (A ⊗[R] K) :=
+    isReduced_of_injective _ (Algebra.TensorProduct.comm R A K).injective
+  exact isReduced_of_isOpenImmersion (pullbackSpecIso R A K).hom
 
 end AlgebraicGeometry
 

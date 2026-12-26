@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # The normalized valuation of a discrete valuation ring
@@ -26,6 +27,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   integer power of an irreducible element.
 * `TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible`: an irreducible element
   is a uniformizer.
+* `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
+  the valuation of `K`.
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
   valuation rings with an irreducible element in its image preserves the valuations of the fraction
   fields.
@@ -49,9 +52,8 @@ theorem valuation_algebraMap_of_irreducible {π : R} (hπ : Irreducible π) :
 /-- The normalized discrete valuation of the `m`-th power of an irreducible element is `exp (-m)`,
 for every integer `m`. -/
 theorem valuation_algebraMap_zpow_of_irreducible {π : R} (hπ : Irreducible π) (m : ℤ) :
-    (maximalIdeal R).valuation K (algebraMap R K π ^ m) = WithZero.exp (-m) := by
-  rw [map_zpow₀, valuation_algebraMap_of_irreducible K hπ, ← WithZero.exp_zsmul, smul_neg,
-    smul_eq_mul, mul_one]
+    (maximalIdeal R).valuation K (algebraMap R K π ^ m) = WithZero.exp (-m) :=
+  Valuation.map_zpow_of_eq_exp_neg_one _ (valuation_algebraMap_of_irreducible K hπ) m
 
 /-- An irreducible element of a discrete valuation ring is a uniformizer of the normalized discrete
 valuation of the fraction field. -/
@@ -60,6 +62,13 @@ theorem isUniformizer_algebraMap_of_irreducible {π : R} (hπ : Irreducible π) 
   have hv := valuation_algebraMap_of_irreducible K hπ
   rw [Valuation.IsUniformizer.iff,
     Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
+
+/-- A discrete valuation ring is the ring of integers of the normalized valuation of its fraction
+field. -/
+theorem integers_valuation_maximalIdeal : ((maximalIdeal R).valuation K).Integers R where
+  hom_inj := IsFractionRing.injective R K
+  map_le_one := (maximalIdeal R).valuation_le_one
+  exists_of_le_one _ := exists_lift_of_le_one
 
 variable {K} in
 /-- Let `φ : R → S` be a homomorphism of discrete valuation rings which maps some `π` to an
