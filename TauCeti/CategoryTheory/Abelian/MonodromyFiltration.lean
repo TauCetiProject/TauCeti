@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Basic
+public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Subobject
-public import TauCeti.CategoryTheory.Abelian.Subobject.ExactFunctor
+public import TauCeti.CategoryTheory.Subobject.Functor
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 import Mathlib.CategoryTheory.Abelian.FreydMitchell
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
@@ -105,7 +105,8 @@ theorem subobjectModule_mapSubobject_monodromyFiltration (hN : IsNilpotent N) (a
     simp
   rw [Module.End.monodromyFiltration_eq_finset_sup _ h, monodromyFiltration_def,
     F.mapSubobject_finset_sup, map_finset_sup]
-  simp [Function.comp_def, F.mapSubobject_inf]
+  simp [Function.comp_def, F.mapSubobject_inf, F.mapSubobject_imageSubobject,
+    -Functor.mapSubobject_mk]
 
 /-- Monodromy filtrations can be recognized after a faithful exact functor to modules. -/
 theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Subobject X} :
@@ -121,7 +122,7 @@ theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Sub
   · rw [← ModuleCat.subobjectModule_exists, ← F.mapSubobject_exists, OrderIso.le_iff_le,
       F.mapSubobject_le_iff_le]
     exact h.exists_le i
-  · simpa using
+  · simpa [F.mapSubobject_sup, F.mapSubobject_exists] using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.exists_pow_sup r)
   · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.inf_pullback_pow r)
@@ -130,7 +131,7 @@ theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Sub
   · rw [← F.mapSubobject_le_iff_le, ← OrderIso.le_iff_le (F.obj X).subobjectModule,
       F.mapSubobject_exists, ModuleCat.subobjectModule_exists]
     exact h.map_le i
-  · simpa using h.map_pow_sup r
+  · simpa [F.mapSubobject_sup, F.mapSubobject_exists] using h.map_pow_sup r
   · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using h.inf_comap_pow r
 
 end Module
@@ -175,7 +176,6 @@ filtration centred at `c`. -/
 theorem isMonodromyFiltration_monodromyFiltration (hN : IsNilpotent N) (c : ℤ) :
     N.IsMonodromyFiltration c fun i ↦ N.monodromyFiltration (i - c) := by
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
-  have := F.additive_of_preserves_binary_products
   rw [isMonodromyFiltration_iff_module N F]
   simpa only [subobjectModule_mapSubobject_monodromyFiltration N F hN] using
     Module.End.isMonodromyFiltration_monodromyFiltration (F.isNilpotent_hom_map_asHom_iff.2 hN) c
@@ -185,7 +185,6 @@ namespace IsMonodromyFiltration
 /-- An endomorphism with a monodromy filtration is nilpotent. -/
 theorem isNilpotent (hM : N.IsMonodromyFiltration c M) : IsNilpotent N := by
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
-  have := F.additive_of_preserves_binary_products
   exact F.isNilpotent_hom_map_asHom_iff.1 ((isMonodromyFiltration_iff_module N F).1 hM).isNilpotent
 
 /-- A monodromy filtration of `N` centred at `c` is unique. -/

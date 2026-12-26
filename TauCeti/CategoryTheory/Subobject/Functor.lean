@@ -12,9 +12,11 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
-# Subobjects and chain conditions along a conservative functor
+# Subobjects and chain conditions along a functor
 
 A functor `F : C ⥤ D` that preserves monomorphisms sends a subobject `B` of `X` to the subobject of
 `F.obj X` represented by the image of the inclusion of `B`. If `F` also reflects isomorphisms, for
@@ -38,6 +40,12 @@ equivalences; see `CategoryTheory.Equivalence.subobjectOrderIso`.
   functor that preserves pullbacks commutes with inverse images and infima of subobjects.
 * `CategoryTheory.Functor.mapSubobject_kernelSubobject`: compatibility with a kernel that the
   functor preserves.
+* `CategoryTheory.Functor.mapSubobject_imageSubobject`,
+  `CategoryTheory.Functor.mapSubobject_exists`: a functor that preserves monomorphisms and
+  epimorphisms, with balanced target, commutes with images.
+* `CategoryTheory.Functor.mapSubobject_sup`, `CategoryTheory.Functor.mapSubobject_finset_sup`: if it
+  also preserves binary coproducts, it commutes with finite suprema. For abelian categories this
+  holds for each additive functor that preserves monomorphisms and epimorphisms, exact or not.
 * `CategoryTheory.Functor.mapSubobject_le_iff_le`: a functor that preserves pullbacks and reflects
   isomorphisms reflects the order of subobjects.
 * `CategoryTheory.Functor.mapSubobject_strictMono`: a functor that preserves monomorphisms
@@ -111,6 +119,76 @@ theorem mapSubobject_kernelSubobject {Y : C} (f : X ⟶ Y) [HasKernel f] [HasKer
     (by rw [PreservesKernel.iso_hom, kernelComparison_comp_ι])
 
 end Zero
+
+section Images
+
+variable [F.PreservesEpimorphisms] [HasImages C] [HasEqualizers C] [Balanced D] [HasImages D]
+  [HasEqualizers D] {X} {Y : C}
+
+/-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
+images of morphisms. -/
+-- `imageSubobject` abbreviates a `Subobject.mk`, so this must come before `mapSubobject_mk`.
+@[simp high]
+theorem mapSubobject_imageSubobject (f : X ⟶ Y) :
+    F.mapSubobject Y (imageSubobject f) = imageSubobject (F.map f) := by
+  rw [mapSubobject_apply, ← imageSubobject_mono,
+    ← imageSubobject_comp_eq_of_epi (F.map (factorThruImageSubobject f)), ← F.map_comp,
+    imageSubobject_arrow_comp]
+
+/-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
+images of subobjects. -/
+@[simp]
+theorem mapSubobject_exists (f : X ⟶ Y) (B : Subobject X) :
+    F.mapSubobject Y ((Subobject.exists f).obj B) =
+      (Subobject.exists (F.map f)).obj (F.mapSubobject X B) := by
+  rw [Subobject.exists_eq_imageSubobject, mapSubobject_imageSubobject, F.map_comp,
+    ← Subobject.exists_obj_imageSubobject, imageSubobject_mono, mapSubobject_apply]
+
+variable [HasBinaryCoproducts C] [HasBinaryCoproducts D]
+  [PreservesColimitsOfShape (Discrete WalkingPair) F]
+
+/-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
+target, commutes with suprema of subobjects. -/
+@[simp]
+theorem mapSubobject_sup (A B : Subobject X) :
+    F.mapSubobject X (A ⊔ B) = F.mapSubobject X A ⊔ F.mapSubobject X B := by
+  refine le_antisymm ?_ ((F.mapSubobject X).monotone.le_map_sup A B)
+  -- `A ⊔ B` is contained in the image of `A ⨿ B ⟶ X`, and `F` preserves this image.
+  have h : A ⊔ B ≤ imageSubobject (coprod.desc A.arrow B.arrow) := sup_le
+    (Subobject.le_of_comm (coprod.inl ≫ factorThruImageSubobject _) (by simp))
+    (Subobject.le_of_comm (coprod.inr ≫ factorThruImageSubobject _) (by simp))
+  refine ((F.mapSubobject X).monotone h).trans ?_
+  rw [mapSubobject_imageSubobject]
+  let S := F.mapSubobject X A ⊔ F.mapSubobject X B
+  have hA : Subobject.mk (F.map A.arrow) ≤ S := le_sup_left
+  have hB : Subobject.mk (F.map B.arrow) ≤ S := le_sup_right
+  have hc := isColimitOfHasBinaryCoproductOfPreservesColimit F (A : C) (B : C)
+  obtain ⟨l, hl, hr⟩ := BinaryCofan.IsColimit.desc' hc (Subobject.ofMkLE _ S hA)
+    (Subobject.ofMkLE _ S hB)
+  refine imageSubobject_le _ l (BinaryCofan.IsColimit.hom_ext hc ?_ ?_)
+  · rw [reassoc_of% hl, Subobject.ofMkLE_arrow]
+    simp [← F.map_comp]
+  · rw [reassoc_of% hr, Subobject.ofMkLE_arrow]
+    simp [← F.map_comp]
+
+open scoped ZeroObject in
+/-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
+target, commutes with finite suprema of subobjects. -/
+theorem mapSubobject_finset_sup [HasZeroObject C] [HasZeroObject D] {ι : Type*} (s : Finset ι)
+    (B : ι → Subobject X) :
+    F.mapSubobject X (s.sup B) = s.sup fun i ↦ F.mapSubobject X (B i) := by
+  let := HasZeroObject.zeroMorphismsOfZeroObject (C := C)
+  let := HasZeroObject.zeroMorphismsOfZeroObject (C := D)
+  -- The two inclusions `0 ⟶ 0 ⨿ 0` agree, so the identity of `F.obj 0` is zero.
+  have h0 : IsZero (F.obj (0 : C)) := by
+    obtain ⟨l, hl, hr⟩ := BinaryCofan.IsColimit.desc'
+      (isColimitOfHasBinaryCoproductOfPreservesColimit F (0 : C) (0 : C)) (𝟙 _) 0
+    rw [IsZero.iff_id_eq_zero, ← hl, ← hr]
+    exact congrArg (F.map · ≫ l) ((isZero_zero C).eq_of_src _ _)
+  have := preservesZeroMorphisms_of_map_zero_object (F := F) h0.isoZero
+  exact Finset.apply_sup_eq_sup_comp _ F.mapSubobject_sup (F.mapSubobject_bot X)
+
+end Images
 
 section ReflectsIsomorphisms
 
