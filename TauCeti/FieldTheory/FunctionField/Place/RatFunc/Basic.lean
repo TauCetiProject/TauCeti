@@ -64,6 +64,8 @@ becomes the bijection `TauCeti.Place.ratFuncEquiv`.
 * `TauCeti.Place.eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C` and
   `TauCeti.Place.ratFuncDegreeOneEquiv`: the degree-one places are `ℙ¹(k) = k ∪ {∞}`
   (Stichtenoth, Corollary 1.2.3).
+* `TauCeti.Place.exists_eq_adicOfIrreducible_X_sub_C_of_X_mem_integers`: a degree-one place at which
+  `x` is regular is the place of some `X - a`.
 * `TauCeti.Place.exists_degree_eq_one_adjoin`: `k⟮x⟯` has a rational place for every
   transcendental `x`.
 * `TauCeti.Place.infinite_setOf_degree_eq_one_ratFunc` and
@@ -571,6 +573,14 @@ theorem eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C {P : Place k (RatFunc k)
     exact (hqm.eq_X_add_C hq1).symm
   exact Or.inr ⟨-q.coeff 0, (congrArg (ofPrime k (RatFunc k)) (HeightOneSpectrum.ext (by
     rw [HeightOneSpectrum.ofIrreducible_asIdeal, hqeq, hspan]))).symm⟩
+
+/-- **A rational place of `k(x)` at which `x` is regular is the place of a linear polynomial**
+`X - a`: the place at infinity is excluded by `TauCeti.Place.X_notMem_integers_iff_eq_infty`. -/
+theorem exists_eq_adicOfIrreducible_X_sub_C_of_X_mem_integers {P : Place k (RatFunc k)}
+    (hP : P.degree = 1) (hX : (RatFunc.X : RatFunc k) ∈ P.integers) :
+    ∃ a : k, P = adicOfIrreducible (irreducible_X_sub_C a) :=
+  (eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hP).resolve_left fun hinf ↦
+    X_notMem_integers_iff_eq_infty.mpr hinf hX
 
 variable (k)
 

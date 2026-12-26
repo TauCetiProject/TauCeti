@@ -72,6 +72,8 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
   when its gaps are `1, …, g`.
 * `TauCeti.Place.weierstrassWeight_eq_genus_choose_two_iff`: the weight of a rational place is
   maximal exactly when `2` is a pole number there.
+* `TauCeti.Place.weierstrassWeight_le_one_iff_not_isGap_five`: in genus `3`, the weight of a
+  rational place is at most `1` exactly when `5` is not a gap there.
 
 ## References
 
@@ -716,6 +718,33 @@ theorem weierstrassWeight_eq_genus_choose_two_iff (hF : IsFunctionField k F)
       | succ c ih => rw [Finset.sum_range_succ, ih]; ring
     rw [hodd] at hsq
     omega
+
+/-- **In genus three, a rational place has weight at most one exactly when `5` is not a gap**,
+for a function field with exact constants. The gaps form a `3`-element subset of `1, …, 5`
+containing `1`, and containing `4` only if it contains `2`, since pole numbers are closed under
+addition. Of these, `{1, 2, 3}` and `{1, 2, 4}`, of weight `0` and `1`, avoid `5`, while
+`{1, 2, 5}` and `{1, 3, 5}` have weight `2` and `3`. -/
+theorem weierstrassWeight_le_one_iff_not_isGap_five (hF : IsFunctionField k F)
+    (hg : genus k F = 3) {P : Place k F} (hP : P.degree = 1) :
+    P.weierstrassWeight ≤ 1 ↔ ¬ P.IsGap 5 := by
+  have hex := P.isIntegrallyClosedIn_of_degree_eq_one hP
+  have hcard := P.card_weierstrassGaps hF hP
+  have hadd := P.weierstrassWeight_add_card_add_one_choose_two
+  have h1 := P.one_mem_weierstrassGaps hF hex hP (by omega)
+  have hsub : P.weierstrassGaps ∈ (Finset.Icc 1 5).powerset := Finset.mem_powerset.mpr
+    fun n hn ↦ by
+      rw [P.mem_weierstrassGaps_iff, hg] at hn
+      exact Finset.mem_Icc.mpr ⟨hn.1, by omega⟩
+  -- If `2` is a pole number, then so is `4`.
+  have h24 : 2 ∉ P.weierstrassGaps → 4 ∉ P.weierstrassGaps := by
+    simp only [P.mem_weierstrassGaps_iff_isGap hF hex, isGap_iff_not_isPoleNumber, not_not]
+    exact fun h2 ↦ h2.add h2
+  have key : ∀ G ∈ (Finset.Icc 1 5).powerset, G.card = 3 → 1 ∈ G → (2 ∉ G → 4 ∉ G) →
+      (∑ n ∈ G, n ≤ 7 ↔ 5 ∉ G) := by
+    decide
+  rw [hcard, hg] at hadd
+  rw [← P.mem_weierstrassGaps_iff_isGap hF hex, ← key _ hsub (hcard.trans hg) h1 h24, ← hadd]
+  simp [Nat.choose]
 
 end Place
 
