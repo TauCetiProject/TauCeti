@@ -61,7 +61,7 @@ pointed Weierstrass atlas over `S`. The origin of `E` need not lie over `s`. -/
 theorem nonempty_pointedWeierstrassAtlas_of_isFpqcCover [IsFpqcCover p] (hs : s ≫ π = 𝟙 S)
     (E : EllipticCurveGeom S') {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) :
     Nonempty (PointedWeierstrassAtlas π s) := by
-  obtain ⟨g, H, h₀⟩ := GrpObj.exists_isPullback_and_one_left_comp_eq (Over.mk E.structureMap)
+  obtain ⟨g, H, h₀⟩ := (Over.mk E.structureMap).exists_isPullback_and_one_left_comp_eq
     (x := p ≫ s) H (by rw [Category.assoc, hs, Category.comp_id])
   rw [E.one_left] at h₀
   -- `E` carries the canonical descent datum of the base change of `X`

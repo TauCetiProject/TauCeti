@@ -29,7 +29,7 @@ comparison map between base changes along `x` and along `b ≫ x`.
   along a composite `b ≫ x`, through the comparison map `G ×_S T' ⟶ G ×_S T`.
 * `TauCeti.leftTranslation_hom_left_comp_pullback_fst`: the same for left translations of a group
   object.
-* `TauCeti.GrpObj.exists_isPullback_and_one_left_comp_eq`: if a pullback carries a group
+* `CategoryTheory.Over.exists_isPullback_and_one_left_comp_eq`: if a pullback carries a group
   structure over the new base, a projection can be chosen to send its identity to any lift
   of the base map.
 
@@ -151,7 +151,8 @@ theorem leftTranslation_hom_left_comp_pullback_fst [GrpObj G] {z : 𝟙_ (Over S
 /-- If `G` is a group object over `S'` whose underlying object is the pullback of `π` along `p`,
 the pullback projection can be chosen to send the identity section to any lift `x` of `p`
 through `π`. -/
-theorem GrpObj.exists_isPullback_and_one_left_comp_eq {X : C} {π : X ⟶ S} {p : S' ⟶ S}
+theorem _root_.CategoryTheory.Over.exists_isPullback_and_one_left_comp_eq
+    {X : C} {π : X ⟶ S} {p : S' ⟶ S}
     (G : Over S') [GrpObj G] {g : G.left ⟶ X} {x : S' ⟶ X} (H : IsPullback g G.hom π p)
     (hx : x ≫ π = p) :
     ∃ g' : G.left ⟶ X, IsPullback g' G.hom π p ∧ η[G].left ≫ g' = x := by
