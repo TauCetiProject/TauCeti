@@ -80,23 +80,29 @@ private def kerMap (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
   (map f).restrict fun v hv ↦ by
     rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hv, map_zero]
 
+@[simp]
+private theorem coe_kerMap (v : LinearMap.ker (augmentation (M := M))) :
+    (kerMap f v : SingerModule N) = map f v :=
+  LinearMap.coe_restrict_apply ..
+
 private theorem kerMap_injective (hf : Function.Injective f) : Function.Injective (kerMap f) :=
-  fun _ _ h ↦ Subtype.ext (map_injective hf (congrArg Subtype.val h))
+  fun v w h ↦ Subtype.ext <| map_injective hf <| by rw [← coe_kerMap, h, coe_kerMap]
 
 private theorem kerMap_surjective (hf : Function.Surjective f) : Function.Surjective (kerMap f) :=
   fun v ↦
     have ⟨w, hw, hwv⟩ := exists_mem_ker_augmentation_map_eq hf v.property
-    ⟨⟨w, hw⟩, Subtype.ext hwv⟩
+    ⟨⟨w, hw⟩, Subtype.ext (by rw [coe_kerMap, hwv])⟩
 
 private theorem kerMap_exact (hf : Function.Injective f) (h : Function.Exact f g) :
     Function.Exact (kerMap f) (kerMap g) := by
   refine fun v ↦ ⟨fun hv ↦ ?_, ?_⟩
-  · obtain ⟨w, hw⟩ := (map_exact h v.val).1 (congrArg Subtype.val hv)
-    refine ⟨⟨w, hf ?_⟩, Subtype.ext hw⟩
-    rw [← augmentation_map, hw, map_zero]
-    exact v.property
+  · obtain ⟨w, hw⟩ := (map_exact h v.val).1 (by rw [← coe_kerMap, hv, ZeroMemClass.coe_zero])
+    have hw₀ : w ∈ LinearMap.ker augmentation :=
+      LinearMap.mem_ker.2 (hf (by rw [← augmentation_map, hw, v.property, map_zero]))
+    exact ⟨⟨w, hw₀⟩, Subtype.ext (by rw [coe_kerMap, hw])⟩
   · rintro ⟨w, rfl⟩
-    exact Subtype.ext ((map_exact h).apply_apply_eq_zero w.val)
+    refine Subtype.ext ?_
+    rw [coe_kerMap, coe_kerMap, (map_exact h).apply_apply_eq_zero, ZeroMemClass.coe_zero]
 
 end KerMap
 
@@ -158,7 +164,7 @@ theorem isIso_balancedTor_map_augmentation (M : Type v) [AddCommGroup M]
   exact (ModuleCat.shortComplex_shortExact
     (ModuleCat.shortComplexOfCompEqZero _ _ h.linearMap_comp_eq_zero) h
     (Submodule.injective_subtype _) augmentation_surjective).isIso_balancedTor_map_g
-      (isZero_balancedTor_ker_augmentation R hK M) n
+      fun k _ _ ↦ isZero_balancedTor_ker_augmentation R hK M k
 
 omit hK in
 /-- Let `V` be a vector space over `𝔽₂`, regarded as a right module over the mod 2 Steenrod algebra

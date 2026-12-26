@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.FiniteSubalgebra
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.Data.Set.Finite.List
+import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Data.Nat.Bit.Reverse
-import TauCeti.NumberTheory.Padics.Choose.Digit
+import TauCeti.RingTheory.Binomial.Periodic
 
 /-!
 # Finite subalgebras of the mod 2 Steenrod algebra and the Singer construction
@@ -61,33 +61,6 @@ namespace TauCeti
 
 open Finset ModTwoSteenrodAlgebra
 
-/-! ### Bit reversal -/
-
-/-- If `binom(r, s)` is odd for some `0 < s < 2^n`, then adding `s` to `r` lowers the number whose
-digits are the `n` lowest binary digits of `r` in reverse order. For by Lucas' theorem the lowest
-nonzero digit of `s` is also a digit of `r`, and it is the lowest digit of `r` that changes. -/
-private theorem bitReverse_add_lt {n r s : ℕ} (hs : s < 2 ^ n) (hs₀ : s ≠ 0)
-    (h : Odd (r.choose s)) : Nat.bitReverse n (r + s) < Nat.bitReverse n r := by
-  induction n generalizing r s with
-  | zero => lia
-  | succ n ih =>
-    have hL : Odd ((r % 2).choose (s % 2) * (r / 2).choose (s / 2)) := by
-      rw [Nat.odd_iff] at h ⊢
-      exact Eq.trans (Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := 2)).symm h
-    rw [Nat.odd_mul] at hL
-    have hrec (r : ℕ) : Nat.bitReverse (n + 1) r = r % 2 * 2 ^ n + Nat.bitReverse n (r / 2) := by
-      simp [Nat.bitReverse_add n 1, Nat.bitReverse_succ 0, Nat.toNat_testBit, -Nat.testBit_zero]
-    rw [hrec, hrec]
-    obtain h₁ | h₁ := s.mod_two_eq_zero_or_one
-    · rw [show (r + s) % 2 = r % 2 by lia, show (r + s) / 2 = r / 2 + s / 2 by lia]
-      exact Nat.add_lt_add_left (ih (by lia) (by lia) hL.2) _
-    · have h₂ : r % 2 = 1 := by
-        by_contra h₂
-        simp [h₁, show r % 2 = 0 by lia] at hL
-      rw [show (r + s) % 2 = 0 by lia, h₂]
-      have := Nat.bitReverse_lt n ((r + s) / 2)
-      lia
-
 /-- There is a bounded function on the integers which drops from `r` to `r + s` whenever
 `0 < s < 2^n` and `binom(r, s)` is odd. -/
 private theorem exists_forall_add_lt (n : ℕ) : ∃ f : ℤ → ℕ, (∀ r, f r ≤ 2 ^ n) ∧
@@ -96,14 +69,14 @@ private theorem exists_forall_add_lt (n : ℕ) : ∃ f : ℤ → ℕ, (∀ r, f 
     fun r s hs hs₀ h ↦ ?_⟩
   obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg r (b := 2 ^ n) (by positivity))
   have h₁ : Odd (m.choose s) := by
-    have h₂ : Ring.choose r s % 2 = Ring.choose (m : ℤ) s % 2 :=
-      TauCeti.Ring.choose_modEq_of_modEq (p := 2) hs (by simp [← hm, Int.ModEq])
-    rwa [Int.odd_iff, h₂, ← Int.odd_iff, Ring.choose_natCast, Int.odd_natCast] at h
+    have h₂ : Ring.choose r s ≡ Ring.choose (m : ℤ) s [ZMOD 2] := by
+      exact_mod_cast TauCeti.Ring.choose_modEq_of_modEq (p := 2) hs (by simp [← hm, Int.ModEq])
+    rwa [Int.odd_iff, h₂.eq, ← Int.odd_iff, Ring.choose_natCast, Int.odd_natCast] at h
   have h₃ : (r + s) % 2 ^ n = ((m + s) % 2 ^ n : ℕ) := by
     push_cast
     rw [← hm, Int.emod_add_emod]
   simp only [h₃, hm, Int.toNat_natCast, Nat.bitReverse_mod]
-  exact bitReverse_add_lt hs hs₀ h₁
+  exact Nat.bitReverse_add_lt_of_odd_choose hs hs₀ h₁
 
 namespace SingerModule.ModTwo
 
@@ -124,12 +97,9 @@ theorem shift_smul {n : ℕ} {t : ℤ} (ht : 2 ^ n ∣ t) {a : ModTwoSteenrodAlg
       simp only [steenrodSq_smul_single, map_sum, map_zsmul, shift_single]
       refine sum_congr rfl fun j _ ↦ ?_
       rw [show r + s - j + t = r + t + s - j by ring]
-      -- The coefficients agree modulo `2`, which annihilates the Singer construction.
-      refine zsmul_eq_zsmul_iff_modEq.2 (Int.ModEq.of_dvd (Int.natCast_dvd_natCast.2
-        (addOrderOf_dvd_of_nsmul_eq_zero (ModTwoSteenrodAlgebra.two_nsmul_eq_zero _))) ?_)
-      refine TauCeti.Ring.choose_modEq_of_modEq (p := 2) (n := n)
-        ((Nat.sub_le _ _).trans_lt hs) (Int.modEq_iff_dvd.2 ?_)
-      simpa using ht
+      refine ModTwoSteenrodAlgebra.zsmul_eq_zsmul_of_modEq ?_ _
+      exact_mod_cast TauCeti.Ring.choose_modEq_of_modEq (p := 2) (n := n)
+        ((Nat.sub_le _ _).trans_lt hs) (Int.modEq_iff_dvd.2 (by simpa using ht))
   | zero => simp
   | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
   | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
@@ -165,9 +135,7 @@ private theorem prod_map_steenrodSq_smul_single_eq_zero {n : ℕ} {f : ℤ → �
     rw [smul_comm]
     obtain rfl | hj₀ := eq_or_ne j 0
     · obtain h | h := Int.even_or_odd (Ring.choose (r - (0 : ℕ)) (s - 2 * 0))
-      · obtain ⟨c, hc⟩ := h
-        rw [hc, ← two_mul, mul_comm, mul_smul, ofNat_zsmul,
-          ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
+      · rw [ModTwoSteenrodAlgebra.zsmul_eq_zsmul_of_modEq h.two_dvd.modEq_zero_int, zero_smul]
       · simp only [Nat.cast_zero, sub_zero, mul_zero, Nat.sub_zero, steenrodSq_zero,
           one_smul] at h ⊢
         rw [ih hl' _ _ a ha (by have := hf r s hs.1 hs.2 h; lia), smul_zero]

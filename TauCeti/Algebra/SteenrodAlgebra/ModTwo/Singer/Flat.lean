@@ -242,7 +242,7 @@ instance balancedFlat [Module.BalancedFlat ModTwoSteenrodAlgebra M] :
       rw [← coeff_map, map_sum]
       simp [hw, hv]
     -- Map `F` to another free module over `M`, such that the exponent `r` disappears.
-    obtain ⟨l, q, p', rfl, hq⟩ := Module.BalancedFlat.exists_comp_eq_of_apply_eq_zero hp
+    obtain ⟨l, q, p', rfl, hq⟩ := Module.BalancedFlat.exists_factorization_of_apply_eq_zero hp
     refine ih p' (fun j ↦ map q (w j)) (fun j ↦ by simp [← hw, map_comp]) ?_
     have hsub : support (∑ j, a j • map q (w j)) ⊆ (support (∑ j, a j • w j)).erase r := by
       intro s hs

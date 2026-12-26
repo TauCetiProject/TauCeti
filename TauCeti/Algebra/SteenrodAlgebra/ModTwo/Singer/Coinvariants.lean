@@ -11,7 +11,7 @@ public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
-import TauCeti.NumberTheory.Padics.Choose.Digit
+import TauCeti.RingTheory.Binomial.Periodic
 import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.Projective
 

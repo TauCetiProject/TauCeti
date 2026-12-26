@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
-import Mathlib.Algebra.Ring.Periodic
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Binomial
@@ -35,11 +34,6 @@ integers.
 * `PadicInt.toZMod_choose_pow`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` if `x ≡ n` modulo
   `p ^ (k + 1)`.
 * `TauCeti.Ring.intCast_choose_pow_of_modEq`: the same congruence for an integer `x`.
-* `TauCeti.Ring.choose_modEq_of_modEq`: for `k < p ^ n`, the residue of `binom(x, k)` modulo `p`
-  depends only on the integer `x` modulo `p ^ n`.
-* `TauCeti.Ring.choose_pow_mul_sub_one_modEq`, `TauCeti.Ring.odd_choose_two_pow_mul_sub_one`:
-  `binom(p ^ n * m - 1, k) ≡ (-1) ^ k` modulo `p` for `k < p ^ n` and every integer `m`, and so it
-  is odd for `p = 2`.
 * `PadicInt.forall_toZMod_choose_pow_eq_iff`: `x` is determined by the residues modulo `p` of the
   numbers `binom(x, p ^ k)`.
 * `PadicInt.toZMod_comp_evalChooseRing_injective`: distinct `p`-adic integers give distinct
@@ -142,36 +136,3 @@ theorem TauCeti.Ring.intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : �
   rw [← PadicInt.toZMod_choose_pow (x := x) (n := n) (Ideal.mem_span_singleton.2 ⟨c, ?_⟩),
     TauCeti.Ring.choose_intCast, map_intCast]
   exact_mod_cast congrArg (Int.cast : ℤ → ℤ_[p]) hc
-
-/-- **Periodicity of binomial coefficients modulo a prime.** For `k < p ^ n`, the binomial
-coefficient `binom(x, k)` modulo `p` depends only on the integer `x` modulo `p ^ n`. -/
-theorem TauCeti.Ring.choose_modEq_of_modEq {p : ℕ} [hp : Fact p.Prime] {n k : ℕ} (hk : k < p ^ n)
-    {x y : ℤ} (h : x ≡ y [ZMOD (p : ℤ) ^ n]) : Ring.choose x k ≡ Ring.choose y k [ZMOD p] := by
-  have key : Function.Periodic (fun r : ℤ ↦ ((Ring.choose r k : ℤ) : ZMod p)) (p ^ n) := by
-    intro r
-    -- In the Chu–Vandermonde sum all terms but one are divisible by `p`.
-    rw [ZMod.intCast_eq_intCast_iff, ← Nat.cast_pow, Ring.add_choose_eq _ (.all _ _),
-      ← Finset.sum_erase_add _ _ (a := (k, 0)) (by simp), Ring.choose_zero_right, mul_one]
-    refine Int.add_modEq_right_iff.2 (Finset.dvd_sum fun ij hij ↦ ?_)
-    simp only [Finset.mem_erase, Finset.mem_antidiagonal, ne_eq, Prod.ext_iff] at hij
-    rw [Ring.choose_natCast]
-    exact (Int.natCast_dvd_natCast.2 (hp.out.dvd_choose_pow (by lia) (by lia))).mul_left _
-  obtain ⟨m, hm⟩ := h.dvd
-  obtain rfl : y = x + m * p ^ n := by lia
-  exact (ZMod.intCast_eq_intCast_iff _ _ _).1 (key.int_mul m x).symm
-
-/-- For `k < p ^ n` and every integer `m`, the binomial coefficient `binom(p ^ n * m - 1, k)` is
-congruent to `binom(-1, k) = (-1) ^ k` modulo `p`. -/
-theorem TauCeti.Ring.choose_pow_mul_sub_one_modEq {p : ℕ} [Fact p.Prime] {n k : ℕ}
-    (hk : k < p ^ n) (m : ℤ) : Ring.choose ((p : ℤ) ^ n * m - 1) k ≡ (-1) ^ k [ZMOD p] := by
-  simpa using choose_modEq_of_modEq hk (Int.modEq_iff_dvd.2 ⟨-m, by ring⟩ :
-    (p : ℤ) ^ n * m - 1 ≡ -1 [ZMOD (p : ℤ) ^ n])
-
-/-- For `k < 2 ^ n`, the binomial coefficient `binom(2 ^ n * m - 1, k)` is odd for every integer
-`m`. -/
-theorem TauCeti.Ring.odd_choose_two_pow_mul_sub_one {n k : ℕ} (hk : k < 2 ^ n) (m : ℤ) :
-    Odd (Ring.choose (2 ^ n * m - 1) k) := by
-  have h : Ring.choose (2 ^ n * m - 1) k % 2 = (-1) ^ k % 2 :=
-    choose_pow_mul_sub_one_modEq (p := 2) hk m
-  rw [Int.odd_iff, h, ← Int.odd_iff]
-  exact Odd.pow (by decide)

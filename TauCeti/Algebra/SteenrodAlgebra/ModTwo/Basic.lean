@@ -178,6 +178,14 @@ protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
   Module.nsmul_eq_zero_of_natCast_eq_zero (A := ModTwoSteenrodAlgebra)
     (by simpa using ZModModule.char_nsmul_eq_zero 2 (1 : ModTwoSteenrodAlgebra)) x
 
+/-- An integer multiple of an element of a module over the mod 2 Steenrod algebra only depends on the
+parity of the integer. -/
+protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD 2]) (x : M) :
+    m • x = n • x := by
+  obtain ⟨c, hc⟩ := h.symm.dvd
+  rw [← sub_eq_zero, ← sub_smul, hc, mul_comm, mul_smul, ofNat_zsmul,
+    ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
+
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :
     IsAdemFamily 2 fun i j ↦ steenrodSq i • steenrodSq j • x := by

@@ -25,7 +25,7 @@ flatness elementwise: every relation `∑ j, a j • x j = 0` in `M` is trivial,
 equational criterion for `Module.Flat`, so the two notions agree
 (`TauCeti.Module.balancedFlat_iff_flat`). In terms of maps, a relation in a flat module, given by an
 element `x` of the kernel of a map `p : F → M` from a free module, can be killed by a factorization
-of `p` through a free module (`TauCeti.Module.BalancedFlat.exists_comp_eq_of_apply_eq_zero`).
+of `p` through a free module (`TauCeti.Module.BalancedFlat.exists_factorization_of_apply_eq_zero`).
 
 ## Implementation notes
 
@@ -225,9 +225,10 @@ instance self : BalancedFlat A A :=
     ⟨1, fun j _ ↦ x j, fun _ ↦ 1, fun j ↦ by simp, fun _ ↦ by simpa using hx⟩
 
 /-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
-through a map `q` to a free module with `q x = 0`. For a commutative ring and finite `ι`, this is
-`Module.Flat.exists_factorization_of_apply_eq_zero`. -/
-theorem exists_comp_eq_of_apply_eq_zero [BalancedFlat A M] {ι : Type*}
+through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and
+finite `ι` is `Module.Flat.exists_factorization_of_apply_eq_zero_of_free`, where the map `q` goes to
+a finite free module. -/
+theorem exists_factorization_of_apply_eq_zero [BalancedFlat A M] {ι : Type*}
     {p : (ι →₀ A) →ₗ[A] M} {x : ι →₀ A} (hx : p x = 0) :
     ∃ (k : ℕ) (q : (ι →₀ A) →ₗ[A] (ι ⊕ Fin k →₀ A)) (p' : (ι ⊕ Fin k →₀ A) →ₗ[A] M),
       p' ∘ₗ q = p ∧ q x = 0 := by

@@ -178,6 +178,12 @@ theorem map_single (f : M →ₗ[ModTwoSteenrodAlgebra] N) (r : ℤ) (a : M) :
     map f (single r a) = single r (f a) := by
   rw [coe_map, mapAddHom_single, LinearMap.toAddMonoidHom_coe]
 
+/-- The induced maps commute with the shifts. -/
+@[simp]
+theorem map_shift (f : M →ₗ[ModTwoSteenrodAlgebra] N) (t : ℤ) (v : SingerModule M) :
+    map f (shift t v) = shift t (map f v) := by
+  rw [coe_map, mapAddHom_shift]
+
 @[simp]
 theorem map_id : map (LinearMap.id : M →ₗ[ModTwoSteenrodAlgebra] M) = LinearMap.id :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp

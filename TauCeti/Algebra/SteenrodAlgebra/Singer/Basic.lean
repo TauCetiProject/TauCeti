@@ -196,6 +196,7 @@ theorem mapAddHom_comp (g : N →+ P) (f : M →+ N) :
   Finsupp.mapRange.addMonoidHom_comp g f
 
 /-- `mapAddHom` commutes with the shifts. -/
+@[simp]
 theorem mapAddHom_shift (f : M →+ N) (t : ℤ) (v : SingerModule M) :
     mapAddHom f (shift t v) = shift t (mapAddHom f v) :=
   ext fun r ↦ by simp
