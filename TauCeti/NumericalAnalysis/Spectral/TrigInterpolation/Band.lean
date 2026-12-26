@@ -91,6 +91,11 @@ theorem trigInterp_def (N : ℕ) (u : ℝ → ℂ) :
     trigInterp N u = bandTrigPoly N (trigInterpCoeff N u) :=
   (rfl)
 
+/-- The trigonometric interpolant is continuous. -/
+@[fun_prop]
+theorem continuous_trigInterp (N : ℕ) (u : ℝ → ℂ) : Continuous (trigInterp N u) :=
+  continuous_bandTrigPoly N _
+
 /-- The discrete coefficients depend on `u` only through its values at the nodes. -/
 theorem trigInterpCoeff_congr {N : ℕ} {u v : ℝ → ℂ}
     (h : ∀ j < 2 * N, u (π * j / N) = v (π * j / N)) (k : ℤ) :

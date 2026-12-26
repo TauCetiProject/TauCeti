@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Data.Int.Interval
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
@@ -23,7 +24,8 @@ it (`TauCeti.fourierCoeffOn_bandTrigPoly`). The truncated Fourier series
 coefficients of `u`, so its coefficients are those of `u` on the band
 (`TauCeti.fourierCoeffOn_fourierTrunc`), those of `u - fourierTrunc N u` are those of `u` off
 the band (`TauCeti.fourierCoeffOn_sub_fourierTrunc`), and it fixes the trigonometric
-polynomials on the band (`TauCeti.fourierTrunc_bandTrigPoly`).
+polynomials on the band (`TauCeti.fourierTrunc_bandTrigPoly`); in particular it is idempotent
+(`TauCeti.fourierTrunc_fourierTrunc`).
 -/
 
 public section
@@ -93,22 +95,20 @@ coefficients on the band and vanish off the band. -/
 theorem fourierCoeffOn_bandTrigPoly (N : ℕ) (d : ℤ → ℂ) (k : ℤ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (bandTrigPoly N d) k =
       if k ∈ band N then d k else 0 := by
-  set c : ℤ → ℂ := fun n ↦ if n ∈ band N then d n else 0
-  have hc0 : ∀ n ∉ band N, c n = 0 := fun n hn ↦ ite_eq_right hn
-  have hc : Summable fun n ↦ ‖c n‖ :=
-    summable_of_ne_finset_zero (s := band N) fun n hn ↦ by rw [hc0 n hn, norm_zero]
-  -- The polynomial is the lift of `∑ cₙ eₙ` from the circle of length `2π`.
-  have hf : bandTrigPoly N d =
-      fun t : ℝ ↦ ∑' n, AddCircle.fourier n (t : AddCircle (2 * Real.pi - 0)) • c n := by
-    funext t
-    rw [tsum_eq_sum fun n hn ↦ by rw [hc0 n hn, smul_zero], bandTrigPoly_def]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    rw [AddCircle.fourier_coe_apply, smul_eq_mul, show c n = d n from ite_eq_left hn, mul_comm,
-      sub_zero]
-    congr 2
-    push_cast
-    field_simp [Real.pi_ne_zero]
-  rw [hf, fourierCoeffOn_tsum_fourier_smul Real.two_pi_pos hc]
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  have h := congrFun (fourierCoeff_sum_fourier_smul (T := 2 * Real.pi) (band N) d) k
+  rw [fourierCoeff_eq_fourierCoeffOn 0] at h
+  simp only [zero_add, Set.indicator_apply, Finset.mem_coe] at h
+  rw [← h]
+  -- The polynomial is the lift of `∑ dₙ eₙ` from the circle of length `2π`.
+  congr 1
+  funext t
+  rw [bandTrigPoly_def]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [AddCircle.fourier_coe_apply, smul_eq_mul, mul_comm]
+  congr 2
+  push_cast
+  field_simp [Real.pi_ne_zero]
 
 /-- The truncated Fourier series `P_N u = ∑_{k ∈ band N} cₖ(u) e^{ikx}` of `u`, with the Fourier
 coefficients `cₖ(u)` of `u` on `[0, 2π]`. -/
@@ -162,5 +162,11 @@ theorem fourierTrunc_bandTrigPoly (N : ℕ) (d : ℤ → ℂ) :
   funext x
   rw [fourierTrunc_def, bandTrigPoly_def, bandTrigPoly_def]
   exact Finset.sum_congr rfl fun k hk ↦ by rw [fourierCoeffOn_bandTrigPoly, ite_eq_left hk]
+
+/-- Truncating a Fourier series twice on the same band is truncating it once. -/
+@[simp]
+theorem fourierTrunc_fourierTrunc (N : ℕ) (u : ℝ → ℂ) :
+    fourierTrunc N (fourierTrunc N u) = fourierTrunc N u := by
+  rw [fourierTrunc_def N u, fourierTrunc_bandTrigPoly]
 
 end TauCeti

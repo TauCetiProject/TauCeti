@@ -156,9 +156,7 @@ private theorem fourierCoeffOn_sub_trigInterp (N : ℕ) {u : ℝ → ℂ}
       AddCircle.fourierCoeffOn two_pi_pos u k -
         if k ∈ band N then trigInterpCoeff N u k else 0 := by
   rw [Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu
-    ((trigInterp_def N u ▸ continuous_bandTrigPoly N _ :
-      Continuous (trigInterp N u)).intervalIntegrable _ _),
-    fourierCoeffOn_trigInterp]
+    ((continuous_trigInterp N u).intervalIntegrable _ _), fourierCoeffOn_trigInterp]
 
 /-- On the band, the coefficient error of the interpolant is bounded by the aliases
 `k + 2Nr`, all of modulus at least `N`. -/
