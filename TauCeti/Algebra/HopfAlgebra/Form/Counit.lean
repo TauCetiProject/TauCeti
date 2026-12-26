@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Form
+public import TauCeti.RingTheory.Pullback
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Bialgebra.ReducedComul
 import TauCeti.RingTheory.Flat.Extensions
@@ -140,32 +141,33 @@ variable (R K H) in
 pairs `(x, r)` of `H × R` with `ε(x) = r` in `K`, if `algebraMap R K` is injective. -/
 noncomputable def counitPreimageAlgEquiv :
     counitPreimage R K H ≃ₐ[R]
-      AlgHom.equalizer (((Bialgebra.counitAlgHom K H).restrictScalars R).comp (AlgHom.fst R H R))
-        ((Algebra.ofId R K).comp (AlgHom.snd R H R)) :=
+      ((Bialgebra.counitAlgHom K H).restrictScalars R).pullback (Algebra.ofId R K) :=
   AlgEquiv.ofBijective
-    (((counitPreimage R K H).val.prod (counitPreimageCounit R K H)).codRestrict _ fun x ↦
-      (algebraMap_counitPreimageCounit x).symm)
-    ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.1) h), fun ⟨(x, r), h⟩ ↦
-      ⟨⟨x, mem_counitPreimage.mpr (Algebra.mem_bot.mpr ⟨r, h.symm⟩)⟩, Subtype.ext (Prod.ext rfl
-        (FaithfulSMul.algebraMap_injective R K ((algebraMap_counitPreimageCounit _).trans h)))⟩⟩
+    (AlgHom.pullbackLift _ _ (counitPreimage R K H).val (counitPreimageCounit R K H)
+      (AlgHom.ext fun x ↦ (algebraMap_counitPreimageCounit x).symm))
+    ⟨fun x y h ↦ Subtype.ext (by simpa using congrArg (fun z ↦ z.val.1) h), fun ⟨(x, r), h⟩ ↦ by
+      have h : Coalgebra.counit (R := K) x = algebraMap R K r := AlgHom.mem_pullback_iff.mp h
+      refine ⟨⟨x, mem_counitPreimage.mpr (Algebra.mem_bot.mpr ⟨r, h.symm⟩)⟩, Subtype.ext ?_⟩
+      rw [AlgHom.coe_pullbackLift_apply]
+      exact Prod.ext rfl
+        (FaithfulSMul.algebraMap_injective R K ((algebraMap_counitPreimageCounit _).trans h))⟩
 
 /-- The first component of the pair of `x` in the fibre product is `x`. -/
 @[simp]
 theorem fst_counitPreimageAlgEquiv (x : counitPreimage R K H) :
     (counitPreimageAlgEquiv R K H x : H × R).1 = x :=
-  (rfl)
+  congrArg Prod.fst (AlgHom.coe_pullbackLift_apply _ _ _ x)
 
 /-- The second component of the pair of `x` in the fibre product is the counit of `x`. -/
 @[simp]
 theorem snd_counitPreimageAlgEquiv (x : counitPreimage R K H) :
     (counitPreimageAlgEquiv R K H x : H × R).2 = counitPreimageCounit R K H x :=
-  (rfl)
+  congrArg Prod.snd (AlgHom.coe_pullbackLift_apply _ _ _ x)
 
 /-- The element of `counitPreimage R K H` of a pair in the fibre product is its first component. -/
 @[simp]
-theorem coe_counitPreimageAlgEquiv_symm (z : AlgHom.equalizer
-    (((Bialgebra.counitAlgHom K H).restrictScalars R).comp (AlgHom.fst R H R))
-      ((Algebra.ofId R K).comp (AlgHom.snd R H R))) :
+theorem coe_counitPreimageAlgEquiv_symm
+    (z : ((Bialgebra.counitAlgHom K H).restrictScalars R).pullback (Algebra.ofId R K)) :
     ((counitPreimageAlgEquiv R K H).symm z : H) = (z : H × R).1 := by
   obtain ⟨x, rfl⟩ := (counitPreimageAlgEquiv R K H).surjective z
   rw [AlgEquiv.symm_apply_apply, fst_counitPreimageAlgEquiv]
