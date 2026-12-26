@@ -385,6 +385,7 @@ private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →�
   congr 1 <;> ext <;> simp
 
 /-- **The composite of two translations** is the translation by the product. -/
+@[simp]
 theorem translate_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
     (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) :
     (translate θ' g').comp (translate θ g) =

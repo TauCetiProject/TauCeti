@@ -114,7 +114,7 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
 
 /-- **A torsor under the trivial group is trivial**: if a comodule algebra `A` over the Hopf algebra
 `R` is a torsor over `B`, then the structure map `B → A` is bijective. -/
-theorem bijective_algebraMap {R B A : Type*} [CommRing R] [CommRing B] [Algebra R B]
+theorem bijective_algebraMap {R B A : Type*} [CommSemiring R] [CommRing B] [Algebra R B]
     [CommRing A] [Algebra R A] [ComoduleAlgebra R R A] [Algebra B A] [IsScalarTower R B A]
     (hA : IsTorsor R R B A) : Function.Bijective (algebraMap B A) := by
   have := hA.faithfullyFlat

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.Trivial
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The trivial torsors with a Frobenius
@@ -115,14 +116,9 @@ theorem coact_ofPointEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
 theorem coact_ofPointEquiv_symm (b : WithConv (H →ₐ[k] L)) (y : (ofPoint σ b).carrier) :
     Comodule.coact (R := k) (C := H) ((ofPointEquiv σ b).symm y) =
       Algebra.TensorProduct.map (((ofPointEquiv σ b).symm : _ →ₐ[L] L ⊗[k] H).restrictScalars k)
-        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) y) := by
-  obtain ⟨x, rfl⟩ := (ofPointEquiv σ b).surjective y
-  have h : (((ofPointEquiv σ b).symm : _ →ₐ[L] L ⊗[k] H).restrictScalars k).comp
-      ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] (ofPoint σ b).carrier).restrictScalars k) =
-        AlgHom.id k _ :=
-    AlgHom.ext fun x ↦ by simp
-  rw [coact_ofPointEquiv, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, h]
-  simp
+        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) y) :=
+  ComoduleAlgebra.coact_symm_apply (e := (ofPointEquiv σ b).restrictScalars k)
+    (coact_ofPointEquiv b) y
 
 /-- **The translation by `g`**, as a map over `θ` from the coordinate ring of the torsor of `b` to
 that of the torsor of `c`. It commutes with the Frobenii if `g * c * (σ' g)⁻¹` is the image `θ(b)`
@@ -141,8 +137,9 @@ noncomputable def ofPointHom (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp 
       (coact_ofPointEquiv_symm b)
   map_frob a := by
     obtain ⟨x, rfl⟩ := (ofPointEquiv σ b).surjective a
-    simpa using DFunLike.congr_fun
-      ((ComoduleAlgebra.translate_comp_translate_inv_eq_iff hθ).2 h) x
+    have hx := DFunLike.congr_fun ((ComoduleAlgebra.translate_comp_translate_inv_eq_iff hθ).2 h) x
+    rw [AlgHom.comp_apply, AlgHom.comp_apply] at hx
+    simpa using hx
 
 @[simp]
 theorem ofPointHom_ofPointEquiv (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
@@ -190,12 +187,11 @@ theorem ofPointHom_comp {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L
     (ofPointHom θ' hθ' g' h').comp (ofPointHom θ hθ g h) e =
       ofPointHom θ'' (by rw [← e, ← AlgHom.comp_assoc, hθ', AlgHom.comp_assoc, hθ,
         AlgHom.comp_assoc]) (AlgHom.mapValue θ' g * g') (by
-          rw [← e, AlgHom.mapValue_comp, MonoidHom.comp_apply, ← h, map_mul, map_mul, map_mul,
-            map_inv, ← h', ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-            ← AlgHom.mapValue_comp, ← AlgHom.mapValue_comp, hθ', mul_inv_rev]
+          rw [← e, AlgHom.mapValue_comp, MonoidHom.comp_apply,
+            ← AlgHom.mapValue_mul_mul_inv hθ' h, ← h', map_mul, mul_inv_rev]
           simp only [mul_assoc]) :=
   SemilinearHom.ofPoint_ext fun x ↦ by
-    simp [← AlgHom.comp_apply, ComoduleAlgebra.translate_comp_translate, e]
+    simp [← AlgHom.comp_apply, e]
 
 /-- The inverse of the translation by `g` over the identity of `L` is the translation by `g⁻¹`. -/
 @[simp]
@@ -300,8 +296,7 @@ theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ 
     (h₁ : AlgHom.mapValue θ b₁ = c₁) (h₂ : AlgHom.mapValue θ b₂ = c₂) (g : WithConv (H →ₐ[k] L))
     (hg : g * b₁ * (AlgHom.mapValue σ g)⁻¹ = b₂) :
     ofPointMap (AlgHom.mapValue θ g) (by
-        rw [← h₁, ← h₂, ← hg, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, hθ,
-          AlgHom.mapValue_comp, MonoidHom.comp_apply, map_mul, map_mul, map_inv]) ≫
+        rw [← h₁, ← h₂, AlgHom.mapValue_mul_mul_inv hθ hg]) ≫
         (pullbackOfPoint θ hθ h₂).hom =
       (pullbackOfPoint θ hθ h₁).hom ≫ pullbackMap (ofPointMap g hg) θ hθ := by
   refine Hom.ext (SemilinearHom.pullback_ext ((ofPointEquiv σ b₂).surjective.forall.2 fun x ↦ ?_))
@@ -408,7 +403,7 @@ theorem nonempty_iso_ofPoint_iff {b c : WithConv (H →ₐ[k] L)} :
   have h (b : WithConv (H →ₐ[k] L)) : ofPoint σ b = (ofPointFunctor σ).obj (objEquiv _ b) := by
     rw [ofPointFunctor_obj, Equiv.symm_apply_apply]
   rw [h b, h c]
-  exact (Functor.FullyFaithful.ofFullyFaithful (ofPointFunctor σ)).isoEquiv.symm.nonempty_congr
+  exact (Functor.FullyFaithful.ofFullyFaithful (ofPointFunctor σ)).nonempty_iso_obj_iff
 
 /-- The composite of `ofPointFunctor σ` with a pullback functor sends `b` to the pullback of the
 torsor of `b`. -/

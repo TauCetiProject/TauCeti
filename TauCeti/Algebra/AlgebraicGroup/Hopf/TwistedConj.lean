@@ -75,6 +75,16 @@ over `R`. Its objects are the points, and an arrow `b ⟶ c` is a point `g` with
 abbrev TwistedConjGroupoid : Type _ :=
   (mapValue (H := H) σ).TwistedConjGroupoid
 
+variable {σ} in
+/-- A map `θ : A → B` of value algebras that intertwines `σ` with `τ` carries `σ`-twisted
+conjugation of the `A`-valued points to `τ`-twisted conjugation of the `B`-valued points. -/
+theorem mapValue_mul_mul_inv {B : Type*} [CommSemiring B] [Algebra R B] {τ : B →ₐ[R] B}
+    {θ : A →ₐ[R] B} (hθ : τ.comp θ = θ.comp σ) {b c g : WithConv (H →ₐ[R] A)}
+    (h : g * b * (mapValue σ g)⁻¹ = c) :
+    mapValue θ g * mapValue θ b * (mapValue τ (mapValue θ g))⁻¹ = mapValue θ c := by
+  rw [← h, ← MonoidHom.comp_apply, ← mapValue_comp, hθ, mapValue_comp, MonoidHom.comp_apply,
+    map_mul, map_mul, map_inv]
+
 namespace TwistedConjClasses
 
 /-- The map on `σ`-conjugacy classes of points induced by a morphism `φ : H →ₐc[R] H'` of

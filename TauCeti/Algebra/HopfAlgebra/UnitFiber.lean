@@ -54,7 +54,7 @@ public section
 
 open scoped TensorProduct
 open Algebra.TensorProduct WithConv
-open TauCeti.ComoduleAlgebra (translate translate_algebraMap translate_comp_translate)
+open TauCeti.ComoduleAlgebra (translate translate_algebraMap)
 
 namespace AlgHom
 
@@ -70,8 +70,8 @@ variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [Co
 isomorphism of algebras over `B`. -/
 noncomputable def translationAlgEquiv (f : H →ₐ[R] B) : B ⊗[R] H ≃ₐ[B] B ⊗[R] H :=
   .ofCommutes (AlgEquiv.ofAlgHom (translate (.id R B) (toConv f))
-    (translate (.id R B) (toConv f)⁻¹) (by simp [translate_comp_translate])
-    (by simp [translate_comp_translate])).toRingEquiv (translate_algebraMap (.id R B) (toConv f))
+    (translate (.id R B) (toConv f)⁻¹) (by simp) (by simp)).toRingEquiv
+    (translate_algebraMap (.id R B) (toConv f))
 
 /-- The automorphism `translationAlgEquiv f` is the translation by `f`. -/
 theorem translationAlgEquiv_apply (f : H →ₐ[R] B) (x : B ⊗[R] H) :
