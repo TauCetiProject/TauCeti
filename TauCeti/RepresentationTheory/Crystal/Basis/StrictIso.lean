@@ -118,25 +118,23 @@ variable {B₁ : Set V} (h₁ : IsCrystalBasis F E P L B₁)
   (hB : (maximalIdeal O • L).mkQ '' B = (maximalIdeal O • L).mkQ '' B₁)
 
 omit [AddCommGroup X] in
-include h₁ hB in
-private theorem existsUnique_congr (b : B) : ∃! b' : B₁, (b : V) - b' ∈ maximalIdeal O • L := by
-  obtain ⟨b', hb', h2⟩ := hB ▸ Set.mem_image_of_mem (maximalIdeal O • L).mkQ b.property
-  have h3 := (Submodule.Quotient.eq _).1 h2.symm
-  exact ⟨⟨b', hb'⟩, h3, fun c hc => Subtype.ext <|
-    h₁.eq_of_sub_mem_smul c.property hb' (by simpa using sub_mem h3 hc)⟩
+private theorem injOn_mkQ (h : IsCrystalBasis F E P L B) :
+    Set.InjOn (maximalIdeal O • L).mkQ B :=
+  fun _ hb _ hc hbc => h.eq_of_sub_mem_smul hb hc ((Submodule.Quotient.eq _).1 hbc)
+
+/-- The bijection between two crystal bases of the same lattice with the same classes. -/
+private def equivOfCongr : B ≃ B₁ :=
+  (Equiv.Set.imageOfInjOn _ B h.injOn_mkQ).trans <|
+    (Set.equivOfEq hB).trans (Equiv.Set.imageOfInjOn _ B₁ h₁.injOn_mkQ).symm
 
 omit [AddCommGroup X] in
-include h h₁ hB in
-private theorem bijective_congr :
-    Function.Bijective fun b : B => (h₁.existsUnique_congr hB b).choose := by
-  have hc (b : B) := (h₁.existsUnique_congr hB b).choose_spec.1
-  refine ⟨fun b c hbc => Subtype.ext <| h.eq_of_sub_mem_smul b.property c.property ?_, fun b => ?_⟩
-  · have h2 := hc b
-    beta_reduce at hbc
-    rw [hbc] at h2
-    simpa using sub_mem h2 (hc c)
-  · obtain ⟨c, hbc, -⟩ := h.existsUnique_congr hB.symm b
-    exact ⟨c, (h₁.existsUnique_congr hB c).unique (hc c) (by simpa using neg_mem hbc)⟩
+private theorem sub_equivOfCongr_mem (b : B) :
+    (b : V) - h.equivOfCongr h₁ hB b ∈ maximalIdeal O • L := by
+  -- Both sides are the class of the image: the two equivalences keep the underlying class.
+  have hb : Equiv.Set.imageOfInjOn _ B₁ h₁.injOn_mkQ (h.equivOfCongr h₁ hB b) =
+      Set.equivOfEq hB (Equiv.Set.imageOfInjOn _ B h.injOn_mkQ b) :=
+    Equiv.apply_symm_apply _ _
+  exact (Submodule.Quotient.eq _).1 (congrArg Subtype.val hb).symm
 
 omit [AddCommGroup X] in
 include h hnil hB in
@@ -153,23 +151,18 @@ crystals.** The isomorphism maps `b` to the member of the second basis in the cl
 def strictIsoOfCongr :
     KashiwaraCrystal.StrictIso (h.crystal hP hE hnil)
       (h₁.crystal hP hE (h.exists_pow_E_mem_of_congr hnil hB)) :=
-  h.strictIso hP hE hnil h₁ hP hE (.ofBijective _ (h.bijective_congr h₁ hB))
+  h.strictIso hP hE hnil h₁ hP hE (h.equivOfCongr h₁ hB)
     (fun b μ hμ => by
-      have hc := (h₁.existsUnique_congr hB b).choose_spec.1
-      obtain ⟨ν, hν⟩ := h₁.exists_mem _ (h₁.existsUnique_congr hB b).choose.property
-      rw [Equiv.ofBijective_apply]
-      rwa [h.index_eq_of_sub_mem hP hμ hν hc (h.notMem_smul b.property)])
-    fun i b b' => by
-      have h2 := h.F_mem_smul i (h₁.existsUnique_congr hB b).choose_spec.1
-      have h3 := (h₁.existsUnique_congr hB b').choose_spec.1
-      rw [map_sub] at h2
-      rw [Equiv.ofBijective_apply, Equiv.ofBijective_apply, ← Submodule.Quotient.eq,
-        ← Submodule.Quotient.eq, (Submodule.Quotient.eq _).2 h2, (Submodule.Quotient.eq _).2 h3]
+      obtain ⟨ν, hν⟩ := h₁.exists_mem _ (h.equivOfCongr h₁ hB b).property
+      rwa [h.index_eq_of_sub_mem hP hμ hν (h.sub_equivOfCongr_mem h₁ hB b)
+        (h.notMem_smul b.property)])
+    fun i b b' => h.F_sub_mem_iff_of_sub_mem i (h.sub_equivOfCongr_mem h₁ hB b)
+      (h.sub_equivOfCongr_mem h₁ hB b')
 
 /-- `b` and its image under `strictIsoOfCongr` have the same class modulo `𝔪 L`. -/
 theorem sub_strictIsoOfCongr_mem (b : B) :
     (b : V) - h.strictIsoOfCongr hP hE hnil h₁ hB b ∈ maximalIdeal O • L := by
-  rw [strictIsoOfCongr, strictIso_apply, Equiv.ofBijective_apply]
-  exact (h₁.existsUnique_congr hB b).choose_spec.1
+  rw [strictIsoOfCongr, strictIso_apply]
+  exact h.sub_equivOfCongr_mem h₁ hB b
 
 end TauCeti.IsCrystalBasis

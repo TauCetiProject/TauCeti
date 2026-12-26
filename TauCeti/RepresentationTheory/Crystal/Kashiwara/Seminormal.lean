@@ -93,11 +93,6 @@ theorem isSeminormal_iff {c : KashiwaraCrystal D B} :
   · exact ⟨(h i x).1, (h i x).2.1⟩
   · exact ⟨(h i x).2.2.1, (h i x).2.2.2⟩
 
-/-- The transport of an upper seminormal crystal along a bijection is upper seminormal. -/
-theorem IsUpperSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B}
-    (hc : c.IsUpperSeminormal) (σ : B ≃ B') : (c.transport σ).IsUpperSeminormal :=
-  isUpperSeminormal_iff.2 fun i x => by simpa using isUpperSeminormal_iff.1 hc i (σ.symm x)
-
 /-- A bijection between upper seminormal crystals that preserves the weights and commutes with the
 raising operators is a **strict isomorphism**. -/
 def IsUpperSeminormal.strictIso {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}

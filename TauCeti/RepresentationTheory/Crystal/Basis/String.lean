@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
-import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
 # Strings in a crystal basis
@@ -107,8 +106,8 @@ theorem exists_string (h : IsCrystalBasis F E P L B)
 
 variable {b : V} {v : ℕ → V} {N n : ℕ}
 
-/-- If `b ≡ v n` modulo `𝔪 L` for a string `v` with `v 0 ∉ 𝔪 L`, then `Eₖʲ b ∈ 𝔪 L` exactly for
-`j > n`. -/
+/-- If `b ≡ v n` modulo `𝔪 L` for a string `v` of length `N ≥ n` with `v 0 ∉ 𝔪 L`, then
+`Eₖʲ b ∈ 𝔪 L` exactly for `j > n`. -/
 theorem pow_E_mem_iff_of_string (h : IsCrystalBasis F E P L B)
     (hv : IsOperatorString (F k) (E k) v N) (hv₀ : v 0 ∉ maximalIdeal O • L) (hn : n ≤ N)
     (hbv : b - v n ∈ maximalIdeal O • L) (j : ℕ) :
@@ -118,7 +117,7 @@ theorem pow_E_mem_iff_of_string (h : IsCrystalBasis F E P L B)
       (fun _ => h.E_mem_smul k) hv₀ hn
 
 /-- If `b ≡ v n` modulo `𝔪 L` for a string `v` of length `N` with `v 0 ∉ 𝔪 L`, then `Fₖʲ b ∈ 𝔪 L`
-exactly for `n + j > N`. -/
+exactly for `n + j > N`. Here `n ≤ N` is not assumed. -/
 theorem pow_F_mem_iff_of_string (h : IsCrystalBasis F E P L B)
     (hv : IsOperatorString (F k) (E k) v N) (hv₀ : v 0 ∉ maximalIdeal O • L)
     (hbv : b - v n ∈ maximalIdeal O • L) (j : ℕ) :
@@ -150,18 +149,14 @@ theorem _root_.Module.Basis.isCrystalBasis_of_isOperatorString [IsFractionRing O
   have hF0 (k : κ) : F k (b (Fin.last l)) = 0 := by
     rw [hb]
     exact ((hv k).left_apply l le_rfl).trans ((hv k).eq_zero _ l.lt_succ_self)
-  have hli := (Basis.span (b.linearIndependent.restrict_scalars' O)).linearIndependent_mk_smul_top
-    (maximalIdeal O)
-  have hne (n : Fin (l + 1)) : b n ∉ maximalIdeal O • Submodule.span O (Set.range b) := fun hn =>
-    hli.ne_zero n <| by
-      rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff, Basis.span_apply]
-      exact hn
+  -- The facts on classes modulo `𝔪 L` are those of the crystal basis for the empty family.
+  have h₀ : IsCrystalBasis (κ := Empty) nofun nofun P (Submodule.span O (Set.range b))
+      (Set.range b) := b.isCrystalBasis hP nofun nofun nofun
+  have hne (n : Fin (l + 1)) : b n ∉ maximalIdeal O • Submodule.span O (Set.range b) :=
+    h₀.notMem_smul (Set.mem_range_self n)
   have hinj {m n : Fin (l + 1)}
       (hmn : b m - b n ∈ maximalIdeal O • Submodule.span O (Set.range b)) : m = n :=
-    hli.injective <| by
-      rw [Submodule.Quotient.eq, Submodule.mem_smul_top_iff, AddSubgroupClass.coe_sub,
-        Basis.span_apply, Basis.span_apply]
-      exact hmn
+    b.injective (h₀.eq_of_sub_mem_smul (Set.mem_range_self m) (Set.mem_range_self n) hmn)
   refine b.isCrystalBasis hP (fun k n => ?_) (fun k n => ?_) fun k m n => ⟨fun h => ?_, fun h => ?_⟩
   · induction n using Fin.lastCases with
     | last => exact .inl (hF0 k ▸ zero_mem _)

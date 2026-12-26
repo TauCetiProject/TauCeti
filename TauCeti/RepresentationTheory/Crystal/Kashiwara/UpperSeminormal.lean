@@ -33,6 +33,8 @@ operators `eᵢ` and `fᵢ` that are partial inverses, such that `eᵢ` adds `α
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_iff`: the local characterization.
 * `TauCeti.KashiwaraCrystal.IsUpperSeminormal.ext`: an upper seminormal crystal is determined by
   its weights and raising operators.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.transport`: upper seminormal crystals are preserved by
+  transport along a bijection.
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_ofLocallyNilpotent`,
   `TauCeti.KashiwaraCrystal.IsUpperSeminormal.eq_ofLocallyNilpotent`: the crystals
   `ofLocallyNilpotent` are upper seminormal, and every upper seminormal crystal is of this form.
@@ -98,6 +100,11 @@ theorem ext (hc : c.IsUpperSeminormal) (hd : d.IsUpperSeminormal) (hwt : c.wt = 
   obtain ⟨m, hm⟩ := hc.exists_natCast_eq_ε i x
   obtain ⟨n, hn⟩ := hd.exists_natCast_eq_ε i x
   exact le_antisymm (hm ▸ (key m).1 hm.le) (hn ▸ (key n).2 hn.le)
+
+/-- The transport of an upper seminormal crystal along a bijection is upper seminormal. -/
+theorem transport {B' : Type*} (hc : c.IsUpperSeminormal) (σ : B ≃ B') :
+    (c.transport σ).IsUpperSeminormal :=
+  isUpperSeminormal_iff.2 fun i x => by simpa using isUpperSeminormal_iff.1 hc i (σ.symm x)
 
 /-- **Generation by lowering operators**, in terms of the string functions: if the raising operators
 of an upper seminormal crystal lower a function `r` with values in the natural numbers, and `u` is
