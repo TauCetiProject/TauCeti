@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Addition
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Neg
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+
 /-!
 # The group law of an elliptic curve over a scheme
 
@@ -50,6 +52,8 @@ groups on `Over S`, and is therefore a commutative group object
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_inv_left`: in the group of points of `E` with
   values in an object of `Over S`, the zero, the product and the inverse are the zero section, the
   sum under the addition morphism and the negation.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isPullback_and_zero_comp_eq`: a pullback
+  projection can be chosen to send the origin to a prescribed section.
 
 ## References
 
@@ -330,6 +334,27 @@ theorem hom_inv_left (x : Z ⟶ Over.mk E.structureMap) : x⁻¹.left = x.left �
   simp [Hom.inv_def]
 
 end Points
+
+/-- If `E` is the base change of `X` along `p` and `s` is a section after base change along `p`,
+the pullback projection to `X` can be chosen so that the origin of `E` lies over `s`. -/
+theorem exists_isPullback_and_zero_comp_eq {S X : Scheme.{u}} {π : X ⟶ S} {s : S ⟶ X}
+    {S' : Scheme.{u}} {p : S' ⟶ S} (E : EllipticCurveGeom S')
+    {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) (hs : p ≫ s ≫ π = p) :
+    ∃ g' : E.carrier ⟶ X, IsPullback g' E.structureMap π p ∧ E.zero ≫ g' = p ≫ s := by
+  let P : 𝟙_ (Over S') ⟶ Over.mk E.structureMap :=
+    Over.homMk (H.lift (p ≫ s) (𝟙 S') (by simp [hs]))
+      (H.lift_snd _ _ _)
+  let t := leftTranslation P
+  have ht : t.hom.left ≫ E.structureMap = E.structureMap := Over.w t.hom
+  refine ⟨t.hom.left ≫ g, ?_, ?_⟩
+  · have ht' : IsPullback t.hom.left E.structureMap E.structureMap (𝟙 S') :=
+      .of_horiz_isIso ⟨ht.trans (Category.comp_id _).symm⟩
+    simpa only [Category.id_comp] using ht'.paste_horiz H
+  · have hP := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
+    rw [Over.comp_left, hom_one_left] at hP
+    simp only [Over.tensorUnit_left, Over.tensorUnit_hom, Category.id_comp, P,
+      Over.homMk_left] at hP
+    rw [← Category.assoc, hP, H.lift_fst]
 
 end EllipticCurveGeom
 
