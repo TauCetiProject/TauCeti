@@ -46,11 +46,12 @@ variable (ι) in
 /-- The **principal Siegel datum** of genus `|ι|`: the Siegel lattice, over the integer order of
 `ℚ` with the identity involution, with the complex structure `J e_i = -f_i`, `J f_i = e_i`. -/
 def siegel : IntegralPELDatum StarOrder.int (ι ⊕ ι → ℚ) :=
-  ofRatComplexStructure (fun x hx ↦ by simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx)
+  ofRatComplexStructure (fun _ ↦ semisimpleReducedTrace_self_mul_star_pos)
     (SymplecticOLattice.siegel ι).ofInt (siegelComplexStructure ι)
     siegelComplexStructure_siegelComplexStructure (fun b v ↦ map_smul _ b v)
-    (by simpa using siegelPairing_siegelComplexStructure_siegelComplexStructure)
-    (by simpa using fun v ↦ siegelPairing_siegelComplexStructure_self_pos (v := v))
+    (by simpa only [pairing_ofInt] using
+      pairing_siegel_siegelComplexStructure_siegelComplexStructure)
+    (by simpa only [pairing_ofInt] using fun _ ↦ pairing_siegel_siegelComplexStructure_self_pos)
 
 @[simp]
 theorem siegel_lattice : (siegel ι).lattice = (SymplecticOLattice.siegel ι).ofInt :=
@@ -66,12 +67,12 @@ theorem siegel_J_tmul (r : ℝ) (v : ι ⊕ ι → ℚ) :
 theorem siegel_h_I_tmul_single_inl (i : ι) :
     (siegel ι).h Complex.I (1 ⊗ₜ[ℚ] Pi.single (.inl i) 1) =
       -(1 ⊗ₜ[ℚ] Pi.single (.inr i) 1) := by
-  simp [siegelComplexStructure_single_inl, TensorProduct.tmul_neg]
+  simp [TensorProduct.tmul_neg]
 
 /-- For the Siegel datum, `h(√−1) f_i = e_i`. -/
 theorem siegel_h_I_tmul_single_inr (i : ι) :
     (siegel ι).h Complex.I (1 ⊗ₜ[ℚ] Pi.single (.inr i) 1) = 1 ⊗ₜ[ℚ] Pi.single (.inl i) 1 := by
-  simp [siegelComplexStructure_single_inr]
+  simp
 
 -- The Siegel datum of every genus has dual index one.
 example : (siegel ι).lattice.dualIndex = 1 := by simp

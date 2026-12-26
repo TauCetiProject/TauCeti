@@ -298,6 +298,7 @@ theorem nondegenerate_toBilin'_J : (toBilin' (J l R)).Nondegenerate := by
 variable {l R} in
 /-- The standard symplectic form in coordinates:
 `v ⬝ᵥ J *ᵥ w = ∑ i, (v (inr i) * w (inl i) - v (inl i) * w (inr i))`. -/
+@[simp]
 theorem toBilin'_J_apply (v w : l ⊕ l → R) :
     toBilin' (J l R) v w =
       ∑ i, (v (Sum.inr i) * w (Sum.inl i) - v (Sum.inl i) * w (Sum.inr i)) := by

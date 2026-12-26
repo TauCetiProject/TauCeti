@@ -23,7 +23,6 @@ principal Siegel datum of genus `g`, `TauCeti.IntegralPELDatum.siegel`.
 
 ## Main definitions
 
-* `TauCeti.SymplecticOLattice.siegelPairing ι`: the alternating form with Gram matrix `Matrix.J`.
 * `TauCeti.SymplecticOLattice.siegel ι`: the Siegel lattice.
 * `TauCeti.SymplecticOLattice.siegelComplexStructure ι`: the complex structure `-Matrix.J`.
 
@@ -31,8 +30,8 @@ principal Siegel datum of genus `g`, `TauCeti.IntegralPELDatum.siegel`.
 
 * `TauCeti.SymplecticOLattice.dual_siegel`, `TauCeti.SymplecticOLattice.dualIndex_siegel`: the
   Siegel lattice is self-dual.
-* `TauCeti.SymplecticOLattice.siegelPairing_siegelComplexStructure_self`: `ψ(v, J v)` is the sum
-  of the squares of the coordinates of `v`.
+* `TauCeti.SymplecticOLattice.pairing_siegel_siegelComplexStructure_self`: `ψ(v, J v)` is the
+  sum of the squares of the coordinates of `v`.
 
 ## References
 
@@ -53,42 +52,19 @@ namespace SymplecticOLattice
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 variable (ι) in
-/-- The standard alternating form on `ℚ^{ι ⊕ ι}`, with Gram matrix `Matrix.J ι ℚ`. -/
-def siegelPairing : LinearMap.BilinForm ℚ (ι ⊕ ι → ℚ) :=
-  (Matrix.J ι ℚ).toBilin'
-
-variable (ι) in
-/-- The Siegel pairing is the bilinear form of `Matrix.J ι ℚ`. -/
-theorem siegelPairing_def : siegelPairing ι = (Matrix.J ι ℚ).toBilin' :=
-  (rfl)
-
-theorem siegelPairing_apply (v w : ι ⊕ ι → ℚ) :
-    siegelPairing ι v w = ∑ i, (v (.inr i) * w (.inl i) - v (.inl i) * w (.inr i)) :=
-  Matrix.toBilin'_J_apply v w
-
-/-- `ψ(e_i, f_i) = -1`. -/
-theorem siegelPairing_single_inl_single_inr (i : ι) :
-    siegelPairing ι (Pi.single (.inl i) 1) (Pi.single (.inr i) 1) = -1 := by
-  simp [siegelPairing_apply, Pi.single_apply]
-
-variable (ι) in
 /-- The **Siegel lattice**: the integer points of `ℚ^{ι ⊕ ι}`, with the alternating pairing of
 Gram matrix `Matrix.J ι ℚ`, as a symplectic integer lattice. -/
 def siegel : SymplecticOLattice ℤ (ι ⊕ ι → ℚ) where
   toSubmodule := Submodule.pi Set.univ fun _ ↦ 1
-  isFullLattice := by
-    have h : (1 : Submodule ℤ ℚ).IsFullLattice ℚ := by
-      rw [Submodule.one_eq_span]
-      exact Submodule.isFullLattice_span (Set.finite_singleton 1) (by simp)
-    exact Submodule.IsFullLattice.pi _
-  pairing := siegelPairing ι
+  isFullLattice := Submodule.IsFullLattice.pi _
+  pairing := (Matrix.J ι ℚ).toBilin'
   isAlt := Matrix.isAlt_toBilin'_J ι ℚ
   nondegenerate := Matrix.nondegenerate_toBilin'_J ι ℚ
   integral v hv w hw := by
     choose a ha using fun k ↦ Submodule.mem_one.mp (hv k trivial)
     choose b hb using fun k ↦ Submodule.mem_one.mp (hw k trivial)
     refine Submodule.mem_one.mpr ⟨∑ i, (a (.inr i) * b (.inl i) - a (.inl i) * b (.inr i)), ?_⟩
-    simp [siegelPairing_apply, ← ha, ← hb]
+    simp [← ha, ← hb]
   adjoint a v w := by rw [star_trivial, map_zsmul, map_zsmul, LinearMap.smul_apply]
 
 @[simp]
@@ -96,9 +72,15 @@ theorem mem_siegel {v : ι ⊕ ι → ℚ} :
     v ∈ (siegel ι).toSubmodule ↔ ∀ k, v k ∈ (1 : Submodule ℤ ℚ) := by
   simp [siegel, Submodule.mem_pi]
 
+/-- The pairing of the Siegel lattice is the bilinear form of `Matrix.J ι ℚ`. -/
 @[simp]
-theorem pairing_siegel : (siegel ι).pairing = siegelPairing ι :=
+theorem pairing_siegel : (siegel ι).pairing = (Matrix.J ι ℚ).toBilin' :=
   (rfl)
+
+/-- `ψ(e_i, f_i) = -1`. -/
+theorem pairing_siegel_single_inl_single_inr (i : ι) :
+    (siegel ι).pairing (Pi.single (.inl i) 1) (Pi.single (.inr i) 1) = -1 := by
+  simp [Matrix.J]
 
 /-- The standard basis vectors lie in the Siegel lattice. -/
 theorem single_one_mem_siegel (k : ι ⊕ ι) : Pi.single k (1 : ℚ) ∈ (siegel ι).toSubmodule := by
@@ -115,9 +97,8 @@ theorem dual_siegel : (siegel ι).dual = (siegel ι).toSubmodule := by
   rw [SymplecticOLattice.mem_dual] at hv
   rw [mem_siegel]
   rintro (i | i)
-  · simpa [siegelPairing_apply, Pi.single_apply] using
-      neg_mem (hv _ (single_one_mem_siegel (.inr i)))
-  · simpa [siegelPairing_apply, Pi.single_apply] using hv _ (single_one_mem_siegel (.inl i))
+  · simpa [Pi.single_apply] using neg_mem (hv _ (single_one_mem_siegel (.inr i)))
+  · simpa [Pi.single_apply] using hv _ (single_one_mem_siegel (.inl i))
 
 /-- **The Siegel lattice has dual index one.** -/
 @[simp]
@@ -147,39 +128,42 @@ theorem siegelComplexStructure_apply_inr (v : ι ⊕ ι → ℚ) (i : ι) :
   simp [siegelComplexStructure, J_mulVec_apply_inr]
 
 /-- `J e_i = -f_i`. -/
+@[simp]
 theorem siegelComplexStructure_single_inl (i : ι) :
     siegelComplexStructure ι (Pi.single (.inl i) 1) = -Pi.single (.inr i) 1 := by
   rw [siegelComplexStructure, toLin'_apply', mulVecLin_apply, neg_mulVec, J_mulVec_single_inl]
 
 /-- `J f_i = e_i`. -/
+@[simp]
 theorem siegelComplexStructure_single_inr (i : ι) :
     siegelComplexStructure ι (Pi.single (.inr i) 1) = Pi.single (.inl i) 1 := by
   rw [siegelComplexStructure, toLin'_apply', mulVecLin_apply, neg_mulVec, J_mulVec_single_inr,
     neg_neg]
 
+@[simp]
 theorem siegelComplexStructure_siegelComplexStructure (v : ι ⊕ ι → ℚ) :
     siegelComplexStructure ι (siegelComplexStructure ι v) = -v := by
   ext (i | i) <;> simp
 
 /-- The complex structure preserves the Siegel pairing. -/
-theorem siegelPairing_siegelComplexStructure_siegelComplexStructure (v w : ι ⊕ ι → ℚ) :
-    siegelPairing ι (siegelComplexStructure ι v) (siegelComplexStructure ι w) =
-      siegelPairing ι v w := by
-  simp only [siegelPairing_apply, siegelComplexStructure_apply_inl,
+theorem pairing_siegel_siegelComplexStructure_siegelComplexStructure (v w : ι ⊕ ι → ℚ) :
+    (siegel ι).pairing (siegelComplexStructure ι v) (siegelComplexStructure ι w) =
+      (siegel ι).pairing v w := by
+  simp only [pairing_siegel, toBilin'_J_apply, siegelComplexStructure_apply_inl,
     siegelComplexStructure_apply_inr]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- `ψ(v, J v)` is the sum of the squares of the coordinates of `v`. -/
-theorem siegelPairing_siegelComplexStructure_self (v : ι ⊕ ι → ℚ) :
-    siegelPairing ι v (siegelComplexStructure ι v) = ∑ k, v k ^ 2 := by
-  simp only [siegelPairing_apply, siegelComplexStructure_apply_inl,
+theorem pairing_siegel_siegelComplexStructure_self (v : ι ⊕ ι → ℚ) :
+    (siegel ι).pairing v (siegelComplexStructure ι v) = ∑ k, v k ^ 2 := by
+  simp only [pairing_siegel, toBilin'_J_apply, siegelComplexStructure_apply_inl,
     siegelComplexStructure_apply_inr, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **Positivity**: `ψ(v, J v) > 0` for `v ≠ 0`. -/
-theorem siegelPairing_siegelComplexStructure_self_pos {v : ι ⊕ ι → ℚ} (hv : v ≠ 0) :
-    0 < siegelPairing ι v (siegelComplexStructure ι v) := by
-  rw [siegelPairing_siegelComplexStructure_self]
+theorem pairing_siegel_siegelComplexStructure_self_pos {v : ι ⊕ ι → ℚ} (hv : v ≠ 0) :
+    0 < (siegel ι).pairing v (siegelComplexStructure ι v) := by
+  rw [pairing_siegel_siegelComplexStructure_self]
   obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
   exact Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨k, Finset.mem_univ _, sq_pos_iff.mpr hk⟩
 

@@ -130,9 +130,7 @@ theorem pos (x : ℝ ⊗[ℚ] V) (hx : x ≠ 0) : 0 < D.lattice.realForm x (D.h 
 negative definite. -/
 theorem realForm_neg_J_neg {x : ℝ ⊗[ℚ] V} (hx : x ≠ 0) :
     D.lattice.realForm x ((-D.J) x) < 0 := by
-  have h : D.lattice.realForm x (-D.J x) = -D.lattice.realForm x (D.J x) :=
-    map_neg (D.lattice.realForm.toBilinForm x) (D.J x)
-  rw [AlmostComplexStructure.neg_apply, h, neg_neg_iff_pos]
+  rw [AlmostComplexStructure.neg_apply, SymplecticForm.apply_neg, neg_neg_iff_pos]
   exact D.compatible.associated_pos hx
 
 /-- **The wrong sign.** On a nonzero space, two data with the same lattice never have opposite
@@ -299,8 +297,7 @@ variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 compatible complex structure. This includes Siegel data of all polarization types. -/
 def ofInt (L : SymplecticOLattice ℤ W) (J : AlmostComplexStructure (ℝ ⊗[ℚ] W))
     (hJ : L.realForm.Compatible J) : IntegralPELDatum StarOrder.int W where
-  semisimpleReducedTrace_mul_star_pos b hb := by
-    simpa [Algebra.trace_self_apply] using mul_self_pos.2 hb
+  semisimpleReducedTrace_mul_star_pos _ := semisimpleReducedTrace_self_mul_star_pos
   lattice := L.ofInt
   J := J
   commute_J b := by
