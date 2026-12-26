@@ -94,13 +94,13 @@ theorem res_congr {g g' : G} {h : ∀ k ∈ K, g⁻¹ * k * g ∈ L} (hg : g⁻�
   rw [res, res, CosetSpaceCat.homMk_eq_homMk_iff.2 hg]
 
 /-- Elements of `K` act trivially at the level `K`. -/
-theorem res_of_mem {k : G} (hk : k ∈ K) (h : ∀ x ∈ K, k⁻¹ * x * k ∈ K) :
+theorem res_eq_id_of_mem {k : G} (hk : k ∈ K) (h : ∀ x ∈ K, k⁻¹ * x * k ∈ K) :
     F.res k h = .id := by
   rw [res, CosetSpaceCat.homMk_eq_id hk, op_id, F.map_id, ModuleCat.hom_id]
 
 @[simp]
 theorem res_one (h : ∀ k ∈ K, (1 : G)⁻¹ * k * 1 ∈ K) : F.res 1 h = .id :=
-  F.res_of_mem (one_mem K) h
+  F.res_eq_id_of_mem (one_mem K) h
 
 /-- The maps of a level system compose by multiplication in `G`. -/
 @[simp]
@@ -119,6 +119,7 @@ theorem app_res (η : F ⟶ F') (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) 
     congr(($(η.naturality (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) g h).op)).hom x)
 
 /-- Two morphisms of level systems agree if they agree on the elements of every level. -/
+@[ext]
 theorem hom_ext {η η' : F ⟶ F'}
     (h : ∀ (K : CompactOpenSubgroup G) (x : F.level K),
       (η.app (op ⟨K⟩)).hom x = (η'.app (op ⟨K⟩)).hom x) : η = η' := by

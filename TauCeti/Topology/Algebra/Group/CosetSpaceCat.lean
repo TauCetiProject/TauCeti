@@ -81,6 +81,7 @@ theorem comp_toMulActionHom {K L M : CosetSpaceCat G} (f : K ⟶ L) (g : L ⟶ M
   (rfl)
 
 /-- Two morphisms of coset spaces agree if they agree at the base point. -/
+@[ext]
 theorem hom_ext {K L : CosetSpaceCat G} {f f' : K ⟶ L}
     (h : f.toMulActionHom (QuotientGroup.mk 1) = f'.toMulActionHom (QuotientGroup.mk 1)) :
     f = f' :=

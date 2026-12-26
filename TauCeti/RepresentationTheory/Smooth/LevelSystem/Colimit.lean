@@ -89,6 +89,7 @@ theorem toColimit_res_one (h : ∀ k ∈ K, (1 : G)⁻¹ * k * 1 ∈ L) (x : F.l
 open scoped Classical in
 variable {F} in
 /-- Linear maps out of `F_∞` agree if they agree on the image of every level. -/
+@[ext]
 theorem colimit_hom_ext {P : Type*} [AddCommMonoid P] [Module A P] {f f' : F.Colimit →ₗ[A] P}
     (h : ∀ K, f ∘ₗ F.toColimit K = f' ∘ₗ F.toColimit K) : f = f' :=
   Module.DirectLimit.hom_ext fun K ↦ h (ofDual K)
@@ -207,7 +208,7 @@ theorem toColimit_normalizerRep (g : Subgroup.normalizer (K.toSubgroup : Set G))
 theorem colimitRep_toColimit_of_mem {k : G} (hk : k ∈ K) (x : F.level K) :
     F.colimitRep k (F.toColimit K x) = F.toColimit K x := by
   rw [F.colimitRep_toColimit k (K := K) fun x hx ↦ mul_mem (mul_mem (inv_mem hk) hx) hk,
-    F.res_of_mem hk, LinearMap.id_apply]
+    F.res_eq_id_of_mem hk, LinearMap.id_apply]
 
 /-- The representation of `G` on `F_∞` is smooth: the image of `F(K)` is fixed by `K`. -/
 instance isSmooth_colimitRep : F.colimitRep.IsSmooth := by
@@ -263,6 +264,7 @@ theorem colimitMap_toColimit (η : F ⟶ F') (x : F.level K) :
 
 variable {F} in
 /-- Intertwining maps out of `F_∞` agree if they agree on the image of every level. -/
+@[ext]
 theorem colimitRep_hom_ext {V : Type*} [AddCommMonoid V] [Module A V] {σ : Representation A G V}
     {f f' : F.colimitRep.IntertwiningMap σ}
     (h : ∀ K x, f (F.toColimit K x) = f' (F.toColimit K x)) : f = f' :=
