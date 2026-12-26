@@ -39,8 +39,9 @@ theorem higherCokernelSocles_def :
     HigherCokernelSocles D E ↔
       ∀ i j, ∀ f : D.L j ⟶ cokernel (costandardι E i), f ≠ 0 → i < j := Iff.rfl
 
-/-- If the comparison at a label is invertible, all simple submodules of the
-corresponding cokernel have strictly higher labels. -/
+/-- Suppose each strictly higher ambient module is an essential extension of its labelled
+simple. If the comparison is invertible, every simple submodule of the costandard
+cokernel has a strictly higher label. -/
 theorem forall_lt_of_isIso_pseudocostandardComparison (i : I)
     (hu : ∀ k, i < k → ∃ u : D.L k ⟶ E k, IsEssentialMono u)
     (h : IsIso (pseudocostandardComparison E i)) (j : I)
@@ -87,7 +88,8 @@ has a strictly higher label. -/
 theorem IsAdapted.higherCokernelSocles [∀ i, Injective (E i)] (h : IsAdapted D) :
     HigherCokernelSocles D E :=
   fun i ↦ forall_lt_of_isIso_pseudocostandardComparison i (fun k _ ↦ ⟨ι k, hι k⟩)
-    (h.isIso_pseudocostandardComparison hι i)
+    (h.isIso_pseudocostandardComparison i (hι i)
+      (fun j _ ↦ ⟨ι j, hι j⟩) (fun _ _ ↦ inferInstance))
 
 include hι in
 /-- **Socle criterion for adaptedness.** It suffices to test the simple submodules

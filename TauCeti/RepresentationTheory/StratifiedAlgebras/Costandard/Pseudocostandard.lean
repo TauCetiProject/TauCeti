@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Order.OfLT
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
-import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Pseudocostandards
@@ -42,6 +41,19 @@ instance : Mono (pseudocostandardι E i) := by
   let := LE.ofLT I
   exact inferInstanceAs (Mono (costandardι E i))
 
+/-- The underlying inclusion is the subtype map for the cotrace. -/
+@[simp↓]
+theorem pseudocostandardι_hom :
+    (pseudocostandardι E i).hom =
+      (Module.cotraceFamily R (fun j : {j // ¬¬ i < j} ↦ ↥(E j)) (E i)).subtype :=
+  @costandardι_hom R _ I (LE.ofLT I) E i
+
+/-- The image is the cotrace against precisely the strictly higher labels. -/
+theorem range_pseudocostandardι :
+    LinearMap.range (pseudocostandardι E i).hom =
+      Module.cotraceFamily R (fun j : {j // i < j} ↦ ↥(E j)) (E i) := by
+  simp only [pseudocostandardι_hom, Submodule.range_subtype, not_not]
+
 /-- The inclusion kills every map to a strictly higher label. -/
 @[reassoc]
 theorem pseudocostandardι_comp_eq_zero {k : I} (hik : i < k) (f : E i ⟶ E k) :
@@ -67,6 +79,18 @@ def pseudocostandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
   @costandardLift R _ I (LE.ofLT I) E i M g fun j hj ↦
     hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h))
 
+/-- On linear maps the lift restricts the codomain to the cotrace. -/
+@[simp↓]
+theorem pseudocostandardLift_hom {M : ModuleCat.{v} R} (g : M ⟶ E i)
+    (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) :
+    (pseudocostandardLift E i g hg).hom =
+      g.hom.codRestrict (Module.cotraceFamily R (fun j : {j // ¬¬ i < j} ↦ ↥(E j)) (E i))
+        (fun x ↦ ((Module.range_le_cotraceFamily_iff_comp_eq_zero
+          (fun j : {j // ¬¬ i < j} ↦ E j) (E i) M g).2 fun j ↦ hg j (not_not.mp j.property))
+            (LinearMap.mem_range_self g.hom x)) :=
+  @costandardLift_hom R _ I (LE.ofLT I) E i M g
+    (fun j hj ↦ hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h)))
+
 @[reassoc (attr := simp)]
 theorem pseudocostandardLift_ι {M : ModuleCat.{v} R} (g : M ⟶ E i)
     (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) :
@@ -82,13 +106,10 @@ theorem supportedOn_pseudocostandard
     (hu : ∀ j, i < j → ∃ u : D.L j ⟶ E j, Mono u)
     (hE : ∀ j, i < j → Injective (E j)) :
     D.supportedOn {j | ¬ i < j} (pseudocostandard E i) := by
-  refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
-  by_contra hf
-  have hij : i < j := Classical.byContradiction hj
-  obtain ⟨u, hmono⟩ := hu j hij
-  have := hE j hij
-  obtain ⟨g, hg⟩ := (D.cover j).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
-  exact hg (pseudocostandard_hom_eq_zero E i hij g)
+  letI := LE.ofLT I
+  exact supportedOn_costandard_of_mono (D := D) (E := E) i
+    (fun j hj ↦ hu j (by simpa only [LE.ofLT_le_iff, not_not] using hj))
+    (fun j hj ↦ hE j (by simpa only [LE.ofLT_le_iff, not_not] using hj))
 
 end Strict
 

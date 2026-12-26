@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Costandard
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Pseudocostandard
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
 
 /-!
 # Pseudocostandards and adapted orders
@@ -39,22 +38,27 @@ variable {R : Type u} [Ring R] {I : Type w}
 variable [r : Preorder I] {E : I → ModuleCat.{v} R} {D : LabelledCovers.{u, v} R I}
   {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
 
-include hι in
-/-- For an adapted preorder, each pseudocostandard is the costandard in the same hull. -/
-theorem IsAdapted.isIso_pseudocostandardComparison [∀ j, Injective (E j)]
-    (h : IsAdapted D) (i : I) : IsIso (pseudocostandardComparison E i) := by
+/-- For an adapted preorder the comparison at a label is invertible given essential
+embeddings there and at excluded labels and injectivity at strictly higher labels. -/
+theorem IsAdapted.isIso_pseudocostandardComparison (h : IsAdapted D) (i : I)
+    {u : D.L i ⟶ E i} (hu : IsEssentialMono u)
+    (hess : ∀ j, ¬ j ≤ i → ∃ t : D.L j ⟶ E j, IsEssentialMono t)
+    (hE : ∀ j, i < j → Injective (E j)) : IsIso (pseudocostandardComparison E i) := by
   refine (isIso_pseudocostandardComparison_iff E i).mpr
-    (h.exists_comp_costandardι_eq_of_maximal (hι i) ?_ _ (fun j _ ↦ ⟨ι j, hι j⟩))
-  rintro k ⟨g, hg⟩ hik
-  exact hg ((D.supportedOn_iff _ _).mp (supportedOn_pseudocostandard i
-    (fun j _ ↦ ⟨ι j, (hι j).mono⟩) (fun _ _ ↦ inferInstance)) k (fun hk ↦ hk hik) g)
+    (h.exists_comp_costandardι_eq_of_maximal hu ?_ _ hess)
+  rintro k ⟨g, hg⟩
+  refine D.mem_of_supportedOn_of_ne_zero (supportedOn_pseudocostandard i ?_ hE) g hg
+  intro j hj
+  obtain ⟨t, ht⟩ := hess j hj.not_ge
+  exact ⟨t, ht.mono⟩
 
 include hι in
 /-- **Pseudocostandard criterion for adaptedness.** It suffices to compare the submodules
 of the envelopes cut out by excluding strictly higher and all disallowed labels. -/
 theorem isAdapted_iff_isIso_pseudocostandardComparison [∀ j, Injective (E j)] :
     IsAdapted D ↔ ∀ i, IsIso (pseudocostandardComparison E i) := by
-  refine ⟨fun h ↦ h.isIso_pseudocostandardComparison hι, ?_⟩
+  refine ⟨fun h i ↦ h.isIso_pseudocostandardComparison i (hι i)
+      (fun j _ ↦ ⟨ι j, hι j⟩) (fun _ _ ↦ inferInstance), ?_⟩
   rw [isAdapted_def]
   intro h i j hij _ M p t hp ht
   have := hp.epi
@@ -87,15 +91,15 @@ theorem IsAdapted.exists_costandard_iso_of_le_of_lt_le [∀ i, Injective (E i)]
       e.hom ≫ @costandardι R _ I s.toLE E i = @costandardι R _ I r.toLE E i := by
   let := r
   refine exists_costandard_iso_of_supportedOn hι s.le i ?_ ?_
-  · refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
-    exact (D.supportedOn_iff _ _).mp (supportedOn_costandard hι i) j
-      (fun e ↦ hj (hle j i e)) f
+  · exact (D.supportedOn_le_supportedOn_iff _ _).mpr (fun j hj ↦ hle j i hj) _
+      (supportedOn_costandard hι i)
   · obtain ⟨a, ha, -⟩ :=
       (existsUnique_comp_pseudocostandardι_iff E i (@costandardι R _ I s.toLE E i)).mpr
         (fun j hij f ↦ @costandardι_comp_eq_zero R _ I s.toLE E i j
           ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 f)
     have : Mono a := mono_of_mono_fac ha
-    have := h.isIso_pseudocostandardComparison hι i
+    have := h.isIso_pseudocostandardComparison i (hι i)
+      (fun j _ ↦ ⟨ι j, hι j⟩) (fun _ _ ↦ inferInstance)
     exact (D.supportedOn {j | j ≤ i}).prop_of_mono
       (a ≫ inv (pseudocostandardComparison E i)) (supportedOn_costandard hι i)
 
