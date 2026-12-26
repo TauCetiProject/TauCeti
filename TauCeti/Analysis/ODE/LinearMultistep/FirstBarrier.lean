@@ -11,7 +11,7 @@ import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Algebra.Polynomial.RealClosed.Complex
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.Artanh
-import TauCeti.Analysis.SpecialFunctions.ArtanhSeries
+import TauCeti.Analysis.SpecialFunctions.Artanh.Series
 
 /-!
 # Dahlquist's first barrier
