@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# Partitions of all numbers as multiplicity vectors
+# Partitions as multiplicity vectors
 
 A partition is determined by its parts, and its parts are positive, so a partition of some number
 is the same as a finitely supported function `ℕ →₀ ℕ` recording, at `r`, how many parts equal
@@ -19,6 +19,11 @@ is the same as a finitely supported function `ℕ →₀ ℕ` recording, at `r`,
 standing for an object of degree `r + 1`, corresponds to the partition with `s r` parts equal to
 `r + 1` (`TauCeti.prod_sigmaPartitionEquivFinsupp`). This is how a free commutative algebra on
 generators of degrees `1, 2, 3, …` gets a basis indexed by partitions.
+
+For a fixed `n`, the parts of a partition of `n` are at most `n`, so its multiplicity vector lives
+on `Fin n`, and the vectors `d : Fin n → ℕ` that occur are those with `∑ j, (j + 1) * d j = n`
+(`TauCeti.partitionEquivMultiplicity`). This is the form used to count objects of a fixed total
+size.
 
 ## Main definitions
 
