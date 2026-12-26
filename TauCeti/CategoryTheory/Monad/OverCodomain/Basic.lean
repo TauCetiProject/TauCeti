@@ -178,6 +178,21 @@ lemma hom_ext_of_η_comp {f g : Arrow C} [Mono g.hom] [Epi (R.η.app f).right]
     {a b : R.obj f ⟶ g} (h : R.η.app f ≫ a = R.η.app f ≫ b) : a = b :=
   Arrow.hom_ext_of_mono_hom ((cancel_epi (R.η.app f).right).1 congr(($h).right))
 
+/-- If the unit of `R` at `e` is epi on codomains, a map of arrows from `R e` into the left side of
+a pullback square is determined by its composites with the unit and with the square. -/
+lemma hom_ext_of_η_comp_of_isPullback {e f g : Arrow C} [Epi (R.η.app e).right] {φ : f ⟶ g}
+    (hφ : IsPullback φ.left f.hom g.hom φ.right) {α β : R.obj e ⟶ f}
+    (h : α ≫ φ = β ≫ φ) (hη : R.η.app e ≫ α = R.η.app e ≫ β) : α = β :=
+  Arrow.hom_ext_of_isPullback hφ h ((cancel_epi (R.η.app e).right).1 congr(($hη).right))
+
+/-- If the counit of `R` at `e` is mono on domains, a map of arrows to `R e` out of the right side
+of a pushout square is determined by its composites with the counit and with the square. -/
+lemma _root_.CategoryTheory.Comonad.hom_ext_of_comp_ε_of_isPushout {R : Comonad (Arrow C)}
+    {e f g : Arrow C} [Mono (R.ε.app e).left] {φ : g ⟶ f}
+    (hφ : IsPushout φ.left g.hom f.hom φ.right) {α β : f ⟶ R.obj e}
+    (h : φ ≫ α = φ ≫ β) (hε : α ≫ R.ε.app e = β ≫ R.ε.app e) : α = β :=
+  Arrow.hom_ext_of_isPushout hφ h ((cancel_mono (R.ε.app e).left).1 congr(($hε).left))
+
 end IsIso
 
 namespace IdentityAlgebras
@@ -193,18 +208,24 @@ def algebra (A : C) : R.Algebra where
   assoc := I.assoc A
 
 /-- The map of algebras `(f, f) : 𝟙 A ⟶ 𝟙 B` given by a map `f : A ⟶ B`. -/
-@[expose, to_dual (attr := simps) (reorder := A B) coalgebraMap
+@[to_dual (reorder := A B) coalgebraMap
 /-- The map of coalgebras `(f, f) : 𝟙 B ⟶ 𝟙 A` given by a map `f : B ⟶ A`. -/]
 def algebraMap {A B : C} (f : A ⟶ B) : I.algebra A ⟶ I.algebra B where
   f := Arrow.homMk' f f
   h := I.map_comp_a f
 
+@[to_dual (attr := simp) (reorder := A B) coalgebraMap_f]
+lemma algebraMap_f {A B : C} (f : A ⟶ B) : (I.algebraMap f).f = Arrow.homMk' f f := (rfl)
+
 /-- The map of algebras `(g, 𝟙 B) : g ⟶ 𝟙 B` given by an algebra `g : A ⟶ B`. -/
-@[expose, to_dual (attr := simps) ofCoalgebra
+@[to_dual ofCoalgebra
 /-- The map of coalgebras `(𝟙 A, g) : 𝟙 A ⟶ g` given by a coalgebra `g : A ⟶ B`. -/]
 def toAlgebra (X : R.Algebra) : X ⟶ I.algebra X.A.right where
   f := X.A.toMkId
   h := I.algebra_map_comp_a X
+
+@[to_dual (attr := simp) ofCoalgebra_f]
+lemma toAlgebra_f (X : R.Algebra) : (I.toAlgebra X).f = X.A.toMkId := (rfl)
 
 include I in
 /-- If the identities of `C` are algebras for `R`, functorially and compatibly with every algebra,
@@ -217,12 +238,11 @@ lemma isIso_η_app_right (f : Arrow C) : IsIso (R.η.app f).right := by
   · have h : R.η.app f ≫ R.map f.toMkId ≫ I.a f.right = f.toMkId :=
       (I.algebra f.right).η_app_comp_map_comp_a f.toMkId
     simpa using! congr(($h).right)
-  · have h : f.toMkId ≫ Arrow.homMk' (R.η.app f).right (R.η.app f).right =
-        R.η.app f ≫ (R.obj f).toMkId := Arrow.hom_ext_of_mono_hom (by simp)
-    -- Two maps of algebras `R f ⟶ 𝟙` agree, since they agree after composition with the unit.
+  · -- Two maps of algebras `R f ⟶ 𝟙` agree, since they agree after composition with the unit.
     have key : (R.map f.toMkId ≫ I.a f.right) ≫
         Arrow.homMk' (R.η.app f).right (R.η.app f).right = (R.obj f).toMkId := by
-      rw [Category.assoc, ← I.map_comp_a, ← R.map_comp_assoc, h, R.map_comp_assoc]
+      rw [Category.assoc, ← I.map_comp_a, ← R.map_comp_assoc,
+        ← Arrow.toMkId_naturality, R.map_comp_assoc]
       have := I.algebra_map_comp_a (R.free.obj f)
       dsimp only [free_obj_A, free_obj_a] at this
       rw [this, R.right_unit_assoc]

@@ -80,9 +80,12 @@ lemma algebraLeft_comp_hom (X : (splitEpiMonad C).Algebra) :
 
 /-- The section of an algebra for the monad `splitEpiMonad C`: the second component of the domain
 part `A ⨿ B ⟶ A` of its structure map. -/
-@[expose, simps]
 noncomputable def algebraSplitEpi (X : (splitEpiMonad C).Algebra) : SplitEpi X.A.hom where
   section_ := coprod.inr ≫ algebraLeft X
+
+@[simp]
+lemma algebraSplitEpi_section_ (X : (splitEpiMonad C).Algebra) :
+    (algebraSplitEpi X).section_ = coprod.inr ≫ algebraLeft X := (rfl)
 
 /-- The structure map of an algebra for `splitEpiMonad C` is determined by its section. -/
 lemma algebraLeft_eq_desc (X : (splitEpiMonad C).Algebra) :
@@ -128,13 +131,20 @@ lemma algebraOfSplitEpi_algebraSplitEpi (X : (splitEpiMonad C).Algebra) :
   exact (Monad.Algebra.mk.injEq _ _ _ _ _ _ _ _).mpr ⟨rfl, heq_of_eq h⟩
 
 /-- The algebras for the monad `splitEpiMonad C` are the maps of `C` with a chosen section. -/
-@[expose, simps]
 noncomputable def algebraEquiv :
     (splitEpiMonad C).Algebra ≃ Σ f : Arrow C, SplitEpi f.hom where
   toFun X := ⟨X.A, algebraSplitEpi X⟩
   invFun s := algebraOfSplitEpi s.2
   left_inv := algebraOfSplitEpi_algebraSplitEpi
   right_inv s := Sigma.ext rfl (heq_of_eq (algebraSplitEpi_algebraOfSplitEpi s.2))
+
+@[simp]
+lemma algebraEquiv_apply (X : (splitEpiMonad C).Algebra) :
+    algebraEquiv X = ⟨X.A, algebraSplitEpi X⟩ := (rfl)
+
+@[simp]
+lemma algebraEquiv_symm_apply (s : Σ f : Arrow C, SplitEpi f.hom) :
+    algebraEquiv.symm s = algebraOfSplitEpi s.2 := (rfl)
 
 /-- A commutative square between maps with chosen sections is a map of algebras for the monad
 `splitEpiMonad C` exactly when it commutes with the sections. -/

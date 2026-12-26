@@ -40,20 +40,13 @@ section Pullback
 
 variable {f : Arrow C} {X Y Z : R.Algebra}
 
-/-- If the unit of `R` at `e` is epi on codomains, a map of arrows from `R e` into the left side of
-a pullback square is determined by its composites with the unit and with the square. -/
-private lemma hom_ext_of_isPullback {e g : Arrow C} [Epi (R.η.app e).right] {φ : f ⟶ g}
-    (hφ : IsPullback φ.left f.hom g.hom φ.right) {α β : R.obj e ⟶ f}
-    (h : α ≫ φ = β ≫ φ) (hη : R.η.app e ≫ α = R.η.app e ≫ β) : α = β :=
-  Arrow.hom_ext_of_isPullback hφ h ((cancel_epi (R.η.app e).right).1 congr(($hη).right))
-
 /-- Let `ψ : Y ⟶ X` be a map of algebras over a pullback square, and `Z` an algebra at which the
 unit of `R` is epi on codomains. A map of arrows from `Z` to `Y` is a map of algebras as soon as its
 composite with `ψ` is one. -/
 lemma map_comp_a_eq_of_isPullback [Epi (R.η.app Z.A).right] (ψ : Y ⟶ X)
     (hψ : IsPullback ψ.f.left Y.A.hom X.A.hom ψ.f.right) (χ : Z.A ⟶ Y.A) (θ : Z ⟶ X)
     (hθ : χ ≫ ψ.f = θ.f) : R.map χ ≫ Y.a = Z.a ≫ χ := by
-  refine hom_ext_of_isPullback hψ ?_ ?_
+  refine hom_ext_of_η_comp_of_isPullback hψ ?_ ?_
   · rw [Category.assoc, Category.assoc, ← ψ.h, ← R.map_comp_assoc, hθ, θ.h]
   · dsimp only [Functor.id_obj]
     rw [Y.η_app_comp_map_comp_a, Z.unit_assoc]
@@ -71,7 +64,7 @@ private lemma over_mk_eq_over_mk [Epi (R.η.app Y.A).right] {ψ : Y ⟶ X} {ψ' 
   subst hA
   obtain rfl : φ' = φ := by simpa using h
   obtain rfl : a' = a :=
-    hom_ext_of_isPullback hψ (hφ'.symm.trans hφ) (hu'.trans hu.symm)
+    hom_ext_of_η_comp_of_isPullback hψ (hφ'.symm.trans hφ) (hu'.trans hu.symm)
   rfl
 
 variable [∀ f, IsIso (R.η.app f).right]
@@ -98,7 +91,7 @@ private lemma exists_isHomLift_of_isPullback (φ : f ⟶ X.A)
     ∃ (Y : R.Algebra) (ψ : Y ⟶ X), R.forget.IsHomLift φ ψ := by
   obtain ⟨a, hu, ha⟩ := exists_comp_eq_map_comp_a φ hφ
   have assoc : R.μ.app f ≫ a = R.map a ≫ a := by
-    refine hom_ext_of_isPullback hφ ?_ ?_
+    refine hom_ext_of_η_comp_of_isPullback hφ ?_ ?_
     · rw [Category.assoc, Category.assoc, ha, ← R.map_comp_assoc, ha, R.map_comp_assoc, ← X.assoc,
         R.mu_naturality_assoc]
     · dsimp only [Functor.id_obj]
@@ -130,10 +123,12 @@ lemma isDiscretePullbackFibration_forget : R.forget.IsDiscretePullbackFibration 
 
 end Pullback
 
-/-- If the forgetful functor from `R`-algebras is a discrete pullback-fibration, the unit of `R` is
-invertible on codomains. -/
-lemma isIso_η_app_right_of_isDiscretePullbackFibration_forget [HasPullbacks C]
-    (h : R.forget.IsDiscretePullbackFibration) (f : Arrow C) : IsIso (R.η.app f).right := by
+/-- If the forgetful functor from `R`-algebras is a discrete pullback-fibration, the unit of `R` at
+`f` is invertible on codomains, as soon as the arrow `R f` has a pullback along the codomain
+component of the unit. -/
+lemma isIso_η_app_right_of_isDiscretePullbackFibration_forget
+    (h : R.forget.IsDiscretePullbackFibration) (f : Arrow C)
+    [HasPullback (R.obj f).hom (R.η.app f).right] : IsIso (R.η.app f).right := by
   -- Pull back the free algebra `R f` along the codomain component of the unit at `f`.
   let sq : Arrow.mk (pullback.snd (R.obj f).hom (R.η.app f).right) ⟶ (R.free.obj f).A :=
     Arrow.homMk (pullback.fst _ _) (R.η.app f).right pullback.condition
@@ -163,6 +158,6 @@ theorem exists_iso_isOverCodomain_iff_isDiscretePullbackFibration_forget [HasPul
       R.forget.IsDiscretePullbackFibration := by
   rw [exists_iso_isOverCodomain_iff_forall_isIso]
   exact ⟨fun _ => R.isDiscretePullbackFibration_forget,
-    isIso_η_app_right_of_isDiscretePullbackFibration_forget⟩
+    fun h f => isIso_η_app_right_of_isDiscretePullbackFibration_forget h f⟩
 
 end CategoryTheory.Monad
