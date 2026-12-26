@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Quotient
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.ReflectionTwist
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
+import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Equivariance
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -34,6 +38,12 @@ reflection twist `C_m^δ` of `WeierstrassCurve.Affine.coverReflectionTwist` has 
 over the point `(O, 1)` of the cover (`WeierstrassCurve.Affine.coverReflectionTwistOriginPlace`),
 and it has degree one over `F`.
 
+These points are compatible with the maps between the curves. For `d ∣ m` the quotient map
+`(P, Y) ↦ (P, Y ^ (m / d))` sends the point `(O, 1)` of `C_m` to that of `C_d`, and likewise for
+the twists. The projection `(P, Y) ↦ P` sends the point `(O, 1)` of `C_m^δ` to the origin of the
+twisted curve `B^δ`, and is unramified there. A map of curves is expressed by an algebra structure
+on the function fields, and the image of a place by its restriction.
+
 ## Main definitions
 
 * `WeierstrassCurve.Affine.coverOriginPlace`: the point `(O, 1)` of the cover.
@@ -50,6 +60,15 @@ and it has degree one over `F`.
   rational point, namely `(O, 1)`.
 * `WeierstrassCurve.Affine.eq_coverReflectionTwistOriginPlace_iff`: it is the only place of the
   twist lying over the point `(O, 1)` of the cover.
+* `WeierstrassCurve.Affine.restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient` and
+  `WeierstrassCurve.Affine.restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuotient`:
+  the quotient maps between the covers, and between their reflection twists, send `(O, 1)` to
+  `(O, 1)`.
+* `WeierstrassCurve.Affine.restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase`:
+  the projection to the twisted curve sends `(O, 1)` to the origin.
+* `WeierstrassCurve.Affine.ramificationIdx_coverOriginPlace` and
+  `WeierstrassCurve.Affine.ramificationIdx_coverReflectionTwistOriginPlace`: the cover and its
+  twist are unramified there over the curve and the twisted curve.
 
 ## References
 
@@ -136,6 +155,43 @@ theorem coverReflection_smul_coverOriginPlace :
     coverReflection_apply_gen]
   exact ⟨rfl, Valuation.map_inv_sub_one_lt_one _ (valuation_coverOriginPlace_sub_one_lt ..)⟩
 
+/-- **The cover is unramified over the curve at the point `(O, 1)`.** -/
+@[simp]
+theorem ramificationIdx_coverOriginPlace :
+    (coverOriginPlace hgen hy hS hR hnegR hm).ramificationIdx W.FunctionField = 1 := by
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
+  have hmF : (m : W.FunctionField) ≠ 0 := by
+    rwa [← map_natCast (algebraMap F W.FunctionField), ne_eq, map_eq_zero]
+  have := isSeparable_of_pow_eq_of_adjoin_eq_top hmF hy hgen
+  refine Place.ramificationIdx_eq_one_of_pow_eq_of_dvd_ord F W.FunctionField hgen hy hm ?_
+  -- The cover function takes the value `1` at the origin, so it has order `0` there.
+  rw [restrict_coverOriginPlace, Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ 1
+    (by simpa using W.valuation_coverFunction_sub_one_lt n R)]
+  exact dvd_zero _
+
+/-- **The quotient maps between the covers send `(O, 1)` to `(O, 1)`.** Let `d ∣ m`, and view the
+function field `L` of the cover `Y ^ m = f` as an extension of the function field `L'` of the cover
+`Y ^ d = f` through the quotient map `(P, Y) ↦ (P, Y ^ (m / d))`. Then the point `(O, 1)` of the
+first cover lies over the point `(O, 1)` of the second. -/
+theorem restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient {L' : Type*} [Field L']
+    [Algebra W.FunctionField L'] [Algebra F L'] [IsScalarTower F W.FunctionField L'] {d : ℕ}
+    {z : L'} (hgen' : W.FunctionField⟮z⟯ = ⊤)
+    (hz : z ^ d = algebraMap W.FunctionField L' (W.coverFunction n R)) (hd : (d : F) ≠ 0)
+    (hdm : d ∣ m) [Algebra L' L] [IsScalarTower F L' L] [Algebra.IsIntegral L' L]
+    (hq : ∀ x, algebraMap L' L x = coverQuotient hgen' hz hy hS hR hnegR hdm x) :
+    (coverOriginPlace hgen hy hS hR hnegR hm).restrict F L' =
+      coverOriginPlace hgen' hz hS hR hnegR hd := by
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
+  have := finiteDimensional_of_pow_eq_coverFunction hgen' hz hS hR hnegR
+  have : IsScalarTower W.FunctionField L' L := .of_algebraMap_eq fun x ↦ by
+    rw [hq, AlgHom.commutes]
+  rw [eq_coverOriginPlace_iff, Place.restrict_restrict, restrict_coverOriginPlace]
+  refine ⟨rfl, ?_⟩
+  rw [← Valuation.HasExtension.val_map_lt_one_iff _
+      (coverOriginPlace hgen hy hS hR hnegR hm).valuation, map_sub, map_one, hq,
+    coverQuotient_apply_gen]
+  exact Valuation.map_pow_sub_one_lt_one _ (valuation_coverOriginPlace_sub_one_lt ..) _
+
 end OriginPlace
 
 section Twist
@@ -183,6 +239,131 @@ theorem eq_coverReflectionTwistOriginPlace_iff (P : Place F E) :
         (z : L ⊗[F] M) = x ⊗ₜ[F] 1 → (P.valuation (e.symm z) ≤ 1 ↔
           (coverOriginPlace hgen hy hS hR hnegR hm).valuation x ≤ 1) :=
   (exists_coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).choose_spec.2 P
+
+/-- **Orders at the point `(O, 1)` of the twist.** A function `x` of the cover fixed by the
+reflection, viewed in the twist as `x ⊗ 1`, has the same order at the point `(O, 1)` of the twist
+as at the point `(O, 1)` of the cover. -/
+theorem ord_coverReflectionTwistOriginPlace_symm_apply
+    {z : coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace} {x : L}
+    (hz : (z : L ⊗[F] M) = x ⊗ₜ[F] 1) :
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).ord (e.symm z) =
+      (coverOriginPlace hgen hy hS hR hnegR hm).ord x :=
+  AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist _ _ _ e
+    (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)
+    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
+    (coverReflection_eq_kummerReflection hgen hy hS hR hnegR ▸
+      coverReflection_smul_coverOriginPlace hgen hy hS hR hnegR hm)
+    ((eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl) hz
+
+/-- **The quotient maps between the reflection twists send `(O, 1)` to `(O, 1)`** (Le Hung, §3.2).
+Let `d ∣ m`, and view a model `E` of the twist `C_m^δ` as an extension of a model `E'` of the twist
+`C_d^δ` through the quotient map `C_m^δ → C_d^δ`. Then the rational point `(O, 1)` of `C_m^δ` lies
+over the rational point `(O, 1)` of `C_d^δ`. -/
+theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuotient
+    {L' : Type*} [Field L'] [Algebra W.FunctionField L'] [Algebra F L']
+    [IsScalarTower F W.FunctionField L'] {d : ℕ} [NeZero d] {y' : L'}
+    (hgen' : W.FunctionField⟮y'⟯ = ⊤)
+    (hy' : y' ^ d = algebraMap W.FunctionField L' (W.coverFunction n R)) (hd : (d : F) ≠ 0)
+    (hdm : d ∣ m) {E' : Type*} [Field E'] [Algebra F E']
+    (e' : E' ≃ₐ[F] coverReflectionTwist hgen' hy' hS hR hnegR hξ hN htrace)
+    [Algebra E' E] [IsScalarTower F E' E] [Algebra.IsIntegral E' E]
+    (hq : ∀ x, e (algebraMap E' E x) =
+      coverTwistQuotient hgen hy hS hR hnegR hξ hN htrace hgen' hy' hdm (e' x)) :
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).restrict F E' =
+      coverReflectionTwistOriginPlace hgen' hy' hS hR hnegR hξ hN htrace e' hd := by
+  -- View `L` as an extension of `L'` through the quotient map of the covers.
+  let q : L' →ₐ[W.FunctionField] L := coverQuotient hgen' hy' hy hS hR hnegR hdm
+  let _ : Algebra L' L := q.toRingHom.toAlgebra
+  have hqL (x : L') : algebraMap L' L x = q x := rfl
+  have : IsScalarTower W.FunctionField L' L := .of_algebraMap_eq fun x ↦ (q.commutes x).symm
+  have : IsScalarTower F L' L := .of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply F W.FunctionField L',
+      ← IsScalarTower.algebraMap_apply W.FunctionField L' L, ← IsScalarTower.algebraMap_apply]
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
+  have : FiniteDimensional L' L := .of_restrictScalars_finite W.FunctionField L' L
+  rw [eq_coverReflectionTwistOriginPlace_iff]
+  intro z x hz
+  -- The quotient map sends `x ⊗ 1` to `q x ⊗ 1`, and `q` sends `(O, 1)` to `(O, 1)`.
+  have hz' : (e (algebraMap E' E (e'.symm z)) : L ⊗[F] M) = q x ⊗ₜ[F] 1 := by
+    rw [hq, e'.apply_symm_apply]
+    refine (coe_kummerTwistQuotient_apply ..).trans ?_
+    rw [hz, Algebra.TensorProduct.map_tmul, map_one, AlgHom.restrictScalars_apply,
+      (eq_coverQuotient_iff hgen' hy' hy hS hR hnegR hdm _).2 (kummerQuotient_apply_gen ..)]
+  rw [← restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient hgen hy hS hR hnegR hm hgen' hy'
+      hd hdm hqL, ← Place.mem_integers_iff, ← Place.mem_integers_iff,
+    Place.mem_integers_restrict_iff, Place.mem_integers_restrict_iff, Place.mem_integers_iff,
+    Place.mem_integers_iff, hqL,
+    ← (eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl _ _
+      hz', e.symm_apply_apply]
+
+section Base
+
+variable {t : F} (ht : algebraMap F M t = ξ + ξ⁻¹)
+  [Algebra (W.quadraticTwistOf t 1).toAffine.FunctionField E]
+  (hB : ∀ f, e (algebraMap _ E f) = coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f)
+
+include hB in
+/-- The `x`-coordinate of the twisted curve has a pole of order two at the point `(O, 1)` of the
+reflection twist. -/
+theorem ord_coverReflectionTwistOriginPlace_genericX :
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).ord
+      (algebraMap _ E (genericX (W.quadraticTwistOf t 1))) = -2 := by
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
+  -- It is the function `D x` of the cover, for the constant `D = t ^ 2 - 4`.
+  have hz : (e (algebraMap _ E (genericX (W.quadraticTwistOf t 1))) : L ⊗[F] M) =
+      algebraMap W.FunctionField L (algebraMap F _ (t ^ 2 - 4) * W.genericX) ⊗ₜ[F] 1 := by
+    rw [hB, coe_coverTwistBase_genericX, map_mul, ← IsScalarTower.algebraMap_apply,
+      Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  have hx : genericX (W.quadraticTwistOf t 1) ≠ 0 := fun h ↦ by
+    simpa [h] using Place.ord_infinity_genericX_sub_algebraMap (W.quadraticTwistOf t 1).toAffine 0
+  have hDx : algebraMap F W.FunctionField (t ^ 2 - 4) * W.genericX ≠ 0 := fun h ↦ hx <| by
+    rwa [h, map_zero, TensorProduct.zero_tmul, ZeroMemClass.coe_eq_zero, map_eq_zero,
+      map_eq_zero] at hz
+  rw [← e.symm_apply_apply (algebraMap _ E _),
+    ord_coverReflectionTwistOriginPlace_symm_apply hgen hy hS hR hnegR hξ hN htrace e hm hz,
+    Place.ord_algebraMap_restrict F W.FunctionField, ramificationIdx_coverOriginPlace,
+    restrict_coverOriginPlace, Place.ord_mul _ (left_ne_zero_of_mul hDx)
+      (right_ne_zero_of_mul hDx), Place.ord_algebraMap]
+  simpa using Place.ord_infinity_genericX_sub_algebraMap W 0
+
+variable [IsScalarTower F (W.quadraticTwistOf t 1).toAffine.FunctionField E]
+  [Algebra.IsIntegral (W.quadraticTwistOf t 1).toAffine.FunctionField E]
+
+include hB in
+/-- **The point `(O, 1)` of the reflection twist lies over the origin of the twisted curve**
+(Le Hung, §3.2): the projection `C_m^δ → B^δ` sends the rational point `(O, 1)` to the origin. Here
+a model `E` of the twist is viewed as an extension of the function field of `B^δ`, the curve
+`W.quadraticTwistOf t 1`, through the projection. -/
+theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase :
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).restrict F
+      (W.quadraticTwistOf t 1).toAffine.FunctionField =
+        Place.infinity (W.quadraticTwistOf t 1).toAffine := by
+  by_contra h
+  -- Away from the origin the `x`-coordinate is regular, but it has a pole at `(O, 1)`.
+  have hX := Place.valuation_algebraMap_le_one_of_ne_infinity h
+    (CoordinateRing.mk _ (Polynomial.C Polynomial.X))
+  rw [← genericX_def, ← Place.mem_integers_iff, Place.mem_integers_restrict_iff,
+    Place.mem_integers_iff_ord_nonneg,
+    ord_coverReflectionTwistOriginPlace_genericX hgen hy hS hR hnegR hξ hN htrace e hm ht hB] at hX
+  omega
+
+include hB in
+/-- **The reflection twist is unramified over the twisted curve at the point `(O, 1)`.** -/
+theorem ramificationIdx_coverReflectionTwistOriginPlace :
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).ramificationIdx
+      (W.quadraticTwistOf t 1).toAffine.FunctionField = 1 := by
+  -- The `x`-coordinate has order `-2` both at the origin and at `(O, 1)`.
+  have h := Place.ord_algebraMap_restrict F (W.quadraticTwistOf t 1).toAffine.FunctionField
+    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm)
+    (genericX (W.quadraticTwistOf t 1))
+  have hX := Place.ord_infinity_genericX_sub_algebraMap (W.quadraticTwistOf t 1).toAffine 0
+  rw [map_zero, sub_zero] at hX
+  rw [ord_coverReflectionTwistOriginPlace_genericX hgen hy hS hR hnegR hξ hN htrace e hm ht hB,
+    restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ
+      hN htrace e hm ht hB, hX] at h
+  omega
+
+end Base
 
 end OriginPlace
 

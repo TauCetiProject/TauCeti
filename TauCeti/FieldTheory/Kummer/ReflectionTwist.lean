@@ -53,10 +53,14 @@ https://hexagonmath.org/pdf/2610.00156v1), §3.2, equation (9) and Lemma 3.2.
   twisted action.
 * `TauCeti.quadraticTwistInvolution_mul_kummerTwistRotation_mul_quadraticTwistInvolution`: the
   dihedral relation on the reflection twist.
+* `TauCeti.kummerTwistRotation_injective`: different roots of unity give different rotations,
+  if `a ≠ -1`.
 * `TauCeti.kummerTwistRotation_comp_kummerTwistQuotient`: the quotient maps intertwine the
   rotations.
 * `TauCeti.mem_range_kummerTwistQuotient_iff`: the smaller reflection twist is the algebra of
   invariants of a rotation of the larger one.
+* `TauCeti.kummerTwistRotation_kummerTwistBase`: the rotations are automorphisms over the twist of
+  the base.
 * `TauCeti.quadraticTwistInvolution_comp_kummerTwistBase`: the reflection of the twist restricts
   to the involution of the twist of the base.
 * `TauCeti.mem_range_kummerTwistBase_iff`: the twist of the base is the algebra of invariants of
@@ -283,6 +287,40 @@ end Field
 
 section Twist
 
+include hy hgen hm hσ in
+/-- If `a ≠ -1` and `m ≠ 1`, then `y` is not a multiple of `y⁻¹` by a constant of `F`. -/
+private theorem gen_notMem_span_inv_gen (ha : a ≠ -1) (hm1 : m ≠ 1) :
+    y ∉ Submodule.span F {y⁻¹} := by
+  intro h
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 h
+  have hyK (x : K) : algebraMap K L x ≠ y := by
+    rintro rfl
+    refine hm1 ?_
+    rw [← hm, ← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin_simple_eq_bot_iff.2
+      (IntermediateField.algebraMap_mem _ x), IntermediateField.finrank_bot]
+  have hy0 : y ≠ 0 := fun h ↦ hyK 0 (by rw [map_zero, h])
+  have hy2 : y ^ 2 = algebraMap K L (algebraMap F K c) := by
+    rw [← IsScalarTower.algebraMap_apply, sq]
+    nth_rw 1 [← hc]
+    rw [Algebra.smul_def, inv_mul_cancel_right₀ hy0]
+  -- So `m = 2`, and `a` is a constant, which `σ` both fixes and inverts.
+  have hm2 : m = 2 := by
+    have hdvd := minpoly.dvd K y (p := .X ^ 2 - .C (algebraMap F K c)) (by simp [hy2])
+    have hle := Polynomial.natDegree_le_of_dvd hdvd (Polynomial.X_pow_sub_C_ne_zero two_pos _)
+    have hint : IsIntegral K y := .of_pow (NeZero.pos m) (hy ▸ isIntegral_algebraMap)
+    rw [Polynomial.natDegree_X_pow_sub_C, ← IntermediateField.adjoin.finrank hint, hgen,
+      IntermediateField.finrank_top', hm] at hle
+    have := NeZero.ne m
+    omega
+  subst hm2
+  obtain rfl : a = algebraMap F K c := (algebraMap K L).injective (hy.symm.trans hy2)
+  rw [AlgEquiv.commutes] at hσ
+  have ha0 : algebraMap F K c ≠ 0 := fun h ↦ hy0 (by simpa [h] using hy2)
+  rcases mul_self_eq_one_iff.1 ((mul_eq_one_iff_eq_inv₀ ha0).2 hσ) with h1 | h1
+  · rw [h1, map_one, sq, mul_self_eq_one_iff] at hy2
+    exact hy2.elim (fun h ↦ hyK 1 (by rw [map_one, h])) fun h ↦ hyK (-1) (by simp [h])
+  · exact ha h1
+
 variable [CommRing M] [Algebra F M] (hσσ : Function.Involutive σ) (δ : (M ≃ₐ[F] M) →* ℤˣ)
 
 /-- **The reflection twist** of a Kummer extension `L = K(y)`, `y ^ m = a`, along a sign character
@@ -340,6 +378,30 @@ theorem quadraticTwistInvolution_mul_kummerTwistRotation_mul_quadraticTwistInvol
   rw [h1] at h
   simpa only [AlgEquiv.mul_apply, AlgEquiv.restrictScalars_apply,
     AlgEquiv.coe_quadraticTwistInvolution_apply, coe_kummerTwistRotation_apply] using h
+
+/-- **Different roots of unity give different rotations of the reflection twist**, if `a ≠ -1`.
+For `a = -1` this can fail: let `F = K = ℝ`, `L = ℂ`, `m = 2`, `y = i`, `M = ℝ(t)`, and `δ` the sign
+of the determinant on `PGL₂(ℝ)`, the automorphism group of `M / F`. The twist is then `ℝ`. -/
+theorem kummerTwistRotation_injective (ha : a ≠ -1) :
+    Function.Injective (kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ) := by
+  intro ζ η h
+  rcases eq_or_ne m 1 with rfl | hm1
+  · exact Subsingleton.elim ζ η
+  -- Some linear form on `L` vanishes at `y⁻¹` but not at `y`.
+  obtain ⟨φ, hφ, hφ'⟩ := Submodule.exists_le_ker_of_notMem
+    (gen_notMem_span_inv_gen hy hgen hm σ hσ ha hm1)
+  have hφy : φ y⁻¹ = 0 := hφ' (Submodule.mem_span_singleton_self _)
+  -- Compare the images of the invariant element `(y + y⁻¹) ⊗ 1` under the two rotations.
+  have hw : kummerReflection hy hgen hm σ hσ (y + y⁻¹) = y + y⁻¹ := by
+    rw [map_add, map_inv₀, kummerReflection_apply_gen, inv_inv, add_comm]
+  have hu := congr(φ.rTensor M ($h ⟨_, AlgEquiv.tmul_one_mem_quadraticTwist _
+    (kummerReflection_mul_self hy hgen hm σ hσ hσσ) δ hw⟩ : L ⊗[F] M))
+  simp only [coe_kummerTwistRotation_apply, add_tmul, map_add,
+    kummerRotationBaseChange_gen_tmul, kummerRotationBaseChange_inv_gen_tmul,
+    LinearMap.rTensor_tmul, hφy, zero_tmul, add_zero, mul_one] at hu
+  have := congr(TensorProduct.lid F M $hu)
+  simp only [TensorProduct.lid_tmul] at this
+  exact Subtype.ext (Units.ext (smul_right_injective M hφ this))
 
 end Twist
 
@@ -520,6 +582,20 @@ theorem coe_kummerTwistBase_apply
     (kummerTwistBase hy hgen hm σ hσ hσσ δ x : L ⊗[F] M) =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom F K L) (AlgHom.id F M) x := by
   rw [kummerTwistBase, AlgEquiv.coe_quadraticTwistMap_apply]
+
+/-- **The rotations of the reflection twist are automorphisms over the twist of the base.** -/
+@[simp]
+theorem kummerTwistRotation_kummerTwistBase
+    (hδ : ∀ (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M), restrictRootsOfUnity g m ζ = ζ ^ (δ g : ℤ))
+    (ζ : rootsOfUnity m M)
+    (x : σ.quadraticTwist (AlgEquiv.mul_self_eq_one_of_involutive hσσ) δ) :
+    kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ ζ (kummerTwistBase hy hgen hm σ hσ hσσ δ x) =
+      kummerTwistBase hy hgen hm σ hσ hσσ δ x := by
+  have h : ((kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F).toAlgHom.comp
+      (Algebra.TensorProduct.map (IsScalarTower.toAlgHom F K L) (AlgHom.id F M)) =
+        Algebra.TensorProduct.map (IsScalarTower.toAlgHom F K L) (AlgHom.id F M) :=
+    Algebra.TensorProduct.ext' fun x c ↦ by simp
+  exact Subtype.ext (by simpa using DFunLike.congr_fun h (x : K ⊗[F] M))
 
 /-- The reflection of the reflection twist restricts to the involution of the twist of the base. -/
 theorem quadraticTwistInvolution_comp_kummerTwistBase :

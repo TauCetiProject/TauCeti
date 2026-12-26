@@ -12,6 +12,7 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.FractionField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.GaloisDescent
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Place
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
@@ -41,6 +42,8 @@ The twist is constructed as a subalgebra of `F ⊗[k] M`, which is a field by
 * `TauCeti.genus_eq_of_algEquiv_quadraticTwist`: twisting preserves the genus.
 * `AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist`: a rational place `P` fixed by `w`
   gives a rational place of the twist, the only one lying over `P`.
+* `AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist`: a `w`-invariant function has the same
+  order at `P` as at a place of the twist lying over `P`.
 
 ## References
 
@@ -235,3 +238,31 @@ theorem AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
   · obtain ⟨Q₁', hQ₁', rfl⟩ :=
       exists_integers_comap_eq_and_map_restrict_eq w hw δ e hF hwP h hQ₁
     rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H hcomp hP hQ₁' hQ']
+
+/-- **Twisting preserves the orders of invariant functions.** Let `w` fix the place `P` of `F`, and
+let `Q` be a place of a model `E` of the quadratic twist lying over `P`: a `w`-invariant function
+`x` of `F`, viewed in the twist as `x ⊗ 1`, is regular at `Q` exactly when it is regular at `P`.
+Then `x` has the same order at `Q` as at `P`. -/
+theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimensional k M]
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {P : Place k F} (hwP : w • P = P)
+    {Q : Place k E} (hQ : ∀ (z : w.quadraticTwist hw δ) (x : F), (z : F ⊗[k] M) = x ⊗ₜ[k] 1 →
+      (Q.valuation (e.symm z) ≤ 1 ↔ P.valuation x ≤ 1))
+    {z : w.quadraticTwist hw δ} {x : F} (hz : (z : F ⊗[k] M) = x ⊗ₜ[k] 1) :
+    Q.ord (e.symm z) = P.ord x := by
+  have h := isField_tensorProduct_of_isIntegrallyClosedIn hex M
+  let _ : Field (F ⊗[k] M) := h.toField
+  have hcomp := GaloisDescent.constantCompositum_fixedField_eq_top
+    (w.quadraticTwistAction_algebraMap hw δ)
+  have : Algebra.IsAlgebraic (fixedField (w.quadraticTwistAction hw δ).range) (F ⊗[k] M) :=
+    isAlgebraic_of_constantCompositum_eq_top (k := k) hcomp
+  obtain ⟨Q', hQ', rfl⟩ := exists_integers_comap_eq_and_map_restrict_eq w hw δ e hF hwP h hQ
+  -- Both `F` and the twist have the constant field extension `F ⊗[k] M`, which is unramified.
+  have hP := (Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq hQ').2 x
+  have hE := Place.ord_algebraMap_restrict k (fixedField (w.quadraticTwistAction hw δ).range) Q'
+    (equivFixedField w hw δ e h (e.symm z))
+  rw [Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+    (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k)), Nat.cast_one, one_mul,
+    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply] at hP
+  rw [Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k) hcomp, Nat.cast_one,
+    one_mul, algebraMap_equivFixedField, e.apply_symm_apply, hz, hP] at hE
+  rw [Place.ord_map, AlgEquiv.symm_symm, hE]
