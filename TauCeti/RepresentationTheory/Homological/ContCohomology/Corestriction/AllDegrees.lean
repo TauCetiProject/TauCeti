@@ -56,6 +56,8 @@ the projection formula for cup products over an arbitrary coefficient ring.
   corestriction is the coefficient map of the trace;
   `TauCeti.ContinuousCohomology.shapiroMapTopRep_comp_corestrictionTopRep` is the same statement
   for smooth discrete representations over an arbitrary ring.
+* `TauCeti.ContinuousCohomology.corestrictionTopRep_ofDiscreteModule`: on a discrete module over
+  `ℤ`, the two corestrictions agree.
 * `TauCeti.ContinuousCohomology.res_comp_corestriction`,
   `TauCeti.ContinuousCohomology.corestriction_res`: **`cor ∘ res = [G : U] • id`** in every degree.
 * `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_of_trace_comp_unit`: `res ∘ cor`
@@ -410,5 +412,56 @@ theorem corestrictionTopRep_shapiroMapTopRep_apply
   rw [← ConcreteCategory.comp_apply, shapiroMapTopRep_comp_corestrictionTopRep]
 
 end TopRep
+
+/-! ### Comparison of the two corestrictions on discrete modules -/
+
+section Comparison
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] (U : Subgroup G) (M : Type u) [AddCommGroup M]
+  [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
+  (hU : IsOpen (U : Set G)) [U.FiniteIndex]
+
+/-- **The two corestrictions agree on discrete modules**: for a discrete `G`-module `M`, the
+corestriction `corestrictionTopRep` of the smooth discrete representation
+`TauCeti.ofDiscreteModule ℤ G M` is the corestriction `corestriction` of `M`. Both are the inverse
+of a Shapiro isomorphism followed by the coefficient map of the trace, and the generic Shapiro map
+and trace morphism are, for these coefficients, the Shapiro map and trace of `M`. -/
+theorem corestrictionTopRep_ofDiscreteModule (n : ℕ) :
+    corestrictionTopRep U ⟨ofDiscreteModule ℤ G M, ofDiscreteModule_isSmoothDiscrete ℤ G M⟩
+      hU n = corestriction U M hU n := by
+  have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
+  let A : SmoothDiscreteTopRep ℤ G :=
+    ⟨ofDiscreteModule ℤ G M, ofDiscreteModule_isSmoothDiscrete ℤ G M⟩
+  -- the coinduction counit and the trace morphism of `A` are evaluation at `1` and the trace of `M`
+  have hcounit : TopRep.ofHom (coindCounit ℤ G U (smoothDiscreteResTopRep U A)) =
+      ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
+        (DiscreteCoind.eval G U M).toIntLinearMap
+        fun u f ↦ eval_subgroupSubtype_smul G U M u f := by
+    ext f
+    refine (coindCounit_apply ℤ G U (smoothDiscreteResTopRep U A) f).trans
+      ((ofDiscreteModulePair_hom_apply _ (DiscreteCoind.eval G U M).toIntLinearMap _
+        (f : DiscreteCoind G U M)).trans ?_).symm
+    exact DiscreteCoind.eval_apply (f : DiscreteCoind G U M)
+  have htrace : coindTraceHom ℤ G U A =
+      ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+        fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U M) g f := by
+    ext f
+    exact (coindTraceHom_apply ℤ G U A f).trans
+      (ofDiscreteModuleMap_hom_apply (R := ℤ) (G := G)
+        (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap _ (f : DiscreteCoind G U M)).symm
+  have hshapiro : shapiroMapTopRep U (smoothDiscreteResTopRep U A) n = shapiroMap U M n := by
+    rw [shapiroMapTopRep_def, shapiroMap_def]
+    exact congrArg (_root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U) · n)
+      hcounit
+  -- a chain of equalities rather than `rw`: the coefficient objects of the two Shapiro maps agree
+  -- only up to unfolding `coindTopRep` and `smoothDiscreteResTopRep`
+  exact (cancel_epi (shapiroMap U M n)).1 <|
+    (congrArg (· ≫ corestrictionTopRep U A hU n) hshapiro.symm).trans <|
+      (shapiroMapTopRep_comp_corestrictionTopRep U A hU n).trans <|
+        (congrArg (continuousCohomologyFunctor ℤ G n).map htrace).trans
+          (shapiroMap_comp_corestriction U M hU n).symm
+
+end Comparison
 
 end TauCeti.ContinuousCohomology

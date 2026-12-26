@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlidingWindow
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Complementary.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Topology.VectorBundle.FiniteDimensional
