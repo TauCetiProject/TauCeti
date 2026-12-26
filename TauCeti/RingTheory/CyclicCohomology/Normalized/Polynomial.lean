@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 import TauCeti.Algebra.Homology.MixedComplex.DegreeZero
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Naturality
@@ -15,11 +14,12 @@ import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Polynomial
 /-!
 # Cyclic homology of the polynomial algebra in one variable
 
-Let `k` be a commutative ring containing `ℚ`. This file proves that cyclic homology does not see
-the polynomial variable in positive degrees: the inclusion `k → k[X]` induces isomorphisms
-`HC_n(k) ≅ HC_n(k[X])` for every `n ≥ 1`, while `HC_0(k[X]) ≅ k[X]` over any commutative ring `k`.
-Hence `HC_n(k[X])` vanishes for odd `n`. Everything is relative to `k`, and cyclic homology is that
-of the normalized Hochschild mixed complex.
+Let `k` be a commutative ring containing `ℚ`. This file proves that the cyclic homology of `k[X]`
+agrees with that of `k` in positive degrees: the inclusion `k → k[X]` induces isomorphisms
+`HC_n(k) ≅ HC_n(k[X])` for every `n ≥ 1`. Hence `HC_n(k[X])` vanishes for odd `n`. In degree zero
+`HC_0(k[X]) ≅ k[X]` over any commutative ring `k`, as for every commutative algebra
+(`TauCeti.normalizedHochschildChains.cyclicHomologyZeroEquiv`). Everything is relative to `k`, and
+cyclic homology is that of the normalized Hochschild mixed complex.
 
 The proof uses Connes' `SBI` sequence. The evaluation `X ↦ 0` splits `k → k[X]`, so only
 surjectivity is at stake. The Hochschild homology of `k[X]` is `k[X]` in degree zero, `k[X] dX` in
@@ -35,10 +35,6 @@ degree one and zero elsewhere, and Connes' operator is the derivative
 
 The hypothesis on `k` is needed: if `k ≠ 0` has characteristic `p > 0`, then `HC_1(k) = 0`, but
 `HC_1(k[X])` is the cokernel of `d/dX`, in which the class of `X ^ (p - 1)` is nonzero.
-
-## Main definitions
-
-* `TauCeti.normalizedHochschildChains.cyclicHomologyPolynomialZeroEquiv`: `HC_0(k[X]) ≃ k[X]`.
 
 ## Main results
 
@@ -63,21 +59,6 @@ universe u
 
 variable (k : Type u) [CommRing k]
 
-/-- **Cyclic homology of `k[X]` in degree zero** is `k[X]`, over every commutative ring `k`. -/
-noncomputable def cyclicHomologyPolynomialZeroEquiv :
-    (mixedComplex k k[X]).cyclic.homology 0 ≃ₗ[k] k[X] :=
-  (cyclicHomologyZeroIso k k[X]).toLinearEquiv ≪≫ₗ hkrZeroEquiv k k[X]
-
-/-- `HC_0(k[X]) ≃ k[X]` sends the image in cyclic homology of a class of `HH_0(k[X])` to the
-corresponding polynomial. -/
-@[simp]
-lemma cyclicHomologyPolynomialZeroEquiv_homologyMap_toCyclic
-    (x : (mixedComplex k k[X]).complex.homology 0) :
-    cyclicHomologyPolynomialZeroEquiv k
-        (HomologicalComplex.homologyMap (mixedComplex k k[X]).toCyclic 0 x) =
-      hkrZeroEquiv k k[X] ((mixedComplexHomologyIso k k[X] 0 rfl).hom x) :=
-  congrArg (hkrZeroEquiv k k[X]) (homologyMap_toCyclic_cyclicHomologyZeroIso_hom_apply k k[X] x)
-
 private lemma isZero_homology_mixedComplex_polynomial {i : ℤ} (hi : 2 ≤ i) :
     IsZero ((mixedComplex k k[X]).complex.homology i) := by
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ i)
@@ -100,7 +81,8 @@ private lemma isZero_cyclic_homology_polynomial_one :
     obtain ⟨x, hx⟩ := homologyB_polynomial_surjective k (e.hom y)
     refine ⟨HomologicalComplex.homologyMap M.toCyclic (2 - 2) (e₀.inv x),
       e.toLinearEquiv.injective ?_⟩
-    refine (mixedComplexHomologyIso_hom_cyclicHomologyB_apply k k[X] 0 rfl rfl _).trans ?_
+    refine (mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply
+      k k[X] 0 rfl rfl _).trans ?_
     rw [Iso.inv_hom_id_apply]
     exact hx
   have hepi := M.epi_homologyMap_toCyclic_one fun _ ↦ isZero_mixedComplex_X_of_neg k k[X]
@@ -132,7 +114,8 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
     (HomologicalComplex.homologyMap M.toCyclic (2 - 2))).1 inferInstance (M.cyclicHomologyS 2 x)
   -- `S x` is the class of `y ∈ HH_0(k[X]) = k[X]`, which is a constant `c` because `B y = 0`
   have hB : homologyB k k[X] 0 (eM.hom y) = 0 := by
-    refine (mixedComplexHomologyIso_hom_cyclicHomologyB_apply k k[X] 0 rfl rfl y).symm.trans ?_
+    refine (mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply
+      k k[X] 0 rfl rfl y).symm.trans ?_
     rw [hy]
     exact (congrArg _ (ConcreteCategory.congr_hom (M.cyclicHomologyS_cyclicHomologyB 2) x)).trans
       (map_zero _)
@@ -174,7 +157,7 @@ private lemma epi_homologyMap_cyclicMap_ofId (n : ℕ) (i : ℤ) (hi : i = n + 1
       ← cyclicHomologyS_naturality]
     infer_instance
 
-/-- **Homotopy invariance of cyclic homology in characteristic zero**: if `k` contains `ℚ`, the
+/-- **Cyclic homology of the affine line in characteristic zero**: if `k` contains `ℚ`, the
 inclusion `k → k[X]` induces an isomorphism `HC_i(k) → HC_i(k[X])` for every `i ≥ 1`. -/
 theorem isIso_homologyMap_cyclicMap_ofId_polynomial {i : ℤ} (hi : 1 ≤ i) :
     IsIso (HomologicalComplex.homologyMap

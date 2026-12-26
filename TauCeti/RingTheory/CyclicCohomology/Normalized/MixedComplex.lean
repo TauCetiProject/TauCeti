@@ -41,8 +41,8 @@ extension by zero of the normalized Hochschild complex.
   Connes' operator.
 * `TauCeti.normalizedHochschildChains.mixedComplexMap_id`,
   `TauCeti.normalizedHochschildChains.mixedComplexMap_comp`: functoriality.
-* `TauCeti.normalizedHochschildChains.mixedComplexHomologyIso_hom_cyclicHomologyB_apply`: the
-  composite `HH_n(A) → HC_n(A) → HH_{n+1}(A)` in Connes' `SBI` sequence is `homologyB`.
+* `mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply`: the composite
+  `HH_n(A) → HC_n(A) → HH_{n+1}(A)` in Connes' `SBI` sequence is `homologyB`.
 * `TauCeti.normalizedHochschildChains.isZero_mixedComplex_self_X`: the mixed complex of the ground
   ring over itself vanishes away from degree zero.
 
@@ -255,8 +255,8 @@ private lemma mixedComplexHomologyIso_hom_homologyπ (n : ℕ) {i : ℤ} (h : n 
 /-- **The operator `B` of the normalized Hochschild mixed complex is Connes' operator on
 homology**: the composite `HH_n(A) → HC_n(A) → HH_{n+1}(A)` of `I` with the connecting map of
 Connes' `SBI` sequence is `homologyB`. -/
-theorem mixedComplexHomologyIso_hom_cyclicHomologyB_apply (n : ℕ) {i : ℤ} (h : n = i - 2)
-    (h' : (n + 1 : ℕ) = i - 1) (x : (mixedComplex R A).complex.homology (i - 2)) :
+theorem mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply (n : ℕ) {i : ℤ}
+    (h : n = i - 2) (h' : (n + 1 : ℕ) = i - 1) (x : (mixedComplex R A).complex.homology (i - 2)) :
     (mixedComplexHomologyIso R A (n + 1) h').hom ((mixedComplex R A).cyclicHomologyB i
         (HomologicalComplex.homologyMap (mixedComplex R A).toCyclic (i - 2) x)) =
       homologyB R A n ((mixedComplexHomologyIso R A n h).hom x) := by
@@ -296,11 +296,6 @@ lemma homologyMap_toCyclic_cyclicHomologyZeroIso_hom :
     HomologicalComplex.homologyMap (mixedComplex R A).toCyclic 0 ≫ (cyclicHomologyZeroIso R A).hom =
       (mixedComplexHomologyIso R A 0 rfl).hom := by
   simp [cyclicHomologyZeroIso]
-
-/-- The normalized Hochschild complex of `R` over itself vanishes in positive degrees. -/
-lemma isZero_chainComplex_self_X_succ (n : ℕ) : Limits.IsZero ((chainComplex R R).X (n + 1)) :=
-  (ModuleCat.isZero_of_subsingleton (.of R (normalizedHochschildChains R R (n + 1)))).of_iso
-    (chainComplexXIso R R (n + 1))
 
 /-- The normalized Hochschild mixed complex of `R` over itself vanishes away from degree zero. -/
 lemma isZero_mixedComplex_self_X {i : ℤ} (hi : i ≠ 0) :
