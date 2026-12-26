@@ -178,16 +178,9 @@ theorem symmetricAlgebraPullbackToPullback_naturality {F' : QuasicoherentSheaf Y
         symmetricAlgebraPullbackToPullback g F' =
       symmetricAlgebraPullbackToPullback g F ≫
         (GradedQuasicoherentAlgebra.pullback g).map ((gradedSymmetricAlgebra Y).map φ) := by
-  apply gradedSymmetricAlgebra_hom_ext
-  rw [← cancel_epi ((gradedSymmetricAlgebraDegreeOneIso X).inv.app
-    ((QuasicoherentSheaf.pullback g).obj F))]
-  simp only [Functor.map_comp]
-  have h := (gradedSymmetricAlgebraDegreeOneIso X).inv.naturality
-    ((QuasicoherentSheaf.pullback g).map φ)
-  dsimp only [Functor.id_map, Functor.comp_map] at h
-  rw [← reassoc_of% h,
-    symmetricAlgebraPullbackToPullback_degreeOne,
-    symmetricAlgebraPullbackToPullback_degreeOne_assoc]
+  rw [symmetricAlgebraPullbackToPullback, symmetricAlgebraPullbackToPullback,
+    gradedSymmetricAlgebra_map_comp_lift, gradedSymmetricAlgebraLift_comp]
+  congr 1
   dsimp only [pullbackDegreeOneSymmetricAlgebra]
   have h' := (gradedSymmetricAlgebraDegreeOneIso Y).inv.naturality φ
   dsimp only [Functor.id_map, Functor.comp_map] at h'
