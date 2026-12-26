@@ -62,6 +62,25 @@ theorem IsHausdorff.quotient_span_singleton_of_continuous_division [IsAdicComple
     ← mul_sub]
   exact add_mem (Ideal.pow_le_pow_right hk (ha k)) (Ideal.mul_mem_left _ _ hk')
 
+/-- If division by a scalar on its image is continuous in the coefficient ring, then
+reduction by that scalar preserves adic separatedness of a complete algebra with a
+topological basis. -/
+theorem TauCeti.AdicBasis.isHausdorff_reduction (c : TauCeti.AdicBasis ι I B)
+    [IsAdicComplete I B] [IsAdicComplete I A]
+    (hdiv : ∀ k : ℕ, ∃ l : ℕ, ∀ a, d * a ∈ I ^ l → a ∈ I ^ k) :
+    IsHausdorff I (B ⧸ span {algebraMap A B d}) := by
+  have := IsHausdorff.quotient_span_singleton_of_continuous_division hdiv
+  refine ⟨fun y hy ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have hc : ∀ i, d ∣ c.coord i x := by
+    intro i
+    refine (c.mk_mem_closedSpan_iff (d := d) ∅ x).mp ?_ i (Set.notMem_empty _)
+    exact fun k ↦ Submodule.mem_sup_right (SModEq.zero.mp (hy k))
+  obtain ⟨z, hz⟩ := (c.exists_mul_coord_iff hdiv (fun _ ↦ d) (fun _ ↦ dvd_refl _) x).mpr hc
+  rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
+  refine ⟨z, c.eq_of_forall_coord_eq fun i ↦ ?_⟩
+  rw [← Algebra.smul_def, map_smul, smul_eq_mul, hz]
+
 namespace TauCeti.Prismatic.Nygaard
 
 variable {φ : A ≃+* A} {Φ : B →+* B}

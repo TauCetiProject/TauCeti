@@ -121,6 +121,34 @@ theorem completedBasis_coord_algebraMap (i : rootExponents p) (x : B) :
     (completedBasis hp hq hd K).coord i (algebraMap B C x) = (b).repr x i :=
   extendedBasis_coord_algebraMap _ _ i x
 
+/-- Multiplication by the normalized monomial of exponent `p * m` carries each
+basis element of the bottom block to the corresponding basis element of block
+`m`, up to a unit of the base ring. -/
+theorem completedBasis_block_mul
+    (m : ℕ) (j : {j : rootExponents p // weight j < p}) :
+    let c := completedBasis hp hq hd K
+    let e := blockEquiv hp.pos
+    ∃ u : Aˣ, c.b (e (0, j)) * c.b (↑(p * m)) = (u : A) • c.b (e (m, j)) := by
+  have := (algebraMap A K).domain_nontrivial
+  have hu : ∀ k : ℕ, ¬p ∣ k → IsUnit (qInteger q k) := isUnit_qInteger hp
+  have hj := isUnit_qFactorial_of_div_eq_zero hu (Nat.div_eq_of_lt j.property)
+  have ha : Associated (qFactorial q (weight j.val) * qFactorial q (p * m))
+      (qFactorial q (weight j.val + p * m)) := by
+    rw [Nat.mul_comm p m, Nat.add_comm (weight j.val)]
+    exact (associated_unit_mul_left _ _ hj).trans
+      (associated_qFactorial_mul_add hu m j.property).symm
+  obtain ⟨u, hu'⟩ := ha
+  have hm : generator K q weight j.val * generator K q weight (↑(p * m) : rootExponents p) =
+      (u : A) • generator K q weight (j.val + (↑(p * m) : rootExponents p)) := by
+    apply generator_mul K (qFactorial_ne_zero hp hq hd _)
+    rw [weight_add_natCast, weight_natCast, hu']
+  intro c e
+  refine ⟨u, ?_⟩
+  unfold c e
+  rw [blockEquiv_apply, blockEquiv_apply, mul_zero, Nat.cast_zero, add_zero, completedBasis_b,
+    completedBasis_b, completedBasis_b, ← map_mul, hm, Algebra.smul_def, map_mul,
+    Algebra.smul_def, ← IsScalarTower.algebraMap_apply A (algebra K q (@weight p))]
+
 include hp hq hd in
 /-- Regularity of the generator persists in the completed root algebra. -/
 theorem isRegular_completed : IsRegular D := by
