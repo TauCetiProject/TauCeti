@@ -176,9 +176,7 @@ theorem eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_is
       ⟨(isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.tendsto' _ _ toContMDiffMap_refl,
         .of_forall fun g x hx ↦ apply_eq_of_mem_fixingSubgroup g.property hx⟩
   -- There, near the identity, the chart takes values in every neighbourhood of the zero section.
-  have hchart := ((φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀
-    hK).self_of_nhdsWithin fun _ _ ↦ rfl).tendsto
-  rw [φ.diagonalChart_id hφ₀] at hchart
+  have hchart := (φ.tendsto_diagonalChart_of_isCompact hφ₀ hK).mono_right nhdsWithin_le_nhds
   filter_upwards [hstage.eventually
       (φ.eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart_of_isCompact hφ₀
         hK),

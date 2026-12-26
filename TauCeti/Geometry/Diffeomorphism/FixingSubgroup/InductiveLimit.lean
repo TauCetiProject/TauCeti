@@ -57,12 +57,21 @@ The properties expected of an inductive limit topology hold.
 
 ## Main definitions
 
+* `Diffeomorph.compactSupportSubgroup I M n`: the group `Diff_c(M)` of compactly supported
+  diffeomorphisms.
 * `Diffeomorph.compactSupportStage G K`: the inclusion of the stage of `K` into `G`.
 * `Diffeomorph.compactSupportTopology G`: the inductive limit topology on `G`. It is a scoped
   instance in `TauCeti.DiffeomorphCompactSupport`.
 * `Diffeomorph.compactSupportGroupTopology G`: the same topology as a `GroupTopology`, the finest
   one making the inclusions of the stages continuous
   (`Diffeomorph.compactSupportGroupTopology_le_iff`, `Diffeomorph.compactSupportTopology_le_iff`).
+
+## Main results
+
+* `Diffeomorph.isHomeomorph_compactSupportStage_univ`: on a compact manifold the stage at the whole
+  manifold is `G` with its weak Whitney topology.
+* `Diffeomorph.continuous_inclusion_compactSupportTopology`: the inclusion of a smaller group of
+  diffeomorphisms is continuous for the inductive limit topologies.
 
 ## References
 
@@ -86,6 +95,32 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
 
+variable (I M n) in
+/-- The group `Diff_c(M)` of **compactly supported diffeomorphisms**: those which are the identity
+outside some compact set. -/
+def compactSupportSubgroup : Subgroup (M ≃ₘ^n⟮I, I⟯ M) where
+  carrier := {f | ∃ K, IsCompact K ∧ f ∈ fixingSubgroup (I := I) (n := n) Kᶜ}
+  one_mem' := ⟨∅, isCompact_empty, one_mem _⟩
+  mul_mem' := by
+    rintro f g ⟨K, hK, hf⟩ ⟨L, hL, hg⟩
+    exact ⟨K ∪ L, hK.union hL,
+      mul_mem (fixingSubgroup_antitone (compl_subset_compl.2 subset_union_left) hf)
+        (fixingSubgroup_antitone (compl_subset_compl.2 subset_union_right) hg)⟩
+  inv_mem' := by
+    rintro f ⟨K, hK, hf⟩
+    exact ⟨K, hK, inv_mem hf⟩
+
+/-- A diffeomorphism is compactly supported exactly when it is the identity outside some compact
+set. -/
+theorem mem_compactSupportSubgroup {f : M ≃ₘ^n⟮I, I⟯ M} :
+    f ∈ compactSupportSubgroup I M n ↔ ∃ K, IsCompact K ∧ f ∈ fixingSubgroup Kᶜ :=
+  Iff.rfl
+
+/-- A diffeomorphism which is the identity outside a compact set `K` is compactly supported. -/
+theorem fixingSubgroup_compl_le_compactSupportSubgroup {K : Set M} (hK : IsCompact K) :
+    fixingSubgroup (I := I) (n := n) Kᶜ ≤ compactSupportSubgroup I M n :=
+  fun _ hf ↦ ⟨K, hK, hf⟩
+
 /-- The inclusion into a group `G` of diffeomorphisms of its **stage** at `K`, the subgroup of the
 elements of `G` which are the identity outside `K`. The stage is written as a subgroup of
 `Diffeomorph.fixingSubgroup Kᶜ`, from which it takes its weak Whitney topology. -/
@@ -106,6 +141,20 @@ theorem mem_range_compactSupportStage {G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)} {K
   ⟨by rintro ⟨g, rfl⟩; exact g.val.property, fun hf ↦ ⟨⟨⟨f, hf⟩, f.property⟩, rfl⟩⟩
 
 variable [IsManifold I n M]
+
+open scoped TauCeti.DiffeomorphWeakWhitney in
+/-- For compact `M`, the stage at the whole manifold is all of `G`, and its inclusion is a
+homeomorphism onto `G` with its weak Whitney topology. So statements about a single stage apply to
+`G` itself. -/
+theorem isHomeomorph_compactSupportStage_univ [CompactSpace M] (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) :
+    IsHomeomorph (compactSupportStage G univ) := by
+  have hG : IsEmbedding fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+    isEmbedding_toContMDiffMap.comp .subtypeVal
+  have hstage : IsEmbedding ((fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) ∘
+      compactSupportStage G univ) :=
+    (isEmbedding_fixingSubgroup_toContMDiffMap univᶜ).comp .subtypeVal
+  exact isHomeomorph_iff_isEmbedding_surjective.2
+    ⟨hG.of_comp_iff.1 hstage, fun f ↦ ⟨⟨⟨f, by simp⟩, f.property⟩, rfl⟩⟩
 
 /-- The inductive limit topology on a group `G` of diffeomorphisms, bundled with the proof that it
 is a group topology: the finest group topology for which the inclusions of the stages are continuous
@@ -193,6 +242,15 @@ theorem continuous_compactSupportTopology_iff_of_cofinal {ι : Type*} {K : ι �
   refine (h i).comp (Continuous.subtype_mk
     ((isEmbedding_inclusion_fixingSubgroup (I := I) (n := n) hle).continuous.comp
       continuous_subtypeVal) fun f ↦ f.property)
+
+/-- The inclusion of a smaller group of diffeomorphisms into a larger one is continuous for the
+inductive limit topologies. -/
+theorem continuous_inclusion_compactSupportTopology {G' : Subgroup (M ≃ₘ^n⟮I, I⟯ M)}
+    (h : G ≤ G') : Continuous (Subgroup.inclusion h) := by
+  refine (continuous_compactSupportTopology_iff _).2 fun K hK ↦ ?_
+  exact (continuous_compactSupportStage G' hK).comp
+    (f := fun f : G.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ) ↦ ⟨f.val, h f.property⟩)
+    (continuous_subtypeVal.subtype_mk _)
 
 /-- A family of elements of `G` which are all the identity outside one compact set `K` is continuous
 for the inductive limit topology if it is continuous for the weak Whitney topology. -/
