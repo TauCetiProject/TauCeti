@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import TauCeti.CategoryTheory.Monoidal.Braided.Centralizer
 
 /-!
 # The interchange `tensorμ` composed with morphisms out of tensor products
@@ -33,6 +33,9 @@ In a symmetric monoidal category, `tensorμ` also commutes with the braiding
 This generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap`, the case
 `X₁ = X₂` and `Y₁ = Y₂`. In a category which is only braided this fails.
 
+More generally, `TauCeti.tensorμ_comp_tensorHom_braiding` gives the corresponding identity in a
+braided monoidal category when the two outer factors centralize each other.
+
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Grad. Stud. Math. 145, AMS,
@@ -50,6 +53,16 @@ namespace TauCeti
 section Braided
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- If `B'` centralizes `A`, interchanging `(A ⊗ B) ⊗ (A' ⊗ B')` and then braiding `A` past `A'`
+and `B` past `B'` is braiding `A ⊗ B` past `A' ⊗ B'` and then interchanging. -/
+@[reassoc]
+theorem tensorμ_comp_tensorHom_braiding {A B A' B' : C} (h : braidedCentralizer B' A) :
+    tensorμ A B A' B' ≫ ((β_ A A').hom ⊗ₘ (β_ B B').hom) =
+      (β_ (A ⊗ B) (A' ⊗ B')).hom ≫ tensorμ A' B' A B := by
+  have h' : (β_ B' A).hom = (β_ A B').inv := by
+    rw [← cancel_epi (β_ A B').hom, braidedCentralizer_iff.mp h, Iso.hom_inv_id]
+  simp [tensorμ, h', tensorHom_def]
 
 /-- Naturality of `tensorμ` in `t₁` and `t₂`, followed by morphisms `φ : s₁ ⊗ p ⟶ r` and
 `ψ : s₂ ⊗ q ⟶ r'`: applying `f₁ ⊗ f₂` before interchanging is interchanging and then precomposing

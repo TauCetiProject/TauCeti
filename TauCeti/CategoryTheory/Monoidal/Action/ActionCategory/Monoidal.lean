@@ -224,9 +224,9 @@ lemma inclusion_map_tensorHom_inclusion_map {x x' y y' : S × S} (f : x ⟶ x') 
 instance : MonoidalCategory (Loc S S) := .ofTensorHom
   (id_tensorHom_id := fun x y ↦ by
     rw [id_eq_inclusion_map x, id_eq_inclusion_map y, inclusion_map_tensorHom_inclusion_map,
-      id_tensorHom_id, Functor.map_id]
+      id_tensorHom_id]
     -- `(inclusion S (S × S)).obj (x.of ⊗ y.of)` is `x ⊗ y` by structure eta
-    rfl)
+    exact (inclusion S (S × S)).map_id (x.of ⊗ y.of))
   (id_tensorHom := fun _ {_ _} _ ↦ rfl)
   (tensorHom_id := fun {_ _} _ _ ↦ rfl)
   (tensorHom_comp_tensorHom := fun f₁ f₂ g₁ g₂ ↦ by
