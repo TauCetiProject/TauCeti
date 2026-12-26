@@ -320,10 +320,11 @@ theorem radialJacobiCurvatureFamily_eq_zero (h : IsNormalDomain I M p U)
     exact fun h ↦ hs (h s ⟨hls, hsr⟩)
   simp only [radialJacobiCurvatureFamily, dite_eq_right hnot]
 
-/-- The constructed radial exponential Jacobi family satisfies its ordinary operator equation.
-Only differentiability of the concrete coefficient readings is assumed; the equation is derived
-from the geometric Jacobi equation and radial parallel transport. For a ray that leaves the
-normal domain on the prescribed segment, all three families vanish and so do both sides. -/
+/-- The constructed radial exponential Jacobi family satisfies its ordinary operator equation. At a
+time in the prescribed segment, if the position and velocity families are differentiable at `z`,
+then the time derivative of the position is the velocity, and that of the velocity is minus the
+curvature composed with the position. For a ray that leaves the normal domain on the prescribed
+segment, all three families vanish and so do both sides. -/
 theorem radialJacobiFamily_timeFDeriv (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ}
     (h0 : 0 ∈ Icc l r) {z : ℝ × TangentSpace I p} (ht : z.1 ∈ Icc l r)

@@ -41,37 +41,58 @@ local notation "V" => TangentSpace I p
 
 variable (h : IsNormalDomain I M p U) (b : OrthonormalBasis ι ℝ (TangentSpace I p))
 
-private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r)
-    {W : Set (ℝ × V)} (hW : IsOpen W) {q : V} (hq : (0, q) ∈ W)
-    (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U) (j : ℕ) :
+private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q : V) (j : ℕ) :
     ‖iteratedFDeriv ℝ j (fun q ↦
       (h.radialJacobiPositionFamily b hlr (0, q),
         h.radialJacobiVelocityFamily b hlr (0, q))) q‖ ≤ 1 := by
-  have heq : (fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
-        h.radialJacobiVelocityFamily b hlr (0, q))) =ᶠ[𝓝 q]
-      fun _ ↦ ((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V) := by
-    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
-      (hW.mem_nhds hq)] with q' hq'
-    -- The continuity API presents this as membership in the time-zero slice's preimage.
-    change (0, q') ∈ W at hq'
-    rw [h.radialJacobiPositionFamily_eq b hlr (z := (0, q')) (hWseg _ hq'),
-      h.radialJacobiVelocityFamily_eq b hlr (hWseg _ hq'),
-      radialJacobiPosition_zero, radialJacobiVelocity_zero]
-  rw [(heq.iteratedFDeriv ℝ j).eq_of_nhds]
-  by_cases hj : j = 0
-  · subst j
-    simp only [norm_iteratedFDeriv_zero]
-    rw [Prod.norm_def]
-    exact max_le (by
-      calc ‖(0 : V →L[ℝ] V)‖ = 0 := ContinuousLinearMap.opNorm_zero
-        _ ≤ 1 := zero_le_one) (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
-  · simp only [iteratedFDeriv_const_of_ne hj, Pi.zero_apply, norm_zero]
+  classical
+  set g := fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
+    h.radialJacobiVelocityFamily b hlr (0, q)) with hg
+  -- At time zero the position vanishes and the velocity is the identity or zero.
+  have hval (q : V) : g q = if ∀ s ∈ Icc l r, s • q ∈ U then
+      ((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V) else 0 := by
+    simp only [hg]
+    split_ifs with hseg
+    · rw [h.radialJacobiPositionFamily_eq b hlr (z := (0, q)) hseg,
+        h.radialJacobiVelocityFamily_eq b hlr (z := (0, q)) hseg,
+        radialJacobiPosition_zero, radialJacobiVelocity_zero]
+    · have hseg' : ∃ s, l ≤ s ∧ s ≤ r ∧ s • q ∉ U := by simpa [and_assoc] using hseg
+      rw [h.radialJacobiPositionFamily_eq_zero b hlr (z := (0, q)) hseg',
+        h.radialJacobiVelocityFamily_eq_zero b hlr (z := (0, q)) hseg', Prod.mk_zero_zero]
+  have hnorm (q : V) : ‖g q‖ ≤ 1 := by
+    rw [hval]
+    split_ifs
+    · rw [Prod.norm_def]
+      exact max_le (by simp) (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
+    · simp
+  -- A function with two values has zero derivative wherever it is differentiable.
+  have hderiv : fderiv ℝ g = 0 := by
+    funext x
+    by_cases hd : DifferentiableAt ℝ g x
+    · have hconst : g =ᶠ[𝓝 x] fun _ ↦ g x := by
+        have hne : ∀ᶠ y in 𝓝 x, ∀ c ∈ ({((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V), 0} :
+            Set _), g x ≠ c → g y ≠ c :=
+          (Set.toFinite _).eventually_all.2 fun c _ ↦ by
+            by_cases hc : g x = c
+            · exact .of_forall fun _ h ↦ absurd hc h
+            · exact (hd.continuousAt.eventually_ne hc).mono fun _ h _ ↦ h
+        have hmem (y : V) : g y ∈ ({((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V), 0} : Set _) := by
+          rw [hval]
+          split_ifs <;> simp
+        exact hne.mono fun y hy ↦ by_contra fun hyx ↦ hy (g y) (hmem y) (Ne.symm hyx) rfl
+      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
+    · exact fderiv_zero_of_not_differentiableAt hd
+  cases j with
+  | zero => simpa only [norm_iteratedFDeriv_zero] using hnorm q
+  | succ j =>
+    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero_fun, Pi.zero_apply, norm_zero]
     exact zero_le_one
 
 /-- Parameter jets of the constructed exponential Jacobi operator and its covariant velocity
-are controlled by the parameter jets of actual transported curvature. This is a geometric
-application of the operator Jacobi estimate, with joint smoothness, ODE, and constant initial data
-derived internally. -/
+are controlled by the parameter jets of actual transported curvature. If the ray-parameter jets of
+the transported curvature at `q` through order `n` have norm at most `C` for every time in
+`[0, 1]`, then the order `n` jet of the position and velocity pair at time one has norm at most
+`exp (2 ^ n * max 1 C)`. -/
 theorem norm_iteratedFDeriv_radialJacobiFamily_le {l r : ℝ}
     (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
     {q : V} (hqW : ∀ s ∈ Icc (0 : ℝ) 1, (s, q) ∈ W)
@@ -88,8 +109,7 @@ theorem norm_iteratedFDeriv_radialJacobiFamily_le {l r : ℝ}
           h.radialJacobiVelocityFamily b
             (nonempty_Icc.mp ⟨0, hWtime _ (hqW 0 ⟨le_rfl, zero_le_one⟩)⟩) (1, q))) q‖ ≤
       Real.exp ((2 : ℝ) ^ n * max 1 C) := by
-  have h0W := hqW 0 ⟨le_rfl, zero_le_one⟩
-  have h0 := hWtime _ h0W
+  have h0 := hWtime _ (hqW 0 ⟨le_rfl, zero_le_one⟩)
   have hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b (h0.1.trans h0.2)) W :=
     (h.contDiffOn_radialJacobiCurvatureFamily b h0 hW hWtime hWseg).of_le (by simp)
   have hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b (h0.1.trans h0.2)) W :=
@@ -103,7 +123,7 @@ theorem norm_iteratedFDeriv_radialJacobiFamily_le {l r : ℝ}
   have hb := TauCeti.norm_iteratedFDeriv_le_exp_of_operatorJacobiODE n
     (a := 0) (b := 1) (t₀ := 0) (D := 1) ⟨le_rfl, zero_le_one⟩ hW hqW hR hJ hV
     (fun z hz ↦ (hode z hz).1) (fun z hz ↦ (hode z hz).2)
-    (fun j _ ↦ h.radialJacobiFamily_initialJet_le b (h0.1.trans h0.2) hW h0W hWseg j) hbound
+    (fun j _ ↦ h.radialJacobiFamily_initialJet_le b (h0.1.trans h0.2) q j) hbound
     ⟨zero_le_one, le_rfl⟩
   simpa only [one_mul, sub_zero, abs_one, mul_one] using hb
 
