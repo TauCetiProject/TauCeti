@@ -60,14 +60,11 @@ theorem IsArcBetween.isClosedCell {E : Type*} [NormedAddCommGroup E] [NormedSpac
   refine isClosedCell_iff.2 ⟨fun v ↦ e.symm v, continuous_subtypeVal.comp e.symm.continuous,
     Subtype.val_injective.comp e.symm.injective, ?_, ?_⟩
   · exact (e.symm.surjective.range_comp Subtype.val).trans Subtype.range_val
-  · ext x
-    constructor
-    · rintro ⟨v, hv, rfl⟩
+  · refine Subset.antisymm ?_ fun x hx ↦ ?_
+    · rintro _ ⟨v, hv, rfl⟩
       exact (he (e.symm v)).2 (by rwa [e.apply_symm_apply])
-    · intro hx
-      have hxγ : x ∈ range γ := (isArcBetween_range hγ).pair_subset hx
-      exact ⟨e ⟨x, hxγ⟩, (he ⟨x, hxγ⟩).1 hx,
-        congrArg Subtype.val (e.symm_apply_apply ⟨x, hxγ⟩)⟩
+    · have hxγ : x ∈ range γ := (isArcBetween_range hγ).pair_subset hx
+      exact ⟨e ⟨x, hxγ⟩, (he ⟨x, hxγ⟩).1 hx, congrArg Subtype.val (e.symm_apply_apply ⟨x, hxγ⟩)⟩
 
 /-- A tame disc is a closed cell with boundary its frontier, modelled on the plane. -/
 theorem IsTameDisc.isClosedCell (hD : IsTameDisc D) : IsClosedCell ℂ D (frontier D) := by
@@ -77,7 +74,7 @@ theorem IsTameDisc.isClosedCell (hD : IsTameDisc D) : IsClosedCell ℂ D (fronti
   have hs : Subtype.val '' {v : closedBall (0 : ℂ) 1 | ‖v.val‖ = 1} = sphere 0 1 :=
     Subset.antisymm (image_subset_iff.2 fun v hv ↦ mem_sphere_zero_iff_norm.2 hv)
       fun v hv ↦ ⟨⟨v, sphere_subset_closedBall hv⟩, mem_sphere_zero_iff_norm.1 hv, rfl⟩
-  rw [he.frontier_image_closedBall, ← hs, image_image]
+  rw [he.frontier_image_closedBall 0 one_ne_zero, ← hs, image_image]
 
 end
 
@@ -128,30 +125,78 @@ private theorem IsDiscSubdivision.exists_vertices_edges {𝓕 : Set (Set X)} {D 
   · obtain ⟨τ, hτ, hxτ⟩ := (h𝒯 A hA).sUnion_eq.symm ▸ hx
     exact ⟨τ, mem_iUnion₂.2 ⟨A, hA, hτ⟩, hxτ, (h𝒯 A hA).subset hτ⟩
 
-/-- Different open cells are disjoint. The cells are the vertices `v ∈ V`, the edges `τ ∈ E` without
-the vertices, and the interiors of the discs. -/
-private theorem IsDiscSubdivision.pairwise_disjoint_cells {𝓕 E : Set (Set X)} {D V : Set X}
-    (h : IsDiscSubdivision 𝓕 D) (hVg : V ⊆ discGrid 𝓕) (hE : ∀ τ ∈ E, τ ⊆ discGrid 𝓕)
-    (hEpw : E.Pairwise fun τ τ' ↦ τ ∩ τ' ⊆ V) {K B : V ⊕ (E ⊕ 𝓕) → Set X}
-    (hK : K = Sum.elim (fun v ↦ {v.val}) (Sum.elim Subtype.val Subtype.val))
-    (hB : B = Sum.elim (fun _ ↦ ∅) (Sum.elim (fun τ ↦ τ.val ∩ V) fun A ↦ frontier A.val)) :
-    Pairwise fun i j ↦ Disjoint (K i \ B i) (K j \ B j) := by
-  have hint : ∀ A ∈ 𝓕, ∀ x ∈ A \ frontier A, x ∉ discGrid 𝓕 := fun A hA x hx ↦
-    disjoint_left.1 (h.disjoint_interior_discGrid hA)
-      ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
+section Cells
+
+variable {𝓕 E : Set (Set X)} {D V : Set X}
+
+/-- The dimension of a vertex, an edge or a disc. -/
+@[simp]
+private def cellDim : V ⊕ (E ⊕ 𝓕) → ℕ
+  | .inl _ => 0
+  | .inr (.inl _) => 1
+  | .inr (.inr _) => 2
+
+/-- The closed cell of a vertex, an edge or a disc. -/
+@[simp]
+private def cell : V ⊕ (E ⊕ 𝓕) → Set X
+  | .inl v => {v.val}
+  | .inr (.inl τ) => τ.val
+  | .inr (.inr A) => A.val
+
+/-- The boundary of a vertex, an edge or a disc: empty, the vertices on the edge, the frontier. -/
+@[simp]
+private def cellBoundary : V ⊕ (E ⊕ 𝓕) → Set X
+  | .inl _ => ∅
+  | .inr (.inl τ) => τ.val ∩ V
+  | .inr (.inr A) => frontier A.val
+
+/-- Vertices, edges and discs are closed cells of their dimensions. -/
+private theorem IsDiscSubdivision.isClosedCell_cell (h : IsDiscSubdivision 𝓕 D)
+    (hE : ∀ τ ∈ E, ∃ a b, IsArcBetween a b τ ∧ τ ∩ V = {a, b}) :
+    ∀ i : V ⊕ (E ⊕ 𝓕), IsClosedCell (EuclideanSpace ℝ (Fin (cellDim i))) (cell i) (cellBoundary i)
+  | .inl v => .singleton (EuclideanSpace ℝ (Fin 0)) v.val
+  | .inr (.inl τ) => by
+    obtain ⟨a, b, hab, hτV⟩ := hE τ τ.property
+    have h1 := hab.isClosedCell (E := EuclideanSpace ℝ (Fin 1)) (by simp)
+    rwa [← hτV] at h1
+  | .inr (.inr A) => (h.isTameDisc A A.property).isClosedCell.of_linearIsometryEquiv
+      Complex.orthonormalBasisOneI.repr.symm
+
+/-- A cell in the boundary of another cell has smaller dimension: the boundary of a point is empty,
+that of an arc is finite, and that of a disc lies in the grid. -/
+private theorem IsDiscSubdivision.cellDim_lt (h : IsDiscSubdivision 𝓕 D) (hV : V.Finite)
+    (hVg : V ⊆ discGrid 𝓕) (hE : ∀ τ ∈ E, ∃ a b, IsArcBetween a b τ ∧ τ ∩ V = {a, b})
+    {i j : V ⊕ (E ⊕ 𝓕)} (hi : (cell i).Nonempty) (hij : cell i ⊆ cellBoundary j) :
+    cellDim i < cellDim j := by
+  rcases j with w | τ' | A'
+  · exact absurd (hij hi.some_mem) (notMem_empty _)
+  all_goals rcases i with v | τ | A <;> simp only [cell, cellBoundary] at hij
+  · simp
+  · obtain ⟨a, b, hab, -⟩ := hE τ τ.property
+    exact absurd (hV.subset (hij.trans inter_subset_right)) hab.infinite
+  · exact absurd ((hij.trans inter_subset_right).trans hVg) (h.not_subset_discGrid A.property)
+  · simp
+  · simp
+  · exact absurd (hij.trans (frontier_subset_discGrid A'.property))
+      (h.not_subset_discGrid A.property)
+
+/-- Different cells are disjoint apart from their boundaries. -/
+private theorem IsDiscSubdivision.pairwise_disjoint_cells (h : IsDiscSubdivision 𝓕 D)
+    (hVg : V ⊆ discGrid 𝓕) (hE : ∀ τ ∈ E, τ ⊆ discGrid 𝓕)
+    (hEpw : E.Pairwise fun τ τ' ↦ τ ∩ τ' ⊆ V) :
+    Pairwise fun i j : V ⊕ (E ⊕ 𝓕) ↦
+      Disjoint (cell i \ cellBoundary i) (cell j \ cellBoundary j) := by
+  have hint : ∀ A ∈ 𝓕, ∀ x ∈ A \ frontier A, x ∉ discGrid 𝓕 := fun A hA x hx ↦ disjoint_left.1
+    (h.disjoint_interior_discGrid hA) ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
   -- The three cases of cells of different dimensions.
-  have h01 : ∀ (v : V) (τ : E), Disjoint ({v.val} \ ∅ : Set X) (τ.val \ (τ.val ∩ V)) := by
-    refine fun v τ ↦ disjoint_left.2 ?_
-    rintro _ ⟨rfl, -⟩ hx
-    exact hx.2 ⟨hx.1, v.property⟩
-  have h02 : ∀ (v : V) (A : 𝓕), Disjoint ({v.val} \ ∅ : Set X) (A.val \ frontier A.val) := by
-    refine fun v A ↦ disjoint_left.2 ?_
-    rintro _ ⟨rfl, -⟩ hx
-    exact hint A A.property _ hx (hVg v.property)
+  have h01 : ∀ (v : V) (τ : E), Disjoint ({v.val} \ ∅ : Set X) (τ.val \ (τ.val ∩ V)) := by simp
+  have h02 : ∀ (v : V) (A : 𝓕), Disjoint ({v.val} \ ∅ : Set X) (A.val \ frontier A.val) :=
+    fun v A ↦ disjoint_left.2 fun x hx hx' ↦
+      hint A A.property x hx' (hVg (mem_singleton_iff.1 hx.1 ▸ v.property))
   have h12 : ∀ (τ : E) (A : 𝓕), Disjoint (τ.val \ (τ.val ∩ V)) (A.val \ frontier A.val) :=
     fun τ A ↦ disjoint_left.2 fun x hx hx' ↦
       hint A A.property x hx' (hE τ τ.property hx.1)
-  rintro (v | τ | A) (w | τ' | A') hne <;> simp only [hK, hB, Sum.elim_inl, Sum.elim_inr]
+  rintro (v | τ | A) (w | τ' | A') hne <;> simp only [cell, cellBoundary]
   · refine disjoint_left.2 ?_
     rintro x ⟨hx, -⟩ ⟨hx', -⟩
     exact hne (congrArg Sum.inl (Subtype.ext (hx.symm.trans hx')))
@@ -170,6 +215,8 @@ private theorem IsDiscSubdivision.pairwise_disjoint_cells {𝓕 E : Set (Set X)}
       ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
       ((mem_interior_iff_notMem_frontier hx'.1).2 hx'.2)
 
+end Cells
+
 /-- **From discs to cells.** Let `X` be the union of finitely many tame discs with disjoint
 interiors, such that the frontiers of the discs are relatively open in a set `G` apart from finitely
 many points, in the sense of `TauCeti.IsRelOpenExceptFinite`. Then `X` has a finite regular cell
@@ -181,67 +228,31 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition {𝓕 : Set (Set X)} {
       (D : RegularCellDecomposition ι (fun i ↦ EuclideanSpace ℝ (Fin (n i))) X),
       StrictMono n ∧ (∀ i, n i ≤ 2) ∧ D.closedCell '' {i | n i = 2} = 𝓕 := by
   obtain ⟨V, hV, hVg, E, hEfin, hE, hEpw, hEA⟩ := h.exists_vertices_edges hG
-  have : Finite V := hV
-  have : Finite E := hEfin
-  have : Finite 𝓕 := h.finite
-  obtain ⟨n, hn⟩ : ∃ n : V ⊕ (E ⊕ 𝓕) → ℕ,
-    n = Sum.elim (fun _ ↦ 0) (Sum.elim (fun _ ↦ 1) fun _ ↦ 2) := ⟨_, rfl⟩
-  obtain ⟨K, hKd⟩ : ∃ K : V ⊕ (E ⊕ 𝓕) → Set X,
-    K = Sum.elim (fun v ↦ {v.val}) (Sum.elim Subtype.val Subtype.val) := ⟨_, rfl⟩
-  obtain ⟨B, hBd⟩ : ∃ B : V ⊕ (E ⊕ 𝓕) → Set X,
-    B = Sum.elim (fun _ ↦ ∅) (Sum.elim (fun τ ↦ τ.val ∩ V) fun A ↦ frontier A.val) := ⟨_, rfl⟩
-  have hK : ∀ i, IsClosedCell (EuclideanSpace ℝ (Fin (n i))) (K i) (B i) := by
-    rw [hn, hKd, hBd]
-    rintro (v | τ | A)
-    · iterate 3 rw [Sum.elim_inl]
-      exact .singleton _ v.val
-    · obtain ⟨-, a, b, hab, hτV⟩ := hE τ τ.property
-      iterate 3 rw [Sum.elim_inr, Sum.elim_inl]
-      rw [hτV]
-      exact hab.isClosedCell (by simp)
-    · iterate 3 rw [Sum.elim_inr, Sum.elim_inr]
-      exact (h.isTameDisc A A.property).isClosedCell.of_linearIsometryEquiv
-        Complex.orthonormalBasisOneI.repr.symm
-  have hdisj := h.pairwise_disjoint_cells hVg (fun τ hτ ↦ (hE τ hτ).1) hEpw hKd hBd
-  have hB : ∀ i, ∀ x ∈ B i, ∃ j, x ∈ K j ∧ K j ⊆ B i := by
-    rintro (v | τ | A) x hx <;> simp only [hBd, Sum.elim_inl, Sum.elim_inr] at hx ⊢
+  have : Finite V := hV.to_subtype
+  have : Finite E := hEfin.to_subtype
+  have : Finite 𝓕 := h.finite.to_subtype
+  have hE' := fun τ hτ ↦ (hE τ hτ).2
+  have hK := h.isClosedCell_cell hE'
+  have hB : ∀ i : V ⊕ (E ⊕ 𝓕), ∀ x ∈ cellBoundary i, ∃ j : V ⊕ (E ⊕ 𝓕),
+      x ∈ cell j ∧ cell j ⊆ cellBoundary i := by
+    rintro (v | τ | A) x hx
     · exact absurd hx (notMem_empty x)
-    · exact ⟨Sum.inl ⟨x, hx.2⟩, by simp [hKd], by simpa [hKd] using hx⟩
+    · exact ⟨.inl ⟨x, hx.2⟩, rfl, singleton_subset_iff.2 hx⟩
     · obtain ⟨τ, hτ, hxτ, hτA⟩ := hEA A A.property x hx
-      exact ⟨Sum.inr (Sum.inl ⟨τ, hτ⟩), by simpa [hKd] using hxτ, by simpa [hKd] using hτA⟩
-  have hcov : ⋃ i, K i = univ := by
-    refine eq_univ_of_forall fun x ↦ ?_
+      exact ⟨.inr (.inl ⟨τ, hτ⟩), hxτ, hτA⟩
+  have hcov : ⋃ i : V ⊕ (E ⊕ 𝓕), cell i = univ := eq_univ_of_forall fun x ↦ by
     obtain ⟨A, hA, hxA⟩ := h.sUnion_eq.symm ▸ mem_univ x
-    exact mem_iUnion.2 ⟨Sum.inr (Sum.inr ⟨A, hA⟩), by simpa [hKd] using hxA⟩
-  obtain ⟨hι, D, -, hlt, hD⟩ := TauCeti.exists_regularCellDecomposition hK hdisj hB hcov
-  refine ⟨_, inferInstance, n, hι, D, fun i j hij ↦ ?_, ?_, ?_⟩
-  · -- The boundary of a point is empty, that of an arc finite, and that of a disc in the grid.
-    have hsub := hlt i j hij
-    rcases j with w | τ' | A' <;> simp only [hBd, Sum.elim_inl, Sum.elim_inr] at hsub
-    · exact absurd (hsub (hK i).sdiff_nonempty.some_mem.1) (notMem_empty _)
-    · rcases i with v | τ | A
-      · simp [hn]
-      · obtain ⟨-, a, b, hab, -⟩ := hE τ τ.property
-        simp only [hKd, Sum.elim_inl, Sum.elim_inr] at hsub
-        exact absurd (hV.subset (hsub.trans inter_subset_right)) hab.infinite
-      · simp only [hKd, Sum.elim_inr] at hsub
-        exact absurd ((hsub.trans inter_subset_right).trans hVg) (h.not_subset_discGrid A.property)
-    · rcases i with v | τ | A
-      · simp [hn]
-      · simp [hn]
-      · simp only [hKd, Sum.elim_inr] at hsub
-        exact absurd (hsub.trans (frontier_subset_discGrid A'.property))
-          (h.not_subset_discGrid A.property)
-  · rintro (_ | _ | _) <;> simp [hn]
-  · ext A
-    constructor
-    · rintro ⟨v | τ | A, hi, rfl⟩
-      · simp [hn] at hi
-      · simp [hn] at hi
-      · rw [hD, hKd, Sum.elim_inr, Sum.elim_inr]
-        exact A.property
-    · exact fun hA ↦ ⟨Sum.inr (Sum.inr ⟨A, hA⟩), by simp [hn],
-        by rw [hD, hKd, Sum.elim_inr, Sum.elim_inr]⟩
+    exact mem_iUnion.2 ⟨.inr (.inr ⟨A, hA⟩), hxA⟩
+  obtain ⟨hι, D, -, hlt, hD⟩ := TauCeti.exists_regularCellDecomposition hK
+    (h.pairwise_disjoint_cells hVg (fun τ hτ ↦ (hE τ hτ).1) hEpw) hB hcov
+  refine ⟨_, inferInstance, cellDim, hι, D, fun i j hij ↦
+    h.cellDim_lt hV hVg hE' ((hK i).sdiff_nonempty.mono sdiff_subset) (hlt i j hij), ?_, ?_⟩
+  · rintro (_ | _ | _) <;> simp
+  · refine Subset.antisymm ?_ fun A hA ↦ ⟨.inr (.inr ⟨A, hA⟩), rfl, hD _⟩
+    rintro _ ⟨v | τ | A, hi, rfl⟩
+    · simp at hi
+    · simp at hi
+    · exact (hD _).symm ▸ A.property
 
 /-- **A compact surface has a finite regular cell decomposition**: a compact Hausdorff space that is
 locally planar is cut into finitely many points, arcs and discs. Every closed cell of dimension two

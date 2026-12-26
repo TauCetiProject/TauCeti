@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 
 /-!
 # Interiors and frontiers of images under open embeddings
@@ -20,11 +21,13 @@ not be closed.
 * `Topology.IsOpenEmbedding.interior_image`: `interior (f '' s) = f '' interior s`.
 * `Topology.IsOpenEmbedding.frontier_image`: `frontier (f '' s) = f '' frontier s` if `f '' s` is
   closed.
+* `Topology.IsOpenEmbedding.interior_image_closedBall`,
+  `Topology.IsOpenEmbedding.frontier_image_closedBall`: the images of closed balls.
 -/
 
 public section
 
-open Set Topology
+open Metric Set Topology
 
 namespace Topology.IsOpenEmbedding
 
@@ -44,5 +47,20 @@ theorem frontier_image (hf : IsOpenEmbedding f) (hs : IsClosed (f '' s)) :
     frontier (f '' s) = f '' frontier s := by
   have hs' : IsClosed s := hf.injective.preimage_image s ▸ hs.preimage hf.continuous
   rw [hs.frontier_eq, hs'.frontier_eq, hf.interior_image, image_sdiff hf.injective]
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {e : E → Y}
+
+/-- An open embedding of a real normed space carries the open ball to the interior of the image of
+the closed ball. -/
+theorem interior_image_closedBall (he : IsOpenEmbedding e) (c : E) {r : ℝ} (hr : r ≠ 0) :
+    interior (e '' closedBall c r) = e '' ball c r := by
+  rw [he.interior_image, interior_closedBall _ hr]
+
+/-- An open embedding of a finite-dimensional real normed space into a Hausdorff space carries the
+sphere to the frontier of the image of the closed ball. -/
+theorem frontier_image_closedBall [ProperSpace E] [T2Space Y] (he : IsOpenEmbedding e) (c : E)
+    {r : ℝ} (hr : r ≠ 0) : frontier (e '' closedBall c r) = e '' sphere c r := by
+  rw [he.frontier_image ((isCompact_closedBall c r).image he.continuous).isClosed,
+    frontier_closedBall _ hr]
 
 end Topology.IsOpenEmbedding

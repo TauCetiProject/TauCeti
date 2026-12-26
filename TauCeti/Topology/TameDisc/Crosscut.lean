@@ -17,12 +17,13 @@ import TauCeti.Topology.JordanCurve.Separation
 
 Let `D` and `D'` be tame discs in a surface whose frontiers have at most one common point, and
 suppose that the frontier of `D'` enters the interior of `D`; for instance, `D'` may lie in the
-interior of `D`. Then the complement of the frontier of `D'` in `D` is not a union of discs. To
-subdivide `D` into discs along the frontier of `D'` one needs additional arcs. This file constructs
-a crosscut `σ` of `D`, an arc in `D` with only its endpoints on the frontier of `D`, that meets the
-frontier of `D'` in at least two points (`TauCeti.IsTameDisc.exists_crosscut`). In addition `σ`
-meets a given closed set in finitely many points, and can itself be crossed finitely often in the
-sense of `TauCeti.HasFiniteCrossings`.
+interior of `D`. Then the frontier of `D'` does not cut `D` into tame discs: if `D'` lies in `D`,
+the closure of the piece between the two frontiers is an annulus, pinched if they have a common
+point. To subdivide `D` into discs one needs additional arcs. This file constructs a crosscut `σ`
+of `D`, an arc in `D` with only its endpoints on the frontier of `D`, that meets the frontier of
+`D'` in at least two points (`TauCeti.IsTameDisc.exists_crosscut`). In addition `σ` meets a given
+closed set in finitely many points, and can itself be crossed finitely often in the sense of
+`TauCeti.HasFiniteCrossings`.
 
 For the construction, note that the frontier of `D` apart from the common point is connected, so it
 lies on one side of the frontier of `D'`. Choose a point `q` in the interior of `D` on the other
@@ -185,8 +186,8 @@ end Family
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] {D D' G σ : Set X} {a b : X}
 
-/-- A crosscut of a tame disc has no exceptional points: together with an arc of the frontier of
-the disc it is a Jordan curve in a chart, hence the frontier of a tame disc. -/
+/-- A crosscut of a tame disc has only finitely many exceptional points: together with an arc of
+the frontier of the disc it is a Jordan curve in a chart, hence the frontier of a tame disc. -/
 theorem IsTameDisc.hasFiniteCrossings_of_isArcBetween (hX : IsLocallyPlanar X) (hD : IsTameDisc D)
     (hσ : IsArcBetween a b σ) (hσD : σ ⊆ D) (hσf : σ ∩ frontier D = {a, b}) :
     HasFiniteCrossings σ := by
@@ -260,8 +261,8 @@ theorem IsTameDisc.exists_crosscut (hD : IsTameDisc D) (hD' : IsTameDisc D')
   obtain ⟨O, hOo, hOne, hOD, hO⟩ := hD.exists_isOpen_forall_inter_nonempty hD' hsub hne
   -- Work in the chart of `D`, and choose such a point `q` that is not in `G`.
   obtain ⟨e, he, rfl⟩ := isTameDisc_iff.1 hD
-  rw [he.interior_image_closedBall] at hOD
-  rw [he.frontier_image_closedBall] at hfin hO ⊢
+  rw [he.interior_image_closedBall 0 one_ne_zero] at hOD
+  rw [he.frontier_image_closedBall 0 one_ne_zero] at hfin hO ⊢
   have hG' : HasFiniteCrossings (e ⁻¹' G) := hG.preimage he
   have hGc' : IsClosed (e ⁻¹' G) := hGc.preimage he.continuous
   obtain ⟨y, hyO⟩ := hOne

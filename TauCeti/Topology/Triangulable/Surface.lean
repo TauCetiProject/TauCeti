@@ -15,9 +15,8 @@ import TauCeti.Topology.Triangulable.RegularCell
 # Compact surfaces can be triangulated
 
 This file proves that a compact Hausdorff surface without boundary is triangulable
-(`TauCeti.isTriangulable_of_compactSpace_of_chartedSpace`), the compact case
-without boundary of Radó's theorem. No smooth structure, orientation, countability or
-connectedness is assumed.
+(`TauCeti.isTriangulable_of_compactSpace_of_chartedSpace`), the compact case without boundary of
+Radó's theorem. No smooth structure, orientation, countability or connectedness is assumed.
 
 The surface has a finite regular cell decomposition into points, arcs and discs
 (`TauCeti.IsLocallyPlanar.exists_regularCellDecomposition`), and a space with such a decomposition

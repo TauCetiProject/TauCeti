@@ -18,9 +18,9 @@ builds the structure `TauCeti.RegularCellDecomposition` from such data. A set `K
 is a closed cell with boundary `B`, `TauCeti.IsClosedCell E K B`, if `K` is an embedded closed unit
 ball of the real normed space `E` and `B` corresponds to the unit sphere.
 
-Let `(K i, B i)` be a family of closed cells in a Hausdorff space such that the sets `K i \ B i` are
-disjoint, the sets `K i` cover the space, and every point of `B i` lies in some `K j ⊆ B i`. Then
-the family is a regular cell decomposition (`TauCeti.exists_regularCellDecomposition`).
+Let `(K i, B i)` be a family of closed cells modelled on finite-dimensional spaces, in a
+Hausdorff space, such that the sets `K i \ B i` are disjoint, the sets `K i` cover the space, and
+every point of `B i` lies in some `K j ⊆ B i`. Then the family is a regular cell decomposition (`TauCeti.exists_regularCellDecomposition`).
 
 ## Main definitions
 
@@ -94,11 +94,12 @@ theorem isCompact [ProperSpace E] (h : IsClosedCell E K B) : IsCompact K := by
   obtain ⟨f, hf, -, rfl, -⟩ := h
   exact isCompact_range hf
 
-/-- A closed cell in a Hausdorff space is closed. -/
+/-- A closed cell modelled on a finite-dimensional space, in a Hausdorff space, is closed. -/
 theorem isClosed [ProperSpace E] [T2Space X] (h : IsClosedCell E K B) : IsClosed K :=
   h.isCompact.isClosed
 
-/-- The boundary of a closed cell in a Hausdorff space is closed. -/
+/-- The boundary of a closed cell modelled on a finite-dimensional space, in a Hausdorff space, is
+closed. -/
 theorem isClosed_boundary [ProperSpace E] [T2Space X] (h : IsClosedCell E K B) :
     IsClosed B := by
   obtain ⟨f, hf, -, -, rfl⟩ := h
@@ -134,10 +135,9 @@ end IsClosedCell
 
 /-- **Regular cell decompositions from closed cells.** Let `K i` be closed cells with boundaries
 `B i` in a Hausdorff space `X`, for `i` in a type `ι`, modelled on finite-dimensional spaces `E i`.
-Suppose that the sets `K i \ B i` are disjoint, that every point of `B i` lies in some
-`K j ⊆ B i`, and that the sets `K i` cover `X`.
-Then the closed cells `K i`, ordered by inclusion, form a regular cell decomposition of `X`. A cell
-that is smaller than another one lies in the boundary of the latter. -/
+Suppose that the sets `K i \ B i` are disjoint, that every point of `B i` lies in some `K j ⊆ B i`,
+and that the sets `K i` cover `X`. Then the closed cells `K i`, ordered by inclusion, form a regular
+cell decomposition of `X`. A cell that is smaller than another one lies in its boundary. -/
 theorem exists_regularCellDecomposition [T2Space X] {ι : Type*} {E : ι → Type*}
     [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] [∀ i, ProperSpace (E i)]
     {K B : ι → Set X}

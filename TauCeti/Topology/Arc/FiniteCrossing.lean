@@ -211,7 +211,7 @@ theorem hasFiniteCrossings_iff :
     HasFiniteCrossings G ↔ {p | ¬ FiniteCrossingAt G p}.Finite :=
   Iff.rfl
 
-/-- If the local property holds at every point, there are no exceptional points. -/
+/-- If the local property holds at every point, it holds at all but finitely many points. -/
 theorem hasFiniteCrossings_of_forall (h : ∀ p, FiniteCrossingAt G p) : HasFiniteCrossings G := by
   simp [hasFiniteCrossings_iff, h]
 
@@ -256,13 +256,9 @@ theorem preimage {f : Y → X} (hf : IsOpenEmbedding f) (h : HasFiniteCrossings 
     HasFiniteCrossings (f ⁻¹' G) :=
   (Finite.preimage hf.injective.injOn h).subset fun _ hq h' ↦ hq (h'.preimage hf)
 
-section NormedSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {G W : Set E} {x y v w : E}
-
-/-- A set with finitely many exceptional points in a nontrivial normed space has empty interior,
-since an arc in the interior would meet the set in infinitely many points. -/
-theorem interior_eq_empty [Nontrivial E] (h : HasFiniteCrossings G) : interior G = ∅ := by
+/-- In a T₁ space without isolated points, a set with finitely many exceptional points has empty
+interior, since an arc in the interior would meet the set in infinitely many points. -/
+theorem interior_eq_empty [T1Space X] [∀ x : X, (𝓝[≠] x).NeBot] (h : HasFiniteCrossings G) : interior G = ∅ := by
   by_contra hne
   obtain ⟨p₀, hp₀⟩ := ne_empty_iff_nonempty.1 hne
   obtain ⟨p, hp, hpG⟩ := ((infinite_of_mem_nhds p₀
@@ -271,6 +267,10 @@ theorem interior_eq_empty [Nontrivial E] (h : HasFiniteCrossings G) : interior G
   obtain ⟨y, hyN, hyp⟩ := (infinite_of_mem_nhds p hN).exists_notMem_finite (finite_singleton p)
   obtain ⟨σ, hσ, hpy, hfin⟩ := (hj p (mem_of_mem_nhds hN) y hyN).exists_isArcBetween (Ne.symm hyp)
   exact hpy.infinite (hfin.subset fun z hz ↦ ⟨hz, interior_subset (hσ hz)⟩)
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {G W : Set E} {x y v w : E}
 
 /-- **Arcs with finitely many crossings.** Let `W` be a connected open subset of a normed space of
 dimension greater than one, for instance the plane, and let `G` have only finitely many exceptional

@@ -55,24 +55,24 @@ theorem IsLocallyPlanar.finiteCrossingAt_of_notMem (hX : IsLocallyPlanar X) (hG 
   rw [image_empty] at h
   exact empty_union G ▸ h.union_of_notMem hG hp
 
-/-- In a locally planar space the empty set has no exceptional points. -/
+/-- In a locally planar space the empty set has only finitely many exceptional points. -/
 theorem IsLocallyPlanar.hasFiniteCrossings_empty (hX : IsLocallyPlanar X) :
     HasFiniteCrossings (∅ : Set X) :=
   hasFiniteCrossings_of_forall fun p ↦ hX.finiteCrossingAt_of_notMem isClosed_empty (notMem_empty p)
 
 variable [T2Space X]
 
-/-- The frontier of a tame disc in a locally planar Hausdorff space has no exceptional points: it
-is the image of a round circle. -/
+/-- The frontier of a tame disc in a locally planar Hausdorff space has only finitely many
+exceptional points, since it is the image of a round circle. -/
 theorem IsTameDisc.hasFiniteCrossings_frontier (hX : IsLocallyPlanar X) (hD : IsTameDisc D) :
     HasFiniteCrossings (frontier D) := by
   obtain ⟨e, he, rfl⟩ := isTameDisc_iff.1 hD
   refine hasFiniteCrossings_of_forall fun p ↦ ?_
   by_cases hp : p ∈ range e
   · obtain ⟨z, rfl⟩ := hp
-    exact he.frontier_image_closedBall ▸ (finiteCrossingAt_sphere 0 1 z).image he
+    exact he.frontier_image_closedBall 0 one_ne_zero ▸ (finiteCrossingAt_sphere 0 1 z).image he
   · refine hX.finiteCrossingAt_of_notMem isClosed_frontier fun hpD ↦ hp ?_
-    exact image_subset_range e _ (he.frontier_image_closedBall.subset hpD)
+    exact image_subset_range e _ ((he.frontier_image_closedBall 0 one_ne_zero).subset hpD)
 
 /-- **A disc whose frontier has finitely many crossings.** Let `G` be a closed set in a Hausdorff
 space `X` with finitely many exceptional points in the sense of `TauCeti.HasFiniteCrossings`. For

@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Topology.Arc.Basic
 public import TauCeti.Topology.FilledHull
+public import TauCeti.Topology.Maps.IsOpenEmbedding
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Conformal.PrimeEnd.Crosscut.Decomposition
-import TauCeti.Topology.Maps.IsOpenEmbedding
 import TauCeti.Topology.Path.Basic
 
 /-!
@@ -63,17 +63,6 @@ theorem _root_.Topology.IsOpenEmbedding.isTameDisc {e : ℂ → X} (he : IsOpenE
     IsTameDisc (e '' closedBall 0 1) :=
   ⟨e, he, rfl⟩
 
-/-- The interior of a tame disc is the image of the open unit disc. -/
-theorem _root_.Topology.IsOpenEmbedding.interior_image_closedBall {e : ℂ → X}
-    (he : IsOpenEmbedding e) : interior (e '' closedBall 0 1) = e '' ball 0 1 := by
-  rw [he.interior_image, interior_closedBall _ one_ne_zero]
-
-/-- The frontier of a tame disc in a Hausdorff space is the image of the unit circle. -/
-theorem _root_.Topology.IsOpenEmbedding.frontier_image_closedBall [T2Space X] {e : ℂ → X}
-    (he : IsOpenEmbedding e) : frontier (e '' closedBall 0 1) = e '' sphere 0 1 := by
-  rw [he.frontier_image ((isCompact_closedBall 0 1).image he.continuous).isClosed,
-    frontier_closedBall _ one_ne_zero]
-
 namespace IsTameDisc
 
 /-- A tame disc is compact. -/
@@ -88,14 +77,14 @@ theorem isClosed [T2Space X] (hD : IsTameDisc D) : IsClosed D :=
 /-- The interior of a tame disc is connected. -/
 theorem isConnected_interior (hD : IsTameDisc D) : IsConnected (interior D) := by
   obtain ⟨e, he, rfl⟩ := hD
-  rw [he.interior_image_closedBall]
+  rw [he.interior_image_closedBall 0 one_ne_zero]
   exact (isConnected_ball zero_lt_one).image e he.continuous.continuousOn
 
 /-- A tame disc in a Hausdorff space is the closure of its interior. -/
 theorem closure_interior [T2Space X] (hD : IsTameDisc D) : closure (interior D) = D := by
   refine hD.isClosed.closure_interior_subset.antisymm ?_
   obtain ⟨e, he, rfl⟩ := hD
-  rw [he.interior_image_closedBall, ← closure_ball (0 : ℂ) one_ne_zero]
+  rw [he.interior_image_closedBall 0 one_ne_zero, ← closure_ball (0 : ℂ) one_ne_zero]
   exact image_closure_subset_closure_image he.continuous
 
 /-- The frontier of a tame disc in a Hausdorff space lies in the disc. -/
@@ -105,7 +94,7 @@ theorem frontier_subset [T2Space X] (hD : IsTameDisc D) : frontier D ⊆ D :=
 /-- The frontier of a tame disc in a Hausdorff space is a Jordan curve. -/
 theorem isJordanCurve_frontier [T2Space X] (hD : IsTameDisc D) : IsJordanCurve (frontier D) := by
   obtain ⟨e, he, rfl⟩ := hD
-  rw [he.frontier_image_closedBall]
+  rw [he.frontier_image_closedBall 0 one_ne_zero]
   exact (isJordanCurve_sphere 0 one_pos).image he.continuous.continuousOn he.injective.injOn
 
 end IsTameDisc
@@ -119,7 +108,7 @@ theorem _root_.Topology.IsOpenEmbedding.isTameDisc_image_filledHull [T2Space X] 
   obtain ⟨h, hs, -, hb⟩ := hC.exists_homeomorph_image_sphere
   have he' : IsOpenEmbedding (e ∘ h) := he.comp h.isOpenEmbedding
   have hD : (e ∘ h) '' closedBall 0 1 = e '' filledHull C := by rw [image_comp, hb]
-  exact ⟨⟨_, he', hD⟩, by rw [← hD, he'.frontier_image_closedBall, image_comp, hs]⟩
+  exact ⟨⟨_, he', hD⟩, by rw [← hD, he'.frontier_image_closedBall 0 one_ne_zero, image_comp, hs]⟩
 
 /-- **A crosscut divides a tame disc into two tame discs.** Let `σ` be an arc in a tame disc `D`
 whose endpoints lie on the frontier of `D` and whose other points are interior to `D`. Then `D` is
@@ -135,8 +124,8 @@ theorem IsTameDisc.exists_split [T2Space X] (hD : IsTameDisc D) (hσ : IsArcBetw
       exacts [hD.frontier_subset ha, hD.frontier_subset hb]
     · exact interior_subset (hint ⟨hz, h⟩)
   obtain ⟨e, he, rfl⟩ := hD
-  rw [he.frontier_image_closedBall] at ha hb ⊢
-  rw [he.interior_image_closedBall] at hint
+  rw [he.frontier_image_closedBall 0 one_ne_zero] at ha hb ⊢
+  rw [he.interior_image_closedBall 0 one_ne_zero] at hint
   obtain ⟨a, ha, rfl⟩ := ha
   obtain ⟨b, hb, rfl⟩ := hb
   -- Read the arc in the plane, where it is a crosscut of the unit disc.
