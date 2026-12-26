@@ -15,7 +15,7 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import TauCeti.Topology.Order.WithTop
 
 /-!
-# Debuts of progressive sets
+# Debuts of analytic and progressive sets
 
 The debut of a set in time × sample space is the infimum of its time fiber,
 with infinity for an empty fiber. Time may be any conditionally complete linear order
@@ -27,11 +27,12 @@ preordered time, where the infimum need not exist; its measurability is stated i
 
 If time is second countable for its order topology, with its Borel σ-algebra, the debut of a subset
 of time × sample space which is analytic for the paving of measurable sets, for instance a
-measurable set, is null-measurable for every s-finite measure on the sample space. No filtration is
-involved.
+measurable set, is null-measurable for every s-finite measure on the sample space. For its strict
+sublevels, standard Borel time with measurable open sets and a closed order is enough. No filtration
+is involved.
 
-The debut is attained when the fiber is closed for the order topology, and when the debut is a time
-isolated from the right.
+The debut is also attained when the fiber is nonempty and closed for the order topology, and when
+the debut is a time isolated from the right.
 
 For standard Borel time with measurable open sets and a closed order, a progressive set's
 strict debut sublevels at time `t` are null-measurable with respect to `P.trim (ℱ.le t)`
@@ -51,6 +52,17 @@ right-continuous with complete trims of an s-finite measure, this graph is predi
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential*, Chapters I–IV,
   North-Holland, 1978, Chapter IV, Theorem 50 (the debut theorem).
+
+## Provenance
+
+The statements about analytic sets, closed fibers and times isolated from the right are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Lorenzo Luccioli: file
+`BrownianMotion/Choquet/Debut.lean` by Lorenzo Luccioli and Rémy Degenne, declarations
+`IsPavingAnalytic.nullMeasurableSet_debut_lt`, `IsPavingAnalytic.nullMeasurable_debut`,
+`debut_mem_of_isClosed` and `debut_eq_iff_of_nhdsGT_eq_bot`. That project considers the debut after
+a given time. The measurability proofs follow the same route, by projection of the strict sublevels,
+and the proofs for closed fibers and times isolated from the right are different.
 -/
 
 public section
@@ -229,30 +241,35 @@ theorem debut_stochIco (σ τ : Ω → WithTop ι) :
 
 section Analytic
 
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
-  [BorelSpace ι] {mΩ : MeasurableSpace Ω} {s : Set (ι × Ω)}
+variable [TopologicalSpace ι] [MeasurableSpace ι] {mΩ : MeasurableSpace Ω} {s : Set (ι × Ω)}
 
-/-- The strict sublevels of the debut of an analytic set, for the paving of measurable sets of
-`ι × Ω`, are null-measurable for every s-finite measure. -/
-theorem IsPavingAnalytic.nullMeasurableSet_debut_lt
+/-- For standard Borel time with measurable open sets and a closed order, the strict sublevels of
+the debut of an analytic set, for the paving of measurable sets of `ι × Ω`, are null-measurable for
+every s-finite measure. -/
+theorem IsPavingAnalytic.nullMeasurableSet_debut_lt [OrderClosedTopology ι]
+    [OpensMeasurableSpace ι] [StandardBorelSpace ι]
     (hs : IsPavingAnalytic {A | MeasurableSet A} s) (P : Measure Ω) [SFinite P] (a : WithTop ι) :
     NullMeasurableSet {ω | debut s ω < a} P := by
-  have := polishSpace_of_compactIccSpace ι
+  have ha : MeasurableSet ((↑) ⁻¹' Iio a : Set ι) := by
+    induction a with
+    | top => simp
+    | coe t => simp
   have heq : {ω | debut s ω < a} =
       Prod.snd '' ((Prod.fst ⁻¹' ((↑) ⁻¹' Iio a : Set ι)) ∩ s) := by
     ext ω
     simp [debut_lt_iff]
   rw [heq]
-  exact ((isPavingAnalytic_of_mem ((WithTop.measurable_coe measurableSet_Iio).preimage
-    measurable_fst)).inter hs).nullMeasurableSet_snd
+  exact ((isPavingAnalytic_of_mem (ha.preimage measurable_fst)).inter hs).nullMeasurableSet_snd
+
+variable [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι]
 
 /-- The debut of an analytic set, for the paving of measurable sets of `ι × Ω`, is null-measurable
 for every s-finite measure. -/
 theorem IsPavingAnalytic.nullMeasurable_debut
     (hs : IsPavingAnalytic {A | MeasurableSet A} s) (P : Measure Ω) [SFinite P] :
     NullMeasurable (debut s) P :=
-  measurable_of_Iio (X := WithTop ι) (δ := NullMeasurableSpace Ω P)
-    fun a ↦ hs.nullMeasurableSet_debut_lt P a
+  have := polishSpace_of_compactIccSpace ι
+  nullMeasurable_of_Iio fun a ↦ hs.nullMeasurableSet_debut_lt P a
 
 /-- The debut of a measurable set of `ι × Ω` is null-measurable for every s-finite measure. -/
 theorem _root_.MeasurableSet.nullMeasurable_debut (hs : MeasurableSet s) (P : Measure Ω)

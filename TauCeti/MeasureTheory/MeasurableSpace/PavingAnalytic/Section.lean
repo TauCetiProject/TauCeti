@@ -110,7 +110,7 @@ theorem IsMeasurableAnalytic.exists_measurable_section_right {s : Set (Ω × �
     filter_upwards [hτs] with ω hω
     exact ⟨hω, fun h ↦ ⟨_, h, rfl⟩⟩
   obtain ⟨A, hAs, hA, hA_eq⟩ :=
-    (hs.fst.nullMeasurableSet (μ := μ).congr h_eq).exists_measurable_subset_ae_eq
+    ((hs.nullMeasurableSet_fst (μ := μ)).congr h_eq).exists_measurable_subset_ae_eq
   exact ⟨τ, hτ, A, hA, hA_eq.trans h_eq.symm, fun ω hω ↦ hAs hω⟩
 
 /-- **Measurable section theorem**, for a measurably analytic subset `s` of `𝓨 × Ω`, with `𝓨` a
