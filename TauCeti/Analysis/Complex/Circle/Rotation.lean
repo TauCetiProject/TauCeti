@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.Path
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -33,6 +34,8 @@ the circle, since the arc between two points is at most `π / 2` times their dis
 * `TauCeti.norm_exp_I_mul_mul`: rotations preserve the norm, so they preserve the spheres, open
   balls and closed balls about `0` (`TauCeti.exp_I_mul_mul_mem_sphere_iff`,
   `TauCeti.exp_I_mul_mul_mem_ball_iff`, `TauCeti.exp_I_mul_mul_mem_closedBall_iff`).
+* `TauCeti.ballRotationLoop`: the loop `s ↦ p + (z - p) e^{2πiks}` in an open disc about `p`, which
+  winds `k` times around the centre.
 * `TauCeti.hasDerivAt_exp_I_mul_mul`: the rotation `t ↦ e^{it} z` has velocity `i e^{it} z`.
 * `TauCeti.hasDerivAt_comp_exp_I_mul_mul`: a derivative along the rotations at every point of the
   circle gives the derivative of `t ↦ φ (e^{it} w)` at every `t`.
@@ -69,6 +72,34 @@ theorem exp_I_mul_mul_mem_ball_iff {t : ℝ} {z : ℂ} {r : ℝ} :
 theorem exp_I_mul_mul_mem_closedBall_iff {t : ℝ} {z : ℂ} {r : ℝ} :
     exp (I * t) * z ∈ closedBall (0 : ℂ) r ↔ z ∈ closedBall 0 r := by
   rw [mem_closedBall_zero_iff, mem_closedBall_zero_iff, norm_exp_I_mul_mul]
+
+/-- **The rotation loops of a disc.** For a point `z` of the open disc of radius `R` about `p` and
+an integer `k`, the loop `s ↦ p + (z - p) e^{2πiks}` at `z`. When `z ≠ p` it stays in the punctured
+disc (`TauCeti.ballRotationLoop_ne_center`) and winds `k` times around the centre. -/
+noncomputable def ballRotationLoop {p : ℂ} {R : ℝ} (z : ball p R) (k : ℤ) : Path z z where
+  toFun s := ⟨p + (z - p) * exp ((2 * π * k * s : ℝ) * I), by
+    rw [mem_ball_iff_norm, add_sub_cancel_left, mul_comm, mul_comm _ I, norm_exp_I_mul_mul]
+    exact mem_ball_iff_norm.1 z.property⟩
+  continuous_toFun := Continuous.subtype_mk (by fun_prop) _
+  source' := Subtype.ext (by simp)
+  target' := Subtype.ext <| by
+    have h : ((2 * π * k * (1 : unitInterval) : ℝ) : ℂ) * I = k * (2 * π * I) := by
+      push_cast
+      ring
+    exact (congrArg (fun a ↦ p + ((z : ℂ) - p) * exp a) h).trans
+      (by rw [exp_int_mul_two_pi_mul_I, mul_one, add_sub_cancel])
+
+/-- The value of the rotation loop at `s`. -/
+@[simp]
+theorem coe_ballRotationLoop_apply {p : ℂ} {R : ℝ} (z : ball p R) (k : ℤ) (s : unitInterval) :
+    (ballRotationLoop z k s : ℂ) = p + (z - p) * exp ((2 * π * k * s : ℝ) * I) :=
+  (rfl)
+
+/-- The rotation loop at a point other than the centre avoids the centre. -/
+theorem ballRotationLoop_ne_center {p : ℂ} {R : ℝ} {z : ball p R} (hz : (z : ℂ) ≠ p) (k : ℤ)
+    (s : unitInterval) : (ballRotationLoop z k s : ℂ) ≠ p := by
+  rw [coe_ballRotationLoop_apply, Ne, add_eq_left]
+  exact mul_ne_zero (sub_ne_zero.2 hz) (exp_ne_zero _)
 
 /-- The rotation `t ↦ e^{it} z` has velocity `i e^{it} z`. -/
 theorem hasDerivAt_exp_I_mul_mul (z : ℂ) (t : ℝ) :

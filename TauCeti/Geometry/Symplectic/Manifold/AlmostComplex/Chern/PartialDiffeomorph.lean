@@ -44,6 +44,9 @@ The proof goes through almost complex structures.
 
 ## Main results
 
+* `TauCeti.IsPseudoholomorphic.exists_continuous_fiberwise_continuousLinearEquiv`: the
+  differentials of a pseudoholomorphic local diffeomorphism are complex-linear isomorphisms of the
+  complex tangent bundles, continuous on total spaces.
 * `TauCeti.IsPseudoholomorphic.clutchingNumber_map_of_isLocalDiffeomorph`: a pseudoholomorphic
   local diffeomorphism preserves clutching numbers of almost complex tangent bundles.
 * `PartialDiffeomorph.clutchingNumber_eq_of_isPseudoholomorphicAt`: so does a partial
@@ -82,17 +85,20 @@ variable {E H M E' H' N : Type*}
 
 namespace TauCeti.IsPseudoholomorphic
 
-/-- **Pseudoholomorphic local diffeomorphisms preserve clutching numbers.** If a `C^k` local
-diffeomorphism `ψ : M → N`, `k ≥ 1`, is pseudoholomorphic from `J` to `K`, then the clutching
-number of the tangent bundle `(TN, K)` on the image `ψ ∘ p` of a sphere `p` is the clutching
-number of `(TM, J)` on `p`, for any complex model fibres and any smoothness levels at which `J`
-and `K` are regarded. -/
-theorem clutchingNumber_map_of_isLocalDiffeomorph {ψ : C(M, N)} (hψ : IsPseudoholomorphic J K ψ)
-    {k : WithTop ℕ∞} (hψl : IsLocalDiffeomorph I I' k ψ) (hk : 1 ≤ k) (n m : ℕ∞) {x : M} {y : N}
-    (hxy : ψ x = y) (p : Ω^ (Fin 2) M x) :
-    clutchingNumber G' (K.toContMDiff m).toContinuousComplexStructure.Fiber
-        (GenLoop.map ψ hxy p) =
-      clutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber p := by
+/-- **The differentials of a pseudoholomorphic local diffeomorphism as complex isomorphisms.** If a
+`C^k` local diffeomorphism `ψ : M → N`, `k ≥ 1`, is pseudoholomorphic from `J` to `K`, there are
+complex-linear isomorphisms `Φ x : (T_x M, J) ≃ (T_(ψ x) N, K)` of the complex tangent bundles,
+continuous on total spaces, whose underlying real-linear maps are the differentials of `ψ`. This
+holds for any complex model fibres and any smoothness levels at which `J` and `K` are regarded. -/
+theorem exists_continuous_fiberwise_continuousLinearEquiv {ψ : C(M, N)}
+    (hψ : IsPseudoholomorphic J K ψ) {k : WithTop ℕ∞} (hψl : IsLocalDiffeomorph I I' k ψ)
+    (hk : 1 ≤ k) (n m : ℕ∞) :
+    ∃ Φ : ∀ x, (J.toContMDiff n).toContinuousComplexStructure.Fiber x ≃L[ℂ]
+        (K.toContMDiff m).toContinuousComplexStructure.Fiber (ψ x),
+      (∀ x v, (K.toContMDiff m).toContinuousComplexStructure.fiberEquiv (ψ x) (Φ x v) =
+        mfderiv I I' ψ x ((J.toContMDiff n).toContinuousComplexStructure.fiberEquiv x v)) ∧
+      Continuous fun v : TotalSpace G (J.toContMDiff n).toContinuousComplexStructure.Fiber ↦
+        TotalSpace.mk' G' (ψ v.proj) (Φ v.proj v.snd) := by
   -- The differentials of `ψ`, as real-linear isomorphisms of tangent spaces.
   let e : ∀ z : M, TangentSpace I z ≃L[ℝ] TangentSpace I' (ψ z) := fun z ↦
     (hψl z).mfderivToContinuousLinearEquiv (zero_lt_one.trans_le hk).ne'
@@ -107,10 +113,26 @@ theorem clutchingNumber_map_of_isLocalDiffeomorph {ψ : C(M, N)} (hψ : IsPseudo
   have hc : Continuous fun v : TangentBundle I M ↦
       TotalSpace.mk' E' (ψ v.proj) (e v.proj v.snd) :=
     (hψl.contMDiff.continuous_tangentMap hk).congr fun v ↦ by rw [tangentMap, he_apply]
-  exact clutchingNumber_map_of_continuousLinearEquiv ψ
-    ((J.toContMDiff n).toContinuousComplexStructure.fiberEquivOfIntertwines _ e he)
-    ((J.toContMDiff n).toContinuousComplexStructure.continuous_fiberEquivOfIntertwines G _ e he G'
-      hc) hxy p
+  exact ⟨(J.toContMDiff n).toContinuousComplexStructure.fiberEquivOfIntertwines _ e he,
+    fun x v ↦ by
+      rw [Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines, he_apply],
+    (J.toContMDiff n).toContinuousComplexStructure.continuous_fiberEquivOfIntertwines G _ e he G'
+      hc⟩
+
+/-- **Pseudoholomorphic local diffeomorphisms preserve clutching numbers.** If a `C^k` local
+diffeomorphism `ψ : M → N`, `k ≥ 1`, is pseudoholomorphic from `J` to `K`, then the clutching
+number of the tangent bundle `(TN, K)` on the image `ψ ∘ p` of a sphere `p` is the clutching
+number of `(TM, J)` on `p`, for any complex model fibres and any smoothness levels at which `J`
+and `K` are regarded. -/
+theorem clutchingNumber_map_of_isLocalDiffeomorph {ψ : C(M, N)} (hψ : IsPseudoholomorphic J K ψ)
+    {k : WithTop ℕ∞} (hψl : IsLocalDiffeomorph I I' k ψ) (hk : 1 ≤ k) (n m : ℕ∞) {x : M} {y : N}
+    (hxy : ψ x = y) (p : Ω^ (Fin 2) M x) :
+    clutchingNumber G' (K.toContMDiff m).toContinuousComplexStructure.Fiber
+        (GenLoop.map ψ hxy p) =
+      clutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber p := by
+  obtain ⟨Φ, -, hΦ⟩ :=
+    hψ.exists_continuous_fiberwise_continuousLinearEquiv (G := G) (G' := G') hψl hk n m
+  exact clutchingNumber_map_of_continuousLinearEquiv ψ Φ hΦ hxy p
 
 end TauCeti.IsPseudoholomorphic
 

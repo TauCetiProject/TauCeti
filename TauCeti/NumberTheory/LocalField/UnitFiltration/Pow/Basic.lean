@@ -59,7 +59,7 @@ of `(Kˣ)ⁿ` with a step of the filtration, which is open in `Kˣ`.
 * `TauCeti.pow_mem_unitFiltration_add_natCastValuation_iff`: under the same depth condition, the
   `n`-th power map shifts every deeper step by exactly `v_K(n)` on `U(K,i)`.
 * `TauCeti.log_normalizedValuationWithZero_sub_one_le_of_pow_eq_one`: in characteristic zero, a
-  root of unity `ζ ≠ 1` has `v_K(ζ - 1) ≤ v_K(p)`, with `p` the residue characteristic.
+  root of unity `ζ` has `v_K(ζ - 1) ≤ v_K(p)`, with `p` the residue characteristic.
 * `TauCeti.map_powMonoidHom_unitFiltration_succ_of_isUnit`: when `n` is invertible in `𝒪[K]`,
   the `n`-th power map carries every positive-depth step onto itself.
 * `TauCeti.powMonoidHom_unitFiltration_succ_bijective_of_isUnit`: the same map is a bijection.
@@ -342,12 +342,14 @@ theorem disjoint_rootsOfUnity_unitFiltration {n : ℕ} (hn : (n : K) ≠ 0) {i :
     exact Subgroup.disjoint_def.mp (iha ha hia) ((mem_rootsOfUnity a u).mpr h1) hui
 
 /-- **A root of unity is shallow.** With `p` the residue characteristic and `e = v_K(p)`, a root of
-unity `ζ ≠ 1` of `K` has `v_K(ζ - 1) ≤ e`: the step `U(K, e + 1)` contains no nontrivial root of
-unity. -/
+unity `ζ` of `K` has `v_K(ζ - 1) ≤ e`: the step `U(K, e + 1)` contains no nontrivial root of
+unity. At `ζ = 1` the left side is the junk value `0`. -/
 theorem log_normalizedValuationWithZero_sub_one_le_of_pow_eq_one [CharZero K] {ζ : Kˣ} {n : ℕ}
-    (hn : n ≠ 0) (hζn : ζ ^ n = 1) (hζ : ζ ≠ 1) :
+    (hn : n ≠ 0) (hζn : ζ ^ n = 1) :
     WithZero.log (normalizedValuationWithZero K ((ζ : K) - 1)) ≤
       natCastValuation K (ringChar 𝓀[K]) (natCast_ringChar_residueField_ne_zero K) := by
+  rcases eq_or_ne ζ 1 with rfl | hζ
+  · simp
   have hpK := natCast_ringChar_residueField_ne_zero K
   have hnK : (n : K) ≠ 0 := Nat.cast_ne_zero.mpr hn
   have hdeep : ζ ∉ unitFiltration K (natCastValuation K (ringChar 𝓀[K]) hpK + 1) := fun h ↦

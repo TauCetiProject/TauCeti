@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
@@ -31,7 +32,9 @@ of period one in `t` with jet in `Lᵖ` has its class in `W1p V p`
 that is square integrable on the cylinder lies in the kernel of the extension of `D` to `H1`.
 A continuous section of period one in `t` that vanishes almost everywhere
 on the strip vanishes everywhere (`TauCeti.CylinderSobolev.eq_zero_of_ae_eq_zero`), so a nonzero
-such solution gives a nonzero element of the kernel.
+such solution gives a nonzero element of the kernel. In particular the infinitesimal translation
+`∂s u` of a `C¹` map of period one in `t` does not vanish almost everywhere on the strip unless it
+vanishes identically (`TauCeti.CylinderSobolev.not_fderiv_apply_ae_eq_zero`).
 
 The `W^{1,p}` norm of such a section is controlled by a pointwise bound on its jet: if
 `‖jet ξ (s, t)‖ ≤ g s` with `g ∈ Lᵖ(ℝ)`, the class of the jet lies in `W1p V p` with norm at most
@@ -88,6 +91,16 @@ theorem eq_zero_of_ae_eq_zero {ξ : ℝ × ℝ → V} (hξ : Continuous ξ)
   have hp : Function.Periodic (fun t ↦ ξ (s, t)) 1 := fun t ↦ hper s t
   rw [← hp.apply_fract t]
   exact hclosed ⟨mem_univ s, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+
+/-- If the infinitesimal translation `∂s u` of a `C¹` map `u` of period one in `t` is nonzero
+somewhere, then it does not vanish almost everywhere on the strip `ℝ × [0, 1]`. -/
+theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (hper : ∀ s t, u (s, t + 1) = u (s, t)) (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0) :
+    ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := fun hae ↦ by
+  obtain ⟨z, hz⟩ := hne
+  exact hz (congrFun (eq_zero_of_ae_eq_zero
+    ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) hae) z)
 
 /-- A sequence of cutoffs in `s`: smooth functions `ρ n` with values in `[0, 1]`, equal to `1`
 for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivatives bounded independently of
@@ -296,17 +309,20 @@ theorem exists_mem_W1p_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ �
   exact ENNReal.toReal_mono hg.eLpNorm_ne_top hle
 
 /-- **Sections whose jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}`.** Let `f k` be
-`C²` sections of period one in `t` whose jets eventually lie in `Lᵖ` on the strip, `1 ≤ p < ∞`, with
-`Lᵖ` norms tending to zero. Then for every `r > 0`, eventually the class of the jet of `f k` is an
-element of `W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`) of norm at most `r`. -/
+`C²` sections of period one in `t` such that the `Lᵖ` norms of their jets on the strip tend to zero,
+`1 ≤ p < ∞`; so the jets eventually lie in `Lᵖ`. Then for every `r > 0`, eventually the class of
+the jet of `f k` is an element of `W^{1,p}(ℝ × S¹, V)`
+(`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`) of norm at most `r`. -/
 theorem eventually_exists_ae_eq_jet_and_norm_le {ι : Type*} {l : Filter ι} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hpt : p ≠ ∞) {f : ι → ℝ × ℝ → V} (hf : ∀ k, ContDiff ℝ 2 (f k))
     (hper : ∀ k s t, f k (s, t + 1) = f k (s, t))
-    (hj : ∀ᶠ k in l, MemLp (jet (f k)) p stripMeasure)
     (htend : Tendsto (fun k ↦ eLpNorm (jet (f k)) p stripMeasure) l (𝓝 0)) {r : ℝ} (hr : 0 < r) :
     ∀ᶠ k in l, ∃ x : W1p V p,
       (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (f k) ∧ ‖x‖ ≤ r := by
-  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
+  filter_upwards [htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hkr
+  have hk : MemLp (jet (f k)) p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      (hkr.trans ENNReal.ofReal_lt_top)
   refine ⟨⟨hk.toLp _, toLp_jet_mem_W1p hpt (hf k) (hper k) hk⟩, hk.coeFn_toLp, ?_⟩
   rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le
