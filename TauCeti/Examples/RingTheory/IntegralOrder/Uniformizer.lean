@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.IntegralOrder.Uniformizer
+public import TauCeti.RingTheory.IntegralOrder.PadicInt
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.IntegralClosure.Pi
 import Mathlib.Algebra.QuadraticAlgebra.Basic
 
