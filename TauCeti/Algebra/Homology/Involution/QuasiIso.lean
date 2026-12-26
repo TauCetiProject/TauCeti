@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
 public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-import TauCeti.Algebra.Homology.Embedding.Regrade
+import TauCeti.Algebra.Homology.ChainComplex.Opposite
 import TauCeti.Algebra.Homology.HomologicalComplex.Refinements
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products

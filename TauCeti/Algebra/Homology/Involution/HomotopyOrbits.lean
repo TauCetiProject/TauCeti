@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
-import Mathlib.Tactic.Module
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Homotopy orbits of a chain complex with an involution
@@ -134,22 +132,6 @@ private lemma orbitsDesc_dCoeff_eq_zero {n m : ℤ} (h : m + 1 ≠ n) :
   · rw [orbitsDCoeff, X.shape _ _ (by simp; omega), zero_comp, zero_add,
       dite_eq_right (by push_cast at hp; omega)]
 
-omit [HasCoproductsOfShape ℕ C] in
-/-- The factor `1 + (-1)^k T` commutes with the differential of `X`, because `T` is a chain map. -/
-@[reassoc]
-private lemma one_add_comp_d (k : ℕ) (p q : ℤ) :
-    (𝟙 _ + (-1 : ℤ) ^ k • T.f p) ≫ X.d p q = X.d p q ≫ (𝟙 _ + (-1 : ℤ) ^ k • T.f q) := by
-  simp [Preadditive.add_comp, Preadditive.comp_add]
-
-omit [HasCoproductsOfShape ℕ C] in
-/-- Consecutive factors `1 + (-1)^(k + 1) T` and `1 + (-1)^k T` compose to `1 - T² = 0`. -/
-@[reassoc]
-private lemma one_add_comp_one_add_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) (p : ℤ) :
-    (𝟙 _ + (-1 : ℤ) ^ (k + 1) • T.f p) ≫ (𝟙 _ + (-1 : ℤ) ^ k • T.f p) = 0 := by
-  simp only [Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Category.id_comp,
-    Linear.smul_comp, Linear.comp_smul, HomologicalComplex.f_comp_f_of_comp_eq_id hT p]
-  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp [pow_succ, h]
-
 /-- The differential of `X_{hC₂}` squares to zero: in `d (d (x ⊗ e_s))` the terms in position `s`
 cancel by `d² = 0`, those in position `s - 1` because the sign `(-1)ᵖ` changes with the degree `p`
 of `x`, and those in position `s - 2` because consecutive factors `1 + (-1)ˢ T` compose to zero. -/
@@ -168,12 +150,13 @@ private lemma orbitsDesc_dCoeff_comp (hT : T ≫ T = 𝟙 X) (l : ℤ) :
     rcases s with _ | s
     · rw [orbitsIncl_zero_d X T _ (q := p - 1) (by omega)]
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
-        zero_comp, zero_add, one_add_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
+        zero_comp, zero_add, id_add_zsmul_f_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
         neg_add_cancel]
-    · rw [orbitsIncl_succ_d X T s _ (q := p - 1) (by omega) (by push_cast at hp; omega)]
+    · have hodd : Odd (s + 1 + 1 + (s + 1)) := ⟨s + 1, by omega⟩
+      rw [orbitsIncl_succ_d X T s _ (q := p - 1) (by omega) (by push_cast at hp; omega)]
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
-        zero_comp, zero_add, one_add_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
-        one_add_comp_one_add_eq_zero_assoc X T hT, smul_zero, add_zero, neg_add_cancel]
+        zero_comp, zero_add, id_add_zsmul_f_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
+        id_add_neg_one_pow_smul_f_comp_eq_zero_assoc X hT hodd, smul_zero, add_zero, neg_add_cancel]
 
 /-- The **homotopy orbits** `X_{hC₂} = X ⊗_{ℤ[C₂]} W` of a chain complex `X` with an involution `T`,
 for the standard free resolution `W` of `ℤ` over `ℤ[C₂]`: the term in degree `n` is
