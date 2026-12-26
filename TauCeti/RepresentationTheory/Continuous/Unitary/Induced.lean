@@ -193,12 +193,6 @@ theorem inducedEval_induced (g a : G) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
   simp only [Subgroup.coe_mul, InvMemClass.coe_inv, coe_sectionOffset, coe_outCocycle, h]
   group
 
-/-- On the value at `1`, the subgroup `K` acts through `π`. -/
-theorem inducedEval_one_induced (k : K) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
-    inducedEval π 1 (induced π (k : G) f) = π k (inducedEval π 1 f) := by
-  rw [inducedEval_induced, mul_one, ← one_mul (k : G)⁻¹, ← InvMemClass.coe_inv, inducedEval_mul,
-    inv_inv]
-
 /-- On the value at `s`, an element `k` with `s⁻¹ * k * s = l ∈ K` acts through `π l`. -/
 theorem inducedEval_induced_of_conj_eq {s : G} {k l : K} (h : s⁻¹ * (k : G) * s = l)
     (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
@@ -208,14 +202,20 @@ theorem inducedEval_induced_of_conj_eq {s : G} {k l : K} (h : s⁻¹ * (k : G) *
     group
   rw [inducedEval_induced, hs, inducedEval_mul, inv_inv]
 
+/-- On the value at `1`, the subgroup `K` acts through `π`. -/
+theorem inducedEval_one_induced (k : K) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
+    inducedEval π 1 (induced π (k : G) f) = π k (inducedEval π 1 f) :=
+  inducedEval_induced_of_conj_eq π (by simp) f
+
 /-- A central element of `G` lying in `K` which acts on `V` by a scalar acts on the induced
 representation by the same scalar. -/
 theorem induced_apply_eq_smul_of_mem_center {k : K} (hk : (k : G) ∈ Subgroup.center G) {c : 𝕜}
     (hc : ∀ v, π k v = c • v) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
     induced π (k : G) f = c • f := by
   ext x
-  rw [← inducedEval_out π x (induced π _ f), inducedEval_induced,
-    ← Subgroup.mem_center_iff.1 (inv_mem hk), ← InvMemClass.coe_inv, inducedEval_mul, inv_inv, hc,
+  have h : x.out⁻¹ * (k : G) * x.out = k := by
+    rw [mul_assoc, ← Subgroup.mem_center_iff.1 hk, inv_mul_cancel_left]
+  rw [← inducedEval_out π x (induced π _ f), inducedEval_induced_of_conj_eq π h, hc,
     inducedEval_out, PiLp.smul_apply]
 
 omit [Fintype (G ⧸ K)] in

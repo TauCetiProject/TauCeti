@@ -50,12 +50,8 @@ variable {n : ℕ} {μ : ℂ}
 topologically irreducible. -/
 theorem isTopologicallyIrreducible_gl2PosDiscreteSeries (hn : 2 ≤ n) :
     (gl2PosDiscreteSeries n).IsTopologicallyIrreducible := by
-  have h := (isTopologicallyIrreducible_iff_forall_closed_invariant _).1
-    (isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation hn)
-  refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2 ⟨h.1, fun W hW hinv ↦
-    h.2 W hW fun g v hv ↦ ?_⟩
-  rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_toGLPos]
-  exact hinv _ v hv
+  rw [gl2PosDiscreteSeries_def, isTopologicallyIrreducible_restrict_iff _ GLPos.toSL_surjective]
+  exact isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation hn
 
 /-- The extension of the holomorphic discrete series to `GL(2, ℝ)⁺` has no nonzero intertwining map
 to its conjugates by matrices of negative determinant. -/
