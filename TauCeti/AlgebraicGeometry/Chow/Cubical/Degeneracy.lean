@@ -60,8 +60,8 @@ a fibre of `π_i`.
   identity of cycles.
 * `Chow.cubicalCyclesPullback_cubicalCyclesDegen`,
   `Chow.cubicalCyclesRestrict_cubicalCyclesDegen` and `Chow.cubicalCyclesMap_cubicalCyclesDegen`:
-  the degeneracies commute with pullback, open restriction and pushforward along universally closed
-  morphisms.
+  over a field, the degeneracies commute with pullback, open restriction and pushforward along
+  universally closed morphisms locally of finite type.
 
 ## References
 
