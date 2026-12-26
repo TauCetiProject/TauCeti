@@ -50,7 +50,9 @@ the forcing theorem; it is not proved here.
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.IsCodedMap`: maps between the conditions of coded preorders that
-  are coded in the ground, with `TauCeti.Forcing.CodedPreorder.isCodedMap_id`,
+  are coded in the ground, with the introduction rule
+  `TauCeti.Forcing.CodedPreorder.isCodedMap_of_definable` for a map whose graph is definable over
+  the ground, and `TauCeti.Forcing.CodedPreorder.isCodedMap_id`,
   `TauCeti.Forcing.CodedPreorder.IsCodedMap.comp`,
   `TauCeti.Forcing.CodedPreorder.IsCodedMap.isCoded_preimage` and
   `TauCeti.Forcing.CodedPreorder.IsCodedMap.isCoded_image`.
@@ -110,7 +112,7 @@ include hM
 /-- In a transitive model of ZF, a map is coded in the ground as soon as a definable predicate holds
 of a pair of conditions `⟨p, q⟩` exactly when `q = f p`: the code is the set of the pairs of
 conditions satisfying it, by Separation in `M`. -/
-private theorem isCodedMap_of_definable {f : P.Cond → Q.Cond} {φ : ZFSet.{u} → Prop}
+theorem isCodedMap_of_definable {f : P.Cond → Q.Cond} {φ : ZFSet.{u} → Prop}
     (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | φ (v 0)})
     (hφ : ∀ p q, φ (pair p.val q.val) ↔ f p = q) : IsCodedMap f :=
   ⟨⟨_, hM.sep_mem_of_definable h (hM.prod_mem P.carrier.prop Q.carrier.prop)⟩, fun p q ↦ by
