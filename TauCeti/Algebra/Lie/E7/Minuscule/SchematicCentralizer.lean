@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.E7.Minuscule.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Centralizer
 
 /-!

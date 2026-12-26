@@ -34,8 +34,8 @@ when `G` is commutative.
 
 Centrality is *upward* closed in the lattice of Hopf ideals, since a larger Hopf ideal cuts out a
 smaller closed subgroup. It is not closed downwards, so this file does not construct a smallest
-central Hopf ideal; the center `Z(G)` as a closed subgroup scheme needs the extra work of
-producing a Hopf ideal from the cocommutativity defect of `H`.
+central Hopf ideal. `TauCeti.Algebra.AlgebraicGroup.Center.Basic` constructs the center `Z(G)` as
+the centralizer of the identity homomorphism (`BialgHom.centralizerHopfIdeal`).
 
 ## Main declarations
 
