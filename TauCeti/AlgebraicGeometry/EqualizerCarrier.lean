@@ -31,6 +31,9 @@ they differ.
 
 * `TauCeti.AlgebraicGeometry.range_equalizer_ι_left_comp`: the image of the equalizer of
   `y ≫ a` and `y ≫ b` is the preimage under `y` of the image of the equalizer of `a` and `b`.
+* `TauCeti.AlgebraicGeometry.comp_left_eq_iff_range_subset_equalizer`: when the equalizer is
+  open, two morphisms agree after precomposition exactly when the image of the test morphism
+  lies in the equalizer.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base
@@ -93,6 +96,25 @@ theorem range_equalizer_ι_left_comp (y : Z ⟶ Y) (a b : Y ⟶ W) :
     refine ⟨(equalizer.lift v hv).left p, ?_⟩
     rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
     exact hp
+
+/-- If the equalizer of two morphisms over `S` is open, they agree after precomposition
+exactly when the image of the test morphism lies in the equalizer. -/
+theorem comp_left_eq_iff_range_subset_equalizer {X : Over S}
+    (f g : X ⟶ Y) [IsOpenImmersion (equalizer.ι f g).left] {T : Scheme.{u}} (t : T ⟶ X.left) :
+    t ≫ f.left = t ≫ g.left ↔ Set.range t ⊆ Set.range (equalizer.ι f g).left := by
+  constructor
+  · intro h
+    let a : Over.mk (t ≫ X.hom) ⟶ X := Over.homMk t
+    have ha : a ≫ f = a ≫ g := Over.OverMorphism.ext h
+    have hl := congrArg Over.Hom.left (equalizer.lift_ι a ha)
+    intro x hx
+    obtain ⟨y, rfl⟩ := hx
+    exact ⟨(equalizer.lift a ha).left y, congr($hl y)⟩
+  · intro h
+    have he := congrArg Over.Hom.left (equalizer.condition f g)
+    simp only [Over.comp_left] at he
+    rw [← IsOpenImmersion.lift_fac (equalizer.ι f g).left t h, Category.assoc,
+      Category.assoc, he]
 
 /-- **Emptiness of the equalizer of two composites.** For morphisms `a b : Y ⟶ W` and
 `y : Z ⟶ Y` of schemes over `S`, the equalizer of `y ≫ a` and `y ≫ b` is empty exactly when no
