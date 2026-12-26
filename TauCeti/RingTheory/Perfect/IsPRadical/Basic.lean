@@ -28,6 +28,7 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
 
 ## Main results
 
+* `IsPRadical.of_bijective`: a bijective ring map, for instance an automorphism, is `p`-radical.
 * `IsPRadical.pow_mem_of_finite`: finitely many elements of the target of a `p`-radical ring map
   have `p ^ n`-th powers in the image for a common exponent `n`.
 * `IsPRadical.isIntegral`: a `p`-radical ring map is integral.
@@ -48,6 +49,17 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
 public section
 
 namespace IsPRadical
+
+/-- **A bijective ring map is `p`-radical** for every `p`: every element of the target is the image
+of an element, and the kernel is zero. In particular every ring or algebra automorphism is
+`p`-radical. -/
+theorem of_bijective {K L : Type*} [CommSemiring K] [CommSemiring L] {i : K →+* L} (p : ℕ)
+    (h : Function.Bijective i) : IsPRadical i p where
+  pow_mem' x := ⟨0, (h.2 x).choose, by simp [(h.2 x).choose_spec]⟩
+  ker_le' x hx := by
+    rw [RingHom.mem_ker, ← map_zero i] at hx
+    rw [h.1 hx]
+    exact zero_mem _
 
 section CommSemiring
 
