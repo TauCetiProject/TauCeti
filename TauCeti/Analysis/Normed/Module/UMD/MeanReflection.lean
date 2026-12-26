@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.UMD.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
+import TauCeti.Analysis.Normed.Module.UMD.ScalarField
+import TauCeti.Analysis.Normed.Module.UMD.SupNorm
+import TauCeti.Analysis.RCLike.Pi
+
+/-!
+# Mean reflection tests for UMD constants
+
+Reflecting a finite random vector about its mean leaves the initial value unchanged and
+negates the single martingale difference. Hence a pointwise gain in norm under this
+reflection gives a lower bound for the UMD constant at every positive finite exponent.
+Zigzag concavity of `burkholderEnvelope` allows arbitrary atom weights, even for a bound
+defined on cubes.
+
+On a supremum space of positive dimension `N`, a uniform law on sign vectors gives the
+lower bound `|3 - 4 / N|`. At `N = 4` this is sharp at exponent two. In dimension two an
+unequal pair of weights and unequal input norms give the sharp value `√2` at that exponent.
+Both tests use a single scalar sign for the entire vector.
+
+## References
+
+* A. Osękowski, *Sharp inequalities for martingales with values in ℓ∞ᴺ*,
+  Electron. J. Probab. 18 (2013), paper 73, Theorem 1.4. The tests here give the
+  dimension two and four bounds directly, without coordinatewise signs.
+-/
+
+public noncomputable section
+
+open Finset
+open scoped ENNReal NNReal
+
+namespace TauCeti.UMD
+
+section Reflection
+
+variable {𝕜 E α : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedSpace ℝ E] [Fintype α] {p : ℝ} {C : ℝ≥0}
+
+/-- A cube bound controls the weighted power sum after reflection about the mean.
+The weights may vanish and need not be dyadic. -/
+theorem CubeBound.sum_norm_meanReflection_rpow_le (hC : CubeBound 𝕜 E (.ofReal p) C)
+    (hp : 0 < p) (w : α → ℝ) (hw : ∀ i, 0 ≤ w i) (hw₁ : ∑ i, w i = 1) (x : α → E) :
+    ∑ i, w i * ‖(2 : ℝ) • (∑ j, w j • x j) - x i‖ ^ p ≤
+      (C : ℝ) ^ p * ∑ i, w i * ‖x i‖ ^ p := by
+  let m := ∑ j, w j • x j
+  have h := ((hC.zigzagConcave_burkholderEnvelope hp).concaveOn 0 ((2 : ℝ) • m)
+    (by simp : ‖(-1 : 𝕜)‖ = 1)).le_map_sum (p := x) (fun i _ ↦ hw i) hw₁
+      (fun i _ ↦ Set.mem_univ _)
+  have hd := hC.burkholderEnvelope_nonpos_of_norm_eq_one hp m (norm_one (α := 𝕜))
+  rw [one_smul] at hd
+  simp only [zero_add, neg_one_smul, smul_eq_mul, ← sub_eq_add_neg] at h
+  have hm : (2 : ℝ) • m - ∑ i, w i • x i = m := by rw [two_smul, add_sub_cancel_right]
+  rw [hm] at h
+  rw [← sub_nonpos, mul_sum, ← sum_sub_distrib]
+  refine le_trans (sum_le_sum fun i _ ↦ ?_) (h.trans hd)
+  rw [mul_left_comm ((C : ℝ) ^ p), ← mul_sub]
+  exact mul_le_mul_of_nonneg_left (hC.le_burkholderEnvelope hp _ _) (hw i)
+
+/-- If reflection about the mean gives a norm ratio of at least `b` on the support of
+a finite law, then `b` bounds the UMD constant from below. One nonzero value must have
+positive mass. -/
+theorem le_beta_of_meanReflection (hp : 0 < p) (w : α → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hw₁ : ∑ i, w i = 1) (x : α → E) (hx : ∃ i, 0 < w i ∧ x i ≠ 0) {b : ℝ}
+    (hb : ∀ i, 0 < w i → b * ‖x i‖ ≤ ‖(2 : ℝ) • (∑ j, w j • x j) - x i‖) :
+    ENNReal.ofReal b ≤ beta 𝕜 E (.ofReal p) := by
+  refine le_beta_iff.mpr fun C hC ↦ ?_
+  rw [← ENNReal.ofReal_coe_nnreal]
+  apply ENNReal.ofReal_le_ofReal
+  by_contra! hlt
+  have hb₀ : 0 ≤ b := C.coe_nonneg.trans hlt.le
+  obtain ⟨i, hi, hxi⟩ := hx
+  have hpos : 0 < ∑ j, w j * ‖x j‖ ^ p :=
+    sum_pos' (fun j _ ↦ mul_nonneg (hw j) (by positivity))
+      ⟨i, mem_univ i, mul_pos hi (Real.rpow_pos_of_pos (norm_pos_iff.mpr hxi) _)⟩
+  apply (mul_lt_mul_of_pos_right (Real.rpow_lt_rpow C.coe_nonneg hlt hp) hpos).not_ge
+  refine le_trans ?_ (hC.sum_norm_meanReflection_rpow_le hp w hw hw₁ x)
+  rw [mul_sum]
+  refine sum_le_sum fun j _ ↦ ?_
+  rcases (hw j).eq_or_lt with hj | hj
+  · simp [← hj]
+  rw [mul_left_comm, ← Real.mul_rpow hb₀ (norm_nonneg _)]
+  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) (hb j hj) hp.le) hj.le
+
+end Reflection
+
+section SupNorm
+
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p : ℝ}
+
+/-- The uniform law on vectors having one negative entry and all other entries one
+gives a dimension-dependent lower bound, equal to two in dimension four. -/
+theorem abs_three_sub_four_div_card_le_beta_pi [Nonempty ι] (hp : 0 < p) :
+    ENNReal.ofReal |3 - 4 / (Fintype.card ι : ℝ)| ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
+  classical
+  refine le_trans ?_ (((piOfRealLI 𝕜 ι).beta_le _).trans beta_real_le)
+  let N : ℝ := Fintype.card ι
+  have hN : 0 < N := by simp [N, Fintype.card_pos]
+  let x : ι → ι → ℝ := fun i j ↦ 1 - if i = j then 2 else 0
+  have hx (i : ι) : ‖x i‖ = 1 := by
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun j ↦ ?_)
+      (le_trans ?_ (norm_le_pi_norm (x i) i))
+    · by_cases hij : i = j <;> norm_num [x, hij]
+    · norm_num [x]
+  have hw : ∑ _ : ι, N⁻¹ = 1 := by
+    rw [sum_const, card_univ, nsmul_eq_mul]
+    exact mul_inv_cancel₀ hN.ne'
+  obtain ⟨k⟩ := ‹Nonempty ι›
+  refine le_beta_of_meanReflection hp (fun _ ↦ N⁻¹) (fun _ ↦ by positivity) hw x
+    ⟨k, by positivity, norm_ne_zero_iff.mp (by rw [hx]; norm_num)⟩ fun i _ ↦ ?_
+  refine le_trans ?_ (norm_le_pi_norm _ i)
+  simp only [hx, mul_one, Pi.sub_apply, Pi.smul_apply, Finset.sum_apply, Real.norm_eq_abs]
+  have hmean : ∑ j, N⁻¹ • x j i = 1 - N⁻¹ * 2 := by
+    simp only [smul_eq_mul, x, mul_sub, mul_one, sum_sub_distrib, hw]
+    simp [mul_ite]
+  rw [hmean]
+  simp only [x, ite_true, smul_eq_mul]
+  apply le_of_eq
+  congr 1
+  dsimp [N]
+  ring
+
+/-- Two atoms of respective masses `(2 + √2) / 4` and `(2 - √2) / 4` give a gain
+of `√2` on both atoms, even though their input norms are different. -/
+theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
+    ENNReal.ofReal (Real.sqrt 2) ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
+    (ι := Fin 2) (ι' := ι) (by simpa using hι)
+  refine le_trans ?_ (((piOfRealLI 𝕜 ι).comp T).beta_le _ |>.trans beta_real_le)
+  let s := Real.sqrt 2
+  have hs : 0 < s := by unfold s; positivity
+  have hs₂ : s ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  let w : Fin 2 → ℝ := ![(2 + s) / 4, (2 - s) / 4]
+  let x : Fin 2 → Fin 2 → ℝ := ![![1, 1], ![-(1 + s), 1 + s]]
+  have hw (i : Fin 2) : 0 ≤ w i := by
+    fin_cases i <;> simp [w] <;> nlinarith
+  have hw₁ : ∑ i, w i = 1 := by simp [Fin.sum_univ_two, w]; ring
+  have hx : x 0 ≠ 0 := by
+    intro h
+    simpa [x] using congrFun h 0
+  have hm : (2 : ℝ) • (∑ j, w j • x j) = ![1, 1 + s] := by
+    ext j
+    fin_cases j <;> simp [Fin.sum_univ_two, w, x] <;> nlinarith
+  have hw₀ : 0 < w 0 := by
+    simp only [w, Matrix.cons_val_zero]
+    positivity
+  refine le_beta_of_meanReflection hp w hw hw₁ x ⟨0, hw₀, hx⟩ fun i _ ↦ ?_
+  rw [hm]
+  fin_cases i
+  · have h : ‖x 0‖ ≤ 1 := by
+      apply (pi_norm_le_iff_of_nonneg zero_le_one).2
+      intro j
+      fin_cases j <;> norm_num [x]
+    refine (mul_le_mul_of_nonneg_left h hs.le).trans (le_trans ?_ (norm_le_pi_norm _ 1))
+    simp [x, Real.norm_eq_abs, abs_of_pos hs]
+  · have h : ‖x 1‖ ≤ 1 + s := by
+      apply (pi_norm_le_iff_of_nonneg (by positivity)).2
+      intro j
+      fin_cases j <;> simp [x, Real.norm_eq_abs, abs_le] <;> grind
+    refine (mul_le_mul_of_nonneg_left h hs.le).trans (le_trans ?_ (norm_le_pi_norm _ 0))
+    simp only [Pi.sub_apply, x, Matrix.cons_val_zero, Real.norm_eq_abs]
+    exact le_trans (by nlinarith : s * (1 + s) ≤ 1 - -(1 + s)) (le_abs_self _)
+
+/-- At exponent two the UMD constant of a real or complex supremum space in
+dimension two or four is exactly the square root of the dimension. -/
+theorem beta_pi_two_eq_sqrt_card (hι : Fintype.card ι = 2 ∨ Fintype.card ι = 4) :
+    beta 𝕜 (ι → 𝕜) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
+  apply le_antisymm
+  · refine (beta_pi_le_card_rpow_mul (𝕜 := 𝕜) (E := fun _ : ι ↦ 𝕜)
+      (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).trans ?_
+    rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+      ENNReal.ofReal_natCast, ENNReal.toReal_ofNat]
+    exact mul_le_of_le_one_right' (iSup_le fun _ ↦ beta_two.le)
+  rcases hι with h | h
+  · simpa [h] using sqrt_two_le_beta_pi (𝕜 := 𝕜) h.ge (by norm_num : (0 : ℝ) < 2)
+  · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+    have hl := abs_three_sub_four_div_card_le_beta_pi (𝕜 := 𝕜) (ι := ι)
+      (by norm_num : (0 : ℝ) < 2)
+    have hs : Real.sqrt 4 = 2 := (Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)).2
+      (by norm_num)
+    norm_num [h, hs] at hl ⊢
+    exact hl
+
+end SupNorm
+
+end TauCeti.UMD
