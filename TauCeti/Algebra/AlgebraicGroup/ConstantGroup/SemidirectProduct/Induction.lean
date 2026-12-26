@@ -64,33 +64,6 @@ noncomputable section
 variable {R : Type u} [CommRing R] {Γ Δ : Type u} [Finite Γ] [Group Γ] [Finite Δ] [Group Δ]
 variable {H : _root_.CommHopfAlgCat.{u} R} (ρ : Γ →* Aut H) (j : Δ →* Γ)
 
-private theorem coaction_comp :
-    coaction (ρ.comp j) = (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H)).comp
-      (coaction ρ) := by
-  have h (t : coordinateRing R Γ ⊗[R] H) (δ : Δ) :
-      coordinateRingTensorAlgEquiv R Δ H
-          (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H) t) δ =
-        coordinateRingTensorAlgEquiv R Γ H t (j δ) := by
-    induction t with
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-    | tmul a x =>
-      rw [Algebra.TensorProduct.map_tmul, coordinateRingTensorAlgEquiv_tmul,
-        coordinateRingTensorAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
-  ext x
-  apply (coordinateRingTensorAlgEquiv R Δ H).injective
-  ext δ
-  rw [AlgHom.comp_apply, h, coordinateRingTensorAlgEquiv_coaction,
-    coordinateRingTensorAlgEquiv_coaction, MonoidHom.comp_apply, map_inv]
-
-private theorem action_comp_hom :
-    (action (ρ.comp j)).hom ≫ CommHopfAlgCat.Hom.grpObjMap (𝟙 H) =
-      (CommHopfAlgCat.Hom.grpObjMap (_root_.CommHopfAlgCat.ofHom (coordinateBialgHom R Δ Γ j)) ⊗ₘ
-        CommHopfAlgCat.Hom.grpObjMap (𝟙 H)) ≫ (action ρ).hom := by
-  rw [action_hom, action_hom, coaction_comp ρ j]
-  apply Quiver.Hom.unop_inj
-  ext x
-  simp
-
 /-- **Change of the acting group.** The restriction of functions along the homomorphism
 `Spec H ⋊ Δ_R → Spec H ⋊ Γ_R`, `(n, δ) ↦ (n, j δ)`, given by a homomorphism `j : Δ → Γ`. -/
 def restrictActing : (action ρ).coordinateHopfAlgebra ⟶ (action (ρ.comp j)).coordinateHopfAlgebra :=
@@ -267,6 +240,20 @@ def inducedInlHom {ι : Type*} [Fintype ι] [DecidableEq ι] (t : ι → Γ) :
     Hom R H (induced (restrictActing ρ j).hom.toCoalgHom M) (ι → M) :=
   inducedPiHom M (action ρ).coordinateInl.hom (fun i ↦ (coordinateInlConj ρ j (t i)).hom)
     fun i ↦ mapValue_semidirectPoint_inr_mul_mapDomain_coordinateInl ρ j (t i)
+
+variable (j) in
+-- This is not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in the type of the
+-- left-hand side.
+/-- The components of `inducedInlHom` are the values at the elements `t i` of `Γ`. -/
+theorem inducedInlHom_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (t : ι → Γ)
+    (F : induced (restrictActing ρ j).hom.toCoalgHom M) (i : ι) :
+    letI := Corestrict (M := induced (restrictActing ρ j).hom.toCoalgHom M)
+      (action ρ).coordinateInl.hom.toCoalgHom
+    letI := pi (fun _ : ι ↦ M) fun i ↦
+      Corestrict (M := M) (coordinateInlConj ρ j (t i)).hom.toCoalgHom
+    inducedInlHom ρ j M t F i = TensorProduct.lid R M
+      (pointCochain M (semidirectPoint ρ R (SemidirectProduct.inr (t i))).ofConv F) := by
+  rw [inducedInlHom, inducedPiHom_apply]
 
 /-- The restriction to `Spec H` of the representation induced from `M` is the direct sum of the
 conjugates of `M` by coset representatives. -/

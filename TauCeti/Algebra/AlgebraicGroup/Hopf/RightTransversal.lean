@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 import Mathlib.LinearAlgebra.TensorProduct.Pi
-import TauCeti.Algebra.Algebra.Pi
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.RingTheory.Idempotents.Connected.Pi
 
 /-!
 # Right transversals of a subgroup of an affine group scheme
@@ -113,14 +112,8 @@ theorem exists_mul_eq [Finite ι] {A : Type*} [CommRing A] [Algebra R A]
     [ConnectedSpace (PrimeSpectrum A)] (g : WithConv (C →ₐ[R] A)) :
     ∃ (n : WithConv (D →ₐ[R] A)) (i : ι),
       f.mapDomain n * AlgHom.mapValue (Algebra.ofId R A) (s i) = g := by
-  have := (PrimeSpectrum.nonempty_iff_nontrivial (R := A)).mp inferInstance
-  obtain ⟨i, n, hi⟩ := AlgHom.exists_eq_comp_piEvalAlgHom_of_connected (B := A)
-    (fun a b hab hadd ↦ by
-      have ha : IsIdempotentElem a := by
-        rw [IsIdempotentElem, ← add_zero (a * a), ← hab, ← mul_add, hadd, mul_one]
-      refine ha.eq_zero_or_eq_one_of_preconnectedSpace.imp_right fun h ↦ ?_
-      rwa [h, one_mul] at hab)
-    (g.ofConv.comp hs.algEquiv.symm.toAlgHom)
+  obtain ⟨i, n, hi⟩ :=
+    (g.ofConv.comp hs.algEquiv.symm.toAlgHom).exists_eq_comp_piEvalAlgHom_of_connected
   refine ⟨toConv n, i, ?_⟩
   rw [← toConv_comp_restrictMulRight]
   ext c

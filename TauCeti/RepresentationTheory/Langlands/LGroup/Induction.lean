@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Ind
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Geometric.Induction
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Induction of representations of an L-group
@@ -46,7 +47,7 @@ cardinalities of the two residue fields. The base has to change with the field: 
 * `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_iff` and
   `TauCeti.Langlands.LGroup.weightMultiset_representation_induced`: weights of an induced
   representation.
-* `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_weilTransfer_iff` and
+* `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_iff_weilTransfer` and
   `TauCeti.Langlands.LGroup.weightMultiset_representation_induced_weilTransfer`: the case of a
   finite extension of nonarchimedean local fields.
 
@@ -175,6 +176,45 @@ theorem mapDomain_restrictActing_semidirectPoint_eq_map (x : LGroup (ρ.comp j) 
 variable [Module.Flat k H] {W W' : Type*} [Group W] [Group W'] {φ : W →* LGroup ρ K}
   {φ' : W' →* LGroup (ρ.comp j) K} {ψ : W' →* W}
 
+omit [Module.Flat k H] in
+/-- The points of `G ⋊ Δ` and `G ⋊ Γ` given by `φ'` and `φ` agree along `ψ`. -/
+private theorem IsRestriction.mapDomain_comp (h : IsRestriction φ φ' ψ) :
+    (BialgHom.mapDomain (restrictActing ρ j).hom).comp ((semidirectPoint (ρ.comp j) K).comp φ') =
+      ((semidirectPoint ρ K).comp φ).comp ψ := by
+  ext1 w
+  exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
+    (congrArg _ (DFunLike.congr_fun h.map_comp w))
+
+omit [Module.Flat k H] in
+/-- Every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`. -/
+private theorem IsRestriction.exists_mapDomain_mul_eq [PreconnectedSpace (PrimeSpectrum K)]
+    (h : IsRestriction φ φ' ψ) (g : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[k] K)) :
+    ∃ x w, BialgHom.mapDomain (restrictActing ρ j).hom x * ((semidirectPoint ρ K).comp φ) w =
+      g := by
+  obtain ⟨⟨n, γ⟩, rfl⟩ := semidirectPoint_surjective ρ g
+  obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ
+  let y : LGroup ρ K := ⟨n, γ⟩ * (φ w)⁻¹
+  refine ⟨semidirectPoint (ρ.comp j) K ⟨y.left, δ⟩, w, ?_⟩
+  rw [mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
+  refine congrArg _ (eq_mul_inv_iff_mul_eq.mp ?_)
+  exact SemidirectProduct.ext rfl (by simp [← hw])
+
+omit [Module.Flat k H] in
+/-- If `φ w` is the image of a point `x` of `G ⋊ Δ`, then `w` is the image of some `w'` in `W'` with
+`φ' w' = x`. -/
+private theorem IsRestriction.exists_eq_of_eq_mapDomain [ConnectedSpace (PrimeSpectrum K)]
+    (hj : Function.Injective j) (h : IsRestriction φ φ' ψ) (w : W)
+    (x : WithConv ((action (ρ.comp j)).coordinateHopfAlgebra →ₐ[k] K))
+    (hw : ((semidirectPoint ρ K).comp φ) w = BialgHom.mapDomain (restrictActing ρ j).hom x) :
+    ∃ w', ψ w' = w ∧ ((semidirectPoint (ρ.comp j) K).comp φ') w' = x := by
+  have := nontrivial_of_connectedSpace_primeSpectrum (R := K)
+  obtain ⟨⟨n, δ⟩, rfl⟩ := semidirectPoint_surjective (ρ.comp j) x
+  rw [mapDomain_restrictActing_semidirectPoint] at hw
+  have hw' : φ w = ⟨n, j δ⟩ := semidirectPoint_injective ρ hw
+  obtain ⟨w', rfl⟩ := h.mem_range w (by rw [hw']; exact ⟨δ, rfl⟩)
+  exact ⟨w', rfl, congrArg _ (SemidirectProduct.ext (by rw [h.map_left, hw'])
+    (hj (by rw [h.map_right, hw'])))⟩
+
 /-- **Induction of algebraic representations and restriction to `W`.** Let `Δ → Γ` be injective, let
 the spectrum of `K` be connected, let `M` be an algebraic representation of `G ⋊ Δ`, and let
 `φ' : W' → G(K) ⋊ Δ` be the restriction of `φ : W → G(K) ⋊ Γ` along `ψ : W' → W`. The composite with
@@ -184,28 +224,32 @@ def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective
     (h : IsRestriction φ φ' ψ) :
     Representation.Equiv
       ((representation ρ K (induced (restrictActing ρ j).hom.toCoalgHom M)).comp φ)
-      (Representation.coind ψ ((representation (ρ.comp j) K M).comp φ')) := by
-  refine inducedPointsCompEquiv (φ := (semidirectPoint ρ K).comp φ)
+      (Representation.coind ψ ((representation (ρ.comp j) K M).comp φ')) :=
+  inducedPointsCompEquiv (φ := (semidirectPoint ρ K).comp φ)
     (φ' := (semidirectPoint (ρ.comp j) K).comp φ')
     (isRightTransversal_restrictActing_of_isComplement ρ hj
-      (j.range.exists_isComplement_right 1).choose_spec.1) ?_ (fun g ↦ ?_) fun w x hw ↦ ?_
-  · ext1 w
-    exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
-      (congrArg _ (DFunLike.congr_fun h.map_comp w))
-  · obtain ⟨⟨n, γ⟩, rfl⟩ := semidirectPoint_surjective ρ g
-    obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ
-    let y : LGroup ρ K := ⟨n, γ⟩ * (φ w)⁻¹
-    refine ⟨semidirectPoint (ρ.comp j) K ⟨y.left, δ⟩, w, ?_⟩
-    rw [mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
-    refine congrArg _ (eq_mul_inv_iff_mul_eq.mp ?_)
-    exact SemidirectProduct.ext rfl (by simp [← hw])
-  · have := (PrimeSpectrum.nonempty_iff_nontrivial (R := K)).mp inferInstance
-    obtain ⟨⟨n, δ⟩, rfl⟩ := semidirectPoint_surjective (ρ.comp j) x
-    rw [mapDomain_restrictActing_semidirectPoint] at hw
-    have hw' : φ w = ⟨n, j δ⟩ := semidirectPoint_injective ρ hw
-    obtain ⟨w', rfl⟩ := h.mem_range w (by rw [hw']; exact ⟨δ, rfl⟩)
-    exact ⟨w', rfl, congrArg _ (SemidirectProduct.ext (by rw [h.map_left, hw'])
-      (hj (by rw [h.map_right, hw'])))⟩
+      (j.range.exists_isComplement_right 1).choose_spec.1)
+    (h.mapDomain_comp ρ) (h.exists_mapDomain_mul_eq ρ) (h.exists_eq_of_eq_mapDomain ρ hj)
+
+-- The next two lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in
+-- the types of their left-hand sides.
+/-- `inducedCompEquiv` sends an element of the induced representation, read as a function on the
+points of `G ⋊ Γ`, to its composite with `φ`. -/
+theorem inducedCompEquiv_apply [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective j)
+    (h : IsRestriction φ φ' ψ)
+    (x : K ⊗[k] induced (restrictActing ρ j).hom.toCoalgHom M) (w : W) :
+    (inducedCompEquiv ρ M hj h x).val w =
+      (inducedPointsHom M K (restrictActing ρ j).hom x).val (semidirectPoint ρ K (φ w)) := by
+  rw [inducedCompEquiv, inducedPointsCompEquiv_apply, MonoidHom.comp_apply]
+
+/-- The inverse of `inducedCompEquiv` sends `F` to an element whose function on the points of
+`G ⋊ Γ` has the value `F w` at `φ w`. -/
+theorem inducedPointsHom_inducedCompEquiv_symm_apply [ConnectedSpace (PrimeSpectrum K)]
+    (hj : Function.Injective j) (h : IsRestriction φ φ' ψ)
+    (F : Representation.coindV ψ ((representation (ρ.comp j) K M).comp φ')) (w : W) :
+    (inducedPointsHom M K (restrictActing ρ j).hom ((inducedCompEquiv ρ M hj h).symm F)).val
+      (semidirectPoint ρ K (φ w)) = F.val w := by
+  rw [← inducedCompEquiv_apply ρ M hj h, Representation.Equiv.apply_symm_apply]
 
 end Mackey
 
@@ -280,7 +324,7 @@ restriction to `W_E` of a homomorphism `φ` from `W_F` to an L-group, with open 
 be a finite-dimensional representation of `G ⋊ Δ`. The induced representation of `G ⋊ Γ` has integer
 weights on `φ` relative to the cardinality `q_F` of the residue field of `F` exactly when `M` has
 integer weights on `φ'` relative to `q_E`. -/
-theorem isGeometric_representation_induced_comp_weilTransfer_iff (hj : Function.Injective j)
+theorem isGeometric_representation_induced_comp_iff_weilTransfer (hj : Function.Injective j)
     (h : IsRestriction φ φ' (weilTransfer F E ι)) (hφ' : IsOpen (φ'.ker : Set (WeilGroup E))) :
     haveI := finite_induced_restrictActing ρ hj M
     Representation.IsGeometric

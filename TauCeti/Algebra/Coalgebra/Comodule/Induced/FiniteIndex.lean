@@ -364,27 +364,58 @@ theorem inducedPointsEquiv_apply [ConnectedSpace (PrimeSpectrum A)]
     inducedPointsEquiv M A hs x = inducedPointsHom M A f x :=
   (rfl)
 
+/-- The inverse of `inducedPointsEquiv` is a right inverse of `inducedPointsHom`. -/
+@[simp]
+theorem inducedPointsHom_inducedPointsEquiv_symm [ConnectedSpace (PrimeSpectrum A)]
+    (F : Representation.coindV f.mapDomain (pointsRepresentation (A := A) M)) :
+    inducedPointsHom M A f ((inducedPointsEquiv M A hs).symm F) = F := by
+  rw [← inducedPointsEquiv_apply hs, Representation.Equiv.apply_symm_apply]
+
+end Coind
+
+section CoindComp
+
+variable {R C D M A ι : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
+variable [HopfAlgebra R D] [AddCommMonoid M] [Module R M] [Finite ι] [Comodule R D M]
+variable [Module.Flat R C] [CommRing A] [Algebra R A] [ConnectedSpace (PrimeSpectrum A)]
+variable {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRightTransversal s)
+variable {W W' : Type*} [Group W] [Group W'] {φ : W →* WithConv (C →ₐ[R] A)}
+variable {φ' : W' →* WithConv (D →ₐ[R] A)} {ψ : W' →* W} (hcomm : f.mapDomain.comp φ' = φ.comp ψ)
+variable (hφ : ∀ g, ∃ h w, f.mapDomain h * φ w = g)
+variable (hψ : ∀ w h, φ w = f.mapDomain h → ∃ w', ψ w' = w ∧ φ' w' = h)
+
 /-- **Induction from a subgroup of finite index along a homomorphism.** Let the points `s i` be a
 right transversal of `H` in `G`, and let the spectrum of `A` be connected. Let `φ : W → G(A)` and
 `φ' : W' → H(A)` be homomorphisms that agree along `ψ : W' → W`, let `G(A) = H(A) φ(W)`, and let
 `W'` map onto the fibre product of `W` and `H(A)` over `G(A)`. Then the composite with `φ` of the
 representation induced from `M` is the coinduction along `ψ` (`Representation.coind`) of the
 composite of `M` with `φ'`. -/
-noncomputable def inducedPointsCompEquiv {R C D M A ι : Type*} [CommRing R] [CommSemiring C]
-    [HopfAlgebra R C] [CommSemiring D] [HopfAlgebra R D] [AddCommMonoid M] [Module R M] [Finite ι]
-    [Comodule R D M] [Module.Flat R C] [CommRing A] [Algebra R A]
-    [ConnectedSpace (PrimeSpectrum A)] {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)}
-    (hs : f.IsRightTransversal s) {W W' : Type*} [Group W] [Group W']
-    {φ : W →* WithConv (C →ₐ[R] A)} {φ' : W' →* WithConv (D →ₐ[R] A)} {ψ : W' →* W}
-    (hcomm : f.mapDomain.comp φ' = φ.comp ψ) (hφ : ∀ g, ∃ h w, f.mapDomain h * φ w = g)
-    (hψ : ∀ w h, φ w = f.mapDomain h → ∃ w', ψ w' = w ∧ φ' w' = h) :
+noncomputable def inducedPointsCompEquiv :
     Representation.Equiv
       ((pointsRepresentation (A := A) (induced f.toCoalgHom M) : Representation A _ _).comp φ)
       (Representation.coind ψ ((pointsRepresentation (A := A) M : Representation A _ _).comp φ')) :=
   ((inducedPointsEquiv M A hs).res φ).trans
     (Representation.coindPrecompEquiv hcomm (fun _ ↦ rfl) hφ hψ)
 
-end Coind
+/-- `inducedPointsCompEquiv` composes a function on `G(A)` with `φ`. -/
+@[simp]
+theorem inducedPointsCompEquiv_apply (x : A ⊗[R] induced f.toCoalgHom M) (w : W) :
+    (inducedPointsCompEquiv hs hcomm hφ hψ x).val w = (inducedPointsHom M A f x).val (φ w) := by
+  rw [inducedPointsCompEquiv, Representation.Equiv.trans_apply,
+    Representation.coindPrecompEquiv_apply, Representation.Equiv.res_apply,
+    inducedPointsEquiv_apply]
+
+/-- The inverse of `inducedPointsCompEquiv` sends `F` to an element whose function on `G(A)` has the
+value `F w` at `φ w`. -/
+@[simp]
+theorem inducedPointsHom_inducedPointsCompEquiv_symm_apply
+    (F : Representation.coindV ψ
+      ((pointsRepresentation (A := A) M : Representation A _ _).comp φ')) (w : W) :
+    (inducedPointsHom M A f ((inducedPointsCompEquiv hs hcomm hφ hψ).symm F)).val (φ w) =
+      F.val w := by
+  rw [← inducedPointsCompEquiv_apply hs hcomm hφ hψ, Representation.Equiv.apply_symm_apply]
+
+end CoindComp
 
 end Comodule
 

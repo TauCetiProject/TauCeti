@@ -79,7 +79,7 @@ algebra map `R → (ι → A)` of the product algebra.
   simultaneous values.
 * `AlgHom.exists_apply_eq_comp_of_entries`: an algebra map `(ι → T) →ₐ[T] (κ → T)` whose matrix
   entries are all `0` or `1` is induced by a map `κ → ι`.
-* `AlgHom.exists_eq_comp_piEvalAlgHom_of_connected`, `AlgHom.exists_eq_comp_piEvalAlgHom`: an
+* `AlgHom.exists_eq_comp_piEvalAlgHom_of_mul_eq_zero`, `AlgHom.exists_eq_comp_piEvalAlgHom`: an
   algebra homomorphism from a finite product of algebras into an algebra without nontrivial
   idempotents, for example a domain, factors through one of the projections.
 * `AlgHom.sigmaEquivPi`: maps from a finite product into a nontrivial semiring without zero divisors
@@ -214,12 +214,12 @@ theorem exists_apply_eq_comp_of_entries {T ι κ : Type*} [CommSemiring T] [Nont
   simp [h0]
 
 
-/-- **An algebra homomorphism from a finite product into a connected algebra factors through a
-projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial `R`-algebra in which
-`1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B` this means that `0`
-and `1` are its only idempotents. Then every `φ : (Π i, A i) →ₐ[R] B` is
+/-- **An algebra homomorphism from a finite product into an algebra without nontrivial idempotents
+factors through a projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial
+`R`-algebra in which `1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B`
+this means that `0` and `1` are its only idempotents. Then every `φ : (Π i, A i) →ₐ[R] B` is
 `ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. -/
-theorem exists_eq_comp_piEvalAlgHom_of_connected {R ι : Type*} [CommSemiring R]
+theorem exists_eq_comp_piEvalAlgHom_of_mul_eq_zero {R ι : Type*} [CommSemiring R]
     [_root_.Finite ι] {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*}
     [Semiring B] [Algebra R B] [Nontrivial B]
     (hB : ∀ a b : B, a * b = 0 → a + b = 1 → a = 0 ∨ b = 0)
@@ -272,7 +272,7 @@ theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Fini
     {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*} [Semiring B]
     [Algebra R B] [NoZeroDivisors B] [Nontrivial B] (φ : (Π i, A i) →ₐ[R] B) :
     ∃ i, ∃ ψ : A i →ₐ[R] B, φ = ψ.comp (Pi.evalAlgHom R A i) :=
-  exists_eq_comp_piEvalAlgHom_of_connected (fun _ _ h _ ↦ eq_zero_or_eq_zero_of_mul_eq_zero h) φ
+  exists_eq_comp_piEvalAlgHom_of_mul_eq_zero (fun _ _ h _ ↦ eq_zero_or_eq_zero_of_mul_eq_zero h) φ
 
 /-- Maps from a finite product into a nontrivial domain are precisely maps from one factor,
 precomposed with the corresponding projection. This includes the empty product, which has no

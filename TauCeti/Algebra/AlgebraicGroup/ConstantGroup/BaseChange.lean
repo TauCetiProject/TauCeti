@@ -38,6 +38,7 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 * `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
 * `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
   evaluation at one component in each tensor order.
+* `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group.
 
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
   `K ⊗[k] (G → k) ≃ (G → K)`.
@@ -98,6 +99,20 @@ theorem coordinateRingTensorAlgEquiv_tmul {R Γ H : Type*} [CommRing R] [Finite 
     (f : coordinateRing R Γ) (h : H) (γ : Γ) :
     coordinateRingTensorAlgEquiv R Γ H (f ⊗ₜ[R] h) γ = functionAlgEquiv R Γ f γ • h := by
   simp [coordinateRingTensorAlgEquiv]
+
+/-- The identification of `O(Γ_R) ⊗ H` with the functions `Γ → H` is natural in the group: the map
+`O(Γ_R) → O(Δ_R)` given by `j : Δ → Γ` becomes composition with `j`. -/
+theorem coordinateRingTensorAlgEquiv_map_coordinateMap {R Γ Δ H : Type*} [CommRing R] [Finite Γ]
+    [Group Γ] [Finite Δ] [Group Δ] [Semiring H] [Algebra R H] (j : Δ →* Γ)
+    (t : coordinateRing R Γ ⊗[R] H) (δ : Δ) :
+    coordinateRingTensorAlgEquiv R Δ H
+        (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H) t) δ =
+      coordinateRingTensorAlgEquiv R Γ H t (j δ) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul a x =>
+    rw [Algebra.TensorProduct.map_tmul, coordinateRingTensorAlgEquiv_tmul,
+      coordinateRingTensorAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
 
 /-- Evaluation with the coordinate ring as the first tensor factor. -/
 theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
