@@ -243,44 +243,33 @@ theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
     (A.valuation.ne_zero_iff.mpr hD0)]
   exact mul_le_of_le_one_right' ((A.valuation_le_one_iff _).mpr s.property)
 
-/-- Let `W` prolong a henselian valuation subring `V` of `K` to `L`. If an element `x` of
-value one has its `n`-th power in `K` and `W.valuation (x - algebraMap K L a)` is less than
-`W.valuation (n : L)` for some `a : V`, then `x` belongs to `K`. -/
-theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring K)
+private theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_one_lt (V : ValuationSubring K)
     [HenselianLocalRing V] {W : ValuationSubring L}
-    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K} {a : V}
-    (hxc : x ^ n = algebraMap K L c) (hx : W.valuation x = 1)
-    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L)) :
+    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K}
+    (hxc : x ^ n = algebraMap K L c) (ha : W.valuation (x - 1) < W.valuation (n : L)) :
     ∃ b : K, x = algebraMap K L b := by
   have hle := valuation_algebraMap_le_iff hVW
   have hn1 : W.valuation (n : L) ≤ 1 := W.valuation.map_natCast_le_one n
-  have ha1 : W.valuation (algebraMap K L a) = 1 :=
-    (W.valuation.map_eq_of_sub_lt (by
-      rw [hx, W.valuation.map_sub_swap]
-      exact ha.trans_le hn1)).trans hx
+  have hx : W.valuation x = 1 := W.valuation.map_eq_of_sub_lt (by simpa using ha.trans_le hn1)
   let cV : V := ⟨c, hVW ▸ mem_comap.mpr
     ((W.valuation_le_one_iff _).mp (by rw [← hxc, map_pow, hx, one_pow]))⟩
   let f : V[X] := X ^ n - C cV
-  have hf : algebraMap K L (f.eval a : V) = (algebraMap K L a) ^ n - x ^ n := by
+  have hf : algebraMap K L (f.eval 1 : V) = 1 - x ^ n := by
     simp [f, cV, hxc]
-  have hd : W.valuation (algebraMap K L (f.derivative.eval a : V)) = W.valuation (n : L) := by
-    simp [f, derivative_X_pow, ha1]
-  have herr : W.valuation (algebraMap K L (f.eval a : V)) < W.valuation (n : L) ^ 2 := by
+  have hd : W.valuation (algebraMap K L (f.derivative.eval 1 : V)) = W.valuation (n : L) := by
+    simp [f, derivative_X_pow]
+  have herr : W.valuation (algebraMap K L (f.eval 1 : V)) < W.valuation (n : L) ^ 2 := by
     rw [hf, W.valuation.map_sub_swap]
-    have ha0 := W.valuation.ne_zero_iff.mp (ha1.trans_ne one_ne_zero)
-    have hratio : W.valuation (x / algebraMap K L a - 1) < W.valuation (n : L) := by
-      simpa only [div_sub_one ha0, map_div₀, ha1, div_one] using ha
-    have hpow := W.valuation.map_one_add_pow_sub_one_of_lt hratio
-    rw [add_sub_cancel, div_pow, div_sub_one (pow_ne_zero n ha0), map_div₀, map_pow, ha1,
-      one_pow, div_one] at hpow
+    have hpow := W.valuation.map_one_add_pow_sub_one_of_lt ha
+    rw [add_sub_cancel] at hpow
     rw [hpow, pow_two]
-    exact mul_lt_mul_of_pos_left hratio (zero_le.trans_lt ha)
-  obtain ⟨b, hb, hba⟩ := V.exists_isRoot_of_valuation_eval_lt_sq (f := f) (a := a)
+    exact mul_lt_mul_of_pos_left ha (zero_le.trans_lt ha)
+  obtain ⟨b, hb, hba⟩ := V.exists_isRoot_of_valuation_eval_lt_sq (f := f) (a := 1)
     ((lt_iff_lt_of_le_iff_le (hle _ _)).mp (by simpa [pow_two, hd] using herr))
   have hba' := ((hle _ _).mpr hba)
-  simp only [map_mul, map_sub, hd] at hba'
+  simp only [map_mul, map_sub, hd, OneMemClass.coe_one, map_one] at hba'
   have hclose : W.valuation (x - algebraMap K L b) < W.valuation (n : L) := by
-    rw [← sub_add_sub_cancel x (algebraMap K L a)]
+    rw [← sub_add_sub_cancel x 1]
     refine (W.valuation.map_add _ _).trans_lt (max_lt ha ?_)
     rw [W.valuation.map_sub_swap]
     exact lt_of_mul_lt_mul_right (hba'.trans_lt (by simpa [pow_two] using herr)) zero_le
@@ -300,6 +289,30 @@ theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring
     · rw [div_pow, ← hbpow, div_self (pow_ne_zero n hb0), sub_self, Valuation.map_zero, mul_zero]
   exact ⟨b, (div_eq_one_iff_eq hb0).mp (sub_eq_zero.mp
     (W.valuation.zero_iff.mp (nonpos_iff_eq_zero.mp hdiv)))⟩
+
+/-- Let `W` prolong a henselian valuation subring `V` of `K` to `L`. If `x ^ n` belongs to
+`K` and a base-field element approximates `x` with error of value less than
+`W.valuation (n : L) * W.valuation x`, then `x` belongs to `K`. -/
+theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring K)
+    [HenselianLocalRing V] {W : ValuationSubring L}
+    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c a : K}
+    (hxc : x ^ n = algebraMap K L c)
+    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L) * W.valuation x) :
+    ∃ b : K, x = algebraMap K L b := by
+  have hax : W.valuation (x - algebraMap K L a) < W.valuation x :=
+    ha.trans_le (mul_le_of_le_one_left' (W.valuation.map_natCast_le_one n))
+  have ha_val : W.valuation (algebraMap K L a) = W.valuation x :=
+    W.valuation.map_eq_of_sub_lt (by rwa [W.valuation.map_sub_swap])
+  have ha_pos : 0 < W.valuation (algebraMap K L a) :=
+    ha_val.symm ▸ zero_le.trans_lt hax
+  have ha0 := W.valuation.ne_zero_iff.mp ha_pos.ne'
+  have hpow : (x / algebraMap K L a) ^ n = algebraMap K L (c / a ^ n) := by
+    rw [div_pow, hxc, map_div₀, map_pow]
+  have hclose : W.valuation (x / algebraMap K L a - 1) < W.valuation (n : L) := by
+    rw [div_sub_one ha0, map_div₀, div_lt_iff₀ ha_pos, ha_val]
+    exact ha
+  obtain ⟨b, hb⟩ := V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_one_lt hVW hpow hclose
+  exact ⟨b * a, by rw [map_mul, ← hb, div_mul_cancel₀ _ ha0]⟩
 
 /-- **Reduction of a henselian prolongation.** Let `A` be a henselian valuation subring of `K` in
 which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring

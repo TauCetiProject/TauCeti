@@ -89,12 +89,14 @@ theorem exists_eq_algebraMap_of_pow_eq_of_valuation_eq [HenselianLocalRing V]
   have haL : algebraMap K L a ≠ 0 := by simpa using ha
   have hunit : W.valuation (x / algebraMap K L a) = 1 := by
     rw [map_div₀, hx, div_self (W.valuation.ne_zero_iff.mpr haL)]
-  have hpow : (x / algebraMap K L a) ^ n = algebraMap K L (c / a ^ n) := by
-    rw [div_pow, hxc, map_div₀, map_pow]
   obtain ⟨y, hy⟩ := hV.exists_valuation_sub_lt_natCast hW hVW hn
     ((W.valuation_le_one_iff _).mp hunit.le)
-  obtain ⟨b, hb⟩ := V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt hVW hpow hunit hy
-  exact ⟨b * a, by rw [map_mul, ← hb, div_mul_cancel₀ _ haL]⟩
+  apply V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt hVW hxc (a := (y : K) * a)
+  have hsub : x - algebraMap K L ((y : K) * a) =
+      (x / algebraMap K L a - algebraMap K L y) * algebraMap K L a := by
+    rw [sub_mul, div_mul_cancel₀ _ haL, map_mul]
+  rw [hsub, map_mul, ← hx]
+  exact mul_lt_mul_of_pos_right hy (hx.symm ▸ W.valuation.pos_iff.mpr haL)
 
 private noncomputable def radicalToValueQuotient {Γ : Type*} [LinearOrderedCommMonoidWithZero Γ]
     (w : Valuation L Γ) :
@@ -190,6 +192,41 @@ theorem adjoin_radicalSubgroup_eq_top (hV : IsPValuation p d V)
     obtain ⟨y, rfl⟩ := hsurj x
     exact y.property
 
+/-- Any family of radicals representing the value-group cosets bijectively forms a basis
+over the henselian base field. -/
+theorem exists_basis_radical_of_bijective (hV : IsPValuation p d V)
+    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
+    {ι : Type*} (t : ι → radicalSubgroup K L)
+    (ht : Function.Bijective fun i ↦
+      (QuotientGroup.mk (W.valuation.radicalValueGroupHom (t i)) : W.valuation.valueGroup ⧸
+        (W.valuation.comap (algebraMap K L)).valueGroup.subgroupOf W.valuation.valueGroup)) :
+    ∃ b : Module.Basis ι K L, ∀ i, b i = ((t i).val : L) := by
+  let e := fun i ↦ ((t i).val : L)
+  have hli : LinearIndependent K e :=
+    W.valuation.linearIndependent_of_quotient_valueGroup
+      (fun i ↦ (W.valuation.radicalValueGroupHom_apply_coe (t i)).symm) ht.injective
+  have hgen := IntermediateField.adjoin_eq_top_iff.mp (hV.adjoin_radicalSubgroup_eq_top hW hVW)
+  have hspan : ⊤ ≤ Submodule.span K (Set.range e) := by
+    rw [← Algebra.top_toSubmodule, ← hgen, Algebra.adjoin_eq_span, Submonoid.closure_eq]
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨r, hr, rfl⟩
+    let s : radicalSubgroup K L := ⟨r, hr⟩
+    obtain ⟨i, hi⟩ := ht.surjective (radicalToValueQuotient W.valuation s)
+    have hi' : radicalToValueQuotient W.valuation (t i) =
+        radicalToValueQuotient W.valuation s := hi
+    have hdiv : s / t i ∈ (radicalToValueQuotient (K := K) W.valuation).ker := by
+      rw [MonoidHom.mem_ker, _root_.map_div, hi', div_self']
+    rw [← ker_radicalToValueQuotient hV hW hVW] at hdiv
+    obtain ⟨a, ha⟩ := hdiv
+    have he : (r : L) = a.val • e i := by
+      rw [Algebra.smul_def]
+      have h := congrArg Units.val ha
+      simp only [Subgroup.coe_subtype, Subgroup.coe_div, Units.val_div_eq_div_val] at h
+      exact (eq_div_iff (t i).val.ne_zero).mp h |>.symm
+    rw [Units.coeHom_apply, he]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  exact ⟨Module.Basis.mk hli hspan, Module.Basis.mk_apply hli hspan⟩
+
 /-- There is a basis over the henselian base field formed by radical representatives of the
 value-group cosets. -/
 theorem exists_basis_radical (hV : IsPValuation p d V)
@@ -199,32 +236,9 @@ theorem exists_basis_radical (hV : IsPValuation p d V)
       ∀ q, ∃ t : radicalSubgroup K L, b q = (t.val : L) ∧
         QuotientGroup.mk (W.valuation.radicalValueGroupHom t) = q := by
   choose t ht using hV.radicalToValueQuotient_surjective hW hVW
-  let e := fun q ↦ ((t q).val : L)
-  have hli : LinearIndependent K e :=
-    W.valuation.linearIndependent_of_quotient_valueGroup
-      (fun q ↦ (W.valuation.radicalValueGroupHom_apply_coe (t q)).symm) (by
-        intro i j hij
-        exact (ht i).symm.trans (hij.trans (ht j)))
-  have hgen := IntermediateField.adjoin_eq_top_iff.mp (hV.adjoin_radicalSubgroup_eq_top hW hVW)
-  have hspan : ⊤ ≤ Submodule.span K (Set.range e) := by
-    rw [← Algebra.top_toSubmodule, ← hgen, Algebra.adjoin_eq_span, Submonoid.closure_eq]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨r, hr, rfl⟩
-    let s : radicalSubgroup K L := ⟨r, hr⟩
-    let q := radicalToValueQuotient W.valuation s
-    have hdiv : s / t q ∈ (radicalToValueQuotient (K := K) W.valuation).ker := by
-      rw [MonoidHom.mem_ker, _root_.map_div, ht, div_self']
-    rw [← ker_radicalToValueQuotient hV hW hVW] at hdiv
-    obtain ⟨a, ha⟩ := hdiv
-    have he : (r : L) = a.val • e q := by
-      rw [Algebra.smul_def]
-      have h := congrArg Units.val ha
-      simp only [Subgroup.coe_subtype, Subgroup.coe_div, Units.val_div_eq_div_val] at h
-      exact (eq_div_iff (t q).val.ne_zero).mp h |>.symm
-    rw [Units.coeHom_apply, he]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨q, rfl⟩)
-  refine ⟨Module.Basis.mk hli hspan, fun q ↦ ⟨t q, ?_, ht q⟩⟩
-  exact Module.Basis.mk_apply hli hspan q
+  obtain ⟨b, hb⟩ := hV.exists_basis_radical_of_bijective hW hVW t ⟨
+    fun i j hij ↦ (ht i).symm.trans (hij.trans (ht j)), fun q ↦ ⟨q, ht q⟩⟩
+  exact ⟨b, fun q ↦ ⟨t q, hb q, ht q⟩⟩
 
 /-- The degree of a same-p-rank algebraic extension of a henselian p-valued field is its
 value-group ramification index. Both natural-number invariants are zero in the infinite case. -/
