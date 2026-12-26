@@ -159,7 +159,7 @@ private theorem map_primary_le_torsionBy [Fact ℓ.Prime] {N : ℕ}
   -- The order `ℓ ^ m` of `x` satisfies `m ≤ N`, as `x` generates the `ℓ ^ m`-th roots of unity.
   obtain ⟨n, hn⟩ := mem_primary_iff.1 hx
   obtain ⟨m, -, hm⟩ := (Nat.dvd_prime_pow Fact.out).1 <|
-    addOrderOf_dvd_of_nsmul_eq_zero (congrArg Subtype.val hn)
+    addOrderOf_dvd_of_nsmul_eq_zero (by simpa using congrArg Subtype.val hn)
   have hmN : m ≤ N := by
     by_contra! hlt
     refine h (le_trans ?_ ((Submodule.span_singleton_le_iff_mem _ _).2 x.property))

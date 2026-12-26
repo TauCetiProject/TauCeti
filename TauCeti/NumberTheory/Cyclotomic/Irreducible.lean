@@ -34,7 +34,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.irreducible_cyclotomic_iff_finrank_eq_totient`: `Φ_n` is irreducible over
   `K` if and only if `[L : K] = φ n`.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
-  field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`.
+  field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
+  `a ≥ 1`, and `a ≥ 2` if `p = 2`.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
   whose `finrank` is coprime to `φ n`.
 * `irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot`: irreducibility over `F` is preserved

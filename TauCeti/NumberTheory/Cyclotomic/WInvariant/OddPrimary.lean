@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.PadicVal.Defs
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
-import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
@@ -56,6 +55,20 @@ namespace TauCeti.WInvariant
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [Normal F K] {i : ℤ} {ℓ : ℕ}
   [Fact ℓ.Prime]
 
+omit [Fact ℓ.Prime] in
+variable (F) in
+/-- An `ℓ`-th cyclotomic extension of `F` contains a primitive `ℓ`-th root of unity, so if it has no
+primitive `ℓ ^ (a + 1)`-th root of unity, then `a ≠ 0`. -/
+private theorem ne_zero_of_forall_not_isPrimitiveRoot {E : Type*} [Field E] [Algebra F E]
+    [IsCyclotomicExtension {ℓ} F E] {a : ℕ}
+    (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (ℓ ^ (a + 1))) : a ≠ 0 := by
+  rintro rfl
+  rcases eq_zero_or_neZero ℓ with rfl | _
+  · exact hmax 0 (by simpa using IsPrimitiveRoot.zero)
+  refine hmax (IsCyclotomicExtension.zeta ℓ F E) ?_
+  rw [zero_add, pow_one]
+  exact IsCyclotomicExtension.zeta_spec ℓ F E
+
 /-- Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic extension of `F` with a primitive
 `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For `ν ≥ 1`, the `ℓ ^ ν`-th roots of
 unity all lie in `W_i(F)` exactly when `[E : F] * ℓ ^ (ν - a)` divides `i`. -/
@@ -66,21 +79,22 @@ theorem torsionBy_prime_pow_le_iff (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Alg
     Submodule.torsionBy ℤ _ ((ℓ ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
       ((Module.finrank F E * ℓ ^ (ν - a) : ℕ) : ℤ) ∣ i := by
   have hp : ℓ.Prime := Fact.out
-  have ha : a ≠ 0 := fun h ↦ hmax (IsCyclotomicExtension.zeta ℓ F E) <| by
-    rw [h, zero_add, pow_one]
-    exact IsCyclotomicExtension.zeta_spec ℓ F E
   -- The field `L = E(μ_{ℓ^ν})` is the `ℓ ^ ν`-th cyclotomic extension of `F`.
   have : NeZero ((ℓ ^ ν : ℕ) : E) := by
     have := IsCyclotomicExtension.neZero ℓ F E
-    exact ⟨by simpa using fun h ↦ (this.out h).elim⟩
+    rw [Nat.cast_pow]
+    infer_instance
   let L := CyclotomicField (ℓ ^ ν) E
   have : IsCyclotomicExtension {ℓ ^ ν} E L := CyclotomicField.isCyclotomicExtension _ _
-  have : IsCyclotomicExtension {ℓ ^ ν} F L := .trans_of_dvd (dvd_pow_self ℓ hν) F E L
+  have : IsCyclotomicExtension {ℓ ^ ν} F L := by
+    have := IsCyclotomicExtension.trans {ℓ} {ℓ ^ ν} F E L (algebraMap E L).injective
+    rwa [Set.union_comm, ← IsCyclotomicExtension.iff_union_of_dvd] at this
+    exact ⟨_, rfl, NeZero.ne _, dvd_pow_self ℓ hν⟩
   have : IsCyclic (ZMod (ℓ ^ ν))ˣ := ZMod.isCyclic_units_of_prime_pow ℓ hp hℓ ν
   have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
   rw [torsionBy_le_iff_finrank_dvd L, ← Module.finrank_mul_finrank F E L,
-    IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ ha
-      (absurd · hℓ) hmax L]
+    IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ
+      (ne_zero_of_forall_not_isPrimitiveRoot F hmax) (absurd · hℓ) hmax L]
 
 /-- **The odd primary parts of `W_i(F)`.** Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic
 extension of `F` with a primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For
@@ -102,14 +116,15 @@ theorem natCard_primary_of_odd [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ 
         rw [Nat.totient_prime hp] at hdvd
         exact ((Nat.coprime_self_sub_left hp.one_le).2 (Nat.coprime_one_left ℓ)).coprime_dvd_left
           hdvd
-      have ha : a ≠ 0 := fun h0 ↦ hmax (IsCyclotomicExtension.zeta ℓ F E) <| by
-        rw [h0, zero_add, pow_one]
-        exact IsCyclotomicExtension.zeta_spec ℓ F E
+      have ha : a ≠ 0 := ne_zero_of_forall_not_isPrimitiveRoot F hmax
+      have hval : ((ℓ ^ m : ℕ) : ℤ) ∣ i ↔ m ≤ padicValInt ℓ i := by
+        rw [Nat.cast_pow]
+        exact (padicValInt_dvd_iff m i).trans (or_iff_right hi)
       rw [torsionBy_prime_pow_le_iff hℓ E hζ hmax (by omega), Nat.add_sub_cancel_left,
-        Nat.cast_mul, ← or_iff_right (a := i = 0) (b := m ≤ _) hi, ← padicValInt_dvd_iff,
-        ← Nat.cast_pow]
+        Nat.cast_mul, ← hval]
       exact ⟨(dvd_mul_left _ _).trans, (hcop.pow_right m).isCoprime.mul_dvd h⟩
-    exact natCard_primary_eq_pow ((key _).2 le_rfl) fun h' ↦ by simpa using (key (_ + 1)).1 h'
+    exact natCard_primary_eq_pow ((key _).2 le_rfl) fun h' ↦
+      Nat.not_succ_le_self _ ((key (_ + 1)).1 h')
   · have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
     rw [(primary_eq_bot_iff E).2 h, Nat.card_unique]
 

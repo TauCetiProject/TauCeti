@@ -28,8 +28,9 @@ instance `X⁴ + 4` is reducible over `ℚ` although `-4` is not a square there.
   and `4 ∣ n`, then `a ∉ -4K⁴`.
 * `TauCeti.X_pow_sub_C_irreducible_of_forall_prime`: the sufficiency half of Capelli's theorem.
 * `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime`: **Capelli's theorem**.
-* `IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C`: `X ^ (p ^ m) - ζ` is irreducible for a root
-  of unity `ζ` of maximal `p`-power order in `K`.
+* `IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C`: `X ^ (p ^ m) - ζ` is irreducible for a
+  primitive `p ^ a`-th root of unity `ζ` of maximal `p`-power order in `K`, where `a ≥ 1`, and
+  `a ≥ 2` if `p = 2`.
 
 ## Implementation notes
 

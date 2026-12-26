@@ -44,8 +44,8 @@ and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order 
   are the powers of `x`.
 * `TauCeti.natCard_torsionBy_torsion_units`: with enough `n`-th roots of unity, `n` roots of unity
   are killed by `n`.
-* `TauCeti.torsionBy_le_iff_dvd_natCard`: a finite group of roots of unity contains the `n`-th roots
-  of unity exactly when `n` divides its order.
+* `TauCeti.torsionBy_le_iff_dvd_natCard`: in a domain with enough `n`-th roots of unity, a finite
+  group of roots of unity contains the `n`-th roots of unity exactly when `n` divides its order.
 
 ## References
 
@@ -124,8 +124,9 @@ theorem natCard_torsionBy_torsion_units (M : Type*) [CommMonoid M] (n : ℕ) [Ne
   · simpa using h
   · have hζ : (ζ : Mˣ) ∈ CommGroup.torsion Mˣ := (CommGroup.mem_torsion _).2 <|
       isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, (mem_rootsOfUnity _ _).1 ζ.property⟩
-    refine ⟨⟨.ofMul ⟨ζ, hζ⟩, ?_⟩, rfl⟩
-    rw [Submodule.mem_torsionBy_iff, natCast_zsmul, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity]
+    refine ⟨⟨.ofMul ⟨ζ, hζ⟩, ?_⟩, Subtype.ext (by simp)⟩
+    rw [Submodule.mem_torsionBy_iff, natCast_zsmul, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity,
+      toMul_ofMul]
     exact ζ.property
 
 /-- A domain with finitely many roots of unity has enough `w`-th roots of unity for their number
@@ -171,19 +172,20 @@ theorem torsionBy_le_iff_dvd_natCard {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity
     Submodule.torsionBy ℤ _ (n : ℤ) ≤ H ↔ n ∣ Nat.card H := by
   refine ⟨fun h ↦ ?_, fun h x hx ↦ ?_⟩
   · rw [← natCard_torsionBy_torsion_units R n]
-    exact AddSubgroup.card_dvd_of_le (H := (Submodule.torsionBy ℤ _ (n : ℤ)).toAddSubgroup)
-      (K := H.toAddSubgroup) h
+    exact AddSubgroup.card_dvd_of_le (Submodule.toAddSubgroup_mono h)
   · -- The finite group `H` consists of all roots of unity of order dividing `#H`.
     let H' : Subgroup Rˣ := H.toAddSubgroup.toSubgroup'.map (CommGroup.torsion Rˣ).subtype
-    let e : H ≃ H' := (H.toAddSubgroup.toSubgroup'.equivMapOfInjective _
-      (CommGroup.torsion Rˣ).subtype_injective).toEquiv
+    let e : H ≃ H' := (Additive.toMul.subtypeEquiv fun y ↦ by
+      rw [AddSubgroup.mem_toSubgroup', ofMul_toMul, Submodule.mem_toAddSubgroup]).trans
+      (H.toAddSubgroup.toSubgroup'.equivMapOfInjective _
+        (CommGroup.torsion Rˣ).subtype_injective).toEquiv
     have : Finite H' := .of_equiv _ e
     have hx' : (x.toMul : Rˣ) ∈ H' := by
       rw [H'.eq_rootsOfUnity_natCard, ← Nat.card_congr e]
       refine rootsOfUnity_le_of_dvd h (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 ?_)
       rwa [Submodule.mem_torsionBy_iff, natCast_zsmul] at hx
-    obtain ⟨y, hy, hyx⟩ := hx'
-    rwa [← show Additive.ofMul y = x from Subtype.val_injective hyx]
+    rwa [← Subgroup.coe_subtype, Subgroup.mem_map_iff_mem (CommGroup.torsion Rˣ).subtype_injective,
+      AddSubgroup.mem_toSubgroup', ofMul_toMul, Submodule.mem_toAddSubgroup] at hx'
 
 end TorsionBy
 
