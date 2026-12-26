@@ -71,8 +71,7 @@ theorem sum_ite_zeroSumSimpleRoot {a c : Fin (n + 1)} (hac : a ≤ c) :
     | zero => simp
     | succ j =>
       simp only [Fin.val_succ, Nat.lt_succ_iff, ← Fin.le_def, ← sum_filter]
-      have hf : (univ.filter fun k : Fin n ↦ k ≤ j) = Iic j := by ext k; simp
-      rw [hf]
+      rw [filter_ge_eq_Iic]
       simpa only [zeroSumSimpleRoot_eq, ← Finset.sum_neg_distrib, neg_sub] using
         congrArg Neg.neg (Fin.sum_Iic_sub j (fun k ↦ (Pi.single k 1 : Fin (n + 1) → R)))
   calc
@@ -89,10 +88,7 @@ theorem sum_ite_zeroSumSimpleRoot {a c : Fin (n + 1)} (hac : a ≤ c) :
 is its coefficient at `k`. -/
 private theorem sum_Iic_castSucc_sum_smul (c : Fin n → R) (k : Fin n) :
     ∑ j ∈ Iic k.castSucc, (∑ i, c i • zeroSumSimpleRoot (R := R) n i) j = c k := by
-  have hfilter : Iic k.castSucc = univ.filter (fun j : Fin (n + 1) ↦ j.val < k.val + 1) := by
-    ext j
-    simp [Fin.le_def]
-  rw [hfilter, ← prefixSum_def]
+  rw [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc]
   simp only [zeroSumSimpleRoot_eq, smul_sub, ← Pi.single_smul', smul_eq_mul, mul_one,
     prefixSum_sum_single_castSucc_sub_single_succ, sum_filter, Nat.add_right_cancel_iff,
     ← Fin.ext_iff, Fintype.sum_ite_eq']
