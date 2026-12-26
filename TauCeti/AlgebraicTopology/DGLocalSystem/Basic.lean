@@ -213,6 +213,18 @@ theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(
     DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
     DGRightModuleCat.restrictScalarsCompApp_inv_apply]
 
+/-- The isomorphism `pullbackComp` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackComp_hom_app_apply (g : C(B', B'')) (f : C(B, B'))
+    (hg : g b' = b'') (hf : f b = b') (M : DGLocalSystem.{uM} B'' b'' R)
+    (x : (pullback R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg])).obj M) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _
+          ((pullbackComp R g f hg hf).hom.app M x)) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (g.comp f)
+        (by rw [ContinuousMap.comp_apply, hf, hg])) M x := by
+  rw [← restrictScalarsEquiv_pullbackComp_inv_app_apply R g f hg hf M,
+    ← DGRightModuleCat.comp_apply, Iso.hom_inv_id_app, DGRightModuleCat.id_apply]
+
 /-- `TauCeti.DGLocalSystem.pullbackComp` with the identity as the outer map: the identification
 `(id ∘ f)^* M ≅ f^* id^* M` is the pullback along `f` of `M ≅ id^* M`. -/
 theorem pullbackComp_id_left_hom_app (f : C(B, B')) (hf : f b = b')
