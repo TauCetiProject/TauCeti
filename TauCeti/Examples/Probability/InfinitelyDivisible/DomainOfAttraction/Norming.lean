@@ -28,7 +28,6 @@ For independent identically distributed summands whose normalized sums `(S n - b
 -/
 
 open MeasureTheory ProbabilityTheory TauCeti Filter
-open scoped Topology
 
 namespace TauCeti.Examples.Norming
 
@@ -89,19 +88,13 @@ example {ν : Measure ℝ} [IsProbabilityMeasure ν] {α γ : ℝ} {b : ℕ → 
     (hconv : TendstoInDistribution
       (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / (n : ℝ) ^ γ) atTop id (fun _ ↦ P) ν) :
     γ = α⁻¹ := by
-  have ha : ∀ᶠ n : ℕ in atTop, 0 < (n : ℝ) ^ γ := (eventually_gt_atTop 0).mono fun n hn ↦
-    Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) γ
-  -- The ratio of the constants at `2 n` and `n` is `2 ^ γ`.
-  have hratio : Tendsto (fun n : ℕ ↦ ((2 * n : ℕ) : ℝ) / n) atTop (𝓝 2) :=
-    tendsto_const_nhds.congr' <| (eventually_gt_atTop 0).mono fun n hn ↦ by
-      have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-      push_cast
-      field_simp
-  have hlim : Tendsto (fun n : ℕ ↦ ((2 * n : ℕ) : ℝ) ^ γ / (n : ℝ) ^ γ) atTop (𝓝 (2 ^ γ)) :=
-    (hratio.rpow_const (Or.inl two_ne_zero)).congr fun n ↦
-      Real.div_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _) γ
-  have := tendsto_nhds_unique hlim (hindep.tendsto_norming_div hident ha hν hconv tendsto_id hratio)
-  exact (Real.rpow_right_inj two_pos (by norm_num)).1 this
+  have h {ε : ℝ} (hε : 0 < ε) : α⁻¹ - ε ≤ γ ∧ γ ≤ α⁻¹ + ε := by
+    obtain ⟨n, hn, h1⟩ := ((hindep.eventually_rpow_le_and_le_rpow_abs_norming hident hν hconv
+      hε).and (eventually_gt_atTop 1)).exists
+    rw [abs_of_nonneg (Real.rpow_nonneg n.cast_nonneg γ)] at hn
+    simpa only [Real.rpow_le_rpow_left_iff (Nat.one_lt_cast.2 h1)] using hn
+  exact le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ (h hε).2)
+    (le_of_forall_pos_le_add fun ε hε ↦ sub_le_iff_le_add.1 (h hε).1)
 
 /-- The form `a n = n ^ (1 / α) L(n)` fails at `n = 0` when `a 0 ≠ 0`. -/
 example {α : ℝ} (hα : α ≠ 0) {a : ℕ → ℝ} (ha : a 0 ≠ 0) :
