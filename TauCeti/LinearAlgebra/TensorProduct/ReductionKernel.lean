@@ -31,6 +31,11 @@ namespace LinearMap
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} {r : R}
 
+private theorem one_tmul_mem_ker_lTensor_quotient_iff (x : M) :
+    (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x ∈ ker (f.lTensor (R ⧸ Ideal.span {r})) ↔
+      ∃ y, r • y = f x := by
+  rw [mem_ker, lTensor_tmul, one_tmul_eq_zero_iff_exists_smul_eq]
+
 private theorem exists_kerLTensorQuotientEquiv (hf : Function.Injective f)
     (hr : IsSMulRegular N r) :
     ∃ e : ker (f.lTensor (R ⧸ Ideal.span {r})) ≃ₗ[R] torsionBy R (N ⧸ range f) r,
@@ -41,19 +46,17 @@ private theorem exists_kerLTensorQuotientEquiv (hf : Function.Injective f)
   have hp (p : P) : f p.val.1 = r • p.val.2 := sub_eq_zero.mp p.property
   let a : P →ₗ[R] ker (f.lTensor (R ⧸ Ideal.span {r})) :=
     ((TensorProduct.mk R (R ⧸ Ideal.span {r}) M 1).comp
-      ((fst R M N).comp P.subtype)).codRestrict _ fun p ↦ by
-        change 1 ⊗ₜ[R] p.val.1 ∈ ker _
-        rw [mem_ker, lTensor_tmul, one_tmul_eq_zero_iff_exists_smul_eq]
-        exact ⟨_, (hp p).symm⟩
+      ((fst R M N).comp P.subtype)).codRestrict _ fun p ↦
+        (one_tmul_mem_ker_lTensor_quotient_iff p.val.1).mpr ⟨_, (hp p).symm⟩
   let b : P →ₗ[R] torsionBy R (N ⧸ range f) r :=
     ((range f).mkQ.comp ((snd R M N).comp P.subtype)).codRestrict _ fun p ↦ by
-      change r • (range f).mkQ p.val.2 = 0
+      rw [mem_torsionBy_iff, comp_apply, comp_apply, coe_subtype, snd_apply]
       rw [← map_smul, ← hp p, mkQ_apply, Quotient.mk_eq_zero]
       exact mem_range_self _ _
   have ha : Function.Surjective a := by
     rintro ⟨z, hz⟩
     obtain ⟨x, rfl⟩ := exists_one_tmul_eq _ z
-    rw [mem_ker, lTensor_tmul, one_tmul_eq_zero_iff_exists_smul_eq] at hz
+    rw [one_tmul_mem_ker_lTensor_quotient_iff] at hz
     obtain ⟨y, hy⟩ := hz
     exact ⟨⟨(x, y), sub_eq_zero.mpr hy.symm⟩, rfl⟩
   have hb : Function.Surjective b := by
@@ -65,7 +68,9 @@ private theorem exists_kerLTensorQuotientEquiv (hf : Function.Injective f)
   have hk : ker a = ker b := by
     ext p
     rw [mem_ker, mem_ker, Subtype.ext_iff, Subtype.ext_iff]
-    change (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] p.val.1 = 0 ↔ (range f).mkQ p.val.2 = 0
+    have hap : (a p).val = (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] p.val.1 := rfl
+    have hbp : (b p).val = (range f).mkQ p.val.2 := rfl
+    rw [hap, hbp, Submodule.coe_zero, Submodule.coe_zero]
     rw [one_tmul_eq_zero_iff_exists_smul_eq, mkQ_apply, Quotient.mk_eq_zero]
     constructor
     · rintro ⟨x, hx⟩
@@ -75,8 +80,7 @@ private theorem exists_kerLTensorQuotientEquiv (hf : Function.Injective f)
   refine ⟨(equivOfSurjectiveOfKerEq b a hb ha hk.symm).symm, ?_⟩
   intro z x y hz hy
   let p : P := ⟨(x, y), sub_eq_zero.mpr hy⟩
-  have h := equivOfSurjectiveOfKerEq_apply b a hb ha hk.symm p
-  rw [show z = a p from Subtype.ext hz, ← h, LinearEquiv.symm_apply_apply]
+  rw [show z = a p from Subtype.ext hz, equivOfSurjectiveOfKerEq_symm_apply]
   rfl
 
 /-- For an injection into a module on which `r` acts injectively, the kernel after
@@ -98,9 +102,8 @@ theorem kerLTensorQuotientEquiv_symm_apply (hf : Function.Injective f) (hr : IsS
     {z : torsionBy R (N ⧸ range f) r} {x : M} {y : N}
     (hz : z.val = (range f).mkQ y) (hxy : f x = r • y) :
     ((kerLTensorQuotientEquiv hf hr).symm z).val = 1 ⊗ₜ[R] x := by
-  have hx : (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x ∈ ker (f.lTensor (R ⧸ Ideal.span {r})) := by
-    rw [mem_ker, lTensor_tmul, one_tmul_eq_zero_iff_exists_smul_eq]
-    exact ⟨y, hxy.symm⟩
+  have hx : (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x ∈ ker (f.lTensor (R ⧸ Ideal.span {r})) :=
+    (one_tmul_mem_ker_lTensor_quotient_iff x).mpr ⟨y, hxy.symm⟩
   suffices (kerLTensorQuotientEquiv hf hr).symm z = ⟨_, hx⟩ from congrArg Subtype.val this
   rw [LinearEquiv.symm_apply_eq]
   exact Subtype.ext (hz.trans (kerLTensorQuotientEquiv_apply hf hr rfl hxy).symm)
@@ -117,10 +120,8 @@ theorem span_eq_ker_lTensor_quotient_iff (hf : Function.Injective f) (hr : IsSMu
   let e := kerLTensorQuotientEquiv hf hr
   let a := (torsionBy R (N ⧸ range f) r).subtype.comp e.toLinearMap
   have ha : Function.Injective a := (injective_subtype _).comp e.injective
-  have hx (i : ι) : (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x i ∈ K := by
-    unfold K
-    rw [mem_ker, lTensor_tmul, one_tmul_eq_zero_iff_exists_smul_eq]
-    exact ⟨_, (hxy i).symm⟩
+  have hx (i : ι) : (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x i ∈ K :=
+    (one_tmul_mem_ker_lTensor_quotient_iff _).mpr ⟨_, (hxy i).symm⟩
   have ht : (⊤ : Submodule R K).map a = torsionBy R (N ⧸ range f) r := by
     unfold a
     rw [Submodule.map_top, range_comp, LinearEquiv.range, Submodule.map_top, range_subtype]
