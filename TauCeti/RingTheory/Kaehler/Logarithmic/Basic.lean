@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
 # Logarithmic Kähler differentials
@@ -16,20 +17,22 @@ is the image of the monoid of a prelog structure on `R` under a map of prelog ri
 `(R, T) → (S, N)` is a map of prelog rings; the absolute case over `R` is `T = ⊥`.
 
 A *logarithmic derivation* of `(S, N)` over `(R, T)` with values in an `S`-module `P` is a pair
-`(d, dlog)` of an `R`-derivation `d : S → P` and a map `dlog : N → P` with
-`dlog (a * b) = dlog a + dlog b`, such that `d (β n) = β n • dlog n` for every `n` and
+`(d, dlog)` of an `R`-derivation `d : S → P` and an additive map `dlog : Additive N →+ P`, so
+that `dlog (a * b) = dlog a + dlog b`, such that `d (β n) = β n • dlog n` for every `n` and
 `dlog t = 0` for `t ∈ T`. The module of *logarithmic Kähler differentials*
 `ω¹ = LogKaehlerDifferential R β T` carries the universal logarithmic derivation: `S`-linear maps
 `ω¹ → P` correspond to logarithmic derivations with values in `P`
-(`TauCeti.LogKaehlerDifferential.liftEquiv`). It is constructed by generators and relations, as
-the quotient of `Ω[S⁄R] × (N →₀ S)` by the relations `dlog (a * b) = dlog a + dlog b`,
-`d (β n) = β n • dlog n` and `dlog t = 0` for `t ∈ T`; this is the usual presentation
-`(Ω[S⁄R] ⊕ S ⊗ N^gp) / ⟨d β(n) - β(n) ⊗ n, 1 ⊗ T⟩`, written without group completion.
+(`TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`). It is constructed by generators
+and relations, as the quotient of `Ω[S⁄R] × (N →₀ S)` by the relations
+`dlog (a * b) = dlog a + dlog b`, `d (β n) = β n • dlog n` and `dlog t = 0` for `t ∈ T`; this
+is the usual presentation `(Ω[S⁄R] ⊕ S ⊗ N^gp) / ⟨d β(n) - β(n) ⊗ n, 1 ⊗ T⟩`, written without group
+completion.
 
 Ordinary differentials map to logarithmic ones
 (`TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`).
 If `β` takes values in the units of `S`, the relation `d (β n) = β n • dlog n` forces
-`dlog n = (β n)⁻¹ • d (β n)`, and this map is an isomorphism as soon as `d` kills `β (T)`
+`dlog n = (β n)⁻¹ • d (β n)`, the logarithmic derivative `Derivation.logDeriv` of `β n`, and
+this map is an isomorphism as soon as `d` kills `β (T)`
 (`TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`): a trivial log structure has the
 ordinary Kähler differentials as logarithmic differentials.
 
@@ -48,11 +51,11 @@ ordinary Kähler differentials as logarithmic differentials.
 * `TauCeti.LogKaehlerDifferential.D_apply_eq_smul_dlog`: `d (β n) = β n • dlog n`.
 * `TauCeti.LogKaehlerDifferential.linearMap_ext`: linear maps out of `ω¹` agreeing on `d` and on
   `dlog` are equal.
-* `TauCeti.LogKaehlerDifferential.liftEquiv`: the universal property.
+* `TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`: the universal property.
 * `TauCeti.LogKaehlerDifferential.span_range_D_union_range_dlog`: `ω¹` is spanned by the `d s`
   and the `dlog n`.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`: for a prelog structure with values
-  in the units, `Ω[S⁄R] ≃ ω¹`.
+  in the units whose values on `T` are killed by `d`, `Ω[S⁄R] ≃ ω¹`.
 
 ## References
 
@@ -73,58 +76,39 @@ variable (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   {N : Type*} [CommMonoid N] (β : N →* S) (T : Submonoid N)
 
 /-- A **logarithmic derivation** of the prelog ring `(S, N)`, with prelog structure `β`, over
-`(R, T)`, with values in the `S`-module `P`: an `R`-derivation `d : S → P` together with a map
-`dlog : N → P` turning products into sums, such that `d (β n) = β n • dlog n` for every `n` and
-`dlog` vanishes on `T`. -/
+`(R, T)`, with values in the `S`-module `P`: an `R`-derivation `d : S → P` together with an
+additive map `dlog : Additive N →+ P`, turning products in `N` into sums, such that
+`d (β n) = β n • dlog n` for every `n` and `dlog` vanishes on `T`. -/
 @[ext]
 structure LogDerivation (P : Type*) [AddCommGroup P] [Module R P] [Module S P]
     [IsScalarTower R S P] where
   /-- The underlying derivation `d : S → P`. -/
   toDerivation : Derivation R S P
-  /-- The logarithmic differential `dlog : N → P`. -/
-  dlog : N → P
-  /-- `dlog` turns products into sums. -/
-  dlog_mul (a b : N) : dlog (a * b) = dlog a + dlog b
+  /-- The logarithmic differential `dlog : N → P`, an additive map out of `Additive N`. -/
+  dlog : Additive N →+ P
   /-- The compatibility `d (β n) = β n • dlog n`. -/
-  apply_eq_smul_dlog (n : N) : toDerivation (β n) = β n • dlog n
+  apply_eq_smul_dlog (n : N) : toDerivation (β n) = β n • dlog (.ofMul n)
   /-- `dlog` vanishes on the base monoid `T`. -/
-  dlog_of_mem {t : N} (ht : t ∈ T) : dlog t = 0
+  dlog_of_mem {t : N} (ht : t ∈ T) : dlog (.ofMul t) = 0
 
 namespace LogDerivation
-
-attribute [simp] dlog_mul
 
 variable {R β T} {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScalarTower R S P]
   (δ : LogDerivation R β T P)
 
-@[simp]
-theorem dlog_one : δ.dlog 1 = 0 := by
-  have h := δ.dlog_mul 1 1
-  rw [mul_one] at h
-  simpa using h
-
-@[simp]
-theorem dlog_pow (n : N) (k : ℕ) : δ.dlog (n ^ k) = k • δ.dlog n := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, dlog_mul, ih, succ_nsmul]
-
 /-- Where the prelog structure takes an invertible value, the logarithmic differential is
 determined by the derivation: if `c * β n = 1` then `dlog n = c • d (β n)`. -/
 theorem dlog_eq_smul_of_mul_eq_one {n : N} {c : S} (h : c * β n = 1) :
-    δ.dlog n = c • δ.toDerivation (β n) := by
+    δ.dlog (.ofMul n) = c • δ.toDerivation (β n) := by
   rw [δ.apply_eq_smul_dlog, smul_smul, h, one_smul]
 
 /-- The composite of a logarithmic derivation with an `S`-linear map. -/
 def compLinearMap {Q : Type*} [AddCommGroup Q] [Module R Q] [Module S Q] [IsScalarTower R S Q]
     (f : P →ₗ[S] Q) : LogDerivation R β T Q where
   toDerivation := f.compDer δ.toDerivation
-  dlog n := f (δ.dlog n)
-  dlog_mul a b := by rw [dlog_mul, map_add]
-  apply_eq_smul_dlog n := by
-    simp only [Derivation.coe_comp, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
-      Function.comp_apply, Derivation.coeFn_coe, apply_eq_smul_dlog, map_smul]
-  dlog_of_mem ht := by rw [δ.dlog_of_mem ht, map_zero]
+  dlog := f.toAddMonoidHom.comp δ.dlog
+  apply_eq_smul_dlog n := by simp [apply_eq_smul_dlog]
+  dlog_of_mem ht := by simp [δ.dlog_of_mem ht]
 
 @[simp]
 theorem compLinearMap_toDerivation {Q : Type*} [AddCommGroup Q] [Module R Q] [Module S Q]
@@ -134,7 +118,7 @@ theorem compLinearMap_toDerivation {Q : Type*} [AddCommGroup Q] [Module R Q] [Mo
 
 @[simp]
 theorem compLinearMap_dlog {Q : Type*} [AddCommGroup Q] [Module R Q] [Module S Q]
-    [IsScalarTower R S Q] (f : P →ₗ[S] Q) (n : N) :
+    [IsScalarTower R S Q] (f : P →ₗ[S] Q) (n : Additive N) :
     (δ.compLinearMap f).dlog n = f (δ.dlog n) :=
   (rfl)
 
@@ -156,7 +140,7 @@ end LogKaehlerDifferential
 
 /-- The module of **logarithmic Kähler differentials** of the prelog ring `(S, N)`, with prelog
 structure `β`, over `(R, T)`. It carries the universal logarithmic derivation
-(`TauCeti.LogKaehlerDifferential.liftEquiv`). -/
+(`TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`). -/
 def LogKaehlerDifferential : Type _ :=
   (Ω[S⁄R] × (N →₀ S)) ⧸ LogKaehlerDifferential.relations R β T
 
@@ -190,34 +174,34 @@ private theorem D_apply_eq_mk (s : S) :
     D R β T s = mk R β T (KaehlerDifferential.D R S s, 0) :=
   (rfl)
 
-/-- The universal logarithmic differential `dlog : N → ω¹`. -/
-def dlog (n : N) : LogKaehlerDifferential R β T :=
-  mk R β T (0, single n 1)
+/-- The universal logarithmic differential `dlog : N → ω¹`, an additive map out of `Additive N`:
+the class of `single n 1`. It is additive by the relation `dlog (a * b) = dlog a + dlog b`. -/
+def dlog : Additive N →+ LogKaehlerDifferential R β T :=
+  AddMonoidHom.mk' (fun n ↦ mk R β T (0, single n.toMul 1)) fun a b ↦ by
+    have h := mk_eq_zero_of_mem R β T
+      (Submodule.subset_span (Or.inl (Or.inl ⟨(a.toMul, b.toMul), rfl⟩)))
+    rw [← sub_eq_zero, sub_add_eq_sub_sub, ← map_sub, ← map_sub]
+    simpa using h
 
-@[simp]
-theorem dlog_mul (a b : N) : dlog R β T (a * b) = dlog R β T a + dlog R β T b := by
-  have h := mk_eq_zero_of_mem R β T (Submodule.subset_span (Or.inl (Or.inl ⟨(a, b), rfl⟩)))
-  rw [← sub_eq_zero, sub_add_eq_sub_sub, dlog, dlog, dlog, ← map_sub, ← map_sub]
-  simpa using h
+private theorem dlog_ofMul_eq_mk (n : N) :
+    dlog R β T (.ofMul n) = mk R β T (0, single n 1) :=
+  (rfl)
 
 /-- The defining relation `d (β n) = β n • dlog n`. -/
-theorem D_apply_eq_smul_dlog (n : N) : D R β T (β n) = β n • dlog R β T n := by
+theorem D_apply_eq_smul_dlog (n : N) : D R β T (β n) = β n • dlog R β T (.ofMul n) := by
   have h := mk_eq_zero_of_mem R β T (Submodule.subset_span (Or.inl (Or.inr ⟨n, rfl⟩)))
   have hs : β n • ((0 : Ω[S⁄R]), single n (1 : S)) = (0, single n (β n)) := by
     simp [Prod.smul_mk]
-  rw [← sub_eq_zero, dlog, ← map_smul, hs]
-  simp only [D, Derivation.coe_comp, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
-    Function.comp_apply, Derivation.coeFn_coe, LinearMap.inl_apply, ← map_sub]
+  rw [← sub_eq_zero, dlog_ofMul_eq_mk, ← map_smul, hs, D_apply_eq_mk, ← map_sub]
   simpa [sub_eq_add_neg] using h
 
-theorem dlog_of_mem {t : N} (ht : t ∈ T) : dlog R β T t = 0 :=
+theorem dlog_of_mem {t : N} (ht : t ∈ T) : dlog R β T (.ofMul t) = 0 :=
   mk_eq_zero_of_mem R β T (Submodule.subset_span (Or.inr ⟨t, ht, rfl⟩))
 
 /-- The universal logarithmic derivation `(d, dlog)` with values in `ω¹`. -/
 def logD : LogDerivation R β T (LogKaehlerDifferential R β T) where
   toDerivation := D R β T
   dlog := dlog R β T
-  dlog_mul := dlog_mul R β T
   apply_eq_smul_dlog := D_apply_eq_smul_dlog R β T
   dlog_of_mem := dlog_of_mem R β T
 
@@ -229,17 +213,9 @@ theorem logD_toDerivation : (logD R β T).toDerivation = D R β T :=
 theorem logD_dlog : (logD R β T).dlog = dlog R β T :=
   (rfl)
 
-@[simp]
-theorem dlog_one : dlog R β T 1 = 0 :=
-  (logD R β T).dlog_one
-
-@[simp]
-theorem dlog_pow (n : N) (k : ℕ) : dlog R β T (n ^ k) = k • dlog R β T n :=
-  (logD R β T).dlog_pow n k
-
 /-- Where the prelog structure takes an invertible value, `dlog n = (β n)⁻¹ • d (β n)`. -/
 theorem dlog_eq_smul_of_mul_eq_one {n : N} {c : S} (h : c * β n = 1) :
-    dlog R β T n = c • D R β T (β n) :=
+    dlog R β T (.ofMul n) = c • D R β T (β n) :=
   (logD R β T).dlog_eq_smul_of_mul_eq_one h
 
 variable {R β T}
@@ -248,24 +224,14 @@ variable {R β T}
 on every `d s` and every `dlog n` are equal. -/
 theorem linearMap_ext {P : Type*} [AddCommGroup P] [Module S P]
     {f g : LogKaehlerDifferential R β T →ₗ[S] P} (hD : ∀ s, f (D R β T s) = g (D R β T s))
-    (hdlog : ∀ n, f (dlog R β T n) = g (dlog R β T n)) : f = g := by
-  have hinl : f ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ = g ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ := by
-    refine LinearMap.ext fun ω ↦ ?_
-    have hω : ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D R S)) := by
-      rw [KaehlerDifferential.span_range_derivation]
-      trivial
-    induction hω using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨s, rfl⟩ := h
-      exact hD s
-    | zero => simp only [map_zero]
-    | add x y _ _ hx hy => simp only [map_add] at hx hy ⊢; rw [hx, hy]
-    | smul a x _ hx => simp only [map_smul] at hx ⊢; rw [hx]
+    (hdlog : ∀ n, f (dlog R β T (.ofMul n)) = g (dlog R β T (.ofMul n))) : f = g := by
+  have hinl : f ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ = g ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ :=
+    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation R S) hD
   have hinr : f ∘ₗ mk R β T ∘ₗ LinearMap.inr S _ _ = g ∘ₗ mk R β T ∘ₗ LinearMap.inr S _ _ := by
     refine Finsupp.lhom_ext fun n s ↦ ?_
     have hs : ((0 : Ω[S⁄R]), single n s) = s • ((0 : Ω[S⁄R]), single n (1 : S)) := by
       simp [Prod.smul_mk]
-    simp only [LinearMap.comp_apply, LinearMap.inr_apply, hs, map_smul]
+    simp only [LinearMap.comp_apply, LinearMap.inr_apply, hs, map_smul, ← dlog_ofMul_eq_mk]
     exact congrArg (s • ·) (hdlog n)
   exact Submodule.linearMap_qext _ (LinearMap.prod_ext hinl hinr)
 
@@ -276,7 +242,7 @@ theorem span_range_D_union_range_dlog :
   have h : W.mkQ = 0 :=
     linearMap_ext
       (fun s ↦ by simpa using Submodule.subset_span (Or.inl ⟨s, rfl⟩))
-      (fun n ↦ by simpa using Submodule.subset_span (Or.inr ⟨n, rfl⟩))
+      (fun n ↦ by simpa using Submodule.subset_span (Or.inr ⟨.ofMul n, rfl⟩))
   rw [← Submodule.ker_mkQ W, h, LinearMap.ker_zero]
 
 end LogKaehlerDifferential
@@ -289,8 +255,8 @@ variable {R β T} {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScal
   (δ : LogDerivation R β T P)
 
 private theorem relations_le_ker :
-    relations R β T ≤ LinearMap.ker
-      (δ.toDerivation.liftKaehlerDifferential.coprod (Finsupp.linearCombination S δ.dlog)) := by
+    relations R β T ≤ LinearMap.ker (δ.toDerivation.liftKaehlerDifferential.coprod
+      (Finsupp.linearCombination S fun n ↦ δ.dlog (.ofMul n))) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ((⟨⟨a, b⟩, rfl⟩ | ⟨n, rfl⟩) | ⟨t, ht, rfl⟩)
   · simp
@@ -304,7 +270,8 @@ def liftLogKaehlerDifferential : LogKaehlerDifferential R β T →ₗ[S] P :=
 
 private theorem liftLogKaehlerDifferential_mk (x : Ω[S⁄R] × (N →₀ S)) :
     δ.liftLogKaehlerDifferential (LogKaehlerDifferential.mk R β T x) =
-      δ.toDerivation.liftKaehlerDifferential x.1 + Finsupp.linearCombination S δ.dlog x.2 :=
+      δ.toDerivation.liftKaehlerDifferential x.1 +
+        Finsupp.linearCombination S (fun n ↦ δ.dlog (.ofMul n)) x.2 :=
   (rfl)
 
 @[simp]
@@ -313,9 +280,10 @@ theorem liftLogKaehlerDifferential_D (s : S) :
   simp [LogKaehlerDifferential.D_apply_eq_mk, liftLogKaehlerDifferential_mk]
 
 @[simp]
-theorem liftLogKaehlerDifferential_dlog (n : N) :
+theorem liftLogKaehlerDifferential_dlog (n : Additive N) :
     δ.liftLogKaehlerDifferential (LogKaehlerDifferential.dlog R β T n) = δ.dlog n := by
-  simp [LogKaehlerDifferential.dlog, liftLogKaehlerDifferential_mk]
+  rw [← ofMul_toMul n, LogKaehlerDifferential.dlog_ofMul_eq_mk, liftLogKaehlerDifferential_mk]
+  simp
 
 @[simp]
 theorem compLinearMap_liftLogKaehlerDifferential :
@@ -338,20 +306,21 @@ variable (R β T P) in
 /-- **The universal property of logarithmic Kähler differentials.** `S`-linear maps
 `ω¹ → P` correspond to logarithmic derivations with values in `P`, by composition with the
 universal logarithmic derivation `(d, dlog)`. -/
-def liftEquiv : (LogKaehlerDifferential R β T →ₗ[S] P) ≃ LogDerivation R β T P where
+def linearMapEquivLogDerivation :
+    (LogKaehlerDifferential R β T →ₗ[S] P) ≃ LogDerivation R β T P where
   toFun f := (logD R β T).compLinearMap f
   invFun δ := δ.liftLogKaehlerDifferential
   left_inv := liftLogKaehlerDifferential_compLinearMap
   right_inv := LogDerivation.compLinearMap_liftLogKaehlerDifferential
 
 @[simp]
-theorem liftEquiv_apply (f : LogKaehlerDifferential R β T →ₗ[S] P) :
-    liftEquiv R β T P f = (logD R β T).compLinearMap f :=
+theorem linearMapEquivLogDerivation_apply (f : LogKaehlerDifferential R β T →ₗ[S] P) :
+    linearMapEquivLogDerivation R β T P f = (logD R β T).compLinearMap f :=
   (rfl)
 
 @[simp]
-theorem liftEquiv_symm_apply (δ : LogDerivation R β T P) :
-    (liftEquiv R β T P).symm δ = δ.liftLogKaehlerDifferential :=
+theorem linearMapEquivLogDerivation_symm_apply (δ : LogDerivation R β T P) :
+    (linearMapEquivLogDerivation R β T P).symm δ = δ.liftLogKaehlerDifferential :=
   (rfl)
 
 variable (R β T) in
@@ -365,22 +334,19 @@ theorem ofKaehlerDifferential_D (s : S) :
   (D R β T).liftKaehlerDifferential_comp_D s
 
 /-- The logarithmic derivation of a prelog structure with values in the units, with values in the
-ordinary Kähler differentials: `dlog n = (β n)⁻¹ • d (β n)`. It is a logarithmic derivation over
-`(R, T)` when `d` kills `β (T)`. -/
+ordinary Kähler differentials: `dlog n` is the logarithmic derivative `(β n)⁻¹ • d (β n)` of the
+unit `β n`. It is a logarithmic derivation over `(R, T)` when `d` kills `β (T)`. -/
 private def unitLogDerivation (hβ : ∀ n, IsUnit (β n))
     (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) : LogDerivation R β T Ω[S⁄R] where
   toDerivation := KaehlerDifferential.D R S
-  dlog n := Ring.inverse (β n) • KaehlerDifferential.D R S (β n)
-  dlog_mul a b := by
-    have ha := Ring.inverse_mul_cancel _ (hβ a)
-    have hb := Ring.inverse_mul_cancel _ (hβ b)
-    rw [map_mul, Ring.mul_inverse_rev' (Commute.all _ _), Derivation.leibniz, smul_add,
-      smul_smul, smul_smul, add_comm]
-    congr 1
-    · rw [mul_right_comm, hb, one_mul]
-    · rw [mul_assoc, ha, mul_one]
-  apply_eq_smul_dlog n := by rw [smul_smul, Ring.mul_inverse_cancel _ (hβ n), one_smul]
-  dlog_of_mem ht := by rw [hT _ ht, smul_zero]
+  dlog := (KaehlerDifferential.D R S).logDeriv.comp (IsUnit.liftRight β hβ).toAdditive
+  apply_eq_smul_dlog n := by
+    rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+      ← IsUnit.coe_liftRight β hβ n, Derivation.val_smul_logDeriv]
+  dlog_of_mem {t} ht := by
+    rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+      Derivation.logDeriv_eq_zero_iff, IsUnit.coe_liftRight]
+    exact hT t ht
 
 variable (R β T) in
 /-- **Logarithmic differentials of a trivial log structure.** If the prelog structure takes
@@ -392,10 +358,10 @@ def ofKaehlerDifferentialEquiv (hβ : ∀ n, IsUnit (β n))
   LinearEquiv.ofLinearMap (ofKaehlerDifferential R β T)
     (unitLogDerivation hβ hT).liftLogKaehlerDifferential
     (linearMap_ext (fun s ↦ by simp [unitLogDerivation]) fun n ↦ by
-      simp only [LinearMap.coe_comp, Function.comp_apply,
-        LogDerivation.liftLogKaehlerDifferential_dlog,
-        unitLogDerivation, map_smul, ofKaehlerDifferential_D, LinearMap.id_coe, id_eq]
-      exact ((dlog_eq_smul_of_mul_eq_one R β T (Ring.inverse_mul_cancel _ (hβ n))).symm))
+      have hc := Ring.inverse_mul_cancel _ (hβ n)
+      rw [LinearMap.comp_apply, LogDerivation.liftLogKaehlerDifferential_dlog,
+        (unitLogDerivation hβ hT).dlog_eq_smul_of_mul_eq_one hc, map_smul]
+      simp [unitLogDerivation, dlog_eq_smul_of_mul_eq_one R β T hc])
     (Derivation.liftKaehlerDifferential_unique _ _ (by ext; simp [unitLogDerivation]))
 
 @[simp]
@@ -403,6 +369,21 @@ theorem ofKaehlerDifferentialEquiv_apply (hβ : ∀ n, IsUnit (β n))
     (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) (ω : Ω[S⁄R]) :
     ofKaehlerDifferentialEquiv R β T hβ hT ω = ofKaehlerDifferential R β T ω :=
   (rfl)
+
+@[simp]
+theorem ofKaehlerDifferentialEquiv_symm_D (hβ : ∀ n, IsUnit (β n))
+    (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) (s : S) :
+    (ofKaehlerDifferentialEquiv R β T hβ hT).symm (D R β T s) = KaehlerDifferential.D R S s :=
+  (LinearEquiv.symm_apply_eq _).mpr (ofKaehlerDifferential_D s).symm
+
+@[simp]
+theorem ofKaehlerDifferentialEquiv_symm_dlog (hβ : ∀ n, IsUnit (β n))
+    (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) (n : N) :
+    (ofKaehlerDifferentialEquiv R β T hβ hT).symm (dlog R β T (.ofMul n)) =
+      Ring.inverse (β n) • KaehlerDifferential.D R S (β n) := by
+  rw [LinearEquiv.symm_apply_eq, ofKaehlerDifferentialEquiv_apply, map_smul,
+    ofKaehlerDifferential_D]
+  exact dlog_eq_smul_of_mul_eq_one R β T (Ring.inverse_mul_cancel _ (hβ n))
 
 end LogKaehlerDifferential
 
