@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
-public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import Mathlib.Topology.Algebra.Order.Archimedean
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Diffusion triples
@@ -571,23 +570,15 @@ private theorem Γ_add_smul_self (c : ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A�
 /-- The Cauchy–Schwarz inequality `Γ(f, g)² ≤ Γ(f, f) Γ(g, g)`. -/
 theorem Γ_sq_le (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.Γ f g ^ 2 ≤ᵐ[T.μ] T.Γ f f * T.Γ g g := by
-  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once, then for all real `q`
+  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once
   have hq : ∀ᵐ x ∂T.μ, ∀ q : ℚ,
-      0 ≤ T.Γ g g x * ((q : ℝ) * q) + 2 * T.Γ f g x * q + T.Γ f f x := by
+      0 ≤ T.Γ f f x + 2 * q * T.Γ f g x + q ^ 2 * T.Γ g g x := by
     rw [ae_all_iff]
     intro q
     filter_upwards [T.Γ_self_nonneg _ (add_mem hf (SMulMemClass.smul_mem (q : ℝ) hg)),
       Γ_add_smul_self q hf hg] with x h₁ h₂
-    rw [Pi.zero_apply, h₂] at h₁
-    linarith
-  filter_upwards [hq] with x hx
-  have hclosed : IsClosed {t : ℝ | 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x} :=
-    isClosed_le continuous_const (by fun_prop)
-  have hall : ∀ t : ℝ, 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x := fun t ↦
-    hclosed.closure_subset_iff.2 (Set.range_subset_iff.2 hx) (Rat.denseRange_cast t)
-  have := discrim_le_zero hall
-  simp only [discrim, Pi.pow_apply, Pi.mul_apply] at this ⊢
-  nlinarith
+    rwa [Pi.zero_apply, h₂] at h₁
+  filter_upwards [hq] with x hx using sq_le_mul_of_forall_rat_nonneg hx
 
 /-! ### The Dirichlet form -/
 

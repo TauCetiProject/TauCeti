@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddHaar
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 
 /-!
@@ -30,6 +31,11 @@ Safonov (Gilbarg–Trudinger, Corollary 9.24) for classical solutions. More gene
 bound holds when only `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f`
 (`TauCeti.PDE.exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le`; Caffarelli–Cabré,
 Proposition 4.10).
+
+The norms may be taken with respect to any additive Haar measure `μ` on `ℝⁿ`; the constants then
+depend on `μ` as well. The proof below is for Lebesgue measure, and the general case follows because
+`μ` is a multiple of it, so that each norm changes by a constant factor
+(`MeasureTheory.eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul`).
 
 ## The argument
 
@@ -403,15 +409,10 @@ private theorem dist_le_four_mul_dist_div_rpow_mul {X : Type*} [MetricSpace X]
         gcongr
         linarith
 
-/-- **The interior Hölder estimate of Krylov and Safonov** (Caffarelli–Cabré, Proposition 4.10,
-for classical functions). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending only on the
-dimension and on `κ`, with the following property. Let `a` be uniformly elliptic on
-`B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u` be `C²` in `B(x₀, 2 r)` with `|u| ≤ M`
-and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then `u` is `α`-Hölder on
-`B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
-
-The coefficients need no regularity, not even measurability, and need not be symmetric. -/
-theorem exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le {κ : ℝ} (hκ : 0 < κ) :
+/-- The interior Hölder estimate `TauCeti.PDE.exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le`
+for Lebesgue measure, from which the statement for every additive Haar measure follows by
+rescaling. -/
+private theorem exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le_volume {κ : ℝ} (hκ : 0 < κ) :
     ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧
       ∀ ⦃lam Lam r M : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
         ⦃u f : EuclideanSpace ℝ ι → ℝ⦄, 0 < r →
@@ -474,12 +475,56 @@ theorem exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le {κ : ℝ} (hκ : 0 
     _ ≤ 4 * (dist x y / r) ^ α * (max 2 K * (M + r * F / lam)) := by gcongr
     _ = 4 * max 2 K * r ^ (-α) * (M + r * F / lam) * dist x y ^ α := by rw [← hrd]; ring
 
-/-- **The interior Hölder estimate of Krylov and Safonov** (Gilbarg–Trudinger, Corollary 9.24,
-for classical solutions). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending only on the
-dimension and on `κ`, with the following property. Let `a` be uniformly elliptic on
-`B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u` be `C²` in `B(x₀, 2 r)` with `|u| ≤ M`
-and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then `u` is `α`-Hölder on `B(x₀, r)`
-with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
+variable {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+
+/-- **The interior Hölder estimate of Krylov and Safonov** (Caffarelli–Cabré, Proposition 4.10, for
+classical functions). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending only on the
+dimension, on `κ` and on the additive Haar measure `μ`, with the following property. Let `a` be
+uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u` be `C²` in `B(x₀, 2 r)`
+with `|u| ≤ M` and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then `u` is `α`-Hölder
+on `B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
+
+The coefficients need no regularity, not even measurability, and need not be symmetric. -/
+theorem exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le {κ : ℝ} (hκ : 0 < κ) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧
+      ∀ ⦃lam Lam r M : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+        ⦃u f : EuclideanSpace ℝ ι → ℝ⦄, 0 < r →
+        UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
+        ContDiffOn ℝ 2 u (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |u x| ≤ M) →
+        (∀ x ∈ ball x₀ (2 * r), |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ f x) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α u (ball x₀ r) := by
+  obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
+    exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le_volume (ι := ι) hκ
+  -- The norm of `f` for `volume` is a fixed multiple `c` of the one for `μ`.
+  set c := (volume : Measure (EuclideanSpace ℝ ι)).addHaarScalarFactor mu ^
+    (Fintype.card ι : ℝ≥0∞).toReal⁻¹
+  refine ⟨α, C * max 1 c, hα0, hα1, by positivity, ?_⟩
+  intro lam Lam r M x₀ a u f hr ha hLam hu hM heq hf
+  have hlam : 0 < lam := ha.pos
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x₀ (mem_ball_self (by linarith)))
+  refine (H hr ha hLam hu hM heq (hf.restrict_of_isAddHaarMeasure
+    volume)).mono_const (Real.toNNReal_le_toNNReal ?_)
+  rw [eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul volume mu, ENNReal.toReal_smul,
+    NNReal.smul_def, smul_eq_mul]
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
+  have : 0 ≤ F := ENNReal.toReal_nonneg
+  calc C * r ^ (-(α : ℝ)) * (M + r * (c * F) / lam)
+      ≤ C * r ^ (-(α : ℝ)) * (max 1 c * M + max 1 c * (r * F / lam)) := by
+        rw [show r * (c * F) / lam = c * (r * F / lam) by ring]
+        gcongr
+        · exact le_mul_of_one_le_left hM0 (le_max_left _ _)
+        · exact le_max_right _ _
+    _ = _ := by ring
+
+/-- **The interior Hölder estimate of Krylov and Safonov** (Gilbarg–Trudinger, Corollary 9.24, for
+classical solutions). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending only on the
+dimension, on `κ` and on the additive Haar measure `μ`, with the following property. Let `a` be
+uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u` be `C²` in `B(x₀, 2 r)`
+with `|u| ≤ M` and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then `u` is `α`-Hölder on
+`B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
 The coefficients need no regularity, not even measurability, and need not be symmetric. -/
 theorem exists_holderOnWith_of_sum_mul_fderiv_fderiv_eq {κ : ℝ} (hκ : 0 < κ) :
@@ -490,10 +535,11 @@ theorem exists_holderOnWith_of_sum_mul_fderiv_fderiv_eq {κ : ℝ} (hκ : 0 < κ
         ContDiffOn ℝ 2 u (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |u x| ≤ M) →
         (∀ x ∈ ball x₀ (2 * r), ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α u (ball x₀ r) := by
-  obtain ⟨α, C, hα0, hα1, hC, H⟩ := exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le (ι := ι) hκ
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α u (ball x₀ r) := by
+  obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
+    exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le (mu := mu) hκ
   refine ⟨α, C, hα0, hα1, hC, fun lam Lam r M x₀ a u f hr ha hLam hu hM heq hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   exact H hr ha hLam hu hM (fun x hx ↦ (heq x hx).symm ▸ (Real.norm_eq_abs _).ge) hf.norm
