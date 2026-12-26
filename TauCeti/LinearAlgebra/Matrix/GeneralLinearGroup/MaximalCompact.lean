@@ -243,8 +243,9 @@ theorem maximal_isCompact_comap_map_unitarySubgroup {R : Type*} [CommRing R] [To
       ((unitarySubgroup (GL ι 𝕜)).comap (map (e : R →+* 𝕜))) := by
   have hemb : Topology.IsEmbedding (map (n := ι) (e : R →+* 𝕜)) :=
     Topology.IsEmbedding.generalLinearGroup_map (f := (e : R →+* 𝕜)) he
-  have hsurj : Function.Surjective (map (n := ι) (e : R →+* 𝕜)) := fun g ↦
-    ⟨map (e.symm : 𝕜 →+* R) g, GeneralLinearGroup.ext fun i j ↦ by simp⟩
+  have hsurj : Function.Surjective (map (n := ι) (e : R →+* 𝕜)) := by
+    rw [← toMonoidHom_mapEquiv]
+    exact (mapEquiv ι e).surjective
   refine Subgroup.maximal_isCompact_comap hemb.continuous hsurj
     maximal_isCompact_unitarySubgroup ?_
   rw [hemb.isCompact_iff, Subgroup.coe_comap, Set.image_preimage_eq _ hsurj]

@@ -139,6 +139,8 @@ series of a profinite group.
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
 * `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
   continuous surjective homomorphism is a maximal compact subgroup.
+* `Subgroup.maximal_isCompact_pi`: a product of maximal compact subgroups is a maximal compact
+  subgroup of the product group.
 * `Subgroup.isClosed_normalizer`: the normalizer of a closed subset is closed.
 * `Subgroup.normalizer_le_normalizer_topologicalClosure`: the normalizer of a set
   normalizes its topological closure.
@@ -569,6 +571,22 @@ theorem maximal_isCompact_comap {f : G →* H} (hf : Continuous f)
   refine ⟨hKc, fun L hL hle ↦ map_le_iff_le_comap.1 (hK.2 (isCompact_map hL f hf) fun k hk ↦ ?_)⟩
   obtain ⟨g, rfl⟩ := hsurj k
   exact ⟨g, hle hk, rfl⟩
+
+/-- **A product of maximal compact subgroups is maximal compact**: if `K i` is a maximal compact
+subgroup of `G i` for every `i`, then `∏ i, K i` is a maximal compact subgroup of `∏ i, G i`. The
+index type may be infinite. -/
+theorem maximal_isCompact_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] {K : ∀ i, Subgroup (G i)}
+    (hK : ∀ i, Maximal (fun L : Subgroup (G i) ↦ IsCompact (L : Set (G i))) (K i)) :
+    Maximal (fun L : Subgroup (∀ i, G i) ↦ IsCompact (L : Set (∀ i, G i))) (pi Set.univ K) := by
+  classical
+  refine ⟨?_, fun L hL hle g hg ↦ (mem_pi _).2 fun i _ ↦ ?_⟩
+  · simpa only [coe_pi] using isCompact_univ_pi fun i ↦ (hK i).1
+  · -- The image of `L` in `G i` is compact and contains `K i`, through the elements of the product
+    -- that are trivial away from `i`.
+    refine (hK i).2 (isCompact_map hL (Pi.evalMonoidHom G i) (continuous_apply i))
+      (fun k hk ↦ ?_) (mem_map_of_mem _ hg)
+    exact ⟨Pi.mulSingle i k, hle ((mulSingle_mem_pi i k).2 fun _ ↦ hk), Pi.mulSingle_eq_same i k⟩
 
 /-- A continuous homomorphism to a Hausdorff group maps a subgroup's compact topological
 closure onto the topological closure of its image. -/
