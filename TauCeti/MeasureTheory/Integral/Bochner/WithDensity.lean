@@ -5,7 +5,10 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # Integrals against a measure with density
@@ -15,13 +18,18 @@ This file treats integration against a measure with an extended nonnegative dens
 `μ.withDensity (fun x => ENNReal.ofReal (ρ x))` presented by a real-valued density `ρ` that is
 nonnegative almost everywhere. Mathlib's integrability and integral lemmas for `withDensity` are
 stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to such a measure needs the step
-`ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here take that step once.
+`ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here take that step once. For a
+real function `w` of any sign, it also treats the measure `|w| μ`, with density `‖w x‖ₑ`.
 
 ## Main results
 
 * `MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul`: for a function
   integrable against `μ.withDensity w` with `w` almost everywhere measurable, its integral is the
   integral against `μ` weighted by `(w x).toReal`; the part where `w` is infinite contributes zero;
+* `MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`: a function `f` is integrable
+  for the measure `|w| μ` iff `w • f` is integrable for `μ`;
+* `MeasureTheory.integral_sign_smul_withDensity_enorm`: the change of variables
+  `∫ sign w • f d(|w| μ) = ∫ w • f dμ`;
 * `TauCeti.MeasureTheory.integral_withDensity_add`: an integral against `μ.withDensity w + σ` is
   the `(w x).toReal`-weighted integral against `μ` plus the integral against `σ`;
 * `TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff`: a function is integrable against the
@@ -69,6 +77,32 @@ theorem MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul
       setIntegral_withDensity_eq_setIntegral_toReal_smul hm (ae_restrict_mem hs) g hs
     _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
       rw [eq_top_of_not_mem x hx, ENNReal.toReal_top, zero_smul]
+
+namespace MeasureTheory
+
+variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {μ : Measure X} {w : X → ℝ} {f : X → E}
+
+/-- A function `f` is integrable for `|w| μ` exactly if `w f` is integrable for `μ`. -/
+theorem integrable_withDensity_enorm_iff_integrable_smul (hw : AEStronglyMeasurable w μ) :
+    Integrable f (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔ Integrable (fun x ↦ w x • f x) μ := by
+  rw [integrable_withDensity_iff_integrable_smul₀' hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
+  simp only [toReal_eNorm, Real.norm_eq_abs]
+  have hs : AEStronglyMeasurable (fun x ↦ Real.sign (w x)) μ :=
+    (TauCeti.measurable_real_sign.comp_aemeasurable hw.aemeasurable).aestronglyMeasurable
+  have hs₁ : ∀ᵐ x ∂μ, ‖Real.sign (w x)‖ ≤ 1 := .of_forall fun x ↦ Real.abs_sign_le_one (w x)
+  -- Each of `|w| f` and `w f` is the product of the other one with the sign of `w`.
+  constructor <;> intro h <;> refine (h.bdd_smul 1 hs hs₁).congr (.of_forall fun x ↦ ?_)
+  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.abs_mul_sign]
+  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.self_mul_sign]
+
+/-- The integral of `sign w • f` for the measure `|w| μ` is the integral of `w • f` for `μ`. -/
+theorem integral_sign_smul_withDensity_enorm (hw : AEStronglyMeasurable w μ) (f : X → E) :
+    ∫ x, Real.sign (w x) • f x ∂(μ.withDensity fun x ↦ ‖w x‖ₑ) = ∫ x, w x • f x ∂μ := by
+  rw [integral_withDensity_eq_integral_toReal_smul₀ hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
+  simp only [toReal_eNorm, Real.norm_eq_abs, smul_smul, Real.abs_mul_sign]
+
+end MeasureTheory
 
 namespace TauCeti
 

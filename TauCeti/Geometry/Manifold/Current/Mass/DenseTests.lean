@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.Geometry.Manifold.Current.TestForm
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Data.Finsupp.Encodable
 import TauCeti.Geometry.Manifold.Current.ChartPullback
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -27,11 +29,13 @@ alternating forms is assembled from scalar densities in `TauCeti.Current.polarDe
 ## Main results
 
 * `TauCeti.TestForm.exists_addMonoidHom_forall_denseRange`: the countable family.
+* `TauCeti.TestForm.ae_exists_denseRange`: a condition which holds almost everywhere for each test
+  form holds, off a single null set, for a dense set of alternating `k`-forms at each point.
 -/
 
 public section
 
-open Bundle Function Set TopologicalSpace Topology
+open Bundle Function MeasureTheory Set TopologicalSpace Topology
 open scoped ContDiff Distributions Manifold
 
 namespace TauCeti.TestForm
@@ -103,5 +107,16 @@ theorem exists_addMonoidHom_forall_denseRange [SecondCountableTopology M] :
   rintro _ ⟨s, hs, rfl⟩
   obtain ⟨n, rfl⟩ : s ∈ range w := hw ▸ mem_insert_of_mem _ (mem_biUnion hy hs)
   exact ⟨Finsupp.single n 1, congrArg (fun s : TestForm I M k ↦ formEquiv s x) (hΦ n)⟩
+
+/-- A property of a point and an alternating form which holds almost everywhere for each test form
+holds, at almost every point, for all members of a countable family of forms which is dense in the
+space of alternating `k`-forms there. -/
+theorem ae_exists_denseRange [SecondCountableTopology M] [MeasurableSpace M] {ν : Measure M}
+    {p : ∀ x : M, (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) → Prop}
+    (h : ∀ s : TestForm I M k, ∀ᵐ x ∂ν, p x (formEquiv s x)) :
+    ∀ᵐ x ∂ν, ∃ e : (ℕ →₀ ℚ) → TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ, DenseRange e ∧ ∀ c, p x (e c) := by
+  obtain ⟨Φ, hΦ⟩ := exists_addMonoidHom_forall_denseRange (I := I) (M := M) (k := k)
+  filter_upwards [ae_all_iff.2 fun c ↦ h (Φ c)] with x hx
+  exact ⟨_, hΦ x, hx⟩
 
 end TauCeti.TestForm

@@ -27,7 +27,7 @@ unity. For a discontinuous metric the inequality can fail.
 ## Main results
 
 * `TauCeti.TestForm.integrable_norm_formEquiv`: the comass of a test form is integrable for every
-  locally finite measure.
+  measure which is finite on compact sets.
 * `TauCeti.Current.enorm_apply_le_lintegral_massMeasure`: the domination
   `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)`.
 * `TauCeti.Current.abs_apply_le_integral_massMeasure`: the same inequality with a Bochner integral.
@@ -60,9 +60,10 @@ theorem measurable_enorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ �
   rw [h]
   exact s.continuous_norm_formEquiv.measurable.ennreal_ofReal
 
-/-- The comass of a test form is integrable with respect to every locally finite measure. -/
-theorem integrable_norm_formEquiv [T2Space M] (s : TestForm I M k) (μ : Measure M)
-    [IsLocallyFiniteMeasure μ] : Integrable (fun x ↦ ‖formEquiv s x‖) μ :=
+/-- The comass of a test form is integrable with respect to every measure which is finite on compact
+sets. -/
+theorem integrable_norm_formEquiv [R1Space M] (s : TestForm I M k) (μ : Measure M)
+    [IsFiniteMeasureOnCompacts μ] : Integrable (fun x ↦ ‖formEquiv s x‖) μ :=
   s.continuous_norm_formEquiv.integrable_of_hasCompactSupport s.hasCompactSupport_norm_formEquiv
 
 end TestForm

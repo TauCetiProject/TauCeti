@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable.WithDensity
 
 Let `μ` be a Borel measure on a σ-compact Hausdorff manifold `M` of finite dimension. Integrals
 against the smooth compactly supported functions determine inequalities between locally integrable
-functions. If `μ` is locally finite, a linear functional on the smooth functions that is dominated
-by an integral is itself an integral.
+functions. If `μ` is finite on compact sets, a linear functional on the smooth functions that is
+dominated by an integral is itself an integral.
 
 For test functions on an open subset of a normed space, the first statement is
 `TauCeti.ae_nonneg_of_forall_integral_mul_nonneg`.
@@ -170,7 +170,7 @@ theorem ae_abs_le_of_forall_abs_integral_contMDiff_mul_le
 function vanishing off a compact set, and `ℓ` a linear functional on the smooth functions of `M`
 with `|ℓ g| ≤ ∫ |g| v dμ`. Then there is an integrable function `u` with `|u| ≤ v` almost
 everywhere and `ℓ g = ∫ g u dμ` for every smooth function `g`. -/
-theorem exists_integrable_forall_eq_integral_mul [IsLocallyFiniteMeasure μ] {v : M → ℝ}
+theorem exists_integrable_forall_eq_integral_mul [IsFiniteMeasureOnCompacts μ] {v : M → ℝ}
     (hv : AEStronglyMeasurable v μ) {C : ℝ} (hvC : ∀ x, |v x| ≤ C) {K : Set M} (hK : IsCompact K)
     (hvK : ∀ x ∉ K, v x = 0) (ℓ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ)
     (hℓ : ∀ g : C^∞⟮I, M; ℝ⟯, |ℓ g| ≤ ∫ x, |g x| * v x ∂μ) :

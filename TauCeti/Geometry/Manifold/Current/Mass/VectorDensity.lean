@@ -69,20 +69,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {k : ℕ}
 
-/-- The norm of a `k`-vector at `x`, a continuous linear functional on the alternating `k`-forms of
-`T_x M`: it is dual to the comass. -/
-instance instNormedAddCommGroupDualForm (x : M) :
-    NormedAddCommGroup (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-  -- Instance search does not unify the topologies here, so the domain is given explicitly.
-  ContinuousLinearMap.toNormedAddCommGroup (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
-    (σ₁₂ := RingHom.id ℝ)
-
-/-- The `k`-vectors at a point form a normed space. -/
-instance instNormedSpaceDualForm (x : M) :
-    NormedSpace ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-  ContinuousLinearMap.toNormedSpace (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
-    (σ₁₂ := RingHom.id ℝ)
-
 /-! ### Locally integrable fields of `k`-vectors -/
 
 variable [MeasurableSpace M]
@@ -117,9 +103,6 @@ theorem smul (hσ : IsLocallyIntegrableMultivector ν σ) (a : ℝ) :
   aestronglyMeasurable_apply s := by
     simpa only [Pi.smul_apply, smul_apply] using (hσ.aestronglyMeasurable_apply s).fun_const_smul a
   setLIntegral_enorm_lt_top hK := by
-    -- Instance search does not find `NormSMulClass` on the fibre.
-    have (x : M) : NormSMulClass ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-      NormedSpace.toNormSMulClass
     simp only [Pi.smul_apply, eNorm_smul]
     rw [lintegral_const_mul' _ _ eNorm_ne_top]
     exact ENNReal.mul_lt_top eNorm_lt_top (hσ.setLIntegral_enorm_lt_top hK)
@@ -138,9 +121,10 @@ theorem congr_ae (hσ : IsLocallyIntegrableMultivector ν σ) (h : ∀ᵐ x ∂�
     (lintegral_congr_ae (ae_restrict_of_ae (h.mono fun _ hx ↦ congrArg (‖·‖ₑ) hx))).symm.trans_lt
       (hσ.setLIntegral_enorm_lt_top hK)
 
-/-- For a locally finite measure, a field of `k`-vectors is locally integrable if its pairings with
-test forms are almost everywhere strongly measurable and its norm is bounded almost everywhere. -/
-theorem of_ae_norm_le [IsLocallyFiniteMeasure ν] {C : ℝ}
+/-- For a measure which is finite on compact sets, a field of `k`-vectors is locally integrable if
+its pairings with test forms are almost everywhere strongly measurable and its norm is bounded
+almost everywhere. -/
+theorem of_ae_norm_le [IsFiniteMeasureOnCompacts ν] {C : ℝ}
     (hσ : ∀ s : TestForm I M k, AEStronglyMeasurable (fun x ↦ σ x (TestForm.formEquiv s x)) ν)
     (hC : ∀ᵐ x ∂ν, ‖σ x‖ ≤ C) : IsLocallyIntegrableMultivector ν σ where
   aestronglyMeasurable_apply := hσ
@@ -194,16 +178,6 @@ section SecondCountable
 
 variable [T2Space M] [I.Boundaryless] [SecondCountableTopology M]
 
-omit [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- A property of a point and an alternating form which holds almost everywhere for each test form
-holds almost everywhere for a sequence of forms with dense values, simultaneously. -/
-private theorem ae_exists_denseRange {p : ∀ x : M, (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) → Prop}
-    (h : ∀ s : TestForm I M k, ∀ᵐ x ∂ν, p x (TestForm.formEquiv s x)) :
-    ∀ᵐ x ∂ν, ∃ e : (ℕ →₀ ℚ) → TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ, DenseRange e ∧ ∀ c, p x (e c) := by
-  obtain ⟨Φ, hΦ⟩ := TestForm.exists_addMonoidHom_forall_denseRange (I := I) (M := M) (k := k)
-  filter_upwards [ae_all_iff.2 fun c ↦ h (Φ c)] with x hx
-  exact ⟨_, hΦ x, hx⟩
-
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-- **Measurability of the norm.** The norm dual to the comass of a field of `k`-vectors is almost
@@ -223,7 +197,7 @@ theorem ae_norm_multivector_le_of_forall {b : M → ℝ} (hb : ∀ᵐ x ∂ν, 0
     (h : ∀ s : TestForm I M k, ∀ᵐ x ∂ν,
       ‖σ x (TestForm.formEquiv s x)‖ ≤ b x * ‖TestForm.formEquiv s x‖) :
     ∀ᵐ x ∂ν, ‖σ x‖ ≤ b x := by
-  filter_upwards [hb, ae_exists_denseRange (p := fun x a ↦ ‖σ x a‖ ≤ b x * ‖a‖) h]
+  filter_upwards [hb, TestForm.ae_exists_denseRange (p := fun x a ↦ ‖σ x a‖ ≤ b x * ‖a‖) h]
     with x hx ⟨e, he, hσe⟩
   exact ContinuousLinearMap.opNorm_le_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
     he hx hσe
@@ -282,9 +256,6 @@ theorem ae_norm_inv_norm_smul_eq_one (hσ : IsLocallyIntegrableMultivector ν σ
     ∀ᵐ x ∂(ν.withDensity fun x ↦ ‖σ x‖ₑ), ‖‖σ x‖⁻¹ • σ x‖ = 1 := by
   rw [ae_withDensity_iff' (aemeasurable_enorm_multivector hσ.aestronglyMeasurable_apply)]
   refine .of_forall fun x hx ↦ ?_
-  -- Instance search does not find `NormSMulClass` on the fibre.
-  have : NormSMulClass ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-    NormedSpace.toNormSMulClass
   rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 (eNorm_ne_zero.1 hx))]
 
 /-- If `σ` is locally integrable for `ν`, then `‖σ‖⁻¹ σ` is locally integrable for `‖σ‖ ν`. -/
@@ -314,7 +285,8 @@ theorem ae_eq_of_forall_integral_eq
     simp only [smul_eq_mul, mul_sub]
     rw [integral_sub (hσ.integrable_mul_apply G s) (hσ'.integrable_mul_apply G s), sub_eq_zero]
     simpa only [TestForm.apply_formEquiv_smulLeftCLM] using h (BundleTest.smulLeftCLM G s)
-  filter_upwards [ae_exists_denseRange (p := fun x a ↦ σ x a - σ' x a = 0) key] with x ⟨e, he, hx⟩
+  filter_upwards [TestForm.ae_exists_denseRange (p := fun x a ↦ σ x a - σ' x a = 0) key]
+    with x ⟨e, he, hx⟩
   exact DFunLike.coe_injective (he.equalizer (σ x).continuous (σ' x).continuous
     (funext fun c ↦ sub_eq_zero.1 (hx c)))
 

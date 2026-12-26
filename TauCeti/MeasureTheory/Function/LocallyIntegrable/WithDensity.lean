@@ -5,29 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Basic.Real.Sign
-import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Local integrability for a measure weighted by a real function
 
 Let `w` be a real function, almost everywhere strongly measurable for a measure `μ`. A function `f`
-is integrable, or locally integrable, for the measure `|w| μ` exactly if `w f` is for `μ`. The
-integral of `w f` for `μ` is that of `sign w • f` for `|w| μ`. No measurability of `f` is assumed.
-For a locally integrable function `f`, the measure `‖f‖ μ` is locally finite.
+is locally integrable for the measure `|w| μ` exactly if `w f` is for `μ`. No measurability of `f`
+is assumed. For a locally integrable function `f`, the measure `‖f‖ μ` is locally finite. The
+statement for integrability is `MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`.
 
 ## Main results
 
-* `MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`: the statement for integrability.
-* `MeasureTheory.integral_sign_smul_withDensity_enorm`: the change of variables
-  `∫ sign w • f d(|w| μ) = ∫ w • f dμ`.
-* `MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul`: the statement for
-  local integrability.
+* `MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul`: local
+  integrability for `|w| μ`.
 * `MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm`: the measure `‖f‖ μ` of
   a locally integrable function `f` is locally finite.
 -/
@@ -40,25 +33,6 @@ namespace MeasureTheory
 
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure X} {w : X → ℝ} {f : X → E}
-
-/-- A function `f` is integrable for `|w| μ` exactly if `w f` is integrable for `μ`. -/
-theorem integrable_withDensity_enorm_iff_integrable_smul (hw : AEStronglyMeasurable w μ) :
-    Integrable f (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔ Integrable (fun x ↦ w x • f x) μ := by
-  rw [integrable_withDensity_iff_integrable_smul₀' hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
-  simp only [toReal_eNorm, Real.norm_eq_abs]
-  have hs : AEStronglyMeasurable (fun x ↦ Real.sign (w x)) μ :=
-    (TauCeti.measurable_real_sign.comp_aemeasurable hw.aemeasurable).aestronglyMeasurable
-  have hs₁ : ∀ᵐ x ∂μ, ‖Real.sign (w x)‖ ≤ 1 := .of_forall fun x ↦ Real.abs_sign_le_one (w x)
-  -- Each of `|w| f` and `w f` is the product of the other one with the sign of `w`.
-  constructor <;> intro h <;> refine (h.bdd_smul 1 hs hs₁).congr (.of_forall fun x ↦ ?_)
-  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.abs_mul_sign]
-  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.self_mul_sign]
-
-/-- The integral of `sign w • f` for the measure `|w| μ` is the integral of `w • f` for `μ`. -/
-theorem integral_sign_smul_withDensity_enorm (hw : AEStronglyMeasurable w μ) (f : X → E) :
-    ∫ x, Real.sign (w x) • f x ∂(μ.withDensity fun x ↦ ‖w x‖ₑ) = ∫ x, w x • f x ∂μ := by
-  rw [integral_withDensity_eq_integral_toReal_smul₀ hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
-  simp only [toReal_eNorm, Real.norm_eq_abs, smul_smul, Real.abs_mul_sign]
 
 /-- A function `f` is locally integrable for `|w| μ` exactly if `w f` is locally integrable for
 `μ`. -/
