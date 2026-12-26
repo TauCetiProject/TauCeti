@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
@@ -102,6 +103,31 @@ theorem norm_sq_mfderiv_riemannianExp_le_of_riemannCurvatureNorm_le
     exact (le_add_of_nonneg_right (sq_nonneg _)).trans h
   rw [mul_comm, ← norm_radialExpJacobi_one v w]
   exact hfirst
+
+/-- A curvature bound along an exponential ray controls the norm of the exponential differential
+in every direction at each point on that ray. -/
+theorem norm_mfderiv_riemannianExp_smul_le_of_riemannCurvatureNorm_le
+    {p : M} {x : TangentSpace I p} (hx : x ∈ expDomain I M p) {K : ℝ}
+    (hK : ∀ s ∈ Icc (0 : ℝ) 1, (leviCivitaConnection I M).riemannCurvatureNorm
+      (riemannianExp I M p (s • x)) ≤ K) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
+    (w : TangentSpace I p) :
+    ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • x) w‖ ≤
+      Real.exp (max 1 (K * ‖x‖ ^ 2)) * ‖w‖ := by
+  have hy := (starConvex_expDomain p).smul_mem hx ht.1 ht.2
+  have hKy (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
+      (leviCivitaConnection I M).riemannCurvatureNorm (riemannianExp I M p (s • (t • x))) ≤ K := by
+    rw [smul_smul]
+    exact hK _ (unitInterval.mul_mem hs ht)
+  have hK₀ : 0 ≤ K := ((leviCivitaConnection I M).riemannCurvatureNorm_nonneg _).trans (hK t ht)
+  have hynorm : ‖t • x‖ ≤ ‖x‖ := norm_smul_le_of_norm_le_one
+    ((Real.norm_of_nonneg ht.1).trans_le ht.2) x
+  have hscale : K * ‖t • x‖ ^ 2 ≤ K * ‖x‖ ^ 2 := by gcongr
+  have hsq := norm_sq_mfderiv_riemannianExp_le_of_riemannCurvatureNorm_le hy hKy w
+  refine le_of_sq_le_sq (hsq.trans ?_) (by positivity)
+  rw [mul_pow, pow_two (Real.exp _), ← Real.exp_add]
+  refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (sq_nonneg _)
+  linarith [le_max_left (1 : ℝ) (K * ‖x‖ ^ 2),
+    hscale.trans (le_max_right 1 (K * ‖x‖ ^ 2))]
 
 /-- For a curvature norm bound `K` on the ray and a coefficient `κ` with
 `K * ‖v‖² ≤ κ < π²`, the model sine bounds the exponential differential from below.
