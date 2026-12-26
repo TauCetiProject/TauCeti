@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Star.Free
 public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.FreeAlgebra.Rescale
 import TauCeti.Algebra.Star.Free
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
@@ -25,6 +26,9 @@ rank condition, the `Module.finrank` of a piece is the `Nat.card` of the set of 
 both are zero when there are infinitely many such words. When the degrees count occurrences of each
 generator, every piece is a finite module. For degrees in a commutative monoid the word reversal
 `star` preserves every piece.
+
+Evaluation at homogeneous elements of the same degrees commutes with the projections to the pieces.
+If no nonempty word has degree zero, the piece of degree zero consists of the constants.
 -/
 
 public section
@@ -97,6 +101,49 @@ noncomputable instance instGradedAlgebraWordSpan (deg : I → Γ) :
 instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R (ι R) (fun i : I => Finsupp.single i 1) ν) :=
   finite_wordSpan_single R (ι R) ν
+
+section Components
+
+variable {𝒯 : Γ → Submodule R (FreeAlgebra R I)}
+  [GradedAlgebra 𝒯] {deg : I → Γ} (hι : ∀ i, ι R i ∈ 𝒯 (deg i))
+include hι
+
+/-- If the elements `a i` of a graded algebra have the degrees of the free generators, then the
+component of degree `g` of a polynomial in the `a i` is the value of the component of degree `g` of
+this polynomial. -/
+theorem decompose_lift {A : Type*} [Semiring A] [Algebra R A] {𝒜 : Γ → Submodule R A}
+    [GradedAlgebra 𝒜] {a : I → A} (ha : ∀ i, a i ∈ 𝒜 (deg i)) (x : FreeAlgebra R I) (g : Γ) :
+    (DirectSum.decompose 𝒜 (lift R a x) g : A) = lift R a (DirectSum.decompose 𝒯 x g) := by
+  let L : 𝒯 →ₐᵍ[R] 𝒜 := GradedAlgHom.ofAdjoinRangeEqTop (lift R a) (adjoin_range_ι R I) hι
+    fun i => by simpa using ha i
+  have hL (y : FreeAlgebra R I) : L y = lift R a y := by
+    simp only [L, GradedAlgHom.coe_ofAdjoinRangeEqTop]
+  simpa only [hL] using (map_directSumDecompose 𝒯 𝒜 L (x := x) (i := g)).symm
+
+/-- If no nonempty word in the free generators has degree zero, the component of degree zero of an
+element of the free algebra is its constant term. -/
+theorem decompose_zero_eq_algebraMap (hdeg : ∀ l : List I, (l.map deg).sum = 0 → l = [])
+    (x : FreeAlgebra R I) :
+    (DirectSum.decompose 𝒯 x 0 : FreeAlgebra R I) = algebraMap R _ (algebraMapInv x) := by
+  suffices h : GradedAlgebra.proj 𝒯 0 =
+      Algebra.linearMap R _ ∘ₗ (algebraMapInv : FreeAlgebra R I →ₐ[R] R).toLinearMap by
+    simpa [GradedAlgebra.proj_apply] using DFunLike.congr_fun h x
+  refine (basisFreeMonoid R I).ext fun w => ?_
+  have hw : (w.toList.map (ι R)).prod ∈ 𝒯 (w.toList.map deg).sum :=
+    SetLike.list_prod_map_mem_graded _ _ _ fun i _ => hι i
+  simp only [TauCeti.basisFreeMonoid_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    GradedAlgebra.proj_apply]
+  cases hl : w.toList with
+  | nil =>
+    rw [List.map_nil, List.prod_nil,
+      DirectSum.decompose_of_mem_same _ (SetLike.one_mem_graded 𝒯)]
+    simp
+  | cons i l =>
+    have h : ((i :: l).map deg).sum ≠ 0 := fun h => List.cons_ne_nil i l (hdeg _ h)
+    rw [DirectSum.decompose_of_mem_ne _ (hl ▸ hw) h]
+    simp
+
+end Components
 
 section Star
 
