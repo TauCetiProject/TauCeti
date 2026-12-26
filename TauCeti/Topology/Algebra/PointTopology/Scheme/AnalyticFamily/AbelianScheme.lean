@@ -304,11 +304,8 @@ theorem exists_isUniformization_of_smoothOfRelativeDimension (A : AbelianScheme 
 uniformised by `ℂᵍ`, for `g` the relative dimension of `A`. -/
 theorem exists_isUniformization (A : AbelianScheme (Spec (.of ℂ))) :
     ∃ e : (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) →+
-      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e := by
-  have : Subsingleton (Spec (.of ℂ)) := inferInstanceAs (Subsingleton (PrimeSpectrum ℂ))
-  have := (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
-    congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint ℂ))
-  exact A.exists_isUniformization_of_smoothOfRelativeDimension _
+      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e :=
+  A.exists_isUniformization_of_smoothOfRelativeDimension _
 
 /-- **The dimension of a uniformising space.** A complex normed space that uniformises an abelian
 scheme over `Spec ℂ`, smooth of relative dimension `g`, has complex dimension `g`. -/
