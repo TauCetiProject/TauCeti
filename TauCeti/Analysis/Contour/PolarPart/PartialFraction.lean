@@ -49,7 +49,9 @@ characterization identifies it with the Schwarz--Christoffel expression
   that tends to `0` at infinity is the sum of its principal parts.
 * `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto` -- the same with prescribed residues, stated
   through the limits of `(z - s) * f z`; `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto_of_injective`
-  indexes the poles by an injective family `a i`.
+  indexes the poles by an injective family `a i`, and
+  `TauCeti.Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub` recovers the sum of the
+  coefficients as the limit of `z * f z` at infinity.
 * `TauCeti.Contour.eqOn_sum_div_sub_iff` -- the resulting characterization of the functions
   `z ↦ ∑ s ∈ S, c s / (z - s)` off `S`.
 * `TauCeti.Contour.eq_of_eqOn_sum_div_sub` -- two such sums with the same distinct poles that agree
@@ -264,6 +266,15 @@ theorem eqOn_sum_div_sub_of_tendsto_of_injective {ι : Type*} [Fintype ι] {a : 
   dsimp only
   rw [Finset.sum_image fun i _ j _ hij => ha hij]
   simp [ha.extend_apply]
+
+/-- If `f` agrees off the poles with the partial-fraction sum `z ↦ ∑ i, c i / (z - a i)`, then
+`z * f z` tends to the sum `∑ i, c i` of the coefficients at infinity. -/
+theorem tendsto_mul_cobounded_of_eqOn_sum_div_sub {ι : Type*} [Fintype ι] {a c : ι → ℂ}
+    {f : ℂ → ℂ} (hf : EqOn f (fun z => ∑ i, c i / (z - a i)) (range a)ᶜ) :
+    Tendsto (fun z => z * f z) (cobounded ℂ) (𝓝 (∑ i, c i)) := by
+  refine (tendsto_mul_sum_div_sub_cobounded (S := Finset.univ) a c).congr' ?_
+  filter_upwards [isBounded_def.mp (finite_range a).isBounded] with z hz
+  rw [hf hz]
 
 /-- **Characterization of partial-fraction sums.** Off a finite set `S`, a function `f` agrees
 with `z ↦ ∑ s ∈ S, c s / (z - s)` if and only if it is holomorphic off `S`, satisfies
