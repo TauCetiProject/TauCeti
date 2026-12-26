@@ -250,7 +250,8 @@ theorem IsContactDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_contac
       (mem_timeDependentFlowDomain_of_forall_eq_zero (hK p hp) s t),
     fun p hp ↦ (mem_timeDependentFlowPartialDiffeomorph_target_iff le_top hX).2
       (mem_timeDependentFlowDomain_of_forall_eq_zero (hK p hp) t s),
-    fun p hp ↦ hφ ▸ timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by simp))
+    fun p hp ↦ hφ ▸ timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ (hX.of_le (by simp)).contMDiffAt)
       (hK p hp) s t,
     fun x hx ↦ ?_⟩
   rw [hφ]

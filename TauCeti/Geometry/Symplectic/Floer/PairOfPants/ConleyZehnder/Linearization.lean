@@ -108,7 +108,7 @@ private theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
       (x.val 0) = x.val (q.endSign * t) := by
   rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
     (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
-  exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+  exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
     (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 0 _
 
 /-- The starting point of a one-periodic orbit of `H_q` is fixed by the time-one map of the end

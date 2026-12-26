@@ -141,7 +141,7 @@ theorem moserDiffeomorph_apply_eq_self_of_forall_eq_zero {x : M}
     (s t : ℝ) : moserDiffeomorph hσ α s t x = x := by
   rw [moserDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    ((contMDiff_moserVectorField hσ).of_le (by simp))
+    (fun _ ↦ ((contMDiff_moserVectorField hσ).of_le (by simp)).contMDiffAt)
     (fun u ↦ (moserVectorField_eq_zero_iff (hσ u) x).2 (hx u)) s t
 
 /-- The Moser isotopy of the zero family of one-forms is the identity. -/
