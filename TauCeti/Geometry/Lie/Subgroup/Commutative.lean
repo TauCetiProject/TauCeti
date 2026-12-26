@@ -128,9 +128,7 @@ theorem mem_centralizer_iff_forall_Ad_apply_eq_self {K : Subgroup G}
   have hle : K ≤ Subgroup.centralizer ({g} : Set G) := by
     refine (le_iff_forall_lieExp_mem (I := I) hK hconn).mpr fun X hX ↦ ?_
     rw [Subgroup.mem_centralizer_singleton_iff]
-    have hconj := conj_lieExp (I := I) g X
-    rw [h X hX] at hconj
-    exact (mul_inv_eq_iff_eq_mul.mp hconj).symm
+    exact (commute_lieExp_of_Ad_apply_eq_self (h X hX)).symm
   rw [Subgroup.mem_centralizer_iff]
   exact fun k hk ↦ Subgroup.mem_centralizer_singleton_iff.mp (hle hk)
 

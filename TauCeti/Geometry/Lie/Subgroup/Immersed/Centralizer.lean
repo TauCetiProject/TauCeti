@@ -77,9 +77,7 @@ theorem mem_centralizer_integralLeafSubgroup_iff
   rw [integralLeafSubgroup_eq_closure_lieExp_image, Subgroup.centralizer_closure,
     Subgroup.mem_centralizer_iff]
   rintro _ ⟨X, hX, rfl⟩
-  have hconj := conj_lieExp (I := I) g X
-  rw [h X hX] at hconj
-  exact (mul_inv_eq_iff_eq_mul.mp hconj).symm
+  exact (commute_lieExp_of_Ad_apply_eq_self (h X hX)).symm
 
 /-- A derivation lies in the Lie algebra of the centralizer of the integral leaf subgroup of `S`
 exactly when it brackets to zero with `S`. -/

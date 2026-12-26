@@ -144,6 +144,18 @@ theorem comap_fst_inf_comap_snd_le_iff {X : LieIdeal R (L × L')} {I : LieIdeal 
   obtain ⟨hp₁, hp₂⟩ := (LieSubmodule.mem_inf ..).mp hp
   simpa using X.add_mem (h (LieIdeal.mem_comap.mp hp₁)) (h' (LieIdeal.mem_comap.mp hp₂))
 
+/-- If every element of `L` is `f q` for some `q ∈ ker g`, then `f` maps every ideal `K` of `M` that
+meets `ker g` in zero into the centre of `L`. -/
+private theorem mem_center_of_disjoint_ker {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'}
+    (hf : ∀ x, ∃ q, f q = x ∧ g q = 0) {K : LieIdeal R M} (hK : Disjoint K g.ker) {p : M}
+    (hp : p ∈ K) : f p ∈ LieAlgebra.center R L := by
+  refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
+  obtain ⟨q, rfl, hq⟩ := hf x
+  -- The bracket `⁅q, p⁆` lies in `K` and in `ker g`, so it is zero.
+  have h := hK.le_bot ((LieSubmodule.mem_inf ..).mpr
+    ⟨lie_mem_right R _ K q p hp, LieHom.mem_ker.mpr (by rw [LieHom.map_lie, hq, zero_lie])⟩)
+  rw [← LieHom.map_lie, (LieSubmodule.mem_bot _).mp h, map_zero]
+
 /-- The simple ideals of a product of two Lie algebras, one of which has trivial centre, for
 instance is semisimple, are the ideals `I × 0` and `0 × I'`, for simple ideals `I` of `L` and `I'`
 of `L'`. -/
@@ -162,21 +174,17 @@ theorem isAtom_prod_iff (hcenter : LieAlgebra.center R L = ⊥ ∨ LieAlgebra.ce
         (fun _ h₁ h₂ ↦ Prod.ext h₂ h₁) hK h'
     -- Otherwise `K` meets both factors in zero, so it brackets to zero with them. Then its
     -- components are central, so one of them vanishes and `K` lies in a factor after all.
-    have hd := (hK.not_le_iff_disjoint.mp h).le_bot
-    have hd' := (hK.not_le_iff_disjoint.mp h').le_bot
-    have h₁ {p : L × L'} (hp : p ∈ K) : p.1 ∈ LieAlgebra.center R L := by
-      refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
-      have := hd ((LieSubmodule.mem_inf ..).mpr
-        ⟨lie_mem_right R _ K (x, 0) p hp, LieHom.mem_ker.mpr (by simp)⟩)
-      simpa using congrArg Prod.fst ((LieSubmodule.mem_bot _).mp this)
-    have h₂ {p : L × L'} (hp : p ∈ K) : p.2 ∈ LieAlgebra.center R L' := by
-      refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
-      have := hd' ((LieSubmodule.mem_inf ..).mpr
-        ⟨lie_mem_right R _ K (0, x) p hp, LieHom.mem_ker.mpr (by simp)⟩)
-      simpa using congrArg Prod.snd ((LieSubmodule.mem_bot _).mp this)
     rcases hcenter with hL | hL'
-    · exact absurd (fun p hp ↦ LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp (hL ▸ h₁ hp))) h'
-    · exact absurd (fun p hp ↦ LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp (hL' ▸ h₂ hp))) h
+    · refine absurd (fun p hp ↦ ?_) h'
+      have hc := mem_center_of_disjoint_ker (f := LieHom.fst R L L') (fun x ↦ ⟨(x, 0), rfl, rfl⟩)
+        (hK.not_le_iff_disjoint.mp h) hp
+      rw [hL] at hc
+      exact LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp hc)
+    · refine absurd (fun p hp ↦ ?_) h
+      have hc := mem_center_of_disjoint_ker (f := LieHom.snd R L L') (fun x ↦ ⟨(0, x), rfl, rfl⟩)
+        (hK.not_le_iff_disjoint.mp h') hp
+      rw [hL'] at hc
+      exact LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp hc)
   · rintro (⟨I, hI, rfl⟩ | ⟨I', hI', rfl⟩)
     · exact isAtom_comap_fst_inf_ker_snd hI
     · exact isAtom_comap_snd_inf_ker_fst hI'
