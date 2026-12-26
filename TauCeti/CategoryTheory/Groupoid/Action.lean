@@ -471,13 +471,6 @@ theorem IsEquivariant.comp {Z : Type*} {p'' : Z → C} [GroupoidAction C p''] {�
   p_comp x := (hψ.p_comp (φ x)).trans (hφ.p_comp x)
   map_act a x h := (congrArg ψ (hφ.map_act a x h)).trans (hψ.map_act a (φ x) _)
 
-/-- The inverse of an equivariant bijection is equivariant. -/
-protected theorem IsEquivariant.symm {e : X ≃ Y} (he : IsEquivariant p p' e) :
-    IsEquivariant p' p e.symm where
-  p_comp y := (he.p_comp (e.symm y)).symm.trans (congrArg p' (e.apply_symm_apply y))
-  map_act _ y _ := e.injective <| ((he.map_act _ _ _).trans <|
-    (act_congr rfl (e.apply_symm_apply y) _ _).trans (e.apply_symm_apply _).symm).symm
-
 namespace IsEquivariant
 
 variable {φ : X → Y} (hφ : IsEquivariant p p' φ)

@@ -511,27 +511,6 @@ theorem fiberDiffeomorph_symm_apply {m n : C} (f : m ⟶ n) (hm : IsRegularValue
     (fiberDiffeomorph I J f hm hn).symm x = GroupoidAction.fiberMap (inv f) x :=
   (rfl)
 
-/-- **Equivariant smooth maps restrict to smooth maps of regular fibres.** A smooth equivariant map
-`φ` between two smooth actions restricts to a smooth map from the fibre of the first anchor over
-`m` to the fibre of the second, when `m` is a regular value of both anchors. -/
-theorem _root_.TauCeti.GroupoidAction.IsEquivariant.contMDiff_fiberRestrict {EY HY Y : Type*}
-    [NormedAddCommGroup EY] [NormedSpace ℝ EY] [FiniteDimensional ℝ EY] [TopologicalSpace HY]
-    {L : ModelWithCorners ℝ EY HY} [L.Boundaryless] [TopologicalSpace Y] [ChartedSpace HY Y]
-    [IsManifold L ∞ Y] {p' : Y → C} [GroupoidAction C p'] [IsLieGroupoidAction I J L p']
-    {φ : X → Y} (hφ : GroupoidAction.IsEquivariant p p' φ) (hφs : ContMDiff K L ∞ φ) {m : C}
-    (hm : IsRegularValue K I p m) (hm' : IsRegularValue L I p' m) :
-    letI := fiberChartedSpace I J hm
-    letI := fiberChartedSpace I J hm'
-    ContMDiff 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
-      𝓘(ℝ, Fin (finrank ℝ EY - finrank ℝ E) → ℝ) ∞ (hφ.fiberRestrict m) := by
-  let := fiberChartedSpace I J hm
-  let := fiberChartedSpace I J hm'
-  have := isManifold_fiber I J hm
-  have := isManifold_fiber I J hm'
-  exact (isSmoothEmbedding_coe_fiber I J hm').contMDiff_iff_comp.2 <|
-    (hφs.comp (isSmoothEmbedding_coe_fiber I J hm).contMDiff).congr fun x ↦
-      hφ.coe_fiberRestrict m x
-
 end IsLieGroupoidAction
 
 /-! ### Equivariant maps between regular fibres -/

@@ -130,7 +130,7 @@ def fiberFunctor :
     LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M) ⥤ ManifoldCat.{u, 0, 0} where
   obj := fiber I m₀
   map {X Y} φ := ManifoldCat.ofHom ⟨φ.isEquivariant.fiberRestrict _,
-    φ.isEquivariant.contMDiff_fiberRestrict I (I.prod I) φ.toContMDiffMap.contMDiff
+    φ.isEquivariant.contMDiff_fiberRestrict I (I.prod I) le_rfl φ.toContMDiffMap.contMDiff
       (isRegularValue_anchor I X.modelWithCorners X.anchor (Codiscrete.mk m₀))
       (isRegularValue_anchor I Y.modelWithCorners Y.anchor (Codiscrete.mk m₀))⟩
   map_id X := ManifoldCat.hom_ext <| ContMDiffMap.ext fun x ↦ Subtype.ext <|
