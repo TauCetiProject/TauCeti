@@ -177,7 +177,7 @@ instance (priority := 100) surjective (f : Y ⟶ X) [IsArcCover f] : Surjective 
     @exists_lift _ _ f _ (X.residueField x) (CommRingCat.commRing _) inferInstance inferInstance
       inferInstance (X.fromSpecResidueField x)
   -- Any point of `Spec W` works, since the whole of `Spec (X.residueField x)` lies over `x`.
-  obtain ⟨w⟩ : Nonempty (Spec (.of W)) := inferInstanceAs (Nonempty (PrimeSpectrum W))
+  obtain ⟨w⟩ : Nonempty (Spec (.of W)) := inferInstance
   refine ⟨b w, ?_⟩
   rw [← Scheme.Hom.comp_apply, hb, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
 
