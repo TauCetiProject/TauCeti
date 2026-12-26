@@ -26,10 +26,10 @@ does not depend on the subgroup: two open uniform subgroups have the same dimens
 
 Open subgroups and quotients by closed normal subgroups of compact `p`-adic analytic groups are
 again compact `p`-adic analytic, and an open subgroup has the same dimension. The common input is
-that an open normal subgroup which is a topologically finitely generated powerful pro-`p` group
+that an open subgroup which is a topologically finitely generated powerful pro-`p` group
 contains open normal uniform subgroups of the ambient group inside every neighbourhood of the
-identity (`TauCeti.IsPowerful.exists_openNormalSubgroup_isUniform_subset`): the terms `λ_k` of its
-lower `p`-series for large `k`.
+identity (`TauCeti.IsPowerful.exists_openNormalSubgroup_isUniform_subset`). Normality comes
+from passing to a deep characteristic subgroup of an open normal subgroup.
 
 ## Main definitions
 
@@ -116,11 +116,9 @@ theorem IsUniform.padicAnalyticDim_eq {U : Subgroup G} (hU : IsUniform p U)
   rw [padicAnalyticDim, ← hVd]
   exact hV.topologicalGeneratorRankNat_eq_of_isOpen hVo hUo hU
 
-/-- **Open normal uniform subgroups inside a neighbourhood of the identity.** If `U` is an open
-normal subgroup that is a topologically finitely generated powerful pro-`p` group, then every
-neighbourhood of the identity contains an open normal subgroup of the ambient group that is
-uniform: a term `λ_k` of the lower `p`-series of `U` for large `k`. -/
-theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G} [U.Normal]
+-- First handle the case where the powerful subgroup is already normal.
+private theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset_of_normal
+    {U : Subgroup G} [U.Normal]
     (hU : IsPowerful p U) (hUo : IsOpen (U : Set G)) (hP : IsProP p U)
     (hfg : IsTopologicallyFinitelyGenerated U) {S : Set G} (hS : S ∈ 𝓝 (1 : G)) :
     ∃ W : OpenNormalSubgroup G, IsUniform p W.toSubgroup ∧ (W : Set G) ⊆ S := by
@@ -130,6 +128,48 @@ theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G} [
   have : ((pLowerCentralSeries p U k).map U.subtype).Normal :=
     (isTopCharacteristic_pLowerCentralSeries (G := U) p k).map_subtype_normal
   exact ⟨⟨⟨_, hopen⟩, this⟩, hk, hkS⟩
+
+/-- **Open normal uniform subgroups inside a neighbourhood of the identity.** An open
+finitely generated powerful pro-`p` subgroup suffices, even if it is not normal. -/
+theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G}
+    (hU : IsPowerful p U) (hUo : IsOpen (U : Set G)) (hP : IsProP p U)
+    (hfg : IsTopologicallyFinitelyGenerated U) {S : Set G} (hS : S ∈ 𝓝 (1 : G)) :
+    ∃ W : OpenNormalSubgroup G, IsUniform p W.toSubgroup ∧ (W : Set G) ⊆ S := by
+  have : CompactSpace U :=
+    isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hUo).isCompact
+  obtain ⟨N, hNU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hUo U.one_mem
+  have hle : N.toSubgroup ≤ U := hNU
+  obtain ⟨k, hk⟩ := (hP.hasAntitoneBasis_nhds_one_pLowerCentralSeries hfg hp.out).mem_iff.mp
+    ((U.subgroupOf_isOpen N.toSubgroup N.isOpen).mem_nhds (Subgroup.one_mem _))
+  -- The normal subgroup N need not be powerful. Its k-th term W lies between
+  -- λ_{2k}(U) and λ_k(U), since λ_k(U) lies in N.
+  let W := (pLowerCentralSeries p N.toSubgroup k).map N.toSubgroup.subtype
+  have : W.Normal :=
+    (isTopCharacteristic_pLowerCentralSeries (G := N.toSubgroup) p k).map_subtype_normal
+  have hWU : W ≤ U := (Subgroup.map_subtype_le _).trans hle
+  have hlo : pLowerCentralSeries p U (k + k) ≤ W.subgroupOf U := by
+    rw [← hU.map_subtype_pLowerCentralSeries_pLowerCentralSeries hp.out hP hfg]
+    rintro _ ⟨x, hx, rfl⟩
+    let g := (U.subtype.comp (pLowerCentralSeries p U k).subtype).codRestrict
+      N.toSubgroup (fun y ↦ hk y.property)
+    have hg : Continuous g := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+    rw [Subgroup.mem_subgroupOf]
+    exact ⟨g x, Subgroup.map_le_iff_le_comap.mp
+      (g.map_pLowerCentralSeries_le hg k) hx, rfl⟩
+  have hhi : W.subgroupOf U ≤ pLowerCentralSeries p U k := by
+    intro x hx
+    obtain ⟨y, hy, he⟩ := Subgroup.mem_subgroupOf.mp hx
+    exact (Subgroup.inclusion hle).map_pLowerCentralSeries_le
+      (Subgroup.continuous_inclusion hle) k ⟨y, hy, Subtype.ext he⟩
+  have ho := Subgroup.isOpen_mono hlo (hfg.isOpen_pLowerCentralSeries hp.out _)
+  have e := Subgroup.subgroupOfContinuousMulEquivOfLe hWU
+  have hW := (isPowerful_congr e).mp (hU.of_pLowerCentralSeries_le_of_le hp.out hP hfg hlo hhi)
+  have hWo : IsOpen (W : Set G) := by
+    rw [← Subgroup.map_subgroupOf_eq_of_le hWU, Subgroup.coe_map]
+    exact hUo.isOpenMap_subtypeVal _ ho
+  exact hW.exists_openNormalSubgroup_isUniform_subset_of_normal hWo
+    ((Subgroup.isProP_subgroupOf_iff hWU).mp (hP.subgroup _))
+    ((isTopologicallyFinitelyGenerated_congr e).mp (hfg.of_openSubgroup ⟨_, ho⟩)) hS
 
 end Compact
 
