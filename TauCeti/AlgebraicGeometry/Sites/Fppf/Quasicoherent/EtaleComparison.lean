@@ -11,8 +11,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Quasicoherent
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
-import TauCeti.CategoryTheory.Sites.ExactImageSieve
-import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution.FreeSheafSections
+import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage.Vanishing
 
 /-!
 # Acyclicity of quasi-coherent modules for the fppf-to-étale comparison
@@ -76,30 +75,22 @@ theorem isZero_sheafHigherDirectImage_aX_fppfSheaf_succ (F : S.Modules) [F.IsQua
     (q : ℕ) :
     IsZero (((Etale.forget S).sheafHigherDirectImage AddCommGrpCat.{u + 1}
       (smallEtaleTopology S) (fppfTopology.over S) (q + 1)).obj (fppfSheaf F)) := by
-  let I := injectiveResolution (fppfSheaf F)
-  let p := aXPushforward S AddCommGrpCat.{u + 1}
-  let L := (p.mapHomologicalComplex _).obj I.cocomplex
-  refine IsZero.of_iso ((L.exactAt_iff_isZero_homology (q + 1)).1 ?_)
-    (I.isoRightDerivedObj p (q + 1))
-  rw [L.exactAt_iff' q (q + 1) (q + 2) (by simp) (by simp)]
-  refine (L.sc' q (q + 1) (q + 2)).exact_iff_imageSieve_mem.2 fun {U} s hs ↦ ?_
-  dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor'] at s hs
-  refine (mem_smallEtaleTopology_iff _).2 fun x ↦ ?_
-  obtain ⟨V, k, y, hV, -, hy⟩ := (mem_smallEtaleTopology_iff_isAffine (⊤ : Sieve U)).1
-    ((smallEtaleTopology S).top_mem U) x
-  let t := (L.X (q + 1)).obj.map k.op s
-  have ht : (L.d (q + 1) (q + 2)).hom.app (op V) t = 0 := by
-    rw [NatTrans.naturality_apply, hs, map_zero]
-  have : IsAffine ((Etale.forget S).obj V).left := hV
-  -- Restriction along `Etale.forget S` evaluates the original resolution at its image;
-  -- in particular, `t` and `ht` are a cycle in that fppf section complex.
-  obtain ⟨b, hb⟩ := FreeSheafSections.exists_d_hom_app_eq_of_resolution
-      (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S))
-      (I.ι.f 0) I.ι_f_zero_comp_complex_d I.exact₀
-      I.cocomplex_exactAt_succ ((Etale.forget S).obj V)
-      (fun _ _ ↦ Abelian.Ext.subsingleton_of_injective _ _ _) q
-      (subsingleton_fppfCohomology_fppfSheaf_succ_of_isAffine q F _) t ht
-  exact ⟨V, k, y, ⟨b, hb⟩, hy⟩
+  apply (Etale.forget S).isZero_sheafHigherDirectImage_succ_of_locally_eq_zero
+    (smallEtaleTopology S) (fppfTopology.over S)
+    (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S))
+  intro U x
+  let R : Sieve U := Sieve.generate (fun {V} (_ : V ⟶ U) ↦ IsAffine V.left)
+  refine ⟨R, (mem_smallEtaleTopology_iff R).2 fun z ↦ ?_, ?_⟩
+  · obtain ⟨V, k, y, hV, -, hy⟩ := (mem_smallEtaleTopology_iff_isAffine (⊤ : Sieve U)).1
+      ((smallEtaleTopology S).top_mem U) z
+    exact ⟨V, k, y, ⟨V, 𝟙 V, k, hV, Category.id_comp _⟩, hy⟩
+  · rintro V f ⟨W, g, k, hW, rfl⟩
+    have : IsAffine ((Etale.forget S).obj W).left := hW
+    have hz : (Abelian.Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1}
+        (fppfTopology.over S)).map ((Etale.forget S).map k))).comp x (zero_add _) = 0 :=
+      (subsingleton_fppfCohomology_fppfSheaf_succ_of_isAffine q F _).elim _ _
+    rw [Functor.map_comp, Functor.map_comp, ← Abelian.Ext.mk₀_comp_mk₀_assoc, hz,
+      Abelian.Ext.comp_zero]
 
 /-- The Leray edge map for `a_S`, with coefficients in the fppf sheaf of a quasi-coherent
 module, is bijective in every degree. Both sheaf categories use coefficients in universe
