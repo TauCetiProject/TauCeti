@@ -250,15 +250,6 @@ variable {JV : AlmostComplexStructure V}
     toPositiveHalfSpinors o hQ b ρ hρ u)
   (hu₁ : ‖u‖ = 1)
 
-include hJV h₀ h₂ in
-/-- The model Kähler two-vector of `JV` is self-dual for `o`, when `JV` is read from `J₀` through
-`b` and the frame `e` is positively oriented for `o`. -/
-theorem hodgeStar_kahlerForm_model (he : (e.map b.repr.symm).toBasis.orientation = o)
-    (hkl : 2 + 2 = finrank ℝ V) : o.hodgeStar hkl JV.kahlerForm = JV.kahlerForm :=
-  AlmostComplexStructure.hodgeStar_kahlerForm
-    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
-    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]) hkl he
-
 include hJV hu hu₁ in
 /-- **Taubes's canonical connection exists and is unique**: for a unit model spinor `u` on the
 canonical line of the model complex structure `JV`, exactly one connection form on the determinant
@@ -427,7 +418,7 @@ theorem selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add
     (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) =
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (((√r : ℝ) : ℂ) • 𝔲[u] x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA' r x := by
-  have hself := hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he (Fact.out : finrank ℝ V = 4).symm
+  have hself := hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he
   rw [canonicalPerturbation_def, SpinCStructure.quadraticTwoForm_smul,
     quadraticTwoForm_canonicalSpinor (JV := JV) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
       hself hW x (Jx := j.almostComplexStructureAt x) (fun v ↦ by simp), hu₁, smul_smul]

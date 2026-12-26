@@ -346,7 +346,7 @@ private theorem cliffordRestriction_canonicalPerturbation_apply (hA' : IsConnect
   rw [canonicalPerturbation_def, map_sub, _root_.map_smul, _root_.map_smul, map_add,
     SpinCStructure.cliffordRestriction_hodgeStar, sub_apply, smul_apply, smul_apply, add_apply,
     cliffordRestriction_kahlerForm_apply _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
-      (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he _) hW (Jx := j.almostComplexStructureAt x)
+      (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) hW (Jx := j.almostComplexStructureAt x)
       (fun v ↦ by simp), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
 
 include hJV hu hu₁ hA hW he in
@@ -406,7 +406,6 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
         (-mextDeriv θ.val x) / 2 =
       t ^ 2 / 8 * (1 - ‖⟪𝔲[u] x, χ x⟫_ℂ‖ ^ 2 + ‖χ x - ⟪𝔲[u] x, χ x⟫_ℂ • 𝔲[u] x‖ ^ 2) := by
   have hself := hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he
-    (Fact.out : finrank ℝ V = 4).symm
   have hJx (v : TangentSpace IB x) :
       j.almostComplexStructureAt x v = j.tangentLinearIsometryEquiv hj x v := by simp
   set G := (alternatingFormEquiv (TangentSpace IB x) 2).symm (-mextDeriv θ.val x) with hGdef
