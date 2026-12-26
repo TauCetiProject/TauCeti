@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
@@ -214,6 +215,15 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
     (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- The Schatten classes of operators between nonzero Hilbert spaces are nonzero, since they contain
+the operators of rank one. -/
+instance [Nontrivial E] [Nontrivial F] : Nontrivial (SchattenClass 𝕜 p E F) := by
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  obtain ⟨f, hf⟩ := exists_ne (0 : F)
+  refine ⟨⟨⟨InnerProductSpace.rankOne 𝕜 f e, mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p
+    (k := 1) (by exact_mod_cast InnerProductSpace.rank_rankOne_le f e)⟩, 0, fun h ↦ ?_⟩⟩
+  simpa [he, hf] using congrArg OperatorGauge.Carrier.toContinuousLinearMap h
 
 /-- Every operator into a finite-dimensional space belongs to every Schatten class `S_p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional [FiniteDimensional 𝕜 F]

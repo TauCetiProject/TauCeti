@@ -26,6 +26,9 @@ the lower comparison with the first absolute moment of `ν`:
 
 * `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`: `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`.
 
+If the `p`-th moment norm of `ν` is infinite, so is the `ν`-random norm of every nonzero tuple
+(`MeasureTheory.Measure.lawNorm_eq_top`).
+
 These are the identities behind the comparison of type and cotype constants for different
 symmetric coefficient laws.
 
@@ -47,6 +50,16 @@ namespace MeasureTheory.Measure
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [Fintype ι] {μ ν : Measure 𝕜} {s : ℝ≥0∞}
 
+/-- For a symmetric law `ν`, multiplying the coordinates by scalars of modulus one preserves the
+product law of independent coefficients with law `ν`. -/
+theorem _root_.TauCeti.SymmetricLaw.measurePreserving_smul_pi [SigmaFinite ν]
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
+    MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
+      (Measure.pi fun _ : ι ↦ ν) :=
+  measurePreserving_pi _ _ (f := fun i z ↦ a i • z) fun i ↦
+    ⟨measurable_const_smul (a i), by
+      simpa using ((TauCeti.symmetricLaw_iff.mp hν) (a i) (ha i)).map_eq⟩
+
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -58,12 +71,7 @@ theorem lawNorm_smul_of_forall_norm_eq_one [SigmaFinite ν]
     lawNorm ν s (a • x) = lawNorm ν s x := by
   have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) (Measure.pi fun _ : ι ↦ ν) :=
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
-  have hmp : MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
-      (Measure.pi fun _ : ι ↦ ν) :=
-    measurePreserving_pi _ _ (f := fun i z ↦ a i • z) fun i ↦
-      ⟨measurable_const_smul (a i), by
-        simpa using ((TauCeti.symmetricLaw_iff.mp hν) (a i) (ha i)).map_eq⟩
-  have := eLpNorm_comp_measurePreserving (p := s) hm hmp
+  have := eLpNorm_comp_measurePreserving (p := s) hm (hν.measurePreserving_smul_pi ha)
   simpa [lawNorm_def, Function.comp_def, Pi.smul_apply', smul_eq_mul, mul_smul,
     smul_comm (a _)] using this
 
@@ -83,26 +91,29 @@ end Seminormed
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
+/-- For a symmetric coefficient law with infinite `p`-th moment norm, `1 ≤ p`, the random norm of
+every nonzero tuple is infinite. -/
+theorem lawNorm_eq_top (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hνp : eLpNorm id p ν = ∞) {x : ι → E} (hx : x ≠ 0) : lawNorm ν p x = ∞ := by
+  classical
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
+  have := hν.isNegInvariant
+  have hsingle := lawNorm_indicator_le (ν := ν) hp {j} x
+  rw [Set.indicator_singleton, aestronglyMeasurable_id.lawNorm_single, hνp,
+    ENNReal.top_mul (eNorm_ne_zero.2 hj)] at hsingle
+  exact top_unique hsingle
+
 /-- **Comparison with the first absolute moment.** For symmetric laws `μ` of unimodular scalars
 and `ν`, `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`. When `ν` has infinite first moment and
 `x ≠ 0`, both sides are infinite. -/
 theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
     eLpNorm id 1 ν * lawNorm μ p x ≤ lawNorm ν p x := by
-  classical
   by_cases h₁ : eLpNorm id 1 ν = ∞
   · by_cases hx : x = 0
     · simp [hx]
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-    have : ν.IsNegInvariant := ⟨by
-      simpa [Measure.neg_def, Function.comp_def] using
-        ((TauCeti.symmetricLaw_iff.mp hν) (-1) (by simp)).map_eq⟩
-    have hp_top : eLpNorm id p ν = ∞ :=
-      top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)
-    have hsingle := lawNorm_indicator_le (ν := ν) hp {j} x
-    rw [Set.indicator_singleton, aestronglyMeasurable_id.lawNorm_single, hp_top,
-      ENNReal.top_mul (eNorm_ne_zero.2 hj)] at hsingle
-    exact le_trans le_top hsingle
+    rw [lawNorm_eq_top hν hp (top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)) hx]
+    exact le_top
   -- Jensen's inequality for each frozen `u`, then iterated `Lᵖ` norms over `μ ⊗ ν` in both orders.
   have hν₁ : Integrable id ν := memLp_one_iff_integrable.mp
     ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h₁))
