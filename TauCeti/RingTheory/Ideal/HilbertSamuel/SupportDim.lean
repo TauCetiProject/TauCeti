@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Ideal.HilbertSamuel
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.KrullDimension.Secant
-import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.Length.Support
 
 /-!
