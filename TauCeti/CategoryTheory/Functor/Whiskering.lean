@@ -22,6 +22,9 @@ A bifunctor `F` which inverts the components of `η : 𝟭 ⟶ G` in its first v
 `θ : 𝟭 ⟶ H` in its second variable is isomorphic to `(X, Y) ↦ F (G X) (H Y)`
 (`CategoryTheory.Functor.whiskeringLeft₂IsoOfIsIso`), for instance when `G` and `H` are
 localizations.
+
+A natural transformation from a bifunctor to a flipped bifunctor, such as a braiding, is natural in
+both variables at once (`CategoryTheory.NatTrans.naturality₂_of_flip`).
 -/
 
 public section
@@ -93,3 +96,20 @@ theorem whiskeringLeft₂IsoOfIsIso_hom_app_app (X : C) (Y : D) :
 end Bifunctor
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+/-- Naturality in both variables of a natural transformation `τ : F ⟶ H.flip`, such as a
+braiding. -/
+@[reassoc]
+theorem naturality₂_of_flip {C D E : Type*} [Category* C] [Category* D] [Category* E]
+    {F : C ⥤ D ⥤ E} {H : D ⥤ C ⥤ E} (τ : F ⟶ H.flip) {X X' : C} {Y Y' : D}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    (F.map f).app Y ≫ (F.obj X').map g ≫ (τ.app X').app Y' =
+      (τ.app X).app Y ≫ (H.map g).app X ≫ (H.obj Y').map f := by
+  have h₁ := (τ.app X').naturality g
+  have h₂ := congr($(τ.naturality f).app Y)
+  dsimp at h₁ h₂
+  rw [h₁, reassoc_of% h₂, NatTrans.naturality]
+
+end CategoryTheory.NatTrans

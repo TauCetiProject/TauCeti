@@ -109,7 +109,7 @@ private lemma shift₁_right_eq_model :
   have h₂ := TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_counit K L n
   have h₃ := NatTrans.congr_app ((γ).naturality ((Q.commShiftIso n).inv.app K)) (Q.obj L)
   have h₄ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom (K⟦n⟧) L
-  rw [derivedTensorOfMapToCochain_app_app, mapCochainTensorCurriedIso_hom_app_app] at h₄
+  rw [mapCochainTensorCurriedIso_hom_app_app] at h₄
   dsimp at h₁ h₃ h₄
   simp only [Category.assoc]
   rw [← h₁, ← Functor.map_comp_assoc, h₂]
@@ -203,7 +203,7 @@ private lemma shift₁_left_eq_model :
   dsimp only [Functor.comp_obj]
   -- Compute `γ` on the complexes `K` and `L`.
   have hγ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom K L
-  rw [derivedTensorOfMapToCochain_app_app, mapCochainTensorCurriedIso_hom_app_app] at hγ
+  rw [mapCochainTensorCurriedIso_hom_app_app] at hγ
   dsimp at hγ
   simp only [Category.assoc]
   rw [← Functor.map_comp, hγ]
