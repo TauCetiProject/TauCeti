@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.LinearAlgebra.Dimension.SupIndep
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
@@ -116,18 +116,11 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 theorem tmul_mem_weightSpace {lam mu : X} {m : M} {n : N} (hm : m ∈ weightSpace D q M lam)
     (hn : n ∈ weightSpace D q N mu) :
     tmul K U m n ∈ weightSpace D q (Tensor K U M N) (lam + mu) := by
-  rw [mem_weightSpace] at hm hn ⊢
-  intro y
-  simp only [k_smul_tmul, hm y, hn y, tmul_smul, ← smul_tmul', smul_smul, map_add,
-    LinearMap.add_apply]
-  rcases eq_or_ne q 0 with rfl | hq
-  · -- `K_y` is invertible, so a nonzero vector has weight pairing to `0` with `y`
-    rcases eq_or_ne (D.pairing lam y) 0 with h | h
-    · simp [h]
-    · have h0 : m = 0 := by
-        simpa [zero_zpow _ h, (isUnit_k D (0 : K) y).smul_eq_zero] using hm y
-      simp [h0]
-  · rw [zpow_add₀ hq, mul_comm]
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  refine mem_weightSpace.mpr fun y => ?_
+  rw [k_smul_tmul, mem_weightSpace.mp hm y, mem_weightSpace.mp hn y, tmul_smul, ← smul_tmul',
+    smul_smul, zpow_pairing_add_of_mem_weightSpace hm hm0, mul_comm]
 
 /-- **The tensor product of two type-1 weight modules is a type-1 weight module.** -/
 theorem IsTypeOneWeightModule.tensor (hM : IsTypeOneWeightModule D q M)
@@ -191,17 +184,10 @@ theorem IsTypeOneWeightModule.map_tensorEquiv_weightSpace (hM : IsTypeOneWeightM
   refine le_iSup_of_le p.1
     (Submodule.map₂_le_map₂_right fun n hn => mem_weightSpace.mpr fun y => ?_)
   rw [mem_weightSpace.mp hn y]
-  congr 1
-  have hy : q ^ D.pairing (p.1 + p.2) y = q ^ D.pairing nu y := congrFun hp y
-  rcases eq_or_ne q 0 with rfl | hq
-  · have h : D.pairing p.1 y = 0 := by
-      by_contra h
-      exact hm0 (by simpa [zero_zpow _ h, (isUnit_k D (0 : K) y).smul_eq_zero] using
-        mem_weightSpace.mp hm y)
-    simpa [h] using hy
-  · rw [map_add, LinearMap.add_apply, zpow_add₀ hq] at hy
-    rw [map_sub, LinearMap.sub_apply, zpow_sub₀ hq, ← hy,
-      mul_div_cancel_left₀ _ (zpow_ne_zero _ hq)]
+  refine congrArg (· • n) (mul_left_cancel₀ (zpow_pairing_ne_zero_of_mem_weightSpace hm hm0 y) ?_)
+  rw [← zpow_pairing_add_of_mem_weightSpace hm hm0, ← zpow_pairing_add_of_mem_weightSpace hm hm0,
+    add_sub_cancel]
+  exact congrFun hp y
 
 /-- **Weight multiplicities of a tensor product.** For type-1 weight modules `M` and `N` with
 finite-dimensional weight spaces and a generic parameter `q`,
@@ -226,7 +212,7 @@ theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumP
     Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
       (Module.Finite.iff_fg.mp inferInstance))
   rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
-  exact hind.finrank_iSup.trans
+  exact (finrank_iSup_eq_finsum_finrank_of_iSupIndep hind).trans
     (finsum_congr fun a => Submodule.finrank_map₂_tensorProductMk _ _)
 
 /-! ### Nilpotence -/
