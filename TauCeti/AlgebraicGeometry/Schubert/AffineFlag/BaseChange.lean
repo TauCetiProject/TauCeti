@@ -173,7 +173,7 @@ theorem restrict_flagEquiv_symm (U : GrassmannianFlag A (A ⊗[R] M) q) (he : Mo
 
 variable {ι : Type*} {s t : ι → Fin n} {α : ι → Module.End R M} {β : ι → Module.End S N}
 
-variable (q A) in
+variable (q A s t) in
 /-- The families of kernels compatible with transitions on either side of a module base change
 describe the same families over any further algebra, if the base change intertwines the
 transitions. -/
@@ -196,7 +196,7 @@ def transitionEquiv (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α 
 theorem transitionEquiv_apply_coe (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
     (W : {W : ∀ i, G(q i, A ⊗[S] N; A) //
       ∀ a, (W (s a)).toSubmodule.map ((β a).baseChange A) ≤ (W (t a)).toSubmodule}) (i : Fin n) :
-    (hf.transitionEquiv q A h W).val i = hf.grassmannianEquiv A (W.val i) :=
+    (hf.transitionEquiv q A s t h W).val i = hf.grassmannianEquiv A (W.val i) :=
   (rfl)
 
 /-- The inverse correspondence transports each member by the inverse Grassmannian equivalence. -/
@@ -204,7 +204,7 @@ theorem transitionEquiv_apply_coe (h : ∀ a, (β a).restrictScalars R ∘ₗ f 
 theorem transitionEquiv_symm_apply_coe (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
     (W : {W : ∀ i, G(q i, A ⊗[R] M; A) //
       ∀ a, (W (s a)).toSubmodule.map ((α a).baseChange A) ≤ (W (t a)).toSubmodule}) (i : Fin n) :
-    ((hf.transitionEquiv q A h).symm W).val i = (hf.grassmannianEquiv A).symm (W.val i) :=
+    ((hf.transitionEquiv q A s t h).symm W).val i = (hf.grassmannianEquiv A).symm (W.val i) :=
   (rfl)
 
 end Points
@@ -235,7 +235,7 @@ private theorem exists_transitionPoint (h : ∀ a, (β a).restrictScalars R ∘�
     have : IsScalarTower R S A := .of_algebraMap_eq' rfl
     let a' : Over.mk (Spec.algebraMap S A) ⟶ transitionScheme S N q s t β := Over.homMk a ha
     refine ⟨(transitionSchemeHomEquiv.symm
-      (hf.transitionEquiv q A h (transitionSchemeHomEquiv a'))).left, ?_, fun i ↦ ?_⟩
+      (hf.transitionEquiv q A s t h (transitionSchemeHomEquiv a'))).left, ?_, fun i ↦ ?_⟩
     · rw [Over.w, ← Category.assoc, ha]
       exact (Spec.algebraMap_comp_algebraMap R S A).symm
     · rw [transitionSchemeHomEquiv_symm_apply_π, transitionEquiv_apply_coe,
@@ -256,6 +256,7 @@ private theorem transitionPoint_naturality (h : ∀ a, (β a).restrictScalars R 
     rw [(hf.exists_transitionPoint q h _).choose_spec.2, Category.assoc, Category.assoc,
       (hf.exists_transitionPoint q h _).choose_spec.2]
 
+variable (s t) in
 /-- The comparison of transition schemes along an arbitrary module base change `f`, for transitions
 that are intertwined by `f`. -/
 def transitionSchemeHom (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a) :
@@ -263,12 +264,12 @@ def transitionSchemeHom (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ
   Scheme.homOfAffinePoints (fun a ↦ (hf.exists_transitionPoint q h a).choose)
     (hf.transitionPoint_naturality q h)
 
-variable (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+variable (s t) (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
 
 /-- The comparison of transition schemes lies over the map of affine base schemes. -/
 @[reassoc (attr := simp)]
 theorem transitionSchemeHom_toSpec :
-    hf.transitionSchemeHom q h ≫ (transitionScheme R M q s t α).hom =
+    hf.transitionSchemeHom q s t h ≫ (transitionScheme R M q s t α).hom =
       (transitionScheme S N q s t β).hom ≫ Spec.algebraMap R S := by
   apply Scheme.hom_ext_of_forall_spec
   intro A a
@@ -279,7 +280,7 @@ theorem transitionSchemeHom_toSpec :
 /-- The comparison of transition schemes classifies the base change of each member of the family. -/
 @[reassoc (attr := simp)]
 theorem transitionSchemeHom_π (i : Fin n) :
-    hf.transitionSchemeHom q h ≫ transitionSchemeπ R M q s t α i =
+    hf.transitionSchemeHom q s t h ≫ transitionSchemeπ R M q s t α i =
       transitionSchemeπ S N q s t β i ≫ hf.grassmannianSchemeHom (q i) := by
   apply Scheme.hom_ext_of_forall_spec
   intro A a
@@ -294,8 +295,8 @@ theorem transitionSchemeHomEquiv_symm_comp_transitionSchemeHom {A : Type u}
     [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
     (U : {W : ∀ i, G(q i, A ⊗[S] N; A) //
       ∀ a, (W (s a)).toSubmodule.map ((β a).baseChange A) ≤ (W (t a)).toSubmodule}) :
-    (transitionSchemeHomEquiv.symm U).left ≫ hf.transitionSchemeHom q h =
-      (transitionSchemeHomEquiv.symm (hf.transitionEquiv q A h U)).left := by
+    (transitionSchemeHomEquiv.symm U).left ≫ hf.transitionSchemeHom q s t h =
+      (transitionSchemeHomEquiv.symm (hf.transitionEquiv q A s t h U)).left := by
   apply transitionScheme_hom_ext
   · rw [Category.assoc, transitionSchemeHom_toSpec, ← Category.assoc, Over.w, Over.w]
     exact Spec.algebraMap_comp_algebraMap R S A
@@ -304,11 +305,12 @@ theorem transitionSchemeHomEquiv_symm_comp_transitionSchemeHom {A : Type u}
 
 /-- **Transition schemes commute with base change.** For a module base change `f` along `R → S` and
 transitions intertwined by `f`, the transition scheme of `N` over `Spec S` is the pullback of the
-transition scheme of `M` along `Spec S ⟶ Spec R`, with projection `hf.transitionSchemeHom q h`. -/
+transition scheme of `M` along `Spec S ⟶ Spec R`, with projection
+`hf.transitionSchemeHom q s t h`. -/
 theorem isPullback_transitionSchemeHom :
-    IsPullback (hf.transitionSchemeHom q h) (transitionScheme S N q s t β).hom
+    IsPullback (hf.transitionSchemeHom q s t h) (transitionScheme S N q s t β).hom
       (transitionScheme R M q s t α).hom (Spec.algebraMap R S) := by
-  refine Scheme.isPullback_of_forall_spec (hf.transitionSchemeHom_toSpec q h) fun B a b hab ↦ ?_
+  refine Scheme.isPullback_of_forall_spec (hf.transitionSchemeHom_toSpec q s t h) fun B a b hab ↦ ?_
   induction b using Scheme.affinePointOver_induction (𝟙 (Spec (.of S))) with
   | over B b hb =>
     rw [Category.comp_id] at hb
@@ -318,11 +320,11 @@ theorem isPullback_transitionSchemeHom :
     let a' : Over.mk (Spec.algebraMap R B) ⟶ transitionScheme R M q s t α :=
       Over.homMk a (hab.trans (Spec.algebraMap_comp_algebraMap R S B))
     -- Lift the whole compatible family. Check uniqueness on the base and on all projections.
-    let U := (hf.transitionEquiv q B h).symm (transitionSchemeHomEquiv a')
+    let U := (hf.transitionEquiv q B s t h).symm (transitionSchemeHomEquiv a')
     let c := (transitionSchemeHomEquiv.symm U).left
     have hc₂ : c ≫ (transitionScheme S N q s t β).hom = Spec.algebraMap S B :=
       Over.w (transitionSchemeHomEquiv.symm U)
-    have hc₁ : c ≫ hf.transitionSchemeHom q h = a := by
+    have hc₁ : c ≫ hf.transitionSchemeHom q s t h = a := by
       simp only [c, U, transitionSchemeHomEquiv_symm_comp_transitionSchemeHom,
         Equiv.apply_symm_apply, Equiv.symm_apply_apply, a', Over.homMk_left]
     refine ⟨c, ⟨hc₁, hc₂⟩, ?_⟩
@@ -330,7 +332,7 @@ theorem isPullback_transitionSchemeHom :
     apply transitionScheme_hom_ext (hd₂.trans hc₂.symm)
     intro i
     apply (hf.isPullback_grassmannianSchemeHom (q i)).hom_ext
-    · simp only [Category.assoc, ← transitionSchemeHom_π hf q h]
+    · simp only [Category.assoc, ← transitionSchemeHom_π hf q s t h]
       simp only [← Category.assoc, hd₁, hc₁]
     · simp only [Category.assoc, transitionSchemeπ_toSpec, hd₂, hc₂]
 
@@ -341,7 +343,7 @@ end Transition
 /-- The comparison of flag schemes along an arbitrary module base change. -/
 def flagSchemeHom : (flagScheme S N q).left ⟶ (flagScheme R M q).left :=
   (flagSchemeIsoTransitionScheme S N q).hom.left ≫
-    hf.transitionSchemeHom q (fun _ ↦ rfl) ≫ (flagSchemeIsoTransitionScheme R M q).inv.left
+    hf.transitionSchemeHom q _ _ (fun _ ↦ rfl) ≫ (flagSchemeIsoTransitionScheme R M q).inv.left
 
 /-- The comparison lies over the map of affine base schemes. -/
 @[reassoc (attr := simp)]
@@ -349,7 +351,7 @@ theorem flagSchemeHom_toSpec :
     hf.flagSchemeHom q ≫ (flagScheme R M q).hom =
       (flagScheme S N q).hom ≫ Spec.algebraMap R S := by
   rw [flagSchemeHom, Category.assoc, Category.assoc, Over.w,
-    hf.transitionSchemeHom_toSpec q fun _ ↦ rfl, Over.w_assoc]
+    hf.transitionSchemeHom_toSpec q _ _ fun _ ↦ rfl, Over.w_assoc]
 
 /-- The comparison classifies the base change of each step. -/
 @[reassoc (attr := simp)]
@@ -357,7 +359,7 @@ theorem flagSchemeHom_π (i : Fin n) :
     hf.flagSchemeHom q ≫ flagSchemeπ R M q i =
       flagSchemeπ S N q i ≫ hf.grassmannianSchemeHom (q i) := by
   rw [flagSchemeHom, Category.assoc, Category.assoc, flagSchemeIsoTransitionScheme_inv_left_π,
-    hf.transitionSchemeHom_π q fun _ ↦ rfl, flagSchemeIsoTransitionScheme_hom_left_π_assoc]
+    hf.transitionSchemeHom_π q _ _ fun _ ↦ rfl, flagSchemeIsoTransitionScheme_hom_left_π_assoc]
 
 /-- Composing the morphism classifying an affine flag with the comparison classifies its
 image under the flag equivalence. -/
@@ -379,7 +381,7 @@ pullback of the flag scheme of `M` along `Spec S ⟶ Spec R`, with projection
 theorem isPullback_flagSchemeHom :
     IsPullback (hf.flagSchemeHom q) (flagScheme S N q).hom
       (flagScheme R M q).hom (Spec.algebraMap R S) := by
-  refine .of_iso (hf.isPullback_transitionSchemeHom q fun _ ↦ rfl)
+  refine .of_iso (hf.isPullback_transitionSchemeHom q _ _ fun _ ↦ rfl)
     ((Over.forget _).mapIso (flagSchemeIsoTransitionScheme S N q).symm)
     ((Over.forget _).mapIso (flagSchemeIsoTransitionScheme R M q).symm) (.refl _) (.refl _)
     ?_ ?_ ?_ ?_ <;> simp [flagSchemeHom, ← Over.comp_left_assoc]

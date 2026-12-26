@@ -109,6 +109,7 @@ private theorem map_C_span_eq_map_span_standardChainChartCoeff (hS : ∀ i ∈ S
   · rintro ⟨i, hi, rfl⟩
     exact ⟨⟨i, hS i hi⟩, hi, by simp [standardChainChartCoeff_of_eq π (hS i hi)]⟩
 
+variable (π) in
 /-- The quotient of the chart ring by a nonempty set of the coordinates `c_i` is the polynomial
 ring over `O ⧸ (π)` in the other coordinates. -/
 noncomputable def standardChainChartQuotientEquiv (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i) :
@@ -121,13 +122,13 @@ noncomputable def standardChainChartQuotientEquiv (hS₀ : S.Nonempty) (hS : ∀
     ⟨⟨i, hS i hi⟩, hi⟩
   (Ideal.quotientEquivAlg _ _ (standardChainChartRingEquiv π s κ)
     (map_C_span_eq_map_span_standardChainChartCoeff hS)).trans <|
-      quotientMapCEquiv _ (PolystableBlock.quotientSpanXImageEquiv hS₁)
+      quotientMapCEquiv _ _ (PolystableBlock.quotientSpanXImageEquiv hS₁)
 
 /-- A coordinate `c_i` that is not divided out is a variable of the quotient. -/
 @[simp]
 theorem standardChainChartQuotientEquiv_mk_coeff (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i)
     {i : Fin r} (hi : s (κ i) = i) (hiS : i ∉ S) :
-    standardChainChartQuotientEquiv (π := π) hS₀ hS
+    standardChainChartQuotientEquiv π hS₀ hS
       (Ideal.Quotient.mk _ (standardChainChartCoeff π s κ i)) = C (X ⟨⟨i, hi⟩, hiS⟩) := by
   have h : (⟨i, hi⟩ : {i // s (κ i) = i}) ∉ (Subtype.val ⁻¹' S : Set {i // s (κ i) = i}) := hiS
   simpa [standardChainChartQuotientEquiv, standardChainChartCoeff_of_eq π hi] using
@@ -137,17 +138,18 @@ theorem standardChainChartQuotientEquiv_mk_coeff (hS₀ : S.Nonempty) (hS : ∀ 
 @[simp]
 theorem standardChainChartQuotientEquiv_mk_entry (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i)
     {k : Fin h} (hk : k ∉ Set.range κ) :
-    standardChainChartQuotientEquiv (π := π) hS₀ hS
+    standardChainChartQuotientEquiv π hS₀ hS
       (Ideal.Quotient.mk _ (standardChainChartEntry π s κ k)) = X ⟨k, hk⟩ := by
   simp [standardChainChartQuotientEquiv, standardChainChartEntry_of_notMem π s hk]
 
+variable (π) in
 /-- If `O ⧸ (π)` is a domain, then a nonempty set of the coordinates `c_i` generates a prime ideal
 of the chart ring. -/
 theorem isPrime_span_standardChainChartCoeff [IsDomain (O ⧸ Ideal.span {π})] (hS₀ : S.Nonempty)
     (hS : ∀ i ∈ S, s (κ i) = i) :
     (Ideal.span (standardChainChartCoeff π s κ '' S)).IsPrime := by
   rw [← Ideal.Quotient.isDomain_iff_prime]
-  exact (standardChainChartQuotientEquiv (π := π) hS₀ hS).toMulEquiv.isDomain _
+  exact (standardChainChartQuotientEquiv π hS₀ hS).toMulEquiv.isDomain _
 
 section Nontrivial
 
@@ -161,7 +163,7 @@ theorem standardChainChartCoeff_mem_span_iff (hS₀ : S.Nonempty) (hS : ∀ i �
   refine ⟨fun h ↦ ?_, fun h ↦ Ideal.subset_span ⟨i, h, rfl⟩⟩
   by_contra hiS
   rw [← Ideal.Quotient.eq_zero_iff_mem,
-    ← map_eq_zero_iff _ (standardChainChartQuotientEquiv hS₀ hS).injective] at h
+    ← map_eq_zero_iff _ (standardChainChartQuotientEquiv π hS₀ hS).injective] at h
   by_cases hi : s (κ i) = i
   · simp [hi, hiS] at h
   · simp [standardChainChartCoeff_of_ne π hi] at h
@@ -171,7 +173,7 @@ theorem standardChainChartEntry_notMem_span (hS₀ : S.Nonempty) (hS : ∀ i ∈
     (k : Fin h) :
     standardChainChartEntry π s κ k ∉ Ideal.span (standardChainChartCoeff π s κ '' S) := by
   rw [← Ideal.Quotient.eq_zero_iff_mem,
-    ← map_eq_zero_iff _ (standardChainChartQuotientEquiv hS₀ hS).injective]
+    ← map_eq_zero_iff _ (standardChainChartQuotientEquiv π hS₀ hS).injective]
   by_cases hk : k ∈ Set.range κ
   · obtain ⟨i, rfl⟩ := hk
     simp
@@ -185,7 +187,7 @@ theorem standardChainChartRow_notMem_span [IsDomain (O ⧸ Ideal.span {π})] (hS
     (hS : ∀ i ∈ S, s (κ i) = i) {κ' : Fin r → Fin h} (hκ' : IsStandardChainPivot s κ')
     (hS' : ∀ i ∈ S, s (κ' i) = i) (i : Fin r) :
     standardChainChartRow π s κ i (κ' i) ∉ Ideal.span (standardChainChartCoeff π s κ '' S) := by
-  have := isPrime_span_standardChainChartCoeff (π := π) hS₀ hS
+  have := isPrime_span_standardChainChartCoeff π hS₀ hS
   rw [standardChainChartRow_def, standardChainRow_apply]
   refine fun h ↦ (this.mem_or_mem h).elim (fun h ↦ ?_)
     (standardChainChartEntry_notMem_span hS₀ hS _)
@@ -212,7 +214,7 @@ theorem ringKrullDim_quotient_span_standardChainChartCoeff {K : Type u} [Field K
       Nat.card_coe_set_eq (Set.range κ)ᶜ
     have h₄ := hκ.ncard_add_ncard_compl_range
     lia
-  rw [ringKrullDim_eq_of_ringEquiv (standardChainChartQuotientEquiv hS₀ hS).toRingEquiv,
+  rw [ringKrullDim_eq_of_ringEquiv (standardChainChartQuotientEquiv 0 hS₀ hS).toRingEquiv,
     ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_of_isNoetherianRing_of_finite,
     ringKrullDim_eq_of_ringEquiv ((Ideal.quotEquivOfEq (by simp)).trans (RingEquiv.quotientBot K)),
     ringKrullDim_eq_zero_of_field, zero_add, ← hcard]
@@ -345,7 +347,7 @@ private theorem exists_isGenericPoint [IsDomain O] (ha : StrictMono a)
   -- the generic point of the stratum in any chart that it meets
   let p (κ : Fin r → Fin h) (hS : ∀ i ∈ S, s (κ i) = i) :
       Spec (.of (StandardChainChartRing (0 : O) s κ)) :=
-    ⟨_, isPrime_span_standardChainChartCoeff hS₀ hS⟩
+    ⟨_, isPrime_span_standardChainChartCoeff 0 hS₀ hS⟩
   have hmem {κ : Fin r → Fin h} (hκ : IsStandardChainPivot s κ) :=
     standardChainChart_left_apply_mem_biInter_iff (O := O) (S := S) hs hκ
   refine ⟨s, hs, κ, hκ, p κ fun i ↦ (hS i).2, hS, rfl, ?_⟩

@@ -64,14 +64,14 @@ scheme over `O` for `π`: on points it is the identification `A ⊗[O'] O'^h ≃
 noncomputable def standardChainSchemeBaseChangeHom :
     (standardChainScheme O' π' q a).left ⟶ (standardChainScheme O π q a).left :=
   ((IsBaseChange.linearMap O O').finitePow (Fin h)).transitionSchemeHom (fun _ ↦ q)
-    (standardChainTransition_comp_compLeft_linearMap hπ a)
+    (finRotate r) id (standardChainTransition_comp_compLeft_linearMap hπ a)
 
 /-- The projection between the incidence schemes lies over `Spec O' ⟶ Spec O`. -/
 @[reassoc (attr := simp)]
 theorem standardChainSchemeBaseChangeHom_toSpec :
     standardChainSchemeBaseChangeHom q a hπ ≫ (standardChainScheme O π q a).hom =
       (standardChainScheme O' π' q a).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap O O')) :=
-  IsBaseChange.transitionSchemeHom_toSpec _ _ _
+  IsBaseChange.transitionSchemeHom_toSpec _ _ _ _ _
 
 /-- The projection between the incidence schemes is compatible with the base change of each
 Grassmannian. -/
@@ -83,7 +83,7 @@ theorem standardChainSchemeBaseChangeHom_π (i : Fin r) :
       transitionSchemeπ O' (Fin h → O') (fun _ ↦ q) (finRotate r) id
           (standardChainTransition O' π' a) i ≫
         ((IsBaseChange.linearMap O O').finitePow (Fin h)).grassmannianSchemeHom q :=
-  IsBaseChange.transitionSchemeHom_π _ _ _ _
+  IsBaseChange.transitionSchemeHom_π _ _ _ _ _ _
 
 /-- **The incidence scheme commutes with base change.** For the image `π'` of `π` in an `O`-algebra
 `O'`, the incidence scheme of the standard lattice chain over `O'` is the pullback of the one over
@@ -91,6 +91,6 @@ theorem standardChainSchemeBaseChangeHom_π (i : Fin r) :
 theorem isPullback_standardChainSchemeBaseChangeHom :
     IsPullback (standardChainSchemeBaseChangeHom q a hπ) (standardChainScheme O' π' q a).hom
       (standardChainScheme O π q a).hom (Spec.map (CommRingCat.ofHom (algebraMap O O'))) :=
-  IsBaseChange.isPullback_transitionSchemeHom _ _ _
+  IsBaseChange.isPullback_transitionSchemeHom _ _ _ _ _
 
 end TauCeti.AlgebraicGeometry
