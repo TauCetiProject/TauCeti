@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.ZMod
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basis
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -99,7 +100,27 @@ variable [Algebra W v.integer]
 
 local notation "A" => filteredFrobeniusModule v p r hσ hp0 hp1 hr
 
-variable {M : FilteredFrobeniusModule.{u} σ (p : W)} {k : Type*} [CommSemiring k]
+variable {M : FilteredFrobeniusModule.{u} σ (p : W)}
+
+/-- The period morphisms form an `𝔽ₚ`-vector space under pointwise addition and scaling.
+The target is killed by `p` regardless of the torsion exponent of the source. -/
+noncomputable instance instModuleZModHom : Module (ZMod p) (M ⟶ A) :=
+  AddCommGroup.zmodModule fun f ↦ by
+    have := charP_periodTruncation hp0 hp1 hr
+    apply FilteredFrobeniusModule.hom_ext
+    rw [hom_nsmul, hom_zero]
+    ext x
+    rw [LinearMap.smul_apply, LinearMap.zero_apply]
+    have hzero (y : v.PeriodTruncation p r) : p • y = 0 := by
+      rw [nsmul_eq_mul, CharP.cast_eq_zero, zero_mul]
+    exact hzero (f.hom x)
+
+/-- Prime-field scaling of a period morphism acts on its underlying map by repeated addition. -/
+@[simp]
+theorem hom_zmod_smul (c : ZMod p) (f : M ⟶ A) : (c • f).hom = c.val • f.hom := by
+  rw [← hom_nsmul, ← Nat.cast_smul_eq_nsmul (R := ZMod p), ZMod.natCast_zmod_val]
+
+variable {k : Type*} [CommSemiring k]
   [Module k M] [Algebra k (v.PeriodTruncation p r)]
   [LinearMap.CompatibleSMul M (v.PeriodTruncation p r) W k]
   (b : Module.Basis ι k M) (hw : ∀ t, w t ≤ r)
