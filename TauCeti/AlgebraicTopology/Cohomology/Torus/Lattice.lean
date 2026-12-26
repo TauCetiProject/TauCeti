@@ -121,10 +121,12 @@ theorem singularKronecker_orbitRelQuotientFirstCohomologyEquiv_symm (χ : L →+
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1
         ((L.orbitRelQuotientFirstCohomologyEquiv M).symm χ) c =
       χ (L.orbitRelQuotientFirstHomologyEquiv c) := by
-  have h := orbitRelQuotientFirstCohomologyEquiv_apply L M
-    ((L.orbitRelQuotientFirstCohomologyEquiv M).symm χ) (L.orbitRelQuotientFirstHomologyEquiv c)
-  rw [AddEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h
-  exact h.symm
+  rw [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.symm_trans_apply]
+  -- `L.orbitRelQuotientFirstHomologyEquiv` is read on the singular homology functor, as in the
+  -- definition of `orbitRelQuotientFirstCohomologyEquiv`
+  exact ((TopCat.of _).singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm
+    M L.orbitRelQuotientFirstHomologyEquiv (intLinearMapAddEquivAddMonoidHom.symm χ) c).trans
+      (intLinearMapAddEquivAddMonoidHom_symm_apply_apply χ _)
 
 /-- **Evaluation on loops.** The class of a homomorphism `χ : L → M` takes the value `χ l` on
 the homology class of a loop `γ` in `E / L`, where `l = Γ 1 - Γ 0` is the period displacement of

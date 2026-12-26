@@ -178,11 +178,8 @@ theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
 /-- A uniformised group of points is commutative, being a quotient of a vector space. -/
 theorem isMulCommutative_points (h : IsUniformization e) :
     IsMulCommutative (Points (R := R) A.hom) :=
-  ⟨⟨fun x y ↦ by
-    obtain ⟨v, hv⟩ := h.surjective (.ofMul x)
-    obtain ⟨w, hw⟩ := h.surjective (.ofMul y)
-    apply Additive.ofMul.injective
-    rw [ofMul_mul, ofMul_mul, ← hv, ← hw, ← map_add, add_comm, map_add]⟩⟩
+  Function.Surjective.isMulCommutative (M := Multiplicative V)
+    (f := AddMonoidHom.toMultiplicativeLeft e) fun x ↦ h.surjective (.ofMul x)
 
 /-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
 theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}

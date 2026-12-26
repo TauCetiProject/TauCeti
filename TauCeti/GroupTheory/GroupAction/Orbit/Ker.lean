@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.GroupAction.Defs
+import Mathlib.GroupTheory.Coset.Defs
 
 /-!
 # The orbits of the kernel of a homomorphism
@@ -30,10 +31,6 @@ of its kernel, acting by left multiplication. -/
 when they lie in one orbit of its kernel, acting by translation. -/]
 theorem MonoidHom.map_eq_map_iff_mem_orbit_ker {G H : Type*} [Group G] [MulOneClass H]
     (f : G →* H) {x y : G} : f x = f y ↔ x ∈ MulAction.orbit f.ker y := by
-  rw [MulAction.mem_orbit_iff]
-  constructor
-  · intro h
-    refine ⟨⟨x * y⁻¹, ?_⟩, by rw [Subgroup.smul_def, smul_eq_mul, inv_mul_cancel_right]⟩
-    rw [MonoidHom.mem_ker, map_mul, h, ← map_mul, mul_inv_cancel, map_one]
-  · rintro ⟨k, rfl⟩
-    rw [Subgroup.smul_def, smul_eq_mul, map_mul, MonoidHom.mem_ker.1 k.property, one_mul]
+  rw [eq_comm, ← f.div_mem_ker_iff, div_eq_mul_inv]
+  -- `QuotientGroup.rightRel` is by definition the orbit relation of left multiplication
+  exact QuotientGroup.rightRel_apply.symm
