@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Algebra.Lie.Restricted.Basic
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 
 /-!
 # Elements with `y^[p] = 0` or `y^[p] = y` in restricted Lie algebras

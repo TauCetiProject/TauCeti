@@ -80,6 +80,6 @@ theorem isIsotropic_genEigenspace (hA : A ∈ skewAdjointLieSubalgebra ω.toBili
     (hμ : μ ≠ 0) (k : ℕ∞) : ω.IsIsotropic (A.genEigenspace μ k) :=
   isIsotropic_iff.2 fun _ hv _ hw ↦
     ((LinearMap.mem_skewAdjointSubmodule A).1 hA).apply_eq_zero_of_mem_genEigenspace_self
-      (by simpa using hμ) hv hw
+      (.of_ne_zero (by simpa using hμ)) hv hw
 
 end TauCeti.SymplecticForm

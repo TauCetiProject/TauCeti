@@ -18,8 +18,8 @@ import TauCeti.RepresentationTheory.Irreducible
 # The standard representation restricted to the special linear group
 
 This file restricts the standard representation of `GL n k` along the canonical inclusion of
-`SL n k`. It records the action, determinant and character formulas in the special-linear
-presentation.
+`SL n k`. Over a commutative ring, the standard and dual characters are the traces of the
+matrix and its inverse, respectively.
 
 The contragredient of the standard representation is the standard representation twisted by the
 pinned graph automorphism `θ(g) = Q (gᵀ)⁻¹ Q⁻¹` of `SL_{r+1}`
@@ -157,12 +157,6 @@ theorem stdSLRepCompTypeAGraphAutomorphismEquiv_apply (r : ℕ) (v u : Fin (r + 
       ((typeAGraphConjugator r k : Matrix (Fin (r + 1)) (Fin (r + 1)) k)ᵀ *ᵥ v) ⬝ᵥ u :=
   (rfl)
 
-end CommRing
-
-section Field
-
-variable [Field k]
-
 /-- The character of the standard representation of `SL n k` is the matrix trace. -/
 @[simp]
 theorem char_stdSLRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
@@ -171,18 +165,24 @@ theorem char_stdSLRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix] using
     char_stdRep k n (Matrix.SpecialLinearGroup.toGL g)
 
-/-- The character of the bundled standard representation of `SL n k` is the matrix trace. -/
-@[simp]
-theorem char_stdSLFDRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
-    (stdSLFDRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
-  simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using char_stdSLRep k n g
-
-/-- The character of the dual standard representation of `SL n k` is the inverse matrix trace. -/
+/-- The dual standard character of `SL n k` is the trace of the inverse matrix. -/
 @[simp]
 theorem char_stdSLDualRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
     (stdSLDualRep k n).character g =
       Matrix.trace ((g⁻¹ : Matrix.SpecialLinearGroup (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
   rw [stdSLDualRep, Representation.char_dual, char_stdSLRep]
+
+end CommRing
+
+section Field
+
+variable [Field k]
+
+/-- The character of the bundled standard representation of `SL n k` is the matrix trace. -/
+@[simp]
+theorem char_stdSLFDRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
+    (stdSLFDRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
+  simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using char_stdSLRep k n g
 
 /-- The bundled dual standard character of `SL n k` is the inverse matrix trace. -/
 @[simp]

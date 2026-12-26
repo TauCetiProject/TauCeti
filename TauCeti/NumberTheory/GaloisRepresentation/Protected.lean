@@ -201,6 +201,22 @@ theorem frobenius_entries {τ : inertiaSubgroup K} {P : GL (Fin 2) k}
     nsmul_eq_mul, mul_one, conj_upperRightHom_one_eq_iff] at hr'
   exact hr'
 
+/-- Let `ρ` be a two-dimensional locally constant protected representation over a field of
+characteristic `p` prime to the residue characteristic. If some arithmetic Frobenius lift acts by a
+scalar, for instance trivially, then the residue cardinality is one in the coefficient field. -/
+theorem natCast_natCard_residueField_eq_one_of_apply_mem_center {φ : Field.absoluteGaloisGroup K}
+    (hφ : IsArithFrobeniusLift K φ) (hρφ : ρ φ ∈ Subgroup.center (GL (Fin 2) k)) :
+    (Nat.card 𝓀[K] : k) = 1 := by
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+    (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+  obtain ⟨a, ha⟩ := (GeneralLinearGroup.center_eq_range_scalar (n := Fin 2) (R := k)).le hρφ
+  have hF : MulAut.conj P (ρ φ) = ρ φ := by
+    rw [MulAut.conj_apply, Subgroup.mem_center_iff.1 hρφ P, mul_inv_cancel_right]
+  have hr := (h.frobenius_entries hc hp hP hφ).2
+  rw [hF, ← ha] at hr
+  simpa using hr.symm
+
 /-- When the residue cardinality equals one in the coefficient field, Frobenius is
 scalar times an upper transvection in the same basis as inertia. -/
 theorem exists_frobenius_eq_scalar_mul_upperRightHom {τ : inertiaSubgroup K} {P : GL (Fin 2) k}

@@ -371,8 +371,8 @@ end CocycleEq
 
 section CW
 
-variable {E E'' B : Type} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
-  [T2Space B] {b : B} {C : Set B} [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type}
+variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
+  [T2Space B] {b : B} {C : Set B} [CWComplex C] {H : Type*} {R : Type u} [CommRing R] {P : Type u}
   {ind : P → ℤ} (M : BrownModel B b H R P ind)
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 
