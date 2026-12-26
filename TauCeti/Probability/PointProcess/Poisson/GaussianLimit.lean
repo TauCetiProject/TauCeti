@@ -62,7 +62,7 @@ theorem tendsto_integral_cexp_div_sqrt_sub_one_sub (hf : MemLp f 2 Λ) :
         hf.aestronglyMeasurable
   · filter_upwards [eventually_gt_atTop 0] with r hr
     refine .of_forall fun x ↦ ?_
-    have hr' : (0 : ℝ) < r := hr
+    have hr' : (0 : ℝ) < r := NNReal.coe_pos.mpr hr
     calc ‖(r : ℝ) • (cexp (I * (f x / √r : ℝ)) - 1 - I * (f x / √r : ℝ))‖
         = r * ‖cexp ((f x / √r : ℝ) * I) - 1 - (f x / √r : ℝ) * I‖ := by
           rw [mul_comm I, norm_smul, Real.norm_of_nonneg hr'.le]
@@ -76,7 +76,7 @@ theorem tendsto_integral_cexp_div_sqrt_sub_one_sub (hf : MemLp f 2 Λ) :
       refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_inv_atTop_zero.comp
         (Real.tendsto_sqrt_atTop.comp (NNReal.tendsto_coe_atTop.mpr tendsto_id)), ?_⟩
       filter_upwards [eventually_gt_atTop 0] with r hr
-      exact inv_ne_zero (Real.sqrt_pos.mpr hr).ne'
+      exact inv_ne_zero (Real.sqrt_pos.mpr (NNReal.coe_pos.mpr hr)).ne'
     refine ((tendsto_exp_mul_I_sub_one_sub_div_sq (f x)).comp hsqrt).congr fun r ↦ ?_
     simp only [Function.comp_apply, inv_pow, Real.sq_sqrt r.coe_nonneg, real_smul,
       div_eq_mul_inv, ofReal_mul, ofReal_inv, inv_inv]
