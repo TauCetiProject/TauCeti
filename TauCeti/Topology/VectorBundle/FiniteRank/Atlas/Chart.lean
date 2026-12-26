@@ -214,6 +214,14 @@ theorem continuousOn_mk_chartSymmCLM (z : X) :
 
 variable {Y : Type w} [TopologicalSpace Y]
 
+/-- The vector with constant coordinates `v` in the chart centred at `z` is a continuous section over
+the chart domain. -/
+theorem continuousOn_mk_chartSymmCLM_const (z : X) (v : Fin (A.rank z) → 𝕜) :
+    ContinuousOn (fun x ↦ (⟨x, A.chartSymmCLM z x v⟩ : TotalSpace Unit A.Fiber))
+      (A.chartBaseSet z) :=
+  (A.continuousOn_mk_chartSymmCLM z).comp (f := fun x ↦ (x, v)) (by fun_prop)
+    fun _ hx ↦ ⟨hx, Set.mem_univ _⟩
+
 /-- **Continuity in a chart.** A map into the reconstructed total space of `A` is continuous at
 `y₀` exactly when its base map is, and its coordinates in the chart of `A` centred at the base
 point over `y₀` are. -/
@@ -296,9 +304,8 @@ theorem isOpen_setOf_isInvertible {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber 
     hT.eventually_isInvertible_pi_clm hT₀.bijective
   filter_upwards [hev, (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀)]
     with x hx hxU
-  have hi := isInvertible_chartCLM hxU
-  have h := hi.inverse.comp hx
-  rwa [← ContinuousLinearMap.comp_assoc, hi.inverse_comp_self, ContinuousLinearMap.id_comp] at h
+  exact ((ContinuousLinearMap.isInvertible_comp_iff_of_injective_left
+    (bijective_chartCLM hxU).injective).1 hx).1
 
 end Frames
 
@@ -320,8 +327,7 @@ theorem continuous_totalSpaceMap_iff {φ : ∀ x, A.Fiber x →L[𝕜] D.Fiber x
       refine (continuousAt_chartCLM_comp_iff continuousAt_id).2 fun k ↦ ?_
       exact hφ.continuousAt.comp (f := fun x ↦
         (⟨x, A.chartSymmCLM z x (Pi.single k 1)⟩ : TotalSpace Unit A.Fiber)) <|
-        ((A.continuousOn_mk_chartSymmCLM z).continuousAt (prod_mem_nhds hU univ_mem)).comp_of_eq
-          (continuousAt_id.prodMk continuousAt_const) rfl
+        (A.continuousOn_mk_chartSymmCLM_const z _).continuousAt hU
     · filter_upwards [hU] with x hx
       rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
         chartSymmCLM_comp_chartCLM hx, ContinuousLinearMap.comp_id]
@@ -480,8 +486,7 @@ theorem continuousOn_mk_pullback_chartSymmCLM (A : FiniteRankAtlas 𝕜 Y) (f : 
   rw [continuousOn_iff_continuous_domRestrict]
   refine (A.continuous_mk_pullback_iff f continuous_subtypeVal fun x ↦
     A.chartSymmCLM z (f x.val) v).2 ?_
-  exact (A.continuousOn_mk_chartSymmCLM z).comp_continuous
-    (f := fun x : f ⁻¹' A.chartBaseSet z ↦ (f x.val, v)) (by fun_prop)
-      fun x ↦ ⟨x.property, Set.mem_univ _⟩
+  exact (A.continuousOn_mk_chartSymmCLM_const z v).comp_continuous
+    (f := fun x : f ⁻¹' A.chartBaseSet z ↦ f x.val) (by fun_prop) fun x ↦ x.property
 
 end TauCeti.FiniteRankAtlas

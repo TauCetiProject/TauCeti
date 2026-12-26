@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
+public import Mathlib.Topology.Compactness.Paracompact
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.VectorBundle.Extension
 
@@ -67,19 +68,19 @@ theorem exists_continuous_section_extension {s : Set X} (hs : IsClosed s) {σ : 
   rfl
 
 /-- **Extension of frames.** Over a normal paracompact base, let `φ` be a family of operators from a
-coordinate space to the fibres of a real or complex bundle that sends the basis vectors to sections
-continuous on a closed set `s`. Then `φ` agrees on `s` with a family defined over the whole base
-that sends the basis vectors to continuous sections. -/
-theorem exists_continuous_pi_clm_extension {n : ℕ} {s : Set X} (hs : IsClosed s)
-    {φ : ∀ x, (Fin n → 𝕜) →L[𝕜] A.Fiber x}
+finite-dimensional coordinate space to the fibres of a real or complex bundle that sends the basis
+vectors to sections continuous on a closed set `s`. Then `φ` agrees on `s` with a family defined
+over the whole base that sends the basis vectors to continuous sections. -/
+theorem exists_continuous_pi_clm_extension {ι : Type*} [Finite ι] [DecidableEq ι]
+    {s : Set X} (hs : IsClosed s) {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber x}
     (hφ : ∀ i, ContinuousOn
       (fun x ↦ (⟨x, φ x (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber)) s) :
-    ∃ ψ : ∀ x, (Fin n → 𝕜) →L[𝕜] A.Fiber x,
+    ∃ ψ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber x,
       (∀ i, Continuous (fun x ↦ (⟨x, ψ x (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber))) ∧
         ∀ x ∈ s, ψ x = φ x := by
   choose τ hτ hτφ using fun i ↦ A.exists_continuous_section_extension hs (hφ i)
-  let e (x : X) := TauCeti.piRingContinuousLinearEquiv 𝕜 (Fin n) (A.Fiber x)
-  have he (x : X) (i : Fin n) : (e x).symm (fun i ↦ τ i x) (Pi.single i 1) = τ i x :=
+  let e (x : X) := TauCeti.piRingContinuousLinearEquiv 𝕜 ι (A.Fiber x)
+  have he (x : X) (i : ι) : (e x).symm (fun i ↦ τ i x) (Pi.single i 1) = τ i x :=
     (TauCeti.piRingContinuousLinearEquiv_apply _ i).symm.trans
       (congrFun ((e x).apply_symm_apply _) i)
   refine ⟨fun x ↦ (e x).symm fun i ↦ τ i x, fun i ↦ by simpa only [he] using hτ i, fun x hx ↦ ?_⟩

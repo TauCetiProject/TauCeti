@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 
 /-!
@@ -74,12 +75,9 @@ private theorem continuousOn_chart_conj {Z : Type*} [TopologicalSpace Z] (f : C(
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_pi_clm_iff_apply_single_one.2 fun k ↦ ?_
   -- Apply `a` to the section of `A` that is the `k`th basis vector in the chart at `z`.
-  have hA := (A.continuous_mk_pullback_iff f continuous_subtypeVal
-    fun y : ↥(f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) ↦
-      A.chartSymmCLM z (f y) (Pi.single k 1)).2 <|
-    (A.continuousOn_mk_chartSymmCLM z).comp_continuous
-      ((f.continuous.comp continuous_subtypeVal).prodMk continuous_const)
-      fun y ↦ ⟨y.property.1, Set.mem_univ _⟩
+  have hA := continuousOn_iff_continuous_domRestrict.1 <|
+    (A.continuousOn_mk_pullback_chartSymmCLM f z (Pi.single k 1)).mono
+      (t := f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) fun _ hy ↦ hy.1
   have hD : Continuous fun y : ↥(f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) ↦
       (⟨f y, φ (f y) (A.chartSymmCLM z (f y) (Pi.single k 1))⟩ : TotalSpace Unit D.Fiber) :=
     ((D.continuous_pullbackLift f).comp (a.continuous_totalSpaceMap.comp hA)).congr fun y ↦
@@ -104,15 +102,9 @@ theorem exists_hom_fiberMap_eq_of_isQuotientMap_sumElim {X : Type w} [Topologica
     hU.mem_nhds ⟨A.mem_chartBaseSet_self z, D.mem_chartBaseSet_self z⟩
   -- The matrix of `φ` in the charts at `z` is continuous, as its pullbacks along `f` and `g` are.
   have hT : ContinuousOn (fun b ↦ (D.chartCLM z b).comp ((Φ b).comp (A.chartSymmCLM z b)))
-      (A.chartBaseSet z ∩ D.chartBaseSet z) := by
-    refine (hq.continuousOn_isOpen_iff hU).2 fun p hp ↦ ContinuousAt.continuousWithinAt ?_
-    rcases p with x | w
-    · exact IsOpenEmbedding.inl.continuousAt_iff.1 <|
-        (continuousOn_chart_conj (φ := Φ) f a ha z).continuousAt
-          ((hU.preimage f.continuous).mem_nhds hp)
-    · exact IsOpenEmbedding.inr.continuousAt_iff.1 <|
-        (continuousOn_chart_conj (φ := Φ) g b hb z).continuousAt
-          ((hU.preimage g.continuous).mem_nhds hp)
+      (A.chartBaseSet z ∩ D.chartBaseSet z) :=
+    (hq.continuousOn_isOpen_iff_sumElim hU).2 ⟨continuousOn_chart_conj (φ := Φ) f a ha z,
+      continuousOn_chart_conj (φ := Φ) g b hb z⟩
   refine ⟨_, hT.continuousAt hz, ?_⟩
   filter_upwards [hz] with b hb
   rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
@@ -123,7 +115,7 @@ identified with the fibres of a bundle `C`, and let `f` and `f'` be families of 
 coordinate spaces to `V` whose pullbacks to `Y` are continuous over an open set `U` when read in
 `C`. If `f'` is invertible over `U`, then the pullback of `b ↦ (f' b)⁻¹ ∘ f b` is continuous over
 `U`. -/
-private theorem continuousAt_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
+private theorem continuousOn_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
     {C : FiniteRankAtlas 𝕜 Y} {p : Y → B} (hp : Continuous p) {V : B → Type*}
     [∀ b, AddCommGroup (V b)] [∀ b, Module 𝕜 (V b)] [∀ b, TopologicalSpace (V b)]
     (e : ∀ y, C.Fiber y ≃L[𝕜] V (p y)) {ι κ : Type*} [Finite ι] [DecidableEq ι] [DecidableEq κ]
@@ -132,9 +124,10 @@ private theorem continuousAt_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
     (hf : ∀ k, ContinuousOn (fun y ↦
       (⟨y, (e y).symm (f (p y) (Pi.single k 1))⟩ : TotalSpace Unit C.Fiber)) (p ⁻¹' U))
     (hf' : ∀ k, ContinuousOn (fun y ↦
-      (⟨y, (e y).symm (f' (p y) (Pi.single k 1))⟩ : TotalSpace Unit C.Fiber)) (p ⁻¹' U))
-    {y : Y} (hy : p y ∈ U) : ContinuousAt (fun y ↦ (f' (p y)).inverse.comp (f (p y))) y := by
+      (⟨y, (e y).symm (f' (p y) (Pi.single k 1))⟩ : TotalSpace Unit C.Fiber)) (p ⁻¹' U)) :
+    ContinuousOn (fun y ↦ (f' (p y)).inverse.comp (f (p y))) (p ⁻¹' U) := by
   -- Compare with the transition between the two frames of `C`.
+  refine continuousOn_of_forall_continuousAt fun y hy ↦ ?_
   have hn := (hU.preimage hp).mem_nhds hy
   have he (y : Y) : ((e y).symm : V (p y) →L[𝕜] C.Fiber y).IsInvertible := ⟨_, rfl⟩
   refine (continuousAt_inverse_comp (b := id)
@@ -166,13 +159,10 @@ theorem continuousOn_inverse_comp_of_isQuotientMap_sumElim {X : Type w} [Topolog
       (⟨x, (eE x).symm (f' (i x) (Pi.single k 1))⟩ : TotalSpace Unit E.Fiber)) (i ⁻¹' U))
     (hfF' : ∀ k, ContinuousOn (fun w ↦
       (⟨w, (eF w).symm (f' (j w) (Pi.single k 1))⟩ : TotalSpace Unit F.Fiber)) (j ⁻¹' U)) :
-    ContinuousOn (fun b ↦ (f' b).inverse.comp (f b)) U := by
-  refine (hq.continuousOn_isOpen_iff hU).2 fun p hp ↦ ContinuousAt.continuousWithinAt ?_
-  rcases p with x | w
-  · exact IsOpenEmbedding.inl.continuousAt_iff.1 <|
-      continuousAt_inverse_comp_comp i.continuous eE hU hinv hfE hfE' hp
-  · exact IsOpenEmbedding.inr.continuousAt_iff.1 <|
-      continuousAt_inverse_comp_comp j.continuous eF hU hinv hfF hfF' hp
+    ContinuousOn (fun b ↦ (f' b).inverse.comp (f b)) U :=
+  (hq.continuousOn_isOpen_iff_sumElim hU).2
+    ⟨continuousOn_inverse_comp_comp i.continuous eE hU hinv hfE hfE',
+      continuousOn_inverse_comp_comp j.continuous eF hU hinv hfF hfF'⟩
 
 variable {X : Type w} [TopologicalSpace X] {Y : Set X} {Y' : Set B}
 
@@ -216,16 +206,14 @@ theorem exists_hom_pullbackMap_eq_of_bijOn {A D : FiniteRankAtlas 𝕜 B} {f : C
   exact ⟨w, hom_ext fun x ↦ (fiberMap_pullbackMap f w x).trans ((hw _).trans (hu x).symm),
     hom_ext fun y ↦ (fiberMap_pullbackMap (.subtypeVal Y') w y).trans ((hw _).trans (hv y).symm)⟩
 
-/-- A morphism over `B` is determined by its pullbacks along `f` and to `Y'`, when the image of `f`
-covers the complement of `Y'`. -/
-theorem hom_ext_of_pullbackMap_eq {A D : FiniteRankAtlas 𝕜 B} {f : C(X, B)}
-    (hf : Y'ᶜ ⊆ Set.range f) {w₁ w₂ : A ⟶ D} (hu : pullbackMap f w₁ = pullbackMap f w₂)
-    (hv : pullbackMap (.subtypeVal Y') w₁ = pullbackMap (.subtypeVal Y') w₂) : w₁ = w₂ := by
+/-- A morphism over `B` is determined by its pullbacks along two maps that jointly cover `B`. -/
+theorem hom_ext_of_pullbackMap_eq {W : Type w'} [TopologicalSpace W] {A D : FiniteRankAtlas 𝕜 B}
+    {f : C(X, B)} {g : C(W, B)} (h : Set.range f ∪ Set.range g = Set.univ) {w₁ w₂ : A ⟶ D}
+    (hf : pullbackMap f w₁ = pullbackMap f w₂) (hg : pullbackMap g w₁ = pullbackMap g w₂) :
+    w₁ = w₂ := by
   refine hom_ext fun b ↦ ?_
-  by_cases hb : b ∈ Y'
-  · exact fiberMap_eq_of_pullbackMap_eq (.subtypeVal Y') hv ⟨b, hb⟩
-  · obtain ⟨x, rfl⟩ := hf hb
-    exact fiberMap_eq_of_pullbackMap_eq f hu x
+  obtain ⟨x, rfl⟩ | ⟨w, rfl⟩ := h.symm ▸ Set.mem_univ b
+  exacts [fiberMap_eq_of_pullbackMap_eq f hf x, fiberMap_eq_of_pullbackMap_eq g hg w]
 
 /-- **The functor to patching data is faithful**, for a map of pairs `f : (X, Y) → (B, Y')` whose
 image covers `B ∖ Y'`: a morphism over `B` is determined by its pullback to `X` and its restriction
@@ -243,7 +231,8 @@ theorem faithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
         (congrArg CategoricalPullback.Hom.fst hw).trans <|
           CategoricalPullback.patchingFunctor_map_fst _ w₂
     rw [pullbackFunctor_map, pullbackFunctor_map] at hu hv
-    exact hom_ext_of_pullbackMap_eq h hu hv
+    have hY' : Set.range (ContinuousMap.subtypeVal Y') = Y' := Subtype.range_coe
+    exact hom_ext_of_pullbackMap_eq (by rw [hY', Set.compl_subset_iff_union.1 h]) hv hu
 
 /-- **The functor to patching data is full**, for a map of pairs `f : (X, Y) → (B, Y')` that is a
 bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and `Y'`. -/

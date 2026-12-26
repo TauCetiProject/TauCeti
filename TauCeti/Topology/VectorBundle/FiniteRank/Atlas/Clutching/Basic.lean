@@ -37,8 +37,8 @@ bundles by an invertible matrix of functions is described by `TauCeti.ClutchingF
 
 ## Main declarations
 
-* `FiniteRankAtlas.exists_hom_of_isPushout`, `FiniteRankAtlas.hom_ext_of_isPushout`: bundle maps
-  over a pushout are glued from bundle maps over the two sides.
+* `FiniteRankAtlas.exists_hom_of_isPushout`: bundle maps over a pushout are glued from bundle maps
+  over the two sides.
 * `FiniteRankAtlas.fullyFaithfulPatchingFunctorOfIsPushout`: the functor from bundles over a pushout
   to clutching data is fully faithful.
 
@@ -62,16 +62,6 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {S A B X : TopCat.{u}} {
 section Hom
 
 variable {D D' : FiniteRankAtlas 𝕜 X}
-
-/-- Bundle maps over the corner of a pushout square agree as soon as their pullbacks to the two
-sides agree. -/
-theorem hom_ext_of_isPushout (sq : IsPushout m g i j) {u v : D ⟶ D'}
-    (hi : pullbackMap i.hom u = pullbackMap i.hom v)
-    (hj : pullbackMap j.hom u = pullbackMap j.hom v) : u = v := by
-  refine hom_ext fun x ↦ ?_
-  obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ :=
-    (TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ x
-  exacts [fiberMap_eq_of_pullbackMap_eq i.hom hi a, fiberMap_eq_of_pullbackMap_eq j.hom hj b]
 
 /-- **Bundle maps over a pushout.** Let `D` and `D'` be bundles over the corner of a pushout square.
 Bundle maps between their pullbacks to the two sides that agree over the attaching space, where the
@@ -119,7 +109,7 @@ theorem faithful_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
       pullbackFunctor_map, pullbackFunctor_map] at hi
     rw [CategoricalPullback.patchingFunctor_map_snd, CategoricalPullback.patchingFunctor_map_snd,
       pullbackFunctor_map, pullbackFunctor_map] at hj
-    exact hom_ext_of_isPushout sq hi hj
+    exact hom_ext_of_pullbackMap_eq (TopCat.range_union_range_of_isPushout sq) hi hj
 
 /-- **The functor to clutching data is full**: morphisms of the clutching data of two bundles over
 the corner of a pushout square come from bundle maps. -/

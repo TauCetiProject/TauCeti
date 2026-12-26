@@ -122,6 +122,19 @@ noncomputable def stratumCharts (n : ℕ) : VectorBundleCore 𝕜 {x // F.rank x
 @[simp] theorem indexAt_stratumCharts (n : ℕ) (x : {x // F.rank x = n}) :
     (F.stratumCharts n).indexAt x = x := (rfl)
 
+/-- The chart of `F.stratumCharts n` at `z` has the domain of the frame at `z`. -/
+@[simp] theorem baseSet_stratumCharts (n : ℕ) (z : {x // F.rank x = n}) :
+    (F.stratumCharts n).baseSet z = Subtype.val ⁻¹' F.domain z := (rfl)
+
+/-- The transitions of `F.stratumCharts n` are those of the frames: the coordinates of a vector in
+the frame at `z` are sent to its coordinates in the frame at `w`. -/
+@[simp] theorem coordChange_stratumCharts_apply {n : ℕ} {z w x : {x // F.rank x = n}}
+    (hz : x.val ∈ F.domain z) (hw : x.val ∈ F.domain w) (v : Fin n → 𝕜) :
+    (F.stratumCharts n).coordChange z w x v =
+      FiniteRankBundleCore.rankCongr 𝕜 w.property ((F.frame w ⟨x, hw⟩).symm
+        (F.frame z ⟨x, hz⟩ (FiniteRankBundleCore.rankCongr 𝕜 z.property.symm v))) :=
+  F.transition_apply hz hw v
+
 /-- The variable-rank atlas of a family of vector spaces with local frames. Its chart at `z` is
 the frame at `z`. -/
 -- Expose the rank so that the fibres of the atlas reduce to coordinate spaces.
@@ -140,6 +153,10 @@ the frame at `z`. -/
 noncomputable def fiberEquiv (x : X) : F.atlas.Fiber x ≃L[𝕜] V x :=
   F.frame x ⟨x, F.mem_domain_self x⟩
 
+/-- The identification of the fibre of the atlas at `x` with `V x` is the frame at `x`. -/
+theorem fiberEquiv_apply (x : X) (v : F.atlas.Fiber x) :
+    F.fiberEquiv x v = F.frame x ⟨x, F.mem_domain_self x⟩ v := (rfl)
+
 /-- The chart of the atlas at `z` is the frame at `z`: the vector with coordinates
 `F.atlas.chartCLM z x v` in the frame at `z` is the vector of `V x` given by `v`. -/
 @[simp] theorem frame_chartCLM {z x : X} (hx : x ∈ F.domain z) (v : F.atlas.Fiber x) :
@@ -157,6 +174,14 @@ noncomputable def fiberEquiv (x : X) : F.atlas.Fiber x ≃L[𝕜] V x :=
   refine congrArg (F.frame x ⟨x, F.mem_domain_self x⟩) (funext fun i ↦ ?_)
   rw [FiniteRankBundleCore.rankCongr_apply]
   exact F.atlas.stratumFiberEquiv_apply h v _
+
+/-- The inverse chart of the atlas at `z` is the frame at `z`: it sends the coordinates `w` to the
+vector with these coordinates in the frame at `z`. -/
+@[simp] theorem fiberEquiv_chartSymmCLM {z x : X} (hx : x ∈ F.domain z)
+    (w : Fin (F.atlas.rank z) → 𝕜) :
+    F.fiberEquiv x (F.atlas.chartSymmCLM z x w) = F.frame z ⟨x, hx⟩ w :=
+  (F.frame_chartCLM hx _).symm.trans <| congrArg (F.frame z ⟨x, hx⟩) <|
+    DFunLike.congr_fun (chartCLM_comp_chartSymmCLM (F.chartBaseSet_atlas z ▸ hx)) w
 
 open Classical in
 /-- The frame at `z` over any point `x`, extended by zero outside its domain. -/

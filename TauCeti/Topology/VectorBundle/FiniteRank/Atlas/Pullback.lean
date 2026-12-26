@@ -396,12 +396,18 @@ def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : S
 @[simp] theorem restrictFunctorCompPullbackIso_hom_app (f : C(X, Y)) {S : Set X} {T : Set Y}
     (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
     (restrictFunctorCompPullbackIso 𝕜 f hf).hom.app A =
-      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) := by
+  unfold restrictFunctorCompPullbackIso pullbackFunctorCompIsoOfCommSq
+  rw [eqToIso.hom, eqToHom_app]
+  exact eqToHom_refl _ _
 
 @[simp] theorem restrictFunctorCompPullbackIso_inv_app (f : C(X, Y)) {S : Set X} {T : Set Y}
     (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
     (restrictFunctorCompPullbackIso 𝕜 f hf).inv.app A =
-      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) := by
+  unfold restrictFunctorCompPullbackIso pullbackFunctorCompIsoOfCommSq
+  rw [eqToIso.inv, eqToHom_app]
+  exact eqToHom_refl _ _
 
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the

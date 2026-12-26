@@ -85,10 +85,13 @@ private theorem nonempty_fiberData (sq : IsPushout m g i j) (hm : Function.Injec
     subst h
     -- The two proofs `h'` and `h''` now have the same type.
     rfl
-  have hφ := φ.finiteRankAtlasFiberEquiv_apply s v
-  refine (congrArg (fun e : E.Fiber (m s) ≃L[𝕜] (Fin (r (i (m s))) → 𝕜) ↦
-    (⟨i (m s), e v⟩ : Σ x, Fin (r x) → 𝕜)) (he s)).trans ?_
-  exact hφ ▸ hV (sq.w_apply s) _ _ _
+  have he₀ : e₀ s v = FiniteRankBundleCore.rankCongr 𝕜
+      ((hj (g s)).trans (congrArg r (sq.w_apply s).symm)) (φ.hom.fiberMap s v) := by
+    rw [← φ.finiteRankAtlasFiberEquiv_apply s v]
+    exact ContinuousLinearEquiv.trans_apply (φ.finiteRankAtlasFiberEquiv s) _ v
+  refine Eq.trans ?_ (hV (sq.w_apply s) ((hj (g s)).trans (congrArg r (sq.w_apply s).symm))
+    (hj (g s)) (φ.hom.fiberMap s v))
+  rw [he s, he₀]
 
 section Frame
 
@@ -172,14 +175,13 @@ private theorem nonempty_frameAt_of_isOpen (V : FiberData i j φ) (sq : IsPushou
 /-- Near a point of the first side outside the attaching space, use a chart of `E`. -/
 private theorem nonempty_frameAt_inl (V : FiberData i j φ) (sq : IsPushout m g i j)
     (hm : IsClosedEmbedding m) {a₀ : A} (ha₀ : a₀ ∉ range m) : Nonempty (FrameAt V (i a₀)) := by
-  refine nonempty_frameAt_of_isOpen V sq (α := E.chartSymmCLM a₀) (β := 0)
+  exact nonempty_frameAt_of_isOpen V sq (α := E.chartSymmCLM a₀) (β := 0)
     (O := E.chartBaseSet a₀ \ range m) (N := ∅)
     ((E.isOpen_chartBaseSet a₀).sdiff hm.isClosed_range) isOpen_empty
     (fun s ↦ iff_of_false (fun h ↦ h.2 ⟨s, rfl⟩) id) (fun a ha ↦ isInvertible_chartSymmCLM ha.1)
-    (fun _ h ↦ h.elim) (fun k ↦ ?_) (fun k ↦ continuousOn_empty _) (fun _ h ↦ h.elim)
+    (fun _ h ↦ h.elim) (fun k ↦ (E.continuousOn_mk_chartSymmCLM_const a₀ _).mono sdiff_subset)
+    (fun k ↦ continuousOn_empty _) (fun _ h ↦ h.elim)
     (.inl ⟨a₀, ⟨E.mem_chartBaseSet_self a₀, ha₀⟩, rfl⟩)
-  exact (E.continuousOn_mk_chartSymmCLM a₀).comp (f := fun a ↦ (a, Pi.single k 1)) (by fun_prop)
-    fun a ha ↦ ⟨ha.1, mem_univ _⟩
 
 /-- The local frames of the clutched bundle. -/
 private noncomputable def localFrames (V : FiberData i j φ) (sq : IsPushout m g i j)
@@ -225,10 +227,6 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
     Nonempty (FrameAt V (j b₀)) := by
   obtain ⟨K, hK, hKc, hKU⟩ := exists_mem_nhds_isClosed_subset
     ((F.isOpen_chartBaseSet b₀).mem_nhds (F.mem_chartBaseSet_self b₀))
-  have hβc (k) : ContinuousOn (fun b ↦
-      (⟨b, F.chartSymmCLM b₀ b (Pi.single k 1)⟩ : TotalSpace Unit F.Fiber)) (F.chartBaseSet b₀) :=
-    (F.continuousOn_mk_chartSymmCLM b₀).comp (f := fun b ↦ (b, Pi.single k 1)) (by fun_prop)
-      fun b hb ↦ ⟨hb, mem_univ _⟩
   -- Over the attaching space, the frame of `E` corresponding to the chart of `F`.
   let α₀ := hm.injective.piExtend (G := fun a ↦ (Fin (F.rank b₀) → 𝕜) →L[𝕜] E.Fiber a)
     (fun s ↦ (φ.inv.fiberCLM s).comp (F.chartSymmCLM b₀ (g s))) 0
@@ -255,7 +253,7 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
       hm.isClosedMap _ (isOpen_interior.preimage g.hom.continuous).isClosed_compl)
     isOpen_interior (fun s ↦ ⟨fun hs ↦ ?_, fun hs ↦ ⟨?_, ?_⟩⟩) (fun a ha ↦ ha.1)
     (fun b hb ↦ isInvertible_chartSymmCLM (hKU (interior_subset hb)))
-    (fun k ↦ (hαc k).continuousOn) (fun k ↦ (hβc k).mono (interior_subset.trans hKU))
+    (fun k ↦ (hαc k).continuousOn) (fun k ↦ (F.continuousOn_mk_chartSymmCLM_const b₀ _).mono (interior_subset.trans hKU))
     (fun s hs v ↦ ?_) (.inr ⟨b₀, mem_interior_iff_mem_nhds.2 hK, rfl⟩)
   · by_contra h
     exact hs.2 ⟨s, h, rfl⟩
