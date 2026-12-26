@@ -344,23 +344,22 @@ theorem linearMapOfPowLe_map {N : Type*} [AddCommGroup N] [Module R N]
   obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
   rw [linearMapOfPowLe_val hIJ hk, map_val_apply, map_val_apply, linearMapOfPowLe_val hIJ hk]
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (x.val k)
-  rw [← hm, LinearMap.reduceModIdeal_apply, ← Submodule.mkQ_apply, Submodule.factor_mk,
-    ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    LinearMap.reduceModIdeal_apply]
+  simp [← hm, LinearMap.reduceModIdeal_apply, Submodule.factor]
 
 /-- For `M = R`, `linearMapOfPowLe` agrees with `ofPowLe`. -/
 theorem linearMapOfPowLe_eq_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (x : AdicCompletion I R) :
     linearMapOfPowLe hIJ x = ofPowLe hIJ x := by
   refine ext_evalₐ fun n ↦ ?_
   obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
-  rw [← factor_eval_eq_evalₐ J _ (le_of_eq (Ideal.mul_top _)), eval_apply,
-    linearMapOfPowLe_val hIJ hk, evalₐ_ofPowLe hIJ n, toQuotient_eq I _ hk,
-    RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    ← factor_eval_eq_evalₐ I x (le_of_eq (Ideal.mul_top _)), eval_apply]
   obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (x.val k)
-  rw [← hr, ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.factor_mk, Submodule.factor_mk,
-    Submodule.mkQ_apply, Submodule.mkQ_apply]
-  exact (Ideal.Quotient.factor_mk hk r).symm
+  have h1 : evalₐ I k x = Ideal.Quotient.mk (I ^ k) r := by
+    rw [← factor_eval_eq_evalₐ I x (le_of_eq (Ideal.mul_top _)), eval_apply, ← hr]
+    rfl
+  have h2 : evalₐ J n (linearMapOfPowLe hIJ x) = Ideal.Quotient.mk (J ^ n) r := by
+    rw [← factor_eval_eq_evalₐ J _ (le_of_eq (Ideal.mul_top _)), eval_apply,
+      linearMapOfPowLe_val hIJ hk, ← hr]
+    rfl
+  simp [h2, toQuotient_eq I _ hk, h1]
 
 /-- As an `R`-linear map, `ofPowLe` equals `linearMapOfPowLe`. -/
 theorem toLinearMap_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) :
@@ -419,6 +418,14 @@ theorem linearEquivOfPowLe_trans (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k :
 theorem linearEquivOfPowLe_of (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) (m : M) :
     linearEquivOfPowLe hIJ hJI (of I M m) = of J M m := by
   rw [linearEquivOfPowLe_apply, linearMapOfPowLe_of]
+
+/-- As an `R`-linear equivalence, `equivOfPowLe` equals `linearEquivOfPowLe`. -/
+@[simp]
+theorem toLinearEquiv_equivOfPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) :
+    (equivOfPowLe hIJ hJI).toLinearEquiv = linearEquivOfPowLe (M := R) hIJ hJI :=
+  LinearEquiv.ext fun x ↦ by
+    rw [AlgEquiv.toLinearEquiv_apply, equivOfPowLe_apply, linearEquivOfPowLe_apply,
+      linearMapOfPowLe_eq_ofPowLe]
 
 end ModulePowLe
 

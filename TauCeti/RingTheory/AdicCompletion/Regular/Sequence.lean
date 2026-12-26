@@ -31,15 +31,14 @@ already complete for `(x₁, …, xₙ)`, then every permutation of `x₁, …, 
 `M` (`RingTheory.Sequence.IsWeaklyRegular.of_perm_of_isAdicComplete`), and the quotient `M ⧸ x₁ M`
 is complete for `(x₂, …, xₙ)` (`RingTheory.Sequence.IsWeaklyRegular.isAdicComplete_quotSMulTop`).
 
-This generalizes the `(a, b)`-adic completion results formerly in
-`TauCeti.RingTheory.AdicCompletion.Regular.Pair` to sequences of arbitrary length;
-`TauCeti.RingTheory.AdicCompletion.Regular.Pair` retains the results for the completion along the
-first entry alone. The proof uses Artin–Rees cancellation for a member of a weakly regular sequence
-(`RingTheory.Sequence.IsWeaklyRegular.mem_ofList_pow_smul_top_of_smul_mem_pow_succ`) to show that
-for `I = Ideal.ofList xs` and `x ∈ xs`, `x` is regular on `M̂` and
-`M̂ ⧸ x M̂ ≃ₗ[R] AdicCompletion I (M ⧸ x M)`. Induction on `xs` then gives weak regularity on `M̂`
-and completeness of `M̂ ⧸ x₁ M̂` for `(x₂, …, xₙ)`, while adjacent swaps require only
-`(x₁)`-adic Hausdorffness via `IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top_left`.
+For the completion along the first entry of a weakly regular pair alone, see
+`TauCeti.RingTheory.AdicCompletion.Regular.Pair`. The proof uses cancellation modulo powers of a
+weakly regular sequence
+(`RingTheory.Sequence.IsWeaklyRegular.mem_ofList_pow_smul_top_of_smul_mem_pow_succ`, a
+consequence of quasi-regularity) to show that for `I = Ideal.ofList xs` and `x ∈ xs`, `x` is
+regular on `M̂` and `M̂ ⧸ x M̂ ≃ₗ[R] AdicCompletion I (M ⧸ x M)`. Induction on `xs` then gives weak
+regularity on `M̂` and completeness of `M̂ ⧸ x₁ M̂` for `(x₂, …, xₙ)`, while adjacent swaps require
+only `(x₁)`-adic Hausdorffness via `IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top_left`.
 
 ## Main definitions and results
 

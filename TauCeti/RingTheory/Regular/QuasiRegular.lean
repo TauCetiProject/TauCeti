@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.Regular.RegularSequence
+import Mathlib.LinearAlgebra.Finsupp.Supported
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.Ideal.Operations
@@ -68,10 +69,6 @@ private lemma evalModule_apply {n : ℕ} (a : Fin n → R) (c : (Fin n →₀ �
     evalModule a c = ∑ e ∈ c.support, (∏ i : Fin n, a i ^ e i) • c e := by
   simp only [evalModule, Finsupp.lsum_apply, Finsupp.sum, LinearMap.lsmul_apply]
 
-/-- Homogeneity of a coefficient family: every exponent in its support has total degree `ν`. -/
-private def IsHomogDeg {n : ℕ} (ν : ℕ) (c : (Fin n →₀ ℕ) →₀ M) : Prop :=
-  ∀ e ∈ c.support, e.degree = ν
-
 private lemma prod_pow_add_single {n : ℕ} (a : Fin n → R) (e : Fin n →₀ ℕ) (i : Fin n) :
     ∏ j : Fin n, a j ^ ((e + Finsupp.single i 1 : Fin n →₀ ℕ) j) =
       a i * ∏ j : Fin n, a j ^ e j := by
@@ -80,41 +77,32 @@ private lemma prod_pow_add_single {n : ℕ} (a : Fin n → R) (e : Fin n →₀ 
     Finsupp.prod_single_index (h := fun j k ↦ a j ^ k) (pow_zero _), pow_one, mul_comm,
     Finsupp.prod_pow]
 
-private lemma evalModule_eq_apply_zero_of_isHomogDeg_zero {n : ℕ} (a : Fin n → R)
-    {c : (Fin n →₀ ℕ) →₀ M} (hc : IsHomogDeg 0 c) : evalModule a c = c 0 := by
+private lemma evalModule_eq_apply_zero {n : ℕ} (a : Fin n → R)
+    {c : (Fin n →₀ ℕ) →₀ M} (hc : c ∈ Finsupp.supported M R {e | e.degree = 0}) :
+    evalModule a c = c 0 := by
   rw [evalModule_apply]
   by_cases h0 : (0 : Fin n →₀ ℕ) ∈ c.support
   · rw [Finset.sum_eq_single 0]
     · simp
-    · exact fun e' he' hne ↦ absurd ((Finsupp.degree_eq_zero_iff e').mp (hc e' he')) hne
+    · exact fun e' he' hne ↦ absurd ((Finsupp.degree_eq_zero_iff e').mp (hc he')) hne
     · exact fun h0' ↦ absurd h0 h0'
   · rw [Finsupp.notMem_support_iff.mp h0]
     exact Finset.sum_eq_zero fun e' he' ↦
-      absurd ((Finsupp.degree_eq_zero_iff e').mp (hc e' he') ▸ he') h0
-
-private lemma isHomogDeg_add {n ν : ℕ} {c₁ c₂ : (Fin n →₀ ℕ) →₀ M}
-    (h₁ : IsHomogDeg ν c₁) (h₂ : IsHomogDeg ν c₂) : IsHomogDeg ν (c₁ + c₂) := fun e he ↦
-  (Finset.mem_union.mp (Finsupp.support_add he)).elim (h₁ e) (h₂ e)
-
-private lemma isHomogDeg_sub {n ν : ℕ} {c₁ c₂ : (Fin n →₀ ℕ) →₀ M}
-    (h₁ : IsHomogDeg ν c₁) (h₂ : IsHomogDeg ν c₂) : IsHomogDeg ν (c₁ - c₂) := fun e he ↦
-  (Finset.mem_union.mp (Finsupp.support_sub he)).elim (h₁ e) (h₂ e)
-
-private lemma isHomogDeg_smul {n ν : ℕ} (r : R) {c : (Fin n →₀ ℕ) →₀ M}
-    (hc : IsHomogDeg ν c) : IsHomogDeg ν (r • c) :=
-  fun e he ↦ hc e (Finsupp.support_smul he)
+      absurd ((Finsupp.degree_eq_zero_iff e').mp (hc he') ▸ he') h0
 
 private noncomputable def polyToModule {n : ℕ} (F : MvPolynomial (Fin n) R) (m : M) :
     (Fin n →₀ ℕ) →₀ M :=
   Finsupp.mapRange (fun r ↦ r • m) (zero_smul R m) F.coeff
 
-private lemma isHomogDeg_polyToModule {n ν : ℕ} (F : MvPolynomial (Fin n) R)
-    (hF : F.IsHomogeneous ν) (m : M) : IsHomogDeg ν (polyToModule F m) := by
+private lemma polyToModule_mem_supported {n ν : ℕ} (F : MvPolynomial (Fin n) R)
+    (hF : F.IsHomogeneous ν) (m : M) :
+    polyToModule F m ∈ Finsupp.supported M R {e | e.degree = ν} := by
   intro e he
   have hne : F.coeff e ≠ 0 := fun hc ↦ by
-    rw [Finsupp.mem_support_iff, polyToModule, Finsupp.mapRange_apply, hc, zero_smul] at he
+    rw [Finset.mem_coe, Finsupp.mem_support_iff, polyToModule, Finsupp.mapRange_apply, hc,
+      zero_smul] at he
     exact he rfl
-  rw [Finsupp.degree_eq_weight_one]
+  rw [Set.mem_ofPred_eq, Finsupp.degree_eq_weight_one]
   exact hF hne
 
 private lemma evalModule_polyToModule {n : ℕ} (a : Fin n → R) (F : MvPolynomial (Fin n) R)
@@ -128,35 +116,37 @@ private lemma evalModule_polyToModule {n : ℕ} (a : Fin n → R) (F : MvPolynom
 private lemma mem_span_pow_smul_iff_exists_evalModule {n : ℕ} (a : Fin n → R) (ν : ℕ)
     (N : Submodule R M) (m : M) :
     m ∈ span (Set.range a) ^ ν • N ↔
-      ∃ c : (Fin n →₀ ℕ) →₀ M, IsHomogDeg ν c ∧ (∀ e, c e ∈ N) ∧ evalModule a c = m := by
+      ∃ c : (Fin n →₀ ℕ) →₀ M, c ∈ Finsupp.supported M R {e | e.degree = ν} ∧
+        (∀ e, c e ∈ N) ∧ evalModule a c = m := by
   constructor
   · intro hm
     refine Submodule.smul_induction_on hm (fun r hr y hy ↦ ?_) ?_
     · obtain ⟨F, hF, rfl⟩ := (Ideal.mem_span_pow_iff_exists_isHomogeneous a r).mp hr
-      refine ⟨polyToModule F y, isHomogDeg_polyToModule F hF y,
+      refine ⟨polyToModule F y, polyToModule_mem_supported F hF y,
         fun e ↦ ?_, evalModule_polyToModule a F y⟩
       simpa [polyToModule, Finsupp.mapRange_apply] using Submodule.smul_mem _ (F.coeff e) hy
     · rintro _ _ ⟨c₁, h₁, hN₁, rfl⟩ ⟨c₂, h₂, hN₂, rfl⟩
-      exact ⟨c₁ + c₂, isHomogDeg_add h₁ h₂, fun e ↦ add_mem (hN₁ e) (hN₂ e),
+      exact ⟨c₁ + c₂, add_mem h₁ h₂, fun e ↦ add_mem (hN₁ e) (hN₂ e),
         map_add (evalModule a) c₁ c₂⟩
   · rintro ⟨c, hc, hN, rfl⟩
     rw [evalModule_apply]
     refine Submodule.sum_mem _ fun e he ↦ ?_
     have hr := Ideal.prod_pow_mem_pow_sum (s := Finset.univ) (a := a)
       (fun i _ ↦ subset_span (Set.mem_range_self i)) e
-    rw [← Finsupp.degree_eq_sum, hc e he] at hr
+    rw [← Finsupp.degree_eq_sum, hc he] at hr
     exact Submodule.smul_mem_smul hr (hN e)
 
 private lemma mem_span_pow_smul_top_iff_exists_evalModule {n : ℕ} (a : Fin n → R) (ν : ℕ)
     (m : M) :
     m ∈ span (Set.range a) ^ ν • (⊤ : Submodule R M) ↔
-      ∃ c : (Fin n →₀ ℕ) →₀ M, IsHomogDeg ν c ∧ evalModule a c = m := by
+      ∃ c : (Fin n →₀ ℕ) →₀ M, c ∈ Finsupp.supported M R {e | e.degree = ν} ∧
+        evalModule a c = m := by
   simpa using mem_span_pow_smul_iff_exists_evalModule a ν ⊤ m
 
 private lemma mem_span_pow_succ_smul_top_iff_exists_evalModule {n : ℕ} (a : Fin n → R) (ν : ℕ)
     (m : M) :
     m ∈ span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M) ↔
-      ∃ c : (Fin n →₀ ℕ) →₀ M, IsHomogDeg ν c ∧
+      ∃ c : (Fin n →₀ ℕ) →₀ M, c ∈ Finsupp.supported M R {e | e.degree = ν} ∧
         (∀ e, c e ∈ span (Set.range a) • (⊤ : Submodule R M)) ∧ evalModule a c = m := by
   rw [pow_succ, Submodule.mul_smul]
   exact mem_span_pow_smul_iff_exists_evalModule a ν (span (Set.range a) • ⊤) m
@@ -164,7 +154,7 @@ private lemma mem_span_pow_succ_smul_top_iff_exists_evalModule {n : ℕ} (a : Fi
 /-- If `a` is quasi-regular on `M` and `x` is regular on `M ⧸ (a) M`, then `x` is regular on
 `M ⧸ (a)^μ M` for every `μ`. -/
 private lemma mem_span_pow_smul_top_of_smul_mem {n : ℕ} {a : Fin n → R}
-    (hQ : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, IsHomogDeg ν c →
+    (hQ : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, c ∈ Finsupp.supported M R {e | e.degree = ν} →
       evalModule a c ∈ span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M) →
       ∀ e, c e ∈ span (Set.range a) • (⊤ : Submodule R M))
     {x : R} (hx : ∀ m : M, x • m ∈ span (Set.range a) • (⊤ : Submodule R M) →
@@ -179,7 +169,7 @@ private lemma mem_span_pow_smul_top_of_smul_mem {n : ℕ} {a : Fin n → R}
     obtain ⟨c, hc, rfl⟩ := (mem_span_pow_smul_top_iff_exists_evalModule a μ m).mp hmμ
     have hxc : evalModule a (x • c) ∈ span (Set.range a) ^ (μ + 1) • (⊤ : Submodule R M) := by
       rwa [map_smul]
-    have hmem := hQ (isHomogDeg_smul x hc) hxc
+    have hmem := hQ (Submodule.smul_mem _ x hc) hxc
     exact (mem_span_pow_succ_smul_top_iff_exists_evalModule a μ _).mpr
       ⟨c, hc, fun e ↦ hx _ (by simpa [smul_apply] using hmem e), rfl⟩
 
@@ -200,7 +190,7 @@ private lemma mem_range_mapDomain_castSucc_iff {n : ℕ} (e : Fin (n + 1) →₀
   rw [Finsupp.mem_range_mapDomain_iff _ (Fin.castSucc_injective n), Fin.range_castSucc]
   exact ⟨fun h ↦ h (Fin.last n) (by simp), fun hel b hb ↦ by
     have hlast : b = Fin.last n :=
-      Fin.ext (by simp only [Set.mem_ofPred_eq, not_lt] at hb; simp; omega)
+      Fin.ext (by simp only [Set.mem_ofPred_eq, not_lt] at hb; simp only [Fin.val_last]; omega)
     exact hlast ▸ hel⟩
 
 /-- The `e (Fin.last n) = 0` part of `evalModule a c` equals evaluation of `restrictCastSucc c`. -/
@@ -245,10 +235,10 @@ private lemma sum_filter_last_ne_zero {n : ℕ} (a : Fin (n + 1) → R)
 degree-`(ν + 1)` family `g` in the first `n` variables and a degree-`ν` family `h` multiplied by
 the last variable. -/
 private lemma exists_split_evalModule_succ {n ν : ℕ} (a : Fin (n + 1) → R)
-    {c : (Fin (n + 1) →₀ ℕ) →₀ M} (hc : IsHomogDeg (ν + 1) c) :
+    {c : (Fin (n + 1) →₀ ℕ) →₀ M} (hc : c ∈ Finsupp.supported M R {e | e.degree = ν + 1}) :
     let a' : Fin n → R := fun i ↦ a i.castSucc
-    ∃ g : (Fin n →₀ ℕ) →₀ M, IsHomogDeg (ν + 1) g ∧
-      ∃ h : (Fin (n + 1) →₀ ℕ) →₀ M, IsHomogDeg ν h ∧
+    ∃ g : (Fin n →₀ ℕ) →₀ M, g ∈ Finsupp.supported M R {e | e.degree = ν + 1} ∧
+      ∃ h : (Fin (n + 1) →₀ ℕ) →₀ M, h ∈ Finsupp.supported M R {e | e.degree = ν} ∧
         evalModule a c = evalModule a' g + a (Fin.last n) • evalModule a h ∧
         (∀ e, g e = c (e.mapDomain Fin.castSucc)) ∧
         (∀ e, h e = c (e + Finsupp.single (Fin.last n) 1)) := by
@@ -256,10 +246,14 @@ private lemma exists_split_evalModule_succ {n ν : ℕ} (a : Fin (n + 1) → R)
   intro a'
   refine ⟨restrictCastSucc c, fun e he ↦ ?_, shiftLast c, fun e he ↦ ?_, ?_,
     fun _ ↦ rfl, fun _ ↦ rfl⟩
-  · have := hc _ (by simpa [restrictCastSucc, Finsupp.mem_support_iff] using he)
-    rwa [Finsupp.degree_mapDomain] at this
-  · have := hc _ (by simpa [shiftLast, Finsupp.mem_support_iff] using he)
-    rw [map_add, Finsupp.degree_single] at this
+  · have := hc (show e.mapDomain Fin.castSucc ∈ (c.support : Set _) by
+      simpa [restrictCastSucc, Finsupp.mem_support_iff] using he)
+    rw [Set.mem_ofPred_eq, Finsupp.degree_mapDomain] at this
+    exact this
+  · have := hc (show e + Finsupp.single (Fin.last n) 1 ∈ (c.support : Set _) by
+      simpa [shiftLast, Finsupp.mem_support_iff] using he)
+    rw [Set.mem_ofPred_eq, map_add, Finsupp.degree_single] at this
+    rw [Set.mem_ofPred_eq]
     omega
   · conv_lhs =>
       rw [evalModule_apply,
@@ -267,14 +261,14 @@ private lemma exists_split_evalModule_succ {n ν : ℕ} (a : Fin (n + 1) → R)
     exact congrArg₂ (· + ·) (sum_filter_last_eq_zero a c) (sum_filter_last_ne_zero a c)
 
 private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fin (n + 1) → R}
-    (hQ : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, IsHomogDeg ν c →
+    (hQ : ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, c ∈ Finsupp.supported M R {e | e.degree = ν} →
       evalModule (fun i : Fin n ↦ a i.castSucc) c ∈
         span (Set.range fun i : Fin n ↦ a i.castSucc) ^ (ν + 1) • (⊤ : Submodule R M) →
       ∀ e, c e ∈ span (Set.range fun i : Fin n ↦ a i.castSucc) • (⊤ : Submodule R M))
     (hx : ∀ m : M, a (Fin.last n) • m ∈
         span (Set.range fun i : Fin n ↦ a i.castSucc) • (⊤ : Submodule R M) →
       m ∈ span (Set.range fun i : Fin n ↦ a i.castSucc) • (⊤ : Submodule R M))
-    {ν : ℕ} {c : (Fin (n + 1) →₀ ℕ) →₀ M} (hc : IsHomogDeg ν c)
+    {ν : ℕ} {c : (Fin (n + 1) →₀ ℕ) →₀ M} (hc : c ∈ Finsupp.supported M R {e | e.degree = ν})
     (hca : evalModule a c ∈ span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M))
     (e : Fin (n + 1) →₀ ℕ) :
     c e ∈ span (Set.range a) • (⊤ : Submodule R M) := by
@@ -286,18 +280,17 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fi
   | zero =>
     by_cases he : e = 0
     · subst he
-      rw [← evalModule_eq_apply_zero_of_isHomogDeg_zero a hc]
+      rw [← evalModule_eq_apply_zero a hc]
       simpa using hca
     · rw [Finsupp.notMem_support_iff.mp fun hmem ↦
-        he ((Finsupp.degree_eq_zero_iff e).mp (hc e hmem))]
+        he ((Finsupp.degree_eq_zero_iff e).mp (hc hmem))]
       exact zero_mem _
   | succ ν ih =>
     obtain ⟨c', hc', hc'I, hc'a⟩ :=
       (mem_span_pow_succ_smul_top_iff_exists_evalModule a (ν + 1) _).mp hca
     suffices hD : ∀ e, (c - c') e ∈ span (Set.range a) • (⊤ : Submodule R M) by
       simpa using add_mem (hD e) (hc'I e)
-    obtain ⟨g, hg, h, hh, hgh, hg_eq, hh_eq⟩ :=
-      exists_split_evalModule_succ a (isHomogDeg_sub hc hc')
+    obtain ⟨g, hg, h, hh, hgh, hg_eq, hh_eq⟩ := exists_split_evalModule_succ a (sub_mem hc hc')
     have h0 : evalModule a' g + x • evalModule a h = 0 := by
       rw [← hgh, map_sub, hc'a, sub_self]
     have hHJ : evalModule a h ∈ span (Set.range a') ^ (ν + 1) • (⊤ : Submodule R M) :=
@@ -309,7 +302,7 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fi
     have hgk : evalModule a' (g + x • k) ∈ span (Set.range a') ^ (ν + 2) • (⊤ : Submodule R M) := by
       rw [map_add, map_smul, hka, h0]; exact zero_mem _
     have hGI (e') : g e' ∈ span (Set.range a) • (⊤ : Submodule R M) := by
-      have hm := Submodule.smul_mono_left hJI (hQ (isHomogDeg_add hg (isHomogDeg_smul x hk)) hgk e')
+      have hm := Submodule.smul_mono_left hJI (hQ (add_mem hg (Submodule.smul_mem _ x hk)) hgk e')
       have hx' : x • k e' ∈ span (Set.range a) • (⊤ : Submodule R M) :=
         Submodule.smul_mem_smul (subset_span ⟨_, rfl⟩) Submodule.mem_top
       simpa [add_apply, smul_apply] using sub_mem hm hx'
@@ -324,7 +317,7 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_of_castSucc {n : ℕ} {a : Fi
 
 private lemma coeff_mem_of_evalModule_mem_pow_succ_aux :
     ∀ {n : ℕ} {a : Fin n → R}, IsWeaklyRegular M (List.ofFn a) →
-      ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, IsHomogDeg ν c →
+      ∀ {ν : ℕ} {c : (Fin n →₀ ℕ) →₀ M}, c ∈ Finsupp.supported M R {e | e.degree = ν} →
         evalModule a c ∈ span (Set.range a) ^ (ν + 1) • (⊤ : Submodule R M) →
         ∀ e, c e ∈ span (Set.range a) • (⊤ : Submodule R M) := by
   intro n
@@ -336,7 +329,7 @@ private lemma coeff_mem_of_evalModule_mem_pow_succ_aux :
       Submodule.bot_smul] at hca
     rw [hI, Submodule.bot_smul]
     have hval : evalModule a c = c 0 :=
-      evalModule_eq_apply_zero_of_isHomogDeg_zero a fun e _ ↦ by simp [Subsingleton.elim e 0]
+      evalModule_eq_apply_zero a fun e _ ↦ by simp [Subsingleton.elim e 0]
     rw [Subsingleton.elim e 0, ← hval]
     exact hca
   | succ n ih =>
@@ -362,7 +355,7 @@ theorem mem_ofList_smul_top_of_sum_smul_mem_pow_succ {rs : List R} (h : IsWeakly
   have hca' : evalModule (fun i : Fin rs.length ↦ rs[i]) c ∈
       span (Set.range fun i : Fin rs.length ↦ rs[i]) ^ (ν + 1) • (⊤ : Submodule R M) := by
     rwa [evalModule_apply, ← Finsupp.sum]
-  exact coeff_mem_of_evalModule_mem_pow_succ_aux h hc hca' e
+  exact coeff_mem_of_evalModule_mem_pow_succ_aux h ((Finsupp.mem_supported R c).mpr hc) hca' e
 
 /-- **Regularity modulo powers of a preceding weakly regular sequence.** If `rs ++ [y]` is weakly
 regular on an `R`-module `M`, then `y` is regular on `M ⧸ (Ideal.ofList rs)^n M` for every
@@ -393,10 +386,10 @@ private lemma evalModule_mapDomain_add_single {n : ℕ} (a : Fin n → R) (i : F
   exact Finset.sum_congr rfl fun e _ ↦ by
     simp only [LinearMap.lsmul_apply, prod_pow_add_single, smul_smul]
 
-/-- **Artin–Rees cancellation for a member of a weakly regular sequence.** If `rs` is weakly
-regular on `M` and `x ∈ rs`, then `x • m ∈ (Ideal.ofList rs)^(k + 1) M` implies
-`m ∈ (Ideal.ofList rs)^k M` for every `k : ℕ`. No Noetherian or finiteness assumption is
-needed. -/
+/-- **Cancellation modulo powers of a weakly regular sequence.** As a consequence of
+quasi-regularity, if `rs` is weakly regular on `M` and `x ∈ rs`, then
+`x • m ∈ (Ideal.ofList rs)^(k + 1) M` implies `m ∈ (Ideal.ofList rs)^k M` for every `k : ℕ`. No
+Noetherian or finiteness assumption is needed. -/
 theorem mem_ofList_pow_smul_top_of_smul_mem_pow_succ {rs : List R} (h : IsWeaklyRegular M rs)
     {x : R} (hx : x ∈ rs) (k : ℕ) {m : M}
     (hm : x • m ∈ ofList rs ^ (k + 1) • (⊤ : Submodule R M)) :
@@ -414,9 +407,9 @@ theorem mem_ofList_pow_smul_top_of_smul_mem_pow_succ {rs : List R} (h : IsWeakly
       ih (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ (k + 1))) hm)
     obtain ⟨c, hc, rfl⟩ := (mem_span_pow_smul_top_iff_exists_evalModule a k m).mp hmk
     let c' := c.mapDomain (· + Finsupp.single ⟨i, hi⟩ 1)
-    have hc' : IsHomogDeg (k + 1) c' := fun e he ↦ by
+    have hc' : c' ∈ Finsupp.supported M R {e | e.degree = k + 1} := fun e he ↦ by
       obtain ⟨e₀, he₀, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support he)
-      rw [map_add, Finsupp.degree_single, hc e₀ he₀]
+      rw [Set.mem_ofPred_eq, map_add, Finsupp.degree_single, hc he₀]
     have hmem : evalModule a c' ∈ span (Set.range a) ^ (k + 1 + 1) • (⊤ : Submodule R M) := by
       rwa [evalModule_mapDomain_add_single]
     have hcoeff := coeff_mem_of_evalModule_mem_pow_succ_aux ha hc' hmem

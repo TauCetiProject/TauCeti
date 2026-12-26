@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.Prismatic.Orientation
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
 import TauCeti.RingTheory.AdicCompletion.Regular.Sequence
-import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
 import TauCeti.RingTheory.Regular.RegularSequence
 
