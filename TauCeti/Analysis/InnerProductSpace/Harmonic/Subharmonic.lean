@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SubMeanValue.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Continuous subharmonic functions
@@ -57,6 +58,10 @@ family with upper barriers.
   subharmonic.
 * `TauCeti.SubharmonicOn.sub_harmonicOnNhd`: subtracting a harmonic function preserves
   subharmonicity.
+* `TauCeti.SubharmonicOn.piecewise_ball`: replacing a subharmonic function inside a ball by a
+  harmonic function with the same boundary values preserves subharmonicity.
+* `TauCeti.SubharmonicOn.le_piecewise_ball`: such a harmonic replacement dominates the original
+  function everywhere.
 * `TauCeti.SubharmonicOn.le_of_le_frontier`: the comparison principle on a bounded open set.
 * `TauCeti.eqOn_closure_of_laplacian_eq_of_eqOn_frontier`: uniqueness for Poisson's equation on a
   bounded open set.
@@ -300,6 +305,59 @@ theorem SubharmonicOn.le_of_le_sphere {c : E} {r : ℝ} (hu : SubharmonicOn u (b
   rw [← closure_ball c hr.ne'] at huc hhc ⊢
   exact hu.le_of_le_frontier isOpen_ball isBounded_ball huc hh hhc
     (by rwa [frontier_ball c hr.ne'])
+
+/-- Let `u` be subharmonic on `ball c r` and continuous on `closedBall c r`, and let `H` be
+harmonic on `ball c r`, continuous on `closedBall c r` and satisfying `u ≤ H` on `sphere c r`. Then
+the function equal to `H` on the ball and `u` elsewhere is everywhere at least `u`. -/
+theorem SubharmonicOn.le_piecewise_ball {u H : E → ℝ} {c : E} {r : ℝ}
+    [∀ z, Decidable (z ∈ ball c r)] (hu : SubharmonicOn u (ball c r))
+    (huc : ContinuousOn u (closedBall c r)) (hH : HarmonicOnNhd H (ball c r))
+    (hHc : ContinuousOn H (closedBall c r)) (hle : ∀ y ∈ sphere c r, u y ≤ H y) :
+    ∀ z, u z ≤ (ball c r).piecewise H u z := by
+  intro z
+  by_cases hz : z ∈ ball c r
+  · rw [piecewise_eq_of_mem _ _ _ hz]
+    exact hu.le_of_le_sphere huc hH hHc hle z (ball_subset_closedBall hz)
+  · rw [piecewise_eq_of_notMem _ _ _ hz]
+
+omit [Nontrivial E] in
+/-- **Harmonic replacement in a ball preserves subharmonicity.** Let `u` be subharmonic on an open
+set `Ω`, let `closedBall c r ⊆ Ω`, let `H` be harmonic on `ball c r` and continuous on
+`closedBall c r`, and suppose that `H` and `u` agree on `sphere c r`. Then replacing `u` by `H`
+inside `ball c r` leaves it subharmonic on `Ω`. -/
+theorem SubharmonicOn.piecewise_ball {u H : E → ℝ} {c : E} {r : ℝ} {Ω : Set E}
+    [∀ z, Decidable (z ∈ ball c r)]
+    (hΩ : IsOpen Ω) (hu : SubharmonicOn u Ω) (hball : closedBall c r ⊆ Ω)
+    (hH : HarmonicOnNhd H (ball c r))
+    (hHc : ContinuousOn H (closedBall c r))
+    (hHv : EqOn H u (sphere c r)) :
+    SubharmonicOn ((ball c r).piecewise H u) Ω := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the trivial space every function is constant, hence harmonic and subharmonic.
+    have := hE
+    exact (harmonicOnNhd_const (s := Ω) ((ball c r).piecewise H u c)).subharmonicOn.congr hΩ
+      fun x _ => by rw [Subsingleton.elim x c]
+  · have := hE
+    let L : E → ℝ := (ball c r).piecewise H u
+    -- On the ball, `H` dominates `u` by the comparison principle on a sphere.
+    have hle : ∀ z, u z ≤ L z :=
+      (hu.mono (ball_subset_closedBall.trans hball)).le_piecewise_ball
+        (hu.continuousOn.mono hball) hH hHc (fun y hy => (hHv hy).ge)
+    -- The replacement is continuous on `Ω`, since `H` and `u` agree on the frontier sphere.
+    have hL_cont : ContinuousOn L Ω := continuousOn_piecewise_ball hHc hHv hu.continuousOn
+    refine ⟨hL_cont, fun x hx => ?_⟩
+    by_cases hxball : x ∈ ball c r
+    · -- Inside the ball, `L` agrees with the harmonic function `H` near `x`.
+      have hL_ball : SubharmonicOn L (ball c r) :=
+        hH.subharmonicOn.congr isOpen_ball fun z hz => by
+          simp only [L]
+          rw [piecewise_eq_of_mem _ _ _ hz]
+      exact hL_ball.frequently_le_setAverage x hxball
+    · -- Outside the ball, `L` agrees with `u` at `x` and dominates `u` on `Ω`.
+      have hux : L x = u x := by
+        simp only [L]
+        rw [piecewise_eq_of_notMem _ _ _ hxball]
+      exact hu.frequently_le_setAverage_of_le hΩ hL_cont (fun z _ => hle z) hx hux
 
 /-- If `u` is subharmonic and `-w` is subharmonic on `ball c r`, both continuous on
 `closedBall c r`, and `u - w` on `sphere c r` is at most its value at the centre, then `u - w` is

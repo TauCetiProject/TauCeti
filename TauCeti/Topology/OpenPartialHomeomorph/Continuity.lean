@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.EventuallyConst
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Topology.LimUnder
 
 /-!
 # Continuity and punctured neighbourhoods under open partial homeomorphisms
@@ -22,7 +23,9 @@ source of a chart into a nontrivially normed field is isolated. A function `k` h
 the punctured neighbourhoods of `x` exactly when its representative `k ∘ e.symm` has the same
 limit along those of `e x` (`OpenPartialHomeomorph.tendsto_comp_symm_nhdsNE_iff`). Eventual
 constancy of a map `f` near `x` is likewise detected by its chart representative
-`e' ∘ f ∘ e.symm` near `e x` (`OpenPartialHomeomorph.not_eventuallyConst_comp_symm`).
+`e' ∘ f ∘ e.symm` near `e x` (`OpenPartialHomeomorph.not_eventuallyConst_comp_symm`). The same
+holds for the chosen limits `Filter.limUnder` along punctured neighbourhoods
+(`OpenPartialHomeomorph.limUnder_comp_symm_nhdsNE`).
 
 A function continuous on the target that is constant on the target off a compact subset of it,
 read through the open partial homeomorphism on its source and extended by that constant, is
@@ -93,6 +96,17 @@ theorem tendsto_comp_symm_nhdsNE_iff (e : OpenPartialHomeomorph X Y) {x : X} (hx
   rw [← e.map_nhdsNE_eq hx, tendsto_map'_iff]
   exact tendsto_congr' <| ((e.eventually_left_inverse hx).filter_mono nhdsWithin_le_nhds).mono
     fun y hy ↦ congrArg k hy
+
+/-- The chosen limit of a function `f` along the punctured neighbourhoods of a point `x` of the
+source of `e` is the chosen limit of its representative `f ∘ e.symm` along the punctured
+neighbourhoods of `e x`. -/
+theorem limUnder_comp_symm_nhdsNE {α : Type*} [TopologicalSpace α] [Nonempty α]
+    (e : OpenPartialHomeomorph X Y) {x : X} (hx : x ∈ e.source) (f : X → α) :
+    limUnder (𝓝[≠] x) f = limUnder (𝓝[≠] (e x)) (f ∘ e.symm) := by
+  -- Rewrite `𝓝[≠] x` as the image of `𝓝[≠] (e x)` under `e.symm`, then compose.
+  conv_lhs => rw [← e.left_inv hx]
+  rw [← e.symm.map_nhdsNE_eq (e.map_source hx)]
+  exact (Filter.limUnder_comp f e.symm).symm
 
 /-- A function `g` that is continuous on the target of `e` and equal to `c` at the points of the
 target off a compact subset `K` of the target, read through `e` on its source and extended by `c`,
