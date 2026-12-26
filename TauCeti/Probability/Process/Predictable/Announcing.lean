@@ -246,6 +246,16 @@ theorem isStoppingTime (h : HasAnnouncingSequence ℱ τ) : IsStoppingTime ℱ �
   obtain ⟨σ, hσ⟩ := h
   exact hσ.isStoppingTime_limit
 
+/-- A time `τ` with an announcing sequence is announced in the order sense: there are stopping times
+which are strictly smaller than `τ` where `τ` is positive, and which together reach every time
+smaller than `τ`. -/
+theorem exists_isStoppingTime_lt_and_le (h : HasAnnouncingSequence ℱ τ) :
+    ∃ σ : ℕ → Ω → WithTop ℝ≥0, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n ω, ⊥ < τ ω → σ n ω < τ ω) ∧
+      ∀ ω (s : ℝ≥0), s < τ ω → ∃ n, s ≤ σ n ω := by
+  obtain ⟨σ, hσ⟩ := h
+  exact ⟨σ, hσ.isStoppingTime, hσ.lt, fun ω s hs ↦
+    ((hσ.tendsto ω).eventually (lt_mem_nhds hs)).exists.imp fun _ ↦ le_of_lt⟩
+
 /-- The minimum of two times with announcing sequences has an announcing sequence. -/
 theorem min (hτ : HasAnnouncingSequence ℱ τ) (hη : HasAnnouncingSequence ℱ η) :
     HasAnnouncingSequence ℱ (fun ω ↦ min (τ ω) (η ω)) := by
