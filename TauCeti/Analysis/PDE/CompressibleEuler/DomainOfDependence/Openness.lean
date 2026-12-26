@@ -85,15 +85,6 @@ theorem isHalfSpaceDomain_futureDomainOfDependence [FiniteDimensional ℝ E]
 
 /-! ### Past-closedness and idempotence -/
 
-/-- A point which depends on a subset of the slice at the time `t₀` is not before this time. -/
-theorem le_fst_of_mem_futureDomainOfDependence (hS : S ⊆ {t₀} ×ˢ univ)
-    (hp : p ∈ futureDomainOfDependence κ D S) : t₀ ≤ p.1 := by
-  obtain ⟨J, x, hx, -⟩ := mem_causalPast.1
-    (self_mem_causalPast (κ := κ).2 (futureDomainOfDependence_subset hp))
-  obtain ⟨J', y, -, -, hy, hinext⟩ := hx.exists_isPastInextendible
-  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J' y hy hinext
-  exact (hS htS).1.symm.trans_le (hy.isGreatest.2 ht)
-
 /-- If `p` depends on a subset `S` of the slice at the time `t₀`, then so does every point of the
 causal past of `p` which is not before this time. -/
 theorem mem_futureDomainOfDependence_of_mem_causalPast (hS : S ⊆ {t₀} ×ˢ univ)
