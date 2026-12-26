@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.RingHom.Pure
 import Mathlib.Data.Finsupp.Multiset
-import TauCeti.Data.List.ZipWithPerm
+import TauCeti.Data.List.Zip
 
 /-!
 # The Segre homomorphism and generic matrices of rank at most one

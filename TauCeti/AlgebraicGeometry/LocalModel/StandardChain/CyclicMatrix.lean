@@ -142,9 +142,7 @@ private theorem exists_chart_columns (ha : StrictMono a) {A : Type u} [CommRing 
   let B := Localization.AtPrime 𝔭
   let f : B →ₐ[K] A := IsLocalization.liftAlgHom (M := 𝔭.primeCompl) (f := ψ) hψ
   have : IsLocalHom (f : B →+* A) := IsLocalization.AtPrime.isLocalHom_lift 𝔭 hψ le_rfl
-  have hfg (x : P) : f (algebraMap P B x) = ψ x := by
-    rw [IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
+  have hfg (x : P) : f (algebraMap P B x) = ψ x := by simp [f]
   let : Algebra O B := ((algebraMap K B).comp (algebraMap O K)).toAlgebra
   have : IsScalarTower O K B := .of_algebraMap_eq' rfl
   let ι : R →ₐ[K] B := (IsScalarTower.toAlgHom K P B).comp (IsScalarTower.toAlgHom K R P)
@@ -155,11 +153,18 @@ private theorem exists_chart_columns (ha : StrictMono a) {A : Type u} [CommRing 
     rw [IsScalarTower.algebraMap_apply O K B, ← ι.commutes]
     exact cyclicBlockMatrix_map_pow_eq_smul_one
       (CyclicCoordinateRing.cyclicBlockMatrix_universal_pow _ _ _ _) _
-  obtain ⟨V, hV⟩ := exists_columns_comp_eq π hs (f : B →+* A) hU hC hD
-    (fun i ↦ ext fun x y ↦ (hfg _).trans <|
-      (MvPolynomial.aevalTower_C _ _ _).trans (CyclicCoordinateRing.lift_universal _ _ _ _ _))
-    (y := fun k p ↦ algebraMap P B (.X (k, p)))
-    fun k ↦ funext fun p ↦ (hfg _).trans (MvPolynomial.aevalTower_X _ _ _)
+  have hfD (i : Fin r) : (D i).map (f : B →+* A) = C i := by
+    have hψR (x : R) : ψ (algebraMap R P x) = φ x := MvPolynomial.aevalTower_algebraMap _ _ _
+    ext x y
+    simp only [D, ι, Matrix.map_apply, RingHom.coe_coe, AlgHom.comp_apply,
+      IsScalarTower.coe_toAlgHom', hfg, hψR]
+    exact CyclicCoordinateRing.lift_universal _ _ _ _ _
+  have hfX (k : Fin h) : (f : B →+* A) ∘ (fun p ↦ algebraMap P B (.X (k, p))) =
+      fun p ↦ U p.1 k p.2 := by
+    have hψX (p : Fin r × Fin q) : ψ (.X (k, p)) = U p.1 k p.2 := MvPolynomial.aevalTower_X _ _ _
+    ext p
+    simp only [Function.comp_apply, RingHom.coe_coe, hfg, hψX]
+  obtain ⟨V, hV⟩ := exists_columns_comp_eq π hs (f : B →+* A) hU hC hD hfD hfX
   exact ⟨B, _, _, _, inferInstance, f, V, fun (_ : Module.Flat K R) ↦
       have : Module.Flat K P := .trans K R P
       .trans K P B,

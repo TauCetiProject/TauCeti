@@ -89,8 +89,10 @@ theorem cyclicCoordinateIdeal_le_ker_iff {g : MvPolynomial (Fin r × m × m) R �
     cyclicCoordinateIdeal R r m c ≤ RingHom.ker (g : MvPolynomial (Fin r × m × m) R →+* A) ↔
       cyclicBlockMatrix (fun i ↦ of fun x y ↦ g (.X (i, x, y))) ^ r = algebraMap R A c • 1 := by
   have h : (cyclicBlockMatrix (fun i ↦ of fun x y ↦ g (.X (i, x, y)))) = g.mapMatrix
-      (cyclicBlockMatrix fun i ↦ of fun x y ↦ MvPolynomial.X (i, x, y)) :=
-    (cyclicBlockMatrix_map _ _ (map_zero g)).symm
+      (cyclicBlockMatrix fun i ↦ of fun x y ↦ MvPolynomial.X (i, x, y)) := by
+    rw [AlgHom.mapMatrix_apply, cyclicBlockMatrix_map _ _ (map_zero g)]
+    refine congrArg cyclicBlockMatrix (funext fun i ↦ Matrix.ext fun x y ↦ ?_)
+    rw [map_apply, of_apply, of_apply]
   rw [h, ← map_pow, cyclicCoordinateIdeal, Ideal.span_le, Set.range_subset_iff, ← Matrix.ext_iff,
     Prod.forall]
   refine forall₂_congr fun p p' ↦ ?_
@@ -199,8 +201,8 @@ theorem flat_of_map_eq_universal [Module.Flat R B]
     (hC : cyclicBlockMatrix C ^ r = algebraMap R B c • 1) {g : B →ₐ[R] CyclicCoordinateRing R r m c}
     (hg : ∀ i x y, g (C i x y) = universal R r m c i x y) :
     Module.Flat R (CyclicCoordinateRing R r m c) :=
-  .of_retract (lift C hC).toLinearMap g.toLinearMap <|
-    LinearMap.ext fun x ↦ DFunLike.congr_fun (comp_lift_eq_id hC hg) x
+  .of_retract (lift C hC).toLinearMap g.toLinearMap <| by
+    rw [← AlgHom.comp_toLinearMap, comp_lift_eq_id hC hg, AlgHom.toLinearMap_id]
 
 /-- If the universal family is the image of a family over a reduced algebra with `T ^ r = c`, then
 the coordinate ring is reduced. -/
@@ -208,8 +210,8 @@ theorem isReduced_of_map_eq_universal [IsReduced B]
     (hC : cyclicBlockMatrix C ^ r = algebraMap R B c • 1) {g : B →ₐ[R] CyclicCoordinateRing R r m c}
     (hg : ∀ i x y, g (C i x y) = universal R r m c i x y) :
     IsReduced (CyclicCoordinateRing R r m c) :=
-  isReduced_of_injective (lift C hC) <| Function.LeftInverse.injective (g := g) fun x ↦
-    DFunLike.congr_fun (comp_lift_eq_id hC hg) x
+  isReduced_of_injective (lift C hC) <| Function.LeftInverse.injective (g := g) fun x ↦ by
+    rw [← AlgHom.comp_apply, comp_lift_eq_id hC hg, AlgHom.id_apply]
 
 end Lift
 
