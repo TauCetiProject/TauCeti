@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -387,9 +386,7 @@ theorem halfKashiwaraE_mul_generator {c : Half χ hχ} (hc : c ∈ halfRemoveKer
     halfKashiwaraE χ hχ i ht hgen (c * θ i) = halfScale χ hχ (χ i) c := by
   have hsub : t - t⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1)
   have hσ := halfScale_mem_halfRemoveKer (χ i) hc
-  have hk : c * θ i - θ i * halfScale χ hχ (χ i) c ∈ halfRemoveKer χ hχ i := by
-    rw [mem_halfRemoveKer] at hc hσ ⊢
-    simp [SigmaDerivation.leibniz, halfRemove_generator, hc, hσ]
+  have hk := mul_halfGenerator_sub_mem_halfRemoveKer hc
   have h := halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hσ 0
   rw [zero_add, quantumDividedPower_one hsub, quantumDividedPower_zero, one_mul] at h
   rw [← sub_add_cancel (c * θ i) (θ i * halfScale χ hχ (χ i) c), map_add,
