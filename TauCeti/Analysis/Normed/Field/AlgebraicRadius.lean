@@ -148,11 +148,12 @@ end Tower
 
 /-- Passing to an isometric extension `M` of a normed field `L` does not increase the radius: `M`
 has at least the algebraic elements of `L`. -/
-theorem algebraicRadius_algebraMap_le {F L M : Type*} [CommRing F] [Nontrivial F] [NormedField L]
+theorem algebraicRadius_algebraMap_le {F L M : Type*} [CommRing F] [NormedField L]
     [SeminormedRing M] [NormOneClass M] [NormedAlgebra L M] [Algebra F L] [Algebra F M]
     [IsScalarTower F L M] (t : L) :
-    algebraicRadius F (algebraMap L M t) ≤ algebraicRadius F t :=
-  le_algebraicRadius_iff.mpr fun _ hc ↦
+    algebraicRadius F (algebraMap L M t) ≤ algebraicRadius F t := by
+  have := (algebraMap F L).domain_nontrivial
+  exact le_algebraicRadius_iff.mpr fun _ hc ↦
     (algebraicRadius_le_dist hc.algebraMap).trans_eq ((algebraMap_isometry L M).dist_eq _ _)
 
 variable [IsUltrametricDist M]
