@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.UniformRing
 
-import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Order.Ring.IsPowMul
 
@@ -197,10 +197,8 @@ theorem exists_isUnit_apply_lt_apply_lt {x y : F} {u a : R} {c : ℝ} (hu : IsUn
     ∃ b v : R, IsUnit v ∧ x b < x v ∧ y v < y b := by
   have hc₀ : 0 < c := hx ▸ (apply_nonneg x u).lt_of_ne' (hu.map x).ne_zero
   obtain ⟨u, rfl⟩ := hu
-  have hpow (z : F) (hz : z (u : R) = c) (m : ℤ) : z ((u ^ m : Rˣ) : R) = c ^ m := by
-    simpa using Units.map_val_zpow (g := z) (v := Units.mk0 c hc₀.ne') hz m
   obtain ⟨n, m, -, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow (apply_nonneg x a) h hc₀ hc
-  exact ⟨a ^ n, (u ^ m : Rˣ), (u ^ m).isUnit, by rwa [map_pow, hpow x hx],
-    by rwa [map_pow, hpow y hy]⟩
+  exact ⟨a ^ n, (u ^ m : Rˣ), (u ^ m).isUnit, by rwa [map_pow, map_units_zpow, hx],
+    by rwa [map_pow, map_units_zpow, hy]⟩
 
 end TauCeti
