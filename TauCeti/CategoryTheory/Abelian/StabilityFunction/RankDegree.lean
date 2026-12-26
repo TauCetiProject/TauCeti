@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -108,16 +107,12 @@ private lemma rank_lt_of_lt_of_phase_lt {E : C} {A B : Subobject E} (hAB : A < B
     (h : (ofRankDegree r d hr hd).phase (B : C) < (ofRankDegree r d hr hd).phase (A : C)) :
     r (AbelianK0.of (A : C)) < r (AbelianK0.of (B : C)) := by
   let i := Subobject.ofLE A B hAB.le
-  have hcoker : ¬ IsZero (cokernel i) := fun h0 ↦
-    hAB.ne ((TauCeti.SubquotientPresentation.quotient A B hAB.le).isZero_iff_B_eq_Z.1 h0)
+  have hcoker := not_isZero_cokernel_of_phase_lt _ i h
   have hB : ¬ IsZero (B : C) := fun h0 ↦ hcoker (h0.of_epi (cokernel.π i))
   rw [AbelianK0.of_eq_add_of_cokernel i, map_add]
-  refine lt_add_of_pos_right _ ((hr _).lt_of_ne fun h0 ↦ h.not_ge ?_)
-  -- a quotient of rank zero has maximal phase, so by the see-saw property `B` has larger phase
-  -- than `A`
-  refine (phase_le_phase_iff_of_shortExact _ (TauCeti.cokernelSequence_shortExact i) hcoker).2
-    ((phase_ofRankDegree_le_iff r d hr hd hB hcoker).2 ?_)
-  rw [← h0, Int.cast_zero, mul_zero]
+  -- a quotient of rank zero has maximal phase, but `B / A` has smaller phase than `B`
+  refine lt_add_of_pos_right _ ((hr _).lt_of_ne fun h0 ↦ (phase_cokernel_lt _ i h).not_ge ?_)
+  rw [phase_ofRankDegree_le_iff r d hr hd hB hcoker, ← h0, Int.cast_zero, mul_zero]
   exact mul_nonneg (by exact_mod_cast hr _) (hd _ hcoker h0.symm).le
 
 /-- **Harder–Narasimhan filtrations for a rank and a degree.** If every object of `C` is

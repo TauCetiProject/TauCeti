@@ -245,8 +245,9 @@ theorem phase_X₂_eq_phase_X₃_of_isZero_X₁ (Z : StabilityFunction C) {S : S
 
 /-- The quotient of `Y` by a subobject `X` of larger phase than `Y` is nonzero. -/
 theorem not_isZero_cokernel_of_phase_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]
-    (h : Z.phase Y < Z.phase X) : ¬ IsZero (cokernel i) := fun h₀ ↦
-  h.ne (Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ (cokernelSequence_shortExact i) h₀)
+    (h : Z.phase Y < Z.phase X) : ¬ IsZero (cokernel i) :=
+  -- The terms of `ShortComplex.cokernelSequence i` are `X`, `Y` and `cokernel i`, by definition.
+  mt (Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ (cokernelSequence_shortExact i)) h.ne
 
 /-- The quotient of `Y` by a subobject `X` of larger phase than `Y` has smaller phase than `Y`. -/
 theorem phase_cokernel_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]

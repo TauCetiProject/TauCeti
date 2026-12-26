@@ -123,7 +123,8 @@ private lemma exists_isSemistable_of_finite {E : C} (hE : ¬ IsZero E) (hE' : ¬
     · exact (hmax (i ≫ M.arrow) hYE).elim (·.le) (·.1.le)
   -- If `Y` has at least the phase of `M`, so has its preimage `L` in `E`. By the choice of `M` the
   -- phases agree, and then `|Z(L)| = |Z(M)| + |Z(Y)|`.
-  · have hS := (cokernelSequence_shortExact M.arrow).pull j
+  · -- The terms of this sequence are `M`, the preimage of `Y` and `Y`, by definition.
+    have hS := (cokernelSequence_shortExact M.arrow).pull j
     have hL₀ : ¬ IsZero (pullback j (cokernel.π M.arrow)) :=
       fun h₀ ↦ hY (h₀.of_epi (pullback.fst _ _))
     have hML := Z.le_phase_of_shortExact hS hL₀ (φ := Z.phase (M : C)) (fun _ ↦ le_rfl) fun _ ↦ hle
@@ -136,14 +137,14 @@ private lemma exists_isSemistable_of_finite {E : C} (hE : ¬ IsZero E) (hE' : ¬
     exact hnorm.not_gt
       (lt_add_of_pos_right _ (norm_pos_iff.2 (mt Z.centralCharge_eq_zero_iff.1 hY)))
 
-/-- Let `M` be a subobject of `E` of larger phase than `E`. Adding `Z(M)` maps
-`destabilizingCharges Z (E / M)` into `destabilizingCharges Z E` and does not reach `Z(M)`. So if
-`destabilizingCharges Z E` is finite, then `destabilizingCharges Z (E / M)` is finite and
-smaller. -/
+/-- Let `M` be a subobject of `E` of larger phase than `E`. If `destabilizingCharges Z E` is finite,
+then `destabilizingCharges Z (E / M)` is finite, with fewer elements. -/
 private lemma finite_destabilizingCharges_cokernel {E : C} (M : Subobject E)
     (hEM : Z.phase E < Z.phase (M : C)) (h : (destabilizingCharges Z E).Finite) :
     (destabilizingCharges Z (cokernel M.arrow)).Finite ∧
       (destabilizingCharges Z (cokernel M.arrow)).ncard < (destabilizingCharges Z E).ncard := by
+  -- Adding `Z(M)` maps `destabilizingCharges Z (E / M)` into `destabilizingCharges Z E`, and does
+  -- not reach `Z(M)`.
   have hinj := add_right_injective (Z.centralCharge (AbelianK0.of (M : C)))
   have hsub : (Z.centralCharge (AbelianK0.of (M : C)) + ·) ''
       destabilizingCharges Z (cokernel M.arrow) ⊂ destabilizingCharges Z E := by
@@ -152,9 +153,12 @@ private lemma finite_destabilizingCharges_cokernel {E : C} (M : Subobject E)
       -- The preimage of `S` in `E` is the kernel of `E ⟶ (E / M) / S`, whose target has smaller
       -- phase than `E`.
       let p := cokernel.π M.arrow ≫ cokernel.π S.arrow
-      have hp := (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact
-        (kernelSequence_shortExact p) (Z.not_isZero_cokernel_of_phase_lt S.arrow hS))).2
-          ((Z.phase_cokernel_lt S.arrow hS).trans (Z.phase_cokernel_lt M.arrow hEM))
+      -- The terms of `ShortComplex.kernelSequence p` are `kernel p`, `E` and `cokernel S.arrow`, by
+      -- definition.
+      have hp : Z.phase E < Z.phase (kernel p) :=
+        (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact
+          (kernelSequence_shortExact p) (Z.not_isZero_cokernel_of_phase_lt S.arrow hS))).2
+            ((Z.phase_cokernel_lt S.arrow hS).trans (Z.phase_cokernel_lt M.arrow hEM))
       convert mem_destabilizingCharges (kernel.ι p) hp using 1
       have h₁ := congrArg Z.centralCharge (AbelianK0.of_eq_add_of_cokernel M.arrow)
       have h₂ := congrArg Z.centralCharge (AbelianK0.of_eq_add_of_cokernel S.arrow)
