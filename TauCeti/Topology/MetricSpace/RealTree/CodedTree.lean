@@ -111,11 +111,10 @@ theorem IsRealTree.codingDist_eq_dist_iff {T : Type*} [MetricSpace T] (hT : IsRe
   obtain ⟨r, hr, rfl⟩ := hT.fourPointCondition.treeSegment_subset_of_isPreconnected
     (isPreconnected_uIcc.image P hP) (mem_image_of_mem P left_mem_uIcc)
     (mem_image_of_mem P right_mem_uIcc) hcst
-  have hmin : codingMin h s t = dist ρ (P r) := by
-    refine le_antisymm (hh r hr ▸ codingMin_le h hr) ((le_codingMin_iff h).2 fun q hq ↦ ?_)
-    rw [hh q hq]
+  have hmin : IsMinOn h (uIcc s t) r := isMinOn_iff.2 fun q hq ↦ by
+    rw [hh r hr, hh q hq]
     linarith [hle q hq, Metric.gromovProduct_eq ρ (P s) (P t)]
-  rw [hmin, hd]
+  rw [hmin.codingMin_eq hr, hh r hr, hd]
 
 namespace CodedTree
 
