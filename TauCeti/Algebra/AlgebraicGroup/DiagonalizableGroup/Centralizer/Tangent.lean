@@ -38,9 +38,7 @@ commutator is computed on dual-number points, as the infinitesimal coefficient o
 
 The hypotheses are those needed to speak of the adjoint representation on the single module
 `Lie G = Module.Dual R (Bialgebra.CotangentSpace R H)`: the augmentation cotangent space of `H`
-is finite projective. No smoothness, reducedness or field hypothesis enters. The base ring, the
-Hopf algebra and the character group are taken in a common universe because the universal-point
-criterion `Derivation.mem_adjointWeightSpace_iff_universalPointAction` is stated that way.
+is finite projective. No smoothness, reducedness or field hypothesis enters.
 
 ## Main declarations
 
@@ -69,9 +67,10 @@ namespace BialgHom
 
 open TauCeti
 
-universe u
+universe u v w w'
 
-variable {R H X : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+variable {R : Type u} {H : Type v} {X : Type w}
+variable [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
 
 /-- Conjugating a point by the dual-number tangent point of a tangent vector: the infinitesimal
 coefficient of the conjugate is the convolution commutator of the tangent vector with the point.
@@ -244,14 +243,7 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
       x ∈ Derivation.adjointWeightSpace π 1 := by
   -- Weight-space membership becomes invariance under the adjoint action of the universal point,
   -- and Lie-algebra membership becomes vanishing on the generators of the centralizer ideal.
-  rw [Derivation.mem_adjointWeightSpace_iff_universalPointAction,
-    ← (Derivation.tangentScalarExtensionEquiv (R := R) (A := H)
-      (B := MonoidAlgebra R X)).injective.eq_iff,
-    Derivation.hom_adjointAction,
-    Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R (MonoidAlgebra R X))
-      (toConv π.toAlgHom),
-    Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
-    Derivation.tangentScalarExtensionEquiv_tmul, ← MonoidAlgebra.one_def, one_smul,
+  rw [Derivation.mem_adjointWeightSpace_iff_adDerivation, ← MonoidAlgebra.one_def, one_smul,
     HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _ (centralizerHopfIdeal_toIdeal π)]
   simp only [Set.forall_mem_range, Prod.forall]
   set d := Derivation.cotangentLinearEquiv (B := R) x
@@ -310,7 +302,7 @@ theorem lieSubalgebra_centralizerHopfIdeal_toSubmodule :
 
 section Smaller
 
-variable {Y : Type u} [CommGroup Y] (q : X →* Y)
+variable {Y : Type w'} [CommGroup Y] (q : X →* Y)
 
 /-- **The Lie algebra of the centralizer of a smaller diagonalizable subgroup.** For
 `q : X →* Y`, a tangent vector of `G` lies in the Lie algebra of the centralizer of

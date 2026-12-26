@@ -57,6 +57,8 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
   coefficient algebra.
 * `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
   `1 + ε dφ(x)`, for its differential `dφ` (`TauCeti.derivationComp`).
+* `Derivation.mapValue_inlAlgHom_mul_dualNumberPoint`: a point `g` conjugates `1 + ε x` to
+  `1 + ε Ad(g) x`.
 -/
 
 public section
@@ -293,6 +295,23 @@ theorem mapDomain_dualNumberPoint {H' : Type*} [CommRing H'] [HopfAlgebra R H']
   · simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
   · simp only [BialgHom.mapDomain_apply_apply, dualNumberPoint_apply, snd_add, snd_inl, snd_inr,
       zero_add, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom]
+
+/-- **The adjoint action by dual-number points**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for a point
+`g` of `G(B)`, regarded as a point of `G(B[ε])`. -/
+theorem mapValue_inlAlgHom_mul_dualNumberPoint (g : WithConv (H →ₐ[R] B))
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    AlgHom.mapValue (inlAlgHom R B B) g * x.dualNumberPoint =
+      (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x).dualNumberPoint *
+        AlgHom.mapValue (inlAlgHom R B B) g := by
+  have hg : AlgHom.mapValue (inlAlgHom R B B) g =
+      AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom.dualNumberMap
+        (dualNumberConstantPoint R H B
+          ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)) := by
+    rw [dualNumberConstantPoint_def, AlgHom.mapValue_mapValue, AlgHom.dualNumberMap_comp_inlAlgHom,
+      ← AlgHom.mapValue_mapValue, ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
+      MulEquiv.apply_symm_apply]
+  rw [dualNumberPoint, dualNumberPoint, hg, ← map_mul, ← map_mul,
+    dualNumberConstantPoint_mul_tangentPoint]
 
 /-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
 theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
