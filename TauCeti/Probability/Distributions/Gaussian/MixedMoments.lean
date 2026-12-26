@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
@@ -79,10 +80,9 @@ theorem integrable_eval_clm (μ : Measure E) [IsGaussian μ] {ι 𝕜 : Type*} [
     Integrable (fun x ↦ MvPolynomial.eval (fun i ↦ L i x) P) μ := by
   induction P using MvPolynomial.induction_on' with
   | monomial s c =>
-    -- The value of a monomial is a product with one factor for each unit of the exponents.
-    simpa [MvPolynomial.eval_monomial, Finsupp.prod, Finset.prod_sigma] using
-      (integrable_prod_clm μ (s.support.sigma fun i ↦ (Finset.univ : Finset (Fin (s i))))
-        (fun a ↦ L a.1) 0).const_mul c
+    simp only [MvPolynomial.eval_monomial, s.prod_pow_eq_prod_sigma]
+    simpa using (integrable_prod_clm μ (s.support.sigma fun i ↦ Finset.range (s i))
+      (fun a ↦ L a.1) 0).const_mul c
   | add P Q hP hQ => simpa [Pi.add_def] using hP.add hQ
 
 variable [CompleteSpace E] [SecondCountableTopology E]

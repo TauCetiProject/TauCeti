@@ -38,10 +38,10 @@ formula for `M` follows from it.
 
 * `Matrix.formalGaussianSeries_rescale_exp`: the moment generating function
   `⟨exp (u w · X)⟩ = exp (½ u² wᵀ C w)`.
-* `Matrix.IsSymm.formalGaussianSeries_exp_mul_shift`: completing the square, in terms of the
-  covariance.
-* `Matrix.IsSymm.formalGaussianSeries_nonsing_inv_exp_mul_shift`: completing the square, in terms of
-  the quadratic matrix `M`.
+* `Matrix.IsSymm.formalGaussianSeries_rescale_exp_mul_aeval`: completing the square, in terms of
+  the covariance.
+* `Matrix.IsSymm.formalGaussianSeries_nonsing_inv_rescale_exp_mul_aeval`: completing the square, in
+  terms of the quadratic matrix `M`.
 
 ## References
 
@@ -119,8 +119,8 @@ theorem formalGaussianSeries_rescale_exp (C : Matrix σ σ R) (v : σ → R) :
 
 /-- **Completing the square**, in terms of the covariance: for symmetric `C`,
 `⟨exp (-u v · X) P(X + u C v)⟩ = exp (½ u² vᵀ C v) ⟨P⟩` as power series in `u`. -/
-theorem IsSymm.formalGaussianSeries_exp_mul_shift {C : Matrix σ σ R} (hC : C.IsSymm) (v : σ → R)
-    (P : MvPolynomial σ R) :
+theorem IsSymm.formalGaussianSeries_rescale_exp_mul_aeval {C : Matrix σ σ R} (hC : C.IsSymm)
+    (v : σ → R) (P : MvPolynomial σ R) :
     C.formalGaussianSeries
         (PowerSeries.rescale (-∑ i, v i • X i) (PowerSeries.exp (MvPolynomial σ R)) *
           aeval (fun i ↦ PowerSeries.C (X i) + PowerSeries.C (MvPolynomial.C ((C *ᵥ v) i)) *
@@ -171,8 +171,8 @@ theorem IsSymm.formalGaussianSeries_exp_mul_shift {C : Matrix σ σ R} (hC : C.I
 /-- **Completing the square**, in terms of the quadratic matrix: for symmetric invertible `M`,
 `⟨exp (-u gᵀ M X) P(X + u g)⟩_M = exp (½ u² gᵀ M g) ⟨P⟩_M` as power series in `u`, where `⟨·⟩_M` is
 the formal Gaussian functional of covariance `M⁻¹`. -/
-theorem IsSymm.formalGaussianSeries_nonsing_inv_exp_mul_shift [DecidableEq σ] {M : Matrix σ σ R}
-    (hM : M.IsSymm) (hdet : IsUnit M.det) (g : σ → R) (P : MvPolynomial σ R) :
+theorem IsSymm.formalGaussianSeries_nonsing_inv_rescale_exp_mul_aeval [DecidableEq σ]
+    {M : Matrix σ σ R} (hM : M.IsSymm) (hdet : IsUnit M.det) (g : σ → R) (P : MvPolynomial σ R) :
     M⁻¹.formalGaussianSeries
         (PowerSeries.rescale (-∑ i, (M *ᵥ g) i • X i) (PowerSeries.exp (MvPolynomial σ R)) *
           aeval (fun i ↦ PowerSeries.C (X i) + PowerSeries.C (MvPolynomial.C (g i)) *
@@ -182,7 +182,7 @@ theorem IsSymm.formalGaussianSeries_nonsing_inv_exp_mul_shift [DecidableEq σ] {
         PowerSeries.C (M⁻¹.formalGaussian P) := by
   have hg : M⁻¹ *ᵥ (M *ᵥ g) = g := by
     rw [mulVec_mulVec, nonsing_inv_mul _ hdet, one_mulVec]
-  have h := hM.inv.formalGaussianSeries_exp_mul_shift (M *ᵥ g) P
+  have h := hM.inv.formalGaussianSeries_rescale_exp_mul_aeval (M *ᵥ g) P
   rwa [hg, dotProduct_comm] at h
 
 end Matrix

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.FormalGaussian.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Coordinate
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Wick
@@ -107,10 +108,11 @@ theorem PosDef.formalGaussian_inv_eq_integral_div {M : Matrix ι ι ℝ} (hM : M
       rw [gaussianLaw_def, integral_map (by fun_prop) hP.aestronglyMeasurable, WithLp.toLp_zero]
     have hdet : 0 < M⁻¹.det := hM.inv.det_pos
     rw [← h1, h2, gaussianLaw_eq_withDensity 0 hM.inv,
-      integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp), ← integral_const_mul]
+      TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+        (.of_forall fun _ ↦ by positivity), ← integral_const_mul]
     refine integral_congr_ae (.of_forall fun v ↦ ?_)
     simp only [sub_zero, nonsing_inv_nonsing_inv M hM.det_pos.ne'.isUnit]
-    rw [ENNReal.toReal_ofReal (by positivity), Complex.real_smul]
+    rw [Complex.real_smul]
     push_cast
     ring
   have h1 := hc 1

@@ -428,8 +428,7 @@ theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd {P : MvP
   refine sum_eq_zero fun k _ ↦ ?_
   by_cases hk : n < 2 * k
   · rw [C.wickContraction_pow_eq_zero (hP.totalDegree_le.trans_lt hk), map_zero, smul_zero]
-  · rw [constantCoeff_eq, (hP.wickContraction_pow C k).coeff_eq_zero (by
-      rw [map_zero]; grind), smul_zero]
+  · rw [(hP.wickContraction_pow C k).constantCoeff_eq_zero (by grind), smul_zero]
 
 /-- On forms of degree `2 r` only the `r`-th term of the exponential series contributes. -/
 theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_smul_constantCoeff_wickContraction_pow
@@ -439,8 +438,7 @@ theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_smul_constantCoeff_w
   rw [C.formalGaussian_eq_sum (n := r + 1) (by have := hP.totalDegree_le; omega),
     sum_range_succ, sum_eq_zero fun k hk ↦ ?_, zero_add]
   rw [mem_range] at hk
-  rw [constantCoeff_eq, (hP.wickContraction_pow C k).coeff_eq_zero (by rw [map_zero]; omega),
-    smul_zero]
+  rw [(hP.wickContraction_pow C k).constantCoeff_eq_zero (by omega), smul_zero]
 
 /-- Scaling the covariance by `c` multiplies the value on forms of degree `2 r` by `c ^ r`. -/
 theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_smul {P : MvPolynomial σ R} {r : ℕ}
