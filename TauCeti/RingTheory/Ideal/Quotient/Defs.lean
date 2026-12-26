@@ -25,7 +25,8 @@ An element `a` is idempotent modulo `I` if and only if `a * a - a ∈ I`
 (`Ideal.Quotient.isIdempotentElem_mk_iff`). In a commutative ring, two elements have the same
 residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 (`Ideal.Quotient.mk_span_singleton_eq_iff_dvd`). A natural number vanishes in the quotient by the
-ideal it generates (`Ideal.Quotient.natCast_singleton_self`).
+ideal it generates (`Ideal.Quotient.natCast_singleton_self`), and ring homomorphisms preserve
+congruences modulo a natural number (`Ideal.Quotient.mk_span_natCast_map_congr`).
 -/
 
 public section
@@ -110,5 +111,13 @@ if and only if `a ∣ x - y`. -/
 theorem mk_span_singleton_eq_iff_dvd {R : Type*} [CommRing R] {a x y : R} :
     mk (Ideal.span {a}) x = mk (Ideal.span {a}) y ↔ a ∣ x - y :=
   Ideal.Quotient.eq.trans Ideal.mem_span_singleton
+
+/-- Ring homomorphisms preserve congruences modulo a natural number `n`: if `x` and `y` have the
+same residue modulo `n`, then so do `f x` and `f y`. -/
+theorem mk_span_natCast_map_congr {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {n : ℕ}
+    {x y : R} (h : mk (Ideal.span {(n : R)}) x = mk (Ideal.span {(n : R)}) y) :
+    mk (Ideal.span {(n : S)}) (f x) = mk (Ideal.span {(n : S)}) (f y) := by
+  rw [mk_span_singleton_eq_iff_dvd] at h ⊢
+  simpa using map_dvd f h
 
 end Ideal.Quotient

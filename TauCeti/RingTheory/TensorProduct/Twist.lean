@@ -325,6 +325,13 @@ theorem liftRingHom_algebraMap (μ : k) :
     liftRingHom φ A g hg f h (algebraMap k (AlgebraTwist φ A) μ) = g μ := by
   rw [Algebra.algebraMap_eq_smul_one, ← map_one (mk φ A), liftRingHom_smul_mk, map_one, mul_one]
 
+/-- The induced ring homomorphism is semilinear over `g`: scalars of the twist act on the target
+through `g`. -/
+@[simp]
+theorem liftRingHom_smul (μ : k) (x : AlgebraTwist φ A) :
+    liftRingHom φ A g hg f h (μ • x) = g μ * liftRingHom φ A g hg f h x := by
+  rw [Algebra.smul_def, map_mul, liftRingHom_algebraMap]
+
 end liftRingHom
 
 variable {B : Type*} [Semiring B] [Algebra k B]
@@ -487,6 +494,14 @@ theorem mapRingHom_algebraMap (f : k →+* k') (hf : ∀ μ, f (φ μ) = φ' (f 
     (hg : ∀ μ, g (algebraMap k A μ) = algebraMap k' A' (f μ)) (μ : k) :
     mapRingHom f hf g hg (algebraMap k _ μ) = algebraMap k' _ (f μ) :=
   liftRingHom_algebraMap φ A _ _ _ _ μ
+
+/-- The homomorphism of twists induced by a map of pairs is semilinear over the map of the
+scalars. -/
+@[simp]
+theorem mapRingHom_smul (f : k →+* k') (hf : ∀ μ, f (φ μ) = φ' (f μ)) (g : A →+* A')
+    (hg : ∀ μ, g (algebraMap k A μ) = algebraMap k' A' (f μ)) (μ : k) (x : AlgebraTwist φ A) :
+    mapRingHom f hf g hg (μ • x) = f μ • mapRingHom f hf g hg x := by
+  rw [Algebra.smul_def, map_mul, mapRingHom_algebraMap, ← Algebra.smul_def]
 
 /-- The identity pair induces the identity of the twist. -/
 @[simp]

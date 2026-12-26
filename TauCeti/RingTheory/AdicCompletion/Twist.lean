@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.TensorProduct.Twist
 
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
@@ -69,7 +68,7 @@ abbrev Completion : Type _ :=
 
 variable (S) in
 /-- The tautological map `s ↦ 1 ⊗ s` from `S` to its completed twist. It is `θ`-semilinear
-(`TauCeti.AlgebraTwist.completionMk_algebraMap`). -/
+(`TauCeti.AlgebraTwist.completionMk_smul`). -/
 noncomputable def completionMk : S →+* Completion S θ n :=
   (algebraMap (AlgebraTwist θ S) _).comp (mk θ S)
 
@@ -86,15 +85,11 @@ theorem completionMk_algebraMap (a : A) :
     completionMk S θ n (algebraMap A S a) = algebraMap A _ (θ a) := by
   rw [← algebraMap_mk_eq_completionMk, mk_algebraMap, ← IsScalarTower.algebraMap_apply]
 
-variable (S) in
-/-- An algebra and its `n`-adic completion have the same reductions modulo the powers of `n`. -/
-private theorem quotientMap_toAlgHom_bijective (m : ℕ) :
-    Function.Bijective (quotientMap (span {(n : AdicCompletion (span {(n : S)}) S)} ^ m)
-      (IsScalarTower.toAlgHom A S (AdicCompletion (span {(n : S)}) S)).toRingHom
-      ((pow_right_mono span_natCast_le_comap m).trans (le_comap_pow _ m))) :=
-  quotientMap_bijective_of_eq (by rw [map_span_natCast]) <|
-    AdicCompletion.quotientMap_algebraMap_bijective (Submodule.fg_span_singleton (n : S)) m
-      (H := (pow_right_mono le_comap_map m).trans (le_comap_pow _ m))
+/-- The tautological map to the completed twist sends `a • s` to `θ a • (1 ⊗ s)`. -/
+@[simp]
+theorem completionMk_smul (a : A) (s : S) :
+    completionMk S θ n (a • s) = θ a • completionMk S θ n s := by
+  rw [Algebra.smul_def, map_mul, completionMk_algebraMap, ← Algebra.smul_def]
 
 variable (S) in
 /-- **Completed twists do not see the completion of the algebra.** For a natural number `n`, the
@@ -103,7 +98,12 @@ noncomputable def completionEquiv :
     Completion S θ n ≃ₐ[A] Completion (AdicCompletion (span {(n : S)}) S) θ n :=
   AdicCompletion.mapEquivOfBijective
     (map θ (IsScalarTower.toAlgHom A S (AdicCompletion (span {(n : S)}) S))) span_natCast_le_comap
-    fun m ↦ quotientMap_map_bijective θ _ (quotientMap_toAlgHom_bijective S n m)
+    fun m ↦ quotientMap_map_bijective θ _
+      (I := span {(n : S)} ^ m) (I' := span {(n : AdicCompletion (span {(n : S)}) S)} ^ m)
+      (hg := (pow_right_mono span_natCast_le_comap m).trans (le_comap_pow _ m))
+      (by
+        simpa only [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] using
+          AdicCompletion.quotientMap_algebraMap_bijective_span_natCast (R := S) n m)
       (by rw [Ideal.map_pow, map_span_natCast]) (by rw [Ideal.map_pow, map_span_natCast])
 
 /-- The isomorphism `completionEquiv` sends `1 ⊗ s` to `1 ⊗ s`. -/
@@ -117,7 +117,7 @@ theorem completionEquiv_completionMk (s : S) :
 
 /-- The inverse of `completionEquiv` sends `1 ⊗ s`, for `s` in `S`, to `1 ⊗ s`. -/
 @[simp]
-theorem completionEquiv_symm_completionMk (s : S) :
+theorem completionEquiv_symm_completionMk_algebraMap (s : S) :
     (completionEquiv S θ n).symm (completionMk _ θ n (algebraMap S _ s)) = completionMk S θ n s :=
   (AlgEquiv.symm_apply_eq _).mpr (completionEquiv_completionMk θ n s).symm
 
@@ -204,6 +204,15 @@ theorem completionMapRingHom_algebraMap (f : A →+* A') (hf : ∀ a, f (θ a) =
   rw [IsScalarTower.algebraMap_apply A (AlgebraTwist θ S),
     completionMapRingHom_algebraMap_algebraTwist, mapRingHom_algebraMap,
     ← IsScalarTower.algebraMap_apply]
+
+/-- The homomorphism of completed twists induced by a map of pairs is semilinear over the map of
+the scalars. -/
+@[simp]
+theorem completionMapRingHom_smul (f : A →+* A') (hf : ∀ a, f (θ a) = θ' (f a))
+    (g : S →+* B') (hg : ∀ a, g (algebraMap A S a) = algebraMap A' B' (f a)) (a : A)
+    (x : Completion S θ n) :
+    completionMapRingHom n f hf g hg (a • x) = f a • completionMapRingHom n f hf g hg x := by
+  rw [Algebra.smul_def, map_mul, completionMapRingHom_algebraMap, ← Algebra.smul_def]
 
 /-- The identity pair induces the identity of the completed twist. -/
 @[simp]

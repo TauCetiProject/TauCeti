@@ -14,7 +14,6 @@ import TauCeti.RingTheory.Etale.Radicial
 import TauCeti.RingTheory.Etale.Twist
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.RingHom.Etale
 
 /-!
@@ -97,12 +96,6 @@ variable (p) in
 private abbrev red (T : Type*) [CommRing T] : T →+* T ⧸ span {(p : T)} :=
   Ideal.Quotient.mk _
 
-/-- Ring homomorphisms preserve congruences modulo `p`. -/
-private theorem red_map_congr {B T : Type*} [CommRing B] [CommRing T] (f : B →+* T) {x y : B}
-    (h : red p B x = red p B y) : red p T (f x) = red p T (f y) := by
-  rw [Ideal.Quotient.eq, mem_span_singleton] at h ⊢
-  simpa using map_dvd f h
-
 variable (p θ S) in
 /-- The structure map `A ⧸ p → S^(θ) ⧸ p` of the reduction of a twist. -/
 private noncomputable abbrev twistStr :
@@ -127,10 +120,13 @@ private theorem etale_twistStr_adicCompletion [Algebra.Etale A R] :
     (twistStr p (AdicCompletion (span {(p : R)}) R) θ).Etale := by
   have hb := quotientMap_map_bijective θ
     (IsScalarTower.toAlgHom A R (AdicCompletion (span {(p : R)}) R))
-    (hg := span_natCast_le_comap)
-    (quotientMap_bijective_of_eq (map_span_natCast _ p) <|
-      AdicCompletion.quotientMap_algebraMap_bijective_one (Submodule.fg_span_singleton (p : R)))
-    (map_span_natCast _ p) (map_span_natCast _ p) (H := span_natCast_le_comap)
+    (I := span {(p : R)} ^ 1) (I' := span {(p : AdicCompletion (span {(p : R)}) R)} ^ 1)
+    (hg := (pow_right_mono span_natCast_le_comap 1).trans (le_comap_pow _ 1))
+    (by
+      simpa only [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] using
+        AdicCompletion.quotientMap_algebraMap_bijective_span_natCast (R := R) p 1)
+    (by rw [pow_one, map_span_natCast]) (by rw [pow_one, map_span_natCast])
+    (H := span_natCast_le_comap)
   convert (RingHom.Etale.of_bijective hb).comp (etale_twistStr (p := p) (S := R) (θ := θ)) using 1
   exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
 
@@ -313,10 +309,11 @@ private theorem exists_inverse_mod (hτ : τ = θ.comp (ψ ^ 1)) :
     have h : red p _ z = red p _ (algebraMap _ _ w) := by
       rw [h, ← hρ, hw', RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
         RingHom.coe_coe]
-    refine (red_map_congr (hψ.completedEtaleFrobeniusTwist R 1 hτ).toRingHom h).trans ?_
+    refine (Ideal.Quotient.mk_span_natCast_map_congr
+      (hψ.completedEtaleFrobeniusTwist R 1 hτ).toRingHom h).trans ?_
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       completedEtaleFrobeniusTwist_algebraMap_algebraTwist]
-    exact red_map_congr (algebraMap _ _) hw'
+    exact Ideal.Quotient.mk_span_natCast_map_congr (algebraMap _ _) hw'
 
 /-- The case of exponent one of `completedEtaleFrobeniusTwist_bijective`. -/
 private theorem completedEtaleFrobeniusTwist_one_bijective (hτ : τ = θ.comp (ψ ^ 1)) :
@@ -377,8 +374,8 @@ theorem completedEtaleFrobeniusTwistEquiv_apply (n : ℕ) (hτ : τ = θ.comp (�
 
 /-- The inverse of the isomorphism of completed twists sends `1 ⊗ φⁿ x` to `1 ⊗ x`. -/
 @[simp]
-theorem completedEtaleFrobeniusTwistEquiv_symm_completionMk (n : ℕ) (hτ : τ = θ.comp (ψ ^ n))
-    (x : AdicCompletion (span {(p : R)}) R) :
+theorem completedEtaleFrobeniusTwistEquiv_symm_completionMk_iterate (n : ℕ)
+    (hτ : τ = θ.comp (ψ ^ n)) (x : AdicCompletion (span {(p : R)}) R) :
     (hψ.completedEtaleFrobeniusTwistEquiv R n hτ).symm
         (completionMk _ θ p ((hψ.completedEtaleFrobenius R)^[n] x)) = completionMk _ τ p x :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
@@ -403,7 +400,7 @@ theorem completedEtaleFrobeniusLinearization_completionMk (n : ℕ) (hτ : τ = 
 
 /-- The inverse of the linearization sends `φⁿ x` to `1 ⊗ x`. -/
 @[simp]
-theorem completedEtaleFrobeniusLinearization_symm_apply (n : ℕ) (hτ : τ = ψ ^ n)
+theorem completedEtaleFrobeniusLinearization_symm_apply_iterate (n : ℕ) (hτ : τ = ψ ^ n)
     (x : AdicCompletion (span {(p : R)}) R) :
     (hψ.completedEtaleFrobeniusLinearization R n hτ).symm
         ((hψ.completedEtaleFrobenius R)^[n] x) = completionMk _ τ p x :=

@@ -23,8 +23,15 @@ Let `p` be a prime and let `S` be an `R`-algebra in which `p` vanishes, such tha
 (`Algebra.FormallyUnramified.algebraMap_surjective_of_pow_mem_range`). If `S` is étale over `R` and
 the kernel of `R → S` consists of nilpotent elements as well, that is, if `R → S` is `p`-radical
 (Mathlib's `IsPRadical`), then `R → S` is bijective
-(`Algebra.Etale.algebraMap_bijective_of_isPRadical`). This is the affine case, in characteristic
-`p`, of the statement that an étale universal homeomorphism is an isomorphism.
+(`Algebra.Etale.algebraMap_bijective_of_isPRadical`).
+
+For schemes, the spectrum of a `p`-radical ring map to a ring in which `p` vanishes is a universal
+homeomorphism (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.SpecMap_of_isPRadical`), and an
+étale, universally injective and surjective morphism is an isomorphism
+(`AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`). Together these give the
+bijectivity statement for rings in one universe. The proof here stays within commutative algebra:
+the rings may lie in different universes, and the surjectivity statement assumes neither flatness
+nor a condition on the kernel.
 
 Both conditions hold when the Frobenius of `R` and that of `S` factor through `f : R → S`, that is,
 when there is a map `v : S → R` with `v (f r) = r ^ p` and `f (v s) = s ^ p`. For instance, the
