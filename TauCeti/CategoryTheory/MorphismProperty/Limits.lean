@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -81,6 +82,12 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_hasOfPostcompProperty`: `P Δ_{f ≫ g}` implies `P Δ_f`.
 * `CategoryTheory.MorphismProperty.diagonal_iff_diag`: for `f : X ⟶ Y` with `Y` terminal, `P Δ_f`
   says that `P` holds for the diagonal `X ⟶ X ⨯ X`.
+* `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
+  the condition on diagonals, for a class that contains the identities.
+* `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_forall_diagonal`: if `P` is moreover
+  multiplicative, `Q` is stable under base change along its own morphisms, each morphism of `Q` has
+  a pullback along itself, and the pullbacks of morphisms of `Q` along morphisms of `P` exist, right
+  cancellation of `P` along `Q` means that `P` contains the diagonals of the morphisms of `Q`.
 -/
 
 public section
@@ -91,6 +98,10 @@ open Limits
 
 variable {C : Type*} [Category* C] {P : MorphismProperty C}
   {X Y W W' : C}
+
+/-- The pullback of an isomorphism along every morphism exists. -/
+instance : (isomorphisms C).HasPullbacks :=
+  ⟨fun {_ _ _ f} g (_ : IsIso f) ↦ hasPullback_of_left_iso f g⟩
 
 /-- The pullback map with the base first and the base change in the over category satisfy
 the same properties invariant under arrow isomorphisms. -/
@@ -409,5 +420,36 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
   have he : pullback.diagonal (hY.from X) ≫ h.isoPullback.inv = diag X := by
     apply prod.hom_ext <;> simp
   rw [diagonal_iff, ← he, P.cancel_right_of_respectsIso]
+
+omit [P.IsStableUnderBaseChange] in
+/-- If `P` contains the identities and has the of-postcomp property with respect to `Q`, and `Q` is
+stable under base change along `f`, then the diagonal of a morphism `f` of `Q` is in `P`. -/
+theorem diagonal_mem_of_hasOfPostcompProperty [P.ContainsIdentities] {Q : MorphismProperty C}
+    [P.HasOfPostcompProperty Q] (f : X ⟶ Y) [Q.IsStableUnderBaseChangeAlong f] [HasPullback f f]
+    (hf : Q f) : P (pullback.diagonal f) :=
+  P.of_postcomp (W' := Q) _ _ (Q.pullback_fst f f hf) (by simpa using P.id_mem X)
+
+/-- Let `P` be multiplicative and stable under base change, and let `Q` be stable under base change
+along its own morphisms. If each morphism of `Q` has a pullback along itself, and the pullbacks of
+morphisms of `Q` along morphisms of `P` exist, then `P` has the of-postcomp property with respect to
+`Q` exactly when the diagonal of every morphism of `Q` is in `P`. Mathlib's
+`CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_le_diagonal` is the case where `C` has
+all pullbacks and `Q` is stable under base change along every morphism. -/
+theorem hasOfPostcompProperty_iff_forall_diagonal {P Q : MorphismProperty C} [P.IsMultiplicative]
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChangeAgainst Q] [Q.HasPullbacksAgainst P]
+    (hself : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), Q f → HasPullback f f) :
+    P.HasOfPostcompProperty Q ↔
+      ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [HasPullback f f], Q f → P (pullback.diagonal f) := by
+  refine ⟨fun _ _ _ f _ hf ↦ ?_, fun h ↦ ⟨fun {_ _ _} g f hf hgf ↦ ?_⟩⟩
+  · have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := Q) f hf
+    exact diagonal_mem_of_hasOfPostcompProperty f hf
+  have := hself f hf
+  have : HasPullback f (g ≫ f) := hasPullback_ofHasPullbacksAgainst (P := Q) (P' := P) hf hgf
+  have : HasPullback (g ≫ f) f := hasPullback_symmetry f (g ≫ f)
+  -- `g` is its graph followed by a projection, and the graph is a base change of the diagonal.
+  simpa using P.comp_mem _ _
+    (P.of_isPullback (IsPullback.diagonal_lift (k := pullback.lift (𝟙 _) g (by simp)) .of_id_fst
+      (by simpa using IsPullback.of_hasPullback (g ≫ f) f) (by simp) (by simp)) (h f hf))
+    (P.pullback_snd (g ≫ f) f hgf)
 
 end CategoryTheory.MorphismProperty
