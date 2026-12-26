@@ -49,7 +49,9 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
 * `Real.one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow`:
   `(1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) (1 + (c |t|) ^ s)` for `c ≥ 1` and `s ≥ 0`.
 * `Real.le_mul_one_add_sq_pow_inv`: for `F ≥ 0`, bounds on `F` and on `t ^ (2N) F` combine to a
-  bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`.
+  bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`, and
+  `Real.le_mul_one_add_sq_pow_inv_of_lt`: beyond a radius, a bound on `t ^ (4N) F` with a larger
+  weight and a bound on `F` with a smaller one suffice, by their geometric mean.
 * `Real.tendsto_one_add_sq_rpow_neg_atTop`: `(1 + t ^ 2) ^ (-a) → 0` as `t → ∞`, for `a > 0`.
 -/
 
@@ -185,6 +187,32 @@ theorem le_mul_one_add_sq_pow_inv (t : ℝ) {N : ℕ} {F C₀ C₁ w : ℝ} (hF 
     _ ≤ 2 ^ (N - 1) * (C₀ * w + C₁ * w) :=
         mul_le_mul_of_nonneg_left (add_le_add h₀ h₁) (by positivity)
     _ = 2 ^ (N - 1) * (C₀ + C₁) * w := by ring
+
+/-- A bound `F ≤ B w` for every `t`, together with bounds `t ^ (4N) F ≤ A u` and `F ≤ B' v` for `t`
+beyond a radius `r`, where `u v = w²`, combine to a bound on `F` with the weight
+`((1 + t²) ^ N)⁻¹`: beyond `r`, the geometric mean of the last two bounds is
+`t ^ (2N) F ≤ √(A B') w`. -/
+theorem le_mul_one_add_sq_pow_inv_of_lt {t r : ℝ} (ht : 0 ≤ t) {N : ℕ} {F A B B' u v w : ℝ}
+    (hF : 0 ≤ F) (hB : 0 ≤ B) (hw : 0 ≤ w) (huv : u * v = w ^ 2) (h : F ≤ B * w)
+    (hu : r < t → t ^ (2 * (2 * N)) * F ≤ A * u) (hv : r < t → F ≤ B' * v) :
+    F ≤ 2 ^ (N - 1) * (B + (|r| ^ (2 * N) * B + √(A * B'))) * w * ((1 + t ^ 2) ^ N)⁻¹ := by
+  refine le_mul_one_add_sq_pow_inv t hF h ?_
+  rw [add_mul]
+  rcases le_or_gt t r with hr | hr
+  · refine le_add_of_le_of_nonneg ?_ (by positivity)
+    rw [mul_assoc]
+    gcongr
+    exact hr.trans (le_abs_self r)
+  · refine le_add_of_nonneg_of_le (by positivity) ?_
+    calc t ^ (2 * N) * F = √((t ^ (2 * (2 * N)) * F) * F) := by
+          rw [← sqrt_sq (by positivity : 0 ≤ t ^ (2 * N) * F)]
+          ring_nf
+      _ ≤ √((A * u) * (B' * v)) :=
+          sqrt_le_sqrt (mul_le_mul (hu hr) (hv hr) hF
+            ((mul_nonneg (by positivity) hF).trans (hu hr)))
+      _ = √(A * B') * w := by
+          rw [show A * u * (B' * v) = A * B' * w ^ 2 by rw [← huv]; ring,
+            sqrt_mul' _ (sq_nonneg w), sqrt_sq hw]
 
 open Filter Topology in
 /-- For a positive exponent `a`, `(1 + t²) ^ (-a) → 0` as `t → ∞`. -/
