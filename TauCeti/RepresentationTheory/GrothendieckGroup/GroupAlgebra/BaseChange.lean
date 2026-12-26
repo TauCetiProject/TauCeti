@@ -43,6 +43,18 @@ namespace TauCeti
 
 universe u
 
+/-- The restriction of scalars to `k` of a finitely generated `k[G]`-module is
+finitely generated over `k`, since `k[G]` is a finite-dimensional `k`-algebra.
+Files that need it as an instance activate it locally. -/
+theorem moduleFiniteRestrictScalars {k G : Type u} [Field k] [Monoid G] [Finite G]
+    (M : Type u) [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
+    Module.Finite k (RestrictScalars k k[G] M) :=
+  @Module.Finite.trans k k[G] M _ _ _ _
+    (Module.restrictScalars k k[G] M) _
+    (IsScalarTower.restrictScalars k k[G] M) _ _
+
+attribute [local instance] moduleFiniteRestrictScalars
+
 variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K]
 
 section Monoid
@@ -79,6 +91,100 @@ theorem groupAlgebraBaseChangeK0_of_asModule {V : Type u} [AddCommGroup V] [Modu
       ExactK0.of (FGModuleCat.of K[G] (ρ.baseChange K).asModule) := by
   have h := groupAlgebraBaseChangeK0_fdRepK0RingEquiv K (ExactK0.of (FDRep.of ρ))
   simpa only [baseChangeK0_of, fdRepK0RingEquiv_of, FDRep.of_ρ'] using h
+
+/-- The finitely generated group-algebra module of the representation built
+from a module `M`. -/
+private noncomputable def fgModuleCatOfModule (M : Type u) [AddCommGroup M] [Module k[G] M]
+    [Module.Finite k[G] M] : FGModuleCat.{u} k[G] :=
+  letI : Module.Finite k (RestrictScalars k k[G] M) :=
+    moduleFiniteRestrictScalars M
+  letI : AddCommGroup (Representation.ofModule (k := k) (G := G) M).asModule :=
+    inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M))
+  FGModuleCat.of k[G] (Representation.ofModule (k := k) (G := G) M).asModule
+
+/-- The finitely generated module over `K[G]` of the base-changed
+representation built from a `k[G]`-module `M`. -/
+noncomputable def fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
+    [Module k[G] M] [Module.Finite k[G] M] : FGModuleCat.{u} K[G] :=
+  letI : Module.Finite k (RestrictScalars k k[G] M) :=
+    moduleFiniteRestrictScalars M
+  FGModuleCat.of K[G]
+    (Representation.baseChange K (Representation.ofModule (k := k) (G := G) M)).asModule
+
+/-- The carrier of `fgModuleCatOfBaseChangeModule M` is the module of the
+base-changed representation of `M`. -/
+@[simp]
+theorem coe_fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
+    [Module k[G] M] [Module.Finite k[G] M] :
+    (fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M : Type u)
+      = (Representation.baseChange K (Representation.ofModule (k := k) (G := G) M)).asModule :=
+  (rfl)
+
+/-- The carrier of `fgModuleCatOfBaseChangeModule M`, as a linear equivalence
+over `K[G]` with the module of the base-changed representation of `M`. -/
+def fgModuleCatOfBaseChangeModuleLinearEquiv (M : Type u) [AddCommGroup M]
+    [Module k[G] M] [Module.Finite k[G] M] :
+    (fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M : Type u) ≃ₗ[K[G]]
+      (Representation.baseChange K (Representation.ofModule (k := k) (G := G) M)).asModule :=
+  { toFun := id,
+    map_add' := fun _ _ => rfl,
+    map_smul' := fun _ _ => rfl,
+    invFun := id,
+    left_inv := fun _ => rfl,
+    right_inv := fun _ => rfl }
+
+/-- The linear equivalence `fgModuleCatOfBaseChangeModuleLinearEquiv` is the
+identity on the common carrier, read through the carrier equality
+`coe_fgModuleCatOfBaseChangeModule`. -/
+@[simp]
+theorem fgModuleCatOfBaseChangeModuleLinearEquiv_apply (M : Type u) [AddCommGroup M]
+    [Module k[G] M] [Module.Finite k[G] M]
+    (x : (fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M : Type u)) :
+    fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := K) (G := G) M x
+      = cast (coe_fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M) x :=
+  (rfl)
+
+/-- The inverse of `fgModuleCatOfBaseChangeModuleLinearEquiv` is the identity
+on the common carrier, read through the carrier equality
+`coe_fgModuleCatOfBaseChangeModule`. -/
+@[simp]
+theorem fgModuleCatOfBaseChangeModuleLinearEquiv_symm_apply (M : Type u) [AddCommGroup M]
+    [Module k[G] M] [Module.Finite k[G] M]
+    (y : (Representation.baseChange K
+      (Representation.ofModule (k := k) (G := G) M)).asModule) :
+    (fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := K) (G := G) M).symm y
+      = cast (coe_fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M).symm y :=
+  (rfl)
+
+/-- The class formula `TauCeti.groupAlgebraBaseChangeK0_of_asModule`, stated
+for the finitely generated module built from a general module `M`. -/
+private theorem groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (M : Type u)
+    [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
+    groupAlgebraBaseChangeK0 (k := k) K (G := G) (ExactK0.of (fgModuleCatOfModule M))
+      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) M) :=
+  @TauCeti.groupAlgebraBaseChangeK0_of_asModule k K _ _ _ G _ _
+    (RestrictScalars k k[G] M)
+    (inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M)))
+    (RestrictScalars.module k k[G] M)
+    (moduleFiniteRestrictScalars M)
+    (Representation.ofModule (k := k) (G := G) M)
+
+/-- **The class formula for the base-changed module built from a general
+`k[G]`-module.** Scalar extension carries the Grothendieck class of a finitely
+generated `k[G]`-module `N₀` to the class of its base-changed module. -/
+theorem groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (N₀ : FGModuleCat.{u} k[G]) :
+    groupAlgebraBaseChangeK0 (k := k) K (G := G) (ExactK0.of N₀)
+      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := K) (G := G) (N₀ : Type u)) := by
+  have h1 : (ExactK0.of N₀ : ExactK0 (finiteModulesExactStructure k[G]))
+      = ExactK0.of (fgModuleCatOfModule (N₀ : Type u)) := by
+    have : Module.Finite k[G] ↑((Rep.ofModuleMonoidAlgebra ⋙ Rep.toModuleMonoidAlgebra).obj
+        (ModuleCat.of k[G] (N₀ : Type u))) :=
+      Module.Finite.equiv
+        (Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv.symm
+    exact ExactK0.of_congr
+      ((Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv).toFGModuleCatIso.symm
+  rw [h1]
+  exact groupAlgebraBaseChangeK0_of_fgModuleCatOfModule K (N₀ : Type u)
 
 /-- Extending scalars from a field to itself is the identity. -/
 @[simp]
