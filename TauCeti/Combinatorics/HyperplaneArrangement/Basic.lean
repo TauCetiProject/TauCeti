@@ -142,7 +142,7 @@ theorem flat_insert_of_subset [DecidableEq ι] {i : ι} {B : Finset ι}
   rw [flat_insert, Set.inter_eq_right.2 h]
 
 /-- Adding hyperplanes shrinks the flat. -/
-theorem flat_anti : Antitone A.flat := fun _ _ h ↦
+theorem flat_antitone : Antitone A.flat := fun _ _ h ↦
   subset_flat_iff.2 fun _ hi ↦ Set.biInter_subset_of_mem (h hi)
 
 @[simp]
@@ -175,6 +175,7 @@ def IntersectionPoset : Set (Set (d → K))ᵒᵈ :=
 
 variable {A}
 
+@[simp]
 theorem mem_intersectionPoset_iff {X : (Set (d → K))ᵒᵈ} :
     X ∈ A.IntersectionPoset ↔ ∃ B : Finset ι, (A.flat B).Nonempty ∧ toDual (A.flat B) = X := by
   simp [IntersectionPoset]
@@ -184,6 +185,22 @@ theorem toDual_flat_mem_intersectionPoset {B : Finset ι} (hB : (A.flat B).Nonem
   mem_intersectionPoset_iff.2 ⟨B, hB, rfl⟩
 
 namespace IntersectionPoset
+
+variable (A) in
+/-- The flat of a finite set `B` of indices with a common point, as an element of the intersection
+poset. -/
+def ofFlat (B : Finset ι) (hB : (A.flat B).Nonempty) : A.IntersectionPoset :=
+  ⟨toDual (A.flat B), toDual_flat_mem_intersectionPoset hB⟩
+
+@[simp]
+theorem val_ofFlat {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    (ofFlat A B hB).val = toDual (A.flat B) := by
+  simp [ofFlat]
+
+/-- Two elements of the intersection poset are equal when they are the same set. -/
+@[ext]
+theorem ext {X Y : A.IntersectionPoset} (h : ofDual X.val = ofDual Y.val) : X = Y :=
+  Subtype.ext h
 
 /-- Every element of the intersection poset is a flat. -/
 theorem exists_flat_eq (X : A.IntersectionPoset) : ∃ B : Finset ι, A.flat B = ofDual X.val := by
@@ -203,7 +220,7 @@ variable (A) in
 /-- The whole space, the flat of the empty set of indices, as an element of the intersection
 poset. -/
 def space : A.IntersectionPoset :=
-  ⟨toDual (A.flat ∅), toDual_flat_mem_intersectionPoset (by simp)⟩
+  ofFlat A ∅ (by simp)
 
 @[simp]
 theorem val_space : (space A).val = toDual Set.univ := by

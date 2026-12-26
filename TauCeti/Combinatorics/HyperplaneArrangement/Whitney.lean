@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Whitney's formula for the characteristic polynomial of an arrangement
@@ -53,7 +54,9 @@ private lemma sum_sum_flat_eq_sum {M : Type*} [AddCommMonoid M] [DecidableEq (Se
     ∑ X ∈ t, ∑ B ∈ s with toDual (A.flat B) = X.val, f B = ∑ B ∈ s, f B := by
   rw [← sum_fiberwise_of_maps_to (t := t.map (Function.Embedding.subtype _))
     (g := fun B ↦ toDual (A.flat B)) fun B hB ↦ ?_, sum_map]
-  · rfl
+  · -- `Function.Embedding.subtype _ X` is `X.val` by definition, also inside the decidability
+    -- instance of the filter, which `simp only [Function.Embedding.coe_subtype]` cannot rewrite.
+    rfl
   · obtain ⟨X, hX, hXB⟩ := ht B hB
     exact mem_map.2 ⟨X, hX, hXB⟩
 
@@ -68,8 +71,8 @@ private lemma filter_subset_hyperplane_eq_empty_iff (X : A.IntersectionPoset) :
     have hB' : B = ∅ := eq_empty_of_forall_notMem fun i hi ↦
       h (mem_univ i) (hB ▸ subset_flat_iff.1 le_rfl i hi)
     subst hB'
-    refine Subtype.ext ?_
-    rw [← toDual_ofDual X.val, ← hB, IntersectionPoset.val_space, flat_empty]
+    ext1
+    rw [← hB, IntersectionPoset.val_space, flat_empty, ofDual_toDual]
   · rintro rfl i - h
     exact A.hyperplane_ne_univ i (Set.univ_subset_iff.1 (by simpa using h))
 
@@ -98,9 +101,9 @@ private lemma sum_Icc_sum_eq {R : Type*} [Ring R] (X : A.IntersectionPoset) :
     rw [← ofDual_toDual (A.flat B), h]
     exact IntersectionPoset.le_iff.1 (mem_Icc.1 hY).2
   · have hB' : ofDual X.val ⊆ A.flat B := (mem_filter.1 hB).2
-    exact ⟨⟨toDual (A.flat B), toDual_flat_mem_intersectionPoset
-      ((IntersectionPoset.nonempty X).mono hB')⟩,
-      mem_Icc.2 ⟨IntersectionPoset.space_le _, hB'⟩, rfl⟩
+    exact ⟨IntersectionPoset.ofFlat A B ((IntersectionPoset.nonempty X).mono hB'),
+      mem_Icc.2 ⟨IntersectionPoset.space_le _, IntersectionPoset.le_iff.2 (by simpa using hB')⟩,
+      IntersectionPoset.val_ofFlat _⟩
 
 open Classical in
 /-- The Möbius value `μ(V, X)` from the whole space to an element `X` of the intersection poset is
@@ -112,11 +115,7 @@ theorem mu_space_eq_sum {R : Type*} [Ring R] [DecidableEq A.IntersectionPoset]
   refine IncidenceAlgebra.mu_eq_of_sum_Icc_eq (IntersectionPoset.space_le X)
     (g := fun Y ↦ ∑ B ∈ (univ : Finset (Finset ι)) with toDual (A.flat B) = Y.val, (-1 : R) ^ #B)
     fun Y _ _ ↦ ?_
-  rw [sum_Icc_sum_eq, filter_subset_flat_eq_powerset]
-  have h := congrArg (Int.cast : ℤ → R)
-    (sum_powerset_neg_one_pow_card (x := ({i | ofDual Y.val ⊆ A.hyperplane i} : Finset ι)))
-  push_cast at h
-  rw [h]
+  rw [sum_Icc_sum_eq, filter_subset_flat_eq_powerset, sum_powerset_neg_one_pow_card_of_ring]
   exact if_congr (filter_subset_hyperplane_eq_empty_iff A Y) rfl rfl
 
 open Classical in
@@ -127,7 +126,8 @@ theorem charPoly_eq_sum :
     A.charPoly = ∑ B ∈ (univ : Finset (Finset ι)) with (A.flat B).Nonempty,
       (-1) ^ #B * Polynomial.X ^ Module.finrank K (vectorSpan K (A.flat B)) := by
   rw [charPoly_def, ← sum_sum_flat_eq_sum A fun B hB ↦
-    ⟨⟨_, toDual_flat_mem_intersectionPoset (mem_filter.1 hB).2⟩, mem_univ _, rfl⟩]
+    ⟨IntersectionPoset.ofFlat A B (mem_filter.1 hB).2, mem_univ _,
+      IntersectionPoset.val_ofFlat _⟩]
   refine sum_congr rfl fun X _ ↦ ?_
   rw [mu_space_eq_sum, map_sum, sum_mul, filter_filter]
   refine sum_congr (filter_congr fun B _ ↦ ?_) fun B hB ↦ ?_
@@ -143,10 +143,11 @@ theorem charPoly_of_isEmpty {K ι d : Type*} [Field K] [IsEmpty ι] [Fintype d]
     (A : Arrangement K ι d) : A.charPoly = Polynomial.X ^ Fintype.card d := by
   classical
   have : Fintype ι := Fintype.ofIsEmpty
-  rw [charPoly_eq_sum, ← powerset_univ, univ_eq_empty, powerset_empty,
-    filter_true_of_mem (by simp), sum_singleton, flat_empty,
-    AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top K (d → K) (d → K)
-      (AffineSubspace.span_univ K (d → K) (d → K))]
-  simp
+  -- The flat of `∅` is the whole space, whose direction is the whole space.
+  have hV : Module.finrank K (vectorSpan K (A.flat ∅)) = Fintype.card d := by
+    rw [flat_empty, AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top K _ _
+      (AffineSubspace.span_univ K _ _)]
+    simp
+  simp [charPoly_eq_sum, Subsingleton.elim (default : Finset ι) ∅, filter_singleton, hV]
 
 end TauCeti.Arrangement
