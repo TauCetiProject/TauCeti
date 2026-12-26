@@ -57,6 +57,8 @@ pointwise statements: they involve neither the smoothness of the frames of `s` n
 ## Main results
 
 * `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_mk_apply`: the form of `[p, α]`.
+* `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_symm_eq_sum`: the two-vector of a form,
+  `½ ∑ᵢⱼ η(Dᵢ, Dⱼ) Fᵢ ∧ Fⱼ` in dual families `Fᵢ`, `Dᵢ`.
 * `TauCeti.SpinCStructure.alternatingFormInner_twoFormBundleEquivAlternatingForm`: the
   identification is an isometry.
 * `TauCeti.SpinCStructure.formHodgeStar_twoFormBundleEquivAlternatingForm`: it intertwines the
@@ -136,6 +138,34 @@ theorem twoFormBundleEquivAlternatingForm_symm_apply (s : SpinCStructure F E 4) 
     (s.twoFormBundleEquivAlternatingForm hQ b x).symm ω =
       s.twoFormEquiv hQ b x ((alternatingFormEquiv (E x) 2).symm ω) :=
   (rfl)
+
+/-- **A two-form in dual frames.** If `Fᵢ` and `Dᵢ` are finite families of vectors of `E x` with
+`v = ∑ᵢ ⟪Fᵢ, v⟫ Dᵢ` for all `v`, then the two-vector of `η` is
+`½ ∑ᵢⱼ η(Dᵢ, Dⱼ) Fᵢ ∧ Fⱼ`. -/
+theorem twoFormBundleEquivAlternatingForm_symm_eq_sum (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] {ι : Type*} [Fintype ι] {f d : ι → E x}
+    (hfd : ∀ v, ∑ i, ⟪f i, v⟫_ℝ • d i = v) (η : E x [⋀^Fin 2]→L[ℝ] ℝ) :
+    (s.twoFormBundleEquivAlternatingForm hQ b x).symm η =
+      (2⁻¹ : ℝ) • ∑ i, ∑ j, η ![d i, d j] •
+        s.twoFormEquiv hQ b x (exteriorPower.ιMulti ℝ 2 ![f i, f j]) := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext v
+  -- Expand `η(v₀, v₁)` and `η(v₁, v₀)` in the vectors `dᵢ`.
+  have h (u w : E x) : ∑ i, ∑ j, η ![d i, d j] * (⟪f i, u⟫_ℝ * ⟪f j, w⟫_ℝ) = η ![u, w] := by
+    rw [← ContinuousAlternatingMap.flatL_apply_apply (𝕜 := ℝ) η u w]
+    conv_rhs => rw [← hfd u, ← hfd w]
+    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+      ContinuousAlternatingMap.flatL_apply_apply, smul_eq_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  have hswap : η ![v 1, v 0] = -η ![v 0, v 1] := by
+    simpa using ((ContinuousAlternatingMap.isAlt_toLinearMap₁₂_flatL η).neg (v 0) (v 1)).symm
+  rw [hv]
+  simp only [map_smul, map_sum, twoFormBundleEquivAlternatingForm_twoFormEquiv,
+    _root_.smul_apply, _root_.sum_apply, alternatingFormEquiv_apply,
+    exteriorPower.inner_ιMulti_two, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, h, hswap]
+  ring
 
 /-- **The form of a class in a frame**: the class `[p, α]` of a model two-vector `α` is the form
 `v ↦ ⟪α, κ_p v₀ ∧ κ_p v₁⟫`, for the isometry `κ_p : E x ≃ V` of the frame `p`. -/

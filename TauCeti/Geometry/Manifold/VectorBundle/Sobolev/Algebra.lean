@@ -668,6 +668,7 @@ theorem toDistribution_sobolevBilinOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * 
 
 /-- On smooth sections `u` and `v`, the bilinear map induced by `Q` is the smooth section
 `y ↦ Q y (u y) (v y)`. -/
+@[simp]
 theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
     (u : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) (v : Cₛ^∞⟮𝓘(ℝ, E); G', W'⟯) :
     A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs (A.ofContMDiffSection s u)

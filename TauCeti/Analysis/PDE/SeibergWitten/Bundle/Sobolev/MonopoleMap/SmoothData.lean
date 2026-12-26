@@ -63,7 +63,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ} (hε : ε = -1)
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
   {EX : Type*} [NormedAddCommGroup EX] [InnerProductSpace ℝ EX] [FiniteDimensional ℝ EX]
   [MeasurableSpace EX] [BorelSpace EX]
   {X : Type*} [TopologicalSpace X] [ChartedSpace EX X] [IsManifold 𝓘(ℝ, EX) ∞ X] [T2Space X]
@@ -81,12 +81,8 @@ variable {κ₁ κ₂ κ₃ κ₄ : Type*} [Fintype κ₁] [Fintype κ₂] [Fint
   (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, EX) ((EX [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
     fun x : X ↦ (TangentSpace 𝓘(ℝ, EX) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
       DensityBundle 𝓘(ℝ, EX) X x)
-  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
-    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
   (P₃ : SquareChartPartition κ₃ 𝓘(ℝ, EX) (selfDual o hQ b →L[ℝ] ℝ)
     fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
-  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
-    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
   {r t : ℝ} (hr : finrank ℝ EX < 2 * r) (ht : t + 1 ≤ r)
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
@@ -105,13 +101,47 @@ variable {A' : SmoothForm (𝓘(ℝ, EX).prod (𝓡 1))
     (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ 𝓘(ℝ, EX) (𝓡 1))
       (SmoothForm.mapCoeff realToCircleLieAlgebra θ)))
 
+section Chiral
+
+variable {ε ε' : ℂ} (hε : ε' = -ε)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε' →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε' x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+
+/-- **Change of the base connection in the Dirac operator on Sobolev spaces**:
+`D_{A' + iθ} = D_{A'} + (i / 2) c(θ♯)`, for a smooth real one-form `θ`. -/
+theorem sobolevDiracL_add_mpullback_proj_mapCoeff (ψ : P₂.sobolevSpace r) :
+    sobolevDiracL hs ht cov hcov hA'' hε P₂ P₄ ψ =
+      sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ ψ +
+        P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄
+          (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ)) ψ) := by
+  refine congrFun ((P₂.denseRange_ofContMDiffSection r).equalizer
+    (sobolevDiracL hs ht cov hcov hA'' hε P₂ P₄).continuous
+    (sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ + P₄.inclusion (show t ≤ r by linarith) ∘L
+      sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄
+        (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ))).continuous
+    (funext fun φ ↦ ?_)) ψ
+  rw [Function.comp_apply, Function.comp_apply, _root_.add_apply, ContinuousLinearMap.comp_apply,
+    sobolevDiracL_ofContMDiffSection, sobolevDiracL_ofContMDiffSection,
+    sobolevHalfCliffordOneFormL_ofContMDiffSection, inclusion_ofContMDiffSection, ← map_add,
+    halfSpinorDiracSection_add_mpullback_proj_mapCoeff s hs cov hε hcov hA' θ hA'']
+
+end Chiral
+
+variable {ε : ℂ} (hε : ε = -1)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+
 /-- **The Seiberg–Witten map on Sobolev spaces extends the map of smooth sections**: at a smooth
 one-form `θ`, a smooth spinor `ψ` and a smooth perturbation `η` its value is the class of
 `(F_A⁺ - q(ψ) - η, D_A ψ)`, for the connection `A = A' + i θ`. -/
 theorem sobolevMonopoleMap_ofContMDiffSection
     (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯)
     (η : Cₛ^∞⟮𝓘(ℝ, EX); Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
-    sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA'
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄
         ((P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ),
           P₂.ofContMDiffSection r ψ), P₃.ofContMDiffSection t η) =
       (P₃.ofContMDiffSection t (s.monopoleMap o hQ b ρ hρ hs cov hε hcov hA'' ψ η).1,
@@ -129,44 +159,26 @@ Sobolev spaces vanishes exactly when `F_A⁺ = q(ψ) + η` and `D_A ψ = 0`, for
 theorem sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff
     (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯)
     (η : Cₛ^∞⟮𝓘(ℝ, EX); Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
-    sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA'
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄
         ((P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ),
           P₂.ofContMDiffSection r ψ), P₃.ofContMDiffSection t η) = 0 ↔
       s.monopoleMap o hQ b ρ hρ hs cov hε hcov hA'' ψ η = 0 := by
-  rw [sobolevMonopoleMap_ofContMDiffSection hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' θ hA'',
+  rw [sobolevMonopoleMap_ofContMDiffSection hs P₁ P₃ hr ht cov hcov hA' θ hA'' hε P₂ P₄,
     Prod.mk_eq_zero, Prod.ext_iff]
   exact and_congr (map_eq_zero_iff _ (P₃.ofContMDiffSection_injective t))
     (map_eq_zero_iff _ (P₄.ofContMDiffSection_injective t))
-
-/-- **Change of the base connection in the Dirac operator on Sobolev spaces**:
-`D_{A' + iθ} = D_{A'} + (i / 2) c(θ♯)`, for a smooth real one-form `θ`. -/
-theorem sobolevDiracL_add_mpullback_proj_mapCoeff (ψ : P₂.sobolevSpace r) :
-    sobolevDiracL hε hs P₂ P₄ ht cov hcov hA'' ψ =
-      sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' ψ +
-        P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr
-          (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ)) ψ) := by
-  refine congrFun ((P₂.denseRange_ofContMDiffSection r).equalizer
-    (sobolevDiracL hε hs P₂ P₄ ht cov hcov hA'').continuous
-    (sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' + P₄.inclusion (show t ≤ r by linarith) ∘L
-      sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr
-        (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ))).continuous
-    (funext fun φ ↦ ?_)) ψ
-  rw [Function.comp_apply, Function.comp_apply, _root_.add_apply, ContinuousLinearMap.comp_apply,
-    sobolevDiracL_ofContMDiffSection, sobolevDiracL_ofContMDiffSection,
-    sobolevHalfCliffordOneFormL_ofContMDiffSection, inclusion_ofContMDiffSection, ← map_add,
-    halfSpinorDiracSection_add_mpullback_proj_mapCoeff s hs cov hε hcov hA' θ hA'']
 
 /-- **Change of the base connection in the Seiberg–Witten map**: the map on Sobolev spaces with base
 connection `A' + i θ` is the map with base connection `A'`, precomposed with the translation
 `α ↦ θ + α` of the coordinate of the connection. -/
 theorem sobolevMonopoleMap_add_mpullback_proj_mapCoeff
     (x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA'' x =
-      sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA'
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA'' hε P₂ P₄ x =
+      sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄
         ((P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ) + x.1.1, x.1.2),
           x.2) := by
   rw [sobolevMonopoleMap_apply, sobolevMonopoleMap_apply,
-    sobolevDiracL_add_mpullback_proj_mapCoeff hε hs P₁ P₂ P₄ hr ht cov hcov hA' θ hA'',
+    sobolevDiracL_add_mpullback_proj_mapCoeff hs P₁ hr ht cov hcov hA' θ hA'' hε P₂ P₄,
     selfDualCurvatureSection_add_mpullback_proj_mapCoeff s hs hA' θ hA'']
   simp only [map_add, _root_.add_apply, sobolevSelfDualDerivL_ofContMDiffSection, add_assoc]
 

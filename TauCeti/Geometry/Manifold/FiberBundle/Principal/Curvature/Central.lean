@@ -79,6 +79,8 @@ curvatures of the connections on `P` are exactly the forms `c_L(A) + η` with `�
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.descendedPairing_mpullback_proj_mapCoeff`: `⟨L, π^* (ℓ ∘ b)⟩_B = b`
+  when `L ∘ ℓ = id`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_curvaturePairing`: `c_L(A)` is closed.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_add`:
   `c_L(A + a) = c_L(A) + d ⟨L, a⟩_B`.
@@ -128,6 +130,28 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+
+/-! ### Descended pairings of forms pulled back from the base -/
+
+section DescendedPairing
+
+variable [IB.Boundaryless] [IG.Boundaryless] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {L : EG →L[ℝ] F} {hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X}
+  {k : ℕ}
+
+omit [FiniteDimensional ℝ EG] in
+/-- **The descended pairing of a pulled-back form.** If `ℓ` is a right inverse of `L`,
+`L ∘ ℓ = id`, and the pullback `π^* (ℓ ∘ b)` of a form `b` on the base is tensorial, then
+`⟨L, π^* (ℓ ∘ b)⟩_B = b`. -/
+theorem descendedPairing_mpullback_proj_mapCoeff {ℓ : F →L[ℝ] EG}
+    (hℓ : L.comp ℓ = ContinuousLinearMap.id ℝ F) {b : SmoothForm IB B F k}
+    (ha : IsAdTensorialForm (SmoothForm.mpullback (proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (SmoothForm.mapCoeff ℓ b))) :
+    descendedPairing hL ⟨_, mem_adTensorialForms.2 ha⟩ = b := by
+  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mapCoeff_mapCoeff, hℓ, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+
+end DescendedPairing
 
 /-! ### The central curvature form -/
 
@@ -298,12 +322,10 @@ private theorem exists_descendedPairing_eq {ξ : EG}
       ContinuousLinearMap.toSpanSingleton_apply]
     exact ((Lie.adjointContinuousLinearMap (I := IG) g).map_smul _ ξ).trans
       (congrArg _ (hξ g))
-  refine ⟨_, isAdTensorialForm_mpullback_proj_of_forall_adjoint c hc, ?_⟩
-  -- `L ∘ (t ↦ t ξ)` is the identity of `ℝ`, so `⟨L, π^* c⟩ = π^* b`.
-  have hL1 : L.comp (ContinuousLinearMap.toSpanSingleton ℝ ξ) = ContinuousLinearMap.id ℝ ℝ :=
-    ContinuousLinearMap.ext fun t ↦ by simp [hLξ]
-  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
-    SmoothForm.mapCoeff_mapCoeff, hL1, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+  have ha := isAdTensorialForm_mpullback_proj_of_forall_adjoint (P := P) c hc
+  -- `L ∘ (t ↦ t ξ)` is the identity of `ℝ`, so `⟨L, π^* c⟩ = b`.
+  exact ⟨_, ha, descendedPairing_mpullback_proj_mapCoeff (hL := hL)
+    (ContinuousLinearMap.ext fun t ↦ by simp [hLξ]) ha⟩
 
 /-- **The central curvatures form an affine space modelled on the exact two-forms.** Let `ξ` be
 an element of the Lie algebra fixed by the adjoint action with `L ξ = 1`. A two-form `η` on the

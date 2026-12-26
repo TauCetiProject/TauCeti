@@ -39,14 +39,16 @@ at a point stops at order two. Its derivative at `((θ, ψ), η)` is
 where `q'` is the polarization of `q`.
 
 The Sobolev spaces are those of square chart partitions `P₁`, `P₂`, `P₃`, `P₄` of the dual-density
-bundles of `Λ¹`, `W⁺`, `Λ⁺`, `W⁻`. The negative chirality is a parameter `ε` with `ε = -1`.
+bundles of `Λ¹`, `W⁺`, `Λ⁺`, `W⁻`. The Dirac operator and half Clifford multiplication are defined
+for both chiralities, from `W^ε` to `W^{ε'}` with `ε' = -ε`; in the Seiberg–Witten map the negative
+chirality is a parameter `ε` with `ε = -1`.
 
 ## Main definitions
 
 * `TauCeti.SpinCStructure.sobolevSelfDualDerivL`: the operator `d⁺ : H^r(Λ¹) → H^t(Λ⁺)`.
 * `TauCeti.SpinCStructure.sobolevHalfCliffordOneFormL`: the product
-  `H^r(Λ¹) × H^r(W⁺) → H^r(W⁻)`, `(α, ψ) ↦ (i / 2) c(α♯) ψ`.
-* `TauCeti.SpinCStructure.sobolevDiracL`: the Dirac operator `D_{A'} : H^r(W⁺) → H^t(W⁻)`.
+  `H^r(Λ¹) × H^r(W^ε) → H^r(W^{ε'})`, `(α, ψ) ↦ (i / 2) c(α♯) ψ`.
+* `TauCeti.SpinCStructure.sobolevDiracL`: the Dirac operator `D_{A'} : H^r(W^ε) → H^t(W^{ε'})`.
 * `TauCeti.SpinCStructure.sobolevMonopoleMap`: the Seiberg–Witten map on Sobolev spaces.
 * `TauCeti.SpinCStructure.sobolevMonopoleMapDeriv`: the linearized map.
 
@@ -97,7 +99,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ} (hε : ε = -1)
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
   {EX : Type*} [NormedAddCommGroup EX] [InnerProductSpace ℝ EX] [FiniteDimensional ℝ EX]
   [MeasurableSpace EX] [BorelSpace EX]
   {X : Type*} [TopologicalSpace X] [ChartedSpace EX X] [IsManifold 𝓘(ℝ, EX) ∞ X] [T2Space X]
@@ -115,17 +117,21 @@ variable {κ₁ κ₂ κ₃ κ₄ : Type*} [Fintype κ₁] [Fintype κ₂] [Fint
   (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, EX) ((EX [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
     fun x : X ↦ (TangentSpace 𝓘(ℝ, EX) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
       DensityBundle 𝓘(ℝ, EX) X x)
-  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
-    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
   (P₃ : SquareChartPartition κ₃ 𝓘(ℝ, EX) (selfDual o hQ b →L[ℝ] ℝ)
     fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
-  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
-    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
   {r t : ℝ} (hr : finrank ℝ EX < 2 * r) (ht : t + 1 ≤ r)
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
-local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ ε
 local notation "Λ⁺" => selfDual o hQ b
+
+variable {A' : SmoothForm (𝓘(ℝ, EX).prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+  (cov : CovariantDerivative 𝓘(ℝ, EX) EX (fun x : X ↦ TangentSpace 𝓘(ℝ, EX) x))
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  -- Elaborating `cov` last keeps the norm of the model `EX` from being chosen for the fibres.
+  (hcov : CovariantDerivative.IsMetricCompatible (I := 𝓘(ℝ, EX)) (F := EX)
+    (V := fun x : X ↦ TangentSpace 𝓘(ℝ, EX) x) (by exact cov))
+  (hA' : IsConnectionForm A')
 
 /-! ### The linear and bilinear terms -/
 
@@ -145,8 +151,18 @@ theorem sobolevSelfDualDerivL_ofContMDiffSection
       P₃.ofContMDiffSection t (s.selfDualDerivSection o hQ b hs α) :=
   P₁.sobolevDifferentialOperatorCLM_ofContMDiffSection P₃ _ _ α
 
+/-! ### The chiral terms -/
+
+section Chiral
+
+variable {ε ε' : ℂ} (hε : ε' = -ε)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε' →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε' x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+
 /-- **Half Clifford multiplication on Sobolev spaces**: for `dim X < 2 r`, the continuous bilinear
-map `H^r(Λ¹) × H^r(W⁺) → H^r(W⁻)`, `(α, ψ) ↦ (i / 2) c(α♯) ψ`. It extends
+map `H^r(Λ¹) × H^r(W^ε) → H^r(W^{ε'})`, `(α, ψ) ↦ (i / 2) c(α♯) ψ`, for `ε' = -ε`. It extends
 `TauCeti.SpinCStructure.halfCliffordOneFormSection`
 (`TauCeti.SpinCStructure.sobolevHalfCliffordOneFormL_ofContMDiffSection`). -/
 def sobolevHalfCliffordOneFormL :
@@ -155,11 +171,12 @@ def sobolevHalfCliffordOneFormL :
 
 /-- **On smooth sections** half Clifford multiplication on Sobolev spaces is the pointwise product
 `x ↦ (i / 2) c(α x♯) ψ x`. -/
+@[simp]
 theorem sobolevHalfCliffordOneFormL_ofContMDiffSection
     (α : Cₛ^∞⟮𝓘(ℝ, EX); EX [⋀^Fin 1]→L[ℝ] ℝ,
       fun x : X ↦ TangentSpace 𝓘(ℝ, EX) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x⟯)
-    (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
-    sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr (P₁.ofContMDiffSection r α)
+    (ψ : Cₛ^∞⟮𝓘(ℝ, EX); o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ (P₁.ofContMDiffSection r α)
         (P₂.ofContMDiffSection r ψ) =
       P₄.ofContMDiffSection r
         ⟨fun x ↦ s.halfCliffordOneFormSection o hQ b ρ hρ hs hε x (α x) (ψ x),
@@ -167,19 +184,8 @@ theorem sobolevHalfCliffordOneFormL_ofContMDiffSection
             α.contMDiff).clm_bundle_apply ψ.contMDiff⟩ :=
   P₁.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection P₂ P₄ _ hr α ψ
 
-/-! ### The Seiberg–Witten map -/
-
-variable {A' : SmoothForm (𝓘(ℝ, EX).prod (𝓡 1))
-    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
-  (cov : CovariantDerivative 𝓘(ℝ, EX) EX (fun x : X ↦ TangentSpace 𝓘(ℝ, EX) x))
-  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-  -- Elaborating `cov` last keeps the norm of the model `EX` from being chosen for the fibres.
-  (hcov : CovariantDerivative.IsMetricCompatible (I := 𝓘(ℝ, EX)) (F := EX)
-    (V := fun x : X ↦ TangentSpace 𝓘(ℝ, EX) x) (by exact cov))
-  (hA' : IsConnectionForm A')
-
-/-- **The Dirac operator on Sobolev spaces** `D_{A'} : H^r(W⁺) → H^t(W⁻)`, for `t + 1 ≤ r`: the
-continuous extension of `TauCeti.SpinCStructure.halfSpinorDiracSection`
+/-- **The Dirac operator on Sobolev spaces** `D_{A'} : H^r(W^ε) → H^t(W^{ε'})`, for `t + 1 ≤ r` and
+`ε' = -ε`: the continuous extension of `TauCeti.SpinCStructure.halfSpinorDiracSection`
 (`TauCeti.SpinCStructure.sobolevDiracL_ofContMDiffSection`). -/
 def sobolevDiracL : P₂.sobolevSpace r →L[ℝ] P₄.sobolevSpace t :=
   P₂.sobolevDifferentialOperatorCLM P₄
@@ -189,10 +195,20 @@ def sobolevDiracL : P₂.sobolevSpace r →L[ℝ] P₄.sobolevSpace t :=
 /-- **On smooth sections** the Dirac operator on Sobolev spaces is the Dirac operator. -/
 @[simp]
 theorem sobolevDiracL_ofContMDiffSection
-    (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
-    sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' (P₂.ofContMDiffSection r ψ) =
+    (ψ : Cₛ^∞⟮𝓘(ℝ, EX); o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ (P₂.ofContMDiffSection r ψ) =
       P₄.ofContMDiffSection t (s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA' ψ) :=
   P₂.sobolevDifferentialOperatorCLM_ofContMDiffSection P₄ _ _ ψ
+
+end Chiral
+
+/-! ### The Seiberg–Witten map -/
+
+variable {ε : ℂ} (hε : ε = -1)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
+  (P₄ : SquareChartPartition κ₄ 𝓘(ℝ, EX) (o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] DensityBundle 𝓘(ℝ, EX) X x)
 
 /-- **The Seiberg–Witten map on Sobolev spaces**, with the perturbation as a parameter. On a compact
 Riemannian four-manifold `X`, for `r > 2` and `t + 1 ≤ r`, it is the map
@@ -207,17 +223,17 @@ def sobolevMonopoleMap (x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃
   (P₃.ofContMDiffSection t (s.selfDualCurvatureSection o hQ b hs hA') +
       sobolevSelfDualDerivL hs P₁ P₃ ht x.1.1 -
       P₃.inclusion (by linarith) (s.sobolevQuadraticTwoFormSelfDual P₂ P₃ hr x.1.2) - x.2,
-    sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' x.1.2 +
-      P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr x.1.1 x.1.2))
+    sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ x.1.2 +
+      P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ x.1.1 x.1.2))
 
 /-- The defining formula of the Seiberg–Witten map on Sobolev spaces. -/
 theorem sobolevMonopoleMap_apply (x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x =
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x =
       (P₃.ofContMDiffSection t (s.selfDualCurvatureSection o hQ b hs hA') +
           sobolevSelfDualDerivL hs P₁ P₃ ht x.1.1 -
           P₃.inclusion (by linarith) (s.sobolevQuadraticTwoFormSelfDual P₂ P₃ hr x.1.2) - x.2,
-        sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' x.1.2 +
-          P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr x.1.1 x.1.2)) :=
+        sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ x.1.2 +
+          P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ x.1.1 x.1.2)) :=
   (rfl)
 
 /-- **The linearized Seiberg–Witten map on Sobolev spaces** at a pair `(θ, ψ)`, including the
@@ -234,27 +250,27 @@ def sobolevMonopoleMapDeriv (θ : P₁.sobolevSpace r) (ψ : P₂.sobolevSpace r
   (sobolevSelfDualDerivL hs P₁ P₃ ht ∘L p₁ -
       P₃.inclusion (by linarith) ∘L s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₃ hr ψ ∘L p₂ -
       ContinuousLinearMap.snd ℝ _ _).prod
-    (sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' ∘L p₂ +
-      P₄.inclusion (by linarith) ∘L (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr θ ∘L p₂ +
-        (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr).flip ψ ∘L p₁))
+    (sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ ∘L p₂ +
+      P₄.inclusion (by linarith) ∘L (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ θ ∘L p₂ +
+        (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄).flip ψ ∘L p₁))
 
 /-- **The formula for the linearized Seiberg–Witten map.** -/
 @[simp]
 theorem sobolevMonopoleMapDeriv_apply (θ : P₁.sobolevSpace r) (ψ : P₂.sobolevSpace r)
     (h : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    sobolevMonopoleMapDeriv hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' θ ψ h =
+    sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ θ ψ h =
       (sobolevSelfDualDerivL hs P₁ P₃ ht h.1.1 -
           P₃.inclusion (by linarith)
             (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₃ hr ψ h.1.2) - h.2,
-        sobolevDiracL hε hs P₂ P₄ ht cov hcov hA' h.1.2 +
-          P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr θ h.1.2 +
-            sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr h.1.1 ψ)) :=
+        sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ h.1.2 +
+          P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ θ h.1.2 +
+            sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ h.1.1 ψ)) :=
   (rfl)
 
 /-- **The derivative in the perturbation** is `h ↦ (-h, 0)`. -/
 theorem sobolevMonopoleMapDeriv_zero_prod (θ : P₁.sobolevSpace r) (ψ : P₂.sobolevSpace r)
     (h : P₃.sobolevSpace t) :
-    sobolevMonopoleMapDeriv hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' θ ψ (0, h) = (-h, 0) := by
+    sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ θ ψ (0, h) = (-h, 0) := by
   rw [sobolevMonopoleMapDeriv_apply]
   simp only [Prod.fst_zero, Prod.snd_zero]
   rw [ContinuousLinearMap.map_zero₂]
@@ -263,12 +279,12 @@ theorem sobolevMonopoleMapDeriv_zero_prod (θ : P₁.sobolevSpace r) (ψ : P₂.
 /-- **The Seiberg–Witten map is quadratic**: its Taylor expansion at `x` stops at order two, with
 remainder `(-q(φ), (i / 2) c(a♯) φ)` for the increment `h = ((a, φ), h')`. -/
 theorem sobolevMonopoleMap_add (x h : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' (x + h) =
-      sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x +
-        sobolevMonopoleMapDeriv hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x.1.1 x.1.2 h +
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ (x + h) =
+      sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x +
+        sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x.1.1 x.1.2 h +
         (-P₃.inclusion (by linarith) (s.sobolevQuadraticTwoFormSelfDual P₂ P₃ hr h.1.2),
           P₄.inclusion (by linarith)
-            (sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr h.1.1 h.1.2)) := by
+            (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ h.1.1 h.1.2)) := by
   rw [sobolevMonopoleMapDeriv_apply, sobolevMonopoleMap_apply, sobolevMonopoleMap_apply]
   simp only [Prod.fst_add, Prod.snd_add, sobolevQuadraticTwoFormSelfDual_add, map_add,
     _root_.add_apply, Prod.mk_add_mk]
@@ -277,7 +293,7 @@ theorem sobolevMonopoleMap_add (x h : (P₁.sobolevSpace r × P₂.sobolevSpace 
 /-- **The Seiberg–Witten map on Sobolev spaces is smooth**, jointly in the connection, the spinor
 and the perturbation. -/
 theorem contDiff_sobolevMonopoleMap {n : ℕ∞ω} :
-    ContDiff ℝ n (sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA') := by
+    ContDiff ℝ n (sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄) := by
   have h₁ : ContDiff ℝ n fun x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t ↦
       x.1.1 := contDiff_fst.comp contDiff_fst
   have h₂ : ContDiff ℝ n fun x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t ↦
@@ -285,17 +301,17 @@ theorem contDiff_sobolevMonopoleMap {n : ℕ∞ω} :
   exact ((((contDiff_const.add ((sobolevSelfDualDerivL hs P₁ P₃ ht).contDiff.comp h₁))).sub
     ((P₃.inclusion _).contDiff.comp
       ((contDiff_sobolevQuadraticTwoFormSelfDual P₃ hr).comp h₂))).sub contDiff_snd).prodMk
-    (((sobolevDiracL hε hs P₂ P₄ ht cov hcov hA').contDiff.comp h₂).add
+    (((sobolevDiracL hs ht cov hcov hA' hε P₂ P₄).contDiff.comp h₂).add
       ((P₄.inclusion _).contDiff.comp
-        ((sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr).isBoundedBilinearMap.contDiff.comp₂
+        ((sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄).isBoundedBilinearMap.contDiff.comp₂
           h₁ h₂)))
 
 /-- **The derivative of the Seiberg–Witten map on Sobolev spaces** at `((θ, ψ), η)` is the
 linearized map `TauCeti.SpinCStructure.sobolevMonopoleMapDeriv` at `(θ, ψ)`. -/
 theorem hasStrictFDerivAt_sobolevMonopoleMap
     (x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    HasStrictFDerivAt (sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA')
-      (sobolevMonopoleMapDeriv hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x.1.1 x.1.2) x := by
+    HasStrictFDerivAt (sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄)
+      (sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x.1.1 x.1.2) x := by
   have h₁ : HasStrictFDerivAt (fun x : (P₁.sobolevSpace r × P₂.sobolevSpace r) ×
       P₃.sobolevSpace t ↦ x.1.1) (.fst ℝ _ _ ∘L .fst ℝ _ _) x := hasStrictFDerivAt_fst.fst
   have h₂ : HasStrictFDerivAt (fun x : (P₁.sobolevSpace r × P₂.sobolevSpace r) ×
@@ -304,19 +320,19 @@ theorem hasStrictFDerivAt_sobolevMonopoleMap
     (P₃.ofContMDiffSection t (s.selfDualCurvatureSection o hQ b hs hA'))).sub
     ((P₃.inclusion (show t ≤ r by linarith)).hasStrictFDerivAt.comp x
       ((hasStrictFDerivAt_sobolevQuadraticTwoFormSelfDual P₃ hr x.1.2).comp x h₂))
-  have hD := ((sobolevDiracL hε hs P₂ P₄ ht cov hcov hA').hasStrictFDerivAt.comp x h₂).add
+  have hD := ((sobolevDiracL hs ht cov hcov hA' hε P₂ P₄).hasStrictFDerivAt.comp x h₂).add
     ((P₄.inclusion (show t ≤ r by linarith)).hasStrictFDerivAt.comp x
-      ((sobolevHalfCliffordOneFormL hε hs P₁ P₂ P₄ hr).hasStrictFDerivAt_of_bilinear h₁ h₂))
+      ((sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄).hasStrictFDerivAt_of_bilinear h₁ h₂))
   exact ((hF.sub hasStrictFDerivAt_snd).prodMk hD).congr_fderiv
     (ContinuousLinearMap.ext fun h ↦
-      (sobolevMonopoleMapDeriv_apply hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' _ _ h).symm)
+      (sobolevMonopoleMapDeriv_apply hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ _ _ h).symm)
 
 /-- The Fréchet derivative of the Seiberg–Witten map on Sobolev spaces is the linearized map. -/
 @[simp]
 theorem fderiv_sobolevMonopoleMap
     (x : (P₁.sobolevSpace r × P₂.sobolevSpace r) × P₃.sobolevSpace t) :
-    fderiv ℝ (sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA') x =
-      sobolevMonopoleMapDeriv hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x.1.1 x.1.2 :=
-  (hasStrictFDerivAt_sobolevMonopoleMap hε hs P₁ P₂ P₃ P₄ hr ht cov hcov hA' x).hasFDerivAt.fderiv
+    fderiv ℝ (sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄) x =
+      sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x.1.1 x.1.2 :=
+  (hasStrictFDerivAt_sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x).hasFDerivAt.fderiv
 
 end TauCeti.SpinCStructure

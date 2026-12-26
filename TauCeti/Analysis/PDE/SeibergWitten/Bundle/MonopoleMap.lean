@@ -132,13 +132,8 @@ theorem monopoleMap_eq_zero_iff (hε : ε = -1)
       (∀ x, s.selfDualCurvatureSection o hQ b hs hA' x =
           s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ x) + η x) ∧
         ∀ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x = 0 := by
-  rw [monopoleMap_def, Prod.mk_eq_zero, sub_sub, sub_eq_zero]
-  refine and_congr ⟨fun h x ↦ ?_, fun h ↦ ContMDiffSection.ext h⟩
-    ⟨fun h x ↦ ?_, fun h ↦ ContMDiffSection.ext fun x ↦ ?_⟩
-  · exact congrArg (fun σ : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ↦ σ x) h
-  · rw [← s.halfSpinorDiracSection_apply hs cov hε hcov hA', h]
-    rfl
-  · rw [halfSpinorDiracSection_apply, h x]
-    rfl
+  rw [monopoleMap_def, Prod.mk_eq_zero, sub_sub, sub_eq_zero, DFunLike.ext_iff, DFunLike.ext_iff]
+  simp only [ContMDiffSection.coe_add, ContMDiffSection.coeFn_mk, ContMDiffSection.coe_zero,
+    Pi.add_apply, Pi.zero_apply, halfSpinorDiracSection_apply]
 
 end TauCeti.SpinCStructure

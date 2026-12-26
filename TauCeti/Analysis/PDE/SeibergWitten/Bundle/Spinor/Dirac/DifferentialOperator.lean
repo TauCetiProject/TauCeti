@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # The `Spinᶜ` Dirac operator as a differential operator
@@ -75,18 +75,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε ε' : ℂ}
 
-/-- Multiplication by a complex scalar on the half-spinors descends to the half-spinor bundle. -/
-private theorem continuousLinearMap_smul_id_apply {X F : Type*} [TopologicalSpace X] {E : X → Type*}
-    [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E 4) (z : ℂ) {x : X}
-    (φ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    AssociatedBundle.continuousLinearMap (G := SpinC) (P := s.P)
-      (z • ContinuousLinearMap.id ℝ (o.HalfSpinModel hQ b ρ hρ ε))
-      (fun g φ ↦ (smul_comm g z φ).symm) x φ = z • φ := by
-  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
-  exact (AssociatedBundle.continuousLinearMap_mk _ _ p φ).trans
-    (AssociatedBundle.mk_smul_scalar (𝕜 := ℂ) (G := SpinC) p z φ)
-
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
@@ -131,11 +119,8 @@ def halfCliffordOneFormSection (hε : ε' = -ε) :
       (SmoothBundleForm.ofContMDiffSection ⟨θ, hθ⟩ : SmoothForm IB B ℝ 1)
     have hc := ((s.contMDiff_cliffordMulL (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs
       hε).clm_bundle_apply hθ').clm_bundle_apply hψ
-    refine (ContMDiff.associatedBundleContinuousLinearMap
-      ((Complex.I / 2) • ContinuousLinearMap.id ℝ (o.HalfSpinModel hQ b ρ hρ ε'))
-      (fun g φ ↦ (smul_comm g (Complex.I / 2) φ).symm) hc).congr fun x ↦ ?_
+    refine ((contMDiff_const (c := Complex.I / 2)).smul_totalSpace hc).congr fun x ↦ ?_
     congr 1
-    rw [continuousLinearMap_smul_id_apply]
     simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
       ContinuousLinearMap.comp_apply, _root_.smul_apply, ContinuousLinearMap.id_apply,
       RoughForm.metricDual_def, SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.coeFn_mk]
@@ -149,8 +134,13 @@ theorem halfCliffordOneFormSection_apply (hε : ε' = -ε) (x : B)
         (Riemannian.Tensor.rieszDual (I := IB) x
           ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB x) ℝ (0 : Fin 1)).symm α))
         ψ := by
-  rw [← cliffordMulL_apply_apply]
-  rfl
+  rw [← cliffordMulL_apply_apply, ← ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply]
+  -- Generating the equation lemma of the definition times out in its match splitter, so the
+  -- definition is unfolded with `delta`.
+  delta halfCliffordOneFormSection
+  rw [ContMDiffSection.coeFn_mk, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+    AddHom.coe_mk, ContinuousLinearMap.comp_apply, _root_.smul_apply,
+    ContinuousLinearMap.id_apply]
 
 /-! ### The Dirac operator on smooth sections -/
 

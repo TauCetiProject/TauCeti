@@ -164,6 +164,7 @@ theorem toDistribution_sobolevQuadraticTwoFormSelfDual {ψ : P.sobolevSpace r}
           (inv_smul_smul₀ two_ne_zero _)
 
 /-- On a smooth section `ψ` of `W⁺`, `q(ψ)` is the smooth section `x ↦ q(ψ x)` of `Λ⁺`. -/
+@[simp]
 theorem sobolevQuadraticTwoFormSelfDual_ofContMDiffSection
     (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
     s.sobolevQuadraticTwoFormSelfDual P P' hr (P.ofContMDiffSection r ψ) =
