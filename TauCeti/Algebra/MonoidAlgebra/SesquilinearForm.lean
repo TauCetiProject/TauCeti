@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.LinearMap.Star
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Star.Basic
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The sesquilinear form on a monoid algebra with orthonormal basis
