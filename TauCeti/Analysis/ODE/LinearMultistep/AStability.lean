@@ -35,8 +35,8 @@ with `ρ(z) = μ σ(z)` lies in the open unit disc. This is the form in which it
 particular methods. `TauCeti.LinearMultistepMethod.isAStable_iff` unfolds A-stability to
 membership of the region for each `μ` in the open left half-plane.
 
-Membership of the region decides whether the solutions of the recurrence
-`∑ j, (α j - μ β j) • y (n + j) = 0` decay.
+For `μ` in the region every solution of the recurrence `∑ j, (α j - μ β j) • y (n + j) = 0`
+decays; when `α k - μ β k ≠ 0` the converse holds, so membership then decides decay.
 
 * `TauCeti.LinearMultistepMethod.summable_norm_of_mem_stabilityRegion` and
   `TauCeti.LinearMultistepMethod.tendsto_atTop_zero_of_mem_stabilityRegion`: for `μ` in the region,
