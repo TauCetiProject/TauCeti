@@ -506,6 +506,11 @@ theorem modifiedLattice_def (x : X) :
     modifiedLattice g x =
       (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := (rfl)
 
+/-- The modified lattice as the image of the target lattice under the inverse gauge. -/
+theorem coe_modifiedLattice (x : X) :
+    (modifiedLattice g x : Set _) = g.inv.hom '' (F.localLattice x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars]
+
 private theorem restrictScalars_inv_eq (x : X) :
     g.inv.hom.hom.restrictScalars (X.stalkSubring x) =
       (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.restrictScalars
