@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Ideal
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 import Mathlib.Algebra.Lie.Semisimple.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.SimpleIdeal
 
 /-!
@@ -106,13 +107,12 @@ then neither is the ideal `f⁻¹(I) ⊓ ker g` of `M`. -/
 theorem not_isLieAbelian_comap_inf_ker {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'}
     (hf : ∀ x, ∃ p, f p = x ∧ g p = 0) {I : LieIdeal R L} (hI : ¬ IsLieAbelian I) :
     ¬ IsLieAbelian (I.comap f ⊓ g.ker : LieIdeal R M) := by
-  refine fun h ↦ hI ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ Subtype.ext ?_⟩
+  -- `f` restricts to a surjection from `f⁻¹(I) ⊓ ker g` onto `I`.
+  refine fun h ↦ hI <| Function.Surjective.isLieAbelian (f := (f.lieIdealComap I).comp
+    (LieIdeal.inclusion inf_le_left)) (fun ⟨x, hx⟩ ↦ ?_) h
   obtain ⟨p, rfl, hp⟩ := hf x
-  obtain ⟨q, rfl, hq⟩ := hf y
-  have hpq := congrArg (fun r ↦ f (Subtype.val r)) (h.trivial
-    ⟨p, (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, LieHom.mem_ker.mpr hp⟩⟩
-    ⟨q, (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hy, LieHom.mem_ker.mpr hq⟩⟩)
-  simpa [LieIdeal.coe_bracket_of_module] using hpq
+  exact ⟨⟨p, (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, LieHom.mem_ker.mpr hp⟩⟩,
+    Subtype.ext (LieHom.coe_lieIdealComap_apply ..)⟩
 
 /-- A simple ideal `I` of `L` gives the simple ideal `I × 0` of `L × L'`. -/
 theorem isAtom_comap_fst_inf_ker_snd {I : LieIdeal R L} (hI : IsAtom I) :
