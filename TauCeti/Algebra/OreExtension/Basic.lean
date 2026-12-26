@@ -35,6 +35,8 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
 * `TauCeti.OreExtension.eval₂`: evaluation along a coefficient homomorphism at a chosen element.
 * `TauCeti.OreExtension.lift` and `TauCeti.OreExtension.liftAlgHom`: the universal ring and
   `k`-algebra homomorphisms out of the Ore extension.
+* `TauCeti.OreExtension.constantCoeff`: for zero skew derivation, the constant coefficient as a
+  ring homomorphism.
 * `TauCeti.OreExtension.mapRingHom`, `TauCeti.OreExtension.mapAlgHom` and
   `TauCeti.OreExtension.mapAlgEquiv`: the ring homomorphisms, algebra homomorphisms and algebra
   equivalences induced by coefficient maps intertwining the twists and the skew derivations.
@@ -793,6 +795,34 @@ theorem algHom_ext {f g : OreExtension σ δ →ₐ[k] S}
   AlgHom.toRingHom_injective (ringHom_ext hC hX)
 
 end UniversalProperty
+
+section ConstantCoeff
+
+/-- The constant coefficient of an Ore extension with zero skew derivation, as a ring
+homomorphism: the lift sending the variable to `0`. Without a skew derivation the constant
+coefficient of a product is the product of the constant coefficients. -/
+def constantCoeff : OreExtension σ 0 →+* R :=
+  lift (RingHom.id R) 0 fun a ↦ by simp
+
+@[simp]
+theorem constantCoeff_apply (p : OreExtension σ 0) : constantCoeff p = coeff p 0 := by
+  induction p using induction_on with
+  | zero => simp
+  | add n a p _ _ ih =>
+    rw [map_add, ih, coeff_add, constantCoeff, lift_apply, eval₂_monomial, coeff_monomial]
+    cases n <;> simp
+
+/-- Every element of `R` is the constant coefficient of the corresponding constant. -/
+theorem constantCoeff_surjective : Function.Surjective (constantCoeff (σ := σ)) :=
+  fun a ↦ ⟨C a, by simp⟩
+
+/-- Without a skew derivation, the constant coefficient of a product is the product of the
+constant coefficients. -/
+@[simp]
+theorem mul_coeff_zero (p q : OreExtension σ 0) : coeff (p * q) 0 = coeff p 0 * coeff q 0 := by
+  simpa only [constantCoeff_apply] using map_mul constantCoeff p q
+
+end ConstantCoeff
 
 section Map
 
