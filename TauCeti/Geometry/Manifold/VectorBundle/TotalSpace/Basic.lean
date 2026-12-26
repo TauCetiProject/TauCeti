@@ -15,6 +15,13 @@ there and, near that point, its fibre coordinates in the preferred trivializatio
 fibre coordinates of a `C^n` map `h` into another bundle with the same model fibre, possibly over
 a different base (`Bundle.contMDiffAt_totalSpace_of_eventuallyEq`). This is how fibrewise
 identifications of two bundles that agree in local frames are shown to be smooth.
+
+For a vector bundle, a map into the total space is `C^n` at a point if near that point it is read
+through an atlas trivialization `e` as `x ↦ e.symm (b x) (u x)` for a base map `b` and model-fibre
+coordinates `u` that are `C^n` there (`Bundle.Trivialization.contMDiffAt_of_eventuallyEq_mk_symm`).
+Conversely, the coordinates `v ↦ (φ v.proj, (e v).2)` of the total space given by an extended chart
+`φ` of the base and an atlas trivialization `e` are `C^n`
+(`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`).
 -/
 
 public section
@@ -59,3 +66,41 @@ theorem contMDiff_totalSpace_of_eventuallyEq {g : X → TotalSpace G E₂}
   fun p ↦ contMDiffAt_totalSpace_of_eventuallyEq (hg p) (hh p) (hco p)
 
 end Bundle
+
+namespace Bundle.Trivialization
+
+variable {n : WithTop ℕ∞} {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {EX HX X EB HB B F : Type*} [NormedAddCommGroup EX] [NormedSpace 𝕜 EX]
+  [TopologicalSpace HX] {IX : ModelWithCorners 𝕜 EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+  [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  [ContMDiffVectorBundle n F E IB] (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
+
+/-- A map `f` into the total space of a vector bundle is `C^n` at `x` if, near `x`, it is read
+through an atlas trivialization `e` as `f x' = e.symm (b x') (u x')` for a base map `b` and
+model-fibre coordinates `u` that are `C^n` at `x`, with `b x` in the base set of `e`. -/
+theorem contMDiffAt_of_eventuallyEq_mk_symm {f : X → TotalSpace F E} {b : X → B} {u : X → F}
+    {x : X} (hb : ContMDiffAt IX IB n b x) (hx : b x ∈ e.baseSet)
+    (hu : ContMDiffAt IX 𝓘(𝕜, F) n u x)
+    (hf : ∀ᶠ x' in 𝓝 x, f x' = ⟨b x', e.symm (b x') (u x')⟩) :
+    ContMDiffAt IX (IB.prod 𝓘(𝕜, F)) n f x := by
+  refine ((e.contMDiffAt_symm (e.mk_mem_target.2 hx)).comp x
+    (hb.prodMk hu)).congr_of_eventuallyEq ?_
+  filter_upwards [hf, hb.continuousAt.eventually (e.open_baseSet.mem_nhds hx)] with x' hx' hb'
+  rw [hx', e.mk_symm hb']
+  rfl
+
+/-- The coordinates `v ↦ (φ v.proj, (e v).2)` of the total space of a vector bundle, given by the
+extended chart `φ` of the base at `b₀` and an atlas trivialization `e`, are `C^n` at every vector
+over the chart source and the base set of `e`. -/
+theorem contMDiffAt_extChartAt_proj_prodMk_snd [IsManifold IB n B] {b₀ : B} {v : TotalSpace F E}
+    (hv : v.proj ∈ e.baseSet) (hvc : v.proj ∈ (chartAt HB b₀).source) :
+    ContMDiffAt (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, EB × F) n
+      (fun v : TotalSpace F E ↦ (extChartAt IB b₀ v.proj, (e v).2)) v :=
+  ((contMDiffAt_extChartAt' hvc).comp v (contMDiffAt_proj E)).prodMk_space
+    (e.contMDiffAt (e.mem_source.2 hv)).snd
+
+end Bundle.Trivialization

@@ -9,17 +9,19 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Fibrewise
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import all TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Fibrewise
-import all TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Naturality
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.LocalBound
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Pseudoholomorphic discs in the fibres of a complex vector bundle
 
-Let `E → B` be a smooth complex vector bundle of finite rank over a manifold, with a continuous
-fibre norm, and let `J` be a smooth family of almost complex structures on its fibres: for `b : B`
+Let `E → B` be a complex vector bundle of finite rank over a manifold, with a continuous fibre
+norm, and let `J` be a differentiable family of almost complex structures on its fibres: for `b : B`
 and `x ∈ E_b`, `J b x` is a real endomorphism of `E_b`, equal to multiplication by `i` at `x = 0`
 and with square `-1` for `x` near `0`. The model is the restriction `TX|_C` of the tangent bundle of
 an almost complex manifold to a pseudoholomorphic curve `C`, with the almost complex structure of
@@ -27,20 +29,22 @@ an almost complex manifold to a pseudoholomorphic curve `C`, with the almost com
 
 For `ξ ∈ E_b` the disc `pseudoholomorphicDisc (J b) t ξ : ℂ → E_b`
 (`TauCeti.pseudoholomorphicDisc`) is defined on the fibre itself, without choosing a frame. This
-file shows that these discs form one smooth family over `B`. Over a compact set `K` of base points
-there are one bound `c` for the first jets and one bound `t₀` for the rescaling factors such that,
-for `0 < t ≤ t₀`, near `K` and for `‖ξ‖ ≤ c`, the disc is `C¹` on the disc of radius `t / 2`, solves
-the Cauchy–Riemann equation there with centre `0` and first jet `ξ`, and depends smoothly on `b`,
-`ξ` and the point (`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`).
+file shows that these discs form one family over `B` which is jointly `C¹`. Let the bundle and `J`
+be of class `C^(n+2)`. Over a compact set `K` of base points there are one bound `c` for the first
+jets and one bound `t₀` for the rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the
+following holds (`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`). For `‖ξ‖ ≤ c` the
+disc is `C¹` on the disc of radius `t / 2` and solves the Cauchy–Riemann equation there, with centre
+`0` and first jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is
+jointly `C¹` in `(b, ξ)` and `z`, and for fixed `z` it is `C^n` in `(b, ξ)`.
 
 ## Proof
 
-In the trivialization `A_b : F ≃ E_b` of the bundle at a point `b₀` the structures become a smooth
-family on the fixed space `F`, for which smooth dependence on parameters is known. The
+In the trivialization `A_b : F ≃ E_b` of the bundle at a point `b₀` the structures become a
+`C^(n+2)` family on the fixed space `F`, for which the regularity in the parameters is known. The
 trivialization is complex linear but in general not isometric. By naturality of the discs under
 complex-linear isomorphisms of bounded distortion, `A_b` carries the discs of the structures on `F`
 to those of `J b`, for `b` near `b₀` and `t` and `ξ` small. The discs in the fibres are thus read in
-every trivialization as smooth families, and no compatibility between different trivializations has
+every trivialization as families on `F`, and no compatibility between different trivializations has
 to be arranged. Finitely many trivializations cover `K`.
 
 ## References
@@ -70,22 +74,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {H : Type*} [
 
 section Coordinates
 
-/-- The inverse of the preferred trivialization at `b₀`, as a complex-linear isomorphism of the
-model fibre with the fibre at a point `b` of its base set. -/
-private def fibreEquiv (b₀ : B) {b : B} (hb : b ∈ (trivializationAt F E b₀).baseSet) :
-    F ≃L[ℂ] E b :=
-  ((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb).symm
-
-omit [VectorBundle ℝ F E] in
-private theorem fibreEquiv_apply {b₀ b : B} (hb : b ∈ (trivializationAt F E b₀).baseSet) (x : F) :
-    fibreEquiv (E := E) b₀ hb x = (trivializationAt F E b₀).symm b x := by
-  simp [fibreEquiv]
-
-omit [VectorBundle ℝ F E] in
-private theorem fibreEquiv_symm_apply {b₀ b : B} (hb : b ∈ (trivializationAt F E b₀).baseSet)
-    (ξ : E b) : (fibreEquiv (F := F) b₀ hb).symm ξ = (trivializationAt F E b₀ ⟨b, ξ⟩).2 := by
-  simp [fibreEquiv]
-
 variable (I) in
 /-- A fibrewise structure `J` read in the preferred chart and trivialization at `b₀`. -/
 private def coordStructure (J : ∀ b, E b → E b →L[ℝ] E b) (b₀ : B) (p : EB) (x : F) :
@@ -94,40 +82,28 @@ private def coordStructure (J : ∀ b, E b → E b →L[ℝ] E b) (b₀ : B) (p 
     ((extChartAt I b₀).symm p)
     (J ((extChartAt I b₀).symm p) ((trivializationAt F E b₀).symm ((extChartAt I b₀).symm p) x))
 
-/-- The trivialization carries the structure read in coordinates to the original one. -/
-private theorem apply_fibreEquiv (J : ∀ b, E b → E b →L[ℝ] E b) {b₀ b : B}
+/-- The inverse `A_b : F ≃ E_b` of the trivialization carries the structure read in coordinates to
+the original one. -/
+private theorem apply_continuousLinearEquivAt_symm (J : ∀ b, E b → E b →L[ℝ] E b) {b₀ b : B}
     (hb : b ∈ (trivializationAt F E b₀).baseSet) (hbc : b ∈ (chartAt H b₀).source) (x v : F) :
-    J b (fibreEquiv b₀ hb x) (fibreEquiv b₀ hb v) =
-      fibreEquiv b₀ hb (coordStructure I J b₀ (extChartAt I b₀ b) x v) := by
+    J b (((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb).symm x)
+        (((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb).symm v) =
+      ((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb).symm
+        (coordStructure I J b₀ (extChartAt I b₀ b) x v) := by
   have hbs : (extChartAt I b₀).symm (extChartAt I b₀ b) = b :=
     (extChartAt I b₀).left_inv (by rwa [extChartAt_source])
-  rw [coordStructure, hbs, fibreEquiv_apply, fibreEquiv_apply, fibreEquiv_apply,
+  rw [coordStructure, hbs, Trivialization.continuousLinearEquivAt_symm_apply,
     ContinuousLinearMap.symm_inCoordinates_apply hb hb]
 
-omit [ChartedSpace H B] [VectorBundle ℝ F E] in
-/-- The trivialization at `b₀` sends the zero vector to the zero vector at `b₀`. -/
-private theorem mk_symm_zero {b₀ b : B} (hb : b = b₀) :
-    (⟨b, (trivializationAt F E b₀).symm b 0⟩ : TotalSpace F E) = ⟨b₀, 0⟩ := by
-  subst hb
-  rw [← fibreEquiv_apply (mem_baseSet_trivializationAt F E b), map_zero]
-
-omit [VectorBundle ℂ F E] in
-/-- A map into the total space which is smooth in the trivialization at `b₀` is smooth. -/
-private theorem contMDiffAt_of_eventuallyEq_mk_symm {m : ℕ∞ω}
-    [ContMDiffVectorBundle m F E I] {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
-    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} {P : Type*}
-    [TopologicalSpace P] [ChartedSpace HP P] {b₀ : B} {f : P → TotalSpace F E} {β : P → B}
-    {G : P → F} {y : P} (hβ : ContMDiffAt IP I m β y)
-    (hy : β y ∈ (trivializationAt F E b₀).baseSet) (hG : ContMDiffAt IP 𝓘(ℝ, F) m G y)
-    (hf : ∀ᶠ y' in 𝓝 y, f y' = ⟨β y', (trivializationAt F E b₀).symm (β y') (G y')⟩) :
-    ContMDiffAt IP (I.prod 𝓘(ℝ, F)) m f y := by
-  refine (((trivializationAt F E b₀).contMDiffAt_symm
-    ((trivializationAt F E b₀).mk_mem_target.2 hy)).comp y
-      (hβ.prodMk hG)).congr_of_eventuallyEq ?_
-  filter_upwards [hf, hβ.continuousAt.eventually
-    ((trivializationAt F E b₀).open_baseSet.mem_nhds hy)] with y' hy' hb
-  rw [hy', (trivializationAt F E b₀).mk_symm hb]
-  rfl
+omit [VectorBundle ℝ F E] in
+/-- The trivialization at `b₀` sends the zero coordinate over the point with chart coordinate
+`extChartAt I b₀ b₀` to the zero vector at `b₀`. -/
+private theorem mk_symm_extChartAt_symm_zero (b₀ : B) :
+    (⟨(extChartAt I b₀).symm (extChartAt I b₀ b₀),
+      (trivializationAt F E b₀).symm ((extChartAt I b₀).symm (extChartAt I b₀ b₀)) 0⟩ :
+        TotalSpace F E) = ⟨b₀, 0⟩ := by
+  rw [extChartAt_to_inv b₀]
+  exact (trivializationAt F E b₀).mk_symm_zero ℂ (mem_baseSet_trivializationAt F E b₀)
 
 variable [I.Boundaryless]
 
@@ -140,7 +116,8 @@ private theorem contMDiffAt_symm_coord {m : ℕ∞ω} [IsManifold I m B] [ContMD
         (trivializationAt F E b₀).symm ((extChartAt I b₀).symm q.1) q.2⟩ : TotalSpace F E))
       (extChartAt I b₀ b₀, 0) := by
   have hb₀ : (extChartAt I b₀).symm (extChartAt I b₀ b₀) = b₀ := extChartAt_to_inv b₀
-  exact contMDiffAt_of_eventuallyEq_mk_symm (β := fun q : EB × F ↦ (extChartAt I b₀).symm q.1)
+  exact (trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm
+    (b := fun q : EB × F ↦ (extChartAt I b₀).symm q.1)
     (((contMDiffOn_extChartAt_symm b₀).contMDiffAt (extChartAt_target_mem_nhds b₀)).comp
       (extChartAt I b₀ b₀, (0 : F)) contDiff_fst.contMDiff.contMDiffAt)
     (by simpa only [hb₀] using mem_baseSet_trivializationAt F E b₀)
@@ -153,22 +130,18 @@ private theorem contDiffAt_coordStructure {m : ℕ∞ω} [IsManifold I m B]
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b₀, 0⟩) :
     ContDiffAt ℝ m (uncurry (coordStructure (F := F) I J b₀)) (extChartAt I b₀ b₀, 0) := by
-  have hb₀ : (extChartAt I b₀).symm (extChartAt I b₀ b₀) = b₀ := extChartAt_to_inv b₀
   rw [contMDiffAt_hom_bundle] at hJ
-  have h := contMDiffAt_symm_coord (I := I) (F := F) (E := E) (m := m) b₀
-  refine (ContMDiffAt.comp_of_eq hJ.2 h (mk_symm_zero hb₀)).contDiffAt
-
-omit [VectorBundle ℂ F E] [I.Boundaryless] in
-/-- The coordinates `(p, x)` of the total space given by the chart and the trivialization at `b₀`
-are smooth. -/
-private theorem contMDiffAt_coord {m : ℕ∞ω} [IsManifold I m B] [ContMDiffVectorBundle m F E I]
-    {b₀ : B} {v : TotalSpace F E} (hv : v.proj ∈ (trivializationAt F E b₀).baseSet)
-    (hvc : v.proj ∈ (chartAt H b₀).source) :
-    ContMDiffAt (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, EB × F) m
-      (fun v : TotalSpace F E ↦ (extChartAt I b₀ v.proj, (trivializationAt F E b₀ v).2)) v :=
-  ((contMDiffAt_extChartAt' hvc).comp v (contMDiffAt_proj E)).prodMk_space
-    (((trivializationAt F E b₀).contMDiffAt
-      ((trivializationAt F E b₀).mem_source.2 hv)).snd)
+  -- In coordinates, the structure is its expression in the trivialization at `b₀` of the
+  -- endomorphism bundle, evaluated at the point of the total space with chart coordinate `q.1`
+  -- and fibre coordinate `q.2`.
+  have h : uncurry (coordStructure (F := F) I J b₀) =
+      (fun v : TotalSpace F E ↦
+        ContinuousLinearMap.inCoordinates F E F E b₀ v.proj b₀ v.proj (J v.proj v.snd)) ∘
+      fun q : EB × F ↦ (⟨(extChartAt I b₀).symm q.1,
+        (trivializationAt F E b₀).symm ((extChartAt I b₀).symm q.1) q.2⟩ : TotalSpace F E) :=
+    funext fun _ ↦ rfl
+  rw [h]
+  exact (hJ.2.comp_of_eq (contMDiffAt_symm_coord b₀) (mk_symm_extChartAt_symm_zero b₀)).contDiffAt
 
 /-- In coordinates, a structure which is multiplication by `i` along the zero section and squares to
 `-1` near the zero vector at `b₀` is standard at `0` and squares to `-1` near `0`. -/
@@ -187,12 +160,16 @@ private theorem eventually_coordStructure [IsManifold I 0 B] {J : ∀ b, E b →
   -- At a point `b` of the chart, `A (J_p x v) = J_b (A x) (A v)` for the trivialization `A`.
   have hA (p : EB) (hp : p ∈ (extChartAt I b₀).target ∧
       (extChartAt I b₀).symm p ∈ (trivializationAt F E b₀).baseSet) (x v : F) :
-      fibreEquiv b₀ hp.2 (coordStructure I J b₀ p x v) =
-        J ((extChartAt I b₀).symm p) (fibreEquiv b₀ hp.2 x) (fibreEquiv b₀ hp.2 v) := by
-    have h := apply_fibreEquiv (I := I) J hp.2
+      ((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm
+          (coordStructure I J b₀ p x v) =
+        J ((extChartAt I b₀).symm p)
+          (((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm x)
+          (((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm v) := by
+    have h := apply_continuousLinearEquivAt_symm (I := I) J hp.2
       (by simpa only [extChartAt_source] using (extChartAt I b₀).map_target hp.1) x v
     rwa [(extChartAt I b₀).right_inv hp.1, eq_comm] at h
-  refine ⟨hbase.mono fun p hp v ↦ (fibreEquiv (F := F) (E := E) b₀ hp.2).injective ?_, ?_⟩
+  refine ⟨hbase.mono fun p hp v ↦
+    ((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm.injective ?_, ?_⟩
   · rw [hA p hp, map_zero, hJ0, map_smul]
   · have hcont := (contMDiffAt_symm_coord (I := I) (F := F) (E := E) (m := 0) b₀).continuousAt
     have hv : ∀ᶠ q : EB × F in 𝓝 (extChartAt I b₀ b₀, 0), ∀ w,
@@ -201,47 +178,16 @@ private theorem eventually_coordStructure [IsManifold I 0 B] {J : ∀ b, E b →
             ((trivializationAt F E b₀).symm ((extChartAt I b₀).symm q.1) q.2) w) = -w := by
       refine hcont.eventually (p := fun v : TotalSpace F E ↦
         ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) ?_
-      have h0 := mk_symm_zero (F := F) (E := E) hb₀
       dsimp only
-      rwa [h0]
+      rwa [mk_symm_extChartAt_symm_zero (I := I) (F := F) (E := E) b₀]
     filter_upwards [hv, (continuous_fst.tendsto (extChartAt I b₀ b₀, (0 : F))).eventually hbase]
       with q hq hp v
-    refine (fibreEquiv (F := F) (E := E) b₀ hp.2).injective ?_
+    refine ((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm.injective ?_
     rw [hA q.1 hp, hA q.1 hp, map_neg]
-    simpa only [fibreEquiv_apply] using hq (fibreEquiv b₀ hp.2 v)
+    simpa only [Trivialization.continuousLinearEquivAt_symm_apply] using
+      hq (((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm v)
 
 end Coordinates
-
-/-! ### Uniform comparison with the model fibre -/
-
-section Bounds
-
-variable [FiniteDimensional ℂ F] [ContinuousFiberNorm F E]
-
-omit [VectorBundle ℝ F E] in
-/-- Near `b₀` the preferred trivialization at `b₀` and its inverse are bounded by one constant. -/
-private theorem exists_eventually_norm_fibreEquiv_le [LocallyCompactSpace B] (b₀ : B) :
-    ∃ M : ℝ, 1 ≤ M ∧ ∀ᶠ b in 𝓝 b₀, ∃ hb : b ∈ (trivializationAt F E b₀).baseSet,
-      ‖(fibreEquiv b₀ hb : F →L[ℂ] E b)‖ ≤ M ∧ ‖((fibreEquiv b₀ hb).symm : E b →L[ℂ] F)‖ ≤ M := by
-  set e := trivializationAt F E b₀
-  obtain ⟨K, hK, hKe, hKc⟩ := local_compact_nhds
-    (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E b₀))
-  obtain ⟨C, C', hC⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact ℂ hKc hKe
-  refine ⟨1 + C + C', by linarith [C.coe_nonneg, C'.coe_nonneg], ?_⟩
-  filter_upwards [hK] with b hb
-  refine ⟨hKe hb, ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_,
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_⟩
-  · rw [ContinuousLinearEquiv.coe_coe, fibreEquiv_apply]
-    refine ((hC b hb x).1).trans ?_
-    gcongr
-    linarith [C'.coe_nonneg]
-  · obtain ⟨x, rfl⟩ := (fibreEquiv (F := F) b₀ (hKe hb)).surjective ξ
-    rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply, fibreEquiv_apply]
-    refine ((hC b hb x).2).trans ?_
-    gcongr
-    linarith [C.coe_nonneg]
-
-end Bounds
 
 /-! ### Local families of discs -/
 
@@ -285,16 +231,18 @@ private theorem disc_props_map {V W : Type*} [NormedAddCommGroup V] [NormedSpace
       ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ (fun z ↦ A (u z)) z 1 +
         J' (A (u z)) (fderiv ℝ (fun z ↦ A (u z)) z Complex.I) = 0 := by
   have hd (z w : ℂ) : fderiv ℝ (fun z ↦ A (u z)) z w = A (fderiv ℝ u z w) := by
-    simp [fderiv_equiv_comp]
+    simp [ContinuousLinearEquiv.comp_fderiv_restrictScalars]
   refine ⟨?_, by rw [hd, hu1], fun z hz ↦ ?_⟩
   · simpa [Function.comp_def] using (A.restrictScalars' ℝ).contDiff.comp_contDiffOn hu
   · rw [hd, hd, hJ, ← map_add, hCR z hz, map_zero]
 
 variable [I.Boundaryless] [FiniteDimensional ℝ EB] [ContinuousFiberNorm F E]
 
+omit [FiniteDimensional ℝ EB] in
 /-- The discs in the fibres near `b₀` are the images under the trivialization at `b₀` of the discs
 of the structures read in coordinates, which are small after rescaling by `t`. -/
-private theorem exists_forall_pseudoholomorphicDisc_eq_fibreEquiv {n : ℕ} [IsManifold I (n + 2) B]
+private theorem exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_symm {n : ℕ}
+    [IsManifold I (n + 2) B]
     [ContMDiffVectorBundle (n + 2) F E I] {J : ∀ b, E b → E b →L[ℝ] E b} {b₀ : B}
     (hJ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
@@ -308,15 +256,16 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_fibreEquiv {n : ℕ} [IsM
           ContDiffAt ℝ (n + 2) (uncurry (coordStructure (F := F) I J b₀)) (p, t • x)) ∧
       ∀ᶠ b in 𝓝 b₀, b ∈ (chartAt H b₀).source ∧ extChartAt I b₀ b ∈ ball (extChartAt I b₀ b₀) r ∧
         ∃ hb : b ∈ (trivializationAt F E b₀).baseSet,
-          (∀ ξ : E b, ‖(fibreEquiv (F := F) b₀ hb).symm ξ‖ ≤ c⁻¹ * ‖ξ‖) ∧
+          (∀ ξ : E b, ‖(trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb ξ‖ ≤ c⁻¹ * ‖ξ‖) ∧
           ∀ t ∈ Ioc 0 t₀, ∀ ξ : E b, ‖ξ‖ ≤ c → ∀ z, pseudoholomorphicDisc (J b) t ξ z =
-            fibreEquiv b₀ hb (pseudoholomorphicDisc (coordStructure I J b₀ (extChartAt I b₀ b)) t
-              ((fibreEquiv b₀ hb).symm ξ) z) := by
+            ((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb).symm
+              (pseudoholomorphicDisc (coordStructure I J b₀ (extChartAt I b₀ b)) t
+                ((trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb ξ) z) := by
   have := FiniteDimensional.completeSpace ℂ F
-  have := Manifold.locallyCompact_of_finiteDimensional (M := B) I
   have : IsManifold I 0 B := .of_le (n := (n + 2 : ℕ∞ω)) bot_le
   have : ContMDiffVectorBundle 0 F E I := .of_le (n := (n + 2 : ℕ∞ω)) bot_le
-  obtain ⟨M, hM, hMb⟩ := exists_eventually_norm_fibreEquiv_le (F := F) (E := E) b₀
+  obtain ⟨M, hM, hMb⟩ := (trivializationAt F E b₀).exists_eventually_norm_continuousLinearEquivAt_le
+    ℂ (mem_baseSet_trivializationAt F E b₀)
   obtain ⟨η₁, hη₁, hmap⟩ := exists_pos_forall_pseudoholomorphicDisc_map.{u, v} F M
   obtain ⟨h0, h2⟩ := eventually_coordStructure (I := I) hJ0 hJJ
   -- The structures read in coordinates are `η'`-small, where `η' ≤ η` and `M² η' ≤ η₁`.
@@ -334,26 +283,24 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_fibreEquiv {n : ℕ} [IsM
     exact ⟨h₁.mono (min_le_left _ _), h₂⟩
   filter_upwards [hMb, (chartAt H b₀).open_source.mem_nhds (mem_chart_source H b₀),
     (continuousAt_extChartAt (I := I) b₀).eventually (ball_mem_nhds _ hr)] with b hb hbc hbr
-  obtain ⟨hb, hA, hA'⟩ := hb
-  have hsymm (ξ : E b) : ‖(fibreEquiv (F := F) b₀ hb).symm ξ‖ ≤ M * ‖ξ‖ :=
-    ((fibreEquiv (F := F) b₀ hb).symm : E b →L[ℂ] F).le_of_opNorm_le hA' ξ
+  obtain ⟨hb, hA', hA⟩ := hb
+  -- `A = e⁻¹ : F ≃ E_b` is the inverse of the fibre equivalence `e` of the trivialization.
+  set e := (trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb
+  have hsymm (ξ : E b) : ‖e ξ‖ ≤ M * ‖ξ‖ := (e : E b →L[ℂ] F).le_of_opNorm_le hA' ξ
   refine ⟨hbc, hbr, hb, by simpa only [inv_inv] using hsymm, fun t ht ξ hξ z ↦ ?_⟩
   have hξ1 : ‖ξ‖ ≤ 1 := hξ.trans (inv_le_one_of_one_le₀ hM)
-  have hξ' : ‖(fibreEquiv (F := F) b₀ hb).symm ξ‖ ≤ 1 := (hsymm ξ).trans <| by
+  have hξ' : ‖e ξ‖ ≤ 1 := (hsymm ξ).trans <| by
     rw [← mul_inv_cancel₀ (by positivity : M ≠ 0)]
     gcongr
-  have hJb := apply_fibreEquiv (I := I) J hb hbc
+  have hJb := apply_continuousLinearEquivAt_symm (I := I) J hb hbc
   have hbt := fun t ht ↦ (hsmall t ht _ (ball_subset_closedBall hbr)).1
   -- The structure on the fibre at `b` is `η₁`-small after rescaling by `t ≤ t₁ / M`.
-  have hsE : RescaledSmall (J b) η₁ t := by
-    have := (hbt t₁ ⟨ht₁, le_rfl⟩).map hA hA' hJb (div_pos ht.1 ht₁)
-      (by rw [div_mul_eq_mul_div, div_le_one ht₁]; exact (le_div_iff₀ (by positivity)).1 ht.2)
-    rw [div_mul_cancel₀ _ ht₁.ne'] at this
-    exact this.mono hη'₁
-  have := hmap (fibreEquiv b₀ hb) hA hA' _ (J b) t
+  have hsE : RescaledSmall (J b) η₁ t :=
+    ((hbt t₁ ⟨ht₁, le_rfl⟩).map_of_le_div hA hA' hJb ht.1 ht.2).mono hη'₁
+  have := hmap e.symm hA hA' _ (J b) t
     ((hbt t (hle ht)).mono ((min_le_right _ _).trans (div_le_self hη₁.le (one_le_pow₀ hM)))) hsE
-    hJb _ hξ' (by rwa [ContinuousLinearEquiv.apply_symm_apply]) z
-  rwa [ContinuousLinearEquiv.apply_symm_apply] at this
+    hJb _ hξ' (by rwa [ContinuousLinearEquiv.symm_apply_apply]) z
+  rwa [ContinuousLinearEquiv.symm_apply_apply] at this
 
 /-- Near every point `b₀` the discs in the fibres have the properties `IsDiscPoint`, with one bound
 for the first jets and all small rescaling factors. -/
@@ -368,50 +315,50 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
   obtain ⟨η₁, hη₁, hprops⟩ := exists_pos_forall_pseudoholomorphicDisc_props F
   obtain ⟨η₂, hη₂, hsmooth⟩ := exists_pos_forall_contDiffOn_pseudoholomorphicDisc F
   obtain ⟨c, hc, t₀, ht₀, r, hcoord, hev⟩ :=
-    exists_forall_pseudoholomorphicDisc_eq_fibreEquiv hJ hJ0 hJJ (lt_min hη₁ hη₂)
+    exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_symm hJ hJ0 hJJ
+      (lt_min hη₁ hη₂)
   refine ⟨c, hc, t₀, ht₀, hev.eventually_nhds.mono fun b hbn t ht ↦ ?_⟩
   obtain ⟨hbc, hbr, hb, hsymm, heq⟩ := hbn.self_of_nhds
   refine ⟨fun ξ hξ ↦ ?_, fun hn ξ hξ z hz ↦ ?_⟩
-  · have hξ' : ‖(fibreEquiv (F := F) b₀ hb).symm ξ‖ ≤ 1 := (hsymm ξ).trans <| by
-      rwa [inv_mul_le_one₀ hc]
+  · have hξ' : ‖(trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb ξ‖ ≤ 1 :=
+      (hsymm ξ).trans <| by rwa [inv_mul_le_one₀ hc]
     obtain ⟨hu, hu1, hCR, hrot⟩ :=
       hprops ht.1 ((hcoord t ht _ hbr).1.mono (min_le_left _ _)) _ hξ'
-    have h := disc_props_map (fibreEquiv b₀ hb) (apply_fibreEquiv (I := I) J hb hbc) hu hu1 hCR
-    rw [ContinuousLinearEquiv.apply_symm_apply, ← funext (heq t ht ξ hξ)] at h
-    refine ⟨h.1, h.2.1, fun z hz ↦ ?_, fun a ha z ↦ ?_⟩
-    · have := h.2.2 z hz
-      rwa [← heq t ht ξ hξ] at this
-    · rw [heq t ht _ (by rwa [norm_smul, ha, one_mul]), heq t ht ξ hξ, map_smul, hrot a ha]
-  · have : IsManifold I 1 B := .of_le (n := (n + 2 : ℕ∞ω)) (by
-      exact_mod_cast (by omega : 1 ≤ n + 2))
-    have : ContMDiffVectorBundle 1 F E I := .of_le (n := (n + 2 : ℕ∞ω)) (by
-      exact_mod_cast (by omega : 1 ≤ n + 2))
-    have : IsManifold I n B := .of_le (n := (n + 2 : ℕ∞ω)) (by
-      exact_mod_cast (by omega : n ≤ n + 2))
-    have : ContMDiffVectorBundle n F E I := .of_le (n := (n + 2 : ℕ∞ω)) (by
-      exact_mod_cast (by omega : n ≤ n + 2))
+    have h := disc_props_map _ (apply_continuousLinearEquivAt_symm (I := I) J hb hbc) hu hu1 hCR
+    rw [ContinuousLinearEquiv.symm_apply_apply, ← funext (heq t ht ξ hξ)] at h
+    refine ⟨h.1, h.2.1, fun z hz ↦ by rw [heq t ht ξ hξ z]; exact h.2.2 z hz, fun a ha z ↦ ?_⟩
+    rw [heq t ht _ (by rwa [norm_smul, ha, one_mul]), heq t ht ξ hξ, map_smul, hrot a ha]
+  · have h1 : (1 : ℕ∞ω) ≤ n + 2 := one_le_two.trans le_add_self
+    have : IsManifold I 1 B := .of_le h1
+    have : ContMDiffVectorBundle 1 F E I := .of_le h1
+    have : IsManifold I n B := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
+    have : ContMDiffVectorBundle n F E I := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
     obtain ⟨hjoint, hfix⟩ := hsmooth ht.1 isOpen_ball hn
       (fun p hp ↦ (hcoord t ht p hp).1.mono (min_le_right _ _)) fun p hp ↦ (hcoord t ht p hp).2
-    have hξ' : (trivializationAt F E b₀ ⟨b, ξ⟩).2 ∈ ball (0 : F) 1 := by
-      rw [← fibreEquiv_symm_apply hb, mem_ball_zero_iff]
-      exact (hsymm ξ).trans_lt (by rwa [inv_mul_lt_one₀ hc])
-    have hmem := mk_mem_prod hbr hξ'
+    have hmem := mk_mem_prod hbr (show (trivializationAt F E b₀ ⟨b, ξ⟩).2 ∈ ball (0 : F) 1 from
+      mem_ball_zero_iff.2 ((hsymm ξ).trans_lt (by rwa [inv_mul_lt_one₀ hc])))
     -- Near `(b, ξ)`, the discs are read in the trivialization at `b₀`.
     have hv : ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b, ξ⟩, ∀ z, pseudoholomorphicDisc (J v.proj) t v.snd z =
         (trivializationAt F E b₀).symm v.proj (pseudoholomorphicDisc
           (coordStructure I J b₀ (extChartAt I b₀ v.proj)) t (trivializationAt F E b₀ v).2 z) := by
       filter_upwards [(FiberBundle.continuous_proj F E).continuousAt.eventually hbn,
         (ContinuousFiberNorm.continuous_norm (F := F) (E := E)).continuousAt.eventually
-          (Iio_mem_nhds hξ)] with v ⟨_, _, hvb, _, hveq⟩ hvn z
-      rw [hveq t ht v.snd (le_of_lt hvn) z, fibreEquiv_symm_apply, fibreEquiv_apply]
-    refine ⟨contMDiffAt_of_eventuallyEq_mk_symm ((contMDiffAt_proj E).comp _ contMDiffAt_fst) hb
+          (Iio_mem_nhds hξ)] with v ⟨_, _, _, _, hveq⟩ hvn z
+      exact hveq t ht v.snd (le_of_lt hvn) z
+    have hco₁ := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
+      (n := 1) (v := ⟨b, ξ⟩) hb hbc
+    have hco := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
+      (n := n) (v := ⟨b, ξ⟩) hb hbc
+    refine ⟨(trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm
+      ((contMDiffAt_proj E).comp _ contMDiffAt_fst) hb
       (((hjoint.contDiffAt (((isOpen_ball.prod isOpen_ball).prod isOpen_ball).mem_nhds
-        (mk_mem_prod hmem hz))).contMDiffAt.comp (⟨b, ξ⟩, z)
-          (((contMDiffAt_coord hb hbc).comp _ contMDiffAt_fst).prodMk_space contMDiffAt_snd)))
+        (mk_mem_prod hmem hz))).contMDiffAt.comp ((⟨b, ξ⟩ : TotalSpace F E), z)
+          ((hco₁.comp ((⟨b, ξ⟩ : TotalSpace F E), z) contMDiffAt_fst).prodMk_space
+            contMDiffAt_snd)))
       ((continuousAt_fst.eventually hv).mono fun q hq ↦ by rw [hq q.2]; rfl),
-      contMDiffAt_of_eventuallyEq_mk_symm (contMDiffAt_proj E) hb
+      (trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm (contMDiffAt_proj E) hb
       ((((hfix z hz).contDiffAt ((isOpen_ball.prod isOpen_ball).mem_nhds hmem)).contMDiffAt.comp
-        (⟨b, ξ⟩ : TotalSpace F E) (contMDiffAt_coord hb hbc)))
+        (⟨b, ξ⟩ : TotalSpace F E) hco))
       (hv.mono fun v hv ↦ by rw [hv z]; rfl)⟩
 
 end Local

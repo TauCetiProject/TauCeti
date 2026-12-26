@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Existence
 import all TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Existence
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.RestrictScalars
 import TauCeti.Analysis.Complex.Pompeiu.Basic
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # Pseudoholomorphic discs and linear changes of coordinates
@@ -84,14 +84,10 @@ private theorem cauchyTransform_mapSource (A : F ≃L[ℂ] F') (f : Source F) :
     funext (mapSource_apply A f)]
   exact funext (A.cauchyTransform_comp_comm _)
 
-/-- Postcomposition with a complex-linear isomorphism commutes with the real derivative. -/
-private theorem fderiv_equiv_comp (A : F ≃L[ℂ] F') (u : ℂ → F) (z : ℂ) :
-    fderiv ℝ (fun w ↦ A (u w)) z = ((A : F →L[ℂ] F').restrictScalars ℝ).comp (fderiv ℝ u z) := by
-  simpa [Function.comp_def] using (A.restrictScalars' ℝ).comp_fderiv (f := u) (x := z)
-
 private theorem discMap_mapSource (A : F ≃L[ℂ] F') (ξ : F) (f : Source F) (w : ℂ) :
     discMap (A ξ) ⇑(mapSource A f).val w = A (discMap ξ ⇑f.val w) := by
-  simp only [discMap_apply, cauchyTransform_mapSource, fderiv_equiv_comp]
+  simp only [discMap_apply, cauchyTransform_mapSource,
+    ContinuousLinearEquiv.comp_fderiv_restrictScalars]
   simp
 
 section FiniteDimensional
@@ -112,7 +108,7 @@ private theorem norm_derivOp_le {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F �
       (derivOp F (mapSource A.symm f)) := by
     refine HolderSpace.ext fun z ↦ ?_
     rw [HolderSpace.compLeftL_apply, derivOp_apply, derivOp_apply, cauchyTransform_mapSource,
-      fderiv_equiv_comp]
+      ContinuousLinearEquiv.comp_fderiv_restrictScalars]
     ext
     simp [A']
   have hL : ‖ContinuousLinearMap.compL ℝ ℂ F F' A'‖ ≤ M :=
@@ -143,8 +139,8 @@ private theorem discSource_map_eq {A : F ≃L[ℂ] F'} {Q : F → F →L[ℝ] F}
   by_cases hz : z ∈ closedBall (0 : ℂ) 1
   · have hW : wirtingerAtOne F' (fderiv ℝ (discMap (A ξ) ⇑(mapSource A f).val) z) =
         A (wirtingerAtOne F (fderiv ℝ (discMap ξ ⇑f.val) z)) := by
-      rw [funext (discMap_mapSource A ξ f), fderiv_equiv_comp, wirtingerAtOne_apply,
-        wirtingerAtOne_apply, ContinuousLinearMap.complexLinearPart_apply,
+      rw [funext (discMap_mapSource A ξ f), ContinuousLinearEquiv.comp_fderiv_restrictScalars,
+        wirtingerAtOne_apply, wirtingerAtOne_apply, ContinuousLinearMap.complexLinearPart_apply,
         ContinuousLinearMap.complexLinearPart_apply]
       simp [← Complex.coe_smul]
     rw [fixedPointMap_apply_of_small hξ' hQ' hs hz, mapSource_apply, hW, discMap_mapSource,

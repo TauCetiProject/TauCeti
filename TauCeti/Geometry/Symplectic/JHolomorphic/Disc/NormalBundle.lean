@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle
 import all TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # The normal disc map of a line subbundle
@@ -34,7 +36,7 @@ every unit vector `s` it is the disc `w ↦ u_{b, c s}(w / c)`, with first jet `
 line spanned by `s`. The formula contains the direction `ξ / ‖ξ‖`, which is singular at `ξ = 0`, but
 on a line subbundle `ν : L → E` this singularity cancels: there
 `Φ(ν (w s(b))) = u_{b, c ν s(b)}(w / c)` for any local unit frame `s` of `L`, which can be chosen
-smooth. Hence `Φ ∘ ν` is `C¹` on the disc bundle of `L`, including the zero section, over a compact
+`C¹`. Hence `Φ ∘ ν` is `C¹` on the disc bundle of `L`, including the zero section, over a compact
 set of base points (`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is
 the global patching of the families of normal discs of all local unit frames.
 
@@ -66,9 +68,12 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {H : Type*} [
 /-- The **normal disc map** of a family `J` of almost complex structures on the fibres of a bundle,
 with rescaling factor `t` and normalization `c`: it sends `ξ ∈ E_b` to the point
 `u_{b, c ξ / ‖ξ‖}(‖ξ‖ / c)` of the fibre `E_b`, where `u_{b, ζ}` is the pseudoholomorphic disc of
-`J b` with rescaling factor `t` and first jet `ζ` (`TauCeti.pseudoholomorphicDisc`). For small `c`
-and `t` it maps the complex line spanned by a unit vector `s` to a pseudoholomorphic disc with first
-jet `s`. -/
+`J b` with rescaling factor `t` and first jet `ζ` (`TauCeti.pseudoholomorphicDisc`). Suppose that
+`J` is of class `C³` near the zero vectors over a compact set `K`, with `J b 0 = i` and
+`(J b x)² = -1` near them. Then for suitable small `c` and `t` it maps a disc around `0` in the
+complex line spanned by a unit vector `s` over `K`, of radius `c t / 2`, to a pseudoholomorphic disc
+with first jet `s`; for the unit vectors of a line subbundle this is
+`TauCeti.exists_pos_contMDiffAt_normalDiscMap`. -/
 def normalDiscMap (J : ∀ b, E b → E b →L[ℝ] E b) (t c : ℝ) (v : TotalSpace F E) :
     TotalSpace F E :=
   ⟨v.proj, pseudoholomorphicDisc (J v.proj) t ((c * ‖v.snd‖⁻¹) • v.snd) (‖v.snd‖ / c : ℝ)⟩
@@ -155,31 +160,6 @@ variable [FiberBundle F E] {L : B → Type*} [TopologicalSpace (TotalSpace ℂ L
   [∀ b, NormedAddCommGroup (L b)] [∀ b, NormedSpace ℂ (L b)] [FiberBundle ℂ L]
   [VectorBundle ℂ ℂ L]
 
-section Frame
-
-variable {b₀ b : B} (hb : b ∈ (trivializationAt ℂ L b₀).baseSet)
-
-include hb
-
-/-- In a trivialization `e` of a line bundle, `e.symm b z = z • e.symm b 1`. -/
-private theorem symm_eq_smul_symm_one (z : ℂ) :
-    (trivializationAt ℂ L b₀).symm b z = z • (trivializationAt ℂ L b₀).symm b 1 := by
-  rw [← fibreEquiv_apply hb, ← fibreEquiv_apply hb, ← map_smul, smul_eq_mul, mul_one]
-
-/-- The local frame `b ↦ e.symm b 1` of a line bundle does not vanish. -/
-private theorem norm_symm_one_ne_zero : ‖(trivializationAt ℂ L b₀).symm b 1‖ ≠ 0 := by
-  rw [← fibreEquiv_apply hb, norm_ne_zero_iff, map_ne_zero_iff _ (fibreEquiv _ hb).injective]
-  exact one_ne_zero
-
-end Frame
-
-/-- A vector of a line bundle is its coordinate times the local frame `b ↦ e.symm b 1`. -/
-private theorem snd_eq_smul_symm_one {b₀ : B} {v : TotalSpace ℂ L}
-    (hv : v.proj ∈ (trivializationAt ℂ L b₀).baseSet) :
-    v.snd = (trivializationAt ℂ L b₀ v).2 • (trivializationAt ℂ L b₀).symm v.proj 1 := by
-  rw [← symm_eq_smul_symm_one hv, ← fibreEquiv_apply hv, ← fibreEquiv_symm_apply hv,
-    ContinuousLinearEquiv.apply_symm_apply]
-
 /-- On a complex line bundle with an isometric embedding `ν` into `E`, in the local frame
 `σ b = e.symm b 1` of a trivialization `e`, the normal disc map sends `ν v`, with `v = z σ b`, to
 the point `c⁻¹ ‖σ b‖ z` of the disc with first jet `ν (c σ b / ‖σ b‖)`. -/
@@ -193,45 +173,25 @@ private theorem normalDiscMap_mk_eq_of_mem_baseSet {J : ∀ b, E b → E b →L[
           (c⁻¹ • ((‖(trivializationAt ℂ L b₀).symm v.proj 1‖ : ℂ) *
             (trivializationAt ℂ L b₀ v).2))⟩ := by
   set e := trivializationAt ℂ L b₀
+  -- In the line bundle, `e.symm b z = z • σ b` for the local frame `σ b = e.symm b 1`.
+  have hsymm (z : ℂ) : e.symm v.proj z = z • e.symm v.proj 1 := by
+    rw [← e.symm_apply_smul hv, smul_eq_mul, mul_one]
   set N : ℝ := ‖e.symm v.proj 1‖
-  have hN0 : N ≠ 0 := norm_symm_one_ne_zero hv
+  have hN0 : N ≠ 0 := norm_ne_zero_iff.2 ((e.symm_apply_ne_zero_iff ℂ hv).2 one_ne_zero)
   have hNv : (N : ℂ) ≠ 0 := by exact_mod_cast hN0
   have hs1 : ‖ν v.proj ((N : ℂ)⁻¹ • e.symm v.proj 1)‖ = 1 := by
     rw [(ν v.proj).norm_map, norm_smul, norm_inv, Complex.norm_real, norm_norm]
     exact inv_mul_cancel₀ hN0
   have h1 : ν v.proj v.snd = (N * (e v).2) • ν v.proj ((N : ℂ)⁻¹ • e.symm v.proj 1) := by
-    rw [← map_smul, smul_smul, mul_right_comm, mul_inv_cancel₀ hNv, one_mul,
-      ← snd_eq_smul_symm_one hv]
+    rw [← map_smul, smul_smul, mul_right_comm, mul_inv_cancel₀ hNv, one_mul, ← hsymm]
+    exact congrArg _ (e.symm_apply_apply_mk hv v.snd).symm
   have h2 : c • ν v.proj ((N : ℂ)⁻¹ • e.symm v.proj 1) =
       ν v.proj (e.symm v.proj ((c / N : ℝ) : ℂ)) := by
-    rw [symm_eq_smul_symm_one hv ((c / N : ℝ) : ℂ), ← Complex.coe_smul, ← map_smul, smul_smul,
+    rw [hsymm ((c / N : ℝ) : ℂ), ← Complex.coe_smul, ← map_smul, smul_smul,
       Complex.ofReal_div, div_eq_mul_inv]
   rw [h1, normalDiscMap_mk_smul hd hc hc₀ hs1, h2]
 
 variable [VectorBundle ℝ ℂ L]
-
-/-- For a complex line bundle `L` with a fibre norm whose square is `C¹`, the norm of the local
-frame `b ↦ e.symm b 1` of the trivialization `e` at `b₀` is `C¹` at `b₀`, and so is its rescaling
-`b ↦ e.symm b (c / ‖e.symm b 1‖)` to length `c`. -/
-private theorem contMDiffAt_mk_symm_div_norm [ContMDiffVectorBundle 1 ℂ L I]
-    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1 fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2) (c : ℝ)
-    (b₀ : B) :
-    ContMDiffAt I 𝓘(ℝ, ℝ) 1 (fun b ↦ ‖(trivializationAt ℂ L b₀).symm b 1‖) b₀ ∧
-      ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1 (fun b ↦ (⟨b, (trivializationAt ℂ L b₀).symm b
-        ((c / ‖(trivializationAt ℂ L b₀).symm b 1‖ : ℝ) : ℂ)⟩ : TotalSpace ℂ L)) b₀ := by
-  set e := trivializationAt ℂ L b₀
-  have hb₀ : b₀ ∈ e.baseSet := mem_baseSet_trivializationAt ℂ L b₀
-  have h1 : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1 (fun b ↦ (⟨b, e.symm b 1⟩ : TotalSpace ℂ L)) b₀ :=
-    contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀ contMDiffAt_const
-      (.of_forall fun _ ↦ rfl)
-  have hne : ‖e.symm b₀ 1‖ ≠ 0 := norm_symm_one_ne_zero hb₀
-  have hN : ContMDiffAt I 𝓘(ℝ, ℝ) 1 (fun b ↦ ‖e.symm b 1‖) b₀ := by
-    have h := (Real.contDiffAt_sqrt (n := 1) (pow_ne_zero 2 hne)).contMDiffAt.comp b₀
-      ((hL.contMDiffAt (x := ⟨b₀, e.symm b₀ 1⟩)).comp b₀ h1)
-    exact h.congr_of_eventuallyEq (.of_forall fun b ↦ (Real.sqrt_sq (norm_nonneg _)).symm)
-  refine ⟨hN, contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀ ?_ (.of_forall fun _ ↦ rfl)⟩
-  exact ((Complex.ofRealCLM.contDiff.contDiffAt.comp _
-    (contDiffAt_const.div contDiffAt_id hne)).contMDiffAt).comp b₀ hN
 
 /-- The normal disc map is `C¹` on the disc bundle of a line subbundle, near the vectors over a
 point near which the fibrewise discs have the properties `IsDiscPoint`. -/
@@ -247,8 +207,25 @@ private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
       normalDiscMap J t c (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) v₀ := by
   set e := trivializationAt ℂ L v₀.proj
   have hb₀ : v₀.proj ∈ e.baseSet := mem_baseSet_trivializationAt ℂ L v₀.proj
-  obtain ⟨hN, hs⟩ := contMDiffAt_mk_symm_div_norm hL c v₀.proj
+  have hsymm (z : ℂ) : e.symm v₀.proj z = z • e.symm v₀.proj 1 := by
+    rw [← e.symm_apply_smul hb₀, smul_eq_mul, mul_one]
+  have hne : ‖e.symm v₀.proj 1‖ ≠ 0 :=
+    norm_ne_zero_iff.2 ((e.symm_apply_ne_zero_iff ℂ hb₀).2 one_ne_zero)
+  -- The local frame `σ b = e.symm b 1`, its norm `N` and its rescaling `c σ / N` are `C¹`.
+  have h1 : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1 (fun b ↦ (⟨b, e.symm b 1⟩ : TotalSpace ℂ L)) v₀.proj :=
+    e.contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀ contMDiffAt_const
+      (.of_forall fun _ ↦ rfl)
   set N : B → ℝ := fun b ↦ ‖e.symm b 1‖
+  have hN : ContMDiffAt I 𝓘(ℝ, ℝ) 1 N v₀.proj :=
+    ((Real.contDiffAt_sqrt (n := 1) (pow_ne_zero 2 hne)).contMDiffAt.comp v₀.proj
+      ((hL.contMDiffAt (x := ⟨v₀.proj, e.symm v₀.proj 1⟩)).comp v₀.proj h1)).congr_of_eventuallyEq
+        (.of_forall fun b ↦ (Real.sqrt_sq (norm_nonneg _)).symm)
+  have hs : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1
+      (fun b ↦ (⟨b, e.symm b ((c / N b : ℝ) : ℂ)⟩ : TotalSpace ℂ L)) v₀.proj :=
+    e.contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀
+      (((Complex.ofRealCLM.contDiff.contDiffAt.comp (N v₀.proj)
+        (contDiffAt_const.div contDiffAt_id hne)).contMDiffAt).comp v₀.proj hN)
+      (.of_forall fun _ ↦ rfl)
   have hproj : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) I 1 (fun v : TotalSpace ℂ L ↦ v.proj) v₀ :=
     contMDiffAt_proj L
   have hcoord : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) 1
@@ -258,11 +235,11 @@ private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
     exact hsmul.contMDiff.contMDiffAt.comp v₀ ((hN.comp v₀ hproj).prodMk_space
       (e.contMDiffAt (e.mem_source.2 hb₀)).snd)
   have hξ : ‖ν v₀.proj (e.symm v₀.proj ((c / N v₀.proj : ℝ) : ℂ))‖ < c₀ := by
-    rw [(ν _).norm_map, symm_eq_smul_symm_one hb₀, norm_smul, Complex.norm_real,
+    rw [(ν _).norm_map, hsymm, norm_smul, Complex.norm_real,
       Real.norm_of_nonneg (div_nonneg hc.le (norm_nonneg _))]
-    exact (div_mul_cancel₀ c (norm_symm_one_ne_zero hb₀)).trans_lt hc₀
+    exact (div_mul_cancel₀ c hne).trans_lt hc₀
   have hz : c⁻¹ • ((N v₀.proj : ℂ) * (e v₀).2) ∈ ball (0 : ℂ) (t / 2) := by
-    rw [snd_eq_smul_symm_one hb₀, norm_smul, mul_comm] at hv₀
+    rw [← (e.symm_apply_apply_mk hb₀ v₀.snd), hsymm, norm_smul, mul_comm] at hv₀
     rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le),
       inv_mul_lt_iff₀ hc, norm_mul, Complex.norm_real, norm_norm]
     exact hv₀
@@ -313,11 +290,11 @@ theorem exists_pos_contMDiffAt_normalDiscMap [VectorBundle ℝ F E] [VectorBundl
         ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
           (fun v : TotalSpace ℂ L ↦
             normalDiscMap J t c (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) v := by
-  have h3 : ((1 : ℕ) : ℕ∞ω) + 2 = 3 := by norm_num
-  have : IsManifold I ((1 : ℕ) + 2) B := h3 ▸ ‹IsManifold I 3 B›
-  have : ContMDiffVectorBundle ((1 : ℕ) + 2) F E I := h3 ▸ ‹ContMDiffVectorBundle 3 F E I›
+  have h3 : ((1 : ℕ) : ℕ∞ω) + 2 ≤ 3 := by norm_num
+  have : IsManifold I ((1 : ℕ) + 2) B := .of_le (n := 3) h3
+  have : ContMDiffVectorBundle ((1 : ℕ) + 2) F E I := .of_le (n := 3) h3
   obtain ⟨c₀, hc₀, t, ht, h⟩ :=
-    exists_pos_forall_isDiscPoint (n := 1) hK (h3 ▸ hJ) hJ0 hJJ
+    exists_pos_forall_isDiscPoint (n := 1) hK (fun b hb ↦ (hJ b hb).of_le h3) hJ0 hJJ
   replace h := h.mono fun b hb ↦ hb t ⟨ht, le_rfl⟩
   have hc : 0 < c₀ / 2 := half_pos hc₀
   refine ⟨c₀ / 2, hc, t, ht, c₀ / 2 * (t / 2), by positivity, fun b hb s hs ↦ ?_,
