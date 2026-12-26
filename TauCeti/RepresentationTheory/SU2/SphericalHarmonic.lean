@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Sphere.SphericalCoordinates
 public import TauCeti.RepresentationTheory.SU2.SO3
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 
@@ -19,17 +18,13 @@ defines the spherical harmonics as polynomials on `ℝ³` and proves this identi
 rotation law `Y_l^m(R(g)⁻¹ x) = Σ_{m'} D^l_{m'm}(g) Y_l^{m'}(x)` on the unit sphere. Points of the
 sphere are written in the spherical coordinates `TauCeti.spherePoint θ φ`.
 
-## Main definitions
+## Main definition
 
-* `TauCeti.SU2.orbitPoint g`: the image `R(g) e₃` of the north pole, with `R = TauCeti.SU2.toSO3`.
 * `TauCeti.SU2.sphericalHarmonic l i`: the spherical harmonic `Y_l^m` of DLMF 14.30.1, with
   `m = i - l`, as a polynomial on `ℝ³` (with the Condon–Shortley phase).
 
 ## Main results
 
-* `TauCeti.SU2.orbitPoint_euler`: `R(g(α, β, γ)) e₃ = spherePoint β (π - α)`.
-* `TauCeti.SU2.norm_orbitPoint`, `TauCeti.SU2.exists_orbitPoint_eq`: the orbit of the north pole is
-  the unit sphere.
 * `TauCeti.SU2.matrixElement_euler_column`, `TauCeti.SU2.matrixElement_euler_row`:
   `D^l_{m0}(αβγ) = (-1)^m √(4π/(2l+1)) Y_l^m(β, α)` and `D^l_{0m}(αβγ) = √(4π/(2l+1)) Y_l^m(β, γ)`.
 * `TauCeti.SU2.sphericalHarmonic_orbitPoint`: `Y_l^m(R(g) e₃) = √((2l+1)/(4π)) conj D^l_{m0}(g)`.
@@ -61,53 +56,6 @@ open Matrix Complex Polynomial
 open scoped Real ComplexConjugate
 
 namespace TauCeti.SU2
-
-/-- The image `R(g) e₃` of the north pole under the rotation `toSO3 g`. -/
-def orbitPoint (g : SU2) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1)
-
-/-- Unfold `orbitPoint g` to the image of `e₃` under the matrix of `toSO3 g`. -/
-theorem orbitPoint_def (g : SU2) :
-    orbitPoint g = WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1) :=
-  (rfl)
-
-/-- The orbit of the north pole is equivariant: `R(gh) e₃ = R(g) (R(h) e₃)`. -/
-theorem orbitPoint_mul (g h : SU2) :
-    orbitPoint (g * h) =
-      WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ (orbitPoint h).ofLp) := by
-  rw [orbitPoint_def, orbitPoint_def, map_mul, Submonoid.coe_mul, ← mulVec_mulVec]
-
-/-- The identity fixes the north pole. -/
-@[simp] theorem orbitPoint_one : orbitPoint 1 = WithLp.toLp 2 (Pi.single 2 1) := by
-  rw [orbitPoint_def, map_one, Submonoid.coe_one, one_mulVec]
-
-/-- Right multiplication by the diagonal torus preserves the image of the north pole. -/
-@[simp] theorem orbitPoint_mul_torusExp (g : SU2) (t : ℝ) :
-    orbitPoint (g * torusExp t) = orbitPoint g := by
-  have ht : orbitPoint (torusExp t) = WithLp.toLp 2 (Pi.single 2 1) := by
-    rw [orbitPoint_def, coe_toSO3_torusExp]
-    ext i
-    fin_cases i <;> simp [mulVec_single, rotationZ_apply]
-  rw [orbitPoint_mul, ht, orbitPoint_def]
-
-/-- **The Euler rotation of the north pole** has polar angle `β` and azimuth `π - α`. -/
-@[simp]
-theorem orbitPoint_euler (α β γ : ℝ) : orbitPoint (euler α β γ) = spherePoint β (π - α) := by
-  rw [orbitPoint_def, toSO3_euler_mulVec_single_two, spherePoint_def, Real.cos_pi_sub,
-    Real.sin_pi_sub, mul_neg, neg_mul]
-
-/-- `orbitPoint g` is a unit vector. -/
-@[simp]
-theorem norm_orbitPoint (g : SU2) : ‖orbitPoint g‖ = 1 := by
-  obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
-  rw [orbitPoint_euler, norm_spherePoint]
-
-/-- **`SU(2)` acts transitively on the unit sphere:** every unit vector of `ℝ³` is the image of the
-north pole under some `toSO3 g`. -/
-theorem exists_orbitPoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
-    ∃ g : SU2, orbitPoint g = x := by
-  obtain ⟨θ, -, φ, rfl⟩ := exists_spherePoint_eq hx
-  exact ⟨euler (π - φ) θ 0, by rw [orbitPoint_euler, sub_sub_cancel]⟩
 
 /-- **The spherical harmonic** `Y_l^m` of DLMF 14.30.1, `m = i - l`, as a polynomial on `ℝ³`:
 `N_{l|m|} w^{|m|} P_l^{(|m|)}(x₃)` with `w = -(x₁ + i x₂)` for `m ≥ 0` (the Condon–Shortley phase)
