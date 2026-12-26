@@ -44,7 +44,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.rootsOfUnityPowOfDvd`: for `n ∣ m`, the power map `η ↦ η ^ (m / n)` from `μₘ(M)` to
   `μₙ(M)`.
   Its kernel consists of the `(m / n)`-th roots of unity
-  (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`).
+  (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`), and two elements have the same image exactly when
+  their `(m / n)`-th powers agree (`TauCeti.rootsOfUnityPowOfDvd_eq_iff`).
 
 ## Main results
 
@@ -52,6 +53,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   subgroup.
 * `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
   multiple of a root of unity determines the root of unity.
+* `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
+  injective monoid homomorphism.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -84,6 +87,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
   order `n` is a primitive `2n`-th root of unity.
+* `IsPrimitiveRoot.toRootsOfUnity_zpow_surjective`: in a domain, every `n`-th root of unity is an
+  integer power of a given primitive one.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
 * `IsPrimitiveRoot.one_add_add_sq`: a primitive cube root of unity is a root of `1 + X + X²`.
 * `HasEnoughRootsOfUnity.of_injective`: a domain receiving an injective homomorphism from a
@@ -131,6 +136,14 @@ theorem restrictRootsOfUnity_injective {R S F : Type*} [CommMonoid R] [CommMonoi
     [FunLike F R S] [MonoidHomClass F R S] (f : F) (n : ℕ) (hf : Function.Injective f) :
     Function.Injective (restrictRootsOfUnity f n) :=
   fun _ _ h ↦ Subtype.ext (Units.map_injective hf (congrArg Subtype.val h))
+
+/-- A primitive `n`-th root of unity in `μₙ(R)` stays primitive under an injective monoid
+homomorphism. -/
+theorem _root_.IsPrimitiveRoot.restrictRootsOfUnity {R S F : Type*} [CommMonoid R] [CommMonoid S]
+    [FunLike F R S] [MonoidHomClass F R S] {n : ℕ} {ζ : rootsOfUnity n R}
+    (hζ : IsPrimitiveRoot ζ n) {f : F} (hf : Function.Injective f) :
+    IsPrimitiveRoot (_root_.restrictRootsOfUnity f n ζ) n :=
+  hζ.map_of_injective (restrictRootsOfUnity_injective f n hf)
 
 /-- Postcomposition with `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a
 monoid `G` whose elements satisfy `g ^ n = 1`: every homomorphism `G →* Mˣ` lands in `μₙ(M)`. -/
@@ -358,6 +371,17 @@ theorem _root_.IsPrimitiveRoot.neg_of_odd {ζ : R} {n : ℕ} (hζ : IsPrimitiveR
     (Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime, ← hneg.eq_orderOf, ← hζ.eq_orderOf]
   rwa [← hneg.eq_orderOf, ← hζ.eq_orderOf, Nat.coprime_two_left]
 
+/-- In a domain, every `n`-th root of unity is an integer power of a given primitive `n`-th root of
+unity. -/
+theorem _root_.IsPrimitiveRoot.toRootsOfUnity_zpow_surjective [IsDomain R] {ζ : R} {n : ℕ}
+    [NeZero n] (hζ : IsPrimitiveRoot ζ n) :
+    Function.Surjective fun k : ℤ ↦ hζ.toRootsOfUnity ^ k := by
+  intro ξ
+  have h : IsPrimitiveRoot (hζ.toRootsOfUnity : Rˣ) n :=
+    IsPrimitiveRoot.coe_units_iff.1 (by rwa [IsPrimitiveRoot.val_toRootsOfUnity_coe])
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq.ge ξ.property)
+  exact ⟨k, Subtype.ext ((Subgroup.coe_zpow _ _ _).trans hk)⟩
+
 /-- In a commutative ring without zero divisors, a primitive fourth root of unity is a square root
 of `-1`: its square is a primitive square root of unity. -/
 theorem _root_.IsPrimitiveRoot.sq_eq_neg_one [NoZeroDivisors R] {ζ : R}
@@ -523,6 +547,13 @@ that are `(m / n)`-th roots of unity. -/
 theorem mem_ker_rootsOfUnityPowOfDvd_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
     {η : rootsOfUnity m M} : η ∈ (rootsOfUnityPowOfDvd h).ker ↔ (η : Mˣ) ^ (m / n) = 1 := by
   rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_rootsOfUnityPowOfDvd_apply, OneMemClass.coe_one]
+
+/-- Two `m`-th roots of unity have the same image under the power map `rootsOfUnityPowOfDvd h`
+exactly when their `(m / n)`-th powers agree. -/
+theorem rootsOfUnityPowOfDvd_eq_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
+    {η η' : rootsOfUnity m M} :
+    rootsOfUnityPowOfDvd h η = rootsOfUnityPowOfDvd h η' ↔ η ^ (m / n) = η' ^ (m / n) := by
+  simp only [Subtype.ext_iff, coe_rootsOfUnityPowOfDvd_apply, SubmonoidClass.coe_pow]
 
 /-- For `k ∣ m`, if `M` has a primitive `k`-th root of unity, then some `m`-th root of unity is a
 primitive `k`-th root of unity. -/

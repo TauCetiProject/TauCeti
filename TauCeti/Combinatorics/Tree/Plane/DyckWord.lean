@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
 public import TauCeti.Combinatorics.Tree.Plane.Contour
+import Mathlib.Data.Int.Order.Units
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.Enumerative.DyckWord
 
 /-!
@@ -41,11 +43,19 @@ and `DyckWord.ofTree_toTree`, which treat binary trees.
   forest with `n` vertices, has semilength `n`.
 * `TauCeti.PlaneTree.contour_getD_add_count_D`: after `i` steps the contour is at the height given
   by the number of steps `U` minus the number of steps `D`.
+* `TauCeti.PlaneTree.exists_contour_getD_eq_iff`: the contours of the trees with `n + 1` vertices
+  are the nonnegative walks of length `2 * n` with steps `1` and `-1` that start and end at `0`.
+* `TauCeti.PlaneTree.bijOn_sum_image_contour`: partial sums map the vectors of `2 * n + 1` signs
+  whose partial sums are nonnegative, except for the last one, which is `-1`, bijectively onto these
+  contours.
 
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), §1.1, p. 249, for the
   contour of a plane tree and its steps.
+* J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay Mathematics
+  Proceedings 15 (2012), 155–211, arXiv:1101.4856v2, Proposition 2.2, p. 6: the contour is a
+  bijection from plane trees onto Dyck paths.
 -/
 
 public section
@@ -333,5 +343,88 @@ def PlaneTree.equivDyckWord [Unique α] : PlaneTree α ≃ DyckWord where
 
 @[simp] theorem PlaneTree.equivDyckWord_symm_apply [Unique α] (p : DyckWord) :
     PlaneTree.equivDyckWord.symm p = (node default p.toPlaneForest : PlaneTree α) := (rfl)
+
+/-- **The contours of plane trees are the Dyck paths.** The numbers `S 0, …, S (2 * n)` are the
+contour of a plane tree with `n + 1` vertices exactly when they start and end at `0`, have
+increments `1` and `-1`, and are nonnegative. The labels play no role, but there must be one. -/
+theorem PlaneTree.exists_contour_getD_eq_iff [Nonempty α] {n : ℕ} {S : ℕ → ℤ} :
+    (∃ t : PlaneTree α, t.size = n + 1 ∧ ∀ k ≤ 2 * n, (t.contour.getD k 0 : ℤ) = S k) ↔
+      S 0 = 0 ∧ (∀ k < 2 * n, |S (k + 1) - S k| = 1) ∧ (∀ k ≤ 2 * n, 0 ≤ S k) ∧
+        S (2 * n) = 0 := by
+  inhabit α
+  have hcontour (t : PlaneTree α) (k : ℕ) : (t.contour.getD k 0 : ℤ) =
+      (t.toDyckWord.toList.take k).count U - (t.toDyckWord.toList.take k).count D := by
+    rw [toList_toDyckWord, ← t.contour_getD_add_count_D k, Nat.cast_add, add_sub_cancel_right]
+  rw [← DyckWord.exists_count_sub_count_eq_iff]
+  constructor
+  · rintro ⟨t, ht, hS⟩
+    exact ⟨t.toDyckWord, Nat.succ_injective (t.semilength_toDyckWord_add_one.trans ht),
+      fun k hk ↦ (hcontour t k).symm.trans (hS k hk)⟩
+  · rintro ⟨p, rfl, hS⟩
+    have hp : (node default p.toPlaneForest : PlaneTree α).toDyckWord = p := by simp
+    refine ⟨node default p.toPlaneForest, by rw [← semilength_toDyckWord_add_one, hp],
+      fun k hk ↦ ?_⟩
+    rw [hcontour, hp, hS k hk]
+
+/-- A walk with steps `1` and `-1` that is nonnegative before the time `2 * n + 1` and at `-1` at
+this time is at `0` at the time `2 * n`, and its last step is `-1`. -/
+private theorem sum_filter_val_lt_eq_zero_and_last {n : ℕ} {v : Fin (2 * n + 1) → ℤ}
+    (hunit : ∀ i, IsUnit (v i)) (hnonneg : ∀ k < 2 * n + 1, 0 ≤ ∑ i with i.val < k, v i)
+    (hend : ∑ i, v i = -1) : ∑ i with i.val < 2 * n, v i = 0 ∧ v (Fin.last _) = -1 := by
+  have h0 := hnonneg (2 * n) (Nat.lt_succ_self _)
+  have h1 := Int.isUnit_iff.1 (hunit (Fin.last _))
+  rw [Fin.sum_univ_eq_sum_filter_val_lt_add_last] at hend
+  omega
+
+/-- **Contours of plane trees and their steps.** Send a vector of `2 * n + 1` steps to its partial
+sums at the times `0, …, 2 * n`. This is a bijection from the vectors of steps `1` and `-1` whose
+partial sums are nonnegative before the time `2 * n + 1` and equal to `-1` at that time, onto the
+contours of the plane trees with `n + 1` vertices. The last step of such a vector is `-1`. -/
+theorem PlaneTree.bijOn_sum_image_contour [Nonempty α] (n : ℕ) :
+    Set.BijOn (fun (v : Fin (2 * n + 1) → ℤ) (j : Fin (2 * n + 1)) ↦ ∑ i with i.val < j.val, v i)
+      {v | (∀ i, IsUnit (v i)) ∧
+        (∀ k < 2 * n + 1, 0 ≤ ∑ i with i.val < k, v i) ∧ ∑ i, v i = -1}
+      ((fun (t : PlaneTree α) (j : Fin (2 * n + 1)) ↦ (t.contour.getD j 0 : ℤ)) ''
+        {t | t.size = n + 1}) := by
+  refine ⟨?_, ?_, ?_⟩
+  · rintro v ⟨hunit, hnonneg, hend⟩
+    obtain ⟨S, hS⟩ : ∃ S : ℕ → ℤ, ∀ k, S k = ∑ i with i.val < k, v i := ⟨_, fun _ ↦ rfl⟩
+    have hstep (k : ℕ) (hk : k < 2 * n) : |S (k + 1) - S k| = 1 := by
+      rw [hS, hS, Fin.sum_filter_val_lt_succ v (hk.trans (Nat.lt_succ_self _)),
+        add_sub_cancel_left, Int.isUnit_iff_abs_eq.1 (hunit _)]
+    obtain ⟨t, ht, htS⟩ := (exists_contour_getD_eq_iff (α := α)).2 ⟨by simp [hS], hstep,
+      fun k hk ↦ (hnonneg k (Nat.lt_succ_of_le hk)).trans_eq (hS k).symm,
+      (hS _).trans (sum_filter_val_lt_eq_zero_and_last hunit hnonneg hend).1⟩
+    exact ⟨t, ht, funext fun j ↦ (htS j (Nat.le_of_lt_succ j.isLt)).trans (hS j)⟩
+  · rintro v ⟨hv, hv', hv''⟩ w ⟨hw, hw', hw''⟩ hvw
+    funext i
+    refine Fin.lastCases ?_ (fun i ↦ ?_) i
+    · rw [(sum_filter_val_lt_eq_zero_and_last hv hv' hv'').2,
+        (sum_filter_val_lt_eq_zero_and_last hw hw' hw'').2]
+    · have h := congrFun hvw i.succ
+      have h' := congrFun hvw i.castSucc
+      simp only [Fin.val_succ, Fin.val_castSucc] at h h'
+      have hi : i.val < 2 * n + 1 := i.castSucc.isLt
+      rw [Fin.sum_filter_val_lt_succ v hi, Fin.sum_filter_val_lt_succ w hi, h'] at h
+      exact add_left_cancel h
+  · rintro _ ⟨t, ht, rfl⟩
+    obtain ⟨S, hS⟩ : ∃ S : ℕ → ℤ, ∀ k, (t.contour.getD k 0 : ℤ) = S k := ⟨_, fun _ ↦ rfl⟩
+    obtain ⟨h0, hstep, hnonneg, hend⟩ := exists_contour_getD_eq_iff.1 ⟨t, ht, fun k _ ↦ hS k⟩
+    set v : Fin (2 * n + 1) → ℤ := fun i ↦ if i.val < 2 * n then S (i + 1) - S i else -1 with hv
+    have hpath (k : ℕ) (hk : k ≤ 2 * n) : ∑ i with i.val < k, v i = S k := by
+      induction k with
+      | zero => simp [h0]
+      | succ k ih =>
+        rw [Fin.sum_filter_val_lt_succ v (by omega), ih (by omega), hv]
+        simp [Nat.lt_of_succ_le hk]
+    refine ⟨v, ⟨fun i ↦ ?_, fun k hk ↦ ?_, ?_⟩, funext fun j ↦
+      (hpath j (Nat.le_of_lt_succ j.isLt)).trans (hS j).symm⟩
+    · by_cases hi : i.val < 2 * n
+      · simpa [hv, hi, Int.isUnit_iff_abs_eq] using hstep i hi
+      · simp [hv, hi]
+    · rw [hpath k (Nat.le_of_lt_succ hk)]
+      exact hnonneg k (Nat.le_of_lt_succ hk)
+    · rw [Fin.sum_univ_eq_sum_filter_val_lt_add_last, hpath _ le_rfl, hend]
+      simp [hv]
 
 end TauCeti

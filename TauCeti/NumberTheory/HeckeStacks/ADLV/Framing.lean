@@ -90,6 +90,14 @@ def twistedConjEquiv (σ : H →* H) (I : Subgroup H) (b w h : H) :
     ((twistedConjEquiv σ I b w h).symm q : H ⧸ I) = h⁻¹ • (q : H ⧸ I) :=
   (rfl)
 
+/-- Replacing `b` by its `σ`-conjugate `h * b * (σ h)⁻¹` conjugates the permutation
+`gI ↦ bσ(g)I` by left multiplication by `h`. -/
+@[simp] theorem twistedTranslation_twistedConj_smul (σ : H ≃* H) {I : Subgroup H}
+    (hI : I.map (σ : H →* H) = I) (b h : H) (q : H ⧸ I) :
+    twistedTranslation σ hI (h * b * (σ h)⁻¹) (h • q) = h • twistedTranslation σ hI b q := by
+  induction q using QuotientGroup.induction_on with | _ g
+  simp [mul_assoc]
+
 /-- An element of the `σ`-centralizer of `b`, the stabilizer of `b` under twisted conjugation,
 preserves the point locus for `b` under left multiplication. -/
 theorem smul_mem_affineDeligneLusztigPoints_iff_of_mem_stabilizer {σ : H →* H}

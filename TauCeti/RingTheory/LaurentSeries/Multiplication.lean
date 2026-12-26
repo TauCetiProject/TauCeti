@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -13,7 +14,10 @@ public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 A coefficient of a product is a finite convolution over the interval determined by lower
 order bounds on its factors. This form of the coefficient formula is useful when the bounds
-are specified in advance, rather than extracted from the supports.
+are specified in advance, rather than extracted from the supports. In particular the coefficient is
+the sum of the full bilateral convolution series, which has finitely many nonzero terms
+(`LaurentSeries.hasSum_coeff_mul`). This compares products of Laurent series with convolution
+products of convergent bilateral series.
 
 Over a reduced semiring, the order of a power of a nonzero Laurent series is the exponent
 times its integer order. In particular, a power greater than one strictly lowers a negative
@@ -58,6 +62,22 @@ theorem coeff_mul_eq_sum {R : Type*} [NonUnitalNonAssocSemiring R] {f g : R⸨X�
     obtain ⟨_, _, hij⟩ := Finset.mem_antidiagonal.mp hij
     have hj : n - i = j := by omega
     simp [hj]
+
+/-- The coefficient of a product of Laurent series is the sum of the bilateral convolution series
+of the coefficients, all but finitely many terms of which vanish. The topology on the coefficients
+is arbitrary. -/
+theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (n : ℤ) :
+    HasSum (fun i ↦ f.coeff i * g.coeff (n - i)) ((f * g).coeff n) := by
+  have horder (f : R⸨X⸩) : (f.order : WithTop ℤ) ≤ f.orderTop :=
+    HahnSeries.le_orderTop_iff_forall.2 fun j hj ↦
+      HahnSeries.coeff_eq_zero_of_lt_order (by exact_mod_cast hj)
+  rw [coeff_mul_eq_sum (horder f) (horder g)]
+  refine hasSum_sum_of_ne_finset_zero fun i hi ↦ ?_
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hi
+  rcases hi with hi | hi
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order hi, zero_mul]
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order (sub_lt_comm.1 hi), mul_zero]
 
 end LaurentSeries
 

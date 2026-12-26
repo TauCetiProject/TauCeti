@@ -8,12 +8,14 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.StateSpace
 public import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
+public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.RadonNikodym
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Dense
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Separating
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.TomitaCommutation
+import TauCeti.Analysis.CStarAlgebra.GNS.Extreme
 import TauCeti.Analysis.CStarAlgebra.OrderUnit
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
@@ -40,6 +42,9 @@ in `Z`.
   operator of a dominated β-KMS functional lies in `M ⊓ M.commutant`.
 * `TauCeti.CStarAction.mem_extremePoints_kmsStates_iff`: a β-KMS state is an extreme point of
   `α.kmsStates β` if and only if its GNS von Neumann algebra `M` is a factor.
+* `TauCeti.mem_extremePoints_tracialStates_iff`: the case of the trivial action, for tracial
+  states; in particular a unique tracial state has a factor GNS von Neumann algebra
+  (`TauCeti.isFactor_gnsVonNeumannAlgebra_of_forall_eq`).
 
 ## References
 
@@ -179,51 +184,38 @@ theorem IsKMSState.gnsRadonNikodym_mem_inf_commutant (hω : α.IsKMSState β ω)
     (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hT_comm) hBΩ
   exact VonNeumannAlgebra.mem_inf.mpr ⟨by simpa only [f, T, ← hBT] using hB_vN, hT_comm⟩
 
-/-- Normalizing the vector functional of a positive commutant operator yields a positive
-continuous linear functional. -/
-private def kmsStateOfCentralPositive {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
-    (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive) : A →P[ℂ] ℂ :=
-  (f.gnsVectorPositiveFunctional
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
-    hy_pos).normalize
-
-@[simp]
-private theorem kmsStateOfCentralPositive_apply {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
-    (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
-    {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) (a : A) :
-    kmsStateOfCentralPositive hy hy_pos a = ((t⁻¹ : ℝ) : ℂ) * f.gnsVectorFunctional y a := by
-  rw [kmsStateOfCentralPositive, PositiveContinuousLinearMap.normalize_apply,
-    f.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re,
-    gnsVectorPositiveFunctional_apply]
-
-private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
+/-- The normalized vector functional of a positive operator in the GNS centre of a β-KMS state is a
+β-KMS state, unless it is zero. -/
+private theorem toWeakDual_smul_gnsVectorFunctional_mem_kmsStates (hω : α.IsKMSState β ω)
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
     (hyZ : y ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
       ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
-    (hy_pos : y.IsPositive) {t : ℝ} (ht_pos : 0 < t)
-    (hyΩ : ⟪ω.toPositiveLinearMap.gnsVector, y ω.toPositiveLinearMap.gnsVector⟫_ℂ = t) :
-    α.IsKMSState β
-      (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos) := by
-  have hy_comm := (VonNeumannAlgebra.mem_inf.mp hyZ).2
-  have hnorm : ‖(ω.toPositiveLinearMap.gnsVectorPositiveFunctional
-      (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
-      hy_pos : A →L[ℂ] ℂ)‖ = t := by
-    rw [ω.toPositiveLinearMap.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re]
-  have hψ_ne : ((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
-      (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
-      hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) ≠ 0 :=
-    norm_ne_zero_iff.mp (hnorm ▸ ht_pos.ne')
-  refine isKMSState_iff_forall_isEntireAnalytic.mpr
-    ⟨PositiveContinuousLinearMap.opNorm_normalize _ hψ_ne, fun x _ z hz => ?_⟩
-  simp only [kmsStateOfCentralPositive_apply _ _ hyΩ,
-    hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ x hz]
+    (hy_pos : y.IsPositive) (h : ω.toPositiveLinearMap.gnsVectorFunctional y ≠ 0) :
+    StrongDual.toWeakDual (‖ω.toPositiveLinearMap.gnsVectorFunctional y‖⁻¹ •
+      ω.toPositiveLinearMap.gnsVectorFunctional y) ∈ α.kmsStates β := by
+  let f := ω.toPositiveLinearMap
+  let ψ := f.gnsVectorPositiveFunctional
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
+      (VonNeumannAlgebra.mem_inf.mp hyZ).2) hy_pos
+  have hψ : (ψ : A →L[ℂ] ℂ) = f.gnsVectorFunctional y :=
+    f.toContinuousLinearMap_gnsVectorPositiveFunctional _ _
+  have hkms : α.IsKMSState β ψ.normalize := by
+    refine isKMSState_iff_forall_isEntireAnalytic.mpr
+      ⟨ψ.opNorm_normalize (by rwa [hψ]), fun x _ z hz => ?_⟩
+    simp only [PositiveContinuousLinearMap.normalize_apply, ψ, gnsVectorPositiveFunctional_apply,
+      f, hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ x hz]
+  rw [← hψ, ← PositiveContinuousLinearMap.toContinuousLinearMap_normalize]
+  exact toWeakDual_mem_kmsStates_iff.mpr hkms
+
+/-- A KMS state takes the value `1` at `1`. -/
+private theorem toPositiveLinearMap_one (hω : α.IsKMSState β ω) : ω.toPositiveLinearMap 1 = 1 := by
+  simpa using (PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω).symm.trans
+    (by rw [hω.norm_eq_one, Complex.ofReal_one])
 
 /-- The canonical GNS vector of a KMS state has norm one. -/
 private theorem IsKMSState.norm_gnsVector (hω : α.IsKMSState β ω) :
     ‖ω.toPositiveLinearMap.gnsVector‖ = 1 :=
-  ω.toPositiveLinearMap.norm_gnsVector (by
-    simpa using (PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω).symm.trans
-      (by rw [hω.norm_eq_one, Complex.ofReal_one]))
+  ω.toPositiveLinearMap.norm_gnsVector (toPositiveLinearMap_one hω)
 
 /-- A central operator bounded between `(1 / 4) • 1` and `(3 / 4) • 1` for an extreme β-KMS state
 is a scalar multiple of the identity. -/
@@ -235,66 +227,16 @@ private theorem eq_smul_one_of_mem_extremePoints_of_bounds (hω : α.IsKMSState 
     (hy_lo : ((1 / 4 : ℝ) : ℂ) • (1 : _ →L[ℂ] _) ≤ y)
     (hy_hi : y ≤ ((3 / 4 : ℝ) : ℂ) • (1 : _ →L[ℂ] _)) :
     ∃ t : ℝ, y = (t : ℂ) • (1 : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS) := by
-  -- Express `ω = t ω₁ + (1 - t) ω₂` as a proper convex combination of the KMS vector states of
-  -- `y` and `1 - y`; extremality forces `ω₁ = ω`, hence `y = t • 1` by uniqueness on the commutant.
-  let f := ω.toPositiveLinearMap
-  let Z : VonNeumannAlgebra f.GNS := f.gnsVonNeumannAlgebra ⊓ f.gnsVonNeumannAlgebra.commutant
-  have h1yZ : (1 : f.GNS →L[ℂ] f.GNS) - y ∈ Z := sub_mem (one_mem Z) hyZ
   have hy_pos : y.IsPositive :=
     ContinuousLinearMap.IsPositive.of_smul_one_le (c := 1 / 4) (by norm_num) hy_lo
   have h1y_pos : (1 - y).IsPositive :=
     ContinuousLinearMap.IsPositive.one_sub_of_le_smul_one (b := 3 / 4) (by norm_num) hy_hi
-  have hΩ_norm : ‖f.gnsVector‖ = 1 := hω.norm_gnsVector
-  set t : ℝ := (⟪y f.gnsVector, f.gnsVector⟫_ℂ).re
-  have ht_bounds : (1 / 4 : ℝ) ≤ t ∧ t ≤ 3 / 4 := by
-    have hlo := ContinuousLinearMap.mul_norm_sq_le_re_inner_of_smul_one_le hy_lo f.gnsVector
-    have hhi := ContinuousLinearMap.re_inner_le_mul_norm_sq_of_le_smul_one hy_hi f.gnsVector
-    rw [hΩ_norm, one_pow, mul_one, RCLike.re_to_complex] at hlo hhi
-    exact ⟨hlo, hhi⟩
-  have ht_pos : 0 < t := by linarith
-  have h1t_pos : 0 < 1 - t := by linarith
-  have hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ) := by
-    rw [← hy_pos.inner_left_eq_inner_right f.gnsVector f.gnsVector]
-    exact Complex.ext rfl (Complex.le_def.mp (hy_pos.inner_nonneg_left f.gnsVector)).2.symm
-  have h1yΩ : ⟪f.gnsVector, ((1 : f.GNS →L[ℂ] f.GNS) - y) f.gnsVector⟫_ℂ =
-      ((1 - t : ℝ) : ℂ) := by
-    rw [sub_apply, one_apply_eq_self, inner_sub_right, hyΩ, inner_self_eq_norm_sq_to_K, hΩ_norm]
-    simp
-  have hmul_state {u : f.GNS →L[ℂ] f.GNS} (hu : u ∈ f.gnsVonNeumannAlgebra.commutant)
-      (hu_pos : u.IsPositive) {s : ℝ} (huΩ : ⟪f.gnsVector, u f.gnsVector⟫_ℂ = (s : ℂ))
-      (hs_pos : 0 < s) (a : A) :
-      (s : ℂ) * kmsStateOfCentralPositive hu hu_pos a = f.gnsVectorFunctional u a := by
-    rw [kmsStateOfCentralPositive_apply hu hu_pos huΩ, ← mul_assoc, ← Complex.ofReal_mul,
-      mul_inv_cancel₀ hs_pos.ne', Complex.ofReal_one, one_mul]
-  have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈
-      openSegment ℝ
-        (StrongDual.toWeakDual
-          (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos :
-            A →L[ℂ] ℂ))
-        (StrongDual.toWeakDual
-          (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp h1yZ).2 h1y_pos :
-            A →L[ℂ] ℂ)) := by
-    refine ⟨t, 1 - t, ht_pos, h1t_pos, add_sub_cancel t 1, DFunLike.ext _ _ fun a => ?_⟩
-    simp only [_root_.add_apply, _root_.smul_apply, StrongDual.toWeakDual_apply,
-      PositiveContinuousLinearMap.coe_toContinuousLinearMap, Complex.real_smul,
-      hmul_state _ hy_pos hyΩ ht_pos a, hmul_state _ h1y_pos h1yΩ h1t_pos a,
-      gnsVectorFunctional_sub, sub_apply, gnsVectorFunctional_one, add_sub_cancel]
-    simp [f]
-  have hω₁_eq := (mem_extremePoints_iff_left.mp hext).2 _ (toWeakDual_mem_kmsStates_iff.mpr
-      (isKMSState_kmsStateOfCentralPositive hω hyZ hy_pos ht_pos hyΩ)) _
-    (toWeakDual_mem_kmsStates_iff.mpr
-      (isKMSState_kmsStateOfCentralPositive hω h1yZ h1y_pos h1t_pos h1yΩ)) hseg
-  refine ⟨t, f.eq_of_gnsVectorFunctional_eq
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
-      (VonNeumannAlgebra.mem_inf.mp hyZ).2)
-    (fun _ _ => by simp) ?_⟩
-  ext a
-  have heval := congrArg (fun w => (t : ℂ) * w) (DFunLike.congr_fun hω₁_eq a)
-  simp only [StrongDual.toWeakDual_apply,
-    PositiveContinuousLinearMap.coe_toContinuousLinearMap] at heval
-  rw [hmul_state _ hy_pos hyΩ ht_pos a] at heval
-  simpa only [gnsVectorFunctional_smul, smul_apply, gnsVectorFunctional_one, smul_eq_mul,
-    f, PositiveContinuousLinearMap.coe_toPositiveLinearMap] using heval
+  refine ω.toPositiveLinearMap.exists_eq_smul_one_of_mem_extremePoints
+    (toPositiveLinearMap_one hω) hext (fun a => by simp)
+    (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
+      (VonNeumannAlgebra.mem_inf.mp hyZ).2) hy_pos h1y_pos
+    (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω hyZ hy_pos)
+    (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω (sub_mem (one_mem _) hyZ) h1y_pos)
 
 /-- Self-adjoint operators in the GNS centre of an extreme β-KMS state are scalar multiples of
 the identity. -/
@@ -400,3 +342,31 @@ theorem mem_extremePoints_kmsStates_iff (α : CStarAction (Multiplicative ℝ) A
     rw [hc₁, hc₂, smul_smul, ← add_smul]
 
 end TauCeti.CStarAction
+
+namespace TauCeti
+
+variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- **Extreme tracial states are the factor tracial states.** A tracial state is an extreme point
+of the tracial state space `T(A)` if and only if its GNS von Neumann algebra is a factor. -/
+theorem mem_extremePoints_tracialStates_iff {τ : A →P[ℂ] ℂ} (hτ : τ.IsTracialState) :
+    StrongDual.toWeakDual (τ : A →L[ℂ] ℂ) ∈ extremePoints ℝ (tracialStates A) ↔
+      τ.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor := by
+  rw [tracialStates_eq_kmsStates 0]
+  exact CStarAction.mem_extremePoints_kmsStates_iff _ 0 τ
+    (CStarAction.isKMSState_trivial_iff_isTracialState.2 hτ)
+
+/-- **A unique tracial state is a factor state.** If `τ` is the only tracial state of `A`, its GNS
+von Neumann algebra is a factor. -/
+theorem isFactor_gnsVonNeumannAlgebra_of_forall_eq {τ : A →P[ℂ] ℂ} (hτ : τ.IsTracialState)
+    (huniq : ∀ φ : A →P[ℂ] ℂ, φ.IsTracialState → φ = τ) :
+    τ.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor := by
+  refine (mem_extremePoints_tracialStates_iff hτ).1 ?_
+  have h : tracialStates A = {StrongDual.toWeakDual (τ : A →L[ℂ] ℂ)} := by
+    refine Set.eq_singleton_iff_unique_mem.2 ⟨toWeakDual_mem_tracialStates_iff.2 hτ, fun φ hφ ↦ ?_⟩
+    obtain ⟨φ', hφ', rfl⟩ := mem_tracialStates_iff_exists_isTracialState.1 hφ
+    rw [huniq φ' hφ']
+  rw [h, extremePoints_singleton]
+  exact mem_singleton _
+
+end TauCeti

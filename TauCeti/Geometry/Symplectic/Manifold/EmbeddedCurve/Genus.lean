@@ -43,7 +43,9 @@ curves by their classes.
 * **The adjunction identity in terms of the class**
   (`TauCeti.EmbeddedPseudoholomorphicCurve.singularKronecker_firstChernClass_homologyClass_eq`),
   for the complex orientation of `Σ`, which is its canonical homological orientation
-  (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`).
+  (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`). Since the class and the genus
+  are determined by the image of the curve, so is the normal Chern number
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber_eq_of_range_eq`).
 * **The adjunction formula up to sign.** With `κ = -c₁(TX, J)`, the canonical class, the two
   identities give `2 g - 2 = ±(A · A) + κ · A`, for every orientation of `X`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`); the sign `+` is the
@@ -172,6 +174,19 @@ theorem singularKronecker_firstChernClass_homologyClass_eq (hE : finrank ℝ E =
   rw [hc] at h
   rw [homologyClass_def, normalChernNumber_def]
   exact h
+
+variable {C} in
+/-- **The normal Chern number of an embedded curve depends only on its image.** -/
+theorem normalChernNumber_eq_of_range_eq {D : EmbeddedPseudoholomorphicCurve J}
+    {hE : finrank ℝ E = 4} (h : range C.toFun = range D.toFun) :
+    C.normalChernNumber hE = D.normalChernNumber hE := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (ℂ × ℂ)) := ⟨by simp [hE]⟩
+  -- By the adjunction identity it is determined by the class and the genus.
+  have hC := C.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
+  have hD := D.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
+  rw [homologyClass_eq_of_range_eq C D h,
+    (reparam C D h).toHomeomorph.toHomotopyEquiv.genus_eq] at hC
+  linarith
 
 /-- **The genus of an embedded curve is bounded by its class.** For an embedded pseudoholomorphic
 curve of genus `g` in the class `A` of a closed almost complex four-manifold,

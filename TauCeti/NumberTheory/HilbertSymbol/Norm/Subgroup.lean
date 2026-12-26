@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Norm.Units
 
 import Mathlib.RingTheory.QuadraticAlgebra
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The quadratic norm subgroup
@@ -174,7 +175,7 @@ subgroup `⊤`: every unit is a norm from the split quadratic algebra `R[√a]`.
 theorem quadraticNormSubgroup_eq_top_of_isSquare [Invertible (2 : R)] {a : Rˣ} (ha : IsSquare a) :
     quadraticNormSubgroup (a : R) = ⊤ := by
   refine eq_top_iff.mpr fun b _ ↦ ?_
-  obtain ⟨x, y, h⟩ := exists_eq_sq_sub_mul_sq_of_isSquare (Units.isSquare_coe_iff.mpr ha) a.isUnit b
+  obtain ⟨x, y, h⟩ := IsSquare.exists_eq_sq_sub_mul_sq (Units.isSquare_coe_iff.mpr ha) a.isUnit b
   exact (mem_quadraticNormSubgroup_iff_exists_norm_eq _ _).mpr
     ⟨⟨x, y⟩, by rw [QuadraticAlgebra.norm_def, h]; ring⟩
 

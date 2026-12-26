@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 import TauCeti.LinearAlgebra.RootSystem.Flip
@@ -35,7 +35,7 @@ Its affine reflections are `s_{β,c}(λ) = λ - (⟨λ, β^∨⟩ - c ℓ_β) β
 `M_ℓ` is spanned by the `(ℓ/d_β) β` (`RootPairing.corootSpan_levelPairing_of_dvd`), which is
 `ℓ ℤΦ^∨` through a form identifying `β` with `d_β β^∨`
 (`RootPairing.corootSpan_levelPairing_eq_map_of_dvd`). These are the two descriptions of Sawin's
-Lemma 1, proved in `LevelPairing.lean`.
+Lemma 1, proved in `LevelPairing/Basic.lean`.
 
 `W_ℓ` and its dot action commute with the translations by the weights `χ` with `⟨χ, β^∨⟩ = 0` for
 every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
@@ -257,9 +257,9 @@ theorem Base.exists_weylSign_eq_neg_one_pow_length (b : P.Base) (l : List (ι ×
   | cons p l ih =>
     obtain ⟨w, hw, hsign⟩ := ih
     refine ⟨weylGroup.ofIdx P p.1 * w, fun z ↦ ?_, ?_⟩
-    · rw [List.map_cons, List.prod_cons, ← AffineEquiv.linearHom_apply, map_mul]
-      simp only [mul_apply_eq_comp, AffineEquiv.linearHom_apply, hw, linear_affineCoreflection,
-        coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul]
+    · simp only [List.map_cons, List.prod_cons, AffineEquiv.linear_mul, mul_apply_eq_comp, hw,
+        linear_affineCoreflection, coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul,
+        Equiv.reflection_smul]
     · rw [map_mul, weylSign_ofIdx, hsign, List.length_cons, pow_succ']
 
 end RootPairing

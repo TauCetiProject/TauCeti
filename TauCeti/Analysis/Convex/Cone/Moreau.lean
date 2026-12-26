@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.InnerDual
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
-import TauCeti.Analysis.Convex.NormalCone
+import TauCeti.Analysis.Convex.NormalCone.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!

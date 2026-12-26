@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -40,8 +41,10 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.hasMFDerivAt_extChartAt_self`, `TauCeti.mfderiv_extChartAt_eq_id`, and
     `TauCeti.hasMFDerivAt_extChartAt_symm_self`: the preferred extended chart (and, without
     boundary, its inverse) has the identity as its derivative at its centre.
-  - `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence a map read in the preferred chart at the
-    image of `x` has derivative `mfderiv` at `x`.
+  - `TauCeti.injective_mfderiv_of_eventuallyEq_comp_extChartAt`: a map agreeing near `x` with
+    `g ∘ extChartAt I x` has injective differential at `x` when `g` does at the chart image of `x`.
+  - `TauCeti.mfderiv_extChartAt_comp_self` and `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence
+    a map read in the preferred chart at the image of `x` has derivative `mfderiv` at `x`.
   - `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: a map from a normed space, read in the
     extended chart centred at its value, has its manifold derivative as ordinary derivative.
   - `TauCeti.writtenInExtChartAt_self_eq` and `MDifferentiableAt.mfderiv_eq_fderivWithin_self`: a
@@ -232,16 +235,43 @@ theorem mfderiv_extChartAt_eq_id (x : M) :
     mfderiv I 𝓘(𝕜, E) (extChartAt I x) x = ContinuousLinearMap.id 𝕜 E :=
   (hasMFDerivAt_extChartAt_self x).mfderiv
 
+/-- A map agreeing near `x` with `g ∘ φ`, for the extended chart `φ` at `x` and a map `g` on the
+model space with injective differential at `φ x`, has injective differential at `x`: the
+differential of `φ` at its own centre `x` is the identity, also when the charts of `M` are not
+smoothly compatible. -/
+theorem injective_mfderiv_of_eventuallyEq_comp_extChartAt {x : M} {f : M → M'} {g : E → M'}
+    (hg : Function.Injective (mfderiv 𝓘(𝕜, E) I' g (extChartAt I x x)))
+    (hev : f =ᶠ[𝓝 x] g ∘ extChartAt I x) : Function.Injective (mfderiv I I' f x) := by
+  rw [hev.mfderiv_eq, ContinuousLinearMap.coe_comp]
+  refine (tangentSpaceCast _ _ _).injective.comp (injective_mfderiv_comp hg ?_)
+  rw [mfderiv_extChartAt_eq_id]
+  exact Function.injective_id
+
+/-- Read in the preferred extended chart at `f x`, a map `f` continuous at `x` has at `x` the
+derivative `mfderiv I I' f x`, since the chart has the identity as derivative at its centre. Where
+`f` is not differentiable, both derivatives are `0` by convention. The two derivatives take values
+in the tangent spaces of `E'` and of `M'`; both of these are by definition the model space `E'`, and
+the equation is one of maps `E →L[𝕜] E'`. There is no smoothness hypothesis on the atlases. -/
+theorem mfderiv_extChartAt_comp_self {f : M → M'} {x : M} (hf : ContinuousAt f x) :
+    (mfderiv I 𝓘(𝕜, E') (extChartAt I' (f x) ∘ f) x : E →L[𝕜] E') =
+      (mfderiv I I' f x : E →L[𝕜] E') := by
+  by_cases hd : MDifferentiableAt I I' f x
+  · exact ((hasMFDerivAt_extChartAt_self (f x)).comp x hd.hasMFDerivAt).mfderiv.trans
+      (ContinuousLinearMap.id_comp _)
+  · -- As `f` is continuous at `x`, its expression in the chart is not differentiable either.
+    have hd' : ¬ MDifferentiableAt I 𝓘(𝕜, E') (extChartAt I' (f x) ∘ f) x :=
+      fun h ↦ hd (mdifferentiableAt_iff_target.2 ⟨hf, h⟩)
+    exact (mfderiv_zero_of_not_mdifferentiableAt hd').trans
+      (mfderiv_zero_of_not_mdifferentiableAt hd).symm
+
 /-- At the centre `x`, the coordinate expression `extChartAt I' (f x) ∘ f` of a map `f`
-differentiable at `x` has derivative `mfderiv I I' f x`: the chart at `f x` has derivative `id`. -/
+continuous at `x` has derivative `mfderiv I I' f x`: the chart at `f x` has derivative `id`. -/
 theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
-    (hf : MDifferentiableAt I I' f x) (v : TangentSpace I x) :
+    (hf : ContinuousAt f x) (v : TangentSpace I x) :
     mvfderiv I (extChartAt I' (f x) ∘ f) x v = mfderiv I I' f x v := by
-  rw [mvfderiv, ContinuousLinearMap.comp_apply,
-    mfderiv_comp x (hasMFDerivAt_extChartAt_self (f x)).mdifferentiableAt hf,
-    ContinuousLinearMap.comp_apply, mfderiv_extChartAt_eq_id]
-  -- `NormedSpace.fromTangentSpace` and `ContinuousLinearMap.id` act as the identity on `E'`.
-  rfl
+  rw [mvfderiv, ContinuousLinearMap.comp_apply]
+  -- `NormedSpace.fromTangentSpace` acts as the identity on `E'`.
+  exact congrArg (fun T : E →L[𝕜] E' ↦ T v) (mfderiv_extChartAt_comp_self hf)
 
 /-- Read in the extended chart centred at its value `α = Q z`, a manifold derivative `L` at `z` of
 a map `Q` from a normed space is its ordinary derivative: that chart has derivative the identity at

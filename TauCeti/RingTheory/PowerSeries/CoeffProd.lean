@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -42,6 +43,9 @@ This also gives a finite-cutoff formula for products with many such factors.
 When every factor is congruent to `1` modulo `X ^ n` with `n ≠ 0`, the coefficient of degree
 `n` of the product is the sum of those of the factors.
 
+Over an ordered semiring, multiplying power series with nonnegative coefficients by further such
+series with constant coefficient at least `1` does not decrease any coefficient.
+
 Substituting `t = 1 - X` into `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` gives a series with constant
 coefficient `d` and twice its linear coefficient `-d (d - 1)`, which computes twice the linear
 coefficient of a product of such factors. Doubling avoids dividing by `2`, so this holds over any
@@ -75,6 +79,11 @@ commutative ring.
   expressed as a sum over `s.sym n`.
 * `PowerSeries.coeff_pow_eq_finsum_prod_map`: the `m`-th coefficient of `φ ^ n` as a sum of
   products of coefficients of `φ` over the words of length `n` with sum `m`.
+* `PowerSeries.coeff_mul_nonneg`, `PowerSeries.coeff_prod_nonneg`: products of power series with
+  nonnegative coefficients have nonnegative coefficients.
+* `PowerSeries.coeff_le_coeff_mul`, `PowerSeries.coeff_prod_le_coeff_prod_of_subset`: further
+  factors with nonnegative coefficients and constant coefficient at least `1` do not decrease any
+  coefficient.
 * `PowerSeries.coeff_one_prod_sum_one_sub_X_pow_mul_two`: twice the linear coefficient of
   `∏_{i ∈ s} ∑_{j < dᵢ} (1 - X) ^ j` is `-(∏ dᵢ) ∑ (dᵢ - 1)`.
 -/
@@ -198,6 +207,54 @@ theorem coeff_mul_prod_one_add_X_pow_of_lt {k : ℕ} {t : Finset ι} {d : ι →
     rw [Finset.prod_insert ha, ← mul_assoc, ih (fun i hi ↦ ht i (Finset.mem_insert_of_mem hi)),
       mul_add, mul_one, map_add, coeff_mul_X_pow',
       ite_eq_right (Nat.not_le.mpr (ht a (Finset.mem_insert_self a t))), add_zero]
+
+section OrderedSemiring
+
+variable {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R] {f g : R⟦X⟧}
+
+/-- The product of two power series with nonnegative coefficients has nonnegative coefficients. -/
+theorem coeff_mul_nonneg (hf : ∀ n, 0 ≤ coeff n f) (hg : ∀ n, 0 ≤ coeff n g) (n : ℕ) :
+    0 ≤ coeff n (f * g) := by
+  rw [coeff_mul]
+  exact sum_nonneg fun p _ ↦ mul_nonneg (hf p.1) (hg p.2)
+
+/-- Multiplying a power series with nonnegative coefficients on the right by one with nonnegative
+coefficients and constant coefficient at least `1` does not decrease any coefficient. -/
+theorem coeff_le_coeff_mul (hf : ∀ n, 0 ≤ coeff n f) (hg : ∀ n, 0 ≤ coeff n g)
+    (hg0 : 1 ≤ constantCoeff g) (n : ℕ) : coeff n f ≤ coeff n (f * g) := by
+  rw [coeff_mul]
+  refine (le_mul_of_one_le_right (hf n) hg0).trans ?_
+  simpa using single_le_sum (f := fun p : ℕ × ℕ ↦ coeff p.1 f * coeff p.2 g)
+    (fun p _ ↦ mul_nonneg (hf p.1) (hg p.2)) (mem_antidiagonal (a := (n, 0)).mpr (add_zero n))
+
+end OrderedSemiring
+
+section OrderedCommSemiring
+
+variable {R ι : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R] {f : ι → R⟦X⟧}
+
+/-- A finite product of power series with nonnegative coefficients has nonnegative
+coefficients. -/
+theorem coeff_prod_nonneg {s : Finset ι} (hf : ∀ i ∈ s, ∀ n, 0 ≤ coeff n (f i)) (n : ℕ) :
+    0 ≤ coeff n (∏ i ∈ s, f i) := by
+  refine prod_induction f (fun g ↦ ∀ n, 0 ≤ coeff n g) (fun _ _ ↦ coeff_mul_nonneg)
+    (fun n ↦ ?_) hf n
+  rw [coeff_one]
+  split_ifs <;> simp
+
+/-- Enlarging a finite product of power series with nonnegative coefficients by factors with
+constant coefficient at least `1` does not decrease any coefficient. -/
+theorem coeff_prod_le_coeff_prod_of_subset {s t : Finset ι} (hst : s ⊆ t)
+    (hf : ∀ i ∈ t, ∀ n, 0 ≤ coeff n (f i)) (hf0 : ∀ i ∈ t, i ∉ s → 1 ≤ constantCoeff (f i))
+    (n : ℕ) : coeff n (∏ i ∈ s, f i) ≤ coeff n (∏ i ∈ t, f i) := by
+  classical
+  rw [← prod_sdiff hst, mul_comm]
+  refine coeff_le_coeff_mul (coeff_prod_nonneg fun i hi ↦ hf i (hst hi))
+    (coeff_prod_nonneg fun i hi ↦ hf i (mem_sdiff.mp hi).1) ?_ n
+  rw [map_prod]
+  exact one_le_prod₀ fun i hi ↦ hf0 i (mem_sdiff.mp hi).1 (mem_sdiff.mp hi).2
+
+end OrderedCommSemiring
 
 section Ring
 

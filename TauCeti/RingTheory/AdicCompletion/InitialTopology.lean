@@ -109,14 +109,4 @@ theorem continuous_adicModuleTopology_iff_forall_isLocallyConstant (fg : I.FG)
   exact forall_congr' fun _ ↦
     (@IsLocallyConstant.iff_continuous _ _ _ ⊥ (discreteTopology_bot _) _).symm
 
-/-- The adic module topology on the completion is Hausdorff for every ideal. -/
-theorem t2Space_adicModuleTopology :
-    @T2Space (AdicCompletion I M) (I.adicModuleTopology _) := by
-  let := I.adicTopology
-  let := I.adicModuleTopology (AdicCompletion I M)
-  refine IsTopologicalAddGroup.t2Space_of_zero_sep fun x hx ↦ ?_
-  by_contra! h
-  exact hx <| IsHausdorff.haus' (I := I) x fun n ↦ SModEq.zero.mpr <|
-    h _ ((I.hasBasis_nhds_zero_adicModule (M := AdicCompletion I M)).mem_of_mem (i := n) trivial)
-
 end AdicCompletion

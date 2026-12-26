@@ -39,10 +39,12 @@ kernel. For autonomous data it also places the time rotation generator `∂t u` 
 On `W^{1,q}` for a finite exponent `1 ≤ q`, as used by the gluing theorem for `q > 2`, the class
 of the jet of `∂s u` lies in the kernel of `D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` as soon as
 that jet lies in `L^q` on the strip and the coefficients of `D_u` are essentially bounded
-(`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`). If moreover `u` is
-not stationary and the kernel of `D_u` is one-dimensional, as when `D_u` is onto with index one
-along the trajectories counted by the Floer differential, that kernel is the line spanned by this
-class
+(`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`), and for `q > 2` its
+continuous representative is `∂s u`
+(`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv`). If
+moreover `u` is not stationary and the kernel of `D_u` is one-dimensional, as when `D_u` is onto
+with index one along the trajectories counted by the Floer differential, that kernel is the line
+spanned by this class
 (`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`).
 
 This is the linear shadow of the translation action on Floer trajectories: the tangent line to the
@@ -199,6 +201,29 @@ theorem exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet (ω : SymplecticForm
     Lp.coeFn_zero V q stripMeasure] with z h₁ h₂ h₃
   rw [h₁, h₃, Pi.zero_apply, h₂]
   exact floerJetCoeff_jet_fderiv_eq_zero ω hH hJ hu hF z
+
+/-- **The infinitesimal translation is the continuous representative of a kernel element.** Under
+the hypotheses of `TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`, for
+an exponent `2 < q < ∞`, the kernel of `D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` has an element
+whose continuous representative is `∂s u`. -/
+theorem exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv (ω : SymplecticForm V)
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞) {H : ℝ → V → ℝ}
+    (hH : ContDiff ℝ 2 (Function.uncurry H)) {J : ℝ → V → V →L[ℝ] V}
+    (hJ : ContDiff ℝ 1 (Function.uncurry J)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 3 u)
+    (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hF : ∀ z, ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0)
+    (hM : MemLp (ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u) ∞
+      stripMeasure)
+    (hj : MemLp (jet fun z ↦ fderiv ℝ u z (1, 0)) q stripMeasure) :
+    ∃ ξ ∈ (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker,
+      ⇑(continuousValue q ξ) = fun z ↦ fderiv ℝ u z (1, 0) := by
+  obtain ⟨ξ, hξ, hξj⟩ :=
+    ω.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet hqt hH hJ hu hper hF hM hj
+  refine ⟨ξ, hξ, coe_continuousValue_eq_of_ae_eq_jet hq hqt
+    ((hu.continuous_fderiv (by norm_num)).clm_apply continuous_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) ξ ?_⟩
+  rw [hξj]
+  exact hj.coeFn_toLp
 
 /-- **A one-dimensional kernel is the translation line.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`, suppose that `u` is

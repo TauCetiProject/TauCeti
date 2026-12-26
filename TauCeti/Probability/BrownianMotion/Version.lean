@@ -21,7 +21,8 @@ indistinguishable Brownian version that is strongly measurable at every time, co
 outcome, and zero at time `0` on every outcome. Consequently the paths of `B` are jointly almost
 everywhere strongly measurable in real time, read through `Real.toNNReal`, and sample
 (`ProbabilityTheory.IsBrownianReal.aestronglyMeasurable_uncurry_toNNReal`), as samplewise time
-integrals of the paths require.
+integrals of the paths require, and the random path is almost everywhere measurable for the product
+σ-algebra (`ProbabilityTheory.IsBrownianReal.aemeasurable_pi`), so that it has a law.
 -/
 
 public section
@@ -48,6 +49,14 @@ theorem exists_stronglyMeasurable_continuous_indist (hB : IsBrownianReal B P) :
     TauCeti.Probability.exists_stronglyMeasurable_continuous_eval_eq_indist
       (fun t ↦ (hB.integrable_eval t).aestronglyMeasurable) hB.cont 0 0 hB.eval_zero_ae_eq_zero
   exact ⟨W, hWm, hWc, hW0, hB.congr_indist hWB.symm, hWB⟩
+
+/-- The random path of a real Brownian motion is almost everywhere measurable for the product
+σ-algebra. -/
+theorem aemeasurable_pi (hB : IsBrownianReal B P) : AEMeasurable (fun ω t ↦ B t ω) P := by
+  obtain ⟨W, hWm, -, -, -, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
+  refine ⟨fun ω t ↦ W t ω, measurable_pi_iff.2 fun t ↦ (hWm t).measurable, ?_⟩
+  filter_upwards [hWB] with ω hω
+  exact funext fun t ↦ (hω t).symm
 
 /-- The paths of a real Brownian motion, read along `Real.toNNReal`, are jointly almost
 everywhere strongly measurable in time and sample, for every measure on time. -/

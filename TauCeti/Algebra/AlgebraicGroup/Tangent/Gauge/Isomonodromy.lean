@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
+public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
 # The isomonodromy groupoid of a family of connections
@@ -46,6 +47,8 @@ structures; see `TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy`.
   surjective.
 * `Derivation.IsomonodromyGroupoid.map_comp_toGaugeGroupoid`: base change is compatible with the
   comparison.
+* `Derivation.IsomonodromyGroupoid.isIsofibration_map_iff`: base change is an isofibration exactly
+  when isomorphisms of connections in the family lift.
 
 ## References
 
@@ -287,6 +290,36 @@ theorem map_comp_toGaugeGroupoid :
 theorem faithful_map (hφinj : Function.Injective φ) : (map φ hφ u hu).Faithful where
   map_injective h := hom_ext <| AlgHom.mapValue_injective hφinj <| by
     simpa using congrArg gauge h
+
+/-- **When isomorphisms of connections lift along a base change.** Base change along `φ` is an
+isofibration exactly when every isomorphism `g : φ ∘ c x → c' y` over `C` lifts to an isomorphism
+from `c x` to some member `c x'` of the family over `B` with `u x' = y`. -/
+theorem isIsofibration_map_iff :
+    (map φ hφ u hu).IsIsofibration ↔
+      ∀ (x : X) (y : Y) (g : WithConv (H →ₐ[R] C)), D'.pointGauge g (mapValue φ (c x)) = c' y →
+        ∃ (x' : X) (g' : WithConv (H →ₐ[R] B)),
+          D.pointGauge g' (c x) = c x' ∧ u x' = y ∧ AlgHom.mapValue φ g' = g := by
+  refine (Functor.IsIsofibration.iff_exists_iso_lift_dom _).trans ⟨fun h x y g hg ↦ ?_,
+    fun h a b i ↦ ?_⟩
+  · -- The base change of the object of `x` is the object of `u x` by `map_obj_objEquiv`.
+    let e : (map φ hφ u hu).obj (objEquiv D c x) ⟶ objEquiv D' c' y := homMk g (hu x ▸ hg)
+    have he : gauge e = g := gauge_homMk g _
+    obtain ⟨a, i, hi⟩ := h (objEquiv D c x) (objEquiv D' c' y) (asIso e)
+    obtain ⟨x', rfl⟩ := (objEquiv D c).surjective a
+    refine ⟨x', gauge i.hom, by simpa using pointGauge_gauge i.hom, ?_, ?_⟩
+    · exact (objEquiv D' c').injective
+        ((map_obj_objEquiv ..).symm.trans
+          (IsHomLift.codomain_eq (map φ hφ u hu) (asIso e).hom i.hom))
+    · rw [← gauge_map φ hφ u hu, IsHomLift.fac' (map φ hφ u hu) (asIso e).hom i.hom, gauge_comp,
+        gauge_comp, gauge_eqToHom, gauge_eqToHom, one_mul, mul_one, asIso_hom, he]
+  · obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a
+    obtain ⟨y, rfl⟩ := (objEquiv D' c').surjective b
+    obtain ⟨x', g, hg, rfl, hgi⟩ := h x y (gauge i.hom) (by
+      simpa [hu] using pointGauge_gauge i.hom)
+    refine ⟨objEquiv D c x', asIso (homMk g hg), ?_⟩
+    refine IsHomLift.of_fac' _ _ _ rfl (map_obj_objEquiv ..) (hom_ext ?_)
+    rw [gauge_comp, gauge_comp, gauge_eqToHom, gauge_eqToHom, one_mul, mul_one, asIso_hom,
+      gauge_map, gauge_homMk, hgi]
 
 variable (D c) in
 /-- Base change along the identity is the identity functor. -/

@@ -27,6 +27,10 @@ fibre `F` is a *continuous fibre norm* (`TauCeti.IsContinuousFiberNorm F E ν`) 
 These are continuous Finsler data on a vector bundle whose model fibre may be an
 infinite-dimensional Banach space; no smoothness and no inner product is required.
 
+The file also equips a single fibre with a norm inducing its topology
+(`TauCeti.fiberNormedAddCommGroup`, `TauCeti.fiberNormedSpace`), for constructions which need normed
+fibres but do not depend on the norm; nothing is claimed about how it varies with the base point.
+
 ## Main results
 
 * `TauCeti.IsContinuousFiberNorm.exists_bounds_of_mem` and
@@ -47,6 +51,8 @@ infinite-dimensional Banach space; no smoothness and no inner product is require
   (`IsContinuousRiemannianBundle`).
 * `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
   Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
+* `TauCeti.fiberNormedAddCommGroup` and `TauCeti.fiberNormedSpace`: a norm on a fibre inducing its
+  topology, and the normed space structure for it. They are reducible definitions, not instances.
 -/
 
 @[expose] public section
@@ -82,6 +88,27 @@ structure IsContinuousFiberNorm (ν : ∀ b, Seminorm ℝ (E b)) : Prop where
   eventually_abs_sub_le (b₀ : B) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ b in 𝓝 b₀, ∀ v : F,
     |ν b ((trivializationAt F E b₀).symmL ℝ b v) -
       ν b₀ ((trivializationAt F E b₀).symmL ℝ b₀ v)| ≤ ε * ‖v‖
+
+variable (F) in
+/-- A norm on the fibre `E b` of a real vector bundle inducing its topology: a trivialization makes
+`E b` linearly homeomorphic to the model fibre `F`, hence normable and Hausdorff. This is not an
+instance, since the norm is a choice. -/
+noncomputable abbrev fiberNormedAddCommGroup (b : B) : NormedAddCommGroup (E b) :=
+  haveI : IsNormableSpace ℝ (E b) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F E b).isNormableSpace
+  haveI : T2Space (E b) := FiberBundle.t2Space F E b
+  letI : SeminormedAddCommGroup (E b) := IsNormableSpace.toSeminormedAddCommGroup ℝ (E b)
+  NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
+
+variable (F) in
+/-- The fibre `E b` of a real vector bundle is a normed space for the norm
+`TauCeti.fiberNormedAddCommGroup`. -/
+noncomputable abbrev fiberNormedSpace (b : B) :
+    letI := fiberNormedAddCommGroup F (E := E) b
+    NormedSpace ℝ (E b) :=
+  haveI : IsNormableSpace ℝ (E b) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F E b).isNormableSpace
+  IsNormableSpace.toNormedSpace ℝ (E b)
 
 namespace IsContinuousFiberNorm
 
