@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.AntitoneWeight
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -53,8 +54,6 @@ explicit measures through their integrated distribution functions.
   `∫ (u - t)₊ dμ = ∫_{s < u} μ (-∞, s] ds`.
 * `ConvexOn.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic`: for `f` convex on
   `(0, ∞)` with limit `0` at `+∞` and `μ` carried by `(0, ∞)`, `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`.
-* `TauCeti.setLIntegral_le_setLIntegral_of_isLowerSet`: integrated domination on all half-lines
-  `(-∞, w)` gives integrated domination on every lower set.
 * `TauCeti.lintegral_le_lintegral_of_convexOn`: the comparison of integrals of convex functions
   vanishing at `+∞`.
 * `TauCeti.setLIntegral_Iio_mconv_le`, `TauCeti.setLIntegral_Iio_mconv_mconv_le`: the integrated
@@ -82,37 +81,6 @@ theorem _root_.MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio (�
     ← lintegral_indicator measurableSet_Iio]
   congr 1 with s
   by_cases hs : s < u <;> simp [hs, Iic_def]
-
-/-- Domination of the integrals of two functions over every half-line `(-∞, w)` gives domination
-of their integrals over every lower set of `ℝ`. -/
-theorem setLIntegral_le_setLIntegral_of_isLowerSet {F₁ F₂ : ℝ → ℝ≥0∞}
-    (h : ∀ w, ∫⁻ v in Iio w, F₁ v ≤ ∫⁻ v in Iio w, F₂ v) {S : Set ℝ} (hS : IsLowerSet S) :
-    ∫⁻ v in S, F₁ v ≤ ∫⁻ v in S, F₂ v := by
-  rcases S.eq_empty_or_nonempty with rfl | hne
-  · simp
-  by_cases hbdd : BddAbove S
-  · -- `S` lies between `(-∞, w)` and `(-∞, w]` for `w = sup S`
-    set w := sSup S
-    have hIio : Iio w ⊆ S := fun v hv ↦ by
-      obtain ⟨y, hy, hvy⟩ := exists_lt_of_lt_csSup hne hv
-      exact hS hvy.le hy
-    have hIic : S ⊆ Iic w := fun v hv ↦ le_csSup hbdd hv
-    calc ∫⁻ v in S, F₁ v ≤ ∫⁻ v in Iic w, F₁ v := lintegral_mono_set hIic
-      _ = ∫⁻ v in Iio w, F₁ v := setLIntegral_congr Iio_ae_eq_Iic.symm
-      _ ≤ ∫⁻ v in Iio w, F₂ v := h w
-      _ ≤ ∫⁻ v in S, F₂ v := lintegral_mono_set hIio
-  · -- an unbounded lower set is everything, and `(-∞, n)` exhausts `ℝ`
-    have hS' : S = univ := eq_univ_of_forall fun v ↦ by
-      obtain ⟨y, hy, hvy⟩ := not_bddAbove_iff.mp hbdd v
-      exact hS hvy.le hy
-    have hU : (⋃ n : ℕ, Iio (n : ℝ)) = univ :=
-      iUnion_Iio_eq_univ_iff.mpr fun ⟨b, hb⟩ ↦ by
-        obtain ⟨n, hn⟩ := exists_nat_gt b
-        exact (hb ⟨n, rfl⟩).not_gt hn
-    have hdir : Directed (· ⊆ ·) fun n : ℕ ↦ Iio (n : ℝ) :=
-      Monotone.directed_le fun m n hmn ↦ Iio_subset_Iio (Nat.cast_le.mpr hmn)
-    rw [hS', ← hU, setLIntegral_iUnion_of_directed _ hdir, setLIntegral_iUnion_of_directed _ hdir]
-    exact iSup_mono fun n ↦ h n
 
 section Convex
 
@@ -156,31 +124,29 @@ theorem lintegral_le_lintegral_of_convexOn {μ ν : Measure ℝ} [SFinite μ] [S
     (hconv : ConvexOn ℝ (Ioi 0) f) (hlim : Tendsto f atTop (𝓝 0)) :
     ∫⁻ t, ENNReal.ofReal (f t) ∂μ ≤ ∫⁻ t, ENNReal.ofReal (f t) ∂ν := by
   set g : ℝ → ℝ≥0∞ := fun v ↦ ENNReal.ofReal (-derivWithin f (Ioi v) v)
-  have hg : Measurable g := by fun_prop
   have hcdf (κ : Measure ℝ) : Measurable fun v ↦ κ (Iic v) :=
     Monotone.measurable fun _ _ hvw ↦ measure_mono (Iic_subset_Iic.mpr hvw)
+  -- both distribution functions vanish on `(-∞, 0]`
+  have hzero {κ : Measure ℝ} (hκ : κ (Iic 0) = 0) {v : ℝ} (hv : v ≤ 0) : κ (Iic v) = 0 :=
+    measure_mono_null (Iic_subset_Iic.mpr hv) hκ
+  have hIoi {κ : Measure ℝ} (hκ : κ (Iic 0) = 0) :
+      ∫⁻ v, g v * κ (Iic v) = ∫⁻ v in Ioi 0, g v * κ (Iic v) :=
+    (setLIntegral_eq_of_support_subset (Function.support_subset_iff'.mpr fun v hv ↦ by
+      rw [hzero hκ (not_lt.mp hv), mul_zero])).symm
+  have hIoc {κ : Measure ℝ} (hκ : κ (Iic 0) = 0) {t : ℝ} (ht : 0 < t) :
+      ∫⁻ v in Ioc 0 t, κ (Iic v) = ∫⁻ v in Iio t, κ (Iic v) := by
+    rw [setLIntegral_congr Iio_ae_eq_Iic, ← Iic_union_Ioc_eq_Iic ht.le,
+      lintegral_union measurableSet_Ioc (Iic_disjoint_Ioc le_rfl),
+      setLIntegral_congr_fun measurableSet_Iic fun v (hv : v ≤ 0) ↦ hzero hκ hv, lintegral_zero,
+      zero_add]
   rw [hconv.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic hlim hμ,
-    hconv.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic hlim hν,
-    lintegral_mul_eq_lintegral_setLIntegral_ofReal_le _ hg.aemeasurable (hcdf μ).aemeasurable,
-    lintegral_mul_eq_lintegral_setLIntegral_ofReal_le _ hg.aemeasurable (hcdf ν).aemeasurable]
-  refine lintegral_mono fun r ↦ ?_
-  -- adding `(-∞, 0]`, where both distribution functions vanish, gives a lower set
-  have hadd (κ : Measure ℝ) (hκ : κ (Iic 0) = 0) :
-      ∫⁻ v in {v | ENNReal.ofReal r ≤ g v}, κ (Iic v) =
-        ∫⁻ v in {v | ENNReal.ofReal r ≤ g v} ∪ Iic 0, κ (Iic v) := by
-    refine le_antisymm (lintegral_mono_set subset_union_left) ?_
-    have h0 : ∫⁻ v in Iic 0, κ (Iic v) = 0 := by
-      rw [setLIntegral_congr_fun measurableSet_Iic
-        fun v (hv : v ≤ 0) ↦ measure_mono_null (Iic_subset_Iic.mpr hv) hκ, lintegral_zero]
-    exact (lintegral_union_le (μ := volume) _ _ _).trans (by rw [h0, add_zero])
-  rw [hadd μ hμ, hadd ν hν]
-  refine setLIntegral_le_setLIntegral_of_isLowerSet h fun x y hyx hx ↦ ?_
-  rcases le_or_gt y 0 with hy | hy
-  · exact Or.inr hy
-  have hx0 : 0 < x := hy.trans_le hyx
-  have hxS : ENNReal.ofReal r ≤ g x := hx.resolve_right (not_le.mpr hx0)
-  have hmono := hconv.monotoneOn_rightDeriv (by rwa [interior_Ioi]) (by rwa [interior_Ioi]) hyx
-  exact Or.inl (hxS.trans (ENNReal.ofReal_le_ofReal (neg_le_neg hmono)))
+    hconv.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic hlim hν, hIoi hμ, hIoi hν]
+  -- the weight `-f'₊` is nonincreasing, so Hardy's lemma applies
+  refine setLIntegral_Ioi_mul_le_of_antitoneOn (hcdf μ).aemeasurable (hcdf ν).aemeasurable
+    (fun x hx y hy hxy ↦ ENNReal.ofReal_le_ofReal (neg_le_neg ?_)) fun t ht ↦ ?_
+  · exact hconv.monotoneOn_rightDeriv (by rwa [interior_Ioi]) (by rwa [interior_Ioi]) hxy
+  · rw [hIoc hμ ht, hIoc hν ht]
+    exact h t
 
 end Convex
 

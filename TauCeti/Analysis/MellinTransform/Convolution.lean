@@ -79,8 +79,9 @@ carried by `[0, ∞)`, it turns the multiplicative convolution `μ ∗ₘ ν` of
   hypotheses above.
 * `TauCeti.integral_cpow_neg_mconv`: for `μ` carried by `[0, ∞)`, the Mellin transform
   `∫ z^{-s} d(μ ∗ₘ ν)` of a multiplicative convolution of measures is the product of the transforms
-  of `μ` and `ν`; `TauCeti.integrable_rpow_neg_mconv` gives its absolute convergence at real `σ`
-  when `t ↦ t^{-σ}` is integrable for both `μ` and `ν`.
+  of `μ` and `ν`. `TauCeti.integrable_rpow_neg_mconv` gives integrability of the real power
+  `z ↦ z^{-σ}` against `μ ∗ₘ ν` when `t ↦ t^{-σ}` is integrable for both `μ` and `ν`; when `ν` is
+  also carried by `(0, ∞)`, this is absolute convergence of the Mellin transform on `Re s = σ`.
 
 ## References
 
@@ -442,8 +443,10 @@ theorem integral_mul_comp_mul_eq_mellinInv {f h : ℝ → ℂ} {c x : ℝ} (hx :
 
 /-! ### Multiplicative convolution of measures -/
 
-/-- If `∫ |t^{-σ}| dμ < ∞` and `∫ |t^{-σ}| dν < ∞`, and `μ` is carried by `[0, ∞)`, then
-`∫ |z^{-σ}| d(μ ∗ₘ ν)(z) < ∞`. -/
+/-- If the real power `t ↦ t ^ (-σ)` (`Real.rpow`) is integrable for `μ` and for `ν`, and `μ` is
+carried by `[0, ∞)`, then `z ↦ z ^ (-σ)` is integrable for `μ ∗ₘ ν`. This is the real power, not
+the complex power `z^{-s}`; when `ν` is also carried by `(0, ∞)`, it is the absolute convergence of
+the Mellin transform `∫ z^{-s} d(μ ∗ₘ ν)(z)` on `Re s = σ`. -/
 theorem integrable_rpow_neg_mconv {σ : ℝ} {μ ν : Measure ℝ} (hμ : μ (Iio 0) = 0)
     (hμσ : Integrable (fun t ↦ t ^ (-σ)) μ) (hνσ : Integrable (fun t ↦ t ^ (-σ)) ν) :
     Integrable (fun z ↦ z ^ (-σ)) (μ ∗ₘ ν) := by
