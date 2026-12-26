@@ -111,6 +111,15 @@ theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
       LaurentSeries.residueProductPairing R f g * Φ x y := by
   rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
 
+/-- The coefficients of the pairing of a formal current with a constant, for the
+`R⸨t⸩`-bilinear extension of `Φ`. -/
+@[simp]
+theorem coeff_baseChange_one_tmul (u : currentAlgebra R L) (x : L) (n : ℤ) :
+    (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)).coeff n = Φ (coeff R L n u) x := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, hu, hv]
+  | tmul f y => simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
+
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
 extension of `Φ`. -/
 theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :

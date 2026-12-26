@@ -248,6 +248,12 @@ abbrev LaurentCoordinateAlgebra : Type _ :=
 
 namespace LaurentCoordinateAlgebra
 
+/-- The ring structure of the coordinate algebra, as a subalgebra of the product of the stages. This
+shortcut keeps instance search for its quotients and subalgebras from failing when `k` is a
+field. -/
+instance : CommRing (LaurentCoordinateAlgebra ι k) :=
+  Subalgebra.toCommRing _
+
 variable {ι k}
 
 /-- The projection `lim_N A_N → A_N` to the stage `N`. -/
