@@ -69,6 +69,12 @@ theorem scalarRightRingHom_app [(tensoringRight C).Additive] (r : End (𝟙_ C))
     (scalarRightRingHom C r).app X = (ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom := by
   simp [scalarRightRingHom, CatCenter.app, tensoringRight, curriedTensor]
 
+/-- The component of the right scalar action at `X` is the monoid homomorphism
+`TauCeti.scalarRightHom X`, which needs no additivity. -/
+theorem scalarRightRingHom_app_eq_scalarRightHom [(tensoringRight C).Additive] (r : End (𝟙_ C))
+    (X : C) : (scalarRightRingHom C r).app X = (scalarRightHom X r).asHom := by
+  rw [scalarRightRingHom_app, scalarRightHom_apply_asHom]
+
 /-- Evaluating the left scalar action at the unit recovers the original scalar. -/
 @[simp]
 theorem scalarLeftRingHom_app_unit [(tensoringLeft C).Additive] (r : End (𝟙_ C)) :
@@ -80,8 +86,7 @@ theorem scalarLeftRingHom_app_unit [(tensoringLeft C).Additive] (r : End (𝟙_ 
 @[simp]
 theorem scalarRightRingHom_app_unit [(tensoringRight C).Additive] (r : End (𝟙_ C)) :
     (scalarRightRingHom C r).app (𝟙_ C) = r.asHom := by
-  rw [scalarRightRingHom_app, ← unitors_inv_equal, ← unitors_equal, leftUnitor_naturality,
-    Iso.inv_hom_id_assoc]
+  rw [scalarRightRingHom_app_eq_scalarRightHom, scalarRightHom_tensorUnit, MonoidHom.id_apply]
 
 /-- The left action of a scalar on a tensor product is the action on the left factor. -/
 @[simp]
@@ -93,7 +98,7 @@ theorem scalarLeftRingHom_app_tensor [(tensoringLeft C).Additive] (r : End (𝟙
 @[simp]
 theorem scalarRightRingHom_app_tensor [(tensoringRight C).Additive] (r : End (𝟙_ C)) (X Y : C) :
     (scalarRightRingHom C r).app (X ⊗ Y) = X ◁ (scalarRightRingHom C r).app Y := by
-  simp [scalarRightRingHom_app]
+  simp only [scalarRightRingHom_app_eq_scalarRightHom, whiskerLeft_scalarRightHom]
 
 end CategoryTheory.End
 

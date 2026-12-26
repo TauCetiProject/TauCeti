@@ -36,7 +36,10 @@ paths and continuous paths (`ProbabilityTheory.locally_isRightContinuous_iff`,
 property holding almost surely in the localized form, no completeness is needed
 (`ProbabilityTheory.locally_ae_iff_ae`). In particular, on a complete filtration, having càdlàg
 paths locally and having almost surely càdlàg paths locally are equivalent
-(`ProbabilityTheory.locally_isCadlag_iff_locally_ae`).
+(`ProbabilityTheory.locally_isCadlag_iff_locally_ae`). Without completeness, almost every path of a
+process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally.ae_isCadlag`), and for
+a process with càdlàg paths, adding the càdlàg property of all paths to a local property does not
+change it (`ProbabilityTheory.locally_and_isCadlag_iff`).
 
 Finally, a process has locally a property together with an almost surely vanishing initial value
 iff it has the property locally and its initial value vanishes almost surely
@@ -165,6 +168,12 @@ theorem locally_continuous_iff [𝓕.IsComplete P] :
       hf.congr (eventuallyEq_of_mem hk hfg))
     fun _ ↦ continuousAt_const
 
+/-- Almost every path of a process which has locally càdlàg paths is càdlàg. -/
+theorem Locally.ae_isCadlag (hX : Locally (fun Y ↦ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P) :
+    ∀ᵐ ω ∂P, IsCadlag (X · ω) := by
+  simp_rw [TauCeti.isCadlag_iff_forall] at hX ⊢
+  exact hX.ae TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT
+
 /-- On a complete filtration, a process has locally càdlàg paths iff almost all its paths are
 càdlàg. -/
 theorem locally_isCadlag_iff [𝓕.IsComplete P] :
@@ -198,9 +207,7 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 /-- The processes whose every path is right-continuous form a stable class. -/
 theorem isStable_isRightContinuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, _root_.IsRightContinuous (X · ω) :=
-  isStable_forall_path continuous_const.isRightContinuous fun _ _ _ hf ↦
-    hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ω ↦ (hX ω).stopIndicator
 
 /-- The processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isCadlag (𝓕 : Filtration ι mΩ) :
@@ -214,3 +221,18 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     hf.comp (continuous_id.min continuous_const)
 
 end MeasureTheory.Filtration
+
+namespace ProbabilityTheory
+
+open MeasureTheory
+
+/-- For a process with càdlàg paths, localizing a property is equivalent to localizing it together
+with the càdlàg property of all paths. -/
+theorem locally_and_isCadlag_iff {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
+    [TopologicalSpace E] [Zero E] {X : ι → Ω → E} {p : (ι → Ω → E) → Prop}
+    (hX : ∀ ω, IsCadlag (X · ω)) :
+    Locally (fun Y ↦ p Y ∧ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P ↔ Locally p 𝓕 X P :=
+  𝓕.isStable_isCadlag.locally_and_iff_of_prop hX
+
+end ProbabilityTheory
