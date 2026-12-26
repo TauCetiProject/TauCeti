@@ -39,6 +39,9 @@ for a trivial action, and for an action that factors through a cyclic quotient.
 
 * Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*,
   arXiv:1904.06512v2, Definition 4.3.
+* B. Poonen, E. Rains, *Random maximal isotropic subspaces and Selmer groups*, J. Amer. Math. Soc.
+  **25** (2012), 245–269, Proposition 3.3: the source for the vanishing for permutation modules and
+  their direct summands.
 -/
 
 public section
@@ -116,9 +119,9 @@ theorem _root_.DistribMulActionHom.explicitCoeff1_mem_H1Cyc
   rw [explicitCoeff1_eq_explicitMap1]
   exact ContinuousMonoidHom.explicitMap1_mem_H1Cyc _ _ _ _ hx
 
-/-- If the cyclically trivial first cohomology of `N` vanishes, so does that of each direct summand
-of `N`, or more generally of each `M` with an equivariant injection into `N` that has an equivariant
-left inverse. -/
+/-- If `H1Cyc G N` vanishes, so does `H1Cyc G M` for each topological direct summand `M` of `N`,
+that is, for each `M` with a continuous equivariant map `i : M → N` that has a continuous
+equivariant left inverse `r`. -/
 theorem H1Cyc_eq_bot_of_leftInverse
     {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
     [DistribMulAction G N] [ContinuousSMul G N]

@@ -29,13 +29,16 @@ ring `R`, a class in `H¹(G, R[X])` is zero if it vanishes on all cyclic subgrou
 
 ## Main results
 
-* `TauCeti.ContCohomology.mem_B1_iff_forall_smul_eq`: the test on stabilizers.
+* `TauCeti.ContCohomology.mem_B1_iff_forall_coeff_eq_zero`: the test on stabilizers.
 * `TauCeti.ContCohomology.H1Cyc_eq_bot_of_isPermutation`: cyclic subgroups detect `H¹(G, M)`.
 * `TauCeti.ContCohomology.subsingleton_H1_of_isPermutation`: `H¹(G, M) = 0`.
 
 ## References
 
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §6.
+* B. Poonen, E. Rains, *Random maximal isotropic subspaces and Selmer groups*, J. Amer. Math. Soc.
+  **25** (2012), 245–269, Proposition 3.3: the source for the vanishing for permutation modules and
+  their direct summands.
 -/
 
 public section
@@ -72,10 +75,10 @@ private theorem finite_range_symm_apply
     (Set.range_comp e.symm (b : G → M)).le
 
 /-- **A test on stabilizers for permutation modules.** Let every open subgroup of `G` have finite
-index, and let `e : R[X] ≃ M` be an isomorphism of `G`-modules. A continuous
-`1`-cocycle `b` is a coboundary exactly when, for each `s : G` and each point `x` that `s` fixes,
-the coefficient of `b s` at `x` is zero. -/
-theorem mem_B1_iff_forall_smul_eq
+index, let `M` be a discrete `G`-module and let `e : R[X] ≃ M` be an isomorphism of `G`-modules. A
+continuous `1`-cocycle `b` is a coboundary exactly when, for each `s : G` and each point
+`x` that `s` fixes, the coefficient of `b s` at `x` is zero. -/
+theorem mem_B1_iff_forall_coeff_eq_zero
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → U.FiniteIndex)
     (e : (Representation.ofMulAction R G X).Equiv (Representation.ofDistribMulAction R G M))
     (b : Z1 G M) :
@@ -88,7 +91,7 @@ theorem mem_B1_iff_forall_smul_eq
   refine ⟨fun ⟨m, hm⟩ x s hs ↦ ?_, fun h ↦ ?_⟩
   · rw [← hm s, map_sub, he, MonoidAlgebra.coeff_sub, sub_apply,
       Representation.coeff_ofMulAction, inv_smul_eq_iff.2 hs.symm, sub_self]
-  · obtain ⟨m, hm⟩ := groupCohomology.exists_ofMulAction_sub_eq_of_forall_smul_eq
+  · obtain ⟨m, hm⟩ := groupCohomology.exists_ofMulAction_sub_eq_of_forall_coeff_eq_zero
       (symm_apply_mul e b) (finite_range_symm_apply hG e b) h
     exact ⟨e m, fun g ↦ EquivLike.injective e.symm <| by rw [map_sub, he, e.symm_apply_apply, hm]⟩
 
@@ -104,12 +107,9 @@ theorem subsingleton_H1_of_isPermutation [ContinuousSMul G M] (R : Type*) [Ring 
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
   induction z using QuotientAddGroup.induction_on with
   | H b =>
-    exact H1pi_eq_zero_iff.2 <| (mem_B1_iff_forall_smul_eq hG e b).2 <|
-      groupCohomology.apply_eq_zero_of_finite_range
-        (c := fun g x ↦ (e.symm ((b : G → M) g)).coeff x)
-        (fun g h x ↦ by simp [symm_apply_mul e b]) fun x ↦
-          ((finite_range_symm_apply hG e b).image fun v ↦ v.coeff x).subset
-            (Set.range_comp (fun v : MonoidAlgebra R X ↦ v.coeff x) _).le
+    exact H1pi_eq_zero_iff.2 <| (mem_B1_iff_forall_coeff_eq_zero hG e b).2 <|
+      groupCohomology.coeff_eq_zero_of_finite_range_of_smul_eq (symm_apply_mul e b)
+        (finite_range_symm_apply hG e b)
 
 /-- **Cyclic subgroups detect the first cohomology of a permutation module.** If every open subgroup
 of `G` has finite index, a class of `H¹(G, M)` that vanishes on all cyclic subgroups is zero, for a
@@ -121,9 +121,9 @@ theorem H1Cyc_eq_bot_of_isPermutation [ContinuousSMul G M] (R : Type*) [Ring R] 
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   induction x using QuotientAddGroup.induction_on with
   | H b =>
-    refine H1pi_eq_zero_iff.2 <| (mem_B1_iff_forall_smul_eq hG e b).2 fun x s hs ↦ ?_
+    refine H1pi_eq_zero_iff.2 <| (mem_B1_iff_forall_coeff_eq_zero hG e b).2 fun x s hs ↦ ?_
     obtain ⟨m, hm⟩ := (H1pi_mem_H1Cyc_iff b).1 hx s
     have h0 : d0 G M m ∈ Z1 G M := B1_le_Z1 G M (d0_mem_B1 m)
-    simpa [hm] using (mem_B1_iff_forall_smul_eq hG e ⟨_, h0⟩).1 (d0_mem_B1 m) x s hs
+    simpa [hm] using (mem_B1_iff_forall_coeff_eq_zero hG e ⟨_, h0⟩).1 (d0_mem_B1 m) x s hs
 
 end TauCeti.ContCohomology
