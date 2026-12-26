@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Ge
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.LatticeChart
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.RingTheory.AdjoinRoot.BaseChange
 import TauCeti.RingTheory.WeilRestriction.Smooth
 
 /-!
@@ -27,24 +28,26 @@ positive loop group of `GLₙ` along the divisor acts on the window through its 
 `Res_{(R[X] ⧸ S²)/R} GLₙ`.
 
 The *polynomial Schubert closure* `TauCeti.AffineGrassmannian.polynomialSchubertClosure a hν` is the
-closure of the orbit of `Λ_ν` under this group in the Grassmannian of quotients of the window. When
-`R` is a field and the points `a i` are distinct, the orbit is the product of the Schubert cells of
-the coweights `ν i`, and its closure is the bound given by the family `ν`. Now let `R` be a domain
-with fraction field `K`, such as the ring of integers of a splitting field of a Weil-restricted
-general linear group. The points `a i` can collide modulo a prime of `R`. The results below say that
-the closure over `R` is the schematic closure of the generic bound:
+scheme-theoretic closure of the orbit of `Λ_ν` under this group in the Grassmannian of quotients of
+the window. This file proves the following.
 
-* it is projective over `R`, integral, and flat over `R` when the local rings of `R` are valuation
-  rings;
-* its generic fibre is the polynomial Schubert closure over `K` of the image of the same data;
-* this generic fibre is schematically dense in it.
+* It is projective over `R`. It is integral when `R` is a domain, and flat over `R` when moreover
+  the local rings of `R` are valuation rings.
+* Its formation commutes with flat base change. When `R` is a domain with fraction field `K`, its
+  generic fibre is the polynomial Schubert closure over `K` of the image of the same data.
+* For `R → R'` injective, the polynomial Schubert closure over `R'` is schematically dense in it. So
+  over a domain it is the schematic closure of its generic fibre.
+* When all the `ν i` are central, it is `Spec R`.
 
-This is the construction of the local model of `Res GLₙ` with an arbitrary cocharacter bound, after
-extension of scalars to a ring over which the Weil restriction splits. The formation of the closure
-does not commute with specialization to a residue field of `R`. For `n = 2` and coweights `(1, 0)`
-and `(0, 1)` the closure is `ℙ¹ × ℙ¹` over a field in which the two points are distinct. Over a
-residue field in which they collide, the same data give the central coweight `(1, 1)`, whose closure
-is a point.
+## Relation to local models
+
+When `R` is a field and the points `a i` are distinct, the orbit is expected to be the product of
+the Schubert cells of the coweights `ν i`, and its closure to be the bound given by the family `ν`.
+When `R` is the ring of integers of a splitting field of a Weil-restricted general linear group,
+where the points `a i` can collide modulo a prime of `R`, the polynomial Schubert closure is
+accordingly expected to be the local model in the references below, after extension of scalars to
+`R`. None of these identifications is proved here, and neither is the independence of the closure
+from `N`.
 
 ## Main declarations
 
@@ -186,10 +189,7 @@ private noncomputable def splitWindowQuotient :
 
 private theorem splitWindowQuotient_mk (x : Fin n → R[X]) (j : Fin n) :
     splitWindowQuotient a hν (fun j ↦ AdjoinRoot.mk _ (x j)) j = AdjoinRoot.mk _ (x j) := by
-  have h : (AdjoinRoot.algHomOfDvd R _ _ (splitDivisor_dvd_of_abs_le a hν j)).comp
-      (AdjoinRoot.mkₐ _) =
-      AdjoinRoot.mkₐ (splitDivisor a N ν j) := Polynomial.algHom_ext (by simp)
-  exact DFunLike.congr_fun h (x j)
+  simp [splitWindowQuotient]
 
 private theorem splitWindowQuotient_surjective :
     Function.Surjective (splitWindowQuotient a hν) := fun y ↦ by
@@ -314,7 +314,7 @@ theorem schemeStableLocus_le_ker_polynomialSchubertClosureι :
       Algebra.lsmul R R (Fin n → SplitWindowRing a N) (AdjoinRoot.root _) :=
     LinearMap.ext fun m ↦ windowShift_apply _ _ m
   rw [h]
-  exact Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker _ _ fun _ ↦
+  exact Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι _ _ fun _ ↦
     smul_mem_splitWindowPoint a hν _
 
 /-- The morphism from the polynomial Schubert closure to the chart of lattices with poles bounded by
@@ -361,7 +361,7 @@ variable (N) in
 @[instance_reducible]
 noncomputable def splitWindowAlgebra :
     Algebra (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) :=
-  (AdjoinRoot.map (algebraMap R R') _ _ (map_splitPole_mul a R').symm.dvd).toAlgebra
+  AdjoinRoot.algebraOfMapEq (map_splitPole_mul a R')
 
 attribute [local instance] splitWindowAlgebra Algebra.WeilRestriction.standardComodule
 
@@ -370,26 +370,19 @@ attribute [local instance] splitWindowAlgebra Algebra.WeilRestriction.standardCo
 theorem algebraMap_splitWindowRing_mk (x : R[X]) :
     algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N)
       (AdjoinRoot.mk _ x) = AdjoinRoot.mk _ (x.map (algebraMap R R')) :=
-  AdjoinRoot.map_mk _ x
+  AdjoinRoot.algebraMap_mk_of_map_eq (map_splitPole_mul a R') x
 
 /-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` is `R`-linear. -/
 theorem isScalarTower_splitWindowRing : IsScalarTower R (SplitWindowRing a N)
     (SplitWindowRing (algebraMap R R' ∘ a) N) :=
-  .of_algebraMap_eq fun r ↦
-    ((algebraMap_splitWindowRing_mk a R' (C r)).trans (by rw [Polynomial.map_C]; rfl)).symm
+  AdjoinRoot.isScalarTower_of_map_eq (map_splitPole_mul a R')
 
 attribute [local instance] isScalarTower_splitWindowRing
 
 /-- The ring `R'[X] ⧸ S²` is the base change of `R[X] ⧸ S²` to `R'`. -/
 theorem isPushout_splitWindowRing : Algebra.IsPushout R (SplitWindowRing a N) R'
-    (SplitWindowRing (algebraMap R R' ∘ a) N) := by
-  refine .symm ⟨.of_equiv ((AdjoinRoot.algebraTensorAlgEquiv R' _).trans
-    (AdjoinRoot.algEquivOfEq R' _ _ (map_splitPole_mul a R'))).toLinearEquiv fun x ↦ ?_⟩
-  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-  simp only [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
-    AdjoinRoot.algebraTensorAlgEquiv_one_tmul_mk, AdjoinRoot.coe_algEquivOfEq,
-    AdjoinRoot.algHomOfDvd_mk]
-  exact (algebraMap_splitWindowRing_mk a R' p).symm
+    (SplitWindowRing (algebraMap R R' ∘ a) N) :=
+  AdjoinRoot.isPushout_of_map_eq (map_splitPole_mul a R')
 
 attribute [local instance] isPushout_splitWindowRing
 

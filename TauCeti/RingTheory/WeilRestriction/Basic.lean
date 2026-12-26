@@ -38,6 +38,8 @@ finite type statement also holds.
   with `B ⊗[A] -`.
 * `TauCeti.Algebra.WeilRestriction.map A B φ`: the homomorphism of Weil restrictions induced by a
   `B`-algebra homomorphism `φ : C →ₐ[B] D`.
+* `TauCeti.Algebra.WeilRestriction.mapAlgEquiv A B e`: the isomorphism of Weil restrictions induced
+  by an isomorphism `e : C ≃ₐ[B] D` of `B`-algebras.
 * `TauCeti.Algebra.WeilRestriction.baseChangeAlgEquiv A B C A' B' C'`: for `B' = B ⊗[A] A'` and
   `C' = C ⊗[B] B'` (expressed through `Algebra.IsPushout`), the `A'`-algebra isomorphism
   `A' ⊗[A] WeilRestriction A B C ≃ₐ[A'] WeilRestriction A' B' C'`.
@@ -390,6 +392,31 @@ theorem map_comp (ψ : D →ₐ[B] E) (φ : C →ₐ[B] D) :
     map A B (ψ.comp φ) = (map A B ψ).comp (map A B φ) := by
   ext c
   simp [Algebra.TensorProduct.map_id_comp]
+
+variable (A B) in
+/-- The isomorphism of Weil restrictions induced by an isomorphism of `B`-algebras, given by
+`WeilRestriction.map` in both directions. -/
+def mapAlgEquiv (e : C ≃ₐ[B] D) : WeilRestriction A B C ≃ₐ[A] WeilRestriction A B D :=
+  .ofAlgHom (map A B e.toAlgHom) (map A B e.symm.toAlgHom)
+    (by rw [← map_comp, AlgEquiv.comp_symm, map_id])
+    (by rw [← map_comp, AlgEquiv.symm_comp, map_id])
+
+/-- The homomorphism underlying `WeilRestriction.mapAlgEquiv e` is `WeilRestriction.map e`. -/
+@[simp]
+theorem mapAlgEquiv_toAlgHom (e : C ≃ₐ[B] D) :
+    (mapAlgEquiv A B e).toAlgHom = map A B e.toAlgHom :=
+  AlgEquiv.toAlgHom_ofAlgHom ..
+
+/-- `WeilRestriction.mapAlgEquiv e` agrees pointwise with `WeilRestriction.map e`. -/
+@[simp]
+theorem mapAlgEquiv_apply (e : C ≃ₐ[B] D) (x : WeilRestriction A B C) :
+    mapAlgEquiv A B e x = map A B e.toAlgHom x :=
+  congr($(mapAlgEquiv_toAlgHom e) x)
+
+/-- The inverse of `WeilRestriction.mapAlgEquiv e` is induced by the inverse of `e`. -/
+@[simp]
+theorem mapAlgEquiv_symm (e : C ≃ₐ[B] D) : (mapAlgEquiv A B e).symm = mapAlgEquiv A B e.symm :=
+  AlgEquiv.ofAlgHom_symm ..
 
 /-- **The Weil restriction preserves closed immersions.** If `φ : C →ₐ[B] D` is surjective, so
 that `Spec D → Spec C` is a closed immersion, then so is `Res_{B/A} (Spec D) → Res_{B/A} (Spec C)`:

@@ -54,6 +54,8 @@ The same statement with an arbitrary, possibly noncommutative, coefficient algeb
 equivalence, whose target `Matrix n n S` is `Matrix n n (S ⊗[R] R)` only up to
 `Algebra.TensorProduct.rid`; and it is the first equivalence, applied to the scalar matrices, that
 makes the second one go through.
+`TauCeti.Algebra.matrixCoeffTensorAlgEquiv` is the version with the tensor factors exchanged,
+`Matrix n n A ⊗[R] S ≃ₐ[R] Matrix n n (A ⊗[R] S)`, natural in `S`.
 
 The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` recovers the square
 dimension of a `K`-algebra from a matrix presentation after scalar extension. The extension algebra
@@ -171,6 +173,43 @@ theorem matrixCoeffBaseChangeAlgEquiv_symm_single (i j : n) (s : S) (a : A) :
   (matrixCoeffBaseChangeAlgEquiv R S n A).symm_apply_eq.mpr <| by
     ext p q
     simp [Matrix.single_apply, apply_ite (s ⊗ₜ[R] ·)]
+
+/-- Forming a matrix algebra commutes with a commutative tensor factor on the right:
+`Matrix n n A ⊗[R] S ≃ₐ[R] Matrix n n (A ⊗[R] S)`, entrywise. This is
+`TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv` with the tensor factors exchanged; it is only
+`R`-linear. -/
+def matrixCoeffTensorAlgEquiv : Matrix n n A ⊗[R] S ≃ₐ[R] Matrix n n (A ⊗[R] S) :=
+  (Algebra.TensorProduct.comm R (Matrix n n A) S).trans
+    (((matrixCoeffBaseChangeAlgEquiv R S n A).restrictScalars R).trans
+      (Algebra.TensorProduct.comm R S A).mapMatrix)
+
+/-- `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` sends `M ⊗ s` to the matrix with entries
+`M i j ⊗ s`. -/
+@[simp]
+theorem matrixCoeffTensorAlgEquiv_tmul_apply (M : Matrix n n A) (s : S) (i j : n) :
+    matrixCoeffTensorAlgEquiv R S n A (M ⊗ₜ s) i j = M i j ⊗ₜ[R] s := by
+  simp [matrixCoeffTensorAlgEquiv]
+
+/-- The inverse of `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` on matrix units. -/
+@[simp]
+theorem matrixCoeffTensorAlgEquiv_symm_single (i j : n) (a : A) (s : S) :
+    (matrixCoeffTensorAlgEquiv R S n A).symm (Matrix.single i j (a ⊗ₜ s)) =
+      Matrix.single i j a ⊗ₜ s :=
+  (matrixCoeffTensorAlgEquiv R S n A).symm_apply_eq.mpr <| by
+    ext p q
+    simp [Matrix.single_apply, apply_ite (· ⊗ₜ[R] s)]
+
+variable {R S n A} in
+/-- `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` is natural in the commutative algebra: for an
+`R`-algebra map `φ : S → S'`, applying `φ` to the second factor of `Matrix n n A ⊗[R] S` applies
+`A ⊗[R] φ` to the entries of the corresponding matrix over `A ⊗[R] S`. -/
+theorem matrixCoeffTensorAlgEquiv_map {S' : Type*} [CommSemiring S'] [Algebra R S']
+    (φ : S →ₐ[R] S') (x : Matrix n n A ⊗[R] S) :
+    matrixCoeffTensorAlgEquiv R S' n A (Algebra.TensorProduct.map (.id R (Matrix n n A)) φ x) =
+      (matrixCoeffTensorAlgEquiv R S n A x).map (Algebra.TensorProduct.map (.id R A) φ) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul M s => ext i j; simp
+  | add x y hx hy => simp only [map_add, hx, hy, Matrix.map_add _ (map_add _)]
 
 /-- If scalar extension of a `K`-algebra to a nontrivial commutative `K`-algebra `L` is an
 `n × n` matrix algebra over `L`, then its dimension over `K` is `n ^ 2`.

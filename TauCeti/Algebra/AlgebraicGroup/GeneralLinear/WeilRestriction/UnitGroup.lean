@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.BaseChange
 import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.RingTheory.WeilRestriction.Smooth
 
@@ -50,28 +51,6 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {n : ℕ}
 
 section Equiv
 
-variable (A B n) in
-/-- Matrices over `B ⊗[A] T` are the scalar extension to `T` of the matrices over `B`. -/
-private noncomputable def matrixTensorEquiv (T : Type*) [CommRing T] [Algebra A T] :
-    Matrix (Fin n) (Fin n) B ⊗[A] T ≃ₐ[A] Matrix (Fin n) (Fin n) (B ⊗[A] T) :=
-  (Algebra.TensorProduct.comm A _ T).trans
-    (((matrixCoeffBaseChangeAlgEquiv A T (Fin n) B).restrictScalars A).trans
-      (Algebra.TensorProduct.comm A T B).mapMatrix)
-
-private theorem matrixTensorEquiv_tmul_apply {T : Type*} [CommRing T] [Algebra A T]
-    (M : Matrix (Fin n) (Fin n) B) (t : T) (i j : Fin n) :
-    matrixTensorEquiv A B n T (M ⊗ₜ t) i j = M i j ⊗ₜ t := by
-  simp [matrixTensorEquiv]
-
-private theorem matrixTensorEquiv_map {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
-    [Algebra A T'] (g : T →ₐ[A] T') (x : Matrix (Fin n) (Fin n) B ⊗[A] T) :
-    matrixTensorEquiv A B n T' (Algebra.TensorProduct.map (.id A _) g x) =
-      (matrixTensorEquiv A B n T x).map (Algebra.TensorProduct.lTensor (S := B) B g) := by
-  ext i j
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Matrix.add_apply, Matrix.map_apply] at hx hy ⊢; rw [hx, hy]
-  | tmul M t => simp [matrixTensorEquiv_tmul_apply]
-
 variable [Module.Finite A B] [Module.Projective A B] {ι : Type*} [Finite ι]
   (b : Module.Basis ι A (Matrix (Fin n) (Fin n) B))
 
@@ -81,7 +60,7 @@ private noncomputable def unitPoints (T : Type*) [CommRing T] [Algebra A T] :
     (WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) ≃
       (UnitGroup.CoordinateRing b →ₐ[A] T) :=
   (WithConv.equiv _).symm.trans <| (generalLinearPoints A B n T).toEquiv.trans <|
-    (Units.mapEquiv (matrixTensorEquiv A B n T).toMulEquiv).symm.toEquiv.trans
+    (Units.mapEquiv (matrixCoeffTensorAlgEquiv A T (Fin n) B).toMulEquiv).symm.toEquiv.trans
       (UnitGroup.pointsEquiv b T).symm
 
 /-- `unitPoints` matches the matrix of a point of `Res_{B/A} GLₙ` with the unit of a point of the
@@ -89,10 +68,10 @@ unit group. -/
 private theorem coe_generalLinearPoints_unitPoints {T : Type*} [CommRing T] [Algebra A T]
     (f : WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) :
     (generalLinearPoints A B n T (toConv f) : Matrix (Fin n) (Fin n) (B ⊗[A] T)) =
-      matrixTensorEquiv A B n T (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
+      matrixCoeffTensorAlgEquiv A T (Fin n) B (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
   rw [unitPoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply]
   exact (congrArg Units.val ((Units.mapEquiv
-    (matrixTensorEquiv A B n T).toMulEquiv).apply_symm_apply _)).symm
+    (matrixCoeffTensorAlgEquiv A T (Fin n) B).toMulEquiv).apply_symm_apply _)).symm
 
 private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
     [Algebra A T'] (g : T →ₐ[A] T')
@@ -100,12 +79,12 @@ private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommR
     unitPoints b T' (g.comp f) = g.comp (unitPoints b T f) := by
   apply (UnitGroup.pointsEquiv b T').injective
   ext1
-  apply (matrixTensorEquiv A B n T').injective
+  apply (matrixCoeffTensorAlgEquiv A T' (Fin n) B).injective
   rw [← coe_generalLinearPoints_unitPoints, UnitGroup.pointsEquiv_comp]
   have h := congrArg Units.val (generalLinearPoints_naturality g (toConv f))
   rw [ofConv_toConv] at h
   refine h.trans ?_
-  refine Eq.trans ?_ (matrixTensorEquiv_map g _).symm
+  refine Eq.trans ?_ (matrixCoeffTensorAlgEquiv_map g _).symm
   rw [← coe_generalLinearPoints_unitPoints]
   -- the entries of `GeneralLinearGroup.map` are the images of the entries
   rfl
@@ -136,7 +115,7 @@ theorem generalLinearPoints_comp_generalLinearUnitEquiv {T : Type*} [CommRing T]
   induction (UnitGroup.pointsEquiv b T f : Matrix (Fin n) (Fin n) B ⊗[A] T)
     using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, Matrix.add_apply, hx, hy, map_add]
-  | tmul M t => simp [matrixTensorEquiv_tmul_apply]
+  | tmul M t => simp [matrixCoeffTensorAlgEquiv_tmul_apply]
 
 end Equiv
 
@@ -150,31 +129,18 @@ private theorem isDomain_generalLinear_of_free [Module.Free A B] [IsDomain A] :
     (Module.Free.chooseBasis A (Matrix (Fin n) (Fin n) B))).toMulEquiv.isDomain_iff.2
       ((UnitGroup.isDomain_iff _).2 ‹_›)
 
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- The coordinate ring `H` of `Res_{B/A} GLₙ` is flat, so it embeds into its scalar extension to
 the fraction field `K` of `A`, which is the coordinate ring of `Res_{(K ⊗ B)/K} GLₙ`. -/
 private theorem isDomain_generalLinear_of_isDomain [Module.Projective A B] [IsDomain A] :
     IsDomain (WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n)) := by
   let K := FractionRing A
-  let B' := K ⊗[A] B
-  let C := GeneralLinear.coordinateHopfAlgebra B n
-  let C' := GeneralLinear.coordinateHopfAlgebra B' n
-  let e : B' ⊗[B] C ≃ₐ[B'] C' :=
-    (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv B B' n).toAlgEquiv
-  let φ : K ⊗[A] WeilRestriction A B C →ₐ[K] WeilRestriction K B' C' :=
-    (WeilRestriction.map K B' e.toAlgHom).comp
-      (baseChangeAlgEquiv A B C K B' (B' ⊗[B] C)).toAlgHom
-  have he : Function.LeftInverse
-      (WeilRestriction.map K B' (C := C') (D := B' ⊗[B] C) e.symm.toAlgHom)
-      (WeilRestriction.map K B' (C := B' ⊗[B] C) (D := C') e.toAlgHom) := fun x ↦ by
-    rw [← AlgHom.comp_apply, ← WeilRestriction.map_comp, AlgEquiv.symm_comp,
-      WeilRestriction.map_id, AlgHom.id_apply]
-  have hφ : Function.Injective φ :=
-    he.injective.comp (baseChangeAlgEquiv A B C K B' (B' ⊗[B] C)).injective
-  have : IsDomain (WeilRestriction K B' C') := isDomain_generalLinear_of_free
-  have : IsDomain (K ⊗[A] WeilRestriction A B C) := hφ.isDomain φ.toRingHom
+  let := Algebra.TensorProduct.rightAlgebra (R := A) (A := K) (B := B)
+  have : IsDomain (K ⊗[A] WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n)) :=
+    (generalLinearBaseChangeAlgEquiv A B K (K ⊗[A] B) n).toMulEquiv.isDomain_iff.2
+      isDomain_generalLinear_of_free
   exact (Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective A K)).isDomain
-    (Algebra.TensorProduct.includeRight : WeilRestriction A B C →ₐ[A] K ⊗[A] _).toRingHom
+    (Algebra.TensorProduct.includeRight :
+      WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] K ⊗[A] _).toRingHom
 
 variable (A B n) in
 /-- **Integrality of `Res_{B/A} GLₙ`.** For a finite projective commutative `A`-algebra `B`, which

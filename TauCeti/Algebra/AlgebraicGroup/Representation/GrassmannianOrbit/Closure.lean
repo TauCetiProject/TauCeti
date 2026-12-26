@@ -21,13 +21,13 @@ of `G`, and let `W` be an `R`-point of the Grassmannian `G(k, M)` of rank-`k` qu
 `g ↦ g W`. It is projective over `R` when `M` is finitely generated.
 
 Over a base which is not a field the formation of the orbit closure does not commute with base
-change: orbits can degenerate. It does commute with flat base change
+change in general. It does commute with flat base change
 (`TauCeti.Comodule.isPullback_grassmannianOrbitClosureMap`). When `H` is flat over `R`, the orbit
 closure over a ring `R'` containing `R` is schematically dense in the orbit closure over `R`
 (`TauCeti.Comodule.isSchemeTheoreticallyDominant_grassmannianOrbitClosureMap`). For the fraction
 field `R'` of a domain `R` the two statements together say that the orbit closure over `R` is the
-schematic closure in `G(k, M)` of the orbit closure over the generic point. It is flat over `R` when
-the local rings of `R` are valuation rings.
+schematic closure in `G(k, M)` of the orbit closure over the generic point. When `R` is a domain
+whose local rings are valuation rings and `H` is flat over `R`, the orbit closure is flat over `R`.
 
 The base change statements concern an arbitrary representation `M'` of a group `Spec H'` over `R'`
 and an arbitrary cartesian square `Spec H' = Spec R' ×[Spec R] Spec H` compatible with the two orbit
@@ -41,10 +41,11 @@ of `G`.
   `grassmannianOrbitClosureToSpec`.
 * `TauCeti.Comodule.isProjectiveOver_grassmannianOrbitClosure`: the orbit closure is projective.
 * `TauCeti.Comodule.flat_grassmannianOrbitClosureToSpec`: flatness over a domain whose local rings
-  are valuation rings.
+  are valuation rings, for a flat group.
 * `TauCeti.Comodule.grassmannianOrbitClosureMap`: the morphism from the orbit closure over `R'` to
-  the orbit closure over `R`, which is cartesian for `R'` flat over `R` and schematically dominant
-  for `R → R'` injective.
+  the orbit closure over `R`. When the group over `R'` is the base change of the group over `R`, it
+  is cartesian for `R'` flat over `R`, and schematically dominant for `R → R'` injective and `H`
+  flat over `R`.
 * `TauCeti.Comodule.isIso_grassmannianOrbitClosureToSpec`: the orbit closure of a fixed point is the
   base.
 * `TauCeti.Comodule.schemeStableLocus_le_ker_grassmannianOrbitMap`: if `W` is stable under an
@@ -178,13 +179,13 @@ theorem isPullback_grassmannianOrbitClosureMap [Module.Flat R R'] :
   refine ((grassmannianOrbitMap H W).ker.isPullback_comap_subschemeι
     (hf.grassmannianSchemeHom k)).flip.of_iso (asIso (IsClosedImmersion.lift _ _ hker.le)).symm
     (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
-      ← cancel_mono (grassmannianOrbitClosureι H W), grassmannianOrbitClosureMap_comp_ι,
-      Category.assoc]
+  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp]
+    rw [← cancel_mono (grassmannianOrbitClosureι H W), Category.assoc,
+      grassmannianOrbitClosureMap_comp_ι]
+    -- `grassmannianOrbitClosureι` is by definition the closed immersion of the kernel subscheme
     refine (congrArg _ (Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _)).trans ?_
     rw [IsClosedImmersion.lift_fac_assoc]
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
-      IsClosedImmersion.lift_fac]
+  · simp
 
 include hp in
 /-- **Density of orbit closures.** Suppose that `R → R'` is injective, the group over `R` is flat,
