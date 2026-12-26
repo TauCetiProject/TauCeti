@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Straightening
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -33,10 +35,13 @@ on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`,
 off through `φ` as long as the trajectories stay in the target of `φ`
 (`TauCeti.flowOf_eq_symm_smul_of_axis`).
 
+For a `C¹` field whose trajectory from `p` exists up to time `T₀` without returning in `(0, T₀)`,
+the open axis segment `(0, σ) • u` has a neighbourhood whose image under the inverse chart avoids
+the trajectory from `σ` through `T₀`. The shift and dilation constructions use
+`OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff` for this separation.
+
 ## Main results
 
-* `PartialDiffeomorph.exists_isOpen_image_symm_subset_sdiff_of_axis`: an open neighbourhood
-  of the axis segment whose image under the inverse chart avoids the remaining curve.
 * `TauCeti.flowOf_eq_symm_smul_of_axis`: a trajectory running along the axis in a chart, and the
   derivative of its time map, read on the manifold.
 * `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
@@ -61,29 +66,7 @@ open scoped Manifold Topology ContDiff
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u : E}
 
 variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M]
-
-/-- **A neighbourhood of an axis segment away from the rest of the curve.** Suppose that `γ`
-follows the axis of a chart `φ` in the interior of `N` for times in `(0, σ)`. If the tail of `γ`
-from `σ` to `T₀` is closed and disjoint from that piece, the open segment `(0, σ) • u` has an
-open neighbourhood in the target of `φ` that `φ⁻¹` maps into `N` away from the tail. -/
-theorem PartialDiffeomorph.exists_isOpen_image_symm_subset_sdiff_of_axis
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω}
-    (φ : PartialDiffeomorph I 𝓘(ℝ, F) M F n)
-    {γ : ℝ → M} {σ : ℝ} {u : F} {N : Set M} (hR : IsClosed (γ '' Icc σ T₀))
-    (hne : ∀ s ∈ Ioo 0 σ, ∀ t ∈ Icc σ T₀, γ s ≠ γ t)
-    (hseg : ∀ s ∈ Ioo 0 σ, s • u ∈ φ.target ∩ φ.symm ⁻¹' interior N)
-    (haxis : ∀ s ∈ Ioo 0 σ, γ s = φ.symm (s • u)) :
-    ∃ V : Set F, IsOpen V ∧ MapsTo (fun s : ℝ ↦ s • u) (Ioo 0 σ) V ∧ V ⊆ φ.target ∧
-      φ.symm '' V ⊆ N \ γ '' Icc σ T₀ := by
-  refine ⟨φ.target ∩ φ.symm ⁻¹' (interior N \ γ '' Icc σ T₀),
-    φ.toOpenPartialHomeomorph.isOpen_inter_preimage_symm (isOpen_interior.sdiff hR),
-    fun s hs ↦ ⟨(hseg s hs).1, (hseg s hs).2, ?_⟩,
-    inter_subset_left, image_subset_iff.mpr fun _ hz ↦ ⟨interior_subset hz.2.1, hz.2.2⟩⟩
-  rintro ⟨t, ht, hts⟩
-  exact hne s hs t ht ((haxis s hs).trans hts.symm)
-
-variable [T2Space M]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
 
 /-- **A trajectory along the axis, read through a centred partial diffeomorphism.** Let `φ` be a
 partial diffeomorphism with `φ p = 0`, carrying `w` to a field `F` that is `C¹` on `φ.target`,
@@ -168,8 +151,8 @@ theorem TauCeti.exists_partialDiffeomorph_axis [FiniteDimensional ℝ E]
   have hO : φ.target ∩ φ.symm ⁻¹' interior N ∈ 𝓝 (0 : E) := by
     refine (φ.toOpenPartialHomeomorph.isOpen_inter_preimage_symm isOpen_interior).mem_nhds
       ⟨hφp ▸ φ.map_source hpφ, ?_⟩
-    change φ.toPartialEquiv.symm 0 ∈ interior N
-    rwa [← hφp, φ.left_inv hpφ, mem_interior_iff_mem_nhds]
+    rw [mem_preimage, φ.coe_toOpenPartialHomeomorph_symm, ← hφp, φ.symm_apply_apply hpφ]
+    exact mem_interior_iff_mem_nhds.2 hN
   obtain ⟨r, hr, hrO⟩ := Metric.mem_nhds_iff.1 hO
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists

@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RankOneUpdate
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Making every cover of a closed orbit nondegenerate by a flow-box dilation
@@ -115,24 +116,24 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3) (by linarith)
-  obtain ⟨V, hV, hσV, hVφ, hVR⟩ := φ.exists_isOpen_image_symm_subset_sdiff_of_axis
+  obtain ⟨V, hV, hσV, hVφ, hVR⟩ := φ.toOpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff
+    (fun t : ℝ ↦ t • u) (Ioo 0 σ)
     (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv hP hp hT₀.ne')).isClosed
-    (fun _ hs _ ht ↦ flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
+    (disjoint_image_image fun _ hs _ ht ↦
+      flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
     (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   have hmid : Icc (σ / 3) (2 * σ / 3) ⊆ Ioo 0 σ := Icc_subset_Ioo (by positivity) (by linarith)
   obtain ⟨χ, hχ, -, hχ1, -, -, W, hW, hWφ, hWzero, K, hKU, hK, hWK⟩ :=
     φ.exists_contMDiff_cutoff_transplant (m := ⊤) (U := V) (by simp)
       (isCompact_Icc.image (continuous_id.smul continuous_const))
-      (by rw [hV.interior_eq, inter_eq_self_of_subset_right hVφ]
-          exact (hσV.mono_left hmid).image_subset) hZ.contDiffOn
+      ((hσV.mono_left hmid).image_subset.trans (subset_inter hVφ hV.interior_eq.ge)) hZ.contDiffOn
   have htail : ∀ t ∈ Icc σ T₀, flowOf v t p ∉ K := fun t ht h ↦ (hVR (hKU h)).2 ⟨t, ht, rfl⟩
   refine ⟨W, hW, ⟨K, hKU.trans (hVR.trans sdiff_subset), hK, hWK⟩, fun t ht ↦ ?_, fun a ↦ ?_⟩
   · rcases le_or_gt t σ with h | h
     · rw [(hv_axis t ⟨ht.1, h⟩).2]
       exact hWzero _ (hrO (hball t ⟨ht.1, h⟩)).1 (hZaxis t)
     · exact hWK _ (htail t ⟨h.le, ht.2⟩)
-  -- In `φ` the perturbed field follows the axis and dilates transverse directions by `exp a`.
   obtain ⟨hF, hF_axis, hF_deriv⟩ :=
     hasFDerivAt_flowOf_add_smul_cutoff hℓ (hΨ.differentiable (by simp)) a
       (by rw [hΨ₁ σ (by linarith), hΨ₀ 0 (by positivity), sub_zero]) (hZ.of_le (by simp))

@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
@@ -250,8 +251,9 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   have hR := isCompact_Icc.image_of_continuousOn
     ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t (ht : t ∈ Icc σ T₀) ↦
       uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le.trans ht.1, ht.2⟩))
-  obtain ⟨V, hV, hσV, -, hVR⟩ := φ.exists_isOpen_image_symm_subset_sdiff_of_axis hR.isClosed
-    (fun _ hs _ ht ↦ flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
+  obtain ⟨V, hV, hσV, -, hVR⟩ := φ.toOpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff
+    (fun t : ℝ ↦ t • u) (Ioo 0 σ) hR.isClosed (disjoint_image_image fun _ hs _ ht ↦
+      flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
     (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
