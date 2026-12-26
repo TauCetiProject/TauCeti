@@ -28,7 +28,10 @@ does `g`, and `g_r ≤ f_r`. Applied to `g(X + c)` and the forward difference
 bounded by the forward differences `f(n + c) - f(n)` of a polynomial `f` of degree at most `r + 1`:
 `g` has degree at most `r`, and its coefficient of `X ^ r` is at most `c (r + 1)` times the
 coefficient of `X ^ (r + 1)` in `f`. This is how a bound on Hilbert functions by forward
-differences bounds the leading coefficients of Hilbert polynomials.
+differences bounds the leading coefficients of Hilbert polynomials. When
+`g(n) ≤ f(n) ≤ g(n + c)` at all large natural numbers, `f - g` lies between `0` and the forward
+difference `g(n + c) - g(n)`, so the degree drop shows that `f = g` or `deg (f - g) < deg g`.
+Hence `f` and `g` have the same degree and leading coefficient, with no sign condition on either.
 
 ## Main results
 
@@ -47,6 +50,10 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `g_r ≤ c (r + 1) f_{r+1}`.
 * `Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le`: under the same bounds on `g`,
   either `g = 0` or `deg g < deg f`.
+* `Polynomial.natDegree_eq_of_eventually_eval_le_of_le_eval_add`,
+  `Polynomial.leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add`: if
+  `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+  degree and the same leading coefficient.
 -/
 
 public section
@@ -201,5 +208,45 @@ theorem eq_zero_or_natDegree_lt_of_eventually_eval_add_le {f g : F[X]} {c : ℕ}
       le_antisymm hle (coeff_nonneg_of_eventually_eval_natCast_nonneg hg₀ hg), map_zero]
   · exact .inr ((natDegree_le_of_eventually_eval_add_le (r := f.natDegree - 1) (by omega) hg
       hfg).trans_lt (by omega))
+
+/-- If `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f = g` or
+`deg (f - g) < deg g`: the difference `f - g` is eventually between `0` and the forward difference
+`g(n + c) - g(n)`, of degree less than `g` unless it vanishes. -/
+private theorem eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    f = g ∨ (f - g).natDegree < g.natDegree := by
+  have hh : ∀ᶠ n : ℕ in atTop, 0 ≤ (f - g).eval (n : F) :=
+    hgf.mono fun _ h ↦ by rwa [eval_sub, sub_nonneg]
+  -- `f - g` is eventually bounded by the forward differences of `taylor c g`, at `n + c`.
+  have hΔ : ∀ᶠ n : ℕ in atTop, (f - g).eval ((n + c : ℕ) : F) + (taylor (c : F) g).eval (n : F) ≤
+      (taylor (c : F) g).eval ((n + c : ℕ) : F) :=
+    ((tendsto_add_atTop_nat c).eventually hfg).mono fun n h ↦ by
+      simp only [eval_sub, taylor_eval, Nat.cast_add] at h ⊢
+      linarith
+  simpa [sub_eq_zero, natDegree_taylor] using
+    eq_zero_or_natDegree_lt_of_eventually_eval_add_le hh hΔ
+
+/-- **Degree of a polynomial squeezed between a polynomial and its shift.** If
+`g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+degree. -/
+theorem natDegree_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    g.natDegree = f.natDegree := by
+  rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
+  · rfl
+  · rw [← sub_add_cancel f g, natDegree_add_eq_right_of_natDegree_lt h]
+
+/-- **Leading coefficient of a polynomial squeezed between a polynomial and its shift.** If
+`g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+leading coefficient. -/
+theorem leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    g.leadingCoeff = f.leadingCoeff := by
+  rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
+  · rfl
+  · rw [← sub_add_cancel f g, leadingCoeff_add_of_degree_lt (degree_lt_degree h)]
 
 end Polynomial

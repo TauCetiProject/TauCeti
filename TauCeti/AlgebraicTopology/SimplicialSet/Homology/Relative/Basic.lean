@@ -128,6 +128,26 @@ lemma chainComplexπ_naturality (R : C) {P P' : SSetPair.{w}} (f : P ⟶ P') :
       P.chainComplexπ R ≫ SSetPair.chainComplexMap f R :=
   ((chainComplexFunctorπ C).app R).naturality f
 
+/-- The chain of a simplex of the subobject vanishes in relative chains. -/
+-- Explicit functors in `app` keep the identity functors in `P.hom` out of the simp pattern.
+@[reassoc (attr := simp)]
+lemma ιChainComplex_hom_app_comp_chainComplexπ (R : C) (P : SSetPair.{w}) {n : ℕ}
+    (x : P.left _⦋n⦌) :
+    P.right.ιChainComplex (R := R) (P.hom.app (F := P.left) (G := P.right) _ x) ≫
+      (P.chainComplexπ R).f n = 0 := by
+  rw [← SSet.ι_chainComplexMap_f P.left P.right P.hom R x, Category.assoc,
+    P.chainComplex_condition_f, comp_zero]
+
+/-- The map of relative chains induced by a morphism of pairs sends the class of a simplex to the
+class of its image. -/
+@[reassoc (attr := simp)]
+lemma ιChainComplex_chainComplexπ_f_chainComplexMap_f (R : C) {P P' : SSetPair.{w}} (f : P ⟶ P')
+    {n : ℕ} (x : P.right _⦋n⦌) :
+    P.right.ιChainComplex x ≫ (P.chainComplexπ R).f n ≫ (chainComplexMap f R).f n =
+      P'.right.ιChainComplex (f.right.app (op ⦋n⦌) x) ≫ (P'.chainComplexπ R).f n := by
+  rw [← HomologicalComplex.comp_f, ← chainComplexπ_naturality, HomologicalComplex.comp_f,
+    SSet.ι_chainComplexMap_f_assoc]
+
 /-- If multiplication by a natural number `n` is invertible on the coefficients `R`, it is
 invertible on the relative chains of every pair of simplicial sets, which are a cokernel of chains
 on which it is invertible. -/

@@ -213,13 +213,8 @@ theorem norm_petermichlCorrelation_le (t : ℝ) : ‖petermichlCorrelation t‖ 
 /-- The correlation is supported in the closed interval `[-1, 1]`. -/
 theorem support_petermichlCorrelation_subset :
     Function.support petermichlCorrelation ⊆ Icc (-1) 1 := by
-  intro t ht
-  by_contra h
-  rcases not_and_or.mp h with h | h
-  · have hz := petermichlCorrelation_eq_zero_of_one_le (t := -t) (by linarith)
-    rw [petermichlCorrelation_neg] at hz
-    exact ht (neg_eq_zero.mp hz)
-  · exact ht (petermichlCorrelation_eq_zero_of_one_le (by simpa using le_of_not_ge h))
+  rw [petermichlCorrelation_def]
+  exact support_shiftCorrelation_subset support_petermichlGenerator_subset
 
 /-- The correlation has compact support. -/
 theorem hasCompactSupport_petermichlCorrelation : HasCompactSupport petermichlCorrelation :=

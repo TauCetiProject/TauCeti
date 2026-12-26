@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.Lattice.RationalFiltration
+import TauCeti.Algebra.Module.Lattice.GaloisStable.Basic
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+
+/-!
+# The trace filtration of a Galois-stable lattice
+
+Let `A` be a discrete valuation ring with fraction field `B`, uniformizer `t` and maximal ideal `𝔪`,
+let `L ⊆ A` be a field, and let `D` be a vector space over `L`. The *standard lattice* of
+`B ⊗[L] D` is `Λ₀ = A ⊗ D` (`TauCeti.standardLattice`). A second lattice `Λ` induces two
+filtrations:
+
+* the trace filtration `trFil^i = image (tⁱ Λ ∩ Λ₀ → Λ₀ / 𝔪 Λ₀)` of the residue space
+  `Λ₀ / 𝔪 Λ₀`, a vector space over the residue field of `A` (`Submodule.traceFiltration`);
+* the filtration `F^i = {d | 1 ⊗ d ∈ tⁱ Λ}` of `D` itself (`TauCeti.rationalFiltration`).
+
+The class of `1 ⊗ d` lies in `trFil^i` whenever `d ∈ F^i`, but in general not conversely. Suppose
+that a group `Γ` acts compatibly on `A` and `B`, trivially on `L`, and that `Γ`-invariant classes of
+`B` modulo `A`-submodules come from `L`. This file shows that for `Γ`-stable `Λ` the filtration
+`F` is an `L`-form of the trace filtration: `d ∈ F^i` exactly when the class of `1 ⊗ d` lies in
+`trFil^i`, and these classes span `trFil^i`. It follows that `dim F^i` is the number of elementary
+divisors of `Λ` relative to `Λ₀` that are at most `-i`: the jumps of `F` are the negatives of the
+elementary divisors.
+
+Together with `TauCeti.rationalFiltration_inj`, this says that `Λ ↦ F` is an injection from the
+`Γ`-stable lattices with elementary divisors `μ` to the filtrations of `D` of type `-μ`, through
+which the trace filtration factors. For `A = B_dR⁺` the trace filtration is the Białynicki-Birula
+map from lattices to filtrations. Without a group action, the trace filtration can be the same
+for different lattices; see `TauCeti.traceFiltration_shearedLattice_eq` in
+`TauCeti.Examples.Algebra.Module.Lattice.TraceFiltration`.
+
+## Main results
+
+* `TauCeti.mk_toStandardLattice_mem_traceFiltration_iff`: for stable `Λ`, the class of `1 ⊗ d`
+  lies in `trFil^i` exactly when `d ∈ F^i`.
+* `TauCeti.traceFiltration_standardLattice_eq_span`: for stable `Λ`, these classes span `trFil^i`.
+* `TauCeti.finrank_rationalFiltration`: the dimension of `F^i` in terms of elementary divisors.
+* `TauCeti.latticeElementaryDivisors_standardLattice_eq_iff`: two stable lattices have the same
+  elementary divisors relative to `Λ₀` exactly when their filtrations have the same dimensions.
+
+## References
+
+* P. Scholze and J. Weinstein, *Berkeley lectures on p-adic geometry*, Annals of Mathematics
+  Studies 207 (2020), Proposition 19.4.2.
+* I. Gleason, D. G. Lim and Y. Xu, *The connected components of affine Deligne–Lusztig varieties*,
+  §3.6, <https://arxiv.org/abs/2208.07195>.
+* S. Howe and C. Klevdal, *Admissible pairs and p-adic Hodge structures I: transcendence of the
+  de Rham lattice*, §3.2, <https://arxiv.org/abs/2308.11065>.
+-/
+
+public section
+
+open IsLocalRing Module TensorProduct
+open scoped Pointwise
+
+namespace TauCeti
+
+section CommRing
+
+variable {L A B D : Type*} [CommRing L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+  [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
+  [AddCommGroup D] [Module L D]
+
+omit [IsFractionRing A B] in
+/-- If `tⁱ Λ` contains `a ⊗ d` with `a ∈ A`, then the class of `a ⊗ d` in the residue space is
+spanned by classes of vectors `1 ⊗ d'` with `d'` in the `i`-th step of the filtration induced by
+`Λ`: either `a ∈ 𝔪`, and the class is zero, or `a` is a unit, and `d` itself lies in that step. -/
+private theorem mk_smul_toStandardLattice_mem_span {ϖ : A} {Λ : Submodule A (B ⊗[L] D)} {i : ℤ}
+    {a : A} {d : D} (hd : (algebraMap A B ϖ ^ (-i)) • (algebraMap A B a ⊗ₜ[L] d) ∈ Λ) :
+    Submodule.Quotient.mk (p := maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)))
+      (a • toStandardLattice L A B d) ∈ Submodule.span (A ⧸ maximalIdeal A)
+        ((fun d ↦ Submodule.Quotient.mk
+          (p := maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)))
+          (toStandardLattice L A B d)) '' (rationalFiltration ϖ Λ i : Set D)) := by
+  by_cases ha : a ∈ maximalIdeal A
+  · have h : a • toStandardLattice L A B d ∈
+        maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)) :=
+      Submodule.smul_mem_smul ha Submodule.mem_top
+    rw [(Submodule.Quotient.mk_eq_zero _).mpr h]
+    exact zero_mem _
+  · -- Here `a` is a unit, so `d` lies in the `i`-th step of the filtration.
+    rw [Submodule.Quotient.mk_smul]
+    refine Submodule.smul_of_tower_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem _ ?_))
+    have h : (algebraMap A B ϖ ^ (-i)) • (algebraMap A B a ⊗ₜ[L] d) =
+        a • ((algebraMap A B ϖ ^ (-i)) ⊗ₜ[L] d) := by
+      simp [smul_tmul', Algebra.smul_def, mul_comm]
+    rw [h] at hd
+    exact mem_rationalFiltration.mpr ((Λ.smul_mem_iff_of_isUnit (by simpa using ha)).mp hd)
+
+end CommRing
+
+variable {L A B D : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+  [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
+  [AddCommGroup D] [Module L D]
+
+section Stable
+
+variable {Γ : Type*} [Group Γ] [MulSemiringAction Γ A] [MulSemiringAction Γ B]
+  [SMulDistribClass Γ A B] [SMulCommClass L Γ B] {ϖ : A} {Λ Λ' : Submodule A (B ⊗[L] D)}
+
+variable (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S) →
+  ∃ a : L, x - algebraMap L B a ∈ S)
+
+include hinv
+
+/-- **The trace filtration of a stable lattice is defined over `L`.** Suppose that `Γ`-invariant
+classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the `i`-th step
+of the trace filtration of `Λ` is spanned by the classes of `1 ⊗ d`, for `d` in the `i`-th step of
+the filtration of `D` induced by `Λ`. -/
+theorem traceFiltration_standardLattice_eq_span (hϖ : Irreducible ϖ)
+    (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ) (i : ℤ) :
+    (standardLattice L A B D).traceFiltration B Λ i = Submodule.span (A ⧸ maximalIdeal A)
+      ((fun d ↦ Submodule.Quotient.mk (toStandardLattice L A B d)) ''
+        (rationalFiltration ϖ Λ i : Set D)) := by
+  have h0 : algebraMap A B ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
+  have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
+  apply le_antisymm
+  swap
+  · rw [Submodule.span_le]
+    rintro _ ⟨d, hd, rfl⟩
+    exact mk_toStandardLattice_mem_traceFiltration hϖ hd
+  set T := Submodule.span (A ⧸ maximalIdeal A)
+    ((fun d ↦ Submodule.Quotient.mk
+      (p := maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)))
+      (toStandardLattice L A B d)) '' (rationalFiltration ϖ Λ i : Set D))
+  -- The stable submodule `N = Λ₀ ∩ tⁱ Λ` is spanned by pure tensors, so reduce only those.
+  let N : Submodule A (B ⊗[L] D) := standardLattice L A B D ⊓
+    Λ.comap ((LinearMap.lsmul B (B ⊗[L] D) (algebraMap A B ϖ ^ (-i))).restrictScalars A)
+  have hN (w : B ⊗[L] D) : w ∈ N ↔ w ∈ standardLattice L A B D ∧
+    (algebraMap A B ϖ ^ (-i)) • w ∈ Λ := by simp [N]
+  have hle : N ≤ ((T.restrictScalars A).comap (Submodule.mkQ _)).map
+      (standardLattice L A B D).subtype := by
+    rw [← span_tmul_eq_of_forall_smul_mem hinv (N := N) fun g w hw ↦
+      (hN _).mpr ⟨smul_mem_standardLattice g ((hN w).mp hw).1,
+        IsDiscreteValuationRing.smul_smul_mem_iff.mpr (hΛ g _ ((hN w).mp hw).2)⟩, Submodule.span_le]
+    rintro _ ⟨hx, x, d, rfl⟩
+    rw [hN] at hx
+    rcases eq_or_ne d 0 with rfl | hd
+    · rw [tmul_zero]
+      exact zero_mem _
+    obtain ⟨a, rfl⟩ := (tmul_mem_standardLattice_iff hd).mp hx.1
+    refine ⟨a • toStandardLattice L A B d, ?_,
+      by simp [Algebra.algebraMap_eq_smul_one, smul_tmul']⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply]
+    exact mk_smul_toStandardLattice_mem_span hx.2
+  intro x hx
+  obtain ⟨v, hv, rfl⟩ := (Submodule.mem_traceFiltration_iff hϖ hπ).mp hx
+  replace hv : (v : B ⊗[L] D) ∈ N :=
+    (hN _).mpr ⟨v.property, hπ ▸ Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.mp hv⟩
+  obtain ⟨w, hw, hwv⟩ := hle hv
+  simpa [Subtype.ext hwv] using hw
+
+/-- **The trace filtration of a stable lattice, on vectors of `D`.** Suppose that `Γ`-invariant
+classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the class of
+`1 ⊗ d` lies in the `i`-th step of the trace filtration of `Λ` exactly when `1 ⊗ d` itself lies in
+`tⁱ Λ`, that is, when `d` lies in the `i`-th step of the filtration induced by `Λ`. -/
+theorem mk_toStandardLattice_mem_traceFiltration_iff (hϖ : Irreducible ϖ)
+    (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ) {i : ℤ} {d : D} :
+    Submodule.Quotient.mk (toStandardLattice L A B d) ∈
+      (standardLattice L A B D).traceFiltration B Λ i ↔ d ∈ rationalFiltration ϖ Λ i := by
+  rw [traceFiltration_standardLattice_eq_span hinv hϖ hΛ, mk_toStandardLattice_mem_span_image_iff]
+
+variable [FiniteDimensional L D] [Λ.IsFullLattice B]
+
+/-- **Type of the filtration induced by a stable lattice.** Suppose that `Γ`-invariant classes of
+`B` modulo `A`-submodules come from `L`, and let `Λ` be a `Γ`-stable full lattice. The dimension of
+the `i`-th step of the filtration it induces is the number of elementary divisors of `Λ`, relative
+to the standard lattice, that are at most `-i`. -/
+theorem finrank_rationalFiltration (hϖ : Irreducible ϖ)
+    (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ) (i : ℤ) :
+    finrank L (rationalFiltration ϖ Λ i) =
+      (((standardLattice L A B D).latticeElementaryDivisors B Λ).filter (· ≤ -i)).card := by
+  rw [← Submodule.finrank_traceFiltration, traceFiltration_standardLattice_eq_span hinv hϖ hΛ,
+    finrank_span_mk_toStandardLattice]
+
+/-- If `Γ`-invariant classes of `B` modulo `A`-submodules come from `L`, then two `Γ`-stable full
+lattices have the same position relative to the standard lattice exactly when the
+filtrations they induce have the same dimensions. -/
+theorem latticeElementaryDivisors_standardLattice_eq_iff [Λ'.IsFullLattice B]
+    (hϖ : Irreducible ϖ) (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ)
+    (hΛ' : ∀ (g : Γ), ∀ v ∈ Λ', g • v ∈ Λ') :
+    (standardLattice L A B D).latticeElementaryDivisors B Λ =
+        (standardLattice L A B D).latticeElementaryDivisors B Λ' ↔
+      ∀ i, finrank L (rationalFiltration ϖ Λ i) = finrank L (rationalFiltration ϖ Λ' i) := by
+  simp only [Submodule.latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq,
+    Submodule.finrank_traceFiltration, finrank_rationalFiltration hinv hϖ hΛ,
+    finrank_rationalFiltration hinv hϖ hΛ']
+
+end Stable
+
+end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Partition.Perm
 public import TauCeti.Order.Partition.Setoid
@@ -22,6 +23,10 @@ Pullback by a permutation moves the blocks by the inverse permutation
 (`Setoid.blocks_comap_perm`). Two setoids on the same finite type have equal size multisets
 exactly when one is such a pullback of the other (`Setoid.sizes_eq_iff`). Thus a
 permutation-invariant weight on labelled partitions depends only on their block sizes.
+
+The block sizes are positive (`Setoid.zero_notMem_sizes`) and add up to the number of labels
+(`Setoid.sum_sizes`), so they form a partition `Setoid.sizesPartition` of `Nat.card α` in the
+sense of `Nat.Partition`.
 -/
 
 public section
@@ -109,5 +114,30 @@ theorem sizes_eq_iff [Finite α] (p q : Setoid α) :
     rw [blocks_comap_perm, inv_smul_eq_iff, hσ]
   · rintro ⟨σ, rfl⟩
     exact (p.sizes_comap_perm σ).symm
+
+/-- The block sizes of a partition of a finite type add up to the number of labels. -/
+@[simp]
+theorem sum_sizes [Finite α] (p : Setoid α) : p.sizes.sum = Nat.card α := by
+  classical
+  let _ := Fintype.ofFinite α
+  rw [sizes_def, Finset.sum_map_val, p.blocks.sum_card_parts, Finset.card_univ,
+    Nat.card_eq_fintype_card]
+
+/-- Every block of a partition is nonempty, so no block size is zero. -/
+theorem zero_notMem_sizes [Finite α] (p : Setoid α) : 0 ∉ p.sizes := by
+  rw [mem_sizes_iff]
+  rintro ⟨a, ha⟩
+  exact Nat.card_ne_zero.2 ⟨⟨⟨a, p.refl a⟩⟩, inferInstance⟩ ha
+
+/-- The block sizes of a partition of a finite type `α`, as a partition of `Nat.card α`. -/
+noncomputable def sizesPartition [Finite α] (p : Setoid α) : (Nat.card α).Partition where
+  parts := p.sizes
+  parts_pos hi := Nat.pos_of_ne_zero fun h => p.zero_notMem_sizes (h ▸ hi)
+  parts_sum := p.sum_sizes
+
+/-- The parts of `Setoid.sizesPartition p` are the block sizes of `p`. -/
+@[simp]
+theorem sizesPartition_parts [Finite α] (p : Setoid α) : p.sizesPartition.parts = p.sizes := by
+  rw [sizesPartition]
 
 end Setoid

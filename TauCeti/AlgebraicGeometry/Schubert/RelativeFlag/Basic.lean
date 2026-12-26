@@ -56,6 +56,8 @@ Grassmannian.
   locally directed along `flagBundleChartMap`.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleπ E q i`: the projection to the relative
   Grassmannian `E.grassmannian (q i)` of the `i`th step.
+* `AlgebraicGeometry.Scheme.Modules.flagBundleIsoGrassmannian E q h i hd`: for a list of length one,
+  the isomorphism over `X` from the flag bundle to the relative Grassmannian of its step.
 
 ## Main results
 
@@ -83,7 +85,9 @@ Grassmannian.
   that of the flag scheme of `Γ(E, U)`, and the projections lie over `X`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_flagBundleToBase_empty` and
   `AlgebraicGeometry.Scheme.Modules.isIso_flagBundleπ_singleton`: the flag bundle of the empty list
-  is `X`, and that of a single rank is the relative Grassmannian.
+  is `X`, and that of a single rank is the relative Grassmannian. Use
+  `AlgebraicGeometry.Scheme.Modules.isIso_flagBundleπ_of_eq_one` for a list whose length is only
+  provably one.
 
 ## References
 
@@ -98,7 +102,9 @@ The construction is adapted from `Grassmannians.Refinement.relativeFlag` in Rich
 unpublished Lean formalization of Grassmannians. The affine pullback criterion adapts the
 descent step of his `Grassmannians.Refinement.GapAtlas.isPullback_toFlag` and follows
 `AlgebraicGeometry.Scheme.Hom.isPullback_pullbackTildeGrassmannianHom` for the comparison of
-the charts over affine opens with the pullbacks.
+the charts over affine opens with the pullbacks. The isomorphism
+`AlgebraicGeometry.Scheme.Modules.flagBundleIsoGrassmannian` is adapted from
+`relativeSingleRankIso` in his `Grassmannians.Refinement.RelativeEnds`.
 -/
 
 public section
@@ -489,6 +495,54 @@ instance isIso_flagBundleπ_singleton (q : Fin 1 → ℕ) : IsIso (flagBundleπ 
     (E.grassmannianOpenCover (q 0)).of_forall_isPullback (MorphismProperty.isomorphisms _)
       fun U ↦ ⟨_, _, _, (isPullback_flagBundleπ E q U 0).flip,
         (MorphismProperty.isomorphisms.iff _).mpr (isIso_flagSchemeπ_singleton _ _ q)⟩
+
+/-- For a list whose length `n` is equal to one, the projection to its only step is an
+isomorphism. Use this when `n` is not literally `1`. -/
+theorem isIso_flagBundleπ_of_eq_one (h : n = 1) (i : Fin n) : IsIso (flagBundleπ E q i) := by
+  subst h
+  obtain rfl := Fin.eq_zero i
+  infer_instance
+
+/-- **One-step flags are points of a Grassmannian.** The isomorphism over `X` from the flag bundle
+of a list of length one to the relative Grassmannian of its only rank `d`. Both the length and the
+rank are given by equations, since they may be known only by a computation. -/
+noncomputable def flagBundleIsoGrassmannian (h : n = 1) (i : Fin n) {d : ℕ} (hd : q i = d) :
+    Over.mk (flagBundleToBase E q) ≅ Over.mk (E.grassmannianToBase d) :=
+  have := isIso_flagBundleπ_of_eq_one E q h i
+  Over.isoMk (asIso (flagBundleπ E q i) ≪≫ eqToIso (congrArg E.grassmannian hd))
+    (by subst hd; simp)
+
+variable {d : ℕ}
+
+/-- The isomorphism of a one-step flag bundle with the Grassmannian is the projection to its
+step. -/
+theorem flagBundleIsoGrassmannian_hom_left (h : n = 1) (i : Fin n) (hd : q i = d) :
+    (flagBundleIsoGrassmannian E q h i hd).hom.left =
+      flagBundleπ E q i ≫ eqToHom (congrArg E.grassmannian hd) := by
+  simp [flagBundleIsoGrassmannian]
+
+/-- The step of the flag given by a point of the Grassmannian is that point. -/
+@[reassoc (attr := simp)]
+theorem flagBundleIsoGrassmannian_inv_left_flagBundleπ (h : n = 1) (i : Fin n) (hd : q i = d) :
+    (flagBundleIsoGrassmannian E q h i hd).inv.left ≫ flagBundleπ E q i =
+      eqToHom (congrArg E.grassmannian hd.symm) := by
+  rw [← cancel_mono (eqToHom (congrArg E.grassmannian hd)), Category.assoc,
+    ← flagBundleIsoGrassmannian_hom_left E q h i hd, Over.inv_left_hom_left, eqToHom_trans,
+    eqToHom_refl]
+
+/-- The isomorphism of a one-step flag bundle with the Grassmannian lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem flagBundleIsoGrassmannian_hom_left_toBase (h : n = 1) (i : Fin n) (hd : q i = d) :
+    (flagBundleIsoGrassmannian E q h i hd).hom.left ≫ E.grassmannianToBase d =
+      flagBundleToBase E q :=
+  Over.w (flagBundleIsoGrassmannian E q h i hd).hom
+
+/-- The inverse isomorphism lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem flagBundleIsoGrassmannian_inv_left_toBase (h : n = 1) (i : Fin n) (hd : q i = d) :
+    (flagBundleIsoGrassmannian E q h i hd).inv.left ≫ flagBundleToBase E q =
+      E.grassmannianToBase d :=
+  Over.w (flagBundleIsoGrassmannian E q h i hd).inv
 
 end AlgebraicGeometry.Scheme.Modules
 

@@ -61,6 +61,8 @@ the everywhere-integral units together with the principal finite ideles.
   `IsDedekindDomain.FiniteAdeleRing.ker_toFractionalIdeal`: the fractional-ideal map is surjective
   with kernel the everywhere-integral units, so the invertible fractional ideals are the quotient
   of the finite ideles by `𝒪̂ˣ`.
+* `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_unitsMap_val`: the image of a unit of
+  the integral finite adeles has fractional ideal `1`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq_count`: every invertible fractional
   ideal has a finite-idele representative with the corresponding local orders.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq`: a finite idele with any prescribed
@@ -535,6 +537,14 @@ theorem ker_toFractionalIdeal :
   ext x
   simp only [MonoidHom.mem_ker, toFractionalIdeal_eq_one_iff, mem_integralUnits_iff,
     adicOrd_eq_zero_iff]
+
+/-- An integral adelic unit defines the trivial fractional ideal. -/
+@[simp]
+theorem toFractionalIdeal_unitsMap_val (x : (integralAdeles R K)ˣ) :
+    toFractionalIdeal (Units.map ((integralAdeles R K).val : integralAdeles R K →* 𝔸ᶠ[R, K]) x) =
+      1 := by
+  rw [← MonoidHom.mem_ker, ker_toFractionalIdeal, ← range_units_map_val_eq_integralUnits]
+  exact MonoidHom.mem_range.mpr ⟨x, rfl⟩
 
 /-! ### Principal finite ideles and the class group -/
 

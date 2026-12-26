@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Geometry.MeasureTheory.Density
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Vague
@@ -33,6 +34,8 @@ countably `k`-rectifiable set `Γ`, that is, the weight of a rectifiable `k`-var
 
 * `MeasureTheory.Measure.blowUp_apply_vadd_smul`: `μ_{x,r}(A) = r ^ (-k) μ (x + r • A)` for
   `r > 0`.
+* `MeasureTheory.Measure.measure_vadd_smul_of_blowUp_eq_map_sub`: if `μ_{x,r}` is the translate of
+  `μ` that takes `x` to `0`, then `μ (x + r • A) = r ^ k μ (x + A)` for every set `A`.
 * `MeasureTheory.Measure.blowUp_euclideanHausdorffMeasure`: the blow-ups of `μHE[k]` are `μHE[k]`.
 * `AffineSubspace.blowUp_euclideanHausdorffMeasure_restrict`: at a point `x` of an affine subspace
   `A`, the blow-ups of `μHE[k]⌞A` are `μHE[k]⌞A.direction`.
@@ -118,6 +121,17 @@ theorem blowUp_apply_ball (hr : 0 < r) (ρ : ℝ) :
   ext y
   simp [norm_smul, abs_of_pos hr, dist_eq_norm, inv_mul_lt_iff₀ hr]
 
+/-- The density ratio of a blow-up at `0` and radius `ρ` is the density ratio of `μ` at `x` and
+radius `r ρ`. -/
+theorem densityRatio_blowUp (hr : 0 < r) (ρ : ℝ) :
+    (μ.blowUp k x r).densityRatio k 0 ρ = μ.densityRatio k x (r * ρ) := by
+  have hr₀ : ENNReal.ofReal r ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hr).ne'
+  have hr₁ : ENNReal.ofReal r ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  rw [densityRatio_eq_measure_ball_div, densityRatio_eq_measure_ball_div, blowUp_apply_ball hr,
+    ENNReal.ofReal_mul hr.le, mul_pow, mul_left_comm (TauCeti.unitBallVolume k), ← ENNReal.inv_pow,
+    div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv (.inl hr₀) (.inl hr₁)]
+  ring
+
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `r ≠ 0`, the dilation `y ↦ r⁻¹ • (y - x)` along which `μ.blowUp k x r` pushes `μ` forward,
 as a homeomorphism of `E`; its inverse is `z ↦ r • z + x`. -/
@@ -136,16 +150,29 @@ theorem coe_blowUpDilation_symm (hr : r ≠ 0) :
   ext z
   simp [blowUpDilation]
 
-/-- **The defining identity of blow-ups.** For `r ≠ 0`, a blow-up gives a measurable set `s` the
+/-- **The defining identity of blow-ups.** For `r ≠ 0`, a blow-up gives every set `s` the
 mass `(ENNReal.ofReal r)⁻¹ ^ k * μ (x + r • s)`, that is `r ^ (-k) μ (x + r • s)` for `r > 0`. -/
-theorem blowUp_apply_vadd_smul (hr : r ≠ 0) {s : Set E} (hs : MeasurableSet s) :
+theorem blowUp_apply_vadd_smul (hr : r ≠ 0) (s : Set E) :
     μ.blowUp k x r s = (ENNReal.ofReal r)⁻¹ ^ k * μ (x +ᵥ r • s) := by
-  rw [blowUp_apply hs]
+  have he := (blowUpDilation x hr).measurableEmbedding
+  rw [coe_blowUpDilation] at he
+  rw [blowUp_def, smul_apply, he.map_apply, smul_eq_mul]
   rw [show (fun y ↦ r⁻¹ • (y - x)) = (r⁻¹ • ·) ∘ (· - x) from rfl, preimage_comp,
     preimage_smul_inv₀ hr]
   congr 2
   ext y
   simp [mem_vadd_set_iff_neg_vadd_mem, sub_eq_neg_add]
+
+/-- **Dilation invariance on sets.** If the blow-up of `μ` at `x` at scale `r > 0` is the translate
+of `μ` that takes `x` to `0`, then `μ (x + r • A) = r ^ k μ (x + A)` for every set `A`. -/
+theorem measure_vadd_smul_of_blowUp_eq_map_sub (hr : 0 < r) (h : μ.blowUp k x r = μ.map (· - x))
+    (A : Set E) : μ (x +ᵥ r • A) = ENNReal.ofReal r ^ k * μ (x +ᵥ A) := by
+  have hone : μ.map (· - x) = μ.blowUp k x 1 := by simp [blowUp_def]
+  have hA := congrArg (· A) (h.trans hone)
+  simp only [blowUp_apply_vadd_smul hr.ne', blowUp_apply_vadd_smul one_ne_zero, one_smul,
+    ENNReal.ofReal_one, inv_one, one_pow, one_mul] at hA
+  rw [← hA, ← mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hr).ne'
+    ENNReal.ofReal_ne_top, one_pow, one_mul]
 
 /-- Integrals against a blow-up are `r ^ (-k)` times integrals of the dilated function. -/
 theorem integral_blowUp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (hr : 0 < r)
@@ -204,8 +231,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 blow-ups. -/
 theorem blowUp_euclideanHausdorffMeasure (hr : 0 < r) :
     (μHE[k] : Measure E).blowUp k x r = μHE[k] := by
-  ext s hs
-  rw [blowUp_apply_vadd_smul hr.ne' hs, measure_vadd, euclideanHausdorffMeasure_smul₀ k hr.ne']
+  ext s _
+  rw [blowUp_apply_vadd_smul hr.ne', measure_vadd, euclideanHausdorffMeasure_smul₀ k hr.ne']
   simp [ENNReal.smul_def, ← mul_assoc, ← mul_pow, ← Real.eNorm_of_nonneg hr.le, eNorm_eq_nnNorm,
     ENNReal.inv_mul_cancel, hr.ne']
 

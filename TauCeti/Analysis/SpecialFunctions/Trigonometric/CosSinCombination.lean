@@ -15,6 +15,16 @@ derivatives `G(t) = b cos t - a sin t`. Their cross difference at two times depe
 time difference: `F(u) G(v) - G(u) F(v) = (a² + b²) sin (u - v)`
 (`Real.mul_sub_mul_eq_mul_sin_sub`). This is the trigonometric form of the Christoffel–Darboux
 numerator, which produces the sine kernel in bulk scaling limits.
+
+Shifting the phase of the cosine by `Φ` multiplies the cross difference of a sine and a cosine
+by `cos Φ`: `sin A cos (B - Φ) - cos (A - Φ) sin B = cos Φ sin (A - B)` for complex `A`, `B`, `Φ`
+(`Complex.sin_mul_cos_sub_sub_cos_sub_mul_sin`). This evaluates the determinant of pairs of
+functions of the form `sin θ` and `cos (θ - Φ)`, such as the Wronskian of trigonometric
+approximations of Hermite–Biehler functions. For the pairs `(c sin A / u, c cos (A - Φ) / v)` and
+`(d sin B / u, d cos (B - Φ) / v)` the determinant is `c d cos Φ sin (A - B) / (u v)`
+(`Complex.mul_sin_div_mul_cos_sub_div_sub`), and with the second pair conjugated and `u`, `v`, `Φ`
+real it is `c conj d cos Φ sin (A - conj B) / (u v)`
+(`Complex.mul_sin_div_mul_conj_cos_sub_div_sub`).
 -/
 
 public section
@@ -31,3 +41,32 @@ theorem mul_sub_mul_eq_mul_sin_sub (a b u v : ℝ) :
   ring
 
 end Real
+
+namespace Complex
+
+open scoped ComplexConjugate
+
+/-- The cross difference of a sine and a phase-shifted cosine at two points:
+`sin A cos (B - Φ) - cos (A - Φ) sin B = cos Φ sin (A - B)`. -/
+theorem sin_mul_cos_sub_sub_cos_sub_mul_sin (A B Φ : ℂ) :
+    sin A * cos (B - Φ) - cos (A - Φ) * sin B = cos Φ * sin (A - B) := by
+  rw [cos_sub, cos_sub, sin_sub]
+  ring
+
+/-- The determinant of the pairs `(c sin A / u, c cos (A - Φ) / v)` and
+`(d sin B / u, d cos (B - Φ) / v)` is `c d cos Φ sin (A - B) / (u v)`. -/
+theorem mul_sin_div_mul_cos_sub_div_sub (c d u v A B Φ : ℂ) :
+    c * sin A / u * (d * cos (B - Φ) / v) - c * cos (A - Φ) / v * (d * sin B / u) =
+      c * d * cos Φ * sin (A - B) / (u * v) := by
+  linear_combination (c * d / (u * v)) * sin_mul_cos_sub_sub_cos_sub_mul_sin A B Φ
+
+/-- For real `u`, `v`, `Φ`, the determinant of the pair `(c sin A / u, c cos (A - Φ) / v)` and the
+conjugate of the pair `(d sin B / u, d cos (B - Φ) / v)` is
+`c conj d cos Φ sin (A - conj B) / (u v)`. -/
+theorem mul_sin_div_mul_conj_cos_sub_div_sub (c d A B : ℂ) (u v Φ : ℝ) :
+    c * sin A / u * conj (d * cos (B - Φ) / v) - c * cos (A - Φ) / v * conj (d * sin B / u) =
+      c * conj d * cos Φ * sin (A - conj B) / (u * v) := by
+  simp only [map_div₀, map_mul, conj_ofReal, ← sin_conj, ← cos_conj, map_sub]
+  exact mul_sin_div_mul_cos_sub_div_sub c (conj d) u v A (conj B) Φ
+
+end Complex

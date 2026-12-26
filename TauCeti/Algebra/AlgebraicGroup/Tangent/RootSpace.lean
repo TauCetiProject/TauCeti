@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
@@ -63,6 +64,8 @@ which `Φ` is read off.
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
   `α`-weight submodule by the value of `α` at that point.
+* `Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of
+  `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
 * `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: weight-space membership can be
   tested using the universal point of `D(M)`.
 * `Derivation.lie_mem_adjointWeightSpace_mul`: the adjoint weight decomposition is a Lie
@@ -429,6 +432,16 @@ theorem endOfPoint_tmul_of_mem_adjointWeightSpace {A : Type*} [CommSemiring A] [
     adjointComodule (R := R) (H := H)
   DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace
     (Module.Dual R (Bialgebra.CotangentSpace R H)) π f a hx
+
+/-- **A rational point `t` of `D(M)` acts on `𝔤_α` by the unit `α(t)`**, for the adjoint action on
+the Lie algebra itself, without scalar extension. -/
+theorem basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace
+    (π : H →ₐc[R] MonoidAlgebra R M) (t : WithConv (MonoidAlgebra R M →ₐ[R] R)) {α : M}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
+    Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H))
+        (BialgHom.mapDomain π t) x =
+      DiagonalizableGroup.charOfPoint t.ofConv α • x :=
+  DiagonalizableGroup.basePointsRepresentation_mapDomain_of_mem_weightSpace π t hx
 
 private theorem map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace
     {π : H →ₐc[R] MonoidAlgebra R M} {α : M}

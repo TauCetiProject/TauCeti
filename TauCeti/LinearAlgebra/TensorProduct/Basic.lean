@@ -244,6 +244,14 @@ theorem rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id (b τ : N 
       (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N := by
   rw [rTensor_add_lTensor_comp_rTensor_comp_self b τ d hodd, hτ, rTensor_id, comp_id]
 
+/-- Tensoring `f` with `P` and then with `T` is, up to the exchange of the two factors, tensoring
+`f` with `T` and then with `P`. -/
+theorem lTensor_lTensor_comm (f : M →ₗ[R] N) (P T : Type*) [AddCommMonoid P] [Module R P]
+    [AddCommMonoid T] [Module R T] :
+    (f.lTensor P).lTensor T = (TensorProduct.leftComm R P T N).toLinearMap ∘ₗ
+      (f.lTensor T).lTensor P ∘ₗ (TensorProduct.leftComm R T P M).toLinearMap := by
+  ext; simp
+
 end Naturality
 
 /-- Apply a linear functional to the right factor of a tensor, linearly in the functional. -/

@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
-# Hadamard's bound for entrywise bounded matrices
+# Consequences of Hadamard's inequality: entrywise bounded matrices and the adjugate
 
 If every entry of a square matrix `A` of size `n` over `𝕜` has norm at most `c`, every row has
 Euclidean norm at most `√n * c`, and Hadamard's inequality (`Matrix.norm_det_le_prod_norm_toLp`)
@@ -27,10 +28,16 @@ the rows, so changing the rows one at a time gives
 most `c` and those of `A - B` norm at most `ε`, again with no factorial
 (compare `Matrix.norm_det_sub_det_le`).
 
+Hadamard's inequality also bounds the columns of the adjugate: the entries of column `i` are the
+cofactors of row `i`, so only the other rows of `A` enter the bound.
+
 ## Main results
 
 * `Matrix.norm_det_le_sqrt_card_mul_pow`: `‖det A‖ ≤ (√n * c) ^ n`.
 * `Matrix.norm_det_sub_det_le_sqrt_card`: `‖det A - det B‖ ≤ n * (√n * c) ^ (n - 1) * (√n * ε)`.
+* `Matrix.norm_toLp_col_adjugate_le_prod_norm_toLp`: column `i` of the adjugate of a square
+  matrix over `ℝ` or `ℂ` has Euclidean norm at most the product of the Euclidean norms of the rows
+  other than row `i`.
 
 ## References
 
@@ -85,5 +92,27 @@ theorem norm_det_sub_det_le_sqrt_card {A B : Matrix n n 𝕜} {c ε : ℝ}
   gcongr
   · exact max_le (hrows hc hA) (hrows hc hB)
   · exact hrows hε fun i j ↦ by simpa using hAB i j
+
+/-- **Hadamard's inequality for the adjugate.** Column `i` of the adjugate of a square matrix `A`
+over `ℝ` or `ℂ` has Euclidean norm at most the product of the Euclidean norms of the rows of `A`
+other than row `i`. -/
+theorem norm_toLp_col_adjugate_le_prod_norm_toLp (A : Matrix n n 𝕜) (i : n) :
+    ‖WithLp.toLp 2 (A.adjugate.col i)‖ ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (A k)‖ := by
+  set v : EuclideanSpace 𝕜 n := WithLp.toLp 2 (A.adjugate.col i)
+  -- Replace row `i` of `A` by the conjugate of `v`: the determinant becomes `‖v‖ ^ 2`.
+  have hdet : (A.updateRow i (star v.ofLp)).det = inner 𝕜 v v := by
+    rw [det_updateRow_eq_dotProduct_adjugate, EuclideanSpace.inner_eq_star_dotProduct]
+    simp [v, dotProduct]
+  have h := calc ‖v‖ ^ 2
+      = ‖(A.updateRow i (star v.ofLp)).det‖ := by simp [hdet, inner_self_eq_norm_sq_to_K]
+    _ ≤ ∏ k, ‖WithLp.toLp 2 (A.updateRow i (star v.ofLp) k)‖ := norm_det_le_prod_norm_toLp _
+    _ = ‖v‖ * ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (A k)‖ := by
+      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), updateRow_self]
+      congr 1
+      · simp [EuclideanSpace.norm_eq]
+      · exact Finset.prod_congr rfl fun k hk ↦ by rw [updateRow_ne (Finset.ne_of_mem_erase hk)]
+  have h0 : 0 ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (A k)‖ :=
+    Finset.prod_nonneg fun _ _ ↦ norm_nonneg _
+  nlinarith
 
 end Matrix

@@ -44,6 +44,8 @@ character sums `TauCeti.subgroupCharSum`.
   `MonoidHom.charEval_subgroupCharSum_eq_zero`: the evaluation of a character sum over a finite
   subgroup `H`, which is `#H` or `0` (row orthogonality); the norm element `∑_{h ∈ H} h` is the
   case of the trivial character.
+* `Module.Basis.addMonoidAlgebraLift_single_one_eq_prod`: the value at `e_y` is the product of
+  the powers `t_j ^ y_j` of the coordinates of `y` in the basis.
 
 ## References
 
@@ -207,6 +209,15 @@ noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → R
 theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
     b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
   rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
+
+/-- The value of `b.addMonoidAlgebraLift t` at `e_y` is the product of the powers `t_j ^ y_j`,
+where `y_j` are the coordinates of `y` in the basis `b`. -/
+theorem addMonoidAlgebraLift_single_one_eq_prod (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
+      ∏ j ∈ (b.repr y).support, ((t j ^ b.repr y j : Rˣ) : R) := by
+  rw [addMonoidAlgebraLift_single, Module.Basis.constr_apply, Finsupp.sum, toMul_sum,
+    Units.coe_prod]
+  simp only [toMul_zsmul, toMul_ofMul]
 
 end Module.Basis
 

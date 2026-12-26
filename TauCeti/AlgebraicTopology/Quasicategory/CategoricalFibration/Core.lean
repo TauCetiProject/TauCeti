@@ -27,6 +27,8 @@ the restriction of a functor on `L` extends to a natural equivalence of functors
   induces a Kan fibration of cores.
 * `SSet.categoricalFibration_pre_app`: restriction of functors to a quasicategory along a
   monomorphism is a categorical fibration.
+* `SSet.exists_comp_eq_of_isEquivalence`: a map that extends along a monomorphism up to equivalence
+  extends strictly.
 
 ## References
 
@@ -152,5 +154,23 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
       rw [Equiv.apply_symm_apply]
       exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
     · exact (yonedaEquiv_comp H _).symm.trans (by rw [hH, Equiv.apply_symm_apply])
+
+/-- **Extension along a monomorphism up to equivalence is enough.** Let `i : K ⟶ L` be a
+monomorphism and `g : L ⟶ E` a map to a quasicategory. If the restriction `i ≫ g` is equivalent to
+`f : K ⟶ E`, then `g` is equivalent to a map whose restriction to `K` is equal to `f`. -/
+theorem exists_comp_eq_of_isEquivalence {K L : SSet.{u}} (i : K ⟶ L) [Mono i] {E : SSet.{u}}
+    [Quasicategory E] (g : L ⟶ E) {f : K ⟶ E}
+    (e : Edge ((ihomObj₀Equiv K E).symm (i ≫ g)) ((ihomObj₀Equiv K E).symm f))
+    (he : e.IsEquivalence) :
+    ∃ (g' : L ⟶ E) (e' : Edge ((ihomObj₀Equiv L E).symm g) ((ihomObj₀Equiv L E).symm g')),
+      e'.IsEquivalence ∧ i ≫ g' = f := by
+  revert e
+  rw [← pre_app_app_ihomObj₀Equiv_symm i g]
+  intro e he
+  obtain ⟨y, e', he', hy⟩ := CategoricalFibration.exists_isEquivalence_lift _ e he
+  obtain ⟨g', rfl⟩ := (ihomObj₀Equiv L E).symm.surjective y
+  refine ⟨g', e', he', (ihomObj₀Equiv K E).symm.injective ?_⟩
+  rw [← pre_app_app_ihomObj₀Equiv_symm, ← (e'.map ((pre i).app E)).tgt_eq, Edge.map_edge, hy,
+    e.tgt_eq]
 
 end SSet

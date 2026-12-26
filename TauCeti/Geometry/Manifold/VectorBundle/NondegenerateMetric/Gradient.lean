@@ -31,6 +31,8 @@ dual.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
+  `C^(n+1)` function is `C^n` when the metric is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.continuousAt_gradient`: the gradient of a `C¹`
   function is continuous, whatever the regularity of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_mvfderiv`: the inverse metric on
@@ -130,11 +132,27 @@ theorem gradient_add_apply {u w : M → ℝ} {x : M} (hu : MDifferentiableAt I �
   rw [gradient_def, gradient_def, gradient_def, mvfderiv_add hu hw,
     ContinuousLinearMap.toLinearMap_add, map_add]
 
+/-- The metric gradient of a `C^(n+1)` function is `C^n`, for a metric of class `C^k` with
+`n ≤ k`. -/
+theorem contMDiffAt_gradient {n : ℕ∞ω} (hn : n ≤ k) {u : M → ℝ} {x : M}
+    (hu : ContMDiffAt I 𝓘(ℝ) (n + 1) u x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E)) n
+      (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (g.gradient u x)) x :=
+  g.contMDiffAt_sharp hn hu.contMDiffAt_totalSpaceMk_mvfderiv
+
+/-- The metric gradient of a function which is `C²` at `x` is differentiable at `x`, for a metric of
+class `C^k` with `1 ≤ k`. -/
+theorem mdifferentiableAt_gradient (hk : 1 ≤ k) {u : M → ℝ} {x : M}
+    (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
+    MDifferentiableAt I (I.prod 𝓘(ℝ, E))
+      (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (g.gradient u x)) x :=
+  have h : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by rwa [one_add_one_eq_two]
+  (g.contMDiffAt_gradient hk h).mdifferentiableAt one_ne_zero
+
 /-- The metric gradient of a `C¹` function is continuous, whatever the regularity of the metric. -/
 theorem continuousAt_gradient {u : M → ℝ} {x : M} (hu : ContMDiffAt I 𝓘(ℝ) 1 u x) :
     ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (g.gradient u x)) x :=
-  (g.contMDiffAt_sharp bot_le (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv (n := 0)
-    (by simpa using hu))).continuousAt
+  (g.contMDiffAt_gradient (n := 0) bot_le (by simpa using hu)).continuousAt
 
 /-- The inverse metric on two differentials is the metric on the two gradients:
 `g⁻¹(du, dw) = g(grad u, grad w)`. -/

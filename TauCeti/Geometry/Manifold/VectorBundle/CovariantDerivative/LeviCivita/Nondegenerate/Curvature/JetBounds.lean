@@ -157,14 +157,14 @@ private theorem IsLeviCivitaConnection.chart_curvatureTensor_eq
     {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     (hcov : g.IsLeviCivitaConnection cov)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt I x₀).target) (a c w : E) :
-    letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+    letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
     let x := (extChartAt I x₀).symm z
     let e := trivializationAt E (TangentSpace I) x₀
     let Γ := christoffelSecondKind (g.chartMetric x₀)
     e.continuousLinearMapAt ℝ x
       (cov.curvatureTensor x (e.symm x a) (e.symm x c) (e.symm x w)) =
       fderiv ℝ Γ z a c w - fderiv ℝ Γ z c a w + Γ z a (Γ z c w) - Γ z c (Γ z a w) := by
-  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
   let b := finBasis ℝ E
   let x := (extChartAt I x₀).symm z
   let e := trivializationAt E (TangentSpace I) x₀
@@ -191,7 +191,7 @@ theorem exists_norm_iteratedFDeriv_leviCivita_curvatureTensor_le
       (∀ v, a * ‖v‖ ^ 2 ≤ g.chartMetric x₀ z v v) →
       (∀ j ≤ q + 2, ‖iteratedFDeriv ℝ j (g.chartMetric x₀) z‖ ≤ A) →
       ∀ j ≤ q, ∀ u v w : E,
-        letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+        letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
         let e := trivializationAt E (TangentSpace I) x₀
         ‖iteratedFDeriv ℝ j (fun y ↦
           let x := (extChartAt I x₀).symm y
@@ -208,7 +208,7 @@ theorem exists_norm_iteratedFDeriv_leviCivita_curvatureTensor_le
   have hG := (g.contDiffOn_chartMetric x₀).contDiffAt (hU.mem_nhds hz)
   have hΓ := contDiffAt_christoffelSecondKind (n := (j : ℕ∞ω) + 1) hG (by simp)
     (g.nondegenerate_chartMetric hz)
-  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
   let e := trivializationAt E (TangentSpace I) x₀
   let Γ := christoffelSecondKind G
   have heq : (fun y ↦

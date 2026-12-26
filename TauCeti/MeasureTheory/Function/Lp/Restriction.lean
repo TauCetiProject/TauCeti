@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 
 /-!
 # Restriction and set integration on finite-measure sets
@@ -550,18 +551,17 @@ variable {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F] [NormedSpace �
 /-- The restriction `Lᵖ(μ|t) → Lᵖ(μ|s)` for `s ⊆ t`, as a continuous linear map: it sends the
 class of `f` on `t` to the class of `f` on `s`. -/
 def Lp.restrictOfSubsetL (hst : s ⊆ t) : Lp F p (μ.restrict t) →L[ℝ] Lp F p (μ.restrict s) :=
-  Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top
-    ((Measure.restrict_mono_set μ hst).trans_eq (one_smul _ _).symm)
+  Lp.ofMeasureLE (Measure.restrict_mono_set μ hst)
 
 /-- The restriction to `s ⊆ t` of an `Lᵖ(μ|t)` class agrees with it almost everywhere on `s`. -/
 theorem Lp.coeFn_restrictOfSubsetL (hst : s ⊆ t) (f : Lp F p (μ.restrict t)) :
     Lp.restrictOfSubsetL hst f =ᵐ[μ.restrict s] f :=
-  Lp.coeFn_LpToLpOfMeasureLeSMul _ _ f
+  Lp.coeFn_ofMeasureLE (Measure.restrict_mono_set μ hst) f
 
 /-- The restriction `Lᵖ(μ|t) → Lᵖ(μ|s)` has norm at most one. -/
 theorem Lp.norm_restrictOfSubsetL_le (hst : s ⊆ t) :
     ‖(Lp.restrictOfSubsetL hst : Lp F p (μ.restrict t) →L[ℝ] Lp F p (μ.restrict s))‖ ≤ 1 :=
-  (Lp.norm_LpToLpOfMeasureLeSMul_le _ _).trans (by simp)
+  Lp.norm_ofMeasureLE_le (Measure.restrict_mono_set μ hst)
 
 /-- Restricting to `t` and then to `s ⊆ t` is restricting to `s`. -/
 @[simp]

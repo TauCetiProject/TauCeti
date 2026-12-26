@@ -101,6 +101,13 @@ theorem positiveRestrictedRootSpace_eq_iSup :
     exact lt_irrefl _ h
   exact le_iSup₂_of_le μ (mem_restrictedRoots.mpr ⟨hμ, hbot⟩) (le_iSup_of_le h le_rfl)
 
+/-- `𝔫` is the sum of the restricted root spaces over the set of the restricted roots positive at
+`H₀`. -/
+theorem positiveRestrictedRootSpace_eq_biSup_sep :
+    𝔞.positiveRestrictedRootSpace H₀ =
+      ⨆ μ ∈ {μ ∈ 𝔞.restrictedRoots | 0 < μ H₀}, 𝔞.restrictedRootSpace μ := by
+  simp only [positiveRestrictedRootSpace, Set.mem_ofPred_eq, iSup_and]
+
 /-- `𝔫` contains the restricted root space of every functional positive at `H₀`. -/
 theorem restrictedRootSpace_le_positiveRestrictedRootSpace (h : 0 < μ H₀) :
     𝔞.restrictedRootSpace μ ≤ 𝔞.positiveRestrictedRootSpace H₀ := by

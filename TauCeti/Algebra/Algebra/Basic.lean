@@ -27,6 +27,7 @@ An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a 
 
 ## Main results
 
+* `RingHom.toModule_algebraMap`: `algebraMap R A` induces the given `R`-module structure on `A`.
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
 * `TauCeti.pow_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
@@ -144,6 +145,11 @@ theorem inv_smul_add_smul_mul_smul_ringInverse {K 𝔸 : Type*} [Field K] [Ring 
     one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul, sub_eq_add_neg]
 
 end TauCeti
+
+/-- The module structure that `algebraMap R A` induces on an `R`-algebra `A` is the given one. -/
+theorem RingHom.toModule_algebraMap (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] :
+    (algebraMap R A).toModule = Algebra.toModule :=
+  Module.ext' _ _ fun r x ↦ (Algebra.smul_def r x).symm
 
 /-- An `R`-linear map between `R`-algebras sends `(r - x) * y` to `r * f y - f (x * y)`, for a
 scalar `r` acting through `algebraMap`; compare `LinearMap.map_algebraMap_mul`. -/

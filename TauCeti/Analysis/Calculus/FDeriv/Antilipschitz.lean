@@ -48,6 +48,13 @@ Conversely, a bound `dist x y ≤ C * dist (f x) (f y)` for `y` near `x` makes t
 `x` antilipschitz with the same constant
 (`HasFDerivAt.antilipschitzWith_of_eventually_dist_le_mul_dist`): along each line through `x` the
 difference quotients of `f` are stretched by at least `C⁻¹`, and so is their limit.
+
+Such a bound also transports derivatives to the image: if `dist x y ≤ K * dist (f x) (f y)` for
+every `y ∈ s` (for instance, when `f` is antilipschitz on `s` and `x ∈ s`), `f` is differentiable
+within `s` at `x` with derivative `f'`, and `g ∘ f` has derivative `B` within `s` at `x`, then `g`
+has derivative `D` within `f '' s` at `f x` whenever `D ∘L f' = B`
+(`HasFDerivWithinAt.hasFDerivWithinAt_image_of_comp`). This identifies derivatives along
+bi-Lipschitz parametrizations of rectifiable sets.
 -/
 
 public section
@@ -245,5 +252,43 @@ theorem IsCompact.exists_forall_dist_le_mul_dist_of_hasFDerivWithinAt (hs : IsCo
     (hf' : AntilipschitzWith C f') : ∃ K : ℝ≥0, ∀ y ∈ s, dist x y ≤ K * dist (f x) (f y) :=
   have ⟨_, hK⟩ := h.exists_eventually_dist_le_mul_dist hf'
   hs.exists_forall_dist_le_mul_dist_of_eventually hf hinj hK
+
+/-- **Derivatives along an antilipschitz image.** Let `f` have derivative `f'` within `s` at
+`x`, and let `dist x y ≤ K * dist (f x) (f y)` for every `y ∈ s`; this holds, for instance, when
+`f` is antilipschitz on `s` and `x ∈ s`. If `g ∘ f` has derivative `B` within `s` at `x`, then `g`
+has derivative `D` within the image `f '' s` at `f x`, for every `D` with `D ∘L f' = B`. Nothing
+is assumed about `g` off `f '' s`. -/
+theorem HasFDerivWithinAt.hasFDerivWithinAt_image_of_comp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {g : F → G} {B : E →L[𝕜] G} {D : F →L[𝕜] G} {K : ℝ}
+    (hf : HasFDerivWithinAt f f' s x) (hK : ∀ y ∈ s, dist x y ≤ K * dist (f x) (f y))
+    (hgf : HasFDerivWithinAt (g ∘ f) B s x) (hD : D ∘L f' = B) :
+    HasFDerivWithinAt g D (f '' s) (f x) := by
+  refine .of_isLittleO <| isLittleO_iff.2 fun ε hε ↦ ?_
+  set M : ℝ := max K 0 + 1
+  have hM : 0 < M := by positivity
+  -- Both remainders in the parameter are small compared with `ε / (2 M (‖D‖ + 1))`.
+  set η : ℝ := ε / (2 * M * (‖D‖ + 1))
+  have hη : 0 < η := by positivity
+  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhdsWithin_iff.1
+    ((isLittleO_iff.1 hgf.isLittleO hη).and (isLittleO_iff.1 hf.isLittleO hη))
+  refine Metric.mem_nhdsWithin_iff.2 ⟨δ / M, by positivity, ?_⟩
+  rintro _ ⟨hz, u, hu, rfl⟩
+  -- On `s`, the parameter distance is controlled by the image distance.
+  have hdu : ‖u - x‖ ≤ M * ‖f u - f x‖ := by
+    rw [← dist_eq_norm, ← dist_eq_norm, dist_comm, dist_comm (f u)]
+    exact (hK u hu).trans (by gcongr; linarith [le_max_left K 0])
+  have hlt : dist u x < δ :=
+    (dist_eq_norm u x ▸ hdu).trans_lt ((lt_div_iff₀' hM).1 (by simpa [dist_eq_norm] using hz))
+  obtain ⟨h₁, h₂⟩ := hδs ⟨mem_ball.2 hlt, hu⟩
+  simp only [mem_ofPred_eq, Function.comp_apply] at h₁ h₂ ⊢
+  calc ‖g (f u) - g (f x) - D (f u - f x)‖
+      = ‖(g (f u) - g (f x) - B (u - x)) - D (f u - f x - f' (u - x))‖ := by
+        rw [← hD]; simp only [ContinuousLinearMap.comp_apply, map_sub]; abel_nf
+    _ ≤ η * ‖u - x‖ + ‖D‖ * (η * ‖u - x‖) :=
+        (norm_sub_le _ _).trans (add_le_add h₁ ((D.le_opNorm _).trans (by gcongr)))
+    _ = η * (‖D‖ + 1) * ‖u - x‖ := by ring
+    _ ≤ η * (‖D‖ + 1) * (M * ‖f u - f x‖) := by gcongr
+    _ = ε / 2 * ‖f u - f x‖ := by simp only [η]; field_simp
+    _ ≤ ε * ‖f u - f x‖ := by gcongr; linarith
 
 end Pointwise
