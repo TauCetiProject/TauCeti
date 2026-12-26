@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm.Index
 
+import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
@@ -32,6 +34,13 @@ moment, `γ(n)` is the least admissible multiplier in the block test for every `
 `n`-th largest norm of a coordinate of a tuple: for `n ≥ 1`, the smallest norm among `n`
 distinct coordinates, times the scalar moment, is at most `γ(n)` times the random norm of the
 tuple whenever those coordinates have finite random norm.
+
+The block minimum constant satisfies the power law `γ(n ^ k) ≤ γ(n) ^ k`
+(`TauCeti.TypeCotype.blockMinimum_pow_le`). Summing over the coordinates in decreasing order of
+norm, the sum of the `q`-th powers of the coordinate norms of a tuple of length `n`, times the
+scalar moment, is at most `∑_{1 ≤ j ≤ n} γ(j) ^ q` times the `q`-th power of its random norm
+(`TauCeti.TypeCotype.sum_enorm_mul_rpow_le`). For every `M ≥ 2` these sums are
+at most `M (1 - M γ(M) ^ q)⁻¹` (`TauCeti.TypeCotype.sum_range_blockMinimum_rpow_le`).
 
 Decay of `γ` along the powers of a fixed length therefore controls the decreasing rearrangement
 of the norms of the coordinates. This is how a type estimate yields an explicit finite cotype
@@ -283,6 +292,18 @@ theorem blockMinimum_mul_le (hp : 1 ≤ p) (hm : m ≠ 0) (hn : n ≠ 0) :
       by gcongr; exact iInf_lawNorm_le_blockMinimum_mul hp hm _ (hcat ▸ htop)
     _ = _ := by rw [hcat, mul_left_comm, mul_assoc]
 
+/-- For a sign-symmetric probability law over `ℝ` or `ℂ` and `1 ≤ p`, the block minimum
+constant satisfies the power law `γ(n ^ k) ≤ γ(n) ^ k`. -/
+theorem blockMinimum_pow_le (hp : 1 ≤ p) (n k : ℕ) :
+    blockMinimum E ν p (n ^ k) ≤ blockMinimum E ν p n ^ k := by
+  induction k with
+  | zero => simpa using blockMinimum_one_le
+  | succ k ih =>
+    obtain rfl | hn := eq_or_ne n 0
+    · simp
+    rw [pow_succ, pow_succ]
+    exact (blockMinimum_mul_le hp (pow_ne_zero k hn) hn).trans (by gcongr)
+
 /-- For a sign-symmetric probability law over `ℝ` or `ℂ` and `1 ≤ p`, the smallest norm among
 `n ≥ 1` distinct coordinates of a tuple, times the scalar moment, is at most `γ(n)` times the
 random norm of the tuple, provided the selected coordinates have finite random norm (as they do
@@ -310,6 +331,65 @@ theorem iInf_enorm_mul_le_blockMinimum_mul (hp : 1 ≤ p) (hn : n ≠ 0)
     _ ≤ blockMinimum E ν p n * lawNorm ν p x := by
       gcongr
       exact hf ▸ lawNorm_comp_embedding_le hp f x
+
+/-- For a sign-symmetric probability law over `ℝ` or `ℂ` with finite `p`-th moment, `1 ≤ p`
+and `0 ≤ q`, the sum of the `q`-th powers of the coordinate norms of a tuple of length `n`, each
+times the scalar moment, is at most `∑_{1 ≤ j ≤ n} γ(j) ^ q` times the `q`-th power of the random
+norm of the tuple. -/
+theorem sum_enorm_mul_rpow_le (hp : 1 ≤ p) (hν : MemLp id p ν) {q : ℝ} (hq : 0 ≤ q) {n : ℕ}
+    (x : Fin n → E) :
+    ∑ i, (‖x i‖ₑ * eLpNorm id p ν) ^ q ≤
+      (∑ j ∈ Finset.range n, blockMinimum E ν p (j + 1) ^ q) * lawNorm ν p x ^ q := by
+  set σ := Tuple.sortDesc fun i ↦ ‖x i‖
+  have hσ : Antitone ((fun i ↦ ‖x i‖) ∘ σ) := Tuple.antitone_sortDesc _
+  rw [← Equiv.sum_comp σ, Finset.sum_mul,
+    ← Fin.sum_univ_eq_sum_range (fun j ↦ blockMinimum E ν p (j + 1) ^ q * lawNorm ν p x ^ q)]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ hq]
+  refine ENNReal.rpow_le_rpow ?_ hq
+  -- The first `j + 1` coordinates in decreasing order all have norm at least that of the last.
+  let e : Fin (j + 1) ↪ Fin n := (Fin.castLEEmb j.isLt).trans σ.toEmbedding
+  refine le_trans ?_ (iInf_enorm_mul_le_blockMinimum_mul hp (Nat.succ_ne_zero j) x e
+    (hν.lawNorm_ne_top _))
+  gcongr
+  refine le_iInf fun k ↦ eNorm_le_iff_norm_le.2 (hσ ?_)
+  exact Fin.le_iff_val_le_val.2 (Nat.lt_succ_iff.1 k.isLt)
+
+/-- **Dyadic summation of the block minimum constants.** For a sign-symmetric probability law
+over `ℝ` or `ℂ`, `1 ≤ p`, `0 ≤ q` and `M ≥ 2`, the `q`-th powers of the block minimum constants
+satisfy `∑_{1 ≤ j ≤ n} γ(j) ^ q ≤ M (1 - M γ(M) ^ q)⁻¹` for every `n`. The bound is finite
+exactly when `M γ(M) ^ q < 1`. -/
+theorem sum_range_blockMinimum_rpow_le (hp : 1 ≤ p) {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq : 0 ≤ q)
+    (n : ℕ) :
+    ∑ j ∈ Finset.range n, blockMinimum E ν p (j + 1) ^ q ≤
+      M * (1 - M * blockMinimum E ν p M ^ q)⁻¹ := by
+  set γ := blockMinimum E ν p
+  have hf ⦃a b : ℕ⦄ (_ : 0 < a) (hab : a ≤ b) : γ b ^ q ≤ γ a ^ q :=
+    ENNReal.rpow_le_rpow (blockMinimum_antitone hp hab) hq
+  calc
+    _ = ∑ j ∈ Finset.Ico (0 + 1) (n + 1), γ j ^ q := by
+      rw [Finset.range_eq_Ico, Finset.sum_Ico_add' (fun j ↦ γ j ^ q)]
+    _ ≤ ∑ j ∈ Finset.Ico (M ^ 0) (M ^ n), γ j ^ q := by
+      refine Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico (by simp) ?_)
+      exact Nat.lt_pow_self (by omega)
+    -- Schlömilch condensation along the powers of `M`.
+    _ ≤ ∑ k ∈ Finset.range n, (M ^ (k + 1) - M ^ k) • γ (M ^ k) ^ q :=
+      Finset.le_sum_schlomilch' hf (fun _ ↦ by positivity)
+        (fun _ _ h ↦ Nat.pow_le_pow_right (by omega) h) n
+    _ ≤ ∑ k ∈ Finset.range n, (M : ℝ≥0∞) * (M * γ M ^ q) ^ k := by
+      refine Finset.sum_le_sum fun k _ ↦ ?_
+      rw [nsmul_eq_mul, mul_pow, ← mul_assoc, ← pow_succ']
+      gcongr
+      · exact_mod_cast Nat.sub_le _ _
+      · rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, mul_comm, ENNReal.rpow_mul,
+          ENNReal.rpow_natCast]
+        gcongr
+        exact blockMinimum_pow_le hp M k
+    _ ≤ M * ∑' k, ((M : ℝ≥0∞) * γ M ^ q) ^ k := by
+      rw [← Finset.mul_sum]
+      gcongr
+      exact sum_le_tsum _
+    _ = _ := by rw [ENNReal.tsum_geometric]
 
 end Symmetric
 
