@@ -124,7 +124,9 @@ variable {k : Type*} [Field k] {q : RatFunc k} {M : Type*} [AddCommGroup M] [Mod
 in `k(v)` consists of Laurent polynomials, such as `ℤ[v, v⁻¹]` or `ℚ[v, v⁻¹]` for `k = ℚ`, and let
 `O` be the ring of functions regular at `v = ∞`, with maximal ideal `𝔪 = v⁻¹ O`. If a vector `x` of
 the `A`-span of a bar-invariant integral basis `b` is fixed by `ψ` and congruent to `b j` modulo `𝔪`
-times the `O`-span of `b`, then `x = b j`. This applies to every based module over `A` and `O`. -/
+times the `O`-span of `b`, then `x = b j`. This applies to every based module over `A` and `O`.
+It is a case of `Module.Basis.eq_of_map_eq_self_of_sub_mem_smul_integers_infty`, which needs only
+that `ψ` fixes the basis. -/
 theorem IsBarBasis.eq_of_sub_mem_smul_integers_infty {A : Type*} [CommRing A]
     [Algebra A (RatFunc k)] [Module A M] [IsScalarTower A (RatFunc k) M]
     [Module (Place.infty k).integers M] [IsScalarTower (Place.infty k).integers (RatFunc k) M]
@@ -133,11 +135,8 @@ theorem IsBarBasis.eq_of_sub_mem_smul_integers_infty {A : Type*} [CommRing A]
     (hA : ∀ a : A, ∃ p : k[T;T⁻¹], laurentToRatFunc k p = algebraMap A (RatFunc k) a)
     {x : M} {j : I} (hx : x ∈ span A (Set.range b)) (hψ : ψ x = x)
     (hxj : x - b j ∈ IsLocalRing.maximalIdeal (Place.infty k).integers •
-      span (Place.infty k).integers (Set.range b)) : x = b j := by
-  refine h.eq_of_sub_mem_smul (fun a f hf haf hσ => ?_) hx hψ hxj
-  obtain ⟨p, hp⟩ := hA a
-  rw [← hp] at haf hσ ⊢
-  exact laurentToRatFunc_eq_zero_of_mem_maximalIdeal hf haf hσ
+      span (Place.infty k).integers (Set.range b)) : x = b j :=
+  b.eq_of_map_eq_self_of_sub_mem_smul_integers_infty h.map_basis hA hx hψ hxj
 
 end RatFunc
 

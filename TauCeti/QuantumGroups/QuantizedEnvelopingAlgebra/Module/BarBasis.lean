@@ -7,8 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
-import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Span.GroupAction
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
@@ -47,12 +45,13 @@ condition, nor integrability, nor condition (d) is part of the definition here.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.involutive`: `ψ` is an involution if `σ` is one.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_mem_span`: `ψ` preserves the `A`-span of the
   basis if `σ` maps the image of `A` in `K` into itself.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.eq_of_sub_mem_smul`: a vector of the `A`-span that
-  is fixed by `ψ` and congruent to `b j` modulo `N`, for an ideal `N` that contains no nonzero
-  `σ`-fixed element of `A`, is `b j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_e_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_f_smul`: `ψ` commutes with
   the divided powers, with no condition on `σ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_normalizedF_smul`: `ψ` on `fᵢ m`, for
+  Kashiwara's `fᵢ = Fᵢ Kᵢ` and a weight vector `m` fixed by `ψ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.normalizedF_smul_notMem_range`: `fᵢ (b j)` is not
+  in the basis `b`, if `qᵢ` is generic, `b j ∈ M_λ` and `⟨λ, hᵢ⟩ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.tower_top`: change of the semiring `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.directSum`: direct sums.
 * `TauCeti.QuantizedEnvelopingAlgebra.isBarBasis_chevalleyTwist_iff`: a basis with a semilinear map
@@ -185,36 +184,6 @@ theorem map_mem_span (h : IsBarBasis D q A ψ b)
     rw [← algebraMap_smul K a x, map_smulₛₗ, ← ha', algebraMap_smul]
     exact Submodule.smul_mem _ _ hx
 
-/-- **Uniqueness of invariant lifts.** Let `K` be an algebra over the ring `O`, and let `N` be an
-ideal of `O` such that `0` is the only element of `K` that is fixed by `σ` and lies both in the
-image of `A` and in the image of `N`. If a vector `x` of the `A`-span of the basis is fixed by `ψ`
-and congruent to `b j` modulo `N` times the `O`-span of the basis, then `x = b j`. -/
-theorem eq_of_sub_mem_smul {A O : Type*} [CommRing A] [Algebra A K] [Module A M]
-    [IsScalarTower A K M] [CommRing O] [Algebra O K] [Module O M] [IsScalarTower O K M]
-    (h : IsBarBasis D q A ψ b) {N : Ideal O}
-    (hN : ∀ a : A, ∀ p ∈ N, algebraMap A K a = algebraMap O K p →
-      σ (algebraMap A K a) = algebraMap A K a → algebraMap A K a = 0)
-    {x : M} {j : I} (hx : x ∈ span A (Set.range b)) (hψ : ψ x = x)
-    (hxj : x - b j ∈ N • span O (Set.range b)) : x = b j := by
-  have hyA : x - b j ∈ span A (Set.range b) := sub_mem hx (subset_span ⟨j, rfl⟩)
-  have hyψ : ψ (x - b j) = x - b j := by rw [map_sub, hψ, h.map_basis]
-  refine sub_eq_zero.mp (b.ext_elem fun l => ?_)
-  -- The coordinate of `x - b j` at `l` comes from `A` and from `N`, and it is fixed by `σ`.
-  have hσ : b.repr (x - b j) l = σ (b.repr (x - b j) l) := by
-    have h1 := LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := ψ) (a := fun _ => 1) (b := b)
-      (b' := b) (fun m => by rw [one_smul, h.map_basis]) (x - b j) l
-    rwa [hyψ, mul_one] at h1
-  obtain ⟨a, ha⟩ := (b.mem_span_range_iff_forall_repr_mem _).mp hyA l
-  obtain ⟨p, hp, hpl⟩ : ∃ p ∈ N, algebraMap O K p = b.repr (x - b j) l := by
-    refine smul_induction_on (p := fun y => ∃ p ∈ N, algebraMap O K p = b.repr y l) hxj
-      (fun r hr m hm => ?_) fun y z ⟨r, hr, hry⟩ ⟨t, ht, htz⟩ =>
-        ⟨r + t, add_mem hr ht, by simp [hry, htz]⟩
-    obtain ⟨c, hc⟩ := (b.mem_span_range_iff_forall_repr_mem m).mp hm l
-    refine ⟨r * c, N.mul_mem_right c hr, ?_⟩
-    rw [map_mul, hc, ← algebraMap_smul K r m, map_smul, smul_apply, smul_eq_mul]
-  rw [map_zero, zero_apply, ← ha]
-  exact hN a p hp (ha.trans hpl.symm) (by rw [ha, ← hσ])
-
 /-! ### Divided powers -/
 
 /-- The equations that the torus and the commutator `[Eᵢ, Fᵢ]` give on two weight vectors whose
@@ -326,6 +295,45 @@ theorem map_quantumDividedPower_f_smul (h : IsBarBasis D q A ψ b) (i : ι) (n :
   exact h.map_parameter_eq
     (mem_weightSpace_of_repr_ne_zero h.exists_mem_weightSpace (f_smul_mem_weightSpace hμ i) hl)
     (by rwa [sub_add_cancel])
+
+/-! ### Kashiwara's normalization -/
+
+/-- If the bar map `ψ` of a bar-invariant integral basis fixes `m ∈ M_λ`, then
+`ψ (fᵢ m) = qᵢ^(-2⟨λ, hᵢ⟩) fᵢ m` for Kashiwara's `fᵢ = Fᵢ Kᵢ`. -/
+theorem map_normalizedF_smul (h : IsBarBasis D q A ψ b) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam)
+    (hψ : ψ m = m) (i : ι) :
+    ψ (normalizedF D q i • m) =
+      (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) • normalizedF D q i • m := by
+  have h1 : ψ (simpleK D q i • m) = simpleKInv D q i • m := by
+    rw [simpleK_def, h.map_k_smul, hψ, simpleKInv_def]
+  rw [normalizedF_def, mul_smul, h.map_f_smul, h1, simpleK_smul_of_mem_weightSpace hm,
+    simpleKInv_smul_of_mem_weightSpace hm, smul_comm (f D q i) (_ : K), smul_comm (f D q i) (_ : K),
+    smul_smul]
+  congr 1
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
+  · rcases eq_or_ne (D.pairing lam (D.coroot i)) 0 with hp | hp <;> simp [h0, hp, zero_zpow]
+  · rw [← zpow_add₀ h0]
+    congr 1
+    ring
+
+/-- **Kashiwara's `fᵢ` does not give bar-invariant integral bases.** For generic `qᵢ`, if the vector
+`b j` of a bar-invariant integral basis has weight `λ` with `⟨λ, hᵢ⟩ ≠ 0`, then `fᵢ (b j)` is not in
+the basis, where `fᵢ = Fᵢ Kᵢ`. For the highest vector `u` of the vector representation of `U_q(sl₂)`
+this shows that `u, f u` is not such a basis, and so does not give a based module. -/
+theorem normalizedF_smul_notMem_range (h : IsBarBasis D q A ψ b) {lam : X} {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {j : I}
+    (hj : b j ∈ weightSpace D q M lam) (hp : D.pairing lam (D.coroot i) ≠ 0) :
+    normalizedF D q i • b j ∉ Set.range b := by
+  rintro ⟨l, hl⟩
+  have h1 := h.map_normalizedF_smul hj (h.map_basis j) i
+  rw [← hl, h.map_basis] at h1
+  have h2 : (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) = 1 :=
+    smul_left_injective K (b.ne_zero l) (by simpa using h1.symm)
+  have h3 : -2 * D.pairing lam (D.coroot i) = 0 := hgen.zpow_injective (by simpa using h2)
+  omega
+
+/-! ### Change of scalars and direct sums -/
 
 /-- **Change of scalars.** A bar-invariant integral basis over `A` is one over every `A`-algebra
 `A'` between `A` and `K`. For example, `ℤ[v, v⁻¹]` can be replaced by `ℚ[v, v⁻¹]`. -/
