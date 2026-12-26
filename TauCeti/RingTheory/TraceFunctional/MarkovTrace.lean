@@ -184,6 +184,18 @@ theorem eq_basicConstructionTrace {tr : A.basicConstruction τ →ₗ[K] K}
     (fun x ↦ by rw [h₁, h.basicConstructionTrace_toBasicConstruction])
     (fun x ↦ by rw [h₂, h.basicConstructionTrace_toBasicConstruction_mul_jonesProjection])
 
+/-- If the trace pairing of a Markov trace `τ` is nondegenerate on a subalgebra `D` of `B`, then so
+is the trace pairing of its extension on the image of `D` in the basic construction. -/
+theorem eq_zero_of_forall_mem_map_basicConstructionTrace_mul_eq_zero {D : Subalgebra K B}
+    (hD : ∀ x ∈ D, (∀ y ∈ D, τ (x * y) = 0) → x = 0) {X : A.basicConstruction τ}
+    (hX : X ∈ D.map (A.toBasicConstruction τ))
+    (h' : ∀ Y ∈ D.map (A.toBasicConstruction τ), A.basicConstructionTrace τ c (X * Y) = 0) :
+    X = 0 := by
+  obtain ⟨x, hx, rfl⟩ := hX
+  rw [hD x hx fun y hy ↦ ?_, map_zero]
+  rw [← h.basicConstructionTrace_toBasicConstruction, map_mul]
+  exact h' _ ⟨y, hy, rfl⟩
+
 end IsMarkovTrace
 
 /-! ### Markov traces and quasi-bases -/
@@ -319,9 +331,10 @@ variable {ι : Type*} [Fintype ι] {u v : ι → B} (h : A.IsMarkovTrace τ c)
 include h hB
 
 include huv in
-/-- With parameter `0` the index relation `0 • ∑ᵢ uᵢ vᵢ = 1` forces `B`, and with it the basic
-construction, to be trivial. -/
-private theorem IsMarkovTrace.subsingleton_of_eq_zero (hc : c = 0) :
+/-- If a Markov trace has parameter `0`, its trace pairing is nondegenerate on `B`, and `E_A`
+has a quasi-basis, then the basic construction `⟨B, e_A⟩` is subsingleton (the index relation
+`0 • ∑ᵢ uᵢ vᵢ = 1` forces `B` to be trivial). -/
+theorem IsMarkovTrace.subsingleton_of_eq_zero (hc : c = 0) :
     Subsingleton (A.basicConstruction τ) := by
   subst hc
   have : Subsingleton B :=
@@ -348,10 +361,9 @@ theorem IsMarkovTrace.eq_zero_of_forall_mem_range_basicConstructionTrace_mul_eq_
     {X : A.basicConstruction τ} (hX : X ∈ (A.toBasicConstruction τ).range)
     (h' : ∀ Y ∈ (A.toBasicConstruction τ).range, A.basicConstructionTrace τ c (X * Y) = 0) :
     X = 0 := by
-  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hX
-  rw [hB x fun y ↦ ?_, map_zero]
-  rw [← h.basicConstructionTrace_toBasicConstruction, map_mul]
-  exact h' _ ((A.toBasicConstruction τ).mem_range_self y)
+  rw [← Algebra.map_top] at hX h'
+  exact h.eq_zero_of_forall_mem_map_basicConstructionTrace_mul_eq_zero
+    (fun x _ hx ↦ hB x fun y ↦ hx y trivial) hX h'
 
 variable [FiniteDimensional K B]
 
