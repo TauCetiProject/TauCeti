@@ -39,7 +39,9 @@ of `Φ` is not needed for the identity). For `φ = id` this is the
 naturality under pullback
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_chernWeilForm`), and for `u = id` and a gauge
 transformation `Φ` it is gauge invariance
-(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_mpullback_gaugeMap`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_mpullback_gaugeMap`). For `u = id` there is
+also a version for polynomials whose values are related by a linear map
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_mapCoeff`).
 
 In degree one, an invariant polynomial is an `Ad`-invariant linear map `L`, and its Chern–Weil
 form is the central curvature form `c_L(A)`
@@ -161,6 +163,28 @@ theorem chernWeilForm_zero_val (hA : IsConnectionForm A) (f : Lie.invariantPolyn
   rw [RoughForm.ofFunction_apply, ← h]
   exact congrArg _ (Subsingleton.elim (α := Fin 0 → TangentSpace IB (proj G P x)) _ _)
 
+/-- A continuous linear map `L` of the values of `f` moves out of the Chern–Weil form: the form of
+`L ∘ f` is `L` applied to the form of `f`. For `L` the inclusion `ℝ → ℂ` this compares the real and
+the complex Chern–Weil forms. -/
+theorem chernWeilForm_invariantPolynomialMapCoeff {W' : Type*} [NormedAddCommGroup W']
+    [NormedSpace ℝ W'] (hA : IsConnectionForm A) (L : W →L[ℝ] W')
+    (f : Lie.invariantPolynomials IG G W k) :
+    hA.chernWeilForm hβ (Lie.invariantPolynomialMapCoeff L f) =
+      SmoothForm.mapCoeff L (hA.chernWeilForm hβ f) := by
+  refine (hA.eq_chernWeilForm_iff.2 ?_).symm
+  rw [SmoothForm.mpullback_mapCoeff, hA.mpullback_proj_chernWeilForm,
+    SmoothForm.mapCoeff_multilinearWedgePow, Lie.coe_invariantPolynomialMapCoeff]
+
+/-- The Chern–Weil form commutes with transport along an equality of degrees `k = l`. -/
+theorem chernWeilForm_cast {l : ℕ} (hA : IsConnectionForm A) (h : k = l)
+    (f : Lie.invariantPolynomials IG G W k) :
+    hA.chernWeilForm hβ (LinearEquiv.cast (R := ℝ)
+        (M := fun q : ℕ ↦ Lie.invariantPolynomials IG G W q) h f) =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B W q) (congrArg (2 * ·) h)
+        (hA.chernWeilForm hβ f) := by
+  subst h
+  rfl
+
 /-- **Degree one.** For an invariant polynomial `f` of degree one given by an `Ad`-invariant
 linear map `L`, `f(X) = L X`, the Chern–Weil form of `f` is the central curvature form `c_L(A)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing`). -/
@@ -169,14 +193,8 @@ theorem curvaturePairing_eq_chernWeilForm (hA : IsConnectionForm A) {L : EG →L
     (f : Lie.invariantPolynomials IG G W 1) (hf : ∀ v, f.val v = L (v 0)) :
     hA.curvaturePairing hβ hL = hA.chernWeilForm hβ f := by
   refine (hA.eq_curvaturePairing_iff.2 ((hA.mpullback_proj_chernWeilForm f).trans ?_)).symm
-  refine SmoothBundleForm.ext fun x v ↦ ?_
-  rw [SmoothForm.multilinearWedgePow_apply]
-  -- The tangent spaces of the total space are read in the model space `EB × EG`.
-  refine (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := EB × EG) f.val
-    ((gaugeCurvature β A).val x) v).trans ?_
-  -- The degree `2 * 1` reduces to `2`, so the reindexing `Fin.cast` is the identity.
-  rw [hf, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, Fin.cast_refl]
-  exact congrArg (fun w ↦ L ((gaugeCurvature β A).val x w)) (Function.comp_id v)
+  -- The degree `2 * 1` reduces to `2`, so the transport of the degree is the identity.
+  exact SmoothForm.multilinearWedgePow_one hf (gaugeCurvature β A)
 
 /-! ### Closedness -/
 
@@ -277,6 +295,63 @@ theorem mpullback_chernWeilForm (hA : IsConnectionForm A)
     (f : Lie.invariantPolynomials IG G W k) :
     SmoothForm.mpullback u hu (hA.chernWeilForm hβ f) = hA'.chernWeilForm hβ f :=
   (eq_chernWeilForm_iff hA').2 (mpullback_proj_mpullback_chernWeilForm hA hΦ hu hΦu f)
+
+/-- **Naturality under the structure group.** Let `P'` be a principal `G'`-bundle over the same base
+`B` with connection form `A'`, let `φ : G' → G` be a smooth homomorphism, and let `Φ : P' → P` be a
+smooth map over the identity of `B` with `Φ^* A = dφ ∘ A'`; for instance, `A` is the pushforward of
+`A'` along `Φ` (`TauCeti.PrincipalBundle.pushforwardForm`). Then the Chern–Weil form of `A` and `f`
+is that of `A'` and `φ^* f`. -/
+theorem chernWeilForm_eq_of_eq_mapCoeff (hA : IsConnectionForm A)
+    {EG' : Type*} [NormedAddCommGroup EG'] [NormedSpace ℝ EG'] [FiniteDimensional ℝ EG']
+    {HG' : Type*} [TopologicalSpace HG'] {IG' : ModelWithCorners ℝ EG' HG'} [IG'.Boundaryless]
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace HG' G'] [LieGroup IG' ∞ G']
+    {P' : B → Type*} [TopologicalSpace (TotalSpace G' P')] [∀ b, TopologicalSpace (P' b)]
+    [FiberBundle G' P'] [∀ b, MulAction G'ᵐᵒᵖ (P' b)] [PrincipalBundle G' P']
+    [ContMDiffFiberBundle ∞ G' P' IB IG']
+    {A' : SmoothForm (IB.prod IG') (ManifoldTotalSpace G' P') EG' 1} (hA' : IsConnectionForm A')
+    {β' : EG' →L[ℝ] EG' →L[ℝ] EG'} (hβ' : ∀ a b : GroupLieAlgebra IG' G', β' a b = ⁅a, b⁆)
+    (φ : ContMDiffMonoidMorphism IG' IG ∞ G' G)
+    {Φ : ManifoldTotalSpace G' P' → ManifoldTotalSpace G P}
+    (hΦ : ContMDiff (IB.prod IG') (IB.prod IG) ∞ Φ)
+    (hΦu : ∀ x, proj G P (Φ x) = proj G' P' x)
+    (hΦA : SmoothForm.mpullback Φ hΦ A = SmoothForm.mapCoeff (F := EG') (G := EG)
+      (φ.toMonoidHom.groupLieAlgebraMap IG' IG) A')
+    (f : Lie.invariantPolynomials IG G W k) :
+    hA.chernWeilForm hβ f =
+      hA'.chernWeilForm hβ' (Lie.invariantPolynomialComap φ.toMonoidHom f) := by
+  rw [← hA.mpullback_chernWeilForm_of_eq_mapCoeff hA' hβ' φ hΦ contMDiff_id hΦu hΦA f,
+    SmoothForm.mpullback_id, LinearMap.id_apply]
+
+/-- **Chern–Weil forms of an extension with other values.** Let `Φ^* A = dφ ∘ A'` as in
+`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_of_eq_mapCoeff`, and let `L : W → W'` be
+a continuous linear map. If the `W'`-valued invariant polynomial `f` satisfies `f(dφ X) = L (f'(X))`
+for a `W`-valued invariant polynomial `f'` on the Lie algebra of `G'`, then the Chern–Weil form of
+`A` and `f` is `L` applied to that of `A'` and `f'`. For `L` the inclusion `ℝ → ℂ` and `A` the
+complexification of a real connection `A'`, this compares the real and complex Chern–Weil forms. -/
+theorem chernWeilForm_eq_mapCoeff (hA : IsConnectionForm A)
+    {EG' : Type*} [NormedAddCommGroup EG'] [NormedSpace ℝ EG'] [FiniteDimensional ℝ EG']
+    {HG' : Type*} [TopologicalSpace HG'] {IG' : ModelWithCorners ℝ EG' HG'} [IG'.Boundaryless]
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace HG' G'] [LieGroup IG' ∞ G']
+    {P' : B → Type*} [TopologicalSpace (TotalSpace G' P')] [∀ b, TopologicalSpace (P' b)]
+    [FiberBundle G' P'] [∀ b, MulAction G'ᵐᵒᵖ (P' b)] [PrincipalBundle G' P']
+    [ContMDiffFiberBundle ∞ G' P' IB IG']
+    {A' : SmoothForm (IB.prod IG') (ManifoldTotalSpace G' P') EG' 1} (hA' : IsConnectionForm A')
+    {β' : EG' →L[ℝ] EG' →L[ℝ] EG'} (hβ' : ∀ a b : GroupLieAlgebra IG' G', β' a b = ⁅a, b⁆)
+    (φ : ContMDiffMonoidMorphism IG' IG ∞ G' G)
+    {Φ : ManifoldTotalSpace G' P' → ManifoldTotalSpace G P}
+    (hΦ : ContMDiff (IB.prod IG') (IB.prod IG) ∞ Φ)
+    (hΦu : ∀ x, proj G P (Φ x) = proj G' P' x)
+    (hΦA : SmoothForm.mpullback Φ hΦ A = SmoothForm.mapCoeff (F := EG') (G := EG)
+      (φ.toMonoidHom.groupLieAlgebraMap IG' IG) A')
+    {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℝ W'] (L : W →L[ℝ] W')
+    (f : Lie.invariantPolynomials IG G W' k) (f' : Lie.invariantPolynomials IG' G' W k)
+    (hf : ∀ X : EG', f.val (fun _ ↦ φ.toMonoidHom.groupLieAlgebraMap IG' IG X) =
+      L (f'.val fun _ ↦ X)) :
+    hA.chernWeilForm hβ f = SmoothForm.mapCoeff L (hA'.chernWeilForm hβ' f') := by
+  rw [hA.chernWeilForm_eq_of_eq_mapCoeff hA' hβ' φ hΦ hΦu hΦA,
+    ← chernWeilForm_invariantPolynomialMapCoeff]
+  refine congrArg _ (Lie.invariantPolynomials_ext fun X ↦ ?_)
+  rw [Lie.invariantPolynomialComap_apply, hf X, Lie.invariantPolynomialMapCoeff_apply]
 
 end Naturality
 

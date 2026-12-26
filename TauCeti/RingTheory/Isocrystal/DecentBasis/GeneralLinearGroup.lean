@@ -11,12 +11,9 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
-import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
-import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -45,8 +42,13 @@ matrix of the `π ^ (r * s i)`.
 
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_diagonal_zpow`: for a decreasing integral
+  vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_eq_of_irreducible`: the bijection does not
   depend on the uniformizer.
+* `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
+  `TauCeti.IsDiscreteValuationRing`: an invertible matrix `b` with
+  `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
 
 ## References
 
@@ -76,55 +78,28 @@ private theorem exists_equiv_forall_mk_eq_iff
         {ν : Fin n → ℚ // IsNewtonVector ν},
       ∀ b ν, e (.mk _ b) = ν ↔ ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear
         σ).HasNewtonSlopes (algebraMap O L π) (ν : Fin n → ℚ) := by
-  have hv := valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ : Irreducible (φ π))
-  have hπv := isUniformizer_algebraMap_of_irreducible L hπ
+  have hπ0 : algebraMap O L π ≠ 0 := (isUniformizer_algebraMap_of_irreducible L hπ).ne_zero
   have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
-  obtain ⟨τ, rfl⟩ : ∃ τ : L ≃+* L, (τ : L →+* L) = σ :=
-    ⟨.ofBijective σ (bijective_of_residue_eq_pow hσ hφ hπ hφπ),
-      RingHom.ext fun x ↦ RingEquiv.ofBijective_apply σ _ x⟩
-  have := RingHomInvPair.of_ringEquiv τ
-  have := RingHomInvPair.of_ringEquiv_symm τ
-  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod (τ : L →+* L) c = m := by
-    obtain ⟨x, hx⟩ := IsLocalRing.exists_minimalPeriod_eq hf hφ hm
-    have hsemi : Semiconj (algebraMap O L) φ (τ : L →+* L) := fun x ↦ (hσ x).symm
-    exact ⟨_, (hsemi.minimalPeriod_eq_of_injective (IsFractionRing.injective O L) x).trans hx⟩
-  have hex (b : GL (Fin n) L) : ∃! ν : Fin n → ℚ, IsNewtonVector ν ∧
-      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)).HasNewtonSlopes
-        (algebraMap O L π) ν := by
-    refine LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes hσ hf hφ hπ hφπ ?_
+  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod σ c = m :=
+    IsLocalRing.exists_minimalPeriod_eq_of_injective (IsFractionRing.injective O L) hσ hf hφ hm
+  have hex (c : (GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses) :
+      ∃ ν : {ν : Fin n → ℚ // IsNewtonVector ν}, ∀ ν' : {ν : Fin n → ℚ // IsNewtonVector ν},
+        ν = ν' ↔ c.HasNewtonSlopes (algebraMap O L π) (ν' : Fin n → ℚ) := by
+    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
+    simp only [TwistedConjClasses.hasNewtonSlopes_mk]
+    obtain ⟨ν, ⟨hν, hs⟩, huniq⟩ := LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes hσ hf hφ
+      hπ hφπ (mulVecSemilinear_injective σ.injective (mulVec_injective_of_isUnit b.isUnit))
       (finrank_fin_fun L)
-    rw [← GeneralLinearGroup.toLinearMap_mulVecSemilinearEquiv (τ : L →+* L) b]
-    exact (GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) b).injective
-  let N (b : GL (Fin n) L) : {ν : Fin n → ℚ // IsNewtonVector ν} :=
-    ⟨(hex b).choose, (hex b).choose_spec.1.1⟩
-  have hN' (b : GL (Fin n) L) (ν : {ν : Fin n → ℚ // IsNewtonVector ν}) : N b = ν ↔
-      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)).HasNewtonSlopes
-        (algebraMap O L π) (ν : Fin n → ℚ) := by
-    rw [Subtype.ext_iff, (hex b).choose_eq_iff, and_iff_right ν.property]
-  have hN (b : GL (Fin n) L) := (hN' b _).1 rfl
-  have key (b c : GL (Fin n) L) : TwistedConjClasses.mk (GeneralLinearGroup.map (τ : L →+* L)) b =
-      .mk _ c ↔ N b = N c := by
-    have h := LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq
-      (Φ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) b)
-      (Ψ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) c)
-      (Pi.basisFun L _) (Pi.basisFun L _)
-    simp only [GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv] at h
-    rw [← h, Subtype.ext_iff]
-    simpa only [GeneralLinearGroup.mulVecSemilinearEquiv_apply, mulVecSemilinear_apply] using
-      (hN b).exists_linearEquiv_iff_eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hper
-        (N b).property.antitone (N c).property.antitone (hN c)
-  let F := TwistedConjClasses.lift N fun g b ↦ (key _ _).1 (TwistedConjClasses.mk_mul_mul_inv g b)
-  have hF (b : GL (Fin n) L) : F (.mk _ b) = N b := TwistedConjClasses.lift_mk N _ b
-  have hinj : Injective F := fun x y hxy ↦ by
-    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
-    obtain ⟨c, rfl⟩ := TwistedConjClasses.mk_surjective _ y
-    rw [key, ← hF, ← hF, hxy]
-  have hsurj : Surjective F := fun ν ↦ by
-    obtain ⟨b, hb⟩ := exists_hasNewtonSlopes_mulVecSemilinear (σ := τ) hπv.ne_zero hσπ
-      ν.property.exists_int_card_mul_eq
-    exact ⟨.mk _ b, (hF b).trans ((hN' b ν).2 hb)⟩
+    exact ⟨⟨ν, hν⟩, fun ν' ↦ ⟨fun h ↦ h ▸ hs,
+      fun h ↦ Subtype.ext (huniq ν' ⟨ν'.property, h⟩).symm⟩⟩
+  choose F hF using hex
+  have hinj : Injective F := fun c c' h ↦
+    ((hF c _).1 h).eq_of_hasNewtonSlopes hσπ hper ((hF c' _).1 rfl)
+  have hsurj : Surjective F := fun ν ↦ (TwistedConjClasses.exists_hasNewtonSlopes hπ0 hσπ
+    ν.property.exists_int_card_mul_eq).imp fun c ↦ (hF c ν).2
   have hbij : Bijective F := ⟨hinj, hsurj⟩
-  exact ⟨.ofBijective F hbij, fun b ν ↦ by rw [Equiv.ofBijective_apply, hF, hN']⟩
+  exact ⟨.ofBijective F hbij, fun b ν ↦ by
+    rw [Equiv.ofBijective_apply, hF, TwistedConjClasses.hasNewtonSlopes_mk]⟩
 
 /-- **Classification of `σ`-conjugacy classes by Newton vectors.** Let `O` be a complete discrete
 valuation ring with algebraically closed residue field of characteristic `p`, let `φ` be an
@@ -153,6 +128,15 @@ theorem newtonVectorEquiv_mk_eq_iff {n : ℕ} {b : GL (Fin n) L}
         (algebraMap O L π) (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hσ hf hφ hπ hφπ n).choose_spec b ν
 
+/-- For a decreasing integral vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`. -/
+theorem newtonVectorEquiv_mk_diagonal_zpow {n : ℕ} {u : Lˣ} (hu : (u : L) = algebraMap O L π)
+    {w : Fin n → ℤ} (hw : Antitone w) :
+    newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ (GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) =
+      ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩ := by
+  rw [newtonVectorEquiv_mk_eq_iff, GeneralLinearGroup.coe_diagonal_apply]
+  simp only [Units.val_zpow_eq_zpow_val, hu]
+  exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow σ _ w
+
 /-- The bijection between `σ`-conjugacy classes and Newton vectors is the same for all uniformizers
 fixed by `φ`. -/
 theorem newtonVectorEquiv_eq_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) (hφϖ : φ ϖ = ϖ) (n : ℕ) :
@@ -161,6 +145,34 @@ theorem newtonVectorEquiv_eq_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) (hφ
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
   rw [newtonVectorEquiv_mk_eq_iff, LinearMap.hasNewtonSlopes_iff_of_irreducible hσ hf hφ hπ hϖ,
     ← newtonVectorEquiv_mk_eq_iff hσ hf hφ hϖ hφϖ]
+
+include hσ hf hφ hπ hφπ in
+/-- **Invertible matrices of twisted norm `1` are `σ`-conjugate to `1`.** If
+`b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0`, then all Newton slopes of `x ↦ b σ(x)` are `0`,
+so `b = g * σ(g)⁻¹` for some `g`. -/
+theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one {n : ℕ}
+    {b : GL (Fin n) L} {r : ℕ} (hr : r ≠ 0)
+    (hb : (GeneralLinearGroup.map (n := Fin n) σ).twistedNorm r b = 1) :
+    TwistedConjClasses.mk (GeneralLinearGroup.map σ) b = .mk _ 1 := by
+  have key {c : GL (Fin n) L} (hc : (GeneralLinearGroup.map (n := Fin n) σ).twistedNorm r c = 1) :
+      newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ c) =
+        ⟨_, isNewtonVector_intCast (antitone_const (c := 0))⟩ := by
+    refine (newtonVectorEquiv_mk_eq_iff hσ hf hφ hπ hφπ).mpr ?_
+    -- The twisted norm of the matrix `c` is the diagonal matrix with entries `π ^ 0`.
+    have hnorm : (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom.twistedNorm r c =
+        diagonal fun _ ↦ algebraMap O L π ^ (0 : ℤ) := by
+      have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) L))
+        (τ := GeneralLinearGroup.map σ)
+        (τ' := (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom)
+        (fun _ ↦ by ext; simp) r c
+      rw [hc, map_one, Units.coeHom_apply] at h
+      rw [← h, zpow_zero, diagonal_one]
+    -- So the Newton slopes are `0 / r = 0`.
+    rw [← toMatrix_basisFun_mulVecSemilinear σ (c : Matrix (Fin n) (Fin n) L)] at hnorm
+    have hslopes := LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal _ hr hnorm
+    simpa only [Int.cast_zero, zero_div] using hslopes
+  exact (newtonVectorEquiv hσ hf hφ hπ hφπ n).injective
+    ((key hb).trans (key (twistedNorm_one _ r)).symm)
 
 /-- Let `Φ` be a `σ`-semilinear automorphism of an `n`-dimensional space. The class of its matrix in
 any basis corresponds to the Newton vector `ν` exactly when `ν` is a tuple of Newton slopes of `Φ`.

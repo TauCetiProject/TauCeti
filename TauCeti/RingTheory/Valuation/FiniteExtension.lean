@@ -8,14 +8,24 @@ module
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.RingTheory.Valuation.LocalSubring
 
 /-!
-# Finiteness of field extensions from their valuation subrings
+# Field extensions with an integral or finite extension of valuation subrings
 
-For compatible valuations on a field extension, finiteness of the extension of valuation
-subrings implies finiteness of the field extension. The proof passes to the fraction fields
-using integrality and localization.
+Let `w` be a valuation on a field `L` extending a valuation `v` on a subfield `K`. If the valuation
+subring of `w` is integral over that of `v`, it is the integral closure of the latter in `L`. So it
+depends only on `v`, and `w` is invariant under every `K`-automorphism of `L`. If the extension of
+valuation subrings is finite, then so is `L / K`; the proof passes to the fraction fields using
+integrality and localization.
+
+## Main results
+
+* `Valuation.HasExtension.comap_algEquiv_eq`: `w ∘ σ = w` for `σ ∈ Gal(L/K)` if the extension of
+  valuation subrings is integral.
+* `Valuation.moduleFinite_of_moduleFinite_valuationSubring`: `L / K` is finite if the extension of
+  valuation subrings is.
 -/
 
 public section
@@ -23,6 +33,36 @@ public section
 open scoped nonZeroDivisors
 
 namespace Valuation
+
+namespace HasExtension
+
+variable {K Γ L Δ : Type*} [Field K] [Field L] [LinearOrderedCommGroupWithZero Γ]
+  [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ) (w : Valuation L Δ)
+  [v.HasExtension w] [Algebra.IsIntegral v.valuationSubring w.valuationSubring]
+
+include v in
+/-- **Automorphisms preserve the valuation.** If the valuation subring of an extension `w` of `v` to
+`L` is integral over that of `v`, every `K`-automorphism `σ` of `L` satisfies `w ∘ σ = w`. -/
+theorem comap_algEquiv_eq (σ : L ≃ₐ[K] L) : w.comap (σ : L →+* L) = w := by
+  have : IsIntegralClosure w.valuationSubring v.valuationSubring L :=
+    IsIntegralClosure.of_isIntegrallyClosed _ _ _
+  have : Algebra.IsAlgebraic K L :=
+    isAlgebraic_of_isFractionRing v.valuationSubring w.valuationSubring K L
+  have hw (x : L) : w x ≤ 1 ↔ IsIntegral v.valuationSubring x := by
+    rw [IsIntegralClosure.isIntegral_iff (A := w.valuationSubring)]
+    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
+  have hσ : (w.comap (σ : L →+* L)).IsEquiv w := isEquiv_iff_val_le_one.2 fun {x} ↦ by
+    rw [comap_apply, hw, hw]
+    exact isIntegral_algEquiv (σ.restrictScalars v.valuationSubring)
+  -- Some positive power of `w x` is the value of an element of `K`, which `σ` fixes.
+  ext x
+  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+  have hx : w (σ (x ^ n)) = w (σ (algebraMap K L r)) := hσ.eq_iff.2 (by rw [map_pow, hr])
+  rw [σ.commutes, ← hr, map_pow, map_pow] at hx
+  exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
+
+end HasExtension
 
 variable {K Γ L Δ : Type*} [Field K] [Field L] [LinearOrderedCommGroupWithZero Γ]
   [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ) (w : Valuation L Δ)

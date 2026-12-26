@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.Lagrangian
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+
+/-!
+# The unipotent radical and characteristic polynomials
+
+Let `J` be a square matrix over a commutative semiring with involution, `A` a matrix whose
+columns span the subspace `W`, and `u` an element of the unipotent radical `unipotentRadical J A`
+(`Matrix.unipotentRadical`): `u` is unitary for `J`, fixes the columns of `A` and does not change
+the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise. Over a field
+`K` and for `J` invertible, `u - 1` moreover maps every vector into `W^⊥` and `W^⊥`
+into `W`. When `W` is totally isotropic, `u` therefore acts trivially on the graded pieces of the
+flag `W ⊆ W^⊥ ⊆ K^n`; the results here do not need isotropy. For a unitary `g` keeping `W` (hence
+`W^⊥`, by `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`), `u g` and `g` have the
+same characteristic polynomial (`LinearMap.charpoly_comp_eq_charpoly`).
+
+## Main results
+
+* `Matrix.charpoly_mul_eq_of_mem_unipotentRadical`: `charpoly (u g) = charpoly g` for `g` unitary
+  keeping `W`.
+
+## Attribution
+
+Adapted from `New.orthogonal_mul` and `New.charpoly_radical_mul` in
+`src/Lib/Adelic/TraceFormula/IsotropicStabiliser.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where the radical is the group of real
+dilations of a cusp frame.
+-/
+
+public section
+
+open Submodule
+
+namespace Matrix
+
+variable {n p : Type*} [Fintype n] [DecidableEq n]
+
+variable {K : Type*} [Field K] [StarRing K] {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
+
+/-- **The unipotent radical does not change characteristic polynomials.** Let `J` be an
+invertible matrix, `u` an element of the unipotent radical of `A` and `g` a unitary
+matrix keeping the span `W` of the columns of `A`. Then `u g` and `g` have the same characteristic
+polynomial: `u - 1` maps every vector into `W^⊥` and `W^⊥` into `W`, and `u` fixes `W`. -/
+theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJdet : IsUnit J.det)
+    (hu : u ∈ unipotentRadical J A) {g : GL n K} (hg : g ∈ unitaryGroupOf J)
+    (hgA : ∀ v ∈ span K (Set.range A.col), (g : Matrix n n K) *ᵥ v ∈ span K (Set.range A.col)) :
+    ((u : Matrix n n K) * g).charpoly = (g : Matrix n n K).charpoly := by
+  have := Fintype.ofFinite p
+  set B := toLinearMap₂'Aux (S₁ := K) (starRingEnd K) (RingHom.id K) J
+  set W := span K (Set.range A.col)
+  have hW' : W.orthogonalBilin B = LinearMap.ker (Aᴴ * J).mulVecLin :=
+    orthogonalBilin_span_range_col J A
+  have hmem {v : n → K} : v ∈ W.orthogonalBilin B ↔ ∀ a ∈ W, star a ⬝ᵥ J *ᵥ v = 0 := by
+    simp only [Submodule.mem_orthogonalBilin, B, toLinearMap₂'Aux_star_apply]
+  have hunit := mem_unitaryGroupOf_iff_forall_dotProduct.1 (unipotentRadical_le_unitaryGroupOf hu)
+  -- `u - 1` maps every vector into `W^⊥` and `W^⊥` into `W`.
+  have hu₁ (v : n → K) : (u : Matrix n n K) *ᵥ v - v ∈ W.orthogonalBilin B := hmem.2 fun a ha ↦ by
+    rw [mulVec_sub, dotProduct_sub, sub_eq_zero]
+    calc star a ⬝ᵥ J *ᵥ ((u : Matrix n n K) *ᵥ v)
+        = star ((u : Matrix n n K) *ᵥ a) ⬝ᵥ J *ᵥ ((u : Matrix n n K) *ᵥ v) := by
+          rw [mulVec_eq_of_mem_unipotentRadical hu ha]
+      _ = star a ⬝ᵥ J *ᵥ v := hunit a v
+  -- `u - 1` maps `W^⊥` into the left orthogonal of `W^⊥`, which is `W`: for `v, w ∈ W^⊥`,
+  -- `(u v)* J w = v* J (u⁻¹ w) = v* J w`, as `u` is unitary and `u⁻¹` is in the radical.
+  have hu₂ (v : n → K) (hv : v ∈ W.orthogonalBilin B) : (u : Matrix n n K) *ᵥ v - v ∈ W := by
+    rw [hW', LinearMap.mem_ker, mulVecLin_apply] at hv
+    refine mem_span_range_col_of_forall_dotProduct_eq_zero hJdet fun w hw ↦ ?_
+    have hw' : (u : Matrix n n K) *ᵥ ((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w = w := by
+      rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+    rw [star_sub, sub_dotProduct, sub_eq_zero]
+    calc star ((u : Matrix n n K) *ᵥ v) ⬝ᵥ J *ᵥ w
+        = star ((u : Matrix n n K) *ᵥ v) ⬝ᵥ
+            J *ᵥ ((u : Matrix n n K) *ᵥ ((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w) := by rw [hw']
+      _ = star v ⬝ᵥ J *ᵥ (((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w) := hunit v _
+      _ = star v ⬝ᵥ J *ᵥ w := (mem_unipotentRadical_iff.1 (inv_mem hu)).2.2 w v hw hv
+  rw [charpoly_mul_comm, ← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n K),
+    mulVecLin_mul]
+  exact LinearMap.charpoly_comp_eq_charpoly (W := W) (W' := W.orthogonalBilin B) hgA
+    (fun v hv ↦ hmem.2 (mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo hg hgA (hmem.1 hv)))
+    hu₁ hu₂ fun v hv ↦ mulVec_eq_of_mem_unipotentRadical hu hv
+
+end Matrix

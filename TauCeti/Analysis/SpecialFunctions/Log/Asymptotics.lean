@@ -21,7 +21,8 @@ inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logar
 
 The file also records that the logarithm `log f` and the iterated logarithm `log (log f)` do not
 see a constant factor in `f`, and how a scale separation `log Y * (log m + log Y) ≤ log U`
-controls `log m` and `log Y` by `log U` once `Y` is large.
+controls `log m` and `log Y` by `log U` once `Y` is large. For the scale `√(x log x)`, which also
+tends to infinity, `log √(x log x) ∼ log x / 2`.
 
 ## Main declarations
 
@@ -38,9 +39,13 @@ controls `log m` and `log Y` by `log U` once `Y` is large.
 * `TauCeti.Real.isLittleO_const_div_log_pow`, `TauCeti.Real.isLittleO_const_div_log` — a constant
   is `o(x / log x ^ n)` and `o(x / log x)` as `x → ∞`.
 * `TauCeti.Real.tendsto_div_log_atTop` — `x / log x → ∞` as `x → ∞`.
+* `TauCeti.Real.tendsto_sqrt_mul_log_atTop`, `TauCeti.Real.tendsto_log_sqrt_mul_log_div_log` — as
+  `x → ∞`, `√(x * log x) → ∞` and `log √(x * log x) / log x → 1 / 2`.
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
+* `Real.isEquivalent_log_add_mul_log_log_add` — for real `a` and `b`,
+  `log x + a * log (log x) + b ∼ log x` as `x → +∞`.
 * `TauCeti.Real.isEquivalent_log_of_tendsto_div`,
   `TauCeti.Real.isEquivalent_log_log_of_tendsto_div`,
   `TauCeti.Real.tendsto_log_log_div_log_log_of_tendsto_div` — if `f / g` tends to a positive
@@ -124,6 +129,23 @@ theorem tendsto_div_log_pow_atTop (n : ℕ) :
 /-- **The Chebyshev scale `x / log x` diverges.**  Equivalently, a constant is `o (x / log x)`. -/
 theorem tendsto_div_log_atTop : Tendsto (fun x : ℝ ↦ x / Real.log x) atTop atTop := by
   simpa only [pow_one] using tendsto_div_log_pow_atTop 1
+
+/-- The scale `√(x log x)` tends to infinity. -/
+theorem tendsto_sqrt_mul_log_atTop : Tendsto (fun x : ℝ ↦ √(x * Real.log x)) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp (tendsto_id.atTop_mul_atTop₀ Real.tendsto_log_atTop)
+
+/-- The logarithm of the scale `√(x log x)` is asymptotic to `log x / 2`. -/
+theorem tendsto_log_sqrt_mul_log_div_log :
+    Tendsto (fun x : ℝ ↦ Real.log √(x * Real.log x) / Real.log x) atTop (𝓝 (1 / 2)) := by
+  have h := (Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp
+    Real.tendsto_log_atTop).const_add 1 |>.div_const 2
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 1] with x hx
+  have hlog := Real.log_pos hx
+  simp only [Function.comp_apply, id_eq]
+  rw [Real.log_sqrt (by positivity), Real.log_mul (one_pos.trans hx).ne' hlog.ne']
+  field_simp
 
 /-- A constant is `o(x / log x ^ n)` as `x → ∞` for every `n : ℕ`. -/
 theorem isLittleO_const_div_log_pow (c : ℝ) (n : ℕ) :
@@ -235,6 +257,13 @@ theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
     _ < 2 * ((|a| + 1) * Real.log n) ^ m := by
       linarith [pow_pos (by positivity : 0 < (|a| + 1) * Real.log n) m]
     _ ≤ n := h1
+
+/-- For all real `a` and `b`, `log x + a * log (log x) + b` is asymptotically equivalent to `log x`
+as `x → +∞`. -/
+theorem isEquivalent_log_add_mul_log_log_add (a b : ℝ) :
+    (fun x : ℝ ↦ Real.log x + a * Real.log (Real.log x) + b) ~[atTop] Real.log :=
+  (IsEquivalent.refl.add_isLittleO ((Real.isLittleO_log_id_atTop.comp_tendsto
+    Real.tendsto_log_atTop).const_mul_left a)).add_isLittleO Real.isLittleO_const_log_atTop
 
 end Real
 
