@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.Resolution.ProjectiveResolution
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SimpleFunctor
-import TauCeti.CategoryTheory.AlmostSplit.Kernel
+import TauCeti.CategoryTheory.AlmostSplit.Kernel.Basic
 
 /-!
 # The minimal projective resolution of the simple functor of an almost-split conflation

@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Minimal
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.Abelian
-import TauCeti.CategoryTheory.AlmostSplit.Kernel
+import TauCeti.CategoryTheory.AlmostSplit.Kernel.Basic
 
 /-!
 # Minimal morphisms and almost-split sequences
