@@ -90,6 +90,8 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
 * `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported
   `C¹` maps on any `n`-dimensional real inner product space, with `‖Du‖_p` the `Lᵖ` norm of the
   pointwise operator norm of the derivative (so also with its larger Hilbert–Schmidt norm).
+* `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: the same inequality
+  for exponents in `ℝ≥0∞` with `1 / p⋆ + 1 / n = 1 / p`.
 
 ## References
 
@@ -548,5 +550,23 @@ theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff 
       (.of_forall hcomp)
   rw [hvalue, hderiv] at key
   simpa only [sobolevConst_def] using key
+
+/-- **The Gagliardo–Nirenberg–Sobolev inequality with a dimensional constant for extended
+exponents**: `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for exponents `1 ≤ p` and
+`p⋆ ≠ ∞` in `ℝ≥0∞` with `1/p⋆ + 1/d = 1/p`. The conditions `p ≠ ∞` and `0 < d` follow from this
+relation. -/
+theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv {u : E → F}
+    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) {p pstar : ℝ≥0∞} (hp : 1 ≤ p)
+    (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    eLpNorm u pstar volume ≤
+      sobolevConst (finrank ℝ E) p.toReal * eLpNorm (fderiv ℝ u) p volume := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
+  lift p to ℝ≥0 using ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
+  lift pstar to ℝ≥0 using hpstar
+  exact eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv hu hc (by exact_mod_cast hp)
+    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
+    (eq_sub_of_add_eq hreal)
 
 end TauCeti

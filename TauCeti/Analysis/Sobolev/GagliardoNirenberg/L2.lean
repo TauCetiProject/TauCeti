@@ -61,7 +61,7 @@ The inequality interpolates between the trivial endpoint `θ = 0` and the Sobole
 `‖u‖_{2⋆} ≤ C(d) ‖∇u‖₂`, `1 / 2⋆ = 1 / 2 - 1 / d`, at `θ = 1`: logarithmic convexity of the `Lᵖ`
 norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`) gives
 `‖u‖_q ≤ ‖u‖₂ ^ (1 - θ) ‖u‖_{2⋆} ^ θ`. The Sobolev inequality with the dimensional constant is
-`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for test functions and
+`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv` for test functions and
 `TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`. For vector-valued
 fields with a weak derivative the inequality follows from the smooth case by density
 (`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`).
@@ -173,12 +173,9 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow (hd : 3 ≤ finrank 
       eLpNorm u 2 volume ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 volume ^ θ := by
   obtain ⟨s, hs, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt (p := 2) (n := finrank ℝ E)
     (by exact_mod_cast (by omega : 2 < finrank ℝ E))
-  have hreal := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  rw [ENNReal.toReal_natCast, ENNReal.toReal_ofNat] at hreal
-  have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p := 2) (p' := s.toNNReal) hu h2u
-    one_le_two (by omega)
-    (by rw [ENNReal.coe_toNNReal_eq_toReal, NNReal.coe_inv, NNReal.coe_ofNat]; linarith)
-  rw [ENNReal.coe_toNNReal hs, NNReal.coe_ofNat, ENNReal.coe_ofNat] at hS
+  have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv hu h2u one_le_two hs
+    hexp
+  rw [ENNReal.toReal_ofNat] at hS
   calc eLpNorm u q volume ≤ eLpNorm u 2 volume ^ (1 - θ) * eLpNorm u s volume ^ θ :=
         eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ (inv_coe_eq_of_inv_eq hd hθ hq hexp)
     _ ≤ eLpNorm u 2 volume ^ (1 - θ) *

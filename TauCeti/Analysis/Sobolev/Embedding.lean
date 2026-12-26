@@ -427,8 +427,8 @@ theorem W1p.eLpNorm_value_le_mul_enorm_gradient (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     eLpNorm (W1p.value u : E → ℝ) pstar (mu.restrict Omega) ≤
-      SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ := by
-  exact W1p.eLpNorm_value_le_of_forall_testFunction
+      SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ :=
+  W1p.eLpNorm_value_le_of_forall_testFunction
     (fun phi ↦ eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv mu (phi.contDiff.of_le (by simp))
       phi.hasCompactSupport Fact.out hpstar hexp) hu
 
@@ -437,27 +437,15 @@ constant.** For the Lebesgue measure `volume` of `E`, `1 ≤ p` and the Sobolev 
 with `1/p⋆ + 1/n = 1/p`, every `u ∈ W^{1,p}_0(Ω)` obeys `‖u‖_{p⋆} ≤ C(n, p) ‖∇u‖_p` with
 `C(n, p) = TauCeti.sobolevConst n p`, which depends on the dimension `n` and on `p` alone. It is
 transferred from the inequality for test functions,
-`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`. -/
+`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv`. -/
 theorem W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
     eLpNorm (W1p.value u : E → ℝ) pstar (volume.restrict Omega) ≤
-      sobolevConst (finrank ℝ E) p.toReal * ‖W1p.gradient u‖ₑ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hpne : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
-  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
-  rw [ENNReal.toReal_natCast] at hreal
-  have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
-    rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
-    exact Fact.out
-  refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
-  have hphi := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p' := pstar.toNNReal)
-    (phi.contDiff.of_le (by simp)) phi.hasCompactSupport hp1
-    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
-    (by rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal]
-        linarith)
-  rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,
-    ENNReal.coe_toNNReal_eq_toReal] at hphi
+      sobolevConst (finrank ℝ E) p.toReal * ‖W1p.gradient u‖ₑ :=
+  W1p.eLpNorm_value_le_of_forall_testFunction
+    (fun phi ↦ eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv
+      (phi.contDiff.of_le (by simp)) phi.hasCompactSupport Fact.out hpstar hexp) hu
 
 /-- **The Gagliardo--Nirenberg--Sobolev inequality between test-function classes.** If `1 ≤ p`
 and the Sobolev conjugate `p⋆ ≠ ∞` satisfies `1/p⋆ + 1/n = 1/p`, where `n = dim E`, then every test
