@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.Algebra.Polynomial.Laurent.MonoidAlgebra
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -193,10 +193,8 @@ the double coset of `g` corresponding to `T ^ v(g)`. -/
 noncomputable def laurentAlgEquiv (hv : Function.Surjective v) (hN : v.ker = N) :
     𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] R[T;T⁻¹] :=
   have : N.Normal := hN ▸ inferInstance
-  (quotientAlgEquiv N R).trans <|
-    (MonoidAlgebra.domCongr R R ((QuotientGroup.quotientMulEquivOfEq hN.symm).trans
-      (QuotientGroup.quotientKerEquivOfSurjective v hv))).trans
-        (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R ℤ).symm
+  (quotientAlgEquiv N R).trans
+    (TauCeti.monoidAlgebraAlgEquivLaurentPolynomial R R (QuotientGroup.liftEquiv N hv hN.symm))
 
 /-- `laurentAlgEquiv` sends the double coset of `g` to `T ^ v(g)`. -/
 @[simp]
@@ -205,11 +203,8 @@ theorem laurentAlgEquiv_single_mk (hv : Function.Surjective v) (hN : v.ker = N)
     laurentAlgEquiv R hv hN (single R (HeckeCoset.mk N N g) a) =
       LaurentPolynomial.C a * LaurentPolynomial.T (v g).toAdd := by
   have : N.Normal := hN ▸ inferInstance
-  rw [laurentAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply, quotientAlgEquiv_single_mk,
-    AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.domCongr_single,
-    MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
-    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, ofAdd_toAdd]
+  rw [laurentAlgEquiv, AlgEquiv.trans_apply, quotientAlgEquiv_single_mk,
+    TauCeti.monoidAlgebraAlgEquivLaurentPolynomial_single, QuotientGroup.liftEquiv_coe]
 
 /-- The coefficient of `T ^ v(g)` in the image of `f` under `laurentAlgEquiv` is the value of `f` at
 the double coset of `g`. -/
@@ -217,21 +212,10 @@ the double coset of `g`. -/
 theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N)
     (f : 𝕋 (⊤ : Submonoid G) N R) (g : (⊤ : Submonoid G)) :
     (laurentAlgEquiv R hv hN f).coeff (v g).toAdd = f (HeckeCoset.mk N N g) := by
-  classical
   have : N.Normal := hN ▸ inferInstance
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, _root_.zero_apply, zero_apply]
-  | hadd _ _ ih₁ ih₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, ih₁, ih₂, add_apply]
-  | hsingle D a =>
-  induction D using HeckeCoset.induction with | h x =>
-  rw [laurentAlgEquiv_single_mk, ← LaurentPolynomial.single_eq_C_mul_T,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, single_apply]
-  refine if_congr ?_ rfl rfl
-  rw [Multiplicative.toAdd.apply_eq_iff_eq, ← (HeckeCoset.quotientEquiv N).apply_eq_iff_eq,
-    HeckeCoset.quotientEquiv_mk, HeckeCoset.quotientEquiv_mk, QuotientGroup.eq, ← hN,
-    MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one,
-    eq_comm]
+  rw [laurentAlgEquiv, AlgEquiv.trans_apply, TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial,
+    ofAdd_toAdd, ← QuotientGroup.liftEquiv_coe N hv hN.symm, MulEquiv.symm_apply_apply,
+    coeff_quotientAlgEquiv_apply, HeckeCoset.quotientEquiv_symm_mk]
 
 end Laurent
 

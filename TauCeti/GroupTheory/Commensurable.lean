@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Commensurable
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Index.Pi
 
 /-!
@@ -40,8 +41,6 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
 * `Subgroup.Commensurable.commensurator_eq_top_iff`: `commensurator H = ⊤` if and only if
   `g H g⁻¹ ∩ H` has finite index in `H` for every `g`.
 * `Subgroup.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
-* `Subgroup.conj_smul_prod`, `Subgroup.conj_smul_pi`: a conjugate of a product of subgroups is the
-  product of the conjugates of the factors.
 * `Subgroup.Commensurable.prod_iff`, `Subgroup.Commensurable.pi_iff`: products `H × H'` and
   `K × K'`, or finite products `∏ H i` and `∏ K i`, are commensurable exactly when their factors
   are.
@@ -75,28 +74,6 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
 public section
 
 open scoped Pointwise
-
-namespace Subgroup
-
-/-- **Conjugating a product of two subgroups** conjugates each factor by the corresponding
-coordinate. -/
-@[simp]
-theorem conj_smul_prod {G G' : Type*} [Group G] [Group G'] (g : G × G') (H : Subgroup G)
-    (H' : Subgroup G') :
-    MulAut.conj g • H.prod H' = (MulAut.conj g.1 • H).prod (MulAut.conj g.2 • H') := by
-  ext x
-  simp [mem_pointwise_smul_iff_inv_smul_mem, mem_prod, MulAut.inv_def]
-
-/-- **Conjugating a product of a family of subgroups** conjugates each factor by the corresponding
-coordinate. The index type may be infinite, and only the coordinates in `I` are constrained. -/
-@[simp]
-theorem conj_smul_pi {ι : Type*} {X : ι → Type*} [∀ i, Group (X i)] (g : ∀ i, X i) (I : Set ι)
-    (H : ∀ i, Subgroup (X i)) :
-    MulAut.conj g • Subgroup.pi I H = Subgroup.pi I fun i ↦ MulAut.conj (g i) • H i := by
-  ext x
-  simp [mem_pointwise_smul_iff_inv_smul_mem, mem_pi, MulAut.inv_def]
-
-end Subgroup
 
 namespace Subgroup.Commensurable
 

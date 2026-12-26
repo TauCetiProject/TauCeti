@@ -52,7 +52,7 @@ variable (k : Type u) [CommRing k]
 /-- The identification of the group algebra `k[ℤ]` with the Laurent polynomial ring `k[t, t⁻¹]`. -/
 private noncomputable abbrev laurentAlgEquiv :
     MonoidAlgebra k (Multiplicative (ULift.{u} ℤ)) ≃ₐ[k] LaurentPolynomial k :=
-  monoidAlgebraAlgEquivLaurentPolynomial k (AddEquiv.toMultiplicative AddEquiv.ulift)
+  monoidAlgebraAlgEquivLaurentPolynomial k k (AddEquiv.toMultiplicative AddEquiv.ulift)
 
 /-- The identification `k[t, t⁻¹] ≅ k[ℤ]` commutes with the structure maps from `k`, in the form
 required by `Over.isoMk`. -/
@@ -98,7 +98,7 @@ lemma scalingBaseIsoDiagonalizable_hom_comp_left :
     ((scalingBaseIsoDiagonalizable k).hom ≫ (diagonalizableSpecIso (ULift.{u} ℤ) k).hom.hom.hom ≫
         (DiagonalizableGroup.groupSchemeIsoSpec (R := k)
           (FGCommGrpCat.of (Multiplicative (ULift.{u} ℤ)))).hom).left =
-      Spec.map (CommRingCat.ofHom (monoidAlgebraAlgEquivLaurentPolynomial k
+      Spec.map (CommRingCat.ofHom (monoidAlgebraAlgEquivLaurentPolynomial k k
         (AddEquiv.toMultiplicative AddEquiv.ulift)).toRingHom) := by
   -- by definition of `Iso.trans`, `Iso.symm` and `Functor.mapIso`; `simp` cannot split the
   -- composite, as `Grp.forget` only unfolds to `Grp.X` on objects by definition

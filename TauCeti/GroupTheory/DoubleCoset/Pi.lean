@@ -65,15 +65,12 @@ for every `i`, their coordinates lie in one double coset of `Γ i` and `K i`. -/
 theorem mk_pi_eq_mk_pi_iff (Γ K : ∀ i, Subgroup (G i)) (g g' : ∀ i, G i) :
     mk (Subgroup.pi Set.univ Γ) (Subgroup.pi Set.univ K) g =
         mk (Subgroup.pi Set.univ Γ) (Subgroup.pi Set.univ K) g' ↔
-      ∀ i, mk (Γ i) (K i) (g i) = mk (Γ i) (K i) (g' i) := by
-  simp only [eq, Subgroup.mem_pi, Set.mem_univ, true_implies]
-  constructor
-  · rintro ⟨a, ha, b, hb, rfl⟩ i
-    exact ⟨a i, ha i, b i, hb i, rfl⟩
-  · intro h
-    -- choose the coordinate witnesses and assemble them into tuples
-    choose a ha b hb hab using h
-    exact ⟨a, ha, b, hb, funext hab⟩
+      ∀ i, mk (Γ i) (K i) (g i) = mk (Γ i) (K i) (g' i) := calc
+  _ ↔ g' ∈ doubleCoset g (Subgroup.pi Set.univ Γ : Set (∀ i, G i)) (Subgroup.pi Set.univ K) :=
+    (eq ..).trans mem_doubleCoset.symm
+  _ ↔ ∀ i, g' i ∈ doubleCoset (g i) (Γ i) (K i) := by
+    rw [Subgroup.coe_pi, Subgroup.coe_pi, doubleCoset_pi, Set.mem_univ_pi]
+  _ ↔ _ := forall_congr' fun _ ↦ mem_doubleCoset.trans (eq ..).symm
 
 /-- The double cosets of the product subgroups `∏ Γ i` and `∏ K i` of `∀ i, G i` are the tuples
 of double cosets of `Γ i` and `K i`: the class of `g` corresponds to the classes of its
