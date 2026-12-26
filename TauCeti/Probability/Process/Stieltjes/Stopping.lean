@@ -67,33 +67,26 @@ theorem stieltjesMeasureOfMono_stopIndicator [OrderBot ι] [CompactIccSpace ι]
     {τ : Ω → WithTop ι} {ω : Ω} (hA_mono : Monotone (A · ω)) (hA_rc : IsRightContinuous (A · ω)) :
     stieltjesMeasureOfMono (stopIndicator τ A · ω)
       = (stieltjesMeasureOfMono (A · ω)).restrict {t | (t : WithTop ι) ≤ τ ω} := by
-  refine (hA_mono.stopIndicator.eq_stieltjesMeasureOfMono_of_measure_Ioc hA_rc.stopIndicator
-    (fun a b hab ↦ ?_) (Measure.absolutelyContinuous_of_le Measure.restrict_le_self
-      (stieltjesMeasureOfMono_botSet _))).symm
-  rw [Measure.restrict_apply measurableSet_Ioc]
-  rcases le_or_gt (τ ω) a with ha | ha
-  · -- the path is constant from `a` on
-    have h_empty : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = ∅ := by
+  rcases eq_bot_or_bot_lt (τ ω) with h_bot | h_pos
+  · -- the path is zero
+    have h_set : {t : ι | (t : WithTop ι) ≤ τ ω} = {⊥} := by
       ext t
-      simpa using fun hat _ ↦ ha.trans_lt (WithTop.coe_lt_coe.2 hat)
-    rw [h_empty, measure_empty, stopIndicator_apply_eq_of_le ha hab.le, sub_self,
-      ENNReal.ofReal_zero]
-  rw [stopIndicator_apply_of_lt ha]
-  rcases le_or_gt (b : WithTop ι) (τ ω) with hb | hb
-  · -- the path is not stopped before `b`
-    have h_inter : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = Ioc a b :=
-      inter_eq_left.2 fun t ht ↦ (WithTop.coe_le_coe.2 ht.2).trans hb
-    rw [h_inter, hA_mono.stieltjesMeasureOfMono_Ioc hA_rc,
-      stopIndicator_apply_of_le (bot_le.trans_lt ha) hb]
-  · -- the path is stopped at a time `u` of `(a, b)`
-    obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
-    have h_inter : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = Ioc a u := by
-      ext t
-      rw [← hu, WithTop.coe_lt_coe] at hb
-      simpa [← hu] using fun (htu : t ≤ u) _ ↦ htu.trans hb.le
-    rw [h_inter, hA_mono.stieltjesMeasureOfMono_Ioc hA_rc,
-      stopIndicator_apply_eq_of_le hu.ge (WithTop.coe_le_coe.1 (hu.trans_le hb.le)),
-      stopIndicator_apply_of_le (bot_le.trans_lt ha) hu.le]
+      simp [h_bot]
+    simp only [stopIndicator_apply_of_eq_bot h_bot]
+    rw [stieltjesMeasureOfMono_const, h_set,
+      Measure.restrict_eq_zero.2 (stieltjesMeasureOfMono_singleton_bot _)]
+  cases h : τ ω with
+  | top =>
+    have h_path : (stopIndicator τ A · ω) = (A · ω) :=
+      funext fun t ↦ stopIndicator_apply_of_le h_pos (h ▸ le_top)
+    simp [h_path]
+  | coe c =>
+    have h_path : (stopIndicator τ A · ω) = fun t ↦ A (min t c) ω := by
+      funext t
+      rw [stopIndicator_apply, ite_eq_left h_pos, h, ← WithTop.coe_min,
+        WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+    simp only [h_path, hA_mono.stieltjesMeasureOfMono_comp_min hA_rc, WithTop.coe_le_coe,
+      Iic_def]
 
 end TauCeti
 
