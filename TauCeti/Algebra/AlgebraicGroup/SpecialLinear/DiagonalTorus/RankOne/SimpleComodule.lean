@@ -46,8 +46,9 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
   weights.
 * `torusNormalizer_coact_of_mem_cocharacterWeightSpace`: the coaction on vectors of weight `n ≥ 1`.
 * `torusNormalizerPowerRepresentationLift`: the morphism `W_n → V` given by a vector of weight `n`.
-* `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple. So a morphism out of `W_n` is
-  determined by the image of the first basis vector (`Comodule.Hom.eq_of_apply_eq`).
+* `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple.
+* `eq_torusNormalizerPowerRepresentationLift`: every morphism `W_n → V` is given by a vector of
+  weight `n`, the image of the first basis vector.
 * `torusNormalizer_exists_hom_bijective_of_isSimpleOrder`: the classification.
 * `torusNormalizer_existsUnique_cocharacterWeightSpace_ne_bot`: a simple representation has a single
   highest weight.
@@ -278,6 +279,16 @@ instance isSimpleOrder_torusNormalizerPowerRepresentation (n : ℕ+) :
   refine Subcomodule.toSubmodule_eq_top.mp (top_unique ?_)
   rw [← b.span_eq, Submodule.span_le]
   exact Set.range_subset_iff.mpr (Fin.forall_fin_two.mpr ⟨h0, h1⟩)
+
+/-- Every morphism out of `W_n` is the morphism given by the image of the first basis vector. -/
+theorem eq_torusNormalizerPowerRepresentationLift {V : Type v} [AddCommGroup V] [Module k V]
+    [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) V] {n : ℕ+}
+    (f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (torusNormalizerPowerRepresentation k n) V) :
+    f = torusNormalizerPowerRepresentationLift n (f (torusNormalizerPowerRepresentationBasis k n 0))
+      (BialgHom.map_mem_cocharacterWeightSpace _ f
+        (torusNormalizerPowerRepresentationBasis_mem_cocharacterWeightSpace n 0)) :=
+  Comodule.Hom.eq_of_apply_eq ((torusNormalizerPowerRepresentationBasis k n).ne_zero 0) <| by simp
 
 section Classification
 
