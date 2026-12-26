@@ -178,6 +178,21 @@ lemma filtrationFunctorMap_app_comp (f : K ⟶ L) (hf : ∀ n, (G n).Factors ((F
       (filtrationFunctorObjIso F hF a).hom ≫ (filtrationEInt F a).arrow ≫ f := by
   simp [filtrationFunctorMap]
 
+/-- At a stage represented by monomorphisms, a commuting square computes the induced map
+between the chosen representatives. -/
+@[reassoc]
+lemma filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+    {f : K ⟶ L} {hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)}
+    {p : ℤ} {X Y : CochainComplex C ℤ} {i : X ⟶ K} {j : Y ⟶ L} [Mono i] [Mono j]
+    {hi : F p = Subobject.mk i} {hj : G p = Subobject.mk j} {g : X ⟶ Y}
+    (w : g ≫ j = i ≫ f) :
+    (filtrationFunctorMap hF hG f hf).app p ≫ (filtrationFunctorObjIsoOfEqMk G hG j hj).hom =
+      (filtrationFunctorObjIsoOfEqMk F hF i hi).hom ≫ g := by
+  refine (cancel_mono j).1 ?_
+  rw [Category.assoc, Category.assoc, filtrationFunctorObjIsoOfEqMk_hom_comp, w,
+    filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
+  exact filtrationFunctorMap_app_comp f hf p
+
 /-- `filtrationFunctorMap` only depends on the morphism of complexes. -/
 lemma filtrationFunctorMap_congr {f f' : K ⟶ L} (e : f = f')
     (hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)) :
