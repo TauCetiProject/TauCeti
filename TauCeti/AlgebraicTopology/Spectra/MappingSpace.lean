@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.AddBasepoint
 public import TauCeti.AlgebraicTopology.Spectra.Free
 public import TauCeti.AlgebraicTopology.Spectra.StructureMap
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
-public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Closed
+public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Tensor
 
 import TauCeti.CategoryTheory.Adjunction.Unique
 import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
