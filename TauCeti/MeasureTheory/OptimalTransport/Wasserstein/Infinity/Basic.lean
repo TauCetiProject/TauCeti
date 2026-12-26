@@ -35,7 +35,9 @@ the supremum over `1 ≤ p < ∞`.
   probability measure;
 * `TauCeti.tendsto_wassersteinEDist_atTop` — `W_p (μ, ν) → W_∞ (μ, ν)` as `p → ∞`;
 * `TauCeti.exists_isCoupling_eLpNorm_top_eq_wassersteinEDist` — attainment of the infimum defining
-  `W_∞`, between finite measures that admit a coupling.
+  `W_∞`, between finite measures that admit a coupling;
+* `TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist` — attainment of the infimum defining
+  `W_p` for every exponent `p`, between finite measures that admit a coupling.
 
 ## Implementation notes
 
@@ -103,8 +105,8 @@ private theorem exists_isCoupling_eLpNorm_top_le_iSup (μ ν : Measure X) [IsPro
       ?_).trans ((hiff (n + 1) π).1 hle))⟩
     simp [q]
   have htn (n : ℕ) : (t n).Nonempty := by
-    obtain ⟨π, hπ, hval⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist (hq0 n)
-      ENNReal.coe_ne_top μ ν ⟨μ.prod ν, isCoupling_prod μ ν⟩
+    obtain ⟨π, hπ, hval⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top
+      (ENNReal.coe_ne_top (r := q n)) μ ν ⟨μ.prod ν, isCoupling_prod μ ν⟩
     have : IsProbabilityMeasure π := hπ.isProbabilityMeasure
     exact ⟨⟨π, this⟩, hπ, (hiff n π).2 (hval.trans_le (le_iSup (fun p : ℝ≥0 ↦
       wassersteinEDist p μ ν) (q n)))⟩
@@ -178,6 +180,16 @@ theorem exists_isCoupling_eLpNorm_top_eq_wassersteinEDist (μ ν : Measure X) [I
   refine ⟨m • π, hcoup, le_antisymm ?_ (wassersteinEDist_le hcoup ∞)⟩
   rw [eLpNorm_smul_measure_of_ne_zero hm0, ← hscale, wassersteinEDist_top_eq_iSup]
   simpa using hle
+
+/-- **Attainment.** On an extended pseudometric space with Polish topology, for every exponent `p`
+the infimum defining `W_p (μ, ν)` between two finite measures that admit a coupling is a minimum. -/
+theorem exists_isCoupling_eLpNorm_eq_wassersteinEDist (p : ℝ≥0∞) (μ ν : Measure X)
+    [IsFiniteMeasure μ] (hcoup : ∃ π, IsCoupling π μ ν) :
+    ∃ π, IsCoupling π μ ν ∧
+      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact exists_isCoupling_eLpNorm_top_eq_wassersteinEDist μ ν hcoup
+  · exact exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top hp μ ν hcoup
 
 /-- A bound on `W_∞` is realized by a coupling whose displacement satisfies that bound almost
 everywhere. Feasibility is explicit so the statement also holds for the bound `∞`. -/

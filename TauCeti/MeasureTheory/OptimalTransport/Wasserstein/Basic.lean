@@ -129,8 +129,8 @@ gluing lemma consumes.
   `K * (edist x₀ x ^ r + edist x₀ y ^ r)` for the cost `edist x y ^ r`, with
   `TauCeti.HasFiniteMoment.lintegral_const_mul_edist_rpow_ne_top` its integrability under a finite
   `p`-moment;
-* `TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist` — on a Polish space with a compatible
-  extended pseudometric and for a finite nonzero exponent, between finite measures that admit a
+* `TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top` — on a Polish space with a
+  compatible extended pseudometric and for a finite exponent, between finite measures that admit a
   coupling, the infimum is attained;
 * `TauCeti.wassersteinEDist_eq_zero_iff` — on such a space and for a finite nonzero exponent,
   `W_p (μ, ν) = 0` exactly when `μ = ν` if the source measure is finite, with
@@ -148,7 +148,7 @@ different total mass — get the value `∞` with no case split, and `TauCeti.wa
 The exponent is unrestricted in the definition. Only `1 ≤ p` makes the triangle inequality true,
 and `TauCeti.wassersteinEDist_exponent_zero` records that the value collapses to `0` at `p = 0`
 whenever the two measures are coupled at all. A theorem carries `p ≠ 0` exactly when it needs it:
-the two-Dirac value, the transport-cost bridge, attainment and separation do, while the
+the two-Dirac value, the transport-cost bridge and separation do, while attainment, the
 order-theoretic API, the vanishing on the diagonal, symmetry, the one-sided Dirac identities and
 `TauCeti.wassersteinEDist_mono_exponent` — monotonicity holds already from `p = 0` — do not.
 
@@ -1183,13 +1183,18 @@ section Polish
 
 variable {X : Type u} [PseudoEMetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Attainment.** On a Polish space with a compatible extended pseudometric and for a finite
-nonzero exponent, the infimum between two finite measures that admit a coupling is a minimum.
-The chosen extended pseudometric need not be complete. -/
-theorem exists_isCoupling_eLpNorm_eq_wassersteinEDist (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : Measure X)
+/-- **Attainment at a finite exponent.** On a Polish space with a compatible extended pseudometric
+and for a finite exponent, the infimum between two finite measures that admit a coupling is a
+minimum. The chosen extended pseudometric need not be complete. The statement for every exponent is
+`TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist`. -/
+theorem exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top (hp : p ≠ ∞) (μ ν : Measure X)
     [IsFiniteMeasure μ] (hcoup : ∃ π, IsCoupling π μ ν) :
     ∃ π, IsCoupling π μ ν ∧
       eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- At the exponent `0` every coupling has displacement `0`.
+    rw [wassersteinEDist_exponent_zero measurable_edist hcoup]
+    exact hcoup.imp fun _ hπ ↦ ⟨hπ, eLpNorm_exponent_zero measurable_edist.aestronglyMeasurable⟩
   obtain ⟨π₀, hπ₀⟩ := hcoup
   let _ : IsFiniteMeasure ν := ⟨by
     rw [← hπ₀.measure_univ_eq]
@@ -1239,7 +1244,7 @@ theorem wassersteinEDist_eq_zero_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : M
   obtain ⟨π₀, hπ₀⟩ :=
     exists_isCoupling_of_wassersteinEDist_ne_top (h.trans_ne ENNReal.zero_ne_top)
   obtain ⟨π, hπ, hval⟩ :=
-    exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp μ ν ⟨π₀, hπ₀⟩
+    exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top hp μ ν ⟨π₀, hπ₀⟩
   have hzero : (fun z : X × X ↦ edist z.1 z.2) =ᵐ[π] 0 :=
     (eLpNorm_eq_zero_iff hp0).1 (hval.trans h)
   have hdiag : (Prod.fst : X × X → X) =ᵐ[π] Prod.snd := by
