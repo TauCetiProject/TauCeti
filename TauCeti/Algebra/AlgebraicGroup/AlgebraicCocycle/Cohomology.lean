@@ -79,9 +79,8 @@ theorem mk_surjective : Function.Surjective (mk : AlgebraicCocycle S H → Algeb
 
 /-- Two algebraic 1-cocycles have the same class exactly when `G(L)` carries one to the other. -/
 theorem mk_eq_mk_iff {b b' : AlgebraicCocycle S H} :
-    mk b = mk b' ↔ ∃ g : GaloisPoints k H L, g • b = b' := by
-  rw [eq_comm]
-  exact Quotient.eq
+    mk b = mk b' ↔ ∃ g : GaloisPoints k H L, g • b = b' :=
+  TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq
 
 @[simp]
 theorem mk_smul (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) : mk (g • b) = mk b :=
@@ -139,23 +138,19 @@ theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = Quotient.mk _ b.n
 theorem newton_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :
     newton (mk b) = Quotient.mk _ (trivialCocharacter k L H) ↔
       b.newton = trivialCocharacter k L H := by
-  rw [newton_mk, Quotient.eq, orbitRel_apply, mem_orbit_iff]
-  simp [eq_comm]
+  rw [newton_mk, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp [smul_eq_iff_eq_inv_smul]
 
 /-- **Classes for a trivial Galois group.** If `Gal(L/k)` is trivial, for instance if `L = k`, an
 algebraic 1-cocycle is the same as its Newton point, so the Newton map identifies `H¹_alg(W, G(L))`
 with the set of conjugacy classes of cocharacters of `G_L`. -/
 theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
     Function.Bijective (newton : AlgebraicH1 S H → _) := by
-  refine ⟨fun x y h ↦ ?_, fun q ↦ ?_⟩
-  · obtain ⟨b, rfl⟩ := mk_surjective x
-    obtain ⟨b', rfl⟩ := mk_surjective y
-    rw [newton_mk, newton_mk, eq_comm, Quotient.eq, orbitRel_apply, mem_orbit_iff] at h
-    obtain ⟨g, hg⟩ := h
-    exact mk_eq_mk_iff.mpr ⟨g, AlgebraicCocycle.newton_bijective.injective hg⟩
-  · obtain ⟨ν, rfl⟩ := Quotient.mk_surjective q
-    obtain ⟨b, rfl⟩ := AlgebraicCocycle.newton_bijective (S := S).surjective ν
-    exact ⟨mk b, newton_mk b⟩
+  refine ⟨MulActionHom.orbitRelQuotientMap_injective _ AlgebraicCocycle.newton_bijective.injective
+    Function.surjective_id, fun q ↦ ?_⟩
+  obtain ⟨ν, rfl⟩ := Quotient.mk_surjective q
+  obtain ⟨b, rfl⟩ := AlgebraicCocycle.newton_bijective (S := S).surjective ν
+  exact ⟨mk b, newton_mk b⟩
 
 end AlgebraicH1
 

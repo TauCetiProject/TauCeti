@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
@@ -78,13 +77,11 @@ theorem trivialCocharacter_comp (φ : H' →ₐc[k] H) :
 /-- The homomorphism `Lˣ → G(L)`, `z ↦ ν(z)`, of a cocharacter `ν : 𝔾ₘ → G_L`. -/
 noncomputable def ofCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     Lˣ →* GaloisPoints k H L :=
-  ((equiv k H L).toMonoidHom.comp
-    (AlgHom.baseChangePointsMulEquiv (k := k)).symm.toMonoidHom).comp (pointsHom L ν)
+  (baseChangeEquiv k L H).symm.toMonoidHom.comp (pointsHom L ν)
 
 /-- The point `ν(z)` is the point of `G_L` that `ν` attaches to `z`, restricted to `O(G)`. -/
 theorem ofCocharacter_apply (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
-    ofCocharacter ν z =
-      equiv k H L ((AlgHom.baseChangePointsMulEquiv (k := k)).symm (pointsHom L ν z)) :=
+    ofCocharacter ν z = (baseChangeEquiv k L H).symm (pointsHom L ν z) :=
   (rfl)
 
 /-- The trivial cocharacter has trivial values. -/
@@ -92,12 +89,13 @@ theorem ofCocharacter_apply (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z 
 theorem ofCocharacter_trivialCocharacter (z : Lˣ) :
     ofCocharacter (trivialCocharacter k L H) z = 1 := by
   rw [ofCocharacter_apply, pointsHom_apply, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom,
-    map_one, map_one]
+    map_one]
 
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     σ • ofCocharacter ν z = ofCocharacter (ν.scalarConjCocharacter σ) (σ • z) := by
-  rw [ofCocharacter_apply, smul_equiv, ofCocharacter_apply, AlgEquiv.smul_units_def]
+  rw [ofCocharacter_apply, baseChangeEquiv_symm_apply, smul_equiv, ofCocharacter_apply,
+    baseChangeEquiv_symm_apply, AlgEquiv.smul_units_def]
   exact congrArg _ (BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom σ ν (fun _ ↦ rfl) z)
 
 /-- A homomorphism `f : G → G'` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
@@ -121,8 +119,7 @@ theorem ofCocharacter_injective [CommRing L] [IsDomain L] [Infinite Lˣ] [Algebr
   refine RingHom.laurent_eval₂_family_injective (algebraMap L L) Function.injective_id
     (id : Lˣ → Lˣ) (by simpa using Set.infinite_univ) (funext fun z ↦ ?_)
   have hz : pointsHom L ν z = pointsHom L ν' z :=
-    (AlgHom.baseChangePointsMulEquiv (k := k)).symm.injective <|
-      (equiv k H L).injective <| DFunLike.congr_fun h z
+    (baseChangeEquiv k L H).symm.injective <| DFunLike.congr_fun h z
   simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
     DFunLike.congr_fun (congrArg WithConv.ofConv hz) x
 
@@ -133,11 +130,11 @@ variable [CommSemiring L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H]
 
 /-- The group `G(L)` acts on the cocharacters of `G_L` by conjugation. -/
 noncomputable instance : SMul (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] LaurentPolynomial L) where
-  smul g ν := ν.conjCocharacter (AlgHom.baseChangePointsMulEquiv ((equiv k H L).symm g))
+  smul g ν := ν.conjCocharacter (baseChangeEquiv k L H g)
 
 /-- The action of `G(L)` on the cocharacters of `G_L` is conjugation. -/
 theorem smul_cocharacter_def (g : GaloisPoints k H L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
-    g • ν = ν.conjCocharacter (AlgHom.baseChangePointsMulEquiv ((equiv k H L).symm g)) :=
+    g • ν = ν.conjCocharacter (baseChangeEquiv k L H g) :=
   (rfl)
 
 noncomputable instance :
@@ -157,15 +154,15 @@ theorem ofCocharacter_smul (g : GaloisPoints k H L) (ν : L ⊗[k] H →ₐc[L] 
 theorem ofCocharacter_smul_self (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     ofCocharacter ν z • ν = ν := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_iff, ofCocharacter_apply,
-    MulEquiv.symm_apply_apply, MulEquiv.apply_symm_apply]
+    MulEquiv.apply_symm_apply]
   exact pointsHom_mem_levi ..
 
 /-- **The Galois action on conjugate cocharacters**: `σ(g • ν) = σ(g) • σν`. -/
 theorem scalarConjCocharacter_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L)
     (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     (g • ν).scalarConjCocharacter σ = (σ • g) • ν.scalarConjCocharacter σ := by
-  rw [smul_cocharacter_def, BialgHom.scalarConjCocharacter_conjCocharacter, smul_cocharacter_def,
-    equiv_symm_smul]
+  rw [smul_cocharacter_def, baseChangeEquiv_apply, BialgHom.scalarConjCocharacter_conjCocharacter,
+    smul_cocharacter_def, baseChangeEquiv_apply, equiv_symm_smul]
 
 /-- The composite of a conjugate `g • ν` with a homomorphism `f` over `k` is the conjugate of
 `f ∘ ν` by `f(g)`. -/
@@ -173,18 +170,16 @@ theorem smul_cocharacter_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L)
     (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     (g • ν).comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) =
       map L φ g • ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
-  obtain ⟨g, rfl⟩ := (equiv k H L).surjective g
-  rw [smul_cocharacter_def, BialgHom.conjCocharacter_comp, smul_cocharacter_def, map_equiv,
-    MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
-    BialgHom.baseChangePointsMulEquiv_mapDomain]
+  rw [smul_cocharacter_def, BialgHom.conjCocharacter_comp, smul_cocharacter_def,
+    baseChangeEquiv_map]
 
 /-- Conjugation fixes the trivial cocharacter. -/
 @[simp]
 theorem smul_trivialCocharacter (g : GaloisPoints k H L) :
     g • trivialCocharacter k L H = trivialCocharacter k L H := by
   ext x : 1
-  have h := CoalgHomClass.counit_comp_apply (R := L) (HopfAlgebra.pointConjugationBialgEquiv
-    (AlgHom.baseChangePointsMulEquiv (K := L) ((equiv k H L).symm g))).toBialgHom x
+  have h := CoalgHomClass.counit_comp_apply (R := L)
+    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom x
   rw [← BialgHom.coe_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at h
   simp [smul_cocharacter_def, h]
 
@@ -211,8 +206,7 @@ theorem isCentralPoint_smul_iff :
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv (g • ν).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) := by
   rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv
-      (AlgHom.baseChangePointsMulEquiv ((equiv k H L).symm g))) (toConv ν.toAlgHom),
+    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)) (toConv ν.toAlgHom),
     BialgHom.mapDomain_apply, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
   refine iff_of_eq (congrArg _ (congrArg toConv (AlgHom.ext fun x ↦ ?_)))
   exact BialgHom.conjCocharacter_apply ..

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 
 /-!
@@ -129,13 +130,9 @@ private theorem mul_conj_smul_ofCocharacter (z : ℂˣ) :
   have hz : Complex.conjAe • z = star z := Units.ext (by simp)
   rw [smul_ofCocharacter, hz, ← mul_inv_eq_iff_eq_mul, ← ofCocharacter_smul, hν]
 
-private theorem infinite_complexUnits : Infinite ℂˣ :=
-  unitsEquivNeZero.infinite_iff.mpr (Set.finite_singleton (0 : ℂ)).infinite_compl.to_subtype
-
 /-- The algebraic 1-cocycle `(ν, x)` of `W_ℝ` with `x(j) = J`, for a cocharacter `ν` of `G_ℂ` and a
 point `J ∈ G(ℂ)` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
 noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
-  haveI := infinite_complexUnits
   .ofCrossedCocycle groupExtension_mul_inl_mul_inv ν
     (.ofSemidirectHom
       (lift (SemidirectProduct.inl.comp (ofCocharacter ν)) ⟨J, Complex.conjAe⟩
@@ -153,13 +150,11 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
 
 @[simp]
 theorem newton_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newton = ν :=
-  have := infinite_complexUnits
   AlgebraicCocycle.newton_ofCrossedCocycle ..
 
 @[simp]
 theorem algebraicCocycleOfJ_apply_j :
     (algebraicCocycleOfJ ν J hJ hν).toCrossedCocycle j = J := by
-  have := infinite_complexUnits
   rw [algebraicCocycleOfJ, AlgebraicCocycle.toCrossedCocycle_ofCrossedCocycle]
   exact (CrossedCocycle.ofSemidirectHom_apply ..).trans <| by rw [lift_j]
 
