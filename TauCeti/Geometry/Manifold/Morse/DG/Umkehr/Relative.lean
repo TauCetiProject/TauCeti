@@ -65,6 +65,9 @@ connecting map of a shifted sequence differs from that of the sequence
 diagonal chains have unit augmentation, both Umkehr maps are quasi-isomorphisms, like that of the
 closed manifold.
 
+The naturality of the two maps in the coefficients and their independence of the continuation chain
+system are proved in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative.Naturality`.
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:

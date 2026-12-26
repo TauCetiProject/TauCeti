@@ -17,17 +17,18 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Baire.Absorbent
-import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The Robinson–Ursescu theorem
 
-Let `T : E → Set F` be a set-valued map between real Banach spaces whose graph
-`{p | p.2 ∈ T p.1}` is closed and convex, and let `y₀ ∈ T x₀`. The Robinson–Ursescu theorem
+Let `T : E → Set F` be a set-valued map between real normed spaces whose graph
+`{p | p.2 ∈ T p.1}` is closed and convex, and let `y₀ ∈ T x₀`. Suppose that `E` is complete and
+that `F` is a Baire space (for instance complete). The Robinson–Ursescu theorem
 (`TauCeti.mem_interior_range_iff_exists_metricallyRegularAt`) states that `T` is metrically
 regular at `x₀` for `y₀` with some modulus exactly when `y₀` is an interior point of the range
-`⋃ x, T x` of `T`. Applied to `T x = {A x}` for a bounded linear map `A`, whose graph is a closed
-subspace, it contains the Banach open mapping theorem.
+`⋃ x, T x` of `T`. For instance, `T x = {y | y - A x ∈ C}`, for a bounded linear map `A` and a
+closed convex set `C`, describes a convex constraint system. Applied to `T x = {A x}`, whose graph
+is a closed subspace, the theorem contains the Banach open mapping theorem.
 
 The proof has three steps.
 
@@ -39,11 +40,14 @@ The proof has three steps.
   closure of `T (ball x₀ r)`, then `ball y₀ (δ / 2)` lies in `T (closedBall x₀ r)`. A point of
   `ball y₀ (δ / 2)` is the second component of an infinite convex combination, with weights
   `2⁻¹, 2⁻², …`, of graph points chosen by successive approximation; a closed convex set contains
-  its infinite convex combinations (`Convex.mem_of_hasSum`).
-* Convexity of the graph turns `ball y₀ η ⊆ T (closedBall x₀ r)` into metric regularity with
-  modulus `8 r / η` (`TauCeti.metricallyRegularAt_of_ball_subset_biUnion`): near `(x₀, y₀)`, a
-  point `y` close to some `v ∈ T x` is reached from `(x, v)` along a segment towards a graph
-  point over `closedBall x₀ r`.
+  its infinite convex combinations (`Convex.mem_of_hasSum`). Recentred at each interior point,
+  this covers the whole interior of the closure
+  (`TauCeti.interior_closure_biUnion_ball_subset_biUnion_closedBall`).
+* Convexity of the graph turns `ball y₀ η ⊆ T (closedBall x₀ r)` into linear openness with
+  modulus `2 (r + s) / η` for every `s > 0` (`TauCeti.linearlyOpenAt_of_ball_subset_biUnion`),
+  hence into metric regularity (`TauCeti.metricallyRegularAt_of_ball_subset_biUnion`): near
+  `(x₀, y₀)`, a point `y` close to some `v ∈ T x` is reached from `(x, v)` along a segment towards
+  a graph point over `closedBall x₀ r`.
 
 The converse, that metric regularity makes `y₀` an interior point of the range, holds for every
 set-valued map between pseudo-extended-metric spaces
@@ -52,6 +56,10 @@ set-valued map between pseudo-extended-metric spaces
 ## Main results
 
 * `TauCeti.ball_subset_biUnion_closedBall_of_ball_subset_closure`: the Robinson–Ursescu lemma.
+* `TauCeti.interior_closure_biUnion_ball_subset_biUnion_closedBall`: the Robinson–Ursescu lemma on
+  the whole interior of the closure of the image of a ball.
+* `TauCeti.linearlyOpenAt_of_ball_subset_biUnion`: a map with convex graph whose image of a ball
+  about `x₀` covers a ball about `y₀ ∈ T x₀` is linearly open there, with an explicit modulus.
 * `TauCeti.metricallyRegularAt_of_ball_subset_biUnion`: openness around a graph point of a map
   with convex graph gives metric regularity.
 * `TauCeti.mem_interior_range_iff_exists_metricallyRegularAt`: the Robinson–Ursescu theorem.
@@ -62,8 +70,12 @@ set-valued map between pseudo-extended-metric spaces
   Variational Analysis*, Springer, 2009, Theorem 5B.4, p. 263.
 * A. D. Ioffe, *Variational Analysis of Regular Mappings: Theory and Applications*, Springer,
   2017, Theorem 6.23, p. 260.
+* S. M. Robinson, Regularity and stability for convex multivalued functions, *Mathematics of
+  Operations Research* 1 (1976), 130–143.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998, Theorem 9.48,
   p. 390.
+* C. Ursescu, Multifunctions with convex closed graph, *Czechoslovak Mathematical Journal* 25
+  (1975), 438–441.
 -/
 
 public section
@@ -175,16 +187,26 @@ theorem ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
   refine mem_iUnion₂.2 ⟨_, ?_, hmem⟩
   rwa [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
 
+/-- The Robinson–Ursescu lemma on the whole interior of the closure: for a map `T` between real
+normed spaces, with `E` complete and with closed convex graph, every interior point of the closure
+of the image `⋃ x ∈ ball x₀ r, T x` lies in the image `⋃ x ∈ closedBall x₀ r, T x`. -/
+theorem interior_closure_biUnion_ball_subset_biUnion_closedBall [CompleteSpace E]
+    (hcl : IsClosed {p : E × F | p.2 ∈ T p.1}) (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
+    {r : ℝ} : interior (closure (⋃ x ∈ ball x₀ r, T x)) ⊆ ⋃ x ∈ closedBall x₀ r, T x := by
+  intro y hy
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior y hy
+  exact ball_subset_biUnion_closedBall_of_ball_subset_closure hcl hcv
+    (hball.trans interior_subset) (mem_ball_self (half_pos hδ))
+
 /-- For a map with convex graph through `(x₀, y₀)` whose image of `closedBall x₀ r` contains
-`ball y₀ η`, every `(x, v)` on the graph with `x ∈ ball x₀ r` and `v, y ∈ ball y₀ (η / 4)`
-admits a point `x'` with `y ∈ T x'` and `dist x x' ≤ 8 r / η * dist y v`. -/
+`ball y₀ η`, every `(x, v)` on the graph with `x ∈ ball x₀ s` and `v, y ∈ ball y₀ (η / 4)`
+admits a point `x'` with `y ∈ T x'` and `dist x x' ≤ 2 (r + s) / η * dist y v`. -/
 private theorem exists_dist_le_of_ball_subset_biUnion
-    (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1}) {r η : ℝ}
-    (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) {x : E} (hx : x ∈ ball x₀ r) {y v : F}
+    (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1}) {r s η : ℝ}
+    (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) {x : E} (hx : x ∈ ball x₀ s) {y v : F}
     (hy : y ∈ ball y₀ (η / 4)) (hv' : v ∈ ball y₀ (η / 4)) (hv : v ∈ T x) :
-    ∃ x', y ∈ T x' ∧ dist x x' ≤ 8 * r / η * dist y v := by
+    ∃ x', y ∈ T x' ∧ dist x x' ≤ 2 * (r + s) / η * dist y v := by
   rw [mem_ball] at hx hy hv'
-  have hr : 0 ≤ r := dist_nonneg.trans hx.le
   have hη : 0 < η := by linarith [dist_nonneg (x := y) (y := y₀)]
   by_cases hyv : y = v
   · exact ⟨x, hyv ▸ hv, by simp [hyv]⟩
@@ -207,12 +229,30 @@ private theorem exists_dist_le_of_ball_subset_biUnion
   · rw [mem_closedBall] at hx''
     rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul_of_nonneg ht.le,
       ← dist_eq_norm]
-    have h2r : dist x'' x ≤ 2 * r := by linarith [dist_triangle_right x'' x x₀]
-    calc t * dist x'' x ≤ t * (2 * r) := mul_le_mul_of_nonneg_left h2r ht.le
-      _ ≤ 8 * r / η * dist y v := by
-        simp only [t]
-        rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_div_iff_of_pos_right hη]
-        nlinarith [dist_nonneg (x := y) (y := v)]
+    have hrs : dist x'' x ≤ r + s := by linarith [dist_triangle_right x'' x x₀]
+    calc t * dist x'' x ≤ t * (r + s) := mul_le_mul_of_nonneg_left hrs ht.le
+      _ = 2 * (r + s) / η * dist y v := by simp only [t]; ring
+
+/-- A map `T` between real normed spaces with convex graph, `y₀ ∈ T x₀`, whose image of
+`closedBall x₀ r` contains `ball y₀ η` for some `η > 0`, is linearly open at `x₀` for `y₀` with
+modulus `2 (r + s) / η`, for every `s > 0`. The radius `r` may be `0`. -/
+theorem linearlyOpenAt_of_ball_subset_biUnion (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
+    (h₀ : y₀ ∈ T x₀) {r s η : ℝ≥0} (hs : 0 < s) (hη : 0 < η)
+    (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) :
+    LinearlyOpenAt T x₀ y₀ (2 * (r + s) / η) := by
+  have hκ : 0 < 2 * (r + s) / η := by positivity
+  refine (HasAubinPropertyAt.metricallyRegularAt (hasAubinPropertyAt_def.2
+    ⟨h₀, ball x₀ s, ball_mem_nhds _ (NNReal.coe_pos.2 hs), ball y₀ (η / 4),
+      ball_mem_nhds _ (by positivity), fun y hy v hv x hx => ?_⟩) hκ).linearlyOpenAt hκ
+  obtain ⟨x', hx', hd⟩ :=
+    exists_dist_le_of_ball_subset_biUnion hcv hball hx.2 hy hv hx.1
+  calc infEDist x {x | y ∈ T x} ≤ edist x x' := infEDist_le_edist_of_mem hx'
+    _ = ENNReal.ofReal (dist x x') := edist_dist x x'
+    _ ≤ ENNReal.ofReal ((2 * (r + s) / η : ℝ≥0) * dist y v) :=
+      ENNReal.ofReal_le_ofReal (by push_cast; exact hd)
+    _ = (2 * (r + s) / η : ℝ≥0) * edist v y := by
+      rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal, edist_comm v y,
+        edist_dist]
 
 /-- A map `T` between real normed spaces with convex graph, `y₀ ∈ T x₀`, whose image of
 `closedBall x₀ r` contains `ball y₀ η` for some `r, η > 0`, is metrically regular at `x₀` for `y₀`
@@ -221,18 +261,10 @@ theorem metricallyRegularAt_of_ball_subset_biUnion (hcv : Convex ℝ {p : E × F
     (h₀ : y₀ ∈ T x₀) {r η : ℝ≥0} (hr : 0 < r) (hη : 0 < η)
     (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) :
     MetricallyRegularAt T x₀ y₀ (8 * r / η) := by
-  refine HasAubinPropertyAt.metricallyRegularAt (hasAubinPropertyAt_def.2
-    ⟨h₀, ball x₀ r, ball_mem_nhds _ (NNReal.coe_pos.2 hr), ball y₀ (η / 4),
-      ball_mem_nhds _ (by positivity), fun y hy v hv x hx => ?_⟩) (by positivity)
-  obtain ⟨x', hx', hd⟩ :=
-    exists_dist_le_of_ball_subset_biUnion hcv hball hx.2 hy hv hx.1
-  calc infEDist x {x | y ∈ T x} ≤ edist x x' := infEDist_le_edist_of_mem hx'
-    _ = ENNReal.ofReal (dist x x') := edist_dist x x'
-    _ ≤ ENNReal.ofReal ((8 * r / η : ℝ≥0) * dist y v) :=
-      ENNReal.ofReal_le_ofReal (by push_cast; exact hd)
-    _ = (8 * r / η : ℝ≥0) * edist v y := by
-      rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal, edist_comm v y,
-        edist_dist]
+  refine (linearlyOpenAt_of_ball_subset_biUnion hcv h₀ hr hη hball).metricallyRegularAt.mono ?_
+  rw [← two_mul, ← mul_assoc]
+  gcongr
+  norm_num
 
 /-- For a map with convex graph through `(x₀, y₀)` and `y₀` interior to its range, every short
 enough step from `y₀` in a given direction `v` stays in the image of `ball x₀ 1`. -/
@@ -263,9 +295,9 @@ private theorem exists_forall_add_smul_mem (hcv : Convex ℝ {p : E × F | p.2 �
   rw [mem_ball, dist_self_add_left, norm_smul_of_nonneg ha0, ← dist_eq_norm]
   nlinarith [dist_nonneg (x := x₁) (y := x₀)]
 
-/-- The Baire step: for a map into a Banach space with convex graph through `(x₀, y₀)` and `y₀`
+/-- The Baire step: for a map into a Baire space with convex graph through `(x₀, y₀)` and `y₀`
 interior to its range, the closure of the image of `ball x₀ 1` contains a ball around `y₀`. -/
-private theorem exists_ball_subset_closure_biUnion_ball [CompleteSpace F]
+private theorem exists_ball_subset_closure_biUnion_ball [BaireSpace F]
     (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1}) (h₀ : y₀ ∈ T x₀)
     (hint : y₀ ∈ interior (⋃ x, T x)) :
     ∃ δ > 0, ball y₀ δ ⊆ closure (⋃ x ∈ ball x₀ 1, T x) := by
@@ -304,10 +336,11 @@ private theorem exists_ball_subset_closure_biUnion_ball [CompleteSpace F]
   have hys := (hδs (show y - y₀ ∈ ball 0 δ by rwa [mem_ball, dist_zero_right, ← dist_eq_norm])).1
   simpa only [s, mem_preimage, add_sub_cancel] using hys
 
-/-- The Robinson–Ursescu theorem: a map `T` between real Banach spaces with closed convex graph
-is metrically regular at `x₀` for `y₀ ∈ T x₀`, with some modulus, if and only if `y₀` is an
-interior point of its range `⋃ x, T x`. -/
-theorem mem_interior_range_iff_exists_metricallyRegularAt [CompleteSpace E] [CompleteSpace F]
+/-- The Robinson–Ursescu theorem: a map `T` between real normed spaces with closed convex graph,
+with `E` complete and `F` a Baire space (for instance complete), is metrically regular at `x₀` for
+`y₀ ∈ T x₀`, with some modulus, if and only if `y₀` is an interior point of its range
+`⋃ x, T x`. -/
+theorem mem_interior_range_iff_exists_metricallyRegularAt [CompleteSpace E] [BaireSpace F]
     (hcl : IsClosed {p : E × F | p.2 ∈ T p.1}) (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
     (h : y₀ ∈ T x₀) :
     y₀ ∈ interior (⋃ x, T x) ↔ ∃ κ : ℝ≥0, MetricallyRegularAt T x₀ y₀ κ := by

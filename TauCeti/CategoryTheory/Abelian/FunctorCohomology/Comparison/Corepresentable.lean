@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Bijective cohomology comparisons for corepresentable functors
@@ -25,6 +27,14 @@ Because `ℤ[Y]` is projective, its positive-degree `Ext` groups vanish, so the 
 `F(A) → F'(B)` (`isExtComparisonBijective_iff_of_corepresentable`), and two comparisons into the
 same target `G` are simultaneously bijective whenever a bijection `F₁(A₁) → F₂(A₂)` intertwines
 their pointwise evaluation maps (`isExtComparisonBijective_transfer_iff`).
+
+For a functor `φ : C' ⥤ C` and `c : C'`, applying `φ` maps the points of `c` to the points of
+`φ.obj c` restricted along `φ` (`CategoryTheory.Functor.pointsComparison`), and the comparison
+along it is bijective (`CategoryTheory.Functor.isExtComparisonBijective_pointsComparison`). The
+comparison for the points of `φ.obj c` is bijective when `φ` is fully faithful
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_obj`), and the comparison for the
+points of an object with no map into the image of `φ` and zero coefficient value is bijective
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_of_isEmpty`).
 
 ## References
 
@@ -185,3 +195,85 @@ lemma isExtComparisonBijective_transfer_iff
   rw [e₁.isExtComparisonBijective_iff, e₂.isExtComparisonBijective_iff, hsec, hγ.of_comp_iff]
 
 end CategoryTheory.Functor.CorepresentableBy
+
+namespace CategoryTheory.Functor
+
+section PointsComparison
+
+variable {C : Type u} [Category.{w} C] {C' : Type u'} [Category.{w} C'] (φ : C' ⥤ C)
+
+/-- The map from the points of `c` to the points of `φ.obj c` restricted along `φ`, sending
+`f : c ⟶ d` to `φ.map f`. -/
+def pointsComparison (c : C') :
+    coyoneda.obj (Opposite.op c) ⟶ φ ⋙ coyoneda.obj (Opposite.op (φ.obj c)) where
+  app _ := TypeCat.ofHom fun f ↦ φ.map f
+  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun x ↦ φ.map_comp x f
+
+@[simp]
+lemma pointsComparison_app_apply (c d : C') (f : c ⟶ d) :
+    ConcreteCategory.hom (X := c ⟶ d) (Y := φ.obj c ⟶ φ.obj d) ((φ.pointsComparison c).app d) f =
+      φ.map f :=
+  (rfl)
+
+/-- The comparison along `φ` from the points of `φ.obj c` to the points of `c` is bijective in
+every degree: both functors are corepresented, so in degree zero the comparison is the identity
+of the coefficient value at `φ.obj c`, and both sides vanish in positive degrees. -/
+lemma isExtComparisonBijective_pointsComparison [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] (F : C ⥤ AddCommGrpCat.{w}) (c : C') :
+    IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F))
+      (freeComparisonMap φ (φ.pointsComparison c)) := by
+  refine (CorepresentableBy.isExtComparisonBijective_iff_of_corepresentable
+      (CorepresentableBy.coyoneda (Opposite.op (φ.obj c)))
+      (CorepresentableBy.coyoneda (Opposite.op c)) φ (𝟙 (φ ⋙ F)) (φ.pointsComparison c)).2 ?_
+  simp only [CorepresentableBy.coyoneda_homEquiv, Equiv.refl_symm, Equiv.refl_apply,
+    Functor.comp_obj, Functor.flip_obj_obj, yoneda_obj_obj, pointsComparison_app_apply,
+    Functor.map_id, NatTrans.id_app, AddCommGrpCat.id_apply]
+  exact Function.bijective_id
+
+/-- If `φ` is fully faithful, the comparison along `φ` for the points of `φ.obj c` is bijective in
+every degree. -/
+lemma isExtComparisonBijective_coyoneda_obj [φ.Full] [φ.Faithful]
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    (F : C ⥤ AddCommGrpCat.{w}) (c : C') :
+    IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F))
+      (𝟙 (φ ⋙ (coyoneda.obj (Opposite.op (φ.obj c)) ⋙ AddCommGrpCat.free))) := by
+  -- for fully faithful `φ` the points of `c` are the points of `φ.obj c` restricted along `φ`
+  have : IsIso (φ.pointsComparison c) := by
+    have (d : C') : IsIso ((φ.pointsComparison c).app d) :=
+      (ConcreteCategory.isIso_iff_bijective _).2 ⟨φ.map_injective, φ.map_surjective⟩
+    exact NatIso.isIso_of_isIso_app _
+  let e := Functor.isoWhiskerRight (asIso (φ.pointsComparison c)) AddCommGrpCat.free ≪≫
+    Functor.associator φ _ AddCommGrpCat.free
+  refine (isExtComparisonBijective_iff _ _ _).2 <|
+    TauCeti.forall_bijective_iff_forall_bijectiveUpTo.mpr fun r ↦
+      (bijectiveUpTo_extComparison_iff_of_iso φ (𝟙 (φ ⋙ F)) (Iso.refl _) e ?_).1
+      (TauCeti.forall_bijective_iff_forall_bijectiveUpTo.mp
+        (φ.isExtComparisonBijective_pointsComparison F c).bijective r)
+  -- `freeComparisonMap` of a map is its whiskering by `free` followed by the associator
+  simp only [Iso.refl_hom, Functor.whiskerLeft_id', Category.comp_id]
+  rfl
+
+/-- If an object `A` has no map to any object in the image of `φ` and the coefficient group at `A`
+is zero, the comparison along `φ` for the points of `A` is bijective in every degree. -/
+lemma isExtComparisonBijective_coyoneda_of_isEmpty
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    (F : C ⥤ AddCommGrpCat.{w}) (A : C) (h : ∀ c : C', IsEmpty (A ⟶ φ.obj c))
+    (hF : Subsingleton (F.obj A)) :
+    IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F))
+      (𝟙 (φ ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free))) := by
+  let Y := coyoneda.obj (Opposite.op A)
+  have hzero : Limits.IsZero ((φ ⋙ Y) ⋙ AddCommGrpCat.free) := Functor.isZero _ fun c ↦
+    have := h c
+    @AddCommGrpCat.isZero_of_subsingleton _
+      (inferInstanceAs (Subsingleton (FreeAddCommGroup (A ⟶ φ.obj c))))
+  have hhom : Subsingleton (((φ ⋙ Y) ⋙ AddCommGrpCat.free) ⟶ φ ⋙ F) :=
+    ⟨fun f g ↦ hzero.eq_of_src f g⟩
+  rw [← freeComparisonMap_id]
+  exact ((CorepresentableBy.coyoneda (Opposite.op A)).isExtComparisonBijective_iff
+    φ (𝟙 (φ ⋙ F)) (𝟙 (φ ⋙ Y))).2
+    ⟨Function.bijective_of_subsingleton' _,
+      fun n ↦ TauCeti.subsingleton_ext_of_isZero_left hzero _ (n + 1)⟩
+
+end PointsComparison
+
+end CategoryTheory.Functor

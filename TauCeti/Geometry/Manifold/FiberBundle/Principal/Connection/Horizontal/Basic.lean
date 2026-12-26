@@ -63,7 +63,9 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
-  a horizontal vector is determined by its image under the derivative of the projection, and
+  a horizontal vector is determined by its image under the derivative of the projection,
+  `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mfderiv_proj_eq_of_apply_eq`: any tangent vector
+  is determined by that image together with its connection value, and
   `TauCeti.PrincipalBundle.IsConnectionForm.exists_mem_horizontalDistribution_mfderiv_proj_eq`:
   every tangent vector of the base has a horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution` and
@@ -158,6 +160,18 @@ theorem eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq [PrincipalBundle G P
     (h : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w) :
     v = w :=
   LinearMap.injOn_of_disjoint_ker le_rfl (hA.isCompl_horizontalDistribution x).disjoint hv hw h
+
+/-- **A tangent vector is determined by its projection and its connection value**: two tangent
+vectors at `x` with the same image under the derivative of the projection, on which a connection
+form takes the same value, are equal, since their difference is both horizontal and vertical. -/
+theorem eq_of_mfderiv_proj_eq_of_apply_eq [PrincipalBundle G P] (hA : IsConnectionForm A)
+    {x : ManifoldTotalSpace G P} {v w : TangentSpace (IB.prod IG) x}
+    (hπ : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w)
+    (h : A.val x ![v] = A.val x ![w]) : v = w := by
+  rw [← sub_eq_zero]
+  refine Submodule.disjoint_def.1 (hA.isCompl_horizontalDistribution x).disjoint _ ?_ ?_
+  · rw [mem_horizontalDistribution, ContinuousAlternatingMap.map_vecCons_sub, h, sub_self]
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hπ, sub_self]
 
 /-- **Horizontal lifts**: every tangent vector of the base at the image of `x` is the image under
 the derivative of the projection of a horizontal vector at `x`. -/

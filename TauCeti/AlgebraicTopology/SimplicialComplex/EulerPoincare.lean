@@ -83,6 +83,14 @@ theorem eulerChar_def (K : PreAbstractSimplicialComplex ι) :
     K.eulerChar = ∑ᶠ σ ∈ K.faces, (-1 : ℤ) ^ (σ.card + 1) :=
   (rfl)
 
+/-- A complex with infinitely many faces has the junk Euler characteristic `0`. -/
+theorem eulerChar_eq_zero_of_infinite {K : PreAbstractSimplicialComplex ι} (hK : K.faces.Infinite) :
+    K.eulerChar = 0 := by
+  have hsupp : Function.support (fun τ : Finset ι => (-1 : ℤ) ^ (τ.card + 1)) = Set.univ :=
+    Set.eq_univ_of_forall fun τ => by simp
+  rw [eulerChar_def]
+  exact finsum_mem_eq_zero_of_infinite (by rwa [hsupp, Set.inter_univ])
+
 /-- The Euler characteristic of a finite complex whose faces have at most `N` vertices is the
 alternating count `∑_{p < N} (-1) ^ p · #{p-dimensional faces}`. -/
 theorem eulerChar_eq_sum_ncard (K : PreAbstractSimplicialComplex ι) (hK : K.faces.Finite)

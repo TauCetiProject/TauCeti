@@ -41,7 +41,11 @@ The Laplace transforms need no condition on the paths. If `X` is a Lévy process
 
 `Φ_T(s) = (b - ∫_{(0, 1]} x dν) s + ∫ (1 - e^{-s x}) dν`
 
-is the Laplace exponent `TauCeti.laplaceExponent` of the triplet.
+is the Laplace exponent `TauCeti.laplaceExponent` of the triplet. The hypothesis `X 1 ≥ 0` cannot be
+dropped: Brownian motion has the triplet `(0, 1, 0)`, for which `Φ_T = 0`, while
+`E e^{-s B_t} = e^{s² t / 2}`. Nor can `s ≥ 0`: if `X 1` is exponential of mean `1`, then
+`e^{2 X 1}` is not integrable, so at `s = -2`, `t = 1` the left side is the Bochner integral `0`,
+while the right side is positive.
 
 ## Main results
 
