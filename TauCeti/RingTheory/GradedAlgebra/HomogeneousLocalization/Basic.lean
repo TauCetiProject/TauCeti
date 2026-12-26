@@ -73,6 +73,8 @@ localization is.
   `A_{(fᵃ⁺¹)}` is an isomorphism.
 * `HomogeneousLocalization.isReduced`: a homogeneous localization is reduced whenever the
   corresponding localization is, in particular for any reduced graded ring.
+* `HomogeneousLocalization.isField_nonZeroDivisors`: the degree-zero part of the fraction field of
+  a graded domain is a field.
 * `HomogeneousLocalization.awayMap_algebraMap`: the restriction `awayMap` respects the
   coefficients of a graded algebra.
 * `HomogeneousLocalization.Away.algHom_ext`: algebra homomorphisms out of `A_{(f)}` are
@@ -335,6 +337,25 @@ particular, it is reduced whenever the graded ring is. -/
 instance isReduced (x : Submonoid A) [IsReduced (Localization x)] :
     IsReduced (HomogeneousLocalization 𝒜 x) :=
   isReduced_of_injective (algebraMap _ (Localization x)) (val_injective x)
+
+variable (𝒜) in
+/-- The degree-zero part of the fraction field of a graded domain is a field: the homogeneous
+localization at the nonzero elements, whose elements are the fractions `a / b` with `a` and `b`
+homogeneous of the same degree and `b ≠ 0`. The inverse of `a / b` with `a ≠ 0` is `b / a`. -/
+theorem isField_nonZeroDivisors [IsDomain A] :
+    IsField (HomogeneousLocalization 𝒜 (nonZeroDivisors A)) where
+  exists_pair_ne := ⟨0, 1, fun h ↦ (zero_ne_one : (0 : FractionRing A) ≠ 1) (by
+    simpa using congrArg val h)⟩
+  mul_comm := mul_comm
+  mul_inv_cancel := by
+    intro f hf
+    obtain ⟨⟨d, a, b, hb⟩, rfl⟩ := mk_surjective f
+    have ha : (a : A) ∈ nonZeroDivisors A :=
+      mem_nonZeroDivisors_of_ne_zero fun h ↦ hf (mk_eq_zero_of_num _ (Subtype.ext h))
+    refine ⟨mk ⟨d, b, a, ha⟩, val_injective _ ?_⟩
+    rw [val_mul, val_mk, val_mk, val_one, Localization.mk_mul]
+    rw [show (a : A) * b = ((⟨b, hb⟩ * ⟨a, ha⟩ : nonZeroDivisors A) : A) from mul_comm _ _]
+    exact Localization.mk_self _
 
 variable (𝒜) in
 /-- The degree-zero coefficient map sends `a` to the ordinary fraction `a/1`. -/
