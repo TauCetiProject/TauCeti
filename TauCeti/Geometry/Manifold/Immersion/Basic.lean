@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 
 /-!
@@ -515,26 +516,12 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq {x : M
   have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.mpr hn
   have hφ := IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas
   have hψ := IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas
-  obtain ⟨a, ha⟩ : ∃ a : E ≃L[𝕜] E, (a : E →L[𝕜] E) = mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x :=
-    isInvertible_mfderiv_extend hφ h.mem_domChart_source
-  obtain ⟨b, hb⟩ : ∃ b : E' ≃L[𝕜] E',
-      (b : E' →L[𝕜] E') = mfderiv J 𝓘(𝕜, E') (h.codChart.extend J) (f x) :=
-    isInvertible_mfderiv_extend hψ h.mem_codChart_source
   -- In the immersion charts, `f` is the linear map `L : u ↦ h.equiv (u, 0)`, so `b ∘ df = L ∘ a`.
   let L : E →L[𝕜] E' := (h.equiv : E × F →L[𝕜] E') ∘L .inl 𝕜 E F
-  have hL : HasMFDerivAt I 𝓘(𝕜, E') (L ∘ h.domChart.extend I) x
-      (L ∘L mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x) :=
-    L.hasFDerivAt.hasMFDerivAt.comp x
-      (h.domChart.mdifferentiableAt_extend hφ h.mem_domChart_source).hasMFDerivAt
-  have hf : HasMFDerivAt I 𝓘(𝕜, E') (h.codChart.extend J ∘ f) x
-      (mfderiv J 𝓘(𝕜, E') (h.codChart.extend J) (f x) ∘L mfderiv I J f x) :=
-    (h.codChart.mdifferentiableAt_extend hψ h.mem_codChart_source).hasMFDerivAt.comp x
-      (h.contMDiffAt.mdifferentiableAt hn).hasMFDerivAt
-  have heq : h.codChart.extend J ∘ f =ᶠ[nhds x] L ∘ h.domChart.extend I := by
-    filter_upwards [h.domChart.open_source.mem_nhds h.mem_domChart_source] with y hy
-    simpa [L] using h.codChart_extend_apply hy
-  have hd := hasMFDerivAt_unique hf (hL.congr_of_eventuallyEq heq)
-  rw [← ha, ← hb] at hd
+  obtain ⟨b, a, hd⟩ : ∃ (b : E' ≃L[𝕜] E') (a : E ≃L[𝕜] E),
+      (b : E' →L[𝕜] E') ∘L mfderiv I J f x = L ∘L (a : E →L[𝕜] E) :=
+    exists_equiv_comp_mfderiv_eq_of_eqOn_extend hφ hψ h.mapsto_domChart_source_codChart_source
+      h.writtenInCharts h.mem_domChart_source
   -- The tangent spaces are identified with the model spaces, which they are by definition.
   refine ⟨(a.prodCongr (.refl 𝕜 F)).trans (h.equiv.trans b.symm), fun v ↦ ?_⟩
   exact b.eq_symm_apply.2 (DFunLike.congr_fun hd v)
