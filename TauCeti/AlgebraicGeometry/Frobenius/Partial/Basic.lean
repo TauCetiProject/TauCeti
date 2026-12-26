@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -119,6 +120,10 @@ theorem partialFrobenius_flip_apply_partialFrobenius_apply (x : P) :
     partialFrobenius h.flip ha (partialFrobenius h ha x) = x := by
   rw [← Hom.comp_apply, partialFrobenius_comp_partialFrobenius_flip, qPowerFrobenius_eq_iterated,
     iterateFrobenius_apply]
+
+/-- The partial Frobenius is surjective, with the other partial Frobenius as inverse on points. -/
+instance surjective_partialFrobenius : Surjective (partialFrobenius h ha) :=
+  ⟨fun x ↦ ⟨partialFrobenius h.flip ha x, partialFrobenius_flip_apply_partialFrobenius_apply _ ha x⟩⟩
 
 /-- A set of points is stable under one partial Frobenius if and only if it is stable under the
 other. -/

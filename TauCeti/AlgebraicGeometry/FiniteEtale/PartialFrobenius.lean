@@ -160,11 +160,9 @@ private theorem isPushout_quotientπ_appLE [IsAffineHom fst] {U : X.Opens} (hU :
     RingHom.etale_algebraMap.mp (by
       rw [RingHom.algebraMap_toAlgebra, ← Scheme.Hom.appLE_eq_app]
       exact T.cover.obj.hom.etale_appLE hS (hS.preimage _) le_rfl)
-  -- The partial Frobenius is flat and surjective, as a base change of the Frobenius of `Spec Ω`.
+  -- The partial Frobenius is flat, as a base change of the Frobenius of `Spec Ω`.
   have hP := Scheme.isPullback_partialFrobenius h ha
   have : Flat (Scheme.partialFrobenius h ha) := MorphismProperty.of_isPullback hP.flip inferInstance
-  have : Surjective (Scheme.partialFrobenius h ha) :=
-    MorphismProperty.of_isPullback hP.flip inferInstance
   exact CommRingCat.isPushout_iff_isPushout.mpr
     (PartialFrobenius.isPushout_of_forall_mem_range_iff K Ω Γ(S, fst ⁻¹ᵁ U) (φ := φ)
       (fun c ↦ congr($hψ (algebraMap Ω Γ(S, fst ⁻¹ᵁ U) c)).trans congr(T.cover.obj.hom.app _

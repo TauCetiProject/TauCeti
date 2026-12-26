@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 
 /-!
 # Finite étale covers equivariant for an endomorphism of the base
@@ -154,6 +153,7 @@ instance : (forget φ).ReflectsIsomorphisms where
   reflects f hf := (isoMk (@asIso _ _ _ _ f.hom hf) f.comm).isIso_hom
 
 /-- The rank of an equivariant finite étale scheme is invariant under `φ`. -/
+@[simp]
 theorem finrank_hom_apply (T : Equivariant φ) (x : S) :
     T.cover.obj.hom.finrank (φ x) = T.cover.obj.hom.finrank x :=
   (Scheme.Hom.finrank_of_isPullback _ _ _ _ T.isPullback x).symm
@@ -170,7 +170,7 @@ theorem finrank_hom_eq (T : Equivariant φ) (x y : S) :
     T.cover.obj.hom.finrank x = T.cover.obj.hom.finrank y := by
   obtain h₀ | h₁ := hφ {z | T.cover.obj.hom.finrank z = T.cover.obj.hom.finrank y}
     (T.cover.obj.hom.isLocallyConstant_finrank.isClopen_fiber _)
-    (by ext z; simp only [Set.mem_preimage, Set.mem_ofPred_eq, finrank_hom_apply])
+    (by ext z; simp)
   · exact absurd (h₀.le (Set.mem_ofPred.mpr rfl)) (Set.notMem_empty y)
   · exact h₁.ge (Set.mem_univ x)
 
@@ -191,29 +191,27 @@ theorem isIso_of_isIso_pullback_map {T T' : Equivariant φ} (α : T ⟶ T') {W :
     have hE : IsClopen {t | d.finrank t ≠ 1} :=
       (d.isLocallyConstant_finrank.isClopen_fiber 1).compl
     exact ⟨T'.cover.obj.hom.isClosedMap _ hE.1, T'.cover.obj.hom.isOpenMap _ hE.2⟩
-  have hCφ : φ ⁻¹' C = C := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, htz⟩
-      obtain ⟨t', rfl, rfl⟩ := Scheme.exists_preimage_of_isPullback T'.isPullback t z htz
-      exact ⟨t', by rwa [Set.mem_ofPred_eq, Scheme.Hom.finrank_of_isPullback _ _ _ _ hd], rfl⟩
-    · rintro ⟨t, ht, rfl⟩
-      refine ⟨T'.act t, ?_, ?_⟩
-      · rwa [Set.mem_ofPred_eq, ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
-      · rw [← Scheme.Hom.comp_apply, T'.act_hom, Scheme.Hom.comp_apply]
+  have hCφ : φ ⁻¹' C = C :=
+    (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
+      ext t
+      rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
+        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
   -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
   obtain h₀ | h₁ := hφ C hC hCφ
   · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
       h₀.le ⟨t, ht, rfl⟩
-    have : IsIso ((forget _).map α) :=
+    -- By definition `d` is the image of `(forget φ).map α` under the functor to schemes.
+    have : IsIso ((forget φ).map α) :=
       (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)).mp this
     exact isIso_of_reflects_iso α (forget _)
   · obtain ⟨w⟩ := ‹Nonempty W›
     obtain ⟨t, ht, htw⟩ := h₁.ge (Set.mem_univ (x w))
     obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w htw
     let β := (pullback x).map α.hom
+    -- By definition `β.hom.left` is the image of `β` under the functor to schemes.
     have hβ : IsIso β.hom.left := inferInstanceAs
       (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
+    -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
     have hd' : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) d :=
       Over.isPullback_pullback_map_left x α.hom.hom
     exact absurd ((Scheme.Hom.finrank_of_isPullback _ _ _ _ hd'.flip r).symm.trans

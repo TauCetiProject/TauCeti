@@ -179,8 +179,6 @@ theorem existsUnique_prod_of_partialFrobenius_comp_eq [ConnectedSpace X] {Q Z' B
   -- target is unramified over `B'`, this can be checked after the surjective partial Frobenius in
   -- the second factor.
   have hsnd : partialFrobenius h.flip ha ≫ α ≫ snd' = α ≫ snd' := by
-    have : Surjective (partialFrobenius h ha) :=
-      ⟨fun x ↦ ⟨partialFrobenius h.flip ha x, by simp⟩⟩
     refine ext_of_surjective_of_formallyUnramified s' ?_ (partialFrobenius h ha) ?_
     · rw [Category.assoc, Category.assoc, hb', partialFrobenius_fst_assoc]
     · rw [partialFrobenius_comp_partialFrobenius_flip_assoc, reassoc_of% hα, partialFrobenius_snd,

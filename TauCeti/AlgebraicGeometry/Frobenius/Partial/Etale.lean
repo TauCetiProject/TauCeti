@@ -49,7 +49,7 @@ theorem isPullback_of_comp_eq_qPowerFrobenius {T : Scheme.{u}} (π : T ⟶ P) [E
     (hF : F ≫ π = π ≫ partialFrobenius h ha) (hcomm : F ≫ G = G ≫ F)
     (hFG : F ≫ G = qPowerFrobenius k (π ≫ fst ≫ f) a ha) :
     IsPullback F π π (partialFrobenius h ha) :=
-  π.isPullback_of_comp_eq_iterateFrobenius
+  π.isPullback_of_comp_eq_iterateFrobenius π
     ((partialFrobenius_comp_partialFrobenius_flip h ha).trans (qPowerFrobenius_eq_iterated ..))
     hF (hFG.trans (qPowerFrobenius_eq_iterated ..))
     (hcomm.symm.trans (hFG.trans (qPowerFrobenius_eq_iterated ..)))

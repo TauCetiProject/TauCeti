@@ -71,6 +71,9 @@ theorem full_pullbackEquivariant_partialFrobenius [ConnectedSpace Y] :
       T.obj.hom T'.obj.hom α.hom.hom.left hα α.comm
     refine ⟨ObjectProperty.homMk (Over.homMk β hβ),
       Equivariant.hom_ext (ObjectProperty.hom_ext _ (Over.OverMorphism.ext ?_))⟩
+    -- The underlying morphism of a base change in `pullbackEquivariant` is that of `Over.pullback` by
+    -- unfolding `pullbackEquivariant` and `pullback`. Rewriting fails, as its source and target are
+    -- identified in the same way.
     refine (Over.pullback_map_left ..).trans ?_
     apply pullback.hom_ext
     · exact (pullback.lift_fst _ _ _).trans hβ'
