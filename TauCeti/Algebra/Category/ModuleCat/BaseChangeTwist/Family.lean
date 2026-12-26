@@ -1,0 +1,480 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Relative.Index
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
+
+/-!
+# Base change and twists of module categories as one pseudofunctor
+
+Let `Λ` be an algebra over a commutative ring `k`, let `F` be a functor from a category `A` to
+commutative `k`-algebras and `H` a functor from `A` to monoids. Suppose that each monoid `H R` acts
+on `F R ⊗[k] Λ` by ring automorphisms `a R h` which fix `F R`, and that these actions are compatible
+with the arrows `f : R ⟶ S` of `A`: the map `F R ⊗[k] Λ → F S ⊗[k] Λ` intertwines `a R h` with
+`a S (H f h)`. For instance `F R` is a coefficient algebra `R`, `Λ` is an enveloping algebra of a
+loop algebra and `H R` is a group of loops with coefficients in `R`.
+
+The categories `ModuleCat (F R ⊗[k] Λ)` then carry two kinds of functors: the base changes
+`M ↦ F S ⊗[F R] M`, and the twists by the elements of `H R`, which restrict scalars along the
+inverse automorphisms. This file assembles both, with all their coherence isomorphisms, into one
+pseudofunctor on the total index category `TauCeti.RelativeParameters Γ H`, for any family `Γ` of
+parameter categories. An arrow `φ` of this category has a component `f : R ⟶ S` in `A` and a
+component `h : H S` in the monoid, and it acts by base change along `f` followed by the twist by
+`h`. The composition isomorphisms are `t ⊗ m ↦ t ⊗ (1 ⊗ m)`; they exist because base change commutes
+with the twists, by `CommAlgCat.moduleCatBaseChangeLeftLinear`.
+
+## Main definitions
+
+* `CommAlgCat.twistedBaseChange a φ`: base change followed by a twist, with its elements
+  `CommAlgCat.twistedBaseChangeTmul a φ s m`, the tensors `s ⊗ m` in the twisted module;
+* `CommAlgCat.twistedBaseChangeIsoBaseChange`, `CommAlgCat.twistedBaseChangeIsoTwist`: for arrows
+  with trivial component in the monoid, resp. in `A`, it is a base change, resp. a twist;
+* `CommAlgCat.twistedBaseChangeId`, `CommAlgCat.twistedBaseChangeComp`: the unit and composition
+  isomorphisms, with their values on tensors;
+* `CommAlgCat.twistedBaseChangePseudofunctor`: the pseudofunctor on `RelativeParameters Γ H`.
+
+## References
+
+* Edward Frenkel and Dennis Gaitsgory, *Local geometric Langlands correspondence and affine
+  Kac–Moody algebras*, in *Algebraic Geometry and Number Theory*, Progress in Mathematics 253,
+  Birkhäuser, 2006: categories of modules over a varying commutative base, their base change and
+  the loop group actions on them.
+* Edward Frenkel, [Langlands Correspondence for Loop Groups](https://math.berkeley.edu/~frenkel/loop.pdf),
+  §1.3: twisting categories of modules by automorphisms.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory TauCeti
+open scoped TensorProduct ModuleCat.Algebra
+
+universe w v u v₀ u₀ v₁ u₁ u₂
+
+namespace CommAlgCat
+
+variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
+  {A : Type u₀} [Category.{v₀} A] {Γ : A ⥤ Cat.{v₁, u₁}} {H : A ⥤ MonCat.{u₂}}
+  {F : A ⥤ CommAlgCat.{u} k} (a : ∀ R, H.obj R →* RingAut (F.obj R ⊗[k] Λ))
+
+section Functor
+
+variable {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
+
+/-- The functor `M ↦ T_h (F S ⊗[F R] M)` attached to an arrow `φ` of the total index category, with
+component `f : R ⟶ S` in `A` and component `h : H S` in the monoid: base change along `F f`,
+followed by the twist by `h`, which is restriction of scalars along the inverse of `a S h`. -/
+-- The body is exposed so that properties of base changes and of twists apply to the values.
+@[expose] noncomputable def twistedBaseChange :
+    ModuleCat.{u} (F.obj X.base ⊗[k] Λ) ⥤ ModuleCat.{u} (F.obj Y.base ⊗[k] Λ) :=
+  moduleCatBaseChange Λ (F.map φ.base) ⋙
+    ModuleCat.restrictScalars ((a Y.base (monoidComponent φ)).symm : _ →+* F.obj Y.base ⊗[k] Λ)
+
+instance : (twistedBaseChange (F := F) a φ).Additive :=
+  inferInstanceAs (moduleCatBaseChange Λ (F.map φ.base) ⋙ ModuleCat.restrictScalars _).Additive
+
+variable {M N : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)}
+
+/-- The tensor `s ⊗ m`, as an element of the twist of the base change of `M`. -/
+noncomputable def twistedBaseChangeTmul (s : F.obj Y.base) (m : M) :
+    (twistedBaseChange a φ).obj M :=
+  (a Y.base).twistElem ⟨monoidComponent φ⟩ (moduleCatBaseChangeTmul Λ (F.map φ.base) s m)
+
+lemma twistedBaseChangeTmul_def (s : F.obj Y.base) (m : M) :
+    twistedBaseChangeTmul a φ s m =
+      (a Y.base).twistElem ⟨monoidComponent φ⟩ (moduleCatBaseChangeTmul Λ (F.map φ.base) s m) :=
+  (rfl)
+
+/-- Scalars of `F R` move across the tensors `s ⊗ m`. -/
+lemma twistedBaseChangeTmul_smul (r : F.obj X.base) (s : F.obj Y.base) (m : M) :
+    twistedBaseChangeTmul a φ ((F.map φ.base).hom r * s) m = twistedBaseChangeTmul a φ s (r • m) :=
+  congrArg ((a Y.base).twistElem ⟨monoidComponent φ⟩)
+    (moduleCatBaseChangeTmul_smul Λ (F.map φ.base) r s m)
+
+@[simp]
+lemma twistedBaseChange_map_hom_tmul (g : M ⟶ N) (s : F.obj Y.base) (m : M) :
+    ((twistedBaseChange a φ).map g).hom (twistedBaseChangeTmul a φ s m) =
+      twistedBaseChangeTmul a φ s (g.hom m) :=
+  congrArg ((a Y.base).twistElem ⟨monoidComponent φ⟩)
+    (moduleCatBaseChange_map_hom_tmul Λ (F.map φ.base) g s m)
+
+variable {a φ} in
+/-- A morphism out of the twist of a base change is determined by its values on tensors. -/
+lemma twistedBaseChange_hom_ext {P : ModuleCat.{u} (F.obj Y.base ⊗[k] Λ)}
+    {g₁ g₂ : (twistedBaseChange a φ).obj M ⟶ P}
+    (h : ∀ s m, g₁.hom (twistedBaseChangeTmul a φ s m) = g₂.hom (twistedBaseChangeTmul a φ s m)) :
+    g₁ = g₂ :=
+  twist_moduleCatBaseChange_hom_ext ⟨monoidComponent φ⟩ h
+
+end Functor
+
+/-- For an arrow over `f : R ⟶ S` with trivial component in the monoid,
+`CommAlgCat.twistedBaseChange` is isomorphic to base change along `F f`, by `s ⊗ m ↦ s ⊗ m`. -/
+noncomputable def twistedBaseChangeIsoBaseChange {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
+    (f : X.base ⟶ Y.base) (hf : φ.base = f) (hφ : monoidComponent φ = 1) :
+    twistedBaseChange (F := F) a φ ≅ moduleCatBaseChange Λ (F.map f) :=
+  Functor.isoWhiskerLeft _ (ModuleCat.restrictScalarsId' _ (by
+    -- The automorphism `a Y.base 1` is the identity.
+    rw [hφ, map_one]; rfl)) ≪≫ Functor.rightUnitor _ ≪≫ eqToIso (by rw [hf])
+
+@[simp]
+lemma twistedBaseChangeIsoBaseChange_hom_app_hom_tmul {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
+    (f : X.base ⟶ Y.base) (hf : φ.base = f) (hφ : monoidComponent φ = 1)
+    (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) (s : F.obj Y.base) (m : M) :
+    ((twistedBaseChangeIsoBaseChange a φ f hf hφ).hom.app M).hom (twistedBaseChangeTmul a φ s m) =
+      moduleCatBaseChangeTmul Λ (F.map f) s m := by
+  subst hf
+  -- Restriction of scalars along the identity is the identity on elements.
+  rfl
+
+@[simp]
+lemma twistedBaseChangeIsoBaseChange_inv_app_hom_tmul {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
+    (f : X.base ⟶ Y.base) (hf : φ.base = f) (hφ : monoidComponent φ = 1)
+    (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) (s : F.obj Y.base) (m : M) :
+    ((twistedBaseChangeIsoBaseChange a φ f hf hφ).inv.app M).hom
+      (moduleCatBaseChangeTmul Λ (F.map f) s m) = twistedBaseChangeTmul a φ s m :=
+  ((twistedBaseChangeIsoBaseChange a φ f hf hφ).app M).toLinearEquiv.symm_apply_eq.2
+    (twistedBaseChangeIsoBaseChange_hom_app_hom_tmul a φ f hf hφ M s m).symm
+
+section Endomorphism
+
+variable {X : RelativeParameters Γ H} (φ : X ⟶ X) (hφ : φ.base = 𝟙 X.base) (h : H.obj X.base)
+  (hh : monoidComponent φ = h)
+
+/-- For an endomorphism with trivial component in `A` and component `h` in the monoid,
+`CommAlgCat.twistedBaseChange` is isomorphic to the twist by `h`, by `r ⊗ m ↦ r • m`. -/
+noncomputable def twistedBaseChangeIsoTwist :
+    twistedBaseChange (F := F) a φ ≅ ModuleCat.restrictScalars
+      ((a X.base h).symm : F.obj X.base ⊗[k] Λ →+* F.obj X.base ⊗[k] Λ) :=
+  Functor.isoWhiskerRight (Cat.Hom.toNatIso ((moduleCatBaseChangePseudofunctor k Λ).mapId'
+    (F.map φ.base).toLoc (by rw [hφ, F.map_id, Quiver.Hom.id_toLoc]))) _ ≪≫
+      Functor.leftUnitor _ ≪≫ eqToIso (by rw [hh])
+
+@[simp]
+lemma twistedBaseChangeIsoTwist_hom_app_hom_tmul (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
+    (r : F.obj X.base) (m : M) :
+    ((twistedBaseChangeIsoTwist a φ hφ h hh).hom.app M).hom (twistedBaseChangeTmul a φ r m) =
+      (a X.base).twistElem ⟨h⟩ (r • m) := by
+  subst hh
+  exact congrArg ((a X.base).twistElem ⟨monoidComponent φ⟩)
+    (moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ (F.map φ.base).toLoc
+      (by rw [hφ, F.map_id, Quiver.Hom.id_toLoc]) M r m)
+
+@[simp]
+lemma twistedBaseChangeIsoTwist_inv_app_hom_twistElem (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
+    (m : M) :
+    ((twistedBaseChangeIsoTwist a φ hφ h hh).inv.app M).hom ((a X.base).twistElem ⟨h⟩ m) =
+      twistedBaseChangeTmul a φ 1 m :=
+  ((twistedBaseChangeIsoTwist a φ hφ h hh).app M).toLinearEquiv.symm_apply_eq.2
+    ((twistedBaseChangeIsoTwist_hom_app_hom_tmul a φ hφ h hh M 1 m).trans (by rw [one_smul])).symm
+
+end Endomorphism
+
+/-- The functor of an arrow `φ` equal to an identity is isomorphic to the identity, by
+`r ⊗ m ↦ r • m`. The arrow need not be syntactically `𝟙 X`, so that the isomorphism applies
+to the images of identities under functors. -/
+noncomputable def twistedBaseChangeId {X : RelativeParameters Γ H} (φ : X ⟶ X) (hφ : φ = 𝟙 X) :
+    twistedBaseChange (F := F) a φ ≅ 𝟭 _ :=
+  twistedBaseChangeIsoBaseChange a φ (𝟙 X.base) (by rw [hφ, Grothendieck.id_base])
+    (by rw [hφ, monoidComponent_id]) ≪≫
+      Cat.Hom.toNatIso ((moduleCatBaseChangePseudofunctor k Λ).mapId' (F.map (𝟙 X.base)).toLoc
+        (by rw [F.map_id, Quiver.Hom.id_toLoc]))
+
+/-- The unit isomorphism sends `r ⊗ m` to `r • m`.
+
+Not a simp lemma: `simp` first rewrites `(𝟭 _).obj M` to `M` in the types of the linear maps
+(`Functor.id_obj`), after which the left-hand side no longer matches. -/
+lemma twistedBaseChangeId_hom_app_hom_tmul {X : RelativeParameters Γ H} (φ : X ⟶ X)
+    (hφ : φ = 𝟙 X) (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) (r : F.obj X.base) (m : M) :
+    ((twistedBaseChangeId a φ hφ).hom.app M).hom (twistedBaseChangeTmul a φ r m) = r • m :=
+  (congrArg (((moduleCatBaseChangePseudofunctor k Λ).mapId' (F.map (𝟙 X.base)).toLoc
+      (by rw [F.map_id, Quiver.Hom.id_toLoc])).hom.toNatTrans.app M).hom
+    (twistedBaseChangeIsoBaseChange_hom_app_hom_tmul a φ (𝟙 X.base) _ _ M r m)).trans
+  (moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ
+    (F.map (𝟙 X.base)).toLoc (by rw [F.map_id, Quiver.Hom.id_toLoc]) M r m)
+
+/-- The inverse of the unit isomorphism sends `m` to `1 ⊗ m`.
+
+Not a simp lemma, for the same reason as `CommAlgCat.twistedBaseChangeId_hom_app_hom_tmul`. -/
+lemma twistedBaseChangeId_inv_app_hom_apply {X : RelativeParameters Γ H} (φ : X ⟶ X)
+    (hφ : φ = 𝟙 X) (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) (m : M) :
+    ((twistedBaseChangeId a φ hφ).inv.app M).hom m = twistedBaseChangeTmul a φ 1 m :=
+  ((twistedBaseChangeId a φ hφ).app M).toLinearEquiv.symm_apply_eq.2
+    ((twistedBaseChangeId_hom_app_hom_tmul a φ hφ M 1 m).trans (one_smul _ m)).symm
+
+section Comp
+
+variable (hR : ∀ R h r, a R h (algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r) =
+    algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r)
+
+include hR in
+/-- Scalars of `F S` act on the first factor of the tensors `s ⊗ m`. -/
+lemma smul_twistedBaseChangeTmul {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
+    {M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)} (r s : F.obj Y.base) (m : M) :
+    r • twistedBaseChangeTmul a φ s m = twistedBaseChangeTmul a φ (r * s) m :=
+  ((a Y.base).twistElem_smul (hR Y.base) ⟨monoidComponent φ⟩ r
+    (moduleCatBaseChangeTmul Λ (F.map φ.base) s m)).symm.trans
+    (congrArg ((a Y.base).twistElem ⟨monoidComponent φ⟩)
+      (algebraMap_smul_moduleCatBaseChangeTmul Λ (F.map φ.base) r s m))
+
+variable (ha : ∀ {R S : A} (f : R ⟶ S) (h : H.obj R) (x : F.obj R ⊗[k] Λ),
+    Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) (a R h x) =
+      a S ((H.map f).hom h) (Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) x))
+
+include hR ha in
+/-- Base change along `F f` commutes with the twists by `h` and by its image under `H f`. -/
+private noncomputable def twistCommBaseChange {R S : A} (f : R ⟶ S) (h : H.obj R) :
+    ModuleCat.restrictScalars ((a R h).symm : _ →+* F.obj R ⊗[k] Λ) ⋙
+        moduleCatBaseChange Λ (F.map f) ≅
+      moduleCatBaseChange Λ (F.map f) ⋙
+        ModuleCat.restrictScalars ((a S ((H.map f).hom h)).symm : _ →+* F.obj S ⊗[k] Λ) :=
+  letI := (a R).restrictScalarsMonoidalLeftAction.{u}
+  letI := ((a S).comp (H.map f).hom).restrictScalarsMonoidalLeftAction.{u}
+  letI := moduleCatBaseChangeLeftLinear (aS := (a S).comp (H.map f).hom) (hR R)
+    (fun h ↦ hR S ((H.map f).hom h)) (ha f)
+  (moduleCatBaseChange Λ (F.map f)).commActionLeftIso (Discrete.mk h)
+
+private lemma twistCommBaseChange_inv_app_hom_tmul {R S : A} (f : R ⟶ S) (h : H.obj R)
+    (M : ModuleCat.{u} (F.obj R ⊗[k] Λ)) (s : F.obj S) (m : M) :
+    ((twistCommBaseChange a hR ha f h).inv.app M).hom
+        ((a S).twistElem ⟨(H.map f).hom h⟩ (moduleCatBaseChangeTmul Λ (F.map f) s m)) =
+      moduleCatBaseChangeTmul Λ (F.map f) s ((a R).twistElem ⟨h⟩ m) := by
+  let := (a R).restrictScalarsMonoidalLeftAction.{u}
+  let := ((a S).comp (H.map f).hom).restrictScalarsMonoidalLeftAction.{u}
+  let := moduleCatBaseChangeLeftLinear (aS := (a S).comp (H.map f).hom) (hR R)
+    (fun h ↦ hR S ((H.map f).hom h)) (ha f)
+  -- The twist by `h` for the action of `H R` through `H S` is by definition that by its image.
+  exact (congrArg (fun g ↦ g.hom (((a S).comp (H.map f).hom).twistElem ⟨h⟩
+      (moduleCatBaseChangeTmul Λ (F.map f) s m)))
+        ((moduleCatBaseChange Λ (F.map f)).commActionLeftIso_inv_app (Discrete.mk h) M)).trans
+    (moduleCatBaseChangeLeftLinear_μₗ_hom_twistElem (aS := (a S).comp (H.map f).hom) (hR R)
+      (fun h ↦ hR S ((H.map f).hom h)) (ha f) ⟨h⟩ M s m)
+
+variable {X Y Z : RelativeParameters Γ H} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
+
+include h in
+private lemma map_base_comp_map_base : F.map φ.base ≫ F.map ψ.base = F.map χ.base := by
+  rw [← h, Grothendieck.comp_base, F.map_comp]
+
+/-- The components of `twistedBaseChangeComp`: the composition isomorphism of base change, then that
+of the twists by `monoidComponent χ = monoidComponent ψ * H ψ (monoidComponent φ)`, then the
+commutation of the base change along `ψ` with the twist by `monoidComponent φ`. -/
+private noncomputable def twistedBaseChangeCompApp (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) :
+    (twistedBaseChange a χ).obj M ≅ (twistedBaseChange a ψ).obj ((twistedBaseChange a φ).obj M) :=
+  let T (g : H.obj Z.base) := ModuleCat.restrictScalars.{u}
+    ((a Z.base g).symm : F.obj Z.base ⊗[k] Λ →+* F.obj Z.base ⊗[k] Λ)
+  let N := (moduleCatBaseChange Λ (F.map φ.base)).obj M
+  let e₁ : (twistedBaseChange a χ).obj M ≅
+      (T (monoidComponent χ)).obj ((moduleCatBaseChange Λ (F.map ψ.base)).obj N) :=
+    (T (monoidComponent χ)).mapIso
+      ((moduleCatBaseChangeComp Λ (F.map φ.base) (F.map ψ.base) (F.map χ.base)
+        (map_base_comp_map_base φ ψ χ h)).app M)
+  let e₂ : (T (monoidComponent χ)).obj ((moduleCatBaseChange Λ (F.map ψ.base)).obj N) ≅
+      (T (monoidComponent ψ)).obj ((T ((H.map ψ.base).hom (monoidComponent φ))).obj
+        ((moduleCatBaseChange Λ (F.map ψ.base)).obj N)) :=
+    ModuleCat.restrictScalarsComp'App
+      ((a Z.base (monoidComponent ψ)).symm : F.obj Z.base ⊗[k] Λ →+* F.obj Z.base ⊗[k] Λ)
+      ((a Z.base ((H.map ψ.base).hom (monoidComponent φ))).symm :
+        F.obj Z.base ⊗[k] Λ →+* F.obj Z.base ⊗[k] Λ) _
+      (RingHom.ext fun x ↦ by
+        subst h; simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply]) _
+  let e₃ : (T (monoidComponent ψ)).obj ((T ((H.map ψ.base).hom (monoidComponent φ))).obj
+        ((moduleCatBaseChange Λ (F.map ψ.base)).obj N)) ≅
+      (twistedBaseChange a ψ).obj ((twistedBaseChange a φ).obj M) :=
+    (T (monoidComponent ψ)).mapIso
+      ((twistCommBaseChange a hR ha ψ.base (monoidComponent φ)).symm.app N)
+  e₁ ≪≫ e₂ ≪≫ e₃
+
+private lemma twistedBaseChangeCompApp_hom_hom_tmul (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
+    (t : F.obj Z.base) (m : M) :
+    (twistedBaseChangeCompApp a hR ha φ ψ χ h M).hom.hom (twistedBaseChangeTmul a χ t m) =
+      twistedBaseChangeTmul a ψ t (twistedBaseChangeTmul a φ 1 m) :=
+  -- The first isomorphism is `t ⊗ m ↦ t ⊗ (1 ⊗ m)`, the second is the identity on elements.
+  (congrArg (fun x ↦ ((twistCommBaseChange a hR ha ψ.base (monoidComponent φ)).inv.app
+      ((moduleCatBaseChange Λ (F.map φ.base)).obj M)).hom
+        ((a Z.base).twistElem ⟨(H.map ψ.base).hom (monoidComponent φ)⟩ x))
+    (moduleCatBaseChangeComp_hom_app_hom_tmul Λ (F.map φ.base) (F.map ψ.base) (F.map χ.base)
+      (map_base_comp_map_base φ ψ χ h) M t m)).trans
+  (twistCommBaseChange_inv_app_hom_tmul a hR ha ψ.base (monoidComponent φ) _ t _)
+
+/-- The functor of a composite arrow `φ ≫ ψ = χ` is isomorphic to the composite of the functors of
+`φ` and `ψ`, by `t ⊗ m ↦ t ⊗ (1 ⊗ m)`. The composite is given as an arbitrary `χ`, so that the
+isomorphism applies to composites which agree only propositionally. -/
+noncomputable def twistedBaseChangeComp :
+    twistedBaseChange a χ ≅ twistedBaseChange a φ ⋙ twistedBaseChange a ψ :=
+  NatIso.ofComponents (twistedBaseChangeCompApp a hR ha φ ψ χ h) fun {M N} g ↦
+    twistedBaseChange_hom_ext fun t m ↦
+      ((congrArg (twistedBaseChangeCompApp a hR ha φ ψ χ h N).hom.hom
+        (twistedBaseChange_map_hom_tmul a χ g t m)).trans
+          (twistedBaseChangeCompApp_hom_hom_tmul a hR ha φ ψ χ h N t (g.hom m))).trans
+      ((congrArg ((twistedBaseChange a ψ).map ((twistedBaseChange a φ).map g)).hom
+        (twistedBaseChangeCompApp_hom_hom_tmul a hR ha φ ψ χ h M t m)).trans
+          ((twistedBaseChange_map_hom_tmul a ψ _ t _).trans
+            (congrArg (twistedBaseChangeTmul a ψ t)
+              (twistedBaseChange_map_hom_tmul a φ g 1 m)))).symm
+
+/-- The composition isomorphism sends `t ⊗ m` to `t ⊗ (1 ⊗ m)`.
+
+Not a simp lemma: `simp` first rewrites `(G ⋙ G').obj M` to `G'.obj (G.obj M)` in the types of the
+linear maps (`Functor.comp_obj`), after which the left-hand side no longer matches. -/
+lemma twistedBaseChangeComp_hom_app_hom_tmul (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
+    (t : F.obj Z.base) (m : M) :
+    ((twistedBaseChangeComp a hR ha φ ψ χ h).hom.app M).hom (twistedBaseChangeTmul a χ t m) =
+      twistedBaseChangeTmul a ψ t (twistedBaseChangeTmul a φ 1 m) :=
+  twistedBaseChangeCompApp_hom_hom_tmul a hR ha φ ψ χ h M t m
+
+/-- The inverse of the composition isomorphism sends `t ⊗ (s ⊗ m)` to `s t ⊗ m`.
+
+Not a simp lemma, for the same reason as `CommAlgCat.twistedBaseChangeComp_hom_app_hom_tmul`. -/
+lemma twistedBaseChangeComp_inv_app_hom_tmul (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
+    (t : F.obj Z.base) (s : F.obj Y.base) (m : M) :
+    ((twistedBaseChangeComp a hR ha φ ψ χ h).inv.app M).hom
+        (twistedBaseChangeTmul a ψ t (twistedBaseChangeTmul a φ s m)) =
+      twistedBaseChangeTmul a χ ((F.map ψ.base).hom s * t) m :=
+  -- The right side is sent to `s t ⊗ (1 ⊗ m) = t ⊗ (s ⊗ m)`.
+  ((twistedBaseChangeComp a hR ha φ ψ χ h).app M).toLinearEquiv.symm_apply_eq.2 <| Eq.symm <|
+    (twistedBaseChangeComp_hom_app_hom_tmul a hR ha φ ψ χ h M _ m).trans <| by
+      rw [twistedBaseChangeTmul_smul, smul_twistedBaseChangeTmul a hR, mul_one]
+
+/-- The composition isomorphisms are associative. -/
+lemma twistedBaseChangeComp_assoc {W : RelativeParameters Γ H} (θ : W ⟶ X)
+    (θφ : W ⟶ Y) (φψ : X ⟶ Z) (ω : W ⟶ Z) (h₁ : θ ≫ φ = θφ) (h₂ : φ ≫ ψ = φψ)
+    (h₃ : θφ ≫ ψ = ω) (h₄ : θ ≫ φψ = ω) (M : ModuleCat.{u} (F.obj W.base ⊗[k] Λ)) :
+    (twistedBaseChangeComp a hR ha θφ ψ ω h₃).hom.app M ≫
+        (twistedBaseChange a ψ).map ((twistedBaseChangeComp a hR ha θ φ θφ h₁).hom.app M) =
+      (twistedBaseChangeComp a hR ha θ φψ ω h₄).hom.app M ≫
+        (twistedBaseChangeComp a hR ha φ ψ φψ h₂).hom.app ((twistedBaseChange a θ).obj M) :=
+  twistedBaseChange_hom_ext fun t m ↦ by
+    -- Both sides send `t ⊗ m` to `t ⊗ (1 ⊗ (1 ⊗ m))`. The objects are values of composites of
+    -- functors only up to unfolding, so the formulas on tensors are applied as terms.
+    refine (congrArg ((twistedBaseChange a ψ).map
+      ((twistedBaseChangeComp a hR ha θ φ θφ h₁).hom.app M)).hom
+        (twistedBaseChangeComp_hom_app_hom_tmul a hR ha θφ ψ ω h₃ M t m)).trans ?_
+    refine Eq.trans ?_ (congrArg ((twistedBaseChangeComp a hR ha φ ψ φψ h₂).hom.app
+      ((twistedBaseChange a θ).obj M)).hom
+        (twistedBaseChangeComp_hom_app_hom_tmul a hR ha θ φψ ω h₄ M t m)).symm
+    refine (twistedBaseChange_map_hom_tmul a ψ _ t _).trans ?_
+    refine Eq.trans ?_ (twistedBaseChangeComp_hom_app_hom_tmul a hR ha φ ψ φψ h₂ _ t _).symm
+    exact congrArg (twistedBaseChangeTmul a ψ t)
+      (twistedBaseChangeComp_hom_app_hom_tmul a hR ha θ φ θφ h₁ M 1 m)
+
+/-- The composition isomorphisms are unital on the left. -/
+lemma twistedBaseChangeComp_id_left (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) :
+    (twistedBaseChangeComp a hR ha (𝟙 X) φ φ (Category.id_comp φ)).hom.app M ≫
+      (twistedBaseChange a φ).map ((twistedBaseChangeId a (𝟙 X) rfl).hom.app M) = 𝟙 _ :=
+  -- `t ⊗ m ↦ t ⊗ (1 ⊗ m) ↦ t ⊗ (1 • m)`
+  twistedBaseChange_hom_ext fun t m ↦
+    (congrArg ((twistedBaseChange a φ).map ((twistedBaseChangeId a (𝟙 X) rfl).hom.app M)).hom
+      (twistedBaseChangeComp_hom_app_hom_tmul a hR ha (𝟙 X) φ φ (Category.id_comp φ) M t
+        m)).trans <|
+    (twistedBaseChange_map_hom_tmul a φ _ t _).trans <|
+    congrArg (twistedBaseChangeTmul a φ t)
+      ((twistedBaseChangeId_hom_app_hom_tmul a (𝟙 X) rfl M 1 m).trans (one_smul _ m))
+
+/-- The composition isomorphisms are unital on the right. -/
+lemma twistedBaseChangeComp_id_right (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) :
+    (twistedBaseChangeComp a hR ha φ (𝟙 Y) φ (Category.comp_id φ)).hom.app M ≫
+      (twistedBaseChangeId a (𝟙 Y) rfl).hom.app ((twistedBaseChange a φ).obj M) = 𝟙 _ :=
+  -- `t ⊗ m ↦ t ⊗ (1 ⊗ m) ↦ t • (1 ⊗ m)`
+  twistedBaseChange_hom_ext fun t m ↦
+    (congrArg ((twistedBaseChangeId a (𝟙 Y) rfl).hom.app ((twistedBaseChange a φ).obj M)).hom
+      (twistedBaseChangeComp_hom_app_hom_tmul a hR ha φ (𝟙 Y) φ (Category.comp_id φ) M t
+        m)).trans <|
+    (twistedBaseChangeId_hom_app_hom_tmul a (𝟙 Y) rfl _ t _).trans <|
+    (smul_twistedBaseChangeTmul a hR φ t 1 m).trans <|
+    congrArg (twistedBaseChangeTmul a φ · m) (mul_one t)
+
+end Comp
+
+section Pseudofunctor
+
+variable (Γ)
+  (hR : ∀ R h r, a R h (algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r) =
+    algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r)
+  (ha : ∀ {R S : A} (f : R ⟶ S) (h : H.obj R) (x : F.obj R ⊗[k] Λ),
+    Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) (a R h x) =
+      a S ((H.map f).hom h) (Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) x))
+
+/-- The categories `ModuleCat (F R ⊗[k] Λ)`, with base change along the arrows of `A` and the twists
+by the monoids `H R`, as one pseudofunctor on the total index category. Its value at an arrow is
+`CommAlgCat.twistedBaseChange`. It does not depend on the components of objects and arrows in the
+parameter categories `Γ R`. -/
+-- The body is exposed so that the values at objects unfold to module categories, which the
+-- statements about elements of the values need.
+@[expose] noncomputable def twistedBaseChangePseudofunctor :
+    LocallyDiscrete (RelativeParameters Γ H) ⥤ᵖ Cat.{u, max (u + 1) v} :=
+  LocallyDiscrete.mkCatPseudofunctor
+    (obj := fun X : RelativeParameters Γ H ↦ Cat.of (ModuleCat.{u} (F.obj X.base ⊗[k] Λ)))
+    (twistedBaseChange a) (fun X ↦ twistedBaseChangeId a (𝟙 X) rfl) (twistedBaseChangeComp a hR ha)
+    (fun φ ψ χ φψ ψχ ω h₁ h₂ h₃ M ↦
+      twistedBaseChangeComp_assoc a hR ha ψ χ φ φψ ψχ ω h₁ h₂ h₃ _ M)
+    (twistedBaseChangeComp_id_left a hR ha) (twistedBaseChangeComp_id_right a hR ha)
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_obj (X : LocallyDiscrete (RelativeParameters Γ H)) :
+    (twistedBaseChangePseudofunctor Γ a hR ha).obj X =
+      Cat.of (ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :=
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_map_toFunctor {X Y : LocallyDiscrete (RelativeParameters Γ H)}
+    (φ : X ⟶ Y) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).map φ).toFunctor = twistedBaseChange a φ.as :=
+  rfl
+
+/-- The unit isomorphism at an arrow which equals an identity is that of
+`CommAlgCat.twistedBaseChangeId`. -/
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapId'_hom_toNatTrans_app
+    {X : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ X) (hφ : φ = 𝟙 X)
+    (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapId' φ hφ).hom.toNatTrans.app M =
+      (twistedBaseChangeId a φ.as (congrArg Discrete.as hφ)).hom.app M := by
+  subst hφ
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  -- By definition, these are the components given to `mkCatPseudofunctor`.
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapId'_inv_toNatTrans_app
+    {X : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ X) (hφ : φ = 𝟙 X)
+    (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapId' φ hφ).inv.toNatTrans.app M =
+      (twistedBaseChangeId a φ.as (congrArg Discrete.as hφ)).inv.app M := by
+  subst hφ
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  -- By definition, these are the components given to `mkCatPseudofunctor`.
+  rfl
+
+/-- The composition isomorphism at a factorization `φ ≫ ψ = χ` is that of
+`CommAlgCat.twistedBaseChangeComp`. -/
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app
+    {X Y Z : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
+    (h : φ ≫ ψ = χ) (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp' φ ψ χ h).hom.toNatTrans.app M =
+      (twistedBaseChangeComp a hR ha φ.as ψ.as χ.as (congrArg Discrete.as h)).hom.app M := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- By definition, these are the components given to `mkCatPseudofunctor`.
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapComp'_inv_toNatTrans_app
+    {X Y Z : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
+    (h : φ ≫ ψ = χ) (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp' φ ψ χ h).inv.toNatTrans.app M =
+      (twistedBaseChangeComp a hR ha φ.as ψ.as χ.as (congrArg Discrete.as h)).inv.app M := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- By definition, these are the components given to `mkCatPseudofunctor`.
+  rfl
+
+end Pseudofunctor
+
+end CommAlgCat
