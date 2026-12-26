@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!

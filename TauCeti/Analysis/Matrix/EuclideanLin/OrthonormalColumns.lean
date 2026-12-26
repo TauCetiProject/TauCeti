@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Orthonormal columns of a matrix
@@ -23,23 +23,7 @@ theorem norm_toLp_col_eq_one_of_conjTranspose_mul_self
     {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) (j : ι) :
     ‖WithLp.toLp 2 (S.col j)‖ = 1 := by
   classical
-  -- Restrict to one column without requiring `ι` itself to be finite.
-  let T : Matrix κ (Fin 1) 𝕜 := fun i _ => S i j
-  have hT : Tᴴ * T = 1 := by
-    ext i l
-    fin_cases i
-    fin_cases l
-    have h := congrFun (congrFun hS j) j
-    rw [Matrix.mul_apply, Matrix.one_apply_eq]
-    change (∑ x : κ, star (S x j) * S x j) = 1
-    simpa [T, Matrix.mul_apply, Matrix.conjTranspose_apply] using h
-  have h := Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self hT
-    (Pi.single (0 : Fin 1) 1)
-  rw [Matrix.mulVec_single_one] at h
-  have hcol : T.col 0 = S.col j := by
-    ext i
-    rfl
-  rw [hcol, PiLp.toLp_single, PiLp.norm_single, norm_one] at h
-  exact h
+  exact (EuclideanSpace.orthonormal_toLp_iff_star_dotProduct (u := S.col) |>.2
+    (fun a b => (congrFun (congrFun hS a) b).trans Matrix.one_apply)).1 j
 
 end Matrix
