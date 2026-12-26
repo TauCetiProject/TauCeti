@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.RingTheory.Invariant.Galois
+
+/-!
+# The product of the differences of the unequal roots
+
+Let `R` be integrally closed in a perfect field `K`, and let `P` be a monic polynomial over `R` that
+splits over a field extension `L` of `K`. Take the product of `x - y` over all ordered pairs
+`(x, y)` of roots of `P` in `L` with `x ≠ y`, counted with multiplicity. This product is the image
+of a nonzero element of `R`, also when `P` has repeated roots and its discriminant vanishes. For
+`R = ℤ`, the absolute value of this element is the number `D_*` that Lee uses in place of the
+discriminant.
+
+## Main results
+
+* `RingHom.map_prod_map_prod_map_sub_filter_ne`: an injective ring homomorphism commutes with the
+  product of the differences of the unequal elements of a multiset.
+* `Polynomial.Splits.map_prod_map_prod_map_sub_filter_ne_aroots`: an algebra map from an
+  extension field into a domain sends the product over the unequal roots to the product over the
+  unequal roots.
+* `Polynomial.Monic.exists_ne_zero_algebraMap_eq_prod_map_prod_map_sub_filter_ne`: the product
+  over the unequal roots of a monic polynomial is the image of a nonzero element of the base ring.
+
+## References
+
+* J. Lee, arXiv:2002.04420v3, §3.2, equation (11).
+-/
+
+public section
+
+open Polynomial
+
+namespace RingHom
+
+/-- An injective ring homomorphism commutes with the product of the differences `x - y` over the
+ordered pairs of positions of `s` with distinct values. -/
+theorem map_prod_map_prod_map_sub_filter_ne {A B : Type*} [CommRing A] [CommRing B]
+    [DecidableEq A] [DecidableEq B] (φ : A →+* B) (hφ : Function.Injective φ) (s : Multiset A) :
+    φ (s.map fun x ↦ ((s.filter (x ≠ ·)).map fun y ↦ x - y).prod).prod =
+      ((s.map φ).map fun x ↦ (((s.map φ).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by
+  simp only [map_multiset_prod, Multiset.map_map, Function.comp_def, Multiset.filter_map,
+    hφ.ne_iff, map_sub]
+
+end RingHom
+
+namespace Polynomial.Splits
+
+/-- An algebra map from an extension field, over which `P` splits, into a domain sends the product
+over the unequal roots in the field to that in the domain. -/
+theorem map_prod_map_prod_map_sub_filter_ne_aroots {R E F : Type*} [CommRing R] [Field E]
+    [CommRing F] [IsDomain F] [Algebra R E] [Algebra R F] [DecidableEq E] [DecidableEq F] {P : R[X]}
+    (hs : (P.map (algebraMap R E)).Splits) (ψ : E →ₐ[R] F) :
+    ψ ((P.aroots E).map fun x ↦ (((P.aroots E).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod =
+      ((P.aroots F).map fun x ↦ (((P.aroots F).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by
+  rw [← hs.map_aroots_algHom ψ]
+  exact (ψ : E →+* F).map_prod_map_prod_map_sub_filter_ne ψ.toRingHom.injective _
+
+end Polynomial.Splits
+
+namespace Polynomial.Monic
+
+/-- Let `R` be a ring that is integrally closed in a perfect field `K`, and let `P` be a monic
+polynomial over `R` that splits over a field extension `L` of `K`. The product of `x - y` over the
+ordered pairs of roots of `P` in `L` with `x ≠ y`, counted with multiplicity, is the image of a
+nonzero element of `R`. -/
+theorem exists_ne_zero_algebraMap_eq_prod_map_prod_map_sub_filter_ne {R K L : Type*} [CommRing R]
+    [Field K] [PerfectField K] [Algebra R K] [IsIntegrallyClosedIn R K] [Field L]
+    [Algebra K L] [Algebra R L] [IsScalarTower R K L] [DecidableEq L]
+    {P : R[X]} (hP : P.Monic) (hs : (P.map (algebraMap R L)).Splits) :
+    ∃ z : R, z ≠ 0 ∧ algebraMap R L z =
+      ((P.aroots L).map fun x ↦ (((P.aroots L).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by
+  classical
+  let E := (P.map (algebraMap R K)).SplittingField
+  have hE : (P.map (algebraMap R E)).Splits := by
+    rw [IsScalarTower.algebraMap_eq R K E, ← Polynomial.map_map]
+    exact SplittingField.splits _
+  have : IsGalois K E := ⟨⟩
+  set d := ((P.aroots E).map fun x ↦ (((P.aroots E).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod
+    with hd
+  have hroot : ∀ x ∈ P.aroots E, IsIntegral R x := fun x hx ↦ ⟨P, hP, (mem_aroots'.1 hx).2⟩
+  have hint : IsIntegral R d := by
+    refine IsIntegral.multiset_prod fun a ha ↦ ?_
+    obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.1 ha
+    refine IsIntegral.multiset_prod fun b hb ↦ ?_
+    obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hb
+    exact (hroot x hx).sub (hroot y (Multiset.mem_of_mem_filter hy))
+  have hd0 : d ≠ 0 := by
+    simp [hd, Multiset.prod_eq_zero_iff, sub_eq_zero]
+  obtain ⟨z, hzd⟩ := (TauCeti.InfiniteGalois.mem_range_algebraMap_iff_isIntegral_and_fixed K d).2
+    ⟨hint, fun σ ↦
+      hE.map_prod_map_prod_map_sub_filter_ne_aroots (σ.toAlgHom.restrictScalars R)⟩
+  let ψ : E →ₐ[K] L := IsSplittingField.lift E (P.map (algebraMap R K)) <| by
+    rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
+  refine ⟨z, fun h ↦ hd0 (by rw [← hzd, h, map_zero]), ?_⟩
+  rw [← hE.map_prod_map_prod_map_sub_filter_ne_aroots (ψ.restrictScalars R), ← hd, ← hzd,
+    AlgHom.commutes]
+
+end Polynomial.Monic

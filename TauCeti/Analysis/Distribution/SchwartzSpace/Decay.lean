@@ -20,6 +20,9 @@ bound, at the cost of a factor `A ^ k`; the point `v` may live in any seminormed
 
 * `SchwartzMap.exists_norm_le_mul_one_add_norm_pow_inv`: there is `C ≥ 0` with
   `‖f y‖ ≤ C A ^ k (1 + ‖v‖) ^ (-k)` whenever `1 + ‖v‖ ≤ A (1 + ‖y‖)`.
+* `SchwartzMap.eNorm_le_ofReal_mul_ofReal_one_add_norm_rpow_neg`: the decay at the point itself,
+  `‖f x‖ₑ ≤ C (1 + ‖x‖) ^ (-k)` with `C = 2 ^ k (‖f‖_{0,0} + ‖f‖_{k,0})` for the seminorms
+  `‖f‖_{j,0} = SchwartzMap.seminorm ℝ j 0 f`.
 * `SchwartzMap.exists_norm_le_mul_one_add_norm_rpow`: for every real exponent `s` there is `C`
   with `‖f y‖ ≤ C (1 + ‖y‖) ^ s`, the form of the decay hypotheses on functions that are not
   assumed Schwartz.
@@ -56,6 +59,18 @@ theorem exists_norm_le_mul_one_add_norm_pow_inv (f : 𝓢(E, F)) (k : ℕ) :
     _ = A ^ k * ((1 + ‖y‖) ^ k * ‖f y‖) := by ring
     _ ≤ A ^ k * C := by gcongr; exact hC y
     _ = C * A ^ k := mul_comm _ _
+
+/-- A Schwartz function is bounded by a multiple of the radial profile `(1 + ‖x‖) ^ (-k)`, with a
+constant given by its `(0, 0)` and `(k, 0)` seminorms. -/
+theorem eNorm_le_ofReal_mul_ofReal_one_add_norm_rpow_neg (f : 𝓢(E, F)) (k : ℕ) (x : E) :
+    ‖f x‖ₑ ≤
+      ENNReal.ofReal (2 ^ k * (SchwartzMap.seminorm ℝ 0 0 f + SchwartzMap.seminorm ℝ k 0 f)) *
+        ENNReal.ofReal ((1 + ‖x‖) ^ (-(k : ℝ))) := by
+  have hx : 0 ≤ (1 + ‖x‖) ^ (-(k : ℝ)) := by positivity
+  rw [← ENNReal.ofReal_mul' hx, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa using pow_mul_le_of_le_of_pow_mul_le (k := 0) (l := k) (norm_nonneg x)
+    (norm_nonneg _) (f.norm_le_seminorm ℝ x) (by simpa using f.norm_pow_mul_le_seminorm ℝ k x)
 
 /-- **Power decay of a Schwartz function with a real exponent.** For every `s : ℝ` there is `C`
 such that `‖f y‖ ≤ C * (1 + ‖y‖) ^ s` for all `y`. -/
