@@ -8,42 +8,49 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Normed.Operator.Mul
-import TauCeti.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Operator.Bilinear
 
 /-!
 # Derivatives of ring inverses
 
 Let `R` be a normed algebra over `𝕜` in which geometric series of small elements are summable, for
-instance a complete one. For an affine family `y ↦ a + Λ y` with `Λ : E →L[𝕜] R`, the ring inverse
-`f y = (a + Λ y)⁻¹` has derivative `h ↦ -f y (Λ h) f y` at every point where `a + Λ y` is a unit
-(`HasFDerivAt.ringInverse`), and its second derivative there has norm at most
-`2 ‖Λ‖² ‖(a + Λ y)⁻¹‖³`, since it is `(h, k) ↦ f y (Λ h) f y (Λ k) f y + f y (Λ k) f y (Λ h) f y`.
-Invertibility is needed only at the evaluation point, because the units of `R` form an open set.
-
-For a Hermitian matrix family `A + Λ y` and a nonreal `z`, the resolvent `(A + Λ y - z)⁻¹` has
-norm at most `|Im z|⁻¹`, so the bound is uniform in `y`. Such uniform bounds on second
-derivatives are what Gaussian interpolation, as in
-`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`, needs to compare the
-expected resolvent traces of random matrices with Gaussian entries of different covariances.
-
-The inverse itself has derivatives of every order controlled by its value: at a unit `x`, the
-`m`-th derivative of `Ring.inverse` has norm at most `m ! ‖x⁻¹‖ ^ (m + 1)`
+instance a complete one. The ring inverse has derivatives of every order controlled by its value: at
+a unit `x`, the `m`-th derivative of `Ring.inverse` has norm at most `m ! ‖x⁻¹‖ ^ (m + 1)`
 (`TauCeti.norm_iteratedFDeriv_ringInverse_le`). Its derivative `h ↦ -x⁻¹ h x⁻¹` is a bilinear
 expression in the inverse, so the Leibniz rule bounds the derivative of order `m + 1` by
 `∑ᵢ (m choose i) (i ! ‖x⁻¹‖ ^ (i + 1)) ((m - i) ! ‖x⁻¹‖ ^ (m - i + 1)) = (m + 1) ! ‖x⁻¹‖ ^ (m + 2)`.
 The bound is uniform over the units with inverses of bounded norm, which is what estimates of
 the derivatives of an inverse map `f⁻¹`, whose derivative is `(Df ∘ f⁻¹)⁻¹`, need.
 
+For an affine family `y ↦ a + Λ y` with `Λ : E →L[𝕜] R`, the `m`-th derivative of
+`y ↦ (a + Λ y)⁻¹` at a point where `a + Λ y` is a unit has norm at most
+`m ! ‖Λ‖ ^ m ‖(a + Λ y)⁻¹‖ ^ (m + 1)` (`TauCeti.norm_iteratedFDeriv_ringInverse_add_le`).
+Invertibility is needed only at the evaluation point, because the units of `R` form an open set.
+For a Hermitian matrix family `A + Λ y` and a nonreal `z`, the resolvent `(A + Λ y - z)⁻¹` has
+norm at most `|Im z|⁻¹`, so the bound is uniform in `y`. Such uniform bounds on second
+derivatives are what Gaussian interpolation, as in
+`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`, needs to compare the
+expected resolvent traces of random matrices with Gaussian entries of different covariances.
+
+A family of operators `F` with `F (x + η) ∘ (1 + Λ η) = F x` for `η` near `0` and a linear `Λ`, such
+as the inverses of an affine family `x ↦ A + B x` near a point where `A + B x` is invertible (with
+`Λ η = B η F x`), is `F x ∘ (1 + Λ η)⁻¹` near `x`
+(`TauCeti.eventuallyEq_comp_ringInverse`). So its `k`-th derivative has norm at most
+`k ! ‖F x‖ ‖Λ‖ ^ k` (`TauCeti.norm_iteratedFDeriv_le_of_comp_one_add`); this also covers compressed
+inverses, which satisfy such a resolvent identity without being inverses themselves.
+
 ## Main results
 
-* `TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le`: the second derivative has norm at most
-  `2 ‖Λ‖² ‖(a + Λ y)⁻¹‖³`.
 * `TauCeti.norm_iteratedFDeriv_ringInverse_le`: the `m`-th derivative of `Ring.inverse` at a unit
   `x` has norm at most `m ! ‖x⁻¹‖ ^ (m + 1)`.
+* `TauCeti.norm_iteratedFDeriv_ringInverse_add_le`: the `m`-th derivative of `y ↦ (a + Λ y)⁻¹` has
+  norm at most `m ! ‖Λ‖ ^ m ‖(a + Λ y)⁻¹‖ ^ (m + 1)`.
+* `TauCeti.norm_iteratedFDeriv_le_of_comp_one_add`: if `F (x + η) ∘ (1 + Λ η) = F x` for `η`
+  near `0` and a linear `Λ`, the `k`-th derivative of `F` at `x` has norm at most
+  `k ! ‖F x‖ ‖Λ‖ ^ k`.
 -/
 
 public section
@@ -56,39 +63,6 @@ namespace TauCeti
 
 variable {𝕜 E R : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedRing R] [NormedAlgebra 𝕜 R] [HasSummableGeomSeries R]
-
-/-- **Second derivative of an inverse along an affine family.** At a point where `a + Λ x` is a
-unit, the second derivative of `y ↦ (a + Λ y)⁻¹` has norm at most `2 ‖Λ‖² ‖(a + Λ x)⁻¹‖³`. -/
-theorem norm_iteratedFDeriv_two_ringInverse_add_le (a : R) (Λ : E →L[𝕜] R) {x : E}
-    (hx : IsUnit (a + Λ x)) :
-    ‖iteratedFDeriv 𝕜 2 (fun y ↦ Ring.inverse (a + Λ y)) x‖ ≤
-      2 * ‖Λ‖ ^ 2 * ‖Ring.inverse (a + Λ x)‖ ^ 3 := by
-  set f : E → R := fun y ↦ Ring.inverse (a + Λ y)
-  set M := mulLeftRight 𝕜 R
-  -- Near `x` the family takes unit values, so its derivative is given by the same formula.
-  have hU : ∀ᶠ y in 𝓝 x, IsUnit (a + Λ y) :=
-    (Units.isOpen.preimage (by fun_prop : Continuous fun y ↦ a + Λ y)).mem_nhds hx
-  have hdf : fderiv 𝕜 f =ᶠ[𝓝 x] fun y ↦ -(M (f y) (f y)).comp Λ :=
-    hU.mono fun y hy ↦ ((Λ.hasFDerivAt.const_add a).ringInverse hy).fderiv
-  have hfx := (Λ.hasFDerivAt.const_add a).ringInverse hx
-  have hD := ((M.hasFDerivAt_of_bilinear hfx hfx).clm_comp (hasFDerivAt_const Λ x)).fun_neg
-  have hf' : ‖-(M (f x) (f x)).comp Λ‖ ≤ ‖f x‖ ^ 2 * ‖Λ‖ := by
-    rw [norm_neg, sq]
-    exact (opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_right (opNorm_mulLeftRight_apply_apply_le 𝕜 R _ _) (norm_nonneg _))
-  rw [← norm_fderiv_fderiv, hdf.fderiv_eq, hD.fderiv]
-  refine opNorm_le_bound _ (by positivity) fun h ↦ ?_
-  set g := (-(M (f x) (f x)).comp Λ) h
-  have hg : ‖g‖ ≤ ‖f x‖ ^ 2 * ‖Λ‖ * ‖h‖ := (le_opNorm _ h).trans (by gcongr)
-  simp only [neg_apply, add_apply, comp_apply, compL_apply, flip_apply, comp_zero,
-    zero_add, precompR_apply, precompL_apply, norm_neg]
-  calc ‖(M (f x) g + M g (f x)).comp Λ‖
-      ≤ (‖f x‖ * ‖g‖ + ‖g‖ * ‖f x‖) * ‖Λ‖ :=
-        (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right ((norm_add_le _ _).trans
-          (add_le_add (opNorm_mulLeftRight_apply_apply_le 𝕜 R _ _)
-            (opNorm_mulLeftRight_apply_apply_le 𝕜 R _ _))) (norm_nonneg _))
-    _ ≤ (‖f x‖ * (‖f x‖ ^ 2 * ‖Λ‖ * ‖h‖) + ‖f x‖ ^ 2 * ‖Λ‖ * ‖h‖ * ‖f x‖) * ‖Λ‖ := by gcongr
-    _ = 2 * ‖Λ‖ ^ 2 * ‖f x‖ ^ 3 * ‖h‖ := by ring
 
 /-- The Leibniz bound for the derivatives of `fderiv Ring.inverse`, which is
 `y ↦ (h ↦ -y⁻¹ h y⁻¹)` on the units: a bilinear expression in the inverse. -/
@@ -156,5 +130,71 @@ theorem norm_iteratedFDeriv_ringInverse_le (m : ℕ) (x : Rˣ) :
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.factorial_succ]
         push_cast
         ring
+
+/-- **Derivatives of an inverse along an affine family.** At a point where `a + Λ x` is a unit,
+the `m`-th derivative of `y ↦ (a + Λ y)⁻¹` has norm at most
+`m ! ‖Λ‖ ^ m ‖(a + Λ x)⁻¹‖ ^ (m + 1)`. -/
+theorem norm_iteratedFDeriv_ringInverse_add_le (m : ℕ) (a : R) (Λ : E →L[𝕜] R) {x : E}
+    (hx : IsUnit (a + Λ x)) :
+    ‖iteratedFDeriv 𝕜 m (fun y ↦ Ring.inverse (a + Λ y)) x‖ ≤
+      m ! * ‖Λ‖ ^ m * ‖Ring.inverse (a + Λ x)‖ ^ (m + 1) := by
+  -- The family is `r ↦ (a + r)⁻¹`, smooth at the unit `a + Λ x`, after `Λ`.
+  set f : R → R := fun r ↦ Ring.inverse (a + r)
+  have hf : ContDiffAt 𝕜 m f (Λ.toContinuousAffineMap x) :=
+    ContDiffAt.inverse (contDiffAt_const.add contDiffAt_id) hx
+  have hD := Λ.toContinuousAffineMap.iteratedFDeriv_comp_right hf le_rfl
+  rw [ContinuousLinearMap.toContinuousAffineMap_contLinear,
+    ContinuousLinearMap.coe_toContinuousAffineMap, iteratedFDeriv_comp_add_left] at hD
+  obtain ⟨u, hu⟩ := hx
+  have hinv := norm_iteratedFDeriv_ringInverse_le (𝕜 := 𝕜) m u
+  rw [← Ring.inverse_unit, hu] at hinv
+  calc ‖iteratedFDeriv 𝕜 m (f ∘ Λ) x‖
+      ≤ ‖iteratedFDeriv 𝕜 m Ring.inverse (a + Λ x)‖ * ‖Λ‖ ^ m := by
+        rw [hD]
+        exact (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans_eq
+          (by rw [Fin.prod_const])
+    _ ≤ m ! * ‖Ring.inverse (a + Λ x)‖ ^ (m + 1) * ‖Λ‖ ^ m := by gcongr
+    _ = _ := by ring
+
+/-! ### Families that satisfy a resolvent identity -/
+
+section Resolvent
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+  [NormedSpace 𝕜 W] [HasSummableGeomSeries (W →L[𝕜] W)] {F : E → W →L[𝕜] V} {x : E}
+  {Λ : E →L[𝕜] W →L[𝕜] W}
+
+/-- A family with `F (x + η) (1 + Λ η) = F x` for `η` near `0` is `F x (1 + Λ η)⁻¹` near `x`. -/
+theorem eventuallyEq_comp_ringInverse (h : ∀ᶠ η in 𝓝 0, F (x + η) ∘L (1 + Λ η) = F x) :
+    (fun η ↦ F (x + η)) =ᶠ[𝓝 0] compL 𝕜 W W V (F x) ∘ fun η ↦ Ring.inverse (1 + Λ η) := by
+  have hU : ∀ᶠ η in 𝓝 (0 : E), IsUnit (1 + Λ η) :=
+    (Units.isOpen.preimage (by fun_prop : Continuous fun η ↦ 1 + Λ η)).mem_nhds (by simp)
+  filter_upwards [hU, h] with η hη h
+  have hη' : (1 + Λ η) ∘L Ring.inverse (1 + Λ η) = 1 := Ring.mul_inverse_cancel _ hη
+  rw [Function.comp_apply, compL_apply, ← h, comp_assoc, hη', one_def, comp_id]
+
+/-- **Derivatives of a family that satisfies a resolvent identity.** If `F (x + η) (1 + Λ η) = F x`
+for `η` near `0`, with `Λ` linear, then `‖D^k F(x)‖ ≤ k! ‖F x‖ ‖Λ‖ ^ k`. -/
+theorem norm_iteratedFDeriv_le_of_comp_one_add
+    (h : ∀ᶠ η in 𝓝 0, F (x + η) ∘L (1 + Λ η) = F x) (k : ℕ) :
+    ‖iteratedFDeriv 𝕜 k F x‖ ≤ k ! * ‖F x‖ * ‖Λ‖ ^ k := by
+  have h1 : IsUnit (1 + Λ 0) := by simp
+  have hs : ContDiffAt 𝕜 k (fun η ↦ Ring.inverse (1 + Λ η)) 0 :=
+    ContDiffAt.inverse (by fun_prop) h1
+  have hinv : ‖Ring.inverse (1 + Λ 0)‖ ≤ 1 := by
+    rw [map_zero, add_zero, Ring.inverse_one]
+    exact norm_id_le
+  have hD := (eventuallyEq_comp_ringInverse h).iteratedFDeriv (𝕜 := 𝕜) k |>.eq_of_nhds
+  rw [iteratedFDeriv_comp_add_left, add_zero] at hD
+  rw [hD]
+  calc _ ≤ ‖compL 𝕜 W W V (F x)‖ * ‖iteratedFDeriv 𝕜 k (fun η ↦ Ring.inverse (1 + Λ η)) 0‖ :=
+        norm_iteratedFDeriv_comp_left _ hs le_rfl
+    _ ≤ ‖F x‖ * (k ! * ‖Λ‖ ^ k * 1 ^ (k + 1)) := by
+        gcongr
+        · exact norm_compL_apply_le _
+        · exact (norm_iteratedFDeriv_ringInverse_add_le k 1 Λ h1).trans (by gcongr)
+    _ = _ := by ring
+
+end Resolvent
 
 end TauCeti

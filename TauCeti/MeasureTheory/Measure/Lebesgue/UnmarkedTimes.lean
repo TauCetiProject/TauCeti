@@ -189,18 +189,14 @@ theorem UniformSublevelBounds.exists_gap_bound (h : UniformSublevelBounds P)
   intro J F hf a b hab hreach
   let : PartialOrder J := ⊥
   have hk : (univ : Set J).chainHeight (· ≤ ·) ≤ ↑(1 : ℕ) := by
-    apply chainHeight_le_natCast_iff.mpr
-    intro C _ hc
-    refine Finset.card_le_one.mpr ?_
-    intro a ha b hb
-    exact (hc.total ha hb).elim bot_le_iff_eq.mp fun h ↦ (bot_le_iff_eq.mp h).symm
+    simpa using chainHeight_le_card_of_strictMonoOn (s := {()}) (univ : Set J) (fun _ ↦ ())
+      (fun _ _ _ _ h ↦ (h.ne (bot_le_iff_eq.mp h.le)).elim) (fun _ _ ↦ by simp)
   have hb := bound univ F hk (fun i _ ↦ hf i) hab (fun i _ ↦ hreach i)
   refine (measure_mono ?_).trans hb
   rintro t ⟨ht, ⟨j, hj⟩, hs⟩
   refine ⟨ht, ?_⟩
   intro hmark
-  obtain ⟨C, _, _, hc, hl⟩ := isMarked_iff.mp hmark
-  have hn (i) : i ∉ C := fun hi ↦ (hs i (hc i hi).2).not_ge (hc i hi).1
-  exact (hj.trans hδ.2).not_ge (hl j (mem_univ _) (hn j) fun i hi ↦ (hn i hi).elim)
+  exact hj.not_ge (hmark.le_of_extension hδ.2.le (mem_univ j)
+    fun _ i _ hi _ ↦ ((hs i hi.2).not_ge hi.1).elim)
 
 end TauCeti
