@@ -27,9 +27,9 @@ local homology (`TauCeti.HomologicalOrientation.localIndex_eq_iff_of_preimage_su
 the generator pairs with that local orientation as the generator pairs with its image under `f`.
 It computes pull-backs of Thom classes along sections read in local coordinates; for instance the
 power map `z ↦ z ^ m` of `ℂ` multiplies the generator by `m`
-(`TauCeti.singularCohomologyMap_pow_localCohomologyClass`). The holomorphic normal-slice
-comparison identifies pullback on a slice with restriction for a change of coordinates preserving
-the zero-normal plane. See
+(`TauCeti.singularCohomologyMap_pow_localCohomologyClass`). The normal-slice comparison identifies
+pullback on a slice with restriction for a change of coordinates preserving the zero-normal plane,
+when the chart and its inverse are complex differentiable at the centre. See
 `OpenPartialHomeomorph.singularCohomologyMap_normalSlice_eq_singularCohomologyMap_subtypeVal`.
 
 The same naturality computes the local degree of a map `f : M → F` from an oriented manifold of
@@ -105,10 +105,10 @@ end Orientation
 
 namespace TauCeti
 
-/-- Under a holomorphic change of coordinates preserving the zero-normal plane, pullback
-on the normal slice agrees with restriction to the slice for projective chain coefficients.
-The neighborhood contains no other zero of the normal component. This is the local chart
-comparison for classes of the normal model. -/
+/-- For a change of coordinates preserving the zero-normal plane, pullback on the normal slice
+agrees with restriction to the slice for projective chain coefficients. The chart and its inverse
+are complex differentiable at the centre, and the neighborhood contains no other zero of the normal
+component. This is the local chart comparison for classes of the normal model. -/
 theorem
   _root_.OpenPartialHomeomorph.singularCohomologyMap_normalSlice_eq_singularCohomologyMap_subtypeVal
     {E E' N : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]

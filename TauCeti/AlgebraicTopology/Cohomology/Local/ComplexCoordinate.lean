@@ -74,8 +74,9 @@ application is not made here.
 
 For a product with a complex normal space, the rational normal cohomology class below is selected by
 the canonical complex orientation. Its coefficients are rational values on integral chains. It
-restricts to the positive class on each normal fibre, and a holomorphic change preserving the
-zero-normal plane preserves the class on the normal slice. The model is local and does not
+restricts to the positive class on each normal fibre. A coordinate change preserving the
+zero-normal plane, with complex differentiable chart and inverse at the centre, preserves the
+class on the normal slice. The model is local and does not
 construct global supported fundamental classes. The normal-slice comparison follows
 [HodgeConjecture's normal-slice purity construction](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean)
 and the normalized dual class in
@@ -451,6 +452,32 @@ def normalSliceFiberCohomologyClass (n : ℕ) :
       (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
       (ModuleCat.of ℤ ℚ)).symm 1)
 
+/-- The rational normal cohomology class evaluates to one on the positive local orientation. -/
+@[simp]
+theorem kronecker_normalSliceFiberCohomologyClass (n : ℕ) :
+    (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+      (finrank ℝ (Fin (n + 1) → ℂ)) (normalSliceFiberCohomologyClass n)).hom
+        (normalSliceFiberOrientation n).val) = 1 := by
+  -- Transport the evaluation from the linear structure used by the native equivalence.
+  have aux (L : Linear ℤ (ModuleCat ℤ)) (h : Linear.preadditiveIntLinear = L) :
+      letI := L
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+        (finrank ℝ (Fin (n + 1) → ℂ))
+        (cast (congrArg (fun L' : Linear ℤ (ModuleCat ℤ) =>
+          letI := L'
+          ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+            (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
+              (finrank ℝ (Fin (n + 1) → ℂ)) : Type)) h)
+          ((LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
+            (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+            (ModuleCat.of ℤ ℚ)).symm 1))).hom (normalSliceFiberOrientation n).val) = 1 := by
+    subst L
+    rw [← LocalOrientation.cohomologyEquiv_apply]
+    exact (LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
+      (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+      (ModuleCat.of ℤ ℚ)).apply_symm_apply 1
+  exact aux _ (Subsingleton.elim _ _)
+
 /-- Evaluation on the positive orientation characterizes the rational normal cohomology class. -/
 theorem eq_normalSliceFiberCohomologyClass_iff (n : ℕ)
     (α : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
@@ -458,46 +485,38 @@ theorem eq_normalSliceFiberCohomologyClass_iff (n : ℕ)
     α = normalSliceFiberCohomologyClass n ↔
       (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
         (finrank ℝ (Fin (n + 1) → ℂ)) α).hom (normalSliceFiberOrientation n).val) = 1 := by
-  -- The native equivalence uses the preadditive linear structure.
-  have aux (L : Linear ℤ (ModuleCat ℤ)) (h : Linear.preadditiveIntLinear = L) :
-      letI := L
-      ∀ α : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
-          (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ)),
-        α = cast (congrArg (fun L' : Linear ℤ (ModuleCat ℤ) =>
-          letI := L'
-          ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
-            (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
-              (finrank ℝ (Fin (n + 1) → ℂ)) : Type)) h)
-          ((LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
-            (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
-            (ModuleCat.of ℤ ℚ)).symm 1) ↔
+  constructor
+  · rintro rfl
+    exact kronecker_normalSliceFiberCohomologyClass n
+  · intro hα
+    -- The native extensionality theorem uses the preadditive linear structure.
+    have aux (L : Linear ℤ (ModuleCat ℤ)) (h : Linear.preadditiveIntLinear = L) :
+        letI := L
+        ∀ β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+            (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ)),
           (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
-            (finrank ℝ (Fin (n + 1) → ℂ)) α).hom (normalSliceFiberOrientation n).val) = 1 := by
-    subst L
-    intro β
-    let e := LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
-      (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _) (ModuleCat.of ℤ ℚ)
-    change β = e.symm 1 ↔ _
-    constructor
-    · rintro rfl
-      exact (LocalOrientation.cohomologyEquiv_apply (normalSliceFiberOrientation n)
+            (finrank ℝ (Fin (n + 1) → ℂ)) β).hom (normalSliceFiberOrientation n).val) = 1 →
+          β = cast (congrArg (fun L' : Linear ℤ (ModuleCat ℤ) =>
+            letI := L'
+            ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+              (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
+                (finrank ℝ (Fin (n + 1) → ℂ)) : Type)) h)
+            ((LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
+              (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+              (ModuleCat.of ℤ ℚ)).symm 1) := by
+      subst L
+      intro β hβ
+      apply LocalOrientation.cohomology_ext (normalSliceFiberOrientation n)
         (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
-        (ModuleCat.of ℤ ℚ) (e.symm 1)).symm.trans (e.apply_symm_apply 1)
-    · intro hβ
-      apply e.injective
-      rw [e.apply_symm_apply]
-      exact (LocalOrientation.cohomologyEquiv_apply (normalSliceFiberOrientation n)
+        (ModuleCat.of ℤ ℚ)
+      let e := LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation n)
         (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
-        (ModuleCat.of ℤ ℚ) β).trans hβ
-  exact aux _ (Subsingleton.elim _ _) α
-
-/-- The rational normal cohomology class evaluates to one on the positive local orientation. -/
-@[simp]
-theorem kronecker_normalSliceFiberCohomologyClass (n : ℕ) :
-    (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
-      (finrank ℝ (Fin (n + 1) → ℂ)) (normalSliceFiberCohomologyClass n)).hom
-        (normalSliceFiberOrientation n).val) = 1 :=
-  (eq_normalSliceFiberCohomologyClass_iff n _).1 rfl
+        (ModuleCat.of ℤ ℚ)
+      exact hβ.trans
+        (((LocalOrientation.cohomologyEquiv_apply (normalSliceFiberOrientation n)
+          (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+          (ModuleCat.of ℤ ℚ) (e.symm 1)).symm.trans (e.apply_symm_apply 1)).symm)
+    exact aux _ (Subsingleton.elim _ _) α hα
 
 /-- The rational normal class on the Thom pair of a product with a complex normal space. -/
 def normalSliceCohomologyClass (B : Type) [TopologicalSpace B] (n : ℕ) :
@@ -569,16 +588,6 @@ theorem normalSliceComplexOrientation_map (n : ℕ)
   rw [normalSliceComplexOrientation, Orientation.map_reindex,
     LinearEquiv.map_complexOrientation_self]
 
-/-- Transport a local orientation through an equality of degrees. -/
-private theorem map_cast_localOrientation {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {d e : ℕ}
-    (h : d = e) (o : LocalOrientation F 0 d)
-    (f : F ≃L[ℝ] F) :
-    (cast (congrArg (fun i ↦ LocalOrientation F 0 i) h) o).map f.complZeroPairIso =
-      cast (congrArg (fun i ↦ LocalOrientation F 0 i) h) (o.map f.complZeroPairIso) := by
-  subst e
-  rfl
-
 /-- Complex-linear coordinate changes preserve the positive local orientation. -/
 @[simp]
 theorem normalSliceFiberOrientation_map (n : ℕ)
@@ -593,7 +602,7 @@ theorem normalSliceFiberOrientation_map (n : ℕ)
         (ω.localOrientation h) := by
     unfold normalSliceFiberOrientation
     rfl
-  rw [ho, map_cast_localOrientation (finrank_real_fin_succ_complex n).symm]
+  rw [ho, LocalOrientation.map_cast (finrank_real_fin_succ_complex n).symm]
   have hm : (ω.localOrientation h).map
       (f.restrictScalars ℝ).toContinuousLinearEquiv.complZeroPairIso = ω.localOrientation h := by
     rw [← Orientation.localOrientation_map (f.restrictScalars ℝ).toContinuousLinearEquiv ω h h]
