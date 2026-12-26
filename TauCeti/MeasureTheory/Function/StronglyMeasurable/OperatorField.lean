@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Operator.Norming
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -27,10 +28,15 @@ valued `x : S → E` with `‖x s‖ ≤ 1` and `c ‖G s‖ ≤ ‖G s (x s)‖
 (`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming`). The separable
 range of `G` has a countable norming set `{vₙ}` in the unit ball
 (`TopologicalSpace.IsSeparable.exists_countable_norming`), and `x s = v_{n(s)}` for the least
-`n(s)` with `c ‖G s‖ ≤ ‖G s v_{n(s)}‖`. For a field `H` of real functionals and `p > 1`, changing
-the sign of `x s` and scaling it by `‖H s‖ ^ (p - 1)` gives a strongly measurable `w` with
+`n(s)` with `c ‖G s‖ ≤ ‖G s v_{n(s)}‖`. For a field `H` of real functionals, changing the sign of
+`x s` gives `c ‖H s‖ ≤ H s (x s)`
+(`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming_real`), and for `p > 1`
+scaling by `‖H s‖ ^ (p - 1)` then gives a strongly measurable `w` with
 `‖w s‖ ≤ ‖H s‖ ^ (p - 1)` and `c ‖H s‖ ^ p ≤ H s (w s)`
-(`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming_rpow`).
+(`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming_rpow`). Dually, applied
+to the evaluations at the values of a strongly measurable `f : S → X`, this gives a strongly
+measurable field `u` of functionals with `‖u s‖ ≤ 1` and `c ‖f s‖ ≤ u s (f s)`
+(`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_strongDual_almost_norming`).
 
 For composition of operator fields, apply the evaluation lemma as
 `(hB x).clm_apply_of_forall hA` for each fixed vector `x`.
@@ -139,7 +145,7 @@ theorem AEFinStronglyMeasurable.clm_apply_of_forall {u : S → E}
 section Norming
 
 variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S}
-  [DenselyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [DenselyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Measurable almost norming vectors.** For a strongly measurable operator field
@@ -186,7 +192,42 @@ end Norming
 
 section NormingRpow
 
-variable {S X : Type*} [MeasurableSpace S] [NormedAddCommGroup X] [NormedSpace ℝ X]
+variable {S X : Type*} [MeasurableSpace S] [SeminormedAddCommGroup X] [NormedSpace ℝ X]
+
+omit [MeasurableSpace S] in
+/-- **Measurable almost norming vectors for real functionals.** For `c < 1`, a strongly measurable
+field `H` of real functionals is almost normed by a strongly measurable field `w` of vectors of
+norm at most `1`, with the sign of `w s` chosen so that `c ‖H s‖ ≤ H s (w s)` for every `s`. The
+σ-algebra is implicit, so that it can be a sub-σ-algebra such as a level of a filtration. -/
+theorem StronglyMeasurable.exists_stronglyMeasurable_almost_norming_real {_ : MeasurableSpace S}
+    {H : S → StrongDual ℝ X} (hH : StronglyMeasurable H) {c : ℝ} (hc : c < 1) :
+    ∃ w : S → X, StronglyMeasurable w ∧ ∀ s, ‖w s‖ ≤ 1 ∧ c * ‖H s‖ ≤ H s (w s) := by
+  obtain ⟨x, hx, -, hx1, hxH⟩ := hH.exists_stronglyMeasurable_almost_norming hc
+  -- Change the sign of `x s` where `H s (x s)` is negative.
+  refine ⟨fun s ↦ if 0 ≤ H s (x s) then x s else -x s, StronglyMeasurable.ite
+    (_root_.measurableSet_le measurable_const (hH.clm_apply hx).measurable) hx hx.neg, fun s ↦ ?_⟩
+  by_cases h : 0 ≤ H s (x s)
+  · simp only [h, ↓reduceIte]
+    exact ⟨hx1 s, by simpa [Real.norm_of_nonneg h] using hxH s⟩
+  · simp only [h, ↓reduceIte, norm_neg, map_neg]
+    exact ⟨hx1 s, by simpa [Real.norm_of_nonpos (not_le.1 h).le] using hxH s⟩
+
+omit [MeasurableSpace S] in
+/-- **Measurable almost norming functionals.** For `c < 1`, a strongly measurable `f : S → X` is
+almost normed by a strongly measurable field `u` of real functionals of norm at most `1`:
+`c ‖f s‖ ≤ u s (f s)` for every `s`. The σ-algebra is implicit, so that it can be a sub-σ-algebra
+such as a level of a filtration. -/
+theorem StronglyMeasurable.exists_stronglyMeasurable_strongDual_almost_norming
+    {_ : MeasurableSpace S} {f : S → X} (hf : StronglyMeasurable f) {c : ℝ} (hc : c < 1) :
+    ∃ u : S → StrongDual ℝ X, StronglyMeasurable u ∧
+      ∀ s, ‖u s‖ ≤ 1 ∧ c * ‖f s‖ ≤ u s (f s) := by
+  -- Norm the evaluations at `f s`, seen as functionals on the dual.
+  obtain ⟨u, hu, h⟩ := ((NormedSpace.inclusionInDoubleDualLi ℝ).continuous.comp_stronglyMeasurable
+    hf).exists_stronglyMeasurable_almost_norming_real hc
+  refine ⟨u, hu, fun s ↦ ⟨(h s).1, ?_⟩⟩
+  have h2 := (h s).2
+  rw [LinearIsometry.norm_map] at h2
+  simpa [NormedSpace.inclusionInDoubleDualLi] using h2
 
 /-- **Measurable almost norming vectors, power scaled.** For `c < 1` and `p > 1`, a strongly
 measurable field `H` of real functionals is almost normed by a strongly measurable field `w` of
@@ -196,19 +237,8 @@ theorem StronglyMeasurable.exists_stronglyMeasurable_almost_norming_rpow
     (hp : 1 < p) :
     ∃ w : S → X, StronglyMeasurable w ∧
       ∀ s, ‖w s‖ₑ ≤ ‖H s‖ₑ ^ (p - 1) ∧ c * ‖H s‖ ^ p ≤ H s (w s) := by
-  obtain ⟨x, hx, -, hx1, hxH⟩ := hH.exists_stronglyMeasurable_almost_norming hc
-  -- Change the sign of `x s` where `H s (x s)` is negative, then scale by `‖H s‖ ^ (p - 1)`.
-  have hHx : StronglyMeasurable fun s ↦ H s (x s) :=
-    (continuous_fst.clm_apply continuous_snd).comp_stronglyMeasurable (hH.prodMk hx)
-  let y : S → X := fun s ↦ if 0 ≤ H s (x s) then x s else -x s
-  have hy : StronglyMeasurable y :=
-    StronglyMeasurable.ite (_root_.measurableSet_le measurable_const hHx.measurable) hx hx.neg
-  have hyH (s : S) : ‖y s‖ ≤ 1 ∧ c * ‖H s‖ ≤ H s (y s) := by
-    by_cases h : 0 ≤ H s (x s)
-    · simp only [y, h, ↓reduceIte]
-      exact ⟨hx1 s, by simpa [Real.norm_of_nonneg h] using hxH s⟩
-    · simp only [y, h, ↓reduceIte, norm_neg, map_neg]
-      exact ⟨hx1 s, by simpa [Real.norm_of_nonpos (not_le.1 h).le] using hxH s⟩
+  obtain ⟨y, hy, hyH⟩ := hH.exists_stronglyMeasurable_almost_norming_real hc
+  -- Scale `y s` by `‖H s‖ ^ (p - 1)`.
   refine ⟨fun s ↦ (‖H s‖ ^ (p - 1)) • y s,
     (hH.norm.measurable.pow_const _).stronglyMeasurable.smul hy, fun s ↦ ⟨?_, ?_⟩⟩
   · rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith)]

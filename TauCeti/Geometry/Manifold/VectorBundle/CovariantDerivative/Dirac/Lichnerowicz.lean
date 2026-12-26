@@ -56,7 +56,8 @@ satisfies `[R(u, v), c(w)] = c(R(u, v) w)`
 with every Clifford multiplication (`CovariantDerivative.twistingCurvature_apply_clifford`). For a
 twisted spinor bundle `V = S ⊗ W` with the product connection it is the curvature of `W`, and on the
 spinor bundle of a `Spinᶜ` structure it is half the curvature of the determinant line acting by `i`
-(Lawson–Michelsohn, Theorem II.8.17 and Appendix D); those identifications are not made here. The
+(Lawson–Michelsohn, Theorem II.8.17 and Appendix D). The first identification is not made here; the
+second is `TauCeti.SpinCStructure.twistingCurvature_spinorCovariantDerivative_apply`. The
 twist of `∇` by a scalar one-form `θ` along a parallel `J` adds `dθ ⊗ J` to it
 (`CovariantDerivative.twistingCurvature_addOneForm_smulRightOneForm`). It is a bilinear map in
 `u, v` and antisymmetric (`CovariantDerivative.twistingCurvature_antisymm`). The Clifford

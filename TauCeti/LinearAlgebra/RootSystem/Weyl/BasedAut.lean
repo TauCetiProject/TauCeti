@@ -71,6 +71,8 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   based automorphisms of `b` onto those of `b.map e`.
 * `RootPairing.Base.mem_basedAut_iff_image_posRoots`: an automorphism is based exactly when it
   carries the positive roots onto themselves.
+* `RootPairing.Base.posCorootSum_smul_of_mem_basedAut`: a based automorphism preserves the sum of
+  the pairings of a weight with the positive coroots.
 * `RootPairing.Base.mem_basedAut_iff_smul_openDominantChamber`: over a linearly ordered
   coefficient ring, an automorphism is based exactly when it preserves the open dominant chamber.
 * `RootPairing.Base.isComplement'_weylGroup_basedAut`: **the Weyl group complements the based
@@ -204,6 +206,16 @@ theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
   -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
   Equiv.rootLE_weightMap_iff g b
     (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)) x y
+
+/-- **A based automorphism preserves the sum of the positive coroots**, as a functional on the
+weights: it permutes the positive coroots. -/
+theorem posCorootSum_smul_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.basedAut) (x : M) :
+    posCorootSum P b (g • x) = posCorootSum P b x := by
+  rw [posCorootSum_def, posCorootSum_def]
+  refine (Finset.sum_equiv g.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_).symm
+  · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
+      b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
+  · rw [coroot'_smul, _root_.Equiv.symm_apply_apply]
 
 section Chamber
 

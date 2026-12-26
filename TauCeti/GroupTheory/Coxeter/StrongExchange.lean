@@ -40,9 +40,10 @@ reduced word for `s_i * w` by a left descent `i` of `w` gives a reduced word for
 
 * `CoxeterSystem.IsReduced.isChain_ne`: **a reduced word has no two adjacent equal letters.**
 * `CoxeterSystem.IsReduced.isLeftDescent_wordProd_cons`: the first letter of a reduced word is a
-  left descent of the element it spells.
-* `CoxeterSystem.IsReduced.not_isLeftDescent_wordProd`: it is not a left descent of the element that
-  the rest of the word spells.
+  left descent of the element it spells; `CoxeterSystem.IsReduced.isRightDescent_wordProd_concat`
+  is the mirror statement for the last letter.
+* `CoxeterSystem.IsReduced.not_isLeftDescent_wordProd`: the first letter of a reduced word is not a
+  left descent of the element that the rest of the word spells.
 * `CoxeterSystem.isReduced_cons_of_isLeftDescent`: a left descent `i` of `w` turns a reduced word
   for `s_i * w` into a reduced word for `w`.
 * `CoxeterSystem.isReduced_cons_of_not_isLeftDescent`: if `i` is not a left descent of `w`, then
@@ -134,6 +135,13 @@ theorem IsReduced.not_isLeftDescent_wordProd {a : B} {ω : List B} (hω : cs.IsR
     ¬cs.IsLeftDescent (π ω) a := by
   simpa [cs.wordProd_cons] using
     cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hω.isLeftDescent_wordProd_cons
+
+/-- The last letter of a reduced word is a right descent of the element it spells. -/
+theorem IsReduced.isRightDescent_wordProd_concat {a : B} {ω : List B}
+    (hω : cs.IsReduced (ω ++ [a])) : cs.IsRightDescent (π (ω ++ [a])) a := by
+  have hω' : cs.IsReduced ω := by simpa using hω.take ω.length
+  rw [cs.isRightDescent_iff, hω.eq, cs.wordProd_append, cs.wordProd_singleton,
+    cs.simple_mul_simple_cancel_right, hω'.eq, List.length_append, List.length_singleton]
 
 end Reduced
 

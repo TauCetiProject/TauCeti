@@ -24,6 +24,10 @@ continuous and pure point spectra `TauCeti.ProjValMeasure.acSpectrum`,
 
 * `TauCeti.ProjValMeasure.spectrumOf`: the spectrum of `P` on the vectors satisfying `p`.
 * `TauCeti.ProjValMeasure.isClosed_spectrumOf`: it is closed.
+* `TauCeti.ProjValMeasure.support_diag_subset_spectrumOf`,
+  `TauCeti.ProjValMeasure.spectrumOf_subset_support`: it contains the support of the diagonal
+  measure of each vector satisfying `p`, and lies in the support of every measure dominating all
+  these diagonal measures.
 * `TauCeti.ProjValMeasure.spectrumOf_eq_empty_iff`: on a hereditarily Lindelöf space, it is empty
   exactly when `0` is the only vector satisfying `p`.
 * `Filter.HasBasis.mem_spectrumOf_iff` and `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`:
@@ -93,6 +97,14 @@ theorem _root_.Filter.HasBasis.mem_spectrumOf_iff {ι : Sort*} {q : ι → Prop}
 theorem support_diag_subset_spectrumOf {f : H} (hf : p f) :
     (P.diag f).support ⊆ P.spectrumOf p :=
   fun _ ht U hU ↦ ⟨f, hf, (mem_support_iff_forall _).1 ht U hU⟩
+
+/-- If the diagonal measure of every vector satisfying `p` is absolutely continuous with respect to
+`μ`, then `P.spectrumOf p` lies in the support of `μ`. -/
+theorem spectrumOf_subset_support {μ : Measure X} (h : ∀ f : H, p f → P.diag f ≪ μ) :
+    P.spectrumOf p ⊆ μ.support := fun t ht ↦
+  (mem_support_iff_forall t).2 fun U hU ↦ by
+    obtain ⟨f, hf, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
+    exact pos_iff_ne_zero.2 fun h0 ↦ hpos.ne' (h f hf h0)
 
 /-- The spectrum of `P` on the vectors satisfying `p` is closed. -/
 theorem isClosed_spectrumOf (P : ProjValMeasure X H) (p : H → Prop) :

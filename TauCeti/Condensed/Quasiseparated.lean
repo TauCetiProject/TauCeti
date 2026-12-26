@@ -10,7 +10,7 @@ public import TauCeti.Condensed.Projective
 public import TauCeti.Condensed.Quasicompact
 
 /-!
-# Quasiseparated condensed sets: colimits, products, equalizers and points
+# Quasiseparated condensed sets: colimits, products, equalizers, points and Hausdorff spaces
 
 This file proves properties of quasiseparated condensed sets from Paškūnas–Quast, Appendix A,
 on top of the criteria of `TauCeti.Condensed.Quasicompact`.
@@ -36,12 +36,19 @@ on top of the criteria of `TauCeti.Condensed.Quasicompact`.
   condensed set, the pairs of points of `S × S'` with the same image form a closed subset
   (`CondensedSet.isClosed_setOf_comp_eq`): it is the image of a compact Hausdorff space covering
   the fibre product `S ×_X S'`.
+* If a closed subset `C` of `S × S'` detects when composites of `f : S.toCondensed ⟶ X` and
+  `g : S'.toCondensed ⟶ X` with continuous maps agree, then the fibre product of `f` and `g` is
+  quasicompact (`CondensedSet.isQuasicompact_pullback_of_isClosed`): the condensed set of `C` maps
+  epimorphically onto it, by `CondensedSet.epi_of_forall_exists_comp_eq`.
 * A product of quasiseparated condensed sets is quasiseparated
-  (`CondensedSet.isQuasiseparated_pi`), and an equalizer of two morphisms into a quasiseparated
-  condensed set is a quasicompact morphism (`CondensedSet.quasicompact_ι_of_isLimit`). In both
-  cases the relevant fibre product over compact Hausdorff spaces receives an epimorphism from the
-  condensed set of a closed subset of a compact Hausdorff space, an intersection of agreement loci
-  as above. That it is an epimorphism follows from `CondensedSet.epi_of_forall_exists_comp_eq`.
+  (`CondensedSet.isQuasiseparated_pi`), with `C` an intersection of agreement loci as above, and
+  an equalizer of two morphisms into a quasiseparated condensed set is a quasicompact morphism
+  (`CondensedSet.quasicompact_ι_of_isLimit`), by the same argument.
+* The condensed set of a Hausdorff topological space is quasiseparated
+  (`TopCat.isQuasiseparated_toCondensedSet`), with `C` the pairs of points with the same image.
+  In particular so is the condensed set of a compact Hausdorff space, or of a profinite set
+  (`CompHaus.isQuasiseparated_toCondensed`, `Profinite.isQuasiseparated_toCondensed`), through
+  `CompHaus.toCondensedIsoToCondensedSet`.
 
 Paškūnas and Quast state the colimit result for quasicompact quasiseparated stages with
 quasicompact injective transition maps; quasiseparatedness of the stages and injectivity of the
@@ -201,27 +208,18 @@ theorem isClosed_setOf_comp_eq {X : CondensedSet.{u}} (hX : IsQuasiseparated X)
     exact (map_comp_eq_map_comp_iff_of_isQuasiseparated hX a b f g).1
       (by simp [a, b, pullback.condition]) t
 
-/-- A product of quasiseparated condensed sets is quasiseparated. -/
-theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
-    (hX : ∀ i, IsQuasiseparated (X i)) : IsQuasiseparated (∏ᶜ X) := by
-  rw [isQuasiseparated_iff_isQuasicompact_pullback_compHaus]
-  intro S S' F G
-  -- The pairs of points with the same image in `∏ᶜ X` form a closed, hence compact, subset `C`.
-  let C : Set (S × S') := ⋂ i,
-    {x | compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const x.1) ≫ F ≫ Pi.π X i =
-      compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const x.2) ≫ G ≫ Pi.π X i}
-  have : CompactSpace C := isCompact_iff_compactSpace.mp (isClosed_iInter fun i ↦
-    isClosed_setOf_comp_eq (hX i) (F ≫ Pi.π X i) (G ≫ Pi.π X i)).isCompact
+/-- Let `F` and `G` be morphisms from the condensed sets of compact Hausdorff spaces `S` and `S'` to
+a condensed set `X`. Suppose a closed subset `C` of `S × S'` detects agreement: for continuous maps
+`α : L ⟶ S` and `β : L ⟶ S'` from a compact Hausdorff space, the composites of `F` with `α` and of
+`G` with `β` agree exactly when every pair of values `(α l, β l)` lies in `C`. Then the fibre
+product of `F` and `G` is quasicompact. -/
+theorem isQuasicompact_pullback_of_isClosed {X : CondensedSet.{u}} {S S' : CompHaus.{u}}
+    (F : S.toCondensed ⟶ X) (G : S'.toCondensed ⟶ X) {C : Set (S × S')} (hC : IsClosed C)
+    (key : ∀ (L : CompHaus.{u}) (α : L ⟶ S) (β : L ⟶ S'),
+      compHausToCondensed.map α ≫ F = compHausToCondensed.map β ≫ G ↔ ∀ l, (α l, β l) ∈ C) :
+    IsQuasicompact (pullback F G) := by
+  have : CompactSpace C := isCompact_iff_compactSpace.mp hC.isCompact
   let K : CompHaus.{u} := CompHaus.of C
-  -- Morphisms `α` and `β` from a compact Hausdorff space agree in `∏ᶜ X` exactly when every pair
-  -- of their values lies in `C`, since maps into each factor are determined on points.
-  have key (L : CompHaus.{u}) (α : L ⟶ S) (β : L ⟶ S') :
-      compHausToCondensed.map α ≫ F = compHausToCondensed.map β ≫ G ↔ ∀ l, (α l, β l) ∈ C := by
-    refine ⟨fun h l ↦ Set.mem_iInter.2 fun i ↦ ?_, fun h ↦ Pi.hom_ext _ _ fun i ↦ ?_⟩
-    · exact (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β (F ≫ Pi.π X i)
-        (G ≫ Pi.π X i)).1 (by simp only [reassoc_of% h]) l
-    · simpa only [Category.assoc] using (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β
-        (F ≫ Pi.π X i) (G ≫ Pi.π X i)).2 fun l ↦ Set.mem_iInter.1 (h l) i
   let c₁ : K ⟶ S := CompHausLike.ofHom _ ⟨fun x ↦ x.val.1, by fun_prop⟩
   let c₂ : K ⟶ S' := CompHausLike.ofHom _ ⟨fun x ↦ x.val.2, by fun_prop⟩
   let ψ : K.toCondensed ⟶ pullback F G := pullback.lift _ _ ((key K c₁ c₂).2 fun x ↦ x.property)
@@ -237,6 +235,24 @@ theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
     · simp only [Category.assoc, ψ, pullback.lift_snd, ← Functor.map_comp]
       exact compHausToCondensed.map_preimage _
   exact isQuasicompact_of_epi K.isQuasicompact_toCondensed ψ
+
+/-- A product of quasiseparated condensed sets is quasiseparated. -/
+theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
+    (hX : ∀ i, IsQuasiseparated (X i)) : IsQuasiseparated (∏ᶜ X) := by
+  rw [isQuasiseparated_iff_isQuasicompact_pullback_compHaus]
+  intro S S' F G
+  -- The pairs of points with the same image in `∏ᶜ X` form a closed subset `C`: morphisms `α`
+  -- and `β` from a compact Hausdorff space agree in `∏ᶜ X` exactly when every pair of their values
+  -- lies in `C`, since maps into each factor are determined on points.
+  refine isQuasicompact_pullback_of_isClosed F G (C := ⋂ i,
+    {x | compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const x.1) ≫ F ≫ Pi.π X i =
+      compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const x.2) ≫ G ≫ Pi.π X i})
+    (isClosed_iInter fun i ↦ isClosed_setOf_comp_eq (hX i) (F ≫ Pi.π X i) (G ≫ Pi.π X i))
+    fun L α β ↦ ⟨fun h l ↦ Set.mem_iInter.2 fun i ↦ ?_, fun h ↦ Pi.hom_ext _ _ fun i ↦ ?_⟩
+  · exact (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β (F ≫ Pi.π X i)
+      (G ≫ Pi.π X i)).1 (by simp only [reassoc_of% h]) l
+  · simpa only [Category.assoc] using (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β
+      (F ≫ Pi.π X i) (G ≫ Pi.π X i)).2 fun l ↦ Set.mem_iInter.1 (h l) i
 
 /-- An equalizer of two morphisms into a quasiseparated condensed set is a quasicompact
 morphism. -/
@@ -278,3 +294,37 @@ theorem quasicompact_ι_of_isLimit {Y Z : CondensedSet.{u}} (hZ : IsQuasiseparat
   exact isQuasicompact_of_epi K.isQuasicompact_toCondensed ψ
 
 end CondensedSet
+
+/-- The condensed set of a Hausdorff topological space is quasiseparated. -/
+@[simp]
+theorem TopCat.isQuasiseparated_toCondensedSet (X : TopCat.{u + 1}) [T2Space X] :
+    IsQuasiseparated X.toCondensedSet := by
+  rw [CondensedSet.isQuasiseparated_iff_isQuasicompact_pullback_compHaus]
+  intro S S' F G
+  -- By Yoneda, `F` and `G` are continuous maps `S → X` and `S' → X`; the fibre product is cut out
+  -- by the closed subset of pairs of points with the same image.
+  let K := coherentTopology CompHaus.{u}
+  refine CondensedSet.isQuasicompact_pullback_of_isClosed F G
+    (isClosed_eq ((K.uliftYonedaEquiv.{u + 1} F).continuous.comp continuous_fst)
+      ((K.uliftYonedaEquiv.{u + 1} G).continuous.comp continuous_snd)) fun L α β ↦ ?_
+  -- Composing with a continuous map composes the corresponding continuous map with it.
+  have h {T : CompHaus.{u}} (γ : L ⟶ T) (H : T.toCondensed ⟶ X.toCondensedSet) :
+      K.uliftYonedaEquiv.{u + 1} (compHausToCondensed.map γ ≫ H) =
+        (K.uliftYonedaEquiv.{u + 1} H).comp γ.hom.hom :=
+    (K.uliftYonedaEquiv_naturality H γ).symm
+  exact K.uliftYonedaEquiv.{u + 1}.injective.eq_iff.symm.trans
+    ((Eq.congr (h α F) (h β G)).trans ContinuousMap.ext_iff)
+
+/-- The condensed set of a compact Hausdorff space is quasiseparated. -/
+@[simp]
+theorem CompHaus.isQuasiseparated_toCondensed (T : CompHaus.{u}) :
+    IsQuasiseparated T.toCondensed :=
+  (TopCat.isQuasiseparated_toCondensedSet _).of_mono T.toCondensedIsoToCondensedSet.hom
+
+/-- The condensed set of a profinite set is quasiseparated. -/
+@[simp]
+theorem Profinite.isQuasiseparated_toCondensed (S : Profinite.{u}) :
+    IsQuasiseparated S.toCondensed :=
+  -- The condensed set of a profinite set is by definition that of its underlying compact
+  -- Hausdorff space.
+  (profiniteToCompHaus.obj S).isQuasiseparated_toCondensed

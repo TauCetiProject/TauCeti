@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Finset.Preimage
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
@@ -50,12 +51,25 @@ Deleting a vertex of a spanning tree together with its edges leaves a forest roo
 neighbours of that vertex, and every forest rooted at a set of neighbours of the vertex arises from
 exactly one such tree. This is stated for graphs on `Option V`, with `none` the deleted vertex.
 
+Deleting an edge of a spanning tree also keeps track of sides. The signed crossing
+`pathCrossing T a z x y` of a pair `(x, y)` by the path from `a` to `z` in an edge set `T` is read
+off from the two sides of `s(x, y)` in `T`: `1` if deleting `s(x, y)` leaves `a` with `x` and `y`
+with `z`, `-1` if it leaves `a` with `y` and `x` with `z`. For `a ≠ z`, a forest rooted at `{a, z}`
+that joins `x` to `a` and `y` to `z` is rooted at `{x, y}` as well, so deleting `s(x, y)` matches
+the spanning trees crossed from `x` to `y` with these forests. Summing, the weighted sum over the
+spanning trees of the crossings is `w s(x, y)` times the difference between the weight of the
+forests rooted at `{a, z}` that join `x` to `a` and the weight of those that join `y` to `a`; this
+is the combinatorial side of Kirchhoff's theorem that the unit current from `a` to `z` is the
+expected crossing of the path of a weighted random spanning tree.
+
 ## Main definitions
 
 * `SimpleGraph.spanningTrees`: the spanning trees of `G`, as edge sets.
 * `SimpleGraph.numSpanningTrees`: the number of spanning trees of `G`.
 * `SimpleGraph.rootedForests`: the spanning forests of `G` rooted at a set of vertices.
 * `SimpleGraph.treeStep`: moving the root of a tree from `r` to `r'`.
+* `SimpleGraph.pathCrossing`: the signed crossing of a pair of vertices by the path between two
+  vertices in an edge set.
 
 ## Main results
 
@@ -74,6 +88,10 @@ exactly one such tree. This is stated for graphs on `Option V`, with `none` the 
   `n - 1` edges.
 * `SimpleGraph.mem_rootedForests_pair_iff`: the forests rooted at two distinct vertices are the
   acyclic edge sets joining every vertex to exactly one of the two.
+* `SimpleGraph.reachable_iff_not_reachable_of_mem_rootedForests_pair`: in a forest rooted at two
+  distinct vertices, every vertex is joined to exactly one of them.
+* `SimpleGraph.mem_rootedForests_pair_of_reachable_of_reachable`: for `a ≠ z`, a forest rooted at
+  `{a, z}` is rooted at any pair `{x, y}` with `x` in the tree of `a` and `y` in that of `z`.
 * `SimpleGraph.filter_rootedForests_pair_reachable_eq`: the forests rooted at `{a, z}` joining `x`
   to `a` are the forests rooted at `{x, z}` joining `a` to `x`.
 * `SimpleGraph.sum_rootedForests_pair_eq_add`: the weight of the forests rooted at `{a, z}` split by
@@ -81,8 +99,10 @@ exactly one such tree. This is stated for graphs on `Option V`, with `none` the 
 * `SimpleGraph.erase_mem_rootedForests_pair`, `SimpleGraph.insert_mem_spanningTrees`: deleting
   an edge `s(a, z)` from a spanning tree gives a forest rooted at `{a, z}`, and adding it back gives
   a spanning tree.
-* `SimpleGraph.sum_filter_spanningTrees_eq_mul_sum_rootedForests`: the weight of the spanning trees
-  through an edge `s(a, z)` is `w s(a, z)` times the weight of the forests rooted at `{a, z}`.
+* `SimpleGraph.sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests`,
+  `SimpleGraph.sum_filter_spanningTrees_eq_mul_sum_rootedForests`: the weight of the spanning trees
+  through an edge `s(a, z)` is `w s(a, z)` times the weight of the forests rooted at `{a, z}`, also
+  when both are restricted by a property of the forest left by deleting `s(a, z)`.
 * `SimpleGraph.existsUnique_mk_mem_reachable_erase`: the first edge of the path of a spanning tree
   from `v` to `x ≠ v` is the only edge at `v` whose deletion leaves `x` on its far side.
 * `SimpleGraph.treeStep_eq_insert_erase`, `SimpleGraph.treeStep_mem_spanningTrees`: moving the root
@@ -95,6 +115,12 @@ exactly one such tree. This is stated for graphs on `Option V`, with `none` the 
   `SimpleGraph.bijOn_preimage_some_rootedForests_top` is the case of the complete graph.
 * `SimpleGraph.numSpanningTrees_eq_sum_card_rootedForests`: the number of spanning trees of a graph
   on `Option V` as a sum of numbers of rooted forests over the sets of neighbours of `none`.
+* `SimpleGraph.pathCrossing_eq_one_iff`, `SimpleGraph.pathCrossing_eq_neg_one_iff`,
+  `SimpleGraph.pathCrossing_eq_zero_iff`: on a spanning tree through `s(x, y)`, the crossing is
+  `1` or `-1` according to the sides of `a` and `z`, and on any spanning tree it is `0` exactly
+  when deleting `s(x, y)` leaves `a` and `z` joined.
+* `SimpleGraph.sum_prod_mul_pathCrossing`: the weighted sum over the spanning trees of the signed
+  crossings of an edge, as a difference of weights of forests rooted at `{a, z}`.
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
 * `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
   spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
@@ -103,7 +129,7 @@ exactly one such tree. This is stated for graphs on `Option V`, with `none` the 
 
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014, Chapter 4.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
-  §4.4, the forward procedure (4.20), p. 117.
+  §4.4, the forward procedure (4.20), p. 117, and Exercise 4.23, for Kirchhoff's current theorem.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999, §5.3,
   equation (5.42), p. 25: there are as many rooted forests on `n` vertices as trees on `n + 1`
   vertices.
@@ -307,17 +333,31 @@ theorem reachable_iff_not_reachable_of_mem_rootedForests_pair {F : Finset (Sym2 
       ¬(fromEdgeSet (F : Set (Sym2 V))).Reachable v z :=
   ((mem_rootedForests_pair_iff h).1 hF).2.2 v
 
+/-- **Moving both roots within their trees.** A forest rooted at `{a, z}`, with `a ≠ z`, is also
+rooted at `{x, y}` whenever it joins `x` to `a` and `y` to `z`. -/
+theorem mem_rootedForests_pair_of_reachable_of_reachable {F : Finset (Sym2 V)}
+    {x y : V} (hF : F ∈ G.rootedForests {a, z}) (h : a ≠ z)
+    (hx : (fromEdgeSet (F : Set (Sym2 V))).Reachable x a)
+    (hy : (fromEdgeSet (F : Set (Sym2 V))).Reachable y z) : F ∈ G.rootedForests {x, y} := by
+  have key := reachable_iff_not_reachable_of_mem_rootedForests_pair hF h
+  refine mem_rootedForests.2 ⟨(mem_rootedForests.1 hF).1, (mem_rootedForests.1 hF).2.1,
+    fun v => ?_⟩
+  simp only [mem_insert, mem_singleton]
+  by_cases hva : (fromEdgeSet (F : Set (Sym2 V))).Reachable v a
+  · refine ⟨x, ⟨.inl rfl, hva.trans hx.symm⟩, fun r ⟨hr, hvr⟩ => hr.resolve_right ?_⟩
+    rintro rfl
+    exact (key v).1 hva (hvr.trans hy)
+  · have hvz := not_not.1 (mt (key v).2 hva)
+    refine ⟨y, ⟨.inr rfl, hvz.trans hy.symm⟩, fun r ⟨hr, hvr⟩ => hr.resolve_left ?_⟩
+    rintro rfl
+    exact hva (hvr.trans hx)
+
 /-- **Moving a root within its tree.** A forest rooted at `{a, z}`, with `a ≠ z`, is also rooted at
 `{x, z}` for every vertex `x` that it joins to `a`. -/
 theorem mem_rootedForests_pair_of_reachable {F : Finset (Sym2 V)} {x : V}
     (hF : F ∈ G.rootedForests {a, z}) (h : a ≠ z)
-    (hxa : (fromEdgeSet (F : Set (Sym2 V))).Reachable x a) : F ∈ G.rootedForests {x, z} := by
-  have hxz : x ≠ z := by
-    rintro rfl
-    exact (reachable_iff_not_reachable_of_mem_rootedForests_pair hF h x).1 hxa .rfl
-  obtain ⟨hFG, hFA, hv⟩ := (mem_rootedForests_pair_iff h).1 hF
-  exact (mem_rootedForests_pair_iff hxz).2 ⟨hFG, hFA, fun v =>
-    ⟨fun hvx => (hv v).1 (hvx.trans hxa), fun hvz => ((hv v).2 hvz).trans hxa.symm⟩⟩
+    (hxa : (fromEdgeSet (F : Set (Sym2 V))).Reachable x a) : F ∈ G.rootedForests {x, z} :=
+  mem_rootedForests_pair_of_reachable_of_reachable hF h hxa .rfl
 
 /-- **Two-component forests by their three marked vertices.** For a vertex `x` and roots `a ≠ z`
 with `x ≠ z`, the forests rooted at `{a, z}` that join `x` to `a` are the forests rooted at `{x, z}`
@@ -385,12 +425,12 @@ theorem notMem_of_mem_rootedForests_pair {F : Finset (Sym2 V)} (hF : F ∈ G.roo
   h ((mem_rootedForests.1 hF).2.2 a |>.unique ⟨by simp, .rfl⟩
     ⟨by simp, ((fromEdgeSet_adj _).2 ⟨he, h⟩).reachable⟩)
 
-variable [Finite V]
-
 /-- **Deleting an edge of a spanning tree.** Deleting an edge `s(a, z)` from a spanning tree leaves
 a forest rooted at `{a, z}`. -/
 theorem erase_mem_rootedForests_pair {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees)
     (he : s(a, z) ∈ T) : T.erase s(a, z) ∈ G.rootedForests {a, z} := by
+  have := finite_of_preconnected_fromEdgeSet T.finite_toSet
+    (mem_spanningTrees.1 hT).2.connected.preconnected
   have := Fintype.ofFinite V
   have hT' := hT
   rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_singleton] at hT'
@@ -410,23 +450,48 @@ theorem erase_mem_rootedForests_pair {T : Finset (Sym2 V)} (hT : T ∈ G.spannin
 `{a, z}` gives a spanning tree. -/
 theorem insert_mem_spanningTrees {F : Finset (Sym2 V)} (hF : F ∈ G.rootedForests {a, z})
     (h : G.Adj a z) : insert s(a, z) F ∈ G.spanningTrees := by
-  have := Fintype.ofFinite V
   have hnotMem := notMem_of_mem_rootedForests_pair hF h.ne
-  rw [mem_rootedForests_iff_card, card_pair h.ne] at hF
-  obtain ⟨hFE, hcard, hreach⟩ := hF
-  rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_insert_of_notMem hnotMem,
-    card_singleton]
-  refine ⟨insert_subset (mem_edgeFinset.2 h) hFE, by omega, fun v => ⟨a, mem_singleton_self a, ?_⟩⟩
   have hle : fromEdgeSet (F : Set (Sym2 V)) ≤
       fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V)) :=
     fromEdgeSet_mono (by simp)
   have hza : (fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V))).Adj z a :=
     (fromEdgeSet_adj _).2 ⟨by simp [Sym2.eq_swap], h.ne.symm⟩
-  obtain ⟨r, hr, hvr⟩ := hreach v
-  rcases mem_insert.1 hr with rfl | hr
-  · exact hvr.mono hle
-  · rw [mem_singleton.1 hr] at hvr
-    exact (hvr.mono hle).trans hza.reachable
+  have hreach (v : V) :
+      (fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable v a := by
+    obtain ⟨r, ⟨hr, hvr⟩, -⟩ := (mem_rootedForests.1 hF).2.2 v
+    rcases mem_insert.1 hr with rfl | hr
+    · exact hvr.mono hle
+    · rw [mem_singleton.1 hr] at hvr
+      exact (hvr.mono hle).trans hza.reachable
+  have := finite_of_preconnected_fromEdgeSet (insert s(a, z) F).finite_toSet
+    ((connected_iff_exists_forall_reachable _).2 ⟨a, fun v => (hreach v).symm⟩).preconnected
+  have := Fintype.ofFinite V
+  rw [mem_rootedForests_iff_card, card_pair h.ne] at hF
+  rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_insert_of_notMem hnotMem,
+    card_singleton]
+  exact ⟨insert_subset (mem_edgeFinset.2 h) hF.1, by omega,
+    fun v => ⟨a, mem_singleton_self a, hreach v⟩⟩
+
+/-- **Spanning trees through an edge, by the forest left.** For an edge `s(a, z)` of `G`, a property
+`p` of edge sets and weights `w` in a commutative semiring, the total weight of the spanning trees
+`T` through `s(a, z)` for which `T` with `s(a, z)` deleted satisfies `p` is `w s(a, z)` times the
+total weight of the forests rooted at `{a, z}` satisfying `p`: deleting `s(a, z)` is a bijection
+between the two. -/
+theorem sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests {K : Type*} [CommSemiring K]
+    (w : Sym2 V → K) (h : G.Adj a z) (p : Finset (Sym2 V) → Prop) [DecidablePred p] :
+    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T ∧ p (T.erase s(a, z)), ∏ e ∈ T, w e =
+      w s(a, z) * ∑ F ∈ G.rootedForests {a, z} with p F, ∏ e ∈ F, w e := by
+  rw [mul_sum]
+  refine sum_nbij' (fun T => T.erase s(a, z)) (insert s(a, z)) (fun T hT => ?_)
+    (fun F hF => ?_) (fun T hT => ?_) (fun F hF => ?_) (fun T hT => ?_)
+  · obtain ⟨hT, he, hp⟩ := mem_filter.1 hT
+    exact mem_filter.2 ⟨erase_mem_rootedForests_pair hT he, hp⟩
+  · obtain ⟨hF, hp⟩ := mem_filter.1 hF
+    rw [mem_filter, erase_insert (notMem_of_mem_rootedForests_pair hF h.ne)]
+    exact ⟨insert_mem_spanningTrees hF h, mem_insert_self _ _, hp⟩
+  · exact insert_erase (mem_filter.1 hT).2.1
+  · exact erase_insert (notMem_of_mem_rootedForests_pair (mem_filter.1 hF).1 h.ne)
+  · exact (mul_prod_erase _ w (mem_filter.1 hT).2.1).symm
 
 /-- **Spanning trees through an edge.** For an edge `s(a, z)` of `G` and weights `w` in a
 commutative semiring, the total weight of the spanning trees containing `s(a, z)` is `w s(a, z)`
@@ -436,14 +501,7 @@ theorem sum_filter_spanningTrees_eq_mul_sum_rootedForests {K : Type*} [CommSemir
     (w : Sym2 V → K) (h : G.Adj a z) :
     ∑ T ∈ G.spanningTrees with s(a, z) ∈ T, ∏ e ∈ T, w e =
       w s(a, z) * ∑ F ∈ G.rootedForests {a, z}, ∏ e ∈ F, w e := by
-  rw [mul_sum]
-  refine sum_nbij' (fun T => T.erase s(a, z)) (insert s(a, z)) (fun T hT => ?_)
-    (fun F hF => ?_) (fun T hT => ?_) (fun F hF => ?_) (fun T hT => ?_)
-  · exact erase_mem_rootedForests_pair (mem_filter.1 hT).1 (mem_filter.1 hT).2
-  · exact mem_filter.2 ⟨insert_mem_spanningTrees hF h, mem_insert_self _ _⟩
-  · exact insert_erase (mem_filter.1 hT).2
-  · exact erase_insert (notMem_of_mem_rootedForests_pair hF h.ne)
-  · exact (mul_prod_erase _ w (mem_filter.1 hT).2).symm
+  simpa using G.sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests w h fun _ => True
 
 end EdgeDeletion
 
@@ -512,9 +570,8 @@ joins every vertex to exactly one of `a` and `z`. -/
 theorem reachable_erase_iff_not_reachable_erase {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees)
     {a z : V} (he : s(a, z) ∈ T) (x : V) :
     (fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a ↔
-      ¬(fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z := by
-  have := finite_of_mem_spanningTrees hT
-  exact reachable_iff_not_reachable_of_mem_rootedForests_pair (erase_mem_rootedForests_pair hT he)
+      ¬(fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z :=
+  reachable_iff_not_reachable_of_mem_rootedForests_pair (erase_mem_rootedForests_pair hT he)
     (adj_of_mk_mem_spanningTrees hT he).ne x
 
 /-- **Joining a forest with two roots at another vertex.** Adding an edge `s(b, z)` of `G` to a
@@ -523,9 +580,8 @@ forest rooted at `{a, z}`, `a ≠ z`, in which `b` is joined to `a`, gives a spa
 theorem insert_mem_spanningTrees_of_reachable {F : Finset (Sym2 V)} {a b z : V}
     (hF : F ∈ G.rootedForests {a, z}) (haz : a ≠ z)
     (hab : (fromEdgeSet (F : Set (Sym2 V))).Reachable a b) (h : G.Adj b z) :
-    insert s(b, z) F ∈ G.spanningTrees := by
-  have := finite_of_mem_rootedForests hF
-  exact insert_mem_spanningTrees (mem_rootedForests_pair_of_reachable hF haz hab.symm) h
+    insert s(b, z) F ∈ G.spanningTrees :=
+  insert_mem_spanningTrees (mem_rootedForests_pair_of_reachable hF haz hab.symm) h
 
 /-- **The first edge towards a vertex.** For a spanning tree `T` and vertices `x ≠ v`, exactly one
 edge `s(w, v)` of `T` at `v` leaves `x` joined to `w` when it is deleted: the first edge of the
@@ -602,7 +658,6 @@ theorem treeStep_of_mk_mem {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) {r
 then `treeStep T r r'` is again a spanning tree. -/
 theorem treeStep_mem_spanningTrees {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) {r r' : V}
     (h : G.Adj r r') : treeStep T r r' ∈ G.spanningTrees := by
-  have := finite_of_mem_spanningTrees hT
   obtain ⟨w, ⟨hw, hrw⟩, -⟩ := existsUnique_mk_mem_reachable_erase hT h.ne
   rw [treeStep_eq_insert_erase hT hw hrw]
   exact insert_mem_spanningTrees_of_reachable (erase_mem_rootedForests_pair hT hw)
@@ -791,6 +846,223 @@ theorem numSpanningTrees_eq_sum_card_rootedForests [Fintype V] [DecidablePred (H
     simpa using (mem_spanningTrees.1 hT).1 (mem_filter.1 hv).2
 
 end VertexDeletion
+
+section PathCrossing
+
+variable [DecidableEq V] {T : Finset (Sym2 V)} {a z x y : V}
+
+open Classical in
+/-- A forest rooted at `{u, v}` joining `a` to `u` and `v` to `z` is a forest rooted at `{a, z}`
+with the same property, and conversely. -/
+private theorem filter_rootedForests_pair_reachable_and_reachable {u v : V} (huv : u ≠ v)
+    (h : a ≠ z) :
+    {F ∈ G.rootedForests {u, v} |
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a u ∧
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable v z} =
+      {F ∈ G.rootedForests {a, z} |
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a u ∧
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable v z} := by
+  ext F
+  simp only [mem_filter]
+  exact ⟨fun ⟨hF, hau, hvz⟩ =>
+      ⟨mem_rootedForests_pair_of_reachable_of_reachable hF huv hau hvz.symm, hau, hvz⟩,
+    fun ⟨hF, hau, hvz⟩ =>
+      ⟨mem_rootedForests_pair_of_reachable_of_reachable hF h hau.symm hvz, hau, hvz⟩⟩
+
+open Classical in
+/-- The signed crossing of the pair `(x, y)` by the path from `a` to `z` in an edge set `T`: `0`
+when `s(x, y) ∉ T`; otherwise, with reachability in `T` with `s(x, y)` deleted, `1` if `a` is
+joined to `x` and `y` to `z`, minus `1` if `a` is joined to `y` and `x` to `z`. For a spanning tree
+`T` through `s(x, y)` it is `1`, `-1` or `0` as the path of `T` from `a` to `z` crosses `s(x, y)`
+from `x` to `y`, from `y` to `x`, or not at all. -/
+noncomputable def pathCrossing (T : Finset (Sym2 V)) (a z x y : V) : ℤ :=
+  if s(x, y) ∈ T then
+    (if (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x ∧
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y z
+      then 1 else 0) -
+      (if (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a y ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z
+        then 1 else 0)
+  else 0
+
+open Classical in
+/-- The signed crossing of a pair of `T`, by the sides of its endpoints once it is deleted. -/
+theorem pathCrossing_of_mem (h : s(x, y) ∈ T) (a z : V) :
+    pathCrossing T a z x y =
+      (if (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y z
+        then 1 else 0) -
+        (if (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a y ∧
+            (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z
+          then 1 else 0) :=
+  ite_eq_left h
+
+/-- A pair outside `T` is not crossed. -/
+@[simp]
+theorem pathCrossing_of_notMem (h : s(x, y) ∉ T) (a z : V) : pathCrossing T a z x y = 0 :=
+  ite_eq_right h
+
+/-- The path from a vertex to itself crosses no pair. -/
+@[simp]
+theorem pathCrossing_self_left (T : Finset (Sym2 V)) (a x y : V) : pathCrossing T a a x y = 0 := by
+  by_cases h : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem h]
+    -- The two conditions are `a ~ x ∧ y ~ a` and `a ~ y ∧ x ~ a`, which agree.
+    split_ifs with h₁ h₂ h₂
+    · exact sub_self 1
+    · exact absurd ⟨h₁.2.symm, h₁.1.symm⟩ h₂
+    · exact absurd ⟨h₂.2.symm, h₂.1.symm⟩ h₁
+    · exact sub_self 0
+  · exact pathCrossing_of_notMem h a a
+
+/-- No path crosses a loop `s(x, x)`. -/
+@[simp]
+theorem pathCrossing_self_right (T : Finset (Sym2 V)) (a z x : V) : pathCrossing T a z x x = 0 := by
+  by_cases h : s(x, x) ∈ T
+  · rw [pathCrossing_of_mem h, sub_self]
+  · exact pathCrossing_of_notMem h a z
+
+/-- Reversing the path reverses the sign of its crossing. -/
+theorem pathCrossing_swap_left (T : Finset (Sym2 V)) (a z x y : V) :
+    pathCrossing T z a x y = -pathCrossing T a z x y := by
+  by_cases h : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem h, pathCrossing_of_mem h, neg_sub]
+    -- Exchanging `a` and `z` exchanges the two conditions.
+    congr 1 <;> congr 1 <;>
+      exact propext ⟨fun h => ⟨h.2.symm, h.1.symm⟩, fun h => ⟨h.2.symm, h.1.symm⟩⟩
+  · rw [pathCrossing_of_notMem h, pathCrossing_of_notMem h, neg_zero]
+
+/-- Reversing the pair reverses the sign of its crossing. -/
+theorem pathCrossing_swap_right (T : Finset (Sym2 V)) (a z x y : V) :
+    pathCrossing T a z y x = -pathCrossing T a z x y := by
+  by_cases h : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem h, pathCrossing_of_mem (Sym2.eq_swap ▸ h), Sym2.eq_swap, neg_sub]
+  · rw [pathCrossing_of_notMem h, pathCrossing_of_notMem (Sym2.eq_swap ▸ h), neg_zero]
+
+/-- In a spanning tree through `s(x, y)`, deleting `s(x, y)` never leaves `a` with both `x` and
+`y`: the two sides of a crossing exclude each other. -/
+private theorem not_and_of_mem_spanningTrees (hT : T ∈ G.spanningTrees) (h : s(x, y) ∈ T)
+    (a z : V) :
+    ¬(((fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x ∧
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y z) ∧
+      ((fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a y ∧
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z)) :=
+  fun ⟨⟨hax, _⟩, ⟨hay, _⟩⟩ =>
+    (reachable_iff_not_reachable_of_mem_rootedForests_pair (erase_mem_rootedForests_pair hT h)
+      (G.mem_edgeSet.1 (mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 h))).ne x).1 .rfl
+      (hax.symm.trans hay)
+
+/-- On a spanning tree through `s(x, y)`, the path from `a` to `z` crosses `(x, y)` from `x` to `y`
+exactly when deleting `s(x, y)` leaves `a` with `x` and `y` with `z`. -/
+theorem pathCrossing_eq_one_iff (hT : T ∈ G.spanningTrees) (h : s(x, y) ∈ T) (a z : V) :
+    pathCrossing T a z x y = 1 ↔
+      (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x ∧
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y z := by
+  have hex := not_and_of_mem_spanningTrees hT h a z
+  rw [pathCrossing_of_mem h]
+  split_ifs <;> simp_all
+
+/-- On a spanning tree through `s(x, y)`, the path from `a` to `z` crosses `(x, y)` from `y` to `x`
+exactly when deleting `s(x, y)` leaves `a` with `y` and `x` with `z`. -/
+theorem pathCrossing_eq_neg_one_iff (hT : T ∈ G.spanningTrees) (h : s(x, y) ∈ T) (a z : V) :
+    pathCrossing T a z x y = -1 ↔
+      (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a y ∧
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z := by
+  have hex := not_and_of_mem_spanningTrees hT h a z
+  rw [pathCrossing_of_mem h]
+  split_ifs <;> simp_all
+
+/-- On a spanning tree, the path from `a` to `z` does not cross `(x, y)` exactly when deleting
+`s(x, y)` leaves `a` and `z` joined. If `s(x, y) ∉ T`, both sides hold. -/
+theorem pathCrossing_eq_zero_iff (hT : T ∈ G.spanningTrees) (a z x y : V) :
+    pathCrossing T a z x y = 0 ↔
+      (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a z := by
+  by_cases h : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem h]
+    -- Each of `a` and `z` lies on exactly one side of `s(x, y)`; split on these sides.
+    have key := reachable_iff_not_reachable_of_mem_rootedForests_pair
+      (erase_mem_rootedForests_pair hT h)
+      (G.mem_edgeSet.1 (mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 h))).ne
+    by_cases hax : (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x
+      <;> by_cases hzx :
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable z x
+    · rw [ite_eq_right fun h => (key z).1 hzx h.2.symm, ite_eq_right fun h => (key a).1 hax h.1,
+        sub_self]
+      exact iff_of_true rfl (hax.trans hzx.symm)
+    · rw [ite_eq_left ⟨hax, (not_not.1 (mt (key z).2 hzx)).symm⟩,
+        ite_eq_right fun h => (key a).1 hax h.1, sub_zero]
+      exact iff_of_false one_ne_zero fun haz => hzx (haz.symm.trans hax)
+    · rw [ite_eq_right fun h => hax h.1, ite_eq_left ⟨not_not.1 (mt (key a).2 hax), hzx.symm⟩,
+        zero_sub]
+      exact iff_of_false (neg_ne_zero.2 one_ne_zero) fun haz => hax (haz.trans hzx)
+    · rw [ite_eq_right fun h => hax h.1, ite_eq_right fun h => hzx h.2.symm, sub_self]
+      exact iff_of_true rfl
+        ((not_not.1 (mt (key a).2 hax)).trans (not_not.1 (mt (key z).2 hzx)).symm)
+  · rw [pathCrossing_of_notMem h, erase_eq_of_notMem h]
+    exact iff_of_true rfl ((mem_spanningTrees.1 hT).2.connected a z)
+
+open Classical in
+/-- A multiple of the signed crossing, split into its two signs. -/
+private theorem mul_pathCrossing_eq_ite_sub_ite {K : Type*} [CommRing K] (c : K)
+    (T : Finset (Sym2 V)) (a z x y : V) :
+    c * (pathCrossing T a z x y : K) =
+      (if s(x, y) ∈ T ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y z
+        then c else 0) -
+      (if s(x, y) ∈ T ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a y ∧
+          (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z
+        then c else 0) := by
+  by_cases hs : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem hs]
+    split_ifs <;> simp_all
+  · simp [hs]
+
+/-- **The tree side of Kirchhoff's current theorem.** For an edge `s(x, y)` of `G`, vertices `a`,
+`z` and weights `w` in a commutative ring, the weighted sum over the spanning trees `T` of the
+signed crossing of `(x, y)` by the path of `T` from `a` to `z` is `w s(x, y)` times the difference
+between the weights of the forests rooted at `{a, z}` that join `x` to `a` and of those that join
+`y` to `a`. For `a = z` both sides are `0`. -/
+theorem sum_prod_mul_pathCrossing {K : Type*} [CommRing K] (w : Sym2 V → K) (hxy : G.Adj x y)
+    (a z : V)
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable x a]
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable y a] :
+    ∑ T ∈ G.spanningTrees, (∏ e ∈ T, w e) * pathCrossing T a z x y =
+      w s(x, y) * (∑ F ∈ G.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a, ∏ e ∈ F, w e -
+        ∑ F ∈ G.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y a, ∏ e ∈ F, w e) := by
+  rcases eq_or_ne a z with rfl | h
+  · -- Every forest rooted at `{a}` joins every vertex to `a`, so the two sums agree.
+    have hall (v : V) : ∀ F ∈ G.rootedForests {a, a},
+        (fromEdgeSet (F : Set (Sym2 V))).Reachable v a := fun F hF => by
+      obtain ⟨r, ⟨hr, hvr⟩, -⟩ := (mem_rootedForests.1 hF).2.2 v
+      rw [mem_insert, mem_singleton, or_self] at hr
+      exact hr ▸ hvr
+    rw [filter_true_of_mem (hall x), filter_true_of_mem (hall y), sub_self, mul_zero]
+    exact sum_eq_zero fun T _ => by simp
+  classical
+  have hyx := G.sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests w hxy.symm
+    fun F => (fromEdgeSet (F : Set (Sym2 V))).Reachable a y ∧
+      (fromEdgeSet (F : Set (Sym2 V))).Reachable x z
+  rw [Sym2.eq_swap, filter_rootedForests_pair_reachable_and_reachable hxy.ne.symm h] at hyx
+  -- Split the crossing into its two signs and delete `s(x, y)` from the trees.
+  rw [sum_congr rfl fun T _ => mul_pathCrossing_eq_ite_sub_ite _ T a z x y, sum_sub_distrib,
+    ← sum_filter, ← sum_filter, G.sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests w hxy
+      fun F => (fromEdgeSet (F : Set (Sym2 V))).Reachable a x ∧
+        (fromEdgeSet (F : Set (Sym2 V))).Reachable y z,
+    filter_rootedForests_pair_reachable_and_reachable hxy.ne h, hyx, ← mul_sub]
+  congr 1
+  -- In a forest rooted at `{a, z}`, each of `x` and `y` is joined to exactly one root.
+  simp only [sum_filter, ← sum_sub_distrib]
+  refine sum_congr rfl fun F hF => ?_
+  have key := reachable_iff_not_reachable_of_mem_rootedForests_pair hF h
+  simp only [reachable_comm (u := a) (v := x), reachable_comm (u := a) (v := y), key x, key y]
+  by_cases hx : (fromEdgeSet (F : Set (Sym2 V))).Reachable x z <;>
+    by_cases hy : (fromEdgeSet (F : Set (Sym2 V))).Reachable y z <;> simp [hx, hy]
+
+end PathCrossing
 
 /-- A tree is its own only spanning tree. -/
 theorem IsTree.spanningTrees_eq (hG : G.IsTree) : G.spanningTrees = {G.edgeFinset} := by

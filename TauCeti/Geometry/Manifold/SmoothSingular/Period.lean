@@ -95,6 +95,8 @@ compare the two constructions.
 * `TauCeti.closedFormHomologyPeriod_mpullback_snd_singularHomologyCrossBilinear_eq_zero`: a closed
   form pulled back from the second factor has zero period on cross products with a positive-degree
   class of the first factor.
+* `TauCeti.closedFormHomologyPeriod_mpullback_fst_singularHomologyCrossBilinear_eq_zero`: likewise
+  for a closed form pulled back from the first factor and a positive-degree class of the second.
 
 ## References
 
@@ -473,6 +475,21 @@ theorem closedFormHomologyPeriod_mpullback_snd_singularHomologyCrossBilinear_eq_
   rw [closedFormHomologyPeriod_mpullback]
   exact (congrArg (closedFormHomologyPeriod φ)
     (TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero ℤ h hi a b)).trans
+      (map_zero _)
+
+/-- **A form pulled back from the first factor vanishes on cross products.** On a product
+`B × A`, a closed form `pr₁^* φ` pulled back from `B` has zero period on every cross product
+`a × b` of a class `a ∈ H_i(B; ℤ)` with a class `b ∈ H_j(A; ℤ)` of positive degree. -/
+@[simp]
+theorem closedFormHomologyPeriod_mpullback_fst_singularHomologyCrossBilinear_eq_zero {i j : ℕ}
+    (h : i + j = p) (hj : j ≠ 0) (φ : closedForms J N p)
+    (a : ((singularChains ℤ).obj (TopCat.of N)).homology i)
+    (b : ((singularChains ℤ).obj (TopCat.of A)).homology j) :
+    closedFormHomologyPeriod (closedForms.mpullback Prod.fst (contMDiff_fst (J := K)) p φ)
+      (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of N) (TopCat.of A) i j p h a b) = 0 := by
+  rw [closedFormHomologyPeriod_mpullback]
+  exact (congrArg (closedFormHomologyPeriod φ)
+    (TopCat.singularHomologyMap_fst_singularHomologyCrossBilinear_eq_zero ℤ h hj a b)).trans
       (map_zero _)
 
 end Singular
