@@ -205,9 +205,7 @@ theorem IsPureModel.eq_of_hasNewtonSlopes {M₀ : Submodule O V}
 
 /-- Let the field `L` be the localization of `O` away from `π`, and let `σ` fix the image `ϖ` of `π`
 and restrict to a surjective endomorphism of `O`. Then a Frobenius module over `L` with finitely
-many Newton slopes, all equal to `-c / d`, has a finitely generated `(c, d)`-pure model over `O`. If
-`Φ ^ r` is diagonal in the basis `e`, this model is the sum of the images of the lattice spanned by
-`e` under the first `r` powers of `ϖ ^ c Φ ^ d`. -/
+many Newton slopes, all equal to `-c / d`, has a finitely generated `(c, d)`-pure model over `O`. -/
 theorem HasNewtonSlopes.exists_isPureModel [Finite ι] (hs : Φ.HasNewtonSlopes ϖ s)
     (hπ : algebraMap O L π = ϖ) (hσϖ : σ ϖ = ϖ) {σ₀ : O →+* O}
     (hσ : ∀ a, σ (algebraMap O L a) = algebraMap O L (σ₀ a)) (hσ₀ : Surjective σ₀) (hd : 0 < d)
@@ -217,6 +215,7 @@ theorem HasNewtonSlopes.exists_isPureModel [Finite ι] (hs : Φ.HasNewtonSlopes 
   have hcd (i : ι) : c * r + a i * d = 0 := by
     have : (c * r + a i * d : ℚ) = 0 := by rw [ha, hsc]; field_simp; ring
     exact_mod_cast this
+  -- `Φ ^ r` is diagonal in the basis `e`, so the lattice spanned by `e` is `(c r, d r)`-pure.
   have h : Φ.IsPureModel ϖ (c * r) (d * r) (span O (Set.range e)) := by
     refine .span_range_basis hσ σ.injective hσ₀ (Nat.mul_pos hd hr) e e rfl fun i ↦ ?_
     rw [mul_comm d, iterate_mul_apply_eq_zpow_smul hσϖ (he i), Units.smul_def,

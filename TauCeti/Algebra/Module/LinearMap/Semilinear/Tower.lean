@@ -45,7 +45,8 @@ theorem LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap
   rw [← algebraMap_smul A a x, f.map_smulₛₗ, hσ, algebraMap_smul]
 
 /-- Restriction of scalars of a semilinear map: a `σ`-semilinear map, as a `τ`-semilinear map, if
-`σ` restricts to `τ` on scalars. For linear maps this is `LinearMap.restrictScalars`. -/
+`σ` restricts to `τ` on scalars. For linear maps this is `LinearMap.restrictScalars`. If `σ` is
+compatible with two `F`-algebra structures, the case `τ = RingHom.id F` gives an `F`-linear map. -/
 def LinearMap.restrictScalarsₛₗ (hσ : ∀ a, σ (algebraMap F A a) = algebraMap F' B (τ a))
     (f : M →ₛₗ[σ] N) : M →ₛₗ[τ] N where
   toFun := f

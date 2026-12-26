@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Logic.Function.Iterate
@@ -110,22 +111,6 @@ structure IsPureModel (Φ : M →ₛₗ[σ] M) (ϖ : Aˣ) (c : ℤ) (d : ℕ) (M
   isBaseChange : IsBaseChange A M₀.subtype
   /-- The twisted Frobenius `ϖ ^ c • Φ ^ d` is a bijection of the model. -/
   bijOn : Set.BijOn (ϖ ^ c • Φ^[d]) M₀ M₀
-
-/-- If multiplication by `ϖ ^ n` maps `P` into `Q`, it maps the sum of the images of `P` under a
-family of semilinear maps that commute with `ϖ ^ n` into the sum of the images of `Q`. -/
-private theorem pow_smul_mem_iSup_map {J : Type*} {τ : J → A₀ →+* A₀}
-    [∀ j, RingHomSurjective (τ j)] {Θ : ∀ j, M →ₛₗ[τ j] M} {π : A₀} (hπ : algebraMap A₀ A π = ϖ)
-    {n : ℕ} (hΘ : ∀ j x, Θ j (ϖ ^ n • x) = ϖ ^ n • Θ j x) {P Q : Submodule A₀ M}
-    (hPQ : ∀ x ∈ P, ϖ ^ n • x ∈ Q) {y : M} (hy : y ∈ ⨆ j, P.map (Θ j)) :
-    ϖ ^ n • y ∈ ⨆ j, Q.map (Θ j) := by
-  have hsmul (x : M) : ϖ ^ n • x = π ^ n • x :=
-    Units.smul_eq_smul_of_algebraMap_eq (by simp [hπ]) x
-  suffices ⨆ j, P.map (Θ j) ≤ (⨆ j, Q.map (Θ j)).comap (LinearMap.lsmul A₀ M (π ^ n)) by
-    simpa [hsmul] using this hy
-  refine iSup_le fun j ↦ ?_
-  rintro _ ⟨x, hx, rfl⟩
-  refine le_iSup (fun j ↦ Q.map (Θ j)) j ⟨_, hPQ x hx, ?_⟩
-  rw [hΘ, hsmul, LinearMap.lsmul_apply]
 
 namespace IsPureModel
 
@@ -262,9 +247,7 @@ noncomputable def frobeniusEquiv (h : Φ.IsPureModel ϖ c d M₀) {τ τ' : A₀
   let Θ : M →ₛₗ[τ] M :=
     (ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
   have hΘ : Set.BijOn Θ M₀ M₀ := by simpa [Θ] using h.bijOn
-  have hr : ⇑(Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) = hΘ.mapsTo.restrict :=
-    funext fun _ ↦ Subtype.ext (by simp)
-  .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) (by rw [hr]; exact hΘ.bijective)
+  .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) ((bijective_restrict_iff _).2 hΘ)
 
 /-- The automorphism `IsPureModel.frobeniusEquiv` is the restriction of `ϖ ^ c • Φ ^ d`. -/
 @[simp]
@@ -283,11 +266,12 @@ protected theorem bijective (h : Φ.IsPureModel ϖ c d M₀) {σ₀ : A₀ →+*
   have hτ : σ^[d] = (τ : A →+* A) := (RingHom.coe_pow σ d).symm
   let Θ : M →ₛₗ[(τ : A →+* A)] M := ϖ ^ c • Φ.semilinearIterate hτ
   have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
-  -- The base change is along the identity of `M`, so `Θ` extends itself by definition.
-  have := (IsBaseChange.ofEquiv (LinearEquiv.refl A M)).bijective_of_bijOn h.isBaseChange
-    (ρ := σ₀ ^ d) (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) (τ := τ)
-    (σ := σ ^ d) (RingHom.pow_apply_algebraMap hσ d) (fun _ ↦ by simp [τ]) (θ := Θ) (Θ := Θ)
-    (fun _ ↦ rfl) (hΘ ▸ h.bijOn)
+  have hτ₀ : ∀ a, (τ : A →+* A) (algebraMap A₀ A a) = algebraMap A₀ A ((σ₀ ^ d) a) :=
+    RingHom.pow_apply_algebraMap hσ d
+  have hbij : Set.BijOn (Θ.restrictScalarsₛₗ hτ₀) M₀ M₀ := by simpa [hΘ] using h.bijOn
+  have := h.isBaseChange.bijective_of_bijective h.isBaseChange
+    (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) hτ₀
+    ((bijective_restrict_iff fun _ hx ↦ hbij.mapsTo hx).2 hbij) (Θ := Θ) (fun x ↦ by simp)
   exact .of_smul_iterate h.pos.ne' (hΘ ▸ this)
 
 /-- **Base change of pure models.** Let `A₀ → A` and `B₀ → B` be coefficient rings with compatible
@@ -377,9 +361,8 @@ theorem bijective_of_isLocalizationAway (h : Φ.IsPureModel ϖ c d M₀)
 
 /-- **Dividing the parameters of a pure model.** Suppose that `σ` fixes `ϖ` and restricts to a
 surjective endomorphism of `A₀`. If `A` is the localization of `A₀` away from `π` and `ϖ` is the
-image of `π`, a `(c * m, d * m)`-pure model `M₀` is contained in a `(c, d)`-pure model, namely the
-sum of the images of `M₀` under the powers of `ϖ ^ c • Φ ^ d`. It is finitely generated if `M₀` is.
--/
+image of `π`, a `(c * m, d * m)`-pure model `M₀` is contained in a `(c, d)`-pure model, which can be
+chosen finitely generated if `M₀` is. -/
 theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
     [IsLocalization.Away π A] (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ) {σ₀ : A₀ →+* A₀}
     (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a)) (hσ₀ : Surjective σ₀) :
@@ -402,17 +385,18 @@ theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
   have hiSup : ⨆ j, M₀.map (Θ j) = ⨆ j : Fin m, M₀.map (Θ j) :=
     le_antisymm (iSup_le fun j ↦ hmod j ▸ le_iSup (fun j : Fin m ↦ M₀.map (Θ j))
       ⟨_, Nat.mod_lt j hm⟩) (iSup_le fun j ↦ le_iSup (fun j ↦ M₀.map (Θ j)) j)
-  have hM₀ : M₀ ≤ ⨆ j, M₀.map (Θ j) :=
-    le_iSup_of_le 0 fun x hx ↦ ⟨x, hx, by simp [hΘ]⟩
-  have hcomm (n j : ℕ) (x : M) : Θ j (ϖ ^ n • x) = ϖ ^ n • Θ j x := by
-    simp only [hΘ', Pi.smul_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
-    exact smul_comm _ _ _
+  have hM₀ : M₀ ≤ ⨆ j, M₀.map (Θ j) := le_iSup_of_le 0 fun x hx ↦ ⟨x, hx, by simp [hΘ]⟩
   obtain ⟨N₀, hN₀, n, hn, hn'⟩ := h.exists_fg
+  let g : M →ₗ[A₀] M := DistribSMul.toLinearMap A₀ M (ϖ ^ n)
+  have hcomm (j : Fin m) (x : M) : Θ j (g x) = g (Θ j x) := by
+    simp only [g, DistribSMul.toLinearMap_apply, hΘ', Pi.smul_apply, ← zpow_natCast ϖ n,
+      iterate_map_zpow_smul Φ hσϖ, smul_comm (ϖ ^ (n : ℤ))]
+  -- The model is the sum of the images of `M₀` under the powers of `ϖ ^ c • Φ ^ d`.
   refine ⟨⨆ j, M₀.map (Θ j), hM₀, ⟨Nat.pos_of_mul_pos_right h.pos, ?_, ?_, ?_⟩, fun hfg ↦ ?_⟩
   · rw [hiSup]
     exact ⟨⨆ j : Fin m, N₀.map (Θ j), fg_iSup _ fun j ↦ hN₀.map (Θ j), n,
-      fun _ ↦ pow_smul_mem_iSup_map hπ (fun j : Fin m ↦ hcomm n j) hn,
-      fun _ ↦ pow_smul_mem_iSup_map hπ (fun j : Fin m ↦ hcomm n j) hn'⟩
+      iSup_map_le_comap_iSup_map (f := g) (g := g) hn hcomm,
+      iSup_map_le_comap_iSup_map (f := g) (g := g) hn' hcomm⟩
   · exact isBaseChange_subtype_of_span_eq_top _ (Submonoid.powers π)
       (top_unique (h.span_eq_top.ge.trans (span_mono hM₀)))
   · have hinj : Injective (ϖ ^ c • Φ^[d]) :=
