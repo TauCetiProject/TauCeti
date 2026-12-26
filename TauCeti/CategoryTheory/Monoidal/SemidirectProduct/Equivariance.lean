@@ -93,24 +93,6 @@ private theorem lift_normalSemidirectConjugationHom_snd
   rw [Category.assoc, normalSemidirectConjugationHom_snd, ← Category.assoc, comp_lift]
   simp only [lift_fst, lift_snd_assoc]
 
-/-- The first component of multiplication in the internal semidirect product. -/
-private theorem semidirect_mul_fst (A : Action H N) (x y : X ⟶ N ⊗ H) :
-    letI := A.semidirectProductGrpObj
-    (x * y) ≫ fst N H =
-      (x ≫ fst N H) * A.act (x ≫ snd N H) (y ≫ fst N H) := by
-  let _ := A.semidirectProductGrpObj
-  have h := congrArg SemidirectProduct.left (map_mul (A.pointMulEquiv X) x y)
-  simpa only [pointMulEquiv_left, pointMulEquiv_right, SemidirectProduct.mul_left,
-    toMulAutHom_apply] using h
-
-/-- The second component of multiplication in the internal semidirect product. -/
-private theorem semidirect_mul_snd (A : Action H N) (x y : X ⟶ N ⊗ H) :
-    letI := A.semidirectProductGrpObj
-    (x * y) ≫ snd N H = (x ≫ snd N H) * (y ≫ snd N H) := by
-  let _ := A.semidirectProductGrpObj
-  have h := congrArg SemidirectProduct.right (map_mul (A.pointMulEquiv X) x y)
-  simpa only [pointMulEquiv_right, SemidirectProduct.mul_right] using h
-
 /-- Simultaneous ambient conjugation is compatible with the conjugation action defining the
 normal semidirect product. -/
 private theorem normalConjugation_act_compatible
@@ -154,13 +136,13 @@ noncomputable def normalSemidirectConjugation
         lift_normalSemidirectConjugationHom_snd,
         TauCeti.normalConjugation_mul_left]
   · ext
-    · rw [lift_normalSemidirectConjugationHom_fst, semidirect_mul_fst,
+    · rw [lift_normalSemidirectConjugationHom_fst, mul_comp_fst,
         TauCeti.normalConjugation_mul_right, normalConjugation_act_compatible,
-        semidirect_mul_fst, lift_normalSemidirectConjugationHom_fst,
+        mul_comp_fst, lift_normalSemidirectConjugationHom_fst,
         lift_normalSemidirectConjugationHom_snd,
         lift_normalSemidirectConjugationHom_fst]
-    · rw [lift_normalSemidirectConjugationHom_snd, semidirect_mul_snd,
-        TauCeti.normalConjugation_mul_right, semidirect_mul_snd,
+    · rw [lift_normalSemidirectConjugationHom_snd, mul_comp_snd,
+        TauCeti.normalConjugation_mul_right, mul_comp_snd,
         lift_normalSemidirectConjugationHom_snd,
         lift_normalSemidirectConjugationHom_snd]
 

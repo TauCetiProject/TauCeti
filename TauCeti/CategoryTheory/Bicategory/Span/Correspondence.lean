@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # The category of correspondences
@@ -183,6 +182,28 @@ theorem homMk_id_right (l : X ⟶ Y) (hl : Wₗ l) (hr : Wᵣ (𝟙 X)) :
     homMk l hl (𝟙 X) hr = ofHomRev l hl :=
   (rfl)
 
+/-- A function on spans takes on the correspondence of `f` its value on `X = X ⟶ Y`. -/
+@[simp]
+theorem homLift_ofHom {α : Sort*}
+    (F : ∀ (M : C) (l : M ⟶ X), Wₗ l → ∀ r : M ⟶ Y, Wᵣ r → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃l : M ⟶ X⦄ (hl : Wₗ l) ⦃r : M ⟶ Y⦄ (hr : Wᵣ r)
+      ⦃l' : M' ⟶ X⦄ (hl' : Wₗ l') ⦃r' : M' ⟶ Y⦄ (hr' : Wᵣ r'),
+      e.hom ≫ l' = l → e.hom ≫ r' = r → F M l hl r hr = F M' l' hl' r' hr')
+    (f : X ⟶ Y) (hf : Wᵣ f) :
+    homLift F hF (ofHom f hf) = F X (𝟙 X) (Wₗ.id_mem X) f hf := by
+  rw [← homMk_id_left (Wₗ.id_mem X), homLift_homMk]
+
+/-- A function on spans takes on the reversed correspondence of `f` its value on `X ⟵ Y = Y`. -/
+@[simp]
+theorem homLift_ofHomRev {α : Sort*}
+    (F : ∀ (M : C) (l : M ⟶ X), Wₗ l → ∀ r : M ⟶ Y, Wᵣ r → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃l : M ⟶ X⦄ (hl : Wₗ l) ⦃r : M ⟶ Y⦄ (hr : Wᵣ r)
+      ⦃l' : M' ⟶ X⦄ (hl' : Wₗ l') ⦃r' : M' ⟶ Y⦄ (hr' : Wᵣ r'),
+      e.hom ≫ l' = l → e.hom ≫ r' = r → F M l hl r hr = F M' l' hl' r' hr')
+    (f : Y ⟶ X) (hf : Wₗ f) :
+    homLift F hF (ofHomRev f hf) = F Y f hf (𝟙 Y) (Wᵣ.id_mem Y) := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem Y), homLift_homMk]
+
 @[simp]
 theorem ofHom_id (X : C) : ofHom (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
   homMk_id X
@@ -334,6 +355,18 @@ theorem opFunctor_map_op_homMk {X Y M : C} (l : M ⟶ X) (hl : Wₗ l) (r : M �
     (opFunctor Wₗ Wᵣ).map (homMk l hl r hr).op = homMk r hr l hl := by
   simp only [opFunctor, Quiver.Hom.unop_op, homLift_homMk]
 
+/-- Reversing spans sends the correspondence of a morphism to its reversed correspondence. -/
+@[simp]
+theorem opFunctor_map_op_ofHom {X Y : C} (f : X ⟶ Y) (hf : Wᵣ f) :
+    (opFunctor Wₗ Wᵣ).map (ofHom f hf).op = ofHomRev f hf := by
+  rw [← homMk_id_left (Wₗ.id_mem X), opFunctor_map_op_homMk, homMk_id_right]
+
+/-- Reversing spans sends the reversed correspondence of a morphism to its correspondence. -/
+@[simp]
+theorem opFunctor_map_op_ofHomRev {X Y : C} (f : X ⟶ Y) (hf : Wₗ f) :
+    (opFunctor Wₗ Wᵣ).map (ofHomRev f hf).op = ofHom f hf := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), opFunctor_map_op_homMk, homMk_id_left]
+
 /-- Reversing a correspondence twice gives the same correspondence. -/
 @[simp]
 theorem opFunctor_map_op_opFunctor_map_op {X Y : CorrespondenceCat C Wₗ Wᵣ} (f : X ⟶ Y) :
@@ -383,6 +416,7 @@ theorem homMk_induction {motive : (mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) → Prop}
   exact h M l hl r hr
 
 /-- A span whose two legs are the same isomorphism represents the identity. -/
+@[simp]
 theorem homMk_self (e : M ⟶ X) [IsIso e] {hl : Wₗ e} {hr : Wᵣ e} :
     homMk e hl e hr = 𝟙 (mk Wₗ Wᵣ X) := by
   rw [← homMk_id, homMk_eq_homMk_iff]
@@ -400,38 +434,23 @@ theorem homMk_eq_id_iff {l r : M ⟶ X} {hl : Wₗ l} {hr : Wᵣ r} :
   · rintro ⟨_, rfl⟩
     exact homMk_self l
 
-omit [Wₗ.HasPullbacksAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
-  [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition] in
-include Wᵣ in
-/-- Every isomorphism is a possible left leg. -/
-theorem left_of_isIso (f : X ⟶ Y) [IsIso f] : Wₗ f :=
-  -- Base change of an identity along an identity gives every isomorphism.
-  (isStableUnderBaseChangeAgainst_iff Wₗ Wᵣ).1 ‹_›
-    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (Wᵣ.id_mem Y) (Wₗ.id_mem Y)
-
-omit [Wₗ.HasPullbacksAgainst Wᵣ] [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ]
-  [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition] in
-include Wₗ in
-/-- Every isomorphism is a possible right leg. -/
-theorem right_of_isIso (f : X ⟶ Y) [IsIso f] : Wᵣ f :=
-  (isStableUnderBaseChangeAgainst_iff Wᵣ Wₗ).1 ‹_›
-    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (Wₗ.id_mem Y) (Wᵣ.id_mem Y)
-
 /-- The isomorphism of correspondences attached to an isomorphism `e` of `C`. -/
 noncomputable def ofIso (e : X ≅ Y) : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y where
-  hom := ofHom e.hom (right_of_isIso (Wₗ := Wₗ) e.hom)
-  inv := ofHom e.inv (right_of_isIso (Wₗ := Wₗ) e.inv)
+  hom := ofHom e.hom (IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ e.hom)
+  inv := ofHom e.inv (IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ e.inv)
   hom_inv_id := by simp [← ofHom_comp]
   inv_hom_id := by simp [← ofHom_comp]
 
 @[simp]
 theorem ofIso_hom (e : X ≅ Y) :
-    (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).hom = ofHom e.hom (right_of_isIso (Wₗ := Wₗ) e.hom) :=
+    (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).hom =
+      ofHom e.hom (IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ e.hom) :=
   (rfl)
 
 @[simp]
 theorem ofIso_inv (e : X ≅ Y) :
-    (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).inv = ofHom e.inv (right_of_isIso (Wₗ := Wₗ) e.inv) :=
+    (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).inv =
+      ofHom e.inv (IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ e.inv) :=
   (rfl)
 
 @[simp]
@@ -445,6 +464,7 @@ theorem ofIso_trans (e : X ≅ Y) (f : Y ≅ Z) :
   ext
   exact ofHom_comp _ _
 
+@[simp]
 theorem ofIso_symm (e : X ≅ Y) :
     ofIso e.symm = (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).symm := by
   ext
@@ -453,7 +473,7 @@ theorem ofIso_symm (e : X ≅ Y) :
 /-- For an isomorphism `e` of `C`, the reversed morphism `e.hom` is the inverse of `ofIso e`. -/
 @[simp]
 theorem ofHomRev_hom (e : X ≅ Y) :
-    ofHomRev e.hom (left_of_isIso (Wᵣ := Wᵣ) e.hom) =
+    ofHomRev e.hom (IsStableUnderBaseChangeAgainst.of_isIso Wₗ Wᵣ e.hom) =
       (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).inv := by
   rw [ofIso_inv, ← homMk_id_right _ _ (Wᵣ.id_mem _), ← homMk_id_left (Wₗ.id_mem _),
     homMk_eq_homMk_iff]
@@ -462,7 +482,7 @@ theorem ofHomRev_hom (e : X ≅ Y) :
 /-- For an isomorphism `e` of `C`, the reversed morphism `e.inv` is `ofIso e`. -/
 @[simp]
 theorem ofHomRev_inv (e : X ≅ Y) :
-    ofHomRev e.inv (left_of_isIso (Wᵣ := Wᵣ) e.inv) =
+    ofHomRev e.inv (IsStableUnderBaseChangeAgainst.of_isIso Wₗ Wᵣ e.inv) =
       (ofIso e : mk Wₗ Wᵣ X ≅ mk Wₗ Wᵣ Y).hom := by
   rw [ofIso_hom, ← homMk_id_right _ _ (Wᵣ.id_mem _), ← homMk_id_left (Wₗ.id_mem _),
     homMk_eq_homMk_iff]
@@ -474,31 +494,25 @@ section Iso
 
 variable {X Y M : C}
 
-/-- The left leg of an invertible correspondence is an isomorphism. -/
-private theorem isIso_left {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r}
-    [IsIso (homMk l hl r hr)] : IsIso l := by
-  obtain ⟨N, l', hl', r', hr', hg⟩ := homMk_surjective (inv (homMk l hl r hr))
-  have h₁ := IsIso.hom_inv_id (homMk l hl r hr)
-  have h₂ := IsIso.inv_hom_id (homMk l hl r hr)
-  rw [← hg] at h₁ h₂
-  have := hasPullback_ofHasPullbacksAgainst hl' hr
-  have := hasPullback_ofHasPullbacksAgainst hl hr'
-  rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_hasPullback l' r).flip, ← homMk_id,
-    homMk_eq_homMk_iff] at h₁
-  rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_hasPullback l r').flip, ← homMk_id,
-    homMk_eq_homMk_iff] at h₂
-  obtain ⟨e₁, he₁, -⟩ := h₁
-  obtain ⟨e₂, he₂, -⟩ := h₂
-  rw [Category.comp_id] at he₁ he₂
-  -- The second identity splits `l'`, hence also its base change along `r`.
-  have : IsSplitEpi l' := ⟨⟨{ section_ := e₂.inv ≫ pullback.snd l r', id := by simp [← he₂] }⟩⟩
-  -- The first identity makes `pullback.snd l' r ≫ l` an isomorphism, so the base change is also a
-  -- split monomorphism.
-  have : IsSplitMono (pullback.snd l' r) :=
-    ⟨⟨{ retraction := l ≫ e₁.inv, id := by rw [← Category.assoc, ← he₁, e₁.hom_inv_id] }⟩⟩
-  have := isIso_of_mono_of_isSplitEpi (pullback.snd l' r)
-  have : IsIso (pullback.snd l' r ≫ l) := he₁ ▸ inferInstance
-  exact IsIso.of_isIso_comp_left (pullback.snd l' r) l
+/-- The legs of an invertible correspondence are isomorphisms. -/
+private theorem isIso_legs {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r}
+    [IsIso (homMk l hl r hr)] : IsIso l ∧ IsIso r := by
+  -- An invertible class is an equivalence in the span bicategory, and the legs of an adjoint
+  -- span are isomorphisms.
+  let S : (⟨X⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨Y⟩ := SpanBicat.mkHom l r hl hr
+  obtain ⟨T, hT⟩ : ∃ T : (⟨Y⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨X⟩,
+      Truncation.homMk T = inv (homMk l hl r hr) :=
+    Truncation.homMk_surjective (inv (homMk l hl r hr))
+  obtain ⟨η⟩ : Nonempty (S ≫ T ≅ 𝟙 (⟨X⟩ : SpanBicat C Wₗ Wᵣ)) :=
+    Truncation.homMk_eq_homMk_iff.1 (by
+      rw [Truncation.homMk_comp, hT, Truncation.homMk_id]
+      exact IsIso.hom_inv_id (homMk l hl r hr))
+  obtain ⟨ε⟩ : Nonempty (T ≫ S ≅ 𝟙 (⟨Y⟩ : SpanBicat C Wₗ Wᵣ)) :=
+    Truncation.homMk_eq_homMk_iff.1 (by
+      rw [Truncation.homMk_comp, hT, Truncation.homMk_id]
+      exact IsIso.inv_hom_id (homMk l hl r hr))
+  exact ⟨SpanBicat.isIso_left_l (Bicategory.Equivalence.mkOfAdjointifyCounit η.symm ε).adj,
+    SpanBicat.isIso_right_r (Bicategory.Equivalence.mkOfAdjointifyCounit ε.symm η).adj⟩
 
 /-- **Invertible correspondences.** A correspondence is an isomorphism exactly when both its legs
 are isomorphisms. -/
@@ -507,16 +521,12 @@ theorem isIso_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y}
     {hr : Wᵣ r} : IsIso (homMk l hl r hr) ↔ IsIso l ∧ IsIso r := by
   constructor
   · intro h
-    have : Wᵣ.HasPullbacksAgainst Wₗ := HasPullbacksAgainst.symm Wₗ Wᵣ
-    have : IsIso (homMk r hr l hl) := by
-      rw [← opFunctor_map_op_homMk l hl r hr]
-      exact Functor.map_isIso _ _
-    exact ⟨isIso_left (r := r) (hr := hr) (hl := hl), isIso_left (r := l) (hr := hl) (hl := hr)⟩
+    exact isIso_legs (hl := hl) (hr := hr)
   · rintro ⟨_, _⟩
     have sq : IsPullback (𝟙 M) (𝟙 M) l l := .of_horiz_isIso ⟨rfl⟩
     have sq' : IsPullback (𝟙 M) (𝟙 M) r r := .of_horiz_isIso ⟨rfl⟩
-    have hr' : Wₗ r := left_of_isIso (Wᵣ := Wᵣ) r
-    have hl' : Wᵣ l := right_of_isIso (Wₗ := Wₗ) l
+    have hr' : Wₗ r := IsStableUnderBaseChangeAgainst.of_isIso Wₗ Wᵣ r
+    have hl' : Wᵣ l := IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ l
     refine ⟨homMk r hr' l hl', ?_, ?_⟩
     · rw [homMk_comp_homMk _ _ _ _ sq', ← homMk_id, homMk_eq_homMk_iff]
       exact ⟨asIso l, by simp, by simp⟩

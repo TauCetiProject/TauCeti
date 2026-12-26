@@ -257,8 +257,7 @@ theorem invariantsBaseChangeMap_bijective_of_projective {A : Type*} [CommRing A]
 /-- **The invariants of a projective representation are a projective `k`-module**, being a direct
 summand of `V`, which is projective over `k` because `k[G]` is free over `k`. -/
 instance moduleProjective_invariants_of_projective : Module.Projective k ρ.invariants := by
-  have : Module.Projective k ρ.asModule := .trans k k[G] ρ.asModule
-  have : Module.Projective k V := .of_equiv ρ.asModuleEquiv
+  have := ρ.moduleProjective_of_asModule
   obtain ⟨q, hq⟩ := isComplemented_invariants_of_projective ρ
   exact .of_isCompl hq
 

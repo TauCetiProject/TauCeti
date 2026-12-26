@@ -97,6 +97,20 @@ lemma ω_zero_left (i₂ i₃ : I) : c.ω 0 i₂ i₃ = 1 := by
 lemma ω_zero_right (i₁ i₂ : I) : c.ω i₁ i₂ 0 = 1 := by
   simpa using c.cocycle i₁ i₂ 0 0
 
+/-- The trivial twisting cocycle, with constant value `1`. Twisting by it leaves the associator of
+graded objects unchanged (`CategoryTheory.GradedObject.Monoidal.twistedAssociator_one`), and a
+gauge from it to a cocycle `c` (`TauCeti.GradedObject.TwistingCocycle.Gauge 1 c`) is a normalized
+two-cochain trivializing `c`. -/
+instance : One (TwistingCocycle I R) where
+  one := { ω _ _ _ := 1, cocycle _ _ _ _ := by simp, ω_zero _ _ := rfl }
+
+/-- The trivial twisting cocycle has constant value `1`. It is stated unapplied, so that `simp`
+also rewrites `(1 : TwistingCocycle I R).ω` where it occurs unapplied, for instance in
+`CategoryTheory.GradedObject.Monoidal.twistedAssociator_one`. -/
+@[simp]
+lemma one_ω : (1 : TwistingCocycle I R).ω = fun _ _ _ ↦ 1 :=
+  (rfl)
+
 end TwistingCocycle
 
 namespace TwistingCocycle
@@ -114,6 +128,23 @@ lemma inv_ω_mul_inv_ω_neg (i : I) :
     (((c.ω i (-i) i)⁻¹ : Rˣ) : R) * ((c.ω (-i) i (-i))⁻¹ : Rˣ) = 1 := by
   rw [← Units.val_mul, ← mul_inv_rev, mul_eq_one_comm.1 (c.ω_mul_ω_neg_eq_one i), inv_one,
     Units.val_one]
+
+/-- For a normalized `3`-cocycle on a group, the scalars `ω(i, -i, i)` satisfy the cochain identity
+that makes them a pivotal structure on graded objects with associator twisted by `ω`. -/
+lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
+    c.ω (i + j) (-(i + j)) (i + j) * (c.ω (-j) (-i) (i + j) * (c.ω (-i) i j)⁻¹) =
+      c.ω i (-i) i * c.ω j (-j) j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) := by
+  -- Combine the cocycle identities at `(j, -j, -i, i + j)`, `(i, j, -j - i, i + j)` and
+  -- `(i, -i, i, j)`.
+  have h₁ := c.cocycle j (-j) (-i) (i + j)
+  have h₂ := c.cocycle i j (-j + -i) (i + j)
+  have h₃ := c.cocycle i (-i) i j
+  simp only [add_neg_cancel, neg_add_cancel_left, add_neg_cancel_left, neg_add_cancel,
+    add_assoc, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one] at h₁ h₂ h₃ ⊢
+  rw [neg_add_rev, h₂, h₁, h₃]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv]
+  abel
 
 end TwistingCocycle
 
@@ -446,6 +477,12 @@ degree. -/
 @[simp]
 lemma comp_apply {X Y Z : TwistedGradedObject c C} (f : X ⟶ Y) (g : Y ⟶ Z) (i : I) :
     (f ≫ g) i = f i ≫ g i :=
+  (rfl)
+
+/-- The zero morphism of cocycle-twisted graded objects is zero in every degree. -/
+@[simp]
+lemma zero_apply [Preadditive C] {X Y : TwistedGradedObject c C} (i : I) :
+    (0 : X ⟶ Y) i = 0 :=
   (rfl)
 
 /-- The sum of two morphisms of cocycle-twisted graded objects is computed in every degree. -/

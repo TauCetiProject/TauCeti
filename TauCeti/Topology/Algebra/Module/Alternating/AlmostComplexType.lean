@@ -109,6 +109,8 @@ differential forms on an almost complex manifold.
   `ContinuousLinearMap.typeProjection_one_one_apply` and
   `ContinuousLinearMap.typeProjection_zero_two_apply`: the type components of two-forms, in terms
   of the values of the form with `J` applied to its arguments.
+* `ContinuousAlternatingMap.isOfType_one_one_iff`: a two-form has type `(1,1)` exactly when it is
+  invariant under `J`.
 
 ## Implementation notes
 
@@ -906,6 +908,18 @@ theorem isOfType_iff_typeProjection_eq (hJ : ∀ v, J (J v) = -v) :
     ω.IsOfType J p q ↔ p + q = k ∧ J.typeProjection p q ω = ω :=
   ⟨fun h ↦ ⟨h.1, h.typeProjection_self⟩, fun ⟨hpq, h⟩ ↦ h ▸ isOfType_typeProjection hJ hpq ω⟩
 
+/-- For `J² = -1`, a two-form has type `(1,1)` exactly when it is invariant under `J`. -/
+theorem _root_.ContinuousAlternatingMap.isOfType_one_one_iff (hJ : ∀ v, J (J v) = -v)
+    {β : V [⋀^Fin 2]→L[ℝ] F} : β.IsOfType J 1 1 ↔ ∀ v w, β ![J v, J w] = β ![v, w] := by
+  rw [isOfType_iff_typeProjection_eq hJ]
+  refine ⟨fun ⟨_, h⟩ v w ↦ ?_, fun h ↦ ⟨rfl, ?_⟩⟩
+  · have hvw := typeProjection_one_one_apply hJ β v w
+    rw [h, eq_inv_smul_iff₀ two_ne_zero, two_smul] at hvw
+    exact (add_left_cancel hvw).symm
+  · ext a
+    obtain ⟨v, w, rfl⟩ : ∃ v w, a = ![v, w] := ⟨a 0, a 1, by ext i; fin_cases i <;> rfl⟩
+    rw [typeProjection_one_one_apply hJ, h, ← two_smul ℂ, inv_smul_smul₀ two_ne_zero]
+
 /-- The type projections are complementary idempotents. -/
 @[simp]
 theorem typeProjection_typeProjection (hJ : ∀ v, J (J v) = -v) (ω : V [⋀^Fin k]→L[ℝ] F) :
@@ -1131,16 +1145,19 @@ theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id 
 conjugate-linear in all arguments at once. -/
 theorem IsOfType.map_smul_univ_conj (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) 0 k)
     (c : Fin k → ℂ) (v : Fin k → U) :
-    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v := by
-  classical
-  have key (s : Finset (Fin k)) :
-      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, conj (c a)) • ω v := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
-        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_conj]
-  simpa using key Finset.univ
+    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v :=
+  (MultilinearMap.mk' (σ := starRingEnd ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul_conj (Function.update m i x) i a).map_smul_univ c v
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in all arguments at once. -/
+theorem IsOfType.map_smul_univ (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v :=
+  (MultilinearMap.mk' (σ := RingHom.id ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul (Function.update m i x) i a).map_smul_univ c v
 
 /-- A form of type `(0,k)` on a finite complex coordinate space is determined by its values on
 families of coordinate vectors: its value on `v` is the sum, over all families `f` of
