@@ -177,7 +177,7 @@ include hd hX
 dense smooth locus. In particular it maps irreducible components bijectively onto irreducible
 components (`TauCeti.AlgebraicGeometry.IsModification.bijOn_image_irreducibleComponents`). -/
 theorem isModification_normalizedNashBlowupHom : IsModification (normalizedNashBlowupHom k X d) :=
-  have := isModification_nashBlowupHom k hd hX
+  have := isModification_nashBlowupHom (dense_smoothLocusOfDim_iff.mpr ⟨hd, hX⟩)
   have : IsReduced (smoothLocusOfDim k X d) :=
     ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
   inferInstance

@@ -69,12 +69,10 @@ theorem bernsteinNumber_le_kolmogorovNumber (T : E →L[𝕜] F) (n : ℕ) :
     isOpen_lt (continuous_const.dist (T.continuous.comp
       (continuous_subtypeVal.comp continuous_subtypeVal))) continuous_const
   have hne (x : sphere (0 : M) 1) : (S x).Nonempty := by
-    have h : infDist (T (x : M)) V ≤ ‖V.mkQL ∘L T‖ := by
-      simpa only [comp_apply, V.norm_mkQL_apply, Submodule.norm_coe, norm_eq_of_mem_sphere,
-        mul_one] using (V.mkQL ∘L T).le_opNorm (x : M)
-    obtain ⟨y, hy, hxy⟩ := (infDist_lt_iff ⟨0, V.zero_mem⟩).mp (h.trans_lt hlt)
+    obtain ⟨y, hy, hxy⟩ := Submodule.exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt hlt
+      (x := ((x : M) : E)) ((Submodule.norm_coe _).trans (norm_eq_of_mem_sphere x)).le
     refine ⟨e ⟨y, hy⟩, mem_ball'.mpr ?_⟩
-    simpa [A] using hxy
+    simpa [A, dist_eq_norm] using hxy
   obtain ⟨f, hf, hs⟩ := hopen.exists_continuous_selection hne fun x ↦
     (convex_ball _ _).linear_preimage A
   obtain ⟨x, hx⟩ := TauCeti.borsuk_ulam (fun _ ↦ hdim) zero_le_one hf

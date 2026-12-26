@@ -92,7 +92,7 @@ theorem not_exists_subgroup_sl2_zmod_three_card_twelve :
   rintro ⟨H, hH⟩
   have hmul := H.card_mul_index
   rw [hH, natCard_sl2_zmod_three] at hmul
-  exact H.index_specialLinearGroup_ne_two (by omega)
+  exact H.index_matrixSpecialLinearGroup_ne_two (by omega)
 
 /-! ## Explicit generators and the quaternion subgroup -/
 

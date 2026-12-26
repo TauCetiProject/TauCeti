@@ -301,9 +301,7 @@ theorem substAlgEquiv_homothety (a : Rˣ) :
     (f := (substAlgEquiv (FormalCoordinate.homothety a) : R⸨X⸩ →+* R⸨X⸩))
     (g := (rescale a : R⸨X⸩ →+* R⸨X⸩)) fun p ↦ by
       simp only [RingHom.coe_coe]
-      rw [rescale_coe, substAlgEquiv_coe,
-        FormalCoordinate.substAlgEquiv_apply, FormalCoordinate.toPowerSeries_homothety,
-        rescale_eq_subst]) f)
+      rw [rescale_coe, substAlgEquiv_coe, FormalCoordinate.substAlgEquiv_homothety_apply]) f)
 
 /-! ### Substitution over a base ring of the coefficients -/
 
