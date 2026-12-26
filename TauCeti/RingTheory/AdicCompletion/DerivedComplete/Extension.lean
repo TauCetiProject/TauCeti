@@ -15,7 +15,7 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Regular.IsSMulRegular
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.QuasiRegular
 
 /-!
 # Extending maps to a derived complete module over an adic completion
@@ -222,7 +222,8 @@ theorem exists_comp_adicCompletionOf_eq (hM : IsWeaklyRegular M [a, b])
     (hN.of_le le_sup_right) h
   obtain ⟨g₂, hg₂⟩ := ((isWeaklyRegular_cons_iff _ b [a]).mp
     hM.adicCompletion_span_left_swap).1.exists_comp_adicCompletionOf_eq (hN.of_le le_sup_left) g₁
-  let e := AdicCompletion.iteratedEquivSup M hM.isSMulRegular_quotient_pow_smul_top_left
+  let e := AdicCompletion.iteratedEquivSup M fun n ↦
+    Ideal.ofList_singleton a ▸ hM.isSMulRegular_quotient_ofList_pow_smul_top (rs := [a]) n
   refine ⟨g₂ ∘ₗ e.symm.toLinearMap, LinearMap.ext fun m ↦ ?_⟩
   have hm : e.symm (AdicCompletion.of _ M m) = AdicCompletion.of _ _ (AdicCompletion.of _ M m) :=
     (LinearEquiv.symm_apply_eq _).mpr (by

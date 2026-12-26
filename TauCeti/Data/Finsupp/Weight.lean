@@ -70,6 +70,12 @@ the full variable type is infinite.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
+* `Finsupp.prod_pow_add_single`: adding `k` to the exponent at coordinate `i` multiplies
+  `e.prod (a · ^ ·)` by `a i ^ k`.
+* `Finsupp.degree_of_mem_support_mapDomain_add`: shifting the exponents of `c` by `d` adds
+  `d.degree` to the degree of every exponent in its support.
+* `Finsupp.sum_mapDomain_add_prod_pow_smul`: shifting the exponents of `c` by `d` scales the
+  monomial sum `c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x` by `d.prod fun j k ↦ a j ^ k`.
 * `Finsupp.prod_pow_optionElim`, `Finsupp.sum_nsmul_optionElim`: extending by `n` at `none`
   splits off the factor `c none ^ n` from the weighted product `∏ c i ^ (f.optionElim n) i`, and
   the summand `n • c none` from the weighted sum.
@@ -324,6 +330,34 @@ theorem mul_prod_pow_sumElim {α β N : Type*} [CommMonoid N] (x : N)
     x * (a.sumElim b).prod (Sum.elim c d · ^ ·) =
       x * b.prod (d · ^ ·) * a.prod (c · ^ ·) := by
   rw [prod_pow_sumElim, mul_comm (a.prod (c · ^ ·)) (b.prod (d · ^ ·)), ← mul_assoc]
+
+/-- Adding `k` to the exponent at coordinate `i` multiplies `e.prod (a · ^ ·)` by `a i ^ k`. -/
+theorem prod_pow_add_single {σ M : Type*} [CommMonoid M]
+    (a : σ → M) (e : σ →₀ ℕ) (i : σ) (k : ℕ) :
+    (e + single i k).prod (a · ^ ·) = a i ^ k * e.prod (a · ^ ·) := by
+  rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), mul_comm]
+
+/-- Shifting the exponents of `c` by `d` adds `d.degree` to the degree of every exponent in
+its support. -/
+theorem degree_of_mem_support_mapDomain_add {σ μ M : Type*} [AddCommMonoid μ]
+    [AddCommMonoid M] {c : (σ →₀ μ) →₀ M} {n : μ} (hc : ∀ e ∈ c.support, e.degree = n)
+    (d : σ →₀ μ) {e : σ →₀ μ} (he : e ∈ (c.mapDomain (· + d)).support) :
+    e.degree = n + d.degree := by
+  classical
+  obtain ⟨e₀, he₀, rfl⟩ := Finset.mem_image.mp (mapDomain_support he)
+  rw [map_add, hc e₀ he₀]
+
+/-- Shifting the exponents of `c` by `d` scales the monomial sum
+`c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x` by `d.prod fun j k ↦ a j ^ k`. -/
+theorem sum_mapDomain_add_prod_pow_smul {σ R M : Type*} [CommMonoid R] [AddCommMonoid M]
+    [DistribMulAction R M] (a : σ → R) (d : σ →₀ ℕ) (c : (σ →₀ ℕ) →₀ M) :
+    ((c.mapDomain (· + d)).sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x) =
+      (d.prod fun j k ↦ a j ^ k) • (c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x) := by
+  rw [sum_mapDomain_index_inj (add_left_injective d), Finsupp.sum, Finsupp.sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  rw [prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _), mul_comm, mul_smul]
 
 /-- A power `a ^ degree f` is bounded by the power `b ^ degree (f.optionElim m)` of a larger
 base `b ≥ 1`, for any value `m` at `none`. -/
