@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Module.Equiv.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Transposition into a reflexive module
@@ -17,8 +15,9 @@ If `N` is reflexive, every linear map from the dual of `N` to the dual of `M` is
 of a unique map from `M` to `N`. The equivalence `LinearMap.dualMapEquiv` recovers this map
 by evaluating the given functionals at each vector of `M`.
 
-If `M` is reflexive and `N` is projective, then each retraction of the transpose of `f : M → N` is
-the transpose of a section of `f` (`LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id`).
+If `M` is reflexive and the linear functionals on `N` separate points, then each retraction of the
+transpose of `f : M → N` is the transpose of a section of `f`
+(`LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id`).
 -/
 
 public section

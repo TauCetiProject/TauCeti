@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Derivation.Schwarzian
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 public import TauCeti.RingTheory.PowerSeries.Basic
 
+import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+
 /-!
 # The Schwarzian of a formal coordinate
 
@@ -33,6 +35,8 @@ differentials: `{φ ∘ ψ, X} = {φ, X}(ψ) (ψ')² + {ψ, X}`.
   with the derivation `d/dX` over a base ring of the coefficients.
 * `TauCeti.FormalCoordinate.schwarzian_mul`, `TauCeti.FormalCoordinate.schwarzian_inv`: the
   Schwarzians of a composite and of an inverse.
+* `TauCeti.FormalCoordinate.schwarzian_eq_zero_of_three_eq_zero`: the Schwarzian vanishes in
+  characteristic three.
 * `TauCeti.FormalCoordinate.schwarzian_infinitesimal`: the Schwarzian of `X + e a`, `e² = 0`, is
   `e a'''`.
 
@@ -141,6 +145,19 @@ theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
   rw [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, ← PowerSeries.coe_derivative,
     ← PowerSeries.coe_derivative, toPowerSeries_homothety]
   simp
+
+/-- In characteristic three every Schwarzian vanishes: a third derivative is divisible by `6`. -/
+theorem schwarzian_eq_zero_of_three_eq_zero (h3 : (3 : R) = 0) (φ : FormalCoordinate R) :
+    φ.schwarzian = 0 := by
+  have h : (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)^[3] φ.toPowerSeries = 0 := by
+    have h6 : ((Nat.factorial 3 : ℕ) : R) = 0 := by
+      rw [show Nat.factorial 3 = 2 * 3 by decide, Nat.cast_mul, Nat.cast_ofNat (n := 3), h3,
+        mul_zero]
+    rw [← PowerSeries.factorial_smul_hasseDeriv, ← Nat.cast_smul_eq_nsmul R, h6, zero_smul]
+  rw [schwarzian_eq, h3, zero_mul, map_zero, zero_mul, sub_zero]
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
+    ← PowerSeries.coe_derivative] at h ⊢
+  rw [h, PowerSeries.coe_zero, mul_zero]
 
 /-- The Schwarzian of the infinitesimal coordinate change `X + e a`, `e² = 0`, is `e a'''`. -/
 @[simp]

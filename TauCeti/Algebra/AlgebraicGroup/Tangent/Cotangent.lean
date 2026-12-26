@@ -55,6 +55,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
+* `Derivation.tangentScalarExtensionEquiv_eq_dualTensorHom`: scalar extension of tangent vectors
+  through `dualTensorHom`.
 * `LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap`: the scalar extension of the
   transpose of a linear map of cotangent spaces is composition with this map.
 
@@ -835,12 +837,15 @@ theorem tangentScalarExtensionEquiv_one_tmul_self
   rw [tangentScalarExtensionEquiv_tmul, TauCeti.algEquivSelf_derivation_smul_apply,
     one_mul, Algebra.ofId_self, mapValue_id, LinearMap.id_apply]
 
-private lemma tangentScalarExtensionEquiv_eq_dualTensorHom
+/-- Scalar extension of tangent vectors is the map `dualTensorHom` from the extended cotangent
+dual to the linear maps on the cotangent space. -/
+lemma tangentScalarExtensionEquiv_eq_dualTensorHom
     (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
     tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z =
       cotangentLinearEquiv (dualTensorHom R (Bialgebra.CotangentSpace R A) B
         (TensorProduct.comm R B _ z)) :=
-  -- The equivalence has the same values as its version over the base ring.
+  -- By definition the equivalence is `comm`, then `dualTensorHomEquiv`, then
+  -- `cotangentLinearEquiv`; both definitions are unfolded here.
   congrArg cotangentLinearEquiv
     (LinearMap.congr_fun (toLinearMap_dualTensorHomEquiv ..) (TensorProduct.comm R B _ z))
 
@@ -856,8 +861,10 @@ theorem _root_.LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap {A' : Ty
         (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z) ∘ₗ s) := by
   rw [tangentScalarExtensionEquiv_eq_dualTensorHom, tangentScalarExtensionEquiv_eq_dualTensorHom,
     LinearEquiv.symm_apply_apply, LinearMap.baseChange_eq_lTensor, ← LinearMap.rTensor_comm]
-  exact congrArg cotangentLinearEquiv
-    (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := B) s) _)
+  have h := LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := B) s)
+    (TensorProduct.comm R B _ z)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.lcomp_apply'] at h
+  rw [h]
 
 /-- Scalar extension of tangent vectors intertwines the differential of `φ : A →ₐc[R] A'` on
 cotangent duals with precomposition of `B`-valued derivations. -/

@@ -32,10 +32,7 @@ The centralizers are those of homomorphisms `L → G` with coordinate map `π : 
 centralizer of a closed subgroup with Hopf ideal `J` is the case of the quotient map
 `Bialgebra.Quotient.mkBialgHom J.toIdeal`.
 
-The passage from `GL_n` to `G` holds for each homomorphism `G → G'` of affine groups over a
-commutative ring `R`, if the coordinate algebra of `L` is projective over `R`, the cotangent space
-of `G'` at the identity is finite projective, and that of `G` is finite. The retraction only has to
-be equivariant for `L`. The case of `GL_n` itself is
+The passage from `GL_n` to `G` is the first Main result below. The case of `GL_n` itself is
 `BialgHom.formallySmooth_quotient_centralizerHopfIdeal_generalLinear`.
 
 ## Main results
@@ -75,7 +72,7 @@ section Correction
 
 variable {R : Type u} {H' : Type v} {H : Type w} {A : Type x} [CommRing R]
   [CommRing H'] [_root_.HopfAlgebra R H'] [CommRing H] [_root_.HopfAlgebra R H]
-  [CommRing A] [Algebra R A] {I : Ideal A} (hI : I * I ≤ ⊥)
+  [CommRing A] [Algebra R A] {I : Ideal A}
   (s : CotangentSpace R H →ₗ[R] CotangentSpace R H')
   [Module.Finite R (CotangentSpace R H')] [Module.Projective R (CotangentSpace R H')]
   [Module.Finite R (CotangentSpace R H)] [Module.Projective R (CotangentSpace R H)]
@@ -233,8 +230,9 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
             (g := toConv h) hhZ i t)
     (commute_mapValue_mk_mapDomain π i Ideal.le_comap_map g hg₀ t)
   refine ⟨(x * toConv g).ofConv, ?_, toConv_injective ?_⟩
-  · exact (centralizerHopfIdeal_le_ker_iff_commute_of_injective π (x * toConv g) (AlgHom.id R _)
-      Function.injective_id).mpr hxg
+  · rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π (x * toConv g) (AlgHom.id R _)
+      Function.injective_id, AlgHom.id_comp, AlgHom.id_comp]
+    exact hxg
   · rw [← AlgHom.mapValue_apply, map_mul, mem_congruenceSubgroup_iff_mapValue_eq_one.mp hx,
       one_mul, AlgHom.mapValue_apply, ofConv_toConv]
 

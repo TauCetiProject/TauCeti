@@ -24,7 +24,8 @@ proves that conjugation by a point of `G(R)` on `G(R)_I` is the adjoint action o
   `Ad(g)` of the tangent vector of `x`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupMapOfCotangent_conjNormal`: the homomorphism
   `G'(R)_I → G(R)_I` given by a linear map of cotangent spaces is equivariant for conjugation
-  if the linear map is equivariant for the adjoint actions.
+  if both cotangent spaces are finite projective and the linear map is equivariant for the adjoint
+  actions.
 
 ## References
 
@@ -58,9 +59,7 @@ theorem congruenceTangentVector_conjNormal (g : WithConv (H →ₐ[k] R))
     (x : congruenceSubgroup k H I) :
     congruenceTangentVector hI (MulAut.conjNormal g x) =
       adDerivation R (pointInCounitAlgebra R g) (congruenceTangentVector hI x) := by
-  have hg : toConv (pointInCounitAlgebra R g).ofConv.toLinearMap *
-      toConv (pointInCounitAlgebra R g)⁻¹.ofConv.toLinearMap = 1 := by
-    rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
+  have hg := WithConv.algHom_toConv_mul_toConv_inv (pointInCounitAlgebra R g)
   suffices h : toConv (congruenceTangentVector hI (MulAut.conjNormal g x) :
         H →ₗ[k] CounitAlgebra k H R) =
       toConv ↑(adDerivation R (pointInCounitAlgebra R g) (congruenceTangentVector hI x)) from
@@ -93,12 +92,7 @@ theorem congruenceSubgroupMapOfCotangent_conjNormal (g' : WithConv (H' →ₐ[k]
   apply congruenceTangentVector_injective hI
   obtain ⟨z, hz⟩ := (tangentScalarExtensionEquiv (R := k) (A := H') (B := R)).surjective
     (congruenceTangentVector hI x)
-  -- On tensors, pulling back along `s` is `s.dualMap`, and `Ad` is the action of the point.
-  have hpull (w : TensorProduct k R (Module.Dual k (CotangentSpace k H'))) :
-      cotangentLinearEquiv
-          (cotangentLinearEquiv.symm (tangentScalarExtensionEquiv w) ∘ₗ s) =
-        tangentScalarExtensionEquiv (s.dualMap.baseChange R w) := by
-    rw [LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap]
+  -- On tensors, `Ad` is the action of the point, and pulling back along `s` is `s.dualMap`.
   have had' : adDerivation R (pointInCounitAlgebra R g') (tangentScalarExtensionEquiv z) =
       tangentScalarExtensionEquiv
         (Comodule.endOfPoint (Module.Dual k (CotangentSpace k H')) g'.ofConv z) := by
@@ -110,7 +104,8 @@ theorem congruenceSubgroupMapOfCotangent_conjNormal (g' : WithConv (H' →ₐ[k]
     rw [← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R)]
   rw [congruenceTangentVector_conjNormal, congruenceTangentVector_congruenceSubgroupMapOfCotangent,
     congruenceTangentVector_congruenceSubgroupMapOfCotangent, congruenceTangentVector_conjNormal,
-    ← hz, had', hpull, hpull, had, hs]
+    ← hz, had', ← LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap,
+    ← LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap, had, hs]
 
 end Pullback
 

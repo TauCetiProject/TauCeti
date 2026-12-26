@@ -115,18 +115,16 @@ theorem centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient :
     (centralizerHopfIdeal π).toIdeal =
       Ideal.span (Set.range fun p : H × X ↦ centralizerCoefficient π p.1 p.2) := by
   -- Both ideals have the same quotient maps.
-  have key (I : Ideal H) : (centralizerHopfIdeal π).toIdeal ≤ I ↔
-      Ideal.span (Set.range fun p : H × X ↦ centralizerCoefficient π p.1 p.2) ≤ I := by
-    have h := centralizerHopfIdeal_le_ker_iff_map_centralizerDefect_eq_zero π
-      (Ideal.Quotient.mkₐ R I)
-    rw [Ideal.Quotient.mkₐ_ker] at h
-    rw [h, Ideal.span_le, Set.range_subset_iff, Prod.forall]
-    refine forall_congr' fun x ↦ ?_
-    rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-      map_centralizerDefect_eq_zero_iff]
-    simp only [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem, SetLike.mem_coe]
-  exact le_antisymm ((key _).mpr le_rfl) ((key _).mp le_rfl)
+  refine eq_of_forall_ge_iff fun I ↦ ?_
+  have h := centralizerHopfIdeal_le_ker_iff_map_centralizerDefect_eq_zero π
+    (Ideal.Quotient.mkₐ R I)
+  rw [Ideal.Quotient.mkₐ_ker] at h
+  rw [h, Ideal.span_le, Set.range_subset_iff, Prod.forall]
+  refine forall_congr' fun x ↦ ?_
+  rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+    map_centralizerDefect_eq_zero_iff]
+  simp only [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem, SetLike.mem_coe]
 
 /-- **The centralizer ideal is finitely generated when `H` is of finite type**, over any base
 ring: the coefficients of the conjugation defects of finitely many algebra generators of `H`

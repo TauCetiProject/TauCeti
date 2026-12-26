@@ -66,9 +66,8 @@ variable {k : Type u} [CommRing k]
 whose coordinate algebra is a projective `k`-module.
 
 It is the ideal of the centralizer of the identity homomorphism of the group. Its quotient
-represents the universally central points of the group
-functor (`mem_centerPointsSubgroup_iff`), and `centerDefiningIdeal_le_iff` characterizes it as the
-smallest central Hopf ideal. -/
+represents the universally central points of the group functor (`mem_centerPointsSubgroup_iff`), and
+`centerDefiningIdeal_le_iff` characterizes it as the smallest central Hopf ideal. -/
 noncomputable def centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     HopfIdeal k H :=
   BialgHom.centralizerHopfIdeal (BialgHom.id k H)

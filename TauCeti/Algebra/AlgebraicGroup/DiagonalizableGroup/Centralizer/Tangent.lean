@@ -273,18 +273,26 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
   have hP'P : P' * P = 1 := WithConv.algHom_toConv_inv_mul_toConv p
   -- The adjoint action of the universal point is convolution conjugation.
   have had : Derivation.adDerivation A p d' = d' ↔ P * D * P' = D := by
-    refine ⟨fun he ↦ by rw [← Derivation.toConv_coe_adDerivation, he], fun he ↦ ?_⟩
-    ext a
-    rw [Derivation.adDerivation_apply]
-    exact DFunLike.congr_fun (congrArg ofConv he) a
+    constructor
+    · intro he
+      rw [← Derivation.toConv_coe_adDerivation, he]
+    · intro he
+      ext a
+      rw [Derivation.adDerivation_apply]
+      exact DFunLike.congr_fun (congrArg ofConv he) a
   rw [had]
-  refine ⟨fun hcomm ↦ ?_, fun he h ↦ ?_⟩
-  · have hDP : D * P = P * D := by
-      refine sub_eq_zero.mp (ofConv_injective (LinearMap.ext fun h ↦ ?_))
-      rw [hcomm, ofConv_zero, LinearMap.zero_apply]
+  constructor
+  · intro hcomm
+    have hDP : D * P = P * D := by
+      rw [← sub_eq_zero]
+      apply ofConv_injective
+      rw [ofConv_zero]
+      exact LinearMap.ext hcomm
     rw [← hDP, mul_assoc, hPP', mul_one]
-  · have hPD : P * D = D * P := by
-      rw [← mul_one (P * D), ← hP'P, ← mul_assoc, he]
+  · intro he h
+    have hPD : P * D = D * P := by
+      calc P * D = P * D * P' * P := by rw [mul_assoc (P * D), hP'P, mul_one]
+        _ = D * P := by rw [he]
     rw [hPD, sub_self, ofConv_zero, LinearMap.zero_apply]
 
 /-- The Lie algebra of the centralizer of a diagonalizable subgroup is the trivial weight space of

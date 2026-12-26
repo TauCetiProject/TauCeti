@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.Smooth.QuotientLift
 
 /-!
@@ -50,12 +51,9 @@ theorem centralizerHopfIdeal_le_ker_iff_sum_tmul (π : coordinateHopfAlgebra k n
       ∀ i j,
         ∑ l, (pointsMulEquiv n a).val i l ⊗ₜ[k] (pointsMulEquiv n (toConv π.toAlgHom)).val l j =
         ∑ l, (pointsMulEquiv n a).val l j ⊗ₜ[k] (pointsMulEquiv n (toConv π.toAlgHom)).val i l := by
-  have hπ (f : C →ₐ[k] A ⊗[k] C) :
-      mapDomain π (toConv f) = AlgHom.mapValue f (toConv π.toAlgHom) := by
-    rw [mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv]
   rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π a (AlgHom.id k _)
     Function.injective_id, commute_iff_eq, ← (pointsMulEquiv n).injective.eq_iff, map_mul,
-    map_mul, hπ, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue, Units.ext_iff,
+    map_mul, mapDomain_toConv, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue, Units.ext_iff,
     ← Matrix.ext_iff]
   simp [Matrix.mul_apply]
 
@@ -81,10 +79,12 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_generalLinear
     rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.map_apply]
     simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
       LinearMap.id_apply] using LinearMap.congr_fun hσ (M₀ i j)
+  have : IsLocalHom (Ideal.Quotient.mk I) :=
+    ⟨fun _ ↦ (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp⟩
   have hunit : IsUnit (M₀.map σ) := by
-    rw [Matrix.isUnit_iff_isUnit_det, ← IsNilpotent.isUnit_quotient_mk_iff (I := I) ⟨2, hI⟩,
-      RingHom.map_det, hM]
-    exact (Matrix.isUnit_iff_isUnit_det _).mp (pointsMulEquiv n (toConv g₀)).isUnit
+    refine (Matrix.isUnit_map_iff (Ideal.Quotient.mk I) _).mp ?_
+    rw [← RingHom.mapMatrix_apply, hM]
+    exact (pointsMulEquiv n (toConv g₀)).isUnit
   obtain ⟨m, hm⟩ := hunit
   refine ⟨((pointsMulEquiv n).symm m).ofConv, ?_, ?_⟩
   · -- The section keeps the linear equations of the centralizer.

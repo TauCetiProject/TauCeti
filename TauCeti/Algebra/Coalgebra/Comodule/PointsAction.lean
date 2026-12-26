@@ -581,8 +581,7 @@ variable [CommSemiring A] [Algebra R A]
 of the points `g ∘ ψ₁` on `V` and `g ∘ ψ₂` on `W`, for each point `g` of `C`. For bialgebra maps the
 hypothesis says that `f` is a map of `C`-comodules between the corestrictions of `V` and `W`. -/
 theorem _root_.LinearMap.baseChange_comp_endOfPoint_comp_of_coact {C : Type*} [Semiring C]
-    [Algebra R C]
-    (f : V →ₗ[R] W) (ψ₁ : H₂ →ₐ[R] C) (ψ₂ : H₁ →ₐ[R] C)
+    [Algebra R C] (f : V →ₗ[R] W) (ψ₁ : H₂ →ₐ[R] C) (ψ₂ : H₁ →ₐ[R] C)
     (hψ : ∀ x : V, TensorProduct.map f ψ₁.toLinearMap (coact (R := R) (C := H₂) x) =
       ψ₂.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
     (g : C →ₐ[R] A) :
