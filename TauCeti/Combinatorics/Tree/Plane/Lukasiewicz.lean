@@ -272,6 +272,20 @@ theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
   simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
 
+/-- Lower bounds for the paths of `u` and `v` at all times add up to a lower bound for the path of
+`u ++ v`. -/
+theorem add_le_lukasiewiczPath_append {u v : List ℕ} {a b : ℤ}
+    (hu : ∀ j, a ≤ u.lukasiewiczPath j) (hv : ∀ j, b ≤ v.lukasiewiczPath j) (j : ℕ) :
+    a + b ≤ (u ++ v).lukasiewiczPath j := by
+  obtain hj | hj := le_total j u.length
+  · have hb := hv 0
+    rw [lukasiewiczPath_zero] at hb
+    rw [lukasiewiczPath_append_of_le_length hj]
+    exact (add_le_of_nonpos_right hb).trans (hu j)
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [lukasiewiczPath_length_add_append]
+    exact add_le_add (hu _) (hv i)
+
 /-! ### Forest codes -/
 
 /-- A word `w` is a forest code for `r` when its Łukasiewicz path stays above `-r` before time
@@ -316,6 +330,14 @@ forest code for `r + k`: the first root contributes `k` trees to the remaining f
       have := hlt j (by omega)
       rw [lukasiewiczPath_cons_succ]
       omega
+
+/-- The path of a forest code for `r` never goes below `-r`. -/
+theorem IsForestCode.neg_le_lukasiewiczPath {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) (j : ℕ) :
+    -(r : ℤ) ≤ w.lukasiewiczPath j := by
+  obtain ⟨hlt, heq⟩ := isForestCode_iff.1 h
+  obtain hj | hj := lt_or_ge j w.length
+  · exact (hlt j hj).le
+  · rw [lukasiewiczPath_of_length_le hj, heq]
 
 /-- In a forest code for `r`, the letters add up to the length of the word minus `r`. -/
 theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) :
