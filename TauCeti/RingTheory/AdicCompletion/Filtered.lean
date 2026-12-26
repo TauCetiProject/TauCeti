@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Category.ModuleCat.Tower.Reduction
@@ -42,6 +43,9 @@ The motivating example is the integral completion of a universal enveloping alge
   generated, with representative equations for the equivalence and its inverse.
 * `Ideal.extendedIdealToCompletionAlgEquiv`: an `I`-adically complete algebra is its own
   completion.
+* `Ideal.isNoetherianRing_extendedIdealCompletion` and
+  `Ideal.isNoetherianRing_mulOpposite_extendedIdealCompletion`: for `I` finitely generated, the
+  completion of `A` is left (right) Noetherian as soon as `A ⧸ I A` is.
 * `Ideal.extendedIdealCompletionExtension`: an algebra map into an `I`-adically complete algebra
   extends to the completion, with no finiteness hypothesis on `I`;
   `Ideal.extendedIdealCompletion_algHom_ext` and `Ideal.extendedIdealCompletionExtension_unique`
@@ -509,5 +513,37 @@ theorem extendedIdealCompletionExtension_comp_extendedIdealCompletionMap [IsAdic
     extendedIdealCompletionMap_comp, AlgHom.comp_assoc]
 
 end Extension
+
+/-! ### Noetherianity -/
+
+/-- Reducing the completion modulo the extended ideal itself recovers the reduction of `A`: the
+case of order zero of `Ideal.extendedIdealCompletionQuotientEquiv`, with the first powers
+omitted. -/
+private def extendedIdealCompletionReductionEquiv (hI : I.FG) :
+    (I.extendedIdealCompletion A ⧸ I.map (algebraMap R (I.extendedIdealCompletion A))) ≃+*
+      A ⧸ I.map (algebraMap R A) :=
+  (Ideal.quotEquivOfEq (by rw [zero_add, Submodule.pow_one])).trans <|
+    (extendedIdealCompletionQuotientEquiv (A := A) I hI 0).toRingEquiv.trans <|
+      Ideal.quotEquivOfEq (by rw [zero_add, Submodule.pow_one])
+
+/-- **Noetherianity of the completion of a noncommutative algebra.** For a finitely generated ideal
+`I` of `R`, the completion of an `R`-algebra `A` along the powers of the extended ideal is left
+Noetherian as soon as `A ⧸ I A` is left Noetherian, in particular when `A` is. -/
+theorem isNoetherianRing_extendedIdealCompletion (hI : I.FG)
+    [IsNoetherianRing (A ⧸ I.map (algebraMap R A))] :
+    IsNoetherianRing (I.extendedIdealCompletion A) :=
+  have := I.isAdicComplete_extendedIdealCompletion (A := A) hI
+  have := isNoetherianRing_of_ringEquiv _ (extendedIdealCompletionReductionEquiv (A := A) I hI).symm
+  isNoetherianRing_of_isAdicComplete_algebra I _ hI
+
+/-- For a finitely generated ideal `I` of `R`, the completion of an `R`-algebra `A` along the
+powers of the extended ideal is right Noetherian as soon as `A ⧸ I A` is right Noetherian. -/
+theorem isNoetherianRing_mulOpposite_extendedIdealCompletion (hI : I.FG)
+    [IsNoetherianRing (A ⧸ I.map (algebraMap R A))ᵐᵒᵖ] :
+    IsNoetherianRing (I.extendedIdealCompletion A)ᵐᵒᵖ :=
+  have := I.isAdicComplete_extendedIdealCompletion (A := A) hI
+  have := isNoetherianRing_of_ringEquiv _
+    (RingEquiv.op (extendedIdealCompletionReductionEquiv (A := A) I hI).symm)
+  isNoetherianRing_mulOpposite_of_isAdicComplete_algebra I _ hI
 
 end Ideal

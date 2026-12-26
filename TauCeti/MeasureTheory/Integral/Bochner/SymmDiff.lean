@@ -21,12 +21,16 @@ product of the `L^p` seminorm of `f` on the symmetric difference and a power of 
 symmetric difference (`TauCeti.edist_setIntegral_le_eLpNorm_symmDiff_mul`). For Lebesgue measure on
 the line, this gives the Hölder continuity in the endpoints of the integrals over intervals of a
 function in `L^p`, `p > 1`.
+
+The integrals of an integrable function over sets converging in measure converge, whether or not
+the sets are measurable
+(`MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_measure_symmDiff_inter`).
 -/
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal symmDiff
+open Filter MeasureTheory Set
+open scoped ENNReal symmDiff Topology
 
 namespace TauCeti
 
@@ -80,5 +84,42 @@ theorem edist_setIntegral_le_eLpNorm_symmDiff_mul {f : α → E} {p : ℝ≥0∞
   · have hft : ¬IntegrableOn f t μ := fun hft ↦
       hfs ((hf.union hft).mono_set (le_symmDiff_sup_right s t))
     simp [integral_undef hfs, integral_undef hft]
+
+/-- **Continuity of the set integral in the set.** If `f` is integrable and the sets `s i` converge
+to the set `t` in (outer) measure inside a set `K` off which `f` vanishes, then the integrals of `f`
+over `s i` converge to the integral of `f` over `t`. None of the sets need be measurable. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_measure_symmDiff_inter
+    {ι : Type*} {l : Filter ι} {f : α → E} {s : ι → Set α} {t K : Set α} (hf : Integrable f μ)
+    (hfK : ∀ x ∉ K, f x = 0) (h : Tendsto (fun i => μ ((s i ∆ t) ∩ K)) l (𝓝 0)) :
+    Tendsto (fun i => ∫ x in s i, f x ∂μ) l (𝓝 (∫ x in t, f x ∂μ)) := by
+  -- Only the part of a set in the support of `f` contributes to the integral.
+  have hsupp (A : Set α) : ∫ x in A, f x ∂μ = ∫ x in Function.support f ∩ A, f x ∂μ := by
+    rw [← Measure.restrict_restrict₀ (hf.1.nullMeasurableSet_support.mono_ac
+      Measure.restrict_le_self.absolutelyContinuous), setIntegral_support]
+  -- The integrals agree off the measurable hull `H i` of `(s i ∆ t) ∩ K`, which is small.
+  let H (i : ι) : Set α := toMeasurable μ ((s i ∆ t) ∩ K)
+  have hsplit (i : ι) (A : Set α) :
+      ∫ x in A, f x ∂μ = ∫ x in H i ∩ A, f x ∂μ + ∫ x in (H i)ᶜ ∩ A, f x ∂μ := by
+    have hH : MeasurableSet (H i) := measurableSet_toMeasurable _ _
+    rw [← Measure.restrict_restrict hH, ← Measure.restrict_restrict hH.compl,
+      integral_add_compl hH hf.integrableOn]
+  have hoff (i : ι) : ∫ x in (H i)ᶜ ∩ s i, f x ∂μ = ∫ x in (H i)ᶜ ∩ t, f x ∂μ := by
+    rw [hsupp, hsupp ((H i)ᶜ ∩ t)]
+    congr 2
+    ext x
+    have hx : x ∈ (s i ∆ t) ∩ K → x ∈ H i := fun hx => subset_toMeasurable _ _ hx
+    have hxK : f x ≠ 0 → x ∈ K := fun hx => by_contra fun hxK => hx (hfK x hxK)
+    simp only [mem_inter_iff, Function.mem_support, mem_compl_iff, mem_symmDiff] at hx ⊢
+    tauto
+  have hzero (A : ι → Set α) : Tendsto (fun i => ∫ x in H i ∩ A i, f x ∂μ) l (𝓝 0) :=
+    hf.tendsto_setIntegral_nhds_zero <| tendsto_of_tendsto_of_tendsto_of_le_of_le
+      tendsto_const_nhds h (fun _ => zero_le) fun i =>
+        (measure_mono inter_subset_left).trans_eq (measure_toMeasurable _)
+  rw [← sub_zero (∫ x in t, f x ∂μ), ← tendsto_sub_nhds_zero_iff]
+  have hlim := (hzero s).sub (hzero fun _ => t)
+  rw [sub_zero] at hlim
+  refine hlim.congr fun i => ?_
+  rw [hsplit i (s i), hsplit i t, hoff i]
+  abel
 
 end TauCeti
