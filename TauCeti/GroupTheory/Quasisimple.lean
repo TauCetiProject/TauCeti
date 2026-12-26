@@ -100,16 +100,20 @@ theorem le_center_of_normal (h : IsQuasisimple G) {N : Subgroup G} (hN : N.Norma
   have := h.isPerfect
   exact hN.le_of_isSimpleGroup_quotient hN'
 
-/-- A normal subgroup either contains a given normal quasisimple subgroup or centralizes it.
-This reduces the normal subgroup problem in an overgroup to computing a centralizer. -/
-theorem le_or_le_centralizer {K : Subgroup G} [K.Normal] (h : IsQuasisimple K)
-    (N : Subgroup G) [N.Normal] : K ≤ N ∨ N ≤ centralizer (K : Set G) := by
+/-- If a quasisimple subgroup `K` and a subgroup `N` normalize each other, then `N`
+either contains `K` or centralizes it. -/
+theorem le_or_le_centralizer {K : Subgroup G} (h : IsQuasisimple K) (N : Subgroup G)
+    (hKN : K ≤ normalizer (N : Set G)) (hNK : N ≤ normalizer (K : Set G)) :
+    K ≤ N ∨ N ≤ centralizer (K : Set G) := by
   refine or_iff_not_imp_left.mpr fun hn ↦ ?_
   have hZ : N.subgroupOf K ≤ center K :=
-    h.le_center_of_normal inferInstance (mt subgroupOf_eq_top.mp hn)
+    h.le_center_of_normal (normal_subgroupOf_of_le_normalizer hKN) (mt subgroupOf_eq_top.mp hn)
   -- The intersection is central in K, so the three subgroups lemma kills [K,K,N].
   have hc : ⁅⁅K, N⁆, K⁆ = ⊥ := by
-    refine commutator_eq_bot_iff_le_centralizer.mpr ((commutator_le_inf K N).trans ?_)
+    have hle : ⁅K, N⁆ ≤ K ⊓ N :=
+      le_inf (le_normalizer_iff_commutator_le_left.mp hNK)
+        (le_normalizer_iff_commutator_le_right.mp hKN)
+    refine commutator_eq_bot_iff_le_centralizer.mpr (hle.trans ?_)
     intro x hx
     rw [mem_inf] at hx
     have hxZ := hZ (mem_subgroupOf.mpr hx.2 : (⟨x, hx.1⟩ : K) ∈ N.subgroupOf K)

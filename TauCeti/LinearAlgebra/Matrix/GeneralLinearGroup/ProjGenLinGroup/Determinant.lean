@@ -103,10 +103,14 @@ theorem detClass_surjective [Nonempty n] :
 
 /-- The projective determinant realizes the abelianization of `PGL` whenever the
 determinant realizes that of `GL`. -/
-theorem isAbelianization_detClass [Nonempty n]
+theorem isAbelianization_detClass
     (h : Group.IsAbelianization (GeneralLinearGroup.det (n := n) (R := R))) :
     Group.IsAbelianization (detClass (n := n) (R := R)) := by
-  refine ⟨detClass_surjective, ?_⟩
+  refine ⟨?_, ?_⟩
+  · intro x
+    obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨g, rfl⟩ := h.surjective u
+    exact ⟨mk g, detClass_mk⟩
   rw [ker_detClass, SpecialLinearGroup.toPGL, MonoidHom.range_comp,
     SpecialLinearGroup.range_toGL_eq_ker_det, h.ker_eq,
     map_commutator_of_surjective mk_surjective]

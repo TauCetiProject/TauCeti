@@ -42,7 +42,8 @@ theorem normal_iff_le_center_or_ker_det_le (N : Subgroup (GL ι F))
     have hK : TauCeti.IsQuasisimple (GeneralLinearGroup.det (n := ι) (R := F)).ker := by
       exact SpecialLinearGroup.toGLKerEquiv.isQuasisimple_congr.mp
         (SpecialLinearGroup.isQuasisimple_of_commutator_eq_top h)
-    refine (hK.le_or_le_centralizer N).symm.imp_left fun hc ↦ ?_
+    have hd := hK.le_or_le_centralizer N le_normalizer_of_normal le_normalizer_of_normal
+    refine hd.symm.imp_left fun hc ↦ ?_
     rw [← TauCeti.centralizer_elementarySubgroup]
     exact hc.trans (centralizer_le TauCeti.elementarySubgroup_le_ker_det)
   · rintro (hc | hk)
