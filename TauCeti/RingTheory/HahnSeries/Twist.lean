@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HahnSeries.Multiplication
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 
 /-!
@@ -29,6 +30,8 @@ gives the coefficientwise Galois action on Puiseux series, `t ^ (k / n) ↦ ζ�
 
 * `HahnSeries.twistLinearMap χ` is the `R`-linear endomorphism of `HahnSeries Γ V` multiplying the
   coefficient of degree `g` by `χ (.ofAdd g)` for any `R`-module `V`.
+* `HahnSeries.twistLinearEquiv χ` is the linear automorphism associated to a unit-valued
+  character. It preserves supports and its inverse is the twist by the inverse character.
 * `HahnSeries.twist χ`: the `R`-algebra endomorphism of `HahnSeries Γ A` multiplying the
   coefficient of `t ^ g` by `χ g`.
 * `HahnSeries.twistEquiv`: the twists by unit-valued characters, as a homomorphism to the
@@ -103,6 +106,48 @@ theorem twistLinearMap_mul (χ ψ : Multiplicative Γ →* R) :
   ext x g
   rw [coeff_twistLinearMap, LinearMap.comp_apply, coeff_twistLinearMap, coeff_twistLinearMap,
     mul_apply, mul_smul]
+
+/-- A unit-valued character acts on module-valued Hahn series by multiplying the
+coefficient at each exponent by the corresponding unit. Products act by composition. -/
+noncomputable def twistLinearEquiv :
+    (Multiplicative Γ →* Rˣ) →* (HahnSeries Γ V ≃ₗ[R] HahnSeries Γ V) :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv R _).toMonoidHom.comp
+    (({ toFun := twistLinearMap
+        map_one' := twistLinearMap_one
+        map_mul' := twistLinearMap_mul } :
+      (Multiplicative Γ →* R) →* Module.End R (HahnSeries Γ V)).comp
+        (MonoidHom.compHom (Units.coeHom R))).toHomUnits
+
+/-- Forgetting invertibility recovers the linear twist by the underlying character. -/
+theorem twistLinearEquiv_apply (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ V) :
+    twistLinearEquiv χ x = twistLinearMap ((Units.coeHom R).comp χ) x := by
+  simp [twistLinearEquiv]
+
+@[simp]
+theorem coeff_twistLinearEquiv (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ V) (g : Γ) :
+    (twistLinearEquiv χ x).coeff g = (χ (.ofAdd g) : R) • x.coeff g := by
+  rw [twistLinearEquiv_apply, coeff_twistLinearMap, MonoidHom.comp_apply, Units.coeHom_apply]
+
+@[simp]
+theorem twistLinearEquiv_single (χ : Multiplicative Γ →* Rˣ) (g : Γ) (v : V) :
+    twistLinearEquiv χ (single g v) = single g ((χ (.ofAdd g) : R) • v) := by
+  rw [twistLinearEquiv_apply, twistLinearMap_single, MonoidHom.comp_apply, Units.coeHom_apply]
+
+/-- The inverse twist is the twist by the pointwise inverse character. -/
+theorem twistLinearEquiv_symm (χ : Multiplicative Γ →* Rˣ) :
+    (twistLinearEquiv χ).symm = (twistLinearEquiv χ⁻¹ : HahnSeries Γ V ≃ₗ[R] HahnSeries Γ V) := by
+  exact (map_inv (twistLinearEquiv (V := V)) χ).symm
+
+@[simp]
+theorem coeff_twistLinearEquiv_symm (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ V) (g : Γ) :
+    ((twistLinearEquiv χ).symm x).coeff g = (((χ (.ofAdd g))⁻¹ : Rˣ) : R) • x.coeff g := by
+  rw [twistLinearEquiv_symm, coeff_twistLinearEquiv, inv_apply]
+
+@[simp]
+theorem support_twistLinearEquiv (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ V) :
+    (twistLinearEquiv χ x).support = x.support := by
+  ext g
+  simp only [mem_support, coeff_twistLinearEquiv, ne_eq, Units.isUnit, IsUnit.smul_eq_zero]
 
 variable [IsOrderedCancelAddMonoid Γ]
 

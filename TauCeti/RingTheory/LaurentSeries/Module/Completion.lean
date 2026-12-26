@@ -25,7 +25,8 @@ After an arbitrary change of coefficient rings, the new lattice identifies with 
 limit of the finite windows extended separately. This comparison intertwines multiplication
 by the parameter with the finite shifts. It is natural in the module and compatible
 with successive coefficient extensions. Right exact sequences and splittings are
-preserved on the resulting limits.
+preserved on the resulting limits. Dilation `X ↦ qX` corresponds to the scalar extensions of
+the finite dilations. After localization, it acts on Laurent scalars by the same substitution.
 -/
 
 public section
@@ -274,7 +275,7 @@ theorem jetLimitπ_apply (a : ℤ) (n : ℕ) (x : (baseChangeJetTower R V A a).l
 
 /-- Truncating a tensor component of a compatible family gives the shorter component. -/
 @[simp]
-theorem projection_baseChange_jetLimitπ (a : ℤ) {m n : ℕ} (hmn : m ≤ n)
+theorem latticeQuotientProjection_baseChange_jetLimitπ (a : ℤ) {m n : ℕ} (hmn : m ≤ n)
     (x : (baseChangeJetTower R V A a).lim) :
     (latticeQuotientProjection R V a (show a + (m : ℤ) ≤ a + n by omega)).baseChange A
       (jetLimitπ R V A a n x) = jetLimitπ R V A a m x := by
@@ -299,7 +300,7 @@ theorem jetLimitπ_jetLimitLift (a : ℤ) {P : Type*} [AddCommGroup P] [Module A
     jetLimitπ R V A a n (jetLimitLift R V A a f hf x) = f n x :=
   (jetLimitπ_apply R V A a n _).trans ((baseChangeJetTower R V A a).coe_limLift_apply f hf x n)
 
-private theorem projection_baseChange_jet (a : ℤ) (n : ℕ)
+private theorem latticeQuotientProjection_baseChange_jet (a : ℤ) (n : ℕ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) :
     (latticeQuotientProjection R V a
       (show a + (n : ℤ) ≤ a + ↑(n + 1 : ℕ) by omega)).baseChange A
@@ -321,7 +322,7 @@ noncomputable def toBaseChangeJetLimit (a : ℤ) :
         intro x
         rw [baseChangeJetTower_transition]
         -- The tower object is the tensor product bundled as an A-module.
-        exact projection_baseChange_jet R V A a n x)
+        exact latticeQuotientProjection_baseChange_jet R V A a n x)
 
 /-- The finite base change comparison sends the `n`-th component of
 `toBaseChangeJetLimit x` to the `n`-th jet of `x`. -/
@@ -351,7 +352,7 @@ theorem toBaseChangeJetLimit_bijective (a : ℤ) :
   intro y
   refine (existsUnique_congr fun x ↦ ?_).mpr
     (existsUnique_baseChange_latticeJet R V A a (fun n ↦ jetLimitπ R V A a n y)
-      (fun _ _ h ↦ projection_baseChange_jetLimitπ R V A a h y))
+      (fun _ _ h ↦ latticeQuotientProjection_baseChange_jetLimitπ R V A a h y))
   simp only [← jetLimitπ_toBaseChangeJetLimit_eq_iff]
   exact ⟨fun h n ↦ congrArg (jetLimitπ R V A a n) h, jetLimit_ext R V A⟩
 
@@ -424,7 +425,8 @@ theorem jetLimitπ_toBaseChangeJetLimit_map (f : V →ₗ[R] W) (a : ℤ)
 
 universe v
 
-private theorem projection_baseChange_map (f : V →ₗ[R] W) (a : ℤ) {b c : ℤ} (h : b ≤ c) :
+private theorem latticeQuotientProjection_baseChange_map (f : V →ₗ[R] W) (a : ℤ)
+    {b c : ℤ} (h : b ≤ c) :
     (latticeQuotientProjection R W a h).baseChange A ∘ₗ
         (latticeQuotientMap f a c).baseChange A =
       (latticeQuotientMap f a b).baseChange A ∘ₗ
@@ -444,7 +446,7 @@ noncomputable def baseChangeJetTowerMap {V W : Type v}
     rintro ⟨m⟩ ⟨n⟩ h
     apply ModuleCat.hom_ext
     simp only [baseChangeJetTower, ModuleCat.hom_comp, ModuleCat.hom_ofHom, unop_op]
-    exact (projection_baseChange_map A f a
+    exact (latticeQuotientProjection_baseChange_map A f a
       (show a + (n : ℤ) ≤ a + m by have : n ≤ m := leOfHom h.unop; omega)).symm
 
 /-- At each level the tower map is scalar extension of the finite window map. -/
@@ -488,9 +490,9 @@ noncomputable def baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ) :
       intro n
       apply LinearMap.ext
       intro x
-      have h := projection_baseChange_jetLimitπ R V A a (Nat.le_succ n) x
+      have h := latticeQuotientProjection_baseChange_jetLimitπ R V A a (Nat.le_succ n) x
       rw [baseChangeJetTower_transition]
-      refine (LinearMap.congr_fun (projection_baseChange_map A f a
+      refine (LinearMap.congr_fun (latticeQuotientProjection_baseChange_map A f a
         (show a + (n : ℤ) ≤ a + ↑(n + 1 : ℕ) by omega)) (jetLimitπ R V A a (n + 1) x)).trans ?_
       exact congrArg ((latticeQuotientMap f a (a + n)).baseChange A) h)
 

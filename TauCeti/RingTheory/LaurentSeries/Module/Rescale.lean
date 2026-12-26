@@ -28,15 +28,14 @@ open TauCeti.HahnModule
 
 variable {R : Type*} [CommSemiring R] (V : Type*) [AddCommMonoid V] [Module R V]
 
-/-- Dilation as a multiplicative family of linear automorphisms. -/
+open LinearMap.GeneralLinearGroup in
+/-- For a unit `q`, substitution `X ↦ qX` multiplies each coefficient of degree `i` by
+`q ^ i`. The resulting linear automorphisms form a multiplicative family. -/
 def rescale : Rˣ →* (HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V) :=
-  let twist : (Multiplicative ℤ →* R) →* Module.End R (HahnSeries ℤ V) :=
-    { toFun := HahnSeries.twistLinearMap
-      map_one' := HahnSeries.twistLinearMap_one
-      map_mul' := HahnSeries.twistLinearMap_mul }
-  let χ := (MonoidHom.compHom (Units.coeHom R)).comp (zpowersMulHom Rˣ).toMonoidHom
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv R _).toMonoidHom.comp
-    ((ofLinearEquiv R).conjRingEquiv.toMonoidHom.comp (twist.comp χ)).toHomUnits
+  let e : HahnSeries ℤ V ≃ₗ[R] HahnModule ℤ R V := ofLinearEquiv R
+  let transport := ((generalLinearEquiv R _).symm.trans (congrLinearEquiv e)).trans
+    (generalLinearEquiv R _)
+  transport.toMonoidHom.comp (HahnSeries.twistLinearEquiv.comp (zpowersMulHom Rˣ).toMonoidHom)
 
 @[simp]
 theorem rescale_symm (q : Rˣ) : (rescale V q).symm = rescale V q⁻¹ := by
@@ -46,27 +45,28 @@ theorem rescale_symm (q : Rˣ) : (rescale V q).symm = rescale V q⁻¹ := by
 
 variable {V}
 
+open LinearMap.GeneralLinearGroup in
+/-- Under the identification with Hahn series, dilation twists by the powers of `q`. -/
+theorem rescale_apply (q : Rˣ) (x : HahnModule ℤ R V) :
+    rescale V q x = of R (HahnSeries.twistLinearEquiv (zpowersHom Rˣ q) ((of R).symm x)) := by
+  simp [rescale, generalLinearEquiv, zpowersMulHom]
+
 @[simp]
 theorem coeff_rescale (q : Rˣ) (x : HahnModule ℤ R V) (i : ℤ) :
     ((of R).symm (rescale V q x)).coeff i = (↑(q ^ i) : R) • ((of R).symm x).coeff i := by
-  simp [rescale, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, zpowersMulHom]
+  simp [rescale_apply]
 
 /-- Dilation of a Laurent monomial multiplies its coefficient by the matching power. -/
 @[simp]
 theorem rescale_single (q : Rˣ) (n : ℤ) (v : V) :
     rescale V q (of R (HahnSeries.single n v)) =
       of R (HahnSeries.single n ((↑(q ^ n) : R) • v)) := by
-  apply HahnModule.ext
-  funext i
-  simp only [coeff_rescale, Equiv.symm_apply_apply, HahnSeries.coeff_single]
-  split <;> simp_all
+  simp [rescale_apply]
 
 @[simp]
 theorem support_rescale (q : Rˣ) (x : HahnModule ℤ R V) :
     ((of R).symm (rescale V q x)).support = ((of R).symm x).support := by
-  ext i
-  rw [HahnSeries.mem_support, HahnSeries.mem_support, coeff_rescale, ne_eq, ne_eq,
-    (q ^ i).isUnit.smul_eq_zero]
+  simp [rescale_apply]
 
 /-- Parameter dilation is semilinear for the dilation of scalar Laurent series. -/
 theorem rescale_smul (q : Rˣ) (p : R⸨X⸩) (x : HahnModule ℤ R V) :
@@ -104,8 +104,10 @@ def latticeRescale (q : Rˣ) (a : ℤ) :
     simpa only [mem_powerSeriesLattice, rescale_mem_lattice_iff] using x.property⟩
   invFun x := ⟨rescale V q⁻¹ x.val, by
     simpa only [mem_powerSeriesLattice, rescale_mem_lattice_iff] using x.property⟩
-  left_inv x := Subtype.ext ((rescale V q).symm_apply_apply x.val)
-  right_inv x := Subtype.ext ((rescale V q).apply_symm_apply x.val)
+  left_inv x := Subtype.ext (by
+    simpa only [rescale_symm] using (rescale V q).symm_apply_apply x.val)
+  right_inv x := Subtype.ext (by
+    simpa only [rescale_symm] using (rescale V q).apply_symm_apply x.val)
   map_add' x y := Subtype.ext (map_add (rescale V q) x.val y.val)
   map_smul' r x := Subtype.ext (map_smul (rescale V q) r x.val)
 
