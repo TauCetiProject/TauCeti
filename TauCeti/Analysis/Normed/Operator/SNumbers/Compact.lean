@@ -154,10 +154,11 @@ theorem totallyBounded_of_tendsto_kolmogorovNumber_atTop_nhds_zero {T : E →L[�
   have : ProperSpace 𝕜 := FiniteDimensional.proper 𝕜 𝕜
   refine (TauCeti.isCompactoidSet_iff_totallyBounded (K := 𝕜)).1 <|
     TauCeti.isCompactoidSet_of_forall_exists_norm_sub_lt fun r hr ↦ ?_
-  -- A subspace `V` of finite dimension with `‖π_V ∘ T‖ < r`.
+  -- A subspace `V` of finite dimension that approximates `T(B_E)` to within `r`.
   have hη : (0 : ℝ≥0) < r.toNNReal := Real.toNNReal_pos.2 hr
   obtain ⟨n, hn⟩ := (hT.eventually (gt_mem_nhds hη)).exists
-  obtain ⟨V, hV, hVT⟩ := exists_nnnorm_mkQL_comp_lt_of_kolmogorovNumber_lt hn
+  obtain ⟨V, hV, hVT⟩ := exists_forall_exists_mem_norm_sub_lt_of_kolmogorovNumber_lt hn
+  rw [Real.coe_toNNReal r hr.le] at hVT
   have : FiniteDimensional 𝕜 V :=
     Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
   have : FiniteDimensional 𝕜 (SeparationQuotient V) := SeparationQuotient.instModuleFinite
@@ -176,17 +177,10 @@ theorem totallyBounded_of_tendsto_kolmogorovNumber_atTop_nhds_zero {T : E →L[�
     (hball.image uniformContinuous_subtypeVal).isCompactoidSet, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
   -- `T x` lies within `r` of a point `v ∈ V`, which has norm at most `‖T‖ + r`.
-  have hdist : infDist (T x) (V : Set F) < r := by
-    rw [← V.norm_mkQL_apply]
-    calc ‖V.mkQL (T x)‖ = ‖(V.mkQL ∘L T) x‖ := by rw [comp_apply]
-      _ ≤ ‖V.mkQL ∘L T‖ * ‖x‖ := le_opNorm _ _
-      _ ≤ ‖V.mkQL ∘L T‖ * 1 := by gcongr; exact mem_closedBall_zero_iff.1 hx
-      _ < r := by rw [mul_one]; exact Real.lt_toNNReal_iff_coe_lt.1 hVT
-  obtain ⟨v, hv, hxv⟩ := (infDist_lt_iff ⟨0, V.zero_mem⟩).1 hdist
-  refine ⟨v, ⟨⟨v, hv⟩, mem_closedBall_zero_iff.2 ?_, rfl⟩, by rwa [← dist_eq_norm]⟩
+  obtain ⟨v, hv, hxv⟩ := hVT x (mem_closedBall_zero_iff.1 hx)
+  refine ⟨v, ⟨⟨v, hv⟩, mem_closedBall_zero_iff.2 ?_, rfl⟩, hxv⟩
   calc ‖(⟨v, hv⟩ : V)‖ = ‖v‖ := (Submodule.norm_coe _).symm
-    _ ≤ ‖T x‖ + dist (T x) v := by
-      rw [dist_eq_norm]; exact norm_le_norm_add_norm_sub (T x) v
+    _ ≤ ‖T x‖ + ‖T x - v‖ := norm_le_norm_add_norm_sub (T x) v
     _ ≤ ‖T‖ + r := by
       gcongr
       · exact T.unit_le_opNorm x (mem_closedBall_zero_iff.1 hx)

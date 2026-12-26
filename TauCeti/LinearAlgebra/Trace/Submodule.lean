@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
@@ -55,12 +56,8 @@ theorem trace_eq_trace_restrict_add_trace_restrict
     [Module.Free R B] [Module.Finite R B] (hAB : IsCompl A B) (f : M →ₗ[R] M)
     (hA : ∀ x ∈ A, f x ∈ A) (hB : ∀ x ∈ B, f x ∈ B) :
     trace R M f = trace R A (f.restrict hA) + trace R B (f.restrict hB) := by
-  have h : (Submodule.prodEquivOfIsCompl A B hAB).conj
-      (prodMap (f.restrict hA) (f.restrict hB)) = f := by
-    refine ext fun v ↦ ?_
-    obtain ⟨⟨a, b⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl A B hAB).surjective v
-    simp [LinearEquiv.conj_apply]
-  exact (congrArg (trace R M) h.symm).trans ((trace_conj' _ _).trans (trace_prodMap' _ _))
+  rw [← trace_prodMap', ← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hAB hA hB,
+    trace_conj']
 
 /-- **Trace on a spanned invariant line.** Over an integral domain `R`, if `v ≠ 0` in a torsion-free
 `R`-module `M` is an eigenvector of `f` with eigenvalue `c`, then the restriction of `f` to `R ∙ v`

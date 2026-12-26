@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
@@ -49,7 +50,9 @@ The pointwise algebra of `C` and `q` then holds on every fibre: `C_x(q_x(ψ)) = 
 phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u : X → U(1)`;
 `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`; each `C_x(α)` is self-adjoint and trace free; and on the wedge of
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
-(`TauCeti.SpinCStructure.cliffordMul`).
+(`TauCeti.SpinCStructure.cliffordMul`). Together with `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`, this
+tests `q_x(ψ)` on the wedge of two vectors: `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
+where `u♭ = ⟪u, ·⟫`.
 
 Both maps are natural for equivalences `φ : s ≃ t` of `Spinᶜ` structures on `E`, which keep the
 frames of `E`: the isomorphism `[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles satisfies
@@ -80,6 +83,7 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.cliffordRestriction_quadraticTwoForm`: `C_x(q_x(ψ)) = Q₀(ψ)`.
 * `TauCeti.SpinCStructure.quadraticTwoForm_smul_of_norm_eq_one`: `q_x(u ψ) = q_x(ψ)` for `|u| = 1`.
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
+* `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
 * `TauCeti.SpinCStructure.sum_sum_inner_smul_cliffordMul_cliffordMul`:
@@ -89,6 +93,8 @@ smoothness of `C_x` and `q_x` along smooth sections is in
   of `W⁺_x` commuting with all products `c(u) c(w)` commutes with every `C_x(α)`.
 * `TauCeti.SpinCStructure.eq_trace_div_two_smul_of_forall_apply_cliffordMul`: the commutant of
   Clifford multiplication on `W⁺` is `ℂ`.
+* `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`:
+  `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
   `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
   equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
@@ -454,6 +460,20 @@ theorem trace_cliffordRestriction (s : SpinCStructure F E 4) {x : X} (α : ⋀[�
     (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p)).toLinearEquiv).trans
     (SeibergWitten.trace_cliffordRestriction o ρ hQ _)
 
+/-- **The pairing of `q_x` with a two-vector**: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4` for every
+`α ∈ ⋀² (E x)`, self-dual or not. -/
+theorem inner_quadraticTwoForm_eq_re_inner (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪s.quadraticTwoForm o hQ b ρ hρ x ψ, α⟫_ℝ =
+      (⟪ψ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re / 4 := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [cliffordRestriction_mk, quadraticTwoForm_mk, AssociatedBundle.inner_mk,
+    ← (toPositiveHalfSpinors o hQ b ρ hρ).inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    ← SeibergWitten.inner_quadraticTwoForm_eq_re_inner o ρ hQ hkl]
+  refine (exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry _ _).symm.trans ?_
+  congr 1
+  exact exteriorPower.map_map_symm (s.vectorFrame b p).toLinearEquiv _
+
 /-- **On the wedge of orthogonal vectors the Clifford map is a product of Clifford
 multiplications**: `C_x(u ∧ w) ψ = i c(u) c(w) ψ` when `⟪u, w⟫ = 0`, where `c(w) : W⁺_x → W⁻_x`
 and `c(u) : W⁻_x → W⁺_x` are Clifford multiplication (`TauCeti.SpinCStructure.cliffordMul`). -/
@@ -546,6 +566,37 @@ theorem eq_trace_div_two_smul_of_forall_apply_cliffordMul
   have htr : LinearMap.trace ℂ _ T = a * 2 := by
     rw [ha, _root_.map_smul, LinearMap.trace_one, hrank, smul_eq_mul, Nat.cast_ofNat]
   rw [htr, mul_div_cancel_right₀ _ two_ne_zero, ← ha]
+
+/-- **The quadratic two-form tested on `u ∧ v`.** For vectors `u` and `v` of the fibre at `x` of a
+bundle of rank four with a `Spinᶜ` structure, and a positive half-spinor `ψ`,
+
+`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
+
+where `u♭ = ⟪u, ·⟫`. -/
+theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (u v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (⟪ψ, s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x v (Complex.I • ψ))⟫_ℂ).re =
+      4 * alternatingFormInner (E x) 2
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
+          (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
+        (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
+  -- Only the component `w` of `v` orthogonal to `u` contributes, to either side.
+  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal v
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
+  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
+    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
+      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (t • u + w),
+    ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
+    real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
+    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h]
+  simp only [map_smul, map_add, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right,
+    Complex.add_re, inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
+  simp [← Complex.ofReal_pow]
+  ring
 
 end TauCeti.SpinCStructure
 

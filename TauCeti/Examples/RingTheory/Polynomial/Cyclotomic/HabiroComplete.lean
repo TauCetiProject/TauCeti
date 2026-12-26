@@ -74,7 +74,7 @@ example : IsZero ((derivedCompletionAt (xPowSubOneSubmonoid ℚ)).obj
   have hS : xPowSubOneSubmonoid ℚ ≤ nonZeroDivisors ℚ[X] :=
     (xPowSubOneSubmonoid_le_iff ℚ).2 fun n ↦ mem_nonZeroDivisors_of_ne_zero
       (by simpa using X_pow_sub_C_ne_zero n.succ_pos (1 : ℚ))
-  refine (derivedCompleteAt _).isZero_ι_obj_reflector_obj_of_leftOrthogonal fun N φ hN ↦
+  refine (ObjectProperty.isZero_ι_obj_leftAdjoint_obj_iff (reflectorAdjunction _)).2 fun N φ hN ↦
     hN.singleFunctor_hom_eq_zero_of_bijective_smul (Y := .of ℚ[X] (RatFunc ℚ)) (fun s hs ↦ ?_) 0 φ
   have hs' : algebraMap ℚ[X] (RatFunc ℚ) s ≠ 0 :=
     (map_ne_zero_iff _ (RatFunc.algebraMap_injective ℚ)).2 (nonZeroDivisors.ne_zero (hS hs))
