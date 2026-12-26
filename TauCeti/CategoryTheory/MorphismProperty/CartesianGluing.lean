@@ -104,36 +104,42 @@ lemma vert_eq_horiz_of_mono (f : X ⟶ Y) [Mono f] (hf₁ : E₁ f) (hf₂ : E�
   have sq : IsPullback (𝟙 X) (𝟙 X) f f := .of_horiz_isIso_mono ⟨rfl⟩
   simpa using G.comm_of_isPullback sq (E₂.id_mem X) (E₁.id_mem X) hf₁ hf₂
 
-variable [HasPullbacks C] [E₁.IsStableUnderBaseChange] [E₂.IsStableUnderBaseChange]
-  (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
-  (h₂ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₂ p → (E₂ (q ≫ p) ↔ E₂ q))
+section
 
-include h₁ h₂
+variable [E₁.HasOfPostcompProperty E₁] [E₂.HasOfPostcompProperty E₂]
+  [E₁.IsStableUnderBaseChangeAgainst E₂] [E₂.IsStableUnderBaseChangeAgainst E₁]
 
 /-- For a map into a pullback, agreement on the comparison map suffices to transport
 commutativity from the pullback to the given square. -/
 private lemma comm_of_lift {top : W ⟶ X} {left : W ⟶ Y} {right : X ⟶ Z} {bottom : Y ⟶ Z}
-    (sq : CommSq top left right bottom)
+    [HasPullback right bottom] (sq : CommSq top left right bottom)
     (ht : E₂ top) (hl : E₁ left) (hr : E₁ right) (hb : E₂ bottom)
     (agree : ∀ (hv : E₁ (pullback.lift top left sq.w)) (hh : E₂ (pullback.lift top left sq.w)),
       G.vert _ hv = G.horiz _ hh) :
     G.horiz top ht ≫ G.vert right hr = G.vert left hl ≫ G.horiz bottom hb := by
   let u := pullback.lift top left sq.w
+  have : E₂.IsStableUnderBaseChangeAlong right :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong right hr
+  have : E₁.IsStableUnderBaseChangeAlong bottom :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong bottom hb
   have hf := pullback_fst right bottom hb
   have hs := pullback_snd right bottom hr
-  have hv : E₁ u := (h₁ u _ hs).mp (by simpa [u] using hl)
-  have hh : E₂ u := (h₂ u _ hf).mp (by simpa [u] using ht)
+  have hv : E₁ u := E₁.of_postcomp (W' := E₁) u _ hs (by simpa [u] using hl)
+  have hh : E₂ u := E₂.of_postcomp (W' := E₂) u _ hf (by simpa [u] using ht)
   rw [← G.horiz_comp_of_eq (pullback.lift_fst top left sq.w) hh hf ht, Category.assoc,
     G.comm_of_isPullback (.of_hasPullback right bottom) hf hs hr hb,
     ← agree hv hh, ← Category.assoc, G.vert_comp_of_eq (pullback.lift_snd top left sq.w) hv hs hl]
 
 /-- The two assignments agree on the intersection. The diagonal of a common arrow
-is a common monomorphism by base change and cancellation. -/
-lemma vert_eq_horiz (f : X ⟶ Y) (hf₁ : E₁ f) (hf₂ : E₂ f) :
+is a common monomorphism by base change and cancellation. Only the pullback of the
+arrow along itself is needed. -/
+lemma vert_eq_horiz (f : X ⟶ Y) [HasPullback f f] (hf₁ : E₁ f) (hf₂ : E₂ f) :
     G.vert f hf₁ = G.horiz f hf₂ := by
   have sq : CommSq (𝟙 X) (𝟙 X) f f := ⟨rfl⟩
-  simpa using G.comm_of_lift h₁ h₂ sq (E₂.id_mem X) (E₁.id_mem X) hf₁ hf₂
+  simpa using G.comm_of_lift sq (E₂.id_mem X) (E₁.id_mem X) hf₁ hf₂
     (fun hv hh => G.vert_eq_horiz_of_mono (pullback.diagonal f) hv hh)
+
+variable [E₁.HasPullbacksAgainst E₂]
 
 /-- Commutation on pullbacks implies commutation on every square with the prescribed
 vertical and horizontal sides. -/
@@ -141,39 +147,59 @@ lemma comm_of_commSq {top : W ⟶ X} {left : W ⟶ Y} {right : X ⟶ Z} {bottom 
     (sq : CommSq top left right bottom)
     (ht : E₂ top) (hl : E₁ left) (hr : E₁ right) (hb : E₂ bottom) :
     G.horiz top ht ≫ G.vert right hr = G.vert left hl ≫ G.horiz bottom hb :=
-  G.comm_of_lift h₁ h₂ sq ht hl hr hb (fun hv hh => G.vert_eq_horiz h₁ h₂ _ hv hh)
+  have := hasPullback_ofHasPullbacksAgainst hr hb
+  G.comm_of_lift sq ht hl hr hb fun hv hh =>
+    have := hasPullback_ofHasPullbacksAgainst hv hh
+    G.vert_eq_horiz _ hv hh
 
-variable (hfac : ∀ ⦃X Y : C⦄ (f : X ⟶ Y),
-  ∃ (Z : C) (q : X ⟶ Z) (p : Z ⟶ Y), E₂ q ∧ E₁ p ∧ q ≫ p = f)
-
-include hfac
+variable [E₁.IsStableUnderComposition] [E₁.IsStableUnderBaseChangeAgainst E₁]
+  [HasFactorization E₂ E₁]
 
 /-- Any two horizontal-vertical factorizations of the same morphism give the same
-composite in the target category. -/
+composite in the target category. Only the vertical class needs to be closed under
+composition for this comparison. -/
 lemma horiz_comp_vert_eq {q : X ⟶ W} {p : W ⟶ Y} {q' : X ⟶ Z} {p' : Z ⟶ Y}
-    (e : q ≫ p = q' ≫ p') (hq : E₂ q) (hp : E₁ p) (hq' : E₂ q') (hp' : E₁ p') :
+    [HasPullback p p'] (e : q ≫ p = q' ≫ p')
+    (hq : E₂ q) (hp : E₁ p) (hq' : E₂ q') (hp' : E₁ p') :
     G.horiz q hq ≫ G.vert p hp = G.horiz q' hq' ≫ G.vert p' hp' := by
-  obtain ⟨A, u, v, hu, hv, w⟩ := hfac (pullback.lift q q' e)
+  obtain ⟨A, u, v, w, hu, hv⟩ := factorizationData E₂ E₁ (pullback.lift q q' e)
   have aux {B : C} {a : X ⟶ B} {b : B ⟶ Y} {π : pullback p p' ⟶ B}
       (ha : E₂ a) (hb : E₁ b) (hπ : E₁ π) (h : u ≫ v ≫ π = a) :
       G.horiz a ha ≫ G.vert b hb =
         G.horiz u hu ≫ G.vert v hv ≫ G.vert π hπ ≫ G.vert b hb := by
-    have hvπ := (h₁ v π hπ).mpr hv
+    have hvπ := E₁.comp_mem v π hv hπ
     have sq : CommSq u (𝟙 X) (v ≫ π) a := ⟨h.trans (Category.id_comp a).symm⟩
-    have hs := G.comm_of_commSq h₁ h₂ sq hu (E₁.id_mem X) hvπ ha
+    have hs := G.comm_of_commSq sq hu (E₁.id_mem X) hvπ ha
     rw [G.vert_id, Category.id_comp, G.vert_comp v π hv hπ hvπ] at hs
     rw [← hs, Category.assoc, Category.assoc]
+  have : E₁.IsStableUnderBaseChangeAlong p :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong p hp
+  have : E₁.IsStableUnderBaseChangeAlong p' :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong p' hp'
   have hf := pullback_fst p p' hp'
   have hs := pullback_snd p p' hp
-  have hsp' := (h₁ _ p' hp').mpr hs
+  have hsp' := E₁.comp_mem _ p' hs hp'
   rw [aux hq hp hf (by rw [← Category.assoc, w, pullback.lift_fst]),
     aux hq' hp' hs (by rw [← Category.assoc, w, pullback.lift_snd]),
     G.vert_comp_of_eq pullback.condition hf hp hsp', G.vert_comp _ _ hs hp' hsp']
+
+end
+
+variable [HasPullbacks C] [E₁.IsStableUnderBaseChange] [E₂.IsStableUnderBaseChange]
+  (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
+  (h₂ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₂ p → (E₂ (q ≫ p) ↔ E₂ q))
+  (hfac : ∀ ⦃X Y : C⦄ (f : X ⟶ Y),
+    ∃ (Z : C) (q : X ⟶ Z) (p : Z ⟶ Y), E₂ q ∧ E₁ p ∧ q ≫ p = f)
+
+include h₁ h₂ hfac
 
 /-- Glue the horizontal and vertical assignments to a functor on the whole category.
 Its map on any given factorization is computed by `glue_map_comp`. -/
 @[expose]
 noncomputable def glue : C ⥤ D := by
+  letI : E₁.HasOfPostcompProperty E₁ := ⟨fun f g hg => (h₁ f g hg).mp⟩
+  letI : E₂.HasOfPostcompProperty E₂ := ⟨fun f g hg => (h₂ f g hg).mp⟩
+  letI : E₁.IsStableUnderComposition := ⟨fun f g hf hg => (h₁ f g hg).mpr hf⟩
   letI : HasFactorization E₂ E₁ := ⟨fun f => by
     obtain ⟨Z, q, p, hq, hp, e⟩ := hfac f
     exact ⟨⟨Z, q, p, e, hq, hp⟩⟩⟩
@@ -183,7 +209,7 @@ noncomputable def glue : C ⥤ D := by
   have fac {X Y Z : C} {f : X ⟶ Y} {q : X ⟶ Z} {p : Z ⟶ Y} (e : q ≫ p = f)
       (hq : E₂ q) (hp : E₁ p) : m f = G.horiz q hq ≫ G.vert p hp := by
     let d := factorizationData E₂ E₁ f
-    exact G.horiz_comp_vert_eq h₁ h₂ hfac (d.fac.trans e.symm) d.hi d.hp hq hp
+    exact G.horiz_comp_vert_eq (d.fac.trans e.symm) d.hi d.hp hq hp
   refine
     { obj := G.obj
       map := m
@@ -199,7 +225,7 @@ noncomputable def glue : C ⥤ D := by
     have hbp := (h₁ b p' hp').mpr hb
     rw [fac w hqa hbp, fac rfl hq hp, fac rfl hq' hp', G.horiz_comp _ _ hq ha hqa,
       G.vert_comp _ _ hb hp' hbp, Category.assoc, ← Category.assoc (G.horiz a ha),
-      G.comm_of_commSq h₁ h₂ ⟨e⟩ ha hp hb hq', Category.assoc, Category.assoc]
+      G.comm_of_commSq ⟨e⟩ ha hp hb hq', Category.assoc, Category.assoc]
 
 @[simp]
 lemma glue_obj (X : C) : (G.glue h₁ h₂ hfac).obj X = G.obj X :=
@@ -208,8 +234,10 @@ lemma glue_obj (X : C) : (G.glue h₁ h₂ hfac).obj X = G.obj X :=
 /-- The glued functor computes a morphism using any horizontal-vertical factorization. -/
 lemma glue_map_comp (q : X ⟶ Z) (p : Z ⟶ Y) (hq : E₂ q) (hp : E₁ p) :
     (G.glue h₁ h₂ hfac).map (q ≫ p) = G.horiz q hq ≫ G.vert p hp := by
-  apply G.horiz_comp_vert_eq h₁ h₂ hfac
-  exact MapFactorizationData.fac _
+  unfold glue
+  -- Reuse the factorization-independence proof in the definition of the functor.
+  extract_lets _ fac
+  exact fac rfl hq hp
 
 /-- The glued functor recovers the horizontal assignment. -/
 lemma glue_map_horiz (q : X ⟶ Y) (hq : E₂ q) :
