@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.InfiniteSum.PowShift
 # The series `∏ᵢ (1 - t ^ dᵢ)⁻¹` near `t = 1`
 
 Let `d i` be finitely many natural numbers and let `f` be the formal inverse of
-`∏ i, (1 - X ^ d i)` over a complete normed field, so that no `d i` is zero. For `‖t‖ < 1` the
+`∏ i, (1 - X ^ d i)` over a normed field, so that no `d i` is zero. For `‖t‖ < 1` the
 series `f` converges at `t`, to `∏ i, (1 - t ^ d i)⁻¹`
 (`PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one`). As a real number `t`
 increases to `1`, this value has a pole whose order is the number of factors and whose leading
@@ -55,11 +55,11 @@ private theorem summable_norm_coeff_expand_mk_one_smul_pow {𝕜 : Type*} [Norme
   rw [norm_smul, norm_pow, PowerSeries.coeff_expand, PowerSeries.coeff_expand]
   split_ifs <;> simp
 
-/-- Over a complete normed field, the formal inverse `f` of `∏ i, (1 - X ^ d i)` converges on the
+/-- Over a normed field, the formal inverse `f` of `∏ i, (1 - X ^ d i)` converges on the
 open unit disc, to `∏ i, (1 - t ^ d i)⁻¹`. The hypothesis on `f` forces every `d i` to be
 positive. -/
 theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {𝕜 : Type*}
-    [NormedField 𝕜] [CompleteSpace 𝕜] {ι : Type*} [Fintype ι] {d : ι → ℕ} {f : PowerSeries 𝕜}
+    [NormedField 𝕜] {ι : Type*} [Fintype ι] {d : ι → ℕ} {f : PowerSeries 𝕜}
     (hf : f * ∏ i, (1 - PowerSeries.X ^ d i) = 1) {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n ↦ PowerSeries.coeff n f * t ^ n) (∏ i, (1 - t ^ d i)⁻¹) := by
   classical
@@ -74,22 +74,30 @@ theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {𝕜 
   have h (s : Finset ι) :
       (Summable fun n ↦ ‖PowerSeries.coeff n (∏ i ∈ s, PowerSeries.expand (d i) (hd i)
         (PowerSeries.mk 1 : PowerSeries 𝕜)) • t ^ n‖) ∧
-      (∏ i ∈ s, PowerSeries.expand (d i) (hd i) (PowerSeries.mk 1 : PowerSeries 𝕜)).evalAt t =
-        ∏ i ∈ s, (1 - t ^ d i)⁻¹ := by
+      HasSum (fun n ↦ PowerSeries.coeff n (∏ i ∈ s, PowerSeries.expand (d i) (hd i)
+        (PowerSeries.mk 1 : PowerSeries 𝕜)) • t ^ n) (∏ i ∈ s, (1 - t ^ d i)⁻¹) := by
     induction s using Finset.induction_on with
     | empty =>
       simp only [prod_empty]
-      rw [← Polynomial.coe_one]
-      exact ⟨PowerSeries.summable_norm_coeff_coe_smul_pow _ _, by simp⟩
+      constructor
+      · rw [← Polynomial.coe_one]
+        exact PowerSeries.summable_norm_coeff_coe_smul_pow _ _
+      · simpa +contextual using (hasSum_ite_eq 0 (1 : 𝕜))
     | insert i s hi ih =>
       have hi' := summable_norm_coeff_expand_mk_one_smul_pow (hd i) ht
+      have hiSum : HasSum (fun n ↦ PowerSeries.coeff n (PowerSeries.expand (d i) (hd i)
+          (PowerSeries.mk 1 : PowerSeries 𝕜)) • t ^ n) (1 - t ^ d i)⁻¹ :=
+        PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) ht
       simp only [prod_insert hi]
       refine ⟨PowerSeries.summable_norm_coeff_mul_smul_pow hi' ih.1, ?_⟩
-      rw [PowerSeries.evalAt_mul_of_summable_norm hi' ih.1, ih.2, PowerSeries.evalAt_def]
-      simp only [smul_eq_mul,
-        (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) ht).tsum_eq]
-  rw [hf', ← (h univ).2]
-  simpa only [smul_eq_mul] using PowerSeries.hasSum_evalAt_of_summable_norm (h univ).1
+      rw [← hiSum.tsum_eq, ← ih.2.tsum_eq]
+      simp_rw [PowerSeries.coeff_mul_smul_pow]
+      rw [tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm' hi' hiSum.summable ih.1
+        ih.2.summable]
+      exact (summable_sum_mul_antidiagonal_of_summable_norm' hi' hiSum.summable ih.1
+        ih.2.summable).hasSum
+  rw [hf']
+  exact (h univ).2
 
 /-- As `t` increases to `1`, the product `∏ i, (1 - t ^ d i)⁻¹` has a pole of order the number of
 factors with leading coefficient `(∏ i, d i)⁻¹`. If some `d i` is zero, then the inverse of zero

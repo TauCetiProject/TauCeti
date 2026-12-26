@@ -17,8 +17,9 @@ import TauCeti.RingTheory.GradedAlgebra.FiniteType
 /-!
 # The rank of a graded algebra over a graded subalgebra
 
-Let `B = ⨁ₙ ℬ n` be an `ℕ`-graded domain over a field `K`, and let `A` be a homogeneous subalgebra
-over which `B` is a finite module. The rank of `B` over `A` can be read off from the Hilbert
+Let `B = ⨁ₙ ℬ n` be an `ℕ`-graded commutative algebra over a field `K`. Let `A` be a homogeneous
+subalgebra that is a domain and let `B` be a finite torsion-free `A`-module.
+The rank of `B` over `A` can be read off from the Hilbert
 series: if
 
 `Hilb(A, t) = ∏ᵢ (1 - t ^ dᵢ)⁻¹` and `Hilb(B, t) = ∏ⱼ (1 - t ^ eⱼ)⁻¹`,
@@ -64,10 +65,10 @@ open DirectSum Finset Module
 
 namespace TauCeti.GradedAlgebra
 
-variable {K B J : Type*} [Field K] [CommRing B] [Algebra K B] (ℬ : ℕ → Submodule K B)
-  {A : Subalgebra K B} [Fintype J] {η : J → B} {e : J → ℕ}
-
 section Pieces
+
+variable {K B J : Type*} [Field K] [Ring B] [Algebra K B] (ℬ : ℕ → Submodule K B)
+  {A : Subalgebra K B} [Fintype J] {η : J → B} {e : J → ℕ}
 
 /-- The coefficients of `η j` relevant in degree `n`, when `η j` has degree `e j`: those of degree
 `n - e j`, or only `0` if `e j > n`. -/
@@ -178,17 +179,20 @@ theorem finrank_le_sum_finrank_grading (hA : SetLike.IsHomogeneous ℬ A)
 
 end Pieces
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable {K B : Type*} [Field K] [CommRing B] [Algebra K B] (ℬ : ℕ → Submodule K B)
+  {A : Subalgebra K B} {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 variable [GradedAlgebra ℬ]
 
-/-- **The rank of a graded algebra from its Hilbert series.** Let `B` be a graded domain over a
-field `K` with finite-dimensional pieces, finite as a module over a homogeneous subalgebra `A`. If
+/-- **The rank of a graded algebra from its Hilbert series.** Let `B` be a graded commutative
+algebra over a field `K` with finite-dimensional pieces. Suppose `B` is finite and torsion-free
+over a homogeneous subalgebra `A` that is a domain. If
 `A` and `B` have the Hilbert series `∏ᵢ (1 - t ^ d i)⁻¹` and `∏ⱼ (1 - t ^ e j)⁻¹`, then these
 products have the same number of factors, and `rank_A B * ∏ⱼ e j = ∏ᵢ d i`. The series may be taken
 over any commutative ring `S` of characteristic zero; the hypotheses force all `d i` and `e j` to be
 positive. -/
-theorem card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank [IsDomain B]
+theorem card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank
+    [IsDomain A] [Module.IsTorsionFree A B]
     [∀ n, Module.Finite K (ℬ n)] (hA : SetLike.IsHomogeneous ℬ A) [Module.Finite A B]
     {S : Type*} [CommRing S] [CharZero S] {d : ι → ℕ} {e : κ → ℕ}
     (hAd : PowerSeries.mk (fun n ↦ (finrank K (A.grading ℬ n) : S)) *
@@ -203,10 +207,13 @@ theorem card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank [IsDomain B]
     classical
     obtain ⟨c, hc⟩ := (support_decompose_nonempty_iff ℬ).2 (ZeroMemClass.coe_eq_zero.not.2 ha)
     exact ⟨c, (mem_support_decompose_iff ℬ).1 hc⟩
+  let b : A := ⟨decompose ℬ (a : B) c, hA _ a.property⟩
+  have hb : b ≠ 0 := ZeroMemClass.coe_eq_zero.not.1 hc
   simpa only [Fintype.card_fin] using
     PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one hAd hBe
       (sum_finrank_grading_le_finrank ℬ hη hli)
-      fun n ↦ finrank_le_sum_finrank_grading ℬ hA hη (mul_right_injective₀ hc) n
+      fun n ↦ finrank_le_sum_finrank_grading ℬ hA hη (a := (a : B)) (c := c)
+        (smul_right_injective B hb) n
         fun x _ ↦ hspan x
 
 /-- **The rank of a graded polynomial algebra over homogeneous parameters.** Let `B` be a graded

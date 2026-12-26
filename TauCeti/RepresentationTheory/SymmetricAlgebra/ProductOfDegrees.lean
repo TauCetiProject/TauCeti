@@ -19,7 +19,7 @@ import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.Rank
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Evaluation
-import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # The product and the sum of the degrees of a polynomial invariant algebra
@@ -65,9 +65,9 @@ order `n` comes only from the kernel of the action, where `det(1 - t g) = (1 - t
 pole of order `n - 1` only from the pseudoreflections `s`, where
 `det(1 - t s) = (1 - t) ^ (n - 1) (1 - det(s) t)`
 (`Module.End.reverse_charpoly_of_finrank_fixedSubmodule_add_one`). On the other side,
-`1 - t ^ d = (1 - t)(d - d(d - 1)/2 (1 - t) + ⋯)`. Comparing the orders of the poles gives
-`r = n`, comparing the leading coefficients gives `#ker · ∏ dᵢ = #G`, and comparing the next
-coefficients gives `#ker · ∑ (dᵢ - 1) = 2 ∑_s (1 - det s)⁻¹`. Pairing `s` with `s⁻¹`, whose
+`1 - t ^ d = (1 - t)(d - d(d - 1)/2 (1 - t) + ⋯)`. Using `r = n` from the rank theorem and
+comparing the coefficients of degree one after clearing the poles gives
+`#ker · ∑ (dᵢ - 1) = 2 ∑_s (1 - det s)⁻¹`. Pairing `s` with `s⁻¹`, whose
 determinant is `(det s)⁻¹`, and using `(1 - λ)⁻¹ + (1 - λ⁻¹)⁻¹ = 1` turns the right-hand side into
 the number of pseudoreflections.
 
@@ -350,23 +350,30 @@ private theorem coeff_one_X_pow_mul_inv {g : G} {R : Polynomial K}
 
 variable [CharZero K]
 
-/-- **The Molien series at `t = 1`.** If `(∑_g det(1 - t g)⁻¹) * ∏ᵢ (1 - t ^ dᵢ) = #G`, then every
-`dᵢ` is positive, there are `dim M` of them, `#ker · ∏ dᵢ = #G` and `#ker · ∑ (dᵢ - 1)` is the
-number of pseudoreflections, the last two as identities in `K`. -/
+/-- Recover the Hilbert series identity from the unnormalized Molien identity. -/
+private theorem mk_finrank_mul_prod_eq_one_of_sum_inv_reverse_charpoly_mul_prod_eq
+    {ι : Type*} [Fintype ι] {d : ι → ℕ}
+    (h : (∑ g : G, ((ρ g).charpoly.reverse : PowerSeries K)⁻¹) *
+      ∏ i, (1 - PowerSeries.X ^ d i) = (Fintype.card G : PowerSeries K)) :
+    PowerSeries.mk (fun n ↦ (finrank K ↥(Subalgebra.toSubmodule ρ.symmetricAlgebraInvariants ⊓
+        TauCeti.SymmetricAlgebra.homogeneousSubmodule K M n) : K)) *
+      ∏ i, (1 - PowerSeries.X ^ d i) = 1 := by
+  have : Invertible (Fintype.card G : K) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+  rw [mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum_inv_reverse_charpoly,
+    smul_mul_assoc, h, ← map_natCast (algebraMap K (PowerSeries K)), Algebra.smul_def,
+    ← map_mul, invOf_mul_self, map_one]
+
+/-- The linear term at `t = 1` gives the pseudoreflection count in `K`. -/
 private theorem molien_expansion {ι : Type*} [Fintype ι] {d : ι → ℕ}
     (h : (∑ g : G, ((ρ g).charpoly.reverse : PowerSeries K)⁻¹) *
       ∏ i, (1 - PowerSeries.X ^ d i) = (Fintype.card G : PowerSeries K)) :
-    (∀ i, d i ≠ 0) ∧ Fintype.card ι = finrank K M ∧
-      (Nat.card ρ.ker : K) * ∏ i, (d i : K) = Fintype.card G ∧
-      (Nat.card ρ.ker : K) * ∑ i, ((d i : K) - 1) =
-        #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
+    (Nat.card ρ.ker : K) * ∑ i, ((d i : K) - 1) =
+      #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
   classical
+  have hH := ρ.mk_finrank_mul_prod_eq_one_of_sum_inv_reverse_charpoly_mul_prod_eq h
+  have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hH
   have hG : (Fintype.card G : K) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  -- No `dᵢ` is zero, since a factor `1 - t ^ 0 = 0` would make the left-hand side vanish.
-  have hd (i : ι) : d i ≠ 0 := by
-    intro hi
-    rw [prod_eq_zero (mem_univ i) (by rw [hi, pow_zero, sub_self]), mul_zero] at h
-    exact hG (by simpa using congrArg PowerSeries.constantCoeff h.symm)
   -- Each `ρ g` has finite order, so it is semisimple and `det(1 - t g) = (1 - t) ^ m_g * R_g(t)`
   -- with `R_g(1) ≠ 0`.
   have hss (g : G) : Module.End.IsFinitelySemisimple (ρ g) :=
@@ -390,24 +397,12 @@ private theorem molien_expansion {ι : Type*} [Fintype ι] {d : ι → ℕ}
     simp
   have hS0 : PowerSeries.constantCoeff S = ∏ i, (d i : K) := by simp [S]
   have hD : ∏ i, (d i : K) ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_ne_zero.2 (hd i)
-  have hker : (Nat.card ρ.ker : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have hB : (A * S).order = 0 := by
-    rw [PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero, map_mul, hA0, hS0]
-    exact mul_ne_zero hker hD
-  -- Comparing the orders of vanishing at `u = 0` gives `r = n`.
-  have hr : Fintype.card ι = finrank K M := by
-    have hC : (Fintype.card G : PowerSeries K).order = 0 :=
-      PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero.mpr (by simp)
-    simpa [hB, hC] using congrArg PowerSeries.order hE
-  rw [hr] at hE
+  rw [ρ.card_eq_finrank_of_mk_finrank_mul_prod_eq_one hH] at hE
   have hAS : A * S = PowerSeries.C (Fintype.card G : K) :=
     mul_left_cancel₀ (pow_ne_zero _ PowerSeries.X_ne_zero) hE
-  -- The constant and linear coefficients of `A * S = #G`.
-  have h0 := congrArg PowerSeries.constantCoeff hAS
   have h1 := congrArg (PowerSeries.coeff 1) hAS
-  rw [map_mul, hA0, hS0, PowerSeries.constantCoeff_C] at h0
   rw [PowerSeries.coeff_one_mul, hA0, hS0, PowerSeries.coeff_C, ite_eq_right one_ne_zero] at h1
-  refine ⟨hd, hr, h0, mul_left_cancel₀ hD ?_⟩
+  apply mul_left_cancel₀ hD
   linear_combination (-2 : K) * h1 + (∏ i, (d i : K)) * hA1 +
     (Nat.card ρ.ker : K) * PowerSeries.coeff_one_prod_sum_one_sub_X_pow_mul_two (R := K) univ d
 
@@ -422,7 +417,8 @@ theorem card_eq_finrank_of_sum_inv_reverse_charpoly_mul_prod_eq
     (h : (∑ g : G, ((ρ g).charpoly.reverse : PowerSeries K)⁻¹) *
       ∏ i, (1 - PowerSeries.X ^ d i) = (Fintype.card G : PowerSeries K)) :
     Fintype.card ι = finrank K M :=
-  (molien_expansion ρ h).2.1
+  ρ.card_eq_finrank_of_mk_finrank_mul_prod_eq_one
+    (ρ.mk_finrank_mul_prod_eq_one_of_sum_inv_reverse_charpoly_mul_prod_eq h)
 
 /-- **The product of the degrees.** For a finite group acting linearly on a finite-dimensional
 vector space `M` over a field of characteristic zero, if the Molien series
@@ -431,13 +427,9 @@ theorem natCard_ker_mul_prod_eq_card_of_sum_inv_reverse_charpoly_mul_prod_eq
     (h : (∑ g : G, ((ρ g).charpoly.reverse : PowerSeries K)⁻¹) *
       ∏ i, (1 - PowerSeries.X ^ d i) = (Fintype.card G : PowerSeries K)) :
     Nat.card ρ.ker * ∏ i, d i = Fintype.card G := by
-  have : Invertible (Fintype.card G : K) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   rw [← Nat.card_eq_fintype_card]
-  apply ρ.natCard_ker_mul_prod_eq_natCard_of_mk_finrank_mul_prod_eq_one (S := K)
-  rw [mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum_inv_reverse_charpoly,
-    smul_mul_assoc, h, ← map_natCast (algebraMap K (PowerSeries K)), Algebra.smul_def,
-    ← map_mul, invOf_mul_self, map_one]
+  exact ρ.natCard_ker_mul_prod_eq_natCard_of_mk_finrank_mul_prod_eq_one
+    (ρ.mk_finrank_mul_prod_eq_one_of_sum_inv_reverse_charpoly_mul_prod_eq h)
 
 /-- **The sum of the degrees.** For a finite group acting linearly on a finite-dimensional vector
 space `M` over a field of characteristic zero, if the Molien series `#G⁻¹ ∑_g det(1 - t g)⁻¹` is
@@ -447,10 +439,11 @@ theorem natCard_ker_mul_sum_sub_one_eq_card_of_sum_inv_reverse_charpoly_mul_prod
     (h : (∑ g : G, ((ρ g).charpoly.reverse : PowerSeries K)⁻¹) *
       ∏ i, (1 - PowerSeries.X ^ d i) = (Fintype.card G : PowerSeries K)) :
     Nat.card ρ.ker * ∑ i, (d i - 1) = #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
-  obtain ⟨hd, -, -, h⟩ := molien_expansion ρ h
+  have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one
+    (ρ.mk_finrank_mul_prod_eq_one_of_sum_inv_reverse_charpoly_mul_prod_eq h)
   have hsub (i : ι) : ((d i - 1 : ℕ) : K) = d i - 1 := by
     rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 (hd i)), Nat.cast_one]
-  exact_mod_cast (by push_cast [hsub]; exact h :
+  exact_mod_cast (by push_cast [hsub]; exact molien_expansion ρ h :
     ((Nat.card ρ.ker * ∑ i, (d i - 1) : ℕ) : K) = #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1})
 
 /-- If the Hilbert series of the invariant subalgebra is `∏ᵢ (1 - t ^ dᵢ)⁻¹`, then so is the Molien
@@ -482,10 +475,10 @@ theorem sum_eq_finrank_add_card_of_mk_finrank_mul_prod_eq_one (hρ : Function.In
   have h := sum_inv_reverse_charpoly_mul_prod_eq_of_mk_finrank_mul_prod_eq_one ρ hH
   have hsum := natCard_ker_mul_sum_sub_one_eq_card_of_sum_inv_reverse_charpoly_mul_prod_eq ρ h
   rw [(MonoidHom.ker_eq_bot_iff ρ).2 hρ, Subgroup.card_bot, one_mul] at hsum
-  rw [← hsum, ← card_eq_finrank_of_sum_inv_reverse_charpoly_mul_prod_eq ρ h, ← card_univ,
+  rw [← hsum, ← ρ.card_eq_finrank_of_mk_finrank_mul_prod_eq_one hH, ← card_univ,
     card_eq_sum_ones, ← sum_add_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
-  have := (molien_expansion ρ h).1 i
+  have := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hH i
   omega
 
 variable {f : ι → ρ.symmetricAlgebraInvariants}

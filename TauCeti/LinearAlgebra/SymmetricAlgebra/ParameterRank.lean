@@ -44,8 +44,8 @@ independent, and the rank of `Sym W` over this subalgebra is `∏ i, d i`. For `
 `1`. The dimension of `W` is `Module.finrank K W`; that `W` is finite-dimensional follows from the
 finiteness of `Sym W` over a finitely generated algebra. -/
 theorem algebraicIndependent_and_finrank_adjoin_eq_prod {K W : Type*} [Field K]
-    [AddCommGroup W] [Module K W] {n : ℕ}
-    (θ : Fin n → SymmetricAlgebra K W) (d : Fin n → ℕ) (hn : n = Module.finrank K W)
+    [AddCommGroup W] [Module K W] {ι : Type*} [Fintype ι]
+    (θ : ι → SymmetricAlgebra K W) (d : ι → ℕ) (hn : Fintype.card ι = Module.finrank K W)
     (hθ : ∀ i, θ i ∈ homogeneousSubmodule K W (d i))
     [Module.Finite (Algebra.adjoin K (Set.range θ)) (SymmetricAlgebra K W)] :
     AlgebraicIndependent K θ ∧
