@@ -39,6 +39,9 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
   functions.
 * `TauCeti.rankGenFun_sum`, `TauCeti.rankGenFun_sumLex`: the rank-generating functions of a
   disjoint sum and of an ordinal sum.
+* `TauCeti.rankGenFun_sumLex_of_isMax`: the formula for an ordinal sum `P ⊕ₗ Q` holds for every
+  grading of `P ⊕ₗ Q` with minimal elements in grade zero, if `P` and `Q` are graded in this way too
+  and `P` is nonempty.
 * `TauCeti.rankGenFun_fin`: for `Fin n` it is `1 + X + ⋯ + X ^ (n - 1)`.
 * `TauCeti.rankGenFun_finset`: for the finite subsets of a type with `n` elements it is
   `(1 + X) ^ n`.
@@ -152,6 +155,17 @@ theorem rankGenFun_sumLex (P Q : Type*) [Preorder P] [Fintype P] [GradeOrder ℕ
     rankGenFun R (P ⊕ₗ Q) = rankGenFun R P + X ^ (m + 1) * rankGenFun R Q := by
   let _ : GradeOrder ℕ (P ⊕ₗ Q) := Sum.Lex.gradeOrder hm
   simp [rankGenFun_def, ← toLex.sum_comp, pow_add, mul_sum]
+
+/-- Let `P`, `Q` and the ordinal sum `P ⊕ₗ Q` be graded with minimal elements in grade zero, and let
+`a` be a maximal element of `P`. Then the rank-generating function of `P ⊕ₗ Q` is that of `P` plus
+`X ^ (grade ℕ a + 1)` times that of `Q`. -/
+theorem rankGenFun_sumLex_of_isMax {P : Type*} (Q : Type*) [Preorder P] [Preorder Q] [Fintype P]
+    [Fintype Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] [GradeMinOrder ℕ (P ⊕ₗ Q)] {a : P}
+    (ha : IsMax a) :
+    rankGenFun R (P ⊕ₗ Q) = rankGenFun R P + X ^ (grade ℕ a + 1) * rankGenFun R Q := by
+  simp only [rankGenFun_def, ← toLex.sum_comp fun x : P ⊕ₗ Q ↦ (X : R[X]) ^ grade ℕ x,
+    Fintype.sum_sum_type, Sum.Lex.grade_inl_eq_grade, Sum.Lex.grade_inr_of_isMax ha, pow_add,
+    mul_sum]
 
 end Semiring
 
