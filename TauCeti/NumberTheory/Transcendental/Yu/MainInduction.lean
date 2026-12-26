@@ -16,21 +16,25 @@ import TauCeti.Data.Int.Digits
 In Yu's `p`-adic method for linear forms in logarithms, the auxiliary function of stage `J` on a
 support class `t` is
 
-`φ_J(y; τ₀, τ) = ∑_{i ∈ t} a_i Δ(q⁻ᴶ y + m_i; L₁ + 1, e_i, τ₀)`
+`φ_J(y; τ₀, τ) = ∑_{i ∈ t} a_i σ(ξ_i) Δ(q⁻ᴶ y + m_i; L₁ + 1, e_i, τ₀)`
 `  ∏ j, Δ(b_n l^J_{i j} - b_j l^J_{i n}; τ_j) exp (y ∑ j, l^J_{i j} log α_j)`,
 
-where `L₁` is Yu's `L₋₁` (not the bound `L_j` of the index `j = 1`), `l^J_i = l_i / q ^ J`
-(integer division), `α_j = β_j ^ N ζ ^ r_j` and `q` is an auxiliary
-integer prime to `p`. At stage `0` the class is the whole support, and the support class of stage
-`J` collects the `i` whose exponents `l_i` have prescribed base-`q` digits
+where the `a_i` are rational integers, the `ξ_i = ∏ o, η_o ^ g_{i o}` are monomials in elements
+`η_o` of the number field, `L₁` is Yu's `L₋₁` (not the bound `L_j` of the index `j = 1`),
+`l^J_i = l_i / q ^ J` (integer division), `α_j = β_j ^ N ζ ^ r_j` and `q` is an auxiliary integer
+prime to `p`. At stage `0` the class is the whole support, and the support class of stage `J`
+collects the `i` whose exponents `l_i` have prescribed base-`q` digits
 `(l_{i j} / q ^ J') % q = v_{J' j}` in the places `J' < J`. Yu's main inductive argument shows
 that, if `φ_0` vanishes to order `T_0` at the integers `0 ≤ s < N'_0` prime to `q`, and the
 analytic upper bounds stay below the arithmetic lower bounds at every stage, then each `φ_J`
 vanishes to order `T_J` at the integers `0 ≤ s < N'_J` prime to `q`, for every choice of digits
 (Yu 1990, Lemma 2.3). At a stage `J₀` with `q ^ J₀ > L_n`, the exponent of the distinguished
 logarithm has become `0`, and the last stage of the induction forces every coefficient `a_i` to
-vanish (Yu 1990, §2.5). In Yu's application the coefficients are those of his Lemma 2.1, not all
-zero, so this is the contradiction on which his Proposition 2.1 rests. The comparisons of the
+vanish when the `ξ_i` sharing the data `(l_i, m_i, e_i)` are linearly independent over `ℚ`
+(Yu 1990, §2.5). In Yu's application the `a_i` are the rational integers `p(λ, d)` of his
+Lemma 2.1 (`TauCeti.Yu.exists_auxiliaryCoefficients`), not all zero, and `ξ_i` is the element
+`ξ_d` of his basis (2.52) of the number field over `ℚ`, a monomial in a root of unity and the
+`β_j`; so this is the contradiction on which his Proposition 2.1 rests. The comparisons of the
 analytic and arithmetic bounds at each stage enter here as hypotheses.
 
 This file assembles the induction from the steps already in Tau Ceti:
@@ -42,18 +46,21 @@ This file assembles the induction from the steps already in Tau Ceti:
   `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod` and the uniqueness of `q`-th roots
   in the disc, `TauCeti.exp_log_pow_div_natCast`, the exponential factor of `l_i` at `s / q` is
   `∏ j, α_j ^ (s (l_{i j} / q)) ∏ j, (σ(γ_j) ^ s) ^ (l_{i j} % q)`;
-* the last stage, `TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero`.
+* the last stage,
+  `TauCeti.Yu.sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero`, which
+  makes the coefficients `a_i σ(ξ_i)` with the same data `(l_i, m_i, e_i)` sum to zero.
 
 The Kummer condition of the Kummer-independent case enters as the hypothesis that, for `q ∤ s`,
 the reduced monomials `∏ j, (σ(γ_j) ^ s) ^ (v_j)` with `0 ≤ v_j < q` are linearly independent
-over a coefficient field `F₀` of `K` containing the `α_j`.
+over a coefficient field `F₀` of `K` containing the `α_j` and the images of the `η_o`.
 
 ## Main results
 
 * `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt`: Yu's Lemma 2.3,
   the vanishing of the auxiliary functions of every stage `J ≤ J₀` on every support class.
 * `TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`: when moreover
-  `q ^ J₀ > L_n` and the counting inequality of the last stage holds, every coefficient vanishes.
+  `q ^ J₀ > L_n`, the counting inequality of the last stage holds and the `ξ_i` sharing the data
+  `(l_{i₀}, m_{i₀}, e_{i₀})` are linearly independent over `ℚ`, the coefficient `a_{i₀}` vanishes.
 
 ## References
 
@@ -101,6 +108,17 @@ private theorem ediv_pow_bounds {q : ℕ} (hq : 0 < q) (J : ℕ) {l : ℤ} {L : 
   rw [Int.natCast_div, Nat.cast_pow]
   exact ⟨Int.ediv_nonneg hl.1 hqJ.le, Int.ediv_le_ediv hqJ hl.2⟩
 
+/-- An index of the last stage with the base-`q` digits of `l_{i₀}` below `J₀`, the same
+quotients `l_i / q ^ J₀` and the same `(m_i, e_i)` has the same data `(l_i, m_i, e_i)` as `i₀`. -/
+private theorem coe_filter_filter_subset {q J₀ : ℕ} {t : Finset κ} {l : κ → Option ι → ℤ}
+    {m e : κ → ℕ} (i₀ : κ) :
+    (((t.filter fun i ↦ ∀ J' < J₀, ∀ j, l i j / q ^ J' % q = l i₀ j / q ^ J' % q).filter fun i ↦
+      (fun j ↦ l i j / q ^ J₀) = (fun j ↦ l i₀ j / q ^ J₀) ∧ m i = m i₀ ∧ e i = e i₀ :
+        Finset κ) : Set κ) ⊆ {i | i ∈ t ∧ l i = l i₀ ∧ m i = m i₀ ∧ e i = e i₀} := fun i hi ↦ by
+  obtain ⟨hit, hl, hm, he⟩ := mem_filter.1 hi
+  exact ⟨(mem_filter.1 hit).1, _root_.funext fun j ↦ Int.eq_of_forall_ediv_pow_emod_eq
+    (fun J' hJ' ↦ (mem_filter.1 hit).2 J' hJ' j) (congrFun hl j), hm, he⟩
+
 /-- **Kummer splitting at `s / q`.** Let `γ_j ∈ F` be `q`-th roots of `β_j ^ N ζ ^ r_j` with
 `σ(γ_j)` in the exponential disc, and let `α_j = σ(β_j) ^ N σ(ζ) ^ r_j` be the image of `α₀_j` in
 a field `F₀` of coefficients of `K`. Then the exponential factor of the exponents `l` at `s / q`
@@ -125,15 +143,16 @@ private theorem exp_div_mul_sum_intCast_mul_log_eq_algebraMap_mul_prod [Complete
 finite place `w` and an embedding `σ : F →+* K` into the complete `p`-adic field `K` with
 `w(z) ^ ρ ≤ ‖σ z‖`. Let `β_j ∈ F`, let `ζ ∈ F` have finite order, let `q` be prime to `p` and let
 `γ_j ∈ F` be `q`-th roots, `γ_j ^ q = β_j ^ N ζ ^ r_j`, whose images `σ(γ_j)` lie in the
-exponential disc. Assume the Kummer condition: `σ(β_j) ^ N σ(ζ) ^ r_j` lies in a field `F₀` of
-coefficients of `K`, and for `q ∤ s` the monomials `∏ j, (σ(γ_j) ^ s) ^ v_j`, `0 ≤ v_j < q`, are
-linearly independent over `F₀`. Let `a_i` be integers with `‖a_i‖ ≤ C`, `0 ≤ l_{i j} ≤ L_j`,
-`e_i ≤ E` and `m_i` natural numbers, and let `L₁` be a natural number (Yu's `L₋₁`, not the bound
-`L_j` of the index `j = 1`).
+exponential disc. Let `a_i` be integers and `ξ_i = ∏ o, η_o ^ g_{i o}` monomials in elements
+`η_o ∈ F`, with `g_{i o} ≤ G_o` and `‖a_i σ(ξ_i)‖ ≤ C`. Assume the Kummer condition:
+`σ(β_j) ^ N σ(ζ) ^ r_j` and `σ(η_o)` lie in a field `F₀` of coefficients of `K`, and for `q ∤ s`
+the monomials `∏ j, (σ(γ_j) ^ s) ^ v_j`, `0 ≤ v_j < q`, are linearly independent over `F₀`. Let
+`0 ≤ l_{i j} ≤ L_j` and `e_i ≤ E`, let the `m_i` be natural numbers, and let `L₁` be a natural
+number (Yu's `L₋₁`, not the bound `L_j` of the index `j = 1`).
 
 Suppose that the function of stage `0`,
 
-`∑_{i ∈ t} a_i Δ(s + m_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`
+`∑_{i ∈ t} a_i σ(ξ_i) Δ(s + m_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`
 `  exp (s ∑ j, l_{i j} log (σ(β_j) ^ N σ(ζ) ^ r_j))`,
 
 vanishes at the integers `0 ≤ s < N'_0` prime to `q`, for all orders `τ₀ + ∑ j, τ_j ≤ T_0`. Suppose
@@ -145,7 +164,7 @@ analytic upper bound is smaller than the arithmetic lower bound at every point `
 Then for every `J ≤ J₀`, every choice `v` of base-`q` digits and `u = q⁻ᴶ`, the function of stage
 `J` on the support class of `v`,
 
-`∑_{i ∈ t, (l_{i j} / q ^ J') % q = v_{J' j} for J' < J} a_i Δ(u s + m_i; L₁ + 1, e_i, τ₀)`
+`∑_{i ∈ t, (l_{i j} / q ^ J') % q = v_{J' j} for J' < J} a_i σ(ξ_i) Δ(u s + m_i; L₁ + 1, e_i, τ₀)`
 `  ∏ j, Δ(b_n (l_{i j} / q ^ J) - b_j (l_{i n} / q ^ J); τ_j)`
 `  exp (s ∑ j, (l_{i j} / q ^ J) log (σ(β_j) ^ N σ(ζ) ^ r_j))`,
 
@@ -157,7 +176,9 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     {N q : ℕ} (hq : p.Coprime q) {r : Option ι → ℕ} {γ : Option ι → F}
     (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0) (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j)
     {F₀ : Type*} [Field F₀] [Algebra F₀ K] {α₀ : Option ι → F₀}
-    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j)
+    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j) {ν : Type*} [Fintype ν]
+    {η : ν → F} {η₀ : ν → F₀}
+    (hη₀ : ∀ o, algebraMap F₀ K (η₀ o) = σ (η o))
     (hli : ∀ s : ℕ, ¬q ∣ s →
       LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (γ j) ^ s) ^ (v j : ℕ))
     {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
@@ -169,11 +190,13 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
         log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ * c J < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {Ξ : ℝ} (hΞ : 1 ≤ Ξ) (hℓ : ∀ j : ι, ‖log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ ≤
       Ξ * ‖(b none : K)‖ * (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
-    {a : κ → ℤ} {C : ℝ} (hC : 0 ≤ C) (ha : ∀ i ∈ t, ‖(a i : K)‖ ≤ C) {m : κ → ℕ}
+    {a : κ → ℤ} {g : κ → ν → ℕ} {G : ν → ℕ}
+    (hg : ∀ i ∈ t, ∀ o, g i o ≤ G o) {C : ℝ} (hC : 0 ≤ C)
+    (ha : ∀ i ∈ t, ‖(a i : K) * σ (∏ o, η o ^ g i o)‖ ≤ C) {m : κ → ℕ}
     {L₁ : ℕ} {e : κ → ℕ} {E : ℕ} (he : ∀ i ∈ t, e i ≤ E) {N' T : ℕ → ℕ}
     (hT : ∀ J < J₀, T (J + 1) ≤ T J)
     (hzero : ∀ s < N' 0, ¬q ∣ s → ∀ (τ₀ : ℕ) (τ : ι → ℕ), τ₀ + ∑ i, τ i ≤ T 0 →
-      ∑ i ∈ t, (a i : K) * algebraMap ℚ_[p] K
+      ∑ i ∈ t, (a i : K) * σ (∏ o, η o ^ g i o) * algebraMap ℚ_[p] K
           (aeval ((s + m i : ℤ_[p]) : ℚ_[p])
               (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) *
             ∏ j, aeval ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ_[p])
@@ -197,10 +220,12 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
               ∏ j : ι, (Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval
                 ((b none * (l i (some j) / q ^ J) - b (some j) * (l i none / q ^ J) : ℤ) : ℚ) :
                   ℚ) : ℝ)|) +
-        s / q * N * ∑ j, ((L j / q ^ J : ℕ) : ℝ) * Height.logHeight₁ (β j)))))
+        (s / q * N * ∑ j, ((L j / q ^ J : ℕ) : ℝ) * Height.logHeight₁ (β j) +
+          ∑ o, G o * Height.logHeight₁ (η o))))))
     {J : ℕ} (hJ : J ≤ J₀) (v : ℕ → Option ι → ℤ) {u : ℤ_[p]} (hu : (q : ℤ_[p]) ^ J * u = 1)
     {s : ℕ} (hs : s < N' J) (hsq : ¬q ∣ s) {τ₀ : ℕ} {τ : ι → ℕ} (hτ : τ₀ + ∑ i, τ i ≤ T J) :
-    ∑ i ∈ t with ∀ J' < J, ∀ j, l i j / q ^ J' % q = v J' j, (a i : K) * algebraMap ℚ_[p] K
+    ∑ i ∈ t with ∀ J' < J, ∀ j, l i j / q ^ J' % q = v J' j, (a i : K) * σ (∏ o, η o ^ g i o) *
+        algebraMap ℚ_[p] K
         (aeval ((u * s + m i : ℤ_[p]) : ℚ_[p])
             (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) *
           ∏ j, aeval ((b none * (l i (some j) / q ^ J) - b (some j) * (l i none / q ^ J) : ℤ) :
@@ -233,10 +258,11 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     have h := sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_eq_zero_of_lt σ w hσ hζ hq hγ hγq hb
       hb_le (l := fun i j ↦ l i j / q ^ J) (L := fun j ↦ L j / q ^ J)
       (fun i hi j ↦ ediv_pow_bounds (Nat.pos_of_ne_zero hq0) J (hl i (hsub hi) j))
-      (hc J hJ') (fun i hi ↦ hγc J hJ' i (hsub hi)) hΞ hℓ hC (fun i hi ↦ ha i (hsub hi))
+      (hc J hJ') (fun i hi ↦ hγc J hJ' i (hsub hi)) hΞ hℓ (fun i hi ↦ hg i (hsub hi)) hC
+      (fun i hi ↦ ha i (hsub hi))
       (u := z ^ J) (PadicInt.isUnit_iff.1 (IsUnit.of_mul_eq_one_right _ (hU J)))
       (m := fun i ↦ (m i : ℤ_[p])) (fun i hi ↦ he i (hsub hi)) hq
-      (fun s hs hsq τ₀ τ hτ ↦ ih hJ'.le v hs hsq hτ) (hli s hsq)
+      (fun s hs hsq τ₀ τ hτ ↦ ih hJ'.le v hs hsq hτ) hη₀ (hli s hsq)
       (θ := 1) (f := fun i ↦ ∏ j, (α₀ j ^ s) ^ (l i j / q ^ J / q))
       (fun i _ ↦ by
         rw [one_mul]
@@ -254,23 +280,29 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     rw [filter_congr fun i _ ↦ Nat.forall_lt_succ_right, ← filter_filter]
     simpa only [Int.ediv_ediv_of_nonneg (pow_nonneg hqZ J), ← pow_succ] using h
 
-/-- **Yu's main inductive argument: every coefficient vanishes** (Yu 1990, §§2.4–2.5). Assume
+/-- **Yu's main inductive argument: a coefficient with ℚ-independent class vanishes**
+(Yu 1990, §§2.4–2.5). Assume
 the hypotheses of `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt`,
-with `m_i ≤ L₁` and `1 ≤ e_i ≤ L₀ + 1` (so `E = L₀ + 1`), and the data `i ↦ (l_i, m_i, e_i)`
-distinct on `t`. Suppose that the last stage `J₀` is so large that `L_n < q ^ J₀`, and that the
-counting inequality of the last stage holds:
-`(L₁ + 1) (L₀ + 1) < (T_{J₀} + 1 - ∑ j, L_j / q ^ J₀) · #{s < N'_{J₀} | q ∤ s}`. Then every
-coefficient `a_i`, `i ∈ t`, is zero.
+with `m_i ≤ L₁` and `1 ≤ e_i ≤ L₀ + 1` (so `E = L₀ + 1`). Suppose that the last stage `J₀` is
+so large that `L_n < q ^ J₀`, and that the counting inequality of the last stage holds:
+`(L₁ + 1) (L₀ + 1) < (T_{J₀} + 1 - ∑ j, L_j / q ^ J₀) · #{s < N'_{J₀} | q ∤ s}`. Let `i₀ ∈ t`
+be such that the monomials `ξ_i` of the indices `i ∈ t` with the same data
+`(l_i, m_i, e_i) = (l_{i₀}, m_{i₀}, e_{i₀})` are linearly independent over `ℚ`. Then `a_{i₀} = 0`.
 
-In Yu's application the coefficients of stage `0` are not all zero (his Lemma 2.1), so the
-hypotheses cannot all hold: one of the comparisons of analytic and arithmetic bounds fails. -/
+In Yu's application the indices are pairs `i = (λ, d)`, the class of `i₀` is `{λ₀} × J` and the
+`ξ_d`, `d ∈ J`, form a basis of the number field over `ℚ`; the coefficients of stage `0` are not
+all zero (his Lemma 2.1), so the hypotheses cannot all hold: one of the comparisons of analytic and
+arithmetic bounds fails. When there are no `η_o`, so that every `ξ_i = 1`, the independence
+hypothesis says that `i₀` is the only index of `t` with its data `(l_i, m_i, e_i)`. -/
 theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [CompleteSpace K]
     {F : Type*} [Field F] [NumberField F] (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ}
     (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {t : Finset κ} {β : Option ι → F} {ζ : F} (hζ : IsOfFinOrder ζ)
     {N q : ℕ} (hq : p.Coprime q) {r : Option ι → ℕ} {γ : Option ι → F}
     (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0) (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j)
     {F₀ : Type*} [Field F₀] [Algebra F₀ K] {α₀ : Option ι → F₀}
-    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j)
+    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j) {ν : Type*} [Fintype ν]
+    {η : ν → F} {η₀ : ν → F₀}
+    (hη₀ : ∀ o, algebraMap F₀ K (η₀ o) = σ (η o))
     (hli : ∀ s : ℕ, ¬q ∣ s →
       LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (γ j) ^ s) ^ (v j : ℕ))
     {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
@@ -282,14 +314,16 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
         log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ * c J < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {Ξ : ℝ} (hΞ : 1 ≤ Ξ) (hℓ : ∀ j : ι, ‖log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ ≤
       Ξ * ‖(b none : K)‖ * (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
-    {a : κ → ℤ} {C : ℝ} (hC : 0 ≤ C) (ha : ∀ i ∈ t, ‖(a i : K)‖ ≤ C) {m : κ → ℕ}
+    {a : κ → ℤ} {g : κ → ν → ℕ} {G : ν → ℕ}
+    (hg : ∀ i ∈ t, ∀ o, g i o ≤ G o) {C : ℝ} (hC : 0 ≤ C)
+    (ha : ∀ i ∈ t, ‖(a i : K) * σ (∏ o, η o ^ g i o)‖ ≤ C) {m : κ → ℕ}
     {L₁ : ℕ} (hm : ∀ i ∈ t, m i ≤ L₁) {e : κ → ℕ} {L₀ : ℕ}
-    (he : ∀ i ∈ t, 1 ≤ e i ∧ e i ≤ L₀ + 1) (hinj : Set.InjOn (fun i ↦ (l i, m i, e i)) t)
+    (he : ∀ i ∈ t, 1 ≤ e i ∧ e i ≤ L₀ + 1)
     {N' T : ℕ → ℕ} (hT : ∀ J < J₀, T (J + 1) ≤ T J)
     (hcount : (L₁ + 1) * (L₀ + 1) <
       (T J₀ + 1 - ∑ j : ι, L (some j) / q ^ J₀) * #((range (N' J₀)).filter (¬q ∣ ·)))
     (hzero : ∀ s < N' 0, ¬q ∣ s → ∀ (τ₀ : ℕ) (τ : ι → ℕ), τ₀ + ∑ i, τ i ≤ T 0 →
-      ∑ i ∈ t, (a i : K) * algebraMap ℚ_[p] K
+      ∑ i ∈ t, (a i : K) * σ (∏ o, η o ^ g i o) * algebraMap ℚ_[p] K
           (aeval ((s + m i : ℤ_[p]) : ℚ_[p])
               (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) *
             ∏ j, aeval ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ_[p])
@@ -313,8 +347,11 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
               ∏ j : ι, (Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval
                 ((b none * (l i (some j) / q ^ J) - b (some j) * (l i none / q ^ J) : ℤ) : ℚ) :
                   ℚ) : ℝ)|) +
-        s / q * N * ∑ j, ((L j / q ^ J : ℕ) : ℝ) * Height.logHeight₁ (β j)))))
-    {i₀ : κ} (hi₀ : i₀ ∈ t) : a i₀ = 0 := by
+        (s / q * N * ∑ j, ((L j / q ^ J : ℕ) : ℝ) * Height.logHeight₁ (β j) +
+          ∑ o, G o * Height.logHeight₁ (η o))))))
+    {i₀ : κ} (hi₀ : i₀ ∈ t)
+    (hξ : LinearIndepOn ℚ (fun i ↦ ∏ o, η o ^ g i o)
+      {i | i ∈ t ∧ l i = l i₀ ∧ m i = m i₀ ∧ e i = e i₀}) : a i₀ = 0 := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have hq0 : q ≠ 0 := by
     rintro rfl
@@ -325,8 +362,14 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
     (PadicInt.isUnit_iff.2 (PadicInt.norm_natCast_eq_one_iff.2 hq)).exists_right_inv
   have hU : (q : ℤ_[p]) ^ J₀ * z ^ J₀ = 1 := by rw [← mul_pow, hz, one_pow]
   have hα (j : Option ι) := norm_map_pow_mul_map_pow_sub_one_lt σ (hγ j) (hγq j)
-  have h := eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero
-    (t := t.filter fun i ↦ ∀ J' < J₀, ∀ j, l i j / q ^ J' % q = v J' j) (a := fun i ↦ (a i : K))
+  -- the class of `i₀` at the last stage is that of the data `(l_{i₀}, m_{i₀}, e_{i₀})`
+  set S := (t.filter fun i ↦ ∀ J' < J₀, ∀ j, l i j / q ^ J' % q = v J' j).filter fun i ↦
+    (fun j ↦ l i j / q ^ J₀) = (fun j ↦ l i₀ j / q ^ J₀) ∧ m i = m i₀ ∧ e i = e i₀
+  have hi₀S : i₀ ∈ S := mem_filter.2 ⟨mem_filter.2 ⟨hi₀, fun _ _ _ ↦ rfl⟩, rfl, rfl, rfl⟩
+  -- the last stage: the coefficients `a_i σ(ξ_i)` of the class sum to zero
+  have h := sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero
+    (t := t.filter fun i ↦ ∀ J' < J₀, ∀ j, l i j / q ^ J' % q = v J' j)
+    (a := fun i ↦ (a i : K) * σ (∏ o, η o ^ g i o))
     (fun h ↦ hb (by rw [h, Int.cast_zero])) (l := fun i j ↦ l i j / q ^ J₀)
     (L := fun j ↦ L (some j) / q ^ J₀)
     (fun i hi ↦ by
@@ -336,19 +379,11 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
     (α := fun j ↦ log (σ (β j) ^ N * σ ζ ^ r j)) (u := z ^ J₀) (u₀ := 1 / q ^ J₀)
     (one_div_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.2 hq0))) (coe_eq_ratCast_one_div_pow hU)
     (fun i hi ↦ hm i (mem_filter.1 hi).1) (fun i hi ↦ he i (mem_filter.1 hi).1)
-    (fun i hi i' hi' hii' ↦ by
-      simp only [Prod.mk.injEq] at hii'
-      obtain ⟨hl', hm', he'⟩ := hii'
-      refine hinj (mem_filter.1 hi).1 (mem_filter.1 hi').1 ?_
-      simp only [Prod.mk.injEq]
-      refine ⟨funext fun j ↦ Int.eq_of_forall_ediv_pow_emod_eq (fun J' hJ' ↦
-        ((mem_filter.1 hi).2 J' hJ' j).trans ((mem_filter.1 hi').2 J' hJ' j).symm)
-          (congrFun hl' j), hm', he'⟩)
     hcount
     (fun s hs hsq τ₀ τ hτ ↦ sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt σ w hσ
-      hζ hq hγ hγq hα₀ hli hb hb_le hl hc hγc hΞ hℓ hC ha (fun i hi ↦ (he i hi).2) hT hzero hlt
-      le_rfl v hU hs hsq hτ)
-    (mem_filter.2 ⟨hi₀, fun _ _ _ ↦ rfl⟩)
+      hζ hq hγ hγq hα₀ hη₀ hli hb hb_le hl hc hγc hΞ hℓ hg hC ha (fun i hi ↦ (he i hi).2) hT
+      hzero hlt le_rfl v hU hs hsq hτ)
+    (i₀ := i₀)
     (fun s _ _ ↦ by
       rw [mul_sum]
       simp_rw [← mul_assoc, ← Int.cast_natCast (R := K) s, ← Int.cast_mul]
@@ -357,6 +392,13 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
       have := hα j
       rw [h0, zero_sub, norm_neg, norm_one] at this
       exact (amiceRadius_lt_one 0).not_gt this)
-  exact_mod_cast h
+  -- the `ξ_i` of the class are linearly independent over `ℚ`, and `σ` is injective
+  have hF : ∑ i ∈ S, ((a i : ℚ) • ∏ o, η o ^ g i o : F) = 0 := by
+    refine σ.injective ?_
+    rw [map_zero, ← h, map_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [Rat.smul_def, map_mul, map_ratCast, Rat.cast_intCast]
+  exact_mod_cast linearIndepOn_iff'.1 hξ S (fun i ↦ (a i : ℚ)) (coe_filter_filter_subset i₀) hF i₀
+    hi₀S
 
 end TauCeti.Yu
