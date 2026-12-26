@@ -129,8 +129,7 @@ theorem maximal_isCompact_maxCompact :
   rw [h]
   refine Subgroup.maximal_isCompact_comap (GeneralLinearGroup.continuous_piEquiv _) e.surjective
     hpi ?_
-  rw [Subgroup.coe_comap, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    ← MulEquiv.coe_toEquiv, ← Equiv.image_symm_eq_preimage]
+  rw [Subgroup.comap_equiv_eq_map_symm', Subgroup.coe_map]
   exact hpi.1.image (GeneralLinearGroup.continuous_piEquiv_symm _)
 
 /-- The standard maximal compact subgroup of `GL ι (K_∞)` is compact; `K` may be any field. -/
@@ -242,12 +241,7 @@ theorem map_snd_maxCompactProdEquiv_symm (U : Subgroup (GL ι (FiniteAdeleRing R
 theorem isCompact_maxCompactProd {U : Subgroup (GL ι (FiniteAdeleRing R K))}
     (hU : IsCompact (U : Set (GL ι (FiniteAdeleRing R K)))) :
     IsCompact (maxCompactProd R K ι U : Set (GL ι (AdeleRing R K))) := by
-  have h : (maxCompactProd R K ι U : Set (GL ι (AdeleRing R K))) =
-      (splitGL R K ι).symm '' ((InfiniteAdeleRing.maxCompact K ι : Set _) ×ˢ (U : Set _)) := by
-    rw [maxCompactProd, Subgroup.coe_comap, Subgroup.coe_prod, MulEquiv.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
-    exact ((splitGL R K ι).toEquiv.image_symm_eq_preimage _).symm
-  rw [h]
+  rw [maxCompactProd, Subgroup.comap_equiv_eq_map_symm', Subgroup.coe_map, Subgroup.coe_prod]
   exact (InfiniteAdeleRing.isCompact_maxCompact.prod hU).image
     GeneralLinearGroup.continuous_prodEquiv_symm
 
