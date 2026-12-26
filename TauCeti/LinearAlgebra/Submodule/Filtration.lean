@@ -10,9 +10,10 @@ public import Mathlib.Algebra.Module.Submodule.Map
 /-!
 # Detecting membership in submodule filtrations
 
-Reflection of each successive step detects membership at any finite depth. For a decreasing
+Reflection through degree `n - 1` detects membership at depth `n`. For a decreasing
 target filtration a single membership test suffices. An endomorphism acting by unit scalars
-on successive quotients of modules over a ring provides both reflection and lifts.
+on successive quotients of modules over a ring provides both reflection and lifts. Successive
+approximation only needs existence of limits in the source and separation in the target.
 -/
 
 public section
@@ -27,30 +28,59 @@ variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommM
 /-- Starting in the initial submodule, reflection of the successive steps detects
 membership at depth `n` if the image lies in levels `1` through `n` of the target family. -/
 theorem LinearMap.mem_of_graded
-    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
-    {x : M} (hx : x ∈ F 0) (n : ℕ) (h : ∀ i < n, f x ∈ G (i + 1)) : x ∈ F n := by
+    (n : ℕ) (hi : ∀ i < n, ∀ x ∈ F i, f x ∈ G (i + 1) → x ∈ F (i + 1))
+    {x : M} (hx : x ∈ F 0) (h : ∀ i < n, f x ∈ G (i + 1)) : x ∈ F n := by
   induction n with
   | zero => exact hx
   | succ n ih =>
-    exact hi n x (ih fun i hle ↦ h i (Nat.lt_succ_of_lt hle)) (h n (Nat.lt_succ_self n))
+    apply hi n (Nat.lt_succ_self n) x _ (h n (Nat.lt_succ_self n))
+    exact ih (fun i hi' ↦ hi i (Nat.lt_succ_of_lt hi'))
+      (fun i hi' ↦ h i (Nat.lt_succ_of_lt hi'))
 
 include hG in
 /-- For a decreasing target filtration, membership of the image at a single step
 suffices for a vector in the initial submodule. -/
 theorem Antitone.mem_of_map_mem_of_graded
-    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
-    {x : M} (hx : x ∈ F 0) (n : ℕ) (h : f x ∈ G n) : x ∈ F n :=
-  f.mem_of_graded hi hx n fun _ hle ↦ hG hle h
+    (n : ℕ) (hi : ∀ i < n, ∀ x ∈ F i, f x ∈ G (i + 1) → x ∈ F (i + 1))
+    {x : M} (hx : x ∈ F 0) (h : f x ∈ G n) : x ∈ F n :=
+  f.mem_of_graded n hi hx fun _ hle ↦ hG hle h
 
 include hG in
-/-- If the map reflects initial membership and each successive step, then it reflects
-membership at every depth of a decreasing target filtration. -/
+/-- Reflection of initial membership and of the steps below `n` suffices to reflect
+membership at depth `n` for a decreasing target filtration. -/
 theorem Antitone.comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
-    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1)) (n : ℕ) :
+    (n : ℕ) (hi : ∀ i < n, ∀ x ∈ F i, f x ∈ G (i + 1) → x ∈ F (i + 1)) :
     (G n).comap f ≤ F n :=
-  fun _ hx ↦ hG.mem_of_map_mem_of_graded f hi (h0 (hG (Nat.zero_le n) hx)) n hx
+  fun _ hx ↦ hG.mem_of_map_mem_of_graded f n hi (h0 (hG (Nat.zero_le n) hx)) hx
 
 end Graded
+
+/-- **Successive approximation.** If the source admits limits of successive corrections and
+the target is separated, lifting one step at a time gives surjectivity on the initial submodules.
+Neither uniqueness of limits in the source nor monotonicity of the families is required. -/
+theorem LinearMap.surjOn_of_graded_of_exists_limit
+    {R S M N : Type*} [Semiring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
+    [Module R M] [Module S N] {σ : R →+* S}
+    {F : ℕ → Submodule R M} {G : ℕ → Submodule S N}
+    (f : M →ₛₗ[σ] N)
+    (hF : ∀ x : ℕ → M, (∀ n, x (n + 1) - x n ∈ F n) → ∃ L, ∀ n, L - x n ∈ F n)
+    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (hf : ∀ n, F n ≤ (G n).comap f)
+    (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
+    Set.SurjOn f (F 0) (G 0) := by
+  intro y hy
+  -- Correct `y` one filtration step at a time: `x n` satisfies `y - f (x n) ∈ G n`.
+  let x : (n : ℕ) → {x : M // y - f x ∈ G n} := fun n ↦ Nat.rec ⟨0, by simpa using hy⟩
+    (fun n xn ↦ ⟨xn.val + (h n _ xn.property).choose, by
+      rw [map_add, ← sub_sub]
+      exact (h n _ xn.property).choose_spec.2⟩) n
+  have hx (n : ℕ) : (x (n + 1)).val - (x n).val = (h n _ (x n).property).choose
+      := add_sub_cancel_left _ _
+  obtain ⟨L, hL⟩ := hF (fun n ↦ (x n).val) fun n ↦ by
+    rw [hx]
+    exact (h n _ (x n).property).choose_spec.1
+  refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
+  rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
+  exact sub_mem (x n).property (hf n (hL n))
 
 namespace Module.End
 

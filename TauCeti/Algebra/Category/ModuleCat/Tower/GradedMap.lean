@@ -46,7 +46,7 @@ private theorem limπ_eq_of_graded
   obtain ⟨u, hu⟩ := quotientsπ_surjective F hF n ((quotients F hF).limπ n x)
   have he := limπ_limQuotientsMap hF hG f (fun m ↦ ⟨m, hf m⟩) (hf n) hu
   rw [← hu, quotientsπ_eq_quotientsπ_iff]
-  apply hG.comap_le_of_graded f h0 hi n
+  apply hG.comap_le_of_graded f h0 n (fun i _ ↦ hi i)
   rw [Submodule.mem_comap, map_sub]
   exact (quotientsπ_eq_quotientsπ_iff G hG).mp (hb.trans he).symm
 

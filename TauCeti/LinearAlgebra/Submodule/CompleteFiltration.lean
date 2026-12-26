@@ -176,21 +176,8 @@ theorem surjOn {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+
     {G : ℕ → Submodule S N}
     (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
     (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
-    Set.SurjOn f (F 0) (G 0) := by
-  intro y hy
-  -- Correct `y` one filtration step at a time: `x n` satisfies `y - f (x n) ∈ G n`.
-  let x : (n : ℕ) → {x : M // y - f x ∈ G n} := fun n ↦ Nat.rec ⟨0, by simpa using hy⟩
-    (fun n xn ↦ ⟨xn.val + (h n _ xn.property).choose, by
-      rw [map_add, ← sub_sub]
-      exact (h n _ xn.property).choose_spec.2⟩) n
-  have hx (n : ℕ) : (x (n + 1)).val - (x n).val = (h n _ (x n).property).choose
-      := add_sub_cancel_left _ _
-  obtain ⟨L, hL⟩ := hF.exists_limit (fun n ↦ (x n).val) fun n ↦ by
-    rw [hx]
-    exact (h n _ (x n).property).choose_spec.1
-  refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
-  rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
-  exact sub_mem (x n).property (hf n (hL n))
+    Set.SurjOn f (F 0) (G 0) :=
+  f.surjOn_of_graded_of_exists_limit hF.exists_limit hG hf h
 
 end IsCompleteFiltration
 
@@ -239,12 +226,14 @@ namespace Module.End
 
 variable {F : ℕ → Submodule R M} {T : Module.End R M}
 
-/-- If `T` raises a decreasing filtration with `F 0 = ⊤`, then `(1 + T) u ∈ F k` forces
+/-- If `T` raises the steps below `k` of a decreasing filtration with `F 0 = ⊤`, then
+`(1 + T) u ∈ F k` forces
 `u ∈ F k`.  No completeness is needed. -/
 theorem mem_of_one_add_apply_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
-    (hT : ∀ n, (F n).map T ≤ F (n + 1)) {u : M} {k : ℕ} (hu : (1 + T) u ∈ F k) : u ∈ F k := by
+    {k : ℕ} (hT : ∀ n < k, (F n).map T ≤ F (n + 1)) {u : M} (hu : (1 + T) u ∈ F k) :
+    u ∈ F k := by
   exact hanti.comap_le_of_graded (1 + T) (by simp [hF0])
-    (fun n x hx he ↦ by simpa using sub_mem he (hT n ⟨x, hx, rfl⟩)) k hu
+    k (fun n hn x hx he ↦ by simpa using sub_mem he (hT n hn ⟨x, hx, rfl⟩)) hu
 
 /-- **The inverse of `1 + T` is the sum of the geometric series.**  If `T` raises a decreasing
 filtration with `F 0 = ⊤` and `1 + T` is invertible, then on `y ∈ F m` the inverse of `1 + T`
@@ -254,7 +243,7 @@ needed once invertibility is known; on a complete filtration it is supplied by
 theorem ringInverse_one_add_apply_sub_sum_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
     (hT : ∀ n, (F n).map T ≤ F (n + 1)) (hu : IsUnit (1 + T)) {m : ℕ} {y : M} (hy : y ∈ F m)
     (n : ℕ) : Ring.inverse (1 + T) y - ∑ k ∈ Finset.range n, ((-T) ^ k) y ∈ F (m + n) := by
-  refine mem_of_one_add_apply_mem hanti hF0 hT ?_
+  refine mem_of_one_add_apply_mem hanti hF0 (fun n _ ↦ hT n) ?_
   have hinv : (1 + T) (Ring.inverse (1 + T) y) = y := by
     rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hu, one_apply_eq_self]
   have hgeom := LinearMap.congr_fun (mul_neg_geom_sum (-T) n) y
@@ -293,7 +282,7 @@ theorem bijOn_of_graded {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
   rw [Set.injOn_iff_map_eq_zero]
   intro x hx he
   exact hF.eq_zero_of_forall_mem x fun n ↦
-    f.mem_of_graded hi hx n fun i _ ↦ by rw [he]; exact (G (i + 1)).zero_mem
+    f.mem_of_graded n (fun i _ ↦ hi i) hx fun i _ ↦ by rw [he]; exact (G (i + 1)).zero_mem
 
 /-- An endomorphism acting by a unit scalar on each graded piece of a complete separated
 filtration is bijective on its initial submodule, which may be proper. -/
