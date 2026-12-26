@@ -110,7 +110,7 @@ private noncomputable def ofPointεIso :
       rw [tensorUnit_frobenius_apply]
       rw [hr, hr, ofPoint_obj_frobenius_tmul, h, LinearMap.id_apply]
 
-private theorem hom_hom_ofPointεIso :
+private theorem ofPointεIso_hom_hom :
     (ofPointεIso σ b : _ ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H))).hom.hom =
       (AlgebraTensorModule.rid E L L).symm.toLinearMap :=
   isoMk_hom_hom _ _
@@ -125,7 +125,7 @@ private noncomputable def ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
     -- By definition the Frobenius of a tensor product of isocrystals is `TensorProduct.map`.
     (Comodule.distribBaseChange_symm_map_semilinearEndOfPoint (σ : L →ₐ[E] L) b)
 
-private theorem hom_hom_ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
+private theorem ofPointμIso_hom_hom (M N : FGComoduleCat.{u, v, u} E H) :
     (ofPointμIso σ b M N).hom.hom =
       (AlgebraTensorModule.distribBaseChange E L M N).symm.toLinearMap :=
   isoMk_hom_hom _ _
@@ -138,7 +138,7 @@ private noncomputable def ofPointCoreMonoidal :
   μIso := ofPointμIso σ b
   μIso_hom_natural_left f N := hom_ext (by
     rw [← MonoidalCategory.tensorHom_id f N]
-    simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso,
+    simp only [hom_comp, hom_whiskerRight, ofPointμIso_hom_hom,
       FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id, LinearMap.rTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       f.hom.toLinearMap (LinearMap.id (R := E) (M := N))
@@ -148,7 +148,7 @@ private noncomputable def ofPointCoreMonoidal :
     exact h)
   μIso_hom_natural_right M f := hom_ext (by
     rw [← MonoidalCategory.id_tensorHom M f]
-    simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso,
+    simp only [hom_comp, hom_whiskerLeft, ofPointμIso_hom_hom,
       FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id, LinearMap.lTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       (LinearMap.id (R := E) (M := M)) f.hom.toLinearMap
@@ -157,13 +157,13 @@ private noncomputable def ofPointCoreMonoidal :
     -- map of `ofPoint` on `f` is by definition `f.hom.toLinearMap.baseChange L`.
     exact h)
   associativity M N P := hom_ext (by
-    simp only [hom_comp, hom_whiskerRight, hom_whiskerLeft, hom_hom_ofPointμIso, hom_hom_associator,
+    simp only [hom_comp, hom_whiskerRight, hom_whiskerLeft, ofPointμIso_hom_hom, hom_hom_associator,
       FGComoduleCat.associator_hom_toLinearMap]
     exact TensorProduct.ext_threefold
       AlgebraTensorModule.baseChange_assoc_distribBaseChange_symm_tmul)
   left_unitality M := hom_ext (by
-    simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso, hom_hom_leftUnitor,
-      hom_hom_ofPointεIso, FGComoduleCat.leftUnitor_hom_toLinearMap]
+    simp only [hom_comp, hom_whiskerRight, ofPointμIso_hom_hom, hom_hom_leftUnitor,
+      ofPointεIso_hom_hom, FGComoduleCat.leftUnitor_hom_toLinearMap]
     refine TensorProduct.ext (LinearMap.ext_ring (LinearMap.ext fun x ↦ ?_))
     simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap,
@@ -172,8 +172,8 @@ private noncomputable def ofPointCoreMonoidal :
     -- that of `L` only up to unfolding. By definition the argument is `(1 ⊗ₜ 1) ⊗ₜ x`.
     exact (AlgebraTensorModule.baseChange_lid_distribBaseChange_symm_one_tmul x).symm)
   right_unitality M := hom_ext (by
-    simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso, hom_hom_rightUnitor,
-      hom_hom_ofPointεIso, FGComoduleCat.rightUnitor_hom_toLinearMap]
+    simp only [hom_comp, hom_whiskerLeft, ofPointμIso_hom_hom, hom_hom_rightUnitor,
+      ofPointεIso_hom_hom, FGComoduleCat.rightUnitor_hom_toLinearMap]
     refine TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext_ring ?_)
     simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap,
@@ -194,28 +194,28 @@ noncomputable instance instMonoidalOfPoint :
 
 /-- The tensor comparison of the functor of a point is that of extension of scalars. -/
 @[simp]
-theorem hom_μ_ofPoint (M N : FGComoduleCat.{u, v, u} E H) :
+theorem ofPoint_μ_hom (M N : FGComoduleCat.{u, v, u} E H) :
     (Functor.LaxMonoidal.μ (ofPoint σ b) M N).hom =
       (AlgebraTensorModule.distribBaseChange E L M N).symm.toLinearMap :=
-  hom_hom_ofPointμIso M N
+  ofPointμIso_hom_hom M N
 
 /-- The unit comparison of the functor of a point is that of extension of scalars. -/
 @[simp]
-theorem hom_ε_ofPoint :
+theorem ofPoint_ε_hom :
     (Functor.LaxMonoidal.ε (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _)).hom =
       (AlgebraTensorModule.rid E L L).symm.toLinearMap :=
-  hom_hom_ofPointεIso
+  ofPointεIso_hom_hom
 
 /-- The inverse tensor comparison of the functor of a point is that of extension of scalars. -/
 @[simp]
-theorem hom_δ_ofPoint (M N : FGComoduleCat.{u, v, u} E H) :
+theorem ofPoint_δ_hom (M N : FGComoduleCat.{u, v, u} E H) :
     (Functor.OplaxMonoidal.δ (ofPoint σ b) M N).hom =
       (AlgebraTensorModule.distribBaseChange E L M N).toLinearMap :=
   isoMk_inv_hom _ _
 
 /-- The inverse unit comparison of the functor of a point is that of extension of scalars. -/
 @[simp]
-theorem hom_η_ofPoint :
+theorem ofPoint_η_hom :
     (Functor.OplaxMonoidal.η (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _)).hom =
       (AlgebraTensorModule.rid E L L).toLinearMap :=
   isoMk_inv_hom _ _
@@ -230,7 +230,7 @@ noncomputable instance instBraidedOfPoint {E : Type u} {H : Type v} {L : Type u}
   braided M N := hom_ext (by
     have hβ : (β_ M N).hom.hom.toLinearMap = (TensorProduct.comm E M N).toLinearMap :=
       TensorProduct.ext' FGComoduleCat.braiding_hom_apply
-    rw [hom_comp, hom_comp, hom_hom_braiding, hom_μ_ofPoint, hom_μ_ofPoint, ofPoint_map_hom, hβ]
+    rw [hom_comp, hom_comp, hom_hom_braiding, ofPoint_μ_hom, ofPoint_μ_hom, ofPoint_map_hom, hβ]
     exact TensorProduct.ext' AlgebraTensorModule.baseChange_comm_distribBaseChange_symm_tmul)
 
 end TauCeti.FiniteIsocrystal
