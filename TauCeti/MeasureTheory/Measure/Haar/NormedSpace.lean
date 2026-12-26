@@ -246,6 +246,34 @@ theorem addHaar_real_ball_div_addHaar_real_ball
   rw [mu.addHaar_real_ball_of_pos y hs, mu.addHaar_real_ball_of_pos x hr,
     mul_div_mul_right _ _ (Metric.measureReal_ball_pos mu 0 one_pos).ne', div_pow]
 
+open Filter in
+open scoped ENNReal NNReal Topology in
+/-- A fixed radius shift `B` becomes negligible for large radii. For nonnegative coefficients
+`m < c`, the weighted mass of `ball x (R + B)` with coefficient `m` is eventually smaller
+than the mass of `ball x R` with coefficient `c`. -/
+theorem eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    (x : E) {m c : ℝ≥0} (hm : m < c) (B : ℝ) :
+    ∀ᶠ R in atTop, (m : ℝ≥0∞) * μ (ball x (R + B)) < c * μ (ball x R) := by
+  have hc : Continuous fun t : ℝ ↦ (m : ℝ) * (1 + B * t) ^ finrank ℝ E := by fun_prop
+  have he : ∀ᶠ t : ℝ in 𝓝 0, (m : ℝ) * (1 + B * t) ^ finrank ℝ E < (c : ℝ) :=
+    hc.continuousAt.eventually_lt continuousAt_const (by simpa using NNReal.coe_lt_coe.mpr hm)
+  have hinv : Tendsto (fun R : ℝ ↦ R⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
+  filter_upwards [eventually_gt_atTop (max 0 (-B)), hinv.eventually he] with R hR hsmall
+  have hR₀ : 0 < R := (le_max_left 0 (-B)).trans_lt hR
+  have hRB : 0 < R + B := by linarith [(le_max_right 0 (-B)).trans_lt hR]
+  have hratio : (R + B) / R = 1 + B * R⁻¹ := by
+    rw [add_div, div_self hR₀.ne', div_eq_mul_inv]
+  have hlt : (m : ℝ) * μ.real (ball x (R + B)) < (c : ℝ) * μ.real (ball x R) := by
+    apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR₀)).mp
+    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR₀ hRB, hratio]
+    exact hsmall
+  refine (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_
+  · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
+  · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
+  · simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] using hlt
+
 /-- Doubling the radius of a ball multiplies its measure by `2ⁿ`, in dimension `n`:
 `μ (B(x, 2r)) = 2ⁿ μ (B(x, r))`, for every radius `r`. -/
 theorem addHaar_ball_two_mul
