@@ -13,9 +13,10 @@ import Mathlib.Tactic.LinearCombination
 
 * `TauCeti.quantumInteger_add_add_one_mul_quantumBinomial`: for every integer `r`,
   `[n + r + 1] [n choose k] = [k + r + 1] [n + 1 choose k + 1] - [n choose k + 1] [r]`.
+* `TauCeti.quantumBinomial_succ_succ_mul`: the case `r = 0`, which is the absorption identity
+  `[n + 1 choose k + 1] [k + 1] = [n choose k] [n + 1]`.
 
-For `r = 0` this is the absorption identity `[n + 1] [n choose k] = [k + 1] [n + 1 choose k + 1]`,
-and for `r = -(k + 1)` it is `[n - k] [n choose k] = [n choose k + 1] [k + 1]`
+For `r = -(k + 1)` it is `[n - k] [n choose k] = [n choose k + 1] [k + 1]`
 (`TauCeti.quantumBinomial_succ_right_eq`).
 -/
 
@@ -37,5 +38,12 @@ theorem quantumInteger_add_add_one_mul_quantumBinomial {K : Type*} [Field K] (q 
   rw [show -((k : ℤ) + 1) + (k + r + 1) = r by ring, quantumInteger_neg] at hr
   rw [quantumBinomial_succ_succ_zpow, hn, hr]
   linear_combination -q ^ (-((k : ℤ) + r + 1)) * quantumBinomial_succ_right_eq q n k
+
+/-- **The absorption identity** `[n + 1 choose k + 1] [k + 1] = [n choose k] [n + 1]`, for every
+parameter `q`. -/
+theorem quantumBinomial_succ_succ_mul {K : Type*} [Field K] (q : K) (n k : ℕ) :
+    quantumBinomial q (n + 1) (k + 1) * quantumInteger q (k + 1) =
+      quantumBinomial q n k * quantumInteger q (n + 1) := by
+  simpa [mul_comm] using (quantumInteger_add_add_one_mul_quantumBinomial q n k 0).symm
 
 end TauCeti
