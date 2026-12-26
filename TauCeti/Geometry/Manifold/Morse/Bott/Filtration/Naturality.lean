@@ -585,11 +585,9 @@ theorem filtrationMap_app_comp_stageIso_hom (hφ : ∀ q, MapsSublevel v v' φ (
         (B'.stageIso v' hv' hboundary' hpushforward' ha' q).hom =
       (B.stageIso v hv hboundary hpushforward ha q).hom ≫
         restrictionMap (sublevelMap hv hv' φ (hφ q)) ComplexShape.embeddingUpIntDownInt := by
-  refine (cancel_mono (B'.filtrationι v' hv' hboundary' hpushforward' (a' q))).1 ?_
-  rw [Category.assoc, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp, Category.assoc,
-    restrictionMap_sublevelMap_comp_filtrationι,
-    CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
-  exact (CochainComplex.filtrationFunctorMap_app_comp _ _ _).trans (Category.assoc _ _ _).symm
+  rw [filtrationMap_def]
+  apply CochainComplex.filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+  rw [restrictionMap_sublevelMap_comp_filtrationι]
 
 /-- The identity induces the identity of the critical-value filtration. -/
 @[simp]
