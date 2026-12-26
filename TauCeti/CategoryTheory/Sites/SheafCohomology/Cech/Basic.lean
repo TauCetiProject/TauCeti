@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
 public import TauCeti.AlgebraicTopology.CechNerve
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Homotopy
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 
 /-!
@@ -290,6 +292,46 @@ lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒ�
   -- `cechXIso` is the identity
   (_ ≫= Category.id_comp _).trans <|
     (cechComplexFunctor_map_f_π V P α n a).trans (Category.id_comp _).symm
+
+section Elements
+
+variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory.{max w v'} A FA]
+
+/-- The elementwise form of `cechComplexFunctor_map_f_comp_cechXIso_hom_π`. -/
+@[simp]
+lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
+    (a : Fin (n + 1) → ι) (x : ToType (((cechComplexFunctor U).obj P).X n)) :
+    Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U Q n).hom (((cechComplexFunctor U).map α).f n x)) =
+      α.app _ (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U P n).hom x)) :=
+  by simpa only [ConcreteCategory.comp_apply] using
+    ConcreteCategory.congr_hom (cechComplexFunctor_map_f_comp_cechXIso_hom_π U α n a) x
+
+/-- A Čech cochain lifts along a morphism of presheaves if all its product coordinates lift, when
+the forgetful functor preserves the products of the Čech complex. -/
+lemma exists_cechComplexFunctor_map_f_eq {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    (y : ToType (((cechComplexFunctor U).obj Q).X n))
+    (hy : ∀ a : Fin (n + 1) → ι, ∃ t : ToType (P.obj (op (∏ᶜ fun j ↦ U (a j)))),
+      α.app _ t = Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U Q n).hom y)) :
+    ∃ c : ToType (((cechComplexFunctor U).obj P).X n),
+      ((cechComplexFunctor U).map α).f n c = y := by
+  choose t ht using hy
+  let z : ToType (∏ᶜ fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) :=
+    (Concrete.productEquiv _).symm t
+  refine ⟨(cechXIso U P n).inv z, cechComplexFunctor_obj_X_ext U Q fun a ↦ ?_⟩
+  have hz : (cechXIso U P n).hom ((cechXIso U P n).inv z) = z := by
+    rw [← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply, hz]
+  exact (congrArg _ (Concrete.productEquiv_symm_apply_π _ t a)).trans (ht a)
+
+end Elements
 
 /-- The degree `n` component of `(cechComplexFunctor U).map α` is the product of the components of
 `α` at the products `U (a 0) × ⋯ × U (a n)`. -/
@@ -873,6 +915,22 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
   (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
     (Category.id_comp _)
 
+/-- In the product coordinates given by `cechXIso`, the degree-zero augmentation of a section is its
+restriction to each Čech factor. -/
+@[simp]
+lemma cechAugmentation₀_comp_cechXIso_hom_π_apply {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (a : Fin 1 → ι)
+    (x : ToType (P.obj (op T))) :
+    Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U P 0).hom (cechAugmentation₀ U hT P x)) =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op x := by
+  have h : cechAugmentation₀ U hT P ≫ (cechXIso U P 0).hom ≫
+      Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
+        P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
+    rw [cechXIso_hom_π]
+    exact cechAugmentation₀_comp_π U hT P a
+  simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom h x
+
 @[reassoc]
 private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
     cechAugmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
@@ -932,6 +990,24 @@ theorem quasiIsoAt_cechAugmentation_zero_iff : QuasiIsoAt (cechAugmentation U hT
     ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) :=
   (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).trans
     (isLimit_kernelFork_iff_isSheafFor U hT P)
+
+/-- If the augmentation of the Čech complex is a quasi-isomorphism in degree `0`, then its degree
+`0` component is a monomorphism. -/
+lemma mono_cechAugmentation₀_of_quasiIsoAt (h : QuasiIsoAt (cechAugmentation U hT P) 0) :
+    Mono (cechAugmentation₀ U hT P) :=
+  let ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).1 h
+  mono_of_isLimit_fork L
+
+/-- If the augmentation of the Čech complex of a presheaf of abelian groups is a quasi-isomorphism
+in degree `0`, then each Čech cocycle of degree `0` comes from a section over the terminal
+object. -/
+lemma exists_cechAugmentation₀_eq_of_d_eq_zero [HasProducts.{w} AddCommGrpCat.{w'}]
+    (hT : IsTerminal T) (Q : Cᵒᵖ ⥤ AddCommGrpCat.{w'}) (h : QuasiIsoAt (cechAugmentation U hT Q) 0)
+    (x : ((cechComplexFunctor U).obj Q).X 0) (hx : ((cechComplexFunctor U).obj Q).d 0 1 x = 0) :
+    ∃ s : Q.obj (op T), cechAugmentation₀ U hT Q s = x := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT Q).mp h
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT Q)
+  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
 
 /-- The augmentation is a quasi-isomorphism, that is, the augmented Čech complex
 `0 ⟶ P(T) ⟶ Č⁰(U, P) ⟶ Č¹(U, P) ⟶ ⋯` is exact, if and only if `P` satisfies the sheaf condition
