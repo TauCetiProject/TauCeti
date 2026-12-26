@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Finsupp.Pointwise
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
+import TauCeti.LinearAlgebra.FreeModule.ModN
 
 /-!
 # The antisymmetric tensor cokernel
@@ -462,26 +464,22 @@ linearly dependent. -/
 theorem exists_eq_two_nsmul_or_exists_sub_eq_two_nsmul {a b : A}
     (h : toExterior ℤ A (mk ℤ A a b) = 0) (hb : ¬∃ c, b = 2 • c) :
     (∃ c, a = 2 • c) ∨ ∃ c, a - b = 2 • c := by
-  have hcoord (x : A) : (∃ c, x = 2 • c) ↔ modTwoCoord A x = 0 := by
-    rw [← diag_eq_zero_iff, ← diagModTwo_mkQ, map_eq_zero_iff _ diagModTwo_injective,
-      modTwoCoord_apply, LinearEquiv.map_eq_zero_iff]
-  -- The `2 × 2` minors of the coordinates of `a` and `b` vanish.
-  have hminor (φ ψ : A →ₗ[ℤ] ZMod 2) : φ a * ψ b = ψ a * φ b := by
-    obtain ⟨c, hc⟩ := (toExterior_eq_zero_iff _).1 h
-    have := congrArg (lift ((LinearMap.mul ℤ (ZMod 2)).compl₁₂ φ ψ -
-      (LinearMap.mul ℤ (ZMod 2)).compl₁₂ ψ φ) fun x y ↦ by simp; ring) hc
-    simpa [diag_apply, mul_comm (ψ c), sub_eq_zero, eq_comm (a := (0 : ZMod 2))] using this
-  have hone : ∀ c : ZMod 2, c ≠ 0 → c = 1 := by decide
-  rw [hcoord] at hb
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hb
-  have hj (j) : modTwoCoord A a j = modTwoCoord A a i * modTwoCoord A b j := by
-    have := hminor (FunLike.evalLinearMap ℤ (_ →₀ ZMod 2) j ∘ₗ modTwoCoord A)
-      (FunLike.evalLinearMap ℤ (_ →₀ ZMod 2) i ∘ₗ modTwoCoord A)
-    simpa [hone _ hi] using this
-  rw [hcoord, hcoord, map_sub, sub_eq_zero]
-  rcases eq_or_ne (modTwoCoord A a i) 0 with hai | hai
-  · exact .inl (Finsupp.ext fun j ↦ by simp [hj j, hai])
-  · exact .inr (Finsupp.ext fun j ↦ by simp [hj j, hone _ hai])
+  have hmod (x : A) : (∃ c, x = 2 • c) ↔ ModN.mkQ 2 x = 0 :=
+    (exists_congr fun _ ↦ eq_comm).trans ModN.mkQ_eq_zero_iff.symm
+  rw [hmod] at hb
+  rw [hmod, hmod, map_sub, sub_eq_zero]
+  have hdep : ¬LinearIndependent (ZMod 2) ![ModN.mkQ 2 b, ModN.mkQ 2 a] := by
+    rw [LinearIndependent.pair_symm_iff, ← exteriorPower.ιMulti_ne_zero_iff, not_not,
+      ← exteriorPower.restrictScalars_ιMulti (R := ℤ)]
+    have := congrArg (exteriorPower.map 2 (ModN.mkQ (G := A) 2).toIntLinearMap) h
+    rw [toExterior_mk, exteriorPower.map_apply_ιMulti_two, map_zero] at this
+    exact (congrArg _ this).trans (map_zero _)
+  rw [LinearIndependent.pair_iff' hb] at hdep
+  push Not at hdep
+  obtain ⟨t, ht⟩ := hdep
+  obtain rfl | rfl : t = 0 ∨ t = 1 := (by decide : ∀ t : ZMod 2, t = 0 ∨ t = 1) t
+  · exact .inl (by rw [← ht, zero_smul])
+  · exact .inr (by rw [← ht, one_smul])
 
 /-- In `antisymSquare ℤ ℤ` the class `1 ∧ 1` is nonzero, although its image in the exterior
 square `⋀[ℤ]^2 ℤ` vanishes. -/
