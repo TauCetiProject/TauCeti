@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -37,7 +38,8 @@ and this is `K y` with the Kalman gain `K = C Aᵀ (A C Aᵀ + Γ)⁻¹`: the mi
   `TauCeti.gaussianPotential_apply_self`: the potential as a quadratic form of the matrix `Γ⁻¹`,
   its sign and its value at exact data.
 * `TauCeti.continuous_gaussianPotential`: for a continuous observation map the potential is
-  continuous in the unknown.
+  continuous in the unknown, and `TauCeti.measurable_gaussianPotential`: for a measurable
+  observation map it is measurable in the unknown.
 * `TauCeti.exists_inner_div_two_add_gaussianPotential_eq`: completion of the square; for positive
   definite `C` and `Γ`, `½ ⟪u - m, C⁻¹ (u - m)⟫ + Φ(u; y)` is, up to a constant, the quadratic form
   of the inverse of the measurement update `P⁺` at `u` minus the filtered mean `m + K (y - A m)`.
@@ -110,6 +112,17 @@ theorem continuous_gaussianPotential {X : Type*} [TopologicalSpace X] (Γ : Matr
   have hΓ : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
   simp only [gaussianPotential_def]
   fun_prop
+
+/-- The Gaussian potential of a measurable observation map is measurable in the unknown. -/
+theorem measurable_gaussianPotential {X : Type*} [MeasurableSpace X] (Γ : Matrix κ κ ℝ)
+    {G : X → EuclideanSpace ℝ κ} (hG : Measurable G) (y : EuclideanSpace ℝ κ) :
+    Measurable fun u ↦ gaussianPotential Γ G u y := by
+  -- The potential of `G` is the potential of the identity, composed with `G`.
+  have h : (fun u ↦ gaussianPotential Γ G u y) = (fun v ↦ gaussianPotential Γ id v y) ∘ G := by
+    ext u
+    simp only [Function.comp_apply, gaussianPotential_def, id]
+  rw [h]
+  exact (continuous_gaussianPotential Γ continuous_id y).measurable.comp hG
 
 section MAP
 
