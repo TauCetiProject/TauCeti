@@ -24,6 +24,8 @@ pseudometric space `X` (`TauCeti.Carleson.coneAt`) exchanges two integrals: `(y,
 * `TauCeti.Carleson.setLIntegral_setLIntegral_coneAt`: for s-finite measures and a measurable
   distance, integrating the integrals of an a.e. measurable `f` over the cones with vertex `x ∈ E`
   is integrating `f (y, t)` against the measure of `B(y, α * t) ∩ E`.
+* `TauCeti.Carleson.measurable_measure_ball_mul`: for an s-finite measure and a measurable distance,
+  the measure of `B(y, α * t)` is a measurable function of `(y, t)`.
 * `TauCeti.Carleson.lintegral_setLIntegral_coneAt_div_measure_ball`: the integrals of
   `f (y, t) / μ (B(y, α * t))` over the cones with vertex `x` integrate to the integral of `f` for
   `dμ(y) dt / t`, if `0 < α`, `μ` is finite on balls, and `X` is second countable with measurable
@@ -66,6 +68,15 @@ theorem setLIntegral_setLIntegral_coneAt {ν : Measure (X × ℝ)} [SFinite μ] 
   simp only [mem_coneAt_iff_mem_ball, ofPred_mem_eq]
   rw [lintegral_indicator_one (hball p), Measure.restrict_apply (hball p), mul_comm]
 
+/-- Let `μ` be s-finite and let the distance be a measurable function on `X × X`, as it is when `X`
+is second countable and its open sets are measurable. Then `(y, t) ↦ μ (B(y, α * t))` is measurable
+for every aperture `α`. -/
+@[fun_prop]
+theorem measurable_measure_ball_mul [SFinite μ] (hd : Measurable fun q : X × X => dist q.1 q.2)
+    (α : ℝ) : Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) := by
+  simpa only [preimage_ofPred_eq, mem_coneAt_iff_mem_ball, ofPred_mem_eq] using
+    measurable_measure_prodMk_right (μ := μ) (measurableSet_setOf_snd_mem_coneAt hd α)
+
 /-- **The `T²₂` identity.** Let `X` be second countable with measurable open sets, let `μ` be finite
 on balls, and let `0 < α`. For every `f : X × ℝ → ℝ≥0∞`, measurable or not, the integrals of
 `f (y, t) / μ (B(y, α * t))` over the cones `Γ_α(x)`, taken for `dμ(y) dt / t`, integrate in `x` to
@@ -91,10 +102,6 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
     exact lintegral_mono fun p => ENNReal.mul_le_of_le_div (hgf p)
   · -- `g ≤ f` is measurable with the same integral, and almost every ball has positive measure.
     obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq μ.upperHalfSpaceMeasure f
-    have hball : Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) := by
-      have hS := measurableSet_setOf_snd_mem_coneAt (X := X) measurable_dist α
-      simpa only [preimage_ofPred_eq, mem_coneAt_iff_mem_ball, ofPred_mem_eq] using
-        measurable_measure_prodMk_right (μ := μ) hS
     have hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p.1 ∈ μ.support := by
       rw [Measure.upperHalfSpaceMeasure_def]
       exact Measure.quasiMeasurePreserving_fst.ae Measure.support_mem_ae
@@ -105,7 +112,7 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
           exact (ENNReal.div_mul_cancel ((Measure.mem_support_iff_forall p.1).1 hp _
             (ball_mem_nhds p.1 (mul_pos hα ht))).ne' (hfin _ _)).symm
       _ = ∫⁻ x, ∫⁻ p in coneAt α x, g p / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure ∂μ :=
-          (hswap (hg.div hball)).symm
+          (hswap (hg.div (measurable_measure_ball_mul measurable_dist α))).symm
       _ ≤ _ := by
           gcongr with x p
           exact hgf p

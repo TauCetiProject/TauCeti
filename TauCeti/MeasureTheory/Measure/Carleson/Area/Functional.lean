@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -14,8 +16,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 Let `X` be a pseudometric space with a measure `μ`. The **area functional** `A_α(F)` of aperture `α`
 of a function `F` on `X × ℝ` is the square root of the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))`
 over the cone `Γ_α(x)` (`TauCeti.Carleson.coneAt`), with respect to `μ.upperHalfSpaceMeasure`, which
-is `dμ dt / t` on `X × (0, ∞)`. The tent space `T^p₂` consists of the functions `F` for which `A(F)`
-lies in `L^p`.
+is `dμ dt / t` on `X × (0, ∞)`. For `0 < p < ∞` the tent space `T^p₂` consists of the
+measurable functions `F` for which `A(F)` lies in `L^p`; the space `T^∞₂` is defined by a Carleson
+condition on `‖F ·‖ₑ²`.
 
 ## Main definition
 
@@ -25,18 +28,21 @@ lies in `L^p`.
 
 * `MeasureTheory.Measure.areaFunctional_mono_ae`, `MeasureTheory.Measure.areaFunctional_congr_ae`:
   the area functional is monotone in `‖F ·‖ₑ`, and it depends on `‖F ·‖ₑ` only up to null sets.
+* `MeasureTheory.Measure.areaFunctional_add_le`, `MeasureTheory.Measure.areaFunctional_const_smul`:
+  `A_α(F + G) ≤ A_α(F) + A_α(G)` if `‖G ·‖ₑ` is a.e. measurable, `μ` is s-finite and the distance is
+  measurable, and `A_α(c • F) = ‖c‖ₑ * A_α(F)` for scalars `c` with `‖c‖ₑ ≠ ∞`.
 * `MeasureTheory.Measure.measurable_areaFunctional`: the area functional of every `F` is measurable,
   if `μ` is s-finite and the distance is measurable.
 * `MeasureTheory.Measure.lintegral_areaFunctional_sq`: the identity `T²₂ = L²(dμ dt / t)`,
-  `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α` and `μ` finite
-  on balls.
-* `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: if every ball
-  `B(y, α * t)` with `(y, t) ∈ S` has measure at most `c` times that of its part in `T`, then the
-  integral of `‖F ·‖ₑ²` over `S` is at most `c` times the integral of `A_α(F)²` over `T`. For
-  `S = X × ℝ` and `T = X` this is one half of the identity `T²₂ = L²(dμ dt / t)`
-  (`lintegral_areaFunctional_sq`); the bound for
-  smaller sets is used to divide a function in a tent space into atoms, and in the duality of `T¹₂`
-  and `T^∞₂`.
+  `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α`, `μ` finite on
+  balls, and `X` second countable with measurable open sets.
+* `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: under the
+  same conditions, if `S` is measurable and every ball `B(y, α * t)` with `(y, t) ∈ S` and `0 < t`
+  has measure at most `c` times that of its part in `T`, then the integral of `‖F ·‖ₑ²` over `S` is
+  at most `c` times the integral of `A_α(F)²` over `T`. For `S = X × ℝ` and `T = X` this is one half
+  of the identity `T²₂ = L²(dμ dt / t)` (`lintegral_areaFunctional_sq`); the bound for smaller sets
+  is used in the duality inequality for tent spaces
+  (`TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional`).
 
 ## References
 
@@ -99,6 +105,37 @@ theorem areaFunctional_congr_ae {E' : Type*} [ENorm E'] {F : X × ℝ → E} {G 
     μ.areaFunctional α F = μ.areaFunctional α G :=
   (areaFunctional_mono_ae (h.mono fun _ hp => hp.le) α).antisymm
     (areaFunctional_mono_ae (h.mono fun _ hp => hp.ge) α)
+
+/-- **Subadditivity of the area functional.** Let `μ` be s-finite and let the distance be a
+measurable function on `X × X`, as it is when `X` is second countable and its open sets are
+measurable. If `‖G ·‖ₑ` is `μ.upperHalfSpaceMeasure`-a.e. measurable, then
+`A_α(F + G)(x) ≤ A_α(F)(x) + A_α(G)(x)` for every `F`, measurable or not, and every `x`. -/
+theorem areaFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
+    [SFinite μ] (hd : Measurable fun q : X × X => dist q.1 q.2) (F : X × ℝ → E') {G : X × ℝ → E'}
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (α : ℝ) (x : X) :
+    μ.areaFunctional α (F + G) x ≤ μ.areaFunctional α F x + μ.areaFunctional α G x := by
+  let w : X × ℝ → ℝ≥0∞ := fun p => (μ (ball p.1 (α * p.2)))⁻¹ ^ (2⁻¹ : ℝ)
+  have hw : Measurable w := (measurable_measure_ball_mul hd α).inv.pow_const _
+  have hsq (b : ℝ≥0∞) : (b ^ (2⁻¹ : ℝ)) ^ 2 = b := by
+    rw [← ENNReal.rpow_two, ENNReal.rpow_inv_rpow two_ne_zero]
+  -- `A_α(H)(x)²` is the integral of `(‖H‖ₑ * w)²` over the cone, so Minkowski's inequality applies.
+  have h (H : X × ℝ → E') : ∫⁻ p in coneAt α x, (‖H p‖ₑ * w p) ^ 2 ∂μ.upperHalfSpaceMeasure =
+      μ.areaFunctional α H x ^ 2 := by
+    simp only [areaFunctional_sq, w, mul_pow, hsq, div_eq_mul_inv]
+  refine (ENNReal.rpow_le_rpow_iff two_pos).1 ?_
+  rw [ENNReal.rpow_two, ENNReal.rpow_two, ← h]
+  exact (lintegral_mono fun p => pow_le_pow_left
+    ((mul_le_mul' (eNorm_add_le (F p) (G p)) le_rfl).trans_eq (add_mul _ _ _)) 2).trans
+      (TauCeti.lintegral_add_sq_le_of_le (hG.mul hw.aemeasurable).restrict (h F).le (h G).le)
+
+/-- **Homogeneity of the area functional.** `A_α(c • F)(x) = ‖c‖ₑ * A_α(F)(x)` for every scalar `c`
+with `‖c‖ₑ ≠ ∞` and every `F`, measurable or not. -/
+theorem areaFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
+    (μ : Measure X) (α : ℝ) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) (x : X) :
+    μ.areaFunctional α (c • F) x = ‖c‖ₑ * μ.areaFunctional α F x := by
+  simp only [areaFunctional_def, Pi.smul_apply, eNorm_smul, mul_pow, mul_div_assoc]
+  rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top hc),
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.sq_rpow_one_half]
 
 /-- **Measurability of the area functional.** Let `μ` be s-finite and let the distance be a
 measurable function on `X × X`, as it is when `X` is second countable and its open sets are
