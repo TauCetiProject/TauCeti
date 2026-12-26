@@ -41,6 +41,34 @@ namespace MeasureTheory.Measure
 
 variable (μ : Measure Ω) {f : Ω → γ} {A : Set γ} {t : Set Ω}
 
+/-- The restriction of a measure to the preimage of a countable set is the sum of its restrictions
+to the fibres over this set, if these are null-measurable. -/
+private theorem restrict_preimage_eq_sum (hA : A.Countable)
+    (hf : ∀ y ∈ A, NullMeasurableSet (f ⁻¹' {y}) μ) :
+    μ.restrict (f ⁻¹' A) = sum fun y : A ↦ μ.restrict (f ⁻¹' {↑y}) := by
+  have := hA.to_subtype
+  rw [← restrict_iUnion_ae
+    (fun y z hyz ↦ (pairwise_disjoint_fiber f (Subtype.coe_ne_coe.2 hyz)).aedisjoint)
+    fun y ↦ hf y y.property, ← preimage_iUnion, iUnion_of_singleton_coe]
+
+/-- The version of `MeasureTheory.tsum_measure_preimage_singleton` for null-measurable fibres. -/
+private theorem tsum_measure_preimage_singleton₀ (hA : A.Countable)
+    (hf : ∀ y ∈ A, NullMeasurableSet (f ⁻¹' {y}) μ) :
+    ∑' y : A, μ (f ⁻¹' {↑y}) = μ (f ⁻¹' A) := by
+  have := hA.to_subtype
+  simpa [sum_apply_of_countable] using (congrArg (· univ) (μ.restrict_preimage_eq_sum hA hf)).symm
+
+/-- To compare two sums weighted by the masses of the fibres of `f` over `A`, it is enough to
+compare the terms of the fibres of positive mass. -/
+private theorem tsum_mul_measure_preimage_singleton_le {p q : γ → ℝ≥0∞}
+    (h : ∀ y ∈ A, μ (f ⁻¹' {y}) ≠ 0 → p y ≤ q y) :
+    ∑' y : A, p y * μ (f ⁻¹' {↑y}) ≤ ∑' y : A, q y * μ (f ⁻¹' {↑y}) := by
+  refine tsum_le_tsum fun y ↦ ?_
+  by_cases hy : μ (f ⁻¹' {↑y}) = 0
+  · simp [hy]
+  · gcongr
+    exact h y y.property hy
+
 /-- **The law of total probability given `f ∈ A`.** If `A` is countable, the fibres of `f` over `A`
 are null-measurable and `f ∈ A` has finite mass, then the conditional probability of `t` given
 `f ∈ A` is the average of its conditional probabilities given `f = y`, for `y ∈ A`, with weights the
@@ -51,11 +79,7 @@ theorem cond_preimage_mul_eq_tsum (hA : A.Countable)
   have := hA.to_subtype
   have hfin (y : A) : μ (f ⁻¹' {↑y}) ≠ ∞ :=
     measure_ne_top_of_subset (preimage_mono (singleton_subset_iff.2 y.property)) htop
-  have hsum : μ.restrict (f ⁻¹' A) = sum fun y : A ↦ μ.restrict (f ⁻¹' {↑y}) := by
-    rw [← restrict_iUnion_ae
-      (fun y z hyz ↦ (pairwise_disjoint_fiber f (Subtype.coe_ne_coe.2 hyz)).aedisjoint)
-      fun y ↦ hf y y.property, ← preimage_iUnion, iUnion_of_singleton_coe]
-  have h := congrArg (· t) hsum
+  have h := congrArg (· t) (μ.restrict_preimage_eq_sum hA hf)
   simp only [sum_apply_of_countable, ← measure_smul_cond htop, ← measure_smul_cond (hfin _),
     smul_apply, smul_eq_mul] at h
   simpa only [mul_comm] using h
@@ -68,16 +92,9 @@ theorem le_cond_preimage {a : ℝ≥0∞} (hA : A.Countable)
     (hf : ∀ y ∈ A, NullMeasurableSet (f ⁻¹' {y}) μ) (h0 : μ (f ⁻¹' A) ≠ 0)
     (htop : μ (f ⁻¹' A) ≠ ∞) (h : ∀ y ∈ A, μ (f ⁻¹' {y}) ≠ 0 → a ≤ μ[t | f ⁻¹' {y}]) :
     a ≤ μ[t | f ⁻¹' A] := by
-  have hmass : μ (f ⁻¹' A) = ∑' y : A, μ (f ⁻¹' {↑y}) := by
-    rw [← biUnion_preimage_singleton, measure_biUnion₀ hA
-      (fun y _ z _ hyz ↦ (pairwise_disjoint_fiber f hyz).aedisjoint) hf]
   rw [← ENNReal.mul_le_mul_iff_left h0 htop, μ.cond_preimage_mul_eq_tsum hA hf htop,
-    hmass, ← ENNReal.tsum_mul_left]
-  refine tsum_le_tsum fun y ↦ ?_
-  by_cases hy : μ (f ⁻¹' {↑y}) = 0
-  · simp [hy]
-  · gcongr
-    exact h y y.property hy
+    ← μ.tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
+  exact μ.tsum_mul_measure_preimage_singleton_le h
 
 /-- If `A` is countable, the fibres of `f` over `A` are null-measurable, and the conditional
 probabilities of `t` given `f = y` are at most `b` for all `y ∈ A` for which `f = y` has positive
@@ -92,16 +109,9 @@ theorem cond_preimage_le {b : ℝ≥0∞} (hA : A.Countable)
   · simp [ProbabilityTheory.cond_eq_zero.2 (.inr h0)]
   by_cases htop : μ (f ⁻¹' A) = ∞
   · simp [ProbabilityTheory.cond_eq_zero.2 (.inl htop)]
-  have hmass : μ (f ⁻¹' A) = ∑' y : A, μ (f ⁻¹' {↑y}) := by
-    rw [← biUnion_preimage_singleton, measure_biUnion₀ hA
-      (fun y _ z _ hyz ↦ (pairwise_disjoint_fiber f hyz).aedisjoint) hf]
   rw [← ENNReal.mul_le_mul_iff_left h0 htop, μ.cond_preimage_mul_eq_tsum hA hf htop,
-    hmass, ← ENNReal.tsum_mul_left]
-  refine tsum_le_tsum fun y ↦ ?_
-  by_cases hy : μ (f ⁻¹' {↑y}) = 0
-  · simp [hy]
-  · gcongr
-    exact h y y.property hy
+    ← μ.tsum_measure_preimage_singleton₀ hA hf, ← ENNReal.tsum_mul_left]
+  exact μ.tsum_mul_measure_preimage_singleton_le h
 
 end MeasureTheory.Measure
 
