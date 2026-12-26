@@ -89,14 +89,17 @@ theorem essImage_pullback_puncturedSpectrum_ι_of_isUnramifiedInCodimOne {A : Ty
   have : IsFinite p := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr ‹_›)
   -- The restriction of `Spec B` is unramified in codimension one, so `B` is unramified along `π`.
   have hp : (p ∣_ IsLocalRing.puncturedSpectrum A).IsUnramifiedInCodimOne := by
+    -- By definition, a base change is the fibre product with its second projection.
+    let ε : V.obj.left ≅ Limits.pullback p (IsLocalRing.puncturedSpectrum A).ι :=
+      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _).mapIso e.symm
+    have hε : ε.hom ≫ Limits.pullback.snd p (IsLocalRing.puncturedSpectrum A).ι = V.obj.hom := by
+      simp only [ε, Functor.mapIso_hom, Iso.symm_hom, Functor.comp_map, ObjectProperty.ι_map,
+        Over.forget_map]
+      exact Over.w e.inv.hom
     let i : V.obj.left ≅ p ⁻¹ᵁ IsLocalRing.puncturedSpectrum A :=
-      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _).mapIso e.symm ≪≫
-        pullbackRestrictIsoRestrict p _
+      ε ≪≫ pullbackRestrictIsoRestrict p _
     have hi : i.hom ≫ p ∣_ IsLocalRing.puncturedSpectrum A = V.obj.hom := by
-      have he : e.inv.hom.left ≫ Limits.pullback.snd p (IsLocalRing.puncturedSpectrum A).ι =
-        V.obj.hom := Over.w e.inv.hom
-      rw [← he, ← pullbackRestrictIsoRestrict_hom_morphismRestrict]
-      exact Category.assoc _ _ _
+      rw [Iso.trans_hom, Category.assoc, pullbackRestrictIsoRestrict_hom_morphismRestrict, hε]
     rw [← hi] at hV
     exact hV.of_comp i.hom fun ξ _ ↦ inferInstance
   have haS : algebraMap A S π ∈ nonZeroDivisors S :=

@@ -277,8 +277,15 @@ theorem essImage_pullback_of_openCover
   have hν (i) : (@IsFinite ⊓ @Etale : MorphismProperty Scheme.{u})
       (Limits.pullback.snd ν (𝒲.f i)) := by
     obtain ⟨V', ⟨e⟩⟩ := hV i
+    -- By definition, a base change is the fibre product with its second projection.
+    have he : e.inv.hom.left ≫ Limits.pullback.snd V'.obj.hom (Limits.pullback.snd j (𝒲.f i)) =
+      Limits.pullback.snd V.obj.hom (Limits.pullback.fst j (𝒲.f i)) := Over.w e.inv.hom
     obtain ⟨φ, hφ⟩ := exists_iso_pullback_fromNormalization V.obj.hom (𝒲.f i) V'.obj.hom hX
-      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _ |>.mapIso e.symm) (Over.w e.inv.hom)
+      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _ |>.mapIso e.symm)
+      (by
+        simp only [Functor.mapIso_hom, Iso.symm_hom, Functor.comp_map, ObjectProperty.ι_map,
+          Over.forget_map]
+        exact he)
     rw [← hφ]
     exact ⟨inferInstance, inferInstance⟩
   -- Instance search does not find this at a fixed universe.
@@ -289,10 +296,8 @@ theorem essImage_pullback_of_openCover
   have : Etale ν :=
     (IsZariskiLocalAtTarget.iff_of_openCover (P := @Etale) 𝒲).mpr fun i ↦ (hν i).2
   -- Over `U` itself, `V` extends the restriction of `V`, so it is the restriction of `ν`.
-  have hj : Limits.pullback.snd j j = Limits.pullback.fst j j := by
-    rw [← cancel_mono j, Limits.pullback.condition]
   obtain ⟨φ, hφ⟩ := exists_iso_pullback_fromNormalization V.obj.hom j V.obj.hom hX
-    (Limits.pullback.congrHom rfl hj.symm) (by simp)
+    (Limits.pullback.congrHom rfl (Limits.fst_eq_snd_of_mono_eq j)) (by simp)
   exact ⟨ofHom ν, ⟨ObjectProperty.isoMk _ (Over.isoMk φ hφ)⟩⟩
 
 end Extension
