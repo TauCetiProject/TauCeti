@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.GroupTheory.Index.Comap
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -29,6 +30,8 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
   specified copy of the lower endpoint inside the upper endpoint.
 * `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: a submodule between `p` and `q` is
   recovered from its image in the quotient of `q` by `p`.
+* `Submodule.natCard_comap_mkQ`: the preimage in `M` of a submodule `K` of `M ⧸ N` has `#N · #K`
+  elements.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
   the images of two submodules with the subquotient of the two submodules themselves.
 * `LinearMap.comapSubquotientEquivOfSurjective`: a surjective linear map identifies the subquotient
@@ -183,6 +186,15 @@ theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype {p N q : Submodule R M} (hp 
     (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
       q.subtype = N := by
   rw [comap_map_mkQ, sup_eq_right.mpr (comap_mono hp), map_comap_subtype, inf_eq_right.mpr hq]
+
+/-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
+theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :
+    Nat.card (K.comap N.mkQ) = Nat.card N * Nat.card K :=
+  -- This is the group statement for `N.toAddSubgroup`, by definitional unfolding: `M ⧸ N` is
+  -- defined as the quotient `M ⧸ N.toAddSubgroup`, `N.mkQ` agrees with `QuotientAddGroup.mk'`
+  -- on elements, so `K.comap N.mkQ` and `K.toAddSubgroup.comap (QuotientAddGroup.mk' _)` have
+  -- the same carrier, and a submodule has the same elements as its underlying subgroup.
+  AddSubgroup.natCard_comap_mk' (H := N.toAddSubgroup) K.toAddSubgroup
 
 end Quotient
 

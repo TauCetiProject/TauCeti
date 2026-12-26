@@ -33,6 +33,9 @@ Partial sums of a path split along the shift (`sum_range_add_eq_add_sum_shift_it
 over the first `j + k` coordinates is the sum over the first `j` plus the sum over the first `k`
 coordinates of the path shifted `j` times. So the two partial sums of the path agree when the
 shifted one vanishes, and only then in a cancellative monoid (`sum_range_add_eq_left_iff`).
+Likewise, in a monoid that need not be commutative, the ordered product of the first `j + k`
+coordinates is the ordered product of the first `j` times that of the first `k` coordinates of the
+path shifted `j` times (`prod_ofFn_add_eq_mul_prod_shift_iterate`).
 
 Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
 that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
@@ -98,6 +101,16 @@ theorem sum_range_add_eq_left_iff {G : Type*} [AddCancelCommMonoid G] {ω : ℕ 
     ∑ i ∈ Finset.range (j + k), ω i = ∑ i ∈ Finset.range j, ω i ↔
       ∑ i ∈ Finset.range k, (shift G)^[j] ω i = 0 := by
   rw [sum_range_add_eq_add_sum_shift_iterate, add_eq_left]
+
+/-- The ordered product of the first `j + k` coordinates of `ω` is the ordered product of the first
+`j` coordinates times the ordered product of the first `k` coordinates of `ω` shifted `j` times.
+The monoid need not be commutative. -/
+theorem prod_ofFn_add_eq_mul_prod_shift_iterate {G : Type*} [Monoid G] (ω : ℕ → G) (j k : ℕ) :
+    (List.ofFn fun i : Fin (j + k) => ω i).prod =
+      (List.ofFn fun i : Fin j => ω i).prod *
+        (List.ofFn fun i : Fin k => (shift G)^[j] ω i).prod := by
+  simp only [List.ofFn_add, List.prod_append, shift_iterate_apply, Fin.val_castLE,
+    Fin.val_natAdd, add_comm _ j]
 
 omit [MeasurableSpace α] in
 /-- The `n`th shift iterate is the coordinate reindexing `k ↦ k + n`. -/

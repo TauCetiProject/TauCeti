@@ -36,6 +36,9 @@ correspondence. Its basic properties are:
 * inserting the first row of a tableau, letter by letter, into the tableau of the remaining rows
   recovers the whole tableau (`List.IsTableauRows.foldl_rowInsert_eq_cons`).
 
+Keeping only the entries of a tableau in a lower set of letters, and dropping the rows this makes
+empty, leaves a tableau (`List.IsTableauRows.filter`).
+
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
 up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
 insertion (`TauCeti.reverseRowInsert_rowInsert`), and conversely, from a corner of a tableau it
@@ -66,7 +69,10 @@ new cells, is the Robinson--Schensted--Knuth correspondence.
   `List.IsTableauRows.foldl_rowInsert_eq_cons`, on the inserted row with the letters already
   inserted as a prefix, is that of `EnumerativeCombinatorics.foldl_rowInsert_two_rows` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, which treats strictly
-  increasing rows and at most two rows.
+  increasing rows and at most two rows. `List.IsTableauRows.filter` generalizes
+  `EnumerativeCombinatorics.isDistinctTableau_restrictRows` in
+  `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`, which restricts a tableau with
+  distinct natural entries to the entries less than a bound.
 -/
 
 public section
@@ -135,6 +141,26 @@ theorem IsRowAbove.trans [LT α] [IsTrans α (· < ·)] {upper middle lower : Li
 instance [LT α] [IsTrans α (· < ·)] : IsTrans (List α) IsRowAbove :=
   ⟨fun _ _ _ => IsRowAbove.trans⟩
 
+/-- Keeping only the entries in a lower set, such as the entries less than a bound, keeps one row
+on top of another. The lower row has to be weakly increasing, so that it loses only entries at its
+end. -/
+theorem IsRowAbove.filter [Preorder α] {p : α → Bool} (hp : IsLowerSet {a | p a})
+    {upper lower : List α} (h : upper.IsRowAbove lower) (hs : lower.SortedLE) :
+    (upper.filter p).IsRowAbove (lower.filter p) := by
+  induction lower generalizing upper with
+  | nil => simp
+  | cons b lower ih =>
+    obtain ⟨hb, hs⟩ := pairwise_cons.mp hs.pairwise
+    cases upper with
+    | nil => simp at h
+    | cons a upper =>
+      obtain ⟨hab, h⟩ := isRowAbove_cons_cons.mp h
+      by_cases hpb : p b
+      · have hpa : p a := hp hab.le hpb
+        simpa [hpa, hpb, hab] using ih h hs.sortedLE
+      · have : lower.filter p = [] := filter_eq_nil_iff.mpr fun c hc hpc => hpb (hp (hb c hc) hpc)
+        simp [hpb, this]
+
 /-- The rows, listed from top to bottom, of a semistandard tableau: every row is nonempty and
 weakly increasing, and every row sits on top of the next one in the sense of `List.IsRowAbove`.
 So the row lengths weakly decrease and the columns strictly increase. -/
@@ -180,6 +206,22 @@ theorem isTableauRows_cons {row : List α} {rows : List (List α)} :
 theorem IsTableauRows.tail {row : List α} {rows : List (List α)}
     (h : IsTableauRows (row :: rows)) : IsTableauRows rows :=
   (isTableauRows_cons.mp h).2.2.2
+
+/-- **Restricting a tableau to a lower set of letters**, such as the letters less than a bound:
+keeping only the entries in the lower set, and dropping the rows this makes empty, leaves a
+tableau. -/
+theorem IsTableauRows.filter {p : α → Bool} (hp : IsLowerSet {a | p a}) {rows : List (List α)}
+    (h : IsTableauRows rows) :
+    IsTableauRows ((rows.map (List.filter p)).filter (!·.isEmpty)) where
+  nil_notMem := by simp
+  sortedLE := by
+    simp only [mem_filter, mem_map]
+    rintro _ ⟨⟨row, hrow, rfl⟩, -⟩
+    exact ((h.sortedLE row hrow).pairwise.filter p).sortedLE
+  isChain := by
+    -- Being on top is transitive, so rows can be dropped from the chain.
+    refine ((pairwise_map.mpr ?_).filter _).isChain
+    exact h.isChain.pairwise.imp_of_mem fun _ hl habove => habove.filter hp (h.sortedLE _ hl)
 
 /-- The row lengths of a tableau form a weakly decreasing list. -/
 theorem IsTableauRows.sortedGE_map_length {rows : List (List α)} (h : IsTableauRows rows) :
@@ -626,6 +668,13 @@ theorem rowInsert_cons_of_eq_some {x y : α} {row : List α} (rows : List (List 
     (h : (rowBump x row).2 = some y) :
     rowInsert x (row :: rows) = (rowBump x row).1 :: rowInsert y rows := by
   simp [rowInsert, h]
+
+/-- Inserting a letter into a tableau inserts it into the first row, and then inserts the bumped
+letter, if there is one, into the remaining rows. -/
+theorem rowInsert_cons (x : α) (row : List α) (rows : List (List α)) :
+    rowInsert x (row :: rows) =
+      (rowBump x row).1 :: (rowBump x row).2.toList.foldl (fun T y => rowInsert y T) rows := by
+  cases h : (rowBump x row).2 <;> simp [rowInsert, h]
 
 /-- If nothing is bumped from the first row, the new cell is in the first row. -/
 theorem rowInsertIndex_cons_of_eq_none {x : α} {row : List α} (rows : List (List α))

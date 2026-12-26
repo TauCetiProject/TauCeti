@@ -250,6 +250,11 @@ theorem quadraticCharacter_eq_one_iff {σ : L ≃ₐ[K] L} :
   classical
   simp [quadraticCharacter]
 
+/-- The quadratic character distinguishes automorphisms of a quadratic extension. -/
+theorem quadraticCharacter_injective :
+    Function.Injective (quadraticCharacter K L) :=
+  (injective_iff_map_eq_one' _).mpr fun _ ↦ quadraticCharacter_eq_one_iff K L
+
 /-- The quadratic character takes the value `-1` exactly off the identity, there being nowhere
 else to go in `ℤˣ`. -/
 @[simp]
