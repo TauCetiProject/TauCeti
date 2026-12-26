@@ -45,6 +45,39 @@ theorem natCard_aut_fullSubcategory (P : C.FullSubcategory) :
   exact Nat.card_congr <| Aut.isoEquiv.trans
     ⟨Iso.toLinearEquiv, LinearEquiv.toModuleIso, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
+/-- The isomorphism induced by a linear equivalence has the same underlying linear map
+after restriction of scalars. -/
+theorem fullSubcategory_isoMk_restrictScalars (e : P.obj ≃ₗ[K] Q.obj)
+    (R : Type*) [Semiring R] [SMul R K] [Module R P.obj] [Module R Q.obj]
+    [IsScalarTower R K P.obj] [IsScalarTower R K Q.obj] :
+    (C.isoMk e.toModuleIso : P ≅ Q).hom.hom.hom.restrictScalars R =
+      (e.restrictScalars R).toLinearMap := by
+  rw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, LinearEquiv.toModuleIso_hom,
+    ModuleCat.hom_ofHom, LinearEquiv.restrictScalars_toLinearMap]
+
+/-- Restricting the linear equivalence underlying an isomorphism restricts its forward map. -/
+theorem fullSubcategory_toLinearEquiv_restrictScalars (g : P ≅ Q)
+    (R : Type*) [Semiring R] [SMul R K] [Module R P.obj] [Module R Q.obj]
+    [IsScalarTower R K P.obj] [IsScalarTower R K Q.obj] :
+    (LinearEquiv.restrictScalars (M := P.obj) (M₂ := Q.obj) R
+      (C.ι.mapIso g).toLinearEquiv).toLinearMap =
+      g.hom.hom.hom.restrictScalars R := by
+  rw [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
+    Functor.mapIso_hom, ObjectProperty.ι_map]
+
+/-- Inverting the equivalence attached to the inverse isomorphism recovers the original. -/
+theorem fullSubcategory_toLinearEquiv_symm (g : P ≅ Q) :
+    (C.ι.mapIso g.symm).toLinearEquiv.symm = (C.ι.mapIso g).toLinearEquiv := by
+  rw [Iso.toLinearEquiv_symm, ← Functor.mapIso_symm, Iso.symm_symm_eq]
+
+/-- The equivalence underlying a composite is the composite of the underlying equivalences. -/
+theorem fullSubcategory_toLinearEquiv_trans {S : C.FullSubcategory} (g : P ≅ Q) (h : Q ≅ S) :
+    (C.ι.mapIso (g ≪≫ h)).toLinearEquiv =
+      (C.ι.mapIso g).toLinearEquiv.trans (C.ι.mapIso h).toLinearEquiv := by
+  ext v
+  simp only [LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Functor.mapIso_hom, Iso.trans_hom,
+    Functor.map_comp, ModuleCat.comp_apply]
+
 /-- An isomorphism identifies submodules after restricting scalars precisely when both maps
 preserve membership. -/
 theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring R]
