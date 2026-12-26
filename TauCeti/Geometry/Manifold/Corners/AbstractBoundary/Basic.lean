@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Germ.Basic
+public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Corners.Face
+
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # The abstract boundary of a manifold with corners
@@ -48,9 +51,14 @@ On a `C¹` manifold the local faces do not depend on the chart
 the maximal atlas at `x` lists the local faces through `x` without repetition
 (`ModelWithCorners.faceGermEquiv`), the fibre of `∂ₐM → M` over `x` has exactly `depth x` points
 (`ModelWithCorners.AbstractBoundary.natCard_preimage_point`), and `∂ₐM` is Hausdorff when `M` is
-(`ModelWithCorners.AbstractBoundary.t2Space`). On a manifold with boundary modelled on the
-half-space every boundary point has exactly one local face, and the abstract boundary is the
-boundary (`ModelWithCorners.AbstractBoundary.homeomorphBoundary`).
+(`ModelWithCorners.AbstractBoundary.t2Space`). Over the source of a chart `e` of the atlas,
+`∂ₐM` is the union of the finitely many face sections of `e`
+(`ModelWithCorners.AbstractBoundary.exists_faceSection_eq_of_mem_source`), each lying over a
+closed subset of the source. So `∂ₐM → M` is a closed map with finite fibres, that is, a proper
+map (`ModelWithCorners.AbstractBoundary.isProperMap_point`), and `∂ₐM` is second countable when
+`M` is (`ModelWithCorners.AbstractBoundary.secondCountableTopology`). On a manifold with boundary
+modelled on the half-space every boundary point has exactly one local face, and the abstract
+boundary is the boundary (`ModelWithCorners.AbstractBoundary.homeomorphBoundary`).
 
 ## Main definitions
 
@@ -76,6 +84,9 @@ boundary (`ModelWithCorners.AbstractBoundary.homeomorphBoundary`).
   boundary.
 * `ModelWithCorners.AbstractBoundary.t2Space`: the abstract boundary of a Hausdorff manifold is
   Hausdorff.
+* `ModelWithCorners.AbstractBoundary.isProperMap_point`: the map to `M` is proper.
+* `ModelWithCorners.AbstractBoundary.secondCountableTopology`: the abstract boundary of a
+  second-countable manifold is second countable.
 * `ModelWithCorners.AbstractBoundary.homeomorphBoundary`: for the half-space model, the map to `M`
   is a homeomorphism onto the boundary.
 
@@ -93,7 +104,7 @@ public section
 
 noncomputable section
 
-open Set Filter Function Topology
+open Set Filter Function Topology TopologicalSpace
 open scoped Manifold
 
 namespace ModelWithCorners
@@ -435,36 +446,121 @@ theorem point_mem_boundary (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n
   rw [← range_point hJ hn]
   exact mem_range_self b
 
+/-- **A chart sees every point of the abstract boundary over its source.** On a `C¹` manifold,
+every point `b` of the abstract boundary lying over the source of a chart `e` of the atlas lies on
+the face section of `e` along some coordinate. -/
+theorem exists_faceSection_eq_of_mem_source (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0)
+    {e : OpenPartialHomeomorph M H} (he : e ∈ atlas H M) {b : J.AbstractBoundary M}
+    (hb : b.point ∈ e.source) :
+    ∃ (i : ι) (hi : ∀ z ∈ range J, 0 ≤ z i) (hbi : e.extend J b.point i = 0),
+      faceSection he hi ⟨b.point, hb, hbi⟩ = b := by
+  obtain ⟨e', he', j, hj, ⟨x, hxe', hjx⟩, rfl⟩ := exists_faceSection_eq b
+  obtain ⟨k, hk, hkx, hjk⟩ := exists_faceGerm_eq hJ hn (IsManifold.subset_maximalAtlas he)
+    (IsManifold.subset_maximalAtlas he') hb hxe' ((forall_mem_range_nonneg_iff hJ).1 hj) hjx
+  exact ⟨k, (forall_mem_range_nonneg_iff hJ).2 hk, hkx,
+    faceSection_eq_faceSection_iff.2 ⟨rfl, hjk.symm⟩⟩
+
 /-- **The abstract boundary of a Hausdorff manifold with corners is Hausdorff.** -/
 theorem t2Space [T2Space M] (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
     T2Space (J.AbstractBoundary M) := by
   refine ⟨fun b₁ b₂ hb ↦ ?_⟩
   by_cases hx : b₁.point = b₂.point
   · obtain ⟨e, he, i, hi, ⟨x, hxe, hix⟩, rfl⟩ := exists_faceSection_eq b₁
-    obtain ⟨e', he', j, hj, ⟨y, hye, hjy⟩, rfl⟩ := exists_faceSection_eq b₂
-    obtain rfl : x = y := hx
-    -- The second face is, near `x`, a face `k ≠ i` of the first chart.
-    obtain ⟨k, hk, hkx, hjk⟩ := exists_faceGerm_eq hJ hn (IsManifold.subset_maximalAtlas he)
-      (IsManifold.subset_maximalAtlas he') hxe hye ((forall_mem_range_nonneg_iff hJ).1 hj) hjy
-    refine ⟨range (faceSection he hi),
-      range (faceSection he' hj) ∩
-        point ⁻¹' (e.source ∩ {y | J.faceGerm e' j y = J.faceGerm e k y}),
-      isOpen_range_faceSection, isOpen_range_faceSection.inter
-        ((e.open_source.inter (isOpen_setOf_faceGerm_eq e' e j k)).preimage continuous_point),
-      mem_range_self _, ⟨mem_range_self _, hxe, hjk⟩, ?_⟩
+    replace hx : x = b₂.point := hx
+    -- The second point lies on a face section of the same chart, along a coordinate `k`.
+    obtain ⟨k, hk, hkx, hb₂⟩ := exists_faceSection_eq_of_mem_source hJ hn he (hx ▸ hxe)
+    refine ⟨range (faceSection he hi), range (faceSection he hk), isOpen_range_faceSection,
+      isOpen_range_faceSection, mem_range_self _, ⟨_, hb₂⟩, ?_⟩
     rw [Set.disjoint_left]
-    rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨⟨⟨q, hq⟩, hpq⟩, _, hp'⟩
-    obtain ⟨hpq, hgerm⟩ := faceSection_eq_faceSection_iff.1 hpq.symm
-    obtain rfl : p = q := hpq
-    simp only [point_faceSection, mem_ofPred_eq] at hp'
-    -- At `p` the faces `i` and `k` of `e` have the same germ, so `i = k`; then `b₁ = b₂`.
-    have hik : i = k := eq_of_faceGerm_eq hJ hp.1 hp.2
-      (extend_apply_eq_zero_of_faceGerm_eq hp'.symm hq.2) (hgerm.trans hp')
-    subst hik
-    exact hb (faceSection_eq_faceSection_iff.2 ⟨rfl, hjk.symm⟩)
+    rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨⟨q, hq⟩, hqp⟩
+    obtain ⟨rfl, hgerm⟩ := faceSection_eq_faceSection_iff.1 hqp
+    -- At `q` the faces `i` and `k` of `e` have the same germ, so `i = k`; then `b₁ = b₂`.
+    obtain rfl : i = k := eq_of_faceGerm_eq hJ hp.1 hp.2 hq.2 hgerm.symm
+    exact hb ((faceSection_eq_faceSection_iff.2 ⟨hx, rfl⟩).trans hb₂)
   · obtain ⟨U, V, hU, hV, hbU, hbV, hUV⟩ := t2_separation hx
     exact ⟨_, _, hU.preimage continuous_point, hV.preimage continuous_point, hbU, hbV,
       hUV.preimage _⟩
+
+/-! #### Properness and second countability -/
+
+/-- Every fibre of the map from the abstract boundary to `M` is finite. -/
+theorem finite_preimage_point (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) (x : M) :
+    (point ⁻¹' {x} : Set (J.AbstractBoundary M)).Finite :=
+  have := (finite_localFaces hJ hn x).to_subtype
+  Set.finite_coe_iff.1 <| Finite.of_equiv _ (preimagePointEquiv x).symm
+
+/-- Over the source of a chart of the atlas, the map from the abstract boundary to `M` is closed:
+the abstract boundary there is the union of the finitely many face sections of the chart, and
+each of them lies over a closed subset of the source. -/
+private theorem isClosedMap_restrictPreimage_source (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+    (hn : n ≠ 0) {e : OpenPartialHomeomorph M H} (he : e ∈ atlas H M) :
+    IsClosedMap (e.source.restrictPreimage (point : J.AbstractBoundary M → M)) := by
+  intro C hC
+  -- The face of `e` along `i`, mapped into the source of `e` and into the abstract boundary.
+  let g (i : ι) (p : {p : M // p ∈ e.source ∧ e.extend J p i = 0}) : e.source :=
+    ⟨p, p.property.1⟩
+  let s (i : {i : ι // ∀ z ∈ range J, 0 ≤ z i}) (p : {p : M // p ∈ e.source ∧ e.extend J p i = 0}) :
+      (point ⁻¹' e.source : Set (J.AbstractBoundary M)) :=
+    ⟨faceSection he i.property p, p.property.1⟩
+  have himage : e.source.restrictPreimage point '' C =
+      ⋃ i : {i : ι // ∀ z ∈ range J, 0 ≤ z i}, g i '' (s i ⁻¹' C) := by
+    ext v
+    simp only [mem_image, mem_iUnion, mem_preimage]
+    constructor
+    · rintro ⟨⟨b, hb⟩, hbC, rfl⟩
+      obtain ⟨i, hi, hbi, hfs⟩ := exists_faceSection_eq_of_mem_source hJ hn he hb
+      exact ⟨⟨i, hi⟩, ⟨b.point, hb, hbi⟩, by simpa only [s, hfs] using hbC, rfl⟩
+    · rintro ⟨i, p, hpC, rfl⟩
+      exact ⟨s i p, hpC, rfl⟩
+  rw [himage]
+  refine isClosed_iUnion_of_finite fun i ↦ ?_
+  -- Each face of `e` is closed in the source of `e`, so `g i` is a closed embedding.
+  have hcont : Continuous (fun v : e.source ↦ e.extend J v i) :=
+    ((PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) (i : ι)).comp_continuousOn
+      (e.continuousOn_extend (I := J))).comp_continuous continuous_subtypeVal fun v ↦ by
+      simpa only [OpenPartialHomeomorph.extend_source] using v.property
+  have hg : IsClosedEmbedding (g i) := by
+    refine ⟨.of_comp (by fun_prop) continuous_subtypeVal IsEmbedding.subtypeVal, ?_⟩
+    have hrange : range (g i) = (fun v : e.source ↦ e.extend J v i) ⁻¹' {0} := by
+      ext v
+      exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ p.property.2, fun hv ↦ ⟨⟨v, v.property, hv⟩, rfl⟩⟩
+    rw [hrange]
+    exact isClosed_singleton.preimage hcont
+  exact hg.isClosedMap _ (hC.preimage ((continuous_faceSection).subtype_mk _))
+
+/-- **The map from the abstract boundary to `M` is proper.** In particular the preimage of a
+compact subset of `M`, such as the support of a compactly supported form, is compact. -/
+theorem isProperMap_point (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
+    IsProperMap (point : J.AbstractBoundary M → M) := by
+  -- The map is closed, as it is over the source of each chart, and its fibres are finite.
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
+    ⟨continuous_point, ?_, fun x ↦ (finite_preimage_point hJ hn x).isCompact⟩
+  have hU : IsOpenCover fun x : M ↦ (⟨(chartAt H x).source, (chartAt H x).open_source⟩ : Opens M) :=
+    .of_sets (fun x ↦ (chartAt H x).open_source)
+      (iUnion_eq_univ_iff.2 fun x ↦ ⟨x, mem_chart_source H x⟩)
+  exact hU.isClosedMap_iff_restrictPreimage.2 fun x ↦
+    isClosedMap_restrictPreimage_source hJ hn (chart_mem_atlas H x)
+
+/-- **The abstract boundary of a second-countable manifold with corners is second countable.** -/
+theorem secondCountableTopology [SecondCountableTopology M]
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
+    SecondCountableTopology (J.AbstractBoundary M) := by
+  -- Countably many charts cover `M`, and the finitely many face sections of each are
+  -- second-countable open pieces covering the abstract boundary over its source.
+  obtain ⟨s, hsc, hsU⟩ :=
+    TopologicalSpace.countable_cover_nhds fun x : M ↦ chart_source_mem_nhds H x
+  have := hsc.to_subtype
+  let U (p : s × {i : ι // ∀ z ∈ range J, 0 ≤ z i}) : Set (J.AbstractBoundary M) :=
+    range (faceSection (chart_mem_atlas H (p.1 : M)) p.2.property)
+  -- Each face section is homeomorphic onto its range, and its domain is a subspace of `M`.
+  have (p : s × {i : ι // ∀ z ∈ range J, 0 ≤ z i}) : SecondCountableTopology (U p) :=
+    (IsEmbedding.subtypeVal.comp
+      isOpenEmbedding_faceSection.isEmbedding.toHomeomorph.symm.isEmbedding).secondCountableTopology
+  refine secondCountableTopology_of_countable_cover (U := U) (fun _ ↦ isOpen_range_faceSection)
+    (eq_univ_of_forall fun b ↦ ?_)
+  obtain ⟨x, hxs, hbx⟩ := mem_iUnion₂.1 (hsU.symm ▸ mem_univ b.point)
+  obtain ⟨i, hi, hbi, hb⟩ := exists_faceSection_eq_of_mem_source hJ hn (chart_mem_atlas H x) hbx
+  exact mem_iUnion.2 ⟨(⟨x, hxs⟩, ⟨i, hi⟩), _, hb⟩
 
 end AbstractBoundary
 

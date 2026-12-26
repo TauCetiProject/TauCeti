@@ -77,7 +77,8 @@ and the map `preBloch.map f` induced by a ring homomorphism `f` lifts along it t
 * `TauCeti.preBlochFiveTerm x y`: the five-term element of `ℤ[Aˣ]`.
 * `TauCeti.preBlochRelations A`: the subgroup of relations of the pre-Bloch group.
 * `TauCeti.preBloch A`: the pre-Bloch group, with symbols `TauCeti.preBlochSymbol x`.
-* `TauCeti.preBloch.lift`, `TauCeti.preBloch.map`: the universal property and functoriality.
+* `TauCeti.preBloch.lift`, `TauCeti.preBloch.map`: the universal property and functoriality, and
+  `TauCeti.preBloch.liftOfFiveTerm` for functions that need not vanish off the exceptional units.
 * `TauCeti.preBlochEquivReduced`: the reduced presentation of the pre-Bloch group.
 * `TauCeti.preBloch.reducedMk A`: its quotient map `ℤ[exceptional units of A] → P(A)`.
 * `TauCeti.preBlochReducedMap f`: the map `[x] ↦ [f x]` of free abelian groups on the exceptional
@@ -637,6 +638,42 @@ theorem lift_preBlochSymbol (f : A → G) (hf : ∀ x, x ∉ exceptionalUnits A 
   exact (QuotientAddGroup.lift_mk _ _ _).trans
     (lift_preBlochRawSymbol (fun x hx => hf x fun h => hx h.1) x)
 
+/-- The universal property of the pre-Bloch group for a function `g` that satisfies the five-term
+relation but need not vanish off the exceptional units: the induced homomorphism sends `[x]` to
+`g x` for every exceptional unit `x` (`TauCeti.preBloch.liftOfFiveTerm_preBlochSymbol`). Over a
+field with `g 1 = 0` this holds for every `x ≠ 0`
+(`TauCeti.preBloch.liftOfFiveTerm_preBlochSymbol_of_ne_zero`), even if `g 0 ≠ 0`. -/
+noncomputable def liftOfFiveTerm (g : A → G)
+    (h₅ : ∀ x y, IsFiveTermAdmissible x y →
+      g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0) :
+    preBloch A →+ G := by
+  classical
+  -- The five arguments of an admissible pair are exceptional units, so `g` is not changed there.
+  refine lift (fun x => if x ∈ exceptionalUnits A then g x else 0) (fun x hx => by simp [hx])
+    fun x y h => ?_
+  simp only [h.left_mem, h.right_mem, h.mul_ringInverse_mem, h.one_sub_ringInverse_mul_mem,
+    h.one_sub_mul_ringInverse_mem, ↓reduceIte]
+  exact h₅ x y h
+
+@[simp]
+theorem liftOfFiveTerm_preBlochSymbol (g : A → G)
+    (h₅ : ∀ x y, IsFiveTermAdmissible x y →
+      g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0)
+    {x : A} (hx : x ∈ exceptionalUnits A) : liftOfFiveTerm g h₅ (preBlochSymbol x) = g x := by
+  classical
+  rw [liftOfFiveTerm, lift_preBlochSymbol]
+  simp [hx]
+
+/-- Over a field, if `g 1 = 0`, the homomorphism `TauCeti.preBloch.liftOfFiveTerm g` sends `[x]` to
+`g x` for every `x ≠ 0`. -/
+theorem liftOfFiveTerm_preBlochSymbol_of_ne_zero {F : Type*} [Field F] (g : F → G)
+    (h₅ : ∀ x y, IsFiveTermAdmissible x y →
+      g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0)
+    (h1 : g 1 = 0) {x : F} (hx : x ≠ 0) : liftOfFiveTerm g h₅ (preBlochSymbol x) = g x := by
+  rcases eq_or_ne x 1 with rfl | hx1
+  · rw [preBlochSymbol_one, map_zero, h1]
+  · exact liftOfFiveTerm_preBlochSymbol g h₅ (mem_exceptionalUnits_iff_ne.2 ⟨hx, hx1⟩)
+
 /-- Over a field, a function `f` vanishing at `0` and `1` induces a homomorphism out of the
 pre-Bloch group with `[x] ↦ f x` as soon as it satisfies the five-term relation at all pairs of
 distinct elements of `F ∖ {0, 1}`, with the inverses computed by a function `i` that inverts every
@@ -664,21 +701,15 @@ theorem exists_addMonoidHom_apply_preBlochSymbol_eq {F : Type*} [Field F] (f : F
 units, which need not respect the relations (see the module docstring); for a local homomorphism,
 in particular a homomorphism of fields, it nonetheless sends every symbol `[x]` to `[f x]`
 (`preBloch.map_preBlochSymbol_of_isLocalHom`). -/
-noncomputable def map (f : A →+* B) : preBloch A →+ preBloch B := by
-  classical
-  refine lift (fun x => if x ∈ exceptionalUnits A then preBlochSymbol (f x) else 0)
-    (fun x hx => by simp [hx]) fun x y h => ?_
-  simp only [h.left_mem, h.right_mem, h.mul_ringInverse_mem, h.one_sub_ringInverse_mul_mem,
-    h.one_sub_mul_ringInverse_mem, ↓reduceIte]
-  rw [h.map_mul_ringInverse f, h.map_one_sub_ringInverse_mul f, h.map_one_sub_mul_ringInverse f]
-  exact preBlochSymbol_fiveTerm (h.map f)
+noncomputable def map (f : A →+* B) : preBloch A →+ preBloch B :=
+  liftOfFiveTerm (fun x => preBlochSymbol (f x)) fun x y h => by
+    rw [h.map_mul_ringInverse f, h.map_one_sub_ringInverse_mul f, h.map_one_sub_mul_ringInverse f]
+    exact preBlochSymbol_fiveTerm (h.map f)
 
 @[simp]
 theorem map_preBlochSymbol (f : A →+* B) {x : A} (hx : x ∈ exceptionalUnits A) :
-    map f (preBlochSymbol x) = preBlochSymbol (f x) := by
-  classical
-  rw [map, lift_preBlochSymbol]
-  simp [hx]
+    map f (preBlochSymbol x) = preBlochSymbol (f x) :=
+  liftOfFiveTerm_preBlochSymbol _ _ hx
 
 /-- A local homomorphism, for instance a homomorphism of fields, maps every symbol `[x]` to
 `[f x]`. -/

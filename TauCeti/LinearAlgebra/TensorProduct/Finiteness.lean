@@ -31,7 +31,8 @@ this holds for `S`-linear maps from finitely generated `S`-modules.
 The values of an element of `M ⊗[R] N` at all linear maps `N → A` lie in one finitely generated
 submodule of `A ⊗[R] M` (`TensorProduct.exists_fg_forall_comm_lTensor_mem`).
 
-The tensor product of a finitely generated module with a finite module is a finite type.
+The tensor product of a finitely generated module with a finite module is a finite type, and its
+tensor product with a Noetherian module is Noetherian (`TensorProduct.isNoetherian_of_finite`).
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
 generated inverse image in `M` (`Submodule.finite_comap_mk_one`).
@@ -120,6 +121,19 @@ instance finite_tensorProduct {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
     .of_equiv _ ((TensorProduct.comm R _ _).trans
       (TensorProduct.piScalarRight R R N (Fin n))).symm.toEquiv
   exact .of_surjective (f.rTensor N) (LinearMap.rTensor_surjective N hf)
+
+/-- The tensor product of a finitely generated module with a Noetherian module is Noetherian: it is
+a quotient of `N ⊗[R] (Fin n → R)`, that is of `Fin n → N`. This fails over semirings: `ℕ` is a
+Noetherian `ℕ`-module, but `(ℕ × ℕ) ⊗[ℕ] ℕ ≃ ℕ × ℕ` is not. -/
+instance _root_.TensorProduct.isNoetherian_of_finite {R Q N : Type*} [CommRing R]
+    [AddCommGroup Q] [Module R Q] [AddCommGroup N] [Module R N] [Module.Finite R Q]
+    [IsNoetherian R N] : IsNoetherian R (Q ⊗[R] N) := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin' R Q
+  have : IsNoetherian R (N ⊗[R] (Fin n → R)) :=
+    isNoetherian_of_linearEquiv (TensorProduct.piScalarRight R R N (Fin n)).symm
+  exact isNoetherian_of_surjective ((TensorProduct.comm R N Q).toLinearMap ∘ₗ s.lTensor N)
+    (LinearMap.range_eq_top.mpr
+      ((TensorProduct.comm R N Q).surjective.comp (LinearMap.lTensor_surjective N hs)))
 
 /-- The inverse image in `M` of a Noetherian submodule of a faithfully flat scalar extension
 `L ⊗[K] M` is a finite module. In particular, finite-dimensional subspaces pull back to

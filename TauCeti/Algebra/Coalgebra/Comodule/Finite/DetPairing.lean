@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.LinearAlgebra.Determinant.FinTwoPairing
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic

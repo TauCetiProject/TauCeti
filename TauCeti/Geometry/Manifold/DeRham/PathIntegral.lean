@@ -117,8 +117,7 @@ theorem exists_local_primitive_pathIntegral_eq_add_sub [FiniteDimensional ℝ E]
 
 /-- The primitive of a closed form from base points: let `b : M → M` be locally constant, with
 `b y` in the connected component of `y`, and let the integrals of `φ` along smooth loops at every
-base point `b y` vanish. Then `φ` is the exterior derivative of the integral along smooth curves
-from `b y` to `y`. -/
+base point `b y` vanish. Then `φ` has a `C^r` primitive. -/
 private theorem exists_mextDeriv_eq_of_forall_pathIntegral_eq_zero_of_base
     [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] {r : ℕ∞} (hr : 1 ≤ r)
     {φ : RoughForm I M F 1} (hφ : IsSmoothForm I r φ) (hclosed : mextDeriv φ = 0) (b : M → M)
@@ -132,7 +131,8 @@ private theorem exists_mextDeriv_eq_of_forall_pathIntegral_eq_zero_of_base
     (I := I) (n := ⊤) mem_connectedComponent (hb y)
   set f : M → F := fun y ↦ pathIntegral φ (γ y) 0 1 with hf_def
   -- Near each point `x`, `f` differs by a constant from a local primitive `g` of `φ`.
-  refine exists_mextDeriv_eq_of_forall_eventuallyEq_add_const (f := f) fun x ↦ ?_
+  refine ⟨RoughForm.ofFunction I f,
+    isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const fun x ↦ ?_⟩
   obtain ⟨g, hg, hdg, hδ⟩ := exists_local_primitive_pathIntegral_eq_add_sub hr hφ
     (Eventually.of_forall fun y ↦ congrFun hclosed y) (hγ x) (hγ₀ x) (hγ₁ x)
   refine ⟨g, f x - g x, hg, ?_, hdg⟩
@@ -144,7 +144,7 @@ private theorem exists_mextDeriv_eq_of_forall_pathIntegral_eq_zero_of_base
 
 /-- **Line integrals detect exactness.** On a preconnected manifold, a closed `C^r` `1`-form
 (`1 ≤ r`) whose integral along every smooth loop at a base point `x₀` vanishes is the exterior
-derivative of a `C^r` function. The primitive is the integral along smooth curves from `x₀`. -/
+derivative of a `C^r` function. -/
 theorem exists_mextDeriv_eq_of_forall_pathIntegral_eq_zero [FiniteDimensional ℝ E] [T2Space M]
     [IsManifold I ∞ M] [PreconnectedSpace M] {r : ℕ∞} (hr : 1 ≤ r) {φ : RoughForm I M F 1}
     (hφ : IsSmoothForm I r φ) (hclosed : mextDeriv φ = 0) (x₀ : M)

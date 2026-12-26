@@ -339,19 +339,10 @@ theorem contMDiff_generalizedNormalCompEquiv :
     exact (quotientCompEquiv_mk hJu hφ hneφ q.proj _).symm.trans
       (congrArg (quotientCompEquiv hJu hφ hneφ q.proj) (hL q.proj hq q.snd))
   -- Read in the complex bundles, this is the claim.
-  refine (contMDiff_hom_bundle_iff _).2 ((Bundle.Pullback.contMDiff_iff φ φ.contMDiff).2
-    ⟨contMDiff_proj _, ?_⟩)
-  refine (((K).contMDiff_totalSpace_fiberEquiv_symm G
-    (contMDiff_generalizedNormalComplexStructure hJu hne)).comp (hQ.comp
-      ((K').contMDiff_totalSpace_fiberEquiv G
-        (contMDiff_generalizedNormalComplexStructure hJuφ hneφ)))).congr fun p ↦ ?_
-  obtain ⟨x, w⟩ := p
-  refine congrArg (TotalSpace.mk' G (E := (K).Fiber) (φ x)) (((K).fiberEquiv (φ x)).injective ?_)
-  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars']
-  exact (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (K') (K) (f := φ)
-    (quotientCompEquiv hJu hφ hneφ)
-    (quotientCompEquiv_generalizedNormalComplexStructure hJu hne hφ hneφ) x w).trans
-      (((K).fiberEquiv (φ x)).apply_symm_apply _).symm
+  exact (K').contMDiff_hom_fiberEquivOfIntertwines G
+    (contMDiff_generalizedNormalComplexStructure hJuφ hneφ) G
+    (contMDiff_generalizedNormalComplexStructure hJu hne)
+    (quotientCompEquiv_generalizedNormalComplexStructure hJu hne hφ hneφ) hQ
 
 /-! ### The normal operator -/
 
