@@ -192,6 +192,26 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
   congr 2
   field_simp
 
+/-- On cell `q` of the grid with offset `a` and top length `L`, a single generation
+of the shift is the corresponding Haar block sum on the rescaled unit interval. -/
+theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i))
+    {f : ℝ → X} {L : ℝ} (hL : 0 < L) (a : ℝ) (q : ℤ) (ℓ : ℕ)
+    {t : I} (ht : (t : ℝ) < 1)
+    (hg : Integrable (fun s : I ↦ f (a + q • L + L * s))) :
+    haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y))
+      (a / (L / 2 ^ ℓ)) ((a + q • L + L * t) / (L / 2 ^ ℓ)) =
+      ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)), haarBlockGenerator d (fun j ↦ c (j % 2 ^ d))
+        (J - 1) t • haarCoeff (fun s : I ↦ f (a + q • L + L * s)) J := by
+  have hoff : a / (L / 2 ^ ℓ) =
+      (a + q • L) / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
+    simp only [zsmul_eq_mul]
+    push_cast
+    field_simp
+    ring
+  rw [hoff, haarShiftGeneration_add_intCast]
+  exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ ht hg
+
 /-- On any top cell of a translated dyadic grid, the sum of the first `N` generations
 is the corresponding unit-interval Haar block sum after rescaling the input to that cell. -/
 theorem sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
@@ -204,15 +224,8 @@ theorem sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
       ∑ ℓ ∈ Finset.range N, ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)),
         haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) t •
           haarCoeff (fun s : I ↦ f (a + q • L + L * s)) J := by
-  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-  have hoff : a / (L / 2 ^ ℓ) =
-      (a + q • L) / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
-    simp only [zsmul_eq_mul]
-    push_cast
-    field_simp
-    ring
-  rw [hoff, haarShiftGeneration_add_intCast]
-  exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ ht hg
+  exact Finset.sum_congr rfl fun ℓ _ ↦
+    haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell hk hL a q ℓ ht hg
 
 /-- On a top cell, the first `N` generations of a line shift are the first `2 ^ N - 1`
 terms of the ordered block martingale on the unit interval. -/
