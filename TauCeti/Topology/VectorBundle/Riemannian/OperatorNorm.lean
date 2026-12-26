@@ -51,7 +51,23 @@ namespace TauCeti
 section Normed
 
 variable {B : Type*} [TopologicalSpace B]
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+
+/-- The identification of the fibre over `b'` with the fibre over `b` with the same coordinates in a
+linear trivialization `e` has operator norm at most `r`, if it does not increase norms by more than
+the factor `r`. Outside the base set of `e` the identification is `0`. -/
+private theorem norm_symmL_comp_continuousLinearMapAt_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E]
+    (e : Trivialization F (π F E)) [e.IsLinear ℝ] {b b' : B} {r : ℝ} (hr : 0 ≤ r)
+    (h : ∀ v : F, ‖e.symmL ℝ b v‖ ≤ r * ‖e.symmL ℝ b' v‖) :
+    ‖e.symmL ℝ b ∘L e.continuousLinearMapAt ℝ b'‖ ≤ r := by
+  refine opNorm_le_bound _ hr fun v ↦ ?_
+  by_cases hb' : b' ∈ e.baseSet
+  · have h := h (e.continuousLinearMapAt ℝ b' v)
+    rwa [e.symmL_continuousLinearMapAt hb', ← ContinuousLinearMap.comp_apply] at h
+  · simp [e.linearMapAt_def_of_notMem hb', mul_nonneg hr (norm_nonneg v)]
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
   {E₁ : B → Type*} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, NormedAddCommGroup (E₁ x)]
   [∀ x, NormedSpace ℝ (E₁ x)] [FiberBundle F₁ E₁] [VectorBundle ℝ F₁ E₁]
   {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
@@ -82,22 +98,10 @@ theorem IsContinuousFiberNorm.eventually_norm_le_and_norm_inCoordinates_comp_le
   simp only [coe_normSeminorm] at hr₁ hr₂
   have hr0 : 0 ≤ r := zero_le_one.trans hr.le
   -- The identifications of the fibres over `x` and `x₀` have norm at most `r`.
-  have ha₁ : ‖e₁.symmL ℝ x₀ ∘L e₁.continuousLinearMapAt ℝ x‖ ≤ r :=
-    opNorm_le_bound _ hr0 fun v ↦ by
-      have h := (hr₁ (e₁.continuousLinearMapAt ℝ x v)).2
-      rwa [e₁.symmL_continuousLinearMapAt hx₁, ← ContinuousLinearMap.comp_apply] at h
-  have hb₁ : ‖e₁.symmL ℝ x ∘L e₁.continuousLinearMapAt ℝ x₀‖ ≤ r :=
-    opNorm_le_bound _ hr0 fun v ↦ by
-      have h := (hr₁ (e₁.continuousLinearMapAt ℝ x₀ v)).1
-      rwa [e₁.symmL_continuousLinearMapAt hx₁₀, ← ContinuousLinearMap.comp_apply] at h
-  have ha₂ : ‖e₂.symmL ℝ x₀ ∘L e₂.continuousLinearMapAt ℝ x‖ ≤ r :=
-    opNorm_le_bound _ hr0 fun v ↦ by
-      have h := (hr₂ (e₂.continuousLinearMapAt ℝ x v)).2
-      rwa [e₂.symmL_continuousLinearMapAt hx₂, ← ContinuousLinearMap.comp_apply] at h
-  have hb₂ : ‖e₂.symmL ℝ x ∘L e₂.continuousLinearMapAt ℝ x₀‖ ≤ r :=
-    opNorm_le_bound _ hr0 fun v ↦ by
-      have h := (hr₂ (e₂.continuousLinearMapAt ℝ x₀ v)).1
-      rwa [e₂.symmL_continuousLinearMapAt hx₂₀, ← ContinuousLinearMap.comp_apply] at h
+  have ha₁ := norm_symmL_comp_continuousLinearMapAt_le e₁ hr0 fun v ↦ (hr₁ v).2
+  have hb₁ := norm_symmL_comp_continuousLinearMapAt_le e₁ hr0 fun v ↦ (hr₁ v).1
+  have ha₂ := norm_symmL_comp_continuousLinearMapAt_le e₂ hr0 fun v ↦ (hr₂ v).2
+  have hb₂ := norm_symmL_comp_continuousLinearMapAt_le e₂ hr0 fun v ↦ (hr₂ v).1
   set L' := e₂.symmL ℝ x₀ ∘L inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x L ∘L
     e₁.continuousLinearMapAt ℝ x₀
   have hL' : L' = (e₂.symmL ℝ x₀ ∘L e₂.continuousLinearMapAt ℝ x) ∘L L ∘L

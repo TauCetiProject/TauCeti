@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
@@ -57,9 +58,9 @@ theorem _root_.IsCompact.exists_forall_mem_of_pathELength_le [RegularSpace M]
   let : PseudoEMetricSpace M := .ofRiemannianMetric I M
   obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
   refine ⟨δ, hδ, fun γ hγ h0 hL t ht ↦ hδU (mem_cthickening_of_edist_le _ (γ 0) _ _ h0 ?_)⟩
-  rw [edist_comm, IsRiemannianManifold.out (I := I)]
-  exact ((riemannianEDist_le_pathELength (hγ.mono (Icc_subset_Icc_right ht.2)) rfl rfl ht.1).trans
-    (pathELength_mono le_rfl ht.2)).trans hL
+  rw [edist_comm]
+  exact ((IsRiemannianManifold.edist_le_pathELength (I := I)
+    (hγ.mono (Icc_subset_Icc_right ht.2)) ht.1).trans (pathELength_mono le_rfl ht.2)).trans hL
 
 end General
 

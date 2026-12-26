@@ -36,8 +36,7 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
 
 * `HolderWith.memLittleHolder`: a function that is Hölder of a larger exponent `β > α` is little
   `α`-Hölder; in particular so is every Lipschitz function when `α < 1`
-  (`LipschitzWith.memLittleHolder`). For linear functions of one variable this reads
-  `K * ℓ ≤ ε * ℓ ^ α` for small `ℓ ≥ 0` (`TauCeti.exists_forall_mul_le_mul_rpow`).
+  (`LipschitzWith.memLittleHolder`).
 * `TauCeti.memLittleHolder_iteratedFDeriv_sum_comp_left`: finite sums of linear images of maps
   with little Hölder `n`-th derivative on a set have little Hölder `n`-th derivative there.
 * `IsCompact.memLittleHolder_domRestrict`: small-scale Hölder bounds near the points of a compact
@@ -148,18 +147,6 @@ theorem _root_.HolderWith.memLittleHolder [PseudoMetricSpace Y] {C α β : ℝ�
 theorem _root_.LipschitzWith.memLittleHolder [PseudoMetricSpace Y] {K α : ℝ≥0} {f : X → Y}
     (hf : LipschitzWith K f) (hα : α < 1) : MemLittleHolder α f :=
   hf.holderWith.memLittleHolder hα
-
-/-- For `α < 1` and small `ℓ ≥ 0`, `K * ℓ` is at most `ε * ℓ ^ α`: the map `ℓ ↦ K * ℓ` is Lipschitz,
-so little `α`-Hölder. -/
-theorem exists_forall_mul_le_mul_rpow {α : ℝ≥0} (hα : α < 1) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > (0 : ℝ), ∀ ℓ, 0 ≤ ℓ → ℓ ≤ δ → K * ℓ ≤ ε * ℓ ^ (α : ℝ) := by
-  obtain ⟨r, hr, h⟩ := memLittleHolder_iff.1
-    ((lipschitzWith_smul (β := ℝ) K).memLittleHolder hα) ε hε
-  refine ⟨r / 2, half_pos hr, fun ℓ hℓ0 hℓ ↦ ?_⟩
-  have hd : dist ℓ 0 = ℓ := by rw [Real.dist_0_eq_abs, abs_of_nonneg hℓ0]
-  have h' := h ℓ 0 (by rw [hd]; linarith)
-  rw [hd, smul_zero, Real.dist_0_eq_abs] at h'
-  exact (le_abs_self _).trans h'
 
 /-- Postcomposition with a Lipschitz map preserves little Hölder continuity. -/
 theorem _root_.LipschitzWith.comp_memLittleHolder [PseudoMetricSpace Y] {Z : Type*}

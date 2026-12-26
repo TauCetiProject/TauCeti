@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
-import TauCeti.Analysis.Holder.Little.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.CovariantDerivative
@@ -113,7 +113,8 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     obtain ⟨δ', hδ', h'⟩ := hC α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) r (by positivity) hr
       (fun i y hy ↦ norm_coord_toSection_le w i ⟨y, hy⟩)
       fun i y hy z hz hyz ↦ h i y hy z hz (hyz.trans (hrδ i))
-    obtain ⟨δ'', hδ'', hs⟩ := exists_forall_mul_le_mul_rpow hα (C * ‖w‖) (half_pos hε)
+    obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
+      (half_pos hε)
     refine ⟨min δ' δ'', lt_min hδ' hδ'', hasParallelIncrementLE_iff.2 fun γ W hW h0 hL ↦ ?_⟩
     refine (h' γ W hW h0 (hL.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _)))).trans ?_
     have hℓ := hs _ ENNReal.toReal_nonneg (ENNReal.toReal_le_of_le_ofReal hδ''.le
@@ -126,7 +127,8 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
     obtain ⟨δ, hδ, h⟩ := hw (ε / (2 * (C + 1))) (by positivity)
     obtain ⟨δ', hδ', h'⟩ := hC α hα.le _ _ δ (by positivity) hδ h
-    obtain ⟨δ'', hδ'', hs⟩ := exists_forall_mul_le_mul_rpow hα (C * ‖w‖) (half_pos hε)
+    obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
+      (half_pos hε)
     refine ⟨min δ' δ'', lt_min hδ' hδ'', fun y hy z hz hyz ↦ ?_⟩
     refine (h' i y hy z hz (hyz.trans (min_le_left _ _))).trans ?_
     have hℓ := hs _ dist_nonneg (hyz.trans (min_le_right _ _))

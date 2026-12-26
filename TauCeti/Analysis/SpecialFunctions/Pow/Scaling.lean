@@ -51,6 +51,8 @@ comparisons of powers of two comparable quantities, such as a time and a time st
   `TauCeti.two_rpow_add_one_mul_le_two_rpow_abs_mul_rpow_neg`).
 * For `1 ≤ c`, `0 ≤ d` and `α ≤ 1`, a factor `c` leaves the power `α` at the cost of at most itself:
   `(c d) ^ α ≤ c d ^ α` (`Real.mul_rpow_le_mul_rpow_of_one_le`).
+* For `α < 1`, a linear function of `ℓ ≥ 0` is small compared with `ℓ ^ α` at small scales:
+  `K ℓ ≤ ε ℓ ^ α` for `ℓ` small enough (`Real.exists_forall_mul_le_mul_rpow`).
 * If `δ ^ β` is bounded for `0 < δ ≤ 1`, then `0 ≤ β` (`Real.nonneg_of_forall_rpow_le`): a
   scaling argument that only has small scales bounds an exponent from one side.
 -/
@@ -65,6 +67,26 @@ theorem mul_rpow_le_mul_rpow_of_one_le {c d α : ℝ} (hc : 1 ≤ c) (hd : 0 ≤
   rw [mul_rpow (zero_le_one.trans hc) hd]
   gcongr
   exact rpow_le_self_of_one_le hc hα
+
+/-- For `α < 1` and `ε > 0`, `K * ℓ ≤ ε * ℓ ^ α` for all small enough `ℓ ≥ 0`: then
+`ℓ ^ (1 - α)` is small. -/
+theorem exists_forall_mul_le_mul_rpow {α : ℝ} (hα : α < 1) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > (0 : ℝ), ∀ ℓ, 0 ≤ ℓ → ℓ ≤ δ → K * ℓ ≤ ε * ℓ ^ α := by
+  have h1 : 0 < 1 - α := sub_pos.2 hα
+  have hK : 0 < |K| + 1 := by positivity
+  refine ⟨(ε / (|K| + 1)) ^ (1 - α)⁻¹, by positivity, fun ℓ hℓ0 hℓ ↦ ?_⟩
+  rcases hℓ0.eq_or_lt with rfl | hℓ0
+  · simpa using mul_nonneg hε.le (rpow_nonneg le_rfl α)
+  have hpow : ℓ ^ (1 - α) ≤ ε / (|K| + 1) := by
+    calc ℓ ^ (1 - α) ≤ ((ε / (|K| + 1)) ^ (1 - α)⁻¹) ^ (1 - α) := by gcongr
+      _ = ε / (|K| + 1) := by rw [← rpow_mul (by positivity), inv_mul_cancel₀ h1.ne', rpow_one]
+  calc K * ℓ ≤ (|K| + 1) * ℓ ^ (1 - α) * ℓ ^ α := by
+        rw [mul_assoc, ← rpow_add hℓ0, sub_add_cancel, rpow_one]
+        gcongr
+        linarith [le_abs_self K]
+    _ ≤ ε * ℓ ^ α := by
+        gcongr
+        rwa [le_div_iff₀' hK] at hpow
 
 /-- `r^{2a} c² ≤ (r / R)^{2a} M²` when `c R^a ≤ M`. -/
 theorem rpow_mul_sq_le {r R c M a : ℝ} (hr : 0 < r) (hR : 0 < R) (hc : 0 ≤ c)

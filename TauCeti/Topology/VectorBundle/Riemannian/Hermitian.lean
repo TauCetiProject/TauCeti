@@ -376,9 +376,11 @@ theorem TauCeti.ContinuousFiberNorm.isContinuousFiberNorm_norm [FiniteDimensiona
     -- Writing `v = ‖v‖ • u` with `‖u‖ = 1` reduces the bound to `u`.
     have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
     have h := (hb (‖v‖⁻¹ • v) (by simp [norm_smul, hv'])).le
-    rw [← e.symmL_apply (R := ℝ) hbe, ← e.symmL_apply (R := ℝ) hb₀, map_smul, map_smul, norm_smul,
-      norm_smul, ← mul_sub, abs_mul, abs_norm, norm_inv, norm_norm,
-      inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
+    have hhom : |‖e.symm b (‖v‖⁻¹ • v)‖ - ‖e.symm b₀ (‖v‖⁻¹ • v)‖| =
+        ‖v‖⁻¹ * |‖e.symmL ℝ b v‖ - ‖e.symmL ℝ b₀ v‖| := by
+      simp [← e.symmL_apply (R := ℝ) hbe, ← e.symmL_apply (R := ℝ) hb₀, norm_smul, ← mul_sub,
+        abs_mul]
+    rw [hhom, inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
     rwa [mul_comm]
 
 end FiniteDimensional

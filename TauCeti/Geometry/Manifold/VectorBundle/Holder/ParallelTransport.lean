@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Parallel.Estimate
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
@@ -355,9 +356,8 @@ theorem exists_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0} (hα 
     (D := (2 * B).toNNReal) (δ := (min δ₁ 1).toNNReal)
     (Real.toNNReal_pos.2 (lt_min hδ₁ one_pos)) (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_⟩
   · rw [Real.coe_toNNReal _ (by positivity)] at hyz
-    have hpow := Real.rpow_le_rpow_of_exponent_ge' dist_nonneg (hyz.le.trans (min_le_right _ _))
-      α.coe_nonneg (NNReal.coe_le_one.2 hα)
-    rw [Real.rpow_one] at hpow
+    have hpow := Real.self_le_rpow_of_le_one dist_nonneg (hyz.le.trans (min_le_right _ _))
+      (NNReal.coe_le_one.2 hα)
     rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm]
     refine (h i y hy z hz (hyz.le.trans (min_le_left _ _))).trans ?_
     rw [mul_assoc, add_mul, mul_comm B]
@@ -401,18 +401,13 @@ theorem memHolderSection_zero_iff_exists_hasParallelIncrementLE {α : ℝ≥0} (
     refine (h γ W hW h0 (hL.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _)))).trans ?_
     have hℓ1 : (pathELength 𝓘(ℝ, E) γ 0 1).toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal
       zero_le_one (hL.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
-    have hpow := Real.rpow_le_rpow_of_exponent_ge' ENNReal.toReal_nonneg hℓ1 α.coe_nonneg
-      (NNReal.coe_le_one.2 hα)
-    rw [Real.rpow_one] at hpow
+    have hpow := Real.self_le_rpow_of_le_one ENNReal.toReal_nonneg hℓ1 (NNReal.coe_le_one.2 hα)
     rw [mul_assoc, add_mul]
     gcongr
   · rintro ⟨κ, δ, hδ, hu⟩
-    refine memHolderSection_iff.2 fun i ↦ ?_
-    obtain ⟨K, hK⟩ := A.exists_holderOnWith_coord_of_hasParallelIncrementLE cov hα hδ hu i
-    have hbdd : Bornology.IsBounded (A.image i : Set E) :=
-      (A.isCompact_closure_image i).isBounded.subset subset_closure
-    exact ⟨CkHolderSpaceOn.zeroEquivHolderSpace.symm (HolderSpace.ofHolderOnWith hα₀ hbdd hK),
-      fun y ↦ by
-        rw [CkHolderSpaceOn.zeroEquivHolderSpace_symm_apply, HolderSpace.ofHolderOnWith_apply]⟩
+    have := FiniteDimensional.proper_real E
+    exact memHolderSection_zero_of_forall_isCompact (A := A) A hα₀ hα le_rfl fun i K _ hK ↦
+      (A.exists_holderOnWith_coord_of_hasParallelIncrementLE cov hα hδ hu i).imp fun _ h ↦
+        h.mono hK
 
 end TauCeti.FiniteBundleAtlas
