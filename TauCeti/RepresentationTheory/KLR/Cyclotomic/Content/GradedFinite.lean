@@ -16,7 +16,8 @@ import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 
 Each homogeneous piece of `R^Λ(ν)` is the image of the corresponding piece of `R(ν)`, so it is
 finite over the coefficient ring whenever that piece is, in particular for homogeneous
-parameters. Over a field with homogeneous parameters, each block has finite Laurent support.
+parameters. Over a field, each block decomposed by its homogeneous pieces has finite Laurent
+support.
 -/
 
 public section
@@ -35,10 +36,11 @@ instance instFiniteContentGradedPiece (ν : I →₀ ℕ) (d : ℤ)
   rw [contentGradedPiece_eq_map]
   exact Module.Finite.map _ _
 
-/-- Over a field with homogeneous parameters, a fixed-content cyclotomic block has finite
-Laurent support. -/
+/-- Over a field, a fixed-content cyclotomic block that is decomposed by its homogeneous pieces,
+for example for homogeneous parameters, has finite Laurent support. -/
 theorem hasFiniteLaurentSupport_contentGradedPiece {K : Type*} [Field K]
-    (Q : Parameters A K) (Λ : I → ℕ) [Fact Q.IsHomogeneous] (ν : I →₀ ℕ) :
+    (Q : Parameters A K) (Λ : I → ℕ) (ν : I →₀ ℕ)
+    [DirectSum.Decomposition (contentGradedPiece Q Λ (n := n) ν)] :
     HasFiniteLaurentSupport K (fun p ↦ contentGradedPiece Q Λ (n := n) ν p) := by
   let G := InternalGrading.ofDecomposition (contentGradedPiece Q Λ (n := n) ν)
   have hg : G.piece = _ := InternalGrading.ofDecomposition_piece _
