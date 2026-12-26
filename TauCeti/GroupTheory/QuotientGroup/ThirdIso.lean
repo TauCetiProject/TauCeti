@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # The third isomorphism theorem for coset spaces
@@ -30,6 +31,8 @@ themselves, so it cannot reindex a family.
   `(G ⧸ N) ⧸ H.map (mk' N) ≃ G ⧸ (H ⊔ N)`, sending the class of `g` to the class of `g`.
 * `QuotientGroup.quotientEquivQuotientMapOfLE`: for `N ≤ H`, the bijection
   `G ⧸ H ≃ (G ⧸ N) ⧸ H.map (mk' N)` in the direction of the quotient map `G → G ⧸ N`.
+* `Subgroup.natCard_fixedBy_map_mk'` shows that for `N ≤ H`, passing to `G ⧸ N` preserves the
+  number of cosets of `H` fixed by each element of `G`.
 -/
 
 public section
@@ -124,3 +127,20 @@ theorem quotientEquivQuotientMapOfLE_smul {H N : Subgroup G} [N.Normal] (h : N �
     quotientEquivQuotientMapOfLE_mk, mk'_apply, MulAction.Quotient.smul_coe, smul_eq_mul, mk_mul]
 
 end QuotientGroup
+
+namespace Subgroup
+
+open MulAction QuotientGroup
+
+variable {G : Type*} [Group G] {H N : Subgroup G}
+
+/-- Quotienting by a normal subgroup contained in `H` preserves the number of fixed cosets
+of `H`, without any finiteness assumption. -/
+theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
+    Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
+      Nat.card (fixedBy (G ⧸ H) g) := by
+  symm
+  refine Nat.card_congr <| (quotientEquivQuotientMapOfLE h).subtypeEquiv fun x ↦ ?_
+  rw [mem_fixedBy, mem_fixedBy, ← quotientEquivQuotientMapOfLE_smul, Equiv.apply_eq_iff_eq]
+
+end Subgroup

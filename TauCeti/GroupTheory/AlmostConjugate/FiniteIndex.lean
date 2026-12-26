@@ -76,15 +76,6 @@ theorem almostConjugateOfFiniteIndex_iff_almostConjugate [Finite G] :
   rw [almostConjugate_iff_forall_natCard_fixedBy_eq]
   exact ⟨fun h ↦ h.natCard_fixedBy_eq, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
 
-/-- Quotienting by a normal subgroup contained in `H` preserves the number of fixed cosets
-of `H`, without any finiteness assumption. -/
-theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
-    Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
-      Nat.card (fixedBy (G ⧸ H) g) := by
-  symm
-  refine Nat.card_congr <| (quotientEquivQuotientMapOfLE h).subtypeEquiv fun x ↦ ?_
-  rw [mem_fixedBy, mem_fixedBy, ← quotientEquivQuotientMapOfLE_smul, Equiv.apply_eq_iff_eq]
-
 /-- Almost conjugacy of finite-index subgroups descends to and lifts from the quotient
 by any normal subgroup contained in both subgroups, even when the quotient is infinite. -/
 theorem almostConjugateOfFiniteIndex_iff_map [N.Normal] (h : N ≤ H ⊓ K) :
