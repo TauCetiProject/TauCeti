@@ -113,12 +113,16 @@ theorem isSymplecticStratum_iff {A : Subalgebra ℝ (X → ℝ)} {B : (X → ℝ
             σ.poissonBracket (f ∘ (Subtype.val : S → X)) (g ∘ (Subtype.val : S → X)) :=
   Iff.rfl
 
-/-- A **stratified symplectic space**, in the sense of Sjamaar and Lerman: the function `τ`,
-giving the type of a point, is a cone-charted decomposition of `X`; the functions of the
-subalgebra `A`, the smooth functions on `X`, are continuous; the bracket `B` restricts to a
-Poisson bracket on `A`; and every stratum of `τ` is a symplectic stratum for `A` and `B`, so that
-restriction to a stratum is a Poisson map into its smooth functions. The links of the cone charts
-are spaces in the universe `w`. -/
+/-- A **stratified symplectic space**, in a weakened form of Definition 1.12 of Sjamaar and
+Lerman: the function `τ`, giving the type of a point, is a cone-charted decomposition of `X`; the
+functions of the subalgebra `A`, the smooth functions on `X`, are continuous; the bracket `B`
+restricts to a Poisson bracket on `A`; and every stratum of `τ` is a symplectic stratum for `A`
+and `B`, so that restriction to a stratum is a Poisson map into its smooth functions. The links of
+the cone charts are spaces in the universe `w`.
+
+This is weaker than the definition of Sjamaar and Lerman: `X` need not be Hausdorff or
+paracompact, and the links of the cone charts are not required to be stratified symplectic
+spaces themselves. -/
 structure IsStratifiedSymplecticSpace (τ : X → ι) (A : Subalgebra ℝ (X → ℝ))
     (B : (X → ℝ) → (X → ℝ) → X → ℝ) : Prop where
   /-- The types decompose `X` with conical charts. -/

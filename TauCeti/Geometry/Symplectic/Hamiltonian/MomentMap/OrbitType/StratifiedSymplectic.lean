@@ -18,8 +18,9 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 Let a σ-compact Lie group `G` act smoothly and properly on a σ-compact symplectic manifold
 `(M, σ)` by symplectomorphisms, with a coadjoint-equivariant moment map `μ : M → 𝔤*`, both `G` and
 `M` modelled without boundary, and let the coadjoint orbit `O` of a value `c ∈ 𝔤*` be locally
-closed in `𝔤*`. This file proves the theorem of Sjamaar–Lerman and Bates–Lerman that the singular
-reduced space `X = μ⁻¹(O) / G` is a stratified symplectic space
+closed in `𝔤*`. This file proves the part of the theorem of Sjamaar–Lerman (Theorem 2.1) and
+Bates–Lerman (Theorem 15) covered by `TauCeti.IsStratifiedSymplecticSpace`: the singular reduced
+space `X = μ⁻¹(O) / G` is a stratified symplectic space in that weakened sense
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isStratifiedSymplecticSpace_orbitType`), for
 
 * the decomposition by orbit types (`MulAction.orbitRel.Quotient.orbitType`), the conjugacy class
@@ -32,7 +33,9 @@ reduced space `X = μ⁻¹(O) / G` is a stratified symplectic space
 
 Every stratum of `X` is thus a symplectic manifold, with the topology induced by `X`, and
 restricting the smooth functions of `X` to it is a Poisson map. No smooth structure on the whole
-of `X` is used.
+of `X` is used. Not proved here are the remaining conditions of Sjamaar–Lerman Definition 1.12,
+which `TauCeti.IsStratifiedSymplecticSpace` leaves out: that `X` is Hausdorff and paracompact, and
+that the links of the cone charts are themselves stratified symplectic spaces.
 
 **Proof.** The decomposition is cone-charted
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isConeChartedDecomposition_orbitType`), and the
@@ -50,7 +53,8 @@ restricts to the Poisson bracket of the reduced form. So the image of a connecte
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isStratifiedSymplecticSpace_orbitType`: the
-  singular reduced space at a locally closed coadjoint orbit is a stratified symplectic space.
+  singular reduced space at a locally closed coadjoint orbit is a stratified symplectic space, in
+  the weakened sense of `TauCeti.IsStratifiedSymplecticSpace`.
 
 ## References
 
@@ -87,15 +91,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {c : Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **The singular reduced space is a stratified symplectic space** (Sjamaar–Lerman,
-Bates–Lerman). Let a σ-compact Lie group `G` act smoothly and properly on a σ-compact symplectic
-manifold `(M, σ)` by symplectomorphisms, with an equivariant moment map `μ`, and let the coadjoint
-orbit `O` of `c` be locally closed in `𝔤*`. Then the singular reduced space `μ⁻¹(O) / G`, with its
-decomposition by orbit types, its smooth functions, those induced by smooth `G`-invariant
-functions on `M`, and the Poisson bracket they inherit from `σ`, is a stratified symplectic
-space: the decomposition is cone-charted, the smooth functions form a Poisson algebra of
-continuous functions, every stratum is a symplectic manifold, and restriction to a stratum is a
-Poisson map. -/
+/-- **The singular reduced space is a stratified symplectic space** (a weakened form of
+Sjamaar–Lerman Theorem 2.1 and Bates–Lerman Theorem 15). Let a σ-compact Lie group `G` act
+smoothly and properly on a σ-compact symplectic manifold `(M, σ)` by symplectomorphisms, with an
+equivariant moment map `μ`, and let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`.
+Then the singular reduced space `μ⁻¹(O) / G`, with its decomposition by orbit types, its smooth
+functions, those induced by smooth `G`-invariant functions on `M`, and the Poisson bracket they
+inherit from `σ`, is a stratified symplectic space: the decomposition is cone-charted, the smooth
+functions form a Poisson algebra of continuous functions, every stratum is a symplectic manifold,
+and restriction to a stratum is a Poisson map. As in `TauCeti.IsStratifiedSymplecticSpace`, the
+Hausdorff and paracompactness conditions on the reduced space and the condition that the links of
+the cone charts are stratified symplectic spaces are not part of the conclusion. -/
 theorem isStratifiedSymplecticSpace_orbitType (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
