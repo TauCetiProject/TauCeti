@@ -21,11 +21,12 @@ The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_ap
 `TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` express the native
 Serre step and its analytic germ in this same cusp coordinate.
 
-For a holomorphic one-periodic function whose cusp function is meromorphic at zero,
+For a holomorphic function periodic with positive width `h` whose cusp function is meromorphic
+at zero,
 `cuspFunction_normalizedDerivOfComplex_eventuallyEq` identifies the normalized derivative
-with `q d/dq` near the puncture, and `meromorphicAt_cuspFunction_normalizedDerivOfComplex`
+with `h⁻¹ q d/dq` near the puncture, and `meromorphicAt_cuspFunction_normalizedDerivOfComplex`
 preserves cusp meromorphy. The all-integer Laurent coefficient formula
-`laurentQExpansion_normalizedDerivOfComplex_coeff` multiplies coefficient `n` by `n`;
+`laurentQExpansion_normalizedDerivOfComplex_coeff` multiplies coefficient `n` by `n/h`;
 `laurentQExpansion_normalizedDerivOfComplex_coeff_zero` is its zero-constant-term specialization.
 -/
 
@@ -129,195 +130,196 @@ open scoped Manifold ModularForm
 
 namespace TauCeti.UpperHalfPlane
 
-/-- In the punctured cusp coordinate, the normalized derivative is `q` times the derivative. -/
-theorem cuspFunction_normalizedDerivOfComplex_eventuallyEq {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1) :
-    cuspFunction 1 (Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝[≠] 0]
-      fun q ↦ q * deriv (cuspFunction 1 f) q := by
+/-- In the punctured cusp coordinate of width `h`, the normalized derivative is `h⁻¹ q d/dq`. -/
+theorem cuspFunction_normalizedDerivOfComplex_eventuallyEq {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h) :
+    cuspFunction h (Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝[≠] 0]
+      fun q ↦ (h : ℂ)⁻¹ * (q * deriv (cuspFunction h f) q) := by
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) one_pos)] with q hq hqball
   have hq0 : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-  have him : 0 < (Function.Periodic.invQParam 1 q).im :=
-    Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos
+  have him : 0 < (Function.Periodic.invQParam h q).im :=
+    Function.Periodic.im_invQParam_pos_of_norm_lt_one hh
       (mem_ball_zero_iff.mp hqball) hq0
-  let z : ℍ := ⟨Function.Periodic.invQParam 1 q, him⟩
+  let z : ℍ := ⟨Function.Periodic.invQParam h q, him⟩
   have hz : DifferentiableAt ℂ (f ∘ ofComplex) (z : ℂ) :=
     UpperHalfPlane.mdifferentiableAt_iff.mp (hf z)
-  have hcusp : DifferentiableAt ℂ (cuspFunction 1 f)
-      (Function.Periodic.qParam 1 z) :=
-    Function.Periodic.differentiableAt_cuspFunction one_ne_zero hper hz
+  have hcusp : DifferentiableAt ℂ (cuspFunction h f)
+      (Function.Periodic.qParam h z) :=
+    Function.Periodic.differentiableAt_cuspFunction hh.ne' hper hz
   have hfun : f ∘ ofComplex = fun w ↦
-      cuspFunction 1 f (Function.Periodic.qParam 1 w) :=
-    funext fun w ↦ (Function.Periodic.eq_cuspFunction one_ne_zero hper w).symm
+      cuspFunction h f (Function.Periodic.qParam h w) :=
+    funext fun w ↦ (Function.Periodic.eq_cuspFunction hh.ne' hper w).symm
   have hderiv : deriv (f ∘ ofComplex) (z : ℂ) =
-      deriv (cuspFunction 1 f) (Function.Periodic.qParam 1 z) *
-        deriv (Function.Periodic.qParam 1) z := by
+      deriv (cuspFunction h f) (Function.Periodic.qParam h z) *
+        deriv (Function.Periodic.qParam h) z := by
     rw [hfun]
     simpa [Function.comp_def, TauCeti.Periodic.deriv_qParam] using
       (hcusp.hasDerivAt.comp (z : ℂ)
-        (TauCeti.Periodic.hasDerivAt_qParam 1 z)).deriv
+        (TauCeti.Periodic.hasDerivAt_qParam h z)).deriv
   rw [UpperHalfPlane.cuspFunction_of_ne_zero hq0]
   rw [Derivative.normalizedDerivOfComplex, ofComplex_apply_of_im_pos him]
-  -- normalizedDerivOfComplex unfolds to scalar multiplication at the logarithmic lift.
-  change (2 * Real.pi * Complex.I)⁻¹ *
-      deriv (f ∘ ofComplex) (Function.Periodic.invQParam 1 q) =
-        q * deriv (cuspFunction 1 f) q
+  rw [UpperHalfPlane.coe_mk] at hderiv
   rw [hderiv, TauCeti.Periodic.deriv_qParam,
-    Function.Periodic.qParam_right_inv one_ne_zero hq0]
-  field_simp
-  simp
+    Function.Periodic.qParam_right_inv hh.ne' hq0]
+  field_simp [show (h : ℂ) ≠ 0 by exact_mod_cast hh.ne']
+  ring
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function is
 cusp-meromorphic. -/
-theorem meromorphicAt_cuspFunction_normalizedDerivOfComplex {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
-    (hmero : MeromorphicAt (cuspFunction 1 f) 0) :
-    MeromorphicAt (cuspFunction 1 (Derivative.normalizedDerivOfComplex f)) 0 := by
-  exact ((analyticAt_id.meromorphicAt.mul hmero.deriv).congr
-    (cuspFunction_normalizedDerivOfComplex_eventuallyEq hf hper).symm)
+theorem meromorphicAt_cuspFunction_normalizedDerivOfComplex {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
+    (hmero : MeromorphicAt (cuspFunction h f) 0) :
+    MeromorphicAt (cuspFunction h (Derivative.normalizedDerivOfComplex f)) 0 := by
+  exact (((analyticAt_id.meromorphicAt.mul hmero.deriv).const_mul (h : ℂ)⁻¹).congr
+    (cuspFunction_normalizedDerivOfComplex_eventuallyEq hh hf hper).symm)
 
-/-- The normalized derivative multiplies the `k`-th power of the width-one parameter by
-`k`. -/
-theorem normalizedDerivOfComplex_qParam_pow (k : ℕ) :
+/-- The normalized derivative multiplies the `k`-th power of the width-`h` parameter by `k/h`.
+The formula also holds at width zero, where the parameter is constant. -/
+theorem normalizedDerivOfComplex_qParam_pow (h : ℝ) (k : ℕ) :
     Derivative.normalizedDerivOfComplex
-        (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ ^ k) =
-      (k : ℂ) • fun τ : ℍ ↦ Function.Periodic.qParam 1 τ ^ k := by
-  have hq : MDiff (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ) :=
+        (fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k) =
+      ((k : ℂ) / h) • fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k := by
+  by_cases hh : h = 0
+  · simp [hh, Function.Periodic.qParam, Derivative.normalizedDerivOfComplex_const]
+  have hhC : (h : ℂ) ≠ 0 := by exact_mod_cast hh
+  have hq : MDiff (fun τ : ℍ ↦ Function.Periodic.qParam h τ) :=
     (Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe)
   rw [← Pi.pow_def, Derivative.normalizedDerivOfComplex_pow _ k hq]
   have hDq : Derivative.normalizedDerivOfComplex
-      (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ) =
-      fun τ : ℍ ↦ Function.Periodic.qParam 1 τ := by
+      (fun τ : ℍ ↦ Function.Periodic.qParam h τ) =
+      (h : ℂ)⁻¹ • fun τ : ℍ ↦ Function.Periodic.qParam h τ := by
     funext τ
     rw [Derivative.normalizedDerivOfComplex]
-    have heq : ((fun z : ℍ ↦ Function.Periodic.qParam 1 z) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-        Function.Periodic.qParam 1 := by
+    have heq : ((fun z : ℍ ↦ Function.Periodic.qParam h z) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+        Function.Periodic.qParam h := by
       filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
       simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
-    rw [heq.deriv_eq]
-    -- normalizedDerivOfComplex evaluates to its scalar factor times the totalized derivative.
-    change (2 * Real.pi * Complex.I)⁻¹ *
-      deriv (Function.Periodic.qParam 1) τ = Function.Periodic.qParam 1 τ
-    rw [TauCeti.Periodic.deriv_qParam]
-    field_simp
-    simp
+    rw [heq.deriv_eq, TauCeti.Periodic.deriv_qParam]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    field_simp [hhC]
+    ring
   rw [hDq]
   ext τ
-  simp only [Pi.mul_apply, Pi.pow_apply, Pi.smul_apply]
-  -- Pi scalar multiplication in the power rule is multiplication in the coefficient field.
-  change (k : ℂ) * Function.Periodic.qParam 1 τ ^ (k - 1) *
-      Function.Periodic.qParam 1 τ =
-    (k : ℂ) * Function.Periodic.qParam 1 τ ^ k
+  simp only [Pi.mul_apply, Pi.pow_apply, Pi.smul_apply, Pi.natCast_apply, smul_eq_mul]
   by_cases hk : k = 0
   · simp [hk]
-  rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
+  have hp : Function.Periodic.qParam h τ ^ (k - 1) * Function.Periodic.qParam h τ =
+      Function.Periodic.qParam h τ ^ k := by
+    rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
+  simp only [div_eq_mul_inv]
+  calc
+    _ = (k : ℂ) * (h : ℂ)⁻¹ *
+        (Function.Periodic.qParam h τ ^ (k - 1) * Function.Periodic.qParam h τ) := by ring
+    _ = _ := by rw [hp]
 
-private def qParamPowMul (k : ℕ) (f : ℍ → ℂ) : ℍ → ℂ :=
-  fun τ ↦ Function.Periodic.qParam 1 τ ^ k * f τ
+private def qParamPowMul (h : ℝ) (k : ℕ) (f : ℍ → ℂ) : ℍ → ℂ :=
+  fun τ ↦ Function.Periodic.qParam h τ ^ k * f τ
 
-private theorem qParamPowMul_def (k : ℕ) (f : ℍ → ℂ) :
-    qParamPowMul k f = fun τ : ℍ ↦ Function.Periodic.qParam 1 τ ^ k * f τ := rfl
+private theorem qParamPowMul_def (h : ℝ) (k : ℕ) (f : ℍ → ℂ) :
+    qParamPowMul h k f = fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k * f τ := rfl
 
-private def normalizedDerivCuspModel (k : ℕ) (f : ℍ → ℂ) : ℂ → ℂ :=
-  fun q ↦ q * deriv (cuspFunction 1 (qParamPowMul k f)) q -
-    (k : ℂ) * cuspFunction 1 (qParamPowMul k f) q
+private def normalizedDerivCuspModel (h : ℝ) (k : ℕ) (f : ℍ → ℂ) : ℂ → ℂ :=
+  (fun _ ↦ (h : ℂ)⁻¹) * (id * deriv (cuspFunction h (qParamPowMul h k f)) -
+    (fun _ ↦ (k : ℂ)) * cuspFunction h (qParamPowMul h k f))
 
-private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
-    (hmero : MeromorphicAt (cuspFunction 1 f) 0) (k : ℕ)
-    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0) :
-    AnalyticAt ℂ (cuspFunction 1 (qParamPowMul k
+private theorem normalizedDerivCuspModel_def (h : ℝ) (k : ℕ) (f : ℍ → ℂ) :
+    normalizedDerivCuspModel h k f =
+      (fun _ ↦ (h : ℂ)⁻¹) * (id * deriv (cuspFunction h (qParamPowMul h k f)) -
+        (fun _ ↦ (k : ℂ)) * cuspFunction h (qParamPowMul h k f)) := rfl
+
+private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
+    {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
+    (hmero : MeromorphicAt (cuspFunction h f) 0) (k : ℕ)
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0) :
+    AnalyticAt ℂ (cuspFunction h (qParamPowMul h k
       (Derivative.normalizedDerivOfComplex f))) 0 ∧
-    cuspFunction 1 (qParamPowMul k (Derivative.normalizedDerivOfComplex f)) =ᶠ[𝓝 0]
-      normalizedDerivCuspModel k f := by
-  let qk : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam 1 τ ^ k
+    cuspFunction h (qParamPowMul h k (Derivative.normalizedDerivOfComplex f)) =ᶠ[𝓝 0]
+      normalizedDerivCuspModel h k f := by
+  let qk : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam h τ ^ k
   let g : ℍ → ℂ := qk * f
   have hqk : MDiff qk := by
     exact ((Function.Periodic.differentiable_qParam.mdifferentiable.comp
       mdifferentiable_coe).pow k)
   have hg : MDiff g := hqk.mul hf
-  have hgper : Periodic (g ∘ ofComplex) 1 := by
+  have hgper : Periodic (g ∘ ofComplex) h := by
     exact TauCeti.UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hper k
-  have hA : AnalyticAt ℂ (cuspFunction 1 g) 0 := by
+  have hA : AnalyticAt ℂ (cuspFunction h g) 0 := by
     exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk
-  have hB : AnalyticAt ℂ (normalizedDerivCuspModel k f) 0 := by
-    -- The private cusp model unfolds to the Euler derivative of g minus k times its cusp function.
-    change AnalyticAt ℂ (fun q ↦ q * deriv (cuspFunction 1 g) q -
-      (k : ℂ) * cuspFunction 1 g q) 0
-    exact (analyticAt_id.mul hA.deriv).sub (analyticAt_const.mul hA)
+  have hB : AnalyticAt ℂ (normalizedDerivCuspModel h k f) 0 := by
+    rw [normalizedDerivCuspModel_def]
+    exact analyticAt_const.mul ((analyticAt_id.mul hA.deriv).sub (analyticAt_const.mul hA))
   have hDg : Derivative.normalizedDerivOfComplex g =
-      (k : ℂ) • g + qk * Derivative.normalizedDerivOfComplex f := by
+      ((k : ℂ) / h) • g + qk * Derivative.normalizedDerivOfComplex f := by
     dsimp only [g]
     rw [Derivative.normalizedDerivOfComplex_mul qk f hqk hf,
-      normalizedDerivOfComplex_qParam_pow]
+      normalizedDerivOfComplex_qParam_pow h]
     ext τ
     simp [qk]
   have hsolve : qk * Derivative.normalizedDerivOfComplex f =
-      Derivative.normalizedDerivOfComplex g - (k : ℂ) • g := by
+      Derivative.normalizedDerivOfComplex g - ((k : ℂ) / h) • g := by
     rw [hDg]
     abel
-  have hDg_cusp := cuspFunction_normalizedDerivOfComplex_eventuallyEq hg hgper
-  have hsub := UpperHalfPlane.cuspFunction_map₂_eventuallyEq (h := (1 : ℝ))
+  have hDg_cusp := cuspFunction_normalizedDerivOfComplex_eventuallyEq hh hg hgper
+  have hsub := UpperHalfPlane.cuspFunction_map₂_eventuallyEq (h := h)
     (fun x y : ℂ ↦ x - y) (Derivative.normalizedDerivOfComplex g)
-      (fun τ ↦ (k : ℂ) * g τ)
-  have hsmul := UpperHalfPlane.cuspFunction_map_eventuallyEq (h := (1 : ℝ))
-    (fun x : ℂ ↦ (k : ℂ) * x) g
-  have heq : cuspFunction 1 (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝[≠] 0]
-      normalizedDerivCuspModel k f := by
+      (fun τ ↦ ((k : ℂ) / h) * g τ)
+  have hsmul := UpperHalfPlane.cuspFunction_map_eventuallyEq (h := h)
+    (fun x : ℂ ↦ ((k : ℂ) / h) * x) g
+  have heq : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝[≠] 0]
+      normalizedDerivCuspModel h k f := by
     rw [hsolve]
-    -- Pi subtraction and scalar multiplication identify the functions used by the cusp map laws.
-    change cuspFunction 1 (fun τ ↦ Derivative.normalizedDerivOfComplex g τ -
-      (k : ℂ) * g τ) =ᶠ[𝓝[≠] 0]
-        fun q ↦ q * deriv (cuspFunction 1 g) q - (k : ℂ) * cuspFunction 1 g q
+    rw [normalizedDerivCuspModel_def]
     filter_upwards [hsub, hsmul, hDg_cusp] with q h₁ h₂ h₃
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h₁
     rw [h₁, h₂, h₃]
-  have hcuspB : cuspFunction 1 (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 0]
-      normalizedDerivCuspModel k f :=
+    simp only [Pi.mul_apply, id_eq]
+    ring
+  have hcuspB : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 0]
+      normalizedDerivCuspModel h k f :=
     TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
       heq hB.continuousAt
   simpa only [qParamPowMul_def, Pi.mul_apply] using ⟨hB.congr hcuspB.symm, hcuspB⟩
 
-private theorem qExpansion_qParamPowMul_normalizedDeriv {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
-    (hmero : MeromorphicAt (cuspFunction 1 f) 0) (k : ℕ)
-    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0) :
-    qExpansion 1 (qParamPowMul k (Derivative.normalizedDerivOfComplex f)) =
-      PowerSeries.X * PowerSeries.derivative (qExpansion 1 (qParamPowMul k f)) -
-        PowerSeries.C (k : ℂ) * qExpansion 1 (qParamPowMul k f) := by
+private theorem qExpansion_qParamPowMul_normalizedDeriv {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
+    (hmero : MeromorphicAt (cuspFunction h f) 0) (k : ℕ)
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0) :
+    qExpansion h (qParamPowMul h k (Derivative.normalizedDerivOfComplex f)) =
+      PowerSeries.C (h : ℂ)⁻¹ *
+        (PowerSeries.X * PowerSeries.derivative (qExpansion h (qParamPowMul h k f)) -
+          PowerSeries.C (k : ℂ) * qExpansion h (qParamPowMul h k f)) := by
   obtain ⟨htwD, hcuspB⟩ :=
-    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hf hper hmero k hk
-  have hA : AnalyticAt ℂ (cuspFunction 1 (qParamPowMul k f)) 0 :=
+    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hh hf hper hmero k hk
+  have hA : AnalyticAt ℂ (cuspFunction h (qParamPowMul h k f)) 0 :=
     TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk
   rw [UpperHalfPlane.qExpansion_eq_taylorSeries htwD,
     UpperHalfPlane.qExpansion_eq_taylorSeries hA]
   rw [TauCeti.taylorSeries_congr hcuspB]
-  -- The private cusp model uses function multiplication; Taylor product laws use Pi operations.
-  change taylorSeries (id * deriv (cuspFunction 1 (qParamPowMul k f)) -
-      (fun _ : ℂ ↦ (k : ℂ)) * cuspFunction 1 (qParamPowMul k f)) 0 = _
-  have hid : taylorSeries (id : ℂ → ℂ) 0 = PowerSeries.X := by
-    -- The function id is definitionally the function q ↦ q.
-    change taylorSeries (fun z : ℂ ↦ z) 0 = PowerSeries.X
-    exact TauCeti.taylorSeries_id
+  rw [normalizedDerivCuspModel_def, TauCeti.taylorSeries_mul analyticAt_const
+    ((analyticAt_id.mul hA.deriv).sub (analyticAt_const.mul hA)), TauCeti.taylorSeries_const]
+  have hid : taylorSeries (id : ℂ → ℂ) 0 = PowerSeries.X := TauCeti.taylorSeries_id
   rw [TauCeti.taylorSeries_sub (analyticAt_id.mul hA.deriv)
     (analyticAt_const.mul hA), TauCeti.taylorSeries_mul analyticAt_id hA.deriv, hid,
     TauCeti.derivative_taylorSeries hA,
     TauCeti.taylorSeries_mul analyticAt_const hA, TauCeti.taylorSeries_const]
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function multiplies every
-integer Laurent coefficient by its index. -/
-theorem laurentQExpansion_normalizedDerivOfComplex_coeff {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
-    (hmero : MeromorphicAt (cuspFunction 1 f) 0) (n : ℤ) :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1
+integer Laurent coefficient by its index divided by the cusp width. -/
+theorem laurentQExpansion_normalizedDerivOfComplex_coeff {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
+    (hmero : MeromorphicAt (cuspFunction h f) 0) (n : ℤ) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion h
       (Derivative.normalizedDerivOfComplex f)).coeff n =
-      n * (TauCeti.UpperHalfPlane.laurentQExpansion 1 f).coeff n := by
-  obtain ⟨k, hk⟩ := TauCeti.UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 1 f
+      ((n : ℂ) / h) * (TauCeti.UpperHalfPlane.laurentQExpansion h f).coeff n := by
+  obtain ⟨k, hk⟩ := TauCeti.UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction h f
   obtain ⟨htwD, _⟩ :=
-    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hf hper hmero k hk
-  have hqeq := qExpansion_qParamPowMul_normalizedDeriv hf hper hmero k hk
+    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hh hf hper hmero k hk
+  have hqeq := qExpansion_qParamPowMul_normalizedDeriv hh hf hper hmero k hk
   have htw := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul one_pos htwD,
-    TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul one_pos htw,
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul hh htwD,
+    TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul hh htw,
     HahnSeries.coeff_single_mul, HahnSeries.coeff_single_mul, one_mul,
     PowerSeries.coeff_coe, PowerSeries.coeff_coe]
   split_ifs with hneg
@@ -326,7 +328,8 @@ theorem laurentQExpansion_normalizedDerivOfComplex_coeff {f : ℍ → ℂ}
     rw [Int.natCast_natAbs, abs_of_nonneg (by omega)]
     omega
   simp only [qParamPowMul_def] at hqeq
-  rw [hqeq, map_sub, PowerSeries.coeff_X_mul_derivative, PowerSeries.coeff_C_mul]
+  rw [hqeq, PowerSeries.coeff_C_mul, map_sub, PowerSeries.coeff_X_mul_derivative,
+    PowerSeries.coeff_C_mul]
   have hidxC : ((n - -(k : ℤ)).natAbs : ℂ) = (n : ℂ) + k := by
     simpa only [Int.cast_add, Int.cast_natCast] using
       congrArg (fun z : ℤ ↦ (z : ℂ)) hidx
@@ -335,11 +338,11 @@ theorem laurentQExpansion_normalizedDerivOfComplex_coeff {f : ℍ → ℂ}
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function has zero
 constant Laurent coefficient. -/
-theorem laurentQExpansion_normalizedDerivOfComplex_coeff_zero {f : ℍ → ℂ}
-    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
-    (hmero : MeromorphicAt (cuspFunction 1 f) 0) :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1
+theorem laurentQExpansion_normalizedDerivOfComplex_coeff_zero {h : ℝ} (hh : 0 < h) {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
+    (hmero : MeromorphicAt (cuspFunction h f) 0) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion h
       (Derivative.normalizedDerivOfComplex f)).coeff 0 = 0 := by
-  simpa using laurentQExpansion_normalizedDerivOfComplex_coeff hf hper hmero 0
+  simpa using laurentQExpansion_normalizedDerivOfComplex_coeff hh hf hper hmero 0
 
 end TauCeti.UpperHalfPlane
