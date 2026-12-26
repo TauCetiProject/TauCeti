@@ -64,6 +64,9 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`: for an isomorphism over
   `Spec R`, that square is cartesian.
+* `AlgebraicGeometry.Scheme.Hom.overSpecPullback`: a base change `Y ×_X Spec R` along a morphism
+  `Spec R ⟶ X` lies over `Spec R` through its second projection
+  (`AlgebraicGeometry.Scheme.Hom.pullback_Spec_over`).
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
@@ -289,6 +292,17 @@ identify with the given `X.Over S` and `Y.Over S`. -/
 instance isOver_left {S X Y : Scheme.{u}} [X.Over S] [Y.Over S]
     (g : Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)) : Scheme.Hom.IsOver (X := X) (Y := Y) g.left S :=
   ⟨Over.w g⟩
+
+/-- A base change along a morphism from an affine scheme lies over that affine scheme through
+the second projection. -/
+noncomputable instance overSpecPullback {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : (Limits.pullback f a).Over (Spec R) :=
+  ⟨Limits.pullback.snd f a⟩
+
+/-- The structure morphism of a base change to an affine scheme is its second projection. -/
+@[simp]
+theorem pullback_Spec_over {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : Limits.pullback f a ↘ Spec R = Limits.pullback.snd f a := (rfl)
 
 end AlgebraicGeometry.Scheme.Hom
 
