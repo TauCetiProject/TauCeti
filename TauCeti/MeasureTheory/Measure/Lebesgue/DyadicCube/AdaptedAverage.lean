@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Adapted dyadic averages and differences
@@ -25,6 +26,9 @@ splitting of `D_k^b f` proved here reduces its estimates to those for the ordina
 * `TauCeti.adaptedDyadicDifference_eq_dyadicDifference_div_sub`: whenever `E_k b x ≠ 0` and
   `E_{k+1} b x ≠ 0`, the splitting
   `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
+* `TauCeti.norm_adaptedDyadicDifference_sq_le`, `TauCeti.eNorm_adaptedDyadicDifference_sq_le`: if
+  `0 < δ`, `δ ≤ ‖E_k b x‖` and `δ ≤ ‖E_{k+1} b x‖`, then `‖D_k^b f x‖ ^ 2` is at most
+  `2 δ⁻² ‖D_k(b f) x‖ ^ 2 + 2 δ⁻⁴ ‖E_{k+1}(b f) x‖ ^ 2 ‖D_k b x‖ ^ 2`.
 
 ## References
 
@@ -37,6 +41,7 @@ splitting of `D_k^b f` proved here reduces its estimates to those for the ordina
 public section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -254,5 +259,55 @@ theorem adaptedDyadicDifference_eq_dyadicDifference_div_sub {b : (ι → ℝ) �
   simp only [adaptedDyadicDifference_def, adaptedDyadicExpectation_def, dyadicDifference_def]
   field_simp [h1, h2]
   ring
+
+
+/-- **Pointwise bound for `‖D_k^b f‖²`.** If `0 < δ`, `δ ≤ ‖E_k b x‖` and `δ ≤ ‖E_{k+1} b x‖`, then
+`‖D_k^b f x‖ ^ 2` is at most
+`2 δ⁻² ‖D_k(b f) x‖ ^ 2 + 2 δ⁻⁴ ‖E_{k+1}(b f) x‖ ^ 2 ‖D_k b x‖ ^ 2`. -/
+theorem norm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → 𝕜} {k : ℤ} {x : ι → ℝ} {δ : ℝ}
+    (hδ : 0 < δ) (h1 : δ ≤ ‖dyadicExpectation k b x‖) (h2 : δ ≤ ‖dyadicExpectation (k + 1) b x‖)
+    (f : (ι → ℝ) → 𝕜) :
+    ‖adaptedDyadicDifference b k f x‖ ^ 2 ≤
+      2 * δ⁻¹ ^ 2 * ‖dyadicDifference k (fun y ↦ b y * f y) x‖ ^ 2 +
+        2 * δ⁻¹ ^ 4 * (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ ^ 2 *
+          ‖dyadicDifference k b x‖ ^ 2) := by
+  rw [adaptedDyadicDifference_eq_dyadicDifference_div_sub (norm_pos_iff.1 (hδ.trans_le h1))
+    (norm_pos_iff.1 (hδ.trans_le h2)) f]
+  set u := dyadicDifference k (fun y ↦ b y * f y) x
+  set v := dyadicExpectation (k + 1) (fun y ↦ b y * f y) x * dyadicDifference k b x
+  have hvn : ‖v‖ = ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ * ‖dyadicDifference k b x‖ :=
+    norm_mul _ _
+  have hu : ‖u / dyadicExpectation k b x‖ ≤ δ⁻¹ * ‖u‖ := by
+    rw [norm_div, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hδ h1) (norm_nonneg _)
+  have hv : ‖v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ≤
+      δ⁻¹ ^ 2 * ‖v‖ := by
+    rw [norm_div, norm_mul (dyadicExpectation k b x), div_eq_inv_mul]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    rw [sq, ← mul_inv]
+    exact inv_anti₀ (mul_pos hδ hδ) (mul_le_mul h1 h2 hδ.le (norm_nonneg _))
+  calc _ ≤ 2 * (‖u / dyadicExpectation k b x‖ ^ 2 +
+        ‖v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ^ 2) := by
+        simpa only [sub_zero] using norm_sub_sq_le_two_mul (u / dyadicExpectation k b x)
+          (v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)) 0
+    _ ≤ 2 * ((δ⁻¹ * ‖u‖) ^ 2 + (δ⁻¹ ^ 2 * ‖v‖) ^ 2) := by gcongr
+    _ = _ := by
+        rw [hvn]
+        ring
+
+/-- **Pointwise bound for `‖D_k^b f‖ₑ²`**, the extended norm form of
+`TauCeti.norm_adaptedDyadicDifference_sq_le`: if `0 < δ`, `δ ≤ ‖E_k b x‖` and
+`δ ≤ ‖E_{k+1} b x‖`, then `‖D_k^b f x‖ₑ ^ 2` is at most
+`2 δ⁻² ‖D_k(b f) x‖ₑ ^ 2 + 2 δ⁻⁴ ‖E_{k+1}(b f) x‖ₑ ^ 2 ‖D_k b x‖ₑ ^ 2`. -/
+theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → 𝕜} {k : ℤ} {x : ι → ℝ} {δ : ℝ}
+    (hδ : 0 < δ) (h1 : δ ≤ ‖dyadicExpectation k b x‖) (h2 : δ ≤ ‖dyadicExpectation (k + 1) b x‖)
+    (f : (ι → ℝ) → 𝕜) :
+    ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
+      2 * ENNReal.ofReal δ⁻¹ ^ 2 * ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 +
+        2 * ENNReal.ofReal δ⁻¹ ^ 4 * (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+          ‖dyadicDifference k b x‖ₑ ^ 2) := by
+  simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_pow,
+    ENNReal.ofReal_ofNat, ofReal_norm] using
+    ENNReal.ofReal_le_ofReal (norm_adaptedDyadicDifference_sq_le hδ h1 h2 f)
 
 end TauCeti
