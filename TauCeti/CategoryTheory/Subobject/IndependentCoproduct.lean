@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.SupIndep
 
 import Mathlib.CategoryTheory.Filtered.Connected
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Coproduct maps of independent subobjects
 
 Finite independent families of subobjects embed as a coproduct. The same holds for
-arbitrary families if the colimit of finite subcoproducts preserves monomorphisms.
+arbitrary families if the colimit of finite subcoproducts preserves monomorphisms. Conversely, in
+a category with zero morphisms and kernels the images of the coproduct inclusions form an
+independent family of subobjects (`CategoryTheory.Subobject.iSupIndep_mk_sigma_ι`).
 -/
 
 public section
@@ -101,3 +105,24 @@ theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
     (isColimitConstCocone _ X) f (by intro J; simp [α, c])
 
 end TauCeti
+
+namespace CategoryTheory.Subobject
+
+variable {D : Type u} [Category.{v} D] [HasZeroMorphisms D] [HasZeroObject D] [HasImages D]
+  [HasKernels D] [HasCoproducts.{w} D] [LocallySmall.{w} D] [WellPowered.{w} D]
+  [HasWidePullbacks.{w} D]
+
+/-- In a category with zero morphisms and kernels, the images of the coproduct inclusions form an
+independent family of subobjects. -/
+theorem iSupIndep_mk_sigma_ι {ι : Type w} (B : ι → D) :
+    iSupIndep fun i ↦ Subobject.mk (Sigma.ι B i) := by
+  classical
+  intro i
+  have : Mono (Sigma.ι B i ≫ Sigma.π B i) := by
+    simp only [Sigma.ι_π, ↓reduceDIte, eqToHom_refl]
+    infer_instance
+  refine (disjoint_mk_kernelSubobject (Sigma.ι B i) (Sigma.π B i)).mono_right
+    (iSup₂_le fun j hj ↦ le_kernelSubobject _ _ ?_)
+  rw [← underlyingIso_hom_comp_eq_mk, Category.assoc, Sigma.ι_π_of_ne B hj, comp_zero]
+
+end CategoryTheory.Subobject

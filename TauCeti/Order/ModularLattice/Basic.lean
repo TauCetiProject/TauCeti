@@ -40,6 +40,8 @@ invariant splitting `V = A ⊕ M ⊕ Q` with `A ⊕ M = B`.
   catenary.
 * `TauCeti.exists_sup_eq_and_isCompl_of_le`: in a complemented modular lattice, complements
   `⊤ = a ⊕ m ⊕ q` adapted to a flag `a ≤ b`, with `a ⊔ m = b`.
+* `TauCeti.le_sup_inf_sup_of_le_sup`: in a modular lattice, if `c ≤ a ⊔ b`, then `c` lies below its
+  projection `(c ⊔ b) ⊓ a` onto `a` along `b`, joined with `b`.
 
 ## Implementation notes
 
@@ -131,6 +133,13 @@ instance of_isModularLattice {α : Type*} [Lattice α] [IsModularLattice α]
 end TauCeti.Order.IsCatenary
 
 namespace TauCeti
+
+/-- In a modular lattice, if `c ≤ a ⊔ b`, then the projection `(c ⊔ b) ⊓ a` of `c` onto `a` along
+`b`, followed by adding `b` back, contains `c`. -/
+theorem le_sup_inf_sup_of_le_sup {α : Type*} [Lattice α] [IsModularLattice α] {a b c : α}
+    (hc : c ≤ a ⊔ b) : c ≤ (c ⊔ b) ⊓ a ⊔ b := by
+  rw [inf_sup_assoc_of_le _ le_sup_right]
+  exact le_inf le_sup_left hc
 
 /-- **Complements adapted to a flag.** In a complemented modular lattice, for `a ≤ b` there are
 `m` and `q` with `a ⊔ m = b` and `q` complementary to `b`. Then `⊤` is the independent supremum
