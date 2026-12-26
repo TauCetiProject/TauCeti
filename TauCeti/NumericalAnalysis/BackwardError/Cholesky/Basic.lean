@@ -37,7 +37,13 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 
 ## Main results
 
+* `TauCeti.IsRoundedCholeskyUpTo.unitRoundoff_nonneg`,
+  `TauCeti.IsRoundedCholesky.unitRoundoff_nonneg`: a computed pivot forces `0 ≤ u`.
 * `TauCeti.IsRoundedCholeskyUpTo.diag_pos`: computed diagonal entries are positive for `u < 1`.
+* `TauCeti.IsRoundedCholeskyUpTo.mul_sum_col_sq_le`,
+  `TauCeti.IsRoundedCholeskyUpTo.sum_col_sq_le`, and their `TauCeti.IsRoundedCholesky` forms:
+  columnwise diagonal bounds `(1 - γ_(n+1)) ∑ᵢ r̂ᵢⱼ² ≤ aⱼⱼ` and `∑ᵢ r̂ᵢⱼ² ≤ aⱼⱼ / (1 - γ_(n+1))`,
+  without assuming symmetry of `A`.
 * `TauCeti.IsRoundedCholesky.abs_residual_le`: **backward error of Cholesky factorization**,
   for symmetric `A` and `(n + 1) u < 1`, `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`.
 
@@ -140,6 +146,14 @@ theorem isRoundedCholeskyUpTo_succ_iff :
 
 namespace IsRoundedCholeskyUpTo
 
+/-- A partial Cholesky run with a computed pivot has a nonnegative unit roundoff, because each
+computed diagonal entry is a rounded square root under the standard model. -/
+theorem unitRoundoff_nonneg (h : IsRoundedCholeskyUpTo rnd u A R k) {i : Fin n}
+    (hi : (i : ℕ) < k) : 0 ≤ u := by
+  obtain ⟨-, hd⟩ := isRoundedCholeskyUpTo_iff.mp h
+  obtain ⟨_, -, -, herr⟩ := hd i hi
+  exact herr.nonneg
+
 /-- Each pivot already computed is positive when `u < 1`. -/
 theorem diag_pos (h : IsRoundedCholeskyUpTo rnd u A R k) (hu : u < 1) {i : Fin n}
     (hi : (i : ℕ) < k) : 0 < R i i := by
@@ -192,7 +206,39 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
     rw [hRR, hdiag]
     linarith
 
+/-- Columnwise diagonal bound for a partial Cholesky run: for `(n + 1) u < 1`, each computed
+column `j < k` that vanishes below the diagonal satisfies `(1 - γ_(n+1)) ∑ᵢ rᵢⱼ² ≤ aⱼⱼ`,
+without assuming symmetry of `A`. -/
+theorem mul_sum_col_sq_le (h : IsRoundedCholeskyUpTo rnd u A R k)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1) {j : Fin n} (hT : ∀ p, j < p → R p j = 0)
+    (hj : (j : ℕ) < k) :
+    (1 - roundingGamma u (n + 1)) * ∑ i, R i j ^ 2 ≤ A j j := by
+  have hdiag := h.abs_residual_le_of_le hn hT le_rfl hj hj.le
+  have hRR : (Rᵀ * R) j j = ∑ i, R i j ^ 2 := by
+    simp [Matrix.mul_apply, sq]
+  have habs : (Rᵀ.map abs * R.map abs) j j = ∑ i, R i j ^ 2 := by
+    simp [Matrix.mul_apply, abs_mul_abs_self, sq]
+  rw [hRR, habs] at hdiag
+  linarith [le_abs_self ((∑ i, R i j ^ 2) - A j j)]
+
+/-- Columnwise squared-norm bound for a partial Cholesky run: for `(n + 1) u < 1 / 2`, each
+computed column `j < k` that vanishes below the diagonal satisfies
+`∑ᵢ rᵢⱼ² ≤ aⱼⱼ / (1 - γ_(n+1))`, without assuming symmetry of `A`. -/
+theorem sum_col_sq_le (h : IsRoundedCholeskyUpTo rnd u A R k)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) {j : Fin n} (hT : ∀ p, j < p → R p j = 0)
+    (hj : (j : ℕ) < k) :
+    ∑ i, R i j ^ 2 ≤ A j j / (1 - roundingGamma u (n + 1)) := by
+  rw [le_div_iff₀ (sub_pos.2 (roundingGamma_lt_one hn)), mul_comm]
+  exact h.mul_sum_col_sq_le (by linarith) hT hj
+
 end IsRoundedCholeskyUpTo
+
+/-- A computed Cholesky factor of positive dimension has a nonnegative unit roundoff, because each
+diagonal entry is a rounded square root under the standard model. -/
+theorem IsRoundedCholesky.unitRoundoff_nonneg (h : IsRoundedCholesky rnd u A R) (i : Fin n) :
+    0 ≤ u := by
+  obtain ⟨-, hrun⟩ := isRoundedCholesky_iff.mp h
+  exact hrun.unitRoundoff_nonneg i.isLt
 
 /-- **Backward error of Cholesky factorization.** For a symmetric `A` and `(n + 1) u < 1`, a
 computed Cholesky factor `R̂`, with the inner sums in any order, satisfies
@@ -210,5 +256,21 @@ theorem IsRoundedCholesky.abs_residual_le (h : IsRoundedCholesky rnd u A R) (hA 
     rw [← Matrix.transpose_map] at h₂
     rw [← h₁, ← h₂, ← hA.apply i j]
     exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hji j.isLt i.isLt.le
+
+/-- Columnwise diagonal bound for a computed Cholesky factor: for `(n + 1) u < 1`, each column `j`
+satisfies `(1 - γ_(n+1)) ∑ᵢ rᵢⱼ² ≤ aⱼⱼ`, without assuming symmetry of `A`. -/
+theorem IsRoundedCholesky.mul_sum_col_sq_le (h : IsRoundedCholesky rnd u A R)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1) (j : Fin n) :
+    (1 - roundingGamma u (n + 1)) * ∑ i, R i j ^ 2 ≤ A j j := by
+  obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
+  exact hrun.mul_sum_col_sq_le hn (fun _ hp ↦ hT hp) j.isLt
+
+/-- Columnwise squared-norm bound for a computed Cholesky factor: for `(n + 1) u < 1 / 2`, each
+column `j` satisfies `∑ᵢ rᵢⱼ² ≤ aⱼⱼ / (1 - γ_(n+1))`, without assuming symmetry of `A`. -/
+theorem IsRoundedCholesky.sum_col_sq_le (h : IsRoundedCholesky rnd u A R)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) (j : Fin n) :
+    ∑ i, R i j ^ 2 ≤ A j j / (1 - roundingGamma u (n + 1)) := by
+  obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
+  exact hrun.sum_col_sq_le hn (fun _ hp ↦ hT hp) j.isLt
 
 end TauCeti

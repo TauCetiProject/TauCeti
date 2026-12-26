@@ -202,6 +202,12 @@ theorem roundingGamma_le_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u ≤ 1 / 2) 
   rw [roundingGamma_def, div_le_one (by linarith)]
   linarith
 
+/-- `γ_k < 1` when `k u < 1 / 2`, for every sign of `u`. -/
+theorem roundingGamma_lt_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u < 1 / 2) :
+    roundingGamma u k < 1 := by
+  rw [roundingGamma_def, div_lt_one (by linarith)]
+  linarith
+
 /-- `γ_k γ_j ≤ γ_{min(k,j)}` when `0 ≤ u` and `max(k, j) u ≤ 1/2`. -/
 theorem roundingGamma_mul_roundingGamma_le {u : ℝ} {j k : ℕ} (hu : 0 ≤ u)
     (h : ((max j k : ℕ) : ℝ) * u ≤ 1 / 2) :
@@ -430,12 +436,9 @@ theorem hasRelativeError_div_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     have hb0 : 0 ≤ (j : ℝ) * u := by positivity
     have ha1 : 0 < 1 - k * u := by linarith
     have hb1 : 0 < 1 - 2 * (j * u) := by linarith
-    have hb1' : 0 < 1 - j * u := by linarith
     have hm1 : 0 < 1 - m * u := by linarith
-    have hγj : roundingGamma u j < 1 := by
-      rw [roundingGamma_def, div_lt_one hb1']; linarith
     rw [hasRelativeError_one_left_iff]
-    refine (abs_one_add_div_one_add_sub_one_le h₁ h₂ hγj).trans ?_
+    refine (abs_one_add_div_one_add_sub_one_le h₁ h₂ (roundingGamma_lt_one (by linarith))).trans ?_
     have heq : (roundingGamma u k + roundingGamma u j) / (1 - roundingGamma u j) =
         (k * u + j * u - 2 * (k * u) * (j * u)) / ((1 - k * u) * (1 - 2 * (j * u))) := by
       simp only [roundingGamma_def]
