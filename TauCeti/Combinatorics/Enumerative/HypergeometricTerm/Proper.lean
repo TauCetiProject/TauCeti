@@ -29,7 +29,7 @@ hypothesis `TauCeti.HasShiftQuotients F u v`.
   hypergeometric term.
 * `TauCeti.ProperHypergeometricTerm.linearForm abc`: the affine form `a n + b k + c`.
 * `TauCeti.ProperHypergeometricTerm.factorialShiftRatio abc s t`: the ratio
-  `(ℓ(n + s, k + t))! / ℓ(n, k)!` for `ℓ = a n + b k + c`.
+  `(ℓ(n + s, k + t))! / ℓ(n, k)!` for `ℓ = a n + b k + c` and `s t : ℤ`.
 * `TauCeti.ProperHypergeometricTerm.shiftRatio F s t`: the shift ratio
   `F(n + s, k + t) / F(n, k)` for `s t : ℕ`.
 
@@ -42,6 +42,8 @@ hypothesis `TauCeti.HasShiftQuotients F u v`.
 * `TauCeti.ProperHypergeometricTerm.shiftRatio_zero_zero`: `ρ(0, 0) = 1` when `P ≠ 0`.
 * `TauCeti.ProperHypergeometricTerm.shiftRatio_add_of_forall`: in every characteristic, the
   cocycle identity holds as soon as it holds for each factorial.
+* `TauCeti.ProperHypergeometricTerm.shift_shiftRatio_mul_comm`: in every characteristic, two
+  arbitrary shifts give the same product of ratios in either order.
 * `TauCeti.ProperHypergeometricTerm.shiftRatio_compat`: in every characteristic, the shift
   quotients `ρ(1, 0)` and `ρ(0, 1)` are compatible,
   `ρ(1, 0)(n, k + 1) ρ(0, 1) = ρ(0, 1)(n + 1, k) ρ(1, 0)`.
@@ -151,13 +153,21 @@ section IsDomain
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
+/-- The shift of an affine form as a rational function:
+`ℓ(n + s, k + t) = ℓ(n, k) + (a s + b t)`. -/
+theorem shift_algebraMap_linearForm (s t : ℤ) (abc : ℤ × ℤ × K) :
+    RatFunc₂.shift s t (algebraMap _ (RatFunc₂ K) (linearForm abc)) =
+      algebraMap _ (RatFunc₂ K) (linearForm abc) +
+        ((abc.1 * s + abc.2.1 * t : ℤ) : RatFunc₂ K) := by
+  rw [RatFunc₂.shift_algebraMap, polyShift_linearForm, map_add, map_intCast]
+
 /-- The ratio `ℓ(n + s, k + t)! / ℓ(n, k)!` for `ℓ = a n + b k + c`: the factorial ratio
 `(ℓ + a s + b t)! / ℓ!` in the field of rational functions of `n` and `k`. -/
-noncomputable def factorialShiftRatio (abc : ℤ × ℤ × K) (s t : ℕ) : RatFunc₂ K :=
+noncomputable def factorialShiftRatio (abc : ℤ × ℤ × K) (s t : ℤ) : RatFunc₂ K :=
   factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc)) (abc.1 * s + abc.2.1 * t)
 
 /-- The defining formula of `factorialShiftRatio`. -/
-theorem factorialShiftRatio_def (abc : ℤ × ℤ × K) (s t : ℕ) :
+theorem factorialShiftRatio_def (abc : ℤ × ℤ × K) (s t : ℤ) :
     factorialShiftRatio abc s t =
       factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc)) (abc.1 * s + abc.2.1 * t) :=
   (rfl)
@@ -168,12 +178,12 @@ theorem factorialShiftRatio_zero_zero (abc : ℤ × ℤ × K) : factorialShiftRa
   simp [factorialShiftRatio]
 
 /-- The shift of a factorial ratio: `ℓ(n + s, k + t)` is `ℓ + a s + b t`. -/
-theorem shift_factorialShiftRatio (s t : ℤ) (abc : ℤ × ℤ × K) (s' t' : ℕ) :
+theorem shift_factorialShiftRatio (s t : ℤ) (abc : ℤ × ℤ × K) (s' t' : ℤ) :
     RatFunc₂.shift s t (factorialShiftRatio abc s' t') =
       factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc) + (abc.1 * s + abc.2.1 * t : ℤ))
         (abc.1 * s' + abc.2.1 * t') := by
-  rw [factorialShiftRatio, ← AlgHom.coe_toRingHom, map_factorialRatio, AlgHom.coe_toRingHom,
-    RatFunc₂.shift_algebraMap, polyShift_linearForm, map_add, map_intCast]
+  rw [factorialShiftRatio_def, ← AlgHom.coe_toRingHom, map_factorialRatio, AlgHom.coe_toRingHom,
+    shift_algebraMap_linearForm]
 
 /-- In characteristic zero, a factorial ratio `(ℓ + d)! / ℓ!` with `ℓ = a n + b k + c` does not
 vanish, provided `d = 0` when `a = b = 0`. -/
@@ -187,48 +197,59 @@ theorem factorialRatio_linearForm_ne_zero [CharZero K] (abc : ℤ × ℤ × K) {
 
 /-- In characteristic zero the ratio of a factorial does not vanish. -/
 @[simp]
-theorem factorialShiftRatio_ne_zero [CharZero K] (abc : ℤ × ℤ × K) (s t : ℕ) :
+theorem factorialShiftRatio_ne_zero [CharZero K] (abc : ℤ × ℤ × K) (s t : ℤ) :
     factorialShiftRatio abc s t ≠ 0 :=
   factorialRatio_linearForm_ne_zero abc fun h ↦ by simp [h]
+
+/-- If either slope is nonzero in the coefficient ring, every factorial shift ratio
+is nonzero, in any characteristic. -/
+theorem factorialShiftRatio_ne_zero_of_ne_zero_or {abc : ℤ × ℤ × K}
+    (h : (abc.1 : K) ≠ 0 ∨ (abc.2.1 : K) ≠ 0) (s t : ℤ) :
+    factorialShiftRatio abc s t ≠ 0 :=
+  factorialRatio_ne_zero _ (algebraMap_linearForm_add_intCast_ne_zero h) _
+
+/-- The cocycle identity for one factorial holds whenever the first ratio is nonzero. -/
+theorem factorialShiftRatio_add_of_ne_zero {abc : ℤ × ℤ × K} {s t : ℤ}
+    (h : factorialShiftRatio abc s t ≠ 0) (s' t' : ℤ) :
+    factorialShiftRatio abc (s + s') (t + t') =
+      RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t := by
+  rw [factorialShiftRatio_def] at h
+  rw [shift_factorialShiftRatio, factorialShiftRatio_def, factorialShiftRatio_def,
+    mul_add, mul_add, add_add_add_comm, factorialRatio_add_of_ne_zero h, mul_comm]
 
 /-- The cocycle identity for one factorial: in characteristic zero,
 `ℓ(n + s + s', k + t + t')! / ℓ! = (ℓ(n + s + s', k + t + t')! / ℓ(n + s, k + t)!) ·
 (ℓ(n + s, k + t)! / ℓ!)`. -/
-theorem factorialShiftRatio_add [CharZero K] (abc : ℤ × ℤ × K) (s t s' t' : ℕ) :
+theorem factorialShiftRatio_add [CharZero K] (abc : ℤ × ℤ × K) (s t s' t' : ℤ) :
     factorialShiftRatio abc (s + s') (t + t') =
       RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t := by
-  have h := factorialShiftRatio_ne_zero abc s t
-  rw [factorialShiftRatio] at h
-  rw [shift_factorialShiftRatio, factorialShiftRatio, factorialShiftRatio,
-    Nat.cast_add, Nat.cast_add, mul_add, mul_add, add_add_add_comm,
-    factorialRatio_add_of_ne_zero h, mul_comm]
+  exact factorialShiftRatio_add_of_ne_zero (factorialShiftRatio_ne_zero abc s t) s' t'
 
 /-- The cocycle identity for one factorial holds in every characteristic when the two steps
 `a s + b t` and `a s' + b t'` have the same sign. -/
-theorem factorialShiftRatio_add_of_mul_nonneg {abc : ℤ × ℤ × K} {s t s' t' : ℕ}
+theorem factorialShiftRatio_add_of_mul_nonneg {abc : ℤ × ℤ × K} {s t s' t' : ℤ}
     (h : 0 ≤ (abc.1 * s + abc.2.1 * t) * (abc.1 * s' + abc.2.1 * t')) :
     factorialShiftRatio abc (s + s') (t + t') =
       RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t := by
   rw [shift_factorialShiftRatio, factorialShiftRatio, factorialShiftRatio,
-    Nat.cast_add, Nat.cast_add, mul_add, mul_add, add_add_add_comm,
+    mul_add, mul_add, add_add_add_comm,
     factorialRatio_add_of_mul_nonneg _ h, mul_comm]
 
-/-- The shift quotients of one factorial are compatible, in every characteristic:
-`ℓ(n + 1, k + 1)! / ℓ(n, k + 1)! · ℓ(n, k + 1)! / ℓ! = ℓ(n + 1, k + 1)! / ℓ(n + 1, k)! ·
-ℓ(n + 1, k)! / ℓ!`. -/
-theorem factorialShiftRatio_compat (abc : ℤ × ℤ × K) :
-    RatFunc₂.shift 0 1 (factorialShiftRatio abc 1 0) * factorialShiftRatio abc 0 1 =
-      RatFunc₂.shift 1 0 (factorialShiftRatio abc 0 1) * factorialShiftRatio abc 1 0 := by
-  rw [shift_factorialShiftRatio, shift_factorialShiftRatio]
-  simp only [factorialShiftRatio, Nat.cast_zero, Nat.cast_one, mul_zero, mul_one, add_zero,
-    zero_add]
-  by_cases hab : (abc.1 : K) = 0 ∧ (abc.2.1 : K) = 0
-  · -- Then `a = b = 0` in `RatFunc₂ K`, and both sides are `ℓ`-ratios with steps `a` and `b`.
-    have hcast (m : ℤ) (hm : (m : K) = 0) : (m : RatFunc₂ K) = 0 := by
-      rw [← map_intCast (algebraMap K (RatFunc₂ K)), hm, map_zero]
-    rw [hcast _ hab.1, hcast _ hab.2, add_zero, mul_comm]
-  · have hℓ := algebraMap_linearForm_add_intCast_ne_zero (not_and_or.1 hab)
-    rw [mul_comm, ← factorialRatio_add _ hℓ, mul_comm, ← factorialRatio_add _ hℓ, add_comm]
+/-- In every characteristic, two integer shifts of one factorial give the same product
+of ratios in either order. -/
+theorem shift_factorialShiftRatio_mul_comm (abc : ℤ × ℤ × K) (s t s' t' : ℤ) :
+    RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t =
+      RatFunc₂.shift s' t' (factorialShiftRatio abc s t) * factorialShiftRatio abc s' t' := by
+  by_cases h : (abc.1 : K) ≠ 0 ∨ (abc.2.1 : K) ≠ 0
+  · have h0 := factorialShiftRatio_ne_zero_of_ne_zero_or h
+    rw [← factorialShiftRatio_add_of_ne_zero (h0 s t),
+      ← factorialShiftRatio_add_of_ne_zero (h0 s' t'), add_comm s, add_comm t]
+  · push Not at h
+    have hz (u v : ℤ) : ((abc.1 * u + abc.2.1 * v : ℤ) : RatFunc₂ K) = 0 := by
+      rw [← map_intCast (algebraMap K (RatFunc₂ K))]
+      simp [h.1, h.2]
+    rw [shift_factorialShiftRatio, shift_factorialShiftRatio, hz, hz, add_zero,
+      factorialShiftRatio_def, factorialShiftRatio_def, mul_comm]
 
 /-- The shift ratio `ρ(s, t) = F(n + s, k + t) / F(n, k)` of a proper hypergeometric term, for
 `s t : ℕ`: the rational function
@@ -249,6 +270,19 @@ theorem shiftRatio_def (F : ProperHypergeometricTerm K) (s t : ℕ) :
         algebraMap K (RatFunc₂ K) F.base ^ t :=
   (rfl)
 
+/-- Every shift ratio is `0` if the polynomial factor `P` is zero. -/
+@[simp]
+theorem shiftRatio_eq_zero_of_poly_eq_zero {F : ProperHypergeometricTerm K} (hF : F.poly = 0)
+    (s t : ℕ) :
+    F.shiftRatio s t = 0 := by
+  simp [shiftRatio_def, hF]
+
+/-- A zero base makes every shift ratio with nonzero second shift vanish. -/
+@[simp]
+theorem shiftRatio_eq_zero_of_base_eq_zero {F : ProperHypergeometricTerm K} {s t : ℕ}
+    (hF : F.base = 0) (ht : t ≠ 0) : F.shiftRatio s t = 0 := by
+  simp [shiftRatio_def, hF, zero_pow ht]
+
 /-- The two steps `F(n, k) → F(n + s, k + t) → F(n + s + s', k + t + t')`: the product
 `ρ(s', t')(n + s, k + t) · ρ(s, t)` is the shift ratio formula for `(s + s', t + t')` in which
 each factorial contributes the product of its own two steps. -/
@@ -262,14 +296,14 @@ private theorem shift_shiftRatio_mul_shiftRatio (F : ProperHypergeometricTerm K)
           RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t).prod *
         algebraMap K (RatFunc₂ K) F.base ^ (t + t') := by
   rcases eq_or_ne F.poly 0 with hP | hP
-  · simp [shiftRatio, hP]
+  · simp [hP]
   have hP' : algebraMap _ (RatFunc₂ K) (RatFunc₂.polyShift s t F.poly) ≠ 0 := by
     rwa [Ne, IsFractionRing.to_map_eq_zero_iff, RatFunc₂.polyShift_eq_zero_iff]
   symm
   simp only [shiftRatio, Multiset.prod_map_mul, map_mul, map_div₀, map_pow, map_multiset_prod,
     Multiset.map_map, Function.comp_def, AlgHom.commutes, RatFunc₂.shift_algebraMap,
     RatFunc₂.polyShift_polyShift, Nat.cast_add]
-  rw [← div_mul_div_cancel₀ hP', pow_add]
+  rw [← div_mul_div_cancel₀ (c := algebraMap _ (RatFunc₂ K) F.poly) hP', pow_add]
   ring
 
 /-- The cocycle identity `ρ(s + s', t + t') = ρ(s', t')(n + s, k + t) · ρ(s, t)` of the shift
@@ -279,7 +313,7 @@ theorem shiftRatio_add_of_forall (F : ProperHypergeometricTerm K) {s t s' t' : �
       RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t) :
     F.shiftRatio (s + s') (t + t') =
       RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t := by
-  rw [shift_shiftRatio_mul_shiftRatio, shiftRatio_def,
+  rw [shift_shiftRatio_mul_shiftRatio, shiftRatio_def, Nat.cast_add, Nat.cast_add,
     Multiset.map_congr rfl fun abc habc ↦ h abc (Multiset.mem_add.2 (.inl habc)),
     Multiset.map_congr rfl fun abc habc ↦ h abc (Multiset.mem_add.2 (.inr habc))]
 
@@ -315,16 +349,24 @@ theorem shiftRatio_zero_zero {F : ProperHypergeometricTerm K} (hF : F.poly ≠ 0
     F.shiftRatio 0 0 = 1 := by
   simp [shiftRatio, hF]
 
+/-- The **compatibility** of the shift ratios, in every characteristic: shifting by `(s, t)` and by
+`(s', t')` in either order gives the same quotient. For `(s, t) = (0, 1)` and `(s', t') = (1, 0)`
+this is the compatibility condition for the two shift quotients of a bivariate hypergeometric
+term. -/
+theorem shift_shiftRatio_mul_comm (F : ProperHypergeometricTerm K) (s t s' t' : ℕ) :
+    RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t =
+      RatFunc₂.shift s' t' (F.shiftRatio s t) * F.shiftRatio s' t' := by
+  rw [shift_shiftRatio_mul_shiftRatio, shift_shiftRatio_mul_shiftRatio,
+    add_comm s, add_comm t]
+  simp only [shift_factorialShiftRatio_mul_comm _ s t s' t']
+
 /-- The shift quotients `u = ρ(1, 0)` and `v = ρ(0, 1)` of a proper hypergeometric term are
 compatible, in every characteristic: `u(n, k + 1) v(n, k) = v(n + 1, k) u(n, k)`. In
 characteristic zero both sides are `ρ(1, 1)`, by `shiftRatio_add`. -/
 theorem shiftRatio_compat (F : ProperHypergeometricTerm K) :
     RatFunc₂.shift 0 1 (F.shiftRatio 1 0) * F.shiftRatio 0 1 =
       RatFunc₂.shift 1 0 (F.shiftRatio 0 1) * F.shiftRatio 1 0 := by
-  have h₁ := F.shift_shiftRatio_mul_shiftRatio 0 1 1 0
-  have h₂ := F.shift_shiftRatio_mul_shiftRatio 1 0 0 1
-  simp only [Nat.cast_zero, Nat.cast_one, zero_add, add_zero, factorialShiftRatio_compat] at h₁ h₂
-  rw [h₁, h₂]
+  simpa only [Nat.cast_zero, Nat.cast_one] using F.shift_shiftRatio_mul_comm 0 1 1 0
 
 /-- In every characteristic, for a term with `P ≠ 0`, the shift ratio `ρ(j, 0)` is the product
 `∏_{i < j} ρ(1, 0)(n + i, k)` of the shifts of `ρ(1, 0)`. -/
