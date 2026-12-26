@@ -169,6 +169,14 @@ theorem Compatible.pullbackDiscrepancy_apply (P : Derivation.couple k R S)
       algebraMap S T (P.val.1 s) - Q.val.1 (algebraMap S T s) :=
   (rfl)
 
+/-- For `T = S`, `Compatible.pullbackDiscrepancy` agrees with `Compatible.subRelative`. -/
+@[simp]
+theorem Compatible.pullbackDiscrepancy_self (P Q : Derivation.couple k R S)
+    (h : P.val.2 = Q.val.2) :
+    Compatible.pullbackDiscrepancy P Q h = Compatible.subRelative P Q h := by
+  ext s
+  simp
+
 end PullbackDiscrepancy
 
 end Derivation
