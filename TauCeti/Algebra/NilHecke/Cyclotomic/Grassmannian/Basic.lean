@@ -97,6 +97,19 @@ theorem grassmannianMatrixAlgEquiv_grassmannianBasis (h : n ≤ ℓ)
         (symmetricDiagramSchurPoly n R μ)) := by
   simp [grassmannianBasis]
 
+/-- A Grassmannian basis vector is the class of the nilHecke element whose Artin matrix is a
+matrix unit decorated with the corresponding Schur polynomial. -/
+theorem grassmannianBasis_eq_mkAlgHom (h : n ≤ ℓ)
+    (i j : ArtinExponent n) (μ : Set.Iic (YoungDiagram.rect n (ℓ - n))) :
+    grassmannianBasis R n ℓ h (i, j, μ) =
+      mkAlgHom ((NilHeckeAlgebra.matrixAlgEquiv R n).symm
+        (Matrix.single i j (symmetricDiagramSchurPoly n R μ))) := by
+  apply (grassmannianMatrixAlgEquiv R n ℓ h).injective
+  rw [grassmannianMatrixAlgEquiv_grassmannianBasis]
+  ext a b
+  rw [grassmannianMatrixAlgEquiv_mkAlgHom_apply, AlgEquiv.apply_symm_apply]
+  exact (congrFun₂ (Matrix.map_single i j _ (Ideal.Quotient.mk _)) a b).symm
+
 /-- Cyclotomic nilHecke algebras are free over every commutative coefficient ring,
 including when the number of strands exceeds the level and the algebra is zero. -/
 instance moduleFree : Module.Free R (CyclotomicNilHeckeAlgebra R n ℓ) := by
