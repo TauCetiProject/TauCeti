@@ -287,8 +287,8 @@ private theorem sum_lineDerivOp_compLp_componentL (hdiv : IsSolenoidalOn volume 
     ← Lp.toTemperedDistribution_sum]
   suffices h : ∑ i, (entryL (b i) (b i)).compLp (hUr.toLp U) = 0 by
     rw [h, Lp.toTemperedDistribution_zero]
-  have htr : (fun x ↦ LinearMap.trace ℝ E (U x).toLinearMap) =ᵐ[volume] 0 := by
-    simpa using hU.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)
+  have htr : ∀ᵐ x, LinearMap.trace ℝ E (U x) = 0 := by
+    simpa using hU.ae_trace_eq_zero_of_isSolenoidalOn hdiv
   refine (Lp.eq_zero_iff_ae_eq_zero).2 ?_
   filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (entryL (b i) (b i)).compLp (hUr.toLp U),
     ae_all_iff.2 fun i ↦ (entryL (b i) (b i)).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp, htr]
