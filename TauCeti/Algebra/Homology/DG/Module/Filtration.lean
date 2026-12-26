@@ -44,6 +44,13 @@ a quasi-isomorphism from `M / F q₀` to `N / G q₀`
 (`TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`), with nothing asked on the
 stage `q₀` itself. This is the comparison of the relative complexes of a pair.
 
+For three stages `Mb ≤ M₀ ≤ M₁` and `Nb ≤ N₀ ≤ N₁`, one step of the comparison relative to a base
+composes the quasi-isomorphisms from `M₀ / Mb` to `N₀ / Nb` and from `M₁ / M₀` to `N₁ / N₀` to one
+from `M₁ / Mb` to `N₁ / Nb`. The other two cases of two out of three hold too: either of the first
+two can be cancelled from the third
+(`TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_left`,
+`TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_right`).
+
 Such a map also identifies the images of the stages in homology
 (`TauCeti.exists_sub_differential_mem_iff`). If `f` carries `M₁` into `N₁`, is surjective in
 homology from `M₁` to `N₁` and injective in homology from `M` to `N`, as a quasi-isomorphism both
@@ -68,6 +75,9 @@ skeleton at a time, as in the Serre spectral sequence.
   `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_monotone`,
   `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`: the same, modulo a base
   stage.
+* `TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_left`,
+  `TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_right`: cancellation of the lower or
+  the upper of two successive steps.
 * `TauCeti.exists_sub_differential_mem_iff`: a map injective in homology and surjective in
   homology on a stage detects the classes coming from that stage.
 
@@ -118,6 +128,65 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_le (hf : ∀ x, f (dM x) 
     abel
   · convert neg_mem hfu₀ using 1
     rw [map_sub, map_sub]
+    abel
+
+/-- **Cancelling the lower of two steps.** Let `f : M → N` commute with the square-zero
+differentials `dM` and `dN`, and let `Mb ≤ M₀ ≤ M₁` and `Nb ≤ N₀ ≤ N₁` be submodules. Suppose that
+every relative cycle of `f` modulo `Mb` and `Nb` is a relative boundary there, both from `M₁` to
+`N₁` and from `M₀` to `N₀`. Then every relative cycle of `f` from `M₁` to `N₁` modulo `M₀` and `N₀`
+is a relative boundary there. -/
+theorem exists_differential_sub_mem_and_add_sub_mem_cancel_left (hf : ∀ x, f (dM x) = dN (f x))
+    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {Mb M₀ M₁ : Submodule R M}
+    {Nb N₀ N₁ : Submodule R N} (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
+    (h : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ Mb → f u - dN w ∈ Nb →
+      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
+    (h₀ : ∀ u ∈ M₀, ∀ w ∈ N₀, dM u ∈ Mb → f u - dN w ∈ Nb →
+      ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
+    {u : M} (hu : u ∈ M₁) {w : N} (hw : w ∈ N₁) (hdu : dM u ∈ M₀) (huw : f u - dN w ∈ N₀) :
+    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀ := by
+  -- The boundary `(dM u, f u - dN w)` is a relative cycle of the middle stages, so it is a relative
+  -- boundary `(dM u₀, f u₀ + dN w₀)` there.
+  obtain ⟨u₀, hu₀, w₀, hw₀, hdu₀, hfu₀⟩ := h₀ _ hdu _ huw (by simp [hdM])
+    (by simp [map_sub, hf, hdN])
+  -- So `(u - u₀, w + w₀)` is a relative cycle modulo the base.
+  obtain ⟨u', hu', w', hw', hdu', hfu'⟩ := h (u - u₀) (sub_mem hu (hM hu₀)) (w + w₀)
+    (add_mem hw (hN hw₀)) (by rw [map_sub, ← neg_sub]; exact neg_mem hdu₀)
+    (by
+      convert neg_mem hfu₀ using 1
+      rw [map_sub, map_add]
+      abel)
+  refine ⟨u', hu', w', hw', ?_, ?_⟩
+  · convert sub_mem (hMb hdu') hu₀ using 1
+    abel
+  · convert add_mem (hNb hfu') hw₀ using 1
+    abel
+
+/-- **Cancelling the upper of two steps.** Let `f : M → N` commute with the differentials `dM` and
+`dN`, which square to zero, and let `Mb ≤ M₀ ≤ M₁` and `Nb ≤ N₀ ≤ N₁` be submodules. Suppose that
+every relative cycle of `f` from `M₁` to `N₁` is a relative boundary there, both modulo `Mb` and
+`Nb` and modulo `M₀` and `N₀`. Then every relative cycle of `f` from `M₀` to `N₀` modulo `Mb` and
+`Nb` is a relative boundary there. -/
+theorem exists_differential_sub_mem_and_add_sub_mem_cancel_right (hf : ∀ x, f (dM x) = dN (f x))
+    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {Mb M₀ M₁ : Submodule R M}
+    {Nb N₀ N₁ : Submodule R N} (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
+    (h : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ Mb → f u - dN w ∈ Nb →
+      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
+    (h₁ : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
+      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀)
+    {u : M} (hu : u ∈ M₀) {w : N} (hw : w ∈ N₀) (hdu : dM u ∈ Mb) (huw : f u - dN w ∈ Nb) :
+    ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb := by
+  -- In the upper stages, `(u, w)` is a relative boundary `(dM u', f u' + dN w')`.
+  obtain ⟨u', hu', w', hw', hdu', hfu'⟩ := h u (hM hu) w (hN hw) hdu huw
+  -- As `(u, w)` lies in the middle stages, `(u', -w')` is a relative cycle modulo them.
+  obtain ⟨u₁, -, w₁, -, hdu₁, hfu₁⟩ := h₁ u' hu' (-w') (neg_mem hw')
+    (by simpa using add_mem (hMb hdu') hu) (by simpa using add_mem (hNb hfu') hw)
+  -- Correcting `(u', w')` by the boundary of `(u₁, w₁)` moves it into the middle stages.
+  refine ⟨u' - dM u₁, by simpa using neg_mem hdu₁, w' + (f u₁ + dN w₁), ?_, ?_, ?_⟩
+  · convert hfu₁ using 1
+    abel
+  · rwa [map_sub, hdM, sub_zero]
+  · convert hfu' using 1
+    rw [map_sub, map_add, map_add, hf, hdN]
     abel
 
 /-- **One step of the comparison of filtered complexes.** Let `f : M → N` commute with the
