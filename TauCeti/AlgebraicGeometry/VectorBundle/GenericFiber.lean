@@ -718,17 +718,17 @@ theorem pullbackGenericSemilinear_injective {Y : Scheme.{u}} [IsIntegral Y]
     (g : Y ⟶ X) [IsDominant g]
     (E : FiniteLocallyFreeSheaf X) : Function.Injective (pullbackGenericSemilinear g E) := by
   let : Algebra X.functionField Y.functionField := g.functionFieldMap.hom.toAlgebra
-  rw [injective_iff_map_eq_zero]
-  intro v hv
-  rw [pullbackGenericSemilinear_apply] at hv
   have hi : Function.Injective (genericFiberPullbackIso g E).hom :=
     (ConcreteCategory.bijective_of_isIso (genericFiberPullbackIso g E).hom).1
-  have hz := hi (hv.trans (map_zero (genericFiberPullbackIso g E).hom.hom).symm)
-  exact (Module.FaithfullyFlat.one_tmul_eq_zero_iff X.functionField _
-    (A := Y.functionField) v).mp hz
+  intro v w h
+  rw [pullbackGenericSemilinear_apply, pullbackGenericSemilinear_apply] at h
+  apply ModuleCat.ExtendScalars.oneTmul_injective (S := Y.functionField)
+    ((genericFiber X).obj E).obj
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact hi h
 
 /-- Pullback of a generic map commutes with pulling back vectors. -/
-theorem pullbackGenericMap_apply_semilinear {Y : Scheme.{u}} [IsIntegral Y]
+@[simp] theorem pullbackGenericMap_apply_semilinear {Y : Scheme.{u}} [IsIntegral Y]
     (e : Y ⟶ X) [IsDominant e]
     {E F : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ⟶ (genericFiber X).obj F)

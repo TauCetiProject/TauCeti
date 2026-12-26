@@ -13,8 +13,9 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finitenes
 # Degree and regularity of rational difference connections
 
 A modification by a rational gauge with divisor `D` changes the determinant divisor
-by `σ*D - D`. On a regular proper integral curve, the determinant divisor of a rational difference
-connection has degree zero. Thus if the connection carries each local lattice into the
+by `σ*D - D`. On a regular proper integral curve with shift over the base field,
+the determinant divisor of a rational difference connection has relative degree zero.
+Thus if the connection carries each local lattice into the
 target lattice, it extends uniquely to a bundle isomorphism. The inverse needs no
 separate regularity hypothesis.
 -/
@@ -45,10 +46,10 @@ theorem determinantDivisor_modify {X : Scheme.{u}} [IsIntegral X] [NoetherianSpa
     determinantDivisor_symm, determinantDivisor_pullbackGenericIso σ, sub_eq_add_neg]
   exact add_comm _ _
 
-/-- If principal divisors have degree zero, the determinant divisor of a rational
-isomorphism to a pullback by a base-preserving automorphism has degree zero.
+/-- If principal divisors have relative degree zero, the determinant divisor of a rational
+isomorphism to a pullback by a base-preserving automorphism has relative degree zero.
 Compare with the isomorphism induced by a rational trivialization of the bundle. -/
-theorem determinantDivisor_degree_zero {X : Scheme.{u}} [IsIntegral X]
+theorem relativeDegree_determinantDivisor_eq_zero {X : Scheme.{u}} [IsIntegral X]
     [IsNoetherian X] {Z : Scheme.{u}}
     (f : X ⟶ Z) (e : X ≅ X) (hef : e.hom ≫ f = f)
     (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero
@@ -85,19 +86,22 @@ include hef
 
 /-- The determinant divisor of a rational difference connection over the base field
 has degree zero, with each point weighted by its residue degree. -/
-theorem relativeDegree_determinantDivisor_connectionIso [IsNoetherian X] :
-    SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k)) (determinantDivisor A.connectionIso) = 0 :=
-  determinantDivisor_degree_zero _ e hef (SchemeWeilDivisor.isWeightedDegreeZero_residueDegree k
-    (Scheme.IsCurveOver.coheight_le_one (k := k))) A.connectionIso
+theorem relativeDegree_determinantDivisor_connectionIso [NoetherianSpace X] :
+    SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
+      (determinantDivisor A.connectionIso) = 0 := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  exact relativeDegree_determinantDivisor_eq_zero _ e hef
+    (SchemeWeilDivisor.isWeightedDegreeZero_residueDegree k
+      (Scheme.IsCurveOver.coheight_le_one (k := k))) A.connectionIso
 
-/-- A rational difference connection without poles on a regular proper curve extends
-uniquely to an isomorphism from the bundle to its pullback. -/
+/-- A rational difference connection without poles on a regular proper curve whose
+shift is defined over the base field extends uniquely to an isomorphism with its pullback. -/
 theorem existsUnique_mapIso_eq_of_mapsTo_localLattice
     (hg : ∀ p : CodimensionOnePoint X, Set.MapsTo A.connectionIso.hom.hom
       (A.bundle.localLattice p) (((pullback e.hom).obj A.bundle).localLattice p)) :
     ∃! φ : A.bundle ≅ (pullback e.hom).obj A.bundle,
       (genericFiber X).mapIso φ = A.connectionIso := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have hX : ∀ y : X, Order.coheight y ≤ 1 := Scheme.IsCurveOver.coheight_le_one (k := k)
   have hw (p : CodimensionOnePoint X) : 0 < ((X ↘ Spec (.of k)).residueDegree p : ℤ) := by
     have hc := TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hX p.property

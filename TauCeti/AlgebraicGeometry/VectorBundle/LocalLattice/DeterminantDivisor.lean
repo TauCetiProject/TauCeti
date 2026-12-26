@@ -191,6 +191,7 @@ theorem lengthIndex_localLattice_pullback (e : Y ≅ X)
   rw [localLattice_pullback_of_iso, Submodule.lengthIndex_map hi]
 
 /-- Determinant divisors commute with pullback along an isomorphism of schemes. -/
+@[simp]
 theorem determinantDivisor_pullbackGenericIso [NoetherianSpace X] [NoetherianSpace Y] (e : Y ≅ X)
     {E F : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
@@ -199,7 +200,8 @@ theorem determinantDivisor_pullbackGenericIso [NoetherianSpace X] [NoetherianSpa
   apply WeilDivisor.ext
   intro p
   rw [WeilDivisor.coeff_pullback, coeff_determinantDivisor, coeff_determinantDivisor,
-    CodimensionOnePoint.coe_isoCongr_apply, modifiedLattice_pullbackGenericIso_symm,
+    CodimensionOnePoint.coe_isoCongr_apply, ← pullbackGenericIso_symm,
+    modifiedLattice_pullbackGenericIso,
     lengthIndex_localLattice_pullback]
 
 end Pullback

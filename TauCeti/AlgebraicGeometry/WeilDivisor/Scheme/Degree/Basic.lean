@@ -166,12 +166,13 @@ theorem relativeDegree_pullback_iso (e : Y ≅ X)
       (WeilDivisor.pullback (CodimensionOnePoint.isoCongr e).injective D) =
       relativeDegree f D := by
   rw [relativeDegree_apply, relativeDegree_apply,
-    Finsupp.sum, Finsupp.sum]
-  refine Finset.sum_equiv (CodimensionOnePoint.isoCongr e) (fun p ↦ ?_) fun p _ ↦ ?_
-  · exact WeilDivisor.mem_support_pullback _
-  · rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_pullback, WeilDivisor.coeff_eq_apply,
-      Scheme.Hom.residueDegree_comp, Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks e.hom,
-      mul_one, CodimensionOnePoint.coe_isoCongr_apply]
+    ← Finsupp.sum_comapDomain (CodimensionOnePoint.isoCongr e) D _
+      (CodimensionOnePoint.isoCongr e).bijective.bijOn_preimage]
+  apply Finsupp.sum_congr
+  intro p _
+  simp only [Function.comp_apply, Scheme.Hom.residueDegree_comp,
+    Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks e.hom, mul_one,
+    CodimensionOnePoint.coe_isoCongr_apply]
 
 end SchemeWeilDivisor
 

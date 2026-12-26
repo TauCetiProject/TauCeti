@@ -680,13 +680,6 @@ theorem modifiedLattice_pullbackGenericIso {Y : Scheme.{u}} [IsIntegral Y]
     pullbackGenericSemilinearStalkOfIso_apply, pullbackGenericIso_inv_hom,
     pullbackGenericMap_apply_semilinear]
 
-/-- Pullback also transports the image of the source lattice under the generic map. -/
-theorem modifiedLattice_pullbackGenericIso_symm {Y : Scheme.{u}} [IsIntegral Y]
-    (e : Y ≅ X) (y : Y) :
-    modifiedLattice (pullbackGenericIso e.hom g).symm y =
-      (modifiedLattice g.symm (e.hom y)).map (pullbackGenericSemilinearStalkOfIso e F y) := by
-  rw [← pullbackGenericIso_symm, modifiedLattice_pullbackGenericIso]
-
 variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
 
 theorem modifiedLattice_trans (x : X) :

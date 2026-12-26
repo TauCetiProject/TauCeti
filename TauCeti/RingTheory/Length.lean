@@ -346,7 +346,8 @@ theorem length_quotient_eq_length_quotient_comap_subtype_add {P N : Submodule A 
       Module.length A (↥N ⧸ P.comap N.subtype) + Module.length A (M ⧸ N) := by
   rw [length_quotient_eq_length_map_add_length_quotient_sup N P, length_map_mkQ, sup_eq_right.2 h]
 
-/-- An injective semilinear map `φ` induces `φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
+/-- An injective semilinear map `φ` over a ring isomorphism induces
+`φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
 theorem length_quotient_comap_subtype_range_map {B M' : Type*} [Ring B] [AddCommGroup M']
     [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
     {φ : M →ₛₗ[σ] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
@@ -568,7 +569,8 @@ theorem length_add_length_add_length_eq_of_cyclic_exact {A₀ B₀ C₀ A₁ B�
     h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
   ac_rfl
 
-/-- An injective semilinear map `f` identifies `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
+/-- An injective semilinear map `f` over a ring isomorphism identifies
+`N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
 have the same length. -/
 theorem length_quotient_comap_subtype_map {B M' : Type*} [Ring B] [AddCommGroup M']
     [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
