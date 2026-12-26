@@ -114,6 +114,18 @@ instance (a r : ℝ) : SigmaFinite (gammaMeasure a r) := by
 
 /-! ### Reduction to the positive half-line -/
 
+/-- At zero shape the Gamma density vanishes. -/
+@[simp] theorem gammaMeasure_zero_shape (r : ℝ) : gammaMeasure 0 r = 0 := by
+  have h : gammaPDF 0 r = 0 := by ext; simp [gammaPDF, gammaPDFReal]
+  simp [gammaMeasure, h]
+
+/-- At zero rate the Gamma density vanishes. -/
+@[simp] theorem gammaMeasure_zero_rate (a : ℝ) : gammaMeasure a 0 = 0 := by
+  by_cases ha : a = 0
+  · simp [ha]
+  have h : gammaPDF a 0 = 0 := by ext; simp [gammaPDF, gammaPDFReal, ha]
+  simp [gammaMeasure, h]
+
 /-- A gamma measure is almost everywhere strictly positive, for all parameter values. -/
 theorem ae_pos_gammaMeasure (a r : ℝ) :
     ∀ᵐ x ∂gammaMeasure a r, 0 < x := by
