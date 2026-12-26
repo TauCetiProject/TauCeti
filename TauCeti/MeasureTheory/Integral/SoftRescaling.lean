@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 

@@ -10,7 +10,9 @@ public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # Inflation of smooth representations and invariants under the kernel
@@ -103,6 +105,13 @@ instance additive_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Add
     infer_instance
   Functor.additive_of_comp_faithful _ (ι A Q)
 
+/-- Taking invariants of smooth representations is `A`-linear. -/
+instance linear_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Linear A :=
+  have : (kerInvariantsFunctor.{w} A φ hφ ⋙ ι A Q).Linear A := by
+    rw [kerInvariantsFunctor_comp_ι]
+    infer_instance
+  Functor.linear_of_comp_faithful A _ (ι A Q)
+
 /-- **Inflation of smooth representations is left adjoint to invariants under the kernel.** This is
 the adjunction `Rep.resKerInvariantsAdjunction` for all representations, restricted to the smooth
 ones. -/
@@ -120,6 +129,16 @@ theorem coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply (M : SmoothRep.{w}
     exact Adjunction.fullSubcategory_unit_app_hom _ _ _ M
   exact (congrArg (fun f ↦ Subtype.val (f.hom m)) h).trans
     (Rep.coe_resKerInvariantsAdjunction_unit_app_hom_apply (φ : G →* Q) hφ.surjective M.obj m)
+
+/-- Under the adjunction, a `G`-map `f : M → V` from an inflated representation corresponds to the
+map `M → V^{ker φ}` with the same values. -/
+@[simp]
+theorem coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply {M : SmoothRep.{w} A Q}
+    {V : SmoothRep.{w} A G} (f : (resFunctor A φ).obj M ⟶ V) (m : M.obj) :
+    Subtype.val (((resKerInvariantsAdjunction A φ hφ).homEquiv M V f).hom.hom m) = f.hom.hom m := by
+  rw [Adjunction.homEquiv_unit]
+  exact (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f _).trans
+    (congrArg f.hom.hom (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M m))
 
 /-- The counit of the adjunction is the inclusion `V^{ker φ} → V`. -/
 theorem resKerInvariantsAdjunction_counit_app_hom_hom_apply (V : SmoothRep.{w} A G)
@@ -150,9 +169,10 @@ variable {A φ}
 pro-order in `A`: the functor `V ↦ V^{ker φ}` preserves finite colimits. It preserves finite limits
 without a condition on the kernel. -/
 theorem preservesFiniteColimits_kerInvariantsFunctor [SeparatelyContinuousMul G]
-    [SeparatelyContinuousMul Q] [CompactSpace (φ : G →* Q).ker]
+    [CompactSpace (φ : G →* Q).ker]
     (hU : HasUnitProOrder A (φ : G →* Q).ker) :
     PreservesFiniteColimits (kerInvariantsFunctor.{w} A φ hφ) := by
+  have : SeparatelyContinuousMul Q := hφ.isQuotientMap.separatelyContinuousMul
   have : (kerInvariantsFunctor.{w} A φ hφ).PreservesEpimorphisms :=
     ⟨fun f _ ↦ (epi_iff_surjective _).2
       (invariantsFunctor_map_surjective (φ : G →* Q).ker hU f ((epi_iff_surjective f).1 ‹_›))⟩
