@@ -92,6 +92,7 @@ theorem natDegree_le_finrank_ker_aeval_inf_range (f : End K V) {g : K[X]} (hg : 
     Submodule.finiteDimensional_of_le (inf_le_right.trans hrange)
   have hinj : Function.Injective
       ((φ ∘ₗ (degreeLT K g.natDegree).subtype).codRestrict _ hmem) := by
+    refine (LinearMap.injective_codRestrict_iff hmem).2 ?_
     rw [injective_iff_map_eq_zero]
     rintro ⟨p, hp⟩ hpw
     by_contra hp0
@@ -99,7 +100,7 @@ theorem natDegree_le_finrank_ker_aeval_inf_range (f : End K V) {g : K[X]} (hg : 
     have hndvd : ¬ g ∣ p := fun h ↦ (natDegree_le_of_dvd h hp0).not_gt
       ((natDegree_lt_iff_degree_lt hp0).2 (mem_degreeLT.1 hp))
     obtain ⟨a, b, hab⟩ := hg.coprime_iff_not_dvd.2 hndvd
-    have hpw' : aeval f p w = 0 := congrArg Subtype.val hpw
+    have hpw' : aeval f p w = 0 := by simpa [φ] using hpw
     have := LinearMap.congr_fun (congrArg (aeval f) hab) w
     simp only [map_add, map_mul, map_one, LinearMap.add_apply, mul_apply_eq_comp, hgw, hpw',
       map_zero, add_zero, one_apply_eq_self] at this

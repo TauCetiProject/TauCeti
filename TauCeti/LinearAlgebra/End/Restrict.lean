@@ -11,7 +11,9 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
 # Restricting a representation to an invariant submodule
@@ -108,7 +110,7 @@ theorem finrank_range_restrictEnd_range {R S A M : Type*} [CommRing R] [Ring S] 
   have h := (ρ.toLinearMap.quotKerEquivRange.symm.trans
     ((Submodule.quotEquivOfEq _ _ hk).trans
       (LinearMap.mulLeft R b).quotKerEquivRange)).finrank_eq
-  exact h
+  rwa [AlgHom.range_toLinearMap, Subalgebra.finrank_toSubmodule] at h
 
 end AlgHom
 
