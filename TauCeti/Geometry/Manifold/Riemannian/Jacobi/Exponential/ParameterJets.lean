@@ -46,8 +46,9 @@ private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q 
       (h.radialJacobiPositionFamily b hlr (0, q),
         h.radialJacobiVelocityFamily b hlr (0, q))) q‖ ≤ 1 := by
   classical
-  set g := fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
-    h.radialJacobiVelocityFamily b hlr (0, q)) with hg
+  obtain ⟨g, hg⟩ : ∃ g, g = fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
+    h.radialJacobiVelocityFamily b hlr (0, q)) := ⟨_, rfl⟩
+  rw [← hg]
   -- At time zero the position vanishes and the velocity is the identity or zero.
   have hval (q : V) : g q = if ∀ s ∈ Icc l r, s • q ∈ U then
       ((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V) else 0 := by
@@ -85,7 +86,7 @@ private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q 
   cases j with
   | zero => simpa only [norm_iteratedFDeriv_zero] using hnorm q
   | succ j =>
-    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero_fun, Pi.zero_apply, norm_zero]
+    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
     exact zero_le_one
 
 /-- Parameter jets of the constructed exponential Jacobi operator and its covariant velocity
