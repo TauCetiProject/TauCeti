@@ -199,11 +199,15 @@ theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R
       (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
     Nat.Partition.summable_genFun_term'
       (fun _ l => (Nat.multichoose d l : R)) hm
-  rw [zpow_natCast, invOneSubPow_one_pow]
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
   ext n
   rw [map_add,
     hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    coeff_expand_invOneSubPow]
+    PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
   split_ifs with hmn
   · rcases hmn with ⟨k, rfl⟩
     cases k with
@@ -234,10 +238,14 @@ theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [Com
     (d m : ℕ) (hm : m ≠ 0) :
     HasNaturalCoefficients (PowerSeries.expand m hm
       (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
-  rw [zpow_natCast, invOneSubPow_one_pow]
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
   apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
   intro n
-  rw [coeff_expand_invOneSubPow]
+  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
   split_ifs
   · exact ⟨Nat.multichoose d (n / m), rfl⟩
   · exact ⟨0, by simp⟩
