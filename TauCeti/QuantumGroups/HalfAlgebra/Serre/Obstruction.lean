@@ -76,7 +76,7 @@ private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q
   have hn : φ ν ≠ φ μ := hq.pow_injective.ne hj
   have heigen {κ : I →₀ ℕ} {a : H} (ha : a ∈ G κ) : a ∈ s.eigenspace (φ κ) :=
     Module.End.mem_eigenspace_iff.mpr (GradedAlgebra.rescale_of_mem _ _ ha)
-  exact hs.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hn).isUnit
+  exact hs.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hn))
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hx))
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hy))
 

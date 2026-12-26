@@ -19,7 +19,8 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Sobolev spaces of distributions on bundle tests
@@ -495,7 +496,8 @@ private theorem exists_localization_apply (i : ι) (j : Fin (Module.finrank ℝ 
       (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (Module.finBasis ℝ F j)) φ)
   ⟨g (TestFunction.postcompCLM reCLM χψ), g (TestFunction.postcompCLM imCLM χψ), fun T ↦ by
     rw [localization_apply, Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
-      Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply]⟩
+      Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply,
+      coe_algebraMap]⟩
 
 /-- A value of the localization of a reconstruction only involves finitely many values of the
 reconstructed tempered distributions, so it depends continuously on them: if every value

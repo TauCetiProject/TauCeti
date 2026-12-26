@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Round
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 
 /-!
@@ -128,15 +129,9 @@ theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Kˣ)
 theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a₀ : K) :
     (quadraticPfister (Fin.cons b a) a₀).Equivalent
       ((quadraticPfister a a₀).prod (-(b : K) • quadraticPfister a a₀)) := by
-  -- the index `(k, j)` of the remaining slots and the new slot sits at position `2 k + j`
-  let σ : Fin 2 × (Fin (2 ^ m) × Fin 2) ≃ Fin (2 ^ (m + 1)) × Fin 2 :=
-    (Equiv.prodAssoc _ _ _).symm.trans
-      (((Equiv.prodComm _ _).trans (finProdFinTwoEquiv m)).prodCongr (Equiv.refl _))
-  refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft K K σ).trans
-      (LinearEquiv.curry K K _ _)).trans (LinearEquiv.piFinTwo K fun _ ↦ _)
-            map_app' x := ?_ }⟩
-  rw [quadraticPfister_apply, ← (finProdFinTwoEquiv m).sum_comp, Fintype.sum_prod_type]
-  simp [σ, Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm]
+  have e := quadraticPfister_equivalent_pi a a₀
+  exact (quadraticPfister_equivalent_pi _ a₀).trans
+    ((b.pi_pfisterForm_cons_smul_equivalent_prod a _).trans (e.prod (e.smul _)).symm)
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
 only if `1 - 4 a₀ ≠ 0`. -/
@@ -212,21 +207,11 @@ singular forms. -/
 theorem quadraticPfister_smul_equivalent_of_represents (a : Fin m → Kˣ) (a₀ : K) {c : Kˣ}
     (hc : (quadraticPfister a a₀).Represents (c : K)) :
     ((c : K) • quadraticPfister a a₀).Equivalent (quadraticPfister a a₀) := by
-  -- Induct on the slots: the base case is the roundness of the binary block `[1, a₀]`, and each
-  -- step applies the roundness step `smul_prod_neg_smul_equivalent_of_represents`.
-  induction m generalizing c with
-  | zero =>
-    have e := quadraticPfister_zero_equivalent_binaryQuadraticForm a a₀
-    refine (e.smul _).trans (Equivalent.trans ?_ e.symm)
-    rw [binaryQuadraticForm_one_smul_equivalent_iff, ← e.unitValueSet_eq]
-    exact mem_unitValueSet.mpr hc
-  | succ m ih =>
-    cases a using Fin.consCases with
-    | cons b a =>
-      have e := quadraticPfister_cons_equivalent_prod b a a₀
-      refine (e.smul _).trans (Equivalent.trans ?_ e.symm)
-      exact smul_prod_neg_smul_equivalent_of_represents (fun d hd ↦ ih a hd) _ c
-        ((e.some.represents_iff _).mp hc)
+  have e := quadraticPfister_equivalent_pi a a₀
+  refine (e.smul _).trans (Equivalent.trans ?_ e.symm)
+  exact pi_pfisterForm_smul_smul_equivalent_of_represents
+    (fun d hd ↦ (binaryQuadraticForm_one_smul_equivalent_iff a₀ d).mpr (mem_unitValueSet.mpr hd))
+    a ((e.some.represents_iff _).mp hc)
 
 /-- **Quadratic Pfister forms are round** (Elman--Karpenko--Merkurjev, Corollary 9.9): a unit is
 a similarity factor of `TauCeti.quadraticPfister a a₀` exactly when the form represents it. -/

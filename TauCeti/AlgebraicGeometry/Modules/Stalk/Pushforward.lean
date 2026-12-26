@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.RingTheory.Length
+import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
 # Stalks of the direct image of a module
@@ -34,6 +35,8 @@ stalks, so a bijective semilinear map along it identifies the submodule lattices
   an embedding.
 * `AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`: along a preimmersion, the
   stalks of `f_* M` and `M` have the same length.
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_pushforward`: the stalks of `f_* M` vanish
+  outside the closure of the image of `f`.
 -/
 
 public section
@@ -102,5 +105,14 @@ theorem length_stalk_pushforward [IsPreimmersion f] :
   have : RingHomSurjective (f.stalkMap x).hom := ⟨f.stalkMap_surjective x⟩
   exact (stalkPushforwardₛₗ f M x).length_eq_of_bijective
     (stalkPushforwardₛₗ_bijective f M x f.isEmbedding.isInducing)
+
+/-- The stalk of the direct image `f_* M` vanishes outside the closure of the image of `f`. -/
+theorem subsingleton_stalk_pushforward {y : Y} (hy : y ∉ closure (Set.range f)) :
+    Subsingleton (((pushforward f).obj M).presheaf.stalk y) :=
+  -- The abelian sheaf underlying the direct image of a module is, by definition, the direct image
+  -- of the underlying abelian sheaf.
+  AddCommGrpCat.isZero_iff_subsingleton.1 <|
+    TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range f.base
+      ((SheafOfModules.toSheaf _).obj M) hy
 
 end AlgebraicGeometry.Scheme.Modules
