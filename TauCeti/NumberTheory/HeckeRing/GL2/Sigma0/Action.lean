@@ -38,7 +38,8 @@ maps on the degree-zero divisors and the slash on functions on the cusps are bot
 * `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_upperTri_smul_injective`: for a prime `q ∣ N`, the matrices
   `!![1, b; 0, q]` in `Σ₀(N)` name the right cosets of `Γ₀(N) diag(1, q) Γ₀(N)`, without
-  repetition.
+  repetition, and `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri`: for
+  `q > 0` whose prime factors divide `N`, they cover `Γ₁(N) diag(1, q) Γ₁(N)`.
 * `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_elim_scale_upperTri_smul_injective`: for a prime `p ∤ N`, so do
   `!![p, 0; 0, 1]` and the `!![1, b; 0, p]` for `Γ₀(N) diag(1, p) Γ₀(N)`.
@@ -136,6 +137,17 @@ theorem doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri {q : ℕ} (hq : q.Prime)
       ⋃ b, op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
         ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
   rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
+  simp only [Sigma0.toGL_upperTri]
+
+/-- **The `U_q` representatives cover `Γ₁(N) diag(1, q) Γ₁(N)`**, for `q > 0` whose prime factors
+divide `N`: the double coset is the union of the right cosets `Γ₁(N) !![1, b; 0, q]`, `b < q`. -/
+theorem doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri {q : ℕ} (hq : 0 < q)
+    (hqN : q.primeFactors ⊆ N.primeFactors) :
+    doubleCoset (natDiagGL 2 ![1, q]) ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma1 N).map (mapGL ℚ)) =
+      ⋃ b, op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
+        ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets hq hqN]
   simp only [Sigma0.toGL_upperTri]
 
 /-- **The right cosets `Γ !![1, b; 0, q]`, `b < q`, are pairwise distinct**, for any subgroup

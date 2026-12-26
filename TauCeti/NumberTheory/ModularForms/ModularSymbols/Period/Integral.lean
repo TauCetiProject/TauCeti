@@ -204,6 +204,17 @@ theorem periodIntegrand_mapHomogeneousSubmodule (f : ℍ → ℂ)
   rw [periodIntegrand_apply, periodIntegrand_apply, coe_mapHomogeneousSubmodule_apply,
     aeval_map_algebraMap]
 
+/-- The period integrand against the power `(v₀X + v₁Y)ʷ` of a linear form is
+`z ↦ f(z) (z v₀ + v₁)ʷ`. -/
+theorem periodIntegrand_linearFormPow (f : ℍ → ℂ) (v : Fin 2 → ℂ) :
+    periodIntegrand f (linearFormPow ℂ w (v 1) (-v 0)) =
+      fun z ↦ f z * ((z : ℂ) * v 0 + v 1) ^ w := by
+  funext z
+  rw [periodIntegrand_apply, coe_linearFormPow]
+  congr 1
+  simp
+  ring
+
 /-! ### The transformation law -/
 
 /-- **The transformation law of the period integrand.** Slashing `f(z) P(z, 1)` in weight `2` by

@@ -166,13 +166,8 @@ private theorem eval_rawPeriodSymbol (D : degreeZero ℤ) (v : Fin 2 → ℂ) :
 theorem eval_rawPeriodSymbol_divisor (a b : OnePoint ℚ) (v : Fin 2 → ℂ) :
     eval v (rawPeriodSymbol f hk (divisor ℤ a b) : MvPolynomial (Fin 2) ℂ) =
       2 * π * I * cuspIntegral (fun z ↦ f z * ((z : ℂ) * v 0 + v 1) ^ w) a b := by
-  rw [eval_rawPeriodSymbol, periodFunctional_divisor, rawPairing_divisor_tmul]
-  congr 2
-  funext z
-  simp only [periodIntegrand_apply, coe_linearFormPow]
-  congr 1
-  simp
-  ring
+  rw [eval_rawPeriodSymbol, periodFunctional_divisor, rawPairing_divisor_tmul,
+    periodIntegrand_linearFormPow]
 
 /-- The period symbol in the monomial basis: the coefficient of `Xʲ Yʷ⁻ʲ` in `ψ_f(D)` is
 `2πi (w choose j)` times the period functional of `D` at `Xʲ Yʷ⁻ʲ`. -/

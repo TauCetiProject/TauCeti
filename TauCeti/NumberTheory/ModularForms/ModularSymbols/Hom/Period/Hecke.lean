@@ -20,7 +20,7 @@ import TauCeti.NumberTheory.ModularForms.HeckeSlash.Independence
 Let `f` be a cusp form of weight `k = w + 2` and `ψ_f : Δ₀ → V_w(ℂ)` its period symbol
 (`TauCeti.ModularSymbol.rawPeriodSymbol`), `ψ_f({b} - {a}) = 2πi ∫_a^b f(z) (zX + Y)ʷ dz`. The
 monoid `Σ₀(N)` of integral matrices acts on the right on `V_w(ℂ)` by the action
-`P ↦ P ∣ δ` of `TauCeti.ModularSymbol.vkSlashRep`, recorded here as
+`P ↦ P ∣ δ` of `TauCeti.ModularSymbol.vkSlashRep`, recorded as
 `TauCeti.ModularSymbol.vkSigma0Rep`, and hence on additive maps `Δ₀ →+ V_w(ℂ)` by the slash
 `(φ ∣ δ)(D) = φ(δ D) ∣ δ` (`TauCeti.ModularSymbol.slash`). This file proves that the period symbol
 intertwines the Hecke operators on cusp forms with these operators on modular symbols.
@@ -41,12 +41,6 @@ Summing over right-coset representatives, a double-coset operator `T = Γ δ Γ 
 this is `ψ_{T f} = ψ_f ∣ T`: at level `Γ₀(N)` for `T_p` at every prime `p`, and at level `Γ₁(N)`
 for `T_p` at every prime `p`, for `U_q` at every `q` whose prime factors divide `N`, and for the
 diamond operators `⟨d⟩`.
-
-## Main definitions
-
-* `TauCeti.ModularSymbol.vkSigma0Rep R N w`: the right action of `Σ₀(N)` on `V_w(R)`, as a
-  representation of `Σ₀(N)ᵐᵒᵖ`; it extends the representation `vkRep R Γ w` of every
-  `Γ ≤ SL(2, ℤ)` (`TauCeti.ModularSymbol.isSlashExtension_vkSigma0Rep`).
 
 ## Main results
 
@@ -90,50 +84,11 @@ namespace TauCeti.ModularSymbol
 
 open ModularSymbols
 
-/-! ### The coefficient action of `Σ₀(N)` -/
-
-section Coefficients
-
-variable (R : Type*) [CommRing R] (N w : ℕ)
-
-/-- **The right action of `Σ₀(N)` on `V_w(R)`**: the action `P ↦ P ∣ δ` of integral matrices
-(`TauCeti.ModularSymbol.vkSlashRep`), `(P ∣ δ)(X, Y) = P((X, Y) · adj δ)`, restricted to the
-monoid `Σ₀(N)` and recorded as a representation of `Σ₀(N)ᵐᵒᵖ`. It is the coefficient action of
-the Hecke operators on `V_w(R)`-valued modular symbols. -/
-def vkSigma0Rep : Representation R (Sigma0 N)ᵐᵒᵖ (homogeneousSubmodule (Fin 2) R w) :=
-  (vkSlashRep R w).comp (MonoidHom.op (Sigma0 N).subtype)
-
-variable {R N w}
-
-/-- `δ ∈ Σ₀(N)` acts on `V_w(R)` as the integral matrix `δ`. -/
-@[simp]
-theorem vkSigma0Rep_op (δ : Sigma0 N) :
-    vkSigma0Rep R N w (op δ) = vkSlashRep R w (op (δ : Matrix (Fin 2) (Fin 2) ℤ)) :=
-  (rfl)
-
-/-- **The action of `Σ₀(N)` on `V_w(R)` extends the representation of every `Γ ≤ SL(2, ℤ)`**:
-on `γ ∈ Γ ∩ Γ₀(N)` it is `P ↦ ρ(γ⁻¹) P` for `ρ = vkRep R Γ w`. -/
-theorem isSlashExtension_vkSigma0Rep (Γ : Subgroup SL(2, ℤ)) :
-    IsSlashExtension (vkSigma0Rep R N w) (vkRep R Γ w) :=
-  ⟨fun γ hγ ↦ by rw [vkSigma0Rep_op, vkRep_apply, inv_inv, coe_gamma0ToSigma0]⟩
-
-end Coefficients
-
 /-! ### The transport identity -/
 
 section Transport
 
 variable {N w : ℕ} {k : ℤ}
-
-/-- The integrand of `eval v (ψ_f({b} - {a}))` is the period integrand against `(v₀X + v₁Y)ʷ`. -/
-private theorem integrand_eq_periodIntegrand (h : ℍ → ℂ) (v : Fin 2 → ℂ) :
-    (fun z : ℍ ↦ h z * ((z : ℂ) * v 0 + v 1) ^ w) =
-      periodIntegrand h (linearFormPow ℂ w (v 1) (-v 0)) := by
-  funext z
-  rw [periodIntegrand_apply, coe_linearFormPow]
-  congr 1
-  simp
-  ring
 
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {F : Type*} [FunLike F ℍ ℂ]
   [CuspFormClass F 𝒢 k] (f : F) (hk : k = w + 2)
@@ -146,12 +101,9 @@ private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N}
         MvPolynomial (Fin 2) ℂ) =
       2 * π * I * cuspIntegral
         (periodIntegrand (⇑f ∣[k] Sigma0.toGL N δ) (linearFormPow ℂ w (v 1) (-v 0))) a b := by
-  have hpos : 0 < (Sigma0.toGL N δ : Matrix (Fin 2) (Fin 2) ℚ).det := by
-    rw [Sigma0.toGL_apply, det_ofIntMatrix (det_ne_zero_of_mem_Sigma0 δ.property)]
-    exact_mod_cast hδ
-  rw [cuspIntegral_periodIntegrand_slash hk (⇑f) _ (Sigma0.coe_toGL δ) hpos b a, slash_apply,
-    degreeZeroGLRep_divisor, vkSigma0Rep_op, eval_vkSlashRep_apply, eval_rawPeriodSymbol_divisor,
-    integrand_eq_periodIntegrand]
+  rw [cuspIntegral_periodIntegrand_slash hk (⇑f) _ (Sigma0.coe_toGL δ) (Sigma0.det_toGL_pos hδ) b a,
+    slash_apply, degreeZeroGLRep_divisor, vkSigma0Rep_op, eval_vkSlashRep_apply,
+    eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow]
   have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
     (δ : Matrix (Fin 2) (Fin 2) ℤ) ![v 1, -v 0]
   simp only [cons_val_zero, cons_val_one] at h
@@ -169,14 +121,11 @@ private theorem integrableOn_periodIntegrand_slash_toGL {δ : Sigma0 N}
     MeasureTheory.IntegrableOn
       (resToImagAxis (periodIntegrand (⇑f ∣[k] Sigma0.toGL N δ) P ∣[(2 : ℤ)] g))
       (Set.Ioi 0) := by
-  have hpos : 0 < (Sigma0.toGL N δ : Matrix (Fin 2) (Fin 2) ℚ).det := by
-    rw [Sigma0.toGL_apply, det_ofIntMatrix (det_ne_zero_of_mem_Sigma0 δ.property)]
-    exact_mod_cast hδ
-  rw [← periodIntegrand_adjugate_slash hk (⇑f) P (Sigma0.coe_toGL δ) hpos,
+  rw [← periodIntegrand_adjugate_slash hk (⇑f) P (Sigma0.coe_toGL δ) (Sigma0.det_toGL_pos hδ),
     ← SlashAction.slash_mul]
   refine integrableOn_resToImagAxis_periodIntegrand_slash f hk _ ?_
   rw [Units.val_mul, Matrix.det_mul]
-  exact mul_pos hpos hg
+  exact mul_pos (Sigma0.det_toGL_pos hδ) hg
 
 /-- **The period symbol of a sum of slashes.** If `f' = ∑ᵢ f ∣[k] δᵢ` for a finite family `δ` in
 `Σ₀(N)` of positive determinants, where `f` and `f'` are cusp forms of weight `w + 2` (on
@@ -197,7 +146,7 @@ theorem rawPeriodSymbol_eq_slashSum {𝒢' : Subgroup (GL (Fin 2) ℝ)} [𝒢'.I
     rw [hg, ← Matrix.GeneralLinearGroup.val_det_apply, det_mapGL, Units.val_one]
     exact one_pos
   rw [unimodularDivisor_def, slashSum_apply, sum_apply, Submodule.coe_sum,
-    map_sum, eval_rawPeriodSymbol_divisor, integrand_eq_periodIntegrand, hf',
+    map_sum, eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow, hf',
     periodIntegrand_sum_left, ← hg0, ← hginf,
     cuspIntegral_sum _ fun i _ ↦ integrableOn_periodIntegrand_slash_toGL f hk (hδ i) _ hgpos,
     Finset.mul_sum]
@@ -243,12 +192,10 @@ theorem rawPeriodSymbol_heckeSlashCuspFormEnd {Γ : Subgroup SL(2, ℤ)} [Γ.Fin
     have hmem : Sigma0.toGL N (δ i) ∈
         doubleCoset (D.out : GL (Fin 2) ℚ) (Γ.map (mapGL ℚ)) (Γ.map (mapGL ℚ)) :=
       hcover ▸ Set.mem_iUnion_of_mem i (mem_own_rightCoset (Γ.map (mapGL ℚ)).toSubmonoid _)
-    obtain ⟨x, ⟨σ, -, rfl⟩, y, ⟨τ, -, rfl⟩, hxy⟩ := mem_doubleCoset.mp hmem
-    have hdet := congrArg (fun g : GL (Fin 2) ℚ ↦ (g : Matrix (Fin 2) (Fin 2) ℚ).det) hxy
-    simp only [Units.val_mul, Matrix.det_mul, Sigma0.toGL_apply,
-      det_ofIntMatrix (det_ne_zero_of_mem_Sigma0 (δ i).property)] at hdet
-    simp only [← Matrix.GeneralLinearGroup.val_det_apply, det_mapGL, Units.val_one, one_mul,
-      mul_one] at hdet
+    have hle : Γ.map (mapGL ℚ) ≤ SLnZ 2 :=
+      Subgroup.map_le_iff_le_comap.mpr fun σ _ ↦ coe_mem_SLnZ 2 σ
+    have hdet := det_eq_of_mem_doubleCoset_of_le_SLnZ 2 hle hle hmem
+    rw [Sigma0.det_toGL] at hdet
     have hD : (0 : ℚ) < ((δ i : Matrix (Fin 2) (Fin 2) ℤ).det : ℚ) :=
       hdet ▸ (Matrix.mem_glpos _).mp hDpos
     exact_mod_cast hD
@@ -264,19 +211,6 @@ end DoubleCoset
 section Gamma0
 
 variable {N w : ℕ} [NeZero N] {k : ℤ}
-
-omit [NeZero N] in
-/-- The chosen representative of `diagCosetGamma0 N ![1, p]` has the double coset of
-`diag(1, p)`. -/
-private theorem doubleCoset_out_diagCosetGamma0 (p : ℕ) :
-    doubleCoset ((diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N).out :
-        GL (Fin 2) ℚ) ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) =
-      doubleCoset (natDiagGL 2 ![1, p]) ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  have hout : HeckeCoset.mk ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ))
-      (diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N).out =
-        diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N :=
-    Quotient.out_eq _
-  rw [HeckeCoset.eq_iff.mp (hout.trans (diagCosetGamma0_def N _ _))]
 
 /-- **Hecke equivariance of the period symbol at level `Γ₀(N)`**: `ψ_{T_p f} = ψ_f ∣ T_p` for every
 prime `p`, where `T_p` acts on the cusp forms of weight `w + 2` on `Γ₀(N)` as the operator of the
@@ -296,13 +230,13 @@ theorem periodSymbol_heckeSlashGamma0CuspFormEnd (p : ℕ) [hp : Fact p.Prime] (
   by_cases hpN : p.Coprime N
   · rw [heckeT_eq_slashSum_of_coprime hpN]
     exact rawPeriodSymbol_heckeSlashCuspFormEnd D _
-      ((doubleCoset_out_diagCosetGamma0 p).trans
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N _ _).trans
         (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hpN))
       (Sigma0.op_toGL_elim_scale_upperTri_smul_injective hp.out hpN) hk f
   · have hpN' : p ∣ N := (Nat.Prime.coprime_iff_not_dvd hp.out).not_left.mp hpN
     rw [heckeT_of_dvd hpN', heckeU_def]
     exact rawPeriodSymbol_heckeSlashCuspFormEnd D _
-      ((doubleCoset_out_diagCosetGamma0 p).trans
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N _ _).trans
         (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hp.out hpN'))
       (Sigma0.op_toGL_upperTri_smul_injective p) hk f
 
@@ -326,10 +260,10 @@ theorem rawPeriodSymbol_heckeTCuspNat_eq_heckeU {q : ℕ} [NeZero q]
       heckeSlashCuspFormEnd k (diagCosetGamma1 N q) (out_mem_glpos_of_delta0 N _) f :=
     DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
   rw [h, heckeU_def]
-  refine rawPeriodSymbol_heckeSlashCuspFormEnd _ _ ?_ ?_ hk f
-  · rw [doubleCoset_out_diagCosetGamma1_eq_iUnion_rightCosets (Nat.pos_of_neZero q) hqN]
-    simp only [Sigma0.toGL_upperTri]
-  · simpa only [Sigma0.toGL_upperTri] using op_upperTriRep_smul_injective (G := Gamma1 N)
+  exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
+    (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
+      (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri (Nat.pos_of_neZero q) hqN))
+    (Sigma0.op_toGL_upperTri_smul_injective q) hk f
 
 /-- **Equivariance of the period symbol for `T_p` at level `Γ₁(N)`**: for every prime `p`,
 `ψ_{T_p f} = ψ_f ∣ T_p`, where `T_p` acts on the cusp forms of weight `w + 2` on `Γ₁(N)` as the
@@ -341,31 +275,14 @@ theorem rawPeriodSymbol_heckeTCuspNat (p : ℕ) [hp : Fact p.Prime] (hk : k = w 
     rawPeriodSymbol (heckeTCuspNat k p f) hk =
       heckeTGamma1 (vkSigma0Rep ℂ N w) p (rawPeriodSymbol f hk) := by
   by_cases hpN : p.Coprime N
-  · set σ : Gamma0 N := ⟨gamma0Twist N p hpN, gamma0Twist_mem_Gamma0 hpN⟩
-    set δ : Option (Fin p) → Sigma0 N :=
-      fun i ↦ i.elim (gamma0ToSigma0 N σ * Sigma0.scale N p hp.out.pos hpN) (Sigma0.upperTri N p)
-    have hT : heckeTGamma1 (vkSigma0Rep ℂ N w) p = slashSum (vkSigma0Rep ℂ N w) δ := by
-      rw [heckeTGamma1_of_coprime hpN, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
-      rfl
-    have hδ : (fun i ↦ op (Sigma0.toGL N (δ i)) •
-          ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) =
-        fun i ↦ op (primeRep (gamma0Twist N p hpN) p i) •
-          ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-      funext i
-      cases i with
-      | none => simp [δ, σ, Sigma0.toGL_scale]
-      | some b => simp [δ, Sigma0.toGL_upperTri]
-    have h : heckeTCuspNat k p f =
+  · have h : heckeTCuspNat k p f =
         heckeSlashCuspFormEnd k (diagCosetGamma1 N p) (out_mem_glpos_of_delta0 N _) f :=
       DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
-    rw [h, hT]
-    refine rawPeriodSymbol_heckeSlashCuspFormEnd _ _ ?_ ?_ hk f
-    · rw [doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL,
-        doubleCoset_natDiagGL_eq_iUnion_rightCosets_of_prime hp.out
-          (gamma0Twist_apply_one_zero hpN) (gamma0Twist_apply_one_one hpN)]
-      exact congrArg Set.iUnion hδ.symm
-    · rw [hδ]
-      exact op_primeRep_smul_injective hp.out.one_lt
+    rw [h, heckeTGamma1_eq_slashSum hpN]
+    exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
+      (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
+        (doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN))
+      (op_toGL_elim_twistScale_upperTri_smul_injective hp.out hpN) hk f
   · have hpN' : p ∣ N := (Nat.Prime.coprime_iff_not_dvd hp.out).not_left.mp hpN
     rw [heckeTGamma1_of_dvd hpN']
     exact rawPeriodSymbol_heckeTCuspNat_eq_heckeU (Nat.primeFactors_mono hpN' (NeZero.ne N)) hk f
