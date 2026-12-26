@@ -16,8 +16,11 @@ import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.LocalFrames
 
 Let `X` be the pushout of a closed embedding `m : S ⟶ A` and a map `g : S ⟶ B`, where `A` is normal
 and paracompact and `B` is regular. We prove that a real or complex vector bundle `E` over `A` and a
-vector bundle `F` over `B` can be clutched along every isomorphism `φ` of their pullbacks to `S`
-(`TauCeti.FiniteRankAtlas.nonempty_clutching`).
+vector bundle `F` over `B` can be clutched along every isomorphism `φ` of their pullbacks to `S`:
+they are the pullbacks of a bundle over `X`, compatibly with `φ`
+(`TauCeti.FiniteRankAtlas.essSurj_patchingFunctor_of_isPushout`). So bundles over `X` are equivalent
+to clutching data (`TauCeti.FiniteRankAtlas.clutchingEquivalence`). The inverse of this equivalence
+sends a clutching datum to the clutched bundle, functorially in `E`, `F` and `φ`.
 
 The fibre of the clutched bundle at a point of `X` is the fibre of `F` or of `E` at a point over it,
 and the work is to find local frames. At a point that does not come from `B`, a local frame of `E`
@@ -35,7 +38,8 @@ bundle is then given by `TauCeti.FiniteRankAtlas.LocalFrames.atlas`.
 
 public section
 
-open Bundle CategoryTheory Set Topology
+open Bundle CategoryTheory CategoryTheory.Limits Set Topology
+open scoped CategoryTheory.Limits.CategoricalPullback
 
 namespace TauCeti.FiniteRankAtlas
 
@@ -179,7 +183,8 @@ private noncomputable def localFrames (V : FiberData i j φ) (sq : IsPushout m g
   frame z x := ((P z).isInvertible x x.property).choose
   continuous_transition z w := by
     refine (continuousOn_iff_continuous_domRestrict.1
-      (continuousOn_inverse_comp_of_isPushout sq V.inl V.inr ((P z).isOpen.inter (P w).isOpen)
+      (continuousOn_inverse_comp_of_isPushout sq (V := fun x ↦ Fin (V.rank x) → 𝕜) V.inl V.inr
+        ((P z).isOpen.inter (P w).isOpen)
         (fun x hx ↦ (P w).isInvertible x hx.2)
         (fun k ↦ ((P z).continuousOn_inl k).mono (preimage_mono inter_subset_left))
         (fun k ↦ ((P z).continuousOn_inr k).mono (preimage_mono inter_subset_left))
@@ -255,37 +260,69 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
       (φ.finiteRankAtlas_fiberMap_inv_hom_id_apply s _)
 
 /-- **Existence of clutched bundles.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`, where
-`m` is a closed embedding, `A` is normal and paracompact and `B` is regular. Then a real or complex
-bundle `E` over `A` and a bundle `F` over `B` can be clutched along every isomorphism of their
-pullbacks to `S`. -/
-theorem nonempty_clutching [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
-    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) (φ : E.pullback m.hom ≅ F.pullback g.hom) :
-    Nonempty (Clutching i j φ) := by
-  obtain ⟨V⟩ := nonempty_fiberData (φ := φ) sq hm.injective
-  have hP (z : X) : Nonempty (FrameAt V z) := by
-    obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ :=
-      (TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ z
-    · by_cases ha : a ∈ range m
-      · obtain ⟨s, rfl⟩ := ha
-        exact sq.w_apply s ▸ nonempty_frameAt_inr V sq hm (g s)
-      · exact nonempty_frameAt_inl V sq hm ha
-    · exact nonempty_frameAt_inr V sq hm b
-  let P (z : X) : FrameAt V z := (hP z).some
-  let L := localFrames V sq P
-  have hA (z k) := (continuousOn_iff_continuous_domRestrict.1 ((P z).continuousOn_inl k)).congr
-    fun a ↦ congrArg (fun w ↦ (⟨a, (V.inl a).symm w⟩ : TotalSpace Unit E.Fiber))
-      (localFrames_frame_apply V sq P z ⟨i a, a.property⟩ _).symm
-  have hB (z k) := (continuousOn_iff_continuous_domRestrict.1 ((P z).continuousOn_inr k)).congr
-    fun b ↦ congrArg (fun w ↦ (⟨b, (V.inr b).symm w⟩ : TotalSpace Unit F.Fiber))
-      (localFrames_frame_apply V sq P z ⟨j b, b.property⟩ _).symm
-  refine ⟨⟨L.atlas, L.pullbackIso i.hom V.inl hA, L.pullbackIso j.hom V.inr hB, fun s v ↦ ?_⟩⟩
-  have hl := L.fiberMap_pullbackIso_inv i.hom V.inl hA (m s) v
-  have hr := L.fiberMap_pullbackIso_inv j.hom V.inr hB (g s) (φ.hom.fiberMap s v)
-  -- Both sides are the vector of the family `V` identified with `v`.
-  exact (congrArg (TotalSpace.mk (i (m s))) hl).trans <|
-    (congrArg (fun p : Σ x, Fin (V.rank x) → 𝕜 ↦ (⟨p.1, (L.fiberEquiv p.1).symm p.2⟩ :
-      TotalSpace Unit L.atlas.Fiber)) (V.condition s v)).trans
-        (congrArg (TotalSpace.mk (j (g s))) hr).symm
+`m` is a closed embedding, `A` is normal and paracompact and `B` is regular. Then for real or
+complex bundles `E` over `A` and `F` over `B` and an isomorphism `φ` of their pullbacks to `S`,
+there is a bundle over `X` whose pullbacks to `A` and `B` are isomorphic to `E` and `F`, compatibly
+with `φ`. -/
+theorem essSurj_patchingFunctor_of_isPushout [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
+    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).EssSurj where
+  mem_essImage P := by
+    obtain ⟨E, F, φ⟩ := P
+    obtain ⟨V⟩ := nonempty_fiberData (φ := φ) sq hm.injective
+    have hP (z : X) : Nonempty (FrameAt V z) := by
+      obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ :=
+        (TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ z
+      · by_cases ha : a ∈ range m
+        · obtain ⟨s, rfl⟩ := ha
+          exact sq.w_apply s ▸ nonempty_frameAt_inr V sq hm (g s)
+        · exact nonempty_frameAt_inl V sq hm ha
+      · exact nonempty_frameAt_inr V sq hm b
+    let P (z : X) : FrameAt V z := (hP z).some
+    let L := localFrames V sq P
+    have hA (z k) := (continuousOn_iff_continuous_domRestrict.1 ((P z).continuousOn_inl k)).congr
+      fun a ↦ congrArg (fun w ↦ (⟨a, (V.inl a).symm w⟩ : TotalSpace Unit E.Fiber))
+        (localFrames_frame_apply V sq P z ⟨i a, a.property⟩ _).symm
+    have hB (z k) := (continuousOn_iff_continuous_domRestrict.1 ((P z).continuousOn_inr k)).congr
+      fun b ↦ congrArg (fun w ↦ (⟨b, (V.inr b).symm w⟩ : TotalSpace Unit F.Fiber))
+        (localFrames_frame_apply V sq P z ⟨j b, b.property⟩ _).symm
+    let l := L.pullbackIso i.hom V.inl hA
+    let r := L.pullbackIso j.hom V.inr hB
+    have hlr : pullbackMap m.hom l.inv ≫
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w).hom.app L.atlas =
+          φ.hom ≫ pullbackMap g.hom r.inv := by
+      refine (pullbackMap_comp_hom_app_eq_iff sq.w).2 fun s v ↦ ?_
+      have hl := L.fiberMap_pullbackIso_inv i.hom V.inl hA (m s) v
+      have hr := L.fiberMap_pullbackIso_inv j.hom V.inr hB (g s) (φ.hom.fiberMap s v)
+      -- Both sides are the vector of the family `V` identified with `v`.
+      exact (congrArg (TotalSpace.mk (i (m s))) hl).trans <|
+        (congrArg (fun p : Σ x, Fin (V.rank x) → 𝕜 ↦ (⟨p.1, (L.fiberEquiv p.1).symm p.2⟩ :
+          TotalSpace Unit L.atlas.Fiber)) (V.condition s v)).trans
+            (congrArg (TotalSpace.mk (j (g s))) hr).symm
+    exact ⟨L.atlas, ⟨(CategoricalPullback.mkIso l.symm r.symm hlr).symm⟩⟩
+
+variable (𝕜) in
+/-- **Clutching.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`, where `m` is a closed
+embedding, `A` is normal and paracompact and `B` is regular. Then real or complex bundles over `X`
+are equivalent to clutching data: triples of a bundle over `A`, a bundle over `B` and an isomorphism
+of their pullbacks to `S`. The inverse functor sends a clutching datum to the clutched bundle, and
+the counit identifies the pullbacks of the clutched bundle to `A` and `B` with the given ones. -/
+noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
+    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
+  have : (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).IsEquivalence :=
+    { faithful := faithful_patchingFunctor_of_isPushout sq
+      full := full_patchingFunctor_of_isPushout sq
+      essSurj := essSurj_patchingFunctor_of_isPushout sq hm }
+  (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).asEquivalence
+
+/-- The clutching equivalence sends a bundle over the pushout to its pullbacks to the two sides. -/
+@[simp] theorem clutchingEquivalence_functor [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
+    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (clutchingEquivalence 𝕜 sq hm).functor =
+      CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w) := (rfl)
 
 end RCLike
 

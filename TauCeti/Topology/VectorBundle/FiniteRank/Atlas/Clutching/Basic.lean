@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -12,23 +13,25 @@ import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
 
 /-!
-# Clutching vector bundles over a pushout
+# Clutching data for vector bundles over a pushout
 
 Let `X` be the pushout of two maps `m : S ⟶ A` and `g : S ⟶ B`, for instance a space covered by two
 closed subsets `A` and `B` with intersection `S`
 (`CategoryTheory.IsPushout.of_isClosedEmbedding_of_range_union_range`), such as a sphere covered by
-two discs or a suspension covered by two cones, or a quotient `X = A / S`, where `B` is a point. Let
-`E` and `F` be vector bundles over `A` and `B`, and let `φ` be an isomorphism of their pullbacks to
-`S`. A *clutching* of `E` and `F` along `φ` (`TauCeti.FiniteRankAtlas.Clutching`) is a bundle over
-`X` together with isomorphisms of its pullbacks to `A` and `B` with `E` and `F` which differ over
-`S` by `φ`.
+two discs or a suspension covered by two cones, or a quotient `X = A / S`, where `B` is a point. A
+*clutching datum* consists of vector bundles `E` over `A` and `F` over `B` and an isomorphism `φ` of
+their pullbacks to `S`. Clutching data are the objects of the categorical pullback
+`pullbackFunctor 𝕜 m.hom ⊡ pullbackFunctor 𝕜 g.hom`, and a bundle over `X` has a clutching datum,
+given by its pullbacks to `A` and `B`. This is the functor `CategoricalPullback.patchingFunctor` of
+the square `FiniteRankAtlas.pullbackFunctorCompIsoOfCommSq`.
 
-Bundle maps over `X` are glued from bundle maps over `A` and `B` that agree over `S`. It follows
-that clutching is functorial in `E`, `F` and `φ` (`Clutching.map`), that the clutched bundle is
-unique up to a unique isomorphism compatible with the identifications
-(`Clutching.uniqueUpToIso`), and that a change of `E` and `F` by isomorphisms, such as a change of
-trivializations, does not change the clutched bundle up to isomorphism (`Clutching.mapIso`). Every
-bundle over `X` is clutched from its pullbacks to `A` and `B` (`Clutching.ofBundle`).
+Bundle maps over `X` are glued from bundle maps over `A` and `B` that agree over `S`, so this
+functor is fully faithful (`FiniteRankAtlas.fullyFaithfulPatchingFunctorOfIsPushout`). Hence a
+bundle over `X` with a given clutching datum is unique up to a unique compatible isomorphism, and
+isomorphic clutching data, for instance data that differ by a change of trivializations, belong to
+isomorphic bundles (`CategoryTheory.Functor.FullyFaithful.preimageIso`). That every clutching datum
+comes from a bundle is proved in
+`TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence`.
 
 ## Main declarations
 
@@ -36,11 +39,10 @@ bundle over `X` is clutched from its pullbacks to `A` and `B` (`Clutching.ofBund
   `X` is continuous if the frames are continuous over the two sides.
 * `FiniteRankAtlas.exists_hom_of_isPushout`, `FiniteRankAtlas.hom_ext_of_isPushout`: bundle maps
   over a pushout are glued from bundle maps over the two sides.
-* `FiniteRankAtlas.Clutching`: bundles clutched along an isomorphism over the attaching space.
-* `FiniteRankAtlas.Clutching.map`: functoriality of clutching.
-* `FiniteRankAtlas.Clutching.mapIso`, `FiniteRankAtlas.Clutching.uniqueUpToIso`: changes of
-  trivialization, and uniqueness.
-* `FiniteRankAtlas.Clutching.ofBundle`: every bundle is clutched from its pullbacks.
+* `FiniteRankAtlas.pullbackFunctorCompIsoOfCommSq`: the two ways of pulling back along a commutative
+  square are isomorphic.
+* `FiniteRankAtlas.fullyFaithfulPatchingFunctorOfIsPushout`: the functor from bundles over a pushout
+  to clutching data is fully faithful.
 
 ## References
 
@@ -50,7 +52,7 @@ bundle over `X` is clutched from its pullbacks to `A` and `B` (`Clutching.ofBund
 
 public section
 
-open Bundle CategoryTheory Topology
+open Bundle CategoryTheory CategoryTheory.Limits Topology
 
 namespace TauCeti.FiniteRankAtlas
 
@@ -101,6 +103,70 @@ theorem continuousOn_inverse_comp_of_isPushout (sq : IsPushout m g i j) {V : X �
   · exact IsOpenEmbedding.inl.continuousAt_iff.1 (key i.hom.continuous eA hfA hfA' a hp)
   · exact IsOpenEmbedding.inr.continuousAt_iff.1 (key j.hom.continuous eB hfB hfB' b hp)
 
+variable (𝕜) in
+/-- The two ways of pulling bundles back along a commutative square are naturally isomorphic, by the
+identity on every fibre. -/
+def pullbackFunctorCompIsoOfCommSq (h : m ≫ i = g ≫ j) :
+    pullbackFunctor 𝕜 i.hom ⋙ pullbackFunctor 𝕜 m.hom ≅
+      pullbackFunctor 𝕜 j.hom ⋙ pullbackFunctor 𝕜 g.hom :=
+  eqToIso <| (pullbackFunctor_comp m.hom i.hom).trans <|
+    (congrArg (fun f : S ⟶ X ↦ pullbackFunctor 𝕜 f.hom) h).trans
+      (pullbackFunctor_comp g.hom j.hom).symm
+
+/-- A vector of the pullback of a bundle along the first way round a commutative square is the same
+vector of the bundle as its image under `pullbackFunctorCompIsoOfCommSq`. -/
+theorem mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app (h : m ≫ i = g ≫ j)
+    (D : FiniteRankAtlas 𝕜 X) (s : S) (v : D.Fiber (i (m s))) :
+    (⟨j (g s), ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app D).fiberMap s v⟩ :
+      TotalSpace Unit D.Fiber) = ⟨i (m s), v⟩ := by
+  have key {f f' : S ⟶ X} (hf : f = f') (v : D.Fiber (f s)) :
+      (⟨f' s, (eqToHom (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) hf)).fiberMap s v⟩ :
+        TotalSpace Unit D.Fiber) = ⟨f s, v⟩ := by
+    subst hf
+    rw [eqToHom_refl, fiberMap_id]
+    exact congrArg (TotalSpace.mk (f s)) (LinearMap.id_apply v)
+  rw [pullbackFunctorCompIsoOfCommSq, eqToIso.hom, eqToHom_app]
+  exact key h v
+
+/-- A vector of the pullback of a bundle along the second way round a commutative square is the same
+vector of the bundle as its image under the inverse of `pullbackFunctorCompIsoOfCommSq`. -/
+theorem mk_fiberMap_pullbackFunctorCompIsoOfCommSq_inv_app (h : m ≫ i = g ≫ j)
+    (D : FiniteRankAtlas 𝕜 X) (s : S) (v : D.Fiber (j (g s))) :
+    (⟨i (m s), ((pullbackFunctorCompIsoOfCommSq 𝕜 h).inv.app D).fiberMap s v⟩ :
+      TotalSpace Unit D.Fiber) = ⟨j (g s), v⟩ :=
+  (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h D s _).symm.trans <|
+    congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (j (g s)))
+      (((pullbackFunctorCompIsoOfCommSq 𝕜 h).app D).finiteRankAtlas_fiberMap_inv_hom_id_apply s v)
+
+/-- Let `G` be a bundle over the corner of a commutative square, and let `α` and `β` be bundle maps
+from `E` and `F` to its pullbacks to the two sides. Then `α` and `β` are compatible with a bundle
+map `φ` over the attaching space, that is, they satisfy the condition on morphisms of clutching
+data, exactly when `α` sends each vector of `E` to the same vector of `G` as `β` sends its image
+under `φ`. -/
+theorem pullbackMap_comp_hom_app_eq_iff (h : m ≫ i = g ≫ j) {E : FiniteRankAtlas 𝕜 A}
+    {F : FiniteRankAtlas 𝕜 B} {G : FiniteRankAtlas 𝕜 X} {φ : E.pullback m.hom ⟶ F.pullback g.hom}
+    {α : E ⟶ G.pullback i.hom} {β : F ⟶ G.pullback j.hom} :
+    pullbackMap m.hom α ≫ (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G =
+        φ ≫ pullbackMap g.hom β ↔
+      ∀ (s : S) (v : E.Fiber (m s)), (⟨i (m s), α.fiberMap (m s) v⟩ : TotalSpace Unit G.Fiber) =
+        ⟨j (g s), β.fiberMap (g s) (φ.fiberMap s v)⟩ := by
+  -- The objects in the equation are values of composite functors, which agree with iterated
+  -- pullbacks only by definition, so `fiberMap_comp` is applied by unification, not by `rw`.
+  have hl (s : S) (v : E.Fiber (m s)) :=
+    (LinearMap.congr_fun (fiberMap_comp (pullbackMap m.hom α)
+      ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G) s) v).trans <|
+        congrArg (((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G).fiberMap s) <|
+          LinearMap.congr_fun (fiberMap_pullbackMap m.hom α s) v
+  have hr (s : S) (v : E.Fiber (m s)) :=
+    (LinearMap.congr_fun (fiberMap_comp φ (pullbackMap g.hom β) s) v).trans <|
+      LinearMap.congr_fun (fiberMap_pullbackMap g.hom β s) (φ.fiberMap s v)
+  have hG (s : S) (v : E.Fiber (m s)) :=
+    mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h G s (α.fiberMap (m s) v)
+  refine ⟨fun H s v ↦ (hG s v).symm.trans <| congrArg (TotalSpace.mk (j (g s))) <|
+    (hl s v).symm.trans <| (LinearMap.congr_fun (congrArg (Hom.fiberMap · s) H) v).trans (hr s v),
+    fun H ↦ hom_ext fun s ↦ LinearMap.ext fun v ↦ (hl s v).trans <| Eq.trans ?_ (hr s v).symm⟩
+  exact (TotalSpace.mk_inj (E := G.Fiber)).1 ((hG s v).trans (H s v))
+
 section Hom
 
 variable {D D' : FiniteRankAtlas 𝕜 X}
@@ -116,14 +182,22 @@ theorem hom_ext_of_isPushout (sq : IsPushout m g i j) {u v : D ⟶ D'}
   exacts [fiberMap_eq_of_pullbackMap_eq i.hom hi a, fiberMap_eq_of_pullbackMap_eq j.hom hj b]
 
 /-- **Bundle maps over a pushout.** Let `D` and `D'` be bundles over the corner of a pushout square.
-Bundle maps between their pullbacks to the two sides that agree over the attaching space come from a
-bundle map `D ⟶ D'`. -/
+Bundle maps between their pullbacks to the two sides that agree over the attaching space, where the
+two pullbacks of each bundle are identified by `pullbackFunctorCompIsoOfCommSq`, come from a bundle
+map `D ⟶ D'`. -/
 theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
     (α : D.pullback i.hom ⟶ D'.pullback i.hom) (β : D.pullback j.hom ⟶ D'.pullback j.hom)
-    (h : ∀ s v w, (⟨i (m s), v⟩ : TotalSpace Unit D.Fiber) = ⟨j (g s), w⟩ →
-      (⟨i (m s), α.fiberMap (m s) v⟩ : TotalSpace Unit D'.Fiber) =
-        ⟨j (g s), β.fiberMap (g s) w⟩) :
+    (h : pullbackMap m.hom α ≫ (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w).hom.app D' =
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w).hom.app D ≫ pullbackMap g.hom β) :
     ∃ u : D ⟶ D', pullbackMap i.hom u = α ∧ pullbackMap j.hom u = β := by
+  -- Read `h` on the vectors of `D` and `D'`.
+  have hv (s : S) (v : D.Fiber (i (m s))) (w : D.Fiber (j (g s)))
+      (hvw : (⟨i (m s), v⟩ : TotalSpace Unit D.Fiber) = ⟨j (g s), w⟩) :
+      (⟨i (m s), α.fiberMap (m s) v⟩ : TotalSpace Unit D'.Fiber) =
+        ⟨j (g s), β.fiberMap (g s) w⟩ := by
+    obtain rfl := (TotalSpace.mk_inj (E := D.Fiber)).1 <|
+      (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app sq.w D s v).trans hvw
+    exact (pullbackMap_comp_hom_app_eq_iff sq.w).1 h s v
   have heq {x y : X} (hxy : x = y) (T : D.Fiber x →ₗ[𝕜] D'.Fiber x)
       (T' : D.Fiber y →ₗ[𝕜] D'.Fiber y)
       (hT : ∀ v w, (⟨x, v⟩ : TotalSpace Unit D.Fiber) = ⟨y, w⟩ →
@@ -131,7 +205,7 @@ theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
     subst hxy
     exact heq_of_eq (LinearMap.ext fun v ↦ (TotalSpace.mk_inj (E := D'.Fiber)).1 (hT v v rfl))
   obtain ⟨φ, hα, hβ⟩ := sq.exists_forall_eq_of_heq (T := fun x ↦ D.Fiber x →ₗ[𝕜] D'.Fiber x)
-    (fun a ↦ α.fiberMap a) (fun b ↦ β.fiberMap b) fun s ↦ heq (sq.w_apply s) _ _ (h s)
+    (fun a ↦ α.fiberMap a) (fun b ↦ β.fiberMap b) fun s ↦ heq (sq.w_apply s) _ _ (hv s)
   obtain ⟨u, hu⟩ := exists_hom_fiberMap_eq_of_isQuotientMap_sumElim (f := i.hom) (g := j.hom)
     (TopCat.isQuotientMap_sumElim_of_isPushout sq) φ α β (fun a ↦ (hα a).symm) fun b ↦ (hβ b).symm
   exact ⟨u, hom_ext fun a ↦ (fiberMap_pullbackMap _ _ a).trans ((hu _).trans (hα a)),
@@ -139,193 +213,44 @@ theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
 
 end Hom
 
-variable {E E' E'' : FiniteRankAtlas 𝕜 A} {F F' F'' : FiniteRankAtlas 𝕜 B}
-  {φ : E.pullback m.hom ≅ F.pullback g.hom} {φ' : E'.pullback m.hom ≅ F'.pullback g.hom}
-  {φ'' : E''.pullback m.hom ≅ F''.pullback g.hom}
+section PatchingFunctor
 
-/-- The two pullbacks of a bundle over the corner of a commutative square to the attaching space
-are isomorphic, by the identity on every fibre. -/
-def pullbackIsoOfCommSq (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) :
-    (D.pullback i.hom).pullback m.hom ≅ (D.pullback j.hom).pullback g.hom :=
-  eqToIso (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) h)
+/-- **The functor to clutching data is faithful**: a bundle map over the corner of a pushout square
+is determined by its pullbacks to the two sides. -/
+theorem faithful_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
+    (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).Faithful where
+  map_injective {D D' u v} huv := by
+    have hi := congrArg CategoricalPullback.Hom.fst huv
+    have hj := congrArg CategoricalPullback.Hom.snd huv
+    rw [CategoricalPullback.patchingFunctor_map_fst, CategoricalPullback.patchingFunctor_map_fst,
+      pullbackFunctor_map, pullbackFunctor_map] at hi
+    rw [CategoricalPullback.patchingFunctor_map_snd, CategoricalPullback.patchingFunctor_map_snd,
+      pullbackFunctor_map, pullbackFunctor_map] at hj
+    exact hom_ext_of_isPushout sq hi hj
 
-/-- A vector of the pullback of a bundle along the first way round a commutative square is the same
-vector of the bundle as its image under `pullbackIsoOfCommSq`. -/
-theorem mk_fiberMap_pullbackIsoOfCommSq_hom (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) (s : S)
-    (v : D.Fiber (i (m s))) :
-    (⟨j (g s), (pullbackIsoOfCommSq h D).hom.fiberMap s v⟩ : TotalSpace Unit D.Fiber) =
-      ⟨i (m s), v⟩ := by
-  have key {f f' : S ⟶ X} (hf : f = f') (v : D.Fiber (f s)) :
-      (⟨f' s, (eqToHom (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) hf)).fiberMap s v⟩ :
-        TotalSpace Unit D.Fiber) = ⟨f s, v⟩ := by
-    subst hf
-    rw [eqToHom_refl, fiberMap_id]
-    exact congrArg (TotalSpace.mk (f s)) (LinearMap.id_apply v)
-  exact key h v
+/-- **The functor to clutching data is full**: morphisms of the clutching data of two bundles over
+the corner of a pushout square come from bundle maps. -/
+theorem full_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
+    (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).Full where
+  map_surjective {D D'} c := by
+    obtain ⟨u, hi, hj⟩ := exists_hom_of_isPushout sq c.fst c.snd c.w
+    exact ⟨u, CategoricalPullback.hom_ext
+      ((CategoricalPullback.patchingFunctor_map_fst _ u).trans <|
+        (pullbackFunctor_map _ _ u).trans hi)
+      ((CategoricalPullback.patchingFunctor_map_snd _ u).trans <|
+        (pullbackFunctor_map _ _ u).trans hj)⟩
 
-variable (i j φ) in
-/-- Let `S ⟶ A` and `S ⟶ B` be the two attaching maps of a commutative square with corner `X`. A
-*clutching* of a bundle `E` over `A` and a bundle `F` over `B` along an isomorphism `φ` of their
-pullbacks to `S` is a bundle over `X` whose pullbacks to `A` and `B` are `E` and `F`, identified
-over `S` by `φ`. -/
-structure Clutching where
-  /-- The clutched bundle. -/
-  bundle : FiniteRankAtlas 𝕜 X
-  /-- The pullback of the clutched bundle to the first side is the first bundle. -/
-  inl : bundle.pullback i.hom ≅ E
-  /-- The pullback of the clutched bundle to the second side is the second bundle. -/
-  inr : bundle.pullback j.hom ≅ F
-  /-- A vector of `E` over the attaching space is identified with its image under `φ`. -/
-  condition : ∀ (s : S) (v : E.Fiber (m s)),
-    (⟨i (m s), inl.inv.fiberMap (m s) v⟩ : TotalSpace Unit bundle.Fiber) =
-      ⟨j (g s), inr.inv.fiberMap (g s) (φ.hom.fiberMap s v)⟩
+variable (𝕜) in
+/-- **The functor to clutching data is fully faithful.** Let `X` be the pushout of `m : S ⟶ A` and
+`g : S ⟶ B`. Bundles over `X` embed fully faithfully into the triples of a bundle over `A`, a bundle
+over `B` and an isomorphism of their pullbacks to `S`. -/
+noncomputable def fullyFaithfulPatchingFunctorOfIsPushout (sq : IsPushout m g i j) :
+    (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).FullyFaithful :=
+  have := faithful_patchingFunctor_of_isPushout (𝕜 := 𝕜) sq
+  have := full_patchingFunctor_of_isPushout (𝕜 := 𝕜) sq
+  .ofFullyFaithful _
 
-namespace Clutching
-
-/-- Vectors of the pullbacks of a clutched bundle to the two sides that are the same vector of the
-clutched bundle correspond to each other under the clutching isomorphism. -/
-theorem fiberMap_inl_eq (G : Clutching i j φ) (s : S) {v : G.bundle.Fiber (i (m s))}
-    {w : G.bundle.Fiber (j (g s))}
-    (h : (⟨i (m s), v⟩ : TotalSpace Unit G.bundle.Fiber) = ⟨j (g s), w⟩) :
-    φ.hom.fiberMap s (G.inl.hom.fiberMap (m s) v) = G.inr.hom.fiberMap (g s) w := by
-  have hv := G.condition s (G.inl.hom.fiberMap (m s) v)
-  have hl (v : (G.bundle.pullback i.hom).Fiber (m s)) :
-      G.inl.inv.fiberMap (m s) (G.inl.hom.fiberMap (m s) v) = v :=
-    G.inl.finiteRankAtlas_fiberMap_hom_inv_id_apply (m s) v
-  have hv' := congrArg (TotalSpace.mk (F := Unit) (E := G.bundle.Fiber) (i (m s))) (hl v)
-  obtain rfl := (TotalSpace.mk_inj (E := G.bundle.Fiber)).1 (h.symm.trans (hv'.symm.trans hv))
-  exact (G.inr.finiteRankAtlas_fiberMap_inv_hom_id_apply (g s) _).symm
-
-section Map
-
-variable (sq : IsPushout m g i j) (G : Clutching i j φ) (G' : Clutching i j φ')
-  (G'' : Clutching i j φ'')
-
-include sq in
-private theorem exists_map (α : E ⟶ E') (β : F ⟶ F')
-    (h : pullbackMap m.hom α ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β) :
-    ∃ u : G.bundle ⟶ G'.bundle, pullbackMap i.hom u = G.inl.hom ≫ α ≫ G'.inl.inv ∧
-      pullbackMap j.hom u = G.inr.hom ≫ β ≫ G'.inr.inv := by
-  refine exists_hom_of_isPushout sq _ _ fun s v w hvw ↦ ?_
-  have hs := LinearMap.congr_fun (congrArg (Hom.fiberMap · s) h) (G.inl.hom.fiberMap (m s) v)
-  simp only [fiberMap_comp, fiberMap_pullbackMap] at hs ⊢
-  exact (G'.condition s _).trans <| congrArg (fun w ↦ (⟨j (g s), G'.inr.inv.fiberMap (g s) w⟩ :
-    TotalSpace Unit G'.bundle.Fiber)) <|
-      hs.trans (congrArg (β.fiberMap (g s)) (G.fiberMap_inl_eq s hvw))
-
-/-- **Functoriality of clutching.** Bundle maps `α : E ⟶ E'` and `β : F ⟶ F'` that commute with the
-clutching isomorphisms over the attaching space induce a bundle map of the clutched bundles. It is
-the unique one that is `α` and `β` on the two sides (`Clutching.eq_map`). -/
-noncomputable def map (α : E ⟶ E') (β : F ⟶ F')
-    (h : pullbackMap m.hom α ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β) : G.bundle ⟶ G'.bundle :=
-  (exists_map sq G G' α β h).choose
-
-variable (α : E ⟶ E') (β : F ⟶ F')
-  (h : pullbackMap m.hom α ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β)
-
-/-- On the first side, the map of clutched bundles induced by `α` and `β` is `α`. -/
-@[simp] theorem pullbackMap_inl_map :
-    pullbackMap i.hom (map sq G G' α β h) = G.inl.hom ≫ α ≫ G'.inl.inv :=
-  (exists_map sq G G' α β h).choose_spec.1
-
-/-- On the second side, the map of clutched bundles induced by `α` and `β` is `β`. -/
-@[simp] theorem pullbackMap_inr_map :
-    pullbackMap j.hom (map sq G G' α β h) = G.inr.hom ≫ β ≫ G'.inr.inv :=
-  (exists_map sq G G' α β h).choose_spec.2
-
-/-- The map of clutched bundles induced by `α` and `β` is determined by its pullbacks to the two
-sides. -/
-theorem eq_map {u : G.bundle ⟶ G'.bundle}
-    (hi : pullbackMap i.hom u = G.inl.hom ≫ α ≫ G'.inl.inv)
-    (hj : pullbackMap j.hom u = G.inr.hom ≫ β ≫ G'.inr.inv) : u = map sq G G' α β h :=
-  hom_ext_of_isPushout sq (hi.trans (pullbackMap_inl_map ..).symm)
-    (hj.trans (pullbackMap_inr_map ..).symm)
-
-/-- Clutching sends identities to the identity. -/
-@[simp] theorem map_id :
-    map sq G G (𝟙 E) (𝟙 F) (by simp only [pullbackMap_id, Category.id_comp, Category.comp_id]) =
-      𝟙 G.bundle :=
-  (eq_map _ _ _ _ _ _ (by simp) (by simp)).symm
-
-/-- Clutching is compatible with composition. -/
-@[reassoc (attr := simp)] theorem map_comp_map (α' : E' ⟶ E'') (β' : F' ⟶ F'')
-    (h' : pullbackMap m.hom α' ≫ φ''.hom = φ'.hom ≫ pullbackMap g.hom β') :
-    map sq G G' α β h ≫ map sq G' G'' α' β' h' =
-      map sq G G'' (α ≫ α') (β ≫ β') (by
-        rw [pullbackMap_comp, pullbackMap_comp, Category.assoc, h', reassoc_of% h]) :=
-  eq_map _ _ _ _ _ _ (by simp) (by simp)
-
-end Map
-
-section Iso
-
-/-- If two isomorphisms commute with the clutching isomorphisms, then so do their inverses. This is
-`CategoryTheory.CommSq.vert_inv`, stated for `pullbackMap` in place of `pullbackFunctor`. -/
-private theorem pullbackMap_inv_comp_eq_comp_pullbackMap_inv (α : E ≅ E') (β : F ≅ F')
-    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
-    pullbackMap m.hom α.inv ≫ φ.hom = φ'.hom ≫ pullbackMap g.hom β.inv := by
-  have hsq : CommSq φ.hom ((pullbackFunctor 𝕜 m.hom).mapIso α).hom
-      ((pullbackFunctor 𝕜 g.hom).mapIso β).hom φ'.hom := ⟨by
-    dsimp only [Functor.mapIso_hom, pullbackFunctor_obj, pullbackFunctor_map]
-    exact h.symm⟩
-  have hinv := hsq.vert_inv.w
-  dsimp only [Functor.mapIso_inv, pullbackFunctor_obj, pullbackFunctor_map] at hinv
-  exact hinv.symm
-
-variable (sq : IsPushout m g i j) (G : Clutching i j φ) (G' : Clutching i j φ')
-
-/-- **Changes of trivialization.** Isomorphisms `α : E ≅ E'` and `β : F ≅ F'` that carry the
-clutching isomorphism `φ` to `φ'` induce an isomorphism of the clutched bundles. -/
-noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
-    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
-    G.bundle ≅ G'.bundle where
-  hom := map sq G G' α.hom β.hom h
-  inv := map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h)
-  hom_inv_id := by simp
-  inv_hom_id := by simp
-
-@[simp] theorem mapIso_hom (α : E ≅ E') (β : F ≅ F') (h) :
-    (mapIso sq G G' α β h).hom = map sq G G' α.hom β.hom h := (rfl)
-
-@[simp] theorem mapIso_inv (α : E ≅ E') (β : F ≅ F') (h) :
-    (mapIso sq G G' α β h).inv =
-      -- `by exact` lets this public statement use the private lemma.
-      map sq G' G α.inv β.inv (by exact pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h) :=
-  (rfl)
-
-/-- **Uniqueness of clutching.** Two clutchings of the same bundles along the same isomorphism are
-isomorphic, compatibly with their identifications with `E` and `F`. -/
-noncomputable def uniqueUpToIso (G₁ G₂ : Clutching i j φ) : G₁.bundle ≅ G₂.bundle :=
-  mapIso sq G₁ G₂ (Iso.refl E) (Iso.refl F) (by simp)
-
-@[simp] theorem pullbackMap_inl_uniqueUpToIso_hom (G₁ G₂ : Clutching i j φ) :
-    pullbackMap i.hom (uniqueUpToIso sq G₁ G₂).hom = G₁.inl.hom ≫ G₂.inl.inv := by
-  simp [uniqueUpToIso]
-
-@[simp] theorem pullbackMap_inr_uniqueUpToIso_hom (G₁ G₂ : Clutching i j φ) :
-    pullbackMap j.hom (uniqueUpToIso sq G₁ G₂).hom = G₁.inr.hom ≫ G₂.inr.inv := by
-  simp [uniqueUpToIso]
-
-@[simp] theorem uniqueUpToIso_inv (G₁ G₂ : Clutching i j φ) :
-    (uniqueUpToIso sq G₁ G₂).inv = (uniqueUpToIso sq G₂ G₁).hom := by
-  simp [uniqueUpToIso]
-
-end Iso
-
-section OfBundle
-
-/-- Every bundle over the corner of a commutative square is clutched from its pullbacks to the two
-sides. -/
-@[expose, simps]
-def ofBundle (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) :
-    Clutching i j (pullbackIsoOfCommSq h D) where
-  bundle := D
-  inl := Iso.refl _
-  inr := Iso.refl _
-  condition s v := (mk_fiberMap_pullbackIsoOfCommSq_hom h D s v).symm
-
-end OfBundle
-
-end Clutching
+end PatchingFunctor
 
 end TauCeti.FiniteRankAtlas
