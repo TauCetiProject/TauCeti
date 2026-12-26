@@ -53,6 +53,10 @@ open neighbourhood gives `H_r ≤ G_r ≤ H_r'` for `r' < r`. Hence
 `μH[d] (s) = ⨆ r > 0, H_r (s)` is the countable supremum `⨆ k, G_(1 / k) (s)` of upper
 semicontinuous functions of `y`.
 
+The comparison of `H_r` with `G_r` also shows that covers by open sets compute `μH[d]`: if
+`μH[d] s < M`, then `s` has countable covers by arbitrarily small open sets with
+`∑ i, diam (t i) ^ d < M` (`TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`).
+
 ## Covers by closed balls
 
 In a metric space, `μH[d] A ≤ M` as soon as `A` has countable covers by closed balls of arbitrarily
@@ -96,6 +100,8 @@ gives the corresponding estimate on preimages within the domain.
 * `TauCeti.aemeasurable_hausdorffMeasure_inter_preimage_of_ae_eq_zero`: almost-everywhere
   measurability of fiber measures when `A` contains a σ-compact subset `S` on which `f` is
   continuous and `A \ S` has almost-everywhere null fibers.
+* `TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`: if `μH[d] s < M`, then `s` has countable covers
+  by arbitrarily small open sets with `d`-dimensional sum less than `M`.
 * `TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover`: an upper bound for `μH[d]` from
   countable covers by small closed balls.
 * `TauCeti.exists_pos_forall_le_tsum_ediam_rpow`: a set of nonzero `μH[d]`, `d ≥ 0`, has
@@ -434,6 +440,20 @@ end Compact
 universe u
 
 namespace TauCeti
+
+/-- **Efficient covers by open sets.** If `μH[d] s < M`, then for every `r > 0` the set `s` has a
+countable cover by open sets of diameter at most `r` whose `d`-dimensional sum is less than `M`;
+empty sets of the cover contribute `0` to the sum. -/
+theorem exists_isOpen_cover_tsum_ediam_rpow_lt {d : ℝ} {s : Set X} {M : ℝ≥0∞} (h : μH[d] s < M)
+    {r : ℝ≥0∞} (hr : 0 < r) :
+    ∃ t : ℕ → Set X, (∀ n, IsOpen (t n)) ∧ s ⊆ ⋃ n, t n ∧ (∀ n, ediam (t n) ≤ r) ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ d < M := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hr.ne'
+  rw [hausdorffMeasure_eq_iSup_openContent] at h
+  have hc := (le_iSup (fun k : ℕ ↦ openContent d (k : ℝ≥0∞)⁻¹ s) k).trans_lt h
+  simp only [openContent, iInf_lt_iff] at hc
+  obtain ⟨t, hto, hst, htr, ht⟩ := hc
+  exact ⟨t, hto, hst, fun n ↦ (htr n).trans hk.le, ht⟩
 
 /-- **Hausdorff measure from closed-ball covers.** If for every `δ > 0` and `ε > 0` the set `A` is
 covered by countably many closed balls of radii at most `δ` with `∑ (2 rᵢ) ^ d ≤ M + ε`, then

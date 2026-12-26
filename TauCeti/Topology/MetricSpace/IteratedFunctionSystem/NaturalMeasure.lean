@@ -10,6 +10,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMea
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.WordMass
 
 /-!
 # The natural measure of an attractor
@@ -19,13 +20,16 @@ Let `F : TauCeti.IFS ι X` be an iterated function system with finitely many map
 `∑ i, F.ratio i ^ s = 1`, the restriction of the `s`-dimensional Hausdorff measure to `K` is
 self-similar with the weights `F.ratio i ^ s`. If moreover `μH[s] K ≠ 0`, every self-similar
 probability measure with these weights is this restriction divided by `μH[s] K`. The maps need
-not be similarities: the Lipschitz bounds `F.ratio i` suffice.
+not be similarities: the Lipschitz bounds `F.ratio i` suffice. In particular the bounds are attained
+on the attractor: the image of `K` under a word `w` has measure `F.wordRatio w ^ s * μH[s] K`.
 
 ## Main statements
 
 * `TauCeti.IFS.IsAttractor.isSelfSimilarMeasure_hausdorffMeasure_restrict`: if
   `∑ i, F.ratio i ^ s = 1`, then `(μH[s]).restrict K` is self-similar with the weights
   `F.ratio i ^ s`.
+* `TauCeti.IFS.IsAttractor.hausdorffMeasure_wordMap_image`: if `∑ i, F.ratio i ^ s = 1`, then
+  `μH[s] (F.wordMap w '' K) = F.wordRatio w ^ s * μH[s] K` for every word `w`.
 * `TauCeti.IFS.IsSelfSimilarMeasure.eq_inv_smul_hausdorffMeasure_restrict`: a self-similar
   probability measure with the weights `F.ratio i ^ s` is `(μH[s] K)⁻¹ • (μH[s]).restrict K`
   when `μH[s] K ≠ 0`.
@@ -90,6 +94,24 @@ theorem IsAttractor.isSelfSimilarMeasure_hausdorffMeasure_restrict (hK : F.IsAtt
   · rw [happly MeasurableSet.univ, Measure.restrict_apply_univ]
     simp only [preimage_univ, univ_inter]
     rw [← Finset.sum_mul, sum_coe_ratio_rpow_eq_one_iff.2 hs, one_mul]
+
+/-- **The maps of a system scale the Hausdorff measure of its attractor.** If `K` is an attractor of
+`F` and `∑ i, F.ratio i ^ s = 1`, then the image of `K` under a word `w` has `s`-dimensional
+Hausdorff measure exactly `F.wordRatio w ^ s * μH[s] K`. The maps need not be similarities; for a
+similarity system `TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image` gives this for every set
+and every dimension. -/
+theorem IsAttractor.hausdorffMeasure_wordMap_image (hK : F.IsAttractor K)
+    (hs : ∑ i, F.ratio i ^ s = 1) (w : List ι) :
+    μH[s] (F.wordMap w '' K) = (F.wordRatio w : ℝ≥0∞) ^ s * μH[s] K := by
+  have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
+  refine le_antisymm ((F.lipschitzWith_wordMap w).hausdorffMeasure_image_le hs₀ K) ?_
+  have hw : (w.map fun i ↦ (F.ratio i : ℝ≥0∞) ^ s).prod = (F.wordRatio w : ℝ≥0∞) ^ s := by
+    simp only [← ENNReal.coe_rpow_of_nonneg _ hs₀, F.wordRatio_rpow w s]
+    exact List.prod_map_hom w (fun i ↦ F.ratio i ^ s) ENNReal.ofNNRealHom
+  have h := (hK.isSelfSimilarMeasure_hausdorffMeasure_restrict hs).prod_mul_le_measure_wordMap_image
+    w K
+  rwa [hw, Measure.restrict_apply_self,
+    Measure.restrict_eq_self _ (hK.wordMap_image_subset w)] at h
 
 /-- **The natural measure of an attractor** (Hutchinson 1981, 5.3(1)(iii)). If `K` is an attractor
 of `F` with `μH[s] K ≠ 0`, then every probability measure `μ` with
