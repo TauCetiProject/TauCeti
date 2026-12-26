@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 public import TauCeti.Analysis.PDE.HalfSpaceDomain
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.LocalUniqueness
+import TauCeti.Algebra.Order.Archimedean.Induction
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
@@ -37,8 +38,9 @@ whose initial slice lies in `S` serves.
 
 * `TauCeti.QuasilinearSystem.eqOn_causalPast`: uniqueness on causal pasts of points of the domain
   of dependence.
-* `TauCeti.QuasilinearSystem.eqOn_futureDomainOfDependence`: the domain-of-dependence form, for a
-  second solution defined on a larger domain.
+* `TauCeti.QuasilinearSystem.eqOn_futureDomainOfDependence`: the domain-of-dependence form: a
+  classical solution on `D` and one on a set `O ⊇ D` which agree on the initial points above `S`
+  agree on `D⁺_D({t₀} × S)`.
 * `TauCeti.QuasilinearSystem.eqOn_slab`: uniqueness on a slab `[t₀, t₁) × ℝⁿ`, for one solution
   whose cone field is bounded on `[t₀, t₂] × ℝⁿ` for every `t₂ < t₁`.
 
@@ -62,28 +64,6 @@ variable {n N : ℕ} {Q : QuasilinearSystem n N}
   {κ : EuclideanSpace ℝ (Fin N) → ℝ × EuclideanSpace ℝ (Fin n)} {t₀ : ℝ}
   {D O : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)}
-
-/-- **Sweep in time steps.** A property holds on a set `K` of events at times `≥ t₀` if it holds at
-those at the time `t₀`, and holds at `q ∈ K` whenever it holds at the events of `K` up to some time
-`τ ∈ [t₀, q.1)` with `q.1 - τ ≤ h`, for a fixed `h > 0`. -/
-private theorem forall_of_forall_le_sub {E : Type*} {K : Set (ℝ × E)} {P : ℝ × E → Prop}
-    {h : ℝ} (hh : 0 < h) (hK : ∀ q ∈ K, t₀ ≤ q.1) (h₀ : ∀ q ∈ K, q.1 = t₀ → P q)
-    (hstep : ∀ q ∈ K, ∀ τ, t₀ ≤ τ → τ < q.1 → q.1 - τ ≤ h → (∀ z ∈ K, z.1 ≤ τ → P z) → P q) :
-    ∀ q ∈ K, P q := by
-  have key (k : ℕ) : ∀ q ∈ K, q.1 ≤ t₀ + k * h → P q := by
-    induction k with
-    | zero => exact fun q hq hqt ↦ h₀ q hq (le_antisymm (by simpa using hqt) (hK q hq))
-    | succ k ih =>
-      intro q hq hqt
-      by_cases hqk : q.1 ≤ t₀ + k * h
-      · exact ih q hq hqk
-      push_cast at hqt
-      exact hstep q hq _ (le_add_of_nonneg_right (by positivity)) (not_le.1 hqk) (by linarith) ih
-  intro q hq
-  obtain ⟨k, hk⟩ := exists_nat_ge ((q.1 - t₀) / h)
-  refine key k q hq ?_
-  rw [div_le_iff₀ hh] at hk
-  linarith
 
 /-- A set `K` inside two half-space domains `D` and `O` over the time `t₀`, whose events at the time
 `t₀` lie above an open set `S`, lies in an open set `W` whose events at times `≥ t₀` lie in `D` and
@@ -146,7 +126,7 @@ wider cone field `(c + ε, w)`. This needs that the cone field varies by less th
 cylinder of the points `z` with `z.1 ∈ [τ, t]` and `‖z.2 - y‖ ≤ (c + ε / 2 + ‖w‖) (t - τ)`, which
 lies in `D`. -/
 private theorem mem_causalPast_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {κ' : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {ε τ t : ℝ} {y x : E} (hε : 0 < ε) (hτt : τ < t)
+    {κ' : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {ε τ t : ℝ} {y x : E} (hτt : τ < t)
     (hnear : ∀ z : ℝ × E, z.1 ∈ Icc τ t →
       ‖z.2 - y‖ ≤ ((κ' (t, y)).1 + ε / 2 + ‖(κ' (t, y)).2‖) * (t - τ) →
       z ∈ D ∧ |(κ' z).1 - (κ' (t, y)).1| < ε / 8 ∧ ‖(κ' z).2 - (κ' (t, y)).2‖ < ε / 8)
@@ -189,41 +169,12 @@ private theorem mem_causalPast_add {E : Type*} [NormedAddCommGroup E] [NormedSpa
         ≤ ‖u - w‖ + ‖w - (κ' (r, y + (r - t) • u)).2‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ _ := by
         rw [norm_sub_rev] at hvz
-        linarith
+        linarith [norm_nonneg (w - (κ' (r, y + (r - t) • u)).2)]
   have hxτ : y + (τ - t) • u = x := by
     rw [show τ - t = -s by rw [hs_def]; ring, neg_smul, smul_smul, mul_inv_cancel₀ hs.ne',
       one_smul]
     abel
   simpa only [hxτ] using hcurve.mem_causalPast (left_mem_Icc.2 hτt.le)
-
-/-- The closure of the lens on `[τ, t]` of the moving cone with apex `(τ, y - (t - τ) w)`, radius
-`R`, velocity `w` and speed `M ≥ 0` lies in the cylinder of the points `z` with `z.1 ∈ [τ, t]` and
-`‖z.2 - y‖ ≤ R + (t - τ) ‖w‖`. -/
-private theorem closure_lens_subset_cylinder {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {τ t R M : ℝ} {y w : E} (hM : 0 ≤ M) :
-    closure (lens τ t (periodizedMovingCone ⊥ τ (y - (t - τ) • w) w R M)) ⊆
-      {z | z.1 ∈ Icc τ t ∧ ‖z.2 - y‖ ≤ R + (t - τ) * ‖w‖} := by
-  set x₀ := y - (t - τ) • w
-  set P := {z : ℝ × E | z.1 ∈ Icc τ t ∧ ‖z.2 - x₀ - (z.1 - τ) • w‖ ≤ R}
-  have hPc : IsClosed P := (isClosed_Icc.preimage continuous_fst).inter
-    (isClosed_le (by fun_prop : Continuous fun z : ℝ × E ↦ ‖z.2 - x₀ - (z.1 - τ) • w‖)
-      continuous_const)
-  have hlensP : lens τ t (periodizedMovingCone ⊥ τ x₀ w R M) ⊆ P := by
-    rintro ⟨z₁, z₂⟩ hz
-    obtain ⟨hz₁, hz₂⟩ := mem_lens.1 hz
-    rw [periodizedMovingCone_bot] at hz₂
-    have := mul_nonneg hM (sub_nonneg.2 hz₁.1)
-    exact ⟨hz₁, by linarith⟩
-  intro z hz
-  obtain ⟨hz₁, hz⟩ := closure_minimal hlensP hPc hz
-  refine ⟨hz₁, ?_⟩
-  have hdecomp : z.2 - y = (z.2 - x₀ - (z.1 - τ) • w) + (z.1 - t) • w := by
-    simp only [x₀, sub_smul]
-    abel
-  rw [hdecomp]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith [hz₁.2])]
-  nlinarith [mul_nonneg (sub_nonneg.2 hz₁.1) (norm_nonneg w)]
 
 /-- **One step of the sweep.** Let `U₁` and `U₂` be classical solutions on `D` and `O`, let `V` be
 an open set whose events at times `≥ t₀` lie in `D` and in `O`, let `(t, y) ∈ D` and
@@ -254,7 +205,8 @@ private theorem eq_of_forall_mem_causalPast_add
   have hc₀ : 0 < c₀ := ((Q.dominates_iff _ _ _).1 (hκdom _ (h₁.mapsTo_state hty))).1
   -- The closure of the lens lies in the cylinder, hence in the part `O'` of `V` over `[τ, t]`.
   have hcyl {z} (hz : z ∈ closure (lens τ t φ)) := by
-    obtain ⟨hz₁, hz₂⟩ := closure_lens_subset_cylinder (M := M) (by positivity) hz
+    obtain ⟨hz₁, hz₂⟩ := closure_lens_periodizedMovingCone_bot_subset (by positivity) t hz
+    rw [sub_add_cancel] at hz₂
     exact hnear z hz₁ (by simp only [R] at hz₂; linarith)
   set O' := V ∩ Icc τ t ×ˢ univ
   have hO'u : UniqueDiffOn ℝ O' := by
@@ -279,7 +231,7 @@ private theorem eq_of_forall_mem_causalPast_add
   have hbase' : ∀ x, 0 < φ (τ, x) → U₁ (τ, x) = U₂ (τ, x) := by
     intro x hx
     simp only [φ, periodizedMovingCone_bot, sub_self, zero_smul, sub_zero, mul_zero] at hx
-    refine hbase x (mem_causalPast_add hε hτt (fun z hz₁ hz₂ ↦ ?_) ?_)
+    refine hbase x (mem_causalPast_add hτt (fun z hz₁ hz₂ ↦ ?_) ?_)
     · obtain ⟨hzV, hzκ⟩ := hnear z hz₁ hz₂
       exact ⟨(hVDO z hzV (hτ.trans hz₁.1)).1, hzκ⟩
     · -- The radius is stated through `κ ∘ U₁`, which unfolds to `R`.
@@ -330,7 +282,7 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
       exact ⟨mem_cthickening_of_dist_le z k _ _ hk (by linarith [dist_triangle z q k]), hz⟩
   -- Sweep through `Kε`: the base of the lens below `q ∈ Kε` lies in `Kε` by transitivity.
   have heq : ∀ q ∈ Kε, U₁ q = U₂ q := by
-    refine forall_of_forall_le_sub hh (fun q hq ↦ (hKεH hq).1) (fun q hq hq₀ ↦ ?_)
+    refine forall_of_forall_le_sub (f := Prod.fst) hh (fun q hq ↦ (hKεH hq).1) (fun q hq hq₀ ↦ ?_)
       fun q hq τ hτ hτq hqτ ih ↦ ?_
     · obtain ⟨hqC, -⟩ := hnear q hq 0 hh.le q (hKεH hq) (by simp) (by simp)
       obtain ⟨t, y⟩ := q
@@ -349,17 +301,17 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
   simp only [Prod.fst_add, Prod.snd_add, add_zero, sub_self, norm_zero]
   linarith
 
-/-- **Uniqueness on domains of dependence, domain-of-dependence form.** Two classical solutions on a
-half-space domain `D` which agree at the points of `{t₀} × S ∩ D`, for an open set `S`, agree on
-the domain of dependence `D⁺_D({t₀} × S)` for the cone field `κ ∘ U₁` of the first one. A solution
-on a larger domain restricts to `D` by `TauCeti.QuasilinearSystem.IsClassicalSolution.mono`. -/
+/-- **Uniqueness on domains of dependence, domain-of-dependence form.** Let `U₁` be a classical
+solution on a half-space domain `D` and `U₂` one on a set `O ⊇ D`, and let them agree at the points
+of `{t₀} × S ∩ D`, for an open set `S`. Then they agree on the domain of dependence
+`D⁺_D({t₀} × S)` for the cone field `κ ∘ U₁` of the first one. -/
 theorem eqOn_futureDomainOfDependence (hκ : ContinuousOn κ Q.domain)
     (hκdom : ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2) (hD : IsHalfSpaceDomain t₀ D)
-    (h₁ : Q.IsClassicalSolution D U₁) (h₂ : Q.IsClassicalSolution D U₂)
+    (hDO : D ⊆ O) (h₁ : Q.IsClassicalSolution D U₁) (h₂ : Q.IsClassicalSolution O U₂)
     {S : Set (EuclideanSpace ℝ (Fin n))} (hS : IsOpen S)
     (hdata : ∀ x ∈ S, (t₀, x) ∈ D → U₁ (t₀, x) = U₂ (t₀, x)) :
     EqOn U₁ U₂ (futureDomainOfDependence (κ ∘ U₁) D ({t₀} ×ˢ S)) := fun _ hp ↦
-  eqOn_causalPast hκ hκdom hD hD h₁ h₂ hS hdata hp causalPast_subset
+  eqOn_causalPast hκ hκdom hD hD h₁ (h₂.mono hDO h₁.uniqueDiffOn) hS hdata hp causalPast_subset
     (self_mem_causalPast.2 (futureDomainOfDependence_subset hp))
 
 /-- **Uniqueness on a slab.** Two classical solutions on the slab `[t₀, t₁) × ℝⁿ` with the same
@@ -373,7 +325,8 @@ theorem eqOn_slab (hκ : ContinuousOn κ Q.domain)
       (κ (U₁ q)).1 ≤ M ∧ ‖(κ (U₁ q)).2‖ ≤ M)
     (hdata : ∀ x, U₁ (t₀, x) = U₂ (t₀, x)) : EqOn U₁ U₂ (Ico t₀ t₁ ×ˢ univ) := by
   intro p hp
-  refine eqOn_futureDomainOfDependence hκ hκdom (isHalfSpaceDomain_Ico_prod_univ t₀ t₁) h₁ h₂
+  refine eqOn_futureDomainOfDependence hκ hκdom (isHalfSpaceDomain_Ico_prod_univ t₀ t₁) Subset.rfl
+    h₁ h₂
     isOpen_univ (fun x _ _ ↦ hdata x) ?_
   refine (mem_futureDomainOfDependence_slab_iff
     (hκ.comp h₁.contDiffOn_state.continuousOn h₁.mapsTo_state)
