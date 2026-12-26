@@ -23,6 +23,8 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 ## Main results
 
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
+* `TauCeti.monotoneOn_interpolate`, `TauCeti.antitoneOn_interpolate`: on a grid interval, the
+  interpolation is monotone if `f k ≤ f (k + 1)`, and antitone if `f (k + 1) ≤ f k`.
 * `TauCeti.interpolate_apply_of_mul_eq`: the interpolation takes the value `f k` at the grid
   point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
@@ -121,6 +123,25 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
       (by exact_mod_cast hj.1) (by exact_mod_cast hj.2)
     push_cast at h
     simp [h]
+
+/-- The interpolation is monotone on the grid interval `[k / n, (k + 1) / n]` if
+`f k ≤ f (k + 1)`. -/
+theorem monotoneOn_interpolate {n k : ℕ} (f : ℕ → ℝ) (h : f k ≤ f (k + 1)) :
+    MonotoneOn (interpolate n f) {s : I | (n : ℝ) * s ∈ Set.Icc (k : ℝ) (k + 1)} := by
+  intro s hs t ht hst
+  rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht]
+  have := sub_nonneg.2 h
+  gcongr
+
+/-- The interpolation is antitone on the grid interval `[k / n, (k + 1) / n]` if
+`f (k + 1) ≤ f k`. -/
+theorem antitoneOn_interpolate {n k : ℕ} (f : ℕ → ℝ) (h : f (k + 1) ≤ f k) :
+    AntitoneOn (interpolate n f) {s : I | (n : ℝ) * s ∈ Set.Icc (k : ℝ) (k + 1)} := by
+  intro s hs t ht hst
+  rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht]
+  have hle : (n : ℝ) * s - k ≤ n * t - k := by gcongr
+  gcongr f k + ?_
+  exact mul_le_mul_of_nonpos_right hle (sub_nonpos.2 h)
 
 /-- For `k ≤ n` the grid point `k / n`, projected to `[0, 1]`, is the time `s` with `n * s = k`, as
 in `interpolate_apply_of_mul_eq` (for `n = 0`, where `k = 0`, it is `0`). -/
