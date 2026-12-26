@@ -81,4 +81,18 @@ theorem mapGraded_comp (H : AlgFiltration C) (g : B →+* C)
   rw [RingHom.comp_apply, mapGraded_of_mk, mapGraded_of_mk, mapGraded_of_mk]
   rfl
 
+/-- A filtered map acts componentwise on the associated graded ring. -/
+theorem mapGraded_apply (x : F.AssociatedGraded) (n : ℕ) :
+    (F.mapGraded G f hf x) n = F.mapGradedPiece G f hf n (x n) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of i x =>
+    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+    rw [mapGraded_of_mk]
+    by_cases h : n = i
+    · subst n
+      rw [DirectSum.of_eq_same, DirectSum.of_eq_same, mapGradedPiece_mk]
+    · rw [DirectSum.of_eq_of_ne _ _ _ h, DirectSum.of_eq_of_ne _ _ _ h, map_zero]
+  | add x y hx hy => rw [map_add, DFinsupp.add_apply, hx, hy, DFinsupp.add_apply, map_add]
+
 end TauCeti.AlgFiltration
