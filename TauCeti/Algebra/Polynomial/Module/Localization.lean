@@ -38,12 +38,6 @@ variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R[X] M]
   {a : ι → R} (f : ∀ i, M →ₗ[R[X]] AEval R (D i) (a i))
   (hf : Function.Injective (LinearMap.pi f)) (S : Submonoid R[X])
 
-private theorem bijective_smul_of_isUnit_eval {V : Type*} [AddCommMonoid V] [Module R V]
-    {r : R} {p : R[X]} (h : IsUnit (p.eval r)) :
-    Function.Bijective fun y : AEval R V r ↦ p • y := by
-  simp only [smul_eq_eval_smul]
-  exact h.smul_bijective
-
 private theorem smul_eq_zero_of_eval_eq_zero {V : Type*} [AddCommMonoid V] [Module R V]
     {r : R} {p : R[X]} (h : p.eval r = 0) (y : AEval R V r) : p • y = 0 := by
   rw [smul_eq_eval_smul, h, zero_smul]
@@ -56,7 +50,8 @@ theorem isLocalizedModule_of_eval_eq_zero (j : ι) (hs : Function.Surjective (f 
     (hu : ∀ p ∈ S, IsUnit (p.eval (a j))) {p : R[X]} (hp : p ∈ S)
     (hz : ∀ i, i ≠ j → p.eval (a i) = 0) : IsLocalizedModule S (f j) :=
   IsLocalizedModule.of_injective_pi_of_smul_eq_zero f hf S j hs
-    (fun p h ↦ bijective_smul_of_isUnit_eval (hu p h)) hp
+    (fun p h ↦ by
+      simpa only [smul_eq_eval_smul] using (hu p h).smul_bijective (β := AEval R (D j) (a j))) hp
     (fun i hi ↦ smul_eq_zero_of_eval_eq_zero (hz i hi))
 
 include hf in
@@ -82,7 +77,8 @@ theorem isLocalizedModule_of_X_sub_C_mem [Finite ι] (j : ι) (hs : Function.Sur
     (hu : ∀ p ∈ S, IsUnit (p.eval (a j))) (hz : ∀ i, i ≠ j → X - C (a i) ∈ S) :
     IsLocalizedModule S (f j) :=
   IsLocalizedModule.of_injective_pi_of_exists_smul_eq_zero f hf S j hs
-    (fun p h ↦ bijective_smul_of_isUnit_eval (hu p h))
+    (fun p h ↦ by
+      simpa only [smul_eq_eval_smul] using (hu p h).smul_bijective (β := AEval R (D j) (a j)))
     (fun i hi ↦ ⟨_, hz i hi, smul_eq_zero_of_eval_eq_zero (by simp)⟩)
 
 include hf in

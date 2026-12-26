@@ -35,16 +35,15 @@ variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
 /-- Evaluate one coordinate after changing to the diagonalizing frame. -/
 def spectralEval (a : ι → R) (j : ι) :
-    (ι → R[X]) →ₗ[R[X]] AEval R R (a j) where
-  toFun x := Module.AEval.of R R (a j) (((↑U⁻¹ : Matrix ι ι R[X]) *ᵥ x) j |>.eval (a j))
-  map_add' x y := by simp [mulVec_add]
-  map_smul' p x := by
-    rw [RingHom.id_apply, smul_eq_eval_smul, ← map_smul, mulVec_smul]
-    simp [smul_eq_mul]
+    (ι → R[X]) →ₗ[R[X]] AEval R R (a j) :=
+  (LinearMap.proj j ∘ₗ (↑U⁻¹ : Matrix ι ι R[X]).mulVecLin).smulRight
+    (Module.AEval.of R R (a j) 1)
 
 @[simp] theorem spectralEval_apply (a : ι → R) (j : ι) (x : ι → R[X]) :
     spectralEval U a j x =
-      Module.AEval.of R R (a j) ((((↑U⁻¹ : Matrix ι ι R[X]) *ᵥ x) j).eval (a j)) := by rfl
+      Module.AEval.of R R (a j) ((((↑U⁻¹ : Matrix ι ι R[X]) *ᵥ x) j).eval (a j)) := by
+  simp only [spectralEval, LinearMap.smulRight_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    mulVecLin_apply, smul_eq_eval_smul, ← map_smul, smul_eq_mul, mul_one]
 
 include h in
 /-- The kernel of simultaneous evaluation consists exactly of the columns spanned by `A`. -/
@@ -79,20 +78,13 @@ theorem ker_pi_spectralEval :
 def spectralResidue (h : A * V.val = U.val * diagonal (fun i ↦ X - C (a i))) (j : ι) :
     ((ι → R[X]) ⧸ LinearMap.range A.mulVecLin) →ₗ[R[X]] AEval R R (a j) :=
   (LinearMap.range A.mulVecLin).liftQ (spectralEval U a j) (by
-    rw [← ker_pi_spectralEval U V h]
-    intro x hx
-    rw [LinearMap.mem_ker]
-    simpa only [LinearMap.pi_apply, Pi.zero_apply] using congrFun (LinearMap.mem_ker.mp hx) j)
+    rw [← ker_pi_spectralEval U V h, LinearMap.ker_pi]
+    exact iInf_le _ j)
 
 include h in
 @[simp] theorem spectralResidue_mk (j : ι) (x : ι → R[X]) :
     spectralResidue U V h j (Submodule.Quotient.mk x) = spectralEval U a j x :=
   Submodule.liftQ_apply _ _ _
-
-private theorem mem_eval_units_iff (r : R) (p : R[X]) :
-    p ∈ (IsUnit.submonoid R).comap (evalRingHom r).toMonoidHom ↔ IsUnit (p.eval r) := by
-  simp only [Submonoid.mem_comap, IsUnit.mem_submonoid_iff, RingHom.coe_toMonoidHom,
-    coe_evalRingHom]
 
 include h in
 /-- If each difference `a j - a i` for `i ≠ j` is a unit, the residue realizes
@@ -102,19 +94,12 @@ theorem isLocalizedModule_spectralResidue (j : ι)
     IsLocalizedModule ((IsUnit.submonoid R).comap (evalRingHom (a j)).toMonoidHom)
       (spectralResidue U V h j) := by
   apply isLocalizedModule_of_X_sub_C_mem (spectralResidue U V h) _ _ j _
-    (fun p ↦ (mem_eval_units_iff _ p).mp)
+    (fun _ hp ↦ (IsUnit.mem_submonoid_iff _).mp (Submonoid.mem_comap.mp hp))
   · intro i hi
-    rw [mem_eval_units_iff]
-    simpa using ha i hi
-  · apply (injective_iff_map_eq_zero _).mpr
-    intro x
-    obtain ⟨y, rfl⟩ := (LinearMap.range A.mulVecLin).mkQ_surjective x
-    intro hy
-    rw [← LinearMap.mem_ker, Submodule.ker_mkQ, ← ker_pi_spectralEval U V h]
-    apply LinearMap.mem_ker.mpr
-    funext i
-    simpa only [LinearMap.pi_apply, Submodule.mkQ_apply, spectralResidue_mk, Pi.zero_apply]
-      using congrFun hy i
+    simpa [IsUnit.mem_submonoid_iff] using ha i hi
+  · unfold spectralResidue
+    rw [← LinearMap.ker_eq_bot, Submodule.pi_liftQ_eq_liftQ_pi]
+    exact Submodule.ker_liftQ_eq_bot _ _ _ (ker_pi_spectralEval U V h).le
   · intro x
     obtain ⟨r, rfl⟩ := (Module.AEval.of R R (a j)).surjective x
     refine ⟨(LinearMap.range A.mulVecLin).mkQ (U.val *ᵥ fun _ ↦ C r), ?_⟩
@@ -140,7 +125,7 @@ theorem exists_isLocalizedModule_charmatrix {B : Matrix ι ι R}
   refine ⟨spectralResidue W W he j, hl, ?_, fun x ↦ ?_⟩
   · exact ker_eq_X_sub_C_smul_top
       ((IsUnit.submonoid R).comap (evalRingHom (a j)).toMonoidHom) _
-      (fun p ↦ (mem_eval_units_iff _ p).mp)
+      (fun _ hp ↦ (IsUnit.mem_submonoid_iff _).mp (Submonoid.mem_comap.mp hp))
   · rw [Submodule.mkQ_apply, spectralResidue_mk, spectralEval_apply]
     simp [W]
 
