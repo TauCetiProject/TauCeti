@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.CompactOpen
-public import Mathlib.Topology.UnitInterval
+public import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Topology.ContinuousMap.Glue.Halves
 
 /-!
 # Stopping a continuous path
 
 `TauCeti.stopAt a` holds a path constant after time `a`. For fixed `a`, this operation is
-continuous in the compact-open topology by `TauCeti.continuous_stopAt`.
+continuous in the compact-open topology by `TauCeti.continuous_stopAt`, and it is jointly
+continuous in the time and the path by `TauCeti.continuous_uncurry_stopAt`. In particular the path
+stopped at `a` tends to the whole path as `a` tends to `1`; for paths in a pseudometric space,
+`TauCeti.dist_stopAt_le_of_dist_symm_le` bounds their distance by the variation, near time `0`, of a
+path that varies at least as much as the reversed path.
 
 For `a ≥ 1/2`, a path is determined by the path stopped at `a` and by the reversed path stopped at
 `a`, which read it on `[0, a]` and on `[1 - a, 1]`. For paths in a Hausdorff space, this is a closed
@@ -22,7 +25,7 @@ embedding, `TauCeti.isClosedEmbedding_stopAt_prodMk_stopAt_comp_symm`.
 
 public section
 
-open Set Topology unitInterval
+open Filter Set Topology unitInterval
 
 namespace TauCeti
 
@@ -34,11 +37,78 @@ noncomputable def stopAt {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α
 theorem stopAt_apply {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) (t : I) :
     stopAt a f t = f (min t a) := (rfl)
 
+/-- Stopping a constant path does not change it. -/
+@[simp]
+theorem stopAt_const {α : Type*} [TopologicalSpace α] (a : I) (x : α) :
+    stopAt a (.const I x) = .const I x := by
+  ext t
+  simp
+
+/-- A path stopped at time `0` is constant. -/
+@[simp]
+theorem stopAt_zero {α : Type*} [TopologicalSpace α] (f : C(I, α)) :
+    stopAt 0 f = .const I (f 0) := by
+  ext t
+  simp
+
+/-- A path stopped at time `1` is the whole path. -/
+@[simp]
+theorem stopAt_one {α : Type*} [TopologicalSpace α] (f : C(I, α)) : stopAt 1 f = f := by
+  ext t
+  simp [le_one']
+
+/-- Stopping a path at time `b` and then at time `a` is stopping it at the earlier of the two
+times. -/
+@[simp]
+theorem stopAt_stopAt {α : Type*} [TopologicalSpace α] (a b : I) (f : C(I, α)) :
+    stopAt a (stopAt b f) = stopAt (min a b) f := by
+  ext t
+  simp [min_assoc]
+
 /-- Stopping at a fixed time is continuous for the compact-open topology. -/
 @[fun_prop]
 theorem continuous_stopAt {α : Type*} [TopologicalSpace α] (a : I) :
     Continuous (stopAt (α := α) a) :=
   ContinuousMap.continuous_precomp _
+
+/-- The stopped path is jointly continuous in the time and the path, for the compact-open
+topology. -/
+@[fun_prop]
+theorem continuous_uncurry_stopAt {α : Type*} [TopologicalSpace α] :
+    Continuous fun p : I × C(I, α) ↦ stopAt p.1 p.2 := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  simp only [Function.uncurry_def, stopAt_apply]
+  fun_prop
+
+/-- The path stopped at `a` tends to the whole path as `a` tends to `1`. -/
+theorem tendsto_stopAt_nhds_one {α : Type*} [TopologicalSpace α] (f : C(I, α)) :
+    Tendsto (fun a ↦ stopAt a f) (𝓝 1) (𝓝 f) := by
+  simpa [Function.comp_def] using
+    (continuous_uncurry_stopAt.comp (Continuous.prodMk_left f)).tendsto 1
+
+/-- The largest distance between the value of a path at a time `a` and its values before this time
+is jointly continuous in the time and the path. -/
+theorem continuous_dist_stopAt_const {E : Type*} [PseudoMetricSpace E] :
+    Continuous fun p : I × C(I, E) ↦ dist (stopAt p.1 p.2) (.const I (p.2 p.1)) :=
+  continuous_uncurry_stopAt.dist
+    (ContinuousMap.continuous_const'.comp (continuous_snd.eval continuous_fst))
+
+/-- Suppose that the path `g` varies at least as much as the reversal of the path `f`:
+`dist (f (1 - s)) (f (1 - t)) ≤ dist (g s) (g t)` for all `s` and `t`. Then the uniform distance
+from `f` to `f` stopped at `a` is at most the largest distance between `g (1 - a)` and a value of
+`g` before time `1 - a`. The two paths may take values in different spaces. -/
+theorem dist_stopAt_le_of_dist_symm_le {E F : Type*} [PseudoMetricSpace E]
+    [PseudoMetricSpace F] {f : C(I, E)} {g : C(I, F)}
+    (h : ∀ s t, dist (f (σ s)) (f (σ t)) ≤ dist (g s) (g t)) (a : I) :
+    dist f (stopAt a f) ≤ dist (stopAt (σ a) g) (ContinuousMap.const I (g (σ a))) := by
+  refine (ContinuousMap.dist_le dist_nonneg).2 fun t ↦ ?_
+  rcases le_total t a with hta | hat
+  · simp [hta]
+  · calc dist (f t) (stopAt a f t) = dist (f (σ (σ t))) (f (σ (σ a))) := by simp [hat]
+      _ ≤ dist (g (σ t)) (g (σ a)) := h _ _
+      _ = dist (stopAt (σ a) g (σ t)) (ContinuousMap.const I (g (σ a)) (σ t)) := by
+        simp [symm_le_symm.2 hat]
+      _ ≤ _ := ContinuousMap.dist_apply_le_dist _
 
 /-- **Two overlapping windows determine a path.** For `a ≥ 1/2`, the map that sends a path in a
 Hausdorff space to the pair formed by the path stopped at `a` and the reversed path stopped at `a`

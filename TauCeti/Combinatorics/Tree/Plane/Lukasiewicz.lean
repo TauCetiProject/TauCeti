@@ -54,9 +54,11 @@ primitive, the number of distinct words among these rotations is `r / m`
 (`List.isPrimitive_of_sum_add_one_eq_length`), so its rotations are distinct words. In particular
 the word of a tree is primitive (`TauCeti.PlaneTree.isPrimitive_degrees`).
 
-For explicit times before and after the wrap, `List.lukasiewiczPath_rotate_of_le` expresses the
-path of a rotation directly in terms of the original path. The separate suffix identity
-`List.lukasiewiczPath_add_eq_drop` relates the path at `m + j` to the path of `w.drop m` at `j`.
+For explicit times before and after the wrap, `List.lukasiewiczPath_rotate_of_le` expresses the path
+of a rotation directly in terms of the original path. The separate suffix identity
+`List.lukasiewiczPath_add_eq_drop` relates the path at `m + j` to the path of `w.drop m` at `j`, and
+`List.lukasiewiczPath_reverse` expresses the path of `w.reverse` by the increments of the path of
+`w` from its end.
 
 These codings turn statements about plane trees into statements about integer paths: through
 the cycle lemma, the enumeration of plane trees and forests, and, for the Bienaymé–Galton–Watson
@@ -271,6 +273,17 @@ the suffix is empty. -/
 theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
   simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
+
+/-- The path of the reversed word at time `j` is the increment of the path of the word over its last
+`j` letters. For `j ≥ w.length` both sides are the final value of the path. -/
+theorem lukasiewiczPath_reverse (w : List ℕ) (j : ℕ) :
+    w.reverse.lukasiewiczPath j =
+      w.lukasiewiczPath w.length - w.lukasiewiczPath (w.length - j) := by
+  have hdrop : w.reverse.lukasiewiczPath j = (w.drop (w.length - j)).lukasiewiczPath j := by
+    rw [lukasiewiczPath_def, lukasiewiczPath_def, take_reverse, map_reverse, sum_reverse,
+      take_of_length_le (by simp; omega)]
+  rw [hdrop, eq_sub_iff_add_eq', ← lukasiewiczPath_add_eq_drop]
+  exact lukasiewiczPath_of_length_le (by omega)
 
 /-- Lower bounds for the paths of `u` and `v` at all times add up to a lower bound for the path of
 `u ++ v`. -/

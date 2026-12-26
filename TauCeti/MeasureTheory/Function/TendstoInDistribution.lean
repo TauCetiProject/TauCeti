@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -46,6 +47,12 @@ moment also gives convergence of the moments of a continuous function of the ran
   spaces).
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.tendstoInDistribution_of_forall_integral_tendsto` — convergence in distribution on
+  varying spaces, along a nontrivial filter, from bounded continuous test functions, without
+  assuming that the limit is measurable.
+* `MeasureTheory.eventually_isProbabilityMeasure_of_tendsto_measureReal_univ` — measures that are
+  zero or probability measures and whose masses converge to `1`, as when their integrals of bounded
+  continuous functions converge to those of a random variable, are eventually probability measures.
 * `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto` — convergence in
   distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
@@ -193,6 +200,38 @@ theorem _root_.Topology.IsInducing.tendstoInDistribution_comp_iff [BorelSpace E]
   have hgm (ν : Measure E) : AEMeasurable g ν := hg.continuous.aemeasurable
   simpa only [Measure.toProbabilityMeasure_map_map (hgm _) (hX _),
     Measure.toProbabilityMeasure_map_map (hgm _) hZ] using h.tendsto
+
+/-- If measures that are each zero or a probability measure have total masses converging to `1`,
+they are eventually probability measures. -/
+theorem eventually_isProbabilityMeasure_of_tendsto_measureReal_univ {ι : Type*} {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)]
+    (h : Tendsto (fun i ↦ (μ i).real Set.univ) l (𝓝 1)) :
+    ∀ᶠ i in l, IsProbabilityMeasure (μ i) := by
+  filter_upwards [h.eventually_ne one_ne_zero] with i hi
+  refine (eq_zero_or_isProbabilityMeasure (μ i)).resolve_left fun h0 ↦ hi ?_
+  rw [h0, measureReal_zero_apply]
+
+/-- **Convergence in distribution from bounded continuous test functions**, along a nontrivial
+filter and on varying spaces. The limit `Z` need not be assumed almost everywhere measurable: if it
+were not, some `f ∘ Z` and `f ∘ Z + 1` would both have the integral `0` by convention. -/
+theorem tendstoInDistribution_of_forall_integral_tendsto [TopologicalSpace.PseudoMetrizableSpace E]
+    [BorelSpace E] [MeasurableSpace.CountablyGenerated E] {l : Filter ι} [l.NeBot]
+    {X : (i : ι) → Ω i → E} {Z : Ω' → E} (hX : ∀ i, AEMeasurable (X i) (μ i))
+    (h : ∀ f : E →ᵇ ℝ, Tendsto (fun i ↦ ∫ ω, f (X i ω) ∂μ i) l (𝓝 (∫ ω, f (Z ω) ∂μ'))) :
+    TendstoInDistribution X l Z μ μ' := by
+  refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX
+    (TauCeti.aemeasurable_iff_forall_boundedContinuousFunction.2 fun f ↦ ?_)).2 h
+  suffices hint : Integrable (fun ω ↦ f (Z ω)) μ' from hint.aemeasurable
+  by_contra hf
+  have hf1 : ¬ Integrable (fun ω ↦ (f + 1) (Z ω)) μ' := by
+    simpa [integrable_add_const_iff] using hf
+  have hlim : Tendsto (fun i ↦ ∫ ω, (f + 1) (X i ω) ∂μ i) l (𝓝 (0 + 1)) := by
+    refine ((integral_undef hf ▸ h f).add_const 1).congr fun i ↦ ?_
+    have hfX : Integrable (fun ω ↦ f (X i ω)) (μ i) := (f.integrable _).comp_aemeasurable (hX i)
+    simp [integral_add hfX (integrable_const 1)]
+  exact one_ne_zero ((zero_add 1).symm.trans
+    (tendsto_nhds_unique hlim (integral_undef hf1 ▸ h (f + 1))))
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
 varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
