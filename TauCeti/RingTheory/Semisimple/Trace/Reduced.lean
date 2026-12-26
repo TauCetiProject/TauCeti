@@ -370,11 +370,11 @@ theorem semisimpleReducedTrace_eq_trace (E : Type*) [Field E] [Algebra F E] (x :
       mul_zero]
 
 /-- **The regular trace of a simple algebra through its reduced trace.** On a simple algebra `B`
-central over a field `Z` finite over `F`, `tr_F(L_b) = deg_Z B * Tr_{Z/F}(Trd_{B/Z}(b))`, where
+central over an extension field `Z` of `F`, `tr_F(L_b) = deg_Z B * Tr_{Z/F}(Trd_{B/Z}(b))`, where
 `Trd_{B/Z}` is the reduced trace `TauCeti.Algebra.reducedTrace Z B`. -/
 theorem trace_mulLeft_eq_deg_mul_trace_reducedTrace (Z : Type*) [Field Z] [Algebra F Z]
     [Algebra Z B] [IsScalarTower F Z B] [Algebra.IsCentral Z B] [IsSimpleRing B]
-    [FiniteDimensional F Z] [FiniteDimensional Z B] (b : B) :
+    [FiniteDimensional Z B] (b : B) :
     LinearMap.trace F B (LinearMap.mulLeft F b) =
       deg Z B * Algebra.trace F Z (reducedTrace Z B b) := by
   have hl : (LinearMap.mulLeft Z b).restrictScalars F = LinearMap.mulLeft F b := by
