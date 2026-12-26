@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -310,7 +311,7 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory.Lp
 
-open Metric Set
+open Metric
 open scoped Real
 
 /-- A square-integrable function on a finite-dimensional real inner product space that vanishes
@@ -319,16 +320,11 @@ the frequencies `ξ` with `2 * π * ‖ξ‖ ≤ t`. -/
 theorem integrable_of_ae_bandlimited [NormedAddCommGroup F] {t : ℝ}
     (g : Lp F 2 (volume : Measure E)) (h : ∀ᵐ ξ ∂volume, t < 2 * π * ‖ξ‖ → g ξ = 0) :
     Integrable (fun ξ ↦ g ξ) := by
-  let K : Set E := closedBall 0 (t / (2 * π))
-  let : IsFiniteMeasure (volume.restrict K) :=
-    isFiniteMeasure_restrict.mpr measure_closedBall_lt_top.ne
-  have hi : IntegrableOn (fun ξ ↦ g ξ) K := ((Lp.memLp g).restrict _).integrable one_le_two
-  refine ((integrable_indicator_iff measurableSet_closedBall).mpr hi).congr ?_
-  filter_upwards [h] with ξ hξ
-  by_cases hK : ξ ∈ K
-  · exact indicator_of_mem hK _
-  · rw [indicator_of_notMem hK, hξ]
-    rwa [mem_closedBall_zero_iff, not_le, div_lt_iff₀' Real.two_pi_pos] at hK
+  refine (Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two
+    (s := closedBall 0 (t / (2 * π))) measure_closedBall_lt_top.ne ?_
+  filter_upwards [h] with ξ hξ hK
+  apply hξ
+  rwa [mem_closedBall_zero_iff, not_le, div_lt_iff₀' Real.two_pi_pos] at hK
 
 end MeasureTheory.Lp
 
