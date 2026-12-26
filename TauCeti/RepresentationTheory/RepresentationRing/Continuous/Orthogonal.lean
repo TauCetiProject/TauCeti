@@ -9,6 +9,8 @@ public import TauCeti.RepresentationTheory.FDRep.Continuous.LinearCharacter
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 public import TauCeti.RepresentationTheory.RepresentationRing.Finrank
 public import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.BlockSubgroup
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -118,6 +120,12 @@ noncomputable def orthogonalDet : contRepRing 𝕜 (orthogonalGroup n ℝ) :=
   SplitK0.of <|
     ContFDRep.ofLinearCharacter (orthogonalDetChar 𝕜 n) (continuous_orthogonalDetChar 𝕜 n)
 
+/-- The determinant class is the class of the line on which `O(n)` acts through the determinant
+character `TauCeti.orthogonalDetChar`. -/
+theorem orthogonalDet_def : orthogonalDet 𝕜 n = SplitK0.of
+    (ContFDRep.ofLinearCharacter (orthogonalDetChar 𝕜 n) (continuous_orthogonalDetChar 𝕜 n)) :=
+  (rfl)
+
 variable {𝕜 n}
 
 /-- The character of the determinant class is the determinant. -/
@@ -140,11 +148,9 @@ theorem repRingFinrank_contRepRingToRepRing_orthogonalDet :
 @[simp]
 theorem orthogonalDet_mul_self : orthogonalDet 𝕜 n * orthogonalDet 𝕜 n = 1 := by
   refine repRingCharacter_contRepRingToRepRing_injective (funext fun g ↦ ?_)
-  have hg := Unitary.star_mul_self_of_mem (det_of_mem_unitary g.property)
-  rw [star_trivial] at hg
   simp only [map_mul, map_one, Pi.mul_apply, Pi.one_apply,
     repRingCharacter_contRepRingToRepRing_orthogonalDet]
-  exact_mod_cast hg
+  exact_mod_cast det_mul_self_of_mem_orthogonalGroup g.property
 
 /-! ### The Bott equation for `O(1)` -/
 
@@ -165,11 +171,10 @@ theorem eq_one_of_one_sub_orthogonalDet_mul_eq {b : contRepRing 𝕜 (orthogonal
     repRingCharacter_contRepRingToRepRing_orthogonalDet] at hg
   simp only [map_one, Pi.one_apply]
   by_cases hd : (g : Matrix (Fin 1) (Fin 1) ℝ).det = 1
-  · -- A `1 × 1` matrix is its determinant, so `g = 1`, where the character is the dimension.
-    have hg1 : g = 1 := by
-      ext i j
-      rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-      simpa [Matrix.det_unique] using hd
+  · -- `SO(1)` is trivial, so `g = 1`, where the character is the dimension.
+    have hg1 : g = 1 := Subtype.ext <|
+      congrArg (fun A : specialOrthogonalGroup (Fin 1) ℝ ↦ (A : Matrix (Fin 1) (Fin 1) ℝ)) <|
+        Subsingleton.elim ⟨g, g.property, hd⟩ 1
     rw [hg1, repRingCharacter_apply_one, hb, Int.cast_one]
   · have hne : (1 - ((g : Matrix (Fin 1) (Fin 1) ℝ).det : 𝕜)) ≠ 0 := by
       rw [sub_ne_zero, ne_comm]
