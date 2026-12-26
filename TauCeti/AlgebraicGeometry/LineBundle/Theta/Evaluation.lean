@@ -48,6 +48,9 @@ section with the translate of the theta evaluation.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_eq_mul_of_comp`: if the coordinate
   sections of one system are among those of another, with proportional coordinates, the theta
   evaluations are proportional.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_sum_smul`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.matrix_sum`: theta evaluation and theta
+  coordinates of complex linear combinations of the sections, over `Spec ℂ`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mem_thetaSpace`: the theta evaluation
   of a section in the span of the coordinate sections over the base ring is a theta function of
   type `D`.
@@ -323,5 +326,38 @@ theorem thetaEval_mem_thetaSpace (h : HasThetaCoordinates M s φ D θ)
   exact hle ht
 
 end Base
+
+section Complex
+
+variable [Fintype ι] {p : X ⟶ Spec (.of ℂ)}
+
+/-- **Theta evaluation of a complex combination of the sections.** If `θ` are theta coordinates
+for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`, the theta
+evaluation of `∑ i, μ i • s i` is `∑ i, μ i * θ w i`. -/
+theorem thetaEval_sum_smul (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _)
+    (μ : ι → ℂ) (w : V) :
+    h.thetaEval (∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i) w =
+      ∑ i, μ i * θ w i := by
+  rw [thetaEval_def, (h.isHomogeneousCoordinates w).eval_sum_smul (hφ w), Iso.inv_hom_id_apply]
+
+/-- **Theta coordinates of complex linear combinations of sections.** If `θ` are theta coordinates
+of type `D` for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`,
+then `∑ i, C a i * θ i` are theta coordinates of type `D` for the sections `∑ i, C a i • s i`, for
+any complex matrix `C` with columns indexed by `ι`. -/
+theorem matrix_sum (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _) {κ : Type*}
+    (C : Matrix κ ι ℂ) :
+    HasThetaCoordinates M
+      (fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) φ D
+      fun w a ↦ ∑ i, C a i * θ w i where
+  mem_thetaSpace a := by
+    have e : (fun w ↦ ∑ i, C a i * θ w i) = ∑ i, C a i • fun w ↦ θ w i := by
+      ext w
+      simp
+    exact e ▸ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (h.mem_thetaSpace i)
+  isHomogeneousCoordinates w := by
+    simpa only [h.thetaEval_sum_smul hφ] using h.isHomogeneousCoordinates_thetaEval w
+      fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i
+
+end Complex
 
 end TauCeti.AlgebraicGeometry.HasThetaCoordinates
