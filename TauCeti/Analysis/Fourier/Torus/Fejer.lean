@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Fourier.Fejer
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Convolution
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
@@ -27,24 +26,25 @@ nonnegative, and its Fourier coefficients are the products of the triangular wei
 `K̂_N(k) = ∏ᵢ (N - |kᵢ|)₊ / N`. So `K_N` is a trigonometric polynomial with frequencies in the box
 `[-N, N]ᵈ` and mass at most one, and its coefficients tend to one at every frequency.
 
-The Fejér mean `σ_N f = K_N ⋆ f` of a function `f` with values in a complex normed space is
-therefore the trigonometric polynomial `∑ₖ eₖ • K̂_N(k) f̂(k)` over that box
-(`UnitAddTorus.fejerMean_apply`). It multiplies every Fourier coefficient of `f` by a
-scalar, so it keeps every constraint on the frequencies that `f` occupies. Young's inequality
-makes it a contraction of `Lᵖ(𝕋ᵈ; E)` for `1 ≤ p ≤ ∞`, and for `1 ≤ p < ∞` and complete `E` the
-Fejér means converge to `f` in `Lᵖ` (`MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub`): they do
-on trigonometric polynomials, whose coefficients are eventually multiplied by numbers tending to
-one, and these are dense. This approximates an `Lᵖ` function by trigonometric polynomials whose
-frequencies lie where the Fourier coefficients of the function do not vanish.
+The Fejér mean `σ_N f = K_N ⋆ f` of an integrable function `f` with values in a complex normed
+space is therefore the trigonometric polynomial `∑ₖ eₖ • K̂_N(k) f̂(k)` over that box
+(`UnitAddTorus.fejerMean_apply`). It multiplies every Fourier coefficient of `f` by a scalar
+(`UnitAddTorus.mFourierCoeff_fejerMean`), so it keeps every constraint on the frequencies that
+`f` occupies. Young's inequality makes it a contraction of `Lᵖ(𝕋ᵈ; E)` for `1 ≤ p ≤ ∞`, and for
+`1 ≤ p < ∞` and complete `E` the Fejér means converge to `f` in `Lᵖ`
+(`MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub`): they do on trigonometric polynomials,
+whose coefficients are eventually multiplied by numbers tending to one, and these are dense.
+This approximates an `Lᵖ` function by trigonometric polynomials whose frequencies lie where the
+Fourier coefficients of the function do not vanish.
 
 ## Main declarations
 
 * `UnitAddTorus.fejerKernel`: the Fejér kernel of the torus, with
-  `UnitAddTorus.mFourierCoeff_fejerKernel` and the expansion
-  `UnitAddTorus.ofReal_fejerKernel`.
+  `UnitAddTorus.mFourierCoeff_fejerKernel`, the expansion `UnitAddTorus.ofReal_fejerKernel` and
+  the total mass `UnitAddTorus.integral_fejerKernel`.
 * `UnitAddTorus.fejerMean`: the Fejér mean, with the coefficient form
-  `UnitAddTorus.fejerMean_apply` and the contraction
-  `UnitAddTorus.eLpNorm_fejerMean_le`.
+  `UnitAddTorus.fejerMean_apply`, the Fourier coefficients `UnitAddTorus.mFourierCoeff_fejerMean`,
+  linearity, and the contraction `UnitAddTorus.eLpNorm_fejerMean_le`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub`: Fejér means converge in `Lᵖ`.
 
 ## References
@@ -82,6 +82,31 @@ theorem fejerKernel_nonneg (N : ℕ) (x : UnitAddTorus d) : 0 ≤ fejerKernel N 
 /-- The Fejér kernel of the torus is continuous. -/
 theorem continuous_fejerKernel (N : ℕ) : Continuous (fejerKernel (d := d) N) :=
   continuous_finsetProd _ fun i _ ↦ (TauCeti.continuous_fejerKernel N).comp (continuous_apply i)
+
+/-- The Fejér kernel of order zero of a torus of positive dimension vanishes. -/
+@[simp]
+theorem fejerKernel_zero [Nonempty d] : fejerKernel (d := d) 0 = 0 := by
+  funext x
+  rw [fejerKernel_def, TauCeti.fejerKernel_zero, Pi.zero_apply]
+  exact Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary d)) rfl
+
+/-- The Fejér kernel of order one of the torus is the constant one. -/
+@[simp]
+theorem fejerKernel_one : fejerKernel (d := d) 1 = 1 := by
+  funext x
+  simp [fejerKernel_def]
+
+/-- At the origin the Fejér kernel of order `N` of the torus `𝕋ᵈ` takes the value `N ^ d`. -/
+@[simp]
+theorem fejerKernel_apply_zero (N : ℕ) :
+    fejerKernel N (0 : UnitAddTorus d) = (N : ℝ) ^ Fintype.card d := by
+  simp [fejerKernel_def]
+
+/-- The Fejér kernel of positive order of the torus has total mass one. -/
+theorem integral_fejerKernel {N : ℕ} (hN : 0 < N) : ∫ x : UnitAddTorus d, fejerKernel N x = 1 := by
+  simp_rw [volume_eq_pi_haarAddCircle, fejerKernel_def]
+  rw [integral_fintype_prod_eq_prod]
+  exact Finset.prod_eq_one fun _ _ ↦ TauCeti.integral_fejerKernel N hN
 
 /-- The Fourier coefficients of the Fejér kernel of the torus are the products
 `∏ᵢ (N - |kᵢ|)₊ / N` of the triangular weights of the circle kernel, with natural subtraction. -/
@@ -140,7 +165,7 @@ theorem tendsto_mFourierCoeff_fejerKernel (k : d → ℤ) :
   rw [Nat.cast_sub (by omega), sub_div, div_self hN0]
 
 /-- The Fejér kernel of the torus has `L¹` norm at most one. -/
-theorem eLpNorm_fejerKernel_le (N : ℕ) :
+theorem eLpNorm_one_fejerKernel_le_one (N : ℕ) :
     eLpNorm (fun x : UnitAddTorus d ↦ (fejerKernel N x : ℂ)) 1 volume ≤ 1 := by
   have hint : Integrable (fun x : UnitAddTorus d ↦ fejerKernel N x) :=
     (continuous_fejerKernel N).integrable_of_hasCompactSupport (.of_compactSpace _)
@@ -210,10 +235,32 @@ theorem eLpNorm_fejerMean_le (N : ℕ) (f : UnitAddTorus d → E) {p : ℝ≥0�
           eLpNorm (fun x ↦ (fejerKernel N x : ℂ)) 1 volume * eLpNorm f p volume :=
         eLpNorm_convolution_le _ hK hf hp
     _ ≤ 1 * 1 * eLpNorm f p volume :=
-        mul_le_mul_left (mul_le_mul' hL (eLpNorm_fejerKernel_le N)) _
+        mul_le_mul_left (mul_le_mul' hL (eLpNorm_one_fejerKernel_le_one N)) _
     _ = eLpNorm f p volume := by rw [one_mul, one_mul]
 
-/-- Fejér means are additive on integrable functions. -/
+/-- The Fejér mean of the zero function vanishes. -/
+@[simp]
+theorem fejerMean_zero (N : ℕ) : fejerMean N (0 : UnitAddTorus d → E) = 0 := by
+  rw [fejerMean_def, convolution_zero]
+
+/-- The Fejér mean of a scalar multiple is the scalar multiple of the Fejér mean. -/
+@[simp]
+theorem fejerMean_smul (N : ℕ) (c : ℂ) (f : UnitAddTorus d → E) :
+    fejerMean N (c • f) = c • fejerMean N f := by
+  rw [fejerMean_def, fejerMean_def, convolution_smul]
+
+/-- The Fejér mean of a sum of integrable functions is the sum of their Fejér means. -/
+@[simp]
+theorem fejerMean_add {f g : UnitAddTorus d → E} (hf : Integrable f) (hg : Integrable g)
+    (N : ℕ) : fejerMean N (f + g) = fejerMean N f + fejerMean N g := by
+  classical
+  funext x
+  simp only [fejerMean_apply (hf.add hg), fejerMean_apply hf, fejerMean_apply hg, Pi.add_apply,
+    mFourierCoeff_add hf hg, smul_add, Finset.sum_add_distrib]
+
+/-- The Fejér mean of a difference of integrable functions is the difference of their Fejér
+means. -/
+@[simp]
 theorem fejerMean_sub {f g : UnitAddTorus d → E} (hf : Integrable f) (hg : Integrable g)
     (N : ℕ) : fejerMean N (f - g) = fejerMean N f - fejerMean N g := by
   classical
@@ -221,11 +268,36 @@ theorem fejerMean_sub {f g : UnitAddTorus d → E} (hf : Integrable f) (hg : Int
   simp only [fejerMean_apply (hf.sub hg), fejerMean_apply hf, fejerMean_apply hg, Pi.sub_apply,
     mFourierCoeff_sub hf hg, smul_sub, Finset.sum_sub_distrib]
 
+/-- The Fejér mean of a finite sum of integrable functions is the sum of their Fejér means. -/
+theorem fejerMean_finsetSum {ι : Type*} (s : Finset ι) {f : ι → UnitAddTorus d → E}
+    (hf : ∀ i ∈ s, Integrable (f i)) (N : ℕ) :
+    fejerMean N (∑ i ∈ s, f i) = ∑ i ∈ s, fejerMean N (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      fejerMean_add (hf i (Finset.mem_insert_self i s))
+        (integrable_finsetSum' s fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)),
+      ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
+
 variable [CompleteSpace E]
+
+/-- **The Fejér mean multiplies every Fourier coefficient** of an integrable function by the
+corresponding coefficient of the Fejér kernel. -/
+@[simp]
+theorem mFourierCoeff_fejerMean {f : UnitAddTorus d → E} (hf : Integrable f) (N : ℕ)
+    (k : d → ℤ) : mFourierCoeff (fejerMean N f) k =
+      mFourierCoeff (fun x ↦ (fejerKernel N x : ℂ)) k • mFourierCoeff f k := by
+  classical
+  rw [funext (fejerMean_apply hf N), mFourierCoeff_sum_mFourier_smul]
+  split_ifs with hk
+  · rfl
+  · rw [mFourierCoeff_fejerKernel_eq_zero hk, zero_smul]
 
 /-- The Fejér means of a trigonometric polynomial multiply each of its coefficients by the
 corresponding coefficient of the Fejér kernel. -/
-private theorem fejerMean_sum_mFourier_smul (N : ℕ) (s : Finset (d → ℤ)) (a : (d → ℤ) → E) :
+theorem fejerMean_sum_mFourier_smul (N : ℕ) (s : Finset (d → ℤ)) (a : (d → ℤ) → E) :
     fejerMean N (fun x ↦ ∑ n ∈ s, mFourier n x • a n) =
       fun x ↦ ∑ n ∈ s, mFourier n x • mFourierCoeff (fun x ↦ (fejerKernel N x : ℂ)) n • a n := by
   have hK : Integrable fun x : UnitAddTorus d ↦ (fejerKernel N x : ℂ) :=
@@ -235,8 +307,9 @@ private theorem fejerMean_sum_mFourier_smul (N : ℕ) (s : Finset (d → ℤ)) (
   rw [fejerMean, hK.convolution_sum_mFourier_smul_apply]
   exact Finset.sum_congr rfl fun n _ ↦ by rw [mul_comm, mul_smul]
 
-/-- The Fejér means of a trigonometric polynomial converge to it in `Lᵖ(𝕋ᵈ; E)`. -/
-private theorem tendsto_eLpNorm_fejerMean_sum_mFourier_smul_sub {p : ℝ≥0∞}
+/-- The Fejér means of a trigonometric polynomial converge to it in `Lᵖ(𝕋ᵈ; E)`, for every
+exponent `p`, including `p = ∞`. -/
+theorem tendsto_eLpNorm_fejerMean_sum_mFourier_smul_sub {p : ℝ≥0∞}
     (s : Finset (d → ℤ)) (a : (d → ℤ) → E) :
     Tendsto (fun N ↦ eLpNorm (fejerMean N (fun x ↦ ∑ n ∈ s, mFourier n x • a n) -
       fun x ↦ ∑ n ∈ s, mFourier n x • a n) p volume) atTop (𝓝 0) := by

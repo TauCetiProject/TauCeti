@@ -7,17 +7,15 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
-import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.FourierCoeff
-import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
-# Absolutely convergent trigonometric series on the torus
+# Trigonometric polynomials and absolutely convergent series on the torus
 
 Let `c : ℤᵈ → Z` be absolutely summable, with values in a complex Banach space. The trigonometric
 series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
@@ -36,13 +34,15 @@ its `Lᵖ` norm (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
 In one coordinate, finite Fourier sums have exactly the seminorm of the corresponding circle
 polynomial (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_unique`).
 
-Trigonometric polynomials with coefficients in `Z` are dense in `Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`
-(`MeasureTheory.MemLp.exists_eLpNorm_sub_sum_mFourier_smul_le`), extending Mathlib's scalar
-`UnitAddTorus.span_mFourierLp_closure_eq_top` through the density of simple functions.
-
 These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
 convergent trigonometric series, such as the Fourier series of a smooth function, and between
 polynomials whose frequency sets differ by a dilation and a translation.
+
+Trigonometric polynomials with coefficients in `Z` are dense in `Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`
+(`MeasureTheory.MemLp.exists_eLpNorm_sub_sum_mFourier_smul_le`), extending Mathlib's scalar
+`UnitAddTorus.span_mFourierLp_closure_eq_top` through the density of the elementary tensors
+`φ(·) z` in `Lᵖ(𝕋ᵈ; Z)`. This extends statements checked on trigonometric polynomials, such as
+the convergence of Fejér means, to all of `Lᵖ(𝕋ᵈ; Z)`.
 -/
 
 public section
@@ -164,65 +164,6 @@ theorem eLpNorm_sum_mFourier_zsmul_add_smul {N : ℤ} (hN : N ≠ 0) (v : d → 
   simp only [Function.comp_apply, mFourier_add, hmode, mul_comm _ (mFourier v t), mul_smul,
     ← Finset.smul_sum, norm_smul, norm_mFourier_apply, one_mul]
 
-/-- The indicator of a set of finite measure is approximated in `Lᵖ(𝕋ᵈ)`, `1 ≤ p < ∞`, by scalar
-trigonometric polynomials, by Mathlib's `UnitAddTorus.span_mFourierLp_closure_eq_top`. -/
-private theorem exists_eLpNorm_sum_mul_mFourier_sub_indicator_le [Fact (1 ≤ p)] (hp : p ≠ ∞)
-    {t : Set (UnitAddTorus d)} (ht : MeasurableSet t) (htμ : volume t ≠ ∞) {η : ℝ} (hη : 0 < η) :
-    ∃ (s : Finset (d → ℤ)) (b : (d → ℤ) → ℂ), eLpNorm (fun x ↦ (∑ n ∈ s, b n * mFourier n x) -
-      t.indicator (fun _ ↦ (1 : ℂ)) x) p volume ≤ ENNReal.ofReal η := by
-  -- Mathlib's monomials `mFourierLp` live in `Lᵖ` of the product of the Haar measures.
-  rw [volume_eq_pi_haarAddCircle] at htμ ⊢
-  set μ : Measure (UnitAddTorus d) := Measure.pi fun _ ↦ AddCircle.haarAddCircle
-  have hmem : indicatorConstLp p ht htμ (1 : ℂ) ∈
-      closure (Submodule.span ℂ (Set.range (mFourierLp (d := d) p)) : Set (Lp ℂ p μ)) := by
-    rw [← Submodule.topologicalClosure_coe, span_mFourierLp_closure_eq_top hp]
-    trivial
-  obtain ⟨φ, hφ, hdist⟩ := Metric.mem_closure_iff.1 hmem _ hη
-  obtain ⟨b, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hφ
-  refine ⟨b.support, b, ?_⟩
-  have h : ∀ n ∈ b.support, ∀ᵐ x ∂μ, (b n • mFourierLp (d := d) p n) x = b n * mFourier n x :=
-    fun n _ ↦ by
-      filter_upwards [Lp.coeFn_smul (b n) (mFourierLp (d := d) p n),
-        coeFn_mFourierLp (d := d) p n] with x hx hx'
-      rw [hx, Pi.smul_apply, hx', smul_eq_mul]
-  have hae : (fun x ↦ (∑ n ∈ b.support, b n * mFourier n x) -
-      t.indicator (fun _ ↦ (1 : ℂ)) x) =ᵐ[μ]
-        ⇑((b.sum fun n z ↦ z • mFourierLp (d := d) p n) - indicatorConstLp p ht htμ (1 : ℂ)) := by
-    filter_upwards [Lp.coeFn_finsetSum b.support fun n ↦ b n • mFourierLp (d := d) p n,
-      (Filter.eventually_all_finset _).2 h, indicatorConstLp_coeFn (hs := ht) (hμs := htμ)
-        (c := (1 : ℂ)), Lp.coeFn_sub (b.sum fun n z ↦ z • mFourierLp (d := d) p n)
-          (indicatorConstLp p ht htμ (1 : ℂ))] with x h₁ h₂ h₃ h₄
-    rw [h₄, Pi.sub_apply, h₃, Finsupp.sum, h₁, Finset.sum_apply, Finset.sum_congr rfl h₂]
-  rw [eLpNorm_congr_ae hae]
-  refine (Lp.eNorm_def _).symm.trans_le ?_
-  rw [← ofReal_norm, ← dist_eq_norm, dist_comm]
-  exact ENNReal.ofReal_le_ofReal hdist.le
-
-/-- A vector-valued indicator of a set of finite measure is approximated in `Lᵖ(𝕋ᵈ; Z)`,
-`1 ≤ p < ∞`, by trigonometric polynomials: approximate the scalar indicator and multiply by the
-vector. -/
-private theorem exists_eLpNorm_sum_mFourier_smul_sub_indicator_le [Fact (1 ≤ p)] (hp : p ≠ ∞)
-    (c : Z) {t : Set (UnitAddTorus d)} (ht : MeasurableSet t) (htμ : volume t ≠ ∞) {δ : ℝ≥0∞}
-    (hδ : δ ≠ 0) : ∃ g : UnitAddTorus d → Z, eLpNorm (g - t.indicator fun _ ↦ c) p volume ≤ δ ∧
-      ∃ (s : Finset (d → ℤ)) (a : (d → ℤ) → Z), g = fun x ↦ ∑ n ∈ s, mFourier n x • a n := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact ⟨0, by simp, ∅, 0, funext fun _ ↦ by simp⟩
-  obtain ⟨r, hr0, hrδ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hδ)
-  have hη : 0 < (r : ℝ) / ‖c‖ := div_pos (mod_cast hr0) (norm_pos_iff.2 hc)
-  obtain ⟨s, b, hb⟩ := exists_eLpNorm_sum_mul_mFourier_sub_indicator_le hp ht htμ hη
-  refine ⟨fun x ↦ ∑ n ∈ s, mFourier n x • b n • c, ?_, s, fun n ↦ b n • c, rfl⟩
-  have hfun : ((fun x ↦ ∑ n ∈ s, mFourier n x • b n • c) - t.indicator fun _ ↦ c) =
-      fun x ↦ ((∑ n ∈ s, b n * mFourier n x) - t.indicator (fun _ ↦ (1 : ℂ)) x) • c := by
-    funext x
-    by_cases hx : x ∈ t <;>
-      simp [hx, sub_smul, Finset.sum_smul, smul_smul, mul_comm (mFourier _ x)]
-  rw [hfun, AEStronglyMeasurable.eLpNorm_smul_const (by fun_prop)]
-  calc _ ≤ ENNReal.ofReal ((r : ℝ) / ‖c‖) * ‖c‖ₑ := by gcongr
-    _ = r := by
-      rw [← ofReal_norm, ← ENNReal.ofReal_mul hη.le,
-        div_mul_cancel₀ _ (norm_ne_zero_iff.2 hc), ENNReal.ofReal_coe_nnreal]
-    _ ≤ δ := hrδ.le
-
 /-- **Trigonometric polynomials are dense in `Lᵖ(𝕋ᵈ; Z)`**, `1 ≤ p < ∞`: every `f ∈ Lᵖ` lies
 within any `ε > 0` of a trigonometric polynomial `∑ n ∈ s, eₙ • aₙ` with coefficients in `Z`.
 The space `Z` need not be complete. -/
@@ -231,17 +172,53 @@ theorem _root_.MeasureTheory.MemLp.exists_eLpNorm_sub_sum_mFourier_smul_le [Fact
     ∃ (s : Finset (d → ℤ)) (a : (d → ℤ) → Z),
       eLpNorm (f - fun x ↦ ∑ n ∈ s, mFourier n x • a n) p volume ≤ ε := by
   classical
-  obtain ⟨g, hfg, s, a, rfl⟩ := hf.induction_dense hp
-    (fun g ↦ ∃ (s : Finset (d → ℤ)) (a : (d → ℤ) → Z), g = fun x ↦ ∑ n ∈ s, mFourier n x • a n)
-    (fun c t ht htμ δ hδ ↦ exists_eLpNorm_sum_mFourier_smul_sub_indicator_le hp c ht htμ.ne hδ)
-    (fun g₁ g₂ ⟨s₁, a₁, h₁⟩ ⟨s₂, a₂, h₂⟩ ↦ ⟨s₁ ∪ s₂,
-      fun n ↦ (if n ∈ s₁ then a₁ n else 0) + if n ∈ s₂ then a₂ n else 0, by
-        subst h₁ h₂
-        funext x
-        simp only [Pi.add_apply, smul_add, Finset.sum_add_distrib, smul_ite, smul_zero,
-          Finset.sum_ite_mem, Finset.union_inter_cancel_left,
-          Finset.union_inter_cancel_right]⟩) hε
-  exact ⟨s, a, hfg⟩
+  -- Mathlib's monomials `mFourierLp` live in `Lᵖ` of the product of the Haar measures.
+  rw [volume_eq_pi_haarAddCircle] at hf ⊢
+  set μ : Measure (UnitAddTorus d) := Measure.pi fun _ ↦ AddCircle.haarAddCircle
+  -- The classes of trigonometric polynomials form a submodule of `Lᵖ(𝕋ᵈ; Z)`.
+  let S : Submodule ℂ (Lp Z p μ) :=
+    { carrier := {F | ∃ (s : Finset (d → ℤ)) (a : (d → ℤ) → Z),
+        F =ᵐ[μ] fun x ↦ ∑ n ∈ s, mFourier n x • a n}
+      add_mem' := by
+        rintro F G ⟨s₁, a₁, h₁⟩ ⟨s₂, a₂, h₂⟩
+        refine ⟨s₁ ∪ s₂, fun n ↦ (if n ∈ s₁ then a₁ n else 0) + if n ∈ s₂ then a₂ n else 0, ?_⟩
+        filter_upwards [Lp.coeFn_add F G, h₁, h₂] with x hx hx₁ hx₂
+        simp only [hx, Pi.add_apply, hx₁, hx₂, smul_add, Finset.sum_add_distrib, smul_ite,
+          smul_zero, Finset.sum_ite_mem, Finset.union_inter_cancel_left,
+          Finset.union_inter_cancel_right]
+      zero_mem' := ⟨∅, 0, by filter_upwards [Lp.coeFn_zero Z p μ] with x hx; exact hx⟩
+      smul_mem' := by
+        rintro c F ⟨s, a, h⟩
+        refine ⟨s, c • a, ?_⟩
+        filter_upwards [Lp.coeFn_smul c F, h] with x hx hx'
+        simp only [hx, Pi.smul_apply, hx', Finset.smul_sum, smul_comm c] }
+  -- Each elementary tensor `φ c` is a limit of trigonometric polynomials, by the scalar case.
+  have hS : S.topologicalClosure = ⊤ := by
+    refine top_unique ?_
+    rw [← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := ℂ) (E := Z) (μ := μ) hp]
+    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+      S.isClosed_topologicalClosure
+    rintro _ ⟨φ, c, rfl⟩
+    let J := (ContinuousLinearMap.toSpanSingleton ℂ c).compLpL p μ
+    have hJ (n : d → ℤ) : J (mFourierLp p n) ∈ S := by
+      refine ⟨{n}, fun _ ↦ c, ?_⟩
+      filter_upwards [(ContinuousLinearMap.toSpanSingleton ℂ c).coeFn_compLpL (μ := μ)
+        (mFourierLp p n), coeFn_mFourierLp (d := d) p n] with x hx hx'
+      rw [hx, hx', Finset.sum_singleton, ContinuousLinearMap.toSpanSingleton_apply]
+    have hd := Submodule.dense_iff_topologicalClosure_eq_top.2
+      (span_mFourierLp_closure_eq_top (d := d) hp)
+    refine hd.induction (fun ψ hψ ↦ S.le_topologicalClosure ?_)
+      (S.isClosed_topologicalClosure.preimage J.continuous) φ
+    refine Submodule.span_induction (fun _ ⟨n, hn⟩ ↦ hn ▸ hJ n) (by simp)
+      (fun _ _ _ _ h₁ h₂ ↦ by simpa using S.add_mem h₁ h₂)
+      (fun c' _ _ h ↦ by simpa using S.smul_mem c' h) hψ
+  have hf' : hf.toLp f ∈ closure (S : Set (Lp Z p μ)) := by
+    rw [← Submodule.topologicalClosure_coe, hS]
+    trivial
+  obtain ⟨F, ⟨s, a, hF⟩, hdist⟩ := EMetric.mem_closure_iff.1 hf' ε (pos_iff_ne_zero.2 hε)
+  refine ⟨s, a, (eLpNorm_congr_ae (hf.coeFn_toLp.symm.sub hF.symm)).trans_le ?_⟩
+  rw [← Lp.edist_def]
+  exact hdist.le
 
 end TauCeti.UnitAddTorus
 

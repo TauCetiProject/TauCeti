@@ -38,12 +38,10 @@ also hold with `C` any Fourier multiplier bound of the line Hilbert transform.
 
 Both estimates extend to adapted families `f : Fin d → 𝕋ᵈ → E` in `Lᵖ`, `p < ∞`, whose stage
 `f j` has Fourier coefficients vanishing at every `k` with `kⱼ = 0` or `kᵢ ≠ 0` for some `i > j`.
-The Fejér means `UnitAddTorus.fejerMean` of each stage are adapted polynomials converging
-to it in `Lᵖ`. The polynomial estimate on their differences makes the coordinate Hilbert
-transforms of the Fejér means of `f j` a Cauchy sequence, whose limit `g j` is the coordinate
-Hilbert transform of `f j`, and the signed estimate passes to the limit. Applying it twice, with
-uniqueness of Fourier coefficients, gives the martingale transform bound `C²` for adapted `Lᵖ`
-families.
+Each stage then has a coordinate Hilbert transform `g j` in `Lᵖ`, every signed sum `∑ⱼ εⱼ g j`
+is bounded by `C ‖∑ⱼ f j‖ₚ`, and every martingale transform `∑ⱼ εⱼ f j` by signs is bounded by
+`C² ‖∑ⱼ f j‖ₚ`. These are the forms of the estimates on all of `Lᵖ` that compare the UMD
+constant with the norm of the Hilbert transform.
 
 ## Main results
 
