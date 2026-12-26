@@ -53,7 +53,10 @@ The infimum is attained by the radial retraction of `f` at the level `f* t`, and
 infimum over `c ≥ 0` of `∫ (f - c)⁺ + t c`. This identifies the `K`-functional of `(L¹, L∞)` with
 the integral of the rearrangement; the real interpolation spaces of `(L¹, L∞)` are computed
 from it. Testing the infimum for `f + g` at the sum of the levels attaining it for `f` and `g`
-gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
+gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`. In the other direction, the pointwise
+bound `(a - c) + (b - c) ≤ a + b - c` gives the superadditivity across cutoffs
+`∫₀ˢ f* + ∫₀ᵗ g* ≤ ∫₀^{s + t} (f + g)*` for measurable `f` and `g`; it bounds the integrated
+rearrangement of a sum of `N` functions from below by `N` integrals over cutoffs `N` times smaller.
 
 ## Main declarations
 
@@ -124,6 +127,12 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
   `∫ (f - ℓ) ≤ K` when `∫₀ʳ f* ≤ K + r ℓ` for every `r > 0`, and
   `MeasureTheory.Measure.integratedDecreasingRearrangement_add_le_of_ae_disjoint`, the bound
   `∫₀ᵗ (f + g)* ≤ ∫ (f - ℓ) + ∫ (g - ℓ) + t ℓ` for a.e. disjoint `f` and `g`.
+* `MeasureTheory.Measure.le_integratedDecreasingRearrangement_add`,
+  `MeasureTheory.Measure.sum_integratedDecreasingRearrangement_le`: superadditivity across
+  cutoffs, `∫₀ˢ f* + ∫₀ᵗ g* ≤ ∫₀^{s + t} (f + g)*` for `s, t ≥ 0`, and its version
+  `∑ᵢ ∫₀^{τ i} (h i)* ≤ ∫₀^{∑ᵢ τ i} (∑ᵢ h i)*` for finitely many functions, with the special case
+  `MeasureTheory.Measure.sum_integratedDecreasingRearrangement_le_card_mul`,
+  `∑ᵢ ∫₀ᵗ (h i)* ≤ ∫₀^{N t} (∑ᵢ h i)*` for `N` functions.
 * `MeasureTheory.Measure.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
   `K`-functional formula for `(L¹, L∞)`.
 
@@ -135,6 +144,9 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 * P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
   `GM.thesis_lemma_3_17` (Apache-2.0).
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
+* P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
+  master's thesis, TU Delft, 2019, Lemmas 3.17 and 3.26 (the truncation formula), and
+  Proposition 5.3 and Lemma 5.4 (superadditivity across cutoffs).
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
@@ -1067,6 +1079,63 @@ theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound
     (add_le_add (add_le_add
       (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hf hfa)
       (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) le_rfl)
+
+/-- **Superadditivity across cutoffs.** For a.e. measurable `f` and `g` and cutoffs `s, t ≥ 0`,
+`∫₀ˢ f* + ∫₀ᵗ g* ≤ ∫₀^{s + t} (f + g)*`. Compare van den Bosch's thesis, Proposition 5.3 and
+Lemma 5.4. -/
+theorem le_integratedDecreasingRearrangement_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+    (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    μ.integratedDecreasingRearrangement f s + μ.integratedDecreasingRearrangement g t ≤
+      μ.integratedDecreasingRearrangement (f + g) (s + t) := by
+  -- Compare with the truncation formula `∫₀^{s + t} (f + g)* = inf_c (∫ (f + g - c) + (s + t) c)`,
+  -- using `(a - c) + (b - c) ≤ a + b - c` pointwise.
+  rw [μ.integratedDecreasingRearrangement_eq_iInf_lintegral_sub (hf.add hg)]
+  refine le_iInf fun c ↦ ?_
+  calc μ.integratedDecreasingRearrangement f s + μ.integratedDecreasingRearrangement g t
+      ≤ (∫⁻ y, (f y - c) ∂μ + ENNReal.ofReal s * c) +
+          (∫⁻ y, (g y - c) ∂μ + ENNReal.ofReal t * c) :=
+        add_le_add (μ.integratedDecreasingRearrangement_le_lintegral_sub hf s c)
+          (μ.integratedDecreasingRearrangement_le_lintegral_sub hg t c)
+    _ = ∫⁻ y, ((f y - c) + (g y - c)) ∂μ + ENNReal.ofReal (s + t) * c := by
+        rw [lintegral_add_left' (hf.sub_const c), ENNReal.ofReal_add hs ht]
+        ring
+    _ ≤ ∫⁻ y, ((f + g) y - c) ∂μ + ENNReal.ofReal (s + t) * c := by
+        gcongr with y
+        rcases eq_or_ne c ∞ with rfl | hctop
+        · simp
+        rcases le_total c (f y) with hc | hc
+        · calc f y - c + (g y - c) ≤ f y - c + g y := add_le_add le_rfl tsub_le_self
+            _ = (f + g) y - c := ENNReal.sub_add_eq_add_sub hc hctop
+        · rw [tsub_eq_zero_of_le hc, zero_add, Pi.add_apply]
+          exact tsub_le_tsub_right le_add_self c
+
+/-- **Superadditivity across cutoffs.** For finitely many a.e. measurable functions `h i` and
+cutoffs `τ i ≥ 0`, `∑ᵢ ∫₀^{τ i} (h i)* ≤ ∫₀^{∑ᵢ τ i} (∑ᵢ h i)*`. -/
+theorem sum_integratedDecreasingRearrangement_le {ι : Type*} {s : Finset ι}
+    {h : ι → α → ℝ≥0∞} (hh : ∀ i ∈ s, AEMeasurable (h i) μ) {τ : ι → ℝ}
+    (hτ : ∀ i ∈ s, 0 ≤ τ i) :
+    ∑ i ∈ s, μ.integratedDecreasingRearrangement (h i) (τ i) ≤
+      μ.integratedDecreasingRearrangement (∑ i ∈ s, h i) (∑ i ∈ s, τ i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.forall_mem_insert] at hh hτ
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (add_le_add le_rfl (ih hh.2 hτ.2)).trans
+      (μ.le_integratedDecreasingRearrangement_add hh.1 (Finset.aemeasurable_sum s hh.2) hτ.1
+        (Finset.sum_nonneg hτ.2))
+
+/-- For finitely many a.e. measurable functions `h i`,
+`∑ᵢ ∫₀ᵗ (h i)* ≤ ∫₀^{N t} (∑ᵢ h i)*`, where `N` is the number of functions. -/
+theorem sum_integratedDecreasingRearrangement_le_card_mul {ι : Type*} {s : Finset ι}
+    {h : ι → α → ℝ≥0∞} (hh : ∀ i ∈ s, AEMeasurable (h i) μ) (t : ℝ) :
+    ∑ i ∈ s, μ.integratedDecreasingRearrangement (h i) t ≤
+      μ.integratedDecreasingRearrangement (∑ i ∈ s, h i) (s.card * t) := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [μ.integratedDecreasingRearrangement_of_nonpos _ ht]
+  simpa [Finset.sum_const, nsmul_eq_mul] using
+    μ.sum_integratedDecreasingRearrangement_le hh (τ := fun _ ↦ t) fun _ _ ↦ ht.le
 
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
