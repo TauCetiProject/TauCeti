@@ -512,13 +512,12 @@ theorem homogeneousLittlewoodPaleyBlock_sum_littlewoodPaleyBlock_range {j : ℤ}
   have hN : (0 : ℝ) < 2 ^ N := by positivity
   rw [← _root_.sum_apply, ← littlewoodPaleyLowPass_def,
     littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, homogeneousLittlewoodPaleyBlock_apply,
-    homogeneousLittlewoodPaleyBlock_apply,
-    ← φ.coe_lowPassSchwartz hN.ne', fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.lowPassSchwartz hN.ne').hasTemperateGrowth (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
-    mul_comm, φ.mul_lowPassSchwartz_of_support_subset hN]
+    homogeneousLittlewoodPaleyBlock_apply]
   -- On the support of `ψⱼ`, `‖ξ‖ ≤ 2^j φ.rOut ≤ 2^N φ.rIn`.
-  refine (subset_tsupport _).trans <| (tsupport_comp_subset Complex.ofReal_zero _).trans
-    fun ξ hξ ↦ mem_closedBall_zero_iff.2 ?_
+  refine fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset φ hN
+    (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) ((subset_tsupport _).trans <|
+      (tsupport_comp_subset Complex.ofReal_zero _).trans fun ξ hξ ↦
+        mem_closedBall_zero_iff.2 ?_) u
   exact (φ.tsupport_littlewoodPaley_subset j hξ).2.trans hjN
 
 /-! ### Reconstruction -/

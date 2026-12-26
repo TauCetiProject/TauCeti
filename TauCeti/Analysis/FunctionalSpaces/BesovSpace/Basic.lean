@@ -537,19 +537,8 @@ omit [Fact (1 ≤ q)] in
 /-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`. -/
 theorem tendsto_rpow_mul_norm_block (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
     Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  simp_rw [← norm_weightedBlocks_apply]
-  have hmem := lp.memℓp u.weightedBlocks
-  rcases eq_or_ne q 0 with rfl | hq0'
-  · -- For `q = 0` only finitely many blocks are nonzero.
-    refine tendsto_const_nhds.congr' ?_
-    rw [← Nat.cofinite_eq_atTop]
-    filter_upwards [hmem.finite_dsupport.compl_mem_cofinite] with j hj
-    exact (norm_eq_zero.2 (not_not.1 hj)).symm
-  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq0' hq
-    have h := (hmem.summable hq0).tendsto_atTop_zero.rpow_const
-      (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
-    rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
-    exact h.congr fun j ↦ Real.rpow_rpow_inv (norm_nonneg _) hq0.ne'
+  simpa only [norm_weightedBlocks_apply, Nat.cofinite_eq_atTop] using
+    (lp.memℓp u.weightedBlocks).tendsto_norm_cofinite_zero hq
 
 open Filter Topology in
 /-- The set of `u ∈ B^s_{p,q}` whose weighted block norms `2^{js} ‖Δⱼ u‖_p` vanish at high

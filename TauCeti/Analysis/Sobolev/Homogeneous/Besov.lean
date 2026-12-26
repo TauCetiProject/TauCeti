@@ -311,7 +311,7 @@ theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
     SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s (ofHomogeneousBesovSpaceTwo G φ hs u)) =
       SeparationQuotient.mk u := by
   rw [SeparationQuotient.mk_eq_mk, ← HomogeneousBesovSpace.realization_eq_realization_iff hs,
-    HomogeneousBesovSpace.realization_eq_toDistr hs]
+    HomogeneousBesovSpace.realization_eq_toDistr (φ' := φ) hs]
   · simp only [toDistr_toHomogeneousBesovSpaceTwo, toDistr_ofHomogeneousBesovSpaceTwo]
   · simp only [toDistr_toHomogeneousBesovSpaceTwo, toDistr_ofHomogeneousBesovSpaceTwo,
       HomogeneousBesovSpace.realization_mem]
@@ -323,7 +323,7 @@ theorem ofHomogeneousBesovSpaceTwo_toHomogeneousBesovSpaceTwo
     (u : HomogeneousSobolevSpace G φ s 2) :
     ofHomogeneousBesovSpaceTwo G φ hs (toHomogeneousBesovSpaceTwo G φ s u) = u := by
   refine ext ?_
-  rw [toDistr_ofHomogeneousBesovSpaceTwo, HomogeneousBesovSpace.realization_eq_toDistr hs,
+  rw [toDistr_ofHomogeneousBesovSpaceTwo, HomogeneousBesovSpace.realization_eq_toDistr (φ' := φ) hs,
     toDistr_toHomogeneousBesovSpaceTwo]
   rw [toDistr_toHomogeneousBesovSpaceTwo]
   exact u.mem_vanishingAtLowFrequencies_toDistr

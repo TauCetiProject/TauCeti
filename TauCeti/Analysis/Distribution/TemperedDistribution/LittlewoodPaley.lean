@@ -167,8 +167,8 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
   (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`).
-* `TemperedDistribution.fourierMultiplierCLM_inv_smul_fourierMultiplierCLM_inv_smul_of_mul_rOut_le`:
-  of two low-pass truncations, one whose symbol equals `1` on the support of the other is absorbed.
+* `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset`:
+  a low-pass truncation is absorbed by a multiplier supported where the truncation symbol is `1`.
 * `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
   truncations `Sⱼ` on Schwartz functions, which extend to the operators on tempered distributions
   (`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`), have spectra in balls
@@ -1031,25 +1031,17 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
     (inv_ne_zero hR)] at hgf
   exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
 
-/-- **The wider of two low-pass truncations is absorbed by the narrower one.** If the support
-radius `R' * φ'.rOut` of the symbol `φ' (R'⁻¹ ·)`, `R' > 0`, is at most the radius `R * φ.rIn` on
-which `φ (R⁻¹ ·)` equals `1`, then truncating first by `φ (R⁻¹ ·)` and then by `φ' (R'⁻¹ ·)` is the
-truncation by `φ' (R'⁻¹ ·)`. -/
-theorem fourierMultiplierCLM_inv_smul_fourierMultiplierCLM_inv_smul_of_mul_rOut_le
-    {φ' : ContDiffBump (0 : E)} {R R' : ℝ} (hR' : 0 < R') (h : R' * φ'.rOut ≤ R * φ.rIn)
-    (u : 𝓢'(E, F)) :
-    fourierMultiplierCLM F (fun ξ ↦ (φ' (R'⁻¹ • ξ) : ℂ))
-      (fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) u) =
-        fourierMultiplierCLM F (fun ξ ↦ (φ' (R'⁻¹ • ξ) : ℂ)) u := by
-  have hR : 0 < R :=
-    pos_of_mul_pos_left ((mul_pos hR' φ'.rOut_pos).trans_le h) φ.rIn_pos.le
-  rw [← φ'.coe_lowPassSchwartz hR'.ne', ← φ.coe_lowPassSchwartz hR.ne',
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
-      (SchwartzMap.hasTemperateGrowth _), mul_comm,
-    φ.mul_lowPassSchwartz_of_support_subset hR]
-  rw [φ'.coe_lowPassSchwartz]
-  exact (Function.support_subset_iff'.2 (φ'.ofReal_apply_inv_smul_eq_zero hR')).trans
-    (Metric.closedBall_subset_closedBall h)
+/-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
+growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
+then truncating by `φ (R⁻¹ ·)` before applying the multiplier by `g` changes nothing. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset {R : ℝ} (hR : 0 < R)
+    {g : E → ℂ} (hg : g.HasTemperateGrowth)
+    (hsupp : Function.support g ⊆ Metric.closedBall 0 (R * φ.rIn)) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g (fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) u) =
+      fourierMultiplierCLM F g u := by
+  rw [← φ.coe_lowPassSchwartz hR.ne', fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (φ.lowPassSchwartz hR.ne').hasTemperateGrowth hg,
+    mul_comm, φ.mul_lowPassSchwartz_of_support_subset hR hsupp]
 
 /-- **The low-frequency truncations are bounded on `Lᵖ` uniformly in `N`.** For every
 `1 ≤ p ≤ ∞`, every `N` and every `f ∈ Lᵖ`, the truncation `S_{N+1} f = ∑_{j ≤ N} Δⱼ f` is a

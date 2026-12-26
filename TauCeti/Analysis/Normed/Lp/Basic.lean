@@ -892,10 +892,10 @@ theorem memℓp_pow_iff {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClas
       obtain ⟨i, hi⟩ := (ht.eventually_gt_atTop M).exists
       exact hi.not_ge (hM ⟨i, rfl⟩)
     · -- For `p < ∞`, the terms of a sequence in `ℓᵖ` tend to zero.
-      have hpr : 0 < p.toReal := ENNReal.toReal_pos hp hptop
-      obtain ⟨i, hi⟩ := ((hf.summable hpr).tendsto_atTop_zero.eventually
-        (gt_mem_nhds zero_lt_one)).exists
-      exact hi.not_ge (Real.one_le_rpow (hle i) hpr.le)
+      have ht := hf.tendsto_norm_cofinite_zero hptop
+      rw [Nat.cofinite_eq_atTop] at ht
+      obtain ⟨i, hi⟩ := (ht.eventually (gt_mem_nhds zero_lt_one)).exists
+      exact hi.not_ge (hle i)
   · rintro (hr | ⟨hr, rfl⟩)
     · exact Memℓp.of_norm_le_geometric (C := 1) hr
         (fun i ↦ by rw [norm_pow, one_mul]) hp

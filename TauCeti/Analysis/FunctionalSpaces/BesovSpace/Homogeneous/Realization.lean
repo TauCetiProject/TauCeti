@@ -83,14 +83,15 @@ theorem MemHomogeneousBesov.existsUnique_mem_vanishingAtLowFrequencies {u : 𝓢
 
 /-- **Independence of the bump function, up to the critical regularity.** Let `u ∈ \dot B^s_{p,q}`
 with `s < n / p`, or `s = n / p` and `q < ∞`, where `n` is the dimension of `E` and `1/∞ = 0`. If
-`u` lies in the space `𝓢'_h` of the bump function `φ`, then it lies in the space `𝓢'_h` of every
+`u` lies in the space `𝓢'_h` of some bump function `φ₁`, then it lies in the space `𝓢'_h` of every
 bump function `φ'`: the blocks of `u` tend to `0` in `L^∞` as `j → -∞`. -/
 theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, F)}
     (hu : u.MemHomogeneousBesov φ s p q)
     (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≠ ∞))
-    (hu' : u ∈ vanishingAtLowFrequencies F φ) (φ' : ContDiffBump (0 : E)) :
-    u ∈ vanishingAtLowFrequencies F φ' := by
-  obtain ⟨b, hb, g, hg, hgb⟩ := hu.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq
+    {φ₁ : ContDiffBump (0 : E)} (hu' : u ∈ vanishingAtLowFrequencies F φ₁)
+    (φ' : ContDiffBump (0 : E)) : u ∈ vanishingAtLowFrequencies F φ' := by
+  obtain ⟨b, hb, g, hg, hgb⟩ :=
+    (hu.of_bump φ₁).exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq
   exact mem_vanishingAtLowFrequencies_of_tendsto_block hu' (.of_forall hg)
     (squeeze_zero_norm (fun j ↦ (hgb j).le) (hb.tendsto_two_rpow_mul_atBot hs)) φ'
 
@@ -180,13 +181,18 @@ theorem realization_mem (u : HomogeneousBesovSpace F φ s p q) (φ' : ContDiffBu
     (hs.imp_right (.imp_right fun hq ↦ ne_top_of_le_ne_top ENNReal.one_ne_top hq))
     (realizationFun_spec hs u).1 φ'
 
-/-- The realisation of `u` is the only `v` in the space `𝓢'_h` of `φ`, the bump function of the
-Besov space, such that `u - v` has spectrum at the origin. -/
-theorem realization_eq_iff (u : HomogeneousBesovSpace F φ s p q) (v : 𝓢'(E, F)) :
-    realization hs u = v ↔ v ∈ vanishingAtLowFrequencies F φ ∧
+/-- The realisation of `u` is the only `v` in the space `𝓢'_h` of a bump function `φ'`, which
+may be any one, such that `u - v` has spectrum at the origin. -/
+theorem realization_eq_iff (u : HomogeneousBesovSpace F φ s p q) (v : 𝓢'(E, F))
+    (φ' : ContDiffBump (0 : E)) :
+    realization hs u = v ↔ v ∈ vanishingAtLowFrequencies F φ' ∧
       IsVanishingOn (𝓕 (u.toDistr - v) : 𝓢'(E, F)) {0}ᶜ :=
-  ⟨fun h ↦ h ▸ ⟨realization_mem hs u φ, isVanishingOn_fourier_toDistr_sub_realization hs u⟩,
-    fun h ↦ realizationFun_eq hs u h.1 h.2⟩
+  ⟨fun h ↦ h ▸ ⟨realization_mem hs u φ', isVanishingOn_fourier_toDistr_sub_realization hs u⟩,
+    fun h ↦ realizationFun_eq hs u
+      (((memHomogeneousBesov_toDistr u).of_isVanishingOn_fourier_sub h.2)
+        |>.mem_vanishingAtLowFrequencies_of_bump
+          (hs.imp_right (.imp_right fun hq ↦ ne_top_of_le_ne_top ENNReal.one_ne_top hq)) h.1 φ)
+      h.2⟩
 
 /-- The realisation of `u` is the sum `∑_{j ∈ ℤ} Pⱼ u` of the homogeneous blocks of `u`. -/
 theorem tendsto_sum_realization (u : HomogeneousBesovSpace F φ s p q) :
@@ -200,14 +206,15 @@ theorem tendsto_sum_realization (u : HomogeneousBesovSpace F φ s p q) :
 
 /-- The realisation of an element of `𝓢'_h` is its distribution. -/
 theorem realization_eq_toDistr (u : HomogeneousBesovSpace F φ s p q)
-    (hu : u.toDistr ∈ vanishingAtLowFrequencies F φ) : realization hs u = u.toDistr :=
-  (realization_eq_iff hs u _).2 ⟨hu, fun ψ _ ↦ by simp⟩
+    {φ' : ContDiffBump (0 : E)} (hu : u.toDistr ∈ vanishingAtLowFrequencies F φ') :
+    realization hs u = u.toDistr :=
+  (realization_eq_iff hs u _ φ').2 ⟨hu, fun ψ _ ↦ by simp⟩
 
 /-- The realisation vanishes exactly on the null space of the homogeneous Besov seminorm, so it
 descends to an injective map on `SeparationQuotient (HomogeneousBesovSpace F φ s p q)`. -/
 theorem realization_eq_zero_iff [Fact (1 ≤ q)] (u : HomogeneousBesovSpace F φ s p q) :
     realization hs u = 0 ↔ ‖u‖ = 0 := by
-  rw [realization_eq_iff, norm_eq_zero_iff, sub_zero]
+  rw [realization_eq_iff (φ' := φ), norm_eq_zero_iff, sub_zero]
   exact and_iff_right (zero_mem _)
 
 /-- Two elements have the same realisation exactly when they are inseparable, at seminorm
