@@ -57,9 +57,6 @@ so that the tangent shrinks by at most `ρᵏ`, the best `ρ` being
   any `y` with `T y - σ • y = x`.
 * `ContinuousLinearMap.sub_mul_norm_starProjection_mul_norm_inverse_apply_sub_le`: the tangent
   bound for one step `y = (T - σ)⁻¹ x` of shifted inverse iteration.
-* `ContinuousLinearMap.inverse_sub_smul_one_apply_of_apply_eq_smul` and
-  `ContinuousLinearMap.eigenspace_inverse_sub_smul_one`: the eigenvectors and eigenspaces of
-  `(T - σ)⁻¹` when `T - σ` is invertible.
 * `ContinuousLinearMap.norm_starProjection_mul_norm_inverse_pow_apply_sub_le`: the tangent bound
   for `k` steps `y = (T - σ)⁻ᵏ x` of inverse iteration with a fixed shift.
 

@@ -74,8 +74,7 @@ theorem inverse_sub_smul_one_apply_of_apply_eq_smul {f : M →L[K] M} {σ μ : K
   rcases eq_or_ne μ σ with rfl | h
   · rw [sub_self, zero_smul] at hinv
     simp [← hinv]
-  · conv_rhs => rw [← hinv]
-    rw [smul_smul, inv_mul_cancel₀ (sub_ne_zero.2 h), one_smul]
+  · exact (eq_inv_smul_iff₀ (sub_ne_zero.2 h)).2 hinv
 
 /-- If `f - σ` is invertible, the eigenspace of `(f - σ)⁻¹` for `(μ - σ)⁻¹` is the eigenspace of
 `f` for `μ`. For `μ = σ` both are `⊥`. -/
@@ -92,8 +91,7 @@ theorem eigenspace_inverse_sub_smul_one {f : M →L[K] M} {σ : K} (hσ : IsUnit
   rcases eq_or_ne μ σ with rfl | h
   · rw [sub_self, inv_zero, zero_smul] at hx'
     simp [← hx']
-  · have : (f - σ • 1) x = (μ - σ) • x := by
-      rw [← hx', smul_smul, mul_inv_cancel₀ (sub_ne_zero.2 h), one_smul, hx']
+  · have : (f - σ • 1) x = (μ - σ) • x := (inv_smul_eq_iff₀ (sub_ne_zero.2 h)).1 hx'
     simpa [sub_smul, sub_eq_iff_eq_add] using this
 
 end Inverse
