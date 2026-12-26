@@ -172,20 +172,22 @@ private theorem integral_im_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] 
     ring
   rwa [hΔ, hd, hd] at h
 
-/-- The boundary integrand `u ∂_ν w - w ∂_ν u` is integrable on a sphere near which `u` and `w`
-are `C¹`. -/
-private theorem integrableOn_sphere_flux [MeasurableSpace E] [BorelSpace E] {s : ℝ} (hs : 0 ≤ s)
+/-- The boundary integrand `u ∂_ν w - w ∂_ν u` of Green's second identity, where `∂_ν` is the
+derivative along the radial unit vector `(x - c) / ‖x - c‖`, is integrable for
+`(n - 1)`-dimensional Hausdorff measure on every sphere `sphere c s` near which `u` and `w` are
+`C¹`. -/
+theorem integrableOn_sphere_mul_fderiv_sub_mul_fderiv [MeasurableSpace E] [BorelSpace E] {s : ℝ}
     (hu : ∀ x ∈ sphere c s, ContDiffAt ℝ 1 u x) (hw : ∀ x ∈ sphere c s, ContDiffAt ℝ 1 w x) :
     IntegrableOn (fun x ↦ u x * fderiv ℝ w x (‖x - c‖⁻¹ • (x - c)) -
       w x * fderiv ℝ u x (‖x - c‖⁻¹ • (x - c))) (sphere c s) μHE[finrank ℝ E - 1] := by
   refine ContinuousOn.integrableOn_sphere_euclideanHausdorffMeasure ?_
-  rcases hs.eq_or_lt' with rfl | hs0
+  rcases eq_or_ne s 0 with rfl | hs0
   · rw [sphere_zero]
     exact continuousOn_singleton _ _
   refine fun x hx ↦ ContinuousAt.continuousWithinAt ?_
   have hv : ContinuousAt (fun y ↦ ‖y - c‖⁻¹ • (y - c)) x :=
     ((continuous_norm.comp (continuous_sub_right c)).continuousAt.inv₀
-      (norm_ne_zero_iff.2 (sub_ne_zero.2 (ne_of_mem_sphere hx hs0.ne')))).smul
+      (norm_ne_zero_iff.2 (sub_ne_zero.2 (ne_of_mem_sphere hx hs0)))).smul
       (continuous_sub_right c).continuousAt
   exact ((hu x hx).continuousAt.mul (((hw x hx).continuousAt_fderiv one_ne_zero).clm_apply hv)).sub
     ((hw x hx).continuousAt.mul (((hu x hx).continuousAt_fderiv one_ne_zero).clm_apply hv))
@@ -211,11 +213,11 @@ theorem setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian [Measu
       fun x hx ↦ (((hu x hx).continuousAt.mul (hw x hx).continuousAt_laplacian).sub
         ((hw x hx).continuousAt.mul (hu x hx).continuousAt_laplacian)).continuousWithinAt
       ).mono_set (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall)
-  have hflux {s : ℝ} (hs : 0 ≤ s) (hsK : sphere c s ⊆ closedBall c r₂ \ ball c r₁) :=
-    integrableOn_sphere_flux hs (fun x hx ↦ (hu x (hsK hx)).of_le one_le_two)
+  have hflux {s : ℝ} (hsK : sphere c s ⊆ closedBall c r₂ \ ball c r₁) :=
+    integrableOn_sphere_mul_fderiv_sub_mul_fderiv (fun x hx ↦ (hu x (hsK hx)).of_le one_le_two)
       fun x hx ↦ (hw x (hsK hx)).of_le one_le_two
-  have h₂ := hflux (hr₁.trans hr) (sphere_subset_closedBall_sdiff_ball hr le_rfl)
-  have h₁ := hflux hr₁ (sphere_subset_closedBall_sdiff_ball le_rfl hr)
+  have h₂ := hflux (sphere_subset_closedBall_sdiff_ball hr le_rfl)
+  have h₁ := hflux (sphere_subset_closedBall_sdiff_ball le_rfl hr)
   apply Complex.ext
   · rw [← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm hint, Complex.sub_re,
       ← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm h₂, ← Complex.reCLM_apply,
