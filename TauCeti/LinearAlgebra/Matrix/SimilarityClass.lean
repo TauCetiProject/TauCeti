@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.End.Invariant
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -74,6 +75,8 @@ These classes index the class functions on all square matrices of the Hall algeb
   conjugate in `GL n k`.
 * `Matrix.isConj_transpose`: every square matrix over a field is conjugate to its transpose;
   `Matrix.GeneralLinearGroup.isConj_transpose` is the same statement in the general linear group.
+* `Matrix.GeneralLinearGroup.isConj_inv_inverseTranspose`: inverse transpose sends each
+  invertible matrix to a conjugate of its inverse.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`: a semisimple block triangular
   map is similar to its block diagonal part.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_eq_of_sylvester`: on a Fitting component
@@ -826,5 +829,11 @@ theorem GeneralLinearGroup.isConj_transpose {K : Type*} [Field K] (g : GL n K) :
     IsConj g (GeneralLinearGroup.transposeMulEquiv n g).unop := by
   obtain ⟨c, hc⟩ := Matrix.isConj_transpose (g : Matrix n n K)
   exact ⟨toUnits c, Units.ext <| by simpa [SemiconjBy] using hc⟩
+
+/-- Over a field the inverse transpose of an invertible matrix is conjugate to its inverse. -/
+theorem GeneralLinearGroup.isConj_inv_inverseTranspose {K : Type*} [Field K] (g : GL n K) :
+    IsConj g⁻¹ (GeneralLinearGroup.inverseTranspose g) := by
+  simpa only [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv] using
+    GeneralLinearGroup.isConj_transpose g⁻¹
 
 end Matrix
