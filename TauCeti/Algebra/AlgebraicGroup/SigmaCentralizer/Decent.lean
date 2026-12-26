@@ -28,11 +28,14 @@ motivating case `L` is the completed maximal unramified extension of a nonarchim
 Let `b` be decent of period `r`, with cocharacter `l` and equation `b σ(b) ⋯ σ^(r-1)(b) = l(π)`. If
 `b σ(g) = g b`, then `l(π) σ^r(g) = g l(π)`. If `σ ^ r c = π ^ n c` has only the solution `c = 0`
 for `n ≠ 0`, then it follows that `σ ^ r` fixes `g`, also for `g ∈ G(A ⊗[E] L)` with `A` flat over
-`E`. So `g` comes from `G(A ⊗[E] K)`, where `K` is the subring of `L` fixed by `σ ^ r`, and on flat
-algebras `J_b` is the `σ`-centralizer of a point of `G(K)`. For a local field, `K` is the unramified
-extension of degree `r`.
+`E`. So `g` comes from `G(A ⊗[E] K)`, where `K` is the subring of `L` fixed by `σ ^ r`. If `b` is
+the image of a point of `G(K)`, then on flat algebras `J_b` is the `σ`-centralizer of this point.
+For a local field, `K` is the unramified extension of degree `r`.
 
 ## Main definitions and results
+
+All of them assume that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`, and the last two that `b`
+is the image of a point of `G(K)`.
 
 * `TauCeti.IsDecentPoint.mapValue_map_pow_eq_self_of_mem_fixedSubgroup`: `σ ^ r` fixes the points of
   the `σ`-centralizer with values in a flat `E`-algebra `A`.
@@ -102,9 +105,9 @@ theorem mapValue_map_pow_eq_self_of_mem_fixedSubgroup (h : IsDecentPoint σ π b
   rw [hτr, hincl, hcongr] at key
   exact key (AlgHom.mem_fixedSubgroup_innerTwist_iff.1 hg).symm
 
-/-- Let `ι : K → L` be injective with image the subring fixed by `σ ^ r`. For a decent point `b` of
-period `r`, every point of the `σ`-centralizer of `b` with values in a flat algebra `A` comes from
-`G(A ⊗[E] K)`. -/
+/-- Suppose that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`, and let `ι : K → L` be injective
+with image the subring fixed by `σ ^ r`. For a decent point `b` of period `r` and a flat `E`-algebra
+`A`, every point `g` of `G(A ⊗[E] L)` with `b σ(g) = g b` comes from `G(A ⊗[E] K)`. -/
 theorem exists_mapValue_map_eq_of_mem_fixedSubgroup {K : Type*} [CommRing K] [Algebra E K]
     {ι : K →ₐ[E] L} (h : IsDecentPoint σ π b r l)
     (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
@@ -123,11 +126,12 @@ variable {K : Type*} [CommRing K] [Algebra E K] {ι : K →ₐ[E] L} {σ₀ : K 
   {b₀ : WithConv (H →ₐ[E] K)}
 
 variable (A) in
-/-- **The `σ`-centralizer of a decent point is defined over the subring fixed by `σ ^ r`.** Let `ι :
-K → L` be injective with image the subring fixed by `σ ^ r`, let `σ₀` be the restriction of `σ` to
-`K`, and let `b₀ ∈ G(K)` be a point whose image in `G(L)` is decent of period `r`. For every flat
-`E`-algebra `A`, the map `G(A ⊗[E] K) → G(A ⊗[E] L)` identifies the `σ₀`-centralizer of `b₀` with
-the `σ`-centralizer of the image of `b₀`. -/
+/-- **The `σ`-centralizer of a decent point is defined over the subring fixed by `σ ^ r`.** Suppose
+that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Let `ι : K → L` be injective with image the
+subring fixed by `σ ^ r`, let `σ₀` be the restriction of `σ` to `K`, and let `b₀ ∈ G(K)` be a point
+whose image in `G(L)` is decent of period `r`. For every flat `E`-algebra `A`, the map
+`G(A ⊗[E] K) → G(A ⊗[E] L)` identifies the `σ₀`-centralizer of `b₀` with the `σ`-centralizer of the
+image of `b₀`. -/
 noncomputable def fixedSubgroupInnerTwistEquiv
     (h : IsDecentPoint σ π (AlgHom.mapValue ι b₀) r l)
     (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
@@ -179,12 +183,12 @@ variable {E K H : Type u} {L : Type v} [CommRing E] [CommRing K] [Algebra E K] [
   (hι : Function.Injective ι) (hr : {x | (σ ^ r) x = x} = Set.range ι)
   (hσ₀ : ι.comp σ₀ = (σ : L →ₐ[E] L).comp ι)
 
-/-- **The `σ`-centralizer of a decent point is representable.** Let `ι : K → L` be injective with
-image the subring fixed by `σ ^ r`, let `K` be finite projective over `E`, let `σ₀` be the
-restriction of `σ` to `K`, and let `b₀ ∈ G(K)` be a point whose image `b` in `G(L)` is decent of
-period `r`. The affine group `sigmaCentralizer σ₀ b₀` over `E` represents the functor that sends a
-flat `E`-algebra `A` to the group of all `g ∈ G(A ⊗[E] L)` with `b σ(g) = g b`. If `E` is a field,
-then every `A` is flat. -/
+/-- **The `σ`-centralizer of a decent point is representable.** Suppose that `σ ^ r c = π ^ n c`
+implies `c = 0` for `n ≠ 0`. Let `ι : K → L` be injective with image the subring fixed by `σ ^ r`,
+let `K` be finite projective over `E`, let `σ₀` be the restriction of `σ` to `K`, and let
+`b₀ ∈ G(K)` be a point whose image `b` in `G(L)` is decent of period `r`. The affine group
+`sigmaCentralizer σ₀ b₀` over `E` represents the functor that sends a flat `E`-algebra `A` to the
+group of all `g ∈ G(A ⊗[E] L)` with `b σ(g) = g b`. If `E` is a field, then every `A` is flat. -/
 noncomputable def sigmaCentralizerPointsMulEquiv (A : Type w) [CommRing A] [Algebra E A]
     [Module.Flat E A] :
     WithConv (CommHopfAlgCat.sigmaCentralizer σ₀ b₀ →ₐ[E] A) ≃*

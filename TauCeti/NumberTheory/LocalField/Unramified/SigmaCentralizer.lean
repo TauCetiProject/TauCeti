@@ -25,7 +25,7 @@ of finite type if `G` is.
 ## Main definitions and results
 
 * `TauCeti.MaxUnramifiedCompletion.exists_isDecentPoint_mapValue_eq`: decent points of period `r`
-  come from `E_r`, together with their cocharacter.
+  come from points of `G(E_r)` that are decent of period `r`, with a cocharacter over `E_r`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizer`: the affine group `J_b`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: it represents the functor
   above.
@@ -58,8 +58,9 @@ variable [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]]
 
 attribute [local instance] isUnramified_unramifiedExtension
 
-/-- A decent point of `G(Breve E)` of period `r` is the image of a decent point of `G(E_r)` of
-period `r`. -/
+/-- Let `ϖ` be a unit of `E` whose valuation is not `1`. A decent point of `G(Breve E)` of period
+`r` for `ϖ` is the image of a point of `G(E_r)` that is decent of period `r` for `ϖ`, with a
+cocharacter over `E_r`. -/
 theorem exists_isDecentPoint_mapValue_eq {b : WithConv (H →ₐ[E] Breve E)}
     {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
     (h : IsDecentPoint (frobenius E) (Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ) b r l)
@@ -76,8 +77,9 @@ theorem exists_isDecentPoint_mapValue_eq {b : WithConv (H →ₐ[E] Breve E)}
 
 /-- **The algebraic `σ`-centralizer.** The affine group over `E` attached to a point `b₀` of
 `G(E_r)`, whose points over an `E`-algebra `A` are the `g ∈ G(A ⊗[E] E_r)` with `b₀ σ(g) = g b₀`,
-for the Frobenius `σ` of `E_r`. If the image of `b₀` in `G(Breve E)` is decent of period `r`, then
-this is the algebraic `σ`-centralizer of the image (`frobeniusCentralizerPointsMulEquiv`). -/
+for the Frobenius `σ` of `E_r`. If the image of `b₀` in `G(Breve E)` is decent of period `r` for a
+unit of `E` whose valuation is not `1`, then this is the algebraic `σ`-centralizer of the image
+(`frobeniusCentralizerPointsMulEquiv`). -/
 -- The body is exposed because `coe_frobeniusCentralizerPointsMulEquiv` applies
 -- `CommHopfAlgCat.sigmaCentralizerPointsMulEquiv` to points of this group. This is not an `abbrev`,
 -- because instance search then does not find the multiplication on the points over the field `E`.
@@ -105,10 +107,10 @@ variable {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
   (h : IsDecentPoint (frobenius E) (Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ)
     (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) r l) (hϖ : valuation E ϖ ≠ 1)
 
-/-- **The `σ`-centralizer of a decent point of `G(Breve E)` is representable.** Let the image `b` of
-`b₀` in `G(Breve E)` be decent of period `r`. The affine group `frobeniusCentralizer b₀` over `E`
-represents the functor that sends an `E`-algebra `A` to the group of all `g ∈ G(A ⊗[E] Breve E)`
-with `b σ(g) = g b`. -/
+/-- **The `σ`-centralizer of a decent point of `G(Breve E)` is representable.** Let `ϖ` be a unit of
+`E` whose valuation is not `1`, and let the image `b` of `b₀` in `G(Breve E)` be decent of period
+`r` for `ϖ`. The affine group `frobeniusCentralizer b₀` over `E` represents the functor that sends
+an `E`-algebra `A` to the group of all `g ∈ G(A ⊗[E] Breve E)` with `b σ(g) = g b`. -/
 noncomputable def frobeniusCentralizerPointsMulEquiv (A : Type w) [CommRing A] [Algebra E A] :
     WithConv (frobeniusCentralizer b₀ →ₐ[E] A) ≃*
       ↥(fixedSubgroup ((frobenius E : Breve E →ₐ[E] Breve E).innerTwist A
