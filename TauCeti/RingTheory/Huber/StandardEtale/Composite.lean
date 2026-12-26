@@ -245,10 +245,12 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
       weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight a ∈ R := fun a ha ↦ by
     have ha' : IsIntegral S a := (P.mem_plus_iff _).mp ha
     have hc : IsIntegral (tateSeriesPlus M C S) (c a) := ha'.map_of_comp_eq d c (by ext; rfl)
+    change IsIntegral (tateSeriesPlus M C S) _
     simpa only [c, algebraMap_weightedRestrictedSubring] using hc
-  rw [← Pair.weighted_plus_one_weight] at hg
-  exact Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
-    (fun _ _ ht ↦ hSR (weightedC_mul_weightedX_mem_weightedSubring ht)) hg
+  refine Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
+    (fun _ _ ht ↦ hSR (weightedC_mul_weightedX_mem_weightedSubring ht)) ?_
+  rw [Pair.weighted_plus_one_weight]
+  exact hg
 
 /-- The induced morphism of Huber pairs is a quotient mapping. -/
 theorem isQuotientMapping_tateSeriesPairHom (P : StandardEtalePresentation Aplus ϖ Cplus)
