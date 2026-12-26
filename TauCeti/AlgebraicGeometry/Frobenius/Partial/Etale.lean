@@ -20,8 +20,8 @@ Frobenius.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.isPullback_of_comp_eq_qPowerFrobenius`: the square formed by `F` and the
-  partial Frobenius of `P` is cartesian.
+* `AlgebraicGeometry.Scheme.isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius`: the square
+  formed by `F` and the partial Frobenius of `P` is cartesian.
 
 ## References
 
@@ -45,9 +45,9 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y : Sc
 a finite field, and `F` an endomorphism of `T` over the partial Frobenius `id × Frob_Y`. If `F`
 commutes with an endomorphism `G`, for instance one over `Frob_X × id`, and `F ≫ G` is the `q`-power
 Frobenius of `T`, then the square formed by `F` and `id × Frob_Y` is cartesian. -/
-theorem isPullback_of_comp_eq_qPowerFrobenius {T : Scheme.{u}} (π : T ⟶ P) [Etale π] {F G : T ⟶ T}
-    (hF : F ≫ π = π ≫ partialFrobenius h ha) (hcomm : F ≫ G = G ≫ F)
-    (hFG : F ≫ G = qPowerFrobenius k (π ≫ fst ≫ f) a ha) :
+theorem isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius {T : Scheme.{u}} (π : T ⟶ P)
+    [Etale π] {F G : T ⟶ T} (hF : F ≫ π = π ≫ partialFrobenius h ha)
+    (hcomm : F ≫ G = G ≫ F) (hFG : F ≫ G = qPowerFrobenius k (π ≫ fst ≫ f) a ha) :
     IsPullback F π π (partialFrobenius h ha) :=
   π.isPullback_of_comp_eq_iterateFrobenius π
     ((partialFrobenius_comp_partialFrobenius_flip h ha).trans (qPowerFrobenius_eq_iterated ..))

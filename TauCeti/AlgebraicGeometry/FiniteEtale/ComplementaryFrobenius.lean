@@ -29,7 +29,7 @@ composites in both orders with some endomorphism `G` are the `n`-fold Frobenius 
 square of `F` is cartesian
 (`AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`), so `F` makes a finite étale
 `T` equivariant for `φ`. For the partial Frobenius maps of a product this is
-`AlgebraicGeometry.Scheme.isPullback_of_comp_eq_qPowerFrobenius`.
+`AlgebraicGeometry.Scheme.isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius`.
 
 ## Main definitions
 
