@@ -409,7 +409,7 @@ example :
 
 end PassportRecord
 
-/-! ### The primitivization `2T1-2_2_1.1-a` of `4T1-4_4_2.2` -/
+/-! ### The map row `2T1-2_2_1.1-a`, certifying the primitivization of `4T1-4_4_2.2` -/
 
 /-- The stored triple of the map row `2T1-2_2_1.1-a`, in the database's convention: the
 transposition over `0` and over `1`, and the identity over `∞`. -/
