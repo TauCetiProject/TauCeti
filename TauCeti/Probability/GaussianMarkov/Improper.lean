@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.LinearAlgebra.Matrix.PseudoDet
 public import TauCeti.Probability.MarkovRandomField.FullConditional
-import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.Probability.GaussianMarkov.FullConditional
 
 /-!

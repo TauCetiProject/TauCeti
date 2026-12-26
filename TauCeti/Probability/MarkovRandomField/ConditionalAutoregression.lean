@@ -60,15 +60,9 @@ theorem posDef_iff_forall_hasEigenvalue_pos {C : Matrix S S ℝ} {κ : S → ℝ
     (hκ : ∀ i, 0 < κ i) (hsymm : ∀ i j, C i j * κ j = C j i * κ i) :
     ((diagonal κ)⁻¹ * (1 - C)).PosDef ↔
       ∀ r : ℝ, Module.End.HasEigenvalue (toLin' (1 - C)) r → 0 < r := by
-  have hH : ((diagonal κ)⁻¹ * (1 - C)).IsHermitian := by
-    refine IsHermitian.ext fun i j ↦ ?_
-    rw [inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', diagonal_mul, diagonal_mul, star_trivial]
-    rcases eq_or_ne i j with rfl | hij
-    · rfl
-    · rw [Matrix.sub_apply, Matrix.sub_apply, one_apply_ne hij, one_apply_ne hij.symm,
-        Pi.inv_apply, Pi.inv_apply]
-      field_simp [(hκ i).ne', (hκ j).ne']
-      linarith [hsymm i j]
+  have hH : ((diagonal κ)⁻¹ * (1 - C)).IsHermitian :=
+    isHermitian_iff_isSymm.2 <| isSymm_inv_diagonal_mul (fun i ↦ (hκ i).ne') fun i j hij ↦ by
+      simp [one_apply_ne hij, one_apply_ne hij.symm, hsymm i j]
   simp only [Module.End.hasEigenvalue_iff_mem_spectrum, toLin'_apply', spectrum_mulVecLin]
   exact posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos hκ hH
 

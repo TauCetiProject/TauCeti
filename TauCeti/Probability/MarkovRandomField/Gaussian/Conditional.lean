@@ -126,6 +126,25 @@ theorem hasGaussianFullConditionals_iff {π : (S → ℝ) → ℝ≥0} {μ : S �
         gaussianPDF (μ i + ∑ j ∈ univ.erase i, C i j * (x j - μ j)) (κ i) :=
   Iff.rfl
 
+private theorem gaussianPDF_inv_diagonal_mul_one_sub (μ : S → ℝ) {C : Matrix S S ℝ}
+    {κ : S → ℝ≥0} (hκ : ∀ i, (κ i : ℝ) ≠ 0) {i : S} (hCi : C i i = 0) (x : S → ℝ) :
+    let Q := (diagonal fun j ↦ (κ j : ℝ))⁻¹ * (1 - C)
+    gaussianPDF (μ i - (Q i i)⁻¹ * ∑ j ∈ univ.erase i, Q i j * (x j - μ j))
+        (Q i i)⁻¹.toNNReal =
+      gaussianPDF (μ i + ∑ j ∈ univ.erase i, C i j * (x j - μ j)) (κ i) := by
+  intro Q
+  have hentry (j : S) : Q i j = (κ i : ℝ)⁻¹ * (1 - C) i j := by
+    change ((diagonal fun j ↦ (κ j : ℝ))⁻¹ * (1 - C)) i j = _
+    rw [inv_diagonal_of_ne_zero hκ, diagonal_mul, Pi.inv_apply]
+  rw [hentry, Matrix.sub_apply, one_apply_eq, hCi, sub_zero, mul_one, inv_inv, Real.toNNReal_coe]
+  congr 1
+  rw [sub_eq_add_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [hentry, Matrix.sub_apply, one_apply_ne (Finset.ne_of_mem_erase hj).symm]
+  field_simp [hκ i]
+  ring
+
 /-- **Conditional autoregression.** If `C` has zero diagonal and the precision matrix
 `diag(κ)⁻¹ (1 - C)` is positive definite, then the law `N(μ, (1 - C)⁻¹ diag(κ))` has the Gaussian
 full conditionals with coefficients `C` and variances `κ`, and Lebesgue measure with its density
@@ -147,24 +166,13 @@ theorem hasGaussianFullConditionals_gaussianDensity (μ : S → ℝ) {C : Matrix
     have hsing : ¬IsUnit (diagonal fun i ↦ (κ i : ℝ)).det :=
       fun h ↦ (isUnit_det_diagonal_iff.1 h i).ne_zero h0
     simpa [hQdef, nonsing_inv_apply_not_isUnit _ hsing] using hQ.diag_pos (i := i)
-  have hMunit : IsUnit (diagonal fun i ↦ (κ i : ℝ)).det :=
-    isUnit_det_diagonal_iff.2 fun i ↦ (hκ i).isUnit
-  have hV : (1 - C)⁻¹ * diagonal (fun i ↦ (κ i : ℝ)) = Q⁻¹ := by
-    rw [hQdef, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hMunit]
-  have hentry (i j : S) : Q i j = (κ i : ℝ)⁻¹ * (1 - C) i j := by
-    rw [hQdef, inv_diagonal_of_ne_zero hκ, diagonal_mul, Pi.inv_apply]
+  have hV : (1 - C)⁻¹ * diagonal (fun i ↦ (κ i : ℝ)) = Q⁻¹ :=
+    (inv_inv_diagonal_mul (fun i ↦ (hκ i).isUnit) (1 - C)).symm
   rw [hV]
   refine ⟨fun i x ↦ ?_, by rw [withDensity_gaussianDensity μ hQ.inv, Probability.gaussianLaw_def]⟩
   rw [gaussianDensity_inv_eq_improperDensity μ hQ.det_pos.ne',
-    fullConditional_improperDensity μ hQ.posSemidef, hentry, Matrix.sub_apply, one_apply_eq, hC,
-    sub_zero, mul_one, inv_inv, Real.toNNReal_coe]
-  congr 1
-  rw [sub_eq_add_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [hentry, Matrix.sub_apply, one_apply_ne (Finset.ne_of_mem_erase hj).symm]
-  field_simp [hκ i]
-  ring
+    fullConditional_improperDensity μ hQ.posSemidef]
+  exact gaussianPDF_inv_diagonal_mul_one_sub μ hκ (hC i) x
 
 /-! ### Besag's converse -/
 
@@ -267,31 +275,6 @@ theorem HasGaussianFullConditionals.mul_eq_mul {π : (S → ℝ) → ℝ≥0} {�
   field_simp [hκi', hκj'] at heq
   linarith
 
-private theorem hasGaussianFullConditionals_exp_neg_quad (μ : S → ℝ) {C : Matrix S S ℝ}
-    {κ : S → ℝ≥0} (hκ : ∀ i, κ i ≠ 0) (hC : ∀ i, C i i = 0)
-    (hQ : ((diagonal fun i ↦ (κ i : ℝ))⁻¹ * (1 - C)).IsSymm) :
-    HasGaussianFullConditionals
-      (fun z ↦ (Real.exp (-((z - μ) ⬝ᵥ
-        ((diagonal fun i ↦ (κ i : ℝ))⁻¹ * (1 - C)) *ᵥ (z - μ)) / 2)).toNNReal) μ C κ := by
-  have hκr : ∀ i, (κ i : ℝ) ≠ 0 := fun i ↦ NNReal.coe_ne_zero.mpr (hκ i)
-  intro i x
-  rw [fullConditional_exp_neg_dotProduct_mulVec_div_two μ hQ i x]
-  have hdiag : ((diagonal fun j ↦ (κ j : ℝ))⁻¹ * (1 - C)) i i = (κ i : ℝ)⁻¹ := by
-    rw [inv_diagonal_of_ne_zero hκr, diagonal_mul, Matrix.sub_apply, one_apply_eq, hC i, sub_zero,
-      mul_one, Pi.inv_apply]
-  have hsum : ∑ j ∈ univ.erase i,
-        ((diagonal fun j ↦ (κ j : ℝ))⁻¹ * (1 - C)) i j * (x j - μ j) =
-      -(κ i : ℝ)⁻¹ * ∑ j ∈ univ.erase i, C i j * (x j - μ j) := by
-    rw [mul_sum]
-    refine sum_congr rfl fun j hj ↦ ?_
-    rw [inv_diagonal_of_ne_zero hκr, diagonal_mul, Matrix.sub_apply,
-      one_apply_ne (ne_of_mem_erase hj).symm, zero_sub, Pi.inv_apply]
-    ring
-  rw [hdiag, hsum, inv_inv, Real.toNNReal_coe]
-  congr 1
-  field_simp [hκr i]
-  ring
-
 /-- **Quadratic form of a density with Gaussian full conditionals.** If `π` has Gaussian full
 conditionals with coefficients `C` (zero diagonal) and nonzero variances `κ`, then
 `π x = π μ * exp (-((x - μ)ᵀ Q (x - μ)) / 2)` for every `x`, where `Q = diag(κ)⁻¹ (1 - C)`. -/
@@ -310,8 +293,9 @@ theorem HasGaussianFullConditionals.eq_mul_exp {π : (S → ℝ) → ℝ≥0} {�
     isSymm_inv_diagonal_mul hκr fun i j hij ↦ by
       simp [one_apply_ne hij, one_apply_ne hij.symm, h.mul_eq_mul (hκ i) (hκ j)]
   set π' : (S → ℝ) → ℝ≥0 := fun z ↦ (Real.exp (-((z - μ) ⬝ᵥ Q *ᵥ (z - μ)) / 2)).toNNReal
-  have hπ' : HasGaussianFullConditionals π' μ C κ :=
-    hasGaussianFullConditionals_exp_neg_quad μ hκ hC hQsymm
+  have hπ' : HasGaussianFullConditionals π' μ C κ := fun i x ↦
+    (fullConditional_exp_neg_dotProduct_mulVec_div_two μ hQsymm i x).trans
+      (gaussianPDF_inv_diagonal_mul_one_sub μ hκr (hC i) x)
   have hmul : π' x * π μ = π x * π' μ :=
     mul_eq_mul_of_fullConditional_eq_piecewise
       (fun _ ↦ h.apply_ne_zero (hκ i₀) _)

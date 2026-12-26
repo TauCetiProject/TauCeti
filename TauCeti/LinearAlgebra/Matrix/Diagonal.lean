@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -403,16 +404,17 @@ theorem isSymm_inv_diagonal_mul {n K : Type*} [Fintype n] [DecidableEq n] [Field
     {A : Matrix n n K} {κ : n → K} (hκ : ∀ i, κ i ≠ 0)
     (hsymm : ∀ i j, i ≠ j → A i j * κ j = A j i * κ i) :
     ((diagonal κ)⁻¹ * A).IsSymm := by
-  refine IsSymm.ext fun i j ↦ ?_
-  rw [inv_diagonal_of_ne_zero hκ, diagonal_mul, diagonal_mul]
+  rw [inv_diagonal_of_ne_zero hκ]
+  refine hasDetailedBalance_iff_isSymm_diagonal_mul.1 <| hasDetailedBalance_iff.2 fun i j ↦ ?_
   rcases eq_or_ne i j with rfl | hij
   · rfl
   · rw [Pi.inv_apply, Pi.inv_apply]
-    calc (κ j)⁻¹ * A j i
-        = (κ j)⁻¹ * ((A j i * κ i) * (κ i)⁻¹) := by rw [mul_inv_cancel_right₀ (hκ i)]
-      _ = (κ j)⁻¹ * ((A i j * κ j) * (κ i)⁻¹) := by rw [(hsymm i j hij).symm]
-      _ = (κ i)⁻¹ * A i j := by
-          rw [mul_comm (A i j), mul_assoc, inv_mul_cancel_left₀ (hκ j), mul_comm]
+    calc (κ i)⁻¹ * A i j
+        = (κ i)⁻¹ * (A i j * κ j) * (κ j)⁻¹ := by
+          rw [mul_assoc, mul_inv_cancel_right₀ (hκ j)]
+      _ = (κ i)⁻¹ * (A j i * κ i) * (κ j)⁻¹ := by rw [hsymm i j hij]
+      _ = (κ j)⁻¹ * A j i := by
+          rw [mul_comm (A j i), inv_mul_cancel_left₀ (hκ i), mul_comm]
 
 /-- For `D = diagonal p` with all diagonal entries nonzero, row `i` of `D⁻¹ Qᵀ D` sums to
 `(p ᵥ* Q) i / p i`. If `p i = 0`, both sides vanish regardless of the other entries. -/
