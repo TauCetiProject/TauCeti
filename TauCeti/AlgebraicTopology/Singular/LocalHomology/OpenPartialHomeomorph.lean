@@ -83,14 +83,6 @@ theorem localHomologyMap_comp_localHomologyIso_hom {W : Type w} [TopologicalSpac
   exact localHomologyMap_congr R
     (ContinuousMap.ext fun w ↦ (Φ.sourceRestrict_apply (i' w)).trans (hij w)) _ k
 
-omit [T1Space Z] [T1Space T] in
-/-- On a set `U ∋ z` in the source of `Φ`, a map which agrees with `Φ` sends no point other than `z`
-to `x = Φ z`, since `Φ` is injective on its source. -/
-private theorem preimage_singleton_subset_of_eq {U : Set Z} (hU : U ⊆ Φ.source) {j : U → T}
-    (hj : ∀ w, j w = Φ w) (hz : z ∈ U) (hx : Φ z = x) :
-    j ⁻¹' {x} ⊆ {⟨z, hz⟩} := fun w hw ↦ Subtype.ext
-  (Φ.injOn (hU w.property) (hU hz) ((hj w).symm.trans ((mem_singleton_iff.1 hw).trans hx.symm)))
-
 /-- **The isomorphism of an open partial homeomorphism is local.** If `Φ` agrees near `z` with a
 continuous map `j` under which `z` is the only preimage of `x`, then its isomorphism is the map of
 local homology induced by `j`. -/

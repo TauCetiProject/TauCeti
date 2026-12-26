@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
-public import Mathlib.Data.Finset.Image
+public import TauCeti.Data.Finset.Equiv
 
 /-!
 # Products over a difference of finite sets, split at an intermediate set
@@ -33,18 +33,14 @@ variable (R : Type*) [Semiring R] {ι : Type*} [DecidableEq ι] (M : ι → Type
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
   {s t u : Finset ι}
 
-/-- For `s ⊆ t ⊆ u`, the indices of `u ∖ s` are those of `u ∖ t` together with those of `t ∖ s`. -/
-private def sdiffSumEquiv (hst : s ⊆ t) (htu : t ⊆ u) : ↥(u \ t) ⊕ ↥(t \ s) ≃ ↥(u \ s) :=
-  (Equiv.Finset.union _ _ (disjoint_sdiff_self_left.mono_right Finset.sdiff_subset)).trans
-    (Finset.equivOfEq (Finset.sdiff_union_sdiff_cancel htu hst))
-
 /-- For `s ⊆ t ⊆ u`, a family on `u ∖ t` and a family on `t ∖ s` glue to a family on `u ∖ s`, by a
 continuous linear equivalence. Its inverse takes the restrictions to `u ∖ t` and to `t ∖ s`. It is
-`ContinuousLinearEquiv.sumPiEquivProdPi` followed by `ContinuousLinearEquiv.piCongrLeft`. -/
+`ContinuousLinearEquiv.sumPiEquivProdPi` followed by `ContinuousLinearEquiv.piCongrLeft` along
+`Equiv.Finset.sdiffSum`. -/
 def piFinsetSdiff (hst : s ⊆ t) (htu : t ⊆ u) :
     ((∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i) ≃L[R] ∀ i : ↥(u \ s), M i :=
-  (sumPiEquivProdPi R _ _ fun b ↦ M (sdiffSumEquiv hst htu b)).symm.trans
-    (piCongrLeft R (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu))
+  (sumPiEquivProdPi R _ _ fun b ↦ M (Equiv.Finset.sdiffSum hst htu b)).symm.trans
+    (piCongrLeft R (fun i : ↥(u \ s) ↦ M i) (Equiv.Finset.sdiffSum hst htu))
 
 variable (hst : s ⊆ t) (htu : t ⊆ u)
 
@@ -55,7 +51,7 @@ theorem piFinsetSdiff_apply_of_mem (p : (∀ i : ↥(u \ t), M i) × ∀ i : ↥
     piFinsetSdiff R M hst htu p i =
       p.2 ⟨i, Finset.mem_sdiff.2 ⟨hi, (Finset.mem_sdiff.1 i.property).2⟩⟩ :=
   -- The index `i` is the image of the index `⟨i, _⟩` of `t ∖ s`, up to proofs of membership.
-  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu)
+  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (Equiv.Finset.sdiffSum hst htu)
     ((Equiv.sumPiEquivProdPi _).symm p)
     (.inr ⟨i, Finset.mem_sdiff.2 ⟨hi, (Finset.mem_sdiff.1 i.property).2⟩⟩)
 
@@ -66,7 +62,7 @@ theorem piFinsetSdiff_apply_of_notMem (p : (∀ i : ↥(u \ t), M i) × ∀ i : 
     piFinsetSdiff R M hst htu p i =
       p.1 ⟨i, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 i.property).1, hi⟩⟩ :=
   -- The index `i` is the image of the index `⟨i, _⟩` of `u ∖ t`, up to proofs of membership.
-  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu)
+  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (Equiv.Finset.sdiffSum hst htu)
     ((Equiv.sumPiEquivProdPi _).symm p)
     (.inl ⟨i, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 i.property).1, hi⟩⟩)
 
