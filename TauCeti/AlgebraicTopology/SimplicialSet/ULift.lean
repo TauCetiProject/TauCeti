@@ -311,6 +311,44 @@ lemma stdSimplexUliftIso_inv_app (m : SimplexCategory) :
   rw [yonedaEquiv_uliftFunctorHomEquiv]
   rfl -- Both sides equal `stdSimplex.objEquiv.symm (𝟙 m)` after unwrapping `ULift.down`.
 
+/-- The horn inclusion in the larger universe is the lift of the original horn inclusion. -/
+def hornInclusionUliftArrowIso {n : ℕ} (i : Fin (n + 1)) :
+    Arrow.mk (uliftFunctor.{v, u}.map (horn n i).ι) ≅ Arrow.mk (horn.{max u v} n i).ι :=
+  Arrow.isoMk (NatIso.ofComponents fun _ ↦
+    Equiv.toIso
+      { toFun x := ⟨ULift.up x.down.val.down, x.down.property⟩
+        invFun x := ULift.up ⟨ULift.up x.val.down, x.property⟩
+        left_inv _ := rfl
+        right_inv _ := rfl })
+    (stdSimplexUliftIso.{u, v}.app ⦋n⦌) (by
+      ext m x
+      exact (stdSimplexUliftIso_hom_app_app_apply.{u, v} ⦋n⦌ m
+        ((uliftFunctor.{v, u}.map (horn n i).ι).app m x)).symm)
+
+@[simp]
+lemma hornInclusionUliftArrowIso_hom_right {n : ℕ} (i : Fin (n + 1)) :
+    (hornInclusionUliftArrowIso.{u, v} i).hom.right = stdSimplexUliftIso.{u, v}.hom.app ⦋n⦌ :=
+  (rfl)
+
+@[simp]
+lemma hornInclusionUliftArrowIso_inv_right {n : ℕ} (i : Fin (n + 1)) :
+    (hornInclusionUliftArrowIso.{u, v} i).inv.right = stdSimplexUliftIso.{u, v}.inv.app ⦋n⦌ :=
+  (rfl)
+
+@[simp]
+lemma hornInclusionUliftArrowIso_hom_left_app_apply {n : ℕ} (i : Fin (n + 1))
+    (k : SimplexCategoryᵒᵖ) (x : (uliftFunctor.{v}.obj (horn.{u} n i)).obj k) :
+    dsimp% ((hornInclusionUliftArrowIso.{u, v} i).hom.left.app k) x =
+      ⟨ULift.up x.down.val.down, x.down.property⟩ :=
+  (rfl)
+
+@[simp]
+lemma hornInclusionUliftArrowIso_inv_left_app_apply {n : ℕ} (i : Fin (n + 1))
+    (k : SimplexCategoryᵒᵖ) (x : (horn.{max u v} n i : SSet).obj k) :
+    dsimp% ((hornInclusionUliftArrowIso.{u, v} i).inv.left.app k) x =
+      ULift.up ⟨ULift.up x.val.down, x.property⟩ :=
+  (rfl)
+
 /-- Lowering a constant map gives the constant map at the lowered vertex. -/
 @[simp]
 theorem uliftFunctorHomEquiv_const {n : ℕ} (x : (uliftFunctor.{v}.obj X) _⦋0⦌) :

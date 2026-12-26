@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Prod
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
+
+import TauCeti.AlgebraicTopology.Quasicategory.Product
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 
 /-!
 # Sifted quasicategories
@@ -95,6 +99,18 @@ lemma IsSifted.of_iso {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory] (e : 
   rw [h, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ e.inv),
     isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
   exact IsSifted.isFinal_diag
+
+/-- A quasicategory admitting a right anodyne map from a sifted quasicategory is sifted. -/
+theorem IsSifted.of_rightAnodyneExtensions {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory]
+    [IsSifted K] {i : K ⟶ L} (hi : rightAnodyneExtensions i) : IsSifted L := by
+  obtain ⟨x⟩ := IsSifted.nonempty (K := K)
+  refine ⟨⟨i.app _ x⟩, (hi.isFinal_comp_iff _).1 ?_⟩
+  have hd : rightAnodyneExtensions (lift (𝟙 K) (𝟙 K)) :=
+    (isFinal_iff_rightAnodyneExtensions _).1 IsSifted.isFinal_diag
+  have h : i ≫ lift (𝟙 L) (𝟙 L) = lift (𝟙 K) (𝟙 K) ≫ (i ⊗ₘ i) := by
+    ext : 1 <;> simp
+  rw [h, hd.isFinal_comp_iff, tensorHom_def]
+  exact (rightAnodyneExtensions.comp_mem _ _ (hi.whiskerRight K) (hi.whiskerLeft L)).isFinal
 
 /-- The diagonal of `Δ[0]` is an isomorphism, with inverse either projection. -/
 instance isIso_lift_id_stdSimplex_zero : IsIso (lift (𝟙 (Δ[0] : SSet.{u})) (𝟙 Δ[0])) :=
