@@ -26,10 +26,8 @@ orientations `o₁` and `o₂`. The boundary of the rounded product `M × N` is 
 
 These are the usual signs of the boundary of a product, `∂(M × N) = ∂M × N ∪ (-1) ^ dim M M × ∂N`.
 
-## Main definitions
-
-* `TauCeti.roundedBoundaryInl`, `TauCeti.roundedBoundaryInr`: the faces `∂M × N°` and `M° × ∂N`,
-  as maps into the boundary of the rounded product.
+The faces `∂M × N°` and `M° × ∂N` are the maps `TauCeti.roundedBoundaryInl` and
+`TauCeti.roundedBoundaryInr` into the boundary of the rounded product.
 
 ## Main results
 
@@ -65,50 +63,6 @@ variable {p q : ℕ} {k : WithTop ℕ∞} {M N : Type*}
   (o₁ : Manifold.Orientation (𝓡∂ (p + 1)) M (Fin (p + 1)))
   (o₂ : Manifold.Orientation (𝓡∂ (q + 1)) N (Fin (q + 1)))
 
-/-! ### Product bases beginning with an outward vector -/
-
-section Reindex
-
-variable {R : Type*} [Semiring R] {V₁ V₂ W₁ W₂ : Type*} [AddCommMonoid V₁] [AddCommMonoid V₂]
-  [AddCommMonoid W₁] [AddCommMonoid W₂] [Module R V₁] [Module R V₂] [Module R W₁] [Module R W₂]
-
-/-- The product basis of `BM` and `BN` beginning with `(BM 0, 0)`: when `BM` is an outward vector
-followed by the image of `bL` under `f₁` and `BN` is the image of `bR` under `f₂`, it is
-`(BM 0, 0)` followed by the image of the product basis of `bL` and `bR` under `f₁ × f₂`. -/
-private theorem coe_reindex_prod_inl (BM : Module.Basis (Fin (p + 1)) R V₁)
-    (BN : Module.Basis (Fin (q + 1)) R V₂) (bL : Module.Basis (Fin p) R W₁)
-    (bR : Module.Basis (Fin (q + 1)) R W₂) (f₁ : W₁ →ₗ[R] V₁) (f₂ : W₂ →ₗ[R] V₂)
-    (h₁ : ∀ l, BM l.succ = f₁ (bL l)) (h₂ : ∀ l, BN l = f₂ (bR l)) :
-    ⇑(((BM.prod BN).reindex finSumFinEquiv).reindex (finCongr (Nat.add_right_comm p 1 (q + 1)))) =
-      Fin.cons (BM 0, 0) fun j ↦ Prod.map f₁ f₂ ((bL.prod bR).reindex finSumFinEquiv j) := by
-  rw [Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr,
-    Module.Basis.coe_prod_reindex_finSumFinEquiv]
-  refine congrArg _ (funext fun j ↦ ?_)
-  induction j using Fin.addCases <;> simp [h₁, h₂]
-
-/-- The product basis of `BM` and `BN`, indexed like the rounded product, with `(0, BN 0)` cycled
-to the front: when `BM` is the image of `bL` under `f₁` and `BN` is an outward vector followed by
-the image of `bR` under `f₂`, it is `(0, BN 0)` followed by the image of the product basis of `bL`
-and `bR` under `f₁ × f₂`. -/
-private theorem coe_reindex_prod_inr (BM : Module.Basis (Fin (p + 1)) R V₁)
-    (BN : Module.Basis (Fin (q + 1)) R V₂) (bL : Module.Basis (Fin (p + 1)) R W₁)
-    (bR : Module.Basis (Fin q) R W₂) (f₁ : W₁ →ₗ[R] V₁) (f₂ : W₂ →ₗ[R] V₂)
-    (h₁ : ∀ l, BM l = f₁ (bL l)) (h₂ : ∀ l, BN l.succ = f₂ (bR l)) :
-    ⇑((((BM.prod BN).reindex finSumFinEquiv).reindex
-      (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1))).reindex
-      (⟨p + 1, by omega⟩ : Fin (p + q + 1 + 1)).cycleRange) =
-      Fin.cons (0, BN 0) fun j ↦ Prod.map f₁ f₂
-        ((((bL.prod bR).reindex finSumFinEquiv).reindex
-          (finCongr (by omega : p + 1 + q = p + q + 1))) j) := by
-  rw [Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr_cycleRange]
-  refine congrArg _ (funext fun j ↦ ?_)
-  obtain ⟨j, rfl⟩ := (finCongr (by omega : p + 1 + q = p + q + 1)).surjective j
-  rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply,
-    Module.Basis.coe_prod_reindex_finSumFinEquiv]
-  induction j using Fin.addCases <;> simp [h₁, h₂]
-
-end Reindex
-
 /-! ### Outward vectors and product bases off the corner -/
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
@@ -140,6 +94,36 @@ private theorem isOutwardPointing_symm_of_isLocalMin {z : M × N}
   exact (isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin hzb hmin'
     (fun h ↦ hv'.ne (by rw [h]; rfl)) _).2 hv'
 
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
+include hk in
+/-- Off the corner, at a boundary point `z` of the rounded product, a vector read as `v` in the
+product atlas is outward when a map `π` from `M × N` to a manifold `X` modelled on `H^(n+1)`,
+differentiable at `z` in the product atlas, sends `z` to the boundary of `X` and `v` to `-e₀`. -/
+private theorem isOutwardPointing_symm_of_mfderiv_eq {n : ℕ} {X : Type*} [TopologicalSpace X]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [IsManifold (𝓡∂ (n + 1)) 1 X] {z : M × N}
+    (hz : z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) {π : M × N → X}
+    (hπ : MDifferentiableAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (n + 1)) π z)
+    (hx : π z ∈ (𝓡∂ (n + 1)).boundary X) (v : TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z)
+    (hv : mfderiv ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (n + 1)) π z v =
+      -EuclideanSpace.single 0 1) :
+    letI := roundedChartedSpace c d
+    z ∈ (𝓡∂ (p + q + 1 + 1)).boundary (M × N) →
+    ∀ (D : TangentSpace (𝓡∂ (p + q + 1 + 1)) z ≃L[ℝ]
+        TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z),
+      (∀ u, D u = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z u) →
+      IsOutwardPointing z (D.symm v) := by
+  -- The normal coordinate `g` of `X` at `π z` has a minimum at `π z`, and `g ∘ π` decreases
+  -- along `v` because `π` sends `v` to the inward-negative vector `-e₀`.
+  let g : X → ℝ := fun u ↦ (chartAt (EuclideanHalfSpace (n + 1)) (π z) u).val 0
+  have hg : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) g (π z) :=
+    mdifferentiableAt_normal (IsManifold.chart_mem_maximalAtlas (π z)) (mem_chart_source _ _)
+  refine isOutwardPointing_symm_of_isLocalMin c d hk hz (hg.comp z hπ)
+    (Filter.Eventually.of_forall fun u ↦
+      isMinOn_univ_iff.1 (isMinOn_extChartAt_apply_zero hx univ) (π u)) v ?_
+  rw [mvfderiv_comp_apply z hg hπ, hv]
+  exact (isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hx _).1
+    (isOutwardPointing_neg_single_zero hx)
+
 omit [IsManifold (𝓡∂ (q + 1)) 1 N] in
 include hk in
 /-- Off the corner, at a point of `∂M × N`, the vector of the rounded product read as `(-e₀, 0)` in
@@ -151,26 +135,12 @@ private theorem isOutwardPointing_symm_inl {z : M × N}
     ∀ (D : TangentSpace (𝓡∂ (p + q + 1 + 1)) z ≃L[ℝ]
         TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z),
       (∀ u, D u = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z u) →
-      IsOutwardPointing z (D.symm (-EuclideanSpace.single 0 1, 0)) := by
-  let _ := roundedChartedSpace c d
-  let g : M → ℝ := fun u ↦ (chartAt (EuclideanHalfSpace (p + 1)) z.1 u).val 0
-  have hg : MDifferentiableAt (𝓡∂ (p + 1)) 𝓘(ℝ) g z.1 :=
-    mdifferentiableAt_normal (IsManifold.chart_mem_maximalAtlas z.1) (mem_chart_source _ _)
-  let ν : TangentSpace (𝓡∂ (p + 1)) z.1 := -EuclideanSpace.single 0 1
-  have hv : mvfderiv ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (g ∘ Prod.fst) z
-      ((ν, 0) : TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z) < 0 := by
-    have h := mvfderiv_comp_apply (f := Prod.fst) z hg
-      (mdifferentiableAt_fst : MDifferentiableAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (p + 1))
-        Prod.fst z)
-      ((ν, 0) : TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z)
-    -- `h` and `mfderiv_fst` live on the tangent space of the product, which is the product of
-    -- the tangent spaces only up to unfolding `TangentSpace`, so `rw` cannot match them.
-    erw [h, mfderiv_fst]
-    exact (isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hz₁ _).1
-      (isOutwardPointing_neg_single_zero hz₁)
-  exact isOutwardPointing_symm_of_isLocalMin c d hk hz (hg.comp z mdifferentiableAt_fst)
-    (Filter.Eventually.of_forall fun u ↦
-      isMinOn_univ_iff.1 (isMinOn_extChartAt_apply_zero hz₁ univ) u.1) _ hv
+      IsOutwardPointing z (D.symm (-EuclideanSpace.single 0 1, 0)) :=
+  isOutwardPointing_symm_of_mfderiv_eq c d hk hz mdifferentiableAt_fst hz₁ _
+    -- `mfderiv_fst` lives on the tangent space of the product, which is the product of the
+    -- tangent spaces only up to unfolding `TangentSpace`, so `rw` cannot match it.
+    -- After the rewrite, `rfl` evaluates `ContinuousLinearMap.fst` at `(-e₀, 0)`.
+    (by erw [mfderiv_fst]; rfl)
     (by rw [boundary_roundedChartedSpace]; exact Or.inl ⟨hz₁, trivial⟩)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] in
@@ -184,26 +154,11 @@ private theorem isOutwardPointing_symm_inr {z : M × N}
     ∀ (D : TangentSpace (𝓡∂ (p + q + 1 + 1)) z ≃L[ℝ]
         TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z),
       (∀ u, D u = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z u) →
-      IsOutwardPointing z (D.symm (0, -EuclideanSpace.single 0 1)) := by
-  let _ := roundedChartedSpace c d
-  let g : N → ℝ := fun u ↦ (chartAt (EuclideanHalfSpace (q + 1)) z.2 u).val 0
-  have hg : MDifferentiableAt (𝓡∂ (q + 1)) 𝓘(ℝ) g z.2 :=
-    mdifferentiableAt_normal (IsManifold.chart_mem_maximalAtlas z.2) (mem_chart_source _ _)
-  let ν : TangentSpace (𝓡∂ (q + 1)) z.2 := -EuclideanSpace.single 0 1
-  have hv : mvfderiv ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (g ∘ Prod.snd) z
-      ((0, ν) : TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z) < 0 := by
-    have h := mvfderiv_comp_apply (f := Prod.snd) z hg
-      (mdifferentiableAt_snd : MDifferentiableAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (q + 1))
-        Prod.snd z)
-      ((0, ν) : TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z)
-    -- `h` and `mfderiv_snd` live on the tangent space of the product, which is the product of
-    -- the tangent spaces only up to unfolding `TangentSpace`, so `rw` cannot match them.
-    erw [h, mfderiv_snd]
-    exact (isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hz₂ _).1
-      (isOutwardPointing_neg_single_zero hz₂)
-  exact isOutwardPointing_symm_of_isLocalMin c d hk hz (hg.comp z mdifferentiableAt_snd)
-    (Filter.Eventually.of_forall fun u ↦
-      isMinOn_univ_iff.1 (isMinOn_extChartAt_apply_zero hz₂ univ) u.2) _ hv
+      IsOutwardPointing z (D.symm (0, -EuclideanSpace.single 0 1)) :=
+  isOutwardPointing_symm_of_mfderiv_eq c d hk hz mdifferentiableAt_snd hz₂ _
+    -- As for `mfderiv_fst` above, `rw` cannot match `mfderiv_snd`.
+    -- After the rewrite, `rfl` evaluates `ContinuousLinearMap.snd` at `(0, -e₀)`.
+    (by erw [mfderiv_snd]; rfl)
     (by rw [boundary_roundedChartedSpace]; exact Or.inr ⟨trivial, hz₂⟩)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
@@ -262,7 +217,15 @@ private theorem exists_mfderiv_eq_prodMap {EA HA A EB HB B : Type*}
         (mfderiv IA (𝓡∂ (p + 1)) fA w.1).prodMap (mfderiv IB (𝓡∂ (q + 1)) fB w.2) := by
       rw [show Subtype.val ∘ F = Prod.map fA fB from funext hF]
       exact h4
-    exact h1.trans ((congrArg _ h2.symm).trans (h3.symm.trans (DFunLike.congr_fun h5 t)))
+    -- By definition `fun u ↦ id ↑u` is `id ∘ Subtype.val` and `id ∘ (Subtype.val ∘ F)` is
+    -- `Subtype.val ∘ F`. The chain rule at `F w` (`h1`, `h2`) and at `w` (`h3`) reduces the left
+    -- side to the derivative of `Subtype.val ∘ F = fA × fB` (`h5`).
+    calc _ = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id (F w : M × N)
+          (mfderiv (IA.prod IB) (𝓡∂ (p + q + 1 + 1)) (Subtype.val ∘ F) w t) := by
+          rw [h2]
+          exact h1
+      _ = mfderiv (IA.prod IB) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (Subtype.val ∘ F) w t := h3.symm
+      _ = _ := DFunLike.congr_fun h5 t
   have hinj : Injective (mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w) := fun t t' h ↦ by
     have hP := hAi.prodMap hBi
     rw [← ContinuousLinearMap.coe_prodMap'] at hP
@@ -317,7 +280,9 @@ private theorem exists_basis_orientation_roundedFace_iff {EA HA A EB HB B : Type
   obtain ⟨Dj, hDj, hchain⟩ := exists_mfderiv_eq_prodMap c d hk hA hB w hAi hBi hdim hz
     (fun w ↦ ⟨(fA w.1, fB w.2), hF w⟩) fun _ ↦ rfl
   let b' := b.map Dj.toLinearEquiv
-  refine ⟨b', fun i ↦ by rw [Module.Basis.map_apply, ← hDj]; rfl,
+  refine ⟨b', fun i ↦ by
+    rw [Module.Basis.map_apply, ← hDj, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_coe],
     boundaryOrientation_spec_of_isOrientationPreservingAt
     (⟨(fA w.1, fB w.2), hF w⟩ : (𝓡∂ (p + q + 1 + 1)).boundary (M × N))
     (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂ hz)
@@ -326,42 +291,8 @@ private theorem exists_basis_orientation_roundedFace_iff {EA HA A EB HB B : Type
   · rw [Fin.cons_zero, ← hD]
     exact (D.apply_symm_apply _).symm
   · rw [Fin.cons_succ, hB', ← hchain]
-    congr 1
-    rw [Module.Basis.map_apply, ← hDj]
-    rfl
-
-/-- The face `∂M × N°` of the rounded product, as a map into its boundary. -/
-def roundedBoundaryInl :
-    letI := roundedChartedSpace c d
-    (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N →
-      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
-  letI := roundedChartedSpace c d
-  fun w ↦ ⟨(w.1, w.2), by
-    rw [boundary_roundedChartedSpace]
-    exact Or.inl ⟨w.1.property, trivial⟩⟩
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] [IsManifold (𝓡∂ (p + 1)) k M]
-  [IsManifold (𝓡∂ (q + 1)) k N] in
-/-- The inclusion of `∂M × N°` into the boundary of the rounded product is the inclusion of the
-points. -/
-@[simp]
-theorem coe_roundedBoundaryInl
-    (w : (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N) :
-    letI := roundedChartedSpace c d
-    (roundedBoundaryInl c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
-  by unfold roundedBoundaryInl; rfl
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
-/-- The inclusion of the face `∂M × N°` into the boundary of the rounded product is `C^k`. -/
-theorem contMDiff_roundedBoundaryInl :
-    letI := roundedChartedSpace c d
-    ContMDiff ((𝓡 p).prod (𝓡 (q + 1))) (𝓡 (p + q + 1)) k (roundedBoundaryInl c d) := by
-  let _ := roundedChartedSpace c d
-  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
-  rw [show Subtype.val ∘ roundedBoundaryInl c d = id ∘ Prod.map Subtype.val Subtype.val from
-    funext (coe_roundedBoundaryInl c d)]
-  exact (contMDiff_id_roundedChartedSpace c d).comp
-    (contMDiff_subtypeVal_boundary.prodMap (𝓡∂ (q + 1)).contMDiff_subtypeVal_interior)
+    rw [Module.Basis.map_apply, ← hDj, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_coe]
 
 include hk in
 /-- **The boundary orientation of the rounded product on the face `∂M × N°`.** The inclusion of
@@ -393,7 +324,7 @@ theorem isOrientationPreservingAt_roundedBoundaryInl
   let B' : Module.Basis (Fin (p + q + 1 + 1)) ℝ
       (TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((x : M), (y : N))) :=
     ((BM.prod BN).reindex finSumFinEquiv).reindex (finCongr (Nat.add_right_comm p 1 (q + 1)))
-  have hB' := coe_reindex_prod_inl BM BN bL bR
+  have hB' := Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr_eq_cons_prodMap BM BN bL bR
     (mfderiv (𝓡 p) (𝓡∂ (p + 1)) (Subtype.val : (𝓡∂ (p + 1)).boundary M → M) x : _ →ₗ[ℝ] _)
     (mfderiv (𝓡 (q + 1)) (𝓡∂ (q + 1)) (Subtype.val : (𝓡∂ (q + 1)).interior N → N) y : _ →ₗ[ℝ] _)
     (fun l ↦ congrFun (coe_outwardBasis x bL) l.succ)
@@ -401,15 +332,16 @@ theorem isOrientationPreservingAt_roundedBoundaryInl
   obtain ⟨b', hbb', hspec⟩ := exists_basis_orientation_roundedFace_iff c d hk o₁ o₂
     (contMDiff_subtypeVal_boundary (k := 1)) ((𝓡∂ (q + 1)).contMDiff_subtypeVal_interior (n := 1))
     (x, y) (injective_mfderiv_subtypeVal_boundary x) (hE ▸ E.injective) (by simp; omega) hz b B'
-    (fun i ↦ (congrFun hB' i.succ).trans (by rw [Fin.cons_succ]; rfl))
+    (fun i ↦
+      (congrFun hB' i.succ).trans (congrFun (ContinuousLinearMap.coe_prodMap' _ _) _).symm)
     (fun D hD ↦ by
       rw [show B' 0 = (BM 0, 0) from congrFun hB' 0]
       simp only [BM, coe_outwardBasis]
       exact isOutwardPointing_symm_inl c d hk hz x.property D hD)
-    (roundedBoundaryInl c d) fun _ ↦ rfl
+    (roundedBoundaryInl c d) (coe_roundedBoundaryInl c d)
   rw [isOrientationPreservingAt_iff_of_basis b b' hbb', hspec]
-  have hN := (isOrientationPreservingAt_iff_of_basis bR BN fun i ↦ by
-    rw [Module.Basis.map_apply, ← hE]; rfl).1 (isOrientationPreservingAt_interior o₂ y)
+  have hN := (isOrientationPreservingAt_iff_of_basis bR BN fun i ↦ by simp [BN, ← hE]).1
+    (isOrientationPreservingAt_interior o₂ y)
   exact (orientation_eq_orientationAt_prod_iff (boundaryOrientation o₁) o₂.interior
     (x := (x, y)) bL bR).trans ((iff_congr (outwardBasis_orientation_iff o₁ x bL) hN).trans
       (orientation_eq_orientationAt_reindexedProdOrientation_iff o₁ o₂ ((x : M), (y : N)) BM
@@ -431,46 +363,15 @@ private theorem orientation_eq_ite_iff {V W : Type*} [AddCommGroup V] [Module �
     have hs : B'.orientation = -C.orientation := by
       rw [hcyc, hp.add_one.neg_one_pow]
       exact Module.Ray.units_smul_of_neg (-1) (by simp) _
-    exact (Orientation.ne_iff_eq_neg _ _ hV).symm.trans (hspec.not.trans
-      ((Eq.congr_left hs).not.trans (((neg_eq_iff_eq_neg (G := Orientation ℝ W (Fin n))).trans
-        (Orientation.ne_iff_eq_neg _ _ hW).symm).not.trans not_not)))
+    -- `b'` is oriented for `-oV` exactly when it is not oriented for `oV`, that is, when `B'` is
+    -- not oriented for `oW`. As `B'` is oriented for `-[C]`, this means `C` is oriented for `oW`.
+    rw [← Orientation.ne_iff_eq_neg _ _ hV, ne_eq, hspec, hs,
+      neg_eq_iff_eq_neg (G := Orientation ℝ W (Fin n)), ← Orientation.ne_iff_eq_neg _ _ hW, ne_eq,
+      not_not]
   · simp only [Nat.not_even_iff_odd.2 hp, ↓reduceIte]
     have hs : B'.orientation = C.orientation := by
       rw [hcyc, (Nat.even_add_one.2 (Nat.not_even_iff_odd.2 hp)).neg_one_pow, one_smul]
     exact hspec.trans (Eq.congr_left hs)
-
-/-- The face `M° × ∂N` of the rounded product, as a map into its boundary. -/
-def roundedBoundaryInr :
-    letI := roundedChartedSpace c d
-    (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N →
-      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
-  letI := roundedChartedSpace c d
-  fun w ↦ ⟨(w.1, w.2), by
-    rw [boundary_roundedChartedSpace]
-    exact Or.inr ⟨trivial, w.2.property⟩⟩
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] [IsManifold (𝓡∂ (p + 1)) k M]
-  [IsManifold (𝓡∂ (q + 1)) k N] in
-/-- The inclusion of `M° × ∂N` into the boundary of the rounded product is the inclusion of the
-points. -/
-@[simp]
-theorem coe_roundedBoundaryInr
-    (w : (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N) :
-    letI := roundedChartedSpace c d
-    (roundedBoundaryInr c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
-  by unfold roundedBoundaryInr; rfl
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
-/-- The inclusion of the face `M° × ∂N` into the boundary of the rounded product is `C^k`. -/
-theorem contMDiff_roundedBoundaryInr :
-    letI := roundedChartedSpace c d
-    ContMDiff ((𝓡 (p + 1)).prod (𝓡 q)) (𝓡 (p + q + 1)) k (roundedBoundaryInr c d) := by
-  let _ := roundedChartedSpace c d
-  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
-  rw [show Subtype.val ∘ roundedBoundaryInr c d = id ∘ Prod.map Subtype.val Subtype.val from
-    funext (coe_roundedBoundaryInr c d)]
-  exact (contMDiff_id_roundedChartedSpace c d).comp
-    ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior.prodMap contMDiff_subtypeVal_boundary)
 
 include hk in
 /-- **The boundary orientation of the rounded product on the face `M° × ∂N`.** The inclusion of
@@ -505,29 +406,29 @@ theorem isOrientationPreservingAt_roundedBoundaryInr_ite
   let BN := outwardBasis y bR
   let C : Module.Basis (Fin (p + q + 1 + 1)) ℝ
       (TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((x : M), (y : N))) :=
-    ((BM.prod BN).reindex finSumFinEquiv).reindex
-      (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1))
+    ((BM.prod BN).reindex finSumFinEquiv).reindex (finCongr (by omega))
   let i₀ : Fin (p + q + 1 + 1) := ⟨p + 1, by omega⟩
-  have hB' := coe_reindex_prod_inr BM BN bL bR
+  have hB' := Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr_cycleRange_eq_cons_prodMap
+    BM BN bL bR (k := p + q + 1)
     (mfderiv (𝓡 (p + 1)) (𝓡∂ (p + 1)) (Subtype.val : (𝓡∂ (p + 1)).interior M → M) x : _ →ₗ[ℝ] _)
     (mfderiv (𝓡 q) (𝓡∂ (q + 1)) (Subtype.val : (𝓡∂ (q + 1)).boundary N → N) y : _ →ₗ[ℝ] _)
     (fun l ↦ (Module.Basis.map_apply _ _ _).trans (DFunLike.congr_fun hE (bL l)))
-    (fun l ↦ congrFun (coe_outwardBasis y bR) l.succ)
+    (fun l ↦ congrFun (coe_outwardBasis y bR) l.succ) (by omega)
   obtain ⟨b', hbb', hspec⟩ := exists_basis_orientation_roundedFace_iff c d hk o₁ o₂
     ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior (n := 1)) (contMDiff_subtypeVal_boundary (k := 1))
     (x, y) (hE ▸ E.injective) (injective_mfderiv_subtypeVal_boundary y) (by simp; omega) hz b
-    (C.reindex i₀.cycleRange) (fun i ↦ (congrFun hB' i.succ).trans (by rw [Fin.cons_succ]; rfl))
+    (C.reindex i₀.cycleRange) (fun i ↦
+      (congrFun hB' i.succ).trans (congrFun (ContinuousLinearMap.coe_prodMap' _ _) _).symm)
     (fun D hD ↦ by
       rw [show C.reindex i₀.cycleRange 0 = (0, BN 0) from congrFun hB' 0]
       simp only [BN, coe_outwardBasis]
       exact isOutwardPointing_symm_inr c d hk hz y.property D hD)
-    (roundedBoundaryInr c d) fun _ ↦ rfl
+    (roundedBoundaryInr c d) (coe_roundedBoundaryInr c d)
   rw [isOrientationPreservingAt_iff_of_basis b b' hbb']
-  have hM := (isOrientationPreservingAt_iff_of_basis bL BM fun i ↦ by
-    rw [Module.Basis.map_apply, ← hE]; rfl).1 (isOrientationPreservingAt_interior o₁ x)
-  have hb := ((o₁.interior.prod
-    (boundaryOrientation o₂)).orientation_reindex_eq_orientationAt_reindex_iff eF
-      ((bL.prod bR).reindex finSumFinEquiv)).trans
+  have hM := (isOrientationPreservingAt_iff_of_basis bL BM fun i ↦ by simp [BM, ← hE]).1
+    (isOrientationPreservingAt_interior o₁ x)
+  have hb := (orientation_reindex_eq_orientationAt_reindex_iff (o₁.interior.prod
+    (boundaryOrientation o₂)) eF ((bL.prod bR).reindex finSumFinEquiv)).trans
     (orientation_eq_orientationAt_prod_iff o₁.interior (boundaryOrientation o₂) (x := (x, y)) bL bR)
   have hprod := (orientation_eq_orientationAt_reindexedProdOrientation_iff o₁ o₂
     ((x : M), (y : N)) BM BN).trans

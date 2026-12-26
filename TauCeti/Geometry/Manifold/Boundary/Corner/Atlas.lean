@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd.HalfSpace
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import TauCeti.Geometry.Manifold.Corners.Depth
+public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 
 /-!
 # Rounding the corner of a product of manifolds with boundary
@@ -58,6 +60,9 @@ differentiable at the corner, since squaring has zero derivative at the origin
   `M° × N°` and its boundary is `∂M × N ∪ M × ∂N`.
 * `TauCeti.contMDiff_id_roundedChartedSpace`: the identity of `M × N` from the product atlas to the
   rounded atlas is `C^k`.
+* `TauCeti.roundedBoundaryInl`, `TauCeti.roundedBoundaryInr`: the faces `∂M × N°` and `M° × ∂N`
+  of the boundary of the rounded product, as `C^k` maps into it
+  (`TauCeti.contMDiff_roundedBoundaryInl`, `TauCeti.contMDiff_roundedBoundaryInr`).
 * `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`: off `∂M × ∂N`, the identity of `M × N`
   from the rounded atlas to the product atlas is a `C^k` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_roundedCorner`: the corner chart is a `C^k` local diffeomorphism
@@ -161,7 +166,6 @@ private instance Piece.instIsManifold (j : Piece) :
     isManifold_prodHalfSpaceChartedSpace (p := p) (q := q + 1) k
 
 end IsManifold
-
 
 /-- The collar depths of a point of the rounded square. -/
 private def depths (z : roundedSquare) : normalIioOpens 1 × normalIioOpens 1 :=
@@ -529,6 +533,72 @@ theorem contMDiff_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
   · -- Away from the corner, invert the comparison local diffeomorphism.
     have h := isLocalDiffeomorphAt_id_roundedChartedSpace c d hz
     exact h.contMDiffAt_localInverse.congr_of_eventuallyEq h.localInverse_eventuallyEq_right.symm
+
+/-! ### The corner chart -/
+
+/-! ### The faces of the boundary -/
+
+/-- The face `∂M × N°` of the rounded product, as a map into its boundary. -/
+def roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N →
+      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
+  letI := roundedChartedSpace c d
+  fun w ↦ ⟨(w.1, w.2), by
+    rw [boundary_roundedChartedSpace]
+    exact Or.inl ⟨w.1.property, trivial⟩⟩
+
+/-- The inclusion of `∂M × N°` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInl
+    (w : (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInl c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInl; rfl
+
+/-- The inclusion of the face `∂M × N°` into the boundary of the rounded product is `C^k`. -/
+theorem contMDiff_roundedBoundaryInl [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] :
+    letI := roundedChartedSpace c d
+    ContMDiff ((𝓡 p).prod (𝓡 (q + 1))) (𝓡 (p + q + 1)) k (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
+  rw [show Subtype.val ∘ roundedBoundaryInl c d = id ∘ Prod.map Subtype.val Subtype.val from
+    funext (coe_roundedBoundaryInl c d)]
+  exact (contMDiff_id_roundedChartedSpace c d).comp
+    (contMDiff_subtypeVal_boundary.prodMap (𝓡∂ (q + 1)).contMDiff_subtypeVal_interior)
+
+/-- The face `M° × ∂N` of the rounded product, as a map into its boundary. -/
+def roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N →
+      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
+  letI := roundedChartedSpace c d
+  fun w ↦ ⟨(w.1, w.2), by
+    rw [boundary_roundedChartedSpace]
+    exact Or.inr ⟨trivial, w.2.property⟩⟩
+
+/-- The inclusion of `M° × ∂N` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInr
+    (w : (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInr c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInr; rfl
+
+/-- The inclusion of the face `M° × ∂N` into the boundary of the rounded product is `C^k`. -/
+theorem contMDiff_roundedBoundaryInr [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] :
+    letI := roundedChartedSpace c d
+    ContMDiff ((𝓡 (p + 1)).prod (𝓡 q)) (𝓡 (p + q + 1)) k (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
+  rw [show Subtype.val ∘ roundedBoundaryInr c d = id ∘ Prod.map Subtype.val Subtype.val from
+    funext (coe_roundedBoundaryInr c d)]
+  exact (contMDiff_id_roundedChartedSpace c d).comp
+    ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior.prodMap contMDiff_subtypeVal_boundary)
 
 /-! ### The corner chart -/
 
