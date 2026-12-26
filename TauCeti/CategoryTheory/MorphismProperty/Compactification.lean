@@ -50,7 +50,7 @@ def toFactorisation (A : MapFactorizationData E₂ E₁ f) : Factorisation f :=
 
 /-- A morphism of compactifications is a map of the middle objects commuting with the
 two arrows. -/
-instance : Category.{max u v} (MapFactorizationData E₂ E₁ f) :=
+instance instCategoryCompactification : Category.{max u v} (MapFactorizationData E₂ E₁ f) :=
   inferInstanceAs (Category (InducedCategory (Factorisation f)
     (toFactorisation (E₁ := E₁) (E₂ := E₂))))
 
