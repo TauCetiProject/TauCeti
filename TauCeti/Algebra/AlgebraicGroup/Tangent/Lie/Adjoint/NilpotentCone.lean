@@ -19,6 +19,7 @@ public import TauCeti.Algebra.Lie.TracePowerPolynomial
 public import TauCeti.Algebra.Lie.Reductive.InvariantZeroLocus
 public import TauCeti.Algebra.Lie.Killing.NilpotentCone
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
@@ -106,6 +107,11 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
 * `TauCeti.mem_adjointInvariantPolynomials_iff_mem_coinvariants` and
   `TauCeti.nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal`: the invariants and the ideal of
   the cone, in terms of the coinvariants of the symmetric algebra of the comodule `𝔤*`.
+* `TauCeti.mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint`: the invariant
+  polynomials are the functions that are invariant under the points of the group with values in all
+  commutative algebras.
+* `BialgHom.map_dualMap_mem_adjointInvariantPolynomials`: the differential of a homomorphism of
+  groups pulls invariant polynomials back to invariant polynomials.
 * `TauCeti.nilpotentConeIdeal_isHomogeneous` and `TauCeti.nilpotentConeSubcomodule`: the ideal
   is stable under scaling and under the adjoint action.
 * `TauCeti.nilpotentConeComoduleAlgebra`: the descended coaction on the full quotient ring
@@ -243,19 +249,16 @@ theorem polynomialCoact_eval_ι
         (Comodule.coact (R := k) (C := H) (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)) =
       Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ)
         ((Derivation.adjointAction (CommAlgCat.of k A) g).val z) := by
-  have heval (w : A ⊗[k] Module.Dual k 𝔤) :
-      x.liftBaseChange A w = Module.Dual.baseChangeEvaluation w z := by
-    induction w using TensorProduct.inductionOn with
-    | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw']
-    | tmul a ψ =>
-        rw [LinearMap.liftBaseChange_tmul, hx, TensorProduct.tmul_eq_smul_one_tmul a ψ,
-          map_smul, LinearMap.smul_apply]
+  obtain rfl : x = (Module.Dual.baseChange A).flip z := LinearMap.ext fun ψ ↦ by
+    rw [hx, Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.flip_apply]
   have htranslate := DFunLike.congr_fun
-    (ComoduleAlgebra.lift_liftBaseChange_endOfPoint (g⁻¹).ofConv x)
+    (ComoduleAlgebra.lift_liftBaseChange_endOfPoint (g⁻¹).ofConv
+      ((Module.Dual.baseChange A).flip z))
     (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)
   simp only [SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     TensorProduct.mk_apply, AlgHom.comp_apply] at htranslate
-  rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate, heval,
+  rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate,
+    Module.Dual.liftBaseChange_flip_baseChange,
     Comodule.baseChangeEvaluation_dual_endOfPoint, inv_inv,
     Derivation.hom_adjointAction]
   exact congrArg (Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ))
@@ -507,6 +510,53 @@ theorem nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal :
       (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp) hp₀
   · exact mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials
       (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr hp) hp₀
+
+section Points
+
+attribute [local instance] Derivation.adjointComodule
+
+/-- **Invariant polynomials are invariant under all points of the group.** -/
+theorem _root_.AlgHom.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials {A : Type*}
+    [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (z : A ⊗[k] 𝔤)
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)} (hp : p ∈ adjointInvariantPolynomials k H) :
+    SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (Comodule.endOfPoint 𝔤 g z)) p =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  let _ := Comodule.dual k H 𝔤
+  exact Comodule.lift_flip_baseChange_endOfPoint_of_mem_coinvariants (WithConv.toConv g) z
+    (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp)
+
+/-- **The invariant polynomials are the functions on `𝔤` which are invariant under all points of the
+group.** -/
+theorem mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)} :
+    p ∈ adjointInvariantPolynomials k H ↔
+      ∀ (A : Type u) [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (z : A ⊗[k] 𝔤),
+        SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (Comodule.endOfPoint 𝔤 g z)) p =
+          SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  let _ := Comodule.dual k H 𝔤
+  refine ⟨fun hp A _ _ g z ↦
+    g.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials z hp, fun h ↦ ?_⟩
+  refine mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr <|
+    Comodule.mem_coinvariants_iff_lift_flip_baseChange_endOfPoint.mpr fun A _ _ g z ↦ ?_
+  -- A commutative semiring that is an algebra over the field `k` is a ring.
+  let : CommRing A := { Algebra.semiringToRing k with mul_comm := mul_comm }
+  exact h A g.ofConv z
+
+/-- **Pullback of invariant polynomials.** The differential of a homomorphism of groups pulls
+invariant polynomials back to invariant polynomials. -/
+theorem _root_.BialgHom.map_dualMap_mem_adjointInvariantPolynomials {K : Type u} [CommRing K]
+    [HopfAlgebra k K] [Module.Finite k (Bialgebra.CotangentSpace k K)] (φ : H →ₐc[k] K)
+    {p : SymmetricAlgebra k (Module.Dual k (Module.Dual k (Bialgebra.CotangentSpace k H)))}
+    (hp : p ∈ adjointInvariantPolynomials k H) :
+    SymmetricAlgebra.map k (Derivation.dualCotangentMap φ).dualMap p ∈
+      adjointInvariantPolynomials k K := by
+  refine mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint.mpr fun A _ _ g z ↦ ?_
+  rw [SymmetricAlgebra.lift_flip_baseChange_map_dualMap,
+    SymmetricAlgebra.lift_flip_baseChange_map_dualMap, LinearMap.baseChange_eq_lTensor,
+    φ.lTensor_dualCotangentMap_endOfPoint (WithConv.toConv g),
+    AlgHom.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials _ _ hp]
+
+end Points
 
 end Coinvariants
 

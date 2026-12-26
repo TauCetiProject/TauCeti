@@ -57,6 +57,8 @@ non-integral `ι`-weight that is not pure in the sense of Weil numbers.
 * `TauCeti.isPure_zpow_smul_iff`: the Tate twist by `q ^ (-r)` turns weight `n` into `n - 2 * r`.
 * `TauCeti.isPure_smul_one_iff`: the line `K^{(b)}` is pure of weight `m` exactly when `b` is a
   Weil `q`-number of weight `m`.
+* `TauCeti.isMixed_smul_one_iff`: the line `K^{(b)}` is mixed exactly when `b` is a Weil `q`-number
+  of some integer weight.
 * `TauCeti.weightPart_smul`: the weight decomposition of `b • F` is that of `F`, translated.
 * `TauCeti.isMixed_smul_iff`, `TauCeti.weightMultiset_smul`: mixedness and the weight multiset.
 * `TauCeti.map_iotaWeight_aroots_charpoly_smul`: the `ι`-weights of the characteristic roots of
@@ -117,6 +119,14 @@ theorem isPure_zpow_smul_iff {q : ℚ} (r : ℤ) :
 theorem isPure_smul_one_iff [Nontrivial V] :
     IsPure q m (b • (1 : End K V)) ↔ IsWeilNumber q m b := by
   rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K), LinearMap.aroots_charpoly_smul_one]
+  simp [Multiset.mem_nsmul_of_ne_zero finrank_pos.ne', isWeilNumber_map_iff]
+
+/-- **Mixed lines.** On a nonzero space, multiplication by `b` is mixed exactly when `b` is a Weil
+`q`-number of some integer weight. -/
+@[simp]
+theorem isMixed_smul_one_iff [Nontrivial V] :
+    IsMixed q (b • (1 : End K V)) ↔ ∃ m : ℤ, IsWeilNumber q m b := by
+  rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure K), LinearMap.aroots_charpoly_smul_one]
   simp [Multiset.mem_nsmul_of_ne_zero finrank_pos.ne', isWeilNumber_map_iff]
 
 /-- Twisting by a Weil number `b` of weight `m` carries the weight-`n` part of `F` into the

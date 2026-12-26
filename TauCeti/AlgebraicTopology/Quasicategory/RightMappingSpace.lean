@@ -956,7 +956,7 @@ whiskered projection to `X × Δ[1]`, is the constant family of the identity of 
 lemma toSliceModel_whiskerRight_sliceModelπ_whiskerRight :
     toSliceModel x y ▷ Δ[1] ≫ sliceModelπ X y ▷ Δ[1] =
       snd _ Δ[1] ≫ lift (const x) (𝟙 Δ[1]) := by
-  apply CartesianMonoidalCategory.hom_ext <;> simp
+  rw [← comp_whiskerRight, toSliceModel_sliceModelπ, const_whiskerRight]
 
 variable (x y) in
 /-- The map induced on right mapping spaces is the restriction of the map of slice models. -/
