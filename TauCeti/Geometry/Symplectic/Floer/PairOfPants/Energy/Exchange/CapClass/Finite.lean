@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CapClass
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.Finite
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.FormIntegral
 import TauCeti.Topology.Instances.Real.Periodic
 

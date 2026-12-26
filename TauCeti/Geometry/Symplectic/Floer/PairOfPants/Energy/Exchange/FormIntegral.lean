@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
@@ -73,46 +72,6 @@ variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
   [NormedAddCommGroup G] [NormedSpace ℝ G] {ω : SmoothTwoForm I M} {φ : RoughForm I M G 2}
   {H : Puncture → ℝ → M → ℝ}
 
-/-- **A map that agrees with a Floer solution near an end.** Let the perturbation `K` be
-`H_q(t) dt` on the end `q` beyond the height `T`, and let `w` solve the Floer equation of `K` and
-`J` on an open set `U` that contains the end beyond a height `a ≥ T`, where `J` is `J_q(t)`. If `v`
-agrees with `w` near every point of the end beyond `a`, then its reading in the positive end chart
-solves the Floer equation of the end data beyond `a`, with energy at most that of `w` over `U`. -/
-private theorem isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq
-    {q : Puncture} {K : ℂ → M → ℂ →L[ℝ] ℝ} {T a : ℝ}
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) {v w : ℝ × ℝ → M} (hw : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I w U) (haT : T ≤ a)
-    (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U)
-    (hJe : ∀ ζ : ℝ × ℝ, a < ζ.1 → J (positiveEndChart q ζ) = Jq ζ.2)
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w z).toLinearMap)
-    (hvw : ∀ ζ : ℝ × ℝ, a < ζ.1 → v =ᶠ[𝓝 (positiveEndChart q ζ)] w) :
-    (∀ ζ : ℝ × ℝ, a < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jq ζ.2 ((v ∘ positiveEndChart q) ζ))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (v ∘ positiveEndChart q) ζ).toLinearMap) ∧
-    ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (v ∘ positiveEndChart q) z) ≤
-      ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w z) := by
-  have hgerm (ζ : ℝ × ℝ) (hζ : a < ζ.1) :
-      v ∘ positiveEndChart q =ᶠ[𝓝 ζ] w ∘ positiveEndChart q :=
-    (contDiff_positiveEndChart q 1).continuous.continuousAt.eventually (hvw ζ hζ)
-  refine ⟨fun ζ hζ ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hgerm ζ hζ) ?_, ?_⟩
-  · have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
-      (haT.trans hζ.le) (hw.mdifferentiableAt (hU.mem_nhds (haU ζ hζ))) (hfl _ (haU ζ hζ))
-    rwa [hJe ζ hζ] at h
-  · refine (setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc)
-      fun ζ hζ ↦ ?_).trans_le (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen q
-        hKH hH hHd hU hw haT haU)
-    simp only [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm ζ hζ.1)]
-
 variable {c : ℝ} {u : ℝ × ℝ → M}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
@@ -164,7 +123,7 @@ private theorem isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positi
     simp only [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero] at hD hE
     rw [← hE]
     refine isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq
-      (K := fun w x ↦ exchangePerturbation H c (w + c) x) (T := 2) (J := fun z ↦ J (z + (c, 0)))
+      (K := fun w x ↦ exchangePerturbation H c (w + c) x) (T₀ := 2) (J := fun z ↦ J (z + (c, 0)))
       (fun w x hw ↦ exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁
         (by rwa [endSign_inf, neg_one_mul] at hw) x) (hH _) (hHd _)
       (isOpen_thricePuncturedSphereReal.preimage (continuous_add_const ((c, 0) : ℝ × ℝ)))
@@ -176,7 +135,7 @@ private theorem isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positi
     exact (exchangeMap_mem_thricePuncturedSphereReal_iff
       ((abs_of_nonneg hc₀).trans_le hc₁) _).2 (hmem _ ζ hζ)
   · -- On an input end `Φ_c` is the identity.
-    exact isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq (T := 2)
+    exact isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq (T₀ := 2)
       (fun w x hw ↦ exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq hw x) (hH q) (hHd q)
       isOpen_thricePuncturedSphereReal hu ha (hmem q) (hJe q hq) hfl fun ζ hζ ↦
         (exchangeMap_eventuallyEq_id_of_pos hq (by
