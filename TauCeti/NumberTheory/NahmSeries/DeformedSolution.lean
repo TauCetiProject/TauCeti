@@ -227,6 +227,7 @@ theorem coeff_deformedNahmSolution_of_apply_eq_zero (A : Matrix ι ι ℤ) {i : 
   simpa [coeff_one, hn] using X_dvd_iff.1 hdvd n hi
 
 /-- The coefficients of degree one of the deformed Nahm solution. -/
+@[simp]
 theorem coeff_single_deformedNahmSolution [DecidableEq ι] (A : Matrix ι ι ℤ) (i j : ι) :
     coeff (Finsupp.single i 1) (deformedNahmSolution R A j : MvPowerSeries ι R) =
       if i = j then -((nahmSign A j : ℤ) : R) else 0 := by
@@ -269,10 +270,10 @@ theorem X_mul_pderiv_one_sub_deformedNahmSolution [DecidableEq ι] (A : Matrix �
     split_ifs with h <;> simp [h]
   set P := ∏ i, deformedNahmSolution R A i ^ A j i with hP
   have hP' : D P = P * D.logDeriv (.ofMul P) := (D.val_smul_logDeriv P).symm
-  rw [← logDeriv_prod_deformedNahmSolution_zpow, ← smul_eq_mul (X k), ← _root_.smul_apply, ← hD,
-    one_sub_deformedNahmSolution, ← hP, mul_assoc, Derivation.leibniz, Derivation.map_intCast,
-    Derivation.leibniz, hP', hX]
-  simp only [smul_eq_mul]
+  have hD' (f : MvPowerSeries ι R) : X k * pderiv k f = D f := by
+    rw [hD, _root_.smul_apply, smul_eq_mul]
+  rw [← logDeriv_prod_deformedNahmSolution_zpow, hD', one_sub_deformedNahmSolution, ← hP]
+  simp only [Derivation.leibniz, Derivation.map_intCast, hP', hX, smul_eq_mul]
   ring
 
 /-- **The coefficients of degree two.** The coefficient of `X i * X j` in the `j`-th coordinate of
@@ -286,17 +287,17 @@ theorem coeff_single_add_single_deformedNahmSolution (A : Matrix ι ι ℤ) (i j
   have hcoeff (f : MvPowerSeries ι R) :
       coeff (Finsupp.single i 1) f = constantCoeff (pderiv i f) := by
     simp [← coeff_zero_eq_constantCoeff_apply, coeff_pderiv]
+  have hlog (k : ι) : constantCoeff ((pderiv i).logDeriv (.ofMul (deformedNahmSolution R A k))) =
+      if i = k then -((nahmSign A k : ℤ) : R) else 0 := by
+    rw [Derivation.logDeriv_apply, smul_eq_mul, map_mul, constantCoeff_inv_deformedNahmSolution,
+      one_mul, ← hcoeff, coeff_single_deformedNahmSolution]
   rw [coeff_single_add_deformedNahmSolution, hcoeff, ← (pderiv i).val_smul_logDeriv,
     logDeriv_prod_deformedNahmSolution_zpow, smul_eq_mul, map_mul,
-    constantCoeff_prod_deformedNahmSolution_zpow, one_mul, map_sum, Finset.sum_eq_single i]
-  · rw [Derivation.logDeriv_apply, smul_eq_mul, map_mul, map_mul, map_intCast, ← hcoeff,
-      constantCoeff_inv_deformedNahmSolution, coeff_single_deformedNahmSolution, ite_eq_left rfl]
-    push_cast
-    ring
-  · intro k _ hk
-    rw [Derivation.logDeriv_apply, smul_eq_mul, map_mul, map_mul, ← hcoeff,
-      coeff_single_deformedNahmSolution, ite_eq_right hk.symm, mul_zero, mul_zero]
-  · simp
+    constantCoeff_prod_deformedNahmSolution_zpow, one_mul]
+  simp only [map_sum, map_mul, map_intCast, hlog, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  push_cast
+  ring
 
 /-! ### Coefficient maps, permutations and block sums -/
 

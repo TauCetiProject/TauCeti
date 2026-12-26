@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Cyclotomic
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
@@ -15,6 +16,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -56,6 +58,8 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 
 * `Matrix.IsSymm.nahmShiftRatio_mul_formalNahmSeries`: `R_a * F_A = σ^a F_A`, when every `1 - q ^ n`
   with `n > 0` is a unit.
+* `Matrix.IsSymm.coeff_logDeriv_nahmShiftRatioUnit_single`: the logarithmic form of this equation
+  for the unit vectors, `Θ_j R_{e_j} / R_{e_j} = (σ_j - 1) Θ_j log F_A` with `Θ_j = t j * ∂/∂t j`.
 * `Matrix.IsSymm.eq_nahmShiftRatio_iff`: the characterization by the equations above.
 * `Matrix.IsSymm.coeff_nahmShiftRatio_mem`, `Matrix.IsSymm.map_nahmShiftRatio`: integrality, and
   specialization along ring homomorphisms.
@@ -438,6 +442,26 @@ theorem nahmShiftRatio_mul_formalNahmSeries (hq : ∀ n, IsUnit (1 - (q : R) ^ (
     torusScale q a (formalNahmSeries A q) * invOfUnit (formalNahmSeries A q) 1)).2
       (quotient_system hA hq hG)) a
   rw [← h, mul_assoc, mul_comm _ (formalNahmSeries A q), hG, mul_one]
+
+/-- **The logarithmic form of the first order `q`-difference equation** `σ_j F_A = R_{e_j} F_A`: the
+coefficients of the logarithmic derivative of `R_{e_j}` for the Euler operator `X j * ∂ j`, in terms
+of those of `log F_A`. -/
+theorem coeff_logDeriv_nahmShiftRatioUnit_single [DecidableEq ι] [Algebra ℚ R]
+    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (j : ι) (n : ι →₀ ℕ) :
+    coeff n (((X j : MvPowerSeries ι R) • pderiv j).logDeriv
+        (.ofMul (hA.nahmShiftRatioUnit q (Pi.single j 1)))) =
+      ((q : R) ^ n j - 1) *
+        (n j * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1))) := by
+  obtain ⟨F, hF⟩ : IsUnit (formalNahmSeries A q) := isUnit_iff_constantCoeff.2 (by simp)
+  have hσ : Units.map (torusScale q (Pi.single j 1) : MvPowerSeries ι R →* MvPowerSeries ι R) F =
+      hA.nahmShiftRatioUnit q (Pi.single j 1) * F :=
+    Units.ext (by simp [hF, hA.nahmShiftRatio_mul_formalNahmSeries hq])
+  have hn := congrArg (coeff n) (logDeriv_map_torusScale q (Pi.single j 1) j F)
+  have hlog : coeff n (((X j : MvPowerSeries ι R) • pderiv j).logDeriv (.ofMul F)) =
+      n j * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1)) := by
+    rw [PowerSeries.smul_pderiv_logDeriv_ofMul _ (by simp [hF]), coeff_X_mul_pderiv, hF]
+  rw [hσ, ofMul_mul, map_add, map_add, coeff_torusScale_single, hlog] at hn
+  linear_combination hn
 
 /-- If `q ^ m = 1`, then `R_{m a}` is the product of the integer powers `R_{m e_i} ^ a i`. -/
 theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m = 1) (a : ι → ℤ) :

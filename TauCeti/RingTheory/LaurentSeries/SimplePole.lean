@@ -84,8 +84,10 @@ theorem exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq {K : Type*} [Field K]
   · -- The factor `w` is `X` times a series with constant term `a ζ ^ (a - 1)`.
     obtain ⟨v, hv⟩ := X_dvd_iff.2 (hwc.trans (by rw [hζ, sub_self]))
     have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
-      simpa [hw, Derivation.leibniz_pow] using
-        (congrArg (fun f ↦ constantCoeff (d⁄dX f)) hv).symm
+      -- Both sides are the constant coefficient of the derivative of `w`.
+      have h₁ : constantCoeff (d⁄dX (X * v)) = constantCoeff v := by simp
+      have h₂ : constantCoeff (d⁄dX w) = a * ζ ^ (a - 1) := by simp [hw]
+      rw [← h₁, ← hv, h₂]
     have hpow : ζ * ζ ^ (a - 1) = 1 := by
       rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero (by rintro rfl; simp at ha)), hζ]
     refine exists_eq_single_add_of_X_mul_mul_eq ?_ (hv ▸ h) ?_

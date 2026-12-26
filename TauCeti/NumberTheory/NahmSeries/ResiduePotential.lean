@@ -197,12 +197,8 @@ private theorem X_dvd_subst_log (A : Matrix ι ι ℤ) (i : ι) :
   have hz : X i ∣ (deformedNahmSolution R A i : MvPowerSeries ι R) - 1 := by
     rw [← neg_sub, one_sub_deformedNahmSolution, dvd_neg]
     exact (dvd_mul_left _ _).mul_right _
-  refine X_dvd_iff.2 fun n hn ↦ ?_
-  rw [PowerSeries.coeff_subst_eq_sum_range_degree (by simp)]
-  refine Finset.sum_eq_zero fun r _ ↦ ?_
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  · rw [X_dvd_iff.1 (dvd_pow hz hr) n hn, smul_zero]
+  exact hz.trans (PowerSeries.dvd_subst_of_constantCoeff_eq_zero
+    (.of_constantCoeff_zero (by simp)) PowerSeries.constantCoeff_log)
 
 /-- The coefficients of the pure powers of `t j` in the residue potential, for an arbitrary
 matrix. -/
@@ -255,24 +251,25 @@ private theorem coeff_single_add_single_subst_log [DecidableEq ι] (A : Matrix �
         coeff_zero_eq_constantCoeff_apply, map_pow, hP1, one_pow]
     · rw [← X_def]
       exact X_dvd_iff.1 (dvd_mul_right _ _) _ (by simp [Ne.symm h])
-  rw [PowerSeries.coeff_subst_eq_sum_range_degree (by simp), map_add, Finsupp.degree_single,
-    Finsupp.degree_single, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one, hsq,
-    pow_zero, pow_one, map_sub, coeff_single_add_single_deformedNahmSolution, coeff_one,
-    ite_eq_right hd]
+  have hdeg : (Finsupp.single j 1 + Finsupp.single i 1).degree = 2 := by simp
+  rw [PowerSeries.coeff_subst_eq_sum_range_degree (by simp), hdeg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one, hsq,
+    map_sub, coeff_single_add_single_deformedNahmSolution, coeff_one, hd, ite_false, smul_zero,
+    sub_zero]
   split_ifs <;> norm_num [PowerSeries.coeff_log, ← sub_eq_add_neg]
 
 /-- The coefficient of `t j` in the residue potential is `-(-1) ^ A j j`. -/
+@[simp]
 theorem coeff_single_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) :
     coeff (Finsupp.single j 1) (nahmResiduePotential R A) = -((nahmSign A j : ℤ) : R) := by
   classical
   have h := natCast_mul_coeff_single_nahmResiduePotential (R := R) A j 1
   rw [Nat.cast_one, one_mul] at h
-  rw [h, PowerSeries.coeff_subst_eq_sum_range_degree (by simp), Finsupp.degree_single,
-    Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, map_sub,
-    coeff_single_deformedNahmSolution, coeff_one, ite_eq_right (by simp), ite_eq_left rfl]
-  simp
+  simp [h, PowerSeries.coeff_subst_eq_sum_range_degree, Finset.sum_range_succ,
+    PowerSeries.coeff_log, coeff_one, coeff_single_deformedNahmSolution]
 
 /-- The coefficient of `t j ^ 2` in the residue potential is `(A j j - 1 / 2) / 2`. -/
+@[simp]
 theorem coeff_single_two_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) :
     coeff (Finsupp.single j 2) (nahmResiduePotential R A) =
       algebraMap ℚ R ((A j j - 2⁻¹) / 2) := by
@@ -307,13 +304,14 @@ theorem nahmResiduePotential_injOn [Nontrivial R] :
     rw [coeff_single_two_nahmResiduePotential, coeff_single_two_nahmResiduePotential] at h'
     have h'' := (algebraMap ℚ R).injective h'
     exact_mod_cast (by linarith : (A j j : ℚ) = B j j)
+  have hsign (j : ι) : nahmSign A j = nahmSign B j := by
+    rw [nahmSign_apply, nahmSign_apply, hdiag j]
   ext i j
   rcases eq_or_ne i j with rfl | hij
   · exact hdiag i
   have h' := congrArg (coeff (Finsupp.single i 1 + Finsupp.single j 1)) h
   rw [coeff_single_add_single_nahmResiduePotential hA hij,
-    coeff_single_add_single_nahmResiduePotential hB hij, nahmSign_apply, nahmSign_apply,
-    hdiag i, hdiag j, ← nahmSign_apply, ← nahmSign_apply] at h'
+    coeff_single_add_single_nahmResiduePotential hB hij, hsign i, hsign j] at h'
   exact_mod_cast ((nahmSign B i * nahmSign B j).isUnit.map (Int.castRingHom R)).mul_left_cancel h'
 
 /-! ### The logarithmic Hessian -/
@@ -425,7 +423,8 @@ private theorem rename_nahmResiduePotential (e : ι → κ) [Filter.TendstoCofin
     constructor <;>
       simpa only [Φ, rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
         subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _
-  exact ringHom_nahmResiduePotential Φ (fun w hw ↦ (h w hw).1) (fun w hw ↦ (h w hw).2) A
+  simpa only [Φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+    ringHom_nahmResiduePotential Φ (fun w hw ↦ (h w hw).1) (fun w hw ↦ (h w hw).2) A
 
 /-- Permuting the coordinates of `A` renames the variables of the residue potential. -/
 theorem nahmResiduePotential_submatrix (A : Matrix ι ι ℤ) (e : ι ≃ κ) :
@@ -454,55 +453,13 @@ theorem nahmResiduePotential_zero :
     nahmResiduePotential R (0 : Matrix ι ι ℤ) = -∑ j, (rationalPolylogSeries 2).subst (X j) := by
   simp [nahmResiduePotential_def]
 
-/-- The inversion identity `Li₂ (1 - z⁻¹) + Li₂ (1 - z) = -log(z) ^ 2 / 2` for the coordinates of
-the deformed Nahm solution. -/
-private theorem subst_polylog_two_one_sub_inv (A : Matrix ι ι ℤ) (j : ι) :
-    (rationalPolylogSeries 2).subst
-        (1 - ((deformedNahmSolution R A j)⁻¹ : (MvPowerSeries ι R)ˣ).val) =
-      -(rationalPolylogSeries 2).subst (1 - (deformedNahmSolution R A j : MvPowerSeries ι R)) -
-        (2⁻¹ : ℚ) • ((PowerSeries.log R).subst
-          ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) ^ 2 := by
-  have : HasUniqueDiv R := .of_module_rat R
-  set z := deformedNahmSolution R A j with hz
-  have hz1 : constantCoeff (z : MvPowerSeries ι R) = 1 := constantCoeff_deformedNahmSolution A j
-  have hz1' : constantCoeff (z⁻¹ : (MvPowerSeries ι R)ˣ).val = 1 :=
-    constantCoeff_inv_deformedNahmSolution A j
-  refine pderiv.ext (fun i ↦ ?_) ?_
-  · -- Compare the derivatives after multiplication by `1 - z`, which is not a zero divisor.
-    have hreg := one_sub_deformedNahmSolution_mem_nonZeroDivisors (R := R) A j
-    rw [← hz] at hreg
-    rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
-    have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hz1 i
-    have h' := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hz1' i
-    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hz1 i] at h
-    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hz1' i,
-      PowerSeries.subst_log_val_inv_sub_one hz1, map_neg] at h'
-    have hsq : pderiv i ((2⁻¹ : ℚ) •
-        ((PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1)) ^ 2) =
-        (PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1) *
-          pderiv i ((PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1)) := by
-      rw [Derivation.map_smul_of_tower, Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul ℚ,
-        smul_smul]
-      simp
-    rw [map_sub, map_neg, hsq]
-    linear_combination -(z : MvPowerSeries ι R) * h' + h -
-      (pderiv i ((rationalPolylogSeries 2).subst (1 - (z⁻¹ : (MvPowerSeries ι R)ˣ).val)) +
-        (PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1) *
-          pderiv i ((PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1))) * z.mul_inv
-  · rw [map_sub, map_neg, constantCoeff_smul, map_pow,
-      PowerSeries.constantCoeff_subst_eq_zero (by simp [hz1']) _
-        (constantCoeff_rationalPolylogSeries 2),
-      PowerSeries.constantCoeff_subst_eq_zero (by simp [hz1]) _
-        (constantCoeff_rationalPolylogSeries 2),
-      PowerSeries.constantCoeff_subst_eq_zero (by simp [hz1]) _ PowerSeries.constantCoeff_log]
-    simp
-
 /-- **Duality.** The residue potential of `1 - A` is the negative of that of `A`. -/
 @[simp]
 theorem nahmResiduePotential_one_sub [DecidableEq ι] (A : Matrix ι ι ℤ) :
     nahmResiduePotential R (1 - A) = -nahmResiduePotential R A := by
   rw [nahmResiduePotential_def, nahmResiduePotential_def]
-  simp only [deformedNahmSolution_one_sub, subst_polylog_two_one_sub_inv,
+  simp only [deformedNahmSolution_one_sub,
+    subst_rationalPolylogSeries_two_one_sub_val_inv (constantCoeff_deformedNahmSolution A _),
     PowerSeries.subst_log_val_inv_sub_one (constantCoeff_deformedNahmSolution A _), neg_mul_neg,
     Matrix.sub_apply, Matrix.one_apply, Int.cast_sub, Int.cast_ite, Int.cast_one, Int.cast_zero,
     sub_mul, ite_mul, one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_neg_distrib,

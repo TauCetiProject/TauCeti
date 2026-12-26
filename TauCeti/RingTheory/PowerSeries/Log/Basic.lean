@@ -166,7 +166,8 @@ theorem subst_log_val_inv_sub_one {σ : Type*} {u : (MvPowerSeries σ A)ˣ}
 `(log f)' * f = f'`. -/
 theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
     logDeriv f * f = d⁄dX f := by
-  -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable.
+  -- `PowerSeries.derivative` and `PowerSeries.constantCoeff` are by definition the partial
+  -- derivative and the constant coefficient of a series in the unique variable.
   rw [logDeriv, logOf_eq, derivative]
   exact pderiv_subst_log_sub_one_mul hf _
 

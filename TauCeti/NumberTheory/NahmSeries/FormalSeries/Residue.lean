@@ -90,8 +90,8 @@ private theorem natCast_sq_mul_coeff_logDeriv [DecidableEq ι] {A : Matrix ι ι
   have hroot : (Polynomial.cyclotomic m K).IsRoot (ζ : K) :=
     hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hm)
   have hexp (f : MvPowerSeries ι K) :
-      D (expand m hm f) = (m : MvPowerSeries ι K) * expand m hm (D f) :=
-    X_mul_pderiv_expand m hm j f
+      D (expand m hm f) = (m : MvPowerSeries ι K) * expand m hm (D f) := by
+    simpa only [hD] using X_mul_pderiv_expand m hm j f
   -- The orbit product is a product of shifts, whose logarithmic derivatives agree at `t ^ n`.
   have hprod : coeff n (D.logDeriv (.ofMul (hA.nahmShiftRatioUnit ζ (m • Pi.single j 1)))) =
       m * coeff n (D.logDeriv (.ofMul (hA.nahmShiftRatioUnit ζ (Pi.single j 1)))) := by
@@ -121,34 +121,13 @@ private theorem natCast_sq_mul_coeff_logDeriv [DecidableEq ι] {A : Matrix ι ι
     simp only [Derivation.logDeriv_apply, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass,
       AlgHom.toRingHom_eq_coe, RingHom.coe_coe, smul_eq_mul, map_mul, hexp]
     ring
-  have hcoeff (f : MvPowerSeries ι K) : coeff n (D f) = n j * coeff n f := coeff_X_mul_pderiv j f n
+  have hcoeff (f : MvPowerSeries ι K) : coeff n (D f) = n j * coeff n f := by
+    rw [hD, coeff_X_mul_pderiv]
   have h := hcoeff (expand m hm (D (nahmResiduePotential K A)))
   rw [← horbit, hprod] at h
   have h' := hcoeff (expand m hm (nahmResiduePotential K A))
   rw [hexp, ← map_natCast C, coeff_C_mul] at h'
   linear_combination (m : K) * h + (n j : K) * h'
-
-/-- The first order `q`-difference equation `σ_j F_A = R_{e_j} F_A` for the logarithmic derivatives
-in the variable `t j`, as an equation for the coefficients of `log F_A`. -/
-private theorem coeff_logDeriv_eq {A : Matrix ι ι ℤ} [DecidableEq ι] (hA : A.IsSymm) {q : K⸨X⸩ˣ}
-    (hq : ∀ n, IsUnit (1 - (q : K⸨X⸩) ^ (n + 1))) (j : ι) (n : ι →₀ ℕ) :
-    ((q : K⸨X⸩) ^ n j - 1) * (n j * coeff n ((PowerSeries.log K⸨X⸩).subst
-        (formalNahmSeries A q - 1))) =
-      coeff n (((X j : MvPowerSeries ι K⸨X⸩) • pderiv j).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit q (Pi.single j 1)))) := by
-  set D : Derivation K⸨X⸩ (MvPowerSeries ι K⸨X⸩) (MvPowerSeries ι K⸨X⸩) :=
-    (X j : MvPowerSeries ι K⸨X⸩) • pderiv j
-  obtain ⟨F, hF⟩ : IsUnit (formalNahmSeries A q) := isUnit_iff_constantCoeff.2 (by simp)
-  let σ := torusScale (σ := ι) q (Pi.single j 1)
-  have hσ : Units.map (σ : MvPowerSeries ι K⸨X⸩ →* MvPowerSeries ι K⸨X⸩) F =
-      hA.nahmShiftRatioUnit q (Pi.single j 1) * F :=
-    Units.ext (by simp [σ, hF, hA.nahmShiftRatio_mul_formalNahmSeries hq])
-  have hn := congrArg (coeff n) (logDeriv_map_torusScale q (Pi.single j 1) j F)
-  have hlog : coeff n (D.logDeriv (.ofMul F)) = n j * coeff n ((PowerSeries.log K⸨X⸩).subst
-      (formalNahmSeries A q - 1)) := by
-    rw [PowerSeries.smul_pderiv_logDeriv_ofMul _ (by simp [hF]), coeff_X_mul_pderiv, hF]
-  rw [hσ, ofMul_mul, map_add, map_add, coeff_torusScale_single, hlog] at hn
-  linear_combination -hn
 
 /-- The coefficients of `log F_A(t, ζ + x)` are `ζ [t ^ n] V_A(t ^ m) / (m ^ 2 x)` plus a power
 series in `x`. -/
@@ -172,7 +151,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
   let p : (PowerSeries K)ˣ := (PowerSeries.isUnit_iff_constantCoeff.2
     (by simp [hζ0]) : IsUnit (PowerSeries.C ζ + PowerSeries.X)).unit
   have hpq : Units.map (HahnSeries.ofPowerSeries ℤ K : PowerSeries K →* K⸨X⸩) p = q :=
-    Units.ext hq.symm
+    Units.ext (by simp [p, hq])
   have hpζ : Units.map ((PowerSeries.constantCoeff : PowerSeries K →+* K) : PowerSeries K →* K) p =
       Units.mk0 ζ hζ0 := Units.ext (by simp [p])
   have hunit (n : ℕ) : IsUnit (1 - (q : K⸨X⸩) ^ (n + 1)) := by
@@ -183,7 +162,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
     rw [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C, add_comm,
       map_pow, ← hq, ← h, Polynomial.coe_one, map_one]
   have hj' : (n j : K) ≠ 0 := Nat.cast_ne_zero.2 hj
-  have h := coeff_logDeriv_eq hA hunit j n
+  have h := (hA.coeff_logDeriv_nahmShiftRatioUnit_single hunit j n).symm
   rw [← hpq, coeff_logDeriv_nahmShiftRatioUnit_map, hpq, hq] at h
   rw [← map_pow, ← map_one (HahnSeries.ofPowerSeries ℤ K), ← map_sub] at h
   -- Compare coefficients, and divide by `n j`.
@@ -196,7 +175,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
   simp only [hζ.pow_eq_one_iff_dvd]
   split_ifs with hdvd
   · have hm' : (m : K) ≠ 0 := Nat.cast_ne_zero.2 hm
-    have h' := natCast_sq_mul_coeff_logDeriv hA hm (ζ := Units.mk0 ζ hζ0) hζ hdvd
+    have h' := natCast_sq_mul_coeff_logDeriv hA hm (ζ := Units.mk0 ζ hζ0) (by simpa using hζ) hdvd
     rw [← hpζ, coeff_logDeriv_nahmShiftRatioUnit_map] at h'
     field_simp
     linear_combination h'

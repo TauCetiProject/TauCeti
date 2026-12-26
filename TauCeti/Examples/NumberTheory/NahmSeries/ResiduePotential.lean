@@ -46,7 +46,7 @@ theorem coeff_nahmResiduePotential_three :
         5 / 4 := by
   rw [coeff_single_nahmResiduePotential,
     coeff_single_two_nahmResiduePotential,
-    nahmSign_eq_neg_one_of_odd (by simpa using by decide)]
+    nahmSign_eq_neg_one_of_odd (by simp [Int.odd_iff])]
   norm_num
 
 /-- `V_{-1} = t - 3 t ^ 2 / 4 + ⋯`: the matrix need not be nonnegative. -/
