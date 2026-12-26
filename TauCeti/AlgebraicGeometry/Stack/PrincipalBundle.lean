@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
+public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack.Fiber
 import TauCeti.CategoryTheory.Comma.Over.Post
 import TauCeti.CategoryTheory.Sites.Descent.Precomposition
 
@@ -37,7 +37,10 @@ on automorphisms it restricts the sections along `T' ×_B X ⟶ T ×_B X`
 Up to isomorphism, the `𝒢`-bundles on `T ×_B X` are classified by the first cohomology
 `H¹(T ×_B X, 𝒢)` of the sheaf of points of `𝒢` on the big fppf site of `T ×_B X`
 (`TauCeti.AlgebraicGeometry.principalBundleStack.bundleClass`), with the trivial bundle as base
-point.
+point, and base change of bundles is restriction of classes
+(`TauCeti.AlgebraicGeometry.principalBundleStack.bundleClass_map`). These statements are the case
+`W = T ×_B X` of those about the fibres of the stack of torsors over any `W` over `X`, in
+`TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack.Fiber`.
 
 ## Main declarations
 
@@ -113,78 +116,33 @@ instance isGroupoid_obj (T : LocallyDiscrete (Over B)ᵒᵖ) :
     IsGroupoid ((principalBundleStack X G).obj T) :=
   inferInstanceAs (IsGroupoid ((GroupScheme.torsorPseudofunctor G).obj _))
 
-/-- **The trivial `𝒢`-bundle** on `T ×_B X`, as an object of the fibre of `Bun_𝒢(X/B)` over `T`:
-the torsor attached by `GroupScheme.torsorOverEquivalence` to the trivial torsor under the sheaf of
-points of `𝒢` on the slice over `T ×_B X`. -/
--- The body is exposed so that statements about the automorphisms of the trivial bundle, such as
--- `autTrivialMulEquiv_symm_apply_asIso_hom`, can name them as images of endomorphisms of the
--- trivial torsor of points.
-@[expose]
-noncomputable def trivial (T : Over B) : (principalBundleStack X G).obj (.mk (op T)) :=
-  (GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T)).functor.obj
-    (Sheaf.Torsor.trivial (((Scheme.fppfTopology.over X.left).uliftYonedaGrp.{u + 1}.obj G).over
-      ((Over.pullback X.hom).obj T)))
+/-! ### The trivial bundle and the classes of bundles
 
-/-- The trivial `𝒢`-bundle is the image of the trivial torsor of points under the fibre
-equivalence. -/
-lemma trivial_def (T : Over B) :
-    trivial X G T =
-      (GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T)).functor.obj
-        (Sheaf.Torsor.trivial (((Scheme.fppfTopology.over X.left).uliftYonedaGrp.{u + 1}.obj G).over
-          ((Over.pullback X.hom).obj T))) :=
-  (rfl)
+By definition the fibre of `Bun_𝒢(X/B)` over `T` is the fibre of the stack of torsors
+`GroupScheme.torsorPseudofunctor G` over `T ×_B X`, and base change along `g` is its pullback along
+the base change of `g` (`principalBundleStack_map_toFunctor`). So the declarations below are those
+of `TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack.Fiber` for `T ×_B X`. The data are
+abbreviations, to which the lemmas of that file apply. -/
+
+/-- **The trivial `𝒢`-bundle** on `T ×_B X`, as an object of the fibre of `Bun_𝒢(X/B)` over `T`:
+the trivial torsor `GroupScheme.torsorPseudofunctor.trivial` over `T ×_B X`. -/
+noncomputable abbrev trivial (T : Over B) : (principalBundleStack X G).obj (.mk (op T)) :=
+  GroupScheme.torsorPseudofunctor.trivial G ((Over.pullback X.hom).obj T)
 
 /-- **The automorphisms of the trivial `𝒢`-bundle** on `T ×_B X` are the sections of `𝒢` over
 `T ×_B X`, that is, the morphisms `T ×_B X ⟶ 𝒢` of schemes over `X`. A section `s` acts by right
-multiplication with `s⁻¹` (`autTrivialMulEquiv_symm_apply_asIso_hom`). -/
-noncomputable def autTrivialMulEquiv (T : Over B) :
+multiplication with `s⁻¹`
+(`GroupScheme.torsorPseudofunctor.autTrivialMulEquiv_symm_apply_asIso_hom`). -/
+noncomputable abbrev autTrivialMulEquiv (T : Over B) :
     Aut (trivial X G T) ≃* ((Over.pullback X.hom).obj T ⟶ G.X) :=
-  (((GroupScheme.torsorOverEquivalence.{u + 1} G
-      ((Over.pullback X.hom).obj T)).fullyFaithfulFunctor.autMulEquivOfFullyFaithful _).symm.trans
-    (Aut.unitsEndEquivAut _).symm).trans <|
-  (Units.mapEquiv (Sheaf.Torsor.trivialOverEndEquiv _ _)).trans <|
-  toUnits.symm.trans (GrothendieckTopology.uliftYonedaGrpObjEquiv G _)
-
-/-- The automorphism of the trivial `𝒢`-bundle given by a section `s` of `𝒢` is the image under the
-fibre equivalence of the endomorphism of the trivial torsor of points given by `s`, which is right
-multiplication with `s⁻¹` (`Sheaf.Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app`). -/
-lemma autTrivialMulEquiv_symm_apply_asIso_hom (T : Over B)
-    (s : (Over.pullback X.hom).obj T ⟶ G.X) :
-    ((autTrivialMulEquiv X G T).symm s).asIso.hom =
-      (GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T)).functor.map
-        ((Sheaf.Torsor.trivialOverEndEquiv _ _).symm
-          ((GrothendieckTopology.uliftYonedaGrpObjEquiv G _).symm s)).asHom :=
-  (rfl)
-
-/-- Conjugating the image of `ψ : a ⟶ a` under `E.inverse ⋙ R ⋙ E'.functor` by the isomorphism
-`(E.inverse ⋙ R ⋙ E'.functor).obj (E.functor.obj a) ≅ E'.functor.obj a'` built from the unit of
-`E` and an isomorphism `ρ : R.obj a ≅ a'` gives the image under `E'.functor` of the conjugate of
-`R.map ψ` by `ρ`. This is the shape of base change on the trivial bundle in `mapTrivialIso`. -/
-private lemma conj_map_functor_map {C₁ D₁ C₂ D₂ : Type*} [Category* C₁] [Category* D₁]
-    [Category* C₂] [Category* D₂] (E : C₁ ≌ D₁) (E' : C₂ ≌ D₂) (R : C₁ ⥤ C₂) {a : C₁} {a' : C₂}
-    (ρ : R.obj a ≅ a') (ψ : a ⟶ a) :
-    (E'.functor.mapIso (R.mapIso (E.unitIso.app a).symm ≪≫ ρ)).inv ≫
-        (E.inverse ⋙ R ⋙ E'.functor).map (E.functor.map ψ) ≫
-        (E'.functor.mapIso (R.mapIso (E.unitIso.app a).symm ≪≫ ρ)).hom =
-      E'.functor.map (ρ.inv ≫ R.map ψ ≫ ρ.hom) := by
-  simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Functor.mapIso_hom,
-    Functor.mapIso_inv, Functor.comp_map, Equivalence.inv_fun_map, ← Functor.map_comp,
-    Category.assoc, Iso.app_hom, Iso.app_inv]
-  simp [Equivalence.unit, Equivalence.unitInv]
+  GroupScheme.torsorPseudofunctor.autTrivialMulEquiv G ((Over.pullback X.hom).obj T)
 
 /-- **Base change of the trivial `𝒢`-bundle.** The base change along `g : T' ⟶ T` of the trivial
-`𝒢`-bundle on `T ×_B X` is the trivial `𝒢`-bundle on `T' ×_B X`: the restriction of the trivial
-torsor of points is the trivial torsor of points (`Sheaf.Torsor.restrictTrivialIso`). -/
-noncomputable def mapTrivialIso {T T' : Over B} (g : T' ⟶ T) :
+`𝒢`-bundle on `T ×_B X` is the trivial `𝒢`-bundle on `T' ×_B X`. It is described by
+`GroupScheme.torsorPseudofunctor.mapTrivialIso_def`. -/
+noncomputable abbrev mapTrivialIso {T T' : Over B} (g : T' ⟶ T) :
     ((principalBundleStack X G).map g.op.toLoc).toFunctor.obj (trivial X G T) ≅ trivial X G T' :=
-  (GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T')).functor.mapIso
-    ((Sheaf.Torsor.overMapPullback ((Over.pullback X.hom).map g)).mapIso
-        ((GroupScheme.torsorOverEquivalence.{u + 1} G
-          ((Over.pullback X.hom).obj T)).unitIso.app _).symm ≪≫
-      Sheaf.Torsor.restrictTrivialIso ((Scheme.fppfTopology.over X.left).over
-        ((Over.pullback X.hom).obj T')) (Over.map ((Over.pullback X.hom).map g))
-        (((Scheme.fppfTopology.over X.left).uliftYonedaGrp.{u + 1}.obj G).over
-          ((Over.pullback X.hom).obj T)))
+  GroupScheme.torsorPseudofunctor.mapTrivialIso G ((Over.pullback X.hom).map g)
 
 /-- **Base change of automorphisms of the trivial `𝒢`-bundle.** Under base change along
 `g : T' ⟶ T`, with the base change of the trivial bundle identified with the trivial bundle by
@@ -194,77 +152,45 @@ theorem autTrivialMulEquiv_autMulEquivOfIso_mapAut {T T' : Over B} (g : T' ⟶ T
     (φ : Aut (trivial X G T)) :
     autTrivialMulEquiv X G T'
         (Aut.autMulEquivOfIso (mapTrivialIso X G g) (Functor.mapAut _ _ φ)) =
-      (Over.pullback X.hom).map g ≫ autTrivialMulEquiv X G T φ := by
-  obtain ⟨s, rfl⟩ := (autTrivialMulEquiv X G T).symm.surjective φ
-  rw [MulEquiv.apply_symm_apply, ← MulEquiv.eq_symm_apply]
-  ext1
-  apply Iso.ext
-  -- Restricting the section `s` of the sheaf of points of `𝒢` is precomposition.
-  have hs : (GrothendieckTopology.uliftYonedaGrpObjEquiv G (op ((Over.pullback X.hom).obj T'))).symm
-      ((Over.pullback X.hom).map g ≫ s) =
-      ((Scheme.fppfTopology.over X.left).uliftYonedaGrp.{u + 1}.obj G).obj.map
-        ((Over.pullback X.hom).map g).op
-        ((GrothendieckTopology.uliftYonedaGrpObjEquiv G (op ((Over.pullback X.hom).obj T))).symm
-          s) :=
-    (MulEquiv.symm_apply_eq _).2 (by
-      rw [GrothendieckTopology.uliftYonedaGrpObjEquiv_map, MulEquiv.apply_symm_apply]
-      rfl)
-  rw [autTrivialMulEquiv_symm_apply_asIso_hom, hs,
-    ← Sheaf.Torsor.overMapPullback_map_trivialOverEndEquiv_symm, Aut.autMulEquivOfIso_apply_asIso,
-    Functor.mapAut_apply_asIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom]
-  -- Base change is, by definition, `E.inverse ⋙ R ⋙ E'.functor` for the fibre equivalences `E`
-  -- over `T` and `E'` over `T'` and the restriction `R` of torsors of points, and the automorphism
-  -- given by `s` is `E.functor.map ψ` for the endomorphism `ψ` of the trivial torsor of points
-  -- (`autTrivialMulEquiv_symm_apply_asIso_hom`).
-  exact conj_map_functor_map _ _ _ _ _
-
-/-! ### Classification by nonabelian cohomology -/
+      (Over.pullback X.hom).map g ≫ autTrivialMulEquiv X G T φ :=
+  GroupScheme.torsorPseudofunctor.autTrivialMulEquiv_autMulEquivOfIso_mapAut G _ φ
 
 /-- **The class of a `𝒢`-bundle** on `T ×_B X` in the first cohomology `H¹(T ×_B X, 𝒢)` of the
 sheaf of points of `𝒢` on the big fppf site of `T ×_B X`: the class of its torsor of points.
 It classifies `𝒢`-bundles up to isomorphism (`bundleClass_eq_bundleClass_iff` and
-`bundleClass_surjective`), and the trivial bundle has the trivial class (`bundleClass_trivial`). -/
-noncomputable def bundleClass {T : Over B} (P : (principalBundleStack X G).obj (.mk (op T))) :
+`bundleClass_surjective`), and the trivial bundle has the trivial class
+(`GroupScheme.torsorPseudofunctor.torsorClass_trivial`). -/
+noncomputable abbrev bundleClass {T : Over B} (P : (principalBundleStack X G).obj (.mk (op T))) :
     Sheaf.NonabelianH1 (((Scheme.fppfTopology.over X.left).uliftYonedaGrp.{u + 1}.obj G).over
       ((Over.pullback X.hom).obj T)) :=
-  Sheaf.NonabelianH1.mk
-    ((GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T)).inverse.obj P)
-
-/-- The class of a `𝒢`-bundle is the class of its torsor of points. -/
-lemma bundleClass_def {T : Over B} (P : (principalBundleStack X G).obj (.mk (op T))) :
-    bundleClass X G P = Sheaf.NonabelianH1.mk
-      ((GroupScheme.torsorOverEquivalence.{u + 1} G ((Over.pullback X.hom).obj T)).inverse.obj P) :=
-  (rfl)
+  GroupScheme.torsorPseudofunctor.torsorClass G P
 
 /-- **Isomorphism classes of `𝒢`-bundles are torsor classes.** Two `𝒢`-bundles on `T ×_B X` have
 the same class in `H¹(T ×_B X, 𝒢)` if and only if they are isomorphic. -/
 theorem bundleClass_eq_bundleClass_iff {T : Over B}
     {P Q : (principalBundleStack X G).obj (.mk (op T))} :
-    bundleClass X G P = bundleClass X G Q ↔ Nonempty (P ≅ Q) := by
-  rw [bundleClass_def, bundleClass_def, Sheaf.NonabelianH1.mk_eq_mk_iff]
-  exact ⟨fun ⟨e⟩ ↦ ⟨(GroupScheme.torsorOverEquivalence.{u + 1} G
-      ((Over.pullback X.hom).obj T)).inverse.preimageIso e⟩,
-    fun ⟨e⟩ ↦ ⟨(GroupScheme.torsorOverEquivalence.{u + 1} G
-      ((Over.pullback X.hom).obj T)).inverse.mapIso e⟩⟩
+    bundleClass X G P = bundleClass X G Q ↔ Nonempty (P ≅ Q) :=
+  GroupScheme.torsorPseudofunctor.torsorClass_eq_torsorClass_iff G
 
 /-- **Every class in `H¹(T ×_B X, 𝒢)` is the class of a `𝒢`-bundle.** -/
 theorem bundleClass_surjective (T : Over B) :
-    Function.Surjective (bundleClass X G (T := T)) := by
-  intro x
-  obtain ⟨P, rfl⟩ := Sheaf.NonabelianH1.mk_surjective x
-  exact ⟨_, Sheaf.NonabelianH1.mk_eq_mk_iff.2 ⟨((GroupScheme.torsorOverEquivalence.{u + 1} G
-    ((Over.pullback X.hom).obj T)).unitIso.app P).symm⟩⟩
-
-/-- The trivial `𝒢`-bundle has the trivial class, the base point of `H¹(T ×_B X, 𝒢)`. -/
-@[simp]
-theorem bundleClass_trivial (T : Over B) : bundleClass X G (trivial X G T) = 1 :=
-  Sheaf.NonabelianH1.mk_eq_mk_iff.2 ⟨((GroupScheme.torsorOverEquivalence.{u + 1} G
-    ((Over.pullback X.hom).obj T)).unitIso.app _).symm⟩
+    Function.Surjective (bundleClass X G (T := T)) :=
+  GroupScheme.torsorPseudofunctor.torsorClass_surjective G _
 
 /-- A `𝒢`-bundle is trivial if and only if its class in `H¹(T ×_B X, 𝒢)` is trivial. -/
 theorem bundleClass_eq_one_iff {T : Over B} (P : (principalBundleStack X G).obj (.mk (op T))) :
-    bundleClass X G P = 1 ↔ Nonempty (P ≅ trivial X G T) := by
-  rw [← bundleClass_trivial X G T, bundleClass_eq_bundleClass_iff]
+    bundleClass X G P = 1 ↔ Nonempty (P ≅ trivial X G T) :=
+  GroupScheme.torsorPseudofunctor.torsorClass_eq_one_iff G P
+
+/-- **Base change of `𝒢`-bundles is restriction of classes.** The class of the base change of a
+`𝒢`-bundle along `g : T' ⟶ T` is the restriction of its class along `T' ×_B X ⟶ T ×_B X`. -/
+theorem bundleClass_map {T T' : Over B} (g : T' ⟶ T)
+    (P : (principalBundleStack X G).obj (.mk (op T))) :
+    bundleClass X G (((principalBundleStack X G).map g.op.toLoc).toFunctor.obj P) =
+      Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over X.left).over
+        ((Over.pullback X.hom).obj T')) (Over.map ((Over.pullback X.hom).map g))
+        (bundleClass X G P) :=
+  GroupScheme.torsorPseudofunctor.torsorClass_map G _ P
 
 end principalBundleStack
 
