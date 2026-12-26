@@ -14,7 +14,9 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 subspace. Using Mathlib's `Submodule.starProjection`, `TauCeti.PDE.existsUnique_isPivotProjection`
 gives existence and uniqueness when the pivot map is injective on the trial subspace and its image
 admits orthogonal projection (in particular for finite-dimensional trial subspaces).
-`TauCeti.PDE.norm_le_of_isPivotProjection` bounds the projected norm by the norm of the data.
+`TauCeti.PDE.norm_le_of_isPivotProjection` bounds the projected norm by the norm of the data, and
+`TauCeti.PDE.IsPivotProjection.norm_inner_defect_le` bounds the pairing of the pivot defect with
+an operator whose discrete counterpart maps into the image of the trial subspace.
 -/
 
 public section
@@ -79,5 +81,22 @@ theorem norm_le_of_isPivotProjection {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜
   apply (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).mpr
   rw [hsq]
   exact le_add_of_nonneg_left (mul_self_nonneg _)
+
+/-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
+defect of `g` is bounded by the operator difference `T - Th`. -/
+theorem IsPivotProjection.norm_inner_defect_le {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜 V} {g : H}
+    {p : V} (hp : IsPivotProjection ι S g p) {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (T Th : E →L[𝕜] H) {u : E}
+    (horth : ∃ z ∈ S, Th u = ι z) :
+    ‖inner 𝕜 (T u) (ι p - g)‖ ≤ ‖T - Th‖ * ‖u‖ * (2 * ‖g‖) := by
+  obtain ⟨z, hz, hzEq⟩ := horth
+  have he : inner 𝕜 (Th u) (ι p - g) = 0 := by
+    rw [hzEq, inner_eq_zero_symm, inner_sub_left, hp.inner_eq hz, sub_self]
+  have hn : ‖ι p - g‖ ≤ 2 * ‖g‖ := by
+    rw [two_mul]
+    exact (norm_sub_le _ _).trans (add_le_add_left (norm_le_of_isPivotProjection hp) _)
+  rw [← sub_zero (inner 𝕜 (T u) (ι p - g)), ← he, ← inner_sub_left, ← sub_apply]
+  exact (norm_inner_le_norm _ _).trans
+    (mul_le_mul ((T - Th).le_opNorm _) hn (norm_nonneg _) (by positivity))
 
 end TauCeti.PDE

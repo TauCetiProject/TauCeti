@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.BackwardEuler
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
-public import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteError
+public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.Error
 
 /-!
 # Error estimates for Galerkin methods for the heat equation with smooth solutions
