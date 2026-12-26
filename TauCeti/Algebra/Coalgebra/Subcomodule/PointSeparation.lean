@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -141,16 +142,8 @@ theorem endOfPoint_mapsTo_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A)
 algebra preserves every subcomodule. -/
 theorem lid_rTensor_endOfPoint_mem (N : Subcomodule R C M) (g : C →ₐ[R] A) (ψ : A →ₗ[R] R)
     {m : M} (hm : m ∈ N) :
-    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N := by
-  have key (x : M ⊗[R] C) :
-      TensorProduct.lid R M (LinearMap.rTensor M ψ
-        (TensorProduct.comm R M A (LinearMap.lTensor M g.toLinearMap x))) =
-      TensorProduct.rid R M (LinearMap.lTensor M (ψ ∘ₗ g.toLinearMap) x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul p h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [Comodule.endOfPoint_tmul, one_smul, key]
-  exact N.rid_lTensor_coact_mem _ hm
+    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N :=
+  N.toSubmodule.lid_rTensor_mem_of_mem_baseChange ψ (N.endOfPoint_tmul_mem_baseChange g 1 hm)
 
 end Preservation
 
