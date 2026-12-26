@@ -43,6 +43,27 @@ theorem isRealAnalytic_iff {F : ℍ → ι → ℂ} :
       AnalyticOnNhd ℝ (F ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet :=
   Iff.rfl
 
+private theorem IsRealAnalytic.hasDerivAt_sample_path {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {γ : ℝ → ℂ} {v : ℂ} {t : ℝ}
+    (hγ : HasDerivAt γ v t) (hpos : 0 < (γ t).im) :
+    HasDerivAt (fun s ↦ F (UpperHalfPlane.ofComplex (γ s)))
+      (fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) (γ t) v) t := by
+  have hz : γ t ∈ UpperHalfPlane.upperHalfPlaneSet := hpos
+  exact (hF.differentiableOn.differentiableAt
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).hasFDerivAt.comp_hasDerivAt t hγ
+
+private theorem IsRealAnalytic.hasDerivAt_directionalDerivative_path {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {γ : ℝ → ℂ} {v : ℂ} {t : ℝ}
+    (hγ : HasDerivAt γ v t) (hpos : 0 < (γ t).im) :
+    HasDerivAt (fun s ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) (γ s) v)
+      (fderiv ℝ (fun z ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) z v) (γ t) v) t := by
+  have hz : γ t ∈ UpperHalfPlane.upperHalfPlaneSet := hpos
+  have hcont := (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
+  exact (((hcont.fderiv_right (m := 1) (by norm_num)).clm_apply
+    (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℂ ↦ v) (γ t))).differentiableAt
+      (by norm_num)).hasFDerivAt.comp_hasDerivAt t hγ
+
 /-- The actual componentwise native weight-Laplacian equation. -/
 public def IsWeightHarmonic (k : ℝ) (F : ℍ → ι → ℂ) : Prop :=
   ∀ i z, UpperHalfPlane.weightLaplacian k (fun τ ↦ F τ i) z = 0
@@ -100,34 +121,20 @@ theorem IsRealAnalytic.hasDerivAt_sample_horizontal {F : ℍ → ι → ℂ}
     HasDerivAt
       (fun t : ℝ ↦ F (UpperHalfPlane.ofComplex ((t : ℂ) + (y : ℂ) * I)))
       (horizontalDerivative F y x) x := by
-  have hz : (x : ℂ) + (y : ℂ) * I ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [UpperHalfPlane.upperHalfPlaneSet] using hy
-  have hout := (hF.differentiableOn.differentiableAt
-    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).hasFDerivAt
   have hinner : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + (y : ℂ) * I) 1 x := by
     simpa using Complex.ofRealCLM.hasDerivAt.const_add ((y : ℂ) * I)
-  exact hout.comp_hasDerivAt x hinner
+  simpa only [horizontalDerivative_def] using
+    hF.hasDerivAt_sample_path hinner (by simpa using hy)
 
 /-- Real analyticity supplies the second horizontal derivative along every positive-height
 horizontal line. -/
 theorem IsRealAnalytic.hasDerivAt_horizontalDerivative {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
     HasDerivAt (horizontalDerivative F y) (horizontalSecondDerivative F y x) x := by
-  let z : ℂ := (x : ℂ) + (y : ℂ) * I
-  have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hy
-  have hcont : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
-  have hout : HasFDerivAt
-      (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u 1)
-      (fderiv ℝ (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u 1) z) z :=
-    ((hcont.fderiv_right (m := 1) (by norm_num)).clm_apply
-      (contDiffAt_const : ContDiffAt ℝ 1 (fun _u : ℂ ↦ (1 : ℂ)) z)).differentiableAt
-        (by norm_num) |>.hasFDerivAt
   have hinner : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + (y : ℂ) * I) 1 x := by
     simpa using Complex.ofRealCLM.hasDerivAt.const_add ((y : ℂ) * I)
-  exact hout.comp_hasDerivAt x hinner
+  simpa only [horizontalDerivative_def, horizontalSecondDerivative_def] using
+    hF.hasDerivAt_directionalDerivative_path hinner (by simpa using hy)
 
 /-- The native vertical derivative of the sampled actual function. -/
 public def verticalDerivative (F : ℍ → ι → ℂ) (x y : ℝ) : ι → ℂ :=
@@ -161,34 +168,20 @@ theorem IsRealAnalytic.hasDerivAt_sample_vertical {F : ℍ → ι → ℂ}
     HasDerivAt
       (fun t : ℝ ↦ F (UpperHalfPlane.ofComplex ((x : ℂ) + (t : ℂ) * I)))
       (verticalDerivative F x y) y := by
-  have hz : (x : ℂ) + (y : ℂ) * I ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [UpperHalfPlane.upperHalfPlaneSet] using hy
-  have hout := (hF.differentiableOn.differentiableAt
-    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).hasFDerivAt
   have hinner : HasDerivAt (fun t : ℝ ↦ (x : ℂ) + (t : ℂ) * I) I y := by
     simpa using (Complex.ofRealCLM.hasDerivAt.mul_const I).const_add (x : ℂ)
-  exact hout.comp_hasDerivAt y hinner
+  simpa only [verticalDerivative_def] using
+    hF.hasDerivAt_sample_path hinner (by simpa using hy)
 
 /-- Real analyticity supplies the second vertical derivative along every positive-height
 vertical line. -/
 theorem IsRealAnalytic.hasDerivAt_verticalDerivative {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) (x : ℝ) {y : ℝ} (hy : 0 < y) :
     HasDerivAt (verticalDerivative F x) (verticalSecondDerivative F x y) y := by
-  let z : ℂ := (x : ℂ) + (y : ℂ) * I
-  have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hy
-  have hcont : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
-  have hout : HasFDerivAt
-      (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I)
-      (fderiv ℝ (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I) z) z :=
-    ((hcont.fderiv_right (m := 1) (by norm_num)).clm_apply
-      contDiff_const.contDiffAt).differentiableAt
-      (by norm_num) |>.hasFDerivAt
   have hinner : HasDerivAt (fun t : ℝ ↦ (x : ℂ) + (t : ℂ) * I) I y := by
     simpa using (Complex.ofRealCLM.hasDerivAt.mul_const I).const_add (x : ℂ)
-  exact hout.comp_hasDerivAt y hinner
+  simpa only [verticalDerivative_def, verticalSecondDerivative_def] using
+    hF.hasDerivAt_directionalDerivative_path hinner (by simpa using hy)
 
 /-- The native weight-Laplacian equation in horizontal and vertical directional derivatives.
 The signs here are the source of the two matrix terms in the mode equation. -/
@@ -399,7 +392,7 @@ theorem modeKernel_modeMatrix_eq (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) (x :
   rw [Complex.ofReal_neg]
   ring
 
-/-- The positive reconstruction kernel is the two-sided inverse of the negative gauge kernel. -/
+/-- The positive reconstruction kernel is a left inverse of the negative gauge kernel. -/
 @[simp]
 theorem modeKernel_mul_gaugeKernel (B : Matrix ι ι ℂ) (x : ℝ) :
     modeKernel B x * gaugeKernel B x = 1 := by
@@ -535,6 +528,39 @@ theorem hasDerivAt_gaugeKernel_velocity_apply (B : Matrix ι ι ℂ) (i j : ι) 
     apply Finset.sum_congr rfl
     intro k _hk
     ring
+
+/-- The positive kernel differentiates to its velocity, by reversing the gauge path. -/
+theorem hasDerivAt_modeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ modeKernel B t i j) (modeVelocity B x i j) x := by
+  have h := (hasDerivAt_gaugeKernel_apply B i j (-x)).scomp x ((hasDerivAt_id x).neg)
+  have hvalue : (-1 : ℝ) •
+      ((-2 * (Real.pi : ℂ) * I) * (gaugeKernel B (-x) * B) i j) =
+      modeVelocity B x i j := by
+    rw [modeVelocity_def, modeKernel_eq_gaugeKernel_neg]
+    simp only [neg_smul, one_smul, Matrix.smul_apply, smul_eq_mul]
+    ring
+  simpa only [Function.comp_def, id_eq, ← modeKernel_eq_gaugeKernel_neg] using
+    h.congr_deriv hvalue
+
+/-- The positive velocity differentiates to its acceleration, by reversing gauge velocity. -/
+theorem hasDerivAt_modeVelocity_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ modeVelocity B t i j) (modeAcceleration B x i j) x := by
+  have h := ((hasDerivAt_gaugeKernel_velocity_apply B i j (-x)).scomp x
+    ((hasDerivAt_id x).neg)).neg
+  have hfun : (fun t : ℝ ↦
+      -((-2 * (Real.pi : ℂ) * I) * (gaugeKernel B (-t) * B) i j)) =
+      (fun t ↦ modeVelocity B t i j) := by
+    funext t
+    rw [modeVelocity_def, modeKernel_eq_gaugeKernel_neg]
+    simp only [Matrix.smul_apply, smul_eq_mul]
+    ring
+  have hvalue : -((-1 : ℝ) •
+      ((-2 * (Real.pi : ℂ) * I) ^ 2 * (gaugeKernel B (-x) * B ^ 2) i j)) =
+      modeAcceleration B x i j := by
+    rw [modeAcceleration_def, modeKernel_eq_gaugeKernel_neg]
+    simp only [neg_smul, one_smul, neg_neg, Matrix.smul_apply, smul_eq_mul]
+    ring
+  simpa only [Function.comp_def, id_eq, hfun] using h.congr_deriv hvalue
 
 /-- The ordinary derivative of a gauge-kernel entry. -/
 theorem deriv_gaugeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
@@ -716,24 +742,25 @@ theorem IsRealAnalytic.hasDerivAt_gaugeHorizontalDerivative {F : ℍ → ι → 
     (hasDerivAt_gaugeVelocity_mulVec B x (hF.hasDerivAt_sample_horizontal hy x)).add
       (hasDerivAt_gaugeKernel_mulVec B x (hF.hasDerivAt_horizontalDerivative hy x))
 
+private theorem periodic_derivative {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f f' : ℝ → E} {w : ℝ} (hf : Function.Periodic f w)
+    (hderiv : ∀ x, HasDerivAt f (f' x) x) : Function.Periodic f' w := by
+  intro x
+  have hleft := (hderiv (x + w)).scomp x ((hasDerivAt_id x).add_const w)
+  have hshift : (f ∘ fun t : ℝ ↦ t + w) = f := funext hf
+  have hleft' : HasDerivAt (f ∘ fun t : ℝ ↦ t + w) (f' (x + w)) x := by
+    simpa only [id_eq, one_smul] using hleft
+  rw [hshift] at hleft'
+  exact hleft'.unique (hderiv x)
+
 /-- The first horizontal derivative of the gauged integrand is periodic as well. -/
 theorem IsRealAnalytic.gaugeHorizontalDerivative_add_width {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
     (hcov : IsParabolicCovariant w A F) (n : ℤ) (x y : ℝ) (hy : 0 < y) :
     gaugeHorizontalDerivative (modeMatrix w A n) F y (x + w) =
       gaugeHorizontalDerivative (modeMatrix w A n) F y x := by
-  let B := modeMatrix w A n
-  have hshift : (gaugeIntegrand B F y ∘ fun t : ℝ ↦ t + w) = gaugeIntegrand B F y := by
-    funext t
-    exact hcov.gaugeIntegrand_add_width hw n t y hy
-  have hleft := (hF.hasDerivAt_gaugeIntegrand_horizontal B hy (x + w)).scomp x
-    ((hasDerivAt_id x).add_const w)
-  have hright := hF.hasDerivAt_gaugeIntegrand_horizontal B hy x
-  have hleft' : HasDerivAt (gaugeIntegrand B F y ∘ fun t : ℝ ↦ t + w)
-      (gaugeHorizontalDerivative B F y (x + w)) x := by
-    simpa only [id_eq, one_smul] using hleft
-  rw [hshift] at hleft'
-  exact hleft'.unique hright
+  exact periodic_derivative (fun t ↦ hcov.gaugeIntegrand_add_width hw n t y hy)
+    (fun t ↦ hF.hasDerivAt_gaugeIntegrand_horizontal (modeMatrix w A n) hy t) x
 
 /-- The second horizontal derivative of a periodic gauged mode is periodic. -/
 theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_add_width {F : ℍ → ι → ℂ}
@@ -741,32 +768,17 @@ theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_add_width {F : ℍ → ι
     (hcov : IsParabolicCovariant w A F) (n : ℤ) (x y : ℝ) (hy : 0 < y) :
     gaugeHorizontalSecondDerivative (modeMatrix w A n) F y (x + w) =
       gaugeHorizontalSecondDerivative (modeMatrix w A n) F y x := by
-  let B := modeMatrix w A n
-  have hshift :
-      (gaugeHorizontalDerivative B F y ∘ fun t : ℝ ↦ t + w) =
-        gaugeHorizontalDerivative B F y := by
-    funext t
-    exact hF.gaugeHorizontalDerivative_add_width hw hcov n t y hy
-  have hleft := (hF.hasDerivAt_gaugeHorizontalDerivative B hy (x + w)).scomp x
-    ((hasDerivAt_id x).add_const w)
-  have hright := hF.hasDerivAt_gaugeHorizontalDerivative B hy x
-  have hleft' : HasDerivAt
-      (gaugeHorizontalDerivative B F y ∘ fun t : ℝ ↦ t + w)
-      (gaugeHorizontalSecondDerivative B F y (x + w)) x := by
-    simpa only [id_eq, one_smul] using hleft
-  rw [hshift] at hleft'
-  exact hleft'.unique hright
+  exact periodic_derivative
+    (fun t ↦ hF.gaugeHorizontalDerivative_add_width hw hcov n t y hy)
+    (fun t ↦ hF.hasDerivAt_gaugeHorizontalDerivative (modeMatrix w A n) hy t) x
 
 /-- The vertical derivative of the actual gauged integrand; the gauge is independent of height. -/
 theorem IsRealAnalytic.hasDerivAt_gaugeIntegrand_vertical {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) (x : ℝ) {y : ℝ} (hy : 0 < y) :
     HasDerivAt (fun t : ℝ ↦ gaugeIntegrand B F t x)
       (gaugeKernel B x *ᵥ verticalDerivative F x y) y := by
-  have hconst : ∀ i j, HasDerivAt (fun _t : ℝ ↦ gaugeKernel B x i j) 0 y :=
-    fun i j ↦ hasDerivAt_const y (gaugeKernel B x i j)
-  have h := Matrix.hasDerivAt_mulVec_of_entries (A' := (0 : Matrix ι ι ℂ)) hconst
-    (hF.hasDerivAt_sample_vertical x hy)
-  simpa only [gaugeIntegrand_def, Matrix.zero_mulVec, zero_add] using h
+  simpa only [gaugeIntegrand_def] using
+    Matrix.hasDerivAt_const_mulVec (gaugeKernel B x) (hF.hasDerivAt_sample_vertical x hy)
 
 /-- The first gauged vertical derivative differentiates to the gauged second vertical
 derivative. -/
@@ -774,11 +786,7 @@ theorem IsRealAnalytic.hasDerivAt_gaugeVerticalDerivative {F : ℍ → ι → �
     (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) (x : ℝ) {y : ℝ} (hy : 0 < y) :
     HasDerivAt (fun t : ℝ ↦ gaugeVerticalDerivative B F t x)
       (gaugeVerticalSecondDerivative B F y x) y := by
-  have hconst : ∀ i j, HasDerivAt (fun _t : ℝ ↦ gaugeKernel B x i j) 0 y :=
-    fun i j ↦ hasDerivAt_const y (gaugeKernel B x i j)
-  have h := Matrix.hasDerivAt_mulVec_of_entries (A' := (0 : Matrix ι ι ℂ)) hconst
-    (hF.hasDerivAt_verticalDerivative x hy)
-  simpa only [gaugeVerticalDerivative_def, gaugeVerticalSecondDerivative_def,
-    Matrix.zero_mulVec, zero_add] using h
+  simpa only [gaugeVerticalDerivative_def, gaugeVerticalSecondDerivative_def] using
+    Matrix.hasDerivAt_const_mulVec (gaugeKernel B x) (hF.hasDerivAt_verticalDerivative x hy)
 
 end TauCeti.ParabolicFourierODE

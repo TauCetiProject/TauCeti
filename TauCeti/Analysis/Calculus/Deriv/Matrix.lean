@@ -128,6 +128,15 @@ theorem hasDerivAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNorm
   (hasDerivWithinAt_mulVec_of_entries (fun i j ↦ (hA i j).hasDerivWithinAt)
     hy.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
+/-- Multiplication by a constant matrix commutes with differentiation of a vector curve. -/
+theorem hasDerivAt_const_mulVec {𝕜 𝔸 ι κ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] [Fintype ι] (A : Matrix κ ι 𝔸)
+    {u : 𝕜 → ι → 𝔸} {u' : ι → 𝔸} {x : 𝕜} (hu : HasDerivAt u u' x) :
+    HasDerivAt (fun t ↦ A *ᵥ u t) (A *ᵥ u') x := by
+  simpa only [Matrix.zero_mulVec, zero_add] using
+    hasDerivAt_mulVec_of_entries (A' := (0 : Matrix κ ι 𝔸))
+      (fun i j ↦ hasDerivAt_const x (A i j)) hu
+
 section QuadraticForm
 
 variable {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]

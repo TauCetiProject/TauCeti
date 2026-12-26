@@ -76,17 +76,10 @@ theorem IsParabolicCovariant.verticalField {F : ℍ → ι → ℂ} {w : ℝ}
       (fun t : ℝ ↦ F (UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (t : ℂ) * I))) := by
     filter_upwards [Ioi_mem_nhds hy] with t ht
     exact (hcov x t ht).symm
-  have hconst : ∀ i j, HasDerivAt (fun _t : ℝ ↦ monodromy A i j) 0 y :=
-    fun i j ↦ hasDerivAt_const y (monodromy A i j)
-  have hright := Matrix.hasDerivAt_mulVec_of_entries
-    (A' := (0 : Matrix ι ι ℂ)) hconst (hF.hasDerivAt_sample_vertical x hy)
-  have hright' : HasDerivAt
-      (fun t : ℝ ↦ monodromy A *ᵥ
-        F (UpperHalfPlane.ofComplex ((x : ℂ) + (t : ℂ) * I)))
-      (monodromy A *ᵥ verticalDerivative F x y) y := by
-    simpa only [Matrix.zero_mulVec, zero_add] using hright
+  have hright := Matrix.hasDerivAt_const_mulVec (monodromy A)
+    (hF.hasDerivAt_sample_vertical x hy)
   have hleft := hF.hasDerivAt_sample_vertical (x + w) hy
-  exact ((hright'.congr_of_eventuallyEq heq.symm).unique hleft).symm
+  exact ((hright.congr_of_eventuallyEq heq.symm).unique hleft).symm
 
 omit [DecidableEq ι] in
 /-- Applying `verticalField` twice gives the native second vertical derivative. -/
@@ -138,7 +131,7 @@ theorem modeCoeff_verticalField_verticalField {F : ℍ → ι → ℂ} (hF : IsR
     verticalField_verticalField_ofComplex hF x hy]
 
 /-- The termwise first vertical derivatives recover the actual vertical derivative uniformly on
-every closed positive-height strip over any closed horizontal interval. -/
+every closed rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVertical_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
@@ -161,7 +154,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVertical_of_
     exact verticalField_ofComplex p.1 (ha.trans_le hp.2.1)
 
 /-- The mixed derivatives obtained by differentiating once horizontally and once vertically are
-recovered uniformly on every closed positive-height strip. -/
+recovered uniformly on every closed rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeffVertical_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
@@ -184,7 +177,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeffVertical_o
     exact (mixedDerivative_def F p.2 p.1).symm
 
 /-- The termwise second vertical derivatives recover the actual second vertical derivative
-uniformly on every closed positive-height strip. -/
+uniformly on every closed rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVerticalSecond_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :

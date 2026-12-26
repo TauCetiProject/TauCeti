@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Topology.UniformSpace.Compact
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 import TauCeti.Topology.Compactness.Compact
@@ -241,6 +242,34 @@ theorem IsCompact.tendstoUniformlyOn_of_eventually_eq_comp_prodMk [UniformSpace 
     TendstoUniformlyOn G (fun x ↦ P (x, f x)) p s :=
   (hs.tendstoUniformlyOn_comp_prodMk_of_continuous hP hf h).congr
     (hG.mono fun _ hi x hx ↦ (hi x hx).symm)
+
+/-- Applying a jointly continuous family of linear maps to a uniformly convergent series
+preserves uniform convergence on a compact set where the limit is continuous. -/
+theorem HasSumUniformlyOn.clm_apply_of_isCompact {𝕜 E H : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H] [UniformSpace α]
+    {u : ι → α → E} {v : α → E} {L : α → E →L[𝕜] H}
+    (h : HasSumUniformlyOn u v s) (hs : IsCompact s)
+    (hL : Continuous (fun q : α × E ↦ L q.1 q.2)) (hv : ContinuousOn v s) :
+    HasSumUniformlyOn (fun n x ↦ L x (u n x)) (fun x ↦ L x (v x)) s := by
+  apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
+  simpa only [map_sum] using
+    hs.tendstoUniformlyOn_comp_prodMk_of_continuous hL hv h.tendstoUniformlyOn
+
+/-- Two uniformly convergent series indexed by the same type converge jointly on the same set. -/
+theorem HasSumUniformlyOn.prodMk_same {E H : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup H] {u : ι → α → E} {v : α → E}
+    {u' : ι → α → H} {v' : α → H} (h : HasSumUniformlyOn u v s)
+    (h' : HasSumUniformlyOn u' v' s) :
+    HasSumUniformlyOn (fun n x ↦ (u n x, u' n x)) (fun x ↦ (v x, v' x)) s := by
+  apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
+  have hsum (t : Finset ι) (x : α) :
+      ∑ n ∈ t, (u n x, u' n x) = (∑ n ∈ t, u n x, ∑ n ∈ t, u' n x) := by
+    classical
+    induction t using Finset.induction_on with
+    | empty => simp
+    | @insert n t hn ih => simp [hn, ih, Prod.add_def]
+  simpa only [hsum] using h.tendstoUniformlyOn.prodMk_same h'.tendstoUniformlyOn
 
 /-- Multiplying a family converging uniformly on `s` by a constant scalar preserves uniform
 convergence on `s`. -/

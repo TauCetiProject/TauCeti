@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FourierRecov
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Fourier.Monomial
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Topology.Algebra.Module.Matrix
 
@@ -187,8 +186,16 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff
     Matrix.mulVec_smul, Matrix.smul_mulVec]
   exact modeVelocity_modeMatrix_mulVec w A n x _
 
+private theorem continuousOn_swap_of_contDiffOn {g : ℝ × ℝ → ι → ℂ}
+    (hg : ContDiffOn ℝ ∞ g (Ioi 0 ×ˢ (Set.univ : Set ℝ)))
+    {a b c d : ℝ} (ha : 0 < a) :
+    ContinuousOn (fun p : ℝ × ℝ ↦ g (p.2, p.1)) (Icc c d ×ˢ Icc a b) := by
+  apply hg.continuousOn.comp continuous_swap.continuousOn
+  rintro p ⟨_, hp⟩
+  exact ⟨ha.trans_le hp.1, Set.mem_univ p.1⟩
+
 /-- The actual termwise first horizontal derivatives converge uniformly on every closed
-positive-height strip over any closed horizontal interval. -/
+rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c₀ d₀ : ℝ} (ha : 0 < a) :
@@ -197,85 +204,40 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
         modeCoeff w (modeMatrix w A n) F p.2)
       (fun p ↦ horizontalDerivative F p.2 p.1)
       (Icc c₀ d₀ ×ˢ Icc a b) := by
-  obtain ⟨C, hC0, hC⟩ :=
-    hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
-  let B0 := modeMatrix w A 0
+  let B := modeMatrix w A 0
   let c : ℂ := 2 * (Real.pi : ℂ) * I
-  let R : ℝ := 2 * Real.pi / w
-  have hR0 : 0 ≤ R := by positivity
-  let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B0).mulVecCLM
-  let D : ℝ := ‖M‖
-  have hD0 : 0 ≤ D := norm_nonneg M
-  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 c₀ d₀
-  let q : ℤ → ℝ := fun n ↦ K * (R + D) * C / (n : ℝ) ^ 2
-  have hq : Summable q := by
-    simpa [q, div_eq_mul_inv] using
-      (Real.summable_one_div_int_pow.mpr one_lt_two).mul_left (K * (R + D) * C)
-  refine (HasSumUniformlyOn.of_norm_le_summable_eventually hq ?_).congr_right
-    fun p hp ↦ ?_
-  -- Away from the zero frequency, fourth-order coefficient decay absorbs the linear mode.
-  · filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
-    intro p hp
-    have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
-    have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
-    have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
-    have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 :=
-      TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
-    let u := modeCoeff w (modeMatrix w A n) F p.2
-    let e := AddCircle.fourier n (p.1 : AddCircle (w - 0))
-    have he : ‖e‖ = 1 := by
-      simp only [e, AddCircle.fourier_apply, Circle.norm_coe]
-    have hfreq : ‖(2 * Real.pi * I * n / w : ℂ)‖ = R * |(n : ℝ)| := by
-      simpa only [R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
-    have hM : ‖M (e • u)‖ ≤ D * ‖u‖ := by
-      calc
-        _ ≤ ‖M‖ * ‖e • u‖ := M.le_opNorm (e • u)
-        _ = D * ‖u‖ := by rw [norm_smul, he, one_mul]
-    -- Bound the frequency term and the fixed zero-mode operator before applying the kernel.
-    have hinside : ‖e • ((2 * Real.pi * I * n / w : ℂ) • u) + M (e • u)‖ ≤
-        (R * |(n : ℝ)| + D) * ‖u‖ := by
-      calc
-        _ ≤ ‖e • ((2 * Real.pi * I * n / w : ℂ) • u)‖ + ‖M (e • u)‖ :=
-          norm_add_le _ _
-        _ ≤ R * |(n : ℝ)| * ‖u‖ + D * ‖u‖ := by
-          gcongr
-          rw [norm_smul, norm_smul, hfreq, he, one_mul]
-        _ = (R * |(n : ℝ)| + D) * ‖u‖ := by ring
-    -- Replace the linear frequency growth by a quadratic majorant summable after decay.
-    have hu_sq : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
-      simpa [pow_two] using le_mul_of_one_le_right (abs_nonneg (n : ℝ)) hn1
-    have hone_sq : (1 : ℝ) ≤ |(n : ℝ)| ^ 2 := hn1.trans hu_sq
-    have hfactor : R * |(n : ℝ)| + D ≤ (R + D) * |(n : ℝ)| ^ 2 := by
-      calc
-        _ ≤ R * |(n : ℝ)| ^ 2 + D * |(n : ℝ)| ^ 2 :=
-          add_le_add (mul_le_mul_of_nonneg_left hu_sq hR0)
-            (le_mul_of_one_le_right hD0 hone_sq)
-        _ = _ := by ring
-    rw [modeVelocity_modeMatrix_mulVec w A n p.1 u]
-    let Lp : (ι → ℂ) →L[ℂ] (ι → ℂ) := (modeKernel B0 p.1).mulVecCLM
-    have hop := Lp.le_opNorm
-      (e • ((2 * Real.pi * I * n / w : ℂ) • u) + M (e • u))
-    calc
-      ‖modeKernel (modeMatrix w A 0) p.1 *ᵥ
-          (e • ((2 * Real.pi * I * n / w : ℂ) • u) +
-            e • ((2 * Real.pi * I : ℂ) • (modeMatrix w A 0 *ᵥ u)))‖ ≤
-          ‖Lp‖ * ‖e • ((2 * Real.pi * I * n / w : ℂ) • u) + M (e • u)‖ := by
-            simpa [Lp, M, B0, c, Matrix.mulVec_smul, Matrix.smul_mulVec] using hop
-      _ ≤ K * ((R * |(n : ℝ)| + D) * ‖u‖) := by gcongr; exact hK p.1 hp.1
-      _ ≤ K * (((R + D) * |(n : ℝ)| ^ 2) * (C / |(n : ℝ)| ^ 4)) := by
-        gcongr
-      _ = q n := by
-        simp only [q, pow_abs]
-        rw [abs_of_pos hn2]
-        field_simp
-        rw [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
-        ring
-  -- Pointwise Fourier recovery identifies the sum selected by the M-test.
-  · exact (hF.hasSum_modeVelocity_mulVec_modeCoeff hw hcov
-      (ha.trans_le hp.2.1) p.1).tsum_eq
+  let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B).mulVecCLM
+  let L : ℝ × ℝ → ((ι → ℂ) × (ι → ℂ)) →L[ℂ] (ι → ℂ) := fun p ↦
+    (modeKernel B p.1).mulVecCLM.comp ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod M)
+  have hL : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦ L q.1 q.2) := by
+    exact ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
+      (continuous_snd.fst.add (M.continuous.comp continuous_snd.snd))
+  have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) ha
+  have hg1 := continuousOn_swap_of_contDiffOn
+    (hF.gaugeHorizontalDerivative_contDiffOn_global B) ha
+  have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc hw hcov ha
+  have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc hw hcov ha
+  have hmap := (hone.prodMk_same hzero).clm_apply_of_isCompact
+    (isCompact_Icc.prod isCompact_Icc) hL (hg1.prodMk hg0)
+  have hterms (n : ℤ) (p : ℝ × ℝ) :
+      L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+        ((2 * Real.pi * I * n / w : ℂ) • modeCoeff w (modeMatrix w A n) F p.2),
+        AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+          modeCoeff w (modeMatrix w A n) F p.2) =
+      modeVelocity (modeMatrix w A n) p.1 *ᵥ modeCoeff w (modeMatrix w A n) F p.2 := by
+    rw [modeVelocity_modeMatrix_mulVec]
+    simp only [L, M, B, c, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
+      ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply, Matrix.smul_mulVec,
+      Matrix.mulVec_smul]
+    module
+  have hmap' := hmap.congr (.of_forall fun t p _ ↦ Finset.sum_congr rfl
+    (fun n _ ↦ hterms n p))
+  exact hmap'.congr_right fun p hp ↦
+    (hmap'.hasSum hp).unique (hF.hasSum_modeVelocity_mulVec_modeCoeff hw hcov
+      (ha.trans_le hp.2.1) p.1)
 
 /-- The actual termwise second horizontal derivatives converge uniformly on every closed
-positive-height strip over any closed horizontal interval. -/
+rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c₀ d₀ : ℝ} (ha : 0 < a) :
@@ -284,102 +246,48 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
         modeCoeff w (modeMatrix w A n) F p.2)
       (fun p ↦ horizontalSecondDerivative F p.2 p.1)
       (Icc c₀ d₀ ×ˢ Icc a b) := by
-  obtain ⟨C, hC0, hC⟩ := hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
-  let B0 := modeMatrix w A 0
+  let B := modeMatrix w A 0
   let c : ℂ := 2 * (Real.pi : ℂ) * I
-  let R : ℝ := 2 * Real.pi / w
-  let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B0).mulVecCLM
-  let M2 : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c ^ 2 • B0 ^ 2).mulVecCLM
-  let D : ℝ := ‖M‖
-  let E : ℝ := ‖M2‖
-  have hE0 : 0 ≤ E := norm_nonneg M2
-  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 c₀ d₀
-  let Q : ℝ := R ^ 2 + 2 * D * R + E
-  let q : ℤ → ℝ := fun n ↦ K * Q * C / (n : ℝ) ^ 2
-  have hq : Summable q := by
-    simpa [q, div_eq_mul_inv] using
-      (Real.summable_one_div_int_pow.mpr one_lt_two).mul_left (K * Q * C)
-  refine (HasSumUniformlyOn.of_norm_le_summable_eventually hq ?_).congr_right
-    fun p hp ↦ ?_
-  -- Away from zero, fourth-order coefficient decay absorbs the quadratic acceleration.
-  · filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
-    intro p hp
-    have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
-    have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
-    have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
-    have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 :=
-      TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
-    let u := modeCoeff w (modeMatrix w A n) F p.2
-    let e := AddCircle.fourier n (p.1 : AddCircle (w - 0))
-    let d : ℂ := 2 * Real.pi * I * n / w
-    have he : ‖e‖ = 1 := by simp only [e, AddCircle.fourier_apply, Circle.norm_coe]
-    have hd : ‖d‖ = R * |(n : ℝ)| := by
-      simpa only [d, R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
-    have hM (v : ι → ℂ) : ‖M v‖ ≤ D * ‖v‖ := M.le_opNorm v
-    have hM2 (v : ι → ℂ) : ‖M2 v‖ ≤ E * ‖v‖ := M2.le_opNorm v
-    -- Estimate the scalar square, two mixed operator terms, and fixed square operator.
-    have hinside : ‖e • (d ^ 2 • u) +
-        (M (e • (d • u)) + (M (e • (d • u)) + M2 (e • u)))‖ ≤
-        (R ^ 2 * |(n : ℝ)| ^ 2 + 2 * D * R * |(n : ℝ)| + E) * ‖u‖ := by
-      calc
-        _ ≤ ‖e • (d ^ 2 • u)‖ +
-            (‖M (e • (d • u))‖ + (‖M (e • (d • u))‖ + ‖M2 (e • u)‖)) := by
-              refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-              refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-              exact norm_add_le _ _
-        _ ≤ (R ^ 2 * |(n : ℝ)| ^ 2 +
-            (D * (R * |(n : ℝ)|) + (D * (R * |(n : ℝ)|) + E))) * ‖u‖ := by
-              have h0 : ‖e • (d ^ 2 • u)‖ = R ^ 2 * |(n : ℝ)| ^ 2 * ‖u‖ := by
-                rw [norm_smul, norm_smul, norm_pow, he, one_mul, hd]
-                ring
-              have h1 : ‖M (e • (d • u))‖ ≤ D * (R * |(n : ℝ)|) * ‖u‖ := by
-                calc
-                  _ ≤ D * ‖e • (d • u)‖ := hM _
-                  _ = _ := by rw [norm_smul, norm_smul, he, one_mul, hd]; ring
-              have h2 : ‖M2 (e • u)‖ ≤ E * ‖u‖ := by
-                simpa [norm_smul, he] using hM2 (e • u)
-              rw [h0]
-              calc
-                _ ≤ R ^ 2 * |(n : ℝ)| ^ 2 * ‖u‖ +
-                    (D * (R * |(n : ℝ)|) * ‖u‖ +
-                      (D * (R * |(n : ℝ)|) * ‖u‖ + E * ‖u‖)) :=
-                  add_le_add le_rfl (add_le_add h1 (add_le_add h1 h2))
-                _ = _ := by ring
-        _ = _ := by ring
-    -- Dominate every lower-order term by the common quadratic frequency factor.
-    have ht_sq : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
-      simpa [pow_two] using le_mul_of_one_le_right (abs_nonneg (n : ℝ)) hn1
-    have hone_sq : (1 : ℝ) ≤ |(n : ℝ)| ^ 2 := hn1.trans ht_sq
-    have hfactor : R ^ 2 * |(n : ℝ)| ^ 2 + 2 * D * R * |(n : ℝ)| + E ≤
-        Q * |(n : ℝ)| ^ 2 := by
-      dsimp [Q]
-      calc
-        _ ≤ R ^ 2 * |(n : ℝ)| ^ 2 + 2 * D * R * |(n : ℝ)| ^ 2 +
-            E * |(n : ℝ)| ^ 2 := by
-              gcongr
-              exact le_mul_of_one_le_right hE0 hone_sq
-        _ = _ := by ring
-    rw [modeAcceleration_modeMatrix_mulVec w A n p.1 u]
-    let Lp : (ι → ℂ) →L[ℂ] (ι → ℂ) := (modeKernel B0 p.1).mulVecCLM
-    have hop := Lp.le_opNorm
-      (e • (d ^ 2 • u) + (M (e • (d • u)) + (M (e • (d • u)) + M2 (e • u))))
-    calc
-      _ ≤ ‖Lp‖ * ‖e • (d ^ 2 • u) +
-          (M (e • (d • u)) + (M (e • (d • u)) + M2 (e • u)))‖ := by
-            simpa [Lp, M, M2, B0, c, d, e, Matrix.mulVec_smul,
-              Matrix.smul_mulVec] using hop
-      _ ≤ K * ((R ^ 2 * |(n : ℝ)| ^ 2 + 2 * D * R * |(n : ℝ)| + E) * ‖u‖) := by
-            gcongr; exact hK p.1 hp.1
-      _ ≤ K * ((Q * |(n : ℝ)| ^ 2) * (C / |(n : ℝ)| ^ 4)) := by gcongr
-      _ = q n := by
-        simp only [q, pow_abs]
-        rw [abs_of_pos hn2]
-        field_simp
-        rw [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
-        ring
-  -- Pointwise second-derivative recovery identifies the uniform limit.
-  · exact (hF.hasSum_modeAcceleration_mulVec_modeCoeff hw hcov
-      (ha.trans_le hp.2.1) p.1).tsum_eq
+  let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B).mulVecCLM
+  let M2 : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c ^ 2 • B ^ 2).mulVecCLM
+  let L : ℝ × ℝ → ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) →L[ℂ] (ι → ℂ) := fun p ↦
+    (modeKernel B p.1).mulVecCLM.comp
+      ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod ((M + M).coprod M2))
+  have hL : Continuous
+      (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦ L q.1 q.2) := by
+    exact ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
+      (continuous_snd.fst.add (((M + M).continuous.comp continuous_snd.snd.fst).add
+        (M2.continuous.comp continuous_snd.snd.snd)))
+  have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) ha
+  have hg1 := continuousOn_swap_of_contDiffOn
+    (hF.gaugeHorizontalDerivative_contDiffOn_global B) ha
+  have hg2 := continuousOn_swap_of_contDiffOn
+    (hF.gaugeHorizontalSecondDerivative_contDiffOn_global B) ha
+  have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc hw hcov ha
+  have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc hw hcov ha
+  have htwo := hF.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_Icc hw hcov ha
+  have hmap := (htwo.prodMk_same (hone.prodMk_same hzero)).clm_apply_of_isCompact
+    (isCompact_Icc.prod isCompact_Icc) hL (hg2.prodMk (hg1.prodMk hg0))
+  have hterms (n : ℤ) (p : ℝ × ℝ) :
+      L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+        ((2 * Real.pi * I * n / w : ℂ) ^ 2 • modeCoeff w (modeMatrix w A n) F p.2),
+        (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+          ((2 * Real.pi * I * n / w : ℂ) • modeCoeff w (modeMatrix w A n) F p.2),
+          AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+            modeCoeff w (modeMatrix w A n) F p.2)) =
+      modeAcceleration (modeMatrix w A n) p.1 *ᵥ
+        modeCoeff w (modeMatrix w A n) F p.2 := by
+    rw [modeAcceleration_modeMatrix_mulVec]
+    simp only [L, M, M2, B, c, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coprod_apply, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.add_apply, Matrix.mulVecCLM_apply, Matrix.smul_mulVec,
+      Matrix.mulVec_smul, Matrix.mulVec_add]
+    module
+  have hmap' := hmap.congr (.of_forall fun t p _ ↦ Finset.sum_congr rfl
+    (fun n _ ↦ hterms n p))
+  exact hmap'.congr_right fun p hp ↦
+    (hmap'.hasSum hp).unique (hF.hasSum_modeAcceleration_mulVec_modeCoeff hw hcov
+      (ha.trans_le hp.2.1) p.1)
 
 /-- The integral formula for the first vertical derivative of a mode coefficient. -/
 public def modeCoeffVertical (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
