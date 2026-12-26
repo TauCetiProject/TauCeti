@@ -48,9 +48,10 @@ varies the coefficients.
   `Scheme.Modules.finite_cohomology_of_kernel_cokernel`:
   over a Noetherian base, finiteness transfers along a monomorphism in degree zero and along a
   morphism with finite cohomology of its kernel, cokernel and target in all degrees;
-* `Scheme.Modules.exact_sections` and `Scheme.Modules.sections_injective`: global sections are
-  left exact, and `Scheme.Modules.sections_surjective`: they are exact on the right as soon as
-  `H¹(X, M₁)` vanishes. This last statement is the form in which the sequence is normally used;
+* `Scheme.Modules.exact_sections`: global sections are left exact (injectivity is
+  `Scheme.Modules.Hom.app_injective_of_mono`), and `Scheme.Modules.sections_surjective`: they
+  are exact on the right as soon as `H¹(X, M₁)` vanishes. This last statement is the form in
+  which the sequence is normally used;
 * `Scheme.Modules.cohomologyδ_naturality`, the naturality of the connecting map in the short
   exact sequence, and the linearity it gives: `Scheme.Modules.cohomologyδLinear` over the ring
   of global functions and `Scheme.Modules.cohomologyδBaseLinear` over the base ring of a scheme
@@ -144,17 +145,6 @@ private lemma sections_ladder {M N : X.Modules} (f : M ⟶ N) :
 theorem cohomologyMap_injective {M N : X.Modules} (f : M ⟶ N) [Mono f] :
     Function.Injective (cohomologyMap f 0) :=
   CategoryTheory.Sheaf.H.map_injective ((toSheaf X).map f)
-
-/-- Global sections are left exact: a monomorphism of sheaves of modules is injective on global
-sections. -/
-theorem sections_injective {M N : X.Modules} (f : M ⟶ N) [Mono f] :
-    Function.Injective ⇑(f.app ⊤) := by
-  intro a b hab
-  apply (cohomologyZeroEquiv M).symm.injective
-  apply cohomologyMap_injective f
-  apply (cohomologyZeroEquiv N).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_cohomologyMap,
-    AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply, hab]
 
 /-- Multiplication by a global function on cohomology is the map induced by multiplication by
 that function on the coefficient sheaf. -/

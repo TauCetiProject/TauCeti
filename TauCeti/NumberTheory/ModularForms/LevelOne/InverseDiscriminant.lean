@@ -51,25 +51,26 @@ theorem laurentQExpansion_discriminant_mul_inv :
     laurentQExpansion N discriminant * laurentQExpansion N discriminant⁻¹ = 1 := by
   have hne : laurentQExpansion N discriminant ≠ 0 := by
     intro h
-    have hord := orderTop_laurentQExpansion_discriminant (N := N)
+    have hord := orderTop_laurentQExpansion_discriminant_pow (N := N) 1
+    simp only [pow_one, one_mul] at hord
     rw [h, HahnSeries.orderTop_zero] at hord
     exact WithTop.top_ne_coe hord
   rw [laurentQExpansion_inv
-    (analyticAt_cuspFunction_natCast_discriminant (N := N)).meromorphicAt, mul_inv_cancel₀ hne]
+    (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt, mul_inv_cancel₀ hne]
 
 /-- **`Δ⁻¹` has a pole of order `N` at period `N`.** -/
 theorem orderTop_laurentQExpansion_inv_discriminant :
     (laurentQExpansion N discriminant⁻¹).orderTop = (-(N : ℤ) : ℤ) := by
   rw [laurentQExpansion_inv
-    (analyticAt_cuspFunction_natCast_discriminant (N := N)).meromorphicAt,
+    (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt,
     ← HahnSeries.addVal_apply, AddValuation.map_inv, HahnSeries.addVal_apply,
-    orderTop_laurentQExpansion_discriminant]
+    orderTop_laurentQExpansion_discriminant_pow (m := 1)]
   simp
 
 private theorem laurentQExpansion_discriminant_mem_lattice :
     laurentQExpansion N discriminant ∈ TauCeti.LaurentSeries.lattice ℂ ℂ N :=
   TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.mpr
-    (orderTop_laurentQExpansion_discriminant (N := N)).ge
+    (by simpa using (orderTop_laurentQExpansion_discriminant_pow (N := N) 1).ge)
 
 private theorem laurentQExpansion_inv_discriminant_mem_lattice :
     laurentQExpansion N discriminant⁻¹ ∈ TauCeti.LaurentSeries.lattice ℂ ℂ (-(N : ℤ)) :=
@@ -83,7 +84,8 @@ theorem laurentQExpansion_inv_discriminant_coeff_neg :
     (laurentQExpansion_discriminant_mem_lattice (N := N))
     (laurentQExpansion_inv_discriminant_mem_lattice (N := N))
   rw [add_neg_cancel, laurentQExpansion_discriminant_mul_inv, HahnSeries.coeff_one,
-    laurentQExpansion_discriminant_coeff, qExpansion_natCast_discriminant_coeff_self,
+    laurentQExpansion_of_analyticAt (analyticAt_cuspFunction_discriminant (N := N)),
+    PowerSeries.coeff_coe, qExpansion_natCast_discriminant_coeff_self,
     one_mul] at h
   simpa using h.symm
 
@@ -131,7 +133,7 @@ private theorem laurentQExpansion_one_inv_discriminant_eq :
     rw [constantCoeff_divXPowOrder_qExpansion_discriminant]
     exact one_ne_zero
   have hΔ : AnalyticAt ℂ (cuspFunction 1 discriminant) 0 := by
-    simpa using analyticAt_cuspFunction_natCast_discriminant (N := 1)
+    simpa using analyticAt_cuspFunction_discriminant (N := 1)
   have hD : laurentQExpansion 1 discriminant = single 1 1 * (U : LaurentSeries ℂ) := by
     rw [laurentQExpansion_of_analyticAt hΔ,
       ← PowerSeries.X_pow_order_mul_divXPowOrder (f := qExpansion 1 discriminant),

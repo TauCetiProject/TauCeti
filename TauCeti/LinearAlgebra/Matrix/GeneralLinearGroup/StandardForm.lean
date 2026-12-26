@@ -44,6 +44,7 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 ## Main definitions
 
 * `Ideal.StandardForm I g`: the standard forms of `g` at level `I`.
+* `Ideal.StandardForm.map f h s`: the image of a standard form under a ring homomorphism.
 * `Ideal.StandardForm.value κ s`: the value `κ(a) κ(b)` of a standard form `s`.
 * `Ideal.standardFormValue I κ g`: the value of a chosen standard form of `g`.
 
@@ -52,8 +53,6 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `Ideal.StandardForm.apply_last_zero`: the parameter `t` is the lower left entry, and
   `Ideal.StandardForm.apply_castSucc_zero`: the rest of the first column is `a e₀ + y t`.
 * `Ideal.StandardForm.value_eq_value`: any two standard forms of a matrix have the same value.
-* `Ideal.map_eq_one_of_coe_eq_leftCornerGL_one`: under the hypotheses of
-  `Ideal.StandardForm.value_eq_value`, `κ` kills the left corner matrices `L(1, y)` at level `I`.
 * `TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq`: under stable range at most `n`, the
   completion hypothesis in rank `n` implies the completion hypothesis in rank `n + 1`.
 * `TauCeti.HasStableRangeLE.nonempty_standardForm`: existence of standard forms under the stable
@@ -67,9 +66,10 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `Ideal.standardFormValue_leftCornerGL_mul`, `Ideal.standardFormValue_mul_rightCornerGL`: under
   the hypotheses of `Ideal.StandardForm.value_eq_value`, covariance under left corner matrices on
   the left and right corner matrices on the right.
-* `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`: naturality under
-  postcomposition and, under the hypotheses of `Ideal.StandardForm.value_eq_value` at the larger
-  level, under enlarging the ideal.
+* `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`, `Ideal.standardFormValue_map`:
+  naturality under postcomposition and, under the hypotheses of
+  `Ideal.StandardForm.value_eq_value` at the target, under enlarging the ideal and under base
+  change.
 * `Ideal.standardFormValue_mem_mrange`, `Ideal.standardFormValue_mem_range`: the value function
   lands in the image of `κ`.
 * `Ideal.nonempty_standardForm_leftCornerGL_mul_iff`,
@@ -175,62 +175,6 @@ private theorem orientedRel_signedCycleGL {I : Ideal A}
 end Compare
 
 end TauCeti
-
-/-! ## Elementary invariance and the left corner matrices `L(1, y)` -/
-
-namespace Ideal
-
-open TauCeti
-
-section LeftCorner
-
-variable {C : Type*} [MulOneClass C] {n : ℕ} {I : Ideal A}
-  {κ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
-  (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-    I.OrientedRel 0 t ((x : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
-      ((x' : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) → κ x = κ x')
-  (hconj : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A,
-    ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-      (x' : GL (Fin (n + 1)) A) = e * x * e⁻¹ → κ x' = κ x)
-
-include hrel hconj in
-/-- `κ` kills the left corner matrices `L(1, y) = [[1, y], [0, 1]]` at level `I`: such a matrix is
-the product of the last-column elementary matrices `e_{i,n}(yᵢ)`, each killed by `κ`. -/
-theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A}
-    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 := by
-  have hy : ∀ i, y i ∈ I := ((leftCornerGL_mem_ker_map_quotientMk_iff I 1 y).1 (hx ▸ x.property)).2
-  suffices h : ∀ s : Finset (Fin n),
-      ∀ x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-        (x : GL (Fin (n + 1)) A) = leftCornerGL 1 (∑ i ∈ s, Pi.single i (y i)) → κ x = 1 from
-    h Finset.univ x (by rw [hx, Finset.univ_sum_single])
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    intro x hx
-    rw [Finset.sum_empty, leftCornerGL_one_zero] at hx
-    rw [show x = 1 from Subtype.ext hx, map_one]
-  | insert i s hi ih =>
-    intro x hx
-    have hv (j : Fin n) : (∑ i ∈ s, Pi.single i (y i) : Fin n → A) j ∈ I := by
-      rw [Finset.sum_apply]
-      refine I.sum_mem fun k _ ↦ ?_
-      rcases eq_or_ne j k with rfl | h
-      · rw [Pi.single_eq_same]
-        exact hy j
-      · rw [Pi.single_eq_of_ne h]
-        exact I.zero_mem
-    have h₁ := (leftCornerGL_mem_ker_map_quotientMk_iff I 1 _).2 ⟨one_mem _, hv⟩
-    have h₂ := transvectionUnit_mem_ker_map_quotientMk (Fin.castSucc_ne_last i) (hy i)
-    have hx' : x = ⟨_, h₁⟩ * ⟨_, h₂⟩ := Subtype.ext <| by
-      rw [hx, Finset.sum_insert hi, Subgroup.coe_mul, Subgroup.coe_mk, Subgroup.coe_mk,
-        transvectionUnit_castSucc_last_eq_leftCornerGL, leftCornerGL_mul_leftCornerGL, one_mul,
-        Units.val_one, one_mulVec]
-    rw [hx', map_mul, ih _ rfl, map_eq_one_of_coe_eq_transvectionUnit hrel hconj _ _ rfl, one_mul]
-
-end LeftCorner
-
-end Ideal
 
 /-! ## Standard forms -/
 
@@ -402,6 +346,29 @@ def ofLE {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g) : J.StandardForm g
   p_mem j := hIJ (s.p_mem j)
   mul_eq := by simpa only [Subgroup.coe_inclusion] using s.mul_eq
 
+/-- For a ring homomorphism `f : B → A` carrying `J` into `I`, applying `f` to the entries of a
+standard form of `g` at level `J` gives a standard form of `f g` at level `I`. -/
+def map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+    {g : GL (Fin (n + 1)) B} (s : J.StandardForm g) :
+    I.StandardForm (GeneralLinearGroup.map f g) :=
+  have hmem (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker) :
+      GeneralLinearGroup.map f x ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker :=
+    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ by
+      simpa [Matrix.one_apply, apply_ite f] using
+        h ((GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 x.property i j)
+  { a := ⟨_, hmem s.a⟩
+    y := f ∘ s.y
+    t := f s.t
+    b := ⟨_, hmem s.b⟩
+    p := f ∘ s.p
+    y_mem i := h (s.y_mem i)
+    t_mem := h s.t_mem
+    p_mem j := h (s.p_mem j)
+    mul_eq := by
+      conv_rhs => rw [← s.mul_eq, map_mul, map_mul, map_transvectionUnit]
+      simp only [GeneralLinearGroup.map_eq_unitsMap, ← RingHom.toMonoidHom_eq_coe,
+        leftCornerGL_map, rightCornerGL_map] }
+
 /-! ### Fields of the standard forms constructed above -/
 
 /-- The `a`-field of the standard form `one I` of the identity is `1`. -/
@@ -567,6 +534,33 @@ theorem ofLE_p : (s.ofLE hIJ).p = s.p := (rfl)
 
 end OfLE
 
+section Map
+
+variable {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+  {g : GL (Fin (n + 1)) B} (s : J.StandardForm g)
+
+/-- The `a`-field of `s.map f h` is the image of `s.a` under `f`. -/
+@[simp]
+theorem coe_map_a : ((s.map f h).a : GL (Fin n) A) = GeneralLinearGroup.map f s.a := (rfl)
+
+/-- The `y`-field of `s.map f h` is the image of `s.y` under `f`. -/
+@[simp]
+theorem map_y : (s.map f h).y = f ∘ s.y := (rfl)
+
+/-- The `t`-field of `s.map f h` is the image of `s.t` under `f`. -/
+@[simp]
+theorem map_t : (s.map f h).t = f s.t := (rfl)
+
+/-- The `b`-field of `s.map f h` is the image of `s.b` under `f`. -/
+@[simp]
+theorem coe_map_b : ((s.map f h).b : GL (Fin n) A) = GeneralLinearGroup.map f s.b := (rfl)
+
+/-- The `p`-field of `s.map f h` is the image of `s.p` under `f`. -/
+@[simp]
+theorem map_p : (s.map f h).p = f ∘ s.p := (rfl)
+
+end Map
+
 /-! ### Values -/
 
 variable {C : Type*} [MulOneClass C]
@@ -635,6 +629,18 @@ theorem value_ofLE {J : Ideal A} (hIJ : I ≤ J)
     (s.ofLE hIJ).value κ =
       s.value (κ.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ))) := by
   simp only [value_def, ofLE_a, ofLE_b, MonoidHom.coe_comp, Function.comp_apply]
+
+/-- Values are natural under base change: if `κ` at the image under `f : B → A` of a matrix of
+`GL_n(B, J)` agrees with `κ'` at that matrix, then the image of a standard form has the same value
+under `κ` as the standard form has under `κ'`. -/
+theorem value_map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    {κ' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker →* C}
+    (hκ : ∀ (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker)
+      (y : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker),
+        (y : GL (Fin n) A) = GeneralLinearGroup.map f x → κ y = κ' x)
+    {g : GL (Fin (n + 1)) B} (s : J.StandardForm g) : (s.map f h).value κ = s.value κ' := by
+  rw [value_def, value_def, hκ _ _ (s.coe_map_a f h), hκ _ _ (s.coe_map_b f h)]
 
 /-- **Independence of the standard form** (Bass–Milnor–Serre, §8): if `κ` takes equal values at
 matrices in oriented relation `Rel I t` at the first index with `t ∈ I`, and is invariant under
@@ -790,6 +796,29 @@ theorem standardFormValue_ofLE {J : Ideal A} (hIJ : I ≤ J)
       (κ.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ))) g := by
   rw [standardFormValue, dite_eq_left ⟨hg.some.ofLE hIJ⟩, standardFormValue, dite_eq_left hg,
     ← StandardForm.value_ofLE hIJ]
+  exact StandardForm.value_eq_value κ hrel hconj _ _
+
+/-- **The value function is natural under base change**: let `κ` satisfy the hypotheses of
+`Ideal.StandardForm.value_eq_value` at level `I`. If `κ` at the image under `f : B → A` of a matrix
+of `GL_n(B, J)` agrees with `κ'` at that matrix, then the value function of `κ` at the image of a
+matrix with a standard form is the value function of `κ'` at that matrix. -/
+theorem standardFormValue_map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A)
+    (h : J ≤ I.comap f)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    {κ' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker →* C}
+    (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+      I.OrientedRel 0 t ((x : GL (Fin n) A) : Matrix (Fin n) (Fin n) A)
+        ((x' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) → κ x = κ x')
+    (hconj : ∀ e ∈ elementarySubgroup (Fin n) A,
+      ∀ x x' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+        (x' : GL (Fin n) A) = e * x * e⁻¹ → κ x' = κ x)
+    (hκ : ∀ (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker)
+      (y : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker),
+        (y : GL (Fin n) A) = GeneralLinearGroup.map f x → κ y = κ' x)
+    {g : GL (Fin (n + 1)) B} (hg : Nonempty (J.StandardForm g)) :
+    I.standardFormValue κ (GeneralLinearGroup.map f g) = J.standardFormValue κ' g := by
+  rw [standardFormValue, dite_eq_left ⟨hg.some.map f h⟩, standardFormValue, dite_eq_left hg,
+    ← StandardForm.value_map f h hκ]
   exact StandardForm.value_eq_value κ hrel hconj _ _
 
 variable

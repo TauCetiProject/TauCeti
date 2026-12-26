@@ -48,7 +48,11 @@ For a basis `(bᵢ)` of the model fibre and `ψ = 1` on the support of `ρ`, the
 `K` finitely many trivializations and a partition of unity then write every section as a finite
 sum of cut-off frame sections with cut-off frame coefficients
 (`IsCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply`). This is how an
-operator out of the sections of a bundle is split into its matrix entries near `K`.
+operator out of the sections of a bundle is split into its matrix entries near `K`. In particular
+every compactly supported section is a finite combination of cut-off frame sections
+(`ContMDiffSection.exists_eq_sum_sum_smul_cutoffFrameSection`), and every compactly supported
+smooth field of functionals a finite combination of cut-off frame coefficients
+(`IsCompact.exists_eq_sum_sum_mulLeft_comp_cutoffFrameCoeff`).
 
 These read operators between sections of bundles as matrices of operators on functions, without
 restricting to the base set of a trivialization: the entries of an operator `P` are the operators
@@ -75,7 +79,9 @@ on `s(x)` (`TauCeti.apply_eq_apply_of_map_smul`). Read in a second trivializatio
 change from `t` to `t'` applied to `w`
 (`Bundle.Trivialization.contMDiffOn_continuousLinearMapAt_symmL`), and a complex-linear functional
 `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ w)` on the cut-off frame section `g t⁻¹ w`
-(`Bundle.Trivialization.apply_cutoffFrameSection`).
+(`Bundle.Trivialization.apply_cutoffFrameSection`). The cut-off frame section `g t⁻¹ w` is the
+combination `∑ⱼ bⱼ*(w) · g t⁻¹ bⱼ` of those of a basis
+(`Bundle.Trivialization.cutoffFrameSection_eq_sum_coord_smul`).
 
 In a chart `e` whose source lies in the base set of `t`, a Schwartz function `u` on the model space
 and a cutoff `ψ` with compact support in the chart target give the **chart cut-off section**
@@ -328,6 +334,19 @@ theorem apply_cutoffFrameSection (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t
   · have h0 : g x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h)
     simp [h0]
 
+/-- **A cut-off frame section in a basis.** For a basis `(bⱼ)` of the model fibre `W`, the real
+cut-off frame section `g t⁻¹ v` is the combination of the sections `g t⁻¹ bⱼ` with the coordinates
+`bⱼ*(v)` of `v`. -/
+theorem cutoffFrameSection_eq_sum_coord_smul (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet)
+    {κ : Type*} [Fintype κ] (b : Module.Basis κ ℂ W) (v : W) :
+    t.cutoffFrameSection g hg v = ∑ j, b.coord j v • t.cutoffFrameSection g hg (b j) := by
+  ext x
+  by_cases hx : x ∈ t.baseSet
+  · simp [t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul, smul_comm _ (g x), ← map_sum,
+      ← Finset.smul_sum]
+  · have h0 : g x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h)
+    simp [h0]
+
 /-- **Frame vectors in another trivialization.** Read in a second trivialization `t'` of the atlas,
 the frame vector `t_b⁻¹ w` is `C^n` in `b` on the overlap of the base sets: it is the coordinate
 change from `t` to `t'` applied to `w`. -/
@@ -540,6 +559,57 @@ theorem _root_.IsCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection
   rw [ContMDiffSection.coe_sum, Finset.sum_apply, Finset.sum_congr rfl fun i _ ↦ hsum i,
     ← Finset.sum_smul, ← Complex.ofReal_sum, ← finsum_eq_sum_of_fintype, ρ.sum_eq_one hx,
     Complex.ofReal_one, one_smul]
+
+/-- **Compactly supported sections in cut-off frames.** For a basis `(bⱼ)` of the model fibre, a
+compactly supported smooth section `h` of `F` is a finite sum `∑ᵢ ∑ⱼ aᵢⱼ ψᵢ tᵢ⁻¹ bⱼ` of cut-off
+frame sections, for the trivializations `tᵢ` of `F` at finitely many points `cᵢ`, with smooth
+complex-valued coefficients `aᵢⱼ`. -/
+theorem _root_.ContMDiffSection.exists_eq_sum_sum_smul_cutoffFrameSection
+    {h : Cₛ^∞⟮I; W, F⟯} (hh : IsCompact h.tsupport) {ι' : Type*} [Fintype ι']
+    (b : Module.Basis ι' ℂ W) :
+    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (ψ : ι → C^∞⟮I, M; ℝ⟯)
+      (hψ : ∀ i, tsupport (ψ i) ⊆ (trivializationAt W F (c i)).baseSet)
+      (a : ι → ι' → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯),
+      h = ∑ i, ∑ j, a i j •
+        (trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j) := by
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hh.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply (I := I) (F := F) b
+  refine ⟨ι, inferInstance, c, ψ, hψ, fun i j ↦ (trivializationAt W F (c i)).cutoffFrameCoeff
+    (ρ i) (hρ i) (b.coord j).toContinuousLinearMap h, ?_⟩
+  ext x
+  by_cases hx : x ∈ h.tsupport
+  · exact (hsum h x hx).symm
+  · simp [h.eq_zero_of_notMem_tsupport hx]
+
+/-- **Compactly supported fields of functionals in cut-off frames.** Let `L` send a smooth section
+`h` of `F` to the function `x ↦ φ x (h x)`, for a field `φ` of complex-linear functionals on the
+fibres of `F` vanishing outside a compact set. For a basis `(bⱼ)` of the model fibre, `L` is a
+finite sum `∑ᵢ ∑ⱼ gᵢⱼ ρᵢ bⱼ*(tᵢ ·)` of cut-off frame coefficients, for the trivializations `tᵢ` of
+`F` at finitely many points `cᵢ`, with smooth complex-valued factors `gᵢⱼ`. -/
+theorem _root_.IsCompact.exists_eq_sum_sum_mulLeft_comp_cutoffFrameCoeff
+    {K : Set M} (hK : IsCompact K) {L : Cₛ^∞⟮I; W, F⟯ →ₗ[ℂ] C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {φ : ∀ x, F x →ₗ[ℂ] ℂ} (hL : ∀ h x, L h x = φ x (h x)) (hφK : ∀ x ∉ K, φ x = 0)
+    {ι' : Type*} [Fintype ι'] (b : Module.Basis ι' ℂ W) :
+    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (ρ : ι → C^∞⟮I, M; ℝ⟯)
+      (hρ : ∀ i, tsupport (ρ i) ⊆ (trivializationAt W F (c i)).baseSet)
+      (g : ι → ι' → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯),
+      L = ∑ i, ∑ j, LinearMap.mulLeft ℂ (g i j) ∘ₗ (trivializationAt W F (c i)).cutoffFrameCoeff
+        (ρ i) (hρ i) (b.coord j).toContinuousLinearMap := by
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hK.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply (I := I) (F := F) b
+  refine ⟨ι, inferInstance, c, ρ, hρ,
+    fun i j ↦ L ((trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j)),
+    LinearMap.ext fun h ↦ ContMDiffMap.ext fun x ↦ ?_⟩
+  simp only [LinearMap.comp_apply, LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply,
+    LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, hL]
+  by_cases hx : x ∈ K
+  · -- Over `K`, `h` is the sum of its cut-off frame expansion.
+    rw [← hsum h x hx, ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, smul_eq_mul, mul_comm]
+  · simp [hφK x hx]
 
 end Compact
 

@@ -240,6 +240,20 @@ theorem covariance_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
   simpa only [L2.inner_def, RCLike.inner_apply, conj_trivial, Pi.mul_apply, mul_comm] using
     (hB.wienerIntegral T).inner_map_map f g
 
+/-- The Wiener integrals of two functions `k` and `l` up to the horizons `S` and `T` have covariance
+`∫₀^{S ∧ T} k l`. -/
+theorem covariance_wienerIntegral_of_ae_eq (hB : IsPreBrownianReal B P) {k l : ℝ≥0 → ℝ}
+    {S T : ℝ≥0}
+    {f : Lp ℝ 2 (TauCeti.Probability.timeMeasure S)}
+    {g : Lp ℝ 2 (TauCeti.Probability.timeMeasure T)}
+    (hf : f =ᵐ[TauCeti.Probability.timeMeasure S] k)
+    (hg : g =ᵐ[TauCeti.Probability.timeMeasure T] l) :
+    cov[hB.wienerIntegral S f, hB.wienerIntegral T g; P] =
+      ∫ r, k r * l r ∂TauCeti.Probability.timeMeasure (min S T) := by
+  rw [← hB.wienerIntegral_timeMeasureExtendLp (le_max_left S T),
+    ← hB.wienerIntegral_timeMeasureExtendLp (le_max_right S T), hB.covariance_wienerIntegral,
+    TauCeti.Probability.inner_timeMeasureExtendLp _ _ hf hg]
+
 /-- The variance of a deterministic Wiener integral is its squared time-`L²` norm. -/
 @[simp]
 theorem variance_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)

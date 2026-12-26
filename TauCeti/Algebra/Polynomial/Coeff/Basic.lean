@@ -38,7 +38,9 @@ or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
 
 We also record basic nonvanishing facts for coefficients: a polynomial with a nonzero coefficient is
 nonzero (`Polynomial.ne_zero_of_coeff_ne_zero`), and any divisor of a polynomial with nonzero
-constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`).
+constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`). The coefficients
+of a nonzero integer polynomial have sum of squares at least `1`
+(`Polynomial.one_le_sum_coeff_sq`).
 
 A nonzero coefficient of a bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the supports of
 polynomial-valued finitely supported functions `c` and `d`, comes from nonzero coefficients of
@@ -170,6 +172,12 @@ theorem coeff_zero_ne_zero_of_dvd {R : Type*} [Semiring R] {p q : R[X]}
     (hdvd : p ∣ q) (hq : q.coeff 0 ≠ 0) : p.coeff 0 ≠ 0 := by
   obtain ⟨r, rfl⟩ := hdvd
   exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
+
+/-- A nonzero integer polynomial `f` has `∑ᵢ fᵢ² ≥ 1`. -/
+theorem one_le_sum_coeff_sq {f : ℤ[X]} (hf : f ≠ 0) :
+    1 ≤ ∑ i ∈ f.support, f.coeff i ^ 2 :=
+  Int.add_one_le_iff.2 <| Finset.sum_pos
+    (fun _ hi ↦ sq_pos_of_ne_zero (mem_support_iff.1 hi)) (support_nonempty.2 hf)
 
 /-- A nonzero coefficient of `X ^ m` in the bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the
 supports of polynomial-valued finitely supported functions `c` and `d`, with matrix coefficients

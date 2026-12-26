@@ -61,9 +61,9 @@ theorem pairing_mk_apply (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ) (x : M) (y : N) :
 
 variable {n}
 
-/-- If `B` identifies `M` with the dual of `N`, the reduction modulo `n ≠ 0` of `B` is injective:
+/-- If `B` identifies `M` with the dual of `N`, the reduction modulo `n` of `B` is injective:
 a vector all of whose pairings are divisible by `n` is a multiple of `n`. -/
-theorem injective_pairing [NeZero n] {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB : Function.Bijective B) :
+theorem injective_pairing {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB : Function.Bijective B) :
     Function.Injective (pairing n B) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
@@ -71,8 +71,11 @@ theorem injective_pairing [NeZero n] {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB :
   have hdvd : ∀ y, (n : ℤ) ∣ B x y := fun y ↦ by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     simpa [pairing_mk_apply] using DFunLike.congr_fun hx y
-  obtain ⟨g, hg⟩ := LinearMap.exists_smul_eq_of_forall_dvd
-    (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne n))).left hdvd
+  obtain ⟨g, hg⟩ : ∃ g : N →ₗ[ℤ] ℤ, (n : ℤ) • g = B x := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨0, LinearMap.ext fun y ↦ by simpa using (zero_dvd_iff.1 (by simpa using hdvd y)).symm⟩
+    · exact LinearMap.exists_smul_eq_of_forall_dvd
+        (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 hn)).left hdvd
   obtain ⟨x', rfl⟩ := hB.2 g
   have hx' : x = (n : ℤ) • x' := hB.1 (by rw [map_zsmul, hg])
   refine (Submodule.Quotient.mk_eq_zero _).2 ⟨x', ?_⟩
@@ -92,21 +95,21 @@ theorem surjective_pairing [Module.Free ℤ N] {B : M →ₗ[ℤ] N →ₗ[ℤ] 
   refine AddMonoidHom.toIntLinearMap_injective (b.ext fun i ↦ ?_)
   simp [hx, hc]
 
-/-- If `N` is free and `B` identifies `M` with the dual of `N`, the reduction modulo `n ≠ 0` of
+/-- If `N` is free and `B` identifies `M` with the dual of `N`, the reduction modulo `n` of
 `B` identifies `M / nM` with the homomorphisms `N → ℤ / n`. -/
-theorem bijective_pairing [NeZero n] [Module.Free ℤ N] {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ}
+theorem bijective_pairing [Module.Free ℤ N] {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ}
     (hB : Function.Bijective B) : Function.Bijective (pairing n B) :=
   ⟨injective_pairing hB, surjective_pairing hB.2⟩
 
 variable (n) in
 /-- For a free `N` and a pairing `B : M × N → ℤ` identifying `M` with the dual of `N`, the
 identification of `M / nM` with the homomorphisms `N → ℤ / n` given by reducing `B` modulo `n`. -/
-noncomputable def pairingEquiv [NeZero n] [Module.Free ℤ N] (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
+noncomputable def pairingEquiv [Module.Free ℤ N] (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
     (hB : Function.Bijective B) : ModN M n ≃+ (N →+ ZMod n) :=
   AddEquiv.ofBijective (pairing n B) (bijective_pairing hB)
 
 @[simp]
-theorem coe_pairingEquiv [NeZero n] [Module.Free ℤ N] (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
+theorem coe_pairingEquiv [Module.Free ℤ N] (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
     (hB : Function.Bijective B) : ⇑(pairingEquiv n B hB) = pairing n B := (rfl)
 
 end ModN

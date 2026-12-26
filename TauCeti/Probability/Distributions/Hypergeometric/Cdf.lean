@@ -15,9 +15,9 @@ The hypergeometric law counts marked objects in a sample drawn without replaceme
 this count to the reals gives a cumulative distribution function that vanishes at negative
 cutoffs and sums the singleton masses through the natural floor at nonnegative cutoffs.
 
-`cdf_map_cast_hypergeometricMeasure` gives this finite-sum formula at nonnegative cutoffs, and
-`cdf_map_cast_hypergeometricMeasure_of_neg` gives zero at negative cutoffs, for every valid
-population, marked count, and sample size, including a population of size zero.
+`cdf_map_cast_hypergeometricMeasure` gives this finite-sum formula at nonnegative cutoffs, for
+every valid population, marked count, and sample size, including a population of size zero.
+`cdf_map_cast_hypergeometricMeasure_of_neg` gives zero at negative cutoffs, for all parameters.
 They use the native cumulative-mass formula from
 `TauCeti.Probability.Distributions.Hypergeometric.Basic` and the natural-cast cdf bridge from
 `TauCeti.Probability.Cdf`.
@@ -50,17 +50,25 @@ theorem cdf_map_cast_hypergeometricMeasure {N K n : ℕ} (hK : K ≤ N) (hn : n 
   rw [Measure.cdf_map_natCast _ hx, ← Set.Iic_def,
     hypergeometricMeasure_real_Iic_eq_sum hK]
 
-/-- Below the origin, the cdf of the real cast hypergeometric law vanishes. -/
-theorem cdf_map_cast_hypergeometricMeasure_of_neg {N K n : ℕ} (hK : K ≤ N) (hn : n ≤ N)
-    {x : ℝ} (hx : x < 0) :
+/-- Below the origin, the cdf of the real cast hypergeometric law vanishes, also at invalid
+parameters, where the law is the zero measure. -/
+@[simp]
+theorem cdf_map_cast_hypergeometricMeasure_of_neg (N K n : ℕ) {x : ℝ} (hx : x < 0) :
     cdf ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) x = 0 := by
-  let _ := isProbabilityMeasure_hypergeometricMeasure hK hn
-  exact Measure.cdf_map_natCast_of_neg _ hx
+  by_cases h : K ≤ N ∧ n ≤ N
+  · let _ := isProbabilityMeasure_hypergeometricMeasure h.1 h.2
+    exact Measure.cdf_map_natCast_of_neg _ hx
+  · rw [hypergeometricMeasure_eq_zero_of_invalid h, Measure.map_zero, cdf_zero,
+      ite_eq_right (not_le.2 hx)]
 
-/-- The cumulative mass below the lower endpoint of the hypergeometric support is zero. -/
+/-- The cumulative mass below the lower endpoint of the hypergeometric support is zero. If `K > N`,
+the law is the zero measure. -/
 theorem hypergeometricMeasure_real_Iic_eq_zero_of_lt_lower
-    {N K n k : ℕ} (hK : K ≤ N) (hk : k < n - (N - K)) :
+    {N K n k : ℕ} (hk : k < n - (N - K)) :
     (hypergeometricMeasure N K n).real (Iic k) = 0 := by
+  by_cases hK : K ≤ N
+  swap
+  · rw [hypergeometricMeasure_eq_zero_of_invalid fun h ↦ hK h.1, measureReal_zero_apply]
   rw [← Set.Iic_def, hypergeometricMeasure_real_Iic]
   apply Finset.sum_eq_zero
   intro j hj
