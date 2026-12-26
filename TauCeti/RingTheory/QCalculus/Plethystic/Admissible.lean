@@ -124,22 +124,22 @@ theorem plethysticCoeff_one_sub_monomial (q : R) {k : σ →₀ ℕ} (hk : k ≠
     plethysticCoeff ψ q (1 - monomial k c) n = (1 - q) * coeff n (monomial k c) := by
   rw [plethysticCoeff, plethysticLog_one_sub_monomial ψ hk hc, map_neg, mul_neg, ← neg_mul, neg_sub]
 
-/-- **Lowest terms.** If `q - 1` is a unit and the plethystic coefficients of `F` below `n` vanish,
-then `L_n = (q - 1) [t ^ n] F`. -/
-theorem plethysticCoeff_eq_mul_coeff {q : R} (hq : IsUnit (q - 1)) {F : MvPowerSeries σ R}
+/-- **Lowest terms.** If `q - 1` is not a zero divisor and the plethystic coefficients of `F` below
+`n` vanish, then `L_n = (q - 1) [t ^ n] F`. -/
+theorem plethysticCoeff_eq_mul_coeff {q : R} (hq : IsLeftRegular (q - 1)) {F : MvPowerSeries σ R}
     (hF : constantCoeff F = 1) {n : σ →₀ ℕ} (hn : n ≠ 0)
     (h : ∀ k < n, plethysticCoeff ψ q F k = 0) :
     plethysticCoeff ψ q F n = (q - 1) * coeff n F := by
   rw [plethysticCoeff, coeff_plethysticLog_eq_coeff ψ hF hn fun k hk ↦
-    hq.mul_right_eq_zero.1 (h k hk)]
+    hq.mul_left_eq_zero_iff.1 (h k hk)]
 
-/-- If `q - 1` is a unit, then a power series with constant coefficient `1` is determined by its
-plethystic coefficients. -/
-theorem plethysticCoeff_inj {q : R} (hq : IsUnit (q - 1)) {F G : MvPowerSeries σ R}
+/-- If `q - 1` is not a zero divisor, then a power series with constant coefficient `1` is
+determined by its plethystic coefficients. -/
+theorem plethysticCoeff_inj {q : R} (hq : IsLeftRegular (q - 1)) {F G : MvPowerSeries σ R}
     (hF : constantCoeff F = 1) (hG : constantCoeff G = 1) :
     plethysticCoeff ψ q F = plethysticCoeff ψ q G ↔ F = G := by
   rw [← plethysticLog_inj ψ hF hG, funext_iff, MvPowerSeries.ext_iff]
-  exact forall_congr' fun n ↦ hq.mul_right_inj
+  exact forall_congr' fun n ↦ hq.eq_iff
 
 /-- **Characterization of the plethystic coefficients.** If `q - 1` is a unit and `ψ_r q = q ^ r`,
 then the plethystic coefficients of `F`, collected in the power series `L = ∑ L_n t ^ n`, are the
