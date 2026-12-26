@@ -27,6 +27,8 @@ condition.
 * `TauCeti.Potential.integral_mul_integral_le_integral_mul_gibbsDistribution`: the FKG
   inequality `E[f] E[g] ≤ E[f g]` under `γ_Λ(· | ω)`, for monotone `f` and `g`, and
   `..._of_antitone` for antitone `f` and `g`.
+* `TauCeti.Potential.integral_gibbsDistribution_le_of_monotone_sub`: Holley's inequality for two
+  potentials whose energies differ by monotone functions.
 * `TauCeti.Potential.integral_gibbsDistribution_mono`: for monotone `f`, the expectation of `f`
   under `γ_Λ(· | ω)` is monotone in the boundary condition `ω`;
   `TauCeti.Potential.integral_gibbsDistribution_anti` is the antitone form.
@@ -49,13 +51,13 @@ open scoped ENNReal
 
 namespace TauCeti.Potential
 
-variable {I S : Type*} (Φ : Potential I S)
+variable {I S : Type*} (Φ Ψ : Potential I S)
 
 /-! ### Submodular energies -/
 
 section Submodular
 
-variable {Φ} [Lattice S] [Finite S]
+variable {Φ Ψ} [Lattice S] [Finite S]
 
 /-- The Hamiltonians of an absolutely summable potential with submodular energies are
 submodular. -/
@@ -67,6 +69,36 @@ theorem isSubmodular_hamiltonian (hΦ : Φ.IsAbsSummable) (hsub : ∀ B, IsSubmo
     ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _).add
       (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _))
 
+/-- If every energy of `Ψ` is a monotone function less than that of `Φ`, then so is every
+Hamiltonian. -/
+theorem monotone_hamiltonian_sub_hamiltonian (hΦ : Φ.IsAbsSummable) (hΨ : Ψ.IsAbsSummable)
+    (hsub : ∀ B, Monotone (Φ B - Ψ B)) (Λ : Finset I) :
+    Monotone (Φ.hamiltonian Λ - Ψ.hamiltonian Λ) := fun _ _ hxy ↦
+  hasSum_le (fun B : {B : Finset I | ¬Disjoint B Λ} ↦ hsub B hxy)
+    ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _).sub
+      (hΨ.hasSum_hamiltonian Λ (fun B _ ↦ Ψ.bddAbove_range_abs_apply B) _))
+    ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _).sub
+      (hΨ.hasSum_hamiltonian Λ (fun B _ ↦ Ψ.bddAbove_range_abs_apply B) _))
+
+/-- **Holley's condition for two potentials.** If `Φ` has submodular energies and the energies of
+`Φ - Ψ` are monotone, then the Boltzmann weights of `Φ` at a boundary condition `ω` and of `Ψ` at a
+larger one `η` satisfy the four-functions condition. -/
+theorem exp_neg_hamiltonian_mul_le_of_monotone_sub [DecidableEq I] (hΦ : Φ.IsAbsSummable)
+    (hΨ : Ψ.IsAbsSummable) (hsub : ∀ B, IsSubmodular (Φ B)) (hmono : ∀ B, Monotone (Φ B - Ψ B))
+    (Λ : Finset I) {ω η : I → S} (hωη : ω ≤ η) (a b : Λ → S) :
+    Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ a)) *
+        Real.exp (-Ψ.hamiltonian Λ (updateFinset η Λ b)) ≤
+      Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ (a ⊓ b))) *
+        Real.exp (-Ψ.hamiltonian Λ (updateFinset η Λ (a ⊔ b))) := by
+  have key := (isSubmodular_hamiltonian hΦ hsub Λ).apply (updateFinset η Λ b) (updateFinset ω Λ a)
+  rw [← updateFinset_sup, ← updateFinset_inf, sup_of_le_left hωη, inf_of_le_right hωη,
+    sup_comm b, inf_comm b] at key
+  have h := monotone_hamiltonian_sub_hamiltonian hΦ hΨ hmono Λ
+    (updateFinset_mono Λ (le_refl η) (le_sup_right : b ≤ a ⊔ b))
+  simp only [Pi.sub_apply] at h
+  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
 /-- The Boltzmann weights of a potential with submodular energies satisfy the four-functions
 condition between a boundary condition `ω` and a larger one `η`. -/
 theorem exp_neg_hamiltonian_mul_le [DecidableEq I] (hΦ : Φ.IsAbsSummable)
@@ -74,12 +106,9 @@ theorem exp_neg_hamiltonian_mul_le [DecidableEq I] (hΦ : Φ.IsAbsSummable)
     Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ a)) *
         Real.exp (-Φ.hamiltonian Λ (updateFinset η Λ b)) ≤
       Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ (a ⊓ b))) *
-        Real.exp (-Φ.hamiltonian Λ (updateFinset η Λ (a ⊔ b))) := by
-  have key := (isSubmodular_hamiltonian hΦ hsub Λ).apply (updateFinset η Λ b) (updateFinset ω Λ a)
-  rw [← updateFinset_sup, ← updateFinset_inf, sup_of_le_left hωη, inf_of_le_right hωη,
-    sup_comm b, inf_comm b] at key
-  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-  linarith
+        Real.exp (-Φ.hamiltonian Λ (updateFinset η Λ (a ⊔ b))) :=
+  exp_neg_hamiltonian_mul_le_of_monotone_sub hΦ hΦ hsub
+    (fun B ↦ by rw [sub_self]; exact monotone_const) Λ hωη a b
 
 end Submodular
 
@@ -87,7 +116,7 @@ end Submodular
 
 section FKG
 
-variable {Φ} [DistribLattice S] [Finite S] [MeasurableSpace S] [Countable I]
+variable {Φ Ψ} [DistribLattice S] [Finite S] [MeasurableSpace S] [Countable I]
   [MeasurableSingletonClass S]
 
 /-- **The FKG inequality for the Gibbs distributions of a potential with submodular energies**:
@@ -128,34 +157,49 @@ theorem integral_mul_integral_le_integral_mul_gibbsDistribution_of_antitone
   simpa only [integral_neg, neg_mul_neg] using
     integral_mul_integral_le_integral_mul_gibbsDistribution hΦ hsub Λ ω hf.neg hg.neg
 
-/-- **Monotonicity in the boundary condition** (Holley's inequality) for a potential with
-submodular energies: the expectation of a monotone function under `γ_Λ(· | ω)` is monotone in
-`ω`. -/
-theorem integral_gibbsDistribution_mono (hΦ : Φ.IsAbsSummable) (hsub : ∀ B, IsSubmodular (Φ B))
+/-- **Holley's inequality for two potentials.** Let `Φ` have submodular energies and let the
+energies of `Φ - Ψ` be monotone, so that `Ψ` favours larger configurations. Then for a monotone
+`f` and boundary conditions `ω ≤ η` the expectation of `f` under the Gibbs distribution of `Φ` with
+boundary condition `ω` is at most that under the Gibbs distribution of `Ψ` with boundary condition
+`η`. -/
+theorem integral_gibbsDistribution_le_of_monotone_sub (hΦ : Φ.IsAbsSummable)
+    (hΨ : Ψ.IsAbsSummable) (hsub : ∀ B, IsSubmodular (Φ B)) (hmono : ∀ B, Monotone (Φ B - Ψ B))
     (Λ : Finset I) {ω η : I → S} (hωη : ω ≤ η) {f : (I → S) → ℝ} (hf : Monotone f) :
-    ∫ x, f x ∂Φ.gibbsDistribution Λ ω ≤ ∫ x, f x ∂Φ.gibbsDistribution Λ η := by
+    ∫ x, f x ∂Φ.gibbsDistribution Λ ω ≤ ∫ x, f x ∂Ψ.gibbsDistribution Λ η := by
   classical
   have := Fintype.ofFinite S
   have hZ := Φ.partitionFunction_pos Λ
-  have hsum (ω : I → S) : ∑ ζ : Λ → S,
+  have hZ' := Ψ.partitionFunction_pos Λ
+  have hsum (Φ : Potential I S) (ω : I → S) : ∑ ζ : Λ → S,
       Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ)) / Φ.partitionFunction Λ ω = 1 := by
-    rw [← sum_div, ← Φ.partitionFunction_eq_sum_updateFinset, div_self (hZ ω).ne']
+    rw [← sum_div, ← Φ.partitionFunction_eq_sum_updateFinset,
+      div_self (Φ.partitionFunction_pos Λ ω).ne']
   have key := holley_of_monotone (μ := fun ζ ↦ f (updateFinset η Λ ζ))
     (f := fun ζ ↦ Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ)) / Φ.partitionFunction Λ ω)
-    (g := fun ζ ↦ Real.exp (-Φ.hamiltonian Λ (updateFinset η Λ ζ)) / Φ.partitionFunction Λ η)
+    (g := fun ζ ↦ Real.exp (-Ψ.hamiltonian Λ (updateFinset η Λ ζ)) / Ψ.partitionFunction Λ η)
     (fun _ ↦ div_nonneg (Real.exp_pos _).le (hZ ω).le)
-    (fun _ ↦ div_nonneg (Real.exp_pos _).le (hZ η).le)
-    (hf.comp fun a b hab ↦ updateFinset_mono Λ le_rfl hab) ((hsum ω).trans (hsum η).symm)
+    (fun _ ↦ div_nonneg (Real.exp_pos _).le (hZ' η).le)
+    (hf.comp fun a b hab ↦ updateFinset_mono Λ le_rfl hab) ((hsum Φ ω).trans (hsum Ψ η).symm)
     fun a b ↦ by
       rw [div_mul_div_comm, div_mul_div_comm]
-      exact div_le_div_of_nonneg_right (exp_neg_hamiltonian_mul_le hΦ hsub Λ hωη a b)
-        (mul_pos (hZ ω) (hZ η)).le
+      exact div_le_div_of_nonneg_right
+        (exp_neg_hamiltonian_mul_le_of_monotone_sub hΦ hΨ hsub hmono Λ hωη a b)
+        (mul_pos (hZ ω) (hZ' η)).le
   simp only [integral_gibbsDistribution_eq_sum_updateFinset, smul_eq_mul]
   refine le_trans (sum_le_sum fun ζ _ ↦ ?_) (le_of_le_of_eq key ?_)
   · rw [mul_comm]
     exact mul_le_mul_of_nonneg_right (hf (updateFinset_mono Λ hωη le_rfl))
       (div_nonneg (Real.exp_pos _).le (hZ ω).le)
   · exact sum_congr rfl fun ζ _ ↦ mul_comm _ _
+
+/-- **Monotonicity in the boundary condition** (Holley's inequality) for a potential with
+submodular energies: the expectation of a monotone function under `γ_Λ(· | ω)` is monotone in
+`ω`. -/
+theorem integral_gibbsDistribution_mono (hΦ : Φ.IsAbsSummable) (hsub : ∀ B, IsSubmodular (Φ B))
+    (Λ : Finset I) {ω η : I → S} (hωη : ω ≤ η) {f : (I → S) → ℝ} (hf : Monotone f) :
+    ∫ x, f x ∂Φ.gibbsDistribution Λ ω ≤ ∫ x, f x ∂Φ.gibbsDistribution Λ η :=
+  integral_gibbsDistribution_le_of_monotone_sub hΦ hΦ hsub
+    (fun B ↦ by rw [sub_self]; exact monotone_const) Λ hωη hf
 
 /-- Monotonicity in the boundary condition for a potential with submodular energies: the
 expectation of an antitone function under `γ_Λ(· | ω)` is antitone in `ω`. -/

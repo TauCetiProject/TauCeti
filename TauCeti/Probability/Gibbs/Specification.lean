@@ -541,6 +541,13 @@ theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {
   rw [← hμ.bind_kernel Λ] at hh
   rw [← Measure.integral_bind (γ.measurable_kernel Λ).aemeasurable hh, hμ.bind_kernel Λ]
 
+/-- For a Gibbs measure, the expectations of an integrable function under a kernel of the
+specification are integrable in the boundary condition. -/
+theorem IsGibbs.integrable_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
+    (hh : Integrable h μ) : Integrable (fun ω ↦ ∫ η, h η ∂(γ.kernel Λ ω)) μ := by
+  rw [← hμ.bind_kernel Λ] at hh
+  exact Measure.integrable_integral_bind (γ.measurable_kernel Λ).aemeasurable hh
+
 /-- **The DLR equations on cylinder events.** A finite measure is Gibbs for `γ` iff
 `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite `Λ` and every measurable cylinder `C`. -/
 theorem isGibbs_iff_forall_lintegral_eq [IsFiniteMeasure μ] :
