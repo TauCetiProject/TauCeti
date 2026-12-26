@@ -362,20 +362,12 @@ theorem exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq :
   rw [sectionEnergyForm_apply, Complex.sub_re, hT, hJ, sub_add_cancel, ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (hC x) 2
 
-include hμ hψ hρψ in
-private theorem denseRange_sectionChartSobolevToLpSection (hr₀ : 0 ≤ r) :
-    DenseRange (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hr₀) := by
-  refine DenseRange.of_comp (g := toSectionChartSobolevSpace he ψ t ρ hρ b r) ?_
-  simpa only [Function.comp_def, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
-    using ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
-      2 μ ENNReal.ofNat_ne_top
-
 private theorem sectionChartSobolevRealization_eq_closedFormOperator :
     sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm =
       ContinuousLinearMap.closedFormOperator
         (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (by linarith : 0 ≤ r))
         (sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ (by linarith : 0 ≤ r))
-        (denseRange_sectionChartSobolevToLpSection hμ he ψ t ρ hρ b hψ hρψ (by linarith : 0 ≤ r))
+        (denseRange_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ (by linarith : 0 ≤ r))
         (sectionEnergyForm hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr) := by
   refine ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint _ _ _ _
     (fun x y ↦ (conj_sectionEnergyForm hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr
