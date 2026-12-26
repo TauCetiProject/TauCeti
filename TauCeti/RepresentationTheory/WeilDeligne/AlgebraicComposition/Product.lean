@@ -28,8 +28,9 @@ characteristic zero the monodromy is determined by
 
 The composite is functorial in `ρ`, and functorial for isomorphisms of parameters: a family `g` of
 isomorphisms induces the isomorphism `ρ(g)`. Composition is associative.
-For a representation of one factor it is the composite
-`TauCeti.WeilDeligneParameter.algebraicComp` with a representation of a single general linear group.
+For a representation of one factor it is the composite with a representation of a single general
+linear group, `TauCeti.GroupWeilDeligneParameter.algebraicComp` of
+`TauCeti.GroupWeilDeligneParameter.ofLinear`.
 
 ## Main definitions
 
@@ -67,6 +68,7 @@ noncomputable section
 namespace TauCeti.WeilDeligneParameter
 
 open GeneralLinear Comodule
+open GroupWeilDeligneParameter (ofLinear ofLinear_algebraicComp_r ofLinear_algebraicComp_N)
 open scoped TensorProduct
 
 universe u
@@ -302,12 +304,12 @@ variable (D : ∀ i, WeilDeligneParameter E W (V i) deg q)
 theorem algebraicCompPi_corestrict_includeFactor :
     letI : Comodule E (coordinateHopfAlgebraPi E n) M :=
       Corestrict (includeGLFactor E n i).hom.toCoalgHom
-    algebraicCompPi D b M = (D i).algebraicComp (b i) M := by
+    algebraicCompPi D b M = (ofLinear (D i) (b i)).algebraicComp M := by
   let _ : Comodule E (coordinateHopfAlgebraPi E n) M :=
     Corestrict (includeGLFactor E n i).hom.toCoalgHom
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
-  · rw [algebraicCompPi_r, algebraicComp_r, matrixActionPi_corestrict_includeFactor]
-  · rw [algebraicCompPi_N, algebraicComp_N, matrixDifferentialPi_corestrict_includeFactor]
+  · rw [algebraicCompPi_r, ofLinear_algebraicComp_r, matrixActionPi_corestrict_includeFactor]
+  · rw [algebraicCompPi_N, ofLinear_algebraicComp_N, matrixDifferentialPi_corestrict_includeFactor]
 
 end Factor
 

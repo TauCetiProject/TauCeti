@@ -286,8 +286,9 @@ variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M] [TopologicalS
 /-- **There are infinitely many complex-conjugation primes** for a representation `ρ` with open
 kernel, and for `N ≠ 0`. The joint representation `(ρ, χ_ℓ)` factors through a finite Galois
 extension of `ℚ`, and the Chebotarev density theorem gives infinitely many primes whose Frobenius
-has the image of a complex conjugation. A representation on a discrete module, finite over its
-coefficients, has open kernel by `Representation.isOpen_ker_of_finite`. -/
+has the image of a complex conjugation. A continuous representation on a discrete module is smooth,
+so it has open kernel by `Representation.IsSmooth.isOpen_ker` if the module is finite over its
+coefficients. -/
 theorem infinite_setOf_isComplexConjugationPrime
     (hker : IsOpen (ρ.toRepresentation.ker : Set (Field.absoluteGaloisGroup ℚ))) :
     {v : HeightOneSpectrum (𝓞 ℚ) | ρ.IsComplexConjugationPrime ℓ N v}.Infinite := by

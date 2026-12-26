@@ -43,6 +43,8 @@ reparametrization of the class along surjections.
 * `ENNReal.toReal_min_one_inv_sub_one`: `(min 1 p).toReal⁻¹ - 1 = (p⁻¹ - 1).toReal` for `p ≠ 0`.
 * `ENNReal.toReal_sub_add_sub_eq_abs`: `(x - y + (y - x)).toReal = |x.toReal - y.toReal|` for
   finite `x` and `y`.
+* `ENNReal.ofReal_iSup`: `ENNReal.ofReal (⨆ i, f i) = ⨆ i, ENNReal.ofReal (f i)` for a family `f`
+  bounded above.
 * `ENNReal.iSup_ofReal_min_natCast`:
   `⨆ n : ℕ, ENNReal.ofReal (min x n) = ENNReal.ofReal x`.
 * `ENNReal.cases_top_zero_ofReal`: a statement about every `y : ℝ≥0∞` follows from the cases
@@ -127,6 +129,17 @@ theorem toReal_sub_add_sub_eq_abs {x y : ℝ≥0∞} (hx : x ≠ ∞) (hy : y �
       abs_of_nonneg (sub_nonneg.2 (toReal_mono hy h))]
   · rw [tsub_eq_zero_of_le h, add_zero, toReal_sub_of_le h hx,
       abs_of_nonneg (sub_nonneg.2 (toReal_mono hx h))]
+
+/-- `ENNReal.ofReal` commutes with the supremum of a family of real numbers bounded above. The index
+type may be empty, both sides then being `0`. -/
+theorem ofReal_iSup {ι : Sort*} {f : ι → ℝ} (hf : BddAbove (Set.range f)) :
+    ENNReal.ofReal (⨆ i, f i) = ⨆ i, ENNReal.ofReal (f i) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ ofReal_le_ofReal (le_ciSup hf i))
+  rcases eq_or_ne (⨆ i, ENNReal.ofReal (f i)) ∞ with h | h
+  · exact h ▸ le_top
+  · exact (ofReal_le_iff_le_toReal h).2 (Real.iSup_le
+      (fun i ↦ (ofReal_le_iff_le_toReal h).1 (le_iSup (fun i ↦ ENNReal.ofReal (f i)) i))
+      toReal_nonneg)
 
 /-- Truncating a real number `x` at `n : ℕ` and taking the supremum in `ℝ≥0∞` recovers
 `ENNReal.ofReal x`. -/

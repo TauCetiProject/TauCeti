@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 
 /-!
 # Torsion points of a group scheme with unramified multiplication
@@ -47,7 +48,7 @@ are equal: the `n`-torsion does not ramify when multiplication by `n` is unramif
 public section
 
 open CategoryTheory Limits AlgebraicGeometry MonObj
-open TauCeti.AlgebraicGeometry (Unramified)
+open TauCeti.AlgebraicGeometry (Unramified ext_of_preconnectedSpace_of_formallyUnramified)
 
 universe u
 
@@ -95,17 +96,19 @@ with values in `Z` that are killed by `n`, and that agree after composition with
 theorem eq_of_zpow_eq_one_of_comp_eq [IsSeparated G.hom] [Unramified (𝟙 G ^ n).left]
     [PreconnectedSpace Z.left] {x y : Z ⟶ G} (hx : x ^ n = 1) (hy : y ^ n = 1) {W : Over S}
     [Nonempty W.left] (q : W ⟶ Z) (hq : q ≫ x = q ≫ y) : x = y := by
-  have := isOpenImmersion_equalizer_ι_left_of_zpow_eq_one hx hy
-  have hclopen := isClopen_range_equalizer_ι_left_of_zpow_eq_one hx hy
-  have hne : (Set.range (equalizer.ι x y).left).Nonempty :=
-    ⟨_, (equalizer.lift q hq).left (Classical.arbitrary W.left), rfl⟩
-  have : Surjective (equalizer.ι x y).left := ⟨Set.range_eq_univ.1 (hclopen.eq_univ hne)⟩
-  have hiso : IsIso (equalizer.ι x y).left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).2 ⟨inferInstance, inferInstance⟩
-  -- `(Over.forget S).map f` is `f.left` by definition
-  have : IsIso ((Over.forget S).map (equalizer.ι x y)) := hiso
-  have : IsIso (equalizer.ι x y) := isIso_of_reflects_iso _ (Over.forget S)
-  exact eq_of_epi_equalizer
+  obtain ⟨x, rfl⟩ := (exists_comp_torsionPoint_iff x).2 hx
+  obtain ⟨y, rfl⟩ := (exists_comp_torsionPoint_iff y).2 hy
+  let s := pullback.snd ((𝟙 G ^ n).left) η[G].left
+  have : IsSeparated ((𝟙 G ^ n).left ≫ G.hom) := by rwa [Over.w]
+  have : IsSeparated (𝟙 G ^ n).left := .of_comp _ G.hom
+  -- the structure morphism of `G[n]` is, by definition, the second projection `s`
+  have hs : x.left ≫ s = y.left ≫ s := (Over.w x).trans (Over.w y).symm
+  have hq' : q ≫ x = q ≫ y := torsionPoint_hom_ext G (by simpa using hq)
+  -- both points factor through `G[n]`, which is unramified and separated over `S`
+  have hxy : x.left = y.left :=
+    ext_of_preconnectedSpace_of_formallyUnramified s hs q.left <| by
+      simpa only [Over.comp_left] using congr(($hq').left)
+  rw [Over.OverMorphism.ext hxy]
 
 /-- **Torsion of coprime orders.** Let `G` be a separated group scheme over `S` on which
 multiplication by `n` is unramified, and let `Z` be connected. A point `x` of `G` with values in `Z`
