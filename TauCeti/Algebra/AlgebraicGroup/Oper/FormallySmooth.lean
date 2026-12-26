@@ -300,7 +300,7 @@ theorem operFunctor_map_surjective (hf : Function.Surjective f.hom)
     RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hφ fun x hx ↦
       mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hφker hx)
   obtain ⟨A', hA', h⟩ := A.property.exists_mapValue_eq hφ
-  exact ⟨⟨A', h⟩, Subtype.ext hA'⟩
+  exact ⟨⟨A', h⟩, Subtype.ext <| (coe_operFunctor_map_apply e f _).trans hA'⟩
 
 end Oper
 
@@ -339,7 +339,7 @@ theorem isIsofibration_operIsomonodromyGroupoidFunctor_map (f : S' ⟶ S)
     (HahnSeries.mapAlgHom_surjective (Γ := ℤ) hf) (HahnSeries.isNilpotent_ker_mapAlgHom ℤ hker) hD
     (hg ▸ A'.property)
   exact ⟨⟨_, hgA⟩, g', rfl, Subtype.ext <| (coe_operFunctor_map_apply e f _).trans <|
-    (Derivation.mapValue_pointGauge _ _ _ hD _ _).trans hg, rfl⟩
+    (Derivation.mapValue_pointGauge _ _ _ hD _ _).trans hg, loopGroup_map_apply k H f g'⟩
 
 end Isomonodromy
 

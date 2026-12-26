@@ -288,8 +288,8 @@ theorem pointGauge_congruenceExpEquiv [Algebra ℚ B] {I : Ideal B} (hI : IsNilp
   have hP (E c y) : P (E, c) y = toConvLieHom E * y + c • toConv (D.toLinearMap ∘ₗ y.ofConv) := by
     simp only [P, LinearMap.coprod_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       LieHom.coe_toLinearMap, LinearMap.toSpanSingleton_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, show cD y = toConv (D.toLinearMap ∘ₗ y.ofConv) from (rfl),
-      LinearMap.mul_apply']
+      LinearMap.smul_apply, LinearMap.mul_apply', cD, LinearEquiv.coe_toLinearMap,
+      WithConv.linearEquiv_apply, LinearMap.compRight_apply, WithConv.symm_linearEquiv_apply]
   have hX := hδn.map (Algebra.lmul R (WithConv (H →ₗ[R] B)))
   have hmul (a y : WithConv (H →ₗ[R] B)) : Algebra.lmul R _ a y = a * y := by
     rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
