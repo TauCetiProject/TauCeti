@@ -19,7 +19,7 @@ Let `K` be a closed subgroup of a finite-dimensional real Lie group. Suppose tha
 normalizes `K` and that conjugation by `s` contracts every element of `K` to the identity.
 Then `TauCeti.Lie.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
 exponential image of its Lie algebra. Thus `K` is connected
-(`TauCeti.Lie.connectedSpace_of_le_contractingSubgroup`). For algebra units,
+(`ModelWithCorners.connectedSpace_of_le_contractingSubgroup`). For algebra units,
 `Subgroup.coe_eq_image_expUnit_of_le_contractingSubgroup` gives the same formula in the
 ambient algebra.
 
@@ -81,7 +81,8 @@ theorem coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G)
 
 /-- A closed subgroup normalized by `s` and contained in the contraction group of conjugation
 by `s` is connected. -/
-theorem connectedSpace_of_le_contractingSubgroup (I : ModelWithCorners ℝ E H) [LieGroup I ∞ G]
+theorem _root_.ModelWithCorners.connectedSpace_of_le_contractingSubgroup
+    (I : ModelWithCorners ℝ E H) [LieGroup I ∞ G]
     (hc : IsClosed (K : Set G)) (hn : s ∈ Subgroup.normalizer (K : Set G))
     (h : K ≤ contractingSubgroup (TauCeti.ContinuousAut.conj s)) : ConnectedSpace K := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞

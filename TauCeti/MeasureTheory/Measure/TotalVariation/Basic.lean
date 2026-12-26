@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.Jordan
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Total variation distance as a supremum over events
@@ -64,6 +68,8 @@ estimates into total-variation estimates.
   real-valued form;
 * `MeasureTheory.tvDist_div_two_le_of_smul_le`: if the probability measure `μ` dominates
   `(1 - s) • ν` for the probability measure `ν`, then half their distance is at most `s`;
+* `MeasureTheory.tvDist_le_tanh_mul_of_smul_le_of_le_smul`: if `exp (-t) • ν ≤ μ ≤ exp t • ν`, then
+  the distance is at most `tanh (t / 2)` times the sum of the masses;
 * `MeasureTheory.etvDist_le_of_forall_le_add`: eventwise bounds in both directions bound the
   total variation distance;
 * `MeasureTheory.etvDist_le_two_mul_iff`: for finite measures of equal total mass,
@@ -293,6 +299,42 @@ theorem tvDist_div_two_le_of_smul_le [IsProbabilityMeasure μ] [IsProbabilityMea
     at hinf
   linarith [le_max_left (1 - s) 0, probReal_univ (μ := μ),
     tvDist_eq_two_mul_measureReal_univ_sub_inf (μ := μ) (ν := ν) (by simp)]
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Comparable measures are close in total variation.** If `exp (-t) • ν ≤ μ ≤ exp t • ν`,
+then the total variation distance of `μ` and `ν` is at most `tanh (t / 2)` times the sum of their
+masses. -/
+theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul {t : ℝ}
+    (h₁ : ENNReal.ofReal (Real.exp (-t)) • ν ≤ μ) (h₂ : μ ≤ ENNReal.ofReal (Real.exp t) • ν) :
+    tvDist μ ν ≤ Real.tanh (t / 2) * (μ.real univ + ν.real univ) := by
+  rw [Measure.smul_le_iff_le_inv_smul (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+    ENNReal.ofReal_ne_top, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, neg_neg,
+    ENNReal.ofReal, Measure.coe_nnreal_smul] at h₁
+  rw [ENNReal.ofReal, Measure.coe_nnreal_smul] at h₂
+  by_cases hν : IsFiniteMeasure ν
+  swap
+  · -- Both measures are infinite, and both sides are `0`.
+    have hμ : ¬IsFiniteMeasure μ := fun _ ↦ hν (isFiniteMeasure_of_le _ h₁)
+    rw [not_isFiniteMeasure_iff] at hμ
+    simp [tvDist_of_not_isFiniteMeasure_right hν, measureReal_def, hμ,
+      not_isFiniteMeasure_iff.1 hν]
+  have : IsFiniteMeasure μ := isFiniteMeasure_of_le _ h₂
+  -- `x ≤ exp t * y` means `x - y ≤ tanh (t / 2) * (x + y)`.
+  have key {x y : ℝ} (h : x ≤ Real.exp t * y) : x - y ≤ Real.tanh (t / 2) * (x + y) := by
+    have hexp : Real.exp t * (1 - Real.tanh (t / 2)) = 1 + Real.tanh (t / 2) := by
+      rw [Real.one_sub_tanh, Real.one_add_tanh, ← mul_div_assoc, ← Real.exp_add]
+      ring_nf
+    linear_combination mul_le_mul_of_nonneg_left h (sub_nonneg.2 (Real.tanh_lt_one (t / 2)).le) +
+      y * hexp
+  have hreal {m₁ m₂ : Measure α} [IsFiniteMeasure m₂] (h : m₁ ≤ (Real.exp t).toNNReal • m₂)
+      (s : Set α) : m₁.real s ≤ Real.exp t * m₂.real s := by
+    have := ENNReal.toReal_mono (measure_ne_top ((Real.exp t).toNNReal • m₂) s) (h s)
+    rwa [← measureReal_def, ← measureReal_def, measureReal_nnreal_smul_apply,
+      Real.coe_toNNReal _ (Real.exp_pos t).le] at this
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  rw [hs.tvDist_eq, ← measureReal_add_measureReal_compl hs.measurableSet (μ := μ),
+    ← measureReal_add_measureReal_compl hs.measurableSet (μ := ν)]
+  linarith [key (hreal h₁ s), key (hreal h₂ sᶜ)]
 
 /-- **Total variation from eventwise bounds.** If every measurable event has `μ`-mass at most its
 `ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then `etvDist μ ν ≤ c + d`. -/
