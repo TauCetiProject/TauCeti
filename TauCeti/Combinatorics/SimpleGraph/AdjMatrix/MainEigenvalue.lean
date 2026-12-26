@@ -208,6 +208,7 @@ theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : 
     (mt G.mem_adjSpectrum_iff.mpr hθ)
 
 /-- The columns of `adjEigenspaceProjection θ` are `θ`-eigenvectors: `A P_θ = θ P_θ`. -/
+@[simp]
 theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
     G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ :=
   (G.isHermitian_adjMatrix ℝ).mul_eigenspaceProjection θ

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -97,6 +100,28 @@ theorem eigenspaceProjection_apply (hA : A.IsHermitian) (μ : ℝ) (x y : ι) :
         hA.eigenvectorBasis i x * star (hA.eigenvectorBasis i y) := by
   simp only [eigenspaceProjection_def, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply]
 
+/-- The eigenspace projection is the spectral projector for the singleton `{μ}`. -/
+theorem eigenspaceProjection_eq_cfc_indicator (hA : A.IsHermitian) (μ : ℝ) :
+    hA.eigenspaceProjection μ = _root_.cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A := by
+  ext x y
+  rw [hA.eigenspaceProjection_apply, hA.cfc_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hi : hA.eigenvalues i = μ <;> simp [hi, eigenvectorUnitary_apply]
+
+/-- Each eigenspace projection is self-adjoint and idempotent. -/
+theorem isStarProjection_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
+    IsStarProjection (hA.eigenspaceProjection μ) := by
+  rw [hA.eigenspaceProjection_eq_cfc_indicator]
+  exact TauCeti.isStarProjection_cfc_indicator A _
+
+/-- Projections onto distinct eigenspaces are orthogonal. -/
+theorem eigenspaceProjection_mul_eigenspaceProjection_of_ne (hA : A.IsHermitian)
+    {μ ν : ℝ} (h : μ ≠ ν) : hA.eigenspaceProjection μ * hA.eigenspaceProjection ν = 0 := by
+  rw [hA.eigenspaceProjection_eq_cfc_indicator, hA.eigenspaceProjection_eq_cfc_indicator,
+    TauCeti.cfc_indicator_mul_cfc_indicator A (A.finite_real_spectrum.continuousOn _)
+      (A.finite_real_spectrum.continuousOn _), Set.singleton_inter_of_notMem h]
+  simp
+
 /-- The spectral projection represents the orthogonal projection onto the `μ`-eigenspace. -/
 theorem toEuclideanLin_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
     toEuclideanLin (hA.eigenspaceProjection μ) =
@@ -126,6 +151,13 @@ theorem mul_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
   rw [toLpLin_mul_same, map_smul, LinearMap.comp_apply, LinearMap.smul_apply,
     hA.toEuclideanLin_eigenspaceProjection, ContinuousLinearMap.coe_coe]
   exact mem_eigenspace_iff.mp (Submodule.starProjection_apply_mem _ v)
+
+/-- Right multiplication by the Hermitian matrix scales its spectral projection by `μ`. -/
+@[simp]
+theorem eigenspaceProjection_mul (hA : A.IsHermitian) (μ : ℝ) :
+    hA.eigenspaceProjection μ * A = (μ : 𝕜) • hA.eigenspaceProjection μ := by
+  rw [← hA.mul_eigenspaceProjection, hA.eigenspaceProjection_eq_cfc_indicator]
+  exact ((Commute.refl A).cfc_real _).eq
 
 /-- The spectral projections sum to the identity over any finite set containing every
 eigenvalue of a Hermitian matrix. -/
