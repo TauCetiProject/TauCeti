@@ -19,6 +19,7 @@ import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Sums of extended nonnegative series
@@ -127,6 +128,7 @@ infinite.
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -594,6 +596,27 @@ theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → �
           Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
           Finset.card_erase_of_mem B.property]
 
+/-- The total weight of sets crossing the boundary of `Λ` is bounded by the sum of the
+cardinality-weighted rows over `Λ`. Each crossing set meets a row and has at least two elements.
+This is the counting step in Georgii's oscillation criterion (Proposition 8.8). -/
+theorem tsum_crossing_le_sum_tsum_card_sub_one_mul (w : Finset I → ℝ≥0∞) (Λ : Finset I) :
+    ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, w B ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * w B := by
+  let v : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * w B
+  have hsub : {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ} ⊆ ⋃ i ∈ Λ, {B : Finset I | i ∈ B} := by
+    intro B hB
+    rw [Set.mem_ofPred_eq] at hB
+    obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
+    exact Set.mem_biUnion hiΛ (by simpa only [Set.mem_ofPred_eq] using hiB)
+  refine le_trans ?_ ((tsum_mono_subtype v hsub).trans
+    (tsum_biUnion_le v Λ fun i ↦ {B : Finset I | i ∈ B}))
+  refine tsum_le_tsum fun B ↦ ?_
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 B.property.1
+  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 B.property.2
+  have : 2 ≤ B.val.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
+  apply le_mul_of_one_le_left'
+  exact_mod_cast (show 1 ≤ B.val.card - 1 by omega)
+
 end ENNReal
 
 /-- Summing the decay `a (k + 1) ≤ q (a k + b k)` against the weights `Mᵏ`, with `q M < 1`:
@@ -708,6 +731,16 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+/-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
+`Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not
+continuous on `ℝ≥0∞`. -/
+theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddMonoid A]
+    [Finset.HasAntidiagonal A] (f g : A → ℝ≥0∞) :
+    (∑' n, f n) * ∑' n, g n = ∑' n, ∑ p ∈ Finset.antidiagonal n, f p.1 * g p.2 := by
+  simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
+  rw [← tsum_prod (f := fun i j ↦ f i * g j)]
+  exact CompleteLattice.summable.hasSum.sum_antidiagonal.tsum_eq.symm
 
 namespace TauCeti
 

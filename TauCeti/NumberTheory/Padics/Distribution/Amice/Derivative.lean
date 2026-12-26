@@ -32,7 +32,8 @@ convolution is in `TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative.Con
 * `TauCeti.LocallyAnalyticDistribution.amiceTransform_iterate_derivative`:
   `A_{dᵏ μ} = log (1 + T)ᵏ · A_μ`.
 * `TauCeti.LocallyAnalyticDistribution.derivative_injective`: the transpose derivative is
-  injective.
+  injective; hence its iterates do not kill a nonzero distribution
+  (`TauCeti.LocallyAnalyticDistribution.iterate_derivative_ne_zero`).
 
 ## References
 
@@ -58,8 +59,8 @@ variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul �
 @[simp]
 theorem derivative_mahlerTerm_zero (e : E) : derivative 𝕜 (mahlerTerm p 𝕜 e 0) = 0 := by
   rw [mahlerTerm_def]
-  refine derivative_ofStage_eq_zero 𝕜 fun a n ↦ ?_
-  rw [amiceTerm_apply, coeff_amicePolynomial_eq_zero _ (Nat.succ_pos n), zero_smul]
+  refine iterate_derivative_ofStage_eq_zero 𝕜 (n := 1) fun a j hj ↦ ?_
+  rw [amiceTerm_apply, coeff_amicePolynomial_eq_zero _ hj, zero_smul]
 
 end LocallyAnalytic
 
@@ -120,6 +121,12 @@ theorem derivative_injective :
   intro μ ν hμν
   refine amiceTransform_injective (mul_left_cancel₀ hL ?_)
   rw [← amiceTransform_derivative, ← amiceTransform_derivative, hμν]
+
+/-- The iterated transpose derivatives of a nonzero distribution are nonzero. -/
+theorem iterate_derivative_ne_zero (n : ℕ) {μ : LocallyAnalyticDistribution p K} (hμ : μ ≠ 0) :
+    derivative^[n] μ ≠ 0 :=
+  fun h ↦ hμ <| derivative_injective.iterate n <|
+    h.trans (Function.iterate_fixed (map_zero _) n).symm
 
 end LocallyAnalyticDistribution
 

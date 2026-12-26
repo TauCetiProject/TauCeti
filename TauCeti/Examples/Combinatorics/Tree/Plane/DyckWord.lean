@@ -20,6 +20,10 @@ not the steps of the forest contour: the forest of two one-vertex trees has step
 contour `[0, 0]`. That contour has one step from `0` to `0`, where it splits into the contours of
 the two trees. The contour `[0, 1, 0]` has no such step and is that of a forest of one tree.
 
+The contours of the trees with three vertices are the nonnegative walks of length `4` with steps
+`1` and `-1` from `0` to `0`. The alternating walk `0, 1, 0, 1, 0` is one of them. The constant walk
+`0, 0, 0` is not a contour.
+
 The Dyck word forgets the labels, so the bijection needs a type with only one label. Counting Dyck
 words then counts plane trees.
 -/
@@ -51,6 +55,14 @@ example : smallTree.contour.getD 3 0 = 1 := by
 `smallTree`. -/
 example : PlaneTree.equivDyckWord.symm ((DyckWord.nest 0).nest + DyckWord.nest 0) = smallTree := by
   simp [smallTree, leaf_def]
+
+/-- The walk `0, 1, 0, 1, 0` is the contour of a tree with three vertices. -/
+example : ∃ t : PlaneTree Unit, t.size = 3 ∧ ∀ k ≤ 4, (t.contour.getD k 0 : ℤ) = (k % 2 : ℕ) :=
+  (exists_contour_getD_eq_iff (n := 2) (S := fun k ↦ (k % 2 : ℕ))).2 (by decide)
+
+/-- The constant walk `0, 0, 0` is not the contour of a tree with two vertices. -/
+example : ¬ ∃ t : PlaneTree Unit, t.size = 2 ∧ ∀ k ≤ 2, (t.contour.getD k 0 : ℤ) = 0 := fun h ↦ by
+  simpa using ((exists_contour_getD_eq_iff (n := 1) (S := 0)).1 h).2.1 0
 
 /-- A tree with one vertex has no steps. -/
 example : (leaf ()).dyckSteps = [] ∧ (leaf ()).toDyckWord = 0 := by

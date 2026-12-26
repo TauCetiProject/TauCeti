@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol
+public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Coefficients
 import TauCeti.Algebra.Algebra.NatCast
