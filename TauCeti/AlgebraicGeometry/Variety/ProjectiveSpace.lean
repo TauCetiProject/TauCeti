@@ -15,8 +15,9 @@ public import TauCeti.AlgebraicGeometry.Variety.Invariants
 
 Let `V` be a vector space of dimension `n + 1 ≥ 2` over a field `k`, and `ℙ(V) = Proj (Sym V)` the
 projective space of dimension `n`. Its canonical sheaf is `𝒪(-n-1)`
-(`Module.Basis.lineBundleClassMk_canonicalSheaf`), so `ω^{⊗m} ≅ 𝒪(-(n+1)m)`, which has no
-nonzero global sections for `m ≥ 1`. Hence every positive plurigenus of `ℙ(V)` vanishes,
+(`Module.Basis.lineBundleClassMk_det_relativeDifferentials_proj`), so `ω^{⊗m} ≅ 𝒪(-(n+1)m)`
+(`Module.Basis.lineBundleClassMk_objTensorPow_canonicalSheaf`), which has no nonzero global
+sections for `m ≥ 1`. Hence every positive plurigenus of `ℙ(V)` vanishes,
 `P_m(ℙ(V)) = 0` for `m ≥ 1`; in particular its geometric genus and its Hodge number `h^{n,0}`
 vanish. For the projective line this gives `P_m(ℙ¹) = 0` for `m ≥ 1` and `h^{1,0}(ℙ¹) = 0`.
 
@@ -26,8 +27,6 @@ zero is a point, with `ω = 𝒪` and `P_m = 1` for every `m`.
 
 ## Main declarations
 
-* `Module.Basis.lineBundleClassMk_objTensorPow_canonicalSheaf`: `[ω^{⊗m}] = [𝒪(-(n+1)m)]` on
-  `ℙ(V)`;
 * `TauCeti.SymmetricAlgebra.plurigenus_proj_eq_zero`: `P_m(ℙ(V)) = 0` for `m ≥ 1`;
 * `TauCeti.SymmetricAlgebra.hodgeNumberZero_proj_eq_zero`: `h^{n,0}(ℙ(V)) = 0`;
 * `TauCeti.AlgebraicGeometry.projectiveLine.plurigenus_eq_zero` and
@@ -52,17 +51,7 @@ universe u
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-local notation "𝒮" => homogeneousSubmodule k V
 local notation "ℙ" => Proj (homogeneousSubmodule k V)
-
-/-- On `ℙ(V)` with `dim V = n + 1`, the class of `ω^{⊗m}` is the class of `𝒪(-(n+1)m)`. -/
-theorem _root_.Module.Basis.lineBundleClassMk_objTensorPow_canonicalSheaf {n : ℕ}
-    (b : Module.Basis (Fin (n + 1)) k V) (m : ℕ) :
-    LineBundleClass.mk (((ℙ).canonicalSheaf k).objTensorPow m) =
-      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1) * m), inferInstance⟩ := by
-  rw [LineBundleClass.mk_objTensorPow, b.lineBundleClassMk_canonicalSheaf,
-    lineBundleClass_twistingSheaf_eq_zpow, lineBundleClass_twistingSheaf_eq_zpow k V
-      (-((n : ℤ) + 1) * m), ← zpow_natCast, ← zpow_mul]
 
 /-- **The positive plurigenera of projective space vanish.** For a vector space `V` of dimension at
 least two over `k`, `P_m(ℙ(V)) = 0` for every `m ≥ 1`, since `ω^{⊗m} ≅ 𝒪(-(n+1)m)` has no nonzero

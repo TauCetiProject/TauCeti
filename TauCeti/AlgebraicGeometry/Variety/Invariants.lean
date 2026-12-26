@@ -210,7 +210,7 @@ theorem _root_.AlgebraicGeometry.Scheme.hodgeNumberZero_eq_geometricGenus (n : �
     X.hodgeNumberZero k n = X.geometricGenus k := by
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of k))
   rw [Scheme.geometricGenus_def, Scheme.plurigenus_one, Scheme.hodgeNumberZero_def,
-    finrank_cohomology_congr k (differentialFormsIsoCanonicalSheaf k X n) 0]
+    finrank_cohomology_congr k (differentialFormsIsoDet k X n) 0]
 
 /-! ### Invariance under isomorphisms -/
 
@@ -232,7 +232,7 @@ theorem _root_.AlgebraicGeometry.Scheme.plurigenus_eq_of_isIso {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] [Smooth (Y ↘ Spec (.of k))] (f : X ⟶ Y) [IsIso f]
     [f.IsOver (Spec (.of k))] (m : ℕ) : X.plurigenus k m = Y.plurigenus k m := by
   rw [Scheme.plurigenus_def, Scheme.plurigenus_def, ← finrank_cohomology_congr k
-      (pullbackTensorPowIsoOfIso f (pullbackCanonicalSheafIso k f) m) 0,
+      (pullbackTensorPowIsoOfIso f (pullbackDetRelativeDifferentialsIso k f) m) 0,
     f.finrank_cohomology_pullback_of_isIso k]
 
 omit [Smooth (X ↘ Spec (.of k))] in
@@ -269,7 +269,7 @@ sheaf commutes with base change. -/
 theorem plurigenus_eq_of_isPullback [Smooth (Y ↘ Spec (.of K))] [CompactSpace X]
     [QuasiSeparatedSpace X] (m : ℕ) : Y.plurigenus K m = X.plurigenus k m := by
   rw [Scheme.plurigenus_def, Scheme.plurigenus_def, ← finrank_cohomology_congr K
-      (pullbackTensorPowIsoOfIso g (canonicalSheafBaseChangeIso H) m) 0]
+      (pullbackTensorPowIsoOfIso g (detRelativeDifferentialsBaseChangeIso H) m) 0]
   -- The tensor power formed in `X.Modules` is the underlying sheaf of `objTensorPow`, which is
   -- quasi-coherent.
   exact finrank_cohomology_pullback_eq_of_isPullback H
