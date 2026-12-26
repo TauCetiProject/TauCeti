@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.RepresentationTheory.Coinvariants.Permutation
 
 /-!
@@ -19,7 +20,7 @@ fundamental group of the standard Levi subgroup of `J`, and `N ⧸ Q` is that of
 file defines the
 map `N ⧸ Q_J → N ⧸ Q` with its `Γ`-action and describes the kernel of the map
 `(N ⧸ Q_J)_Γ → (N ⧸ Q)_Γ` on coinvariants. If `Γ` is a group that acts through a finite group and
-`R` is a domain of characteristic zero, this kernel is free, with basis the classes of the simple
+`R` is torsion-free as an additive group, this kernel is free, with basis the classes of the simple
 coroots outside `J`, one for each `Γ`-orbit.
 
 ## Main definitions
@@ -29,16 +30,16 @@ coroots outside `J`, one for each `Γ`-orbit.
 * `RootPairing.Base.leviFundamentalGroupMap`: the map `N ⧸ Q_J → N ⧸ Q` as an intertwining map to
   `RootPairing.fundamentalGroupRepresentation`.
 * `RootPairing.Base.basisKerCoinvariantsMapLevi`: the basis of the kernel on coinvariants, for a
-  group `Γ` acting through a finite group and a domain `R` of characteristic zero.
+  group `Γ` acting through a finite group and a ring `R` with torsion-free additive group.
 
 ## Main results
 
 * `RootPairing.Base.ker_coinvariantsMap_leviFundamentalGroupMap`: the classes of the simple coroots
   outside `J` span the kernel on coinvariants.
 * `RootPairing.Base.linearIndependent_coinvariantsMk_mk_coroot`: for a group `Γ` acting through a
-  finite group and a domain `R` of characteristic zero, the classes in `(N ⧸ Q_J)_Γ` of simple
-  coroots outside `J` from distinct orbits are linearly independent.
-* `RootPairing.Base.isAddTorsionFree_ker_coinvariantsMap_leviFundamentalGroupMap`: under the same
+  finite group and a ring `R` with torsion-free additive group, the classes in `(N ⧸ Q_J)_Γ` of
+  simple coroots outside `J` from distinct orbits are linearly independent.
+* `RootPairing.Base.hasUniqueDiv_ker_coinvariantsMap_leviFundamentalGroupMap`: under the same
   hypotheses, the kernel on coinvariants is torsion-free.
 
 ## References
@@ -185,11 +186,11 @@ private theorem finiteIndex_ker_quotient [μ.ker.FiniteIndex]
     refine MonoidHom.mem_ker.2 <| Submodule.linearMap_qext _ <| LinearMap.ext fun v ↦ ?_
     simp only [LinearMap.comp_apply, mkQ_apply, U.quotient_apply_quotientMk, h1, one_apply_eq_self]
 
-variable [IsDomain R] [CharZero R] [μ.ker.FiniteIndex]
+variable [HasUniqueDiv R] [μ.ker.FiniteIndex]
 
 /-- The classes in the coinvariants of `N ⧸ Q_J` of simple coroots outside `J` from distinct
-`Γ`-orbits are linearly independent, if `Γ` acts through a finite group and `R` is a domain of
-characteristic zero. -/
+`Γ`-orbits are linearly independent, if `Γ` acts through a finite group and `R` is torsion-free as
+an additive group. -/
 theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.support}
     (hsJ : ∀ i, s i ∉ J) (hs : Function.Injective fun i ↦
       Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) (s i)) :
@@ -209,13 +210,12 @@ theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.su
     rwa [← hsmul, inv_smul_smul] at h⟩
   have he : LinearIndependent R fun x : X ↦
       (b.leviCorootSubrepresentation μ J hJ).toSubmodule.mkQ (P.coroot (x : b.support)) := by
-    refine (hli.comp _ Subtype.val_injective).map ?_
-    rw [ker_mkQ, toSubmodule_leviCorootSubrepresentation, Set.range_comp,
-      Subtype.range_coe_subtype]
-    exact hli.disjoint_span_image (s := (X : Set b.support)) disjoint_compl_left
+    rw [toSubmodule_leviCorootSubrepresentation]
+    exact ((linearIndepOn_union_iff_quotient disjoint_compl_right).1
+      (hli.linearIndepOn (J ∪ Jᶜ))).2
   have := b.finiteIndex_ker_quotient μ (b.leviCorootSubrepresentation μ J hJ)
   refine linearIndependent_coinvariantsMk (ρ := (b.leviCorootSubrepresentation μ J hJ).quotient)
-    (IsSMulRegular.of_ne_zero <| Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero) he
+    (IsSMulRegular.nat_of_hasUniqueDiv Subgroup.FiniteIndex.index_ne_zero) he
     (fun γ x ↦ ?_) (s := fun i ↦ ⟨s i, hsJ i⟩) fun i i' h ↦ hs ?_
   · rw [mkQ_apply, mkQ_apply, Subrepresentation.quotient_apply_quotientMk,
       dualGaloisRepresentation_coroot_basedAutSupportPerm, SubMulAction.val_smul, hsmul]
@@ -229,14 +229,14 @@ private noncomputable def orbitRep
   Function.surjInv (Set.imageFactorization_surjective
     (f := Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support)) (s := Jᶜ)) o
 
-omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
+omit [HasUniqueDiv R] [μ.ker.FiniteIndex] in
 private theorem mk_orbitRep
     (o : Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) :
     Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) (b.orbitRep μ J o) = o :=
   congrArg Subtype.val (Function.surjInv_eq (Set.imageFactorization_surjective
     (f := Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support)) (s := Jᶜ)) o)
 
-omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
+omit [HasUniqueDiv R] [μ.ker.FiniteIndex] in
 /-- The chosen representative of the orbit of `j` has the same class as `j`. -/
 private theorem coinvariantsMk_mk_coroot_orbitRep (j : b.support) (hj : j ∉ J) :
     Coinvariants.mk (b.leviCorootSubrepresentation μ J hJ).quotient
@@ -246,8 +246,8 @@ private theorem coinvariantsMk_mk_coroot_orbitRep (j : b.support) (hj : j ∉ J)
   b.coinvariantsMk_mk_coroot_eq_of_orbitRel μ (Quotient.exact (b.mk_orbitRep μ J _))
 
 /-- **A basis of the kernel of `(N ⧸ Q_J)_Γ → (N ⧸ Q)_Γ`**, indexed by the `Γ`-orbits of the
-simple roots outside `J`, if `Γ` acts through a finite group and `R` is a domain of characteristic
-zero. The vector of an orbit is the class of any of its simple coroots. -/
+simple roots outside `J`, if `Γ` acts through a finite group and `R` is torsion-free as an additive
+group. The vector of an orbit is the class of any of its simple coroots. -/
 noncomputable def basisKerCoinvariantsMapLevi :
     Module.Basis (Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) R
       (LinearMap.ker (Coinvariants.map _ _ (b.leviFundamentalGroupMap μ J hJ))) :=
@@ -275,10 +275,10 @@ theorem coe_basisKerCoinvariantsMapLevi_apply (j : b.support) (hj : j ∉ J) :
   exact b.coinvariantsMk_mk_coroot_orbitRep μ J hJ j hj
 
 /-- **The kernel of `(N ⧸ Q_J)_Γ → (N ⧸ Q)_Γ` is torsion-free**, if `Γ` acts through a finite group
-and `R` is a domain of characteristic zero. -/
-theorem isAddTorsionFree_ker_coinvariantsMap_leviFundamentalGroupMap :
-    IsAddTorsionFree (LinearMap.ker (Coinvariants.map _ _ (b.leviFundamentalGroupMap μ J hJ))) :=
-  (b.basisKerCoinvariantsMapLevi μ J hJ).repr.injective.isAddTorsionFree
+and `R` is torsion-free as an additive group. -/
+theorem hasUniqueDiv_ker_coinvariantsMap_leviFundamentalGroupMap :
+    HasUniqueDiv (LinearMap.ker (Coinvariants.map _ _ (b.leviFundamentalGroupMap μ J hJ))) :=
+  (b.basisKerCoinvariantsMapLevi μ J hJ).repr.injective.hasUniqueDiv
     (b.basisKerCoinvariantsMapLevi μ J hJ).repr.toLinearMap.toAddMonoidHom
 
 end Group
