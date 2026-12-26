@@ -106,11 +106,17 @@ private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N}
     eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow]
   have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
     (δ : Matrix (Fin 2) (Fin 2) ℤ) ![v 1, -v 0]
+  -- up to swap and sign, `v` times the adjugate of `δ` has the coordinates of `δ (v₁, -v₀)`
+  have e0 : ((δ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![v 1, -v 0]) 0 =
+      (v ᵥ* (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ)).map (Int.cast : ℤ → ℂ)) 1 := by
+    simp [vecMul, mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
+    ring
+  have e1 : ((δ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![v 1, -v 0]) 1 =
+      -(v ᵥ* (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ)).map (Int.cast : ℤ → ℂ)) 0 := by
+    simp [vecMul, mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
+    ring
   simp only [cons_val_zero, cons_val_one] at h
-  rw [h]
-  congr 3
-  simp [vecMul, mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
-  congr 1 <;> ring
+  rw [h, e0, e1]
 
 include 𝒢 hk in
 /-- The period integrand of `f ∣[k] δ` is integrable along every geodesic `g` of positive
@@ -256,10 +262,7 @@ theorem rawPeriodSymbol_heckeTCuspNat_eq_heckeU {q : ℕ} [NeZero q]
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     rawPeriodSymbol (heckeTCuspNat k q f) hk =
       heckeU (vkSigma0Rep ℂ N w) q (rawPeriodSymbol f hk) := by
-  have h : heckeTCuspNat k q f =
-      heckeSlashCuspFormEnd k (diagCosetGamma1 N q) (out_mem_glpos_of_delta0 N _) f :=
-    DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
-  rw [h, heckeU_def]
+  rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeU_def]
   exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
     (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
       (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri (Nat.pos_of_neZero q) hqN))
@@ -275,14 +278,11 @@ theorem rawPeriodSymbol_heckeTCuspNat (p : ℕ) [hp : Fact p.Prime] (hk : k = w 
     rawPeriodSymbol (heckeTCuspNat k p f) hk =
       heckeTGamma1 (vkSigma0Rep ℂ N w) p (rawPeriodSymbol f hk) := by
   by_cases hpN : p.Coprime N
-  · have h : heckeTCuspNat k p f =
-        heckeSlashCuspFormEnd k (diagCosetGamma1 N p) (out_mem_glpos_of_delta0 N _) f :=
-      DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
-    rw [h, heckeTGamma1_eq_slashSum hpN]
+  · rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTGamma1_eq_slashSum hpN]
     exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
       (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
-        (doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN))
-      (op_toGL_elim_twistScale_upperTri_smul_injective hp.out hpN) hk f
+        (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN))
+      (Sigma0.op_toGL_elim_twistScale_upperTri_smul_injective hp.out hpN) hk f
   · have hpN' : p ∣ N := (Nat.Prime.coprime_iff_not_dvd hp.out).not_left.mp hpN
     rw [heckeTGamma1_of_dvd hpN']
     exact rawPeriodSymbol_heckeTCuspNat_eq_heckeU (Nat.primeFactors_mono hpN' (NeZero.ne N)) hk f

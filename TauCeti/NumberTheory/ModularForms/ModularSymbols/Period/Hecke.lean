@@ -105,10 +105,7 @@ theorem periodMap_heckeTCuspNat (N : ℕ) [NeZero N] (n : ℕ) [NeZero n] (hk : 
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     periodMap R (Gamma1 N) hk (heckeTCuspNat k n f) =
       periodMap R (Gamma1 N) hk f ∘ₗ heckeTSymbol R w N n := by
-  have h : heckeTCuspNat k n f =
-      heckeSlashCuspFormEnd k (diagCosetGamma1 N n) (out_mem_glpos_of_delta0 N _) f :=
-    DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
-  rw [h, heckeTSymbol_def, periodMap_heckeSlashCuspFormEnd]
+  rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTSymbol_def, periodMap_heckeSlashCuspFormEnd]
 
 /-- **Diamond equivariance of the period map.** A diamond acts on symbols through the single
 double coset of any lift in `Γ₀(N)`, and on period functionals by precomposition. -/
