@@ -385,30 +385,6 @@ theorem lid_distribBaseChange_symm_tmul (x : R ⊗[R] M) (y : R ⊗[R] N) :
     | tmul b n =>
       simp only [distribBaseChange_symm_tmul, TensorProduct.lid_tmul, TensorProduct.smul_tmul_smul]
 
-/-- The inverse of `distribBaseChange` is compatible with scalar extension in two steps: for
-`R → A → B`, the inverses for `A → B` and for `R → A` compose to the inverse for `R → B`, along the
-cancellations `B ⊗[A] (A ⊗[R] M) ≃ B ⊗[R] M`. -/
-theorem cancelBaseChange_distribBaseChange_symm_tmul {B : Type*} [CommSemiring B] [Algebra R B]
-    [Algebra A B] [IsScalarTower R A B] (x : B ⊗[A] (A ⊗[R] M)) (y : B ⊗[A] (A ⊗[R] N)) :
-    cancelBaseChange R A B B (M ⊗[R] N) ((distribBaseChange R A M N).symm.toLinearMap.baseChange B
-        ((distribBaseChange A B (A ⊗[R] M) (A ⊗[R] N)).symm (x ⊗ₜ[B] y))) =
-      (distribBaseChange R B M N).symm
-        (cancelBaseChange R A B B M x ⊗ₜ[B] cancelBaseChange R A B B N y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, map_add, h₁, h₂]
-  | tmul b x =>
-    induction x using TensorProduct.inductionOn with
-    | add x₁ x₂ h₁ h₂ => simp only [tmul_add, add_tmul, map_add, h₁, h₂]
-    | tmul a m =>
-      induction y using TensorProduct.inductionOn with
-      | add y₁ y₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
-      | tmul c y =>
-        induction y using TensorProduct.inductionOn with
-        | add y₁ y₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
-        | tmul d n =>
-          simp only [distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
-            LinearEquiv.coe_toLinearMap, cancelBaseChange_tmul, smul_mul_smul_comm]
-
 end TensorProduct.AlgebraTensorModule
 
 /-- Scalar extension of `m ↦ m ⊗ n`, followed by the distributivity equivalence, is
@@ -441,6 +417,28 @@ theorem AlgHom.distribBaseChange_symm_rTensor_tmul {R A B M N : Type*} [CommSemi
     | tmul b n =>
       simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
         AlgebraTensorModule.distribBaseChange_symm_tmul, map_mul]
+
+/-- The inverse of `distribBaseChange` is compatible with scalar extension in two steps: for
+`R → A → B`, the inverses for `A → B` and for `R → A` compose to the inverse for `R → B`, along the
+cancellations `B ⊗[A] (A ⊗[R] M) ≃ B ⊗[R] M`. -/
+theorem TensorProduct.AlgebraTensorModule.cancelBaseChange_distribBaseChange_symm_tmul
+    {R A B M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
+    [Algebra R B] [Algebra A B] [IsScalarTower R A B] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (x : B ⊗[A] (A ⊗[R] M)) (y : B ⊗[A] (A ⊗[R] N)) :
+    cancelBaseChange R A B B (M ⊗[R] N) ((distribBaseChange R A M N).symm.toLinearMap.baseChange B
+        ((distribBaseChange A B (A ⊗[R] M) (A ⊗[R] N)).symm (x ⊗ₜ[B] y))) =
+      (distribBaseChange R B M N).symm
+        (cancelBaseChange R A B B M x ⊗ₜ[B] cancelBaseChange R A B B N y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, map_add, h₁, h₂]
+  | tmul b x =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
+    | tmul c y =>
+      simp only [distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
+        LinearEquiv.coe_toLinearMap, cancelBaseChange_tmul_eq_smul_rTensor,
+        TensorProduct.smul_tmul_smul, map_smul]
+      rw [AlgHom.distribBaseChange_symm_rTensor_tmul (IsScalarTower.toAlgHom R A B)]
 
 namespace TensorProduct
 
