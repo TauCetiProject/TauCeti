@@ -28,6 +28,10 @@ reversal of `q` in time `t`, and is again forward regular
 `TauCeti.PolygonalTable.IsForwardRegular.trajectory_inwardFlip_trajectory`). The proof
 follows the trajectory flight by flight.
 
+Identified states have the same inward representative, so every state of the phase space has an
+inward representative (`TauCeti.PolygonalTable.PhaseSpace.inwardRep`), which determines it
+(`TauCeti.PolygonalTable.PhaseSpace.inwardRep_injective`).
+
 ## References
 
 * N. Chernov, R. Markarian, *Chaotic Billiards*, Mathematical Surveys and Monographs 127, AMS
@@ -451,6 +455,46 @@ theorem trajectory_inwardFlip_trajectory (h : T.IsForwardRegular q)
   (isForwardRegular_inwardFlip_trajectory_aux n h h' hn).2
 
 end IsForwardRegular
+
+/-! ### The inward representative of a state of the phase space -/
+
+variable (T) in
+/-- The **inward representative** of a state of the phase space: the inward representative
+`TauCeti.PolygonalTable.inwardRep` of any of its representatives, which does not depend on the
+choice (`TauCeti.PolygonalTable.PhaseRel.inwardRep_eq`). It determines the state
+(`TauCeti.PolygonalTable.PhaseSpace.inwardRep_injective`). -/
+noncomputable def PhaseSpace.inwardRep : T.PhaseSpace → ℂ × Circle :=
+  PhaseSpace.lift (fun p => T.inwardRep ((p.1 : ℂ), p.2)) fun _ _ h => h.inwardRep_eq.symm
+
+@[simp]
+theorem PhaseSpace.inwardRep_mk (p : T.carrier × Circle) :
+    (PhaseSpace.mk p).inwardRep = T.inwardRep ((p.1 : ℂ), p.2) :=
+  PhaseSpace.lift_mk _ _ p
+
+/-- The inward representative of a state is based at its position. -/
+@[simp]
+theorem PhaseSpace.inwardRep_fst (z : T.PhaseSpace) : z.inwardRep.1 = (z.position : ℂ) := by
+  induction z using PhaseSpace.ind
+  simp
+
+/-- **A state is determined by its inward representative.** -/
+theorem PhaseSpace.inwardRep_injective : Function.Injective (PhaseSpace.inwardRep (T := T)) := by
+  intro z w h
+  induction z using PhaseSpace.ind with | h p
+  induction w using PhaseSpace.ind with | h p'
+  have h₁ : p.1 = p'.1 := Subtype.ext (by simpa using congrArg Prod.fst h)
+  rw [PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk] at h
+  rw [← PhaseSpace.mk_inwardRep p, ← PhaseSpace.mk_inwardRep p', h, h₁]
+
+/-- The inward representative of the time reversal of a state is the time reversal of its inward
+representative. -/
+theorem PhaseSpace.inwardRep_flip (z : T.PhaseSpace) :
+    (PhaseSpace.flip z).inwardRep = T.inwardFlip z.inwardRep := by
+  induction z using PhaseSpace.ind with | h p
+  rw [← congrArg PhaseSpace.flip (PhaseSpace.mk_inwardRep p), PhaseSpace.flip_mk,
+    PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk, inwardFlip_def]
+  dsimp only
+  rw [PolygonalTable.inwardRep_fst]
 
 end PolygonalTable
 
