@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
@@ -220,9 +221,6 @@ theorem coeff_isLittleO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ 
 
 /-! ### Powers and logarithms -/
 
-private theorem inv_norm_rpow_eq (α : ℝ) (z : ℂ) : ‖1 - z‖⁻¹ ^ α = ‖1 - z‖ ^ (-α) := by
-  rw [Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
-
 private theorem rpow_mul_div_eventuallyEq (α : ℝ) (v : ℝ → ℝ) :
     (fun n : ℕ ↦ (n : ℝ) ^ α * v n / n) =ᶠ[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * v n := by
   filter_upwards [eventually_ne_atTop 0] with n hn
@@ -238,7 +236,7 @@ theorem coeff_isBigO_of_isBigO {α β : ℝ} (hφ : φ < π / 2) (hR : 1 < R)
     (hO : f =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ (-α) * Real.log ‖1 - z‖⁻¹ ^ β) :
     a =O[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * Real.log n ^ β :=
   (coeff_isBigO_of_isRegularlyVarying hφ hR (isRegularlyVarying_rpow_mul_log_rpow α β)
-    (by fun_prop) hf ha (by simpa only [inv_norm_rpow_eq] using hO)).trans_eventuallyEq
+    (by fun_prop) hf ha (by simpa only [← Real.rpow_neg_eq_inv_rpow] using hO)).trans_eventuallyEq
     (rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
 
 /-- **Little-o transfer** (Flajolet–Sedgewick, Theorem VI.3 (ii)): let `f` be holomorphic on
@@ -251,7 +249,7 @@ theorem coeff_isLittleO_of_isLittleO {α β : ℝ} (hφ : φ < π / 2) (hR : 1 <
     (ho : f =o[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ (-α) * Real.log ‖1 - z‖⁻¹ ^ β) :
     a =o[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * Real.log n ^ β :=
   (coeff_isLittleO_of_isRegularlyVarying hφ hR (isRegularlyVarying_rpow_mul_log_rpow α β)
-    (by fun_prop) hf ha (by simpa only [inv_norm_rpow_eq] using ho)).trans_eventuallyEq
+    (by fun_prop) hf ha (by simpa only [← Real.rpow_neg_eq_inv_rpow] using ho)).trans_eventuallyEq
     (rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
 
 /-! ### Algebraic singularities -/
@@ -296,15 +294,16 @@ private theorem coeff_isEquivalent_of_isEquivalent_one {α : ℂ} {C : E} (hφ :
     have h := (isBigO_cpow_rpow (f := fun z : ℂ ↦ 1 - z) (g := fun _ ↦ -α)
       (l := 𝓝[deltaDomain (max φ 0) R] 1) isBoundedUnder_const).smul
       (isBigO_refl (fun _ : ℂ ↦ C) _)
-    simp only [neg_re, ← inv_norm_rpow_eq] at h
+    simp only [neg_re, Real.rpow_neg_eq_inv_rpow] at h
     exact h.trans (IsBigO.of_bound ‖C‖ (.of_forall fun z ↦ by rw [norm_smul, mul_comm]))
   have ho := coeff_isLittleO_of_isRegularlyVarying
     (a := fun n ↦ a n - Ring.choose (α + n - 1) n • C)
     (max_lt hφ Real.pi_div_two_pos) hR (isRegularlyVarying_rpow α.re) (by fun_prop)
     ((hf.mono hsub).sub hdiff)
     (fun z hz ↦ by
-      simpa only [smul_sub, Pi.sub_apply, smul_smul, mul_comm (z ^ _)] using (ha z hz).sub
-        ((hasSum_ringChoose_add_sub_one_mul_pow α (mem_ball_zero_iff.1 hz)).smul_const C))
+      simpa only [smul_sub, Pi.sub_apply, smul_smul, mul_comm (z ^ _), Ring.multichoose_eq] using
+        (ha z hz).sub ((hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := α)
+          (mem_ball_zero_iff.1 hz)).smul_const C))
     ((hfe.isLittleO.mono (nhdsWithin_mono _ hsub)).trans_isBigO hO)
   have hpow := rpow_mul_div_eventuallyEq α.re fun _ ↦ 1
   simp only [mul_one] at hpow

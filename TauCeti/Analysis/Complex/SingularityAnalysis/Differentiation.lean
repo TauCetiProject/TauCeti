@@ -150,15 +150,14 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain (hφφ' : φ < φ') (hR 
     ∃ K > 0, ∀ (g : ℂ → E) (B : ℝ), DifferentiableOn ℂ g (deltaDomain φ R) →
       (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖g z‖ ≤ B * ‖1 - z‖ ^ A) →
       ∀ᶠ z in 𝓝[deltaDomain φ' R] 1, ‖deriv g z‖ ≤ K * B * ‖1 - z‖ ^ (A - 1) := by
-  have hrpow (z : ℂ) : ‖1 - z‖⁻¹ ^ (-A) = ‖1 - z‖ ^ A := by
-    rw [Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _), inv_inv]
   obtain ⟨K, hK, h⟩ := exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying
     (E := E) (isRegularlyVarying_rpow (-A)) (by fun_prop) hφφ' hR
   refine ⟨K, hK, fun g B hg hbound ↦ ?_⟩
-  filter_upwards [h g B hg (by simpa only [hrpow] using hbound), self_mem_nhdsWithin] with z hz hzΔ
+  simp only [← Real.rpow_neg_eq_inv_rpow, neg_neg] at h
+  filter_upwards [h g B hg hbound, self_mem_nhdsWithin] with z hz hzΔ
   have hz1 : 0 < ‖1 - z‖ :=
     norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm (mem_deltaDomain.1 hzΔ).2.1))
-  rwa [hrpow, inv_mul_eq_div, ← Real.rpow_sub_one hz1.ne'] at hz
+  rwa [inv_mul_eq_div, ← Real.rpow_sub_one hz1.ne'] at hz
 
 /-- **Singular differentiation** (Flajolet–Sedgewick, Theorem VI.8): if `g` is holomorphic on
 `Δ(φ, R)` with `1 < R` and `g(z) = O(|1 - z| ^ A)` as `z → 1` in `Δ(φ, R)`, then
