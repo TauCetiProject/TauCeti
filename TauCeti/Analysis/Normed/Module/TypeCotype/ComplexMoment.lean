@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Exponent.Two
 public import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Changing moments of complex type and cotype constants
@@ -128,8 +127,7 @@ theorem tau_eq_top_of_two_lt_of_isUnitLaw_or_isStandardGaussianLaw [Nontrivial E
   have hnorm : eLpNorm id 2 ν = 1 := by
     rcases hν with h | h
     · exact h.eLpNorm_id two_ne_zero
-    · rw [hm.eLpNorm_two_eq_ofReal_sqrt_integral]
-      simp only [id_eq, h.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
+    · exact h.eLpNorm_id_two
   apply tau_eq_top_of_two_lt_of_momentBound hm hmean (by simp [hnorm]) hp
   simpa only [ENNReal.ofReal_ofNat] using
     momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν hs (q := 2) (s := 1) le_rfl

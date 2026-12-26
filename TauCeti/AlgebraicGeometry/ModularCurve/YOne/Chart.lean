@@ -147,9 +147,9 @@ theorem exists_openPartialHomeomorph_tateCoordinate [NeZero N]
   refine ⟨(pointsBaseChangeHomeomorph hP).symm.transOpenPartialHomeomorph e, hxe, c, hc,
     fun z hz ↦ ?_, fun w hw ↦ ?_⟩
   · rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-      he ((pointsBaseChangeHomeomorph hP).symm z) hz, Scheme.Hom.sectionValue_app_ΓSpecIso_inv,
-      coe_pointsBaseChangeHomeomorph_symm, ← Category.assoc,
-      pointsBaseChangeEquiv_symm_apply_val_comp]
+      (he ((pointsBaseChangeHomeomorph hP).symm z) hz).right,
+      Scheme.Hom.sectionValue_app_ΓSpecIso_inv, coe_pointsBaseChangeHomeomorph_symm,
+      ← Category.assoc, pointsBaseChangeEquiv_symm_apply_val_comp]
   · rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Homeomorph.symm_symm,
       coe_pointsBaseChangeHomeomorph]
     exact (han w hw).pointsBaseChangeEquiv hP

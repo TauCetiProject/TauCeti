@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank
+public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Module
 public import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
+import TauCeti.LinearAlgebra.Matrix.Rank.Polynomial
 
 /-!
 # Rank bounds are closed conditions
@@ -30,9 +32,9 @@ cardinality of `t`, the determinantal variety.
 The same holds for a linear family `φ : V →ₗ[K] M →ₗ[K] N` of linear maps between
 finite-dimensional spaces, read in the coordinates of a basis of the parameter space `V`: the
 entries of the matrix of `φ x` are linear in the coordinates of `x`, so its minors are polynomials
-in them. The bound `rank (φ x) ≤ p` is therefore Zariski closed in `x`. Over an infinite field the
-complementary condition `p ≤ rank (φ x)` cuts out a Zariski-open set, which is Zariski dense as
-soon as it is nonempty, because a nonzero polynomial cannot vanish on the complement of a
+in them. The bound `rank (φ x) ≤ p` is therefore Zariski closed in `x`, and the complementary
+condition `p ≤ rank (φ x)` is Zariski open. Over an infinite field the latter locus is Zariski
+dense as soon as it is nonempty, because a nonzero polynomial cannot vanish on the complement of a
 hypersurface. For the adjoint representation of a Lie algebra this gives the openness and density
 of the elements whose centralizer has minimal dimension.
 
@@ -50,6 +52,8 @@ of the elements whose centralizer has minimal dimension.
   polynomial in the coordinates of `x`.
 * `LinearMap.finrank_range_le_of_mem_zeroLocus_vanishingIdeal`: a rank bound on a linear family
   of linear maps passes to the Zariski closure in the coordinates of the parameter.
+* `LinearMap.isOpen_modulePolynomialTopology_le_finrank_range`: the locus `p ≤ rank (φ x)` of a
+  linear family is open in the polynomial Zariski topology of the parameter space, over any field.
 * `LinearMap.vanishingIdeal_setOfPred_le_finrank_range_eq_bot`: over an infinite field, a nonempty
   locus `p ≤ rank (φ x)` is Zariski dense.
 -/
@@ -243,6 +247,28 @@ theorem finrank_range_le_of_mem_zeroLocus_vanishingIdeal {S : Set V} {p : ℕ}
   rw [aeval_eq_eval, hq]
   exact Matrix.rank_le_iff_forall_det_submatrix_eq_zero.1
     (((φ y).rank_toMatrix bM bN).trans_le (hS y hy)) r c
+
+open TauCeti Topology in
+/-- **Lower semicontinuity of the rank.** In a linear family `φ` of linear maps between
+finite-dimensional spaces over any field, the locus where the rank is at least `p` is polynomial
+Zariski open. The parameter space need not be finite-dimensional. -/
+theorem isOpen_modulePolynomialTopology_le_finrank_range (p : ℕ) :
+    IsOpen[modulePolynomialTopology K V] {x | p ≤ Module.finrank K (range (φ x))} := by
+  classical
+  let := modulePolynomialTopology K V
+  let := modulePolynomialTopology K (M →ₗ[K] N)
+  let b := Module.finBasis K (M →ₗ[K] N)
+  let := polynomialTopology (Fin (Module.finrank K (M →ₗ[K] N))) K
+  let bM := Module.finBasis K M
+  let bN := Module.finBasis K N
+  -- The locus is the preimage under `φ` of the one for the family of all linear maps `M → N`.
+  obtain ⟨P, hP⟩ := (id : (M →ₗ[K] N) →ₗ[K] M →ₗ[K] N).exists_map_eval_eq_toMatrix b bM bN
+  have h (x : V) : (P.map (eval (b.equivFun (φ x)))).rank = Module.finrank K (range (φ x)) := by
+    rw [hP, id_apply, rank_toMatrix]
+  simp_rw [← h]
+  exact ((P.isOpen_polynomialTopology_le_rank_map_eval p).preimage
+    b.isHomeomorph_equivFun_polynomialTopology.continuous).preimage
+      φ.continuous_modulePolynomialTopology
 
 /-- **A nonempty rank lower bound locus is Zariski dense.** Over an infinite field, if some member
 of a linear family `φ` of linear maps has rank at least `p`, then the only polynomial vanishing on
