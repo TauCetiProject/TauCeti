@@ -25,8 +25,12 @@ import TauCeti.Topology.Connected.Prod
 
 Let `R = (a, b) × (c, d)` be an open rectangle. A smooth diffeomorphism `f` of the plane which is
 the identity outside `R` is the final map of a smooth diffeotopy through diffeomorphisms which are
-the identity outside `R` (`TauCeti.exists_diffeotopy_final_eq_of_eqOn_compl_rectangle`). This is
-the path-connectedness part of Smale's theorem that these diffeomorphisms form a contractible space.
+the identity outside `R` (`TauCeti.exists_diffeotopy_final_eq_of_eqOn_compl_rectangle`). Smale
+proved that the diffeomorphisms of the square which are the identity near the boundary form a
+contractible space. The result here is the corresponding path-connectedness statement for the larger
+class of diffeomorphisms which are the identity outside the open rectangle. Applied to a smaller
+rectangle, it gives the statement for Smale's class.
+
 Consequently a compactly supported diffeomorphism of the plane is isotopic to the identity through
 diffeomorphisms supported in one compact set
 (`TauCeti.exists_diffeotopy_final_eq_of_hasCompactSupport`).
@@ -439,10 +443,11 @@ private theorem fderiv_apply_one_zero_eq {f : ℝ × ℝ → ℝ × ℝ} (hf : D
     ((hasDerivAt_prodMk_left x y).hasDerivWithinAt.congr (fun s hs ↦ hfR _ (hSR s hs))
       (hfR _ (hSR x hxS)))
 
-/-- **Diffeomorphisms supported in a rectangle are isotopic to the identity** (Smale). A smooth
+/-- **Diffeomorphisms supported in a rectangle are isotopic to the identity.** A smooth
 diffeomorphism `f` of the plane which is the identity outside the open rectangle `(a, b) × (c, d)`
 is the final map of a smooth diffeotopy of the plane which at all times is the identity outside
-this rectangle. -/
+this rectangle. Smale's theorem concerns the smaller class of diffeomorphisms which are the identity
+near the boundary; the proof follows his. -/
 theorem exists_diffeotopy_final_eq_of_eqOn_compl_rectangle
     (f : (ℝ × ℝ) ≃ₘ⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ)) (hf : EqOn f id (Ioo a b ×ˢ Ioo c d)ᶜ) :
     ∃ Φ : Diffeotopy 𝓘(ℝ, ℝ × ℝ) ∞ (ℝ × ℝ), Φ.final = f ∧
