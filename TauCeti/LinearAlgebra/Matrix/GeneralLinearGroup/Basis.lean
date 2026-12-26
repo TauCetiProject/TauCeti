@@ -32,11 +32,15 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
+* `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
+  invertible matrix consists of the columns of the matrix, and
+  `Matrix.GeneralLinearGroup.det_of_smul_basisFun` computes its determinant.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_mulVec` computes coordinates of a matrix action.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_smul_basisFun` computes changes of basis.
 * `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
   of the standard basis by an invertible matrix.
 * `Module.Basis.toLin'_toGL`: reading the matrix back through `toLin'` recovers the automorphism.
+* `Module.Basis.toLin'_symm_ofLinearEquiv`: the matrix of `f` through `toLin'` is `b.toGL f`.
 * `Module.Basis.coe_toGL`: the matrix of `f` is `LinearMap.toMatrix b b f`, so its `(i, j)` entry
   is the `i`-th coordinate of `f (b j)`.
 * `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
@@ -78,6 +82,16 @@ between the linear automorphisms of `V` and `GL ι k`. -/
 noncomputable def toGL (b : Module.Basis ι k V) : (V ≃ₗ[k] V) ≃* GL ι k :=
   (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).symm.trans
     (Matrix.GeneralLinearGroup.toLin' b).symm
+
+/-- Viewing `f` in `LinearMap.GeneralLinearGroup k V` and reading off its matrix through
+`Matrix.GeneralLinearGroup.toLin' b` gives `b.toGL f`. -/
+@[simp]
+theorem toLin'_symm_ofLinearEquiv (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
+    (Matrix.GeneralLinearGroup.toLin' b).symm (LinearMap.GeneralLinearGroup.ofLinearEquiv f) =
+      b.toGL f :=
+  -- `toGL` is this composite by definition; the parentheses opt out of the exported-theorem
+  -- exposure check, so that `toGL` stays sealed.
+  (rfl)
 
 /-- The matrix of `f` in the basis `b` acts through `Matrix.GeneralLinearGroup.toLin' b` as `f`
 itself. -/
@@ -305,6 +319,21 @@ namespace Matrix.GeneralLinearGroup
 
 variable {k ι : Type*} [CommSemiring k] [Fintype ι] [DecidableEq ι]
 
+/-- The translate of the standard basis by an invertible matrix `P` is the family of columns of `P`.
+This is not a simp lemma: `simp` rewrites `(P • Pi.basisFun k ι) j` with `smul_apply` instead. -/
+theorem coe_smul_basisFun (P : GL ι k) : ⇑(P • Pi.basisFun k ι) = (P : Matrix ι ι k).col := by
+  ext i j
+  rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
+    Matrix.mulVec_single_one]
+
+/-- The matrix whose rows are the vectors of `P • Pi.basisFun k ι` has the determinant of `P`. -/
+theorem det_of_smul_basisFun {k : Type*} [CommRing k] (P : GL ι k) :
+    (Matrix.of ⇑(P • Pi.basisFun k ι)).det = (P : Matrix ι ι k).det := by
+  have hP : (Matrix.of (P : Matrix ι ι k).col)ᵀ = P := by
+    ext i j
+    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.col_apply]
+  rw [coe_smul_basisFun, ← Matrix.det_transpose, hP]
+
 /-- Coordinates of a matrix applied to a basis vector after two changes of basis. -/
 theorem smul_basisFun_repr_mulVec (P Q : GL ι k) (A : Matrix ι ι k) (i j : ι) :
     (P • Pi.basisFun k ι).repr (A.mulVec ((Q • Pi.basisFun k ι) j)) i =
@@ -323,13 +352,11 @@ theorem smul_basisFun_repr_smul_basisFun (P Q : GL ι k) (i j : ι) :
 /-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
 theorem smul_basisFun_surjective :
     Function.Surjective (fun P : GL ι k ↦ P • Pi.basisFun k ι) := fun b ↦ by
-  let P : GL ι k := ⟨(Pi.basisFun k ι).toMatrix b, b.toMatrix (Pi.basisFun k ι),
-    (Pi.basisFun k ι).toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip (Pi.basisFun k ι)⟩
-  refine ⟨P, ?_⟩
+  refine ⟨(LinearEquiv.refl k (ι → k)).toMatrixGL b (Pi.basisFun k ι), ?_⟩
   ext i j
   rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
-    Matrix.mulVec_single_one, Matrix.col_apply]
-  simp [P, Module.Basis.toMatrix_apply, Pi.basisFun_repr]
+    Matrix.mulVec_single_one, Matrix.col_apply, LinearEquiv.coe_toMatrixGL,
+    LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix]
+  simp [Module.Basis.toMatrix_apply, Pi.basisFun_repr]
 
 end Matrix.GeneralLinearGroup
