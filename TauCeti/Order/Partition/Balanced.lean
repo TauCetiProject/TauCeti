@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finset.ProdSlice
-public import TauCeti.Order.Partition.Finpartition
+public import TauCeti.Order.Partition.Equiv
 
 /-!
 # Balanced partitions of a finite set of pairs
@@ -17,9 +17,15 @@ of `P`. The partition `P` is balanced when all slices of each part have the same
 of a part is empty, so that every slice partition has as many parts as `P`, and the multiset of the
 sizes of its parts does not depend on `i`. A coarsening of a balanced partition is balanced.
 
+If there is only one first coordinate `i`, then `s` is the set of the pairs `(i, x)` with `x` in its
+slice, and taking the slice partition is an isomorphism from the partitions of `s` onto those of the
+slice.
+
 ## Main declarations
 
 * `Finpartition.prodSlice`: the slice partition at `i`.
+* `Finpartition.prodSliceOrderIso`: with only one first coordinate, taking the slice partition is an
+  order isomorphism.
 * `Finpartition.IsBalanced`: all slices of each part have the same size.
 * `Finpartition.IsBalanced.mono`: a coarsening of a balanced partition is balanced.
 * `Finpartition.IsBalanced.parts_prodSlice`, `Finpartition.IsBalanced.map_card_parts_prodSlice`: the
@@ -115,6 +121,53 @@ theorem prodSlice_inf (P Q : Finpartition s) (i : ι) :
     (P ⊓ Q).prodSlice i = P.prodSlice i ⊓ Q.prodSlice i :=
   ext_of_part fun x _ => by
     simp only [part_prodSlice, part_inf, prodSlice_inter]
+
+section Subsingleton
+
+variable [Subsingleton ι] {t : Finset α}
+
+/-- With only one first coordinate `i`, taking the slice partition at `i` is an isomorphism, for the
+refinement order, from the partitions of `s` onto those of its slice `t` at `i`. -/
+def prodSliceOrderIso (i : ι) (h : s.prodSlice i = t) : Finpartition s ≃o Finpartition t :=
+  comapOrderIso (Function.Embedding.sectR i α) (Function.Embedding.injective _).injOn
+    (by rw [← map_eq_image, ← h, map_sectR_prodSlice])
+
+/-- The isomorphism `Finpartition.prodSliceOrderIso` is given by `Finpartition.prodSlice`. -/
+@[simp]
+theorem prodSliceOrderIso_apply (i : ι) (h : s.prodSlice i = t) (P : Finpartition s) :
+    prodSliceOrderIso i h P = (P.prodSlice i).copy h :=
+  ext_of_part fun x hx => by
+    ext y
+    have hy : (i, y) ∈ P.part (i, x) → y ∈ t := fun hy => h ▸ mem_prodSlice.2 (P.part_subset _ hy)
+    simp only [prodSliceOrderIso, mem_part_comapOrderIso _ _ _ _ hx, part_copy, part_prodSlice,
+      mem_prodSlice, Function.Embedding.sectR_apply, and_iff_right_of_imp hy]
+
+/-- With only one first coordinate `i`, the parts of the partition of `s` whose slice partition is
+`Q` are the sets of the pairs `(i, x)` with `x ∈ B`, for the parts `B` of `Q`. -/
+theorem parts_prodSliceOrderIso_symm (i : ι) (h : s.prodSlice i = t) (Q : Finpartition t) :
+    ((prodSliceOrderIso i h).symm Q).parts =
+      Q.parts.image fun B => B.map (Function.Embedding.sectR i α) := by
+  simp only [prodSliceOrderIso, parts_comapOrderIso_symm, map_eq_image]
+
+/-- With only one first coordinate `i`, the part through `p` of the partition of `s` whose slice
+partition is `Q` is the set of the pairs `(i, x)` with `x` in the part of `Q` through the second
+coordinate of `p`. -/
+@[simp]
+theorem part_prodSliceOrderIso_symm (i : ι) (h : s.prodSlice i = t) (Q : Finpartition t)
+    (p : ι × α) : ((prodSliceOrderIso i h).symm Q).part p =
+      (Q.part p.2).map (Function.Embedding.sectR i α) := by
+  obtain ⟨P, rfl⟩ := (prodSliceOrderIso i h).surjective Q
+  rw [OrderIso.symm_apply_apply, prodSliceOrderIso_apply, part_copy, part_prodSlice,
+    map_sectR_prodSlice, Subsingleton.elim i p.1]
+
+/-- The slice partition of the partition of `s` that `Finpartition.prodSliceOrderIso` assigns to `Q`
+is `Q`. -/
+@[simp]
+theorem prodSlice_prodSliceOrderIso_symm (i : ι) (h : s.prodSlice i = t) (Q : Finpartition t) :
+    ((prodSliceOrderIso i h).symm Q).prodSlice i = Q.copy h.symm :=
+  ext_of_part fun x _ => by simp
+
+end Subsingleton
 
 /-! ### Balanced partitions -/
 

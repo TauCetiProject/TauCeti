@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 # Ordered eigenvalues of Gram matrices
 
 The decreasing eigenvalues of the row and column Gram matrices of a rectangular matrix are
-the squares of its singular values, up to the dimension of the corresponding Gram matrix.
+the squares of its singular values, up to the dimension of the corresponding Gram matrix, and
+the products of the `k` largest are related in the same way.
 This includes zero eigenvalues when the two Gram matrices have different sizes or the
 rectangular matrix is rank deficient. So the decreasing eigenvalues of the larger Gram matrix are
 those of the smaller one followed by zeros. Equivalently, the characteristic polynomials of the
@@ -52,6 +54,30 @@ theorem eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues
   simpa only [conjTranspose_conjTranspose, toEuclideanLin_conjTranspose_eq_adjoint,
     LinearMap.singularValues_adjoint] using
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues Aᴴ i
+
+/-- The product of the `k` largest eigenvalues of the row Gram matrix `A Aᴴ` is the square of the
+product of the `k` largest singular values of `A`. -/
+theorem prod_eigenvalues₀_mul_conjTranspose_self_eq_sq_prod_singularValues (A : Matrix m n 𝕜)
+    {k : ℕ} (hk : k ≤ Fintype.card m) :
+    ∏ i : Fin (Fintype.card m) with i.val < k,
+        (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i =
+      (∏ i ∈ Finset.range k, (toEuclideanLin A).singularValues i) ^ 2 := by
+  simp only [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+  rw [TauCeti.prod_filter_val_lt_eq_prod_range k fun i ↦ (toEuclideanLin A).singularValues i ^ 2,
+    min_eq_left hk, Finset.prod_pow]
+
+omit [DecidableEq m] in
+/-- The product of the `k` largest eigenvalues of the column Gram matrix `Aᴴ A` is the square of
+the product of the `k` largest singular values of `A`. -/
+theorem prod_eigenvalues₀_conjTranspose_mul_self_eq_sq_prod_singularValues (A : Matrix m n 𝕜)
+    {k : ℕ} (hk : k ≤ Fintype.card n) :
+    ∏ i : Fin (Fintype.card n) with i.val < k,
+        (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i =
+      (∏ i ∈ Finset.range k, (toEuclideanLin A).singularValues i) ^ 2 := by
+  classical
+  simpa only [conjTranspose_conjTranspose, toEuclideanLin_conjTranspose_eq_adjoint,
+    LinearMap.singularValues_adjoint] using
+    prod_eigenvalues₀_mul_conjTranspose_self_eq_sq_prod_singularValues Aᴴ hk
 
 open Polynomial in
 /-- The characteristic polynomial of the row Gram matrix `A Aᴴ` is `∏ (X - σᵢ²)` over the

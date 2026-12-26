@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
+public import TauCeti.CategoryTheory.Quotient.Basic
+
+/-!
+# Targets of full functors as idempotent completions of quotients
+
+Let `F : C ⥤ D` be a full functor such that every object of `D` is a retract of an object `F.obj X`,
+and let `r` be a relation on the morphisms of `C` with `r f g` exactly when `F.map f = F.map g`. The
+functor `Quotient.lift r F H : Quotient r ⥤ D` is fully faithful. It is an equivalence if
+`Quotient r` is idempotent complete. If instead `D` is idempotent complete, its extension
+`Karoubi (Quotient r) ⥤ D` is an equivalence.
+
+If `F` is essentially surjective and `r` is `F.homRel`, Mathlib has the instance that
+`Quotient.lift r F H` is an equivalence. Here `F` only reaches the objects of `D` up to retracts.
+For example, the tensor powers of the permutation representation of a symmetric group in
+characteristic zero reach a representation only as a summand of a finite sum of them. The relation
+`r` is arbitrary, so that the results apply to the congruence modulo an ideal of morphisms.
+
+If `C` and `D` are monoidal categories, `r` is a monoidal relation and `F` is strong monoidal, these
+functors are strong monoidal by the instances of
+`TauCeti.CategoryTheory.Quotient.Monoidal` and
+`TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor`.
+
+## Main declarations
+
+* `CategoryTheory.Quotient.isEquivalence_lift_of_retractClosure_eq_top`: the equivalence
+  `Quotient r ⥤ D`.
+* `CategoryTheory.Quotient.isEquivalence_functorExtension_lift_of_retractClosure_eq_top`: the
+  equivalence `Karoubi (Quotient r) ⥤ D`.
+-/
+
+public section
+
+open CategoryTheory.Functor CategoryTheory.Idempotents
+
+namespace CategoryTheory
+
+variable {C D : Type*} [Category* C] [Category* D]
+
+namespace Quotient
+
+variable (r : HomRel C) (F : C ⥤ D)
+  (H : ∀ (X Y : C) (f g : X ⟶ Y), r f g → F.map f = F.map g)
+
+variable {r F}
+
+/-- If every object of `D` is a retract of an object `F.obj X`, it is a retract of an object in the
+image of the functor that `F` induces on a quotient of `C`. -/
+theorem retractClosure_essImage_lift_eq_top (hF : F.essImage.retractClosure = ⊤) :
+    (lift r F H).essImage.retractClosure = ⊤ :=
+  top_le_iff.1 <| hF.ge.trans <| ObjectProperty.monotone_retractClosure fun _ ⟨X, i⟩ ↦
+    ⟨(functor r).obj X, i⟩
+
+/-- **The target of a full functor as a quotient.** Let `F : C ⥤ D` be a full functor such that
+every object of `D` is a retract of an object `F.obj X`. If the relation `r` relates exactly the
+morphisms that `F` identifies and `Quotient r` is idempotent complete, `F` induces an equivalence
+from `Quotient r` to `D`. -/
+theorem isEquivalence_lift_of_retractClosure_eq_top [F.Full]
+    [IsIdempotentComplete (Quotient r)] (hF : F.essImage.retractClosure = ⊤)
+    (hr : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g → r f g) : (lift r F H).IsEquivalence :=
+  have := faithful_lift r F H hr
+  (FullyFaithful.ofFullyFaithful (lift r F H)).isEquivalence_of_retractClosure_eq_top
+    (retractClosure_essImage_lift_eq_top H hF)
+
+/-- **The target of a full functor as the idempotent completion of a quotient.** Let `F : C ⥤ D` be
+a full functor to an idempotent complete category such that every object of `D` is a retract of an
+object `F.obj X`. If the relation `r` relates exactly the morphisms that `F` identifies, the
+extension to `Karoubi (Quotient r)` of the functor that `F` induces is an equivalence. -/
+theorem isEquivalence_functorExtension_lift_of_retractClosure_eq_top [F.Full]
+    [IsIdempotentComplete D] (hF : F.essImage.retractClosure = ⊤)
+    (hr : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g → r f g) :
+    ((functorExtension (Quotient r) D).obj (lift r F H)).IsEquivalence :=
+  have := faithful_lift r F H hr
+  (FullyFaithful.ofFullyFaithful (lift r F H)).isEquivalence_functorExtension
+    (retractClosure_essImage_lift_eq_top H hF)
+
+end Quotient
+
+end CategoryTheory

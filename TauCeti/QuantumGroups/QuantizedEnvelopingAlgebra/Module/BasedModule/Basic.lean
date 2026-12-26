@@ -40,8 +40,9 @@ integrability in place of finite dimensionality, as in Bao and Wang. Lusztig and
   module over `ℤ[v, v⁻¹]` is one over `ℚ[v, v⁻¹]`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.mono_index`: restriction to fewer simple roots.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.eq_of_sub_mem_smul_integers_infty`: over
-  `k(v)`, the vector `b j` is the only `ψ`-invariant vector of the `A`-span of `b` that is congruent
-  to `b j` modulo `v⁻¹` times the lattice at `v = ∞`.
+  `k(v)`, for `ψ` semilinear for `v ↦ v⁻¹` and a ring `A` of Laurent polynomials, the vector `b j`
+  is the only `ψ`-invariant vector of the `A`-span of `b` that is congruent to `b j` modulo `v⁻¹`
+  times the lattice at `v = ∞`.
 
 That `ψ` is an involution and preserves the `A`-span is `IsBarBasis.involutive` and
 `IsBarBasis.map_mem_span`.
@@ -96,6 +97,7 @@ variable {J : Set ι} {hM : IsIntegrableAlong D q M J}
 theorem mono_index (h : IsBasedModule hM hgen A O ψ b) {J' : Set ι} (hJ : J' ⊆ J) :
     IsBasedModule (hM.mono hJ) (fun i hi => hgen i (hJ hi)) A O ψ b where
   __ := h.toIsBarBasis
+  -- `Set.inclusion hJ i` is the same simple root as `i`, by definition.
   isCrystalBasis := h.isCrystalBasis.comp_index (Set.inclusion hJ)
 
 /-- **Change of rings.** The semiring `A` can be replaced by an `A`-algebra between `A` and `K`. For

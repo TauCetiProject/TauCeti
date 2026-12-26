@@ -31,7 +31,8 @@ representation of `U_q(sl₂)` this excludes the basis `u, f u`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isBasedModule_of_e_smul_eq_zero_of_f_smul_eq_zero`: a
   one-dimensional module on which the `Eᵢ` and `Fᵢ` act by zero is a based module, if its weight is
   zero.
-* `TauCeti.QuantizedEnvelopingAlgebra.isBasedModule_zeroBasis`: `V(0)` is a based module.
+* `TauCeti.QuantizedEnvelopingAlgebra.isBasedModule_zeroBasis`: `V(0)` is a based module, for
+  generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_normalizedF_smul`: the bar map on `fᵢ m`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.normalizedF_smul_notMem_range`: `fᵢ (b j)` is not
   in the basis `b`, if `qᵢ` is generic, `b j ∈ M_λ` and `⟨λ, hᵢ⟩ ≠ 0`.

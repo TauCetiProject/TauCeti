@@ -39,7 +39,9 @@ On a finite-dimensional model,
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
   bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
-  `TauCeti.MultivectorField.poissonBracket_injective`).
+  `TauCeti.MultivectorField.poissonBracket_injective`);
+* on a Hausdorff base, `π♯df = 0` exactly when `f` is a Casimir function, one whose bracket with
+  every smooth function vanishes (`TauCeti.MultivectorField.sharp_mvfderivDerivation_eq_zero_iff`).
 
 No Jacobi identity is assumed here: Poisson bivector fields are those whose bracket satisfies it.
 
@@ -298,6 +300,15 @@ theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
 theorem poissonBracket_injective :
     Function.Injective (poissonBracket : MultivectorField I M 2 → _) :=
   fun _ _ h ↦ eq_of_poissonBracket_eq fun f g ↦ congr_fun₂ h f g
+
+/-- On a Hausdorff manifold, the vector field `π♯df` vanishes exactly when `f` is a *Casimir
+function* of `π`: its bracket with every smooth function vanishes. -/
+theorem sharp_mvfderivDerivation_eq_zero_iff :
+    π.sharp (mvfderivDerivation I M f) = 0 ↔ ∀ g, π.poissonBracket f g = 0 := by
+  rw [← map_eq_zero_iff _ vectorFieldDerivation_injective,
+    ← poissonBracketDerivation_eq_vectorFieldDerivation]
+  exact ⟨fun h g ↦ by rw [← poissonBracketDerivation_apply, h, _root_.zero_apply],
+    fun h ↦ Derivation.ext fun g ↦ by rw [poissonBracketDerivation_apply, h, _root_.zero_apply]⟩
 
 end Recovery
 

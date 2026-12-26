@@ -37,7 +37,10 @@ finite closed-ray hit is attained with exact value `c` and strictly precedes the
 
 If a path is bounded above on every interval `[a, t]`, its first entrance times after `a` into
 `[c k, ∞)` tend to `⊤` when the levels `c k` tend to infinity, without any regularity of the path.
-This applies to real càdlàg paths.
+This applies to real càdlàg paths. A left-continuous path starting at or below a level stays at or
+below it up to and including its first hit of the closed half-line above the level, provided that it
+takes the same value at a time as at any time it covers, a condition which is void on a densely
+ordered time axis.
 
 For general closed targets of continuous paths on a compact time interval, entrance is equivalent
 to the minimum distance to the target being zero. Measuring that minimum on a second-countable
@@ -247,21 +250,37 @@ theorem IsCadlag.tendsto_hittingAfter_Ici {f : ι → ℝ} {c : κ → ℝ} (hf 
 
 end Levels
 
-/-- A continuous ordered-valued path starting below a level stays at most at that level up to and
-including its first closed-level hit. This is a pathwise statement, with no stopping-time
-or measurability hypothesis. -/
+/-- A left-continuous ordered-valued path which takes the same value at a time as at any time it
+covers, and which starts at most at a level, stays at most at that level up to and including its
+first closed-level hit. The condition at the times covering another time is void on a densely
+ordered index (`Continuous.le_of_le_hittingAfter_Ici`). It cannot be dropped in general, since a
+path indexed by `ℕ` may jump over the level at its first hit. -/
+theorem IsLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy {β : Type*} [LinearOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] {f : ι → β} {a t : ι} {C : β}
+    (hf : IsLeftContinuous f) (hcov : ∀ s t, s ⋖ t → f t = f s) (hat : a ≤ t) (hstart : f a ≤ C)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter f (Ici C) a) : f t ≤ C := by
+  rcases hat.eq_or_lt with rfl | hat
+  · exact hstart
+  have hlt {s : ι} (has : a ≤ s) (hst : s < t) : f s < C := not_le.1 <|
+    Function.notMem_of_lt_hittingAfter has ((WithTop.coe_lt_coe.2 hst).trans_le ht)
+  rcases eq_or_neBot (𝓝[<] t) with hbot | _
+  · rcases nhdsLT_eq_bot_iff.1 hbot with h | ⟨s, hs⟩
+    · exact absurd hat (h a).not_gt
+    · exact hcov s t hs ▸ (hlt (hs.le_of_lt hat) hs.lt).le
+  · exact le_of_tendsto (hf t) (mem_of_superset (Ioo_mem_nhdsLT hat) fun s hs ↦
+      (hlt hs.1.le hs.2).le)
+
+/-- On a densely ordered index, a continuous ordered-valued path starting at most at a level stays
+at most at that level up to and including its first closed-level hit. This is a pathwise statement,
+with no stopping-time or measurability hypothesis. -/
 theorem Continuous.le_of_le_hittingAfter_Ici [DenselyOrdered ι]
     {β : Type*} [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
     {X : ι → Ω → β} {a t : ι} {ω : Ω} {C : β} (hX : Continuous (X · ω))
     (hat : a ≤ t) (hstart : X a ω ≤ C)
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Ici C) a) :
-    X t ω ≤ C := by
-  by_contra h
-  have hCt : C < X t ω := lt_of_not_ge h
-  obtain ⟨u, hu, hue⟩ := intermediate_value_Icc hat hX.continuousOn ⟨hstart, hCt.le⟩
-  have hut : u < t := lt_of_le_of_ne hu.2 (fun hut ↦ hCt.ne (hut ▸ hue).symm)
-  have hhit := Function.hittingAfter_le_of_mem (f := (X · ω)) (A := Set.Ici C) hu.1 hue.ge
-  exact (WithTop.coe_lt_coe.mpr hut).not_ge (ht.trans hhit)
+    X t ω ≤ C :=
+  hX.isLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy
+    (fun _ _ h ↦ (not_covBy_of_denselyOrdered h).elim) hat hstart ht
 
 section OrderedPath
 

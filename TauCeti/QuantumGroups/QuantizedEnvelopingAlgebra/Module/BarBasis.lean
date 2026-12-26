@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Span.GroupAction
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -109,11 +111,6 @@ protected theorem unique (h : IsBarBasis D q A ψ b) {ψ' : M →ₛₗ[σ] M}
     (h' : IsBarBasis D q A ψ' b) : ψ = ψ' :=
   b.ext fun j => (h.map_basis j).trans (h'.map_basis j).symm
 
-/-- The span over `A` of a set is stable under an element of `U` that maps the set into it. -/
-private theorem smul_mem_span {S T : Set M} {u : QuantizedEnvelopingAlgebra D q}
-    (h : ∀ x ∈ S, u • x ∈ span A T) {x : M} (hx : x ∈ span A S) : u • x ∈ span A T :=
-  span_le (p := (span A T).comap ((Algebra.lsmul K K M u).restrictScalars A)).mpr h hx
-
 /-- **Criterion.** It is enough to check the conditions on the vectors of the basis. For `σ q = q⁻¹`
 the condition on the torus is automatic, see `of_basis`. The condition for `K_0 = 1` says that `ψ`
 fixes the basis. -/
@@ -126,11 +123,12 @@ theorem of_basis_of_map_k_smul (hw : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ
     (hψf : ∀ i j, ψ (f D q i • b j) = f D q i • b j)
     (hψk : ∀ y j, ψ (k D q y • b j) = k D q (-y) • b j) : IsBarBasis D q A ψ b :=
   have hψ (j : I) : ψ (b j) = b j := by simpa using hψk 0 j
+  have _ : IsScalarTower A (QuantizedEnvelopingAlgebra D q) M := .to₁₃₄ _ K _ _
   { exists_mem_weightSpace := hw
     quantumDividedPower_e_smul_mem i n _ hx :=
-      smul_mem_span (by rintro _ ⟨j, rfl⟩; exact he i n j) hx
+      smul_mem_span_of_forall_smul_mem (by rintro _ ⟨j, rfl⟩; exact he i n j) hx
     quantumDividedPower_f_smul_mem i n _ hx :=
-      smul_mem_span (by rintro _ ⟨j, rfl⟩; exact hf i n j) hx
+      smul_mem_span_of_forall_smul_mem (by rintro _ ⟨j, rfl⟩; exact hf i n j) hx
     map_e_smul i := LinearMap.congr_fun (b.ext (f₁ := ψ.comp (Algebra.lsmul K K M (e D q i)))
       (f₂ := (Algebra.lsmul K K M (e D q i)).comp ψ) fun j => by simp [hψ, hψe])
     map_f_smul i := LinearMap.congr_fun (b.ext (f₁ := ψ.comp (Algebra.lsmul K K M (f D q i)))
@@ -187,17 +185,6 @@ theorem map_mem_span (h : IsBarBasis D q A ψ b)
     rw [← algebraMap_smul K a x, map_smulₛₗ, ← ha', algebraMap_smul]
     exact Submodule.smul_mem _ _ hx
 
-/-- The coordinates of a combination of the basis vectors with coefficients in a ring `S` over which
-`K` is an algebra. -/
-private theorem repr_sum_smul {S : Type*} [CommRing S] [Algebra S K] [Module S M]
-    [IsScalarTower S K M] (b : Basis I K M) (c : I →₀ S) (l : I) :
-    b.repr (c.sum fun i a => a • b i) l = algebraMap S K (c l) := by
-  have h : (c.sum fun i a => a • b i) =
-      Finsupp.linearCombination K b (c.mapRange (algebraMap S K) (map_zero _)) := by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-    simp
-  rw [h, b.repr_linearCombination, Finsupp.mapRange_apply]
-
 /-- **Uniqueness of invariant lifts.** Let `K` be an algebra over the ring `O`, and let `N` be an
 ideal of `O` such that `0` is the only element of `K` that is fixed by `σ` and lies both in the
 image of `A` and in the image of `N`. If a vector `x` of the `A`-span of the basis is fixed by `ψ`
@@ -217,12 +204,16 @@ theorem eq_of_sub_mem_smul {A O : Type*} [CommRing A] [Algebra A K] [Module A M]
     have h1 := LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := ψ) (a := fun _ => 1) (b := b)
       (b' := b) (fun m => by rw [one_smul, h.map_basis]) (x - b j) l
     rwa [hyψ, mul_one] at h1
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hyA
-  obtain ⟨d, hd, hd'⟩ := (mem_ideal_smul_span_iff_exists_sum N b _).mp hxj
-  have hcl := hc ▸ repr_sum_smul b c l
-  have hdl := hd' ▸ repr_sum_smul b d l
-  rw [map_zero, zero_apply, hcl]
-  exact hN _ _ (hd l) (hcl.symm.trans hdl) (by rw [← hcl, ← hσ])
+  obtain ⟨a, ha⟩ := (b.mem_span_range_iff_forall_repr_mem _).mp hyA l
+  obtain ⟨p, hp, hpl⟩ : ∃ p ∈ N, algebraMap O K p = b.repr (x - b j) l := by
+    refine smul_induction_on (p := fun y => ∃ p ∈ N, algebraMap O K p = b.repr y l) hxj
+      (fun r hr m hm => ?_) fun y z ⟨r, hr, hry⟩ ⟨t, ht, htz⟩ =>
+        ⟨r + t, add_mem hr ht, by simp [hry, htz]⟩
+    obtain ⟨c, hc⟩ := (b.mem_span_range_iff_forall_repr_mem m).mp hm l
+    refine ⟨r * c, N.mul_mem_right c hr, ?_⟩
+    rw [map_mul, hc, ← algebraMap_smul K r m, map_smul, smul_apply, smul_eq_mul]
+  rw [map_zero, zero_apply, ← ha]
+  exact hN a p hp (ha.trans hpl.symm) (by rw [ha, ← hσ])
 
 /-! ### Divided powers -/
 
@@ -342,13 +333,14 @@ theorem tower_top (h : IsBarBasis D q A ψ b) (A' : Type*) [CommSemiring A'] [Al
     [Algebra A' K] [IsScalarTower A A' K] [Module A' M] [IsScalarTower A' K M] :
     IsBarBasis D q A' ψ b := by
   have : IsScalarTower A A' M := .to₁₂₄ A A' K M
+  have _ : IsScalarTower A' (QuantizedEnvelopingAlgebra D q) M := .to₁₃₄ _ K _ _
   have hle : span A (Set.range b) ≤ (span A' (Set.range b)).restrictScalars A :=
     span_le_restrictScalars A A' _
   exact { h with
-    quantumDividedPower_e_smul_mem := fun i n _ hx => smul_mem_span (by
+    quantumDividedPower_e_smul_mem := fun i n _ hx => smul_mem_span_of_forall_smul_mem (by
       rintro _ ⟨j, rfl⟩
       exact hle (h.quantumDividedPower_e_smul_mem i n _ (subset_span ⟨j, rfl⟩))) hx
-    quantumDividedPower_f_smul_mem := fun i n _ hx => smul_mem_span (by
+    quantumDividedPower_f_smul_mem := fun i n _ hx => smul_mem_span_of_forall_smul_mem (by
       rintro _ ⟨j, rfl⟩
       exact hle (h.quantumDividedPower_f_smul_mem i n _ (subset_span ⟨j, rfl⟩))) hx }
 
