@@ -291,7 +291,7 @@ theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
   (rfl)
 
 /-- The inclusions of the members of an Iwahori bundle compose. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d ⟶ d') (g : d' ⟶ d'') :
     E.toFixedRankMap f ≫ E.toFixedRankMap g = E.toFixedRankMap (f ≫ g) := by
   ext : 2

@@ -42,8 +42,8 @@ of each other. So the same line of the generic fiber is maximal in every half-tw
   `|D ∆ D'| ≤ N' - N`.
 * `IwahoriBundle.instabilityIndex`: the index `κ(E)` of a bundle of positive parabolic instability,
   with `IwahoriBundle.instabilityIndex_le_iff_forall`, which describes `κ(E) ≤ κ` by inequalities.
-* `IwahoriBundle.parabolicInstability_actionObj`: twisting by a line bundle does not change the
-  parabolic instability.
+* `IwahoriBundle.parabolicInstability_actionObj` and `IwahoriBundle.instabilityIndex_actionObj`:
+  twisting by a line bundle changes neither the parabolic instability nor the index.
 
 ## References
 
@@ -468,6 +468,20 @@ theorem instability_halfTwist_divisor_instabilityIndex (hE : 0 < parabolicInstab
     instability k (E.halfTwist (instabilityIndex hE).divisor) = parabolicInstability k E :=
   (exists_instability_halfTwist_eq k E).choose_spec
 
+/-- Isomorphic Iwahori bundles have the same instability index. -/
+theorem instabilityIndex_congr {F : IwahoriBundle D 2} (e : E ≅ F)
+    (hE : 0 < parabolicInstability k E) (hF : 0 < parabolicInstability k F) :
+    instabilityIndex hE = instabilityIndex hF := by
+  simp only [instabilityIndex, instability_halfTwist_congr e, parabolicInstability_congr e]
+
+/-- **The instability index is an invariant of the associated `PGL₂`-bundle**: twisting by a line
+bundle does not change it. -/
+@[simp]
+theorem instabilityIndex_actionObj (N : InvertibleSheaf X)
+    (h : 0 < parabolicInstability k (N ⊙ₗ E : IwahoriBundle D 2)) :
+    instabilityIndex h = instabilityIndex (h.trans_eq (parabolicInstability_actionObj N)) := by
+  simp only [instabilityIndex, instability_halfTwist_actionObj, parabolicInstability_actionObj]
+
 variable [∀ i, IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))]
   (hD : Pairwise (Function.onFun Disjoint fun i ↦ (D i).support))
   (hE : 0 < parabolicInstability k E) {κ : InstabilityIndex σ}
@@ -482,21 +496,6 @@ theorem instabilityIndex_eq_iff :
   · rintro rfl
     simp
   · exact (existsUnique_instability_halfTwist_eq hD hE).unique (by simp) (h'.trans h.symm)
-
-/-- Isomorphic Iwahori bundles have the same instability index. -/
-theorem instabilityIndex_congr {F : IwahoriBundle D 2} (e : E ≅ F)
-    (hF : 0 < parabolicInstability k F) : instabilityIndex hE = instabilityIndex hF :=
-  (instabilityIndex_eq_iff hD hE).mpr
-    ⟨parabolicInstability_congr e, by simp [instability_halfTwist_congr e]⟩
-
-omit hE in
-/-- **The instability index is an invariant of the associated `PGL₂`-bundle**: twisting by a line
-bundle does not change it. -/
-@[simp]
-theorem instabilityIndex_actionObj (N : InvertibleSheaf X)
-    (h : 0 < parabolicInstability k (N ⊙ₗ E : IwahoriBundle D 2)) :
-    instabilityIndex h = instabilityIndex (h.trans_eq (parabolicInstability_actionObj N)) :=
-  (instabilityIndex_eq_iff hD h).mpr (by simp)
 
 /-- The instability of any half-twist, in terms of the instability index. -/
 theorem instability_halfTwist_eq_value_add_card_symmDiff [DecidableEq σ] (S : Finset σ) :
