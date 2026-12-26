@@ -37,6 +37,17 @@ theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y :=
   rw [← SetLike.mem_coe, coe_pair]
   exact Or.inl rfl
 
+@[simp]
+theorem pair_ne_empty (x y : ZFSet.{u}) : pair x y ≠ ∅ :=
+  fun h ↦ notMem_empty _ (h ▸ singleton_mem_pair x y)
+
+@[simp]
+theorem singleton_ne_empty (x : ZFSet.{u}) : ({x} : ZFSet.{u}) ≠ ∅ :=
+  fun h ↦ notMem_empty _ (h ▸ mem_singleton.2 rfl)
+
+theorem ne_singleton_self (x : ZFSet.{u}) : x ≠ {x} :=
+  fun h ↦ mem_irrefl _ (h.symm ▸ mem_singleton.2 rfl)
+
 /-- The unordered pair of the two entries of an ordered pair is an element of the pair. -/
 theorem pair_mem_pair (x y : ZFSet.{u}) : ({x, y} : ZFSet.{u}) ∈ pair x y := by
   rw [← SetLike.mem_coe, coe_pair]

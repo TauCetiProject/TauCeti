@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Recursion
+public import TauCeti.SetTheory.ZFC.Ordinal
 public import TauCeti.SetTheory.ZFC.Rank
 
 /-!
@@ -159,6 +160,10 @@ theorem IsTransitive.toZFSet_omega0_mem : (ω : Ordinal.{u}).toZFSet ∈ M := by
   refine (hM.toZFSet_mem_iff _).2 (lt_of_le_of_lt (Ordinal.omega0_le.2 fun n ↦ ?_)
     (rank_lt_of_mem x.prop))
   simpa only [Ordinal.rank_toZFSet] using (rank_lt_of_mem (hnat n)).le
+
+/-- Every transitive model of ZF contains the set of natural numbers. -/
+theorem IsTransitive.omega_mem : omega ∈ M :=
+  Ordinal.toZFSet_omega0 ▸ hM.toZFSet_omega0_mem
 
 /-- **The ordinals of a transitive model of ZF.** A von Neumann ordinal `x` belongs to a
 transitive model `M` of ZF exactly when it belongs to the rank of `M`, as a von Neumann

@@ -398,6 +398,16 @@ theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 
     Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
     hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
 
+/-- The relation that a graph is a function between two sets is definable over a transitive
+set, with the domain, codomain and graph at arbitrary coordinates. -/
+theorem IsTransitive.definable_isFunc (hM : M.IsTransitive) {α : Type*} (A : Set M)
+    (i j k : α) :
+    A.Definable Language.set {v : α → M | IsFunc (v i : ZFSet.{u}) (v j) (v k)} := by
+  refine (Set.empty_definable_iff.2 ⟨set.isFuncFormula.relabel ![i, j, k], ?_⟩).mono
+    (Set.empty_subset A)
+  ext v
+  simp [Formula.realize_relabel, hM.realize_isFuncFormula]
+
 /-- In a transitive set `M`, the condition that `f` is the graph of an injective function from `x`
 to `y`, between entries of a tuple of elements of `M`, is definable over `M`. -/
 theorem IsTransitive.definable_isInjFunc (hM : M.IsTransitive) {α : Type*} (A : Set M)
