@@ -47,6 +47,10 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
 * `TauCeti.IsPrimitiveIdempotents.linearIndependent`,
   `TauCeti.IsPrimitiveIdempotents.span_eq_bmAlgebra`: such a family is a basis of the Bose–Mesner
   algebra.
+* `TauCeti.IsPrimitiveIdempotents.exists_mul_eq_smul`: each matrix in the algebra acts by a scalar
+  on each primitive idempotent `E_i`.
+* `TauCeti.IsPrimitiveIdempotents.one_vecMul_eq_zero`: its members other than `E 0` have column
+  sums zero.
 * `TauCeti.IsPrimitiveIdempotents.completeOrthogonalIdempotents_bmSubalgebra`,
   `TauCeti.IsPrimitiveIdempotents.isPrimitiveIdempotent`: its members are a complete family of
   orthogonal idempotents of the Bose–Mesner algebra, each of them primitive.
@@ -103,6 +107,15 @@ namespace IsPrimitiveIdempotents
 
 variable {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
 
+/-- The nonzero idempotent `E 0` forces the point set to be nonempty. -/
+theorem nonempty (hE : IsPrimitiveIdempotents rel E) : Nonempty X :=
+  not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)
+
+/-- The cardinality used to normalize the first idempotent is nonzero. -/
+theorem natCast_card_ne_zero (hE : IsPrimitiveIdempotents rel E) : (Fintype.card X : ℝ) ≠ 0 := by
+  have := hE.nonempty
+  positivity
+
 /-- A family of primitive idempotents is linearly independent. -/
 theorem linearIndependent (hE : IsPrimitiveIdempotents rel E) : LinearIndependent ℝ E :=
   hE.complete.toOrthogonalIdempotents.linearIndependent hE.ne_zero
@@ -116,6 +129,32 @@ theorem span_eq_bmAlgebra (hE : IsPrimitiveIdempotents rel E) :
     exact hE.mem_bmAlgebra i
   · rw [finrank_span_eq_card hE.linearIndependent, Fintype.card_fin, bmAlgebra_eq_span]
     simpa [Set.finrank] using finrank_range_le_card (R := ℝ) (adjMat rel)
+
+/-- Every matrix of the Bose–Mesner algebra acts on each primitive idempotent by a scalar. -/
+theorem exists_mul_eq_smul (hE : IsPrimitiveIdempotents rel E) {M : Matrix X X ℝ}
+    (hM : M ∈ bmAlgebra rel) (i : Fin (d + 1)) : ∃ c : ℝ, M * E i = c • E i := by
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 (hE.span_eq_bmAlgebra.symm ▸ hM)
+  exact ⟨c i, by simp [Finset.sum_mul, hE.complete.toOrthogonalIdempotents.mul_eq]⟩
+
+/-- The column sums of every primitive idempotent other than `E 0 = J / |X|` are zero. -/
+theorem one_vecMul_eq_zero (hE : IsPrimitiveIdempotents rel E) {i : Fin (d + 1)} (hi : i ≠ 0) :
+    1 ᵥ* E i = 0 := by
+  obtain ⟨z⟩ := hE.nonempty
+  have h := congrArg (fun M : Matrix X X ℝ ↦ M.row z) (hE.complete.ortho hi.symm)
+  have hrow : (Matrix.of fun _ _ : X ↦ (1 : ℝ)).row z = 1 := by ext; simp
+  rw [row_mul_eq_vecMul_row, hE.apply_zero, row_smul, Pi.smul_apply, smul_vecMul,
+    hrow, row_zero, Pi.zero_apply] at h
+  exact (smul_eq_zero.mp h).resolve_left (inv_ne_zero hE.natCast_card_ne_zero)
+
+/-- The row sums of every primitive idempotent other than `E 0 = J / |X|` are zero. -/
+theorem mulVec_one_eq_zero (hE : IsPrimitiveIdempotents rel E) {i : Fin (d + 1)} (hi : i ≠ 0) :
+    E i *ᵥ 1 = 0 := by
+  obtain ⟨z⟩ := hE.nonempty
+  have h := congrArg (fun M : Matrix X X ℝ ↦ M.col z) (hE.complete.ortho hi)
+  have hcol : (Matrix.of fun _ _ : X ↦ (1 : ℝ)).col z = 1 := by ext; simp
+  rw [col_mul_eq_mulVec_col, hE.apply_zero, col_smul, Pi.smul_apply, mulVec_smul,
+    hcol, col_zero, Pi.zero_apply] at h
+  exact (smul_eq_zero.mp h).resolve_left (inv_ne_zero hE.natCast_card_ne_zero)
 
 /-- On a scheme, every primitive idempotent is symmetric. -/
 theorem transpose_eq_self (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
@@ -137,7 +176,7 @@ theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
 
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
-  have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)
+  have := hE.nonempty
   rw [hE.apply_zero, ← TauCeti.Matrix.averaging_eq_inv_card_smul_of_one,
     TauCeti.Matrix.trace_averaging]
 
@@ -163,15 +202,14 @@ theorem isPrimitiveIdempotent (h : IsAssocScheme rel) (hE : IsPrimitiveIdempoten
       (⟨E i, (h.mem_bmSubalgebra).2 (hE.mem_bmAlgebra i)⟩ : h.bmSubalgebra) := by
   refine isPrimitiveIdempotent_of_eq_zero_or_eq
     ((hE.completeOrthogonalIdempotents_bmSubalgebra h).idem i).eq
-    (fun h0 ↦ hE.ne_zero i (congrArg Subtype.val h0)) fun f hf hif _ ↦ ?_
-  -- Write `f = ∑ j, c j • E j`; then `E i * f = f` forces `f = c i • E i`.
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
-    (hE.span_eq_bmAlgebra.symm ▸ (h.mem_bmSubalgebra).1 f.property)
-  have hfi : (f : Matrix X X ℝ) = c i • E i := by
-    rw [← congrArg Subtype.val hif, Subalgebra.coe_mul, ← hc, Finset.mul_sum]
-    simp [hE.complete.toOrthogonalIdempotents.mul_eq]
-  -- As `f` is idempotent and `E i ≠ 0`, the coefficient `c i` is `0` or `1`.
-  have hcc : IsIdempotentElem (c i) := by
+    (fun h0 ↦ hE.ne_zero i (congrArg Subtype.val h0)) fun f hf _ hfi ↦ ?_
+  -- The element `f = f * E i` of the algebra is a multiple of `E i`.
+  obtain ⟨c, hc⟩ := hE.exists_mul_eq_smul ((h.mem_bmSubalgebra).1 f.property) i
+  have hmul := congrArg Subtype.val hfi
+  rw [Subalgebra.coe_mul] at hmul
+  have hfi : (f : Matrix X X ℝ) = c • E i := hmul.symm.trans hc
+  -- As `f` is idempotent and `E i ≠ 0`, the coefficient `c` is `0` or `1`.
+  have hcc : IsIdempotentElem c := by
     have hff := congrArg Subtype.val hf.eq
     rw [Subalgebra.coe_mul, hfi, smul_mul_smul_comm, (hE.complete.idem i).eq] at hff
     exact smul_left_injective ℝ (hE.ne_zero i) hff
