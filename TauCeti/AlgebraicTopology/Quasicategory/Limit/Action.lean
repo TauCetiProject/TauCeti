@@ -21,8 +21,7 @@ particular it applies to the pullbacks and pushouts used to form fibres and cofi
 More generally, let `f : L ⟶ S` be essentially surjective on homotopy categories. For any
 indexing simplicial set `S` it suffices to check the universal property on the image of
 `f`. If the pointwise limits or colimits exist at those vertices, they exist throughout
-`S` and in `Fun(S, C)`. Thus for connected Kan complexes one evaluation also preserves
-the limit or colimit whenever the evaluated diagram admits one.
+`S` and in `Fun(S, C)`, and the evaluations at the image vertices also preserve them.
 
 ## References
 
@@ -54,20 +53,20 @@ private lemma exists_equivalence_evalAt (f : K ⟶ (ihom S).obj C) {s t : S _⦋
 
 variable {p : K ⟶ (ihom S).obj C}
 
-/-- Transport existence of a pointwise limit along an equivalence of parameters. -/
-lemma slice.exists_isLimit_evalAt_of_isEquivalence (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
-    (e : Edge s t) (he : e.IsEquivalence) (h : ∃ c, IsLimit (f ≫ evalAt s C) c) :
+/-- Transport existence of a pointwise limit along an isomorphism in the homotopy category. -/
+lemma slice.exists_isLimit_evalAt_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
+    (h : ∃ c, IsLimit (f ≫ evalAt s C) c) :
     ∃ d, IsLimit (f ≫ evalAt t C) d := by
-  have := he.isIso_homotopyCategoryHomMk
-  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f (asIso (HomotopyCategory.homMk e)) rfl rfl
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f i rfl rfl
   exact exists_isLimit_of_isEquivalence a ha h
 
-/-- Transport existence of a pointwise colimit along an equivalence of parameters. -/
-lemma coslice.exists_isColimit_evalAt_of_isEquivalence (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
-    (e : Edge s t) (he : e.IsEquivalence) (h : ∃ c, IsColimit (f ≫ evalAt s C) c) :
+/-- Transport existence of a pointwise colimit along an isomorphism in the homotopy category. -/
+lemma coslice.exists_isColimit_evalAt_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
+    (h : ∃ c, IsColimit (f ≫ evalAt s C) c) :
     ∃ d, IsColimit (f ≫ evalAt t C) d := by
-  have := he.isIso_homotopyCategoryHomMk
-  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f (asIso (HomotopyCategory.homMk e)) rfl rfl
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt f i rfl rfl
   exact exists_isColimit_of_isEquivalence a ha h
 
 section EssSurj
@@ -110,8 +109,7 @@ theorem slice.exists_isLimit_of_forall_evalAt_of_essSurj
     ∃ c, IsLimit p c := by
   refine exists_isLimit_of_forall_evalAt fun t ↦ ?_
   obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  obtain ⟨a, ha⟩ := exists_equivalence_evalAt p i rfl rfl
-  exact exists_isLimit_of_isEquivalence a ha (h s)
+  exact exists_isLimit_evalAt_of_iso p i (h s)
 
 /-- Colimits at vertices in the image of an essentially surjective map suffice for existence
 of a colimit in the functor quasicategory. -/
@@ -120,8 +118,33 @@ theorem coslice.exists_isColimit_of_forall_evalAt_of_essSurj
     ∃ c, IsColimit p c := by
   refine exists_isColimit_of_forall_evalAt fun t ↦ ?_
   obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  obtain ⟨a, ha⟩ := exists_equivalence_evalAt p i rfl rfl
-  exact exists_isColimit_of_isEquivalence a ha (h s)
+  exact exists_isColimit_evalAt_of_iso p i (h s)
+
+/-- If pointwise limits exist on the image of an essentially surjective map,
+evaluation there jointly preserves and reflects limits. -/
+theorem slice.isLimit_iff_forall_evalAt_of_essSurj
+    (h : ∀ s : L _⦋0⦌, ∃ c, IsLimit (p ≫ evalAt (f.app _ s) C) c)
+    (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔ ∀ s : L _⦋0⦌, IsLimit (p ≫ evalAt (f.app _ s) C)
+      ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c) := by
+  refine ⟨fun hc s ↦ (isLimit_iff_forall_evalAt ?_ c).1 hc (f.app _ s),
+    isLimit_of_forall_evalAt_of_essSurj f c⟩
+  intro t
+  obtain ⟨u, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  exact exists_isLimit_evalAt_of_iso p i (h u)
+
+/-- If pointwise colimits exist on the image of an essentially surjective map,
+evaluation there jointly preserves and reflects colimits. -/
+theorem coslice.isColimit_iff_forall_evalAt_of_essSurj
+    (h : ∀ s : L _⦋0⦌, ∃ c, IsColimit (p ≫ evalAt (f.app _ s) C) c)
+    (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔ ∀ s : L _⦋0⦌, IsColimit (p ≫ evalAt (f.app _ s) C)
+      ((map (𝟙 K) (evalAt (f.app _ s) C) (Category.id_comp _)).app _ c) := by
+  refine ⟨fun hc s ↦ (isColimit_iff_forall_evalAt ?_ c).1 hc (f.app _ s),
+    isColimit_of_forall_evalAt_of_essSurj f c⟩
+  intro t
+  obtain ⟨u, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
+  exact exists_isColimit_evalAt_of_iso p i (h u)
 
 end EssSurj
 
@@ -167,10 +190,9 @@ theorem slice.isLimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsLimit (p ≫ eva
     (c : (slice p) _⦋0⦌) :
     IsLimit p c ↔ IsLimit (p ≫ evalAt s C)
       ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
-  refine ⟨fun hc ↦ (isLimit_iff_forall_evalAt ?_ c).1 hc s, isLimit_of_evalAt c s⟩
-  intro t
-  obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge s t).1 (Subsingleton.elim _ _)
-  exact exists_isLimit_evalAt_of_isEquivalence p e e.isEquivalence_of_kanComplex h
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  rw [isLimit_iff_forall_evalAt_of_essSurj f (fun t ↦ by rwa [hs t]) c]
+  exact ⟨fun hc ↦ by simpa only [hs s] using hc s, fun hc t ↦ by rwa [hs t]⟩
 
 /-- For a connected Kan complex, evaluation at one vertex preserves and reflects colimits
 of diagrams admitting a pointwise colimit at that vertex. -/
@@ -178,9 +200,8 @@ theorem coslice.isColimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsColimit (p �
     (c : (coslice p) _⦋0⦌) :
     IsColimit p c ↔ IsColimit (p ≫ evalAt s C)
       ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
-  refine ⟨fun hc ↦ (isColimit_iff_forall_evalAt ?_ c).1 hc s, isColimit_of_evalAt c s⟩
-  intro t
-  obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge s t).1 (Subsingleton.elim _ _)
-  exact exists_isColimit_evalAt_of_isEquivalence p e e.isEquivalence_of_kanComplex h
+  obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
+  rw [isColimit_iff_forall_evalAt_of_essSurj f (fun t ↦ by rwa [hs t]) c]
+  exact ⟨fun hc ↦ by simpa only [hs s] using hc s, fun hc t ↦ by rwa [hs t]⟩
 
 end SSet
