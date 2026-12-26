@@ -15,8 +15,8 @@ import TauCeti.Topology.Compactification.StoneCech
 /-!
 # Stalks of a product family on the space of ultrafilters
 
-Let `A i` be a family of types on a discrete space `I`. The pushforward of its sheaf of dependent
-functions along `pure : I → Ultrafilter I` is the presheaf
+Let `A i` be a family of types indexed by `I`, and give `I` the discrete topology. The pushforward
+of the sheaf of dependent functions along `pure : I → Ultrafilter I` is the presheaf
 `TopCat.ultrafilterProductPresheaf A` on the space of ultrafilters. If every `A i` is inhabited,
 its stalk at `U` is the ultraproduct along `U`.
 
@@ -39,15 +39,24 @@ universe u v
 
 namespace TopCat
 
-variable {I : Type (max u v)} [TopologicalSpace I] [DiscreteTopology I] (A : I → Type v)
+variable {I : Type (max u v)} (A : I → Type v)
 
 /-- The presheaf of products `J ↦ ∏_{i ∈ J} A i` on the space of ultrafilters on `I`: the
 pushforward along `pure` of the dependent functions on `I`. -/
 @[expose]
 def ultrafilterProductPresheaf : (TopCat.of (Ultrafilter I)).Presheaf (Type max u v) :=
   (Presheaf.pushforward (Type max u v)
-    (ofHom (X := I) (Y := Ultrafilter I) ⟨pure, continuous_of_discreteTopology⟩)).obj
-      (presheafToTypes (TopCat.of I) A)
+    (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
+      ⟨pure, continuous_of_discreteTopology⟩)).obj
+      (presheafToTypes (TopCat.discrete.obj I) A)
+
+/-- The sections of `ultrafilterProductPresheaf A` over `V` are the families on the indices whose
+principal ultrafilter lies in `V`. -/
+@[simp]
+theorem ultrafilterProductPresheaf_obj (V : (Opens (TopCat.of (Ultrafilter I)))ᵒᵖ) :
+    (ultrafilterProductPresheaf A).obj V =
+      ((i : {i : I // (pure i : Ultrafilter I) ∈ V.unop}) → A i.val) :=
+  (rfl)
 
 /-- `ultrafilterProductPresheaf A` is a sheaf. -/
 theorem ultrafilterProductPresheaf_isSheaf : (ultrafilterProductPresheaf A).IsSheaf :=
@@ -73,7 +82,7 @@ theorem germ_ultrafilterProductPresheaf_eq_germ_iff (U : Ultrafilter I)
       ∀ᶠ i in (U : Filter I), ∀ (hiV : (pure i : Ultrafilter I) ∈ V)
         (hiW : (pure i : Ultrafilter I) ∈ W), s ⟨i, hiV⟩ = t ⟨i, hiW⟩ := by
   conv_rhs => rw [← U.comap_pure_nhds]
-  exact germ_pushforward_toTypes_eq_germ_iff _ A (X := TopCat.of I) U hV hW s t
+  exact germ_pushforward_toTypes_eq_germ_iff _ A (X := TopCat.discrete.obj I) U hV hW s t
 
 variable [∀ i, Nonempty (A i)]
 
@@ -81,11 +90,13 @@ variable [∀ i, Nonempty (A i)]
 ultraproduct of the factors along `U`. -/
 noncomputable def ultrafilterProductPresheafStalkEquiv (U : Ultrafilter I) :
     Presheaf.stalk (ultrafilterProductPresheaf A) U ≃ (U : Filter I).Product A :=
-  (pushforwardToTypesStalkEquivProduct (X := TopCat.of I) (Y := TopCat.of (Ultrafilter I))
-    (ofHom (X := I) (Y := Ultrafilter I) ⟨pure, continuous_of_discreteTopology⟩) A U).trans
-    (Quotient.congrRight fun g g' => by
-      rw [productSetoid_apply, productSetoid_apply, ← U.comap_pure_nhds]
-      rfl)
+  -- the instance on the factors, for the points of the discrete space
+  have : ∀ x : TopCat.discrete.obj I, Nonempty (A x) := ‹∀ i, Nonempty (A i)›
+  (pushforwardToTypesStalkEquivProduct (X := TopCat.discrete.obj I) (Y := TopCat.of (Ultrafilter I))
+    (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
+      ⟨pure, continuous_of_discreteTopology⟩) A U).trans
+    (Quotient.congrRight fun g g' =>
+      Iff.of_eq (congrArg (fun l : Filter I => l.productSetoid A g g') U.comap_pure_nhds))
 
 /-- The inverse of `ultrafilterProductPresheafStalkEquiv` sends the class of a family to the germ of
 the corresponding global section. -/
@@ -94,8 +105,11 @@ theorem ultrafilterProductPresheafStalkEquiv_symm_coe (U : Ultrafilter I) (g : �
     (ultrafilterProductPresheafStalkEquiv A U).symm (g : (U : Filter I).Product A) =
       Presheaf.germ (ultrafilterProductPresheaf A) ⊤ U True.intro (fun i => g i.val) :=
   -- `Quotient.congrRight` keeps representatives, so this is the lemma for the pushforward.
-  pushforwardToTypesStalkEquivProduct_symm_coe (X := TopCat.of I) (Y := TopCat.of (Ultrafilter I))
-    (ofHom (X := I) (Y := Ultrafilter I) ⟨pure, continuous_of_discreteTopology⟩) A U g
+  have : ∀ x : TopCat.discrete.obj I, Nonempty (A x) := ‹∀ i, Nonempty (A i)›
+  pushforwardToTypesStalkEquivProduct_symm_coe (X := TopCat.discrete.obj I)
+    (Y := TopCat.of (Ultrafilter I))
+    (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
+      ⟨pure, continuous_of_discreteTopology⟩) A U g
 
 /-- `ultrafilterProductPresheafStalkEquiv` sends the germ of a section to the class of any family
 that extends it. -/
@@ -106,17 +120,23 @@ theorem ultrafilterProductPresheafStalkEquiv_germ (U : Ultrafilter I)
     ultrafilterProductPresheafStalkEquiv A U
         (Presheaf.germ (ultrafilterProductPresheaf A) V U hV s) =
       (g : (U : Filter I).Product A) := by
-  refine (Equiv.eq_symm_apply _).1 ?_
-  rw [ultrafilterProductPresheafStalkEquiv_symm_coe]
-  exact (germ_ultrafilterProductPresheaf_eq_germ_iff A U hV _ s _).2
-    (Eventually.of_forall fun i hi _ => hg i hi)
+  -- the instance on the factors, for the points of the discrete space
+  have : ∀ x : TopCat.discrete.obj I, Nonempty (A x) := ‹∀ i, Nonempty (A i)›
+  -- transport the lemma for the pushforward through `Quotient.congrRight`, which keeps
+  -- representatives
+  exact congrArg (Quotient.congrRight fun g g' =>
+      Iff.of_eq (congrArg (fun l : Filter I => l.productSetoid A g g') U.comap_pure_nhds))
+    (pushforwardToTypesStalkEquivProduct_germ (X := TopCat.discrete.obj I)
+      (Y := TopCat.of (Ultrafilter I))
+      (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
+        ⟨pure, continuous_of_discreteTopology⟩) A U hV s g hg)
 
 /-- `ultrafilterProductPresheafStalkEquiv` sends the germ of a global section to its class. -/
 @[simp]
 theorem ultrafilterProductPresheafStalkEquiv_germ_top (U : Ultrafilter I) (g : ∀ i, A i) :
     ultrafilterProductPresheafStalkEquiv A U
         (Presheaf.germ (ultrafilterProductPresheaf A) ⊤ U True.intro
-          (fun i : (Opens.map (ofHom (X := I) (Y := Ultrafilter I)
+          (fun i : (Opens.map (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
             ⟨pure, continuous_of_discreteTopology⟩)).obj ⊤ => g i.val)) =
       (g : (U : Filter I).Product A) :=
   ultrafilterProductPresheafStalkEquiv_germ A U _ _ g fun _ _ => rfl
