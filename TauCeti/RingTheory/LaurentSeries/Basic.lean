@@ -72,6 +72,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
+  coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
 * `TauCeti.LaurentSeries.val_unitX_mem_range_ofPowerSeries`: the variable `X` of `R⸨X⸩` is the
   image of a power series.
 * `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
@@ -263,6 +265,12 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
+/-- A coefficientwise map of Laurent series sends the unit `X` to the unit `X`. -/
+@[simp]
+theorem map_mapRingHom_unitX {S : Type*} [Semiring S] (f : R →+* S) :
+    Units.map ((HahnSeries.mapRingHom f : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) unitX = unitX :=
+  Units.ext (by simp)
+
 /-- The variable `X` of `R⸨X⸩` is the image of a power series. -/
 theorem val_unitX_mem_range_ofPowerSeries {R : Type*} [Ring R] :
     ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ R).range :=
@@ -334,6 +342,12 @@ noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
 @[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
     unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
   (rfl)
+
+/-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
+theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
+    (HahnSeries.mapRingHom f).comp (algebraMap R⟦X⟧ R⸨X⸩) =
+      (algebraMap S⟦X⟧ S⸨X⸩).comp (PowerSeries.map f) :=
+  RingHom.ext fun p ↦ by simp [HahnSeries.mapRingHom_apply]
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
