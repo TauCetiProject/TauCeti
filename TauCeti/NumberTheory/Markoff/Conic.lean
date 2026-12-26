@@ -17,7 +17,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 /-!
 # Parametrizing Markoff–Hurwitz conics
 
-Fix coordinate `i` at `a` on the surface of coefficient `c` and level `k`. If the rotation
+Fix coordinate `i` at `a` on the surface of coefficient `c` and level `k`. Over a finite ring
+these slices partition the nonzero points of the surface, so their sizes add up to the number of
+nonzero points. If the rotation
 has distinct eigenvalues `μ` and `μ⁻¹`, the two moving coordinates have the form
 `(t + u, μ t + μ⁻¹ u)`. The conic equation fixes the product `t u` at
 `markoffHurwitzConicKappa c k a`. Rotation multiplies `t` by `μ`.
@@ -37,6 +39,25 @@ in `TauCeti.FieldTheory.Finite.FrobeniusFixed`.
 public section
 
 namespace TauCeti
+
+section Slices
+
+variable {R : Type*} [CommRing R] [Fintype R]
+
+/-- The nonzero points of a level surface are the disjoint union of its conic slices
+`x i = a`, so their number is the sum of the slice sizes. -/
+theorem ncard_markoffHurwitzSet_diff_singleton_zero_eq_sum (c k : R) (i : Fin 3) :
+    (markoffHurwitzSet 3 c k \ {0}).ncard = ∑ a : R, (markoffHurwitzConic c k i a).ncard := by
+  classical
+  rw [Set.ncard_eq_toFinset_card', Finset.card_eq_sum_card_fiberwise (f := fun x ↦ x i)
+    (t := Finset.univ) fun _ _ ↦ Finset.mem_univ _]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [← Set.ncard_coe_finset]
+  congr 1
+  ext x
+  simp +contextual [and_assoc]
+
+end Slices
 
 variable {i : Fin 3}
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]

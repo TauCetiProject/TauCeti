@@ -57,6 +57,15 @@ section Fintype
 
 variable [Fintype K] [DecidableEq K]
 
+/-- The value `χ(-1)` of the quadratic character, split by `q mod 4`. -/
+private theorem quadraticChar_neg_one_eq_ite :
+    quadraticChar K (-1) = if Fintype.card K % 4 = 3 then -1 else 1 := by
+  split_ifs with h
+  · exact quadraticChar_neg_one_iff_not_isSquare.mpr
+      (FiniteField.isSquare_neg_one_iff.not.mpr (not_not.mpr h))
+  · exact (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr
+      (FiniteField.isSquare_neg_one_iff.mpr h)
+
 /-- The slice sizes of the level-zero surface in one formula: with `t = c a`, the slice has
 `q - χ(t² - 4)` points, corrected at `t = 0` and at `t = ±2`. -/
 private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {c : K}
@@ -70,12 +79,7 @@ private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {
   have hq : 1 ≤ Fintype.card K := Fintype.card_pos
   by_cases hex : a = 0 ∨ (c * a) ^ 2 = 4
   · -- The zero and parabolic slices: two lines each if `-1` is a square, empty otherwise.
-    have hχ : quadraticChar K (-1) = if Fintype.card K % 4 = 3 then -1 else 1 := by
-      split_ifs with h
-      · exact quadraticChar_neg_one_iff_not_isSquare.mpr
-          (FiniteField.isSquare_neg_one_iff.not.mpr (not_not.mpr h))
-      · exact (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr
-          (FiniteField.isSquare_neg_one_iff.mpr h)
+    have hχ := quadraticChar_neg_one_eq_ite (K := K)
     rw [ncard_markoffHurwitzConic_of_zero_or_sq_eq_four hK hex i, Nat.card_eq_fintype_card, hχ]
     rcases hex with rfl | ht
     · have hm4 : quadraticChar K (-4) = quadraticChar K (-1) := by
@@ -102,20 +106,6 @@ private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {
     · rw [quadraticChar_neg_one_iff_not_isSquare.mpr hs]
       push_cast
       ring
-
-omit [DecidableEq K] in
-/-- The nonzero points of a level surface are the disjoint union of its conic slices
-`x i = a`. -/
-private theorem ncard_markoffHurwitzSet_diff_singleton_zero_eq_sum (c k : K) (i : Fin 3) :
-    (markoffHurwitzSet 3 c k \ {0}).ncard = ∑ a : K, (markoffHurwitzConic c k i a).ncard := by
-  classical
-  rw [Set.ncard_eq_toFinset_card', card_eq_sum_card_fiberwise (f := fun x ↦ x i)
-    (t := univ) fun _ _ ↦ mem_univ _]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext x
-  simp +contextual [and_assoc]
 
 /-- **The number of nonzero points of a Markoff surface**: over a finite field `K` with `q`
 elements and odd characteristic, the level-zero surface `x₀² + x₁² + x₂² = c x₀ x₁ x₂` with
@@ -168,17 +158,13 @@ theorem ncard_markoffHurwitzSet_diff_singleton_zero [Finite K] (hK : ringChar K 
   let := Fintype.ofFinite K
   have h := natCast_ncard_markoffHurwitzSet_diff_singleton_zero hK hc
   rw [Nat.card_eq_fintype_card]
-  split_ifs with hq
-  · rw [quadraticChar_neg_one_iff_not_isSquare.mpr
-      (FiniteField.isSquare_neg_one_iff.not.mpr (not_not.mpr hq))] at h
-    have h3 : 3 ≤ Fintype.card K := by omega
+  rw [quadraticChar_neg_one_eq_ite] at h
+  split_ifs at h ⊢ with hq
+  · have h3 : 3 ≤ Fintype.card K := by omega
     zify [h3]
     linear_combination h
-  · rw [(quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr
-      (FiniteField.isSquare_neg_one_iff.mpr hq)] at h
-    zify
+  · zify
     linear_combination h
-
 
 /-- Over a finite field with `q` elements, the level-zero surface `x₀² + x₁² + x₂² = c x₀ x₁ x₂`
 with `c ≠ 0` has a point other than the origin exactly when `q ≠ 3`. -/
