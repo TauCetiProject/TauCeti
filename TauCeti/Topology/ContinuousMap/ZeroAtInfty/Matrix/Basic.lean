@@ -25,7 +25,8 @@ their matrices.
 * Every column tends to zero along the cofinite filter (`tendsto_matrixCoeff_cofinite`), and over
   a ring with a multiplicative pseudo-uniformiser every entry is bounded by the operator norm
   (`norm_matrixCoeff_le`), so convergence in operator norm gives uniform convergence of the
-  entries (`tendstoUniformly_matrixCoeff_of_tendsto`).
+  entries (`tendstoUniformly_matrixCoeff_of_tendsto`). A pseudouniformiser suffices for the
+  entries of a single map to be uniformly bounded (`exists_forall_norm_matrixCoeff_le`).
 * The value of `u` is given by the convergent matrix action: `(u x) i = ∑ j, A i j * x j` over a
   commutative ring (`hasSum_matrixCoeff_mul`), and the matrix of a composite is the convergent
   matrix product (`hasSum_matrixCoeff_comp`).
@@ -146,6 +147,27 @@ theorem norm_matrixCoeff_le [TauCeti.NormedRing.IsTate R] (u : C₀(J, R) →L[R
     (j : J) : ‖u.matrixCoeff i j‖ ≤ ‖u‖ := by
   simpa [matrixCoeff_apply] using
     (norm_coe_le_norm _ i).trans (le_ringOpNorm u (ZeroAtInftyContinuousMap.single j (1 : R)))
+
+/-- Over scalars with a pseudouniformiser, the matrix entries of a continuous linear map between
+model spaces are uniformly bounded. Unlike `norm_matrixCoeff_le`, this needs no multiplicative
+pseudo-uniformiser, but the bound is not the operator norm. -/
+theorem exists_forall_norm_matrixCoeff_le {ϖ : R} (hϖ : TauCeti.Huber.IsPseudoUniformizer ϖ)
+    (u : C₀(J, R) →L[R] C₀(I, R)) : ∃ C, ∀ i j, ‖u.matrixCoeff i j‖ ≤ C := by
+  -- by continuity, `u` maps every `single j (ϖ ^ n)` into the unit ball for a suitable `n`
+  obtain ⟨δ, hδ, hu⟩ := Metric.continuousAt_iff.1 (u.continuous.continuousAt (x := 0)) 1 one_pos
+  obtain ⟨n, hn⟩ := (NormedAddGroup.tendsto_nhds_zero.1 hϖ.isTopologicallyNilpotent δ hδ).exists
+  obtain ⟨w, hw⟩ := hϖ.isUnit.pow n
+  refine ⟨‖(↑w⁻¹ : R)‖, fun i j ↦ ?_⟩
+  have hsmall : ‖u (ZeroAtInftyContinuousMap.single j (w : R))‖ < 1 := by
+    simpa using @hu (ZeroAtInftyContinuousMap.single j (w : R)) (by simpa [hw] using hn)
+  have h : u (ZeroAtInftyContinuousMap.single j (w : R)) i = w * u.matrixCoeff i j := by
+    rw [← smul_single_one j (w : R), map_smul]
+    simp [matrixCoeff_apply]
+  calc ‖u.matrixCoeff i j‖ = ‖↑w⁻¹ * u (ZeroAtInftyContinuousMap.single j (w : R)) i‖ := by
+        rw [h, Units.inv_mul_cancel_left]
+    _ ≤ ‖(↑w⁻¹ : R)‖ * 1 :=
+      norm_mul_le_of_le le_rfl ((norm_coe_le_norm _ i).trans hsmall.le)
+    _ = ‖(↑w⁻¹ : R)‖ := mul_one _
 
 /-- Over Tate scalars, convergence in operator norm gives uniform convergence of the matrix
 entries. -/
