@@ -44,6 +44,7 @@ smoothly isotopic to the identity.
   equivalence along biholomorphisms that intertwine the markings.
 * `Diffeomorph.changeReference` gives contravariant change of reference surface on the quotient by
   smooth marked equivalence.
+* `Diffeomorph.changeReference_changeReference` composes two preserving changes of reference.
 * `Diffeomorph.changeReference_eq_of_smoothAmbientIsotopic` identifies the equivalences induced by
   smoothly ambient isotopic reference diffeomorphisms.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
@@ -263,7 +264,7 @@ def _root_.Diffeomorph.changeReference (φ : S' ≃ₘ⟮I', I⟯ S)
     Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
   Quotient.congr
     { toFun := fun X ↦ X.precomp φ hφ
-      invFun := fun X ↦ X.precomp φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp))
+      invFun := fun X ↦ X.precomp φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm)
       left_inv := fun X ↦ by
         simp only [precomp_precomp, Diffeomorph.symm_trans_self, precomp_refl]
       right_inv := fun X ↦ by
@@ -284,7 +285,7 @@ theorem _root_.Diffeomorph.changeReference_mk (φ : S' ≃ₘ⟮I', I⟯ S)
 theorem _root_.Diffeomorph.changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
     (Diffeomorph.changeReference.{v} φ hφ).symm =
-      φ.symm.changeReference (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) := by
+      φ.symm.changeReference (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm) := by
   unfold Diffeomorph.changeReference
   -- The inverse of `Quotient.congr e h` is definitionally the congruence of `e.symm`.
   -- In the congruence here, `φ.symm.symm` reduces to `φ`.
@@ -292,7 +293,6 @@ theorem _root_.Diffeomorph.changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S)
 
 /-- Changing reference along a diffeomorphism and then its inverse recovers the original
 marked class. -/
-@[simp]
 theorem _root_.Diffeomorph.changeReference_symm_apply_apply (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
     (hφ_symm : ∀ x, o.IsOrientationPreservingAt o' φ.symm x) (q : Quotient (setoid.{v} o)) :
@@ -301,7 +301,6 @@ theorem _root_.Diffeomorph.changeReference_symm_apply_apply (φ : S' ≃ₘ⟮I'
 
 /-- Changing reference along the inverse and then along the diffeomorphism recovers the original
 marked class. -/
-@[simp]
 theorem _root_.Diffeomorph.changeReference_apply_symm_apply (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
     (hφ_symm : ∀ x, o.IsOrientationPreservingAt o' φ.symm x) (q : Quotient (setoid.{v} o')) :
@@ -328,6 +327,18 @@ theorem _root_.Diffeomorph.changeReference_trans (φ : S' ≃ₘ⟮I', I⟯ S)
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
     simp only [Equiv.trans_apply, Diffeomorph.changeReference_mk, precomp_precomp]
+
+/-- Applying two preserving changes of reference gives the change along the composite. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReference_changeReference (φ : S' ≃ₘ⟮I', I⟯ S)
+    (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x)
+    (q : Quotient (setoid.{v} o)) :
+    ψ.changeReference hψ (φ.changeReference hφ q) =
+      (ψ.trans φ).changeReference (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) q := by
+  simpa only [Equiv.trans_apply] using Equiv.congr_fun (φ.changeReference_trans ψ hφ hψ) q
 
 /-- Smoothly ambient isotopic reference diffeomorphisms induce the same change of reference. -/
 theorem _root_.Diffeomorph.changeReference_eq_of_smoothAmbientIsotopic (φ ψ : S' ≃ₘ⟮I', I⟯ S)

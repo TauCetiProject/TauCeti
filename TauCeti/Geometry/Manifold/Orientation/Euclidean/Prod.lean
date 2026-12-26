@@ -107,7 +107,7 @@ theorem isOrientationPreservingAt_prodEuclideanDiffeomorph_symm (o : Orientation
     (o' : Orientation (𝓡 n) N (Fin n)) (x : M × N) :
     IsOrientationPreservingAt (o.prod o') (prodEuclidean o o')
       (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1).symm x :=
-  (isOrientationPreservingAt_prodEuclideanDiffeomorph o o' _).diffeomorph_symm one_ne_zero
+  (isOrientationPreservingAt_prodEuclideanDiffeomorph o o' _).diffeomorph_symm
 
 omit [IsManifold (𝓡 m) 1 M] [IsManifold (𝓡 n) 1 N] in
 /-- The block permutation of the Euclidean product charts is `Prod.swap`, read through the identity

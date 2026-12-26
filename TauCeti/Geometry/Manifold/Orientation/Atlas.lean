@@ -339,7 +339,7 @@ theorem orientationPreservingOn_symm_trans_of_isOrientationPreservingAt
   set Φ := e.toPartialDiffeomorph he
   have hΦ : IsOrientationPreservingAt o (model (I := I) μ o.card_eq) Φ (Φ.symm z) := by
     simpa [Φ] using ho _ (e.map_target hz.1)
-  have hsymm := hΦ.partialDiffeomorph_symm (by simpa [Φ] using hz.1) one_ne_zero
+  have hsymm := hΦ.partialDiffeomorph_symm (by simpa [Φ] using hz.1)
   simp only [Φ, OpenPartialHomeomorph.coe_toPartialDiffeomorph_symm] at hsymm
   exact (ho' _ hz.2).comp hsymm
 

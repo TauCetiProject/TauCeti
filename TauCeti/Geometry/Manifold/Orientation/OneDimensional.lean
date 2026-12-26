@@ -109,7 +109,7 @@ theorem exists_diffeomorph_circle_apply_one_eq_and_isOrientationPreservingAt
       exact AddCircle.isOrientationPreservingAt_toCircle γ.primitive.period (q.symm z)
     have hez := circleMap_preserves_orientation φ o hpos hvφ e
       (fun y ↦ by rw [he]; exact (hderiv y).mfderiv) (q.symm z)
-    exact hez.comp (hqz.diffeomorph_symm (by simp))
+    exact hez.comp hqz.diffeomorph_symm
 
 end Parametrization
 

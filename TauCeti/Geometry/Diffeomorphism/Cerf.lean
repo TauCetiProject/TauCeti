@@ -107,8 +107,8 @@ of `S³` is path-connected in the weak Whitney topology. -/
 theorem cerfTheorem_iff_pathConnectedSpace_orientationPreservingSubgroup
     (o : Manifold.Orientation (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) (Fin 3)) :
     CerfTheorem ↔
-      PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup (n := ∞) (by simp) o) :=
-  forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace _ o
+      PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup (n := ∞) o) :=
+  forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace (by simp) o
 
 /-- **Cerf's theorem implies `Γ₄ = 0`** (Cerf, Corollaire 1). If every diffeomorphism of `S³` is
 isotopic to an orthogonal one, then every smooth diffeomorphism of `S³` is the restriction to the

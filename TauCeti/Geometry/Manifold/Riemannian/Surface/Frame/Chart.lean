@@ -137,7 +137,7 @@ theorem riemannianVolumeForm_coordinateVectorField_pos
         (by simp [Complex.finrank_real_complex])) o Φ (Φ.symm x)) :
     0 < riemannianVolumeForm o x
       ![Φ.coordinateVectorField 1 x, Φ.coordinateVectorField Complex.I x] := by
-  have hsymm := hΦ.partialDiffeomorph_symm hx (by simp)
+  have hsymm := hΦ.partialDiffeomorph_symm hx
   have hX := Φ.mfderiv_symm_coordinateVectorField (by simp) 1 hx
   have hY := Φ.mfderiv_symm_coordinateVectorField (by simp) Complex.I hx
   rw [o.riemannianVolumeForm_eq_areaForm]

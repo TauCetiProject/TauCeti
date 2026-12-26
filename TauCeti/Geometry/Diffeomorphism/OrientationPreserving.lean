@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.Topology
 /-!
 # The orientation-preserving diffeomorphisms and the degree
 
-Let `M` be a manifold with an orientation `o`, and let `n ≠ 0`. The `C^n` diffeomorphisms of `M`
-preserving `o` at every point form the subgroup `Diff⁺(M)`, written
-`Diffeomorph.orientationPreservingSubgroup hn o`, of the group `Diff(M) = TauCeti.Diff I M n`.
+Let `M` be a manifold with an orientation `o`. The `C^n` diffeomorphisms of `M` preserving `o` at
+every point form the subgroup `Diff⁺(M)`, written `Diffeomorph.orientationPreservingSubgroup o`,
+of the group `Diff(M) = TauCeti.Diff I M n`. The topology and degree results below assume `n ≠ 0`.
 
 **Topology.** For compact `M`, where `Diff(M)` carries the weak Whitney topology, `Diff⁺(M)` is open
 and closed (`Diffeomorph.isClopen_orientationPreservingSubgroup`). This holds for diffeomorphisms
@@ -140,8 +140,8 @@ compact manifold `M` preserving an orientation `o` is open and closed in the wea
 topology. -/
 theorem isClopen_orientationPreservingSubgroup (hn : n ≠ 0)
     (o : TauCeti.Manifold.Orientation I M ι) :
-    IsClopen (orientationPreservingSubgroup hn o : Set (TauCeti.Diff I M n)) := by
-  have h : (orientationPreservingSubgroup hn o : Set (TauCeti.Diff I M n)) =
+    IsClopen (orientationPreservingSubgroup (n := n) o : Set (TauCeti.Diff I M n)) := by
+  have h : (orientationPreservingSubgroup (n := n) o : Set (TauCeti.Diff I M n)) =
       {Φ : TauCeti.Diff I M n | ∀ x, IsOrientationPreservingAt o o Φ x} :=
     Set.ext fun _ ↦ mem_orientationPreservingSubgroup_iff
   exact h ▸ isClopen_setOf_forall_isOrientationPreservingAt
@@ -160,10 +160,10 @@ is `Diff⁺(M)` (`Diffeomorph.ker_degreeHom`), and it computes the signed count 
 (`Diffeomorph.degreeAtRegularValue_eq_degreeHom`). -/
 def degreeHom (hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι) :
     TauCeti.Diff I M n →* ℤˣ where
-  toFun Φ := if Φ ∈ orientationPreservingSubgroup hn o then 1 else -1
+  toFun Φ := if Φ ∈ orientationPreservingSubgroup o then 1 else -1
   map_one' := by simp
   map_mul' Φ Ψ := by
-    set S := orientationPreservingSubgroup hn o
+    set S := orientationPreservingSubgroup (n := n) o
     by_cases hΦ : Φ ∈ S <;> by_cases hΨ : Ψ ∈ S
     · simp [hΦ, hΨ, mul_mem hΦ hΨ]
     · simp [hΦ, hΨ, Subgroup.mul_mem_cancel_left S hΦ]
@@ -171,24 +171,24 @@ def degreeHom (hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι) :
     · -- A composite of two orientation-reversing diffeomorphisms preserves orientation.
       have hΦΨ : Φ * Ψ ∈ S := mem_orientationPreservingSubgroup_iff.2 fun x ↦ by
         rw [coe_mul]
-        exact (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hΦ (Ψ x)).comp
-          (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hΨ x)
+        exact (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hn hΦ (Ψ x)).comp
+          (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hn hΨ x)
       simp [hΦ, hΨ, hΦΨ]
 
 variable {hn : n ≠ 0} {o : TauCeti.Manifold.Orientation I M ι} {Φ : TauCeti.Diff I M n}
 
 /-- The degree of an orientation-preserving diffeomorphism is `1`. -/
-theorem degreeHom_of_mem (h : Φ ∈ orientationPreservingSubgroup hn o) : degreeHom hn o Φ = 1 := by
+theorem degreeHom_of_mem (h : Φ ∈ orientationPreservingSubgroup o) : degreeHom hn o Φ = 1 := by
   simp [degreeHom, h]
 
 /-- The degree of a diffeomorphism outside `Diff⁺(M)` is `-1`. -/
-theorem degreeHom_of_notMem (h : Φ ∉ orientationPreservingSubgroup hn o) :
+theorem degreeHom_of_notMem (h : Φ ∉ orientationPreservingSubgroup o) :
     degreeHom hn o Φ = -1 := by
   simp [degreeHom, h]
 
 /-- A diffeomorphism has degree `1` exactly when it preserves the orientation. -/
 @[simp]
-theorem degreeHom_eq_one_iff : degreeHom hn o Φ = 1 ↔ Φ ∈ orientationPreservingSubgroup hn o := by
+theorem degreeHom_eq_one_iff : degreeHom hn o Φ = 1 ↔ Φ ∈ orientationPreservingSubgroup o := by
   refine ⟨fun h ↦ by_contra fun h' ↦ ?_, degreeHom_of_mem⟩
   rw [degreeHom_of_notMem h'] at h
   exact absurd h (by decide)
@@ -196,7 +196,7 @@ theorem degreeHom_eq_one_iff : degreeHom hn o Φ = 1 ↔ Φ ∈ orientationPrese
 /-- A diffeomorphism has degree `-1` exactly when it does not preserve the orientation. -/
 @[simp]
 theorem degreeHom_eq_neg_one_iff :
-    degreeHom hn o Φ = -1 ↔ Φ ∉ orientationPreservingSubgroup hn o := by
+    degreeHom hn o Φ = -1 ↔ Φ ∉ orientationPreservingSubgroup o := by
   refine ⟨fun h h' ↦ ?_, degreeHom_of_notMem⟩
   rw [degreeHom_of_mem h'] at h
   exact absurd h (by decide)
@@ -227,12 +227,13 @@ theorem degreeHom_eq_orientationSign (Φ : TauCeti.Diff I M n) (x : M) :
 
 /-- **`Diff⁺(M)` is the kernel of the degree.** -/
 @[simp]
-theorem ker_degreeHom : (degreeHom hn o).ker = orientationPreservingSubgroup hn o :=
+theorem ker_degreeHom : (degreeHom hn o).ker = orientationPreservingSubgroup o :=
   Subgroup.ext fun _ ↦ degreeHom_eq_one_iff
 
-/-- `Diff⁺(M)` has index at most two in `Diff(M)`. -/
+include hn in
+/-- For `n ≠ 0`, `Diff⁺(M)` has index at most two in the group of `C^n` diffeomorphisms. -/
 theorem index_orientationPreservingSubgroup_le_two :
-    (orientationPreservingSubgroup hn o).index ≤ 2 := by
+    (orientationPreservingSubgroup (n := n) o).index ≤ 2 := by
   rw [← ker_degreeHom hn o, Subgroup.index_ker]
   exact (Subgroup.card_le_card_group _).trans_eq
     (Nat.card_eq_fintype_card.trans Fintype.card_units_int)
@@ -241,26 +242,26 @@ theorem index_orientationPreservingSubgroup_le_two :
 diffeomorphism of a preconnected oriented manifold over any point is its degree. -/
 theorem degreeAtRegularValue_eq_degreeHom (Φ : TauCeti.Diff I M n) (y : M) :
     degreeAtRegularValue o o Φ y = degreeHom hn o Φ := by
-  by_cases h : Φ ∈ orientationPreservingSubgroup hn o
+  by_cases h : Φ ∈ orientationPreservingSubgroup o
   · rw [degreeHom_of_mem h, Units.val_one, ← degreeAtRegularValue_id o y]
     exact Φ.degreeAtRegularValue_comp_diffeomorph_of_isOrientationPreservingAt hn o
       (mem_orientationPreservingSubgroup_iff.1 h) id y
   · rw [degreeHom_of_notMem h, Units.val_neg, Units.val_one,
       ← degreeAtRegularValue_id o y]
     exact Φ.degreeAtRegularValue_comp_diffeomorph_of_isOrientationReversingAt hn o
-      (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup h) id y
+      (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hn h) id y
 
 /-- The mapping degree of a diffeomorphism of a nonempty preconnected oriented manifold is its
 degree. -/
 theorem degree_eq_degreeHom [Nonempty M] (Φ : TauCeti.Diff I M n) :
     TauCeti.degree o o Φ = degreeHom hn o Φ := by
-  by_cases h : Φ ∈ orientationPreservingSubgroup hn o
+  by_cases h : Φ ∈ orientationPreservingSubgroup o
   · rw [degreeHom_of_mem h, Units.val_one, ← degree_id o]
     exact Φ.degree_comp_diffeomorph_of_isOrientationPreservingAt hn o
       (mem_orientationPreservingSubgroup_iff.1 h) id
   · rw [degreeHom_of_notMem h, Units.val_neg, Units.val_one, ← degree_id o]
     exact Φ.degree_comp_diffeomorph_of_isOrientationReversingAt hn o
-      (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup h) id
+      (isOrientationReversingAt_of_notMem_orientationPreservingSubgroup hn h) id
 
 /-- **The degree homomorphism is continuous.** For a compact preconnected manifold `M`, the degree
 homomorphism is continuous for the weak Whitney topology on `Diff(M)` and the discrete topology on
@@ -269,10 +270,10 @@ theorem continuous_degreeHom [CompactSpace M] [IsManifold I n M] : Continuous (d
   have hS := isClopen_orientationPreservingSubgroup hn o
   refine continuous_discrete_rng.2 fun u ↦ ?_
   rcases Int.units_eq_one_or u with rfl | rfl
-  · have : degreeHom hn o ⁻¹' {1} = orientationPreservingSubgroup hn o :=
+  · have : degreeHom hn o ⁻¹' {1} = orientationPreservingSubgroup (n := n) o :=
       Set.ext fun _ ↦ degreeHom_eq_one_iff
     exact this ▸ hS.isOpen
-  · have : degreeHom hn o ⁻¹' {-1} = (orientationPreservingSubgroup hn o : Set _)ᶜ :=
+  · have : degreeHom hn o ⁻¹' {-1} = (orientationPreservingSubgroup (n := n) o : Set _)ᶜ :=
       Set.ext fun _ ↦ degreeHom_eq_neg_one_iff
     exact this ▸ hS.compl.isOpen
 

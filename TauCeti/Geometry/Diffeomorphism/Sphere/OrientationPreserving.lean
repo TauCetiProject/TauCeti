@@ -104,19 +104,26 @@ theorem degreeHom_orthogonalToDiffSphere (A : Matrix.orthogonalGroup (Fin (n + 1
       hA]
     simp
 
-variable {hm o} in
+variable {o} in
 /-- **An orthogonal transformation preserves the orientation of a sphere exactly when it has
 determinant `1`.** For `n ≥ 1` and every orientation `o` of `Sⁿ`, the restriction to `Sⁿ` of an
 orthogonal transformation `A` of `ℝⁿ⁺¹` lies in `Diff⁺(Sⁿ)` exactly when `det A = 1`. -/
 @[simp high]
 theorem orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff
     {A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ} :
-    orthogonalToDiffSphere n m A ∈ Diffeomorph.orientationPreservingSubgroup hm o ↔
+    orthogonalToDiffSphere n m A ∈ Diffeomorph.orientationPreservingSubgroup o ↔
       (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det = 1 := by
-  rw [← Diffeomorph.degreeHom_eq_one_iff, ← degreeHom_orthogonalToDiffSphere hm o A]
-  rcases Int.units_eq_one_or (Diffeomorph.degreeHom hm o (orthogonalToDiffSphere n m A)) with
+  -- The subgroup membership depends only on the underlying map, so use its smooth representative.
+  suffices orthogonalToDiffSphere n ∞ A ∈ Diffeomorph.orientationPreservingSubgroup o ↔
+      (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det = 1 by
+    simpa only [Diffeomorph.mem_orientationPreservingSubgroup_iff, coe_orthogonalToDiffSphere]
+      using this
+  have hreg : (∞ : ℕ∞ω) ≠ 0 := by simp
+  rw [← Diffeomorph.degreeHom_eq_one_iff (hn := hreg), ← degreeHom_orthogonalToDiffSphere hreg o A]
+  rcases Int.units_eq_one_or (Diffeomorph.degreeHom hreg o (orthogonalToDiffSphere n ∞ A)) with
     h | h <;> rw [h] <;> norm_num
 
+include hm in
 /-- **Isotopy classes of sphere diffeomorphisms and `π₀ Diff⁺(Sⁿ)`.** For `n ≥ 1`, `m ≠ 0` and
 every orientation `o` of `Sⁿ`, every `C^m` diffeomorphism of `Sⁿ` is joined, in the weak Whitney
 topology, to the restriction of an orthogonal transformation of `ℝⁿ⁺¹` exactly when the group
@@ -124,8 +131,8 @@ topology, to the restriction of an orthogonal transformation of `ℝⁿ⁺¹` ex
 theorem forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace :
     (∀ f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m,
         ∃ A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ, Joined (orthogonalToDiffSphere n m A) f) ↔
-      PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup hm o) := by
-  set H := Diffeomorph.orientationPreservingSubgroup hm o
+      PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup (n := m) o) := by
+  set H := Diffeomorph.orientationPreservingSubgroup (n := m) o
   have hH := Diffeomorph.isClopen_orientationPreservingSubgroup hm o
   -- `Diff⁺(Sⁿ)` is clopen, so it is path-connected exactly when it lies in the path component of
   -- the identity.
@@ -155,18 +162,19 @@ theorem forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace :
         norm_num
       -- `ρ⁻¹ f` preserves the orientation, so it is joined to the identity and `f` to `ρ`.
       have hρf : ρ⁻¹ * f ∈ H := by
-        rw [← Diffeomorph.degreeHom_eq_one_iff, map_mul, map_inv,
+        rw [← Diffeomorph.degreeHom_eq_one_iff (hn := hm), map_mul, map_inv,
           Diffeomorph.degreeHom_of_notMem hρ, Diffeomorph.degreeHom_of_notMem hf]
         simp
       refine ⟨orthogonalDiagonalReflection ℝ 0, ?_⟩
       simpa only [mul_one, mul_inv_cancel_left] using (h _ hρf).map (continuous_const_mul ρ)
 
+include hm in
 /-- **`Diff⁺(S¹)` is path-connected.** For `m ≠ 0` and every orientation `o` of the circle
 `S¹ ⊆ ℝ²`, every orientation-preserving `C^m` diffeomorphism of `S¹` is isotopic to the identity
 through orientation-preserving diffeomorphisms. -/
 theorem pathConnectedSpace_orientationPreservingSubgroup_circle
     (o : Manifold.Orientation (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (Fin 1)) :
-    PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup hm o) :=
+    PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup (n := m) o) :=
   (forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace hm o).1
     (exists_joined_orthogonalToDiffSphere_circle hm)
 

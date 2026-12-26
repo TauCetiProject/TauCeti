@@ -95,7 +95,7 @@ private theorem isOrientationPreservingAt_ofProd (p : ℝ × M) :
     rw [coe_ofProdDiffeomorph_symm]
     exact isOrientationPreservingAt_ofProd_symm φ o _
   rw [← coe_ofProdDiffeomorph φ 1]
-  exact h.diffeomorph_symm (e := (ofProdDiffeomorph φ 1).symm) one_ne_zero
+  exact h.diffeomorph_symm (e := (ofProdDiffeomorph φ 1).symm)
 
 variable {φ o} (hφ : ∀ x, IsOrientationPreservingAt o o φ x)
 include hφ
@@ -110,7 +110,7 @@ private theorem isOrientationPreservingAt_smul (k : Multiplicative ℤ) (z : Cov
   rw [h]
   exact (isOrientationPreservingAt_ofProd φ o _).comp
     (((isOrientationPreservingAt_add_const _ _).prodMap
-      (isOrientationPreservingAt_zpow hφ (by simp) _ _)).comp
+      (isOrientationPreservingAt_zpow hφ _ _)).comp
       (isOrientationPreservingAt_ofProd_symm φ o z))
 
 variable (φ o)
