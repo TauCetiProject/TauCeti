@@ -77,13 +77,14 @@ private theorem sum_piece {X : A} {n : ℕ} (F : FiniteFlag (abelian A) P X n) :
   exact (h (Fin.last n)).of_iso (asIso (F.filtration.ι.app (Fin.last n)))
 
 /-- The only total over a zero object is zero. -/
-private theorem eq_zero_of_isZero [P.IsClosedUnderIsomorphisms] (hv : P.IsAdditiveOn v) {X : A}
-    {c : G} (h : IsFactorSum P v X c) (hX : IsZero X) : c = 0 := by
+private theorem eq_zero_of_isZero (hv : P.IsAdditiveOn v) {X : A} {c : G}
+    (h : IsFactorSum P v X c) (hX : IsZero X) : c = 0 := by
   induction h with
   | zero _ => rfl
-  | of h =>
-    have : P.ContainsZero := ⟨_, hX, h⟩
-    exact hv.eq_zero_of_isZero hX
+  | @of X h =>
+    have hS : (ShortComplex.mk (0 : X ⟶ X) (𝟙 X) zero_comp).ShortExact :=
+      (ShortComplex.Splitting.ofIsZeroOfIsIso _ hX (inferInstanceAs (IsIso (𝟙 X)))).shortExact
+    exact left_eq_add.mp (hv.map_shortExact hS h h h)
   | @ext S hS _ _ _ _ iha ihb =>
     have := hS.mono_f
     have := hS.epi_g

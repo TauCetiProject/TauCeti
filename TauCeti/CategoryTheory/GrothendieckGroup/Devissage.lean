@@ -32,8 +32,9 @@ an object of the essential image.
 
 * `TauCeti.AbelianK0.devissageEquiv`: the isomorphism `K₀(B) ≃+ K₀(A)`.
 * `TauCeti.AbelianK0.devissageEquivFullSubcategory`: the isomorphism `K₀(B) ≃+ K₀(Q)`, where `Q` is
-  an abelian subcategory of `A` closed under subobjects and quotients whose objects have finite
-  filtrations with factors from `B`. No condition is imposed on the other objects of `A`.
+  a full subcategory of `A` closed under kernels, cokernels and finite products that contains `B`,
+  and whose objects have finite filtrations in `A` with factors from `B`. No condition is imposed on
+  the other objects of `A`.
 
 ## Main results
 
@@ -150,20 +151,20 @@ theorem devissageEquiv_symm_of_eq_sum {X : A} {P : ObjectProperty A} {n : ℕ}
 
 section FullSubcategory
 
-variable (Q : ObjectProperty A) [Q.ContainsZero] [Q.IsClosedUnderSubobjects]
-  [Q.IsClosedUnderQuotients] [Q.IsClosedUnderFiniteProducts]
+variable (Q : ObjectProperty A) [Q.ContainsZero] [Q.IsClosedUnderKernels]
+  [Q.IsClosedUnderCokernels] [Q.IsClosedUnderFiniteProducts]
   [EssentiallySmall.{w''} Q.FullSubcategory] (hF : ∀ Y, Q (F.obj Y))
   (hQ : ∀ X, Q X → (abelian A).hasFiniteFlag F.essImage X)
 
 /-- **The dévissage isomorphism of a full subcategory.** Let `F : B ⥤ A` be a fully faithful exact
-functor. Let `Q` be closed under subobjects, quotients and finite products, contain the values of
+functor. Let `Q` be closed under kernels, cokernels and finite products, contain the values of
 `F`, and consist of objects with a finite flag with factors in the essential image of `F`. Then `F`
 induces an isomorphism from `K₀(B)` to the `K₀` of the abelian category of objects with `Q`. -/
 noncomputable def devissageEquivFullSubcategory :
     AbelianK0.{w'} B ≃+ AbelianK0.{w''} Q.FullSubcategory :=
   devissageEquiv (Q.lift F hF) fun X ↦ by
     rw [Q.essImage_lift]
-    exact hasFiniteFlag_inverseImage_ι (hQ _ X.property)
+    exact hasFiniteFlag_inverseImage_ι (fun _ ⟨Y, ⟨e⟩⟩ ↦ Q.prop_of_iso e (hF Y)) (hQ _ X.property)
 
 omit [EssentiallySmall.{w} A] in
 @[simp]
@@ -188,7 +189,7 @@ theorem devissageEquivFullSubcategory_symm_of_eq_sum {X : Q.FullSubcategory} {P 
     (e : ∀ i, F.obj (Y i) ≅ f.piece i) :
     (devissageEquivFullSubcategory F Q hF hQ).symm (of X) =
       (∑ i, of (Y i) : AbelianK0.{w'} B) := by
-  obtain ⟨g, hg⟩ := f.exists_inverseImage_ι
+  obtain ⟨g, hg⟩ := f.exists_inverseImage_ι fun i ↦ Q.prop_of_iso (e i) (hF (Y i))
   rw [devissageEquivFullSubcategory]
   exact devissageEquiv_symm_of_eq_sum _ _ g Y fun i ↦ Q.isoMk (e i ≪≫ eqToIso (hg i).symm)
 
