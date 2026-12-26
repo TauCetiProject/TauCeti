@@ -12,9 +12,7 @@ public import TauCeti.RingTheory.Derivation.Multiderivation
 import TauCeti.Data.Finset.Update
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Covector
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorField.Derivation
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -67,11 +65,10 @@ The proofs adapt existing Tau Ceti proofs for sections and vector fields.
 * The smoothness of `AlternatingMap.toMultivectorField` follows the proof for
   `ContMDiffSection.ofAlternating`, with the functions `SmoothBumpFunction.bumpCovector β w` in
   place of its sections.
-* Near the centre of `β` these functions are `w ∘ φ`
-  (`SmoothBumpFunction.bumpCovector_eventuallyEq`), and their differentials there are computed as
-  in the coordinate step of `Derivation.contMDiff_vectorField`, through
-  `Filter.EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt` and
-  `TauCeti.CotangentBundle.symmL_trivializationAt_apply`.
+* Near the centre of `β` the differentials of these functions are `w` read through the tangent
+  trivialization (`SmoothBumpFunction.eventually_mvfderiv_bumpCovector`), as in the coordinate step
+  of `Derivation.contMDiff_vectorField`, so the cotangent trivialization reads `w` as these
+  differentials (`TauCeti.CotangentBundle.symmL_trivializationAt_apply`).
 
 ## References
 
@@ -155,18 +152,6 @@ section BumpCovector
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
-/-- Near `x₀`, the differential of `bumpCovector β w`, the function `y ↦ w (β y • φ y)` for a
-smooth bump function `β` and the extended chart `φ` at `x₀`, is `w` read through the tangent
-trivialization: near `x₀` the function is `w ∘ φ`. -/
-private theorem eventually_mvfderiv_bumpCovector {x₀ : M} (β : SmoothBumpFunction I x₀)
-    (w : E →L[ℝ] ℝ) :
-    ∀ᶠ y in 𝓝 x₀, mvfderiv I (β.bumpCovector (n := ⊤) w) y =
-      w ∘L (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y := by
-  filter_upwards [(β.bumpCovector_eventuallyEq (n := ⊤) w).eventuallyEq_nhds,
-    EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt (I := I) EventuallyEq.rfl,
-    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hd hs
-  rw [hy.mvfderiv_eq, w.mvfderiv_comp (mdifferentiableAt_extChartAt hs), hd]
-
 /-- Near `x₀`, the cotangent trivialization at `x₀` reads a model covector `w` as the differential
 of `bumpCovector β w`. -/
 private theorem eventually_symmL_eq_mvfderiv_bumpCovector {x₀ : M} (β : SmoothBumpFunction I x₀)
@@ -174,7 +159,7 @@ private theorem eventually_symmL_eq_mvfderiv_bumpCovector {x₀ : M} (β : Smoot
     ∀ᶠ y in 𝓝 x₀,
       (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).symmL ℝ y w =
         mvfderiv I (β.bumpCovector (n := ⊤) w) y := by
-  filter_upwards [eventually_mvfderiv_bumpCovector β w] with y hy
+  filter_upwards [β.eventually_mvfderiv_bumpCovector w] with y hy
   rw [CotangentBundle.symmL_trivializationAt_apply, hy]
 
 end BumpCovector
