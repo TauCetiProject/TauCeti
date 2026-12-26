@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -22,6 +25,10 @@ at every exponent at least one, including infinity.
 This form of approximation is useful for reducing inequalities involving bounded
 coefficient functions to finite probability models: conditioning all coefficients on
 the final finite algebra preserves the essential bound on their vector-valued sum.
+
+For a finite family of inputs, a single model approximates each conditional expectation
+at its prescribed time. The same model contracts every continuous linear image of the
+joint input, including linear combinations in an incomplete target space.
 
 The construction uses
 `TauCeti.MartingaleOnCover.exists_simple_martingale_restrict_eLpNorm_sub_lt` and
@@ -112,5 +119,53 @@ theorem exists_fin_eLpNorm_condExp_sub_lt (F : Filtration ℕ m) {f : Ω → E} 
     exact lt_of_eq_of_lt (eLpNorm_congr_ae ((Filter.EventuallyEq.rfl).sub heq)) (hfg j hj)
   · rw [eLpNorm_map_measure .of_discrete hπ.aemeasurable, huf n le_rfl]
     exact eLpNorm_condExp_le_eLpNorm f hq
+
+/-- A common finite model for a family of conditional expectations at successive times.
+For every continuous real-linear image of the joint input and every `1 ≤ q ≤ ∞`, the
+`L^q` norm of the image does not increase. In particular, linear relations among the
+inputs are preserved almost everywhere. -/
+theorem exists_fin_eLpNorm_condExp_sub_lt_of_family (F : Filtration ℕ m)
+    {n : ℕ} {a : Fin n → Ω → E} {p : ℝ≥0∞}
+    (ha : ∀ j, MemLp (a j) p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ (N : ℕ) (π : Ω → Fin N)
+      (H : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (b : Fin n → Fin N → E),
+      Measurable π ∧
+      (∀ j : Fin n, eLpNorm (μ[a j | F j.val] - (μ.map π)[b j | H j.val] ∘ π) p μ < ε) ∧
+      ∀ {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+        (T : (Fin n → E) →L[ℝ] G) (q : ℝ≥0∞), 1 ≤ q →
+        eLpNorm (fun z ↦ T (fun j ↦ b j z)) q (μ.map π) ≤
+          eLpNorm (fun ω ↦ T (fun j ↦ a j ω)) q μ := by
+  let f : Ω → Fin n → E := fun ω j ↦ a j ω
+  have hf : MemLp f p μ := memLp_pi_iff.mpr ha
+  obtain ⟨N, π, H, v, hπ, ⟨A, -, -, hv⟩, happrox, -⟩ :=
+    F.exists_fin_eLpNorm_condExp_sub_lt hf hp hp_top n hε
+  -- Keep the ambient σ-algebra in scope after naming the terminal algebra A.
+  let := m
+  refine ⟨N, π, H, fun j z ↦ v z j, hπ, fun j ↦ ?_, fun {G} _ _ T q hq ↦ ?_⟩
+  · let P : (Fin n → E) →L[ℝ] E := ContinuousLinearMap.proj j
+    have h₁ : P ∘ μ[f | F j.val] =ᵐ[μ] μ[a j | F j.val] :=
+      P.comp_condExp_comm (hf.integrable hp)
+    have h₂ : P ∘ (μ.map π)[v | H j.val] =ᵐ[μ.map π] (μ.map π)[fun z ↦ v z j | H j.val] :=
+      P.comp_condExp_comm (f := v) .of_finite
+    refine lt_of_le_of_lt (eLpNorm_mono_ae ?_ ?_) (happrox j.val j.isLt.le)
+    · exact integrable_condExp.aestronglyMeasurable.sub
+        (StronglyMeasurable.of_discrete.comp_measurable hπ).aestronglyMeasurable
+    · filter_upwards [h₁, ae_of_ae_map hπ.aemeasurable h₂] with ω hω hω'
+      simp only [Function.comp_apply, P, ContinuousLinearMap.proj_apply] at hω hω'
+      simp only [Pi.sub_apply, Function.comp_apply, ← hω, ← hω']
+      exact norm_le_pi_norm (μ[f | F j.val] ω - (μ.map π)[v | H j.val] (π ω)) j
+  · -- Pass to the completion only for the conditional expectation of the image.
+    let J : G →ₗᵢ[ℝ] UniformSpace.Completion G := UniformSpace.Completion.toComplₗᵢ
+    let L := J.toContinuousLinearMap.comp T
+    have hcond := L.comp_condExp_comm (m := A) (hf.integrable hp)
+    rw [eLpNorm_map_measure .of_discrete hπ.aemeasurable]
+    calc
+      _ = eLpNorm (L ∘ μ[f | A]) q μ := by
+        rw [← hv]
+        exact (J.eLpNorm_comp (fun ω ↦ T (v (π ω))) q μ).symm
+      _ = eLpNorm (μ[L ∘ f | A]) q μ := eLpNorm_congr_ae hcond
+      _ ≤ eLpNorm (L ∘ f) q μ := eLpNorm_condExp_le_eLpNorm _ hq
+      _ = _ := J.eLpNorm_comp (fun ω ↦ T (f ω)) q μ
 
 end MeasureTheory.Filtration
