@@ -90,7 +90,8 @@ volume basis and `b^∨` over its dual basis, and the Casimir element commutes w
 ## References
 
 * M. Khovanov and P. Seidel, *Quivers, Floer cohomology, and braid group actions*, J. Amer. Math.
-  Soc. 15 (2002) (the complexes `R_i` and `R_i'` of the zigzag algebra `A_m`).
+  Soc. 15 (2002) (the complexes `R_i` and `R_i'` of their ring `A_m`, a quotient of the zigzag
+  algebra of a chain).
 * R. S. Huerfano and M. Khovanov, *A category for the adjoint representation*, J. Algebra 246
   (2001) (zigzag algebras of arbitrary graphs and the same complexes).
 -/
