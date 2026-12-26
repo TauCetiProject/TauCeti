@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import Mathlib.Topology.Compactness.LocallyFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Sites.Zariski.Coproduct
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Over
 
 /-!
 # Coproducts of copies of a base scheme
@@ -39,12 +39,12 @@ variable {S : Scheme.{u}}
 /-- A coproduct of copies of the base regarded as a scheme over the base. -/
 @[expose]
 def sigmaConstOver (ι : Type v) [Small.{u} ι] : Over S :=
-  Over.mk (Sigma.desc (fun _ : ι ↦ 𝟙 S))
+  sigmaOver fun _ : ι ↦ Over.mk (𝟙 S)
 
 /-- The inclusion of one copy of the base into the coproduct. -/
-def sigmaConstOverι {ι : Type v} [Small.{u} ι] (i : ι) :
+abbrev sigmaConstOverι {ι : Type v} [Small.{u} ι] (i : ι) :
     Over.mk (𝟙 S) ⟶ sigmaConstOver (S := S) ι :=
-  Over.homMk (Sigma.ι (fun _ : ι ↦ S) i) (Sigma.ι_comp_desc _ _)
+  sigmaOverι (fun _ : ι ↦ Over.mk (𝟙 S)) i
 
 variable {ι : Type v} [Small.{u} ι]
 
@@ -61,33 +61,9 @@ theorem sigmaConstOver_hom :
   (rfl)
 
 /-- The underlying morphism of a summand inclusion is the scheme coprojection. -/
-@[simp]
 theorem sigmaConstOverι_left (i : ι) :
     (sigmaConstOverι (S := S) i).left = Sigma.ι (fun _ : ι ↦ S) i :=
-  (rfl)
-
-private theorem exists_section_sigmaConstOver_of_pair
-    {P : (Over S)ᵒᵖ ⥤ Type (u + 1)}
-    {a : ι → P.obj (op (Over.mk (𝟙 S)))}
-    (t : (Over.sigmaPresheaf P).obj (op (sigmaConstOver (S := S) ι).left))
-    (h : ∀ i, (Over.sigmaPresheaf P).map (sigmaConstOverι (S := S) i).left.op t =
-      ⟨𝟙 S, a i⟩) :
-    ∃ s : P.obj (op (sigmaConstOver (S := S) ι)),
-      (⟨(sigmaConstOver (S := S) ι).hom, s⟩ :
-        (Over.sigmaPresheaf P).obj (op (sigmaConstOver (S := S) ι).left)) = t ∧
-      ∀ i, P.map (sigmaConstOverι (S := S) i).op s = a i := by
-  obtain ⟨q, s⟩ := t
-  have hq : q = (sigmaConstOver (S := S) ι).hom := by
-    apply Sigma.hom_ext
-    intro i
-    have hi := congrArg Sigma.fst (h i)
-    rw [Over.sigmaPresheaf_map, sigmaConstOverι_left] at hi
-    rw [sigmaConstOver_hom, Sigma.ι_comp_desc]
-    exact hi
-  subst q
-  refine ⟨s, rfl, fun i ↦ ?_⟩
-  exact eq_of_heq (Sigma.mk.inj
-    ((Over.sigmaPresheaf_map_left_mk (sigmaConstOverι (S := S) i) s).symm.trans (h i))).2
+  sigmaOverι_left _ i
 
 /-- Sections of a presheaf over the base glue on a coproduct of copies of the base when
 the associated presheaf of pairs is a Zariski sheaf. -/
@@ -95,39 +71,17 @@ theorem existsUnique_section_sigmaConstOver {P : (Over S)ᵒᵖ ⥤ Type (u + 1)
     (hP : Presieve.IsSheaf Scheme.zariskiTopology (Over.sigmaPresheaf P))
     (a : ι → P.obj (op (Over.mk (𝟙 S)))) :
     ∃! s : P.obj (op (sigmaConstOver (S := S) ι)),
-      ∀ i, P.map (sigmaConstOverι (S := S) i).op s = a i := by
-  let F := Over.sigmaPresheaf P
-  let sectionMap (i : ι) : uliftYoneda.{u + 1}.obj S ⟶ F :=
-    uliftYonedaEquiv.symm ⟨𝟙 S, a i⟩
-  obtain ⟨b, hb, huniq⟩ := existsUnique_uliftYoneda_sigma_desc (U := fun _ : ι ↦ S) hP sectionMap
-  let t : F.obj (op (∐ fun _ : ι ↦ S)) := uliftYonedaEquiv b
-  have hres (i : ι) : F.map (sigmaConstOverι (S := S) i).left.op t = ⟨𝟙 S, a i⟩ := by
-    rw [sigmaConstOverι_left]
-    exact (uliftYonedaEquiv_naturality b (Sigma.ι (fun _ : ι ↦ S) i).op).trans
-      ((congrArg uliftYonedaEquiv (hb i)).trans (uliftYonedaEquiv.apply_symm_apply _))
-  obtain ⟨s, hs, hmap⟩ := exists_section_sigmaConstOver_of_pair t hres
-  refine ⟨s, hmap, fun z hz ↦ ?_⟩
-  let z' : F.obj (op (∐ fun _ : ι ↦ S)) :=
-    ⟨(sigmaConstOver (S := S) ι).hom, z⟩
-  have hrestrict (i : ι) :
-      F.map (sigmaConstOverι (S := S) i).left.op
-        ⟨(sigmaConstOver (S := S) ι).hom, z⟩ = ⟨𝟙 S, a i⟩ :=
-    (Over.sigmaPresheaf_map_left_mk (sigmaConstOverι (S := S) i) z).trans
-      (congrArg (Sigma.mk (𝟙 S)) (hz i))
-  have h := huniq (uliftYonedaEquiv.symm z') fun i ↦ by
-    rw [uliftYonedaEquiv_symm_naturality_left, ← sigmaConstOverι_left]
-    exact congrArg uliftYonedaEquiv.symm (hrestrict i)
-  have hz' : z' = t :=
-    (uliftYonedaEquiv.apply_symm_apply z').symm.trans (congrArg uliftYonedaEquiv h)
-  exact eq_of_heq (Sigma.mk.inj (hz'.trans hs.symm)).2
+      ∀ i, P.map (sigmaConstOverι (S := S) i).op s = a i :=
+  existsUnique_section_sigmaOver (fun _ : ι ↦ Over.mk (𝟙 S)) hP a
 
 /-- Each copy of the base is an open subscheme of the coproduct. -/
 instance (i : ι) : IsOpenImmersion (sigmaConstOverι (S := S) i).left :=
-  inferInstanceAs (IsOpenImmersion (Sigma.ι (fun _ : ι ↦ S) i))
+  inferInstanceAs (IsOpenImmersion (sigmaOverι (fun _ : ι ↦ Over.mk (𝟙 S)) i).left)
 
 /-- Each copy of the base is a closed subscheme of the coproduct. -/
-instance (i : ι) : IsClosedImmersion (sigmaConstOverι (S := S) i).left :=
-  inferInstanceAs (IsClosedImmersion (Sigma.ι (fun _ : ι ↦ S) i))
+instance (i : ι) : IsClosedImmersion (sigmaConstOverι (S := S) i).left := by
+  rw [sigmaConstOverι_left]
+  exact isClosedImmersion_sigmaι (fun _ : ι ↦ S) i
 
 /-- The projection from the coproduct of copies of the base is flat. -/
 instance : Flat (sigmaConstOver (S := S) ι).hom :=
@@ -152,16 +106,9 @@ theorem eq_comp_sigmaConstOverι_of_range_subset {T : Over S}
     (a : T ⟶ sigmaConstOver ι) (i : ι)
     (h : Set.range a.left ⊆ Set.range (sigmaConstOverι (S := S) i).left) :
     a = Over.mkIdTerminal.from T ≫ sigmaConstOverι i := by
-  let j := sigmaConstOverι (S := S) i
-  have : IsOpenImmersion j.left := inferInstanceAs (IsOpenImmersion (sigmaConstOverι i).left)
-  let l := IsOpenImmersion.lift j.left a.left h
-  have hl : l ≫ j.left = a.left := IsOpenImmersion.lift_fac _ _ _
-  have hlj : l = T.hom := by
-    have hj : j.left ≫ (sigmaConstOver (S := S) ι).hom = 𝟙 S := Over.w j
-    rw [← Over.w a, ← hl, Category.assoc, hj]
-    exact (Category.comp_id l).symm
-  apply Over.OverMorphism.ext
-  rw [← hl, hlj, Over.comp_left, Over.mkIdTerminal_from_left]
+  obtain ⟨l, hl⟩ := exists_comp_sigmaOverι_of_range_subset (fun _ : ι ↦ Over.mk (𝟙 S)) a i h
+  rw [Over.mkIdTerminal.hom_ext l (Over.mkIdTerminal.from T)] at hl
+  exact hl.symm
 
 /-- Two maps into the coproduct agree if, at each point, their images lie in a common
 summand. -/
@@ -169,27 +116,8 @@ theorem sigmaConstOver_hom_ext {T : Over S} {a b : T ⟶ sigmaConstOver ι}
     (h : ∀ x : T.left, ∃ i : ι,
       a.left x ∈ Set.range (sigmaConstOverι (S := S) i).left ∧
       b.left x ∈ Set.range (sigmaConstOverι (S := S) i).left) : a = b := by
-  let j (i : ι) := (sigmaConstOverι (S := S) i).left
-  have (i : ι) : IsOpenImmersion (j i) :=
-    inferInstanceAs (IsOpenImmersion (sigmaConstOverι i).left)
-  let U (i : ι) := a.left ⁻¹ᵁ (j i).opensRange ⊓ b.left ⁻¹ᵁ (j i).opensRange
-  have hc : IsOpenCover U := by
-    refine .mk (top_unique fun x _ ↦ ?_)
-    obtain ⟨i, ha, hb⟩ := h x
-    exact Opens.mem_iSup.mpr ⟨i, ⟨ha, hb⟩⟩
-  apply Over.OverMorphism.ext
-  refine Scheme.Cover.hom_ext (T.left.openCoverOfIsOpenCover U hc) _ _ fun i ↦ ?_
-  let t : Over S := Over.mk ((U i).ι ≫ T.hom)
-  let g : t ⟶ T := Over.homMk (U i).ι rfl
-  have ha : Set.range (g ≫ a).left ⊆ Set.range (j i) := by
-    rintro _ ⟨x, rfl⟩
-    exact x.property.1
-  have hb : Set.range (g ≫ b).left ⊆ Set.range (j i) := by
-    rintro _ ⟨x, rfl⟩
-    exact x.property.2
-  exact congrArg Over.Hom.left
-    ((eq_comp_sigmaConstOverι_of_range_subset _ _ ha).trans
-      (eq_comp_sigmaConstOverι_of_range_subset _ _ hb).symm)
+  exact sigmaOver_hom_ext (fun _ : ι ↦ Over.mk (𝟙 S)) h
+    (fun _ _ a' b' _ _ ↦ Over.mkIdTerminal.hom_ext a' b')
 
 /-- A map from a connected scheme over the base factors through one copy of the base. -/
 theorem exists_eq_comp_sigmaConstOverι_of_connectedSpace {T : Over S} [ConnectedSpace T.left]
@@ -208,8 +136,9 @@ def sigmaConstOverHomEquiv (T : Over S) : (T ⟶ sigmaConstOver ι) ≃ LocallyC
   invFun φ := Over.homMk (φ.toSigma T.hom) (φ.toSigma_sigmaDesc T.hom)
   left_inv f := sigmaConstOver_hom_ext fun x ↦ by
     have hx (f : T ⟶ sigmaConstOver ι) {i : ι} (hi : sigmaIndex (fun _ : ι ↦ S) (f.left x) = i) :
-        f.left x ∈ Set.range (sigmaConstOverι (S := S) i).left :=
-      (Set.ext_iff.mp (sigmaIndex_fiber (fun _ : ι ↦ S) i) (f.left x)).mp hi
+        f.left x ∈ Set.range (sigmaConstOverι (S := S) i).left := by
+      rw [sigmaConstOverι_left]
+      exact (Set.ext_iff.mp (sigmaIndex_fiber (fun _ : ι ↦ S) i) (f.left x)).mp hi
     exact ⟨_, hx _ (LocallyConstant.sigmaIndex_toSigma _ _ x), hx f rfl⟩
   right_inv φ := LocallyConstant.ext (φ.sigmaIndex_toSigma T.hom)
 
@@ -235,8 +164,11 @@ theorem sigmaConstOverHomEquiv_comp {T T' : Over S} (g : T' ⟶ T) (f : T ⟶ si
 /-- The inclusion of the `i`-th summand corresponds to the constant function `i`. -/
 -- Not `@[simp]`: `Over.mk_left` simplifies the type of the left-hand side.
 theorem sigmaConstOverHomEquiv_ι (i : ι) :
-    sigmaConstOverHomEquiv (Over.mk (𝟙 S)) (sigmaConstOverι i) = .const _ i :=
-  LocallyConstant.ext fun x ↦ sigmaIndex_ι (fun _ : ι ↦ S) i x
+    sigmaConstOverHomEquiv (Over.mk (𝟙 S)) (sigmaConstOverι i) = .const _ i := by
+  apply LocallyConstant.ext
+  intro x
+  rw [sigmaConstOverHomEquiv_apply, sigmaConstOverι_left]
+  exact sigmaIndex_ι (fun _ : ι ↦ S) i x
 
 end
 
