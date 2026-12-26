@@ -50,6 +50,7 @@ Cauchy–Riemann operator `D_u^N [ξ] = [D_u ξ]` of a curve with critical point
 * `TauCeti.generalizedNormalPrebundle`: the generalized normal bundle `N_u`, as a vector
   prebundle with model fibre `Fin (dim N - 2) → ℝ`.
 * `TauCeti.generalizedNormalComplexStructure`: the complex structure `J_N [v] = [J v]` on `N_u`.
+* `TauCeti.generalizedNormalProjection`: the complex linear projection `u^*(TN, J) → (N_u, J_N)`.
 
 ## Main results
 
@@ -70,6 +71,9 @@ Cauchy–Riemann operator `D_u^N [ξ] = [D_u ξ]` of a curve with critical point
   complex vector bundle.
 * `TauCeti.two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two`: its complex rank is
   `m - 1`.
+* `TauCeti.generalizedNormalProjection_surjective`,
+  `TauCeti.contMDiff_generalizedNormalProjection`: the projection `u^*(TN, J) → (N_u, J_N)` is
+  surjective in every fibre and smooth.
 
 ## References
 
@@ -333,5 +337,95 @@ theorem two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two (x : S) 
   have hc : ((generalizedNormalComplexStructure hJu hne).almostComplexStructureAt x
       ).complexFinrank = finrank ℂ ((generalizedNormalComplexStructure hJu hne).Fiber x) := rfl
   omega
+
+/-! ### The projection `u*TN → N_u` -/
+
+local notation "V" => ((u : S → N) *ᵖ (TangentSpace I))
+
+/-- The complex structure of the generalized normal bundle. -/
+local notation "K" => generalizedNormalComplexStructure hJu hne
+
+/-- The complex structure `x ↦ J (u x)` of the restricted tangent bundle. -/
+local notation "P" => SmoothAlmostComplexStructure.pullbackComplexStructure J u
+
+/-- The quotient maps `T_{u x} N → N_u(x)` intertwine the complex structures of `u*TN` and
+`N_u`. -/
+private theorem mkQL_pullbackComplexStructure_apply (x : S) (v : V x) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    (generalizedTangentSpace I u x).mkQL (J.pullbackComplexStructure u x v) =
+      generalizedNormalComplexStructure hJu hne x ((generalizedTangentSpace I u x).mkQL v) :=
+  (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
+    (pullbackComplexStructure_apply_apply J u x v)).trans
+      (generalizedNormalComplexStructure_mk hJu hne x v).symm
+
+/-- The complex linear projection of the fibre of `u^*(TN, J)` at `x` onto the fibre of the
+generalized normal bundle `(N_u, J_N)`, `v ↦ [v]`. -/
+def generalizedNormalProjection (x : S) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    (J.pullbackComplexStructure u).Fiber x →L[ℂ]
+      (generalizedNormalComplexStructure hJu hne).Fiber x :=
+  letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  (P).fiberMapOfIntertwines K (fun x ↦ (generalizedTangentSpace I u x).mkQL)
+    (mkQL_pullbackComplexStructure_apply hJu hne) x
+
+/-- The projection `u^*(TN, J) → (N_u, J_N)` takes classes of the underlying tangent vectors. -/
+@[simp]
+theorem fiberEquiv_generalizedNormalProjection (x : S)
+    (v : (J.pullbackComplexStructure u).Fiber x) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    (generalizedNormalComplexStructure hJu hne).fiberEquiv x
+        (generalizedNormalProjection hJu hne x v) =
+      Submodule.Quotient.mk ((J.pullbackComplexStructure u).fiberEquiv x v) :=
+  letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  (P).fiberEquiv_fiberMapOfIntertwines (f := id) K
+    (fun x ↦ (generalizedTangentSpace I u x).mkQL)
+    (mkQL_pullbackComplexStructure_apply hJu hne) x v
+
+/-- The projection `u^*(TN, J) → (N_u, J_N)` is surjective in every fibre. -/
+theorem generalizedNormalProjection_surjective (x : S) :
+    Function.Surjective (generalizedNormalProjection hJu hne x) := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  intro w
+  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ ((K).fiberEquiv x w)
+  refine ⟨((P).fiberEquiv x).symm v, ((K).fiberEquiv x).injective ?_⟩
+  rw [fiberEquiv_generalizedNormalProjection, ContinuousLinearEquiv.apply_symm_apply, hv]
+
+variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G')]
+
+/-- The projection `u^*(TN, J) → (N_u, J_N)` is a smooth bundle map. -/
+theorem contMDiff_generalizedNormalProjection :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    letI := VectorBundle.restrictScalars ℝ ℂ G (J.pullbackComplexStructure u).Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' (generalizedNormalComplexStructure hJu hne).Fiber
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G →L[ℝ] G')) ∞ fun x ↦
+      TotalSpace.mk' (G →L[ℝ] G') (E := fun x ↦ (J.pullbackComplexStructure u).Fiber x →L[ℝ]
+        (generalizedNormalComplexStructure hJu hne).Fiber x) x
+        ((generalizedNormalProjection hJu hne x).restrictScalars ℝ) := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  exact (P).contMDiff_hom_fiberMapOfIntertwines_id G
+    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x)) G'
+    (contMDiff_generalizedNormalComplexStructure hJu hne) _
+    ((contMDiff_hom_bundle_iff (E₁ := V) (E₂ := fun x ↦ V x ⧸ generalizedTangentSpace I u x)
+      (fun y ↦ (generalizedTangentSpace I u y).mkQL)).2
+        (contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne))
 
 end TauCeti

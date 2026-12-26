@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.CategoryTheory.Subobject.Functor
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Subobject.Image
-import TauCeti.CategoryTheory.Subobject.Pullback
 
 /-!
 # Subobjects along an exact functor
