@@ -45,7 +45,7 @@ Translation invariance is a hypothesis of its own; invariance under proper rigid
 
 ## Main results
 
-* `TauCeti.apply_add_add_smul_segment_add`: Cauchy's equation without monotonicity.
+* `TauCeti.apply_add_add_smul_segment_zero_left_add`: Cauchy's equation without monotonicity.
 * `TauCeti.exists_abs_sub_le_mul_hausdorffDist`: a Lipschitz bound inside each fixed ball.
 * `TauCeti.apply_add_smul_segment_eq`: `φ (K + t • [u, v]) = φ K + t (φ (K + [u, v]) - φ K)` for
   `t ≥ 0`.
@@ -79,7 +79,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
 
 /-- Adding segments in one direction gives Cauchy's equation for the increment of a
 translation-invariant valuation, even without monotonicity. -/
-theorem apply_add_add_smul_segment_add (hval : IsConvexValuation φ)
+theorem apply_add_add_smul_segment_zero_left_add (hval : IsConvexValuation φ)
     (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
     {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K) (v : E) {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) :
     φ (K + (s + r) • segment ℝ 0 v) + φ K =
@@ -112,7 +112,7 @@ private theorem apply_add_smul_segment_zero_left_eq (hval : IsConvexValuation φ
     exact (mem_add_smul_segment_zero_left_iff r.coe_nonneg v x).2 ⟨α, ⟨h₀, h₁.trans hsr⟩, hx⟩
   have hlin := hmonoP.apply_eq_mul_of_map_add (fun s r ↦ by
     simp only [NNReal.coe_add]
-    linarith [apply_add_add_smul_segment_add hval htr hK hKc v
+    linarith [apply_add_add_smul_segment_zero_left_add hval htr hK hKc v
       s.coe_nonneg r.coe_nonneg]) t.toNNReal
   simp only [Real.coe_toNNReal _ ht, NNReal.coe_one, one_smul] at hlin
   linarith
@@ -240,7 +240,7 @@ private theorem apply_le_apply_add_of_hausdorffDist_le (hval : IsConvexValuation
   simp only [one_smul] at hQc hQv hQ0
   -- `K ⊆ L + t • Q`.
   have hsub : K ⊆ L + ∑ i, t • segment ℝ (-w i) (w i) := by
-    refine (subset_add_closedBall_hausdorffDist hL
+    refine (hL.subset_add_closedBall_hausdorffDist
       (hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded)).trans ?_
     have h := smul_set_mono (a := t) hw
     rw [smul_unitClosedBall_of_nonneg ht₀, Finset.smul_sum] at h

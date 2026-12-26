@@ -36,7 +36,7 @@ frequencies in a ball and a function with frequencies in an annulus.
   not in `s + closedBall 0 r`.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
-* `TauCeti.subset_add_closedBall_hausdorffDist`: a set lies in a compact set plus the
+* `IsCompact.subset_add_closedBall_hausdorffDist`: a set lies in a compact set plus the
   closed ball whose radius is their Hausdorff distance, when that distance is finite.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
 * `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
@@ -73,7 +73,8 @@ theorem closedBall_zero_add_diff_ball_subset {E : Type*} [SeminormedAddCommGroup
 
 /-- A set lies within its Hausdorff distance of a compact set `Q`, when that distance is
 finite: `P ⊆ Q + closedBall 0 (hausdorffDist P Q)`. -/
-theorem subset_add_closedBall_hausdorffDist {E : Type*} [SeminormedAddCommGroup E]
+theorem _root_.IsCompact.subset_add_closedBall_hausdorffDist {E : Type*}
+    [SeminormedAddCommGroup E]
     {P Q : Set E} (hQ : IsCompact Q) (hPQ : hausdorffEDist P Q ≠ ⊤) :
     P ⊆ Q + closedBall 0 (hausdorffDist P Q) := by
   intro x hx
