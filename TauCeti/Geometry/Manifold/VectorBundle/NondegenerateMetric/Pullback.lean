@@ -126,15 +126,8 @@ theorem pullback_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 theorem signature_pullback (x : M) :
     (g.pullback hf hdf).signature x = g.signature (f x) := by
   obtain ⟨D, hD⟩ := hdf x
-  have hequiv : QuadraticMap.Equivalent (g.pullback hf hdf x).toBilinForm.toQuadraticMap
-      (g (f x)).toBilinForm.toQuadraticMap :=
-    ⟨{ toLinearEquiv := D.toLinearEquiv
-       map_app' := fun v ↦ by
-        simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
-          pullback_apply, ← hD, LinearEquiv.toFun_eq_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
-          ContinuousLinearEquiv.coe_coe] }⟩
-  exact Prod.ext (by rw [signature_fst, signature_fst, hequiv.sigPos_eq])
-    (by rw [signature_snd, signature_snd, hequiv.sigNeg_eq])
+  refine signature_eq_of_linearEquiv _ _ D.toLinearEquiv fun v ↦ ?_
+  rw [pullback_apply, ← hD, ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_coe]
 
 /-- A smooth map with invertible differentials is a local isometry from the pullback of a smooth
 nondegenerate metric to that metric. -/
