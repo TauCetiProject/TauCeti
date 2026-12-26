@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.MoebiusBand
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
@@ -129,6 +129,46 @@ theorem coreCircle_apply_one (t : ℝ) : coreCircle t 1 = 2 * Real.sin (2 * π *
 @[simp]
 theorem coreCircle_apply_two (t : ℝ) : coreCircle t 2 = 0 := (rfl)
 
+/-- The first coordinate of the unit width direction. -/
+@[simp]
+theorem coreWidth_apply_zero (t : ℝ) :
+    coreWidth t 0 = Real.cos (π * t) * Real.cos (2 * π * t) := (rfl)
+
+/-- The second coordinate of the unit width direction. -/
+@[simp]
+theorem coreWidth_apply_one (t : ℝ) :
+    coreWidth t 1 = Real.cos (π * t) * Real.sin (2 * π * t) := (rfl)
+
+/-- The third coordinate of the unit width direction. -/
+@[simp]
+theorem coreWidth_apply_two (t : ℝ) : coreWidth t 2 = Real.sin (π * t) := (rfl)
+
+/-- The first coordinate of the normal along the core. -/
+@[simp]
+theorem coreNormal_apply_zero (t : ℝ) :
+    coreNormal t 0 = Real.cos (2 * π * t) * Real.sin (π * t) := (rfl)
+
+/-- The second coordinate of the normal along the core. -/
+@[simp]
+theorem coreNormal_apply_one (t : ℝ) :
+    coreNormal t 1 = Real.sin (2 * π * t) * Real.sin (π * t) := (rfl)
+
+/-- The third coordinate of the normal along the core. -/
+@[simp]
+theorem coreNormal_apply_two (t : ℝ) : coreNormal t 2 = -Real.cos (π * t) := (rfl)
+
+/-- The first coordinate of the tangent along the core. -/
+@[simp]
+theorem coreTangent_apply_zero (t : ℝ) : coreTangent t 0 = -Real.sin (2 * π * t) := (rfl)
+
+/-- The second coordinate of the tangent along the core. -/
+@[simp]
+theorem coreTangent_apply_one (t : ℝ) : coreTangent t 1 = Real.cos (2 * π * t) := (rfl)
+
+/-- The tangent along the core is horizontal. -/
+@[simp]
+theorem coreTangent_apply_two (t : ℝ) : coreTangent t 2 = 0 := (rfl)
+
 /-- The first coordinate of the strip. -/
 @[simp]
 theorem stripMap_apply_zero (t s : ℝ) :
@@ -148,34 +188,34 @@ theorem stripMap_apply_one (t s : ℝ) :
 theorem stripMap_apply_two (t s : ℝ) : stripMap t s 2 = s * Real.sin (π * t) := by
   simp [stripMap, coreCircle, coreWidth]
 
-/-- A curve in `ℝ³` with `C^n` coordinates is `C^n`. -/
-private theorem contDiff_toLp_vec3 {n : ℕ∞ω} {a b c : ℝ → ℝ} (ha : ContDiff ℝ n a)
-    (hb : ContDiff ℝ n b) (hc : ContDiff ℝ n c) :
-    ContDiff ℝ n (fun t ↦ (!₂[a t, b t, c t] : EuclideanSpace ℝ (Fin 3))) := by
-  refine contDiff_piLp' _ fun i ↦ ?_
-  fin_cases i
-  exacts [ha, hb, hc]
-
 /-- The core circle is `C^n` for every `n`, including the analytic case `n = ω`. -/
 @[fun_prop]
-theorem contDiff_coreCircle {n : ℕ∞ω} : ContDiff ℝ n coreCircle :=
-  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) contDiff_const
+theorem contDiff_coreCircle {n : ℕ∞ω} : ContDiff ℝ n coreCircle := by
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, coreCircle_apply_zero,
+    coreCircle_apply_one, coreCircle_apply_two] <;> fun_prop
 
 /-- The unit width direction is `C^n` for every `n`, including the analytic case `n = ω`. -/
 @[fun_prop]
-theorem contDiff_coreWidth {n : ℕ∞ω} : ContDiff ℝ n coreWidth :=
-  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) (by fun_prop)
+theorem contDiff_coreWidth {n : ℕ∞ω} : ContDiff ℝ n coreWidth := by
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, coreWidth_apply_zero,
+    coreWidth_apply_one, coreWidth_apply_two] <;> fun_prop
 
 /-- The unit normal along the core is `C^n` for every `n`, including the analytic case `n = ω`. -/
 @[fun_prop]
-theorem contDiff_coreNormal {n : ℕ∞ω} : ContDiff ℝ n coreNormal :=
-  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) (by fun_prop)
+theorem contDiff_coreNormal {n : ℕ∞ω} : ContDiff ℝ n coreNormal := by
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, coreNormal_apply_zero,
+    coreNormal_apply_one, coreNormal_apply_two] <;> fun_prop
 
 /-- The unit tangent of the core circle is `C^n` for every `n`, including the analytic case
 `n = ω`. -/
 @[fun_prop]
-theorem contDiff_coreTangent {n : ℕ∞ω} : ContDiff ℝ n coreTangent :=
-  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) contDiff_const
+theorem contDiff_coreTangent {n : ℕ∞ω} : ContDiff ℝ n coreTangent := by
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, coreTangent_apply_zero,
+    coreTangent_apply_one, coreTangent_apply_two] <;> fun_prop
 
 /-- The strip on the covering plane is `C^n` for every `n`, including the analytic case `n = ω`. -/
 theorem contDiff_stripMap {n : ℕ∞ω} : ContDiff ℝ n (fun p : ℝ × ℝ ↦ stripMap p.1 p.2) := by
