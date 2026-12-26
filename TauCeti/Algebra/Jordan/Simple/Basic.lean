@@ -35,7 +35,8 @@ complemented by its orthogonal complement for the trace form
 (`Submodule.IsJordanIdeal.exists_isCompl`). So a subalgebra that is a Jordan ideal is simple
 exactly when it is a minimal nonzero ideal
 (`NonUnitalSubalgebra.isSimpleJordan_iff_isMinimalNonzeroIdeal`). In particular each summand of
-`TauCeti.Jordan.simpleDecomposition` is a simple algebra, with its own unit by
+`TauCeti.Jordan.simpleDecomposition` is a simple algebra
+(`Submodule.IsMinimalNonzeroIdeal.isSimpleJordan`), with its own unit by
 `Submodule.existsUnique_forall_mul_eq_self_of_mul_mem`.
 
 On a unital simple such algebra, any two associative bilinear forms, the first nondegenerate, are
@@ -181,6 +182,15 @@ theorem NonUnitalSubalgebra.isSimpleJordan_iff_isMinimalNonzeroIdeal
   refine ⟨isMinimalNonzeroIdeal_of_isSimpleJordan hS, fun h ↦ ?_⟩
   obtain ⟨_, hT, hST⟩ := hS.exists_isCompl
   exact isSimpleJordan_of_isMinimalNonzeroIdeal h hT hST
+
+/-- In a finite-dimensional formally real Jordan algebra over a real closed field, every minimal
+nonzero ideal is simple as an algebra in its own right. This applies to each summand of
+`TauCeti.Jordan.simpleDecomposition`. -/
+theorem Submodule.IsMinimalNonzeroIdeal.isSimpleJordan {I : Submodule K J}
+    (hI : I.IsMinimalNonzeroIdeal) :
+    IsSimpleJordan K (I.toNonUnitalSubalgebra fun _ _ _ hy ↦
+      hI.isJordanIdeal.mul_mem_left _ hy) :=
+  (NonUnitalSubalgebra.isSimpleJordan_iff_isMinimalNonzeroIdeal hI.isJordanIdeal).mpr hI
 
 end FormallyReal
 
