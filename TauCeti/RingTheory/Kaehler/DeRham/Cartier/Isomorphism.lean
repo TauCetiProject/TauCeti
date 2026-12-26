@@ -9,9 +9,11 @@ public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
 # The Cartier isomorphism for polynomial algebras
@@ -90,18 +92,10 @@ private noncomputable abbrev eulerOp (i : σ) :
     Module.End A (ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :=
   (euler i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero
 
-private theorem dualDerivation_mvPolynomialBasis (i : σ) :
-    (mvPolynomialBasis A σ).dualDerivation i = pderiv i := by
-  classical
-  refine MvPolynomial.derivation_ext fun j ↦ ?_
-  rw [(mvPolynomialBasis A σ).dualDerivation_apply_of_kaehlerD_eq
-    (fun k ↦ (mvPolynomialBasis_apply A σ k).symm), pderiv_X]
-  simp [Pi.single_apply, eq_comm]
-
 private theorem deRhamLieDeriv_euler (i : σ) :
     (euler (A := A) i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero =
       eulerLie (mvPolynomialBasis A σ) X i := by
-  rw [eulerLie_def, dualDerivation_mvPolynomialBasis]
+  rw [eulerLie_def, KaehlerDifferential.dualDerivation_mvPolynomialBasis]
 
 /-! ### The monomial basis and weights -/
 
@@ -123,11 +117,8 @@ private theorem eulerOp_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
 
 private theorem eulerOp_pow_formBasis (i : σ) (n : ℕ) (x : (σ →₀ ℕ) × Finset σ) :
     (eulerOp i ^ n) (mvPolynomialFormBasis A σ x) =
-      ((weight x i : A) ^ n) • mvPolynomialFormBasis A σ x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, LinearMap.map_smul, eulerOp_formBasis,
-      smul_smul, pow_succ]
+      ((weight x i : A) ^ n) • mvPolynomialFormBasis A σ x :=
+  Module.End.pow_apply_of_eq_smul (eulerOp_formBasis i x) n
 
 end Basis
 

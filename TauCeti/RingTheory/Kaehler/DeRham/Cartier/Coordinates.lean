@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Data.Nat.ModEq
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.PMonomialOperator
 import TauCeti.RingTheory.Kaehler.Frobenius.Generation
@@ -156,10 +159,9 @@ include hb in
 private theorem eulerLie_pow_monomialForm (i : ι) (n : ℕ) (c : frobeniusImage R A p) (a : ι → ℕ)
     (S : Finset ι) : (eulerLie b s i ^ n) (monomialForm b s c a S) =
       weight a S i ^ n • monomialForm b s c a S := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, map_nsmul,
-      eulerLie_monomialForm hb, smul_smul, pow_succ]
+  rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_pow]
+  exact Module.End.pow_apply_of_eq_smul
+    ((eulerLie_monomialForm hb i c a S).trans (Nat.cast_smul_eq_nsmul R _ _).symm) n
 
 include hb in
 /-- An operator commuting with `d`, homotopic to the identity on closed forms, which projects onto
@@ -201,22 +203,22 @@ private theorem exists_weightProjection (T : Finset ι) :
 variable (b s p) in
 /-- The combination `∑ S, β S • cartierForm S` with coefficients in the Frobenius image. -/
 noncomputable def cartierSum :
-    (Finset ι → frobeniusImage R A p) →+ ExteriorAlgebra A Ω[A⁄R] where
-  toFun β := ∑ S, (β S : A) • cartierForm b s p S
-  map_zero' := by simp
-  map_add' β γ := by simp [add_smul, sum_add_distrib]
+    (Finset ι → frobeniusImage R A p) →+ ExteriorAlgebra A Ω[A⁄R] :=
+  (Fintype.linearCombination (frobeniusImage R A p) (cartierForm b s p)).toAddMonoidHom
 
 omit [Fact p.Prime] [CharP A p] in
 /-- The value of `cartierSum` is the sum defining it. -/
 theorem cartierSum_apply (β : Finset ι → frobeniusImage R A p) :
-    cartierSum b s p β = ∑ S, (β S : A) • cartierForm b s p S := (rfl)
+    cartierSum b s p β = ∑ S, (β S : A) • cartierForm b s p S :=
+  Fintype.linearCombination_apply (frobeniusImage R A p) (cartierForm b s p) β
 
 omit [Fact p.Prime] [CharP A p] in
 /-- `cartierSum` takes the family with single value `c` at `S` to `c • cartierForm S`. -/
 @[simp]
 theorem cartierSum_single (S : Finset ι) (c : frobeniusImage R A p) :
     cartierSum b s p (Pi.single S c) = (c : A) • cartierForm b s p S := by
-  rw [cartierSum_apply, sum_eq_single S (fun T _ hT ↦ by simp [hT]) (by simp), Pi.single_eq_same]
+  rw [cartierSum, LinearMap.toAddMonoidHom_coe, Fintype.linearCombination_apply_single]
+  rfl
 
 omit [Fact p.Prime] [CharP A p] in
 private theorem smul_cartierForm (c : frobeniusImage R A p) (S : Finset ι) :
@@ -232,16 +234,18 @@ private theorem exists_monomialForm_eq {a : ι → ℕ} {S : Finset ι} (h : ∀
     ∃ c' : frobeniusImage R A p, monomialForm b s c a S = (c' : A) • cartierForm b s p S := by
   have hp := (Fact.out : p.Prime).two_le
   have ha (i : ι) : a i = a i / p * p + if i ∈ S then p - 1 else 0 := by
-    obtain ⟨q, hq⟩ := h i
-    simp only [weight] at hq
-    have := Nat.div_add_mod' (a i) p
-    split_ifs at hq ⊢ with hi
-    · obtain ⟨q, rfl⟩ : ∃ r, q = r + 1 := ⟨q - 1, by rcases q with _ | q <;> simp_all⟩
-      have h₁ : a i = p - 1 + p * q := by rw [mul_add] at hq; omega
-      rw [h₁, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt (by omega)]
-      ring
-    · rw [add_zero] at hq ⊢
-      rw [hq, Nat.mul_div_cancel_left _ (by omega), mul_comm]
+    have hi := h i
+    simp only [weight] at hi
+    split_ifs at hi ⊢ with hS
+    · have hmod : a i % p = p - 1 := by
+        have hm := (Nat.modEq_sub_one_iff_dvd_add_one (by omega)).2 hi
+        simpa [Nat.ModEq, Nat.mod_eq_of_lt (by omega : p - 1 < p)] using hm
+      rw [← hmod]
+      exact (Nat.div_add_mod' (a i) p).symm
+    · rw [add_zero] at hi
+      have hmod : a i % p = 0 := Nat.modEq_zero_iff_dvd.2 hi
+      rw [← hmod]
+      exact (Nat.div_add_mod' (a i) p).symm
   refine ⟨c * ⟨_, pow_mem_frobeniusImage R A p (∏ i, s i ^ (a i / p))⟩, ?_⟩
   rw [smul_cartierForm, monomialForm, monomialForm]
   congr 1
@@ -258,10 +262,8 @@ private theorem mem_closure_monomialForm (z : ExteriorAlgebra A Ω[A⁄R]) :
       monomialForm b s c a S = z} := by
   rw [← b.ExteriorAlgebra.sum_repr z]
   refine sum_mem fun S _ ↦ ?_
-  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial ι (frobeniusImage R A p),
-      MvPolynomial.aeval s q = b.ExteriorAlgebra.repr z S := by
-    rw [← AlgHom.mem_range, ← Algebra.adjoin_range_eq_range_aeval, hs]
-    exact Algebra.mem_top
+  obtain ⟨q, hq⟩ := (MvPolynomial.aeval_surjective_iff_adjoin_range_eq_top.mpr hs)
+    (b.ExteriorAlgebra.repr z S)
   rw [← hq, MvPolynomial.aeval_def, MvPolynomial.eval₂_eq', sum_smul]
   exact sum_mem fun v _ ↦ AddSubgroup.subset_closure ⟨_, v, S, rfl⟩
 

@@ -7,12 +7,12 @@ module
 
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Kaehler.Basic
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import Mathlib.Algebra.Algebra.Epi
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.RingTheory.Unramified.Basic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Kaehler.DualDerivation
 
 /-!
@@ -60,14 +60,14 @@ theorem eq_top_of_span_kaehlerD_eq_top
     rw [(KaehlerDifferential.ideal_fg B A).isNilpotent_iff_le_nilradical,
       ← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
     rintro _ ⟨a, rfl⟩
-    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp ((1 : A) ⊗ₜ[B] a - a ⊗ₜ[B] 1) (a ⊗ₜ[B] 1)
     have hp0 : (p : A ⊗[B] A) = 0 := by
       rw [← map_natCast (algebraMap A (A ⊗[B] A)), CharP.cast_eq_zero, map_zero]
     have ha : (1 : A) ⊗ₜ[B] (a ^ p) = (a ^ p) ⊗ₜ[B] 1 := by
       simpa [Algebra.smul_def] using
         (TensorProduct.smul_tmul (⟨a ^ p, hB a⟩ : B) (1 : A) (1 : A)).symm
     refine ⟨p, ?_⟩
-    simpa [hp0, Algebra.TensorProduct.tmul_pow, ha] using hr
+    rw [TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp (by rw [hp0, zero_mul])]
+    simp [Algebra.TensorProduct.tmul_pow, ha]
   have hepi : Algebra.IsEpi B A := by
     refine (Algebra.isEpi_iff_forall_one_tmul_eq B A).2 fun a ↦ ?_
     have h := Algebra.FormallyUnramified.ext (R := B) (A := A) _ hI

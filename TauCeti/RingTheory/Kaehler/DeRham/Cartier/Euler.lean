@@ -136,19 +136,14 @@ theorem eulerLie_list_prod [DecidableEq ι] (i : ι) (l : List ι) :
     congr 1
     split_ifs <;> simp [add_comm]
 
-private theorem sort_count_eq_ite [LinearOrder ι] (S : Finset ι) (i : ι) :
-    S.sort.count i = if i ∈ S then 1 else 0 := by
-  split_ifs with hi
-  · exact List.count_eq_one_of_mem (sort_nodup _ _) ((mem_sort _).2 hi)
-  · exact List.count_eq_zero_of_not_mem (by simpa using hi)
-
 include hb in
 /-- `eulerLie b s i` acts on the wedge basis element `b.ExteriorAlgebra S` by `1` if `i ∈ S` and
 `0` otherwise. -/
 theorem eulerLie_basis [LinearOrder ι] (i : ι) (S : Finset ι) :
     eulerLie b s i (b.ExteriorAlgebra S) = (if i ∈ S then 1 else 0 : A) • b.ExteriorAlgebra S := by
   rw [b.exteriorAlgebra_eq_prod_map_sort, List.map_map, Function.comp_def, eulerLie_list_prod hb,
-    sort_count_eq_ite]
+    ← Multiset.coe_count, Finset.sort_eq, Multiset.count_eq_of_nodup S.nodup]
+  simp only [Finset.mem_val]
   split_ifs <;> simp
 
 end EulerBasis
