@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.AlgebraicStability
+import TauCeti.Algebra.QuadraticDiscriminant
+import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
 
 /-!
 # Checks for uniqueness of the stage vector
@@ -111,28 +113,20 @@ theorem implicitMidpoint_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y 
 
 /-! ### The gap `h μ < α` is needed -/
 
-/-- At `h μ = 1` every vector is an implicit Euler stage vector from `y = 0` for the field
-`f r u = μ • u`: the stage equation `k = μ • (h • k)` holds identically. -/
-theorem implicitEuler_isStage_smul_of_mul_eq_one {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {μ t h : ℝ} (hμ : h * μ = 1) (k : Fin 1 → E) :
-    implicitEuler.IsStage (fun _ u ↦ μ • u) t 0 h k := by
-  refine isStage_iff.mpr fun i ↦ ?_
-  fin_cases i
-  simp [smul_smul, mul_comm μ h, hμ]
-
 /-- **The gap `h μ < α` is needed in `TauCeti.ButcherTableau.isStage_unique`.** The
 uniqueness statement `implicitEuler_isStage_unique` fails when `h μ < 1` is weakened to
-`h μ ≤ 1`: the field `f r u = u` on `ℝ` has one-sided Lipschitz constant `1`, and at `h = 1` both
-`0` and `1` are stage vectors from `y = 0`. -/
+`h μ ≤ 1`: the field `f r u = u` on `ℝ` has one-sided Lipschitz constant `1`, and at `h = 1` every
+vector, in particular `0` and `1`, is a stage vector from `y = 0`
+(`implicitEuler_isStage_linear_of_zero`). -/
 theorem implicitEuler_not_isStage_unique_of_mul_le_one :
     ¬∀ (f : ℝ → ℝ → ℝ) (μ h : ℝ), (∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) →
       0 ≤ h → h * μ ≤ 1 → ∀ k k' : Fin 1 → ℝ, implicitEuler.IsStage f 0 0 h k →
         implicitEuler.IsStage f 0 0 h k' → k = k' := fun H ↦ by
-  have hf : ∀ r u v : ℝ, ⟪(1 : ℝ) • u - (1 : ℝ) • v, u - v⟫_ℝ ≤ 1 * ‖u - v‖ ^ 2 := fun _ u v ↦ by
-    rw [one_smul, one_smul, one_mul, real_inner_self_eq_norm_sq]
-  have h := congrFun (H _ 1 1 hf zero_le_one (mul_one 1).le 0 1
-    (implicitEuler_isStage_smul_of_mul_eq_one (one_mul 1) 0)
-    (implicitEuler_isStage_smul_of_mul_eq_one (one_mul 1) 1)) 0
+  have hf : ∀ r u v : ℝ, ⟪1 * u - 1 * v, u - v⟫_ℝ ≤ 1 * ‖u - v‖ ^ 2 := fun _ u v ↦ by
+    simp only [one_mul, real_inner_self_eq_norm_sq, le_refl]
+  have h := congrFun (H (fun _ u ↦ 1 * u) 1 1 hf zero_le_one (mul_one 1).le 0 1
+    (implicitEuler_isStage_linear_of_zero 1 0 1 (mul_one 1) 0)
+    (implicitEuler_isStage_linear_of_zero 1 0 1 (mul_one 1) 1)) 0
   norm_num at h
 
 /-! ### The two-stage Radau IIA tableau -/
@@ -168,7 +162,8 @@ theorem radauIIA_inv_quadratic_lower_bound_weights_iff {α : ℝ} :
 /-- For the two-stage Radau IIA tableau with the weight `d = (1, 1)`, the lower bound on the
 quadratic form of `A⁻¹` holds exactly for `α ≤ 2 - √17 / 2`, the smallest eigenvalue of
 `(3/2, -2; -2, 5/2)`. This constant is negative (`radauIIA_exists_inv_quadratic_neg`), so with
-this weight the theorem gives no uniqueness for dissipative fields, unlike the weight `d = b`. -/
+this weight dissipativity alone (`μ = 0`) gives no uniqueness, unlike the weight `d = b`; the
+theorem still applies to fields with `h μ < 2 - √17 / 2`. -/
 theorem radauIIA_inv_quadratic_lower_bound_one_iff {α : ℝ} :
     (∀ ξ : Fin 2 → ℝ, α * ∑ i, ξ i ^ 2 ≤
       ∑ i, ∑ j, radauIIA.A⁻¹ i j * ξ i * ξ j) ↔
@@ -182,16 +177,11 @@ theorem radauIIA_inv_quadratic_lower_bound_one_iff {α : ℝ} :
     have h := H ![4, √17 - 1]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h
     nlinarith
-  · -- At the smallest eigenvalue the form is a square up to the positive factor `(√17 - 1) / 2`.
+  · -- At the smallest eigenvalue the shifted form has discriminant `0`.
     set a := ξ 0
     set b := ξ 1
-    have hsq : (√17 - 1) / 2 *
-        ((3 / 2 - (2 - √17 / 2)) * a ^ 2 - 4 * a * b + (5 / 2 - (2 - √17 / 2)) * b ^ 2) =
-          ((√17 - 1) / 2 * a - 2 * b) ^ 2 := by
-      linear_combination b ^ 2 / 4 * hs
-    have hQ : 0 ≤ (3 / 2 - (2 - √17 / 2)) * a ^ 2 - 4 * a * b +
-        (5 / 2 - (2 - √17 / 2)) * b ^ 2 :=
-      nonneg_of_mul_nonneg_right (hsq ▸ sq_nonneg _) (by linarith)
+    have hQ := nonneg_of_discrim_le_zero (a := 3 / 2 - (2 - √17 / 2)) (b := -4)
+      (c := 5 / 2 - (2 - √17 / 2)) (by linarith) (by rw [discrim]; nlinarith) a b
     nlinarith [mul_nonneg (sub_nonneg.mpr hα) (add_nonneg (sq_nonneg a) (sq_nonneg b))]
 
 /-- The quadratic form of the two-stage Radau IIA matrix `A⁻¹` is indefinite: it takes the value
