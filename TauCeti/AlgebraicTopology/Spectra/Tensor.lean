@@ -190,10 +190,18 @@ lemma levelSmashFreeIso_inv_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
     (f : K ⟶ K') (L : PointedSSet.{0}) :
     (free n).map (f ▷ L) ≫ (levelSmashFreeIso n K').inv.app L =
       (levelSmashFreeIso n K).inv.app L ≫ (levelSmashRight L).map ((free n).map f) := by
+  have h : (SymmetricSequence.free n).map (f ▷ L) ≫
+      (SymmetricSequence.freeTensorFreeNatIso n 0 K').inv.app L =
+      (SymmetricSequence.freeTensorFreeNatIso n 0 K).inv.app L ≫
+        (SymmetricSequence.free n).map f ▷ (SymmetricSequence.free 0).obj L := by
+    simp only [SymmetricSequence.freeTensorFreeNatIso_inv_app]
+    have hn := SymmetricSequence.freeTensorFreeIso_inv_naturality n 0 f (𝟙 L)
+    simp only [CategoryTheory.Functor.map_id, tensorHom_id] at hn
+    exact hn
   apply Mod.Hom.ext
   rw [Mod.comp_hom', Mod.comp_hom', levelSmashFreeIso_inv_app_hom,
     levelSmashFreeIso_inv_app_hom, levelSmashRight_map_hom, free_map_hom, free_map_hom,
-    ← whiskerLeft_comp_assoc, SymmetricSequence.freeTensorFreeZeroIso_inv_app_naturality,
+    ← whiskerLeft_comp_assoc, h,
     whiskerLeft_comp_assoc, Category.assoc, associator_inv_naturality_middle]
 
 /-- The free-smash comparison `(levelSmashFreeIso n K).hom.app L` is natural in the

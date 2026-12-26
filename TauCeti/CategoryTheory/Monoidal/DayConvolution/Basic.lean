@@ -285,6 +285,22 @@ variable {C : Type u₁} [Category.{v₁} C] {V : Type u₂} [Category.{v₂} V]
 
 /-! ### The monoidal structure along the Day convolution units -/
 
+/-- The Day pairing associated to a morphism is natural in both arguments. -/
+@[reassoc]
+lemma tensorHom_comp_η_app_comp_natTrans_app {X Y Z : C ⊛⥤ V}
+    (α : X ⊗ Y ⟶ Z)
+    {p q p' q' : C} (σ : p ⟶ p') (τ : q ⟶ q') :
+    (X.functor.map σ ⊗ₘ Y.functor.map τ) ≫
+        (DayFunctor.η X Y).app (p', q') ≫ α.natTrans.app (p' ⊗ q') =
+      (DayFunctor.η X Y).app (p, q) ≫ α.natTrans.app (p ⊗ q) ≫ Z.functor.map (σ ⊗ₘ τ) := by
+  let δ := DayFunctor.η X Y ≫ Functor.whiskerLeft (tensor C) α.natTrans
+  have h := δ.naturality (CategoryTheory.Prod.mkHom σ τ)
+  simp only [δ, NatTrans.comp_app, Functor.whiskerLeft_app, Category.assoc,
+    externalProductBifunctor_obj_map, Functor.comp_map, tensor_map, tensor_obj,
+    MonoidalCategory.tensorHom_def] at h
+  rw [MonoidalCategory.tensorHom_def, MonoidalCategory.tensorHom_def σ τ, Category.assoc]
+  exact h
+
 /-- The left whiskering `F ◁ g` restricted along the Day convolution unit `η F G`. -/
 @[reassoc (attr := simp)]
 lemma η_app_comp_whiskerLeft_natTrans_app (F : C ⊛⥤ V) {G G' : C ⊛⥤ V} (g : G ⟶ G') (x y : C) :

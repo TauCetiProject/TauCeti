@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Spectra.Free
+public import TauCeti.AlgebraicTopology.Spectra.Free.Basic
 public import TauCeti.AlgebraicTopology.Spectra.SphereMonoid
 public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits

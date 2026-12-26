@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.AddBasepoint
-public import TauCeti.AlgebraicTopology.Spectra.Free
+public import TauCeti.AlgebraicTopology.Spectra.Free.Smash
 public import TauCeti.AlgebraicTopology.Spectra.StructureMap
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Closed
@@ -44,7 +44,7 @@ then yields the free mapping-space identifications `Map(F_n K, E) ≅ Map_*(K, E
 
 * `SymmetricSequence.tensorFreeZeroι X K n`: the isomorphism `X_n ∧ K ⟶ (X ⊗ G₀ K)_n`, natural in
   `X` and `K` and `Σ_n`-equivariant.
-* `SymmetricSequence.freeTensorFreeZeroIso n K`: the isomorphism `G_n K ⊗ G₀ L ≅ G_n (K ∧ L)`,
+* `SymmetricSequence.freeTensorFreeNatIso n 0 K`: the isomorphism `G_n K ⊗ G₀ L ≅ G_n (K ∧ L)`,
   natural in `L`.
 * `SymmetricSpectrum.levelSmash X`: the functor `K ↦ X ∧ K`.
 * `SymmetricSpectrum.mappingSpace X`: the functor `Y ↦ Map(X, Y)`.
@@ -179,155 +179,21 @@ lemma tensorFreeZeroι_comp_whiskerLeft_freeZeroUnitIso_hom (X : SymmetricSequen
   refine h.trans ?_
   rw [CategoryTheory.Functor.map_id, Category.comp_id]
 
-/-- The canonical comparison map `G_n (K ∧ L) ⟶ G_n K ⊗ G₀ L`, adjoint to the generator
-inclusion `K ∧ L ⟶ (G_n K)_n ∧ L ≅ (G_n K ⊗ G₀ L)_n`. -/
-private noncomputable def freeTensorFreeZeroHom (n : ℕ) (K L : PointedSSet.{0}) :
-    (free n).obj (K ⊗ L) ⟶ (free n).obj K ⊗ (free 0).obj L :=
-  ((freeEvaluationAdjunction n).homEquiv _ _).symm
-    (freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n)
-
-@[reassoc]
-private lemma freeι_comp_freeTensorFreeZeroHom (n : ℕ) (K L : PointedSSet.{0}) :
-    freeι n (K ⊗ L) ≫ (freeTensorFreeZeroHom n K L).natTrans.app (FiniteBijection.mk n) =
-      freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n :=
-  freeι_comp_homEquiv_symm n _
-
-/-- Level `m` of `G_n (K ∧ L)` is isomorphic to `(G_n K)_m ∧ L`, since `tensorRight L`
-preserves the defining coproduct. -/
-private noncomputable def freeTensorLevelIso (n m : ℕ) (K L : PointedSSet.{0}) :
-    ((free n).obj (K ⊗ L)).functor.obj (FiniteBijection.mk m) ≅
-      ((free n).obj K).functor.obj (FiniteBijection.mk m) ⊗ L :=
-  freeLevelIso n m (K ⊗ L) ≪≫
-    (Limits.PreservesCoproduct.iso (tensorRight L)
-      (fun _ : FiniteBijection.mk n ⟶ FiniteBijection.mk m ↦ K)).symm ≪≫
-    (tensorRight L).mapIso (freeLevelIso n m K).symm
-
-private lemma freeι_comp_map_comp_freeTensorLevelIso_hom (n m : ℕ) (K L : PointedSSet.{0})
-    (σ : FiniteBijection.mk n ⟶ FiniteBijection.mk m) :
-    freeι n (K ⊗ L) ≫ ((free n).obj (K ⊗ L)).functor.map σ ≫
-        (freeTensorLevelIso n m K L).hom =
-      (freeι n K ≫ ((free n).obj K).functor.map σ) ▷ L := by
-  calc
-    freeι n (K ⊗ L) ≫ ((free n).obj (K ⊗ L)).functor.map σ ≫
-        (freeTensorLevelIso n m K L).hom
-      = (freeι n (K ⊗ L) ≫ ((free n).obj (K ⊗ L)).functor.map σ ≫
-          (freeLevelIso n m (K ⊗ L)).hom) ≫
-          (Limits.sigmaComparison (tensorRight L) fun _ ↦ K) ≫
-          (tensorRight L).map (freeLevelIso n m K).inv := by
-        simp only [freeTensorLevelIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
-          PreservesCoproduct.iso_inv, Category.assoc]
-    _ = (Limits.Sigma.ι (fun _ : FiniteBijection.mk n ⟶ FiniteBijection.mk m ↦ K ⊗ L) σ ≫
-          (Limits.sigmaComparison (tensorRight L) fun _ ↦ K)) ≫
-          (tensorRight L).map (freeLevelIso n m K).inv := by
-        rw [freeι_comp_map_comp_freeLevelIso_hom, Category.assoc]
-    _ = _ := by
-        have hσ := Limits.ι_comp_sigmaComparison (tensorRight L)
-          (fun _ : FiniteBijection.mk n ⟶ FiniteBijection.mk m ↦ K) σ
-        dsimp only [Functor.flip_obj_obj, curriedTensor_obj_obj,
-          Functor.flip_obj_map, curriedTensor_map_app] at hσ ⊢
-        rw [hσ, ← comp_whiskerRight, ι_comp_freeLevelIso_inv]
-
-private lemma isIso_freeTensorFreeZeroHom_app (n m : ℕ) (K L : PointedSSet.{0}) :
-    IsIso ((freeTensorFreeZeroHom n K L).natTrans.app (FiniteBijection.mk m)) := by
-  have heq : (freeTensorFreeZeroHom n K L).natTrans.app (FiniteBijection.mk m) =
-      (freeTensorLevelIso n m K L).hom ≫ tensorFreeZeroι ((free n).obj K) L m := by
-    refine free_level_hom_ext fun σ ↦ ?_
-    have hnat := map_whiskerRight_comp_tensorFreeZeroι ((free n).obj K) L σ
-    have hstep := freeι_comp_map_comp_freeTensorLevelIso_hom n m K L σ
-    rw [(freeTensorFreeZeroHom n K L).natTrans.naturality σ,
-      freeι_comp_freeTensorFreeZeroHom_assoc]
-    dsimp only [free, Functor.comp_obj] at hnat hstep ⊢
-    rw [← hnat, ← comp_whiskerRight_assoc, ← hstep, Category.assoc, Category.assoc]
-  rw [heq]
-  infer_instance
-
-private lemma isIso_freeTensorFreeZeroHom (n : ℕ) (K L : PointedSSet.{0}) :
-    IsIso (freeTensorFreeZeroHom n K L) :=
-  (DayFunctor.Hom.isIso_iff_isIso_app (freeTensorFreeZeroHom n K L)).2 fun ⟨m⟩ ↦
-    isIso_freeTensorFreeZeroHom_app n m K L
-
-private lemma freeTensorFreeZeroHom_naturality (n : ℕ) (K : PointedSSet.{0})
-    {L L' : PointedSSet.{0}} (f : L ⟶ L') :
-    (free n).map (K ◁ f) ≫ freeTensorFreeZeroHom n K L' =
-      freeTensorFreeZeroHom n K L ≫ (free n).obj K ◁ (free 0).map f := by
-  calc
-    (free n).map (K ◁ f) ≫ freeTensorFreeZeroHom n K L'
-      = ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-            ((free n).obj K ⊗ (free 0).obj L')).symm
-          (K ◁ f ≫ (freeι n K ▷ L' ≫ tensorFreeZeroι ((free n).obj K) L' n)) :=
-        ((freeEvaluationAdjunction n).homEquiv_naturality_left_symm (K ◁ f) _).symm
-    _ = ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-            ((free n).obj K ⊗ (free 0).obj L')).symm
-          ((freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n) ≫
-            ((free n).obj K ◁ (free 0).map f).natTrans.app (FiniteBijection.mk n)) := by
-        have hsq : K ◁ f ≫ freeι n K ▷ L' ≫ tensorFreeZeroι ((free n).obj K) L' n =
-            (freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n) ≫
-              ((free n).obj K ◁ (free 0).map f).natTrans.app (FiniteBijection.mk n) := by
-          rw [whisker_exchange_assoc, tensorFreeZeroι_naturality_right, Category.assoc]
-        exact congrArg ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-          ((free n).obj K ⊗ (free 0).obj L')).symm hsq
-    _ = freeTensorFreeZeroHom n K L ≫ (free n).obj K ◁ (free 0).map f :=
-        (freeEvaluationAdjunction n).homEquiv_naturality_right_symm _
-          ((free n).obj K ◁ (free 0).map f)
-
-/-- Smashing a free symmetric sequence `G_n K` on the right with `G₀ L` is naturally isomorphic
-in `L` to `G_n (K ∧ L)`. -/
-noncomputable def freeTensorFreeZeroIso (n : ℕ) (K : PointedSSet.{0}) :
-    free 0 ⋙ tensorLeft ((free n).obj K) ≅ tensorLeft K ⋙ free n :=
-  (NatIso.ofComponents
-    (fun L ↦ have := isIso_freeTensorFreeZeroHom n K L; asIso (freeTensorFreeZeroHom n K L))
-    (fun f ↦ freeTensorFreeZeroHom_naturality n K f)).symm
-
-private lemma freeTensorFreeZeroIso_inv_app (n : ℕ) (K L : PointedSSet.{0}) :
-    (freeTensorFreeZeroIso n K).inv.app L = freeTensorFreeZeroHom n K L := (rfl)
-
-/-- On the generating level `n`, `(freeTensorFreeZeroIso n K).inv.app L` sends the generator
+/-- On the generating level `n`, `(freeTensorFreeNatIso n 0 K).inv.app L` sends the generator
 `K ∧ L` to `(freeι n K ▷ L) ≫ tensorFreeZeroι ((free n).obj K) L n`. -/
-@[reassoc (attr := simp)]
-lemma freeι_comp_freeTensorFreeZeroIso_inv_app (n : ℕ) (K L : PointedSSet.{0}) :
-    freeι n (K ⊗ L) ≫ ((freeTensorFreeZeroIso n K).inv.app L).natTrans.app (FiniteBijection.mk n) =
-      freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n :=
-  freeι_comp_freeTensorFreeZeroHom n K L
-
-/-- The inverse free-tensor comparison `(freeTensorFreeZeroIso n K).inv.app L` is natural in the
-generating pointed simplicial set `K`. -/
-@[reassoc]
-lemma freeTensorFreeZeroIso_inv_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
-    (f : K ⟶ K') (L : PointedSSet.{0}) :
-    (free n).map (f ▷ L) ≫ (freeTensorFreeZeroIso n K').inv.app L =
-      (freeTensorFreeZeroIso n K).inv.app L ≫ (free n).map f ▷ (free 0).obj L := by
-  rw [freeTensorFreeZeroIso_inv_app, freeTensorFreeZeroIso_inv_app]
-  calc
-    (free n).map (f ▷ L) ≫ freeTensorFreeZeroHom n K' L
-      = ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-            ((free n).obj K' ⊗ (free 0).obj L)).symm
-          (f ▷ L ≫ (freeι n K' ▷ L ≫ tensorFreeZeroι ((free n).obj K') L n)) :=
-        ((freeEvaluationAdjunction n).homEquiv_naturality_left_symm (f ▷ L) _).symm
-    _ = ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-            ((free n).obj K' ⊗ (free 0).obj L)).symm
-          ((freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n) ≫
-            ((free n).map f ▷ (free 0).obj L).natTrans.app (FiniteBijection.mk n)) := by
-        have hsq : f ▷ L ≫ freeι n K' ▷ L ≫ tensorFreeZeroι ((free n).obj K') L n =
-            (freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n) ≫
-              ((free n).map f ▷ (free 0).obj L).natTrans.app (FiniteBijection.mk n) := by
-          rw [← comp_whiskerRight_assoc, freeι_naturality, comp_whiskerRight_assoc,
-            Category.assoc, tensorFreeZeroι_naturality_left]
-        exact congrArg ((freeEvaluationAdjunction n).homEquiv (K ⊗ L)
-          ((free n).obj K' ⊗ (free 0).obj L)).symm hsq
-    _ = freeTensorFreeZeroHom n K L ≫ (free n).map f ▷ (free 0).obj L :=
-        (freeEvaluationAdjunction n).homEquiv_naturality_right_symm _
-          ((free n).map f ▷ (free 0).obj L)
-
-/-- The free-tensor comparison `(freeTensorFreeZeroIso n K).hom.app L` is natural in the
-generating pointed simplicial set `K`. -/
-@[reassoc]
-lemma freeTensorFreeZeroIso_hom_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
-    (f : K ⟶ K') (L : PointedSSet.{0}) :
-    (free n).map f ▷ (free 0).obj L ≫ (freeTensorFreeZeroIso n K').hom.app L =
-      (freeTensorFreeZeroIso n K).hom.app L ≫ (free n).map (f ▷ L) :=
-  (CommSq.mk (freeTensorFreeZeroIso_inv_app_naturality n f L) :
-    CommSq ((free n).map (f ▷ L)) ((freeTensorFreeZeroIso n K).app L).symm.hom
-      ((freeTensorFreeZeroIso n K').app L).symm.hom ((free n).map f ▷ (free 0).obj L)).vert_inv.w
+@[reassoc (attr := simp↓)]
+lemma freeι_comp_freeTensorFreeNatIso_zero_inv_app (n : ℕ) (K L : PointedSSet.{0}) :
+    freeι n (K ⊗ L) ≫ ((freeTensorFreeNatIso n 0 K).inv.app L).natTrans.app (FiniteBijection.mk n) =
+      freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n := by
+  rw [freeTensorFreeNatIso_inv_app, tensorFreeZeroι_def]
+  refine (freeι_comp_freeTensorFreeIso_inv n 0 K L).trans ?_
+  let F := ((free n).obj K ⊗ (free 0).obj L).functor
+  have hρ : F.map (ρ_ (FiniteBijection.mk n)).hom = 𝟙 (F.obj (FiniteBijection.mk n)) :=
+    (congrArg F.map (FiniteBijection.rightUnitor_hom _)).trans (F.map_id _)
+  rw [freeTensorι_def, MonoidalCategory.tensorHom_def, hρ]
+  rw [Category.assoc]
+  -- The identity lives over degree n, definitionally the tensor degree n + 0.
+  erw [Category.comp_id]
 
 end SymmetricSequence
 
@@ -506,17 +372,12 @@ lemma tensorFreeZeroι_comp_levelSmash_smashPowStructureMap
 `L` to `F_n (K ∧ L)`. -/
 noncomputable def levelSmashFreeIso (n : ℕ) (K : PointedSSet.{0}) :
     levelSmash ((free n).obj K) ≅ MonoidalCategory.tensorLeft K ⋙ free n :=
-  Functor.isoWhiskerLeft (SymmetricSequence.free 0)
-      (Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere) ((SymmetricSequence.free n).obj K)) ≪≫
-    Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerRight (SymmetricSequence.freeTensorFreeZeroIso n K)
-      (freeMod SymmetricSequence.sphere) ≪≫
-    Functor.associator _ _ _
+  freeTensorSequenceIso n 0 K
 
 /-- The underlying symmetric-sequence morphism of `(levelSmashFreeIso n K).inv.app L`. -/
 lemma levelSmashFreeIso_inv_app_hom (n : ℕ) (K L : PointedSSet.{0}) :
     ((levelSmashFreeIso n K).inv.app L).hom =
-      SymmetricSequence.sphere ◁ (SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L ≫
+      SymmetricSequence.sphere ◁ (SymmetricSequence.freeTensorFreeNatIso n 0 K).inv.app L ≫
         (α_ SymmetricSequence.sphere ((SymmetricSequence.free n).obj K)
           ((SymmetricSequence.free 0).obj L)).inv := by
   simp [levelSmashFreeIso]
@@ -529,7 +390,7 @@ lemma freeι_comp_evaluation_map_levelSmashFreeIso_inv_app (n : ℕ) (K L : Poin
       freeι n K ▷ L ≫ SymmetricSequence.tensorFreeZeroι ((free n).obj K).X L n := by
   have hcomp : ((levelSmashFreeIso n K).inv.app L).hom =
       ((freeMod SymmetricSequence.sphere).map
-        ((SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L)).hom ≫
+        ((SymmetricSequence.freeTensorFreeNatIso n 0 K).inv.app L)).hom ≫
       ((Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere)
         ((SymmetricSequence.free n).obj K)).inv.app ((SymmetricSequence.free 0).obj L)).hom := by
     simp [levelSmashFreeIso]
@@ -538,10 +399,10 @@ lemma freeι_comp_evaluation_map_levelSmashFreeIso_inv_app (n : ℕ) (K L : Poin
     Category.assoc, Mod.tensorLeftFreeIso_inv_app_hom]
   have hmod : (freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj (K ⊗ L))) ≫
       ((freeMod SymmetricSequence.sphere).map
-        ((SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L)).hom ≫
+        ((SymmetricSequence.freeTensorFreeNatIso n 0 K).inv.app L)).hom ≫
       (α_ SymmetricSequence.sphere ((SymmetricSequence.free n).obj K)
         ((SymmetricSequence.free 0).obj L)).inv =
-      ((SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L) ≫
+      ((SymmetricSequence.freeTensorFreeNatIso n 0 K).inv.app L) ≫
         (freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj K) ▷
           (SymmetricSequence.free 0).obj L) := by
     rw [← freeModι_naturality_assoc]
@@ -550,7 +411,7 @@ lemma freeι_comp_evaluation_map_levelSmashFreeIso_inv_app (n : ℕ) (K L : Poin
   have hmodApp := congrArg (fun g : (SymmetricSequence.free n).obj (K ⊗ L) ⟶ _ ↦
     g.natTrans.app (FiniteBijection.mk n)) hmod
   simp only [DayFunctor.comp_natTrans, NatTrans.comp_app] at hmodApp
-  rw [hmodApp, ← Category.assoc, SymmetricSequence.freeι_comp_freeTensorFreeZeroIso_inv_app,
+  rw [hmodApp, ← Category.assoc, SymmetricSequence.freeι_comp_freeTensorFreeNatIso_zero_inv_app,
     Category.assoc, ← SymmetricSequence.tensorFreeZeroι_naturality_left, ← comp_whiskerRight_assoc,
     ← freeι_eq]
   -- `((free n).obj K).X` is `SymmetricSequence.sphere ⊗ (SymmetricSequence.free n).obj K`.

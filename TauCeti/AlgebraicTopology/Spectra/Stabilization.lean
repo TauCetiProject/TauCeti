@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Closed.InternalCurrying
-public import TauCeti.AlgebraicTopology.Spectra.Free
+public import TauCeti.AlgebraicTopology.Spectra.Free.Basic
 public import TauCeti.AlgebraicTopology.Spectra.StructureMap
 public import TauCeti.AlgebraicTopology.Spectra.Tensor
 
