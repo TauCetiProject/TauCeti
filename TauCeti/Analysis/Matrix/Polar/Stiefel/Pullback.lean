@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 public import TauCeti.Analysis.Optimization.SmoothOnOpBall
 import TauCeti.Analysis.Matrix.Polar.Norm
+import TauCeti.Analysis.Matrix.Polar.Stiefel.Distance
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Remainder
 
 /-!
@@ -23,6 +24,15 @@ Let `X` be a real matrix with orthonormal columns, `Z` tangent at `X`
 (`TauCeti.SmoothOnOpBall.apply_polarFactor_add_le_of_tangent`). The coefficient `G / 2` of the
 second-order term is that of Boumal, Absil and Cartis, Appendix B, (29)–(32), with the constant
 `β = 1 / 2` of the polar retraction.
+
+Since the polar retraction also moves `X` by at most the step, `‖R - X‖ ≤ ‖Z‖`
+(`Matrix.frobenius_norm_polarFactor_add_sub_le_of_tangent`), the distance term can be replaced
+by `‖Z‖²` too, giving the pullback bound with an explicit constant,
+
+`f R ≤ f X + tr((gradf X)ᵀ Z) + ((L + G) / 2) ‖Z‖²`
+
+(`TauCeti.SmoothOnOpBall.apply_polarFactor_add_le_add_trace_add_mul_sq_of_tangent`). This is
+the constant `L α² / 2 + G β` of Boumal, Absil and Cartis with `α = 1` and `β = 1 / 2`.
 
 ## References
 
@@ -55,5 +65,22 @@ theorem apply_polarFactor_add_le_of_tangent (hf : SmoothOnOpBall f gradf L G)
     mul_le_mul_of_nonneg_left (X.frobenius_norm_polarFactor_add_sub_sub_le_of_tangent hX hZ)
       hf.bound_nonneg
   linarith
+
+/-- **The pullback constant of the polar retraction.** If `Xᵀ X = 1` and `Z` is tangent at `X`,
+then `f R ≤ f X + tr((gradf X)ᵀ Z) + ((L + G) / 2) ‖Z‖²` for the polar factor `R` of `X + Z`. -/
+theorem apply_polarFactor_add_le_add_trace_add_mul_sq_of_tangent
+    (hf : SmoothOnOpBall f gradf L G) {X Z : Matrix m n ℝ} (hX : Xᵀ * X = 1)
+    (hZ : Xᵀ * Z + Zᵀ * X = 0) :
+    f (X + Z).polarFactor ≤ f X + Matrix.trace ((gradf X)ᵀ * Z) + (L + G) / 2 * ‖Z‖ ^ 2 := by
+  have hα : ‖(X + Z).polarFactor - X‖ ≤ 1 * ‖Z‖ := by
+    rw [one_mul]
+    exact X.frobenius_norm_polarFactor_add_sub_le_of_tangent hX hZ
+  have hβ : ‖(X + Z).polarFactor - X - Z‖ ≤ 1 / 2 * ‖Z‖ ^ 2 := by
+    rw [one_div_mul_eq_div]
+    exact X.frobenius_norm_polarFactor_add_sub_sub_le_of_tangent hX hZ
+  have h := hf.le_add_trace_add_mul_sq (mem_opUnitBall_of_transpose_mul_self_eq_one hX)
+    (X + Z).polarFactor_mem_opUnitBall hα hβ
+  have hc : L * 1 ^ 2 / 2 + G * (1 / 2) = (L + G) / 2 := by ring
+  rwa [hc] at h
 
 end TauCeti.SmoothOnOpBall
