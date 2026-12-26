@@ -31,8 +31,8 @@ Thus zigzags relate the cohomology of the bottom row in degree `m` to that of `i
 degree `n`. The four results use exactness on individual diagonals. For a short exact sequence of
 bicomplexes we also prove a lifting result when the top entry lifts to a vertical cocycle.
 
-Neither the rows nor the columns of `K` are assumed to be exact, and the vertical cohomology may be
-concentrated in any column. So these results are not consequences of the comparison theorems
+Neither the rows nor the columns of `K` are assumed to be exact. The horizontal cohomology of the
+vertical cohomology may be concentrated in any column. So these results do not follow from
 `HomologicalComplex₂.quasiIso_total_map_of_rows_up`, which needs a map which is a quasi-isomorphism
 on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which needs exact rows.
 
@@ -57,7 +57,7 @@ on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which ne
 * R. Bott, L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, Springer, 1982, Sections 8,
   9 and 14 (zigzags in a double complex).
 * A. Dress, *Zur Spectralsequenz von Faserungen*, Invent. Math. 3 (1967), 172–178 (a bicomplex
-  with vertical cohomology in a single column for the Serre spectral sequence).
+  whose vertical cohomology has horizontal cohomology in one column for a Serre spectral sequence).
 -/
 
 public section
@@ -204,6 +204,22 @@ lemma totalD_eq_zero_of_lt {z : ∀ i q, (K.X i).X q} {i q t : ℕ} (hz : ∀ i 
     · exact ht rfl
     · rw [hz i q hq, map_zero]
   cases i <;> simp [h, hz _ (q + 1) hq]
+
+variable {K} in
+private lemma dv_eq_zero_of_totalD {z : ∀ i q, (K.X i).X q} {i q : ℕ}
+    (h : K.totalD z i (q + 1) = 0) (h₀ : ∀ j, j + 1 = i → z j (q + 1) = 0) :
+    K.dv i q (z i q) = 0 := by
+  rcases i with _ | i
+  · simpa using h
+  · simpa [h₀ i rfl] using h
+
+variable {K} in
+private lemma dh_eq_fromBelow_of_totalD {z : ∀ i q, (K.X i).X q} {i q : ℕ}
+    (h : K.totalD z (i + 1) q = 0) :
+    K.dh i q (z i q) = K.fromBelow (-z) (i + 1) q := by
+  rcases q with _ | q
+  · simpa using h
+  · simpa [eq_neg_iff_add_eq_zero] using h
 
 /-- The family with the single entry `a`, at `(i, q)`. -/
 def singleFamily (i q : ℕ) (a : (K.X i).X q) : ∀ i q, (K.X i).X q := Pi.single i (Pi.single q a)
@@ -427,16 +443,11 @@ private theorem exists_eq_totalD {m lo hi : ℕ}
     by_cases hhm : h ≤ m
     · obtain ⟨i, rfl⟩ : ∃ i, i + h = m := ⟨m - h, by lia⟩
       -- The entry in the row `h` is a vertical cocycle, with horizontal coboundary a vertical one.
-      have h₁ : K.dv i h (z i h) = 0 := by
-        have := hDz i (h + 1) (by lia) (by lia)
-        rcases i with _ | i
-        · simpa using this
-        · simpa [hz i (h + 1) (by lia) le_rfl] using this
-      have h₂ : K.dh i h (z i h) = K.fromBelow (-z) (i + 1) h := by
-        have := hDz (i + 1) h (by lia) hlo
-        rcases h with _ | h
-        · simpa using this
-        · simpa [eq_neg_iff_add_eq_zero] using this
+      have h₁ : K.dv i h (z i h) = 0 :=
+        dv_eq_zero_of_totalD (hDz i (h + 1) (by lia) (by lia)) fun j hj ↦
+          hz j (h + 1) (by lia) le_rfl
+      have h₂ : K.dh i h (z i h) = K.fromBelow (-z) (i + 1) h :=
+        dh_eq_fromBelow_of_totalD (hDz (i + 1) h (by lia) hlo)
       obtain ⟨w, hw₀, hw₁, hw⟩ := exists_totalD_eq_of_exactAt (hex i h rfl hlo (by lia)) h₁ ⟨_, h₂⟩
       have hz' : ∀ i' q', i' + q' = i + h → h ≤ q' → (z - K.totalD w) i' q' = 0 := by
         intro i' q' hiq hq
@@ -537,18 +548,12 @@ lemma dh_eq_zero_of_mem_zigzag {m t : ℕ} {z : ∀ i q, (K.X i).X q} (hz : z �
 /-- The top end of a zigzag is a vertical cocycle. -/
 lemma dv_eq_zero_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X i).X q}
     (hz : z ∈ K.zigzag m t) : K.dv n t (z n t) = 0 := by
-  have h := hz.2 n (t + 1) (by lia)
-  rcases n with _ | n
-  · simpa using h
-  · simpa [hz.1 n (t + 1) (by lia)] using h
+  exact dv_eq_zero_of_totalD (hz.2 n (t + 1) (by lia)) fun j _ ↦ hz.1 j (t + 1) (by lia)
 
 /-- The horizontal coboundary of the top end of a zigzag is a vertical coboundary. -/
 lemma dh_eq_fromBelow_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X i).X q}
     (hz : z ∈ K.zigzag m t) : K.dh n t (z n t) = K.fromBelow (-z) (n + 1) t := by
-  have h := hz.2 (n + 1) t (by lia)
-  rcases t with _ | t
-  · simpa using h
-  · simpa [eq_neg_iff_add_eq_zero] using h
+  exact dh_eq_fromBelow_of_totalD (hz.2 (n + 1) t (by lia))
 
 /-- **Cocycles of the bottom row start zigzags.** On the diagonal `i + q = m`, let the complexes of
 horizontal cohomology modules of the rows of positive index be exact in the vertical direction, and
@@ -628,11 +633,9 @@ theorem exists_eq_totalD_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
   have h := hx i (t + 1) (by lia)
   rw [hz.1 i (t + 1) (by lia)] at h
   have h' : K.totalD (x₀ - K.totalD y) i (t + 1) = 0 := by simp [← h]
-  rcases i with _ | i
-  · simpa using h'
-  · rw [totalD_succ_succ, Pi.sub_apply, Pi.sub_apply, hy i (t + 1) (by lia) le_rfl, sub_self,
-      map_zero, zero_add] at h'
-    exact h'
+  apply dv_eq_zero_of_totalD h'
+  intro j hj
+  simp only [Pi.sub_apply, hy j (t + 1) (by lia) le_rfl, sub_self]
 
 /-- **A zigzag which ends at a coboundary starts at one.** Let the complexes of vertical cohomology
 modules be exact below the row `t`, on the diagonal `i + q = m`. If the end of a zigzag is the sum
