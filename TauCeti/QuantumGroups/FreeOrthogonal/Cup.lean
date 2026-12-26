@@ -47,7 +47,10 @@ all endomorphisms in the finite-dimensional Hilbert category.
 
 ## Main declarations
 
-* `Matrix.cupVector`, `Matrix.cup`: the vector `E(1)` and the morphism `E`.
+* `Matrix.cupVector`, `Matrix.cup`: the vector `E(1)` and the morphism `E`, with
+  `Matrix.cupVector_eq_cupVector_toEuclideanConjLin` and
+  `Matrix.cup_eq_cup_toEuclideanConjLin`, by which the general results on `LinearMap.cupVector`
+  and `LinearMap.cup` apply.
 * `Matrix.whiskerLeft_cup_comp_dagger_cup`: the zigzag of `E` is the operator of `F * F.map star`.
 * `Matrix.isSignedCup_smul_cup`: `E / √|c|` has zigzag sign the sign of `c`.
 * `Matrix.isStandard_iff_of_isSignedCup`: standardness is equality of the two Gram matrices
@@ -82,8 +85,12 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
 `F * F.map star = c • 1` for real `c ≠ 0`, this is the vector `E(1)` through which the
 fundamental representation of the free orthogonal quantum group `O_F^+` is self-conjugate. It is the
 vector of the conjugate-linear map `x ↦ F (conj x)`. -/
-abbrev cupVector (F : Matrix n n 𝕜) : EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n :=
+def cupVector (F : Matrix n n 𝕜) : EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n :=
   F.toEuclideanConjLin.cupVector
+
+/-- The cup vector of `F` is the vector of the conjugate-linear map `x ↦ F (conj x)`. -/
+theorem cupVector_eq_cupVector_toEuclideanConjLin (F : Matrix n n 𝕜) :
+    F.cupVector = F.toEuclideanConjLin.cupVector := (rfl)
 
 /-- The cup vector is the double sum of the matrix coefficients in the tensor basis. -/
 theorem cupVector_eq_sum_single (F : Matrix n n 𝕜) :
@@ -96,7 +103,8 @@ theorem cupVector_eq_sum_single (F : Matrix n n 𝕜) :
       EuclideanSpace.single i (F j i) = F j i • EuclideanSpace.single i (1 : 𝕜) := by
     ext k
     simp
-  rw [cupVector, LinearMap.cupVector_eq_sum _ (EuclideanSpace.basisFun n 𝕜)]
+  rw [cupVector_eq_cupVector_toEuclideanConjLin,
+    LinearMap.cupVector_eq_sum _ (EuclideanSpace.basisFun n 𝕜)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [EuclideanSpace.basisFun_apply, toEuclideanConjLin_single_one, h, tmul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [hs, smul_tmul]
@@ -170,15 +178,22 @@ variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
 /-- The cup `E : 𝟙 ⟶ X ⊗ X` of a square matrix `F`, for `X = 𝕜ⁿ` in the category of
 finite-dimensional Hilbert spaces: it sends `1` to `Matrix.cupVector F = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ`. It is
 the cup of the conjugate-linear map `x ↦ F (conj x)`. -/
-abbrev cup (F : Matrix n n 𝕜) :
+def cup (F : Matrix n n 𝕜) :
     𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶
       FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ⊗ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) :=
   LinearMap.cup (X := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n))
     (Y := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)) F.toEuclideanConjLin
 
+/-- The cup of `F` is the cup of the conjugate-linear map `x ↦ F (conj x)`. -/
+theorem cup_eq_cup_toEuclideanConjLin (F : Matrix n n 𝕜) :
+    F.cup = LinearMap.cup (X := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n))
+      (Y := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)) F.toEuclideanConjLin := (rfl)
+
 /-- The cup of the zero matrix is the zero morphism. -/
 @[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
   ext1
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_hom,
+    ← cupVector_eq_cupVector_toEuclideanConjLin, cupVector_zero]
   simp
 
 /-- The left closure of a matrix cup is its inner product with the action on the
@@ -191,7 +206,8 @@ theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
   have h : f.rTensor (EuclideanSpace 𝕜 n) F.cupVector =
       TensorProduct.map f.toLinearMap LinearMap.id F.cupVector := by
     rw [ContinuousLinearMap.rTensor_apply, LinearMap.rTensor_def]
-  rw [LinearMap.cup_comp_comp_dagger_cup, FDHilbertCat.whiskerRight_hom, HilbertCat.hom_eq,
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup,
+    ← cupVector_eq_cupVector_toEuclideanConjLin, FDHilbertCat.whiskerRight_hom, HilbertCat.hom_eq,
     ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id,
     ObjectProperty.homMk_hom, ← h]
   -- The scalar multiple `c • id` of the identity of `𝕜` sends `1` to `c * 1`.
@@ -207,7 +223,8 @@ theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
   have h : f.lTensor (EuclideanSpace 𝕜 n) F.cupVector =
       TensorProduct.map LinearMap.id f.toLinearMap F.cupVector := by
     rw [ContinuousLinearMap.lTensor_apply, LinearMap.lTensor_def]
-  rw [LinearMap.cup_comp_comp_dagger_cup, FDHilbertCat.whiskerLeft_hom, HilbertCat.hom_eq,
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup,
+    ← cupVector_eq_cupVector_toEuclideanConjLin, FDHilbertCat.whiskerLeft_hom, HilbertCat.hom_eq,
     ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id,
     ObjectProperty.homMk_hom, ← h]
   -- The scalar multiple `c • id` of the identity of `𝕜` sends `1` to `c * 1`.
@@ -215,7 +232,8 @@ theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
 
 /-- The squared norm of the cup of `F` is the squared Hilbert–Schmidt norm of `F`. -/
 theorem norm_cup_sq (F : Matrix n n 𝕜) : ‖F.cup‖ ^ 2 = ∑ i, ∑ j, ‖F i j‖ ^ 2 := by
-  rw [LinearMap.norm_cup, norm_cupVector_sq]
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.norm_cup,
+    ← cupVector_eq_cupVector_toEuclideanConjLin, norm_cupVector_sq]
 
 /-- Inserting the cup `E` of `F` to the right of `X = 𝕜ⁿ` and contracting the first two factors
 against `E†` acts on `X` as the matrix `F * F.map star`, up to the unitors. -/
@@ -229,7 +247,7 @@ theorem whiskerLeft_cup_comp_dagger_cup (F : Matrix n n 𝕜) :
     ContinuousLinearMap.ext fun x ↦ by
       rw [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
         toEuclideanConjLin_toEuclideanConjLin, toEuclideanCLM_apply]
-  rw [LinearMap.whiskerLeft_cup_comp_dagger_cup, ← h]
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.whiskerLeft_cup_comp_dagger_cup, ← h]
 
 /-- If `F * F.map star = c • 1`, the cup `E` of `F` satisfies `(E* ⊗ 1)(1 ⊗ E) = c 1`, with the
 associator and unitors inserted. -/
