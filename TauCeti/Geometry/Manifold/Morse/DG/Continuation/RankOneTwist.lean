@@ -144,9 +144,9 @@ theorem zeroEquiv_continuationRankOneTwist_chain (x : criticalPoints 𝓘(ℝ, E
     NormalizedCubicalChain.zeroEquiv _ R ((hX₀.continuationRankOneTwist φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
         hdense₀ hdense₁ hθ₀ hθ₁ L T).chain x y 0) u =
       (L.ρ (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ x y
-          u) : R) * NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) u := by
-  rw [continuationRankOneTwist_chain, zeroEquiv_cubicalChainSumTwist_apply_zero,
-    Function.comp_apply, RankOneLocalSystem.character_apply]
+          u) : R) * NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) u :=
+  (T.zeroEquiv_twist_chain _ _ _ _ _ _ x y u).trans (by
+    rw [Function.comp_apply, RankOneLocalSystem.character_apply])
 
 /-- **The continuation cocycle of the twist of a continuation chain system by `L`**: its entries are
 the images of those of the continuation cocycle under the automorphism `Φ^L` of the chains on the
@@ -158,9 +158,19 @@ theorem morseContinuationCocycle_continuationRankOneTwist_ν (x : criticalPoints
           hθ₁ L T)).ν x y =
       L.twist ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
         (θ.comp φ) (fun _ ↦ rfl) T).ν x y) := by
-  rw [morseContinuationCocycle_ν, morseContinuationCocycle_ν, continuationRankOneTwist_chain,
-    cubicalChainSumMap_cubicalChainSumTwist, RankOneLocalSystem.twist_def,
-    cubicalChainTwist_eq_cubicalChainSumTwist]
+  -- The multiplicativity of the evaluations into Moore loops, which define both cocycles.
+  have hq := hX₀.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp (θ := θ.comp φ)
+    hf₀ hdense₀ hθ₀ hc₀
+  have hq' := hX₁.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hθ₁
+    hc₁
+  have hκ := hX₀.morseContinuationEvaluation_morseContinuationSpaceSourceComp φ hX₁ h₀ h₁ hf₀ hf₁
+    hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ (θ.comp φ) (fun _ ↦ rfl)
+  have hκ' := hX₀.morseContinuationEvaluation_morseContinuationSpaceTargetComp φ hX₁ h₀ h₁ hf₀ hf₁
+    hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
+  rw [morseContinuationCocycle_ν, morseContinuationCocycle_ν, RankOneLocalSystem.twist_def,
+    ← T.continuationCocycle_ν hq hq' hκ hκ',
+    ← ContinuationChainSystem.continuationCocycle_ν _ hq hq' hκ hκ']
+  exact T.continuationCocycle_twist_ν _ _ L.character L.character_eq_of_joined _ _ hq hq' hκ hκ' x y
 
 end ChainSystem
 

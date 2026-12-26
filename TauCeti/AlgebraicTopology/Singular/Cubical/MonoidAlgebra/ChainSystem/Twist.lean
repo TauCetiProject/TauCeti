@@ -54,6 +54,10 @@ of `S` by `w` to that of `S'` by `w'` (`TauCeti.ContinuationChainSystem.twist`).
 * `TauCeti.TwistingChainSystem.twist_one`, `TauCeti.TwistingChainSystem.twist_twist`: the twists
   by the constant weights `1` and by a product of weights.
 * `TauCeti.TwistingChainSystem.twistingCocycle_twist`: the twisting cocycle of a twist.
+* `TauCeti.ContinuationChainSystem.twist_one`, `TauCeti.ContinuationChainSystem.twist_twist`: the
+  same for continuation chain systems.
+* `TauCeti.ContinuationChainSystem.continuationCocycle_twist_ν`: the continuation cocycle of a
+  twist.
 
 ## References
 
@@ -219,6 +223,68 @@ def twist : ContinuationChainSystem κ κ' S₂ S₂' where
 theorem twist_chain (x : P) (y : Q) :
     (T.twist hS hS' v hv hvκ hvκ').chain x y = cubicalChainSumTwist (v x y) (T.chain x y) :=
   (rfl)
+
+/-- **The `0`-chains of a twist**: the coefficient of a point `u` of `N x y` is multiplied by its
+weight. -/
+theorem zeroEquiv_twist_chain (x : P) (y : Q) (u : N x y) :
+    zeroEquiv (N x y) R ((T.twist hS hS' v hv hvκ hvκ').chain x y 0) u =
+      v x y u * zeroEquiv (N x y) R (T.chain x y 0) u :=
+  zeroEquiv_cubicalChainSumTwist_apply_zero (v x y) (T.chain x y) u
+
+/-- The twist by the constant weights `1` is the identity. -/
+@[simp]
+theorem twist_one :
+    T.twist (S₂ := S) (S₂' := S') (w := fun _ _ ↦ 1) (w' := fun _ _ ↦ 1)
+      (fun _ _ ↦ by rw [cubicalChainSumTwist_one, LinearMap.id_apply])
+      (fun _ _ ↦ by rw [cubicalChainSumTwist_one, LinearMap.id_apply]) (fun _ _ ↦ 1)
+      (fun _ _ _ _ _ ↦ rfl) (fun _ _ _ _ _ ↦ (_root_.mul_one 1).symm)
+      (fun _ _ _ _ _ ↦ (_root_.mul_one 1).symm) = T :=
+  ext fun x y ↦ by rw [twist_chain, cubicalChainSumTwist_one, LinearMap.id_apply]
+
+/-- **Twists compose**: the twist by `v` followed by that by `v'` is the twist by the pointwise
+products `v' x y * v x y`. -/
+theorem twist_twist {S₃ : TwistingChainSystem ind ι R} {S₃' : TwistingChainSystem indQ ι' R}
+    {u : ∀ x y, M x y → R} {u' : ∀ x y, M' x y → R}
+    (hS₃ : ∀ x y, S₃.chain x y = cubicalChainSumTwist (u x y) (S₂.chain x y))
+    (hS₃' : ∀ x y, S₃'.chain x y = cubicalChainSumTwist (u' x y) (S₂'.chain x y))
+    (v' : ∀ x y, N x y → R) (hv' : ∀ x y ⦃a b : N x y⦄, Joined a b → v' x y a = v' x y b)
+    (hv'κ : ∀ x z y (a : M x z) (b : N z y), v' x y (κ x z y (a, b)) = u x z a * v' z y b)
+    (hv'κ' : ∀ x z y (a : N x z) (b : M' z y), v' x y (κ' x z y (a, b)) = v' x z a * u' z y b) :
+    (T.twist hS hS' v hv hvκ hvκ').twist hS₃ hS₃' v' hv' hv'κ hv'κ' =
+      T.twist (w := fun x y ↦ u x y * w x y) (w' := fun x y ↦ u' x y * w' x y)
+        (fun x y ↦ by rw [hS₃, hS, ← cubicalChainSumTwist_comp, LinearMap.comp_apply])
+        (fun x y ↦ by rw [hS₃', hS', ← cubicalChainSumTwist_comp, LinearMap.comp_apply])
+        (fun x y ↦ v' x y * v x y)
+        (fun x y _ _ h ↦ by rw [Pi.mul_apply, Pi.mul_apply, hv' x y h, hv x y h])
+        (fun x z y a b ↦ by
+          simp only [Pi.mul_apply, hv'κ x z y, hvκ x z y]
+          exact mul_mul_mul_comm _ _ _ _)
+        (fun x z y a b ↦ by
+          simp only [Pi.mul_apply, hv'κ' x z y, hvκ' x z y]
+          exact mul_mul_mul_comm _ _ _ _) :=
+  ext fun x y ↦ by
+    rw [twist_chain, twist_chain, twist_chain, ← cubicalChainSumTwist_comp, LinearMap.comp_apply]
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {q : ∀ x y, C(M x y, G)}
+  {q' : ∀ x y, C(M' x y, G)} {r : ∀ x y, C(N x y, G)}
+
+/-- **The continuation cocycle of a twist.** Let `χ` be a path-constant character of the
+topological monoid `G`, and `q`, `q'` and `r` multiplicative evaluation maps into `G`. The entries
+of the continuation cocycle of the twist of `T` by the weights `χ ∘ r x y` are the images of those
+of the continuation cocycle of `T` under the twist by `χ` of the chain algebra `C^□_*(G; R)`. -/
+theorem continuationCocycle_twist_ν (χ : G →* R) (hχ : ∀ ⦃g h : G⦄, Joined g h → χ g = χ h)
+    (hvκ : ∀ x z y (a : M x z) (b : N z y), χ (r x y (κ x z y (a, b))) = w x z a * χ (r z y b))
+    (hvκ' : ∀ x z y (a : N x z) (b : M' z y), χ (r x y (κ' x z y (a, b))) = χ (r x z a) * w' z y b)
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
+    (hq' : ∀ x z y (u : M' x z) (v : M' z y), q' x y (ι' x z y (u, v)) = q' x z u * q' z y v)
+    (hκ : ∀ x z y (u : M x z) (v : N z y), r x y (κ x z y (u, v)) = q x z u * r z y v)
+    (hκ' : ∀ x z y (u : N x z) (v : M' z y), r x y (κ' x z y (u, v)) = r x z u * q' z y v)
+    (x : P) (y : Q) :
+    ((T.twist hS hS' (fun x y ↦ χ ∘ r x y) (fun x y _ _ h ↦ hχ (h.map (r x y).continuous)) hvκ
+        hvκ').continuationCocycle r hq hq' hκ hκ').ν x y =
+      cubicalChainTwist R χ hχ ((T.continuationCocycle r hq hq' hκ hκ').ν x y) := by
+  rw [continuationCocycle_ν, continuationCocycle_ν, twist_chain,
+    cubicalChainSumMap_cubicalChainSumTwist, cubicalChainTwist_eq_cubicalChainSumTwist]
 
 end ContinuationChainSystem
 
