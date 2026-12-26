@@ -7,12 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -26,7 +29,9 @@ import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 For an arbitrary intermediate field `K` of `PadicAlgCl p / ℚ_p`, this file defines the
 continuous cyclotomic character on the native Galois group `Gal(PadicAlgCl p / K)` and the
 Tate twists `ℂ_p(i)` as continuous representations on the fixed carrier `ℂ_p` and as bundled
-Banach representations. The computation of their invariants below assumes `K/ℚ_p` finite.
+Banach representations. The invariants are computed for `K/ℚ_p` finite, by two steps which also
+apply to other fields: a criterion for the vanishing over a field `E`, and the descent of the
+vanishing from a field `k` to its finite extensions.
 
 Let `K` be a finite extension of `ℚ_p` inside `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)`
 act on `ℂ_p` by continuity, and let `χ : G_K → ℤ_pˣ` be the cyclotomic character (Mathlib's
@@ -42,12 +47,15 @@ has normalized trace `1`, so `1 ≤ p ‖1 - (σ z - z)‖` for every `z` in the
 `σ y = χ(σ) ^ (-i) y` for all `σ` and `w ∈ F`, choose `γ` fixing `w` with `b = χ(γ) ^ (-i) ≠ 1`;
 then `z = (b - 1)⁻¹ y w` is fixed by the kernel of `χ` and `γ z - z = y w`, so
 `1 ≤ p ‖1 - y w‖`. By continuity this holds for `w` in the closure of `F`, which contains `y⁻¹`
-if `y ≠ 0`; at `w = y⁻¹` it reads `1 ≤ 0`.
+if `y ≠ 0`; at `w = y⁻¹` it reads `1 ≤ 0`. The argument works over every field `E` between `ℚ_p`
+and `PadicAlgCl p` with `χ(G_E) = ℤ_pˣ` and `1 ≤ C ‖1 - (σ w - w)‖` for `σ ∈ G_E` and
+`w ∈ E(μ_{p^∞})`, for some constant `C`.
 
 The vanishing descends to `G_K` by a twisted trace. For `a ∈ K` the sum over the embeddings
 `φ : K → PadicAlgCl p`, with extensions `g_φ ∈ G_{ℚ_p}`, of `χ(g_φ) ^ i g_φ(a y)` is invariant
 in `ℂ_p(i)` under all of `G_{ℚ_p}`, hence zero. It equals `∑_φ φ(a) χ(g_φ) ^ i g_φ(y)`, and the
-embeddings are linearly independent characters of `K` (Dedekind), so `y = 0`.
+embeddings are linearly independent characters of `K` (Dedekind), so `y = 0`. In the same way the
+vanishing descends from any field between `ℚ_p` and `PadicAlgCl p` to its finite extensions.
 
 Every neighbourhood of `1` in `G_{ℚ_p}` contains `G_K` for some finite `K`, so the vanishing also
 holds for a twisted relation that is only known near `1`: if `u ≠ v` and
@@ -73,6 +81,10 @@ then `x = 0`.
 * `TauCeti.padicAlgClContinuousCyclotomicCharacter_apply` and
   `TauCeti.padicComplexTateTwistContinuousRep_apply`: the character and action equations for
   arbitrary `K`.
+* `PadicComplex.eq_zero_of_forall_twist_mul_smul_eq_of_one_le_mul_norm`: the criterion for
+  `ℂ_p(i)` to have no nonzero `G_E`-invariants for `i ≠ 0`.
+* `PadicComplex.eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional`: the descent of the
+  vanishing to a finite extension.
 * `PadicComplex.eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic`: `ℂ_p(i)` has
   no nonzero `G_{ℚ_p}`-invariants for `i ≠ 0`.
 * `PadicComplex.eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq`: `ℂ_p(i)` has no nonzero
@@ -151,28 +163,39 @@ theorem smul_twist {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAl
 /-- The full cyclotomic extension `ℚ_p(μ_{p^∞})` inside `PadicAlgCl p`. -/
 local notation "𝔽" => TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)
 
-/-- An element of `ℂ_p` fixed by every `σ ∈ G_{ℚ_p}` with trivial cyclotomic character lies in
-the closure of `ℚ_p(μ_{p^∞})`, by the Ax–Sen–Tate theorem. -/
+section Criterion
+
+variable {E : IntermediateField ℚ_[p] (PadicAlgCl p)}
+
+/-- An element of `ℂ_p` fixed by every `σ ∈ G_E` with trivial cyclotomic character lies in
+the closure of `E(μ_{p^∞})`, by the Ax–Sen–Tate theorem. -/
 private theorem mem_closure_of_forall_smul_eq {x : ℂ_[p]}
-    (hx : ∀ σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
+    (hx : ∀ σ ∈ E.fixingSubgroup,
       cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv = 1 → σ • x = x) :
-    x ∈ closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
+    x ∈ closure (Set.range fun w : ↥(E ⊔ 𝔽) ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
   rw [← fixedPoints_algEquiv_eq_closure]
   intro σ
   rw [← algEquiv_restrictScalars_smul (R := ℚ_[p])]
-  refine hx _ ((TauCeti.mem_fixingSubgroup_adjoin_iff_cyclotomicCharacter_eq_one p).mp ?_)
+  have hσ : ∀ w ∈ E ⊔ 𝔽, σ.restrictScalars ℚ_[p] w = w := fun w hw ↦ σ.commutes ⟨w, hw⟩
+  refine hx _ ((IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun w hw ↦
+    hσ w (le_sup_left (a := E) hw))
+    ((TauCeti.mem_fixingSubgroup_adjoin_iff_cyclotomicCharacter_eq_one p).mp ?_)
   rw [← TauCeti.cyclotomicTower_def, IntermediateField.mem_fixingSubgroup_iff]
-  exact fun w hw ↦ σ.commutes ⟨w, hw⟩
+  exact fun w hw ↦ hσ w (le_sup_right (a := E) hw)
 
-/-- **The trace estimate.** For `σ ∈ G_{ℚ_p}` and `z` in the closure of `ℚ_p(μ_{p^∞})`,
-`1 ≤ p ‖1 - (σ z - z)‖`: on `ℚ_p(μ_{p^∞})` the element `1 - (σ z - z)` has normalized trace `1`,
-and Tate's bound applies. -/
-private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {z : ℂ_[p]}
-    (hz : z ∈ closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p]))) :
-    1 ≤ p * ‖1 - (σ • z - z)‖ := by
-  refine closure_minimal (t := {z : ℂ_[p] | 1 ≤ p * ‖1 - (σ • z - z)‖}) ?_
-    (isClosed_le continuous_const (by fun_prop)) hz
-  rintro _ ⟨⟨w, hw⟩, rfl⟩
+/-- An automorphism over `E` with trivial cyclotomic character fixes `E(μ_{p^∞})`. -/
+private theorem apply_eq_of_mem_sup {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
+    (hσ : σ ∈ E.fixingSubgroup) (h : cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv = 1)
+    {w : PadicAlgCl p} (hw : w ∈ E ⊔ 𝔽) : σ w = w := by
+  refine (IntermediateField.mem_fixingSubgroup_iff _ σ).mp ?_ w hw
+  rw [IntermediateField.fixingSubgroup_sup]
+  exact ⟨hσ, (IntermediateField.mem_fixingSubgroup_iff _ σ).mpr
+    fun _ ↦ TauCeti.apply_eq_of_cyclotomicCharacter_eq_one h⟩
+
+/-- **The trace estimate.** For `σ ∈ G_{ℚ_p}` and `w ∈ ℚ_p(μ_{p^∞})`, `1 ≤ p ‖1 - (σ w - w)‖`:
+the element `1 - (σ w - w)` has normalized trace `1`, and Tate's bound applies. -/
+private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+    {w : PadicAlgCl p} (hw : w ∈ 𝔽) : 1 ≤ p * ‖1 - (σ w - w)‖ := by
   set T := Algebra.normalizedTrace ℚ_[p] (PadicAlgCl p)
   have h_trace : T (1 - (σ w - w)) = 1 := by
     have h1 : T 1 = 1 := by
@@ -185,26 +208,28 @@ private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] Padic
   have h_mem : 1 - (σ w - w) ∈ 𝔽 :=
     sub_mem (one_mem _) (sub_mem (TauCeti.apply_mem_cyclotomicTower σ hw) hw)
   have h := PadicAlgCl.norm_normalizedTrace_le h_mem
-  rw [h_trace, norm_one] at h
-  simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub] using h
+  rwa [h_trace, norm_one] at h
 
-/-- Every `w ∈ ℚ_p(μ_{p^∞})` is fixed by some `γ ∈ G_{ℚ_p}` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`:
-if `w ∈ ℚ_p(μ_{p^N})`, take `χ(γ) = 1 + p ^ (N + 1)`, which is not a root of unity. -/
-private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (hi : i ≠ 0)
-    {w : PadicAlgCl p} (hw : w ∈ 𝔽) :
-    ∃ γ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, γ w = w ∧
+/-- Suppose that the cyclotomic character is surjective on `G_E`. Then every `w ∈ E(μ_{p^∞})` is
+fixed by some `γ ∈ G_E` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`: if `w ∈ E(μ_{p^N})`, take
+`χ(γ) = 1 + p ^ (N + 1)`, which is not a root of unity. -/
+private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one
+    (hχ : ∀ u : ℤ_[p]ˣ, ∃ σ ∈ E.fixingSubgroup,
+      cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv = u) {i : ℤ} (hi : i ≠ 0)
+    {w : PadicAlgCl p} (hw : w ∈ E ⊔ 𝔽) :
+    ∃ γ ∈ E.fixingSubgroup, γ w = w ∧
       cyclotomicCharacter (PadicAlgCl p) p γ.toRingEquiv ^ i ≠ 1 := by
+  rw [← TauCeti.restrictScalars_cyclotomicTower_eq_sup, IntermediateField.mem_restrictScalars] at hw
   obtain ⟨N, hN⟩ := TauCeti.mem_cyclotomicTower_iff.mp hw
   have hcop : p.Coprime (1 + p ^ N * p) :=
     (Nat.coprime_add_mul_right_right p 1 (p ^ N)).mpr (Nat.coprime_one_right p)
   rw [← pow_succ] at hcop
   have hu : IsUnit ((1 + p ^ (N + 1) : ℕ) : ℤ_[p]) :=
     PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr hcop)
-  obtain ⟨γ, hγ⟩ := TauCeti.surjective_localCyclotomicCharacter_ratPadic p hu.unit
-  rw [TauCeti.localCyclotomicCharacter_apply] at hγ
-  -- `γ • w = w` is `γ w = w` by `AlgEquiv.smul_def`
-  refine ⟨γ, (forall_mem_adjoin_smul_eq_self_iff ℚ_[p]
-    (M := PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) γ).2
+  obtain ⟨γ, hγE, hγ⟩ := hχ hu.unit
+  -- `γ` as an automorphism over `E`; `γ • w = w` is `γ w = w` by `AlgEquiv.smul_def`
+  refine ⟨γ, hγE, (forall_mem_adjoin_smul_eq_self_iff E
+    (M := PadicAlgCl p ≃ₐ[E] PadicAlgCl p) (E.fixingSubgroupEquiv ⟨γ, hγE⟩)).2
     (fun s (hs : s ^ p ^ N = 1) ↦ ?_) w hN, fun h ↦ ?_⟩
   · have h1 : PadicInt.toZModPow N ((1 + p ^ (N + 1) : ℕ) : ℤ_[p]) = 1 := by
       have h0 : ((p ^ (N + 1) : ℕ) : ZMod (p ^ N)) = 0 :=
@@ -215,34 +240,68 @@ private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (h
   · rw [hγ] at h
     exact TauCeti.zpow_ne_one_of_coe_eq_one_add_pow (f := N) (by simp) hi h
 
-/-- The key estimate in Tate's argument: if `y` is invariant in `ℂ_p(i)`, `i ≠ 0`, then
-`1 ≤ p ‖1 - y w‖` for every `w ∈ ℚ_p(μ_{p^∞})`. -/
-private theorem one_le_mul_norm_one_sub_mul {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]}
-    (hy : ∀ σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y)
-    {w : PadicAlgCl p} (hw : w ∈ 𝔽) : 1 ≤ p * ‖1 - y * (w : ℂ_[p])‖ := by
-  obtain ⟨γ, hγw, hγ⟩ := exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one hi hw
+/-- The key estimate in Tate's argument. Suppose that the cyclotomic character is surjective on
+`G_E` and that `1 ≤ C ‖1 - (σ w - w)‖` for `σ ∈ G_E` and `w ∈ E(μ_{p^∞})`. If `y` is `G_E`-invariant
+in `ℂ_p(i)`, `i ≠ 0`, then `1 ≤ C ‖1 - y w‖` for every `w ∈ E(μ_{p^∞})`. -/
+private theorem one_le_mul_norm_one_sub_mul {C : ℝ}
+    (hC : ∀ σ ∈ E.fixingSubgroup, ∀ w ∈ E ⊔ 𝔽, 1 ≤ C * ‖1 - (σ w - w)‖)
+    (hχ : ∀ u : ℤ_[p]ˣ, ∃ σ ∈ E.fixingSubgroup,
+      cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv = u) {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]}
+    (hy : ∀ σ ∈ E.fixingSubgroup, twist i σ.toRingEquiv * σ • y = y)
+    {w : PadicAlgCl p} (hw : w ∈ E ⊔ 𝔽) : 1 ≤ C * ‖1 - y * (w : ℂ_[p])‖ := by
+  obtain ⟨γ, hγE, hγw, hγ⟩ := exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one hχ hi hw
   -- `γ` multiplies `y` by `c = χ(γ) ^ (-i) ≠ 1`.
   set c := (twist i γ.toRingEquiv)⁻¹
   have hc : c - 1 ≠ 0 := by
     refine sub_ne_zero.mpr fun h ↦ hγ (Units.ext (PadicInt.ext ?_))
     simpa [c, twist, inv_eq_one] using h
   have hγy : γ • y = c * y := by
-    rw [eq_inv_mul_iff_mul_eq₀ (twist_ne_zero i _), hy]
+    rw [eq_inv_mul_iff_mul_eq₀ (twist_ne_zero i _), hy γ hγE]
   have hσc (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) : σ • (c - 1)⁻¹ = (c - 1)⁻¹ := by
     rw [algEquiv_smul_inv, algEquiv_smul_sub, algEquiv_smul_one, algEquiv_smul_inv, smul_twist]
-  -- `z = (c - 1)⁻¹ y w` is fixed by the kernel of `χ`, and `γ z - z = y w`.
+  -- `z = (c - 1)⁻¹ y w` is fixed by the kernel of `χ` on `G_E`, and `γ z - z = y w`.
   have hz : (c - 1)⁻¹ * (y * (w : ℂ_[p])) ∈
-      closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
-    refine mem_closure_of_forall_smul_eq fun σ hσ ↦ ?_
-    have hσy : σ • y = y := by simpa [twist, hσ] using hy σ
+      closure (Set.range fun w : ↥(E ⊔ 𝔽) ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
+    refine mem_closure_of_forall_smul_eq fun σ hσE hσ ↦ ?_
+    have hσy : σ • y = y := by simpa [twist, hσ] using hy σ hσE
     rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hσy, algEquiv_smul_coe,
-      TauCeti.apply_eq_of_cyclotomicCharacter_eq_one hσ hw]
+      apply_eq_of_mem_sup hσE hσ hw]
   have h_diff : γ • ((c - 1)⁻¹ * (y * (w : ℂ_[p]))) - (c - 1)⁻¹ * (y * (w : ℂ_[p])) =
       y * w := by
     rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hγy, algEquiv_smul_coe, hγw]
     field_simp
-  have h := one_le_mul_norm_one_sub γ hz
-  rwa [h_diff] at h
+  -- The estimate `hC` for `γ` extends to the closure of `E(μ_{p^∞})`.
+  have h := closure_minimal (t := {z : ℂ_[p] | 1 ≤ C * ‖1 - (γ • z - z)‖})
+    (Set.range_subset_iff.mpr fun v ↦ by
+      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
+        using hC γ hγE v v.property)
+    (isClosed_le continuous_const (by fun_prop)) hz
+  rwa [Set.mem_ofPred_eq, h_diff] at h
+
+/-- **Tate's vanishing criterion.** Let `E` be an intermediate field of `PadicAlgCl p / ℚ_p` such
+that the cyclotomic character is surjective on `G_E` and `1 ≤ C ‖1 - (σ w - w)‖` for all `σ ∈ G_E`
+and `w ∈ E(μ_{p^∞})`, for some constant `C`. Then for `i ≠ 0` the Tate twist `ℂ_p(i)` has no
+nonzero `G_E`-invariants. -/
+theorem eq_zero_of_forall_twist_mul_smul_eq_of_one_le_mul_norm {C : ℝ}
+    (hC : ∀ σ ∈ E.fixingSubgroup, ∀ w ∈ E ⊔ TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p),
+      1 ≤ C * ‖1 - (σ w - w)‖)
+    (hχ : ∀ u : ℤ_[p]ˣ, ∃ σ ∈ E.fixingSubgroup,
+      cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv = u) {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]}
+    (hy : ∀ σ ∈ E.fixingSubgroup, twist i σ.toRingEquiv * σ • y = y) : y = 0 := by
+  by_contra hy0
+  -- `y⁻¹` is fixed by the kernel of `χ` on `G_E`, so it lies in the closure of `E(μ_{p^∞})`, where
+  -- the continuous function `x ↦ C ‖1 - y x‖` is at least `1`; but it vanishes at `y⁻¹`.
+  have h_inv : y⁻¹ ∈ closure (Set.range fun w : ↥(E ⊔ 𝔽) ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
+    refine mem_closure_of_forall_smul_eq fun σ hσE hσ ↦ ?_
+    have hσy : σ • y = y := by simpa [twist, hσ] using hy σ hσE
+    rw [algEquiv_smul_inv, hσy]
+  have h := closure_minimal (t := {x : ℂ_[p] | 1 ≤ C * ‖1 - y * x‖})
+    (Set.range_subset_iff.mpr fun w ↦ one_le_mul_norm_one_sub_mul hC hχ hi hy w.property)
+    (isClosed_le continuous_const (by fun_prop)) h_inv
+  simp [mul_inv_cancel₀ hy0] at h
+  linarith
+
+end Criterion
 
 /-- **Tate's theorem for `G_{ℚ_p}`.** For `i ≠ 0`, the only element `y ∈ ℂ_p` with
 `χ(σ) ^ i σ(y) = y` for every `σ ∈ Gal(PadicAlgCl p / ℚ_p)` is `0`: the Tate twist `ℂ_p(i)` has no
@@ -252,40 +311,40 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic {i : ℤ
       algebraMap ℚ_[p] ℂ_[p]
           (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
         σ • y = y) : y = 0 := by
-  by_contra hy0
-  -- `y⁻¹` is fixed by the kernel of `χ`, so it lies in the closure of `ℚ_p(μ_{p^∞})`, where the
-  -- continuous function `x ↦ p ‖1 - y x‖` is at least `1`; but it vanishes at `y⁻¹`.
-  have h_inv : y⁻¹ ∈ closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
-    refine mem_closure_of_forall_smul_eq fun σ hσ ↦ ?_
-    have hσy : σ • y = y := by simpa [hσ] using hy σ
-    rw [algEquiv_smul_inv, hσy]
-  have h := closure_minimal (t := {x : ℂ_[p] | 1 ≤ p * ‖1 - y * x‖})
-    (Set.range_subset_iff.mpr fun w ↦ one_le_mul_norm_one_sub_mul hi hy w.property)
-    (isClosed_le continuous_const (by fun_prop)) h_inv
-  simp [mul_inv_cancel₀ hy0] at h
-  linarith
+  simp only [← twist_def] at hy
+  refine eq_zero_of_forall_twist_mul_smul_eq_of_one_le_mul_norm (E := ⊥)
+    (fun σ _ w hw ↦ one_le_mul_norm_one_sub σ (bot_sup_eq 𝔽 ▸ hw)) (fun u ↦ ?_) hi fun σ _ ↦ hy σ
+  obtain ⟨σ, hσ⟩ := TauCeti.surjective_localCyclotomicCharacter_ratPadic p u
+  rw [TauCeti.localCyclotomicCharacter_apply] at hσ
+  exact ⟨σ, (IntermediateField.fixingSubgroup_bot (F := ℚ_[p]) (E := PadicAlgCl p)).ge
+    (Subgroup.mem_top σ), hσ⟩
 
 section Descent
 
-variable {K : IntermediateField ℚ_[p] (PadicAlgCl p)}
+/- Descent from a field `k` to a finite extension `K` of `k`, both between `ℚ_p` and
+`PadicAlgCl p`. -/
+variable {k : Type*} [Field k] [Algebra k (PadicAlgCl p)] {K : IntermediateField k (PadicAlgCl p)}
 
-/-- Invariance in `ℂ_p(i)` under `G_K` is invariance under the elements of `G_{ℚ_p}` fixing `K`. -/
-private theorem twist_mul_smul_eq_of_forall_apply_eq {i : ℤ} {y : ℂ_[p]}
+/-- Invariance in `ℂ_p(i)` under `G_K` implies invariance under every element of `G_k` fixing
+`K`. -/
+theorem twist_mul_smul_eq_of_forall_apply_eq {i : ℤ} {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y)
-    {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} (hσ : ∀ a : K, σ a = a) :
+    {σ : PadicAlgCl p ≃ₐ[k] PadicAlgCl p} (hσ : ∀ a : K, σ a = a) :
     twist i σ.toRingEquiv * σ • y = y := by
   -- `σ` as an automorphism over `K`.
   set σK := K.fixingSubgroupEquiv ⟨σ, (mem_fixingSubgroup_iff _ σ).2 fun a ha ↦ hσ ⟨a, ha⟩⟩
-  have hσK : σK.restrictScalars ℚ_[p] = σ :=
+  have hσK : σK.restrictScalars k = σ :=
     AlgEquiv.ext fun x ↦ congrFun (coe_fixingSubgroupEquiv_apply K _) x
   have h := hy σK
-  rwa [← algEquiv_restrictScalars_smul (R := ℚ_[p]), hσK] at h
+  rwa [← algEquiv_restrictScalars_smul (R := k), hσK] at h
+
+variable [Algebra ℚ_[p] k] [IsScalarTower ℚ_[p] k (PadicAlgCl p)]
 
 /-- If `y` is invariant in `ℂ_p(i)` under `G_K`, then for `a ∈ K` the twisted conjugate
-`χ(g) ^ i g(a y)`, `g ∈ G_{ℚ_p}`, only depends on the restriction of `g` to `K`. -/
+`χ(g) ^ i g(a y)`, `g ∈ G_k`, only depends on the restriction of `g` to `K`. -/
 private theorem twist_mul_smul_eq_of_apply_eq {i : ℤ} {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y)
-    {g g' : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} (hgg' : ∀ a : K, g a = g' a) (a : K) :
+    {g g' : PadicAlgCl p ≃ₐ[k] PadicAlgCl p} (hgg' : ∀ a : K, g a = g' a) (a : K) :
     twist i g.toRingEquiv * g • ((a : PadicAlgCl p) * y : ℂ_[p]) =
       twist i g'.toRingEquiv * g' • ((a : PadicAlgCl p) * y : ℂ_[p]) := by
   -- `g = g' u` with `u` fixing `K`.
@@ -303,26 +362,20 @@ private theorem twist_mul_smul_eq_of_apply_eq {i : ℤ} {y : ℂ_[p]}
     _ = twist i g'.toRingEquiv * g' • ((a : PadicAlgCl p) * y : ℂ_[p]) := by
         rw [algEquiv_smul_mul u, algEquiv_smul_coe, hu, mul_left_comm, hu_y]
 
-variable (K) in
-/-- Every `ℚ_p`-embedding of `K` into `PadicAlgCl p` extends to an automorphism. -/
-private theorem exists_algEquiv_apply_eq (φ : K →ₐ[ℚ_[p]] PadicAlgCl p) :
-    ∃ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, ∀ a : K, g a = φ a :=
-  ⟨(Algebra.IsAlgebraic.algEquivEquivAlgHom ℚ_[p] (PadicAlgCl p)).symm
-    (φ.liftNormal (PadicAlgCl p)), fun a ↦ φ.liftNormal_commutes (PadicAlgCl p) a⟩
-
-/-- **Tate's theorem.** Let `K` be a finite extension of `ℚ_p` inside `PadicAlgCl p`. For `i ≠ 0`,
-the only element `y ∈ ℂ_p` with `χ(σ) ^ i σ(y) = y` for every `σ ∈ Gal(PadicAlgCl p / K)` is `0`:
-the Tate twist `ℂ_p(i)` has no nonzero `G_K`-invariants. -/
-theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq [FiniteDimensional ℚ_[p] K]
-    {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]} (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
-      algebraMap ℚ_[p] ℂ_[p]
-          (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
-        σ • y = y) : y = 0 := by
+/-- **Descent of Tate's vanishing along a finite extension.** Let `K` be a finite extension of `k`,
+both between `ℚ_p` and `PadicAlgCl p`. If the Tate twist `ℂ_p(i)` has no nonzero `G_k`-invariants,
+then it has no nonzero `G_K`-invariants. -/
+theorem eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional [FiniteDimensional k K] {i : ℤ}
+    (hk : ∀ y : ℂ_[p], (∀ σ : PadicAlgCl p ≃ₐ[k] PadicAlgCl p,
+      twist i σ.toRingEquiv * σ • y = y) → y = 0) {y : ℂ_[p]}
+    (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y) : y = 0 := by
   classical
-  simp only [← twist_def] at hy
-  choose g hg using exists_algEquiv_apply_eq K
+  -- Every embedding `φ` of `K` extends to an automorphism `g φ`.
+  choose g hgφ using MulAction.exists_smul_eq (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) K.val
+  have hg (φ : K →ₐ[k] PadicAlgCl p) (a : K) : g φ a = φ a := by
+    simpa using DFunLike.congr_fun (hgφ φ) a
   -- The twisted conjugates of `y` by the extensions `g φ` of the embeddings `φ` of `K`.
-  set c : (K →ₐ[ℚ_[p]] PadicAlgCl p) → ℂ_[p] := fun φ ↦ twist i (g φ).toRingEquiv * g φ • y
+  set c : (K →ₐ[k] PadicAlgCl p) → ℂ_[p] := fun φ ↦ twist i (g φ).toRingEquiv * g φ • y
   -- For `a ∈ K`, the twisted trace `∑_φ φ(a) c(φ)` of `a y` is invariant in `ℂ_p(i)`, so it is `0`.
   have hsum (a : K) : ∑ φ, ((φ a : PadicAlgCl p) : ℂ_[p]) * c φ = 0 := by
     have h_eq : ∑ φ, ((φ a : PadicAlgCl p) : ℂ_[p]) * c φ =
@@ -330,33 +383,34 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq [FiniteDimensiona
       refine Finset.sum_congr rfl fun φ _ ↦ ?_
       rw [algEquiv_smul_mul, algEquiv_smul_coe, hg, mul_left_comm]
     rw [h_eq]
-    refine eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic hi fun h ↦ ?_
-    rw [← twist_def]
+    refine hk _ fun h ↦ ?_
     rw [algEquiv_smul_sum, Finset.mul_sum]
     -- Composition with `h` permutes the embeddings.
-    let e : (K →ₐ[ℚ_[p]] PadicAlgCl p) ≃ (K →ₐ[ℚ_[p]] PadicAlgCl p) :=
-      { toFun φ := (h : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p).comp φ
-        invFun φ := (h.symm : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p).comp φ
-        left_inv φ := AlgHom.ext fun _ ↦ h.symm_apply_apply _
-        right_inv φ := AlgHom.ext fun _ ↦ h.apply_symm_apply _ }
-    have he (φ : K →ₐ[ℚ_[p]] PadicAlgCl p) :
-        e φ = (h : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p).comp φ :=
-      rfl
-    refine Fintype.sum_equiv e _ _ fun φ ↦ ?_
+    refine Fintype.sum_equiv (MulAction.toPerm h) _ _ fun φ ↦ ?_
     rw [algEquiv_smul_mul, smul_twist, ← mul_assoc, ← twist_algEquiv_mul, ← algEquiv_mul_smul]
     refine twist_mul_smul_eq_of_apply_eq hy (fun b ↦ ?_) a
-    rw [AlgEquiv.mul_apply, hg, hg, he, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+    rw [AlgEquiv.mul_apply, hg, hg, MulAction.toPerm_apply, AlgEquiv.smul_algHom_apply]
   -- The embeddings are linearly independent characters of `K` (Dedekind), so each `c φ` is `0`.
-  let f : (K →ₐ[ℚ_[p]] PadicAlgCl p) → (K →* ℂ_[p]) := fun φ ↦
-    (coeRingHom : PadicAlgCl p →+* ℂ_[p]).toMonoidHom.comp (φ : K →* PadicAlgCl p)
-  have hf : Function.Injective f := fun φ ψ h ↦ AlgHom.ext fun a ↦
-    coe_injective _ (DFunLike.congr_fun h a)
-  have hc := Fintype.linearIndependent_iff.mp ((linearIndependent_monoidHom K ℂ_[p]).comp f hf) c
-    (funext fun a ↦ by simpa [f, mul_comm, coeRingHom] using hsum a)
-    (IsScalarTower.toAlgHom ℚ_[p] K _)
+  have hc := Fintype.linearIndependent_iff.mp
+    (TauCeti.linearIndependent_algebraMap_comp_algHom (R₀ := k) (R := K) (K := PadicAlgCl p)
+      (L := ℂ_[p])) c (funext fun a ↦ by simpa [mul_comm, PadicComplex.coe_eq] using hsum a) K.val
   simpa [c, twist_ne_zero, algEquiv_smul_eq_zero_iff] using hc
 
 end Descent
+
+/-- **Tate's theorem.** Let `K` be a finite extension of `ℚ_p` inside `PadicAlgCl p`. For `i ≠ 0`,
+the only element `y ∈ ℂ_p` with `χ(σ) ^ i σ(y) = y` for every `σ ∈ Gal(PadicAlgCl p / K)` is `0`:
+the Tate twist `ℂ_p(i)` has no nonzero `G_K`-invariants. -/
+theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq
+    {K : IntermediateField ℚ_[p] (PadicAlgCl p)} [FiniteDimensional ℚ_[p] K]
+    {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]} (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
+      algebraMap ℚ_[p] ℂ_[p]
+          (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+        σ • y = y) : y = 0 := by
+  simp only [← twist_def] at hy
+  exact eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional
+    (fun _ h ↦ eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic hi
+      (by simpa only [twist_def] using h)) hy
 
 theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (i + j) σ = twist i σ * twist j σ := by

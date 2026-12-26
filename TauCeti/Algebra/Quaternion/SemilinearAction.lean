@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.QuaternionBasis
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.QuadraticAlgebra.Star
+import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
 /-!
 # Right quaternionic modules from semilinear operators
@@ -32,6 +36,17 @@ is skew-Hermitian for the right `B`-action: `⟨x β, y γ⟩ = β* ⟨x, y⟩ �
 `⟨y, x⟩ = -⟨x, y⟩*`, where `*` is the conjugation of `B`. It vanishes at `(x, y)` exactly when
 `s x y` and `s (L x) y` do, so it is nondegenerate when `s` is.
 
+Replacing `L` by `σ(z) L` for a unit `z ∈ E` replaces `c` by `N(z) c`. The two structures
+correspond under the isomorphism `TauCeti.QuaternionAlgebra.normMulEquiv` from `ℍ[R,a,b,N(z) c]`
+to `ℍ[R,a,b,c]` sending `j` to `z j`: the actions agree, and the forms correspond.
+
+Over a field `R = K`, suppose that `c` and the discriminant of `E` are nonzero, so that `E` is
+either a separable quadratic field extension of `K` or split. Then a free `E`-module `X` of rank
+`2 r` is free of rank `r` as a right `B`-module: `B` is simple
+(`TauCeti.QuaternionAlgebra.isSimpleRing_of_j_sq_mul_discr_ne_zero`), and `X` and `Bʳ` both have
+dimension `4 r` over `K`, so they are isomorphic by the classification of modules over a simple
+algebra (`IsSimpleRing.nonempty_linearEquiv_of_finrank_eq`).
+
 This is the linear algebra that turns the second exterior power of a four-dimensional Hermitian
 space, with its conjugate-linear exterior operator, into a skew-Hermitian space over a quaternion
 algebra (Ichino–Prasanna, §5.2).
@@ -41,6 +56,8 @@ algebra (Ichino–Prasanna, §5.2).
 * `TauCeti.QuaternionAlgebra.rightAction L hL`: the right action of `ℍ[R,a,b,c]` on `X` in which
   `j` acts by `L`, as a ring homomorphism `ℍ[R,a,b,c]ᵐᵒᵖ →+* AddMonoid.End X`.
 * `TauCeti.QuaternionAlgebra.skewHermitianForm c L s`: the form `s x y - j (c⁻¹ s (L x) y)`.
+* `TauCeti.QuaternionAlgebra.rightModule L hL`: `X` as a module over `ℍ[R,a,b,c]ᵐᵒᵖ` through
+  `rightAction L hL`.
 
 ## Main results
 
@@ -55,6 +72,12 @@ algebra (Ichino–Prasanna, §5.2).
   `s x y = 0` and `s (L x) y = 0`.
 * `TauCeti.QuaternionAlgebra.forall_skewHermitianForm_eq_zero_iff`: the form is left
   nondegenerate when `s` is.
+* `TauCeti.QuaternionAlgebra.rightAction_normMulEquiv`,
+  `TauCeti.QuaternionAlgebra.normMulEquiv_skewHermitianForm`: rescaling `L` by `σ(z)` corresponds
+  to `normMulEquiv` on the action and on the form.
+* `TauCeti.QuaternionAlgebra.nonempty_basis_rightModule`: over a field, if `c` and the
+  discriminant of `E` are nonzero, a free `E`-module of rank `2 r` is a free right `B`-module of
+  rank `r`.
 
 ## References
 
@@ -154,19 +177,36 @@ theorem rightAction_op_j (x : X) : rightAction L hL (op 𝐣) x = L x := by
   rw [rightAction_apply_aux]
   simp [Basis.lift, basisAux]
 
+/-- `x · (p + j q) = p x + q L x` for `p, q ∈ E`. -/
+theorem rightAction_op_ofQuadraticAlgebra_add_j_mul (p q : E) (x : X) :
+    rightAction L hL (op (ofQuadraticAlgebra c p + 𝐣 * ofQuadraticAlgebra c q)) x =
+      p • x + q • L x := by
+  rw [op_add, op_mul, map_add, map_mul]
+  -- Addition and multiplication in `AddMonoid.End X` are pointwise addition and composition.
+  calc _ = rightAction L hL (op (ofQuadraticAlgebra c p)) x +
+        rightAction L hL (op (ofQuadraticAlgebra c q)) (rightAction L hL (op 𝐣) x) := rfl
+    _ = _ := by
+      rw [rightAction_op_ofQuadraticAlgebra, rightAction_op_ofQuadraticAlgebra, rightAction_op_j]
+
 /-- **The right action in coordinates**: `x · (p + j q) = p x + q L x`, where `p = re + imI i`
 and `q = (imJ + b imK) - imK i`. -/
 theorem rightAction_apply (y : ℍ[R,a,b,c]) (x : X) :
     rightAction L hL (op y) x =
       (⟨y.re, y.imI⟩ : E) • x + (⟨y.imJ + b * y.imK, -y.imK⟩ : E) • L x := by
   conv_lhs => rw [eq_ofQuadraticAlgebra_add_j_mul c y]
-  rw [op_add, op_mul, map_add, map_mul]
-  -- Addition and multiplication in `AddMonoid.End X` are pointwise addition and composition.
-  calc _ = rightAction L hL (op (ofQuadraticAlgebra c ⟨y.re, y.imI⟩)) x +
-        rightAction L hL (op (ofQuadraticAlgebra c ⟨y.imJ + b * y.imK, -y.imK⟩))
-          (rightAction L hL (op 𝐣) x) := rfl
-    _ = _ := by
-      rw [rightAction_op_ofQuadraticAlgebra, rightAction_op_ofQuadraticAlgebra, rightAction_op_j]
+  exact rightAction_op_ofQuadraticAlgebra_add_j_mul L hL _ _ x
+
+/-- `X` as a right `ℍ[R,a,b,c]`-module, that is, a module over the opposite ring, through
+`TauCeti.QuaternionAlgebra.rightAction L hL`. It is not an instance, since it depends on `L`. -/
+noncomputable abbrev rightModule : Module ℍ[R,a,b,c]ᵐᵒᵖ X :=
+  Module.compHom X (rightAction L hL)
+
+/-- The scalar action of `TauCeti.QuaternionAlgebra.rightModule L hL` is the right action. -/
+@[simp]
+theorem rightModule_smul (y : ℍ[R,a,b,c]ᵐᵒᵖ) (x : X) :
+    letI := rightModule L hL
+    y • x = rightAction L hL y x :=
+  (rfl)
 
 /-! ### The skew-Hermitian form -/
 
@@ -252,6 +292,90 @@ theorem forall_skewHermitianForm_eq_zero_iff (hs : s.SeparatingLeft) (x : X) :
   refine ⟨fun h ↦ hs x fun y ↦ ((skewHermitianForm_eq_zero_iff x y).1 (h y)).1, ?_⟩
   rintro rfl y
   simp
+
+/-! ### Rescaling the operator -/
+
+section Rescale
+
+variable (z : (QuadraticAlgebra R a b)ˣ) {L' : X →ₛₗ[starRingEnd (QuadraticAlgebra R a b)] X}
+  (hL' : ∀ x, L' (L' x) =
+    algebraMap R (QuadraticAlgebra R a b) ((z : QuadraticAlgebra R a b).norm * c) • x)
+
+omit [Invertible c] in
+/-- **Rescaling the operator, for the action**: if `L' = σ(z) L` for a unit `z ∈ E`, so that
+`L' ∘ L' = N(z) c`, then the right action of `ℍ[R,a,b,N(z) c]` through `L'` is the right action of
+`ℍ[R,a,b,c]` through `L` composed with `TauCeti.QuaternionAlgebra.normMulEquiv`, which sends
+`j` to `z j`. -/
+theorem rightAction_normMulEquiv (hzL : ∀ x, L' x = star (z : E) • L x)
+    (y : ℍ[R,a,b,(z : E).norm * c]) (x : X) :
+    rightAction L hL (op (normMulEquiv a b c z y)) x = rightAction L' hL' (op y) x := by
+  rw [eq_ofQuadraticAlgebra_add_j_mul _ y, map_add, normMulEquiv_ofQuadraticAlgebra,
+    normMulEquiv_j_mul_ofQuadraticAlgebra, rightAction_op_ofQuadraticAlgebra_add_j_mul,
+    rightAction_op_ofQuadraticAlgebra_add_j_mul, hzL, smul_smul, mul_comm (star _)]
+
+/-- **Rescaling the operator, for the form**: if `L' = σ(z) L` for a unit `z ∈ E`, then
+`TauCeti.QuaternionAlgebra.normMulEquiv` carries the `ℍ[R,a,b,N(z) c]`-valued form built from `L'`
+to the `ℍ[R,a,b,c]`-valued form built from `L`. Together with
+`TauCeti.QuaternionAlgebra.rightAction_normMulEquiv`, the identity of `X` is an isometry between
+the two quaternionic structures, transported along `normMulEquiv`. -/
+theorem normMulEquiv_skewHermitianForm [Invertible ((z : E).norm * c)]
+    (hzL : ∀ x, L' x = star (z : E) • L x) (x y : X) :
+    normMulEquiv a b c z (skewHermitianForm ((z : E).norm * c) L' s x y) =
+      skewHermitianForm c L s x y := by
+  have hinv : ⅟((z : E).norm * c) * (z : E).norm = ⅟c :=
+    (invOf_eq_left_inv (by rw [mul_assoc, invOf_mul_self])).symm
+  -- The scalar factors: `σ(z) (N(z) c)⁻¹ z = c⁻¹`, since `z σ(z) = N(z)`.
+  have key (t : E) : star (z : E) * ⅟((z : E).norm * c) • ((z : E) * t) = ⅟c • t := by
+    rw [← hinv, Algebra.smul_def, Algebra.smul_def, map_mul,
+      QuadraticAlgebra.algebraMap_norm_eq_mul_star]
+    ring
+  rw [skewHermitianForm_apply, skewHermitianForm_apply, map_sub, normMulEquiv_ofQuadraticAlgebra,
+    normMulEquiv_j_mul_ofQuadraticAlgebra, hzL, LinearMap.map_smulₛₗ₂, starRingEnd_apply,
+    star_star, smul_eq_mul, key]
+
+end Rescale
+
+end QuaternionAlgebra
+
+/-! ### Freeness -/
+
+namespace QuaternionAlgebra
+
+open _root_.QuaternionAlgebra MulOpposite Module
+
+variable {K : Type*} [Field K] {a b c : K}
+  {X : Type*} [AddCommGroup X] [Module (QuadraticAlgebra K a b) X]
+  [Module.Finite (QuadraticAlgebra K a b) X] [Module.Free (QuadraticAlgebra K a b) X]
+
+/-- **Freeness of the right quaternionic module.** Let `E = QuadraticAlgebra K a b` over a field
+`K` have nonzero discriminant; it may be a field or split. Let `L` be a semilinear operator, for the
+conjugation of `E`, on a finite free `E`-module `X`, with `L ∘ L = c ≠ 0`. If `X` has rank `2 r`
+over `E`, then it is a free right `ℍ[K,a,b,c]`-module of rank `r`
+(`TauCeti.QuaternionAlgebra.rightModule`). -/
+theorem nonempty_basis_rightModule (h : c * QuadraticAlgebra.discr a b ≠ 0)
+    (L : X →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X)
+    (hL : ∀ x, L (L x) = algebraMap K (QuadraticAlgebra K a b) c • x) {r : ℕ}
+    (hr : finrank (QuadraticAlgebra K a b) X = 2 * r) :
+    letI := rightModule L hL
+    Nonempty (Basis (Fin r) ℍ[K,a,b,c]ᵐᵒᵖ X) := by
+  let := rightModule L hL
+  -- Regard `X` as a `K`-space through `E`; the right action of `ℍ[K,a,b,c]` is `K`-linear.
+  let : Module K X := Module.compHom X (algebraMap K (QuadraticAlgebra K a b))
+  have : IsScalarTower K (QuadraticAlgebra K a b) X := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower K ℍ[K,a,b,c]ᵐᵒᵖ X := .of_algebraMap_smul fun k x ↦ by
+    rw [MulOpposite.algebraMap_apply, rightModule_smul, ← (ofQuadraticAlgebra c).commutes,
+      rightAction_op_ofQuadraticAlgebra, algebraMap_smul]
+  have : FiniteDimensional K X := Module.Finite.trans (QuadraticAlgebra K a b) X
+  have := isSimpleRing_of_j_sq_mul_discr_ne_zero h
+  -- `X` and `ℍ[K,a,b,c]ʳ` both have dimension `4 r` over `K`.
+  have hX : finrank K X = 2 * (2 * r) := by
+    rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two]
+  have hB : finrank K ℍ[K,a,b,c]ᵐᵒᵖ = 4 := by
+    rw [← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four]
+  have hBr : finrank K (Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) = r * 4 := by simp [finrank_pi_fintype, hB]
+  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := ℍ[K,a,b,c]ᵐᵒᵖ) K
+    (M := X) (N := Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) (by lia)
+  exact ⟨.ofEquivFun φ⟩
 
 end QuaternionAlgebra
 

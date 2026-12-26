@@ -75,6 +75,8 @@ vectors span those subspaces.
   identification of maps out of a coordinate space with their values on the standard basis.
 * `IsCompact.exists_continuousLinearEquiv_mapsTo_ball`: linear coordinates sending a compact set
   into a given ball around the origin.
+* `TauCeti.exists_sq_opNorm_le_mul_sum_sq`: the values of a continuous linear map on a spanning
+  subfamily of finitely many given vectors control its norm, uniformly in the subfamily.
 * `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
   `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
 * `ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id`,
@@ -272,6 +274,39 @@ theorem _root_.IsCompact.exists_continuousLinearEquiv_mapsTo_ball {X : Type*}
     _ < r := by
       rw [ht, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith [abs_nonneg R]
+
+/-- Finitely many vectors `eₖ` being given, the values of a continuous linear map on any spanning
+subfamily control its norm, with a constant independent of the subfamily. -/
+theorem exists_sq_opNorm_le_mul_sum_sq {κ F G : Type*} [Finite κ] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : κ → F) :
+    ∃ C : ℝ, 0 < C ∧ ∀ s : Finset κ, Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by
+  classical
+  have := Fintype.ofFinite κ
+  have h (s : Finset κ) : ∃ C : ℝ, 0 ≤ C ∧ (Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2) := by
+    by_cases hs : Submodule.span 𝕜 (e '' s) = ⊤
+    swap
+    · exact ⟨0, le_rfl, fun h ↦ (hs h).elim⟩
+    -- Extract a basis from the spanning subfamily; its members are values `e k` with `k ∈ s`.
+    have : FiniteDimensional 𝕜 F := .of_fg_top (hs ▸ Submodule.fg_span (s.finite_toSet.image e))
+    let b := Module.Basis.ofSpan hs.ge
+    have : Finite _ := Module.Finite.finite_basis b
+    obtain ⟨C, -, hC⟩ := b.exists_opNorm_le (F := G)
+    refine ⟨C ^ 2, sq_nonneg C, fun _ D ↦ ?_⟩
+    have hS : 0 ≤ ∑ k ∈ s, ‖D (e k)‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    have hD : ‖D‖ ≤ C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2) := hC (Real.sqrt_nonneg _) fun i ↦ by
+      obtain ⟨k, hk, hki⟩ := Module.Basis.ofSpan_subset hs.ge (Set.mem_range_self i)
+      rw [← hki]
+      exact Real.le_sqrt_of_sq_le
+        (Finset.single_le_sum (f := fun k ↦ ‖D (e k)‖ ^ 2) (fun _ _ ↦ sq_nonneg _) hk)
+    calc ‖D‖ ^ 2 ≤ (C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hD 2
+      _ = C ^ 2 * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by rw [mul_pow, Real.sq_sqrt hS]
+  choose C hC hCs using h
+  refine ⟨∑ s, C s + 1, by positivity [Finset.sum_nonneg fun s (_ : s ∈ Finset.univ) ↦ hC s],
+    fun s hs D ↦ (hCs s hs D).trans ?_⟩
+  refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+  linarith [Finset.single_le_sum (fun s _ ↦ hC s) (Finset.mem_univ s)]
 
 end TauCeti
 

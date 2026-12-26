@@ -69,12 +69,14 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex Function
 
+universe u
+
 namespace TauCeti
 
 namespace TopCat
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B]
-  [CWComplex (univ : Set B)] (R : Type) [CommRing R] (β : PathComponentBasepoints B)
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B]
+  [CWComplex (univ : Set B)] (R : Type u) [CommRing R] (β : PathComponentBasepoints B)
   {p : C(E, B)}
 
 /-- The second page of the Serre spectral sequence of `p` over a CW base is the coproduct of its
@@ -145,7 +147,7 @@ coefficients along the morphisms `TauCeti.TopCat.serreFiberLocalSystemOnMap` of 
 of fibre homology on the subcomplexes `S_c`, which act on the fibre over each point `b` of `S_c` by
 the map `H_q(p⁻¹(b); R) ⟶ H_q(p''⁻¹(b); R)` induced by `h`. -/
 @[reassoc]
-theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {E'' : Type}
+theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {E'' : Type u}
     [TopologicalSpace E''] {p'' : C(E'', B)} (hp : serreFibrations (_root_.TopCat.ofHom p))
     (hp'' : serreFibrations (_root_.TopCat.ofHom p'')) (h : C(E, E'')) (hh : p''.comp h = p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :

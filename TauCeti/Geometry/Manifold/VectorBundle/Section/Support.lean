@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Topology.Perfect
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -43,7 +44,8 @@ The smoothness of multiplication is supplied by Mathlib's `ContMDiff.smul_sectio
 Over a base without isolated points, two sections that agree off a point are equal
 (`ContMDiffSection.eq_of_forall_ne`), by the pointwise topological statement
 `Bundle.apply_eq_of_eventually_nhdsNE`. Any section vanishes off the closure of its nonzero locus
-(`Bundle.apply_eq_zero_of_notMem_closure`).
+(`Bundle.apply_eq_zero_of_notMem_closure`). For normed fibres, the closed support of a section is
+the closed support of its fibre norm (`ContMDiffSection.tsupport_eq_tsupport_norm`).
 -/
 
 public section
@@ -416,3 +418,13 @@ theorem smul_function_eq_self (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯
   · simp [s.eq_zero_of_notMem_tsupport hx]
 
 end ContMDiffSection
+
+/-- The closed support of a `C^n` section of a bundle with normed fibres is the closed support of
+its fibre norm. -/
+theorem ContMDiffSection.tsupport_eq_tsupport_norm {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    [TopologicalSpace M] [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {n : ℕ∞ω} {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, NormedAddGroup (V x)] [FiberBundle F V] (s : Cₛ^n⟮I; F, V⟯) :
+    s.tsupport = _root_.tsupport fun x ↦ ‖s x‖ := by
+  rw [s.tsupport_def, TauCeti.tsupport_norm_eq_closure_setOf_ne_zero]

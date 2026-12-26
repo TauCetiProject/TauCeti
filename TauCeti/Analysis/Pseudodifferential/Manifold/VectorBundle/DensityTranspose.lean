@@ -46,8 +46,10 @@ action `T ↦ T ∘ Pᵗ` of `P` on distributional sections
 (`ContinuousLinearMap.extendBundleDistributionCLM`) extends `P` from smooth sections
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection`), and it
 is compatible with composition
-(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`) and with
-differences of operators of any orders
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`), so that a left
+inverse on smooth sections is a left inverse on distributional sections
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_of_comp_eq_id`), and
+with differences of operators of any orders
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub`). The Schwartz
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
@@ -499,6 +501,25 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub {m' r 
       id_mem_sectionClassicalPseudodifferentialOperators hR,
     extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP]
   simp
+
+/-- **Left inverses act as left inverses on distributional sections.** If `Q ∘ P = 1` on smooth
+sections, for classical pseudodifferential operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` of any
+orders, then `Q (P u) = u` for every distributional section `u` of `E`. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_of_comp_eq_id {m' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hQP : Q ∘ₗ P = LinearMap.id)
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    (sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) = u := by
+  rw [← ContinuousLinearMap.comp_apply,
+    ← extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP]
+  have hid : sectionPseudodifferentialCLM (Q ∘ₗ P)
+      (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP) = .id ℝ _ := by
+    ext
+    simp [hQP]
+  rw [hid, ContinuousLinearMap.extendBundleDistributionCLM_id,
+    ContinuousLinearMap.id_apply]
 
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical
