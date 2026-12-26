@@ -28,9 +28,9 @@ and in particular between finite étale algebras over the henselization of a loc
 
 Because `algebra I` is the filtered colimit of the étale neighbourhoods of `(R, I)`, every finite
 étale `(algebra I)`-algebra descends to a finite étale algebra over some étale neighbourhood
-`N : Neighbourhood I`. Together with the Henselian lifting theorem over `(algebra I, extended I)`,
-every finite étale `(R ⧸ I)`-algebra lifts to a finite étale algebra over an étale neighbourhood of
-`(R, I)` (Stacks Project, Lemma 15.13.1, Tag 0D4A).
+`N : Neighbourhood I`. The Henselian lifting theorem (Stacks Project, Lemma 15.13.2, Tag 09ZL)
+first lifts a finite étale `(R ⧸ I)`-algebra to `algebra I`. The descent just described then gives
+a finite étale algebra over an étale neighbourhood of `(R, I)`.
 
 ## Main results
 
@@ -51,7 +51,6 @@ every finite étale `(R ⧸ I)`-algebra lifts to a finite étale algebra over an
 
 ## References
 
-* [Stacks Project, Lemma 15.13.1](https://stacks.math.columbia.edu/tag/0D4A)
 * [Stacks Project, Lemma 15.13.2](https://stacks.math.columbia.edu/tag/09ZL)
 -/
 
@@ -234,7 +233,8 @@ instance isEquivalence_baseChange_reducedMap (I : Ideal R) :
 
 /-- **Equivalence of finite étale algebras over a henselization.** For any pair `(R, I)`, the
 category of finite étale algebras over the henselization `algebra I` is equivalent to the category
-of finite étale algebras over `R ⧸ I`. -/
+of finite étale algebras over `R ⧸ I`. This applies Stacks Project, Lemma 15.13.2 (Tag 09ZL),
+to the henselian pair `(algebra I, extended I)`. -/
 @[stacks 0D4A]
 noncomputable def finiteEtaleEquivQuotient (I : Ideal R) :
     CommAlgCat.FiniteEtale.{u} (algebra I) ≌ CommAlgCat.FiniteEtale.{u} (R ⧸ I) :=
