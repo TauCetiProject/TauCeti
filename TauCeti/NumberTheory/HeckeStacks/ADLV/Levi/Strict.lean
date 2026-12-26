@@ -37,9 +37,10 @@ factorizations are provided by `TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_
 
 ## Main results
 
-* `TauCeti.ADLV.TwistedProduct.toCell_injective`: injectivity, which does not use completeness.
-* `TauCeti.ADLV.TwistedProduct.toCell_surjective`: surjectivity.
-* `TauCeti.ADLV.TwistedProduct.toCell_bijective`: the comparison map is a bijection.
+* `TauCeti.ADLV.TwistedProduct.toCell_injective_of_strict`: injectivity, which does not use
+  completeness.
+* `TauCeti.ADLV.TwistedProduct.toCell_surjective_of_strict`: surjectivity.
+* `TauCeti.ADLV.TwistedProduct.toCell_bijective_of_strict`: the comparison map is a bijection.
 
 ## References
 
@@ -223,7 +224,7 @@ subgroups normalized by `F 0`, and let `F 0` factor uniquely as `(U ⊓ F 0) (M 
 `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into `V` and `U ⊓ F r` into
 `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)` for every `r`, then the
 comparison map for `M ⊓ F 0 ≤ F 0` is injective. -/
-theorem toCell_injective (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
+theorem toCell_injective_of_strict (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
     (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
     (hMU : M ≤ normalizer U) (hMV : M ≤ normalizer V)
@@ -263,7 +264,7 @@ complete filtration by subgroups normalized by `F 0`, and let every `F r` factor
 `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `U ⊓ F r` into `F (r + 1)`, and
 `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`, for every `r`, then the comparison map for
 `M ⊓ F 0 ≤ F 0` is surjective. The endomorphism need not preserve `M`. -/
-theorem toCell_surjective (hanti : Antitone F)
+theorem toCell_surjective_of_strict (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
       ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ F k)
@@ -276,18 +277,18 @@ theorem toCell_surjective (hanti : Antitone F)
     Function.Surjective (toCell : TwistedProduct σ w (inf_le_right : M ⊓ F 0 ≤ F 0) → _) := by
   refine toCell_surjective_iff.mpr fun y hy ↦ ?_
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hy
-  -- By definition `(MulAut.conj c).toMonoidHom.comp σ` maps `x` to `c * σ x * c⁻¹`, so hypotheses
-  -- about `x ↦ c * σ x * c⁻¹` apply to it as they stand.
   obtain ⟨u, hu, a', ha', v, hv, h⟩ := exists_inv_mul_mul_eq_mul hanti hconj hsep hcomplete hinj
-    hMV hfac (φ := (MulAut.conj w).toMonoidHom.comp σ) hU (mul_mem hb ha)
+    hMV hfac (φ := (MulAut.conj w).toMonoidHom.comp σ) (by simpa using hU) (mul_mem hb ha)
   have hm : a' * w ∈ twistedCell σ (M ⊓ F 0) w :=
     (mul_mem_twistedCell_iff ha').mpr (self_mem_twistedCell ..)
   have hv' : a' * v * a'⁻¹ ∈ V ⊓ F 0 :=
     (mem_normalizer_iff.mp (inf_le_normalizer_inf hconj hMV 0 ha') v).mp hv
   obtain ⟨z, hz, hzc⟩ := exists_map_eq_inv_mul hanti hsep hcomplete hinj hfac
-    (φ := (MulAut.conj (a' * w)).toMonoidHom.comp σ) ((MulAut.conj _).injective.comp hσ)
-    (fun r x hx ↦ exists_conj_eq_of_mem_twistedCell (inf_le_normalizer_inf hconj hMV r)
-      (inf_le_normalizer_inf hconj hMV _) (hV r) hm hx) hv'
+    (φ := (MulAut.conj (a' * w)).toMonoidHom.comp σ)
+    (by simpa only [coe_comp, MulEquiv.coe_toMonoidHom] using (MulAut.conj _).injective.comp hσ)
+    (fun r x hx ↦ by
+      simpa [mul_assoc] using exists_conj_eq_of_mem_twistedCell
+        (inf_le_normalizer_inf hconj hMV r) (inf_le_normalizer_inf hconj hMV _) (hV r) hm hx) hv'
   refine ⟨b⁻¹ * u * z, mul_mem (mul_mem (inv_mem hb) hu.2) hz.2, ?_⟩
   convert hm using 1
   simp only [coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h hzc
@@ -301,7 +302,7 @@ filtration by subgroups normalized by `F 0`, and let every `F r` factor uniquely
 `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into
 `V` and `U ⊓ F r` into `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`,
 for every `r`, then the comparison map for `M ⊓ F 0 ≤ F 0` is bijective. -/
-theorem toCell_bijective (hanti : Antitone F)
+theorem toCell_bijective_of_strict (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
       ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ F k)
@@ -313,8 +314,8 @@ theorem toCell_bijective (hanti : Antitone F)
     (hU : ∀ r, ∀ x ∈ U ⊓ F r, w * σ x * w⁻¹ ∈ U ⊓ F (r + 1))
     (hV : ∀ r, ∀ x ∈ V ⊓ F r, ∃ z ∈ V ⊓ F (r + 1), w * σ z * w⁻¹ = x) :
     Function.Bijective (toCell : TwistedProduct σ w (inf_le_right : M ⊓ F 0 ≤ F 0) → _) :=
-  ⟨toCell_injective hconj hsep hinj hMU hMV (hfac 0) hσ hwM hwV hU hV,
-    toCell_surjective hanti hconj hsep hcomplete hinj hMV hfac hσ
+  ⟨toCell_injective_of_strict hconj hsep hinj hMU hMV (hfac 0) hσ hwM hwV hU hV,
+    toCell_surjective_of_strict hanti hconj hsep hcomplete hinj hMV hfac hσ
       (fun r x hx ↦ (hU r x hx).2) hV⟩
 
 end TwistedProduct

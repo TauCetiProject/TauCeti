@@ -58,7 +58,7 @@ theorem exists_twistedConjugate_mem_of_forall_step {F : ℕ → Subgroup G} (hF 
     | zero => simp [z]
     | succ k ih =>
       rw [List.range_succ, List.map_append, List.prod_append, List.map_singleton,
-        List.prod_singleton, twistedConjugate_mul, ← ih, ← twistedConjugate_apply]
+        List.prod_singleton, ← twistedConjugate_twistedConjugate, ← ih]
   obtain ⟨x, hPx, hx⟩ := Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem hF hsmall hclosed
     fun k ↦ hgF k (z k) (hz k)
   refine ⟨x, by simpa using hx 0, ?_⟩

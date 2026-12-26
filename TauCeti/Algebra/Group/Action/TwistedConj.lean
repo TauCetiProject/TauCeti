@@ -65,6 +65,11 @@ theorem twistedConjugate_mul (σ : G →* G) (b g i : G) :
     σ.twistedConjugate b (g * i) = i⁻¹ * σ.twistedConjugate b g * σ i := by
   simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc]
 
+/-- Twisted conjugation by `g` and then by `i` is twisted conjugation by `g * i`. -/
+theorem twistedConjugate_twistedConjugate (σ : G →* G) (b g i : G) :
+    σ.twistedConjugate (σ.twistedConjugate b g) i = σ.twistedConjugate b (g * i) := by
+  rw [twistedConjugate_mul, twistedConjugate_apply]
+
 /-- Left multiplication of the conjugating element by `h` is compensated by replacing `b`
 with its `σ`-conjugate `h * b * (σ h)⁻¹`. -/
 theorem twistedConjugate_mul_left (σ : G →* G) (b h g : G) :

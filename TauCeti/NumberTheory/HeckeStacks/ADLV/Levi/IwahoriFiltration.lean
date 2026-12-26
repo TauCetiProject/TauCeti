@@ -211,9 +211,6 @@ theorem exists_twistedConjugate_mem_mul (hF : IsIwahoriFiltration F M U V)
     (hT : ∀ a ∈ M ⊓ F 0, ∀ m ∈ T, a * m ∈ T) {s : ℕ} (hU : LangSurjOn σ T (U ⊓ F s))
     (hV : LangSurjOn σ T (V ⊓ F s)) {y : H} (hy : y ∈ (F s : Set H) * T) (r : ℕ) :
     ∃ g ∈ F s, σ.twistedConjugate y g ∈ (F r : Set H) * T := by
-  have htw (y g i : H) : σ.twistedConjugate y (g * i) =
-      σ.twistedConjugate (σ.twistedConjugate y g) i := by
-    rw [twistedConjugate_mul, ← twistedConjugate_apply]
   -- Two steps, for `(U, V)` and for `(V, U)`, move the middle factor at least one level down.
   have key (n : ℕ) : ∃ g ∈ F s, ∃ u ∈ U ⊓ F s, ∃ c ∈ F (s + n), ∃ m ∈ T,
       σ.twistedConjugate y g = u * c * m := by
@@ -228,11 +225,13 @@ theorem exists_twistedConjugate_mem_mul (hF : IsIwahoriFiltration F M U V)
       obtain ⟨g₂, hg₂, u', hu', c₂, hc₂, m₂, hm₂, h₂⟩ :=
         hF.symm.exists_twistedConjugate_eq_mul_mul hT (by omega) hV hv hc₁ hm₁
       exact ⟨g * g₁ * g₂, mul_mem (mul_mem hg hg₁) hg₂, u', hu', c₂,
-        hF.antitone (by omega) hc₂, m₂, hm₂, by rw [htw, htw, h, h₁, h₂]⟩
+        hF.antitone (by omega) hc₂, m₂, hm₂, by
+          rw [← twistedConjugate_twistedConjugate, ← twistedConjugate_twistedConjugate, h, h₁, h₂]⟩
   obtain ⟨g, hg, u, hu, c, hc, m, hm, h⟩ := key r
   obtain ⟨g', hg', z, hz, hgz⟩ := hU.exists_twistedConjugate_mul_eq hm hu
   exact ⟨g * g', mul_mem hg hg'.2, _, hF.conj_mem r z (hF.antitone s.zero_le hz.2) c
-    (hF.antitone (Nat.le_add_left r s) hc), m, hm, by rw [htw, h, hgz]⟩
+    (hF.antitone (Nat.le_add_left r s) hc), m, hm, by
+      rw [← twistedConjugate_twistedConjugate, h, hgz]⟩
 
 end Step
 

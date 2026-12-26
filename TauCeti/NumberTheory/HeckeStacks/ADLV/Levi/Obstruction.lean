@@ -95,8 +95,8 @@ theorem exists_twistedConjClasses_map_eq_of_nonempty (hI : I ≤ I.map σ)
   refine ⟨.mk σL (a * w₀ * σL c), ?_, ?_⟩
   · rw [TwistedConjClasses.map_mk, ← hmb]
     exact TwistedConjClasses.mk_eq_mk_iff.mpr ⟨x⁻¹, by simp [← hw₀, hσc, mul_assoc]⟩
-  · rw [TwistedConjClasses.map_mk, map_mul, map_mul, hκc, hκI a haI, hκI c hcI, map_one, one_mul,
-      mul_one]
+  · rw [TwistedConjClasses.map_mk, map_mul, map_mul, hκc, hκI a (by simpa using haI),
+      hκI c (by simpa using hcI), map_one, one_mul, mul_one]
 
 /-- **The Levi Kottwitz obstruction.** Suppose that `I ≤ σ(I)`. Let `L` be a subgroup stable under
 `σ`, let `κ : L →* A` be compatible with the restriction `σL` of `σ` and an endomorphism `τ` of `A`,
