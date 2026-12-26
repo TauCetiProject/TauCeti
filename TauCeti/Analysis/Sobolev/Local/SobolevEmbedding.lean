@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Sets.Opens
@@ -27,9 +28,9 @@ finite `s ≥ q` for `q ≥ 2`, and every intermediate exponent. This file prove
 
 `‖u‖_{L^s(V)} ≤ C ‖u‖_{W^{1,q}(W)}` whenever `V` has compact closure inside the open set `W`,
 
-where `‖u‖_{W^{1,q}(W)}` is `TauCeti.eLpNormWkp q W 1 u`. Applied to the weak derivatives, it
-lowers the derivative order while raising the integrability exponent:
-`W^{k+1,q}_loc ⊂ W^{k,s}_loc`, with the corresponding estimate.
+where `‖u‖_{W^{1,q}(W)}` is `TauCeti.eLpNormWkp q W 1 u`. The estimate also holds for `s < q`.
+Applied to the weak derivatives, it lowers the derivative order while raising the integrability
+exponent: `W^{k+1,q}_loc ⊂ W^{k,s}_loc`, with the corresponding estimate.
 
 Iterating this, a member of `W^{k,p}_loc(Ω, F)` with `1 ≤ p` and `kp > 2` lies in
 `W^{1,r}_loc(Ω, F)` for some finite `r > 2`. While `p ≤ 2`, one step lowers the order with an
@@ -41,11 +42,10 @@ supremum, so convergence of continuous maps in `W^{k,p}` on compact subsets of `
 uniform on `Ω`. These continuity and `L^∞` results hold for every
 `1 ≤ p ≤ ∞` with `kp > 2`; Hölder and higher `C^{m,α}` regularity are not treated here.
 
-The scalar estimate is the interior Sobolev embedding of `TauCeti.W1p`
-(`TauCeti.W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le`), applied on `W`; for `q > 2` the `L^∞`
-bound uses `TauCeti.W1p.exists_lpInftyEmbeddingL_of_isCompact_closure` in the same way. Both pass to
-`F`-valued functions by `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`, which holds in
-every dimension.
+The order-one estimate is the planar case of the local Sobolev inequality
+`TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`, which holds in every dimension. For `q > 2` the
+`L^∞` bound is `TauCeti.W1p.exists_lpInftyEmbeddingL_of_isCompact_closure` on `W`, which passes to
+`F`-valued functions by `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`.
 
 ## Main declarations
 
@@ -115,18 +115,17 @@ private theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_hasWeakFDerivOn {q t : �
 
 variable [FiniteDimensional ℝ F]
 
-/-- **The local Sobolev inequality.** Let `1 ≤ q ≤ s < ∞` with `1/q - 1/s ≤ 1/2`, and let `V` have
-compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
+/-- **The local Sobolev inequality.** Let `1 ≤ q < ∞` and `s < ∞` with `1/q - 1/s ≤ 1/2`, and let
+`V` have compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
 `u : ℂ → F` satisfies `‖u‖_{L^s(V)} ≤ C ‖u‖_{W^{1,q}(W)}`. The case `1/s = 1/q - 1/2` is the
-critical Sobolev embedding for `q < 2`; for `q ≥ 2` every finite `s ≥ q` is allowed. -/
-theorem exists_eLpNorm_le_mul_eLpNormWkp_one (hq : 1 ≤ q) (hqs : q ≤ s)
+critical Sobolev embedding for `q < 2`; for `q ≥ 2` every finite `s > 0` is allowed. This is the
+planar case of `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`. -/
+theorem exists_eLpNorm_le_mul_eLpNormWkp_one (hq : 1 ≤ q)
     (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u s (volume.restrict V) ≤ C * eLpNormWkp q W 1 u :=
-  have : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq⟩
   exists_eLpNorm_le_mul_eLpNormWkp_one_of_hasWeakFDerivOn <|
-    exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p (by exact_mod_cast hq.trans hqs)
-      (subset_closure.trans hVW) (W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le hqs
-        (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat]) hVc hVW)
+    exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm hq
+      (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat]) hVc hVW
 
 /-- **The local `L^∞` bound for `q > 2`.** Let `2 < q ≤ ∞`, and let `V` have compact closure
 inside the open set `W ⊆ ℂ`. There is a constant `C` such that every `u : ℂ → F` satisfies
@@ -158,16 +157,26 @@ theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le (hu : MemWkpLoc q Ω 1 u) (hq : 1 �
   (memWkpLoc_one_iff_memW1pLoc.1 hu).memLpLoc_of_inv_sub_inv_le hq hqs
     (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
 
-/-- The local Sobolev inequality for exponents in `ℝ≥0∞`: if `1 ≤ r ≤ t < ∞` and
+/-- The local Sobolev inequality for exponents in `ℝ≥0∞`: if `1 ≤ r`, `t < ∞` and
 `1/r - 1/t ≤ 1/2`, and `V` has compact closure inside the open set `W`, there is a constant `C`
 such that every `u : ℂ → F` satisfies `‖u‖_{Lᵗ(V)} ≤ C ‖u‖_{W^{1,r}(W)}`. -/
 theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top {r t : ℝ≥0∞} (hr : 1 ≤ r) (ht : t ≠ ⊤)
-    (hrt : r ≤ t) (hgap : r⁻¹ - t⁻¹ ≤ 2⁻¹) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
+    (hgap : r⁻¹ - t⁻¹ ≤ 2⁻¹) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u t (volume.restrict V) ≤ C * eLpNormWkp r W 1 u := by
+  rcases le_total t r with htr | hrt
+  · -- For `t ≤ r`, which includes `r = ∞`, this is Hölder's inequality on `V`.
+    have : IsFiniteMeasure (volume.restrict V) :=
+      isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hVc.measure_ne_top)
+    obtain ⟨c, hc⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le (E := F)
+      (μ := volume.restrict V) htr
+    refine ⟨c, fun u => (hc u).trans ?_⟩
+    gcongr
+    exact (eLpNorm_mono_measure u (Measure.restrict_mono_set volume
+      (subset_closure.trans hVW))).trans eLpNorm_le_eLpNormWkp
   have hr_top : r ≠ ⊤ := ne_top_of_le_ne_top ht hrt
   have ht0 : t ≠ 0 := (zero_lt_one.trans_le (hr.trans hrt)).ne'
   rw [← ENNReal.coe_toNNReal hr_top, ← ENNReal.coe_toNNReal ht]
-  refine exists_eLpNorm_le_mul_eLpNormWkp_one ?_ (ENNReal.toNNReal_mono ht hrt) ?_ hVc hVW
+  refine exists_eLpNorm_le_mul_eLpNormWkp_one ?_ ?_ hVc hVW
   · rw [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hr_top]
     exact_mod_cast hr
   · have h := ENNReal.toReal_mono (by finiteness) (tsub_le_iff_right.1 hgap)
@@ -177,11 +186,11 @@ theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top {r t : ℝ≥0∞} (hr : 
     linarith
 
 /-- The local Sobolev embedding `W^{1,r}_loc(Ω, F) ⊂ Lᵗ_loc(Ω, F)` for exponents in `ℝ≥0∞`: if
-`1 ≤ r ≤ t < ∞` and `1/r - 1/t ≤ 1/2`, every `u ∈ W^{1,r}_loc(Ω, F)` is locally `Lᵗ` on `Ω`. -/
+`1 ≤ r`, `t < ∞` and `1/r - 1/t ≤ 1/2`, every `u ∈ W^{1,r}_loc(Ω, F)` is locally `Lᵗ` on `Ω`. -/
 theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le_of_ne_top {r t : ℝ≥0∞} (hu : MemWkpLoc r Ω 1 u)
-    (hr : 1 ≤ r) (ht : t ≠ ⊤) (hrt : r ≤ t) (hgap : r⁻¹ - t⁻¹ ≤ 2⁻¹) : MemLpLoc t Ω u :=
+    (hr : 1 ≤ r) (ht : t ≠ ⊤) (hgap : r⁻¹ - t⁻¹ ≤ 2⁻¹) : MemLpLoc t Ω u :=
   hu.memLpLoc_of_forall_exists_eLpNorm_le fun hVc hVW =>
-    exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hr ht hrt hgap hVc hVW
+    exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hr ht hgap hVc hVW
 
 /-- **Order lowering.** If `1 ≤ q ≤ s < ∞` and `1/q - 1/s ≤ 1/2`, then
 `W^{k+1,q}_loc(Ω, F) ⊂ W^{k,s}_loc(Ω, F)`: the function and its weak derivatives through order `k`
@@ -264,18 +273,18 @@ theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le_div_two (hu : MemWkpLoc q Ω k u) (
     (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) : MemLpLoc s Ω u :=
   memWkpLoc_zero_iff.1 (hu.of_le_of_inv_sub_inv_le k.zero_le hq hqs (by simpa using hgap))
 
-/-- **The estimate for order lowering.** Let `1 ≤ q ≤ s < ∞` with `1/q - 1/s ≤ 1/2`, and let `V`
-have compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
+/-- **The estimate for order lowering.** Let `1 ≤ q < ∞` and `s < ∞` with `1/q - 1/s ≤ 1/2`, and let
+`V` have compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
 `u : ℂ → F` satisfies `‖u‖_{W^{k,s}(V)} ≤ C ‖u‖_{W^{k+1,q}(W)}`. -/
-theorem exists_eLpNormWkp_le_mul_eLpNormWkp_succ (hq : 1 ≤ q) (hqs : q ≤ s)
+theorem exists_eLpNormWkp_le_mul_eLpNormWkp_succ (hq : 1 ≤ q)
     (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNormWkp s V k u ≤ C * eLpNormWkp q W (k + 1) u := by
   induction k generalizing F with
   | zero =>
-    obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNormWkp_one (F := F) hq hqs hgap hVc hVW
+    obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNormWkp_one (F := F) hq hgap hVc hVW
     exact ⟨C, fun u => by simpa only [eLpNormWkp_zero] using hC u⟩
   | succ k ih =>
-    obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_le_mul_eLpNormWkp_one (F := F) hq hqs hgap hVc hVW
+    obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_le_mul_eLpNormWkp_one (F := F) hq hgap hVc hVW
     obtain ⟨C₁, hC₁⟩ := ih (F := ℂ →L[ℝ] F)
     -- The `+ 1` keeps the constant nonzero, for the case of an infinite right-hand side.
     refine ⟨C₀ + C₁ + 1, fun u => ?_⟩
@@ -321,7 +330,7 @@ theorem exists_eLpNormWkp_le_mul_eLpNormWkp_add {m : ℕ} (hq : 1 ≤ q) (hqs : 
   | succ k ih =>
     obtain ⟨q₁, hqq₁, hq₁s, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
     obtain ⟨W', hVW', hW'W, hW'c⟩ := Opens.exists_between_and_isCompact_closure hVc hVW
-    obtain ⟨C₁, hC₁⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_succ (F := F) (k := k + m) hq hqq₁
+    obtain ⟨C₁, hC₁⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_succ (F := F) (k := k + m) hq
       hgap₁ hW'c hW'W
     obtain ⟨C₂, hC₂⟩ := ih (hq.trans hqq₁) hq₁s hgap₂ hVW'
     refine ⟨C₂ * C₁, fun u => ?_⟩
@@ -416,7 +425,7 @@ theorem exists_eLpNorm_top_le_mul_eLpNormWkp_of_two_lt_mul {p : ℝ≥0∞} (hp 
       (by exact_mod_cast not_lt.1 hp2) (by exact_mod_cast hkp)
     obtain ⟨W', hVW', hW'W, hW'c⟩ := Opens.exists_between_and_isCompact_closure hVc hVW
     obtain ⟨C₁, hC₁⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_succ (F := F) (k := k)
-      (by exact_mod_cast hp) hps (by exact_mod_cast hgap) hW'c hW'W
+      (by exact_mod_cast hp) (by exact_mod_cast hgap) hW'c hW'W
     obtain ⟨C₂, hC₂⟩ := ih (p := s) (hp.trans (by exact_mod_cast hps)) (by exact_mod_cast hks)
       hVW'
     refine ⟨C₂ * C₁, fun u => ?_⟩

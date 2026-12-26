@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Normalize
@@ -127,7 +126,7 @@ private theorem enorm_rpow_le_mul_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν
 /-- Morrey's inequality on the hyperplane slices through `t • e`, integrated: for `g` positively
 homogeneous of degree zero along `e`, `‖g e‖ ^ p` is bounded by the integral of
 `‖g‖ ^ p + ‖Dg‖ ^ p` over the shell `1 < ‖x‖ < 3`. -/
-private theorem exists_enorm_rpow_le_mul_setLIntegral_shell [CompleteSpace F] (hp1 : 1 ≤ p)
+private theorem exists_enorm_rpow_le_mul_setLIntegral_shell
     (hp : (finrank ℝ E : ℝ≥0) < p + 1) {e : E} (he : ‖e‖ = 1) :
     ∃ C : ℝ≥0, ∀ g : E → F, ContDiffOn ℝ 1 g {0}ᶜ → (∀ t : ℝ, 0 < t → g (t • e) = g e) →
       ‖g e‖ₑ ^ (p : ℝ) ≤ C * ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3,
@@ -143,7 +142,7 @@ private theorem exists_enorm_rpow_le_mul_setLIntegral_shell [CompleteSpace F] (h
   have : ((ν.prod volume).map T).IsAddHaarMeasure := T.isAddHaarMeasure_map _
   set c := Measure.addHaarScalarFactor ((ν.prod volume).map T) μ
   have hc : (ν.prod volume).map T = c • μ := Measure.isAddLeftInvariant_eq_smul _ _
-  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_setLIntegral_ball (F := F) (μ := ν) hp1 hHp
+  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_setLIntegral_ball (F := F) (μ := ν) hHp
   refine ⟨C * c, fun g hg hge ↦ ?_⟩
   set Φ : E → ℝ≥0∞ := fun x ↦ ‖g x‖ₑ ^ (p : ℝ) + ‖fderiv ℝ g x‖ₑ ^ (p : ℝ)
   set A : Set E := (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3
@@ -194,49 +193,33 @@ private theorem enorm_fderiv_comp_normalize_comp_le (L : E ≃ₗᵢ[ℝ] E) {f 
   exact (ContinuousLinearMap.opENorm_comp_le _ _).trans (mul_le_of_le_one_right' hLn)
 
 omit [FiniteDimensional ℝ E] in
-/-- For `f` of class `C¹` near the unit sphere, the density `‖f‖ ^ p + c ‖Df‖ ^ p` on the sphere,
-extended by zero, is measurable. -/
-private theorem measurable_indicator_sphere_enorm_rpow_add {f : E → F}
+/-- For `f` of class `C¹` near the unit sphere, the density `‖f‖ ^ p + c ‖Df‖ ^ p` is measurable on
+the sphere. -/
+private theorem measurable_sphere_enorm_rpow_add {f : E → F}
     (hf : ∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) {c : ℝ≥0∞} (hc : c ≠ ∞) :
-    Measurable ((sphere (0 : E) 1).indicator fun z ↦
-      ‖f z‖ₑ ^ (p : ℝ) + c * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ)) := by
-  have h₀ : ContinuousOn f (sphere 0 1) := fun z hz ↦ (hf z hz).continuousAt.continuousWithinAt
-  have h₁ : ContinuousOn (fderiv ℝ f) (sphere 0 1) := fun z hz ↦
-    ((hf z hz).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
-  exact ContinuousOn.measurable_indicator
-    ((ENNReal.continuous_rpow_const.comp_continuousOn h₀.eNorm).add
-      ((ENNReal.continuous_const_mul hc).comp_continuousOn
-        (ENNReal.continuous_rpow_const.comp_continuousOn h₁.eNorm)))
-    isClosed_sphere.measurableSet
+    Measurable fun θ : sphere (0 : E) 1 ↦
+      ‖f θ‖ₑ ^ (p : ℝ) + c * ‖fderiv ℝ f θ‖ₑ ^ (p : ℝ) := by
+  have h₀ : Continuous fun θ : sphere (0 : E) 1 ↦ f θ := continuous_iff_continuousAt.2 fun θ ↦
+    (hf θ θ.property).continuousAt.comp continuous_subtype_val.continuousAt
+  have h₁ : Continuous fun θ : sphere (0 : E) 1 ↦ fderiv ℝ f θ :=
+    continuous_iff_continuousAt.2 fun θ ↦ ((hf θ θ.property).fderiv_right (m := 0)
+      (by simp)).continuousAt.comp continuous_subtype_val.continuousAt
+  exact ((ENNReal.continuous_rpow_const.comp h₀.eNorm).add ((ENNReal.continuous_const_mul hc).comp
+    (ENNReal.continuous_rpow_const.comp h₁.eNorm))).measurable
 
 /-- Morrey's inequality for the extension `f ∘ normalize` of `f`, homogeneous of degree zero, on the
-shell `1 < ‖x‖ < 3`. -/
+shell `1 < ‖x‖ < 3`. The factor `2` bounds the derivative of `normalize` there. -/
 private theorem exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize [Nontrivial E]
-    [CompleteSpace F] (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
-    ∃ C K : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
-      Measurable ((sphere (0 : E) 1).indicator fun z ↦
-        ‖f z‖ₑ ^ (p : ℝ) + (K : ℝ≥0∞) ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ)) ∧
+    (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
+    ∃ C : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
       ∀ x : sphere (0 : E) 1, ‖f x‖ₑ ^ (p : ℝ) ≤
-        C * ∫⁻ y in (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3, (sphere (0 : E) 1).indicator (fun z ↦
-          ‖f z‖ₑ ^ (p : ℝ) + (K : ℝ≥0∞) ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ))
-            (normalize y) ∂μ := by
+        C * ∫⁻ y in (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3, (‖f (normalize y)‖ₑ ^ (p : ℝ) +
+          2 ^ (p : ℝ) * ‖fderiv ℝ f (normalize y)‖ₑ ^ (p : ℝ)) ∂μ := by
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_setLIntegral_shell (F := F) (μ := μ) hp1 hp he
-  -- The derivative of the normalization is bounded on the shell.
-  obtain ⟨K, hK⟩ : ∃ K : ℝ≥0, ∀ x : E, ‖x‖ ∈ Ioo (1 : ℝ) 3 →
-      ‖fderiv ℝ (normalize : E → E) x‖ₑ ≤ K := ⟨2, fun x hx ↦ by
-    have hx0 : 0 < ‖x‖ := zero_lt_one.trans hx.1
-    rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-    exact (norm_fderiv_normalize_le (norm_pos_iff.1 hx0)).trans
-      (div_le_self zero_le_two hx.1.le)⟩
-  refine ⟨C, K, fun f hf ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_setLIntegral_shell (F := F) (μ := μ) hp he
+  refine ⟨C, fun f hf x ↦ ?_⟩
   have hNS : ∀ y : E, y ≠ 0 → normalize y ∈ sphere (0 : E) 1 := fun y hy ↦
     mem_sphere_zero_iff_norm.2 (norm_normalize hy)
-  set Ψ : E → ℝ≥0∞ := fun z ↦ ‖f z‖ₑ ^ (p : ℝ) + (K : ℝ≥0∞) ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ)
-  have hΨm : Measurable ((sphere (0 : E) 1).indicator Ψ) :=
-    measurable_indicator_sphere_enorm_rpow_add hf
-      (ENNReal.rpow_ne_top_of_nonneg p.coe_nonneg ENNReal.coe_ne_top)
-  refine ⟨hΨm, fun x ↦ ?_⟩
   have hx : ‖(x : E)‖ = 1 := norm_eq_of_mem_sphere x
   -- Rotate `e` to `x`.
   let L : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (e - x))ᗮ.reflection
@@ -252,58 +235,26 @@ private theorem exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize [Nont
       normalize_smul_of_pos ht, normalize_eq_self_of_norm_eq_one hx]
   have hge1 : g e = f x := by simpa using hge 1 one_pos
   set A : Set E := (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3
-  have hA : MeasurableSet A := measurableSet_preimage_norm_Ioo
+  set Ψ : E → ℝ≥0∞ := fun z ↦ ‖f z‖ₑ ^ (p : ℝ) + 2 ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ)
   have hbound : ∀ y ∈ A, ‖g y‖ₑ ^ (p : ℝ) + ‖fderiv ℝ g y‖ₑ ^ (p : ℝ) ≤
-      (sphere (0 : E) 1).indicator Ψ (normalize (L y)) := fun y hy ↦ by
-    have hy0 := hL0 y (norm_pos_iff.1 (zero_lt_one.trans hy.1))
-    rw [indicator_of_mem (hNS _ hy0)]
+      Ψ (normalize (L y)) := fun y hy ↦ by
+    have hLy : 1 < ‖L y‖ := by simpa using hy.1
+    have hy0 : L y ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans hLy)
+    -- The derivative of the normalization is bounded on the shell.
+    have hN : ‖fderiv ℝ (normalize : E → E) (L y)‖ₑ ≤ 2 := by
+      rw [← ofReal_norm, ← ENNReal.ofReal_ofNat 2]
+      exact ENNReal.ofReal_le_ofReal
+        ((norm_fderiv_normalize_le _).trans (div_le_self zero_le_two hLy.le))
     refine add_le_add le_rfl ?_
     rw [← ENNReal.mul_rpow_of_nonneg _ _ p.coe_nonneg]
     refine ENNReal.rpow_le_rpow ?_ p.coe_nonneg
-    exact (enorm_fderiv_comp_normalize_comp_le L hy0 (hf _ (hNS _ hy0))).trans
-      (by gcongr; exact hK _ (by simpa [A] using hy))
+    exact (enorm_fderiv_comp_normalize_comp_le L hy0 (hf _ (hNS _ hy0))).trans (by gcongr)
   have hLA : L ⁻¹' A = A := by ext y; simp [A]
-  rw [← hge1, ← hLμ.setLIntegral_comp_preimage hA
-    (f := fun y ↦ (sphere (0 : E) 1).indicator Ψ (normalize y)) (hΨm.comp measurable_normalize),
-    hLA]
+  rw [← hge1, ← hLμ.setLIntegral_comp_preimage_emb L.toHomeomorph.measurableEmbedding
+    (fun y ↦ Ψ (normalize y)) A, hLA]
   refine (hC g hg fun t ht ↦ (hge t ht).trans hge1.symm).trans ?_
   gcongr 1
-  exact setLIntegral_mono' hA hbound
-
-/-- `exists_enorm_rpow_le_mul_lintegral_toSphere` for `p ≥ 1` and functions into a complete
-space. -/
-private theorem exists_enorm_rpow_le_mul_lintegral_toSphere_of_one_le [Nontrivial E]
-    [CompleteSpace F] (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
-    ∃ C : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
-      ∀ x : sphere (0 : E) 1, ‖f x‖ₑ ^ (p : ℝ) ≤
-        C * ∫⁻ θ : sphere (0 : E) 1,
-          (‖f θ‖ₑ ^ (p : ℝ) + ‖fderiv ℝ f θ‖ₑ ^ (p : ℝ)) ∂μ.toSphere := by
-  obtain ⟨C, K, hCK⟩ :=
-    exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize (F := F) (μ := μ) hp1 hp
-  set k : ℝ≥0∞ := ∫⁻ r in Ioo (1 : ℝ) 3, ENNReal.ofReal (r ^ (finrank ℝ E - 1)) with hk
-  have hk' : k ≠ ∞ := by
-    refine ((setLIntegral_mono' (g := fun _ ↦ ENNReal.ofReal (3 ^ (finrank ℝ E - 1)))
-      measurableSet_Ioo fun r hr ↦ ?_).trans_lt ?_).ne
-    · exact ENNReal.ofReal_le_ofReal
-        (pow_le_pow_left₀ (zero_le_one.trans hr.1.le) hr.2.le _)
-    · rw [setLIntegral_const]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top measure_Ioo_lt_top
-  refine ⟨C * (k.toNNReal * (1 + K ^ (p : ℝ))), fun f hf x ↦ ?_⟩
-  obtain ⟨hΨm, hCf⟩ := hCK f hf
-  refine (hCf x).trans ?_
-  rw [setLIntegral_preimage_norm_Ioo_comp_normalize hΨm zero_le_one, ← hk]
-  simp only [indicator_of_mem (Subtype.coe_prop _)]
-  have h1K : (1 + (K : ℝ≥0∞) ^ (p : ℝ)) = ((1 + K ^ (p : ℝ) : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_rpow_of_nonneg _ p.coe_nonneg]
-  calc _ ≤ C * (k * ∫⁻ θ : sphere (0 : E) 1, (1 + (K : ℝ≥0∞) ^ (p : ℝ)) *
-          (‖f θ‖ₑ ^ (p : ℝ) + ‖fderiv ℝ f θ‖ₑ ^ (p : ℝ)) ∂μ.toSphere) := by
-        gcongr with θ
-        rw [mul_add]
-        exact add_le_add (le_mul_of_one_le_left' le_self_add) (by gcongr; exact le_add_self)
-    _ = _ := by
-        rw [h1K, lintegral_const_mul' _ _ ENNReal.coe_ne_top, ENNReal.coe_mul, ENNReal.coe_mul,
-          ENNReal.coe_toNNReal hk']
-        simp only [mul_assoc]
+  exact setLIntegral_mono' measurableSet_preimage_norm_Ioo hbound
 
 /-- **Morrey's inequality on the unit sphere.** In dimension `d`, for `p > d - 1` there is a
 constant `C` such that every `f : E → F` of class `C¹` near the unit sphere `S` satisfies
@@ -317,41 +268,28 @@ theorem exists_enorm_rpow_le_mul_lintegral_toSphere (hp : (finrank ℝ E : ℝ�
   rcases subsingleton_or_nontrivial E with hE | hE
   · have := sphere_isEmpty_of_subsingleton (x := (0 : E)) (ε := 1)
     exact ⟨0, fun _ _ ↦ isEmptyElim⟩
-  rcases (Nat.one_le_iff_ne_zero.2 (finrank_pos (R := ℝ) (M := E)).ne').eq_or_lt with hd | hd
-  · -- In dimension one the points of the sphere have positive measure.
-    have := discreteTopology_sphere_of_finrank_eq_one hd.symm (0 : E) 1
-    have := finite_sphere_of_finrank_eq_one hd.symm (0 : E) 1
-    have hm : ∀ x : sphere (0 : E) 1, μ.toSphere {x} ≠ 0 := fun x ↦
-      ((isOpen_discrete {x}).measure_pos _ (singleton_nonempty x)).ne'
-    obtain ⟨C, hC⟩ := (finite_range fun x : sphere (0 : E) 1 ↦
-      (μ.toSphere {x})⁻¹.toNNReal).bddAbove
-    refine ⟨C, fun f _ x ↦ ?_⟩
-    have hx : (μ.toSphere {x})⁻¹ ≤ C := by
-      rw [← ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (hm x))]
-      exact_mod_cast hC (mem_range_self x)
-    calc ‖f x‖ₑ ^ (p : ℝ) = (μ.toSphere {x})⁻¹ * (‖f x‖ₑ ^ (p : ℝ) * μ.toSphere {x}) := by
-          rw [mul_left_comm, ENNReal.inv_mul_cancel (hm x) (measure_ne_top _ _), mul_one]
-      _ = (μ.toSphere {x})⁻¹ * ∫⁻ θ in {x}, ‖f θ‖ₑ ^ (p : ℝ) ∂μ.toSphere := by
-          rw [lintegral_singleton]
-      _ ≤ _ := mul_le_mul' hx
-          ((setLIntegral_le_lintegral _ _).trans (lintegral_mono fun θ ↦ le_self_add))
-  · have hp1 : 1 ≤ p := by
-      have h2 : (2 : ℝ≥0) ≤ finrank ℝ E := by exact_mod_cast hd
-      have := h2.trans_lt hp
-      rw [← one_add_one_eq_two] at this
-      exact (lt_of_add_lt_add_right this).le
-    -- Pass to the completion of `F`, which preserves the norms of `f` and of its derivative.
-    obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_lintegral_toSphere_of_one_le
-      (F := UniformSpace.Completion F) (μ := μ) hp1 hp
-    let ι : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
-    refine ⟨C, fun f hf x ↦ ?_⟩
-    have hι : ∀ θ : sphere (0 : E) 1, ‖fderiv ℝ (ι ∘ f) θ‖ₑ = ‖fderiv ℝ f θ‖ₑ := fun θ ↦ by
-      have h := ι.toContinuousLinearMap.hasFDerivAt.comp (θ : E)
-        ((hf θ θ.property).differentiableAt one_ne_zero).hasFDerivAt
-      rw [ι.coe_toContinuousLinearMap] at h
-      rw [h.fderiv, ← ofReal_norm, ← ofReal_norm, ι.norm_toContinuousLinearMap_comp]
-    simpa only [hι, Function.comp_apply, ι.eNorm_map] using
-      hC (ι ∘ f) (fun y hy ↦ ι.contDiff.contDiffAt.comp y (hf y hy)) x
+  obtain ⟨C, hC⟩ :=
+    exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize (F := F) (μ := μ) hp
+  set k : ℝ≥0∞ := ∫⁻ r in Ioo (1 : ℝ) 3, ENNReal.ofReal (r ^ (finrank ℝ E - 1)) with hk
+  have hk' : k ≠ ∞ := by
+    refine ((setLIntegral_mono' (g := fun _ ↦ ENNReal.ofReal (3 ^ (finrank ℝ E - 1)))
+      measurableSet_Ioo fun r hr ↦ ?_).trans_lt ?_).ne
+    · exact ENNReal.ofReal_le_ofReal
+        (pow_le_pow_left₀ (zero_le_one.trans hr.1.le) hr.2.le _)
+    · rw [setLIntegral_const]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top measure_Ioo_lt_top
+  have h2 : (2 : ℝ≥0∞) ^ (p : ℝ) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg p.coe_nonneg ENNReal.ofNat_ne_top
+  have hK : 1 + (2 : ℝ≥0∞) ^ (p : ℝ) ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, h2⟩
+  refine ⟨C * (k.toNNReal * (1 + 2 ^ (p : ℝ) : ℝ≥0∞).toNNReal), fun f hf x ↦ (hC f hf x).trans ?_⟩
+  rw [setLIntegral_preimage_norm_Ioo_comp_normalize
+    (f := fun z ↦ ‖f z‖ₑ ^ (p : ℝ) + 2 ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ))
+    (measurable_sphere_enorm_rpow_add hf h2) zero_le_one, ← hk, ENNReal.coe_mul, ENNReal.coe_mul,
+    ENNReal.coe_toNNReal hk', ENNReal.coe_toNNReal hK, mul_assoc, mul_assoc,
+    ← lintegral_const_mul' _ _ hK]
+  gcongr with θ
+  rw [mul_add]
+  exact add_le_add (le_mul_of_one_le_left' le_self_add) (by gcongr; exact le_add_self)
 
 /-! ### Uniform convergence on almost every sphere -/
 

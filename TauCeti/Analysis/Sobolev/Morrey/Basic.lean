@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Module.Ball
@@ -309,35 +310,56 @@ theorem exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball [Compl
       gcongr
       exacts [le_add_self, le_self_add]
 
-/-- **Morrey's bound at the centre of the unit ball, with integrals of `p`-th powers.** Let `p ≥ 1`
+/-- **Morrey's bound at the centre of the unit ball, with integrals of `p`-th powers.** Let `p`
 exceed the dimension of the space. There is a constant `C` such that every `C¹` function `u` on the
 unit ball `B` about `x` satisfies `‖u x‖ ^ p ≤ C ∫_B (‖u‖ ^ p + ‖Du‖ ^ p)`. -/
-theorem exists_enorm_rpow_le_mul_setLIntegral_ball [CompleteSpace F] (hp1 : 1 ≤ p)
-    (hp : (finrank ℝ E : ℝ≥0) < p) :
+theorem exists_enorm_rpow_le_mul_setLIntegral_ball (hp : (finrank ℝ E : ℝ≥0) < p) :
     ∃ C : ℝ≥0, ∀ (u : E → F) (x : E), ContDiffOn ℝ 1 u (ball x 1) → ‖u x‖ₑ ^ (p : ℝ) ≤
       C * ∫⁻ y in ball x 1, (‖u y‖ₑ ^ (p : ℝ) + ‖fderiv ℝ u y‖ₑ ^ (p : ℝ)) ∂μ := by
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hn | hn
+  · -- In dimension zero the ball is a point of positive measure.
+    have : Subsingleton E := finrank_zero_iff.1 hn
+    have hμ : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
+    refine ⟨(μ (ball (0 : E) 1))⁻¹.toNNReal, fun u x _ ↦ ?_⟩
+    calc ‖u x‖ₑ ^ (p : ℝ) = (μ (ball 0 1))⁻¹ * ∫⁻ _ in ball x 1, ‖u x‖ₑ ^ (p : ℝ) ∂μ := by
+          rw [setLIntegral_const, Subsingleton.elim x 0, mul_left_comm,
+            ENNReal.inv_mul_cancel hμ measure_ball_lt_top.ne, mul_one]
+      _ ≤ _ := by
+          rw [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 hμ)]
+          gcongr with y
+          rw [Subsingleton.elim y x]
+          exact le_self_add
+  have hp1 : 1 ≤ p := (Nat.one_le_cast.2 hn).trans hp.le
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
+  -- Pass to the completion of `F`, which preserves the norms of `u` and of its derivative.
+  let ι : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
   obtain ⟨C₀, hC₀⟩ := exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball
-    (F := F) (μ := μ) hp1 hp
+    (F := UniformSpace.Completion F) (μ := μ) hp1 hp
   refine ⟨C₀ ^ (p : ℝ) * 2 ^ ((p : ℝ) - 1), fun u x hu ↦ ?_⟩
-  have hum : AEStronglyMeasurable u (μ.restrict (ball x 1)) :=
-    hu.continuousOn.aestronglyMeasurable measurableSet_ball
-  have key := hC₀ u x one_pos hu
+  have hv : ContDiffOn ℝ 1 (ι ∘ u) (ball x 1) := ι.contDiff.comp_contDiffOn hu
+  have hvm : AEStronglyMeasurable (ι ∘ u) (μ.restrict (ball x 1)) :=
+    hv.continuousOn.aestronglyMeasurable measurableSet_ball
+  have hD : ∀ y ∈ ball x 1, ‖fderiv ℝ (ι ∘ u) y‖ₑ = ‖fderiv ℝ u y‖ₑ := fun y hy ↦ by
+    have h := ι.toContinuousLinearMap.hasFDerivAt.comp y ((hu.contDiffAt
+      (isOpen_ball.mem_nhds hy)).differentiableAt one_ne_zero).hasFDerivAt
+    rw [ι.coe_toContinuousLinearMap] at h
+    rw [h.fderiv, ← ofReal_norm, ← ofReal_norm, ι.norm_toContinuousLinearMap_comp]
+  have key := hC₀ (ι ∘ u) x one_pos hv
   simp only [Real.one_rpow, ENNReal.ofReal_one, one_mul] at key
-  calc ‖u x‖ₑ ^ (p : ℝ)
-      ≤ (C₀ * (eLpNorm u p (μ.restrict (ball x 1)) +
-          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x 1)))) ^ (p : ℝ) := by gcongr
-    _ ≤ C₀ ^ (p : ℝ) * (2 ^ ((p : ℝ) - 1) * (eLpNorm u p (μ.restrict (ball x 1)) ^ (p : ℝ) +
-          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x 1)) ^ (p : ℝ))) := by
+  calc ‖u x‖ₑ ^ (p : ℝ) = ‖(ι ∘ u) x‖ₑ ^ (p : ℝ) := by rw [Function.comp_apply, ι.eNorm_map]
+    _ ≤ (C₀ * (eLpNorm (ι ∘ u) p (μ.restrict (ball x 1)) +
+          eLpNorm (fderiv ℝ (ι ∘ u)) p (μ.restrict (ball x 1)))) ^ (p : ℝ) := by gcongr
+    _ ≤ C₀ ^ (p : ℝ) * (2 ^ ((p : ℝ) - 1) * (eLpNorm (ι ∘ u) p (μ.restrict (ball x 1)) ^ (p : ℝ) +
+          eLpNorm (fderiv ℝ (ι ∘ u)) p (μ.restrict (ball x 1)) ^ (p : ℝ))) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ p.coe_nonneg]
         gcongr
         exact ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by exact_mod_cast hp1)
     _ = _ := by
-        rw [eLpNorm_nnreal_pow_eq_lintegral hp0 hum,
-          eLpNorm_nnreal_pow_eq_lintegral hp0
-            ((hu.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).aestronglyMeasurable
-              measurableSet_ball),
-          ← lintegral_add_left' (hum.eNorm.pow_const _), ← mul_assoc]
+        rw [eLpNorm_nnreal_pow_eq_lintegral hp0 hvm, eLpNorm_nnreal_pow_eq_lintegral hp0
+            ((hv.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).aestronglyMeasurable
+              measurableSet_ball), ← lintegral_add_left' (hvm.eNorm.pow_const _), ← mul_assoc,
+          setLIntegral_congr_fun measurableSet_ball fun y hy ↦ by
+            rw [hD y hy, Function.comp_apply, ι.eNorm_map]]
         congr 1
         rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ p.coe_nonneg,
           ENNReal.coe_rpow_of_ne_zero two_ne_zero, ENNReal.coe_ofNat]

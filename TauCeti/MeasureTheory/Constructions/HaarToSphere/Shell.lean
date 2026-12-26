@@ -15,9 +15,8 @@ import TauCeti.Topology.MetricSpace.Annulus
 /-!
 # Slicing a spherical shell by spheres
 
-Let `E` be a nontrivial real normed space of finite dimension `d` with an additive Haar measure
-`μ`, and let `0 ≤ a`. This file slices the shell `{x | a < ‖x‖ < b}` by the spheres of radius
-`r ∈ (a, b)`, each parametrized by the unit sphere with its surface measure `μ.toSphere`. No
+Let `E` be a real normed space of finite dimension `d` with an additive Haar measure `μ`, and let
+`0 ≤ a`. This file slices the shell `{x | a < ‖x‖ < b}` by the spheres of radius `r ∈ (a, b)`, each parametrized by the unit sphere with its surface measure `μ.toSphere`. No
 continuity is assumed, only measurability, so the statements hold for almost every radius.
 
 ## Main declarations
@@ -135,15 +134,25 @@ theorem setLIntegral_preimage_norm_Ioo_eq {f : E → ℝ≥0∞} (ha : 0 ≤ a)
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         exact congrArg _ (lintegral_congr_ae (hr.mono fun _ h ↦ h.symm))
 
-/-- **Integrating a function of the direction over a shell.** For measurable `f`,
+/-- **Integrating a function of the direction over a shell.** For `f` measurable on the unit sphere,
 `∫⁻ x in {a < ‖x‖ < b}, f (x / ‖x‖) = (∫⁻ r in (a, b), r ^ (d - 1)) * ∫⁻ θ, f θ`. -/
-theorem setLIntegral_preimage_norm_Ioo_comp_normalize {f : E → ℝ≥0∞} (hf : Measurable f)
-    (ha : 0 ≤ a) :
+theorem setLIntegral_preimage_norm_Ioo_comp_normalize {f : E → ℝ≥0∞}
+    (hf : Measurable fun θ : sphere (0 : E) 1 ↦ f θ) (ha : 0 ≤ a) :
     ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, f (normalize x) ∂μ =
       (∫⁻ r in Ioo a b, ENNReal.ofReal (r ^ (finrank ℝ E - 1))) *
         ∫⁻ θ : sphere (0 : E) 1, f θ ∂μ.toSphere := by
-  rw [setLIntegral_preimage_norm_Ioo_eq (f := fun x ↦ f (normalize x)) ha
-    (hf.comp measurable_normalize).aemeasurable, ← lintegral_mul_const _ (by fun_prop)]
+  -- On the shell `f ∘ normalize` does not change when `f` is replaced by zero off the unit sphere.
+  have hm : Measurable ((sphere (0 : E) 1).indicator f) :=
+    measurable_of_measurable_union_cover _ _ isClosed_sphere.measurableSet
+      isClosed_sphere.measurableSet.compl (union_compl_self _).ge
+      (by simpa only [indicator_of_mem (Subtype.coe_prop _)] using hf)
+      (by simpa only [indicator_of_notMem (Subtype.coe_prop _)] using measurable_const)
+  have hfm : AEMeasurable (fun x ↦ f (normalize x)) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
+    (hm.comp measurable_normalize).aemeasurable.congr <|
+      ae_restrict_of_forall_mem measurableSet_preimage_norm_Ioo fun x hx ↦
+        indicator_of_mem (mem_sphere_zero_iff_norm.2
+          (norm_normalize (norm_pos_iff.1 (ha.trans_lt hx.1)))) f
+  rw [setLIntegral_preimage_norm_Ioo_eq ha hfm, ← lintegral_mul_const _ (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioo fun r hr ↦ ?_
   have hθ : ∀ θ : sphere (0 : E) 1, normalize (r • (θ : E)) = θ := fun θ ↦ by
     rw [normalize_smul_of_pos (ha.trans_lt hr.1),
