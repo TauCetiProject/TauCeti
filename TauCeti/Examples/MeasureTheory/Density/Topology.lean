@@ -49,8 +49,9 @@ example : insert 0 {x | Irrational x} ∈ @nhds ℝ densityTopology 0 := by
   refine hasDensityZeroAt_of_measure_eq_zero (measure_mono_null ?_
     ((countable_range ((↑) : ℚ → ℝ)).measure_zero volume)) 0
   intro x hx
-  by_contra hxQ
-  exact hx (mem_insert_of_mem 0 hxQ)
+  obtain ⟨q, rfl⟩ := exists_rat_of_not_irrational fun hirr =>
+    hx (mem_insert_of_mem 0 (mem_ofPred.2 hirr))
+  exact mem_range_self q
 
 -- ... but not for the usual topology.
 example : insert 0 {x | Irrational x} ∉ 𝓝 (0 : ℝ) := by
@@ -59,7 +60,9 @@ example : insert 0 {x | Irrational x} ∉ 𝓝 (0 : ℝ) := by
   obtain ⟨q, hq0, hqε⟩ := exists_rat_btwn hε
   have hq : (q : ℝ) ∈ insert 0 {x : ℝ | Irrational x} :=
     hsub (by rwa [mem_ball, dist_zero_right, Real.norm_of_nonneg hq0.le])
-  exact hq.elim hq0.ne' fun hirr => hirr (mem_range_self q)
+  rcases mem_insert_iff.1 hq with hq | hirr
+  · exact hq0.ne' hq
+  · exact q.not_irrational (mem_ofPred.1 hirr)
 
 -- The half-line `[0, ∞)` is not density-open: its complement has density `1 / 2` at `0`.
 example : ¬ IsDensityOpen (Ici (0 : ℝ)) := by

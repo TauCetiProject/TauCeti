@@ -12,7 +12,6 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
-import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
@@ -50,15 +49,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- If `s` has density zero at `x`, then in small closed balls around `x` it has at most a quarter
-of the measure of the ball. -/
-private theorem HasDensityZeroAt.eventually_measure_inter_le {α : Type*} [PseudoMetricSpace α]
-    [MeasurableSpace α] {μ : Measure α} {s : Set α} {x : α} (h : HasDensityZeroAt s x μ) :
-    ∀ᶠ r in 𝓝[>] 0, μ (s ∩ closedBall x r) ≤ (4⁻¹ : ℝ≥0) • μ (closedBall x r) := by
-  have h4 : (0 : ℝ≥0∞) < (4⁻¹ : ℝ≥0) := by norm_num
-  filter_upwards [(hasDensityAt_iff.1 h).eventually (gt_mem_nhds h4)] with r hr
-  exact (ENNReal.div_le_iff_le_mul (.inr ENNReal.coe_ne_top) (.inr h4.ne')).1 hr.le
-
 variable {α : Type*} [MetricSpace α] [ProperSpace α] [MeasurableSpace α] [BorelSpace α]
   {μ : Measure α} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
@@ -71,7 +61,8 @@ private theorem not_forall_measure_ball_le_of_disjoint {U V : Set α} {q : α} {
     ¬ ∀ r ∈ Ioo 0 δ, μ.restrict Vᶜ (ball q r) ≤ ((4⁻¹ : ℝ≥0) • μ) (closedBall q r) := by
   intro hV
   obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    ((HasDensityZeroAt.eventually_measure_inter_le (isDensityPoint_iff.1 hU)).and <|
+    (((isDensityPoint_iff.1 hU).eventually_measure_inter_le
+      (by norm_num : (0 : ℝ≥0∞) < (4⁻¹ : ℝ≥0))).and <|
       (eventually_measure_closedBall_ne_zero_ne_top μ q).and (Ioo_mem_nhdsGT hδ))
   -- Only countably many spheres about `q` have positive measure.
   have hcount : {t : ℝ | 0 < μ {y | dist y q = t}}.Countable :=
@@ -94,7 +85,7 @@ private theorem not_forall_measure_ball_le_of_disjoint {U V : Set α} {q : α} {
     calc μ (closedBall q r) ≤ μ (Uᶜ ∩ closedBall q r) + μ (ball q r ∩ Vᶜ) :=
           hball.trans ((measure_mono hcover).trans (measure_union_le _ _))
       _ ≤ (4⁻¹ : ℝ≥0) • μ (closedBall q r) + (4⁻¹ : ℝ≥0) • μ (closedBall q r) :=
-          add_le_add hUr hVr
+          add_le_add (by rwa [ENNReal.smul_def, smul_eq_mul]) hVr
       _ = (2⁻¹ : ℝ≥0) • μ (closedBall q r) := by
           rw [← add_smul]
           norm_num
@@ -117,11 +108,13 @@ private theorem not_separatedNhds_densityTopology [Nonempty α] {Q H : Set α} (
       Measure.upperSemicontinuous_measure_closedBall _ r
   have hVD : V ⊆ ⋃ n, D n := fun x hx => by
     obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-      (HasDensityZeroAt.eventually_measure_inter_le (isDensityPoint_iff.1
-        ((isOpen_densityTopology_iff.1 hV).isDensityPoint hx)))
+      ((isDensityPoint_iff.1
+        ((isOpen_densityTopology_iff.1 hV).isDensityPoint hx)).eventually_measure_inter_le
+        (by norm_num : (0 : ℝ≥0∞) < (4⁻¹ : ℝ≥0)))
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hε)
     refine mem_iUnion.2 ⟨n, fun r hr => ?_⟩
-    rw [Measure.restrict_apply measurableSet_ball, smul_apply, inter_comm]
+    rw [Measure.restrict_apply measurableSet_ball, smul_apply, inter_comm, ENNReal.smul_def,
+      smul_eq_mul]
     exact (measure_mono (inter_subset_inter_right _ ball_subset_closedBall)).trans
       (hεs ⟨hr.1, hr.2.trans hn⟩)
   -- By Baire's theorem some `D n` contains a ball, hence a point of `Q`.
@@ -142,7 +135,7 @@ theorem not_normalSpace_densityTopology [Nonempty α] [NullSingletonClass μ] :
   have hQ0 : μ Q = 0 := hQc.measure_zero μ
   obtain ⟨G, hQG, hG, hG0⟩ :=
     Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero hQ0
-  -- `Q` is meagre, being σ-compact and null.
+  -- `Q` is meagre, being σ-compact and null; by definition, this says that `Qᶜ` is residual.
   have hQm : IsMeagre Q := by
     refine .of_isSigmaCompact_null (μ := μ) ?_ hQ0
     rw [← biUnion_of_singleton Q]
