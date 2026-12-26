@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.PowerSeries.Trunc
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.RingTheory.PowerSeries.Trunc
 
 /-!
 # Finite Laurent windows as modules over finite jets
@@ -68,22 +68,14 @@ the window `[a, b)` when `b ≤ a + n`. -/
 theorem smul_latticeQuotient_eq_of_sub_mem {a b : ℤ} {n : ℕ} (h : b ≤ a + n) {p p' : R⟦X⟧}
     (hp : p - p' ∈ Ideal.span {(X : R⟦X⟧) ^ n}) (x : latticeQuotient R V a b) :
     p • x = p' • x := by
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp hp
-  have H : (p - p') • x = 0 := by
-    rw [hc, mul_comm, mul_smul, X_pow_smul_latticeQuotient_eq_zero R V a b n h, smul_zero]
-  rwa [sub_smul, sub_eq_zero] at H
-
-/-- A power series and its truncation below `Xⁿ` differ by a multiple of `Xⁿ`. -/
-theorem sub_trunc_mem_span_X_pow (n : ℕ) (p : R⟦X⟧) :
-    p - (trunc n p : R⟦X⟧) ∈ Ideal.span {(X : R⟦X⟧) ^ n} := by
-  rw [Ideal.mem_span_singleton, X_pow_dvd_iff]
-  intro m hm
-  simp [Polynomial.coeff_coe, coeff_trunc, hm]
+  rw [← sub_eq_zero, ← sub_smul]
+  exact @isTorsionBySet_latticeQuotient R V _ _ _ a b n h x ⟨p - p', hp⟩
 
 /-- On the window `[a, b)` with `b ≤ a + n`, a power series acts as its truncation below `Xⁿ`. -/
 theorem trunc_smul_latticeQuotient {a b : ℤ} {n : ℕ} (h : b ≤ a + n) (p : R⟦X⟧)
     (x : latticeQuotient R V a b) : (trunc n p : R⟦X⟧) • x = p • x :=
-  (smul_latticeQuotient_eq_of_sub_mem h (sub_trunc_mem_span_X_pow n p) x).symm
+  (smul_latticeQuotient_eq_of_sub_mem h
+    (Ideal.mem_span_singleton.mpr (PowerSeries.X_pow_dvd_sub_trunc n p)) x).symm
 
 variable (R V) in
 /-- **Principal parts as modules over finite jets.** The window `[-m, 1)`, that is
@@ -113,13 +105,9 @@ theorem _root_.HahnModule.of_symm_powerSeries_smul (p : R⟦X⟧) (f : HahnModul
 /-! ### Rescaling -/
 
 /-- Rescaling `X ↦ u X` on scalar Laurent series, read in the Hahn module. -/
-def _root_.HahnModule.rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
-  toFun f := of R (TauCeti.LaurentSeries.rescale u ((of R).symm f))
-  map_add' f g := by simp only [of_symm_add, map_add, of_add]
-  map_smul' r f := by
-    change of R (TauCeti.LaurentSeries.rescale u (r • (of R).symm f)) = _
-    rw [map_smul]
-    rfl
+def _root_.HahnModule.rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R :=
+  (ofLinearEquiv R).toLinearMap ∘ₗ (TauCeti.LaurentSeries.rescale u).toLinearMap ∘ₗ
+    (ofLinearEquiv R).symm.toLinearMap
 
 theorem _root_.HahnModule.of_symm_rescaleHahn (u : Rˣ) (f : HahnModule ℤ R R) :
     (of R).symm (rescaleHahn u f) = TauCeti.LaurentSeries.rescale u ((of R).symm f) := by
@@ -185,14 +173,9 @@ theorem latticeQuotientRescale_mul (u v : Rˣ) {a b : ℤ} (x : latticeQuotient 
 /-! ### Expansion -/
 
 /-- Expansion `X ↦ Xᵈ` on scalar Laurent series, read in the Hahn module. -/
-def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
-  toFun f := of R (_root_.LaurentSeries.expand R d ((of R).symm f))
-  map_add' f g := by simp only [of_symm_add, map_add, of_add]
-  map_smul' r f := by
-    change of R (_root_.LaurentSeries.expand R d (r • (of R).symm f)) = _
-    rw [← HahnSeries.C_mul_eq_smul, map_mul, HahnSeries.C_apply,
-      _root_.LaurentSeries.expand_single, mul_zero, ← HahnSeries.C_apply, HahnSeries.C_mul_eq_smul]
-    rfl
+def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R :=
+  (ofLinearEquiv R).toLinearMap ∘ₗ (_root_.LaurentSeries.expand R d).toLinearMap ∘ₗ
+    (ofLinearEquiv R).symm.toLinearMap
 
 theorem _root_.HahnModule.of_symm_expandHahn (d : ℕ+) (f : HahnModule ℤ R R) :
     (of R).symm (expandHahn d f) = _root_.LaurentSeries.expand R d ((of R).symm f) := by
