@@ -16,7 +16,8 @@ of `levelNetwork m`. Its graph is connected, so the finite network Dirichlet pro
 effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian. In
 particular, values at the three corners and a right-hand side at the other vertices of `V_m`
 determine a unique solution of the level-`m` Poisson equation; these level solutions are the
-finite approximations to the Dirichlet problem for the Laplacian on the gasket.
+finite approximations to the Dirichlet problem for the Laplacian on the gasket. At level `0` the
+network is the complete graph on the three corners with unit conductances (`levelNetwork_zero`).
 
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Example 8.2.
 -/
@@ -52,6 +53,13 @@ theorem levelNetwork_graph (m : ℕ) : (levelNetwork m).graph = levelGraph m := 
   rw [ElectricalNetwork.graph_reweight_of_pos, SimpleGraph.graph_unitNetwork]
   intro e _
   positivity
+
+/-- The level-`0` network is the complete graph on the three corners with unit conductances. -/
+theorem levelNetwork_zero : levelNetwork 0 = (⊤ : SimpleGraph ↥(vertices 0)).unitNetwork := by
+  ext ⟨x, hx⟩ ⟨y, hy⟩
+  obtain ⟨k, rfl⟩ := mem_vertices_zero.1 hx
+  obtain ⟨l, rfl⟩ := mem_vertices_zero.1 hy
+  fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ]
 
 /-- Every level network is connected. -/
 theorem connected_levelNetwork (m : ℕ) : (levelNetwork m).graph.Connected := by

@@ -261,6 +261,17 @@ lemma Scheme.baseRingToStructurePresheaf_Spec_app_apply
   -- Restricting the image of `A` in the global sections gives its image in the sections over `U`.
   rfl
 
+/-- On `Spec A` over `Spec R`, the section over an open `U` of an element of an `A`-module `M`
+on which `R` acts through `A` is `R`-linear in it, with `R` acting on the sections through the
+functions on `U`. -/
+lemma tilde.toOpen_smul (M : ModuleCat.{u} A) [Module R M] [IsScalarTower R A M]
+    (U : (Spec A).Opens) (r : R) (x : M) :
+    tilde.toOpen M U (r • x) =
+      (Scheme.baseRingToStructurePresheaf R (Spec A)).app (op U) r •
+        show Γ(tilde M, U) from tilde.toOpen M U x := by
+  rw [← algebraMap_smul A r x, Scheme.baseRingToStructurePresheaf_Spec_app_apply]
+  exact (tilde.toOpen M U).hom.map_smul _ x
+
 /-- The base ring `R` acts on the global sections of a sheaf of modules on `Spec A` through `A`. -/
 instance (M : (Spec A).Modules) : IsScalarTower R A Γ(M, ⊤) :=
   .of_algebraMap_smul fun r x ↦ by

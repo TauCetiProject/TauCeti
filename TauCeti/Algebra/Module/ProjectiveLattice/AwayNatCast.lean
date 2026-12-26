@@ -52,7 +52,9 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`,
+  in particular with the multiples `n^k Λ`
+  (`TauCeti.ProjectiveLattice.awayNatCastBaseChange_scalar_smul`).
 * `TauCeti.ProjectiveLattice.smul_mem_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.IsBoundedBy.awayNatCastBaseChange`: pole bounds are preserved.
 
@@ -320,6 +322,17 @@ theorem awayNatCastBaseChange_GL_smul [Fintype ι] [DecidableEq ι]
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact baseChange_GL_smul (B' := B') (Submonoid.powers (n : B)) g Λ
+
+/-- Base change along `f : B →+* B'` carries the multiple `n^k Λ` of a lattice `Λ` to the multiple
+`n^k` of its base change. -/
+theorem awayNatCastBaseChange_scalar_smul [Fintype ι] [DecidableEq ι] (k : ℤ)
+    (hB : IsUnit (algebraMap B (Localization.Away (n : B)) n))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (n : B')) n))
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    (GeneralLinearGroup.scalar ι (hB.unit ^ k) • Λ).awayNatCastBaseChange f =
+      GeneralLinearGroup.scalar ι (hB'.unit ^ k) • Λ.awayNatCastBaseChange f := by
+  rw [awayNatCastBaseChange_GL_smul, GeneralLinearGroup.map_scalar, map_zpow,
+    Localization.unitsMap_awayNatCastMap_unit n f hB hB']
 
 /-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change along `f` is bounded by
 `f s`. -/
