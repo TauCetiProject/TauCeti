@@ -9,12 +9,15 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import Mathlib.RingTheory.Finiteness.Small
 
 /-!
 # Gluing local lattices inside a fixed generic vector space
 
 On an integral scheme, `ofLocalLattices` glues any family locally realized by bundles.
 The induced generic identification recovers the family at every stalk.
+`exists_forall_modelLattice_eq_of_locally` gives the same conclusion for coordinates
+in any universe by transporting the lattices through a local model.
 
 For the finite modification criterion, suppose the space is Noetherian of dimension at most one.
 Prescribe free full lattices in a fixed generic vector space,
@@ -152,6 +155,23 @@ theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x
     simpa [S] using hy
 
 end Curve
+
+/-- If the lattices agree with a single model around `x`, membership of a fixed vector
+in the lattice at `x` persists on an open neighborhood. -/
+theorem exists_open_forall_mem_of_mem {V : Type*} [AddCommGroup V] [Module X.functionField V]
+    (L : ∀ x : X, Submodule (X.stalkSubring x) V) (x : X)
+    (hxmodel : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+        ∀ y ∈ U, L y = modelLattice F f y) (v : V) (hv : v ∈ L x) :
+    ∃ U : X.Opens, x ∈ U ∧ ∀ y ∈ U, v ∈ L y := by
+  obtain ⟨U, hx, E, f, hf⟩ := hxmodel
+  rw [hf x hx, mem_modelLattice_iff] at hv
+  refine ⟨U ⊓ ⟨_, E.isOpen_setOfPred_mem_localLattice (f.symm v)⟩, ⟨hx, hv⟩, ?_⟩
+  intro y hy
+  rw [hf y hy.1, mem_modelLattice_iff]
+  exact hy.2
+
+section SmallModels
 
 variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
 
@@ -326,17 +346,6 @@ variable (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFree
 @[expose] def ofLocalLattices : FiniteLocallyFreeSheaf X :=
   ⟨(latticeSubmodule L).toSheafOfModules, isFiniteLocallyFree_latticeSubmodule L h⟩
 
-include h in
-/-- For locally modeled lattices, membership of a fixed vector persists on a neighborhood. -/
-theorem exists_open_forall_mem_of_mem (x : X) (v : V) (hv : v ∈ L x) :
-    ∃ U : X.Opens, x ∈ U ∧ ∀ y ∈ U, v ∈ L y := by
-  obtain ⟨U, hx, E, f, hf⟩ := h x
-  rw [hf x hx, mem_modelLattice_iff] at hv
-  refine ⟨U ⊓ ⟨_, E.isOpen_setOfPred_mem_localLattice (f.symm v)⟩, ⟨hx, hv⟩, ?_⟩
-  intro y hy
-  rw [hf y hy.1, mem_modelLattice_iff]
-  exact hy.2
-
 -- The inclusion of the subsheaf forgets the proof of the lattice conditions.
 private theorem latticeSubmodule_ι_app (U : X.Opens)
     (s : Γ((ofLocalLattices L h).obj, U)) :
@@ -355,7 +364,7 @@ private theorem image_localLattice_ofLocalLattices (x : X) :
     rw [latticeSubmodule_ι_app L h U s]
     exact s.property x hx p
   · intro hv
-    obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L h x v hv
+    obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L x (h x) v hv
     have : Nonempty U := ⟨⟨x, hx⟩⟩
     let s : Γ(F.obj, U) := ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩
     refine ⟨U, hx, s, ⟨Scheme.genericPoint_mem U⟩, ?_⟩
@@ -400,6 +409,34 @@ theorem modelLattice_ofLocalLattices (x : X) :
 
 end LocalModels
 
+end SmallModels
+
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
+  (L : ∀ x : X, Submodule (X.stalkSubring x) V)
+
+/-- A family of lattices locally realized by bundles is globally realized, even when
+the coordinate space lies in a different universe from the scheme. -/
+theorem exists_forall_modelLattice_eq_of_locally
+    (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+        ∀ y ∈ U, L y = modelLattice F f y) :
+    ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V), ∀ x, modelLattice F f x = L x := by
+  -- One local model supplies a coordinate space in the universe of the scheme.
+  obtain ⟨_, _, E, e, _⟩ := h (genericPoint X)
+  let L' (x : X) := (L x).map (e.symm.restrictScalars (X.stalkSubring x)).toLinearMap
+  have h' (x : X) : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] ((genericFiber X).obj E).obj),
+        ∀ y ∈ U, L' y = modelLattice F f y := by
+    obtain ⟨U, hx, F, f, hf⟩ := h x
+    refine ⟨U, hx, F, f.trans e.symm, fun y hy ↦ ?_⟩
+    rw [modelLattice_trans, ← hf y hy]
+  refine ⟨ofLocalLattices L' h', (ofLocalLatticesEquiv L' h').trans e, fun x ↦ ?_⟩
+  rw [modelLattice_trans, modelLattice_ofLocalLattices]
+  exact (Submodule.map_symm_eq_iff (e.restrictScalars (X.stalkSubring x))).mp rfl
+
+variable (E : FiniteLocallyFreeSheaf X)
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
 variable [NoetherianSpace X]
 variable (hX : topologicalKrullDim X ≤ 1)
     [∀ x : X, Module.Free (X.stalkSubring x) (L x)]
@@ -413,14 +450,11 @@ free full lattices agreeing with those of a bundle away from finitely many point
 the stalk lattices of a bundle with generic fiber `V`. -/
 theorem exists_forall_modelLattice_eq_of_eventually_eq :
     ∃ (F : FiniteLocallyFreeSheaf X)
-      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V), ∀ x, modelLattice F f x = L x :=
-  by
-    have h (x : X) : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
-        (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
-          ∀ y ∈ U, L y = modelLattice F f y := by
-      obtain ⟨U, hx, f, hf⟩ := exists_open_forall_eq_modelLattice L E e hX x hfin
-      exact ⟨U, hx, E, f, hf⟩
-    exact ⟨ofLocalLattices L h, ofLocalLatticesEquiv L h, modelLattice_ofLocalLattices L h⟩
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V), ∀ x, modelLattice F f x = L x := by
+  apply exists_forall_modelLattice_eq_of_locally
+  intro x
+  obtain ⟨U, hx, f, hf⟩ := exists_open_forall_eq_modelLattice L E e hX x hfin
+  exact ⟨U, hx, E, f, hf⟩
 
 omit hfin in
 /-- On an integral scheme with Noetherian underlying space of dimension at most one,
@@ -433,9 +467,11 @@ theorem exists_forall_modelLattice_eq_of_eventually_eq_span
       (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V), ∀ x, modelLattice F f x = L x := by
   have : Module.Finite X.functionField V :=
     Submodule.IsFullLattice.finiteDimensional X.functionField (L (genericPoint X))
-  let c := Module.Free.chooseBasis X.functionField V
+  have : Small.{u} V := Module.Finite.small.{u} X.functionField V
+  let c := Module.Free.chooseBasis X.functionField (Shrink.{u} V)
   let g := (genericFiberFreeIsoOfBasis (X := X)
-    (M := ModuleCat.of X.functionField V) c).toLinearEquiv
+    (M := ModuleCat.of X.functionField (Shrink.{u} V)) c).toLinearEquiv.trans
+    (Shrink.linearEquiv X.functionField V)
   apply exists_forall_modelLattice_eq_of_eventually_eq L (free X _) g hX
   cases finite_or_infinite X with
   | inl h => simp [cofinite_eq_bot]
