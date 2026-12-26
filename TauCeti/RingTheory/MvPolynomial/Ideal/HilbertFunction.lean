@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.RingTheory.Regular.Finrank
@@ -756,13 +757,11 @@ theorem natDegree_multiWeightHilbertPolynomial_ofList_le (hw₁ : ∀ k i, w k i
     {Qs : List (MvPolynomial σ K)} (hQs : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial σ K) Qs)
     {D : κ → ℕ} (hD : ∀ k, D k ≠ 0) :
     (multiWeightHilbertPolynomial w (Ideal.ofList Qs) D).natDegree ≤ Nat.card σ - Qs.length := by
-  have := Fintype.ofFinite σ
   -- Every `Qᵢ` has multidegree at most `c • D`, since `w k u ≤ deg u` for block weights.
   have hQD : ∀ Q ∈ Qs, Q ∈ multiWeightFiltration K w ((Qs.map totalDegree).sum • D) := by
     refine fun Q hQ ↦ mem_multiWeightFiltration_iff.2 fun u hu k ↦ ?_
-    calc Finsupp.weight (w k) u = ∑ i, u i • w k i := Finsupp.weight_eq_sum _ _
-      _ ≤ ∑ i, u i := Finset.sum_le_sum fun i _ ↦ mul_le_of_le_one_right zero_le (hw₁ k i)
-      _ = u.degree := (Finsupp.degree_eq_sum u).symm
+    calc Finsupp.weight (w k) u ≤ u.degree := by
+          simpa using Finsupp.weight_le_degree_nsmul u (hw₁ k)
       _ ≤ Q.totalDegree := le_totalDegree hu
       _ ≤ (Qs.map totalDegree).sum := List.le_sum_of_mem (List.mem_map_of_mem hQ)
       _ ≤ ((Qs.map totalDegree).sum • D) k :=

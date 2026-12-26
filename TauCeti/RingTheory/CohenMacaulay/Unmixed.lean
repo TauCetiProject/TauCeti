@@ -21,25 +21,25 @@ import TauCeti.RingTheory.KrullDimension.Regular
 Let `R` be a Cohen–Macaulay ring and `r₁, …, rₖ` a weakly `R`-regular sequence. *Macaulay's
 unmixedness theorem* says that the ideal `I = (r₁, …, rₖ)` has no embedded primes and that all its
 associated primes have height `k`: every associated prime of `R ⧸ I` is minimal over `I` and has
-height `k` (`TauCeti.Ring.IsCohenMacaulay.height_eq_length_of_mem_associatedPrimes`,
-`TauCeti.Ring.IsCohenMacaulay.associatedPrimes_quotient_ofList_eq_minimalPrimes`). There is no
-locality hypothesis on `R`, and the sequence need not be regular in the strong sense: when `I = R`
-the quotient has no associated primes and there is nothing to prove.
+height `k` (`RingTheory.Sequence.IsWeaklyRegular.height_eq_length_of_mem_associatedPrimes`,
+`RingTheory.Sequence.IsWeaklyRegular.associatedPrimes_quotient_ofList_eq_minimalPrimes`). There is
+no locality hypothesis on `R`, and the sequence need not be regular in the strong sense: when
+`I = R` the quotient has no associated primes and there is nothing to prove.
 
 The proof localizes at an associated prime `p`. The local ring `R_p` is Cohen–Macaulay, the
 images of the `rᵢ` lie in its maximal ideal and form an `R_p`-regular sequence, so
 `N = R_p ⧸ (r₁, …, rₖ)` is a Cohen–Macaulay module of dimension `ht p - k`. As `p R_p` is
 associated to `N`, unmixedness of Cohen–Macaulay modules over a local ring
 (`Module.IsCohenMacaulay.ringKrullDim_quotient_eq_supportDim`) gives `dim N = 0`. Conversely every
-prime containing `I` has height at least `k`, so an associated prime is minimal over `I`.
+prime containing `I` has height at least `k`
+(`RingTheory.Sequence.IsWeaklyRegular.length_le_height`), so an associated prime is minimal over
+`I`.
 
 ## Main results
 
-* `RingTheory.Sequence.IsWeaklyRegular.length_le_height`: in any commutative ring, every prime
-  containing a weakly regular sequence has height at least its length.
-* `TauCeti.Ring.IsCohenMacaulay.height_eq_length_of_mem_associatedPrimes`: the associated primes
-  of `R ⧸ (r₁, …, rₖ)` have height `k`.
-* `TauCeti.Ring.IsCohenMacaulay.associatedPrimes_quotient_ofList_eq_minimalPrimes`: they are
+* `RingTheory.Sequence.IsWeaklyRegular.height_eq_length_of_mem_associatedPrimes`: the associated
+  primes of `R ⧸ (r₁, …, rₖ)` have height `k`.
+* `RingTheory.Sequence.IsWeaklyRegular.associatedPrimes_quotient_ofList_eq_minimalPrimes`: they are
   exactly the minimal primes of `(r₁, …, rₖ)`.
 
 ## References
@@ -55,25 +55,7 @@ open IsLocalRing Module RingTheory.Sequence
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 
-/-- In a commutative ring, a prime `p` containing a weakly `R`-regular sequence `r₁, …, rₖ` has
-height at least `k`: the images of the `rᵢ` form an `R_p`-regular sequence, whose length is at most
-`dim R_p = ht p`. -/
-theorem length_le_height {R : Type u} [CommRing R] {rs : List R}
-    (hrs : IsWeaklyRegular R rs) (p : Ideal R) [p.IsPrime] (hp : Ideal.ofList rs ≤ p) :
-    (rs.length : ℕ∞) ≤ p.height := by
-  let Rp := Localization.AtPrime p
-  have hreg : IsRegular Rp (rs.map (algebraMap R Rp)) :=
-    hrs.isRegular_of_isLocalization_of_mem Rp p fun r hr ↦ hp (Ideal.subset_span hr)
-  have h := hreg.length_le_supportDim
-  rw [List.length_map, supportDim_self_eq_ringKrullDim,
-    IsLocalization.AtPrime.ringKrullDim_eq_height p Rp] at h
-  exact_mod_cast h
-
-end RingTheory.Sequence.IsWeaklyRegular
-
-namespace TauCeti.Ring.IsCohenMacaulay
-
-variable {R : Type u} [CommRing R] [IsCohenMacaulay R]
+variable {R : Type u} [CommRing R] [TauCeti.Ring.IsCohenMacaulay R]
 
 /-- **Macaulay's unmixedness theorem, height form** (Matsumura, Theorem 17.6). In a
 Cohen–Macaulay ring, every associated prime of `R ⧸ (r₁, …, rₖ)`, for a weakly `R`-regular
@@ -102,7 +84,7 @@ theorem height_eq_length_of_mem_associatedPrimes {rs : List R} (hrs : IsWeaklyRe
         (Algebra.linearMap R Rp)) _ ?_
     rwa [← Ideal.under_def, IsLocalization.AtPrime.under_maximalIdeal Rp p]
   have hN := (isCohenMacaulay_quotient_ofList_smul_iff _ hreg).2
-    (IsCohenMacaulay.isCohenMacaulay_localization p)
+    (TauCeti.Ring.IsCohenMacaulay.isCohenMacaulay_localization p)
   have hdim := supportDim_add_length_eq_supportDim_of_isRegular _ hreg
   rw [← hN.ringKrullDim_quotient_eq_supportDim (AssociatedPrimes.mem_iff.1 hmax),
     ringKrullDim_eq_zero_of_isField (Ideal.Quotient.maximal_ideal_iff_isField_quotient _ |>.1
@@ -127,7 +109,7 @@ theorem associatedPrimes_quotient_ofList_eq_minimalPrimes {rs : List R}
   -- A prime `q ⊆ p` over `(r₁, …, rₖ)` has height at least `k = ht p`, hence equals `p`.
   by_contra hpq
   have hlt := Ideal.height_strict_mono_of_isPrime (lt_of_le_not_ge hqp hpq)
-  rw [height_eq_length_of_mem_associatedPrimes hrs hp] at hlt
+  rw [hrs.height_eq_length_of_mem_associatedPrimes hp] at hlt
   exact absurd (hrs.length_le_height q hIq) (not_le.2 hlt)
 
-end TauCeti.Ring.IsCohenMacaulay
+end RingTheory.Sequence.IsWeaklyRegular
