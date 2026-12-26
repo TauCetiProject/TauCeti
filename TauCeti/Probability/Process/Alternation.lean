@@ -360,7 +360,7 @@ theorem exists_tendsto_nhdsLT_of_forall_mem_regularitySet [LinearOrder ι] [Topo
   obtain hT | ⟨r, -, hrx⟩ := (T ∩ Iio x).eq_empty_or_nonempty
   · simp [hT]
   · obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsLT le_rfl (h r x)
-    refine ⟨y, hy.mono_left (le_inf nhdsWithin_le_nhds (le_principal_iff.2 ?_))⟩
+    refine ⟨y, hy.mono_left (nhdsWithin_le_of_mem ?_)⟩
     filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx)]
       with s hs hrs using ⟨⟨hs.1, hrs.le⟩, hs.2⟩
 
