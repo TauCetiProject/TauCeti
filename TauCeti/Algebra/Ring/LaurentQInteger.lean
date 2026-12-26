@@ -84,4 +84,21 @@ lemma laurentQInteger_add (m n : ℤ) :
     rw [h, mul_add, ← add_assoc] at e
     exact add_right_cancel e.symm
 
+/-- The multiplication law for all signed exponents, including at roots of unity. -/
+lemma laurentQInteger_mul (m n : ℤ) :
+    laurentQInteger q (m * n) = laurentQInteger q m * laurentQInteger (q ^ m) n := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    rw [mul_add, mul_one, laurentQInteger_add, ih, laurentQInteger_succ, zpow_mul, mul_add,
+      mul_comm _ (laurentQInteger q m)]
+  | pred n ih =>
+    have h := laurentQInteger_add q (m * (-(n : ℤ) - 1)) m
+    rw [mul_sub, mul_one, sub_add_cancel, ih] at h
+    have e := laurentQInteger_succ (q ^ m) (-(n : ℤ) - 1)
+    rw [sub_add_cancel] at e
+    rw [mul_sub, mul_one]
+    rw [e, mul_add, ← zpow_mul, mul_sub, mul_one, mul_comm _ (laurentQInteger q m)] at h
+    exact add_right_cancel h.symm
+
 end TauCeti.QCrys
