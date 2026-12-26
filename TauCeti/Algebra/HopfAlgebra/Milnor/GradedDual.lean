@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Data.Finsupp.Choose
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -312,9 +313,9 @@ theorem mem_gradedDual_iff {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
   simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
     Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
 
-/-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
-algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
-large degree, where `ξₙ` has degree `p ^ n - 1`. -/
+/-- **The graded dual consists of the functionals vanishing in large degrees**: for `p ≠ 1`, a
+functional on the Milnor Hopf algebra lies in the graded dual exactly when it vanishes on all
+monomials in the `ξₙ` of large degree, where `ξₙ` has degree `p ^ n - 1`. -/
 theorem mem_gradedDual_iff_exists_forall_le_weight (hp : p ≠ 1)
     {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
     φ ∈ gradedDual R p ↔
@@ -325,10 +326,9 @@ theorem mem_gradedDual_iff_exists_forall_le_weight (hp : p ≠ 1)
   constructor
   · rintro ⟨N, hN⟩
     -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
+    have := nontrivial_of_expChar R p
     have hfin : {c : ℕ →₀ ℕ | ∀ s, c s < p ^ (N - (s + 1))}.Finite :=
-      ((range N).finsupp fun s ↦ range (p ^ (N - (s + 1)))).finite_toSet.subset fun c hc ↦
-        (Finsupp.forall_lt_iff_mem_finsupp_range (fun s hs ↦ by
-          rw [Nat.sub_eq_zero_of_le (by grind), pow_zero]) c).mp hc
+      Module.Finite.finite_basis (chainBasis R p N)
     obtain ⟨d, hd⟩ := (hfin.image fun c ↦ c.weight fun s ↦ p ^ (s + 1) - 1).bddAbove
     refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr ?_)⟩
     by_contra! hbox
@@ -435,17 +435,21 @@ private theorem dualMonomial_mem_gradedDual_of_forall_lt {c : ℕ →₀ ℕ}
     exact one_mem _
   · exact dualMonomial_mem_gradedDual hp c
 
+/-- The functionals dual to the monomials in which each `ξₛ` has exponent less than `p ^ h s` span
+the subalgebra of `h`. -/
 private theorem span_range_dualMonomial_eq :
     Submodule.span R (Set.range fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} ↦
-      dualMonomial R p c) =
-        Subalgebra.toSubmodule ((profileSubalgebra R p hh).map (gradedDual R p).val) := by
-  refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun c ↦ ?_)) ?_
-  · refine ⟨⟨_, dualMonomial_mem_gradedDual_of_forall_lt c.property⟩,
-      (mem_profileSubalgebra_iff_forall_prod hh).mpr fun d ⟨s, hs⟩ ↦ ?_, rfl⟩
+      (⟨_, dualMonomial_mem_gradedDual_of_forall_lt c.property⟩ : gradedDual R p)) =
+        Subalgebra.toSubmodule (profileSubalgebra R p hh) := by
+  refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun c ↦ ?_)) fun φ hφ ↦ ?_
+  · refine (mem_profileSubalgebra_iff_forall_prod hh).mpr fun d ⟨s, hs⟩ ↦ ?_
     rw [ofConv_dualMonomial_prod, ite_eq_right]
     rintro rfl
     exact (c.property s).not_ge hs
-  · rintro _ ⟨φ, hφ, rfl⟩
+  · -- Expand `φ` in the full dual; only monomials in the box of `h` occur.
+    rw [← Submodule.comap_map_eq_of_injective (f := (gradedDual R p).val.toLinearMap)
+      Subtype.val_injective (Submodule.span R _), Submodule.mem_comap, Submodule.map_span,
+      ← Set.range_comp]
     refine Submodule.span_mono ?_ (mem_span_image_dualMonomial φ.property)
     rintro _ ⟨c, hc, rfl⟩
     refine ⟨⟨c, ?_⟩, rfl⟩
@@ -457,19 +461,19 @@ variable (R p) in
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
 noncomputable def profileSubalgebraBasis :
     Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} R (profileSubalgebra R p hh) :=
-  (Module.Basis.ofSpanEq ((linearIndependent_dualMonomial R p).comp _ Subtype.val_injective)
-    (span_range_dualMonomial_eq hh)).map ((Subalgebra.toSubmoduleEquiv _).trans
-      ((profileSubalgebra R p hh).equivMapOfInjective _ Subtype.val_injective).symm.toLinearEquiv)
+  have hli : LinearIndependent R fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} ↦
+      (⟨_, dualMonomial_mem_gradedDual_of_forall_lt c.property⟩ : gradedDual R p) :=
+    .of_comp (gradedDual R p).val.toLinearMap
+      ((linearIndependent_dualMonomial R p).comp _ Subtype.val_injective)
+  (Module.Basis.ofSpanEq hli (span_range_dualMonomial_eq hh)).map
+    (profileSubalgebra R p hh).toSubmoduleEquiv
 
 @[simp]
 theorem coe_profileSubalgebraBasis (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
     ((profileSubalgebraBasis R p hh c : gradedDual R p) :
       ConvolutionDual R (MilnorHopfAlgebra R p)) = dualMonomial R p c := by
-  rw [profileSubalgebraBasis, Module.Basis.map_apply, LinearEquiv.trans_apply,
-    AlgEquiv.toLinearEquiv_apply,
-    ← Subalgebra.coe_val, ← Subalgebra.coe_equivMapOfInjective_apply _ _ Subtype.val_injective,
-    AlgEquiv.apply_symm_apply, Subalgebra.coe_toSubmoduleEquiv_apply, Module.Basis.coe_ofSpanEq,
-    Function.comp_apply]
+  rw [profileSubalgebraBasis, Module.Basis.map_apply, Subalgebra.coe_toSubmoduleEquiv_apply,
+    Module.Basis.coe_ofSpanEq]
 
 /-- The coordinates of an element of the subalgebra of `h` in Milnor's basis are its values on the
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
