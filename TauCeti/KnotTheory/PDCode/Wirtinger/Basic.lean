@@ -73,7 +73,8 @@ variable {n : ℕ} (D : OrientedPDCode n)
 /-- The relators of the Wirtinger presentation, on the half-edges and the crossing-free
 components: the two ends of every arc agree, the over-strand continues through every crossing,
 and the outgoing under-strand is the incoming one conjugated by the over-strand. -/
-noncomputable noncomputable def wirtingerRels : Set (FreeGroup (Fin (4 * n) ⊕ Fin D.crossinglessComponentCount)) :=
+noncomputable def wirtingerRels :
+    Set (FreeGroup (Fin (4 * n) ⊕ Fin D.crossinglessComponentCount)) :=
   Set.range (fun h ↦ FreeGroup.of (.inl (D.edgePair.val h)) * (FreeGroup.of (.inl h))⁻¹) ∪
     Set.range (fun i ↦ FreeGroup.of (.inl (D.crossing i (D.overSlot i + 2))) *
       (FreeGroup.of (.inl (D.crossing i (D.overSlot i))))⁻¹) ∪
