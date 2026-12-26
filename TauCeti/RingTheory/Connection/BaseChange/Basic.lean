@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Dual.BaseChange
@@ -134,6 +135,18 @@ theorem IsHorizontal.baseChange {N : Type*} [AddCommMonoid N] [Module A N]
   induction t using TensorProduct.inductionOn with
   | tmul x ω => simp
   | add x y hx hy => simp [tmul_add, hx, hy]
+
+/-- The canonical map `m ↦ 1 ⊗ m` from a module with connection to its pullback is semilinearly
+horizontal along `ω ↦ φ (1 ⊗ ω)`. -/
+theorem isSemilinearHorizontal_mkSemilinear :
+    c.IsSemilinearHorizontal (c.baseChange d' φ hφ) (φ ∘ₛₗ TensorProduct.mkSemilinear A B)
+      (TensorProduct.mkSemilinear (T := M) A B) := by
+  refine (isSemilinearHorizontal_iff ..).2 fun m ↦ ?_
+  simp only [TensorProduct.mkSemilinear_apply, baseChange_tmul, Derivation.map_one_eq_zero,
+    tmul_zero, add_zero]
+  induction c m using TensorProduct.inductionOn with
+  | tmul x ω => simp
+  | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
 
 /-- The pullback of the scalar connection is the scalar connection for the new derivation,
 under the identification `B ⊗[A] A ≃ B`. -/

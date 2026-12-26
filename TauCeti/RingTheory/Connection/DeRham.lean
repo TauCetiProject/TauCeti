@@ -378,6 +378,18 @@ theorem IsSemilinearHorizontal.map_extDeriv {c : ModuleConnection d M}
     rw [(isSemilinearHorizontal_iff c c' φ f).mp hf m]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- **Semilinear horizontal maps commute with curvature.** -/
+theorem IsSemilinearHorizontal.map_curvature {c : ModuleConnection d M}
+    {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
+    (hf : c.IsSemilinearHorizontal c' φ f) (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
+    (hφD : ∀ ξ, D' (ExteriorAlgebra.semilinearMap φ ξ) = ExteriorAlgebra.semilinearMap φ (D ξ))
+    (m : M) :
+    TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) (c.curvature hD m) =
+      c'.curvature hD' (f m) := by
+  rw [curvature_eq_extDeriv_extDeriv_tmul_one, curvature_eq_extDeriv_extDeriv_tmul_one,
+    hf.map_extDeriv hD hD' hφD, hf.map_extDeriv hD hD' hφD]
+  simp
+
 end Semilinear
 
 variable [Module R N] [IsScalarTower R A N]
