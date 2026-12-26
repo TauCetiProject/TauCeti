@@ -35,8 +35,6 @@ degrees and reflects them.
   the graded parts span `A ⊠ N` when those of `A` span `A`.
 * `TauCeti.TypeDStructure.inducedDifferential_mem_inducedGradedPart`: the differential of `A ⊠ N`
   has degree `l`.
-* `TauCeti.BalancedTensorProduct.ungradedDifferential_mem_gradedPart`: the differential of a tensor
-  product of graded differential modules has degree `l`.
 * `TauCeti.TypeDStructure.balancedTensorEquiv_mem_boxGradedPart_iff`: the identification
   `M ⊗_A (A ⊠ N) ≃ M ⊠ N` matches the graded parts.
 
@@ -55,26 +53,6 @@ namespace TauCeti
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {G : Type*} [Group G]
   {Ag : G → Submodule R A} {S T : Type*} [MulAction G S] [MulAction G T]
-
-/-- **The tensor differential of graded modules.** If the differentials of a right module `M` and of
-a left module `N` have central degree `l`, that is `dM (Mg s) ⊆ Mg (l⁻¹ • s)` and
-`dN (Ng t) ⊆ Ng (l • t)`, so has the differential `dM ⊗ 1 + 1 ⊗ dN` of `M ⊗_A N`. -/
-theorem BalancedTensorProduct.ungradedDifferential_mem_gradedPart {M N : Type*} [AddCommGroup M]
-    [Module R M] [Module Aᵐᵒᵖ M] [AddCommGroup N] [Module R N] [Module A N] {d : A →ₗ[R] A}
-    {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
-    (hM : ∀ (a : A) (m : M), dM (op a • m) = op a • dM m + op (d a) • m)
-    (hN : ∀ (a : A) (n : N), dN (a • n) = d a • n + a • dN n)
-    {Mg : S → Submodule R M} {Ng : T → Submodule R N} {l : Subgroup.center G}
-    (hdM : ∀ {s : S} {m : M}, m ∈ Mg s → dM m ∈ Mg ((l : G)⁻¹ • s))
-    (hdN : ∀ {t : T} {n : N}, n ∈ Ng t → dN n ∈ Ng ((l : G) • t)) {u : BalancedProduct G S T}
-    {z : BalancedTensorProduct R A M N} (hz : z ∈ gradedPart A Mg Ng u) :
-    ungradedDifferential hM hN z ∈ gradedPart A Mg Ng (l • u) := by
-  refine (gradedPart_le_iff (W := (gradedPart A Mg Ng (l • u)).comap
-    (ungradedDifferential hM hN))).2 (fun s t m n hu hm hn ↦ ?_) hz
-  rw [Submodule.mem_comap, ungradedDifferential_tmul, ← hu, BalancedProduct.center_smul_mk]
-  refine add_mem ?_ (tmul_mem_gradedPart hm (hdN hn))
-  rw [BalancedProduct.mk_smul_right]
-  exact tmul_mem_gradedPart (hdM hm) hn
 
 namespace TypeDStructure
 

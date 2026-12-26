@@ -227,7 +227,7 @@ theorem IsGraded.barDifferential_mem_gradedPart {l : Subgroup.center G}
     refine sum_mem fun i _ ↦ ?_
     convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := (l : G))
       (g := Function.update g i (l * g i)) (fun j ↦ ?_) hm using 1
-    · rw [List.prod_ofFn_update_mul (fun j ↦ Subgroup.mem_center_iff.mp l.property (g j)),
+    · rw [List.prod_ofFn_update_mul i fun j _ ↦ Subgroup.mem_center_iff.mp l.property (g j),
         ← Subgroup.mem_center_iff.mp l.property, mul_inv_rev, mul_smul,
         inv_smul_inv_smul_zpow_smul, Nat.cast_succ, add_sub_cancel_right]
     · rcases eq_or_ne j i with rfl | hj
@@ -271,7 +271,7 @@ theorem isHomogeneous_barSection {l : G} (h₁ : (1 : A) ∈ Ag 1) :
   rw [barSection_map_apply]
   convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := l)
     (g := Fin.snoc (α := fun _ ↦ G) g 1) (fun i ↦ ?_) hm using 1
-  · rw [List.prod_ofFn_snoc_one, inv_one, one_smul, Nat.cast_succ, add_sub_cancel_right,
+  · rw [List.prod_ofFn_snoc, mul_one, inv_one, one_smul, Nat.cast_succ, add_sub_cancel_right,
       zpow_natCast]
   · refine Fin.lastCases (by simpa using h₁) (fun i ↦ ?_) i
     simpa only [Fin.snoc_castSucc] using ha i
@@ -299,7 +299,7 @@ theorem isHomogeneous_barHomotopy (h₁ : (1 : A) ∈ Ag 1) :
   rw [Submodule.mem_comap, barHomotopy_map_gen]
   convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := (l : G))
     (g := Fin.snoc (α := fun _ ↦ G) (Fin.append g h) 1) (fun i ↦ ?_) hm using 2
-  · rw [← hs, inv_one, one_smul, List.prod_ofFn_snoc_one]
+  · rw [← hs, inv_one, one_smul, List.prod_ofFn_snoc, mul_one]
     refine inv_smul_pow_smul_inv_smul_pow_smul_eq_append l g h ?_ t
     omega
   · refine Fin.lastCases (by simpa using h₁) (fun i ↦ ?_) i
