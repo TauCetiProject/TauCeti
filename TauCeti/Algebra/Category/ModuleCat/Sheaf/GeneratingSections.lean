@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.LocallyFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Restriction
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
@@ -35,7 +37,9 @@ refinement. It is adapted from
 * `SheafOfModules.GeneratingSections.ofIteratedSlice`: generating sections on an iterated slice,
   read as generating sections on the slice over the underlying object;
 * `SheafOfModules.GeneratingSections.exists_sieve_sum_smul_eq`: finitely many generating sections
-  generate every section locally.
+  generate every section locally;
+* `SheafOfModules.LocallyGenerates`: finitely many sections over an object locally generate a sheaf
+  of modules there, characterized by `SheafOfModules.locallyGenerates_iff_epi`.
 -/
 
 public section
@@ -259,7 +263,7 @@ end IteratedSlice
 
 section LocalGeneration
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
   [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   {M : SheafOfModules.{u} R}
 
@@ -277,7 +281,162 @@ theorem _root_.SheafOfModules.GeneratingSections.exists_sieve_sum_smul_eq
   obtain ⟨a, rfl⟩ := exists_eq_sum_smul_freeSection (R := R) t
   exact ⟨a, (freeHomEquiv_symm_val_app_sum_smul G.s _ a).symm.trans ht⟩
 
+/-- Finitely many global sections generate `M` as soon as every section of `M` is, locally on a
+covering sieve, a linear combination of their restrictions: the morphism out of the free sheaf which
+they define is an epimorphism. This is the converse of
+`SheafOfModules.GeneratingSections.exists_sieve_sum_smul_eq`. -/
+theorem epi_freeHomEquiv_symm_of_exists_sieve {I : Type u} [Fintype I]
+    (s : I → M.sections)
+    (h : ∀ ⦃Y : C⦄ (m : M.val.obj (Opposite.op Y)), ∃ S ∈ J Y, ∀ ⦃Z : C⦄ (f : Z ⟶ Y), S f →
+      ∃ a : I → R.obj.obj (Opposite.op Z),
+        ∑ k, a k • (s k).eval (Opposite.op Z) = M.val.map f.op m) :
+    Epi (M.freeHomEquiv.symm s) := by
+  refine (epi_iff_isLocallySurjective _).mpr ⟨fun {Y} m ↦ ?_⟩
+  obtain ⟨S, hS, H⟩ := h m
+  refine J.superset_covering (fun Z f hf ↦ ?_) hS
+  obtain ⟨a, ha⟩ := H f hf
+  exact ⟨_, (freeHomEquiv_symm_val_app_sum_smul s _ a).trans ha⟩
+
 end LocalGeneration
+
+section LocallyGenerates
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {M : SheafOfModules.{u} R} {Y : C} {I : Type*} [Fintype I]
+
+/-- The sieve of those `f : W ⟶ Z` along which a section `m` of `M` over `Z` restricts to a linear
+combination of the restrictions of finitely many sections `s` over `Y`, for a fixed `g : Z ⟶ Y`. -/
+def combinationSieve (s : I → M.val.obj (Opposite.op Y)) {Z : C} (g : Z ⟶ Y)
+    (m : M.val.obj (Opposite.op Z)) : Sieve Z where
+  arrows W f := ∃ a : I → R.obj.obj (Opposite.op W),
+    ∑ k, a k • M.val.map (f ≫ g).op (s k) = M.val.map f.op m
+  downward_closed := by
+    rintro W W' f ⟨a, ha⟩ f'
+    have h := PresheafOfModules.map_sum_smul_map M.val (𝟙 W) f' (fun _ ↦ f ≫ g) s a
+    rw [Category.assoc]
+    refine ⟨fun k ↦ R.obj.map (f' ≫ 𝟙 W).op (a k), h.symm.trans ?_⟩
+    refine (congrArg (M.val.map f'.op) (Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) ha)).trans
+      (PresheafOfModules.map_comp_apply M.val f.op f'.op m).symm
+    exact congrArg (· • _) (by simp)
+
+/-- Membership in `combinationSieve`: the restriction of `m` is a linear combination of the
+restrictions of the `s k`. -/
+theorem combinationSieve_apply {s : I → M.val.obj (Opposite.op Y)} {Z : C}
+    {g : Z ⟶ Y} {m : M.val.obj (Opposite.op Z)} {W : C} {f : W ⟶ Z} :
+    combinationSieve s g m f ↔ ∃ a : I → R.obj.obj (Opposite.op W),
+      ∑ k, a k • M.val.map (f ≫ g).op (s k) = M.val.map f.op m :=
+  Iff.rfl
+
+variable (M) in
+/-- Finitely many sections `s` of `M` over `Y` *locally generate* `M` over `Y` if every section of
+`M` over an object above `Y` is, on a covering sieve, a linear combination of the restrictions of
+the `s k`. -/
+def _root_.SheafOfModules.LocallyGenerates (s : I → M.val.obj (Opposite.op Y)) : Prop :=
+  ∀ ⦃Z : C⦄ (g : Z ⟶ Y) (m : M.val.obj (Opposite.op Z)), combinationSieve s g m ∈ J Z
+
+/-- Local generation, unfolded: for every section `m` of `M` above `Y`, the arrows along which `m`
+restricts to a linear combination of the restrictions of the `s k` form a covering sieve. -/
+theorem _root_.SheafOfModules.locallyGenerates_iff {s : I → M.val.obj (Opposite.op Y)} :
+    M.LocallyGenerates s ↔ ∀ ⦃Z : C⦄ (g : Z ⟶ Y) (m : M.val.obj (Opposite.op Z)),
+      combinationSieve s g m ∈ J Z :=
+  Iff.rfl
+
+/-- Local generation does not depend on the indexing of the sections. -/
+theorem _root_.SheafOfModules.LocallyGenerates.comp_equiv {I' : Type*} [Fintype I']
+    {s : I → M.val.obj (Opposite.op Y)} (h : M.LocallyGenerates s) (e : I' ≃ I) :
+    M.LocallyGenerates (s ∘ e) := fun Z g m ↦ by
+  refine J.superset_covering (fun W f hf ↦ ?_) (h g m)
+  obtain ⟨a, ha⟩ := hf
+  refine ⟨a ∘ e, ?_⟩
+  exact (e.sum_comp fun k ↦ a k • M.val.map (f ≫ g).op (s k)).trans ha
+
+/-- The values over any object `Y` of finitely many generating sections of `M` locally generate `M`
+over `Y`. -/
+theorem _root_.SheafOfModules.GeneratingSections.locallyGenerates
+    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (G : M.GeneratingSections) [Fintype G.I] (Y : C) :
+    M.LocallyGenerates fun k ↦ (G.s k).eval (Opposite.op Y) := fun Z g m ↦ by
+  obtain ⟨S, hS, H⟩ := G.exists_sieve_sum_smul_eq m
+  refine J.superset_covering (fun W f hf ↦ ?_) hS
+  obtain ⟨a, ha⟩ := H f hf
+  exact ⟨a, Eq.trans (Finset.sum_congr rfl fun k _ ↦ congrArg (a k • ·)
+    ((G.s k).property (f ≫ g).op)) ha⟩
+
+/-- Finitely many sections over a terminal object `T` which locally generate `M` there give finitely
+many generating sections of `M`. -/
+def _root_.SheafOfModules.LocallyGenerates.generatingSections {I : Type u} [Fintype I]
+    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s) :
+    M.GeneratingSections where
+  I := I
+  s k := PresheafOfModules.sectionsMk (fun Z ↦ M.val.map (hT.from Z.unop).op (s k)) fun Z W f ↦ by
+    rw [← PresheafOfModules.map_comp_apply]
+    exact congrArg (fun g : W.unop ⟶ T ↦ M.val.map g.op (s k))
+      (hT.hom_ext (f.unop ≫ hT.from Z.unop) (hT.from W.unop))
+  epi := epi_freeHomEquiv_symm_of_exists_sieve _ fun Z m ↦ ⟨_, h (hT.from Z) m, fun W f ⟨a, ha⟩ ↦
+    ⟨a, Eq.trans (Finset.sum_congr rfl fun k _ ↦
+      congrArg (fun g : W ⟶ T ↦ a k • M.val.map g.op (s k))
+        (hT.hom_ext (hT.from W) (f ≫ hT.from Z))) ha⟩⟩
+
+/-- The generating sections defined by sections over a terminal object keep their index type. -/
+@[simp]
+theorem _root_.SheafOfModules.LocallyGenerates.generatingSections_I {I : Type u} [Fintype I]
+    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s) :
+    (h.generatingSections hT).I = I :=
+  (rfl)
+
+/-- The generating sections defined by sections `s k` over a terminal object are the global sections
+whose value over any object is the restriction of `s k`. The index `k` is transported along
+`generatingSections_I`. -/
+theorem _root_.SheafOfModules.LocallyGenerates.generatingSections_s_eval {I : Type u} [Fintype I]
+    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s)
+    (k : (h.generatingSections hT).I) (Z : Cᵒᵖ) :
+    ((h.generatingSections hT).s k).eval Z =
+      M.val.map (hT.from Z.unop).op (s (cast (h.generatingSections_I hT) k)) :=
+  (rfl)
+
+/-- The generating sections defined by finitely many sections over a terminal object are finite in
+number. -/
+instance _root_.SheafOfModules.LocallyGenerates.isFiniteType_generatingSections {I : Type u}
+    [Fintype I] [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s) :
+    (h.generatingSections hT).IsFiniteType where
+  finite := by
+    rw [LocallyGenerates.generatingSections_I]
+    infer_instance
+
+/-- Finitely many sections of `M` over `Y` locally generate `M` over `Y` exactly when the
+corresponding global sections of `M.over Y` define an epimorphism from a free sheaf. -/
+theorem _root_.SheafOfModules.locallyGenerates_iff_epi {I : Type u} [Fintype I]
+    [HasSheafify (J.over Y) AddCommGrpCat.{u}]
+    [(J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (s : I → M.val.obj (Opposite.op Y)) :
+    M.LocallyGenerates s ↔
+      Epi ((M.over Y).freeHomEquiv.symm fun k ↦ (M.overSectionsEquiv Y).symm (s k)) := by
+  constructor
+  · intro h
+    refine epi_freeHomEquiv_symm_of_exists_sieve _ fun Z m ↦ ?_
+    refine ⟨_, J.overEquiv_symm_mem_over Z _ (h Z.hom m), fun W f hf ↦ ?_⟩
+    obtain ⟨a, ha⟩ := (Sieve.overEquiv_symm_iff _ f).mp hf
+    refine ⟨a, Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) ha⟩
+    rw [overSectionsEquiv_symm_apply_eval, ← Over.w f]
+    -- Sections of `M.over Y` over `W` are, by definition, sections of `M` over `W.left`.
+    rfl
+  · intro h Z g m
+    let G : (M.over Y).GeneratingSections := ⟨I, _, h⟩
+    let : Fintype G.I := ‹Fintype I›
+    obtain ⟨S, hS, H⟩ := G.exists_sieve_sum_smul_eq (Y := Over.mk g) m
+    refine J.superset_covering (fun W f hf ↦ ?_) ((J.mem_over_iff S).mp hS)
+    obtain ⟨a, ha⟩ := H _ ((Sieve.overEquiv_iff S f).mp hf)
+    -- Sections of `R.over Y` over `f ≫ g : W ⟶ Y` are, by definition, sections of `R` over `W`.
+    let b : I → R.obj.obj (Opposite.op W) := a
+    refine ⟨b, Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) ha⟩
+    exact congrArg (fun m : M.val.obj (Opposite.op W) ↦ b k • m)
+      (M.overSectionsEquiv_symm_apply_eval Y (s k) (Over.mk (f ≫ g))).symm
+
+end LocallyGenerates
 
 end SheafOfModules
 

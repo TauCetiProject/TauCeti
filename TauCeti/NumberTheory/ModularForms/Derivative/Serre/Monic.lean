@@ -39,20 +39,20 @@ namespace TauCeti
 private def mdiffE2 : mdiffFunctions :=
   ⟨EisensteinSeries.E2, mem_mdiffFunctions.mpr E2_mdifferentiable⟩
 /-- The zeroth-order coefficient of the Serre step at weight `k + 2n`. -/
-public def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
-  -algebraMap ℂ mdiffFunctions (((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * mdiffE2
+public def serreStepCoeff (k : ℂ) (n : ℕ) : mdiffFunctions :=
+  -algebraMap ℂ mdiffFunctions ((k + 2 * n) * 12⁻¹) * mdiffE2
 
 @[simp] private theorem mdiffE2_val : mdiffE2.val = EisensteinSeries.E2 := (rfl)
 
 /-- The underlying function of the bundled Serre step coefficient. -/
-@[simp] theorem serreStepCoeff_val (k : ℤ) (n : ℕ) :
+@[simp] theorem serreStepCoeff_val (k : ℂ) (n : ℕ) :
     (serreStepCoeff k n).val =
-      fun τ => -(((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * EisensteinSeries.E2 τ := by
+      fun τ => -((k + 2 * n) * 12⁻¹) * EisensteinSeries.E2 τ := by
   ext τ
   simp [serreStepCoeff, Pi.algebraMap_apply]
 
 /-- Changing-weight Serre iterates are monic iterates of the normalized derivation. -/
-theorem serreIter_eq_monicDifferentialIter (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
+theorem serreIter_eq_monicDifferentialIter (k : ℂ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
     (⟨serreIter k n f, mem_mdiffFunctions.mpr (mdifferentiable_serreIter hf k n)⟩ :
       mdiffFunctions) = monicDifferentialIter normalizedDerivation (serreStepCoeff k) n
         ⟨f, mem_mdiffFunctions.mpr hf⟩ := by
@@ -70,7 +70,7 @@ theorem serreIter_eq_monicDifferentialIter (k : ℤ) (n : ℕ) {f : ℍ → ℂ}
 
 /-- The coefficients of the normalized derivation's monic iterates are the canonical
 changing-weight Serre coefficients. -/
-theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℤ) (n i : ℕ) :
+theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℂ) (n i : ℕ) :
     (monicDifferentialCoeff normalizedDerivation (serreStepCoeff k) n i).val =
       serreIterCoeff k n i := by
   induction n generalizing i with
@@ -100,14 +100,14 @@ theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℤ) (n i : ℕ) :
           ring
 
 /-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
-theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) :
+theorem serreIterCoeff_eq_zero_of_lt (k : ℂ) {j t : ℕ} (h : j < t) :
     serreIterCoeff k j t = 0 := by
   rw [← monicDifferentialCoeff_normalizedDerivation_val]
   exact congrArg Subtype.val
     (monicDifferentialCoeff_of_lt normalizedDerivation (serreStepCoeff k) h)
 
 /-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
-@[simp] theorem serreIterCoeff_self (k : ℤ) (j : ℕ) : serreIterCoeff k j j = 1 := by
+@[simp] theorem serreIterCoeff_self (k : ℂ) (j : ℕ) : serreIterCoeff k j j = 1 := by
   rw [← monicDifferentialCoeff_normalizedDerivation_val]
   exact congrArg Subtype.val
     (monicDifferentialCoeff_diag normalizedDerivation (serreStepCoeff k) j)
@@ -115,7 +115,7 @@ theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) :
 /-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
 `c_{j,t} = serreIterCoeff k j t` do not depend on `f`. -/
-theorem serreIter_eq_sum {f : ℍ → ℂ} (hf : MDiff f) (k : ℤ) (j : ℕ) :
+theorem serreIter_eq_sum {f : ℍ → ℂ} (hf : MDiff f) (k : ℂ) (j : ℕ) :
     serreIter k j f = ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f := by
   have h := congrArg Subtype.val (serreIter_eq_monicDifferentialIter k j hf)
   rw [monicDifferentialIter_eq_sum] at h

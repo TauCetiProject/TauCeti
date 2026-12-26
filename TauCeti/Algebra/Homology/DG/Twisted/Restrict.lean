@@ -26,7 +26,8 @@ and `y ∉ S`; then `S` spans a subcomplex, and its complement a quotient comple
 * The projection onto the quotient, restriction of functions, is the continuation map of the
   Kronecker entries `P × T → A` for the complement `T` (`TauCeti.ContinuationCocycle.toRestrict`).
 * Together they form a short exact sequence of twisted cochain complexes
-  (`TauCeti.TwistingCocycle.restrictShortComplex_shortExact`).
+  (`TauCeti.TwistingCocycle.restrictShortComplex_shortExact`). When `S` is empty, the projection is
+  an isomorphism (`TauCeti.TwistingCocycle.isIso_restrictShortComplex_g`).
 * A continuation cocycle `ν : mP → mQ` restricts to sets of generators under the analogous
   condition (`TauCeti.ContinuationCocycle.restrict`). If `ν` does not leave the subcomplexes,
   `ν x y = 0` for `x ∈ S` and `y ∉ S'`, it restricts to a continuation cocycle between them
@@ -435,6 +436,14 @@ theorem restrictShortComplex_shortExact :
       ((ModuleCat.mono_iff_injective _).mpr (m.injective_ofRestrict_continuationHom_f hM S hS n))
       ((ModuleCat.epi_iff_surjective _).mpr
         (m.surjective_toRestrict_continuationHom_f hM T (m.forall_eq_zero_of_compl hS hST) n))
+
+/-- When the set `S` spanning the subcomplex is empty, the projection onto the quotient complex of
+its complement `T` is an isomorphism. -/
+theorem isIso_restrictShortComplex_g [IsEmpty S] :
+    IsIso (m.restrictShortComplex hM S T hS hST).g := by
+  rw [(m.restrictShortComplex_shortExact hM S T hS hST).isIso_g_iff, restrictShortComplex_X₁,
+    Limits.IsZero.iff_id_eq_zero]
+  exact HomologicalComplex.hom_ext _ _ fun _ ↦ termHom_ext fun _ ↦ Subsingleton.elim _ _
 
 end TwistingCocycle
 

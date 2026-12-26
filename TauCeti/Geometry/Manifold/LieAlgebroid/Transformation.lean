@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.AffineLine
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Isotropy
 public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -30,7 +31,8 @@ Jacobi identity (`not_transformationBracket_jacobi_toSectionLinearMap_affineLine
 needs a complete model space: its anchor intertwines brackets with no Hausdorff or
 finite-dimensionality hypothesis (`transformation_anchorField_bracket`,
 `InfinitesimalAction.lieAlgebroid_anchor_bracket`), its anchor at `x` vanishes exactly on the
-isotropy algebra `𝔤_x` of the action (`InfinitesimalAction.lieAlgebroid_anchor_eq_zero_iff`), and
+isotropy algebra `𝔤_x` of the action (`InfinitesimalAction.lieAlgebroid_anchor_eq_zero_iff`), so
+the isotropy of the Lie algebroid at `x` is `𝔤_x` (`InfinitesimalAction.isotropy_lieAlgebroid`), and
 the trivial action gives the zero-anchor bundle of Lie algebras
 (`InfinitesimalAction.lieAlgebroid_zero`).
 When an abelian
@@ -356,6 +358,12 @@ theorem transformationIsotropy_toSubmodule (x : M) :
     (transformationIsotropy α x).toSubmodule =
       LinearMap.ker ((transformation α).anchor x).toLinearMap := Submodule.ext fun _ ↦ by simp
 
+/-- The isotropy of the transformation Lie algebroid at `x` is the isotropy Lie subalgebra
+`{ξ ∈ 𝔤 | α ξ x = 0}`. -/
+@[simp] theorem isotropy_transformation (x : M) :
+    (transformation α).isotropy x = (transformationIsotropy α x).toSubmodule := by
+  rw [transformationIsotropy_toSubmodule, isotropy_def]
+
 variable {𝔥 : Type*} [LieRing 𝔥] [LieAlgebra ℝ 𝔥] [TopologicalSpace 𝔥]
   [IsTopologicalAddGroup 𝔥] [ContinuousSMul ℝ 𝔥] [T2Space 𝔥] [FiniteDimensional ℝ 𝔥]
   (ψ : 𝔥 →ₗ⁅ℝ⁆ 𝔤)
@@ -531,6 +539,11 @@ action. -/
 theorem lieAlgebroid_anchor_eq_zero_iff (x : M) (ξ : 𝔤) :
     act.lieAlgebroid.anchor x ξ = 0 ↔ ξ ∈ act.isotropy x := by
   rw [lieAlgebroid_anchor_apply, neg_eq_zero, mem_isotropy_iff]
+
+/-- The isotropy of `act.lieAlgebroid` at `x` is the isotropy algebra `𝔤_x` of the action. -/
+@[simp] theorem isotropy_lieAlgebroid (x : M) :
+    act.lieAlgebroid.isotropy x = (act.isotropy x).toSubmodule := by
+  rw [lieAlgebroid_eq, LieAlgebroid.isotropy_transformation, transformationIsotropy_negLieHom]
 
 /-- For the trivial action the transformation algebroid is the zero-anchor bundle of Lie algebras
 `M × 𝔤`. -/

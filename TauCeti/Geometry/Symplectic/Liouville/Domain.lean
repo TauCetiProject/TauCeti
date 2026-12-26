@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 /-!
@@ -47,10 +49,14 @@ primitive `-λ` of the cotangent bundle
 ## Main results
 
 * `TauCeti.IsLiouvilleDomain.isSymplectic`: the ambient form is symplectic.
+* `TauCeti.IsLiouvilleDomain.mextDeriv_hamiltonianVectorField`: `ι_{X_F} dα = dF` for the
+  Hamiltonian vector field `X_F` of `ω`.
 * `TauCeti.IsLiouvilleDomain.isLiouvilleVectorField`: the Liouville field of `α` is a Liouville
   vector field of `ω`.
 * `TauCeti.IsLiouvilleDomain.exists_sublevel_of_interior_eq`: every vector field `Z` with
   `ι_Z ω = α` points strictly out of a Liouville domain along its boundary.
+* `TauCeti.IsLiouvilleDomain.finiteDimensional`: a manifold with a nonempty Liouville domain is
+  finite-dimensional.
 * `TauCeti.IsLiouvilleDomain.exists_isRestrictedContactType`: the boundary is a regular level of
   a defining function, and is of restricted contact type.
 * `TauCeti.not_isLiouvilleDomain_neg_of_mextDeriv_eq`: if `dα = ω`, then `-α` is not the primitive
@@ -110,6 +116,14 @@ theorem isSymplectic (h : IsLiouvilleDomain ω α W) : ω.IsSymplectic where
   isClosed := by rw [SmoothForm.isClosed_def, ← h.mextDeriv_eq, SmoothForm.mextDeriv_mextDeriv]
   isNondegenerate := h.isNondegenerate
 
+/-- For a Liouville domain with primitive `α`, the Hamiltonian vector field `X_F` of `ω`
+satisfies `ι_{X_F} dα = dF`, written as `dα(v, X_F) = -dF(v)`. -/
+theorem mextDeriv_hamiltonianVectorField [FiniteDimensional ℝ E] (h : IsLiouvilleDomain ω α W)
+    (F : M → ℝ) (x : M) (v : TangentSpace I x) :
+    mextDeriv α.val x ![v, ω.hamiltonianVectorField F x] = -mvfderiv I F x v := by
+  rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
+    h.isNondegenerate.eval₂_hamiltonianVectorField]
+
 /-- A Liouville domain is closed, as a sublevel set of a continuous function. -/
 theorem isClosed (h : IsLiouvilleDomain ω α W) : IsClosed W := by
   obtain ⟨-, -, -, f, c, hf, rfl, -⟩ := h.exists_liouville_outward
@@ -139,6 +153,17 @@ theorem exists_sublevel_of_interior_eq (h : IsLiouvilleDomain ω α W)
       ∀ x, f x = c → ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) f x ∧ 0 < mvfderiv I f x (Z x) := by
   obtain ⟨Z', -, hZ', hout⟩ := h.exists_liouville_outward
   rwa [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
+
+/-- **A manifold with a nonempty Liouville domain is finite-dimensional**: the domain is a compact
+regular sublevel set. -/
+theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleDomain ω α W)
+    (hW : W.Nonempty) : FiniteDimensional ℝ E := by
+  obtain ⟨Z, -, -, f, c, hf, rfl, hfc⟩ := h.exists_liouville_outward
+  have := hW.to_subtype
+  -- The positive number `df(Z)` is a nonzero value of the differential of `f`.
+  have hreg : IsRegularValue I 𝓘(ℝ) f c := isRegularValue_iff.2 fun x hx ↦
+    isRegularPoint_iff_mvfderiv_ne_zero.2 fun h0 ↦ (hfc x hx).2.ne' (by simp [h0])
+  exact finiteDimensional_of_isCompact_sublevel hf h.isCompact hreg
 
 /-- **The boundary of a Liouville domain is of restricted contact type.** On a finite-dimensional
 manifold without boundary, a Liouville domain `W` is the sublevel set `{f ≤ c}` of a function `f`,

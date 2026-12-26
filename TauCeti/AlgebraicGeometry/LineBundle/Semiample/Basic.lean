@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.BaseChange
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Power
@@ -257,8 +256,6 @@ theorem IsGloballyGenerated.isNef {a : LineBundleClass X} (h : a.IsGloballyGener
   refine (isNef_iff k x _).mpr fun C _ _ _ i _ _ hdim ↦ ?_
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim.le
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    hdim.le
   obtain ⟨s, hs⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp (hL.pullback i) (genericPoint C)
   have hs₀ : s ≠ 0 := by
     rintro rfl

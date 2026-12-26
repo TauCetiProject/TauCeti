@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule
 public import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Data.Nat.Cast.SetInterval
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
@@ -47,6 +48,8 @@ class `C^{2m}`.
 
 ## Main results
 
+* `TauCeti.trapezoidal_error_eq_eulerMaclaurin`: the Euler–Maclaurin expansion of the composite
+  trapezoidal rule with integral remainder.
 * `TauCeti.exists_compositeTrapezoid_eulerMaclaurin`: the Euler–Maclaurin expansion of the
   composite trapezoidal rule with mean value remainder.
 * `TauCeti.trapezoidal_sub_integral_of_periodic`: the periodic case.
@@ -112,28 +115,86 @@ private theorem trapezoidal_error_eq_mul_unit_mesh (f : ℝ → ℝ) (a b : ℝ)
   rw [trapezoidal_error, trapezoidal_integral, ← hint, smul_eq_mul, ← mul_sub]
   simp only [smul_eq_mul, mul_div_assoc]
 
-/-- The composite trapezoidal sum of `g` on the unit mesh of `[0, N]` with mean value
-Euler–Maclaurin remainder. -/
-private theorem exists_trapezoid_natCast_eulerMaclaurin {g : ℝ → ℝ} (m : ℕ) {N : ℕ} (hN : 0 < N)
-    (hg : ContDiffOn ℝ (2 * m + 2 : ℕ) g (Icc 0 (N : ℝ))) :
-    ∃ z ∈ Ioo (0 : ℝ) N,
-      (g 0 + g N) / 2 + ∑ k ∈ Finset.range (N - 1), g (k + 1) =
-        (∫ x in (0 : ℝ)..N, g x) +
-        ∑ l ∈ Finset.Icc 1 m, (bernoulli (2 * l) : ℝ) / (2 * l)! *
-          (iteratedDerivWithin (2 * l - 1) g (Icc 0 (N : ℝ)) N -
-            iteratedDerivWithin (2 * l - 1) g (Icc 0 (N : ℝ)) 0) +
-        (bernoulli (2 * m + 2) : ℝ) / (2 * m + 2)! * N *
-          iteratedDerivWithin (2 * m + 2) g (Icc 0 (N : ℝ)) z := by
+/-- **Rescaling a remainder integral to the unit mesh.** For `a < b`, `0 < N` and
+`h = (b - a) / N`, the substitution `x = a + t h` turns `h ∫_0^N w(t) F(a + t h) dt` into
+`∫_a^b w((x - a)/h) F(x) dx`. -/
+private theorem mul_integral_unit_mesh (w F : ℝ → ℝ) {a b : ℝ} (hab : a < b) {N : ℕ}
+    (hN : 0 < N) :
+    (b - a) / N * ∫ t in (0 : ℝ)..N, w t * F (a + t • ((b - a) / N)) =
+      ∫ x in a..b, w (N * (x - a) / (b - a)) * F x := by
+  have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
+  have hb : a + (b - a) / N * N = b := by field_simp; ring
+  have hfract (t : ℝ) : (N : ℝ) * (a + (b - a) / N * t - a) / (b - a) = t := by
+    rw [add_sub_cancel_left]
+    field_simp
+  have hsub := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := (N : ℝ))
+    (fun x ↦ w (N * (x - a) / (b - a)) * F x) ((b - a) / N) a
+  simp only [hfract, mul_zero, add_zero, hb] at hsub
+  simp only [← hsub, smul_eq_mul, mul_comm ((b - a) / N)]
+
+/-- **The Euler–Maclaurin formula for the composite trapezoidal rule, with integral remainder.** For
+`a ≤ b`, `m ≥ 1`, `0 < N`, `h = (b - a) / N` and `f` of class `C^{2m}` on `[a, b]`,
+`T(h) - ∫_a^b f = ∑_{s=1}^{m-1} B_{2s}/(2s)! h^{2s} (f^{(2s-1)}(b) - f^{(2s-1)}(a))
+  + h^{2m}/(2m)! ∫_a^b (B_{2m} - B_{2m}({(x - a)/h})) f^{(2m)}(x) dx`,
+the derivatives taken within `[a, b]`, where `B_{2m}({u})` is the periodic Bernoulli function and
+`(x - a)/h = N (x - a)/(b - a)`. -/
+theorem trapezoidal_error_eq_eulerMaclaurin {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) {m N : ℕ}
+    (hm : 1 ≤ m) (hN : 0 < N) (hf : ContDiffOn ℝ (2 * m : ℕ) f (Icc a b)) :
+    trapezoidal_error f N a b =
+      ∑ s ∈ Finset.Ico 1 m, (bernoulli (2 * s) : ℝ) / (2 * s)! * ((b - a) / N) ^ (2 * s) *
+        (iteratedDerivWithin (2 * s - 1) f (Icc a b) b -
+          iteratedDerivWithin (2 * s - 1) f (Icc a b) a) +
+      ((b - a) / N) ^ (2 * m) / (2 * m)! *
+        ∫ x in a..b, ((bernoulli (2 * m) : ℝ) -
+          bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a)))) *
+            iteratedDerivWithin (2 * m) f (Icc a b) x := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp [trapezoidal_error_eq]
+  have hmaps := mapsTo_add_smul_Icc hab.le hN
+  have herr := trapezoidal_error_eq_mul_unit_mesh f a b hN
+  rw [← mul_integral_unit_mesh (fun t ↦ (bernoulli (2 * m) : ℝ) -
+    bernoulliFun (2 * m) (Int.fract t)) (iteratedDerivWithin (2 * m) f (Icc a b)) hab hN]
+  set h := (b - a) / N with hh_def
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hC : ContinuousOn (iteratedDerivWithin (2 * (m + 1)) g (Icc 0 (N : ℝ))) (Icc 0 (N : ℝ)) :=
-    hg.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hN')
-  obtain ⟨z, hz, hzR⟩ := exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq (k := m + 1)
-    (by omega) hN hC
-  have hem := sum_Icc_eq_eulerMaclaurin (f := g) (a := 0) (n := N) (by positivity) (m := m + 1)
-    (by omega) (by simpa [mul_add] using hg)
-  simp only [Int.cast_zero, Int.cast_natCast, Finset.Ico_add_one_right_eq_Icc, smul_eq_mul] at hem
-  rw [hzR, sum_Icc_intCast_eq hN] at hem
-  exact ⟨z, hz, by linear_combination hem⟩
+  have hb : a + (N : ℝ) • h = b := by rw [smul_eq_mul, hh_def]; field_simp; ring
+  have hD {j : ℕ} (hj : j ≤ 2 * m) {t : ℝ} (ht : t ∈ Icc 0 (N : ℝ)) :=
+    hf.iteratedDerivWithin_comp_add_smul (uniqueDiffOn_Icc hab) (uniqueDiffOn_Icc hN') hmaps
+      (k := j) (by exact_mod_cast hj) ht
+  have hem := sum_Icc_eq_eulerMaclaurin (f := fun t ↦ f (a + t • h)) (a := 0) (n := N)
+    (by positivity) hm (by simpa [Function.comp_def] using hf.comp (by fun_prop) hmaps)
+  rw [sum_Icc_intCast_eq (g := fun t ↦ f (a + t • h)) hN] at hem
+  simp only [Int.cast_zero, Int.cast_natCast, zero_smul, add_zero, hb] at hem
+  -- Each derivative of `t ↦ f (a + t h)` at an endpoint contributes a power of `h`.
+  have hmid : h * ∑ s ∈ Finset.Ico 1 m, (bernoulli (2 * s) / (2 * s)! : ℝ) •
+      (iteratedDerivWithin (2 * s - 1) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) N -
+        iteratedDerivWithin (2 * s - 1) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) 0) =
+      ∑ s ∈ Finset.Ico 1 m, (bernoulli (2 * s) : ℝ) / (2 * s)! * h ^ (2 * s) *
+        (iteratedDerivWithin (2 * s - 1) f (Icc a b) b -
+          iteratedDerivWithin (2 * s - 1) f (Icc a b) a) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s hs ↦ ?_
+    have hs' := Finset.mem_Ico.mp hs
+    have hpow : h ^ (2 * s) = h ^ (2 * s - 1) * h := by
+      rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+    rw [hD (by omega) (right_mem_Icc.mpr hN'.le), hD (by omega) (left_mem_Icc.mpr hN'.le), hb,
+      zero_smul, add_zero, hpow]
+    simp only [smul_eq_mul]
+    ring
+  have hrem : ∫ x in (0 : ℝ)..N, ((bernoulli (2 * m) - bernoulliFun (2 * m) (Int.fract x)) /
+      (2 * m)! : ℝ) • iteratedDerivWithin (2 * m) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) x =
+      h ^ (2 * m) / (2 * m)! * ∫ t in (0 : ℝ)..N, ((bernoulli (2 * m) : ℝ) -
+        bernoulliFun (2 * m) (Int.fract t)) *
+          iteratedDerivWithin (2 * m) f (Icc a b) (a + t • h) := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le hN'.le] at ht
+    rw [hD le_rfl ht]
+    simp only [smul_eq_mul]
+    ring
+  rw [hrem] at hem
+  rw [herr, ← hmid]
+  simp only [smul_eq_mul] at hem ⊢
+  linear_combination h * hem
 
 /-- **The Euler–Maclaurin expansion of the composite trapezoidal rule.** For `a < b`, `0 < N`,
 `h = (b - a) / N` and `f` of class `C^{2m+2}` on `[a, b]`, there is `ξ ∈ (a, b)` with
@@ -148,43 +209,29 @@ theorem exists_compositeTrapezoid_eulerMaclaurin {a b : ℝ} (hab : a < b) {N : 
             iteratedDerivWithin (2 * l - 1) f (Icc a b) a) +
         (bernoulli (2 * m + 2) : ℝ) / (2 * m + 2)! * ((b - a) / N) ^ (2 * m + 2) * (b - a) *
           iteratedDerivWithin (2 * m + 2) f (Icc a b) ξ := by
-  have hmaps := mapsTo_add_smul_Icc hab.le hN
-  have herr := trapezoidal_error_eq_mul_unit_mesh f a b hN
-  set h := (b - a) / N with hh_def
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hh : 0 < h := div_pos (sub_pos.mpr hab) hN'
-  have hhN : (N : ℝ) • h = b - a := by rw [smul_eq_mul, hh_def]; field_simp
-  have hb : a + (N : ℝ) • h = b := by rw [hhN]; ring
-  have hD {j : ℕ} (hj : j ≤ 2 * m + 2) {t : ℝ} (ht : t ∈ Icc 0 (N : ℝ)) :=
-    hf.iteratedDerivWithin_comp_add_smul (uniqueDiffOn_Icc hab) (uniqueDiffOn_Icc hN') hmaps
-      (k := j) (by exact_mod_cast hj) ht
-  have hg : ContDiffOn ℝ (2 * m + 2 : ℕ) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) :=
-    hf.comp (by fun_prop) hmaps
-  obtain ⟨z, hz, hquad⟩ := exists_trapezoid_natCast_eulerMaclaurin m hN hg
-  refine ⟨a + z • h, ⟨?_, ?_⟩, ?_⟩
-  · simpa using mul_pos hz.1 hh
-  · rw [← hb]
-    gcongr
-    exact hz.2
-  have hodd {l : ℕ} (hl : l ∈ Finset.Icc 1 m) :
-      h * ((bernoulli (2 * l) : ℝ) / (2 * l)! *
-        (iteratedDerivWithin (2 * l - 1) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) N -
-          iteratedDerivWithin (2 * l - 1) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) 0)) =
-      (bernoulli (2 * l) : ℝ) / (2 * l)! * h ^ (2 * l) *
-        (iteratedDerivWithin (2 * l - 1) f (Icc a b) b -
-          iteratedDerivWithin (2 * l - 1) f (Icc a b) a) := by
-    have hl' := Finset.mem_Icc.mp hl
-    have hpow : h ^ (2 * l) = h ^ (2 * l - 1) * h := by
-      rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-    rw [hD (by omega) (right_mem_Icc.mpr hN'.le), hD (by omega) (left_mem_Icc.mpr hN'.le), hb,
-      zero_smul, add_zero, smul_eq_mul, smul_eq_mul, ← mul_sub, hpow]
-    ring
-  simp only [zero_smul, add_zero, hb] at hquad
-  rw [hquad, add_sub_right_comm, add_sub_right_comm, sub_self, zero_add, mul_add, Finset.mul_sum,
-    Finset.sum_congr rfl fun l hl ↦ hodd hl, hD le_rfl (Ioo_subset_Icc_self hz), smul_eq_mul,
-    trapezoidal_error] at herr
-  rw [← hhN, smul_eq_mul]
-  linear_combination herr
+  have hh : 0 < (b - a) / N := div_pos (sub_pos.mpr hab) hN'
+  have hhN : (N : ℝ) • ((b - a) / N) = b - a := by rw [smul_eq_mul]; field_simp
+  have hF := hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)
+  obtain ⟨z, hz, hzR⟩ := exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq (k := m + 1)
+    (by omega) hN (hF.comp (by fun_prop) (mapsTo_add_smul_Icc hab.le hN))
+  refine ⟨a + z • ((b - a) / N), ⟨by simpa using mul_pos hz.1 hh, ?_⟩, ?_⟩
+  · calc a + z • ((b - a) / N) < a + (N : ℝ) • ((b - a) / N) := by gcongr; exact hz.2
+      _ = b := by rw [hhN]; ring
+  -- On the unit mesh the remainder of the integral form is the integral that `hzR` evaluates.
+  have hem := trapezoidal_error_eq_eulerMaclaurin hab.le (m := m + 1) (by omega) hN
+    (by simpa [mul_add] using hf)
+  rw [← mul_integral_unit_mesh (fun t ↦ (bernoulli (2 * (m + 1)) : ℝ) -
+    bernoulliFun (2 * (m + 1)) (Int.fract t)) (iteratedDerivWithin (2 * (m + 1)) f (Icc a b))
+    hab hN, trapezoidal_error, Finset.Ico_add_one_right_eq_Icc] at hem
+  simp only [Function.comp_apply, div_mul_eq_mul_div _ _ (iteratedDerivWithin _ _ _ _),
+    intervalIntegral.integral_div, mul_add_one] at hzR
+  rw [smul_eq_mul] at hhN
+  simp only [mul_add_one] at hem ⊢
+  linear_combination hem + ((b - a) / N) ^ (2 * m + 2) * ((b - a) / N) * hzR +
+    (bernoulli (2 * m + 2) : ℝ) / (2 * m + 2)! *
+    ((b - a) / N) ^ (2 * m + 2) *
+      iteratedDerivWithin (2 * m + 2) f (Icc a b) (a + z • ((b - a) / N)) * hhN
 
 /-- **The trapezoidal rule for periodic integrands.** For `a < b`, `0 < N`, `h = (b - a) / N` and a
 `(b - a)`-periodic `f` of class `C^{2m+2}` on `ℝ`, the boundary terms of the Euler–Maclaurin
@@ -206,54 +253,6 @@ theorem trapezoidal_sub_integral_of_periodic {a b : ℝ} (hab : a < b) {N : ℕ}
     hf.contDiffAt (Ioo_subset_Icc_self hξ)]
   ring
 
-/-- On the unit mesh of `[0, N]`, for `g` of class `C^{2m}`, `m ≥ 1`, whose odd derivatives of
-order at most `2m - 1` agree at `0` and `N`, the trapezoidal sum minus the integral is
-`-∫_0^N B_{2m}({x})/(2m)! g^{(2m)}(x) dx`. -/
-private theorem trapezoid_natCast_sub_integral_of_odd_deriv_eq {g : ℝ → ℝ} {m N : ℕ}
-    (hm : 1 ≤ m) (hN : 0 < N) (hg : ContDiffOn ℝ (2 * m : ℕ) g (Icc 0 (N : ℝ)))
-    (hodd : ∀ j < m, iteratedDerivWithin (2 * j + 1) g (Icc 0 (N : ℝ)) 0 =
-      iteratedDerivWithin (2 * j + 1) g (Icc 0 (N : ℝ)) N) :
-    (g 0 + g N) / 2 + ∑ k ∈ Finset.range (N - 1), g (k + 1) - ∫ x in (0 : ℝ)..N, g x =
-      -∫ x in (0 : ℝ)..N, bernoulliFun (2 * m) (Int.fract x) / (2 * m)! *
-        iteratedDerivWithin (2 * m) g (Icc 0 (N : ℝ)) x := by
-  set G := iteratedDerivWithin (2 * m) g (Icc 0 (N : ℝ)) with hG
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hGi : IntervalIntegrable G volume 0 N :=
-    hg.intervalIntegrable_iteratedDerivWithin_Icc le_rfl hN'.le
-  -- `∫_0^N g^{(2m)} = g^{(2m-1)}(N) - g^{(2m-1)}(0)` vanishes by the hypothesis for `j = m - 1`
-  have hFTC : ∫ x in (0 : ℝ)..N, G x = 0 := by
-    have h2m : 2 * m = 2 * (m - 1) + 1 + 1 := by omega
-    rw [hG, h2m, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hN'.le
-      (hg.continuousOn_iteratedDerivWithin_Icc (by norm_cast; omega))
-      (fun x hx ↦ hg.hasDerivAt_iteratedDerivWithin (by norm_cast; omega) (Icc_mem_nhds hx.1 hx.2))
-      (h2m ▸ hGi), hodd (m - 1) (by omega), sub_self]
-  have hBG : IntervalIntegrable (fun x ↦ bernoulliFun (2 * m) (Int.fract x) / (2 * m)! * G x)
-      volume 0 N := by
-    convert (hGi.bernoulliFun_fract_smul (2 * m)).const_mul ((2 * m)! : ℝ)⁻¹ using 1
-    ext x
-    simp only [smul_eq_mul]
-    ring
-  have hR : ∫ x in (0 : ℝ)..N, ((bernoulli (2 * m) - bernoulliFun (2 * m) (Int.fract x)) /
-      (2 * m)! : ℝ) • G x =
-      -∫ x in (0 : ℝ)..N, bernoulliFun (2 * m) (Int.fract x) / (2 * m)! * G x := by
-    have h := intervalIntegral.integral_sub (hGi.const_mul ((bernoulli (2 * m) : ℝ) / (2 * m)!))
-      hBG
-    rw [intervalIntegral.integral_const_mul, hFTC, mul_zero, zero_sub] at h
-    rw [← h]
-    exact intervalIntegral.integral_congr fun x _ ↦ by simp only [smul_eq_mul]; ring
-  have hmid : ∑ s ∈ Finset.Ico 1 m, (bernoulli (2 * s) / (2 * s)! : ℝ) •
-      (iteratedDerivWithin (2 * s - 1) g (Icc 0 (N : ℝ)) N -
-        iteratedDerivWithin (2 * s - 1) g (Icc 0 (N : ℝ)) 0) = 0 :=
-    Finset.sum_eq_zero fun s hs ↦ by
-      rw [show 2 * s - 1 = 2 * (s - 1) + 1 by have := (Finset.mem_Ico.mp hs).1; omega,
-        hodd (s - 1) (by have := (Finset.mem_Ico.mp hs).2; omega), sub_self, smul_zero]
-  have hem := sum_Icc_eq_eulerMaclaurin (f := g) (a := 0) (n := N) (by positivity) hm
-    (by simpa using hg)
-  simp only [Int.cast_zero, Int.cast_natCast] at hem
-  rw [hmid, hR, sum_Icc_intCast_eq hN] at hem
-  simp only [smul_eq_mul] at hem
-  linear_combination hem
-
 /-- **The trapezoidal error for matching odd derivatives.** For `a ≤ b`, `m ≥ 1`, `0 < N`,
 `h = (b - a) / N` and `f` of class `C^{2m}` on `[a, b]` whose odd derivatives
 `f^{(1)}, f^{(3)}, …, f^{(2m-1)}` (taken within `[a, b]`) agree at `a` and at `b`,
@@ -267,38 +266,33 @@ theorem trapezoidal_error_eq_neg_integral_bernoulliFun_of_odd_deriv_eq {f : ℝ 
     trapezoidal_error f N a b = -(((b - a) / N) ^ (2 * m) / (2 * m)! *
       ∫ x in a..b, bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a))) *
         iteratedDerivWithin (2 * m) f (Icc a b) x) := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp [trapezoidal_error_eq]
-  have hmaps := mapsTo_add_smul_Icc hab.le hN
-  have herr := trapezoidal_error_eq_mul_unit_mesh f a b hN
-  have hsub := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := (N : ℝ))
-    (fun x ↦ bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a))) *
-      iteratedDerivWithin (2 * m) f (Icc a b) x) ((b - a) / N) a
-  set h := (b - a) / N with hh_def
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hb : a + (N : ℝ) • h = b := by rw [smul_eq_mul, hh_def]; field_simp; ring
-  have hD {j : ℕ} (hj : j ≤ 2 * m) {t : ℝ} (ht : t ∈ Icc 0 (N : ℝ)) :=
-    hf.iteratedDerivWithin_comp_add_smul (uniqueDiffOn_Icc hab) (uniqueDiffOn_Icc hN') hmaps
-      (k := j) (by exact_mod_cast hj) ht
-  have hg : ContDiffOn ℝ (2 * m : ℕ) (fun t ↦ f (a + t • h)) (Icc 0 (N : ℝ)) :=
-    hf.comp (by fun_prop) hmaps
-  have hunit := trapezoid_natCast_sub_integral_of_odd_deriv_eq hm hN hg fun j hj ↦ by
-    rw [hD (by omega) (left_mem_Icc.mpr hN'.le), hD (by omega) (right_mem_Icc.mpr hN'.le),
-      zero_smul, add_zero, hb, hodd j hj]
-  simp only [zero_smul, add_zero, hb] at hunit
-  have hb' : a + h * N = b := by rw [mul_comm, ← smul_eq_mul, hb]
-  simp only [mul_zero, add_zero, hb', smul_eq_mul] at hsub
-  rw [herr, hunit, ← hsub, mul_neg, ← intervalIntegral.integral_const_mul,
-    ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
-  congr 1
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le hN'.le] at ht
-  have ht' : (N : ℝ) * (a + h * t - a) / (b - a) = t := by
-    rw [add_sub_cancel_left, hh_def]
-    field_simp
-  rw [hD le_rfl ht]
-  simp only [ht', smul_eq_mul, mul_comm t h]
-  ring
+  have hFi : IntervalIntegrable (iteratedDerivWithin (2 * m) f (Icc a b)) volume a b :=
+    hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl hab
+  -- `∫_a^b f^{(2m)} = f^{(2m-1)}(b) - f^{(2m-1)}(a)` vanishes by the hypothesis for `j = m - 1`.
+  have hFTC : ∫ x in a..b, iteratedDerivWithin (2 * m) f (Icc a b) x = 0 := by
+    have h2m : 2 * m = 2 * (m - 1) + 1 + 1 := by omega
+    rw [h2m, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab
+      (hf.continuousOn_iteratedDerivWithin_Icc (by norm_cast; omega))
+      (fun x hx ↦ hf.hasDerivAt_iteratedDerivWithin (by norm_cast; omega) (Icc_mem_nhds hx.1 hx.2))
+      (h2m ▸ hFi), hodd (m - 1) (by omega), sub_self]
+  have hmid : ∑ s ∈ Finset.Ico 1 m, (bernoulli (2 * s) : ℝ) / (2 * s)! * ((b - a) / N) ^ (2 * s) *
+      (iteratedDerivWithin (2 * s - 1) f (Icc a b) b -
+        iteratedDerivWithin (2 * s - 1) f (Icc a b) a) = 0 :=
+    Finset.sum_eq_zero fun s hs ↦ by
+      rw [show 2 * s - 1 = 2 * (s - 1) + 1 by have := (Finset.mem_Ico.mp hs).1; omega,
+        hodd (s - 1) (by have := (Finset.mem_Ico.mp hs).2; omega), sub_self, mul_zero]
+  have hBi : IntervalIntegrable (fun x ↦ bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a))) *
+      iteratedDerivWithin (2 * m) f (Icc a b) x) volume a b :=
+    have hm : Measurable fun x ↦ bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a))) :=
+      (continuous_bernoulliFun _).measurable.comp (measurable_fract.comp (by fun_prop))
+    have hle (μ : Measure ℝ) : ∀ᵐ x ∂μ,
+        ‖bernoulliFun (2 * m) (Int.fract (N * (x - a) / (b - a)))‖ ≤ |(bernoulli (2 * m) : ℝ)| :=
+      Filter.Eventually.of_forall fun x ↦ abs_bernoulliFun_even_fract_le m _
+    ⟨hFi.1.bdd_mul hm.aestronglyMeasurable (hle _), hFi.2.bdd_mul hm.aestronglyMeasurable (hle _)⟩
+  rw [trapezoidal_error_eq_eulerMaclaurin hab hm hN hf, hmid, zero_add]
+  simp only [sub_mul]
+  rw [intervalIntegral.integral_sub (hFi.const_mul _) hBi, intervalIntegral.integral_const_mul,
+    hFTC, mul_zero, zero_sub, mul_neg]
 
 /-- **Trapezoidal error bound for matching odd derivatives.** For `a ≤ b`, `m ≥ 1`, `0 < N`,
 `h = (b - a) / N` and `f` of class `C^{2m}` on `[a, b]` whose odd derivatives

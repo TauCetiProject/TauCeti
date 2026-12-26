@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 Substituting `y = (x / s) ^ 2` in the continuous noncentral chi-squared density and multiplying
 by the Jacobian `2 * x / s ^ 2` gives the continuous noncentral chi density on the positive
-half-line. At positive degree this is the density of the noncentral chi law. At degree zero it
+half-line. At nonzero degree this is the density of the noncentral chi law. At degree zero it
 describes only the continuous component, and the atom `exp (-δ ^ 2 / 2)` at zero is kept
 separate.
 
@@ -311,9 +311,16 @@ private theorem map_withDensity_noncentralChiSquaredPDF (hs : 0 < s) :
   rw [sqrt_sq (div_pos ht' hs).le]
   field_simp
 
-/-- The noncentral chi law has this density at positive degree and scale. -/
-theorem noncentralChiMeasure_eq_withDensity (hk : 0 < k) (hs : 0 < s) :
+/-- The noncentral chi law has this density at every nonzero degree. At negative degree or
+nonpositive scale both sides are zero. -/
+theorem noncentralChiMeasure_eq_withDensity (hk : k ≠ 0) (δ : ℝ≥0) (s : ℝ) :
     noncentralChiMeasure k δ s = volume.withDensity (noncentralChiPDF k δ s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · have hzero : noncentralChiPDF k δ s = 0 := funext fun _ ↦ noncentralChiPDF_of_scale_nonpos hs
+    rw [noncentralChiMeasure_of_scale_nonpos hs, hzero, withDensity_zero]
+  rcases hk.lt_or_gt with hk | hk
+  · have hzero : noncentralChiPDF k δ s = 0 := funext fun _ ↦ noncentralChiPDF_of_neg hk
+    rw [noncentralChiMeasure_of_neg hk, hzero, withDensity_zero]
   rw [noncentralChiMeasure_of_scale_pos hs, noncentralChiSquaredMeasure_eq_withDensity hk,
     map_withDensity_noncentralChiSquaredPDF hs]
 
@@ -333,47 +340,33 @@ theorem noncentralChiMeasure_zero_degree_eq_atom_add_withDensity (δ : ℝ≥0) 
 value. In particular, the atom at degree zero contributes zero to this derivative. -/
 theorem rnDeriv_noncentralChiMeasure (k : ℝ) (δ : ℝ≥0) (s : ℝ) :
     (noncentralChiMeasure k δ s).rnDeriv volume =ᵐ[volume] noncentralChiPDF k δ s := by
-  by_cases hs : s ≤ 0
-  · have hzero : noncentralChiPDF k δ s = 0 := funext fun _ ↦ noncentralChiPDF_of_scale_nonpos hs
+  rcases ne_or_eq k 0 with hk | rfl
+  · rw [noncentralChiMeasure_eq_withDensity hk]
+    exact Measure.rnDeriv_withDensity _ (measurable_noncentralChiPDF k δ s)
+  rcases le_or_gt s 0 with hs | hs
+  · have hzero : noncentralChiPDF 0 δ s = 0 := funext fun _ ↦ noncentralChiPDF_of_scale_nonpos hs
     rw [noncentralChiMeasure_of_scale_nonpos hs, hzero]
     simp
-  replace hs : 0 < s := not_le.mp hs
-  rcases lt_trichotomy k 0 with hk | rfl | hk
-  · have hzero : noncentralChiPDF k δ s = 0 := funext fun _ ↦ noncentralChiPDF_of_neg hk
-    rw [noncentralChiMeasure_of_neg hk, hzero]
-    simp
-  · let := isProbabilityMeasure_noncentralChiMeasure (k := 0) (δ := δ) le_rfl hs
-    have hc : volume.withDensity (noncentralChiPDF 0 δ s) ≤ noncentralChiMeasure 0 δ s := by
-      rw [noncentralChiMeasure_zero_degree_eq_atom_add_withDensity δ hs]
-      exact Measure.le_add_left le_rfl
-    have ha : ENNReal.ofReal (exp (-(δ : ℝ) ^ 2 / 2)) • Measure.dirac 0 ≤
-        noncentralChiMeasure 0 δ s := by
-      rw [noncentralChiMeasure_zero_degree_eq_atom_add_withDensity δ hs]
-      exact Measure.le_add_right le_rfl
-    have := isFiniteMeasure_of_le _ hc
-    have := isFiniteMeasure_of_le _ ha
-    rw [noncentralChiMeasure_zero_degree_eq_atom_add_withDensity δ hs, add_comm]
-    exact (Measure.rnDeriv_add_of_mutuallySingular _ _ _
-      ((mutuallySingular_dirac 0 volume).smul _)).trans
-        (Measure.rnDeriv_withDensity volume (measurable_noncentralChiPDF 0 δ s))
-  · rw [noncentralChiMeasure_eq_withDensity hk hs]
-    exact Measure.rnDeriv_withDensity _ (measurable_noncentralChiPDF k δ s)
+  · exact (Measure.eq_rnDeriv (measurable_noncentralChiPDF 0 δ s)
+      ((mutuallySingular_dirac 0 volume).smul _)
+      (noncentralChiMeasure_zero_degree_eq_atom_add_withDensity δ hs)).symm
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
-/-- A random variable with a positive-degree noncentral chi law has a density. -/
-theorem hasPDF_of_hasLaw_noncentralChiMeasure (hk : 0 < k) (hs : 0 < s)
+/-- A random variable with a noncentral chi law of nonzero degree has a density. -/
+theorem hasPDF_of_hasLaw_noncentralChiMeasure (hk : k ≠ 0)
     (hX : HasLaw X (noncentralChiMeasure k δ s) P) : HasPDF X P := by
-  rw [noncentralChiMeasure_eq_withDensity hk hs] at hX
+  rw [noncentralChiMeasure_eq_withDensity hk] at hX
   exact hX.hasPDF (measurable_noncentralChiPDF k δ s).aemeasurable
 
-/-- The canonical density of a positive-degree noncentral chi variable agrees almost everywhere
-with `noncentralChiPDF`. -/
-theorem pdf_eq_noncentralChiPDF_of_hasLaw_noncentralChiMeasure (hk : 0 < k) (hs : 0 < s)
+/-- The canonical density of a noncentral chi variable agrees almost everywhere with
+`noncentralChiPDF`. At degree zero, where the law has an atom, both are the density of the
+continuous component. -/
+theorem pdf_eq_noncentralChiPDF_of_hasLaw_noncentralChiMeasure
     (hX : HasLaw X (noncentralChiMeasure k δ s) P) :
     pdf X P =ᵐ[volume] noncentralChiPDF k δ s := by
-  rw [noncentralChiMeasure_eq_withDensity hk hs] at hX
-  exact hX.pdf_eq (measurable_noncentralChiPDF k δ s).aemeasurable
+  rw [pdf_def, hX.map_eq]
+  exact rnDeriv_noncentralChiMeasure k δ s
 
 /-- The support is empty for negative degree, the singleton zero at zero degree and
 noncentrality, and `[0, ∞)` in every other case of positive scale. -/
@@ -396,7 +389,7 @@ theorem support_noncentralChiMeasure (k : ℝ) (δ : ℝ≥0) (hs : 0 < s) :
     rcases hk.eq_or_lt' with rfl | hk
     · rw [noncentralChiMeasure_zero_degree_eq_atom_add_withDensity δ hs]
       exact Measure.le_add_left le_rfl
-    · rw [noncentralChiMeasure_eq_withDensity hk hs]
+    · rw [noncentralChiMeasure_eq_withDensity hk.ne']
   rw [← closure_Ioi, ← Measure.support_withDensity_eq_closure (μ := volume)
     (measurable_noncentralChiPDF k δ s) isOpen_Ioi
     (support_noncentralChiPDF hk (not_and_or.mp hzero) hs)]

@@ -12,6 +12,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # The rank of a symmetric matrix bordered by a column and its transpose
@@ -69,16 +70,6 @@ theorem IsSymm.mem_range_mulVecLin_iff (hS : S.IsSymm) (v : n → K) :
     v ∈ LinearMap.range S.mulVecLin ↔ ∀ z ∈ LinearMap.ker S.mulVecLin, v ⬝ᵥ z = 0 := by
   rw [← mem_range_mulVecLin_transpose_iff, hS.eq]
 
-/-- The splitting of a vector on `n ⊕ Unit` into its restriction to `n` and its last coordinate. -/
-private def sumUnitSplit : (n ⊕ Unit → K) ≃ₗ[K] (n → K) × K :=
-  (LinearEquiv.sumArrowLequivProdArrow n Unit K K).trans
-    ((LinearEquiv.refl K _).prodCongr (LinearEquiv.funUnique Unit K K))
-
-omit [Fintype n] in
-private theorem sumUnitSplit_symm_apply (p : (n → K) × K) :
-    sumUnitSplit.symm p = Sum.elim p.1 fun _ => p.2 := by
-  ext (_ | _) <;> simp [sumUnitSplit]
-
 /-- Rank-nullity for a matrix `B` on `n ⊕ Unit` whose kernel a linear equivalence carries onto a
 product `W × U`. -/
 private theorem rank_add_finrank_add_finrank_eq {B : Matrix (n ⊕ Unit) (n ⊕ Unit) K}
@@ -109,15 +100,15 @@ theorem IsSymm.rank_fromBlocks_mulVec [DecidableEq K] (hS : S.IsSymm) (x : n →
       map_smul' r p := by ext <;> simp [smul_smul]
       left_inv p := by ext <;> simp
       right_inv p := by ext <;> simp }
-  let Φ := sumUnitSplit.trans shear
+  let Φ := (LinearEquiv.sumUnitArrowEquivProd K n K).trans shear
   have hmap : (LinearMap.ker B.mulVecLin).map (Φ : (n ⊕ Unit → K) →ₗ[K] (n → K) × K) =
       (LinearMap.ker S.mulVecLin).prod (LinearMap.ker (c • LinearMap.id)) := by
     ext ⟨y, t⟩
     rw [Submodule.mem_map_equiv]
     simp only [Submodule.mem_prod, LinearMap.mem_ker, mulVecLin_apply, B,
       fromBlocks_replicateCol_replicateRow_mulVec, Φ, shear, LinearEquiv.symm_trans_apply,
-      LinearEquiv.coe_symm_mk', sumUnitSplit_symm_apply, Sum.elim_comp_inl, Sum.elim_inr,
-      mulVec_sub, mulVec_smul, sub_add_cancel]
+      LinearEquiv.coe_symm_mk', LinearEquiv.sumUnitArrowEquivProd_symm_apply,
+      Sum.elim_comp_inl, Sum.elim_inr, mulVec_sub, mulVec_smul, sub_add_cancel]
     rw [← Sum.elim_zero_zero, Sum.elim_eq_iff]
     refine and_congr_right fun hy => ?_
     rw [dotProduct_sub, dotProduct_smul, dotProduct_comm, ← hS.dotProduct_mulVec_comm, hy,
@@ -147,7 +138,7 @@ theorem IsSymm.rank_fromBlocks_of_notMem_range (hS : S.IsSymm) {v : n → K}
   classical
   set B := Matrix.fromBlocks S (replicateCol Unit v) (replicateRow Unit v) (of fun _ _ => a)
   set φ := dotProductEquiv K n v
-  let Φ : (n ⊕ Unit → K) ≃ₗ[K] (n → K) × K := sumUnitSplit
+  let Φ : (n ⊕ Unit → K) ≃ₗ[K] (n → K) × K := LinearEquiv.sumUnitArrowEquivProd K n K
   -- A kernel vector of `B` has vanishing last coordinate, since `v` is not in the range of `S`.
   have hmap : (LinearMap.ker B.mulVecLin).map (Φ : (n ⊕ Unit → K) →ₗ[K] (n → K) × K) =
       (LinearMap.ker φ ⊓ LinearMap.ker S.mulVecLin).prod ⊥ := by
@@ -155,8 +146,9 @@ theorem IsSymm.rank_fromBlocks_of_notMem_range (hS : S.IsSymm) {v : n → K}
     rw [Submodule.mem_map_equiv]
     simp only [Submodule.mem_prod, Submodule.mem_inf, Submodule.mem_bot,
       LinearMap.mem_ker, mulVecLin_apply, B, fromBlocks_replicateCol_replicateRow_mulVec, Φ, φ,
-      sumUnitSplit_symm_apply, Sum.elim_comp_inl, Sum.elim_inr, dotProductEquiv_apply_apply,
-      funext_iff, Sum.forall, Sum.elim_inl, Pi.zero_apply, forall_const]
+      LinearEquiv.sumUnitArrowEquivProd_symm_apply, Sum.elim_comp_inl, Sum.elim_inr,
+      dotProductEquiv_apply_apply, funext_iff, Sum.forall, Sum.elim_inl, Pi.zero_apply,
+      forall_const]
     refine ⟨fun ⟨h₁, h₂⟩ => ?_, fun ⟨_, ht⟩ => ?_⟩
     · obtain rfl : t = 0 := by
         by_contra ht

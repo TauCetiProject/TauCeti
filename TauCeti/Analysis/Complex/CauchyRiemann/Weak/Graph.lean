@@ -26,7 +26,7 @@ on a set `U` exactly when its graph `z ↦ (z, u z)` is a weak solution of the h
 for Gromov's structure on `U`. No hypothesis on `J` or `X` is needed, and the exponent is
 arbitrary.
 
-The equivalence holds for any identification `e` of `ℂ × V` with a Banach space and any field of
+The equivalence holds for any identification `e` of `ℂ × V` with a normed space and any field of
 structures on it which, at graph points, turns the homogeneous equation for the graph derivative
 `e ∘ (id, D)` into the inhomogeneous equation for `D`. The Euclidean product is one such
 identification; the plain product `ℂ × V`, the model space of product charts on a product of
@@ -66,7 +66,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V} {u : ℂ → V}
 
 /-- **Graphs of weak solutions, for any identification of the product.** Let `e` identify
-`ℂ × V` with a Banach space `W`, and let `K` be a field of endomorphisms of `W` such that, at
+`ℂ × V` with a normed space `W`, and let `K` be a field of endomorphisms of `W` such that, at
 every point `z` of `U` and for every candidate derivative `D` of `u` at `z`, the homogeneous
 equation `e (1, D 1) + K(z, e (z, u z)) e (i, D i) = 0` for the graph derivative `e ∘ (id, D)`
 is the inhomogeneous equation `D 1 + J(z, u z) (D i) = η(z, u z)`. Then, on `U` and for any
@@ -75,8 +75,8 @@ exponent, `u` is a weak solution of the inhomogeneous equation exactly when its 
 derivative `e ∘ (id, D)` for each weak derivative `D` of `u`
 (`TauCeti.hasWeakFDerivOn_graph_iff`), and conversely `u` is the second component of `e⁻¹` applied
 to the graph. -/
-theorem isWeakCauchyRiemannOn_graph_iff [CompleteSpace V] {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [CompleteSpace W] (e : (ℂ × V) ≃L[ℝ] W) {K : ℂ → W → W →L[ℝ] W}
+theorem isWeakCauchyRiemannOn_graph_iff {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (e : (ℂ × V) ≃L[ℝ] W) {K : ℂ → W → W →L[ℝ] W}
     {J : ℂ → V → V →L[ℝ] V} {η : ℂ → V → V}
     (hK : ∀ z ∈ U, ∀ D : ℂ →L[ℝ] V, e (1, D 1) + K z (e (z, u z)) (e (I, D I)) = 0 ↔
       D 1 + J z (u z) (D I) = η z (u z)) :
@@ -93,6 +93,10 @@ theorem isWeakCauchyRiemannOn_graph_iff [CompleteSpace V] {W : Type*} [NormedAdd
   rw [isWeakCauchyRiemannOn_iff, isWeakCauchyRiemannOn_iff]
   constructor
   · rintro ⟨hc, hp, E, hE, hEp, hae⟩
+    have := hE.completeSpace
+    have : CompleteSpace (ℂ × V) :=
+      (completeSpace_congr (e := e.toEquiv) e.isUniformEmbedding).2 this
+    have : CompleteSpace V := .snd_of_prod (α := ℂ)
     have hD : HasWeakFDerivOn volume (Opens.interior U) u (fun z ↦ L ∘L E z) := by
       simpa only [hsnd] using hE.clm_comp L
     refine ⟨?_, ?_, fun z ↦ L ∘L E z, hD,
@@ -137,7 +141,7 @@ graph `z ↦ (z, u z)` is a weak solution of the homogeneous equation for Gromov
 `TauCeti.Floer.graphStructure J X`. No hypothesis on `J` or `X` is needed: the graph has weak
 derivative `(id, D)` for each weak derivative `D` of `u`, and the equation for `(id, D)` is the
 inhomogeneous equation for `D` pointwise. -/
-theorem isWeakCauchyRiemannOn_toLp_prodMk_graphStructure_iff [CompleteSpace V] :
+theorem isWeakCauchyRiemannOn_toLp_prodMk_graphStructure_iff :
     IsWeakCauchyRiemannOn p U (fun _ q ↦ Floer.graphStructure J X q) (fun _ _ ↦ 0)
         (fun z ↦ WithLp.toLp 2 (z, u z)) ↔
       IsWeakCauchyRiemannOn p U (fun z x ↦ J (z, x))

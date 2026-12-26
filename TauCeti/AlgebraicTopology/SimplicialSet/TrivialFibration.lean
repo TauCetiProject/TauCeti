@@ -305,13 +305,11 @@ lemma Homotopy.exists_lift_horn₂₀ [Fibration p] {Z : SSet.{u}} {f₀ f₁ f�
   have e₁ : horn₂₀.ι₀₁ ≫ Λ[2, 0].ι = stdSimplex.{u}.δ 2 := horn.ι_ι _ _ _
   have e₂ : horn₂₀.ι₀₂ ≫ Λ[2, 0].ι = stdSimplex.{u}.δ 1 := horn.ι_ι _ _ _
   have d₁ : Z ◁ stdSimplex.{u}.δ (1 : Fin 2) ≫ Z ◁ stdSimplex.δ (0 : Fin 3) =
-      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 2 := by
-    simp only [← MonoidalCategory.whiskerLeft_comp]
-    exact congrArg _ (CosimplicialObject.δ_comp_δ stdSimplex (i := 0) (j := 1) (by decide)).symm
+      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 2 :=
+    (whiskerLeft_stdSimplex_δ_comp_δ Z (i := 0) (j := 1) (by decide)).symm
   have d₂ : Z ◁ stdSimplex.{u}.δ (0 : Fin 2) ≫ Z ◁ stdSimplex.δ (0 : Fin 3) =
-      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 1 := by
-    simp only [← MonoidalCategory.whiskerLeft_comp]
-    exact congrArg _ (CosimplicialObject.δ_comp_δ stdSimplex (i := 0) (j := 0) (by decide)).symm
+      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 1 :=
+    (whiskerLeft_stdSimplex_δ_comp_δ Z (i := 0) (j := 0) le_rfl).symm
   have h₀ : ι₀ ≫ H₀₁.h = ι₀ ≫ H₀₂.h := by rw [H₀₁.h₀, H₀₂.h₀]
   let φ : Z ⊗ (Λ[2, 0] : SSet.{u}) ⟶ X := hpo.desc H₀₁.h H₀₂.h (by
     rw [whiskerLeft_stdSimplex_δ_one, Category.assoc, Category.assoc, h₀])
