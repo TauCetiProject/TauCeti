@@ -35,7 +35,7 @@ in one variable, under addition and composition.
   `f(x + y) = f(x) + f(y)`.
 * `SkewPolynomial.twistedEval_mul`: the product of `R{F}` is composition,
   `(f * g)(x) = f(g(x))`.
-* `SkewPolynomial.twistedEval_add_right_of_pow_add`, `SkewPolynomial.twistedEval_mul_of_pow_add`:
+* `SkewPolynomial.twistedEval_add_right_of_add_pow`, `SkewPolynomial.twistedEval_mul_of_add_pow`:
   the same two statements for any exponent `q` whose power map is additive on the algebra.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
@@ -224,7 +224,7 @@ variable (q : ℕ)
 
 /-- **Twisted evaluation is additive in the point**, for any exponent `q` such that the map
 `x ↦ x ^ q` is additive on `A`: `f(x + y) = f(x) + f(y)`. -/
-theorem twistedEval_add_right_of_pow_add (hq : ∀ x y : A, (x + y) ^ q = x ^ q + y ^ q)
+theorem twistedEval_add_right_of_add_pow (hq : ∀ x y : A, (x + y) ^ q = x ^ q + y ^ q)
     (f : SkewPolynomial R) (x y : A) :
     twistedEval q f (x + y) = twistedEval q f x + twistedEval q f y := by
   have hadd (n : ℕ) : (x + y) ^ q ^ n = x ^ q ^ n + y ^ q ^ n := by
@@ -236,7 +236,7 @@ theorem twistedEval_add_right_of_pow_add (hq : ∀ x y : A, (x + y) ^ q = x ^ q 
 /-- **The product of twisted polynomials is composition.** If the generator acts on `R` by
 `a ↦ a ^ q`, so that `X * a = a ^ q * X`, and the map `x ↦ x ^ q` is additive on `A`, then
 `(f * g)(x) = f(g(x))`. -/
-theorem twistedEval_mul_of_pow_add [MulSemiringAction (Multiplicative ℕ) R]
+theorem twistedEval_mul_of_add_pow [MulSemiringAction (Multiplicative ℕ) R]
     (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ q)
     (hq : ∀ x y : A, (x + y) ^ q = x ^ q + y ^ q) (f g : SkewPolynomial R) (x : A) :
     twistedEval q (f * g) x = twistedEval q f (twistedEval q g x) := by
@@ -260,7 +260,7 @@ theorem twistedEval_mul_of_pow_add [MulSemiringAction (Multiplicative ℕ) R]
     | h0 => simp
     | ha m b g _ _ ihg =>
       rw [mul_add, twistedEval_add, ihg, hmm, twistedEval_add,
-        twistedEval_add_right_of_pow_add q hq]
+        twistedEval_add_right_of_add_pow q hq]
   induction f using SkewPolynomial.induction with
   | h0 => simp
   | ha n a f _ _ ihf => rw [add_mul, twistedEval_add, twistedEval_add, ihf, hmon]
@@ -273,7 +273,7 @@ variable [Fact p.Prime]
 `f(x + y) = f(x) + f(y)`. -/
 theorem twistedEval_add_right (hpA : (p : A) = 0) (f : SkewPolynomial R) (x y : A) :
     twistedEval p f (x + y) = twistedEval p f x + twistedEval p f y :=
-  twistedEval_add_right_of_pow_add p (fun _ _ ↦
+  twistedEval_add_right_of_add_pow p (fun _ _ ↦
     TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero Fact.out (by rw [hpA, zero_mul])) f x y
 
 /-- Twisted evaluation is additive on finite sums of points, if `p` is a prime with `p = 0` in
@@ -291,7 +291,7 @@ that `F * a = a ^ p * F`, and `p = 0` in `A`, then `(f * g)(x) = f(g(x))`. -/
 theorem twistedEval_mul (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (hpA : (p : A) = 0) (f g : SkewPolynomial R) (x : A) :
     twistedEval p (f * g) x = twistedEval p f (twistedEval p g x) :=
-  twistedEval_mul_of_pow_add p hF (fun _ _ ↦
+  twistedEval_mul_of_add_pow p hF (fun _ _ ↦
     TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero Fact.out (by rw [hpA, zero_mul])) f g x
 
 /-- **Twisted evaluation at the variable sends products to composition.** If `F` acts on `R` by

@@ -72,7 +72,7 @@ variable (K : Type*) {R A : Type*} [Field K] [Finite K] [CommSemiring R] [CommRi
 `K`-linear on every commutative `R`-algebra that is also a `K`-algebra. -/
 theorem isLinearMap_twistedEval (f : SkewPolynomial R) :
     IsLinearMap K fun x : A ↦ twistedEval (Nat.card K) f x where
-  map_add := twistedEval_add_right_of_pow_add _
+  map_add := twistedEval_add_right_of_add_pow _
     (FiniteField.isLinearMap_pow_of_mem_powers K (Submonoid.mem_powers _)).map_add f
   map_smul c x := by
     have h (n : ℕ) : (c • x) ^ Nat.card K ^ n = c • x ^ Nat.card K ^ n :=
@@ -89,7 +89,7 @@ theorem twistedEval_natCard_mul
     (x : A) :
     twistedEval (Nat.card K) (f * g) x =
       twistedEval (Nat.card K) f (twistedEval (Nat.card K) g x) :=
-  twistedEval_mul_of_pow_add _ hτ
+  twistedEval_mul_of_add_pow _ hτ
     (FiniteField.isLinearMap_pow_of_mem_powers K (Submonoid.mem_powers _)).map_add f g x
 
 variable (A) in
@@ -124,6 +124,7 @@ theorem twistedEval_natCard_mul_X_right [MulSemiringAction (Multiplicative ℕ) 
   rw [twistedEval_natCard_mul K hτ, Polynomial.comp_eq_aeval, aeval_twistedEval_X_right]
 
 /-- The polynomial `∑ aᵢ X ^ q ^ i` is linear over the finite field `K` with `q` elements. -/
+@[simp]
 theorem isLinearOver_twistedEval_natCard_X_right (f : SkewPolynomial R) :
     (twistedEval (Nat.card K) f (Polynomial.X : R[X])).IsLinearOver K :=
   Polynomial.isLinearOver_iff_mem_span.2 ((range_twistedEval _ Polynomial.X).subset ⟨f, rfl⟩)

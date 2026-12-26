@@ -91,6 +91,7 @@ theorem isLinearOver_iff_mem_span :
 /-- The power `X ^ n` is `K`-linear exactly when `n` is a power of the number of elements of the
 finite field `K`. For instance `X ^ p` is additive in characteristic `p`, but it is `K`-linear only
 for the prime field `K`. -/
+@[simp]
 theorem isLinearOver_X_pow_iff [Nontrivial R] {n : ℕ} :
     (X ^ n : R[X]).IsLinearOver K ↔ n ∈ Submonoid.powers (Nat.card K) := by
   simp [isLinearOver_iff_forall_mem_support, support_X_pow]

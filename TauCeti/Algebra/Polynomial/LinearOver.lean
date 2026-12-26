@@ -88,8 +88,8 @@ protected theorem add (hf : f.IsLinearOver K) (hg : g.IsLinearOver K) :
 /-- An `R`-multiple of a `K`-linear polynomial is `K`-linear. -/
 protected theorem C_mul (hf : f.IsLinearOver K) (a : R) : (C a * f).IsLinearOver K where
   aeval_C_X_add_Y := by
-    rw [map_mul, hf.aeval_C_X_add_Y, Polynomial.map_mul, map_C, aeval_C, C_mul, mul_add]
-    rfl
+    rw [map_mul, hf.aeval_C_X_add_Y, Polynomial.map_mul, map_C, aeval_C,
+      algebraMap_apply, algebraMap_eq, C_mul, mul_add]
   comp_C_mul_X c := by rw [mul_comp, C_comp, hf.comp_C_mul_X, mul_left_comm]
 
 /-- A finite sum of `K`-linear polynomials is `K`-linear. -/
