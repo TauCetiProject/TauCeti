@@ -48,8 +48,9 @@ theorem IsFilteredPreBrownianReal.sup {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
     have := (hW.hasLaw_eval 0).isProbabilityMeasure
     exact hW.adapted.indep_comap_sub_sup hind (hW.indep_sub hst)
 
-/-- A pre-Brownian motion `W` stays one relative to its own past enlarged from the start by all the
-information in a random variable `Z` that is independent of the path of `W`. -/
+/-- A pre-Brownian motion `W` with strongly measurable `W t` stays one relative to its own past
+enlarged from the start by all the information in a random variable `Z` that is independent of the
+path of `W`. -/
 theorem _root_.ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural_sup_const
     (hW : IsPreBrownianReal W P) (hWm : ∀ t, StronglyMeasurable (W t))
     {E : Type*} [MeasurableSpace E] {Z : Ω → E} (hZ : Measurable Z)
