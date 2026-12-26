@@ -65,6 +65,18 @@ theorem whiskerRight_left' {B : Type*} [Category* B] (F : B ⥤ C) {G H : C ⥤ 
   rw [NatTrans.comp_app, NatTrans.comp_app, associator_hom_app, associator_inv_app,
     Category.id_comp, Category.comp_id]
 
+/-- Naturality in both variables of a natural transformation `τ : F ⟶ H.flip`, such as a
+braiding. -/
+@[reassoc]
+theorem map_app_comp_map_comp_flip_app_app {F : C ⥤ D ⥤ E} {H : D ⥤ C ⥤ E} (τ : F ⟶ H.flip)
+    {X X' : C} {Y Y' : D} (f : X ⟶ X') (g : Y ⟶ Y') :
+    (F.map f).app Y ≫ (F.obj X').map g ≫ (τ.app X').app Y' =
+      (τ.app X).app Y ≫ (H.map g).app X ≫ (H.obj Y').map f := by
+  have h₁ := (τ.app X').naturality g
+  have h₂ := congr($(τ.naturality f).app Y)
+  dsimp at h₁ h₂
+  rw [h₁, reassoc_of% h₂, NatTrans.naturality]
+
 section Bifunctor
 
 variable (F : C ⥤ D ⥤ E) {G : C ⥤ C} {H : D ⥤ D} (η : 𝟭 C ⟶ G) (θ : 𝟭 D ⟶ H)
