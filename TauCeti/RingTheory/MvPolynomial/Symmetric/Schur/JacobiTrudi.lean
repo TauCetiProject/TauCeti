@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
@@ -53,7 +54,8 @@ rows both sides vanish compatibly: setting a variable to `0` preserves Schur pol
 ## Main results
 
 * `TauCeti.diagramSchurPoly_eq_det_hsymmInt`: **the Jacobi--Trudi identity** for the Schur
-  polynomial of a Young diagram.
+  polynomial of a Young diagram, and `TauCeti.symmetricDiagramSchurPoly_eq_det_hsymmInt`, the same
+  determinant in the symmetric subalgebra.
 * `TauCeti.schurPoly_eq_det_hsymmInt`: the Jacobi--Trudi identity for the Schur polynomial of a
   partition.
 
@@ -273,6 +275,21 @@ theorem diagramSchurPoly_eq_det_hsymmInt (N : ℕ) (μ : YoungDiagram) {r : ℕ}
       congr 1
       ext i j : 1
       simp [aeval_snoc_zero_hsymmInt]
+
+/-- **The Jacobi--Trudi identity in the symmetric subalgebra**: the determinant of
+`TauCeti.diagramSchurPoly_eq_det_hsymmInt`, taken in `MvPolynomial.symmetricSubalgebra`, where it
+can be mapped along homomorphisms out of the symmetric polynomials. -/
+theorem symmetricDiagramSchurPoly_eq_det_hsymmInt (N : ℕ) (μ : YoungDiagram) {r : ℕ}
+    (hr : μ.colLen 0 ≤ r) :
+    symmetricDiagramSchurPoly N R μ =
+      (Matrix.of fun i j : Fin r =>
+        (⟨hsymmInt (Fin N) R ((μ.rowLen i : ℤ) - (i : ℕ) + (j : ℕ)),
+          (mem_symmetricSubalgebra _).mpr (hsymmInt_isSymmetric _)⟩ :
+            symmetricSubalgebra (Fin N) R)).det := by
+  refine Subtype.ext ?_
+  rw [coe_symmetricDiagramSchurPoly, diagramSchurPoly_eq_det_hsymmInt N μ hr,
+    ← Subalgebra.val_apply, AlgHom.map_det]
+  congr 1
 
 /-- **The Jacobi--Trudi identity for partitions.**  In a finite alphabet `σ`, the Schur polynomial
 of a partition `μ` is `det (h_{μᵢ - i + j})_{0 ≤ i, j < r}` for every `r` at least the number of
