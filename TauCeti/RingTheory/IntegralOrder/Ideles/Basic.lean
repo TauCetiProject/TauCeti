@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.IntegralOrder.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
