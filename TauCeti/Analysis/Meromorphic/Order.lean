@@ -79,6 +79,8 @@ meromorphic order to every point of `closedBall c R`.
 * `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
   for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
   nonzero at `x`.
+* `TauCeti.meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq`: if `g * q = f` on a punctured
+  neighbourhood and `q` has nonnegative order, then `f / g` has nonnegative order.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
 * `MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul`: subtracting a suitable multiple of a
@@ -415,6 +417,27 @@ theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : �
     exact hh.meromorphicOrderAt_nonpos_iff.2 hh0
   rw [meromorphicOrderAt_mul hf hg.meromorphicAt] at h0
   exact (le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg).trans h0
+
+/-- If `g * q = f` on a punctured neighbourhood of `x` and `q` has nonnegative order there,
+then `f / g` has nonnegative order. No meromorphic hypothesis on `f`, `g`, or `q` is needed.
+The conclusion includes the order `0` assigned to non-meromorphic functions. -/
+theorem TauCeti.meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq {f g q : 𝕜 → 𝕜}
+    (hq : 0 ≤ meromorphicOrderAt q x) (hgq : g * q =ᶠ[𝓝[≠] x] f) :
+    0 ≤ meromorphicOrderAt (f / g) x := by
+  by_contra hnot
+  have hneg := not_le.mp hnot
+  have hf := meromorphicAt_of_meromorphicOrderAt_ne_zero hneg.ne
+  have hne := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hf).mp hneg.ne_top
+  have heq : f / g =ᶠ[𝓝[≠] x] q := by
+    filter_upwards [hne, hgq] with y hy hyq
+    have hgy : g y ≠ 0 := by
+      intro hzero
+      simp [Pi.div_apply, hzero] at hy
+    simp only [Pi.mul_apply] at hyq
+    simp only [Pi.div_apply]
+    rw [← hyq, mul_div_cancel_left₀ _ hgy]
+  rw [meromorphicOrderAt_congr heq] at hneg
+  exact (not_lt_of_ge hq) hneg
 
 end Mul
 
