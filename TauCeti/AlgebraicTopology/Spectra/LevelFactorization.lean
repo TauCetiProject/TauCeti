@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
 
+import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.WeakEquivalence
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 
 /-!
@@ -45,6 +46,11 @@ equivalences of simplicial sets. The converse, and the identification of the sec
 with the projective cofibrations that are level equivalences, rest on the Kan–Quillen model
 structure on simplicial sets and are not proved here.
 
+Factoring the map from the initial spectrum gives a functorial projective cofibrant
+replacement. Level zero also detects an obstruction to level equivalence. A free spectrum
+generated in positive degree has trivial level zero, whereas the sphere spectrum has
+two components there.
+
 The constructions reuse Mathlib's small object argument by Joël Riou, together with its
 transfer of presentability along adjunctions, and follow the corresponding weak factorization
 systems on simplicial sets.
@@ -55,9 +61,13 @@ systems on simplicial sets.
 * `SymmetricSpectrum.freeCells T`: the free cells `F_n (i₊)` on the maps `i` of `T`.
 * `SymmetricSpectrum.levelFibrations`, `SymmetricSpectrum.levelTrivialFibrations`,
   `SymmetricSpectrum.levelEquivalences` and `SymmetricSpectrum.projectiveCofibrations`.
+* `SymmetricSpectrum.projectiveReplacement` and `SymmetricSpectrum.projectiveReplacementπ`:
+  functorial projective cofibrant replacement and its level trivial fibration to the input.
 
 ## Main statements
 
+* `SymmetricSpectrum.not_levelEquivalences_free_succ_to_free_zero_unit`: no map from a free
+  spectrum generated in positive degree to the sphere spectrum is a level equivalence.
 * `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
   `SymmetricSpectrum.isWeakFactorizationSystem_levelFibrations`: the two weak factorization
@@ -384,6 +394,47 @@ lemma levelFibrations_terminal_from (E : SymmetricSpectrum)
     levelFibrations (terminal.from E) :=
   (levelFibrations_terminal_from_iff E).2 inferInstance
 
+/-! ### Projective cofibrant replacement -/
+
+/-- Functorial projective cofibrant replacement, obtained by factoring the maps out of the
+initial spectrum. -/
+noncomputable def projectiveReplacement : SymmetricSpectrum ⥤ SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { obj X := (D.factorizationData (initial.to X)).Z
+    map f := D.mapZ (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _))
+    map_id X := D.mapZ_id (initial.to X)
+    map_comp f g := by
+      rw [← D.mapZ_comp]
+      congr 1 }
+
+/-- The natural augmentation from projective cofibrant replacement to the identity. -/
+noncomputable def projectiveReplacementπ : projectiveReplacement ⟶ 𝟭 SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { app X := (D.factorizationData (initial.to X)).p
+    naturality X Y f := D.mapZ_p (f := initial.to X) (g := initial.to Y)
+      (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)) }
+
+/-- Factoring an initial map gives a projectively cofibrant middle spectrum. -/
+lemma projectiveCofibrations_initial_to_Z {X : SymmetricSpectrum}
+    (P : MapFactorizationData projectiveCofibrations levelTrivialFibrations (initial.to X)) :
+    projectiveCofibrations (initial.to P.Z) := by
+  rw [initialIsInitial.hom_ext (initial.to P.Z) P.i]
+  exact P.hi
+
+/-- A projective replacement is projectively cofibrant. -/
+lemma projectiveCofibrations_initial_to_projectiveReplacement (X : SymmetricSpectrum) :
+    projectiveCofibrations (initial.to (projectiveReplacement.obj X)) := by
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  exact projectiveCofibrations_initial_to_Z (D.factorizationData (initial.to X))
+
+/-- The projective replacement augmentation is a level trivial fibration. -/
+lemma levelTrivialFibrations_projectiveReplacementπ (X : SymmetricSpectrum) :
+    levelTrivialFibrations (projectiveReplacementπ.app X) :=
+  ((functorialFactorizationData projectiveCofibrations levelTrivialFibrations).factorizationData
+    (initial.to X)).hp
+
+/-! ### Free spectra and the sphere -/
+
 /-- For every based map `j : K ⟶ L` of pointed simplicial sets whose underlying map is a
 monomorphism, the free spectrum map `F_n j` is a projective cofibration. -/
 lemma free_map_mem_projectiveCofibrations {K L : PointedSSet.{0}} (j : K ⟶ L) [Mono j.right]
@@ -416,6 +467,23 @@ lemma projectiveCofibrations_initial_to_free (K : PointedSSet.{0}) (n : ℕ) :
     initialIsInitial.hom_ext _ _
   rw [← he, projectiveCofibrations.cancel_left_of_respectsIso]
   exact free_map_mem_projectiveCofibrations (initial.to K) n
+
+/-- No map out of a positive-level free spectrum to the sphere spectrum presented as
+`F₀ S⁰` is a level equivalence. Already on level zero the component of the non-basepoint is
+missed. -/
+theorem not_levelEquivalences_free_succ_to_free_zero_unit {K : PointedSSet.{0}} {n : ℕ}
+    (f : (free (n + 1)).obj K ⟶ (free 0).obj (𝟙_ PointedSSet.{0})) :
+    ¬levelEquivalences f := by
+  intro hf
+  let e : (evaluation 0).obj ((free 0).obj (𝟙_ PointedSSet.{0})) ≅ 𝟙_ PointedSSet.{0} :=
+    (suspensionLevelIso _ _).symm ≪≫ (ρ_ _) ≪≫ (smashPowUnitIso circle (Fin 0)).symm
+  have he := (levelEquivalences_iff f).1 hf 0
+  apply not_weakEquivalence_right_of_isInitial_to_unit
+    (isInitialEvaluationFreeOfLt K (Nat.succ_pos n))
+    ((evaluation 0).map f ≫ e.hom)
+  rw [Under.comp_right]
+  have : IsIso e.hom.right := (forgetBasepoint.mapIso e).isIso_hom
+  infer_instance
 
 /-- The sphere spectrum `𝟙_ SymmetricSpectrum` is projectively cofibrant. -/
 lemma projectiveCofibrations_initial_to_unit :
