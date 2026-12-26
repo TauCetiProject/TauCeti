@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
@@ -38,6 +39,10 @@ written there.
   indicator times `g` is the probability of its event times the mean of `g` given that event.
 * `TauCeti.Probability.integral_occurrences`: the mean of `occurrences` under `ξ` is the
   intensity of `ξ`.
+* `TauCeti.Probability.integral_occurrences_mul_sub_one`: the second factorial moment of
+  `occurrences` is the sum of the pair probabilities over ordered pairs of distinct indices.
+* `TauCeti.Probability.intensity_sub_variance_occurrences`: the intensity minus the variance of
+  `occurrences`, in terms of the pair probabilities.
 * `TauCeti.Probability.ae_occurrences_eq_zero`: if no indicator is `true` with positive
   probability, the count is `0` almost everywhere.
 * `TauCeti.Probability.map_occurrences_eq_dirac_zero`: at intensity `0`, the count is `0`
@@ -96,6 +101,22 @@ theorem occurrences_eq_sum_toNat (x : ι → Bool) : occurrences x = ∑ i, (x i
   rw [occurrences_def, Finset.card_filter]
   exact Finset.sum_congr rfl fun i _ ↦ by cases x i <;> rfl
 
+/-- The number of ordered pairs of occurrences: `W (W - 1)` is the sum over the ordered pairs of
+distinct indices of the products of their indicators. -/
+theorem occurrences_mul_occurrences_sub_one (x : ι → Bool) :
+    (occurrences x : ℝ) * (occurrences x - 1) =
+      ∑ q ∈ Finset.univ.offDiag, ((x q.1).toNat : ℝ) * (x q.2).toNat := by
+  classical
+  have hsq : ∀ i, ((x i).toNat : ℝ) * (x i).toNat = (x i).toNat := fun i ↦ by
+    cases x i <;> simp
+  have h := Finset.sum_mul_sum Finset.univ Finset.univ (fun i ↦ ((x i).toNat : ℝ))
+    fun j ↦ ((x j).toNat : ℝ)
+  rw [← Finset.sum_product', ← Finset.diag_union_offDiag,
+    Finset.sum_union (Finset.disjoint_diag_offDiag _), Finset.sum_diag] at h
+  simp only [hsq] at h
+  rw [occurrences_eq_sum_toNat, Nat.cast_sum]
+  linarith
+
 /-- Setting the indicators in `s` to `false` lowers the count by the number of indicators in `s`
 that are `true`. -/
 theorem occurrences_ite_add_sum_toNat [DecidableEq ι] (s : Finset ι) (x : ι → Bool) :
@@ -153,6 +174,27 @@ theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
   simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
   exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
+
+/-- The second factorial moment of the number `W` of occurrences: `E[W (W - 1)]` is the sum over the
+ordered pairs of distinct indices of the probability that both indicators are `true`. -/
+theorem integral_occurrences_mul_sub_one (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
+    ∫ x, (occurrences x : ℝ) * (occurrences x - 1) ∂ξ =
+      ∑ q ∈ Finset.univ.offDiag, ξ.real {x | x q.1 = true ∧ x q.2 = true} := by
+  simp_rw [occurrences_mul_occurrences_sub_one]
+  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
+  exact Finset.sum_congr rfl fun q _ ↦ integral_toNat_mul_toNat_apply ξ q.1 q.2
+
+/-- The mean minus the variance of the number `W` of occurrences is `λ² - E[W (W - 1)]`, with
+`E[W (W - 1)]` written as a sum of pair probabilities. -/
+theorem intensity_sub_variance_occurrences (ξ : Measure (ι → Bool))
+    [IsProbabilityMeasure ξ] :
+    (intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ =
+      (intensity ξ : ℝ) ^ 2 -
+        ∑ q ∈ Finset.univ.offDiag, ξ.real {x | x q.1 = true ∧ x q.2 = true} := by
+  rw [← integral_occurrences_mul_sub_one, variance_eq_sub .of_discrete, integral_occurrences]
+  simp only [Pi.pow_apply, mul_sub, mul_one, ← sq]
+  rw [integral_sub .of_finite .of_finite, integral_occurrences]
+  ring
 
 /-- If every indicator is `true` with probability `0`, then the count is `0` almost
 everywhere. -/
