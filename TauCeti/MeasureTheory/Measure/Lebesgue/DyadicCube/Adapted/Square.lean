@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedAverage
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Adapted.Average
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.CarlesonEmbedding
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Packing
