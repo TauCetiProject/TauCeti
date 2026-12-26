@@ -133,6 +133,16 @@ theorem coe_integralProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K
     (integralProj K v a : v.adicCompletion K) = (a : FiniteAdeleRing R K) v :=
   (RingHom.coe_restrict_apply _ _ _ _ a).trans (proj_apply v (a : FiniteAdeleRing R K))
 
+/-- The component at `v` of the diagonal image of `r ∈ R` in `Ô` is the image of `r` in `𝒪_v`. -/
+@[simp]
+theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
+    integralProj K v (algebraMap R (integralAdeles R K) r) =
+      algebraMap R (v.adicCompletionIntegers K) r := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
+    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
+    v.algebraMap_adicCompletionIntegers_apply (K := K)]
+
 variable (K) in
 /-- The projection of integral finite adeles into the completion at a finite place. -/
 noncomputable def integralCompletionProj (v : HeightOneSpectrum R) :

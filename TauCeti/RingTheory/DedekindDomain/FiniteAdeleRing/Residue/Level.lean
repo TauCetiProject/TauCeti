@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.PrimePower
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -49,23 +48,6 @@ equality modulo the completed ideal is from Tau Ceti PR #65190.
 
 public section
 
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
-  [Algebra R K] [IsFractionRing R K]
-
-/-- The component at `v` of the diagonal image of `r ∈ R` in `Ô` is the image of `r` in `𝒪_v`. -/
-@[simp]
-theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
-    integralProj K v (algebraMap R (integralAdeles R K) r) =
-      algebraMap R (v.adicCompletionIntegers K) r := by
-  apply Subtype.ext
-  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
-    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
-    v.algebraMap_adicCompletionIntegers_apply (K := K)]
-
-end IsDedekindDomain.FiniteAdeleRing
-
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open FiniteAdeleRing
@@ -76,21 +58,8 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
 /-- An integral adele lies in the completed prime ideal precisely when its local residue is zero. -/
 theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integralAdeles R K) :
     IsLocalRing.residue _ (integralProj K v x) = 0 ↔ x ∈ completedIdeal K v.asIdeal := by
-  have hzero (y : integralAdeles R K) (hy : y ∈ completedIdeal K v.asIdeal) :
-      IsLocalRing.residue _ (integralProj K v y) = 0 := by
-    rw [IsLocalRing.residue_eq_zero_iff, ← pow_one (IsLocalRing.maximalIdeal _),
-      v.mem_maximalIdeal_pow_iff, coe_integralProj_apply]
-    exact valued_le_of_mem_completedIdeal (by rw [pow_one]) hy
-  refine ⟨fun hx ↦ ?_, hzero x⟩
-  -- Replace the adele modulo the completed ideal by a diagonal integer, whose residue is known.
-  obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal v.ne_bot x
-  have he := hzero _ hr
-  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, integralProj_algebraMap] at he
-  have hr' : r ∈ v.asIdeal := by
-    simpa only [map_zero, sub_zero] using
-      (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (x := r) (y := 0)).mp
-        (by simpa only [map_zero] using he)
-  simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hr')
+  simpa only [IsLocalRing.residue_eq_zero_iff, pow_one] using
+    (mem_completedIdeal_asIdeal_pow_iff (v := v) (n := 1) (x := x)).symm
 
 variable (K) in
 /-- For a place `v` dividing the ideal `N`, the residue map `Ô ⧸ NÔ → 𝒪_v ⧸ 𝔭_v` at `v`. -/
@@ -189,8 +158,8 @@ theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedeki
     (x : integralAdeles R K) :
     x ∈ completedIdeal K (∏ v ∈ S, v.asIdeal) ↔
       ∀ v ∈ S, IsLocalRing.residue _ (integralProj K v x) = 0 := by
-  rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
-  simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
+  simpa only [IsLocalRing.residue_eq_zero_iff, pow_one] using
+    (mem_completedIdeal_prod_asIdeal_pow_iff (S := S) (n := fun _ ↦ 1) (x := x))
 
 /-- An integral adele whose components vanish at every place dividing the ideal `N` lies in the
 completion `NÔ` of `N`. -/
