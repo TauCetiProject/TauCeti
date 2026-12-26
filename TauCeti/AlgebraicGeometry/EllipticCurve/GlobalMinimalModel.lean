@@ -85,8 +85,10 @@ abstract fraction field `K` are in `TauCeti/RingTheory/Localization/AtPrime/Frac
 
 The two definitions are adapted from LeanBridge (`github.com/CBirkbeck/LeanBridge`, Apache-2.0),
 file `LeanBridge/ForMathlib/4-EC.lean` at `JaneShi99/LeanBridge@d84dd305` (branch
-`formalize/ec-defs`), by Jane Shi, where they formalise the LMFDB knowls `ec.global_minimal_model`
-and `ec.semi_global_minimal_model`. Two departures: the semi-global predicate acquires the
+`formalize/ec-defs`), by Jane Shi. LeanBridge cites the LMFDB knowls `ec.global_minimal_model`
+and `ec.semi_global_minimal_model`. Both LeanBridge and this file use a weaker semi-global
+condition than the latter knowl, which specifies a discriminant valuation excess of `12` at
+the exceptional prime. Relative to LeanBridge, the semi-global predicate acquires the
 `IsGlobalMinimal` disjunct, and both predicates carry `[W.IsElliptic]`. The descent theorem is
 proved afresh here; LeanBridge records only that it had been proved and then removed.
 -/
@@ -132,9 +134,11 @@ theorem IsGlobalMinimal.of_forall_isMinimal {W : WeierstrassCurve K} [W.IsEllipt
     IsGlobalMinimal O W :=
   h
 
-/-- **A semi-globally minimal Weierstrass equation** (LMFDB `ec.semi_global_minimal_model`): either
-`W` is globally minimal, or there is a height-one prime `v₀` of `O` at which `W` is integral and
-away from which it is minimal. Over a number field of class number greater than one a curve need
+/-- **A semi-globally minimal Weierstrass equation in the weak sense.** Either `W` is globally
+minimal, or there is a height-one prime `v₀` of `O` at which `W` is integral and away from which
+it is minimal. LMFDB `ec.semi_global_minimal_model` specifies that the discriminant valuation
+at the exceptional prime exceeds the minimum by exactly `12`. Here that excess is unrestricted.
+Over a number field of class number greater than one a curve need
 not admit a globally minimal equation, but it always admits a semi-globally minimal one; that
 existence theorem is not proved here. The disjunct is load-bearing: over a field, whose
 height-one spectrum is empty, the existential alone is false while global minimality holds. -/
