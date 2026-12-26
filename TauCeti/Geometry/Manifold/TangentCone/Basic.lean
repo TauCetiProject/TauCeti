@@ -73,6 +73,7 @@ at `y`.
 * `TauCeti.mtangentConeAt`: the tangent cone of a subset of a manifold, read in the preferred
   chart.
 * `TauCeti.mtangentConeAt_inter_nhds`: the tangent cone only depends on the set near the point.
+* `TauCeti.mtangentConeAt_congr`: so sets which agree near the point have the same tangent cone.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
 * `TauCeti.mtangentConeAt_subset_zero`: at a point that is not an accumulation point of the set,
@@ -169,6 +170,15 @@ theorem mtangentConeAt_inter_nhds {s t : Set M} {y : M} (ht : t ∈ 𝓝 y) :
     (extChartAt_preimage_mem_nhdsWithin (I := I) (s := s) (mem_nhdsWithin_of_mem_nhds ht))
   rw [mtangentConeAt_def, mtangentConeAt_def, ← tangentConeAt_congr h, preimage_inter,
     inter_right_comm]
+
+/-- Two sets which agree near `y` have the same tangent cone at `y`. -/
+theorem mtangentConeAt_congr {s t : Set M} {y : M} (h : s =ᶠ[𝓝 y] t) :
+    mtangentConeAt I s y = mtangentConeAt I t y := by
+  obtain ⟨u, hu, hst⟩ := (eventuallyEqSet_iff.1 h).exists_mem
+  rw [← mtangentConeAt_inter_nhds hu, ← mtangentConeAt_inter_nhds (s := t) hu]
+  congr 1
+  ext z
+  exact and_congr_left (hst z)
 
 /-- For a normed space modelled on itself, the tangent cone of a subset is its tangent cone in the
 usual sense. -/

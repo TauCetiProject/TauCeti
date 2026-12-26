@@ -31,7 +31,8 @@ For `n : ι → ℤ`, the straight loop `TauCeti.torusLoop p n` is the image in 
 segment from `0` to `(n i • p i)ᵢ`: it winds `n i` times around the `i`-th circle. Integer
 matrices act on these loops through `Matrix.mulVec` (`Matrix.smulVecHom_comp_torusLoop`). They are
 the representatives used to compute the fundamental group and first homology of a torus
-naturally in the matrix.
+naturally in the matrix. For every period `p`, the map induced by `A` is zero only for `A = 0`
+(`Matrix.smulVecHom_addCircle_eq_zero_iff`).
 
 The covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`, `t ↦ ([t i])ᵢ`, is surjective
 (`AddCircle.surjective_coe_pi`). The covering map `(ι → K) → (ι → AddCircle p)`, for a period `p`
@@ -171,6 +172,31 @@ theorem ker_smulVecHom_one_sub_pow_le_mul (A : Matrix ι ι ℤ) (n k : ℕ) :
     Function.comp_apply, hx, map_zero]
 
 end PeriodicPoints
+
+section ZeroCriterion
+
+variable {ι κ K : Type*} [Fintype ι] [DivisionRing K] [CharZero K] [TopologicalSpace K]
+  [IsTopologicalAddGroup K] (p : K)
+
+/-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
+does not kill every point of the circle. -/
+@[simp]
+theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
+    A.smulVecHom (AddCircle p) = 0 ↔ A = 0 := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext k i
+    by_contra hne
+    obtain ⟨t, ht⟩ := AddCircle.exists_zsmul_ne_zero p hne
+    have hx := congrFun (DFunLike.congr_fun h (Pi.single i t)) k
+    simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ↓reduceIte, zero_apply] at hx
+    exact ht hx
+  · subst h
+    ext x k
+    simp
+
+end ZeroCriterion
 
 variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 

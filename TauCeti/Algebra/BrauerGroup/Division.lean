@@ -38,6 +38,8 @@ fixes the chosen copy of `K`.
   finite-dimensional central division algebra.
 * `TauCeti.BrauerGroup.nonempty_algEquiv_of_mk_eq_mk`: two central division algebras representing
   the same class are isomorphic over the base field.
+* `TauCeti.BrauerGroup.nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq`: two central simple algebras
+  representing the same class and of the same dimension are isomorphic over the base field.
 * `TauCeti.BrauerGroup.isBrauerEquivalent_iff_nonempty_algEquiv`: Brauer equivalence of two
   central division algebras is equivalent to the existence of that algebra isomorphism.
 
@@ -97,6 +99,29 @@ theorem nonempty_algEquiv_of_mk_eq_mk
   have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hm)
   exact nonempty_algEquiv_of_algEquiv_matrix (K := K) (AlgEquiv.refl :
     Matrix (Fin n) (Fin n) D ≃ₐ[K] Matrix (Fin n) (Fin n) D) e
+
+/-- **Central simple algebras of the same dimension in the same Brauer class are isomorphic over the
+base field.** -/
+theorem nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq
+    {A B : Type v} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+    [FiniteDimensional K A] [Ring B] [Algebra K B] [Algebra.IsCentral K B] [IsSimpleRing B]
+    [FiniteDimensional K B] (h : mk (CSA.of K A) = mk (CSA.of K B))
+    (hdim : Module.finrank K A = Module.finrank K B) : Nonempty (A ≃ₐ[K] B) := by
+  -- Both are matrix algebras over central division algebras. These division algebras are isomorphic
+  -- because the classes agree, and the matrix sizes agree because the dimensions do.
+  obtain ⟨n, hn, D, _, _, _, _, hA, ⟨eA⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
+  obtain ⟨m, hm, E, _, _, _, _, hB, ⟨eB⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K B
+  have hD : mk (CSA.of K A) = mk (CSA.of K D) :=
+    (mk_eq_mk_of_algEquiv (B := CSA.matrix (CSA.of K D) n) eA).trans (mk_matrix (CSA.of K D) n)
+  have hE : mk (CSA.of K B) = mk (CSA.of K E) :=
+    (mk_eq_mk_of_algEquiv (B := CSA.matrix (CSA.of K E) m) eB).trans (mk_matrix (CSA.of K E) m)
+  obtain ⟨d⟩ := nonempty_algEquiv_of_mk_eq_mk (hD.symm.trans (h.trans hE))
+  obtain rfl : n = m := by
+    rw [hA, hB, d.toLinearEquiv.finrank_eq] at hdim
+    exact Nat.pow_left_injective two_ne_zero (Nat.eq_of_mul_eq_mul_right Module.finrank_pos hdim)
+  exact ⟨(eA.trans (AlgEquiv.mapMatrix d)).trans eB.symm⟩
 
 /-- **Two central division algebras are Brauer equivalent exactly when they are isomorphic as
 algebras over the base field.**

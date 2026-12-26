@@ -52,9 +52,8 @@ family and Morse–Smale pseudo-gradients adapted to Morse functions, the bounda
 `∂₁ ∘ K + K ∘ ∂₀ = Θ₀_* - Θ₁_*` for the integral continuation maps along `Θ₀ = Φ 0` and
 `Θ₁ = Φ 1` (`signedMorseBoundary_comp_signedDegreeOneMap_add_eq_signedContinuationMap_sub`).
 The graded maps of `K` therefore form a chain homotopy from the integral continuation morphism
-along `Θ₀` to that along `Θ₁` (`signedDigonHomotopy`), and the two induce the same map on Morse
-homology with coefficients in any ring (`homologyMap_signedContinuationHom_eq`), all three in the
-namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. This is the integral
+along `Θ₀` to that along `Θ₁` (`signedDigonHomotopy`), both in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. This is the integral
 counterpart of the mod-two digon homotopy `TauCeti.morseDigonHomotopy`, for which the edge maps
 are the mod-two continuation maps by definition.
 
@@ -77,8 +76,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 
 * `signedMorseBoundary_comp_signedDegreeOneMap_add_eq_signedContinuationMap_sub`: the boundary
   identity of the integral digon homotopy, in terms of the integral continuation maps.
-* `homologyMap_signedContinuationHom_eq`: the continuation morphisms along the two edges induce the
-  same map on Morse homology.
 
 ## References
 
@@ -86,7 +83,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
   pseudoholomorphic curves)*, 2002, §4.2 (homotopic continuations give chain homotopic continuation
   maps, by counting index `-1` trajectories in a one-parameter family).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
-  Chapter 6 (invariance of Morse homology by continuation).
+  Chapter 3, §3.4 (the homology of the Morse complex depends neither on the function nor on the
+  pseudo-gradient).
 -/
 
 public section
@@ -223,21 +221,6 @@ theorem signedDigonHomotopy_hom (i j : ℕ) :
       ModuleCat.ofHom (signedDegreeOneMapAt (hX₀.parametrizedPairSlice hX₁ Φ)
         (hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ) hf₁ R i j) :=
   signedContinuationHomotopy_hom _ _ _ _ _ i j
-
-include h hΨ hΨΦ hΦΨ in
-/-- **Homotopic continuations induce the same map on integral Morse homology.** Under the
-hypotheses of `signedDigonHomotopy`, the integral continuation morphisms along `Θ₀ = Φ 0` and
-`Θ₁ = Φ 1` induce the same map on Morse homology with coefficients in `R`, in every degree. -/
-theorem homologyMap_signedContinuationHom_eq (n : ℕ) :
-    HomologicalComplex.homologyMap
-        (signedContinuationHom h₀ h₁
-          (hedge.signedMorseBoundary_comp_signedContinuationMap (.inl rfl) hΘ₀
-            (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n =
-      HomologicalComplex.homologyMap
-        (signedContinuationHom h₀ h₁
-          (hedge.signedMorseBoundary_comp_signedContinuationMap (.inr rfl) hΘ₁
-            (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n :=
-  (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁).homologyMap_eq n
 
 end IsParametrizedMorseSmalePair
 

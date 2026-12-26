@@ -21,8 +21,11 @@ isomorphism is unique as well. Such an isomorphism along `g` induces one along `
 the coordinates to the pulled-back sections, so precomposing the projective map with a morphism
 `f` gives the projective map of the sections pulled back along `f` (`comp_projectiveMap`).
 The projective map depends only on the line bundle with its sections up to isomorphism
-(`projectiveMap_eq_of_iso`), so two points `x` and `y` have the same image if some isomorphism
-`x^* L ≅ y^* L` matches the pulled-back sections (`comp_projectiveMap_eq_of_iso`).
+(`projectiveMap_eq_of_iso`), and up to a global unit (`projectiveMap_eq_of_iso_smul`). So two
+points `x` and `y` have the same image if some isomorphism `x^* L ≅ y^* L` matches the pulled-back
+sections (`comp_projectiveMap_eq_of_iso`), and an endomorphism `f` that fixes the coefficient map
+fixes the projective map if some isomorphism `f^* L ≅ L` carries the pulled-back sections to a unit
+multiple of the sections (`comp_projectiveMap_eq_of_pullback_iso`).
 
 The characterization of a morphism by such an isomorphism adapts
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
@@ -155,5 +158,33 @@ theorem comp_projectiveMap_eq_of_iso (c : R →+* Γ(X, ⊤))
     x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover := by
   rw [L.comp_projectiveMap s c hcover x, L.comp_projectiveMap s c hcover y, ← hxy]
   exact projectiveMap_eq_of_iso _ _ _ _ _ e he
+
+/-- **Rescaling the sections by a unit does not change the projective map.** The projective map of
+the sections `s i` of `L` is the projective map of the sections `t i` of `N` if some isomorphism
+`L ≅ N` maps each `s i` to `a • t i`, for a global unit `a`. -/
+theorem projectiveMap_eq_of_iso_smul (c : R →+* Γ(X, ⊤))
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {N : InvertibleSheaf X}
+    {t : I → Γ(N.obj, ⊤)} (hN : ⨆ i, N.obj.nonvanishingLocus (t i) = ⊤) (e : L.obj ≅ N.obj)
+    {a : Γ(X, ⊤)} (ha : IsUnit a) (he : ∀ i, e.hom.app ⊤ (s i) = a • t i) :
+    L.projectiveMap s c hcover = N.projectiveMap t c hN := by
+  -- the isomorphism `e` followed by division by the unit `a`
+  refine projectiveMap_eq_of_iso _ _ _ _ _ (e ≪≫ asIso (N.obj.globalSectionsSmul ↑ha.unit⁻¹))
+    fun i ↦ ?_
+  simp only [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, asIso_hom,
+    globalSectionsSmul_app_top_apply]
+  rw [he i, smul_smul, ha.val_inv_mul, one_smul]
+
+/-- **Projective-map invariance under pull-back isomorphisms.** Let `f` be an endomorphism of `X`
+that fixes the coefficient map `c`, with an isomorphism `f^* L ≅ L` carrying each pulled-back
+section `f^* s i` to `a • s i`, for a global unit `a`. Then precomposing the projective map of the
+sections `s i` with `f` leaves it unchanged. -/
+theorem comp_projectiveMap_eq_of_pullback_iso (c : R →+* Γ(X, ⊤))
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (f : X ⟶ X)
+    (hf : f.appTop.hom.comp c = c) (e : (Scheme.Modules.pullback f).obj L.obj ≅ L.obj)
+    {a : Γ(X, ⊤)} (ha : IsUnit a)
+    (he : ∀ i, e.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i)) = a • s i) :
+    f ≫ L.projectiveMap s c hcover = L.projectiveMap s c hcover := by
+  rw [L.comp_projectiveMap s c hcover f, hf]
+  exact projectiveMap_eq_of_iso_smul _ _ _ _ _ e ha he
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -97,6 +97,12 @@ theorem observed_zero : observed h X ω 0 = h := by
 theorem observed_succ : observed h X ω (n + 1) = observed h X ω n ++ [X n ω] := by
   simp only [observed_def, List.ofFn_succ_last, List.append_assoc, Fin.val_castSucc, Fin.val_last]
 
+/-- The word seen after `n + m` draws is the word seen after `n` draws followed by the next `m`
+letters `X n ω, …, X (n + m - 1) ω`. -/
+theorem observed_add (m : ℕ) :
+    observed h X ω (n + m) = observed h X ω n ++ List.ofFn fun k : Fin m ↦ X (n + k) ω := by
+  simp only [observed_def, List.ofFn_add, List.append_assoc, Fin.val_castLE, Fin.val_natAdd]
+
 /-- The word seen after `n` draws has length `h.length + n`. -/
 @[simp]
 theorem length_observed : (observed h X ω n).length = h.length + n := by
@@ -186,6 +192,21 @@ theorem isProbabilityMeasure (hX : IsIIDLetters P X μ) : IsProbabilityMeasure P
 /-- Each letter has law `μ`. -/
 theorem hasLaw (hX : IsIIDLetters P X μ) (n : ℕ) : HasLaw (X n) μ P :=
   ⟨(hX.measurable n).aemeasurable, hX.map_eq n⟩
+
+/-- The probability that the consecutive draws starting at index `n` spell `w` is the product
+of the probabilities of its letters. -/
+theorem measureReal_block_eq [MeasurableSingletonClass α] (hX : IsIIDLetters P X μ) (n : ℕ)
+    (w : List α) :
+    P.real {ω | (fun k : Fin w.length ↦ X (n + k) ω) = w.get} =
+      (w.map fun a ↦ μ.real {a}).prod := by
+  have : IsProbabilityMeasure μ := (hX.hasLaw 0).isProbabilityMeasure_iff.mp hX.isProbabilityMeasure
+  have hind := hX.indep.precomp (g := fun k : Fin w.length ↦ n + k)
+    (fun _ _ h ↦ Fin.ext (Nat.add_left_cancel h))
+  have hlaw := hind.hasLaw_pi (μ := fun _ : Fin w.length ↦ μ) (fun k ↦ hX.hasLaw (n + k))
+  rw [hlaw.measureReal_eq (p := (· = w.get)) (measurableSet_singleton _)]
+  simp only [Set.ofPred_eq_eq_singleton, measureReal_def, Measure.pi_singleton,
+    ENNReal.toReal_prod, List.get_eq_getElem]
+  exact Fin.prod_univ_fun_getElem w (fun a ↦ (μ {a}).toReal)
 
 end IsIIDLetters
 
