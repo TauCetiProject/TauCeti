@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import TauCeti.RepresentationTheory.Isotypic.Decomposition
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Continuous.AsAlgebraHom
 
 /-!
 # The isotypic decomposition is topological
@@ -34,15 +38,17 @@ the inverse of evaluation is given by elements of the monoid algebra `k[G]`, whi
 finite combinations of the continuous operators `ρ g`
 (`Representation.continuous_asAlgebraHom`).
 
-* **The isotypic components.** By Jacobson density for absolutely irreducible representations
-  (`Representation.exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible`) there are
-  `e i ∈ k[G]` acting as the identity on `σ i` and as zero on `σ j` for `j ≠ i`. They act in the
-  same way on the isotypic components of `ρ`
+* **The isotypic components.** For pairwise inequivalent finite-dimensional irreducible `σ i`,
+  there are `e i ∈ k[G]` acting as the identity on `σ i` and as zero on `σ j` for `j ≠ i`
+  (`IsSemisimpleModule.exists_forall_smul_eq_ite`, applied to the semisimple `k[G]`-module
+  `∏ j, σ j`). They act in the same way on the isotypic components of `ρ`
   (`Representation.asAlgebraHom_apply_of_mem_isotypicComponent`), so the projection of `V` onto
   its `σ i`-isotypic component is the continuous operator `ρ(e i)`. Hence `V` is the topological
-  direct sum of its isotypic components (`Representation.piIsotypicComponentEquivL`).
-* **The multiplicity spaces.** For an absolutely irreducible `σ`, choose `a ∈ k[G]` acting on `W`
-  as the rank-one map `u ↦ (b.coord j u) • w`. On a vector `x = ∑ l, F l (b l)` of the
+  direct sum of its isotypic components (`Representation.piIsotypicComponentEquivL`), whose
+  underlying linear equivalence is `iSupIndep.linearEquiv`.
+* **The multiplicity spaces.** For an absolutely irreducible `σ`, the linear equivalence is
+  `Representation.evalTensorEquiv` written in the basis `b`. Choose `a ∈ k[G]` acting on `W` as
+  the rank-one map `u ↦ (b.coord j u) • w`. On a vector `x = ∑ l, F l (b l)` of the
   `σ`-isotypic component it gives `ρ(a) x = F j w`. So the coordinates of `x` depend continuously
   on `x`, and the isotypic component is homeomorphic to `dim W` copies of the multiplicity space
   (`Representation.piMultiplicitySpaceEquivIsotypicComponentL`).
@@ -50,8 +56,9 @@ finite combinations of the continuous operators `ρ g`
 Combining the two gives the topological isotypic decomposition
 `Representation.piMultiplicitySpaceEquivL`. A continuous intertwining map acts continuously on the
 multiplicity spaces (`Representation.IntertwiningMap.mapMultiplicitySpace`), compatibly with
-identities and composition; in particular a second continuous action on `V` commuting with `ρ` acts
-continuously on each multiplicity space.
+identities and composition, and the decomposition is natural for it
+(`Representation.IntertwiningMap.apply_piMultiplicitySpaceEquivL`); in particular a second
+continuous action on `V` commuting with `ρ` acts continuously on each multiplicity space.
 
 ## Main definitions
 
@@ -68,11 +75,12 @@ continuously on each multiplicity space.
 
 ## Main statements
 
-* `Representation.continuous_asAlgebraHom`: the monoid algebra acts by continuous operators.
-* `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on
-  `σ` by a scalar acts by the same scalar on the `σ`-isotypic component.
 * `Representation.piIsotypicComponentEquivL_symm_apply_of_mem`: the inverse of the sum map sends a
   vector of one isotypic component to the family supported at that component.
+* `Representation.piMultiplicitySpaceEquivIsotypicComponentL_symm_apply` and
+  `Representation.piMultiplicitySpaceEquivL_symm_apply`: the coordinates of a generator `φ w`.
+* `Representation.IntertwiningMap.apply_coe_piMultiplicitySpaceEquivIsotypicComponentL` and
+  `Representation.IntertwiningMap.apply_piMultiplicitySpaceEquivL`: naturality in `ρ`.
 
 ## References
 
@@ -87,22 +95,6 @@ public section
 open scoped MonoidAlgebra
 
 namespace Representation
-
-section Continuity
-
-variable {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
-  [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V] {ρ : Representation k G V}
-
-/-- **The monoid algebra acts by continuous operators** when every `ρ g` is continuous: an element
-`a` of `k[G]` acts by the finite combination `∑ g, a g • ρ g`. -/
-theorem continuous_asAlgebraHom (hρ : ∀ g, Continuous (ρ g)) (a : k[G]) :
-    Continuous (ρ.asAlgebraHom a) := by
-  have h : ⇑(ρ.asAlgebraHom a) = fun x ↦ ∑ g ∈ a.coeff.support, a.coeff g • ρ g x :=
-    funext fun x ↦ ρ.asAlgebraHom_apply a x
-  rw [h]
-  exact continuous_finsetSum _ fun g _ ↦ (hρ g).const_smul _
-
-end Continuity
 
 section MultiplicitySpace
 
@@ -152,12 +144,11 @@ variable (σ) in
 /-- **A continuous intertwining map acts continuously on multiplicity spaces**: composition with
 `φ : ρ → ρ'` maps the multiplicity space of `σ` in `ρ` to that in `ρ'`. -/
 noncomputable def IntertwiningMap.mapMultiplicitySpace (φ : IntertwiningMap ρ ρ')
-    (hφ : Continuous φ) : ρ.multiplicitySpace σ →L[k] ρ'.multiplicitySpace σ where
-  toLinearMap := (LinearMap.compLeft φ.toLinearMap W).restrict fun f hf ↦ by
-    obtain ⟨ψ, rfl⟩ := mem_multiplicitySpace_iff.1 hf
-    exact coe_mem_multiplicitySpace (φ.comp ψ)
-  cont := Continuous.subtype_mk (continuous_pi fun w ↦
-    hφ.comp ((continuous_apply w).comp continuous_subtypeVal)) _
+    (hφ : Continuous φ) : ρ.multiplicitySpace σ →L[k] ρ'.multiplicitySpace σ :=
+  (ContinuousLinearMap.piMap fun _ : W ↦ (⟨φ.toLinearMap, hφ⟩ : V →L[k] V')).restrict
+    fun f hf ↦ by
+      obtain ⟨ψ, rfl⟩ := mem_multiplicitySpace_iff.1 hf
+      exact coe_mem_multiplicitySpace (φ.comp ψ)
 
 @[simp]
 theorem IntertwiningMap.coe_mapMultiplicitySpace_apply (φ : IntertwiningMap ρ ρ')
@@ -178,35 +169,11 @@ theorem IntertwiningMap.mapMultiplicitySpace_comp (φ' : IntertwiningMap ρ' ρ'
 
 end MultiplicitySpace
 
-section Isotypic
+section Coordinates
 
-variable {k G V W : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+variable {k G V W κ : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
   [AddCommMonoid W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- **An element of the monoid algebra acting on `σ` by a scalar acts by the same scalar on the
-`σ`-isotypic component** of every representation `ρ`. -/
-theorem asAlgebraHom_apply_of_mem_isotypicComponent {a : k[G]} {c : k}
-    (ha : σ.asAlgebraHom a = c • 1) {v : V} (hv : v ∈ ρ.isotypicComponent σ) :
-    ρ.asAlgebraHom a v = c • v := by
-  rw [isotypicComponent_def] at hv
-  refine Submodule.iSup_induction _ (motive := fun v ↦ ρ.asAlgebraHom a v = c • v) hv ?_ ?_ ?_
-  · rintro f _ ⟨w, rfl⟩
-    rw [IntertwiningMap.toLinearMap_apply, ← IntertwiningMap.apply_asAlgebraHom, ha]
-    simp
-  · simp
-  · intro x y hx hy
-    rw [map_add, hx, hy, smul_add]
-
-end Isotypic
-
-section Topology
-
-variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
-
-section Single
-
-variable {W κ : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W} [Fintype κ]
+  [Fintype κ]
 
 /-- An element of `k[G]` acting on `W` by the rank-one map `u ↦ (b.coord j u) • w` reads off the
 value at `w` of the `j`-th coordinate of a vector `∑ l, F l (b l)` of the isotypic component. -/
@@ -224,31 +191,35 @@ private theorem asAlgebraHom_apply_sum (b : Module.Basis κ k W) {a : k[G]} {j :
     simp [Module.Basis.coord_apply, hl]
   · simp
 
-/-- Evaluation `F ↦ ∑ l, F l (b l)` on `dim W` copies of the multiplicity space. -/
-private noncomputable def multiplicitySpaceEval (b : Module.Basis κ k W) :
-    (κ → ρ.multiplicitySpace σ) →ₗ[k] V :=
-  ∑ l, LinearMap.proj (b l) ∘ₗ (ρ.multiplicitySpace σ).subtype ∘ₗ LinearMap.proj l
+end Coordinates
 
-private theorem multiplicitySpaceEval_apply (b : Module.Basis κ k W)
-    (F : κ → ρ.multiplicitySpace σ) :
-    multiplicitySpaceEval b F = ∑ l, (F l : W → V) (b l) := by
-  simp [multiplicitySpaceEval]
+section Topology
 
-private theorem multiplicitySpaceEval_mem (b : Module.Basis κ k W)
-    (F : κ → ρ.multiplicitySpace σ) : multiplicitySpaceEval b F ∈ ρ.isotypicComponent σ := by
-  rw [multiplicitySpaceEval_apply]
-  refine Submodule.sum_mem _ fun l _ ↦ ?_
-  obtain ⟨φ, hφ⟩ := mem_multiplicitySpace_iff.1 (F l).property
-  rw [← hφ]
-  exact apply_mem_isotypicComponent φ (b l)
+variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V}
 
-private theorem isotypicComponent_le_range_multiplicitySpaceEval (b : Module.Basis κ k W) :
-    ρ.isotypicComponent σ ≤ LinearMap.range (multiplicitySpaceEval (ρ := ρ) (σ := σ) b) := by
-  refine (ρ.isotypicComponent_le_iff σ).2 fun φ ↦ ?_
-  rintro _ ⟨w, rfl⟩
-  refine ⟨fun l ↦ b.repr w l • ⟨φ, coe_mem_multiplicitySpace φ⟩, ?_⟩
-  conv_rhs => rw [IntertwiningMap.toLinearMap_apply, ← b.sum_repr w, map_sum]
-  simp [multiplicitySpaceEval_apply]
+section Single
+
+variable {W κ : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W} [Fintype κ]
+
+variable (ρ) in
+/-- The linear equivalence underlying
+`Representation.piMultiplicitySpaceEquivIsotypicComponentL`: `Representation.evalTensorEquiv`
+with `Hom_G(σ, ρ) ⊗ W` written in the basis `b`. -/
+private noncomputable def piMultiplicitySpaceEquivIsotypicComponent
+    (hσ : σ.IsAbsolutelyIrreducible) (b : Module.Basis κ k W) :
+    (κ → ρ.multiplicitySpace σ) ≃ₗ[k] ρ.isotypicComponent σ :=
+  haveI := Classical.decEq κ
+  LinearEquiv.piCongrRight (fun _ ↦ (intertwiningMapEquivMultiplicitySpace ρ σ).symm) ≪≫ₗ
+    (Finsupp.linearEquivFunOnFinite k _ κ).symm ≪≫ₗ
+    (TensorProduct.equivFinsuppOfBasisRight b).symm ≪≫ₗ (ρ.evalTensorEquiv hσ).toLinearEquiv ≪≫ₗ
+    LinearEquiv.ofEq _ _ (Submodule.ext fun _ ↦ mem_isotypicComponentSubrep ρ σ)
+
+private theorem piMultiplicitySpaceEquivIsotypicComponent_apply (hσ : σ.IsAbsolutelyIrreducible)
+    (b : Module.Basis κ k W) (F : κ → ρ.multiplicitySpace σ) :
+    (ρ.piMultiplicitySpaceEquivIsotypicComponent hσ b F : V) = ∑ j, (F j : W → V) (b j) := by
+  simp [piMultiplicitySpaceEquivIsotypicComponent, evalTensorEquiv_apply_coe,
+    Finsupp.sum_fintype]
 
 variable [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V]
 
@@ -262,36 +233,22 @@ topological form of `Representation.evalTensorEquiv`, with `Hom_G(σ, ρ) ⊗ W`
 noncomputable def piMultiplicitySpaceEquivIsotypicComponentL (hρc : ∀ g, Continuous (ρ g))
     (hσ : σ.IsAbsolutelyIrreducible) (b : Module.Basis κ k W) :
     (κ → ρ.multiplicitySpace σ) ≃L[k] ρ.isotypicComponent σ :=
+  let e := ρ.piMultiplicitySpaceEquivIsotypicComponent hσ b
+  have he (F : κ → ρ.multiplicitySpace σ) : (e F : V) = ∑ l, (F l : W → V) (b l) :=
+    piMultiplicitySpaceEquivIsotypicComponent_apply hσ b F
   have hsurj : Function.Surjective σ.asAlgebraHom :=
     (σ.asAlgebraHom_surjective_iff_span_range_eq_top).2 hσ.span_range_eq_top
-  -- The coordinates of `x = ∑ l, F l (b l)` are recovered as `F j w = ρ(a) x`.
-  have hcoord (j : κ) (w : W) : ∃ a : k[G], ∀ F : κ → ρ.multiplicitySpace σ,
-      ρ.asAlgebraHom a (multiplicitySpaceEval b F) = (F j : W → V) w := by
-    obtain ⟨a, ha⟩ := hsurj ((b.coord j).smulRight w)
-    exact ⟨a, fun F ↦ by rw [multiplicitySpaceEval_apply, asAlgebraHom_apply_sum b ha]⟩
-  let e : (κ → ρ.multiplicitySpace σ) ≃ₗ[k] ρ.isotypicComponent σ :=
-    LinearEquiv.ofBijective ((multiplicitySpaceEval b).codRestrict _ (multiplicitySpaceEval_mem b))
-      ⟨fun F F' h ↦ funext fun j ↦ Subtype.ext <| funext fun w ↦ by
-        obtain ⟨a, ha⟩ := hcoord j w
-        rw [← ha F, ← ha F']
-        exact congrArg (fun x : ρ.isotypicComponent σ ↦ ρ.asAlgebraHom a x) h,
-      fun x ↦ by
-        obtain ⟨F, hF⟩ := isotypicComponent_le_range_multiplicitySpaceEval b x.property
-        exact ⟨F, Subtype.ext hF⟩⟩
-  have he (F : κ → ρ.multiplicitySpace σ) : (e F : V) = ∑ l, (F l : W → V) (b l) :=
-    multiplicitySpaceEval_apply b F
   { e with
     continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
       (continuous_finsetSum _ fun l _ ↦ ((continuous_apply (b l)).comp continuous_subtypeVal).comp
         (continuous_apply l)).congr fun F ↦ (he F).symm
     continuous_invFun := continuous_pi fun j ↦
       Topology.IsInducing.subtypeVal.continuous_iff.2 <| continuous_pi fun w ↦ by
-        obtain ⟨a, ha⟩ := hcoord j w
+        -- The coordinate `F j w` of `x = ∑ l, F l (b l)` is `ρ(a) x`.
+        obtain ⟨a, ha⟩ := hsurj ((b.coord j).smulRight w)
         have h (x : ρ.isotypicComponent σ) :
             ((e.symm x j : ρ.multiplicitySpace σ) : W → V) w = ρ.asAlgebraHom a x := by
-          rw [← ha]
-          exact congrArg (fun y : ρ.isotypicComponent σ ↦ ρ.asAlgebraHom a y)
-            (e.apply_symm_apply x)
+          rw [← asAlgebraHom_apply_sum b ha, ← he, e.apply_symm_apply]
         exact ((continuous_asAlgebraHom hρc a).comp continuous_subtypeVal).congr
           fun x ↦ (h x).symm }
 
@@ -300,108 +257,147 @@ theorem coe_piMultiplicitySpaceEquivIsotypicComponentL_apply (hρc : ∀ g, Cont
     (hσ : σ.IsAbsolutelyIrreducible) (b : Module.Basis κ k W) (F : κ → ρ.multiplicitySpace σ) :
     (ρ.piMultiplicitySpaceEquivIsotypicComponentL hρc hσ b F : V) =
       ∑ j, (F j : W → V) (b j) :=
-  multiplicitySpaceEval_apply b F
+  piMultiplicitySpaceEquivIsotypicComponent_apply hσ b F
+
+/-- The inverse of `Representation.piMultiplicitySpaceEquivIsotypicComponentL` on a generator
+`φ w` of the isotypic component: its coordinates are the coordinates of `w` in the basis `b`,
+times `φ`. -/
+theorem piMultiplicitySpaceEquivIsotypicComponentL_symm_apply (hρc : ∀ g, Continuous (ρ g))
+    (hσ : σ.IsAbsolutelyIrreducible) (b : Module.Basis κ k W) (φ : IntertwiningMap σ ρ) (w : W) :
+    (ρ.piMultiplicitySpaceEquivIsotypicComponentL hρc hσ b).symm
+        ⟨φ w, apply_mem_isotypicComponent φ w⟩ =
+      fun j ↦ b.repr w j • ⟨φ, coe_mem_multiplicitySpace φ⟩ := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, Subtype.ext_iff, Subtype.coe_mk,
+    coe_piMultiplicitySpaceEquivIsotypicComponentL_apply]
+  conv_lhs => rw [← b.sum_repr w, map_sum]
+  simp
+
+/-- **The isotypic component is natural in `ρ`**: a continuous intertwining map `φ : ρ → ρ'`
+carries the vector with coordinates `F` to the vector with coordinates
+`φ.mapMultiplicitySpace σ hφ ∘ F`. -/
+theorem IntertwiningMap.apply_coe_piMultiplicitySpaceEquivIsotypicComponentL {V' : Type*}
+    [AddCommGroup V'] [Module k V'] [TopologicalSpace V'] [ContinuousAdd V']
+    [ContinuousConstSMul k V'] {ρ' : Representation k G V'} (φ : IntertwiningMap ρ ρ')
+    (hφ : Continuous φ) (hρc : ∀ g, Continuous (ρ g)) (hρc' : ∀ g, Continuous (ρ' g))
+    (hσ : σ.IsAbsolutelyIrreducible) (b : Module.Basis κ k W) (F : κ → ρ.multiplicitySpace σ) :
+    φ (ρ.piMultiplicitySpaceEquivIsotypicComponentL hρc hσ b F : V) =
+      ρ'.piMultiplicitySpaceEquivIsotypicComponentL hρc' hσ b
+        (fun j ↦ φ.mapMultiplicitySpace σ hφ (F j)) := by
+  simp
 
 end Single
 
 section Family
 
-variable [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V]
-  {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
+variable {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
   [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
 
-omit [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V] in
-/-- By Jacobson density, some element of `k[G]` acts as the identity on `σ i` and as zero on the
-other `σ j`, hence as the projection of `∑ j, x j` onto its `σ i`-isotypic summand. -/
-private theorem exists_asAlgebraHom_apply_sum_eq (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
-    (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) (i : ι) :
+/-- Some element of `k[G]` acts as the identity on `σ i` and as zero on the other `σ j`
+(`IsSemisimpleModule.exists_forall_smul_eq_ite` for the semisimple `k[G]`-module `∏ j, σ j`), hence
+as the projection of `∑ j, x j` onto its `σ i`-isotypic summand. -/
+private theorem exists_asAlgebraHom_apply_sum_eq [∀ i, (σ i).IsIrreducible]
+    [∀ i, FiniteDimensional k (W i)] (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) (i : ι) :
     ∃ e : k[G], ∀ x : ∀ j, ρ.isotypicComponent (σ j),
       ρ.asAlgebraHom e (∑ j, (x j : V)) = x i := by
   classical
-  obtain ⟨e, he⟩ := exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible σ hσ
-    (fun j j' hjj' ↦ ⟨fun f ↦ hjj' (hσσ j j' ⟨f⟩)⟩) (Pi.single i 1)
+  have (j : ι) : IsSimpleModule k[G] (σ j).asModule :=
+    (irreducible_iff_isSimpleModule_asModule (σ j)).1 inferInstance
+  have : Module.Finite (Module.End k[G] (∀ j, (σ j).asModule)) (∀ j, (σ j).asModule) :=
+    Module.Finite.of_restrictScalars_finite k _ _
+  obtain ⟨e, he⟩ := IsSemisimpleModule.exists_forall_smul_eq_ite (R := k[G])
+    (M := ∀ j, (σ j).asModule) (σ i).asModule
+  -- `e` acts on `σ j` as the identity if `j = i` and as zero otherwise.
+  have he' (j : ι) : (σ j).asAlgebraHom e = if j = i then 1 else 0 := by
+    have h := IsSemisimpleModule.smul_eq_ite_of_injective he (LinearMap.single k[G] _ j)
+      (Pi.single_injective j)
+    have hiff : Nonempty ((σ i).asModule ≃ₗ[k[G]] (σ j).asModule) ↔ j = i :=
+      ⟨fun h ↦ (hσσ i j (TauCeti.Representation.nonempty_equiv_iff.2 h)).symm,
+        fun h ↦ h ▸ ⟨.refl _ _⟩⟩
+    ext w
+    have h' := h ((σ j).asModuleEquiv.symm w)
+    rw [hiff] at h'
+    rw [asAlgebraHom_eq_conj_lsmul, LinearEquiv.conj_apply_apply, Algebra.lsmul_coe]
+    dsimp only
+    rw [h']
+    split_ifs <;>
+      simp only [LinearEquiv.apply_symm_apply, map_zero, one_apply_eq_self, LinearMap.zero_apply]
   refine ⟨e, fun x ↦ ?_⟩
   rw [map_sum, Finset.sum_eq_single i]
   · rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 1) _ (x i).property, one_smul]
-    rw [he, Pi.single_eq_same, one_smul]
+    rw [he', ite_eq_left rfl, one_smul]
   · intro j _ hji
     rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 0) _ (x j).property, zero_smul]
-    rw [he, Pi.single_eq_of_ne hji, zero_smul]
+    rw [he', ite_eq_right hji, zero_smul]
   · simp
 
-omit [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V] in
-variable (ρ σ) in
-/-- The sum map `x ↦ ∑ i, x i` on the product of the isotypic components. -/
-private noncomputable def isotypicSum : (∀ i, ρ.isotypicComponent (σ i)) →ₗ[k] V :=
-  ∑ i, (ρ.isotypicComponent (σ i)).subtype ∘ₗ LinearMap.proj i
+variable (ρ) in
+/-- The linear equivalence underlying `Representation.piIsotypicComponentEquivL`:
+`iSupIndep.linearEquiv` for the isotypic components. -/
+private noncomputable def piIsotypicComponentEquiv [∀ i, (σ i).IsIrreducible]
+    [ρ.IsSemisimpleRepresentation] (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
+    (∀ i, ρ.isotypicComponent (σ i)) ≃ₗ[k] V :=
+  haveI := Classical.decEq ι
+  DFinsupp.linearEquivFunOnFintype.symm ≪≫ₗ
+    (iSupIndep_isotypicComponent hσσ).linearEquiv (iSup_isotypicComponent_eq_top hρ)
 
-omit [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V] in
-private theorem isotypicSum_apply (x : ∀ i, ρ.isotypicComponent (σ i)) :
-    isotypicSum ρ σ x = ∑ i, (x i : V) := by
-  simp [isotypicSum]
+private theorem piIsotypicComponentEquiv_apply [∀ i, (σ i).IsIrreducible]
+    [ρ.IsSemisimpleRepresentation] (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    (x : ∀ i, ρ.isotypicComponent (σ i)) :
+    ρ.piIsotypicComponentEquiv hσσ hρ x = ∑ i, (x i : V) := by
+  classical
+  simp [piIsotypicComponentEquiv, DFinsupp.sumAddHom_apply, DFinsupp.sum_eq_sum_fintype]
+  rfl
+
+variable [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V]
 
 variable (ρ) in
 /-- **The topological direct sum of the isotypic components.** Let `σ i` be finitely many
-pairwise inequivalent absolutely irreducible representations, and let `ρ` act by continuous
-operators, be semisimple, and have each irreducible subrepresentation equivalent to some `σ i`.
-Then the sum map `x ↦ ∑ i, x i` is a homeomorphism from the product of the `σ i`-isotypic
+pairwise inequivalent finite-dimensional irreducible representations, and let `ρ` act by
+continuous operators, be semisimple, and have each irreducible subrepresentation equivalent to some
+`σ i`. Then the sum map `x ↦ ∑ i, x i` is a homeomorphism from the product of the `σ i`-isotypic
 components of `ρ`, each with the subspace topology, onto `V`. -/
 noncomputable def piIsotypicComponentEquivL (hρc : ∀ g, Continuous (ρ g))
-    [ρ.IsSemisimpleRepresentation] (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
+    [ρ.IsSemisimpleRepresentation] [∀ i, (σ i).IsIrreducible] [∀ i, FiniteDimensional k (W i)]
     (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
     (∀ i, ρ.isotypicComponent (σ i)) ≃L[k] V :=
-  let s := isotypicSum ρ σ
-  have hs (x : ∀ i, ρ.isotypicComponent (σ i)) : s x = ∑ i, (x i : V) := isotypicSum_apply x
-  let e : (∀ i, ρ.isotypicComponent (σ i)) ≃ₗ[k] V :=
-    LinearEquiv.ofBijective s
-      ⟨fun x y h ↦ funext fun i ↦ Subtype.ext <| by
-        obtain ⟨p, hp⟩ := exists_asAlgebraHom_apply_sum_eq (ρ := ρ) hσ hσσ i
-        rw [← hp x, ← hp y, ← hs, ← hs, h],
-      fun v ↦ by
-        classical
-        have hv : v ∈ ⨆ i, ρ.isotypicComponent (σ i) := by
-          rw [iSup_isotypicComponent_eq_top hρ]
-          exact Submodule.mem_top
-        refine (iSup_le fun i ↦ ?_ : ⨆ i, ρ.isotypicComponent (σ i) ≤ LinearMap.range s) hv
-        intro x hx
-        refine ⟨Pi.single i ⟨x, hx⟩, ?_⟩
-        rw [hs, Finset.sum_eq_single i (fun j _ hji ↦ by simp [Pi.single_eq_of_ne hji])
-          (by simp)]
-        simp⟩
+  let e := ρ.piIsotypicComponentEquiv hσσ hρ
+  have hs (x : ∀ i, ρ.isotypicComponent (σ i)) : e x = ∑ i, (x i : V) :=
+    piIsotypicComponentEquiv_apply hσσ hρ x
   { e with
     continuous_toFun := (continuous_finsetSum _ fun i _ ↦
       continuous_subtypeVal.comp (continuous_apply i)).congr fun x ↦ (hs x).symm
     continuous_invFun := continuous_pi fun i ↦ by
-      obtain ⟨p, hp⟩ := exists_asAlgebraHom_apply_sum_eq (ρ := ρ) hσ hσσ i
+      obtain ⟨p, hp⟩ := exists_asAlgebraHom_apply_sum_eq (ρ := ρ) hσσ i
       have h (v : V) : (e.symm v i : V) = ρ.asAlgebraHom p v := by
-        conv_rhs => rw [← e.apply_symm_apply v]
-        have h := hp (e.symm v)
-        rw [← hs] at h
-        exact h.symm
+        rw [← hp, ← hs, e.apply_symm_apply]
       exact Topology.IsInducing.subtypeVal.continuous_iff.2 <|
         (continuous_asAlgebraHom hρc p).congr fun v ↦ (h v).symm }
 
 @[simp]
 theorem piIsotypicComponentEquivL_apply (hρc : ∀ g, Continuous (ρ g))
-    [ρ.IsSemisimpleRepresentation] (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
+    [ρ.IsSemisimpleRepresentation] [∀ i, (σ i).IsIrreducible] [∀ i, FiniteDimensional k (W i)]
     (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     (x : ∀ i, ρ.isotypicComponent (σ i)) :
-    ρ.piIsotypicComponentEquivL hρc hσ hσσ hρ x = ∑ i, (x i : V) :=
-  isotypicSum_apply x
+    ρ.piIsotypicComponentEquivL hρc hσσ hρ x = ∑ i, (x i : V) :=
+  piIsotypicComponentEquiv_apply hσσ hρ x
 
 /-- The inverse of the sum map sends a vector of the `σ i`-isotypic component to the family that
 is that vector at `i` and zero elsewhere. -/
 theorem piIsotypicComponentEquivL_symm_apply_of_mem [DecidableEq ι]
-    (hρc : ∀ g, Continuous (ρ g)) [ρ.IsSemisimpleRepresentation]
-    (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible) (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
+    (hρc : ∀ g, Continuous (ρ g)) [ρ.IsSemisimpleRepresentation] [∀ i, (σ i).IsIrreducible]
+    [∀ i, FiniteDimensional k (W i)] (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     {i : ι} {v : V} (hv : v ∈ ρ.isotypicComponent (σ i)) :
-    (ρ.piIsotypicComponentEquivL hρc hσ hσσ hρ).symm v = Pi.single i ⟨v, hv⟩ := by
+    (ρ.piIsotypicComponentEquivL hρc hσσ hρ).symm v = Pi.single i ⟨v, hv⟩ := by
   rw [ContinuousLinearEquiv.symm_apply_eq, piIsotypicComponentEquivL_apply,
     Finset.sum_eq_single i (fun j _ hji ↦ by simp [Pi.single_eq_of_ne hji]) (by simp)]
   simp
@@ -421,9 +417,11 @@ noncomputable def piMultiplicitySpaceEquivL (hρc : ∀ g, Continuous (ρ g))
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     {κ : ι → Type*} [∀ i, Fintype (κ i)] (b : ∀ i, Module.Basis (κ i) k (W i)) :
     (∀ i, κ i → ρ.multiplicitySpace (σ i)) ≃L[k] V :=
+  have := fun i ↦ (hσ i).isIrreducible
+  have := fun i ↦ (hσ i).finiteDimensional
   (ContinuousLinearEquiv.piCongrRight fun i ↦
     ρ.piMultiplicitySpaceEquivIsotypicComponentL hρc (hσ i) (b i)).trans
-      (ρ.piIsotypicComponentEquivL hρc hσ hσσ hρ)
+      (ρ.piIsotypicComponentEquivL hρc hσσ hρ)
 
 @[simp]
 theorem piMultiplicitySpaceEquivL_apply (hρc : ∀ g, Continuous (ρ g))
@@ -435,6 +433,43 @@ theorem piMultiplicitySpaceEquivL_apply (hρc : ∀ g, Continuous (ρ g))
     (F : ∀ i, κ i → ρ.multiplicitySpace (σ i)) :
     ρ.piMultiplicitySpaceEquivL hρc hσ hσσ hρ b F = ∑ i, ∑ j, (F i j : W i → V) (b i j) := by
   simp [piMultiplicitySpaceEquivL]
+
+/-- The inverse of `Representation.piMultiplicitySpaceEquivL` on a generator `φ w` of the
+`σ i`-isotypic component: it is supported at `i`, with the coordinates of `w` in the basis `b i`,
+times `φ`. -/
+theorem piMultiplicitySpaceEquivL_symm_apply [DecidableEq ι] (hρc : ∀ g, Continuous (ρ g))
+    [ρ.IsSemisimpleRepresentation] (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
+    (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {κ : ι → Type*} [∀ i, Fintype (κ i)] (b : ∀ i, Module.Basis (κ i) k (W i)) {i : ι}
+    (φ : IntertwiningMap (σ i) ρ) (w : W i) :
+    (ρ.piMultiplicitySpaceEquivL hρc hσ hσσ hρ b).symm (φ w) =
+      Pi.single i fun j ↦ (b i).repr w j • ⟨φ, coe_mem_multiplicitySpace φ⟩ := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, piMultiplicitySpaceEquivL_apply,
+    Finset.sum_eq_single i (fun j _ hji ↦ by simp [Pi.single_eq_of_ne hji]) (by simp)]
+  conv_lhs => rw [← (b i).sum_repr w, map_sum]
+  simp
+
+/-- **The topological isotypic decomposition is natural in `ρ`**: a continuous intertwining map
+`φ : ρ → ρ'` carries the vector with coordinates `F` to the vector with coordinates
+`φ.mapMultiplicitySpace (σ i) hφ ∘ F i`. -/
+theorem IntertwiningMap.apply_piMultiplicitySpaceEquivL {V' : Type*} [AddCommGroup V']
+    [Module k V'] [TopologicalSpace V'] [ContinuousAdd V'] [ContinuousConstSMul k V']
+    {ρ' : Representation k G V'} (φ : IntertwiningMap ρ ρ') (hφ : Continuous φ)
+    (hρc : ∀ g, Continuous (ρ g)) (hρc' : ∀ g, Continuous (ρ' g)) [ρ.IsSemisimpleRepresentation]
+    [ρ'.IsSemisimpleRepresentation] (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
+    (hσσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j)
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    (hρ' : ∀ U : Subrepresentation ρ', U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {κ : ι → Type*} [∀ i, Fintype (κ i)] (b : ∀ i, Module.Basis (κ i) k (W i))
+    (F : ∀ i, κ i → ρ.multiplicitySpace (σ i)) :
+    φ (ρ.piMultiplicitySpaceEquivL hρc hσ hσσ hρ b F) =
+      ρ'.piMultiplicitySpaceEquivL hρc' hσ hσσ hρ' b
+        (fun i j ↦ φ.mapMultiplicitySpace (σ i) hφ (F i j)) := by
+  simp
 
 end Family
 

@@ -37,6 +37,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   Mathlib's `isotypicComponent` of the simple `k[G]`-module `σ.asModule`.
 * `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
   its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
+* `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on `σ`
+  by a scalar acts by the same scalar on the `σ`-isotypic component.
 * `Representation.isotypicComponent_eq_top_iff`: for irreducible `σ`, the isotypic component is
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
@@ -115,6 +117,21 @@ theorem apply_mem_isotypicComponent_of_mem (g : G) {v : V} (hv : v ∈ ρ.isotyp
   · simp
   · intro v v' hv hv'
     simpa using add_mem hv hv'
+
+open scoped MonoidAlgebra in
+/-- **An element of the monoid algebra acting on `σ` by a scalar acts by the same scalar on the
+`σ`-isotypic component** of every representation `ρ`. -/
+theorem asAlgebraHom_apply_of_mem_isotypicComponent {a : k[G]} {c : k}
+    (ha : σ.asAlgebraHom a = c • 1) {v : V} (hv : v ∈ ρ.isotypicComponent σ) :
+    ρ.asAlgebraHom a v = c • v := by
+  rw [isotypicComponent_def] at hv
+  refine Submodule.iSup_induction _ (motive := fun v ↦ ρ.asAlgebraHom a v = c • v) hv ?_ ?_ ?_
+  · rintro f _ ⟨w, rfl⟩
+    rw [IntertwiningMap.toLinearMap_apply, ← IntertwiningMap.apply_asAlgebraHom, ha]
+    simp
+  · simp
+  · intro x y hx hy
+    rw [map_add, hx, hy, smul_add]
 
 variable (ρ σ)
 
