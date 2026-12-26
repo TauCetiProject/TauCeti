@@ -96,7 +96,11 @@ For a finite-dimensional linear subspace `U` of a real inner product space and a
 restriction of `μHE[finrank ℝ U]` to the affine subspace through `a` with direction `U` is the image
 of the Lebesgue measure of `U` under `v ↦ a + v`
 (`Submodule.euclideanHausdorffMeasure_restrict_mk'_eq_map`). It is locally finite, so the indicator
-of this affine subspace is locally integrable (`Submodule.locallyIntegrable_indicator_mk'`).
+of this affine subspace is locally integrable (`Submodule.locallyIntegrable_indicator_mk'`). It
+gives balls about points of the affine subspace the volume of the balls of the same radius in
+`EuclideanSpace ℝ (Fin (finrank ℝ U))`, and spheres of nonzero radius about them measure zero
+(`Submodule.euclideanHausdorffMeasure_restrict_mk'_apply_ball`,
+`Submodule.euclideanHausdorffMeasure_restrict_mk'_apply_sphere`).
 
 For a linear subspace `T` of dimension `k` of a finite-dimensional real inner product space,
 `μHE[k]⌞T` is the image of the Lebesgue measure of `T` under the inclusion
@@ -617,18 +621,47 @@ theorem locallyIntegrable_indicator_mk' {k : ℕ} (hU : finrank ℝ U = k) :
   refine ⟨s, hs, ?_⟩
   rwa [IntegrableOn, integrable_indicator_iff hm, IntegrableOn, Measure.restrict_comm hm]
 
+variable {U a} in
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace, restricted
+to a translate of the subspace, gives a sphere of nonzero radius about a point of the translate
+measure zero. -/
+theorem euclideanHausdorffMeasure_restrict_mk'_apply_sphere {x : E}
+    (hx : x ∈ AffineSubspace.mk' a U) {r : ℝ} (hr : r ≠ 0) :
+    μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E) (Metric.sphere x r) = 0 := by
+  have h := (U.isometry_add_coe x).preimage_sphere 0 r
+  rw [ZeroMemClass.coe_zero, add_zero] at h
+  rw [← AffineSubspace.mk'_eq hx, AffineSubspace.direction_mk',
+    U.euclideanHausdorffMeasure_restrict_mk'_eq_map x,
+    (U.isometry_add_coe x).isClosedEmbedding.measurableEmbedding.map_apply, h,
+    Measure.addHaar_sphere_of_ne_zero volume _ hr]
+
+variable {U a} in
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace, restricted
+to a translate of the subspace, gives an open ball about a point of the translate the volume of the
+ball of the same radius in Euclidean space of that dimension. -/
+theorem euclideanHausdorffMeasure_restrict_mk'_apply_ball {x : E}
+    (hx : x ∈ AffineSubspace.mk' a U) (r : ℝ) :
+    μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E) (Metric.ball x r) =
+      volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ U))) r) := by
+  have h := (U.isometry_add_coe x).preimage_ball 0 r
+  rw [ZeroMemClass.coe_zero, add_zero] at h
+  rw [← AffineSubspace.mk'_eq hx, AffineSubspace.direction_mk',
+    U.euclideanHausdorffMeasure_restrict_mk'_eq_map x,
+    (U.isometry_add_coe x).isClosedEmbedding.measurableEmbedding.map_apply, h,
+    TauCeti.volume_ball_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
+
 /-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace `U`,
 restricted to `U`, is the image of the Lebesgue measure of `U` under the inclusion. -/
 theorem euclideanHausdorffMeasure_restrict_eq_map :
     μHE[finrank ℝ U].restrict (U : Set E) = (volume : Measure U).map Subtype.val := by
-  simpa only [AffineSubspace.coe_mk'_zero, zero_add] using
+  simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace, zero_add] using
     U.euclideanHausdorffMeasure_restrict_mk'_eq_map 0
 
 /-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace, restricted
 to the subspace, is locally finite. -/
 instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict :
     IsLocallyFiniteMeasure (μHE[finrank ℝ U].restrict (U : Set E)) := by
-  simpa only [AffineSubspace.coe_mk'_zero] using
+  simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace] using
     U.isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict_mk' 0
 
 end Translate
@@ -646,18 +679,16 @@ theorem euclideanHausdorffMeasure_restrict_apply (T : Submodule ℝ E) {s : Set 
 radius about a point of `T` measure zero. -/
 theorem euclideanHausdorffMeasure_restrict_apply_sphere {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
     {r : ℝ} (hr : r ≠ 0) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.sphere x r) = 0 := by
-  rw [T.euclideanHausdorffMeasure_restrict_apply Metric.isClosed_sphere.measurableSet,
-    ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_sphere,
-    Measure.addHaar_sphere_of_ne_zero volume _ hr]
+  simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace] using
+    euclideanHausdorffMeasure_restrict_mk'_apply_sphere (U := T) (a := 0) (by simpa using hx) hr
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives an open ball about a
 point of `T` the volume of the ball of the same radius in `k`-dimensional Euclidean space. -/
 theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
     (r : ℝ) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x r) =
       volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) r) := by
-  rw [T.euclideanHausdorffMeasure_restrict_apply measurableSet_ball,
-    ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_ball,
-    TauCeti.volume_ball_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
+  simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace] using
+    euclideanHausdorffMeasure_restrict_mk'_apply_ball (U := T) (a := 0) (by simpa using hx) r
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a closed ball about a
 point of `T` the volume of the closed ball of the same radius in `k`-dimensional Euclidean

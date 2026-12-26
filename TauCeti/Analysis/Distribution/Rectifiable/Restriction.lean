@@ -40,7 +40,9 @@ identifies `R` as `T ⌞ A` (`Distribution.massRestrict_eq_of_massMeasure_eq`).
 * `Distribution.massMeasure_frameCurrent`: `‖T‖ = |θ| μHE[k]` on `Ω`, and
   `Distribution.massMeasure_frameCurrent_indicator`: the current of `1_A θ` has mass measure
   `‖T‖ ⌞ A`.
-* `Distribution.integral_massMeasure_frameCurrent`: integration against `‖T‖`.
+* `Distribution.integral_massMeasure_frameCurrent`: integration against `‖T‖`; for functions
+  supported in `Ω`, `Distribution.integral_massMeasure_frameCurrent_of_support_subset` gives an
+  integral over the whole space.
 * `Distribution.massRestrict_frameCurrent`: the Borel restriction of `T` to `A` is the frame
   current of `1_A θ`.
 
@@ -90,16 +92,17 @@ theorem integral_massMeasure_frameCurrent {G : Type*} [NormedAddCommGroup G] [No
     hθ.aestronglyMeasurable.eNorm (ae_of_all _ fun _ ↦ eNorm_lt_top) _ Ω.isOpen.measurableSet]
   simp only [toReal_eNorm, Real.norm_eq_abs]
 
-/-- Integrating a test function times an arbitrary real function against frame-current mass
-is integration against the absolute multiplicity and Euclidean Hausdorff measure. -/
-theorem integral_massMeasure_frameCurrent_mul
-    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) {m : ℕ∞} (χ : 𝓓^{m}(Ω, ℝ)) (F : V → ℝ) :
-    (∫ x : Ω, χ x * F x ∂massMeasure (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) =
-      ∫ x, |θ x| * (χ x * F x) ∂μHE[k] := by
-  rw [integral_massMeasure_frameCurrent hθ hτ hτo fun x ↦ χ x * F x]
+/-- For a function vanishing outside `Ω`, integration against the mass measure of a frame current
+is integration over the whole space against the absolute multiplicity and Euclidean Hausdorff
+measure. -/
+theorem integral_massMeasure_frameCurrent_of_support_subset {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) {g : V → G} (hg : Function.support g ⊆ Ω) :
+    (∫ x : Ω, g x ∂massMeasure (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) =
+      ∫ x, |θ x| • g x ∂μHE[k] := by
+  rw [integral_massMeasure_frameCurrent hθ hτ hτo g]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-    rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h)), zero_mul, smul_zero]
+    rw [Function.notMem_support.mp fun h ↦ hx (hg h), smul_zero]
 
 /-- The mass measure of an integer-multiplicity frame current has density the natural
 absolute multiplicity, pulled back to the open domain. -/

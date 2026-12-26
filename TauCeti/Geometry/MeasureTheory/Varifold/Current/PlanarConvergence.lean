@@ -12,8 +12,7 @@ import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
-import TauCeti.Analysis.Normed.Group.Submodule
-import TauCeti.MeasureTheory.Measure.Vague
+import TauCeti.MeasureTheory.Measure.Vague.AffineSubspace
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -24,8 +23,9 @@ distance to its plane. After insertion of a smooth cutoff, the resulting bound i
 difference between a mass integral and a current evaluation; a multiplicity-one affine
 plane makes this difference vanish
 (`Distribution.affinePlaneCurrent_planeCalibrationTest`). This gives vanishing normalized
-tilt on interior balls when both the currents and their masses converge to a multiplicity-one
-plane. The normalized ball mass converges to one by vague convergence.
+tilt on relatively compact sets, in particular on interior balls, when the currents converge to a
+multiplicity-one plane and so do their mass integrals of smooth compactly supported functions. The
+normalized mass of a ball centered on the plane converges to one by vague convergence.
 -/
 
 public noncomputable section
@@ -86,10 +86,15 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
   change (∫ x : Ω, χ x * F x ∂massMeasure T) ≤ _
   have hτo' : ∀ x, (θ x : ℝ) ≠ 0 → Orthonormal ℝ (τ x) :=
     fun x hx ↦ hτo x (by exact_mod_cast hx)
+  have hχΩ : Function.support χ ⊆ Ω := (subset_tsupport _).trans χ.tsupport_subset
   have hmassχ : (∫ x : Ω, χ x ∂massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C)) =
       ∫ x, |(θ x : ℝ)| * χ x ∂μHE[k] := by
-    simpa only [mul_one] using integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ (fun _ ↦ 1)
-  rw [hTf, integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ F, hmassχ]
+    simpa only [smul_eq_mul] using
+      integral_massMeasure_frameCurrent_of_support_subset hθ hτ hτo' hχΩ
+  have hmassF := integral_massMeasure_frameCurrent_of_support_subset (n := (⊤ : ℕ∞)) hθ hτ hτo'
+    ((Function.support_mul_subset_left (fun x ↦ χ x) F).trans hχΩ)
+  simp only [smul_eq_mul] at hmassF
+  rw [hTf, hmassF, hmassχ]
   have hiχ : Integrable (fun x ↦ |(θ x : ℝ)| * χ x) μHE[k] :=
     hθ.norm.integrable_smul_right_of_hasCompactSupport χ.continuous.continuousOn
       χ.hasCompactSupport χ.tsupport_subset
@@ -116,8 +121,7 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
       _ = _ := by ring
 
 private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRectifiable T)
-    (u : Fin k → E) {s : Set E} (hs : MeasurableSet s) (χ : 𝓓(Ω, ℝ))
-    (hχ : ∀ x ∉ s, 0 ≤ χ x) (hχs : ∀ x ∈ s, 1 ≤ χ x) :
+    (u : Fin k → E) {s : Set E} (χ : 𝓓(Ω, ℝ)) (hχ : ∀ x, 0 ≤ χ x) (hχs : ∀ x ∈ s, 1 ≤ χ x) :
     (∫ q : Ω × G in {q | (q.1 : E) ∈ s},
         ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2 ∂hT.toVarifold) ≤
       ∫ q : Ω × G, χ q.1 *
@@ -138,105 +142,69 @@ private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRe
     exact mul_eq_zero_of_left (image_eq_zero_of_notMem_tsupport hqχ) _
   let : IsFiniteMeasureOnCompacts hT.toVarifold :=
     IsIntegerRectifiable.isFiniteMeasureOnCompacts_toVarifold hT
-  let A : Set (Ω × G) := {q | (q.1 : E) ∈ s}
-  have hA : MeasurableSet A := hs.preimage (measurable_subtypeVal.comp measurable_fst)
-  -- A and f are local abbreviations for the set and integrand needed by integral_indicator.
-  change (∫ q in A, f q ∂hT.toVarifold) ≤ ∫ q, χ q.1 * f q ∂hT.toVarifold
-  rw [← integral_indicator hA]
-  refine integral_mono_of_nonneg (ae_of_all _ fun q ↦
-    indicator_nonneg (fun _ _ ↦ sq_nonneg _) _) (hc.integrable_of_hasCompactSupport hcs) ?_
-  refine ae_of_all _ fun q ↦ ?_
-  by_cases hq : (q.1 : E) ∈ s
-  · rw [indicator_of_mem (s := A) (a := q) hq]
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right (hχs _ hq) (sq_nonneg _)
-  · rw [indicator_of_notMem (s := A) (a := q) hq]
-    exact mul_nonneg (hχ q.1 hq) (sq_nonneg _)
+  have hi := hc.integrable_of_hasCompactSupport hcs (μ := hT.toVarifold)
+  -- `s` need not be measurable, but the set where the integrands compare is closed.
+  have hle : ∀ᵐ q ∂hT.toVarifold.restrict {q : Ω × G | (q.1 : E) ∈ s}, f q ≤ χ q.1 * f q :=
+    (ae_restrict_iff (isClosed_le hf hc).measurableSet).2 (ae_of_all _ fun q hq ↦
+      le_mul_of_one_le_left (sq_nonneg _) (hχs _ hq))
+  exact (integral_mono_of_nonneg (ae_of_all _ fun q ↦ sq_nonneg _) hi.restrict hle).trans
+    (setIntegral_le_integral hi (ae_of_all _ fun q ↦ mul_nonneg (hχ _) (sq_nonneg _)))
 
-/-- Weak convergence to a multiplicity-one affine plane together with vague mass convergence
-forces the normalized squared projection tilt on each interior ball to vanish. -/
-theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
+/-- Weak convergence to a multiplicity-one affine plane, together with convergence of the mass
+integrals of smooth compactly supported functions, forces the squared projection tilt to vanish on
+every set, measurable or not, whose closure is a compact subset of the domain. -/
+theorem tendsto_setIntegral_sq_projection_sub_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
     {T : ι → C} (hT : ∀ i, IsIntegerRectifiable (T i)) {a : E} {u : Fin k → E}
-    (hu : Orthonormal ℝ u) {r : ℝ} (hrΩ : closedBall a r ⊆ Ω)
+    (hu : Orthonormal ℝ u) {s : Set E} (hs : IsCompact (closure s)) (hsΩ : closure s ⊆ Ω)
     (hcurrent : ∀ ω, Tendsto (fun i ↦ T i ω) l (𝓝 (affinePlaneCurrent Ω a u ω)))
-    (hmass : ∀ f : Ω → ℝ, Continuous f → HasCompactSupport f →
-      Tendsto (fun i ↦ ∫ x, f x ∂massMeasure (T i)) l
-        (𝓝 (∫ x, f x ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)))) :
-    Tendsto (fun i ↦ (r ^ k)⁻¹ *
-      ∫ q : Ω × G in {q | (q.1 : E) ∈ ball a r},
-        ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
-          ∂(hT i).toVarifold) l (𝓝 0) := by
+    (hmass : ∀ χ : 𝓓(Ω, ℝ), Tendsto (fun i ↦ ∫ x : Ω, χ x ∂massMeasure (T i)) l
+      (𝓝 (∫ x : Ω, χ x ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)))) :
+    Tendsto (fun i ↦ ∫ q : Ω × G in {q | (q.1 : E) ∈ s},
+      ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
+        ∂(hT i).toVarifold) l (𝓝 0) := by
   obtain ⟨χ, hχ, hχ1, _⟩ :=
     TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞)) (Ω := Ω)
-      (isCompact_closedBall a r) (Ω.isOpen.mem_nhdsSet.2 hrΩ) hrΩ
+      hs (Ω.isOpen.mem_nhdsSet.2 hsΩ) hsΩ
   have hχ0 : ∀ x, 0 ≤ χ x := fun x ↦ (hχ x).1
-  have hχB : ∀ x ∈ ball a r, 1 ≤ χ x := fun x hx ↦
-    (hχ1.self_of_nhdsSet x (ball_subset_closedBall hx)).ge
-  have hmassχ := hmass (fun x : Ω ↦ χ x) (χ.continuous.comp continuous_subtypeVal)
-    (χ.hasCompactSupport.comp_subtypeVal χ.tsupport_subset)
-  have hdef := (hmassχ.sub (hcurrent (planeCalibrationTest u χ))).const_mul (2 * k : ℝ)
+  have hχs : ∀ x ∈ s, 1 ≤ χ x := fun x hx ↦ (hχ1.self_of_nhdsSet x (subset_closure hx)).ge
+  have hdef := ((hmass χ).sub (hcurrent (planeCalibrationTest u χ))).const_mul (2 * k : ℝ)
   rw [affinePlaneCurrent_planeCalibrationTest hu a χ, sub_self, mul_zero] at hdef
-  have htilt : Tendsto (fun i ↦ ∫ q : Ω × G in {q | (q.1 : E) ∈ ball a r},
-      ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
-        ∂(hT i).toVarifold) l (𝓝 0) :=
-    squeeze_zero (fun i ↦ integral_nonneg fun q ↦ sq_nonneg _)
-      (fun i ↦
-        (integral_sq_projection_sub_le_weighted (hT i) u measurableSet_ball χ
-          (fun x _ ↦ hχ0 x) hχB).trans
-          ((hT i).integral_mul_sq_projection_sub_le hu χ hχ0)) hdef
-  simpa only [mul_zero] using htilt.const_mul ((r ^ k)⁻¹)
+  exact squeeze_zero (fun i ↦ integral_nonneg fun q ↦ sq_nonneg _)
+    (fun i ↦ (integral_sq_projection_sub_le_weighted (hT i) u χ hχ0 hχs).trans
+      ((hT i).integral_mul_sq_projection_sub_le hu χ hχ0)) hdef
+
+/-- Weak convergence to a multiplicity-one affine plane, together with convergence of the mass
+integrals of smooth compactly supported functions, forces the normalized squared projection tilt to
+vanish on each interior ball, centered on the plane or not. -/
+theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
+    {T : ι → C} (hT : ∀ i, IsIntegerRectifiable (T i)) {a x : E} {u : Fin k → E}
+    (hu : Orthonormal ℝ u) {r : ℝ} (hrΩ : closedBall x r ⊆ Ω)
+    (hcurrent : ∀ ω, Tendsto (fun i ↦ T i ω) l (𝓝 (affinePlaneCurrent Ω a u ω)))
+    (hmass : ∀ χ : 𝓓(Ω, ℝ), Tendsto (fun i ↦ ∫ y : Ω, χ y ∂massMeasure (T i)) l
+      (𝓝 (∫ y : Ω, χ y ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)))) :
+    Tendsto (fun i ↦ (r ^ k)⁻¹ *
+      ∫ q : Ω × G in {q | (q.1 : E) ∈ ball x r},
+        ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
+          ∂(hT i).toVarifold) l (𝓝 0) := by
+  simpa only [mul_zero] using (tendsto_setIntegral_sq_projection_sub_of_affinePlaneCurrent hT hu
+    ((isCompact_closedBall x r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall)
+    (closure_ball_subset_closedBall.trans hrΩ) hcurrent hmass).const_mul ((r ^ k)⁻¹)
 
 /-- Vague mass convergence to a multiplicity-one affine plane forces the normalized mass ratio
-on each positive-radius interior ball centered on that plane to converge to one. -/
-theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι} {n : ℕ∞}
-    {T : ι → (𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)} {a : E} {u : Fin k → E}
-    (hu : Orthonormal ℝ u) {r : ℝ} (hr : 0 < r) (hrΩ : closedBall a r ⊆ Ω)
+on each positive-radius interior ball centered at a point of that plane to converge to one. -/
+theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι} {n m : ℕ∞}
+    {T : ι → (𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)} {a x : E} {u : Fin k → E}
+    (hu : Orthonormal ℝ u) (hx : x ∈ AffineSubspace.mk' a (Submodule.span ℝ (range u)))
+    {r : ℝ} (hr : 0 < r) (hrΩ : closedBall x r ⊆ Ω)
     (hmass : ∀ f : Ω → ℝ, Continuous f → HasCompactSupport f →
-      Tendsto (fun i ↦ ∫ x, f x ∂massMeasure (T i)) l
-        (𝓝 (∫ x, f x ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)))) :
-    Tendsto (fun i ↦ (massMeasure (T i)).real ((fun x : Ω ↦ (x : E)) ⁻¹' ball a r) /
+      Tendsto (fun i ↦ ∫ y, f y ∂massMeasure (T i)) l
+        (𝓝 (∫ y, f y ∂massMeasure (affinePlaneCurrent (n := m) Ω a u)))) :
+    Tendsto (fun i ↦ (massMeasure (T i)).real ((fun y : Ω ↦ (y : E)) ⁻¹' ball x r) /
       ((unitBallVolume k).toReal * r ^ k) - 1) l (𝓝 0) := by
-  let B : Set Ω := (fun x : Ω ↦ (x : E)) ⁻¹' ball a r
-  let e : Submodule.span ℝ (range u) → E := fun v ↦ a + (v : E)
-  let μ := massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)
-  have he : Isometry e := (Submodule.span ℝ (range u)).isometry_add_coe a
-  have he₀ : e 0 = a := by simp [e]
-  have hmassB : μ B = unitBallVolume k * ENNReal.ofReal r ^ k := by
-    rw [massMeasure_affinePlaneCurrent_preimage hu a measurableSet_ball,
-      inter_eq_left.mpr (ball_subset_closedBall.trans hrΩ)]
-    -- e names the affine parametrization produced by the preimage formula.
-    change volume (e ⁻¹' ball a r) = _
-    rw [← he₀, he.preimage_ball, volume_ball_eq_unitBallVolume_mul _ hr, hu.finrank_span_range_fin]
-  have hsphere : μ ((fun x : Ω ↦ (x : E)) ⁻¹' sphere a r) = 0 := by
-    rw [massMeasure_affinePlaneCurrent_preimage hu a isClosed_sphere.measurableSet,
-      inter_eq_left.mpr (sphere_subset_closedBall.trans hrΩ)]
-    -- e names the same parametrization, now on the boundary sphere.
-    change volume (e ⁻¹' sphere a r) = 0
-    rw [← he₀, he.preimage_sphere, Measure.addHaar_sphere_of_ne_zero volume _ hr.ne']
-  have hfrontier : μ (frontier B) = 0 :=
-    le_antisymm ((measure_mono ((continuous_subtypeVal.frontier_preimage_subset (ball a r)).trans
-      (preimage_mono frontier_ball_subset_sphere))).trans_eq hsphere) bot_le
-  have hBc : IsCompact (closure B) := by
-    have hK : IsCompact ((fun x : Ω ↦ (x : E)) ⁻¹' closedBall a r) :=
-      Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall _ _)
-        (by simpa using hrΩ)
-    exact hK.of_isClosed_subset isClosed_closure
-      (closure_minimal (preimage_mono ball_subset_closedBall)
-        (isClosed_closedBall.preimage continuous_subtypeVal))
-  have hB : MeasurableSet B := measurableSet_ball.preimage measurable_subtypeVal
-  have hc := Measure.tendsto_measure_of_null_frontier_of_tendsto_integral_compactlySupported
-    (μs := fun i ↦ massMeasure (T i)) (μ := μ)
-    (fun f ↦ hmass f f.continuous f.hasCompactSupport) hB hBc hfrontier
-  have hfin : μ B ≠ ∞ := hmassB ▸ (unitBallVolume_mul_ofReal_pow_ne_top k r)
-  have hrV : (unitBallVolume k).toReal * r ^ k ≠ 0 :=
-    mul_ne_zero (ENNReal.toReal_ne_zero.mpr ⟨unitBallVolume_ne_zero k, unitBallVolume_ne_top k⟩)
-      (pow_ne_zero _ hr.ne')
-  -- The limit ball mass is exactly the volume normalization.
-  have hlim : (μ B).toReal / ((unitBallVolume k).toReal * r ^ k) = 1 := by
-    rw [hmassB, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le, div_self hrV]
-  have h := (((ENNReal.tendsto_toReal hfin).comp hc).div_const
-    ((unitBallVolume k).toReal * r ^ k)).sub_const 1
-  rw [hlim, sub_self] at h
-  refine h.congr fun i ↦ ?_
-  rw [Function.comp_apply, measureReal_def]
+  have h := Measure.tendsto_real_preimage_ball_div_of_tendsto_integral_compactlySupported
+    (μs := fun i ↦ massMeasure (T i)) hx hr hrΩ fun f ↦ by
+      simpa only [hu.finrank_span_range_fin, massMeasure_affinePlaneCurrent hu a] using
+        hmass f f.continuous f.hasCompactSupport
+  simpa only [hu.finrank_span_range_fin, sub_self] using h.sub_const 1
 
 end Distribution

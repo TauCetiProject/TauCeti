@@ -75,21 +75,32 @@ theorem massMeasure_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u
   funext x
   by_cases hx : x ∈ P <;> simp [hx]
 
-/-- The oriented affine plane current integrates a test form on its constant frame
-against Hausdorff measure on the affine plane. -/
-theorem affinePlaneCurrent_apply {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E)
-    (ω : 𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
+/-- The affine plane current integrates a test form on its constant frame against Hausdorff measure
+on the affine plane, whether the frame is orthonormal or not. -/
+theorem affinePlaneCurrent_apply (u : Fin k → E) (a : E) (ω : 𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
     affinePlaneCurrent Ω a u ω =
-      ∫ x in (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E), ω x u ∂μHE[k] :=
-  frameCurrent_indicator_one_apply
-    (AffineSubspace.mk' a (Submodule.span ℝ (range u))).measurableSet_of_finiteDimensional
-    ((Submodule.locallyIntegrable_indicator_mk' _ a
-      hu.finrank_span_range_fin).locallyIntegrableOn _) measurable_const (fun _ _ ↦ hu) ω
+      ∫ x in (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E), ω x u ∂μHE[k] := by
+  let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
+  -- A dependent frame has zero exterior product, so the density is always locally integrable.
+  have hd : LocallyIntegrable (frameDensity ((P : Set E).indicator 1) fun _ ↦ u) μHE[k] :=
+    fun x ↦ by
+      by_cases hu : LinearIndependent ℝ u
+      · obtain ⟨s, hs, hi⟩ := Submodule.locallyIntegrable_indicator_mk' _ a
+          ((finrank_span_eq_card hu).trans (Fintype.card_fin k)) x
+        exact ⟨s, hs, (Integrable.smul_const hi _).congr
+          (ae_of_all _ fun y ↦ (frameDensity_apply _ _ y).symm)⟩
+      · have h0 : ιMulti ℝ k u = 0 := not_ne_iff.mp (mt (ιMulti_ne_zero_iff u).mp hu)
+        exact ⟨univ, Filter.univ_mem, (integrable_zero _ _ _).congr
+          (ae_of_all _ fun y ↦ by simp [frameDensity_apply, h0])⟩
+  rw [affinePlaneCurrent, frameCurrent_def, TestFunction.integralAgainstBilinCLM_eq_integral
+    (hd.locallyIntegrableOn _), ← integral_indicator P.measurableSet_of_finiteDimensional]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ P <;> simp [P, hx]
 
-/-- The mass of a measurable set in the open domain is the volume of its preimage under the
-affine parametrization, restricted to the domain. -/
+/-- The mass of a set in the open domain, measurable or not, is the volume of its preimage under
+the affine parametrization, restricted to the domain. -/
 theorem massMeasure_affinePlaneCurrent_preimage {u : Fin k → E} (hu : Orthonormal ℝ u)
-    (a : E) {s : Set E} (hs : MeasurableSet s) :
+    (a : E) (s : Set E) :
     massMeasure (affinePlaneCurrent (n := n) Ω a u) ((fun x : Ω ↦ (x : E)) ⁻¹' s) =
       volume ((fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) ⁻¹' (s ∩ Ω)) := by
   let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
@@ -102,9 +113,8 @@ theorem massMeasure_affinePlaneCurrent_preimage {u : Fin k → E} (hu : Orthonor
       have hmap := (Submodule.span ℝ (range u)).euclideanHausdorffMeasure_restrict_mk'_eq_map a
       rw [hu.finrank_span_range_fin] at hmap
       dsimp only [μ, P]
-      rw [hmap,
-        Measure.map_apply ((Submodule.span ℝ (range u)).isometry_add_coe a).continuous.measurable
-          (hs.inter Ω.isOpen.measurableSet)]
+      rw [hmap, ((Submodule.span ℝ
+        (range u)).isometry_add_coe a).isClosedEmbedding.measurableEmbedding.map_apply]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The constant form of a plane oriented by the frame `u`, multiplied by a scalar test
@@ -132,7 +142,7 @@ theorem affinePlaneCurrent_planeCalibrationTest {u : Fin k → E} (hu : Orthonor
   rw [massMeasure_affinePlaneCurrent hu a]
   calc
     _ = ∫ x in P, χ x ∂μHE[k] := by
-      rw [affinePlaneCurrent_apply hu a]
+      rw [affinePlaneCurrent_apply u a]
       simp [P, hu.norm_ιMulti]
     _ = ∫ x in (Ω : Set E), χ x ∂(μHE[k].restrict P) :=
       (setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set E))
