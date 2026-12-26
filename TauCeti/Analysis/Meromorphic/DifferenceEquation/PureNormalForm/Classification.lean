@@ -23,16 +23,12 @@ import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 This file classifies the ramified rank-one models `ramifiedRankOne r p a c` and the pure
 rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
 
-The Hom vanishing tests and the isomorphism criterion for pure normal forms
-work without a splitting assumption on roots of unity. For ranks `r` and `s`,
-both systems return to their respective basis lines after `r * s` steps. Comparing
-orders in a nonzero matrix entry forces the two slopes to agree. For equal ranks,
-`r` steps suffice, and any nonzero Laurent coefficient then detects the class of
-`c^r` modulo powers of `q`.
-
-The decomposition of Hom by roots of unity, the identification of Hom with
-the coefficient field, the endomorphism ring equivalence and Krull–Schmidt uniqueness
-still assume that the roots of unity split.
+For pure normal forms over a complete coefficient field, neither the Hom vanishing
+tests nor the isomorphism criterion for coprime `(a, r)` requires splitting of roots
+of unity or infinite order of `q`. For ranks `r` and `s`, both systems return to their
+respective basis lines after `r * s` steps. Comparing orders in a nonzero matrix entry
+forces the two slopes to agree. For equal ranks, `r` steps suffice, and any nonzero
+Laurent coefficient then detects the class of `c^r` modulo powers of `q`.
 
 ## Main results
 
@@ -45,17 +41,23 @@ still assume that the roots of unity split.
   for the rank-one ramified models.
 * `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_slope_ne`: every morphism
   vanishes when `a₁/r ≠ a₂/s`, allowing different ranks and different roots of `q`.
-* `TauCeti.meromorphicGerms.pureNormalFormHomAddEquivPi`,
-  `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_ne`,
-  `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_notMem_zpowers`,
-  `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff`,
-  `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff_quotientGroup`,
-  `TauCeti.meromorphicGerms.pureNormalFormHomAddEquiv`,
-  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`, and
-  `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`: classification of
-  `E(r, a, c)` by `c^r mod q^ℤ`, `End ≃+* 𝕜` for `gcd(a, r) = 1` and
-  infinite-order `q` under the splitting hypothesis, and Krull–Schmidt uniqueness for
-  finite direct sums under that hypothesis.
+* `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_ne` and
+  `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_notMem_zpowers`:
+  for fixed rank, Hom vanishes for different exponents or different classes of
+  `c^r mod q^ℤ`, without a coprimality assumption.
+* `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff` and
+  `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff_quotientGroup`:
+  for fixed `a` and `r` with `gcd(a, r) = 1`, the class of `c^r mod q^ℤ`
+  classifies `E(r, a, c)` up to isomorphism.
+* `TauCeti.meromorphicGerms.pureNormalFormHomAddEquivPi`: if the `r`-th roots of
+  unity split, Hom decomposes into rank-one Hom groups indexed by those roots.
+* `TauCeti.meromorphicGerms.pureNormalFormHomAddEquiv` and
+  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`: if `gcd(a, r) = 1`,
+  `q` has infinite order and the `r`-th roots of unity split, an explicit parameter
+  identification gives `Hom ≃+ 𝕜`, and `End ≃+* 𝕜`.
+* `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`:
+  Krull–Schmidt uniqueness for finite direct sums with infinite-order `q`, a common
+  choice of root of `q` for each rank, and coprimality and splitting for every summand.
 
 ## References
 
