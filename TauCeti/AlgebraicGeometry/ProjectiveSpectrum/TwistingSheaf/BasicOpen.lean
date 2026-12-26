@@ -36,6 +36,8 @@ combination of their denominators through the homogeneous Nullstellensatz.
 
 * `AlgebraicGeometry.Proj.twistingSheaf.const_eq_zero_iff`: a fraction `r / s` vanishes on a
   standard open `D₊(g)` iff `r` is killed by a power of `g`.
+* `AlgebraicGeometry.Proj.twistingSheaf.toTwistingSheaf_top_eq_zero_iff`: a homogeneous element
+  gives zero as a global section iff powers of the elements of a standard open cover kill it.
 * `AlgebraicGeometry.Proj.twistingSheaf.const_eq_const_iff`: two fractions agree on `D₊(g)` iff
   they agree in `A_g`.
 * `AlgebraicGeometry.Proj.twistingSheaf.exists_eq_const_basicOpen`: every section of `𝒪(n)` over
@@ -78,6 +80,30 @@ theorem const_eq_zero_iff (hg : g ∈ HomogeneousIdeal.irrelevant 𝒜) {i j : �
   · refine (const_apply ..).trans (Eq.trans ?_ (zero_apply x).symm)
     rw [Localization.mk_eq_mk'_apply, IsLocalization.mk'_eq_zero_iff]
     exact ⟨⟨g ^ N, fun hgN ↦ x.property (x.val.isPrime.mem_of_pow_mem N hgN)⟩, hN⟩
+
+/-- A homogeneous element gives the zero global section of the twist iff it is killed by a
+power of each element defining a standard open in the given cover. -/
+theorem toTwistingSheaf_top_eq_zero_iff {ι : Type*} (a : ι → A)
+    (ha : ∀ i, a i ∈ HomogeneousIdeal.irrelevant 𝒜) (hcover : ⨆ i, basicOpen 𝒜 (a i) = ⊤)
+    {d : ℕ} (r : 𝒜 d) :
+    toTwistingSheaf 𝒜 (rfl : (d : ℤ) = d) ⊤ r = 0 ↔ ∀ i, ∃ N : ℕ, a i ^ N * r.val = 0 := by
+  have hchart (i : ι) : toTwistingSheaf 𝒜 (rfl : (d : ℤ) = d) (basicOpen 𝒜 (a i)) r = 0 ↔
+      ∃ N : ℕ, a i ^ N * r.val = 0 := by
+    rw [toTwistingSheaf_eq_const]
+    exact const_eq_zero_iff (ha i) ..
+  refine ⟨fun h i ↦ (hchart i).mp ?_, fun h ↦ ext fun x ↦ ?_⟩
+  · have h' := congrArg ((twistingSheaf 𝒜 (d : ℤ)).presheaf.map
+      (homOfLE (le_top (a := basicOpen 𝒜 (a i)))).op) h
+    simpa only [res_toTwistingSheaf, map_zero] using h'
+  · obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Set.mem_univ x.val))
+    let j : basicOpen 𝒜 (a i) ⟶ ⊤ := homOfLE le_top
+    have hj : (twistingSheaf 𝒜 (d : ℤ)).presheaf.map j.op
+        (toTwistingSheaf 𝒜 (rfl : (d : ℤ) = d) ⊤ r) = 0 := by
+      rw [res_toTwistingSheaf]
+      exact (hchart i).mpr (h i)
+    let y : basicOpen 𝒜 (a i) := ⟨x.val, hi⟩
+    -- The inclusion of opens sends `y` to `x` by definition.
+    exact (res_apply j _ y).symm.trans ((congrArg (fun s ↦ s.val y) hj).trans (zero_apply y))
 
 /-- **Equality of fractions on a standard open.** For `g` in the irrelevant ideal, for instance
 homogeneous of positive degree, the sections `r / s` and `r' / s'` of `𝒪(n)` agree on `D₊(g)` iff

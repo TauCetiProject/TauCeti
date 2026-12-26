@@ -104,6 +104,8 @@ classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal q
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff_comp_eq_zero`: two
   quotients have the same classifying morphism exactly when the second vanishes on the kernel of
   the first.
+* `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff_exists_iso`: two
+  quotients have the same classifying morphism exactly when they are isomorphic under `g^* E`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff_exists_iso`: a morphism
   classifies the quotient of a short exact sequence `0 → K → g^* E → Q → 0` exactly when its
   classified kernel is `K`, compatibly with the inclusions into `g^* E`.
@@ -672,6 +674,22 @@ theorem grassmannianClassifyingHom_eq_iff_comp_eq_zero {K : T.Modules}
       q.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom, w, zero_comp]
   rw [← q'.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom hk' _
     (q.grassmannianClassifyingHom_toBase hk) h, reassoc_of% hi, zero_comp]
+
+/-- Rank-`k` quotients of `g^* E` classify the same morphism exactly when the targets are
+isomorphic by a map that commutes with the quotient maps. -/
+theorem grassmannianClassifyingHom_eq_iff_exists_iso :
+    q.grassmannianClassifyingHom hk = q'.grassmannianClassifyingHom hk' ↔
+      ∃ e : Q.obj ≅ Q'.obj, q ≫ e.hom = q' := by
+  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ q.grassmannianClassifyingHom_eq_of_comp_eq hk q' hk' e.hom he⟩
+  let e := q.grassmannianClassifiedQuotientIso hk
+  let e' := q'.grassmannianClassifiedQuotientIsoOfEq hk' _
+    (q.grassmannianClassifyingHom_toBase hk) h
+  refine ⟨e.symm ≪≫ e', ?_⟩
+  rw [Iso.trans_hom, Iso.symm_hom, ← Category.assoc]
+  have he := q.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom hk
+  rw [← Iso.eq_comp_inv] at he
+  rw [← he]
+  exact q'.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom hk' _ _ h
 
 omit [Epi q] in
 /-- **Morphisms to the Grassmannian are determined by their kernels.** Let

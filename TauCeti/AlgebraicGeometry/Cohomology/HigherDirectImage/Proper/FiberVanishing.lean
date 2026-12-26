@@ -18,7 +18,8 @@ import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 For a proper morphism to a locally Noetherian base and finitely presented coefficients flat
 over the base, vanishing of first cohomology over points closed in each affine chart of a cover
 makes the zeroth direct image finite locally free. Its comparison under arbitrary base change
-is an isomorphism, and its rank at each point is the dimension of zeroth fibre cohomology.
+is an isomorphism. `Scheme.Hom.sectionBundle` packages the ordinary direct image as a finite
+locally free sheaf, and its rank at each point is the dimension of zeroth fibre cohomology.
 
 The closed-point test is defined in `Cohomology.Fiber.BaseChange`.
 The affine inputs in `Cohomology.FiberVanishing` are
@@ -153,6 +154,25 @@ theorem rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtCh
     f M U hU hcov hM h₁ s |>.symm.trans
       (congrArg (fun r : LocallyConstant S ℕ ↦ r s)
         (FiniteLocallyFreeSheaf.rank_eq_of_iso e)) |>.symm
+
+/-- Over a locally Noetherian base, the finite locally free direct image of a proper family with
+finitely presented, base-flat coefficients and vanishing first cohomology on the fibres over
+points closed in each chart of an affine cover. -/
+def sectionBundle : FiniteLocallyFreeSheaf S :=
+  ⟨(pushforward f).obj M,
+    f.isFiniteLocallyFree_pushforward_of_subsingletonCohomologyAtChartClosedPoints
+      M U hU hcov hM h₁⟩
+
+/-- The underlying module sheaf of the section bundle is the ordinary direct image. -/
+@[simp]
+theorem sectionBundle_obj : (f.sectionBundle M U hU hcov hM h₁).obj = (pushforward f).obj M := (rfl)
+
+/-- The rank of the section bundle at `s` is the dimension, over its residue field, of the global
+sections of the restriction of `M` to the fibre over `s`. -/
+theorem rank_sectionBundle (s : S) :
+    (f.sectionBundle M U hU hcov hM h₁).rank s = fiberCohomologyFinrank M f 0 s :=
+  f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints
+    M U hU hcov hM h₁ s
 
 end
 

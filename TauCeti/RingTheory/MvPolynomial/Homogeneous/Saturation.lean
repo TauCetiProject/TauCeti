@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.RingTheory.Noetherian.Basic
@@ -31,7 +32,9 @@ We prove that for all sufficiently large degrees `D : ℕ`:
   `span k (Set.range x) ^ D`.
 
 This is the algebraic saturation lemma underlying Serre's theorem on global sections of high tensor
-powers of a very ample line bundle.
+powers of a very ample line bundle. For a finitely generated homogeneous ideal,
+`Ideal.exists_forall_le_iff_homogeneous_mem_of_coordinate_power` also reduces containment in an
+ideal closed under coordinate-power cancellation to its forms in one sufficiently large degree.
 
 ## Main results
 
@@ -160,3 +163,44 @@ theorem eventually_mem_span_range_pow_of_mul_pow {k F ι : Type*} [CommRing k] [
         omega
 
 end TauCeti
+
+namespace Ideal
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {R σ : Type*} [CommRing R]
+
+/-- Containment of a finitely generated homogeneous ideal in an ideal closed under
+cancelling powers of the coordinate `X i` can be checked in one sufficiently large degree.
+The bound is independent of the chosen coordinate and target ideal. -/
+theorem exists_forall_le_iff_homogeneous_mem_of_coordinate_power
+    (I : Ideal (MvPolynomial σ R))
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ R)) (hfg : I.FG) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ (i : σ) (J : Ideal (MvPolynomial σ R)),
+      (∀ k (f : MvPolynomial σ R), X i ^ k * f ∈ J → f ∈ J) →
+      (I ≤ J ↔ ∀ f ∈ I, f.IsHomogeneous n → f ∈ J) := by
+  classical
+  obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists _ _).mp hI
+  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp (hS ▸ hfg)
+  simp only [Ideal.submodule_span_eq] at hspan
+  have hhom : ∀ f ∈ s, ∃ d, f.IsHomogeneous d := by
+    intro f hf
+    obtain ⟨g, _, rfl⟩ := hs hf
+    exact g.property
+  choose d hd using hhom
+  refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn i J hJ ↦ ⟨?_, ?_⟩⟩
+  · exact fun h f hf _ ↦ h hf
+  · intro h
+    rw [hS, hspan, Ideal.span_le]
+    intro f hf
+    have hdn : d f hf ≤ n :=
+      (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
+    have hfI : f ∈ I := by
+      rw [hS, hspan]
+      exact Ideal.subset_span hf
+    have hmul := h (X i ^ (n - d f hf) * f) (I.mul_mem_left _ hfI)
+      (by simpa only [one_mul, Nat.sub_add_cancel hdn] using
+        (isHomogeneous_X R i).pow (n - d f hf) |>.mul (hd f hf))
+    exact hJ _ _ hmul
+
+end Ideal
