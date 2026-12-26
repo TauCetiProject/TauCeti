@@ -47,9 +47,10 @@ the regular representation of a group of order `p` over `𝔽_p`.
 
 Without any hypothesis on `G`, an eigenvector of `W^χ` killed by the next map of an exact sequence
 `0 → V → W → U` lifts uniquely to `V^χ`, since an injective intertwining map reflects
-eigenvectors. If moreover some `s ∈ G` with `χ(s) - 1` a unit acts trivially on `U`, every vector
-of `W^χ` is killed, so `V^χ → W^χ` is bijective. This is the exact eigenclass lifting through a
-lattice of valuations on which a Galois group acts trivially.
+eigenvectors. If moreover some `s ∈ G` acts trivially on the cokernel of `V → W`, that is,
+`g ∘ σ(s) = g` for the map `g : W → U`, and `χ(s) - 1` acts injectively on `U`, for instance because
+it is a unit, then every vector of `W^χ` is killed by `g`, so `V^χ → W^χ` is bijective. This is the
+exact eigenclass lifting through a lattice of valuations on which a Galois group acts trivially.
 
 These are the character components used in Euler system arguments, for instance for
 `(L^× ⊗ O)^χ` with `Δ = Gal(L/ℚ)`, and the character sums producing the cyclotomic generators of
@@ -76,7 +77,7 @@ those components.
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
 * `Representation.apply_eq_zero_of_mem_charEigenspace`: a linear map invariant under an element
-  `g` with `χ(g) - 1` a unit vanishes on `V^χ`.
+  `g` with `χ(g) - 1` acting injectively on the target vanishes on `W^χ`.
 * `Representation.lift_apply_of_mem_charEigenspace`: an element `x` of the monoid algebra acts
   on `V^χ` as the scalar `χ(x)`.
 * `Representation.IntertwiningMap.apply_mem_charEigenspace_iff`: injective intertwining maps
@@ -84,9 +85,9 @@ those components.
 * `Representation.IntertwiningMap.existsUnique_mem_charEigenspace_apply_eq`: exact eigenclass
   lifting, an eigenvector killed by the next map of an exact sequence lifts uniquely to an
   eigenvector.
-* `Representation.IntertwiningMap.charEigenspaceMap_bijective`: if an element with `χ - 1` a unit
-  acts trivially on the cokernel of an injective intertwining map, the map is bijective on
-  `χ`-eigensubmodules.
+* `Representation.IntertwiningMap.charEigenspaceMap_bijective`: if an element `s` acts
+  trivially on the cokernel of an injective intertwining map and `χ(s) - 1` acts injectively
+  there, the map is bijective on `χ`-eigensubmodules.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
@@ -184,16 +185,18 @@ theorem charEigenspace_eq_bot {g : G} (hg : ∀ v, ρ g v = v)
     (hg v)
 
 /-- **A linear map invariant under an element with nontrivial character kills eigenvectors.** If
-`f ∘ σ(g) = f` and `χ(g) - 1` is a unit of `k`, then `f` vanishes on `W^χ`: for `w ∈ W^χ`,
+`f ∘ σ(g) = f` and multiplication by `χ(g) - 1` is injective on `U`, for instance because
+`χ(g) - 1` is a unit of `k`, then `f` vanishes on `W^χ`: for `w ∈ W^χ`,
 `f w = f (σ g w) = χ(g) f w`. The target `U` carries no action; typically `f` is a quotient map
-onto a module on which `g` acts trivially. Unlike
-`Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self` this needs `χ(g) - 1` to be a unit,
-not merely to act injectively, because the vanishing happens in `U`, not in `W`. -/
+onto a module on which `g` acts trivially. Injectivity is needed on `U`, where the vanishing
+happens, and not on `W`. -/
 theorem apply_eq_zero_of_mem_charEigenspace {g : G} {f : W →ₗ[k] U} (hf : f ∘ₗ σ g = f)
-    (hg : IsUnit ((χ g : k) - 1)) {w : W} (hw : w ∈ σ.charEigenspace χ) : f w = 0 := by
+    (hinj : Function.Injective fun u : U => ((χ g : k) - 1) • u) {w : W}
+    (hw : w ∈ σ.charEigenspace χ) : f w = 0 := by
   have h := congr($hf w)
   rw [LinearMap.comp_apply, (σ.mem_charEigenspace_iff χ).1 hw g, map_smul] at h
-  rw [← hg.smul_left_cancel, sub_smul, one_smul, h, sub_self, smul_zero]
+  refine hinj ?_
+  simp only [sub_smul, one_smul, h, sub_self, smul_zero]
 
 /-- **Eigensubmodules along `ι` are stable under the elements commuting with `Δ`.** If `g`
 commutes with every `ι d`, then `ρ g` carries the `ω`-eigensubmodule of the restriction `ρ.comp ι`
@@ -281,8 +284,9 @@ theorem existsUnique_mem_charEigenspace_apply_eq {f : IntertwiningMap ρ σ}
 
 /-- **An exact sequence with an element of nontrivial character acting trivially on the cokernel
 identifies the eigensubmodules.** Let `f : ρ → σ` be an injective intertwining map and `g : W → U`
-a linear map with `range f = ker g`. If some `s ∈ G` satisfies `g ∘ σ(s) = g` and `χ(s) - 1` is a
-unit of `k`, then `f` restricts to a bijection `V^χ → W^χ`: `g` kills `W^χ`
+a linear map with `range f = ker g`. If some `s ∈ G` satisfies `g ∘ σ(s) = g` and
+multiplication by `χ(s) - 1` is injective on `U`, for instance because `χ(s) - 1` is a unit of `k`,
+then `f` restricts to a bijection `V^χ → W^χ`: `g` kills `W^χ`
 (`Representation.apply_eq_zero_of_mem_charEigenspace`), so every eigenvector of `σ` lifts
 (`Representation.IntertwiningMap.existsUnique_mem_charEigenspace_apply_eq`).
 
@@ -290,11 +294,11 @@ No finiteness of `G` and no invertibility of `#G` are needed, in contrast to
 `Representation.IntertwiningMap.exact_charEigenspaceMap`. -/
 theorem charEigenspaceMap_bijective {f : IntertwiningMap ρ σ}
     (hf : Function.Injective f) {g : W →ₗ[k] U} (h : Function.Exact f g) {s : G}
-    (hg : g ∘ₗ σ s = g) (hs : IsUnit ((χ s : k) - 1)) :
+    (hg : g ∘ₗ σ s = g) (hinj : Function.Injective fun u : U => ((χ s : k) - 1) • u) :
     Function.Bijective (f.charEigenspaceMap χ) := by
   refine ⟨charEigenspaceMap_injective χ hf, fun ⟨w, hw⟩ => ?_⟩
   obtain ⟨v, ⟨hv, hfv⟩, -⟩ := existsUnique_mem_charEigenspace_apply_eq χ hf h hw
-    (apply_eq_zero_of_mem_charEigenspace χ hg hs hw)
+    (apply_eq_zero_of_mem_charEigenspace χ hg hinj hw)
   exact ⟨⟨v, hv⟩, Subtype.ext hfv⟩
 
 end IntertwiningMap

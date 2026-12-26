@@ -37,8 +37,11 @@ elements of `M` read additively. Underlying it is an intertwining map of the rep
 
 ## Main results
 
-* `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
-  preserves identities and composition.
+* `MulDistribMulActionHom.toIntertwiningMap_id`, `MulDistribMulActionHom.toIntertwiningMap_comp`,
+  `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: both constructions
+  preserve identities and composition.
+* `MulDistribMulActionHom.toRepHom_hom`: the intertwining map underlying `toRepHom f` is
+  `toIntertwiningMap f`.
 -/
 
 public section
@@ -94,6 +97,19 @@ theorem toLinearMap_toIntertwiningMap :
     f.toIntertwiningMap.toLinearMap = (f : M →* N).toAdditive.toIntLinearMap :=
   (rfl)
 
+/-- The identity homomorphism gives the identity intertwining map. -/
+@[simp]
+theorem toIntertwiningMap_id :
+    (MulDistribMulActionHom.id G : M →*[G] M).toIntertwiningMap = .id _ :=
+  (rfl)
+
+/-- `MulDistribMulActionHom.toIntertwiningMap` preserves composition. -/
+@[simp]
+theorem toIntertwiningMap_comp {P : Type*} [CommGroup P] [MulDistribMulAction G P]
+    (g : N →*[G] P) :
+    (g.comp f).toIntertwiningMap = g.toIntertwiningMap.comp f.toIntertwiningMap :=
+  (rfl)
+
 end IntertwiningMap
 
 variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
@@ -103,6 +119,12 @@ variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulActi
 `Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N`. -/
 noncomputable def toRepHom : Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N :=
   Rep.ofHom (σ := (Rep.ofMulDistribMulAction G N).ρ) f.toIntertwiningMap
+
+/-- The intertwining map underlying `f.toRepHom` is `f.toIntertwiningMap`. This is not a `simp`
+lemma: it would keep `simp` from evaluating `f.toRepHom.hom x` by
+`MulDistribMulActionHom.toRepHom_hom_apply`. -/
+theorem toRepHom_hom : f.toRepHom.hom = f.toIntertwiningMap :=
+  (rfl)
 
 @[simp]
 theorem toRepHom_hom_apply (x : Additive M) :

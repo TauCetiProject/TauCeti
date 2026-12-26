@@ -159,7 +159,7 @@ theorem exact_unitOfUnits_unitOrd :
 injective: for `S = {v}` with `[v]` of order `h` in the class group, `D = hℤ`, and for `Q = ℤ/n`
 with `1 < n ∣ h` the map `D/n → ℤ/n` is zero on a nonzero group.
 Injectivity on the left is `Set.lTensor_unitOfUnits_injective`. -/
-theorem exact_lTensor_unitOfUnits_unitOrd (Q : Type*) [AddCommGroup Q] [Module ℤ Q] :
+theorem exact_lTensor_unitOfUnits_unitOrd (Q : Type*) [AddCommGroup Q] :
     Function.Exact ((TauCeti.SUnit.unitOfUnits S K).toAdditive.toIntLinearMap.lTensor Q)
       ((S.unitOrd K).toIntLinearMap.rangeRestrict.lTensor Q) :=
   lTensor_exact Q (exact_unitOfUnits_unitOrd S K).rangeRestrict
@@ -169,7 +169,7 @@ theorem exact_lTensor_unitOfUnits_unitOrd (Q : Type*) [AddCommGroup Q] [Module �
 `Q ⊗ Rˣ → Q ⊗ 𝒪_Sˣ` is injective. The image `D` of `Set.unitOrd` is a subgroup of the torsion-free
 group `⨁_{v ∈ S} ℤ`, hence flat over `ℤ`, so `Q ⊗ -` preserves the injectivity of `Rˣ → 𝒪_Sˣ` in
 the short exact sequence `0 → Rˣ → 𝒪_Sˣ → D → 0`. -/
-theorem lTensor_unitOfUnits_injective (Q : Type*) [AddCommGroup Q] [Module ℤ Q] :
+theorem lTensor_unitOfUnits_injective (Q : Type*) [AddCommGroup Q] :
     Function.Injective ((TauCeti.SUnit.unitOfUnits S K).toAdditive.toIntLinearMap.lTensor Q) :=
   LinearMap.lTensor_injective_of_exact_of_flat (S.unitOrd K).toIntLinearMap.rangeRestrict
     (LinearMap.surjective_rangeRestrict _) _ (TauCeti.SUnit.unitOfUnits_injective S K)

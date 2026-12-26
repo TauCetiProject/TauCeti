@@ -176,8 +176,8 @@ the ramification index alone is already the degree, and `e f ≤ [F : K]` by the
 identity.
 
 Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11. -/
-theorem ramificationIdx_mul_inertiaDeg_eq_finrank (p k : ℕ) [Fact p.Prime] {F : Type*} [Field F]
-    [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+theorem ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified (p k : ℕ) [Fact p.Prime]
+    {F : Type*} [Field F] [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
     (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
     Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
     [𝔔.LiesOver (Ideal.span {(p : ℤ)})] :
@@ -201,15 +201,15 @@ theorem inertiaDeg_eq_one_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [
     Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
     [𝔔.LiesOver (Ideal.span {(p : ℤ)})] : 𝔔.inertiaDeg (𝓞 K) = 1 := by
   have : FiniteDimensional K F := finiteDimensional {p ^ (k + 1)} K F
-  have h := ramificationIdx_mul_inertiaDeg_eq_finrank p k hur 𝔔
+  have h := ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified p k hur 𝔔
   rwa [ramificationIdx_eq_totient p k hur 𝔔, ← finrank_eq_totient_of_unramified p k F hur,
     Nat.mul_eq_left Module.finrank_pos.ne'] at h
 
 /-- **The Galois group fixes every prime above an unramified prime.** If `p` is unramified in `K`,
 every automorphism of a `p^(k+1)`-th cyclotomic extension `F / K` fixes every prime `𝔔` of `𝓞 F`
 above `p`. The decomposition group of `𝔔` has order `e f`, which is `[F : K]` by
-`ramificationIdx_mul_inertiaDeg_eq_finrank`, so it is the whole Galois group. Equivalently, `𝔔`
-is the only prime of `𝓞 F` above its contraction to `𝓞 K`. -/
+`ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified`, so it is the whole Galois group.
+Equivalently, `𝔔` is the only prime of `𝓞 F` above its contraction to `𝓞 K`. -/
 theorem smul_eq_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [Field F]
     [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
     (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
@@ -220,7 +220,8 @@ theorem smul_eq_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [Field F]
   have : IsGalois K F := isGalois {p ^ (k + 1)} K F
   refine (Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq
     (R := 𝓞 K) (G := F ≃ₐ[K] F) 𝔔).1 ?_ σ
-  rw [ramificationIdx_mul_inertiaDeg_eq_finrank p k hur 𝔔, IsGalois.card_aut_eq_finrank]
+  rw [ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified p k hur 𝔔,
+    IsGalois.card_aut_eq_finrank]
 
 /-- **A cyclotomic extension of full degree meets an unramified extension trivially.** For `A` and
 `B` intermediate fields of `Ω / K` with `B` a `p^(k+1)`-th cyclotomic extension of full degree

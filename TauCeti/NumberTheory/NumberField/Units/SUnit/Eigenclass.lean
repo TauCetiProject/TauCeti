@@ -41,15 +41,15 @@ The main result, `TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_bijective`, 
 Working through `D` rather than the full lattice `⨁_{w ∈ S_L} ℤ` is essential: `k ⊗ D → k ⊗ ⨁ ℤ`
 need not be injective.
 
-The cyclotomic case supplies `σ`. Let `p` be a prime unramified in `K` and `L` a `p^(k+1)`-th
+The cyclotomic case supplies `σ`. Let `p` be a prime unramified in `K` and `L` a `p^(n+1)`-th
 cyclotomic extension of `K`. Every automorphism of `L / K` fixes every prime above `p`
 (`IsCyclotomicExtension.smul_eq_of_unramified`), so for `S` the primes above `p` the bijection
 holds whenever `χ(σ) - 1` is a unit for some `σ`
 (`TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_bijective_of_unramified`). For `p` odd and `k`
-a `ZMod (p^(k+1))`-algebra, the automorphism inverting `ζ_{p^(k+1)}` does this for the inverse `ω⁻¹`
+a `ZMod (p^(n+1))`-algebra, the automorphism inverting `ζ_{p^(n+1)}` does this for the inverse `ω⁻¹`
 of the cyclotomic character: `ω⁻¹(σ) - 1 = -2`
-(`TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective`). Eigenclasses of
-`p`-units for `ω⁻¹` modulo `p^(k+1)` are thus eigenclasses of units.
+(`TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective_of_unramified`).
+Eigenclasses of `p`-units for `ω⁻¹` modulo `p^(n+1)` are thus eigenclasses of units.
 
 ## Main definitions
 
@@ -65,8 +65,8 @@ of the cyclotomic character: `ω⁻¹(σ) - 1 = -2`
   `S_L`-units.
 * `TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_bijective`: the eigenclass bijection.
 * `TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_bijective_of_unramified` and
-  `TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective`: its cyclotomic
-  cases.
+  `TauCeti.SUnit.charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective_of_unramified`: its
+  cyclotomic cases.
 
 ## References
 
@@ -153,7 +153,7 @@ theorem charEigenspaceMap_galoisUnitOfUnits_bijective {σ : L ≃ₐ[K] L}
       (((galoisUnitOfUnits (L := L) S).toIntertwiningMap.baseChange k).charEigenspaceMap χ) := by
   refine Representation.IntertwiningMap.charEigenspaceMap_bijective χ ?_
     (g := ((primesAbove (𝓞 K) (𝓞 L) S).unitOrd L).toIntLinearMap.rangeRestrict.baseChange k)
-    ?_ (s := σ) ?_ hχ
+    ?_ (s := σ) ?_ (fun _ _ h => hχ.smul_left_cancel.1 h)
   · rw [Representation.IntertwiningMap.coe_baseChange,
       MulDistribMulActionHom.toLinearMap_toIntertwiningMap, toMonoidHom_galoisUnitOfUnits,
       LinearMap.baseChange_eq_lTensor]
@@ -164,7 +164,10 @@ theorem charEigenspaceMap_galoisUnitOfUnits_bijective {σ : L ≃ₐ[K] L}
     exact Set.exact_lTensor_unitOfUnits_unitOrd _ L k
   · rw [Representation.baseChange_apply, ← LinearMap.baseChange_comp]
     congr 1
-    exact LinearMap.ext fun u => Subtype.ext (Set.unitOrd_smul S hσ u.toMul)
+    refine LinearMap.ext fun u => Subtype.ext ?_
+    rw [LinearMap.comp_apply, Representation.ofMulDistribMulAction_apply_apply,
+      LinearMap.codRestrict_apply, LinearMap.codRestrict_apply, AddMonoidHom.coe_toIntLinearMap,
+      Set.unitOrd_smul S hσ, ofMul_toMul]
 
 /-- **The eigenclass isomorphism** `(k ⊗ (𝓞 L)ˣ)^χ ≃ (k ⊗ 𝒪_{S_L}ˣ)^χ`, for `σ ∈ Aut(L / K)` fixing
 every prime of `𝓞 L` above `S` with `χ(σ) - 1` a unit of `k`; it is the restriction of the
@@ -222,8 +225,8 @@ a `ZMod (p^(n+1))`-algebra. For the inverse `ω⁻¹` of the cyclotomic characte
 
 The cyclotomic character is onto `(ZMod (p^(n+1)))ˣ`, as `Φ_{p^(n+1)}` is irreducible over `K`;
 the automorphism `σ` with `ω(σ) = -1` has `ω⁻¹(σ) - 1 = -2`, a unit since `p` is odd. -/
-theorem charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective (hp : p ≠ 2) (n : ℕ)
-    [IsCyclotomicExtension {p ^ (n + 1)} K L]
+theorem charEigenspaceMap_galoisUnitOfUnits_inv_autToPow_bijective_of_unramified (hp : p ≠ 2)
+    (n : ℕ) [IsCyclotomicExtension {p ^ (n + 1)} K L]
     (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
       Algebra.IsUnramifiedAt ℤ 𝔮) {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 1)))
     [Algebra (ZMod (p ^ (n + 1))) k] :
