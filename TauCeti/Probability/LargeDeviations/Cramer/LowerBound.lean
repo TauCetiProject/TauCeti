@@ -34,7 +34,8 @@ holds for `ν` too, for every `k`, and so does the bound with the rate `J = inf_
 The functions `ν_k.logMGF` increase to `ν.logMGF`. By the Fenchel–Moreau theorem the conjugate of
 `J` is `sup_k ν_k.logMGF = ν.logMGF`, so `I` is the biconjugate of `J`. Since the `I_k` are convex
 and decrease in `k`, the lower semicontinuous regularization of `J` is convex, so it is the
-biconjugate: `I x = liminf_{y → x} J y`. A lower bound of `J` on an open set is therefore one of `I`.
+biconjugate: `I x = liminf_{y → x} J y`. A lower bound of `J` on an open set is therefore one of
+`I`.
 
 This replaces the argument by compactness of sublevel sets in the proof of Dembo and Zeitouni on the
 real line, and it needs no case distinction on the support of `ν`.
