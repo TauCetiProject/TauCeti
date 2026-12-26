@@ -129,10 +129,10 @@ theorem hasMaximalSpanOne_iff_closure_sub_eq_top :
 /-- A measure with atoms at two consecutive integers has maximal span one: the difference
 `(k + 1) - k = 1` of two atoms generates `ℤ`. -/
 theorem hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero
-    {k : ℤ} (hk : μ {k} ≠ 0) (hk₁ : μ {k + 1} ≠ 0) : μ.HasMaximalSpanOne := by
-  rw [hasMaximalSpanOne_iff_closure_sub_eq_top, eq_top_iff, ← Int.zmultiples_one,
-    AddSubgroup.zmultiples_le]
-  exact AddSubgroup.subset_closure ⟨k + 1, hk₁, k, hk, add_sub_cancel_left k 1⟩
+    {k : ℤ} (hk : μ {k} ≠ 0) (hk₁ : μ {k + 1} ≠ 0) : μ.HasMaximalSpanOne :=
+  (hasMaximalSpan_one_iff (c := 0)).1
+    (hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero one_pos
+      (by simp) hk (by simpa using hk₁))
 
 /-- The Bernoulli law `Ber(x, y, p)` on `ℤ`, with mass `p` at `x` and `1 - p` at `y`, has maximal
 span one if and only if `x` and `y` are consecutive integers and `0 < p < 1`. -/

@@ -36,6 +36,8 @@ finite-dimensionality of integral-weight modular forms passes to `HalfIntegralFo
 
 ## Main results
 
+* `TauCeti.HalfIntegralForm.isZeroAtImInfty_cuspQuotient_iff_mul_self_slash`: a cusp quotient of
+  `f` tends to `0` exactly when the corresponding slash of `f²` does.
 * `TauCeti.HalfIntegralForm.mul_slash_of_mem_Gamma0`: the product law
   `(f g) ∣[k+l+1] γ = χ₄(d)^{k+l+1} f g` on `Γ ∩ Γ₀(4)`.
 * `TauCeti.HalfIntegralForm.mulTheta_injective`: multiplication by `θ` is injective.
@@ -74,6 +76,23 @@ theorem norm_mul_slash_apply (k l : ℕ) (f g : ℍ → ℂ) (A : SL(2, ℤ)) (z
   congr 2
   push_cast
   ring
+
+/-- **Cusp quotients through the square.** The cusp quotient `|f(A z)| / |c z + d|^{k+1/2}` tends
+to `0` at `i∞` exactly when the weight-`2k+1` slash of `f²` by `A` does: by
+`TauCeti.HalfIntegralForm.norm_mul_slash_apply`, the norm of the latter is the square of the
+former. -/
+theorem isZeroAtImInfty_cuspQuotient_iff_mul_self_slash (f : ℍ → ℂ) (A : SL(2, ℤ)) :
+    IsZeroAtImInfty (fun z : ℍ ↦ ‖f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2)) ↔
+      IsZeroAtImInfty ((f * f) ∣[(k + k + 1 : ℤ)] A) := by
+  set Q := fun z : ℍ ↦ ‖f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2)
+  have hQ (z : ℍ) : 0 ≤ Q z := by positivity
+  have hn : (fun z ↦ ‖((f * f) ∣[(k + k + 1 : ℤ)] A) z‖) = fun z ↦ Q z * Q z :=
+    funext fun z ↦ norm_mul_slash_apply k k f f A z
+  rw [IsZeroAtImInfty, ZeroAtFilter, IsZeroAtImInfty, ZeroAtFilter,
+    tendsto_zero_iff_norm_tendsto_zero (f := (f * f) ∣[(k + k + 1 : ℤ)] A), hn]
+  refine ⟨fun h ↦ by simpa using h.mul h, fun h ↦ ?_⟩
+  simpa [Function.comp_def, Real.sqrt_mul_self (hQ _)] using
+    (Real.continuous_sqrt.tendsto 0).comp h
 
 /-- **Products satisfy the integral-weight cusp condition.** If `f` satisfies the cusp condition in
 weight `k + 1/2` and `g` in weight `l + 1/2`, then every `SL(2, ℤ)`-translate of `f g` in weight

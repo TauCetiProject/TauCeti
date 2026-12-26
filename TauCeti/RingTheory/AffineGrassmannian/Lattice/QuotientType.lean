@@ -250,8 +250,7 @@ private noncomputable def relQuotientDiagonalMaximalIdealEquiv [DecidableEq ι] 
     (hϖ : Irreducible ϖ) (hξ : IsUnit (algebraMap R K ϖ)) (ν : ι → ℕ) :
     RelQuotient (standard R K ι) (diagonal (fun i ↦ (ν i : ℤ)) hξ) ≃ₗ[R]
       ∀ i, R ⧸ maximalIdeal R ^ ν i :=
-  (relQuotientDiagonalEquiv ν hξ).trans (LinearEquiv.piCongrRight fun i ↦
-    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  (relQuotientDiagonalEquiv ν hξ).trans (hϖ.piQuotientSpanPowEquiv ν)
 
 /-- **Lattices of determinant `ϖ ^ (N + 1)`.** Let `ϖ` be a uniformizer of `R` and `Λ ⊆ R^ι` a
 lattice of determinant `ϖ ^ (N + 1)`. Either `Λ` contains `ϖ ^ N R^ι`, or `R^ι ⧸ Λ` is isomorphic to
@@ -336,17 +335,9 @@ theorem isTypeLE_standard_iff_hasQuotientTypeLE {K : Type*} [Field K] [Algebra R
   let e := Submodule.comapSubtypeEquivOfLe (toSubmodule_le_toSubmodule.2 hΛ)
   let f := (Submodule.quotientEquivPiSpanOfBasis _ b (c.map e.symm) (fun i ↦ t ^ ν i) fun i ↦
     Subtype.ext <| by simpa [e, ← map_pow] using hbc i).trans
-      (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ (maximalIdeal R ^ ν i)
-        (by rw [ht.maximalIdeal_eq, Ideal.span_singleton_pow]))
-  rw [hasQuotientTypeLE_iff_sum_min_le hΛ f, majorizes_iff_forall_sum_min_le, eq_comm]
-  refine and_congr (by norm_cast) ⟨fun h k ↦ by exact_mod_cast h k, fun h k ↦ ?_⟩
-  obtain ⟨k, rfl⟩ | hk := em (∃ n : ℕ, (n : ℤ) = k)
-  · exact_mod_cast h k
-  -- A negative level truncates every entry to the same value.
-  have hk' (n : ℕ) : min k (n : ℤ) = k := min_eq_left <| by
-    by_contra! hn
-    exact hk ⟨k.toNat, by omega⟩
-  simp [hk']
+      (ht.piQuotientSpanPowEquiv ν)
+  rw [hasQuotientTypeLE_iff_sum_min_le hΛ f, eq_comm]
+  exact majorizes_natCast_iff_forall_sum_min_le
 
 section ExactType
 

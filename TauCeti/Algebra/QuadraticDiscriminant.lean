@@ -57,6 +57,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   from the origin.
 * `TauCeti.add_mul_sq_add_mul_sq_pos_of_quadratic_lower_bound`: sufficiently large quadratic
   penalties make an expression with a quadratic lower bound positive away from the origin.
+* `TauCeti.add_mul_sq_add_mul_sq_nonneg_of_quadratic_lower_bound`: the nonnegative bound
+  at or above the threshold, with no restriction on the two variables.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -373,6 +375,19 @@ theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
     linear_combination hk - (s + b + 2 * t) * ht
 
 namespace TauCeti
+
+/-- A positive penalty on `u²` and a penalty on `w²` at least `C + C² / (4 * δ)`
+make an expression bounded below by `-C * w² - C * u * w` nonnegative. -/
+theorem add_mul_sq_add_mul_sq_nonneg_of_quadratic_lower_bound
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {q u w C α δ : K} (hδ : 0 < δ) (hα : C + C ^ 2 / (4 * δ) ≤ α)
+    (hlower : -C * w ^ 2 - C * u * w ≤ q) : 0 ≤ q + α * w ^ 2 + δ * u ^ 2 := by
+  have hgap : C ^ 2 ≤ (α - C) * (4 * δ) :=
+    (div_le_iff₀ (mul_pos (by norm_num) hδ)).mp (by linarith only [hα])
+  have hdiscrim : discrim δ (-C) (α - C) ≤ 0 := by
+    rw [discrim]
+    linarith only [hgap]
+  linarith only [nonneg_of_discrim_le_zero hδ hdiscrim u w, hlower]
 
 /-- If `q` is bounded below by `-C * w ^ 2 - C * u * w`, a positive coefficient `δ`
 on `u ^ 2` and a coefficient `α > C + C ^ 2 / (4 * δ)` on `w ^ 2` make the sum

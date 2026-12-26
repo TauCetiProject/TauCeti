@@ -31,6 +31,9 @@ target.
   `LinearMap.SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero`: through a left-separating
   sesquilinear map, a nonzero vector pairs nontrivially with some vector, and two nonzero vectors
   pair nontrivially with a common vector.
+* `LinearMap.SeparatingLeft.injective_of_pairing` and
+  `LinearMap.SeparatingRight.injective_of_pairing`: one half of a pairing-preserving pair of maps is
+  injective if the source pairing is separating on that side.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
@@ -91,6 +94,29 @@ theorem SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero (hB : B.Separating
   · exact ⟨u, hu, hyu⟩
 
 end Separating
+
+section PairingMaps
+
+variable {S₁ S₂ R₁ R₂ M M₁ M₂ N₁ N₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁]
+  [Semiring R₂] [AddCommMonoid M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommMonoid N₁] [Module R₁ N₁] [AddCommMonoid N₂] [Module R₂ N₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {C : N₁ →ₛₗ[I₁] N₂ →ₛₗ[I₂] M}
+
+/-- If a pair of maps preserves a pairing and the source pairing is left-separating, then the left
+map is injective. The right map need not be linear. -/
+theorem SeparatingLeft.injective_of_pairing [AddCommGroup M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+    [Module R₂ M₂] {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M} (hB : B.SeparatingLeft) {f : M₁ →ₗ[R₁] N₁}
+    {g : M₂ → N₂} (hpair : ∀ x y, C (f x) (g y) = B x y) : Function.Injective f :=
+  (injective_iff_map_eq_zero f).2 fun x hx ↦ hB x fun y ↦ by rw [← hpair, hx, map_zero₂]
+
+/-- If a pair of maps preserves a pairing and the source pairing is right-separating, then the
+right map is injective. The left map need not be linear. -/
+theorem SeparatingRight.injective_of_pairing [AddCommMonoid M₁] [Module R₁ M₁] [AddCommGroup M₂]
+    [Module R₂ M₂] {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M} (hB : B.SeparatingRight) {f : M₁ → N₁}
+    {g : M₂ →ₗ[R₂] N₂} (hpair : ∀ x y, C (f x) (g y) = B x y) : Function.Injective g :=
+  (injective_iff_map_eq_zero g).2 fun y hy ↦ hB y fun x ↦ by rw [← hpair, hy, map_zero]
+
+end PairingMaps
 
 variable {R S M P : Type*} [Semiring R] [CommSemiring S] [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S}

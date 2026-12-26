@@ -53,6 +53,16 @@ random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
 
+More generally, sampling along a random time reduces to sets: if the event that `τ` is finite and
+`(τ ω, ω) ∈ B` is `m'`-measurable for every `m`-measurable `B ⊆ ι × Ω`, then for every `m`-strongly
+measurable `f` the function equal to `f (τ ω, ω)` on `{τ ≠ ⊤}` and to `0` elsewhere is `m'`-strongly
+measurable (`MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet`).
+
+If a process is bounded by `a` before a random time `τ`, the norm of the process stopped at `τ` is
+at each time at most the maximum of `a` and its norm at any later time
+(`MeasureTheory.eNorm_stoppedProcess_le_max`), and its supremum up to time `t` is at most `a` plus
+the norm of the value at `min τ t` (`MeasureTheory.iSup_eNorm_stoppedProcess_le_add`).
+
 For a strongly progressive process on a second-countable linear order, the stopped value at any
 stopping time is strongly measurable for the σ-algebra of that stopping time
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
@@ -107,6 +117,10 @@ from a step of the proof of `ProjectionSetting.IsAdmissible.isProjection_iff_int
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/GeneralTheory/Projection.lean` by Rémy Degenne.
+
+The statement of `MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet` is adapted from
+the file `BrownianMotion/GeneralTheory/Optional.lean` by Rémy Degenne in the same repository, at the
+same commit and under the same license. The proof is new.
 -/
 
 public section
@@ -186,6 +200,35 @@ theorem stoppedProcess_of_eq [LinearOrder ι] {f : ι → Ω → β} {i : ι} {�
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hji, min_eq_right hji]
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hij, min_eq_right hij]
 
+/-- On a finite-time slice of a random time with values in `WithTop ℕ`, the stopped value is the
+value of the process at that time, with the time cast to `WithTop ℕ` as a natural number. -/
+theorem stoppedValue_of_eq_natCast {u : ℕ → Ω → β} {τ : Ω → WithTop ℕ} {n : ℕ} {ω : Ω}
+    (h : τ ω = n) : stoppedValue u τ ω = u n ω :=
+  stoppedValue_of_eq (h.trans (Nat.cast_withTop n))
+
+/-- If the extended norm of `u` at time `j` is at most `a` as soon as `j < τ ω`, then the stopped
+value at `j` has extended norm at most the maximum of `a` and the extended norm of the stopped value
+at any later time `k`: from the time `τ ω` on, the stopped process is constant. -/
+theorem eNorm_stoppedProcess_le_max [LinearOrder ι] [ENorm β] {j k : ι} {ω : Ω} {a : ENNReal}
+    (ha : j < τ ω → ‖u j ω‖ₑ ≤ a) (hjk : j ≤ k) :
+    ‖stoppedProcess u τ j ω‖ₑ ≤ max a ‖stoppedProcess u τ k ω‖ₑ := by
+  rcases le_or_gt (τ ω) j with h | h
+  · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
+    exact le_max_right _ _
+  · rw [stoppedProcess_eq_of_le h.le]
+    exact (ha h).trans (le_max_left _ _)
+
+/-- If `‖u s ω‖ ≤ a` for all `s < τ ω`, the supremum over the times `s ≤ t` of the norm of `u`
+stopped at `τ` is at most `a` plus the norm of the value at `min τ t`: only the value at `τ` is not
+controlled by `a`. -/
+theorem iSup_eNorm_stoppedProcess_le_add [LinearOrder ι] [ENorm β] {t : ι} {ω : Ω}
+    {a : ENNReal}
+    (ha : ∀ s : ι, s < τ ω → ‖u s ω‖ₑ ≤ a) :
+    ⨆ s ≤ t, ‖stoppedProcess u τ s ω‖ₑ ≤ a + ‖stoppedValue u (fun ω ↦ min (τ ω) t) ω‖ₑ := by
+  simp only [min_comm (τ _), ← stoppedProcess_eq_stoppedValue_apply]
+  exact iSup₂_le fun s hs ↦ (eNorm_stoppedProcess_le_max (ha s) hs).trans
+    (max_le_add_of_nonneg zero_le zero_le)
+
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/
 theorem stoppedValue_add_const_sub_stoppedValue [Add ι] [Sub β] (t : ι) {ω : Ω} (h : τ ω ≠ ⊤) :
@@ -239,6 +282,34 @@ omit [Nonempty ι] in
 /-- A random time that never takes the value `⊤` is covered by its finite level sets. -/
 theorem iUnion_setOf_eq_coe_eq_univ (hτ : ∀ ω, τ ω ≠ ⊤) : ⋃ i : ι, {ω | τ ω = i} = Set.univ :=
   Set.iUnion_eq_univ_iff.2 fun ω ↦ (WithTop.ne_top_iff_exists.1 (hτ ω)).imp fun _ ↦ Eq.symm
+
+/-- Sampling along a random time `τ` reduces to sets: if for every `mp`-measurable `B ⊆ ι × Ω` the
+event that `τ` is finite and `(τ ω, ω) ∈ B` is `m'`-measurable, then for every `mp`-strongly
+measurable `f` the function equal to `f (τ ω, ω)` on `{τ ≠ ⊤}` and to `0` elsewhere is
+`m'`-strongly measurable. No measurability of `τ` and no metrizability of the values is assumed. -/
+theorem stronglyMeasurable_indicator_comp_of_measurableSet {E : Type*} [TopologicalSpace E]
+    [Zero E] {mp : MeasurableSpace (ι × Ω)} {m' : MeasurableSpace Ω}
+    (h : ∀ B, MeasurableSet[mp] B →
+      MeasurableSet[m'] {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B})
+    {f : ι × Ω → E} (hf : StronglyMeasurable[mp] f) :
+    StronglyMeasurable[m'] ({ω | τ ω ≠ ⊤}.indicator fun ω ↦ f ((τ ω).untopA, ω)) := by
+  have hs : MeasurableSet[m'] {ω | τ ω ≠ ⊤} := by
+    simpa [WithTop.ne_top_iff_exists] using h Set.univ .univ
+  -- on the event `{τ ≠ ⊤}` the sampling map is measurable, since the preimage of `B` is the trace
+  -- of the event in the hypothesis
+  have hg : Measurable[Subtype.instMeasurableSpace, mp]
+      fun ω : {ω | τ ω ≠ ⊤} ↦ ((τ ω).untopA, (ω : Ω)) := by
+    refine fun B hB ↦ ⟨_, h B hB, ?_⟩
+    ext ⟨ω, hω⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
+    simp [← ht]
+  classical
+  rw [← Set.piecewise_eq_indicator]
+  refine stronglyMeasurable_of_restrict_of_restrict_compl hs ?_ ?_
+  · rw [Set.domRestrict_piecewise]
+    exact hf.comp_measurable hg
+  · rw [Set.domRestrict_piecewise_compl]
+    exact stronglyMeasurable_const
 
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
