@@ -29,8 +29,9 @@ on `X` when `X` has no rational point. This file bounds the failure by the index
 * In particular, **for a curve of index one every `k`-rational divisor class is the class of a
   line bundle on `X`**
   (`TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_surjective_of_curveIndex_eq_one`).
-  This is how a rational divisor of odd degree on a hyperelliptic curve, which always carries a
-  rational divisor of degree two, makes every rational divisor class representable.
+  For example, on a hyperelliptic curve given as a double cover `π : X → ℙ¹` (such as
+  `y² + h(x) y = f(x)`), the fibre `π⁻¹(∞)` is a rational divisor of degree two, so a rational
+  divisor of odd degree makes every rational divisor class representable.
 
 The bound is sharp in general: the pointless real conic has index two, and there `Pic(X) = 2ℤ`
 has index two in `Pic_{X/ℝ}(ℝ) = ℤ`.
