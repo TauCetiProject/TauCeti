@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.EnergyCount
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
@@ -20,7 +21,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.WeaklyExact
-import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -43,11 +43,14 @@ equation `(du - X_K)^{0,1} = 0` with finite energy, whose loops along every end 
 
 All ends are read in the positive end charts `φ'_q` (`TauCeti.Floer.positiveEndChart`), where the
 end `q` carries the Hamiltonian `H'_q` (`TauCeti.Floer.positiveEndHamiltonian`): `H_q` on the two
-inputs, and `(t, x) ↦ -H_∞(-t, x)` on the output. The orbits at the two inputs are assumed
-contractible.
+inputs, and `(t, x) ↦ -H_∞(-t, x)` on the output. Except where stated, the orbits at the two inputs
+are assumed contractible.
 
-* **The ends.** The loops `x_q` are contractible one-periodic orbits of `H'_q`, also at the output,
-  and the actions of the loops of `u` along the end `q` tend to `A(x_q)`.
+* **The ends.** The loops `x_q` are one-periodic orbits of `H'_q`, and `u` converges to them in
+  `C¹`: `∂ₛ(u ∘ φ'_q) → 0` and `∂ₜ(u ∘ φ'_q) → X_{H'_q}(x_q)`. This holds in every closed manifold,
+  whether or not `ω` is weakly exact or the orbits are contractible. With contractible inputs, the
+  loop `x_∞` at the output is contractible too, and the actions of the loops of `u` along the end
+  `q` tend to `A(x_q)`.
 * **The energy.** The energy of `u` is `-∑_q A(x_q) - ∫_S R_K(u)`, where `R_K` is the curvature of
   `K`. The integrals `∫_S R_K(u)` are at least `-C` for a constant `C` which does not depend on `u`,
   so the energy is at most `-∑_q A(x_q) + C`, uniformly on the moduli space. For the pair-of-pants
@@ -76,8 +79,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerPairOfPants.congr` and `mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`: only the values
   on `S` matter, so membership in the moduli space can be tested on any extension of the map.
-* `IsFloerPairOfPants.mem_periodicSolutions`, `IsFloerPairOfPants.exists_isCap` and
-  `IsFloerPairOfPants.tendsto_contractibleLoopAction`: the ends of a Floer pair of pants.
+* `IsFloerPairOfPants.mem_periodicSolutions`, `IsFloerPairOfPants.tendsto_tangentBundle_mfderiv`
+  and `IsFloerPairOfPants.tendsto_curveVelocity_fst`: the asymptotic loops are orbits, and the
+  convergence to them holds in `C¹`, in every closed manifold.
+* `IsFloerPairOfPants.exists_isCap` and `IsFloerPairOfPants.tendsto_contractibleLoopAction`: the
+  ends of a Floer pair of pants with contractible inputs.
 * `IsFloerPairOfPants.setIntegral_floerEnergyDensity` and
   `IsFloerPairOfPants.setIntegral_floerEnergyDensity_le`: the energy identity and the energy bound.
 * `exists_isFloerPairOfPants`: solutions of finite energy are Floer pairs of pants, if the orbits
@@ -256,6 +262,100 @@ private theorem exists_smooth_endStructure (q : Puncture) (t : ℝ) :
     (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
   exact ⟨J₀, fun x v ↦ by rw [← hJe q _ t x (le_max_left T₀ 1)]; exact h x v⟩
 
+/-! ### The ends in a closed manifold
+
+These results do not need `ω` to be weakly exact, nor the orbits to be contractible or
+nondegenerate. -/
+
+section Asymptotics
+
+include hω hK hKH hH hHs hJ hJt hJe
+
+omit [T2Space M] [CompactSpace M] in
+/-- The end `q` of a Floer pair of pants, read in the positive end chart, is a smooth Floer
+half-cylinder of period one in `t` with finite energy, for the end Hamiltonian `H'_q` and the end
+structures `J_q(t)`. -/
+private theorem IsFloerPairOfPants.halfCylinder (hu : IsFloerPairOfPants ω K J x u) (q : Puncture) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) (Ioi 0 ×ˢ univ) ∧
+      (∀ s t, (u ∘ positiveEndChart q) (s, t + 1) = (u ∘ positiveEndChart q) (s, t)) ∧
+      (∀ z : ℝ × ℝ, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq q z.2 ((u ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (u ∘ positiveEndChart q)) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) := by
+  obtain ⟨-, hA0, hAl⟩ := hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K) (J := fun _ ↦ J)
+    (u := fun _ ↦ u) (fun _ ↦ hJt) (fun _ ↦ hu.isComplexLinearMap) (fun _ ↦ hu.integrableOn)
+    fun _ ↦ le_rfl
+  obtain ⟨h₁, h₂, h₃, h₄, -⟩ := hω.contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart
+    (hKH q) (hH q) ((hHs q).of_le (by simp)) ((endStructures hω hJ hJt hJe).2.1 q) (hJe q)
+    (hu.contMDiffOn hω hK hJ) hu.isComplexLinearMap hA0 (hAl 0)
+  exact ⟨h₁, h₂, h₃, h₄⟩
+
+/-- The ends of a Floer pair of pants in a closed manifold: the asymptotic loops are orbits, and the
+derivatives converge to those of the stationary cylinders over them. -/
+private theorem IsFloerPairOfPants.asymptotics_aux (hu : IsFloerPairOfPants ω K J x u)
+    (q : Puncture) :
+    x q ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 ∧
+      ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto (fun z ↦ (⟨u (positiveEndChart q z),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) z w⟩ : TangentBundle I M))
+        (atTop ×ˢ 𝓝 t)
+        (𝓝 ⟨x q t, w.2 • ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)⟩) := by
+  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hu.halfCylinder hω hK hKH hH hHs hJ hJt hJe q
+  have hH' := contMDiff_uncurry_positiveEndHamiltonian (q := q)
+    ((hHs q).of_le (m := 3) (by norm_num))
+  have hHp := periodic_positiveEndHamiltonian (hH q)
+  have hJ' (α : M) := (hJq q α).of_le (m := 2) (by norm_num)
+  exact ⟨hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ' (hJqt q) (hJqp q) h₁ h₂ h₃
+      h₄ (hu.tendsto_apply q),
+    hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ' (hJqt q) (hJqp q) h₁ h₂ h₃ h₄
+      (hu.tendsto_apply q)⟩
+
+/-- The asymptotic loops of a Floer pair of pants in a closed manifold are one-periodic orbits of
+the end Hamiltonians. -/
+theorem IsFloerPairOfPants.mem_periodicSolutions (hu : IsFloerPairOfPants ω K J x u)
+    (q : Puncture) :
+    x q ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
+  (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe q).1
+
+/-- **Floer pairs of pants converge to their orbits in `C¹`.** Along every end `q` of a Floer pair
+of pants `u` in a closed manifold, read in the positive end chart, the derivatives of `u` converge
+in the tangent bundle to those of the stationary cylinder over the orbit `x_q`:
+`d(u ∘ φ'_q)(s, t) w → w₂ X_{H'_q(t)}(x_q(t))` for `w = (w₁, w₂)`, jointly as `s → ∞` and in `t`. By
+definition only the loops of `u` converge, in `C⁰`. -/
+theorem IsFloerPairOfPants.tendsto_tangentBundle_mfderiv (hu : IsFloerPairOfPants ω K J x u)
+    (q : Puncture) (t : ℝ) (w : ℝ × ℝ) :
+    Tendsto (fun z ↦ (⟨u (positiveEndChart q z),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) z w⟩ : TangentBundle I M)) (atTop ×ˢ 𝓝 t)
+      (𝓝 ⟨x q t, w.2 • ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)⟩) :=
+  (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe q).2 t w
+
+/-- **`∂ₛu → 0` along the ends of a Floer pair of pants.** The velocities of the curves
+`s ↦ u(φ'_q(s, t))` along every end `q` converge in the tangent bundle to zero over the orbit `x_q`,
+jointly as `s → ∞` and in `t`. This is the condition on the ends in the Fredholm theory of the
+linearized Floer operator along `u`; the limit of `∂ₜu` follows from it and the Floer equation
+(`TauCeti.SmoothTwoForm.tendsto_curveVelocity_snd_of_floer`). -/
+theorem IsFloerPairOfPants.tendsto_curveVelocity_fst (hu : IsFloerPairOfPants ω K J x u)
+    (q : Puncture) (t : ℝ) :
+    Tendsto (fun z : ℝ × ℝ ↦ (⟨u (positiveEndChart q z),
+        Manifold.curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ :
+          TangentBundle I M))
+      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x q t, 0⟩) := by
+  have h := hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (1, 0)
+  rw [zero_smul] at h
+  refine h.congr' ?_
+  filter_upwards [(eventually_gt_atTop 0).prod_inl _] with z hz
+  have hd := ((hu.halfCylinder hω hK hKH hH hHs hJ hJt hJe q).1.contMDiffAt
+    ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt (by simp)
+  exact congrArg (Bundle.TotalSpace.mk' E (u (positiveEndChart q z)))
+    (Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ u (positiveEndChart q (a, b))) hd).symm
+
+end Asymptotics
+
 include hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe
 
 /-- **The translated ends of Floer pairs of pants converge.** Let `u k` be smooth solutions of the
@@ -340,23 +440,20 @@ theorem IsFloerPairOfPants.exists_isCap_apply (hu : IsFloerPairOfPants ω K J x 
     (fun r hr ↦ ⟨0, le_rfl, exists_isCap_comp_positiveEndChart_of_tendsto
       (hu.contMDiffOn hω hK hJ) hr (hx r hr) (hu.tendsto r)⟩) q hs
 
-/-- The ends of a Floer pair of pants: the asymptotic loops are contractible one-periodic orbits,
-and the actions of the end loops tend to theirs. -/
+/-- The ends of a Floer pair of pants: the asymptotic loops are contractible, and the actions of the
+end loops tend to theirs. -/
 private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω K J x u) (q : Puncture) :
-    x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 ∧
-      (∃ w, IsCap I w (x q)) ∧
+    (∃ w, IsCap I w (x q)) ∧
       Tendsto (fun s ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
         fun t ↦ u (positiveEndChart q (s, t))) atTop
           (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))) := by
   -- Along any heights `R k → ∞` the translated ends converge to the cylinder over `x q`.
   have key {R : ℕ → ℝ} (hR : Tendsto R atTop atTop) :
-      x q ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 ∧
       (∃ w, IsCap I w (x q)) ∧ ∃ φ : ℕ → ℕ,
         Tendsto (fun n ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
           fun t ↦ u (positiveEndChart q (R (φ n), t))) atTop
             (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))) := by
-    obtain ⟨φ, v, hφ, hv, hvper, hvfl, -, hpt, hact⟩ := exists_subseq_tendsto_end hω hωe hK hKH
+    obtain ⟨φ, v, hφ, -, -, -, -, hpt, hact⟩ := exists_subseq_tendsto_end hω hωe hK hKH
       hH hHs hJ hJt hJ₀ hJe (u := fun _ ↦ u) (fun _ ↦ hu) (fun _ ↦ le_rfl) q
       (fun _ ↦ hu.exists_isCap_apply hω hK hJ hx q zero_le_one) hR
     have hvx (s t : ℝ) : v (s, t) = x q t := by
@@ -364,24 +461,15 @@ private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω K J x u)
       simpa [Function.comp_def] using (hu.tendsto_apply q t).comp
         (tendsto_atTop_add_const_left _ s (hR.comp hφ.tendsto_atTop))
     have hv₀ : (fun t ↦ v (0, t)) = x q := funext (hvx 0)
-    refine ⟨hv₀ ▸ mem_periodicSolutions_of_forall_apply_eq (hv.mdifferentiable two_ne_zero) hvper
-      hvfl fun s t ↦ (hvx s t).trans (hvx 0 t).symm, hv₀ ▸ (hact 0).1, φ, ?_⟩
+    refine ⟨hv₀ ▸ (hact 0).1, φ, ?_⟩
     simpa [hv₀] using (hact 0).2
-  obtain ⟨hper, hcap, -⟩ := key tendsto_natCast_atTop_atTop
-  exact ⟨hper, hcap, tendsto_of_subseq_tendsto fun _ hR ↦ (key hR).2.2⟩
-
-/-- The asymptotic loops of a Floer pair of pants with contractible inputs are one-periodic orbits
-of the end Hamiltonians. -/
-theorem IsFloerPairOfPants.mem_periodicSolutions (hu : IsFloerPairOfPants ω K J x u)
-    (q : Puncture) :
-    x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).1
+  exact ⟨(key tendsto_natCast_atTop_atTop).1, tendsto_of_subseq_tendsto fun _ hR ↦ (key hR).2⟩
 
 /-- If the asymptotic orbits of a Floer pair of pants at the two inputs are contractible, then so is
 its asymptotic orbit at the output. -/
 theorem IsFloerPairOfPants.exists_isCap (hu : IsFloerPairOfPants ω K J x u) (q : Puncture) :
     ∃ w, IsCap I w (x q) :=
-  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).2.1
+  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).1
 
 /-- The actions of the loops of a Floer pair of pants along an end tend to the action of its
 asymptotic orbit there. -/
@@ -390,7 +478,7 @@ theorem IsFloerPairOfPants.tendsto_contractibleLoopAction (hu : IsFloerPairOfPan
     Tendsto (fun s ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
       fun t ↦ u (positiveEndChart q (s, t))) atTop
         (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))) :=
-  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).2.2
+  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).2
 
 /-- **The energy of a Floer pair of pants** is minus the sum of the actions of its asymptotic
 orbits, read in the positive end charts, minus the integrated curvature of the perturbation. -/
@@ -711,7 +799,7 @@ private theorem exists_subseq_levels {u : ℕ → ℝ × ℝ → M}
     (fun _ q w x hw ↦ hKH q w x ((le_max_left _ _).trans hw))
     (fun _ q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs))
     (fun k ↦ (hu k).contMDiffOn hω hK hJ) (fun k ↦ (hu k).isComplexLinearMap) hA0 hAl
-    (fun q ↦ (hu 0).mem_periodicSolutions hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q)
+    (fun q ↦ (hu 0).mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q)
     fun k q ↦ (hemb.continuous.tendsto _).comp ((hu k).tendsto_apply q 0)
   refine ⟨φ, hφ, fun q ↦ ?_⟩
   obtain ⟨m, σ, hσ, htop, hb, hheavy, -, γ, Z, w₀, hγm, hγ, hlev, hbase⟩ :=
