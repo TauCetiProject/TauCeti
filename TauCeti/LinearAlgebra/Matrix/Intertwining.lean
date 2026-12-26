@@ -93,6 +93,82 @@ theorem mul_eq_mul_smul_add_one_sub_smul {A n p : Type*} [CommRing A] [Fintype n
       rw [h_e, hstab]
       simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, hg]
 
+section Rectangular
+variable {ι κ μ R : Type*} [Semiring R]
+
+/-- A rectangular matrix `P` intertwines the square matrices `A` and `B` when `P A = B P`. -/
+def RectIntertwines [Fintype ι] [Fintype κ] (P : Matrix κ ι R)
+    (A : Matrix ι ι R) (B : Matrix κ κ R) : Prop :=
+  P * A = B * P
+@[simp]
+theorem rectIntertwines_iff [Fintype ι] [Fintype κ]
+    (P : Matrix κ ι R) (A : Matrix ι ι R) (B : Matrix κ κ R) :
+    RectIntertwines P A B ↔ P * A = B * P := Iff.rfl
+
+namespace RectIntertwines
+variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype μ] [DecidableEq μ]
+variable {P Q : Matrix κ ι R} {S : Matrix μ κ R}
+variable {A A' : Matrix ι ι R} {B B' : Matrix κ κ R} {C : Matrix μ μ R}
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Rectangular intertwining is closed under addition.  This includes mixing repeated blocks. -/
+theorem add (hP : RectIntertwines P A B) (hQ : RectIntertwines Q A B) :
+    RectIntertwines (P + Q) A B := by
+  unfold RectIntertwines at hP hQ ⊢
+  rw [Matrix.add_mul, Matrix.mul_add, hP, hQ]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- A finite sum of rectangular intertwiners is again a rectangular intertwiner. -/
+theorem finset_sum {α : Type*} (s : Finset α) (F : α → Matrix κ ι R)
+    (hF : ∀ x ∈ s, RectIntertwines (F x) A B) :
+    RectIntertwines (∑ x ∈ s, F x) A B :=
+  Finset.sum_induction F (RectIntertwines · A B) (fun _ _ ↦ add) (by simp) hF
+
+omit [DecidableEq ι] [DecidableEq κ] [DecidableEq μ] in
+/-- Rectangular intertwiners compose without an invertibility assumption. -/
+theorem mul (hP : RectIntertwines P A B) (hR : RectIntertwines S B C) :
+    RectIntertwines (S * P) A C := by
+  unfold RectIntertwines at hP hR ⊢
+  calc
+    (S * P) * A = S * (P * A) := Matrix.mul_assoc _ _ _
+    _ = S * (B * P) := by rw [hP]
+    _ = (S * B) * P := (Matrix.mul_assoc _ _ _).symm
+    _ = (C * S) * P := by rw [hR]
+    _ = C * (S * P) := Matrix.mul_assoc _ _ _
+
+end RectIntertwines
+
+
+end Rectangular
+
+section CommSemiring
+variable {ι κ : Type*} {R : Type*} [CommSemiring R]
+namespace RectIntertwines
+variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+variable {P : Matrix κ ι R} {A : Matrix ι ι R} {B : Matrix κ κ R}
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Rectangular intertwining is closed under central scalar multiplication. -/
+theorem smul (c : R) (hP : RectIntertwines P A B) : RectIntertwines (c • P) A B := by
+  unfold RectIntertwines at hP ⊢
+  rw [Matrix.smul_mul, Matrix.mul_smul, hP]
+/-- Intertwining is preserved by adding scalar matrices to both square matrices. -/
+theorem add_scalar (c : R) (hP : RectIntertwines P A B) :
+    RectIntertwines P (A + c • 1) (B + c • 1) := by
+  unfold RectIntertwines at hP ⊢
+  rw [Matrix.mul_add, Matrix.add_mul, hP, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_one, Matrix.one_mul]
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Intertwining is preserved when both square matrices are multiplied by the same scalar. -/
+theorem smul_both (c : R) (hP : RectIntertwines P A B) :
+    RectIntertwines P (c • A) (c • B) := by
+  unfold RectIntertwines at hP ⊢
+  rw [Matrix.mul_smul, Matrix.smul_mul, hP]
+
+end RectIntertwines
+end CommSemiring
+
 end Matrix
 
 namespace MonoidHom
