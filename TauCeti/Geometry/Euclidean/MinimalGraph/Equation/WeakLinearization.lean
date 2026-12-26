@@ -5,8 +5,7 @@ Authors: Otis Chodosh, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.EnergyForm.TestFunction
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Gradient
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Linearization
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply

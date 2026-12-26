@@ -275,26 +275,7 @@ theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
 section ClassicalWeak
 
 variable {U V : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-  {u : EuclideanSpace ℝ ι → ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-
-omit [mu.IsAddHaarMeasure] in
-/-- The weak equation `∫_U ∇φ ⬝ᵥ (a G) = 0` for a vector field `G`, against test functions on `U`,
-restricts to every open `V ⊆ U`: a test function on `V`, extended by zero, is a test function on
-`U`. The field `G` can be a classical or a weak gradient. -/
-theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
-    (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
-      matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0)
-    (φ : 𝓓(V, ℝ)) :
-    ∫ x in V, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0 := by
-  let ψ : 𝓓(U, ℝ) := TestFunction.monoCLM ℝ φ
-  have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := by simp [ψ, TestFunction.monoCLM_apply, hVU]
-  have hzero (x : EuclideanSpace ℝ ι) (hx : x ∉ V) : ∇ (φ : EuclideanSpace ℝ ι → ℝ) x = 0 :=
-    gradient_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)
-  have hh := heq ψ
-  simp only [hψ] at hh
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero U.isOpen.measurableSet hVU
-    (fun x hx ↦ by simp [hzero x hx.2])] at hh
-  exact hh
+  {u : EuclideanSpace ℝ ι → ℝ}
 
 /-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `V`, with
 `u` and its classical gradient `∇u` in `L²(V)`, and let the energy density of `a` be essentially
@@ -340,20 +321,6 @@ theorem
   exact (hu.mono (subset_closure.trans hVU))
     |>.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
       ((Lp.memLp _).ae_eq hw) ((Lp.memLp _).ae_eq hgrad) heq hcoeff
-
-omit [mu.IsAddHaarMeasure] in
-/-- The classical form `∫_U ⟨a G, ∇φ⟩ = 0` of the weak equation for a vector field `G`, for smooth
-`φ` with compact support in `U`, gives its form `∫_U ∇φ ⬝ᵥ (a G) = 0` against test functions on `U`.
-The field `G` can be a classical or a weak gradient. -/
-theorem setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff [DecidableEq ι]
-    (heq : ∀ φ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-      tsupport φ ⊆ U → ∫ x in U, ⟪Matrix.toEuclideanLin (a x) (G x), ∇ φ x⟫_ℝ ∂mu = 0)
-    (φ : 𝓓(U, ℝ)) :
-    ∫ x in U, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0 := by
-  rw [← heq φ φ.contDiff φ.hasCompactSupport φ.tsupport_subset]
-  congr 1 with x
-  rw [matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM, real_inner_comm,
-    ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
 
 /-- **Classical weak solutions are `H¹` weak solutions on balls.** Let `u` be `C¹` on the open
 set `U` with `∫_U ⟨a ∇u, ∇φ⟩ = 0` for every smooth `φ` with compact support in `U`, and let `a`
