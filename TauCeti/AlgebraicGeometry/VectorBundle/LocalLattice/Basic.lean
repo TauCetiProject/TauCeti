@@ -232,6 +232,8 @@ def genericStalkEquiv :
     obtain ⟨U, hx, s, rfl⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) r
     have : Nonempty U := ⟨⟨_, hx⟩⟩
     refine ((E.stalkToGenericFiber (genericPoint X)).map_smulₛₗ _ m).trans ?_
+    rw [Subring.smul_def]
+    -- At the generic point the germ is the image in the function field by definition.
     exact congrArg (· • E.stalkToGenericFiber (genericPoint X) m)
       (X.coe_stalkSubringEquiv_germ hx s)
   · intro v
