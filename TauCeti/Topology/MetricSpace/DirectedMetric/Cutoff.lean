@@ -12,71 +12,91 @@ import Mathlib.Tactic.NormNum
 /-!
 # Failure of geodesic restriction at negative infinity
 
-Before a cutoff time every nonconstant space-time step has value negative infinity.
-Every path starting there is geodesic, even if its part after the cutoff is a parabola
-in the Dirichlet metric.
+A time cutoff gives every off-diagonal step starting before the cutoff value negative
+infinity. Every path on a nondegenerate forward interval starting there is geodesic.
+For the Dirichlet metric cut off at zero, the parabola loses this property on restriction
+to the right half of the interval. Thus geodesic restriction can fail at negative infinity.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The Dirichlet metric with all off-diagonal steps starting before time `a` forbidden. -/
-noncomputable def cutoffDirichletMetric (a : ℝ) (p q : ℝ × ℝ) : EReal :=
-  if a ≤ p.2 ∨ p = q then dirichletMetric p q else ⊥
+variable {X : Type*} {e : X × ℝ → X × ℝ → EReal}
 
-/-- Evaluation of the cutoff metric, including the diagonal before the cutoff. -/
-theorem cutoffDirichletMetric_apply (a : ℝ) (p q : ℝ × ℝ) :
-    cutoffDirichletMetric a p q = if a ≤ p.2 ∨ p = q then dirichletMetric p q else ⊥ := by
-  rfl
+/-- Forbid off-diagonal steps starting before time `a`, retaining all other costs. -/
+noncomputable def timeCutoff (a : ℝ) (e : X × ℝ → X × ℝ → EReal) (p q : X × ℝ) : EReal := by
+  classical
+  exact if a ≤ p.2 ∨ p = q then e p q else ⊥
 
-/-- Cutting off early steps preserves the reverse triangle inequality and the diagonal. -/
-theorem isNegativeDirectedMetric_cutoffDirichletMetric (a : ℝ) :
-    IsNegativeDirectedMetric (cutoffDirichletMetric a) where
-  self p := by simp [cutoffDirichletMetric]
+/-- The cutoff preserves diagonal values. -/
+@[simp] theorem timeCutoff_self (a : ℝ) (e : X × ℝ → X × ℝ → EReal) (p : X × ℝ) :
+    timeCutoff a e p p = e p p := by
+  simp [timeCutoff]
+
+/-- Steps starting at or after the cutoff retain their cost. -/
+@[simp] theorem timeCutoff_of_le {a : ℝ} {p q : X × ℝ} (h : a ≤ p.2) :
+    timeCutoff a e p q = e p q := by
+  simp [timeCutoff, h]
+
+/-- Off-diagonal steps starting before the cutoff have value negative infinity. -/
+@[simp] theorem timeCutoff_of_lt {a : ℝ} {p q : X × ℝ} (h : p.2 < a) (hne : p ≠ q) :
+    timeCutoff a e p q = ⊥ := by
+  simp [timeCutoff, h.not_ge, hne]
+
+/-- Cutting off early steps preserves negative directed metrics. -/
+theorem IsNegativeDirectedMetric.timeCutoff (he : IsNegativeDirectedMetric e) (a : ℝ) :
+    IsNegativeDirectedMetric (TauCeti.timeCutoff a e) where
+  self p := by rw [timeCutoff_self, he.self]
   ne_top p q := by
-    unfold cutoffDirichletMetric
+    unfold TauCeti.timeCutoff
     split
-    · exact isNegativeDirectedMetric_dirichletMetric.ne_top p q
+    · exact he.ne_top p q
     · exact bot_ne_top
   triangle p q r := by
     by_cases hpq : p = q
     · subst q
-      simp [cutoffDirichletMetric]
-    by_cases hp : a ≤ p.2
-    · simp only [cutoffDirichletMetric, hp, true_or, ite_true]
-      split
-      · exact isNegativeDirectedMetric_dirichletMetric.triangle p q r
-      · simp
-    · simp [cutoffDirichletMetric, hp, hpq]
+      rw [timeCutoff_self, he.self, zero_add]
+    rcases lt_or_ge p.2 a with hp | hp
+    · simp [timeCutoff_of_lt hp hpq]
+    rw [timeCutoff_of_le hp, timeCutoff_of_le hp]
+    refine le_trans (add_le_add le_rfl ?_) (he.triangle p q r)
+    unfold TauCeti.timeCutoff
+    split <;> simp
 
-/-- A path starting before the cutoff attains the endpoint value of negative infinity. -/
-theorem isDirectedGeodesic_cutoffDirichletMetric_of_lt (γ : ℝ → ℝ) {a s t : ℝ}
-    (hs : s < a) (hst : s < t) : IsDirectedGeodesic (cutoffDirichletMetric a) γ s t := by
+/-- Every path on a forward interval starting before the cutoff is a geodesic.
+Its length and its endpoint cost both equal negative infinity. -/
+theorem isDirectedGeodesic_timeCutoff_of_lt (γ : ℝ → X) {a s t : ℝ}
+    (hs : s < a) (hst : s < t) : IsDirectedGeodesic (timeCutoff a e) γ s t := by
   rw [isDirectedGeodesic_iff]
   refine le_antisymm (directedPathLength_le _ _ hst) ?_
-  simp [cutoffDirichletMetric, hs.not_ge, hst.ne]
+  rw [timeCutoff_of_lt hs (by simp [hst.ne])]
+  exact bot_le
 
-/-- From the cutoff onwards every partition has the original Dirichlet sum. -/
-theorem directedPathLength_cutoffDirichletMetric (γ : ℝ → ℝ) {a s : ℝ} (hs : a ≤ s)
-    (t : ℝ) : directedPathLength (cutoffDirichletMetric a) γ s t =
-      directedPathLength dirichletMetric γ s t := by
+/-- Paths starting at or after the cutoff retain their original length. -/
+theorem directedPathLength_timeCutoff (γ : ℝ → X) {a s : ℝ} (hs : a ≤ s)
+    (t : ℝ) : directedPathLength (timeCutoff a e) γ s t = directedPathLength e γ s t := by
   simp only [directedPathLength_def]
   refine iInf_congr fun n => iInf_congr fun τ => iInf_congr fun hτ =>
     iInf_congr fun h₀ => iInf_congr fun _ => Finset.sum_congr rfl fun i _ => ?_
   have hi : a ≤ τ i.castSucc := by
     rw [← h₀] at hs
     exact hs.trans (hτ.monotone (Fin.zero_le _))
-  rw [cutoffDirichletMetric_apply, ite_eq_left (Or.inl hi)]
+  exact timeCutoff_of_le hi
+
+/-- For a path starting at or after the cutoff, being geodesic is unchanged. -/
+theorem isDirectedGeodesic_timeCutoff_iff (γ : ℝ → X) {a s : ℝ} (hs : a ≤ s) (t : ℝ) :
+    IsDirectedGeodesic (timeCutoff a e) γ s t ↔ IsDirectedGeodesic e γ s t := by
+  rw [isDirectedGeodesic_iff, directedPathLength_timeCutoff γ hs, timeCutoff_of_le hs,
+    isDirectedGeodesic_iff]
 
 /-- The parabola is geodesic across the cutoff at zero but loses this property on the
 right half of the interval. Thus restriction can fail for a negative directed metric. -/
-theorem cutoffDirichletMetric_parabola_counterexample :
-    IsDirectedGeodesic (cutoffDirichletMetric 0) (fun r => r ^ 2) (-1) 1 ∧
-      ¬ IsDirectedGeodesic (cutoffDirichletMetric 0) (fun r => r ^ 2) 0 1 := by
-  refine ⟨isDirectedGeodesic_cutoffDirichletMetric_of_lt _ (by norm_num) (by norm_num), ?_⟩
-  rw [isDirectedGeodesic_iff, directedPathLength_cutoffDirichletMetric _ le_rfl,
-    cutoffDirichletMetric, ite_eq_left (Or.inl le_rfl), ← isDirectedGeodesic_iff,
+theorem isDirectedGeodesic_timeCutoff_dirichletMetric_sq_and_not_isDirectedGeodesic :
+    IsDirectedGeodesic (timeCutoff 0 dirichletMetric) (fun r => r ^ 2) (-1) 1 ∧
+      ¬ IsDirectedGeodesic (timeCutoff 0 dirichletMetric) (fun r => r ^ 2) 0 1 := by
+  refine ⟨isDirectedGeodesic_timeCutoff_of_lt _ (by norm_num) (by norm_num), ?_⟩
+  rw [isDirectedGeodesic_timeCutoff_iff _ le_rfl,
     isDirectedGeodesic_dirichletMetric_iff zero_lt_one]
   intro h
   have := h (1 / 2) (by norm_num [Set.mem_Icc])
