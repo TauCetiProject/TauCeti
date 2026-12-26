@@ -153,13 +153,10 @@ private theorem UniformlyEllipticOn.ae_ball_value_eq_of_frequently_sub_lt_lowerO
     (hc.mono_measure hUm) (fun x hx => hb_bound x (hball hx)) (fun x hx => hc_bound x (hball hx))
     hsuper hw0 (x₀ := y) (r := r) subset_rfl (by rwa [one_mul]) (by rwa [one_mul])
   have hwv' := ae_restrict_of_ae_restrict_of_subset (hr2.trans h2U) hwv
-  have : IsFiniteMeasure (mu.restrict (ball y (2 * r))) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hwp : MemLp (W1p.value w) (ENNReal.ofReal p₀) (mu.restrict (ball y (2 * r))) :=
-    ((Lp.memLp _).mono_measure (Measure.restrict_mono h2U le_rfl)).mono_exponent
-      ((ENNReal.ofReal_le_ofReal hp₀2).trans_eq (ENNReal.ofReal_ofNat 2))
+  have hwp : MemLp (W1p.value w) (ENNReal.ofReal p₀) (mu.restrict U) :=
+    (Lp.memLp _).mono_exponent ((ENNReal.ofReal_le_ofReal hp₀2).trans_eq (ENNReal.ofReal_ofNat 2))
   have hzero := ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le hr2 measure_ball_lt_top.ne
-    (hwp.integrable_rpow hp₀)
+    ((hwp.integrable_rpow hp₀).mono_measure (Measure.restrict_mono h2U le_rfl))
     (ae_restrict_of_ae_restrict_of_subset h2U hw0) hHw fun ε hε =>
       ((hfreq ε hε).and_eventually hwv').mono fun x ⟨h1, h2⟩ => by rw [h2]; linarith [h1]
   filter_upwards [hzero, hwv'] with x h1 h2
