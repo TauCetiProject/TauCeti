@@ -122,21 +122,23 @@ theorem exists_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
     exact hg'₁.trans (by simp)
 
 include hc in
-/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
-transition maps, and `f : Y ⟶ Dᵢ` locally of finite presentation. Every morphism `a : S ⟶ Y` over
-`Dᵢ` factors as `S ⟶ Dⱼ ⟶ Y` through a morphism `Dⱼ ⟶ Y` over `Dᵢ`, for some `j ⟶ i`. This is
-Mathlib's `AlgebraicGeometry.Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
-(Stacks, Tag 01ZC) for the diagram of members over `Dᵢ`. -/
-theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation [∀ i, CompactSpace (D.obj i)]
-    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
+/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, and
+`f : Y ⟶ Dᵢ` locally of finite presentation over a quasi-compact quasi-separated member `Dᵢ`.
+Every morphism `a : S ⟶ Y` over `Dᵢ` factors as `S ⟶ Dⱼ ⟶ Y` through a morphism `Dⱼ ⟶ Y` over
+`Dᵢ`, for some `j ⟶ i`. This is Mathlib's
+`AlgebraicGeometry.Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
+(Stacks, Tag 01ZC) for the diagram of members over `Dᵢ`, which are quasi-compact and
+quasi-separated since the transition maps are affine. -/
+theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
     [LocallyOfFinitePresentation f] (a : c.pt ⟶ Y) (ha : a ≫ f = c.π.app i) :
     ∃ (j : I) (g : j ⟶ i) (b : D.obj j ⟶ Y), c.π.app j ≫ b = a ∧ b ≫ f = D.map g := by
   have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
     inferInstanceAs (IsAffineHom (D.map f.left))
   have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (CompactSpace (D.obj j.left))
+    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
   have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj j.left))
+    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
   let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
     { app j := D.map j.hom
       naturality j k f := by simp [← D.map_comp] }
