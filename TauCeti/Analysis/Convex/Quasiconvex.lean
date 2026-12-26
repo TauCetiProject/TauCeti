@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import TauCeti.Order.Filter.Extr
 import TauCeti.Algebra.Order.Group.EvenFunction
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Quasiconvex and quasiconcave functions

@@ -177,6 +177,6 @@ example [Nonempty ι] (hq : IsGenericQuantumParameter q) :
     ¬ Function.Involutive (antipodeLinearEquiv D q) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
   rw [antipodeLinearEquiv_involutive_iff D hq.ne_zero]
-  exact fun h ↦ (hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos (h i)
+  exact fun h ↦ hq.pow_symmetrizer_sq_ne_one i (h i)
 
 end TauCeti.QuantizedEnvelopingAlgebraChecks

@@ -24,6 +24,8 @@ For a step `τ > 0` in a linearly ordered division semiring, the multiples `n τ
 lying in a half-open interval `[s, t)` are those with `n ∈ [⌈s / τ⌉₊, ⌈t / τ⌉₊)`. With ordered
 subtraction and `s ≤ t`, there are strictly fewer than `(t - s) / τ + 1` of them. These are the
 index counts of time discretizations with step `τ`. The counting bound also holds for `τ = 0`.
+The last point `⌊c t⌋₊ / c` at or before `t ≥ 0` of the grid of step `1 / c` is nondecreasing in
+`t`.
 
 Dually, for `B > 0` and any natural degree bound `n`, multiplying `B < ⌊B⌋₊ + 1` by
 `n / B < ⌊n / B⌋₊ + 1` gives `n < (⌊B⌋₊ + 1) * (⌊n / B⌋₊ + 1)`, and in particular
@@ -50,6 +52,7 @@ lying under a line above a block lower polygon.
 ## Main results
 
 * `TauCeti.natFloor_natCast_add_inv_two`: `⌊N + 1/2⌋₊ = N`.
+* `TauCeti.monotone_natFloor_mul_div`: `t ↦ ⌊c * t⌋₊ / c` is monotone.
 * `TauCeti.exists_le_eq_of_forall_lt_imp_eq_or_add_le`: a sequence bounded by `T` that advances
   by at least a fixed `m > 0` unless its next value equals `T` reaches `T` within
   `⌈(T - t 0) / m⌉₊` steps.
@@ -96,6 +99,16 @@ variable {K : Type*} [DivisionSemiring K] [LinearOrder K] [IsStrictOrderedRing K
 theorem natFloor_natCast_add_inv_two (N : ℕ) : ⌊(N : K) + 2⁻¹⌋₊ = N := by
   rw [add_comm, Nat.floor_add_natCast (by positivity),
     Nat.floor_eq_zero.mpr (inv_lt_one_of_one_lt₀ one_lt_two), zero_add]
+
+/-- The function `t ↦ ⌊c * t⌋₊ / c` is monotone. For `c > 0` and `t ≥ 0` its value is the last point
+at or before `t` of the grid of step `1 / c`; for `c = 0` it is `0`. -/
+theorem monotone_natFloor_mul_div [ExistsAddOfLE K] (c : K) :
+    Monotone fun t : K ↦ (⌊c * t⌋₊ : K) / c := fun a b hab ↦ by
+  simp only [div_eq_mul_inv]
+  rcases le_total 0 c with hc | hc
+  · gcongr
+  · exact mul_le_mul_of_nonpos_right
+      (Nat.cast_le.2 (Nat.floor_mono (mul_le_mul_of_nonpos_left hab hc))) (inv_nonpos.2 hc)
 
 /-- For a positive step `τ`, `t ≤ ⌈t / τ⌉₊ * τ`. -/
 theorem le_ceil_div_mul (hτ : 0 < τ) : t ≤ (⌈t / τ⌉₊ : K) * τ :=

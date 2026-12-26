@@ -104,7 +104,8 @@ theorem QuasiconvexOn.integrable_smul_add [MeasurableAdd F] (hfc : QuasiconvexOn
   have hint' : Integrable (fun y ↦ f (-b • v + y)) ν := by
     refine ((Measure.measurePreserving_neg ν).integrable_comp_of_integrable hint).congr
       (.of_forall fun y ↦ ?_)
-    rw [Function.comp_apply, ← hfe, neg_add, neg_neg, neg_smul]
+    have hy : -(b • v + -y) = -b • v + y := by rw [neg_add, neg_neg, neg_smul]
+    rw [Function.comp_apply, ← hfe, hy]
   refine integrable_of_le_of_le (hf.comp (measurable_const_add _)).aestronglyMeasurable
     (.of_forall fun y ↦ hfc.apply_zero_le_apply hfe _) (.of_forall fun y ↦ ?_)
     (integrable_const _) (hint'.sup hint)
