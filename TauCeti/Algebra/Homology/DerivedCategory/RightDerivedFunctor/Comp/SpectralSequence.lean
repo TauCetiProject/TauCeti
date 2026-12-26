@@ -54,6 +54,9 @@ first quadrant when `K ≥ 0`. Its abutment is identified with `H^{p+q}(R(F ⋙ 
 
 ## References
 
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
+  Section 5.7, for the hypercohomology and Grothendieck spectral sequences of a bounded below
+  complex.
 * [Stacks Project, Lemma 21.14.7 (Tag 0734)](https://stacks.math.columbia.edu/tag/0734), the
   relative Leray spectral sequence.
 -/
@@ -232,17 +235,10 @@ lemma rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom_naturality
         ((rightDerivedFunctorCompSpectralObjectFunctor F G).map f) 2 le_rfl (p, q) ≫
         (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G L p q).hom =
       (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G K p q).hom ≫
-        (G.rightDerived p).map ((homologyFunctor D q).map (F.rightDerivedFunctor.map f)) := by
-  have hpage := spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom
-    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.map f) (p : ℤ) q
-  have he := (G.rightDerivedFunctorHomologyIso p).hom.naturality
-    ((homologyFunctor D q).map (F.rightDerivedFunctor.map f))
-  simp only [Functor.comp_map] at he
-  simp only [rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom, Functor.comp_map]
-  -- `erw` identifies the `p`th shift of `H⁰ ∘ RG` in `hpage` with `RG ⋙ homologyFunctor E p`,
-  -- the functor through which `he` is stated.
-  erw [reassoc_of% hpage, he]
-  exact (Category.assoc _ _ _).symm
+        (G.rightDerived p).map ((homologyFunctor D q).map (F.rightDerivedFunctor.map f)) :=
+  spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_trans_hom
+    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.map f) p q
+    (G.rightDerivedFunctorHomologyIso p)
 
 omit [HasInjectiveResolutions C] [EnoughInjectives D] in
 /-- The terms `E₂^{p,q}` with `p < 0` of the spectral sequence of a composite on a complex

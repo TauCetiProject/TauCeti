@@ -71,6 +71,8 @@ object is that of the spectral sequence of the sheaf
 
 * [Stacks Project, Section 20.21 (Tag 0A39)](https://stacks.math.columbia.edu/tag/0A39)
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, Proposition 1.4.
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
+  Section 5.7, for the hypercohomology spectral sequence of a bounded below complex.
 -/
 
 public section

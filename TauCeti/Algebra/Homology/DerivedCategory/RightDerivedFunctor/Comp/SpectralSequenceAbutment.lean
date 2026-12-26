@@ -40,6 +40,9 @@ the relative Leray spectral sequence `Rᵖg_* Rᵠf_* F ⇒ R^{p+q}(g ∘ f)_* F
 
 ## References
 
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
+  Section 5.7, for the hypercohomology and Grothendieck spectral sequences of a bounded below
+  complex.
 * [Stacks Project, Lemma 21.14.7 (Tag 0734)](https://stacks.math.columbia.edu/tag/0734), the
   relative Leray spectral sequence.
 -/
@@ -137,7 +140,7 @@ noncomputable def rightDerivedFunctorCompSpectralObjectAbutmentIso
       (homologyFunctor E n).obj ((F ⋙ G).rightDerivedFunctor.obj K) :=
   TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso
       (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.obj K) n ≪≫
-    (homologyFunctor E n).mapIso ((F.rightDerivedFunctorCompIso G hF).app K).symm
+    (isoWhiskerRight (F.rightDerivedFunctorCompIso G hF).symm (homologyFunctor E n)).app K
 
 /-- The abutment identification for complexes is the identification of the abutment of the
 truncation spectral object of `RF(K)` with `Hⁿ(RG(RF(K)))`, followed by the cohomology of the
@@ -162,16 +165,10 @@ lemma rightDerivedFunctorCompSpectralObjectAbutmentIso_hom_naturality
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (F.rightDerivedFunctorCompSpectralObjectAbutmentIso G hF L n).hom =
     (F.rightDerivedFunctorCompSpectralObjectAbutmentIso G hF K n).hom ≫
-      (homologyFunctor E n).map ((F ⋙ G).rightDerivedFunctor.map f) := by
-  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality
-    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.map f) n
-  have h₂ := congrArg (homologyFunctor E n).map
-    ((F.rightDerivedFunctorCompIso G hF).inv.naturality f)
-  simp only [Functor.comp_map, Functor.map_comp] at h₂
-  simp only [rightDerivedFunctorCompSpectralObjectAbutmentIso_hom, Functor.comp_map]
-  -- `erw` identifies the `n`th shift of `H⁰ ∘ RG` in `h₁` with `RG ⋙ homologyFunctor E n`.
-  erw [reassoc_of% h₁]
-  exact (congrArg (_ ≫ ·) h₂).trans (Category.assoc _ _ _).symm
+      (homologyFunctor E n).map ((F ⋙ G).rightDerivedFunctor.map f) :=
+  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_trans_hom_naturality
+    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) f n
+    (isoWhiskerRight (F.rightDerivedFunctorCompIso G hF).symm (homologyFunctor E n))
 
 end Complex
 
