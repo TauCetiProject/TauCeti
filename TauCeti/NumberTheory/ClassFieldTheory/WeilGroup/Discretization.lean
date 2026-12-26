@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
+import TauCeti.GroupTheory.Index.Map
 
 /-!
 # The discretized Weil group of a local field
@@ -29,6 +31,8 @@ product.
 * `TauCeti.ClassFieldTheory.WeilDiscretization`: the group `W_K⁰` with its topology.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toWeil`, `toTame` and `ofWild`: the inclusion into
   `W_K`, the projection to `Δ` and the inclusion of wild inertia.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.quotientToTame`: the projection `W_K⁰ / P → Δ` for a
+  subgroup `P` of wild inertia that is normal in `W_K⁰`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.equivComap`: the elements of `W_K⁰` are the elements
   of `W_K` whose tame class is in `Δ`.
 
@@ -42,6 +46,9 @@ product.
   topology is the only group topology in which wild inertia is an open topological subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_iff`: a subset is open if and only if it is
   open on each coset of wild inertia.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.finite_ker_quotientToTame` and
+  `isPGroup_ker_quotientToTame`: if `P` is open in wild inertia, the kernel of `W_K⁰ / P → Δ` is a
+  finite `p`-group.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.denseRange_toWeil`: `W_K⁰` is dense in `W_K` if `Δ`
   contains a Frobenius class and a tame generator.
 
@@ -266,6 +273,53 @@ theorem toTame_surjective (hΔ : Δ ≤ (weilToTameQuotient K).range) :
   rintro ⟨_, hx⟩
   obtain ⟨w, rfl⟩ := hΔ hx
   exact ⟨⟨w, hx⟩, rfl⟩
+
+section Quotient
+
+variable (P : Subgroup (wildInertiaSubgroup K)) [(P.map (ofWild Δ)).Normal]
+
+/-- The projection `W_K⁰ / P → Δ` for a subgroup `P` of wild inertia that is normal in `W_K⁰`. -/
+def quotientToTame : WeilDiscretization Δ ⧸ P.map (ofWild Δ) →* Δ :=
+  QuotientGroup.lift _ (toTame Δ) ((Subgroup.map_le_range _ _).trans_eq (range_ofWild Δ))
+
+@[simp]
+theorem quotientToTame_mk (w : WeilDiscretization Δ) :
+    quotientToTame P (w : WeilDiscretization Δ ⧸ P.map (ofWild Δ)) = toTame Δ w :=
+  (rfl)
+
+theorem quotientToTame_surjective (hΔ : Δ ≤ (weilToTameQuotient K).range) :
+    Function.Surjective (quotientToTame (Δ := Δ) P) :=
+  QuotientGroup.lift_surjective_of_surjective _ _ (toTame_surjective hΔ) _
+
+/-- The kernel of `W_K⁰ / P → Δ` is the image of wild inertia. -/
+theorem ker_quotientToTame :
+    (quotientToTame (Δ := Δ) P).ker =
+      ((QuotientGroup.mk' (P.map (ofWild Δ))).comp (ofWild Δ)).range := by
+  rw [quotientToTame, QuotientGroup.ker_lift, ← range_ofWild, MonoidHom.map_range]
+
+variable {P}
+
+private theorem le_ker_mk'_comp_ofWild :
+    P ≤ ((QuotientGroup.mk' (P.map (ofWild Δ))).comp (ofWild Δ)).ker := fun _ hx ↦
+  (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_map_of_mem _ hx)
+
+/-- The kernel of `W_K⁰ / P → Δ` is finite if `P` is an open subgroup of wild inertia. -/
+theorem finite_ker_quotientToTame (hP : IsOpen (P : Set (wildInertiaSubgroup K))) :
+    Finite (quotientToTame (Δ := Δ) P).ker := by
+  have : P.FiniteIndex := Field.absoluteGaloisGroup.finiteIndex_of_isOpen P hP
+  rw [ker_quotientToTame]
+  exact (MonoidHom.finite_range_of_le_ker _ le_ker_mk'_comp_ofWild).to_subtype
+
+/-- The kernel of `W_K⁰ / P → Δ` is a `p`-group for the residue characteristic `p`, if `P` is an
+open subgroup of wild inertia. -/
+theorem isPGroup_ker_quotientToTame (p : ℕ) [CharP 𝓀[K] p]
+    (hP : IsOpen (P : Set (wildInertiaSubgroup K))) :
+    IsPGroup p (quotientToTame (Δ := Δ) P).ker := by
+  rw [ker_quotientToTame]
+  exact (isProP_wildInertiaSubgroup K p).isPGroup_range _
+    (Subgroup.isOpen_mono le_ker_mk'_comp_ofWild hP)
+
+end Quotient
 
 /-- **`W_K⁰` is dense in the Weil group** if `Δ` contains the classes of an arithmetic Frobenius
 lift and of a topological generator of tame inertia. -/

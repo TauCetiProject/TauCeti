@@ -78,7 +78,9 @@ the tensor product of the duals is the dual of the tensor product, through
   are the dual of the invariants of `Y`**. This isomorphism is
   `Representation.coinvariantsQuotTorsionEquiv`.
 * `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
-  invariants as the representation** whenever `|G|` is invertible in `k`.
+  invariants as the representation** whenever `|G|` is invertible in `k`. Over a commutative ring
+  the invariants of the dual are the dual of the invariants, by
+  `Representation.dualInvariantsEquivOfIsUnit`.
 * `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
   invariant functionals with its dual when precomposition by the action preserves the projection
   and precomposition by the projection preserves every invariant functional.
@@ -328,27 +330,67 @@ theorem _root_.Representation.dualInvariantsEquivOfProjection_symm_apply
 
 end Projection
 
+section InvertibleOrder
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+
+private theorem bijective_dualRestrict_invariants (hG : IsUnit (Nat.card G : k))
+    (ρ : Representation k G V) :
+    Function.Bijective (ρ.invariants.dualRestrict.domRestrict ρ.dual.invariants) := by
+  cases finite_or_infinite G
+  · let _ := Fintype.ofFinite G
+    let _ : Invertible (Fintype.card G : k) := (Nat.card_eq_fintype_card (α := G) ▸ hG).invertible
+    let e := ρ.dualInvariantsEquivOfProjection ρ.isProj_averageMap
+      (fun g ↦ LinearMap.congr_fun (ρ.averageMap_comp_ρ g))
+      fun _ hψ ↦ apply_averageMap_of_mem_invariants_dual hψ
+    have he : ρ.invariants.dualRestrict.domRestrict ρ.dual.invariants = e.toLinearMap := by
+      ext
+      simp [e]
+    exact he ▸ e.bijective
+  · -- The order of an infinite group is `0`, which is invertible only in the zero ring.
+    have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hG)
+    have := Module.subsingleton k ρ.dual.invariants
+    have := Module.subsingleton k (Module.Dual k ρ.invariants)
+    exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+
+/-- **The invariants of the dual are the dual of the invariants** when `|G|` is invertible in `k`.
+Restricting functionals to the invariants identifies the invariant functionals with the `k`-dual of
+`ρ.invariants`: an invariant functional factors through the averaging projection onto
+`ρ.invariants` (`apply_averageMap_of_mem_invariants_dual`), and every functional on `ρ.invariants`
+extends through that projection to an invariant one. -/
+noncomputable def _root_.Representation.dualInvariantsEquivOfIsUnit (hG : IsUnit (Nat.card G : k))
+    (ρ : Representation k G V) : ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants :=
+  LinearEquiv.ofBijective _ (bijective_dualRestrict_invariants hG ρ)
+
+/-- The equivalence `Representation.dualInvariantsEquivOfIsUnit` restricts an invariant functional
+to the invariants. -/
+@[simp]
+theorem _root_.Representation.dualInvariantsEquivOfIsUnit_apply (hG : IsUnit (Nat.card G : k))
+    (ρ : Representation k G V) (ψ : ρ.dual.invariants) (v : ρ.invariants) :
+    ρ.dualInvariantsEquivOfIsUnit hG ψ v = ψ.val v :=
+  (rfl)
+
+/-- The inverse of `Representation.dualInvariantsEquivOfIsUnit` extends a functional on the
+invariants. -/
+@[simp]
+theorem _root_.Representation.dualInvariantsEquivOfIsUnit_symm_apply_coe
+    (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) (φ : Module.Dual k ρ.invariants)
+    (v : ρ.invariants) : ((ρ.dualInvariantsEquivOfIsUnit hG).symm φ).val v = φ v := by
+  rw [← ρ.dualInvariantsEquivOfIsUnit_apply hG, LinearEquiv.apply_symm_apply]
+
+end InvertibleOrder
+
 section Finite
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 variable [Invertible (Nat.card G : k)]
 
 /-- **The dual of a representation has as many invariants as the representation**, whenever `|G|`
-is invertible in `k`. Restricting functionals to the invariants identifies the invariant functionals
-with the `k`-dual of `ρ.invariants`: an invariant functional factors through the averaging
-projection onto `ρ.invariants` (`apply_averageMap_of_mem_invariants_dual`), and every functional
-on `ρ.invariants` extends through that projection to an invariant one. -/
+is invertible in `k`, by `Representation.dualInvariantsEquivOfIsUnit`. -/
 theorem finrank_invariants_dual (ρ : Representation k G V) :
     finrank k ρ.dual.invariants = finrank k ρ.invariants := by
-  have hne : (Nat.card G : k) ≠ 0 := (isUnit_of_invertible _).ne_zero
-  have : Finite G := Nat.finite_of_card_ne_zero fun h => hne (by simp [h])
-  have : Fintype G := Fintype.ofFinite G
-  let _ : Invertible (Fintype.card G : k) :=
-    invertibleOfNonzero (by rw [← Nat.card_eq_fintype_card]; exact hne)
-  let e := ρ.dualInvariantsEquivOfProjection (Representation.isProj_averageMap ρ)
-    (fun g v ↦ LinearMap.congr_fun (ρ.averageMap_comp_ρ g) v)
-    (fun _ hψ ↦ apply_averageMap_of_mem_invariants_dual hψ)
-  rw [e.finrank_eq, Subspace.dual_finrank_eq]
+  have hG : IsUnit (Nat.card G : k) := isUnit_of_invertible _
+  rw [(ρ.dualInvariantsEquivOfIsUnit hG).finrank_eq, Subspace.dual_finrank_eq]
 
 end Finite
 

@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.CategoryTheory
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.GroupTheory.Index.Exact
 
 /-!
@@ -29,6 +31,8 @@ not a square. For example `ℤ/2` as a module over `ℤ/4` does not have finite 
 ## Main results
 
 * `TauCeti.DerivedDeRham.IsPerfect.finiteTorAmplitude`: perfect objects have finite Tor amplitude.
+* `CochainComplex.torAmplitude_Q_obj_extend_embeddingUpNat`: a complex of flat modules in degrees
+  `0, …, n` has Tor amplitude in `[0, n]`.
 * `ModuleCat.not_finiteTorAmplitude_of_shortExact`: a module `M` whose number of elements is not a
   square, in a short exact sequence `0 → M → A → M → 0`, does not have finite Tor amplitude.
 
@@ -57,6 +61,20 @@ theorem IsPerfect.finiteTorAmplitude {K : DerivedCategory (ModuleCat.{u} A)}
     (torAmplitude_le_finiteTorAmplitude a b _ (torAmplitude_Q_obj_of_flat P))
 
 end TauCeti.DerivedDeRham
+
+namespace CochainComplex
+
+/-- A cochain complex of flat modules indexed by `ℕ` that is zero above degree `n`, extended by zero
+to a complex indexed by `ℤ`, has Tor amplitude in `[0, n]`. -/
+theorem torAmplitude_Q_obj_extend_embeddingUpNat {A : Type u} [CommRing A]
+    [HasDerivedCategory.{w} (ModuleCat.{u} A)] {K : CochainComplex (ModuleCat.{u} A) ℕ}
+    [∀ i, Module.Flat A (K.X i)] {n : ℕ} (hK : ∀ i, n < i → IsZero (K.X i)) :
+    torAmplitude (ModuleCat.{u} A) 0 n (Q.obj (K.extend ComplexShape.embeddingUpNat)) :=
+  have := isStrictlyLE_extend_embeddingUpNat hK
+  have := K.flat_extend_X ComplexShape.embeddingUpNat
+  torAmplitude_Q_obj_of_flat _
+
+end CochainComplex
 
 namespace ModuleCat
 

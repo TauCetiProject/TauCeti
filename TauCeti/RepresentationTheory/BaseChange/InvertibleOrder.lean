@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -56,6 +58,9 @@ faithful on the image, and has the same invariant dimensions under every subgrou
 
 * `Representation.invariantsBaseChangeMap_bijective_of_isUnit`: the comparison map of invariants
   is bijective.
+* `Representation.projective_invariants_of_isUnit`, `Representation.flat_invariants_of_isUnit`,
+  `Representation.finite_invariants_of_isUnit`: the invariants of a representation on a projective,
+  flat or finite module are projective, flat or finite.
 * `Representation.free_invariants_of_isUnit`,
   `Representation.finrank_invariants_baseChange_of_isUnit`: over a local ring the invariants of a
   finite free representation are free, of rank unchanged by scalar extension.
@@ -127,6 +132,41 @@ theorem coe_invariantsBaseChangeEquivOfIsUnit (hG : IsUnit (Nat.card G : R))
     coe_invariantsBaseChangeMap]
 
 end Comparison
+
+section Summand
+
+/-- If `|G|` is invertible, the invariants have a complement. The group need not be assumed finite:
+the order of an infinite group is `0`, which is invertible only in the zero ring. -/
+private theorem exists_isCompl_invariants_of_isUnit (hG : IsUnit (Nat.card G : R))
+    (ρ : Representation R G V) : ∃ T, IsCompl ρ.invariants T := by
+  cases finite_or_infinite G
+  · exact isComplemented_invariants_of_isUnit hG ρ
+  · have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using hG)
+    have := Module.subsingleton R V
+    exact ⟨⊥, Subsingleton.elim ρ.invariants ⊤ ▸ isCompl_top_bot⟩
+
+/-- The invariants of a representation on a projective module are projective if `|G|` is invertible,
+since they are a direct summand. -/
+theorem projective_invariants_of_isUnit [Module.Projective R V] (hG : IsUnit (Nat.card G : R))
+    (ρ : Representation R G V) : Module.Projective R ρ.invariants :=
+  have ⟨_, h⟩ := exists_isCompl_invariants_of_isUnit hG ρ
+  .of_isCompl h
+
+/-- The invariants of a representation on a flat module are flat if `|G|` is invertible, since they
+are a direct summand. -/
+theorem flat_invariants_of_isUnit [Module.Flat R V] (hG : IsUnit (Nat.card G : R))
+    (ρ : Representation R G V) : Module.Flat R ρ.invariants :=
+  have ⟨T, h⟩ := exists_isCompl_invariants_of_isUnit hG ρ
+  .of_retract ρ.invariants.subtype (ρ.invariants.projectionOnto T h) (by ext x; simp)
+
+/-- The invariants of a representation on a finite module are finite if `|G|` is invertible, since
+they are a direct summand. The ring need not be Noetherian. -/
+theorem finite_invariants_of_isUnit [Module.Finite R V] (hG : IsUnit (Nat.card G : R))
+    (ρ : Representation R G V) : Module.Finite R ρ.invariants :=
+  have ⟨_, h⟩ := exists_isCompl_invariants_of_isUnit hG ρ
+  .of_isCompl h
+
+end Summand
 
 section LocalRing
 

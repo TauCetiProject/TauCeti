@@ -5,24 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.DerivedDuality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Group
+public import TauCeti.RepresentationTheory.Rep.Dual
+import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
-# The first cohomology of an extension of the tame group
+# The cohomology of an extension of the tame group
 
 Let `P` be a normal subgroup of a group `W` such that `W ⧸ P` is the tame group, with the generators
 `F` and `τ` and the relation `F * τ * F⁻¹ = τ ^ q`. The main example is a discretization of the Weil
 group of a local field modulo an open subgroup of the wild inertia. There `P` is the finite image of
 the wild inertia.
 
-Let `A` be a finite-dimensional representation of `W` over a field in which the order of `P` is not
-zero. Then inflation from `W ⧸ P` is an isomorphism `H¹(W ⧸ P, A^P) ≅ H¹(W, A)`, so the tame complex
-of `A^P` computes the dimension of `H¹(W, A)`.
+Let `A` be a representation of `W` over a commutative ring `k` in which the order of `P` is
+invertible. Then inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`, and `A^P` is a direct
+summand of `A`. So the results for the tame group give the same results for `W`: the derived
+cohomology `RΓ(W, A)` is perfect if `A` is finite projective, has Tor amplitude in `[0, 2]` if `A`
+is flat, and satisfies the analogue `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]` of local Tate duality. Over a
+field, the Euler characteristic of the cohomology is zero, and the tame complex of `A^P` computes
+the dimension of `H¹(W, A)`.
 
 ## Main results
 
+* `TauCeti.TameCohomology.isPerfect_derivedCochains_of_quotient`: `RΓ(W, A)` is perfect.
+* `TauCeti.TameCohomology.torAmplitude_derivedCochains_of_quotient`: it has Tor amplitude in
+  `[0, 2]`.
+* `TauCeti.TameCohomology.isZero_groupCohomology_add_three_of_quotient`: `Hⁿ(W, A) = 0` for `n ≥ 3`.
+* `TauCeti.TameCohomology.derivedDualityIsoOfQuotient`,
+  `TauCeti.TameCohomology.derivedDualityIsoOfQuotient_hom_naturality`: the natural isomorphism
+  `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]`.
+* `TauCeti.TameCohomology.finrank_H0_add_finrank_H2_of_quotient`: the Euler characteristic is zero.
 * `TauCeti.TameCohomology.finrank_H1_of_quotient`: the dimension of `H¹(W, A)`.
 * `TauCeti.TameCohomology.finrank_H1_eq_finrank_invariants_of_quotient`: it is the dimension of the
   invariants if `q` is not an eigenvalue of `F` on `A^P`.
@@ -35,14 +50,140 @@ of `A^P` computes the dimension of `H¹(W, A)`.
 
 public section
 
-universe u
+noncomputable section
 
-open CategoryTheory TauCeti.GraphOfGroups Module groupCohomology
+universe u w
+
+open CategoryTheory TauCeti.GraphOfGroups Module Opposite groupCohomology
 
 namespace TauCeti.TameCohomology
 
+section CommRing
+
+open DerivedDeRham DerivedCategory TauCeti.groupCohomology
+
+variable {k W : Type u} [CommRing k] [Group W] {q : ℕ} {P : Subgroup W} [P.Normal]
+  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (hP : IsUnit (Nat.card P : k))
+  (A : Rep.{u} k W)
+
+include e hP in
+/-- **The cohomology of an extension of the tame group is zero in degrees at least three**, if the
+order of the kernel `P` is invertible in `k`. -/
+theorem isZero_groupCohomology_add_three_of_quotient (n : ℕ) :
+    Limits.IsZero (groupCohomology A (n + 3)) :=
+  have := isIso_HInfRes_f_of_isUnit_natCard A hP (n + 2)
+  (isZero_groupCohomology_add_three e (A.quotientToInvariants P) n).of_iso
+    (asIso (HInfRes A P (n + 3)).f).symm
+
+variable [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+
+include e hP in
+/-- **The derived cohomology of an extension of the tame group is perfect** for representations on
+finite projective modules, if the order of the kernel `P` is invertible in `k`. -/
+theorem isPerfect_derivedCochains_of_quotient [Module.Finite k A] [Module.Projective k A] :
+    IsPerfect k ((derivedCochainsFunctor k W).obj A) :=
+  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  (isPerfect_derivedCochains e (A.quotientToInvariants P)).of_iso
+    ((derivedInflationIso hP).app A)
+
+include e hP in
+/-- **The derived cohomology of an extension of the tame group has Tor amplitude in `[0, 2]`** for
+representations on flat modules, if the order of the kernel `P` is invertible in `k`. -/
+theorem torAmplitude_derivedCochains_of_quotient [Module.Flat k A] :
+    torAmplitude (ModuleCat.{u} k) 0 2 ((derivedCochainsFunctor k W).obj A) :=
+  have := Representation.flat_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  (torAmplitude _ 0 2).prop_of_iso ((derivedInflationIso hP).app A)
+    (torAmplitude_derivedCochains e (A.quotientToInvariants P))
+
+variable {χ : W ⧸ P →* kˣ} (hF : (χ (e (.of true)) : k) = q) (hτ : χ (e (.of false)) = 1)
+
+/-- **Tate duality for an extension of the tame group.** Let `A` be a representation of `W` on a
+finite projective module over a commutative ring `k` in which the order of `P` is invertible, and
+let `χ` be the character of `W ⧸ P` with `χ F = q` and `χ τ = 1`. Then the dual of `RΓ(W, A)` is
+`RΓ(W, A^∨(χ))[2]`. -/
+def derivedDualityIsoOfQuotient [Module.Finite k A] [Module.Projective k A] :
+    (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k W).obj A)) ≅
+      ((derivedCochainsFunctor k W).obj
+        (Rep.twistedDual (χ.comp (QuotientGroup.mk' P)) A))⟦(2 : ℤ)⟧ :=
+  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  (derivedCoefficientDual k).mapIso ((derivedInflationIso hP).app A).op ≪≫
+    derivedDualityIso e (A.quotientToInvariants P) hF hτ ≪≫
+    (shiftFunctor _ (2 : ℤ)).mapIso
+      ((derivedCochainsFunctor k (W ⧸ P)).mapIso
+          (Rep.quotientToInvariantsTwistedDualIso P hP χ A).symm ≪≫
+        (derivedInflationIso hP).app (Rep.twistedDual (χ.comp (QuotientGroup.mk' P)) A))
+
+/-- The duality isomorphism for the extension is the one for the tame group and the representation
+`A^P`, under the inflation isomorphisms and the identification of `(A^∨(χ))^P` with `(A^P)^∨(χ)`.
+The last two instance arguments follow from the first two, by
+`Representation.finite_invariants_of_isUnit` and `Representation.projective_invariants_of_isUnit`;
+they are needed to state the formula. -/
+theorem derivedDualityIsoOfQuotient_hom [Module.Finite k A] [Module.Projective k A]
+    [Module.Finite k (A.quotientToInvariants P)] [Module.Projective k (A.quotientToInvariants P)] :
+    (derivedDualityIsoOfQuotient e hP A hF hτ).hom =
+      (derivedCoefficientDual k).map ((derivedInflation k P).app A).op ≫
+        (derivedDualityIso e (A.quotientToInvariants P) hF hτ).hom ≫
+          ((derivedCochainsFunctor k (W ⧸ P)).map
+              (Rep.quotientToInvariantsTwistedDualIso P hP χ A).inv ≫
+            (derivedInflation k P).app
+              (Rep.twistedDual (χ.comp (QuotientGroup.mk' P)) A))⟦(2 : ℤ)⟧' := by
+  simp only [derivedDualityIsoOfQuotient, Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom,
+    Iso.app_hom, Iso.symm_hom, derivedInflationIso_hom]
+
+variable {A} {B : Rep.{u} k W} (φ : A ⟶ B)
+
+/-- **Tate duality for an extension of the tame group is natural** in the representation. -/
+@[reassoc]
+theorem derivedDualityIsoOfQuotient_hom_naturality [Module.Finite k A] [Module.Projective k A]
+    [Module.Finite k B] [Module.Projective k B] :
+    (derivedCoefficientDual k).map ((derivedCochainsFunctor k W).map φ).op ≫
+        (derivedDualityIsoOfQuotient e hP A hF hτ).hom =
+      (derivedDualityIsoOfQuotient e hP B hF hτ).hom ≫
+        ((derivedCochainsFunctor k W).map
+          (Rep.twistedDualMap (χ.comp (QuotientGroup.mk' P)) φ))⟦(2 : ℤ)⟧' := by
+  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := Representation.finite_invariants_of_isUnit hP (B.ρ.comp P.subtype)
+  have := Representation.projective_invariants_of_isUnit hP (B.ρ.comp P.subtype)
+  let φP : A.quotientToInvariants P ⟶ B.quotientToInvariants P :=
+    (Rep.quotientToInvariantsFunctor k P).map φ
+  -- The squares for the isomorphisms in the definition of the duality isomorphism.
+  have s₁ := (CommSq.mk ((derivedInflation k P).naturality φ)).flip.op.map
+    (derivedCoefficientDual k)
+  have s₂ := CommSq.mk (derivedDualityIso_hom_naturality e φP hF hτ).symm
+  have s₃ := (CommSq.horiz_inv (f := Rep.quotientToInvariantsTwistedDualIso P hP χ B)
+    (i := Rep.quotientToInvariantsTwistedDualIso P hP χ A) (CommSq.mk
+      (Rep.quotientToInvariantsTwistedDualIso_hom_naturality P hP χ φ).symm)).map
+        (derivedCochainsFunctor k (W ⧸ P))
+  have s₄ := CommSq.mk ((derivedInflation k P).naturality
+    (Rep.twistedDualMap (χ.comp (QuotientGroup.mk' P)) φ)).symm
+  rw [derivedDualityIsoOfQuotient_hom, derivedDualityIsoOfQuotient_hom]
+  -- The goal is the outer square of the composite of the squares.
+  exact (s₁.horiz_comp (s₂.horiz_comp ((s₃.horiz_comp s₄).map (shiftFunctor _ (2 : ℤ))))).w.symm
+
+end CommRing
+
+section Field
+
+open TauCeti.groupCohomology
+
 variable {k W : Type u} [Field k] [Group W] {q : ℕ} (P : Subgroup W) [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (A : Rep.{u} k W)
+
+include e in
+/-- **The Euler characteristic of the cohomology of an extension of the tame group is zero**, for a
+finite-dimensional representation over a field in which the order of `P` is not zero. -/
+theorem finrank_H0_add_finrank_H2_of_quotient [FiniteDimensional k A] (hP : (Nat.card P : k) ≠ 0) :
+    finrank k (H0 A) + finrank k (H2 A) = finrank k (H1 A) := by
+  have h := finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard (S := P)
+    A hP.isUnit
+  have := isIso_infNatTrans_zero_app (S := P) A
+  have h₀ : finrank k (H0 (A.quotientToInvariants P)) = finrank k (H0 A) :=
+    (asIso ((infNatTrans k P 0).app A)).toLinearEquiv.finrank_eq
+  rw [← h₀, ← h 0, ← h 1]
+  exact finrank_H0_add_finrank_H2 e (A.quotientToInvariants P)
 
 /-- **The dimension of `H¹` of an extension of the tame group.** It is the sum of the dimension of
 the invariants and of the dimension of the cokernel of the second differential of the tame complex
@@ -53,7 +194,7 @@ theorem finrank_H1_of_quotient [FiniteDimensional k A] (hP : (Nat.card P : k) �
       finrank k (A.quotientToInvariants P ⧸ LinearMap.range
         (d₁ q ((A.quotientToInvariants P).ρ (e (.of true)))
           ((A.quotientToInvariants P).ρ (e (.of false))))) := by
-  rw [← TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
+  rw [← finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
       (S := P) A hP.isUnit 0, finrank_H1 e,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
@@ -64,8 +205,10 @@ theorem finrank_H1_eq_finrank_invariants_of_quotient [FiniteDimensional k A]
     (hP : (Nat.card P : k) ≠ 0)
     (h : ¬End.HasEigenvalue ((A.quotientToInvariants P).ρ (e (.of true))) (q : k)) :
     finrank k (H1 A) = finrank k A.ρ.invariants := by
-  rw [← TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
+  rw [← finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
       (S := P) A hP.isUnit 0, finrank_H1_eq_finrank_invariants e _ h,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
+
+end Field
 
 end TauCeti.TameCohomology
