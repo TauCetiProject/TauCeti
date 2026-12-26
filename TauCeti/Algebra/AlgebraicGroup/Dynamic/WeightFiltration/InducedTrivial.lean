@@ -82,8 +82,8 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
   have hmem : h ∈ l.toLinearMap.leftSemiInvariants (l 1) :=
     LinearMap.leftSemiInvariants_le_of_ker_le f.toLinearMap l.toLinearMap hker
       (c₀ := (1 : H)) (by simpa using hinv)
-  have hlinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h := by
-    simpa using (LinearMap.mem_leftSemiInvariants.mp hmem)
+  have hlinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = LaurentPolynomial.T 0 ⊗ₜ[R] h := by
+    simpa [LaurentPolynomial.T_zero] using (LinearMap.mem_leftSemiInvariants.mp hmem)
   have hc := l.conjugationCoeff_of_mem_cocharacterWeightSpace_self hw hlinv (-n)
   rw [add_neg_cancel, ite_eq_left rfl] at hc
   have hth : (t : R ⊗[R] H) = 1 ⊗ₜ[R] h := by

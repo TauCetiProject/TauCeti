@@ -109,22 +109,22 @@ theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
     ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
-/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
-translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
-nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
+/-- Let `h` be a function which has weight `n` under right translation and weight `m` under left
+translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t ^ (m - n)`, so
+the only nonzero coefficient of the conjugation family of `h` is the one of degree `m - n`, which
+is `h`. -/
 theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
-    (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {h : H}
+    (l : H →ₐc[R] LaurentPolynomial R) {m n : ℤ} {h : H}
     (hh : h ∈ l.cocharacterWeightSpace H n)
-    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
-    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
+    (hm : l.toLinearMap.rTensor H (Coalgebra.comul h) = LaurentPolynomial.T m ⊗ₜ[R] h) (j : ℤ) :
+    conjugationCoeff l j h = if n + j = m then h else 0 := by
   have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     (Coalgebra.counit (R := R) (A := H)) hh j
   rw [matrixCoefficient_counit_self] at key
   rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
-    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
-  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
-  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
-  split_ifs <;> simp_all
+    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hm]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, LaurentPolynomial.lcoeff_apply]
+  split_ifs with hj <;> simp [LaurentPolynomial.T_apply, hj]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
