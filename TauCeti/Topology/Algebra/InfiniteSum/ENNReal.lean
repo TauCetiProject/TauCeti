@@ -110,6 +110,8 @@ infinite.
   `∑' i, v i ≤ ∑' y, w y * (f ⁻¹' {y}).encard`.
 * `ENNReal.tsum_le_tsum_mul_of_map_encard_le`: with a fibre bound `(f ⁻¹' {y}).encard ≤ c y`,
   `∑' i, v i ≤ ∑' y, w y * c y`.
+* `ENNReal.tsum_pow_sum_lt_top_of_encard_le`: for `t : I → κ → ℕ` with fibre bound
+  `(t ⁻¹' {x}).encard ≤ C * u ^ ∑ i, x i` and `r * u < 1`, `∑' a, r ^ ∑ i, t a i < ∞`.
 * `ENNReal.tsum_le_tsum_mul_of_rel_encard_le`: for a covering relation `R : I → Y → Prop` with
   `∀ i, ∃ y, R i y ∧ v i ≤ w y` and fibre bound `{i | R i y}.encard ≤ c y`,
   `∑' i, v i ≤ ∑' y, w y * c y`.
@@ -149,6 +151,9 @@ bounds `c : Y → ℝ≥0∞`.
 `New.Filling.tsum_le_of_pair_blocks` in `src/New/Spanning/RemainingTerms/Sum.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from `grh-lean`.
+`ENNReal.tsum_pow_sum_lt_top_of_encard_le` generalizes `New.SiegelWeil.tsum_div_two_pow_lt_top` in
+`grh/src/Lib/SiegelWeil/Formula/WeilRange.lean` of `grh-lean` at commit `72fead1`, which is the case
+of powers of `2`.
 -/
 
 public section
@@ -526,6 +531,24 @@ theorem tsum_le_tsum_mul_of_map_encard_le (f : I → Y) {c : Y → ℝ≥0∞}
     ∑' i : I, v i ≤ ∑' y : Y, w y * c y :=
   (tsum_le_tsum_mul_encard f hvw).trans <|
     tsum_le_tsum fun y ↦ mul_le_mul' le_rfl (hc y)
+
+/-- **Geometric series over exponent vectors.** If at most `C * u ^ ∑ i, x i` indices `a` have the
+exponent vector `t a = x`, for every `x : κ → ℕ`, and `r * u < 1`, then `∑' a, r ^ ∑ i, t a i` is
+finite. -/
+theorem tsum_pow_sum_lt_top_of_encard_le {κ : Type*} [Fintype κ] (t : I → κ → ℕ) {C r u : ℝ≥0∞}
+    (hC : C ≠ ∞) (hru : r * u < 1)
+    (ht : ∀ x : κ → ℕ, ((t ⁻¹' {x}).encard : ℝ≥0∞) ≤ C * u ^ ∑ i, x i) :
+    ∑' a : I, r ^ ∑ i, t a i < ∞ := calc
+  _ ≤ ∑' x : κ → ℕ, r ^ (∑ i, x i) * (C * u ^ ∑ i, x i) :=
+      tsum_le_tsum_mul_of_map_encard_le t (fun _ ↦ le_rfl) ht
+  _ = C * ∏ _i : κ, ∑' k : ℕ, (r * u) ^ k := by
+      rw [ENNReal.prod_tsum, ← ENNReal.tsum_mul_left]
+      refine tsum_congr fun x ↦ ?_
+      rw [Finset.prod_pow_eq_pow_sum, mul_pow, mul_left_comm]
+  _ < ∞ := by
+      refine ENNReal.mul_lt_top hC.lt_top (ENNReal.prod_lt_top fun _ _ ↦ ?_)
+      rw [ENNReal.tsum_geometric, ENNReal.inv_lt_top]
+      exact tsub_pos_of_lt hru
 
 /-- **Relation-covering fibre bound.** If every `i : I` is related by `R` to some `y : Y` with
 `v i ≤ w y`, and at most `c y` indices are related to each `y`, then

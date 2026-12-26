@@ -54,7 +54,8 @@ The proof runs as follows.
   `b + bᴴ`, which lies in the dilate of a compact set by `2 ^ (t i + t j)`, and a rational point
   of the compact set `K⁻¹ K`. So there are `O(2 ^ (2 f p ∑ t i))` of them
   (`TauCeti.NumberField.IsCMField.exists_encard_setOf_isHermitian_twoInf_zpow_mul_mem_le`), and
-  the sum over `t` is a geometric series of ratio `2 ^ (f (2 p - m)) < 1`.
+  the sum over `t` is a geometric series of ratio `2 ^ (f (2 p - m)) < 1`
+  (`ENNReal.tsum_pow_sum_lt_top_of_encard_le`).
 
 ## Main results
 
@@ -70,7 +71,8 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `New.SiegelWeil.exists_mul_k_apply_ne_zero`. There the Lagrangians are bundled with their hermitian
 space and the adele ring is a single ring; here the Lagrangians are the subspaces satisfying
 `Matrix.IsLagrangian`, the adelic matrices are written by their archimedean and finite components,
-and the bound on the exponents is read off the rational frame `δ k` directly.
+and the bound on the exponents is read off the rational frame `δ k` directly. The geometric series
+is `ENNReal.tsum_pow_sum_lt_top_of_encard_le`.
 
 ## References
 
@@ -186,16 +188,12 @@ private theorem exists_le_of_mem {K : Set (adelicUnitaryGroup E s)} (hK : IsComp
   refine Prod.ext ?_ ?_
   · have h := congrFun₂ h₁ i l
     simp only [Matrix.map_apply, coe_dyadicDiagonal_fst, mul_diagonal] at h
-    rw [GlobalNumberFields.coe_twoInf_zpow]
-    change _ = algebraMap E (InfiniteAdeleRing E) (2 ^ (-e l)) *
-      algebraMap E (InfiniteAdeleRing E) ((((δ : GL n E) : Matrix n n E) * D.k) i l)
-    rw [h, mul_left_comm, ← map_mul, ← zpow_add₀ two_ne_zero, neg_add_cancel, zpow_zero, map_one,
+    rw [GlobalNumberFields.coe_twoInf_zpow, Prod.fst_mul, AdeleRing.algebraMap_fst_def, h,
+      mul_left_comm, ← map_mul, ← zpow_add₀ two_ne_zero, neg_add_cancel, zpow_zero, map_one,
       mul_one]
   · have h := congrFun₂ h₂ i l
     simp only [Matrix.map_apply] at h
-    rw [GlobalNumberFields.coe_twoInf_zpow]
-    change _ = 1 * algebraMap E 𝔸ᶠ[E] ((((δ : GL n E) : Matrix n n E) * D.k) i l)
-    rw [h, one_mul]
+    rw [GlobalNumberFields.snd_twoInf_zpow_mul, AdeleRing.algebraMap_snd_def, h]
 
 end TauCeti.IsotropicSplitting
 
@@ -203,7 +201,7 @@ namespace TauCeti
 
 /-- `√‖det δ_{-t}‖ ^ m = 2 ^ (-f m ∑ i, t i)` for `t ∈ ℕ ^ p`, with `f` the number of infinite
 places of `E`. -/
-private theorem sqrt_ideleNorm_det_dyadicDiagonal_neg_pow_card {E : Type} [Field E]
+private theorem sqrt_ideleNorm_det_dyadicDiagonal_neg_pow {E : Type} [Field E]
     [NumberField E] [IsTotallyComplex E] {p : Type*} [Fintype p] [DecidableEq p] (t : p → ℕ)
     (m : ℕ) :
     √((GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E
@@ -211,17 +209,9 @@ private theorem sqrt_ideleNorm_det_dyadicDiagonal_neg_pow_card {E : Type} [Field
         IdeleGroup.ofFiniteIdele (𝓞 E) E
           (GeneralLinearGroup.det (dyadicDiagonal E (-fun i ↦ (t i : ℤ))).2)) : NNReal) : ℝ) ^ m =
       ((2 : ℝ) ^ (Fintype.card (InfinitePlace E) * m * ∑ i, t i))⁻¹ := by
-  rw [ofInfiniteIdele_det_mul_ofFiniteIdele_det_dyadicDiagonal,
-    GlobalNumberFields.coe_ideleNorm_twoInf_zpow,
-    IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace]
-  have hS : ∑ i, (-fun i ↦ (t i : ℤ)) i = -((∑ i, t i : ℕ) : ℤ) := by
-    simp [Finset.sum_neg_distrib]
-  have hsq : ((2 : ℝ) ^ (2 * Fintype.card (InfinitePlace E))) ^ (-((∑ i, t i : ℕ) : ℤ)) =
-      (((2 : ℝ) ^ (Fintype.card (InfinitePlace E) * ∑ i, t i))⁻¹) ^ 2 := by
-    rw [_root_.zpow_neg, zpow_natCast, ← pow_mul, inv_pow, ← pow_mul]
-    ring_nf
-  rw [hS, hsq, Real.sqrt_sq (by positivity), inv_pow, ← pow_mul]
-  ring_nf
+  rw [sqrt_ideleNorm_det_dyadicDiagonal]
+  simp only [Pi.neg_apply, Finset.sum_neg_distrib, ← Nat.cast_sum, _root_.zpow_neg,
+    zpow_natCast, inv_pow, ← pow_mul, mul_right_comm]
 
 end TauCeti
 
@@ -296,7 +286,7 @@ private theorem exists_norm_zeroTerm_normalizedTorus_le {j : Eˣ} (hj : star (j 
               Fintype.card n'))) := by
         gcongr
         refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-        rw [h2, sqrt_ideleNorm_det_dyadicDiagonal_neg_pow_card]
+        rw [h2, sqrt_ideleNorm_det_dyadicDiagonal_neg_pow]
         gcongr
     _ = _ := by
         rw [norm_inv, norm_pow, RCLike.norm_ofNat, ← pow_mul, ← pow_mul]
@@ -307,48 +297,12 @@ end Matrix.CompleteSplitting
 
 namespace TauCeti
 
-/-- **Summing over the torus exponents.** If at most `C 2 ^ (f ∑ i, ∑ l, (x i + x l)) F` indices
-`a` have exponents `t a = x`, for every `x ∈ ℕ ^ p`, and `2 |p| < m`, then
-`a ↦ A 2 ^ (-f m ∑ i, t a i)` is summable. -/
-private theorem summable_mul_inv_two_pow_of_encard_le {ι p : Type*} [Fintype p] (t : ι → p → ℕ)
-    {f m C F : ℕ} (hf : f ≠ 0) (hm : 2 * Fintype.card p < m)
-    (h : ∀ x : p → ℕ, (t ⁻¹' {x}).encard ≤
-      ((C * 2 ^ (f * ∑ i, ∑ l, ((x i : ℤ) + x l).toNat) : ℕ) : ℕ∞) * F) (A : ℝ≥0) :
-    Summable fun a ↦ A * ((2 : ℝ≥0) ^ (f * m * ∑ i, t a i))⁻¹ := by
-  rw [← ENNReal.tsum_coe_ne_top_iff_summable]
-  set r : ℝ≥0 := ((2 : ℝ≥0) ^ (f * (m - 2 * Fintype.card p)))⁻¹ with hr_def
-  have hr : r < 1 := by
-    refine inv_lt_one_of_one_lt₀ (one_lt_pow₀ one_lt_two ?_)
-    exact Nat.mul_ne_zero hf (by omega)
-  have key (x : p → ℕ) : A * ((2 : ℝ≥0) ^ (f * m * ∑ i, x i))⁻¹ *
-      ((C * 2 ^ (f * ∑ i, ∑ l, ((x i : ℤ) + x l).toNat) : ℕ) * F) =
-      A * C * F * ∏ i, r ^ x i := by
-    have hsum : ∑ i, ∑ l, ((x i : ℤ) + x l).toNat = 2 * Fintype.card p * ∑ i, x i := by
-      simp only [← Nat.cast_add, Int.toNat_natCast, Finset.sum_add_distrib, Finset.sum_const,
-        Finset.card_univ, smul_eq_mul, ← Finset.mul_sum]
-      ring
-    have hm' : f * m * ∑ i, x i = f * (2 * Fintype.card p) * ∑ i, x i +
-        f * (m - 2 * Fintype.card p) * ∑ i, x i := by
-      rw [← add_mul, ← mul_add, Nat.add_sub_cancel' hm.le]
-    rw [Finset.prod_pow_eq_pow_sum, hsum, hm', pow_add, mul_inv, hr_def, inv_pow, ← pow_mul]
-    push_cast
-    rw [show f * (2 * Fintype.card p) * ∑ i, x i = f * (2 * Fintype.card p * ∑ i, x i) by ring]
-    field_simp
-  have hle : ∑' a, ((A * ((2 : ℝ≥0) ^ (f * m * ∑ i, t a i))⁻¹ : ℝ≥0) : ℝ≥0∞) ≤
-      ((A * C * F : ℝ≥0) : ℝ≥0∞) * ∏ _i : p, ∑' k : ℕ, (r : ℝ≥0∞) ^ k := calc
-    _ ≤ ∑' x : p → ℕ, ((A * ((2 : ℝ≥0) ^ (f * m * ∑ i, x i))⁻¹ : ℝ≥0) : ℝ≥0∞) *
-          ((C * 2 ^ (f * ∑ i, ∑ l, ((x i : ℤ) + x l).toNat) : ℕ) * F : ℝ≥0∞) :=
-        ENNReal.tsum_le_tsum_mul_of_map_encard_le t (fun _ ↦ le_rfl) fun x ↦ by
-          simpa using ENat.toENNReal_le.2 (h x)
-    _ = ∑' x : p → ℕ, ((A * C * F : ℝ≥0) : ℝ≥0∞) * ∏ i, (r : ℝ≥0∞) ^ x i := by
-        refine tsum_congr fun x ↦ ?_
-        exact_mod_cast congrArg ((↑) : ℝ≥0 → ℝ≥0∞) (key x)
-    _ = ((A * C * F : ℝ≥0) : ℝ≥0∞) * ∏ _i : p, ∑' k : ℕ, (r : ℝ≥0∞) ^ k := by
-        rw [ENNReal.tsum_mul_left, ENNReal.prod_tsum]
-  refine ne_top_of_le_ne_top ?_ hle
-  simp only [ENNReal.tsum_geometric]
-  refine ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.prod_ne_top fun _ _ ↦ ?_)
-  exact ENNReal.inv_ne_top.2 (tsub_pos_of_lt (by exact_mod_cast hr)).ne'
+/-- The hermitian part `b + bᴴ` commutes with the entrywise extension of scalars. -/
+private theorem map_add_conjTranspose_map {R A p : Type*} [CommSemiring R] [StarRing R]
+    [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] (b : Matrix p p R) :
+    b.map (algebraMap R A) + (b.map (algebraMap R A))ᴴ = (b + bᴴ).map (algebraMap R A) := by
+  rw [Matrix.map_add _ (map_add (algebraMap R A)),
+    ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a]
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {p : Type*} [Fintype p]
   [DecidableEq p]
@@ -388,15 +342,10 @@ private theorem of_dyadicDiagonal_mul_mul_sub_eq (t : p → ℤ)
     rw [conjTranspose_add, hb]
     simp only [Matrix.mul_add, Matrix.add_mul, e]
     abel
-  have hmap {A : Type} [Ring A] [StarRing A] [Algebra E A] [StarModule E A] :
-      q.map (algebraMap E A) + (q.map (algebraMap E A))ᴴ = (q + qᴴ).map (algebraMap E A) := by
-    rw [Matrix.map_add _ (map_add (algebraMap E A)),
-      ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a]
   refine Matrix.ext fun i l ↦ Prod.ext ?_ ?_
   · simp only [Matrix.of_apply]
-    rw [key, hmap, GlobalNumberFields.coe_twoInf_zpow]
-    change _ = algebraMap E (InfiniteAdeleRing E) (2 ^ (-(t i + t l))) *
-      algebraMap E (InfiniteAdeleRing E) ((q + qᴴ) i l)
+    rw [key, map_add_conjTranspose_map, GlobalNumberFields.coe_twoInf_zpow, Prod.fst_mul,
+      AdeleRing.algebraMap_fst_def]
     simp only [a, coe_dyadicDiagonal_fst, diagonal_conjTranspose, diagonal_mul, mul_diagonal,
       Pi.star_apply, map_apply, Pi.neg_apply,
       ← algebraMap_star_comm, star_zpow₀, star_ofNat, ← map_mul]
@@ -406,9 +355,8 @@ private theorem of_dyadicDiagonal_mul_mul_sub_eq (t : p → ℤ)
   · simp only [Matrix.of_apply]
     rw [show ν.2 + q.map (algebraMap E _) + (ν.2 + q.map (algebraMap E _))ᴴ - (ν.2 + ν.2ᴴ) =
       q.map (algebraMap E 𝔸ᶠ[E]) + (q.map (algebraMap E _))ᴴ by rw [conjTranspose_add]; abel,
-      hmap, GlobalNumberFields.coe_twoInf_zpow]
-    change _ = 1 * algebraMap E 𝔸ᶠ[E] ((q + qᴴ) i l)
-    rw [one_mul, map_apply]
+      map_add_conjTranspose_map, GlobalNumberFields.snd_twoInf_zpow_mul,
+      AdeleRing.algebraMap_snd_def, map_apply]
 
 end TauCeti
 
@@ -450,11 +398,6 @@ private theorem exists_encard_preimage_le {ι : Type*} {K : Set (adelicUnitaryGr
     ∃ b : Matrix p p E, b + bᴴ = H ∧
       D.adelicUnipotent hj 0 (b.map (algebraMap E _), b.map (algebraMap E _)) *
         D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * V.rationalEmbedding ρ⁻¹ ∈ K
-  have hmapH {A : Type} [Ring A] [StarRing A] [Algebra E A] [StarModule E A]
-      (b : Matrix p p E) :
-      b.map (algebraMap E A) + (b.map (algebraMap E A))ᴴ = (b + bᴴ).map (algebraMap E A) := by
-    rw [Matrix.map_add _ (map_add (algebraMap E A)),
-      ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a]
   refine (Set.encard_le_encard_of_injOn
     (f := fun a ↦ (q a + (q a)ᴴ, Classical.epsilon (InK (q a + (q a)ᴴ)) * (δ a)⁻¹))
     (t := {T : Matrix p p E | T.IsHermitian ∧ (Matrix.of fun i l ↦
@@ -468,7 +411,8 @@ private theorem exists_encard_preimage_le {ι : Type*} {K : Set (adelicUnitaryGr
     have hn : D.adelicUnipotent hj 0 (b'.map (algebraMap E _), b'.map (algebraMap E _)) =
         D.adelicUnipotent hj 0 ((q a).map (algebraMap E _), (q a).map (algebraMap E _)) :=
       (adelicUnipotent_eq_adelicUnipotent_iff D hj).2
-        ⟨rfl, by dsimp only; rw [hmapH, hmapH, hb'], by dsimp only; rw [hmapH, hmapH, hb']⟩
+        ⟨rfl, by simp only [map_add_conjTranspose_map, hb'],
+          by simp only [map_add_conjTranspose_map, hb']⟩
     rw [hn] at hmem'
     refine ⟨_, Set.inv_mem_inv.2 hmem', _, hqK a, ?_⟩
     simp only [map_mul, map_inv]
@@ -608,7 +552,28 @@ theorem exists_summable_norm_zeroTerm_comp_normalizedTorus_le
   obtain ⟨R, hR⟩ := P.exists_norm_zeroTerm_normalizedTorus_le T W hθ h₄ h₇ hj hK
   refine ⟨fun L ↦ R.toNNReal *
       ((2 : ℝ≥0) ^ (Fintype.card (InfinitePlace E) * Fintype.card n' * ∑ i, t L i))⁻¹,
-    summable_mul_inv_two_pow_of_encard_le t Fintype.card_ne_zero hm hCF _, fun L x ↦ ?_⟩
+    Summable.mul_left _ ?_, fun L x ↦ ?_⟩
+  · -- The fibre bound is `C F u ^ ∑ x i` with `u = 2 ^ (2 f p)`, and `u < 2 ^ (f m)`.
+    set f := Fintype.card (InfinitePlace E)
+    have hsum (x : p → ℕ) :
+        ∑ i, ∑ l, ((x i : ℤ) + x l).toNat = 2 * Fintype.card p * ∑ i, x i := by
+      simp only [← Nat.cast_add, Int.toNat_natCast, Finset.sum_add_distrib, Finset.sum_const,
+        Finset.card_univ, smul_eq_mul, ← Finset.mul_sum]
+      ring
+    have hlt : ((2 : ℝ≥0∞) ^ (f * Fintype.card n'))⁻¹ * 2 ^ (f * (2 * Fintype.card p)) < 1 := by
+      have h : (2 : ℝ≥0) ^ (f * (2 * Fintype.card p)) < 2 ^ (f * Fintype.card n') :=
+        pow_lt_pow_right₀ one_lt_two (Nat.mul_lt_mul_of_pos_left hm Fintype.card_pos)
+      rw [mul_comm, ← div_eq_mul_inv, ENNReal.div_lt_iff (by simp) (by simp), one_mul]
+      exact_mod_cast h
+    rw [← ENNReal.tsum_coe_ne_top_iff_summable]
+    convert (ENNReal.tsum_pow_sum_lt_top_of_encard_le t (C := C * F) (by finiteness) hlt
+      fun x ↦ ?_).ne using 3 with L
+    · push_cast [pow_mul, ENNReal.inv_pow]
+      rfl
+    · have h := ENat.toENNReal_le.2 (hCF x)
+      rw [hsum] at h
+      push_cast [← mul_assoc, pow_mul] at h ⊢
+      rwa [mul_right_comm]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   rw [ContinuousLinearMap.comp_apply]
   refine (hR (δ L) (t L) _ (hqK L) L.property (hlag L) x f).trans ?_
