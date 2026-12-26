@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.ReesAlgebra.FiberCone
 
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.Algebra.Module.SpanRank
-import TauCeti.RingTheory.Finiteness.Range
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.NoetherNormalization
@@ -32,7 +31,8 @@ generators `μ(J)` of the reductions `J` of `I`:
 The second statement fails for finite residue fields (Huneke–Swanson, Example 8.3.2).
 
 Both rest on one criterion: elements `xᵢ` of `I` generate a reduction of `I` exactly when the fibre
-cone is finite over the polynomial ring `k[Xᵢ]` acting through the degree-one classes of the `xᵢ`.
+cone is finite over the polynomial ring `k[Xᵢ]` acting through the degree-one classes of the `xᵢ`
+(`Ideal.isReductionOf_span_range_iff_finite_aeval`).
 The lower bound compares the dimension of the fibre cone with that of `k[Xᵢ]`. For the existence
 statement, linear Noether normalization over the infinite field `k` replaces the classes of
 generators of `J` by `ℓ(I)` linear combinations of them, and these lift to elements of `J`.
@@ -45,7 +45,6 @@ Minimality of a reduction is expressed by `Minimal`, for the order on ideals.
 
 ## Main results
 
-* `Ideal.isReductionOf_span_range_iff_finite_aeval`: the criterion above.
 * `Ideal.IsReductionOf.analyticSpread_le_spanFinrank`: `ℓ(I) ≤ μ(J)`.
 * `Ideal.IsReductionOf.minimal_of_spanFinrank_le_analyticSpread`: a reduction with at most `ℓ(I)`
   generators is minimal.
@@ -93,22 +92,6 @@ theorem analyticSpread_def (I : Ideal R) : I.analyticSpread = ringKrullDim I.Fib
 @[simp]
 theorem analyticSpread_nonneg (I : Ideal R) : 0 ≤ I.analyticSpread :=
   ringKrullDim_nonneg_of_nontrivial
-
-/-- Elements `x i` of a finitely generated ideal `I` of a local ring generate a reduction of `I`
-if and only if the fibre cone of `I` is finite over the polynomial ring over the residue field
-whose variables act as the degree-one classes of the `x i`. -/
-theorem isReductionOf_span_range_iff_finite_aeval (hI : I.FG) {ι : Type*} (x : ι → I) :
-    (span (Set.range fun i ↦ (x i : R))).IsReductionOf I ↔
-      AlgHom.Finite (B := I.FiberCone)
-        (MvPolynomial.aeval (R := IsLocalRing.ResidueField R) fun i ↦
-          I.fiberConeDegreeOne (x i)) := by
-  have hx : (Set.range fun i ↦ (x i : R)) = Subtype.val '' Set.range x := Set.range_comp _ _
-  have hle : span (Set.range fun i ↦ (x i : R)) ≤ I :=
-    span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (x i).property)
-  rw [MvPolynomial.finite_aeval_iff_finite_adjoin, isReductionOf_iff_finite_fiberCone hI hle, hx,
-    fiberConeSubalgebra_span_eq_restrictScalars_residueField, ← Set.range_comp]
-  -- Restricting the scalars of a subalgebra changes neither its elements nor its action.
-  exact Iff.rfl
 
 /-- If `n` elements generate a reduction of a finitely generated ideal `I` of a local ring, then
 `I` has analytic spread at most `n`. -/
