@@ -31,6 +31,8 @@ An involution of `X` is recorded as a function on the ambient type that is the i
 
 ## Main results
 
+* `TauCeti.SignReversingInvolution.bijOn_neg`: the negative points are mapped bijectively onto the
+  positive points that are moved.
 * `TauCeti.SignReversingInvolution.card_fixed`: the number of fixed points is `∑ x ∈ X, ε x`.
 * `TauCeti.SignReversingInvolution.sum_fixed_add_sum_neg`: for an invariant weight, the fixed points
   and the negative points together have the same total weight as the positive points.
@@ -113,6 +115,15 @@ theorem map_ne_self (hx : x ∈ X) (h : ε x = -1) : τ x ≠ x := fun hfix ↦
 /-- A sign-reversing involution of `X` sends negative points of `X` to positive points. -/
 theorem sign_map_of_neg (hx : x ∈ X) (h : ε x = -1) : ε (τ x) = 1 := by
   rw [τ.sign_map (τ.map_ne_self hx h), h, neg_neg]
+
+/-- A sign-reversing involution of `X` maps the negative points of `X` bijectively onto the positive
+points of `X` that it moves. -/
+theorem bijOn_neg :
+    Set.BijOn τ {x | x ∈ X ∧ ε x = -1} {x | x ∈ X ∧ ε x = 1 ∧ τ x ≠ x} := by
+  refine Set.InvOn.bijOn (f' := τ) ⟨fun x _ ↦ τ.map_map x, fun x _ ↦ τ.map_map x⟩ ?_ ?_
+  · exact fun x ⟨hx, h⟩ ↦ ⟨τ.map_mem_iff.2 hx, τ.sign_map_of_neg hx h,
+      by simpa using (τ.map_ne_self hx h).symm⟩
+  · exact fun x ⟨hx, h, hne⟩ ↦ ⟨τ.map_mem_iff.2 hx, by rw [τ.sign_map hne, h]⟩
 
 variable [DecidableEq ι]
 
