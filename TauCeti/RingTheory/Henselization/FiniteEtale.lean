@@ -201,7 +201,7 @@ ideal `I`, and a finite étale `(R ⧸ I)`-algebra `B₀`, there exist an étale
 `(R, I)` and a finite étale `N.obj`-algebra `B'` (equipped with the composite `R`-algebra structure
 `IsScalarTower R N.obj B'`, hence étale over `R`) whose base change to `R ⧸ I` is `(R ⧸ I)`-algebra
 isomorphic to `B₀`. -/
-@[stacks 0D4A]
+@[stacks 09ZL "lifting step, followed by descent to an étale neighbourhood"]
 theorem exists_neighbourhood_etale_and_finite_and_tensorProduct_algEquiv (I : Ideal R)
     (B₀ : Type*) [CommRing B₀] [Algebra (R ⧸ I) B₀]
     [Algebra.Etale (R ⧸ I) B₀] [Module.Finite (R ⧸ I) B₀] :
@@ -235,7 +235,7 @@ instance isEquivalence_baseChange_reducedMap (I : Ideal R) :
 category of finite étale algebras over the henselization `algebra I` is equivalent to the category
 of finite étale algebras over `R ⧸ I`. This applies Stacks Project, Lemma 15.13.2 (Tag 09ZL),
 to the henselian pair `(algebra I, extended I)`. -/
-@[stacks 0D4A]
+@[stacks 09ZL "applied to the henselization"]
 noncomputable def finiteEtaleEquivQuotient (I : Ideal R) :
     CommAlgCat.FiniteEtale.{u} (algebra I) ≌ CommAlgCat.FiniteEtale.{u} (R ⧸ I) :=
   (CommAlgCat.FiniteEtale.baseChange.{u} (algebra I) (algebra I ⧸ extended I)).asEquivalence.trans
