@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Finite coefficient spaces for product laws
@@ -18,10 +21,15 @@ norm of the coefficients. For sign-symmetric laws with finite nonzero scalar mom
 identifies this space linearly with all vector tuples. These finite spaces provide domains
 and codomains for diagonal operators on random sums without requiring complete vector spaces.
 
+For an array of vectors, `TauCeti.finiteCoefficientProdEquiv` identifies the finite span
+of sums with independent entries with the iterated space obtained by synthesizing each
+row and then the tuple of rows. Both directions are continuous. Even without symmetry
+or a nonzero moment, the norm of iterated synthesis is the double random norm by Fubini.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, §6.3, pp. 26–28, and §8.1.a, pp. 168–170.
+  Springer, 2017, §6.3, pp. 26–28, §7.5.a, Proposition 7.5.4, pp. 132–133, and §8.1.a, pp. 168–170.
 -/
 
 public noncomputable section
@@ -34,7 +42,7 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  {ι : Type*} [Fintype ι]
+  {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- The finite coordinate space for a scalar law with finite `p`-moment, equipped with the
 norm inherited from `Lᵖ` on its finite product probability space. Its elements are the sums
@@ -51,6 +59,25 @@ theorem eNorm_synthesisLp_coordinates (hν : MemLp id p ν) (x : ι → X) :
         lawNorm ν p x := by
   simp only [enorm_synthesisLp, jointSumNorm_def, lawNorm_def, Function.comp_apply,
     id_eq, Function.eval]
+
+/-- The random norm of the synthesized rows is the double random norm of the array,
+for any probability law with finite scalar moment. -/
+theorem lawNorm_synthesisLp_coordinates (hν : MemLp id p ν) (x : ι × κ → X) :
+    lawNorm ν p (fun i ↦ synthesisLp (fun j : κ ↦
+      hν.comp_measurePreserving (measurePreserving_eval (fun _ : κ ↦ ν) j))
+        (fun j ↦ x (i, j))) = doubleNorm ν p x := by
+  rw [lawNorm_def, doubleNorm_def,
+    eLpNorm_prod_eq_eLpNorm_eLpNorm (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable,
+    ← eLpNorm_eNorm _ (hν.sum_smul_pi _).aestronglyMeasurable]
+  congr 1
+  funext a
+  simp only [← map_smul, ← _root_.map_sum]
+  rw [eNorm_synthesisLp_coordinates hν, lawNorm_def]
+  congr 1
+  funext b
+  simp only [Finset.sum_apply, Pi.smul_apply, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  simp only [mul_comm]
 
 variable [ν.IsNegInvariant]
 
@@ -89,5 +116,90 @@ theorem eNorm_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν
     ‖finiteCoefficientEquiv (p := p) hν h0 x‖ₑ = lawNorm ν p x := by
   rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, coe_finiteCoefficientEquiv,
     eNorm_synthesisLp_coordinates hν]
+
+/-- Synthesis into the finite coefficient space is continuous in the tuple. -/
+@[fun_prop]
+theorem continuous_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
+    Continuous (finiteCoefficientEquiv (ι := ι) (X := X) hν h0) := by
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 ?_
+  simp only [Function.comp_def, coe_finiteCoefficientEquiv]
+  exact continuous_synthesisLp _
+
+/-- Recovering the tuple from a finite random sum is continuous, even for incomplete fibres. -/
+@[fun_prop]
+theorem continuous_finiteCoefficientEquiv_symm (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
+    Continuous (finiteCoefficientEquiv (ι := ι) (X := X) hν h0).symm := by
+  refine AddMonoidHomClass.continuous_of_bound _ (eLpNorm id p ν).toReal⁻¹ fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := (finiteCoefficientEquiv hν h0).surjective y
+  rw [LinearEquiv.symm_apply_apply]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  let e : Unit ↪ ι := ⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩
+  have h := lawNorm_comp_embedding_le (ν := ν) (p := p) Fact.out e x
+  rw [lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
+  rw [le_inv_mul_iff₀ (ENNReal.toReal_pos h0 hν.eLpNorm_ne_top)]
+  have he : e () = i := rfl
+  simpa only [ENNReal.toReal_mul, toReal_eNorm, Function.comp_apply, he] using
+    ENNReal.toReal_mono eNorm_ne_top h
+
+variable (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
+
+/-- The finite coefficient equivalence with the product topology on tuples and the
+inherited `Lp` topology on their synthesis. -/
+def finiteCoefficientContinuousLinearEquiv : (ι → X) ≃L[𝕜] finiteCoefficientSpace hν ι X where
+  toLinearEquiv := finiteCoefficientEquiv hν h0
+  continuous_toFun := continuous_finiteCoefficientEquiv hν h0
+  continuous_invFun := continuous_finiteCoefficientEquiv_symm hν h0
+
+/-- The continuous coefficient equivalence acts by the original synthesis map. -/
+@[simp]
+theorem coe_finiteCoefficientContinuousLinearEquiv :
+    ⇑(finiteCoefficientContinuousLinearEquiv (ι := ι) (X := X) hν h0) =
+      finiteCoefficientEquiv hν h0 := (rfl)
+
+/-- Its inverse recovers the original coefficient tuple. -/
+@[simp]
+theorem coe_finiteCoefficientContinuousLinearEquiv_symm :
+    ⇑(finiteCoefficientContinuousLinearEquiv (ι := ι) (X := X) hν h0).symm =
+      (finiteCoefficientEquiv hν h0).symm := (rfl)
+
+/-- The norm of iterated synthesis, first within each row and then over the rows, is the
+double random norm of the array. -/
+theorem lawNorm_finiteCoefficientEquiv (x : ι × κ → X) :
+    lawNorm ν p (fun i ↦ finiteCoefficientEquiv hν h0 (fun j ↦ x (i, j))) =
+      doubleNorm ν p x := by
+  rw [← LinearIsometry.lawNorm_comp (finiteCoefficientSpace hν κ X).subtypeₗᵢ]
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, coe_finiteCoefficientEquiv]
+  exact lawNorm_synthesisLp_coordinates hν x
+
+/-- The coordinate bijection from the finite span of independent entry sums to the
+iterated finite coefficient space. It preserves the vector attached to each pair of indices. -/
+def finiteCoefficientProdEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
+    (ι κ E : Type*) [Fintype ι] [Fintype κ] [NormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    finiteCoefficientSpace hν (ι × κ) E ≃L[𝕜]
+      finiteCoefficientSpace hν ι (finiteCoefficientSpace hν κ E) := by
+  let c : (ι × κ → E) ≃L[𝕜] (ι → κ → E) :=
+    { Homeomorph.piCurry with toLinearEquiv := LinearEquiv.curry 𝕜 E ι κ }
+  exact (finiteCoefficientContinuousLinearEquiv hν h0).symm.trans <| c.trans <|
+    (ContinuousLinearEquiv.piCongrRight fun _ ↦ finiteCoefficientContinuousLinearEquiv hν h0).trans
+      (finiteCoefficientContinuousLinearEquiv hν h0)
+
+/-- Independent entry synthesis is sent to iterated synthesis of the same array. -/
+@[simp]
+theorem finiteCoefficientProdEquiv_apply (x : ι × κ → X) :
+    finiteCoefficientProdEquiv hν h0 ι κ X (finiteCoefficientEquiv hν h0 x) =
+      finiteCoefficientEquiv hν h0 (fun i ↦ finiteCoefficientEquiv hν h0 (fun j ↦ x (i, j))) := by
+  -- The defining composition first recovers the array, then synthesizes its rows.
+  exact congrArg (fun y : ι × κ → X ↦ finiteCoefficientEquiv hν h0
+    fun i ↦ finiteCoefficientEquiv hν h0 fun j ↦ y (i, j))
+    ((finiteCoefficientEquiv hν h0).symm_apply_apply x)
+
+/-- The inverse sends iterated synthesis to independent entry synthesis. -/
+@[simp]
+theorem finiteCoefficientProdEquiv_symm_apply (x : ι → κ → X) :
+    (finiteCoefficientProdEquiv hν h0 ι κ X).symm
+      (finiteCoefficientEquiv hν h0 fun i ↦ finiteCoefficientEquiv hν h0 (x i)) =
+        finiteCoefficientEquiv hν h0 (Function.uncurry x) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, finiteCoefficientProdEquiv_apply]
+  simp only [Function.uncurry_apply_pair]
 
 end TauCeti
