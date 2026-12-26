@@ -11,17 +11,18 @@ import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
 /-!
-# Hadamard's inequality for `Zᴴ * Z`
+# Hadamard's inequality for Gram matrices
 
 Over `𝕜 = ℝ` or `ℂ`, for a rectangular matrix `Z` the real part of `det (Zᴴ * Z)` is at most the
 product of the squared column norms of `Z`. The bound is `Matrix.PosSemidef.re_det_le_prod_re_diag`
 applied to the positive-semidefinite matrix `Zᴴ * Z`, whose diagonal entries are those squared
-column norms.
+column norms. Applying the same bound to the adjoint gives the corresponding row estimate.
 
 ## Main results
 
 * `Matrix.re_det_conjTranspose_mul_self_le_prod`: Hadamard's inequality
   `re (det (Zᴴ * Z)) ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2`.
+* `Matrix.re_det_mul_conjTranspose_le_prod`: the row version, with Gram matrix `Z * Zᴴ`.
 
 ## References
 
@@ -47,5 +48,13 @@ theorem re_det_conjTranspose_mul_self_le_prod {m n : Type*} [Fintype m] [Fintype
     RCLike.re (Zᴴ * Z).det ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2 := by
   refine (posSemidef_conjTranspose_mul_self Z).re_det_le_prod_re_diag.trans_eq ?_
   simp [Matrix.mul_apply, RCLike.conj_mul]
+
+/-- **Hadamard's inequality** for the row Gram matrix: the real part of its determinant is at
+most the product of the squared Euclidean row norms. -/
+theorem re_det_mul_conjTranspose_le_prod {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] (Z : Matrix m n 𝕜) :
+    RCLike.re (Z * Zᴴ).det ≤ ∏ i, ∑ j, ‖Z i j‖ ^ 2 := by
+  simpa only [conjTranspose_conjTranspose, conjTranspose_apply, norm_star] using
+    re_det_conjTranspose_mul_self_le_prod Zᴴ
 
 end Matrix

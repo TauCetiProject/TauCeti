@@ -145,9 +145,8 @@ theorem exists_det_fromCols_fromRows_zero_submatrix_eq_mul_det_and_norm_sq_le
   obtain ⟨d, A, hA, h_det, h_d⟩ := exists_det_fromCols_submatrix_eq_mul_det_and_norm_sq_le e Z
   refine ⟨d, A.toCols₂, ?_, fun X ↦ ?_, h_d⟩
   · -- Hadamard: each row of `A.toCols₂` is part of a unit row of `A`.
-    have h_had := re_det_conjTranspose_mul_self_le_prod A.toCols₂ᴴ
-    rw [conjTranspose_conjTranspose] at h_had
-    refine h_had.trans (prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦ ?_)
+    refine (re_det_mul_conjTranspose_le_prod A.toCols₂).trans
+      (prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦ ?_)
     have h_row : ∑ x : b ⊕ N, ‖A i x‖ ^ 2 = 1 := by
       have h := congrFun (congrFun hA i) i
       simp only [Matrix.mul_apply, conjTranspose_apply, RCLike.star_def, RCLike.mul_conj,
