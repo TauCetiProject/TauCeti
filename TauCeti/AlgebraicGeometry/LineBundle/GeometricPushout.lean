@@ -273,8 +273,18 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range
   · rintro ⟨⟨x, y⟩, he⟩
     exact h.nonempty_iso_of_pullback_iso hp
       (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y))
-      (by simpa only [Iso.trans_hom, asIso_hom, Units.val_one, globalSectionsSmul_one,
-          Category.comp_id] using (h.gluingUnit_rescale_iff a b x y 1).mpr ((one_mul _).trans he))
+      (by rw [← h.gluingUnit_eq_one_iff, h.gluingUnit_trans_globalSectionsSmul, he]; simp)
+
+/-- On a geometric pushout a pair of local identifications gives a global isomorphism
+up to rescaling exactly when its comparison unit is a ratio of restrictions. -/
+theorem IsGeometricPushout.nonempty_iso_iff_gluingUnit_mem_range
+    (h : IsGeometricPushout i j f g) {L M : Z.Modules}
+    [SheafOfModules.isInvertible Z L] [SheafOfModules.isInvertible Z M]
+    (a : (pullback f).obj L ≅ (pullback f).obj M)
+    (b : (pullback g).obj L ≅ (pullback g).obj M) :
+    Nonempty (L ≅ M) ↔ h.toCommSq.gluingUnit a b ∈
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range :=
+  h.toCommSq.nonempty_iso_iff_gluingUnit_mem_range a b h.isPullback_app
 
 /-- **Line bundles on a square with units extending.** For a commutative square whose rings of
 sections over every open of `Z` form a pullback, for instance two closed subschemes, their

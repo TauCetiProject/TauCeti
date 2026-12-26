@@ -123,6 +123,15 @@ theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, 
   -- The underlying map of a ring homomorphism and of its monoid homomorphism coincide.
   rfl
 
+/-- Rescaling both local identifications divides their comparison unit by the ratio of
+the restrictions of the two rescaling units. -/
+@[simp high] theorem gluingUnit_trans_globalSectionsSmul (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) :
+    h.gluingUnit (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y)) =
+      h.gluingUnit a b /
+        MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) := by
+  rw [eq_comm, h.eq_gluingUnit_iff, Iso.trans_hom, Iso.trans_hom, asIso_hom, asIso_hom,
+    h.gluingUnit_rescale_iff, div_mul_cancel]
+
 /-- Changing the local identifications preserves the class modulo ratios of units. -/
 theorem gluingUnit_div_mem_range
     (a' : (pullback f).obj L ≅ (pullback f).obj M)
@@ -132,9 +141,8 @@ theorem gluingUnit_div_mem_range
   obtain ⟨x, hx, -⟩ := existsUnique_comp_globalSectionsSmul_eq a a'
   obtain ⟨y, hy, -⟩ := existsUnique_comp_globalSectionsSmul_eq b b'
   refine ⟨(x, y), ?_⟩
-  rw [eq_comm, div_eq_iff_eq_mul, mul_comm _ (h.gluingUnit a' b'), eq_comm,
-    ← h.gluingUnit_rescale_iff]
-  rw [hx, hy]
-  exact h.gluingUnit_spec a' b'
+  have ex : a ≪≫ asIso (globalSectionsSmul _ x) = a' := Iso.ext (by simpa using hx)
+  have ey : b ≪≫ asIso (globalSectionsSmul _ y) = b' := Iso.ext (by simpa using hy)
+  rw [← ex, ← ey, h.gluingUnit_trans_globalSectionsSmul, div_div_cancel]
 
 end CategoryTheory.CommSq

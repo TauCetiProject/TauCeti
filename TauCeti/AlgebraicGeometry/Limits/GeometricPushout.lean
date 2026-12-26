@@ -136,9 +136,9 @@ theorem of_isos_over (h : IsGeometricPushout i j f g)
     · simp [A, Scheme.Hom.comp_app]
     · simp [B, Scheme.Hom.comp_app]
     · simp only [E, A, asIso_hom, Scheme.Hom.app_eq_appLE]
-      exact CommSq.appLE_comp_appLE_eq e i i' a ⟨hi.symm⟩ _ _ _ _ _ _ _ _
+      exact CommSq.appLE_comp_appLE_eq (show CommSq e i' i a from ⟨hi.symm⟩) _ _ _ _ _ _ _ _
     · simp only [E, B, asIso_hom, Scheme.Hom.app_eq_appLE]
-      exact CommSq.appLE_comp_appLE_eq e j j' b ⟨hj.symm⟩ _ _ _ _ _ _ _ _
+      exact CommSq.appLE_comp_appLE_eq (show CommSq e j' j b from ⟨hj.symm⟩) _ _ _ _ _ _ _ _
 
 /-- A cartesian square with the same two maps into the target as a cartesian
 geometric pushout is itself a geometric pushout. -/
