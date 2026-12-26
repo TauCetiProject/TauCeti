@@ -349,15 +349,12 @@ theorem gaugeTransgression_mapCoeff_adjoint {β : EG →L[ℝ] EG →L[ℝ] EG}
   have : LieGroup IG (minSmoothness ℝ 3) G :=
     have : LieGroup IG 3 G := .of_le (n := ∞) (by norm_cast)
     LieGroup.minSmoothness_of_isRCLikeNormedField
-  -- The Lie algebra `GroupLieAlgebra IG G` is the model space `EG` only by definition. So `Ad(g)`
-  -- is retyped as a map of `EG`, and the identities about it are composed as terms.
-  let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
-  have hL (x y : GroupLieAlgebra IG G) : L (β x y) = β (L x) (L y) :=
-    (congrArg L (hβ x y)).trans
-      ((Lie.adjointContinuousLinearMap_lie (I := IG) g x y).trans (hβ (L x) (L y)).symm)
-  exact (gaugeTransgression_mapCoeff β β L hL f.val a).trans
-    (congrArg (gaugeTransgression β · a)
-      (Lie.invariantPolynomials_compContinuousLinearMap_adjoint f g))
+  -- The Lie algebra `GroupLieAlgebra IG G` is the model space `EG` only by definition, so the
+  -- identities about `Ad(g)` are composed as terms.
+  exact (gaugeTransgression_mapCoeff β β _
+    (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g) f.val a).trans
+      (congrArg (gaugeTransgression β · a)
+        (Lie.invariantPolynomials_compContinuousLinearMap_adjoint f g))
 
 end Adjoint
 
