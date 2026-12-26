@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 
-import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
-
 /-!
 # Evaluation and functoriality for `tateSeries`
 
@@ -23,8 +21,8 @@ power-bounded tuples.
   `tateSeries.jacobian F` commutes with `weightedEval` at power-bounded tuples.
 * `TauCeti.Huber.map_weightedEval_tateSeries`: compatibility of `weightedEval` on `tateSeries`
   with continuous ring homomorphisms.
-* `TauCeti.Huber.tateSeries.hasSum_monomials`: over a complete Hausdorff ring, a restricted series
-  is the sum of its monomials.
+* `TauCeti.Huber.tateSeries.hasSum_of_monomials_self`: a restricted series is the sum of its
+  monomials.
 -/
 
 public section
@@ -77,14 +75,37 @@ theorem map_weightedEval_tateSeries
   rw [weightedEval_def]
   exact hsum'.tsum_eq
 
-/-- Over a complete Hausdorff nonarchimedean ring, a restricted power series is the sum of its
-monomials. -/
-theorem tateSeries.hasSum_monomials {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-    [NonarchimedeanRing A] [CompleteSpace A] [T2Space A] {N : ℕ} (f : tateSeries N A) :
+/-- A restricted power series is the sum of its monomials. -/
+theorem tateSeries.hasSum_of_monomials_self {A : Type*} [CommRing A] [TopologicalSpace A]
+    [NonarchimedeanRing A] {N : ℕ} (f : tateSeries N A) :
     HasSum (fun ν ↦ algebraMap A (tateSeries N A)
       (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin N) A)) * ∏ i, tateSeries.X N A i ^ ν i) f := by
-  have h := hasSum_perturbX (0 : Fin N → tateSeries N A) (fun _ ↦ isPowerBounded_zero) f
-  simpa [tateSeries.X_eq_weightedX, algebraMap_weightedRestrictedSubring] using h
+  set a := fun ν ↦ MvPowerSeries.coeff ν (f : MvPowerSeries (Fin N) A) with ha
+  set t := fun ν ↦ algebraMap A (tateSeries N A) (a ν) * ∏ i, tateSeries.X N A i ^ ν i with ht
+  have hcoe (ν) : (t ν : MvPowerSeries (Fin N) A) = MvPowerSeries.monomial ν (a ν) := by
+    rw [← MvPolynomial.coe_monomial, MvPolynomial.monomial_eq,
+      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← MvPolynomial.coeToMvPowerSeries.ringHom_apply]
+    simp [ht, algebraMap_weightedRestrictedSubring, tateSeries.coe_X]
+  rw [HasSum, SummationFilter.unconditional_filter, ← tendsto_sub_nhds_zero_iff]
+  refine (hasBasis_nhds_zero_weightedTopology isWeightFamily_one_weight).tendsto_right_iff.mpr
+    fun U _ ↦ ?_
+  have hfin := (mem_weightedRestrictedSubring.mp f.property).finite_coeff_notMem U
+  simp only [weightMul_one_weight] at hfin
+  filter_upwards [Filter.eventually_ge_atTop hfin.toFinset] with S hS
+  refine mem_weightedNhd.mpr fun μ ↦ ?_
+  have hsum : MvPowerSeries.coeff μ ((∑ ν ∈ S, t ν - f : tateSeries N A) :
+      MvPowerSeries (Fin N) A) = (if μ ∈ S then a μ else 0) - a μ := by
+    classical
+    rw [AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finset_sum, map_sub, map_sum]
+    simp [hcoe, MvPowerSeries.coeff_monomial, ha]
+  rw [weightMul_one_weight, hsum]
+  split_ifs with hμ
+  · simp
+  · rw [zero_sub]
+    refine neg_mem ?_
+    by_contra h
+    exact hμ (hS (hfin.mem_toFinset.mpr h))
 
 end TauCeti.Huber
 

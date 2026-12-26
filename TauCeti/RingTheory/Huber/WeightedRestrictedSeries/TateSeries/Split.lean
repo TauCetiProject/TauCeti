@@ -55,8 +55,8 @@ restricted power series.
 public section
 
 open Filter Topology
-open MvPowerSeries (blockExponent blockExponent_natAdd blockExponent_zero_left
-  blockExponent_zero_right coeff_coeff_finAddAlgEquiv finAddAlgEquiv)
+open Finsupp (blockExponent blockExponent_natAdd blockExponent_zero_left blockExponent_zero_right)
+open MvPowerSeries (coeff_coeff_finAddAlgEquiv finAddAlgEquiv)
 
 namespace TauCeti.Huber.tateSeries
 

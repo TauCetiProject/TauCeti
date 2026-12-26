@@ -185,7 +185,7 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
       rw [← tateSeries.splitRingEquiv_symm_algebraMap] at hi
       exact hi
     have hfJ : tateSeries.splitRingEquiv f ∈ J := by
-      refine (tateSeries.hasSum_monomials (tateSeries.splitRingEquiv f)).mem hJc fun ν ↦
+      refine (tateSeries.hasSum_of_monomials_self (tateSeries.splitRingEquiv f)).mem hJc fun ν ↦
         J.mul_mem_right _ (Ideal.mem_comap.mp (hker ?_))
       have h := congrArg (fun g : tateSeries M C ↦
         MvPowerSeries.coeff ν (g : MvPowerSeries (Fin M) C)) (RingHom.mem_ker.mp hf)
@@ -236,6 +236,7 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
     R.toAddSubgroup.isClosed_of_isOpen <| AddSubgroup.isOpen_mono
       (H₁ := (tateSeriesPlus M C S).toAddSubgroup) hSR
         (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus)
+  -- `R` is the subring underlying the subalgebra `integralClosure`.
   have : IsIntegrallyClosedIn R (tateSeries M C) :=
     inferInstanceAs (IsIntegrallyClosedIn
       (integralClosure (tateSeriesPlus M C S) (tateSeries M C)) (tateSeries M C))
@@ -246,7 +247,7 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
       weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight a ∈ R := fun a ha ↦ by
     have ha' : IsIntegral S a := (P.mem_plus_iff _).mp ha
     have hc : IsIntegral (tateSeriesPlus M C S) (c a) := ha'.map_of_comp_eq d c (by ext; rfl)
-    change IsIntegral (tateSeriesPlus M C S) _
+    rw [Subalgebra.mem_toSubring, mem_integralClosure_iff]
     simpa only [c, algebraMap_weightedRestrictedSubring] using hc
   refine Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
     (fun _ _ ht ↦ hSR (weightedC_mul_weightedX_mem_weightedSubring ht)) ?_

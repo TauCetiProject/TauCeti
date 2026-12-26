@@ -450,11 +450,15 @@ theorem tateSeries.map_mapRingHom_tateSeriesPlus [(𝓝 (0 : A)).IsCountablyGene
     (hφ : IsOpenQuotientMap φ) {R : Subring A} (hR : IsOpen (R : Set A)) :
     (tateSeriesPlus N A R).map (tateSeries.mapRingHom hφ.continuous) =
       tateSeriesPlus N B (R.map φ) := by
-  have h := hφ.map_weightedNhd (k := N) isWeightFamily_one_weight isWeightFamily_one_weight
-    (fun _ ↦ by simp) ⟨R.toAddSubgroup, hR⟩
+  have h : (weightedNhd _ isWeightFamily_one_weight R.toAddSubgroup).map
+        (tateSeries.mapRingHom (N := N) hφ.continuous).toAddMonoidHom =
+      weightedNhd _ isWeightFamily_one_weight (R.toAddSubgroup.map (φ : A →+ B)) :=
+    hφ.map_weightedNhd isWeightFamily_one_weight isWeightFamily_one_weight (fun _ ↦ by simp)
+      ⟨R.toAddSubgroup, hR⟩
   ext g
-  simpa [tateSeries.mapRingHom, AddSubgroup.mem_map, mem_weightedNhd, weightMul_one_weight,
-    mem_tateSeriesPlus_iff] using SetLike.ext_iff.mp h g
+  simpa only [Subring.mem_map, AddSubgroup.mem_map, mem_weightedNhd, weightMul_one_weight,
+    mem_tateSeriesPlus_iff, Subring.mem_toAddSubgroup, RingHom.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_coe] using SetLike.ext_iff.mp h g
 
 /-- Formal partial differentiation commutes with `tateSeries.mapRingHom`. -/
 @[simp]

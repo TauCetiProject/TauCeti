@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
-
-import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Finsupp.Fin
 
 /-!
 # Equivalences and coefficient formulas for power series
@@ -30,7 +29,7 @@ Mathlib's `MvPowerSeries.optionEquivLeft`, which separates a single variable. It
 identification of restricted series in two families of variables with iterated restricted series
 (`TauCeti.MvPowerSeries.restrictedSumEquiv`).
 
-For the variables `X₁, …, X_N, Y₁, …, Y_M` indexed by `Fin (N + M)`, `MvPowerSeries.blockExponent`
+For the variables `X₁, …, X_N, Y₁, …, Y_M` indexed by `Fin (N + M)`, `Finsupp.blockExponent`
 joins the exponents of a monomial in `X` and of a monomial in `Y`, and
 `MvPowerSeries.finAddAlgEquiv` views a power series as one in `Y` whose coefficients are power
 series in `X`.
@@ -62,8 +61,6 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `MvPowerSeries.sumAlgEquiv_X_inl` and `MvPowerSeries.sumAlgEquiv_X_inr`: its action on the
   variables, with inverses `MvPowerSeries.sumAlgEquiv_symm_X` and
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
-* `MvPowerSeries.blockExponent`: the additive equivalence of pairs of exponents in `N` and in `M`
-  variables with the exponents in `N + M` variables.
 * `MvPowerSeries.finAddAlgEquiv`: the algebra isomorphism
   `MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R)`, with its
   coefficients `MvPowerSeries.coeff_coeff_finAddAlgEquiv` and
@@ -293,55 +290,6 @@ section FinAdd
 
 variable {N M : ℕ}
 
-/-- The exponent of the monomial `Xᵃ Yᵇ` in the variables `X₁, …, X_N, Y₁, …, Y_M`, as an additive
-equivalence in the pair `(a, b)`. -/
-noncomputable def blockExponent : (Fin N →₀ ℕ) × (Fin M →₀ ℕ) ≃+ (Fin (N + M) →₀ ℕ) :=
-  Finsupp.sumFinsuppAddEquivProdFinsupp.symm.trans (Finsupp.domCongr finSumFinEquiv)
-
-/-- The joined exponent at a variable of the first block. -/
-@[simp]
-theorem blockExponent_castAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (i : Fin N) :
-    blockExponent p (Fin.castAdd M i) = p.1 i := by
-  simp [blockExponent]
-
-/-- The joined exponent at a variable of the last block. -/
-@[simp]
-theorem blockExponent_natAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (j : Fin M) :
-    blockExponent p (Fin.natAdd N j) = p.2 j := by
-  simp [blockExponent]
-
-/-- The first part of an exponent in `N + M` variables. -/
-@[simp]
-theorem fst_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (i : Fin N) :
-    (blockExponent.symm ν).1 i = ν (Fin.castAdd M i) := by
-  rw [← blockExponent_castAdd, AddEquiv.apply_symm_apply]
-
-/-- The second part of an exponent in `N + M` variables. -/
-@[simp]
-theorem snd_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (j : Fin M) :
-    (blockExponent.symm ν).2 j = ν (Fin.natAdd N j) := by
-  rw [← blockExponent_natAdd, AddEquiv.apply_symm_apply]
-
-/-- The exponent of a monomial in the first block of variables. -/
-theorem blockExponent_zero_right (a : Fin N →₀ ℕ) :
-    blockExponent (a, (0 : Fin M →₀ ℕ)) = a.embDomain (Fin.castAddEmb M) := by
-  ext l
-  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
-  · rw [blockExponent_castAdd, ← Fin.castAddEmb_apply, Finsupp.embDomain_apply_self]
-  · rw [blockExponent_natAdd, Finsupp.embDomain_of_notMem_range]
-    · rfl
-    · exact fun ⟨i, h⟩ ↦ Fin.castAdd_ne_natAdd i j h
-
-/-- The exponent of a monomial in the last block of variables. -/
-theorem blockExponent_zero_left (b : Fin M →₀ ℕ) :
-    blockExponent ((0 : Fin N →₀ ℕ), b) = b.embDomain (Fin.natAddEmb N) := by
-  ext l
-  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
-  · rw [blockExponent_castAdd, Finsupp.embDomain_of_notMem_range]
-    · rfl
-    · exact fun ⟨j, h⟩ ↦ Fin.natAdd_ne_castAdd i j h
-  · rw [blockExponent_natAdd, ← Fin.natAddEmb_apply, Finsupp.embDomain_apply_self]
-
 variable (R N M) in
 /-- **Power series in `N + M` variables are power series in the last `M` variables over power series
 in the first `N` variables.** -/
@@ -355,21 +303,21 @@ image of `f` is the coefficient of `Xᵃ Yᵇ` in `f`. -/
 @[simp]
 theorem coeff_coeff_finAddAlgEquiv (f : MvPowerSeries (Fin (N + M)) R) (a : Fin N →₀ ℕ)
     (b : Fin M →₀ ℕ) :
-    coeff a (coeff b (finAddAlgEquiv R N M f)) = coeff (blockExponent (a, b)) f := by
+    coeff a (coeff b (finAddAlgEquiv R N M f)) = coeff (Finsupp.blockExponent (a, b)) f := by
   let e : Fin (N + M) ≃ Fin M ⊕ Fin N := finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M))
-  have hexp : b.sumElim a = (blockExponent (a, b)).embDomain e.toEmbedding := by
+  have hexp : b.sumElim a = (Finsupp.blockExponent (a, b)).embDomain e.toEmbedding := by
     ext x
     obtain ⟨l, rfl⟩ := e.surjective x
     rw [← e.coe_toEmbedding, Finsupp.embDomain_apply_self]
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l <;> simp [e]
   rw [finAddAlgEquiv, AlgEquiv.trans_apply, coeff_coeff_sumAlgEquiv, hexp, renameEquiv_apply]
-  exact coeff_embDomain_rename e.toEmbedding f (blockExponent (a, b))
+  exact coeff_embDomain_rename e.toEmbedding f (Finsupp.blockExponent (a, b))
 
 /-- The coefficients of the inverse of `finAddAlgEquiv`. -/
 @[simp]
 theorem coeff_finAddAlgEquiv_symm (g : MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R))
     (a : Fin N →₀ ℕ) (b : Fin M →₀ ℕ) :
-    coeff (blockExponent (a, b)) ((finAddAlgEquiv R N M).symm g) = coeff a (coeff b g) := by
+    coeff (Finsupp.blockExponent (a, b)) ((finAddAlgEquiv R N M).symm g) = coeff a (coeff b g) := by
   rw [← coeff_coeff_finAddAlgEquiv, AlgEquiv.apply_symm_apply]
 
 /-- `finAddAlgEquiv` sends a constant to the corresponding constant with constant coefficient. -/
