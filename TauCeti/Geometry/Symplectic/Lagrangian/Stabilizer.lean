@@ -141,10 +141,9 @@ private theorem isSymplectomorphism_skewProd {κ : F →L[ℝ] F}
     SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
       ((ContinuousLinearEquiv.refl ℝ F).skewProd (.refl ℝ F) κ).toLinearEquiv := by
   refine SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ ?_
-  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, stdSymplecticForm_apply,
-    ContinuousLinearEquiv.skewProd_apply, ContinuousLinearEquiv.refl_apply, inner_add_right,
-    inner_add_left, hκ]
-  ring
+  simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.skewProd_apply,
+    ContinuousLinearEquiv.refl_apply, ContinuousLinearMap.coe_coe] using
+    stdSymplecticForm_shear_snd (κ := (κ : F →ₗ[ℝ] F)) (fun a c ↦ (hκ a c).symm) v w
 
 /-- A linear symplectomorphism `N` of `(F × F, ω₀)` that fixes the first coordinate is a shear
 `(a, b) ↦ (a, b + κ a)` by a self-adjoint `κ`. -/

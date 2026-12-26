@@ -246,8 +246,9 @@ theorem positiveLoopOrderQuotientRepresentation_apply_mem_regularFunctions {M n 
         (residueProductPairing_loopLogDeriv_mem_regularFunctions (Φ := Φ) (N := N) (m := m)
           (by omega) x) hF
       simp only [List.map_cons, List.prod_cons, ← smul_eq_mul, Submodule.Quotient.mk_smul,
-        positiveLoopOrderQuotientRepresentation_apply_smul, loopEnvelopingAut_envelopingι,
-        sub_smul, algebraMap_smul]
+        positiveLoopOrderQuotientRepresentation_apply_smul,
+        MaurerCartanAction.envelopingAut_envelopingι, loopMaurerCartanAction_toMonoidHom_apply,
+        loopMaurerCartanAction_logDeriv, sub_smul, algebraMap_smul]
       exact sub_mem (S := Submodule R _)
         (by simpa only [coe_positiveLoopHom, sub_add_cancel] using hsum)
         (regularFunctions_mono _ (depthSubmodule_mono Φ hΦ hΦs a M (by omega)) hres)
