@@ -129,8 +129,7 @@ theorem wenzlDimension_rect_one_one (hk : 0 < k) (hkl : k ≤ l) (hl : 1 < l) :
     (rect 1 1).wenzlDimension k l = sin (k * π / l) / sin (π / l) := by
   induction k, hk using Nat.le_induction with
   | base =>
-    have hs : 0 < sin (π / l) := by
-      simpa using TauCeti.sin_mul_pi_div_pos (x := 1) one_pos (by exact_mod_cast hl : 1 < (l : ℝ))
+    have hs : 0 < sin (π / l) := TauCeti.sin_pi_div_pos (Nat.one_lt_cast.mpr hl)
     simp [wenzlDimension_def, div_self hs.ne']
   | succ j hj ih =>
     rw [wenzlDimension_def, prod_range_succ, ← wenzlDimension_def, ih (by omega)]
