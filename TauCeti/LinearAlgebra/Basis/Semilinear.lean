@@ -33,10 +33,10 @@ along a homomorphism of fields.
 When `σ` is invertible, a `σ`-semilinear equivalence `f : M ≃ₛₗ[σ] M'` carries a basis `b` of `M`
 to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves the rank
 (`LinearEquiv.rank_eqₛₗ`, `LinearEquiv.finrank_eqₛₗ`). For instance, a conjugate-linear equivalence
-of complex vector spaces carries complex bases to complex bases. Over any commutative star semiring, a finite basis `b`
-induces the conjugate-linear coordinate equivalence `Module.Basis.conjEquivFun`, and any basis
-induces the conjugation of the coordinates `Module.Basis.coordConj`, the involutive equivalence
-form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates determinants.
+of complex vector spaces carries complex bases to complex bases. Over any commutative star semiring,
+a finite basis `b` induces the conjugate-linear coordinate equivalence `Module.Basis.conjEquivFun`,
+and any basis induces the conjugation of the coordinates `Module.Basis.coordConj`, the involutive
+equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates determinants.
 
 ## Main declarations
 
