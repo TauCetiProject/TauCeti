@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Rep.TensorInvariant
-import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Linear functors and tensor products with a trivial representation
@@ -169,11 +169,7 @@ variable (M A) [Module.Finite k M] [Module.Projective k M]
 `M ⊗ F(A) → F(M ⊗ A)` is bijective. -/
 theorem trivialTensorComparison_bijective :
     Function.Bijective (trivialTensorComparison M A F) := by
-  obtain ⟨n, p, s, -, -, hps⟩ := Module.Finite.exists_comp_eq_id_of_projective k M
-  let x : Fin n → M := fun i ↦ p fun j ↦ if i = j then 1 else 0
-  let f : Fin n → M →ₗ[k] k := fun i ↦ LinearMap.proj i ∘ₗ s
-  have h (m : M) : ∑ i, f i m • x i = m :=
-    (LinearMap.pi_apply_eq_sum_univ p (s m)).symm.trans (LinearMap.congr_fun hps m)
+  obtain ⟨n, x, f, h⟩ := TauCeti.exists_sum_dual_smul_eq (R := k) (M := M)
   let q : F.obj (trivial k G M ⊗ A) →ₗ[k] M ⊗[k] F.obj A :=
     ∑ i, TensorProduct.mk k M (F.obj A) (x i) ∘ₗ (F.map (trivialTensorContract (f i))).hom
   refine Function.bijective_iff_has_inverse.2 ⟨q, fun t ↦ ?_, fun c ↦ ?_⟩

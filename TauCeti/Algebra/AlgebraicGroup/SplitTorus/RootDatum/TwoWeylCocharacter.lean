@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -77,7 +78,13 @@ of the diagonalizable group `D(M)` through the perfect pairing of `P`. It sends 
 its pairing with the sum of the positive roots of the dual root datum, written multiplicatively.
 It is the cocharacter counterpart of `TauCeti.twoWeylVector`. -/
 noncomputable def twoWeylCocharacter : Multiplicative M →* Multiplicative ℤ :=
-  (P.toLinearMap.flip (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
+  P.coweightCocharacter (twoWeylVector P.flip b.flip)
+
+/-- The cocharacter `2ρ^∨` is the cocharacter of the sum of the positive roots of the dual root
+datum. -/
+theorem twoWeylCocharacter_eq_coweightCocharacter :
+    P.twoWeylCocharacter b = P.coweightCocharacter (twoWeylVector P.flip b.flip) := by
+  rw [twoWeylCocharacter]
 
 /-- The pairing of a character with `2ρ^∨` is its pairing in `P` with the sum of the positive roots
 of the dual root datum. -/
@@ -85,7 +92,7 @@ of the dual root datum. -/
 theorem pairing_ofAdd_twoWeylCocharacter (m : M) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) =
       P.toLinearMap m (twoWeylVector P.flip b.flip) := by
-  simp [DiagonalizableGroup.pairing_def, twoWeylCocharacter]
+  rw [twoWeylCocharacter_eq_coweightCocharacter, pairing_ofAdd_coweightCocharacter]
 
 /-- **The pairing of a character with `2ρ^∨` is the sum of its pairings with the positive
 coroots.** -/

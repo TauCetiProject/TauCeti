@@ -158,6 +158,12 @@ lemma comp_barMap {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (f
   ext j
   simp [barMap, map_list_prod, comp_periodicExtension]
 
+/-- The action of `Λ_∞` on tuples of pairs is the action on both components. -/
+lemma barMap_prodMk (f : a ⟶ b) (x : Fin (b.len + 1) → M) (y : Fin (b.len + 1) → N) :
+    barMap f (fun i ↦ (x i, y i)) = fun i ↦ (barMap f x i, barMap f y i) :=
+  funext fun i ↦ Prod.ext (congrFun (comp_barMap (MonoidHom.fst M N) f fun i ↦ (x i, y i)) i)
+    (congrFun (comp_barMap (MonoidHom.snd M N) f fun i ↦ (x i, y i)) i)
+
 /-- The cyclic operator `τ_n` acts on tuples by `(x₀, …, xₙ) ↦ (xₙ, x₀, …, xₙ₋₁)`. -/
 @[simp]
 lemma barMap_τ (x : Fin (n + 1) → M) : barMap (τ n) x = x ∘ (finRotate (n + 1)).symm := by

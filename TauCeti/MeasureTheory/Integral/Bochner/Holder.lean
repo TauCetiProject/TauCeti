@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
@@ -30,6 +31,10 @@ iteration.
 ## Main declarations
 
 * `TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul`: the bound on `‖∫ f‖ₑ ^ r`.
+* `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
+  `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
+* `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
+  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
 * `TauCeti.MeasureTheory.norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow`: the
   inequality for a function vanishing off a set.
 * `TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero`: Cauchy–Schwarz on the
@@ -64,6 +69,46 @@ theorem enorm_integral_rpow_le_measure_univ_rpow_mul {α E : Type*} [MeasurableS
   (ENNReal.rpow_le_rpow (eNorm_integral_le_lintegral_eNorm f) (zero_le_one.trans hr)).trans
     (rpow_lintegral_le_measure_univ_rpow_mul hr)
 
+section SetIntegral
+
+variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
+  {μ : Measure α} {p : ℝ≥0∞}
+
+/-- Hölder's inequality on a set `s` against the integral: for `1 ≤ p`,
+`‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}`, with the `Lᵖ` norm taken on `s`. If `g` is not almost
+everywhere strongly measurable on `s`, the integral is `0`. -/
+theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) (s : Set α)
+    (g : α → F) :
+    ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
+  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) :=
+        (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp one_pos
+    _ = _ := by
+        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
+
+/-- **Hölder's inequality on one cell, rescaled.** If `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1` for a set `s`
+of finite measure and `1 ≤ p`, then `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}`. -/
+theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [SeminormedRing 𝕜]
+    [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
+    (hc : μ.real s ^ (1 - p.toReal⁻¹) * ‖c‖ ≤ 1) (g : α → F) :
+    ‖c • ∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g p (μ.restrict s) := by
+  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
+    simpa [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp
+  have hc' : μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ ≤ 1 := by
+    rw [← ofReal_measureReal hμs, ← ofReal_norm, one_div,
+      ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hexp,
+      ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_one.2 hc
+  refine eNorm_smul_le.trans ?_
+  calc ‖c‖ₑ * ‖∫ x in s, g x ∂μ‖ₑ
+      ≤ ‖c‖ₑ * (μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s)) :=
+        mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp s g) _
+    _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
+    _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
+
+end SetIntegral
+
 namespace MeasureTheory
 
 variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NormedRing 𝕜]
@@ -89,18 +134,16 @@ theorem norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow {f : Ω �
   have hp1 : 1 ≤ p := by
     rw [ENNReal.one_le_inv, ← ENNReal.coe_inv hr.ne', ← ENNReal.coe_inv hs.ne']
     exact_mod_cast hrs
-  -- Integrate over `A`, and pass from `L¹(A)` to `Lᵖ(A)` at the cost of a power of `μ(A)`.
+  -- Integrate over `A`, and bound by the `Lᵖ(A)` norm at the cost of a power of `μ(A)`.
   have key : ‖∫ x, f x • w x ∂μ‖ₑ ≤
       eLpNorm f r μ * eLpNorm w s μ * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := calc
     ‖∫ x, f x • w x ∂μ‖ₑ = ‖∫ x in A, f x • w x ∂μ‖ₑ := by
       rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hwA.mono fun x hx hxA => by
         simp [hx hxA])]
-    _ ≤ eLpNorm (f • w) 1 (μ.restrict A) :=
-      (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
-    _ ≤ eLpNorm (f • w) p (μ.restrict A) * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := by
-      refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp1 one_pos).trans_eq ?_
-      rw [Measure.restrict_apply_univ, hp]
-      norm_num [sub_sub]
+    _ ≤ μ A ^ (1 - 1 / p.toReal) * eLpNorm (f • w) p (μ.restrict A) :=
+      eNorm_setIntegral_le_rpow_mul_eLpNorm hp1 A (f • w)
+    _ = eLpNorm (f • w) p (μ.restrict A) * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := by
+      rw [hp, mul_comm, sub_sub]
     _ ≤ _ := by
       gcongr
       refine (eLpNorm_smul_le_mul_eLpNorm_of_pos (p := r) (q := s)

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
 public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
-public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Topology.Algebra.Order.Floor
@@ -23,10 +23,13 @@ limit theorems such as Donsker's.
 
 For `c > 0`, the path can jump only at the times `(j + 1) / c`, where its jump has size
 `dist (s j) (s (j + 1))`; the largest jump on `[0, T]` is thus the largest of these distances with
-`j < ⌊c T⌋`. On a bounded time interval it only depends on finitely many terms of the
-sequence, so it is a continuous function of the sequence for the product topology. When `E` is
-second countable it is therefore a measurable one: the step path of a random sequence is a random
-càdlàg path.
+`j < ⌊c T⌋`. For a real sequence, the running supremum of the path is the step path of the running
+maxima of the sequence, and its first-passage time above a level `a` is `j / c`, where `j` is the
+first index with `a < s j`, or `∞` if there is no such index.
+
+On a bounded time interval the path only depends on finitely many terms of the sequence, so it is a
+continuous function of the sequence for the product topology. When `E` is second countable it is
+therefore a measurable one: the step path of a random sequence is a random càdlàg path.
 
 The step paths `TauCeti.Cadlag.finStepPath` have finitely many jumps, at arbitrary times.
 
@@ -36,6 +39,9 @@ The step paths `TauCeti.Cadlag.finStepPath` have finitely many jumps, at arbitra
 * `TauCeti.Cadlag.continuousAt_stepPath`, `TauCeti.Cadlag.leftLim_stepPath`,
   `TauCeti.Cadlag.jumpSize_stepPath`, `TauCeti.Cadlag.maxJump_stepPath`: its jumps.
 * `TauCeti.Cadlag.maxJump_stepPath_sum_range`: the largest jump of the step path of partial sums.
+* `TauCeti.Cadlag.runningSup_stepPath`, `TauCeti.Cadlag.firstPassage_stepPath`,
+  `TauCeti.Cadlag.firstPassage_stepPath_eq_div`: its running supremum and its first-passage times,
+  for a real sequence.
 * `TauCeti.Cadlag.cadlagModulus_stepPath_eq_zero`: its càdlàg modulus `w'(·, δ, T)` vanishes for
   `c δ < 1` and `T > 0`.
 * `TauCeti.Cadlag.continuous_stepPath`, `TauCeti.Cadlag.measurable_stepPath`: its dependence on the
@@ -50,7 +56,7 @@ The step paths `TauCeti.Cadlag.finStepPath` have finitely many jumps, at arbitra
 public section
 
 open Filter Function Set Topology
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Cadlag
 
@@ -174,6 +180,50 @@ theorem maxJump_stepPath_sum_range {E : Type*} [SeminormedAddCommGroup E] (c : �
   simp [Finset.sum_range_succ, nnDist_eq_nnNorm]
 
 end Jumps
+
+section Real
+
+variable (c : ℝ≥0) (s : ℕ → ℝ)
+
+/-- The running supremum of the step path of a real sequence is the step path of its running
+maxima `max (s 0, …, s j)`. -/
+@[simp] theorem runningSup_stepPath : (stepPath c s).runningSup = stepPath c (partialSups s) := by
+  ext t
+  refine eq_of_forall_ge_iff fun a ↦ ?_
+  simp only [runningSup_le_iff, stepPath_apply, partialSups_le_iff]
+  refine ⟨fun h j hj ↦ ?_, fun h u hu ↦ h _ (Nat.floor_mono (mul_right_mono hu))⟩
+  rcases eq_zero_or_pos c with rfl | hc
+  · simpa [show j = 0 by simpa using hj] using h 0 zero_le
+  · simpa [mul_div_cancel₀ _ hc.ne'] using
+      h (j / c) ((div_le_iff₀' hc).2 ((Nat.le_floor_iff zero_le).1 hj))
+
+/-- For `c ≠ 0`, the first-passage time above `a` of the step path of a real sequence is `j / c`,
+where `j` is the first index with `a < s j`, or `∞` if there is no such index. For `c = 0` it is `0`
+if `a < s 0` and `∞` otherwise; the formula still holds, since `0 / 0 = 0` and `j / 0 = ∞` for
+`j ≠ 0`. -/
+theorem firstPassage_stepPath (a : ℝ) :
+    firstPassage a (stepPath c s) = ⨅ (j : ℕ) (_ : a < s j), (j / c : ℝ≥0∞) := by
+  refine le_antisymm (le_iInf₂ fun j hj ↦ ?_) (le_firstPassage_iff.2 fun t ht ↦ ?_)
+  · rcases eq_or_ne c 0 with rfl | hc
+    · rcases eq_or_ne j 0 with rfl | hj0
+      · simp [firstPassage_const_of_lt hj]
+      · simp [ENNReal.div_zero, hj0]
+    · refine (firstPassage_le_of_lt_apply (t := j / c) ?_).trans_eq ?_
+      · simpa [mul_div_cancel₀ _ hc] using hj
+      · rw [ENNReal.coe_div hc, ENNReal.coe_natCast]
+  · refine iInf₂_le_of_le ⌊c * t⌋₊ (by simpa using ht) (ENNReal.div_le_of_le_mul' ?_)
+    exact_mod_cast Nat.floor_le (zero_le (a := c * t))
+
+/-- If `j` is the first index with `a < s j`, then the step path of `s` at speed `c` first exceeds
+`a` at time `j / c`, which is `∞` if `c = 0` and `j ≠ 0`. -/
+theorem firstPassage_stepPath_eq_div {a : ℝ} {j : ℕ} (hj : a < s j) (h : ∀ i < j, s i ≤ a) :
+    firstPassage a (stepPath c s) = j / c := by
+  rw [firstPassage_stepPath]
+  refine le_antisymm (iInf₂_le j hj) (le_iInf₂ fun i hi ↦ ?_)
+  gcongr
+  exact not_lt.1 fun hij ↦ (h i hij).not_gt hi
+
+end Real
 
 /-- The jumps of the step path at speed `c` are at least `1 / c` apart, and the first one is not
 before time `1 / c`. So its càdlàg modulus `w'(·, δ, T)` vanishes if `c δ < 1` and `T > 0`. -/
