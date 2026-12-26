@@ -44,6 +44,8 @@ This file records that factorization and the truncation bound it yields.
 * `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
   measure conditioned on an event `s` is the product of the masses of the coordinates divided by
   the mass of `s` when the point is in `s`, and `0` otherwise.
+* `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
+  of the conditioned factors.
 
 ## Implementation notes
 
@@ -301,5 +303,17 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
       if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
   rw [cond_real_singleton]
   simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+
+/-- Conditioning a finite product of finite measures on a measurable box `univ.pi s` conditions
+each factor on its side: the conditional law is the product of the laws `(μ i)[|s i]`. If some side
+is null, both measures are zero. -/
+theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
+    {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
+    (Measure.pi μ)[|univ.pi s] = Measure.pi fun i ↦ (μ i)[|s i] := by
+  refine (Measure.pi_eq fun t _ ↦ ?_).symm
+  rw [cond_apply (.univ_pi hs), ← pi_inter_distrib, Measure.pi_pi, Measure.pi_pi,
+    ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ .inr (measure_ne_top _ _), ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ (cond_apply (hs i) _ _).symm
 
 end ProbabilityTheory
