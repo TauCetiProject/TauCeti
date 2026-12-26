@@ -192,6 +192,7 @@ theorem torusNormalizerPowerRepresentationBasis_mem_cocharacterWeightSpace (n : 
   fin_cases j <;> simp [LaurentPolynomial.T_pow, zero_pow n.ne_zero]
 
 /-- The weights of `W_n` are `n` and `-n`, each of multiplicity one. -/
+@[simp]
 theorem finrank_cocharacterWeightSpace_torusNormalizerPowerRepresentation (n : ℕ+) (m : ℤ) :
     finrank k ((torusNormalizerCocharacter k).cocharacterWeightSpace
       (torusNormalizerPowerRepresentation k n) m) = if m.natAbs = n then 1 else 0 := by
@@ -212,6 +213,7 @@ theorem cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff (n 
   simp
 
 /-- The sign character has weight `0`, like the trivial character. -/
+@[simp]
 theorem cocharacterWeightSpace_line_torusNormalizerSign (m : ℤ) :
     (torusNormalizerCocharacter k).cocharacterWeightSpace (torusNormalizerSign k).line m =
       if m = 0 then ⊤ else ⊥ :=

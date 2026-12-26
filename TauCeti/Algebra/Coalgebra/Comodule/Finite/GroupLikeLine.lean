@@ -31,6 +31,7 @@ determinant character.
 * `GroupLike.line`: the comodule `R` with coaction `r ↦ r ⊗ g`.
 * `GroupLike.lineEquiv`: its underlying module is `R`.
 * `GroupLike.lineHom`: the morphism from that line given by a vector with coaction `m ↦ m ⊗ g`.
+* `GroupLike.line_hom_ext`: a morphism out of that line is determined by its value on `1`.
 * `GroupLike.exists_hom_line_bijective_iff`: the lines of two group-like elements are isomorphic
   exactly when the elements are equal.
 * `GroupLike.lineHom_bijective`: over a field, a nonzero vector with coaction `m ↦ m ⊗ g` in a
@@ -97,6 +98,14 @@ theorem lineHom_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C 
     (x : g.line) : g.lineHom m hm x = g.lineEquiv x • m :=
   LinearMap.toSpanSingleton_apply R M m (g.lineEquiv x)
 
+/-- A morphism out of the line of `g` is determined by its value on the generator `1`. -/
+theorem line_hom_ext {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
+    {g : GroupLike R C} {f f' : Comodule.Hom R C g.line M}
+    (h : f (g.lineEquiv.symm 1) = f' (g.lineEquiv.symm 1)) : f = f' := by
+  refine Comodule.Hom.ext fun x ↦ ?_
+  obtain ⟨r, rfl⟩ := g.lineEquiv.symm.surjective x
+  rw [← mul_one r, ← smul_eq_mul, map_smul, map_smul, map_smul, h]
+
 /-- The lines of two group-like elements are isomorphic comodules exactly when the elements
 are equal. -/
 theorem exists_hom_line_bijective_iff {g h : GroupLike R C} :
@@ -104,7 +113,7 @@ theorem exists_hom_line_bijective_iff {g h : GroupLike R C} :
   constructor
   · rintro ⟨f, hf⟩
     obtain ⟨e, he⟩ := hf.surjective (h.lineEquiv.symm 1)
-    -- The coaction of `f e` is `f e ⊗ g` because `f` is a morphism, and `f e ⊗ h` in the line of `h`.
+    -- The coaction of `f e` is `f e ⊗ g` as `f` is a morphism, and `f e ⊗ h` in the line of `h`.
     have hfe := f.map_coact_apply e
     rw [g.line_coact_apply, TensorProduct.map_tmul, LinearMap.id_apply,
       Comodule.Hom.coe_toLinearMap, h.line_coact_apply, he] at hfe
@@ -147,8 +156,8 @@ instance isSimpleOrder_line (g : GroupLike k C) : IsSimpleOrder (Subcomodule k C
   Subcomodule.isSimpleOrder_of_finrank_eq_one <|
     g.lineEquiv.finrank_eq.trans (Module.finrank_self k)
 
-/-- A nonzero vector with coaction `m ↦ m ⊗ g` in a simple comodule `M` gives an isomorphism from the
-line of `g` to `M`. -/
+/-- A nonzero vector with coaction `m ↦ m ⊗ g` in a simple comodule `M` gives an isomorphism from
+the line of `g` to `M`. -/
 theorem lineHom_bijective {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
     {M : Type w} [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
     (g : GroupLike k C) {m : M} (hm0 : m ≠ 0)
