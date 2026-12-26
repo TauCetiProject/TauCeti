@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
+public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.FieldTheory.RatFunc.PowerTower
 public import TauCeti.NumberTheory.Zsqrtd.GaloisCovering
+public import TauCeti.NumberTheory.Zsqrtd.GaussianInt
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 
 /-!
@@ -75,55 +76,7 @@ theorem test_purity_purely_inseparable_adjoin_X_pow (K : Type*) [Field K] (p : �
 
 section GaussianInt
 
-open Zsqrtd
-
-/-- A Gaussian integer `a + b i` is a multiple of `1 + i` exactly when `a + b` is even, since
-`(c + e i) (1 + i) = (c - e) + (c + e) i`. -/
-private theorem mem_span_one_add_sqrtd_iff (x : GaussianInt) :
-    x ∈ Ideal.span {1 + sqrtd} ↔ Even (x.re + x.im) := by
-  rw [Ideal.mem_span_singleton']
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨a.re, by simp; ring⟩
-  · rintro ⟨k, hk⟩
-    exact ⟨⟨k, x.im - k⟩, by ext <;> simp; omega⟩
-
-/-- `1 + i` generates a maximal ideal of `ℤ[i]`: modulo `1 + i`, every Gaussian integer is
-congruent to `0` or `1`. -/
-private theorem isMaximal_span_one_add_sqrtd :
-    (Ideal.span {1 + sqrtd} : Ideal GaussianInt).IsMaximal := by
-  rw [Ideal.isMaximal_iff]
-  refine ⟨by simp [mem_span_one_add_sqrtd_iff], fun J x hle hx hxJ ↦ ?_⟩
-  have h1 : x - 1 ∈ J := hle <| by
-    rw [mem_span_one_add_sqrtd_iff] at hx ⊢
-    rw [Int.not_even_iff_odd] at hx
-    simpa [show x.re - 1 + x.im = x.re + x.im - 1 by ring] using hx.sub_odd odd_one
-  simpa using J.sub_mem hxJ h1
-
-/-- The primes of `ℤ[i]` containing `2 i` are the prime `(1 + i)`. -/
-private theorem mem_zeroLocus_two_mul_sqrtd_iff (q : PrimeSpectrum GaussianInt) :
-    q ∈ PrimeSpectrum.zeroLocus {2 * sqrtd} ↔ q.asIdeal = Ideal.span {1 + sqrtd} := by
-  rw [PrimeSpectrum.mem_zeroLocus, Set.singleton_subset_iff, SetLike.mem_coe]
-  constructor
-  · -- `(1 + i)² = 2 i`, so `1 + i ∈ q`, and `(1 + i)` is maximal.
-    intro h
-    have h' : (1 + sqrtd : GaussianInt) ^ 2 ∈ q.asIdeal := by
-      convert h using 1
-      rw [sq]
-      ext <;> simp
-    exact (isMaximal_span_one_add_sqrtd.eq_of_le q.isPrime.ne_top
-      ((Ideal.span_singleton_le_iff_mem _).mpr (q.isPrime.mem_of_pow_mem 2 h'))).symm
-  · intro h
-    rw [h, mem_span_one_add_sqrtd_iff]
-    simp
-
-/-- The prime `(1 + i)` of `ℤ[i]` lies over the prime `(2)` of `ℤ`. -/
-private theorem comap_span_one_add_sqrtd :
-    (Ideal.span {1 + sqrtd} : Ideal GaussianInt).comap (algebraMap ℤ GaussianInt) =
-      Ideal.span {2} := by
-  ext n
-  rw [Ideal.mem_comap, mem_span_one_add_sqrtd_iff, Ideal.mem_span_singleton]
-  simp [even_iff_two_dvd]
+open Zsqrtd GaussianInt
 
 /-- **Ramification of the Gaussian integers.** The finite map `Spec ℤ[i] ⟶ Spec ℤ` has
 ramification locus and non-étale locus the single point `(1 + i)` of `Spec ℤ[i]`, and branch locus
@@ -141,26 +94,23 @@ theorem test_purity_gaussianInt :
   intro f
   let z : Spec (.of GaussianInt) := ⟨_, isMaximal_span_one_add_sqrtd.isPrime⟩
   let w : Spec (.of ℤ) := ⟨_, (Ideal.span_singleton_prime two_ne_zero).mpr Int.prime_two⟩
+  -- `(1 + i)² = 2 i`, and `(1 + i)` is maximal
+  have h : (2 * sqrtd : GaussianInt) = (1 + sqrtd) ^ 2 := by rw [sq]; ext <;> simp
+  have hmax := isMaximal_span_one_add_sqrtd
   have hram : f.ramificationLocus = {z} := by
-    ext q
-    rw [ramificationLocus_specAlgebraMap]
-    exact (mem_zeroLocus_two_mul_sqrtd_iff q).trans ⟨fun h ↦ PrimeSpectrum.ext h, fun h ↦ h ▸ rfl⟩
+    rw [ramificationLocus_specAlgebraMap, h, PrimeSpectrum.zeroLocus_singleton_pow _ 2 two_pos,
+      ← PrimeSpectrum.zeroLocus_span]
+    exact PrimeSpectrum.zeroLocus_eq_singleton _
   have : Surjective f := (surjective_iff _).2 PrimeSpectrum.comap_surjective_of_faithfullyFlat
-  -- A prime spanned by a nonzero non-unit of a Noetherian domain has height one.
-  have hdim (R : CommRingCat) [IsDomain R] [IsNoetherianRing R] (x : Spec R) (r : R)
-      (hx : x.asIdeal = .span {r}) (hr : r ≠ 0) (hu : ¬IsUnit r) :
-      ringKrullDim ((Spec R).presheaf.stalk x) = 1 := by
-    rw [ringKrullDim_stalk_eq_coheight, ← idealHeight_eq_coheight, hx,
-      Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
-        (mem_nonZeroDivisors_of_ne_zero hr) hu]
-    rfl
-  refine ⟨z, w, rfl, rfl, hram, ?_, ?_, hdim _ z _ rfl (by simp [Zsqrtd.ext_iff]) ?_,
-    hdim _ w _ rfl two_ne_zero Int.prime_two.not_isUnit⟩
+  refine ⟨z, w, rfl, rfl, hram, ?_, ?_, ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton
+    (x := z) rfl (mem_nonZeroDivisors_of_ne_zero (by simp [Zsqrtd.ext_iff])) ?_,
+    ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton (x := w) rfl
+      (mem_nonZeroDivisors_of_ne_zero two_ne_zero) Int.prime_two.not_isUnit⟩
   · rw [← f.ramificationLocus_eq_nonEtaleLocus, hram]
   · rw [Scheme.Hom.branchLocus_specMap, ← Scheme.Hom.ramificationLocus_specMap, hram]
     exact Set.image_singleton.trans (congrArg _ (PrimeSpectrum.ext comap_span_one_add_sqrtd))
   · rw [← Ideal.span_singleton_eq_top]
-    exact isMaximal_span_one_add_sqrtd.ne_top
+    exact hmax.ne_top
 
 end GaussianInt
 

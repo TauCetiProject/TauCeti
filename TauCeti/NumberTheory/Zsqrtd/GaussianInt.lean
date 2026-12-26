@@ -30,6 +30,9 @@ norm at least one: the determinant is congruent to one modulo `m`, so it is not 
 Quantitatively, the points `h g` of the Gaussian lattice of mesh `h` in a closed disc of radius `R`
 number at most `(2 R / h + 3)²`, which bounds the lattices used to round complex numbers.
 
+The prime of `ℤ[i]` above `2` is `(1 + i)`: a Gaussian integer `a + b i` is a multiple of `1 + i`
+exactly when `a + b` is even, so `(1 + i)` is a maximal ideal, and it meets `ℤ` in `(2)`.
+
 ## Main results
 
 * `GaussianInt.tendsto_toComplex_cofinite_cocompact`: the embedding `GaussianInt → ℂ` tends to
@@ -41,6 +44,9 @@ number at most `(2 R / h + 3)²`, which bounds the lattices used to round comple
   identity modulo a non-unit has a determinant of norm at least one.
 * `GaussianInt.exists_finset_card_le_of_norm_le`: the points of the Gaussian lattice of mesh `h`
   in the closed disc of radius `R` lie in a set of at most `(2 R / h + 3)²` points.
+* `GaussianInt.mem_span_one_add_sqrtd_iff`: `a + b i ∈ (1 + i)` if and only if `a + b` is even.
+* `GaussianInt.isMaximal_span_one_add_sqrtd`: `(1 + i)` is a maximal ideal of `ℤ[i]`.
+* `GaussianInt.comap_span_one_add_sqrtd`: the prime `(1 + i)` of `ℤ[i]` lies over `(2)`.
 -/
 
 public section
@@ -122,5 +128,42 @@ theorem exists_finset_card_le_of_norm_le {h : ℝ} (hh : 0 ≤ h) (R : ℝ) :
           exact_mod_cast Finset.card_image_le
       _ = (2 * M + 1) ^ 2 := by exact_mod_cast hcard
       _ ≤ (2 * (R / h) + 3) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
+
+section PrimeAboveTwo
+
+open Zsqrtd
+
+/-- A Gaussian integer `a + b i` is a multiple of `1 + i` exactly when `a + b` is even, since
+`(c + e i) (1 + i) = (c - e) + (c + e) i`. -/
+theorem mem_span_one_add_sqrtd_iff (x : GaussianInt) :
+    x ∈ Ideal.span {1 + sqrtd} ↔ Even (x.re + x.im) := by
+  rw [Ideal.mem_span_singleton']
+  constructor
+  · rintro ⟨a, rfl⟩
+    exact ⟨a.re, by simp; ring⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨⟨k, x.im - k⟩, by ext <;> simp; omega⟩
+
+/-- `1 + i` generates a maximal ideal of `ℤ[i]`: modulo `1 + i`, every Gaussian integer is
+congruent to `0` or `1`. -/
+theorem isMaximal_span_one_add_sqrtd :
+    (Ideal.span {1 + sqrtd} : Ideal GaussianInt).IsMaximal := by
+  rw [Ideal.isMaximal_iff]
+  refine ⟨by simp [mem_span_one_add_sqrtd_iff], fun J x hle hx hxJ ↦ ?_⟩
+  have h1 : x - 1 ∈ J := hle <| by
+    rw [mem_span_one_add_sqrtd_iff] at hx ⊢
+    rw [Int.not_even_iff_odd] at hx
+    simpa [show x.re - 1 + x.im = x.re + x.im - 1 by ring] using hx.sub_odd odd_one
+  simpa using J.sub_mem hxJ h1
+
+/-- The prime `(1 + i)` of `ℤ[i]` lies over the prime `(2)` of `ℤ`. -/
+theorem comap_span_one_add_sqrtd :
+    (Ideal.span {1 + sqrtd} : Ideal GaussianInt).comap (algebraMap ℤ GaussianInt) =
+      Ideal.span {2} := by
+  ext n
+  rw [Ideal.mem_comap, mem_span_one_add_sqrtd_iff, Ideal.mem_span_singleton]
+  simp [even_iff_two_dvd]
+
+end PrimeAboveTwo
 
 end GaussianInt

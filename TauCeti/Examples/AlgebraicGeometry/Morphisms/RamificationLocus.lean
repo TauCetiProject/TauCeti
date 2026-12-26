@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -338,14 +339,9 @@ branch locus of the map `𝔸²_k ⟶ 𝔸²_k`, `(x, y) ↦ (u, v) = (x², y)`
 example :
     ringKrullDim ((Spec (CommRingCat.of (MvPolynomial (Fin 2) k))).presheaf.stalk
       (⟨Ideal.span {X 0}, (Ideal.span_singleton_prime (X_ne_zero _)).mpr prime_X⟩ :
-        Spec (CommRingCat.of (MvPolynomial (Fin 2) k)))) = 1 := by
-  -- `rw [ringKrullDim_stalk_eq_coheight, ← idealHeight_eq_coheight]` cannot match: the point is
-  -- elaborated as a `PrimeSpectrum` term rather than a point of `Spec`, so we chain with `trans`.
-  refine (ringKrullDim_stalk_eq_coheight _).trans
-    ((congrArg _ (idealHeight_eq_coheight _ _).symm).trans ?_)
-  rw [Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero (X_ne_zero _)) prime_X.not_isUnit]
-  norm_cast
+        Spec (CommRingCat.of (MvPolynomial (Fin 2) k)))) = 1 :=
+  AlgebraicGeometry.ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton rfl
+    (mem_nonZeroDivisors_of_ne_zero (X_ne_zero _)) prime_X.not_isUnit
 
 end Square
 

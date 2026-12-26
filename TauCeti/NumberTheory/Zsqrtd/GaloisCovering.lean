@@ -79,17 +79,18 @@ theorem imDerivation_apply (x : ℤ√d) : imDerivation d x = Ideal.Quotient.mk 
   simp [imDerivation]
 
 /-- A `ℤ`-derivation out of `ℤ√d` is determined by its value at `√d`: `D x = x.im • D √d`. -/
-theorem derivation_apply_eq_im_smul {M : Type*} [AddCommGroup M] [Module (ℤ√d) M]
+theorem derivation_apply_eq_im_smul {M : Type*} [AddCommMonoid M] [Module (ℤ√d) M]
     [Module ℤ M] (D : Derivation ℤ (ℤ√d) M) (x : ℤ√d) : D x = (x.im : ℤ√d) • D sqrtd := by
+  have hint (n : ℤ) : D n = 0 := by simpa using D.map_algebraMap n
   obtain ⟨a, b⟩ := x
   rw [decompose]
-  simp [D.leibniz]
+  simp [D.leibniz, hint]
 
 /-- `2√d` kills the value at `√d` of a `ℤ`-derivation out of `ℤ√d`, as `√d * √d = d`. -/
-theorem two_mul_sqrtd_smul_derivation_sqrtd {M : Type*} [AddCommGroup M] [Module (ℤ√d) M]
+theorem two_mul_sqrtd_smul_derivation_sqrtd {M : Type*} [AddCommMonoid M] [Module (ℤ√d) M]
     [Module ℤ M] (D : Derivation ℤ (ℤ√d) M) : (2 * sqrtd : ℤ√d) • D sqrtd = 0 := by
   have h := D.leibniz sqrtd sqrtd
-  rw [dmuld, D.map_intCast] at h
+  rw [dmuld, ← eq_intCast (algebraMap ℤ (ℤ√d)), D.map_algebraMap] at h
   rw [two_mul, add_smul, ← h]
 
 /-- **The ramification locus of `Spec ℤ√d → Spec ℤ` is the zero locus of `2√d`**: the primes above
@@ -117,10 +118,8 @@ theorem ramificationLocus_specAlgebraMap :
 ramification locus. -/
 theorem zeroLocus_two_subset_ramificationLocus :
     PrimeSpectrum.zeroLocus {2} ⊆ (Spec.algebraMap ℤ (ℤ√d)).ramificationLocus := by
-  rw [ramificationLocus_specAlgebraMap]
-  intro p hp
-  simp only [PrimeSpectrum.mem_zeroLocus, Set.singleton_subset_iff, SetLike.mem_coe] at hp ⊢
-  exact p.asIdeal.mul_mem_right _ hp
+  rw [ramificationLocus_specAlgebraMap, PrimeSpectrum.zeroLocus_singleton_mul]
+  exact Set.subset_union_left
 
 /-- The Kähler differentials of `ℤ√d` over `ℤ` are nonzero: `Zsqrtd.imDerivation` is a nonzero
 derivation. -/
