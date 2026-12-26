@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Contour.Curve.IntegralBound
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Topology.MetricSpace.EBall
 
@@ -21,10 +22,14 @@ rectangles:
   formula on a closed annulus off a countable exceptional set
   (`two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable`);
 * the signed-kernel conversion `TauCeti.Contour.circleIntegral_sub_inv_smul_eq_neg`;
+* the vanishing of `∮ w in C(c, r), (s - w)⁻¹ • f w` for `f` not circle integrable
+  (`TauCeti.Contour.circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable`);
 * off-circle complex differentiability of `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w`
   (`TauCeti.Contour.differentiableAt_circleIntegral_sub_inv_smul_left`), and of finite sums of
   such integrals off the circles `sphere ρ |r|`
   (`TauCeti.Contour.differentiableAt_sum_exteriorCauchy`);
+* the decay of `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w` at infinity
+  (`TauCeti.Contour.tendsto_circleIntegral_sub_inv_smul_left_cobounded`);
 * the annulus subtraction formula
   (`TauCeti.Contour.sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq`) expressing
   `f w - (2πi)⁻¹ • ∮ z in C(c, r), (w - z)⁻¹ • f z` as the interior Cauchy integral over
@@ -35,8 +40,10 @@ rectangles:
 * `TauCeti.circleIntegral_dslope_eq`
 * `two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable`
 * `TauCeti.Contour.circleIntegral_sub_inv_smul_eq_neg`
+* `TauCeti.Contour.circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable`
 * `TauCeti.Contour.differentiableAt_circleIntegral_sub_inv_smul_left`
 * `TauCeti.Contour.differentiableAt_sum_exteriorCauchy`
+* `TauCeti.Contour.tendsto_circleIntegral_sub_inv_smul_left_cobounded`
 * `TauCeti.Contour.sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq`
 
 ## Provenance
@@ -48,7 +55,7 @@ from a disc to an annulus.
 
 public section
 
-open Complex Set Metric Filter
+open Bornology Complex Set Metric Filter
 open scoped Real Topology
 
 namespace TauCeti
@@ -147,6 +154,17 @@ theorem circleIntegral_sub_inv_smul_eq_neg (f : ℂ → E) (c z : ℂ) (r : ℝ)
     _ = -(∮ w in C(c, r), (w - z)⁻¹ • f w) := neg_one_smul _ _
 
 omit [CompleteSpace E] in
+/-- If `f` is not circle integrable, the exterior Cauchy integral
+`∮ w in C(c, r), (s - w)⁻¹ • f w` is `0` at every `s`, also on the circle. -/
+theorem circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable {f : ℂ → E} {c : ℂ}
+    {r : ℝ} (hf : ¬ CircleIntegrable f c r) (s : ℂ) :
+    ∮ w in C(c, r), (s - w)⁻¹ • f w = 0 := by
+  refine circleIntegral.integral_undef fun h ↦ hf ?_
+  refine (h.fun_continuousOn_smul (g := fun w ↦ s - w) (by fun_prop)).congr_codiscreteWithin ?_
+  filter_upwards [compl_singleton_mem_codiscreteWithin (s := sphere c |r|) s] with w hw
+  exact smul_inv_smul₀ (sub_ne_zero.2 (Ne.symm hw)) (f w)
+
+omit [CompleteSpace E] in
 /-- The exterior Cauchy integral `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w` is complex
 differentiable at every point off `sphere c |r|`. If `f` is not circle integrable, the integral
 vanishes near such a point. -/
@@ -156,12 +174,29 @@ theorem differentiableAt_circleIntegral_sub_inv_smul_left {f : ℂ → E} {c z :
   by_cases hf : CircleIntegrable f c r
   · rw [funext fun s ↦ circleIntegral_sub_inv_smul_eq_neg f c s r]
     exact (hasDerivAt_circleIntegral_sub_inv_smul hf hz).differentiableAt.neg
-  refine (differentiableAt_const (0 : E)).congr_of_eventuallyEq ?_
-  filter_upwards [isClosed_sphere.isOpen_compl.mem_nhds hz] with s hs
-  refine circleIntegral.integral_undef fun hi ↦ hf ?_
-  refine (circleIntegrable_congr fun w hw ↦ ?_).1 ((hi.sub_zpow_smul 1 hs).neg)
-  rw [Pi.neg_apply, zpow_one, smul_smul, ← neg_sub s w, neg_mul,
-    mul_inv_cancel₀ (sub_ne_zero.2 (ne_of_mem_of_not_mem hw hs).symm), neg_smul, one_smul, neg_neg]
+  simp only [circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hf]
+  exact differentiableAt_const 0
+
+omit [CompleteSpace E] in
+/-- The exterior Cauchy integral `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w` tends to `0` as `s → ∞`.
+If `f` is not circle integrable, the integral is `0` for every `s`. -/
+theorem tendsto_circleIntegral_sub_inv_smul_left_cobounded (f : ℂ → E) (c : ℂ) (r : ℝ) :
+    Tendsto (fun s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w) (cobounded ℂ) (𝓝 0) := by
+  by_cases hf : CircleIntegrable f c r
+  · let R := ‖c‖ + |r|
+    have hlim : Tendsto (fun s : ℂ ↦ ‖s‖ - R) (cobounded ℂ) atTop := by
+      simpa only [sub_eq_add_neg] using
+        tendsto_atTop_add_const_right _ (-R) (tendsto_norm_cobounded_atTop (E := ℂ))
+    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop
+      (∫ θ in uIoc 0 (2 * π), ‖deriv (circleMap c r) θ • f (circleMap c r θ)‖))
+    filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with s hs
+    rw [circleIntegral_sub_inv_smul_eq_neg, norm_neg, circleIntegral]
+    simp_rw [smul_comm (deriv (circleMap c r) _)]
+    exact norm_integral_inv_sub_smul_le (γ := circleMap c r) hf.out
+      (fun θ _ ↦ norm_le_of_mem_closedBall (sphere_subset_closedBall
+        (circleMap_mem_sphere' c r θ))) hs
+  · simpa only [circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hf] using
+      tendsto_const_nhds
 
 omit [CompleteSpace E] in
 /-- The sum of the exterior Cauchy integrals

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.ExpDecay
@@ -19,7 +21,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 # Integrability, interval and half-line integrals with a complex exponential kernel
 
 This file collects general integrability, interval-integral and half-line-integral identities for
-functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)`.
+functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)`. It also establishes
+product integrability when the exponent depends on a parameter.
 
 ## Main results
 
@@ -34,6 +37,9 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
   `σ < Re s`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp`: the exponential bound and
   `σ < Re s` give the bound `M e^{-(Re s - σ)c} / (Re s - σ)` on the integral over `(c, ∞)`.
+* `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: for continuous `u` with `Re u(θ) ≤ a < Re s`
+  for all `θ` and `G` integrable on `A`, integrability on `(0, ∞) × A` allows the Laplace integral
+  to be interchanged with the parameter integral of `e^{t u(θ)} • G(θ)`.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_of_isBigO_exp`: the integrand is integrable on
   `[a, ∞)` when `f` is locally integrable there, `f(t) = O(e^{ct})` at infinity, and `c < Re s`.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
@@ -143,6 +149,25 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
   refine (norm_integral_le_of_norm_le ((integrableOn_exp_mul_Ioi hσs c).const_mul M)
     (hb.mono fun _ ht => norm_cexp_neg_mul_smul_le_mul_exp ht)).trans_eq ?_
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
+
+/-- Let `u : ℝ → ℂ` be continuous with `Re u(θ) ≤ a < Re s` for every `θ`, and let `G` be integrable
+on `A`. Then `(t, θ) ↦ e^{-(s - u(θ)) t} • G(θ)` is integrable on `(0, ∞) × A` with respect to
+`(volume.restrict (Ioi 0)).prod (volume.restrict A)`. -/
+theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
+    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : IntegrableOn G A) :
+    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
+  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by linarith) 0
+  refine (hexp.mul_prod hG.norm).mono'
+    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
+  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
+  filter_upwards [hmem] with p (hp : 0 < p.1)
+  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
+  gcongr
+  exact hua p.2
 
 /-- If `f` is locally integrable on `[a, ∞)` and `f(t) = O(e^{ct})` as `t → ∞`, then the Laplace
 integrand `t ↦ e^{-st} f(t)` is integrable on `[a, ∞)` for every `s` with `c < Re s`. This is the
