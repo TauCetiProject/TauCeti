@@ -137,7 +137,7 @@ theorem isDecentPoint_one (σ : L ≃ₐ[E] L) (π : Lˣ) (hr : 0 < r) :
   twistedNorm_eq := by
     rw [MonoidHom.twistedNorm_one, map_one]
     ext h
-    simp [pointsHom_apply]
+    simp
 
 namespace IsDecentPoint
 

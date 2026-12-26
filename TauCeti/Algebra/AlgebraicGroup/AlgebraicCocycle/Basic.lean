@@ -153,11 +153,14 @@ theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
     rw [b.apply_inl, b'.apply_inl, h]
   · let e : Lˣ ≃* W := MulEquiv.ofBijective S.inl ⟨S.inl_injective, hS⟩
     have h₁ (w : W) : S.rightHom w = 1 := Subsingleton.elim _ _
-    refine ⟨⟨ν, ⟨fun w ↦ ofCocharacter ν (e.symm w), fun v w ↦ ?_⟩, fun z ↦ ?_, fun w ↦ ?_⟩, rfl⟩
-    · simp [h₁]
-    · rw [CrossedCocycle.coe_mk, ← MulEquiv.ofBijective_apply S.inl ⟨S.inl_injective, hS⟩ z,
+    have hν (v w : W) : ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp
+        S.rightHom) v (((ofCocharacter ν).comp e.symm.toMonoidHom) w) =
+          ((ofCocharacter ν).comp e.symm.toMonoidHom) w := by simp [h₁]
+    refine ⟨⟨ν, .ofMonoidHom _ hν, fun z ↦ ?_, fun w ↦ ?_⟩, rfl⟩
+    · rw [CrossedCocycle.ofMonoidHom_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MulEquiv.ofBijective_apply S.inl ⟨S.inl_injective, hS⟩ z,
         e.symm_apply_apply]
-    · rw [CrossedCocycle.coe_mk, h₁, BialgHom.scalarConjCocharacter_one, ofCocharacter_smul_self]
+    · rw [CrossedCocycle.ofMonoidHom_apply, h₁, BialgHom.scalarConjCocharacter_one]
+      exact ofCocharacter_smul_self ν _
 
 /-! ### The action of `G(L)` -/
 

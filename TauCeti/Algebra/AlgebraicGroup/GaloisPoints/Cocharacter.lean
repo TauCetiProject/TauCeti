@@ -62,8 +62,7 @@ theorem ofCocharacter_apply (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z 
 @[simp]
 theorem ofCocharacter_trivialCocharacter (z : Lˣ) :
     ofCocharacter (trivialCocharacter L (L ⊗[k] H)) z = 1 := by
-  rw [ofCocharacter_apply, pointsHom_apply, trivialCocharacter_def,
-    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, map_one]
+  rw [ofCocharacter_apply, pointsHom_trivialCocharacter, one_apply, map_one]
 
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
@@ -149,17 +148,13 @@ theorem smul_cocharacter_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L)
 @[simp]
 theorem smul_trivialCocharacter (g : GaloisPoints k H L) :
     g • trivialCocharacter L (L ⊗[k] H) = trivialCocharacter L (L ⊗[k] H) := by
-  ext x : 1
-  have h := CoalgHomClass.counit_comp_apply (R := L)
-    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom x
-  rw [← BialgHom.coe_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at h
-  simp [smul_cocharacter_def, h]
+  rw [smul_cocharacter_def, BialgHom.conjCocharacter_trivialCocharacter]
 
 end Conj
 
 section Central
 
-variable [CommRing L] [Algebra k L] [CommRing H] [HopfAlgebra k H] (g : GaloisPoints k H L)
+variable [CommRing L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H] (g : GaloisPoints k H L)
   {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L}
 
 /-- Conjugation fixes the central cocharacters. In particular it is trivial if `G` is
@@ -167,21 +162,15 @@ commutative. -/
 theorem smul_eq_self_of_isCentralPoint
     (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) :
     g • ν = ν := by
-  ext x : 1
-  rw [smul_cocharacter_def, BialgHom.conjCocharacter_apply]
-  exact DFunLike.congr_fun
-    (HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self hν _) x
+  rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_of_isCentralPoint hν]
 
 /-- A conjugate of a cocharacter is central exactly when the cocharacter is. -/
 @[simp]
 theorem isCentralPoint_smul_iff :
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv (g • ν).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) := by
-  rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)) (toConv ν.toAlgHom),
-    BialgHom.mapDomain_apply, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  refine iff_of_eq (congrArg _ (congrArg toConv (AlgHom.ext fun x ↦ ?_)))
-  exact BialgHom.conjCocharacter_apply ..
+  rw [smul_cocharacter_def]
+  exact BialgHom.isCentralPoint_conjCocharacter_iff ..
 
 end Central
 

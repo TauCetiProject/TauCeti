@@ -41,8 +41,10 @@ cocharacters of `G`.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycle_ext_j`,
-  `TauCeti.ClassFieldTheory.WeilGroupReal.apply_j_mul_conj_smul_apply_j`: an algebraic 1-cocycle of
-  `W_ℝ` is determined by `(ν, J)`, and `J σ(J) = ν(-1)`.
+  `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleOfJ_newton_apply_j`: an algebraic
+  1-cocycle of `W_ℝ` is determined by its pair `(ν, J)`, and it is recovered from it.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.apply_j_mul_conj_smul_apply_j`: the relation
+  `J σ(J) = ν(-1)`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.kottwitzSet_mk_eq_mk_iff`: equality in `B(ℝ, G)` in terms
   of the pairs `(ν, J)`.
 * `TauCeti.ClassFieldTheory.WeilGroupComplex.kottwitzSet_newton_bijective`: `B(ℂ, G)` is the set of
@@ -103,6 +105,7 @@ theorem apply_j_mul_conj_smul_apply_j (b : AlgebraicCocycle groupExtension H) :
     toGalois_j]
 
 /-- The relation `J σ(ν) J⁻¹ = ν` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. -/
+@[simp]
 theorem apply_j_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H) :
     b.toCrossedCocycle j • b.newton.scalarConjCocharacter Complex.conjAe = b.newton := by
   simpa using algebraicCocycle_apply_smul_scalarConjCocharacter b j
@@ -149,6 +152,13 @@ theorem algebraicCocycleOfJ_apply_j :
   exact (CrossedCocycle.ofSemidirectHom_apply ..).trans <| by rw [lift_j]
 
 end OfJ
+
+/-- An algebraic 1-cocycle of `W_ℝ` is recovered from its pair `(ν, J)`. -/
+@[simp]
+theorem algebraicCocycleOfJ_newton_apply_j (b : AlgebraicCocycle groupExtension H) :
+    algebraicCocycleOfJ b.newton (b.toCrossedCocycle j) (apply_j_mul_conj_smul_apply_j b)
+      (apply_j_smul_scalarConjCocharacter b) = b :=
+  algebraicCocycle_ext_j (by simp) (by simp)
 
 /-- **Equality in `B(ℝ, G)`**: the classes of `(ν, J)` and `(ν', J')` agree exactly when some
 `g ∈ G(ℂ)` satisfies `g ν g⁻¹ = ν'` and `g J σ(g)⁻¹ = J'`. -/

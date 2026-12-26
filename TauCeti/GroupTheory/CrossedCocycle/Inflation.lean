@@ -215,12 +215,10 @@ theorem mem_range_comap_iff {Δ : Type*} [Group Δ] {β : Δ →* MulAut H} {f :
     rw [comap_apply, MonoidHom.mem_ker.mp hγ, apply_one]
   · let e := QuotientGroup.quotientKerEquivOfSurjective f hf
     obtain ⟨d, hd⟩ : ∃ d : CrossedCocycle (β.comp e.toMonoidHom), ∀ γ : Γ, d γ = c γ :=
-      ⟨c.descend (fun _ ↦ rfl) hc, descend_apply _ c hc⟩
-    have he (γ : Γ) : e.symm (f γ) = γ := e.symm_apply_eq.mpr rfl
-    refine ⟨⟨fun δ ↦ d (e.symm δ), fun δ δ' ↦ ?_⟩, ext fun γ ↦ ?_⟩
-    · rw [map_mul, d.apply_mul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        e.apply_symm_apply]
-    · rw [comap_apply, coe_mk, he, hd]
+      ⟨c.descend (fun γ ↦ by simp [e]) hc, descend_apply _ c hc⟩
+    refine ⟨(d.comap e.symm.toMonoidHom).map (MonoidHom.id H) fun δ x ↦ by simp, ext fun γ ↦ ?_⟩
+    rw [comap_apply, map_apply, comap_apply, MonoidHom.id_apply, MulEquiv.coe_toMonoidHom,
+      QuotientGroup.quotientKerEquivOfSurjective_symm_apply, hd]
 
 /-- Inflation is a bijection from the crossed cocycles of `Γ ⧸ P` for `α'` onto the crossed
 cocycles of `Γ` for `α` trivial on `P`, with inverse descent. -/

@@ -181,7 +181,7 @@ namespace AlgebraicH1
 section Basic
 
 variable {k L W : Type*} [CommSemiring k] [CommRing L] [Algebra k L] [Group W]
-  {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H : Type*} [CommRing H] [HopfAlgebra k H]
+  {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H : Type*} [CommSemiring H] [HopfAlgebra k H]
 
 /-- **Basic classes.** A class of algebraic 1-cocycles is *basic* if the Newton point `ν` of its
 elements is central, that is, if it factors through the center of `G`. -/
@@ -214,9 +214,8 @@ theorem isBasic_of_newton_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
     (hx : x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [isBasic_mk_iff, newton_mk_eq_mk_trivialCocharacter_iff.mp hx]
-  convert HopfAlgebra.isCentralPoint_one (R := L) (H := L ⊗[k] H) (A := LaurentPolynomial L)
-  ext x
-  simp
+  rw [toConv_trivialCocharacter]
+  exact HopfAlgebra.isCentralPoint_one
 
 variable (S H) in
 /-- The base point is basic. -/
@@ -256,6 +255,20 @@ theorem ofNonabelianH1_one : (ofNonabelianH1 1 : AlgebraicH1 S H) = 1 := by
   rw [← NonabelianH1.mk_one, ofNonabelianH1_mk, NonabelianH1.Cocycle.toCrossedCocycle_one,
     AlgebraicCocycle.inflate_one, mk_one]
 
+/-- The classes from Galois cohomology have trivial Newton point. -/
+@[simp]
+theorem newton_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    (ofNonabelianH1 x : AlgebraicH1 S H).newton =
+      Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
+  obtain ⟨c, rfl⟩ := NonabelianH1.mk_surjective x
+  rw [ofNonabelianH1_mk, newton_mk, AlgebraicCocycle.newton_inflate]
+
+/-- The classes from Galois cohomology are basic. -/
+@[simp]
+theorem isBasic_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    (ofNonabelianH1 x : AlgebraicH1 S H).IsBasic :=
+  isBasic_of_newton_eq_mk_trivialCocharacter (newton_ofNonabelianH1 x)
+
 variable (S H) in
 /-- **Galois cohomology embeds in the classes of algebraic 1-cocycles.** -/
 theorem ofNonabelianH1_injective :
@@ -276,9 +289,8 @@ theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : Alg
     x ∈ Set.range (ofNonabelianH1 : _ → AlgebraicH1 S H) ↔
       x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
   constructor
-  · rintro ⟨c, rfl⟩
-    obtain ⟨c, rfl⟩ := NonabelianH1.mk_surjective c
-    simp
+  · rintro ⟨x, rfl⟩
+    exact newton_ofNonabelianH1 x
   · obtain ⟨b, rfl⟩ := mk_surjective x
     intro hb
     obtain ⟨c, rfl⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr

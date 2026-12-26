@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -56,6 +57,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`.
+* `TauCeti.trivialCocharacter`: the trivial cocharacter, whose points are trivial
+  (`TauCeti.Cocharacter.pointsHom_trivialCocharacter`).
 * `TauCeti.Cocharacter.conjugate` sends `g` to `l(T) · g · l(T)⁻¹` over the Laurent polynomials.
   Characters take the same value at `g` and at its conjugate
   (`BialgHom.conjugate_ofConv_groupLike`).
@@ -139,6 +142,47 @@ theorem powCocharacter_apply_eq_zero_iff (l : H →ₐc[R] LaurentPolynomial R) 
     (AddMonoidAlgebra.mapDomain_zero _)
 
 end BialgHom
+
+namespace TauCeti
+
+section Trivial
+
+variable (R H : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
+
+/-- The trivial cocharacter of the affine monoid with coordinate algebra `H` over `R`. -/
+noncomputable def trivialCocharacter : H →ₐc[R] LaurentPolynomial R :=
+  (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R H)
+
+/-- The trivial cocharacter is the counit followed by the unit. -/
+theorem trivialCocharacter_def : trivialCocharacter R H =
+    (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R H) :=
+  (rfl)
+
+variable {R H}
+
+/-- The trivial cocharacter on coordinates is the counit. -/
+@[simp]
+theorem trivialCocharacter_apply (h : H) :
+    trivialCocharacter R H h = LaurentPolynomial.C (Coalgebra.counit h) := by
+  rw [trivialCocharacter, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
+    Bialgebra.counitBialgHom_apply, LaurentPolynomial.C_eq_algebraMap]
+
+/-- As a point with values in the Laurent polynomials, the trivial cocharacter is the identity. -/
+@[simp]
+theorem toConv_trivialCocharacter : toConv (trivialCocharacter R H).toAlgHom = 1 := by
+  ext h
+  simp [AlgHom.convOne_apply]
+
+/-- The image of the trivial cocharacter under a homomorphism is trivial. -/
+@[simp]
+theorem trivialCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (f : H' →ₐc[R] H) :
+    (trivialCocharacter R H).comp f = trivialCocharacter R H' := by
+  ext h : 1
+  simp
+
+end Trivial
+
+end TauCeti
 
 namespace TauCeti.Cocharacter
 
@@ -302,6 +346,14 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
   rw [pointsHom, MonoidHom.comp_apply]
   exact congrArg (BialgHom.mapDomain l)
     (MultiplicativeGroup.pointsMulEquiv_symm_apply (R := R) u)
+
+variable (R H A) in
+/-- The trivial cocharacter has trivial values. -/
+@[simp]
+theorem pointsHom_trivialCocharacter : pointsHom A (trivialCocharacter R H) = 1 := by
+  ext1 u
+  rw [pointsHom_apply, trivialCocharacter_def, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom,
+    one_apply]
 
 /-- The opposite cocharacter evaluates at the inverse unit. -/
 @[simp]

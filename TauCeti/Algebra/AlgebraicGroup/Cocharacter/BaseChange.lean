@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Base change of a cocharacter
@@ -33,8 +32,7 @@ An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R]
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
 (`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
 homomorphisms of groups over `S` (`BialgHom.scalarConjCocharacter_comp`), and it fixes the
-cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`). In
-particular it fixes the trivial cocharacter `TauCeti.trivialCocharacter`.
+cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`).
 
 ## References
 
@@ -44,41 +42,6 @@ particular it fixes the trivial cocharacter `TauCeti.trivialCocharacter`.
 public section
 
 open scoped TensorProduct
-
-namespace TauCeti
-
-section Trivial
-
-variable (R A : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
-
-/-- The trivial cocharacter of the affine group with coordinate algebra `A` over `R`. -/
-noncomputable def trivialCocharacter : A →ₐc[R] LaurentPolynomial R :=
-  (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R A)
-
-/-- The trivial cocharacter is the counit followed by the unit. -/
-theorem trivialCocharacter_def : trivialCocharacter R A =
-    (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R A) :=
-  (rfl)
-
-variable {R A}
-
-/-- The trivial cocharacter on coordinates is the counit. -/
-@[simp]
-theorem trivialCocharacter_apply (a : A) :
-    trivialCocharacter R A a = LaurentPolynomial.C (Coalgebra.counit a) := by
-  rw [trivialCocharacter, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
-    Bialgebra.counitBialgHom_apply, LaurentPolynomial.C_eq_algebraMap]
-
-/-- The image of the trivial cocharacter under a homomorphism of affine groups is trivial. -/
-@[simp]
-theorem trivialCocharacter_comp {A' : Type*} [Semiring A'] [Bialgebra R A'] (f : A' →ₐc[R] A) :
-    (trivialCocharacter R A).comp f = trivialCocharacter R A' := by
-  ext a : 1
-  simp
-
-end Trivial
-
-end TauCeti
 
 namespace BialgHom
 
@@ -200,18 +163,6 @@ theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPol
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   ext n
   simp [Algebra.ofId_apply]
-
-/-- The trivial cocharacter is fixed by the automorphisms of `S` over `R`. -/
-@[simp]
-theorem scalarConjCocharacter_trivialCocharacter :
-    (TauCeti.trivialCocharacter S (S ⊗[R] H)).scalarConjCocharacter σ =
-      TauCeti.trivialCocharacter S (S ⊗[R] H) := by
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  have h₀ (r : R) : AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv
-      (LaurentPolynomial.C (algebraMap R S r)) = LaurentPolynomial.C (algebraMap R S r) := by
-    rw [← LaurentPolynomial.single_eq_C, AddMonoidAlgebra.mapRingEquiv_single]
-    simp
-  simp [Algebra.smul_def, h₀]
 
 /-- The action of `σ` on cocharacters is compatible with a homomorphism of groups over `S`: it
 transports both the cocharacter and the homomorphism. -/

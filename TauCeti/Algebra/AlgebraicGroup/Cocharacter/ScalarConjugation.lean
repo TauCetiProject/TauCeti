@@ -24,7 +24,8 @@ an automorphism of `S` over `R`. Then `σ` acts on the points `G(S)` and on the 
   `u` of `S`;
 * `BialgHom.scalarConjCocharacter_powCocharacter` and
   `BialgHom.scalarConjCocharacter_conjCocharacter`: `σ` commutes with powers and with conjugation
-  of cocharacters.
+  of cocharacters;
+* `BialgHom.scalarConjCocharacter_trivialCocharacter`: `σ` fixes the trivial cocharacter.
 
 The compatibility with the weight projections on a representation is
 `BialgHom.smul_cocharacterWeightProj`, in
@@ -94,6 +95,13 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
         (genericPoint S (l.scalarConjCocharacter σ)) := by
   ext h
   simp [genericPoint_ofConv]
+
+/-- The trivial cocharacter is fixed by the automorphisms of `S` over `R`. -/
+@[simp]
+theorem scalarConjCocharacter_trivialCocharacter (σ : S ≃ₐ[R] S) :
+    (trivialCocharacter S (S ⊗[R] H)).scalarConjCocharacter σ =
+      trivialCocharacter S (S ⊗[R] H) := by
+  rw [← baseChangeCocharacter_trivialCocharacter, scalarConjCocharacter_baseChangeCocharacter]
 
 /-- The action of `σ` on cocharacters commutes with taking powers. -/
 theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
