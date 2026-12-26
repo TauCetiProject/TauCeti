@@ -37,6 +37,9 @@ original family.
   pullback of the original morphism along the composite residue-field point.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_fiberι_over_spec`: the fibre over a point of an
+  affine spectrum is the base change along the residue-field algebra map inducing the
+  canonical morphism.
 * `CategoryTheory.CommSq.fiberBaseChangeMap`: the map between the fibres in a commutative square,
   with `CategoryTheory.CommSq.fiberι_fiberBaseChangeMap_apply`, its effect on points, and
   `CategoryTheory.CommSq.image_fiberι_preimage_fiberBaseChangeMap`, the points over a given one.
@@ -115,6 +118,20 @@ theorem isPullback_fiber_pullback_fst_over_spec {R : Type u} [CommRing R]
       (Spec.map (CommRingCat.ofHom (algebraMap R (Y.residueField y)))) :=
   ((IsPullback.of_hasPullback (Y ↘ Spec (CommRingCat.of R)) f).flip)
     |>.isPullback_fiber_over_spec y
+
+/-- The fibre of `Y ⟶ Spec R` at `s` is the base change along the spectrum map of a
+residue-field algebra map `R ⟶ κ(s)` that induces the canonical morphism `Spec κ(s) ⟶ Spec R`. -/
+theorem isPullback_fiberι_over_spec {R : Type u} [CommRing R] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (s : Spec (.of R)) [Algebra R ((Spec (.of R)).residueField s)]
+    (he : Spec.map (CommRingCat.ofHom (algebraMap R ((Spec (.of R)).residueField s))) =
+      (Spec (.of R)).fromSpecResidueField s) :
+    letI := (Y ↘ Spec (.of R)).fiberOverSpecResidueField s
+    IsPullback ((Y ↘ Spec (.of R)).fiberι s)
+      ((Y ↘ Spec (.of R)).fiber s ↘ Spec (.of ((Spec (.of R)).residueField s)))
+      (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R ((Spec (.of R)).residueField s)))) := by
+  rw [he]
+  exact IsPullback.of_hasPullback _ _
 
 section Preimmersion
 

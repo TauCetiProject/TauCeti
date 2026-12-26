@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
-import TauCeti.Geometry.Manifold.SmoothSingular.CrossLoop
+import TauCeti.Geometry.Manifold.SmoothSingular.Cross.Loop
 import TauCeti.Geometry.Manifold.SmoothSingular.Loop
 import TauCeti.Geometry.Sphere.Connected
 

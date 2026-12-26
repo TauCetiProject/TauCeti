@@ -82,6 +82,8 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
   linear group.
 * `TauCeti.ProjectiveLattice.exists_le_baseChange`: every lattice is contained in the base change of
   a lattice.
+* `TauCeti.ProjectiveLattice.scalar_smul_le_iff`: `ξ^m Λ ⊆ Λ'` exactly when `ξ ^ m` multiplies `Λ`
+  into `Λ'`.
 * `TauCeti.ProjectiveLattice.smul_standard_le_standard_iff`: `g • standard` is contained in the
   standard lattice exactly when `g` has entries in `B`.
 * `TauCeti.ProjectiveLattice.piEquivGLSmulStandard`: multiplication by `g ∈ GL ι K` as an
@@ -627,6 +629,20 @@ theorem toSubmodule_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)
 protected theorem smul_le_smul_iff (g : GL ι K) {Λ Λ' : ProjectiveLattice B K (ι → K)} :
     g • Λ ≤ g • Λ' ↔ Λ ≤ Λ' :=
   map_le_map_iff _
+
+/-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
+multiplies `Λ` into `Λ'`. -/
+theorem scalar_smul_le_iff {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ Λ' : ProjectiveLattice B K (ι → K)} :
+    GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ)) • Λ ≤ Λ' ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ Λ' := by
+  have hsmul (v : ι → K) :
+      (GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ))).val *ᵥ v = ξ ^ m • v := by
+    ext i
+    simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_GL_smul, Submodule.map_le_iff_le_comap]
+  exact forall₂_congr fun v _ ↦ by
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply, hsmul,
+      mem_toSubmodule]
 
 variable [FaithfulSMul B K]
 

@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 /-!
 # Linear independence over a fixed field
 
-Let `σ` be an endomorphism of a division ring `E` whose fixed elements all come from a field `F`
-(for instance the fixed field of a field automorphism). Suppose a family `v` in an `E`-module
+Let `σ` be an endomorphism of a division ring `E` whose fixed elements all come from a ring `F`,
+that is, have the form `a • 1` with `a` in `F` (for instance the fixed field of a field
+automorphism). The ring `F` need not be central in `E`. Suppose a family `v` in an `E`-module
 `M` lies in the equalizer of a `σ`-semilinear map `P : M → N` and an injective `E`-linear map
 `Q : M → N`. Then `v` is linearly independent over `E` as soon as it is linearly independent
 over `F`: `LinearIndependent.extend_scalars_of_semilinear_eq`.
@@ -66,11 +67,11 @@ injective `E`-linear map with the same domain and codomain, and let `v` be a fam
 `P (v i) = c i • Q (v i)`. Suppose that every `x` with `σ x * c j = c i * x`, for some `i` and `j`,
 lies in `F`. Then `v` is linearly independent over `E` as soon as it is linearly independent
 over `F`. -/
-theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Type*} [CommRing F]
-    [DivisionRing E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Type*} [Ring F]
+    [DivisionRing E] [Module F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
     [AddCommGroup N] [Module E N] {σ : E →+* E} (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
     (hQ : Function.Injective Q) {v : ι → M} {c : ι → E} (hPQ : ∀ i, P (v i) = c i • Q (v i))
-    (hc : ∀ i j x, σ x * c j = c i * x → x ∈ (algebraMap F E).range)
+    (hc : ∀ i j x, σ x * c j = c i * x → ∃ a : F, a • (1 : E) = x)
     (hv : LinearIndependent F v) : LinearIndependent E v := by
   by_contra hli
   -- Take a nonzero relation `l` of minimal support, normalized to have a coefficient `1`.
@@ -94,17 +95,17 @@ theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Typ
   have ha0 : a i = 0 := by
     refine linearIndependent_iff'.1 hv l.support a ?_ i hli'
     rw [← LinearMap.mem_ker.1 hl.mem, linearCombination_apply, Finsupp.sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [← ha j, algebraMap_smul]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [← ha j, smul_one_smul]
   simpa [ha0, hli1] using ha i
 
 /-- **Descent of linear independence.** Let `σ` be an endomorphism of `E` whose fixed elements lie
 in `F`, `P` a `σ`-semilinear map and `Q` an injective `E`-linear map with the same domain and
 codomain. A family on which `P` and `Q` agree is linearly independent over `E` as soon as it is
 linearly independent over `F`. -/
-theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [CommRing F]
-    [DivisionRing E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [Ring F]
+    [DivisionRing E] [Module F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
     [AddCommGroup N] [Module E N] {σ : E →+* E}
-    (hσ : ∀ x, σ x = x → x ∈ (algebraMap F E).range) (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
+    (hσ : ∀ x, σ x = x → ∃ a : F, a • (1 : E) = x) (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
     (hQ : Function.Injective Q) {v : ι → M} (hPQ : ∀ i, P (v i) = Q (v i))
     (hv : LinearIndependent F v) : LinearIndependent E v :=
   hv.extend_scalars_of_semilinear_eq_smul P Q hQ (c := 1) (by simpa using hPQ)
@@ -138,7 +139,8 @@ theorem linearIndependent_of_intertwining
       map_smul' a g := by ext; simp }
   have hQ : Function.Injective Q := fun g h hgh ↦
     LinearMap.ext_on_range hφ (congr_fun hgh)
-  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
+  exact LinearIndependent.extend_scalars_of_semilinear_eq
+    (fun x hx ↦ (hfix x hx).imp fun a ha ↦ (Algebra.algebraMap_eq_smul_one a).symm.trans ha) P Q hQ
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
 /-- **Dimension of a space of semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1).

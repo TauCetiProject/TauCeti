@@ -17,6 +17,7 @@ import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Combinatorics.Tree.Plane.WeightedCycleLemma
 import TauCeti.Data.List.Finite
 import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Data.Vector.Basic
 
 /-!
 # Enumeration of plane trees and forests
@@ -71,7 +72,8 @@ first letter, `List.finsum_mem_isForestCode_succ`, which computes weighted count
 * `Finsupp.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices
   whose degree sum plus `r` is `n`, `n` times the number of forests of `r` trees with `n` vertices
   having `m k` vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this
-  gives the number of such forests by division.
+  gives the number of such forests by division. `Finsupp.mul_card_planeTree_count_degrees` is the
+  case of one tree.
 
 ## References
 
@@ -344,5 +346,19 @@ theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
           · rw [← hdeg, ← hsum w h]⟩)
     _ = (Finsupp.toMultiset m).countPerms := Multiset.natCard_coe_eq_countPerms _
     _ = m.multinomial := by rw [Multiset.countPerms, Finsupp.toMultiset_toFinsupp]
+
+/-- The number of plane trees by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
+vertices (`hcard`) and degree sum plus one equal to `n` (`hdeg`). Then `n` times the number of
+plane trees with `n` vertices having exactly `m k` vertices with `k` children for every `k` is
+`m.multinomial`. This is the case of one tree of `Finsupp.mul_card_planeForest_count_degrees`.
+Neither hypothesis can be dropped: for `m = 0` and `n = 1`, and for two vertices without children
+and `n = 2`, there is no such tree and the right-hand side is `1`. -/
+theorem mul_card_planeTree_count_degrees {n : ℕ} (m : ℕ →₀ ℕ)
+    (hcard : (m.sum fun _ c ↦ c) = n) (hdeg : (m.sum fun k c ↦ k * c) + 1 = n) :
+    n * Nat.card {t : PlaneTree Unit // t.size = n ∧ ∀ k, t.degrees.count k = m k} =
+      m.multinomial := by
+  rw [← one_mul m.multinomial, ← mul_card_planeForest_count_degrees m hcard hdeg]
+  simpa using congrArg (n * ·) (Nat.card_congr
+    (List.singletonEquiv fun f : PlaneForest Unit ↦ f.size = n ∧ ∀ k, f.degrees.count k = m k))
 
 end Finsupp

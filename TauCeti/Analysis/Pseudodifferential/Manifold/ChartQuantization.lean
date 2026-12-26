@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 import TauCeti.Algebra.GroupWithZero.Indicator
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -65,6 +66,9 @@ of order `m - k`
   (`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul`), hence `φ₁ P ψ₁`
   when `φ` and `ψ` equal `1` on the supports of `φ₁` and `ψ₁`
   (`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft_of_eq_one`).
+* `OpenPartialHomeomorph.exists_forall_chartQuantization_chartCompressionSymbol_eq`: the operators
+  `φ P ψ`, for cutoffs `φ` and `ψ` in a chart, are chart quantizations of the chart compression
+  symbols of `P`, localized by the same two cutoffs for every `P`.
 * `OpenPartialHomeomorph.chartQuantization_eq_of_eqOn_symm`: the chart quantization only depends on
   the inverse of the chart over the supports of the cutoffs.
 * `OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq`: the compression of a
@@ -383,6 +387,26 @@ theorem chartQuantization_eq_mulLeft_comp_comp_mulLeft {φ ψ : 𝓓(⟨e.target
       fun y hy ↦ hφ₁ hy, mul_comm,
     complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
       fun y hy ↦ hψ₁ hy]
+
+/-- **Every localized piece of an operator is a chart quantization.** For cutoffs `φ` and `ψ` in a
+chart `e` there are cutoffs `φ₁` and `ψ₁` such that for every classical pseudodifferential operator
+`P` of order `m`, the operator `φ P ψ` is the chart quantization, localized by `φ₁` and `ψ₁`, of the
+symbol of the compression of `P` by `φ` and `ψ`. -/
+theorem exists_forall_chartQuantization_chartCompressionSymbol_eq
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ∃ φ₁ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ),
+      ∀ P : classicalPseudodifferentialOperators (n := n) (M := M) m,
+        e.chartQuantization he φ₁ ψ₁ (e.chartCompressionSymbol he φ ψ P) =
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P.val ∘ₗ
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) := by
+  -- Take `φ₁` and `ψ₁` equal to `1` near the supports of `φ` and `ψ`.
+  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  exact ⟨φ₁, ψ₁, fun P ↦ e.chartQuantization_eq_mulLeft_comp_comp_mulLeft he
+    (e.quantizeSchwartzValue_chartCompressionSymbol he φ ψ P)
+    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) fun y hy ↦ hψ₁.self_of_nhdsSet y hy⟩
 
 /-- **Localization by smaller cutoffs.** Let `a` be the symbol of the chart compression of an
 operator `P` by cutoffs `φ` and `ψ` in a chart `e`. For cutoffs `φ₁` and `ψ₁` on whose supports `φ`

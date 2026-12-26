@@ -79,6 +79,8 @@ commutation with the extended left action when `M` is a bimodule.
 
 ## Main results
 
+* `TauCeti.CentralBaseChange.one_tmul_smul`: `1 ⊗ l` acts as the scalar extension of the action of
+  `l` on `M`.
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
 * The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
@@ -159,6 +161,11 @@ theorem lsmul_tmul (s : S) (l : Λ) :
 theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
     (s ⊗ₜ[A] l) • (s' ⊗ₜ[A] m) = (s * s') ⊗ₜ[A] (l • m) := by
   simp [smul_def, lsmul_tmul, TensorProduct.smul_tmul']
+
+/-- `1 ⊗ l` acts on `S ⊗[A] M` as the scalar extension of the action of `l` on `M`. -/
+theorem one_tmul_smul (l : Λ) (x : S ⊗[A] M) :
+    ((1 : S) ⊗ₜ[A] l) • x = (Algebra.lsmul A A M l).baseChange S x := by
+  rw [smul_def, lsmul_tmul, one_smul]
 
 /-- `u • (1 ⊗ m)` is the image of `u` under the scalar extension of `x ↦ x • m`. -/
 theorem smul_one_tmul_eq_lTensor (u : S ⊗[A] Λ) (m : M) :

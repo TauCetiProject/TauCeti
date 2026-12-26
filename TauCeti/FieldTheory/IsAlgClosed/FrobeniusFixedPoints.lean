@@ -311,8 +311,9 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Fie
     refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
       injective_id (fun i ↦ (hW _).1 (b i).property)
       b.linearIndependent_coe_basis
-    exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).1
-      ((hσ x).symm.trans hx)
+    obtain ⟨a, ha⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K)
+      x).1 ((hσ x).symm.trans hx)
+    exact ⟨a, (Algebra.algebraMap_eq_smul_one a).symm.trans ha⟩
   have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
     intro v _
     obtain ⟨U, hU, hUF, hv⟩ := isLocallyFinite_iff.1 hF v
