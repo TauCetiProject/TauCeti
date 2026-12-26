@@ -109,7 +109,9 @@ theorem ofEigenspaceAd_layer_inf_layer_neg [IsDomain R] [CharZero R] [Module.IsT
   have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
   rw [hneg, ofEigenspaceAd_layer]
   refine (hind.biSup_inf_biSup {j | i ≤ j} {j | j ≤ i}).trans ?_
-  have hI : {j : ℤ | i ≤ j} ∩ {j | j ≤ i} = {i} := Set.Icc_self i
+  have hI : {j : ℤ | i ≤ j} ∩ {j | j ≤ i} = {i} := by
+    ext j
+    simp [le_antisymm_iff, and_comm]
   rw [hI, iSup_singleton, Function.comp_apply]
 
 end LieFiltration
