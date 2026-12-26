@@ -37,10 +37,18 @@ If `vᵢ² = -1` in `R ≠ 0`, then `(Eᵢ^(1))² = 0` and `Eᵢ^(2) ≠ 0`. Thi
 `v = √-1` and `dᵢ = 1`, and also to `R = 𝔽₂` with `v = 1`. So the specialized divided power `Eᵢ^(2)`
 cannot be defined as `(Eᵢ^(1))² / [2]!` there.
 
+The `Eᵢ^(n)` are also independent over `A` in the positive half `U_A⁺` of the integral form in the
+quantized enveloping algebra over any field `K` in which `A` embeds, and the `Fᵢ^(n)` in the
+negative half `U_A⁻`. Here `v` is generic, and it is enough that the powers of `Eᵢ` are independent
+over `K`.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_specializedDividedE`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_specializedDividedF`: the independence.
+* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_quantumDividedPower_e`,
+  `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_quantumDividedPower_f`: the independence in
+  `U_A⁺` and `U_A⁻`, if `A` embeds in `K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_ne_zero`: none vanishes if `R ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_pow_eq_zero_iff`,
@@ -210,6 +218,48 @@ private theorem quantumFactorial_mul_powerCoeff_dividedPower (hv : IsGenericQuan
   · simp
 
 end Coefficient
+
+/-! ### Independence in the halves of the integral form -/
+
+section Half
+
+variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K]
+
+variable (D K) in
+/-- The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁺`, if `A` embeds
+in `K`. -/
+theorem linearIndependent_quantumDividedPower_e (i : ι) :
+    LinearIndependent ℤ[T;T⁻¹] fun n : ℕ => (⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩
+      : integralFormPositive D K) := by
+  have hv := isGenericQuantumParameter_laurentParameter K
+  have hi := hv.pow (D.symmetrizer_pos i)
+  have hpow : LinearIndependent K fun n : ℕ => e D (laurentParameter K) i ^ n := by
+    have := (linearIndependent_halfGenerator_pow _ (cartanBraiding_symm D (laurentParameter K)) i
+      fun n => (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D hi n)).left).map'
+        (positiveHalf D _).toLinearMap (LinearMap.ker_eq_bot.2 (positiveHalf_injective hv.ne_zero))
+    simpa [Function.comp_def] using this
+  have hdiv : LinearIndependent K fun n : ℕ =>
+      quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
+        (e D (laurentParameter K) i) n := by
+    convert hpow.units_smul fun n => (Units.mk0 _ (quantumFactorial_ne_zero hi n))⁻¹ using 2 with n
+    rw [quantumDividedPower_def, Pi.smul_apply', Units.smul_def, Units.val_inv_eq_inv_val,
+      Units.val_mk0]
+  refine LinearIndependent.of_comp (integralFormPositive D K).val.toLinearMap ?_
+  exact hdiv.restrict_scalars' ℤ[T;T⁻¹]
+
+variable (D K) in
+/-- The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁻`, if `A` embeds
+in `K`. -/
+theorem linearIndependent_quantumDividedPower_f (i : ι) :
+    LinearIndependent ℤ[T;T⁻¹] fun n : ℕ => (⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩
+      : integralFormNegative D K) := by
+  simpa only [Function.comp_def, AlgEquiv.toLinearMap_apply,
+    integralFormPositiveEquivNegative_quantumDividedPower] using
+      (linearIndependent_quantumDividedPower_e D K i).map'
+        (integralFormPositiveEquivNegative D K).toLinearMap
+        (LinearMap.ker_eq_bot.2 (integralFormPositiveEquivNegative D K).injective)
+
+end Half
 
 /-! ### Independence in the specializations -/
 
