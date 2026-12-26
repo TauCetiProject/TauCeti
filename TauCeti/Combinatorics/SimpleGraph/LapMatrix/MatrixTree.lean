@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Minor
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
@@ -35,6 +36,8 @@ of `G` (Kirchhoff's matrix-tree theorem).
   every commutative ring.
 * `SimpleGraph.det_submatrix_lapMatrix_eq_numSpanningTrees`: Kirchhoff's matrix-tree theorem, over
   every commutative ring.
+* `SimpleGraph.sum_powersetCard_ite_mem_rootedForests`: a sum over the forests rooted at `R`, as a
+  sum over the sets of `n - #R` chosen darts of an orientation.
 
 ## Implementation notes
 
@@ -74,7 +77,8 @@ private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
     plucker ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row T ^ 2 *
         ∏ d ∈ (T : Finset O.carrier), w d.val.edge =
       if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
-        ∏ d ∈ T.val, w d.val.edge else 0 := by
+        ∏ e ∈ T.val.image (fun d => d.val.edge), w e else 0 := by
+  rw [prod_image fun d _ d' _ h => O.edge_injective h]
   set c := Set.powersetCard.ofFinEmbEquiv.symm T
   -- The darts `c a` enumerate `T`.
   have himage : (univ.image fun i => (c i).val.edge) = T.val.image fun d => d.val.edge := by
@@ -91,20 +95,21 @@ private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
   rw [hminor]
   split_ifs at hsq ⊢ <;> linear_combination (∏ d ∈ T.val, w d.val.edge) * hsq
 
-/-- Summing the weights of the sets of `n - #R` chosen darts whose edges form a forest rooted at
-`R` is summing the weights of the forests rooted at `R`: such a forest has `n - #R` edges, and
-lies under exactly one set of chosen darts. -/
-private theorem sum_powersetCard_ite_mem_rootedForests (O : DoubledQuiver.Orientation G)
-    [Fintype O.carrier] (w : Sym2 V → K) {R : Finset V} {k : ℕ} (hk : k + #R = Fintype.card V) :
+/-- Summing a function `f` of edge sets over the sets of `n - #R` chosen darts whose edges form a
+forest rooted at `R` is summing it over the forests rooted at `R`: such a forest has `n - #R`
+edges, and lies under exactly one set of chosen darts. -/
+theorem sum_powersetCard_ite_mem_rootedForests {M : Type*} [AddCommMonoid M]
+    (O : DoubledQuiver.Orientation G) [Fintype O.carrier] (f : Finset (Sym2 V) → M) {R : Finset V}
+    {k : ℕ} (hk : k + #R = Fintype.card V) :
     ∑ T : Set.powersetCard O.carrier k,
         (if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
-          ∏ d ∈ T.val, w d.val.edge else 0) =
-      ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e := by
+          f (T.val.image fun d => d.val.edge) else 0) =
+      ∑ F ∈ G.rootedForests R, f F := by
   classical
   rw [← sum_filter]
   refine sum_bij (fun T _ => T.val.image fun d => d.val.edge) (fun T hT => (mem_filter.1 hT).2)
     (fun T _ T' _ h => Subtype.ext (image_injective O.edge_injective h)) (fun F hF => ?_)
-    (fun T _ => (prod_image fun d _ d' _ h => O.edge_injective h).symm)
+    (fun _ _ => rfl)
   -- The forest `F` lies under the set of chosen darts over its edges.
   have hFE := (mem_rootedForests.1 hF).1
   have himage : ((univ.filter fun d : O.carrier => d.val.edge ∈ F).image
@@ -148,7 +153,7 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
   -- `convert` reconciles the decidable-equality instance on the darts used by `diagonal`.
   convert (det_mul_diagonal_mul_transpose_eq_sum_plucker_sq B _).trans
     ((sum_congr rfl fun T _ => plucker_sq_mul_prod_eq_ite O w e T).trans
-      (sum_powersetCard_ite_mem_rootedForests O w hk))
+      (sum_powersetCard_ite_mem_rootedForests O (fun F => ∏ e ∈ F, w e) hk))
 
 variable (G)
 
