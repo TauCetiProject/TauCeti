@@ -572,6 +572,16 @@ theorem ofLp_piLpReflEquiv (hθ : θ ∈ Ioo 0 1)
   funext k
   simp [piLpReflEquiv]
 
+/-- The inverse of `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ = ℓ^q(X)` sends a family to the element representing
+it. -/
+@[simp]
+theorem sumSpaceEmbed_toSum_piLpReflEquiv_symm (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (f : PiLp q fun _ : ι => X) :
+    ((refl ℂ X).piLp ι q₀ q₁).sumSpaceEmbed (toSum ((piLpReflEquiv hθ hq).symm f)) =
+      WithLp.ofLp f := by
+  rw [← ofLp_piLpReflEquiv hθ hq, LinearIsometryEquiv.apply_symm_apply]
+
 end ComplexMethodSpace
 
 end Refl

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -15,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Matrices with the Schatten `p`-norm
@@ -44,6 +46,8 @@ simultaneously.
 * `TauCeti.SchattenMatrix.norm_ofMatrix`: `‖x‖_p` is the Schatten seminorm of
   `Matrix.toEuclideanLin x`, and `TauCeti.SchattenMatrix.norm_ofMatrix_of_ne_top` writes it as
   `(∑ᵢ σᵢ(x)ᵖ)^(1/p)` for finite `p`.
+* `TauCeti.SchattenMatrix.schattenGauge_toEuclideanCLM`: `‖x‖_p` is the operator-ideal gauge
+  `TauCeti.schattenGauge` of the operator `x` on `EuclideanSpace ℂ n`.
 * `TauCeti.SchattenMatrix.norm_ofMatrix_unitary_mul`,
   `TauCeti.SchattenMatrix.norm_ofMatrix_mul_unitary`: unitary invariance.
 * `TauCeti.SchattenMatrix.norm_ofMatrix_diagonal`: `‖diag(a)‖_p = ‖a‖_{ℓᵖ}`.
@@ -142,9 +146,9 @@ theorem norm_ofMatrix_top_eq_norm (x : CStarMatrix n n ℂ) :
   exact ContinuousLinearMap.coe_injective
     (by rw [LinearMap.coe_toContinuousLinearMap, CStarMatrix.coe_toEuclideanCLM_eq_toEuclideanLin])
 
-/-- The Schatten gauge of the operator `x` on `EuclideanSpace ℂ n` is the Schatten norm of
-`x`. -/
-private theorem schattenGauge_toEuclideanCLM (x : Matrix n n ℂ) :
+/-- The operator-ideal Schatten gauge of the operator `x` on `EuclideanSpace ℂ n` is the Schatten
+norm of `x`, for every exponent `1 ≤ p ≤ ∞`. -/
+theorem schattenGauge_toEuclideanCLM (x : Matrix n n ℂ) :
     schattenGauge p (toEuclideanCLM (𝕜 := ℂ) x) = ENNReal.ofReal ‖ofMatrix n p x‖ := by
   rw [schattenGauge_eq_ofReal_schatten, coe_toEuclideanCLM_eq_toEuclideanLin, norm_ofMatrix]
 
@@ -179,11 +183,9 @@ theorem norm_ofMatrix_diagonal (a : n → ℂ) :
   -- List the indices by decreasing absolute value of the entries; the singular values of the
   -- diagonal matrix are then the absolute values of the entries in this order.
   have hm : Module.finrank ℂ (EuclideanSpace ℂ n) = Fintype.card n := finrank_euclideanSpace
-  let e : Fin (Fintype.card n) ≃ n := (Fintype.equivFin n).symm
-  let π : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)) ≃ n :=
-    (finCongr hm).trans ((Tuple.sortDesc fun k ↦ ‖a (e k)‖).trans e)
-  have hanti : Antitone fun k ↦ ‖a (π k)‖ := fun k l hkl ↦
-    Tuple.antitone_sortDesc (fun k ↦ ‖a (e k)‖) (by simpa using hkl)
+  obtain ⟨σ, hσa⟩ := Fintype.exists_equiv_fin_antitone_comp_symm fun i ↦ ‖a i‖
+  let π : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)) ≃ n := (finCongr hm).trans σ.symm
+  have hanti : Antitone fun k ↦ ‖a (π k)‖ := fun k l hkl ↦ hσa (by simpa using hkl)
   have hσ (k : Fin (Module.finrank ℂ (EuclideanSpace ℂ n))) :
       (toEuclideanLin (diagonal a)).singularValues k = ‖a (π k)‖ := by
     rw [toEuclideanLin_eq_toLin_orthonormal, singularValues_toLin_diagonal _ a π hanti k]

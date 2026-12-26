@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Schatten
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 import TauCeti.Analysis.Matrix.SingularValues
@@ -219,7 +220,7 @@ private theorem exists_norm_le_and_le_norm (hθ : θ ∈ Ioo 0 1)
       (E.symm (WithLp.toLp p d)), ?_, ?_⟩
     · rw [sumSpaceEmbed_toSum_map _ _ _ (diagonalEmbed U V)
           (schattenMatrix_embed₀_diagonalCLM U V) (schattenMatrix_embed₁_diagonalCLM U V),
-        ← ofLp_piLpReflEquiv hθ hp, LinearIsometryEquiv.apply_symm_apply, hxd]
+        sumSpaceEmbed_toSum_piLpReflEquiv_symm, hxd]
     · refine (norm_map_le_of_norm_le _ _ _ (fun a => (norm_diagonalCLM U V a).le)
         (fun a => (norm_diagonalCLM U V a).le) _).trans_eq ?_
       rw [LinearIsometryEquiv.norm_map, hnorm]
