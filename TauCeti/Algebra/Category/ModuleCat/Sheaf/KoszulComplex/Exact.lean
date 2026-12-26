@@ -209,7 +209,7 @@ theorem cyclesKoszulComplexZeroIso_hom :
 
 /-- The inverse of `cyclesKoszulComplexZeroIso`, followed by the inclusion of the cycles into
 `⋀⁰ M`, is the identification of `R` with `⋀⁰ M`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cyclesKoszulComplexZeroIso_inv_iCycles :
     (cyclesKoszulComplexZeroIso φ).inv ≫ (koszulComplex φ).iCycles 0 =
       (exteriorPowerZeroIso R).inv.app M :=
@@ -220,7 +220,7 @@ theorem cyclesKoszulComplexZeroIso_inv_iCycles :
 
 /-- Up to `⋀¹ M ≅ M` and `cyclesKoszulComplexZeroIso`, the map from `⋀¹ M` to the degree-zero cycles
 of the Koszul complex of `φ` is `φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toCycles_cyclesKoszulComplexZeroIso_hom :
     (koszulComplex φ).toCycles 1 0 ≫ (cyclesKoszulComplexZeroIso φ).hom =
       (exteriorPowerOneIso R).hom.app M ≫ φ := by

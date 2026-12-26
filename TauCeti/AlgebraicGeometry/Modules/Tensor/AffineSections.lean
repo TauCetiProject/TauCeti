@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
-public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!

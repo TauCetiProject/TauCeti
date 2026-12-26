@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
 

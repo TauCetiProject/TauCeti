@@ -585,6 +585,18 @@ theorem map_tensorPowProdSection {U W : X.Opens} (i : W ⟶ U) {m : ℕ} (e : Fi
   rw [tensorPowProdSection_eq_mapTensorPowMk, tensorPowProdSection_eq_mapTensorPowMk]
   exact map_mapTensorPowMk i m e
 
+/-- The `m`-th tensor power of a morphism `g` sends the product of the sections `e a` to the product
+of their images `g (e a)`. -/
+@[simp]
+theorem tensorPowMap_app_tensorPowProdSection {L' : X.Modules} (g : L ⟶ L') {U : X.Opens} {m : ℕ}
+    (e : Fin m → Γ(L, U)) :
+    (TauCeti.tensorPowMap g m).app U (tensorPowProdSection e) =
+      tensorPowProdSection fun a ↦ g.app U (e a) := by
+  rw [tensorPowProdSection_eq_mapTensorPowMk, tensorPowProdSection_eq_mapTensorPowMk]
+  refine (sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply _ _).symm.trans ?_
+  exact ((Γₛ(U)).map_tensorPowMap_mapTensorPowMk g m e).trans (congrArg _ (funext fun a ↦
+    sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply g (e a)))
+
 variable (L) in
 /-- The product of `m` sections of `L` over `U` as a multilinear map
 `Γ(L, U)ᵐ → Γ(Lᵐ, U)` over `Γ(X, U)`: `tensorPowProdSection`. -/

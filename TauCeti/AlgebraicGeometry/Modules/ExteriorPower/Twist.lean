@@ -193,21 +193,26 @@ private lemma exteriorPowerTensorLineHom_app (U : X.affineOpens)
   TauCeti.SheafOfModules.homOfIsBasis_app X.isBasis_range_affineOpens _
     (fun {U V} j ↦ twistSectionsEquiv_naturality V.property U.property j) U s
 
+private instance isIso_exteriorPowerTensorLineHom : IsIso (exteriorPowerTensorLineHom M L n) := by
+  refine Hom.isIso_of_isBasis _ X.isBasis_range_affineOpens fun U ↦ ?_
+  refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
+  have he : ⇑((exteriorPowerTensorLineHom M L n).app U.val) =
+      ⇑(twistSectionsEquiv M L n U.property) :=
+    funext (exteriorPowerTensorLineHom_app U)
+  rw [he]
+  exact (twistSectionsEquiv M L n U.property).bijective
+
 variable (M L n) in
 /-- **Exterior powers of a twist.** For a quasi-coherent module `M` and an invertible sheaf `L`, the
 isomorphism `⋀ⁿ(M ⊗ L) ≅ ⋀ⁿ M ⊗ Lⁿ` sending `(m₁ ⊗ l₁) ∧ ⋯ ∧ (mₙ ⊗ lₙ)` to
 `(m₁ ∧ ⋯ ∧ mₙ) ⊗ (l₁ ⊗ ⋯ ⊗ lₙ)` (`exteriorPowerTensorLineIso_hom_app`). -/
 def exteriorPowerTensorLineIso :
-    (exteriorPower n).obj (M ⊗ L.obj) ≅ (exteriorPower n).obj M ⊗ tensorPow L.obj n := by
-  have : IsIso (exteriorPowerTensorLineHom M L n) := by
-    refine Hom.isIso_of_isBasis _ X.isBasis_range_affineOpens fun U ↦ ?_
-    refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
-    have he : ⇑((exteriorPowerTensorLineHom M L n).app U.val) =
-        ⇑(twistSectionsEquiv M L n U.property) :=
-      funext (exteriorPowerTensorLineHom_app U)
-    rw [he]
-    exact (twistSectionsEquiv M L n U.property).bijective
-  exact asIso (exteriorPowerTensorLineHom M L n)
+    (exteriorPower n).obj (M ⊗ L.obj) ≅ (exteriorPower n).obj M ⊗ tensorPow L.obj n :=
+  asIso (exteriorPowerTensorLineHom M L n)
+
+private lemma exteriorPowerTensorLineIso_hom :
+    (exteriorPowerTensorLineIso M L n).hom = exteriorPowerTensorLineHom M L n :=
+  asIso_hom _
 
 /-- Over any open `U`, `exteriorPowerTensorLineIso` sends `(m₁ ⊗ l₁) ∧ ⋯ ∧ (mₙ ⊗ lₙ)` to
 `(m₁ ∧ ⋯ ∧ mₙ) ⊗ (l₁ ⊗ ⋯ ⊗ lₙ)`. -/
@@ -218,12 +223,13 @@ theorem exteriorPowerTensorLineIso_hom_app (m : Fin n → Γ(M, U)) (l : Fin n �
           (ModuleCat.exteriorPower.mk fun i ↦ tmulRight M (l i) (m i))) =
       tmulRight ((exteriorPower n).obj M) (tensorPowProdSection l)
         (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) := by
+  rw [exteriorPowerTensorLineIso_hom]
   -- Both sides are sections of a sheaf; compare them on the affine opens in `U`.
   refine TopCat.Presheaf.IsSheaf.section_ext (D[n, M] ⊗ tensorPow L.obj n).isSheaf fun x hx ↦ ?_
   obtain ⟨_, ⟨V, rfl⟩, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_range_affineOpens hx
   refine ⟨V.val, hVU, hxV, ?_⟩
   let j : V.val ⟶ U := homOfLE hVU
-  refine (Hom.naturality_apply (exteriorPowerTensorLineIso M L n).hom j _).symm.trans ?_
+  refine (Hom.naturality_apply (exteriorPowerTensorLineHom M L n) j _).symm.trans ?_
   refine (congrArg _ (map_wedgeTmul j m l)).trans ?_
   exact (exteriorPowerTensorLineHom_app V _).trans
     ((twistSectionsEquiv_wedgeTmul V.property _ _).trans (map_tmulWedge j m l).symm)
@@ -266,14 +272,7 @@ theorem exteriorPowerTensorLineIso_hom_naturality {M' : X.Modules} [M'.IsQuasico
       (exteriorPowerTensorLineIso M L n).hom ≫
         ((exteriorPower n).map f ⊗ₘ tensorPowMap g.hom n) := by
   refine exteriorPower_tensor_line_hom_ext fun U _ m l ↦ ?_
-  let Γₛ := sectionsFunctor U ⋙ ModuleCat.equivalenceSemimoduleCat.functor
-  have h₁ : (tensorPowMap g.hom n).app U (tensorPowProdSection l) =
-      tensorPowProdSection (g.hom.app U ∘ l) := by
-    rw [tensorPowProdSection_eq_mapTensorPowMk, tensorPowProdSection_eq_mapTensorPowMk]
-    refine (sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply _ _).symm.trans ?_
-    exact (Γₛ.map_tensorPowMap_mapTensorPowMk g.hom n l).trans (congrArg _ (funext fun i ↦
-      sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply g.hom (l i)))
-  have h₂ : ((exteriorPower n).map (f ⊗ₘ g.hom)).app U ((M ⊗ L.obj).exteriorPowerSections U n
+  have h : ((exteriorPower n).map (f ⊗ₘ g.hom)).app U ((M ⊗ L.obj).exteriorPowerSections U n
       (ModuleCat.exteriorPower.mk fun i ↦ tmulRight M (l i) (m i))) =
       (M' ⊗ L'.obj).exteriorPowerSections U n
         (ModuleCat.exteriorPower.mk fun i ↦
@@ -283,12 +282,13 @@ theorem exteriorPowerTensorLineIso_hom_naturality {M' : X.Modules} [M'.IsQuasico
         (funext fun i ↦ tensorHom_app_tmulRight M f g.hom (l i) (m i))
   rw [Hom.comp_app, Hom.comp_app]
   -- Both sides are values of composites of module maps, evaluated here one map at a time.
-  refine (congrArg ((exteriorPowerTensorLineIso M' L' n).hom.app U) h₂).trans <|
+  refine (congrArg ((exteriorPowerTensorLineIso M' L' n).hom.app U) h).trans <|
     (exteriorPowerTensorLineIso_hom_app _ _).trans <| .trans ?_
       (congrArg (((exteriorPower n).map f ⊗ₘ tensorPowMap g.hom n).app U)
         (exteriorPowerTensorLineIso_hom_app m l)).symm
   refine .trans ?_ (tensorHom_app_tmulRight ((exteriorPower n).obj M) _ _ _ _).symm
-  exact congrArg₂ (tmulRight ((exteriorPower n).obj M') · ·) h₁.symm
+  exact congrArg₂ (tmulRight ((exteriorPower n).obj M') · ·)
+    (tensorPowMap_app_tensorPowProdSection g.hom l).symm
     (exteriorPower_map_app_exteriorPowerSections_mk M f U m).symm
 
 end AlgebraicGeometry.Scheme.Modules

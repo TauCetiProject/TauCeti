@@ -255,8 +255,8 @@ private theorem isZero_higherDirectImage_tensor_koszulComplex_X (hF : isMumfordR
 
 variable (E) in
 /-- If `E` has rank less than `i` on an open `U` of `S`, then `⋀ⁱ(π^* E ⊗ 𝒪(-1))` vanishes over `U`,
-and with it the `i`-th cycles `Zᵢ` of the Koszul complex. Hence `R^n π_*(G ⊗ Zᵢ)` vanishes on `U` for
-every module `G`. -/
+and with it the `i`-th cycles `Zᵢ` of the Koszul complex. Hence `R^n π_*(G ⊗ Zᵢ)` vanishes on `U`
+for every module `G`. -/
 private theorem isZero_restrict_higherDirectImage_tensor_cycles_koszulComplex {U : S.Opens} {i : ℕ}
     (hi : ∀ x ∈ U, E.rank x < i) (G : (projectiveBundle S E.obj).Modules) (n : ℕ) :
     IsZero ((((projection S E.obj).higherDirectImage n).obj (G ⊗
@@ -297,8 +297,9 @@ private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
   let G := F ⊗ (twistingSheaf S E.obj (m + 1 - q)).obj
   -- The vanishing is local on `S`, so restrict to the opens `U r` on which `E` has rank `r`; the
   -- modules vanishing on `U r` form a Serre class `Q`.
-  let U (r : ℕ) : S.Opens := ⟨{x | E.rank x = r}, E.rank.isLocallyConstant.isOpen_fiber r⟩
-  have hcover : iSup U = ⊤ := top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨_, rfl⟩
+  let U (r : ℕ) : S.Opens := (E.rankLocus r).toOpens
+  have hcover : iSup U = ⊤ := top_unique fun x _ ↦
+    TopologicalSpace.Opens.mem_iSup.2 ⟨E.rank x, FiniteLocallyFreeSheaf.mem_rankLocus.2 rfl⟩
   refine (Scheme.Modules.isZero_iff_of_iSup_eq_top U hcover _).2 fun r ↦ ?_
   let Q : ObjectProperty S.Modules :=
     ObjectProperty.inverseImage IsZero (Scheme.Modules.restrictFunctor (U r).ι)
@@ -309,7 +310,7 @@ private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
     induction j with
     | zero =>
       exact fun i hi ↦ isZero_restrict_higherDirectImage_tensor_cycles_koszulComplex E
-        (fun x (hx : E.rank x = r) ↦ hx ▸ hi) G (q + i)
+        (fun _ hx ↦ (FiniteLocallyFreeSheaf.mem_rankLocus.1 hx).trans_lt hi) G (q + i)
     | succ j ih =>
       intro i hi
       exact Q.prop_X₂_of_exact (P.rightDerived_exact₃
