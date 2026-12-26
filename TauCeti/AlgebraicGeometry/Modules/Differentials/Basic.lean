@@ -79,6 +79,15 @@ def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf {X : Scheme.
   (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)).obj
     (relativeDifferentials' φ)
 
+/-- The sheaf of differentials of a presheaf morphism is the sheafification of its
+sectionwise Kähler differentials. -/
+theorem _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf_eq_sheafification
+    {X : Scheme.{u}} {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) :
+    X.relativeDifferentialsOfPresheaf φ =
+      (PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).obj
+        (_root_.PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ) :=
+  (rfl)
+
 open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
 /-- The universal derivation for the sheafification of presheaf differentials. -/
 def _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf {X : Scheme.{u}}

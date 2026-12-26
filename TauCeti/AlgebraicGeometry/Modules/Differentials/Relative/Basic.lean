@@ -71,6 +71,14 @@ lemma appLE_eq_inverseImageStructurePresheafHom_app (U : S.Opens) (V : X.Opens)
 def relativeDifferentials : X.Modules :=
   X.relativeDifferentialsOfPresheaf f.inverseImageStructurePresheafHom
 
+/-- Relative differentials are the sheafification of the sectionwise Kähler differentials
+of the inverse-image structure presheaf map. -/
+theorem relativeDifferentials_eq_sheafification :
+    f.relativeDifferentials =
+      (PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).obj
+        (DifferentialsConstruction.relativeDifferentials' f.inverseImageStructurePresheafHom) :=
+  X.relativeDifferentialsOfPresheaf_eq_sheafification f.inverseImageStructurePresheafHom
+
 /-- The universal derivation from the structure sheaf to `Ω¹_{X/S}`. -/
 def universalDerivation :
     Derivation' (R := X.presheaf) f.relativeDifferentials.val f.inverseImageStructurePresheafHom :=
