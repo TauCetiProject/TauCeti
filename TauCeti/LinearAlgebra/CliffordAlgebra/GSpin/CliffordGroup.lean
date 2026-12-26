@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
@@ -73,6 +75,8 @@ and `spinGroup` (over a field of characteristic not two) are in
   `CliffordAlgebra.normOneSpinGroup_eq_map_ker`).
 * `CliffordAlgebra.cliffordGroupToOrthogonal`: the vector action `GPin(Q) → O(Q)` when `ι` and the
   scalars embed.
+* `CliffordAlgebra.det_cliffordGroupToOrthogonal_of_mem_even`: even elements act on the vectors
+  with determinant one.
 
 ## References
 
@@ -512,5 +516,14 @@ theorem cliffordGroupToOrthogonal_eq_one_iff_forall (hι : Function.Injective (�
   refine forall_congr' fun v ↦ ?_
   rw [← hι.eq_iff, ι_cliffordGroupToOrthogonal_apply, Units.mul_inv_eq_iff_eq_mul]
   simp
+
+/-- **Even elements of the Clifford group act on the vectors with determinant one**, for every
+quadratic form on a module over a commutative ring. -/
+theorem det_cliffordGroupToOrthogonal_of_mem_even
+    (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
+    {x : cliffordGroup Q} (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
+    LinearMap.det ((cliffordGroupToOrthogonal Q hι hinj x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1 :=
+  det_eq_one_of_mem_even_of_forall_ι_eq_conj hx fun m ↦ by
+    rw [LinearEquiv.coe_toLinearMap, ι_cliffordGroupToOrthogonal_apply, involute_eq_of_mem_even hx]
 
 end CliffordAlgebra

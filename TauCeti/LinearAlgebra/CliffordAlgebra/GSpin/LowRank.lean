@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Torus
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Zero
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.LowRank.One
 import TauCeti.LinearAlgebra.CliffordAlgebra.LowRank.Two
@@ -136,9 +137,9 @@ theorem scalarSpecialCliffordGroup_bijective_of_isPrincipal :
     (mem_specialCliffordGroup_iff.mp x.property).2
   obtain ⟨s, hs⟩ := exists_eq_algebraMap_of_mem_even_of_isPrincipal Q _
     (mem_specialCliffordGroup_iff.mp (inv_mem x.property)).2
-  have hrs : r * s = 1 := hinj <| by rw [map_mul, ← hr, ← hs, Units.mul_inv, map_one]
-  refine ⟨Units.mkOfMulEqOne r s hrs, Subtype.ext (Units.ext ?_)⟩
-  rw [coe_scalarSpecialCliffordGroup, hr, Units.val_mkOfMulEqOne]
+  obtain ⟨c, hc⟩ := TauCeti.exists_units_map_eq_of_mem_range hinj ⟨r, hr.symm⟩ ⟨s, hs.symm⟩
+  refine ⟨c, Subtype.ext (Units.ext ?_)⟩
+  rw [coe_scalarSpecialCliffordGroup, ← hc, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **`Spin(Q) = μ₂` for a cyclic projective module**, over any commutative ring: `Spin(Q)` consists
 of the scalars whose square is `1`. -/

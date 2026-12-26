@@ -51,6 +51,7 @@ belongs to the grading API independently of any spin representation.
   of degree `n`, and `CliffordAlgebra.prod_map_ι_mem_evenOdd_zero_of_even_length` and
   `CliffordAlgebra.prod_map_ι_mem_evenOdd_one_of_odd_length` read that off in the even and the odd
   case.
+* `CliffordAlgebra.algebraMap_eq_zero_of_mem_evenOdd_one`: an odd scalar is zero.
 * `CliffordAlgebra.evenOddProdEquiv_apply`,
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_even`, and
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_odd`: forward and homogeneous-summand
@@ -103,6 +104,13 @@ theorem prod_map_ι_mem_evenOdd_zero_of_even_length {l : List M} (hlen : Even l.
 theorem prod_map_ι_mem_evenOdd_one_of_odd_length {l : List M} (hlen : Odd l.length) :
     (l.map (ι Q)).prod ∈ evenOdd Q 1 :=
   hlen.natCast_zmod_two ▸ prod_map_ι_mem_evenOdd l
+
+/-- **An odd scalar is zero**: scalars are even, and the two parts of the grading meet in `0`. -/
+theorem algebraMap_eq_zero_of_mem_evenOdd_one {r : R}
+    (h : algebraMap R (CliffordAlgebra Q) r ∈ evenOdd Q 1) :
+    algebraMap R (CliffordAlgebra Q) r = 0 :=
+  Submodule.disjoint_def.mp (evenOdd_isCompl (Q := Q)).disjoint _
+    (SetLike.algebraMap_mem_graded _ _) h
 
 /-- The canonical linear equivalence `(evenOdd Q 0 × evenOdd Q 1) ≃ₗ[R] CliffordAlgebra Q` from
 the complementary `ℤ/2`-grading of `CliffordAlgebra Q`. -/

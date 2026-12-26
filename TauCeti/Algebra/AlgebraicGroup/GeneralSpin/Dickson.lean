@@ -22,7 +22,7 @@ two this is stronger than having determinant one.
 
 ## Main declarations
 
-* `TauCeti.GeneralSpin.dicksonMap_toConv_comp_vectorActionMap`: the vector action has Dickson
+* `TauCeti.GeneralSpin.vectorActionMap_dicksonMap_delta_eq_zero`: the vector action has Dickson
   invariant `0`.
 * `TauCeti.GeneralSpin.dicksonKernelVectorAction`: the vector action `ρ : GSpin(q) ⟶ SO(q)`.
 * `TauCeti.GeneralSpin.dicksonKernelVectorAction_comp_dicksonKernelInclusion`: composed with the
@@ -48,7 +48,7 @@ variable {R : Type u} [CommRing R] {n N : ℕ} [NeZero n] {q : QuadraticForm R (
   (hq : IsFlatLocallySplit q) (b : Module.Basis (Fin N) R (CliffordAlgebra q))
 
 /-- Over an algebra which splits `q`, the vector action of `GSpin(q)` has Dickson invariant `0`. -/
-private theorem dicksonMap_toConv_comp_vectorActionMap_of_isSplitting {A : Type w} [CommRing A]
+private theorem vectorActionMap_dicksonMap_delta_eq_zero_of_isSplitting {A : Type w} [CommRing A]
     [Algebra R A] {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
     (toConv (p.ofConv.comp ((vectorActionMap b).hom :
@@ -69,7 +69,7 @@ private theorem dicksonMap_toConv_comp_vectorActionMap_of_isSplitting {A : Type 
 
 /-- **The vector action of `GSpin(q)` has Dickson invariant `0`.** -/
 @[simp]
-theorem dicksonMap_toConv_comp_vectorActionMap {A : Type w} [CommRing A] [Algebra R A]
+theorem vectorActionMap_dicksonMap_delta_eq_zero {A : Type w} [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
     p.ofConv ((vectorActionMap b).hom ((QuadraticOrthogonal.dicksonMap hq).hom
       (ConstantGroup.delta R (Multiplicative (ZMod 2)) (Multiplicative.ofAdd 1)))) = 0 := by
@@ -79,7 +79,7 @@ theorem dicksonMap_toConv_comp_vectorActionMap {A : Type w} [CommRing A] [Algebr
   have hφ : Function.Injective φ := FaithfulSMul.algebraMap_injective A (A ⊗[R] S)
   refine hφ ?_
   rw [map_zero]
-  exact dicksonMap_toConv_comp_vectorActionMap_of_isSplitting hq b
+  exact vectorActionMap_dicksonMap_delta_eq_zero_of_isSplitting hq b
     (hP.map (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S))
     (toConv (φ.comp p.ofConv))
 
@@ -90,7 +90,7 @@ private theorem dicksonKernelHopfIdeal_toIdeal_le_ker :
   have h := (QuadraticOrthogonal.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq
     (toConv ((vectorActionMap b).hom : QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q →ₐ[R]
       coordinateHopfAlgebra b))).mpr
-    (dicksonMap_toConv_comp_vectorActionMap hq b (toConv (AlgHom.id R _)))
+    (vectorActionMap_dicksonMap_delta_eq_zero hq b (toConv (AlgHom.id R _)))
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at h
   exact h
 

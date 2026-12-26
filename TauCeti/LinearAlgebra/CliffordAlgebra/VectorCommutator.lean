@@ -9,12 +9,11 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
+import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Descent
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 
 /-!
@@ -48,7 +47,8 @@ Over a faithfully flat algebra `Q` becomes the split form `Σ x_i x_{l-1-i}`
 coordinate form except the middle one in odd rank. If `x` is annihilated by the contractions with
 the other coordinate forms, its contraction `y` with the middle one is annihilated by every
 contraction, so `y` is a scalar (`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_eq_zero`).
-When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithfully flat algebras.
+When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithfully flat algebras
+(`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom`).
 
 ## References
 
@@ -58,37 +58,9 @@ When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithful
 
 public section
 
-open scoped TensorProduct
-
 namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- **Contraction by the polar form is the twisted commutator with a vector**:
-`b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`. -/
-theorem contractLeft_polarBilin (Q : QuadraticForm R M) (v : M) (x : CliffordAlgebra Q) :
-    contractLeft (Q.polarBilin v) x = ι Q v * x - involute x * ι Q v := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => rw [contractLeft_algebraMap, AlgHom.commutes, Algebra.commutes, sub_self]
-  | add x y hx hy => rw [map_add, hx, hy, map_add, mul_add, add_mul]; abel
-  | ι_mul x m hx =>
-    rw [contractLeft_ι_mul, hx, map_mul, involute_ι, QuadraticMap.polarBilin_apply_apply,
-      Algebra.smul_def, ← ι_mul_ι_add_swap]
-    noncomm_ring
-
-/-- An element `x` satisfies `α(x) ι(v) = ι(v) x` exactly when it is annihilated by the contraction
-with `b_Q(v, ·)`. -/
-theorem contractLeft_polarBilin_eq_zero_iff {Q : QuadraticForm R M} {v : M}
-    {x : CliffordAlgebra Q} :
-    contractLeft (Q.polarBilin v) x = 0 ↔ involute x * ι Q v = ι Q v * x := by
-  rw [contractLeft_polarBilin, sub_eq_zero, eq_comm]
-
-/-- An odd scalar is zero. -/
-private theorem algebraMap_eq_zero_of_mem_evenOdd_one {Q : QuadraticForm R M} {r : R}
-    (h : algebraMap R (CliffordAlgebra Q) r ∈ evenOdd Q 1) :
-    algebraMap R (CliffordAlgebra Q) r = 0 :=
-  Submodule.disjoint_def.mp (evenOdd_isCompl (Q := Q)).disjoint _
-    (SetLike.algebraMap_mem_graded _ _) h
 
 /-! ### The split form -/
 
@@ -174,27 +146,7 @@ private theorem exists_eq_algebraMap_of_splitForm {x : CliffordAlgebra (splitFor
 
 end Split
 
-/-! ### Descent and transport -/
-
-/-- Being a scalar of the Clifford algebra descends along a faithfully flat algebra. -/
-theorem exists_eq_algebraMap_of_baseChangeHom {n : Type*} [Fintype n] [LinearOrder n]
-    {q : QuadraticForm R (n → R)} (S : Type*) [CommRing S] [Algebra R S]
-    [Module.FaithfullyFlat R S] {x : CliffordAlgebra q}
-    (h : ∃ s, baseChangeHom q S x = algebraMap S _ s) :
-    ∃ r, x = algebraMap R (CliffordAlgebra q) r := by
-  obtain ⟨s, hs⟩ := h
-  obtain ⟨f, hf⟩ := exists_leftInverse_algebraMap_of_projective q
-  have h1 : (1 : S) ⊗ₜ[R] x = s ⊗ₜ[R] (1 : CliffordAlgebra q) := by
-    rw [← baseChangeFormEquiv_symm_baseChangeHom, hs, AlgEquiv.commutes,
-      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-  -- the linear retraction `f` of the scalars recovers `s` as the image of `f x`
-  have h2 : algebraMap R S (f x) = s := by
-    have := congrArg (TensorProduct.rid R S ∘ f.lTensor S) h1
-    have h1' : f 1 = 1 := by simpa using hf 1
-    simpa [h1', Algebra.smul_def] using this
-  refine ⟨f x, Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S) _ ?_⟩
-  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, h1, Algebra.algebraMap_eq_smul_one,
-    TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, h2, mul_one]
+/-! ### Transport and scalar extension -/
 
 /-- The hypothesis `α(x) ι(v) = ι(v) x` for the coordinate vectors passes to scalar extensions. -/
 private theorem involute_mul_ι_baseChangeHom {n : Type*} [Fintype n] [LinearOrder n]

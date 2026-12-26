@@ -20,6 +20,9 @@ one-coordinate families to turn coordinatewise span membership into global span 
 For a singleton index type, a family of vectors spans the product exactly when its coordinates span
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
+For an index type with at most one element, the functions with values in a cyclic module form a
+cyclic module (`Module.IsPrincipal.pi_of_subsingleton`).
+
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
 that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
 -/
@@ -46,6 +49,15 @@ theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R
     exact subset_span (hlift i v hv)
   rw [← comap_map_eq_of_injective hE (span R T)]
   exact hle (mem_pi.mpr fun i _ ↦ hx i)
+
+/-- Functions on an index type with at most one element, valued in a cyclic module, form a cyclic
+module. -/
+theorem Module.IsPrincipal.pi_of_subsingleton {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Module.IsPrincipal R M] [Subsingleton ι] : Module.IsPrincipal R (ι → M) := by
+  refine .of_surjective (LinearMap.pi fun _ ↦ LinearMap.id : M →ₗ[R] ι → M) fun v ↦ ?_
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  · exact ⟨v i, funext fun j ↦ by simp [Subsingleton.elim j i]⟩
 
 /-- For a singleton index type `ι`, a family of vectors `v k : ι → M` spans `ι → M` exactly when
 the family of their coordinates spans `M`. -/

@@ -9,10 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
-import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Nondegenerate
 
 /-!
-# The vector action `ρ : GSpin(q) ⟶ SO(q)` as a morphism of group schemes
+# The vector action `ρ : GSpin(q) ⟶ O(q)` and its factorization through `ker(det)`
 
 Let `q` be a quadratic form on `R^n`, over any commutative ring `R`, and let `b` be a basis of its
 Clifford algebra. The group scheme `GSpin(q)` acts on the vectors by conjugation,
@@ -183,7 +182,7 @@ theorem detKernelVectorAction_def :
   rfl
 
 /-- In coordinates, the vector action to `ker(det)` and that to `O(q)` agree on `GLₙ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem mkQuotient_comp_detKernelVectorActionMap :
     CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
         (QuadraticOrthogonal.detKernelHopfIdeal R n q) ≫ detKernelVectorActionMap b =
@@ -193,6 +192,7 @@ theorem mkQuotient_comp_detKernelVectorActionMap :
 
 /-- **The vector action to `ker(det)` followed by the inclusion into `GLₙ`** is the vector action
 to `O(q)` followed by the inclusion into `GLₙ`. -/
+@[reassoc (attr := simp)]
 theorem detKernelVectorAction_comp_detKernelInclusion :
     detKernelVectorAction b ≫ QuadraticOrthogonal.detKernelInclusion R n q =
       vectorAction b ≫ QuadraticOrthogonal.inclusion R n q := by

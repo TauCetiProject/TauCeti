@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.Algebra.Module.Projective
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.QuadraticForm.Projective
 import Mathlib.LinearAlgebra.BilinearForm.Properties
@@ -132,26 +133,6 @@ theorem prod_map_ι_smul (Q : QuadraticForm R M) (c : M → R) (l : List M) :
   | nil => simp
   | cons a l ih =>
     simp only [List.map_cons, List.prod_cons, map_smul, ih, smul_mul_smul_comm]
-
-private theorem two_smul_contractLeft_associated [Invertible (2 : R)]
-    (Q : QuadraticForm R M) (v : M) (x : CliffordAlgebra Q) :
-    (2 : R) • contractLeft (Q.associated v) x =
-      ι Q v * x - involute x * ι Q v := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [Algebra.commutes]
-  | add x y hx hy =>
-      rw [map_add, smul_add, hx, hy, map_add, mul_add, add_mul]
-      abel
-  | ι_mul a x hx =>
-      rw [contractLeft_ι_mul, smul_sub, smul_smul, ← mul_smul_comm, hx, map_mul, involute_ι]
-      simp only [neg_mul, sub_neg_eq_add]
-      have hpolar := LinearMap.congr_fun (LinearMap.congr_fun
-        (QuadraticMap.two_nsmul_associated R Q) v) x
-      simp only [LinearMap.smul_apply, nsmul_eq_mul, QuadraticMap.polarBilin_apply_apply] at hpolar
-      have hpolar' : (2 : R) * Q.associated v x = QuadraticMap.polar (⇑Q) v x := by
-        simpa only [Nat.cast_ofNat] using hpolar
-      rw [hpolar', Algebra.smul_def, ← ι_mul_ι_add_swap]
-      noncomm_ring
 
 section Exterior
 
@@ -371,7 +352,8 @@ theorem exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul
     LinearMap.ext fun w ↦ (LinearMap.BilinForm.toDual_def hB).trans (by rfl)
   rw [htoDual]
   apply (isUnit_of_invertible (2 : K)).smul_eq_zero.mp
-  rw [two_smul_contractLeft_associated Q, hx v, sub_self]
+  rw [ofNat_smul_eq_nsmul K 2, ← LinearMap.smul_apply, ← map_nsmul, ← LinearMap.smul_apply,
+    QuadraticMap.two_nsmul_associated, contractLeft_polarBilin_eq_zero_iff.mpr (hx v)]
 
 /-- An even Clifford element that commutes with every generating vector is a scalar. -/
 theorem exists_eq_algebraMap_of_mem_even_of_commute

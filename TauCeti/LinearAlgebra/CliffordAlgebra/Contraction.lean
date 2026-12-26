@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
+import Mathlib.Tactic.NoncommRing
 -- Private: `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`
 -- are used only inside a proof.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
@@ -52,6 +53,8 @@ involution, `changeForm` commutes with the grade involution for every bilinear f
 * `CliffordAlgebra.contractLeft_mul_ι` and `CliffordAlgebra.contractRight_ι_mul`: the graded
   Leibniz rules for a vector factor on the far side.
 * `CliffordAlgebra.contractRight_contractLeft`: `(d ⌋ x) ⌊ d' = d ⌋ (x ⌊ d')`.
+* `CliffordAlgebra.contractLeft_polarBilin`: contraction by the polar form is the twisted
+  commutator with a vector, `b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`.
 * `CliffordAlgebra.contractLeft_prod_map_ι_eq_zero`: a contraction kills a product of vectors in
   its kernel.
 * `CliffordAlgebra.changeForm_mul_ι`: `changeForm` on a right vector factor.
@@ -189,6 +192,24 @@ theorem contractRight_contractLeft (d d' : Module.Dual R M) (x : CliffordAlgebra
   | ι_mul x a hx =>
     simp [contractLeft_ι_mul, contractRight_ι_mul, hx, involute_contractLeft]
     abel
+
+/-- **Contraction by the polar form is the twisted commutator with a vector**:
+`b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`. -/
+theorem contractLeft_polarBilin (v : M) (x : CliffordAlgebra Q) :
+    contractLeft (Q.polarBilin v) x = ι Q v * x - involute x * ι Q v := by
+  induction x using CliffordAlgebra.left_induction with
+  | algebraMap r => rw [contractLeft_algebraMap, AlgHom.commutes, Algebra.commutes, sub_self]
+  | add x y hx hy => rw [map_add, hx, hy, map_add, mul_add, add_mul]; abel
+  | ι_mul x m hx =>
+    rw [contractLeft_ι_mul, hx, map_mul, involute_ι, QuadraticMap.polarBilin_apply_apply,
+      Algebra.smul_def, ← ι_mul_ι_add_swap]
+    noncomm_ring
+
+/-- An element `x` satisfies `α(x) ι(v) = ι(v) x` exactly when it is annihilated by the contraction
+with `b_Q(v, ·)`. -/
+theorem contractLeft_polarBilin_eq_zero_iff {v : M} {x : CliffordAlgebra Q} :
+    contractLeft (Q.polarBilin v) x = 0 ↔ involute x * ι Q v = ι Q v * x := by
+  rw [contractLeft_polarBilin, sub_eq_zero, eq_comm]
 
 /-- Contraction against a functional `d` kills a product of vectors that `d` annihilates. -/
 theorem contractLeft_prod_map_ι_eq_zero (d : Module.Dual R M) {l : List M}

@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
+import Mathlib.LinearAlgebra.QuadraticForm.Basis
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
-import TauCeti.LinearAlgebra.CliffordAlgebra.VectorCommutator
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 
 /-!
 # Conjugation by an even Clifford unit has determinant one on vectors
@@ -42,22 +44,6 @@ namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- An exterior product, as a product of a mapped list. -/
-private theorem ιMulti_eq_prod_map_ι {n : ℕ} (v : Fin n → M) :
-    ExteriorAlgebra.ιMulti R n v = ((List.ofFn v).map (ι (0 : QuadraticForm R M))).prod := by
-  rw [ExteriorAlgebra.ιMulti_apply, List.map_ofFn, Function.comp_def, ExteriorAlgebra.ι]
-
-/-- An exterior product of more vectors than the rank is zero. -/
-private theorem prod_map_ι_zero_eq_zero {l : ℕ} (b : Module.Basis (Fin l) R M) {L : List M}
-    (hL : l < L.length) : (L.map (ι (0 : QuadraticForm R M))).prod = 0 := by
-  have h : ExteriorAlgebra.ιMulti R L.length (M := M) = 0 := by
-    refine b.ext_alternating fun v hv ↦ ?_
-    have := Fintype.card_le_of_injective v hv
-    simp only [Fintype.card_fin] at this
-    omega
-  have h' := DFunLike.congr_fun h L.get
-  rwa [ιMulti_eq_prod_map_ι, List.ofFn_get] at h'
-
 /-- The top-degree coefficient with respect to a basis: a linear form which is the determinant on
 products of `l = rank M` vectors and vanishes on contractions. -/
 private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
@@ -72,7 +58,8 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
     if h : i = l then b.det.domDomCongr (finCongr h.symm) else 0
   let τ₀ : ExteriorAlgebra R M →ₗ[R] R := ExteriorAlgebra.liftAlternating F
   have hτ₀ (L : List M) : τ₀ (L.map (ι (0 : QuadraticForm R M))).prod = F L.length L.get := by
-    rw [← ExteriorAlgebra.liftAlternating_apply_ιMulti F, ιMulti_eq_prod_map_ι, List.ofFn_get]
+    rw [← ExteriorAlgebra.liftAlternating_apply_ιMulti F, ExteriorAlgebra.ιMulti_eq_prod_map_ι,
+      List.ofFn_get]
   -- `τ₀` kills products of fewer than `l` vectors
   have hlow {k : ℕ} (hk : k < l) {x : ExteriorAlgebra R M}
       (hx : x ∈ filtration (0 : QuadraticForm R M) k) : τ₀ x = 0 := by
@@ -83,7 +70,8 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
     exact LinearMap.mem_ker.mp (h hx)
   refine ⟨τ₀ ∘ₗ changeForm hB, fun v ↦ ?_, fun d x ↦ ?_⟩
   · have hv : τ₀ ((List.ofFn v).map (ι (0 : QuadraticForm R M))).prod = b.det v := by
-      rw [← ιMulti_eq_prod_map_ι, ExteriorAlgebra.liftAlternating_apply_ιMulti]
+      rw [← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
+        ExteriorAlgebra.liftAlternating_apply_ιMulti]
       simp [F]
     rw [LinearMap.comp_apply, ← hv, ← sub_eq_zero, ← map_sub]
     cases l with
@@ -98,7 +86,9 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
       refine iSup_le fun k ↦ (filtration_le_iff _).mpr fun L _ ↦ ?_
       rw [LinearMap.mem_ker, LinearMap.comp_apply]
       rcases lt_or_ge l L.length with hl | hl
-      · rw [prod_map_ι_zero_eq_zero b hl, map_zero, map_zero]
+      · rw [← List.ofFn_get L, ← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
+          ExteriorAlgebra.ιMulti_eq_zero_of_span_eq_top b.span_eq (by simpa using hl), map_zero,
+          map_zero]
       · cases l with
         | zero => rw [List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl)]; simp
         | succ l =>

@@ -27,6 +27,9 @@ gives `0`, since `v i` then occurs twice (`ExteriorAlgebra.ι_mul_ιMulti_comp_s
 These are the identities behind the expansion of a top-degree form `d(∑_p (-1)^p f_p v̂_p)`, as
 in the coordinate expression of the exterior derivative of an `(n - 1)`-form.
 
+A wedge product of more vectors than the cardinality of a spanning family vanishes
+(`ExteriorAlgebra.ιMulti_eq_zero_of_span_eq_top`).
+
 Appending a vector `y` to `v : Fin n → M` multiplies the wedge product by `ι R y` on the right
 (`ExteriorAlgebra.ιMulti_snoc`).
 
@@ -45,6 +48,19 @@ public section
 namespace ExteriorAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The wedge product of `v_1, …, v_n`, as the product of a mapped list. -/
+theorem ιMulti_eq_prod_map_ι {n : ℕ} (v : Fin n → M) :
+    ιMulti R n v = ((List.ofFn v).map (ι R)).prod := by
+  rw [ιMulti_apply, List.map_ofFn, Function.comp_def]
+
+/-- The wedge product of more vectors than the cardinality of a spanning family is zero. -/
+theorem ιMulti_eq_zero_of_span_eq_top {I : Type*} [Finite I] {g : I → M}
+    (hg : Submodule.span R (Set.range g) = ⊤) {n : ℕ} (hn : Nat.card I < n) (v : Fin n → M) :
+    ιMulti R n v = 0 := by
+  have := exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg n hn
+  rw [← exteriorPower.ιMulti_apply_coe, Subsingleton.elim (exteriorPower.ιMulti R n v) 0,
+    Submodule.coe_zero]
 
 /-- Wedging the omitted factor `v p` back in front of `v ∘ p.succAbove` gives `(-1)^p` times the
 full wedge product of `v`. -/

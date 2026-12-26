@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Map
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
-import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.VectorCommutator
@@ -28,9 +28,6 @@ acting trivially on the vectors are the scalars `Rˣ`.
 On `GPin(Q)` the last statement needs the rank to be even or `2` to be invertible: for `Q = z²` over
 `𝔽₂`, the odd element `ι(1)` lies in `GPin(Q)`, acts trivially on the vectors and is not a scalar.
 
-The file also records that `GSpin(Q)` acts on the vectors with determinant one, for every
-quadratic form.
-
 ## Main declarations
 
 * `QuadraticForm.IsDiscrNondegenerate.cliffordGroupNorm`: the Clifford norm `N : GPin(Q) →* Rˣ`,
@@ -45,8 +42,6 @@ quadratic form.
 * `QuadraticForm.IsDiscrNondegenerate.cliffordGroupToOrthogonal_eq_one_iff_of_mem_even`,
   `QuadraticForm.IsDiscrNondegenerate.cliffordGroupToOrthogonal_eq_one_iff`: the kernel of the
   vector action.
-* `CliffordAlgebra.det_cliffordGroupToOrthogonal_of_mem_even`: even elements act with determinant
-  one.
 
 ## References
 
@@ -57,21 +52,6 @@ quadratic form.
 -/
 
 public section
-
-namespace CliffordAlgebra
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
-
-/-- **Even elements of the Clifford group act on the vectors with determinant one**, for every
-quadratic form on a module over a commutative ring. -/
-theorem det_cliffordGroupToOrthogonal_of_mem_even
-    (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
-    {x : cliffordGroup Q} (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
-    LinearMap.det ((cliffordGroupToOrthogonal Q hι hinj x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1 :=
-  det_eq_one_of_mem_even_of_forall_ι_eq_conj hx fun m ↦ by
-    rw [LinearEquiv.coe_toLinearMap, ι_cliffordGroupToOrthogonal_apply, involute_eq_of_mem_even hx]
-
-end CliffordAlgebra
 
 namespace QuadraticForm.IsDiscrNondegenerate
 
@@ -94,9 +74,8 @@ theorem exists_unitsMap_algebraMap_eq (hQ : IsDiscrNondegenerate Q) {x : (Cliffo
   obtain ⟨s, hs⟩ := hQ.exists_eq_algebraMap_of_mem_even
     ((mem_evenUnits_iff Q).mp (inv_mem ((mem_evenUnits_iff Q).mpr hx)))
     fun v ↦ (hc v).units_inv_left
-  have hrs : r * s = 1 := hQ.algebraMap_cliffordAlgebra_injective <| by
-    rw [map_mul, ← hr, ← hs, Units.mul_inv, map_one]
-  exact ⟨Units.mkOfMulEqOne r s hrs, Units.ext hr.symm⟩
+  exact TauCeti.exists_units_map_eq_of_mem_range hQ.algebraMap_cliffordAlgebra_injective
+    ⟨r, hr.symm⟩ ⟨s, hs.symm⟩
 
 /-- The Clifford norm of an element of `GPin(Q)` is a unit scalar. -/
 private theorem coe_cliffordGroupNorm_mem_range (hQ : IsDiscrNondegenerate Q)
