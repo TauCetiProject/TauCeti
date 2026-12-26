@@ -227,8 +227,8 @@ theorem two_mul_ncard_eq_of_pointIncidenceSign_ne_zero (h : J.pointIncidenceSign
     (isEmbeddedPseudoholomorphicImage_of_embeddedCurveIncidenceSign_ne_zero
       h).exists_embeddedCurveIncidenceSign_eq hE (mem_of_embeddedCurveIncidenceSign_ne_zero h)
   rw [hC] at h
-  rw [embeddedCurveClass_range, ← C.two_mul_card_eq_of_incidenceSign_ne_zero G' hE h]
-  rfl
+  rw [embeddedCurveClass_range, ← C.two_mul_card_eq_of_incidenceSign_ne_zero G' hE h,
+    Set.ncard_ofPred]
 
 /-- **The components that contribute to the count.** An image with nonzero weight in some
 multiplicity `m ≠ 0` is a square-zero torus, or it has multiplicity one and contains exactly

@@ -83,6 +83,20 @@ local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **The adjunction formula with the normal Chern number.** For an embedded pseudoholomorphic
+curve `C` in a closed four-manifold oriented by its almost complex structure,
+`χ(Σ) + 2 ⟨c₁(N_C), [Σ]⟩ = [C] · [C] - κ · [C]`, for the canonical class `κ`. -/
+theorem eulerChar_add_two_mul_normalChernNumber_eq_sub :
+    eulerChar C.carrier + 2 * C.normalChernNumber hE =
+      BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
+  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
+  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
+  have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus C.carrier
+  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
+  linarith
+
 /-- **The normal index of an embedded curve is `[C] · [C] - κ · [C]`.** For an embedded
 pseudoholomorphic curve `C`, with class `[C]` (`C.homologyClass`), in a closed four-manifold
 oriented by its almost complex structure, the realization
@@ -111,14 +125,10 @@ theorem index_sobolevL_normalCauchyRiemannOperator_eq_sub
           C.isPseudoholomorphic_toSmoothEmbedding)
         volume p).index =
       BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
-  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
-  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus C.carrier
-  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
   refine (SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq C.toSmoothEmbedding J hn
     hdim hJ C.isPseudoholomorphic_toSmoothEmbedding A hp hp_top).trans ?_
   rw [← C.normalChernNumber_def hE]
-  linarith
+  exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
 
 /-- **A curve with nonzero incidence sign has index twice its number of points.** If the incidence
 sign of an embedded pseudoholomorphic curve `C` through finitely many points `x i` is nonzero, then
@@ -128,14 +138,10 @@ theorem two_mul_card_eq_of_incidenceSign_ne_zero {ι : Type*} [Finite ι] {x : �
     (h : C.incidenceSign hE x ≠ 0) :
     2 * (Nat.card ι : ℤ) =
       BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
-  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
-  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus C.carrier
-  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
   rw [C.incidenceSign_def] at h
   refine (SmoothEmbedding.eulerChar_add_two_mul_eq_two_mul_card_of_normalIncidenceSign_ne_zero
     C.toSmoothEmbedding J _ _ _ _ h).symm.trans ?_
   rw [← C.normalChernNumber_def hE]
-  linarith
+  exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
 
 end TauCeti.EmbeddedPseudoholomorphicCurve
