@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Normed.Lp.ProdLp
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -49,6 +50,8 @@ kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D
 * `TestFunction.tsupport_prodSMulCLM_subset`: its support lies in `tsupport φ ×ˢ tsupport ψ`.
 * `TestFunction.prodSMulCLM_add`, `TestFunction.prodSMulCLM_smul`: its linearity in `ψ`.
 * `TestFunction.lineDerivOp_prodSMulCLM`: the product rule for its directional derivatives.
+* `TestFunction.lineDerivOp_one_zero_apply_eq_deriv`: differentiating in the first variable
+  of `ℝ × D` at a fixed point of `D`.
 * `TestFunction.sliceRight`: the slice `y ↦ φ (x, y)` of a test function on a product, with its
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
   `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
@@ -78,6 +81,14 @@ namespace TestFunction
 variable {E D F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {Ω : Opens E} {O : Opens D} {V : Opens (E × D)}
+
+/-- On `ℝ × D`, the derivative in direction `(1, 0)` is the ordinary derivative of
+the first variable with the second variable fixed. -/
+theorem lineDerivOp_one_zero_apply_eq_deriv {U : Opens (ℝ × D)}
+    (φ : 𝓓(U, F)) (t : ℝ) (x : D) :
+    ∂_{((1 : ℝ), (0 : D))} φ (t, x) = deriv (fun s ↦ φ (s, x)) t := by
+  rw [lineDerivOp_apply, lineDeriv]
+  simpa using deriv_comp_const_add (fun s ↦ φ (s, x)) t 0
 
 /-- The tensor product with `ψ` of tests supported in a compact `K`, which is supported in
 `K ×ˢ tsupport ψ`. -/
