@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
 public import TauCeti.Analysis.Normed.Operator.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
@@ -26,7 +27,9 @@ LNM 163 (1970), II.1.17.1 (p. 54) and II.5.5(ii) (p. 96).
 
 public section
 
-namespace TauCeti
+namespace ContinuousLinearMap
+
+open TauCeti
 
 open Filter Metric Set unitInterval
 open scoped Topology
@@ -66,10 +69,8 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
     exists_isAnalyticContinuationAlong_log_circleMap hρ
   have hDiff : Differentiable ℂ Φ := by
     intro w
-    have hshift : HasDerivAt (fun u : ℂ ↦ u - Complex.log (ρ : ℂ)) 1 w :=
-      (hasDerivAt_id w).sub_const _
-    exact (((-A).hasDerivAt_exp_smul_apply (w - Complex.log (ρ : ℂ)) a).scomp w
-      hshift).differentiableAt
+    exact (((-A).hasDerivAt_exp_smul_apply (w - Complex.log (ρ : ℂ)) a).comp_sub_const w
+      (Complex.log (ρ : ℂ))).differentiableAt
   have hΦ : AnalyticOnNhd ℂ Φ univ := hDiff.differentiableOn.analyticOnNhd isOpen_univ
   refine ⟨fun t z ↦ Φ (L t z), hL.analyticAt_comp (Φ := Φ) (fun t _ ↦ hΦ _ (mem_univ _)),
     ?_, ?_, ?_, ?_⟩
@@ -81,4 +82,4 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
   · simp [Φ, hL0]
   · simp [Φ, hL1, add_sub_cancel_left, smul_neg, neg_smul]
 
-end TauCeti
+end ContinuousLinearMap
