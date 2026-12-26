@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
+public import TauCeti.Algebra.TemperleyLieb.Category.Tower
+public import TauCeti.CategoryTheory.Monoidal.Rigid.MiddleCap
+
+/-!
+# Middle cups and caps in the Temperley–Lieb category
+
+In the linear Temperley–Lieb category the object `of 1` is its own dual, so the middle cap
+`CategoryTheory.ExactPairing.capMid (of 1) (of 1) (of a) (of b)` closes the strands `a + 1` and
+`a + 2` of `(a + 1) + (1 + b)` strands, and the middle cup `CategoryTheory.ExactPairing.cupMid`
+creates them. This file identifies them for `b = 0` with the cap and cup on the last two strands,
+and identifies the middle cap followed by the middle cup with a generator of the Temperley–Lieb
+algebra.
+
+## Main results
+
+* `TauCeti.TLCat.capMid_of_zero`, `TauCeti.TLCat.cupMid_of_zero`: the case `b = 0`.
+* `TauCeti.TLCat.capMid_comp_cupMid`: a middle cap followed by a middle cup is the generator with
+  index `a`.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory ExactPairing
+
+namespace TauCeti.TLCat
+
+universe u
+
+variable {R : Type u} [CommRing R] {δ : R}
+
+/-- With no strand to its right, the middle cap on `of a ⊗ of 1` is the cap on the last two
+strands. -/
+theorem capMid_of_zero (a : ℕ) :
+    capMid (of 1) (of 1) (of a) (of 0 : TLCat R δ) =
+      (of a ◁ cap : (of (a + 2) : TLCat R δ) ⟶ of a) := by
+  rw [capMid_def, evaluation_one]
+  simp only [associator_hom, associator_inv, leftUnitor_hom, tensorObj_of, tensorUnit_eq,
+    Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact congrArg (of a ◁ ·) (whiskerRight_of_zero cap)
+
+/-- With no strand to its right, the middle cup on `of a` is the cup adding two last strands. -/
+theorem cupMid_of_zero (a : ℕ) :
+    cupMid (of 1) (of 1) (of a) (of 0 : TLCat R δ) =
+      (of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) := by
+  rw [cupMid_def, coevaluation_one]
+  simp only [associator_hom, associator_inv, leftUnitor_inv, tensorObj_of, tensorUnit_eq,
+    Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact congrArg (of a ◁ ·) (whiskerRight_of_zero cup)
+
+/-- A middle cap followed by a middle cup is the generator with index `a`. -/
+@[reassoc]
+theorem capMid_comp_cupMid (a b : ℕ) :
+    capMid (of 1) (of 1) (of a) (of b : TLCat R δ) ≫ cupMid (of 1) (of 1) (of a) (of b) =
+      (TLAlg.e R δ (⟨a, by omega⟩ : Fin (a + 1 + (1 + b) - 1))).asHom := by
+  have h : a + 1 + (1 + b) = a + 2 + b := by omega
+  have he : ((of a ◁ (cap ≫ cup) : (of (a + 2) : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+      (of (a + 2 + b) : TLCat R δ) ⟶ of (a + 2 + b)) =
+        (TLAlg.e R δ (⟨a, by omega⟩ : Fin (a + 2 + b - 1))).asHom := by
+    rw [← TLAlg.asHom_e_last, TLAlg.asHom_e_whiskerRight]
+    simp only [Fin.val_last]
+  have hc : capMid (of 1) (of 1) (of a) (of b : TLCat R δ) ≫ cupMid (of 1) (of 1) (of a) (of b) =
+      eqToHom (congrArg of h) ≫
+        ((of a ◁ (cap ≫ cup) : (of (a + 2) : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+          (of (a + 2 + b) : TLCat R δ) ⟶ of (a + 2 + b)) ≫ eqToHom (congrArg of h.symm) := by
+    have hm : capMid (of 1) (of 1) (of a) (of b : TLCat R δ) ≫
+        cupMid (of 1) (of 1) (of a) (of b) =
+          ((α_ (of a) (of 1) (of 1 ⊗ of b)).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).inv ≫
+            (α_ (of a) (of 1 ⊗ of 1) (of b)).inv) ≫
+              (of a ◁ (ε_ (of 1) (of 1) ≫ η_ (of 1) (of 1))) ▷ of b ≫
+                (α_ (of a) (of 1 ⊗ of 1) (of b)).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).hom ≫
+                  (α_ (of a) (of 1) (of 1 ⊗ of b)).inv := by
+      rw [capMid_def, cupMid_def]
+      monoidal
+    simp only [associator_hom, associator_inv, whiskerLeft_eqToHom, eqToHom_trans,
+      coevaluation_one, evaluation_one] at hm
+    exact hm
+  rw [hc, he, ← Category.assoc, ← TLAlg.asHom_e_comp_eqToHom R δ _ h ⟨a, by omega⟩,
+    Category.assoc, eqToHom_trans, eqToHom_refl]
+  exact Category.comp_id _
+
+end TauCeti.TLCat
