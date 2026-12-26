@@ -94,6 +94,14 @@ theorem coe_qExpansionCoeffCharDefinedOverₗ_apply (n : ℕ) (f : charDefinedOv
     (qExpansionCoeffCharDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
   coe_qExpansionCoeffDefinedOverₗ_apply n _
 
+/-- The constant coefficient of a cusp form defined over the coefficient field vanishes. -/
+@[simp]
+theorem qExpansionCoeffCharDefinedOverₗ_zero (f : charDefinedOver K k χ) :
+    qExpansionCoeffCharDefinedOverₗ 0 f = 0 := by
+  apply Subtype.ext
+  simpa only [coe_qExpansionCoeffCharDefinedOverₗ_apply, ZeroMemClass.coe_zero] using
+    CuspFormClass.qExpansion_coeff_zero f.val one_pos (one_mem_strictPeriods_Gamma1_map N)
+
 /-- The Fourier coefficients at infinity determine a form of character `χ` defined over `K`. -/
 theorem charDefinedOver_ext {f g : charDefinedOver K k χ}
     (h : ∀ n, qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffCharDefinedOverₗ n g) :
