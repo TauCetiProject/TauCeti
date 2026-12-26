@@ -195,6 +195,14 @@ theorem permanent_iff : Permanent A t u ↔ ∀ s, t + 1 ≤ s → Survives A t 
 theorem survives_self (A : ℕ → Finset ℕ) (t u : ℕ) : Survives A t u (t + 1) :=
   fun _ _ => Iff.rfl
 
+/-- A commitment with a smaller use survives whenever the original one does. -/
+theorem Survives.mono {u' : ℕ} (h : Survives A t u s) (hu : u' ≤ u) : Survives A t u' s :=
+  fun b hb => h b (hb.trans_le hu)
+
+/-- A commitment with a smaller use is permanent whenever the original one is. -/
+theorem Permanent.mono {u' : ℕ} (h : Permanent A t u) (hu : u' ≤ u) : Permanent A t u' :=
+  fun s hs => (h s hs).mono hu
+
 /-- **A commitment is permanent exactly when its protected segment is the final one:** below its
 use, the stage it protects agrees with the enumerated set. -/
 theorem permanent_iff_limit_agrees (hA : Monotone A) :
