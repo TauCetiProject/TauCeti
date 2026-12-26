@@ -12,9 +12,9 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Extreme
 
 The *hexagonal form* is the binary form `2x² + 2xy + 2y² = x² + y² + (x + y)²`, a Gram matrix of the
 root lattice `A₂`. Its minimum is `2`, attained at the six vectors `±(1, 0)`, `±(0, 1)`, `±(1, -1)`.
-It is perfect, and it is eutactic with all six coefficients equal to `1/6`, so it is extreme by
-Voronoi's theorem. Its six minimal vectors attain the lower bound `n(n + 1)` for the kissing number
-of a perfect form.
+It is perfect, and it is eutactic, for example with all six coefficients equal to `1/6`, so it is
+extreme by Voronoi's theorem. Its six minimal vectors attain the lower bound `n(n + 1)` for the
+kissing number of a perfect form.
 
 ## Main definitions
 
@@ -134,8 +134,9 @@ private theorem rankOneMatrix_vecCons (a b : ℤ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
-/-- The hexagonal form is eutactic, with all coefficients equal to `1/6`. -/
+/-- The hexagonal form is eutactic. -/
 theorem isEutactic_hexagonal : hexagonal.IsEutactic := by
+  -- All six coefficients can be taken equal to `1/6`.
   refine hexagonal.isEutactic_iff.2 ⟨fun _ ↦ 1 / 6, fun _ _ ↦ by norm_num, ?_⟩
   have hS : hexagonal.finite_minimalVectors.toFinset =
       {![1, 0], ![-1, 0], ![0, 1], ![0, -1], ![1, -1], ![-1, 1]} := by
