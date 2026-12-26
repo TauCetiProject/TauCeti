@@ -273,8 +273,9 @@ theorem pivotalEquiv_apply_eq (Q : PivotalCategory C) (a : ι) {t : Rˣ}
 omit [RigidCategory C] in
 include φ hS hP in
 /-- The double dual of `φ^{aā→u}` is itself, for a category with F-symbols `P`. -/
-private theorem doubleDual_bar_unit_of_fusionBasis (hu : bar N.unit = N.unit) (a : ι) :
+private theorem doubleDual_bar_unit_of_fusionBasis (a : ι) :
     h.doubleDual a (bar a) N.unit = 1 := by
+  have hu := h.bar_unit
   refine Matrix.ext fun i k ↦ ?_
   let p := h.pairing φ hS hP (rfl : bar a = bar a)
   let p' := h.pairing φ hS hP (h.involutive a)
@@ -322,7 +323,7 @@ include h
 /-- `D^{aā}_u = 1`. -/
 theorem doubleDual_bar_unit (a : ι) : h.doubleDual a (bar a) N.unit = 1 :=
   h.doubleDual_bar_unit_of_fusionBasis P.standardFusionBasis isSplitSimpleFamily_simple
-    P.standardFusionBasis_fSymbols h.bar_unit a
+    P.standardFusionBasis_fSymbols a
 
 variable {h} in
 private theorem IsPivotalScalar.mul_apply_bar_eq {t : ι → Rˣ} (ht : h.IsPivotalScalar t) (a : ι) :
