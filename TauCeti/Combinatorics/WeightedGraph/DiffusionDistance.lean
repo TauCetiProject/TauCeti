@@ -144,21 +144,16 @@ theorem diffusionDistSq_eq_sum (hι : Fintype.card ι = Fintype.card V)
       transitionMatrix_pow_apply_eq_sum hι heig horth, ← sum_sub_distrib, mul_sum]
     exact sum_congr rfl fun j _ ↦ by rw [hc]; ring
   calc diffusionDistSq W t x y
-      = ∑ z, stationary W z * ((∑ j, c j * ψ j z) * ∑ l, c l * ψ l z) := by
+      = ∑ z, (∑ j, c j * ψ j z) * (∑ l, c l * ψ l z) * stationary W z := by
         rw [diffusionDistSq_def]
         refine sum_congr rfl fun z _ ↦ ?_
         rw [hdiff]
         field_simp [hπ z]
-    _ = ∑ j, ∑ l, c j * c l * ∑ z, stationary W z * ψ j z * ψ l z := by
-        simp only [sum_mul_sum]
-        simp only [mul_sum]
-        rw [sum_comm]
-        refine sum_congr rfl fun j _ ↦ ?_
-        rw [sum_comm]
-        exact sum_congr rfl fun l _ ↦ sum_congr rfl fun z _ ↦ by ring
-    _ = _ := by
-        simp only [horth, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_univ, ite_true]
-        exact sum_congr rfl fun j _ ↦ by rw [hc]; ring
+    _ = ∑ j, c j * c j := sum_sum_mul_mul_sum_mul_mul_eq_sum
+        (fun j l ↦ by
+          rw [← horth j l]
+          exact sum_congr rfl fun z _ ↦ by ring) c c
+    _ = _ := sum_congr rfl fun j _ ↦ by rw [hc]; ring
 
 /-! ### The diffusion map -/
 
@@ -181,8 +176,7 @@ theorem dist_diffusionMap_sq (hι : Fintype.card ι = Fintype.card V)
     (horth : ∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0)
     (t : ℕ) (x y : V) :
     dist (diffusionMap lam ψ t x) (diffusionMap lam ψ t y) ^ 2 = diffusionDistSq W t x y := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _),
-    diffusionDistSq_eq_sum hι heig horth]
+  rw [EuclideanSpace.dist_sq_eq, diffusionDistSq_eq_sum hι heig horth]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [Real.dist_eq, sq_abs, diffusionMap_apply, diffusionMap_apply]
   ring

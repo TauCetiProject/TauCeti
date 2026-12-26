@@ -21,6 +21,8 @@ the entries of the powers of `A` are sums over the family.
 ## Main results
 
 * `TauCeti.sum_mul_eq_ite_iff_of_card_eq`: biorthogonality is equivalent to completeness.
+* `TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum`: the pairing of combinations of two families that are
+  biorthogonal for a weight is the dot product of the coefficients.
 * `TauCeti.pow_apply_eq_sum_of_mulVec_eq_smul`: the expansion of the entries of `A ^ t` in a
   complete family of eigenvectors.
 -/
@@ -46,6 +48,28 @@ theorem sum_mul_eq_ite_iff_of_card_eq {R m n : Type*} [CommSemiring R] [Fintype 
     simp [← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply, mul_comm, eq_comm]
   rw [← h₁, ← h₂]
   exact mul_eq_one_comm_of_card_eq _ _ _ hmn
+
+/-- **Parseval's identity for biorthogonal families.** If the families `f` and `g` of functions on
+`n` are biorthogonal for the weight `w`, the weighted pairing of `∑ i, a i * f i` and
+`∑ j, b j * g j` is the dot product `∑ j, a j * b j` of the coefficients. For `f = g` this is the
+inner product of two combinations of an orthonormal family. -/
+theorem sum_sum_mul_mul_sum_mul_mul_eq_sum {R ι n : Type*} [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] [Fintype n] {f g : ι → n → R} {w : n → R}
+    (h : ∀ i j, ∑ x, f i x * g j x * w x = if i = j then 1 else 0) (a b : ι → R) :
+    ∑ x, (∑ i, a i * f i x) * (∑ j, b j * g j x) * w x = ∑ j, a j * b j := by
+  calc ∑ x, (∑ i, a i * f i x) * (∑ j, b j * g j x) * w x
+      = ∑ x, ∑ i, ∑ j, a i * b j * (f i x * g j x * w x) := by
+        refine Finset.sum_congr rfl fun x _ ↦ ?_
+        rw [Finset.sum_mul_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun j _ ↦ by ring
+    _ = ∑ i, ∑ j, a i * b j * ∑ x, f i x * g j x * w x := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Finset.sum_comm]
+        simp only [Finset.mul_sum]
+    _ = ∑ j, a j * b j := by simp [h]
 
 /-- **Expansion of the powers of a matrix in eigenvectors.** Let `ψ j` be eigenvectors of `A` with
 eigenvalues `μ j`, and let `φ` complete them, `∑ j, ψ j w * φ j z = δ w z`. Then the entries of
