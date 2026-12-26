@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
+import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Gaussian.Stein.SizeBias
+import TauCeti.Probability.Distributions.PoissonBinomial.SizeBias
 
 /-!
 # Normal approximation of sums of independent Bernoulli variables in `W₁`
@@ -22,12 +25,28 @@ The bound `W₁(law of ∑ Xᵢ, γ) ≤ 2 ∑ E Xᵢ² · E|Xᵢ| + ∑ E|Xᵢ|
 `σ⁻³ ∑ pᵢ qᵢ (1 + 2 pᵢ qᵢ)`. For `n` variables with the same `p ∈ (0, 1)` this is
 `(1 + 2 p q) / √(n p q)`, which is `3/√n` for `p = 1/2`.
 
+A second bound comes from the size-bias coupling that replaces one variable, chosen with
+probability proportional to `pᵢ`, by `1`
+(`TauCeti.Probability.integral_sum_mul_comp_sum_of_hasLaw_bernoulliMeasure`). It moves the sum by
+`1 - Bᵢ`, and `TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias` gives
+`√(2/π) σ⁻² √(∑ pᵢ³ qᵢ) + σ⁻¹`. For a common `p` this is `(1 + √(2/π) p) / √(n p q)`, smaller than
+the first bound exactly when `2 q > √(2/π)`, that is for `p` below about `0.6`.
+
 ## Main results
 
 * `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_le`: the standardised sum of
   independent Bernoulli variables is within `σ⁻³ ∑ pᵢ qᵢ (1 + 2 pᵢ qᵢ)` of `γ` in `W₁`.
 * `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le`: the case of a common
   success probability, with the bound `(1 + 2 p q) / √(n p q)`.
+* `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_le_sqrt_add` and
+  `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le_sqrt_add`: the bounds
+  `√(2/π) σ⁻² √(∑ pᵢ³ qᵢ) + σ⁻¹` and `√(2/π) √(p / (n q)) + 1 / √(n p q)` of the size-bias
+  coupling.
+
+## References
+
+* N. Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210–293,
+  Theorem 3.13 and Corollary 3.15, pp. 23–25.
 -/
 
 public section
@@ -113,6 +132,95 @@ theorem wassersteinEDist_map_sum_bernoulli_const_le [Nonempty ι] {p : unitInter
   refine h.trans_eq (congrArg ENNReal.ofReal ?_)
   rw [pow_succ, Real.sq_sqrt hv.le]
   have := Real.sqrt_pos.2 hv
+  field_simp
+
+/-- The variance of a linear combination of independent Bernoulli variables. -/
+private theorem variance_sum_mul_of_hasLaw_bernoulliMeasure {p : ι → unitInterval}
+    {B : ι → Ω → ℝ} (hindep : iIndepFun B P) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P)
+    (hL : ∀ i, MemLp (B i) 2 P) (c : ι → ℝ) :
+    variance (fun ω => ∑ i, c i * B i ω) P = ∑ i, c i ^ 2 * (p i * (1 - p i)) := by
+  have h := IndepFun.variance_sum (s := Finset.univ) (X := fun i ω => c i * B i ω)
+    (fun i _ => (hL i).const_mul (c i)) fun i _ j _ hij =>
+      (hindep.indepFun hij).comp (measurable_const_mul (c i)) (measurable_const_mul (c j))
+  simp only [variance_const_mul, variance_of_hasLaw_bernoulliMeasure (hB _)] at h
+  rw [← h]
+  congr 1
+  ext ω
+  simp
+
+/-- **Centred Bernoulli variables, through the size-bias coupling.** Let the `Bᵢ` be independent
+Bernoulli variables with success probabilities `pᵢ`, write `qᵢ = 1 - pᵢ`, and let
+`σ² = ∑ pᵢ qᵢ`, the variance of `∑ Bᵢ`, be positive. Then the law of the standardised sum
+`(∑ Bᵢ - ∑ pᵢ) / σ` is within `√(2/π) σ⁻² √(∑ pᵢ³ qᵢ) + σ⁻¹` of the standard normal law in `W₁`.
+The first term is at most `√(2/π) σ⁻¹ maxᵢ pᵢ`. The bound of
+`TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_le` is `σ⁻¹ + 2 σ⁻³ ∑ (pᵢ qᵢ)²`; neither
+bound is always the smaller one. -/
+theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval} {B : ι → Ω → ℝ}
+    (hindep : iIndepFun B P) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P)
+    (hσ : 0 < ∑ i, (p i : ℝ) * (1 - p i)) :
+    wassersteinEDist 1
+        (P.map fun ω => (∑ i, B i ω - ∑ i, (p i : ℝ)) / √(∑ i, (p i : ℝ) * (1 - p i)))
+        (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / Real.pi) * √(∑ i, (p i : ℝ) ^ 3 * (1 - p i)) /
+        (∑ i, (p i : ℝ) * (1 - p i)) + 1 / √(∑ i, (p i : ℝ) * (1 - p i))) := by
+  obtain ⟨i₀, -, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hσ.ne'
+  have := (hB i₀).isProbabilityMeasure
+  have hs := Real.sqrt_pos.2 hσ
+  have hsq := Real.sq_sqrt hσ.le
+  have hL (i : ι) : MemLp (B i) 2 P :=
+    (hB i).memLp_comp (f := id) ((memLp_two_iff_integrable_sq (by fun_prop)).2
+      (integrable_bernoulliMeasure _ _ _ _))
+  have hS : AEMeasurable (fun ω => ∑ i, B i ω) P :=
+    Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
+  have hmean : ∫ ω, ∑ i, B i ω ∂P = ∑ i, (p i : ℝ) := by
+    rw [integral_finsetSum _ fun i _ => (hL i).integrable one_le_two]
+    exact Finset.sum_congr rfl fun i _ => integral_of_hasLaw_bernoulliMeasure (hB i)
+  -- replacing `Bᵢ` by `1` moves the sum by `1 - Bᵢ`
+  have hinc (i : ι) (ω : Ω) : ∑ j, B j ω - B i ω + 1 - ∑ j, B j ω = 1 - B i ω := by ring
+  have hsqi (i : ι) : ∫ ω, (1 - B i ω) ^ 2 ∂P = (1 - p i : ℝ) := by
+    have h := (hB i).integral_comp (f := fun x => (1 - x) ^ 2)
+      (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
+    rw [integral_bernoulliMeasure] at h
+    simpa using h
+  have key := wassersteinEDist_le_of_sum_sizeBias (a := fun i => (p i : ℝ))
+    (Xs := fun i ω => ∑ j, B j ω - B i ω + 1) hS (fun i => unitInterval.nonneg _)
+    (fun i => by simpa only [hinc] using! (memLp_const (1 : ℝ)).sub (hL i)) hs
+    (by simpa [hsq] using variance_sum_mul_of_hasLaw_bernoulliMeasure hindep hB hL 1) fun f =>
+      integral_sum_mul_comp_sum_of_hasLaw_bernoulliMeasure hindep hB f.continuous.measurable
+  have hV : variance (fun ω => ∑ i, (p i : ℝ) * (1 - B i ω)) P =
+      ∑ i, (p i : ℝ) ^ 3 * (1 - p i) := by
+    simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
+    rw [variance_const_sub (Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
+        (hL i).aestronglyMeasurable.const_mul _),
+      variance_sum_mul_of_hasLaw_bernoulliMeasure hindep hB hL, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  simp only [hinc, hV, hsqi, hmean, hsq] at key
+  refine key.trans_eq (congrArg ENNReal.ofReal ?_)
+  rw [pow_succ, hsq, div_mul_cancel_left₀ hσ.ne', one_div]
+
+/-- **Identically distributed centred Bernoulli variables, through the size-bias coupling.** For
+`n ≥ 1` independent Bernoulli variables `Bᵢ` with success probability `p ∈ (0, 1)`, the law of
+`(∑ Bᵢ - n p) / √(n p (1 - p))` is within `√(2/π) √(p / (n (1 - p))) + 1 / √(n p (1 - p))` of the
+standard normal law in `W₁`. -/
+theorem wassersteinEDist_map_sum_bernoulli_const_le_sqrt_add [Nonempty ι] {p : unitInterval}
+    (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {B : ι → Ω → ℝ} (hindep : iIndepFun B P)
+    (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
+    wassersteinEDist 1
+        (P.map fun ω => (∑ i, B i ω - Fintype.card ι * p) / √(Fintype.card ι * (p * (1 - p))))
+        (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / Real.pi) * √(p / (Fintype.card ι * (1 - p))) +
+        1 / √(Fintype.card ι * (p * (1 - p)))) := by
+  have hn : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.2 Fintype.card_pos
+  have hq : 0 < 1 - (p : ℝ) := sub_pos.2 hp₁
+  have hv := mul_pos hn (mul_pos hp₀ hq)
+  have h := wassersteinEDist_map_sum_bernoulli_le_sqrt_add (p := fun _ => p) hindep hB
+    (by simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hv)
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+  refine h.trans_eq (congrArg (fun x => ENNReal.ofReal (x + _)) ?_)
+  rw [mul_div_assoc]
+  congr 1
+  rw [div_eq_iff hv.ne', ← Real.sqrt_sq hv.le, ← Real.sqrt_mul (by positivity)]
+  congr 1
   field_simp
 
 end TauCeti.Probability

@@ -128,6 +128,16 @@ theorem withDensity_natCast_poissonMeasure (r : ℝ≥0) :
       ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
       using congrArg ENNReal.ofReal hmass
 
+/-- **The size-bias identity of the Poisson law** in integral form, for every function on `ℕ`:
+`E[N f(N)] = r E[f(N + 1)]` for `N` Poisson of rate `r`. If `n ↦ f (n + 1)` is not integrable
+then both sides are `0`. -/
+theorem integral_natCast_mul_poissonMeasure (r : ℝ≥0) (f : ℕ → ℝ) :
+    ∫ n, (n : ℝ) * f n ∂poissonMeasure r = r * ∫ n, f (n + 1) ∂poissonMeasure r := by
+  have h := congrArg (fun ν : Measure ℕ ↦ ∫ k, f k ∂ν) (withDensity_natCast_poissonMeasure r)
+  rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp),
+    integral_smul_measure, integral_map (by fun_prop) (by fun_prop)] at h
+  simpa [smul_eq_mul] using h
+
 /-- The count weight of a set under a Poisson law is the rate times the mass of its preimage under
 `Nat.succ`: `∑_{n ∈ s} n Po(r){n} = r Po(r)(s - 1)`. -/
 theorem setLIntegral_natCast_poissonMeasure (r : ℝ≥0) (s : Set ℕ) :

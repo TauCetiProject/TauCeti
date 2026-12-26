@@ -11,6 +11,8 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Measure.Weighted
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -45,9 +47,20 @@ its standard deviation, and `|f′| ≤ √(2/π)` bounds the first term.
 
 No sign condition on `X` is assumed; the bound carries `|μ|`.
 
+Often the coupling is a mixture: `Xˢ` is one of finitely many variables `Xsᵢ`, chosen by an
+independent random index with weights proportional to `aᵢ ≥ 0`. The identity is then
+`E[X f(X)] = ∑ᵢ aᵢ E[f(Xsᵢ)]`, with `μ = ∑ᵢ aᵢ`. Conditioning on everything but the index gives
+the bound
+
+  `√(2/π) s⁻² √(Var ∑ᵢ aᵢ (Xsᵢ - X)) + s⁻³ ∑ᵢ aᵢ E(Xsᵢ - X)²`,
+
+in which neither the index nor a conditional expectation appears.
+
 ## Main results
 
 * `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`: the normal approximation in `W₁`.
+* `TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias`: the bound for a mixture of finitely
+  many couplings.
 
 ## References
 
@@ -284,5 +297,169 @@ theorem wassersteinEDist_le_of_sizeBias [IsProbabilityMeasure P] (hm : m ≤ mΩ
     fun_prop
   exact wassersteinEDist_map_le_of_abs_integral_stein_le hW fun f hf =>
     abs_integral_stein_le_of_sizeBias hm hX (hX2.integrable one_le_two) hD hs hsb hmean hf
+
+section Mixture
+
+variable {ι : Type*} [Fintype ι] {X : Ω → ℝ} {Xs : ι → Ω → ℝ} {a : ι → ℝ}
+
+/-- The law on `ι` with weights `aᵢ / ∑ⱼ aⱼ`, the law of the index of the variable `Xsᵢ` that is
+used as the size-biased partner of `X`. -/
+private noncomputable def indexLaw [MeasurableSpace ι] (a : ι → ℝ) : Measure ι :=
+  Measure.count.weighted fun i => (a i).toNNReal
+
+variable [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+private theorem lintegral_count_toNNReal (ha : ∀ i, 0 ≤ a i) :
+    ∫⁻ i, ((a i).toNNReal : ENNReal) ∂Measure.count = ENNReal.ofReal (∑ i, a i) := by
+  rw [lintegral_count, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun i _ => ha i]
+  rfl
+
+private theorem isProbabilityMeasure_indexLaw (ha : ∀ i, 0 ≤ a i) (hpos : 0 < ∑ i, a i) :
+    IsProbabilityMeasure (indexLaw a) := by
+  rw [indexLaw, Measure.isProbabilityMeasure_weighted_iff, lintegral_count_toNNReal ha]
+  exact ⟨ENNReal.ofReal_pos.2 hpos, ENNReal.ofReal_ne_top⟩
+
+private theorem integral_indexLaw (ha : ∀ i, 0 ≤ a i) (g : ι → ℝ) :
+    ∫ i, g i ∂indexLaw a = (∑ i, a i * g i) / ∑ i, a i := by
+  rw [indexLaw, Measure.integral_weighted (by fun_prop), lintegral_count_toNNReal ha,
+    ENNReal.toReal_ofReal (Finset.sum_nonneg fun i _ => ha i), integral_fintype .of_finite,
+    smul_eq_mul, div_eq_inv_mul]
+  simp [NNReal.smul_def, ha]
+
+/-- The mean of a function on `Ω × ι` under the product of `P` and `indexLaw a`. -/
+private theorem integral_prod_indexLaw [IsProbabilityMeasure P]
+    (ha : ∀ i, 0 ≤ a i) {g : Ω × ι → ℝ}
+    (hg : Integrable g (P.prod (indexLaw a))) :
+    ∫ z, g z ∂P.prod (indexLaw a) = (∑ i, a i * ∫ ω, g (ω, i) ∂P) / ∑ i, a i := by
+  rw [integral_prod_symm _ hg, integral_indexLaw ha]
+
+omit [Fintype ι] in
+/-- For a finite measure on a finite type `ι`, a measurable function on `Ω × ι` with integrable
+sections is integrable. -/
+private theorem integrable_prod_of_finite [Finite ι] [IsProbabilityMeasure P] {ν : Measure ι}
+    [IsFiniteMeasure ν] {g : Ω × ι → ℝ} (hg : Measurable g)
+    (hi : ∀ i, Integrable (fun ω => g (ω, i)) P) : Integrable g (P.prod ν) :=
+  (integrable_prod_iff' hg.aestronglyMeasurable).2 ⟨.of_forall hi, .of_finite⟩
+
+/-- Given the first coordinate, the conditional mean of the increment `Xsᵢ ω - X ω` over the
+product of `P` and `indexLaw a` is its mean over the index `i`. -/
+private theorem condExp_prod_indexLaw_sub [IsProbabilityMeasure P]
+    [IsProbabilityMeasure (indexLaw a)] (hX : Measurable X) (hXs : ∀ i, Measurable (Xs i))
+    (ha : ∀ i, 0 ≤ a i)
+    (hD : MemLp (fun z : Ω × ι => Xs z.2 z.1 - X z.1) 2 (P.prod (indexLaw a))) :
+    (P.prod (indexLaw a))[fun z => Xs z.2 z.1 - X z.1 |
+        MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance] =ᵐ[P.prod (indexLaw a)]
+      fun z => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1) := by
+  have hind : Indep (MeasurableSpace.comap (Prod.snd : Ω × ι → ι) inferInstance)
+      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance) (P.prod (indexLaw a)) :=
+    (IndepFun_iff_Indep _ _ _).1 (indepFun_prod measurable_id measurable_id).symm
+  have hDm : Measurable fun z : Ω × ι => Xs z.2 z.1 - X z.1 :=
+    (measurable_from_prod_countable_left hXs).sub (hX.comp measurable_fst)
+  refine (condExp_comp_prodMk_ae_eq_integral_of_indep measurable_fst.comap_le
+    (comap_measurable Prod.fst) measurable_snd hind (f := fun z => Xs z.2 z.1 - X z.1)
+    hDm.stronglyMeasurable (hD.integrable one_le_two)).trans (.of_forall fun z => ?_)
+  simp only [Measure.map_snd_prod, measure_univ, one_smul]
+  rw [integral_indexLaw ha, div_eq_inv_mul]
+
+/-- The mixture bound for measurable variables: apply `wassersteinEDist_le_of_sizeBias` on
+`Ω × ι` to `X` and `(ω, i) ↦ Xsᵢ ω`, conditioning on the first coordinate. -/
+private theorem wassersteinEDist_le_of_sum_sizeBias_of_measurable [IsProbabilityMeasure P]
+    (hX : Measurable X) (hXs : ∀ i, Measurable (Xs i))
+    (ha : ∀ i, 0 ≤ a i) (hpos : 0 < ∑ i, a i) (hmean : P[X] = ∑ i, a i)
+    (hD : ∀ i, MemLp (fun ω => Xs i ω - X ω) 2 P) {s : ℝ} (hs : 0 < s)
+    (hvar : variance X P = s ^ 2)
+    (hsb : ∀ f : ℝ →ᵇ ℝ, ∫ ω, X ω * f (X ω) ∂P = ∑ i, a i * ∫ ω, f (Xs i ω) ∂P) :
+    wassersteinEDist 1 (P.map fun ω => (X ω - P[X]) / s) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / π) * √(variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P) / s ^ 2 +
+        (∑ i, a i * ∫ ω, (Xs i ω - X ω) ^ 2 ∂P) / s ^ 3) := by
+  have hν := isProbabilityMeasure_indexLaw ha hpos
+  set Q := P.prod (indexLaw a) with hQ
+  have hfst : MeasurePreserving (Prod.fst : Ω × ι → Ω) Q P := measurePreserving_fst
+  have hXsm : Measurable fun z : Ω × ι => Xs z.2 z.1 := measurable_from_prod_countable_left hXs
+  have hDm : Measurable fun z : Ω × ι => Xs z.2 z.1 - X z.1 := hXsm.sub (hX.comp measurable_fst)
+  have hDsq : Integrable (fun z : Ω × ι => (Xs z.2 z.1 - X z.1) ^ 2) Q :=
+    integrable_prod_of_finite (hDm.pow_const 2) fun i => (hD i).integrable_sq
+  have hD2 : MemLp (fun z : Ω × ι => Xs z.2 z.1 - X z.1) 2 Q :=
+    (memLp_two_iff_integrable_sq hDm.aestronglyMeasurable).2 hDsq
+  have hQ1 (g : Ω → ℝ) : ∫ z, g z.1 ∂Q = ∫ ω, g ω ∂P := by simp [hQ, integral_fun_fst]
+  have hcond := condExp_prod_indexLaw_sub hX hXs ha hD2
+  have key := wassersteinEDist_le_of_sizeBias (P := Q) measurable_fst.comap_le
+    (X := fun z => X z.1) (Xs := fun z => Xs z.2 z.1) (hX.comp (comap_measurable Prod.fst))
+    hD2 hs ((hfst.variance_fun_comp hX.aemeasurable).trans hvar) fun f => by
+      rw [hQ1 fun ω => X ω * f (X ω), hsb, hQ1 X, hmean, integral_prod_indexLaw ha
+        (g := fun z => f (Xs z.2 z.1))
+        (integrable_prod_of_finite (f.continuous.measurable.comp hXsm) fun i => .of_bound
+          (f.continuous.measurable.comp (hXs i)).aestronglyMeasurable ‖f‖
+            (.of_forall fun ω => f.norm_coe_le_norm _)), mul_div_cancel₀ _ hpos.ne']
+  have hlaw : Q.map (fun z => (X z.1 - P[X]) / s) = P.map fun ω => (X ω - P[X]) / s := by
+    rw [← hfst.map_eq, Measure.map_map (by fun_prop) measurable_fst]
+    rfl
+  have hV : variance (fun z : Ω × ι => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1)) Q =
+      (∑ i, a i)⁻¹ ^ 2 * variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P := by
+    rw [variance_const_mul, ← hfst.variance_fun_comp (by fun_prop)]
+  rw [hQ1 X, hlaw, variance_congr hcond, hV, integral_prod_indexLaw ha hDsq, hmean,
+    abs_of_pos hpos, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hpos.le)] at key
+  rw [hmean]
+  refine key.trans_eq (congrArg ENNReal.ofReal ?_)
+  field_simp
+
+end Mixture
+
+/-- **Normal approximation by a mixture of size-bias couplings.** Let `X` have variance `s² > 0`,
+and let the finitely many variables `Xsᵢ` and weights `aᵢ ≥ 0` satisfy
+`E[X f(X)] = ∑ᵢ aᵢ E[f(Xsᵢ)]` for every bounded continuous `f`, with `E(Xsᵢ - X)² < ∞`. Then the
+law of `(X - E X)/s` is within
+`√(2/π) s⁻² √(Var ∑ᵢ aᵢ (Xsᵢ - X)) + s⁻³ ∑ᵢ aᵢ E(Xsᵢ - X)²` of the standard normal law in the
+`1`-Wasserstein distance.
+
+The identity for `f = 1` says that `E X = ∑ᵢ aᵢ`, so `Xsᵢ` for a random index `i` chosen with
+probability `aᵢ / E X`, independently of the rest, is a size-bias coupling of `X`; the index does
+not appear in the statement. For a sum `X = ∑ᵢ Yᵢ` of nonnegative variables one takes `aᵢ = E Yᵢ`
+and for `Xsᵢ` a variable with the law that `X` has under `P` weighted by `Yᵢ`. -/
+theorem wassersteinEDist_le_of_sum_sizeBias [IsProbabilityMeasure P] {ι : Type*} [Fintype ι]
+    {X : Ω → ℝ} {Xs : ι → Ω → ℝ} {a : ι → ℝ} (hX : AEMeasurable X P) (ha : ∀ i, 0 ≤ a i)
+    (hD : ∀ i, MemLp (fun ω => Xs i ω - X ω) 2 P) {s : ℝ} (hs : 0 < s)
+    (hvar : variance X P = s ^ 2)
+    (hsb : ∀ f : ℝ →ᵇ ℝ, ∫ ω, X ω * f (X ω) ∂P = ∑ i, a i * ∫ ω, f (Xs i ω) ∂P) :
+    wassersteinEDist 1 (P.map fun ω => (X ω - P[X]) / s) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / π) * √(variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P) / s ^ 2 +
+        (∑ i, a i * ∫ ω, (Xs i ω - X ω) ^ 2 ∂P) / s ^ 3) := by
+  let _ : MeasurableSpace ι := ⊤
+  have hmean : P[X] = ∑ i, a i := by simpa using hsb (.const ℝ 1)
+  have hX2 : MemLp X 2 P := memLp_two_of_variance_ne_zero hX.aestronglyMeasurable
+    (by rw [hvar]; positivity)
+  -- if all the weights vanish, then `E X² = 0`, which contradicts the positive variance
+  have hpos : 0 < ∑ i, a i := by
+    refine (Finset.sum_nonneg fun i _ => ha i).lt_of_ne' fun h0 => ?_
+    have ha0 (i : ι) : a i = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun i _ => ha i).1 h0 i (Finset.mem_univ i)
+    have hsq := integral_sq_eq_integral_mul_integral_of_sizeBias hX2 (hX2.integrable one_le_two)
+      fun f => by rw [hsb, hmean, h0]; simp [ha0]
+    have hv := variance_eq_sub hX2
+    simp only [Pi.pow_apply, hsq, hmean, h0, hvar] at hv
+    nlinarith
+  -- pass to measurable versions
+  have hXs (i : ι) : AEMeasurable (Xs i) P :=
+    ((hD i).aestronglyMeasurable.aemeasurable.add hX).congr (ae_of_all _ fun ω => by simp)
+  have hXe := hX.ae_eq_mk
+  have hXse (i : ι) := (hXs i).ae_eq_mk
+  have hDe (i : ι) : (fun ω => Xs i ω - X ω) =ᵐ[P] fun ω => (hXs i).mk _ ω - hX.mk X ω :=
+    (hXse i).sub hXe
+  have hall : ∀ᵐ ω ∂P, ∀ i, Xs i ω = (hXs i).mk _ ω := ae_all_iff.2 hXse
+  have key := wassersteinEDist_le_of_sum_sizeBias_of_measurable (P := P) hX.measurable_mk
+    (fun i => (hXs i).measurable_mk) ha hpos ((integral_congr_ae hXe).symm.trans hmean)
+    (fun i => (hD i).ae_eq (hDe i)) hs ((variance_congr hXe).symm.trans hvar) fun f => by
+      rw [integral_congr_ae (g := fun ω => X ω * f (X ω)) (hXe.symm.mono fun ω h => by simp [h]),
+        hsb]
+      exact Finset.sum_congr rfl fun i _ => congrArg (a i * ·)
+        (integral_congr_ae ((hXse i).mono fun ω h => congrArg f h))
+  convert key using 2
+  · refine Measure.map_congr (hXe.mono fun ω h => ?_)
+    simp only [h, integral_congr_ae hXe]
+  · congr 2
+    · congr 2
+      exact variance_congr (hXe.mp (hall.mono fun ω h h' => by simp [h, h']))
+    · exact Finset.sum_congr rfl fun i _ => congrArg (a i * ·)
+        (integral_congr_ae ((hDe i).mono fun ω h => congrArg (· ^ 2) h))
 
 end TauCeti.Probability
