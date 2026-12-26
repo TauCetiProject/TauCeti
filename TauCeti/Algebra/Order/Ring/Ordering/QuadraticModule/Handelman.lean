@@ -16,10 +16,10 @@ import TauCeti.Geometry.Convex.Cone.Farkas
 # Handelman's Positivstellensatz on compact polyhedra
 
 An affine polynomial nonnegative on a nonempty polyhedron is a nonnegative combination of
-the constant `1` and the defining affine inequalities. Consequently, a preprime containing
-affine inequalities that define a nonempty compact polyhedron is Archimedean: the coordinate
-bounds on the polyhedron give bounds in the preprime, and the bounded elements form a
-subalgebra containing every variable.
+the constant `1` and the defining affine inequalities. Consequently, a quadratic module or a
+preprime containing affine inequalities that define a nonempty compact polyhedron is
+Archimedean: the coordinate bounds on the polyhedron give bounds in it, and the bounded
+elements form a subalgebra containing every variable.
 
 Handelman's theorem follows: every polynomial strictly positive on the basic closed set of
 such generators belongs to their generated preprime. Additional generators may have arbitrary
@@ -134,24 +134,28 @@ theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
 
 variable {k : ℕ} {g : Fin k → MvPolynomial ι ℝ}
 
-/-- A preprime containing affine inequalities that cut out a nonempty compact polyhedron
-is Archimedean. No interior assumption on the polyhedron is needed. -/
-theorem IsPreprime.isArchimedeanCone_of_isCompact_basicClosedSet
-    {Q : Set (MvPolynomial ι ℝ)} (hQ : IsPreprime Q)
+/-- A quadratic module or a preprime containing affine inequalities that cut out a nonempty
+compact polyhedron is Archimedean. No interior assumption on the polyhedron is needed. -/
+theorem isArchimedeanCone_of_isCompact_basicClosedSet
+    {Q : Set (MvPolynomial ι ℝ)} (hQ : IsQuadraticModule Q ∨ IsPreprime Q)
     (hg : ∀ j, (g j).totalDegree ≤ 1) (hgQ : ∀ j, g j ∈ Q)
     (hne : (basicClosedSet g).Nonempty) (hK : IsCompact (basicClosedSet g)) :
     IsArchimedeanCone Q := by
   classical
+  -- Only the cone structure of `Q` and its nonnegative constants are used.
+  obtain ⟨P, hP⟩ : ∃ P : PointedCone ℝ (MvPolynomial ι ℝ), (P : Set _) = Q :=
+    hQ.elim (fun h ↦ ⟨h.toPointedCone, h.coe_toPointedCone⟩)
+      fun h ↦ ⟨h.toPointedCone, h.coe_toPointedCone⟩
   have hmem {p : MvPolynomial ι ℝ} (hd : p.totalDegree ≤ 1)
       (hp : ∀ x ∈ basicClosedSet g, 0 ≤ eval x p) : p ∈ Q := by
     obtain ⟨c, hc, w, hw, rfl⟩ :=
       exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron hg
         (by obtain ⟨x, hx⟩ := hne; exact ⟨x, mem_basicClosedSet.1 hx⟩) hd
         (by simpa only [mem_basicClosedSet] using hp)
-    exact hQ.add_mem (hQ.algebraMap_mem hc)
-      (hQ.mem_toSubalgebra.1 (hQ.toSubalgebra.sum_mem fun j _ ↦
-        hQ.mem_toSubalgebra.2 (hQ.smul_mem (hw j) (hgQ j))))
-  refine isArchimedeanCone_of_adjoin_eq_top (.inr hQ) (adjoin_range_X (σ := ι) (R := ℝ)) ?_
+    have hcQ : C c ∈ Q := hQ.elim (·.algebraMap_mem hc) (·.algebraMap_mem hc)
+    rw [← hP] at hgQ hcQ ⊢
+    exact P.add_mem hcQ (P.sum_mem fun j _ ↦ P.smul_mem (hw j) (hgQ j))
+  refine isArchimedeanCone_of_adjoin_eq_top hQ (adjoin_range_X (σ := ι) (R := ℝ)) ?_
   rintro _ ⟨i, rfl⟩
   obtain ⟨N, hN⟩ := hK.bddAbove_image (continuous_abs.comp (continuous_apply i)).continuousOn
   refine mem_boundedElements.2 ⟨N, ?_, ?_⟩
@@ -174,7 +178,7 @@ theorem mem_preprimeOf_of_isCompact_of_forall_eval_pos {m : ℕ} (f : Fin m → 
     {p : MvPolynomial ι ℝ} (hp : ∀ x ∈ basicClosedSet g, 0 < eval x p) :
     p ∈ preprimeOf g :=
   mem_preprimeOf_of_forall_eval_pos
-    ((isPreprime_preprimeOf g).isArchimedeanCone_of_isCompact_basicClosedSet hg
+    (isArchimedeanCone_of_isCompact_basicClosedSet (.inr (isPreprime_preprimeOf g)) hg
       (fun j ↦ apply_mem_preprimeOf (f j)) hne hK) hp
 
 end TauCeti
