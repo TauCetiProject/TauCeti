@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.FormallyEtale
-public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Derivation.PCurvature.BaseChange
 
 /-!
