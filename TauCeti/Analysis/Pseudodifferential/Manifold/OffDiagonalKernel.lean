@@ -193,31 +193,19 @@ theorem tsupport_offDiagonalKernel_subset
     tsupport (offDiagonalKernel m hμ hf hg hfg P) ⊆ tsupport f ×ˢ tsupport g := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  set K := offDiagonalKernel m hμ hf hg hfg P with hK
-  have hKc (x : M) : Continuous fun y ↦ K (x, y) :=
-    K.contMDiff.continuous.comp (continuous_const.prodMk continuous_id)
-  refine closure_minimal (fun p hp ↦ ?_) ((isClosed_tsupport f).prod (isClosed_tsupport g))
-  by_contra hfgp
-  refine hp ?_
-  rcases not_and_or.1 hfgp with h | h
-  · -- All the pairings of `K(x, ·)` vanish when `f(x) = 0`.
-    refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero
-      (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ) (hKc p.1).continuousOn isOpen_univ
-      (fun u _ _ ↦ ?_) (mem_univ p.2)
-    simp_rw [mul_comm (u _)]
-    rw [hK, ← mul_apply_mul_eq_integral_offDiagonalKernel, image_eq_zero_of_notMem_tsupport h,
+  refine tsupport_subset_prod_of_forall_integral_mul_eq_zero (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ)
+    (ContMDiffMap.contMDiff _).continuous (isClosed_tsupport f) (isClosed_tsupport g)
+    (fun x hx u _ ↦ ?_) fun x u _ hu ↦ ?_
+  · -- The pairings of `K(x, ·)` vanish when `f(x) = 0`.
+    rw [← mul_apply_mul_eq_integral_offDiagonalKernel, image_eq_zero_of_notMem_tsupport hx,
       zero_mul]
   · -- The pairing of `K(x, ·)` with `u` vanishes when `g u = 0`.
-    refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero
-      (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ) (hKc p.1).continuousOn
-      (isClosed_tsupport g).isOpen_compl (fun u _ hu ↦ ?_) h
     have hgu : g * u = 0 := by
       ext y
       by_cases hy : y ∈ tsupport g
       · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hu h' hy]
       · simp [image_eq_zero_of_notMem_tsupport hy]
-    simp_rw [mul_comm (u _)]
-    rw [hK, ← mul_apply_mul_eq_integral_offDiagonalKernel, hgu]
+    rw [← mul_apply_mul_eq_integral_offDiagonalKernel, hgu]
     simp
 
 /-- The off-diagonal kernels have compact support. -/
