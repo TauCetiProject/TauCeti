@@ -90,6 +90,17 @@ public section
 namespace TauCeti
 
 open Filter Topology in
+/-- A geometric sequence tends to zero if and only if its ratio has norm less than one
+or its initial value is zero. -/
+theorem tendsto_pow_mul_nhds_zero_iff {D : Type*} [NormedDivisionRing D] (a x : D) :
+    Tendsto (fun n : ℕ ↦ a ^ n * x) atTop (𝓝 0) ↔ (1 ≤ ‖a‖ → x = 0) := by
+  by_cases hx : x = 0
+  · simp [hx]
+  simpa only [zero_mul, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, hx, imp_false, not_le] using
+    (Filter.tendsto_mul_iff_of_ne_zero (f := fun n : ℕ ↦ a ^ n) (l := atTop)
+      (x := (0 : D)) tendsto_const_nhds hx)
+
+open Filter Topology in
 /-- A sequence tending to zero along the cofinite filter vanishes at the start of an arithmetic
 progression with nonzero step along which its norms are nondecreasing. -/
 lemma eq_zero_of_tendsto_cofinite_of_norm_le_step {E : Type*} [NormedAddCommGroup E]
