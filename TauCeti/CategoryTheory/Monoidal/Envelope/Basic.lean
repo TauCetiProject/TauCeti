@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Idempotents.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
+import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 
 /-!
 # The functor from the idempotent completion to the additive and idempotent envelope
@@ -16,15 +17,16 @@ For a preadditive category `C`, the category `Karoubi (Mat_ C)` is the additive 
 envelope of `C`: it has finite biproducts and images of idempotents. The idempotent completion
 `Karoubi C` maps to it by `CategoryTheory.Idempotents.Karoubi.toEnvelope C`, the extension to
 idempotent completions of the embedding `Mat_.embedding C` of one-term families. This functor is
-additive, so it preserves the biproducts that exist in `Karoubi C`, and it is strong monoidal when
-`C` is monoidal preadditive. A decomposition found in `Karoubi C`, which need not have all
-biproducts, thus becomes an isomorphism with a biproduct in the envelope.
+fully faithful and additive, so it preserves the biproducts that exist in `Karoubi C`, and it is
+strong monoidal when `C` is monoidal preadditive. A decomposition found in `Karoubi C`, which need
+not have all biproducts, thus becomes an isomorphism with a biproduct in the envelope.
 
 ## Main declarations
 
 * `CategoryTheory.Idempotents.Karoubi.toEnvelope`: the functor `Karoubi C ⥤ Karoubi (Mat_ C)`. It
   is an abbreviation, so its additive and strong monoidal structures are those of
   `functorExtension₂`.
+* `CategoryTheory.Idempotents.Karoubi.fullyFaithfulToEnvelope`: this functor is fully faithful.
 * The instance `PreservesBinaryBiproducts (toEnvelope C)`.
 -/
 
@@ -41,6 +43,10 @@ variable (C : Type*) [Category* C] [Preadditive C]
 on `X`. -/
 noncomputable abbrev toEnvelope : Karoubi C ⥤ Karoubi (Mat_ C) :=
   (functorExtension₂ C (Mat_ C)).obj (Mat_.embedding C)
+
+/-- The functor to the envelope is fully faithful, as the embedding of one-term families is. -/
+noncomputable def fullyFaithfulToEnvelope : (toEnvelope C).FullyFaithful :=
+  (Functor.FullyFaithful.ofFullyFaithful (Mat_.embedding C)).functorExtension₂
 
 /-- The functor to the envelope preserves the binary biproducts that exist in `Karoubi C`. -/
 instance preservesBinaryBiproducts_toEnvelope : PreservesBinaryBiproducts (toEnvelope C) :=
