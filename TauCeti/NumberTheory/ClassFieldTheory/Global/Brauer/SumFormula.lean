@@ -45,8 +45,8 @@ the product formula for the local Artin symbols on cyclotomic extensions
 
 * `TauCeti.ClassFieldTheory.brLocalization_injective`: the Hasse principle: a Brauer class of `K`
   with trivial localizations at all places is zero.
-* `TauCeti.ClassFieldTheory.br_ext_of_invAt`: two classes with the same invariants at the finite
-  and the real places are equal.
+* `TauCeti.ClassFieldTheory.br_ext_of_finiteInvAt_of_infiniteInvAt`: two classes with
+  the same invariants at the finite and the real places are equal.
 * `TauCeti.ClassFieldTheory.sumLocalInv_brLocalization_eq_zero`: the local invariants of every
   Brauer class of `K` sum to zero.
 * `TauCeti.ClassFieldTheory.finsum_finiteInvAt_add_sum_infiniteInvAt_eq_zero`: the same, written
@@ -77,7 +77,7 @@ theorem brLocalization_injective : Function.Injective (brLocalization K) :=
 
 variable {K} in
 /-- **A global Brauer class is determined by its invariants at the finite and the real places.** -/
-theorem br_ext_of_invAt {x y : Br K}
+theorem br_ext_of_finiteInvAt_of_infiniteInvAt {x y : Br K}
     (hfin : ∀ v : HeightOneSpectrum (𝓞 K), finiteInvAt K v x = finiteInvAt K v y)
     (hreal : ∀ w : InfinitePlace K, w.IsReal → infiniteInvAt K w x = infiniteInvAt K w y) :
     x = y := by

@@ -118,7 +118,7 @@ theorem eq_brauerClass {x : Br K}
       finiteInvAt K v x = (tateInvariant a π v.asIdeal : ℚ))
     (hreal : ∀ w : InfinitePlace K, w.IsReal → infiniteInvAt K w x = (1 / 2 : ℚ)) :
     x = hπ.brauerClass hp := by
-  refine br_ext_of_invAt (fun v ↦ ?_) fun w hw ↦ ?_
+  refine br_ext_of_finiteInvAt_of_infiniteInvAt (fun v ↦ ?_) fun w hw ↦ ?_
   · rw [hfin, finiteInvAt_brauerClass]
   · rw [hreal w hw, hπ.infiniteInvAt_brauerClass_of_isReal hp hw]
 
