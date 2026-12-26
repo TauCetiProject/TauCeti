@@ -177,8 +177,7 @@ theorem exists_baseChange_eq_veluCurve [IsGalois F K]
 /-- **Galois descent of the Vélu isogeny.** For a Galois extension `K/F`, possibly infinite, and
 a finite subgroup `Φ` of `W(K)` stable under every automorphism of `K/F`, there is an isogeny
 `ψ : W → V` over `F` onto an elliptic curve, of degree `#Φ`, whose base change to `K` has kernel
-`Φ`. Its base change is the Vélu isogeny `W_K → W_K / Φ`, read through
-`V⁄K = veluCurve W_K Φ`. -/
+`Φ`. The proof obtains `ψ` by descending the Vélu isogeny `W_K → W_K / Φ`. -/
 theorem exists_isogeny_degree_eq_ker_map_eq [IsGalois F K]
     (hΦ : ∀ σ : K ≃ₐ[F] K, ∀ P : (W⁄K).toAffine.Point, Affine.Point.equivBaseChangeSelf _ P ∈ Φ →
       Affine.Point.equivBaseChangeSelf _ (Multiplicative.toAdd (W.pointGaloisAction σ) P) ∈ Φ) :
