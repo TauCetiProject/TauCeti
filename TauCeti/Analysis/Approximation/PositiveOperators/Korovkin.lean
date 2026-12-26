@@ -44,8 +44,7 @@ as equivalences, the converse being immediate.
 * `TauCeti.tendsto_of_forall_tendsto_test`: Korovkin's theorem on a compact space.
 * `TauCeti.tendsto_of_forall_tendsto_test_of_pos` also covers spaces with at most one point
   when convergence holds on a strictly positive function.
-* `TauCeti.tendsto_iff_tendsto_one_and_tendsto_sum_sq` gives a criterion for separating families,
-  with `TauCeti.tendsto_iff_tendsto_one_coord_sum_sq` as its coordinate case on a product.
+* `TauCeti.tendsto_iff_tendsto_one_and_tendsto_sum_sq` gives a criterion for separating families.
 * `TauCeti.tendsto_of_tendsto_one_coord_norm_sq`: Korovkin's theorem on a compact subset of a
   Euclidean space, with the test functions `1`, `xⱼ` and `‖x‖²`.
 * `TauCeti.tendsto_iff_tendsto_one_id_sq`: on `C([a, b], ℝ)`, convergence to the identity is
@@ -82,15 +81,16 @@ private theorem tendsto_apply_sum_smul {g : ι → C(X, ℝ)}
   simp only [map_sum, map_smul]
   exact tendsto_finsetSum _ fun i _ ↦ (hL i).const_smul (c i)
 
-/-- On a space with at most one point, positive linear maps converging to the identity at `1`
-converge to the identity on every continuous function, since every `f` is `f x₀ • 1`. -/
-private theorem tendsto_of_subsingleton [Subsingleton X]
-    (h₁ : Tendsto (fun n ↦ L n 1) l (𝓝 1)) (f : C(X, ℝ)) : Tendsto (fun n ↦ L n f) l (𝓝 f) := by
+/-- On a space with at most one point, every continuous function is a scalar multiple of
+any strictly positive function, so convergence at that function suffices. -/
+private theorem tendsto_of_subsingleton [Subsingleton X] {e : C(X, ℝ)} (he : ∀ x, 0 < e x)
+    (hLe : Tendsto (fun n ↦ L n e) l (𝓝 e)) (f : C(X, ℝ)) : Tendsto (fun n ↦ L n f) l (𝓝 f) := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact tendsto_const_nhds.congr fun _ ↦ Subsingleton.elim _ _
-  have hf : f = f x₀ • 1 := ContinuousMap.ext fun x ↦ by simp [Subsingleton.elim x x₀]
+  have hf : f = (f x₀ / e x₀) • e := ContinuousMap.ext fun x ↦ by
+    simp [Subsingleton.elim x x₀, div_mul_cancel₀ _ (he x₀).ne']
   rw [hf]
-  simpa only [map_smul] using h₁.const_smul (f x₀)
+  simpa only [map_smul] using hLe.const_smul (f x₀ / e x₀)
 
 /-- Two points `y₁ ≠ y₂` give a combination `Q = Pᵧ₁ + Pᵧ₂` of the test functions, with
 constant coefficients, that is positive everywhere. -/
@@ -218,12 +218,7 @@ theorem tendsto_of_forall_tendsto_test_of_pos (g a : ι → C(X, ℝ))
     (hLe : Tendsto (fun n ↦ L n e) l (𝓝 e)) (f : C(X, ℝ)) :
     Tendsto (fun n ↦ L n f) l (𝓝 f) := by
   rcases subsingleton_or_nontrivial X with hX | hX
-  · apply tendsto_of_subsingleton (L := L) _ f
-    rcases isEmpty_or_nonempty X with h | ⟨⟨x₀⟩⟩
-    · exact tendsto_const_nhds.congr fun _ ↦ Subsingleton.elim _ _
-    have h1 : (e x₀)⁻¹ • e = 1 := ContinuousMap.ext fun x ↦ by
-      simp [Subsingleton.elim x x₀, (he x₀).ne']
-    simpa only [← map_smul, h1] using hLe.const_smul (e x₀)⁻¹
+  · exact tendsto_of_subsingleton he hLe f
   · exact tendsto_of_forall_tendsto_test g a hP hP₀ hL f
 
 /-- **Korovkin's theorem for functions that separate points**: if finitely many continuous functions
@@ -261,20 +256,6 @@ theorem tendsto_iff_tendsto_one_and_tendsto_sum_sq (φ : ι → C(X, ℝ))
 
 end CompactSpace
 
-/-- **Korovkin's theorem on a compact set `K` of `ℝᵈ`** (DeVore–Lorentz, Chapter 1, p. 10):
-positive linear maps of `C(K, ℝ)` converge to the identity exactly when they do on `1`, on the
-coordinates `xⱼ` and on `|x|² = ∑ⱼ xⱼ²`. -/
-theorem tendsto_iff_tendsto_one_coord_sum_sq {α : Type*} {l : Filter α}
-    {ι : Type*} [Fintype ι] {K : Set (ι → ℝ)}
-    [CompactSpace K] (L : α → C(K, ℝ) →ₚ[ℝ] C(K, ℝ)) :
-    (∀ f, Tendsto (fun n ↦ L n f) l (𝓝 f)) ↔
-      Tendsto (fun n ↦ L n 1) l (𝓝 1) ∧
-      (∀ j, Tendsto (fun n ↦ L n ((ContinuousMap.eval j).restrict K)) l
-        (𝓝 ((ContinuousMap.eval j).restrict K))) ∧
-      Tendsto (fun n ↦ L n (∑ j, (ContinuousMap.eval j).restrict K ^ 2)) l
-        (𝓝 (∑ j, (ContinuousMap.eval j).restrict K ^ 2)) :=
-  tendsto_iff_tendsto_one_and_tendsto_sum_sq _ fun _ _ hxy ↦ Subtype.ext (funext hxy)
-
 /-- **Korovkin's theorem** on a compact subset `K` of a Euclidean space, with the test functions
 `1`, the coordinates `xⱼ` and the squared norm `‖x‖²`: positive linear maps of `C(K, ℝ)` converging
 to the identity on these functions converge to the identity on every continuous function. This
@@ -289,25 +270,15 @@ theorem tendsto_of_tendsto_one_coord_norm_sq {d : Type*} [Fintype d]
     (hnorm_sq : Tendsto (fun n ↦ L n ⟨fun x ↦ ‖(x : EuclideanSpace ℝ d)‖ ^ 2, by fun_prop⟩) l
       (𝓝 ⟨fun x ↦ ‖(x : EuclideanSpace ℝ d)‖ ^ 2, by fun_prop⟩))
     (f : C(K, ℝ)) : Tendsto (fun n ↦ L n f) l (𝓝 f) := by
-  rcases subsingleton_or_nontrivial K with _ | _
-  · exact tendsto_of_subsingleton h₁ f
-  -- The test functions are indexed by `Option (Option d)`: `1`, then `‖x‖²`, then the `xⱼ`.
-  let g : Option (Option d) → C(K, ℝ) := fun i ↦ i.elim 1 fun j ↦
-    j.elim ⟨fun x ↦ ‖(x : EuclideanSpace ℝ d)‖ ^ 2, by fun_prop⟩
-      fun j ↦ ⟨fun x ↦ (x : EuclideanSpace ℝ d) j, by fun_prop⟩
-  let a : Option (Option d) → C(K, ℝ) := fun i ↦ i.elim
-    ⟨fun y ↦ ‖(y : EuclideanSpace ℝ d)‖ ^ 2, by fun_prop⟩ fun j ↦
-    j.elim 1 fun j ↦ ⟨fun y ↦ -2 * (y : EuclideanSpace ℝ d) j, by fun_prop⟩
-  have hP (x y : K) : ∑ i, a i y * g i x = ‖(x : EuclideanSpace ℝ d) - y‖ ^ 2 := by
-    simp only [Fintype.sum_option, a, g, Option.elim, ContinuousMap.coe_mk, one_apply,
-      EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, mul_one, one_mul, Finset.mul_sum,
-      ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  refine tendsto_of_forall_tendsto_test g a (fun x y ↦ hP x y ▸ by positivity)
-    (fun x y ↦ by rw [hP, sq_eq_zero_iff, norm_eq_zero, sub_eq_zero, Subtype.coe_inj])
-    (fun i ↦ ?_) f
-  rcases i with _ | _ | j
-  exacts [h₁, hnorm_sq, hcoord j]
+  let φ : d → C(K, ℝ) := fun j ↦ ⟨fun x ↦ (x : EuclideanSpace ℝ d) j, by fun_prop⟩
+  have hφ : ∀ x y, (∀ j, φ j x = φ j y) → x = y :=
+    fun _ _ h ↦ Subtype.ext (PiLp.ext h)
+  refine (tendsto_iff_tendsto_one_and_tendsto_sum_sq φ hφ).2 ⟨h₁, hcoord, ?_⟩ f
+  have hs : ∑ j, φ j ^ 2 = (⟨fun x ↦ ‖(x : EuclideanSpace ℝ d)‖ ^ 2, by fun_prop⟩ : C(K, ℝ)) := by
+    ext x
+    simp [φ, EuclideanSpace.real_norm_sq_eq]
+  rw [hs]
+  exact hnorm_sq
 
 /-- **Korovkin's theorem** on an interval (Korovkin's second theorem; Borwein–Erdélyi, §4.1, E.3):
 positive linear maps of `C([a, b], ℝ)` converge to the identity along a filter exactly when they
@@ -320,21 +291,10 @@ theorem tendsto_iff_tendsto_one_id_sq {a b : ℝ} {α : Type*} {l : Filter α}
         (𝓝 ⟨fun x ↦ (x : ℝ), continuous_subtypeVal⟩) ∧
       Tendsto (fun n ↦ L n ⟨fun x ↦ (x : ℝ) ^ 2, by fun_prop⟩) l
         (𝓝 ⟨fun x ↦ (x : ℝ) ^ 2, by fun_prop⟩) := by
-  refine ⟨fun h ↦ ⟨h _, h _, h _⟩, fun ⟨h₁, hx, hx₂⟩ f ↦ ?_⟩
-  rcases subsingleton_or_nontrivial (Set.Icc a b) with _ | _
-  · exact tendsto_of_subsingleton h₁ f
-  -- `Pᵧ(x) = y² · 1 - 2y · x + 1 · x² = (x - y)²`.
-  have hP (x y : ℝ) : y ^ 2 * 1 + -2 * y * x + 1 * x ^ 2 = (x - y) ^ 2 := by ring
-  refine tendsto_of_forall_tendsto_test (X := Set.Icc a b)
-    ![1, ⟨fun x ↦ (x : ℝ), continuous_subtypeVal⟩, ⟨fun x ↦ (x : ℝ) ^ 2, by fun_prop⟩]
-    ![⟨fun y ↦ (y : ℝ) ^ 2, by fun_prop⟩, ⟨fun y ↦ -2 * (y : ℝ), by fun_prop⟩, 1]
-    (fun x y ↦ ?_) (fun x y ↦ ?_) (fun i ↦ ?_) f
-  · simp only [Fin.sum_univ_three, Matrix.cons_val, one_apply, ContinuousMap.coe_mk, hP]
-    positivity
-  · simp only [Fin.sum_univ_three, Matrix.cons_val, one_apply, ContinuousMap.coe_mk, hP]
-    rw [sq_eq_zero_iff, sub_eq_zero, Subtype.coe_inj]
-  · fin_cases i
-    exacts [h₁, hx, hx₂]
+  let φ : Unit → C(Set.Icc a b, ℝ) := fun _ ↦ ⟨fun x ↦ (x : ℝ), continuous_subtypeVal⟩
+  simpa only [φ, Fintype.sum_unique, forall_const] using!
+    (tendsto_iff_tendsto_one_and_tendsto_sum_sq (L := L) (l := l) φ
+      fun _ _ h ↦ Subtype.ext (h ()))
 
 /-- **Korovkin's theorem** for `2π`-periodic functions (Korovkin's first theorem;
 Borwein–Erdélyi, §4.1, E.3): positive linear maps of `C(Real.Angle, ℝ)` converge to the identity
