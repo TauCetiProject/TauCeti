@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Scheme
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.Topology.Sheaves.SheafCondition.PairwiseIntersections
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Connectedness of schemes from their global functions
@@ -17,7 +18,7 @@ A scheme whose ring of global functions is local is connected
 (`AlgebraicGeometry.Scheme.connectedSpace_of_isLocalRing_Γ`): it is nonempty since the global
 functions of the empty scheme form the zero ring, and a decomposition into two disjoint nonempty
 open subsets would split the global functions as a product of two nonzero rings, which is not
-local. In particular the spectrum of a local ring is connected
+local. The spectrum of a local ring is connected, as an instance on `Spec`
 (`AlgebraicGeometry.Scheme.connectedSpace_Spec_of_isLocalRing`).
 -/
 
@@ -60,8 +61,6 @@ theorem connectedSpace_of_isLocalRing_Γ (X : Scheme.{u}) [IsLocalRing Γ(X, ⊤
 `TauCeti.connectedSpace_primeSpectrum_of_isLocalRing`. -/
 instance connectedSpace_Spec_of_isLocalRing (R : CommRingCat.{u}) [IsLocalRing R] :
     ConnectedSpace (Spec R) :=
-  have : IsLocalRing Γ(Spec R, ⊤) :=
-    (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.isLocalRing
-  connectedSpace_of_isLocalRing_Γ _
+  inferInstanceAs (ConnectedSpace (PrimeSpectrum R))
 
 end AlgebraicGeometry.Scheme

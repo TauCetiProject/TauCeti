@@ -153,8 +153,12 @@ instance isClosedImmersion_identityComponentι :
 
 /-- The image of the identity component is the connected component of the closed point of the unit
 section. -/
-theorem range_identityComponentι : Set.range G.identityComponentι.hom.hom.hom.left =
-    connectedComponent (η[G.toOver].left (closedPoint R)) :=
+@[simp]
+theorem range_identityComponentι :
+    -- `by exact` gives the map its type in terms of `carrier`, the simp normal form.
+    Set.range (by exact G.identityComponentι.hom.hom.hom.left :
+      G.identityComponent.carrier ⟶ G.carrier) =
+      connectedComponent (η[G.toOver].left (closedPoint R)) :=
   Grp.range_openSubgroupι ..
 
 /-- The identity component is connected. -/
