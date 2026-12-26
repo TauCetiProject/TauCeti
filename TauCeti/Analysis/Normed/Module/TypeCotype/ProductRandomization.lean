@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Independent entries versus products of independent families
@@ -101,14 +102,20 @@ end NormedField
 
 section UnitLaw
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] [ν.IsNegInvariant] {s C : ℝ≥0∞} {k l : ℕ}
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [IsProbabilityMeasure ν] [ν.IsNegInvariant]
+  {s C : ℝ≥0∞}
 
 /-- For a sign-symmetric unimodular law, `αₛ⁺` is an admissible multiplier: the random norm with
 independent entry coefficients is at most `αₛ⁺` times the random norm with products of row and
-column coefficients. This holds at every moment, including infinity. -/
-theorem lawNorm_le_alphaPlus_mul (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k × Fin l → E) :
+column coefficients, for arrays indexed by any finite types. This holds at every moment,
+including infinity. -/
+theorem lawNorm_le_alphaPlus_mul (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : ι × κ → E) :
     lawNorm ν s x ≤ alphaPlus E ν s * doubleNorm ν s x := by
+  -- Relabel the rows and the columns by initial segments of `ℕ`.
+  obtain ⟨x, rfl⟩ : ∃ y, x = y ∘ (Fintype.equivFin ι).prodCongr (Fintype.equivFin κ) :=
+    ⟨_, (Equiv.comp_symm_eq _ _ x).1 rfl⟩
+  rw [lawNorm_comp_equiv, Equiv.prodCongr_apply, doubleNorm_comp_prodMap]
   rcases eq_or_ne (doubleNorm ν s x) 0 with h0 | h0
   · -- A vanishing double norm forces the array, or the exponent, to vanish.
     rcases eq_or_ne s 0 with rfl | hs
@@ -123,9 +130,14 @@ theorem lawNorm_le_alphaPlus_mul (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k 
 
 /-- For a sign-symmetric unimodular law, `αₛ⁻` is an admissible multiplier: the random norm with
 products of row and column coefficients is at most `αₛ⁻` times the random norm with independent
-entry coefficients. This holds at every moment, including infinity. -/
-theorem doubleNorm_le_alphaMinus_mul (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k × Fin l → E) :
+entry coefficients, for arrays indexed by any finite types. This holds at every moment,
+including infinity. -/
+theorem doubleNorm_le_alphaMinus_mul (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : ι × κ → E) :
     doubleNorm ν s x ≤ alphaMinus E ν s * lawNorm ν s x := by
+  -- Relabel the rows and the columns by initial segments of `ℕ`.
+  obtain ⟨x, rfl⟩ : ∃ y, x = y ∘ (Fintype.equivFin ι).prodCongr (Fintype.equivFin κ) :=
+    ⟨_, (Equiv.comp_symm_eq _ _ x).1 rfl⟩
+  rw [lawNorm_comp_equiv, Equiv.prodCongr_apply, doubleNorm_comp_prodMap]
   rcases eq_or_ne (lawNorm ν s x) 0 with h0 | h0
   · -- A vanishing random norm forces the array, or the exponent, to vanish.
     rcases eq_or_ne s 0 with rfl | hs
