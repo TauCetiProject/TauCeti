@@ -20,8 +20,8 @@ The Mellin transform on the imaginary axis, `f ↦ (s ↦ (2π)^{-1/2} 𝓜f(is)
 `L¹(dt / t) ∩ L²(dt / t)` to a unitary map from `L²((0, ∞), dt / t)` onto `L²(ℝ)`
 (`TauCeti.mellinTransformₗᵢ`, `MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`). This
 includes every function continuous on `(0, ∞)` with compact support there
-(`ContinuousOn.memLp_multHaar`). The unitary map diagonalizes the dilations: it carries
-`f ↦ f (a ·)`, `a > 0`, to multiplication by `a^{-is}`
+(`ContinuousOn.memLp_multHaar_of_hasCompactSupport`). The unitary map diagonalizes the dilations:
+it carries `f ↦ f (a ·)`, `a > 0`, to multiplication by `a^{-is}`
 (`TauCeti.coeFn_mellinTransformₗᵢ_of_ae_eq_comp_mul_left`). These dilations are the operators
 `R_0(a, 0)` of the `ax + b` group, so in these coordinates `R_0` acts at the frequency `s` by the
 character `a ↦ a^{-is}`.
@@ -92,7 +92,7 @@ private theorem coeFn_dilateLp_two_pi_of_ae_eq {f : Lp F 2 (volume : Measure ℝ
 /-- **The Mellin–Plancherel theorem.** On `L¹(dt / t) ∩ L²(dt / t)` the Mellin transform on
 `L²(dt / t)` is the Mellin transform on the imaginary axis, `s ↦ (2π)^{-1/2} 𝓜f(is)`. In
 particular it agrees with this map on the functions continuous on `(0, ∞)` with compact support
-there (`ContinuousOn.memLp_multHaar` with `p = 1, 2`). -/
+there (`ContinuousOn.memLp_multHaar_of_hasCompactSupport` with `p = 1, 2`). -/
 theorem _root_.MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp {f : ℝ → F}
     (hf₁ : Integrable f multHaar) (hf₂ : MemLp f 2 multHaar) :
     ⇑(mellinTransformₗᵢ F (hf₂.toLp f)) =ᵐ[volume]

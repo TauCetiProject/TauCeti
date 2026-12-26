@@ -76,9 +76,10 @@ with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 vanishes outside `[a, b]`
 (`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). Every compact subset
 of `(0, ∞)` has finite mass (`IsCompact.multHaar_lt_top`), so a function continuous on `(0, ∞)`
-with compact support there lies in every `Lᵖ(dt / t)` (`ContinuousOn.memLp_multHaar`). The
-`p`-th power of an `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight
-`t ^ (a p - 1)` for `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
+with compact support there lies in every `Lᵖ(dt / t)`
+(`ContinuousOn.memLp_multHaar_of_hasCompactSupport`). The `p`-th power of an `Lᵖ(dt / t)`
+seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for `t ↦ t ^ a f(t)`
+(`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
 bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
@@ -235,8 +236,8 @@ theorem _root_.IsCompact.multHaar_lt_top {K : Set ℝ} (hK : IsCompact K) (hK0 :
 
 /-- A function continuous on `(0, ∞)` whose support has compact closure inside `(0, ∞)` lies in
 every `Lᵖ(dt / t)`. -/
-theorem _root_.ContinuousOn.memLp_multHaar {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
-    (hf : ContinuousOn f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0)
+theorem _root_.ContinuousOn.memLp_multHaar_of_hasCompactSupport {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} (hf : ContinuousOn f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0)
     (p : ℝ≥0∞) : MemLp f p multHaar := by
   have hcont : Continuous f := hf.continuous_of_tsupport_subset isOpen_Ioi hs
   obtain ⟨C, hC⟩ := hcont.bounded_above_of_compact_support hc
