@@ -43,6 +43,7 @@ splitting algebra.
   field-valued point of the base splits an Azumaya algebra near that point.
 * `IsAzumaya.exists_etale_algEquiv_matrix_of_algEquiv`: a splitting over a separable algebraic
   extension of a residue field spreads out to an étale algebra.
+* `IsAzumaya.isSquare_rankAtStalk`: the rank of an Azumaya algebra at a prime is a square.
 * `IsAzumaya.exists_etale_algEquiv_matrix_of_rankAtStalk_eq`: splitting over an étale neighbourhood
   of a prime, with no assumption on the rank at other primes.
 * `IsAzumaya.exists_etale_matrix_splitting`: splitting over a faithfully flat étale algebra.
@@ -175,6 +176,15 @@ theorem exists_etale_algEquiv_matrix_of_algEquiv {k K n : Type*} [Field k] [Fiel
   exact ⟨L, inferInstance, inferInstance, .comp A B L,
     ⟨IsLocalization.Away.liftAlgHom (S := L) (f := φ) f hf.isUnit⟩,
     ⟨(TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B R L).symm.trans ψ⟩⟩
+
+variable (R) in
+/-- The rank of an Azumaya algebra at each prime of the base is a square. -/
+theorem isSquare_rankAtStalk (p : PrimeSpectrum A) : IsSquare (Module.rankAtStalk R p) := by
+  let k := p.asIdeal.ResidueField
+  have := isSimpleRing k (k ⊗[A] R)
+  have : Algebra.IsCentral k (k ⊗[A] R) := Algebra.IsCentral.instIsAzumaya
+  rw [Module.rankAtStalk_eq]
+  exact IsSimpleRing.isSquare_finrank k (k ⊗[A] R)
 
 /-- **Azumaya algebras split over étale neighbourhoods.** Let `R` be an Azumaya algebra over `A`
 and let `p` be a prime of `A` at which `R` has rank `d * d`. Then `p` lies in the image of `Spec B`

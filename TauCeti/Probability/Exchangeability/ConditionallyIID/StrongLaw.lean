@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Categorical.Basic
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.PathDisintegration
 public import TauCeti.Probability.Process.EmpiricalMeasure
 -- Non-public: the fibrewise strong law and its measurable tagged form are used only inside proofs.
@@ -36,6 +37,9 @@ and `tendsto_empiricalMeasure_apply_ae_forall` takes all of it.
   observable valued in a Banach space;
 * `ConditionallyIIDWith.tendsto_integral_empiricalMeasure_ae` — its reading through
   `empiricalMeasure`;
+* `ConditionallyIIDWith.tendsto_card_filter_div_ae` — the frequency of a fixed measurable set;
+* `ConditionallyIIDWith.ae_tendsto_card_filter_div_weights` — the frequencies of all categories of
+  a conditionally i.i.d. categorical process;
 * `ConditionallyIIDWith.tendsto_empiricalMeasure_apply_ae` and
   `ConditionallyIIDWith.tendsto_empiricalMeasure_apply_ae_forall` — the empirical frequencies, for
   one fixed measurable set and for a countable family of them under a single null set;
@@ -84,9 +88,9 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory ProbabilityTheory
+open Convexity Filter MeasureTheory ProbabilityTheory
 
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -141,6 +145,34 @@ theorem ConditionallyIIDWith.tendsto_average_ae [IsFiniteMeasure μ]
   filter_upwards [(ae_map_iff hmap
     (p := fun z : ProbabilityMeasure α × (ℕ → α) => z ∈ G) hGmeas).mp hjointae] with ω hω
   simpa only [hG, Set.mem_ofPred_eq] using hω
+
+/-- **The frequency of a measurable set.** For a conditionally i.i.d. process and a fixed
+measurable set `B`, the frequency `#{i < n | X i ∈ B} / n` converges almost surely to the mass that
+the directing measure gives to `B`. The null set depends on `B`. -/
+theorem ConditionallyIIDWith.tendsto_card_filter_div_ae [IsFiniteMeasure μ]
+    (h : ConditionallyIIDWith μ X ν) {B : Set α} [DecidablePred (· ∈ B)]
+    (hB : MeasurableSet B) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (Finset.card {i ∈ Finset.range n | X i ω ∈ B} : ℝ) / n)
+      atTop (𝓝 ((ν ω : Measure α).real B)) := by
+  have hbdd : ∀ x, ‖B.indicator (1 : α → ℝ) x‖ ≤ 1 := fun x => by
+    by_cases hx : x ∈ B <;> simp [hx]
+  filter_upwards [h.tendsto_average_ae (measurable_one.indicator hB) hbdd] with ω hω
+  rw [integral_indicator_one hB] at hω
+  refine hω.congr fun n => ?_
+  simp [Set.indicator_apply, div_eq_inv_mul]
+
+/-- If, given a random point `Θ` of the simplex, the draws `X i` are i.i.d. with the categorical
+law of `Θ`, then the frequencies of all categories converge almost surely to the weights of `Θ`. -/
+theorem ConditionallyIIDWith.ae_tendsto_card_filter_div_weights [IsFiniteMeasure μ]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    {X : ℕ → Ω → ι} {Θ : Ω → StdSimplex ℝ≥0 ι}
+    (h : ConditionallyIIDWith μ X fun ω => ⟨categoricalMeasure (Θ ω), inferInstance⟩) :
+    ∀ᵐ ω ∂μ, ∀ c, Tendsto
+      (fun n : ℕ => (Finset.card {i ∈ Finset.range n | X i ω = c} : ℝ) / n) atTop
+      (𝓝 ((Θ ω).weights c : ℝ)) := by
+  refine ae_all_iff.2 fun c => ?_
+  filter_upwards [h.tendsto_card_filter_div_ae (measurableSet_singleton c)] with ω hω
+  simpa using hω
 
 /-- **The conditional strong law, read through empirical measures.** The integral of a bounded
 measurable observable against the empirical measure of a conditionally i.i.d. process converges
