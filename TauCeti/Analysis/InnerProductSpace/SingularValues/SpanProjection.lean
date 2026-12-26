@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.SpanProjection
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Projections onto spans of right singular vectors
@@ -41,15 +40,9 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
 theorem norm_apply_sq_eq_sum_singularValues (A : E →ₗ[𝕜] F) (x : E) :
     ‖A x‖ ^ 2 = ∑ i : Fin (finrank 𝕜 E),
       (A.singularValues i * ‖⟪A.rightSingularBasis i, x⟫_𝕜‖) ^ 2 := by
-  rw [← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K]
-  conv_lhs =>
-    enter [2]
-    rw [← A.rightSingularBasis.sum_repr' x]
-  simp only [map_sum, map_smul, sum_inner, inner_smul_left, inner_apply_rightSingularBasis]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [mul_left_comm, RCLike.conj_mul]
-  push_cast
-  ring
+  rw [← A.norm_operatorAbs_apply, A.operatorAbs.sq_norm_apply_eq_sum_of_eigenbasis
+    A.rightSingularBasis A.operatorAbs_rightSingularBasis]
+  simp [mul_pow, OrthonormalBasis.repr_apply_apply]
 
 /-- If `c ≤ σᵢ(A)` for the indices in `s`, then `A` stretches every vector by at least `c` times
 its component along the right singular vectors with index in `s`: `c ‖P_s x‖ ≤ ‖A x‖`. -/

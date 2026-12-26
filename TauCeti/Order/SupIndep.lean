@@ -47,6 +47,9 @@ individual members.
 * `TauCeti.iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is
   independent if, for a rank function into a linear order, each member is disjoint from the
   supremum of the other members of at least its rank.
+* `TauCeti.iSupIndep_inf_of_disjoint`: in a compactly generated modular lattice, the meets
+  `V t ⊓ W t` of a family `V` and a decreasing family `W` are independent if `V s` and `W t` are
+  disjoint for `s < t`.
 -/
 
 public section
@@ -210,5 +213,22 @@ theorem iSupIndep_of_disjoint_biSup_rank_le {ι L β : Type*} [CompleteLattice L
     intro j hj
     obtain ⟨hji, hjs⟩ := Finset.mem_erase.1 hj
     exact le_iSup₂_of_le (f := fun j (_ : j ≠ i ∧ r i ≤ r j) ↦ f j) j ⟨hji, hmin j hjs⟩ le_rfl
+
+/-- In a compactly generated modular lattice, if `W` is decreasing and `V s` and `W t` are disjoint
+for `s < t`, then the meets `V t ⊓ W t` over all `t` are independent. -/
+theorem iSupIndep_inf_of_disjoint {R L : Type*} [LinearOrder R] [CompleteLattice L]
+    [IsModularLattice L] [IsCompactlyGenerated L] {V W : R → L} (hW : Antitone W)
+    (hdisj : ∀ s t, s < t → Disjoint (V s) (W t)) : iSupIndep fun t ↦ V t ⊓ W t := by
+  refine iSupIndep_iff_supIndep.2 fun J ↦ ?_
+  induction J using Finset.induction_on_min with
+  | empty => exact Finset.supIndep_empty _
+  | insert s J hs ih =>
+    refine ih.insert ?_
+    rcases J.eq_empty_or_nonempty with rfl | hJ
+    · rw [Finset.sup_empty]
+      exact disjoint_bot_right
+    -- All the members of larger index lie below `W t` for the next index `t` after `s`.
+    · exact (hdisj s _ (hs _ (J.min'_mem hJ))).mono inf_le_left
+        (Finset.sup_le fun t ht ↦ inf_le_right.trans (hW (J.min'_le t ht)))
 
 end TauCeti

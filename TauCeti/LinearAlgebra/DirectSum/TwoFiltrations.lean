@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Data.Finset.Max
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Order.CompactlyGenerated.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.Order.SupIndep
 
 /-!
 # The splitting of a vector space by an increasing and a decreasing filtration
@@ -24,7 +23,6 @@ is the direct sum of the intersections `V t ⊓ W t` over the jumps `t`, and the
 
 ## Main results
 
-* `TauCeti.iSupIndep_inf_of_disjoint`: the intersections `V t ⊓ W t` over all `t` are independent.
 * `TauCeti.finrank_inf_eq_card_filter_of_disjoint`: the dimension of `V t ⊓ W t`.
 * `TauCeti.isInternal_inf_of_disjoint`: the direct sum decomposition.
 -/
@@ -38,23 +36,6 @@ namespace TauCeti
 variable {K M R ι : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [FiniteDimensional K M]
   [LinearOrder R] {V W : R → Submodule K M} {I : Finset ι} {jump : ι → R}
 
-omit [FiniteDimensional K M] in
-/-- If `W` is decreasing and `V s` and `W t` are disjoint for `s < t`, then the subspaces
-`V t ⊓ W t` over all `t` are independent. -/
-theorem iSupIndep_inf_of_disjoint (hW : Antitone W)
-    (hdisj : ∀ s t, s < t → Disjoint (V s) (W t)) : iSupIndep fun t ↦ V t ⊓ W t := by
-  refine iSupIndep_iff_supIndep.2 fun J ↦ ?_
-  induction J using Finset.induction_on_min with
-  | empty => exact Finset.supIndep_empty _
-  | insert s J hs ih =>
-    refine ih.insert ?_
-    rcases J.eq_empty_or_nonempty with rfl | hJ
-    · rw [Finset.sup_empty]
-      exact disjoint_bot_right
-    -- All the members of larger index lie in `W t` for the next index `t` after `s`.
-    · exact (hdisj s _ (hs _ (J.min'_mem hJ))).mono inf_le_left
-        (Finset.sup_le fun t ht ↦ inf_le_right.trans (hW (J.min'_le t ht)))
-
 /-- The multiplicity of `t` is at most the dimension of `V t ⊓ W t`. -/
 private theorem card_filter_eq_le_finrank_inf (hcard : I.card = finrank K M)
     (hdimV : ∀ t, finrank K (V t) = (I.filter fun i ↦ jump i ≤ t).card)
@@ -65,13 +46,9 @@ private theorem card_filter_eq_le_finrank_inf (hcard : I.card = finrank K M)
   have hsup := Submodule.finrank_le (V t ⊔ W t)
   have hcount := Finset.card_union_add_card_inter (I.filter fun i ↦ jump i ≤ t)
     (I.filter fun i ↦ t ≤ jump i)
-  have hunion : (I.filter fun i ↦ jump i ≤ t) ∪ (I.filter fun i ↦ t ≤ jump i) = I := by
-    rw [← Finset.filter_or, Finset.filter_true_of_mem fun i _ ↦ le_total _ _]
-  have hinter : (I.filter fun i ↦ jump i ≤ t) ∩ (I.filter fun i ↦ t ≤ jump i) =
-      I.filter fun i ↦ jump i = t := by
-    rw [← Finset.filter_and]
-    exact Finset.filter_congr fun i _ ↦ le_antisymm_iff.symm
-  rw [hunion, hinter, ← hdimV, ← hdimW] at hcount
+  rw [← Finset.filter_or, ← Finset.filter_and, Finset.filter_true_of_mem fun i _ ↦ le_total _ _,
+    ← hdimV, ← hdimW] at hcount
+  simp only [← le_antisymm_iff] at hcount
   omega
 
 /-- Let `V` and `W` be families of subspaces of a finite-dimensional space, `W` decreasing, where

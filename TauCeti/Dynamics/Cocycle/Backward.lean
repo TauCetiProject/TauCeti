@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Dynamics.Cocycle.Basic
-import TauCeti.Analysis.Normed.Ring.Units
+public import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -40,7 +39,7 @@ generator satisfies the hypotheses of the multiplicative ergodic theorem togethe
 
 public section
 
-open Filter MeasureTheory Module Topology ContinuousLinearMap
+open MeasureTheory TopologicalSpace
 open scoped Ring
 
 namespace TauCeti
@@ -95,41 +94,52 @@ theorem cocycle_mul_cocycle_backwardGenerator {n : ℕ}
   rw [cocycle_backwardGenerator hx, Ring.mul_inverse_cancel _
     (isUnit_cocycle (isUnit_iterate_symm_iterate hx))]
 
+/-- If the operators `A` are invertible at the points `T⁻¹ x, …, T⁻ⁿ x`, then the backward cocycle
+over `n` steps from `x` is injective. -/
+theorem injective_cocycle_backwardGenerator {R E : Type*} [Semiring R] [TopologicalSpace E]
+    [AddCommMonoid E] [Module R E] {A : Ω → E →L[R] E} {n : ℕ}
+    (hx : ∀ j < n, IsUnit (A (T.symm^[j + 1] x))) :
+    Function.Injective ⇑(cocycle (backwardGenerator A T) T.symm n x) :=
+  injective_cocycle fun j hj ↦ isUnit_backwardGenerator <| by
+    rw [← Function.iterate_succ_apply' T.symm]
+    exact hx j hj
+
 end TauCeti
 
 open TauCeti
 
 namespace MeasureTheory.MeasurePreserving
 
-variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω ≃ᵐ Ω} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] {A : Ω → E →L[ℝ] E}
+variable {Ω R : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω ≃ᵐ Ω} {A : Ω → R}
 
 /-- The backward generator of an almost everywhere invertible generator is almost everywhere
 invertible. -/
-theorem ae_isUnit_backwardGenerator (hT : MeasurePreserving T μ μ)
+theorem ae_isUnit_backwardGenerator [MonoidWithZero R] (hT : MeasurePreserving T μ μ)
     (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) : ∀ᵐ x ∂μ, IsUnit (backwardGenerator A T x) :=
   ((hT.symm T).quasiMeasurePreserving.ae hinv).mono fun _ ↦ isUnit_backwardGenerator
 
-/-- The backward generator of an almost everywhere strongly measurable generator on a
-finite-dimensional space is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_backwardGenerator [FiniteDimensional ℝ E]
+/-- The backward generator of an almost everywhere strongly measurable generator is almost
+everywhere strongly measurable, if the units are open with continuous inversion. This applies to the
+operators of a finite-dimensional normed space. -/
+theorem aestronglyMeasurable_backwardGenerator [MonoidWithZero R] [TopologicalSpace R]
+    [IsOpenUnits R] [PseudoMetrizableSpace R] [SecondCountableTopology R]
     (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ) :
     AEStronglyMeasurable (backwardGenerator A T) μ := by
-  have := FiniteDimensional.completeSpace ℝ E
-  borelize (E →L[ℝ] E)
+  borelize R
   exact (IsOpenUnits.measurable_ringInverse.comp_aemeasurable
     (hA.comp_measurePreserving (hT.symm T)).aemeasurable).aestronglyMeasurable
 
 /-- If `log⁺ ‖A⁻¹‖` is integrable, then `log⁺ ‖B‖` is integrable for the backward generator `B`. -/
-theorem integrable_posLog_backwardGenerator (hT : MeasurePreserving T μ μ)
+theorem integrable_posLog_backwardGenerator [SeminormedRing R] (hT : MeasurePreserving T μ μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
     Integrable (fun x ↦ Real.posLog ‖backwardGenerator A T x‖) μ :=
   (hT.symm T).integrable_comp_of_integrable hA₂
 
 /-- If `A` is almost everywhere invertible and `log⁺ ‖A‖` is integrable, then `log⁺ ‖B⁻¹‖` is
 integrable for the backward generator `B`. -/
-theorem integrable_posLog_inverse_backwardGenerator (hT : MeasurePreserving T μ μ)
-    (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) :
+theorem integrable_posLog_inverse_backwardGenerator [SeminormedRing R]
+    (hT : MeasurePreserving T μ μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) :
     Integrable (fun x ↦ Real.posLog ‖(backwardGenerator A T x)⁻¹ʳ‖) μ := by
   refine ((hT.symm T).integrable_comp_of_integrable hA₁).congr ?_
   filter_upwards [(hT.symm T).quasiMeasurePreserving.ae hinv] with x hx

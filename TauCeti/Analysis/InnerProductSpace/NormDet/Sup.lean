@@ -52,8 +52,7 @@ private theorem norm_sumMap_apply_le {U W : Submodule 𝕜 E} (p : WithLp 2 (U �
 
 private theorem normDet_sumMap_pos {U W : Submodule 𝕜 E} (h : Disjoint U W) :
     0 < (sumMap U W).normDet := by
-  refine lt_of_le_of_ne (normDet_nonneg _) (Ne.symm ?_)
-  rw [Ne, normDet_eq_zero_iff_ker_ne_bot, not_not, ker_eq_bot, sumMap, coe_comp]
+  rw [normDet_pos_iff, sumMap, coe_comp]
   refine Function.Injective.comp (ker_eq_bot.1 ?_) (LinearEquiv.injective _)
   rw [ker_coprod_of_disjoint_range _ _ (by simpa using h), Submodule.ker_subtype,
     Submodule.ker_subtype, Submodule.prod_bot]
@@ -81,18 +80,6 @@ private theorem normDet_sumMap_mul_norm_le {U W : Submodule 𝕜 E} {u w : E} (h
         rw [mul_assoc, ← hp]
         gcongr
         exact minimalStretch_mul_norm_le_norm_apply _ _
-
-omit [FiniteDimensional 𝕜 F] in
-/-- The norm determinant depends only on the inner products of the values. -/
-private theorem normDet_eq_of_inner_eq {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
-    {f : E →ₗ[𝕜] F} {g : E →ₗ[𝕜] G} (h : ∀ x y, inner 𝕜 (f x) (f y) = inner 𝕜 (g x) (g y)) :
-    f.normDet = g.normDet := by
-  refine (sq_eq_sq₀ f.normDet_nonneg g.normDet_nonneg).1 (RCLike.ofReal_injective (K := 𝕜) ?_)
-  rw [f.normDet_sq_eq_det_gram (stdOrthonormalBasis 𝕜 E),
-    g.normDet_sq_eq_det_gram (stdOrthonormalBasis 𝕜 E)]
-  congr 1
-  ext i j
-  exact h _ _
 
 omit [FiniteDimensional 𝕜 F] in
 /-- The volume growth of an injective `B` on `U ⊔ W`, corrected by the volumes of the pairs

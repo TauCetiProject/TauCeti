@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Asymptotics.LogRate
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SpanProjection
+import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # Slow directions of a tempered sequence of linear maps
@@ -65,19 +66,6 @@ private theorem sum_rateProj_apply (B : ℕ → E →ₗ[𝕜] F) (rate : Fin (f
     simpa using congr($h v)
   refine (B l).rightSingularBasis.toBasis.ext fun j ↦ ?_
   simp [OrthonormalBasis.starProjection_spanIndices_apply_self]
-
-omit [FiniteDimensional 𝕜 E] in
-/-- The gaps between the finitely many distinct rates are bounded below. -/
-private theorem exists_gap (rate : Fin (finrank 𝕜 E) → ℝ) :
-    ∃ g : ℝ, 0 < g ∧ ∀ s ∈ Finset.univ.image rate, ∀ r ∈ Finset.univ.image rate, s ≠ r →
-      g ≤ |s - r| := by
-  obtain ⟨M, hM⟩ := Finite.exists_le fun p : {p : Fin (finrank 𝕜 E) × Fin (finrank 𝕜 E) //
-    rate p.1 ≠ rate p.2} ↦ |rate p.val.1 - rate p.val.2|⁻¹
-  refine ⟨(max M 1)⁻¹, by positivity, fun s hs r hr hsr ↦ ?_⟩
-  obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hs
-  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hr
-  exact inv_le_of_inv_le₀ (abs_pos.2 (sub_ne_zero.2 hsr))
-    ((hM ⟨(i, j), hsr⟩).trans (le_max_left _ _))
 
 /-- One backward step: bounds for the components of `v` along the groups of right singular vectors
 of `B (l + 1)`, with weights that decrease in the rate, pass to `B l` up to a factor
@@ -208,7 +196,9 @@ private theorem exists_norm_rateProj_apply_le (t : ℝ) {θ : ℝ} (hθ0 : 0 < �
       ∀ v ∈ (B m).rightSingularBasis.spanIndices {i | rate i ≤ t},
         ∀ s ∈ Finset.univ.image rate, ‖rateProj B rate n s v‖ ≤
           C * ‖v‖ * Real.exp (-(n * ((1 - θ) * max (s - t) 0))) := by
-  obtain ⟨g, hg, hgap⟩ := exists_gap rate
+  -- Distinct rates are at distance at least `g`.
+  obtain ⟨g, hg, hgap⟩ := (Finset.univ.image rate).finite_toSet.exists_pos_forall_eq_of_dist_lt
+    (Set.injOn_id _)
   obtain ⟨K, hK, hdrift⟩ :=
     exists_norm_rateProj_comp_le hinj hσ hstep (show 0 < θ * g / 2 by positivity)
   set κ : ℕ → ℝ := fun l ↦
@@ -236,7 +226,8 @@ private theorem exists_norm_rateProj_apply_le (t : ℝ) {θ : ℝ} (hθ0 : 0 < �
         positivity
     | succ k ih =>
       intro s hs
-      refine (norm_rateProj_apply_le_of_succ hK.le hθ0 hθ1 hgap hnl (hdrift l)
+      refine (norm_rateProj_apply_le_of_succ hK.le hθ0 hθ1
+        (fun s hs r hr hsr ↦ not_lt.1 fun h ↦ hsr (hgap s hs r hr h)) hnl (hdrift l)
         (R := Real.exp (∑ j ∈ Finset.Ico (l + 1) m, κ j) * ‖v‖) (by positivity)
         (ih (l + 1) (by omega) (by omega)) hs).trans ?_
       rw [Finset.sum_eq_sum_Ico_succ_bot (show l < m by omega), Real.exp_add, ← mul_assoc]

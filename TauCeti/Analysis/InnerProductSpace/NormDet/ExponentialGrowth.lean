@@ -11,18 +11,17 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.MinAngle
 import TauCeti.Analysis.Asymptotics.LogRate
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Sup
-import TauCeti.Order.SupIndep
 
 /-!
 # Exponential growth of volumes and angles along a splitting
 
-Let `B n` be a sequence of injective linear maps of a finite-dimensional inner product space `E`,
-and let `E` be the direct sum of finitely many subspaces `F i`. Suppose that `B n` grows on `F i` at
-an exponential rate at most `r i`, and that the volume growth of `B n` on the whole space has the
-largest rate that these bounds allow, namely `∑ i, dim (F i) * r i`. Then nothing is lost in any
-partial sum: on `⨆ i ∈ I, F i` the volume growth has the rate `∑ i ∈ I, dim (F i) * r i`, and the
-angle between the images of two such sums over disjoint sets of indices does not decrease
-exponentially.
+Let `B n` be a sequence of injective linear maps from a finite-dimensional inner product space `E`
+to another one, and let `E` be the direct sum of finitely many subspaces `F i`. Suppose that `B n`
+grows on `F i` at an exponential rate at most `r i`, and that the volume growth of `B n` on the
+whole space has the largest rate that these bounds allow, namely `∑ i, dim (F i) * r i`. Then
+nothing is lost in any partial sum: on `⨆ i ∈ I, F i` the volume growth has the rate
+`∑ i ∈ I, dim (F i) * r i`, and the angle between the images of two such sums over disjoint sets of
+indices does not decrease exponentially.
 
 ## Main results
 
@@ -45,12 +44,14 @@ namespace LinearMap
 section Volume
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [FiniteDimensional 𝕜 E] {B : ℕ → E →ₗ[𝕜] E} {F : ι → Submodule 𝕜 E} {r : ι → ℝ} {Λ : Finset ι}
+  [FiniteDimensional 𝕜 E] {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+  [FiniteDimensional 𝕜 G] {B : ℕ → E →ₗ[𝕜] G} {F : ι → Submodule 𝕜 E} {r : ι → ℝ} {Λ : Finset ι}
 
 /-- The logarithm of the volume growth of `B n` on a subspace, per unit of time. -/
-private noncomputable def volumeRate (B : ℕ → E →ₗ[𝕜] E) (U : Submodule 𝕜 E) (n : ℕ) : ℝ :=
+private noncomputable def volumeRate (B : ℕ → E →ₗ[𝕜] G) (U : Submodule 𝕜 E) (n : ℕ) : ℝ :=
   (n : ℝ)⁻¹ * Real.log ((B n).domRestrict U).normDet
 
+omit [FiniteDimensional 𝕜 G] in
 private theorem volumeRate_top (n : ℕ) :
     volumeRate B ⊤ n = (n : ℝ)⁻¹ * Real.log (B n).normDet := by
   rw [volumeRate, domRestrict, normDet_comp_of_finrank_eq _ _ (finrank_top 𝕜 E), normDet_subtype,
@@ -70,18 +71,17 @@ private theorem sum_finrank_union [DecidableEq ι] (hF : iSupIndep F) (hFtop : �
 variable (hB : ∀ n, Function.Injective (B n))
 include hB
 
+omit [FiniteDimensional 𝕜 G] in
 private theorem normDet_domRestrict_pos (U : Submodule 𝕜 E) (n : ℕ) :
-    0 < ((B n).domRestrict U).normDet := by
-  refine (normDet_nonneg _).lt_of_ne' ?_
-  rw [Ne, normDet_eq_zero_iff_ker_ne_bot, not_not, ker_eq_bot]
-  exact (hB n).comp Subtype.val_injective
+    0 < ((B n).domRestrict U).normDet :=
+  normDet_pos_iff.2 ((hB n).comp Subtype.val_injective)
 
 /-- For disjoint `U` and `W` the volume rate on `U ⊔ W` exceeds the sum of those on `U` and on `W`
 by at most `c / n`. -/
 private theorem exists_volumeRate_sup_le {U W : Submodule 𝕜 E} (h : Disjoint U W) :
     ∃ c : ℝ, ∀ n : ℕ,
       volumeRate B (U ⊔ W) n ≤ c / n + (volumeRate B U n + volumeRate B W n) := by
-  obtain ⟨C, hC, hle⟩ := exists_normDet_domRestrict_sup_le (F := E) h
+  obtain ⟨C, hC, hle⟩ := exists_normDet_domRestrict_sup_le (F := G) h
   refine ⟨Real.log C, fun n ↦ ?_⟩
   have hU := normDet_domRestrict_pos hB U n
   have hW := normDet_domRestrict_pos hB W n
@@ -94,6 +94,7 @@ variable (hF : iSupIndep F) (hrate : ∀ i, ∀ ε > 0, ∃ C : ℝ, ∀ n : ℕ
   ‖B n v‖ ≤ C * Real.exp (n * (r i + ε)) * ‖v‖)
 include hrate
 
+omit [FiniteDimensional 𝕜 G] in
 /-- The volume growth on `F i` is bounded by a power of the norm growth. -/
 private theorem eventually_volumeRate_lt (i : ι) {b : ℝ} (hb : finrank 𝕜 (F i) * r i < b) :
     ∀ᶠ n in atTop, volumeRate B (F i) n < b := by
@@ -105,9 +106,7 @@ private theorem eventually_volumeRate_lt (i : ι) {b : ℝ} (hb : finrank 𝕜 (
     (.of_forall (normDet_domRestrict_pos hB _)) (.of_forall fun n ↦ ?_) ?_
   · refine (normDet_le_pow_finrank_of_norm_le ((B n).domRestrict (F i)) fun v ↦
       hC n v v.property).trans_eq ?_
-    rw [mul_pow, ← Real.exp_natCast_mul]
-    change C ^ d * Real.exp (d * (n * (r i + ε))) = _
-    ring_nf
+    rw [mul_pow, ← Real.exp_natCast_mul, mul_left_comm]
   · have : ε * (d + 1) = b - d * r i := div_mul_cancel₀ _ (by positivity)
     linarith
 
@@ -120,13 +119,9 @@ private theorem eventually_volumeRate_biSup_lt (I : Finset ι) {b : ℝ}
   classical
   induction I using Finset.induction_on generalizing b with
   | empty =>
-    refine .of_forall fun n ↦ lt_of_le_of_lt ?_ (Finset.sum_empty (M := ℝ) ▸ hb)
-    have h0 : finrank 𝕜 (⨆ i ∈ (∅ : Finset ι), F i : Submodule 𝕜 E) = 0 := by simp
-    refine mul_nonpos_of_nonneg_of_nonpos (by positivity)
-      (Real.log_nonpos (normDet_nonneg _) ?_)
-    refine (normDet_le_pow_finrank_of_norm_le _ (c := 0) fun u ↦ ?_).trans_eq (by rw [h0, pow_zero])
-    have := finrank_zero_iff.1 h0
-    simp [Subsingleton.elim u 0]
+    refine .of_forall fun n ↦ lt_of_eq_of_lt ?_ hb
+    rw [volumeRate, normDet_domRestrict_congr (B n) (by simp : _ = (⊥ : Submodule 𝕜 E)),
+      normDet_of_subsingleton, Real.log_one, mul_zero, Finset.sum_empty]
   | insert i I hi ih =>
     rw [Finset.sum_insert hi] at hb
     obtain ⟨c, hc⟩ := exists_volumeRate_sup_le hB
@@ -145,10 +140,10 @@ variable (hFtop : ⨆ i ∈ Λ, F i = ⊤) (hdet : Tendsto (fun n : ℕ ↦ (n :
   atTop (𝓝 (∑ i ∈ Λ, finrank 𝕜 (F i) * r i)))
 include hFtop hdet
 
-/-- **Volume growth on partial sums of a splitting.** Let `B n` be injective linear maps of `E`, and
-let `E` be the direct sum of the subspaces `F i` with `i` in the finite set `Λ`, the others being
-zero: the family is independent and `⨆ i ∈ Λ, F i = ⊤`. Suppose that for every `i` and every `ε > 0`
-there is `C` with `‖B n v‖ ≤ C e^(n (r i + ε)) ‖v‖` for all `n` and `v ∈ F i`, and that
+/-- **Volume growth on partial sums of a splitting.** Let `B n` be injective linear maps from `E` to
+`G`, and let `E` be the direct sum of the subspaces `F i` with `i` in the finite set `Λ`, the others
+being zero: the family is independent and `⨆ i ∈ Λ, F i = ⊤`. Suppose that for every `i` and every
+`ε > 0` there is `C` with `‖B n v‖ ≤ C e^(n (r i + ε)) ‖v‖` for all `n` and `v ∈ F i`, and that
 `(1 / n) log (normDet (B n)) → ∑ i ∈ Λ, dim (F i) * r i`. Then for every finite set `I` of indices
 the `normDet` of the restriction of `B n` to `⨆ i ∈ I, F i` has the exponential rate
 `∑ i ∈ I, dim (F i) * r i`. -/
@@ -174,19 +169,20 @@ theorem tendsto_log_normDet_domRestrict_biSup (I : Finset ι) :
   have h := hc n
   simp only [Finset.mem_coe] at h
   rw [hsup, volumeRate_top] at h
-  change b < volumeRate B _ n
+  rw [← volumeRate]
   linarith
 
 end Volume
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {B : ℕ → E →ₗ[ℝ] E} {F : ι → Submodule ℝ E} {r : ι → ℝ} {Λ : Finset ι}
+  {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+  {B : ℕ → E →ₗ[ℝ] G} {F : ι → Submodule ℝ E} {r : ι → ℝ} {Λ : Finset ι}
 
-/-- **Angles between partial sums of a splitting.** Let `B n` be injective linear maps of the real
-inner product space `E`, and let `E` be the direct sum of the subspaces `F i` with `i` in the finite
-set `Λ`, the others being zero: the family is independent and `⨆ i ∈ Λ, F i = ⊤`. Suppose that for
-every `i` and every `ε > 0` there is `C` with `‖B n v‖ ≤ C e^(n (r i + ε)) ‖v‖` for all `n` and
-`v ∈ F i`, and that `(1 / n) log (normDet (B n)) → ∑ i ∈ Λ, dim (F i) * r i`. Then for disjoint
+/-- **Angles between partial sums of a splitting.** Let `B n` be injective linear maps from the real
+inner product space `E` to `G`, and let `E` be the direct sum of the subspaces `F i` with `i` in the
+finite set `Λ`, the others being zero: the family is independent and `⨆ i ∈ Λ, F i = ⊤`. Suppose
+that for every `i` and every `ε > 0` there is `C` with `‖B n v‖ ≤ C e^(n (r i + ε)) ‖v‖` for all `n`
+and `v ∈ F i`, and that `(1 / n) log (normDet (B n)) → ∑ i ∈ Λ, dim (F i) * r i`. Then for disjoint
 finite sets `I` and `J` of indices the least angle between the images under `B n` of `⨆ i ∈ I, F i`
 and `⨆ i ∈ J, F i` satisfies `(1 / n) log (sin (angle)) → 0`. -/
 theorem tendsto_log_sin_minAngle_map_biSup (hB : ∀ n, Function.Injective (B n)) (hF : iSupIndep F)
@@ -213,7 +209,7 @@ theorem tendsto_log_sin_minAngle_map_biSup (hB : ∀ n, Function.Injective (B n)
   rcases eq_or_ne W ⊥ with hW | hW
   · simp [hW]
   have hpos (U : Submodule ℝ E) := normDet_domRestrict_pos hB U
-  obtain ⟨C, hC, hle⟩ := exists_normDet_domRestrict_sup_le (F := E) hdisj
+  obtain ⟨C, hC, hle⟩ := exists_normDet_domRestrict_sup_le (F := G) hdisj
   -- The factor by which vectors of the two images may be closer than orthogonal ones.
   have hK (n : ℕ) := mul_pos hC (mul_pos (hpos U n) (hpos W n))
   have hsin (n : ℕ) : ((B n).domRestrict (U ⊔ W)).normDet /

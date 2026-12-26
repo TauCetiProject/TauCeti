@@ -24,9 +24,11 @@ which rates are multiplied and compared.
 * `TauCeti.exists_le_mul_exp_of_eventually_log_le`: an upper bound for the logarithms that holds
   eventually gives an exponential bound at all times.
 * `TauCeti.eventually_inv_mul_log_lt_of_le_mul_exp`: an exponential bound at all large times bounds
-  the logarithms eventually.
+  the logarithms eventually from above, and
+  `TauCeti.eventually_lt_inv_mul_log_of_exp_le_mul` is the counterpart from below.
 * `TauCeti.tendsto_inv_mul_log_of_forall_exists_eventually`: two-sided exponential bounds at all
   large times give the rate.
+* `TauCeti.tendsto_inv_mul_log_zero_of_linear_bounds`: linear bounds give the rate `0`.
 * `TauCeti.tendsto_inv_mul_log_iff`: the characterization of the rate by two-sided bounds.
 * `TauCeti.exists_forall_le_mul_exp_of_tendsto`: common constants for finitely many sequences.
 -/
@@ -79,6 +81,20 @@ theorem eventually_inv_mul_log_lt_of_le_mul_exp {C s b : ℝ} (ha : ∀ᶠ n in 
   refine lt_of_le_of_lt ?_ hbn
   rwa [inv_mul_le_iff₀ hn0', mul_add, mul_div_cancel₀ _ hn0'.ne']
 
+/-- If `a n` is positive and `e^{n s} ≤ C a n` for all large `n`, then for every `b < s` the
+numbers `(1 / n) log (a n)` are eventually greater than `b`. -/
+theorem eventually_lt_inv_mul_log_of_exp_le_mul {C s b : ℝ} (ha : ∀ᶠ n in atTop, 0 < a n)
+    (h : ∀ᶠ n : ℕ in atTop, Real.exp (n * s) ≤ C * a n) (hb : b < s) :
+    ∀ᶠ n : ℕ in atTop, b < (n : ℝ)⁻¹ * Real.log (a n) := by
+  -- This is the upper bound for the inverses.
+  have hinv : ∀ᶠ n : ℕ in atTop, (a n)⁻¹ ≤ C * Real.exp (n * -s) := by
+    filter_upwards [ha, h] with n ha hn
+    rwa [mul_neg, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _),
+      inv_mul_le_iff₀ ha, mul_comm (a n)]
+  filter_upwards [eventually_inv_mul_log_lt_of_le_mul_exp (ha.mono fun _ ↦ inv_pos.2) hinv
+    (neg_lt_neg hb)] with n hn
+  rwa [Real.log_inv, mul_neg, neg_lt_neg_iff] at hn
+
 /-- If for every `ε > 0` there is `C > 0` with `a n ≤ C e^{n (l + ε)}` and
 `e^{n (l - ε)} ≤ C a n` for all large `n`, then `(1 / n) log (a n) → l`. -/
 theorem tendsto_inv_mul_log_of_forall_exists_eventually
@@ -89,18 +105,32 @@ theorem tendsto_inv_mul_log_of_forall_exists_eventually
     obtain ⟨C, hC, hn⟩ := h 1 one_pos
     exact hn.mono fun n hn ↦ pos_of_mul_pos_right ((Real.exp_pos _).trans_le hn.2) hC.le
   refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
-  · -- The lower bound is the upper bound for the inverses.
-    obtain ⟨C, -, hn⟩ := h ((l - b) / 2) (by linarith)
-    have hinv : ∀ᶠ n : ℕ in atTop, (a n)⁻¹ ≤ C * Real.exp (n * -(l - (l - b) / 2)) := by
-      filter_upwards [ha, hn] with n ha hn
-      rw [mul_neg, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _),
-        inv_mul_le_iff₀ ha]
-      linarith [hn.2]
-    filter_upwards [eventually_inv_mul_log_lt_of_le_mul_exp (b := -b)
-      (ha.mono fun _ ↦ inv_pos.2) hinv (by linarith)] with n hn
-    rwa [Real.log_inv, mul_neg, neg_lt_neg_iff] at hn
+  · obtain ⟨C, -, hn⟩ := h ((l - b) / 2) (by linarith)
+    exact eventually_lt_inv_mul_log_of_exp_le_mul ha (hn.mono fun _ ↦ And.right) (by linarith)
   · obtain ⟨C, -, hn⟩ := h ((b - l) / 2) (by linarith)
     exact eventually_inv_mul_log_lt_of_le_mul_exp ha (hn.mono fun _ ↦ And.left) (by linarith)
+
+/-- A sequence within linear factors of a positive constant has exponential rate `0`. -/
+theorem tendsto_inv_mul_log_zero_of_linear_bounds {b K : ℝ} (hb : 0 < b)
+    (hK : 0 ≤ K) (h : ∀ n : ℕ, a n ≤ (1 + n * K) * b ∧ b ≤ (1 + n * K) * a n) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (a n)) atTop (𝓝 0) := by
+  refine tendsto_inv_mul_log_of_forall_exists_eventually fun ε hε ↦ ?_
+  set C := max 1 (K / ε)
+  have hexp (n : ℕ) : 1 + n * K ≤ C * Real.exp (n * ε) := by
+    have hKC : n * K ≤ n * (C * ε) := by gcongr; exact (div_le_iff₀ hε).1 (le_max_right _ _)
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (by positivity))
+    linarith [le_max_left 1 (K / ε)]
+  refine ⟨C * max b b⁻¹, by positivity, .of_forall fun n ↦ ?_⟩
+  have ha : 0 < a n := pos_of_mul_pos_right (hb.trans_le (h n).2) (by positivity)
+  rw [zero_add, zero_sub, mul_neg, Real.exp_neg, inv_le_iff_one_le_mul₀ (Real.exp_pos _)]
+  constructor
+  · exact ((h n).1.trans (mul_le_mul (hexp n) (le_max_left b b⁻¹) hb.le (by positivity))).trans_eq
+      (by ring)
+  · calc 1 = b⁻¹ * b := (inv_mul_cancel₀ hb.ne').symm
+      _ ≤ max b b⁻¹ * (C * Real.exp (n * ε) * a n) := by
+        gcongr
+        exacts [le_max_right _ _, (h n).2.trans (by gcongr; exact hexp n)]
+      _ = _ := by ring
 
 /-- **Rates and exponential bounds.** A sequence of positive numbers satisfies
 `(1 / n) log (a n) → l` if and only if for every `ε > 0` there is `C > 0` with
@@ -117,19 +147,14 @@ theorem tendsto_inv_mul_log_iff (ha : ∀ n, 0 < a n) :
         filter_upwards [h.eventually_const_le (sub_lt_self l hε)] with n hn
         rw [Real.log_inv, mul_neg]
         exact neg_le_neg hn
-    refine ⟨max C₁ C₂, lt_max_of_lt_left hC₁, fun n ↦ ⟨(h₁ n).trans ?_, ?_⟩⟩
-    · gcongr
-      exact le_max_left _ _
-    · have h := h₂ n
-      rw [mul_neg, Real.exp_neg, ← div_eq_mul_inv, inv_eq_one_div,
-        div_le_div_iff₀ (ha n) (Real.exp_pos _), one_mul] at h
-      refine h.trans ?_
-      have := (ha n).le
-      gcongr
-      exact le_max_right _ _
-  · refine tendsto_inv_mul_log_of_forall_exists_eventually fun ε hε ↦ ?_
-    obtain ⟨C, hC, hn⟩ := h ε hε
-    exact ⟨C, hC, .of_forall hn⟩
+    refine ⟨max C₁ C₂, lt_max_of_lt_left hC₁, fun n ↦
+      ⟨(h₁ n).trans (by gcongr; exact le_max_left _ _), ?_⟩⟩
+    have h := h₂ n
+    rw [mul_neg, Real.exp_neg, ← div_eq_mul_inv, inv_eq_one_div,
+      div_le_div_iff₀ (ha n) (Real.exp_pos _), one_mul] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (ha n).le)
+  · exact tendsto_inv_mul_log_of_forall_exists_eventually fun ε hε ↦
+      (h ε hε).imp fun _ hC ↦ ⟨hC.1, .of_forall hC.2⟩
 
 /-- Finitely many sequences `a i` of positive numbers with rates `l i` satisfy the bounds of
 `TauCeti.tendsto_inv_mul_log_iff` with a common constant. -/

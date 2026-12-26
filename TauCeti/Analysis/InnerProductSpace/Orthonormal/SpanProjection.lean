@@ -61,8 +61,8 @@ theorem norm_starProjection_spanIndices_sq (b : OrthonormalBasis ι 𝕜 E) (s :
     [DecidablePred (· ∈ s)] [(b.spanIndices s).HasOrthogonalProjection] (x : E) :
     ‖(b.spanIndices s).starProjection x‖ ^ 2 = ∑ i with i ∈ s, ‖⟪b i, x⟫_𝕜‖ ^ 2 := by
   rw [(b.orthonormal.comp _ Subtype.val_injective).norm_starProjection_sq_eq_sum
-    (b.span_range_comp_subtypeVal_eq_spanIndices s),
-    Finset.sum_subtype (p := (· ∈ s)) _ (by simp)]
-  rfl
+    (b.span_range_comp_subtypeVal_eq_spanIndices s)]
+  simp only [Function.comp_apply]
+  exact (Finset.sum_subtype _ (by simp) fun i ↦ ‖⟪b i, x⟫_𝕜‖ ^ 2).symm
 
 end OrthonormalBasis

@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.InnerProductSpace.Positive
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Resolvents close to an orthogonal projection
@@ -72,8 +71,7 @@ theorem norm_ringInverse_one_add_adjoint_comp_self_sub_starProjection_le (C : E 
       (S.starProjection - V.starProjection) u - V.starProjection (adjoint C (C u)) +
         (u - S.starProjection u) := by
     have hw : V.starProjection w = V.starProjection u + V.starProjection (adjoint C (C u)) := by
-      rw [← map_add, ← hu]
-      rfl
+      rw [← map_add, ← hu, add_apply, one_apply_eq_self, comp_apply]
     rw [sub_apply, sub_apply, hw]
     abel
   rw [hsplit]

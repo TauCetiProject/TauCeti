@@ -68,6 +68,7 @@ noncomputable def diagGenerator (c : ι → ℝ) : EuclideanSpace ℝ ι →L[�
 
 variable (c) in
 /-- The coordinates of `diag(c) v`. -/
+@[simp]
 theorem diagGenerator_apply (v : EuclideanSpace ℝ ι) (i : ι) :
     diagGenerator c v i = c i * v i := by
   rw [diagGenerator, ofLp_toEuclideanCLM, mulVec_diagonal]
@@ -90,7 +91,6 @@ theorem ringInverse_diagGenerator (hc : ∀ i, c i ≠ 0) :
 theorem diagGenerator_single (i : ι) (a : ℝ) :
     diagGenerator c (EuclideanSpace.single i a) = c i • EuclideanSpace.single i a := by
   ext j
-  rw [diagGenerator_apply]
   rcases eq_or_ne j i with rfl | h <;> simp [*]
 
 /-- For nonzero entries, a vector lies in the slow subspace `V_t` of the constant generator
@@ -113,10 +113,7 @@ theorem mem_slowSubspace_diagGenerator_iff (hc : ∀ i, c i ≠ 0) (T : Ω → �
       PiLp.norm_single, ← norm_mul, ← diagGenerator_apply]
     exact PiLp.norm_apply_le _ i
   · intro h
-    have hsum : ∑ i, EuclideanSpace.single i (v i) = v := by
-      ext j
-      simp [Finset.sum_apply]
-    rw [← hsum]
+    rw [← show ∑ i, EuclideanSpace.single i (v i) = v by ext j; simp [Finset.sum_apply]]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     by_cases hi : v i = 0
     · convert Submodule.zero_mem _
@@ -158,18 +155,14 @@ theorem tendsto_log_norm_cocycle_diagGenerator (hc : ∀ i, c i ≠ 0) (T : Ω �
     have h := PiLp.norm_apply_le (diagGenerator (c ^ n) v) i
     rwa [diagGenerator_apply, Real.norm_eq_abs, abs_mul, Pi.pow_apply, abs_pow,
       ← diagGenerator_pow, ← cocycle_const (diagGenerator c) T n x] at h
-  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ eventually_lt_of_mem_slowSubspace
-    (fun n ↦ (by positivity : 0 < |c i| ^ n * |v i|).trans_le (hle n))
-    ((mem_slowSubspace_diagGenerator_iff hc T x).2 fun j hj ↦
-      Real.log_le_log (abs_pos.2 (hc j)) (hmax j hj)) hb⟩
-  have hlim : Tendsto (fun n : ℕ ↦ Real.log |c i| + Real.log |v i| / n) atTop
-      (𝓝 (Real.log |c i|)) := by
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat (Real.log |v i|)).const_add (Real.log |c i|)
-  filter_upwards [hlim.eventually_const_lt hb, eventually_ne_atTop 0] with n hn hn0
-  refine hn.trans_le (le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left
-    (Real.log_le_log (by positivity) (hle n)) (by positivity)))
-  rw [Real.log_mul (by positivity) hvi.ne', Real.log_pow]
-  field_simp
+  have hpos (n : ℕ) := (by positivity : 0 < |c i| ^ n * |v i|).trans_le (hle n)
+  refine tendsto_order.2 ⟨fun b hb ↦ eventually_lt_inv_mul_log_of_exp_le_mul (C := |v i|⁻¹)
+      (.of_forall hpos) (.of_forall fun n ↦ ?_) hb, fun b hb ↦
+    eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace hpos
+      ((mem_slowSubspace_diagGenerator_iff hc T x).2 fun j hj ↦
+        Real.log_le_log (abs_pos.2 (hc j)) (hmax j hj)) hb⟩
+  rw [Real.exp_natCast_mul, Real.exp_log hci, inv_mul_eq_div, le_div_iff₀ hvi]
+  exact hle n
 
 section TwoHalf
 
@@ -202,8 +195,7 @@ theorem lyapunovExponent_diagGenerator_two_half :
       lyapunovExponent (fun _ ↦ diagGenerator ![2, 1 / 2]) T 1 x = -Real.log 2 := by
   have hnorm (n : ℕ) : ‖diagGenerator ![2, 1 / 2] ^ n‖ = 2 ^ n := by
     have h : ((![2, 1 / 2] : Fin 2 → ℝ) ^ n) = ![2 ^ n, (1 / 2) ^ n] := by
-      ext i
-      fin_cases i <;> rfl
+      ext i; fin_cases i <;> rfl
     have hle : ((2 : ℝ) ^ n)⁻¹ ≤ 2 ^ n := (inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)).trans
       (one_le_pow₀ one_le_two)
     rw [diagGenerator_pow, diagGenerator, l2_opNorm_toEuclideanCLM, l2_opNorm_diagonal, h]
@@ -282,29 +274,6 @@ private theorem norm_cocycle_one_add_bounds (hN : N * N = 0) (T : Ω → Ω) (x 
     one_sub_mul_one_add_of_mul_self_eq_zero (by rw [smul_mul_smul_comm, hN, smul_zero]),
     one_apply_eq_self, abs_neg, Nat.abs_cast] at h
 
-/-- A sequence within linear factors of a positive constant has exponential rate `0`. -/
-private theorem tendsto_inv_mul_log_zero_of_linear_bounds {a : ℕ → ℝ} {b K : ℝ} (hb : 0 < b)
-    (hK : 0 ≤ K) (h : ∀ n : ℕ, a n ≤ (1 + n * K) * b ∧ b ≤ (1 + n * K) * a n) :
-    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (a n)) atTop (𝓝 0) := by
-  refine tendsto_inv_mul_log_of_forall_exists_eventually fun ε hε ↦ ?_
-  set C := max 1 (K / ε)
-  have hexp (n : ℕ) : 1 + n * K ≤ C * Real.exp (n * ε) := by
-    have hKC : n * K ≤ n * (C * ε) := by gcongr; exact (div_le_iff₀ hε).1 (le_max_right _ _)
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (by positivity))
-    linarith [le_max_left 1 (K / ε)]
-  refine ⟨C * max b b⁻¹, by positivity, .of_forall fun n ↦ ?_⟩
-  have ha : 0 < a n := pos_of_mul_pos_right (hb.trans_le (h n).2) (by positivity)
-  rw [zero_add, zero_sub, mul_neg, Real.exp_neg, inv_le_iff_one_le_mul₀ (Real.exp_pos _)]
-  constructor
-  · calc a n ≤ C * Real.exp (n * ε) * b := (h n).1.trans (by gcongr; exact hexp n)
-      _ = C * b * Real.exp (n * ε) := by ring
-      _ ≤ _ := by gcongr; exact le_max_left _ _
-  · calc 1 = b⁻¹ * b := (inv_mul_cancel₀ hb.ne').symm
-      _ ≤ max b b⁻¹ * (C * Real.exp (n * ε) * a n) := by
-        gcongr
-        exacts [le_max_right _ _, (h n).2.trans (by gcongr; exact hexp n)]
-      _ = _ := by ring
-
 /-- For `N² = 0`, every nonzero vector has the exact growth rate `0` under the constant generator
 `1 + N`. -/
 theorem tendsto_log_norm_cocycle_one_add (hN : N * N = 0) (T : Ω → Ω) (x : Ω) {v : E}
@@ -323,13 +292,8 @@ private theorem tendsto_log_opNorm_cocycle_one_add [Nontrivial E] (hN : N * N = 
   · rw [mul_one]
     exact opNorm_le_bound _ (by positivity) fun w ↦ (norm_cocycle_one_add_bounds hN T x n w).1
   · refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hv)
-    calc 1 * ‖v‖ ≤ (1 + n * ‖N‖) * ‖cocycle (fun _ ↦ 1 + N) T n x v‖ := by
-          rw [one_mul]
-          exact (norm_cocycle_one_add_bounds hN T x n v).2
-      _ ≤ (1 + n * ‖N‖) * (‖cocycle (fun _ ↦ 1 + N) T n x‖ * ‖v‖) := by
-          gcongr
-          exact le_opNorm _ v
-      _ = _ := (mul_assoc _ _ _).symm
+    rw [one_mul, mul_assoc]
+    exact (norm_cocycle_one_add_bounds hN T x n v).2.trans (by gcongr; exact le_opNorm _ v)
 
 /-- For `N² = 0`, the slow subspace `V_t` of the constant generator `1 + N` is zero for `t < 0` and
 the whole space for `0 ≤ t`. -/
@@ -360,10 +324,7 @@ theorem oseledetsSpace_one_add (hN : N * N = 0) (T : Ω ≃ᵐ Ω) (x : Ω) (t :
     oseledetsSpace (fun _ ↦ 1 + N) T x t = if t = 0 then ⊤ else ⊥ := by
   rw [oseledetsSpace_def, backwardGenerator_one_add hN, slowSubspace_one_add hN,
     slowSubspace_one_add (by rw [neg_mul_neg, hN])]
-  rcases lt_trichotomy t 0 with h | rfl | h
-  · simp [h, h.ne]
-  · simp
-  · simp [h, h.ne']
+  rcases lt_trichotomy t 0 with h | rfl | h <;> simp [*, ne_of_lt, ne_of_gt]
 
 end Unipotent
 
@@ -379,17 +340,13 @@ noncomputable def jordanBlock : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSp
 theorem jordanBlock_eq_one_add :
     jordanBlock = 1 + toEuclideanCLM (𝕜 := ℝ) !![0, 1; 0, 0] := by
   rw [jordanBlock, ← map_one (toEuclideanCLM (n := Fin 2) (𝕜 := ℝ)), ← map_add]
-  congr 1
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  exact congrArg _ (by ext i j; fin_cases i <;> fin_cases j <;> simp)
 
 /-- The nilpotent part of the Jordan block has square zero. -/
 theorem toEuclideanCLM_nilpotent_mul_self :
     toEuclideanCLM (𝕜 := ℝ) !![0, 1; 0, 0] * toEuclideanCLM (𝕜 := ℝ) !![0, 1; 0, 0] = 0 := by
   rw [← map_mul, ← map_zero (toEuclideanCLM (n := Fin 2) (𝕜 := ℝ))]
-  congr 1
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  exact congrArg _ (by ext i j; fin_cases i <;> fin_cases j <;> simp)
 
 /-- The eigenvectors of the Jordan block `!![1, 1; 0, 1]` are the nonzero vectors of the first
 axis, all with eigenvalue `1`. -/

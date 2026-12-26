@@ -12,9 +12,9 @@ import TauCeti.Probability.Ergodic.PointwiseErgodic
 /-!
 # Growth of an integrable function along orbits
 
-Let `T` preserve a finite measure and let `f` be integrable with values in a Banach space.
-Birkhoff's pointwise ergodic theorem gives `f (T^n x) / n → 0` for almost every `x`, because the
-terms of a sequence with convergent averages are `o(n)`. Applied to `log⁺ ‖A‖` for an
+Let `T` preserve a finite measure and let `f` be integrable with values in a normed space.
+Birkhoff's pointwise ergodic theorem for `‖f‖` gives `f (T^n x) / n → 0` for almost every `x`,
+because the terms of a sequence with convergent averages are `o(n)`. Applied to `log⁺ ‖A‖` for an
 operator-valued function `A`, this is the temperedness of the factors of a linear cocycle.
 
 ## Main results
@@ -32,14 +32,16 @@ open Filter MeasureTheory Topology
 
 namespace MeasureTheory.MeasurePreserving
 
-/-- For an integrable Banach-valued function `f` and a map `T` preserving a finite measure,
-`(1 / n) f (T^n x) → 0` for almost every `x`. -/
+/-- For an integrable function `f` with values in a normed space and a map `T` preserving a finite
+measure, `(1 / n) f (T^n x) → 0` for almost every `x`. -/
 theorem ae_tendsto_inv_smul_iterate {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {T : Ω → Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [IsFiniteMeasure μ] {T : Ω → Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hT : MeasurePreserving T μ μ) {f : Ω → E} (hf : Integrable f μ) :
     ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • f (T^[n] x)) atTop (𝓝 0) := by
-  filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hf] with x hx
-  -- `(1 / n) f (T^n x) = ((n + 1) / n) (S_{n+1} / (n + 1)) - S_n / n` for the Birkhoff sums `S_n`.
+  filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hf.norm] with x hx
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  -- `(1 / n) ‖f (T^n x)‖ = ((n + 1) / n) (S_{n+1} / (n + 1)) - S_n / n` for the Birkhoff sums `S_n`
+  -- of `‖f‖`.
   have h1 : Tendsto (fun n : ℕ ↦ 1 + (n : ℝ)⁻¹) atTop (𝓝 1) := by
     simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1
   have h2 := (h1.smul (hx.comp (tendsto_add_atTop_nat 1))).sub hx
@@ -52,6 +54,6 @@ theorem ae_tendsto_inv_smul_iterate {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
     push_cast
     field_simp
   rw [Function.comp_apply, birkhoffAverage, birkhoffAverage, birkhoffSum_succ_apply, smul_smul, hc,
-    smul_add, add_sub_cancel_left]
+    smul_add, add_sub_cancel_left, norm_smul, norm_inv, Real.norm_natCast, smul_eq_mul]
 
 end MeasureTheory.MeasurePreserving

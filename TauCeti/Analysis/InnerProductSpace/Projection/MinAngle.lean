@@ -13,10 +13,11 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 # The least angle between two subspaces
 
 For two subspaces `U` and `W` of a real inner product space, `U.minAngle W` is the infimum of the
-angles between nonzero vectors of `U` and nonzero vectors of `W`. In finite dimension it is the last
-of the principal angles from `U` to `W` (`Submodule.principalAngles`), and its sine, the minimal
-stretch of the orthogonal projection of `U` onto `Wᗮ`, measures how well the two subspaces are
-separated. Unlike the list of principal angles, it is symmetric without assuming `dim U = dim W`.
+angles between nonzero vectors of `U` and nonzero vectors of `W`. In finite dimension and for
+`W ≠ 0` it is the last of the principal angles from `U` to `W` (`Submodule.principalAngles`), and
+its sine, the minimal stretch of the orthogonal projection of `U` onto `Wᗮ`, measures how well the
+two subspaces are separated. Unlike the list of principal angles, it is symmetric without assuming
+`dim U = dim W`.
 
 ## Main definitions
 
@@ -25,8 +26,11 @@ separated. Unlike the list of principal angles, it is symmetric without assuming
 ## Main results
 
 * `Submodule.minAngle_comm`: the least angle is symmetric.
-* `Submodule.minAngle_eq_principalAngles`: the least angle is the last principal angle.
-* `Submodule.sin_minAngle_eq_minimalStretch`: its sine is the least principal sine.
+* `Submodule.le_minAngle_iff`: the lower bounds of the angles, for nonzero subspaces.
+* `Submodule.minAngle_eq_principalAngles`: for `W ≠ 0`, the least angle is the last principal angle.
+* `Submodule.sin_minAngle_eq_minimalStretch`: for `W ≠ 0`, its sine is the least principal sine.
+* `Submodule.minAngle_pos_iff`: the least angle of nonzero subspaces is positive exactly when they
+  are disjoint.
 * `Submodule.minAngle_bot_left`, `Submodule.minAngle_bot_right`: the least angle is `0`, by
   convention, when one of the subspaces is zero.
 
@@ -84,6 +88,36 @@ theorem minAngle_le_angle {u w : E} (hu : u ∈ U) (hw : w ∈ W) (hu0 : u ≠ 0
     U.minAngle W ≤ angle u w :=
   csInf_le ⟨0, by rintro _ ⟨u, -, w, -, -, -, rfl⟩; exact angle_nonneg _ _⟩
     ⟨u, hu, w, hw, hu0, hw0, rfl⟩
+
+/-- The least angle between two nonzero subspaces is at least `θ` if and only if the angle between
+any two of their nonzero vectors is. -/
+theorem le_minAngle_iff (hU : U ≠ ⊥) (hW : W ≠ ⊥) {θ : ℝ} :
+    θ ≤ U.minAngle W ↔ ∀ u ∈ U, ∀ w ∈ W, u ≠ 0 → w ≠ 0 → θ ≤ angle u w := by
+  obtain ⟨u, hu, hu0⟩ := U.exists_mem_ne_zero_of_ne_bot hU
+  obtain ⟨w, hw, hw0⟩ := W.exists_mem_ne_zero_of_ne_bot hW
+  refine ⟨fun h u hu w hw hu0 hw0 ↦ h.trans (minAngle_le_angle hu hw hu0 hw0), fun h ↦
+    le_csInf ⟨_, u, hu, w, hw, hu0, hw0, rfl⟩ ?_⟩
+  rintro _ ⟨u, hu, w, hw, hu0, hw0, rfl⟩
+  exact h u hu w hw hu0 hw0
+
+variable (U W) in
+/-- The least angle is nonnegative. -/
+theorem minAngle_nonneg : 0 ≤ U.minAngle W :=
+  Real.sInf_nonneg <| by rintro _ ⟨u, -, w, -, -, -, rfl⟩; exact angle_nonneg _ _
+
+variable (U W) in
+/-- The least angle is at most a right angle. -/
+theorem minAngle_le_pi_div_two : U.minAngle W ≤ π / 2 := by
+  rcases eq_or_ne U ⊥ with rfl | hU
+  · simpa using Real.pi_div_two_pos.le
+  rcases eq_or_ne W ⊥ with rfl | hW
+  · simpa using Real.pi_div_two_pos.le
+  obtain ⟨u, hu, hu0⟩ := U.exists_mem_ne_zero_of_ne_bot hU
+  obtain ⟨w, hw, hw0⟩ := W.exists_mem_ne_zero_of_ne_bot hW
+  -- One of the angles of `u` with `w` and with `-w` is at most `π / 2`.
+  have h := minAngle_le_angle hu (W.neg_mem hw) hu0 (neg_ne_zero.2 hw0)
+  rw [angle_neg_right] at h
+  linarith [minAngle_le_angle hu hw hu0 hw0]
 
 section FiniteDimensional
 
@@ -143,6 +177,20 @@ theorem sin_minAngle_eq_minimalStretch (hW : W ≠ ⊥) :
     Real.sin (U.minAngle W) = (U.sinThetaEmbedding W).toLinearMap.minimalStretch := by
   rw [minAngle_eq_principalAngles hW, sin_principalAngles, LinearMap.minimalStretch_def,
     singularValues_sinThetaEmbedding]
+
+/-- The least angle between two nonzero subspaces is positive if and only if they are disjoint. -/
+theorem minAngle_pos_iff (hU : U ≠ ⊥) (hW : W ≠ ⊥) : 0 < U.minAngle W ↔ Disjoint U W := by
+  refine ⟨fun h ↦ disjoint_def.2 fun v hvU hvW ↦ by_contra fun hv ↦ ?_, fun h ↦ ?_⟩
+  · exact (h.trans_le (minAngle_le_angle hvU hvW hv hv)).ne' (angle_self hv)
+  · have := nontrivial_iff_ne_bot.2 hU
+    refine (minAngle_nonneg U W).lt_of_ne' fun h0 ↦ ?_
+    have hpos := (LinearMap.minimalStretch_pos_iff (U.sinThetaEmbedding W).toLinearMap).2
+      ((injective_iff_map_eq_zero _).2 fun u hu ↦ ?_)
+    · rw [← sin_minAngle_eq_minimalStretch hW, h0, Real.sin_zero] at hpos
+      exact hpos.false
+    · rw [ContinuousLinearMap.coe_coe, sinThetaEmbedding_apply, starProjection_apply_eq_zero_iff,
+        orthogonal_orthogonal] at hu
+      exact Subtype.ext (disjoint_def.1 h u u.property hu)
 
 end FiniteDimensional
 

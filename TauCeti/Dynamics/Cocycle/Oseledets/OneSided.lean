@@ -86,8 +86,7 @@ theorem aestronglyMeasurable_starProjection_slowSubspace (t : ℝ) :
     have hle : (lyapunovExponent A T i x - t)⁻¹ < δ x := by
       have := Finset.single_le_sum (f := fun i ↦ (max (lyapunovExponent A T i x - t) 0)⁻¹)
         (fun i _ ↦ by positivity) (Finset.mem_range.2 hi)
-      simp only [max_eq_left hpos.le] at this
-      exact this.trans_lt (lt_one_add _)
+      exact (max_eq_left hpos.le ▸ this).trans_lt (lt_one_add _)
     linarith [inv_lt_of_inv_lt₀ hpos hle]
   have hδm : AEMeasurable δ μ := by
     refine aemeasurable_const.add (Finset.aemeasurable_fun_sum _ fun i _ ↦ ?_)

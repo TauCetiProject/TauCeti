@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Resolvent
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SpanProjection
 import TauCeti.Analysis.InnerProductSpace.SingularValues.TemperedSequence
+import TauCeti.Data.Finset.Jumps
 import TauCeti.Dynamics.Cocycle.SingularValues
 
 /-!
@@ -29,11 +30,6 @@ vectors, their dimensions count the rates, and every nonzero vector has an exact
 ## Main results
 
 * `TauCeti.norm_cocycle_apply_pos`: `‖A_n(x) v‖ > 0` for `v ≠ 0`.
-* `TauCeti.eventually_lt_of_mem_slowSubspace`: the growth rate of a vector of `V_t(x)`.
-* `TauCeti.mem_slowSubspace_iff_of_tendsto`: a vector with exact growth rate `l` lies in `V_t(x)`
-  exactly when `l ≤ t`.
-* `TauCeti.exists_norm_cocycle_comp_starProjection_slowSubspace_le`: a growth bound that is uniform
-  on the unit ball of `V_t(x)`.
 * `TauCeti.finrank_slowSubspace_eq_of_tendsto`: `dim V_t(x) = #{i < dim E | rate i ≤ t}`.
 * `TauCeti.tendsto_starProjection_spanIndices_rightSingularBasis`: the projections onto the spans of
   the right singular vectors of `A_n(x)` with rate at most `t` converge to that onto `V_t(x)`.
@@ -56,32 +52,6 @@ open scoped Ring InnerProductSpace
 
 namespace TauCeti
 
-section Rate
-
-variable {Ω 𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} {v : E} {l t : ℝ}
-
-/-- If `v ∈ V_t(x)` and `‖A_n(x) v‖` is positive for all `n`, then the growth rate of `v` is
-eventually less than any `b > t`. -/
-theorem eventually_lt_of_mem_slowSubspace (hv : ∀ n, 0 < ‖cocycle A T n x v‖)
-    (h : v ∈ slowSubspace A T x t) {b : ℝ} (hb : t < b) :
-    ∀ᶠ n : ℕ in atTop, (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x v‖ < b := by
-  obtain ⟨C, hC⟩ := mem_slowSubspace_iff.1 h ((b - t) / 2) (by linarith)
-  exact eventually_inv_mul_log_lt_of_le_mul_exp (.of_forall hv) (.of_forall hC) (by linarith)
-
-/-- If `‖A_n(x) v‖` is positive for all `n` and grows at the exact rate `l`, then `v` lies in the
-slow subspace `V_t(x)` if and only if `l ≤ t`. -/
-theorem mem_slowSubspace_iff_of_tendsto (hv : ∀ n, 0 < ‖cocycle A T n x v‖)
-    (h : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x v‖) atTop (𝓝 l)) :
-    v ∈ slowSubspace A T x t ↔ l ≤ t := by
-  refine ⟨fun hvt ↦ le_of_forall_pos_le_add fun ε hε ↦ le_of_tendsto h
-    ((eventually_lt_of_mem_slowSubspace hv hvt (lt_add_of_pos_right t hε)).mono fun _ ↦ le_of_lt),
-    fun hlt ↦ mem_slowSubspace_iff.2 fun ε hε ↦ ?_⟩
-  obtain ⟨C, hC, h⟩ := (tendsto_inv_mul_log_iff hv).1 h ε hε
-  exact ⟨C, fun n ↦ (h n).1.trans (by gcongr)⟩
-
-end Rate
-
 variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} {rate : ℕ → ℝ}
 
@@ -89,35 +59,7 @@ variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 theorem norm_cocycle_apply_pos {Ω 𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} (hx : ∀ n, IsUnit (A (T^[n] x)))
     {v : E} (hv : v ≠ 0) (n : ℕ) : 0 < ‖cocycle A T n x v‖ :=
-  norm_pos_iff.2 <| (map_ne_zero_iff _
-    (isHomeomorph_of_isUnit (isUnit_cocycle fun j _ ↦ hx j)).injective).2 hv
-
-omit [FiniteDimensional 𝕜 E] in
-/-- The growth bound that is uniform on the unit ball of `V_t(x)`, in terms of the orthogonal
-projection onto `V_t(x)`: for every `ε > 0` there is `C` with `‖A_n(x) P‖ ≤ C e^(n (t + ε))`. -/
-theorem exists_norm_cocycle_comp_starProjection_slowSubspace_le {t : ℝ}
-    [FiniteDimensional 𝕜 (slowSubspace A T x t)] {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ‖cocycle A T n x ∘L (slowSubspace A T x t).starProjection‖ ≤
-      C * Real.exp (n * (t + ε)) := by
-  have := FiniteDimensional.completeSpace 𝕜 (slowSubspace A T x t)
-  obtain ⟨C, hC, h⟩ := exists_norm_comp_subtypeL_slowSubspace_le (A := A) (T := T) (x := x)
-    (t := t) hε
-  refine ⟨C, hC, fun n ↦ opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
-  refine (le_of_opNorm_le _ (h n) ((slowSubspace A T x t).orthogonalProjectionOnto v)).trans ?_
-  gcongr
-  exact Submodule.norm_starProjection_apply_le _ v
-
-/-- Above the finitely many rates that are at most `t` there is a gap. -/
-private theorem exists_gt_forall_le (rate : ℕ → ℝ) (d : ℕ) (t : ℝ) :
-    ∃ s > t, ∀ i < d, t < rate i → s ≤ rate i := by
-  have h : ∀ᶠ s in 𝓝[>] t, ∀ i ∈ Finset.range d, t < rate i → s ≤ rate i := by
-    rw [Filter.eventually_all_finset]
-    intro i _
-    by_cases hi : t < rate i
-    · filter_upwards [Ioo_mem_nhdsGT hi] with s hs _ using hs.2.le
-    · exact .of_forall fun _ h ↦ absurd h hi
-  obtain ⟨s, hs, hst⟩ := (h.and self_mem_nhdsWithin).exists
-  exact ⟨s, hst, fun i hi ↦ hs i (Finset.mem_range.2 hi)⟩
+  norm_pos_iff.2 ((map_ne_zero_iff _ (injective_cocycle fun j _ ↦ hx j)).2 hv)
 
 /-! The results below share the following hypotheses on the orbit of `x`. -/
 
@@ -153,11 +95,9 @@ private theorem exists_norm_cocycle_succ_le {ε : ℝ} (hε : 0 < ε) :
     exact le_max_left _ _
   · have hinv : cocycle A T n x v = (A (T^[n] x))⁻¹ʳ (cocycle A T (n + 1) x v) := by
       rw [cocycle_succ, ← mul_apply_eq_comp, ← mul_assoc, Ring.inverse_mul_cancel _ (hx n), one_mul]
-    calc ‖cocycle A T n x v‖ = ‖(A (T^[n] x))⁻¹ʳ (cocycle A T (n + 1) x v)‖ := by rw [← hinv]
-      _ ≤ C₂ * Real.exp (n * ε) * ‖cocycle A T (n + 1) x v‖ := le_of_opNorm_le _ (h₂ n) _
-      _ ≤ _ := by
-        gcongr
-        exact le_max_right _ _
+    refine (congrArg norm hinv).trans_le ((le_of_opNorm_le _ (h₂ n) _).trans ?_)
+    gcongr
+    exact le_max_right _ _
 
 end Tempered
 
@@ -166,16 +106,15 @@ include hlim
 /-- The component of a vector orthogonal to the right singular vectors of rate at most `t` is
 stretched at least at the least rate `s` above `t`. -/
 private theorem exists_norm_starProjection_orthogonal_le
-    {s t : ℝ} (hs : ∀ i < finrank 𝕜 E, t < rate i → s ≤ rate i) {ε : ℝ} (hε : 0 < ε) :
+    {s t : ℝ} (hs : ∀ r ∈ (Finset.range (finrank 𝕜 E)).image rate, t < r → s < r) {ε : ℝ}
+    (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (v : E), Real.exp (n * (s - ε)) *
       ‖((cocycle A T n x).toLinearMap.rightSingularBasis.spanIndices
         {i | rate i ≤ t})ᗮ.starProjection v‖ ≤ C * ‖cocycle A T n x v‖ := by
-  have hpos (n : ℕ) (i : Fin (finrank 𝕜 E)) : 0 < (cocycle A T n x).toLinearMap.singularValues i :=
-    (cocycle A T n x).toLinearMap.injective_iff_forall_lt_finrank_singularValues_pos.mp
-      (isHomeomorph_of_isUnit (isUnit_cocycle fun j _ ↦ hx j)).injective i i.isLt
   obtain ⟨C, hC, h⟩ := exists_forall_le_mul_exp_of_tendsto
     (a := fun (i : Fin (finrank 𝕜 E)) n ↦ (cocycle A T n x).toLinearMap.singularValues i)
-    (fun i n ↦ hpos n i) (fun i ↦ hlim i i.isLt) hε
+    (fun i n ↦ (LinearMap.injective_iff_forall_lt_finrank_singularValues_pos _).mp
+      (injective_cocycle fun j _ ↦ hx j) i i.isLt) (fun i ↦ hlim i i.isLt) hε
   refine ⟨C, hC, fun n v ↦ ?_⟩
   simp only [OrthonormalBasis.orthogonal_spanIndices]
   rw [← div_le_iff₀' hC, mul_div_right_comm]
@@ -184,7 +123,7 @@ private theorem exists_norm_starProjection_orthogonal_le
   rw [div_le_iff₀' hC]
   refine le_trans ?_ (h i n).2
   gcongr
-  exact hs i i.isLt (not_le.1 hi)
+  exact (hs _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 i.isLt)) (not_le.1 hi)).le
 
 include h₁ h₂
 
@@ -195,12 +134,11 @@ slow subspace `V_t(x)` is the number of indices `i < dim E` with `rate i ≤ t`.
 theorem finrank_slowSubspace_eq_of_tendsto (t : ℝ) :
     finrank 𝕜 (slowSubspace A T x t) =
       ((Finset.range (finrank 𝕜 E)).filter fun i ↦ rate i ≤ t).card := by
-  have hunit (n : ℕ) : IsUnit (cocycle A T n x) := isUnit_cocycle fun j _ ↦ hx j
-  refine le_antisymm
-    (finrank_slowSubspace_le_of_tendsto_log_singularValues hunit hlim t) ?_
+  refine le_antisymm (finrank_slowSubspace_le_of_tendsto_log_singularValues
+    (fun _ ↦ isUnit_cocycle fun j _ ↦ hx j) hlim t) ?_
   obtain ⟨w, hw, hbound⟩ := exists_orthonormal_forall_norm_apply_le
     (B := fun n ↦ (cocycle A T n x).toLinearMap) (rate := fun i ↦ rate i)
-    (fun n ↦ (isHomeomorph_of_isUnit (hunit n)).injective) (fun i ↦ hlim i i.isLt)
+    (fun n ↦ injective_cocycle fun j _ ↦ hx j) (fun i ↦ hlim i i.isLt)
     (fun ε hε ↦ exists_norm_cocycle_succ_le hx h₁ h₂ hε) t
   have hmem (i) : w i ∈ slowSubspace A T x t := mem_slowSubspace_iff.2 (hbound i)
   have hli : LinearIndependent 𝕜 fun i ↦ (⟨w i, hmem i⟩ : slowSubspace A T x t) :=
@@ -218,7 +156,8 @@ theorem tendsto_starProjection_spanIndices_rightSingularBasis (t : ℝ) :
   set V := slowSubspace A T x t
   set S : ℕ → Submodule 𝕜 E := fun n ↦
     (cocycle A T n x).toLinearMap.rightSingularBasis.spanIndices {i | rate i ≤ t}
-  obtain ⟨s, hst, hs⟩ := exists_gt_forall_le rate (finrank 𝕜 E) t
+  obtain ⟨s, hst, -, hs⟩ :=
+    ((Finset.range (finrank 𝕜 E)).image rate).exists_right_gap (lt_add_one t)
   have hε : 0 < (s - t) / 4 := by linarith
   obtain ⟨C, hC, hlow⟩ := exists_norm_starProjection_orthogonal_le hx hlim hs hε
   obtain ⟨D, hD, hup⟩ := exists_norm_comp_subtypeL_slowSubspace_le (A := A) (T := T) (x := x)
@@ -270,7 +209,8 @@ private theorem eventually_gt_of_notMem_slowSubspace {t : ℝ} {v : E}
     (hv : v ∉ slowSubspace A T x t) :
     ∀ᶠ n : ℕ in atTop, t < (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x v‖ := by
   have hv0 : v ≠ 0 := fun h ↦ hv (h ▸ Submodule.zero_mem _)
-  obtain ⟨s, hst, hs⟩ := exists_gt_forall_le rate (finrank 𝕜 E) t
+  obtain ⟨s, hst, -, hs⟩ :=
+    ((Finset.range (finrank 𝕜 E)).image rate).exists_right_gap (lt_add_one t)
   obtain ⟨C, _, hlow⟩ := exists_norm_starProjection_orthogonal_le hx hlim hs
     (half_pos (sub_pos.2 hst))
   -- The component orthogonal to the slow right singular vectors is bounded below.
@@ -283,16 +223,11 @@ private theorem eventually_gt_of_notMem_slowSubspace {t : ℝ} {v : E}
     have h := ((ContinuousLinearMap.apply 𝕜 E v).continuous.tendsto _).comp
       (tendsto_starProjection_spanIndices_rightSingularBasis hx hlim h₁ h₂ t)
     simpa [P, Submodule.starProjection_orthogonal'] using (h.const_sub v).norm
-  have hinv : ∀ᶠ n : ℕ in atTop, ‖cocycle A T n x v‖⁻¹ ≤
-      C / (‖P‖ / 2) * Real.exp (n * -(s - (s - t) / 2)) := by
-    filter_upwards [hPlim.eventually_const_le (half_lt_self hP)] with n hn
-    have hle := (mul_le_mul_of_nonneg_left hn (Real.exp_pos _).le).trans (hlow n v)
-    rw [mul_neg, Real.exp_neg, ← div_eq_mul_inv, div_div, le_div_iff₀ (by positivity),
-      inv_mul_le_iff₀ (norm_cocycle_apply_pos hx hv0 n)]
-    linarith
-  filter_upwards [eventually_inv_mul_log_lt_of_le_mul_exp (b := -t) (.of_forall fun n ↦
-    inv_pos.2 (norm_cocycle_apply_pos hx hv0 n)) hinv (by linarith)] with n hn
-  rwa [Real.log_inv, mul_neg, neg_lt_neg_iff] at hn
+  refine eventually_lt_inv_mul_log_of_exp_le_mul (C := C / (‖P‖ / 2)) (s := s - (s - t) / 2)
+    (.of_forall (norm_cocycle_apply_pos hx hv0)) ?_ (by linarith)
+  filter_upwards [hPlim.eventually_const_le (half_lt_self hP)] with n hn
+  rw [div_mul_eq_mul_div, le_div_iff₀ (half_pos hP)]
+  exact (mul_le_mul_of_nonneg_left hn (Real.exp_pos _).le).trans (hlow n v)
 
 /-- **Exact growth rates.** Under the hypotheses of `TauCeti.finrank_slowSubspace_eq_of_tendsto`,
 every nonzero vector `v` has an exact exponential growth rate along the orbit of `x`, and this rate
@@ -316,7 +251,7 @@ theorem exists_tendsto_log_norm_cocycle_apply {v : E} (hv : v ≠ 0) :
   obtain ⟨hid, hvi⟩ := Finset.mem_filter.1 hi
   refine ⟨i, Finset.mem_range.1 hid, tendsto_order.2 ⟨fun b hb ↦
     eventually_gt_of_notMem_slowSubspace hx hlim h₁ h₂ fun hvb ↦ ?_, fun b hb ↦
-    eventually_lt_of_mem_slowSubspace (norm_cocycle_apply_pos hx hv) hvi hb⟩⟩
+    eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace (norm_cocycle_apply_pos hx hv) hvi hb⟩⟩
   obtain ⟨k, hk, hkb⟩ := hI hvb
   exact ((hmin k hk).trans hkb).not_gt hb
 
@@ -331,9 +266,11 @@ theorem tendsto_ringInverse_starProjection_slowSubspace {t τ : ℝ} (htτ : t <
       ((Real.exp (-(n * τ)) : 𝕜) • cocycle A T n x))⁻¹ʳ)
       atTop (𝓝 (slowSubspace A T x t).starProjection) := by
   let := FiniteDimensional.completeSpace 𝕜 E
-  obtain ⟨s, hs, hsr⟩ := exists_gt_forall_le rate (finrank 𝕜 E) τ
+  obtain ⟨s, hs, -, hsr⟩ :=
+    ((Finset.range (finrank 𝕜 E)).image rate).exists_right_gap (lt_add_one τ)
   obtain ⟨C, hC, hlow⟩ := exists_norm_starProjection_orthogonal_le hx hlim
-    (fun i hi hti ↦ hsr i hi (hτ i hi hti)) (half_pos (sub_pos.2 hs))
+    (Finset.forall_mem_image.2 fun i hi hti ↦ hsr _ (Finset.mem_image_of_mem _ hi)
+      (hτ i (Finset.mem_range.1 hi) hti)) (half_pos (sub_pos.2 hs))
   obtain ⟨D, _, hup⟩ := exists_norm_cocycle_comp_starProjection_slowSubspace_le (A := A) (T := T)
     (x := x) (t := t) (half_pos (sub_pos.2 htτ))
   have hnorm (n : ℕ) : ‖(Real.exp (-(n * τ)) : 𝕜)‖ = Real.exp (-(n * τ)) := by
