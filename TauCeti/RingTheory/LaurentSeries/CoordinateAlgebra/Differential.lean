@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Bases
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -292,7 +293,7 @@ private theorem exists_nat_forall_smul_mem {σ : 𝒜 →+* S}
     ∃ N : ℕ, (∀ f : 𝒜, proj N f = 0 → ∀ x : M, σ f • x ∈ U) ∧
       ∀ p : ι × ℤ, p.2 < -(N : ℤ) → m p ∈ U := by
   obtain ⟨N₁, h₁⟩ := hσ U hU
-  obtain ⟨N₂, -, h₂⟩ := (hasBasis_comap_snd_atBot.tendsto_left_iff.1 hm) U hU
+  obtain ⟨N₂, -, h₂⟩ := (atBot_basis_Iio_neg_natCast.comap _).tendsto_left_iff.1 hm U hU
   exact ⟨max N₁ N₂, fun f hf ↦ h₁ f (proj_eq_zero_of_le (le_max_left _ _) hf),
     fun p hp ↦ h₂ (show p.2 < -(N₂ : ℤ) by omega)⟩
 
@@ -367,10 +368,13 @@ private def dCoord (p : ι × ℤ) : Ω :=
       by_contra h
       exact hq (by rw [Pi.single_eq_of_ne h, map_zero])
 
-open Classical in
-private theorem coeff_dCoord (p q : ι × ℤ) :
+private theorem coeff_dCoord (p q : ι × ℤ) [Decidable (p = q)] :
     coeff p (dCoord (k := k) q) = if p = q then 1 else 0 := by
-  rw [dCoord, coeff_ofCoeff, Pi.single_apply]
+  classical
+  rw [dCoord, coeff_ofCoeff]
+  split_ifs with h
+  · rw [h, Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne h]
 
 section Polynomial
 
@@ -408,6 +412,7 @@ end Polynomial
 
 private theorem dPoly_mem_stageKer {N : ℕ} {f : MvPolynomial (ι × ℤ) k}
     (hf : proj N (ofMvPolynomial ι k f) = 0) : dPoly f ∈ stageKer ι k N := by
+  classical
   rw [proj_ofMvPolynomial_eq_zero_iff] at hf
   induction hf using Submodule.span_induction with
   | zero => simp
@@ -475,13 +480,15 @@ private theorem d_coord (p : ι × ℤ) : d ι k (coord p.1 p.2) = dCoord p := b
 theorem coeff_d_coord [DecidableEq ι] (p : ι × ℤ) (i : ι) (j : ℤ) :
     coeff p (d ι k (coord i j)) = if p = (i, j) then 1 else 0 := by
   rw [d_coord (i, j), coeff_dCoord]
-  congr
 
 /-- The coefficients of the differential of `x` are the partial derivatives of `x`, computed in the
 stages. -/
 theorem proj_coeff_d {N : ℕ} (p : StageIndex ι N) (x : 𝒜) :
     proj N (coeff p.val (d ι k x)) = pderiv p (proj N x) := by
   classical
+  -- It suffices to compare the two sides on the dense polynomials, once the equation defines a
+  -- closed set. The stage has no topology of its own. We give it the discrete one, for which
+  -- `proj N` is continuous, since its kernel is open, and every map out of the stage is continuous.
   let : TopologicalSpace (Stage ι k N) := ⊥
   have : DiscreteTopology (Stage ι k N) := ⟨rfl⟩
   have hproj : Continuous (proj (ι := ι) (k := k) N) :=
@@ -564,8 +571,8 @@ is small. Then every continuous derivation `D` with values in `M` factors throug
 continuous linear map with the values `D q_(i,j)` on the `dq_(i,j)`. By
 `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.linearMap_ext_of_continuous` this is the
 only continuous linear map through which `D` factors. -/
-theorem lift_d {M : Type*} [AddCommGroup M] [Module k M] [Module 𝒜 M] [IsScalarTower k 𝒜 M]
-    [UniformSpace M] [IsUniformAddGroup M] [IsLinearTopology 𝒜 M] [CompleteSpace M] [T2Space M]
+theorem lift_d {M : Type*} [AddCommGroup M] [Module k M] [Module 𝒜 M] [UniformSpace M]
+    [IsUniformAddGroup M] [IsLinearTopology 𝒜 M] [CompleteSpace M] [T2Space M]
     (hM : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : M, f • x ∈ U)
     {D : Derivation k 𝒜 M} (hD : Continuous D) (x : 𝒜) :
     lift (RingHom.id 𝒜) (by simpa only [RingHom.id_apply] using hM)
@@ -575,9 +582,20 @@ theorem lift_d {M : Type*} [AddCommGroup M] [Module k M] [Module 𝒜 M] [IsScal
     simpa only [RingHom.id_apply] using hM
   have hm : Tendsto (fun p : ι × ℤ ↦ D (coord p.1 p.2)) (comap Prod.snd atBot) (𝓝 0) :=
     (hD.tendsto' 0 0 (map_zero D)).comp tendsto_coord
-  have h : (lift (RingHom.id 𝒜) hσ _ hm).compDer (d ι k) = D :=
-    derivation_ext_of_continuous ((continuous_lift hσ hm).comp continuous_d) hD fun i j ↦ by simp
-  simpa using Derivation.congr_fun h x
+  -- Both sides are continuous and additive, satisfy the Leibniz rule and vanish on constants. The
+  -- left side is not bundled as a derivation over `k`, since `k` need not act on `M` through `𝒜`.
+  refine congrFun (((continuous_lift hσ hm).comp continuous_d).ext_on dense_adjoin_range_coord hD
+    fun y hy ↦ ?_) x
+  rw [Function.comp_apply]
+  induction hy using Algebra.adjoin_induction with
+  | mem y hy =>
+    obtain ⟨p, rfl⟩ := hy
+    exact lift_d_coord hσ hm p.1 p.2
+  | algebraMap r => rw [Derivation.map_algebraMap, Derivation.map_algebraMap, map_zero]
+  | add y z _ _ hy hz => rw [map_add, map_add, map_add, hy, hz]
+  | mul y z _ _ hy hz =>
+    rw [Derivation.leibniz, Derivation.leibniz, map_add, map_smulₛₗ, map_smulₛₗ, hy, hz,
+      RingHom.id_apply, RingHom.id_apply]
 
 end Lift
 

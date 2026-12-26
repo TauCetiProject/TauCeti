@@ -8,8 +8,10 @@ module
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
-import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+public import TauCeti.Algebra.BigOperators.Finsupp.StandardMonomial
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
+import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # Ordered substitutions in the coordinate algebra of Laurent tuples
@@ -31,7 +33,7 @@ right. Ties are broken by a linear order on `ι`. The map is not multiplicative 
 ## Main definitions
 
 * `TauCeti.LaurentCoordinateAlgebra.orderedProd`: the ordered product of the `x (i,j)` over a
-  monomial.
+  monomial, an instance of `TauCeti.standardMonomial`.
 * `TauCeti.LaurentCoordinateAlgebra.orderedLift`: the ordered substitution, as a continuous linear
   map.
 
@@ -102,13 +104,14 @@ theorem orderedFactors_single (p : ι × ℤ) (n : ℕ) :
       Multiset.nsmul_singleton]
 
 /-- The product of the elements `x (i, j)` over the factors of a monomial, in the order of
-decreasing `j` from left to right. -/
+decreasing `j` from left to right: the standard monomial for this order of the indices. -/
 def orderedProd [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) : A :=
-  ((orderedFactors m).map x).prod
+  standardMonomial (x ∘ indexEquiv.symm) (m.mapDomain indexEquiv)
 
+/-- The ordered product is the product along the list of the ordered factors. -/
 theorem orderedProd_def [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
-    orderedProd x m = ((orderedFactors m).map x).prod :=
-  (rfl)
+    orderedProd x m = ((orderedFactors m).map x).prod := by
+  rw [orderedProd, standardMonomial_def, ← Finsupp.toMultiset_map, orderedFactors, List.map_map]
 
 /-- The ordered product over the monomial `1` is `1`. -/
 @[simp]
@@ -119,19 +122,19 @@ theorem orderedProd_zero [Monoid A] (x : ι × ℤ → A) : orderedProd x 0 = 1 
 @[simp]
 theorem orderedProd_single [Monoid A] (x : ι × ℤ → A) (p : ι × ℤ) (n : ℕ) :
     orderedProd x (Finsupp.single p n) = x p ^ n := by
-  simp [orderedProd]
+  simp [orderedProd, Finsupp.mapDomain_single]
 
 /-- Homomorphisms preserve ordered products. -/
 theorem map_orderedProd [Monoid A] {B : Type*} [Monoid B] (φ : A →* B) (x : ι × ℤ → A)
     (m : ι × ℤ →₀ ℕ) : φ (orderedProd x m) = orderedProd (fun p ↦ φ (x p)) m := by
-  simp [orderedProd, map_list_prod, Function.comp_def]
+  simp only [orderedProd, map_standardMonomial, Function.comp_def]
 
 /-- In a commutative monoid the order of the factors does not matter. -/
 theorem orderedProd_eq_prod [CommMonoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
     orderedProd x m = m.prod fun p n ↦ x p ^ n := by
-  rw [orderedProd, ← Multiset.prod_coe, ← Multiset.map_coe, coe_orderedFactors,
-    Finsupp.toMultiset_map, Finsupp.prod_toMultiset, Finsupp.prod_mapDomain_index (by simp)
-      fun _ _ _ ↦ pow_add _ _ _]
+  rw [orderedProd, standardMonomial_eq_prod,
+    Finsupp.prod_mapDomain_index_inj indexEquiv.injective]
+  simp
 
 /-- The ordered product of the coordinates over a monomial is this monomial. -/
 @[simp]
@@ -141,29 +144,16 @@ theorem orderedProd_coord [CommRing k] (m : ι × ℤ →₀ ℕ) :
   simp only [monomial_eq, map_one, one_mul, map_finsuppProd, map_pow, ofMvPolynomial_X,
     orderedProd_eq_prod]
 
-omit [LinearOrder ι] in
-private theorem prod_mem_of_pairwise [Ring A] {U : Submodule A A} {x : ι × ℤ → A} {N : ℕ}
-    (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) :
-    ∀ l : List (ι × ℤ), l.Pairwise (fun p q ↦ q.2 ≤ p.2) →
-      (∃ p ∈ l, p.2 < -(N : ℤ)) → (l.map x).prod ∈ U
-  | [], _, h => by simp at h
-  | [p], _, h => by simpa using hU p (by simpa using h)
-  | p :: q :: l, hl, h => by
-    rw [List.map_cons, List.prod_cons]
-    refine U.smul_mem _ (prod_mem_of_pairwise hU (q :: l) hl.of_cons ?_)
-    obtain ⟨r, hr, hrN⟩ := h
-    rcases List.mem_cons.1 hr with rfl | hr
-    · exact ⟨q, List.mem_cons_self, ((List.pairwise_cons.1 hl).1 q List.mem_cons_self).trans_lt hrN⟩
-    · exact ⟨r, hr, hrN⟩
-
 /-- If the elements `x (i,j)` with `j < -N` lie in a left ideal, then so does the ordered product
 over every monomial with such a factor. -/
 theorem orderedProd_mem [Ring A] {U : Submodule A A} {x : ι × ℤ → A} {N : ℕ}
     (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) {m : ι × ℤ →₀ ℕ} {p : ι × ℤ} (hp : m p ≠ 0)
-    (hpN : p.2 < -(N : ℤ)) : orderedProd x m ∈ U :=
-  prod_mem_of_pairwise hU _ ((pairwise_orderedFactors m).imp fun h ↦ h.elim le_of_lt (·.1.le))
-    ⟨p, by rwa [← Multiset.mem_coe, coe_orderedFactors, Finsupp.mem_toMultiset,
-      Finsupp.mem_support_iff], hpN⟩
+    (hpN : p.2 < -(N : ℤ)) : orderedProd x m ∈ U := by
+  rw [orderedProd]
+  refine standardMonomial_mem_of_forall_le (i := indexEquiv p) ?_ fun q hq ↦ hU _ ?_
+  · rwa [Finsupp.mapDomain_apply_of_injective indexEquiv.injective]
+  · rw [← indexEquiv.apply_symm_apply q, indexEquiv_le_indexEquiv] at hq
+    omega
 
 variable [CommRing k] [Ring A] [Algebra k A]
 
@@ -181,7 +171,7 @@ private theorem exists_nat_forall_orderedLiftPoly_mem {x : ι × ℤ → A}
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) {V : Set A} (hV : V ∈ 𝓝 0) :
     ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → orderedLiftPoly x f ∈ V := by
   obtain ⟨U, hU, hUV⟩ := (IsLinearTopology.hasBasis_submodule A).mem_iff.1 hV
-  obtain ⟨N, -, hN⟩ := hasBasis_comap_snd_atBot.tendsto_left_iff.1 hx U hU
+  obtain ⟨N, -, hN⟩ := (atBot_basis_Iio_neg_natCast.comap _).tendsto_left_iff.1 hx U hU
   refine ⟨N, fun f hf ↦ hUV ?_⟩
   rw [proj_ofMvPolynomial_eq_zero_iff, mem_ideal_span_X_image] at hf
   rw [f.as_sum, map_sum]

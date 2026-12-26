@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Current.OrderedMonomial
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-import TauCeti.Topology.Algebra.LinearMapCompletion
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Extend
 
 /-!
 # The ordered PBW section of the specialization

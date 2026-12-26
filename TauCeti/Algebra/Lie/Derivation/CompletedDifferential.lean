@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Derivation.Continuous
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential
+import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # Derivations with coefficients in the continuous differentials
@@ -101,7 +102,7 @@ private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
   intro U hU
   obtain ⟨N₁, h₁⟩ := exists_nat_forall_center_mul_mem hc (hU.mem_nhds U.zero_mem)
   obtain ⟨S, hS, V, hV, hSV⟩ := mem_prod_iff.1 (hδ 0 (hU.mem_nhds U.zero_mem))
-  obtain ⟨N₂, -, h₂⟩ := hasBasis_comap_snd_atBot.mem_iff.1 hS
+  obtain ⟨N₂, -, h₂⟩ := (atBot_basis_Iio_neg_natCast.comap Prod.snd).mem_iff.1 hS
   -- only finitely many terms are not controlled by the coefficient or by the index
   have hfin := finite_setOf_proj_coeff_ne_zero ξ (max N₁ N₂)
   have hnhds : ∀ᶠ b in 𝓝 (0 : B), ∀ p ∈ {p : ι × ℤ | -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2 ∧
@@ -118,7 +119,7 @@ private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
     · exact h₁ _ (proj_eq_zero_of_le (le_max_left _ _) hpξ) _
     · exact U.smul_mem _ (hb p ⟨hp, hpξ⟩)
   · refine U.smul_mem _ (hSV (Set.mk_mem_prod (h₂ ?_) hbV))
-    simp only [Set.mem_ofPred_eq]
+    rw [Set.mem_preimage, Set.mem_Iio]
     omega
 
 variable [SeparatelyContinuousMul B]

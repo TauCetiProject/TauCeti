@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finsupp.StandardMonomial
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import Mathlib.Order.Prod.Lex.Basic
@@ -99,12 +100,12 @@ variable [LinearOrder ι]
 product of the modes `tᵐ ⊗ bᵢ` with multiplicity `α (m, i)`, in increasing order of `(m, i)`. The
 modes of highest order stand on the right. -/
 def orderedMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) : UE :=
-  pbwMonomial R E (basisMode Φ hΦ hΦs b) (α.toMultiset.sort (· ≤ ·))
+  standardMonomial (fun x ↦ UniversalEnvelopingAlgebra.ι R (basisMode Φ hΦ hΦs b x)) α
 
 /-- The ordered monomial is the PBW monomial of the sorted list of the modes with multiplicities. -/
 theorem orderedMonomial_def (α : (ℤ ×ₗ ι) →₀ ℕ) : orderedMonomial Φ hΦ hΦs b α =
-    pbwMonomial R E (basisMode Φ hΦ hΦs b) (α.toMultiset.sort (· ≤ ·)) :=
-  (rfl)
+    pbwMonomial R E (basisMode Φ hΦ hΦs b) (α.toMultiset.sort (· ≤ ·)) := by
+  rw [orderedMonomial, standardMonomial_def, pbwMonomial_def, List.map_map, Function.comp_def]
 
 /-- The ordered monomial without factors is `1`. -/
 @[simp]
@@ -116,7 +117,7 @@ theorem orderedMonomial_zero : orderedMonomial Φ hΦ hΦs b 0 = 1 := by
 theorem orderedMonomial_single_one (x : ℤ ×ₗ ι) :
     orderedMonomial Φ hΦ hΦs b (Finsupp.single x 1) =
       UniversalEnvelopingAlgebra.ι R (basisMode Φ hΦ hΦs b x) := by
-  simp [orderedMonomial, pbwMonomial_cons]
+  simp [orderedMonomial]
 
 variable {Φ hΦ hΦs b}
 
@@ -125,20 +126,11 @@ last factor has order at least `n`. -/
 theorem orderedMonomial_mem_extensionOrderLeftIdeal {α : (ℤ ×ₗ ι) →₀ ℕ} {x : ℤ ×ₗ ι}
     (hx : x ∈ α.support) {n : ℤ} (hn : n ≤ (ofLex x).1) :
     orderedMonomial Φ hΦ hΦs b α ∈ extensionOrderLeftIdeal Φ hΦ hΦs n := by
-  have hmem : x ∈ α.toMultiset.sort (· ≤ ·) := by simpa using hx
-  have hsort := Multiset.pairwise_sort α.toMultiset (· ≤ ·)
   rw [orderedMonomial]
-  obtain h | ⟨l, y, h⟩ := List.eq_nil_or_concat (α.toMultiset.sort (· ≤ ·))
-  · simp [h] at hmem
-  rw [h, List.concat_eq_append] at hmem hsort
-  have hxy : x ≤ y := by
-    rcases List.mem_append.1 hmem with hx | hx
-    · exact (List.pairwise_append.1 hsort).2.2 x hx y (List.mem_singleton_self y)
-    · exact (List.mem_singleton.1 hx).le
-  simp only [h, List.concat_eq_append, pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil,
-    mul_one, basisMode_def]
-  exact Submodule.smul_mem _ _ (ι_ofProd_mem_extensionOrderLeftIdeal
-    (single_tmul_mem_orderSubmodule R L (hn.trans (Prod.Lex.monotone_fst _ _ hxy)) 1 _))
+  refine standardMonomial_mem_of_forall_le (Finsupp.mem_support_iff.1 hx) fun y hxy ↦ ?_
+  rw [basisMode_def]
+  exact ι_ofProd_mem_extensionOrderLeftIdeal
+    (single_tmul_mem_orderSubmodule R L (hn.trans (Prod.Lex.monotone_fst _ _ hxy)) 1 _)
 
 variable (Φ hΦ hΦs b)
 

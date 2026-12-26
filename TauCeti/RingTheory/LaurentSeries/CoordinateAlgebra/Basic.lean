@@ -13,8 +13,9 @@ public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.TowerLimit.Topology
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.RingTheory.MvPolynomial.Ideal
-import TauCeti.Topology.Algebra.LinearMapCompletion
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Extend
 
 /-!
 # The coordinate algebra of tuples of Laurent series
@@ -600,20 +601,10 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
-/-- The filter on the indices `(i, j)` of the coordinates given by `j → -∞`, uniformly in `i`, has
-the basis `{(i, j) | j < -N}`. -/
-theorem hasBasis_comap_snd_atBot :
-    (comap Prod.snd atBot : Filter (ι × ℤ)).HasBasis (fun _ : ℕ ↦ True)
-      fun N ↦ {p | p.2 < -(N : ℤ)} := by
-  refine (atBot_basis_Iio.comap Prod.snd).to_hasBasis (fun a _ ↦ ⟨a.natAbs, trivial, fun p hp ↦ ?_⟩)
-    fun N _ ↦ ⟨-(N : ℤ), trivial, subset_rfl⟩
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio] at hp ⊢
-  omega
-
 /-- The coordinates `q_(i,j)` tend to zero as `j → -∞`. -/
 theorem tendsto_coord :
     Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
-  (hasBasis_comap_snd_atBot.tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
+  ((atBot_basis_Iio_neg_natCast.comap _).tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
     ⟨N, trivial, fun p hp ↦ proj_coord_of_lt p.1 hp⟩
 
 /-- The polynomials in all the coordinates are dense in the coordinate algebra. -/

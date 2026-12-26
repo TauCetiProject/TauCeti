@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import TauCeti.Topology.DenseEmbedding
 
 /-!
@@ -33,15 +32,11 @@ assumption on the original spaces is needed.
 A continuous linear map that is inducing with dense range also extends to an equivalence of
 completions (`ContinuousLinearEquiv.completionOfIsDenseInducing`), and a complete Hausdorff module
 is its own completion (`UniformSpace.Completion.continuousLinearEquivSelf`).
-
-A semilinear map `f : V → F` into a complete Hausdorff module extends along a linear map `e : V → E`
-with dense range to a unique continuous semilinear map, if `f v` tends to zero as `e v` does
-(`LinearMap.existsUnique_continuousLinearMap_extension`). Here `V` needs no topology.
 -/
 
 public section
 
-open Filter Topology UniformSpace
+open Topology UniformSpace
 
 namespace ContinuousLinearMap
 
@@ -162,33 +157,6 @@ theorem fromCompletion {f : α →SL[σ] β} (hf : IsCompactOperator f) :
   simpa only [Function.comp_def, ContinuousLinearMap.fromCompletion_apply_coe] using hKf
 
 end IsCompactOperator
-
-namespace LinearMap
-
-variable {R S V E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
-  [AddCommGroup V] [Module R V]
-  [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E] [Module R E] [ContinuousConstSMul R E]
-  [AddCommGroup F] [UniformSpace F] [IsUniformAddGroup F] [Module S F] [ContinuousConstSMul S F]
-  [CompleteSpace F] [T2Space F]
-
-/-- **Extension by continuity along a linear map with dense range.** Let `e : V → E` be a linear map
-with dense range, and `f : V → F` a semilinear map into a complete Hausdorff module such that `f v`
-tends to zero as `e v` does. Then there is a unique continuous semilinear map `g : E → F` with
-`g (e v) = f v` for every `v`. -/
-theorem existsUnique_continuousLinearMap_extension (f : V →ₛₗ[σ] F) (e : V →ₗ[R] E)
-    (he : DenseRange e) (hf : Tendsto f (comap e (𝓝 0)) (𝓝 0)) :
-    ∃! g : E →SL[σ] F, ∀ v, g (e v) = f v := by
-  -- Give `V` the uniform structure induced from `E`, for which `f` is continuous.
-  let : UniformSpace V := .comap e inferInstance
-  have : IsUniformAddGroup V := .comap e
-  have hfc : Continuous f :=
-    continuous_of_tendsto_nhds_zero f <| by rwa [nhds_induced, map_zero]
-  let e' : V →L[R] E := ⟨e, continuous_induced_dom⟩
-  let f' : V →SL[σ] F := ⟨f, hfc⟩
-  refine ⟨f'.extend e', f'.extend_eq (e := e') he ⟨rfl⟩, fun g hg ↦ ?_⟩
-  exact (f'.extend_unique (e := e') he ⟨rfl⟩ g (ContinuousLinearMap.ext hg)).symm
-
-end LinearMap
 
 namespace ContinuousLinearEquiv
 
