@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 
+import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
@@ -27,8 +28,8 @@ one with `A` left orthogonal to `P` and `B` in `P`, then the inclusion of `P` ha
 (`CategoryTheory.ObjectProperty.isRightAdjoint_ι_of_exists_shortExact`).
 
 Short exact sequences with first term in `P` and third term in a class `Q` right orthogonal to `P`
-are functorial in their middle term (`CategoryTheory.ShortComplex.Exact.existsUnique_hom`), and
-determined by it up to unique isomorphism
+are functorial in their middle term, by `CategoryTheory.ShortComplex.Exact.existsUnique_hom` in
+`TauCeti.Algebra.Homology.ShortComplex.Exact`, and determined by it up to unique isomorphism
 (`CategoryTheory.ObjectProperty.existsUnique_shortComplex_iso_of_le_rightOrthogonal`). The torsion
 sequences of a torsion pair are of this form.
 
@@ -44,18 +45,6 @@ namespace CategoryTheory
 variable {C : Type*} [Category* C] [Preadditive C] [Balanced C] {S S' : ShortComplex C}
 
 namespace ShortComplex.Exact
-
-/-- Let `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and `0 ⟶ S'.X₁ ⟶ S'.X₂ ⟶ S'.X₃` be exact. If the composite
-`S.X₁ ⟶ S.X₂ ⟶ S'.X₂ ⟶ S'.X₃` with a morphism `f : S.X₂ ⟶ S'.X₂` vanishes, then `f` extends uniquely
-to a morphism `S ⟶ S'`. -/
-theorem existsUnique_hom (hS : S.Exact) [Epi S.g] (hS' : S'.Exact) [Mono S'.f]
-    (f : S.X₂ ⟶ S'.X₂) (hf : S.f ≫ f ≫ S'.g = 0) : ∃! φ : S ⟶ S', φ.τ₂ = f := by
-  refine ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
-    (by simp), rfl, fun φ hφ ↦ ?_⟩
-  ext
-  · simp [← cancel_mono S'.f, φ.comm₁₂, hφ]
-  · simpa using hφ
-  · simp [← cancel_epi S.g, ← φ.comm₂₃, hφ]
 
 /-- If `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃` is exact and `S.X₃` is right orthogonal to `P`, then every morphism
 from an object of `P` to `S.X₂` factors uniquely through `S.X₁`. -/

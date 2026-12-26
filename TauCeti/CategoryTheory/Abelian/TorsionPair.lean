@@ -26,8 +26,8 @@ the torsion sequences. The orthogonality follows from the definition above, by
 extensions, and of `F` under subobjects and extensions, are Mathlib's instances for
 `CategoryTheory.Abelian.IsTorsionClass` and `CategoryTheory.Abelian.IsTorsionFreeClass`.
 
-Torsion sequences are functorial in `X`, and unique up to unique isomorphism, by
-`CategoryTheory.ShortComplex.Exact.existsUnique_hom` and
+Torsion sequences are functorial in `X`, by `CategoryTheory.ShortComplex.Exact.existsUnique_hom` in
+`TauCeti.Algebra.Homology.ShortComplex.Exact`, and unique up to unique isomorphism, by
 `CategoryTheory.ObjectProperty.existsUnique_shortComplex_iso_of_le_rightOrthogonal` in
 `TauCeti.Algebra.Homology.ShortComplex.Orthogonal`. These only use that the morphisms from `T` to
 `F` vanish: for a torsion pair `h`, apply the second with `h.rightOrthogonal_eq.ge`.
