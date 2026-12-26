@@ -42,6 +42,9 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_eq_lazyKernel`: `cycleWalk n p` is the lazy version of
   `cycleStep n p`.
 * `TauCeti.Probability.cycleWalk_apply_singleton`: the transition probabilities.
+* `TauCeti.Probability.cycleWalk_real_singleton`: the same, as real numbers, with the forward and
+  backward steps `TauCeti.Probability.cycleWalk_real_singleton_add_one` and
+  `TauCeti.Probability.cycleWalk_real_singleton_sub_one` on at least three states.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
 * `TauCeti.Probability.cycleStep_invariant_uniformOn`: the non-lazy walk also preserves this law.
 * `TauCeti.Probability.posterior_cycleStep`: reversal replaces the drift parameter by `1 - p`.
@@ -122,6 +125,40 @@ theorem cycleWalk_apply_singleton (p : I) (x y : ZMod n) :
       (if x + 1 = y then (2⁻¹ : ℝ≥0∞) * toNNReal p else 0) +
         (if x - 1 = y then (2⁻¹ : ℝ≥0∞) * toNNReal (σ p) else 0) := by
   simp [cycleWalk_apply, bernoulliMeasure_def, Pi.single_apply, eq_comm, add_assoc]
+
+/-- The transition probabilities of the lazy walk on the cycle, as real numbers. As in
+`cycleWalk_apply_singleton`, the three terms are added, so the formula also covers `n ≤ 2`. -/
+theorem cycleWalk_real_singleton (p : I) (x y : ZMod n) :
+    (cycleWalk n p x).real {y} = (if x = y then 2⁻¹ else 0) +
+      (if x + 1 = y then (p : ℝ) / 2 else 0) + (if x - 1 = y then (1 - (p : ℝ)) / 2 else 0) := by
+  have hp (a : ℝ≥0) : (2⁻¹ : ℝ≥0∞) * a ≠ ⊤ := ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top
+  rw [measureReal_def, cycleWalk_apply_singleton]
+  split_ifs <;> simp [ENNReal.toReal_add, hp, div_eq_inv_mul, coe_symm_eq]
+
+/-- On a cycle of at least three states, the lazy walk steps forward with probability `p/2`. -/
+theorem cycleWalk_real_singleton_add_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x + 1} = (p : ℝ) / 2 := by
+  have h1 : (1 : ZMod n) ≠ 0 := fun h ↦ by
+    simpa [h] using ZMod.val_cast_of_lt (n := n) (a := 1) (by omega)
+  have h2 : (2 : ZMod n) ≠ 0 := fun h ↦ by
+    simpa [h] using ZMod.val_cast_of_lt (n := n) (a := 2) hn
+  have h₁ : x ≠ x + 1 := fun h ↦ h1 (by linear_combination -h)
+  have h₂ : x - 1 ≠ x + 1 := fun h ↦ h2 (by linear_combination -h)
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
+
+/-- On a cycle of at least three states, the lazy walk steps backward with probability
+`(1 - p)/2`. -/
+theorem cycleWalk_real_singleton_sub_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x - 1} = (1 - (p : ℝ)) / 2 := by
+  have h1 : (1 : ZMod n) ≠ 0 := fun h ↦ by
+    simpa [h] using ZMod.val_cast_of_lt (n := n) (a := 1) (by omega)
+  have h2 : (2 : ZMod n) ≠ 0 := fun h ↦ by
+    simpa [h] using ZMod.val_cast_of_lt (n := n) (a := 2) hn
+  have h₁ : x ≠ x - 1 := fun h ↦ h1 (by linear_combination h)
+  have h₂ : x + 1 ≠ x - 1 := fun h ↦ h2 (by linear_combination h)
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
 
 /-- The total mass that a translate `x ↦ x + c` of the cycle sends to a state is `1`. -/
 private theorem sum_dirac_add_apply_singleton (c y : ZMod n) :
