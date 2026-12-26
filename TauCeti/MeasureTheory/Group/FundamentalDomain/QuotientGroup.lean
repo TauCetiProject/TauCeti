@@ -160,6 +160,7 @@ theorem IsFundamentalDomain.image_mk (hNΓ : N ≤ Γ) (hs : IsFundamentalDomain
           using h')
     exact hs.aedisjoint hne'
 
+omit [Countable N] in
 /-- **Measure of a descended fundamental domain.** For a finite normal subgroup `N` contained in
 `Γ` and a left invariant `μ`, the image in `G ⧸ N` of a fundamental domain `s` of `Γ` has
 push-forward measure `Nat.card N * μ s`: its preimage is the almost disjoint union of the `|N|`
@@ -176,6 +177,7 @@ theorem IsFundamentalDomain.map_mk_image [Finite N] (hNΓ : N ≤ Γ)
     exact hs.aedisjoint hne
   · exact fun n ↦ hs.nullMeasurableSet.smul _
 
+omit [Countable N] in
 /-- **Covolume along a finite quotient.** For a countable subgroup `Γ` of `G` containing a
 finite normal subgroup `N`, and a left invariant `μ`, the covolume of the image of `Γ` in
 `G ⧸ N` for the push-forward measure is `Nat.card N` times the covolume of `Γ`, provided `Γ` has a
