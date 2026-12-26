@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Descent of equivariant functions through `u ↦ u ^ m`
@@ -48,6 +49,8 @@ unique continuous function with this factorization (`TauCeti.eqOn_descendPowTwis
 * `TauCeti.analyticOrderAt_eq_add_analyticOrderAt_descendPowTwist_mul`: `ord₀ f = r + ord₀ g * m`.
 * `TauCeti.apply_rootsOfUnity_two_smul_of_apply_neg`: for `m = 2` the equivariance is the parity
   `f (-u) = (-1) ^ r • f u`.
+* `TauCeti.iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne`: the Taylor support of a
+  vector-valued germ transforming by a scalar character.
 
 ## References
 
@@ -179,6 +182,22 @@ theorem pow_smul_descendPowTwist_pow [CompleteSpace E] {s : Set ℂ} {f : ℂ �
         pow_smul_descendPowTwist_pow_of_ne_zero hr hv (hf v hvs)
   exact ((hlhs.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
     (hfd.differentiableAt (hs.mem_nhds hu)).continuousAt).mp heq).eq_of_nhds
+
+/-- **Taylor support of a rotation-character germ.** If a vector-valued germ at zero obeys
+`f (ζ * u) = χ • f u`, then its derivative of order `n` at zero vanishes unless `ζ ^ n = χ`.
+
+If `ζ` is a primitive `m`-th root of unity and `χ = ζ ^ r`, the Taylor expansion of `f` at zero is
+supported in degrees `n ≡ r [MOD m]`. -/
+theorem iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne {f : ℂ → E} {ζ χ : ℂ}
+    {n : ℕ} (h : (fun u ↦ f (ζ * u)) =ᶠ[𝓝 0] fun u ↦ χ • f u)
+    (hn : ζ ^ n ≠ χ) : iteratedDeriv n f 0 = 0 := by
+  have hd := h.iteratedDeriv_eq n
+  rw [iteratedDeriv_comp_mul_left, iteratedDeriv_fun_const_smul_field] at hd
+  simp only [mul_zero] at hd
+  by_contra hD
+  have hzero : (ζ ^ n - χ) • iteratedDeriv n f 0 = 0 := by
+    rw [sub_smul, hd, sub_self]
+  exact hn (sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_right hD))
 
 /-- **Uniqueness of the factorization.** If `f` is holomorphic and transforms by `ζ ↦ ζ ^ r` on
 an open set `s`, with `r < m`, then any function `g` continuous on `(· ^ m) '' s` with
