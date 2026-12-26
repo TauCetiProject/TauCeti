@@ -91,11 +91,8 @@ theorem evenGoldfeld_iff_of_finite_symmDiff {S T : Set ℤ}
       {d : ℤ | d.IsFundamentalDiscr}) (S ∩ T)).Finite)
     (hT : (symmDiff {d : ℤ | d.IsFundamentalDiscr} T).Finite) :
     E.EvenGoldfeld ↔ (ofNat Int.natAbs).HasDensity S T (1 / 2) := by
-  have hinf : {d : ℤ | d.IsFundamentalDiscr}.Infinite := by
-    refine Set.Infinite.mono ?_ (infinite_isFundamentalDiscr_isSquare_div ∅ (fun _ ↦ 1) 1)
-    exact fun _ h ↦ h.1
   rw [evenGoldfeld_def]
-  exact hasDensity_iff_of_finite_symmDiff hinf hT hS
+  exact hasDensity_iff_of_finite_symmDiff infinite_setOf_isFundamentalDiscr hT hS
 
 /-- Omitting the trivial character gives the same proposition. -/
 theorem evenGoldfeld_iff_ne_one :
@@ -132,22 +129,19 @@ theorem variableChange_evenGoldfeld_iff (C : VariableChange ℚ) (E : Weierstras
 otherwise. The twist itself can be taken at `m` in both cases. -/
 theorem evenGoldfeld_iff_squarefree [E.IsElliptic] :
     E.EvenGoldfeld ↔
-      ((ofNat Int.natAbs).comap
-        (⟨fundamentalDiscriminant, fundamentalDiscriminant_injective⟩ : ℤ ↪ ℤ)).HasDensity
+      ((ofNat Int.natAbs).comap fundamentalDiscriminant).HasDensity
         {m : ℤ | (E.quadraticTwistOf 0 (-(m : ℚ))).LNonvanishingAtOne}
         {m : ℤ | Squarefree m} (1 / 2) := by
-  let f : ℤ ↪ ℤ := ⟨fundamentalDiscriminant, fundamentalDiscriminant_injective⟩
-  have him : {d : ℤ | d.IsFundamentalDiscr} = f '' {m : ℤ | Squarefree m} :=
+  have him : {d : ℤ | d.IsFundamentalDiscr} = fundamentalDiscriminant '' {m : ℤ | Squarefree m} :=
     Set.ext fun _ ↦ isFundamentalDiscr_iff_exists_squarefree
-  rw [evenGoldfeld_def, him, hasDensity_image_iff f.injective.injOn]
+  rw [evenGoldfeld_def, him, hasDensity_image_iff fundamentalDiscriminant_injective.injOn]
   refine hasDensity_congr fun m hm ↦ ?_
   have hm₀ : (m : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (Squarefree.ne_zero hm)
   have := E.isElliptic_quadraticTwistOf 0 (-(m : ℚ)) (by simp [hm₀])
   obtain ⟨c, hc, he⟩ := exists_sq_mul_eq_fundamentalDiscriminant m
   have hc₀ : IsUnit (c : ℚ) := by rcases hc with rfl | rfl <;> norm_num
   obtain ⟨C, hC⟩ := E.exists_smul_quadraticTwistOf_eq 0 (-(m : ℚ)) 0 hc₀
-  have hfm : f m = c ^ 2 * m := he.symm
-  simpa [Set.mem_preimage, hC, hfm] using variableChange_lNonvanishingAtOne_iff C
+  simpa [Set.mem_preimage, hC, ← he] using variableChange_lNonvanishingAtOne_iff C
     (E.quadraticTwistOf 0 (-(m : ℚ)))
 
 end WeierstrassCurve
