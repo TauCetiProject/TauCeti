@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -36,9 +37,14 @@ cell. This file collects the facts with which estimates are transferred between 
   `(ρ_K / (4 diam K̂))ⁿ ≤ |det J_K| ≤ (n h_K)ⁿ` on its determinant, and the growth bound
   `μH[s](F_K t) ≤ (n h_K)ˢ μH[s](t)` for Hausdorff measures
   (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
+* the bound `ρ_K⁻¹` on the gradients of the barycentric coordinates
+  (`Affine.Simplex.norm_linear_coord_le`), and the resulting bound on the gradient of a quadratic
+  form in them (`Affine.Simplex.norm_gradient_le_of_eqOn_sum_coord_mul_coord`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
   `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), its inverse form, and the corresponding formula
-  `∫_K g = |det J_K| ∫_K̂ g ∘ F_K` (`Affine.Simplex.setIntegral_closedInterior_eq`);
+  `∫_K g = |det J_K| ∫_K̂ g ∘ F_K` (`Affine.Simplex.setIntegral_closedInterior_eq`), with the lower
+  bound `∫_K λₐ λ_b ≥ m |K|` for products of barycentric coordinates, where `m > 0` depends only on
+  `n` (`Affine.Simplex.exists_mul_volume_le_setIntegral_coord_mul_coord`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
 
@@ -46,7 +52,9 @@ Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲
 and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 (`Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`,
 `Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`,
-`Affine.Simplex.inv_abs_det_cellJacobian_le`). This is how local estimates
+`Affine.Simplex.inv_abs_det_cellJacobian_le`). The values of a linear map on spanning edges of the
+cell then control `h_K` times its norm
+(`Affine.Simplex.exists_sq_cellDiam_mul_sq_opNorm_le_mul_sum_sq`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
 
 ## References
@@ -60,7 +68,7 @@ on the reference simplex become estimates on a cell with explicit powers of `h_K
 public section
 
 open Metric Set MeasureTheory TauCeti
-open scoped ENNReal
+open scoped ENNReal Gradient
 
 namespace Affine.Simplex
 
@@ -188,6 +196,64 @@ theorem norm_cellJacobian_symm_le [NeZero n] :
   field_simp
   ring
 
+/-- **Gradient bound for the barycentric coordinates.** The linear part of a barycentric coordinate
+of a cell has norm at most `ρ_K⁻¹`: the coordinate has values in `[0, 1]` on the inscribed ball, of
+diameter `ρ_K`. -/
+theorem norm_linear_coord_le [NeZero n]
+    (hK : affineSpan ℝ (range K.points) = ⊤) (a : Fin (n + 1)) :
+    ‖((K.affineBasis hK).coord a).linear.toContinuousLinearMap‖ ≤ K.cellInball⁻¹ := by
+  have hsub := K.ball_subset_and_starConvex hK
+  have h := ContinuousLinearMap.opNorm_le_diam_div_of_mapsTo_ball
+    (f := ((K.affineBasis hK).coord a).linear.toContinuousLinearMap)
+    (b := (K.affineBasis hK).coord a 0) (s := Icc (0 : ℝ) 1) (y := K.incenter) K.inradius_pos
+    (isBounded_Icc 0 1) fun x hx ↦ by
+      have hc := (K.mem_closedInterior_iff_coord_nonneg hK).1 (hsub.1 hx)
+      have he : ((K.affineBasis hK).coord a).linear.toContinuousLinearMap x +
+          (K.affineBasis hK).coord a 0 = (K.affineBasis hK).coord a x := by
+        rw [LinearMap.coe_toContinuousLinearMap']
+        exact (congrFun ((K.affineBasis hK).coord a).decomp x).symm
+      dsimp only
+      rw [he]
+      exact ⟨hc a, (K.affineBasis hK).sum_coord_apply_eq_one x ▸
+        Finset.single_le_sum (fun b _ ↦ hc b) (Finset.mem_univ a)⟩
+  rwa [Real.diam_Icc zero_le_one, sub_zero, ← cellInball_def, one_div] at h
+
+/-- The gradient of `∑ₐ ∑_b cₐ_b λₐ λ_b` in the interior of a cell is at most
+`2 (n + 1)² ρ_K⁻¹ max |cₐ_b|`. -/
+theorem norm_gradient_le_of_eqOn_sum_coord_mul_coord [NeZero n]
+    (hK : affineSpan ℝ (range K.points) = ⊤)
+    {c : Fin (n + 1) → Fin (n + 1) → ℝ} {B : ℝ} (hc : ∀ a b, |c a b| ≤ B)
+    {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ∀ x ∈ K.closedInterior, f x = ∑ a, ∑ b,
+      c a b * ((K.affineBasis hK).coord a x * (K.affineBasis hK).coord b x))
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ interior K.closedInterior) :
+    ‖∇ f x‖ ≤ 2 * (n + 1) ^ 2 * B * K.cellInball⁻¹ := by
+  let l := (K.affineBasis hK).coord
+  have hl (a : Fin (n + 1)) : HasFDerivAt (l a) (l a).linear.toContinuousLinearMap x :=
+    ContinuousAffineMap.hasFDerivAt ⟨l a, (l a).continuous_of_finiteDimensional⟩
+  have hd : HasFDerivAt f (∑ a, ∑ b, c a b • (l a x • (l b).linear.toContinuousLinearMap +
+      l b x • (l a).linear.toContinuousLinearMap)) x := by
+    refine HasFDerivAt.congr_of_eventuallyEq ?_
+      (Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hx) hf)
+    exact HasFDerivAt.fun_sum fun a _ ↦ HasFDerivAt.fun_sum fun b _ ↦
+      ((hl a).mul (hl b)).const_mul (c a b)
+  have hx0 := (K.mem_closedInterior_iff_coord_nonneg hK).1 (interior_subset hx)
+  have hx1 (a : Fin (n + 1)) : ‖l a x‖ ≤ 1 := by
+    rw [Real.norm_of_nonneg (hx0 a), ← (K.affineBasis hK).sum_coord_apply_eq_one x]
+    exact Finset.single_le_sum (fun b _ ↦ hx0 b) (Finset.mem_univ a)
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hc 0 0)
+  have hterm (a b : Fin (n + 1)) : ‖l a x • (l b).linear.toContinuousLinearMap‖ ≤
+      K.cellInball⁻¹ := by
+    rw [norm_smul]
+    exact (mul_le_mul (hx1 a) (K.norm_linear_coord_le hK b) (norm_nonneg _) zero_le_one).trans_eq
+      (one_mul _)
+  rw [gradient, LinearIsometryEquiv.norm_map, hd.fderiv]
+  calc _ ≤ ∑ _a : Fin (n + 1), ∑ _b : Fin (n + 1), B * (K.cellInball⁻¹ + K.cellInball⁻¹) :=
+        norm_sum_le_of_le _ fun a _ ↦ norm_sum_le_of_le _ fun b _ ↦ by
+          rw [norm_smul]
+          exact mul_le_mul (hc a b) (norm_add_le_of_le (hterm a b) (hterm b a)) (norm_nonneg _) hB
+    _ = _ := by simp; ring
+
 /-- **Determinant bound.** `|det J_K| ≤ (n h_K)ⁿ`. -/
 theorem abs_det_cellJacobian_le :
     |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| ≤
@@ -223,6 +289,55 @@ theorem norm_cellJacobian_symm_le_of_cellDiam_le [NeZero n] {σ : ℝ}
       ≤ 4 * diam (fullSimplex n) * (σ * K.cellInball) :=
         mul_le_mul_of_nonneg_left hK (by positivity [diam_nonneg (s := fullSimplex n)])
     _ = 4 * diam (fullSimplex n) * σ * K.cellInball := by ring
+
+/-- On a cell with `h_K ≤ σ ρ_K`, the values of a continuous linear map on the vectors along a
+spanning set of edges control `h_K` times its norm, with a constant depending only on the dimension,
+the target space and `σ`. -/
+theorem exists_sq_cellDiam_mul_sq_opNorm_le_mul_sum_sq [NeZero n] (G : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (σ : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
+      K.cellDiam ≤ σ * K.cellInball → ∀ s : Finset (Fin (n + 1) × Fin (n + 1)),
+      Submodule.span ℝ ((fun e : Fin (n + 1) × Fin (n + 1) ↦
+        K.points e.1 - K.points e.2) '' s) = ⊤ →
+      ∀ D : EuclideanSpace ℝ (Fin n) →L[ℝ] G,
+        K.cellDiam ^ 2 * ‖D‖ ^ 2 ≤ C * ∑ e ∈ s, ‖D (K.points e.1 - K.points e.2)‖ ^ 2 := by
+  obtain ⟨C, hC, hCs⟩ := exists_sq_opNorm_le_mul_sum_sq (𝕜 := ℝ) (G := G)
+    fun e : Fin (n + 1) × Fin (n + 1) ↦ (refSimplex n).points e.1 - (refSimplex n).points e.2
+  let δ := 4 * Metric.diam (fullSimplex n) * σ
+  refine ⟨(δ ^ 2 + 1) * C, by positivity, fun K hK s hs D ↦ ?_⟩
+  have hJ (e : Fin (n + 1) × Fin (n + 1)) :
+      K.cellJacobian ((refSimplex n).points e.1 - (refSimplex n).points e.2) =
+        K.points e.1 - K.points e.2 := by
+    rw [cellJacobian_apply, ← vsub_eq_sub, AffineMap.linear_apply_vsub,
+      cellMap_refSimplex_points, cellMap_refSimplex_points, vsub_eq_sub]
+  have hs' : Submodule.span ℝ ((fun e : Fin (n + 1) × Fin (n + 1) ↦
+      (refSimplex n).points e.1 - (refSimplex n).points e.2) '' s) = ⊤ := by
+    have h := congrArg (Submodule.map K.cellJacobian.symm.toLinearEquiv.toLinearMap) hs
+    rw [Submodule.map_span, ← image_comp, Submodule.map_top, LinearEquiv.range] at h
+    rw [← h]
+    refine congrArg _ (image_congr fun e _ ↦ ?_)
+    exact ((ContinuousLinearEquiv.symm_apply_eq _).2 (hJ e).symm).symm
+  have h := hCs s hs' (D.comp K.cellJacobian.toContinuousLinearMap)
+  have hD : K.cellDiam * ‖D‖ ≤ δ * ‖D.comp K.cellJacobian.toContinuousLinearMap‖ := by
+    have h1 : (D.comp K.cellJacobian.toContinuousLinearMap).comp
+        K.cellJacobian.symm.toContinuousLinearMap = D := by
+      ext; simp
+    have h2 := ContinuousLinearMap.opNorm_comp_le (D.comp K.cellJacobian.toContinuousLinearMap)
+      K.cellJacobian.symm.toContinuousLinearMap
+    rw [h1] at h2
+    have h3 := h2.trans (mul_le_mul_of_nonneg_left (K.norm_cellJacobian_symm_le_of_cellDiam_le hK)
+      (norm_nonneg _))
+    rw [mul_div_assoc', le_div_iff₀ K.cellDiam_pos] at h3
+    linarith
+  calc K.cellDiam ^ 2 * ‖D‖ ^ 2 = (K.cellDiam * ‖D‖) ^ 2 := by ring
+    _ ≤ (δ * ‖D.comp K.cellJacobian.toContinuousLinearMap‖) ^ 2 :=
+        pow_le_pow_left₀ (by positivity [K.cellDiam_nonneg]) hD 2
+    _ ≤ (δ ^ 2 + 1) * ‖D.comp K.cellJacobian.toContinuousLinearMap‖ ^ 2 := by
+        nlinarith [sq_nonneg ‖D.comp K.cellJacobian.toContinuousLinearMap‖]
+    _ ≤ (δ ^ 2 + 1) * (C * ∑ e ∈ s, ‖D (K.points e.1 - K.points e.2)‖ ^ 2) := by
+        refine mul_le_mul_of_nonneg_left (h.trans_eq ?_) (by positivity)
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hJ]
+    _ = _ := (mul_assoc ..).symm
 
 /-- **Lower determinant bound under shape regularity.** If `h_K ≤ σ ρ_K`, then
 `h_Kⁿ ≤ (4 diam K̂ σ)ⁿ |det J_K|`. -/
@@ -318,6 +433,54 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
   rw [← K.cellMap_image_fullSimplex, hmap, ← integral_smul]
   exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
     (fullSimplex n) volume
+
+/-- The integral over a cell of a product of two barycentric coordinates is at least a multiple of
+the volume of the cell, with a positive factor depending only on the dimension. -/
+theorem exists_mul_volume_le_setIntegral_coord_mul_coord (n : ℕ) :
+    ∃ m : ℝ, 0 < m ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n)
+      (hK : affineSpan ℝ (range K.points) = ⊤) (a b : Fin (n + 1)),
+      m * volume.real K.closedInterior ≤
+        ∫ x in K.closedInterior, (K.affineBasis hK).coord a x * (K.affineBasis hK).coord b x := by
+  obtain rfl | hn := eq_or_ne n 0
+  · have : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
+    refine ⟨1, one_pos, fun K hK a b ↦ ?_⟩
+    simp only [AffineBasis.coe_coord_of_subsingleton_eq_one, Pi.one_apply, mul_one, one_mul,
+      setIntegral_const, smul_eq_mul, le_refl]
+  have : NeZero n := ⟨hn⟩
+  have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
+  have hcont (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (hK) (a : Fin (n + 1)) :
+      Continuous ((K.affineBasis hK).coord a) := AffineMap.continuous_of_finiteDimensional _
+  let I (a b : Fin (n + 1)) : ℝ := ∫ x in fullSimplex n,
+    ((refSimplex n).affineBasis hR).coord a x * ((refSimplex n).affineBasis hR).coord b x
+  have hpos {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : Continuous f)
+      (h0 : ∀ x ∈ (refSimplex n).closedInterior, 0 ≤ f x)
+      (h1 : ∀ x ∈ (refSimplex n).interior, 0 < f x) : 0 < ∫ x in fullSimplex n, f x := by
+    rw [← closedInterior_refSimplex, setIntegral_pos_iff_support_of_nonneg_ae
+      ((ae_restrict_mem (refSimplex n).isClosed_closedInterior.measurableSet).mono h0)
+      (hf.continuousOn.integrableOn_compact (refSimplex n).isCompact_closedInterior)]
+    refine ((refSimplex n).cellOpen.isOpen.measure_pos volume
+      ((refSimplex n).cellOpen_nonempty hR)).trans_le (measure_mono fun x hx ↦ ?_)
+    refine ⟨?_, (refSimplex n).cellOpen_subset_closedInterior hx⟩
+    rw [(refSimplex n).coe_cellOpen_eq_interior hR] at hx
+    exact (h1 x hx).ne'
+  have hI (a b) : 0 < I a b := hpos ((hcont _ hR a).mul (hcont _ hR b))
+    (fun x hx ↦ by
+      have := (mem_closedInterior_iff_coord_nonneg _ hR).1 hx
+      exact mul_nonneg (this a) (this b))
+    (fun x hx ↦ by
+      have := (mem_interior_iff_coord_pos _ hR).1 hx
+      exact mul_pos (this a) (this b))
+  obtain ⟨p, -, hp⟩ := Finset.exists_min_image (Finset.univ : Finset (Fin (n + 1) × Fin (n + 1)))
+    (fun p ↦ I p.1 p.2) Finset.univ_nonempty
+  have hV : 0 < volume.real (fullSimplex n) := by
+    simpa using hpos (continuous_const (y := (1 : ℝ))) (fun _ _ ↦ zero_le_one) fun _ _ ↦ one_pos
+  refine ⟨I p.1 p.2 / volume.real (fullSimplex n), div_pos (hI _ _) hV, fun K hK a b ↦ ?_⟩
+  have h1 := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
+  simp only [setIntegral_const, smul_eq_mul, mul_one] at h1
+  rw [K.setIntegral_closedInterior_eq, h1, smul_eq_mul]
+  simp only [K.coord_cellMap hK]
+  calc _ = |K.cellJacobian.toContinuousLinearMap.det| * I p.1 p.2 := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hp (a, b) (Finset.mem_univ _)) (abs_nonneg _)
 
 /-- Composing with the cell map is translating by `v₀`, then composing with the Jacobian. -/
 theorem comp_cellJacobian_eq_comp_cellMap {F : Type*} (v : EuclideanSpace ℝ (Fin n) → F) :
