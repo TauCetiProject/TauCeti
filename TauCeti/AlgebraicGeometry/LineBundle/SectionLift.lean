@@ -518,9 +518,9 @@ theorem linearMap_isSectionLift_of_iso_comp (f : X'' ⟶ X') (g : X' ⟶ X)
       (f.isSectionLift_of_iso e').linearMap R ∘ₗ (g.isSectionLift_of_iso e).linearMap R := by
   ext s
   simp only [LinearMap.comp_apply, IsSectionLift.coe_linearMap, Iso.trans_hom, Iso.symm_hom,
-    Iso.app_inv, Functor.mapIso_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  rw [pullbackSectionsLE_comp g _ ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge,
-    pullbackSectionsLE_naturality]
+    Iso.app_inv, Functor.mapIso_hom]
+  exact Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE f g e.hom e'.hom
+    ⊤ ⊤ g.preimage_top.ge ⊤ f.preimage_top.ge s
 
 end LinearMapOfIso
 

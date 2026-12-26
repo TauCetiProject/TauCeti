@@ -138,6 +138,7 @@ theorem nonvanishingLocus_pullbackTensorPowSectionsOfIso {m : ℕ}
   exact (f.isSectionLift_of_iso (pullbackTensorPowIsoOfIso f e m)).nonvanishingLocus_apply s
 
 /-- Pullback of sections of tensor powers is semilinear over the pullback of global functions. -/
+@[simp]
 theorem pullbackTensorPowSectionsOfIso_smul {m : ℕ} (r : Γ(Y, ⊤))
     (s : Γ(TauCeti.tensorPow L.obj m, ⊤)) :
     pullbackTensorPowSectionsOfIso R f e m (r • s) =
@@ -177,6 +178,7 @@ theorem pullbackTensorPowSectionsOfIso_tensorPowSection (s : Γ(L.obj, ⊤)) (m 
     pullbackTensorPowSectionsOfIso_tensorPowProdSection R f e fun _ : Fin m ↦ s
 
 /-- Pullback of sections of tensor powers along the identity is the identity. -/
+@[simp]
 theorem pullbackTensorPowSectionsOfIso_pullbackId (L : InvertibleSheaf X) (m : ℕ) :
     pullbackTensorPowSectionsOfIso R (𝟙 X) ((InvertibleSheaf.pullbackId X).app L) m =
       LinearMap.id := by

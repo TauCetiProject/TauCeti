@@ -101,6 +101,7 @@ theorem pullbackDifferentialLineIso_id (X : EllObj B) :
       (InvertibleSheaf.pullbackId X.base).app X.curve.invariantDifferentialLine := by
   ext1
   apply ObjectProperty.hom_ext
+  -- the morphisms of bases and of total spaces of `𝟙 X` are identities by definition
   refine (congrArg Iso.hom
     (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_id X.curve)).trans ?_
   -- the transport in `InvertibleSheaf.pullbackId` is along an equality that holds by definition
@@ -115,6 +116,7 @@ theorem pullbackDifferentialLineIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
           pullbackDifferentialLineIso f := by
   ext1
   apply ObjectProperty.hom_ext
+  -- the morphisms of bases and of total spaces of `f ≫ g` are the composites by definition
   refine (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_comp g.isPullback f.isPullback
     g.zero_total f.zero_total).symm.trans ?_
   -- composites and pullbacks of isomorphisms of line bundles are by definition those of the
@@ -168,6 +170,7 @@ theorem pullbackDifferential_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 /-- Pullback of invariant differentials is semilinear over the pullback of functions on the
 bases. -/
+@[simp]
 theorem pullbackDifferential_smul (f : X ⟶ Y) (r : Γ(Y.base, ⊤))
     (η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)) :
     pullbackDifferential f (r • η) = f.base.appTop r • pullbackDifferential f η :=
@@ -217,6 +220,7 @@ theorem pullbackDifferentialPower_comp (f : X ⟶ Y) (g : Y ⟶ Z) (k : ℕ) :
   exact pullbackTensorPowSectionsOfIso_comp R f.base g.base _ _ k
 
 /-- Pullback of sections of `ω^{⊗k}` is semilinear over the pullback of functions on the bases. -/
+@[simp]
 theorem pullbackDifferentialPower_smul (f : X ⟶ Y) {k : ℕ} (r : Γ(Y.base, ⊤))
     (s : Γ(Y.differentialPower k, ⊤)) :
     pullbackDifferentialPower f k (r • s) = f.base.appTop r • pullbackDifferentialPower f k s :=

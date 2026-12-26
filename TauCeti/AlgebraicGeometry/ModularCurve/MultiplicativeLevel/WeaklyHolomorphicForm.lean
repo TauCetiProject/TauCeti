@@ -68,6 +68,14 @@ def multiplicativeLevelBaseChange :
   (congr (multiplicativeLevelRestrictIso (Spec.map (CommRingCat.ofHom φ)))).toLinearMap.comp
     (baseChange φ)
 
+/-- `multiplicativeLevelBaseChange` is the general extension of scalars `baseChange`, followed by
+the identification of the restricted problem with the multiplicative level problem over `R'`. -/
+theorem multiplicativeLevelBaseChange_def
+    (F : (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k) :
+    multiplicativeLevelBaseChange φ F =
+      congr (multiplicativeLevelRestrictIso (Spec.map (CommRingCat.ofHom φ))) (baseChange φ F) :=
+  (rfl)
+
 /-- The extension of scalars of `F` takes at `(E/S, α)` the value of `F` at `(E/S, α)`, with `S`
 regarded as an `R`-scheme. -/
 @[simp]
@@ -82,7 +90,24 @@ theorem multiplicativeLevelBaseChange_apply
   have h := multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_inv_app
     (Spec.map (CommRingCat.ofHom φ)) X α
   rw [← h]
-  simp [multiplicativeLevelBaseChange]
+  simp [multiplicativeLevelBaseChange_def]
+
+/-- The coefficient of the extension of scalars of `F` on `(E/S, α)` is the coefficient of `F` on
+`(E/S, α)`, with `S` regarded as an `R`-scheme. -/
+@[simp]
+theorem coefficient_multiplicativeLevelBaseChange
+    (F : (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k)
+    {X : EllObj (Spec (.of R'))} (α : (multiplicativeLevel (Spec (.of R')) N).obj (op X))
+    {η : Γ(X.curve.invariantDifferentialLine.obj, ⊤)}
+    (hη : X.curve.invariantDifferentialLine.obj.nonvanishingLocus η = ⊤) :
+    coefficient (multiplicativeLevelBaseChange φ F) α hη =
+      coefficient (Y := (EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj X) F
+        ((multiplicativeLevelEquiv ((EllObj.map _).obj X)).symm (multiplicativeLevelEquiv X α))
+        hη := by
+  have h := multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_inv_app
+    (Spec.map (CommRingCat.ofHom φ)) X α
+  rw [← h, Equiv.symm_apply_apply, multiplicativeLevelBaseChange_def, congr_apply,
+    coefficient_comap, coefficient_baseChange]
 
 /-- The value of a form on `(E/S, α)` does not change when the structure morphism of `S` is replaced
 by an equal one. -/
@@ -102,6 +127,9 @@ theorem multiplicativeLevelBaseChange_id :
     multiplicativeLevelBaseChange (N := N) (k := k) (RingHom.id R) = LinearMap.id := by
   ext F X α
   rw [multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply]
+  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition. The
+  -- types of `α` and of the sections depend on this object, so its structure morphism cannot be
+  -- rewritten in place.
   exact (apply_symm_of_structureMap_eq F X
     (s := X.structureMap ≫ Spec.map (CommRingCat.ofHom (RingHom.id R))) (by simp) _).trans
       (congrArg (F X) (Equiv.symm_apply_apply _ α))
@@ -122,6 +150,8 @@ theorem multiplicativeLevelBaseChange_comp {R'' : Type u} [CommRing R''] (ψ : R
   rw [multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply,
     multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply,
     multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply]
+  -- as in `multiplicativeLevelBaseChange_id`, `X` over `R` through `ψ.comp φ` is by definition
+  -- `X''` with another structure morphism, equal to that of `X''` by `hs`
   exact (apply_symm_of_structureMap_eq F X'' hs _).trans
     (congrArg (fun a ↦ F X'' ((multiplicativeLevelEquiv X'').symm a))
       (Equiv.apply_symm_apply (multiplicativeLevelEquiv X') _).symm)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
+public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Weakly holomorphic forms on a moduli problem of elliptic curves
@@ -218,9 +219,8 @@ along the arrow `U ⟶ V` induced by `ψ`. For `ψ = 𝟙 P` this compares two o
 theorem universalEquiv_comap {V : EllObj (Spec (.of R))} (h : P.RepresentableBy U)
     (h' : Q.RepresentableBy V) (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) :
     universalEquiv k h (comap ψ F) =
-      (h'.homEquiv.symm (ψ.app (op U) (h.homEquiv (𝟙 U)))).pullbackDifferentialPower k
-        (universalEquiv k h' F) := by
-  rw [universalEquiv_apply, comap_apply, apply_eq_pullbackDifferentialPower h' F]
+      (h.homOfNatTrans h' ψ).pullbackDifferentialPower k (universalEquiv k h' F) := by
+  rw [universalEquiv_apply, comap_apply, ← h.homEquiv_homOfNatTrans h' ψ, apply_homEquiv]
 
 /-! ### Extension of scalars -/
 
@@ -334,7 +334,7 @@ theorem coefficient_units_smul (u : Γ(Y.base, ⊤)ˣ) :
 relative to the pullback of `η` is the pullback of the coefficient. -/
 theorem coefficient_map (f : X ⟶ Y) :
     coefficient F (P.map f.op α) ((f.nonvanishingLocus_pullbackDifferential η).trans
-        (congrArg (f.base ⁻¹ᵁ ·) hη)) =
+        ((congrArg (f.base ⁻¹ᵁ ·) hη).trans f.base.preimage_top)) =
       f.base.appTop (coefficient F α hη) := by
   rw [coefficient_eq_iff, ← EllObj.Hom.pullbackDifferentialPower_tensorPowSection,
     ← EllObj.Hom.pullbackDifferentialPower_smul, coefficient_smul_tensorPowSection, apply_map]
