@@ -62,6 +62,9 @@ dimension `n`.
   pure relative dimension `n` is smooth of relative dimension `n` on its smooth locus.
 * `AlgebraicGeometry.Scheme.Hom.isClopen_setOf_smoothOfRelativeDimension_ι_comp`: the points near
   which a smooth morphism is smooth of relative dimension `n` form an open and closed subset.
+* `AlgebraicGeometry.Scheme.Hom.exists_smoothOfRelativeDimension_ι_comp_of_pullback_snd`: if a
+  base change of a smooth morphism `f` is smooth of relative dimension `n`, then `f` is smooth of
+  relative dimension `n` near the image of every point of the base change.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_surjective`: if `g` is surjective and smooth
   of relative dimension `m`, `f` is locally of finite presentation, and `g ≫ f` is smooth of
   relative dimension `m + n`, then `f` is smooth of relative dimension `n`.
@@ -199,6 +202,26 @@ theorem isClopen_setOf_smoothOfRelativeDimension_ι_comp {X S : Scheme.{u}} (f :
   have := SmoothOfRelativeDimension.smooth k (V.ι ≫ f)
   have := SmoothOfRelativeDimension.smooth n (W.ι ≫ f)
   rwa [f.relativeDimension_eq_of_mem (n₁ := k) (n₂ := n) hyV hyW] at hk
+
+open Limits in
+/-- **Relative dimension of a base change.** If the base change of a smooth morphism `f` along `b`
+is smooth of relative dimension `n`, then `f` is smooth of relative dimension `n` near the image of
+every point of the base change: near such a point, the base change also has the relative dimension
+of `f` near its image. -/
+theorem exists_smoothOfRelativeDimension_ι_comp_of_pullback_snd {X Y T : Scheme.{u}} (f : X ⟶ Y)
+    [Smooth f] (b : T ⟶ Y) {n : ℕ} [SmoothOfRelativeDimension n (pullback.snd f b)]
+    (z : (pullback f b : Scheme.{u})) :
+    ∃ V : X.Opens, pullback.fst f b z ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f) := by
+  obtain ⟨W, k, hzW, hW⟩ :=
+    f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (pullback.fst f b z)
+  have := MorphismProperty.of_isPullback (f.isPullback_pullback_fst_preimage W b) hW
+  have : SmoothOfRelativeDimension n ((⊤ : Scheme.Opens _).ι ≫ pullback.snd f b) :=
+    IsZariskiLocalAtSource.comp ‹_› _
+  have := SmoothOfRelativeDimension.smooth k ((pullback.fst f b ⁻¹ᵁ W).ι ≫ pullback.snd f b)
+  have := SmoothOfRelativeDimension.smooth n ((⊤ : Scheme.Opens _).ι ≫ pullback.snd f b)
+  obtain rfl := (pullback.snd f b).relativeDimension_eq_of_mem (n₁ := k) (n₂ := n)
+    (U := pullback.fst f b ⁻¹ᵁ W) hzW (TopologicalSpace.Opens.mem_top z)
+  exact ⟨W, hzW, hW⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

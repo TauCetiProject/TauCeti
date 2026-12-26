@@ -128,14 +128,15 @@ theorem exists_isPullback_isRelativelyAmple_of_isProper_of_smoothOfRelativeDimen
   rw [LineBundleClass.pullback_comp, hg', hgb]
 
 /-- **Pointed polarised proper smooth families spread out to a finite stage of a limit.** Let `F`
-be a cofiltered diagram of quasi-compact quasi-separated schemes with affine transition morphisms
-and limit cone `c`. A proper morphism `f : X ⟶ lim F`, smooth of relative dimension `n`, with a
-relatively ample line-bundle class `a` and a section `σ`, is the base change, along `c.π.app i` for
-some `i ⟶ i₀`, of a proper morphism `p : Y ⟶ Fᵢ`, smooth of relative dimension `n`, with a
-relatively ample class `b` whose pullback to `X` is `a`, and with a section `τ` whose base change is
-`σ`. For `n = 1` this spreads out polarised relative curves with a section. -/
+be a cofiltered diagram of schemes with affine transition morphisms and limit cone `c`, with a
+quasi-compact quasi-separated stage `F i₀`. A proper morphism `f : X ⟶ lim F`, smooth of relative
+dimension `n`, with a relatively ample line-bundle class `a` and a section `σ`, is the base change,
+along `c.π.app i` for some `i ⟶ i₀`, of a proper morphism `p : Y ⟶ Fᵢ`, smooth of relative
+dimension `n`, with a relatively ample class `b` whose pullback to `X` is `a`, and with a section
+`τ` whose base change is `σ`. For `n = 1` this spreads out polarised relative curves with a
+section. -/
 theorem exists_isPullback_isRelativelyAmple_comp_eq_of_isProper_of_smoothOfRelativeDimension
-    [∀ i, CompactSpace (F.obj i)] [∀ i, QuasiSeparatedSpace (F.obj i)] (hc : IsLimit c) (i₀ : I)
+    (hc : IsLimit c) (i₀ : I) [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)]
     {X : Scheme.{u}} (f : X ⟶ c.pt) [IsProper f] {n : ℕ} [SmoothOfRelativeDimension n f]
     {a : LineBundleClass X} (ha : a.IsRelativelyAmple f) (σ : c.pt ⟶ X) (hσ : σ ≫ f = 𝟙 c.pt) :
     ∃ (i : I) (_ : i ⟶ i₀) (Y : Scheme.{u}) (p : Y ⟶ F.obj i) (_ : IsProper p)
@@ -145,6 +146,8 @@ theorem exists_isPullback_isRelativelyAmple_comp_eq_of_isProper_of_smoothOfRelat
   obtain ⟨i, ii₀, Y, p, _, _, g, b, H, hgb, hb⟩ :=
     hc.exists_isPullback_isRelativelyAmple_of_isProper_of_smoothOfRelativeDimension i₀ f (n := n) ha
   have := SmoothOfRelativeDimension.smooth n p
+  have : CompactSpace (F.obj i) := QuasiCompact.compactSpace_of_compactSpace (F.map ii₀)
+  have : QuasiSeparatedSpace (F.obj i) := quasiSeparatedSpace_of_quasiSeparated (F.map ii₀)
   -- The morphism `σ ≫ g : S ⟶ Y` over `Fᵢ` factors through a stage `Fⱼ` (Stacks 01ZC).
   obtain ⟨j, t, s, hs, hsp⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation p (σ ≫ g)
     (by rw [Category.assoc, H.w, reassoc_of% hσ])

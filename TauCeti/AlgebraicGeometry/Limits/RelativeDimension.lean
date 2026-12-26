@@ -57,24 +57,6 @@ open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 
 namespace CategoryTheory.Limits.IsLimit
 
--- If the base change of a smooth morphism `f` along `b` is smooth of relative dimension `n`, then
--- `f` is smooth of relative dimension `n` near the image of every point of the base change: near
--- such a point, the base change also has the relative dimension of `f` near its image.
-private theorem exists_smoothOfRelativeDimension_ι_comp_of_pullback {X Y T : Scheme.{u}}
-    (f : X ⟶ Y) [Smooth f] (b : T ⟶ Y) {n : ℕ} [SmoothOfRelativeDimension n (pullback.snd f b)]
-    (z : (pullback f b : Scheme.{u})) :
-    ∃ V : X.Opens, pullback.fst f b z ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f) := by
-  obtain ⟨W, k, hzW, hW⟩ :=
-    f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (pullback.fst f b z)
-  have := MorphismProperty.of_isPullback (f.isPullback_pullback_fst_preimage W b) hW
-  have : SmoothOfRelativeDimension n ((⊤ : Scheme.Opens _).ι ≫ pullback.snd f b) :=
-    IsZariskiLocalAtSource.comp ‹_› _
-  have := SmoothOfRelativeDimension.smooth k ((pullback.fst f b ⁻¹ᵁ W).ι ≫ pullback.snd f b)
-  have := SmoothOfRelativeDimension.smooth n ((⊤ : Scheme.Opens _).ι ≫ pullback.snd f b)
-  obtain rfl := (pullback.snd f b).relativeDimension_eq_of_mem (n₁ := k) (n₂ := n)
-    (U := pullback.fst f b ⁻¹ᵁ W) hzW (Opens.mem_top z)
-  exact ⟨W, hzW, hW⟩
-
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)] {c : Cone D}
 
@@ -101,18 +83,16 @@ theorem exists_smoothOfRelativeDimension_pullback_snd (hc : IsLimit c) {i₀ : I
   have hLc : IsCompact (L : Set (pullback p (D.map a) : Scheme.{u})) :=
     hL.isOpen.isClosed_compl.isCompact
   -- Over the limit, the base change of `f` is the base change of `p`.
-  have hS : SmoothOfRelativeDimension n (pullback.snd f (c.π.app j)) := by
-    have : SmoothOfRelativeDimension n (pullback.snd p (c.π.app j ≫ D.map a)) := by
-      rwa [c.w a]
-    rw [← pullbackLeftPullbackSndIso_hom_snd p (D.map a) (c.π.app j)]
-    exact (MorphismProperty.cancel_left_of_respectsIso _ _ _).mpr this
+  have hS : SmoothOfRelativeDimension n (pullback.snd f (c.π.app j)) :=
+    MorphismProperty.pullback_snd_pullback_snd (P := @SmoothOfRelativeDimension n) p (D.map a)
+      (c.π.app j) (c.π.app i₀) (𝟙 _) (by rw [c.w, Category.id_comp]) ‹_›
   -- So the preimage of `L` over the limit is empty.
   have hT : pullback.fst f (c.π.app j) ⁻¹ᵁ L = ⊥ := by
     refine eq_bot_iff.mpr fun z hz ↦ ?_
     have hz' : ¬∃ V : Scheme.Opens (pullback p (D.map a)),
         pullback.fst f (c.π.app j) z ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f) := by
       simpa [L] using hz
-    exact hz' (exists_smoothOfRelativeDimension_ι_comp_of_pullback f _ z)
+    exact hz' (f.exists_smoothOfRelativeDimension_ι_comp_of_pullback_snd _ z)
   -- The open `L` is quasi-compact, so its preimage is already empty at a later stage `k`.
   obtain ⟨k, t, hk⟩ := hc.exists_pullbackFst_preimage_eq_pullbackFst_preimage f hLc
     (V := ⊥) (by simp) (by rw [hT, Scheme.Hom.preimage_bot])
