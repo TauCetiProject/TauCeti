@@ -145,8 +145,10 @@ theorem localHomologyCrossLeft_comp_localHomologyMap_prodMap_id {N' : Type} [Top
     (g : C(N, N')) {y : N} {y' : N'} (hg : g ⁻¹' {y'} ⊆ {y})
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (hfg : (ContinuousMap.id M).prodMap g ⁻¹' {(x, y')} ⊆ {(x, y)} :=
-      fun w hw ↦ Prod.ext (show w.1 = x from congrArg Prod.fst hw)
-        (hg (congrArg Prod.snd hw))) :
+      fun w hw ↦ by
+        simp only [mem_preimage, ContinuousMap.prodMap_apply, ContinuousMap.id_apply, Prod.map,
+          mem_singleton_iff, Prod.ext_iff] at hw ⊢
+        exact ⟨hw.1, mem_singleton_iff.1 (hg hw.2)⟩) :
     localHomologyCrossLeft x o k y ≫
         localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hfg
           (m + k) =
