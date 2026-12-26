@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Index
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
@@ -61,19 +62,25 @@ lies in `Eˢ(A, I)` as soon as both matrices are congruent to `1` modulo `I`.
   `Ideal.serreElementarySubgroup_top_int` are the cases of a field and of `ℤ`.
 * `Ideal.mul_inv_mem_serreElementarySubgroup_of_row_zero_eq`: two matrices of `Γ₂(I)` with the
   same first row are congruent modulo `Eˢ(A, I)`.
+* `Ideal.commutatorElement_diag2nUnit_mem_serreElementarySubgroup`: for a unit `u` with
+  `u² ≡ 1` modulo the upper left entry of `x ∈ Γ₂(I)`, the matrix `diag(u, u⁻¹)` commutes with
+  `x` modulo `Eˢ(A, I)`.
 * `Subgroup.exists_serreElementarySubgroup_le`: in characteristic zero, every finite-index
   subgroup of `SL₂(A)` contains `Eˢ(A, I)` for some nonzero ideal `I`.
+* `Subgroup.exists_serreElementarySubgroup_le_of_not_isOfFinOrder`: the same in every
+  characteristic when `A` has a unit of infinite order.
 
 ## References
 
 * J.-P. Serre, *Le problème des groupes de congruence pour SL2*, Ann. of Math. (2) 92 (1970),
-  489–527, §1.4, Proposition 1.
+  489–527, §1.4, Proposition 1, and pp. 493–496, Lemma 2.
 -/
 
 public section
 
 open Matrix (SpecialLinearGroup TransvectionStruct)
 open Matrix.SpecialLinearGroup
+open scoped commutatorElement
 
 namespace Ideal
 
@@ -195,6 +202,37 @@ theorem mul_inv_mem_serreElementarySubgroup_of_row_zero_eq
     ← transvection_coeff_zero (one_ne_zero : (1 : Fin 2) ≠ 0)] at hmem
   exact Ideal.Quotient.eq_zero_iff_mem.1 (transvection_injective _ hmem)
 
+/-- Let `x = (a, b; c, d)` lie in the principal congruence subgroup of level `I` and let `u` be a
+unit with `u² ≡ 1` modulo `a`. Then `diag(u, u⁻¹)` commutes with `x` modulo Serre's relative
+elementary subgroup at level `I`. -/
+theorem commutatorElement_diag2nUnit_mem_serreElementarySubgroup {u : Aˣ}
+    {x : SpecialLinearGroup (Fin 2) A}
+    (hx : x ∈ (SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker)
+    (h : x 0 0 ∣ (u : A) ^ 2 - 1) :
+    ⁅diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u, x⁆ ∈ I.serreElementarySubgroup := by
+  obtain ⟨s, hs⟩ := h
+  set g := diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u with hg
+  set e := transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (s * x 0 1) with he
+  have heI : e ∈ I.serreElementarySubgroup :=
+    transvection_zero_one_mem_serreElementarySubgroup
+      (I.mul_mem_left s (apply_mem_of_mem_ker_map_quotientMk hx zero_ne_one))
+  -- `g x g⁻¹` and `x e` both have first row `(a, u² b)`, since `u² b = b + a s b`
+  have hrow : ((x * e : SpecialLinearGroup (Fin 2) A) : Matrix (Fin 2) (Fin 2) A).row 0 =
+      ((g * x * g⁻¹ : SpecialLinearGroup (Fin 2) A) : Matrix (Fin 2) (Fin 2) A).row 0 := by
+    ext j
+    fin_cases j
+    · simp [hg, he, Matrix.mul_apply, Fin.sum_univ_two, mul_right_comm]
+    · simp [hg, he, Matrix.mul_apply, Fin.sum_univ_two]
+      linear_combination (-(x 0 1)) * hs
+  have hxe := Subgroup.mul_mem _ hx (serreElementarySubgroup_le_ker_map heI)
+  have key := mul_inv_mem_serreElementarySubgroup_of_row_zero_eq hxe
+    ((MonoidHom.normal_ker _).conj_mem x hx g) hrow
+  have hfac : ⁅g, x⁆ = g * x * g⁻¹ * (x * e)⁻¹ * (x * e * x⁻¹) := by
+    rw [commutatorElement_def]
+    group
+  rw [hfac]
+  exact Subgroup.mul_mem _ key (I.normal_serreElementarySubgroup.conj_mem e heI x)
+
 variable (I) in
 /-- Serre's relative elementary subgroup at level `I` contains the subgroup of `SL₂(A)` generated
 by the transvections with parameter in `I`. -/
@@ -240,5 +278,33 @@ theorem exists_serreElementarySubgroup_le (H : Subgroup (SpecialLinearGroup (Fin
     [H.FiniteIndex] : ∃ I : Ideal A, I ≠ ⊥ ∧ I.serreElementarySubgroup ≤ H := by
   obtain ⟨m, hm, hH⟩ := H.exists_normalClosure_transvection_span_le zero_ne_one
   exact ⟨_, by simpa [Ideal.span_singleton_eq_bot] using hm, hH⟩
+
+omit [CharZero A] in
+/-- **Levels of finite-index subgroups from units.** If `A` has a unit of infinite order, then, in
+every characteristic, every finite-index subgroup of `SL₂(A)` contains Serre's relative elementary
+subgroup `Eˢ(A, I)` for some nonzero ideal `I`. -/
+theorem exists_serreElementarySubgroup_le_of_not_isOfFinOrder
+    (H : Subgroup (SpecialLinearGroup (Fin 2) A)) [H.FiniteIndex] {u : Aˣ}
+    (hu : ¬ IsOfFinOrder u) : ∃ I : Ideal A, I ≠ ⊥ ∧ I.serreElementarySubgroup ≤ H := by
+  -- a power `g = diag(v, v⁻¹)` of `diag(u, u⁻¹)` lies in the normal core of `H`
+  obtain ⟨n, hn, -, hmem⟩ := H.normalCore.exists_pow_mem_of_index_ne_zero
+    FiniteIndex.index_ne_zero (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u)
+  have hpow : diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u ^ n = diag2nUnit zero_ne_one (u ^ n) :=
+    (map_pow (MonoidHom.mk' (diag2nUnit zero_ne_one) (diag2nUnit_mul zero_ne_one)) u n).symm
+  rw [hpow] at hmem
+  set g := diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (u ^ n) with hg
+  refine ⟨Ideal.span {((u ^ n : Aˣ) : A) ^ 2 - 1}, fun h ↦ hu ?_, le_trans
+    (Ideal.serreElementarySubgroup_le_iff.2 fun t ht ↦ ?_) H.normalCore_le⟩
+  · refine isOfFinOrder_iff_pow_eq_one.2 ⟨n * 2, by omega, Units.ext ?_⟩
+    simpa [Ideal.span_singleton_eq_bot, sub_eq_zero, ← pow_mul] using h
+  · -- the commutator of `g` with `e₀₁(a)` is `e₀₁((v² - 1) a)`
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 ht
+    set e := transvection (zero_ne_one : (0 : Fin 2) ≠ 1) a with he
+    have h := mul_mem hmem (H.normalCore_normal.conj_mem _ (inv_mem hmem) e)
+    rw [← mul_assoc, ← mul_assoc, he, mul_transvection_zero_one_mul_inv _ (by simp [hg]),
+      transvection_inv, ← transvection_add] at h
+    convert h using 2
+    simp [hg]
+    ring
 
 end Subgroup

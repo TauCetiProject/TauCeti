@@ -9,10 +9,26 @@ public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.Analysis.PSeries.Sparse
 
 /-!
-# Avoiding sparse exceptional sets in arithmetic progressions
+# Primes in arithmetic progressions with side conditions
 
 The divergent logarithmically weighted sum over the primes in a reduced residue class
 remains divergent after discarding a set with a power saving in its counting function.
+
+A reduced residue class also contains, up to sign, an odd prime `q` such that `(q - 1) / 2` is not
+divisible by a given natural number `ℓ ≠ 1`: for `ℓ > 1`, of two primes that are opposite modulo
+`2 ℓ`, at most one is congruent to `1` modulo `2 ℓ`.
+
+## Main results
+
+* `Nat.infinite_setOf_prime_and_eq_mod_and_notMem_of_ncard_isBigO`: a reduced residue class
+  contains infinitely many primes outside a set with a power saving in its counting function.
+* `Nat.exists_prime_units_mul_modEq_and_not_dvd_half`: a reduced residue class contains `q` or `-q`
+  for an odd prime `q` with `ℓ ∤ (q - 1) / 2`.
+
+## References
+
+* J.-P. Serre, *Le problème des groupes de congruence pour SL2*, Ann. of Math. (2) 92 (1970),
+  489–527, for the choice of a sign in the last result.
 -/
 
 public section
@@ -51,5 +67,45 @@ theorem infinite_setOf_prime_and_eq_mod_and_notMem_of_ncard_isBigO
     rw [Function.HasFiniteSupport, support_indicator, hsupp]
     exact hfinite.subset fun _ hn ↦ ⟨hn.2.1, hn.2.2, hn.1⟩
   exact hf (by simpa [indicator_add_compl_eq_piecewise] using hS.add hSc)
+
+/-- **Primes up to sign with a prescribed non-divisibility.** Let `a` be prime to `m ≠ 0` and let
+`ℓ ≠ 1`. There are an odd prime `q` and a sign `ε` such that `ε q ≡ a` modulo `m` and `ℓ` does not
+divide `(q - 1) / 2`. -/
+theorem exists_prime_units_mul_modEq_and_not_dvd_half {m ℓ : ℕ} (hm : m ≠ 0) (hℓ : ℓ ≠ 1) {a : ℤ}
+    (ha : IsCoprime a m) :
+    ∃ q : ℕ, q.Prime ∧ Odd q ∧ ¬ ℓ ∣ (q - 1) / 2 ∧ ∃ ε : ℤˣ, (ε : ℤ) * q ≡ a [ZMOD m] := by
+  -- for `ℓ = 0` the condition is `q ≥ 3`, which follows from the case `ℓ = 2`
+  wlog hℓ₀ : ℓ ≠ 0 generalizing ℓ
+  · obtain rfl := not_not.1 hℓ₀
+    obtain ⟨q, hq, hodd, h, hε⟩ := this (ℓ := 2) (by simp) (by simp)
+    exact ⟨q, hq, hodd, fun h₀ ↦ h (zero_dvd_iff.1 h₀ ▸ dvd_zero 2), hε⟩
+  have : NeZero m := ⟨hm⟩
+  have : NeZero (m * (2 * ℓ)) := ⟨by positivity⟩
+  -- lift `a` to a unit `v` modulo `2 ℓ m`, and take primes in the classes of `v` and `-v`
+  obtain ⟨v, hv⟩ := ZMod.unitsMap_surjective (dvd_mul_right m (2 * ℓ))
+    ((ZMod.isUnit_intCast_iff_isCoprime a m).2 ha.symm).unit
+  have hva : ZMod.castHom (dvd_mul_right m (2 * ℓ)) (ZMod m) v = a := by
+    simpa [ZMod.unitsMap_def] using congrArg Units.val hv
+  obtain ⟨q₁, hq₁, hp₁, h₁⟩ := Nat.forall_exists_prime_gt_and_eq_mod v.isUnit 2
+  obtain ⟨q₂, hq₂, hp₂, h₂⟩ := Nat.forall_exists_prime_gt_and_eq_mod (-v).isUnit 2
+  have hodd₁ := hp₁.odd_of_ne_two hq₁.ne'
+  have hodd₂ := hp₂.odd_of_ne_two hq₂.ne'
+  by_cases h : ℓ ∣ (q₁ - 1) / 2
+  · refine ⟨q₂, hp₂, hodd₂, fun h' ↦ ?_, -1, ?_⟩
+    · -- `q₁ + q₂ ≡ 0` and `q₁ ≡ q₂ ≡ 1` modulo `2 ℓ` would give `2 ℓ ∣ 2`
+      have h₀ : ((q₁ + q₂ : ℕ) : ZMod (m * (2 * ℓ))) = 0 := by
+        rw [Nat.cast_add, h₁, h₂, Units.val_neg, add_neg_cancel]
+      have h₃ := (dvd_mul_left (2 * ℓ) m).trans ((ZMod.natCast_eq_zero_iff _ _).1 h₀)
+      have h₄ := Nat.dvd_sub h₃ (mul_dvd_mul_left 2 (dvd_add h h'))
+      rw [show q₁ + q₂ - 2 * ((q₁ - 1) / 2 + (q₂ - 1) / 2) = 2 by grind] at h₄
+      have := Nat.le_of_dvd two_pos h₄
+      omega
+    · rw [← ZMod.intCast_eq_intCast_iff, ← hva]
+      have := congrArg (ZMod.castHom (dvd_mul_right m (2 * ℓ)) (ZMod m)) h₂
+      rw [map_natCast, Units.val_neg, map_neg] at this
+      simp [this]
+  · refine ⟨q₁, hp₁, hodd₁, h, 1, ?_⟩
+    rw [← ZMod.intCast_eq_intCast_iff, ← hva, ← h₁]
+    simp
 
 end Nat

@@ -22,6 +22,8 @@ states them as matrix literals, so that `simp` reads their entries directly.
   `!![1, 0; c, 1]`.
 * `Matrix.SpecialLinearGroup.coe_transvection_zero_one`: the upper transvection is
   `!![1, b; 0, 1]`.
+* `Matrix.SpecialLinearGroup.mul_transvection_zero_one_mul_inv`: conjugation by an upper
+  triangular matrix rescales the upper transvections by the square of its upper left entry.
 * `Matrix.SpecialLinearGroup.mapGL_transvection_zero_one`: the image in `GL(2, S)` of the upper
   transvection is Mathlib's translation `Matrix.GeneralLinearGroup.upperRightHom`.
 -/
@@ -43,6 +45,18 @@ theorem coe_transvection_zero_one (h : (0 : Fin 2) ≠ 1) (b : R) :
     (transvection h b : Matrix (Fin 2) (Fin 2) R) = !![1, b; 0, 1] := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [transvection_coe]
+
+/-- Conjugation by an upper triangular matrix `g = (a, b; 0, d)` of `SL₂(R)` rescales the upper
+transvections by `a²`. -/
+theorem mul_transvection_zero_one_mul_inv (h : (0 : Fin 2) ≠ 1) {g : SpecialLinearGroup (Fin 2) R}
+    (hg : g 1 0 = 0) (t : R) :
+    g * transvection h t * g⁻¹ = transvection h (g 0 0 ^ 2 * t) := by
+  have hdet := g.det_coe
+  rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hdet
+  rw [mul_inv_eq_iff_eq_mul]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hg]
+  linear_combination (-(g 0 0 * t)) * hdet
 
 /-- For an `R`-algebra `S`, the image in `GL(2, S)` of the transvection `!![1, b; 0, 1]` is
 Mathlib's translation `Matrix.GeneralLinearGroup.upperRightHom` by the image of `b` in `S`. -/

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Completion
 import Mathlib.RingTheory.Filtration
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # The congruence kernel of `SLₙ`
@@ -45,6 +46,9 @@ a field (`etaFn_mem_congruenceKernel_iff_eq_one`), by Krull's intersection theor
   intersection of the closures of the principal congruence subgroups of nonzero level.
 * `TauCeti.SpecialLinearGroup.etaFn_mem_congruenceKernel_iff_eq_one`: over a domain that is not a
   field, the image of `SL(n, A)` meets the congruence kernel only in `1`.
+* `Matrix.SpecialLinearGroup.exists_forall_map_eq_conj_map`: conjugation by a matrix of `SL(n, F)`,
+  with `F` the fraction field of `A`, carries a principal congruence subgroup of nonzero level into
+  any given one.
 * `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`: the congruence kernel is trivial
   exactly when every finite-index subgroup contains a principal congruence subgroup of nonzero
   level.
@@ -58,6 +62,49 @@ a field (`etaFn_mem_congruenceKernel_iff_eq_one`), by Krull's intersection theor
 -/
 
 public section
+
+namespace Matrix.SpecialLinearGroup
+
+/-- **Conjugation by rational matrices and congruence levels.** Let `F` be the fraction field of a
+domain `A`, let `k ∈ SL(n, F)` and let `I` be a nonzero ideal of `A`. There is a nonzero ideal `J`
+such that `k Γ(J) k⁻¹ ⊆ Γ(I)`. -/
+theorem exists_forall_map_eq_conj_map {n : Type*} [Fintype n] [DecidableEq n] {A F : Type*}
+    [CommRing A] [Field F] [Algebra A F] [IsFractionRing A F]
+    (k : SpecialLinearGroup n F) {I : Ideal A} (hI : I ≠ ⊥) :
+    ∃ J : Ideal A, J ≠ ⊥ ∧ ∀ x ∈ (map (n := n) (Ideal.Quotient.mk J)).ker,
+      ∃ y ∈ (map (n := n) (Ideal.Quotient.mk I)).ker,
+        map (algebraMap A F) y = k * map (algebraMap A F) x * k⁻¹ := by
+  have := (IsFractionRing.injective A F).isDomain
+  -- clear the denominators of `k` and `k⁻¹`: `s k = K` and `t k⁻¹ = L`
+  obtain ⟨s, K, hK⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors A)
+    (k : Matrix n n F)
+  obtain ⟨t, L, hL⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors A)
+    ((k⁻¹ : SpecialLinearGroup n F) : Matrix n n F)
+  refine ⟨Ideal.span {(s * t : A)} * I, mul_ne_zero ?_ hI, fun x hx ↦ ?_⟩
+  · simp
+  -- if `x = 1 + s t C` with `C` in `I`, then `k x k⁻¹ = 1 + K C L`
+  choose C hCI hC using fun i j ↦
+    Ideal.mem_span_singleton_mul.1 (mem_ker_map_quotientMk_iff.1 hx i j)
+  have hxC : (x : Matrix n n A) = 1 + (s * t : A) • Matrix.of C := by
+    ext i j
+    simp [hC]
+  have hy : (1 + K * Matrix.of C * L).map (algebraMap A F) =
+      ((k * map (algebraMap A F) x * k⁻¹ : SpecialLinearGroup n F) : Matrix n n F) := by
+    -- both sides apply `algebraMap A F` entrywise, by definition of `AlgHom.mapMatrix`
+    have hmap (M : Matrix n n A) :
+        M.map (algebraMap A F) = (Algebra.ofId A F).mapMatrix M := rfl
+    rw [hmap] at hK hL
+    simp only [coe_mul, map_apply_coe, hmap, hxC, map_add, map_one, map_mul, map_smul, hK, hL,
+      mul_add, add_mul, mul_one, coe_mul_coe_inv, smul_mul_assoc, mul_smul_comm, smul_smul,
+      mul_comm]
+  have hdet : (1 + K * Matrix.of C * L).det = 1 := by
+    apply IsFractionRing.injective A F
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, hy, det_coe, map_one]
+  refine ⟨⟨_, hdet⟩, mem_ker_map_quotientMk_iff.2 fun i j ↦ ?_, Subtype.ext hy⟩
+  simp only [Matrix.add_apply, add_sub_cancel_left, Matrix.mul_apply, Matrix.of_apply]
+  exact I.sum_mem fun _ _ ↦ I.mul_mem_right _ (I.sum_mem fun _ _ ↦ I.mul_mem_left _ (hCI _ _))
+
+end Matrix.SpecialLinearGroup
 
 namespace TauCeti.SpecialLinearGroup
 
