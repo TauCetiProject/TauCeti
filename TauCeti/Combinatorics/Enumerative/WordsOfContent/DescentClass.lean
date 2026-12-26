@@ -174,22 +174,24 @@ theorem eulerianPolynomial_eq_sum_perm (hM : M.card = n) :
 
 /-! ### Relabelling the letters -/
 
-/-- Relabelling the letters along a strictly monotone map does not change `α_M(S)`. -/
-theorem _root_.StrictMono.alphaDescent_map {β : Type*} [LinearOrder β] {f : α → β}
-    (hf : StrictMono f) (M : Multiset α) (S : Finset ℕ) :
+/-- Relabelling the letters along a map that is strictly monotone on the elements of `M` does not
+change `α_M(S)`. -/
+theorem _root_.StrictMonoOn.alphaDescent_map {β : Type*} [LinearOrder β] {f : α → β}
+    (hf : StrictMonoOn f {a | a ∈ M}) (S : Finset ℕ) :
     (M.map f).alphaDescent S = M.alphaDescent S := by
   rw [alphaDescent_eq_card_perm (M.card_map f), alphaDescent_eq_card_perm rfl, hf.sortAscents_map]
 
-/-- Relabelling the letters along a strictly monotone map does not change `β_M(S)`. -/
-theorem _root_.StrictMono.betaDescent_map {β : Type*} [LinearOrder β] {f : α → β}
-    (hf : StrictMono f) (M : Multiset α) (S : Finset ℕ) :
+/-- Relabelling the letters along a map that is strictly monotone on the elements of `M` does not
+change `β_M(S)`. -/
+theorem _root_.StrictMonoOn.betaDescent_map {β : Type*} [LinearOrder β] {f : α → β}
+    (hf : StrictMonoOn f {a | a ∈ M}) (S : Finset ℕ) :
     (M.map f).betaDescent S = M.betaDescent S := by
   rw [betaDescent_eq_card_perm (M.card_map f), betaDescent_eq_card_perm rfl, hf.sortAscents_map]
 
-/-- Relabelling the letters along a strictly monotone map does not change the Eulerian
-polynomial. -/
-theorem _root_.StrictMono.eulerianPolynomial_map {β : Type*} [LinearOrder β] {f : α → β}
-    (hf : StrictMono f) (M : Multiset α) :
+/-- Relabelling the letters along a map that is strictly monotone on the elements of `M` does not
+change the Eulerian polynomial. -/
+theorem _root_.StrictMonoOn.eulerianPolynomial_map {β : Type*} [LinearOrder β] {f : α → β}
+    (hf : StrictMonoOn f {a | a ∈ M}) :
     (M.map f).eulerianPolynomial = M.eulerianPolynomial := by
   rw [eulerianPolynomial_eq_sum_perm (M.card_map f), eulerianPolynomial_eq_sum_perm rfl,
     hf.sortAscents_map]
