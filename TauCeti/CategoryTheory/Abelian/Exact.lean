@@ -30,6 +30,17 @@ Let `α : F ⟶ G` be the kernel of `β : G ⟶ K`, computed objectwise. Then `F
 left exact and `K` preserves monomorphisms (`Functor.preservesFiniteLimits_of_kernel`). If `G` is
 exact and `K` is left exact, a short exact sequence `S` gives an input of the snake lemma with the
 rows `S.map F`, `S.map G`, `S.map K` (`ShortComplex.ShortExact.kernelSnakeInput`).
+
+## Exact functors with projective values
+
+If an exact functor `F` takes only projective values, then the image of a short exact sequence
+splits, so `F ⋙ G` is exact for every additive functor `G`, exact or not
+(`Functor.preservesFiniteLimits_and_preservesFiniteColimits_comp_of_projective`).
+
+## Faithfulness
+
+An additive functor preserving monomorphisms and epimorphisms is faithful as soon as it does not
+kill a nonzero object (`Functor.faithful_of_forall_isZero`).
 -/
 
 public section
@@ -85,6 +96,32 @@ theorem preservesFiniteLimits_of_kernel {C D : Type*} [Category* C] [Category* D
   refine ⟨(hαβ S.X₁).lift l hlβ, ?_⟩
   rw [← cancel_mono (α.app S.X₂), Category.assoc, ShortComplex.map_f, α.naturality,
     reassoc_of% hm, hl]
+
+/-- If `F` is an exact functor between abelian categories all of whose values are projective, then
+`F ⋙ G` is exact for every additive functor `G` to an abelian category. -/
+theorem preservesFiniteLimits_and_preservesFiniteColimits_comp_of_projective {C D E : Type*}
+    [Category* C] [Category* D] [Category* E] [Abelian C] [Abelian D] [Abelian E] (F : C ⥤ D)
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] [∀ X, Projective (F.obj X)] (G : D ⥤ E)
+    [G.Additive] : PreservesFiniteLimits (F ⋙ G) ∧ PreservesFiniteColimits (F ⋙ G) := by
+  have := F.additive_of_preserves_binary_products
+  refine ((F ⋙ G).exact_tfae.out 1 4).1 fun S hS ↦ ?_
+  -- The image of `S` under `F` splits, because its quotient term is projective.
+  have : Projective (S.map F).X₃ := inferInstanceAs (Projective (F.obj S.X₃))
+  exact ((hS.map_of_exact F).splittingOfProjective.map G).shortExact
+
+/-- An additive functor from an abelian category that preserves monomorphisms and epimorphisms is
+faithful if every object that it sends to a zero object is zero. -/
+theorem faithful_of_forall_isZero {C D : Type*} [Category* C] [Category* D] [Abelian C]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] [F.PreservesMonomorphisms] [F.PreservesEpimorphisms]
+    (h : ∀ X, IsZero (F.obj X) → IsZero X) : F.Faithful where
+  map_injective {X Y f g} hfg := by
+    rw [← sub_eq_zero, ← F.map_sub] at hfg
+    rw [← sub_eq_zero]
+    -- The image of `f - g` is killed by `F`.
+    have h0 : F.map (image.ι (f - g)) = 0 := by
+      rwa [← cancel_epi (F.map (factorThruImage (f - g))), ← F.map_comp, image.fac, comp_zero]
+    rw [← image.fac (f - g), (h _ (IsZero.of_mono_eq_zero _ h0)).eq_of_src (image.ι _) 0,
+      comp_zero]
 
 end CategoryTheory.Functor
 
