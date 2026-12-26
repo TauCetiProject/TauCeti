@@ -186,10 +186,9 @@ instance : IsMarkovKernel fixZeroCycleChain := by
 /-- The chain fixing `0` and cycling the other states is reversible for the point mass at `0`:
 the only flow under this law is the one from `0` to itself. -/
 theorem fixZeroCycleChain_isReversible : fixZeroCycleChain.IsReversible (Measure.dirac 0) := by
-  refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
-  simp only [fixZeroCycleChain, Kernel.deterministic_apply, Measure.dirac_apply,
-    Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
-  fin_cases x <;> fin_cases y <;> simp [fixZeroCycle, Equiv.swap_apply_def]
+  unfold fixZeroCycleChain
+  exact (Kernel.isReversible_deterministic_iff _).2 fun x => by
+    fin_cases x <;> simp [fixZeroCycle, Equiv.swap_apply_def]
 
 /-- The transition matrix of the chain fixing `0` and cycling the other states. -/
 theorem transitionMatrix_fixZeroCycleChain :
