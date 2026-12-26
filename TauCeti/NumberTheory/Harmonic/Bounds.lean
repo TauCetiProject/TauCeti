@@ -35,7 +35,8 @@ sum `∑_{j=1}^m 1/j`.
 In the other direction, `log (1 + t) ≤ t` telescopes along an arithmetic progression: for
 `a > 0` and `d ≥ 0`, `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. For `a = 1`, `d = 2` this
 is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue of Mathlib's
-`log_add_one_le_harmonic`.
+`log_add_one_le_harmonic`. Conversely, comparing `1/(2 i + 1)` with `1/(2 i)` gives
+`∑_{i < n} 1/(2 i + 1) ≤ (3 + log n) / 2`.
 
 ## Main results
 
@@ -52,6 +53,7 @@ is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue o
   `TauCeti.harmonic_sub_harmonic_le_log_div`: the two logarithmic bounds on `H_b - H_a`.
 * `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv`: for `a > 0` and `d ≥ 0`,
   `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`.
+* `TauCeti.sum_range_inv_two_mul_add_one_le`: `∑_{i < n} 1/(2 i + 1) ≤ (3 + log n) / 2`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -169,6 +171,30 @@ theorem log_add_mul_sub_log_le_mul_sum_range_inv {a d : ℝ} (ha : 0 < a) (hd : 
       ring
     rw [sum_range_succ, mul_add]
     linarith
+
+/-- The sum of the reciprocals of the first `n` odd numbers is at most `(3 + log n) / 2`.
+This is the upper companion of `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv` for `a = 1`,
+`d = 2`. -/
+theorem sum_range_inv_two_mul_add_one_le (n : ℕ) :
+    ∑ i ∈ range n, ((2 * i + 1 : ℝ))⁻¹ ≤ (3 + Real.log n) / 2 := by
+  rcases n with _ | m
+  · norm_num
+  -- The first term is `1`; each later term `1/(2 i + 1)` is below `1/(2 i)`, so the remaining
+  -- terms are at most half the harmonic sum `H_m`, and `H_m ≤ 1 + log m`.
+  have hterm : ∑ i ∈ range m, ((2 * (i + 1 : ℕ) + 1 : ℝ))⁻¹ ≤ (harmonic m : ℝ) / 2 := by
+    rw [harmonic, Rat.cast_sum, sum_div]
+    refine sum_le_sum fun i _ ↦ ?_
+    push_cast
+    rw [div_eq_mul_inv, ← mul_inv]
+    gcongr
+    linarith
+  have hlog : Real.log m ≤ Real.log (m + 1 : ℕ) := by
+    rcases m.eq_zero_or_pos with rfl | hm
+    · simp
+    · exact Real.log_le_log (by positivity) (by push_cast; linarith)
+  rw [sum_range_succ']
+  push_cast at hterm hlog ⊢
+  linarith [harmonic_le_one_add_log m]
 
 /-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
 `x ∈ [a, b]`. -/

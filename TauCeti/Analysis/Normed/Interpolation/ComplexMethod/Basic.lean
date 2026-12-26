@@ -664,6 +664,25 @@ theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
   exact mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ
     (Or.inl (ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _))
 
+/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  exact mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ
+    (Or.inr (ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _))
+
+/-- A nonzero element of `[X₀, X₁]_θ` forces both endpoint spaces `X₀`, `X₁` to be
+nontrivial. -/
+theorem nontrivial_of_ne_zero {u : C.ComplexMethodSpace θ} (hu : u ≠ 0) :
+    Nontrivial X₀ ∧ Nontrivial X₁ := by
+  refine ⟨not_subsingleton_iff_nontrivial.1 fun _ => hu ?_,
+    not_subsingleton_iff_nontrivial.1 fun _ => hu ?_⟩
+  · have := subsingleton_of_subsingleton_fst (C := C) θ
+    exact Subsingleton.elim _ _
+  · have := subsingleton_of_subsingleton_snd (C := C) θ
+    exact Subsingleton.elim _ _
+
 /-- The inclusion of `[X₀, X₁]_θ` into the sum space does not increase norms. -/
 theorem norm_toSum_le (u : C.ComplexMethodSpace θ) : ‖toSum u‖ ≤ ‖u‖ := by
   refine le_of_forall_gt fun r hr => ?_

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 

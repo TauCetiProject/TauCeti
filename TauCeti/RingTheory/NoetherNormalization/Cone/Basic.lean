@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
@@ -160,6 +160,23 @@ of `g` is nonzero: `X j` vanishing at `g` would vanish at `v`. -/
 theorem LiesOnCone.ne_zero_of_isUnit [Nontrivial B] {g : ι → A} {v : ι → B}
     (hv : LiesOnCone k g v) {j : ι} (hj : IsUnit (v j)) : g j ≠ 0 := fun h ↦
   hj.ne_zero <| by simpa using hv (X j) 1 (isHomogeneous_X k j) (by simp [h])
+
+/-- Reindexing a tuple on the cone of `g` along `e` gives a tuple on the cone of `g ∘ e`. -/
+theorem LiesOnCone.comp {ι' : Type*} {g : ι → A} {v : ι → B} (h : LiesOnCone k g v) (e : ι' → ι) :
+    LiesOnCone k (g ∘ e) (v ∘ e) := by
+  refine liesOnCone_iff.2 fun P n hP hg ↦ ?_
+  rw [← aeval_rename] at hg ⊢
+  exact liesOnCone_iff.1 h _ n hP.rename_isHomogeneous hg
+
+/-- Along an injective `k`-algebra map `κ`, a tuple lies on the cone of `κ ∘ g` exactly when it
+lies on the cone of `g`. -/
+theorem liesOnCone_map_left_iff {L : Type*} [CommSemiring L] [Algebra k L] {κ : A →ₐ[k] L}
+    (hκ : Function.Injective κ) {g : ι → A} {v : ι → B} :
+    LiesOnCone k (κ ∘ g) v ↔ LiesOnCone k g v := by
+  rw [liesOnCone_iff, liesOnCone_iff]
+  refine forall₃_congr fun P n _ ↦ imp_congr_left ?_
+  rw [show aeval (κ ∘ g) P = κ (aeval g P) from (comp_aeval_apply g κ P).symm,
+    map_eq_zero_iff κ hκ]
 
 end Cone
 

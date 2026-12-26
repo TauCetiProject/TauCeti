@@ -24,7 +24,8 @@ depend on `h`, and a morphism of data carries the class of the source to that of
 
 * `TauCeti.ShimuraData.ConjugacyClass.cocharacterClass`: the class attached to a real conjugacy
   class.
-* `TauCeti.Shimura.PureDatum.cocharacter`: the cocharacter `μ_h` of `G_ℂ`.
+* `TauCeti.Shimura.PureDatum.cocharacter`: the cocharacter `μ_h` of `G_ℂ`, conjugated by `γ` when
+  `h` is conjugated by a rational point `γ` (`TauCeti.Shimura.PureDatum.cocharacter_smul`).
 * `TauCeti.Shimura.PureDatum.cocharacterClass`: the conjugacy class of `μ_h`, for any `h`.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, §12.
@@ -102,6 +103,31 @@ theorem cocharacter_mapPoint (f : D ⟶ E) (h : D.Point) :
   rw [cocharacter_def, cocharacter_def, Hom.coe_mapPoint, baseChangeFunctor_map,
     DeligneTorus.cocharacter_comp, Iso.inv_comp_eq,
     ← CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality_assoc, Iso.hom_inv_id_assoc]
+
+/-- Conjugating a point by a rational point `γ` conjugates its cocharacter by the image of `γ` in
+`G(ℂ)`. -/
+theorem cocharacter_smul (γ : D.RationalPoints) (h : D.Point) :
+    cocharacter (γ • h) =
+      ((baseChange (K := ℂ) D.G.obj.obj).innerConjugationIso
+        (AlgHom.pointsBaseChange ℂ γ)).hom ≫ cocharacter h := by
+  let _ := _root_.CommHopfAlgCat.instMulActionHom
+    (H := baseChange (K := ℝ) D.G.obj.obj) (L := CommHopfAlgCat.of ℝ DeligneTorus.S)
+  rw [cocharacter_def, cocharacter_def, rational_smul_def,
+    MulAction.orbitRel.Quotient.orbit.coe_smul, DeligneTorus.cocharacter_smul,
+    ← _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp_assoc]
+  -- It remains to compare the two complex points of `G` obtained from `γ`.
+  congr 3
+  rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  apply WithConv.ofConv_injective
+  ext x
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply]
+  -- Apply the inverse tower comparison as a bialgebra map rather than through its coercion.
+  change (AlgHom.pointsBaseChange ℂ (AlgHom.pointsBaseChange ℝ γ)).ofConv
+    ((baseChangeTowerIso (E := ℝ) ℚ ℂ D.G.obj.obj).inv.hom (1 ⊗ₜ x)) = _
+  rw [baseChangeTowerIso_inv_apply, AlgHom.pointsBaseChange_apply_tmul,
+    AlgHom.pointsBaseChange_apply_tmul, AlgHom.pointsBaseChange_apply_tmul]
+  simp
 
 variable (D) in
 /-- The conjugacy class of cocharacters of `G_ℂ` attached to a pure Shimura datum `(G, X)`. -/

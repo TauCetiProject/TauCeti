@@ -67,6 +67,7 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace E s`: the hermitian spaces with an adelic frame of signs `s`.
+* `TauCeti.FramedHermitianSpace.castSigns`: the same space read with signs `s'`, given `s = s'`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding`, `rationalPoints`, `finiteRationalPoints`:
   the embedding `γ ↦ x⁻¹ γ x` and the groups `Γ_V` and `Γ_{V,f}`, and
   `TauCeti.FramedHermitianSpace.infiniteRationalEmbedding`, `finiteRationalEmbedding`: the
@@ -212,6 +213,26 @@ its image over the infinite adeles back to the invertible `diag(s)`. -/
 theorem isUnit_gram : IsUnit V.gram :=
   isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) s
     V.star_mul_gram_mul_fst
+
+/-- The space `V` with its signs rewritten along an equality `s = s'`: the same Gram matrix and
+frame. -/
+def castSigns {s' : ι → ℤˣ} (h : s = s') : FramedHermitianSpace E s' where
+  gram := V.gram
+  frame := V.frame
+  star_mul_gram_mul_fst := h ▸ V.star_mul_gram_mul_fst
+  star_mul_gram_mul_snd := V.star_mul_gram_mul_snd
+
+/-- Rewriting the signs keeps the Gram matrix. -/
+@[simp]
+theorem gram_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).gram = V.gram := (rfl)
+
+/-- Rewriting the signs keeps the frame. -/
+@[simp]
+theorem frame_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).frame = V.frame := (rfl)
+
+/-- Rewriting the signs along `rfl` gives back the space. -/
+@[simp]
+theorem castSigns_rfl : V.castSigns rfl = V := (rfl)
 
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
@@ -903,6 +924,11 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
 @[simp]
 theorem gram_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gram = V.gram :=
   (rfl)
+
+/-- Moving a space does not change its Gram pairing. -/
+@[simp]
+theorem gramForm_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gramForm = V.gramForm :=
+  LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
 
 /-- The frame of the moved space `V · g` is `x g`. -/
 @[simp]

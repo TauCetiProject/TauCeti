@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Triple
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.Topology.Algebra.MvPolynomial.DirectionalOrder
 
 /-!

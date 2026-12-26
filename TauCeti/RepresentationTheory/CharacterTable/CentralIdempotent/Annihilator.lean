@@ -18,9 +18,9 @@ elements `a : k[G]` annihilating `TauCeti.Representation.characterSum ρ` or
 `TauCeti.Representation.primitiveCentralIdempotent ρ`, and specializes the criterion to subgroup
 character sums `TauCeti.subgroupCharSum χ H`:
 
-* `Representation.mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero` and
-  `Representation.mul_primitiveCentralIdempotent_eq_zero_of_asAlgebraHom_eq_zero`: any element
-  acting as zero on `ρ` annihilates `characterSum ρ` and `primitiveCentralIdempotent ρ`.
+* `Representation.mul_primitiveCentralIdempotent_eq_zero_of_asAlgebraHom_eq_zero`: any element
+  acting as zero on `ρ` annihilates `primitiveCentralIdempotent ρ`, because it annihilates
+  `characterSum ρ` (`Representation.mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero`).
 * `Representation.mul_primitiveCentralIdempotent_eq_zero_iff` and
   `Representation.mul_characterSum_eq_zero_iff`: for irreducible `ρ` over an algebraically closed
   field with `|G|` invertible, annihilating `primitiveCentralIdempotent ρ` or `characterSum ρ` is
@@ -50,13 +50,6 @@ section Annihilator
 
 variable {k G V : Type*} [Field k] [Group G] [Fintype G]
   [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-
-/-- Any group-algebra element acting as zero on `ρ` annihilates
-`TauCeti.Representation.characterSum ρ`. -/
-theorem mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero {a : k[G]}
-    (ha : ρ.asAlgebraHom a = 0) : a * TauCeti.Representation.characterSum ρ = 0 := by
-  ext g
-  simp [ρ.mul_characterSum_coeff, ha]
 
 /-- Any group-algebra element acting as zero on `ρ` annihilates
 `TauCeti.Representation.primitiveCentralIdempotent ρ`. -/
