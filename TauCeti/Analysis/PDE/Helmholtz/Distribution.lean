@@ -7,11 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.PDE.Helmholtz.Kernel
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.GreenShell
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.Helmholtz.Origin
 import TauCeti.Geometry.Euclidean.Volume.Sphere
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Helmholtz kernel is a fundamental solution
@@ -72,9 +73,10 @@ private theorem integral_sphere_flux_eq {φ : V → ℂ} (hφ : ContDiff ℝ 1 �
         (‖ε • θ₀‖ : ℂ) ^ (finrank ℝ V - 1) *
           fderiv ℝ (helmholtzKernel V k) (ε • θ₀) (‖ε • θ₀‖⁻¹ • ε • θ₀) *
           ∫ θ : sphere (0 : V) 1, φ (ε • (θ : V)) ∂(volume : Measure V).toSphere := by
-  have hεθ₀ : ‖ε • θ₀‖ = ε := by rw [norm_smul, hθ₀, mul_one, Real.norm_of_nonneg hε.le]
-  have hnorm (θ : sphere (0 : V) 1) : ‖ε • (θ : V)‖ = ‖ε • θ₀‖ := by
-    rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hε.le, hεθ₀]
+  have hεθ₀ : ‖ε • θ₀‖ = ε :=
+    norm_smul_of_mem_sphere hε.le ⟨θ₀, mem_sphere_zero_iff_norm.2 hθ₀⟩
+  have hnorm (θ : sphere (0 : V) 1) : ‖ε • (θ : V)‖ = ‖ε • θ₀‖ :=
+    (norm_smul_of_mem_sphere hε.le θ).trans hεθ₀.symm
   have hdir (θ : sphere (0 : V) 1) : ‖ε • (θ : V)‖⁻¹ • ε • (θ : V) = θ := by
     rw [hnorm, hεθ₀, smul_smul, inv_mul_cancel₀ hε.ne', one_smul]
   have hint {f : sphere (0 : V) 1 → ℂ} (hf : Continuous f) :
@@ -83,7 +85,7 @@ private theorem integral_sphere_flux_eq {φ : V → ℂ} (hφ : ContDiff ℝ 1 �
   rw [setIntegral_sphere_eq_smul_integral_toSphere 0 hε]
   simp only [zero_add]
   rw [integral_congr_ae (ae_of_all _ fun θ : sphere (0 : V) 1 ↦ by
-    rw [fderiv_helmholtzKernel_norm_inv_smul_eq_of_norm_eq k (hnorm θ), hdir θ,
+    rw [fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq k (hnorm θ), hdir θ,
       helmholtzKernel_eq_of_norm_eq k (hnorm θ)]),
     integral_sub (hint ?_) (hint ?_), integral_const_mul, integral_mul_const]
   · simp only [hεθ₀, real_smul, ofReal_pow]
@@ -127,10 +129,8 @@ private theorem tendsto_integral_sphere_flux (hd : 2 ≤ finrank ℝ V) (hk : 0 
   obtain ⟨h0, h1, -, -⟩ := tendsto_helmholtzKernel_nhds_zero hd hk
   have hlim := ((h0.comp hcurve).mul ((hA.tendsto 0).mono_left nhdsWithin_le_nhds)).sub
     ((h1.comp hcurve).mul ((hB.tendsto 0).mono_left nhdsWithin_le_nhds))
-  have hS : (σ.real univ : ℂ) ≠ 0 := by
-    rw [ofReal_ne_zero, measureReal_def]
-    exact ENNReal.toReal_ne_zero.2 ⟨isOpen_univ.measure_ne_zero σ
-      ⟨⟨θ₀, mem_sphere_zero_iff_norm.2 hθ₀⟩, trivial⟩, measure_ne_top σ univ⟩
+  have hS : (σ.real univ : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (volume : Measure V).toSphere_real_univ_pos.ne'
   have hval : 0 * A 0 - -(σ.real univ : ℂ)⁻¹ * B 0 = φ 0 := by
     simp only [B, zero_smul, integral_const, real_smul, zero_mul, zero_sub, neg_mul, neg_neg]
     field_simp
@@ -181,23 +181,12 @@ theorem integral_helmholtzKernel_mul_helmholtz (hd : 2 ≤ finrank ℝ V) (hk : 
   have hF0 (x : V) (hx : x ∉ tsupport φ) : F x = 0 := by
     simp [F, laplacian_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx]
   obtain ⟨R, hR, hRφ⟩ := hc.isCompact.isBounded.subset_ball_lt 0 0
-  have hshell (ε : ℝ) : MeasurableSet (ball (0 : V) R \ closedBall 0 ε) :=
-    measurableSet_ball.diff measurableSet_closedBall
-  -- The shell integrals tend to the whole integral, by dominated convergence.
+  -- The shell integrals tend to the whole integral, since `F` vanishes off `ball 0 R`.
   have hlim : Tendsto (fun ε ↦ ∫ x in ball 0 R \ closedBall 0 ε, F x) (𝓝[>] 0)
       (𝓝 (∫ x, F x)) := by
-    simp_rw [← integral_indicator (hshell _)]
-    refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖F x‖)
-      (Eventually.of_forall fun ε ↦ hF.aestronglyMeasurable.indicator (hshell ε))
-      (Eventually.of_forall fun ε ↦ ae_of_all _ fun x ↦ norm_indicator_le_norm_self _ _)
-      hF.norm ?_
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : V))] with x hx
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsGT (norm_pos_iff.2 hx)] with ε hε
-    by_cases hxR : x ∈ ball (0 : V) R
-    · rw [indicator_of_mem (mem_sdiff_of_mem hxR (by simpa using hε.2))]
-    · rw [indicator_of_notMem fun h : x ∈ ball (0 : V) R \ closedBall 0 ε ↦ hxR h.1,
-        hF0 x fun h ↦ hxR (hRφ h)]
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero
+      fun x hx ↦ hF0 x fun h ↦ hx (hRφ h)]
+    exact hF.integrableOn.tendsto_integral_sdiff_closedBall_nhdsGT (measure_singleton _)
   refine tendsto_nhds_unique hlim ((tendsto_integral_sphere_flux hd hk
     (hφ.of_le one_le_two)).neg.congr' ?_)
   filter_upwards [Ioo_mem_nhdsGT hR] with ε hε

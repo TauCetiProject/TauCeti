@@ -9,21 +9,19 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.InnerProductSpace.Laplacian.GreenShell
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Geometry.Euclidean.Volume.Divergence
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The Sommerfeld condition and mean square on spheres
 
 For a complex solution of the Helmholtz equation outside a ball the imaginary part of the
-flux `∫ conj(u) ∂ᵣu` through a concentric sphere is independent of its radius. This is the
-flux of the divergence-free real field `Re(u) ∇Im(u) - Im(u) ∇Re(u)`.
+flux `∫ conj(u) ∂ᵣu` through a concentric sphere is independent of its radius. This is
+Green's second identity on a shell for `conj u` and `u`, whose volume term vanishes because the
+wave number is real.
 
 The Sommerfeld condition makes the sphere integral of `|∂ᵣu - iku|²` tend to zero. The
 conserved flux therefore controls the sphere integrals of both `|∂ᵣu|²` and `k²|u|²`. This
@@ -43,7 +41,7 @@ of `|u|²` with the conserved imaginary flux divided by the nonzero wave number.
 public section
 
 open MeasureTheory Metric Module Filter Topology Asymptotics
-open scoped Gradient Laplacian RealInnerProductSpace ComplexConjugate
+open scoped Laplacian ComplexConjugate
 
 namespace TauCeti
 
@@ -100,74 +98,28 @@ theorem IsRadiating.sub (hu : IsRadiating k u) (hv : IsRadiating k v)
 end
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- The real vector field whose radial component is `Im(conj(u) ∂ᵣu)`. -/
-private noncomputable def current (u : V → ℂ) (x : V) : V :=
-  (Complex.reCLM ∘ u) x • ∇ (Complex.imCLM ∘ u) x -
-    (Complex.imCLM ∘ u) x • ∇ (Complex.reCLM ∘ u) x
-
-private theorem contDiffAt_current {x : V} (h : ContDiffAt ℝ 2 u x) :
-    ContDiffAt ℝ 1 (current u) x := by
-  have ha := Complex.reCLM.contDiff.contDiffAt.comp x h
-  have hb := Complex.imCLM.contDiff.contDiffAt.comp x h
-  exact ((ha.of_le one_le_two).smul (hb.gradient_right (m := 1) le_rfl)).sub
-    ((hb.of_le one_le_two).smul (ha.gradient_right (m := 1) le_rfl))
-
-/-- The current of a twice continuously differentiable Helmholtz solution with real wave
-number has zero divergence. -/
-private theorem trace_fderiv_current_eq_zero {x : V} (h : ContDiffAt ℝ 2 u x)
-    (hΔ : Δ u x = -((k : ℂ) ^ 2 * u x)) :
-    LinearMap.trace ℝ V (fderiv ℝ (current u) x : V →ₗ[ℝ] V) = 0 := by
-  have ha := Complex.reCLM.contDiff.contDiffAt.comp x h
-  have hb := Complex.imCLM.contDiff.contDiffAt.comp x h
-  have da := ha.differentiableAt (by simp)
-  have db := hb.differentiableAt (by simp)
-  have ga := (ha.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero
-  have gb := (hb.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero
-  unfold current
-  rw [fderiv_fun_sub (da.fun_smul gb) (db.fun_smul ga), ContinuousLinearMap.toLinearMap_sub,
-    map_sub, trace_fderiv_smul da gb, trace_fderiv_smul db ga]
-  simp only [← laplacian_eq_trace_fderiv_gradient, ← inner_gradient_left,
-    h.laplacian_CLM_comp_left]
-  -- Symmetry of the real inner product cancels the cross terms. The zeroth-order terms
-  -- cancel because the wave number is real.
-  rw [real_inner_comm]
-  simp only [hΔ, pow_two, Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply,
-    Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-    Complex.ofReal_im]
-  ring
-
-private theorem inner_current_div_norm {x : V} (h : DifferentiableAt ℝ u x) :
-    ⟪current u x, x⟫ / ‖x‖ = (conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x)).im := by
-  simp only [current, inner_sub_left, real_inner_smul_left, inner_gradient_left,
-    Complex.reCLM.fderiv_comp_left h, Complex.imCLM.fderiv_comp_left h,
-    ContinuousLinearMap.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply,
-    map_smul, Complex.real_smul, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, Function.comp_apply]
-  ring
-
 variable [MeasurableSpace V] [BorelSpace V]
 
-/-- Identify the imaginary flux with the flux of the real current. A nonpositive radius
-gives an empty ball and the current has zero radial flux on the singleton at radius zero. -/
-private theorem IsHelmholtzOn.im_integral_eq_current
+/-- The boundary integral of Green's second identity for `conj u` and `u` is `2i` times the
+imaginary flux of `u`. Both vanish at a nonpositive radius: the ball is empty, and the radial
+derivative at the origin is zero. -/
+private theorem IsHelmholtzOn.setIntegral_sphere_conj_eq
     (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hr : R₀ < r) :
-    (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 r)).im =
-      ∫ x in sphere (0 : V) (max r 0), ⟪current u x, x - 0⟫ / ‖x - 0‖
-        ∂μHE[finrank ℝ V - 1] := by
+    ∫ x in sphere (0 : V) (max r 0), (conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) -
+        u x * fderiv ℝ (Complex.conjCLE ∘ u) x (‖x‖⁻¹ • x)) ∂μHE[finrank ℝ V - 1] =
+      (2 * (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 r)).im : ℝ) *
+        Complex.I := by
   rcases le_or_gt r 0 with h | h
   · simp [boundaryMeasure_ball_of_nonpos _ h, max_eq_right h]
-  rw [boundaryMeasure_ball _ h.ne', max_eq_left h.le]
-  have hi : IntegrableOn (fun x ↦ conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r)
-      μHE[finrank ℝ V - 1] :=
-    ((hu.continuousOn_sphere hr).conj.mul
-      (hu.continuousOn_sphere_radialDeriv hr)).integrableOn_sphere_euclideanHausdorffMeasure
-  rw [← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hi]
-  refine setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ ?_
-  have hd := hu.contDiffAt (isOpen_lt continuous_const continuous_norm)
-    (sphere_subset_setOf_lt_norm hr hx)
-  rw [sub_zero, inner_current_div_norm (hd.differentiableAt (by simp))]
-  exact Complex.imCLM_apply _
+  rw [boundaryMeasure_ball _ h.ne', max_eq_left h.le, ← Complex.sub_conj, ← integral_conj]
+  have hc : ContinuousOn (fun x ↦ conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r) :=
+    (hu.continuousOn_sphere hr).conj.mul (hu.continuousOn_sphere_radialDeriv hr)
+  rw [← integral_sub hc.integrableOn_sphere_euclideanHausdorffMeasure
+    hc.conj.integrableOn_sphere_euclideanHausdorffMeasure]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  rw [Complex.conjCLE.comp_fderiv]
+  simp
 
 /-- **Conservation of imaginary flux.** For a solution outside a ball, the imaginary
 part of the integral of `conj(u) ∂ᵣu` is the same on any two exterior spheres. No radiation
@@ -178,19 +130,24 @@ theorem IsHelmholtzOn.im_integral_conj_mul_radialDeriv_eq
       (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 s)).im := by
   wlog hrs : r ≤ s generalizing r s
   · exact (this hs hr (le_of_not_ge hrs)).symm
-  rw [hu.im_integral_eq_current hr, hu.im_integral_eq_current hs]
   have h {x : V} (hx : x ∉ ball (0 : V) (max r 0)) : R₀ < ‖x‖ :=
     (hr.trans_le (le_max_left _ _)).trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hx))
   have hd {x : V} (hx : x ∉ ball (0 : V) (max r 0)) : ContDiffAt ℝ 2 u x :=
     hu.contDiffAt (isOpen_lt continuous_const continuous_norm) (h hx)
-  have he := integral_divergence_ball_sdiff_closedBall (V := current u) (c := 0)
-    (le_max_right r 0) (max_le_max hrs le_rfl)
-    fun _ hx ↦ contDiffAt_current (hd hx.2)
+  -- Green's second identity for `conj u` and `u`; the volume term vanishes as `k` is real.
+  have he := setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian (c := (0 : V))
+    (u := Complex.conjCLE ∘ u) (w := u) (le_max_right r 0) (max_le_max hrs le_rfl)
+    (fun _ hx ↦ Complex.conjCLE.contDiff.contDiffAt.comp _ (hd hx.2)) fun _ hx ↦ hd hx.2
   rw [setIntegral_eq_zero_of_forall_eq_zero
-    fun x (hx : x ∈ ball (0 : V) (max s 0) \ closedBall 0 (max r 0)) ↦
-      trace_fderiv_current_eq_zero (hd (fun hy ↦ hx.2 (ball_subset_closedBall hy)))
-        (hu.laplacian x (h (fun hy ↦ hx.2 (ball_subset_closedBall hy))))] at he
-  exact (sub_eq_zero.mp he.symm).symm
+    fun x (hx : x ∈ ball (0 : V) (max s 0) \ closedBall 0 (max r 0)) ↦ by
+      rw [InnerProductSpace.laplacian_CLE_comp_left]
+      simp [hu.laplacian x (h fun hy ↦ hx.2 (ball_subset_closedBall hy))]
+      ring] at he
+  simp only [sub_zero, Function.comp_apply, Complex.conjCLE_apply] at he
+  rw [hu.setIntegral_sphere_conj_eq hr, hu.setIntegral_sphere_conj_eq hs, ← sub_mul] at he
+  have he' := (mul_eq_zero.1 he.symm).resolve_right Complex.I_ne_zero
+  rw [← Complex.ofReal_sub, Complex.ofReal_eq_zero, ← mul_sub] at he'
+  exact (sub_eq_zero.1 ((mul_eq_zero.1 he').resolve_left two_ne_zero)).symm
 
 /-- **The spherical energy identity.** The difference between the radial energy and
 the mean square Sommerfeld residual is twice the wave number times the imaginary flux.

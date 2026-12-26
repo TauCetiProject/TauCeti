@@ -191,10 +191,10 @@ theorem fderiv_helmholtzKernel_apply {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 
 
 /-- The outward radial derivative of the fundamental solution depends only on `|x|`:
 `∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`, for every real `k`. -/
-theorem fderiv_helmholtzKernel_norm_inv_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
     fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
       fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
-  fderiv_norm_inv_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
+  fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
 
 variable [FiniteDimensional ℝ V]
 
