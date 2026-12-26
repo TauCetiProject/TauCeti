@@ -90,7 +90,7 @@ theorem qParam_zpow (z : ℂ) (n : ℤ) : 𝕢 h z ^ n = exp (2 * π * I * n * z
   ring
 
 /-- An integral exponent difference produces the corresponding integral cusp power. -/
-theorem exp_scalar_eq_mul_qParam_zpow {r s : ℂ} {m : ℤ}
+theorem exp_eq_exp_mul_qParam_zpow {r s : ℂ} {m : ℤ}
     (hm : r - s = (m : ℂ)) (w : ℝ) (τ : ℂ) :
     Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) =
       Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℂ))

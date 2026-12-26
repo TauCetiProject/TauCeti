@@ -29,7 +29,7 @@ theorem hasNormalMajorantOn_iff {I X E : Type*} [NormedAddCommGroup E]
 
 namespace HasNormalMajorantOn
 
-/-- A normal majorant gives absolute summability at every point of the set. -/
+/-- A normal majorant gives summability at every point of the set. -/
 theorem summable {I X E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
     {u : I → X → E} {s : Set X} (h : HasNormalMajorantOn u s) {z : X} (hz : z ∈ s) :
     Summable (fun n ↦ u n z) := by
@@ -44,10 +44,10 @@ theorem tendstoUniformlyOn {I X E : Type*} [NormedAddCommGroup E] [CompleteSpace
   obtain ⟨b, _, hb, hle⟩ := h
   exact tendstoUniformlyOn_tsum hb hle
 
-theorem zero {X : Type*} (s : Set X) :
-    HasNormalMajorantOn (fun (_ : ℤ) (_ : X) ↦ (0 : ℂ)) s := by
+theorem zero {I X E : Type*} [NormedAddCommGroup E] (s : Set X) :
+    HasNormalMajorantOn (fun (_ : I) (_ : X) ↦ (0 : E)) s := by
   exact ⟨0, fun _ ↦ le_rfl, summable_zero, by simp⟩
-theorem add {X : Type*} {u v : ℤ → X → ℂ} {s : Set X}
+theorem add {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (hv : HasNormalMajorantOn v s) :
     HasNormalMajorantOn (fun n z ↦ u n z + v n z) s := by
   obtain ⟨bu, hbu, hsumu, hule⟩ := hu
@@ -57,8 +57,8 @@ theorem add {X : Type*} {u v : ℤ → X → ℂ} {s : Set X}
   exact (norm_add_le _ _).trans (add_le_add (hule n z hz) (hvle n z hz))
 
 /-- Multiplication by a uniformly bounded function preserves a normal majorant. -/
-theorem mul_bounded {X : Type*} {u : ℤ → X → ℂ} {s : Set X}
-    (hu : HasNormalMajorantOn u s) (g : X → ℂ) (C : ℝ)
+theorem bdd_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
+    (hu : HasNormalMajorantOn u s) (g : X → E) (C : ℝ)
     (hg : ∀ z ∈ s, ‖g z‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ g z * u n z) s := by
   let C' := max C 0
@@ -67,25 +67,25 @@ theorem mul_bounded {X : Type*} {u : ℤ → X → ℂ} {s : Set X}
   obtain ⟨b, hb, hsumb, hle⟩ := hu
   refine ⟨fun n ↦ C' * b n, fun n ↦ mul_nonneg hC (hb n), hsumb.mul_left C', ?_⟩
   intro n z hz
-  rw [norm_mul]
-  exact mul_le_mul (hg' z hz) (hle n z hz) (norm_nonneg _) hC
+  exact (norm_mul_le _ _).trans
+    (mul_le_mul (hg' z hz) (hle n z hz) (norm_nonneg _) hC)
 /-- A constant multiplier is uniformly bounded by its norm. -/
-theorem const_mul {X : Type*} {u : ℤ → X → ℂ} {s : Set X}
-    (hu : HasNormalMajorantOn u s) (c : ℂ) :
+theorem const_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
+    (hu : HasNormalMajorantOn u s) (c : E) :
     HasNormalMajorantOn (fun n z ↦ c * u n z) s :=
-  hu.mul_bounded (fun _ ↦ c) ‖c‖ (fun _ _ ↦ le_rfl)
+  hu.bdd_mul (fun _ ↦ c) ‖c‖ (fun _ _ ↦ le_rfl)
 
 /-- Restricting the set preserves a normal majorant. -/
-theorem mono {X : Type*} {u : ℤ → X → ℂ} {s t : Set X}
+theorem mono {I X E : Type*} [NormedAddCommGroup E] {u : I → X → E} {s t : Set X}
     (hu : HasNormalMajorantOn u s) (hts : t ⊆ s) : HasNormalMajorantOn u t := by
   obtain ⟨b, hb, hsumb, hle⟩ := hu
   exact ⟨b, hb, hsumb, fun n z hz ↦ hle n z (hts hz)⟩
 
-theorem congr {X : Type*} {u v : ℤ → X → ℂ} {s : Set X}
-    (hu : HasNormalMajorantOn u s) (h : ∀ n z, u n z = v n z) :
+theorem congr {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : Set X}
+    (hu : HasNormalMajorantOn u s) (h : ∀ n z, z ∈ s → u n z = v n z) :
     HasNormalMajorantOn v s := by
   obtain ⟨b, hb, hsumb, hle⟩ := hu
-  exact ⟨b, hb, hsumb, fun n z hz ↦ by rw [← h n z]; exact hle n z hz⟩
+  exact ⟨b, hb, hsumb, fun n z hz ↦ by rw [← h n z hz]; exact hle n z hz⟩
 
 /-- Integer reindexing preserves a normal majorant when the corresponding power
 of the parameter is uniformly bounded. -/
@@ -94,28 +94,24 @@ theorem shift_zpow {X : Type*} {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set 
     (m : ℤ) (C : ℝ)
     (hq : ∀ z ∈ s, q z ≠ 0) (hbound : ∀ z ∈ s, ‖q z ^ m‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ a (n - m) z * q z ^ n) s := by
-  let C' := max C 0
-  have hC : 0 ≤ C' := le_max_right _ _
-  have hbound' : ∀ z ∈ s, ‖q z ^ m‖ ≤ C' := fun z hz ↦ (hbound z hz).trans (le_max_left _ _)
   obtain ⟨b, hb, hsumb, hle⟩ := h
   have hsumShift : Summable (fun n : ℤ ↦ b (n - m)) := by
     simpa [Function.comp_def, sub_eq_add_neg] using
       (Equiv.addRight (-m)).summable_iff.mpr hsumb
-  refine ⟨fun n ↦ C' * b (n - m), fun n ↦ mul_nonneg hC (hb _),
-    hsumShift.mul_left C', ?_⟩
-  intro n z hz
+  have hreindex : HasNormalMajorantOn
+      (fun n z ↦ a (n - m) z * q z ^ (n - m)) s :=
+    ⟨fun n ↦ b (n - m), fun n ↦ hb _, hsumShift, fun n z hz ↦ hle (n - m) z hz⟩
+  refine (hreindex.bdd_mul (fun z ↦ q z ^ m) C hbound).congr fun n z hz ↦ ?_
   have hterm :
       a (n - m) z * q z ^ n =
         q z ^ m * (a (n - m) z * q z ^ (n - m)) := by
     rw [show n = m + (n - m) by ring, zpow_add₀ (hq z hz)]
     ring_nf
-  change ‖a (n - m) z * q z ^ n‖ ≤ C' * b (n - m)
-  rw [hterm, norm_mul]
-  exact mul_le_mul (hbound' z hz) (hle (n - m) z hz) (norm_nonneg _) hC
+  exact hterm.symm
 
 /-- On a compact set, continuity and nonvanishing supply the bound needed for
 integer reindexing. -/
-theorem shift_zpow_on_compact {X : Type*} [TopologicalSpace X]
+theorem shift_zpow_of_isCompact {X : Type*} [TopologicalSpace X]
     {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set X}
     (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (hs : IsCompact s) (hqcont : ContinuousOn q s)
@@ -126,16 +122,16 @@ theorem shift_zpow_on_compact {X : Type*} [TopologicalSpace X]
   exact h.shift_zpow m (max C 0) hq fun z hz ↦
     (hC z hz).trans (le_max_left _ _)
 
-theorem finset_sum {X A : Type*} {s : Set X} (t : Finset A)
-    (u : A → ℤ → X → ℂ) (h : ∀ i ∈ t, HasNormalMajorantOn (u i) s) :
+theorem finset_sum {I X E A : Type*} [NormedAddCommGroup E] {s : Set X} (t : Finset A)
+    (u : A → I → X → E) (h : ∀ i ∈ t, HasNormalMajorantOn (u i) s) :
     HasNormalMajorantOn (fun n z ↦ ∑ i ∈ t, u i n z) s :=
   (Finset.sum_induction u (HasNormalMajorantOn · s) (fun _ _ ↦ add) (zero s) h).congr
-    fun n z ↦ by simp only [Finset.sum_apply]
+    fun n z _ ↦ by simp only [Finset.sum_apply]
 
 end HasNormalMajorantOn
 /-- A finite matrix of uniformly bounded functions preserves a normal majorant. -/
-theorem hasNormalMajorantOn_matrix_mulVec {X μ κ : Type*} [Fintype κ]
-    (G : X → Matrix μ κ ℂ) (u : ℤ → X → κ → ℂ) (s : Set X)
+theorem hasNormalMajorantOn_matrix_mulVec {I X μ κ : Type*} [Fintype κ]
+    (G : X → Matrix μ κ ℂ) (u : I → X → κ → ℂ) (s : Set X)
     (hu : ∀ y, HasNormalMajorantOn (fun n z ↦ u n z y) s)
     (x : μ) (hG : ∀ y, ∃ C : ℝ, ∀ z ∈ s, ‖G z x y‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ (G z *ᵥ u n z) x) s := by
@@ -143,8 +139,8 @@ theorem hasNormalMajorantOn_matrix_mulVec {X μ κ : Type*} [Fintype κ]
   have hfinite := HasNormalMajorantOn.finset_sum Finset.univ
     (fun y n z ↦ G z x y * u n z y) fun y _ ↦ by
       obtain ⟨C, hbound⟩ := hG y
-      exact (hu y).mul_bounded (fun z ↦ G z x y) C hbound
-  refine hfinite.congr fun n z ↦ ?_
+      exact (hu y).bdd_mul (fun z ↦ G z x y) C hbound
+  refine hfinite.congr fun n z _ ↦ ?_
   simp [Matrix.mulVec, dotProduct]
 
 

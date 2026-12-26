@@ -6,6 +6,7 @@ Authors: Guujincheng
 module
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Nilpotent
 public import TauCeti.Analysis.Complex.Periodic.Basic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import Mathlib.RingTheory.LaurentSeries
 /-!
 # Transport between nilpotent cusp-monodromy blocks
@@ -17,8 +18,10 @@ Laurent coefficients by the integral difference of the exponents. No semisimplic
 
 The supplied Laurent series have finite principal parts. Their analytic sums and normal
 majorants are hypotheses of the convergence theorems, rather than consequences of formal
-Laurent series. Intertwiner transport is this contribution's addition to the logarithmic
-expansion described in the reference.
+Laurent series. The reference treats the logarithmic expansion of one form; the rectangular
+intertwiner transport proved here is not taken from it. Nonzero shifts describe changing between
+arbitrary logarithm choices. For the normalized exponents of §2.2 at one fixed cusp, matching
+scalar monodromies force equal exponents and hence shift zero.
 
 ## References
 
@@ -30,6 +33,37 @@ open scoped BigOperators Matrix
 open Matrix
 namespace TauCeti.NilpotentIntertwinerTransport
 variable {ι κ μ : Type*}
+
+/-- The matrix-exponential gauge of a logarithmic block at a real cusp width. -/
+noncomputable def blockGauge [Fintype ι] [DecidableEq ι]
+    (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) : Matrix ι ι ℂ :=
+  NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • 1 + N))
+
+/-- Characterize the gauge by the matrix exponential. -/
+theorem blockGauge_def [Fintype ι] [DecidableEq ι]
+    (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) :
+    blockGauge r N w τ =
+      NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • 1 + N)) := by rfl
+
+/-- Scalar and nilpotent parts of the gauge separate. -/
+theorem blockGauge_eq [Fintype ι] [DecidableEq ι]
+    (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) :
+    blockGauge r N w τ = Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
+      NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) := by
+  rw [blockGauge_def, Matrix.exp_smul_smul_one_add]
+  congr 2
+  ring
+
+open scoped Matrix.Norms.Operator in
+/-- Every entry of the gauge is continuous in the cusp coordinate. -/
+theorem continuous_blockGauge_apply [Fintype ι] [DecidableEq ι]
+    (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (x y : ι) :
+    Continuous (fun τ ↦ blockGauge r N w τ x y) := by
+  simp_rw [blockGauge_def]
+  have h : Continuous (fun τ : ℂ ↦
+      NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • 1 + N))) :=
+    NormedSpace.exp_continuous.comp (by fun_prop)
+  exact (continuous_apply y).comp ((continuous_apply x).comp h)
 /-- Select the integral difference when the scalar monodromies agree; use zero otherwise.
 The fallback is zero even without an intertwiner hypothesis; on intertwined nonmatching blocks,
 the block map vanishes. -/
@@ -63,7 +97,7 @@ theorem exponentLift_eq_of_sub_eq {r s : ℂ} {m : ℤ} (h : r - s = (m : ℂ)) 
   exponentLift_eq_of_sub_eq (by simp)
 
 /-- The fallback lift is zero at unequal scalar eigenvalues. -/
-theorem exponentLift_eq_zero_of_ne {r s : ℂ}
+theorem exponentLift_eq_zero_of_scalar_ne {r s : ℂ}
     (h : Complex.exp ((2 * Real.pi * Complex.I) * r) ≠
       Complex.exp ((2 * Real.pi * Complex.I) * s)) : exponentLift r s = 0 := by
   rw [exponentLift, dite_eq_right h]
@@ -114,14 +148,6 @@ theorem blockMonodromyIntertwines_iff {J L : Type*}
         P l j := by
   simp only [BlockMonodromyIntertwines, Matrix.rectIntertwines_iff]
 
-private theorem common_nilpotence_bound [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
-    (hN : IsNilpotent N) (hK : IsNilpotent K) : ∃ d, N ^ d = 0 ∧ K ^ d = 0 := by
-  obtain ⟨a, ha⟩ := hN
-  obtain ⟨b, hb⟩ := hK
-  exact ⟨max a b, pow_eq_zero_of_le (le_max_left _ _) ha,
-    pow_eq_zero_of_le (le_max_right _ _) hb⟩
-
 /-- Monodromy intertwining forces compatibility of all nilpotent logarithms. -/
 theorem BlockMonodromyIntertwines.rectIntertwines_nilpotent {J L : Type*}
     {ι : J → Type*} {κ : L → Type*}
@@ -132,11 +158,10 @@ theorem BlockMonodromyIntertwines.rectIntertwines_nilpotent {J L : Type*}
     {l : L} {j : J}
  :
     RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
-  obtain ⟨d, hn, hk⟩ := common_nilpotence_bound (source.isNilpotent j) (target.isNilpotent l)
-  exact (RectIntertwines.of_normedSpace_exp_blocks hn hk
+  exact RectIntertwines.of_normedSpace_exp_smul_add
+    (source.isNilpotent j) (target.isNilpotent l)
     ((Matrix.rectIntertwines_iff _ _ _).mpr
-      ((blockMonodromyIntertwines_iff source target P).mp hP l
-    j))).of_nilpotentBlockMonodromy hn hk
+      ((blockMonodromyIntertwines_iff source target P).mp hP l j))
 
 /-- Blocks between distinct scalar monodromies vanish. -/
 theorem BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne {J L : Type*}
@@ -148,11 +173,10 @@ theorem BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne {J L : Type*}
     {l : L} {j : J}
     (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) ≠
       Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) : P l j = 0 := by
-  obtain ⟨d, hn, hk⟩ := common_nilpotence_bound (source.isNilpotent j) (target.isNilpotent l)
-  exact (RectIntertwines.of_normedSpace_exp_blocks hn hk
+  exact RectIntertwines.eq_zero_of_normedSpace_exp_smul_add_scalar_ne
+    (source.isNilpotent j) (target.isNilpotent l) hscalar
     ((Matrix.rectIntertwines_iff _ _ _).mpr
-      ((blockMonodromyIntertwines_iff source target P).mp hP l
-    j))).eq_zero_of_nilpotentBlockMonodromy_scalar_ne hn hk hscalar
+      ((blockMonodromyIntertwines_iff source target P).mp hP l j))
 
 /-- Each nonzero block has the selected integral exponent difference and nilpotent compatibility. -/
 theorem BlockMonodromyIntertwines.block_eq_zero_or_sub_eq_exponentLift {J L : Type*}
@@ -186,9 +210,9 @@ theorem BlockMonodromyIntertwines.mul_blockGauge {J L : Type*}
   rcases hP.block_eq_zero_or_sub_eq_exponentLift source target P l j with hz | ⟨hm, hn⟩
   · simp [hz]
   · rw [blockGauge_eq, blockGauge_eq, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-      smul_smul, (Matrix.rectIntertwines_iff _ _ _).mp
-        (hn.normedSpace_exp (source.isNilpotent j) (target.isNilpotent l) _),
-      TauCeti.Periodic.exp_scalar_eq_mul_qParam_zpow hm w τ]
+      smul_smul, (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul
+        ((Matrix.rectIntertwines_iff _ _ _).mp hn).symm _).symm,
+      TauCeti.Periodic.exp_eq_exp_mul_qParam_zpow hm w τ]
 
 /-- Compose block matrices, summing only over the finite intermediate family. -/
 def composeBlockMaps {J L U : Type*} [Fintype L]
@@ -238,9 +262,9 @@ theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
   intro l j
   rcases hP l j with hz | ⟨hs, hn⟩
   · simp [hz]
-  · rw [Matrix.exp_smul_add_scalar_eq, Matrix.exp_smul_add_scalar_eq, Matrix.mul_smul,
-      Matrix.smul_mul, hs, (Matrix.rectIntertwines_iff _ _ _).mp
-        (hn.normedSpace_exp (source.isNilpotent j) (target.isNilpotent l) _)]
+  · rw [Matrix.exp_smul_smul_one_add, Matrix.exp_smul_smul_one_add, Matrix.mul_smul,
+      Matrix.smul_mul, hs, (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul
+        ((Matrix.rectIntertwines_iff _ _ _).mp hn).symm _).symm]
 
 /-! ### Finite block transport -/
 
@@ -250,7 +274,7 @@ def blockCoefficientContribution [Fintype ι]
   P *ᵥ a.coeff (n - m)
 
 /-- Characterize a transported coefficient by the rectangular matrix action. -/
-@[simp] theorem blockCoefficientContribution_eq [Fintype ι]
+@[simp] theorem blockCoefficientContribution_def [Fintype ι]
     (P : Matrix κ ι ℂ) (a : LaurentSeries (ι → ℂ)) (m n : ℤ) :
     blockCoefficientContribution P a m n = P *ᵥ a.coeff (n - m) := by rfl
 
@@ -261,7 +285,7 @@ theorem blockCoefficientContribution_mul [Fintype ι]
     (m k n : ℤ) :
     blockCoefficientContribution (R * P) a (m + k) n =
       R *ᵥ blockCoefficientContribution P a m (n - k) := by
-  rw [blockCoefficientContribution_eq, blockCoefficientContribution_eq]
+  rw [blockCoefficientContribution_def, blockCoefficientContribution_def]
   rw [show n - (m + k) = n - k - m by omega, Matrix.mulVec_mulVec]
 
 /-- Reindex an actual Laurent sum by an arbitrary integer exponent lift. -/
@@ -284,7 +308,7 @@ theorem hasSum_blockCoefficientContribution [Fintype ι]
     (hsum : ∀ y, HasSum (fun n : ℤ ↦ a.coeff (n - m) y * qpow n) (f y)) (x : κ) :
     HasSum (fun n : ℤ ↦ blockCoefficientContribution P a m n x * qpow n)
       (∑ y, P x y * f y) := by
-  simpa [blockCoefficientContribution_eq, Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  simpa [blockCoefficientContribution_def, Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
     using
     hasSum_sum (s := Finset.univ) fun y _ ↦ (hsum y).mul_left (P x y)
 /-- Shift each mapped Laurent series and sum the source-block contributions. -/
@@ -293,6 +317,14 @@ noncomputable def transportBlockCoefficients {J L : Type*} [Fintype J]
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (m : L → J → ℤ)
     (a : ∀ j, LaurentSeries (ι j → ℂ)) (l : L) : LaurentSeries (κ l → ℂ) :=
   ∑ j, HahnSeries.single (m l j) 1 * (a j).map (P l j).mulVecLin
+
+/-- The defining finite Hahn-series sum for block transport. -/
+theorem transportBlockCoefficients_def {J L : Type*} [Fintype J]
+    {ι : J → Type*} {κ : L → Type*} [∀ j, Fintype (ι j)]
+    (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (m : L → J → ℤ)
+    (a : ∀ j, LaurentSeries (ι j → ℂ)) (l : L) :
+    transportBlockCoefficients P m a l =
+      ∑ j, HahnSeries.single (m l j) 1 * (a j).map (P l j).mulVecLin := by rfl
 
 @[simp]
 theorem transportBlockCoefficients_coeff {J L : Type*} [Fintype J]
@@ -333,7 +365,7 @@ theorem exponentLiftTransportBlockCoefficients_coeff {J L : Type*}
         (exponentLift (source.exponent j) (target.exponent l)) n := by
   rw [exponentLiftTransportBlockCoefficients, transportBlockCoefficients_coeff]
 /-- Characterize the exponent-lift transport by the native Laurent transport. -/
-theorem exponentLiftTransportBlockCoefficients_eq {J L : Type*} [Fintype J]
+theorem exponentLiftTransportBlockCoefficients_def {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
     [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
@@ -342,23 +374,6 @@ theorem exponentLiftTransportBlockCoefficients_eq {J L : Type*} [Fintype J]
     exponentLiftTransportBlockCoefficients source target P a l =
       transportBlockCoefficients P (fun l j ↦ exponentLift (source.exponent j)
         (target.exponent l)) a l := by rfl
-
-/-- Unequal scalar eigenvalues make the transported coefficient summand zero. -/
-theorem blockCoefficientContribution_eq_zero_of_scalar_ne {J L : Type*}
-     {ι : J → Type*} {κ : L → Type*}
-    [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
-    [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
-    (source : NilpotentBlockDecomposition J ι)
-    (target : NilpotentBlockDecomposition L κ)
-    (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
-    (hP : BlockMonodromyIntertwines source target P)
-    (a : ∀ j, LaurentSeries (ι j → ℂ)) {l : L} {j : J}
-    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) ≠
-      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) (n : ℤ) :
-    blockCoefficientContribution (P l j) (a j)
-      (exponentLift (source.exponent j) (target.exponent l)) n = 0 := by
-  rw [BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne source target P hP hscalar]
-  simp only [blockCoefficientContribution_eq, Matrix.zero_mulVec]
 
 /-- Acting again composes rectangular matrices and adds the path lift. -/
 theorem blockCoefficientContribution_transportBlockCoefficients
@@ -375,7 +390,7 @@ theorem blockCoefficientContribution_transportBlockCoefficients
     blockCoefficientContribution R (transportBlockCoefficients P m a l) k n x =
         ∑ y, ∑ j, R x y *
           blockCoefficientContribution (P l j) (a j) (m l j) (n - k) y := by
-      simp only [blockCoefficientContribution_eq, Matrix.mulVec, dotProduct,
+      simp only [blockCoefficientContribution_def, Matrix.mulVec, dotProduct,
         transportBlockCoefficients_coeff,
         Finset.sum_apply, Finset.mul_sum]
     _ = ∑ j, ∑ y, R x y *
@@ -405,16 +420,6 @@ theorem transportBlockCoefficients_comp_coeff {J L U : Type*}
   exact congrFun
     (blockCoefficientContribution_transportBlockCoefficients P m a l (R u l) (k u l) n) x
 
-/-- An empty source block decomposition transports to the zero coefficient family. -/
-theorem transportBlockCoefficients_coeff_isEmpty {J L : Type*} [Fintype J]
-    [IsEmpty J] {ι : J → Type*} {κ : L → Type*}
-    [∀ j, Fintype (ι j)]
-    (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (m : L → J → ℤ)
-    (a : ∀ j, LaurentSeries (ι j → ℂ)) (l : L) (n : ℤ) :
-    (transportBlockCoefficients P m a l).coeff n = 0 := by
-  classical
-  simp only [transportBlockCoefficients_coeff, Finset.univ_eq_empty, Finset.sum_empty]
-
 /-- Composition is an equality of Laurent series with the path-dependent integer lifts. -/
 theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
@@ -428,7 +433,7 @@ theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
   apply HahnSeries.ext
   funext n
   funext x
-  simpa [HahnSeries.coeff_single_mul, HahnSeries.map, blockCoefficientContribution_eq,
+  simpa [HahnSeries.coeff_single_mul, HahnSeries.map, blockCoefficientContribution_def,
     Finset.sum_apply] using congrFun (transportBlockCoefficients_comp_coeff P m R k a u n) x
 
 /-- An empty source produces the zero Laurent series. -/
@@ -436,9 +441,8 @@ theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*} [∀ j, Fintype (ι j)]
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (m : L → J → ℤ)
     (a : ∀ j, LaurentSeries (ι j → ℂ)) (l : L) : transportBlockCoefficients P m a l = 0 := by
-  apply HahnSeries.ext
-  funext n
-  simp only [transportBlockCoefficients_coeff_isEmpty, HahnSeries.coeff_zero]
+  classical
+  simp [transportBlockCoefficients]
 
 /-- Classified transports compose as Laurent families; zero paths need no lift compatibility. -/
 theorem exponentLiftTransportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
@@ -457,11 +461,11 @@ theorem exponentLiftTransportBlockCoefficients_comp {J L U : Type*} [Fintype J] 
       exponentLiftTransportBlockCoefficients source target (composeBlockMaps R P) a u := by
   apply HahnSeries.ext
   funext n
-  rw [exponentLiftTransportBlockCoefficients_eq]
-  simp_rw [exponentLiftTransportBlockCoefficients_eq]
+  rw [exponentLiftTransportBlockCoefficients_def]
+  simp_rw [exponentLiftTransportBlockCoefficients_def]
   rw [transportBlockCoefficients_comp_coeff, transportBlockCoefficients_coeff]
   funext x
-  simp only [Finset.sum_apply, blockCoefficientContribution_eq, composeBlockMaps_apply,
+  simp only [Finset.sum_apply, blockCoefficientContribution_def, composeBlockMaps_apply,
     Matrix.sum_mulVec, Finset.sum_apply]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -497,7 +501,8 @@ theorem hasSum_transportBlockCoefficients {J L : Type*} [Fintype J]
     hasSum_blockCoefficientContribution (P l j) (a j) (m l j) qpow (f j) (hsum j) x
   simpa only [transportBlockCoefficients_coeff, Finset.sum_mul, Finset.sum_apply] using
     hasSum_sum (s := Finset.univ) fun j _ ↦ hblock j
-/-- Actual finite-block Laurent sums for arbitrary supplied integer lifts. -/
+/-- For `q ≠ 0` and arbitrary integer shifts `m l j`, if the source series sum to `f j y`,
+the transported series sums to `∑ j, ∑ y, P l j x y * (q ^ m l j * f j y)`. -/
 theorem hasSum_transportBlockCoefficients_zpow {J L : Type*}
     [Fintype J] {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)]

@@ -312,6 +312,25 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
 
 end EntrySeries
 
+section ComplexScalar
+
+/-- Splitting a scalar matrix from a complex matrix exponential. -/
+theorem exp_smul_smul_one_add {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (c r : ℂ) (N : Matrix ι ι ℂ) :
+    NormedSpace.exp (c • (r • (1 : Matrix ι ι ℂ) + N)) =
+      Complex.exp (c * r) • NormedSpace.exp (c • N) := by
+  have hscalar : NormedSpace.exp ((c * r) • (1 : Matrix ι ι ℂ)) =
+      Complex.exp (c * r) • (1 : Matrix ι ι ℂ) := by
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Matrix.smul_one_eq_diagonal]
+    congr 1
+    funext x
+    simp only [Pi.coe_exp, Complex.exp_eq_exp_ℂ]
+  have hcomm := (Commute.one_left (c • N)).smul_left (c * r)
+  rw [smul_add, smul_smul, Matrix.exp_add_of_commute _ _ hcomm, hscalar,
+    Matrix.smul_mul, Matrix.one_mul]
+
+end ComplexScalar
+
 section StrictBlockTriangular
 
 variable {n R α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {b : n → α}

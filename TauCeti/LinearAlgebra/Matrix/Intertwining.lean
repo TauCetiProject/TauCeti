@@ -19,6 +19,8 @@ matrix `P` intertwines `B` with `B'` exactly when `E'⁻¹ P E` intertwines thei
 `E⁻¹ B E` and `E'⁻¹ B' E'`, for any invertible `E` and `E'`.
 `MonoidHom.forall_mul_eq_mul_iff_of_closure_eq_top` tests an intertwiner between two matrix
 representations of a monoid on a set generating it as a monoid.
+`RectIntertwines P A B` is the relation `P * A = B * P`; it is closed under sums,
+composition, scalar multiples, and adding a common scalar matrix to both sides.
 `mul_eq_mul_smul_add_one_sub_smul` patches an intertwining relation along a scalar `e`: if `X`
 agrees with `g` on `e • K`, fixes `(1 - e) • K`, and `g * K = K * γ`, then
 `X * K = K * (e • γ + (1 - e) • 1)`.

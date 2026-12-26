@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.NilpotentIntertwine
 # Actual gauged nilpotent-block expansions
 
 The target matrix-exponential gauge transforms the transported Laurent sums into the actual
-source-block matrix action. Normal convergence follows from the unshifted source majorants.
+source-block matrix action. On a compact set, normal majorants for the unshifted source
+expansions give one for the target-gauged transported expansion.
 See `NilpotentIntertwinerTransport.Basic` for the Knopp–Mason logarithmic-expansion reference.
 -/
 
@@ -52,13 +53,13 @@ theorem hasSum_blockGauge_mulVec_exponentLiftTransportBlockCoefficients
     (target.exponent l) (target.nilpotent l) w τ
   let g : κ l → ℂ := fun y ↦ ∑ j, ∑ z, P l j y z * (q ^ m l j * f j z)
   have hb (y : κ l) : HasSum (fun n : ℤ ↦ b.coeff n y * q ^ n) (g y) := by
-    simp only [b, exponentLiftTransportBlockCoefficients_eq]
+    simp only [b, exponentLiftTransportBlockCoefficients_def]
     exact hasSum_transportBlockCoefficients_zpow P m a
       (Function.Periodic.qParam_ne_zero (h := w) τ) f l hsum y
   have htarget : HasSum (fun n : ℤ ↦ (G *ᵥ b.coeff n) x * q ^ n) ((G *ᵥ g) x) := by
     have h := hasSum_blockCoefficientContribution G b 0 (fun n : ℤ ↦ q ^ n) g
       (fun y ↦ by simpa using hb y) x
-    simpa [blockCoefficientContribution_eq, Matrix.mulVec, dotProduct] using h
+    simpa [blockCoefficientContribution_def, Matrix.mulVec, dotProduct] using h
   convert htarget using 1
   symm
   have hblock (j : J) :
@@ -94,8 +95,8 @@ theorem hasSum_blockGauge_mulVec_exponentLiftTransportBlockCoefficients
     exact (hblock j).symm
   simpa only [Finset.sum_apply] using congrFun hblocks x
 
-/-- Normal convergence of the actual target-gauged expansion follows from the original
-unshifted source expansions.  In particular, no shifted-majorant hypothesis is required. -/
+/-- On a compact set `s`, normal majorants for the unshifted source expansions give one for the
+target-gauged transported expansion. In particular, no shifted-majorant hypothesis is required. -/
 theorem hasNormalMajorantOn_blockGauge_mulVec_exponentLiftTransportBlockCoefficients
     {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*}
@@ -132,7 +133,7 @@ theorem hasNormalMajorantOn_blockGauge_mulVec_exponentLiftTransportBlockCoeffici
         (continuous_blockGauge_apply (target.exponent l)
           (target.nilpotent l) w x y).continuousOn
       exact ⟨C, hC⟩)
-  refine htarget.congr fun n τ ↦ ?_
+  refine htarget.congr fun n τ _ ↦ ?_
   simp only [G, b, Matrix.mulVec, dotProduct, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro y _hy

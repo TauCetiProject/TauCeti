@@ -34,8 +34,8 @@ theorem hasNormalMajorantOn_blockCoefficientContribution {X ι κ : Type*}
   have hmatrix := hasNormalMajorantOn_matrix_mulVec (fun _ ↦ P)
     (fun n z y ↦ a.coeff (n - m) y * qpow n z) s h x
     (fun y ↦ ⟨‖P x y‖, fun _ _ ↦ le_rfl⟩)
-  refine hmatrix.congr fun n z ↦ ?_
-  simp only [blockCoefficientContribution_eq, Matrix.mulVec, dotProduct, Finset.sum_mul]
+  refine hmatrix.congr fun n z _ ↦ ?_
+  simp only [blockCoefficientContribution_def, Matrix.mulVec, dotProduct, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro y _
   ring
@@ -57,7 +57,7 @@ theorem hasNormalMajorantOn_transportBlockCoefficients {X J L : Type*}
     (fun j n z ↦ blockCoefficientContribution (P l j) (a j) (m l j) n x * qpow n z)
     (fun j _ ↦ hasNormalMajorantOn_blockCoefficientContribution
       (P l j) (a j) (m l j) qpow s (h j) x)
-  refine hfinite.congr fun n z ↦ ?_
+  refine hfinite.congr fun n z _ ↦ ?_
   simp only [transportBlockCoefficients_coeff, Finset.sum_apply, Finset.sum_mul]
 
 /-- Canonical coefficient transport derives every shifted normal majorant from
@@ -80,12 +80,12 @@ theorem hasNormalMajorantOn_exponentLiftTransportBlockCoefficients_zpow
       (fun n z ↦
         (exponentLiftTransportBlockCoefficients source target P a l).coeff n x *
           q z ^ n) s := by
-  simp_rw [exponentLiftTransportBlockCoefficients_eq]
+  simp_rw [exponentLiftTransportBlockCoefficients_def]
   apply hasNormalMajorantOn_transportBlockCoefficients P
     (fun l j ↦ exponentLift (source.exponent j) (target.exponent l)) a
     (fun n z ↦ q z ^ n) s l
   intro j y
-  exact (h j y).shift_zpow_on_compact
+  exact (h j y).shift_zpow_of_isCompact
     (exponentLift (source.exponent j) (target.exponent l)) hs hqcont hq
 
 
