@@ -111,17 +111,15 @@ variable (R ι M) in
 /-- The Koszul cochains of degree `q` are the families of coefficients indexed by the index sets
 of cardinality `q`. -/
 def koszulCochainsEquiv (q : ℕ) :
-    koszulCochains R ι M q ≃ₗ[R] (Set.powersetCard ι q → M) where
-  toFun ω s := ω.val s.val
-  invFun v := ⟨fun J ↦ if h : #J = q then v ⟨J, h⟩ else 0,
-    mem_koszulCochains.mpr fun _ hJ ↦ dite_eq_right hJ⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv ω := Subtype.ext <| funext fun J ↦ by
-    by_cases h : #J = q
-    · exact dite_eq_left h
-    · exact (dite_eq_right h).trans (mem_koszulCochains.mp ω.property J h).symm
-  right_inv v := funext fun s ↦ dite_eq_left s.property
+    koszulCochains R ι M q ≃ₗ[R] (Set.powersetCard ι q → M) :=
+  have h : koszulCochains R ι M q =
+      ⨅ J ∈ (Set.powersetCard ι q)ᶜ, LinearMap.ker (LinearMap.proj J) := by
+    ext
+    simp [mem_koszulCochains]
+  haveI : DecidablePred (· ∈ Set.powersetCard ι q) := fun J ↦
+    decidable_of_iff (#J = q) Set.powersetCard.mem_iff.symm
+  LinearEquiv.ofEq _ _ h ≪≫ₗ
+    LinearMap.iInfKerProjEquiv R (fun _ ↦ M) disjoint_compl_right (Set.union_compl_self _).ge
 
 /-- `koszulCochainsEquiv` sends a cochain to its coefficients. -/
 @[simp]

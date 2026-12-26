@@ -349,6 +349,13 @@ noncomputable def mulPairing (i j : ℕ) :
     ((TensorProduct.mk ℤ (⨂[ℤ]^i M) (⨂[ℤ]^j M)).compr₂
       TensorPower.mulEquiv.toLinearMap).toAddMonoidHom
 
+/-- Concatenation in `DiagonalTensorPower G M` is the concatenation `TensorPower.mulEquiv` of the
+underlying tensor powers. -/
+theorem mulPairing_equiv {i j : ℕ} (s : ⨂[ℤ]^i M) (t : ⨂[ℤ]^j M) :
+    mulPairing G M i j (equiv G M i s) (equiv G M j t) =
+      equiv G M (i + j) (TensorPower.mulEquiv (s ⊗ₜ t)) :=
+  (rfl)
+
 @[simp]
 theorem mulPairing_tprod_tprod {i j : ℕ} (x : Fin i → M) (y : Fin j → M) :
     mulPairing G M i j (tprod x) (tprod y) = tprod (Fin.append x y) :=

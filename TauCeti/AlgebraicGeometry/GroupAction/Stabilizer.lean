@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.Group.Cartier
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Geometry of scheme-theoretic stabilizers
@@ -30,6 +31,10 @@ its defining pullback square. The isomorphism
 over every translate of the base section. This supplies smooth fibres for the
 characteristic-zero study of orbit maps; it does not assert that an arbitrary
 orbit map to the ambient scheme is smooth.
+
+Over any base scheme, the points of the orbit fibre of `x` over a section `y` are the points that
+the orbit morphism of `x` sends to the image of `y`
+(`TauCeti.SchemeAction.range_orbitFiber_incl`). The stabilizer of `x` is the orbit fibre over `x`.
 
 ## References
 
@@ -76,6 +81,13 @@ instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left
   simp only [Over.forget_obj, Over.forget_map] at h
   have := MorphismProperty.of_isPullback (P := @LocallyOfFiniteType) h inferInstance
   simpa only [Over.toUnit_left] using this
+
+omit [IsClosedImmersion y.left] in
+/-- The points of the orbit fibre over `y` are the points of `G` that the orbit morphism of `x`
+sends to the image of `y`. For `y = x` these are the points of the stabilizer of `x`. -/
+theorem range_orbitFiber_incl :
+    Set.range (orbitFiber.incl G x y).left = (orbitMap G x).left ⁻¹' Set.range y.left :=
+  Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
 
 end Fibers
 
