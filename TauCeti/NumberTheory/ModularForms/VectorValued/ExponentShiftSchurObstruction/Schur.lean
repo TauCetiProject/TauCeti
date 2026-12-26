@@ -33,13 +33,13 @@ its results are transported from the block.
   arXiv:1310.4458v1 (16 October 2013), §3.2, equation (23) (p. 10), Theorem 3.2
   (p. 11), and Proposition 3.1 (p. 13).
 
-Theorem 3.2(a) gives index = −Tr λ + c for the actual modular-form carrier. Relative to
+Theorem 3.2(a) gives index = −Tr λ + c for Gannon’s modular-form space. Relative to
 an assumed bijective exponent Λ, this becomes −∑ mᵢ for the shift λ = Λ + m.
 Proposition 3.1 gives the finite coefficient-matrix criterion and identifies its kernel and
 transpose nullspace with the shifted kernel and cokernel. This file generalizes its coefficient
 reduction to an abstract supplied dictionary, using native linear-algebra providers. It proves
-the cokernel quotient description, but neither instantiates the dictionary on the actual
-modular-form carrier nor constructs the transpose-nullspace duality.
+the cokernel quotient description, but neither instantiates the dictionary on Gannon’s
+modular-form space nor constructs the transpose-nullspace duality.
 
 -/
 
@@ -62,15 +62,15 @@ variable [Ring K]
 variable [AddCommGroup W] [Module K W]
 
 
-/-- The actual shifted principal map, constructed from the native coefficient dictionary. -/
+/-- The shifted principal map constructed from the supplied coefficient dictionary. -/
 noncomputable def shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     W →ₗ[K] (PrincipalIndex I →₀ K) :=
   (shiftedPrincipalSplit K m).symm.toLinearMap.comp <|
     (fstProdCoprod (commonToAdded D m) (removedToAdded D m)).comp
       (oldCoordinateEquiv D m).toLinearMap
 
-/-- In exact old and shifted coordinates, the constructed principal map is the Schur block
-`(x,z) ↦ (x, A x + B z)`. -/
+/-- In exact old and shifted coordinates, the constructed principal map is the full coefficient block
+`(x, z) ↦ (x, A x + B z)`. -/
 theorem shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod (D : CoefficientModel K I W) (m :
     I → ℤ) (f : W) :
     shiftedPrincipalSplit K m (shiftedPrincipal D m f) =
@@ -85,8 +85,7 @@ private theorem common_removed_reconstruct (D : CoefficientModel K I W) (m : I �
   simp only [map_add, oldCoordinateEquiv_commonSection, oldCoordinateEquiv_removedSection,
     Prod.mk_add_mk, add_zero, zero_add]
 
-/-- The added window is the sum of the common and removed reconstructions; thus `A` and `B` are
-derived from the actual coefficient dictionary rather than independently assumed. -/
+/-- The added coefficients are the sum of the contributions from the common and removed data. -/
 theorem added_eq_commonToAdded_add_removedToAdded (D : CoefficientModel K I W)
     (m : I → ℤ) (f : W) :
     D.added m f =
@@ -134,13 +133,11 @@ theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
   rw [hp]
   cases q with
   | inl c =>
-      rw [shiftedPrincipal_common_coefficient]
-      exact (congrArg (fun q : I × ℤ ↦ D.coefficient q.1 q.2 f)
-        (shiftedIndexEquiv_symm_inl_val m c)).symm
+      rw [shiftedPrincipal_common_coefficient, shiftedIndexEquiv_symm_inl_val]
+      simp
   | inr a =>
-      rw [shiftedPrincipal_added_coefficient]
-      exact (congrArg (fun q : I × ℤ ↦ D.coefficient q.1 q.2 f)
-        (shiftedIndexEquiv_symm_inr_val m a)).symm
+      rw [shiftedPrincipal_added_coefficient, shiftedIndexEquiv_symm_inr_val]
+      simp
 
 /-- The shifted principal map is injective exactly when its canonical Schur block is
 injective. -/
@@ -158,7 +155,7 @@ theorem shiftedPrincipal_surjective_iff (D : CoefficientModel K I W) (m : I → 
     LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     EquivLike.comp_surjective, EquivLike.surjective_comp]
 
-/-- Bijectivity of the actual shifted principal map is completely controlled by `B`. -/
+/-- The shifted principal map is bijective exactly when its Schur block is bijective. -/
 theorem shiftedPrincipal_bijective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
     Function.Bijective (shiftedPrincipal D m) ↔ Function.Bijective (removedToAdded D m) :=
   and_congr (shiftedPrincipal_injective_iff D m) (shiftedPrincipal_surjective_iff D m)
@@ -217,8 +214,8 @@ noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I �
     (LinearMap.ext (shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod D m))).trans
       (kerFstProdCoprodEquiv _ _)
 
-/-- The range of the shifted principal map is the range of its Schur block, transported to the
-shifted principal coordinates. -/
+/-- The range of the shifted principal map is the range of the full coefficient block
+`(x, z) ↦ (x, A x + B z)`, transported to the shifted principal coordinates. -/
 theorem range_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     LinearMap.range (shiftedPrincipal D m) =
       (LinearMap.range (fstProdCoprod (commonToAdded D m) (removedToAdded D m))).map
@@ -296,7 +293,7 @@ theorem index_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     (shiftedPrincipal D m).index = (removedToAdded D m).index := by
   rw [shiftedPrincipal, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv, index_fstProdCoprod]
 
-/-- The actual global function reconstructed through the original strong principal equivalence. -/
+/-- The element of `W` with old coordinates `(y.1, z)`. -/
 noncomputable def actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
     (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
     (z : RemovedIndex m →₀ K) : W :=
@@ -308,8 +305,8 @@ noncomputable def actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
     oldCoordinateEquiv D m (actualRealizer D m y z) = (y.1, z) := by
   rw [actualRealizer, LinearEquiv.apply_symm_apply]
 
-/-- A solution of the Schur equation produces an actual global function with precisely the
-prescribed shifted principal data. -/
+/-- A solution of the Schur equation gives an element of `W` with the prescribed shifted principal
+data. -/
 theorem shiftedPrincipalSplit_shiftedPrincipal_actualRealizer (D : CoefficientModel K I W) (m : I
     → ℤ)
     (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
@@ -330,7 +327,7 @@ theorem mem_range_shiftedPrincipal_iff (D : CoefficientModel K I W) (m : I → �
   rw [range_shiftedPrincipal, Submodule.mem_map_equiv, LinearEquiv.symm_symm,
     mem_range_fstProdCoprod_iff]
 
-/-- The complete actual shifted principal equivalence when the Schur block is bijective;
+/-- The shifted principal equivalence when the Schur block is bijective. In split coordinates,
 it is the shear `LinearEquiv.skewProd` with diagonal blocks `id` and `B`. -/
 noncomputable def shiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) :
@@ -385,7 +382,7 @@ section Field
 
 variable [Field K] [AddCommGroup W] [Module K W]
 
-/-- In equal finite dimensions, the actual shifted principal map is bijective exactly when the
+/-- In equal finite dimensions, the shifted principal map is bijective exactly when the
 finite Schur determinant is nonzero. -/
 theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero
     (D : CoefficientModel K I W) (m : I → ℤ) [Finite (RemovedIndex m)]
@@ -397,7 +394,7 @@ theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero
     Module.End.isUnit_iff]
   simp only [squareSchurMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
 
-/-- For one removed and one added coordinate, the actual mixed shift is bijective exactly when
+/-- For one removed and one added coordinate, the shifted principal map is bijective exactly when
 its unique Schur entry is nonzero. -/
 theorem shiftedPrincipal_bijective_iff_single_schurEntry_ne_zero
     (D : CoefficientModel K I W) (m : I → ℤ)

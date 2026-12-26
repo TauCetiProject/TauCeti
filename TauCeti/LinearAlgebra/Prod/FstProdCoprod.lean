@@ -32,9 +32,8 @@ variable [AddCommMonoid C] [Module K C]
 variable [AddCommMonoid Eminus] [Module K Eminus]
 variable [AddCommMonoid Eplus] [Module K Eplus]
 
-/-- The block map left after splitting old and shifted principal data into common, removed, and
-added coordinates.  The common coordinate is unchanged; the second coordinates are `A x+B z`.
--/
+/-- The block map `(x, z) ↦ (x, A x + B z)` from `C × Eminus` to `C × Eplus`, with identity
+first coordinate. -/
 def fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     C × Eminus →ₗ[K] C × Eplus :=
   (LinearMap.fst K C Eminus).prod (A.coprod B)

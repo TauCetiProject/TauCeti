@@ -249,36 +249,38 @@ theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
         Equiv.sumCompl_symm_apply_of_pos
           (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
-    rw [hs]
-    -- The private subtype equivalence preserves the underlying pair; display this value.
-    change (shiftedCommonSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).val = _
-    rw [shiftedCommonSubtypeEquiv_val, shiftPrincipalEquiv_val]
+    rw [hs, Equiv.sumCongr_apply, Sum.map_inl, shiftedSplitIndexValue_inl,
+      shiftedCommonSubtypeEquiv_val, shiftPrincipalEquiv_val]
   · have hs :
         (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.val.snd ≤ 0)).symm
             (shiftPrincipalEquiv m p) = Sum.inr ⟨shiftPrincipalEquiv m p, h⟩ :=
         Equiv.sumCompl_symm_apply_of_neg
           (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
-    rw [hs]
-    -- The private subtype equivalence preserves the underlying pair; display this value.
-    change (addedSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).val = _
-    rw [addedSubtypeEquiv_val, shiftPrincipalEquiv_val]
+    rw [hs, Equiv.sumCongr_apply, Sum.map_inr, shiftedSplitIndexValue_inr,
+      addedSubtypeEquiv_val, shiftPrincipalEquiv_val]
 
-/-- A common coordinate is the integer shift of its inverse image. -/
+/-- Inverting the split at a common coordinate subtracts its component shift. -/
 @[simp] theorem shiftedIndexEquiv_symm_inl_val {I : Type*} (m : I → ℤ)
     (c : CommonIndex m) :
-    let p := (shiftedIndexEquiv m).symm (Sum.inl c)
-    (p.val.fst, p.val.snd + m p.val.fst) = c.val := by
-  simpa using (shiftedSplitIndexValue_shiftedIndexEquiv m
-    ((shiftedIndexEquiv m).symm (Sum.inl c))).symm
+    ((shiftedIndexEquiv m).symm (Sum.inl c)).val =
+      (c.val.fst, c.val.snd - m c.val.fst) := by
+  have h := shiftedSplitIndexValue_shiftedIndexEquiv m
+    ((shiftedIndexEquiv m).symm (Sum.inl c))
+  rw [Equiv.apply_symm_apply, shiftedSplitIndexValue_inl] at h
+  rw [h]
+  simp
 
-/-- An added coordinate is the integer shift of its inverse image. -/
+/-- Inverting the split at an added coordinate subtracts its component shift. -/
 @[simp] theorem shiftedIndexEquiv_symm_inr_val {I : Type*} (m : I → ℤ)
     (a : AddedIndex m) :
-    let p := (shiftedIndexEquiv m).symm (Sum.inr a)
-    (p.val.fst, p.val.snd + m p.val.fst) = a.val := by
-  simpa using (shiftedSplitIndexValue_shiftedIndexEquiv m
-    ((shiftedIndexEquiv m).symm (Sum.inr a))).symm
+    ((shiftedIndexEquiv m).symm (Sum.inr a)).val =
+      (a.val.fst, a.val.snd - m a.val.fst) := by
+  have h := shiftedSplitIndexValue_shiftedIndexEquiv m
+    ((shiftedIndexEquiv m).symm (Sum.inr a))
+  rw [Equiv.apply_symm_apply, shiftedSplitIndexValue_inr] at h
+  rw [h]
+  simp
 
 /-! ### Linear coefficient splittings -/
 
@@ -337,7 +339,7 @@ when the carrier is infinite, this is an extra support hypothesis. Convergence b
 `AnalyticCoefficientModel`. -/
 structure CoefficientModel (K : Type u) [Semiring K] (I : Type v) (W : Type w)
     [AddCommMonoid W] [Module K W] where
-  /-- The chosen principal-part equivalence for the supplied function space. -/
+  /-- The principal-part equivalence for `W`. -/
   principal : W ≃ₗ[K] (PrincipalIndex I →₀ K)
   /-- The native coefficient functional at a component and integral exponent. -/
   coefficient : I → ℤ → W →ₗ[K] K
@@ -494,13 +496,13 @@ theorem oldCoordinateEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ) (f
   rw [oldCoordinateEquiv_apply, oldPrincipalSplit_removed_apply, D.principal_apply,
     oldIndexEquiv_symm_inr_val]
 
-/-- Reconstruct a global function from common data and no removed coefficients. -/
+/-- The element of `W` with the given common coordinates and zero removed coordinates. -/
 noncomputable def commonSection (D : CoefficientModel K I W) (m : I → ℤ) :
     (CommonIndex m →₀ K) →ₗ[K] W :=
   (oldCoordinateEquiv D m).symm.toLinearMap.comp
     (LinearMap.inl K (CommonIndex m →₀ K) (RemovedIndex m →₀ K))
 
-/-- Reconstruct a global function from removed data and no common coefficients. -/
+/-- The element of `W` with zero common coordinates and the given removed coordinates. -/
 noncomputable def removedSection (D : CoefficientModel K I W) (m : I → ℤ) :
     (RemovedIndex m →₀ K) →ₗ[K] W :=
   (oldCoordinateEquiv D m).symm.toLinearMap.comp
@@ -526,7 +528,7 @@ theorem removedSection_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (z : RemovedIndex m →₀ K) : oldCoordinateEquiv D m (removedSection D m z) = (0, z) := by
   rw [removedSection_apply, LinearEquiv.apply_symm_apply]
 
-/-- The canonical global section attached to one removed coordinate. -/
+/-- The element of `W` with old coordinates supported at one removed coordinate, with value one. -/
 noncomputable def canonicalRemovedSection (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m) : W :=
   removedSection D m (Finsupp.single e 1)
