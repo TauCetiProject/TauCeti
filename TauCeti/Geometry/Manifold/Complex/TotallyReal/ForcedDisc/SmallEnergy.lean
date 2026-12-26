@@ -135,7 +135,7 @@ private theorem HasLocalEstimate.union {R A A' : Set E} (h : HasLocalEstimate α
   · exact (hC' (hm.trans (min_le_right _ _)) hv₀ hv).mono_const (by gcongr; exact le_max_right _ _)
 
 /-- The localized estimate holds near each point at which `R` is straightened. -/
-private theorem exists_hasLocalEstimate_of_straightening [FiniteDimensional ℂ E] [CompleteSpace E]
+private theorem exists_hasLocalEstimate_of_straightening [FiniteDimensional ℂ E]
     {Λ : Submodule ℝ E}
     (hΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) Λ)
     (hα0 : 0 < α) (hα1 : α < 1) {Φ : OpenPartialHomeomorph E E} {R : Set E} (h0 : 0 ∈ Φ.source)
@@ -167,7 +167,6 @@ private theorem IsTotallyRealEmbedding.hasLocalEstimate [CompactSpace N]
       (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι)
     (hα0 : 0 < α) (hα1 : α < 1) : HasLocalEstimate α (range ι) (range ι) := by
   have : FiniteDimensional ℂ E := FiniteDimensional.right ℝ ℂ E
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hc := h.isSmoothEmbedding.contMDiff.continuous
   refine (isCompact_range hc).induction_on (p := HasLocalEstimate α (range ι))
     ⟨1, one_pos, fun S T _ _ _ _ M ↦ ⟨0, fun m v₀ v g _ hv₀ ↦ hv₀.elim⟩⟩
@@ -193,7 +192,6 @@ private theorem hasLocalEstimate_singleton_zero [Nonempty N]
       (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι)
     (hα0 : 0 < α) (hα1 : α < 1) : HasLocalEstimate α ({0} : Set E) {0} := by
   have : FiniteDimensional ℂ E := FiniteDimensional.right ℝ ℂ E
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   let x₀ : N := Classical.arbitrary N
   let D : F →L[ℝ] E := mfderiv I' 𝓘(ℝ, E) ι x₀
   have hDΛ := h.isMaximalTotallyReal_range_mfderiv x₀
@@ -277,7 +275,8 @@ private theorem contDiffOn (h : IsRescaling φ φ' T d) : ContDiffOn ℝ 1 φ (T
 private theorem lipschitzOnWith_self (h : IsRescaling φ φ' T d) :
     LipschitzOnWith (8 * d) φ (T ∩ ball 0 1) :=
   Convex.lipschitzOnWith_of_nnNorm_hasDerivWithin_le (h.convex.inter (convex_ball 0 1))
-    (fun z hz ↦ (h.hasDerivAt z hz).hasDerivWithinAt) h.norm_le
+    (fun z hz ↦ (h.hasDerivAt z hz).hasDerivWithinAt)
+    fun z hz ↦ by exact_mod_cast h.norm_le z hz
 
 /-- The derivative of the rescaled map is Hölder, with some constant. -/
 private theorem exists_holderOnWith_fderiv_comp (h : IsRescaling φ φ' T d) (hα1 : α ≤ 1)
@@ -297,7 +296,7 @@ private theorem exists_holderOnWith_fderiv_comp (h : IsRescaling φ φ' T d) (h�
       exact h.lipschitzOnWith.dist_le_mul z hz w hw
     · rw [norm_smul_one]
       exact_mod_cast h.norm_le z hz
-  exact ⟨_, ((ContinuousLinearMap.compL ℝ ℂ ℂ E).holderOnWith_comp₂ h1 h2
+  exact ⟨_, (h1.clm_comp h2
     (fun z hz ↦ hc _ (h.mapsTo hz))
     (fun z hz ↦ (by rw [norm_smul_one]; exact_mod_cast h.norm_le z hz :
       _ ≤ ((8 * d : ℝ≥0) : ℝ)))).congr fun z hz ↦ ((h.hasFDerivAt_comp hu hz).fderiv).symm⟩
@@ -906,6 +905,20 @@ private theorem IsDiscSolution.isLocalSolution {R : Set E} {L η : ℝ≥0} {δ 
   · exact hu.equation
   · exact hbd
 
+/-- The choice of the bound `η` on the derivative in
+`TauCeti.IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt`. -/
+private theorem exists_pos_two_mul_le_and_lt {ρ : ℝ≥0} (hρ : 0 < ρ) (C : ℝ≥0) {ε : ℝ}
+    (hε : 0 < ε) : ∃ η : ℝ≥0, 0 < η ∧ 2 * η ≤ ρ ∧ 3 * ((1 + C) * (2 * η)) < ε := by
+  have h1 : Tendsto (fun η : ℝ≥0 ↦ 2 * η) (𝓝[>] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 2 * η).tendsto' 0 0 (mul_zero _)).mono_left
+      nhdsWithin_le_nhds
+  have h2 : Tendsto (fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))) (𝓝[>] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))).tendsto' 0 0
+      (by simp)).mono_left nhdsWithin_le_nhds
+  obtain ⟨η, h3, h4, h5⟩ := ((h1.eventually_le_const hρ).and
+    ((h2.eventually (gt_mem_nhds hε)).and self_mem_nhdsWithin)).exists
+  exact ⟨η, h5, h3, h4⟩
+
 variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] [CompactSpace N] {ι : N → E}
@@ -935,16 +948,7 @@ theorem IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt
   obtain ⟨C, hC⟩ := hest' (isCompact_closedBall (0 : ℂ) 1) isOpen_univ convex_univ
     (subset_univ _) 1
   -- The bound `η` on the derivative that gives the claim.
-  obtain ⟨η, hη, hηρ, hηε⟩ : ∃ η : ℝ≥0, 0 < η ∧ 2 * η ≤ ρ ∧ 3 * ((1 + C) * (2 * η)) < ε := by
-    have h1 : Tendsto (fun η : ℝ≥0 ↦ 2 * η) (𝓝[>] 0) (𝓝 0) :=
-      ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 2 * η).tendsto' 0 0 (mul_zero _)).mono_left
-        nhdsWithin_le_nhds
-    have h2 : Tendsto (fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))) (𝓝[>] 0) (𝓝 0) :=
-      ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))).tendsto' 0 0
-        (by simp)).mono_left nhdsWithin_le_nhds
-    obtain ⟨η, h3, h4, h5⟩ := ((h1.eventually_le_const hρ).and
-      ((h2.eventually (gt_mem_nhds hε)).and self_mem_nhdsWithin)).exists
-    exact ⟨η, h5, h3, h4⟩
+  obtain ⟨η, hη, hηρ, hηε⟩ := exists_pos_two_mul_le_and_lt hρ C hε
   obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_norm_fderiv_le hest
     (hasLocalEstimate_singleton_zero h hα0 hα1) hα0 hα1.le L hη
   obtain ⟨δ₂, hδ₂, h₂⟩ := exists_holderOnWith_of_lipschitzOnWith (X := ℂ) (Y := E) hα1
@@ -989,21 +993,15 @@ private theorem exists_eventually_lipschitzOnWith_and_norm_le {P : Type*} [Norme
         ∀ y ∈ ball (0 : ℂ) 1 ×ˢ K, ‖G (p, y)‖ ≤ δ := by
   have hc : IsCompact (closedBall (0 : ℂ) 1 ×ˢ K) := (isCompact_closedBall 0 1).prod hK
   have hsub : ball (0 : ℂ) 1 ×ˢ K ⊆ closedBall 0 1 ×ˢ K := prod_mono_left ball_subset_closedBall
-  obtain ⟨L, U, hU, hL⟩ := (isCompact_singleton (x := p₀)).prod hc
-    |>.exists_mem_nhdsSet_lipschitzOnWith (f := G) (by
-      rintro ⟨p, y⟩ ⟨rfl, hy⟩
-      exact (hG _ hy.1 _ hy.2).exists_lipschitzOnWith)
+  obtain ⟨L, hL⟩ := hc.exists_eventually_lipschitzOnWith_prodMk fun y hy ↦
+    (hG _ hy.1 _ hy.2).exists_lipschitzOnWith
   refine ⟨L, fun δ hδ ↦ ?_⟩
-  have h1 : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ closedBall (0 : ℂ) 1 ×ˢ K, (p, y) ∈ U :=
-    hc.eventually_forall_of_forall_eventually fun y hy ↦
-      mem_nhdsSet_iff_forall.1 hU (p₀, y) ⟨rfl, hy⟩
-  have h2 : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ closedBall (0 : ℂ) 1 ×ˢ K, ‖G (p, y)‖ < δ :=
+  have h : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ closedBall (0 : ℂ) 1 ×ˢ K, ‖G (p, y)‖ < δ :=
     hc.eventually_forall_of_forall_eventually fun y hy ↦
       (hG _ hy.1 _ hy.2).continuousAt.norm.eventually_lt_const (by
         simpa [hG0 _ hy.1 _ hy.2] using hδ)
-  filter_upwards [h1, h2] with p hp hp'
-  refine ⟨fun y hy y' hy' ↦ ?_, fun y hy ↦ (hp' y (hsub hy)).le⟩
-  exact (hL (hp y (hsub hy)) (hp y' (hsub hy'))).trans_eq (by simp [Prod.edist_eq])
+  filter_upwards [hL, h] with p hp hp'
+  exact ⟨hp.mono hsub, fun y hy ↦ (hp' y (hsub hy)).le⟩
 
 /-- **Confinement of forced discs of small energy.** Let `N` be compact and let `ι : N → E` be a
 totally real embedding. Let the forcing `G (p, z, w)` be of class `C^{n+2}` at the points

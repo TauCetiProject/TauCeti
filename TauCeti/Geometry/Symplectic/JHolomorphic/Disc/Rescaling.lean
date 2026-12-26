@@ -221,9 +221,12 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt [FiniteDimens
       ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0 := by
   obtain ⟨η, hη, hdisc⟩ := exists_pos_forall_exists_fderiv_one_add_apply_fderiv_I_eq_zero (F := F)
   -- Near `0`, `J` is differentiable and `DJ` is Lipschitz, hence bounded by `‖DJ(0)‖ + K r`.
-  obtain ⟨r, hr, K, hd, hL⟩ := hJ.exists_closedBall_differentiableAt_lipschitz_fderiv
+  obtain ⟨K, s, hs, hLs, hds⟩ := hJ.exists_lipschitzOnWith_fderiv
+  obtain ⟨r, hr, hrs⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
+  have hd (x) (hx : x ∈ closedBall (0 : F) r) := (hds x (hrs hx)).differentiableAt one_ne_zero
+  have hL := (hLs.mono hrs).norm_sub_le
   have hA : ∀ x ∈ closedBall (0 : F) r, ‖fderiv ℝ J x‖ ≤ ‖fderiv ℝ J 0‖ + K * r := fun x hx ↦ by
-    have h := hL x hx 0 (mem_closedBall_self hr.le)
+    have h := hL hx (mem_closedBall_self hr.le)
     rw [sub_zero] at h
     rw [mem_closedBall, dist_zero_right] at hx
     calc ‖fderiv ℝ J x‖ ≤ ‖fderiv ℝ J 0‖ + ‖fderiv ℝ J x - fderiv ℝ J 0‖ :=
@@ -441,7 +444,8 @@ private theorem exists_neg_cayleyCoord_local [CompleteSpace F] {J : E → F → 
     ((analyticAt_cayleyCoord (𝕜 := ℝ) hU).contDiffAt.comp (p₀, 0) hJ).neg
   have hunit : ∀ᶠ q in 𝓝 (p₀, (0 : F)), IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) :=
     hAC.continuousAt.eventually (Units.isOpen.mem_nhds hU)
-  obtain ⟨r₁, hr₁, K, hd, hL⟩ := hQC.exists_closedBall_differentiableAt_lipschitz_fderiv
+  obtain ⟨K, t, ht, hL, hd⟩ := hQC.exists_lipschitzOnWith_fderiv
+  obtain ⟨r₁, hr₁, hr₁t⟩ := Metric.nhds_basis_closedBall.mem_iff.mp ht
   obtain ⟨r₂, hr₂, hr₂J⟩ := Metric.nhds_basis_closedBall.eventually_iff.mp (hJJ.and hunit)
   obtain ⟨r₃, hr₃, hr₃J⟩ := Metric.nhds_basis_closedBall.eventually_iff.mp hJ0
   obtain ⟨r₄, hr₄, hr₄s⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
@@ -456,7 +460,8 @@ private theorem exists_neg_cayleyCoord_local [CompleteSpace F] {J : E → F → 
     closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_right _ _))
   exact ⟨r, lt_min (lt_min hr₁ hr₂) (lt_min hr₃ hr₄), K, h₄.trans hr₄s,
     fun p hp ↦ by rw [eq_lsmul_I (hr₃J (h₃ hp)), cayleyCoord_self, neg_zero],
-    fun q hq ↦ hd q (h₁ hq), fun q hq q' hq' ↦ hL q (h₁ hq) q' (h₁ hq'), fun q hq ↦ hr₂J (h₂ hq)⟩
+    fun q hq ↦ (hd q (hr₁t (h₁ hq))).differentiableAt one_ne_zero,
+    (hL.mono (h₁.trans hr₁t)).norm_sub_le, fun q hq ↦ hr₂J (h₂ hq)⟩
 
 /-- A coefficient vanishing at `0` with derivative bounded by `a` on the ball of radius `4` is
 within `4 a` of the zero coefficient in the `C¹` norm there. -/

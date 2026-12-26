@@ -365,7 +365,7 @@ theorem clm_apply_of_eq_zero {F : Type*} [SeminormedAddCommGroup F] [NormedSpace
     (hhnorm : ∀ x ∈ s, ‖h x‖ ≤ Mh) (hh0 : ∀ x ∉ s, h x = 0) :
     HolderWith (Mf * Kh + Mh * Kf) α fun x ↦ f x (h x) :=
   ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).holderWith_comp₂_of_eq_zero hf hh hfnorm hhnorm
-    hh0).mono (mul_le_of_le_one_left zero_le ContinuousLinearMap.norm_id_le)
+    hh0).mono (mul_le_of_le_one_left zero_le (by exact_mod_cast ContinuousLinearMap.norm_id_le))
 
 end HolderWith
 
@@ -437,6 +437,6 @@ theorem clm_comp {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (hg : HolderOnWith Kg α g s) (hfnorm : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hgnorm : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
     HolderOnWith (Mf * Kg + Mg * Kf) α (fun x ↦ f x ∘L g x) s :=
   ((ContinuousLinearMap.compL 𝕜 E F G).holderOnWith_comp₂ hf hg hfnorm hgnorm).mono_const
-    (mul_le_of_le_one_left zero_le (ContinuousLinearMap.norm_compL_le 𝕜 E F G))
+    (mul_le_of_le_one_left zero_le (by exact_mod_cast ContinuousLinearMap.norm_compL_le 𝕜 E F G))
 
 end HolderOnWith

@@ -49,8 +49,6 @@ is small because `DΦ(y)` is close to the identity.
 
 ## Main results
 
-* `TauCeti.IsMaximalTotallyReal.exists_norm_le_mul_norm_conjWirtingerDerivL_add`: the a priori
-  estimate on the whole disc.
 * `TauCeti.IsMaximalTotallyReal.exists_holderOnWith_fderiv`: the localized estimate with boundary
   values in `Λ`.
 * `TauCeti.IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening`: the localized
@@ -123,7 +121,7 @@ private theorem holderWith_smulRight (hχ : IsHolderCutoff α χ T X)
       hχ.holderWith_fderiv hyb (fun z _ ↦ hχ.norm_fderiv_le z) fun z hz ↦ (hχ.eq_zero hz).2
     refine h.mono (mul_le_of_le_one_left zero_le ?_)
     rw [ContinuousLinearMap.opNNNorm_flip]
-    exact ContinuousLinearMap.norm_smulRightL_le
+    exact_mod_cast ContinuousLinearMap.norm_smulRightL_le (𝕜 := ℝ) (E := ℂ) (Fₗ := E)
   · intro z
     by_cases hz : (z : ℂ) ∈ T
     · rw [ContinuousLinearMap.norm_smulRight_apply]
@@ -142,10 +140,11 @@ private theorem exists_eq_smul (hχ : IsHolderCutoff α χ T X)
     ∃ W : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E, (∀ z, W z = χ z • y z) ∧
       ∀ z : unitBallOpens ℂ,
         fderiv ℝ W.extend z = χ z • fderiv ℝ y z + (fderiv ℝ χ z).smulRight (y z) := by
-  have hD (z : unitBallOpens ℂ) := (hasFDerivAt_smul_of_tsupport_subset
+  have hD (z : unitBallOpens ℂ) := (hasFDerivAt_smul_of_tsupport
     (hχ.contDiff.differentiable one_ne_zero z)
-    ((hy.differentiableOn one_ne_zero).mono (inter_comm _ _).subset) isOpen_ball hχ.isOpen
-    hχ.tsupport_subset (mem_unitBallOpens_iff_mem_ball.1 z.property)).fderiv
+    fun h ↦ (hy.differentiableOn one_ne_zero).differentiableAt
+      ((hχ.isOpen.inter isOpen_ball).mem_nhds
+        ⟨hχ.tsupport_subset h, mem_unitBallOpens_iff_mem_ball.1 z.property⟩)).fderiv
   obtain ⟨hSH, hSb⟩ := holderWith_smulRight hχ hyb hyH
   have hPH := HolderWith.smul_of_eq_zero hχ.holderWith hydH (fun z ↦ hχ.norm_le z) hyd
     fun z hz ↦ (hχ.eq_zero hz).1
@@ -203,29 +202,6 @@ private theorem norm_crL_apply_le (A : ℂ →L[ℝ] E) : ‖crL A‖ ≤ 2 * �
   gcongr
   simpa using A.complexAntilinearPart.le_opNorm_of_le (norm_one (α := ℂ)).le |>.trans
     (mul_le_mul_of_nonneg_right A.norm_complexAntilinearPart_le zero_le_one)
-
-/-- **The a priori estimate.** The norm of an element of `X_Λ` is controlled by its
-Cauchy–Riemann derivative and its value at `1`. -/
-theorem IsMaximalTotallyReal.exists_norm_le_mul_norm_conjWirtingerDerivL_add [CompleteSpace E]
-    {Λ : Submodule ℝ E}
-    (hΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) Λ)
-    [FiniteDimensional ℂ E] (hα0 : 0 < α) (hα1 : α < 1) :
-    ∃ C : ℝ≥0, 0 < C ∧ ∀ u ∈ totallyRealBoundarySubspace Λ α,
-      ‖u‖ ≤ C * (‖conjWirtingerDerivL α (unitBallOpens ℂ) E u‖ + ‖u.closureExtend 1‖) := by
-  let e := hΛ.totallyRealBoundaryEvalEquiv hα0 hα1
-  refine ⟨‖e.symm.toContinuousLinearMap‖₊ + 1, by positivity, fun u hu ↦ ?_⟩
-  have h := e.symm.toContinuousLinearMap.le_opNorm (e ⟨u, hu⟩)
-  rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
-  have h1 : ‖e ⟨u, hu⟩‖ ≤
-      ‖conjWirtingerDerivL α (unitBallOpens ℂ) E u‖ + ‖u.closureExtend 1‖ := by
-    refine (Prod.norm_def _).trans_le (max_le ?_ ?_)
-    · rw [IsMaximalTotallyReal.totallyRealBoundaryEvalEquiv_apply_fst]
-      exact le_add_of_nonneg_right (norm_nonneg _)
-    · rw [← Submodule.norm_coe, IsMaximalTotallyReal.coe_totallyRealBoundaryEvalEquiv_apply_snd]
-      exact le_add_of_nonneg_left (norm_nonneg _)
-  refine h.trans (mul_le_mul ?_ h1 (norm_nonneg _) (by positivity))
-  push_cast
-  linarith
 
 section Estimate
 
@@ -285,8 +261,8 @@ private theorem norm_conjWirtingerDerivL_le_of_eq_smul (hχ : IsHolderCutoff α 
   have hR (z : unitBallOpens ℂ) : ((2 : ℝ) • conjWirtingerDerivL α (unitBallOpens ℂ) E W) z =
       χ z • g z + a z (P z) + crL (S z) :=
     two_smul_conjWirtingerDerivL_apply_of_eq_smul hχ hW heq z
-  have hcr : ‖crL (E := E)‖₊ ≤ 2 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_two norm_crL_apply_le
+  have hcr : ‖crL (E := E)‖₊ ≤ 2 := by
+    exact_mod_cast ContinuousLinearMap.opNorm_le_bound _ zero_le_two (norm_crL_apply_le (E := E))
   have hK := (hgχ.add haP).add (hS.mono (mul_le_mul_left hcr _))
   have hb (z : unitBallOpens ℂ) :
       ‖χ z • g z + a z (P z) + crL (S z)‖ ≤ X * m + ε * (X * m) + 2 * (X * m) := by
@@ -363,7 +339,7 @@ constant of `g`, are bounded by `m` on `T ∩ D`, then `Dy` has Hölder constant
 `S ∩ D`. The constant `C` depends only on `Λ`, `S`, `T` and a Hölder constant `M` of `a`. That `Dy`
 is Hölder on `T ∩ D` is a hypothesis, but its Hölder constant there does not enter the estimate. -/
 theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv [FiniteDimensional ℂ E]
-    [CompleteSpace E] {Λ : Submodule ℝ E}
+    {Λ : Submodule ℝ E}
     (hΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) Λ)
     (hα0 : 0 < α) (hα1 : α < 1) :
     ∃ ε : ℝ≥0, 0 < ε ∧ ∀ ⦃S T : Set ℂ⦄, IsCompact S → IsOpen T → Convex ℝ T → S ⊆ T →
@@ -376,6 +352,7 @@ theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv [FiniteDimensional ℂ E
           fderiv ℝ y z 1 + I • fderiv ℝ y z I = g z + a z (fderiv ℝ y z)) →
         (∀ w ∈ T ∩ sphere 0 1, ∃ l ∈ Λ, Tendsto y (𝓝[ball 0 1] w) (𝓝 l)) →
         HolderOnWith (C * m) α (fderiv ℝ y) (S ∩ ball 0 1) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
   obtain ⟨C, hC, hest⟩ := hΛ.exists_norm_le_mul_norm_conjWirtingerDerivL_add hα0 hα1
   refine ⟨(2 * C)⁻¹, by positivity, fun S T hS hT hTc hST M ↦ ?_⟩
   obtain ⟨χ, hχ, -, hχ1, hχc, hχT⟩ := hS.exists_contDiff_cutoff_eventuallyEq_one hT hST
@@ -542,9 +519,9 @@ variable {Φ Ψ : E → E} {R Λ : Set E} {r ε : ℝ} {L m : ℝ≥0} {U : Set 
 
 private theorem lipschitzOnWith (h : IsStraightening Φ Ψ R Λ r ε L) :
     LipschitzOnWith L Ψ (ball (Φ 0) r) :=
-  Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-    (fun x hx ↦ (h.contDiffAt x hx).differentiableAt one_ne_zero)
-    (fun x hx ↦ h.norm_fderiv_le x hx) (convex_ball _ _)
+  DifferentiableOn.lipschitzOnWith_of_norm_fderiv_le (𝕜 := ℝ)
+    (fun x hx ↦ ((h.contDiffAt x hx).differentiableAt one_ne_zero).differentiableWithinAt)
+    isOpen_ball (convex_ball _ _) h.norm_fderiv_le
 
 /-- The coordinates `y = Ψ ∘ v - Ψ v₀` of a map `v` on a convex open set: `y` and `Dy` are bounded
 by `L m`, and `Dv = B ∘ Dy` with `B` Lipschitz. -/
@@ -644,7 +621,7 @@ stays within `m ≤ ρ` of a point of `R` that is `ρ`-close to `Φ 0`, `Dv` is 
 and its Hölder constant are bounded by `M m`, then `Dv` has Hölder constant at most `C m` on
 `S ∩ D`, with `C` depending only on `M`, `S`, `T` and the change of coordinates. -/
 theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening [FiniteDimensional ℂ E]
-    [CompleteSpace E] {Λ : Submodule ℝ E}
+    {Λ : Submodule ℝ E}
     (hΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) Λ)
     (hα0 : 0 < α) (hα1 : α < 1) {Φ Ψ : E → E} {R : Set E}
     (hΦ : ContDiffAt ℝ 2 Φ 0) (hΦD : HasFDerivAt Φ (.id ℝ E) 0) (hΨ : ContDiffAt ℝ 2 Ψ (Φ 0))

@@ -46,8 +46,6 @@ transports the result back to `u`.
 ## Main declarations
 
 * `TauCeti.IsForcedDisc`: the equation and the boundary condition for `u ∈ C^{1,α}(D, E)`.
-* `TauCeti.IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv`: the tangent spaces of a
-  totally real embedding into `E` are maximal totally real subspaces.
 * `TauCeti.IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc`: the chart `(p, u(1))`.
 * `TauCeti.IsTotallyRealEmbedding.exists_contDiffAt_isForcedDisc_and_eq_iff`: the solutions with a
   fixed value at `1`.
@@ -325,16 +323,6 @@ section Chart
 variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-
-omit [I'.Boundaryless] in
-/-- The tangent space of a totally real embedding into `E` is a maximal totally real subspace. -/
-theorem IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv {n : ℕ∞ω} {ι : N → E}
-    (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) n
-      (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι) (x₀ : N) :
-    IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ)
-      (mfderiv I' 𝓘(ℝ, E) ι x₀).range := by
-  rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
-  exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
 
 /-- **The chart of forced discs at a constant disc.** Let `ι : N → E` be a totally real embedding
 of class `C^(n+3)`, `n ≠ 0`, in a finite-dimensional complex vector space, and let `0 < α < 1`. Let
