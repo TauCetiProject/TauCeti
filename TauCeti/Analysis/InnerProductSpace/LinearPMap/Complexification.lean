@@ -199,6 +199,16 @@ theorem re_inner_complexifyL2_self (T : E →ₗ.[ℝ] E) (z : T.complexifyL2.do
           z.val.ofLp.im⟫_ℝ := by
   simp
 
+/-- The complexification of an operator with nonnegative quadratic form has nonnegative quadratic
+form. -/
+theorem re_inner_complexifyL2_self_nonneg (T : E →ₗ.[ℝ] E)
+    (hT : ∀ x : T.domain, 0 ≤ ⟪T x, (x : E)⟫_ℝ) (z : T.complexifyL2.domain) :
+    0 ≤ (⟪T.complexifyL2 z, (z : WithLp 2 (Complexification E))⟫_ℂ).re := by
+  rw [re_inner_complexifyL2_self]
+  simpa using add_nonneg
+    (hT (T.domain.complexifyL2Re ⟨z, T.complexifyL2_domain.le z.property⟩))
+    (hT (T.domain.complexifyL2Im ⟨z, T.complexifyL2_domain.le z.property⟩))
+
 variable [CompleteSpace E]
 
 /-- The adjoint domain of a complexification is exactly the complexification of the real

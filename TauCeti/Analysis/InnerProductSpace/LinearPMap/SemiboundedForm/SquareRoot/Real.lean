@@ -95,7 +95,6 @@ theorem eq_ofLinearPMap_realSqrtPosPart_subScalar (hγ : q.IsLowerBound γ) :
       ((q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ)) γ :=
   have hA := (q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ
   eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_realSqrtPosPart.isClosed
-    hA.isSelfAdjoint_realSqrtPosPart.dense_domain
     (hA.adjointComp_realSqrtPosPart (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound
       (q.mul_norm_sq_le_re_inner_operator hd hγ)))
 
@@ -156,7 +155,6 @@ theorem eq_ofLinearPMap_realSqrtPosPart (h0 : q.IsLowerBound 0) :
     q = ofLinearPMap ((q.operator hd).realSqrtPosPart (q.isSelfAdjoint_operator hd hq)) 0 := by
   have hA := q.isSelfAdjoint_operator hd hq
   exact eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_realSqrtPosPart.isClosed
-    hA.isSelfAdjoint_realSqrtPosPart.dense_domain
     ((hA.adjointComp_realSqrtPosPart fun x ↦ by
       simpa using q.mul_norm_sq_le_re_inner_operator hd h0 x).trans (by simp))
 

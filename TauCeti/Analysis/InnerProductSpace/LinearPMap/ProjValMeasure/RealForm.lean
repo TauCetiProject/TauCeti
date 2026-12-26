@@ -166,14 +166,17 @@ theorem _root_.IsSelfAdjoint.norm_sq_realSpectralIntegral_apply
     ProjValMeasure.norm_sq_spectralIntegral_apply]
   simp
 
-/-- `f(A)` is nonnegative when `f` is. -/
-theorem _root_.IsSelfAdjoint.inner_realSpectralIntegral_apply_self_nonneg (h0 : ∀ t, 0 ≤ f t)
-    (x : (A.realSpectralIntegral hA f hf).domain) :
+/-- The quadratic form of `f(A)` is nonnegative at `x` when `f` is nonnegative almost everywhere for
+the scalar spectral measure of `A_ℂ` at `x`. -/
+theorem _root_.IsSelfAdjoint.inner_realSpectralIntegral_apply_self_nonneg
+    (x : (A.realSpectralIntegral hA f hf).domain)
+    (h0 : ∀ᵐ t ∂(A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).diag
+      (complexificationOfRealₗᵢ H x), 0 ≤ f t) :
     0 ≤ ⟪A.realSpectralIntegral hA f hf x, (x : H)⟫_ℝ := by
   have h := ProjValMeasure.re_inner_spectralIntegral_ofReal_nonneg
     (A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap) hf ⟨complexificationOfRealₗᵢ H x,
       (hA.mem_realSpectralIntegral_domain_iff_mem_spectralIntegral_domain hf).1 x.property⟩
-    (.of_forall h0)
+    h0
   rw [← hA.complexificationOfRealₗᵢ_realSpectralIntegral_apply hf x,
     inner_complexificationOfRealₗᵢ, Complex.ofReal_re, real_inner_comm] at h
   exact h

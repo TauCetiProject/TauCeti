@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Antiunitary
 import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The spectral measure of an antiunitarily equivalent operator
@@ -23,7 +24,6 @@ the complexification of a real operator.
 
 ## Main results
 
-* `LinearPMap.resolvent_conj_apply_of_antiunitary`: `R_B(conj z) J = J R_A(z)`.
 * `IsSelfAdjoint.spectralPVM_eq_antiunitaryConj`: the spectral measure of `B` is `J P_A J⁻¹`.
 * `IsSelfAdjoint.mem_graph_spectralIntegral_iff_of_antiunitary`: `J` carries `(conj f)(A)` to
   `f(B)`.
@@ -40,18 +40,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
   {A : H →ₗ.[ℂ] H} {B : H' →ₗ.[ℂ] H'} {J : H ≃ₗᵢ⋆[ℂ] H'}
 
-omit [CompleteSpace H] [CompleteSpace H'] in
-/-- **Antiunitary equivalence reflects the spectral parameter**: if an antiunitary operator `J`
-carries the graph of `A` into the graph of `B`, then `R_B(conj z) J = J R_A(z)`. -/
-theorem resolvent_conj_apply_of_antiunitary (hJ : ∀ p ∈ A.graph, (J p.1, J p.2) ∈ B.graph) {z : ℂ}
-    (hz : z ∈ A.continuousResolventSet) (hz' : conj z ∈ B.continuousResolventSet) (x : H) :
-    B.resolvent (conj z) (J x) = J (A.resolvent z x) := by
-  have hA := (isResolventAt_iff_forall_mem_graph.1 (isResolventAt_resolvent hz)).1 x
-  have hB := (isResolventAt_iff_forall_mem_graph.1 (isResolventAt_resolvent hz')).2 _ (hJ _ hA)
-  have h : conj z • J (A.resolvent z x) - J (z • A.resolvent z x - x) = J x := by
-    rw [J.map_sub, J.map_smulₛₗ, sub_sub_cancel]
-  rwa [h] at hB
-
 /-- **The spectral measure of an antiunitarily equivalent operator.** If an antiunitary operator `J`
 carries the graph of a self-adjoint operator `A` into the graph of a self-adjoint operator `B`, then
 the spectral measure of `B` is `J P_A J⁻¹`. -/
@@ -63,7 +51,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_eq_antiunitaryConj (hA : IsSelfAdjoint 
   have hzA : conj z ∈ A.continuousResolventSet :=
     hA.mem_continuousResolventSet_of_im_ne_zero (by simpa using hz.ne')
   have hR : B.resolvent z ξ = J (A.resolvent (conj z) (J.symm ξ)) := by
-    simpa using resolvent_conj_apply_of_antiunitary hJ hzA (by simpa using hzB) (J.symm ξ)
+    simpa using resolvent_map_apply_of_forall_mem_graph J hJ hzA (by simpa using hzB) (J.symm ξ)
   have hin := J.toLinearIsometry.inner_map_map_eq_conj (J.symm ξ)
     (A.resolvent (conj z) (J.symm ξ))
   rw [hA.inner_resolvent_apply_eq_integral hzA, ← integral_conj] at hin

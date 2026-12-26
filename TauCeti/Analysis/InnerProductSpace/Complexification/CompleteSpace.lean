@@ -28,13 +28,10 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- The `L²` complexification of a real normed space is complete exactly when the space is. -/
 theorem completeSpace_complexification_iff :
-    CompleteSpace (WithLp 2 (Complexification X)) ↔ CompleteSpace X := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  -- The real vectors are the range of an isometry with the continuous left inverse `re`.
-  have hcl : IsClosed (Set.range (complexificationOfRealₗᵢ X)) :=
-    Function.LeftInverse.isClosed_range (complexificationReCLM_complexificationOfRealₗᵢ (X := X))
-      (complexificationReCLM X).continuous (complexificationOfRealₗᵢ X).continuous
-  exact (completeSpace_iff_isComplete_range
-    (complexificationOfRealₗᵢ X).isometry.isUniformInducing).2 hcl.isComplete
+    CompleteSpace (WithLp 2 (Complexification X)) ↔ CompleteSpace X :=
+  -- The real vectors embed isometrically, with the continuous left inverse `re`.
+  ⟨fun _ ↦ CompleteSpace.of_comp_eq_id (complexificationReCLM X) (complexificationOfRealₗᵢ X)
+    (funext complexificationReCLM_complexificationOfRealₗᵢ) (complexificationReCLM X).continuous
+    (complexificationOfRealₗᵢ X).isometry.uniformContinuous, fun _ ↦ inferInstance⟩
 
 end WithLp

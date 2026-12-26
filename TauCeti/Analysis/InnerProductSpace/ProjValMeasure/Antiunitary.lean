@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
-import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Analysis.InnerProductSpace.ConjOperator
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -48,20 +48,16 @@ variable {X : Type*} [MeasurableSpace X]
 `J : H ≃ₗᵢ⋆[ℂ] H'`. -/
 noncomputable def antiunitaryConj (P : ProjValMeasure X H) (J : H ≃ₗᵢ⋆[ℂ] H') :
     ProjValMeasure X H' where
-  proj B hB := (J.toContinuousLinearEquiv : H →L⋆[ℂ] H').comp
-    ((P.proj B hB).comp (J.symm.toContinuousLinearEquiv : H' →L⋆[ℂ] H))
+  proj B hB := J.conjOperator (P.proj B hB)
   diag ξ := P.diag (J.symm ξ)
   diag_finite ξ := P.diag_finite (J.symm ξ)
   inner_proj B hB ξ := by
     have h := J.toLinearIsometry.inner_map_map_eq_conj (J.symm ξ) (P.proj B hB (J.symm ξ))
     rw [P.inner_proj, Complex.conj_ofReal] at h
     simpa using h
-  proj_univ := by
-    ext ξ
-    simp [P.proj_univ]
-  proj_inter B₁ B₂ hB₁ hB₂ := by
-    ext ξ
-    simp [← P.proj_inter B₁ B₂ hB₁ hB₂]
+  proj_univ := by rw [P.proj_univ, ← ContinuousLinearMap.one_def,
+    J.conjOperator_one, ContinuousLinearMap.one_def]
+  proj_inter B₁ B₂ hB₁ hB₂ := by rw [← J.conjOperator_mul, P.proj_inter B₁ B₂ hB₁ hB₂]
 
 variable (P : ProjValMeasure X H) (J : H ≃ₗᵢ⋆[ℂ] H')
 
@@ -72,7 +68,7 @@ theorem antiunitaryConj_diag (ξ : H') : (P.antiunitaryConj J).diag ξ = P.diag 
 @[simp]
 theorem antiunitaryConj_proj_apply (B : Set X) (hB : MeasurableSet B) (ξ : H') :
     (P.antiunitaryConj J).proj B hB ξ = J (P.proj B hB (J.symm ξ)) :=
-  (rfl)
+  J.conjOperator_apply _ _
 
 /-- Transport by `J` and then by `J⁻¹` leaves the projection-valued measure unchanged. -/
 @[simp]
@@ -91,22 +87,21 @@ theorem antiunitaryConj_symm_antiunitaryConj (P : ProjValMeasure X H) (J : H' �
 The symbol is conjugated because `J` is antilinear. -/
 theorem integral_antiunitaryConj_apply (f : BoundedBorelFunction X) (ξ : H') :
     (P.antiunitaryConj J).integral f ξ = J (P.integral (star f) (J.symm ξ)) := by
-  let T : H' →L[ℂ] H' := (J.toContinuousLinearEquiv : H →L⋆[ℂ] H').comp
-    ((P.integral (star f)).comp (J.symm.toContinuousLinearEquiv : H' →L⋆[ℂ] H))
-  have hT (η : H') : T η = J (P.integral (star f) (J.symm η)) := rfl
   -- Both sides have the quadratic form `η ↦ ∫ f dμ`, where `μ` is the diagonal measure at `J⁻¹ η`.
-  have h : (P.antiunitaryConj J).integral f = T := by
+  have h : (P.antiunitaryConj J).integral f = J.conjOperator (P.integral (star f)) := by
     refine ContinuousLinearMap.coe_injective ((ext_inner_map _ _).1 fun η ↦ ?_)
     have h₁ := (P.antiunitaryConj J).integral_diag_eq_inner_integral f η
     have h₂ := J.toLinearIsometry.inner_map_map_eq_conj (J.symm η)
       (P.integral (star f) (J.symm η))
     rw [← P.integral_diag_eq_inner_integral, ← integral_conj] at h₂
-    have h₃ : ⟪η, T η⟫_ℂ = ⟪η, (P.antiunitaryConj J).integral f η⟫_ℂ := by
-      rw [← h₁, hT]
+    have h₃ : ⟪η, J.conjOperator (P.integral (star f)) η⟫_ℂ =
+        ⟪η, (P.antiunitaryConj J).integral f η⟫_ℂ := by
+      rw [← h₁, J.conjOperator_apply]
       simpa using h₂
-    rw [← inner_conj_symm, ← inner_conj_symm (𝕜 := ℂ) (T.toLinearMap η)]
+    rw [← inner_conj_symm, ← inner_conj_symm (𝕜 := ℂ)
+      ((J.conjOperator (P.integral (star f))).toLinearMap η)]
     exact congrArg conj h₃.symm
-  rw [h, hT]
+  rw [h, J.conjOperator_apply]
 
 /-- The domain of an unbounded spectral integral of the transported measure. The symbol may be
 conjugated or not, since the domain only depends on its modulus. -/

@@ -45,13 +45,16 @@ theorem operator_ofLinearPMap_of_adjointComp_eq {A : H →ₗ.[𝕜] H}
     LinearPMap.subScalar_subScalar, add_neg_cancel, LinearPMap.subScalar_zero]
 
 /-- **A closed form from a factorization of its operator**: if a closed form `q` represents `A` and
-`S†S = A - γ` for a closed densely defined `S`, then `q` is the form `⟪S u, S v⟫ + γ * ⟪u, v⟫` on
-the domain of `S`. -/
+`S†S = A - γ` for a closed `S`, then `q` is the form `⟪S u, S v⟫ + γ * ⟪u, v⟫` on the domain of
+`S`. The domain of `S` is dense because it contains that of `A`. -/
 theorem eq_ofLinearPMap_of_adjointComp_eq [CompleteSpace F] {q : SemiboundedForm 𝕜 H}
     (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) (hS : S.IsClosed)
-    (hSd : Dense (S.domain : Set H))
     (h : S.adjointComp = (q.operator hd).subScalar (γ : 𝕜)) : q = ofLinearPMap S γ :=
-  have hd' : Dense ((ofLinearPMap S γ).domain : Set H) := by rwa [ofLinearPMap_domain]
+  have hle : (q.operator hd).domain ≤ S.domain := by
+    simpa [h] using S.adjointComp_domain_le
+  have hd' : Dense ((ofLinearPMap S γ).domain : Set H) := by
+    rw [ofLinearPMap_domain]
+    exact (q.isSelfAdjoint_operator hd hq).dense_domain.mono hle
   eq_of_operator_eq hq ((isClosed_ofLinearPMap_iff S γ).2 hS) hd hd'
     (operator_ofLinearPMap_of_adjointComp_eq hd' h).symm
 
