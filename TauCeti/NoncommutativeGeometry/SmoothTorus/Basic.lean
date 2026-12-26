@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.RapidDecay
 public import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Analysis.Complex.Circle
@@ -148,45 +149,33 @@ theorem summable_inv_weight_sq : Summable fun x : ℤ × ℤ ↦ (weight x ^ 2)�
   rw [weight, mul_pow, mul_inv, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
   norm_cast
 
-/-- A function on `ℤ × ℤ` is **rapidly decreasing** if `‖a x‖ * weight x ^ k` is bounded for
-every `k`. -/
+/-- A function on `ℤ × ℤ` is **rapidly decreasing** if it has rapid decay with respect to the height
+`weight`, that is if `‖a x‖ * weight x ^ k` is bounded for every `k`. -/
 def IsRapidDecay (a : ℤ × ℤ → ℂ) : Prop :=
-  ∀ k : ℕ, ∃ C, ∀ x, ‖a x‖ * weight x ^ k ≤ C
+  HasRapidDecay weight a
 
 theorem isRapidDecay_iff {a : ℤ × ℤ → ℂ} :
-    IsRapidDecay a ↔ ∀ k : ℕ, ∃ C, ∀ x, ‖a x‖ * weight x ^ k ≤ C :=
-  Iff.rfl
+    IsRapidDecay a ↔ ∀ k : ℕ, ∃ C, ∀ x, ‖a x‖ * weight x ^ k ≤ C := by
+  simp only [IsRapidDecay, hasRapidDecay_iff, mul_comm]
 
 namespace IsRapidDecay
 
 variable {a b : ℤ × ℤ → ℂ}
 
 theorem zero : IsRapidDecay 0 :=
-  fun _ ↦ ⟨0, fun _ ↦ by simp⟩
+  hasRapidDecay_zero
 
-theorem add (ha : IsRapidDecay a) (hb : IsRapidDecay b) : IsRapidDecay (a + b) := by
-  intro k
-  obtain ⟨C, hC⟩ := ha k
-  obtain ⟨D, hD⟩ := hb k
-  refine ⟨C + D, fun x ↦ ?_⟩
-  have hw := pow_nonneg (weight_pos x).le k
-  calc ‖(a + b) x‖ * weight x ^ k ≤ (‖a x‖ + ‖b x‖) * weight x ^ k :=
-        mul_le_mul_of_nonneg_right (norm_add_le _ _) hw
-    _ ≤ C + D := by rw [add_mul]; exact add_le_add (hC x) (hD x)
+theorem add (ha : IsRapidDecay a) (hb : IsRapidDecay b) : IsRapidDecay (a + b) :=
+  HasRapidDecay.add ha hb
 
-theorem const_smul (ha : IsRapidDecay a) (c : ℂ) : IsRapidDecay (c • a) := by
-  intro k
-  obtain ⟨C, hC⟩ := ha k
-  refine ⟨‖c‖ * C, fun x ↦ ?_⟩
-  rw [Pi.smul_apply, smul_eq_mul, norm_mul, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hC x) (norm_nonneg c)
+theorem const_smul (ha : IsRapidDecay a) (c : ℂ) : IsRapidDecay (c • a) :=
+  HasRapidDecay.const_smul ha c
 
-theorem neg (ha : IsRapidDecay a) : IsRapidDecay (-a) := by
-  simpa using ha.const_smul (-1)
+theorem neg (ha : IsRapidDecay a) : IsRapidDecay (-a) :=
+  HasRapidDecay.neg ha
 
 theorem single (x₀ : ℤ × ℤ) (c : ℂ) : IsRapidDecay (Pi.single x₀ c) := by
-  intro k
-  refine ⟨‖c‖ * weight x₀ ^ k, fun x ↦ ?_⟩
+  refine isRapidDecay_iff.2 fun k ↦ ⟨‖c‖ * weight x₀ ^ k, fun x ↦ ?_⟩
   rcases eq_or_ne x x₀ with rfl | hx
   · simp
   · simp only [ne_eq, hx, not_false_eq_true, Pi.single_eq_of_ne, norm_zero, zero_mul]
@@ -195,24 +184,15 @@ theorem single (x₀ : ℤ × ℤ) (c : ℂ) : IsRapidDecay (Pi.single x₀ c) :
 /-- Multiplying a rapidly decreasing function by a function of polynomial growth gives a rapidly
 decreasing function. -/
 theorem mul_left_of_norm_le {f : ℤ × ℤ → ℂ} {C : ℝ} {n : ℕ}
-    (hf : ∀ x, ‖f x‖ ≤ C * weight x ^ n) (ha : IsRapidDecay a) : IsRapidDecay (f * a) := by
-  intro k
-  obtain ⟨D, hD⟩ := ha (n + k)
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hf 0)
-  refine ⟨C * D, fun x ↦ ?_⟩
-  have hw := pow_nonneg (weight_pos x).le k
-  calc ‖(f * a) x‖ * weight x ^ k = ‖f x‖ * ‖a x‖ * weight x ^ k := by
-        rw [Pi.mul_apply, norm_mul]
-    _ ≤ C * weight x ^ n * ‖a x‖ * weight x ^ k :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hf x) (norm_nonneg _)) hw
-    _ = C * (‖a x‖ * weight x ^ (n + k)) := by ring
-    _ ≤ C * D := mul_le_mul_of_nonneg_left (hD x) hC
+    (hf : ∀ x, ‖f x‖ ≤ C * weight x ^ n) (ha : IsRapidDecay a) : IsRapidDecay (f * a) :=
+  ((HasModerateGrowth.iff_nat one_le_weight).2 ⟨C, n, hf⟩).mul_hasRapidDecay ha
+    fun x ↦ (weight_pos x).le
 
 /-- A rapidly decreasing function remains summable after multiplication by any power of the
 weight. -/
 theorem summable_norm_mul_weight_pow (ha : IsRapidDecay a) (k : ℕ) :
     Summable fun x ↦ ‖a x‖ * weight x ^ k := by
-  obtain ⟨C, hC⟩ := ha (k + 2)
+  obtain ⟨C, hC⟩ := isRapidDecay_iff.1 ha (k + 2)
   refine (summable_inv_weight_sq.mul_left C).of_nonneg_of_le
     (fun x ↦ norm_mul_weight_pow_nonneg _ x k) fun x ↦ ?_
   have hw : 0 < weight x ^ 2 := pow_pos (weight_pos x) 2
@@ -223,7 +203,7 @@ theorem summable_norm (ha : IsRapidDecay a) : Summable fun x ↦ ‖a x‖ := by
   simpa using ha.summable_norm_mul_weight_pow 0
 
 theorem bddAbove_norm (ha : IsRapidDecay a) : ∃ C, ∀ x, ‖a x‖ ≤ C := by
-  simpa using ha 0
+  simpa using isRapidDecay_iff.1 ha 0
 
 end IsRapidDecay
 
@@ -398,8 +378,8 @@ theorem norm_mul_coeff_mul_weight_pow_le (a b : SmoothNoncommutativeTorus θ) (x
 /-- The twisted convolution of two rapidly decreasing functions is rapidly decreasing. -/
 theorem isRapidDecay_mul (a b : SmoothNoncommutativeTorus θ) :
     IsRapidDecay fun x ↦ ∑' y, a.coeff y * b.coeff (x - y) * twist θ y (x - y) := by
-  intro k
-  obtain ⟨C, hC⟩ := b.isRapidDecay_coeff k
+  refine isRapidDecay_iff.2 fun k ↦ ?_
+  obtain ⟨C, hC⟩ := isRapidDecay_iff.1 b.isRapidDecay_coeff k
   have hs := a.isRapidDecay_coeff.summable_norm_mul_weight_pow k
   refine ⟨(∑' y, ‖a.coeff y‖ * weight y ^ k) * C, fun x ↦ ?_⟩
   have hw := pow_nonneg (weight_pos x).le k
@@ -544,8 +524,8 @@ theorem algebraMap_eq_single (c : ℂ) :
 `U₂ ^ (-n) U₁ ^ (-m) = exp(2πiθ m n) U₁ ^ (-m) U₂ ^ (-n)`. -/
 theorem isRapidDecay_star (a : SmoothNoncommutativeTorus θ) :
     IsRapidDecay fun x ↦ conj (a.coeff (-x)) * twist θ x x := by
-  intro k
-  obtain ⟨C, hC⟩ := a.isRapidDecay_coeff k
+  refine isRapidDecay_iff.2 fun k ↦ ?_
+  obtain ⟨C, hC⟩ := isRapidDecay_iff.1 a.isRapidDecay_coeff k
   exact ⟨C, fun x ↦ by simpa using hC (-x)⟩
 
 instance : Star (SmoothNoncommutativeTorus θ) :=
