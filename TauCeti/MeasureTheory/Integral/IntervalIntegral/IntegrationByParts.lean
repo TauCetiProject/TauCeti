@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -32,12 +33,18 @@ the initial integrals of `f` into a bound for the integral of `f` against a `C¹
 `‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. This is how oscillatory-integral
 estimates such as van der Corput's lemma pass from the bare oscillatory factor to an amplitude.
 
+Integrating by parts against a monotone weight `W`, which need not be differentiable, bounds
+`∫ x in a..b, W x * F' x` by the boundary term `W b * F b - W a * F a` when `F ≥ 0`: in the
+Stieltjes form the omitted term `-∫ F dW` is nonpositive. The proof uses Mathlib's second mean
+value theorem in place of the Stieltjes integral.
+
 ## Main declarations
 
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
 * `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
+* `TauCeti.intervalIntegral.integral_mul_deriv_le_of_monotoneOn`
 -/
 
 public section
@@ -156,6 +163,42 @@ theorem norm_integral_smul_le_of_forall_norm_integral_le {𝕜 E : Type*}
       gcongr
       exact hB b (right_mem_Icc.2 hab)
     _ = B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by ring
+
+/-- **Integration by parts against a monotone weight.** Let `W` be monotone on `[a, b]`, and let
+`F ≥ 0` be continuous on `[a, b]` with an integrable derivative `F'` on `(a, b)`. Then
+`∫ x in a..b, W x * F' x ≤ W b * F b - W a * F a`. -/
+theorem integral_mul_deriv_le_of_monotoneOn {W F F' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hW : MonotoneOn W (Icc a b)) (hF : ContinuousOn F (Icc a b))
+    (hFF' : ∀ x ∈ Ioo a b, HasDerivAt F (F' x) x) (hF'i : IntervalIntegrable F' volume a b)
+    (hF0 : ∀ x ∈ Icc a b, 0 ≤ F x) :
+    ∫ x in a..b, W x * F' x ≤ W b * F b - W a * F a := by
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
+  have hb : b ∈ Icc a b := right_mem_Icc.2 hab
+  -- the fundamental theorem of calculus on every subinterval `[ξ, b]`
+  have hFTC {ξ : ℝ} (hξ : ξ ∈ Icc a b) : ∫ x in ξ..b, F' x = F b - F ξ :=
+    _root_.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hξ.2
+      (hF.mono (Icc_subset_Icc_left hξ.1)) (fun x hx => hFF' x ⟨hξ.1.trans_lt hx.1, hx.2⟩)
+      (hF'i.mono_set (by rw [uIcc_of_le hab, uIcc_of_le hξ.2]; exact Icc_subset_Icc_left hξ.1))
+  -- the shifted weight `V = W - W a` vanishes at `a`
+  have hV : MonotoneOn (fun x => W x - W a) (Icc a b) := fun x hx y hy hxy =>
+    sub_le_sub_right (hW hx hy hxy) _
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_eq_const_mul_intervalIntegral_of_nonneg_of_monotoneOn hab
+    (by simp) hV hF'i
+  have hVi : IntervalIntegrable (fun x => (W x - W a) * F' x) volume a b := by
+    refine (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).2 <|
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hF'i).bdd_mul (c := W b - W a)
+      ((aemeasurable_restrict_of_monotoneOn measurableSet_Ioc
+        (hV.mono Ioc_subset_Icc_self)).aestronglyMeasurable) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (hW ha (Ioc_subset_Icc_self hx) hx.1.le))]
+    exact sub_le_sub_right (hW (Ioc_subset_Icc_self hx) hb hx.2) _
+  have hsplit : ∫ x in a..b, W x * F' x =
+      (∫ x in a..b, (W x - W a) * F' x) + W a * ∫ x in a..b, F' x := by
+    rw [← _root_.intervalIntegral.integral_const_mul,
+      ← _root_.intervalIntegral.integral_add hVi (hF'i.const_mul _)]
+    exact _root_.intervalIntegral.integral_congr fun x _ => by ring
+  rw [hsplit, hξeq, hFTC hξ, hFTC ha]
+  nlinarith [hF0 ξ hξ, sub_nonneg.2 (hW ha hb hab)]
 
 end intervalIntegral
 
