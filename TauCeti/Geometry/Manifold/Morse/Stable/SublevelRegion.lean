@@ -52,6 +52,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `isEmpty_morseContinuationSpace_of_mem_of_notMem`: none of them ends outside the region.
 * `map_subtypeVal_regionLevelPath`, `map_subtypeVal_regionContinuationPath`: included in the
   ambient manifolds, these Moore paths are those of the trajectories and configurations.
+* `regionLevelPath_morseBrokenTrajectorySpaceComp`: the Moore paths of the broken trajectories
+  in a region concatenate along the composition maps.
 * `regionContinuationPath_morseContinuationSpaceSourceComp`,
   `regionContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths of the configurations
   between the regions concatenate along the composition maps.
@@ -83,6 +85,7 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
   (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   {W : Set M} (hW : IsSublevelSaturated f W)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
 /-! ### Broken trajectories starting in a saturated region -/
 
@@ -150,6 +153,33 @@ theorem target_regionLevelPath (x y : criticalPointsIn 𝓘(ℝ, E) f W)
   refine Subtype.ext ?_
   rw [regionLevelPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
     ContinuousMap.comp_apply, target_morseLevelPath]
+
+/-- **The Moore paths in `W` concatenate along the composition maps** of the trajectory spaces. -/
+theorem regionLevelPath_morseBrokenTrajectorySpaceComp (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
+    (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
+    hX.regionLevelPath hf hdense hW x y (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v)) =
+      (hX.regionLevelPath hf hdense hW x z u).trans (hX.regionLevelPath hf hdense hW z y v)
+        ((hX.target_regionLevelPath hf hdense hW x z u).trans
+          (hX.source_regionLevelPath hf hdense hW z y v).symm) := by
+  refine MoorePath.map_subtypeVal_injective ?_
+  rw [MoorePath.map_trans]
+  simp only [map_subtypeVal_regionLevelPath]
+  exact (congrArg (hX.morseLevelPath hf _)
+    (hX.inclusion_morseBrokenTrajectorySpaceComp hc x z y (u, v))).trans <|
+      hX.morseLevelPath_morseRecordsConcat hf (hdense x y) (fun i ↦ hc i z)
+        (inclusion (morseBrokenTrajectorySpace_subset _ _) u,
+          inclusion (morseBrokenTrajectorySpace_subset _ _) v)
+
+/-- The Moore paths in `W` of the broken trajectories have additive lengths along the composition
+maps of the trajectory spaces. -/
+theorem length_regionLevelPath_morseBrokenTrajectorySpaceComp
+    (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
+    (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
+    (hX.regionLevelPath hf hdense hW x y
+        (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v))).length =
+      (hX.regionLevelPath hf hdense hW x z u).length +
+        (hX.regionLevelPath hf hdense hW z y v).length := by
+  rw [regionLevelPath_morseBrokenTrajectorySpaceComp, MoorePath.length_trans]
 
 end IsAdaptedPseudoGradient
 

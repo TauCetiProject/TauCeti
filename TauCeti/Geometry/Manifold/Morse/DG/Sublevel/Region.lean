@@ -101,31 +101,6 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
   {W : Set M} (hW : IsSublevelSaturated f W)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
-/-! ### The Moore paths of the broken trajectories in a region -/
-
-/-- **The Moore paths in `W` concatenate along the composition maps** of the trajectory spaces. -/
-theorem regionLevelPath_morseBrokenTrajectorySpaceComp (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
-    (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
-    hX.regionLevelPath hf hdense hW x y (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v)) =
-      (hX.regionLevelPath hf hdense hW x z u).trans (hX.regionLevelPath hf hdense hW z y v)
-        ((hX.target_regionLevelPath hf hdense hW x z u).trans
-          (hX.source_regionLevelPath hf hdense hW z y v).symm) := by
-  refine MoorePath.map_subtypeVal_injective ?_
-  rw [MoorePath.map_trans]
-  simp only [map_subtypeVal_regionLevelPath]
-  exact hX.morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc x z y u v
-
-/-- The Moore paths in `W` of the broken trajectories have additive lengths along the composition
-maps of the trajectory spaces. -/
-theorem length_regionLevelPath_morseBrokenTrajectorySpaceComp
-    (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
-    (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
-    (hX.regionLevelPath hf hdense hW x y
-        (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v))).length =
-      (hX.regionLevelPath hf hdense hW x z u).length +
-        (hX.regionLevelPath hf hdense hW z y v).length := by
-  rw [regionLevelPath_morseBrokenTrajectorySpaceComp, MoorePath.length_trans]
-
 /-! ### The Barraud–Cornea cocycle of a saturated region -/
 
 section Cocycle
