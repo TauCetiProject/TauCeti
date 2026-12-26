@@ -72,9 +72,11 @@ theorem singleton [Subsingleton E] (x : X) : IsClosedCell E {x} ∅ := by
 theorem of_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ E]
     [NormedSpace ℝ F] (h : IsClosedCell E K B) (L : F ≃ₗᵢ[ℝ] E) : IsClosedCell F K B := by
   obtain ⟨f, hf, hfi, rfl, rfl⟩ := h
-  let g : closedBall (0 : F) 1 → closedBall (0 : E) 1 := fun v ↦ ⟨L v, by simpa using v.property⟩
+  let g : closedBall (0 : F) 1 → closedBall (0 : E) 1 := fun v ↦ ⟨L v, mem_closedBall_zero_iff.2 <|
+    (L.norm_map v).trans_le (mem_closedBall_zero_iff.1 v.property)⟩
   have hg : Surjective g := fun w ↦
-    ⟨⟨L.symm w, by simpa using w.property⟩, Subtype.ext (L.apply_symm_apply _)⟩
+    ⟨⟨L.symm w, mem_closedBall_zero_iff.2 <| (L.symm.norm_map w).trans_le
+      (mem_closedBall_zero_iff.1 w.property)⟩, Subtype.ext (L.apply_symm_apply _)⟩
   have hs : {v : closedBall (0 : F) 1 | ‖v.val‖ = 1} = g ⁻¹' {w | ‖w.val‖ = 1} := by
     ext v
     simp [g]

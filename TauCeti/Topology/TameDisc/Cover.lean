@@ -50,7 +50,7 @@ variable {X : Type*} [TopologicalSpace X] {D G : Set X} {p : X}
 every point outside it. -/
 theorem IsLocallyPlanar.finiteCrossingAt_of_notMem (hX : IsLocallyPlanar X) (hG : IsClosed G)
     (hp : p ∉ G) : FiniteCrossingAt G p := by
-  obtain ⟨e, he, rfl⟩ := hX p
+  obtain ⟨e, he, rfl⟩ := isLocallyPlanar_iff.1 hX p
   have h := (finiteCrossingAt_empty (0 : ℂ)).image he
   rw [image_empty] at h
   exact empty_union G ▸ h.union_of_notMem hG hp
@@ -97,7 +97,7 @@ frontiers of any two different discs have only finitely many common points. -/
 theorem IsLocallyPlanar.exists_finite_isTameDisc_cover [CompactSpace X] (hX : IsLocallyPlanar X) :
     ∃ 𝓓 : Set (Set X), 𝓓.Finite ∧ (∀ D ∈ 𝓓, IsTameDisc D) ∧
       (𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) ∧ ⋃ D ∈ 𝓓, interior D = univ := by
-  choose e he he0 using hX
+  choose e he he0 using isLocallyPlanar_iff.1 hX
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ e x '' ball 0 1)
     (fun x ↦ (he x).isOpenMap _ isOpen_ball)
     fun x _ ↦ mem_iUnion.2 ⟨x, 0, mem_ball_self zero_lt_one, he0 x⟩
@@ -114,14 +114,13 @@ theorem IsLocallyPlanar.exists_finite_isTameDisc_cover [CompactSpace X] (hX : Is
     obtain ⟨𝓓, hfin, htame, hpw, hcov⟩ := ih
     -- The union of the frontiers chosen so far can be crossed finitely often.
     have hG : HasFiniteCrossings (⋃₀ (frontier '' 𝓓)) := by
-      refine HasFiniteCrossings.sUnion (hfin.image _)
-        (IsLocallyPlanar.hasFiniteCrossings_empty fun x ↦ ⟨e x, he x, he0 x⟩) ?_ ?_ ?_
+      refine HasFiniteCrossings.sUnion (hfin.image _) hX.hasFiniteCrossings_empty ?_ ?_ ?_
       · rintro _ ⟨D, -, rfl⟩
         exact isClosed_frontier
       · rintro _ ⟨D, hD, rfl⟩ _ ⟨D', hD', rfl⟩ hne
         exact hpw hD hD' fun h ↦ hne (h ▸ rfl)
       · rintro _ ⟨D, hD, rfl⟩
-        exact (htame D hD).hasFiniteCrossings_frontier fun x ↦ ⟨e x, he x, he0 x⟩
+        exact (htame D hD).hasFiniteCrossings_frontier hX
     have hGc : IsClosed (⋃₀ (frontier '' 𝓓)) := (hfin.image _).isClosed_sUnion <| by
       rintro _ ⟨D, -, rfl⟩
       exact isClosed_frontier
