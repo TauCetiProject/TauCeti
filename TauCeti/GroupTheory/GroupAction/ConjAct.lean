@@ -66,6 +66,8 @@ value of `ρ`.
 * `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
   `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
+* `MulAut.isConj_conjNormal_of_inv_mul_mem`: conjugating an element of a normal subgroup `N` by
+  `g` and by `g₀` gives conjugate elements of `N` when `g₀⁻¹ g ∈ N`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
@@ -76,8 +78,6 @@ value of `ρ`.
 * `MulAut.conjNormal_pow_conjNormal_pow`: if `x ^ l ∈ N`, conjugating by `x ^ i` and then by
   `x ^ j` (`i j : Fin l`) agrees with conjugating by `x ^ (i + j)`, up to an inner automorphism of
   `N` by a power of `x ^ l`.
-* `MulAut.isConj_conjNormal_of_inv_mul_mem`: conjugating an element of a normal subgroup `N` by
-  `g` and by `g₀` gives conjugate elements of `N` when `g₀⁻¹ g ∈ N`.
 * `MulAut.conjNormal_conjNormal_of_mul_self_eq_one`: conjugation by `c` with `c * c = 1` is an
   involution of every normal subgroup.
 * `Subgroup.conjugationAction`: the explicit conjugation action on a normal subgroup.
@@ -125,6 +125,20 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
     (Quotient.mk'' x : MulAction.orbitRel.Quotient (ConjAct G) G) = Quotient.mk'' y ↔
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
+
+namespace MulAut
+
+/-- **Conjugation on a normal subgroup depends on the coset `g N` up to conjugacy in `N`**: if
+`g₀⁻¹ g ∈ N`, conjugating `x ∈ N` by `g` and by `g₀` gives conjugate elements of `N`. -/
+theorem isConj_conjNormal_of_inv_mul_mem {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
+    {g₀ g : G} (h : g₀⁻¹ * g ∈ N) (x : N) : IsConj (conjNormal g x) (conjNormal g₀ x) := by
+  -- Write `g = g₀ a` with `a ∈ N`; conjugation by `a` is inner on `N`.
+  obtain ⟨a, rfl⟩ : ∃ a : N, g = g₀ * a := ⟨⟨g₀⁻¹ * g, h⟩, by simp⟩
+  rw [map_mul, mul_apply]
+  exact ((conjNormal g₀).toMonoidHom.map_isConj
+    (isConj_iff.2 ⟨a, by rw [conjNormal_val, conj_apply]⟩)).symm
+
+end MulAut
 
 namespace MonoidHom
 
@@ -458,11 +472,8 @@ theorem map_conjNormal_val (ψ : N →* M) (a x : N) : ψ (MulAut.conjNormal (a 
 /-- **A homomorphism from a normal subgroup to a commutative monoid, composed with conjugation by
 `g`, depends only on the coset `g N`**: it agrees at `g` and `g₀` when `g₀⁻¹ g ∈ N`. -/
 theorem map_conjNormal_eq_of_inv_mul_mem (ψ : N →* M) {g₀ g : G} (h : g₀⁻¹ * g ∈ N) (x : N) :
-    ψ (MulAut.conjNormal g x) = ψ (MulAut.conjNormal g₀ x) := by
-  -- Write `g = g₀ a` with `a ∈ N`; conjugation by `a` does not move `ψ`.
-  obtain ⟨a, rfl⟩ : ∃ a : N, g = g₀ * a := ⟨⟨g₀⁻¹ * g, h⟩, by simp⟩
-  rw [map_mul, MulAut.mul_apply]
-  exact (ψ.comp (MulAut.conjNormal g₀).toMonoidHom).map_conjNormal_val a x
+    ψ (MulAut.conjNormal g x) = ψ (MulAut.conjNormal g₀ x) :=
+  isConj_iff_eq.mp (ψ.map_isConj (MulAut.isConj_conjNormal_of_inv_mul_mem h x))
 
 end MonoidHom
 
@@ -514,16 +525,6 @@ theorem conjNormal_pow_conjNormal_pow {G : Type*} [Group G] {N : Subgroup G} [N.
           ((x ^ l) ^ (((i : ℕ) + j) / l) * x ^ ((i + j : Fin l) : ℕ))⁻¹ := by rw [hpow]
     _ = (x ^ l) ^ (((i : ℕ) + j) / l) * (x ^ ((i + j : Fin l) : ℕ) * (h : G) *
           (x ^ ((i + j : Fin l) : ℕ))⁻¹) * ((x ^ l) ^ (((i : ℕ) + j) / l))⁻¹ := by group
-
-/-- **Conjugation on a normal subgroup depends on the coset `g N` up to conjugacy in `N`**: if
-`g₀⁻¹ g ∈ N`, conjugating `x ∈ N` by `g` and by `g₀` gives conjugate elements of `N`. -/
-theorem isConj_conjNormal_of_inv_mul_mem {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
-    {g₀ g : G} (h : g₀⁻¹ * g ∈ N) (x : N) : IsConj (conjNormal g x) (conjNormal g₀ x) := by
-  -- Write `g = g₀ a` with `a ∈ N`; conjugation by `a` is inner on `N`.
-  obtain ⟨a, rfl⟩ : ∃ a : N, g = g₀ * a := ⟨⟨g₀⁻¹ * g, h⟩, by simp⟩
-  rw [map_mul, mul_apply]
-  exact ((conjNormal g₀).toMonoidHom.map_isConj
-    (isConj_iff.2 ⟨a, by rw [conjNormal_val, conj_apply]⟩)).symm
 
 /-- Conjugating a normal subgroup twice by an element `c` with `c * c = 1` is the identity. -/
 theorem conjNormal_conjNormal_of_mul_self_eq_one {G : Type*} [Group G] {N : Subgroup G}

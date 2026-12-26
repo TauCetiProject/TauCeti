@@ -173,10 +173,7 @@ theorem reversal_mem_superdiagonalSubgroup_iff {r : ℕ} {g : upperUnitriangular
   rw [mem_superdiagonalSubgroup_iff]
   intro i j hij
   have := hinv j.rev i.rev (by simp only [Fin.val_rev]; omega)
-  rw [coe_reversal_apply, ← Subgroup.coe_inv, this]
-  by_cases h : i = j
-  · rw [h, Matrix.one_apply_eq, Matrix.one_apply_eq]
-  · rw [Matrix.one_apply_ne (Fin.rev_injective.ne (Ne.symm h)), Matrix.one_apply_ne h]
+  rw [coe_reversal_apply, ← Subgroup.coe_inv, this, ← antitranspose_apply 1 i j, antitranspose_one]
 
 /-- The reversal maps each term `U^r` of the superdiagonal filtration onto itself. -/
 theorem map_reversal_superdiagonalSubgroup (r : ℕ) :
@@ -297,7 +294,7 @@ theorem stabilizerReversal_apply (b : StabilizerPosition n → R) (p : Stabilize
 theorem stabilizerReversal_single (p : StabilizerPosition n) (c : R) :
     stabilizerReversal R n (Pi.single p c) = Pi.single p.rev (-c) := by
   ext q
-  have : q.rev = p ↔ q = p.rev := ⟨fun h ↦ h ▸ q.rev_rev.symm, fun h ↦ h ▸ p.rev_rev⟩
+  have : q.rev = p ↔ q = p.rev := Function.Involutive.eq_iff StabilizerPosition.rev_rev
   simp only [stabilizerReversal_apply, Pi.single_apply, this]
   split_ifs <;> simp
 
