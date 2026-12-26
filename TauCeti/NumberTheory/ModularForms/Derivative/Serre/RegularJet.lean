@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.OrdinaryEquation
 
 /-!
 # Regular-point comparison for Serre jets
@@ -124,19 +123,9 @@ theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℤ) 
     (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) =
       normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) *ᵥ
         normalizedOrdinaryJet y z := by
-  have hmatrix : normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) =
-      covariantJetMatrix k s (UpperHalfPlane.ofComplex z) *
-        Matrix.diagonal (fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I) ^ j.val) := by
-    ext i j
-    simp only [normalizedCovariantJetMatrix_apply, Matrix.mul_diagonal,
-      covariantJetMatrix_apply]
-  rw [hmatrix, ← Matrix.mulVec_mulVec]
-  have hv : (Matrix.diagonal (fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I) ^ j.val)) *ᵥ
-      normalizedOrdinaryJet y z = fun j : Fin s ↦ iteratedDeriv j.val y z := by
-    ext j
-    simp only [Matrix.mulVec_diagonal, normalizedOrdinaryJet_apply, inv_pow]
-    rw [← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero), one_mul]
-  rw [hv, ← covariantJetEquiv_apply]
+  rw [show normalizedOrdinaryJet y z =
+    fun j : Fin s ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ ^ (j : ℕ) * iteratedDeriv j y z by rfl,
+    normalizedCovariantJetMatrix_mulVec_rescale]
   exact (covariantJetEquiv_apply_ofComplex k s y hz hy).symm
 
 /-- The inverse normalized coordinate change recovers ordinary initial jets from Serre jets
