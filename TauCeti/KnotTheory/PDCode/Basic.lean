@@ -175,13 +175,6 @@ def slotSmoothing (b : Bool) : Equiv.Perm (Fin 4) :=
 @[simp] theorem slotSmoothing_false :
     slotSmoothing false = Equiv.swap 0 3 * Equiv.swap 1 2 := (rfl)
 
-/-- Reading a crossing clockwise exchanges its two local smoothings. -/
-theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
-    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
-  revert slot
-  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
-    decide
-
 /-- The `true` smoothing joins slot `0` to slot `1`. -/
 theorem slotSmoothing_true_zero : slotSmoothing true 0 = 1 := by
   rw [slotSmoothing_true]; decide
@@ -225,6 +218,13 @@ theorem slotSmoothing_apply_apply (b : Bool) (slot : Fin 4) :
 theorem slotSmoothing_ne (b : Bool) (slot : Fin 4) : slotSmoothing b slot ≠ slot := by
   revert slot
   cases b <;> decide
+
+/-- Reading a crossing clockwise exchanges its two local smoothings. -/
+theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
+    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
+  revert slot
+  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
+    decide
 
 /-- The local smoothing determines its Boolean choice. -/
 theorem slotSmoothing_injective : Function.Injective slotSmoothing := by

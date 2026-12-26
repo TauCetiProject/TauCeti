@@ -32,8 +32,9 @@ corresponds to this reflection rather than to the crossing change
 The reflection inverts the counterclockwise rotation of the slots, so it keeps the faces, the
 connected components of the underlying graph and planarity. It keeps the passage through each
 crossing to the opposite slot, and so the link components. It exchanges the two local smoothings
-at every crossing exactly as the crossing change does, so the Kauffman bracket, read with the unit
-inverted, and with the writhe the normalized bracket, agree with those of the mirror.
+at every crossing exactly as the crossing change does. Its Kauffman bracket is therefore that
+of the original code at the inverse unit, and agrees with that of the mirror at the same unit.
+The writhes also agree, so the normalized brackets agree.
 
 ## Main definitions
 
@@ -90,6 +91,11 @@ variable (D : PDCode n)
       D.halfEdge (crossingSlotEquiv n (i, -slot)) := by
   simp [reflectPlane, Perm.mul_apply, Equiv.permCongr_apply]
 
+/-- The reflected half-edge in a slot is the original half-edge in the negated slot. -/
+theorem crossing_reflectPlane (i : Fin n) (slot : Fin 4) :
+    D.reflectPlane.crossing i slot = D.crossing i (-slot) := by
+  simp only [crossing_apply, reflectPlane_halfEdge_apply]
+
 /-- The reflection keeps the arcs. -/
 @[simp] theorem reflectPlane_edgePair : D.reflectPlane.edgePair = D.edgePair := (rfl)
 
@@ -99,6 +105,27 @@ variable (D : PDCode n)
 
 /-- The reflection keeps the over-pair indicators. -/
 @[simp] theorem reflectPlane_overPair : D.reflectPlane.overPair = D.overPair := (rfl)
+
+/-- Reflection preserves over/under status at each slot index. -/
+@[simp] theorem isOver_reflectPlane (i : Fin n) (slot : Fin 4) :
+    D.reflectPlane.isOver i slot = D.isOver i slot := by
+  simp only [isOver_def, reflectPlane_overPair]
+
+/-- Plane reflection commutes with relabelling the half-edges and crossings. -/
+@[simp] theorem reflectPlane_relabel {m : ℕ} (half : Fin (4 * n) ≃ Fin (4 * m))
+    (cross : Fin n ≃ Fin m) :
+    (D.relabel half cross).reflectPlane = D.reflectPlane.relabel half cross := by
+  ext1
+  · refine Equiv.ext fun x ↦ ?_
+    obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv m).surjective x
+    simpa only [crossing_apply] using
+      (show (D.relabel half cross).reflectPlane.crossing i slot =
+          (D.reflectPlane.relabel half cross).crossing i slot by
+        simp only [crossing_reflectPlane, crossing_relabel])
+  · simp
+  · simp
+  · funext i
+    simp
 
 /-- Reflecting the plane twice gives the original code. -/
 @[simp] theorem reflectPlane_reflectPlane : D.reflectPlane.reflectPlane = D := by
@@ -167,10 +194,15 @@ components. -/
 @[simp] theorem componentPerm_reflectPlane : D.reflectPlane.componentPerm = D.componentPerm := by
   simp [componentPerm_def]
 
+/-- The reflection keeps the number of components containing crossings. -/
+@[simp] theorem crossingComponentCount_reflectPlane :
+    D.reflectPlane.crossingComponentCount = D.crossingComponentCount := by
+  simp [crossingComponentCount_def]
+
 /-- The reflection keeps the number of components. -/
 @[simp] theorem componentCount_reflectPlane :
     D.reflectPlane.componentCount = D.componentCount := by
-  simp [componentCount_eq, crossingComponentCount_def]
+  simp [componentCount_eq]
 
 /-- Smoothing the reflected code by a family of local smoothings is smoothing `D` by the family
 with the other local smoothing at every crossing. -/
@@ -237,6 +269,16 @@ variable (D : OrientedPDCode n)
 @[simp] theorem reflectPlane_crossinglessComponents :
     D.reflectPlane.crossinglessComponents = D.crossinglessComponents := (rfl)
 
+/-- Plane reflection of an oriented code commutes with relabelling. -/
+@[simp] theorem reflectPlane_relabel {m : ℕ} (half : Fin (4 * n) ≃ Fin (4 * m))
+    (cross : Fin n ≃ Fin m) :
+    (D.relabel half cross).reflectPlane = D.reflectPlane.relabel half cross := by
+  apply OrientedPDCode.ext
+  · simp
+  · funext x
+    simp
+  · simp
+
 /-- Reflecting the plane of an oriented code twice gives the original code. -/
 @[simp] theorem reflectPlane_reflectPlane : D.reflectPlane.reflectPlane = D := by
   apply OrientedPDCode.ext <;> simp
@@ -271,6 +313,16 @@ cyclic order of the slots, so the orientation parity of slots `0` and `1` flips.
   cases D.orientation (D.halfEdge (PDCode.crossingSlotEquiv n (i, 0))) <;>
     cases D.orientation (D.halfEdge (PDCode.crossingSlotEquiv n (i, 1))) <;>
     cases D.overPair i <;> simp
+
+/-- The positive crossings after plane reflection are the original negative crossings. -/
+@[simp] theorem positiveCrossingCount_reflectPlane :
+    D.reflectPlane.positiveCrossingCount = D.negativeCrossingCount := by
+  simp [positiveCrossingCount_def, negativeCrossingCount_def, neg_eq_iff_eq_neg]
+
+/-- The negative crossings after plane reflection are the original positive crossings. -/
+@[simp] theorem negativeCrossingCount_reflectPlane :
+    D.reflectPlane.negativeCrossingCount = D.positiveCrossingCount := by
+  simp [positiveCrossingCount_def, negativeCrossingCount_def]
 
 /-- The reflection negates the writhe. -/
 @[simp] theorem writhe_reflectPlane : D.reflectPlane.writhe = -D.writhe := by
@@ -324,6 +376,28 @@ def reflectPlaneComponentEquiv : D.Component ≃ D.reflectPlane.Component :=
 @[simp] theorem reflectPlaneComponentEquiv_inr (j : Fin D.crossinglessComponentCount) :
     D.reflectPlaneComponentEquiv (.inr j) = .inr (Fin.cast (by simp) j) := by
   simp [reflectPlaneComponentEquiv]
+
+/-- Inverse component transport preserves each outgoing half-edge representative. -/
+@[simp] theorem reflectPlaneComponentEquiv_symm_componentOfOutgoing
+    (h : {h : Fin (4 * n) // D.reflectPlane.orientation h = true}) :
+    D.reflectPlaneComponentEquiv.symm (D.reflectPlane.componentOfOutgoing h) =
+      D.componentOfOutgoing (D.reflectPlaneOutgoingEquiv.symm h) := by
+  apply D.reflectPlaneComponentEquiv.injective
+  simp
+
+/-- Inverse component transport preserves the component of every half-edge. -/
+@[simp] theorem reflectPlaneComponentEquiv_symm_inl_halfEdge (x : Fin (4 * n)) :
+    D.reflectPlaneComponentEquiv.symm (.inl (D.reflectPlane.crossingComponentOfHalfEdge x)) =
+      .inl (D.crossingComponentOfHalfEdge x) := by
+  apply D.reflectPlaneComponentEquiv.injective
+  simp
+
+/-- Inverse component transport fixes each crossing-free label. -/
+@[simp] theorem reflectPlaneComponentEquiv_symm_inr
+    (j : Fin D.reflectPlane.crossinglessComponentCount) :
+    D.reflectPlaneComponentEquiv.symm (.inr j) = .inr (Fin.cast (by simp) j) := by
+  apply D.reflectPlaneComponentEquiv.injective
+  simp
 
 end
 

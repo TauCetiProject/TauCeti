@@ -89,20 +89,18 @@ theorem toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
   · simp
 
 /-- The PD-code of a mirrored Gauss code is planar exactly when the PD-code of the original is. -/
-@[simp]
 theorem isPlanar_toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
     D.mirror.toOrientedPDCode.IsPlanar ↔ D.toOrientedPDCode.IsPlanar := by
-  rw [toOrientedPDCode_mirror, OrientedPDCode.toPDCode_reflectPlane, PDCode.isPlanar_reflectPlane]
+  simp
 
 /-- The PD-code of a mirrored Gauss code has the normalized Kauffman bracket of the crossing
 change of the PD-code of the original, although the two codes differ as soon as there is a
 crossing. -/
-@[simp]
 theorem normalizedKauffmanBracket_toOrientedPDCode_mirror {R : Type*} [CommRing R]
     (D : BasedOrientedGaussCode n) (a : Rˣ) :
     D.mirror.toOrientedPDCode.normalizedKauffmanBracket a =
       D.toOrientedPDCode.mirror.normalizedKauffmanBracket a := by
-  rw [toOrientedPDCode_mirror, OrientedPDCode.normalizedKauffmanBracket_reflectPlane]
+  simp
 
 end BasedOrientedGaussCode
 
