@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ThickeningIdeal
 public import TauCeti.RingTheory.AdicRing.Quotient
+import TauCeti.AlgebraicGeometry.FormalScheme.Morphism
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 
 /-!
@@ -479,7 +480,21 @@ theorem stalkIdeal_ker_eq_top (f : Z ⟶ X) {x : X} (hx : x ∉ closure (Set.ran
 section Spf
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-  [IsNoetherianRing A]
+
+/-- A global function lies in the kernel sheaf of `Spf φ` exactly when `φ` kills it. -/
+@[simp]
+theorem topSectionsIso_inv_mem_ker_ofSpfMap_iff {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsAdicRing B] (φ : A →+* B) (hφ : Continuous φ) (a : A) :
+    (Spf.topSectionsIso A).inv a ∈ (ker (ofSpfMap φ hφ)).sections (op ⊤) ↔ φ a = 0 := by
+  refine (mem_ker_sections_iff (ofSpfMap φ hφ) (U := ⊤)
+    (s := (Spf.topSectionsIso A).inv a)).trans ?_
+  have h := sectionsHom_ofSpfMap_apply φ hφ a
+  rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
+  refine (Iff.of_eq (congrArg (· = 0) h)).trans ?_
+  exact map_eq_zero_iff (Spf.topSectionsIso B).inv.hom
+    (ConcreteCategory.bijective_of_isIso (Spf.topSectionsIso B).inv).1
+
+variable [IsNoetherianRing A]
 
 /-- **Stalks of the ideal sheaf of `Spf (A ⧸ 𝔞)`.** For a noetherian adic ring `A` and an ideal `𝔞`,
 the stalk at an open prime `𝔭` of the ideal sheaf of the closed formal subscheme
@@ -512,6 +527,37 @@ theorem stalkIdeal_ker_ofSpfMap_quotientMk (𝔞 : Ideal A) (p : Spf.carrier A) 
     refine (stalkIdeal_ker_eq_top f hp').trans (Eq.symm ?_)
     exact (Ideal.map_map _ _).symm.trans
       ((congrArg (Ideal.map (Spf.localizationToStalk p)) h𝔞).trans (Ideal.map_top _))
+
+/-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
+and reflects inclusion. -/
+@[simp]
+theorem ker_ofSpfMap_quotientMk_le_ker_iff (I J : Ideal A) :
+    ker (ofSpfMap (Ideal.Quotient.mk I) (QuotientRing.isOpenQuotientMap_mk I).continuous) ≤
+      ker (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous) ↔
+    I ≤ J := by
+  constructor
+  · intro h a ha
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← topSectionsIso_inv_mem_ker_ofSpfMap_iff _
+      (QuotientRing.isOpenQuotientMap_mk J).continuous]
+    apply (le_iff_sections (R := (ofSpf A).sheaf)).mp h
+    exact (topSectionsIso_inv_mem_ker_ofSpfMap_iff (Ideal.Quotient.mk I)
+      (QuotientRing.isOpenQuotientMap_mk I).continuous a).mpr
+        (Ideal.Quotient.eq_zero_iff_mem.mpr ha)
+  · intro h
+    refine (le_iff_forall_stalkIdeal_le (R := (ofSpf A).sheaf)).mpr fun p ↦ ?_
+    exact (stalkIdeal_ker_ofSpfMap_quotientMk I p).trans_le
+      ((Ideal.map_mono h).trans_eq (stalkIdeal_ker_ofSpfMap_quotientMk J p).symm)
+
+/-- The ideal sheaf cutting out the thickening by `J ^ n` is the `n`th power of the ideal
+sheaf cutting out `Spf (A ⧸ J)`. -/
+theorem ker_ofSpfMap_quotientMk_pow (J : Ideal A) (n : ℕ) :
+    ker (ofSpfMap (Ideal.Quotient.mk (J ^ n))
+      (QuotientRing.isOpenQuotientMap_mk (J ^ n)).continuous) =
+    ker (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous) ^ n := by
+  refine ext_stalkIdeal (R := (ofSpf A).sheaf) fun p ↦ ?_
+  rw [stalkIdeal_pow]
+  exact (stalkIdeal_ker_ofSpfMap_quotientMk (J ^ n) p).trans
+    ((Ideal.map_pow _ _ _).trans (congrArg (· ^ n) (stalkIdeal_ker_ofSpfMap_quotientMk J p).symm))
 
 end Spf
 
