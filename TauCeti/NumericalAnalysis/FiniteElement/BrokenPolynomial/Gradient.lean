@@ -54,13 +54,7 @@ theorem inner_brokenGradientL2 (g : Lp 𝔼 2 μ) (v : M.CellPolynomials) :
       ∑ l, g x l * polynomialEvalₗ (Fin d) (pderiv l (v i)) x := by
   rcases eq_zero_or_neZero d with rfl | _
   · simp [L2.inner_def, PiLp.inner_apply]
-  have hi := L2.integrable_inner (𝕜 := ℝ) g (M.brokenGradientL2 v)
-  rw [L2.inner_def]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-  filter_upwards [M.coeFn_brokenGradientL2 v i] with x hx
-  simp [PiLp.inner_apply, hx, mul_comm]
+  simp only [brokenGradientL2_apply, inner_brokenPolyFieldToL2, polyGradient_apply]
 
 /-- Write the volume form as a sum of integrals of coordinate products. -/
 theorem brokenGradientForm_eq_sum_setIntegral (u v : M.CellPolynomials) :
@@ -87,14 +81,6 @@ theorem norm_sub_brokenGradientL2_sq (g : Lp 𝔼 2 μ) (v : M.CellPolynomials) 
       ∑ l, (g x l - polynomialEvalₗ (Fin d) (pderiv l (v i)) x) ^ 2 := by
   rcases eq_zero_or_neZero d with rfl | _
   · simp [← Lp.integral_norm_sq_eq_norm_sq, PiLp.norm_sq_eq_of_L2]
-  have hi := (Lp.memLp (g - M.brokenGradientL2 v)).integrable_norm_pow two_ne_zero
-  rw [← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-  filter_upwards [M.coeFn_brokenGradientL2 v i,
-    M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_sub g (M.brokenGradientL2 v)) i] with x hx he
-  rw [he, Pi.sub_apply, PiLp.norm_sq_eq_of_L2]
-  simp [hx]
+  simp only [brokenGradientL2_apply, norm_sub_brokenPolyFieldToL2_sq, polyGradient_apply]
 
 end TauCeti.SimplicialMesh

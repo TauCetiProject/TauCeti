@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Basic
+public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Gradient
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Gradient
 import TauCeti.NumericalAnalysis.Galerkin.Strang
 
 /-!
@@ -22,6 +22,8 @@ representative on a null set.
 `TauCeti.SimplicialMesh.sipgErrorSq_le` bounds the energy error by the error of any comparison
 in the same discrete space of broken polynomials of degree at most `k`, augmented by the
 scaled normal flux error and a consistency residual.
+`TauCeti.SimplicialMesh.HasGradTrace.sipgFluxErrorSq_le` bounds the squared flux error
+using the comparison flux error and both energy errors.
 The constants involve only the penalty, the dimension and the discrete trace constant.
 For fluxes that change sign across interior facets, `TauCeti.SimplicialMesh.sipgAction_eq_sum`
 reduces consistency to the cellwise Green identity.
@@ -89,6 +91,12 @@ theorem sipgAction_def (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1) 
         g x l * polynomialEvalₗ (Fin d) (pderiv l (z i)) x) -
       ∑ i, ∑ a, M.faceWeight i a * ∫ x in ((M.cell i).faceOpposite a).closedInterior,
         φ i a x * polynomialEvalₗ (Fin d) (M.jumpPoly i a z) x ∂μHE[d - 1] := (rfl)
+
+/-- The energy error splits into the global L² gradient error and the jump penalty. -/
+theorem sipgErrorSq_eq_norm_sq_add (g : Lp 𝔼 2 (volume.restrict M.domainOpens))
+    (v : M.CellPolynomials) :
+    M.sipgErrorSq g v = ‖g - M.brokenGradientL2 v‖ ^ 2 + M.jumpForm v v := by
+  rw [sipgErrorSq_def, norm_sub_brokenGradientL2_sq]
 
 @[simp]
 theorem sipgErrorSq_zero_left (v : M.CellPolynomials) :
@@ -353,6 +361,41 @@ theorem sipgErrorSq_le (hd : 2 ≤ d) {k : ℕ} {c η R : ℝ}
     (fun t ↦ mul_sipgAction_sub_sipgForm_le hd htr hg hφ η t v he)
   norm_num only [← add_assoc 1 2 β] at h
   exact (sipgErrorSq_le_add hg u v).trans (by gcongr)
+
+/-- Under a discrete trace bound, the squared flux error of `u` is at most twice that
+of `v` plus `4 (d + 1) c²` times the sum of their squared energy errors. Only their
+difference needs to satisfy the degree restriction. -/
+theorem HasGradTrace.sipgFluxErrorSq_le {k : ℕ} {c : ℝ} (htr : M.HasGradTrace k c)
+    (hφ : ∀ i a, MemLp (φ i a) 2
+      (μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior))
+    (g : Lp 𝔼 2 (volume.restrict M.domainOpens))
+    {u v : M.CellPolynomials} (huv : v - u ∈ M.brokenPoly k) :
+    M.sipgFluxErrorSq φ u ≤ 2 * M.sipgFluxErrorSq φ v +
+      4 * ((d + 1) * c ^ 2) * (M.sipgErrorSq g v + M.sipgErrorSq g u) := by
+  have hgrad : M.brokenGradientForm (v - u) (v - u) ≤
+      2 * (M.sipgErrorSq g v + M.sipgErrorSq g u) := by
+    rw [brokenGradientForm_eq_inner, real_inner_self_eq_norm_sq, map_sub,
+      sipgErrorSq_eq_norm_sq_add, sipgErrorSq_eq_norm_sq_add]
+    have h := norm_sub_le_norm_sub_add_norm_sub (M.brokenGradientL2 v) g (M.brokenGradientL2 u)
+    rw [norm_sub_rev _ g] at h
+    refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans (add_sq_le.trans ?_)
+    linarith only [M.jumpForm_self_nonneg v, M.jumpForm_self_nonneg u]
+  have ht := (htr.sum_avgNormalDeriv_sq_le huv).trans
+    (mul_le_mul_of_nonneg_left hgrad (by positivity))
+  -- Split the flux difference at v before applying the trace inequality to v - u.
+  refine le_trans ?_ (add_le_add le_rfl ((mul_le_mul_of_nonneg_left ht
+    (by norm_num : (0 : ℝ) ≤ 2)).trans_eq (by ring)))
+  rw [sipgFluxErrorSq_def, sipgFluxErrorSq_def]
+  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, mul_left_comm (2 : ℝ)]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
+  have hp (w) := ((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_polynomialEvalₗ
+    (M.avgNormalDeriv i a w) 2
+  have h := MeasureTheory.setIntegral_norm_add_sq_le ((hφ i a).sub (hp v)).norm.integrable_sq
+    (hp (v - u)).norm.integrable_sq
+  rw [← mul_add, Affine.Simplex.polynomialL2_apply]
+  refine mul_le_mul_of_nonneg_left ?_
+    (mul_nonneg (M.faceWeight_pos i a).le (Affine.Simplex.cellDiam_nonneg _))
+  simpa only [Pi.sub_apply, map_sub, sub_add_sub_cancel, Real.norm_eq_abs, sq_abs, ← sq] using h
 
 /-- Assembly of the consistency term. If the normal fluxes on each shared facet are opposite
 almost everywhere, the weighted jump pairing recovers the sum of the cell boundary terms.
