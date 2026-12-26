@@ -174,7 +174,7 @@ end Subquotient
 
 section Span
 
-variable {R : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+variable {R : Type*} (A : Type*) [Ring R] [Ring A] [SMul R A]
   {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
   [Module A N] [IsScalarTower R A N] (f : M →ₗ[R] N) (P Q : Submodule R M)
 

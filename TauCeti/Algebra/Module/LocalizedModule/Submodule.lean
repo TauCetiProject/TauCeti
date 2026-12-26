@@ -315,7 +315,8 @@ theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
     IsLocalizedModule.mk'_mem_iff, mem_comap, h, map_mem_localized'_iff, map_mem_localized'_iff]
   simp only [mem_comap, map_smul]
 
-/-- Localization of the intersection, regarded as a submodule of the first factor. -/
+/-- Localizing the intersection inside `P` gives the intersection of the localized
+submodules inside the localization of `P`. -/
 theorem localized'_comap_subtype (P Q : Submodule R M) :
     (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
       (Q.localized' A S f).comap (P.localized' A S f).subtype :=

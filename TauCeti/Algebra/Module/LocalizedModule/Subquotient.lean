@@ -49,6 +49,8 @@ theorem toLocalizedSubquotient'_mk (x : P) :
       Quotient.mk (P.toLocalized' A S f x) := by
   simp [toLocalizedSubquotient']
 
+/-- The map from the subquotient of `P` by `P ⊓ Q` to the corresponding subquotient of
+their localizations is a localization at `S`. No containment or finiteness is required. -/
 instance isLocalizedModule_toLocalizedSubquotient' :
     IsLocalizedModule S (toLocalizedSubquotient' A S f P Q) := by
   unfold toLocalizedSubquotient'
@@ -71,8 +73,8 @@ theorem map_colon_localized'_of_finite_subquotient [Module.Finite R (P.Subquotie
   rw [annihilator_subquotient, annihilator_subquotient] at he
   exact he.symm
 
-/-- A scalar carries the first localized submodule into the second exactly when a single
-denominator clears that inclusion on the original pair. -/
+/-- If `P.Subquotient Q` is finite, a scalar carries the first localized submodule into
+the second exactly when a single denominator clears the inclusion on the original pair. -/
 theorem smul_localized'_le_iff_exists_smul_le [Module.Finite R (P.Subquotient Q)] (r : R) :
     algebraMap R A r • P.localized' A S f ≤ Q.localized' A S f ↔
       ∃ s ∈ S, (s * r) • P ≤ Q := by
@@ -126,8 +128,8 @@ theorem isLocalizedModule_toSpanSubquotient_iff :
       Submonoid.coe_mul, mul_smul]
     exact hmem
 
-/-- It suffices that localization kills the kernel of `f`. The image of `f` need not
-span the ambient module. -/
+/-- If localization at `S` kills the kernel of `f`, the map to the subquotient of the
+scalar spans is a localization at `S`. The image of `f` need not span the ambient module. -/
 theorem isLocalizedModule_toSpanSubquotient
     (hf : ∀ x, f x = 0 → ∃ s : S, s • x = 0) :
     IsLocalizedModule S (toSpanSubquotient A f P Q) := by
