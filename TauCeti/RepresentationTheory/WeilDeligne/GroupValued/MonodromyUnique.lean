@@ -217,7 +217,7 @@ theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.
   have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
   refine exists_conj_eq_of_isMonodromyGrading hφ
     (fun k w ↦ Representation.weightPart_apply_le_comap_of_finite_image_ker
-      (finite_image_adjointComp_r hI) Φ w k) (fun x hx ↦ ?_) (h.isMonodromyGrading hΦ)
+      (finite_image_adjointComp_r_ker hI) Φ w k) (fun x hx ↦ ?_) (h.isMonodromyGrading hΦ)
     (hr ▸ h'.isMonodromyGrading hΦ) hJ
   have hα := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
   simp only [Rat.cast_natCast] at hα
@@ -244,7 +244,8 @@ theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart (ι : E →+* ℂ) (
   have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
   refine exists_conj_eq_of_isMonodromyGrading hφ
     (fun k w ↦ Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker
-      (finite_image_adjointComp_r hI) (IsAlgClosed.splits _) w q k) (fun x hx ↦ ?_) h (hr ▸ h') hJ
+      (finite_image_adjointComp_r_ker hI) (IsAlgClosed.splits _) w q k) (fun x hx ↦ ?_) h
+    (hr ▸ h') hJ
   have hx := hx Φ
   rw [hΦ, toAdd_ofAdd] at hx
   rcases q.eq_zero_or_pos with rfl | hq₀
@@ -270,9 +271,7 @@ theorem exists_conj_eq_iff_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointC
       ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
   refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
   have hI' : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
-    refine (hI.image fun x ↦ g * x * g⁻¹).subset ?_
-    rintro _ ⟨w, hw, rfl⟩
-    exact ⟨_, ⟨w, hw, rfl⟩, (D.conj_φ g w).symm⟩
+    simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
   obtain ⟨g', hg', hD⟩ := exists_conj_eq_of_isPure_adjointComp
     ((isPure_adjointComp_conj_iff D g).2 h) h' (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ]) hI' hΦ hJ
   exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩

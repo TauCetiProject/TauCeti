@@ -95,16 +95,15 @@ theorem adjointComp_r_apply_symm_N (w : W) :
 
 /-- The representation `Ad ∘ φ` depends only on `φ`. -/
 theorem adjointComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :
-    D'.adjointComp.r = D.adjointComp.r :=
-  MonoidHom.ext fun w ↦ by rw [adjointComp_r_apply, adjointComp_r_apply, hφ]
+    D'.adjointComp.r = D.adjointComp.r := by
+  rw [adjointComp_def, adjointComp_def, algebraicComp_r_congr _ hφ]
 
 /-- The composites of a parameter and of its conjugate with the adjoint representation are pure of
 the same weights. -/
 @[simp]
 theorem isPure_adjointComp_conj_iff [Algebra ℚ E] (g : WithConv (H →ₐ[E] E)) {w : ℤ} :
     (D.conj g).adjointComp.IsPure w ↔ D.adjointComp.IsPure w := by
-  rw [adjointComp_def, adjointComp_def]
-  exact (D.algebraicCompConjIso g _).isPure_iff.symm
+  rw [adjointComp_def, adjointComp_def, isPure_algebraicComp_conj_iff]
 
 /-- The composite of a pure parameter with the adjoint representation is pure of weight `0`. -/
 theorem IsPure.isPure_adjointComp [Algebra ℚ E] {D : GroupWeilDeligneParameter E W H deg q}
@@ -112,12 +111,10 @@ theorem IsPure.isPure_adjointComp [Algebra ℚ E] {D : GroupWeilDeligneParameter
   h.isPure_algebraicComp _
 
 /-- Finiteness of the inertia image passes to the composite with the adjoint representation. -/
-theorem finite_image_adjointComp_r {D : GroupWeilDeligneParameter E W H deg q}
+theorem finite_image_adjointComp_r_ker {D : GroupWeilDeligneParameter E W H deg q}
     (hI : (D.φ '' (deg.ker : Set W)).Finite) :
     (D.adjointComp.r '' (deg.ker : Set W)).Finite := by
-  refine (hI.image (Comodule.basePointsRepresentation (H := H)
-    (Module.Dual E (Bialgebra.CotangentSpace E H)))).subset ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (D.adjointComp_r_apply w).symm⟩
+  rw [adjointComp_def]
+  exact finite_image_algebraicComp_r_ker _ hI
 
 end TauCeti.GroupWeilDeligneParameter
