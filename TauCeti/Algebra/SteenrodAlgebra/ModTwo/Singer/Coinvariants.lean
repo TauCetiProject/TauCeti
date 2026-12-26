@@ -181,26 +181,18 @@ within the kernel. -/
 @[simp]
 theorem augmentationIdeal_smul_ker_augmentation :
     augmentationIdeal • LinearMap.ker (augmentation (M := M)) = LinearMap.ker augmentation := by
-  refine le_antisymm Submodule.smul_le_right fun v hv ↦ ?_
-  -- Choose a surjection `p` from a free module, and lift `v` to an element `w` of the kernel.
+  -- Choose a surjection `p` from a free module. The target of its augmentation is flat.
   let p := Finsupp.linearCombination ModTwoSteenrodAlgebra (id : M → M)
   have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
+  refine LinearMap.smul_ker_eq_of_map_ker_eq (q := map p) augmentation_surjective
+    (fun w hw ↦ augmentation_mem_augmentationIdeal_smul_top_iff.1
+      (by simp [LinearMap.mem_ker.1 hw])) (le_antisymm ?_ fun v hv ↦ ?_)
+  · rintro _ ⟨w, hw, rfl⟩
+    rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
+  -- Lift `v` to an element `u`, and correct `u` to an element of the kernel.
   obtain ⟨u, rfl⟩ := map_surjective hp v
   rw [LinearMap.mem_ker, augmentation_map] at hv
-  let w := u - single (-1) (augmentation u)
-  have hw : w ∈ LinearMap.ker augmentation := by simp [w]
-  have hwu : map p w = map p u := by simp [w, hv]
-  -- As the target of `augmentation` is free, the decomposable elements of the kernel are
-  -- decomposable within the kernel.
-  have hw' : w ∈ augmentationIdeal • LinearMap.ker (augmentation (M := M →₀ _)) := by
-    rw [← LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat _ _ augmentation_surjective]
-    exact ⟨hw, augmentation_mem_augmentationIdeal_smul_top_iff.1 (by simp [LinearMap.mem_ker.1 hw])⟩
-  rw [← hwu]
-  have h := Submodule.mem_map_of_mem (f := map p) hw'
-  rw [Submodule.map_smul''] at h
-  refine Submodule.smul_mono le_rfl ?_ h
-  rintro _ ⟨z, hz, rfl⟩
-  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hz, map_zero]
+  exact ⟨u - single (-1) (augmentation u), by simp, by simp [hv]⟩
 
 /-! ### Maps to modules which are bounded below -/
 

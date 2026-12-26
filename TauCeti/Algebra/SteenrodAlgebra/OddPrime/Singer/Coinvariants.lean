@@ -255,27 +255,18 @@ within the kernel. -/
 theorem augmentationIdeal_smul_ker_augmentation :
     augmentationIdeal p • LinearMap.ker (augmentation p (M := M)) =
       LinearMap.ker (augmentation p) := by
-  refine le_antisymm Submodule.smul_le_right fun v hv ↦ ?_
-  -- Choose a surjection `q` from a free module, and lift `v` to an element `w` of the kernel.
+  -- Choose a surjection `q` from a free module. The target of its augmentation is flat.
   let q := Finsupp.linearCombination (OddPrimeSteenrodAlgebra p) (id : M → M)
   have hq : Function.Surjective q := Finsupp.linearCombination_id_surjective _ M
+  refine LinearMap.smul_ker_eq_of_map_ker_eq (q := map q) augmentation_surjective
+    (fun w hw ↦ augmentation_mem_augmentationIdeal_smul_top_iff.1
+      (by simp [LinearMap.mem_ker.1 hw])) (le_antisymm ?_ fun v hv ↦ ?_)
+  · rintro _ ⟨w, hw, rfl⟩
+    rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
+  -- Lift `v` to an element `u`, and correct `u` to an element of the kernel.
   obtain ⟨u, rfl⟩ := map_surjective hq v
   rw [LinearMap.mem_ker, augmentation_map] at hv
-  let w := u - single (-1) (augmentation p u)
-  have hw : w ∈ LinearMap.ker (augmentation p) := by simp [w]
-  have hwu : map q w = map q u := by simp [w, hv]
-  -- As the target of `augmentation` is free, the decomposable elements of the kernel are
-  -- decomposable within the kernel.
-  have hw' : w ∈ augmentationIdeal p • LinearMap.ker (augmentation p (M := M →₀ _)) := by
-    rw [← LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat _ _ augmentation_surjective]
-    exact ⟨hw, augmentation_mem_augmentationIdeal_smul_top_iff.1
-      (by simp [LinearMap.mem_ker.1 hw])⟩
-  rw [← hwu]
-  have h := Submodule.mem_map_of_mem (f := map q) hw'
-  rw [Submodule.map_smul''] at h
-  refine Submodule.smul_mono le_rfl ?_ h
-  rintro _ ⟨z, hz, rfl⟩
-  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hz, map_zero]
+  exact ⟨u - single (-1) (augmentation p u), by simp, by simp [hv]⟩
 
 /-! ### Maps to modules which are bounded below -/
 
