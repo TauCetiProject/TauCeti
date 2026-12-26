@@ -37,6 +37,9 @@ schemes of dimension `g`.
   Siegel lattice is self-dual.
 * `TauCeti.SymplecticOLattice.siegelPairing_siegelComplexStructure_self`: `ψ(v, J v)` is the sum
   of the squares of the coordinates of `v`.
+* `TauCeti.IntegralPELDatum.h_I_siegel_tmul_single_inl`,
+  `TauCeti.IntegralPELDatum.h_I_siegel_tmul_single_inr`: for the Siegel datum, `h(√−1)` sends
+  `1 ⊗ e_i` to `-(1 ⊗ f_i)` and `1 ⊗ f_i` to `1 ⊗ e_i`.
 
 ## References
 
@@ -105,7 +108,7 @@ def siegel : SymplecticOLattice StarOrder.int (ι ⊕ ι → ℚ) where
       exact sum_mem fun i _ ↦ sub_mem (mul_mem (hv _) (hw _)) (mul_mem (hv _) (hw _))
     exact Submodule.mem_one.mpr ⟨m, by simpa using hm⟩
   adjoint a v w := by
-    have ha : ((star a : StarOrder.int) : ℚ) = a := star_trivial (a : ℚ)
+    have ha : ((star a : StarOrder.int) : ℚ) = a := by rw [StarMemClass.coe_star, star_trivial]
     simp only [siegelPairing_apply, Pi.smul_apply, setLike_smul_def StarOrder.int, ha, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
 
@@ -117,23 +120,27 @@ theorem mem_siegel {v : ι ⊕ ι → ℚ} : v ∈ (siegel ι).toSubmodule ↔ �
 theorem pairing_siegel : (siegel ι).pairing = siegelPairing ι :=
   (rfl)
 
+/-- The standard basis vectors lie in the Siegel lattice. -/
+theorem single_one_mem_lattice_siegel (k : ι ⊕ ι) : Pi.single k (1 : ℚ) ∈ (siegel ι).lattice := by
+  rw [mem_lattice, mem_siegel]
+  intro k'
+  rw [Pi.single_apply]
+  split_ifs
+  exacts [one_mem _, zero_mem _]
+
 /-- **The Siegel lattice is self-dual.** -/
 @[simp]
 theorem dual_siegel : (siegel ι).dual = (siegel ι).toSubmodule := by
   refine le_antisymm (fun v hv ↦ ?_) (siegel ι).le_dual
   rw [SymplecticOLattice.mem_dual] at hv
-  have hint (k) (hk : Pi.single k 1 ∈ (siegel ι).toSubmodule) :
-      siegelPairing ι v (Pi.single k 1) ∈ StarOrder.int := by
-    obtain ⟨m, hm⟩ := Submodule.mem_one.mp (hv _ hk)
+  have hint (k) : siegelPairing ι v (Pi.single k 1) ∈ StarOrder.int := by
+    obtain ⟨m, hm⟩ :=
+      Submodule.mem_one.mp (hv _ ((siegel ι).mem_lattice.mp (single_one_mem_lattice_siegel k)))
     exact StarOrder.mem_int.mpr ⟨m, by simpa using hm⟩
-  have hsingle (k k' : ι ⊕ ι) : (Pi.single k (1 : ℚ) : ι ⊕ ι → ℚ) k' ∈ StarOrder.int := by
-    rw [Pi.single_apply]
-    split_ifs
-    exacts [one_mem _, zero_mem _]
   intro k
   rcases k with i | i
-  · simpa [siegelPairing_apply, Pi.single_apply] using neg_mem (hint (.inr i) (hsingle _))
-  · simpa [siegelPairing_apply, Pi.single_apply] using hint (.inl i) (hsingle _)
+  · simpa [siegelPairing_apply, Pi.single_apply] using neg_mem (hint (.inr i))
+  · simpa [siegelPairing_apply, Pi.single_apply] using hint (.inl i)
 
 /-- **The Siegel lattice has dual index one.** -/
 @[simp]
@@ -150,31 +157,30 @@ def siegelComplexStructure : (ι ⊕ ι → ℚ) →ₗ[ℚ] ι ⊕ ι → ℚ :
 @[simp]
 theorem siegelComplexStructure_apply_inl (v : ι ⊕ ι → ℚ) (i : ι) :
     siegelComplexStructure ι v (.inl i) = v (.inr i) := by
-  simp [siegelComplexStructure, Matrix.J, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
-    Matrix.one_apply]
+  simp [siegelComplexStructure, J_mulVec_apply_inl]
 
 @[simp]
 theorem siegelComplexStructure_apply_inr (v : ι ⊕ ι → ℚ) (i : ι) :
     siegelComplexStructure ι v (.inr i) = -v (.inl i) := by
-  simp [siegelComplexStructure, Matrix.J, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
-    Matrix.one_apply]
+  simp [siegelComplexStructure, J_mulVec_apply_inr]
 
 /-- `J e_i = -f_i`. -/
 theorem siegelComplexStructure_single_inl (i : ι) :
     siegelComplexStructure ι (Pi.single (.inl i) 1) = -Pi.single (.inr i) 1 := by
-  ext (j | j) <;> simp [Pi.single_apply]
+  rw [siegelComplexStructure, toLin'_apply', mulVecLin_apply, neg_mulVec, J_mulVec_single_inl]
 
 /-- `J f_i = e_i`. -/
 theorem siegelComplexStructure_single_inr (i : ι) :
     siegelComplexStructure ι (Pi.single (.inr i) 1) = Pi.single (.inl i) 1 := by
-  ext (j | j) <;> simp [Pi.single_apply]
+  rw [siegelComplexStructure, toLin'_apply', mulVecLin_apply, neg_mulVec, J_mulVec_single_inr,
+    neg_neg]
 
 theorem siegelComplexStructure_siegelComplexStructure (v : ι ⊕ ι → ℚ) :
     siegelComplexStructure ι (siegelComplexStructure ι v) = -v := by
   ext (i | i) <;> simp
 
 /-- The complex structure preserves the Siegel pairing. -/
-theorem siegelPairing_siegelComplexStructure (v w : ι ⊕ ι → ℚ) :
+theorem siegelPairing_siegelComplexStructure_siegelComplexStructure (v w : ι ⊕ ι → ℚ) :
     siegelPairing ι (siegelComplexStructure ι v) (siegelComplexStructure ι w) =
       siegelPairing ι v w := by
   simp only [siegelPairing_apply, siegelComplexStructure_apply_inl,
@@ -210,13 +216,32 @@ def siegel : IntegralPELDatum (siegel ι) :=
   ofRat (fun x hx ↦ by simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx)
     (siegelComplexStructure ι) siegelComplexStructure_siegelComplexStructure
     (fun a v ↦ by simp only [setLike_smul_def StarOrder.int, map_smul])
-    siegelPairing_siegelComplexStructure fun _ hv ↦ siegelPairing_siegelComplexStructure_self_pos hv
+    siegelPairing_siegelComplexStructure_siegelComplexStructure
+    fun _ hv ↦ siegelPairing_siegelComplexStructure_self_pos hv
 
 /-- The complex structure of the Siegel datum is the real extension of `-Matrix.J ι ℚ`. -/
 theorem baseChangeEquiv_J_siegel (x : ℝ ⊗[ℤ] (SymplecticOLattice.siegel ι).lattice) :
     (SymplecticOLattice.siegel ι).baseChangeEquiv ℝ ((siegel ι).J x) =
       (siegelComplexStructure ι).baseChange ℝ ((SymplecticOLattice.siegel ι).baseChangeEquiv ℝ x) :=
   baseChangeEquiv_J_ofRat ..
+
+/-- For the Siegel datum, `h(√−1) e_i = -f_i`. -/
+@[simp]
+theorem h_I_siegel_tmul_single_inl (i : ι) :
+    (siegel ι).h Complex.I (1 ⊗ₜ ⟨Pi.single (.inl i) 1, single_one_mem_lattice_siegel _⟩) =
+      -(1 ⊗ₜ ⟨Pi.single (.inr i) 1, single_one_mem_lattice_siegel _⟩) := by
+  refine ((SymplecticOLattice.siegel ι).baseChangeEquiv ℝ).injective ?_
+  rw [← J_apply, baseChangeEquiv_J_siegel, baseChangeEquiv_tmul, LinearMap.baseChange_tmul,
+    siegelComplexStructure_single_inl, map_neg, baseChangeEquiv_tmul, TensorProduct.tmul_neg]
+
+/-- For the Siegel datum, `h(√−1) f_i = e_i`. -/
+@[simp]
+theorem h_I_siegel_tmul_single_inr (i : ι) :
+    (siegel ι).h Complex.I (1 ⊗ₜ ⟨Pi.single (.inr i) 1, single_one_mem_lattice_siegel _⟩) =
+      1 ⊗ₜ ⟨Pi.single (.inl i) 1, single_one_mem_lattice_siegel _⟩ := by
+  refine ((SymplecticOLattice.siegel ι).baseChangeEquiv ℝ).injective ?_
+  rw [← J_apply, baseChangeEquiv_J_siegel, baseChangeEquiv_tmul, LinearMap.baseChange_tmul,
+    siegelComplexStructure_single_inr, baseChangeEquiv_tmul]
 
 end IntegralPELDatum
 

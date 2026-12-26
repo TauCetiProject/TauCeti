@@ -61,8 +61,9 @@ from (2) (`TauCeti.IntegralPELDatum.nondegenerate_real`).
 * `TauCeti.IntegralPELDatum.h_apply`: `h(z) = Re z + Im z · J`.
 * `TauCeti.IntegralPELDatum.compatible`: the real pairing is compatible with `J`.
 * `TauCeti.IntegralPELDatum.ofCompatible_J`: every datum is the datum of its complex structure.
-* `TauCeti.IntegralPELDatum.h_ne_comp_conjAe`: if `V ≠ 0`, composing `h` with complex conjugation,
-  that is replacing `J` by `-J`, never gives a datum.
+* `TauCeti.IntegralPELDatum.baseChange_neg_J_neg`, `TauCeti.IntegralPELDatum.wrong_sign`: the form
+  `⟨x, -J x⟩` is negative definite, so if `V ≠ 0`, composing `h` with complex conjugation, that is
+  replacing `J` by `-J`, never gives a datum.
 
 ## References
 
@@ -200,19 +201,27 @@ theorem compatible : D.symplecticForm.Compatible D.J :=
     simpa only [symplecticForm_toBilinForm] using D.baseChange_J_J x y)
     (SymplecticForm.tames_ofTames _ _)
 
+/-- **Negative definiteness for the wrong sign**: replacing `J = h(√−1)` by `-J`, the form
+`(x, y) ↦ ⟨x, -J y⟩` is negative definite. -/
+theorem baseChange_neg_J_neg {x : ℝ ⊗[ℤ] L.lattice} (hx : x ≠ 0) :
+    L.baseChange ℝ x (-D.J x) < 0 := by
+  rw [map_neg, neg_neg_iff_pos]
+  exact D.baseChange_J_pos hx
+
 /-- **The wrong sign.** If `V ≠ 0`, composing `h` with complex conjugation, which replaces
-`J = h(√−1)` by `-J`, never gives an integral PEL datum: the form `⟨x, -J x⟩` is negative
-definite. On the zero lattice `J = -J = 0`, and the hypothesis is needed. -/
-theorem h_ne_comp_conjAe [Nontrivial V] (D' : IntegralPELDatum L) :
+`J = h(√−1)` by `-J`, never gives an integral PEL datum, since the form `⟨x, -J x⟩` is negative
+definite (`TauCeti.IntegralPELDatum.baseChange_neg_J_neg`). On the zero lattice `J = -J = 0`, and
+the hypothesis is needed. -/
+theorem wrong_sign [Nontrivial V] (D' : IntegralPELDatum L) :
     D'.h ≠ D.h.comp (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) := by
   intro hD
   obtain ⟨v, hv⟩ := exists_ne (0 : ℝ ⊗[ℚ] V)
   set x := (L.baseChangeEquiv ℝ).symm v
   have hx : x ≠ 0 := by simpa [x] using hv
   have h' := D'.pos x hx
-  simp only [hD, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Complex.conjAe_coe, Complex.conj_I,
-    map_neg, LinearMap.neg_apply] at h'
-  exact (neg_pos.mp h').not_gt (D.baseChange_J_pos hx)
+  rw [hD, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Complex.conjAe_coe, Complex.conj_I, map_neg,
+    LinearMap.neg_apply, ← J_apply] at h'
+  exact h'.not_gt (D.baseChange_neg_J_neg hx)
 
 /-! ### Data from compatible complex structures -/
 
@@ -234,12 +243,8 @@ def ofCompatible : IntegralPELDatum L where
     rw [Complex.liftAux_apply]
     exact (Algebra.commute_algebraMap_left _ _).add_left ((hJ a).smul_left _)
   h_adjoint z x y := by
-    have hinv : ∀ v w, ω.toBilinForm (J v) (J w) = ω.toBilinForm v w :=
-      (SymplecticForm.invariant_iff ω J).mp hc.invariant
-    have hJ' (x y) : L.baseChange ℝ (J x) y = -L.baseChange ℝ x (J y) := by
-      have := hinv x (J y)
-      rw [J.apply_apply, map_neg, hω] at this
-      rw [← this, neg_neg]
+    have hJ' := J.bilinForm_apply_left_eq_neg_apply_right (g := L.baseChange ℝ)
+      fun v w ↦ hω ▸ hc.invariant_apply v w
     simp [Complex.liftAux_apply, hJ']
   pos x hx := by
     rw [Complex.liftAux_apply_I, ← hω]
@@ -270,11 +275,11 @@ include hJ in
 /-- The real extension of a rational complex structure, on `L ⊗ ℝ`. -/
 private def realJ : AlmostComplexStructure (ℝ ⊗[ℤ] L.lattice) :=
   .ofLinearMap ((L.baseChangeEquiv ℝ).symm.conj (J.baseChange ℝ)) fun x ↦ by
+    have hJJ : J ∘ₗ J = -LinearMap.id := LinearMap.ext hJ
     suffices h : ∀ y, J.baseChange ℝ (J.baseChange ℝ y) = -y by simp [h]
     intro y
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz, neg_add]
-    | tmul r v => simp [hJ, TensorProduct.tmul_neg]
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hJJ, LinearMap.baseChange_neg,
+      LinearMap.baseChange_id, LinearMap.neg_apply, LinearMap.id_apply]
 
 private theorem baseChangeEquiv_realJ (x : ℝ ⊗[ℤ] L.lattice) :
     L.baseChangeEquiv ℝ (realJ J hJ x) = J.baseChange ℝ (L.baseChangeEquiv ℝ x) := by
@@ -291,34 +296,38 @@ private theorem baseChange_realJ_pos {x : ℝ ⊗[ℤ] L.lattice} (hx : x ≠ 0)
   rw [← L.baseChange_pairing_baseChangeEquiv, baseChangeEquiv_realJ]
   simpa using hR
 
+include hJO in
+private theorem commute_realJ (a : O) :
+    Commute (realJ J hJ).toLinearMap (baseChangeToModuleEnd ℤ ℝ O L.lattice a) := by
+  have h : J ∘ₗ (DistribSMul.toAddMonoidHom V a).toRatLinearMap =
+      (DistribSMul.toAddMonoidHom V a).toRatLinearMap ∘ₗ J :=
+    LinearMap.ext fun v ↦ hJO a v
+  refine LinearMap.ext fun x ↦ (L.baseChangeEquiv ℝ).injective ?_
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, baseChangeEquiv_realJ,
+    L.baseChangeEquiv_baseChangeToModuleEnd, L.baseChangeEquiv_baseChangeToModuleEnd,
+    baseChangeEquiv_realJ, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h,
+    LinearMap.baseChange_comp, LinearMap.comp_apply]
+
+include hinv in
+private theorem baseChange_realJ_realJ (x y : ℝ ⊗[ℤ] L.lattice) :
+    L.baseChange ℝ (realJ J hJ x) (realJ J hJ y) = L.baseChange ℝ x y := by
+  have h := LinearMap.BilinForm.baseChange_compl₁₂ (A := ℝ) L.pairing J J
+  rw [show L.pairing.compl₁₂ J J = L.pairing from LinearMap.ext₂ hinv] at h
+  rw [← L.baseChange_pairing_baseChangeEquiv, ← L.baseChange_pairing_baseChangeEquiv,
+    baseChangeEquiv_realJ, baseChangeEquiv_realJ, LinearMap.congr_fun₂ h (L.baseChangeEquiv ℝ x),
+    LinearMap.compl₁₂_apply]
+
 /-- **The integral PEL datum of a rational complex structure.** For a positive involution of `B`,
 a `ℚ`-linear `J : V → V` with `J² = -1`, commuting with `O`, preserving the pairing and with
 `⟨v, J v⟩ > 0` for `v ≠ 0`, extends to `L ⊗ ℝ = ℝ ⊗[ℚ] V` as the complex structure of an integral
 PEL datum. -/
 def ofRat : IntegralPELDatum L :=
-  ofCompatible hB (realJ J hJ)
-    (fun a ↦ by
-      have hcomm (y : ℝ ⊗[ℚ] V) : J.baseChange ℝ
-          ((DistribSMul.toAddMonoidHom V a).toRatLinearMap.baseChange ℝ y) =
-            (DistribSMul.toAddMonoidHom V a).toRatLinearMap.baseChange ℝ (J.baseChange ℝ y) := by
-        induction y using TensorProduct.inductionOn with
-        | add y z hy hz => simp only [map_add, hy, hz]
-        | tmul r v => simp [hJO]
-      refine LinearMap.ext fun x ↦ (L.baseChangeEquiv ℝ).injective ?_
-      rw [mul_apply_eq_comp, mul_apply_eq_comp, baseChangeEquiv_realJ,
-        L.baseChangeEquiv_baseChangeToModuleEnd, L.baseChangeEquiv_baseChangeToModuleEnd,
-        baseChangeEquiv_realJ, hcomm])
+  ofCompatible hB (realJ J hJ) (commute_realJ J hJ hJO)
     (SymplecticForm.ofTames (J := realJ J hJ) (L.baseChange ℝ) (L.baseChange_isAlt ℝ)
       fun _ hx ↦ baseChange_realJ_pos J hJ hpos hx)
     (SymplecticForm.ofTames_toBilinForm _ _)
     (.of_tames ((SymplecticForm.invariant_iff _ _).mpr fun x y ↦ by
-      have h := LinearMap.BilinForm.baseChange_compl₁₂ (A := ℝ) L.pairing J J
-      rw [show L.pairing.compl₁₂ J J = L.pairing from LinearMap.ext₂ hinv] at h
-      have h' := LinearMap.congr_fun₂ h (L.baseChangeEquiv ℝ x) (L.baseChangeEquiv ℝ y)
-      rw [LinearMap.compl₁₂_apply] at h'
-      simp only [SymplecticForm.ofTames_toBilinForm]
-      rw [← L.baseChange_pairing_baseChangeEquiv, ← L.baseChange_pairing_baseChangeEquiv,
-        baseChangeEquiv_realJ, baseChangeEquiv_realJ, ← h'])
+      simpa only [SymplecticForm.ofTames_toBilinForm] using baseChange_realJ_realJ J hJ hinv x y)
       (SymplecticForm.tames_ofTames _ _))
 
 /-- The complex structure of `IntegralPELDatum.ofRat` is the real extension of the rational one,
