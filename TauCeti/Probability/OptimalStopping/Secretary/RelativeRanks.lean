@@ -11,6 +11,7 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Field
 public import TauCeti.Probability.OptimalStopping.LastSuccessReward
+import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
@@ -214,26 +215,12 @@ theorem measureReal_forall_ne_zero (hR : ∀ j, Measurable (R j)) (h : IsRelativ
 
 end IsRelativeRanks
 
-/-- The ranks of the candidates after `i < n` are independent of the ranks up to `i`. -/
-private theorem IsRelativeRanks.indep_rankFiltration (hR : ∀ j, Measurable (R j))
-    (h : IsRelativeRanks μ n R) (hi : i < n) :
-    Indep (⨆ k ∈ {k : Fin n | i < k}, MeasurableSpace.comap (R k) inferInstance)
-      (rankFiltration R hR i) μ := by
-  have hindep := indep_iSup_of_disjoint (fun k : Fin n ↦ (hR k).comap_le)
-    ((iIndepFun_iff_iIndep _ _ _).1 h.iIndepFun_rank)
-    (S := {k : Fin n | i < k}) (T := {k : Fin n | (k : ℕ) ≤ i})
-    (Set.disjoint_left.2 fun k hlt hle ↦ Nat.not_le.2 hlt hle)
-  refine indep_of_indep_of_le_right hindep ?_
-  rw [rankFiltration_apply]
-  exact iSup₂_le fun j hj ↦ le_iSup₂_of_le (⟨j, hj.trans_lt hi⟩ : Fin n) hj le_rfl
-
 /-- Each measurable relative rank at a time `j < n` is independent of all the information in
 the rank filtration at any earlier time `i`. -/
 theorem IsRelativeRanks.indep_comap_rankFiltration (h : IsRelativeRanks μ n R)
     (hR : ∀ k, Measurable (R k)) {j : ℕ} (hij : i < j) (hj : j < n) :
-    Indep (MeasurableSpace.comap (R j) inferInstance) (rankFiltration R hR i) μ := by
-  refine indep_of_indep_of_le_left (h.indep_rankFiltration hR (hij.trans hj)) ?_
-  exact le_iSup₂_of_le (⟨j, hj⟩ : Fin n) hij le_rfl
+    Indep (MeasurableSpace.comap (R j) inferInstance) (rankFiltration R hR i) μ :=
+  h.iIndepFun_rank.indep_comap_natural_of_lt_of_lt (fun k ↦ (hR k).stronglyMeasurable) hij hj
 
 /-- **The adapted reward of the secretary problem.** Given the relative ranks up to `i`, the
 conditional probability that candidate `i` is the best of all is `(i + 1) / n` if candidate `i`
@@ -251,7 +238,7 @@ theorem condExp_secretaryReward (hR : ∀ j, Measurable (R j)) (h : IsRelativeRa
   -- ranks up to `i`) and no later candidate is (the event `B`, independent of them).
   set A := {ω | R i ω = 0}
   set B := {ω | ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0}
-  set m₁ := ⨆ k ∈ {k : Fin n | i < k}, MeasurableSpace.comap (R k) inferInstance
+  set m₁ := ⨆ (k : Fin n) (_ : i < k), MeasurableSpace.comap (R k) inferInstance
   have hreward : secretaryReward n R i = A.indicator (B.indicator 1) := by
     rw [secretaryReward_def, lastSuccessReward_of_lt hin, Set.indicator_indicator]
     congr 1
@@ -273,7 +260,8 @@ theorem condExp_secretaryReward (hR : ∀ j, Measurable (R j)) (h : IsRelativeRa
   have hconst : μ[B.indicator (1 : Ω → ℝ) | rankFiltration R hR i] =ᵐ[μ]
       fun _ ↦ ((i : ℝ) + 1) / n := by
     refine (condExp_indep_eq hm₁ ((rankFiltration R hR).le i)
-      (stronglyMeasurable_one.indicator hB) (h.indep_rankFiltration hR hin)).trans ?_
+      (stronglyMeasurable_one.indicator hB) (h.iIndepFun_rank.indep_iSup_comap_natural
+        (fun k ↦ (hR k).stronglyMeasurable) i)).trans ?_
     rw [integral_indicator_one (hm₁ _ hB), h.measureReal_forall_ne_zero hR hin]
   rw [hreward, hadapted]
   filter_upwards [condExp_indicator hBint hA, hconst] with ω hω hcω

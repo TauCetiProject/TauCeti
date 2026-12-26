@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.OptimalStopping.Odds.LowerBound
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
 import TauCeti.Probability.Process.StoppedValue
 
@@ -339,48 +340,6 @@ private lemma pos_and_forall_le_zero_of_extremal {n : ℕ} {x : ℕ → ℝ} (h�
     linarith [h'.1, hmax l (by omega)]
   · linarith [h'.2, (Nat.cast_nonneg l : (0 : ℝ) ≤ l)]
 
-/-- The odds problem behind the extremal family: a sure success followed by `n ≥ 1` trials of
-success probability `1 / (n + 1)` has odds threshold `1` and value `(n / (n + 1)) ^ n`. -/
-private lemma oneSuccessProb_oddsThreshold_extremal {n : ℕ} (hn : n ≠ 0) :
-    oneSuccessProb (fun j ↦ if j = 0 then 1 else 1 / ((n : ℝ) + 1))
-      (oddsThreshold (fun j ↦ if j = 0 then 1 else 1 / ((n : ℝ) + 1)) (n + 1)) (n + 1) =
-      ((n : ℝ) / (n + 1)) ^ n := by
-  set p : ℕ → ℝ := fun j ↦ if j = 0 then 1 else 1 / ((n : ℝ) + 1)
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  have hn₀ : (n : ℝ) ≠ 0 := hn'.ne'
-  have hpj {j k : ℕ} (hk : 1 ≤ k) (hj : j ∈ Finset.Ico k (n + 1)) :
-      p j = 1 / ((n : ℝ) + 1) := by
-    simp only [p, ite_eq_right_iff]
-    have := (Finset.mem_Ico.1 hj).1
-    omega
-  have hp₁ {j k : ℕ} (hk : 1 ≤ k) (hj : j ∈ Finset.Ico k (n + 1)) : p j < 1 := by
-    rw [hpj hk hj, div_lt_one (by positivity)]
-    linarith
-  -- From trial `k ≥ 1` on, every odds is `1 / n`.
-  have hq : 1 - 1 / ((n : ℝ) + 1) = n / (n + 1) := by
-    field_simp
-    ring
-  have hsum {k : ℕ} (hk : 1 ≤ k) :
-      ∑ j ∈ Finset.Ico k (n + 1), p j / (1 - p j) = ((n + 1 - k : ℕ) : ℝ) / n := by
-    rw [Finset.sum_congr rfl fun j hj ↦ by rw [hpj hk hj], Finset.sum_const, Nat.card_Ico,
-      nsmul_eq_mul, hq]
-    field_simp
-  have hs : oddsThreshold p (n + 1) = 1 := by
-    refine le_antisymm (le_of_not_gt fun h ↦ ?_) (le_oddsThreshold ?_)
-    · have h2 := (le_oddsThreshold_iff (fun j _ ↦ ?_) two_ne_zero).1 h
-      · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ hp₁ one_le_two hj,
-          hsum one_le_two, one_le_div hn', Nat.cast_le] at h2
-        omega
-      · simp only [p]
-        split_ifs
-        · norm_num
-        · exact ⟨by positivity, (div_le_one (by positivity)).2 (by linarith)⟩
-    · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ hp₁ le_rfl hj, hsum le_rfl]
-      simp [hn₀]
-  rw [hs, oneSuccessProb_eq_prod_mul_sum_div fun j hj ↦ (hp₁ le_rfl hj).ne, hsum le_rfl,
-    Finset.prod_congr rfl fun j hj ↦ by rw [hpj le_rfl hj], Finset.prod_const, hq]
-  simp [hn₀]
-
 /-- **The lower bound for full information is sharp** (Allaart and Islas, proof of Theorem 1.1).
 Let `X 0, …, X n` be independent strongly measurable real random variables, `X 0` uniform on
 `(0, 1)` and, for `1 ≤ i ≤ n`, `X i` uniform on `(i + 1, i + 2)` with probability `1 / (n + 1)` and
@@ -410,7 +369,12 @@ theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ
     (fun i hi ↦ hindep.indep_comap_natural_of_lt_of_lt hX i.lt_succ_self hi)
     (fun j hj ↦ measureReal_pos_of_extremal hXm hlaw₀ hlaw hj) hτ
     (fun ω ↦ (hτn ω).trans_lt (Nat.cast_lt.2 n.lt_succ_self))
-  rw [oneSuccessProb_oddsThreshold_extremal hn.ne'] at hodds
+  -- The last `n` trials have success probability `1 / (n + 1)`, so the threshold is trial `1`.
+  have hvalue := oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one (a := 1)
+    (p := fun j ↦ if j = 0 then 1 else 1 / ((n : ℝ) + 1)) hn.ne'
+    fun j hj ↦ ite_eq_right (Nat.one_le_iff_ne_zero.1 (Finset.mem_Ico.1 hj).1)
+  rw [Nat.add_comm 1 n] at hvalue
+  rw [hvalue] at hodds
   refine le_trans ?_ hodds
   -- The expected reward is the probability of the event `W` of stopping on the last success.
   set W := {ω | stoppedValue R τ ω = 1}
