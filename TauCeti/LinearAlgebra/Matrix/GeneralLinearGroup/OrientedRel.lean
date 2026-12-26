@@ -43,6 +43,8 @@ relation with `t ∈ I`. The results here are the properties of the relation use
 
 * `Ideal.OrientedRel.det_eq`: related matrices have the same determinant, by
   `det (1 + U D) = det (1 + D U)`.
+* `Ideal.orientedRel_transvectionUnit_col`: the elementary matrices `e_{i,i₀}(t c)` and
+  `e_{i,i₀}(c)` are related.
 * `Ideal.OrientedRel.mul`: the relation is preserved by products, provided the first matrix has
   its `i₀`-th row congruent to the standard row modulo `I` off the diagonal.
 * `Ideal.OrientedRel.fromBlocksGL_inv_mul_mem_commutator`: if `g` and `h` are invertible and
@@ -153,6 +155,20 @@ theorem orientedRel_one_iff : I.OrientedRel i₀ 1 g h ↔ g = h ∧ g i₀ i₀
     simpa using hU
   · rintro ⟨rfl, hg⟩
     exact ⟨g - 1, by simpa using hg, by simp, by simp⟩
+
+/-- The elementary matrices `e_{i,i₀}(t c)` and `e_{i,i₀}(c)` of the `i₀`-th column are in oriented
+relation. -/
+theorem orientedRel_transvectionUnit_col {i : ι} (hi : i ≠ i₀) (t c : A) :
+    I.OrientedRel i₀ t (transvectionUnit hi (t * c) : Matrix ι ι A)
+      (transvectionUnit hi c : Matrix ι ι A) := by
+  have h (c : A) (k l : ι) : (transvectionUnit hi c : Matrix ι ι A) k l =
+      (1 : Matrix ι ι A) k l + if i = k ∧ i₀ = l then c else 0 := by
+    rw [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, Matrix.single_apply]
+  refine orientedRel_iff.2 ⟨⟨0, I.zero_mem, by simp [h, hi], by simp [h, hi]⟩, fun k hk ↦ ?_,
+    fun l hl ↦ ?_, fun k l _ hl ↦ ?_⟩
+  · simp [h, Matrix.one_apply_ne hk]
+  · simp [h, hi, Matrix.one_apply_ne hl.symm]
+  · simp [h, hl.symm]
 
 namespace OrientedRel
 

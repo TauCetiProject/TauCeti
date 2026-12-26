@@ -462,10 +462,8 @@ theorem mem_leftMultipliers_of_forall_apply_last
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j) :
     g ∈ (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
   have hmem : (g : GL (Fin (n + 1)) A) ∈
-      Set.range (uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) := by
-    rw [range_uncurry_leftCornerGL, SetLike.mem_coe, mem_columnRowFixingSubgroup_iff]
-    exact ⟨fun _ h ↦ (Set.notMem_empty _ h).elim, fun i hi j ↦ by
-      rw [Set.mem_singleton_iff.1 hi]; exact hg j⟩
+      Set.range (uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) :=
+    mem_range_uncurry_leftCornerGL_iff.2 hg
   obtain ⟨⟨a, y⟩, hay⟩ := hmem
   have hk := g.property
   rw [← hay, uncurry_apply_pair, leftCornerGL_mem_ker_map_quotientMk_iff] at hk
