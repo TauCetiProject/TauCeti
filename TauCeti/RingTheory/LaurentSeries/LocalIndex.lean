@@ -98,7 +98,7 @@ their local primitives.
 * `TauCeti.exists_mul_logLaurentDerivative_eq`: in characteristic zero every power series has a
   logarithm.
 * `TauCeti.snd_eq_order_of_mul_logLaurentDerivative_eq`: the logarithmic coefficient of a
-  logarithm of `φ` is the order of `φ`.
+  logarithm of a nonzero Laurent series is its order.
 * `TauCeti.logLaurentDerivative_logLaurentSubst`: the chain rule `d(φ*F) = dF (φ) dφ`.
 * `TauCeti.logLaurentIndex_logLaurentSubst`: `B(φ*F, φ*G) = n B(F, G)` for `φ` of order `n`.
 
@@ -451,40 +451,30 @@ theorem algebraMap_trace_logLaurentIndex_eq_sum_embeddings {K L : Type*} [Field 
 
 end CoefficientTrace
 
-/-- The logarithmic coefficient of a logarithm of a nonzero power series `φ` is the order of `φ`.
-The coefficients lie in any ring without zero divisors, and the constant coefficient of
-`φ` need not vanish. -/
+/-- The logarithmic coefficient of a logarithm of a nonzero Laurent series `f` is the order of `f`.
+The coefficients lie in any ring without zero divisors. -/
 theorem snd_eq_order_of_mul_logLaurentDerivative_eq {R : Type*} [Ring R] [NoZeroDivisors R]
-    {φ : R⟦X⟧} (hφ₀ : φ ≠ 0) {Λ : R⸨X⸩ × R}
-    (hΛ : (φ : R⸨X⸩) * logLaurentDerivative R Λ = LaurentSeries.derivative R (φ : R⸨X⸩)) :
-    Λ.2 = (φ.order.toNat : R) := by
+    {f : R⸨X⸩} (hf : f ≠ 0) {Λ : R⸨X⸩ × R}
+    (hΛ : f * logLaurentDerivative R Λ = LaurentSeries.derivative R f) : Λ.2 = (f.order : R) := by
   rw [← coeff_neg_one_logLaurentDerivative (R := R) Λ]
   generalize logLaurentDerivative R Λ = D at hΛ ⊢
-  have hφ' : (φ : R⸨X⸩) ≠ 0 := (map_ne_zero_iff _ ofPowerSeries_injective).mpr hφ₀
-  have hn := PowerSeries.order_coe φ
-  generalize (φ : R⸨X⸩) = f at *
-  have hd (m : ℤ) : (f * D).coeff m = (m + 1) • f.coeff (m + 1) := by
-    simp [hΛ, LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_coeff]
-  -- the lowest coefficient of `f * D` is a multiple of a coefficient of `f`, so `-1 ≤ D.order`
+  -- Differentiation lowers the order by at most one, so `D` has order at least `-1`.
   have hD : -1 ≤ D.order := by
     rcases eq_or_ne D 0 with rfl | hD
     · simp
-    have h := hd (f.order + D.order)
-    rw [coeff_mul_order_add_order] at h
-    have := order_le_of_coeff_ne_zero (x := f) (g := f.order + D.order + 1) fun h' ↦
-      mul_ne_zero (leadingCoeff_ne_zero.2 hφ') (leadingCoeff_ne_zero.2 hD)
-        (by rw [h, h', smul_zero])
+    have h := LaurentSeries.orderTop_le_orderTop_derivative_add_one (R := R) f
+    rw [← hΛ, orderTop_mul, ← order_eq_orderTop_of_ne_zero hf,
+      ← order_eq_orderTop_of_ne_zero hD] at h
+    norm_cast at h
     omega
-  -- compare the coefficients of `X ^ (f.order - 1)`
+  -- Compare the coefficients of `X ^ (f.order - 1)`.
   have h : (f * D).coeff (f.order + -1) = f.leadingCoeff * D.coeff (-1) := by
-    rcases hD.eq_or_lt with hD | hD
-    · rw [hD, coeff_mul_order_add_order, leadingCoeff_eq (x := D)]
-    · rw [coeff_eq_zero_of_lt_order hD, mul_zero]
-      rcases eq_or_ne D 0 with rfl | hD0
-      · simp
-      exact coeff_eq_zero_of_lt_order (by rw [order_mul hφ' hD0]; omega)
-  rw [hd, neg_add_cancel_right, ← leadingCoeff_eq, zsmul_eq_mul, (Int.cast_commute _ _).eq] at h
-  rw [← mul_left_cancel₀ (leadingCoeff_ne_zero.2 hφ') h, hn, Int.cast_natCast]
+    rw [leadingCoeff_eq]
+    exact coeff_mul_add_of_forall_le (fun _ hi ↦ order_le_of_coeff_ne_zero hi)
+      fun _ hj ↦ hD.trans (order_le_of_coeff_ne_zero hj)
+  rw [hΛ, ← sub_eq_add_neg, LaurentSeries.coeff_derivative_order_sub_one, zsmul_eq_mul,
+    (Int.cast_commute _ _).eq] at h
+  exact (mul_left_cancel₀ (leadingCoeff_ne_zero.2 hf) h).symm
 
 section Substitution
 
