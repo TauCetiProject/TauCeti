@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.KoszulComplex.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The tower of Koszul complexes on powers
@@ -74,7 +73,7 @@ theorem powerTower_map_f {m n : ℕᵒᵖ} (f : m ⟶ n) (k : ℕ) :
 
 /-- The transitions fix scalars. -/
 @[simp↓]
-theorem powerTower_map_zero {m n : ℕᵒᵖ} (f : m ⟶ n) :
+theorem powerTower_map_f_zero {m n : ℕᵒᵖ} (f : m ⟶ n) :
     ((powerTower x).map f).f 0 = 𝟙 (ModuleCat.of R (⋀[R]^0 (ι → R))) := by
   rw [powerTower_map_f]
   apply ModuleCat.hom_ext
@@ -85,7 +84,7 @@ theorem powerTower_map_zero {m n : ℕᵒᵖ} (f : m ⟶ n) :
 
 /-- The generators at level `n+1` map to `xᵢ eᵢ` at level `n`. -/
 @[simp↓]
-theorem powerTower_transition_one (n : ℕ) (z : ⋀[R]^1 (ι → R)) :
+theorem oneEquiv_powerTower_transition (n : ℕ) (z : ⋀[R]^1 (ι → R)) :
     exteriorPower.oneEquiv R (ι → R) (((powerTower x).term 1).transition n z) =
       x * exteriorPower.oneEquiv R (ι → R) z := by
   rw [ModuleTower.transition_def, Functor.comp_map, eval_map, powerTower_map_f]
@@ -119,29 +118,32 @@ theorem cochainPowerTowerHomologyIso_inv_app (k : ℕ) (n : ℕᵒᵖ) :
     (j := k) (j' := -(k : ℤ)) (by simp)).hom).mp
   rw [Iso.inv_hom_id, ← cochainPowerTowerHomologyIso_hom_app, Iso.inv_hom_id_app]
 
+-- Match both transition formulas before simplification rewrites the tower objects.
 /-- On zeroth homology the transition from `m` to `n` is reduction modulo the
 `(n+1)`-st powers of the entries. -/
+@[simp↓]
 theorem homologyZeroEquivSpan_powerTower_transitionOfLE {n m : ℕ} (h : n ≤ m)
     (z : ((powerTower x).obj (op m)).homology 0) :
     homologyZeroEquivSpan (x ^ (n + 1))
         (((powerTower x).homology 0).transitionOfLE h z) =
-      Ideal.Quotient.factor (show Ideal.span (Set.range (x ^ (m + 1))) ≤
-          Ideal.span (Set.range (x ^ (n + 1))) from by
-        refine Ideal.span_le.mpr ?_
-        rintro _ ⟨i, rfl⟩
-        exact Ideal.mem_of_dvd _ (pow_dvd_pow (x i) (Nat.succ_le_succ h))
-          (Ideal.subset_span (s := Set.range (x ^ (n + 1))) ⟨i, rfl⟩))
+      Ideal.Quotient.factor (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦
+        Ideal.mem_of_dvd _ (pow_dvd_pow (x i) (Nat.succ_le_succ h))
+          (Ideal.subset_span (s := Set.range (x ^ (n + 1))) ⟨i, rfl⟩)))
         (homologyZeroEquivSpan (x ^ (m + 1)) z) := by
-  let K := (powerTower x).obj (op m)
-  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
-    (K.pOpcycles 0 ≫ (ChainComplex.isoHomologyι₀ K).inv)).mp inferInstance z
-  rw [ModuleTower.transitionOfLE_def, Functor.comp_map, homologyFunctor_map,
-    ← ModuleCat.comp_apply, Category.assoc,
-    ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap,
-    powerTower_map_zero]
-  -- The degree-zero terms of both Koszul complexes reduce to the same exterior power.
-  erw [Category.id_comp]
-  simp only [ConcreteCategory.comp_apply]
-  erw [homologyZeroEquivSpan_apply, homologyZeroEquivSpan_apply, Ideal.Quotient.factor_mk]
+  rw [ModuleTower.transitionOfLE_def, Functor.comp_map, homologyFunctor_map]
+  dsimp only [powerTower]
+  apply homologyZeroEquivSpan_homologyMap_map
+
+/-- A single step on zeroth homology reduces modulo the preceding powers. -/
+@[simp↓]
+theorem homologyZeroEquivSpan_powerTower_transition (n : ℕ)
+    (z : ((powerTower x).obj (op (n + 1))).homology 0) :
+    homologyZeroEquivSpan (x ^ (n + 1)) (((powerTower x).homology 0).transition n z) =
+      Ideal.Quotient.factor (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦
+        Ideal.mem_of_dvd _ (pow_dvd_pow (x i) (Nat.le_succ (n + 1)))
+          (Ideal.subset_span (s := Set.range (x ^ (n + 1))) ⟨i, rfl⟩)))
+        (homologyZeroEquivSpan (x ^ (n + 2)) z) := by
+  rw [← ModuleTower.transitionOfLE_succ]
+  exact homologyZeroEquivSpan_powerTower_transitionOfLE x (Nat.le_succ n) z
 
 end TauCeti.koszulComplex
