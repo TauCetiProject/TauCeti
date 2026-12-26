@@ -55,7 +55,7 @@ groups on `Over S`, and is therefore a commutative group object
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pow_left_apply_eq_zero_of_left_apply_eq_zero`: where
   a point of `E` vanishes, so do its powers.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isPullback_and_zero_comp_eq`: a pullback
-  projection can be chosen to send the origin to a prescribed section.
+  projection can be chosen to send the origin to any point over the base change map.
 
 ## References
 
@@ -345,15 +345,14 @@ theorem pow_left_apply_eq_zero_of_left_apply_eq_zero {P : 𝟙_ (Over S) ⟶ Ove
 
 end Points
 
-/-- If `E` is the base change of `X` along `p` and `s` is a section after base change along `p`,
-the pullback projection to `X` can be chosen so that the origin of `E` lies over `s`. -/
-theorem exists_isPullback_and_zero_comp_eq {S X : Scheme.{u}} {π : X ⟶ S} {s : S ⟶ X}
-    {S' : Scheme.{u}} {p : S' ⟶ S} (E : EllipticCurveGeom S')
-    {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) (hs : p ≫ s ≫ π = p) :
-    ∃ g' : E.carrier ⟶ X, IsPullback g' E.structureMap π p ∧ E.zero ≫ g' = p ≫ s := by
+/-- If `E` is the base change of `X` along `p`, the pullback projection to `X` can be chosen
+to send the origin of `E` to any lift `x` of `p` through `π`. -/
+theorem exists_isPullback_and_zero_comp_eq {S X : Scheme.{u}} {π : X ⟶ S}
+    {S' : Scheme.{u}} {p : S' ⟶ S} (E : EllipticCurveGeom S') {g : E.carrier ⟶ X}
+    {x : S' ⟶ X} (H : IsPullback g E.structureMap π p) (hx : x ≫ π = p) :
+    ∃ g' : E.carrier ⟶ X, IsPullback g' E.structureMap π p ∧ E.zero ≫ g' = x := by
   let P : 𝟙_ (Over S') ⟶ Over.mk E.structureMap :=
-    Over.homMk (H.lift (p ≫ s) (𝟙 S') (by simp [hs]))
-      (H.lift_snd _ _ _)
+    Over.homMk (H.lift x (𝟙 S') (by simp [hx])) (H.lift_snd _ _ _)
   let t := leftTranslation P
   have ht : t.hom.left ≫ E.structureMap = E.structureMap := Over.w t.hom
   refine ⟨t.hom.left ≫ g, ?_, ?_⟩
