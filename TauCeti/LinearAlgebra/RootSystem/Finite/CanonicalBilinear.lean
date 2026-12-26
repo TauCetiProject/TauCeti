@@ -25,6 +25,8 @@ and for `RootPairing.pairingIn`; this file states it for `RootPairing.RootForm` 
 * `RootPairing.rootForm_root_self_mul_coroot'`: `B(αₖ, αₖ) ⟨x, αₖ^∨⟩ = 2 B(αₖ, x)`, the pointwise
   form of Mathlib's `RootPairing.rootForm_self_smul_coroot`, and
   `RootPairing.two_mul_corootForm_coroot_apply`, the corresponding identity for the coroot form.
+* `RootPairing.sum_smul_root_eq_zero_of_forall_mul_coroot'_nonpos`: a combination `x = ∑ᵢ cᵢ αᵢ`
+  of roots with `cᵢ ⟨x, αᵢ^∨⟩ ≤ 0` for all `i` vanishes.
 * `RootPairing.corootForm_comm`, `RootPairing.zero_le_corootForm`: the coroot form is symmetric and
   positive semidefinite.
 * `RootPairing.coroot_add_coroot_mem_or_eq_zero`: the sum of two coroots at an obtuse angle for the
@@ -59,6 +61,27 @@ lemma rootForm_root_self_mul_coroot' (k : ι) (x : M) :
     P.RootForm (P.root k) (P.root k) * P.coroot' k x = 2 * P.RootForm (P.root k) x := by
   simpa [two_mul, toLinearMap_apply_apply_Polarization, -Polarization_apply] using
     congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
+
+omit [Fintype ι] in
+/-- **Anisotropy in coordinates.** A combination `x = ∑ᵢ cᵢ αᵢ` of roots with `cᵢ ⟨x, αᵢ^∨⟩ ≤ 0`
+for all `i` vanishes: up to positive factors these numbers are the summands of `B(x, x)`. -/
+theorem sum_smul_root_eq_zero_of_forall_mul_coroot'_nonpos [Finite ι] {s : Finset ι} {c : ι → R}
+    (h : ∀ i ∈ s, c i * P.coroot' i (∑ j ∈ s, c j • P.root j) ≤ 0) :
+    ∑ j ∈ s, c j • P.root j = 0 := by
+  have := Fintype.ofFinite ι
+  set x := ∑ j ∈ s, c j • P.root j with hx
+  refine P.eq_zero_of_mem_rootSpan_of_rootForm_self_eq_zero
+    (sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩))
+    ((P.zero_le_rootForm x).antisymm' ?_)
+  have hsum (y : M) : P.RootForm x y = ∑ j ∈ s, c j * P.RootForm (P.root j) y := by
+    simp [hx, LinearMap.sum_apply]
+  have h2 : 2 * P.RootForm x x =
+      ∑ j ∈ s, P.RootForm (P.root j) (P.root j) * (c j * P.coroot' j x) := by
+    rw [hsum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [mul_left_comm, ← rootForm_root_self_mul_coroot', mul_left_comm]
+  exact nonpos_of_mul_nonpos_right (h2.trans_le (Finset.sum_nonpos fun j hj ↦
+    mul_nonpos_of_nonneg_of_nonpos (P.zero_le_rootForm _) (h j hj))) two_pos
 
 /-! ### The coroot form -/
 

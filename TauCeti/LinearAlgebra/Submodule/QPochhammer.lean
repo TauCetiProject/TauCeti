@@ -7,19 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Submodule.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 
 /-!
 # The q-binomial theorem over the subspaces of a finite vector space
 
-Let `K` be a finite division ring with `q = Nat.card K` elements and `V` a `K`-vector space with
-finitely many subspaces. Grouping the subspaces `U : Submodule K V` by dimension
-`d = Module.finrank K U`, counting the `d`-dimensional subspaces by the Gaussian binomial
-coefficient `TauCeti.card_submodule_finrank_eq_gaussianBinomial`, and applying Cauchy's `q`-binomial
-theorem `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial` gives, over every commutative
-semiring `R`,
+Let `K` be a division ring, let `q = Nat.card K`, and let `V` be a `K`-vector space with finitely
+many subspaces. Grouping the subspaces `U : Submodule K V` by dimension
+(`TauCeti.sum_submodule_apply_finrank_eq_sum_mul`) and applying Cauchy's `q`-binomial theorem
+`TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial` gives, over every commutative semiring `R`,
 `∑ U : Submodule K V, q ^ (dim U).choose 2 * z ^ dim U = ∏ i < dim V, (1 + q ^ i * z)`
 (`TauCeti.sum_submodule_pow_choose_mul_pow`).
 
@@ -44,8 +40,8 @@ as the finite `q`-Pochhammer product `TauCeti.qPochhammer x q (Module.finrank K 
 ## Provenance
 
 Adapted and generalized (from `ℂ`, `[Field k]`, and `n → k` to arbitrary `[CommSemiring R]` /
-`[CommRing R]`, `[DivisionRing K] [Finite K]`, and arbitrary vector spaces `V` or submodules `W`
-with finitely many submodules, using `TauCeti.card_submodule_finrank_eq_gaussianBinomial` and
+`[CommRing R]`, `[DivisionRing K]`, and arbitrary vector spaces `V` or submodules `W`
+with finitely many submodules, using `TauCeti.sum_submodule_apply_finrank_eq_sum_mul` and
 Cauchy's `q`-binomial theorem) from `New.q_binomial_submodule` in
 `grh/src/Lib/General/Combinatorics.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -58,44 +54,23 @@ open Finset Module
 
 namespace TauCeti
 
-variable {K V : Type*} [DivisionRing K] [Finite K] [AddCommGroup V] [Module K V]
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
 /-- **The `q`-binomial theorem over subspaces.** For a vector space `V` with finitely many subspaces
-over a finite division ring `K` with `q = Nat.card K` elements and any element `z` of a commutative
-semiring `R`,
+over a division ring `K`, with `q = Nat.card K`, and any element `z` of a commutative semiring `R`,
 `∑ U : Submodule K V, q ^ (dim U).choose 2 * z ^ dim U = ∏ i < dim V, (1 + q ^ i * z)`. -/
 theorem sum_submodule_pow_choose_mul_pow {R : Type*} [CommSemiring R]
     [Fintype (Submodule K V)] (z : R) :
     ∑ U : Submodule K V,
         (Nat.card K : R) ^ (finrank K U).choose 2 * z ^ finrank K U =
       ∏ i ∈ range (finrank K V), (1 + (Nat.card K : R) ^ i * z) := by
-  classical
-  have : Fintype K := Fintype.ofFinite K
-  have : Finite V := finite_of_finite_submodule (K := K)
-  have hmaps : ∀ U ∈ (univ : Finset (Submodule K V)), finrank K U ∈ range (finrank K V + 1) :=
-    fun U _ ↦ mem_range.2 (Nat.lt_succ_of_le (Submodule.finrank_le U))
-  rw [← sum_fiberwise_of_maps_to hmaps,
-    prod_one_add_pow_mul_eq_sum_gaussianBinomial (Nat.card K : R) z (finrank K V)]
-  refine sum_congr rfl fun k _ ↦ ?_
-  have hsum :
-      ∑ U ∈ univ.filter (fun U : Submodule K V ↦ finrank K U = k),
-          ((Nat.card K : R) ^ (finrank K U).choose 2 * z ^ finrank K U) =
-        #(univ.filter (fun U : Submodule K V ↦ finrank K U = k)) •
-          ((Nat.card K : R) ^ k.choose 2 * z ^ k) :=
-    sum_eq_card_nsmul fun U hU ↦ by rw [(mem_filter.1 hU).2]
-  have hcard :
-      (#(univ.filter (fun U : Submodule K V ↦ finrank K U = k)) : R) =
-        gaussianBinomial (Nat.card K : R) (finrank K V) k := by
-    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-      card_submodule_finrank_eq_gaussianBinomial k, ← Nat.card_eq_fintype_card]
-    simpa only [eq_natCast] using
-      map_gaussianBinomial (Nat.castRingHom R) (Nat.card K) (finrank K V) k
-  rw [hsum, nsmul_eq_mul, hcard]
-  ring
+  rw [sum_submodule_apply_finrank_eq_sum_mul fun k ↦ (Nat.card K : R) ^ k.choose 2 * z ^ k,
+    prod_one_add_pow_mul_eq_sum_gaussianBinomial]
+  exact sum_congr rfl fun k _ ↦ by ring
 
 /-- **The `q`-Pochhammer identity over subspaces.** For a vector space `V` with finitely many
-subspaces over a finite division ring `K` with `q = Nat.card K` elements and any element `x` of a
-commutative ring `R`,
+subspaces over a division ring `K`, with `q = Nat.card K`, and any element `x` of a commutative
+ring `R`,
 `∑ U : Submodule K V, (-x) ^ dim U * q ^ (dim U).choose 2 = qPochhammer x q (dim V)`. -/
 theorem sum_submodule_neg_pow_mul_pow_choose {R : Type*} [CommRing R]
     [Fintype (Submodule K V)] (x : R) :
@@ -126,8 +101,8 @@ theorem sum_submodule_le_pow_choose_mul_pow {R : Type*} [CommSemiring R] {W : Su
   rw [hval, Submodule.finrank_map_subtype_eq]
 
 /-- Submodule-bounded `q`-Pochhammer identity: for any submodule `W : Submodule K V` with finitely
-many submodules over a finite division ring `K` with `q = Nat.card K` elements and `x` in a
-commutative ring `R`,
+many submodules over a division ring `K`, with `q = Nat.card K`, and `x` in a commutative
+ring `R`,
 `∑ U : {U : Submodule K V // U ≤ W}, (-x) ^ dim U * q ^ (dim U).choose 2 = qPochhammer x q (dim W)`.
 -/
 theorem sum_submodule_le_neg_pow_mul_pow_choose {R : Type*} [CommRing R] {W : Submodule K V}

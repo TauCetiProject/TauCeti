@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 
 /-!
@@ -86,8 +85,8 @@ theorem toDistr_toBesselPotentialSpace_iteratedLineDerivL (k j : ℕ) (m : Fin j
     rw [iteratedLineDerivL_succ, ContinuousLinearMap.comp_apply, ih,
       ← lineDerivOp_toDistr_toBesselPotentialSpace_of_hasWeakLineDerivOn hp hp_top hp hp_top
         (hasWeakLineDerivOn_lineDerivL (m 0) (k + j) u),
-      ← fourierMultiplierCLM_two_pi_I_smul_inner, iteratedLineDerivOp_fourierMultiplierCLM
-        (by fun_prop), fourierMultiplierCLM_two_pi_I_smul_inner,
+      ← fourierMultiplierCLM_two_pi_I_smul_inner, iteratedLineDerivOp_fourierMultiplierCLM,
+      fourierMultiplierCLM_two_pi_I_smul_inner,
       LineDeriv.iteratedLineDerivOp_succ_left]
     -- `k + j + 1` and `k + (j + 1)` are the same order, by the defining equation of `Nat.add`.
     rfl

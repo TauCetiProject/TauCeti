@@ -200,10 +200,10 @@ theorem isLeftTNilpotent_of_isSuperfluous_smul_top_finsupp {J : Ideal A}
   -- Bass's module: for a sequence `a` in `J` without vanishing initial product, the submodule
   -- `D (ℕ →₀ A)` spanned by the `eᵢ - a i • eᵢ₊₁` supplements `J • (ℕ →₀ A)`, yet a preimage `f`
   -- of `e₀` would have `f n = a 0 * ⋯ * a (n - 1) ≠ 0` for every `n`.
-  set D : (ℕ →₀ A) →ₗ[A] ℕ →₀ A := LinearMap.id - bassShift a with hD
+  set D : (ℕ →₀ A) →ₗ[A] ℕ →₀ A := bassDiff a with hD
   have hsup : J • ⊤ ⊔ LinearMap.range D = ⊤ := by
     refine eq_top_iff.mpr fun f _ ↦ ?_
-    have hf : f = bassShift a f + D f := by simp [hD]
+    have hf : f = bassShift a f + D f := by simp [hD, bassDiff_def]
     rw [hf]
     exact Submodule.add_mem_sup (bassShift_mem_smul_top ha f) (LinearMap.mem_range_self _ f)
   obtain ⟨f, hf⟩ : Finsupp.single 0 1 ∈ LinearMap.range D :=
@@ -212,11 +212,10 @@ theorem isLeftTNilpotent_of_isSuperfluous_smul_top_finsupp {J : Ideal A}
   have hcoef : ∀ n, f n = ((List.range n).map a).prod := by
     intro n
     induction n with
-    | zero => simpa [hD, bassShift_apply_zero] using congrArg (· 0) hf
+    | zero => simpa [hD] using congrArg (· 0) hf
     | succ n ih =>
       have hn := congrArg (· (n + 1)) hf
-      simp only [hD, LinearMap.sub_apply, LinearMap.id_apply, sub_apply,
-        bassShift_apply_succ, Finsupp.single_apply] at hn
+      simp only [hD, bassDiff_apply_succ, Finsupp.single_apply] at hn
       rw [List.prod_range_succ, ← ih]
       simpa [sub_eq_zero] using hn
   obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset f.support

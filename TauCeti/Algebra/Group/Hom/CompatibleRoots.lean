@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Hom.Basic
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.Data.Rat.Lemmas
@@ -29,6 +30,11 @@ This is the construction behind the character of rational exponents
 
 * `TauCeti.ratHomOfCompatibleRoots z hz`: the homomorphism `Multiplicative ℚ →* G` sending
   `k / n` to `z n ^ k`, for a compatible system of roots `z`.
+* `TauCeti.compatibleRoots G`: the group of compatible systems of roots in a commutative group `G`.
+  It is the limit of the copies of `G` indexed by the positive integers, ordered by divisibility,
+  along the power maps.
+* `TauCeti.ratHomEquivCompatibleRoots G`: the group isomorphism between `Multiplicative ℚ →* G`
+  and the compatible systems of roots in `G`.
 
 ## Main results
 
@@ -120,5 +126,53 @@ theorem eq_ratHomOfCompatibleRoots {f : Multiplicative ℚ →* G}
     rw [Rat.coe_pnatDen, zsmul_eq_mul, ← div_eq_mul_inv, Rat.num_div_den, ofAdd_toAdd]
   conv_lhs => rw [hq, ofAdd_zsmul, map_zpow]
   exact congrArg (· ^ q.toAdd.num) (hf q.toAdd.pnatDen)
+
+section CommGroup
+
+variable (G : Type*) [CommGroup G]
+
+/-- The group of compatible systems of roots in a commutative group `G`: the families
+`z : ℕ+ → G` with `z (m * n) ^ m = z n`, under pointwise multiplication. -/
+def compatibleRoots : Subgroup (ℕ+ → G) where
+  carrier := {z | ∀ m n : ℕ+, z (m * n) ^ (m : ℕ) = z n}
+  one_mem' _ _ := one_pow _
+  mul_mem' hz hw m n := by rw [Pi.mul_apply, mul_pow, hz m n, hw m n, Pi.mul_apply]
+  inv_mem' hz m n := by rw [Pi.inv_apply, inv_pow, hz m n, Pi.inv_apply]
+
+variable {G}
+
+/-- Membership in `compatibleRoots G` is the compatibility of the roots. -/
+@[simp]
+theorem mem_compatibleRoots {z : ℕ+ → G} :
+    z ∈ compatibleRoots G ↔ ∀ m n : ℕ+, z (m * n) ^ (m : ℕ) = z n :=
+  Iff.rfl
+
+variable (G) in
+/-- Homomorphisms from `ℚ` to a commutative group `G` are the compatible systems of roots in `G`:
+`f` corresponds to the family of the `f (1 / n)`. -/
+def ratHomEquivCompatibleRoots : (Multiplicative ℚ →* G) ≃* compatibleRoots G where
+  toFun f := ⟨fun n ↦ f (ofAdd ((n : ℕ) : ℚ)⁻¹), fun m n ↦ by
+    rw [← map_pow, ← ofAdd_nsmul, PNat.mul_coe, Nat.cast_mul, nsmul_eq_mul, mul_inv,
+      mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr m.ne_zero)]⟩
+  invFun z := ratHomOfCompatibleRoots z.val (mem_compatibleRoots.mp z.property)
+  left_inv f := (eq_ratHomOfCompatibleRoots _ _ fun _ ↦ rfl).symm
+  right_inv z := Subtype.ext <| funext fun n ↦
+    ratHomOfCompatibleRoots_ofAdd_inv_natCast z.val _ n
+  map_mul' _ _ := rfl
+
+/-- The system of roots of `f : Multiplicative ℚ →* G` consists of the values `f (1 / n)`. -/
+@[simp]
+theorem coe_ratHomEquivCompatibleRoots_apply (f : Multiplicative ℚ →* G) (n : ℕ+) :
+    (ratHomEquivCompatibleRoots G f : ℕ+ → G) n = f (ofAdd ((n : ℕ) : ℚ)⁻¹) :=
+  (rfl)
+
+/-- The homomorphism of a compatible system of roots is `ratHomOfCompatibleRoots`. -/
+@[simp]
+theorem ratHomEquivCompatibleRoots_symm_apply (z : compatibleRoots G) :
+    (ratHomEquivCompatibleRoots G).symm z =
+      ratHomOfCompatibleRoots z.val (mem_compatibleRoots.mp z.property) :=
+  (rfl)
+
+end CommGroup
 
 end TauCeti
