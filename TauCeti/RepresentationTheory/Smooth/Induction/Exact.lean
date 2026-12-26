@@ -23,7 +23,8 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 Let `G` be a locally profinite group (a nonarchimedean, weakly locally compact topological group),
 `H` a subgroup of `G` and `A` a commutative ring. This file proves that the induction functors on
-smooth representations are exact under the standard hypotheses:
+smooth representations are exact under the standard hypotheses. The statements for an open subgroup
+and for the trivial subgroup hold over every ring `A`:
 
 * compact induction `c-Ind_H^G` is exact, for every subgroup `H`; if `H` is open, it is exact for
   every topological group `G` with separately continuous multiplication, since it is then left
@@ -227,7 +228,7 @@ namespace TauCeti.SmoothRep
 
 universe u v w
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-- Let `Φ` be a functor on smooth representations of a subgroup `H` whose values are spaces of
 coinduced functions on `G`, embedded by `ι` and acted on by postcomposition. Then `Φ` sends an
@@ -258,14 +259,7 @@ private theorem exact_map_of_lift [SeparatelyContinuousMul G] {H : Subgroup G}
 
 section Induction
 
-variable [SeparatelyContinuousMul G] (A) (H : Subgroup G)
-
-/-- **Smooth induction is left exact**, being right adjoint to restriction. -/
-instance preservesFiniteLimits_indFunctor : PreservesFiniteLimits (indFunctor.{u, v, w} A H) :=
-  have := (resIndAdjunction A H).rightAdjoint_preservesLimits.{0, 0}
-  PreservesLimitsOfSize.preservesFiniteLimits.{0, 0} _
-
-variable {A H}
+variable [SeparatelyContinuousMul G] {H : Subgroup G}
 
 /-- Smooth induction sends an exact sequence `X₁ → X₂ → X₃` to an exact sequence as soon as every
 smooth coinduced function with values in the image of `X₁ → X₂` lifts to `X₁`. -/
@@ -305,7 +299,19 @@ instance preservesHomology_indFunctor_bot :
   refine ((Functor.exact_tfae (indFunctor.{u, v, w} A (⊥ : Subgroup G))).out 2 3).1 ?_
   exact fun _ hS ↦ exact_map_indFunctor_bot hS
 
-variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+end Induction
+
+section Induction
+
+variable {A : Type u} [CommRing A] [SeparatelyContinuousMul G]
+
+variable (A) (H : Subgroup G) in
+/-- **Smooth induction is left exact**, being right adjoint to restriction. -/
+instance preservesFiniteLimits_indFunctor : PreservesFiniteLimits (indFunctor.{u, v, w} A H) :=
+  have := (resIndAdjunction A H).rightAdjoint_preservesLimits.{0, 0}
+  PreservesLimitsOfSize.preservesFiniteLimits.{0, 0} _
+
+variable {H : Subgroup G} [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
 /-- **Smooth induction is exact** from a closed subgroup `H` of a locally profinite group whose
 compact open subgroups have invertible pro-order in `A`: it sends exact sequences of smooth
@@ -344,7 +350,8 @@ end Induction
 
 section CompactInduction
 
-variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
+variable {A : Type u} [CommRing A] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+  {H : Subgroup G}
 
 /-- **Compact induction is exact**: for any subgroup `H` of a locally profinite group, compact
 induction sends exact sequences of smooth representations of `H` to exact sequences. -/
@@ -376,14 +383,14 @@ variable [SeparatelyContinuousMul G] (U : OpenSubgroup G)
 
 /-- Compact induction from an open subgroup preserves finite limits. -/
 theorem preservesFiniteLimits_cIndFunctor_openSubgroup :
-    PreservesFiniteLimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
+    PreservesFiniteLimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
   Functor.preservesFiniteLimits_of_preservesHomology _
 
 /-- Compact induction from an open subgroup preserves finite colimits. -/
 theorem preservesFiniteColimits_cIndFunctor_openSubgroup :
-    PreservesFiniteColimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
+    PreservesFiniteColimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
   Functor.preservesFiniteColimits_of_preservesHomology _
 
 end OpenSubgroup
