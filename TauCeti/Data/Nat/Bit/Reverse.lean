@@ -124,8 +124,7 @@ theorem bitReverse_succ' (t k : ℕ) :
   simp [bitReverse_add t 1, bitReverse_succ 0, toNat_testBit, -testBit_zero]
 
 /-- If `n.choose k` is odd for some `0 < k < 2 ^ t`, then adding `k` to `n` lowers the reversal of
-the low `t` bits. For by Lucas' theorem the lowest set bit of `k` is also a set bit of `n`, and it
-is the lowest bit of `n` that changes. -/
+the low `t` bits. -/
 theorem bitReverse_add_lt_of_odd_choose {t n k : ℕ} (hk : k < 2 ^ t) (hk₀ : k ≠ 0)
     (h : Odd (n.choose k)) : bitReverse t (n + k) < bitReverse t n := by
   induction t generalizing n k with

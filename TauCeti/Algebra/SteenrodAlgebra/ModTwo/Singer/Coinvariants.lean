@@ -148,10 +148,10 @@ theorem single_mem_augmentationIdeal_smul_top {r : ℤ} (hr : r ≠ -1) (a : M) 
       (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M))).toAddSubgroup)
     (fun i _ hi r a _ ↦ Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal hi)
       trivial) (fun h ↦ ?_) Submodule.mem_top
-  have h₁ := Int.natAbs_le_of_dvd_ne_zero h (by lia)
+  have h₁ : 2 ^ ((r + 1).natAbs + 1) ≤ (r + 1).natAbs :=
+    Nat.le_of_dvd (by lia) (Int.natCast_dvd.1 (by exact_mod_cast h))
   have h₂ := (r + 1).natAbs.lt_two_pow_self
-  rw [Int.natAbs_pow, pow_succ] at h₁
-  simp only [Int.reduceAbs] at h₁
+  rw [pow_succ] at h₁
   lia
 
 /-- The elements `x⁻¹ ⊗ Sq^i a` with `i > 0` of the Singer construction are decomposable. -/
@@ -216,15 +216,6 @@ theorem coinvariantsEquiv_symm_mk (a : M) :
   simp [LinearEquiv.symm_apply_eq]
 
 /-! ### The kernel of the augmentation -/
-
-/-- A surjective map `M → N` induces a surjective map between the kernels of the augmentations
-`R₊(M) → M` and `R₊(N) → N`. -/
-theorem exists_mem_ker_augmentation_map_eq {p : M →ₗ[ModTwoSteenrodAlgebra] N}
-    (hp : Function.Surjective p) {v : SingerModule N} (hv : v ∈ LinearMap.ker augmentation) :
-    ∃ w ∈ LinearMap.ker (augmentation (M := M)), map p w = v := by
-  obtain ⟨u, rfl⟩ := map_surjective hp v
-  rw [LinearMap.mem_ker, augmentation_map] at hv
-  exact ⟨u - single (-1) (augmentation u), by simp, by simp [hv]⟩
 
 /-- Every element of the kernel of the augmentation of the Singer construction is decomposable
 within the kernel. -/

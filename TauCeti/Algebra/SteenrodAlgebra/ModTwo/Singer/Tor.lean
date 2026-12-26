@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Coinvariants
 import TauCeti.Algebra.Homology.BalancedTor.LongExact
+import TauCeti.Algebra.Module.SnakeLemma
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Flat
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Cyclic
 import TauCeti.RingTheory.Flat.Balanced.Closure
@@ -64,50 +65,6 @@ namespace TauCeti.SingerModule.ModTwo
 
 open ModTwoSteenrodAlgebra
 
-/-! ### Functoriality of the kernel of the augmentation -/
-
-section KerMap
-
-variable {M N P : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCommGroup N]
-  [Module ModTwoSteenrodAlgebra N] [AddCommGroup P] [Module ModTwoSteenrodAlgebra P]
-  {f : M →ₗ[ModTwoSteenrodAlgebra] N} {g : N →ₗ[ModTwoSteenrodAlgebra] P}
-
-/-- The map between the kernels of the augmentations `R₊(M) → M` and `R₊(N) → N` induced by a linear
-map `M → N`. -/
-private def kerMap (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
-    LinearMap.ker (augmentation (M := M)) →ₗ[ModTwoSteenrodAlgebra]
-      LinearMap.ker (augmentation (M := N)) :=
-  (map f).restrict fun v hv ↦ by
-    rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hv, map_zero]
-
-@[simp]
-private theorem coe_kerMap (v : LinearMap.ker (augmentation (M := M))) :
-    (kerMap f v : SingerModule N) = map f v :=
-  LinearMap.coe_restrict_apply ..
-
-private theorem kerMap_injective (hf : Function.Injective f) : Function.Injective (kerMap f) :=
-  fun v w h ↦ Subtype.ext <| map_injective hf <| by rw [← coe_kerMap, h, coe_kerMap]
-
-private theorem kerMap_surjective (hf : Function.Surjective f) : Function.Surjective (kerMap f) :=
-  fun v ↦
-    have ⟨w, hw, hwv⟩ := exists_mem_ker_augmentation_map_eq hf v.property
-    ⟨⟨w, hw⟩, Subtype.ext (by rw [coe_kerMap, hwv])⟩
-
-private theorem kerMap_exact (hf : Function.Injective f) (h : Function.Exact f g) :
-    Function.Exact (kerMap f) (kerMap g) := by
-  refine fun v ↦ ⟨fun hv ↦ ?_, ?_⟩
-  · obtain ⟨w, hw⟩ := (map_exact h v.val).1 (by rw [← coe_kerMap, hv, ZeroMemClass.coe_zero])
-    have hw₀ : w ∈ LinearMap.ker augmentation :=
-      LinearMap.mem_ker.2 (hf (by rw [← augmentation_map, hw, v.property, map_zero]))
-    exact ⟨⟨w, hw₀⟩, Subtype.ext (by rw [coe_kerMap, hw])⟩
-  · rintro ⟨w, rfl⟩
-    refine Subtype.ext ?_
-    rw [coe_kerMap, coe_kerMap, (map_exact h).apply_apply_eq_zero, ZeroMemClass.coe_zero]
-
-end KerMap
-
-/-! ### `Tor` -/
-
 variable (R : Type t) [CommRing R] [Algebra R ModTwoSteenrodAlgebra]
   {K : ModuleCat.{v} ModTwoSteenrodAlgebraᵐᵒᵖ}
   (hK : ∀ a ∈ augmentationIdeal, ∀ x : K, op a • x = 0)
@@ -140,10 +97,14 @@ theorem isZero_balancedTor_ker_augmentation (M : Type v) [AddCommGroup M]
     have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
     have hi := (LinearMap.ker p).injective_subtype
     have hip : Function.Exact (LinearMap.ker p).subtype p := LinearMap.exact_subtype_ker_map p
-    have h := kerMap_exact (M := LinearMap.ker p) hi hip
+    have h := (map_exact hip).restrict_ker (N₁ := LinearMap.ker p) hi
+      (augmentation_comp_map _).symm (augmentation_comp_map p).symm
     have hS := ModuleCat.shortComplex_shortExact
       (ModuleCat.shortComplexOfCompEqZero _ _ h.linearMap_comp_eq_zero) h
-      (kerMap_injective hi) (kerMap_surjective hp)
+      (LinearMap.injective_restrict (map_injective hi) fun _ ↦ map_mem_ker_augmentation _) fun v ↦
+        have ⟨w, hw, hwv⟩ := exists_mem_ker_augmentation_map_eq hp v.property
+        ⟨⟨w, hw⟩, Subtype.ext ((LinearMap.coe_restrict_apply
+          (hf := fun _ ↦ map_mem_ker_augmentation p) _).trans hwv)⟩
     have : Module.BalancedFlat ModTwoSteenrodAlgebra (C (M →₀ ModTwoSteenrodAlgebra)) :=
       (Module.balancedFlat_iff_of_exact (Submodule.injective_subtype _) augmentation_surjective
         (LinearMap.exact_subtype_ker_map _)).1 inferInstance

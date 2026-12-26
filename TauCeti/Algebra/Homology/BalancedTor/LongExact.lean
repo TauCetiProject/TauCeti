@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 
-import Mathlib.Algebra.Category.Grp.Zero
-
 /-!
 # Dimension shifting for `Tor` over a ring
 
@@ -106,10 +104,11 @@ theorem isZero_balancedTor_succ_X₃ (hS : S.ShortExact) {M : ModuleCat.{v} Aᵐ
     IsZero (((BalancedTor R A (n + 1)).obj M).obj S.X₃) := by
   have h := ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map_isZero h₁).of_iso
     (hS.balancedTorSuccIso M n h₂ (h₁.eq_of_src _ _))
-  exact @ModuleCat.isZero_of_subsingleton _ _ _ (AddCommGrpCat.subsingleton_of_isZero h)
+  exact (IsZero.iff_id_eq_zero _).2 <|
+    (forget₂ _ AddCommGrpCat.{v}).map_injective (h.eq_of_src _ _)
 
-/-- Let `S` be a short exact sequence of left modules. If `Tor_k^A(M, S.X₁)` vanishes for `k = n` and
-for `k = n - 1`, the latter only if `n > 0`, then `S.g` induces an isomorphism from
+/-- Let `S` be a short exact sequence of left modules. If `Tor_k^A(M, S.X₁)` vanishes for `k = n`
+and for `k = n - 1`, the latter only if `n > 0`, then `S.g` induces an isomorphism from
 `Tor_n^A(M, S.X₂)` to `Tor_n^A(M, S.X₃)`. -/
 theorem isIso_balancedTor_map_g (hS : S.ShortExact) {M : ModuleCat.{v} Aᵐᵒᵖ} {n : ℕ}
     (h : ∀ k ≤ n, n ≤ k + 1 → IsZero (((BalancedTor R A k).obj M).obj S.X₁)) :

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.Ring.Periodic
-import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Multiplicity
 import Mathlib.Data.ZMod.Basic
 import TauCeti.RingTheory.Binomial
@@ -37,7 +36,8 @@ namespace TauCeti.Ring
 /-- **Periodicity of binomial coefficients modulo a prime.** For `k < p ^ n`, the binomial
 coefficient `binom(x, k)` modulo `p` depends only on the integer `x` modulo `p ^ n`. -/
 theorem choose_modEq_of_modEq {p : ℕ} [hp : Fact p.Prime] {n k : ℕ} (hk : k < p ^ n)
-    {x y : ℤ} (h : x ≡ y [ZMOD (p : ℤ) ^ n]) : _root_.Ring.choose x k ≡ _root_.Ring.choose y k [ZMOD p] := by
+    {x y : ℤ} (h : x ≡ y [ZMOD (p : ℤ) ^ n]) :
+    _root_.Ring.choose x k ≡ _root_.Ring.choose y k [ZMOD p] := by
   have key : Function.Periodic (fun r : ℤ ↦ ((_root_.Ring.choose r k : ℤ) : ZMod p)) (p ^ n) := by
     intro r
     -- In the Chu–Vandermonde sum all terms but one are divisible by `p`.
