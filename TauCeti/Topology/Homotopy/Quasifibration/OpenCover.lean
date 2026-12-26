@@ -18,11 +18,11 @@ intersection of the sets `Uᵢ`. Then `p` is a quasifibration
 numerable.
 
 For two open sets `U` and `V` this follows from the gluing theorem for homotopy-cartesian squares
-(`TauCeti.isHomotopyCartesian_restrictPreimage_union_left`): a square of restrictions of `p` between
-two sets over which `p` is a quasifibration is homotopy-cartesian, so over `U ∪ V` the homotopy
-fibres at the points of `U` are those over `U`, which are the fibres. An induction gives finite
-unions, and arbitrary unions follow because the disks which detect a homotopy-cartesian square have
-compact image in the base.
+(`TauCeti.isHomotopyCartesian_restrictPreimage_comp_inclusion_union_left`): a square of restrictions
+of `p` between two sets over which `p` is a quasifibration is homotopy-cartesian, so over `U ∪ V`
+the homotopy fibres at the points of `U` are those over `U`, which are the fibres. An induction
+gives finite unions, and arbitrary unions follow because the disks which detect a homotopy-cartesian
+square have compact image in the base.
 
 The intersections cannot be left out. Slit the sphere `S²` along the open arc
 `{z | 1/3 < z < 2/3}` of the real axis of `ℂ ∪ {∞}`, keeping each point of the arc on one of the two
@@ -68,9 +68,11 @@ theorem IsQuasifibration.restrictPreimage_union {U V : Set B} (hU : IsOpen U) (h
     (hpUV.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff h).2 fun b ↦
       hW.isWeakHomotopyEquivalence_ofFiber _
   have hUUV := (hpU.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff subset_union_left).1
-    (isHomotopyCartesian_restrictPreimage_union_left hU hV (hcart hpU _) (hcart hpV _))
+    (isHomotopyCartesian_restrictPreimage_comp_inclusion_union_left hU hV (hcart hpU _)
+      (hcart hpV _))
   have hVUV := (hpV.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff subset_union_right).1
-    (isHomotopyCartesian_restrictPreimage_union_right hU hV (hcart hpU _) (hcart hpV _))
+    (isHomotopyCartesian_restrictPreimage_comp_inclusion_union_right hU hV (hcart hpU _)
+      (hcart hpV _))
   refine isQuasifibration_iff.2 ?_
   rintro ⟨b, hb | hb⟩
   exacts [hUUV ⟨b, hb⟩, hVUV ⟨b, hb⟩]
@@ -94,13 +96,9 @@ private theorem isQuasifibration_restrictPreimage_biUnion {ι : Type*} (s : Fins
     · rw [inter_iUnion₂]
       refine ih _ (fun i hi ↦ (hU a (s.mem_insert_self a)).inter
         (hU i (Finset.mem_insert_of_mem hi))) fun t ht ht₀ ↦ ?_
-      have := h (insert a t) (Finset.insert_subset_insert a ht) (t.insert_nonempty a)
-      have hinter : ⋂ i ∈ insert a t, U i = ⋂ i ∈ t, U a ∩ U i := by
-        obtain ⟨j, hj⟩ := ht₀
-        ext x
-        simp only [Finset.mem_insert, mem_iInter, mem_inter_iff]
-        grind
-      rwa [hinter] at this
+      have hinter : ⋂ i ∈ t, U a ∩ U i = U a ∩ ⋂ i ∈ t, U i := inter_biInter ht₀ U (U a)
+      rw [hinter, ← Finset.set_biInter_insert]
+      exact h _ (Finset.insert_subset_insert a ht) (t.insert_nonempty a)
 
 /-- **The Dold–Thom criterion over a union of open sets.** Let `U i` be open sets such that `p`
 restricts to a quasifibration over every nonempty finite intersection of them. Then `p` restricts to
@@ -116,7 +114,8 @@ theorem isQuasifibration_restrictPreimage_iUnion {ι : Type*} {U : ι → Set B}
     have := h {i} (by simp)
     rwa [Finset.set_biInter_singleton] at this
   refine (hpi.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff (subset_iUnion U i)).1
-    (isHomotopyCartesian_restrictPreimage_of_forall_isCompact _ fun K hK hKc ↦ ?_) ⟨b, hi⟩
+    (isHomotopyCartesian_restrictPreimage_comp_inclusion_of_forall_isCompact _
+      fun K hK hKc ↦ ?_) ⟨b, hi⟩
   obtain ⟨s, hs⟩ := hKc.elim_finite_subcover U hU hK
   have hiS : U i ⊆ ⋃ j ∈ insert i s, U j := subset_biUnion_of_mem (s.mem_insert_self i)
   refine ⟨_, hiS, iUnion₂_subset fun j _ ↦ subset_iUnion U j,

@@ -19,9 +19,6 @@ Consequently every simplicial map induces a cellular map, including maps that id
 and collapse dimensions. This supplies the cellularity hypothesis needed to apply cellular
 chains to simplicial realizations.
 
-Likewise the polyhedron of a family of faces closed under passing to nonempty subsets is a CW
-subcomplex of the realization (`AbstractSimplicialComplex.realizationSubcomplex`).
-
 The CW structures are the existing `AbstractSimplicialComplex.realizationCWComplex` structures.
 The induced map is the existing `SimplicialMap.realizationMap`, restricted to the universal
 subsets as required by `TauCeti.IsCellular`; no second realization map is introduced.
@@ -49,42 +46,6 @@ theorem skeleton_realizationCWComplex (n : ℕ) :
   rw [RelCWComplex.skeleton, ← Nat.cast_one, ← Nat.cast_add]
   simp only [skeletonLT_realizationCWComplex, ENat.natCast_le_natCast,
     range_realizationMap_skeleton]
-
-/-- **The polyhedron of a subcomplex is a CW subcomplex.** For a family `P` of nonempty finite
-vertex sets, closed under passing to nonempty subsets, the points of `|K|` whose barycentric support
-is a face of `P` form a subcomplex of the CW complex `|K|`. Its cells are the faces of `K` that are
-faces of `P`. -/
-def realizationSubcomplex (P : PreAbstractSimplicialComplex ι) :
-    letI := realizationCWComplex K
-    RelCWComplex.Subcomplex (univ : Set (Realization K)) :=
-  letI := realizationCWComplex K
-  { carrier := {x | x.val.support ∈ P}
-    I n := {c | (realizationCellEquiv K n c).val.val ∈ P}
-    closed' := K.isClosed_setOf_support_mem P
-    union' := by
-      ext x
-      simp only [empty_union, mem_iUnion, mem_ofPred_eq]
-      constructor
-      · rintro ⟨n, ⟨c, hc⟩, hx⟩
-        obtain ⟨c, rfl⟩ := (realizationCellEquiv K n).symm.surjective c
-        rw [openCell_realizationCellEquiv_symm] at hx
-        rw [mem_ofPred_eq, Equiv.apply_symm_apply] at hc
-        exact hx.symm ▸ hc
-      · intro hx
-        have hcard : x.val.support.card = x.val.support.card - 1 + 1 := (Nat.sub_add_cancel
-          (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)))).symm
-        let c : RealizationCell K (x.val.support.card - 1) := ⟨⟨_, support_mem K x⟩, hcard⟩
-        refine ⟨_, ⟨(realizationCellEquiv K _).symm c, by simpa [c] using hx⟩, ?_⟩
-        rw [openCell_realizationCellEquiv_symm]
-        exact rfl }
-
-/-- A point lies in the CW subcomplex of `P` exactly when its barycentric support is a face of
-`P`. -/
-@[simp]
-theorem mem_realizationSubcomplex {P : PreAbstractSimplicialComplex ι} {x : Realization K} :
-    letI := realizationCWComplex K
-    x ∈ realizationSubcomplex K P ↔ x.val.support ∈ P :=
-  Iff.rfl
 
 end AbstractSimplicialComplex
 
