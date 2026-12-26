@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
+import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 
 /-!
 # The `L²` space of predictable processes
@@ -41,6 +42,8 @@ so operator-valued integrands are covered.
   `L²(ν)` norm of `V`.
 * `TauCeti.L2Predictable.exists_toL2Predictable_eq`: every element is the class of a predictable
   process.
+* `TauCeti.L2Predictable.continuous_setLIntegral_eNorm_sq`: the integral of `‖V‖²` over a
+  predictable set is a continuous function of `V`.
 
 ## References
 
@@ -188,6 +191,16 @@ theorem TauCeti.L2Predictable.exists_toL2Predictable_eq (f : L2Predictable E �
   simpa only [uncurry_curry] using hV.coeFn_toL2Predictable hV_mem
 
 namespace TauCeti.L2Predictable
+
+/-- The integral of `‖V‖²` over a predictable set is a continuous function of the predictable
+process `V ∈ L²(ν)`. -/
+theorem continuous_setLIntegral_eNorm_sq {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S) :
+    Continuous fun V : L2Predictable E 𝓕 ν ↦ ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν := by
+  have h (V : L2Predictable E 𝓕 ν) : ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν =
+      ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂(ν.trim 𝓕.predictable_le_prod) :=
+    (setLIntegral_trim 𝓕.predictable_le_prod ((Lp.stronglyMeasurable V).eNorm.pow_const 2) hS).symm
+  simp_rw [h]
+  exact Lp.continuous_setLIntegral_eNorm_sq S
 
 variable [NormedSpace ℝ E] {μ : Measure (ι × Ω)}
 
