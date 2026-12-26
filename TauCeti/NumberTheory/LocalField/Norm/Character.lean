@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Norm.Character
 import TauCeti.NumberTheory.LocalField.InertiaDegree
 import TauCeti.NumberTheory.LocalField.Norm.Open
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The norm character over a nonarchimedean local field
@@ -83,9 +84,8 @@ variable {K L} in
 @[simp]
 theorem coe_complexNormCharacter_apply (a : Kˣ) :
     (complexNormCharacter K L a : ℂ) = ((normCharacter K L a : ℤ) : ℂ) := by
-  rw [complexNormCharacter, ContinuousRep.coe_unitsMapCharacter_apply, algebraMap_int_eq,
-    eq_intCast]
-  rfl
+  rw [complexNormCharacter, ContinuousRep.coe_unitsMapCharacter_apply,
+    ContinuousMonoidHom.coe_mk, algebraMap_int_eq, eq_intCast]
 
 /-- **The norm character read in `ℂˣ` has the kernel of the norm character**, since the inclusion
 `ℤˣ → ℂˣ` is injective. -/
@@ -94,7 +94,9 @@ theorem ker_complexNormCharacter :
     (complexNormCharacter K L : Kˣ →* ℂˣ).ker = (normCharacter K L).ker := by
   have h : (complexNormCharacter K L : Kˣ →* ℂˣ) =
       (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L) :=
-    MonoidHom.ext fun a ↦ Units.ext (coe_complexNormCharacter_apply a)
+    MonoidHom.ext fun a ↦ Units.ext <| by
+      rw [MonoidHom.coe_ofClass, coe_complexNormCharacter_apply, MonoidHom.comp_apply,
+        Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, eq_intCast]
   rw [h, MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)]
 
 end Separable
