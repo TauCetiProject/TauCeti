@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Standard
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
-public import TauCeti.GroupTheory.TitsSystem.FixedPoints
+public import TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
@@ -18,9 +18,9 @@ torus through an injective endomorphism of the character lattice and maps every 
 onto a root subgroup. Then `F` preserves the extended elementary subgroup
 `E = D.extendedElementarySubgroup K`, and `hF.extendedElementaryEnd` is its restriction to `E`.
 This group carries the Tits system `D.titsSystem K`, with `B = D.borelSubgroup K` and
-`N = D.weylSubgroup K`, and this file applies `TauCeti.GroupTheory.TitsSystem.FixedPoints` to the
-restriction of a based endomorphism, one that maps positive root subgroups onto positive root
-subgroups.
+`N = D.weylSubgroup K`, and this file applies
+`TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic` to the restriction of a based endomorphism,
+one that maps positive root subgroups onto positive root subgroups.
 
 Let `K` be an infinite field and `F` a based endomorphism. Then `F` permutes the positive root
 subgroups and the negative root subgroups, so it maps `B`, the unipotent subgroup `U` and its

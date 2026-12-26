@@ -59,6 +59,9 @@ the moments and the extinction of the process.
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
+* `MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one`,
+  `MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one`: for a critical law the
+  number of offspring is integrable, with real mean `1`.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
@@ -77,10 +80,9 @@ the moments and the extinction of the process.
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
   law, the chain started from `j + k` individuals being the sum of independent chains started from
   `j` and from `k`.
-* `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
-  of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`;
-  `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity on the closed unit disc of
-  `ℝ` or `ℂ`, from which the real form is derived.
+* `MeasureTheory.Measure.pgf_gwKernel`: the generating function of the offspring of `n`
+  individuals is `f s ^ n`, where `f` is the generating function of `ν`;
+  `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity at a point of `ℝ` or `ℂ`.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
   `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
   `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
@@ -188,11 +190,21 @@ theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
     (measurable_of_countable _).aestronglyMeasurable]
   simp
 
+/-- An offspring law of mean `1` has real mean `1`. -/
+theorem integral_natCast_eq_one_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    ∫ k, (k : ℝ) ∂ν = 1 := by
+  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, h, ENNReal.toReal_one]
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- For an offspring law of mean `1` the number of offspring is integrable. -/
+theorem integrable_natCast_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
+  offspringMean_lt_top_iff.1 (h ▸ ENNReal.one_lt_top)
 
 /-- The span of an offspring law `ν` on `ℕ`: the largest `d` dividing every `k` with `ν {k} ≠ 0`.
 When `ν` charges no `k ≠ 0` (for instance `ν = δ₀`, or `ν = 0`), every `d` qualifies and the
@@ -406,18 +418,16 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
 
-/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n`
-individuals is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/
-theorem integral_pow_gwKernel {𝕜 : Type*} [RCLike 𝕜] [IsFiniteMeasure ν] (n : ℕ) {w : 𝕜}
-    (hw : ‖w‖ ≤ 1) : ∫ k, w ^ k ∂ν.gwKernel n = (∫ k, w ^ k ∂ν) ^ n := by
-  rw [gwKernel_apply, integral_pow_convolutionPower ν n hw]
+/-- At a point `w` of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n` individuals
+is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/
+theorem integral_pow_gwKernel {𝕜 : Type*} [RCLike 𝕜] (n : ℕ) (w : 𝕜) :
+    ∫ k, w ^ k ∂ν.gwKernel n = (∫ k, w ^ k ∂ν) ^ n := by
+  rw [gwKernel_apply, integral_pow_convolutionPower]
 
-/-- On `[-1, 1]` the generating function of the offspring of `n` individuals is the `n`th power
-of the offspring generating function `f`. -/
-theorem pgf_gwKernel [IsFiniteMeasure ν] (n : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
-    pgf id (ν.gwKernel n) t = pgf id ν t ^ n := by
-  simpa only [pgf_def, id_eq] using
-    integral_pow_gwKernel (ν := ν) n (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
+/-- The generating function of the offspring of `n` individuals is the `n`th power of the offspring
+generating function `f`. -/
+theorem pgf_gwKernel (n : ℕ) (t : ℝ) : pgf id (ν.gwKernel n) t = pgf id ν t ^ n := by
+  rw [gwKernel_apply, pgf_convolutionPower]
 
 /-- The branching property of the whole process: the sum of independent Galton–Watson chains
 with initial laws `ρ` and `σ` is a Galton–Watson chain with initial law `ρ ∗ σ`. The convolution on

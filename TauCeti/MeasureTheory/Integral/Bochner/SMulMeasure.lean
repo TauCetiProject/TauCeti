@@ -21,6 +21,10 @@ and `V`. For `c = ∞` the function vanishes almost everywhere, by
 A finite constant pushforward density transfers integrability and the integral of a weight
 to the preimage of any measurable subset of the density domain.
 
+The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`
+(`TauCeti.integral_sum_smul_map`).
+
 ## References
 
 The statement and proof of `MeasureTheory.exists_integral_eq_mul_of_smul_measure` are adapted
@@ -88,3 +92,25 @@ theorem integrableOn_preimage_and_setIntegral_eq_smul_of_restrict_map_eq
 end Measure
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/
+theorem integral_sum_smul_map {κ X Y E : Type*} [Fintype κ] [MeasurableSpace X]
+    [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {q : κ → ℝ≥0∞}
+    {f : κ → X → Y} (hf : ∀ k, AEMeasurable (f k) μ) {g : Y → E}
+    (hg : Integrable g (∑ k, q k • μ.map (f k))) :
+    ∫ x, g x ∂(∑ k, q k • μ.map (f k)) = ∑ k, (q k).toReal • ∫ x, g (f k x) ∂μ := by
+  have hint := integrable_finsetSum_measure.1 hg
+  rw [integral_finsetSum_measure hint]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [integral_smul_measure]
+  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
+  by_cases h0 : q k = 0
+  · simp [h0]
+  by_cases htop : q k = ⊤
+  · simp [htop]
+  rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
+
+end TauCeti

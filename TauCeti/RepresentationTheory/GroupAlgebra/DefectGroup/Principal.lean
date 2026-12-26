@@ -16,8 +16,8 @@ Let `R` be a commutative semiring of characteristic `p` and `G` a finite group. 
 projection at a `p`-subgroup `P` preserves the augmentation of `P`-invariant elements
 (`TauCeti.augmentation_brauerProjection`). Hence a central element `e` of nonzero augmentation
 has `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S`, and its defect groups are exactly the Sylow
-`p`-subgroups (`TauCeti.isDefectGroup_iff_sylow_of_augmentation_ne_zero`): a defect group `D` lies
-in a Sylow subgroup `S` with `Br_S(e) ≠ 0`, so `D = S` by maximality. In particular the defect
+`p`-subgroups (`TauCeti.isDefectGroup_iff_sylow_of_augmentation_ne_zero`), by
+`TauCeti.isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero`. In particular the defect
 groups of the principal block of `k[G]`, `k` a field of characteristic `p`, are the Sylow
 `p`-subgroups (`TauCeti.isDefectGroup_principalBlockIdempotent_iff`; Webb, Corollary 12.4.7,
 p. 242). The argument needs neither vertices nor the conjugacy of defect groups.
@@ -47,16 +47,9 @@ groups of a central element `e` of `R[G]` with nonzero augmentation are exactly 
 `p`-subgroups of `G` (Webb, Corollary 12.4.7, p. 242, for the principal block). -/
 theorem isDefectGroup_iff_sylow_of_augmentation_ne_zero [Finite G] {e : MonoidAlgebra R G}
     (he : e ∈ Subalgebra.center R (MonoidAlgebra R G)) (hε : augmentation R G e ≠ 0)
-    {D : Subgroup G} : IsDefectGroup R p e D ↔ ∃ S : Sylow p G, D = S := by
-  have hne (S : Sylow p G) : brauerProjection (S : Subgroup G) e ≠ 0 :=
-    brauerProjection_ne_zero_of_augmentation_ne_zero S.isPGroup
-      (center_le_conjInvariants _ he) hε
-  refine ⟨fun hD => ?_, ?_⟩
-  · obtain ⟨S, hS⟩ := hD.isPGroup.exists_le_sylow
-    exact ⟨S, ((isDefectGroup_iff.1 hD).2.2 S S.isPGroup (hne S) hS).symm⟩
-  · rintro ⟨S, rfl⟩
-    exact isDefectGroup_iff.2 ⟨S.isPGroup, hne S, fun Q hQ _ hSQ =>
-      (S.maximal_isPGroup.eq_of_le hQ hSQ).symm⟩
+    {D : Subgroup G} : IsDefectGroup R p e D ↔ ∃ S : Sylow p G, D = S :=
+  isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero fun S =>
+    brauerProjection_ne_zero_of_augmentation_ne_zero S.isPGroup (center_le_conjInvariants _ he) hε
 
 /-- **The defect groups of the principal block are the Sylow subgroups.** For a field `k` of
 characteristic `p`, the defect groups of the principal block idempotent of `k[G]` are exactly the

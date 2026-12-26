@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 import TauCeti.Algebra.Ring.Parity

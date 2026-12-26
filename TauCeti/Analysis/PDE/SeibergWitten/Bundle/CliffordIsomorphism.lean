@@ -67,8 +67,13 @@ The fibre maps `C_x` and `τ_x` are smooth bundle maps
 * `TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`: the quadratic two-form is
   self-dual.
 * `TauCeti.SpinCStructure.cliffordRestriction_hodgeStar`,
+  `TauCeti.SpinCStructure.cliffordRestriction_selfDualPart`,
   `TauCeti.SpinCStructure.cliffordRestriction_eq_zero_of_hodgeStar_eq_neg`: only the self-dual
   part of a two-form acts on `W⁺_x`.
+* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_of_mem_selfDualForms`:
+  `‖C_x(α) ψ‖ = √2 ‖α‖ ‖ψ‖` for self-dual `α`.
+* `TauCeti.SpinCStructure.cliffordRestriction_apply_of_selfDualPart_eq`: if `α` has self-dual part
+  `q_x(ψ) + η`, then `C_x(α) ψ = (‖ψ‖² / 2) ψ + C_x(η) ψ`.
 * `TauCeti.SpinCStructure.trace_cliffordRestriction_mul`,
   `TauCeti.SpinCStructure.trace_adjoint_cliffordRestriction_mul_of_hodgeStar_eq_self`: the trace
   pairing and the Hilbert–Schmidt normalization `tr (C_x(α)* C_x(β)) = 4 ⟪α, β⟫`.
@@ -236,6 +241,39 @@ theorem cliffordRestriction_hodgeStar (s : SpinCStructure F E 4) {x : X} (α : �
   let p : s.P x := Classical.arbitrary _
   rw [cliffordRestriction_eq_conj s p, cliffordRestriction_eq_conj s p, map_vectorFrame_hodgeStar,
     SeibergWitten.cliffordRestriction_hodgeStar o ρ hQ hkl]
+
+/-- **Only the self-dual part of a two-form acts on `W⁺_x`**: `C_x((α + ⋆α) / 2) = C_x(α)`. -/
+theorem cliffordRestriction_selfDualPart (s : SpinCStructure F E 4) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) :
+    s.cliffordRestriction o hQ b ρ hρ x ((2 : ℝ)⁻¹ • (α + ⋆[s, x] α)) =
+      s.cliffordRestriction o hQ b ρ hρ x α := by
+  rw [map_smul, map_add, cliffordRestriction_hodgeStar, ← two_smul ℝ, smul_smul,
+    inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- **A self-dual two-form acts on `W⁺_x` by `√2 ‖α‖` times an isometry**: if `α ∈ Λ⁺_x`, then
+`‖C_x(α) ψ‖ = √2 ‖α‖ ‖ψ‖`. -/
+theorem norm_cliffordRestriction_apply_of_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
+    {α : ⋀[ℝ]^2 (E x)} (hα : α ∈ Λ⁺[s, x]) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ‖s.cliffordRestriction o hQ b ρ hρ x α ψ‖ = √2 * ‖α‖ * ‖ψ‖ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  have hα' := map_vectorFrame_mem_eigenspace_hodgeStar s p hα
+  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap] at hα'
+  rw [cliffordRestriction_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
+    LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
+    ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]
+  exact SeibergWitten.norm_cliffordRestriction_apply_of_hodgeStar_eq_self o hQ hρ hkl hα' _
+
+/-- **The Clifford action of a two-form with self-dual part `q_x(ψ) + η`.** In complex rank two, if
+`(α + ⋆α) / 2 = q_x(ψ) + η`, as for the curvature two-form `α` of a solution of the Seiberg–Witten
+curvature equation, then `C_x(α) ψ = (‖ψ‖² / 2) ψ + C_x(η) ψ`. -/
+theorem cliffordRestriction_apply_of_selfDualPart_eq (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (s : SpinCStructure F E 4) {x : X} {α η : ⋀[ℝ]^2 (E x)}
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x}
+    (hα : (2 : ℝ)⁻¹ • (α + ⋆[s, x] α) = s.quadraticTwoForm o hQ b ρ hρ x ψ + η) :
+    s.cliffordRestriction o hQ b ρ hρ x α ψ =
+      ((‖ψ‖ : ℂ) ^ 2 / 2) • ψ + s.cliffordRestriction o hQ b ρ hρ x η ψ := by
+  rw [← cliffordRestriction_selfDualPart, hα, map_add, add_apply,
+    cliffordRestriction_quadraticTwoForm_apply_self h₂]
 
 /-- **Anti-self-dual two-forms act by zero on `W⁺_x`**: `C_x(α) = 0` when `⋆α = -α`. -/
 theorem cliffordRestriction_eq_zero_of_hodgeStar_eq_neg (s : SpinCStructure F E 4) {x : X}

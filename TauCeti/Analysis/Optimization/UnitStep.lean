@@ -42,6 +42,9 @@ characterization (`TauCeti.superlinear_iff_isLittleO_add_apply`).
 
 * `TauCeti.eventually_isWolfeStep_one_and_superlinear`: the unit step and the superlinear rate
   (Nocedal–Wright, Theorem 3.6, with `c₁ < 1/2`).
+* `TauCeti.eventually_isWolfeStep_one_and_superlinear_of_limit_hessian`: the same conclusions
+  from the condition `‖∇ f (x k) + H (p k)‖ / ‖p k‖ → 0` with the Hessian `H` at `x⋆`, to which
+  the first result is reduced.
 
 ## References
 
@@ -61,28 +64,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- Along iterates `x k → x⋆` of a `C²` function, the condition
 `‖∇ f (x k) + D(∇ f)(x k) (p k)‖ / ‖p k‖ → 0` holds with the Hessian at `x⋆` in place of the
 Hessian at `x k`. -/
-private theorem eventually_norm_gradient_add_le {f : E → ℝ} (hf : ContDiff ℝ 2 f) {x p : ℕ → E}
+private theorem tendsto_norm_gradient_add_div {f : E → ℝ} (hf : ContDiff ℝ 2 f) {x p : ℕ → E}
     {xs : E} (hp : ∀ k, p k ≠ 0) (hlim : Tendsto x atTop (𝓝 xs))
-    (hdir : Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) (x k) (p k)‖ / ‖p k‖) atTop (𝓝 0))
-    {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ k in atTop, ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ ≤ η * ‖p k‖ := by
-  have hHc : Tendsto (fun k ↦ fderiv ℝ (∇ f) (x k)) atTop (𝓝 (fderiv ℝ (∇ f) xs)) :=
-    (hf.contDiffAt.continuousAt_fderiv_gradient le_rfl).tendsto.comp hlim
-  filter_upwards [hdir.eventually (gt_mem_nhds (half_pos hη)),
-    hHc.eventually (closedBall_mem_nhds _ (half_pos hη))] with k h1 h2
-  have hpk : 0 < ‖p k‖ := norm_pos_iff.2 (hp k)
-  rw [div_lt_iff₀ hpk] at h1
-  rw [dist_eq_norm, norm_sub_rev] at h2
-  have hsplit : ∇ f (x k) + fderiv ℝ (∇ f) xs (p k) = (∇ f (x k) + fderiv ℝ (∇ f) (x k) (p k)) +
-      (fderiv ℝ (∇ f) xs - fderiv ℝ (∇ f) (x k)) (p k) := by
+    (hdir : Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) (x k) (p k)‖ / ‖p k‖) atTop (𝓝 0)) :
+    Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ / ‖p k‖) atTop (𝓝 0) := by
+  have hHc : Tendsto (fun k ↦ ‖fderiv ℝ (∇ f) (x k) - fderiv ℝ (∇ f) xs‖) atTop (𝓝 0) :=
+    tendsto_iff_norm_sub_tendsto_zero.1
+      ((hf.contDiffAt.continuousAt_fderiv_gradient le_rfl).tendsto.comp hlim)
+  refine squeeze_zero (fun _ ↦ by positivity) (fun k ↦ ?_)
+    (by simpa only [add_zero] using hdir.add hHc)
+  have hpk := norm_pos_iff.2 (hp k)
+  rw [div_le_iff₀ hpk, add_mul, div_mul_cancel₀ _ hpk.ne']
+  have hsplit : ∇ f (x k) + fderiv ℝ (∇ f) xs (p k) = (∇ f (x k) + fderiv ℝ (∇ f) (x k) (p k)) -
+      (fderiv ℝ (∇ f) (x k) - fderiv ℝ (∇ f) xs) (p k) := by
     rw [sub_apply]
     abel
-  have h3 := (fderiv ℝ (∇ f) xs - fderiv ℝ (∇ f) (x k)).le_opNorm (p k)
   rw [hsplit]
-  calc _ ≤ _ := norm_add_le _ _
-    _ ≤ η / 2 * ‖p k‖ + η / 2 * ‖p k‖ :=
-        add_le_add h1.le (h3.trans (mul_le_mul_of_nonneg_right h2 (norm_nonneg _)))
-    _ = η * ‖p k‖ := by ring
+  exact (norm_sub_le _ _).trans (add_le_add_right (ContinuousLinearMap.le_opNorm _ _) _)
 
 /-- The directions tend to `0`: with `s k = ∇ f (x k) + H (p k) = o(‖p k‖)` and
 `m ‖v‖ ≤ ‖H v‖`, eventually `‖p k‖ ≤ (2 / m) ‖∇ f (x k)‖`, and `∇ f (x k) → ∇ f x⋆ = 0`. -/
@@ -185,6 +183,37 @@ private theorem tendsto_superlinear {f : E → ℝ} {H : E →L[ℝ] E} {m : ℝ
   filter_upwards [hs η hη, hstep] with k hk hpk
   rwa [← hpk]
 
+/-- **The unit step near a nondegenerate minimizer, with the Hessian at the limit.** Let `f` be
+`C²` on a finite-dimensional space, `x (k + 1) = x k + α k • p k` with `p k ≠ 0`, `x k → x⋆`,
+`∇ f x⋆ = 0`, the Hessian `H` at `x⋆` positive definite, and `‖∇ f (x k) + H (p k)‖ / ‖p k‖ → 0`.
+Then the unit step is eventually a Wolfe step for `c₁ < 1/2` and `c₂ > 0`, and if `α k = 1`
+eventually, the convergence is superlinear. -/
+theorem eventually_isWolfeStep_one_and_superlinear_of_limit_hessian [FiniteDimensional ℝ E]
+    {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} {α : ℕ → ℝ} {xs : E} (hc₁ : c₁ < 1 / 2) (hc₂ : 0 < c₂)
+    (hf : ContDiff ℝ 2 f) (hp : ∀ k, p k ≠ 0) (hx : ∀ k, x (k + 1) = x k + α k • p k)
+    (hlim : Tendsto x atTop (𝓝 xs)) (hg : ∇ f xs = 0)
+    (hpd : ∀ v, v ≠ 0 → 0 < ⟪fderiv ℝ (∇ f) xs v, v⟫_ℝ)
+    (hdir : Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ / ‖p k‖) atTop (𝓝 0)) :
+    (∀ᶠ k in atTop, IsWolfeStep f c₁ c₂ (x k) (p k) 1) ∧
+      ((∀ᶠ k in atTop, α k = 1) →
+        Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
+  set H := fderiv ℝ (∇ f) xs
+  have hC : ContDiff ℝ 1 (∇ f) := hf.gradient_right (by norm_num)
+  have hstrict : HasStrictFDerivAt (∇ f) H xs := hC.hasStrictFDerivAt one_ne_zero
+  obtain ⟨m, hm, hcoer⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
+    (b := fun _ ↦ (innerSL ℝ).comp H) continuousOn_const (fun _ _ v hv ↦ by simpa using hpd v hv)
+  replace hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ := by simpa using hcoer
+  have hHv := H.mul_norm_le_norm_apply_of_coercive fun v ↦ by simpa using hcoer v
+  have hs (η : ℝ) (hη : 0 < η) : ∀ᶠ k in atTop, ‖∇ f (x k) + H (p k)‖ ≤ η * ‖p k‖ := by
+    filter_upwards [hdir.eventually (gt_mem_nhds hη)] with k hk
+    exact ((div_lt_iff₀ (norm_pos_iff.2 (hp k))).1 hk).le
+  have hpt := tendsto_direction_zero hf hm hlim hg hHv (hs _ (half_pos hm))
+  have hnear (s : Set E) (hs : s ∈ 𝓝 xs) : ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s :=
+    (hlim.eventually_mem hs).and ((add_zero xs ▸ hlim.add hpt).eventually_mem hs)
+  exact ⟨eventually_isWolfeStep_one hc₁ hc₂ (hf.differentiable (by norm_num)) hstrict hm hcoer
+      hs hnear,
+    tendsto_superlinear hstrict hx hlim hm hHv hs⟩
+
 /-- **The unit step near a nondegenerate minimizer** (Nocedal–Wright, Theorem 3.6, with
 `c₁ < 1/2`). Let `f` be `C²` on a finite-dimensional space, `x (k + 1) = x k + α k • p k` with
 `p k ≠ 0`, `x k → x⋆`, `∇ f x⋆ = 0`, the Hessian at `x⋆` positive definite, and
@@ -198,20 +227,8 @@ theorem eventually_isWolfeStep_one_and_superlinear [FiniteDimensional ℝ E] {f 
     (hdir : Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) (x k) (p k)‖ / ‖p k‖) atTop (𝓝 0)) :
     (∀ᶠ k in atTop, IsWolfeStep f c₁ c₂ (x k) (p k) 1) ∧
       ((∀ᶠ k in atTop, α k = 1) →
-        Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
-  set H := fderiv ℝ (∇ f) xs
-  have hC : ContDiff ℝ 1 (∇ f) := hf.gradient_right (by norm_num)
-  have hstrict : HasStrictFDerivAt (∇ f) H xs := hC.hasStrictFDerivAt one_ne_zero
-  obtain ⟨m, hm, hcoer⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
-    (b := fun _ ↦ (innerSL ℝ).comp H) continuousOn_const (fun _ _ v hv ↦ by simpa using hpd v hv)
-  replace hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ := by simpa using hcoer
-  have hHv := H.mul_norm_le_norm_apply_of_coercive fun v ↦ by simpa using hcoer v
-  have hs (η : ℝ) (hη : 0 < η) := eventually_norm_gradient_add_le hf hp hlim hdir hη
-  have hpt := tendsto_direction_zero hf hm hlim hg hHv (hs _ (half_pos hm))
-  have hnear (s : Set E) (hs : s ∈ 𝓝 xs) : ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s :=
-    (hlim.eventually_mem hs).and ((add_zero xs ▸ hlim.add hpt).eventually_mem hs)
-  exact ⟨eventually_isWolfeStep_one hc₁ hc₂ (hf.differentiable (by norm_num)) hstrict hm hcoer
-      hs hnear,
-    tendsto_superlinear hstrict hx hlim hm hHv hs⟩
+        Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) :=
+  eventually_isWolfeStep_one_and_superlinear_of_limit_hessian hc₁ hc₂ hf hp hx hlim hg hpd
+    (tendsto_norm_gradient_add_div hf hp hlim hdir)
 
 end TauCeti

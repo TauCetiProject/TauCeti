@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.LogNorm
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Log.Norm
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.NormSub

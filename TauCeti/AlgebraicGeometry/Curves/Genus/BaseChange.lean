@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.AffineCover
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # The genus of a proper curve under extension of the base field
@@ -22,6 +23,10 @@ not be reduced or irreducible when `K / k` is inseparable. In degree zero, flat 
 `H⁰(X, 𝒪_X) = k` implies `H⁰(X_K, 𝒪) = K`. The hypothesis `H⁰(X, 𝒪_X) = k` cannot be dropped
 there: for `X = ℙ¹_L` viewed as a `k`-scheme with `L / k` finite of degree `> 1`, the ring
 `H⁰(X_L, 𝒪) = L ⊗_k L` has dimension `[L : k] > 1` over `L`.
+
+A residue fibre of a base change of a quasi-compact quasi-separated scheme over `k` also has
+`dim H¹(𝒪)` equal to the original genus
+(`CategoryTheory.IsPullback.finrank_cohomology_trivial_fiber_one_eq_genus`).
 
 For a smooth proper connected curve the finite-dimensionality of `H¹(X, 𝒪_X)` is automatic, so
 there the invariance holds without finiteness hypotheses
@@ -41,6 +46,27 @@ public section
 open CategoryTheory Limits AlgebraicGeometry Module
 
 universe u
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry
+
+/-- The dimension of `H¹(𝒪)` on a residue fibre of the base change of a quasi-compact,
+quasi-separated scheme over a field equals the genus of the original scheme. -/
+theorem finrank_cohomology_trivial_fiber_one_eq_genus
+    {k : Type u} [Field k] {C S X : Scheme.{u}}
+    [C.Over (Spec (.of k))] [S.Over (Spec (.of k))] [CompactSpace C] [QuasiSeparatedSpace C]
+    [Module.Finite k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C).obj 1)]
+    {p : X ⟶ C} {f : X ⟶ S}
+    (H : IsPullback p f (C ↘ Spec (.of k)) (S ↘ Spec (.of k))) (s : S) :
+    letI := f.fiberOverSpecResidueField s
+    finrank (S.residueField s)
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (f.fiber s)).obj 1) = C.genus k := by
+  let := f.fiberOverSpecResidueField s
+  rw [finrank_cohomology_trivial_eq_of_isPullback (H.isPullback_fiber_over_spec s) 1,
+    Scheme.genus_def]
+
+end CategoryTheory.IsPullback
 
 namespace TauCeti.AlgebraicGeometry
 

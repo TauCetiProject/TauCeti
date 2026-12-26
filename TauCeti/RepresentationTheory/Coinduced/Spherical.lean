@@ -40,6 +40,8 @@ vectors.
   extends to a `K`-fixed vector of `σ.coind H.subtype`.
 * `Representation.existsUnique_coindV_le_stabilizer_val_one_eq`: under `H * K = G`, every
   `(H ∩ K)`-fixed vector `w : W` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`.
+* `Representation.coindSphericalEquiv`: under `H * K = G`, if `σ` is trivial on `H ∩ K`, evaluation
+  at `1` identifies the `K`-invariants of the coinduction with `W`.
 * `Representation.coindV_eq_smul_of_val_one_eq_one`: for `σ : Representation A H A`, every
   `K`-fixed vector `f` equals `f 1 • v₀` for any `K`-fixed `v₀` with `v₀ 1 = 1`.
 * `Representation.IntertwiningMap.apply_eq_smul_of_val_one_eq_one`: a `G`-equivariant map `Υ` into
@@ -128,6 +130,50 @@ theorem existsUnique_coindV_le_stabilizer_val_one_eq
 end Algebraic
 
 section SphericalLine
+
+section
+
+variable {A G W : Type*} [CommSemiring A] [Group G] [AddCommMonoid W] [Module A W]
+  {H K : Subgroup G} (σ : Representation A H W)
+  (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) (hσ : ∀ h : H, (h : G) ∈ K → σ h = 1)
+
+/-- For `G = H K` and `σ` trivial on `H ∩ K`, evaluation at the identity identifies the
+`K`-fixed submodule of the coinduced representation with the space of `σ`. -/
+noncomputable def coindSphericalEquiv :
+    ↥(weightSpace ((σ.coind H.subtype).comp K.subtype) 1) ≃ₗ[A] W :=
+  LinearEquiv.ofBijective ((σ.coindEvalOne H.subtype).toLinearMap.domRestrict _) <| by
+    constructor
+    · intro f g he
+      simp only [LinearMap.domRestrict_apply, IntertwiningMap.toLinearMap_apply,
+        coindEvalOne_apply] at he
+      exact Subtype.ext (σ.coindV_eq_of_val_one_eq hHK
+        (mem_weightSpace_comp_subgroup_subtype_one_iff.1 f.property)
+        (mem_weightSpace_comp_subgroup_subtype_one_iff.1 g.property) he)
+    · intro a
+      have hfix (h : H) (hh : (h : G) ∈ K) : σ h a = a := by rw [hσ h hh, one_apply_eq_self]
+      obtain ⟨f, hf, he⟩ := σ.exists_coindV_le_stabilizer_val_one_eq hfix
+      exact ⟨⟨f, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hk ↦ hf hk⟩,
+        (σ.coindEvalOne_apply H.subtype f).trans he⟩
+
+@[simp]
+theorem coindSphericalEquiv_apply (f : ↥(weightSpace ((σ.coind H.subtype).comp K.subtype) 1)) :
+    σ.coindSphericalEquiv hHK hσ f = f.val.val 1 :=
+  σ.coindEvalOne_apply H.subtype f.val
+
+@[simp]
+theorem coindSphericalEquiv_symm_apply_one (a : W) :
+    ((σ.coindSphericalEquiv hHK hσ).symm a).val.val 1 = a :=
+  (σ.coindSphericalEquiv_apply hHK hσ _).symm.trans (LinearEquiv.apply_symm_apply _ _)
+
+/-- The spherical vector with prescribed value `a` at `1` takes the value `σ h a` at `h * k`. -/
+theorem coindSphericalEquiv_symm_apply_mul (a : W) (h : H) {k : G} (hk : k ∈ K) :
+    ((σ.coindSphericalEquiv hHK hσ).symm a).val.val (h * k) = σ h a := by
+  rw [σ.coindV_val_mul_of_le_stabilizer
+    (mem_weightSpace_comp_subgroup_subtype_one_iff.1
+      ((σ.coindSphericalEquiv hHK hσ).symm a).property) h hk,
+    coindSphericalEquiv_symm_apply_one]
+
+end
 
 variable {A G : Type*} [Semiring A] [Group G] {H K : Subgroup G} (σ : Representation A H A)
 
