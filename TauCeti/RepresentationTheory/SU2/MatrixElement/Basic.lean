@@ -41,6 +41,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
+* `TauCeti.SU2.continuous_matrixElement`: the matrix elements are continuous.
 * `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
   `D(gh) = D(g) D(h)`.
 * `TauCeti.SU2.matrixElement_inv`, `TauCeti.SU2.repMatrix_inv`: unitarity,
@@ -396,6 +397,12 @@ theorem exists_unitaryModel_eq_comp_pauliRotation (hd : Even d) :
   · rw [← hρ g]
     congr 1
     exact Subtype.ext (coe_toSO3 g).symm
+
+/-- The matrix elements are continuous functions on `SU(2)`. -/
+@[fun_prop]
+theorem continuous_matrixElement (i k : Fin (d + 1)) : Continuous (matrixElement d i k) := by
+  rw [show matrixElement d i k = _ from funext (matrixElement_eq_conj_matrixCoeff (d := d) i k)]
+  exact Complex.continuous_conj.comp (ContinuousMap.continuous _)
 
 end SU2
 

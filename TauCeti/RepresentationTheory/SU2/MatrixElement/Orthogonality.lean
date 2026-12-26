@@ -61,9 +61,7 @@ theorem integrable_matrixElement_mul_conj (d d' : ℕ) (i k : Fin (d + 1))
     (i' k' : Fin (d' + 1)) (μ : Measure SU2) [IsFiniteMeasureOnCompacts μ] :
     Integrable (fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g)) μ := by
   have hc : Continuous fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g) := by
-    simp only [matrixElement_eq_conj_matrixCoeff, Complex.conj_conj]
-    exact (Complex.continuous_conj.comp (ContinuousMap.continuous _)).mul
-      (ContinuousMap.continuous _)
+    fun_prop
   exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 /-- **Schur orthogonality of the matrix elements of `SU(2)`.** For the normalized Haar measure,

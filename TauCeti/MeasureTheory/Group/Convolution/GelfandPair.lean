@@ -35,6 +35,11 @@ automorphism `θ` fixing `K` pointwise and `P = {p | θ p = p⁻¹}`, and `σ x 
 criterion. For a commutative group `σ` can be the identity
 (`MeasureTheory.Measure.isGelfandPair_of_commGroup`).
 
+For the inversion `σ x = x⁻¹` no change of variables beyond left translation is needed: if every
+`x⁻¹` lies in `K x K`, then bi-invariant functions commute under convolution for every left
+invariant measure, without any continuity or integrability
+(`MeasureTheory.mconvolution_comm_of_inv_mem_doubleCoset`).
+
 ## Main definitions
 
 * `MeasureTheory.Measure.IsGelfandPair μ K`: convolution of continuous compactly supported
@@ -44,6 +49,8 @@ criterion. For a commutative group `σ` can be the identity
 
 * `Subgroup.BiInvariant.mconvolution`: for a left invariant measure, convolution preserves
   bi-invariance.
+* `MeasureTheory.mconvolution_comm_of_inv_mem_doubleCoset`: if every `x⁻¹` lies in `K x K`, then
+  bi-invariant functions commute under convolution for every left invariant measure.
 * `MeasureTheory.mconvolution_comp_antiAut_apply`: a continuous involutive anti-automorphism
   reverses convolutions.
 * `MeasureTheory.mconvolution_comm_of_antiAut`: under Gel'fand's criterion, bi-invariant
@@ -77,6 +84,22 @@ theorem Subgroup.BiInvariant.mconvolution [MeasurableMul G] [μ.IsMulLeftInvaria
     funext (hf.mul_left · a.property)]
 
 namespace MeasureTheory
+
+/-- **Gel'fand's criterion for the inversion.** If every `x⁻¹` lies in the double coset `K x K`,
+then for a left invariant measure `μ` any two `K`-bi-invariant functions commute under
+convolution, `f ⋆ₘ[μ] h = h ⋆ₘ[μ] f`. Neither continuity nor integrability is assumed. -/
+theorem mconvolution_comm_of_inv_mem_doubleCoset [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (hK : ∀ x, ∃ k₁ ∈ K, ∃ k₂ ∈ K, x⁻¹ = k₁ * x * k₂) {f h : G → 𝕜} (hf : K.BiInvariant f)
+    (hh : K.BiInvariant h) : f ⋆ₘ[μ] h = h ⋆ₘ[μ] f := by
+  ext x
+  -- `(f ⋆ₘ[μ] h) x = (f ⋆ₘ[μ] h) x⁻¹`; then substitute `y ↦ x⁻¹ * y` and use `f y⁻¹ = f y`
+  rw [← congrFun ((hf.mconvolution (μ := μ) hh).comp_eq_of_forall_mem_doubleCoset hK) x,
+    mconvolution_def, mconvolution_def, ← integral_mul_left_eq_self _ x⁻¹]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  beta_reduce
+  rw [show (x⁻¹ * y)⁻¹ * x⁻¹ = y⁻¹ by group, congrFun (hh.comp_eq_of_forall_mem_doubleCoset hK) y,
+    ← congrFun (hf.comp_eq_of_forall_mem_doubleCoset hK) (x⁻¹ * y), mul_inv_rev, inv_inv,
+    mul_comm]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
 

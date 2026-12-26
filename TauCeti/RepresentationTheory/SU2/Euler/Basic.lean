@@ -44,6 +44,8 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 * `TauCeti.SU2.trace_euler`: the trace `2 cos(β/2) cos((α + γ)/2)` of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddle_add`, `TauCeti.SU2.eulerMiddle_neg`, `TauCeti.SU2.euler_inv`: the
   middle factors form a one-parameter subgroup, and `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`.
+* `TauCeti.SU2.torusExp_pi_div_two_mul_eulerMiddle_mul_inv`: conjugation by
+  `torusExp (π / 2) = diag(i, -i)` maps `eulerMiddle β` to `eulerMiddle (-β)`.
 * `TauCeti.SU2.exists_euler_eq`: every element of `SU(2)` is `euler α β γ` with `0 ≤ α < 2π`,
   `0 ≤ β ≤ π`, `-2π ≤ γ < 2π`.
 * `TauCeti.SU2.bijOn_euler`: on `eulerBox` the Euler map is a bijection onto the elements whose
@@ -137,6 +139,18 @@ theorem euler_zero_outer (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
 theorem euler_inv (α β γ : ℝ) : (euler α β γ)⁻¹ = euler (-γ) (-β) (-α) := by
   rw [euler_def, euler_def, _root_.mul_inv_rev, _root_.mul_inv_rev, ← torusExp_neg, ← torusExp_neg,
     ← eulerMiddle_neg, neg_div, neg_div, mul_assoc]
+
+/-- Conjugation by `torusExp (π / 2) = diag(i, -i)` reverses the middle Euler factor:
+`torusExp (π / 2) * eulerMiddle β * (torusExp (π / 2))⁻¹ = eulerMiddle (-β)`. -/
+theorem torusExp_pi_div_two_mul_eulerMiddle_mul_inv (β : ℝ) :
+    torusExp (π / 2) * eulerMiddle β * (torusExp (π / 2))⁻¹ = eulerMiddle (-β) := by
+  rw [← torusExp_neg]
+  apply Subtype.ext
+  simp only [Submonoid.coe_mul, coe_torusExp, coe_eulerMiddle]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.diagonal_mul, Matrix.mul_diagonal, Complex.exp_neg, Complex.exp_pi_div_two_mul_I,
+      neg_div] <;> ring_nf <;> simp
 
 /-- The parameter box `0 ≤ α < 2π`, `0 < β < π`, `-2π ≤ γ < 2π`. -/
 noncomputable def eulerBox : Set (ℝ × ℝ × ℝ) :=
