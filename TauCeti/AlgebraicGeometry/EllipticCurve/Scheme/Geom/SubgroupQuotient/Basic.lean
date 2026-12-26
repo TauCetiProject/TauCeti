@@ -211,12 +211,12 @@ theorem locallyOfFinitePresentation_subschemeι_structureMap :
 the image of that point in the base. -/
 theorem finrank_π (y : Q.carrier) :
     Q.π.finrank y = (I.subschemeι ≫ E.structureMap).finrank (Q.structureMap y) := by
-  obtain ⟨x, rfl⟩ := Q.π.surjective y
-  have := Q.isFinite_subschemeι_structureMap
-  have := Q.flat_subschemeι_structureMap
-  rw [← Scheme.Hom.finrank_of_isPullback _ _ _ _ Q.isKernelPair.flip x,
-    Scheme.Hom.finrank_of_isPullback _ _ _ _ (IsPullback.of_hasPullback _ _).flip,
-    ← Scheme.Hom.comp_apply, π_structureMap]
+  let p : Over.mk E.structureMap ⟶ Over.mk Q.structureMap := Over.homMk Q.π Q.π_structureMap
+  have : IsFinite p.left := Q.isFinite
+  have : Flat p.left := Q.flat
+  have : Surjective p.left := Q.surjective
+  exact GroupScheme.finrank_left_eq_finrank_of_isKernelPair _ p
+    (isKernelPair_rightTranslationAlong_of_isKernelPair_left p Q.isKernelPair) y
 
 /-- The structure map of the quotient is locally of finite presentation. -/
 instance locallyOfFinitePresentation_structureMap :

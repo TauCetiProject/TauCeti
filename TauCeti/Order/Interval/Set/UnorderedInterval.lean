@@ -20,10 +20,13 @@ when `b` does (`Set.lt_iff_lt_of_mem_uIoo`). A function that maps the unordered 
 points together form the closed interval between the least and the greatest of the four
 (`Set.uIcc_union_uIcc_union_uIcc`). In a densely ordered linear order, subintervals `uIoc s t`
 of closed intervals with disjoint interiors are disjoint
-(`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered additive group, two points at the
-same least distance from a point have no point of the set strictly between them
-(`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`). The symmetric difference of two closed lower rays
-`Iic a` and `Iic b` is the unordered half-open interval `Ι a b` (`TauCeti.Iic_symmDiff_Iic`).
+(`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered field, inversion reverses the
+order of positive numbers, so for positive `a` and `b` the reciprocal `x⁻¹` lies in
+`uIoo a⁻¹ b⁻¹` exactly when `x` lies in `uIoo a b` (`Set.inv_mem_uIoo_inv_iff`). In a linearly
+ordered additive group, two points at the same least distance from a point have no point of the
+set strictly between them (`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`). The symmetric
+difference of two closed lower rays `Iic a` and `Iic b` is the unordered half-open interval
+`Ι a b` (`TauCeti.Iic_symmDiff_Iic`).
 -/
 
 public section
@@ -74,6 +77,20 @@ theorem disjoint_uIoc_of_disjoint_Ioo [DenselyOrdered α] {c d c' d' s t s' t' :
   rw [uIoc, uIoc, Ioc_disjoint_Ioc]
   exact (min_le_min (max_le hs.2 ht.2) (max_le hs'.2 ht'.2)).trans
     ((Ioo_disjoint_Ioo.1 h).trans (max_le_max (le_min hs.1 ht.1) (le_min hs'.1 ht'.1)))
+
+/-- For positive `a` and `b`, the reciprocal `x⁻¹` lies strictly between `a⁻¹` and `b⁻¹` exactly
+when `x` lies strictly between `a` and `b`. -/
+theorem inv_mem_uIoo_inv_iff {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b x : K} (ha : 0 < a) (hb : 0 < b) : x⁻¹ ∈ uIoo a⁻¹ b⁻¹ ↔ x ∈ uIoo a b := by
+  -- Both sides force `x` to be positive.
+  have hpos {c d y : K} (hc : 0 < c) (hd : 0 < d) (h : y ∈ uIoo c d) : 0 < y :=
+    (lt_min hc hd).trans h.1
+  by_cases hx : 0 < x
+  · simp only [mem_uIoo, inv_lt_inv₀ ha hx, inv_lt_inv₀ hx hb, inv_lt_inv₀ hb hx,
+      inv_lt_inv₀ hx ha]
+    tauto
+  · exact iff_of_false (fun h => hx (inv_pos.1 (hpos (inv_pos.2 ha) (inv_pos.2 hb) h)))
+      (fun h => hx (hpos ha hb h))
 
 end Set
 

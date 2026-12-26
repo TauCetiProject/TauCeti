@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -81,6 +82,12 @@ theorem initialSegment_def (x : ℕ → A) (n : ℕ) :
 @[simp] lemma length_initialSegment (x : ℕ → A) (n : ℕ) : (initialSegment x n).length = n := by
   simp [initialSegment]
 
+/-- Indexing into an initial segment returns the corresponding coordinate of the sequence. -/
+@[simp]
+theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (initialSegment x n).length) :
+    (initialSegment x n)[i] = x i := by
+  simp [initialSegment]
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
@@ -105,6 +112,13 @@ def IsBranch (T : tree A) (x : ℕ → A) : Prop :=
 /-- Unfolding lemma for `Descriptive.Tree.IsBranch`. -/
 theorem isBranch_iff {x : ℕ → A} : IsBranch T x ↔ ∀ n, initialSegment x n ∈ T :=
   Iff.rfl
+
+/-- A tree with an infinite branch is infinite. -/
+theorem IsBranch.infinite {x : ℕ → A} (hx : IsBranch T x) : (T : Set (List A)).Infinite :=
+  Set.infinite_of_injective_forall_mem
+    (f := initialSegment x)
+    (fun _ _ h => by simpa using congrArg List.length h)
+    hx
 
 /-- The body of a tree is the set of all its infinite branches. -/
 def body (T : tree A) : Set (ℕ → A) :=
@@ -259,14 +273,9 @@ the projection of the body of a tree on `Bool × ℕ`: `x ∈ A` iff some `y : �
 sequence `n ↦ (x n, y n)` a branch. -/
 theorem exists_tree_of_analyticSet_cantor {A : Set (ℕ → Bool)} (hA : AnalyticSet A) :
     ∃ T : tree (Bool × ℕ), A = {x | ∃ y : ℕ → ℕ, (fun n => (x n, y n)) ∈ body T} := by
-  obtain ⟨β, _, _, f₀, hf₀, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hA
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · exact ⟨⊥, by simpa using hβ⟩
-  obtain ⟨g, hg, hgs⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
-  have hrange : range f₀ = range (f₀ ∘ g) := (hgs.range_comp f₀).symm
-  rw [hrange]
-  have hf : Continuous (f₀ ∘ g) := hf₀.comp hg
-  set f := f₀ ∘ g
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨⊥, by simp⟩
+  obtain ⟨f, hf, rfl⟩ := hA.exists_nat_nat_continuous_range_eq hne
   let G : Set (ℕ → Bool × ℕ) := {z | f (fun n => (z n).2) = fun n => (z n).1}
   have hG : IsClosed G := isClosed_eq
     (hf.comp (continuous_pi fun n => continuous_snd.comp (continuous_apply n)))

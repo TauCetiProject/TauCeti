@@ -412,7 +412,7 @@ theorem eventually_exists_isStarImmersion_comp_eq_and_range_eq_union
         range H = range g ∪ P.space := by
   filter_upwards [h.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hf
     (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU hPU hε]
-    with k ⟨g, hsi, hinj, hclose, hout, hlin⟩
+    with k ⟨g, hsi, hinj, hclose, hout, hlin, _⟩
   exact ⟨g, hsi, hinj, hclose, hout,
     hsi.exists_isStarImmersion_comp_eq_and_range_eq_union hinj hP hlin⟩
 
