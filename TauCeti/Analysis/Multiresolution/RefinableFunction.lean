@@ -128,7 +128,7 @@ theorem IsRefinable.const_smul {R : Type*} [SMul 𝕜 E] [DistribSMul R E] [SMul
 
 /-- The indicator function of `[0, 1)`, with any constant value, is refinable for the Haar mask
 `h₀ = h₁ = 1`. -/
-theorem isRefinable_indicator_Ico [Monoid 𝕜] [DistribMulAction 𝕜 E] (c : E) :
+theorem isRefinable_indicator_Ico [Monoid 𝕜] [MulAction 𝕜 E] (c : E) :
     IsRefinable {0, 1} (fun _ ↦ (1 : 𝕜)) ((Ico (0 : ℝ) 1).indicator fun _ ↦ c) := by
   refine .of_forall fun x ↦ ?_
   beta_reduce
