@@ -16,10 +16,10 @@ import TauCeti.Algebra.Module.ZLattice.Transference.Euclidean
 
 Let `A : U → F` be a linear surjection from a finite-dimensional real inner product space onto a
 real vector space of dimension `m`, `L` an additive subgroup of `F`, `x ∈ F` and `H > 0`. The
-image under `A` of the ball of radius `r` in `U` is an ellipsoid in `F`, and a linear form `f` on
-`F` has `‖f ∘ A‖ ≤ H` exactly when `|f (A u)| ≤ H ‖u‖` for every `u`. If `f x` lies within `1 / 8`
-of an integer for every linear form `f` on `F` that is integral on `L` and has `‖f ∘ A‖ ≤ H`, then
-`x` lies in `L` plus the ellipsoid `A (ball 0 (m² / H))`
+image under `A` of the closed ball of radius `r` in `U` is an ellipsoid in `F`, and a linear form
+`f` on `F` has `‖f ∘ A‖ ≤ H` exactly when `|f (A u)| ≤ H ‖u‖` for every `u`. If `f x` lies within
+`1 / 8` of an integer for every linear form `f` on `F` that is integral on `L` and has
+`‖f ∘ A‖ ≤ H`, then `x` lies in `L` plus the ellipsoid `A (closedBall 0 (m² / H))`
 (`ZLattice.exists_mem_sub_eq_apply_norm_le_of_forall_dual`). For `A` the identity of a Euclidean
 space this is `ZLattice.exists_mem_norm_sub_le_of_forall_dual`.
 
@@ -72,7 +72,7 @@ theorem exists_mem_sub_eq_apply_norm_le_of_forall_dual (hA : Function.Surjective
   obtain ⟨z, hz, hxz⟩ := exists_mem_norm_sub_le_of_forall_dual M (B.symm x) hH
     fun y hy hyH ↦ by
       simpa using htest (innerₗ V y ∘ₗ B.symm.toLinearMap)
-        (fun z hz ↦ mem_dual.mp hy _ (hM.mpr (by simpa using hz)))
+        (fun z hz ↦ by simpa using mem_dual.mp hy (B.symm z) (hM.mpr (by simpa using hz)))
         (fun u ↦ by
           simpa using (abs_real_inner_le_norm _ _).trans <|
             mul_le_mul hyH (hBsymm u) (norm_nonneg _) hH.le)
