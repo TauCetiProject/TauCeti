@@ -35,8 +35,9 @@ Multiplicativity is the product formula `det (x y) = rank x • det y + rank y �
 determinant (`TauCeti.FiniteProjectiveModules.det_mul`), and the kernel is the description of `F²`
 as the classes of rank zero and trivial determinant
 (`TauCeti.FiniteProjectiveModules.mem_gammaFiltration_two_iff`). The class `rankSection f + [L] - 1`
-has coordinates `(f, L)`; in particular `[L] - 1` has coordinates `(0, L)`, and two such classes
-multiply to zero. The homomorphism is natural for extension of scalars along any ring homomorphism.
+has coordinates `(f, L)`; in particular `[L] - 1` has coordinates `(0, L)`, so the product of two
+such classes has coordinates `(0, 0)`, that is, lies in `F²`. The homomorphism is natural for
+extension of scalars along any ring homomorphism.
 
 ## Main definitions
 
@@ -49,7 +50,7 @@ multiply to zero. The homomorphism is natural for extension of scalars along any
 
 * `TauCeti.FiniteProjectiveModules.rankDet_surjective`: `rankDet` is surjective.
 * `TauCeti.FiniteProjectiveModules.ker_rankDet`: the kernel of `rankDet` is `F²`.
-* `TauCeti.FiniteProjectiveModules.rankDet_rankSection_add_of_sub_one`: the class
+* `TauCeti.FiniteProjectiveModules.rankDet_rankSection_add_of_pic_sub_one`: the class
   `rankSection f + [L] - 1` has coordinates `(f, L)`.
 * `TauCeti.FiniteProjectiveModules.rankDet_extend`: `rankDet` is natural for extension of scalars.
 
@@ -110,7 +111,7 @@ theorem rankDet_of_invertible (L : Type u) [AddCommGroup L] [Module R L] [Module
 
 /-- **The class with given rank and determinant.** For a locally constant rank `f` and a Picard
 class `L`, the class `rankSection f + [L] - 1` has coordinates `(f, L)`. -/
-theorem rankDet_rankSection_add_of_sub_one (f : LocallyConstant (PrimeSpectrum R) ℤ)
+theorem rankDet_rankSection_add_of_pic_sub_one (f : LocallyConstant (PrimeSpectrum R) ℤ)
     (L : Pic R) :
     rankDet R (rankSection R f + (SplitK0.of.{u} (of R L) - 1)) = inl f + inr (.ofMul L) := by
   simp [Pic.mk_eq_self]
@@ -120,7 +121,7 @@ variable (R)
 /-- **The rank–determinant homomorphism is surjective**: `rankSection f + [L] - 1` has coordinates
 `(f, L)`. -/
 theorem rankDet_surjective : Function.Surjective (rankDet R) := fun x ↦
-  ⟨_, (rankDet_rankSection_add_of_sub_one x.fst x.snd.toMul).trans (inl_fst_add_inr_snd_eq x)⟩
+  ⟨_, (rankDet_rankSection_add_of_pic_sub_one x.fst x.snd.toMul).trans (inl_fst_add_inr_snd_eq x)⟩
 
 /-- **The kernel of the rank–determinant homomorphism is `F²`**, the second step of the
 γ-filtration of `K₀(R)`. -/
@@ -147,8 +148,8 @@ variable {R}
 theorem quotientGammaFiltrationTwoEquiv_mk
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     quotientGammaFiltrationTwoEquiv R (Ideal.Quotient.mk _ x) = rankDet R x :=
-  -- the isomorphism is the one induced by `rankDet` on the quotient, by definition
-  (rfl)
+  by rw [quotientGammaFiltrationTwoEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of `K₀(R) / F² ≃+* H(R) ⋉ Pic R` sends `(f, L)` to the class of
 `rankSection f + [L] - 1`. -/
@@ -157,7 +158,7 @@ theorem quotientGammaFiltrationTwoEquiv_symm_apply
     (quotientGammaFiltrationTwoEquiv R).symm x =
       Ideal.Quotient.mk _ (rankSection R x.fst + (SplitK0.of.{u} (of R x.snd.toMul) - 1)) := by
   rw [RingEquiv.symm_apply_eq, quotientGammaFiltrationTwoEquiv_mk,
-    rankDet_rankSection_add_of_sub_one, ofMul_toMul, inl_fst_add_inr_snd_eq]
+    rankDet_rankSection_add_of_pic_sub_one, ofMul_toMul, inl_fst_add_inr_snd_eq]
 
 /-- **Naturality of the rank–determinant homomorphism.** Along a ring homomorphism `f : R →+* S`,
 extension of scalars on `K₀` corresponds to the map `(g, L) ↦ (g ∘ Spec f, f* L)` of

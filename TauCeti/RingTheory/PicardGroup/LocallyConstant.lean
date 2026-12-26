@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Hom
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 public import TauCeti.RingTheory.PicardGroup.Prod
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -255,11 +256,11 @@ square-zero extension `TrivSqZeroExt (LocallyConstant (PrimeSpectrum R) ℤ) (Ad
 needs. -/
 noncomputable instance instModuleMulOppositeLocallyConstantAdditive :
     Module (LocallyConstant (PrimeSpectrum R) ℤ)ᵐᵒᵖ (Additive (Pic R)) :=
-  Module.compHom _ (RingHom.fromOpposite (RingHom.id _) fun _ _ ↦ Commute.all _ _)
+  TauCeti.TrivSqZeroExt.moduleMulOpposite _ _
 
 instance instIsCentralScalarLocallyConstant :
     IsCentralScalar (LocallyConstant (PrimeSpectrum R) ℤ) (Additive (Pic R)) :=
-  ⟨fun _ _ ↦ rfl⟩
+  TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite _ _
 
 /-- `CommRing.Pic.locallyConstantToEnd f` is the action of `f` on the additive Picard group. -/
 theorem locallyConstantToEnd_apply (f : LocallyConstant (PrimeSpectrum R) ℤ)
