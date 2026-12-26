@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
+import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 
 /-!
@@ -33,28 +35,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {u : M → F} {Du : (x : M) → TangentSpace I x →L[ℝ] F}
 
-/-- On the interior of the target of the chart that an open subset `U` inherits at `x`, the chart
-expression of the restriction of `Du` to `U` is that of `Du` in the chart of `M` at `x`. -/
-theorem _root_.TopologicalSpace.Opens.chartWeakMFDeriv_comp_mfderiv_subtypeVal (U : Opens M)
-    (x : U) {y : E} (hy : y ∈ interior (extChartAt I x).target) :
-    chartWeakMFDeriv I (chartAt H x) (fun z : U ↦ (Du z).comp (mfderiv I I ((↑) : U → M) z)) y =
-      chartWeakMFDeriv I (chartAt H (x : M)) Du y := by
-  have hyt := interior_subset hy
-  have hev : ((↑) : U → M) ∘ (extChartAt I x).symm =ᶠ[𝓝 y] (extChartAt I (x : M)).symm :=
-    Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hy) fun _ hz ↦
-      U.coe_extChartAt_symm_apply x hz
-  have hmf := hev.mfderiv_eq (I := 𝓘(ℝ, E)) (I' := I)
-  rw [mfderiv_comp y ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
-    ((mdifferentiableOn_extChartAt_symm (I := I) (x := x) y hyt).mdifferentiableAt
-      (mem_interior_iff_mem_nhds.1 hy))] at hmf
-  ext v
-  rw [chartWeakMFDeriv_apply, chartWeakMFDeriv_apply]
-  -- The base points `(↑) (φ⁻¹ y)` are equal, not syntactically the same. `tangentSpaceCast` between
-  -- the tangent spaces there is definitionally the identity of `E`, so the value of `hmf` at `v` is
-  -- the `tangentSpaceCast` equation that the lemma asks for.
-  exact apply_eq_of_tangentSpaceCast (I := I) (fun x ξ ↦ Du x ξ)
-    (U.coe_extChartAt_symm_apply x hyt) (DFunLike.congr_fun hmf v)
-
 variable [MeasureSpace E]
 
 /-- A weak differential `Du` of `u` restricts to an open subset `U` of `M`: at `x : U` it is `Du x`
@@ -62,15 +42,9 @@ composed with the differential of the inclusion, which is the identity of the mo
 theorem HasWeakMFDerivFun.comp_subtypeVal [OpensMeasurableSpace E] (hu : HasWeakMFDerivFun I u Du)
     (U : Opens M) :
     HasWeakMFDerivFun I (u ∘ ((↑) : U → M))
-      fun x : U ↦ (Du x).comp (mfderiv I I ((↑) : U → M) x) := hasWeakMFDerivFun_iff.2 fun x ↦ by
-  have hle : (⟨interior (extChartAt I x).target, isOpen_interior⟩ : Opens E) ≤
-      ⟨interior (extChartAt I (x : M)).target, isOpen_interior⟩ :=
-    interior_mono (U.extChartAt_target_subset x)
-  refine (((hasWeakMFDerivFun_iff.1 hu x).mono hle).congr_ae
-    (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_)).congr_ae_deriv
-      (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦
-        (U.chartWeakMFDeriv_comp_mfderiv_subtypeVal x hy).symm)
-  simp only [Function.comp_apply, U.coe_extChartAt_symm_apply x (interior_subset hy)]
+      fun x : U ↦ (Du x).comp (mfderiv I I ((↑) : U → M) x) :=
+  hasWeakMFDerivMap_modelWithCornersSelf_iff.1
+    ((hasWeakMFDerivMap_modelWithCornersSelf_iff (Df := Du).2 hu).comp_subtypeVal U)
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless]
@@ -107,7 +81,10 @@ theorem hasWeakMFDerivFun_of_forall_exists_opens
       ext w
       simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
         Function.comp_apply]
-    refine (U.chartWeakMFDeriv_comp_mfderiv_subtypeVal ⟨z, hzU⟩ hy).trans ?_
+    refine (chartWeakMFDeriv_eq_chartTangentHom (u ∘ ((↑) : U → M)) _ y).trans <|
+      (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
+        U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) _ ⟨z, hzU⟩
+        (interior_subset hy)).trans <| (chartWeakMFDeriv_eq_chartTangentHom u _ y).symm.trans ?_
     rw [chartWeakMFDeriv_apply, chartWeakMFDeriv_apply, hsymm]
 
 /-- **Sheaf property.** On a boundaryless `C¹` manifold covered by open sets `U i`, the family `Du`
