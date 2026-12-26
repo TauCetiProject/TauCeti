@@ -171,15 +171,6 @@ private theorem orbitConleyZehnderIndex_model_output
   push_cast
   ring
 
-/-- Beyond the height `1` of an end, a point lies below the height `T ≥ 1` of every other end. -/
-private theorem movingEndCoord_movingEndChart_le_of_ne (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {e e' : Option ι} (hee' : e ≠ e')
-    {T : ℝ} (hT : 1 ≤ T) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
-    movingEndCoord c a e' (movingEndChart c a e ζ) ≤ T :=
-  (movingEndCoord_le_one_of_ne hsep hout hee'
-    (by rwa [movingEndCoord_movingEndChart fun i _ ↦ ha i])).trans hT
-
 /-! ### Changing the ends one at a time -/
 
 variable [Fintype ι]

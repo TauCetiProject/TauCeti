@@ -59,7 +59,10 @@ the asymptotic analysis of their ends.
   holds beyond every positive `T ≥ T₀` on the end `0` read through `A`, respectively on the end `∞`
   read through `w ↦ 0 + 1 w`
   (`TauCeti.Floer.comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero` and
-  `TauCeti.Floer.comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf`).
+  `TauCeti.Floer.comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf`). If the pullback
+  of `K` along `φ_∞` is `H_∞(t) dt` beyond the height `2`, then beyond the height `2` of the end
+  `∞` the datum `K` is the pair-of-pants datum whose only nonzero Hamiltonian is `H_∞`, at `∞`
+  (`TauCeti.Floer.eq_pairOfPantsPerturbation_single_inf_of_cylindricalEndLift_inf`).
 * A map `u` which is `Cⁿ`, `n ≥ 1`, on an open set containing the image under `A` of the part
   `s > T` of the end of `q` is differentiable on that image, so are the components of a datum `K`
   read as `H_q(t) dt` there, and the reading `u ∘ A` is `Cⁿ` on the part `s > T` of the end
@@ -317,6 +320,23 @@ theorem comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf {K : ℂ → M
       rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
       linarith)
     (hT₀.trans hw) x
+
+/-- **On the output end a cylindrical datum is a pair-of-pants datum.** If the pullback of `K` along
+the end lift `φ_∞` of the output end is `H_∞(t) dt` for `s ≤ -2`, then at every point `w` beyond
+the height `2` of the end `∞`, `K` is the pair-of-pants datum whose only nonzero Hamiltonian is
+`H_∞`, at the end `∞`: both are `H_∞(t(w))` times the angular form of `∞` there. -/
+theorem eq_pairOfPantsPerturbation_single_inf_of_cylindricalEndLift_inf {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {Hq : ℝ → M → ℝ}
+    (h : ∀ z x v, z.re ≤ -2 →
+      K (Puncture.inf.cylindricalEndLift z) x (deriv Puncture.inf.cylindricalEndLift z * v) =
+        v.im * Hq z.im x)
+    {w : ℂ} (hw : 2 ≤ Puncture.inf.endSign * (Puncture.inf.endCoord w).re) :
+    K w = pairOfPantsPerturbation (Pi.single Puncture.inf Hq) w := by
+  funext x
+  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
+    ← comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf h two_pos le_rfl hw x]
+  ext v
+  simp
 
 /-- The pullback of a datum `K` on `ℂ` along the positive end chart of `q` moved by
 `w ↦ c + a w` is the pullback along the positive end chart of the datum `w ↦ K(c + a w) ∘ (a ·)`. -/
