@@ -80,7 +80,8 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsDyadicPartition ψ) (j : ℕ)
 
 /-- On the closed support of the pieces of a dyadic partition, `1 + ‖ξ‖ ^ 2` is comparable to
 `(2^j) ^ 2`, uniformly in `j`. -/
-theorem exists_one_add_norm_sq_le_of_mem_tsupport (hψ : IsDyadicPartition ψ) :
+theorem exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
+    (hψ : IsDyadicPartition ψ) :
     ∃ a b : ℝ, 0 < a ∧ ∀ (j : ℕ), ∀ ξ ∈ tsupport (ψ j),
       a * (2 ^ j) ^ 2 ≤ 1 + ‖ξ‖ ^ 2 ∧ 1 + ‖ξ‖ ^ 2 ≤ b * (2 ^ j) ^ 2 := by
   obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm

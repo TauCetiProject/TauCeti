@@ -44,9 +44,9 @@ functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
 The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
 whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump
-functions `φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a
-sum of boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
-is how a dyadic description of a function space is shown not to depend on the bump function. When
+functions `φ` and `φ'`. That a dyadic description of a function space does not depend on the
+partition is shown for general dyadic partitions, in
+`TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`. When
 `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
 the ball of radius `2`, one can take `L = 2` for a single partition, and then the neighbouring
 blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`. Blocks far from the spectrum of `u`

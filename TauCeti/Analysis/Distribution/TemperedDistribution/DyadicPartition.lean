@@ -75,7 +75,7 @@ independent of `j`. -/
 theorem exists_integral_norm_fourierInv_le (hψ : IsDyadicPartition ψ) :
     ∃ C : ℝ, ∀ j : ℕ, ∫ x, ‖𝓕⁻ (fun ξ ↦ (ψ j ξ : ℂ)) x‖ ≤ C := by
   choose B hB using hψ.exists_norm_iteratedFDeriv_le
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_one_add_norm_sq_le_of_mem_tsupport
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
   obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_cutoff_smul_le (E := E) (H := ℂ) 0
     (N := finrank ℝ E + 1) (by omega) (b := b) ha B
   refine ⟨C, fun j ↦ ?_⟩

@@ -17,7 +17,7 @@ two bump functions `φ` and `φ'` contain the same tempered distributions, with 
 
 Indeed, the Littlewood–Paley functions of `φ'` form a smooth dyadic partition, and the blocks of any
 such partition give an equivalent norm on the Besov space of `φ`
-(`TauCeti.BesovSpace.exists_norm_dyadicBlocks_le_and_norm_le`).
+(`TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`).
 
 ## Main declarations
 
@@ -66,11 +66,12 @@ private theorem exists_norm_toBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E))
     ∃ C : ℝ, ∀ u : BesovSpace F φ s p q,
       ‖(u.memBesov_toDistr.of_bump φ').toBesovSpace‖ ≤ C * ‖u‖ := by
   have hφ' := φ'.isDyadicPartition_inhomogeneousLittlewoodPaley
-  obtain ⟨C, -, hC⟩ := exists_norm_dyadicBlocks_le_and_norm_le (F := F) hφ' φ s
+  obtain ⟨C, -, hC⟩ := exists_norm_weightedDyadicBlocks_le_and_norm_le (F := F) hφ' φ s
   refine ⟨C, fun u ↦ ?_⟩
   -- The weighted blocks of `u` for `φ'` are those of its image.
-  have hu : dyadicBlocks hφ' u = (u.memBesov_toDistr.of_bump φ').toBesovSpace.weightedBlocks :=
-    (dyadicBlocks_eq_iff hφ').2 fun j ↦ by
+  have hu : weightedDyadicBlocks hφ' u =
+      (u.memBesov_toDistr.of_bump φ').toBesovSpace.weightedBlocks :=
+    (weightedDyadicBlocks_eq_iff hφ').2 fun j ↦ by
       rw [coe_weightedBlocks_apply, MemBesov.toDistr_toBesovSpace, littlewoodPaleyBlock_apply]
   rw [← norm_weightedBlocks, ← hu]
   exact (hC u).1
