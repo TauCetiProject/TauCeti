@@ -90,7 +90,7 @@ theorem log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le
           rw [Nat.cast_mul]
           gcongr
           exact hmono (by omega)
-  rw [coverEntropy_shift_nat_eq_expGrowthSup, ← hmono.expGrowthSup_comp_add 1,
+  rw [coverEntropy_shift_nat_eq_expGrowthSup, ← expGrowthSup_comp_add L 1,
     ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
   refine expGrowthSup_le_of_eventually_le (b := b) (ENNReal.natCast_ne_top _)
     (Filter.eventually_atTop.2 ⟨k, fun m hm ↦ ?_⟩)
@@ -110,13 +110,12 @@ theorem coverEntropy_shift_sftOneSided [UniformSpace α] [DiscreteUniformity α]
   classical
   set L : ℕ → ℝ≥0∞ := fun n ↦ (languageCount (sftOneSided A) n : ℝ≥0∞)
   set N : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (∑ i, (sftTransitionMatrix ℝ A ^ n *ᵥ 1) i)
-  have hmono : Monotone L := fun _ _ h ↦ Nat.cast_le.2 (languageCount_mono _ h)
   have hLN (n : ℕ) : L (n + 1) ≤ N n := by
     simp only [L, N, ← card_sftAdmissibleWords (R := ℝ), ENNReal.ofReal_natCast, Nat.cast_le]
     exact languageCount_sftOneSided_le A n
   refine le_antisymm ?_ (log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le A
     (card_sftAdmissibleWords_le_mul_languageCount A))
-  rw [coverEntropy_shift_nat_eq_expGrowthSup, ← hmono.expGrowthSup_comp_add 1,
+  rw [coverEntropy_shift_nat_eq_expGrowthSup, ← expGrowthSup_comp_add L 1,
     ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
   exact expGrowthSup_monotone hLN
 

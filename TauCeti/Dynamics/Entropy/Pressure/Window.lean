@@ -82,12 +82,11 @@ theorem pressureNetSum_le_pressureNetSum_add_of_forward_window (T : X → X) (h�
 variable [UniformSpace X]
 
 /-- **Pressure at a single scale.** Let `V ∈ 𝓤 X`, let `s` be a basis of the uniformity, and let
-`φ + c` be nonnegative. If for each `s i` some time shift `N` bounds the pressure sums of `φ + c` at
-`s i` and time `n` by those at `V` and time `n + N`, then the pressure of `φ` is the growth rate of
-its pressure sums at `V`. -/
+`c` be real. If for each `s i` some time shift `N` bounds the pressure sums of `φ + c` at `s i` and
+time `n` by those at `V` and time `n + N`, then the pressure of `φ` is the growth rate of its
+pressure sums at `V`. -/
 theorem topologicalPressure_eq_netPressureEntourage_of_window {ι : Sort*} {p : ι → Prop}
     {s : ι → SetRel X X} (hb : (𝓤 X).HasBasis p s) {T : X → X} (hV : V ∈ 𝓤 X) {c : ℝ}
-    (hφ : ∀ x, 0 ≤ φ x + c)
     (hwin : ∀ i, p i → ∃ N : ℕ, ∀ n, pressureNetSum T (fun x ↦ φ x + c) (s i) n ≤
       pressureNetSum T (fun x ↦ φ x + c) V (n + N)) :
     topologicalPressure T φ = netPressureEntourage T φ V := by
@@ -99,6 +98,6 @@ theorem topologicalPressure_eq_netPressureEntourage_of_window {ι : Sort*} {p : 
   rw [← netPressureEntourage_add_const, ← netPressureEntourage_add_const]
   simp only [netPressureEntourage_def]
   exact (expGrowthSup_monotone hN).trans_eq
-    (Monotone.expGrowthSup_comp_add (pressureNetSum_monotone_time (φ := fun x ↦ φ x + c) hφ T V) N)
+    (expGrowthSup_comp_add (fun n ↦ pressureNetSum T (fun x ↦ φ x + c) V n) N)
 
 end TauCeti
