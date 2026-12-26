@@ -28,7 +28,8 @@ gives the following, with no progressivity assumption:
 
 * `MeasureTheory.Martingale.memLp_stoppedValue`: `M_τ ∈ Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
-  the past of `τ`;
+  the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
+  statement on the event `{τ ≤ t}` for an unbounded `τ`;
 * `MeasureTheory.Martingale.condExp_stoppedValue_ae_eq_stoppedProcess`: `E[M_τ | ℱ_s] = M^τ_s`
   almost surely, at each fixed time `s`;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
@@ -56,6 +57,14 @@ adapted process, in particular for a martingale, all of whose paths are right-co
   Springer, 1991, Chapter 1, §3.
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press and CRC
   Press, 1992, Chapter II.
+
+## Provenance
+
+`integrable_indicator_stoppedValue` and `setIntegral_indicator_stoppedValue_eq` are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/GeneralTheory/MartingalePredictable.lean` by Rémy Degenne, declaration
+`Martingale.setIntegral_indicator_stoppedValue_eq`.
 -/
 
 public section
@@ -147,6 +156,36 @@ theorem setIntegral_stoppedValue_eq (hM : Martingale M ℱ μ)
     (.of_forall fun n ↦ hM.integrable_stoppedValue_of_countable_range (hρ n) (hc n) (hρt n))
     hL1 A) ?_
   simpa only [hsamp] using tendsto_const_nhds
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
+the value at `τ` on the event `{τ ≤ t}` is integrable. The time `τ` may be unbounded. -/
+theorem integrable_indicator_stoppedValue (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι) :
+    Integrable ({ω | τ ω ≤ t}.indicator (stoppedValue M τ)) μ := by
+  have he : {ω | τ ω ≤ t}.indicator (stoppedValue M τ) =
+      {ω | τ ω ≤ t}.indicator (stoppedValue M fun ω ↦ min (τ ω) t) :=
+    indicator_congr fun ω hω ↦ by simp only [stoppedValue, min_eq_left (mem_ofPred_eq ▸ hω)]
+  rw [he]
+  exact (hM.integrable_stoppedValue hcont (hτ.min (isStoppingTime_const ℱ t))
+    fun _ ↦ min_le_right _ _).indicator (ℱ.le t _ (hτ.measurableSet_le t))
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
+the values at `τ` and at `t` have the same integral over `A ∩ {τ ≤ t}`, for every event `A` of the
+past of `τ`. The time `τ` may be unbounded, and no progressivity is needed. -/
+theorem setIntegral_indicator_stoppedValue_eq (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι) {A : Set Ω}
+    (hA : MeasurableSet[hτ.measurableSpace] A) :
+    ∫ ω in A, {ω | τ ω ≤ t}.indicator (stoppedValue M τ) ω ∂μ =
+      ∫ ω in A, {ω | τ ω ≤ t}.indicator (M t) ω ∂μ := by
+  have ht := isStoppingTime_const ℱ t
+  have hle : MeasurableSet {ω | τ ω ≤ t} := ℱ.le t _ (hτ.measurableSet_le t)
+  have hAt : MeasurableSet (A ∩ {ω | τ ω ≤ t}) := (hτ.measurableSpace_le _ hA).inter hle
+  rw [setIntegral_indicator hle, setIntegral_indicator hle,
+    ← hM.setIntegral_stoppedValue_eq hcont (hτ.min ht) (fun _ ↦ min_le_right _ _)
+      (hτ.measurableSet_inter_le ht A hA)]
+  refine setIntegral_congr_fun hAt fun ω hω ↦ ?_
+  have hω' : τ ω ≤ t := hω.2
+  simp only [stoppedValue, min_eq_left hω']
 
 /-- For a martingale `M` with almost surely right-continuous paths and a bounded stopping time `τ`,
 the martingale `s ↦ E[M_τ | ℱ s]` agrees almost surely, at each fixed time `s`, with the stopped

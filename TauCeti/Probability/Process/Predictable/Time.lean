@@ -15,7 +15,9 @@ A random time `τ : Ω → WithTop ι` is predictable (`MeasureTheory.IsPredicta
 stochastic interval `[[τ, ∞[[ = {(t, ω) | τ ω ≤ t}` is a predictable set. The definition makes sense
 on every preordered time set with a least element and for every filtration, with no measure and no
 regularity of the filtration. On `ℕ` it says that `{τ ≤ 0}` is known at time `0` and that
-`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`).
+`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`), and every
+predictable time is announced by stopping times
+(`MeasureTheory.IsPredictableTime.min_sub_one_announcing`).
 
 Predictable times are stopping times. They are stable under pasting along events known at the
 initial time if the time set is partially ordered, under finite maxima if it is a join-semilattice,
@@ -341,5 +343,31 @@ theorem isPredictableTime_nat_iff {𝓕 : Filtration ℕ m} {τ : Ω → WithTop
   rw [he]
   exact (measurableSet_predictable_singleton_bot_prod h.1).union
     (.iUnion fun n ↦ measurableSet_predictable_singleton_prod (h.2 n))
+
+/-- **On `ℕ`, every predictable time is announced.** The times `min (τ - 1) n` are stopping times,
+strictly smaller than the predictable time `τ` where `τ ≠ 0`, and together they reach every time
+smaller than `τ`. -/
+theorem IsPredictableTime.min_sub_one_announcing {𝓕 : Filtration ℕ m} {τ : Ω → WithTop ℕ}
+    (hτ : IsPredictableTime 𝓕 τ) :
+    (∀ n : ℕ, IsStoppingTime 𝓕 fun ω ↦ Min.min (τ ω - 1) (WithTop.some n)) ∧
+      (∀ (n : ℕ) ω, ⊥ < τ ω → Min.min (τ ω - 1) (WithTop.some n) < τ ω) ∧
+      ∀ ω (s : ℕ), WithTop.some s < τ ω →
+        ∃ n : ℕ, WithTop.some s ≤ Min.min (τ ω - 1) (WithTop.some n) := by
+  refine ⟨fun n i ↦ ?_, fun n ω h ↦ ?_, fun ω s hs ↦ ⟨s, le_min ?_ le_rfl⟩⟩
+  · rcases le_or_gt n i with hni | hin
+    · simp [hni]
+    · convert (isPredictableTime_nat_iff.1 hτ).2 i using 1
+      ext ω
+      cases h : τ ω with
+      | top => simp [h, hin]
+      | coe k => simp [h, hin.not_ge]
+  · cases h' : τ ω with
+    | top => exact (min_le_right _ _).trans_lt (WithTop.coe_lt_top _)
+    | coe k =>
+      have hk : 0 < k := WithTop.coe_lt_coe.1 (h' ▸ h)
+      exact (min_le_left _ _).trans_lt (WithTop.coe_lt_coe.2 (Nat.sub_one_lt hk.ne'))
+  · cases h' : τ ω with
+    | top => exact le_top
+    | coe k => exact WithTop.coe_le_coe.2 (Nat.le_sub_one_of_lt (WithTop.coe_lt_coe.1 (h' ▸ hs)))
 
 end MeasureTheory
