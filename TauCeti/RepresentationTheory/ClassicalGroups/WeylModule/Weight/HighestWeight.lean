@@ -80,21 +80,13 @@ variable {n : ℕ}
 
 /-! ## The highest weight of a rational Weyl module -/
 
-/-- Removing the determinant shift `λₙ` from a dominant weight `λ` leaves the weight of its
-polynomial part. -/
-private theorem sub_detShift_eq_weightOfShape (l : DominantWeight n) :
-    l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
-  funext i
-  rw [Pi.sub_apply, weightOfShape_apply, ← l.natCast_rowLen_detShiftShape_add_detShift i,
-    add_sub_cancel_right]
-
 /-- **A dominant weight is a weight of its own rational Weyl module**: the twist by `det ^ λₙ`
 moves the highest weight of the Weyl module of the polynomial part of `λ` back to `λ`. -/
 theorem weightSpace_rationalWeylRep_self_ne_bot (k : Type u) [CommRing k] [Algebra ℚ k]
     [Nontrivial k] (l : DominantWeight n) :
     weightSpace (W := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
       (rationalWeylRep k n l) l.val ≠ ⊥ := by
-  rw [weightSpace_rationalWeylRep, sub_detShift_eq_weightOfShape]
+  rw [weightSpace_rationalWeylRep, l.val_sub_detShift]
   exact weightSpace_weylRepOfShape_weightOfShape_ne_bot l.colLen_zero_detShiftShape_le
 
 /-- **Every weight of the rational Weyl module of `λ` is dominated by `λ`**: the weights are those
@@ -108,10 +100,8 @@ theorem sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot {k : Type u} [Field k] 
       ∑ j ∈ Finset.univ.filter fun j : Fin n => (j : ℕ) < m, l.val j := by
   rw [weightSpace_rationalWeylRep] at ha
   have h := sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha m
-  simp only [Pi.sub_apply, Finset.sum_sub_distrib, weightOfShape_apply] at h
-  have hl (j : Fin n) : (l.detShiftShape.rowLen j : ℤ) = l.val j - l.detShift := by
-    rw [← l.natCast_rowLen_detShiftShape_add_detShift j, add_sub_cancel_right]
-  simp only [hl, Finset.sum_sub_distrib] at h
+  rw [← l.val_sub_detShift] at h
+  simp only [Pi.sub_apply, Finset.sum_sub_distrib] at h
   linarith
 
 /-- **The vectors of weight `μ` in the Weyl module `𝕊^μ(kⁿ)` are highest weight vectors**: over
@@ -141,7 +131,7 @@ theorem rationalWeylRep_apply_transvectionUnit_eq_self {k : Type u} [Field k] [A
     {v : (weylModuleOfShape k n l.detShiftShape).toSubmodule}
     (hv : v ∈ weightSpace (rationalWeylRep k n l) l.val) (c : k) :
     rationalWeylRep k n l (transvectionUnit hij.ne c) v = v := by
-  rw [weightSpace_rationalWeylRep, sub_detShift_eq_weightOfShape] at hv
+  rw [weightSpace_rationalWeylRep, l.val_sub_detShift] at hv
   rw [rationalWeylRep_apply, det_transvectionUnit, _root_.one_zpow, Units.val_one, one_smul,
     weylRepOfShape_apply_transvectionUnit_eq_self _ hij hv]
 

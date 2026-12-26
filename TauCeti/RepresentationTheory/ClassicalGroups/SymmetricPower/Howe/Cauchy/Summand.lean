@@ -62,8 +62,9 @@ of `Δ_μ`, hence a nonzero multiple of `Δ_μ`, and `Δ_μ` lies in the summand
   identity.
 * `TauCeti.cauchyProjector_comp_rectangularHomogeneousMatrixRep`: the projectors commute with the
   action of `GL_m(k) × GL_n(k)`.
-* `TauCeti.range_cauchyProjector` and `TauCeti.isInternal_cauchySummand`: the projector of `μ` has
-  range the summand of `μ`, and the summands form an internal direct sum.
+* `TauCeti.range_cauchyProjector`, `TauCeti.ker_cauchyProjector` and
+  `TauCeti.isInternal_cauchySummand`: the projector of `μ` has range the summand of `μ` and kernel
+  the sum of the other summands, and the summands form an internal direct sum.
 * `TauCeti.cauchyHighestMinor_ne_zero`, `TauCeti.rectangularHomogeneousMatrixRep_cauchyHighestMinor`
   and `TauCeti.mem_span_cauchyHighestMinor_iff`: the highest minor vector is nonzero, the upper
   triangular Borel subgroups scale it by the weight `μ`, and it spans the forms they scale by
@@ -188,6 +189,12 @@ theorem range_cauchyProjector (μ : {μ : d.Partition // μ.parts.card ≤ min m
     LinearMap.range (cauchyProjector k m n d μ) = cauchySummand k m n d μ := by
   rw [cauchyProjector, LinearMap.range_comp_of_range_eq_top _
     (LinearMap.range_eq_top.mpr (internalProjection_surjective _ _ μ)), Submodule.range_subtype]
+
+/-- The projector of `μ` has kernel the sum of the summands of the other shapes. -/
+theorem ker_cauchyProjector (μ : {μ : d.Partition // μ.parts.card ≤ min m n}) :
+    LinearMap.ker (cauchyProjector k m n d μ) = ⨆ ν, ⨆ (_ : ν ≠ μ), cauchySummand k m n d ν := by
+  rw [cauchyProjector, LinearMap.ker_comp, Submodule.ker_subtype, Submodule.comap_bot,
+    ker_internalProjection]
 
 /-- A form lies in the summand of `μ` exactly when the projector of `μ` fixes it. -/
 @[simp]
