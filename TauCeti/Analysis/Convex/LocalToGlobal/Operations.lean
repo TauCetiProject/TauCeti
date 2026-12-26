@@ -48,9 +48,7 @@ moment map of the whole group.
   the chart mapped into `C` are dense in the chart
   (`TauCeti.IsConvexChart.subset_closure_inter_preimage`).
 * **Embeddings.** A convexity chart contained in the image of an embedding `e` pulls back to a
-  convexity chart of `f ∘ e` (`TauCeti.IsConvexChart.comp_isEmbedding`). More generally it suffices
-  that the image of `e` cuts out of the chart the points mapped by `f` into a convex set, such as an
-  affine subspace (`TauCeti.IsConvexChart.comp_isEmbedding_of_inter_preimage_eq`).
+  convexity chart of `f ∘ e` (`TauCeti.IsConvexChart.comp_isEmbedding`).
 * **Open maps.** A convexity chart `U` of `f ∘ π` pushes forward to the convexity chart `π '' U`
   of `f` along a continuous open map `π` (`TauCeti.IsConvexChart.image_of_isOpenMap`).
 * **Saturation.** Let a preconnected group `G` act continuously on `X`, let `f` be invariant, and
@@ -244,41 +242,29 @@ theorem subset_closure_inter_preimage (hU : IsConvexChart f U) {C : Set E}
     (inter_mem (nhdsWithin_mono _ inter_subset_left hW) self_mem_nhdsWithin)
   exact ⟨y, hyW, hyU, hyC⟩
 
-/-- **Restricting to a slice over a convex set.** Let `e : Y → X` be an embedding and `U` a
-convexity chart of `f`. If the points of `U` in the image of `e` are exactly those that `f` maps
-into a convex set `A`, then `e ⁻¹' U` is a convexity chart of `f ∘ e`: the image of an open subset
-of it is the trace on `A` of the image of an open subset of `U`, and its fibres are those of `f` in
-`U` over the points of `A`. -/
-theorem comp_isEmbedding_of_inter_preimage_eq {Y : Type*} [TopologicalSpace Y] {e : Y → X}
-    (he : IsEmbedding e) (hU : IsConvexChart f U) {A : Set E} (hA : Convex ℝ A)
-    (hUA : U ∩ f ⁻¹' A = U ∩ range e) : IsConvexChart (f ∘ e) (e ⁻¹' U) := by
-  have himage (O : Set X) : (f ∘ e) '' (e ⁻¹' (O ∩ U)) = f '' (O ∩ U) ∩ A := by
-    rw [image_comp, image_preimage_eq_inter_range, inter_assoc, ← hUA, ← inter_assoc,
-      image_inter_preimage]
-  have himageU : (f ∘ e) '' (e ⁻¹' U) = f '' U ∩ A := by simpa using himage univ
-  refine ⟨hU.isOpen.preimage he.continuous, himageU ▸ hU.convex_image.inter hA,
-    fun W hW hWo x hx ↦ ?_, fun v ↦ ?_⟩
-  · -- `W` is the preimage of an open set `O`, which may be cut down to `U`.
-    obtain ⟨O, hO, rfl⟩ := he.isInducing.isOpen_iff.mp hWo
-    have hOU : e ⁻¹' (O ∩ U) = e ⁻¹' O := by rw [preimage_inter, inter_eq_left.mpr hW]
-    rw [himageU, ← hOU, himage]
-    exact inter_mem (nhdsWithin_mono _ inter_subset_left
-      (hU.image_mem_nhdsWithin (O ∩ U) inter_subset_right (hO.inter hU.isOpen) (e x) ⟨hx, hW hx⟩))
-      (mem_of_superset self_mem_nhdsWithin inter_subset_right)
-  · rw [preimage_comp, ← preimage_inter, ← he.isInducing.isPreconnected_image,
-      image_preimage_eq_inter_range, inter_right_comm, ← hUA, inter_assoc, ← preimage_inter]
-    by_cases hv : v ∈ A
-    · rw [inter_eq_right.2 (singleton_subset_iff.2 hv)]
-      exact hU.isPreconnected_inter_preimage_singleton v
-    · rw [inter_singleton_eq_empty.2 hv, preimage_empty, inter_empty]
-      exact isPreconnected_empty
-
 /-- **Pulling back along an embedding.** If `e : Y → X` is an embedding and the convexity chart
 `U` of `f` lies in the image of `e`, then `e ⁻¹' U` is a convexity chart of `f ∘ e`. The image of
 `e` need not be open. -/
 theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : IsEmbedding e)
-    (hU : IsConvexChart f U) (hUe : U ⊆ range e) : IsConvexChart (f ∘ e) (e ⁻¹' U) :=
-  hU.comp_isEmbedding_of_inter_preimage_eq he convex_univ (by simpa using hUe)
+    (hU : IsConvexChart f U) (hUe : U ⊆ range e) : IsConvexChart (f ∘ e) (e ⁻¹' U) where
+  isOpen := hU.isOpen.preimage he.continuous
+  convex_image := by
+    rw [image_comp, image_preimage_eq_of_subset hUe]
+    exact hU.convex_image
+  image_mem_nhdsWithin W hW hWo x hx := by
+    -- `U` is open in `X`, so the open subsets of `e ⁻¹' U` are images of open subsets of `U`:
+    -- `W` is the preimage of an open set `O`, and `e '' W = O ∩ U` is open in `X`.
+    obtain ⟨O, hO, rfl⟩ := he.isInducing.isOpen_iff.mp hWo
+    have hOU : e '' (e ⁻¹' O) = O ∩ U := by
+      rw [← image_preimage_eq_of_subset (inter_subset_right.trans hUe), preimage_inter,
+        inter_eq_left.mpr hW]
+    rw [image_comp, image_comp, image_preimage_eq_of_subset hUe, comp_apply, hOU]
+    exact hU.image_mem_nhdsWithin (O ∩ U) inter_subset_right (hO.inter hU.isOpen) (e x)
+      (hOU ▸ mem_image_of_mem e hx)
+  isPreconnected_inter_preimage_singleton v := by
+    rw [preimage_comp, ← preimage_inter, ← he.isInducing.isPreconnected_image,
+      image_preimage_eq_of_subset (inter_subset_left.trans hUe)]
+    exact hU.isPreconnected_inter_preimage_singleton v
 
 /-- **Pushing forward along an open map.** If `π : Y → X` is continuous and open and `U` is a
 convexity chart of `f ∘ π`, then `π '' U` is a convexity chart of `f`: it has the same image, and

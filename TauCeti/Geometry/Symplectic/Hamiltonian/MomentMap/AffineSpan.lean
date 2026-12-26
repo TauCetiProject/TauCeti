@@ -44,8 +44,6 @@ Neither closedness of `σ` nor equivariance of `μ` is used, and `M` need not be
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_apply_of_forall_eval₂_eq_zero`: a component `μ_Z` is
-  constant when `Z_M` lies in the kernel of `σ` everywhere, for a possibly degenerate `σ`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.eq_zero_iff_forall_apply_eq`: a component `μ_Z` is constant
   exactly when `Z_M = 0`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.dualCoannihilator_vectorSpan_range`: the vectors annihilating
@@ -98,22 +96,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {a : InfinitesimalAction 𝔤 I M} {μ : M → Module.Dual ℝ 𝔤}
 
 /-- On a preconnected manifold, the component `μ_Z` of a moment map is constant when the generated
-vector field `Z_M` lies in the kernel of the form at every point, since the differential of `μ_Z` is
-`ι_{Z_M} σ`. -/
-theorem apply_eq_apply_of_forall_eval₂_eq_zero [PreconnectedSpace M] (h : σ.IsMomentMap a μ) {Z : 𝔤}
-    (hZ : ∀ x v, σ.eval₂ x (a Z x) v = 0) (x y : M) : μ x Z = μ y Z := by
+vector field `Z_M` vanishes, since its differential is `ι_{Z_M} σ = 0`. -/
+theorem apply_eq_apply_of_eq_zero [PreconnectedSpace M] (h : σ.IsMomentMap a μ) {Z : 𝔤}
+    (hZ : a Z = 0) (x y : M) : μ x Z = μ y Z := by
   refine MDifferentiable.apply_eq_of_mfderiv_eq_zero (fun y ↦ h.mdifferentiableAt Z y)
     (fun z ↦ ?_) x y
   rw [← mvfderiv_eq_zero_iff]
   ext v
-  rw [← h.eval₂_apply, hZ, zero_apply]
-
-/-- On a preconnected manifold, the component `μ_Z` of a moment map is constant when the generated
-vector field `Z_M` vanishes. -/
-theorem apply_eq_apply_of_eq_zero [PreconnectedSpace M] (h : σ.IsMomentMap a μ) {Z : 𝔤}
-    (hZ : a Z = 0) (x y : M) : μ x Z = μ y Z :=
-  h.apply_eq_apply_of_forall_eval₂_eq_zero
-    (fun x v ↦ by rw [hZ, Pi.zero_apply, SmoothBundleForm.eval₂_zero_left]) x y
+  rw [← h.eval₂_apply, hZ, Pi.zero_apply, SmoothBundleForm.eval₂_zero_left, zero_apply]
 
 /-- For a nondegenerate form, the vector field `Z_M` vanishes when the component `μ_Z` of a moment
 map is constant: every point is then a critical point of `μ_Z`. -/
