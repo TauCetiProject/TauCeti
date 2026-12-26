@@ -33,8 +33,9 @@ When `X` is smooth of relative dimension one over `Spec R`, as a smooth curve ov
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply`: the
   finite locally free sheaf `FiniteLocallyFreeSheaf.relativeDifferentials R X` has rank `n`
   everywhere when `X` is smooth of relative dimension `n`;
-* `AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply`: the same rank for `Ω_{X/S}` when
-  `X ⟶ S` is smooth of relative dimension `n` over an arbitrary base `S`, and
+* `AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply`: the same rank for
+  `f.relativeDifferentialsBundle`, the sheaf `Ω_{X/S}`, when `f : X ⟶ S` is smooth of relative
+  dimension `n` over an arbitrary base `S`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials`: `Ω_{X/S}` is then a
   vector bundle of rank `n`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials`: the same
@@ -70,45 +71,48 @@ noncomputable section
 
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
 
-/-- For a standard smooth `R`-algebra `A` of relative dimension `n`, the sheaf on `Spec A`
-associated with `Ω[A⁄R]` is free of rank `n`. -/
-private lemma exists_tildeKaehlerDifferentialIsoFree (n : ℕ) (A : CommRingCat.{u})
-    [Nontrivial A] [Algebra R A] [Algebra.IsStandardSmoothOfRelativeDimension n R A] :
+/-- For a standard smooth ring map `φ : A ⟶ B` of relative dimension `n`, the sheaf on `Spec B`
+associated with the Kähler differentials of `φ` is free of rank `n`. -/
+private lemma exists_tildeKaehlerDifferentialIsoFree (n : ℕ) {A B : CommRingCat.{u}}
+    [Nontrivial B] (φ : A ⟶ B) (hφ : φ.hom.IsStandardSmoothOfRelativeDimension n) :
     ∃ (ι : Type u) (_ : Finite ι), Nat.card ι = n ∧
-      Nonempty (tilde (ModuleCat.of A Ω[A⁄R]) ≅
-        (FiniteLocallyFreeSheaf.free (Spec A) ι).obj) := by
-  have : Algebra.IsStandardSmooth R A :=
+      Nonempty (tilde (CommRingCat.KaehlerDifferential φ) ≅
+        (FiniteLocallyFreeSheaf.free (Spec B) ι).obj) := by
+  let : Algebra A B := φ.hom.toAlgebra
+  have : Algebra.IsStandardSmoothOfRelativeDimension n A B := hφ
+  have : Algebra.IsStandardSmooth A B :=
     Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth n
-  let b := Module.Free.chooseBasis A Ω[A⁄R]
-  have hcard : Cardinal.mk (Module.Free.ChooseBasisIndex A Ω[A⁄R]) = n :=
+  let b := Module.Free.chooseBasis B Ω[B⁄A]
+  have hcard : Cardinal.mk (Module.Free.ChooseBasisIndex B Ω[B⁄A]) = n :=
     b.mk_eq_rank''.trans (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential n)
   refine ⟨_, Cardinal.mk_lt_aleph0_iff.mp (hcard ▸ Cardinal.natCast_lt_aleph0), ?_, ?_⟩
   · rw [Nat.card, hcard, Cardinal.toNat_natCast]
   · rw [FiniteLocallyFreeSheaf.free_obj]
+    -- The differentials of `φ` are by definition `Ω[B⁄A]` for the algebra structure of `φ`.
+    unfold CommRingCat.KaehlerDifferential
     exact ⟨(tilde.functor _).mapIso b.repr.toModuleIso ≪≫ tildeFinsupp _⟩
 
 variable {X}
 
 /-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, the
-finite locally free sheaf `Ω_{X/S}` has rank `n` at every point of `X`. -/
+finite locally free sheaf `f.relativeDifferentialsBundle` has rank `n` at every point of `X`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply {X S : Scheme.{u}}
     (f : X ⟶ S) (n : ℕ) [SmoothOfRelativeDimension n f] (x : X) :
     haveI := SmoothOfRelativeDimension.smooth n f
-    FiniteLocallyFreeSheaf.rank
-      ⟨f.relativeDifferentials, f.isFiniteLocallyFree_relativeDifferentials⟩ x = n := by
+    f.relativeDifferentialsBundle.rank x = n := by
   have := SmoothOfRelativeDimension.smooth n f
   obtain ⟨U, hU, V, hV, hx, e, hf⟩ :=
     SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := n) (f := f) x
-  let : Algebra Γ(S, U) Γ(X, V) := (f.appLE U V e).hom.toAlgebra
-  have : Algebra.IsStandardSmoothOfRelativeDimension n Γ(S, U) Γ(X, V) := hf
   have : Nonempty V := ⟨⟨x, hx⟩⟩
   have : IsOpenImmersion hV.fromSpec := hV.isOpenImmersion_fromSpec
-  obtain ⟨ι, _, hι, ⟨i⟩⟩ := exists_tildeKaehlerDifferentialIsoFree Γ(S, U) n Γ(X, V)
-  -- On the chart `Spec Γ(X, V) ⟶ X` around `x`, the sheaf is associated with `Ω[Γ(X, V)⁄Γ(S, U)]`.
+  obtain ⟨ι, _, hι, ⟨i⟩⟩ := exists_tildeKaehlerDifferentialIsoFree n (f.appLE U V e) hf
+  -- On the chart `Spec Γ(X, V) ⟶ X` around `x`, `Ω_{X/S}` is associated with the
+  -- Kähler differentials of `Γ(S, U) ⟶ Γ(X, V)`.
   obtain ⟨y, rfl⟩ : x ∈ Set.range hV.fromSpec := by rwa [hV.range_fromSpec]
   rw [← FiniteLocallyFreeSheaf.rank_pullback_apply,
     FiniteLocallyFreeSheaf.rank_eq_of_iso (F := FiniteLocallyFreeSheaf.free _ ι)
-      (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj _ _) ≪≫
+      (eqToIso ((FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
+          (congrArg _ f.relativeDifferentialsBundle_obj)) ≪≫
         ((Scheme.Modules.restrictFunctorIsoPullback hV.fromSpec).app
           f.relativeDifferentials).symm ≪≫ f.relativeDifferentialsRestrictFromSpecIso hU hV e ≪≫ i),
     FiniteLocallyFreeSheaf.rank_free_apply, hι]
@@ -117,9 +121,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply {X 
 module `Ω_{X/S}` is a vector bundle of rank `n`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials
     {X S : Scheme.{u}} (f : X ⟶ S) (n : ℕ) [SmoothOfRelativeDimension n f] :
-    Scheme.Modules.isVectorBundleOfRank X n f.relativeDifferentials :=
+    Scheme.Modules.isVectorBundleOfRank X n f.relativeDifferentials := by
   have := SmoothOfRelativeDimension.smooth n f
-  Scheme.Modules.isVectorBundleOfRank_iff.mpr ⟨f.isFiniteLocallyFree_relativeDifferentials,
+  rw [← f.relativeDifferentialsBundle_obj]
+  exact Scheme.Modules.isVectorBundleOfRank_iff.mpr ⟨f.relativeDifferentialsBundle.property,
     (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mpr (f.rank_relativeDifferentials_apply n)⟩
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the sheaf of relative
@@ -131,7 +136,8 @@ theorem FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply (n : ℕ)
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
   exact (congrArg (· x) (FiniteLocallyFreeSheaf.rank_eq_of_iso
     (eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X) ≪≫
-      (X.relativeDifferentialsOverSpecIso R).symm))).trans
+      (X.relativeDifferentialsOverSpecIso R).symm ≪≫
+      eqToIso (X ↘ Spec (.of R)).relativeDifferentialsBundle_obj.symm))).trans
     ((X ↘ Spec (.of R)).rank_relativeDifferentials_apply n x)
 
 /-- On a scheme smooth of relative dimension one over `Spec R`, the sheaf of relative

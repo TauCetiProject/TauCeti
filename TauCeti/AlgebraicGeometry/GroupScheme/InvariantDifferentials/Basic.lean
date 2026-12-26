@@ -29,7 +29,8 @@ The rank of `ω_{G/S}` for smooth `G` is in
 
 ## References
 
-* [The Stacks Project, Tag 047I](https://stacks.math.columbia.edu/tag/047I).
+* [The Stacks Project, Tag 047I](https://stacks.math.columbia.edu/tag/047I), where `e^* Ω_{G/S}`
+  appears in the isomorphism `Ω_{G/S} ≅ f^* e^* Ω_{G/S}`. That isomorphism is not proved here.
 -/
 
 public section
@@ -46,7 +47,6 @@ variable {S : Scheme.{u}} (G : Over S) [MonObj G]
 
 /-- The module of **invariant differentials** `ω_{G/S} = e^* Ω_{G/S}` of a group scheme `G` over
 `S`, where `e : S ⟶ G` is the unit section. -/
-@[expose, stacks 047I]
 def invariantDifferentials : S.Modules :=
   (Modules.pullback η[G].left).obj G.hom.relativeDifferentials
 
