@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Simple
+import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.ContinuousLimit
@@ -41,6 +44,10 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`: `L²(P)` membership, the Itô
   isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and elementary-strategy
   comparison forms).
+* `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_sq_le`: the Itô isometry as an inequality, for
+  integrands whose energy may be infinite.
+* `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_integral_add_sq_le`: a bound for the second
+  moment of `∫_(0,t] β ds + I_t` by the energies of `β` and `H` on `(0, t]`.
 
 The integral is the limit of the elementary integrals of bounded simple holdings approximating
 `H` in `L²` of the trimmed predictable measure on every finite horizon, identified via
@@ -245,6 +252,73 @@ theorem IsItoIntegral.integral_sq (hI : IsItoIntegral ℱ P W H I)
   simp only [← integral_norm_sq_eq_toReal_eLpNorm_sq (hI.memLp hW hH t).aestronglyMeasurable,
     ← integral_norm_sq_eq_toReal_eLpNorm_sq hH₂, Real.norm_eq_abs, sq_abs] at h
   exact h
+
+/-- **The Itô isometry as an inequality.** For every Itô integral `I` of an integrand `H` against a
+pre-Brownian motion relative to the filtration, `E|I_t|² ≤ E ∫_(0,t] |H_s|² ds`. The energy of `H`
+need not be finite, neither up to `t` nor on longer horizons. -/
+theorem IsItoIntegral.lintegral_eNorm_sq_le (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (t : ℝ≥0) :
+    ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P ≤ ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  rcases eq_or_ne (∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P) ∞ with h | h
+  · exact h ▸ le_top
+  have hHm : AEStronglyMeasurable (Function.uncurry H) ((timeMeasure t).prod P) :=
+    (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable
+  have hHt : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P) :=
+    hHm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 h)
+  -- Cut the integrand off after `t`. This does not change the integral at `t`.
+  let K : ℝ≥0 → Ω → ℝ := H - fun s ω ↦ (Ioi t).indicator (H · ω) s
+  have hJ : IsItoIntegral ℱ P W K (I - fun s ω ↦ I s ω - I (min t s) ω) :=
+    hI.sub (hI.indicator_Ioi hW t)
+  have hKH : Function.uncurry K = (Iic t ×ˢ univ).indicator (Function.uncurry H) := by
+    ext ⟨s, ω⟩
+    by_cases hs : s ≤ t
+    · simp [K, hs, not_lt.2 hs]
+    · simp [K, hs, not_le.1 hs]
+  have hK : BrownianIntegrable ℱ P K := by
+    refine ⟨hJ.isStronglyPredictable, fun T ↦ ?_⟩
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def, hKH,
+      memLp_indicator_iff_restrict (measurableSet_Iic.prod .univ).nullMeasurableSet,
+      ← Measure.prod_restrict, Measure.restrict_univ, timeMeasure_restrict_Iic]
+    exact hHt.mono_measure (Measure.prod_mono (timeMeasure_mono (min_le_left _ _)) le_rfl)
+  have hJt : (I - fun s ω ↦ I s ω - I (min t s) ω) t = I t := by ext; simp
+  calc ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P = eLpNorm (Function.uncurry K) 2 ((timeMeasure t).prod P) ^ 2 := by
+        rw [← hJ.eLpNorm_eq hW hK t, hJt,
+          eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.adapted t)]
+    _ ≤ eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P) ^ 2 := by
+        rw [hKH]
+        exact pow_le_pow_left
+          (eLpNorm_indicator_le _ (measurableSet_Iic.prod .univ).nullMeasurableSet) 2
+    _ = _ := eLpNorm_two_sq_eq_lintegral hHm
+
+/-- **The energy estimate for an Itô process.** Let `I` be an Itô integral of `H` against a
+pre-Brownian motion relative to the filtration, and let `β` be a drift. Then
+`E|∫_(0,t] β_s ds + I_t|² ≤ 2 (t E ∫_(0,t] |β_s|² ds + E ∫_(0,t] |H_s|² ds)`, by the
+Cauchy–Schwarz inequality in time and the Itô isometry. The right-hand side may be infinite. -/
+theorem IsItoIntegral.lintegral_eNorm_integral_add_sq_le {β : ℝ≥0 → Ω → ℝ}
+    (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P) (t : ℝ≥0)
+    (hβ : AEMeasurable (Function.uncurry β) ((timeMeasure t).prod P)) :
+    ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + I t ω‖ₑ ^ 2 ∂P ≤
+      2 * (t * ∫⁻ p, ‖β p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P +
+        ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hcs (ω : Ω) : ‖∫ s, β s ω ∂timeMeasure t‖ₑ ^ 2 ≤ t * ∫⁻ s, ‖β s ω‖ₑ ^ 2 ∂timeMeasure t :=
+    (pow_le_pow_left (eNorm_integral_le_lintegral_eNorm _) 2).trans
+      (sq_lintegral_timeMeasure_le t _)
+  calc ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + I t ω‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, 2 * (t * ∫⁻ s, ‖β s ω‖ₑ ^ 2 ∂timeMeasure t + ‖I t ω‖ₑ ^ 2) ∂P := by
+        refine lintegral_mono fun ω ↦ ?_
+        refine le_trans (by gcongr; exact eNorm_add_le _ _) ((ENNReal.add_sq_le _ _).trans ?_)
+        gcongr
+        exact hcs ω
+    _ = 2 * (t * ∫⁻ p, ‖β p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P + ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P) := by
+        have hm : AEMeasurable (fun ω ↦ ‖I t ω‖ₑ ^ 2) P :=
+          (hI.aestronglyMeasurable hW.adapted t).aemeasurable.eNorm.pow_const 2
+        have hβ' : AEMeasurable (fun p : ℝ≥0 × Ω ↦ ‖β p.1 p.2‖ₑ ^ 2) ((timeMeasure t).prod P) :=
+          hβ.eNorm.pow_const 2
+        rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_right' _ hm,
+          lintegral_const_mul' _ _ ENNReal.coe_ne_top, lintegral_prod_symm _ hβ']
+    _ ≤ _ := by gcongr; exact hI.lintegral_eNorm_sq_le hW t
 
 namespace IsItoIntegral
 
