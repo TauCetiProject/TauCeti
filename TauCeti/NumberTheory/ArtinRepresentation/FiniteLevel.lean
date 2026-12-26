@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ArtinRepresentation.ArtinField
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Hom
-import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Artin representations at a finite level
@@ -83,8 +82,8 @@ def ofFinite (W : Representation ℂ Gal(L/F) V) : ArtinRep F V where
       (AlgEquiv.restrictNormalHom L)
   continuous_toFun := (ContRepresentation.continuous_iff_isOpen_ker _).mpr <|
     -- The kernel contains the kernel of restriction to `L`, the open subgroup fixing `L`.
-    MonoidHom.isOpen_ker_comp_left
-      ((IntermediateField.restrictNormalHom_ker L).symm ▸ L.fixingSubgroup_isOpen) _
+    Subgroup.isOpen_mono ((IntermediateField.restrictNormalHom_ker L).symm.trans_le
+      ((MonoidHom.ker_le_comap _ _).trans_eq (MonoidHom.comap_ker _ _))) L.fixingSubgroup_isOpen
 
 variable {L}
 

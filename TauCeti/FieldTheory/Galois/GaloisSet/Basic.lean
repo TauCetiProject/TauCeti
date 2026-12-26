@@ -16,7 +16,6 @@ import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Logic.Equiv.Option
-import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Labelled finite Galois sets
@@ -482,9 +481,11 @@ def ofQuotient (H : Subgroup (SeparableClosure K ≃ₐ[K] SeparableClosure K))
     have : DiscreteTopology ((SeparableClosure K ≃ₐ[K] SeparableClosure K) ⧸ H) :=
       QuotientGroup.discreteTopology hH
     have : Finite ((SeparableClosure K ≃ₐ[K] SeparableClosure K) ⧸ H) := Finite.of_equiv _ e
-    exact MonoidHom.isOpen_ker_comp_left
+    refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_)
       (isOpen_ker_toPermHom (SeparableClosure K ≃ₐ[K] SeparableClosure K)
-        ((SeparableClosure K ≃ₐ[K] SeparableClosure K) ⧸ H)) _⟩
+        ((SeparableClosure K ≃ₐ[K] SeparableClosure K) ⧸ H))
+    rw [MonoidHom.mem_ker] at hσ ⊢
+    rw [MonoidHom.comp_apply, hσ, map_one]⟩
 
 section ofQuotient
 

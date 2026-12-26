@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
-import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # The quadratic character of the idele class group
@@ -48,8 +47,9 @@ variable (E : Type*) [Field E] [Algebra F E] [Algebra.IsQuadraticExtension F E]
 def quadraticIdeleClassCharacter : IdeleClassGroup (𝓞 F) F →ₜ* ℤˣ :=
   letI := NumberField.of_module_finite F E
   ⟨(quadraticCharacter F E).comp (ideleClassArtinMap F E),
-    MonoidHom.continuous_of_isOpen_ker _
-      (MonoidHom.isOpen_ker_comp_left (isOpen_ker_ideleClassArtinMap F E) _)⟩
+    MonoidHom.continuous_of_isOpen_ker _ (Subgroup.isOpen_mono
+      (((ideleClassArtinMap F E).ker_le_comap _).trans_eq (MonoidHom.comap_ker _ _))
+      (isOpen_ker_ideleClassArtinMap F E))⟩
 
 section Artin
 

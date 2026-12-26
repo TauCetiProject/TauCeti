@@ -163,7 +163,8 @@ theorem exists_forall_isWeilNumber_and_not_isGeometric_coind (hE : IsSquare (Nat
   -- Take the unramified character with value `a` on the elements of degree `1`.
   let ψ : openKerHom (WeilGroup L) Eˣ :=
     ⟨(zpowersHom Eˣ (Units.mk0 a hweil.ne_zero)).comp (weilDegree L), mem_openKerHom.mpr <|
-      MonoidHom.isOpen_ker_comp_left (ker_weilDegree L ▸ isOpen_inertia_weil L) _⟩
+      Subgroup.isOpen_mono (fun w hw ↦ by simp [MonoidHom.mem_ker.mp hw]) (ker_weilDegree L ▸
+        isOpen_inertia_weil L)⟩
   have hψ (x : Lˣ) : ((comapWeilArtinMap ψ).val x : E) = a ^ (normalizedValuation L x).toAdd := by
     obtain ⟨w, hdeg, hw⟩ := exists_weilDegree_eq_and_comapWeilArtinMap_apply_eq ψ x
     rw [hw, ← hdeg]
