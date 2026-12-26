@@ -80,9 +80,9 @@ theorem specialLinearTwoThreeCharacter_injective :
   simpa only [specialLinearTwoThreeCharacter_apply, ClassData.index_rep] using
     congrFun hij (specialLinearTwoThreeClassData.rep ⟨3, by decide⟩)
 
-/-- **`|Irr₀(B)| = 4` for the block of `SL(2, 3)` at `p = 2`**: the characters of height zero are the
-three linear characters and the character of degree `3`. Here `O` is any ring of coefficients in `ℂ`
-with a homomorphism `π` to `𝔽₂`. -/
+/-- **`|Irr₀(B)| = 4` for the block of `SL(2, 3)` at `p = 2`**: the characters of height zero are
+the three linear characters and the character of degree `3`. Here `O` is any ring of coefficients in
+`ℂ` with a homomorphism `π` to `𝔽₂`. -/
 theorem ncard_heightZeroCharacters_one {O : Type*} [CommRing O] [Algebra O ℂ] (π : O →+* ZMod 2) :
     (heightZeroCharacters ℂ 2 π (1 : MonoidAlgebra O H)).ncard = 4 := by
   have h : heightZeroCharacters ℂ 2 π (1 : MonoidAlgebra O H) = specialLinearTwoThreeCharacter ''
