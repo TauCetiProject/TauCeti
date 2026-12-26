@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SymplecticOLattice.Similitude
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.BaseChange
-public import TauCeti.LinearAlgebra.SymplecticOLattice.Rational
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice
 import TauCeti.RingTheory.TensorProduct.Conjugation
 
@@ -198,7 +197,8 @@ variable (R) in
 /-- **The extension of the lattice of a unitary similitude datum to a `ℚ`-algebra** `R` is the space
 of column vectors over `R ⊗[ℚ] F`, by `r ⊗ x ↦ (r ⊗ x_i)_i`. -/
 def vectorEquiv : R ⊗[ℤ] D.lattice ≃ₗ[R] (Fin (n + n) → R ⊗[ℚ] F) :=
-  D.rationalExtensionEquiv R ≪≫ₗ TensorProduct.piRight ℚ R R fun _ ↦ F
+  ((D.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange R R).symm ≪≫ₗ
+    TensorProduct.piRight ℚ R R fun _ ↦ F
 
 @[simp]
 theorem vectorEquiv_tmul (r : R) (x : D.lattice) (i : Fin (n + n)) :
@@ -210,9 +210,9 @@ form over `R ⊗[ℚ] F`. -/
 theorem sesqTraceForm_vectorEquiv (x y : R ⊗[ℤ] D.lattice) :
     sesqTraceForm R (conjExtension F R) (JAntidiag n (R ⊗[ℚ] F)) (D.vectorEquiv R x)
       (D.vectorEquiv R y) = D.baseChange R x y := by
-  rw [← D.pairing_baseChange_rationalExtensionEquiv, D.pairing_eq, quasiSplitPairing_def,
+  rw [← D.pairing_baseChange_cancelBaseChange_symm, D.pairing_eq, quasiSplitPairing_def,
     ← sesqTraceForm_baseChange, JAntidiag_map]
-  -- `vectorEquiv` is the composite of `rationalExtensionEquiv` and `TensorProduct.piRight`
+  -- `vectorEquiv` is the composite of `cancelBaseChange.symm` and `TensorProduct.piRight`
   rfl
 
 /-- The action of `a ∈ 𝓞 F` on the lattice becomes multiplication by `1 ⊗ a` on vectors. -/
@@ -413,26 +413,14 @@ variable (R) in
 /-- **The `R`-points of the unitary group as matrices**, for a commutative `ℚ`-algebra `R`: the
 `𝓞 F ⊗ R`-linear isometries of `R ⊗ L` are the matrices `g` in `GL_(2n)(R ⊗[ℚ] F)` with
 `gᵀ J σ(g) = J`. -/
-def isometryPointsEquivMatrices : D.isometryPoints R ≃* unitaryMatrices F n R where
-  toFun g := ⟨(D.similitudePointsEquivMatrices R (D.isometryPointsEquivKer R g) :
-      GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1, by
-    rw [← mk_one_mem_unitarySimilitudeMatrices_iff]
-    convert (D.similitudePointsEquivMatrices R (D.isometryPointsEquivKer R g)).property using 1
-    exact Prod.ext rfl (by simp)⟩
-  invFun g := (D.isometryPointsEquivKer R).symm ⟨(D.similitudePointsEquivMatrices R).symm
-      ⟨(g, 1), mk_one_mem_unitarySimilitudeMatrices_iff.mpr g.property⟩, by
-    rw [D.mem_ker_similitudeMultiplier_iff, ← coe_similitudePointsEquivMatrices_snd,
-      MulEquiv.apply_symm_apply]⟩
-  left_inv g := by
-    rw [MulEquiv.symm_apply_eq]
-    refine Subtype.ext ((MulEquiv.symm_apply_eq _).mpr (Subtype.ext (Prod.ext rfl ?_)))
-    simp
-  right_inv g := by
-    refine Subtype.ext ?_
-    simp only [MulEquiv.apply_symm_apply]
-  map_mul' g h := by
-    refine Subtype.ext ?_
-    simp only [map_mul, Subgroup.coe_mul, Prod.fst_mul]
+def isometryPointsEquivMatrices : D.isometryPoints R ≃* unitaryMatrices F n R :=
+  (D.isometryPointsEquivKer R).trans <|
+    (Subgroup.congrOfMapEq (D.similitudePointsEquivMatrices R) <|
+      Subgroup.map_equiv_eq_of_forall_mem_iff _ fun p ↦ by
+        rw [D.mem_ker_similitudeMultiplier_iff, MonoidHom.mem_ker,
+          similitudeGroupOf.multiplier_apply, coe_similitudePointsEquivMatrices_snd]).trans <|
+    Subgroup.kerSndEquiv similitudeGroupOf.multiplier_apply fun _ ↦
+      mk_one_mem_unitarySimilitudeMatrices_iff
 
 /-- An isometry `g`, regarded as the similitude `(g, 1)`, has the pair `(M, 1)` as its matrix, for
 `M` the matrix of `g`. -/
@@ -440,7 +428,7 @@ theorem coe_similitudePointsEquivMatrices_isometryPointsEquivKer (g : D.isometry
     (D.similitudePointsEquivMatrices R (D.isometryPointsEquivKer R g) :
         GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
       ((D.isometryPointsEquivMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)), 1) :=
-  Prod.ext rfl (by simp)
+  Prod.ext (by simp [isometryPointsEquivMatrices]) (by simp)
 
 /-- **The matrix of an isometry acts on column vectors as the isometry does.** -/
 theorem vectorEquiv_isometryPoints (g : D.isometryPoints R) (x : R ⊗[ℤ] D.lattice) :
