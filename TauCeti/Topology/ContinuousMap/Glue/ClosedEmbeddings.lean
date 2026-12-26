@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.UnionLift
 public import Mathlib.Topology.ContinuousMap.Defs
 public import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Data.Set.Inclusion
 
 /-!
 # Gluing continuous maps along two closed embeddings
@@ -31,12 +32,19 @@ cover by neighbourhoods of every point, which two closed sets need not be.
   `ContinuousMap.glueClosedEmbeddings_apply_right`.
 * `Homeomorph.ofIsClosedEmbeddings`: the homeomorphism between two spaces glued from the same two
   pieces along the same identifications.
+* `Homeomorph.unionOfIsClosed` glues compatible homeomorphisms on pairs of closed subsets.
 
 ## Main results
 
 * `ContinuousMap.ext_of_range_union_range`: continuous maps agreeing along two maps whose ranges
   cover are equal.
 * `ContinuousMap.eq_glueClosedEmbeddings`: uniqueness of the glued map.
+
+## References
+
+* The PaperLib contributors give the closed-set gluing result
+  `TauCeti.homeomorphUnionOfClosed` in
+  [PlanarSchoenflies.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/PlanarSchoenflies.lean).
 -/
 
 public section
@@ -185,5 +193,64 @@ theorem ofIsClosedEmbeddings_symm_apply_left (x : X₁) :
 theorem ofIsClosedEmbeddings_symm_apply_right (p : X₂) :
     (ofIsClosedEmbeddings hi hj hij hi' hj' hij' h).symm (j' p) = j p :=
   (Homeomorph.symm_apply_eq _).2 (ofIsClosedEmbeddings_apply_right hi hj hij hi' hj' hij' h p).symm
+
+section Union
+
+variable {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z]
+  {A₁ A₂ : Set X} {B₁ B₂ : Set Z}
+
+/-- Glue homeomorphisms of closed subsets to a homeomorphism of their unions. A point of the left
+source piece and a point of the right source piece must agree exactly when their images agree. -/
+def unionOfIsClosed (hA₁ : IsClosed A₁) (hA₂ : IsClosed A₂) (hB₁ : IsClosed B₁) (hB₂ : IsClosed B₂)
+    (e₁ : A₁ ≃ₜ B₁) (e₂ : A₂ ≃ₜ B₂)
+    (h : ∀ (u : A₁) (v : A₂), (u : X) = (v : X) ↔ (e₁ u : Z) = (e₂ v : Z)) :
+    ↥(A₁ ∪ A₂) ≃ₜ ↥(B₁ ∪ B₂) := by
+  have hi₁ : IsClosedEmbedding (inclusion (subset_union_left : A₁ ⊆ A₁ ∪ A₂)) :=
+    .inclusion _ (hA₁.preimage continuous_subtypeVal)
+  have hi₂ : IsClosedEmbedding (inclusion (subset_union_right : A₂ ⊆ A₁ ∪ A₂)) :=
+    .inclusion _ (hA₂.preimage continuous_subtypeVal)
+  have hj₁ : IsClosedEmbedding (inclusion (subset_union_left : B₁ ⊆ B₁ ∪ B₂) ∘ e₁) :=
+    (IsClosedEmbedding.inclusion _ (hB₁.preimage continuous_subtypeVal)).comp e₁.isClosedEmbedding
+  have hj₂ : IsClosedEmbedding (inclusion (subset_union_right : B₂ ⊆ B₁ ∪ B₂) ∘ e₂) :=
+    (IsClosedEmbedding.inclusion _ (hB₂.preimage continuous_subtypeVal)).comp e₂.isClosedEmbedding
+  refine ofIsClosedEmbeddings hi₁ hi₂ (range_inclusion_union_range_inclusion A₁ A₂) hj₁ hj₂ ?_ ?_
+  · rw [e₁.surjective.range_comp, e₂.surjective.range_comp]
+    exact range_inclusion_union_range_inclusion B₁ B₂
+  · intro u v
+    simpa only [Subtype.ext_iff, Function.comp_apply, coe_inclusion] using h u v
+
+variable (hA₁ : IsClosed A₁) (hA₂ : IsClosed A₂) (hB₁ : IsClosed B₁) (hB₂ : IsClosed B₂)
+  (e₁ : A₁ ≃ₜ B₁) (e₂ : A₂ ≃ₜ B₂)
+  (h : ∀ (u : A₁) (v : A₂), (u : X) = (v : X) ↔ (e₁ u : Z) = (e₂ v : Z))
+
+/-- The glued homeomorphism restricts to `e₁` on the left piece. -/
+@[simp]
+theorem unionOfIsClosed_apply_left (u : A₁) :
+    unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h (inclusion subset_union_left u) =
+      inclusion subset_union_left (e₁ u) := by
+  simp only [unionOfIsClosed, ofIsClosedEmbeddings_apply_left, Function.comp_apply]
+
+/-- The glued homeomorphism restricts to `e₂` on the right piece. -/
+@[simp]
+theorem unionOfIsClosed_apply_right (v : A₂) :
+    unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h (inclusion subset_union_right v) =
+      inclusion subset_union_right (e₂ v) := by
+  simp only [unionOfIsClosed, ofIsClosedEmbeddings_apply_right, Function.comp_apply]
+
+/-- The inverse of the glued homeomorphism restricts to `e₁.symm` on the left piece. -/
+@[simp]
+theorem unionOfIsClosed_symm_apply_left (u : B₁) :
+    (unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h).symm (inclusion subset_union_left u) =
+      inclusion subset_union_left (e₁.symm u) := by
+  rw [Homeomorph.symm_apply_eq, unionOfIsClosed_apply_left, e₁.apply_symm_apply]
+
+/-- The inverse of the glued homeomorphism restricts to `e₂.symm` on the right piece. -/
+@[simp]
+theorem unionOfIsClosed_symm_apply_right (v : B₂) :
+    (unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h).symm (inclusion subset_union_right v) =
+      inclusion subset_union_right (e₂.symm v) := by
+  rw [Homeomorph.symm_apply_eq, unionOfIsClosed_apply_right, e₂.apply_symm_apply]
+
+end Union
 
 end Homeomorph
