@@ -162,4 +162,32 @@ theorem exists_basis_localLattice_eq_span_and_finite_setOfPred_ne
     intro x h hx
     exact h (ite_eq_left (show p x from hx))
 
+section
+
+variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+any finite spanning set in the generic fiber generates the model lattice at all but
+finitely many points. -/
+theorem eventually_modelLattice_eq_span (hX : topologicalKrullDim X ≤ 1)
+    {s : Set V} (hs : s.Finite) (hspan : Submodule.span X.functionField s = ⊤) :
+    ∀ᶠ x in cofinite, modelLattice E e x = Submodule.span (X.stalkSubring x) s := by
+  have he : ∀ᶠ x in cofinite, E.localLattice x =
+      Submodule.span (X.stalkSubring x) (e.symm '' s) := by
+    refine Filter.eventually_cofinite.mpr (Scheme.finite_of_isClosed_of_genericPoint_notMem hX
+      (E.isOpen_setOfPred_localLattice_eq_span (hs.image e.symm)).isClosed_compl ?_)
+    simp only [Set.mem_ofPred_eq, not_not]
+    refine E.localLattice_genericPoint.trans
+      (X.span_stalkSubring_eq_top_of_coheight_eq_zero
+        (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) ?_).symm
+    rw [← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hspan,
+      Submodule.map_top, LinearEquiv.range]
+  filter_upwards [he] with x hx
+  rw [modelLattice, hx, Submodule.map_span]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, Set.image_image,
+    LinearEquiv.apply_symm_apply, Set.image_id']
+
+end
+
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

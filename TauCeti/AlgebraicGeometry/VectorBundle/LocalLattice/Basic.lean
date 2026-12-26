@@ -7,10 +7,8 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
-public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
@@ -463,6 +461,60 @@ theorem mem_localLattice_pullback_iff_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e 
       ∃ v ∈ localLattice E (e.hom y), pullbackGenericSemilinear e.hom E v = w := by
   simp only [localLattice_pullback_of_iso, Submodule.mem_map,
     pullbackGenericSemilinearStalkOfIso_apply]
+
+variable (E : FiniteLocallyFreeSheaf X)
+variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- The local lattice of a model in the chosen rational coordinates. -/
+@[expose] def modelLattice (x : X) : Submodule (X.stalkSubring x) V :=
+  (E.localLattice x).map (e.restrictScalars (X.stalkSubring x)).toLinearMap
+
+/-- A second change of rational coordinates transports the model lattice by its
+restriction to the local ring. -/
+theorem modelLattice_trans {W : Type u} [AddCommGroup W] [Module X.functionField W]
+    (g : V ≃ₗ[X.functionField] W) (x : X) :
+    modelLattice E (e.trans g) x =
+      (modelLattice E e x).map (g.restrictScalars (X.stalkSubring x)).toLinearMap := by
+  rw [modelLattice, modelLattice, ← Submodule.map_comp]
+  refine congrArg (fun f ↦ Submodule.map f (E.localLattice x)) ?_
+  ext v
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.trans_apply, LinearMap.comp_apply]
+
+/-- Membership in transported coordinates can be checked in the source lattice. -/
+@[simp]
+theorem mem_modelLattice_iff (x : X) (v : V) :
+    v ∈ modelLattice E e x ↔ e.symm v ∈ E.localLattice x := by
+  exact Submodule.mem_map_equiv (E.localLattice x) (e := e.restrictScalars (X.stalkSubring x))
+
+
+instance isFullLattice_modelLattice (x : X) :
+    (modelLattice E e x).IsFullLattice X.functionField :=
+  Submodule.IsFullLattice.map (E.localLattice x) e
+
+instance free_modelLattice (x : X) : Module.Free (X.stalkSubring x) (modelLattice E e x) :=
+  Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective
+    (e.restrictScalars (X.stalkSubring x)).toLinearMap e.injective)
+
+/-- At the generic point the lattice imposes no condition. -/
+@[simp]
+theorem modelLattice_genericPoint : modelLattice E e (genericPoint X) = ⊤ :=
+  X.fullLattice_eq_top_of_coheight_eq_zero
+    (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) _
+
+include e in
+/-- Change rational coordinates so that a prescribed full lattice is realized
+at a given point when the lattice is free. -/
+theorem exists_modelLattice_eq (x : X)
+    (M : Submodule (X.stalkSubring x) V) [M.IsFullLattice X.functionField]
+    [Module.Free (X.stalkSubring x) M] :
+    ∃ f : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V, modelLattice E f x = M := by
+  obtain ⟨g⟩ := Submodule.nonempty_linearEquiv_of_isFullLattice X.functionField
+    (modelLattice E e x) M
+  refine ⟨e.trans (g.extendOfIsFullLattice (K := X.functionField)), ?_⟩
+  rw [modelLattice_trans]
+  exact g.extendOfIsFullLattice_map (K := X.functionField)
 
 end
 

@@ -158,7 +158,7 @@ theorem span_stalkSubring_eq_top_of_coheight_eq_zero (X : Scheme.{u})
     fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
   rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
 
-/-- At a point of coheight zero, every full lattice is the entire vector space. -/
+/-- At a point of coheight zero, every full lattice is the entire ambient module. -/
 theorem fullLattice_eq_top_of_coheight_eq_zero (X : Scheme.{u}) [IrreducibleSpace X]
     {V : Type*} [AddCommGroup V] [Module X.functionField V] {x : X} (hx : Order.coheight x = 0)
     (M : Submodule (X.stalkSubring x) V) [M.IsFullLattice X.functionField] : M = ⊤ := by
