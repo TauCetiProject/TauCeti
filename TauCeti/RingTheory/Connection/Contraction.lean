@@ -61,4 +61,20 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
   rw [contract_apply, contract_apply, (isHorizontal_iff c c' f).mp hf m,
     LinearMap.tensorComponent_rTensor]
 
+/-- Let `f : M → Q` be horizontal along `φ : Ω → Ω'`, and let the linear forms `ψ` on `Ω` and `ψ'`
+on `Ω'` satisfy `ψ' (φ ω) = u * g (ψ ω)`. Then the contracted connections satisfy
+`∇'_ψ' (f m) = u • f (∇_ψ m)`. For `ψ` and `ψ'` dual to `dt` this is the chain rule, with `u` the
+derivative of `g t`. -/
+theorem IsSemilinearHorizontal.contract {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B]
+    [Algebra S B] [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] {d' : Derivation S B Ω'}
+    {g : A →+* B} [AddCommMonoid Q] [Module B Q] [Module S Q] [IsScalarTower S B Q]
+    {c : ModuleConnection d M} {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
+    (hf : c.IsSemilinearHorizontal c' φ f) {ψ : Ω →ₗ[A] A} {ψ' : Ω' →ₗ[B] B} {u : B}
+    (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) (m : M) :
+    c'.contract ψ' (f m) = u • f (c.contract ψ m) := by
+  rw [contract_apply, contract_apply, (isSemilinearHorizontal_iff c c' φ f).mp hf m]
+  induction c m using TensorProduct.inductionOn with
+  | tmul m ω => simp [hψ, mul_smul]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+
 end TauCeti.ModuleConnection
