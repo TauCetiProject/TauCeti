@@ -34,7 +34,8 @@ dual is the case `N = A` with the connection `d`, whose `p`-curvature vanishes.
   derivative of a tensor product.
 * `TauCeti.ModuleConnection.pCurvature_tensor_tmul`, `TauCeti.ModuleConnection.pCurvature_tensor`:
   the `p`-curvature of a tensor product.
-* `TauCeti.ModuleConnection.pCurvature_hom_apply`: the `p`-curvature of the Hom connection.
+* `TauCeti.ModuleConnection.pCurvature_hom_apply`, `TauCeti.ModuleConnection.pCurvature_hom`:
+  the `p`-curvature of the Hom connection.
 * `TauCeti.ModuleConnection.pCurvature_dual_apply`, `TauCeti.ModuleConnection.pCurvature_dual`:
   the `p`-curvature of the dual connection.
 
@@ -118,6 +119,15 @@ theorem pCurvature_hom_apply (c : ModuleConnection (KaehlerDifferential.D R A) M
   have h := (isHorizontal_lift_id c c').pCurvature p D (φ ⊗ₜ m)
   simp only [lift.tmul, LinearMap.id_apply, pCurvature_tensor_tmul, map_add] at h
   rw [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply, h, add_sub_cancel_right]
+
+/-- **The `p`-curvature of the Hom connection** is `φ ↦ ψ_N(D) ∘ φ - φ ∘ ψ_M(D)`. -/
+@[simp]
+theorem pCurvature_hom (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) :
+    (c.hom c').pCurvature p D =
+      LinearMap.llcomp A M N N (c'.pCurvature p D) - LinearMap.lcomp A N (c.pCurvature p D) :=
+  LinearMap.ext fun φ ↦ pCurvature_hom_apply c c' p D φ
 
 /-- **The `p`-curvature of the dual connection**: `ψ(D)(f) = -(f ∘ ψ_M(D))`. -/
 theorem pCurvature_dual_apply (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ)
