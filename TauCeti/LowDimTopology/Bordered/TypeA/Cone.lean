@@ -23,7 +23,9 @@ structures with mapping cones.
   components `a : X → M` and `b : X' → M`, the box tensor differential of the cone is
   `Sum.elim (∂ a) (T_F a + ∂' b)`, when the operations of the matrix module of `X ⊕ X'` along
   `fromBlocks δ F 0 δ'` vanish from some arity on
-  (`TauCeti.TypeDStructure.typeABoxDifferential_cone_sumElim`).
+  (`TauCeti.TypeDStructure.typeABoxDifferential_cone_sumElim`). When `N` and `N'` are bounded, it
+  squares to zero, so `T_F` is a chain map
+  (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_isBounded`).
 * **The box tensor product over the idempotents.** A row vector lies in `M ⊗ cone F` exactly when
   its two components lie in `M ⊗ N` and `M ⊗ N'`
   (`TauCeti.TypeDStructure.mem_typeABoxTensor_cone_iff`), so
@@ -132,6 +134,28 @@ theorem typeABoxDifferential_cone_sumElim_of_act_eq_zero (hK : ∀ n, K ≤ n �
   typeABoxDifferential_cone_sumElim (K := K) (fun n hn => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]) a b
 
+/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
+Over a ring of characteristic two, if the iterates of `N` and `N'` vanish eventually and `∂F = 0`,
+then `∂' ∘ T_F = T_F ∘ ∂`, whatever the operations of `M`: the box tensor differential of the
+mapping cone of `F` squares to zero, and this is its component from `N` to `N'`. -/
+theorem typeABoxDifferential_typeABoxMap_of_isBounded [CharP R 2] (hN : N.IsBounded)
+    (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0) (φ : X → M) :
+    N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
+      typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) := by
+  -- With unit idempotents every matrix is a morphism, so the cycle `F` has a mapping cone.
+  rw [← isBounded_withUnitIdem_iff] at hN hN'
+  rw [← morphismDifferential_withUnitIdem] at hF'
+  have hC := isBounded_cone (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') hN hN'
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_eq_zero
+  simp only [cone_coeff] at hK
+  have h (a : X → M) (b : X' → M) := typeABoxDifferential_cone_sumElim
+    (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') (hK Mm) a b
+  have hsq := typeABoxDifferential_typeABoxDifferential_of_isBounded _ Mm hC (Sum.elim φ 0)
+  rw [h, h, map_zero, add_zero] at hsq
+  have hz := congrArg (· ∘ Sum.inr) hsq
+  simp only [Sum.elim_comp_inr, typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem] at hz
+  exact ((add_eq_zero_iff_eq_of_charTwo R).mp hz).symm
+
 end Differential
 
 /-! ### The box tensor product of a mapping cone over the idempotents -/
@@ -202,6 +226,15 @@ section StrictUnit
 
 variable [DecidableEq X] [DecidableEq X'] [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
   (hι : ∀ s, d (ι s) = 0)
+
+/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products over
+the idempotents**, for a strictly unital module, whatever its operations: `T_F ∘ ∂ = ∂' ∘ T_F`. -/
+theorem typeABoxTensorMap_comp_typeABoxTensorDifferential_of_isBounded (hN : N.IsBounded)
+    (hN' : N'.IsBounded) (hF : F * N'.idMorphism = F) (hF' : morphismDifferential N N' F = 0) :
+    typeABoxTensorMap N N' Mm hMm hι hF ∘ₗ N.typeABoxTensorDifferential hMm hι =
+      N'.typeABoxTensorDifferential hMm hι ∘ₗ typeABoxTensorMap N N' Mm hMm hι hF :=
+  LinearMap.ext fun φ => Subtype.ext <| by
+    simpa using (typeABoxDifferential_typeABoxMap_of_isBounded hN hN' hF' (φ : X → M)).symm
 
 variable {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
 

@@ -1001,6 +1001,20 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
   rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
   cases n <;> simp [segOp]
 
+/-- The components of a composite with a strict morphism applied last are the images of the
+components under the linear map. -/
+@[simp]
+theorem ofLinearMap_comp_map_apply [CharP R 2] (L : M' →ₗ[R] M'')
+    (hL : ∀ n a m, L (Mm'.act n a m) = Mm''.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
+    ((ofLinearMap Mm' Mm'' L hL).comp f).map n a m = L (f.map n a m) := by
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  refine (segOp_comp _ f b 0 n m).trans ?_
+  rw [sum_range_succ, sum_eq_zero fun k hk => ?_, zero_add, Nat.sub_self]
+  · simp [segOp]
+  · obtain ⟨j, hj⟩ : ∃ j, n - k = j + 1 := ⟨n - k - 1, by have := mem_range.mp hk; omega⟩
+    rw [hj]
+    simp [segOp]
+
 /-- Composition of morphisms is associative. -/
 @[simp]
 theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
@@ -1335,6 +1349,17 @@ theorem toUngradedAInfinityRightModuleHom_map_add_one [CharP R 2]
     (g : M →ₗ[Aᵐᵒᵖ] M') (hg : ∀ m, g (dM m) = dM' (g m)) (n : ℕ) :
     (toUngradedAInfinityRightModuleHom hM hM' g hg).map (n + 1) = 0 :=
   (rfl)
+
+/-- The components of a morphism followed by a chain map `g` of differential modules are the images
+of its components under `g`. -/
+@[simp]
+theorem toUngradedAInfinityRightModuleHom_comp_map_apply [CharP R 2] {L : Type*} [AddCommGroup L]
+    [Module R L] {Lm : UngradedAInfinityRightModule d L} (hM : IsUngradedDGRightModule d dM)
+    (hM' : IsUngradedDGRightModule d dM') (g : M →ₗ[Aᵐᵒᵖ] M') (hg : ∀ m, g (dM m) = dM' (g m))
+    (f : UngradedAInfinityRightModuleHom Lm hM.toUngradedAInfinityRightModule) (n : ℕ)
+    (a : Fin n → A) (x : L) :
+    ((toUngradedAInfinityRightModuleHom hM hM' g hg).comp f).map n a x = g (f.map n a x) :=
+  UngradedAInfinityRightModuleHom.ofLinearMap_comp_map_apply f (g.restrictScalars R) _ n a x
 
 /-- A chain map of differential modules, viewed as a morphism of `A∞` modules, is strictly unital
 for every family of elements of the algebra. -/
