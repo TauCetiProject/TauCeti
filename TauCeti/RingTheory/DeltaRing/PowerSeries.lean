@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
@@ -49,14 +50,21 @@ coefficient is, a power series is distinguished exactly when its constant coeffi
 Jacobson radical of `A`, a power series whose constant coefficient is a unit multiple of `p` is
 distinguished (`TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`).
 
+Substituting `(1 + X) ^ p - 1` instead gives a second `δ`-structure on `A⟦X⟧`
+(`TauCeti.DeltaRing.powerSeriesOneAddX`). With `q = 1 + X` it is the one with `φ(q) = q ^ p`, or
+`δ q = 0`, on `A⟦q - 1⟧`; the constants and `q ↦ 1` are again `δ`-maps.
+
 ## Main definitions
 
 * `TauCeti.DeltaRing.powerSeries`: the `δ`-structure on `A⟦X⟧` with `φ(X) = X ^ p`.
+* `TauCeti.DeltaRing.powerSeriesOneAddX`: the `δ`-structure on `A⟦X⟧` with
+  `φ(1 + X) = (1 + X) ^ p`.
 
 ## Main results
 
 * `TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`: `∑ aₙ Xⁿ ↦ ∑ σ(aₙ) X ^ (p n)` lifts
   Frobenius.
+* `TauCeti.DeltaRing.IsFrobeniusLift.frobeniusSubst`: `f ↦ f^σ((1 + X) ^ p - 1)` lifts Frobenius.
 * `TauCeti.DeltaRing.IsFrobeniusLift.cyclotomicFrobenius`: the cyclotomic Frobenius lifts
   Frobenius.
 * `TauCeti.DeltaRing.frobenius_powerSeries`, `TauCeti.DeltaRing.delta_X_powerSeries`: the
@@ -64,6 +72,12 @@ distinguished (`TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`).
 * `TauCeti.DeltaRing.isDeltaMap_C_powerSeries`,
   `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeries`: constants and the constant coefficient
   are `δ`-maps.
+* `TauCeti.DeltaRing.frobenius_powerSeriesOneAddX`,
+  `TauCeti.DeltaRing.delta_one_add_X_powerSeriesOneAddX`,
+  `TauCeti.DeltaRing.isDeltaMap_C_powerSeriesOneAddX`,
+  `TauCeti.DeltaRing.isDeltaMap_algebraMap_powerSeriesOneAddX`,
+  `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeriesOneAddX`: the same for
+  `TauCeti.DeltaRing.powerSeriesOneAddX`, with `δ (1 + X) = 0`.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.
 
@@ -117,16 +131,32 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
     _ = PowerSeries.map q f ^ p := by
       rw [PowerSeries.map_expand, PowerSeries.map_frobenius_expand]
 
+/-- If `σ` is a Frobenius lift on `A`, then `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on
+`A⟦X⟧`. -/
+theorem IsFrobeniusLift.frobeniusSubst {σ : A →+* A} (hσ : IsFrobeniusLift p σ) :
+    IsFrobeniusLift p ((PowerSeries.frobeniusSubst A p : A⟦X⟧ →+* A⟦X⟧).comp
+      (PowerSeries.map σ)) := by
+  refine (isFrobeniusLift_iff _).mpr fun f ↦ ?_
+  have h := (isFrobeniusLift_iff _).mp hσ.powerSeries f
+  -- Modulo `p`, substituting `(1 + X) ^ p - 1` is substituting `X ^ p`.
+  have h' : (p : A⟦X⟧) ∣ PowerSeries.frobeniusSubst A p (PowerSeries.map σ f) -
+      PowerSeries.expand p hp.out.ne_zero (PowerSeries.map σ f) := by
+    have hp₀ : (p : A ⧸ Ideal.span {(p : A)}) = 0 := by
+      simpa using Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self (p : A))
+    rw [← map_natCast PowerSeries.C, PowerSeries.C_dvd_iff_map_mk_eq_zero, map_sub,
+      PowerSeries.map_frobeniusSubst, PowerSeries.frobeniusSubst_eq_expand p hp₀,
+      PowerSeries.map_expand, sub_self]
+  simpa [PowerSeries.map_expand] using dvd_add h' h
+
 /-- If `σ` is a Frobenius lift on a `ℤ_[p]`-algebra `O`, then the cyclotomic Frobenius
 `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on `O⟦X⟧`. -/
 theorem IsFrobeniusLift.cyclotomicFrobenius {O : Type*} [CommRing O] [Algebra ℤ_[p] O]
     {σ : O →ₐ[ℤ_[p]] O} (hσ : IsFrobeniusLift p (σ : O →+* O)) :
     IsFrobeniusLift p (TauCeti.cyclotomicFrobenius p σ) := by
-  by_cases hu : IsUnit (p : O)
-  · exact ⟨fun f ↦ (map_natCast (PowerSeries.C (R := O)) p ▸ hu.map PowerSeries.C).dvd⟩
-  have := CharP.quotient O p hu
-  exact isFrobeniusLift_of_map_mk_eq_pow
-    (map_cyclotomicFrobenius σ _ fun a ↦ by simpa [frobenius_def] using hσ.mk_eq a)
+  have h : (PowerSeries.frobeniusSubst O p : O⟦X⟧ →+* O⟦X⟧).comp (PowerSeries.map (σ : O →+* O)) =
+      TauCeti.cyclotomicFrobenius p σ := RingHom.ext fun f ↦ by
+    simp [cyclotomicFrobenius_apply, PowerSeries.frobeniusSubst_apply]
+  exact h ▸ hσ.frobeniusSubst
 
 variable [DeltaRing p A]
 
@@ -212,5 +242,64 @@ theorem isDistinguished_of_constantCoeff_eq_mul (hpJ : (p : A) ∈ Ring.jacobson
     IsDistinguished p f := by
   rw [isDistinguished_powerSeries_iff, hf]
   exact (isDistinguished_natCast_self hpJ).unit_mul hu hpJ
+
+variable (p A) in
+/-- **The `q`-deformed `δ`-structure on power series** over a `δ`-ring `A` on which `p` is a
+nonzerodivisor. With `q = 1 + X`, so that `A⟦X⟧ = A⟦q - 1⟧`, its Frobenius applies the Frobenius
+of `A` to the coefficients and sends `q` to `q ^ p`. It extends the `δ`-structure of `A` by
+`δ q = 0`. -/
+@[instance_reducible]
+noncomputable def powerSeriesOneAddX (hA : IsRegular (p : A)) : DeltaRing p A⟦X⟧ :=
+  ofFrobeniusLift (PowerSeries.isRegular_natCast_iff.mpr hA) _
+    (isFrobeniusLift_frobenius p A).frobeniusSubst
+
+/-- The Frobenius of `TauCeti.DeltaRing.powerSeriesOneAddX` applies the Frobenius of `A` to the
+coefficients and substitutes `(1 + X) ^ p - 1` for `X`. -/
+theorem frobenius_powerSeriesOneAddX :
+    letI := powerSeriesOneAddX p A hA
+    frobenius p A⟦X⟧ = (PowerSeries.frobeniusSubst A p : A⟦X⟧ →+* A⟦X⟧).comp
+      (PowerSeries.map (frobenius p A)) :=
+  frobenius_ofFrobeniusLift _ _ _
+
+/-- For `TauCeti.DeltaRing.powerSeriesOneAddX`, `δ q = 0`, where `q = 1 + X`. -/
+theorem delta_one_add_X_powerSeriesOneAddX :
+    letI := powerSeriesOneAddX p A hA
+    delta p (1 + PowerSeries.X : A⟦X⟧) = 0 := by
+  let := powerSeriesOneAddX p A hA
+  rw [← (PowerSeries.isRegular_natCast_iff.mpr hA).left.mul_left_eq_zero_iff, ← frobenius_sub_pow,
+    frobenius_powerSeriesOneAddX hA]
+  simp
+
+/-- The constants `A → A⟦X⟧` form a `δ`-map for `TauCeti.DeltaRing.powerSeriesOneAddX`. -/
+theorem isDeltaMap_C_powerSeriesOneAddX :
+    letI := powerSeriesOneAddX p A hA
+    IsDeltaMap p (PowerSeries.C (R := A)) := by
+  let := powerSeriesOneAddX p A hA
+  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast_iff.mpr hA),
+    frobenius_powerSeriesOneAddX]
+  ext a : 1
+  simp
+
+/-- If `A` is a `δ`-ring over `R`, then `R → A⟦X⟧` is a `δ`-map for
+`TauCeti.DeltaRing.powerSeriesOneAddX`. -/
+theorem isDeltaMap_algebraMap_powerSeriesOneAddX {R : Type*} [CommRing R] [DeltaRing p R]
+    [Algebra R A] (hRA : IsDeltaMap p (algebraMap R A)) :
+    letI := powerSeriesOneAddX p A hA
+    IsDeltaMap p (algebraMap R A⟦X⟧) := by
+  let := powerSeriesOneAddX p A hA
+  rw [IsScalarTower.algebraMap_eq R A A⟦X⟧, PowerSeries.algebraMap_eq]
+  exact (isDeltaMap_C_powerSeriesOneAddX hA).comp hRA
+
+/-- The constant coefficient `A⟦X⟧ → A`, that is `q ↦ 1`, is a `δ`-map for
+`TauCeti.DeltaRing.powerSeriesOneAddX`. -/
+theorem isDeltaMap_constantCoeff_powerSeriesOneAddX :
+    letI := powerSeriesOneAddX p A hA
+    IsDeltaMap p (PowerSeries.constantCoeff (R := A)) := by
+  let := powerSeriesOneAddX p A hA
+  rw [isDeltaMap_iff_comp_frobenius hA, frobenius_powerSeriesOneAddX]
+  ext f : 1
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe,
+    PowerSeries.constantCoeff_frobeniusSubst, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+    PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
 end TauCeti.DeltaRing

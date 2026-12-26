@@ -37,6 +37,8 @@ of the `q`-de Rham prism. For it `δ(q) = 0`, the constant coefficient `ℤ_[p]�
 
 * `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.natCast_mul_delta_qDeRham`,
   `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ`, `p * δ f = φ f - f ^ p` and `δ(q) = 0`.
+* `TauCeti.DeltaRing.powerSeriesOneAddX_padicInt`: it is the case `A = ℤ_[p]` of the
+  `δ`-structure on `A⟦q - 1⟧` with `δ(q) = 0`.
 * `TauCeti.DeltaRing.isDeltaMap_constantCoeff_qDeRham`: `q ↦ 1` is a `δ`-map.
 * `TauCeti.DeltaRing.isDistinguished_qInteger_qDeRham`: `[p]_q` is distinguished.
 
@@ -70,6 +72,15 @@ theorem frobenius_qDeRham :
     letI := qDeRham p
     frobenius p ℤ_[p]⟦X⟧ = cyclotomicFrobenius p (AlgHom.id ℤ_[p] ℤ_[p]) :=
   frobenius_ofFrobeniusLift _ _ _
+
+/-- `TauCeti.DeltaRing.qDeRham` is the case `A = ℤ_[p]` of
+`TauCeti.DeltaRing.powerSeriesOneAddX`. -/
+theorem powerSeriesOneAddX_padicInt :
+    powerSeriesOneAddX p ℤ_[p] PadicInt.isRegular_natCast_p = qDeRham p := by
+  refine ext_of_frobenius (PowerSeries.isRegular_natCast_iff.mpr PadicInt.isRegular_natCast_p)
+    fun f ↦ ?_
+  rw [frobenius_powerSeriesOneAddX, frobenius_qDeRham]
+  simp [cyclotomicFrobenius_apply, PowerSeries.frobeniusSubst_apply]
 
 /-- For `TauCeti.DeltaRing.qDeRham`, `φ(q) = q ^ p`. -/
 theorem frobenius_one_add_X_qDeRham :
