@@ -45,8 +45,6 @@ theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C
     (hH : ∀ᵐ x ∂μ.restrict s, (⨍ z in t, w z ^ p ∂μ) ^ p⁻¹ ≤ C * w x)
     (hfreq : ∀ ε > 0, ∃ᵐ x ∂μ.restrict s, w x < ε) :
     ∀ᵐ x ∂μ.restrict s, w x = 0 := by
-  have hs0 : μ s ≠ 0 := fun hs => by
-    simpa [Measure.restrict_eq_zero.2 hs] using hfreq 1 one_pos
   have hA0 : 0 ≤ ⨍ x in t, w x ^ p ∂μ :=
     average_nonneg_of_ae (hw0.mono fun x hx => Real.rpow_nonneg hx _)
   -- Since `w` is essentially as small as we like on `s`, the average vanishes.
@@ -62,6 +60,6 @@ theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C
   have havg : ⨍ x in t, w x ^ p ∂μ = 0 :=
     (Real.rpow_eq_zero hA0 (inv_ne_zero hp.ne')).1 (hA.antisymm (Real.rpow_nonneg hA0 _))
   exact ae_restrict_of_ae_restrict_of_subset hst (ae_eq_zero_of_setAverage_rpow_eq_zero hp hpq
-    (fun h => hs0 (measure_mono_null hst h)) ht hw hw0 havg)
+    ht hw hw0 havg)
 
 end TauCeti

@@ -14,16 +14,16 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 # Averages of real powers
 
 Monotonicity, dominated convergence, and vanishing for averages of real powers `f ^ p` and
-`(f + δ) ^ p` of nonnegative functions.
+`(f + δ) ^ p`.
 
 ## Main results
 
 * `TauCeti.integrable_and_average_rpow_le`: if `(f + δ) ^ s` is integrable then so is `f ^ s`, with
   a smaller average.
 * `TauCeti.tendsto_average_add_rpow`: dominated convergence for the averages of
-  `(f + δ k) ^ p` for `f` in `Lᵖ` on a finite measure space and `δ k ≥ 0` tending to `0`.
+  `(f + δ k) ^ p` for `f` in `Lᵖ` and `δ k` tending to `0`.
 * `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: a nonnegative `Lᵠ` function whose `p`-th power
-  has vanishing average over a set of finite positive measure vanishes almost everywhere there.
+  has vanishing average over a set of finite measure vanishes almost everywhere there.
 * `TauCeti.average_rpow_le_average_add_const_rpow`: for `f ≥ 0` in `Lᵖ` on a finite measure
   space, the average of `f ^ p` is at most that of `(f + δ) ^ p`.
 -/
@@ -60,27 +60,27 @@ theorem integrable_and_average_rpow_le {α : Type*} [MeasurableSpace α]
   rw [average_eq, average_eq]
   exact smul_le_smul_of_nonneg_left (integral_mono_ae hint hint' hle) (by positivity)
 
-/-- Dominated convergence for the averages of `(f + δ k)^p`, for `f ≥ 0` in `Lᵖ` on a finite
-measure space, `0 < p` and `δ k ≥ 0` tending to `0`: `⨍ (f + δ k)^p → ⨍ f^p`. -/
+/-- Dominated convergence for the averages of `(f + δ k)^p`, for `f` in `Lᵖ`, `0 < p` and `δ k`
+tending to `0`: `⨍ (f + δ k)^p → ⨍ f^p`. If the measure is infinite, the averages are `0`. -/
 theorem tendsto_average_add_rpow {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ} {p : ℝ} {δ : ℕ → ℝ} (hp : 0 < p)
-    (hf : MemLp f (ENNReal.ofReal p) μ) (hf0 : ∀ᵐ y ∂μ, 0 ≤ f y)
-    (hδ0 : ∀ k, 0 ≤ δ k) (hδ : Filter.Tendsto δ Filter.atTop (nhds 0)) :
+    {μ : Measure α} {f : α → ℝ} {p : ℝ} {δ : ℕ → ℝ} (hp : 0 < p)
+    (hf : MemLp f (ENNReal.ofReal p) μ) (hδ : Filter.Tendsto δ Filter.atTop (nhds 0)) :
     Filter.Tendsto (fun k : ℕ => ⨍ y, (f y + δ k) ^ p ∂μ)
       Filter.atTop (nhds (⨍ y, f y ^ p ∂μ)) := by
-  -- Eventually `0 ≤ δ ≤ 1`, so `(f + δ)^p ≤ (f + 1)^p`, which is integrable since `f ∈ Lᵖ`.
-  have hbound : Integrable (fun y => (f y + 1) ^ p) μ :=
-    (hf.add (memLp_const 1)).integrable_rpow hp
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [average_eq, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  -- Eventually `|δ| ≤ 1`, so `|(f + δ)^p| ≤ (|f| + 1)^p`, which is integrable since `f ∈ Lᵖ`.
+  have hbound : Integrable (fun y => (|f y| + 1) ^ p) μ :=
+    (hf.abs.add (memLp_const 1)).integrable_rpow hp
   have hlim : Filter.Tendsto (fun k : ℕ => ∫ y, (f y + δ k) ^ p ∂μ)
       Filter.atTop (nhds (∫ y, f y ^ p ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence _
       (Filter.Eventually.of_forall fun k => ?_) ?_ hbound ?_
     · exact ((hf.aestronglyMeasurable.aemeasurable.add_const _).pow_const p).aestronglyMeasurable
-    · filter_upwards [hδ.eventually (ge_mem_nhds one_pos)] with k hk
-      filter_upwards [hf0] with y hy
-      have := hδ0 k
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _)]
-      exact Real.rpow_le_rpow (by positivity) (by linarith) hp.le
+    · filter_upwards [hδ.abs.eventually (ge_mem_nhds (by simp : |(0 : ℝ)| < 1))] with k hk
+      refine Filter.Eventually.of_forall fun y => (Real.abs_rpow_le_abs_rpow _ _).trans ?_
+      exact Real.rpow_le_rpow (abs_nonneg _) ((abs_add_le _ _).trans (by gcongr)) hp.le
     · refine Filter.Eventually.of_forall fun y => ?_
       have hδ' := (tendsto_const_nhds (x := f y)).add hδ
       rw [add_zero] at hδ'
@@ -88,13 +88,15 @@ theorem tendsto_average_add_rpow {α : Type*} [MeasurableSpace α]
   simp only [average_eq, smul_eq_mul]
   exact hlim.const_mul _
 
-/-- If a nonnegative function in `Lᵠ` of a set of finite positive measure has vanishing average of
+/-- If a nonnegative function in `Lᵠ` of a set of finite measure has vanishing average of
 its `p`-th power, for `0 < p ≤ q`, then it vanishes almost everywhere on the set. -/
 theorem ae_eq_zero_of_setAverage_rpow_eq_zero {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {s : Set α} {p : ℝ} {q : ℝ≥0∞} {g : α → ℝ} (hp : 0 < p)
-    (hpq : ENNReal.ofReal p ≤ q) (hs0 : μ s ≠ 0) (hs : μ s ≠ ⊤)
+    (hpq : ENNReal.ofReal p ≤ q) (hs : μ s ≠ ⊤)
     (hg : MemLp g q (μ.restrict s)) (hg0 : ∀ᵐ x ∂μ.restrict s, 0 ≤ g x)
     (havg : ⨍ x in s, g x ^ p ∂μ = 0) : ∀ᵐ x ∂μ.restrict s, g x = 0 := by
+  by_cases hs0 : μ s = 0
+  · simp [Measure.restrict_eq_zero.2 hs0]
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   have hint : IntegrableOn (fun x => g x ^ p) s μ := by
     refine ((hg.mono_exponent hpq).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
