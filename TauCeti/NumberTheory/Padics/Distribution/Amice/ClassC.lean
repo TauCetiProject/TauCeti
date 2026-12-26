@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Transform
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
-public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
+public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC.Derivative
 
 /-!
 # Locally analytic functions are of class `C^r`
@@ -33,6 +34,11 @@ The estimate also shows that locally polynomial functions of degree at most `⌊
 `C^r(ℤ_p, E)`: the Taylor remainder of order `⌊r⌋ + 1` of a function analytic at level `h` is
 `O(p ^ (-l (⌊r⌋ + 1)))` on the discs of level `l`, and `r < ⌊r⌋ + 1`.
 
+For coefficients in a `ℚ_p`-vector space, the inclusion commutes with differentiation: the
+derivative of a locally analytic function, computed disc by disc, is its derivative as a function
+of class `C^(r + 1)` (`TauCeti.LocallyAnalytic.toClassC_derivative`), since both are derivatives
+of the same function on `ℤ_p`, which has no isolated points.
+
 ## Main definitions
 
 * `TauCeti.AnalyticStage.toClassC S r`: evaluation `LA_h(E) →L[S] C^r(ℤ_p, E)`.
@@ -49,6 +55,7 @@ The estimate also shows that locally polynomial functions of degree at most `⌊
   `C^r(ℤ_p, E)`.
 * `TauCeti.LocallyAnalytic.dense_map_toClassC_locallyPolynomial`: already the locally polynomial
   functions of degree at most `N` are dense in `C^r(ℤ_p, E)`, for `⌊r⌋ ≤ N`.
+* `TauCeti.LocallyAnalytic.toClassC_derivative`: the inclusion commutes with differentiation.
 
 ## References
 
@@ -216,6 +223,39 @@ theorem dense_map_toClassC_locallyPolynomial {N : ℕ∞} (hN : (⌊r⌋₊ : �
   rw [← ofStage_transitionLE S (Nat.le_add_left h m) c, toClassC_ofStage, toClassC_ofStage,
     norm_sub_rev, ← map_sub, ← mul_assoc]
   exact hB (m + h) _
+
+section Derivative
+
+open Asymptotics
+
+variable [NormedSpace ℚ_[p] E] (𝕜 : Type*) [NormedField 𝕜]
+  [NeZero (p : 𝕜)] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℤ_[p] 𝕜 E]
+
+/-- **The inclusion of the locally analytic functions into `C^r` commutes with differentiation**:
+the derivative of a locally analytic function `f`, computed disc by disc, is the derivative of `f`
+as a function of class `C^(r + 1)`. -/
+theorem toClassC_derivative (f : LocallyAnalytic p 𝕜 E) :
+    toClassC 𝕜 r (derivative 𝕜 f) = ClassC.derivative ℚ_[p] (toClassC 𝕜 (r + 1) f) := by
+  ext x
+  symm
+  refine ClassC.derivative_apply_eq_of_isLittleO ℚ_[p] _ (IsLittleO.of_bound fun c hc ↦ ?_)
+  simp only [← ClassC.coe_toContinuousMap, toContinuousMap_toClassC]
+  -- The quadratic remainder of `f` on the discs of some level `h` is `o(y - x)`.
+  obtain ⟨h, C, hC⟩ := exists_norm_eval_sub_sub_smul_eval_derivative_le 𝕜 f
+  have hδ : 0 < min ((p : ℝ) ^ (-(h : ℤ))) (c / (|C| + 1)) := by
+    have : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+    positivity
+  filter_upwards [Metric.ball_mem_nhds x hδ] with y hy
+  rw [Metric.mem_ball, dist_eq_norm] at hy
+  have hc' : (|C| + 1) * ‖y - x‖ ≤ c := by
+    have := hy.trans_le (min_le_right _ _)
+    rw [lt_div_iff₀ (by positivity)] at this
+    linarith
+  calc _ ≤ C * ‖y - x‖ ^ 2 := hC x y (hy.le.trans (min_le_left _ _))
+    _ ≤ (|C| + 1) * ‖y - x‖ * ‖y - x‖ := by nlinarith [le_abs_self C, norm_nonneg (y - x)]
+    _ ≤ c * ‖y - x‖ := mul_le_mul_of_nonneg_right hc' (norm_nonneg _)
+
+end Derivative
 
 end LocallyAnalytic
 

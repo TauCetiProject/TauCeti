@@ -105,6 +105,10 @@ theorem weight_def (r : ℝ≥0) (n : ℕ) :
 theorem weight_zero_left (n : ℕ) : weight p 0 n = 1 := by
   simp [weight]
 
+@[simp]
+theorem weight_one_left (n : ℕ) : weight p 1 n = (p : ℝ) ^ (p.digits n).length := by
+  simp [weight]
+
 variable [hp : Fact p.Prime]
 
 theorem one_le_weight (r : ℝ≥0) (n : ℕ) : 1 ≤ weight p r n :=
@@ -116,6 +120,19 @@ theorem weight_pos (r : ℝ≥0) (n : ℕ) : 0 < weight p r n :=
 theorem weight_le_weight {r s : ℝ≥0} (hrs : r ≤ s) (n : ℕ) : weight p r n ≤ weight p s n :=
   Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hp.out.one_lt.le)
     (mul_le_mul_of_nonneg_right (by exact_mod_cast hrs) (Nat.cast_nonneg _))
+
+/-- The weight `p ^ (r ℓ(n))` increases with `n`, since `ℓ(n)` does. -/
+theorem weight_monotone (r : ℝ≥0) : Monotone (weight p r) := fun m n hmn ↦
+  Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hp.out.one_lt.le) <|
+    mul_le_mul_of_nonneg_left (by
+      exact_mod_cast (Nat.digits_length_le_iff hp.out.one_lt m).2
+        (hmn.trans_lt (Nat.lt_base_pow_length_digits hp.out.one_lt))) r.coe_nonneg
+
+/-- The weights are multiplicative in the order:
+`p ^ ((r + s) ℓ(n)) = p ^ (r ℓ(n)) p ^ (s ℓ(n))`. -/
+theorem weight_add (r s : ℝ≥0) (n : ℕ) : weight p (r + s) n = weight p r n * weight p s n := by
+  rw [weight, weight, weight, NNReal.coe_add, add_mul,
+    Real.rpow_add (by exact_mod_cast hp.out.pos)]
 
 end Weight
 
@@ -476,6 +493,12 @@ theorem toContinuousMapCLM_apply (f : ClassC p E r) :
     toContinuousMapCLM S f = f.toContinuousMap :=
   (rfl)
 
+omit [IsBoundedSMul S E] in
+/-- A series converging in `C^r(ℤ_p, E)` converges pointwise. -/
+theorem hasSum_apply {ι : Type*} {g : ι → ClassC p E r} {G : ClassC p E r} (h : HasSum g G)
+    (x : ℤ_[p]) : HasSum (fun i ↦ g i x) (G x) := by
+  simpa using ((ContinuousMap.evalCLM ℤ_[p] x).comp (toContinuousMapCLM ℤ_[p])).hasSum h
+
 /-- For `r ≤ s`, the `C^s` norm bounds the coefficients weighted for the `C^r` norm. -/
 private theorem weight_mul_norm_mahlerEquiv_le_norm_of_le (hrs : r ≤ s) (f : ClassC p E s)
     (n : ℕ) : weight p r n * ‖mahlerEquiv E f.toContinuousMap n‖ ≤ ‖f‖ :=
@@ -548,6 +571,11 @@ def mahlerTerm (a : E) (n : ℕ) : ClassC p E r :=
 theorem toContinuousMap_mahlerTerm (a : E) (n : ℕ) :
     (mahlerTerm (p := p) r a n).toContinuousMap = PadicInt.mahlerTerm a n :=
   (rfl)
+
+@[simp]
+theorem mahlerTerm_apply (a : E) (n : ℕ) (x : ℤ_[p]) :
+    mahlerTerm (p := p) r a n x = Ring.choose x n • a := by
+  rw [← coe_toContinuousMap, toContinuousMap_mahlerTerm, PadicInt.mahlerTerm_apply, mahler_apply]
 
 /-- The Mahler term `x ↦ (x choose n) • a` has `C^r` norm `p ^ (r ℓ(n)) ‖a‖`. -/
 theorem norm_mahlerTerm (a : E) (n : ℕ) :
