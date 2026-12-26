@@ -212,9 +212,18 @@ theorem nonempty (X : A.IntersectionPoset) : (ofDual X.val).Nonempty := by
   obtain ⟨B, hB, hX⟩ := mem_intersectionPoset_iff.1 X.property
   exact hX ▸ hB
 
-/-- The order of the intersection poset is reverse inclusion. -/
+/-- The order of the intersection poset is reverse inclusion.
+
+This is not a `simp` lemma: `simp` would turn the right-hand side back into `X ≤ Y` by
+`OrderDual.ofDual_le_ofDual` and `Subtype.coe_le_coe`, and loop. -/
 theorem le_iff {X Y : A.IntersectionPoset} : X ≤ Y ↔ ofDual Y.val ⊆ ofDual X.val :=
   Iff.rfl
+
+/-- One flat is below another in the intersection poset when it contains it. -/
+@[simp]
+theorem ofFlat_le_ofFlat {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.flat C).Nonempty) :
+    ofFlat A B hB ≤ ofFlat A C hC ↔ A.flat C ⊆ A.flat B := by
+  simp [le_iff]
 
 variable (A) in
 /-- The whole space, the flat of the empty set of indices, as an element of the intersection
@@ -227,6 +236,7 @@ theorem val_space : (space A).val = toDual Set.univ := by
   simp [space]
 
 /-- The whole space is the least element of the intersection poset. -/
+@[simp]
 theorem space_le (X : A.IntersectionPoset) : space A ≤ X :=
   le_iff.2 (by simp)
 
