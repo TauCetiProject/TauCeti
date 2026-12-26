@@ -24,6 +24,8 @@ On the real line the signed powers `|x|^r sgn(x)^j` are at most `|x|^r` in absol
 `|x| ^ (r - 2) x = |x| ^ (r - 1) sgn(x)` (`Real.abs_rpow_sub_two_mul_eq_mul_sign`). For `p > 1`,
 where `|x| ^ p` is differentiable everywhere, this turns Mathlib's derivative `p |x| ^ (p - 2) x`
 of `|x| ^ p` (`hasDerivAt_abs_rpow`) into the signed power `p |x| ^ (p - 1) sgn(x)`.
+For `x ≥ 0` and `r ≠ 1` it reads `|x| ^ (r - 2) x = x ^ (r - 1)`
+(`Real.abs_rpow_sub_two_mul_of_nonneg`).
 -/
 
 public section
@@ -42,6 +44,14 @@ theorem abs_rpow_sub_two_mul_eq_mul_sign (r x : ℝ) :
   · -- `Real.rpow_add_one` peels a factor `|x|` off an exponent of the form `a + 1`, so the
     -- exponent `r - 1` is first written in that form, as `(r - 2) + 1`.
     rw [show r - 1 = r - 2 + 1 by ring, rpow_add_one (abs_pos.2 hx).ne', mul_assoc, abs_mul_sign]
+
+/-- The identity `|x|^(r - 2) x = x^(r - 1)` for `x ≥ 0` and `r ≠ 1`. It turns Mathlib's
+derivative `|x|^(r - 2) x` of `|x|^r / r` (`hasDerivAt_abs_rpow`) into the power `x^(r - 1)` on
+nonnegative functions. The exponent `r = 1` is excluded since `|0|^(-1) 0 = 0 ≠ 1 = 0^0`. -/
+theorem abs_rpow_sub_two_mul_of_nonneg {r x : ℝ} (hr : r ≠ 1) (hx : 0 ≤ x) :
+    |x| ^ (r - 2) * x = x ^ (r - 1) := by
+  have hr' : r - 2 + 1 ≠ 0 := by rwa [show r - 2 + 1 = r - 1 by ring, sub_ne_zero]
+  rw [abs_of_nonneg hx, ← rpow_add_one' hx hr', show r - 2 + 1 = r - 1 by ring]
 
 end Real
 

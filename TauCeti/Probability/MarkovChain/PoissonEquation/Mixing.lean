@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing.Matrix
-import Mathlib.Topology.Instances.Matrix
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # The Poisson solution under a mixing-time bound
@@ -56,20 +56,6 @@ variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S] [Fintype S
 
 /-! ### The fundamental matrix as a series -/
 
-/-- `(1 - P + Π) (P ^ t - Π) = (P ^ t - Π) - (P ^ (t + 1) - Π)` for a stationary probability. -/
-private theorem one_sub_add_mul_pow_sub (hπ : κ.Invariant π) (t : ℕ) :
-    (1 - κ.transitionMatrix + π.stationaryMatrix) *
-        (κ.transitionMatrix ^ t - π.stationaryMatrix) =
-      (κ.transitionMatrix ^ t - π.stationaryMatrix) -
-        (κ.transitionMatrix ^ (t + 1) - π.stationaryMatrix) := by
-  have hPiP : π.stationaryMatrix * κ.transitionMatrix ^ t = π.stationaryMatrix := by
-    induction t with
-    | zero => simp
-    | succ t ih => rw [pow_succ, ← mul_assoc, ih, hπ.stationaryMatrix_mul_transitionMatrix]
-  rw [mul_sub, add_mul, sub_mul, one_mul, add_mul, sub_mul, one_mul,
-    transitionMatrix_mul_stationaryMatrix, Measure.stationaryMatrix_mul_self, hPiP, ← pow_succ']
-  abel
-
 /-- **The fundamental matrix as a series.** For a stationary probability `π` with
 `t_mix(1/4) ≤ T`, the matrix `1 - P + Π` is invertible and the series `Σ_t (P ^ t - Π)` converges
 to the fundamental matrix `Z`. Neither irreducibility nor aperiodicity is assumed. -/
@@ -90,14 +76,12 @@ theorem hasSum_transitionMatrix_pow_sub_stationaryMatrix (hπ : κ.Invariant π)
       simpa using (hasSum_nat_add_iff' 1).2 hsum.hasSum
     have h1 : HasSum (fun t ↦ a t - a (t + 1)) (W - (W - a 0)) := hsum.hasSum.sub h0
     have h2 := hsum.hasSum.mul_left A
-    simp only [ha, hA, one_sub_add_mul_pow_sub hπ] at h2
+    simp only [ha, hA, hπ.one_sub_transitionMatrix_add_stationaryMatrix_mul_pow_sub] at h2
     rw [h2.unique h1, sub_sub_cancel]
     simp [ha]
-  have hAPi : A * π.stationaryMatrix = π.stationaryMatrix := by
-    rw [hA, add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix,
-      Measure.stationaryMatrix_mul_self, sub_self, zero_add]
   have hinv : A * (W + π.stationaryMatrix) = 1 := by
-    rw [mul_add, hAW, hAPi, sub_add_cancel]
+    rw [mul_add, hAW, hA, one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix,
+      Measure.stationaryMatrix_mul_self, sub_add_cancel]
   refine ⟨(Matrix.isUnit_iff_isUnit_det A).2 (Matrix.isUnit_det_of_right_inverse hinv), ?_⟩
   rw [fundamentalMatrix_def, ← hA, Matrix.inv_eq_right_inv hinv, add_sub_cancel_right]
   exact hsum.hasSum
@@ -127,9 +111,8 @@ theorem fundamentalMatrix_of_mixingTime_le (κ : Kernel S S) [IsMarkovKernel κ]
   have hpois := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f
   -- `g x` is the sum of the terms `((P ^ t - Π) f) x`.
   have hg : ∀ x, HasSum (fun t ↦ ((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x)
-      ((κ.fundamentalMatrix π *ᵥ f) x) := fun x ↦ by
-    simpa only [Matrix.mulVec, dotProduct] using
-      hasSum_sum fun y _ ↦ (Matrix.hasSum_iff.1 hZ x y).mul_right (f y)
+      ((κ.fundamentalMatrix π *ᵥ f) x) := fun x ↦
+    Pi.hasSum.1 (hZ.matrix_mulVec f) x
   have hD := (summable_tvBetweenStarts hT).hasSum.mul_left c
   have hDle : c * ∑' t, κ.tvBetweenStarts t ≤ 2 * T * c := by
     nlinarith [tsum_tvBetweenStarts_le hT]

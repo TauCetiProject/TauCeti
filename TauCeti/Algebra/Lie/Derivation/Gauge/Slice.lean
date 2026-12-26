@@ -430,11 +430,8 @@ theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : 
     induction y with
     | add y z hy hz => simp only [map_add, hy, hz]
     | tmul b z => simp [hg]
-  refine LieHom.map_expGauge _ (hcomm x) ?_ ?_ a
-  · exact (F.baseChange B).isNilpotent_ad_of_mem_layer K hd (by simpa using hx)
-      (F.baseChange_layer_eq_top B hM) (F.baseChange_layer_eq_bot B hN)
-  · exact (F.baseChange B').isNilpotent_ad_of_mem_layer K hd (by simpa using hgx)
-      (F.baseChange_layer_eq_top B' hM) (F.baseChange_layer_eq_bot B' hN)
+  exact LieHom.map_expGauge _ (hcomm x) (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN)
+    (F.isNilpotent_ad_of_mem_baseChange_layer hd hgx hM hN) a
 
 end BaseChange
 

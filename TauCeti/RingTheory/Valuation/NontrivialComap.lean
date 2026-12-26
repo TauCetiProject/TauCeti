@@ -5,32 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.ValuationRing
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.Algebra.Polynomial.Eval.Degree
 
 /-!
-# Nontriviality survives restriction along an integral algebra
+# Two criteria for nontriviality of a restricted valuation
 
-A valuation of `L` restricts along `algebraMap K L` to a valuation of `K`, and this file records
-that the restriction of a nontrivial valuation is again nontrivial as soon as `L` is integral
-over `K`.
+An integral extension preserves nontriviality on restriction. Without integrality the
+restriction can be trivial. For example, the `t`-adic valuation on `K(t)` is trivial
+on `K`. A different sufficient condition is that the source is an infinite field and
+the target valuation has finite residue field.
 
-Integrality is what makes this true, and it is sharp: without it the restriction can collapse.
-The valuation of `K(t)` reading the `t`-adic order restricts to the trivial valuation on `K`.
-
-This is restriction of the *domain*, along a ring map. It is unrelated to
-`Valuation.RankOne.isNontrivial_restrict`, which restricts the *value group* of a valuation to its
-value subgroup and leaves the domain alone.
+Here restriction is along a ring homomorphism of the domains.
+`Valuation.RankOne.isNontrivial_restrict` concerns a change of value group.
 
 ## Main results
 
-* `Valuation.isNontrivial_comap_algebraMap`: the restriction of a nontrivial valuation along an
-  integral algebra is nontrivial.
+* `Valuation.isNontrivial_comap_algebraMap` treats an integral extension.
+* `Valuation.isNontrivial_comap_of_finite_residueField` treats an infinite source field
+  and a finite residue field.
 
 ## Implementation notes
 
-The proof adapts the vanishing-sum argument of Aaron Liu's
+The proof for integral extensions adapts the vanishing-sum argument of Aaron Liu's
 `Valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic` in
 `Mathlib.RingTheory.Valuation.Algebraic`. That lemma cannot be applied directly, since it needs
 the base `K` to be a field, while here `K` is only a commutative ring.
@@ -67,6 +66,18 @@ theorem isNontrivial_comap_algebraMap [Algebra.IsIntegral K L] (v : Valuation L 
   rw [htriv _ (left_ne_zero_of_mul hi), htriv _ (left_ne_zero_of_mul hj), one_mul,
     one_mul] at heq
   exact hij (pow_right_injective₀ (pos_iff_ne_zero.mpr hx0) hx1 heq)
+
+/-- Restricting a valuation with finite residue field along a homomorphism from an
+infinite field gives a nontrivial valuation. Indeed, if the image lay in the valuation
+ring, reduction would embed the source into the finite residue field. -/
+theorem isNontrivial_comap_of_finite_residueField {K L : Type*} [Field K] [Infinite K] [Field L]
+    (v : Valuation L Γ₀) [Finite (IsLocalRing.ResidueField v.integer)] (f : K →+* L) :
+    (v.comap f).IsNontrivial := by
+  apply IsNontrivial_iff_exists_one_lt.mpr
+  by_contra! h
+  let g : K →+* v.integer := f.codRestrict v.integer fun x ↦ (v.mem_integer_iff _).mpr (h x)
+  have := Finite.of_injective _ ((IsLocalRing.residue v.integer).comp g).injective
+  exact not_finite K
 
 end Valuation
 
