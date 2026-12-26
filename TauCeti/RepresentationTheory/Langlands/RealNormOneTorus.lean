@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Data.Set.Card
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 import TauCeti.GroupTheory.SemidirectProduct
@@ -25,6 +28,9 @@ The Weil form is the semidirect product of the complex units by the real Weil gr
 acting through its Galois quotient. The map to the finite form replaces the Weil
 coordinate by its Galois image. In the Weil form, every lift of the quaternionic
 generator acts by inversion on the dual torus, even though its Weil norm is one.
+
+The Galois-fixed centre has two components, which become indistinguishable in the
+connected dual torus.
 
 ## References
 
@@ -52,6 +58,41 @@ def galoisAction : Gal(ℂ/ℝ) →* MulAut ℂˣ :=
 @[simp]
 theorem galoisAction_conjAe : galoisAction Complex.conjAe = MulEquiv.inv ℂˣ := by
   simp [galoisAction]
+
+/-- The Galois-fixed dual centre of the real norm-one torus consists of the two signs. -/
+theorem fixedDualCenter_eq :
+    {z : ℂˣ | ∀ σ, galoisAction σ z = z} = {1, -1} := by
+  ext z
+  change (∀ σ, galoisAction σ z = z) ↔ z = 1 ∨ z = -1
+  rw [← Units.inv_eq_self_iff]
+  constructor
+  · intro h
+    simpa using h Complex.conjAe
+  · intro hz σ
+    rcases algEquiv_eq_one_or_eq ℝ ℂ conjAe_ne_one σ with rfl | rfl
+    · simp
+    · simpa using hz
+
+/-- Taking Galois invariants before passing to components gives two components. -/
+theorem card_connectedComponents_fixedDualCenter :
+    Nat.card (ConnectedComponents ↥{z : ℂˣ | ∀ σ, galoisAction σ z = z}) = 2 := by
+  rw [fixedDualCenter_eq]
+  let X := ↥({1, -1} : Set ℂˣ)
+  have : DiscreteTopology X :=
+    ((Set.finite_singleton (-1 : ℂˣ)).insert 1).isDiscrete.to_subtype
+  have h : Function.Bijective (ConnectedComponents.mk : X → ConnectedComponents X) :=
+    ⟨Function.LeftInverse.injective
+      (show Function.LeftInverse (continuous_id (X := X)).connectedComponentsLift
+        ConnectedComponents.mk from fun _ ↦ rfl), ConnectedComponents.surjective_coe⟩
+  rw [← Nat.card_congr (Equiv.ofBijective _ h)]
+  exact Set.ncard_pair (fun he ↦ by have := congrArg Units.val he; norm_num at this)
+
+/-- Passing to the full dual centre forgets the distinction between the two components. -/
+theorem not_injective_connectedComponentsMap_fixedDualCenter :
+    ¬Function.Injective (continuous_subtypeVal
+      (p := fun z : ℂˣ ↦ ∀ σ, galoisAction σ z = z)).connectedComponentsMap := by
+  obtain ⟨x, y, hne, -⟩ := Nat.card_eq_two_iff.mp card_connectedComponents_fixedDualCenter
+  exact fun hinj ↦ hne (hinj (Subsingleton.elim _ _))
 
 /-- Both Galois automorphisms act continuously on the dual torus. -/
 @[fun_prop]
