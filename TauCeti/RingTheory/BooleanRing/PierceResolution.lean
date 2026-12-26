@@ -50,9 +50,10 @@ contradiction.
 
 Here all the `Pₙ` are submodules of the free module `Finset ι →₀ R` on the finite subsets of `ι`,
 with one differential `TauCeti.PierceResolution.differential` for all degrees. The differential,
-the wedge operators and the modules `Pₙ` are defined over any commutative semiring, and
-`d ∘ d = 0` holds whenever `2 = 0`. The span `P₀` of `x_∅` is a copy of `R`, and the degree zero
-component of `d` on `P₁` is the augmentation.
+the wedge operators, the modules `Pₙ`, the restricted differentials `Pₙ₊₁ → Pₙ` and the
+augmentation are defined over any commutative semiring, and `d ∘ d = 0` holds whenever `2 = 0`.
+The span `P₀` of `x_∅` is a copy of `R`, and the degree zero component of `d` on `P₁` is the
+augmentation.
 Exactness comes from the operators `TauCeti.PierceResolution.wedge j`, which send `[s]` to
 `e j [s ∪ {j}]` when `j ∉ s` and to `0` otherwise. They satisfy
 `d ∘ wedge j + wedge j ∘ d = e j`, so `a z` is a boundary for every cycle `z` and every `a ∈ J`.
@@ -186,6 +187,24 @@ theorem single_prod_mem_term {n : ℕ} {s : Finset ι} (hs : s.card = n) :
 theorem single_singleton_mem_term_one (i : ι) : single {i} (e i) ∈ term e 1 := by
   simpa using single_prod_mem_term (e := e) (Finset.card_singleton i)
 
+/-- An element of `Pₙ` is supported on the `n`-element sets. -/
+theorem apply_eq_zero_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n) {s : Finset ι}
+    (hs : s.card ≠ n) : x s = 0 := by
+  refine LinearMap.mem_ker.mp
+    ((Submodule.span_le (p := LinearMap.ker (FunLike.evalLinearMap R (Finset ι →₀ R) s))).mpr ?_ hx)
+  rintro _ ⟨t, ht, rfl⟩
+  -- The generator `x_t` has `t.card = n`, so `s ≠ t`.
+  have hst : s ≠ t := by rintro rfl; exact hs ht
+  simp [FunLike.evalLinearMap_apply, single_eq_of_ne hst]
+
+/-- An element `x` of `P₀` is supported on the empty set: `x = single ∅ (x ∅)`. -/
+theorem eq_single_empty_of_mem_term_zero {x : Finset ι →₀ R} (hx : x ∈ term e 0) :
+    x = single ∅ (x ∅) := by
+  ext s
+  by_cases hs : s = ∅
+  · simp [hs]
+  · rw [apply_eq_zero_of_mem_term hx (by simpa using hs), single_eq_of_ne hs]
+
 variable [DecidableEq ι]
 
 /-- The wedge operator of `j ∉ s` on a generator: `wedge j x_s = x_{s ∪ {j}}`. -/
@@ -206,7 +225,68 @@ theorem wedge_mem_term {n : ℕ} (j : ι) {x : Finset ι →₀ R} (hx : x ∈ t
     refine single_prod_mem_term ?_
     simp_all [Finset.card_insert_of_notMem hj]
 
+/-- The differential on a generator: `d(x_s) = ∑_{i ∈ s} e i e i x_{s \ {i}}`. -/
+theorem differential_single_prod_eq_sum_mul_self_smul (s : Finset ι) :
+    differential e (single s (∏ i ∈ s, e i)) =
+      ∑ i ∈ s, (e i * e i) • single (s.erase i) (∏ k ∈ s.erase i, e k) := by
+  rw [differential_single]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  -- `N(s) e i = e i e i N(s \ {i})`.
+  rw [smul_single, smul_eq_mul, ← Finset.mul_prod_erase s e hi]
+  congr 1
+  ring
+
+/-- The differential maps `Pₙ₊₁` to `Pₙ`. -/
+theorem differential_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e (n + 1)) :
+    differential e x ∈ term e n := by
+  refine (Submodule.span_le (p := (term e n).comap (differential e))).mpr ?_ hx
+  rintro _ ⟨s, hs, rfl⟩
+  simp only [SetLike.mem_coe, Submodule.mem_comap, differential_single_prod_eq_sum_mul_self_smul]
+  refine sum_mem fun i hi ↦ Submodule.smul_mem _ _ (single_prod_mem_term ?_)
+  simp_all [Finset.card_erase_of_mem hi]
+
+variable (e) in
+/-- Pierce's differential `Pₙ₊₁ → Pₙ`, the restriction of
+`TauCeti.PierceResolution.differential`. -/
+def termDifferential (n : ℕ) : term e (n + 1) →ₗ[R] term e n :=
+  (differential e).restrict fun _ ↦ differential_mem_term
+
+/-- `TauCeti.PierceResolution.termDifferential` is computed by the differential. -/
+@[simp]
+theorem coe_termDifferential_apply (n : ℕ) (x : term e (n + 1)) :
+    (termDifferential e n x : Finset ι →₀ R) = differential e x :=
+  (rfl)
+
+variable (e) in
+/-- `d ∘ d = 0` on Pierce's modules when `2 = 0` in `R`. -/
+theorem termDifferential_comp_termDifferential (h₂ : (2 : R) = 0) (n : ℕ) :
+    termDifferential e n ∘ₗ termDifferential e (n + 1) = 0 :=
+  LinearMap.ext fun x ↦ Subtype.ext (differential_differential h₂ x.val)
+
+/-! ### The augmentation -/
+
+variable (e) in
+/-- **The augmentation** `P₁ → J` onto the ideal `J` spanned by `e`: the coefficient of the empty
+set in the boundary, so that `x_{i} ↦ e i e i`, which is `e i` over a Boolean ring. -/
+def augmentation : term e 1 →ₗ[R] Ideal.span (Set.range e) :=
+  (FunLike.evalLinearMap R (Finset ι →₀ R) ∅ ∘ₗ differential e ∘ₗ (term e 1).subtype).codRestrict _
+    fun x ↦ differential_apply_mem_span e x.val ∅
+
+/-- The augmentation is computed by the coefficient of the empty set in the boundary. -/
+@[simp]
+theorem coe_augmentation_apply (x : term e 1) :
+    (augmentation e x : R) = differential e x ∅ :=
+  (rfl)
+
+variable (e) in
+/-- The augmentation kills the boundaries when `2 = 0` in `R`. -/
+theorem augmentation_comp_termDifferential (h₂ : (2 : R) = 0) :
+    augmentation e ∘ₗ termDifferential e 1 = 0 :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp [h₂])
+
 end Term
+
+/-! ### Pierce's modules over a Boolean ring -/
 
 variable {R : Type u} [BooleanRing R] {ι : Type w} {e : ι → R}
 
@@ -252,11 +332,6 @@ theorem mem_term_iff {n : ℕ} {x : Finset ι →₀ R} :
     · simp only [hs, ↓reduceIte, mul_comm, h₂ s]
     · simp only [hs, ↓reduceIte, mul_zero, h₁ s hs]
 
-/-- An element of `Pₙ` is supported on the `n`-element sets. -/
-theorem apply_eq_zero_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n) {s : Finset ι}
-    (hs : s.card ≠ n) : x s = 0 :=
-  (mem_term_iff.mp hx).1 s hs
-
 /-- The coefficient of an element of `Pₙ` at `s` is a multiple of `N(s)`. -/
 theorem prod_mul_apply_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n)
     (s : Finset ι) : (∏ i ∈ s, e i) * x s = x s :=
@@ -267,14 +342,6 @@ instance projective_term (n : ℕ) : Module.Projective R (term e n) := by
   -- `Pₙ` is the range of an idempotent endomorphism of the free module, so a direct summand.
   rw [← range_termProj]
   exact LinearMap.IsIdempotentElem.projective_range (isIdempotentElem_termProj n)
-
-/-- An element `x` of `P₀` is supported on the empty set: `x = single ∅ (x ∅)`. -/
-theorem eq_single_empty_of_mem_term_zero {x : Finset ι →₀ R} (hx : x ∈ term e 0) :
-    x = single ∅ (x ∅) := by
-  ext s
-  by_cases hs : s = ∅
-  · simp [hs]
-  · rw [apply_eq_zero_of_mem_term hx (by simpa using hs), single_eq_of_ne hs]
 
 /-- Every element of `Pₙ₊₁` is fixed by some element of the ideal spanned by `e`. -/
 theorem exists_smul_eq_self_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e (n + 1)) :
@@ -339,20 +406,7 @@ theorem differential_wedge_add_wedge_differential (j : ι) (x : Finset ι →₀
 theorem differential_single_prod (s : Finset ι) :
     differential e (single s (∏ i ∈ s, e i)) =
       ∑ i ∈ s, e i • single (s.erase i) (∏ k ∈ s.erase i, e k) := by
-  rw [differential_single]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  -- `N(s) e i = e i N(s \ {i})`.
-  rw [smul_single, smul_eq_mul, ← Finset.mul_prod_erase s e hi, mul_comm, ← mul_assoc,
-    BooleanRing.mul_self]
-
-/-- The differential maps `Pₙ₊₁` to `Pₙ`. -/
-theorem differential_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e (n + 1)) :
-    differential e x ∈ term e n := by
-  refine (Submodule.span_le (p := (term e n).comap (differential e))).mpr ?_ hx
-  rintro _ ⟨s, hs, rfl⟩
-  simp only [SetLike.mem_coe, Submodule.mem_comap, differential_single_prod]
-  refine sum_mem fun i hi ↦ Submodule.smul_mem _ _ (single_prod_mem_term ?_)
-  simp_all [Finset.card_erase_of_mem hi]
+  simp only [differential_single_prod_eq_sum_mul_self_smul, BooleanRing.mul_self]
 
 /-- **Exactness of Pierce's resolution in positive degrees.** A cycle in `Pₙ₊₁` is the boundary
 of an element of `Pₙ₊₂`. -/
@@ -369,44 +423,6 @@ theorem exists_differential_eq {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ te
   obtain ⟨a, ha, hax⟩ := exists_smul_eq_self_of_mem_term hx
   obtain ⟨y, hy, hyx⟩ := hI ha
   exact ⟨y, hy, by simpa [hax] using hyx⟩
-
-variable (e) in
-/-- Pierce's differential `Pₙ₊₁ → Pₙ`, the restriction of
-`TauCeti.PierceResolution.differential`. -/
-def termDifferential (n : ℕ) : term e (n + 1) →ₗ[R] term e n :=
-  (differential e).restrict fun _ ↦ differential_mem_term
-
-/-- `TauCeti.PierceResolution.termDifferential` is computed by the differential. -/
-@[simp]
-theorem coe_termDifferential_apply (n : ℕ) (x : term e (n + 1)) :
-    (termDifferential e n x : Finset ι →₀ R) = differential e x :=
-  (rfl)
-
-variable (e) in
-/-- `d ∘ d = 0` on Pierce's modules. -/
-theorem termDifferential_comp_termDifferential (n : ℕ) :
-    termDifferential e n ∘ₗ termDifferential e (n + 1) = 0 :=
-  LinearMap.ext fun x ↦ Subtype.ext (differential_differential BooleanRing.two_eq_zero x.val)
-
-/-! ### The augmentation -/
-
-variable (e) in
-/-- **The augmentation** `P₁ → J` onto the ideal `J` spanned by `e`: the coefficient of the empty
-set in the boundary, so that `x_{i} ↦ e i`. -/
-def augmentation : term e 1 →ₗ[R] Ideal.span (Set.range e) :=
-  (FunLike.evalLinearMap R (Finset ι →₀ R) ∅ ∘ₗ differential e ∘ₗ (term e 1).subtype).codRestrict _
-    fun x ↦ differential_apply_mem_span e x.val ∅
-
-/-- The augmentation is computed by the coefficient of the empty set in the boundary. -/
-@[simp]
-theorem coe_augmentation_apply (x : term e 1) :
-    (augmentation e x : R) = differential e x ∅ :=
-  (rfl)
-
-variable (e) in
-/-- The augmentation kills the boundaries. -/
-theorem augmentation_comp_termDifferential : augmentation e ∘ₗ termDifferential e 1 = 0 :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simp [BooleanRing.two_eq_zero])
 
 /-- The augmentation sends `x_{i}` to `e i`. -/
 theorem augmentation_single_singleton (i : ι) :
@@ -445,7 +461,8 @@ namespace PierceResolution
 def complex : ChainComplex (ModuleCat.{u} R) ℕ :=
   ChainComplex.of (fun n ↦ ModuleCat.of R (term e (n + 1)))
     (fun n ↦ ModuleCat.ofHom (termDifferential e (n + 1)))
-    fun n ↦ ModuleCat.hom_ext (termDifferential_comp_termDifferential e (n + 1))
+    fun n ↦ ModuleCat.hom_ext
+      (termDifferential_comp_termDifferential e BooleanRing.two_eq_zero (n + 1))
 
 /-- The term of `TauCeti.PierceResolution.complex` in degree `n` is `Pₙ₊₁`. -/
 @[simp]
@@ -463,7 +480,7 @@ theorem complex_d (n : ℕ) :
 theorem complex_d_one_zero_comp_augmentation :
     (complex e).d 1 0 ≫ ModuleCat.ofHom (augmentation e) = 0 := by
   rw [complex_d]
-  exact ModuleCat.hom_ext (augmentation_comp_termDifferential e)
+  exact ModuleCat.hom_ext (augmentation_comp_termDifferential e BooleanRing.two_eq_zero)
 
 /-- The augmentation is an epimorphism. -/
 theorem epi_augmentation :
@@ -486,7 +503,8 @@ theorem exact_complex_d_one_zero_augmentation :
 /-- `TauCeti.PierceResolution.complex` is exact in positive degrees. -/
 theorem complex_exactAt_succ (n : ℕ) : (complex e).ExactAt (n + 1) :=
   ChainComplex.of_exactAt_succ _ _
-    (fun n ↦ ModuleCat.hom_ext (termDifferential_comp_termDifferential e (n + 1))) n <| by
+    (fun n ↦ ModuleCat.hom_ext
+      (termDifferential_comp_termDifferential e BooleanRing.two_eq_zero (n + 1))) n <| by
     rw [ShortComplex.moduleCat_exact_iff]
     rintro ⟨x, hx⟩ hdx
     dsimp only at hdx ⊢
