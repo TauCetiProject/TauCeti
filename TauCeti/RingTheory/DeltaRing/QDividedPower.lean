@@ -61,7 +61,8 @@ is needed.
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §16, Notation 16.1, Definition 16.2, Remark 16.6 and Corollary 16.8.
+  arXiv:1905.08229v4, §16, Notation 16.1, Definition 16.2, Remark 16.6, Corollary 16.8
+  and Example 16.9(2).
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A, Lemma A.5,
   for the behaviour of `δ` and `γ` on the powers of `q - 1`.
 -/
@@ -327,9 +328,10 @@ private theorem qInteger_X_dvd_addCorrection_sum_sub_one :
   rw [smul_modByMonic] at hdvd
   exact (smul_eq_zero.mp hdvd).resolve_left hp
 
-/-- If `δ q = 0`, then `δ [p]_q ≡ 1` modulo `[p]_q`, where `[p]_q = qInteger q p`
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 16.6). This holds in every
-`δ`-ring, with no condition on `p`-torsion. -/
+/-- If `δ q = 0`, then `δ [p]_q ≡ 1` modulo `[p]_q`, where `[p]_q = qInteger q p`.
+This holds in every `δ`-ring, with no condition on `p`-torsion. Compare Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Example 16.9(2), which proves `δ(ξ) ≡ 1` modulo `ξ` for
+`ξ = φ⁻¹([p]_q)` in the completed perfection. -/
 theorem delta_pAnalog_sub_one_mem (hq : delta p q = 0) :
     delta p (qInteger q p) - 1 ∈ Ideal.span {qInteger q p} := by
   rw [Ideal.mem_span_singleton, delta_qInteger_of_delta_eq_zero hq]
