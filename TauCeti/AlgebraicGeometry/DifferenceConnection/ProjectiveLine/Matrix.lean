@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.ElementaryGauge
-public import TauCeti.AlgebraicGeometry.DifferenceConnection.Modification
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Matrix
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling.FunctionField
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -62,9 +62,7 @@ theorem WithRationalHom.fiberMap_toMatrix_map_mul_qSystemMatrix
       ((genericFiber (projectiveLine K)).obj F.bundle).obj) :
     let H := (LinearMap.toMatrix b c (fiberMap f).hom.hom).map (functionFieldEquiv K)
     H.map (RatFunc.rescale q) * (E.qSystemMatrix b).val = (F.qSystemMatrix c).val * H := by
-  have h := (FrobeniusModuleCat.homEquivMatrix (M := E.toFrobeniusModule.obj)
-    (N := F.toFrobeniusModule.obj) b c f.hom.hom).property
-  rw [FrobeniusModuleCat.homEquivMatrix_apply, ← fiberMap_hom] at h
+  have h := fiberMap_toMatrix_map_mul_systemMatrix f b c
   have comm : (functionFieldEquiv K) ∘ (qShift K q).hom.functionFieldMap.hom =
       RatFunc.rescale q ∘ (functionFieldEquiv K) :=
     funext (functionFieldEquiv_qShift_functionFieldMap K q)
@@ -84,17 +82,30 @@ theorem qSystemMatrix_modify
     (hG : (LinearMap.toMatrix b c g.hom.hom.hom).map (functionFieldEquiv K) = G.val) :
     (A.modify g).qSystemMatrix c =
       GeneralLinearGroup.map (RatFunc.rescale q).toRingHom G * A.qSystemMatrix b * G⁻¹ := by
-  have h := WithRationalHom.fiberMap_toMatrix_map_mul_qSystemMatrix (A.modifyIso g).hom b c
-  rw [fiberMap_modifyIso_hom] at h
-  apply eq_mul_inv_iff_mul_eq.mpr
-  apply Units.ext
-  simp only [Units.val_mul, GeneralLinearGroup.map, Units.coe_map, ← hG]
-  exact h.symm
+  let M := GeneralLinearGroup.map (functionFieldEquiv K).symm.toRingHom G
+  have hM : LinearMap.toMatrix b c g.hom.hom.hom = M.val := by
+    ext i j
+    apply (functionFieldEquiv K).injective
+    exact (congrArg (fun N ↦ N i j) hG).trans
+      ((functionFieldEquiv K).apply_symm_apply (G.val i j)).symm
+  have hmap : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom M = G := by
+    apply Units.ext
+    ext i j
+    exact (functionFieldEquiv K).apply_symm_apply (G.val i j)
+  have hshift : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom
+      (GeneralLinearGroup.map (qShift K q).hom.functionFieldMap.hom M) =
+        GeneralLinearGroup.map (RatFunc.rescale q).toRingHom G := by
+    rw [← hmap]
+    apply Units.ext
+    ext i j
+    exact functionFieldEquiv_qShift_functionFieldMap K q _
+  unfold qSystemMatrix
+  rw [systemMatrix_modify A g b c M hM, map_mul, map_mul, map_inv, hshift, hmap]
 
 /-- In a frame where the generic map multiplies the `j`-th basis vector by `(z - a)^s`
 and preserves the other basis vectors, the modified system is the elementary gauge transform.
 The exponents `1` and `-1` give the enlargement and shrinkage formulas respectively. -/
-theorem qSystemMatrix_modify_of_diagonal {n : ℕ}
+theorem qSystemMatrix_modify_eq_elementaryGaugeTransform {n : ℕ}
     (b : Basis (Fin n) (projectiveLine K).functionField
       ((genericFiber (projectiveLine K)).obj A.bundle).obj)
     (c : Basis (Fin n) (projectiveLine K).functionField
