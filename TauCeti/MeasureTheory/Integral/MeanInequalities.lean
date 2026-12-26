@@ -12,8 +12,6 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -105,10 +103,6 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset`: the unweighted case; if
   `f` vanishes almost everywhere outside `N` and `μ N ≤ K`, then
   `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ`, with no measurability hypothesis on `f`.
-* `MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`: for a finite measure
-  `μ` and a real function `f` in `L²(μ)`, equality `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` in the
-  Cauchy–Schwarz inequality against the constant function `1` holds exactly when `f` is a.e. equal
-  to its average.
 
 ## References
 
@@ -671,28 +665,5 @@ theorem sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset {Z : Type*} [Measu
       rw [setLIntegral_eq_lintegral_of_ae_compl_eq_zero (hsupp.mono fun _ ↦ not_imp_comm.1)]
     _ ≤ μ N * ∫⁻ x in N, f x ^ 2 ∂μ := h
     _ ≤ K * ∫⁻ x, f x ^ 2 ∂μ := mul_le_mul' h_mass (setLIntegral_le_lintegral N _)
-
-/-- **The equality case of the Cauchy–Schwarz inequality against a constant.** For a finite
-measure `μ` and a real function `f` in `L²(μ)`, `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` if and only if `f` is
-almost everywhere equal to its average `⨍ x, f x ∂μ`. -/
-theorem MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff {Z : Type*}
-    [MeasurableSpace Z] {μ : Measure Z} [IsFiniteMeasure μ] {f : Z → ℝ} (hf : MemLp f 2 μ) :
-    (∫ x, f x ∂μ) ^ 2 = μ.real Set.univ * ∫ x, f x ^ 2 ∂μ ↔ f =ᵐ[μ] fun _ ↦ ⨍ x, f x ∂μ := by
-  rcases eq_zero_or_neZero μ with rfl | hμ
-  · simp [Filter.EventuallyEq]
-  have hM : μ.real Set.univ ≠ 0 := measureReal_univ_ne_zero
-  constructor
-  · intro heq
-    -- Equality in Jensen's inequality for the strictly convex function `x ↦ x ^ 2`.
-    refine ((Even.strictConvexOn_pow even_two two_ne_zero).ae_eq_const_or_map_average_lt
-      (continuous_pow 2).continuousOn isClosed_univ (by simp) (hf.integrable one_le_two)
-      hf.integrable_sq).resolve_right (Eq.not_gt ?_)
-    simp only [average_eq, smul_eq_mul, mul_pow, heq]
-    field_simp
-  · intro h
-    have hsq : ∫ x, f x ^ 2 ∂μ = μ.real Set.univ * (⨍ x, f x ∂μ) ^ 2 := by
-      rw [integral_congr_ae (h.mono fun x hx ↦ congrArg (· ^ 2) hx), integral_const, smul_eq_mul]
-    rw [hsq, average_eq, smul_eq_mul]
-    field_simp
 
 end MeasureTheory
