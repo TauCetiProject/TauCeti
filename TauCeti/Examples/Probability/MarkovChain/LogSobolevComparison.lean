@@ -274,7 +274,8 @@ theorem iSup_uniformOn_univ_div_pairLaw :
   · simp [uniformOn_univ_real_singleton, Fintype.card_fin, pairLaw_real]
     norm_num
 
-/-- The indicator of `2` has squared entropy `(log 3) / 3` under the uniform law on `Fin 3`. -/
+/-- The square of the indicator of `2` has entropy `(log 3) / 3` under the uniform law on
+`Fin 3`. -/
 theorem entropy_indicator_two_sq :
     (uniformOn (Set.univ : Set (Fin 3))).entropy
       (fun i => (if i = 2 then (1 : ℝ) else 0) ^ 2) = Real.log 3 / 3 := by
