@@ -74,8 +74,10 @@ Jordan–Kinderlehrer–Otto step is unique.
 * `TauCeti.potentialEnergy_dirac`: the potential energy of a Dirac mass at `x` is `V x`.
 * `TauCeti.potentialEnergy_ne_bot_of_hasFiniteMoment`: a potential with at most quadratic negative
   part has potential energy `≠ ⊥` against every finite measure with finite second moment.
-* `TauCeti.integrable_comp_of_norm_gradient_le`: a differentiable potential whose gradient grows at
-  most linearly is integrable against the law of every square-integrable random vector.
+* `TauCeti.abs_sub_apply_zero_le_of_norm_gradient_le` and
+  `TauCeti.integrable_comp_of_norm_gradient_le`: a differentiable potential whose gradient grows at
+  most linearly grows at most quadratically, and is integrable against the law of every
+  square-integrable random vector.
 * `TauCeti.hasDerivAt_integral_comp_add_smul`: the first variation `∫ ⟪∇V, ξ⟫ dρ` of the potential
   energy of such a potential along the perturbation `x ↦ x + h • ξ x` of a law of finite second
   moment.
@@ -341,6 +343,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {ξ : E → E} {V : E → ℝ} {C : ℝ}
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- A differentiable potential whose gradient grows at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`, grows
+at most quadratically: `|V x - V 0| ≤ C (1 + ‖x‖) ‖x‖`, by the mean value inequality on the ball
+of radius `‖x‖`. -/
+theorem abs_sub_apply_zero_le_of_norm_gradient_le (hV : Differentiable ℝ V)
+    (hV' : ∀ x, ‖gradient V x‖ ≤ C * (1 + ‖x‖)) (x : E) :
+    |V x - V 0| ≤ C * (1 + ‖x‖) * ‖x‖ := by
+  have hb : ∀ y ∈ Metric.closedBall (0 : E) ‖x‖, ‖fderiv ℝ V y‖ ≤ C * (1 + ‖x‖) := by
+    intro y hy
+    rw [← norm_gradient_eq_norm_fderiv]
+    exact (hV' y).trans (mul_le_mul_of_nonneg_left (by simpa using hy)
+      (by simpa using (norm_nonneg _).trans (hV' 0)))
+  have := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+    (fun y _ ↦ hV y) hb (Metric.mem_closedBall_self (norm_nonneg x) : (0 : E) ∈ _)
+    (by simp : x ∈ Metric.closedBall (0 : E) ‖x‖)
+  simpa [← Real.norm_eq_abs] using this
+
+omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- A differentiable potential whose gradient grows at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`, is
 integrable against the law of every square-integrable random vector: for a finite measure `ρ` and
 `T ∈ L²(ρ; E)`, the function `V ∘ T` is integrable. -/
@@ -348,23 +367,12 @@ theorem integrable_comp_of_norm_gradient_le {α : Type*} [MeasurableSpace α] {�
     [IsFiniteMeasure ρ] {T : α → E} (hV : Differentiable ℝ V)
     (hV' : ∀ x, ‖gradient V x‖ ≤ C * (1 + ‖x‖)) (hT : MemLp T 2 ρ) :
     Integrable (fun a ↦ V (T a)) ρ := by
-  -- By the mean value inequality, `V` grows at most quadratically.
-  have hgrowth (x : E) : |V x - V 0| ≤ C * (1 + ‖x‖) * ‖x‖ := by
-    have hb : ∀ y ∈ Metric.closedBall (0 : E) ‖x‖, ‖fderiv ℝ V y‖ ≤ C * (1 + ‖x‖) := by
-      intro y hy
-      rw [← norm_gradient_eq_norm_fderiv]
-      exact (hV' y).trans (mul_le_mul_of_nonneg_left (by simpa using hy)
-        (by simpa using (norm_nonneg _).trans (hV' 0)))
-    have := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-      (fun y _ ↦ hV y) hb (Metric.mem_closedBall_self (norm_nonneg x) : (0 : E) ∈ _)
-      (by simp : x ∈ Metric.closedBall (0 : E) ‖x‖)
-    simpa [← Real.norm_eq_abs] using this
   have hT₂ : Integrable (fun a ↦ ‖T a‖ ^ 2) ρ :=
     (memLp_two_iff_integrable_sq_norm hT.aestronglyMeasurable).1 hT
   have hT₁ : Integrable (fun a ↦ ‖T a‖) ρ := (hT.integrable one_le_two).norm
   refine ((integrable_const |V 0|).add ((hT₁.add hT₂).const_mul C)).mono'
     (hV.continuous.comp_aestronglyMeasurable hT.aestronglyMeasurable) (.of_forall fun a ↦ ?_)
-  have := hgrowth (T a)
+  have := abs_sub_apply_zero_le_of_norm_gradient_le hV hV' (T a)
   simp only [Real.norm_eq_abs, Pi.add_apply]
   rw [abs_le] at this ⊢
   constructor <;> nlinarith [neg_abs_le (V 0), le_abs_self (V 0)]
