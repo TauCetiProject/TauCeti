@@ -99,6 +99,8 @@ laws (`TauCeti.hilbertDim_prodLp`, `Submodule.hilbertDim_add_hilbertDim_quotient
   unitary equivalence.
 * `TauCeti.exists_countable_linearIsometry_lp_of_separableSpace`: a separable inner product space
   embeds isometrically into `ℓ²(ι, 𝕜)` for a countable `ι`.
+* `TauCeti.nonempty_linearIsometry_of_separableSpace_of_not_finiteDimensional`: a separable inner
+  product space embeds isometrically into every infinite-dimensional Hilbert space.
 * `Orthonormal.lift_mk_le_of_forall_inner_eq_zero`: an orthonormal family is no larger than any
   family to which only `0` is orthogonal.
 * `ContinuousLinearMap.lift_hilbertDim_le_of_denseRange`: monotonicity along operators with dense
@@ -730,6 +732,20 @@ theorem exists_countable_linearIsometry_lp_of_separableSpace (𝕜 : Type*) (E :
   obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 (UniformSpace.Completion E)
   exact ⟨w, b.orthonormal.countable_of_separableSpace,
     ⟨b.repr.toLinearIsometry.comp UniformSpace.Completion.toComplₗᵢ⟩⟩
+
+/-- Every separable inner product space `E` over `𝕜`, complete or not, embeds linearly and
+isometrically into every infinite-dimensional Hilbert space `F`, separable or not. -/
+theorem nonempty_linearIsometry_of_separableSpace_of_not_finiteDimensional
+    {𝕜 : Type*} {E : Type*} {F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [TopologicalSpace.SeparableSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (hF : ¬ FiniteDimensional 𝕜 F) : Nonempty (E →ₗᵢ[𝕜] F) := by
+  obtain ⟨ι, _, ⟨U⟩⟩ := exists_countable_linearIsometry_lp_of_separableSpace 𝕜 E
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 F
+  have : Infinite w := b.infinite_iff_not_finiteDimensional.2 hF
+  obtain ⟨f, hf⟩ := exists_injective_nat ι
+  exact ⟨(b.orthonormal.comp _ ((Infinite.natEmbedding w).injective.comp
+    hf)).orthogonalFamily.linearIsometry.comp U⟩
 
 /-- `ℓ²(ℕ, 𝕜)` and `ℓ²(ℤ, 𝕜)` both have Hilbert dimension `ℵ₀` and are linearly isometrically
 equivalent. -/
