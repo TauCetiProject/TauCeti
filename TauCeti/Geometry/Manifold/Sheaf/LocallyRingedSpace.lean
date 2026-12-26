@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Sheaf.LocallyRingedSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
 # Morphisms between manifolds as locally ringed spaces
@@ -150,14 +151,8 @@ theorem contMDiff_base [CompleteSpace 𝕜] [FiniteDimensional 𝕜 EN] [IsManif
     intro z
     refine ((locallyRingedSpace_c_app_apply φ hφ _ z.property).trans ?_).symm
     simp [chartCoordinateSection, hf]
-  let b := Module.finBasis 𝕜 EN
-  have hpi : ContMDiffAt IM 𝓘(𝕜, Fin (Module.finrank 𝕜 EN) → 𝕜) ∞
-      (fun z ↦ b.equivFunL (extChartAt IN (f x) (f z))) x :=
-    contMDiffAt_pi_module_iff.mpr fun i ↦
-      key ((ContinuousLinearMap.proj i).comp b.equivFunL.toContinuousLinearMap)
-  convert (b.equivFunL.symm.toContinuousLinearMap.contMDiffAt).comp x hpi using 1
-  ext z
-  simp
+  exact TauCeti.contMDiffAt_iff_forall_continuousLinearMap_comp.2 key
+
 
 /-- A morphism of locally ringed spaces between manifolds that preserves values at points is the
 morphism induced by its underlying smooth map, when the target is finite-dimensional. -/
