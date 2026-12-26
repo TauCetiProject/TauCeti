@@ -91,8 +91,8 @@ theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv [IsDedekindDomain W�
       ((𝔓.valuation W₁.FunctionField).comap
         (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
         (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
-    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
-      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
+    rw [Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
+    exact (φ.comap_fieldPullback_apply_algebraMap (𝔓.valuation W₁.FunctionField) r).symm
   rw [Ideal.mem_comap, ← 𝔮.valuation_lt_one_iff_mem (K := W₂.FunctionField),
     ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), hval]
   exact Valuation.isEquiv_iff_val_lt_one.mp h
