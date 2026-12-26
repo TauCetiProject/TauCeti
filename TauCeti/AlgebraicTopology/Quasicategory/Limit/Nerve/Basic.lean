@@ -81,27 +81,6 @@ theorem isLimit_iff (c : (slice p) _⦋0⦌) : slice.IsLimit p c ↔ ∀ d : (sl
     · obtain ⟨s⟩ := nonempty_compStruct_of_homEquiv_comp (e₀₁ := e₀₁.map (π p))
         (e₁₂ := e₁₂.map (π p)) (e₀₂ := e₀₂.map (π p))
         ((h x₀).unique (fun k ↦ by rw [Category.assoc, hcomp, hcomp]) (hcomp e₀₂))
-      have h2 (i : Fin 2) : SimplexCategory.δ (0 : Fin 2) ≫ SimplexCategory.δ i.castSucc =
-          SimplexCategory.const ⦋0⦌ ⦋2⦌ (Fin.last 2) := by
-        rw [SimplexCategory.δ_zero_eq_const, SimplexCategory.const_comp]
-        congr 1
-        fin_cases i <;> rfl
-      have hδ {Z : SSet.{max u v}} (z : Z _⦋2⦌) (i : Fin 2) :
-          Z.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ (Fin.last 2)).op z = Z.δ 0 (Z.δ i.castSucc z) := by
-        rw [SimplicialObject.δ_def, SimplicialObject.δ_def, ← Functor.map_comp_apply, ← op_comp,
-          h2 i]
-      obtain ⟨t, ht, ht'⟩ := RightFibration.exists_lift_last (π p) s.simplex c (by
-        rw [hδ _ 0]; exact (congrArg _ s.d₀).trans (e₁₂.map (π p)).tgt_eq)
-      have h₀ : (slice p).δ 0 t = e₁₂.edge := eq_of_π_eq_of_δ_zero_eq
-        (by rw [δ_naturality_apply, ht]; exact s.d₀)
-        (((hδ t 0).symm.trans ht').trans e₁₂.tgt_eq.symm)
-      have h₁ : (slice p).δ 1 t = e₀₂.edge := eq_of_π_eq_of_δ_zero_eq
-        (by rw [δ_naturality_apply, ht]; exact s.d₁)
-        (((hδ t 1).symm.trans ht').trans e₀₂.tgt_eq.symm)
-      have h₂ : (slice p).δ 2 t = e₀₁.edge := eq_of_π_eq_of_δ_zero_eq
-        (by rw [δ_naturality_apply, ht]; exact s.d₂)
-        (((slice p).δ_comp_δ_apply (i := 0) (j := 1) (by decide) t).trans
-          ((congrArg _ h₀).trans (e₁₂.src_eq.trans e₀₁.tgt_eq.symm)))
-      exact ⟨{ simplex := t, d₂ := h₂, d₀ := h₀, d₁ := h₁ }⟩
+      exact slice.nonempty_compStruct_of_compStruct_map_π s
 
 end CategoryTheory.nerve

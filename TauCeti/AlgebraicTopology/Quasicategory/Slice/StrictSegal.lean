@@ -61,6 +61,20 @@ lemma ext_of_leg [C.IsStrictSegal] {c c' : (slice p) _⦋0⦌} (h : (π p).app _
   exact (congrArg (fun a ↦ join.map a (const k) ≫ (objEquiv c).val) hx).trans
     (this.trans (congrArg (fun a ↦ join.map a (const k) ≫ (objEquiv c').val) hx).symm)
 
+/-- A simplex of a slice of a strict Segal simplicial set is determined by its projection and its
+vertices. -/
+lemma eq_of_π_eq_of_vertex_eq [C.IsStrictSegal] {n : ℕ} {s s' : (slice p) _⦋n⦌}
+    (h : (π p).app _ s = (π p).app _ s')
+    (hv : ∀ i : Fin (n + 1), (slice p).map (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op s =
+      (slice p).map (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op s') : s = s' := by
+  refine yonedaEquiv.symm.injective (hom_ext_of_isStrictSegal ?_ fun x ↦ ?_)
+  · apply yonedaEquiv.injective
+    rw [yonedaEquiv_comp, yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply, h]
+  · obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective x
+    obtain ⟨i, rfl⟩ := SimplexCategory.exists_eq_const_of_zero g
+    rw [yonedaEquiv_symm_app_objEquiv_symm, yonedaEquiv_symm_app_objEquiv_symm]
+    exact hv i
+
 /-- An edge of a slice of a strict Segal simplicial set is determined by its projection and its
 target. -/
 lemma eq_of_π_eq_of_δ_zero_eq [C.IsStrictSegal] {e e' : (slice p) _⦋1⦌}
@@ -70,22 +84,10 @@ lemma eq_of_π_eq_of_δ_zero_eq [C.IsStrictSegal] {e e' : (slice p) _⦋1⦌}
     · rw [δ_naturality_apply, δ_naturality_apply, h]
     · exact (legCompStruct (Edge.mk' e) k).edge_eq_of_isStrictSegal
         (legCompStruct (Edge.mk' e') k) (by exact h) (by rw [h₀])
-  refine yonedaEquiv.symm.injective (hom_ext_of_isStrictSegal ?_ fun x ↦ ?_)
-  · apply yonedaEquiv.injective
-    rw [yonedaEquiv_comp, yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact h
-  · obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
-    rw [← yonedaEquiv_comp, ← yonedaEquiv_comp]
-    obtain ⟨i, rfl⟩ : ∃ i, g = stdSimplex.δ i := by
-      refine ⟨(yonedaEquiv g 0).rev, ?_⟩
-      rw [← stdSimplex.const_const_eq_δ_rev]
-      refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ ?_)
-      obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
-      rfl
-    rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
-    fin_cases i
-    · exact congrArg (fun a ↦ yonedaEquiv (yonedaEquiv.symm a)) h₀
-    · exact congrArg (fun a ↦ yonedaEquiv (yonedaEquiv.symm a)) h₁
+  refine eq_of_π_eq_of_vertex_eq h fun i ↦ ?_
+  fin_cases i
+  · simpa [SimplicialObject.δ_def, SimplexCategory.δ_one_eq_const] using h₁
+  · simpa [SimplicialObject.δ_def, SimplexCategory.δ_zero_eq_const] using h₀
 
 /-- The slices of a strict Segal simplicial set are strict Segal. -/
 instance isStrictSegal [C.IsStrictSegal] : (slice p).IsStrictSegal where
@@ -105,12 +107,7 @@ instance isStrictSegal [C.IsStrictSegal] : (slice p).IsStrictSegal where
             ← NatTrans.naturality_apply, hv]
         · rw [spine_arrow, spine_arrow, ← NatTrans.naturality_apply,
             ← NatTrans.naturality_apply, ha]
-      refine yonedaEquiv.symm.injective (hom_ext_of_isStrictSegal ?_ fun x ↦ ?_)
-      · apply yonedaEquiv.injective
-        rw [yonedaEquiv_comp, yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply, hπ]
-      · obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective x
-        obtain ⟨i, rfl⟩ := SimplexCategory.exists_eq_const_of_zero g
-        exact hv i
+      exact eq_of_π_eq_of_vertex_eq hπ hv
     · intro P
       obtain ⟨s, hs⟩ := (IsStrictSegal.segal (X := C) n).surjective (P.map (π p))
       obtain ⟨t, ht, ht'⟩ := RightFibration.exists_lift_last (π p) s (P.vertex (Fin.last n)) (by
@@ -126,6 +123,17 @@ instance isStrictSegal [C.IsStrictSegal] : (slice p).IsStrictSegal where
           rw [← Path.arrow_src, ← Path.arrow_src, this]
       exact ⟨t, Path.ext (funext hv) (funext fun i ↦
         eq_of_π_eq_of_δ_zero_eq (hπ i) (by rw [Path.arrow_tgt, Path.arrow_tgt, hv]))⟩
+
+/-- In a slice of a strict Segal simplicial set, three edges form a triangle as soon as their
+projections do. -/
+lemma nonempty_compStruct_of_compStruct_map_π [C.IsStrictSegal] {x₀ x₁ x₂ : (slice p) _⦋0⦌}
+    {e₀₁ : (slice p).Edge x₀ x₁} {e₁₂ : (slice p).Edge x₁ x₂} {e₀₂ : (slice p).Edge x₀ x₂}
+    (s : Edge.CompStruct (e₀₁.map (π p)) (e₁₂.map (π p)) (e₀₂.map (π p))) :
+    Nonempty (Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
+  obtain ⟨g, ⟨s'⟩⟩ := e₀₁.exists_compStruct e₁₂
+  obtain rfl : g = e₀₂ := Edge.ext (eq_of_π_eq_of_δ_zero_eq
+    ((s'.map (π p)).edge_eq_of_isStrictSegal s rfl rfl) (g.tgt_eq.trans e₀₂.tgt_eq.symm))
+  exact ⟨s'⟩
 
 end slice
 end SSet

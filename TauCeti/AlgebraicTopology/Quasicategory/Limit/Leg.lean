@@ -18,7 +18,8 @@ the restriction of `x` along `Δ[0] ⋆ Δ[0] ⟶ Δ[0] ⋆ K`. Dually a cocone 
 `SSet.coslice.leg z k` from `p k` to its cone point.
 
 For an edge `e : k ⟶ k'` of `K`, the leg of a cone at `k` and the image of `e` compose to the leg
-at `k'` (`SSet.slice.legMapCompStruct`).
+at `k'` (`SSet.slice.legMapCompStruct`). Dually the image of `e` and the leg of a cocone at `k'`
+compose to the leg at `k` (`SSet.coslice.legMapCompStruct`).
 
 An edge of cones is compatible with the legs up to a given `2`-simplex, so the legs at `k` form a
 commutative triangle with any morphism in the homotopy category of the slice
@@ -177,6 +178,33 @@ noncomputable def legCompStruct {z z' : (coslice p) _⦋0⦌} (η : (coslice p).
     (by rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc,
         join.inr_map_assoc, Category.id_comp, Edge.map_edge, coslice.π_app])
     ((δ_legCompStruct_aux η.edge k 0).trans (by rw [η.tgt_eq]))
+
+/-- The image of an edge `k ⟶ k'` of the diagram and the leg of a cocone at `k'` compose to the leg
+at `k`. -/
+noncomputable def legMapCompStruct (z : (coslice p) _⦋0⦌)
+    {k k' : K _⦋0⦌} (e : K.Edge k k') :
+    Edge.CompStruct (e.map p) (coslice.leg z k') (coslice.leg z k) :=
+  have key (i : Fin 2) : C.δ i.castSucc (yonedaEquiv ((join.stdSimplexIso 1 0).inv ≫
+      join.map (yonedaEquiv.symm e.edge) (𝟙 _) ≫ (coslice.objEquiv z).val)) =
+      (coslice.leg z (K.δ i e.edge)).edge := by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_castSucc_comp_stdSimplexIso_inv_assoc,
+      coslice.leg_edge, ← join.map_comp_assoc, Category.id_comp,
+      stdSimplex.δ_comp_yonedaEquiv_symm]
+  Edge.CompStruct.mk (yonedaEquiv ((join.stdSimplexIso 1 0).inv ≫
+      join.map (yonedaEquiv.symm e.edge) (𝟙 _) ≫ (coslice.objEquiv z).val))
+    (by
+      rw [← stdSimplex.yonedaEquiv_δ_comp]
+      refine (congrArg yonedaEquiv (join.δ_last_comp_stdSimplexIso_inv_assoc 1 _)).trans ?_
+      rw [join.inl_map_assoc, (coslice.objEquiv z).property, yonedaEquiv_comp,
+        Equiv.apply_symm_apply, Edge.map_edge])
+    ((key 0).trans (by rw [e.tgt_eq]))
+    ((key 1).trans (by rw [e.src_eq]))
+
+/-- The simplex underlying `SSet.coslice.legMapCompStruct`. -/
+lemma legMapCompStruct_simplex (z : (coslice p) _⦋0⦌) {k k' : K _⦋0⦌} (e : K.Edge k k') :
+    (legMapCompStruct z e).simplex = yonedaEquiv ((join.stdSimplexIso 1 0).inv ≫
+      join.map (yonedaEquiv.symm e.edge) (𝟙 _) ≫ (coslice.objEquiv z).val) :=
+  (rfl)
 
 /-- A morphism of cocones is compatible with the legs. -/
 @[reassoc]
