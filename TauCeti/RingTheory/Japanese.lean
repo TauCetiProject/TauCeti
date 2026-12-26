@@ -80,7 +80,7 @@ need to be tested.
 * `TauCeti.Ring.IsN1.of_span_eq_top`, `TauCeti.Ring.IsJapanese.of_span_eq_top`: being N-1,
   respectively Japanese, is local on `Spec R`: a domain is N-1, respectively Japanese, as soon as
   its localizations `R_{f_i}` are, for elements `f_i` generating the unit ideal (Stacks,
-  Lemma 10.161.6 (032J)).
+  Lemma 10.161.4 (032H)).
 * `TauCeti.Ring.finite_integralClosure_of_isSeparable`: for a Noetherian domain whose integral
   closure in a finite extension `M` of the fraction field is finite, the integral closure in every
   finite separable extension of `M` is finite (Stacks, Lemma 10.161.8 (032L), applied to the
@@ -464,7 +464,7 @@ theorem isJapanese_of_isLocalization [IsDomain R] [IsJapanese R] (M : Submonoid 
 
 /-- **Being N-1 is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is N-1 for every nonzero `f ∈ t`, then `R` is N-1. Stacks,
-Lemma 10.161.6 (032J). -/
+Lemma 10.161.4 (032H). -/
 theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, f ≠ 0 → IsN1 (Localization.Away f)) : IsN1 R := by
   -- Only the nonzero `f ∈ t` matter, and for those `R_f` is a subring of `FractionRing R`.
@@ -479,7 +479,7 @@ theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
 
 /-- **Being Japanese is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is Japanese for every `f ∈ t`, then `R` is Japanese. Stacks,
-Lemma 10.161.6 (032J). The localization at `f = 0` is the zero ring, which is not a domain, and
+Lemma 10.161.4 (032H). The localization at `f = 0` is the zero ring, which is not a domain, and
 the hypothesis asks nothing of it. -/
 theorem IsJapanese.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, ∀ [IsDomain (Localization.Away f)], IsJapanese (Localization.Away f)) :
