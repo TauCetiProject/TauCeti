@@ -116,13 +116,9 @@ lemma graphSection_comp_pullback_map {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ 
 a pullback square with the induced morphism `T' ×_S X ⟶ T ×_S X`. -/
 lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk f) :
     IsPullback (graphSection (φ ≫ x)) φ.left ((Over.pullback f).map φ).left
-      (graphSection x) := by
-  -- The square formed by `T' ×_S X ⟶ T ×_S X` and the two projections is a pullback square;
-  -- pasting with it gives a square whose horizontal composites are identities.
-  refine IsPullback.of_right ?_ (graphSection_comp_pullback_map φ x)
-    (Over.isPullback_pullback_map_left f φ).flip
-  rw [graphSection_fst, graphSection_fst]
-  exact IsPullback.id_horiz φ.left
+      (graphSection x) :=
+  (Over.isPullback_pullback_map_left f φ).of_sections (graphSection_fst x)
+    (graphSection_fst (φ ≫ x)) (graphSection_comp_pullback_map φ x)
 
 /-- The graph of a point into a subscheme given by a monomorphism is the pullback of
 its graph in the ambient scheme along the induced map of fibre products. -/
