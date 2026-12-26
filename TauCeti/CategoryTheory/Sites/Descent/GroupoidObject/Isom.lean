@@ -219,17 +219,17 @@ def isom : GroupoidObject.{w} C where
   s_c _ _ _ _ := rfl
   t_c _ _ _ _ := rfl
   e_c U r := congrArg (IsomArrow.mk r.source r.target)
-    ((Category.id_comp _).trans (objAppMap_rfl_comp h (a := .mk U) r.hom))
+    ((Category.id_comp _).trans (objAppMap_rfl_assoc h (a := .mk U) _ r.hom))
   c_e U r := congrArg (IsomArrow.mk r.source r.target)
-    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) (𝟙 _))).trans (Category.comp_id _))
+    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_assoc h (a := .mk U) _ (𝟙 _))).trans (Category.comp_id _))
   c_assoc _ r r' r'' _ _ := congrArg (IsomArrow.mk r.source r''.target) (by simp)
   s_i _ _ := rfl
   t_i _ _ := rfl
   c_i U r := congrArg (IsomArrow.mk r.source r.source)
-    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) (inv r.hom))).trans
+    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_assoc h (a := .mk U) _ (inv r.hom))).trans
       (IsIso.hom_inv_id _))
   i_c U r := congrArg (IsomArrow.mk r.target r.target)
-    ((congrArg (inv r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) r.hom)).trans
+    ((congrArg (inv r.hom ≫ ·) (objAppMap_rfl_assoc h (a := .mk U) _ r.hom)).trans
       (IsIso.inv_hom_id _))
 
 namespace isom
@@ -439,7 +439,7 @@ lemma arrowEquivAut_symm_mul (g g' : Aut (objApp x (a := .mk U) p))
     ((arrowEquivAut e p).symm (g' * g) : IsomArrow x U) =
       (isom x).c (U := U) ((arrowEquivAut e p).symm g).val ((arrowEquivAut e p).symm g').val h :=
   congrArg (IsomArrow.mk (h := x) p p)
-    (congrArg (g.asIso.hom ≫ ·) (objAppMap_rfl_comp x (a := .mk U) g'.asIso.hom)).symm
+    (congrArg (g.asIso.hom ≫ ·) (objAppMap_rfl_assoc x (a := .mk U) _ g'.asIso.hom)).symm
 
 /-- The restriction along `f` of the arrow corresponding to `g` corresponds to the restriction of
 `g`, read through the comparison `objAppIso` of `x` with restriction. -/
