@@ -10,9 +10,11 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Data.MultiIndex
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -50,6 +52,10 @@ import TauCeti.Data.Fintype.Fiber.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
+* Indexing the multinomial theorem for `(1 + x₁ + ⋯ + xₘ)^d` by the multi-indices
+  `j ∈ TauCeti.MultiIndex m d` of degree at most `d`, the coefficient of `x₁ ^ j₁ ⋯ xₘ ^ jₘ` is the
+  multinomial coefficient of `d - |j|, j₁, …, jₘ` (`TauCeti.sum_multinomial_mul_prod_pow`). These
+  `m + 1` parts sum to `d` (`TauCeti.MultiIndex.sum_option_elim'_eq`).
 
 ## References
 
@@ -270,5 +276,28 @@ theorem sum_filter_card_filter_finSigmaFinEquiv_prod_eq {ι R : Type*} [Fintype 
   · intro w _
     rw [← finSigmaFinEquiv.prod_comp, Fintype.prod_sigma]
     simp [hΦ]
+
+/-- The `m + 1` parts `d - |j|, j₁, …, jₘ` of a multi-index `j` of degree at most `d`, indexed by
+`Option (Fin m)` with `none` for `d - |j|`, sum to `d`. -/
+theorem MultiIndex.sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
+    ∑ i : Option (Fin m), (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) i = d := by
+  simpa [Fintype.sum_option] using Nat.sub_add_cancel j.property
+
+/-- **The multinomial theorem** indexed by multi-indices of degree at most `d`, in a commutative
+semiring: with `wⱼ` the multinomial coefficient of `d - |j|, j₁, …, jₘ`,
+`∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
+theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x : Fin m → R) :
+    ∑ j : MultiIndex m d,
+      (Nat.multinomial univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) : R) *
+        ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
+  have h1 : 1 + ∑ k, x k = ∑ i : Fin (m + 1), (Fin.cons 1 x : Fin (m + 1) → R) i := by
+    simp [Fin.sum_univ_succ]
+  rw [h1, Finset.sum_pow_eq_sum_piAntidiag, piAntidiag_univ_fin_eq_antidiagonalTuple,
+    ← Finset.sum_coe_sort (Nat.antidiagonalTuple _ _)]
+  -- Pass to the exponent vectors of degree `≤ d`, then add the slack `d - |j|` as a coordinate.
+  refine Fintype.sum_equiv ((MultiIndex.equivDegreeLE m d).trans
+    (Nat.antidiagonalTupleEquivDegreeLE m d).symm) _ _ fun j ↦ ?_
+  simp [Nat.multinomial, Finsupp.degree_eq_sum, Fintype.sum_option, Fintype.prod_option,
+    Fin.sum_univ_succ, Fin.prod_univ_succ]
 
 end TauCeti
