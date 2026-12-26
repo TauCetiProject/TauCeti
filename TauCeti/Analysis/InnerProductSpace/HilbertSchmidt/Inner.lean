@@ -234,14 +234,8 @@ theorem hilbertSchmidtInner_rankOne_right (A : W →L[ℝ] V) (x : V) (y : W) :
 @[simp]
 theorem hilbertSchmidtInner_self_eq_zero_iff (A : W →L[ℝ] V) :
     A.hilbertSchmidtInner A = 0 ↔ A = 0 := by
-  set b := stdOrthonormalBasis ℝ W
-  rw [hilbertSchmidtInner_self_eq_sq_frobenius,
-    TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply b,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity]
-  simp only [Finset.mem_univ, true_implies, pow_eq_zero_iff two_ne_zero, norm_eq_zero, coe_coe]
-  refine ⟨fun h ↦ ext fun v ↦ ?_, fun h i ↦ by simp [h]⟩
-  rw [← b.sum_repr' v]
-  simp [h]
+  rw [hilbertSchmidtInner_self_eq_sq_frobenius, sq_eq_zero_iff,
+    TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff, ← toLinearMap_zero, coe_inj]
 
 section Adjoint
 
@@ -256,5 +250,19 @@ theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W
   rw [adjoint_inner_right, real_inner_comm, coe_coe, comp_apply]
 
 end Adjoint
+
+section SymmetricPart
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The symmetric part of an endomorphism has at most its squared Hilbert–Schmidt norm. -/
+theorem hilbertSchmidtInner_symmPart_self_le (S : E →L[ℝ] E) :
+    ((2 : ℝ)⁻¹ • (S + adjoint S)).hilbertSchmidtInner
+      ((2 : ℝ)⁻¹ • (S + adjoint S)) ≤ S.hilbertSchmidtInner S := by
+  simpa only [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm] using
+    pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _)
+      S.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional 2
+
+end SymmetricPart
 
 end ContinuousLinearMap

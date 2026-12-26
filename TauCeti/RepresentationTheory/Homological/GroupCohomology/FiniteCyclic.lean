@@ -20,6 +20,7 @@ import TauCeti.RepresentationTheory.Cyclic.Norm
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -101,6 +102,10 @@ Frobenius.
   represented by an element fixed by the generator.
 * `Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`: in odd degree every class is represented
   by an element killed by the norm.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_even_iff`: positive even-degree cohomology
+  vanishes exactly when every element fixed by the generator is a norm.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_odd_iff`: odd-degree cohomology vanishes exactly
+  when every element killed by the norm lies in the image of `ρ(g) - 𝟙`.
 * `Rep.FiniteCyclicGroup.nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy`,
   `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
   trivial coefficients `M`, then `Hⁱ(G, M)` is isomorphic to `M`, so has the same `finrank`, in
@@ -171,6 +176,28 @@ theorem groupCohomologyπOdd_surjective (i : ℕ) (hi : Odd i) :
   have h₁ : Epi (subCompNormHom A g).moduleCatCyclesIso.inv := inferInstance
   have h₂ : Epi (subCompNormHom A g).homologyπ := inferInstance
   exact epi_comp' h₁ (epi_comp' h₂ inferInstance)
+
+include hg in
+/-- **Vanishing of positive even-degree cohomology of a finite cyclic group.** In a positive even
+degree, the cohomology of `A` is zero exactly when every element fixed by the generator `g` lies
+in the image of the norm. -/
+theorem isZero_groupCohomology_even_iff (i : ℕ) [NeZero i] (hi : Even i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap ≤
+        LinearMap.range A.norm.asHom.hom.toLinearMap := by
+  rw [(groupCohomologyIsoEven A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
+
+include hg in
+/-- **Vanishing of odd-degree cohomology of a finite cyclic group.** In an odd degree, the
+cohomology of `A` is zero exactly when every element killed by the norm lies in the image of
+`ρ(g) - 𝟙`. -/
+theorem isZero_groupCohomology_odd_iff (i : ℕ) (hi : Odd i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker A.norm.asHom.hom.toLinearMap ≤
+        LinearMap.range (applyAsHom A g - 𝟙 A).hom.toLinearMap := by
+  rw [(groupCohomologyIsoOdd A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
 
 /-! ### Trivial coefficients -/
 
@@ -448,11 +475,9 @@ private theorem barToPeriodic_f_zero_comp_π :
     ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
   rw [h₀, hπ]
   refine free_ext _ _ _ _ _ fun x => ?_
-  have h : (leftRegularHom (trivial k G k) (1 : k)).hom (MonoidAlgebra.single 1 1) = 1 := by
-    rw [leftRegularHom_hom_single]
-    simp
   exact (congrArg _ (barToPeriodic₀_single k x)).trans
-    (h.trans (TauCeti.Rep.barResolution_π_f_zero_single x 1 1).symm)
+    ((Rep.leftRegularHom_hom_single_one _).trans
+      (TauCeti.Rep.barResolution_π_f_zero_single x 1 1).symm)
 
 end Comparison
 

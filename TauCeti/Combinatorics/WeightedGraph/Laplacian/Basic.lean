@@ -7,6 +7,12 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Algebra.BigOperators.Sym
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Weighted graphs and their Laplacians
@@ -40,6 +46,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
   substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
   product.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul` and
+  `TauCeti.WeightedGraph.dotProduct_normalizedLaplacian_mulVec_sqrt_mul`: the substitutions
+  `f = D^{-1/2} u` and `u = D^{1/2} g` carry the quadratic forms of `L` and `𝓛` to each other.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -61,6 +70,11 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.laplacian_mulVec_apply`: `(L f) i = ∑ j, W i j * (f i - f j)`, and hence
   `TauCeti.WeightedGraph.laplacian_mulVec_one`: the all-ones vector lies in the kernel of `L`
   (so, by linearity, does every constant vector).
+* `TauCeti.WeightedGraph.rank_laplacian_lt_card`: on a nonempty vertex type, the rank of the
+  Laplacian of any real matrix is less than the number of vertices.
+* `TauCeti.WeightedGraph.laplacian_eq_sum_smul_edgeLapMatrix`: for real weights `w` on the
+  unordered pairs, of any sign, the Laplacian is the sum over the unordered pairs `s(x, y)` of
+  `w s(x, y) • (δ_x - δ_y) (δ_x - δ_y)ᵀ`.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec`: Green's identity
   `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)` for a symmetric weight matrix.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_self`: the quadratic form is half the
@@ -229,6 +243,12 @@ constant vector. -/
   ext i
   simp [laplacian_mulVec_apply]
 
+/-- For every real matrix `W` indexed by a nonempty finite type, the Laplacian of `W` does not have
+full rank, since it annihilates the constant vectors. -/
+theorem rank_laplacian_lt_card [Nonempty V] (W : Matrix V V ℝ) :
+    (laplacian W).rank < Fintype.card V :=
+  (laplacian W).rank_lt_card_iff_exists_mulVec_eq_zero.2 ⟨1, one_ne_zero, laplacian_mulVec_one W⟩
+
 /-- The Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).IsSymm :=
   (isSymm_diagonal _).sub hW
@@ -271,6 +291,33 @@ sum of squared differences. -/
 theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f : V → ℝ) :
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
+
+/-- For real weights `w` on the unordered pairs of vertices, the Laplacian of the symmetric matrix
+`w s(x, y)` is the weighted sum of the edge Laplacians `(δ_x - δ_y) (δ_x - δ_y)ᵀ` over all unordered
+pairs `s(x, y)`. The weights may be negative. A loop has edge Laplacian zero. -/
+theorem laplacian_eq_sum_smul_edgeLapMatrix (w : Sym2 V → ℝ) :
+    laplacian (of fun x y ↦ w s(x, y)) = ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+  have hsymm : (of fun x y ↦ w s(x, y)).IsSymm := IsSymm.ext fun x y ↦ congrArg w Sym2.eq_swap
+  have hdiag : ∑ e ∈ (univ : Finset V).sym2 with ¬ e.IsDiag, w e • e.edgeLapMatrix ℝ =
+      ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+    rw [sym2_univ]
+    exact sum_filter_of_ne fun e _ he hd ↦
+      he (by rw [Sym2.edgeLapMatrix_of_isDiag ℝ hd, smul_zero])
+  -- Compare the entries of twice both sides: Green's identity for two coordinate vectors is a sum
+  -- over ordered pairs, which meets every unordered pair off the diagonal twice.
+  have h2 : 2 • laplacian (of fun x y ↦ w s(x, y)) =
+      2 • ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+    rw [← hdiag, ← sum_sum_ite_eq_two_nsmul_sum_sym2]
+    ext i j
+    have hij := dotProduct_laplacian_mulVec hsymm (Pi.single i 1) (Pi.single j 1)
+    rw [single_one_dotProduct, mulVec_single_one, col_apply] at hij
+    rw [Matrix.smul_apply, hij, nsmul_eq_mul, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
+    simp only [Matrix.sum_apply]
+    refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+    split_ifs with hxy
+    · simp [hxy]
+    · simp [vecMulVec_apply, Pi.single_comm, mul_assoc, -Sym2.edgeLapMatrix_apply]
+  exact Matrix.ext fun i j ↦ by simpa using congr($h2 i j)
 
 /-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
 the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
@@ -350,6 +397,30 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
   ext i
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
 
+/-- The substitution `f = D^{-1/2} u` carries the quadratic form of the normalized Laplacian to
+that of the combinatorial Laplacian: `fᵀ L f = uᵀ 𝓛 u`. This holds for every weight matrix, with
+the convention `(√dᵢ)⁻¹ = 0` where `dᵢ ≤ 0`. -/
+theorem dotProduct_laplacian_mulVec_inv_sqrt_mul (W : Matrix V V ℝ) (u : V → ℝ) :
+    (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
+      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = u ⬝ᵥ (normalizedLaplacian W *ᵥ u) := by
+  have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ u = fun i ↦ (√(degree W i))⁻¹ * u i :=
+    funext fun i ↦ mulVec_diagonal _ _ i
+  have h := dotProduct_transpose_mul_mul_mulVec (diagonal fun i ↦ (√(degree W i))⁻¹)
+    (laplacian W) (diagonal fun i ↦ (√(degree W i))⁻¹) u u
+  rw [diagonal_transpose, ← normalizedLaplacian_def, hD] at h
+  exact h.symm
+
+/-- With positive degrees, the substitution `u = D^{1/2} g` carries the Laplacian quadratic form
+to that of the normalized Laplacian: `uᵀ 𝓛 u = gᵀ L g`. -/
+theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
+    (fun i ↦ √(degree W i) * g i) ⬝ᵥ
+      (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
+      g ⬝ᵥ (laplacian W *ᵥ g) := by
+  simpa only [inv_mul_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using
+    (dotProduct_laplacian_mulVec_inv_sqrt_mul W fun i ↦ √(degree W i) * g i).symm
+
+
 omit [DecidableEq V] in
 /-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
 product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
@@ -359,6 +430,15 @@ theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ d
       ∑ i, degree W i * Y i * Z i :=
   sum_congr rfl fun i _ ↦ by
     rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
+
+omit [DecidableEq V] in
+/-- For positive degrees, the degree-weighted inner product of `D^{-1/2} Y` and `D^{-1/2} Z`
+is the dot product of `Y` and `Z`. -/
+theorem sum_degree_mul_inv_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (Y Z : V → ℝ) :
+    ∑ i, degree W i * ((√(degree W i))⁻¹ * Y i) * ((√(degree W i))⁻¹ * Z i) = Y ⬝ᵥ Z := by
+  rw [← sqrt_mul_dotProduct_sqrt_mul fun i ↦ (hdeg i).le]
+  simp only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne']
 
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/
@@ -520,16 +600,11 @@ positive weights has a second vertex exactly when `v` has nonzero degree. -/
 theorem supp_nontrivial_iff_degree_ne_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     (hloop : ∀ i, W i i = 0) {c : (positiveGraph W).ConnectedComponent} {v : V}
     (hv : v ∈ c.supp) : c.supp.Nontrivial ↔ degree W v ≠ 0 := by
+  obtain rfl : (positiveGraph W).connectedComponentMk v = c := hv
+  rw [SimpleGraph.nontrivial_supp_connectedComponentMk_iff, SimpleGraph.mem_support]
   constructor
-  · rintro ⟨x, hx, y, hy, hxy⟩ hd
-    -- Every vertex reachable from the isolated vertex `v` is `v` itself.
-    have hreach {w : V} (hw : w ∈ c.supp) : w = v := by
-      obtain ⟨p⟩ := SimpleGraph.ConnectedComponent.exact
-        (((c.mem_supp_iff v).1 hv).trans ((c.mem_supp_iff w).1 hw).symm)
-      cases p with
-      | nil => rfl
-      | cons h _ => exact absurd h (not_positiveGraph_adj_of_degree_eq_zero hW hd)
-    exact hxy ((hreach hx).trans (hreach hy).symm)
+  · rintro ⟨w, hw⟩ hd
+    exact not_positiveGraph_adj_of_degree_eq_zero hW hd hw
   · intro hd
     obtain ⟨w, hw⟩ : ∃ w, 0 < W v w := by
       by_contra! h
@@ -537,8 +612,7 @@ theorem supp_nontrivial_iff_degree_ne_zero {W : Matrix V V ℝ} (hW : IsWeighted
     have hvw : v ≠ w := by
       rintro rfl
       exact (hloop v ▸ hw).false
-    exact ⟨v, hv, w, (c.mem_supp_congr_adj ((positiveGraph_adj_of_isSymm hW.symm).2
-      ⟨hvw, hw⟩)).1 hv, hvw⟩
+    exact ⟨w, (positiveGraph_adj_of_isSymm hW.symm).mpr ⟨hvw, hw⟩⟩
 
 end Fintype
 

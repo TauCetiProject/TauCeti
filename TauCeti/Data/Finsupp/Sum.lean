@@ -17,7 +17,8 @@ says that pushforwards into the two summands agree only when both vanish.
 `Finsupp.mapDomain_inl_eq_sumElim` and `Finsupp.mapDomain_inr_eq_sumElim` write the pushforward
 into one summand as a join with zero, and `Finsupp.eq_mapDomain_inl_iff` and
 `Finsupp.eq_mapDomain_inr_iff` characterize such pushforwards by their values.
-`Finsupp.mapDomain_sumMap_sumElim` computes the pushforward of a join along `Sum.map f g`.
+`Finsupp.mapDomain_sumMap_sumElim` computes the pushforward of a join along `Sum.map f g`, and
+`Finsupp.embDomain_sumMap_sumElim` its extension by zero along `Function.Embedding.sumMap f g`.
 `Finsupp.sumLexFinsuppEquivProdFinsupp` splits a finitely supported function on the ordered sum
 `α ⊕ₗ β` into its two halves, the restrictions to `α` and to `β`
 (`Finsupp.fst_sumLexFinsuppEquivProdFinsupp`, `Finsupp.snd_sumLexFinsuppEquivProdFinsupp`).
@@ -34,6 +35,21 @@ theorem sumElim_inj {α β γ : Type*} [Zero γ] {a a' : α →₀ γ} {b b' : �
   simpa only [sumFinsuppEquivProdFinsupp_symm_apply] using
     (sumFinsuppEquivProdFinsupp.symm.injective.eq_iff
       (a := (a, b)) (b := (a', b'))).trans Prod.ext_iff
+
+/-- Extending by zero along `f.sumMap g` extends each half of a join along its own embedding. -/
+@[simp]
+theorem embDomain_sumMap_sumElim {α β α' β' γ : Type*} [Zero γ] (f : α ↪ α') (g : β ↪ β')
+    (a : α →₀ γ) (b : β →₀ γ) :
+    (a.sumElim b).embDomain (f.sumMap g) = (a.embDomain f).sumElim (b.embDomain g) := by
+  ext (x | x)
+  · by_cases hx : x ∈ Set.range f
+    · obtain ⟨i, rfl⟩ := hx
+      simpa using embDomain_apply_self (f.sumMap g) (a.sumElim b) (Sum.inl i)
+    · simp_all [embDomain_of_notMem_range]
+  · by_cases hx : x ∈ Set.range g
+    · obtain ⟨j, rfl⟩ := hx
+      simpa using embDomain_apply_self (f.sumMap g) (a.sumElim b) (Sum.inr j)
+    · simp_all [embDomain_of_notMem_range]
 
 section MapDomain
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
 import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
-import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!

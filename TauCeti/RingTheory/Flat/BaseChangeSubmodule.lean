@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Support.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -22,6 +23,10 @@ faithfully flat over `R`. The result is used to compare two submodules, or two s
 comparing their scalar extensions locally. For the completions of a Dedekind domain this gives
 `TauCeti.le_iff_forall_baseChange_adicCompletionIntegers_le`.
 
+The submodules `I • M` of a flat module `M` are detected by a single algebra under a weaker
+hypothesis, which only concerns `I`: it suffices that `I` is contracted from `S`, that is, that
+`R ⧸ I → S ⧸ I S` is injective. Here `S` need not be flat over `R`.
+
 ## Main results
 
 * `Submodule.mem_of_forall_one_tmul_mem_baseChange`: an element `x` lies in a submodule `p` as soon
@@ -29,6 +34,8 @@ comparing their scalar extensions locally. For the completions of a Dedekind dom
 * `Submodule.le_of_forall_baseChange_le`: containment of submodules is detected by the family.
 * `Submodule.eq_of_forall_baseChange_eq`: equality of submodules is detected by the family.
 * `Subalgebra.eq_of_forall_baseChange_eq`: equality of subalgebras is detected by the family.
+* `Module.Flat.mem_smul_top_of_one_tmul_mem`: for a flat module `M` and an ideal `I` contracted
+  from `S`, an element `x` lies in `I • M` as soon as `1 ⊗ x` lies in `I S • (S ⊗[R] M)`.
 
 ## References
 
@@ -89,3 +96,34 @@ theorem eq_of_forall_baseChange_eq
     rw [← toSubmodule_baseChange, ← toSubmodule_baseChange, h i]
 
 end Subalgebra
+
+/-- Let `I` be an ideal of `R` contracted from an `R`-algebra `S`, so that `R ⧸ I → S ⧸ I S` is
+injective. For a flat `R`-module `M`, an element `x` lies in `I • M` if `1 ⊗ x` lies in
+`I S • (S ⊗[R] M)`. -/
+theorem Module.Flat.mem_smul_top_of_one_tmul_mem {R S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [Module.Flat R M] {I : Ideal R}
+    (hI : (I.map (algebraMap R S)).comap (algebraMap R S) ≤ I) {x : M}
+    (hx : (1 : S) ⊗ₜ[R] x ∈ I.map (algebraMap R S) • (⊤ : Submodule S (S ⊗[R] M))) :
+    x ∈ I • (⊤ : Submodule R M) := by
+  let J := I.map (algebraMap R S)
+  let φ : (R ⧸ I) →ₗ[R] S ⧸ J :=
+    (Ideal.quotientMapₐ J (Algebra.ofId R S) Ideal.le_comap_map).toLinearMap
+  have hφ : Function.Injective φ :=
+    Ideal.quotientMap_injective' (f := algebraMap R S) (H := Ideal.le_comap_map) hI
+  let π : S ⊗[R] M →ₗ[S] (S ⧸ J) ⊗[R] M :=
+    AlgebraTensorModule.rTensor R M (Algebra.linearMap S (S ⧸ J))
+  -- `J` kills `(S ⧸ J) ⊗ M`, so `1 ⊗ x` vanishes there.
+  have hπ : π (1 ⊗ₜ x) = 0 := by
+    have hle : J • (⊤ : Submodule S (S ⊗[R] M)) ≤ LinearMap.ker π :=
+      Submodule.smul_le.mpr fun a ha t _ ↦ by
+        have ha' : Module.IsTorsionBy S (S ⧸ J) a := fun s ↦ by
+          rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+            Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul]
+        rw [LinearMap.mem_ker, map_smul]
+        exact TauCeti.isTorsionBy_tensorProduct_left (R := R) (N := M) ha' (x := π t)
+    exact hle hx
+  -- By flatness `(R ⧸ I) ⊗ M → (S ⧸ J) ⊗ M` is injective, so `1 ⊗ x` vanishes in the source.
+  have h : (1 : R ⧸ I) ⊗ₜ[R] x = 0 :=
+    Module.Flat.rTensor_preserves_injective_linearMap φ hφ <| by simpa [φ, π] using hπ
+  rwa [← quotTensorEquivQuotSMul_symm_mk, LinearEquiv.map_eq_zero_iff,
+    Submodule.Quotient.mk_eq_zero] at h

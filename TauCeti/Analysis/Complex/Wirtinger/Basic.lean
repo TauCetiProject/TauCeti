@@ -113,6 +113,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   differentiability assumption.
 * `TauCeti.conjWirtingerDeriv_fun_mul`, `TauCeti.conjWirtingerDeriv_fun_pow`: the Leibniz and
   power rules for complex-valued functions.
+* `TauCeti.conjWirtingerDeriv_conj_sub_pow_apply_one`: in one variable,
+  `\bar∂ conj (w - c)^(k+1) = (k + 1) conj (w - c)^k`.
 * `TauCeti.conjWirtingerDeriv_finsetProd`, `TauCeti.norm_conjWirtingerDeriv_finsetProd_le`: the
   Leibniz rule for a finite product, and the consequence that bounds
   `‖\bar∂ (f i)(x)‖ ≤ K |f i (x)|` on the factors give `‖\bar∂ (∏ f i)(x)‖ ≤ #s K |∏ f i (x)|`.
@@ -807,6 +809,22 @@ theorem norm_conjWirtingerDeriv_finsetProd_le {ι : Type*} {s : Finset ι} {f : 
       rw [Finset.sum_const, nsmul_eq_mul, mul_assoc]
 
 end Mul
+
+/-- The power `w ↦ conj (w - c) ^ (k + 1)` has conjugate Wirtinger derivative
+`(k + 1) conj (w - c) ^ k`; for `k = 0` this is `\bar∂ conj (w - c) = 1`. -/
+theorem conjWirtingerDeriv_conj_sub_pow_apply_one (c : ℂ) (k : ℕ) (z : ℂ) :
+    conjWirtingerDeriv (fun w : ℂ ↦ conj (w - c) ^ (k + 1)) z 1 =
+      ((k : ℂ) + 1) * conj (z - c) ^ k := by
+  have hd : DifferentiableAt ℝ (fun w : ℂ ↦ conj (w - c)) z :=
+    (conjCLE.differentiable.comp (differentiable_id.sub_const c)).differentiableAt
+  have hda : DifferentiableAt ℂ (fun w : ℂ ↦ w - c) z := differentiableAt_id.sub_const c
+  have hw : wirtingerDeriv (fun w : ℂ ↦ w - c) z 1 = 1 := by
+    rw [hda.wirtingerDeriv_eq_fderiv]
+    simp
+  rw [conjWirtingerDeriv_fun_pow hd]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [conjWirtingerDeriv_conj_comp_apply, hw]
+  simp
 
 /-- The conjugate Wirtinger derivative of `h · (conj u + v)` for complex-differentiable `h`, `u`,
 `v` of one variable: only the conjugate of `u` is not holomorphic, so
