@@ -23,8 +23,7 @@ geometry of one-sided sequences: the affine line through a finite edge lies belo
 sequence, least upper bounds of convex sequences are convex, and so every sequence with a real
 affine lower bound on all of `ℤ` has a greatest convex minorant, its lower convex envelope.
 Raising a finite height keeps a sequence convex as long as the new height is at most the average
-of its neighbours (`IsIntConvexSeq.update_of_le`; `IsConvexSeq.update_of_le` for one-sided
-sequences).
+of its two neighbours whenever both are finite (`IsIntConvexSeq.update_of_le`).
 Conversely, a sequence with a lower convex envelope is admissible, since a convex sequence is.
 The total function `intLowerConvexEnvelope a` takes the all-infinite fallback on inadmissible
 input; that fallback is not an envelope of the input.
@@ -258,22 +257,6 @@ theorem isIntConvexSeq_extend_iff {a : ℕ → WithTop ℝ} :
       Nat.cast_injective.extend_apply]
     rw [Nat.cast_injective.extend_apply] at hn
     exact (isConvexSeq_iff_two_mul_le.mp ha).2 n hn hn₂
-
-/-- Raising an interior height of a convex one-sided sequence preserves convexity provided the new
-height stays below the average of its finite neighbors. -/
-theorem IsConvexSeq.update_of_le {h : ℕ → WithTop ℝ} (hh : IsConvexSeq h) {n : ℕ} {y : ℝ}
-    (hn : h n ≠ ⊤) (hn₂ : h (n + 2) ≠ ⊤) (hy : (h (n + 1)).untop₀ ≤ y)
-    (hbound : 2 * y ≤ (h n).untop₀ + (h (n + 2)).untop₀) :
-    IsConvexSeq (Function.update h (n + 1) (y : WithTop ℝ)) := by
-  have hn₁ : h (n + 1) ≠ ⊤ := hh.ne_top_of_le_of_le hn hn₂ (by omega) (by omega)
-  have key := (isIntConvexSeq_extend_iff.mpr hh).update_of_le (n := n) (y := y)
-  rw [(by omega : (n : ℤ) + 1 = ((n + 1 : ℕ) : ℤ)),
-    (by omega : (n : ℤ) + 2 = ((n + 2 : ℕ) : ℤ))] at key
-  simp only [Nat.cast_injective.extend_apply] at key
-  convert (key hn₁ hy fun _ _ => hbound).isConvexSeq 0 using 1
-  funext m
-  rw [zero_add, Function.update_apply_of_injective _ Nat.cast_injective]
-  simp only [Nat.cast_injective.extend_apply]
 
 /-- Extending a one-sided height sequence by infinity at the negative indices preserves and
 reflects admissibility. -/
