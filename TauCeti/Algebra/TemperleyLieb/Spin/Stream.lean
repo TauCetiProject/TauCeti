@@ -26,7 +26,8 @@ the strand `i` (`TauCeti.TemperleyLieb.cupAt`), and the generator on the strands
 sequences have no end, the zigzag relations hold without conditions on the number of strands.
 
 If a sequence is split into its first `n` spins and the rest, the action on the first `n` spins is
-that of the matrices of the spin representation (`TauCeti.TemperleyLieb.streamRep_apply`).
+that of the matrices of the spin representation (`TauCeti.TemperleyLieb.streamRep_apply`, and
+`TauCeti.TemperleyLieb.streamRep_ofFn_append` for sequences that start with a word).
 
 ## Main definitions
 
@@ -458,6 +459,29 @@ theorem streamRep_eq_zero {x : TemperleyLieb R δ n} (hx : spinRep q hδ x = 0) 
     Function.extend_comp_eq_of_forall_notMem_range fun _ _ ↦ rfl
   have := congrFun (streamRep_apply q hδ x s f) fun i ↦ s i
   rwa [hx, Matrix.zero_mulVec, h] at this
+
+/-- Replacing the first `n` entries of a sequence that starts with a word of length `n`. -/
+private theorem extend_ofFn_append {n : ℕ} (s t : Fin n → Bool) (p : Stream' Bool) :
+    Function.extend Fin.val t (List.ofFn s ++ₛ p) = List.ofFn t ++ₛ p := by
+  funext k
+  rcases lt_or_ge k n with hk | hk
+  · refine (Fin.val_injective.extend_apply t _ ⟨k, hk⟩).trans
+      ((Stream'.get_append_left k (List.ofFn t) _ (by simpa using hk)).trans ?_).symm
+    simp
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    have hr (r : Fin n → Bool) : (List.ofFn r ++ₛ p).get (n + j) = p.get j := by
+      simpa using Stream'.get_append_right j (List.ofFn r) p
+    exact (Function.extend_apply' _ _ _ (by rintro ⟨i, hi⟩; omega)).trans
+      ((hr s).trans (hr t).symm)
+
+/-- The action at a sequence that starts with a given word, by the matrices of the spin
+representation. -/
+theorem streamRep_ofFn_append (x : TemperleyLieb R δ n) (f : SpinFun R) (s : Fin n → Bool)
+    (p : Stream' Bool) :
+    streamRep q hδ n x f (List.ofFn s ++ₛ p) =
+      (spinRep q hδ x).mulVec (fun t ↦ f (List.ofFn t ++ₛ p)) s := by
+  have h := congrFun (streamRep_apply q hδ x (List.ofFn s ++ₛ p) f) s
+  simpa only [extend_ofFn_append] using h
 
 end Compare
 

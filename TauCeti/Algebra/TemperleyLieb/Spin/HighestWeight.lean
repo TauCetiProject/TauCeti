@@ -89,6 +89,11 @@ theorem unipotent_eq_transvection [CommRing R] :
   ext x y
   cases x <;> cases y <;> simp [Matrix.transvection]
 
+/-- The unipotent matrix has determinant one. -/
+@[simp]
+theorem det_unipotent [CommRing R] : (unipotent : Matrix Bool Bool R).det = 1 := by
+  rw [unipotent_eq_transvection, Matrix.det_transvection_of_ne _ _ (by simp)]
+
 end Unipotent
 
 section Raise

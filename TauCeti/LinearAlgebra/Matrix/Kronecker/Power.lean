@@ -46,6 +46,8 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
   power of a monomial matrix is invariant under the relabelling of its indices, up to the weights.
 * `Matrix.kroneckerPower_diagonal` and `Matrix.kroneckerPower_toMatrix_toPEquiv`: the Kronecker
   powers of diagonal and permutation-type matrices.
+* `Matrix.kroneckerPower_mulVec_comp_sum`: the action on the tensor power over `κ ⊕ κ'`, whose
+  vectors are matrices `X`, sends `X` to `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`.
 * `Matrix.map_kroneckerPower`: applying a monoid homomorphism to the entries commutes with the
   Kronecker power.
 -/
@@ -161,6 +163,27 @@ theorem kroneckerPower_toMatrix_toPEquiv [CommMonoidWithZero R] [DecidableEq n] 
       (Equiv.piCongrRight fun _ : κ => f).toPEquiv.toMatrix := by
   ext v u
   simp [Fintype.prod_boole, funext_iff]
+
+/-- Split the factors `ι` of a tensor power into two parts `κ` and `κ'`, so that a vector is a
+matrix `X`. A matrix `A` acting in every factor sends `X` to `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`. -/
+theorem kroneckerPower_mulVec_comp_sum {ι κ' : Type*} [CommSemiring R] [Fintype m] [Fintype κ]
+    [Fintype κ'] [Fintype ι] [DecidableEq κ] [DecidableEq κ'] [DecidableEq ι] (A : Matrix l m R)
+    (e : κ ⊕ κ' ≃ ι) (X : Matrix (κ → m) (κ' → m) R) (v : ι → l) :
+    (A.kroneckerPower ι).mulVec (fun u ↦ X (u ∘ e ∘ .inl) (u ∘ e ∘ .inr)) v =
+      (A.kroneckerPower κ * X * (A.kroneckerPower κ')ᵀ) (v ∘ e ∘ .inl) (v ∘ e ∘ .inr) := by
+  rw [Matrix.mul_apply]
+  simp only [mulVec, dotProduct, kroneckerPower_apply, Matrix.mul_apply, transpose_apply,
+    Finset.sum_mul]
+  let E := (Equiv.sumArrowEquivProdArrow κ κ' m).symm.trans (e.arrowCongr (.refl m))
+  rw [← E.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+  have hl (i : κ) : E (a, b) (e (.inl i)) = a i := by simp [E]
+  have hr (i : κ') : E (a, b) (e (.inr i)) = b i := by simp [E]
+  have hl' : E (a, b) ∘ e ∘ .inl = a := funext hl
+  have hr' : E (a, b) ∘ e ∘ .inr = b := funext hr
+  rw [hl', hr', ← e.prod_comp, Fintype.prod_sum_type]
+  simp only [hl, hr, Function.comp_apply]
+  exact mul_right_comm _ _ _
 
 /-- Applying a monoid homomorphism `φ` to the entries commutes with the Kronecker power. -/
 @[simp]
