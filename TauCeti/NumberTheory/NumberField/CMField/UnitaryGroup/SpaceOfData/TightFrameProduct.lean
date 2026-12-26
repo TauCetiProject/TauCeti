@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.ThetaPullback
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Series
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Lines
@@ -59,6 +59,13 @@ Adapted from `New.Parameters.IsResolutionProduct`,
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized from `New.Parameters` and `ℂ_[p]` to arbitrary
 `WeilData`, `PeriodPair`, and seminormed / ultrametric rings.
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le` generalizes the product-norm step of
+the conjugate bound in `New.Parameters.exists_mul_vacElem_integral_bounded`, which is `h_value` in
+its proof in `grh/src/New/Derivatives/Vacuum/IntegralVacuum.lean` of lsernau/grh-lean at the same
+commit and the private lemma `New.Parameters.norm_gal_thetaProduct_le` in
+`src/New/Derivatives/Vacuum/IntegralVacuum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6`. There the
+factors are torsion values of one theta function and the norm is that of their conjugates in `ℂ`.
 `TauCeti.WeilData.IsResolutionProduct.jetSeries_translate` and
 `TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace` are adapted from
 `New.Parameters.IsResolutionProduct.jetSeries_translate` and
@@ -150,13 +157,11 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le {W : WeilData Φ} {L : Peri
     ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ B ^ Fintype.card (I × n) := by
   obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
   rw [← hγ, hF.theta_translate γ, map_prod]
-  refine (Finset.norm_prod_le _ _).trans ?_
-  refine (Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ hbound γ i).trans_eq ?_
-  rw [Finset.prod_const, Finset.card_univ]
+  exact Finset.univ.val.norm_prod_map_le_pow_card _ fun i _ ↦ hbound γ i
 
-/-- **Ultrametric integrality of finite values of a resolution product.** If every
-twisted-translated factor at a rational vector has image of norm at most `1` under
-`ι : ℂ →+* K`, then `‖ι (θ (ϱ(finVec y) F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`.
+/-- **Unit-ball bound for finite values of a resolution product.** If every twisted-translated
+factor at a rational vector has image of norm at most `1` under `ι : ℂ →+* K`, then
+`‖ι (θ (ϱ(finVec y) F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`.
 This is the case `B = 1` of `IsResolutionProduct.norm_map_apply_finVec_le`. -/
 theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
     {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
