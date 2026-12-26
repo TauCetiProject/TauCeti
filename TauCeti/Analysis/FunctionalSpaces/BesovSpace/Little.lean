@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
@@ -37,8 +38,10 @@ of `b^s_{p,∞}` are characterised through their Littlewood–Paley blocks `Δ�
 
 For `p < ∞` the Schwartz functions are dense in `Lᵖ`, so the second condition is automatic:
 `b^s_{p,∞}` is cut out by the decay of the weighted blocks alone
-(`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto`), equivalently by norm convergence of the dyadic
-partial sums `S_N u → u` (`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_partialSumCLM`), contains
+(`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto`), for the blocks of any smooth dyadic partition
+(`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks`), equivalently by
+norm convergence of the dyadic partial sums `S_N u → u`
+(`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_partialSumCLM`), contains
 the Bessel-potential space `H^{s,p}` (`BesselPotentialSpace.toBesovSpace_mem_littleBesov`), and
 equals the closure in `B^s_{p,∞}` of any higher-regularity space `B^{s'}_{p,q}` with `s < s'`
 (`TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`). At `p = ∞` the `L^∞` closure of
@@ -85,6 +88,9 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   `BesselPotentialSpace.toBesovSpace_mem_littleBesov`, and
   `TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`: characterizations by blocks,
   dyadic partial sums, Sobolev embeddings, and higher-regularity Besov closures.
+* `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov` and
+  `TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks`: decay of the blocks
+  of an arbitrary smooth dyadic partition.
 * `TauCeti.BesovSpace.le_norm_sub_of_frequently_le`: if the weighted blocks of `u` are at least
   `c` infinitely often, `u` is at distance at least `c` from every element whose weighted blocks
   vanish at high frequency, in particular from `b^s_{p,∞}`.
@@ -318,6 +324,26 @@ theorem mem_littleBesov_iff_tendsto (hp : p ≠ ∞) {u : BesovSpace F φ s p �
     funext fun _ ↦ SchwartzMap.toLpCLM_apply
   rw [mem_littleBesov_iff, ← hcoe, and_iff_left_iff_imp]
   exact fun _ j ↦ hdense (u.block j)
+
+/-- **The blocks of any dyadic partition vanish at high frequency on `b^s_{p,∞}`:** for every smooth
+dyadic partition `ψ` and `1 ≤ p ≤ ∞`, `2^{js} ‖ψⱼ(D) u‖_p → 0` for `u ∈ b^s_{p,∞}`. -/
+theorem tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov {ψ : ℕ → E → ℝ}
+    (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
+    Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
+  refine
+    (tendsto_norm_weightedDyadicBlocks_iff φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ).1 ?_
+  simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
+    tendsto_rpow_mul_norm_block_of_mem_littleBesov hu
+
+/-- **For `p < ∞`, every dyadic partition cuts out the little Besov space:** `u ∈ b^s_{p,∞}` exactly
+when `2^{js} ‖ψⱼ(D) u‖_p → 0`, for any smooth dyadic partition `ψ`. -/
+theorem mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks (hp : p ≠ ∞) {ψ : ℕ → E → ℝ}
+    (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} :
+    u ∈ littleBesov F φ s p ↔ Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
+  refine ⟨tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ, fun h ↦
+    (mem_littleBesov_iff_tendsto hp).2 ?_⟩
+  simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
+    (tendsto_norm_weightedDyadicBlocks_iff hψ φ.isDyadicPartition_inhomogeneousLittlewoodPaley).1 h
 
 /-- For every `1 ≤ p ≤ ∞` and `u ∈ b^s_{p,∞}(E, F)`, the dyadic partial sums `S_N u` converge to
 `u` in the `B^s_{p,∞}` norm as `N → ∞`. -/

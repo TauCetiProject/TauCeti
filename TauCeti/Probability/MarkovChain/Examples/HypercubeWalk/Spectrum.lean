@@ -34,10 +34,7 @@ bottleneck ratio is `Φ⋆ = 1/(2n)`, the value at the half cube `{x | x i = tru
 `γ ≤ 2 Φ⋆` of Cheeger's inequality is an equality for this walk.
 
 Expanding in the eigenfunctions gives the law of the walk after `t` steps. The return probability is
-`2⁻ⁿ ∑_k (n choose k) (1 - k/n)ᵗ`, and the chi-squared bound on the total variation distance becomes
-`4 d(t)² ≤ (1 + exp (-2t/n))ⁿ - 1`. For `t ≥ (n log n) / 2 + c n` this is at most
-`exp (exp (-2c)) - 1`, so about half as many steps are enough as in the bound
-`TauCeti.Probability.tvToStationary_hypercubeWalk_le_exp_neg` from the strong stationary time.
+`2⁻ⁿ ∑_k (n choose k) (1 - k/n)ᵗ`.
 
 ## Main statements
 
@@ -54,8 +51,6 @@ Expanding in the eigenfunctions gives the law of the walk after `t` steps. The r
 * `TauCeti.Probability.measureReal_pow_hypercubeWalk_singleton`,
   `TauCeti.Probability.measureReal_pow_hypercubeWalk_singleton_self`: the `t`-step transition
   probabilities and the return probability.
-* `TauCeti.Probability.four_mul_tvToStationary_hypercubeWalk_sq_le`:
-  `4 d(t)² ≤ (1 + exp (-2t/n))ⁿ - 1`.
 * `TauCeti.Probability.ceil_mul_log_le_mixingTime_hypercubeWalk`:
   `t_mix(ε) ≥ ⌈(n - 1) log (1/(2ε))⌉₊`.
 
@@ -68,7 +63,6 @@ Expanding in the eigenfunctions gives the law of the walk after `t` steps. The r
 public section
 
 open MeasureTheory ProbabilityTheory Matrix
-open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -309,64 +303,6 @@ theorem measureReal_pow_hypercubeWalk_singleton_self (t : ℕ) (x : Fin n → Bo
   rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card fun k ↦ (1 - k / n : ℝ) ^ t,
     Finset.card_univ, Fintype.card_fin]
   simp only [nsmul_eq_mul]
-
-/-- **The chi-squared bound for the hypercube walk.** For `n ≥ 1` and every time `t`, the distance
-`d(t)` to the uniform law satisfies `4 d(t)² ≤ (1 + exp (-2t/n))ⁿ - 1`. -/
-theorem four_mul_tvToStationary_hypercubeWalk_sq_le (t : ℕ) :
-    4 * (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ^ 2 ≤
-      (1 + Real.exp (-(2 * t / n))) ^ n - 1 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
-  -- The eigenvalue `1 - k/n` is at most `exp (-k/n)`.
-  have hterm (k : ℕ) (hk : k ∈ Finset.range (n + 1)) :
-      n.choose k * (1 - k / n : ℝ) ^ (2 * t) ≤
-        Real.exp (-(2 * t / n)) ^ k * 1 ^ (n - k) * n.choose k := by
-    have hkn : (k : ℝ) ≤ n := by exact_mod_cast Finset.mem_range_succ_iff.1 hk
-    have hexp : Real.exp (-(2 * t / n)) ^ k = Real.exp (-(k / n)) ^ (2 * t) := by
-      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
-      push_cast
-      ring_nf
-    rw [hexp, one_pow, mul_one, mul_comm]
-    gcongr
-    · exact sub_nonneg.2 ((div_le_one hn).2 hkn)
-    · exact Real.one_sub_le_exp_neg _
-  have hrow (x : Fin n → Bool) : tvDist ((hypercubeWalk n ^ t) x) (uniformOn Set.univ) ^ 2 ≤
-      (1 + Real.exp (-(2 * t / n))) ^ n - 1 := by
-    refine (isReversible_hypercubeWalk.tvDist_pow_apply_sq_le
-      (fun x ↦ pos_iff_ne_zero.2 (uniformOn_univ_singleton_ne_zero x)) x t).trans ?_
-    rw [measureReal_pow_hypercubeWalk_singleton_self, uniformOn_univ_real_singleton,
-      Fintype.card_fun, Fintype.card_bool, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat,
-      mul_div_cancel_left₀ _ (by positivity), add_comm 1, add_pow]
-    exact sub_le_sub_right (Finset.sum_le_sum hterm) 1
-  have hR : 0 ≤ (1 + Real.exp (-(2 * t / n))) ^ n - 1 :=
-    (sq_nonneg _).trans (hrow fun _ ↦ false)
-  have hd : (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ≤
-      √((1 + Real.exp (-(2 * t / n))) ^ n - 1) / 2 :=
-    Kernel.tvToStationary_le_iff.2 fun x ↦ by
-      gcongr
-      exact Real.le_sqrt_of_sq_le (hrow x)
-  calc 4 * (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ^ 2
-      ≤ 4 * (√((1 + Real.exp (-(2 * t / n))) ^ n - 1) / 2) ^ 2 := by
-        gcongr
-        exact Kernel.tvToStationary_nonneg
-    _ = _ := by rw [div_pow, Real.sq_sqrt hR]; ring
-
-/-- For `n ≥ 1` and `t ≥ (n log n) / 2 + c n`, the distance `d(t)` of the hypercube walk to the
-uniform law satisfies `4 d(t)² ≤ exp (exp (-2c)) - 1`. -/
-theorem four_mul_tvToStationary_hypercubeWalk_sq_le_exp {t : ℕ} {c : ℝ}
-    (ht : n * Real.log n / 2 + c * n ≤ t) :
-    4 * (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ^ 2 ≤
-      Real.exp (Real.exp (-(2 * c))) - 1 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
-  have h : Real.exp (-(2 * t / n)) ≤ Real.exp (-(2 * c)) / n := by
-    rw [← Real.exp_log hn, ← Real.exp_sub, Real.exp_log hn, Real.exp_le_exp, neg_le,
-      le_div_iff₀ hn]
-    linarith
-  refine (four_mul_tvToStationary_hypercubeWalk_sq_le t).trans (sub_le_sub_right ?_ 1)
-  calc (1 + Real.exp (-(2 * t / n))) ^ n ≤ Real.exp (Real.exp (-(2 * c)) / n) ^ n := by
-        gcongr
-        linarith [Real.add_one_le_exp (Real.exp (-(2 * c)) / n)]
-    _ = Real.exp (Real.exp (-(2 * c))) := by
-        rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ hn.ne']
 
 /-- **Spectral lower bound on the mixing time of the hypercube walk.** For `n ≥ 1`,
 `t_mix(ε) ≥ ⌈(n - 1) log (1 / (2 ε))⌉₊`. -/

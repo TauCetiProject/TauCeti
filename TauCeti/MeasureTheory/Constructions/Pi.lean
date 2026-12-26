@@ -6,11 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
 -- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -29,6 +31,14 @@ discarded factors are σ-finite but need not be probability measures: it suffice
 product is one. For probability factors this is the
 finite-family form of the fact that a subfamily of independent coordinates is still independent,
 with the same laws.
+
+Conversely, if a function of the retained coordinates is almost everywhere strongly measurable as a
+function on the whole product, then it is so on the product of the retained factors, provided that
+all factors are σ-finite and the discarded ones are nonzero.
+
+**Boxes and points for arbitrary factors.** Without σ-finiteness, a finite product measure gives
+a box at most the product of the measures of its sides (`MeasureTheory.Measure.pi_pi_le`), and a
+point exactly the product of the masses of its coordinates (`TauCeti.pi_singleton`).
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
@@ -208,6 +218,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   product measures.
 * `MeasureTheory.Measure.instNeZeroPi` — a finite product of nonzero σ-finite measures is
   nonzero;
+* `MeasureTheory.AEStronglyMeasurable.of_pi_comp_embedding` — a function of the coordinates
+  selected by an embedding that is almost everywhere strongly measurable for the whole product
+  measure is so for the product of the selected factors;
 * `MeasureTheory.Measure.pi_pi_le` — a finite product measure gives a box at most the product of
   the measures of its sides, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.ae_pi_of_ae` — coordinate predicates holding almost everywhere in the
@@ -295,6 +308,23 @@ theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α :
     refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
   exact hi
+
+/-- A finite product measure gives a point the product of the masses of its coordinates, for
+arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. -/
+theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) (f : ∀ i, α i) : Measure.pi μ {f} = ∏ i, μ i {f i} := by
+  refine le_antisymm (by simpa [univ_pi_singleton] using Measure.pi_pi_le μ fun i ↦ {f i}) ?_
+  -- Every box containing the point has at least this product as the product of the measures of
+  -- its sides.
+  have h : (∏ i, μ i {f i}) • OuterMeasure.dirac f ≤
+      OuterMeasure.pi fun i ↦ (μ i).toOuterMeasure := by
+    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+    by_cases hf : f ∈ univ.pi s
+    · simpa [hf] using Finset.prod_le_prod fun i _ ↦
+        measure_mono (singleton_subset_iff.2 (hf i (mem_univ i)))
+    · simp [hf]
+  rw [Measure.pi]
+  simpa using (h {f}).trans (le_toMeasure_apply _ _ _)
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -1001,6 +1031,29 @@ instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Meas
     {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
     NeZero (Measure.pi μ) :=
   ⟨measure_univ_ne_zero.1 <| by simp [pi_univ, Finset.prod_ne_zero_iff, NeZero.ne]⟩
+
+/-- Let `e : ι ↪ κ` be an embedding of finite index types and `H` a function of the coordinates
+`x (e i)`. If `x ↦ H fun i ↦ x (e i)` is almost everywhere strongly measurable for the product of
+the σ-finite measures `μ j`, `j : κ`, then `H` is so for the product of the selected factors
+`μ (e i)`. The discarded factors, those outside the range of `e`, must be nonzero: if one of them
+is zero, then the product of all factors is zero, and the hypothesis on `H` is empty. -/
+protected theorem _root_.MeasureTheory.AEStronglyMeasurable.of_pi_comp_embedding {ι κ X : Type*}
+    [Fintype ι] [Fintype κ] [TopologicalSpace X] {α : κ → Type*} [∀ j, MeasurableSpace (α j)]
+    {μ : ∀ j, Measure (α j)} [∀ j, SigmaFinite (μ j)] {e : ι ↪ κ} {H : (∀ i, α (e i)) → X}
+    (hH : AEStronglyMeasurable (fun x : ∀ j, α j ↦ H fun i ↦ x (e i)) (Measure.pi μ))
+    (hμ : ∀ j ∉ range e, μ j ≠ 0) :
+    AEStronglyMeasurable H (Measure.pi fun i ↦ μ (e i)) := by
+  classical
+  have (j : {j // j ∉ range e}) : NeZero (μ j) := ⟨hμ j j.property⟩
+  -- Up to reindexing, an assignment on `κ` is its restriction along `e` together with its discarded
+  -- coordinates, and `H` is a function of the first of the two.
+  let s : ι ⊕ {j // j ∉ range e} ≃ κ :=
+    ((Equiv.ofInjective e e.injective).sumCongr (.refl _)).trans (.sumCompl (· ∈ range e))
+  have h := (measurePreserving_piCongrLeft μ s).comp
+    (measurePreserving_sumPiEquivProdPi_symm fun b ↦ μ (s b))
+  refine .of_comp_fst (ν := Measure.pi fun j : {j // j ∉ range e} ↦ μ j) ?_ (NeZero.ne _)
+  exact (hH.comp_measurePreserving h).congr <| .of_forall fun z ↦
+    congrArg H (funext fun i ↦ Equiv.piCongrLeft_apply_apply α s _ (.inl i))
 
 /-- A finite product of measures that are each zero or a probability measure is zero or a
 probability measure: its total mass is the product of the total masses, each `0` or `1`. -/

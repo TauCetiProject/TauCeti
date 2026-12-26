@@ -11,6 +11,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Algebra.Order.Module.Field
 import TauCeti.Analysis.Distribution.TestFunction.SmoothDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -171,26 +172,15 @@ theorem abs_firstVariation_le_mul_firstVariationMass (hU : firstVariationMass V 
       ext x
       exact norm_le_zero_iff.1 (hX x)
     simp [hX0]
-  -- Normalise `X` to `Y = c⁻¹ X` with `|Y| ≤ 1`, and test with `Y` and `-Y`.
-  set Y : 𝓓^{1}(W, E) := c⁻¹ • X
-  have hY (x : E) : ‖Y x‖ ≤ 1 := by
-    rw [smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le)]
-    exact (inv_mul_le_one₀ hc).2 (hX x)
-  have hYU : tsupport Y ⊆ U := by
-    rw [FunLike.coe_smul]
+  -- Test with the two multiples `± c⁻¹ X`, of norm at most one.
+  rw [mul_comm]
+  refine (firstVariation V : 𝓓^{1}(W, E) →ₗ[ℝ] ℝ).abs_apply_le_mul_of_forall_smul_le hc
+    fun s hs ↦ (ENNReal.ofReal_le_iff_le_toReal hU).1
+      (ofReal_firstVariation_le_firstVariationMass ?_ fun x ↦ ?_)
+  · rw [FunLike.coe_smul]
     exact (tsupport_smul_subset_right _ _).trans hXU
-  have hnY : tsupport (-Y) ⊆ U := by
-    rw [FunLike.coe_neg, tsupport_neg]
-    exact hYU
-  have h₁ := (ENNReal.ofReal_le_iff_le_toReal hU).1
-    (ofReal_firstVariation_le_firstVariationMass hYU hY)
-  have h₂ := (ENNReal.ofReal_le_iff_le_toReal hU).1
-    (ofReal_firstVariation_le_firstVariationMass (V := V) hnY fun x ↦ by
-      simpa using hY x)
-  rw [map_neg] at h₂
-  have hXY : X = c • Y := by simp [Y, smul_smul, hc.ne']
-  rw [hXY, map_smul, smul_eq_mul, abs_mul, abs_of_pos hc]
-  exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, h₁⟩) hc.le
+  · rw [smul_apply, norm_smul, Real.norm_eq_abs, hs]
+    exact (inv_mul_le_one₀ hc).2 (hX x)
 
 /-- If `‖δV‖(U) = 0`, then `δV(X) = 0` for every `X` supported in `U`: `V` is stationary in `U`. -/
 theorem firstVariation_eq_zero_of_firstVariationMass_eq_zero (hU : firstVariationMass V U = 0)

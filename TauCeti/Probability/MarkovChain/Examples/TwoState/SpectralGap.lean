@@ -11,6 +11,7 @@ public import TauCeti.Probability.MarkovChain.Bottleneck
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Probability.Kernel.Matrix.Eigenvalues
 
 /-!
 # The spectral gaps and the bottleneck of the two-state chain
@@ -57,14 +58,8 @@ variable (a b : unitInterval)
 `(X - 1) (X - (1 - a - b))`. -/
 theorem twoStateChain_transitionMatrix_charpoly :
     (twoStateChain a b).transitionMatrix.charpoly = (X - C 1) * (X - C (1 - a - b : ℝ)) := by
-  have h₀ : finTwoEquiv 0 = false := rfl
-  have h₁ : finTwoEquiv 1 = true := rfl
-  rw [← Matrix.charpoly_reindex finTwoEquiv.symm, Matrix.charpoly_fin_two, Matrix.trace_fin_two,
-    Matrix.det_fin_two]
-  simp only [Matrix.reindex_apply, Equiv.symm_symm, Matrix.submatrix_apply, h₀, h₁,
-    Kernel.transitionMatrix_apply, twoStateChain_false_real_false, twoStateChain_false_real_true,
-    twoStateChain_true_real_false, twoStateChain_true_real_true, map_add, map_sub, map_mul, map_one]
-  ring
+  rw [Kernel.charpoly_transitionMatrix_bool, twoStateChain_false_real_true,
+    twoStateChain_true_real_false]
 
 /-- The eigenvalues of the transition matrix of the two-state chain are `1` and `1 - a - b`. -/
 theorem twoStateChain_spectrum_transitionMatrix :

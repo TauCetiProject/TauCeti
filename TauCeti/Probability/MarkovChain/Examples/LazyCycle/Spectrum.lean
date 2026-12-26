@@ -14,7 +14,6 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
-import TauCeti.Data.ZMod.Induction
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.RelaxationTime
@@ -31,8 +30,10 @@ numbers `(1 + cos (2πk/n)) / 2`.
 Two spectral gaps come out of this. The absolute spectral gap `γ⋆ = 1 - max {|λ| : λ ≠ 1}` depends
 on the drift, and is read off at `k = 1`. The spectral gap `γ` of the Dirichlet form does not: the
 Dirichlet form of the walk is `(1/4n) ∑_x (f(x) - f(x+1))²` for every `p`, so
-`γ = (1 - cos (2π/n)) / 2` for every `p`. It is of order `1/n²`, the order of the lower bound that
-Cheeger's inequality gives in `TauCeti.Probability.one_div_eight_mul_sq_le_spectralGap_cycleWalk`.
+`γ = (1 - cos (2π/n)) / 2` for every `p`. It is of order `1/n²`, the order of the lower bounds that
+Cheeger's inequality gives in `TauCeti.Probability.one_div_eight_mul_sq_le_spectralGap_cycleWalk`
+and, for a fixed `0 < p < 1`, canonical paths give in
+`TauCeti.Probability.div_le_spectralGap_cycleWalk`.
 
 Since `γ⋆ ≤ π² / n²`, the mixing time of the walk is at least of the order `n²` for every drift, the
 order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime_cycleWalk_le`.
@@ -62,7 +63,7 @@ public section
 
 open MeasureTheory ProbabilityTheory unitInterval Matrix
 open Real (cos sin)
-open scoped ENNReal NNReal Real
+open scoped Real
 
 namespace TauCeti.Probability
 
@@ -79,12 +80,8 @@ theorem transitionMatrix_cycleWalk (p : I) :
   have h₀ : x - y = 0 ↔ x = y := sub_eq_zero
   have h₁ : x - y = -1 ↔ x + 1 = y := by constructor <;> intro h <;> linear_combination h
   have h₂ : x - y = 1 ↔ x - 1 = y := by constructor <;> intro h <;> linear_combination h
-  rw [Kernel.transitionMatrix_apply, measureReal_def, cycleWalk_apply_singleton,
-    ENNReal.toReal_add (by finiteness) (by finiteness),
-    ENNReal.toReal_add (by finiteness) (by finiteness)]
-  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₀, h₁, h₂, apply_ite ENNReal.toReal,
-    ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_ofNat, ENNReal.toReal_zero,
-    ENNReal.coe_toReal, coe_toNNReal, coe_symm_eq, inv_mul_eq_div]
+  rw [Kernel.transitionMatrix_apply, cycleWalk_real_singleton]
+  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₀, h₁, h₂]
 
 /-- One step of the lazy walk on the cycle averages a function over the states `x`, `x + 1` and
 `x - 1` with weights `1/2`, `p/2` and `(1 - p)/2`. -/
@@ -98,30 +95,11 @@ theorem transitionMatrix_cycleWalk_mulVec (p : I) (f : ZMod n → ℝ) :
   simp only [Pi.add_apply, hsingle, sub_zero, sub_neg_eq_add]
   ring
 
-/-- The lazy walk on the cycle is irreducible, for every drift: it can go once around the cycle in
-at least one of the two directions. -/
+/-- The lazy walk on the cycle is irreducible, for every drift. -/
 instance isIrreducible_cycleWalk (p : I) :
     Kernel.IsIrreducible Measure.count (cycleWalk n p) := by
-  -- A step `s = ± 1` that is taken with positive probability from every state is enough.
-  suffices h : ∃ s : ZMod n, (s = 1 ∨ s = -1) ∧ ∀ x, (cycleWalk n p).Reaches x (x + s) by
-    obtain ⟨s, hs, hstep⟩ := h
-    refine Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y ↦ ?_
-    have hk (k : ZMod n) : (cycleWalk n p).Reaches x (x + k * s) :=
-      k.induction_on (by simp) fun i hi ↦ by
-        simpa only [add_mul, one_mul, add_assoc] using hi.trans (hstep (x + i * s))
-    have hss : s * s = 1 := by rcases hs with rfl | rfl <;> ring
-    simpa [mul_assoc, hss] using hk ((y - x) * s)
-  rcases (nonneg p).lt_or_eq with hp | hp
-  · refine ⟨1, .inl rfl, fun x ↦ Kernel.reaches_of_pos ?_⟩
-    have hp' : 0 < toNNReal p := by rwa [← NNReal.coe_pos, coe_toNNReal]
-    rw [cycleWalk_apply_singleton]
-    simp [hp']
-  · refine ⟨-1, .inr rfl, fun x ↦ Kernel.reaches_of_pos ?_⟩
-    have hp' : 0 < toNNReal (σ p) := by
-      rw [← NNReal.coe_pos, coe_toNNReal, coe_symm_eq, ← hp, sub_zero]
-      exact one_pos
-    rw [cycleWalk_apply_singleton]
-    simp [hp', sub_eq_add_neg]
+  rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff]
+  exact Kernel.isIrreducible_count_iff_forall_reaches.2 (cycleStep_reaches p)
 
 /-! ### The spectrum -/
 

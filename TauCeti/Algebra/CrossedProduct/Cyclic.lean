@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
+public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Cyclic
@@ -47,6 +48,8 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
 
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
+* `TauCeti.TwoCocycle.cyclic_toFun_autCongr`: an isomorphism `L ≃ₐ[K] M` carries cyclic cocycles to
+  cyclic cocycles.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
 * `TauCeti.CrossedProduct.basis_one_eq_one_of_carry`, `TauCeti.CrossedProduct.basis_pow_of_lt`,
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
@@ -116,6 +119,29 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
   rw [characterCarry_eq_ite _ hi hj ?_ ?_]
   · split_ifs <;> simp
   all_goals simp [div_eq_mul_inv]
+
+/-- An isomorphism `e : L ≃ₐ[K] M` carries the cyclic cocycle of `b` at `g` to the cyclic cocycle
+of `b` at the generator `e g e⁻¹` of `Aut_K(M)`. -/
+theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃ₐ[K] M) (b : Kˣ)
+    (σ τ : L ≃ₐ[K] L) :
+    (cyclic ((Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+        e.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hg))) b).toFun
+        (e.autCongr σ) (e.autCongr τ) =
+      Units.map e.toMonoidHom ((cyclic hg b).toFun σ τ) := by
+  -- characters with the same value at `g` and at `e g e⁻¹` correspond, so their carries agree
+  have hcarry (χ : Additive (L ≃ₐ[K] L) →+ AddCircle (1 : ℚ))
+      (ψ : Additive (M ≃ₐ[K] M) →+ AddCircle (1 : ℚ))
+      (h : ψ (.ofMul (e.autCongr g)) = χ (.ofMul g)) :
+      characterCarry ψ (e.autCongr σ) (e.autCongr τ) = characterCarry χ σ τ := by
+    have hχ : ψ.comp e.autCongr.toMonoidHom.toAdditive = χ :=
+      (AddMonoidHom.eq_iff_eq_on_generator (g := Additive.ofMul g) (fun ρ ↦ hg ρ.toMul) _ _).2 h
+    rw [← hχ]
+    exact (characterCarry_comp ψ e.autCongr.toMonoidHom σ τ).symm
+  simp only [cyclic, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [map_zpow]
+  refine congrArg₂ (· ^ ·) (Units.ext ?_) (hcarry _ _ ?_)
+  · simp
+  · simp [-AlgEquiv.autCongr_apply]
 
 end TwoCocycle
 

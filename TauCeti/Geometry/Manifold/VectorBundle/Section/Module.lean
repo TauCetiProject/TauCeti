@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # The smooth-function module of bundle sections
@@ -45,6 +46,9 @@ maps commutes with this action (`ContMDiffSection.map_smul_of_apply_eq`).
 
 A `C^n` bundle map `φ : V₁ → V₂` over the identity acts on `C^n` sections linearly over the `C^n`
 functions (`ContMDiffSection.clmApplyLinearMap`).
+
+The sections of a finite-rank bundle over a finite manifold form a finite-dimensional space
+(`ContMDiffSection.finiteDimensional_of_finite`).
 -/
 
 public section
@@ -441,6 +445,17 @@ instance (priority := low) instModuleContMDiffMapOfNormedAlgebra [ContMDiffRing 
   smul_add f s t := by ext x; simp [smul_add]
   add_smul f g s := by ext x; simp [add_smul]
   zero_smul s := by ext x; simp
+
+variable (𝕜' I F n V) in
+/-- The `C^n` sections of a finite-rank `𝕜'`-vector bundle over a finite `𝕜`-manifold form a
+finite-dimensional space over `𝕜'`, since they embed into the product of the fibres. -/
+theorem finiteDimensional_of_finite [Finite M] [FiniteDimensional 𝕜' F] :
+    FiniteDimensional 𝕜' Cₛ^n⟮I; F, V⟯ :=
+  have : FiniteDimensional 𝕜' (Π x, V x) := VectorBundle.finiteDimensional_pi 𝕜' F V id
+  FiniteDimensional.of_injective
+    { coeAddHom I F n V with map_smul' := coe_smul_of_normedAlgebra :
+      Cₛ^n⟮I; F, V⟯ →ₗ[𝕜'] Π x, V x }
+    coe_injective
 
 /-- Ground-field scalars, acting on `𝕜'`-valued functions, and these functions form a tower on
 sections. -/
