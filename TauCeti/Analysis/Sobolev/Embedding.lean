@@ -335,7 +335,7 @@ theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ �
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p < n := by
   rw [← ENNReal.inv_lt_inv, ← hexp]
   exact ENNReal.inv_lt_inv_add_inv_of_le le_rfl
-    (Nat.cast_ne_zero.2 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp)) hpstar
+    (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp) hpstar
 
 /-- A finite Sobolev conjugate of `2` exists only in dimension greater than two. -/
 theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
@@ -364,8 +364,10 @@ variable {p pstar : ENNReal} in
 theorem natCast_div_toReal_add_one_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
     (n : ℝ) / pstar.toReal + 1 = n / p.toReal := by
-  rw [div_eq_mul_inv, div_eq_mul_inv, ← ENNReal.toReal_inv_add_inv_eq_inv hp hexp, mul_add,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.2 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp))]
+  have hn : (n : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp))
+  rw [div_eq_mul_inv, div_eq_mul_inv, ← ENNReal.toReal_inv_add_inv_eq_inv hp hexp,
+    ENNReal.toReal_natCast, mul_add, mul_inv_cancel₀ hn]
 
 variable {p pstar : ENNReal} in
 /-- Under the exponent relation `1/p⋆ + 1/n = 1/p` with `p⋆` finite, the conditions
@@ -373,7 +375,8 @@ variable {p pstar : ENNReal} in
 theorem neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv {n : ℕ} {s : ℝ} (hp : p ≠ 0)
     (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
     -(n : ℝ) < (s - 1) * p.toReal ↔ -(n : ℝ) < s * pstar.toReal := by
-  have hc : 0 < p.toReal := ENNReal.toReal_pos hp (ENNReal.ne_top_of_inv_add_inv_eq_inv hexp)
+  have hc : 0 < p.toReal := ENNReal.toReal_pos hp
+    (ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp)
   have ha : 0 < pstar.toReal := by
     refine ENNReal.toReal_pos (fun h => hp ?_) hpstar
     rw [h, ENNReal.inv_zero, top_add, eq_comm, ENNReal.inv_eq_top] at hexp
@@ -389,7 +392,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p pstar : ENNReal} in
 nontrivial. -/
 theorem nontrivial_of_inv_add_inv_eq_inv (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) : Nontrivial E :=
-  nontrivial_of_finrank_pos (Nat.pos_of_ne_zero (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp))
+  nontrivial_of_finrank_pos <| Nat.pos_of_ne_zero <|
+    Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp)
 
 /-- **The exponents of the power trick.** If `1/q + 1/N = 1/P` with `P > 1` and `q > 0`, then
 `γ = q (1 - 1/N)` and the conjugate exponent `P'` of `P` satisfy `(γ - 1) P' = q` and
@@ -448,15 +452,16 @@ theorem W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient (hpstar : pstar ≠
     eLpNorm (W1p.value u : E → ℝ) pstar (volume.restrict Omega) ≤
       sobolevConst (finrank ℝ E) p.toReal * ‖W1p.gradient u‖ₑ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hpne : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv hexp
+  have hpne : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
   have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
     rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
     exact Fact.out
   refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
   have hphi := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p' := pstar.toNNReal)
     (phi.contDiff.of_le (by simp)) phi.hasCompactSupport hp1
-    (Nat.pos_of_ne_zero (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
+    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
     (by rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal]
         linarith)
   rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,

@@ -474,10 +474,12 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv {u : E → F} (hu : Cont
     eLpNorm u pstar μ ≤ SNormLESNormFDerivOfEqConst F μ p.toReal * eLpNorm (fderiv ℝ u) p μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
-  lift p to ℝ≥0 using ENNReal.ne_top_of_inv_add_inv_eq_inv hexp
+  rw [ENNReal.toReal_natCast] at hreal
+  lift p to ℝ≥0 using ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   lift pstar to ℝ≥0 using hpstar
   exact eLpNorm_le_eLpNorm_fderiv_of_eq μ hu hc (by exact_mod_cast hp)
-    (Nat.pos_of_ne_zero (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)) (eq_sub_of_add_eq hreal)
+    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
+    (eq_sub_of_add_eq hreal)
 
 end TauCeti
 

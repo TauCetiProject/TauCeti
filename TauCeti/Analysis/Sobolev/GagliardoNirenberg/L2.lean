@@ -133,7 +133,7 @@ private theorem inv_coe_eq_of_inv_eq {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (hθ : 
     (by rintro rfl; simp [eq_comm (a := ∞)] at hexp) hθ ?_
   · rw [h, NNReal.coe_zero, inv_zero] at hq1
     linarith
-  · simp only [ENNReal.coe_toReal, ENNReal.toReal_ofNat] at hs ⊢
+  · simp only [ENNReal.coe_toReal, ENNReal.toReal_ofNat, ENNReal.toReal_natCast] at hs ⊢
     rw [hq, eq_sub_of_add_eq hs]
     ring
 
@@ -174,7 +174,7 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow (hd : 3 ≤ finrank 
   obtain ⟨s, hs, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt (p := 2) (n := finrank ℝ E)
     (by exact_mod_cast (by omega : 2 < finrank ℝ E))
   have hreal := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  rw [ENNReal.toReal_ofNat] at hreal
+  rw [ENNReal.toReal_natCast, ENNReal.toReal_ofNat] at hreal
   have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p := 2) (p' := s.toNNReal) hu h2u
     one_le_two (by omega)
     (by rw [ENNReal.coe_toNNReal_eq_toReal, NNReal.coe_inv, NNReal.coe_ofNat]; linarith)

@@ -398,7 +398,7 @@ private theorem two_le_and_inv_eq_of_inv_add_inv_eq (hr : r⁻¹ + (q : ℝ≥0�
   have hr0 : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top (by simp) (hr ▸ le_self_add : r⁻¹ ≤ 2⁻¹)
   refine ⟨hq2, ?_⟩
   have hreal : r⁻¹.toReal + (q : ℝ)⁻¹ = 2⁻¹ := by
-    simpa [ENNReal.toReal_add hr0, hq0] using congrArg ENNReal.toReal hr
+    simpa using ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hr
   rw [← ENNReal.ofReal_toReal hr0, eq_sub_of_add_eq hreal]
   congr 1
   field_simp

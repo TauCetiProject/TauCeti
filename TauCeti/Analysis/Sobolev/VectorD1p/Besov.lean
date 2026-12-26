@@ -49,7 +49,8 @@ matrices, for instance, `B` is the bracket `𝔤 × 𝔤 → Mₙ(ℂ)`.
 * `TauCeti.VectorD1p.productBesovL`: the product `\dot H^1 × \dot B^{s₂}_{2,2} → \dot B^s_{2,r}`
   for `-1 < s₂ < n/2` and `s = s₂ + 1 - n/2`, with its expression in a basis
   (`TauCeti.VectorD1p.productBesovL_apply`), its identification with the pointwise product when the
-  second factor is a function (`TauCeti.VectorD1p.toDistr_productBesovL`), and its bound
+  second factor is a function in `L^{p₂}` with `p₂ < ∞` and `1/q + 1/p₂ ≤ 1`
+  (`TauCeti.VectorD1p.toDistr_productBesovL`), and its bound
   (`TauCeti.VectorD1p.exists_norm_productBesovL_le`).
 
 ## References
@@ -274,8 +275,10 @@ variable {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [Comple
 real-linear in the first variable and complex-linear in the second. On `ℝ⁴`, with
 `\dot H^σ = \dot B^σ_{2,2}` and `s₂ = σ + 1`, it is `\dot H^1 × \dot H^{σ+1} → \dot H^σ` for
 `-2 < σ < 1`. The second factor need not be a function. In every basis `b` of `V₁` the product is
-`∑ᵢ uᵢ • B(bᵢ, v)` (`TauCeti.VectorD1p.productBesovL_apply`); if `v` is a function, it is the
-pointwise product (`TauCeti.VectorD1p.toDistr_productBesovL`). -/
+`∑ᵢ uᵢ • B(bᵢ, v)` (`TauCeti.VectorD1p.productBesovL_apply`). If `v` is a function in `L^{p₂}` with
+`p₂ < ∞` and `1/q + 1/p₂ ≤ 1`, it is the pointwise product
+(`TauCeti.VectorD1p.toDistr_productBesovL`). This fails for general functions: all dyadic blocks of
+a constant vanish, so a constant second factor has product zero. -/
 def productBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (B : V₁ →L[ℝ] F₂ →L[ℂ] F) :
