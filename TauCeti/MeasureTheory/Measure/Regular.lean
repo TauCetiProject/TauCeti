@@ -63,6 +63,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.le_of_forall_isCompact_subset`: domination of an inner regular measure
+  carried by `U` can be checked on compact subsets of `U`.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of
@@ -356,6 +358,20 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
         (subset_iUnion (fun p : ℕ × ℕ ↦ K p.1 p.2) (n, k)))).trans (hKμ n k).le
   refine ⟨t, htu.trans hus, isSigmaCompact_iUnion_of_isCompact _ fun p ↦ hK p.1 p.2, ?_⟩
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
+
+/-- An inner regular measure `ν` carried by a set `U` is at most `ρ` as soon as `ν K ≤ ρ K` for
+every compact `K ⊆ U`. -/
+theorem Measure.le_of_forall_isCompact_subset {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+    {ν ρ : Measure X} [ν.InnerRegular] {U : Set X} (hν : ν Uᶜ = 0)
+    (h : ∀ K ⊆ U, IsCompact K → ν K ≤ ρ K) : ν ≤ ρ := by
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  have hV : (toMeasurable ν Uᶜ)ᶜ ⊆ U := compl_subset_comm.1 (subset_toMeasurable ν Uᶜ)
+  have hνV : ν (toMeasurable ν Uᶜ)ᶜᶜ = 0 := by rwa [compl_compl, measure_toMeasurable]
+  rw [← measure_inter_conull hνV,
+    (hs.inter (measurableSet_toMeasurable ν Uᶜ).compl).measure_eq_iSup_isCompact]
+  exact iSup₂_le fun K hK ↦ iSup_le fun hKc ↦
+    (h K (hK.trans (inter_subset_right.trans hV)) hKc).trans
+      (measure_mono (hK.trans inter_subset_left))
 
 end MeasureTheory
 

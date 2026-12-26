@@ -70,6 +70,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
   interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
   space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+* `TauCeti.exists_affine_le_of_strictConvex`: lower semicontinuous data on the frontier of a
+  compact strictly convex set are approached from below at each frontier point by continuous affine
+  functions.
 * `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
   set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
   convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
@@ -90,6 +93,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
 * K. Fan, I. Glicksberg and A. J. Hoffman, *Systems of inequalities involving convex functions*,
   Proc. Amer. Math. Soc. **8** (1957), 617–622.
+* C. E. Gutiérrez, *The Monge–Ampère Equation*, Progress in Nonlinear Differential Equations and
+  their Applications 44, Birkhäuser, 2001, Theorem 1.6.2.
+* D. Hartenstine, *The Dirichlet problem for the Monge–Ampère equation in convex (but not strictly
+  convex) domains*, Electron. J. Differential Equations 2006 (2006), no. 138, Theorem 2.1.
 
 `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
 `CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
@@ -125,6 +132,50 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
   rw [real_inner_smul_left, real_inner_smul_left,
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
+
+/-- At a frontier point `z` of a compact strictly convex set `K`, lower semicontinuous boundary data
+are approached from below by affine functions: for `c < g z` some affine function is at most `g` on
+the frontier and larger than `c` at `z` (for continuous data on a strictly convex domain, proof of
+Gutiérrez, Theorem 1.6.2; Hartenstine 2006, Theorem 2.1). -/
+theorem TauCeti.exists_affine_le_of_strictConvex {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : Set E} {g : E → ℝ} (hK : IsCompact K) (hKs : StrictConvex ℝ K)
+    (hg : LowerSemicontinuousOn g (frontier K)) {z : E} (hz : z ∈ frontier K) {c : ℝ}
+    (hc : c < g z) :
+    ∃ (f : StrongDual ℝ E) (b : ℝ), (∀ y ∈ frontier K, f y + b ≤ g y) ∧ c < f z + b := by
+  have hfK : frontier K ⊆ K := hK.isClosed.frontier_subset
+  have hfc : IsCompact (frontier K) := hK.of_isClosed_subset isClosed_frontier hfK
+  rcases K.subsingleton_or_nontrivial with hKn | ⟨x₁, hx₁, x₂, hx₂, hne⟩
+  · exact ⟨0, g z, fun y hy => by simp [hKn (hfK hy) (hfK hz)], by simpa using hc⟩
+  have hint : (interior K).Nonempty :=
+    ⟨_, hKs hx₁ hx₂ hne one_half_pos one_half_pos (add_halves 1)⟩
+  obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hKs.convex.interior isOpen_interior hz.2
+  have hle (y : E) (hy : y ∈ K) : f y ≤ f z :=
+    le_on_closure (fun x hx => (hf x hx).le) f.continuous.continuousOn continuousOn_const <| by
+      rw [hKs.convex.closure_interior_eq_closure_of_nonempty_interior hint]
+      exact subset_closure hy
+  -- By strict convexity the functional `f` attains its maximum on `K` only at `z`.
+  have hlt (y : E) (hy : y ∈ frontier K) (hyz : y ≠ z) : f y < f z := by
+    refine (hle y (hfK hy)).lt_of_ne fun heq => ?_
+    have h := hf _ (hKs (hfK hy) (hfK hz) hyz one_half_pos one_half_pos (add_halves 1))
+    rw [map_add, map_smul, map_smul, heq, ← add_smul] at h
+    norm_num at h
+  obtain ⟨c', hcc', hc'⟩ := exists_between hc
+  -- Off a neighbourhood of `z` where `g > c'`, a large multiple of `f - f z` lies below `g`.
+  obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 (hg z hz c' hc')
+  have hKN : IsCompact (frontier K \ N) := hfc.diff hN
+  obtain ⟨η, hη, hηK⟩ := hKN.exists_forall_le' (f := fun y => f z - f y) (by fun_prop)
+    fun y hy => sub_pos.2 (hlt y hy.1 fun h => hy.2 (h ▸ hNg.1))
+  obtain ⟨m, hm⟩ := hg.bddBelow_of_isCompact hfc
+  have hC : 0 ≤ |c' - m| / η := by positivity
+  refine ⟨(|c' - m| / η) • f, c' - |c' - m| / η * f z, fun y hy => ?_, by simpa using hcc'⟩
+  simp only [smul_apply, smul_eq_mul]
+  by_cases hyN : y ∈ N
+  · have h1 : c' < g y := hNg.2 ⟨hyN, hy⟩
+    nlinarith [hle y (hfK hy)]
+  · have h1 : m ≤ g y := hm (mem_image_of_mem g hy)
+    have h2 := mul_le_mul_of_nonneg_left (hηK y ⟨hy, hyN⟩) hC
+    rw [div_mul_cancel₀ _ hη.ne'] at h2
+    linarith [le_abs_self (c' - m)]
 
 /-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
 hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a

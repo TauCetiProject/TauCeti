@@ -1,0 +1,490 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Envelope
+import TauCeti.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.Gauge.Basic
+import TauCeti.Analysis.Convex.Gauge.Translate
+import TauCeti.Analysis.Convex.MongeAmpere.Affine
+import TauCeti.Analysis.Convex.MongeAmpere.Convergence
+import TauCeti.Analysis.Convex.Quasiconvex
+import TauCeti.Analysis.Convex.Topology
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
+import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.MetricSpace.Bounded
+
+/-!
+# Existence for the Monge–Ampère Dirichlet problem
+
+Let `Ω` be a bounded open convex subset of a finite-dimensional real inner product space of positive
+dimension, and let `ν` be a finite Borel measure carried by `Ω`. This file solves the Dirichlet
+problem `MA_u = ν` in `Ω`, `u = g` on `frontier Ω`, in the class of functions convex on `Ω` and
+continuous on the closure, where `MA_u` is the Aleksandrov Monge–Ampère measure of `u` extended by
+`⊤` off `Ω`:
+
+* for boundary data given by a function `g` convex on `Ω` and continuous on the closure
+  (`TauCeti.exists_mongeAmpereMeasure_eq_of_convexOn`);
+* for arbitrary continuous boundary data when the closure of `Ω` is strictly convex
+  (`TauCeti.exists_mongeAmpereMeasure_eq_of_strictConvex_closure`).
+
+Uniqueness is `TauCeti.eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier`, and the solution is the
+envelope of the subsolutions
+(`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`).
+
+## Outline of the proof
+
+*Finite atomic data.* Let `ν` be carried by a finite subset of `Ω`. The sum of `g` and of multiples
+of gauges of `Ω` centred at the atoms, shifted to vanish on the frontier, is a subsolution with
+boundary values `g`, so the envelope of `TauCeti.dirichletSubsolutions` is the largest subsolution.
+The largest subsolution `u` has Monge–Ampère measure exactly `ν`. Indeed almost every slope
+supports `u` at no more than one point of the closure. Let `x ∈ Ω` be such a contact point. If `x`
+is not an atom, or if it is an atom at which `MA_u` has more mass than `ν`, then replacing `u` near
+`x` by a convex combination of `u` with the supporting plane, slightly raised, gives a larger
+subsolution.
+
+*General data.* A finite measure `ν` is approximated by finite atomic measures of no larger mass.
+The corresponding solutions `F k` have a common lower bound `g - φ`, where `φ` is a multiple of the
+power `1 / n` of the distance to the complement: `F k` lies above the sum of `g` and of the
+zero-boundary solution, which Aleksandrov's maximum principle bounds below. A subsequence converges
+locally uniformly in `Ω`. Its limit, extended by `g`, is convex on the closure, and the lower bound
+makes it lower semicontinuous at the frontier, so it is continuous on the closure
+(`ConvexOn.continuousOn_of_continuousOn_frontier`). Finally,
+`TauCeti.mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn` identifies the measure of the limit.
+
+*Strictly convex closure.* Continuous data `g` on the frontier are the frontier values of the
+supremum of the convex functions at most `g` there, because at each frontier point some affine
+function is at most `g` on the frontier and close to `g` at that point. This supremum is convex and
+continuous on the closure, which reduces the problem to convex data.
+
+## Formalization provenance
+
+The finite-atomic-data argument adapts the maximal subsolution, gauge cones, and saturation
+by raising a supporting plane from G. Chazareix's SexionDasso formalization at revision `6b54877`:
+`RP3/Regularity/DirichletAtomicSubsolution.lean`, `RP3/Regularity/DirichletAtomicMaximal.lean`,
+and `RP3/Regularity/DirichletExistence.lean`. The source treats zero boundary values.
+
+## References
+
+* D. Hartenstine, *The Dirichlet problem for the Monge–Ampère equation in convex (but not strictly
+  convex) domains*, Electron. J. Differential Equations 2006 (2006), no. 138, Theorems 1.1 and 2.1.
+* C. E. Gutiérrez, *The Monge–Ampère Equation*, Progress in Nonlinear Differential Equations and
+  their Applications 44, Birkhäuser, 2001, Theorem 1.6.2.
+* G. De Philippis, A. Figalli, *The Monge–Ampère equation and its link to optimal transportation*,
+  arXiv:1310.6167v1, Theorem 2.9.
+-/
+
+public section
+
+open Filter MeasureTheory Metric Module Set
+open scoped ENNReal Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {ν : Measure E}
+  {g : E → ℝ} {Ω : Set E} [DecidablePred (· ∈ Ω)]
+
+omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] in
+/-- A plane touching `u` on `closure Ω` only at `x ∈ Ω` stays below `u` by a positive margin on the
+frontier and on a finite set of other points of `Ω`. -/
+private theorem exists_pos_forall_add_inner_add_le (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
+    {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω) {u : E → ℝ} (hu : ContinuousOn u (closure Ω))
+    {x p : E} (hx : x ∈ Ω) (hp : ∀ y ∈ closure Ω, y ≠ x → u x + inner ℝ (y - x) p < u y) :
+    ∃ ε > 0, ∀ y ∈ frontier Ω ∪ F \ {x}, u x + inner ℝ (y - x) p + ε ≤ u y := by
+  have hK : IsCompact (frontier Ω ∪ F \ {x}) := hb.isCompact_frontier.union hF.sdiff.isCompact
+  have hKcl : frontier Ω ∪ F \ {x} ⊆ closure Ω :=
+    union_subset frontier_subset_closure (sdiff_subset.trans (hFΩ.trans subset_closure))
+  have hKx (y : E) (hy : y ∈ frontier Ω ∪ F \ {x}) : y ≠ x := by
+    rintro rfl
+    exact hy.elim (fun h => h.2 (hΩ.interior_eq.symm ▸ hx)) fun h => h.2 rfl
+  have hc : ContinuousOn (fun y => u y - (u x + inner ℝ (y - x) p)) (frontier Ω ∪ F \ {x}) :=
+    (hu.mono hKcl).sub (by fun_prop)
+  obtain ⟨ε, hε, h⟩ := hK.exists_forall_le' hc
+    fun y hy => sub_pos.2 (hp y (hKcl hy) (hKx y hy))
+  exact ⟨ε, hε, fun y hy => by linarith [h y hy]⟩
+
+/-- **Raising a subsolution at a point.** Let the datum `ν` be carried by a finite subset of `Ω`,
+let `u` be a subsolution, and let a plane touch `u` on `closure Ω` only at `x ∈ Ω`. If a multiple
+`(1 - δ) ^ n` of the mass of `MA_u` at `x`, with `0 < δ < 1`, is still at least `ν {x}`, then some
+subsolution is larger than `u` at `x`: the maximum of `u` and of a convex combination of `u` with
+the plane, slightly raised. -/
+private theorem exists_mem_dirichletSubsolutions_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω) (hν : ν Fᶜ = 0)
+    {u : E → ℝ} (hu : u ∈ dirichletSubsolutions μ ν g Ω) {x p : E} (hx : x ∈ Ω)
+    (hp : ∀ y ∈ closure Ω, y ≠ x → u x + inner ℝ (y - x) p < u y) {δ : ℝ} (hδ : δ ∈ Ioo 0 1)
+    (hm : ν {x} ≤ ENNReal.ofReal ((1 - δ) ^ finrank ℝ E) *
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) {x}) :
+    ∃ v ∈ dirichletSubsolutions μ ν g Ω, u x < v x := by
+  rw [mem_dirichletSubsolutions] at hu
+  have hδ' : 0 < 1 - δ := sub_pos.2 hδ.2
+  have hu' := hu.1.subset subset_closure hΩc
+  obtain ⟨ε, hε, hKε⟩ := exists_pos_forall_add_inner_add_le hΩ hb hF hFΩ hu.2.1 hx hp
+  set ℓ : E →ₗ[ℝ] ℝ := δ • (innerₗ E p)
+  set w : E → ℝ := fun y => (1 - δ) * u y + ℓ y + δ * (u x - inner ℝ p x + ε) with hw
+  have hwy (y : E) : w y = (1 - δ) * u y + δ * (u x + inner ℝ (y - x) p + ε) := by
+    rw [real_inner_comm, inner_sub_right]
+    simp only [hw, ℓ, LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul]
+    ring
+  have hwc : ConvexOn ℝ (closure Ω) w :=
+    ((hu.1.smul hδ'.le).add (ℓ.convexOn hΩc.closure)).add_const _
+  have hwK (y : E) (hy : y ∈ frontier Ω ∪ F \ {x}) : w y ≤ u y := by
+    rw [hwy]
+    nlinarith [hKε y hy, hδ.1]
+  have hwx : u x < w x := by
+    rw [hwy, sub_self, inner_zero_left]
+    nlinarith [hδ.1]
+  have hw' := hwc.subset subset_closure hΩc
+  refine ⟨u ⊔ w, (mem_dirichletSubsolutions _ _ _).2 ⟨hu.1.sup hwc, hu.2.1.sup
+    (((hu.2.1.const_mul _).add ℓ.continuous_of_finiteDimensional.continuousOn).add
+      continuousOn_const),
+    fun z hz => sup_le (hu.2.2.1 z hz) ((hwK z (.inl hz)).trans (hu.2.2.1 z hz)),
+    Measure.le_of_forall_singleton hF.countable hν fun y hy => ?_⟩, hwx.trans_le le_sup_right⟩
+  by_cases hyx : y = x
+  · subst hyx
+    refine hm.trans (le_trans (le_of_eq ?_) (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ
+      (hu'.sup hw') (fun _ _ => le_sup_right) (measurableSet_singleton y) ?_))
+    · rw [hw, mongeAmpereMeasure_ite_add_linearMap μ (fun y => (1 - δ) * u y),
+        mongeAmpereMeasure_ite_mul_of_pos μ hδ', smul_apply, smul_eq_mul]
+    · rintro _ ⟨rfl, -⟩
+      exact (sup_eq_right.2 hwx.le).symm
+  · refine (hu.2.2.2 _).trans (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ (hu'.sup hw')
+      (fun _ _ => le_sup_left) (measurableSet_singleton y) ?_)
+    rintro _ ⟨rfl, -⟩
+    exact (sup_eq_left.2 (hwK _ (.inr ⟨hy, hyx⟩))).symm
+
+/-- Let the datum `ν` be carried by a finite subset of `Ω`, and let the subsolution `u` dominate
+every subsolution in `Ω`. For almost every slope `p`, if `p` supports `u` at `x ∈ Ω`, then
+`(1 - δ) ^ n * MA_u {x} < ν {x}` whenever `0 < δ < 1`. The exceptional slopes are those supporting
+`u` at two points of `closure Ω`. -/
+private theorem ae_forall_mul_mongeAmpereMeasure_singleton_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω) (hν : ν Fᶜ = 0)
+    {u : E → ℝ} (hu : u ∈ dirichletSubsolutions μ ν g Ω)
+    (hmax : ∀ v ∈ dirichletSubsolutions μ ν g Ω, ∀ x ∈ Ω, v x ≤ u x) :
+    ∀ᵐ p ∂μ, ∀ x ∈ Ω, (∀ y ∈ Ω, u x + inner ℝ (y - x) p ≤ u y) → ∀ δ ∈ Ioo (0 : ℝ) 1,
+      ENNReal.ofReal ((1 - δ) ^ finrank ℝ E) *
+        mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) {x} < ν {x} := by
+  classical
+  have hu₀ := (mem_dirichletSubsolutions _ _ _).1 hu
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    (measure_setOf_exists_ne_mem_subdifferential_eq_zero μ
+      fun x => if x ∈ closure Ω then (u x : EReal) else ⊤)] with p hpN x hx hp δ hδ
+  by_contra! hle
+  have hcl (y : E) (hy : y ∈ closure Ω) : u x + inner ℝ (y - x) p ≤ u y :=
+    le_on_closure hp (by fun_prop) hu₀.2.1 hy
+  have hstrict (y : E) (hy : y ∈ closure Ω) (hyx : y ≠ x) : u x + inner ℝ (y - x) p < u y := by
+    refine (hcl y hy).lt_of_ne fun heq => hpN ⟨x, y, hyx.symm,
+      (mem_subdifferential_ite_iff _ (subset_closure hx)).2 hcl,
+      (mem_subdifferential_ite_iff _ hy).2 fun z hz => ?_⟩
+    have h := hcl z hz
+    simp only [innerₗ_apply_apply, ← heq, inner_sub_left] at h ⊢
+    linarith
+  obtain ⟨v, hv, hlt⟩ :=
+    exists_mem_dirichletSubsolutions_lt μ hΩ hΩc hb hF hFΩ hν hu hx hstrict hδ hle
+  exact hlt.not_ge (hmax v hv x hx)
+
+/-- **Saturation of finite atomic data.** Let the datum `ν` be carried by a finite subset of `Ω`. A
+subsolution that dominates every subsolution in `Ω` has Monge–Ampère measure exactly `ν`. -/
+private theorem mongeAmpereMeasure_eq_of_forall_mem_dirichletSubsolutions_le (hΩ : IsOpen Ω)
+    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω)
+    (hν : ν Fᶜ = 0) {u : E → ℝ} (hu : u ∈ dirichletSubsolutions μ ν g Ω)
+    (hmax : ∀ v ∈ dirichletSubsolutions μ ν g Ω, ∀ x ∈ Ω, v x ≤ u x) :
+    mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) = ν := by
+  have hae := ae_forall_mul_mongeAmpereMeasure_singleton_lt μ hΩ hΩc hb hF hFΩ hν hu hmax
+  rw [mem_dirichletSubsolutions] at hu
+  have hu' := hu.1.subset subset_closure hΩc
+  refine le_antisymm (Measure.le_of_forall_singleton hF.countable ?_ fun x hx => ?_) hu.2.2.2
+  · rw [mongeAmpereMeasure_ite_apply μ hΩ hu' .rfl hF.measurableSet.compl]
+    refine measure_mono_null (iUnion₂_subset fun x hx p hp => ?_) (ae_iff.1 hae)
+    refine fun h => ?_
+    have h := h x hx.2 hp (1 / 2) (by norm_num)
+    rw [measure_mono_null (singleton_subset_iff.2 hx.1) hν] at h
+    exact not_lt_zero h
+  · by_cases h0 : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) {x} = 0
+    · rw [h0]
+      exact zero_le
+    have h0' := h0
+    rw [mongeAmpereMeasure_ite_apply μ hΩ hu' .rfl (measurableSet_singleton x)] at h0'
+    obtain ⟨p, hp, h⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae h0' (ae_restrict_of_ae hae)
+    simp only [singleton_inter_of_mem (hFΩ hx), mem_singleton_iff, iUnion_iUnion_eq_left] at hp
+    have hlim : Tendsto (fun δ : ℝ => ENNReal.ofReal ((1 - δ) ^ finrank ℝ E) *
+        mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) {x}) (𝓝[>] 0)
+        (𝓝 (1 * mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) {x})) := by
+      refine ENNReal.Tendsto.mul_const ?_ (.inl one_ne_zero)
+      have hc : Continuous fun δ : ℝ => ENNReal.ofReal ((1 - δ) ^ finrank ℝ E) :=
+        ENNReal.continuous_ofReal.comp (by fun_prop)
+      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    rw [one_mul] at hlim
+    refine le_of_tendsto hlim ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with δ hδ
+    exact (h x (hFΩ hx) hp δ hδ).le
+
+variable [Nontrivial E]
+
+/-- **A cone with zero boundary values and a prescribed mass at its vertex.** For a point `x` of a
+bounded open convex set `Ω` and a finite mass `m`, some multiple of the gauge of `Ω` centred at `x`,
+minus one, is convex and continuous, vanishes on the frontier, and has Monge–Ampère mass at least
+`m` at `x`. -/
+private theorem exists_convexOn_le_mongeAmpereMeasure_singleton (hΩ : IsOpen Ω)
+    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) {x : E} (hx : x ∈ Ω) {m : ℝ≥0∞} (hm : m ≠ ∞) :
+    ∃ c : E → ℝ, ConvexOn ℝ univ c ∧ Continuous c ∧ (∀ z ∈ frontier Ω, c z = 0) ∧
+      m ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (c y : EReal) else ⊤) {x} := by
+  obtain ⟨r, hmr, hr⟩ := (((Measure.tendsto_addHaar_ball_atTop μ 0).eventually_const_le
+    hm.lt_top).and (eventually_gt_atTop 0)).exists
+  obtain ⟨R, hR, hΩR⟩ := hb.subset_closedBall_lt 0 x
+  have hΩx := hΩ.mem_nhds hx
+  have h0 := preimage_add_mem_nhds_zero hΩx
+  have hconv := hΩc.translate_preimage_right x
+  set G : E → ℝ := fun y => gauge ((x + ·) ⁻¹' Ω) (y - x)
+  have hGc : ConvexOn ℝ univ G := by
+    simpa [G, Function.comp_def] using
+      (hconv.convexOn_gauge (absorbent_nhds_zero h0)).comp_affineMap
+        (AffineMap.id ℝ E - AffineMap.const ℝ E x)
+  have hG : Continuous G := (continuous_gauge hconv h0).comp (continuous_sub_right x)
+  set c : E → ℝ := fun y => r * R * (G y + -1) with hc
+  have hcc : ConvexOn ℝ univ c := (hGc.add_const (-1)).smul (mul_pos hr hR).le
+  have hmr' : m ≤ μ (closedBall 0 r) := hmr.trans (measure_mono ball_subset_closedBall)
+  refine ⟨c, hcc, by fun_prop, fun z hz => ?_, hmr'.trans ?_⟩
+  · simp [hc, G, (gauge_preimage_add_sub_eq_one_iff_mem_frontier hΩc hΩx).2 hz]
+  rw [mongeAmpereMeasure_ite_apply μ hΩ (hcc.subset (subset_univ _) hΩc) .rfl
+    (measurableSet_singleton x)]
+  simp only [singleton_inter_of_mem hx, mem_singleton_iff, iUnion_iUnion_eq_left]
+  refine measure_mono fun p hp y _ => ?_
+  have hle := le_gauge_preimage_add_of_subset_closedBall (x := y) hΩx hΩR
+  have h1 : inner ℝ (y - x) p ≤ r * ‖y - x‖ := (real_inner_le_norm _ _).trans (by
+    rw [mul_comm]
+    gcongr
+    exact mem_closedBall_zero_iff.1 hp)
+  have h2 : r * ‖y - x‖ ≤ r * R * G y := by
+    rw [mul_assoc]
+    gcongr
+    rwa [← div_le_iff₀' hR]
+  simp only [hc, G, sub_self, gauge_zero] at h2 ⊢
+  linarith
+
+/-- For a finite datum `ν` carried by a finite subset of a bounded open convex `Ω`, some convex
+function that vanishes on the frontier has Monge–Ampère measure at least `ν`. -/
+private theorem exists_convexOn_le_mongeAmpereMeasure [IsFiniteMeasure ν] (hΩ : IsOpen Ω)
+    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω)
+    (hν : ν Fᶜ = 0) :
+    ∃ c : E → ℝ, ConvexOn ℝ univ c ∧ Continuous c ∧ (∀ z ∈ frontier Ω, c z = 0) ∧
+      ν ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (c y : EReal) else ⊤) := by
+  suffices H : ∃ c : E → ℝ, ConvexOn ℝ univ c ∧ Continuous c ∧ (∀ z ∈ frontier Ω, c z = 0) ∧
+      ∀ x ∈ F, ν {x} ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (c y : EReal) else ⊤) {x} by
+    obtain ⟨c, hc, hcc, hc0, h⟩ := H
+    exact ⟨c, hc, hcc, hc0, Measure.le_of_forall_singleton hF.countable hν h⟩
+  clear hν
+  induction F, hF using Set.Finite.induction_on with
+  | empty => exact ⟨0, convexOn_const 0 convex_univ, continuous_const, by simp, by simp⟩
+  | @insert x F _ _ ih =>
+    obtain ⟨c, hc, hcc, hc0, h⟩ := ih ((subset_insert x F).trans hFΩ)
+    obtain ⟨d, hd, hdc, hd0, hx⟩ := exists_convexOn_le_mongeAmpereMeasure_singleton μ hΩ hΩc hb
+      (hFΩ (mem_insert x F)) (measure_ne_top ν {x})
+    have hc' := hc.subset (subset_univ _) hΩc
+    have hd' := hd.subset (subset_univ _) hΩc
+    refine ⟨c + d, hc.add hd, hcc.add hdc, fun z hz => by simp [hc0 z hz, hd0 z hz],
+      forall_mem_insert.2 ⟨?_, fun y hy => (h y hy).trans
+        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hd' y)⟩⟩
+    rw [add_comm]
+    exact hx.trans (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hc' x)
+
+/-- The Dirichlet problem for finite atomic data, with the lower bound used in the passage to the
+limit: the solution lies above the sum of the boundary data and of any zero-boundary subsolution
+for the same datum. -/
+private theorem exists_mongeAmpereMeasure_eq_of_finite [IsFiniteMeasure ν] (hΩ : IsOpen Ω)
+    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) (hg : ConvexOn ℝ (closure Ω) g)
+    (hgc : ContinuousOn g (closure Ω)) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω)
+    (hν : ν Fᶜ = 0) :
+    ∃ u : E → ℝ, ConvexOn ℝ (closure Ω) u ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) ∧
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) = ν ∧
+      ∀ c : E → ℝ, ConvexOn ℝ (closure Ω) c → ContinuousOn c (closure Ω) →
+        (∀ z ∈ frontier Ω, c z ≤ 0) →
+        ν ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (c y : EReal) else ⊤) →
+        ∀ x ∈ closure Ω, g x + c x ≤ u x := by
+  have hgb : BddAbove (g '' frontier Ω) :=
+    (hb.isCompact_closure.bddAbove_image hgc).mono (image_mono frontier_subset_closure)
+  have hmem (c : E → ℝ) (hc : ConvexOn ℝ (closure Ω) c) (hcc : ContinuousOn c (closure Ω))
+      (hc0 : ∀ z ∈ frontier Ω, c z ≤ 0)
+      (hcν : ν ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (c y : EReal) else ⊤)) :
+      c + g ∈ dirichletSubsolutions μ ν g Ω :=
+    (mem_dirichletSubsolutions _ _ _).2 ⟨hc.add hg, hcc.add hgc,
+      fun z hz => by simpa using hc0 z hz,
+      Measure.le_of_forall_singleton hF.countable hν fun x _ => (hcν _).trans
+        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ (hg.subset subset_closure hΩc) x)⟩
+  obtain ⟨c, hc, hcc, hc0, hcν⟩ := exists_convexOn_le_mongeAmpereMeasure μ hΩ hΩc hb hF hFΩ hν
+  have hcg := hmem c (hc.subset (subset_univ _) hΩc.closure) hcc.continuousOn
+    (fun z hz => (hc0 z hz).le) hcν
+  have h (z : E) (hz : z ∈ frontier Ω) (a : ℝ) (ha : a < g z) :
+      ∃ w ∈ dirichletSubsolutions μ ν g Ω, a < w z := ⟨_, hcg, by simpa [hc0 z hz] using ha⟩
+  have hU := dirichletSubsolutionEnvelope_mem_dirichletSubsolutions μ ν hΩ hΩc hb hgb ⟨_, hcg⟩
+    (continuousOn_closure_dirichletSubsolutionEnvelope μ ν hΩc hb
+      (hgc.mono frontier_subset_closure) h)
+  have hU' := (mem_dirichletSubsolutions _ _ _).1 hU
+  refine ⟨dirichletSubsolutionEnvelope μ ν g Ω, hU'.1, hU'.2.1,
+    eqOn_frontier_dirichletSubsolutionEnvelope μ ν h,
+    mongeAmpereMeasure_eq_of_forall_mem_dirichletSubsolutions_le μ hΩ hΩc hb hF hFΩ hν hU
+      fun v hv x hx => le_dirichletSubsolutionEnvelope μ ν hb hgb hv (subset_closure hx),
+    fun d hd hdc hd0 hdν x hx => ?_⟩
+  rw [add_comm]
+  exact le_dirichletSubsolutionEnvelope μ ν hb hgb (hmem d hd hdc hd0 hdν) hx
+
+/-- **Aleksandrov's modulus at the frontier.** On a bounded open set `Ω` and for a finite mass bound
+`m` there is a continuous function `φ`, zero on the frontier, such that `-φ ≤ v` on `Ω` for every
+convex `v`, continuous on the closure and nonnegative on the frontier, with `MA_v Ω ≤ m`. It is a
+multiple of the power `1 / n` of the distance to the complement. -/
+private theorem exists_continuous_forall_neg_le (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
+    {m : ℝ≥0∞} (hm : m ≠ ∞) :
+    ∃ φ : E → ℝ, Continuous φ ∧ (∀ z ∈ frontier Ω, φ z = 0) ∧ ∀ v : E → ℝ, ConvexOn ℝ Ω v →
+      ContinuousOn v (closure Ω) → (∀ z ∈ frontier Ω, 0 ≤ v z) →
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (v y : EReal) else ⊤) Ω ≤ m →
+      ∀ x ∈ Ω, -φ x ≤ v x := by
+  set n := finrank ℝ E
+  have hn : n ≠ 0 := finrank_pos.ne'
+  set β := μ (ball (0 : E) 1)
+  have hβ : β ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
+  have hβ' : β ≠ ∞ := measure_ball_ne_top
+  set A : ℝ := (2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β).toReal
+  have hA' : ENNReal.ofReal A = 2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β :=
+    ENNReal.ofReal_toReal (ENNReal.div_ne_top (by finiteness) hβ)
+  refine ⟨fun x => (A * infDist x Ωᶜ) ^ (n : ℝ)⁻¹, ?_, fun z hz => ?_,
+    fun v hv hvc hv0 hvm x hx => ?_⟩
+  · exact (continuous_const.mul (continuous_infDist_pt _)).rpow_const fun _ => .inr (by positivity)
+  · have hz' : z ∈ Ωᶜ := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
+    simp [infDist_zero_of_mem hz', hn]
+  · have hAd : 0 ≤ A * infDist x Ωᶜ := mul_nonneg ENNReal.toReal_nonneg infDist_nonneg
+    rcases le_or_gt 0 (v x) with h0 | h0
+    · exact (neg_nonpos.2 (by positivity)).trans h0
+    have key := (ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure μ hΩ hb hv hvc hv0
+      hx).trans (mul_le_mul_right hvm _)
+    have h1 : ENNReal.ofReal ((-v x) ^ n) ≤ ENNReal.ofReal (A * infDist x Ωᶜ) := by
+      rw [ENNReal.ofReal_pow (by linarith)]
+      refine ((ENNReal.le_div_iff_mul_le (.inl hβ) (.inl hβ')).2 key).trans_eq ?_
+      rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, hA', ENNReal.ofReal_mul (by positivity)]
+      simp only [div_eq_mul_inv]
+      ring
+    have h2 := (ENNReal.ofReal_le_ofReal_iff hAd).1 h1
+    have h3 := (Real.le_rpow_inv_iff_of_pos (x := -v x) (by linarith) hAd
+      (Nat.cast_pos.2 finrank_pos)).2 (by rwa [Real.rpow_natCast])
+    linarith
+
+/-- Approximate solutions of the Dirichlet problem for a finite datum `ν` and convex boundary data
+`g`. They have atomic data close to `ν`, and share the lower bound `g - φ`, where `φ` is continuous
+and vanishes on the frontier. -/
+private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) (hν : ν Ωᶜ = 0) (hg : ConvexOn ℝ Ω g)
+    (hgc : ContinuousOn g (closure Ω)) :
+    ∃ (φ : E → ℝ) (F : ℕ → E → ℝ), Continuous φ ∧ (∀ z ∈ frontier Ω, φ z = 0) ∧
+      ∀ k, ConvexOn ℝ (closure Ω) (F k) ∧ EqOn (F k) g (frontier Ω) ∧
+        (∀ x ∈ Ω, g x - φ x ≤ F k x) ∧
+        mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤) univ ≤ ν univ ∧
+        ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤)
+          (thickening (1 / ((k : ℝ) + 1)) s) := by
+  have hg' := hg.closure_of_continuousOn hgc
+  obtain ⟨φ, hφ, hφ0, hφle⟩ := exists_continuous_forall_neg_le μ hΩ hb (measure_ne_top ν univ)
+  refine ⟨φ, ?_⟩
+  suffices H : ∀ k : ℕ, ∃ f : E → ℝ, ConvexOn ℝ (closure Ω) f ∧
+      EqOn f g (frontier Ω) ∧ (∀ x ∈ Ω, g x - φ x ≤ f x) ∧
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (f y : EReal) else ⊤) univ ≤ ν univ ∧
+      ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (f y : EReal) else ⊤)
+        (thickening (1 / ((k : ℝ) + 1)) s) by
+    choose F hF using H
+    exact ⟨F, hφ, hφ0, hF⟩
+  intro k
+  obtain ⟨S, ρ, hS, hSΩ, hρ, hρν, hνρ⟩ :=
+    (hb.isCompact_closure.totallyBounded.subset
+      subset_closure).exists_finite_forall_measure_le_thickening hν
+        (Nat.one_div_pos_of_nat (α := ℝ) (n := k))
+  have : IsFiniteMeasure ρ := ⟨hρν.trans_lt (measure_lt_top ν _)⟩
+  obtain ⟨f, hf, -, hfg, hfρ, hfle⟩ :=
+    exists_mongeAmpereMeasure_eq_of_finite μ hΩ hg.1 hb hg' hgc hS hSΩ hρ
+  obtain ⟨v, hv, hvc, hv0, hvρ, -⟩ := exists_mongeAmpereMeasure_eq_of_finite μ hΩ hg.1 hb
+    (convexOn_const 0 hg.1.closure) continuousOn_const hS hSΩ hρ
+  refine ⟨f, hf, hfg, fun x hx => ?_, hfρ ▸ hρν, fun s => hfρ ▸ hνρ s⟩
+  have h1 := hφle v (hv.subset subset_closure hg.1) hvc (fun z hz => (hv0 hz).ge)
+    (hvρ ▸ (measure_mono (subset_univ _)).trans hρν) x hx
+  have h2 := hfle v hv hvc (fun z hz => (hv0 hz).le) hvρ.ge x (subset_closure hx)
+  linarith
+
+/-- **The Dirichlet problem for the Monge–Ampère equation on convex domains** (Hartenstine 2006,
+Theorem 1.1). Let `Ω` be a bounded open set in a finite-dimensional real inner product space of
+positive dimension, and let `ν` be a finite Borel measure carried by `Ω`. If `g` is convex on `Ω`,
+which includes convexity of `Ω`, and continuous on the closure, then some `u`, convex on `Ω` and
+continuous on the closure, agrees with `g` on the frontier and has Aleksandrov Monge–Ampère measure
+`ν`. The case `g = 0` is Theorem 2.9 of De Philippis–Figalli. The solution is unique by
+`TauCeti.eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier`. -/
+theorem exists_mongeAmpereMeasure_eq_of_convexOn (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
+    (ν : Measure E) [IsFiniteMeasure ν] (hν : ν Ωᶜ = 0) (hg : ConvexOn ℝ Ω g)
+    (hgc : ContinuousOn g (closure Ω)) :
+    ∃ u : E → ℝ, ConvexOn ℝ Ω u ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) ∧
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ν := by
+  obtain ⟨φ, F, hφ, hφ0, hF⟩ := exists_approximate_solutions μ hΩ hb hν hg hgc
+  choose hFc hFg hFle hFν hνF using hF
+  have hFΩ (k : ℕ) := (hFc k).subset subset_closure hg.1
+  -- The approximate solutions are uniformly bounded on `Ω`.
+  obtain ⟨B, hB⟩ := hb.isCompact_closure.exists_bound_of_continuousOn (hgc.sub hφ.continuousOn)
+  obtain ⟨M, hM⟩ := hb.isCompact_closure.bddAbove_image hgc
+  have hbd (k : ℕ) (x : E) (hx : x ∈ Ω) : F k x ∈ Icc (-B) M :=
+    ⟨(neg_le_of_abs_le (hB x (subset_closure hx))).trans (hFle k x hx),
+      (hFc k).quasiconvexOn.le_of_forall_frontier_le hb (fun z hz => (hFg k hz).trans_le
+        (hM (mem_image_of_mem g (frontier_subset_closure hz)))) (subset_closure hx)⟩
+  obtain ⟨ψ, hψ, w, hw⟩ := (equicontinuousOn_of_convexOn hΩ hFΩ fun x hx =>
+    ⟨max |-B| |M|, (hΩ.eventually_mem hx).mono fun y hy k =>
+      abs_le_max_abs_abs (hbd k y hy).1 (hbd k y hy).2⟩).exists_strictMono_tendstoLocallyUniformlyOn
+    hΩ fun x hx => ⟨Icc (-B) M, isCompact_Icc, fun k => hbd k x hx⟩
+  set u : E → ℝ := fun x => if x ∈ Ω then w x else g x
+  have hwu : EqOn w u Ω := fun x hx => (ite_eq_left hx).symm
+  have hu := hw.congr_right hwu
+  have hug : EqOn u g (frontier Ω) := fun z hz =>
+    ite_eq_right fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
+  have hlim (x : E) (hx : x ∈ closure Ω) :
+      Tendsto (fun k => F (ψ k) x) atTop (𝓝 (u x)) ∧ g x - φ x ≤ u x := by
+    by_cases hxΩ : x ∈ Ω
+    · exact ⟨hu.tendsto_at hxΩ, ge_of_tendsto' (hu.tendsto_at hxΩ) fun k => hFle (ψ k) x hxΩ⟩
+    · have hxf : x ∈ frontier Ω := hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩
+      simp [hFg _ hxf, hug hxf, hφ0 x hxf]
+  have huc : ContinuousOn u (closure Ω) :=
+    ConvexOn.continuousOn_of_continuousOn_frontier
+      (convexOn_of_tendsto (.of_forall fun k => hFc (ψ k)) fun x hx => (hlim x hx).1)
+      isClosed_closure (((hgc.mono frontier_subset_closure).congr hug).mono frontier_closure_subset)
+      fun z hz c (hc : c < u z) => by
+        have hzf := frontier_closure_subset hz
+        filter_upwards [((hgc z (frontier_subset_closure hzf)).sub
+          hφ.continuousWithinAt).eventually_const_lt
+            (show c < g z - φ z by rwa [hφ0 z hzf, sub_zero, ← hug hzf]),
+          self_mem_nhdsWithin] with x hx hxΩ
+        exact hx.trans_le (hlim x hxΩ).2
+  refine ⟨u, convexOn_of_tendsto (.of_forall fun k => hFΩ (ψ k)) fun x hx => hu.tendsto_at hx,
+    huc, hug,
+    mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn μ hΩ hν
+      (.of_forall fun k => hFΩ (ψ k)) hu (.of_forall fun k => hFν (ψ k)) fun K _ _ δ hδ => ?_⟩
+  filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat.comp
+    hψ.tendsto_atTop).eventually_le_const hδ] with k hk
+  exact (hνF (ψ k) K).trans (measure_mono ((thickening_mono hk K).trans
+    (thickening_subset_cthickening δ K)))
+
+/-- **The Dirichlet problem for the Monge–Ampère equation on strictly convex domains** (Hartenstine
+2006, Theorem 2.1; Gutiérrez, Theorem 1.6.2). Let `Ω` be a bounded open convex set with strictly
+convex closure in a finite-dimensional real inner product space of positive dimension, let `ν` be a
+finite Borel measure carried by `Ω`, and let `g` be continuous on the frontier. Some `u`, convex on
+`Ω` and continuous on the closure, agrees with `g` on the frontier and has Aleksandrov Monge–Ampère
+measure `ν`. Strict convexity is imposed on the closure because every open convex set is strictly
+convex. The solution is unique by `TauCeti.eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier`. -/
+theorem exists_mongeAmpereMeasure_eq_of_strictConvex_closure (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
+    (ν : Measure E) [IsFiniteMeasure ν] (hν : ν Ωᶜ = 0) (hg : ContinuousOn g (frontier Ω)) :
+    ∃ u : E → ℝ, ConvexOn ℝ Ω u ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) ∧
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ν := by
+  rw [← hΩc.frontier_closure] at hg
+  obtain ⟨G, hG, hGc, hGg⟩ :=
+    exists_convexOn_continuousOn_eqOn_frontier hb.isCompact_closure hΩs hg
+  rw [hΩc.frontier_closure] at hGg
+  obtain ⟨u, hu, huc, huG, huν⟩ := exists_mongeAmpereMeasure_eq_of_convexOn μ hΩ hb ν hν
+    (hG.subset subset_closure hΩc) hGc
+  exact ⟨u, hu, huc, huG.trans hGg, huν⟩
+
+end TauCeti
