@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Parametric
 
 /-!
 # Parameter derivatives of one-parameter families of vector fields
@@ -46,23 +46,12 @@ theorem eventually_deriv_eq_trivializationAt_symm {n : WithTop ℕ∞} (hn : 1 �
       (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (W q.1 q.2)) (t, x)) :
     ∀ᶠ y in 𝓝 x, deriv (fun s ↦ W s y) t = (trivializationAt E (TangentSpace I) x).symm y
       (deriv (fun s ↦ (trivializationAt E (TangentSpace I) x ⟨y, W s y⟩).2) t) := by
-  set e := trivializationAt E (TangentSpace I) x
-  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  have hG : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, E) 1
-      (uncurry fun s y ↦ (e (TotalSpace.mk' E y (W s y))).2) (t, x) :=
-    (contMDiffAt_totalSpace_iff.mp (hW.of_le hn)).2
-  have hG1 := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp hG
-  have hcurve : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (fun s ↦ (e ⟨y, W s y⟩).2) t :=
-    ((continuous_const.prodMk continuous_id).continuousAt.eventually hG1).mono fun y hy ↦
-      ((hy.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt
-        one_ne_zero).differentiableAt
-  filter_upwards [hcurve, e.open_baseSet.mem_nhds hx] with y hy hyb
-  -- The fibre `T_y M` is read as the model space `E`.
-  let L : E →L[ℝ] E := e.symmL ℝ y
-  have hd := (L.hasFDerivAt.comp_hasDerivAt t hy.hasDerivAt).congr_of_eventuallyEq
-    (Eventually.of_forall fun s ↦
-      (e.symm_apply_apply_mk hyb (W s y)).symm.trans (e.symmL_apply (R := ℝ) hyb _).symm)
-  exact hd.deriv.trans (e.symmL_apply (R := ℝ) hyb _)
+  let (y : M) : NormedAddCommGroup (TangentSpace I y) := inferInstanceAs (NormedAddCommGroup E)
+  let (y : M) : NormedSpace ℝ (TangentSpace I y) := inferInstanceAs (NormedSpace ℝ E)
+  let : FiberBundle E (TangentSpace I : M → Type _) := TangentSpace.fiberBundle
+  let : VectorBundle ℝ E (TangentSpace I : M → Type _) := TangentSpace.vectorBundle
+  exact @eventually_deriv_section_eq_trivializationAt_symm E _ _ H _ I M _ _ _ E _ _
+    (TangentSpace I) _ _ _ TangentSpace.fiberBundle TangentSpace.vectorBundle W t x n hn hW
 
 /-- **Regularity of the parameter derivative of a family of vector fields.** If a family `W_s` of
 vector fields is jointly `C^n` in `(s, y)` at `(t, x)` as a map into the tangent bundle, then its
@@ -73,13 +62,11 @@ theorem contMDiffAt_deriv_vectorField_of_contMDiffAt {m n : WithTop ℕ∞}
       (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (W q.1 q.2)) (t, x)) (hmn : m + 1 ≤ n) :
     ContMDiffAt I (I.prod 𝓘(ℝ, E)) m
       (fun y ↦ TotalSpace.mk' E y (deriv (fun s ↦ W s y) t)) x := by
-  set e := trivializationAt E (TangentSpace I) x
-  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  have hG' := contMDiffAt_deriv_of_contMDiffAt_uncurry
-    (F := fun s y ↦ (e ⟨y, W s y⟩).2) (contMDiffAt_totalSpace_iff.mp hW).2 hmn
-  refine (contMDiffAt_section_iff x).2 (hG'.congr_of_eventuallyEq ?_)
-  filter_upwards [eventually_deriv_eq_trivializationAt_symm (le_trans le_add_self hmn) hW,
-    e.open_baseSet.mem_nhds hx] with y hy hyb
-  rw [hy, e.apply_mk_symm hyb]
+  let (y : M) : NormedAddCommGroup (TangentSpace I y) := inferInstanceAs (NormedAddCommGroup E)
+  let (y : M) : NormedSpace ℝ (TangentSpace I y) := inferInstanceAs (NormedSpace ℝ E)
+  let : FiberBundle E (TangentSpace I : M → Type _) := TangentSpace.fiberBundle
+  let : VectorBundle ℝ E (TangentSpace I : M → Type _) := TangentSpace.vectorBundle
+  exact @contMDiffAt_deriv_section_of_contMDiffAt E _ _ H _ I M _ _ _ E _ _
+    (TangentSpace I) _ _ _ TangentSpace.fiberBundle TangentSpace.vectorBundle W t x m n hW hmn
 
 end TauCeti.Manifold
