@@ -10,9 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.HalesJewett
 
 import Mathlib.Algebra.Group.Nat.Defs
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.SetTheory.Cardinal.NatCard
-import Mathlib.Tactic.IntervalCases
 
 /-!
 # Van der Waerden numbers
@@ -37,16 +35,20 @@ are exactly the lengths at least `vdWNumber k κ`.
   exactly when `vdWNumber k κ ≤ n`.
 * `Combinatorics.vdWNumber_succ_le`: `vdWNumber (k + 1) κ ≤ k · hjNumber (k + 1) κ + 1`.
 * `Combinatorics.vdWNumber_mono_left`, `Combinatorics.vdWNumber_le_of_injective`: monotonicity in
-  the length of the progression and in the colours; `Combinatorics.vdWNumber_congr`: for finitely
-  many colours the number depends only on how many there are.
+  the length of the progression, for finitely many colours, and under injections into a finite type
+  of colours; `Combinatorics.vdWNumber_congr`: for finitely many colours the number depends only on
+  how many there are.
 * `Combinatorics.vdWNumber_zero`: `vdWNumber 0 κ = 0`.
 * `Combinatorics.vdWNumber_one`: `vdWNumber 1 κ = 1` for nonempty `κ`.
 * `Combinatorics.vdWNumber_two`: `vdWNumber 2 κ = Nat.card κ + 1` for finite nonempty `κ`
   (pigeonhole).
-* `Combinatorics.vdWNumber_three_fin_two`: `vdWNumber 3 (Fin 2) = 9`.
 
 The infinite form for commutative monoids is Mathlib's `Combinatorics.exists_mono_homothetic_copy`,
-whose proof uses the same colouring.
+whose proof uses the same colouring. The value `vdWNumber 3 (Fin 2) = 9` is in
+`TauCeti.Combinatorics.VanDerWaerden.SmallValues`.
+
+The statements and proofs from `Combinatorics.IsVdWBound.of_le` to `Combinatorics.vdWNumber_congr`
+follow the earlier formalization by arajasek in Tau Ceti pull request #60145.
 
 ## References
 
@@ -107,18 +109,22 @@ theorem isVdWBound_of_isHJBound (h : IsHJBound (k + 1) κ n) :
       1 + ∑ i, (l 0 i : ℕ) + j * #{i | l.idxFun i = none} = 1 + ∑ i, (l ⟨j, hj⟩ i : ℕ) := by
     rw [l.sum_val_apply ⟨j, hj⟩, Fin.val_mk, add_assoc]
   refine ⟨1 + ∑ i, (l 0 i : ℕ), #{i | l.idxFun i = none},
-    card_pos.2 ⟨_, mem_filter.2 ⟨mem_univ _, l.proper.choose_spec⟩⟩, fun j hj ↦ ?_,
+    l.card_idxFun_none_pos, fun j hj ↦ ?_,
     fun j hj j' hj' ↦ by rw [hpt j hj, hpt j' hj']; exact (hc _).trans (hc _).symm⟩
-  have hle : ∑ i, (l ⟨j, hj⟩ i : ℕ) ≤ #(univ : Finset (Fin n)) • k :=
-    sum_le_card_nsmul _ _ _ fun i _ ↦ Nat.lt_succ_iff.1 (l ⟨j, hj⟩ i).isLt
-  rw [card_univ, Fintype.card_fin, Nat.nsmul_eq_mul, Nat.mul_comm] at hle
+  have hle := l.sum_val_le ⟨j, hj⟩
+  rw [Nat.mul_comm] at hle
   rw [hpt j hj, mem_Icc]
   omega
+
+/-- Every length `n` is a van der Waerden bound for progressions of length `0`. -/
+@[simp]
+theorem isVdWBound_zero (κ : Type*) (n : ℕ) : IsVdWBound 0 κ n :=
+  isVdWBound_iff.2 fun _ ↦ ⟨0, 1, one_pos, by simp, by simp⟩
 
 /-- For finitely many colours there is a van der Waerden bound. -/
 theorem exists_isVdWBound (k : ℕ) (κ : Type*) [Finite κ] : ∃ n, IsVdWBound k κ n := by
   cases k with
-  | zero => exact ⟨0, isVdWBound_iff.2 fun _ ↦ ⟨0, 1, one_pos, by simp, by simp⟩⟩
+  | zero => exact ⟨0, isVdWBound_zero κ 0⟩
   | succ k =>
     obtain ⟨n, hn⟩ := exists_isHJBound (k + 1) κ
     exact ⟨k * n + 1, isVdWBound_of_isHJBound hn⟩
@@ -131,6 +137,10 @@ theorem isVdWBound_iff_vdWNumber_le [Finite κ] : IsVdWBound k κ n ↔ vdWNumbe
     Nat.eq_Ici_of_nonempty_of_upward_closed (exists_isVdWBound k κ)
       fun _ _ hnm hb ↦ hb.mono hnm
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
+
+/-- For finitely many colours the van der Waerden number is a van der Waerden bound. -/
+theorem isVdWBound_vdWNumber (k : ℕ) (κ : Type*) [Finite κ] : IsVdWBound k κ (vdWNumber k κ) :=
+  isVdWBound_iff_vdWNumber_le.2 le_rfl
 
 /-- A van der Waerden bound for progressions of length `k` is one for every shorter length. -/
 theorem IsVdWBound.of_le (h : IsVdWBound k κ n) (hm : m ≤ k) : IsVdWBound m κ n := by
@@ -149,22 +159,18 @@ theorem IsVdWBound.of_injective {κ' : Type*} (h : IsVdWBound k κ' n) {f : κ �
 /-- For finitely many colours the van der Waerden number is monotone in the length of the
 progression. -/
 theorem vdWNumber_mono_left [Finite κ] (hm : m ≤ k) : vdWNumber m κ ≤ vdWNumber k κ :=
-  ((isVdWBound_iff_vdWNumber_le.2 le_rfl).of_le hm).vdWNumber_le
+  ((isVdWBound_vdWNumber k κ).of_le hm).vdWNumber_le
 
-/-- The van der Waerden number is monotone in the colours. -/
+/-- The van der Waerden number is monotone under injections into a finite type of colours. -/
 theorem vdWNumber_le_of_injective {κ' : Type*} [Finite κ'] {f : κ → κ'}
     (hf : Function.Injective f) : vdWNumber k κ ≤ vdWNumber k κ' :=
-  ((isVdWBound_iff_vdWNumber_le.2 le_rfl).of_injective hf).vdWNumber_le
+  ((isVdWBound_vdWNumber k κ').of_injective hf).vdWNumber_le
 
 /-- For finitely many colours the van der Waerden number depends only on the number of colours. -/
 theorem vdWNumber_congr {κ' : Type*} [Finite κ] [Finite κ'] (h : Nat.card κ = Nat.card κ') :
     vdWNumber k κ = vdWNumber k κ' :=
   let ⟨e⟩ := Finite.card_eq.1 h
   le_antisymm (vdWNumber_le_of_injective e.injective) (vdWNumber_le_of_injective e.symm.injective)
-
-/-- The empty progression lies in the empty interval. -/
-theorem isVdWBound_zero (κ : Type*) (n : ℕ) : IsVdWBound 0 κ n :=
-  isVdWBound_iff.2 fun _ ↦ ⟨0, 1, one_pos, by simp, by simp⟩
 
 /-- The van der Waerden number for progressions without terms is `0`. -/
 @[simp]
@@ -195,7 +201,7 @@ theorem vdWNumber_one [Nonempty κ] : vdWNumber 1 κ = 1 := by
 `k · hjNumber (k + 1) κ + 1`. -/
 theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1 := by
   rcases finite_or_infinite κ with hκ | hκ
-  · exact (isVdWBound_of_isHJBound ((isHJBound_iff_hjNumber_le (by omega)).2 le_rfl)).vdWNumber_le
+  · exact (isVdWBound_of_isHJBound (isHJBound_hjNumber (k + 1) κ)).vdWNumber_le
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp
   · -- For infinitely many colours and `k ≥ 1`, an injective colouring has no monochromatic
@@ -241,56 +247,5 @@ theorem vdWNumber_two [Finite κ] [Nonempty κ] : vdWNumber 2 κ = Nat.card κ +
     rw [dite_eq_left (by omega), dite_eq_left (by omega)] at h01
     have := Fin.mk.inj_iff.1 (e.symm.injective h01)
     omega
-
-/-- Every colouring of `{1, …, 9}` with two colours has a monochromatic three-term progression. -/
-theorem isVdWBound_three_fin_two : IsVdWBound 3 (Fin 2) 9 := by
-  -- Check the `2 ^ 9` lists of colours of `1, …, 9`; the entry `0` is not used.
-  have key : ∀ x₁ x₂ x₃ x₄ x₅ x₆ x₇ x₈ x₉ : Fin 2, ∃ a < 8, ∃ d < 5, 0 < a ∧ 0 < d ∧
-      a + 2 * d ≤ 9 ∧
-      [0, x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉][a]? =
-        [0, x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉][a + d]? ∧
-      [0, x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉][a]? =
-        [0, x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉][a + 2 * d]? := by
-    decide +kernel
-  refine isVdWBound_iff.2 fun χ ↦ ?_
-  obtain ⟨a, -, d, -, ha, hd, had, h₁, h₂⟩ :=
-    key (χ 1) (χ 2) (χ 3) (χ 4) (χ 5) (χ 6) (χ 7) (χ 8) (χ 9)
-  have hχ (t : ℕ) (h1 : 1 ≤ t) (h9 : t ≤ 9) :
-      [0, χ 1, χ 2, χ 3, χ 4, χ 5, χ 6, χ 7, χ 8, χ 9][t]? = some (χ t) := by
-    interval_cases t <;> rfl
-  rw [hχ a ha (by omega), hχ _ (by omega) (by omega), Option.some_inj] at h₁ h₂
-  have h (j : ℕ) (hj : j < 3) : χ (a + j * d) = χ a := by
-    interval_cases j
-    · simp
-    · simpa using h₁.symm
-    · exact h₂.symm
-  refine ⟨a, d, hd, fun j hj ↦ mem_Icc.2 ⟨by omega, ?_⟩, fun j hj j' hj' ↦
-    (h j hj).trans (h j' hj').symm⟩
-  have := Nat.mul_le_mul_right d (Nat.lt_succ_iff.1 hj)
-  omega
-
-/-- The colouring `1, 2, 5, 6 ↦ 0`, `3, 4, 7, 8 ↦ 1` of `{1, …, 8}` has no monochromatic
-three-term progression. -/
-theorem not_isVdWBound_three_fin_two : ¬ IsVdWBound 3 (Fin 2) 8 := fun h ↦ by
-  obtain ⟨a, d, hd, hmem, hχ⟩ :=
-    isVdWBound_iff.1 h fun n ↦ if n ∈ ({3, 4, 7, 8} : Finset ℕ) then 1 else 0
-  have h0 := mem_Icc.1 (hmem 0 (by omega))
-  have h2 := mem_Icc.1 (hmem 2 (by omega))
-  have h01 := hχ 0 (by omega) 1 (by omega)
-  have h02 := hχ 0 (by omega) 2 (by omega)
-  have key : ∀ a ∈ Icc 1 6, ∀ d ∈ Icc 1 3, a + 2 * d ≤ 8 →
-      ¬ ((a + 0 * d ∈ ({3, 4, 7, 8} : Finset ℕ) ↔ a + 1 * d ∈ ({3, 4, 7, 8} : Finset ℕ)) ∧
-        (a + 0 * d ∈ ({3, 4, 7, 8} : Finset ℕ) ↔ a + 2 * d ∈ ({3, 4, 7, 8} : Finset ℕ))) := by
-    decide
-  have hiff {p q : Prop} [Decidable p] [Decidable q]
-      (hpq : (if p then 1 else 0 : Fin 2) = if q then 1 else 0) : p ↔ q := by
-    by_cases hp : p <;> by_cases hq : q <;> simp_all
-  exact key a (mem_Icc.2 (by omega)) d (mem_Icc.2 (by omega)) h2.2 ⟨hiff h01, hiff h02⟩
-
-/-- With two colours the van der Waerden number for three-term progressions is `9`. -/
-theorem vdWNumber_three_fin_two : vdWNumber 3 (Fin 2) = 9 :=
-  le_antisymm isVdWBound_three_fin_two.vdWNumber_le
-    (not_lt.1 fun h ↦ not_isVdWBound_three_fin_two
-      (isVdWBound_iff_vdWNumber_le.2 (Nat.lt_succ_iff.1 h)))
 
 end Combinatorics

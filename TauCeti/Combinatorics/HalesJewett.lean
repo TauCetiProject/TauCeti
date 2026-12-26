@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.SetTheory.Cardinal.NatCard
 
@@ -28,9 +29,10 @@ and finitely many colours. The coordinate reindexing operations specialize
 the sum of the letters of a point grows by the number of coordinates where the line varies per
 step (`Combinatorics.Line.sum_val_apply`); this turns lines into arithmetic progressions.
 
-The numbers are monotone in the colours (`hjNumber_le_of_injective`) and, for finitely many
-colours, depend only on how many there are (`hjNumber_congr`). For an alphabet with one letter the
-number is `1` (`hjNumber_one`), and for two letters it is the number of colours (`hjNumber_two`).
+The numbers are monotone under injections into a finite type of colours
+(`hjNumber_le_of_injective`) and, for finitely many colours, depend only on how many there are
+(`hjNumber_congr`). For an alphabet with one letter and a nonempty type of colours the number is `1`
+(`hjNumber_one`), and for two letters it is the number of colours (`hjNumber_two`).
 -/
 
 public section
@@ -65,6 +67,19 @@ theorem Line.sum_val_apply {k n : ℕ} (l : Line (Fin (k + 1)) (Fin n)) (x : Fin
   rcases h : l.idxFun i with _ | c
   · simp [h]
   · simp [h]
+
+/-- The sum of the letters of a point of a combinatorial line in `Fin n → Fin (k + 1)` is at most
+`n * k`. -/
+theorem Line.sum_val_le {k n : ℕ} (l : Line (Fin (k + 1)) (Fin n)) (x : Fin (k + 1)) :
+    ∑ i, (l x i : ℕ) ≤ n * k := by
+  simpa using Finset.sum_le_card_nsmul Finset.univ (fun i ↦ (l x i : ℕ)) k
+    fun i _ ↦ Nat.lt_succ_iff.1 (l x i).isLt
+
+open Finset in
+/-- A combinatorial line varies in at least one coordinate. -/
+theorem Line.card_idxFun_none_pos {α ι : Type*} [Fintype ι] (l : Line α ι) :
+    0 < #{i | l.idxFun i = none} :=
+  card_pos.2 ⟨_, mem_filter.2 ⟨mem_univ _, l.proper.choose_spec⟩⟩
 
 /-- A dimension `n` is a Hales–Jewett bound if every colouring of words in `Fin n → Fin k`
 with colours in `κ` has a monochromatic combinatorial line. -/
@@ -129,7 +144,7 @@ theorem isHJBound_hjNumber (k : ℕ) (κ : Type*) [Finite κ] : IsHJBound k κ (
 /-! ### Changing the colours -/
 
 /-- A Hales–Jewett bound for the colours `κ'` is one for any nonempty type of colours that injects
-into `κ'`. (For empty `κ` and the empty alphabet, `0` is the only bound.) -/
+into `κ'`. -/
 theorem IsHJBound.of_injective [Nonempty κ] {κ' : Type*} (h : IsHJBound k κ' n) {f : κ → κ'}
     (hf : Function.Injective f) : IsHJBound k κ n := by
   refine isHJBound_iff.2 fun C ↦ ?_
@@ -138,7 +153,7 @@ theorem IsHJBound.of_injective [Nonempty κ] {κ' : Type*} (h : IsHJBound k κ' 
   · exact ⟨l, Classical.arbitrary κ, isEmptyElim⟩
   · exact ⟨l, C (l x), fun y ↦ hf ((hc y).trans (hc x).symm)⟩
 
-/-- The Hales–Jewett number is monotone in the colours. -/
+/-- The Hales–Jewett number is monotone under injections into a finite type of colours. -/
 theorem hjNumber_le_of_injective {κ' : Type*} [Finite κ'] {f : κ → κ'}
     (hf : Function.Injective f) : hjNumber k κ ≤ hjNumber k κ' := by
   rcases isEmpty_or_nonempty κ with hκ | hκ
@@ -156,38 +171,37 @@ theorem hjNumber_congr {κ' : Type*} [Finite κ] [Finite κ'] (h : Nat.card κ =
 /-! ### Alphabets with one and two letters -/
 
 /-- In dimension `0` there are no combinatorial lines, so `0` is not a bound for nonempty `κ`. -/
-theorem not_isHJBound_zero [Nonempty κ] : ¬ IsHJBound k κ 0 := fun h ↦
+@[simp]
+theorem not_isHJBound_zero_right [Nonempty κ] : ¬ IsHJBound k κ 0 := fun h ↦
   let ⟨l, _⟩ := isHJBound_iff.1 h fun _ ↦ Classical.arbitrary κ
   l.proper.elim fun i _ ↦ i.elim0
 
-/-- For an alphabet with one letter, a line is a single point, so the Hales–Jewett number is `1`. -/
+/-- For an alphabet with one letter, `1` is a Hales–Jewett bound for every type of colours. -/
+theorem isHJBound_one (κ : Type*) : IsHJBound 1 κ 1 := isHJBound_iff.2 fun C ↦
+  ⟨Line.diagonal _ _, C fun _ ↦ 0, fun _ ↦ congrArg C (Subsingleton.elim _ _)⟩
+
+/-- For an alphabet with one letter and nonempty `κ`, the Hales–Jewett number is `1`. -/
 @[simp]
 theorem hjNumber_one [Nonempty κ] : hjNumber 1 κ = 1 := by
-  have h1 : IsHJBound 1 κ 1 := isHJBound_iff.2 fun C ↦
-    ⟨Line.diagonal _ _, C fun _ ↦ 0, fun x ↦ congrArg C (Subsingleton.elim _ _)⟩
-  refine le_antisymm h1.hjNumber_le (Nat.one_le_iff_ne_zero.2 fun h ↦
-    not_isHJBound_zero (k := 1) (κ := κ) ?_)
+  refine le_antisymm (isHJBound_one κ).hjNumber_le (Nat.one_le_iff_ne_zero.2 fun h ↦
+    not_isHJBound_zero_right (k := 1) (κ := κ) ?_)
   rw [← h, hjNumber_eq_sInf]
-  exact Nat.sInf_mem (s := {n | IsHJBound 1 κ n}) ⟨1, h1⟩
+  exact Nat.sInf_mem (s := {n | IsHJBound 1 κ n}) ⟨1, isHJBound_one κ⟩
 
-/-- **Two letters.** A dimension `n` is a bound for the alphabet `Fin 2` exactly when there are at
-most `n` colours. Among the `n + 1` words `1 ⋯ 1 0 ⋯ 0` two have the same colour, and any two of
-them form a line; colouring a word by its number of `1`s separates the points of every line. -/
+/-- **Two letters.** A dimension `n` is a bound for the alphabet `Fin 2` exactly when `κ` is
+finite with at most `n` elements. -/
 theorem isHJBound_two_iff : IsHJBound 2 κ n ↔ Finite κ ∧ Nat.card κ ≤ n := by
   constructor
   · intro h
-    -- An injection of `Fin (n + 1)` into the colours gives a colouring without monochromatic line.
+    -- Colouring a word by its number of `1`s separates the points of every line, so there is no
+    -- injection of `Fin (n + 1)` into the colours.
     have hno (e : Fin (n + 1) ↪ κ) : False := by
       obtain ⟨l, c, hc⟩ := isHJBound_iff.1 h fun v ↦ e (Fin.ofNat (n + 1) (∑ i, (v i : ℕ)))
-      have hle (x : Fin 2) : ∑ i, (l x i : ℕ) < n + 1 := by
-        have := Finset.sum_le_card_nsmul Finset.univ (fun i ↦ (l x i : ℕ)) 1 fun i _ ↦
-          Nat.lt_succ_iff.1 (l x i).isLt
-        rw [Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul, Nat.mul_one] at this
-        exact Nat.lt_succ_of_le this
+      have hle (x : Fin 2) : ∑ i, (l x i : ℕ) < n + 1 :=
+        Nat.lt_succ_of_le ((l.sum_val_le x).trans_eq (Nat.mul_one n))
       have heq := congrArg Fin.val (e.injective ((hc 0).trans (hc 1).symm))
       simp only [Fin.val_ofNat, Nat.mod_eq_of_lt (hle _)] at heq
-      have hpos : 0 < Finset.card {i | l.idxFun i = none} :=
-        Finset.card_pos.2 ⟨_, Finset.mem_filter.2 ⟨Finset.mem_univ _, l.proper.choose_spec⟩⟩
+      have hpos := l.card_idxFun_none_pos
       have := l.sum_val_apply 1
       rw [Fin.val_one, one_mul] at this
       omega
@@ -197,14 +211,13 @@ theorem isHJBound_two_iff : IsHJBound 2 κ n ↔ Finite κ ∧ Nat.card κ ≤ n
     exact hno ((Fin.castLEEmb hlt).trans (Finite.equivFin κ).symm.toEmbedding)
   · rintro ⟨_, hn⟩
     refine isHJBound_iff.2 fun C ↦ ?_
+    -- Two of the `n + 1` words `1 ⋯ 1 0 ⋯ 0` have the same colour, and any two of them form a line.
     let w (j : Fin (n + 1)) (i : Fin n) : Fin 2 := if (i : ℕ) < j then 1 else 0
-    have hw : ¬ Function.Injective fun j ↦ C (w j) := fun hinj ↦ by
-      have := Nat.card_le_card_of_injective _ hinj
-      rw [Nat.card_fin] at this
-      omega
-    obtain ⟨a, b, hC, hab⟩ := Function.not_injective_iff.1 hw
+    let := Fintype.ofFinite κ
+    obtain ⟨a, b, hab, hC⟩ := Fintype.exists_ne_map_eq_of_card_lt (fun j ↦ C (w j)) (by
+      simpa [Nat.card_eq_fintype_card] using Nat.lt_succ_of_le hn)
     wlog hlt : a < b generalizing a b
-    · exact this b a hC.symm hab.symm (lt_of_le_of_ne (not_lt.1 hlt) hab.symm)
+    · exact this b a hab.symm hC.symm (lt_of_le_of_ne (not_lt.1 hlt) hab.symm)
     -- The line that varies exactly on the coordinates between `a` and `b`.
     let l : Line (Fin 2) (Fin n) :=
       { idxFun := fun i ↦ if (i : ℕ) < a then some 1 else if (i : ℕ) < b then none else some 0
