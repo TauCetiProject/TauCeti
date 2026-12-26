@@ -133,8 +133,6 @@ private lemma exists_common_pentagon {ι : Type w} (hι : HasCardinalLT ι κ)
       ∀ i, (X i).left.obj.hom ≫ G.map (f i) ≫ G.map u.left.hom = F.map (f i) ≫ σ := by
   have := G.preservesColimitsOfShape_of_isCardinalAccessible_of_essentiallySmall κ
     (CostructuredArrow (isCardinalPresentable K κ).ι E.obj)
-  have : IsFiltered (CostructuredArrow (isCardinalPresentable K κ).ι E.obj) :=
-    isFiltered_of_isCardinalFiltered _ κ
   obtain ⟨T₁, u₀, σ₀, hσ₀⟩ := IsCardinalPresentable.exists_hom_above_of_isColimit κ
     (isColimitOfPreserves G ((isCardinalPresentable K κ).ι.denseAt E.obj)) (F.map T.hom ≫ E.hom) T
   dsimp at u₀ σ₀ hσ₀
@@ -142,17 +140,13 @@ private lemma exists_common_pentagon {ι : Type w} (hι : HasCardinalLT ι κ)
   choose T₁' u₁ σ₁ hσ₁ hσ₁' using fun i ↦ exists_pentagon κ E (X i) u₀ (f i) (hf i)
   -- The index `none` stands for the first map `σ₀`; it is needed when `ι` is empty.
   let T₂ : Option ι → CostructuredArrow (isCardinalPresentable K κ).ι E.obj
-    | none => T₁
-    | some i => T₁' i
+    | none => T₁ | some i => T₁' i
   let ν : ∀ j, T ⟶ T₂ j
-    | none => u₀
-    | some i => u₀ ≫ u₁ i
+    | none => u₀ | some i => u₀ ≫ u₁ i
   let σ₂ : ∀ j, F.obj T.left.obj ⟶ G.obj (T₂ j).left.obj
-    | none => σ₀
-    | some i => σ₁ i
+    | none => σ₀ | some i => σ₁ i
   have hσ₂ : ∀ j, σ₂ j ≫ G.map (T₂ j).hom = F.map T.hom ≫ E.hom
-    | none => hσ₀
-    | some i => (hσ₁' i).symm
+    | none => hσ₀ | some i => (hσ₁' i).symm
   have hJ : HasCardinalLT (Option ι) κ := by
     rwa [hasCardinalLT_option_iff _ _ (Cardinal.IsRegular.aleph0_le Fact.out)]
   obtain ⟨U, u, a, ha, h⟩ := G.exists_common_stage κ hJ E.obj ν σ₂ hσ₂
