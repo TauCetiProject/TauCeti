@@ -25,6 +25,7 @@ value-group ramification index `(valuation L).ramificationIdx K` and the relativ
   `TauCeti.isTotallyRamified_iff_ramificationIdx_eq_finrank`, and
   `TauCeti.realAddValOver_valuation_coe_unit`: identification with `ramificationIndex K L` and
   `IsTotallyRamified K L` for any subfield `K` of a nonarchimedean local field `L`.
+* `TauCeti.ramificationIndex_le_finrank`: `e(L/K) ≤ [L : K]` if `L` is finite over `K`.
 
 ## References
 
@@ -82,6 +83,13 @@ theorem ramificationIdx_valuation_eq_ramificationIndex :
   rw [(valuation L).isEquiv_discreteNormalization.symm.ramificationIdx_eq,
     Valuation.ramificationIdx_def, htop, Subgroup.relIndex_top_right,
     ← Subgroup.index_map_equiv _ normalizedValuationUnitsEquiv, hmap, ramificationIndex_def]
+
+/-- For a nonarchimedean local field `L` finite over a subfield `K`, the ramification index is at
+most the degree: `e(L/K) ≤ [L : K]`. -/
+theorem ramificationIndex_le_finrank [Module.Finite K L] :
+    ramificationIndex K L ≤ Module.finrank K L := by
+  rw [← ramificationIdx_valuation_eq_ramificationIndex]
+  exact (valuation L).ramificationIdx_le_finrank
 
 /-- `L / K` is totally ramified iff `(valuation L).ramificationIdx K = Module.finrank K L`. -/
 theorem isTotallyRamified_iff_ramificationIdx_eq_finrank :
