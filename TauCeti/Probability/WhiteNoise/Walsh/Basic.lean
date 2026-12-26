@@ -27,7 +27,8 @@ null event. Times are counted from the initial time `t₀` of the noise.
 
 The definition is the space-time analogue of `TauCeti.Probability.IsItoIntegral`, the Itô integral
 against Brownian motion, at a fixed time instead of as a continuous process. As in
-`TauCeti.Probability.isItoIntegral_unique`, uniqueness follows from the energy estimate.
+`TauCeti.Probability.isItoIntegral_unique`, uniqueness follows from the energy estimate. This
+estimate and its consequences assume that `ν` is s-finite.
 
 ## Main definitions
 
@@ -37,7 +38,7 @@ against Brownian motion, at a fixed time instead of as a continuous process. As 
 
 * `TauCeti.IsWalshIntegral.ae_fieldEnergy_lt_top`: the integrand has almost surely finite energy.
 * `TauCeti.IsWalshIntegral.aestronglyMeasurable_filtration`: the integral up to `T` is known at the
-  time `T`.
+  time `T`, up to a null event.
 * `TauCeti.IsWalshIntegral.measure_le_abs_le`: the energy estimate
   `P(ε ≤ |I|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`.
 * `TauCeti.IsWalshIntegral.ae_eq`: the integral is unique up to a null event.

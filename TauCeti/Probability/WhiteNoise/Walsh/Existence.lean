@@ -36,15 +36,16 @@ of the elementary integrands corresponds to `TauCeti.SimpleProcess.exists_eLpNor
 ## Main results
 
 * `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
-* `TauCeti.IsWalshIntegral.exists_of_tendsto`: the limit in energy of fields that have Walsh
-  integrals has one.
+* `TauCeti.IsWalshIntegral.exists_of_tendsto`: a predictable field that is the limit in energy, in
+  probability, of fields that have Walsh integrals has one.
 * `TauCeti.exists_isWalshIntegral`: existence of the integral, and
   `TauCeti.exists_isWalshIntegral_iff`: the exact domain of the integral.
 * `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub`: if the integrands converge in mean energy, the
   integrals converge in `L²`.
-* `TauCeti.IsWalshIntegral.integral_eq_zero`: the mean is zero.
+* `TauCeti.IsWalshIntegral.integral_eq_zero`: the mean is zero if the mean energy is finite.
 * `TauCeti.IsWalshIntegral.lintegral_enorm_sq`, `TauCeti.IsWalshIntegral.integral_sq` and
-  `TauCeti.IsWalshIntegral.integral_mul`: the isometry, also in polarized form.
+  `TauCeti.IsWalshIntegral.integral_mul`: the isometry for finite mean energy, also in
+  polarized form.
 
 ## References
 

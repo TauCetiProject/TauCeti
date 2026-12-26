@@ -23,9 +23,10 @@ of `E`. These are the integrands of stochastic integrals against a space-time no
 `(0, T] × E` is measured by the energy `∫_(0,T] ∫_E g(s, y)² ν(dy) ds`, a random variable with
 values in `[0, ∞]`.
 
-The energy is a predictable process in the horizon `T`, so a field may be switched off as soon as
-its energy exceeds a level `c`, without looking into the future. The field so obtained has energy at
-most `c`, and it is the original field on the event where the energy up to `T` is at most `c`.
+For a predictable field and an s-finite measure `ν`, the energy is a predictable process in the
+horizon `T`, so the field may be switched off as soon as its energy exceeds a level `c`, without
+looking into the future. The field so obtained has energy at most `c`, and up to `T` it is the
+original field on the event where the energy up to `T` is at most `c`.
 For processes without a space variable, `TauCeti.Probability.Process.AccumulatedEnergy` has the
 corresponding energy, and a cutoff once it is infinite.
 
@@ -50,8 +51,8 @@ corresponding energy, and a cutoff once it is infinite.
 * `TauCeti.IsPredictableField.fieldEnergyCutoff`: the cutoff field is predictable.
 * `TauCeti.fieldEnergy_fieldEnergyCutoff_le`: its energy is at most `c`.
 * `TauCeti.tendstoInFieldEnergy_of_tendsto_lintegral` and
-  `TauCeti.tendstoInFieldEnergy_of_ae_tendsto`: convergence of the energies in mean or almost surely
-  implies convergence in energy, in probability.
+  `TauCeti.tendstoInFieldEnergy_of_ae_tendsto`: if the energies of the differences `f i - g` tend to
+  zero in mean or almost surely, then `f i` converges to `g` in energy, in probability.
 * `TauCeti.IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff`: a predictable field of almost
   surely finite energy is the limit in energy of its cutoffs.
 
@@ -448,7 +449,7 @@ theorem tendstoInFieldEnergy_of_tendsto_lintegral
     TendstoInFieldEnergy P ν T f l g := fun _ hε ↦
   tendsto_measure_ge_of_tendsto_lintegral (.of_forall hfg) h hε
 
-/-- Convergence of the mean energies of the differences to zero is convergence in `L²`, in time,
+/-- If the mean energies of the differences tend to zero, the fields converge in `L²`, in time,
 sample point and space. -/
 theorem tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy [SFinite P] [SFinite ν]
     (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)

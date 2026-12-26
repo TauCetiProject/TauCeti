@@ -24,10 +24,11 @@ An integrand has many representations as a linear combination, and the resulting
 only almost surely. So we work with the space of all pairs of an integrand and an integral process
 that come from a common representation.
 
-The two estimates are the isometry `E[R_T²] = E ∫_(0,T] ∫_E g(s, y)² ν(dy) ds`, which extends the
-integral to square integrable integrands, and the energy estimate
-`P(ε ≤ |R_T|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`, which extends it to integrands whose
-energy is only almost surely finite. The second follows from the first by switching the integrand
+There are two estimates, for s-finite `ν`. The isometry
+`E[R_T²] = E ∫_(0,T] ∫_E g(s, y)² ν(dy) ds` extends the integral to square integrable integrands.
+The energy estimate
+`P(ε ≤ |R_T|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)` extends it to integrands whose energy
+is only almost surely finite. The second follows from the first by switching the integrand
 off, on a fine time grid, when its energy exceeds `δ`. This is the method of
 `TauCeti.Probability.BrownianMotion.Integral.Energy.Bound`, which proves the estimate for elementary
 integrals against Brownian motion.
