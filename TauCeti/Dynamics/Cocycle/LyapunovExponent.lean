@@ -65,6 +65,8 @@ here.
   degree, which is the sum of all the exponents, is `log |det B|`.
 * `TauCeti.lyapunovExponent_succ_le`: where the cocycle is invertible and the growth rates
   exist, consecutive exponents are in decreasing order.
+* `TauCeti.antitoneOn_lyapunovExponent_of_tendsto`: the resulting order on all indices below
+  the dimension.
 
 ## References
 
@@ -215,16 +217,25 @@ theorem lyapunovExponent_succ_le (hx : ∀ n, IsUnit (cocycle A T n x))
   have hle : lyapunovSum A T i x + lyapunovSum A T (i + 2) x ≤
       2 * lyapunovSum A T (i + 1) x := by
     refine le_of_tendsto_of_tendsto' (h₀.add h₂) (h₁.const_mul 2) fun n ↦ ?_
-    have hpos {k : ℕ} (hk : k ≤ finrank ℝ E) : 0 < wedgeNorm k (cocycle A T n x) :=
-      wedgeNorm_pos (isHomeomorph_of_isUnit (hx n)).injective hk
-    have hp₀ := hpos (k := i) (by omega)
-    have hp₂ := hpos (k := i + 2) (by omega)
-    have hlog := Real.log_le_log (mul_pos hp₀ hp₂)
-      (wedgeNorm_mul_wedgeNorm_le_sq i (cocycle A T n x))
-    rw [Real.log_mul hp₀.ne' hp₂.ne', Real.log_pow, Nat.cast_ofNat] at hlog
-    have := mul_le_mul_of_nonneg_left hlog (inv_nonneg.2 (n.cast_nonneg : (0 : ℝ) ≤ n))
-    linarith
+    have hrank :
+        finrank ℝ (LinearMap.range ((cocycle A T n x : E →L[ℝ] E) : E →ₗ[ℝ] E)) = finrank ℝ E :=
+      LinearMap.finrank_range_of_inj (isHomeomorph_of_isUnit (hx n)).injective
+    rw [← mul_add, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left
+      (log_wedgeNorm_add_log_wedgeNorm_le (by rw [hrank]; omega)) (inv_nonneg.2 n.cast_nonneg)
   simp only [lyapunovExponent_def, add_assoc, Nat.reduceAdd]
   linarith
+
+/-- Where the cocycle is invertible and the volume growth rates through the top degree
+exist, the Lyapunov exponents decrease on the indices below the dimension. -/
+theorem antitoneOn_lyapunovExponent_of_tendsto (hx : ∀ n, IsUnit (cocycle A T n x))
+    (hlim : ∀ k ≤ finrank ℝ E, ∃ l,
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop (𝓝 l)) :
+    AntitoneOn (fun i ↦ lyapunovExponent A T i x) (Set.Iio (finrank ℝ E)) := by
+  have h k (hk : k ≤ finrank ℝ E) := tendsto_lyapunovSum_iff.2 (hlim k hk)
+  refine antitoneOn_of_add_one_le Set.ordConnected_Iio fun i _ _ hi ↦ ?_
+  rw [Set.mem_Iio] at hi
+  exact lyapunovExponent_succ_le hx hi (h i (by omega)) (h (i + 1) (by omega))
+    (h (i + 2) (by omega))
 
 end TauCeti

@@ -33,6 +33,8 @@ module `k` stays exact.
 * `TauCeti.graphCoefficientSequence`: the coefficient sequence
   `M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M)`, made of the constant cochains `TauCeti.constCochain`
   and precomposition with the boundary.
+* `TauCeti.graphCoefficientSequenceMap`: the morphism of coefficient sequences induced by a
+  morphism of representations.
 
 ## Main results
 
@@ -153,6 +155,40 @@ theorem graphCoefficientSequence_f (s t : E →[G] V) (M : Rep.{u} k G) :
 @[simp]
 theorem graphCoefficientSequence_g (s t : E →[G] V) (M : Rep.{u} k G) :
     (graphCoefficientSequence k s t M).g = (MonoidalClosed.pre (graphBoundary k s t)).app M :=
+  (rfl)
+
+/-- The morphism of coefficient sequences of a `G`-graph that a morphism `f : M ⟶ M'` of
+representations induces: `f` itself, and postcomposition with `f` on the cochains on the vertices
+and on the edges. -/
+def graphCoefficientSequenceMap (s t : E →[G] V) {M M' : Rep.{u} k G}
+    (f : M ⟶ M') : graphCoefficientSequence k s t M ⟶ graphCoefficientSequence k s t M' where
+  τ₁ := f
+  τ₂ := (Rep.ihom (Rep.ofMulAction k G V)).map f
+  τ₃ := (Rep.ihom (Rep.ofMulAction k G E)).map f
+  comm₁₂ := by
+    refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦
+      LinearMap.ext fun x ↦ ?_
+    -- Both sides send `m` to the cochain `x ↦ ε x • f m`. The composites on the two sides are
+    -- applied definitionally: `(f ≫ g).hom m` is `g.hom (f.hom m)`.
+    refine (constCochain_hom_apply k V M' (f.hom m) x).trans ?_
+    refine (map_smul f.hom _ m).symm.trans ?_
+    exact (congrArg f.hom (constCochain_hom_apply k V M m x).symm).trans
+      (LinearMap.congr_fun (Rep.ihom_map_hom_apply _ f ((constCochain k V M).hom m)) x).symm
+  comm₂₃ := ((MonoidalClosed.pre (graphBoundary k s t)).naturality f).symm
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₁ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₁ = f :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₂ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₂ = (Rep.ihom (Rep.ofMulAction k G V)).map f :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₃ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₃ = (Rep.ihom (Rep.ofMulAction k G E)).map f :=
   (rfl)
 
 /-- If the oriented chain sequence of a `G`-graph is short exact, so is its coefficient sequence

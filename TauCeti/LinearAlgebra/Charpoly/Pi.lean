@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Pi
 
@@ -57,10 +58,8 @@ together, with multiplicity. -/
 theorem aroots_charpoly_piMap (S : Type*) [CommRing S] [IsDomain S] [Algebra R S]
     (f : ∀ i, Module.End R (M i)) :
     (piMap f).charpoly.aroots S = ∑ i, (f i).charpoly.aroots S := by
-  rw [charpoly_piMap, Polynomial.aroots_def, Polynomial.map_prod, Polynomial.roots_prod _ _
-    (Finset.prod_ne_zero_iff.mpr fun i _ ↦ ((f i).charpoly_monic.map _).ne_zero)]
-  -- A finite sum of multisets is by definition the `Multiset.bind` over the index set.
-  rfl
+  rw [charpoly_piMap,
+    Polynomial.aroots_prod _ _ fun i _ ↦ ((f i).charpoly_monic.map _).ne_zero]
 
 end LinearMap
 

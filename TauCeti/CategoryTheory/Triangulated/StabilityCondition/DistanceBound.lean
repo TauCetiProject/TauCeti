@@ -118,10 +118,9 @@ the left of the line through `exp (iπc)`. -/
 private theorem im_Z_mul_exp_nonneg_of_interval_eq
     (h : σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1)))
     (hφ : φ ∈ Ioc c (c + 1)) (hE : σ.slicing.P φ E) :
-    0 ≤ (τ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * c) : ℝ) * Complex.I)).im := by
-  have := τ.im_Z_mul_exp_nonpos_of_interval_Icc (E := E) (φ := c + 1) (τ.slicing.interval_mono
-    (Ioc_subset_Icc_self.trans (by simp)) _ (h ▸ σ.slicing.P_le_interval hφ E hE))
-  rwa [mul_add_one, Complex.im_mul_exp_add_pi, neg_nonpos] at this
+    0 ≤ (τ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * c) : ℝ) * Complex.I)).im :=
+  τ.im_Z_mul_exp_nonneg_of_interval_Icc
+    (τ.slicing.interval_mono Ioc_subset_Icc_self _ (h ▸ σ.slicing.P_le_interval hφ E hE))
 
 variable (h : σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1)))
   (hW : ∀ {θ : ℝ} {A : C}, σ.slicing.P θ A →

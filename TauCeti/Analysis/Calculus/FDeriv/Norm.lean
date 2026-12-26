@@ -25,7 +25,8 @@ At a local extremum of the norm of a map, its derivative is orthogonal to its va
 particular, the derivative of a map into a sphere is tangent to the sphere. Away from the origin,
 a vanishing derivative of a norm-composition forces the one-dimensional profile derivative to
 vanish, and a radial function on a real inner product space has Fréchet derivatives of equal
-operator norm at points of equal norm (`TauCeti.norm_fderiv_eq_of_norm_eq`). Moreover, along any
+operator norm at points of equal norm (`TauCeti.norm_fderiv_eq_of_norm_eq`), and equal outward
+radial derivatives there (`TauCeti.fderiv_inv_norm_smul_eq_of_norm_eq`). Moreover, along any
 unit ray a radial function's one-dimensional derivative is bounded in norm by the operator norm of
 its Fréchet derivative (`TauCeti.norm_deriv_comp_smul_le`), and a
 function that is nonincreasing in the norm has derivatives of equal norm at any two points of one
@@ -96,6 +97,18 @@ theorem norm_fderiv_eq_of_norm_eq {v : F → E} (hrad : ∀ x y, ‖x‖ = ‖y�
   rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, hcomp, Submodule.reflection_sub hxy] at h
   have hnorm := congrArg norm h
   simpa only [ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using hnorm
+
+/-- The outward radial derivative of a radial function `v : F → E` on a real inner product space
+depends only on the norm of the point, without any differentiability hypothesis on `v`. -/
+theorem fderiv_inv_norm_smul_eq_of_norm_eq {v : F → E} (hrad : ∀ x y, ‖x‖ = ‖y‖ → v x = v y)
+    {x y : F} (hxy : ‖x‖ = ‖y‖) :
+    fderiv ℝ v x (‖x‖⁻¹ • x) = fderiv ℝ v y (‖y‖⁻¹ • y) := by
+  -- The reflection exchanging `x` and `y` preserves `v`.
+  set R := (ℝ ∙ (x - y))ᗮ.reflection.toContinuousLinearEquiv
+  have hRx : R x = y := Submodule.reflection_sub hxy
+  have hR : v ∘ R = v := funext fun z ↦ hrad _ _ (LinearIsometryEquiv.norm_map _ z)
+  conv_lhs => rw [← hR, R.comp_right_fderiv]
+  simp [hRx, hxy]
 
 /-- Along a unit ray `s ↦ s • e₀` at `r > 0`, the derivative of a radial function `v : F → E`
 on a real inner product space has norm bounded by `‖fderiv ℝ v (r • e₀)‖`. -/

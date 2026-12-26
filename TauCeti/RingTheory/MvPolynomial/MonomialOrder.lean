@@ -55,6 +55,11 @@ the images of the generators of the Lazard ring in a polynomial ring.
   is at most its degree.
 * `MonomialOrder.withBotDegree_sub_lt`: if `q` has degree at most that of `f ≠ 0` and the same
   coefficient of `X^(deg f)`, then `f - q` has smaller degree than `f`.
+* `MonomialOrder.degree_monomial_sub_monomial_of_lt`, `leadingCoeff_monomial_sub_monomial_of_lt`:
+  if `w ≺ u` and `c ≠ 0`, then `c X^u - d X^w` has leading exponent `u`, leading coefficient `c`.
+* `MonomialOrder.exists_monic_monomial_sub_monomial_sub_C`: if `X^d` does not divide `X^e`, because
+  some variable has a larger exponent in `d`, then `X^d - b X^e - c` is monic with leading monomial
+  `X^d` for some monomial order.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
 * `MvPolynomial.X_pow_ne_zero`, `MonomialOrder.degree_X_pow`, `MonomialOrder.leadingCoeff_X_pow`
@@ -251,6 +256,46 @@ theorem degree_sub_lt [CommRing R] {f q : MvPolynomial σ R} (hfq : f - q ≠ 0)
   rw [m.toSyn.injective heq, mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, hqf, leadingCoeff,
     sub_self] at hmem
   exact hmem rfl
+
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading exponent `u`. -/
+theorem degree_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.degree (monomial u c - monomial w d) = u := by
+  have hu : m.degree (monomial u c) = u := by classical rw [degree_monomial, ite_eq_right hc]
+  rw [degree_sub_of_lt (by rw [hu]; exact (m.degree_monomial_le d).trans_lt h), hu]
+
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading coefficient `c`. -/
+theorem leadingCoeff_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.leadingCoeff (monomial u c - monomial w d) = c := by
+  classical simp [leadingCoeff, m.degree_monomial_sub_monomial_of_lt hc d h, coeff_monomial,
+    ne_of_apply_ne m.toSyn h.ne']
+
+/-- If the exponent of some variable is larger in `d` than in `e`, then `X^d - b X^e - c` is monic
+with leading monomial `X^d` for some monomial order. -/
+theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [Finite σ] [CommRing R] [Nontrivial R]
+    {d e : σ →₀ ℕ} {i : σ} (h : e i < d i) (b c : R) :
+    ∃ o : MonomialOrder.{u, u} σ, o.Monic (monomial d 1 - monomial e b - C c) ∧
+      o.degree (monomial d 1 - monomial e b - C c) = d := by
+  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
+  have : NeZero n := ⟨by rintro rfl; exact (f i).elim0⟩
+  -- the lexicographic order for a linear order of the variables in which `i` comes first
+  let : LinearOrder σ := .lift' _ (f.trans (Equiv.swap (f i) 0)).injective
+  have hi (j : σ) : i ≤ j := by
+    -- the order is pulled back along this composite, by definition
+    change Equiv.swap (f i) 0 (f i) ≤ _
+    rw [Equiv.swap_apply_left]
+    exact Fin.zero_le _
+  have : WellFoundedGT σ := Finite.to_wellFoundedGT
+  let o : MonomialOrder σ := .lex
+  have hed : e ≺[o] d :=
+    lex_lt_iff.2 (Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩)
+  have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed
+  have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e b) := by
+    rw [o.degree_C, hdeg, map_zero, o.toSyn_lt_iff_ne_zero]
+    rintro rfl
+    exact Nat.not_lt_zero _ h
+  exact ⟨o, (o.leadingCoeff_sub_of_lt hC).trans
+    (o.leadingCoeff_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed),
+    (o.degree_sub_of_lt hC).trans hdeg⟩
 
 /-- A monomial multiple `c X^a * b` has degree at most `a + deg b`. -/
 theorem toSyn_degree_monomial_mul_le [CommSemiring R] (a : σ →₀ ℕ) (c : R)
