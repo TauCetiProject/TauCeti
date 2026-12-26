@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.Algebra.Polynomial.Module.Regular
 import Mathlib.Algebra.Polynomial.GroupRingAction
 import Mathlib.Algebra.Polynomial.Lifts
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Derivations vanish over the invariants away from the inertia
@@ -65,25 +66,6 @@ namespace Derivation
 variable {R S B L G : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing B] [Algebra S B]
   [CommRing L] [Algebra S L] [Module R L] [Group G] [MulSemiringAction G B]
 
-/-- The derivative at `x` of the orbit polynomial `prodXSubSMul G A x` is the product of the
-displacements `x - x'` over the conjugates `x' ≠ x`, each taken once. -/
-private theorem eval_derivative_prodXSubSMul {A : Type*} [CommRing A] [MulSemiringAction G A]
-    [Fintype G] (x : A) [Fintype (G ⧸ MulAction.stabilizer G x)]
-    [DecidableEq (G ⧸ MulAction.stabilizer G x)] :
-    (prodXSubSMul G A x).derivative.eval x =
-      ∏ q ∈ Finset.univ.erase ((1 : G) : G ⧸ MulAction.stabilizer G x),
-        (x - MulAction.ofQuotientStabilizer G x q) := by
-  have hfac : prodXSubSMul G A x = (X - C x) *
-      ∏ q ∈ Finset.univ.erase ((1 : G) : G ⧸ MulAction.stabilizer G x),
-        (X - C (MulAction.ofQuotientStabilizer G x q)) := by
-    have h := Finset.mul_prod_erase Finset.univ
-      (fun q ↦ X - C (MulAction.ofQuotientStabilizer G x q)) (Finset.mem_univ ((1 : G) : G ⧸ _))
-    rw [MulAction.ofQuotientStabilizer_mk, one_smul] at h
-    rw [h, prodXSubSMul]
-    congr!
-  rw [hfac, derivative_mul]
-  simp [eval_prod]
-
 /-- The orbit polynomial step. Let `c` be a polynomial over `S` whose conjugates `γ • c ≠ c` over
 `B` all differ from `c` modulo the prime `Q`. Then a derivation vanishing on the invariant elements
 kills `c` once extended coefficientwise to polynomials: the orbit polynomial of `c` has invariant
@@ -122,8 +104,8 @@ private theorem mapCoeffs_eq_zero_of_forall_map_sub_smul_ne_zero [Finite G] [IsD
   rw [hpc, map_zero, hcoeff, map_zero, zero_add] at h
   -- The derivative at `x` is the product of the displacements, which is nonzero modulo `Q`.
   have hprod : (f (p.derivative.eval c)).map (Ideal.Quotient.mk Q) ≠ 0 := by
-    rw [← eval_map_apply, ← derivative_map, hp, hx, eval_derivative_prodXSubSMul,
-      Polynomial.map_prod]
+    rw [← eval_map_apply, ← derivative_map, hp, hx,
+      TauCeti.MulSemiringAction.eval_derivative_prodXSubSMul, Polynomial.map_prod]
     refine Finset.prod_ne_zero_iff.2 fun q hq ↦ ?_
     induction q using QuotientGroup.induction_on with | H γ =>
     refine hc γ fun hγ ↦ Finset.ne_of_mem_erase hq ?_

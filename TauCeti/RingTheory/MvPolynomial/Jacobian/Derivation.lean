@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Ideal.Height
 
 /-!
@@ -61,23 +62,12 @@ theorem algebraMap_aeval_jacobian_ne_zero {c : σ → S} (hc : Function.Bijectiv
   obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
   -- The derivation `s ↦ ∑ₖ vₖ φ ((∂ s / ∂ Yₖ) (c))`, with `s` written as a polynomial in `c`.
   let e := AlgEquiv.ofBijective (aeval c) hc
-  let d : S →ₗ[K] L := ∑ k, v k • ((IsScalarTower.toAlgHom K S L).toLinearMap ∘ₗ
-    (aeval c).toLinearMap ∘ₗ (pderiv k).toLinearMap ∘ₗ e.symm.toLinearMap)
-  have hd (q : MvPolynomial σ K) :
-      d (aeval c q) = ∑ k, v k * algebraMap S L (aeval c (pderiv k q)) := by
-    have hq : e.symm (aeval c q) = q := e.symm_apply_apply q
-    simp [d, hq]
-  let δ : Derivation K S L := Derivation.mk' d fun a b ↦ by
-    obtain ⟨p, rfl⟩ := hc.2 a
-    obtain ⟨q, rfl⟩ := hc.2 b
-    rw [← map_mul, hd, hd, hd, Algebra.smul_def, Algebra.smul_def, Finset.mul_sum, Finset.mul_sum,
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul]
-    ring
+  let δ : Derivation K S L :=
+    ∑ k, v k • (Algebra.linearMap S L).compDer ((pderiv k).conjAlgEquiv e)
   have hδ (q : MvPolynomial σ K) :
       δ (aeval c q) = ∑ k, v k * algebraMap S L (aeval c (pderiv k q)) := by
-    rw [Derivation.coe_mk', hd]
+    have hq : e.symm (aeval c q) = q := e.symm_apply_apply q
+    simp [δ, Derivation.conjAlgEquiv_apply, hq, e]
   -- `δ` kills every `Pᵢ (c)`, the entries of the kernel equation, so it is zero; but `δ cₖ = vₖ`.
   have hδ0 := h δ fun i ↦ by
     simpa [hδ, Matrix.mulVec, dotProduct, mul_comm] using congrFun hv i

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Inertia
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Derivation
@@ -77,11 +78,8 @@ theorem isUnit_det_pderiv_of_aeval_eq [Finite G] (ρ : Representation K G V)
   have hB : (dual (ρ.comp ρ.pseudoreflectionSubgroup.subtype)).symmetricAlgebraInvariants = B := by
     rw [dual_comp, ρ.dual.symmetricAlgebraInvariants_comp_subtype]
   let c : σ → B := Subalgebra.equivOfEq _ _ hB ∘ g
-  have hc : Function.Bijective (aeval (R := K) c) := by
-    have : aeval (R := K) c = (Subalgebra.equivOfEq _ _ hB : _ →ₐ[K] B).comp (aeval g) :=
-      algHom_ext fun k ↦ by simp [c]
-    rw [this]
-    exact (Subalgebra.equivOfEq _ _ hB).bijective.comp hg
+  have hc : Function.Bijective (aeval (R := K) c) :=
+    (bijective_aeval_algEquiv_comp_iff _).2 hg
   rw [← TauCeti.jacobian_eq_det]
   refine TauCeti.isUnit_jacobian_of_forall_height_eq_one hc P fun Q _ hQ δ hδ ↦ ?_
   -- The residual group has trivial inertia at `Q`, so derivations into the residue field of `Q`
