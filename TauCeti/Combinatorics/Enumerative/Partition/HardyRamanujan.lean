@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import Mathlib.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.Asymptotics.CircleMethod
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.Enumerative.Partition.MinorArc
@@ -39,6 +38,9 @@ as `z → 0` in the cone `|Im z| ≤ Re z`, and at `z = t + iθ` with `t ≤ |θ
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Proposition VIII.6, (72), p. 578.
 * NIST Digital Library of Mathematical Functions, 27.14.8, <https://dlmf.nist.gov/27.14>.
+* B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>, commit `8341dcc`), whose
+  `COMB/Asymptotics/HardyRamanujan.lean` also proves the formula, by the circle method for the
+  partition generating function alone (`COMB.isEquivalent_card_partition`).
 -/
 
 public section
@@ -157,20 +159,11 @@ theorem isEquivalent_log_card_partition :
 theorem tendsto_card_partition_succ_div :
     Tendsto (fun n : ℕ ↦
       (Fintype.card (Nat.Partition (n + 1)) : ℝ) / Fintype.card (Nat.Partition n)) atTop (𝓝 1) := by
-  have hsqrt : Tendsto (fun x : ℝ ↦ √(x + 1) - √x) atTop (𝓝 0) := by
-    have h := Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.mul
-      (tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop)
-    rw [mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    have := (Real.sqrt_pos.2 hx).ne'
-    rw [Function.comp_apply]
-    field_simp
   have hexp : Tendsto (fun n : ℕ ↦ Real.exp (π * √(2 / 3) * (√((n : ℝ) + 1) - √n)) *
       (n / ((n : ℝ) + 1))) atTop (𝓝 1) := by
     simpa using (Real.continuous_exp.tendsto _ |>.comp
-      ((hsqrt.comp tendsto_natCast_atTop_atTop).const_mul (π * √(2 / 3)))).mul
-        (tendsto_natCast_div_add_atTop (1 : ℝ))
+      ((Real.tendsto_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop).const_mul
+        (π * √(2 / 3)))).mul (tendsto_natCast_div_add_atTop (1 : ℝ))
   refine ((isEquivalent_card_partition.comp_tendsto (tendsto_add_atTop_nat 1)).div
     isEquivalent_card_partition).symm.tendsto_nhds (hexp.congr' ?_)
   filter_upwards [eventually_gt_atTop 0] with n hn

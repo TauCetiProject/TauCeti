@@ -30,6 +30,10 @@ approximation (`TauCeti.isEquivalent_integral_majorArc`), and the rest is neglig
 
 * `TauCeti.isEquivalent_coeff_of_saddleCone`: the asymptotic formula for `aₙ`.
 
+The argument generalizes the final step for the partition function in B. Braams, `lean-COMB`
+(<https://github.com/bjbraams/lean-COMB>), files `COMB/Asymptotics/HardyRamanujan/Split.lean` and
+`COMB/Asymptotics/HardyRamanujan.lean`.
+
 ## References
 
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,

@@ -47,6 +47,9 @@ on the real axis an estimate of `log P(e^{-t})` with an exponentially small erro
 
 The substitution in the eta function is adapted from B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), file `COMB/Asymptotics/HardyRamanujan/EulerProduct.lean`.
+The bound on the real axis is proved there in the same way, for `0 < t ≤ 1` and with an extra
+constant factor, in `COMB/Asymptotics/HardyRamanujan/MinorArc.lean`
+(`COMB.norm_inv_eulerProd_ofReal_le`).
 -/
 
 public section
