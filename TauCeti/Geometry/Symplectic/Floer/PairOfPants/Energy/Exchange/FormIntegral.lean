@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.FormIntegral
 
@@ -80,7 +81,7 @@ equation of the member `K_c` of the input-exchange family, `0 ≤ c ≤ 1`, and 
 beyond a height `a ≥ 2` are `J_q(t)` on the input ends and on the output end recentred at `c`. Then
 on every end `u ∘ Φ_c` solves the Floer equation of the end data beyond `a`, with energy at most
 that of `u`. -/
-private theorem isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positiveEndChart
+private theorem isComplexLinearMap_and_setLIntegral_le_comp_exchangeMap_comp_positiveEndChart
     (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hH : ∀ q, Periodic (H q) 1)
     (hHd : ∀ q t, MDifferentiable I 𝓘(ℝ) (H q t))
     {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {a : ℝ} (ha : 2 ≤ a)
@@ -122,7 +123,7 @@ private theorem isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positi
       thricePuncturedSphereReal
     simp only [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero] at hD hE
     rw [← hE]
-    refine isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq
+    refine isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq
       (K := fun w x ↦ exchangePerturbation H c (w + c) x) (T₀ := 2) (J := fun z ↦ J (z + (c, 0)))
       (fun w x hw ↦ exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁
         (by rwa [endSign_inf, neg_one_mul] at hw) x) (hH _) (hHd _)
@@ -131,11 +132,10 @@ private theorem isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positi
         one_ne_zero).mdifferentiableOn fun _ hz ↦ hz) ha (fun ζ hζ ↦ ?_) hJe'
       (fun z hz ↦ by rw [hD]; exact hfl _ hz)
       fun ζ hζ ↦ (hΦ ζ hζ).fun_comp u
-    rw [mem_preimage, ← (hΦ ζ hζ).eq_of_nhds]
-    exact (exchangeMap_mem_thricePuncturedSphereReal_iff
-      ((abs_of_nonneg hc₀).trans_le hc₁) _).2 (hmem _ ζ hζ)
+    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal
+      ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith)
   · -- On an input end `Φ_c` is the identity.
-    exact isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq (T₀ := 2)
+    exact isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq (T₀ := 2)
       (fun w x hw ↦ exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq hw x) (hH q) (hHd q)
       isOpen_thricePuncturedSphereReal hu ha (hmem q) (hJe q hq) hfl fun ζ hζ ↦
         (exchangeMap_eventuallyEq_id_of_pos hq (by
@@ -163,13 +163,8 @@ private theorem exists_contDiff_periodic_forall_eq_of_cylindrical (hc₀ : 0 ≤
   · refine ⟨fun t ↦ positiveEndChart .inf (a, t) + (c, 0), hχ.add contDiff_const,
       fun t ↦ by simp only [positiveEndChart_add_one], fun t ↦ ?_,
       fun t x ↦ hJe' a t x (le_max_left _ _)⟩
-    have h := (exchangeMap_eventuallyEq_add_of_one_lt (c := c)
-      (y := positiveEndChart .inf (a, t)) (by
-        rw [fst_positiveEndCoord_positiveEndChart]; linarith)).eq_of_nhds
-    simp only at h ⊢
-    rw [← h]
-    exact (exchangeMap_mem_thricePuncturedSphereReal_iff
-      ((abs_of_nonneg hc₀).trans_le hc₁) _).2 (hmem t)
+    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal
+      ((abs_of_nonneg hc₀).trans_le hc₁) (by simp only; linarith)
   · exact ⟨_, hχ, fun t ↦ by simp only [positiveEndChart_add_one], hmem,
       fun t x ↦ hJe q hq a t x (le_max_left _ _)⟩
 
@@ -227,9 +222,10 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_
     exact ⟨(c, y), ⟨hc, truncation_mono hR hy⟩, rfl⟩
   have hAS : exchangeMap c '' A ⊆ thricePuncturedSphereReal := fun z hz ↦ (hDS (hAD z hz)).2
   have hΦ : ContDiff ℝ 1 (exchangeMap c) := contDiff_exchangeMap c
-  have hud (z : ℝ × ℝ) (hz : z ∈ exchangeMap c '' A) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z :=
-    (hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds (hAS hz))).mdifferentiableAt
-      one_ne_zero
+  have hud (z : ℝ × ℝ) (hz : z ∈ exchangeMap c '' A) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z := by
+    obtain ⟨y, hy, rfl⟩ := hz
+    exact mdifferentiableAt_exchangeMap (habs c hc) hu
+      (preimage_truncation_subset_thricePuncturedSphereReal R hy)
   -- The integral along `u ∘ Φ_c` over `S_R` is that along `u` over `Φ_c(S_R)`.
   rw [← integral_image_eq_integral_of_eq_abs_det_smul hA.measurableSet
     (injective_exchangeMap (habs c hc)).injOn (fun z _ ↦ hΦ.differentiable one_ne_zero z)
@@ -304,7 +300,7 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_le_of_fl
     (fun t x ↦ hgJ q t x ▸ hJt c₀ hc₀ _ (hgS q t) x) (hiso q) E₀
   refine ⟨max B (B + ∑ q, B' q), fun c hc u hu hfl hE ↦ ?_⟩
   have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by norm_num)
-  have hend := isComplexLinearMap_and_setLIntegral_comp_exchangeMap_comp_positiveEndChart
+  have hend := isComplexLinearMap_and_setLIntegral_le_comp_exchangeMap_comp_positiveEndChart
     (hC₀₁ hc).1 (hC₀₁ hc).2 hH hHd ha
     (fun q hq ζ hζ ↦ funext fun x ↦ hJe c hc q hq ζ.1 ζ.2 x ((le_max_left _ _).trans hζ.le))
     (fun ζ hζ ↦ funext fun x ↦ hJe' c hc ζ.1 ζ.2 x ((le_max_left _ _).trans hζ.le))

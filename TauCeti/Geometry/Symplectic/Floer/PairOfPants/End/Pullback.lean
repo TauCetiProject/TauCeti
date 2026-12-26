@@ -51,7 +51,7 @@ a map `u : S → M` to `u ∘ φ'_q`:
   `SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen`);
 * both the equation and this energy bound pass to a map that agrees with `u` near every point of
   the part `±s > a` of the end, such as `u` precomposed with a map that is the identity there
-  (`SmoothTwoForm.isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq`);
+  (`SmoothTwoForm.isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq`);
 * pointwise, its energy density is the Jacobian of `φ'_q` times the energy density of `u`
   (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_positiveEndChart`);
 * at the time `±t` of the end, `X_{H'_q(±t)} = ±X_{H_q(t)}`
@@ -436,7 +436,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen (q : 
 `J` on an open set `U` that contains the end beyond a height `a ≥ T₀`, where `J` is `J_q(t)`. If `v`
 agrees with `w` near every point of the end beyond `a`, then its reading in the positive end chart
 solves the Floer equation of the end data beyond `a`, with energy at most that of `w` over `U`. -/
-theorem isComplexLinearMap_and_setLIntegral_comp_positiveEndChart_of_eventuallyEq
+theorem isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq
     {q : Puncture} {a : ℝ}
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
