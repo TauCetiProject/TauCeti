@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 public import TauCeti.Probability.RandomSums.FiniteSpace
+import TauCeti.Analysis.Normed.Operator.NNNorm
 
 /-!
 # Finite diagonal operators and family bounds
@@ -51,19 +52,8 @@ theorem eNorm_eq_iSup_lawNorm_div {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (hX : ∀ x, ‖eX x‖ₑ = lawNorm ν q x) (hY : ∀ y, ‖eY y‖ₑ = lawNorm ν p y)
     (T : ι → X →L[𝕜] Y) (hD : ∀ x, D (eX x) = eY (fun i ↦ T i (x i))) :
     ‖D‖ₑ = ⨆ x : ι → X, lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x := by
-  apply le_antisymm
-  · by_cases hfin : (⨆ x : ι → X,
-        lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x) = ∞
-    · simp [hfin]
-    apply D.opENorm_le_bound
-    intro v
-    obtain ⟨x, rfl⟩ := eX.surjective v
-    rw [hD, hY, hX]
-    exact (ENNReal.div_le_iff_le_mul (.inr hfin)
-      (.inl (by rw [← hX]; exact eNorm_ne_top))).mp (le_iSup
-        (fun x : ι → X ↦ lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x) x)
-  · refine iSup_le fun x ↦ ENNReal.div_le_of_le_mul ?_
-    simpa only [hD, hX, hY] using D.le_opENorm (eX x)
+  rw [D.opENorm_eq_iSup_div_of_surjective eX.surjective]
+  simp only [hD, hY, hX]
 
 end ContinuousLinearMap
 
