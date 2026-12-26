@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
@@ -150,19 +151,37 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A coefficientwise lift can be chosen with support contained in that of the target. -/
+theorem exists_map_eq_of_coeff_mem_range (f : F) (y : HahnSeries Γ S)
+    (h : ∀ i, y.coeff i ∈ Set.range f) :
+    ∃ x : HahnSeries Γ R, x.support ⊆ y.support ∧ x.map f = y := by
+  classical
+  choose v hv using h
+  let c (i : Γ) := if y.coeff i = 0 then 0 else v i
+  have hc : Function.support c ⊆ y.support :=
+    fun i hi e ↦ hi (ite_eq_left e)
+  refine ⟨⟨c, y.isPWO_support.mono hc⟩, hc, ?_⟩
+  ext i
+  rw [map_coeff]
+  by_cases hi : y.coeff i = 0 <;> simp [c, hi, hv]
+
 /-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
 coefficients are in the range of the coefficient map. -/
 theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
     (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
-  classical
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨y, rfl⟩ g
     exact ⟨y.coeff g, (map_coeff y f g).symm⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact Function.mem_support.1 hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  obtain ⟨y, -, hy⟩ := exists_map_eq_of_coeff_mem_range f x h
+  exact ⟨y, hy⟩
+
+/-- Exact pairs of zero-preserving maps remain exact on Hahn series. -/
+theorem exact_map {T G : Type*} [Zero T] [FunLike G S T] [ZeroHomClass G S T]
+    {f : F} {g : G} (h : Function.Exact f g) :
+    Function.Exact (fun x : HahnSeries Γ R ↦ x.map f) (fun y ↦ y.map g) := by
+  intro y
+  rw [Set.mem_range, exists_map_eq_iff]
+  simp only [← h _, HahnSeries.ext_iff, funext_iff, map_coeff, coeff_zero]
 
 end Zero
 
