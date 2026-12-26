@@ -21,6 +21,8 @@ element of `T` has a multiple in `S`. This is the converse of Mathlib's
 
 ## Main statements
 
+* `IsLocalizedModule.bijective_precomp`: precomposing with a localization map is a bijection
+  on maps into any module on which the denominators act invertibly.
 * `TauCeti.isLocalizedModule_id_of_bijective_smul`: if every element of a submonoid `S` acts
   bijectively, the identity is a localization map at `S`.
 * `IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem`: a localization map at `T` is
@@ -86,5 +88,14 @@ theorem bijective_iff_forall_isUnit (S : Submonoid R) (f : M →ₗ[R] M')
     convert (linearEquiv S (LinearMap.id : M →ₗ[R] M) f).bijective using 1
     ext x
     simpa using (linearEquiv_apply S (LinearMap.id : M →ₗ[R] M) f x).symm
+
+/-- The universal property of a module localization, stated as bijectivity of
+precomposition for maps into a module on which every denominator acts by a unit. -/
+theorem bijective_precomp {N P : Type*} [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] (S : Submonoid R) (i : M →ₗ[R] N)
+    [IsLocalizedModule S i]
+    (hP : ∀ s : S, IsUnit (algebraMap R (Module.End R P) s)) :
+    Function.Bijective (fun g : N →ₗ[R] P ↦ g ∘ₗ i) :=
+  ⟨fun _ _ h ↦ IsLocalizedModule.ext S i hP h, fun g ↦ ⟨lift S i g hP, lift_comp S i g hP⟩⟩
 
 end IsLocalizedModule

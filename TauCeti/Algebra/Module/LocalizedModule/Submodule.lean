@@ -30,6 +30,8 @@ This file proves the following facts about submodules and localized modules:
   localized module, the quotient is torsion exactly when those two submodules span. Over a domain
   this is the finite torsion of the quotient of a lattice by the sum of its intersections with two
   complementary subspaces.
+* `LinearMap.localizedMap_bijective_iff_isTorsion'`: a localized map is bijective precisely
+  when its kernel and cokernel before localization are torsion for the denominators.
 * `LinearMap.localizedMap_injective_iff_subsingleton_localized_ker`: a localized linear map is
   injective exactly when the localization of its kernel vanishes, the companion of Mathlib's
   `LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker`.
@@ -252,6 +254,17 @@ theorem LinearMap.localizedMap_injective_iff_subsingleton_localized_ker {R M N :
   rw [(IsLocalizedModule.iso S (LinearMap.toKerIsLocalized S (LocalizedModule.mkLinearMap S M)
       (LocalizedModule.mkLinearMap S N) φ)).subsingleton_congr, Submodule.subsingleton_iff_eq_bot,
     LinearMap.ker_eq_bot, IsLocalizedModule.map_injective_iff_localizedModuleMap_injective]
+
+/-- A linear map becomes bijective after localization exactly when every element of
+its kernel and cokernel is killed by some denominator. -/
+theorem LinearMap.localizedMap_bijective_iff_isTorsion' {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (S : Submonoid R) (i : M →ₗ[R] N) :
+    Function.Bijective (LocalizedModule.map S i) ↔
+      Module.IsTorsion' (LinearMap.ker i) S ∧ Module.IsTorsion' (N ⧸ LinearMap.range i) S := by
+  rw [Function.Bijective, LinearMap.localizedMap_injective_iff_subsingleton_localized_ker,
+    LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker]
+  simp [LocalizedModule.subsingleton_iff, Module.IsTorsion']
 
 namespace Submodule
 
