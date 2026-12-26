@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.LinearAlgebra.End.PowerSeries
-import Mathlib.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Power series in the derivative of a polynomial ring
@@ -26,7 +24,9 @@ is an algebra homomorphism. On monomials,
 
 Over a `ℚ`-algebra this says that `φ (D)` acts on the exponential generating series
 `e^(X u) = ∑ₘ Xᵐ uᵐ / m!` by multiplication by `φ (u)`: `φ (D) e^(X u) = φ (u) e^(X u)`,
-coefficientwise in `u`.
+coefficientwise in `u`. This is `Polynomial.mk_aevalDerivative_coeff_rescale_exp`, proved in
+`TauCeti.RingTheory.PowerSeries.AppellPolynomial` with the generating function of the polynomials
+`φ (D) Xᵐ`.
 
 These operators appear in the regularization of multiple zeta values, where the comparison
 between the shuffle and the stuffle regularizations is the operator `A (D)` attached to the
@@ -41,8 +41,8 @@ series `A (u) = exp (∑_{n ≥ 2} (-1)ⁿ ζ(n) uⁿ / n)`.
 * `Polynomial.aevalDerivative_apply_eq_sum`: `φ (D) p` is the series `∑ aₖ Dᵏ p` truncated at any
   length exceeding the degree of `p`.
 * `Polynomial.aevalDerivative_X`: the variable acts as the derivative.
+* `Polynomial.derivative_aevalDerivative`: `φ (D)` commutes with the derivative.
 * `Polynomial.aevalDerivative_X_pow`: the action on monomials.
-* `Polynomial.mk_aevalDerivative_coeff_rescale_exp`: `φ (D) e^(X u) = φ (u) e^(X u)`.
 
 ## References
 
@@ -81,6 +81,13 @@ theorem aevalDerivative_apply_eq_sum (φ : PowerSeries R) {p : R[X]} {N : ℕ}
 theorem aevalDerivative_X : aevalDerivative (PowerSeries.X : PowerSeries R) = derivative := by
   rw [aevalDerivative, Module.End.locallyNilpotentAeval_X]
 
+/-- A power series in the derivative commutes with the derivative: `D (φ (D) p) = φ (D) (D p)`. -/
+theorem derivative_aevalDerivative (φ : PowerSeries R) (p : R[X]) :
+    derivative (aevalDerivative φ p) = aevalDerivative φ (derivative p) := by
+  have h := (Commute.all PowerSeries.X φ).map (aevalDerivative (R := R))
+  rw [aevalDerivative_X] at h
+  exact LinearMap.congr_fun h.eq p
+
 /-- **The action on monomials.** `φ (D) Xᵐ = ∑_{k ≤ m} (m! / (m - k)!) aₖ X^(m - k)`, where
 `m! / (m - k)!` is the descending factorial `m.descFactorial k`. -/
 theorem aevalDerivative_X_pow (φ : PowerSeries R) (m : ℕ) :
@@ -92,37 +99,5 @@ theorem aevalDerivative_X_pow (φ : PowerSeries R) (m : ℕ) :
     mul_comm (PowerSeries.coeff k φ)]
 
 end CommSemiring
-
-section Rat
-
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
-
-/-- **Power series in the derivative on the exponential generating series.** Coefficientwise in
-`u`, the operator `φ (D)` maps `e^(X u) = ∑ₘ Xᵐ uᵐ / m!` to `φ (u) e^(X u)`. -/
-theorem mk_aevalDerivative_coeff_rescale_exp (φ : PowerSeries R) :
-    PowerSeries.mk (fun m ↦ aevalDerivative φ
-        (PowerSeries.coeff m (PowerSeries.rescale X (PowerSeries.exp R[X])))) =
-      PowerSeries.map C φ * PowerSeries.rescale X (PowerSeries.exp R[X]) := by
-  -- the coefficients of `e^(X u)` are `Xᵐ / m!`
-  have hE (m : ℕ) : PowerSeries.coeff m (PowerSeries.rescale X (PowerSeries.exp R[X])) =
-      C (algebraMap ℚ R (1 / m.factorial)) * X ^ m := by
-    rw [PowerSeries.coeff_rescale, PowerSeries.coeff_exp, mul_comm, Polynomial.algebraMap_apply]
-  -- `(m! / (m - k)!) / m! = 1 / (m - k)!`
-  have hfac {m k : ℕ} (hk : k ≤ m) : (1 / m.factorial : ℚ) * m.descFactorial k =
-      1 / (m - k).factorial := by
-    have hd : (m.descFactorial k : ℚ) ≠ 0 := by exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
-    rw [← Nat.factorial_mul_descFactorial hk]
-    push_cast
-    field_simp
-  refine PowerSeries.ext fun m ↦ ?_
-  rw [PowerSeries.coeff_mk, hE, ← smul_eq_C_mul, map_smul, aevalDerivative_X_pow,
-    PowerSeries.coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j ↦ PowerSeries.coeff i (PowerSeries.map C φ) * PowerSeries.coeff j _), smul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  rw [hE, PowerSeries.coeff_map, smul_eq_C_mul, ← hfac (Nat.lt_succ_iff.mp (mem_range.mp hk))]
-  simp only [map_mul, map_natCast]
-  ring
-
-end Rat
 
 end Polynomial
