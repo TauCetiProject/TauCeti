@@ -227,7 +227,8 @@ theorem span_eq_top_and_exists_pos_sum_smul_eq_iff [Fintype ι] (v : ι → V) (
     · -- If `v` does not span, both `f` and `-f` are nonnegative on `v` for some `f ≠ 0`.
       by_contra hspan
       obtain ⟨f, hf, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hspan)
-      have hv (i : ι) : f (v i) = 0 := hle (Submodule.subset_span ⟨i, rfl⟩)
+      have hv (i : ι) : f (v i) = 0 :=
+        LinearMap.mem_ker.1 (hle (Submodule.subset_span (Set.mem_range_self i)))
       have h₁ := h f hf fun i ↦ (hv i).ge
       have h₂ := h (-f) (neg_ne_zero.2 hf) fun i ↦ by simp [hv i]
       rw [LinearMap.neg_apply] at h₂
@@ -239,7 +240,7 @@ theorem span_eq_top_and_exists_pos_sum_smul_eq_iff [Fintype ι] (v : ι → V) (
           (fun j : Option ι ↦ j.elim (-a) v)
       have hy0 : y = 0 := by
         by_contra hy0
-        have h₁ := h y hy0 fun i ↦ hy (some i)
+        have h₁ := h y hy0 fun i ↦ by simpa only [Option.elim_some] using hy (some i)
         have h₂ := hy none
         simp only [Option.elim_none, map_neg] at h₂
         linarith
@@ -247,8 +248,9 @@ theorem span_eq_top_and_exists_pos_sum_smul_eq_iff [Fintype ι] (v : ι → V) (
       refine ⟨fun i ↦ (x none)⁻¹ * x (some i),
         fun i ↦ mul_pos (inv_pos.2 (hpos none)) (hpos (some i)), ?_⟩
       rw [Fintype.sum_option, Option.elim_none, smul_neg, neg_add_eq_zero] at hsum
+      simp only [Option.elim_some] at hsum
       simp only [mul_smul, ← Finset.smul_sum]
-      rw [← show x none • a = ∑ i, x (some i) • v i from hsum, inv_smul_smul₀ (hpos none).ne']
+      rw [← hsum, inv_smul_smul₀ (hpos none).ne']
 
 end Field
 

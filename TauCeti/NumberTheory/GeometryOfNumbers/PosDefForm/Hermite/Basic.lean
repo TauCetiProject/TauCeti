@@ -138,7 +138,7 @@ theorem hermite_pow_mul_det : A.hermite ^ n * A.val.det = A.minimum ^ n := by
     div_mul_cancel₀ _ A.prop.det_pos.ne']
 
 variable {A} in
-/-- Raising the minimum and lowering the determinant raises the Hermite invariant. -/
+/-- If `min A ≤ min B` and `det B ≤ det A`, then `γ(A) ≤ γ(B)`. -/
 theorem hermite_le_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
     (hdet : B.val.det ≤ A.val.det) : A.hermite ≤ B.hermite := by
   rw [hermite_def, hermite_def]
@@ -146,8 +146,7 @@ theorem hermite_le_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
     (Real.rpow_le_rpow B.prop.det_pos.le hdet (by positivity))
 
 variable {A} in
-/-- Strictly lowering the determinant without lowering the minimum strictly raises the Hermite
-invariant. -/
+/-- If `min A ≤ min B` and `det B < det A`, then `γ(A) < γ(B)`. -/
 theorem hermite_lt_hermite {B : PosDefForm n} (hmin : A.minimum ≤ B.minimum)
     (hdet : B.val.det < A.val.det) : A.hermite < B.hermite := by
   rcases eq_or_ne n 0 with rfl | hn

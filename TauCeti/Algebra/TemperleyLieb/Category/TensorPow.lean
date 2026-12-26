@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Two
 import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
@@ -99,6 +99,29 @@ theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv :=
 theorem mapObjIso_one_inv : (mapObjIso F 1).inv = (ρ_ (F.obj (of 1))).hom :=
   congrArg Iso.inv (mapObjIso_one F)
 
+/-- For `n = 2` the isomorphism is the inverse tensor comparison of `F`, after identifying the
+second tensor power of `F.obj (of 1)` with `F.obj (of 1) ⊗ F.obj (of 1)`. The two sides have the
+same source because `of 2` is `of 1 ⊗ of 1` by definition. -/
+@[reassoc]
+theorem mapObjIso_two_hom_comp_tensorPowTwoIso_hom :
+    (mapObjIso F 2).hom ≫ (tensorPowTwoIso (F.obj (of 1))).hom =
+      Functor.OplaxMonoidal.δ F (of 1) (of 1) := by
+  -- The identification in `mapObjIso` and the right unitor of `of 1` are transports.
+  rw [mapObjIso_hom, Category.assoc, F.mapTensorPowIso_two_hom_comp_tensorPowTwoIso_hom,
+    tensorPowTwoIso_hom, rightUnitor_hom, whiskerLeft_eqToHom, ← F.map_comp_assoc,
+    eqToHom_trans, eqToHom_refl, F.map_id, Category.id_comp]
+
+/-- For `n = 2` the inverse isomorphism is the tensor comparison of `F`, after identifying the
+second tensor power of `F.obj (of 1)` with `F.obj (of 1) ⊗ F.obj (of 1)`. The two sides have the
+same target because `of 2` is `of 1 ⊗ of 1` by definition. -/
+theorem mapObjIso_two_inv :
+    (mapObjIso F 2).inv = (tensorPowTwoIso (F.obj (of 1))).hom ≫
+      Functor.LaxMonoidal.μ F (of 1) (of 1) := by
+  rw [← cancel_epi (mapObjIso F 2).hom, Iso.hom_inv_id,
+    mapObjIso_two_hom_comp_tensorPowTwoIso_hom_assoc]
+  -- `of 2` is `of 1 ⊗ of 1` by definition, and `δ_μ` is stated with the latter.
+  exact (Functor.Monoidal.δ_μ F (of 1) (of 1)).symm
+
 /-- **The isomorphisms `mapObjIso` are compatible with the addition of numbers of points.** The
 transport is along `m + n = n + m`, the order in which `tensorPowAddIso` adds its exponents. -/
 @[reassoc]
@@ -111,5 +134,18 @@ theorem μ_comp_mapObjIso_hom (m n : ℕ) :
   simp only [mapObjIso_hom]
   rw [← tensorHom_comp_tensorHom, Category.assoc, ← h, Functor.LaxMonoidal.μ_natural_assoc]
   simp only [← F.map_comp_assoc, eqToHom_tensorHom_eqToHom, eqToHom_trans]
+
+/-- The form of `μ_comp_mapObjIso_hom` for the inverse isomorphisms: the multiplication of the
+tensor powers of `F.obj (of 1)` corresponds to the tensor comparison of `F`. -/
+@[reassoc]
+theorem tensorPowAddIso_hom_comp_mapObjIso_inv (m n : ℕ) :
+    (tensorPowAddIso (F.obj (of 1)) m n).hom ≫ (mapObjIso F (n + m)).inv ≫
+        F.map (eqToHom (congrArg of (Nat.add_comm n m))) =
+      ((mapObjIso F m).inv ⊗ₘ (mapObjIso F n).inv) ≫
+        Functor.LaxMonoidal.μ F (of m) (of n) := by
+  rw [← cancel_epi ((mapObjIso F m).hom ⊗ₘ (mapObjIso F n).hom),
+    ← reassoc_of% μ_comp_mapObjIso_hom F m n, Iso.hom_inv_id_assoc, ← F.map_comp,
+    eqToHom_trans, eqToHom_refl, F.map_id, tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id,
+    Iso.hom_inv_id, id_tensorHom_id, Category.id_comp, Category.comp_id]
 
 end TauCeti.TLCat

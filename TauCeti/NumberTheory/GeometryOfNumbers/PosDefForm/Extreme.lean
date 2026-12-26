@@ -89,8 +89,9 @@ theorem isExtreme_iff_isLocalMax_hermite (A : PosDefForm n) :
 theorem isExtreme_iff_isLocalMax_centerDensity (A : PosDefForm n) :
     A.IsExtreme ↔ IsLocalMax centerDensity A := by
   rw [isExtreme_iff_isLocalMax_hermite]
+  simp only [IsLocalMax, IsMaxFilter]
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [IsLocalMax, IsMaxFilter]
+  · simp
   refine eventually_congr (Eventually.of_forall fun B ↦ ?_)
   have hn' : 0 < (n : ℝ) / 2 := by positivity
   rw [centerDensity_eq_rpow, centerDensity_eq_rpow, Real.rpow_le_rpow_iff
@@ -99,8 +100,8 @@ theorem isExtreme_iff_isLocalMax_centerDensity (A : PosDefForm n) :
 
 /-- Critical forms, the global maxima of the Hermite invariant, are extreme. -/
 theorem IsCritical.isExtreme {A : PosDefForm n} (hA : A.IsCritical) : A.IsExtreme :=
-  A.isExtreme_iff_isLocalMax_hermite.2 <| Eventually.of_forall fun B ↦
-    B.hermite_le_hermiteConstant.trans_eq (A.isCritical_iff.1 hA).symm
+  A.isExtreme_iff_isLocalMax_hermite.2 <| IsMaxOn.isLocalMax (isMaxOn_univ_iff.2 fun B ↦
+    B.hermite_le_hermiteConstant.trans_eq (A.isCritical_iff.1 hA).symm) univ_mem
 
 /-! ### The first-order condition -/
 
@@ -126,11 +127,13 @@ theorem IsExtreme.trace_inv_mul_pos {A : PosDefForm n} (hA : A.IsExtreme)
       have h : Continuous fun t : ℝ ↦ A.val + t • H := by fun_prop
       simpa using h.tendsto 0
     exact hline.congr' (hpos.mono fun t ht ↦ (hB ht).symm)
-  have hmax : IsLocalMax hermite A := A.isExtreme_iff_isLocalMax_hermite.1 hA
+  have hmax := A.isExtreme_iff_isLocalMax_hermite.1 hA
+  rw [IsLocalMax, IsMaxFilter] at hmax
   obtain ⟨μ, hμ, hgap⟩ := A.exists_minimum_lt_eventually_lt_eval
-  obtain ⟨t, htmax, htgap, htpos, ht0 : 0 < t⟩ := ((hlim.eventually hmax).and
+  obtain ⟨t, htmax, htgap, htpos, ht⟩ := ((hlim.eventually hmax).and
     ((hlim.eventually hgap).and ((eventually_nhdsWithin_of_eventually_nhds hpos).and
       eventually_mem_nhdsWithin))).exists
+  have ht0 : 0 < t := Set.mem_Ioi.1 ht
   -- The minimum of `A + tH` is at least that of `A`.
   have hmin : A.minimum ≤ (B t).minimum := by
     refine (B t).le_minimum_iff.2 fun x hx0 ↦ ?_
@@ -154,7 +157,7 @@ theorem IsExtreme.trace_inv_mul_pos {A : PosDefForm n} (hA : A.IsExtreme)
 
 open scoped Matrix.Norms.Operator in
 /-- If the trace `tr(A⁻¹H)` is positive on the nonzero symmetric matrices `H` that are nonnegative
-on the minimal vectors, then by compactness of the unit sphere it is bounded below there by a
+on the minimal vectors of `A`, then on all such symmetric matrices it is bounded below by a fixed
 positive multiple of `‖H‖`. -/
 private theorem exists_pos_forall_mul_norm_le_trace {A : PosDefForm n}
     (h : ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
@@ -165,18 +168,20 @@ private theorem exists_pos_forall_mul_norm_le_trace {A : PosDefForm n}
   set K : Set (Matrix (Fin n) (Fin n) ℝ) := {H | H.IsSymm ∧
     ∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)}
   have hK : IsClosed K := by
-    simp only [K, Set.ofPred_and, Set.ofPred_forall]
-    exact (isClosed_eq continuous_id.matrix_transpose continuous_id).inter <|
+    simp only [K, IsSymm, Set.ofPred_and, Set.ofPred_forall]
+    exact (isClosed_eq continuous_id'.matrix_transpose continuous_id').inter <|
       isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦ isClosed_le (by fun_prop) (by fun_prop)
   have hcomp : IsCompact (Metric.sphere 0 1 ∩ K) := (isCompact_sphere _ _).inter_right hK
   have hcont : Continuous fun H : Matrix (Fin n) (Fin n) ℝ ↦ (A.val⁻¹ * H).trace := by fun_prop
-  -- The minimum of `tr(A⁻¹H)` on unit vectors of the cone is positive.
+  -- By compactness of the unit sphere, the minimum of `tr(A⁻¹H)` on unit vectors of the cone is
+  -- positive.
   obtain ⟨c, hc, hle⟩ : ∃ c : ℝ, 0 < c ∧
       ∀ H ∈ Metric.sphere 0 1 ∩ K, c ≤ (A.val⁻¹ * H).trace := by
     rcases (Metric.sphere 0 1 ∩ K).eq_empty_or_nonempty with he | hne
     · exact ⟨1, one_pos, by simp [he]⟩
     · obtain ⟨H₀, hH₀, hmin⟩ := hcomp.exists_isMinOn hne hcont.continuousOn
-      exact ⟨_, h H₀ hH₀.2.1 (ne_zero_of_mem_unit_sphere ⟨H₀, hH₀.1⟩) hH₀.2.2, fun H hH ↦ hmin hH⟩
+      exact ⟨_, h H₀ hH₀.2.1 (ne_zero_of_mem_unit_sphere ⟨H₀, hH₀.1⟩) hH₀.2.2,
+        isMinOn_iff.1 hmin⟩
   refine ⟨c, hc, fun H hH hx ↦ ?_⟩
   rcases eq_or_ne H 0 with rfl | hH0
   · simp
@@ -187,8 +192,9 @@ private theorem exists_pos_forall_mul_norm_le_trace {A : PosDefForm n}
   rwa [Matrix.mul_smul, trace_smul, smul_eq_mul, inv_mul_eq_div, le_div_iff₀ hnorm] at this
 
 open scoped Matrix.Norms.Operator in
-/-- Under the first-order condition, `A` has the least determinant among the nearby forms whose
-values at the minimal vectors of `A` are at least `min A`. -/
+/-- If `tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 0` for all minimal vectors `x`
+of `A`, then `A` has the least determinant among the nearby forms whose values at the minimal
+vectors of `A` are at least `min A`. -/
 private theorem eventually_det_le_det {A : PosDefForm n}
     (h : ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
       (∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)) → 0 < (A.val⁻¹ * H).trace) :
@@ -214,12 +220,13 @@ private theorem eventually_det_le_det {A : PosDefForm n}
     mul_le_mul_of_nonneg_left htr hdet.le]
 
 /-- **The first-order criterion for extremality.** A form `A` is extreme if and only if
-`tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 0` for all minimal vectors `x`. -/
+`tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 0` for all minimal vectors `x`
+of `A`. -/
 theorem isExtreme_iff_forall_trace_pos (A : PosDefForm n) :
     A.IsExtreme ↔ ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
       (∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)) → 0 < (A.val⁻¹ * H).trace := by
   refine ⟨fun hA H hH hH0 hx ↦ hA.trace_inv_mul_pos hH hH0 hx, fun h ↦ ?_⟩
-  rw [isExtreme_iff_isLocalMax_hermite]
+  rw [isExtreme_iff_isLocalMax_hermite, IsLocalMax, IsMaxFilter]
   rcases eq_or_ne n 0 with rfl | hn
   · exact Eventually.of_forall fun B ↦ by simp
   have : NeZero n := ⟨hn⟩
@@ -239,7 +246,7 @@ theorem isExtreme_iff_forall_trace_pos (A : PosDefForm n) :
   refine (hΦ.eventually (eventually_det_le_det h)).mono fun B hB ↦ ?_
   have hdet := hB fun x hx ↦ (hΦmin B).ge.trans
     ((Φ B).minimum_le_eval ((A.mem_minimalVectors_iff x).1 hx).1)
-  calc B.hermite = (Φ B).hermite := (hermite_smulPos _ _ _).symm
+  calc B.hermite = (Φ B).hermite := by simp only [Φ, hermite_smulPos]
     _ ≤ A.hermite := hermite_le_hermite (hΦmin B).le hdet
 
 /-! ### Voronoi's theorem -/
@@ -275,9 +282,9 @@ theorem isExtreme_smulPos_iff (c : ℝ) (hc : 0 < c) :
     (smulPos c hc A).IsExtreme ↔ A.IsExtreme :=
   (similar_smulPos c hc A).isExtreme_iff.symm
 
-/-- The standard form `xᵀx` is extreme exactly in rank at most one. It is eutactic in every rank,
-but not perfect in rank at least two. -/
+/-- The standard form `xᵀx` is extreme exactly in rank at most one. -/
 theorem isExtreme_one_iff : IsExtreme (⟨1, .one⟩ : PosDefForm n) ↔ n ≤ 1 := by
+  -- The form is eutactic in every rank, but not perfect in rank at least two.
   rw [isExtreme_iff, isPerfect_one_iff, and_iff_left isEutactic_one]
 
 end PosDefForm

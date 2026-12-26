@@ -114,9 +114,9 @@ theorem kissingNumber_hexagonal : hexagonal.kissingNumber = 6 := by
   rw [kissingNumber_def, minimalVectors_hexagonal, Set.ncard_coe_finset]
   decide
 
-/-- The hexagonal form is perfect: a binary form `ax² + 2bxy + cy²` vanishing at `(1, 0)`, `(0, 1)`
-and `(1, -1)` is zero. -/
+/-- The hexagonal form is perfect. -/
 theorem isPerfect_hexagonal : hexagonal.IsPerfect := by
+  -- A binary form `ax² + 2bxy + cy²` vanishing at `(1, 0)`, `(0, 1)` and `(1, -1)` is zero.
   refine hexagonal.isPerfect_iff_forall_isSymm.2 fun H hH hx ↦ ?_
   simp only [minimalVectors_hexagonal, SetLike.mem_coe] at hx
   have h₁ := hx ![1, 0] (by simp)
@@ -150,7 +150,7 @@ theorem isEutactic_hexagonal : hexagonal.IsEutactic := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> norm_num
 
-/-- The hexagonal form is extreme, by Voronoi's theorem. -/
+/-- The hexagonal form is extreme. -/
 theorem isExtreme_hexagonal : hexagonal.IsExtreme :=
   isPerfect_hexagonal.isExtreme isEutactic_hexagonal
 

@@ -384,7 +384,7 @@ theorem isWellRounded_iff_forall_dotProduct :
   rw [isWellRounded_iff]
   refine ⟨fun h u hu ↦ ?_, fun h ↦ ?_⟩
   · have hker : dotProductBilin ℝ ℝ u = 0 :=
-      LinearMap.ext_on h (by rintro _ ⟨x, hx, rfl⟩; exact hu x hx)
+      LinearMap.ext_on h (by rintro _ ⟨x, hx, rfl⟩; simpa using hu x hx)
     exact dotProduct_eq_zero u fun w ↦ by simpa using LinearMap.congr_fun hker w
   · by_contra hspan
     obtain ⟨f, hf, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hspan)
@@ -520,11 +520,12 @@ theorem minimum_one [NeZero n] : minimum (⟨1, .one⟩ : PosDefForm n) = 1 := b
 theorem single_mem_minimalVectors_one (i : Fin n) :
     (Pi.single i 1 : Fin n → ℤ) ∈ minimalVectors (⟨1, .one⟩ : PosDefForm n) := by
   have : NeZero n := ⟨fun hn ↦ (hn ▸ i).elim0⟩
-  exact ⟨by simp, by simp [minimum_one, eval_apply]⟩
+  exact (mem_minimalVectors_iff _ _).2 ⟨by simp, by simp [minimum_one, eval_apply]⟩
 
-/-- The standard form `xᵀx` is strongly well-rounded: the standard basis vectors are minimal. -/
+/-- The standard form `xᵀx` is strongly well-rounded. -/
 theorem isStronglyWellRounded_one : IsStronglyWellRounded (⟨1, .one⟩ : PosDefForm n) :=
-  ⟨Pi.basisFun ℤ (Fin n), fun i ↦ by simpa using single_mem_minimalVectors_one i⟩
+  (isStronglyWellRounded_iff _).2
+    ⟨Pi.basisFun ℤ (Fin n), fun i ↦ by simpa using single_mem_minimalVectors_one i⟩
 
 /-- Every minimal vector of the standard form `xᵀx` with nonzero `i`-th coordinate is `±eᵢ`. -/
 theorem eq_single_or_eq_neg_single_of_mem_minimalVectors_one {x : Fin n → ℤ}
@@ -533,7 +534,7 @@ theorem eq_single_or_eq_neg_single_of_mem_minimalVectors_one {x : Fin n → ℤ}
   have : NeZero n := ⟨fun hn ↦ (hn ▸ i).elim0⟩
   have hsum : x i ^ 2 + ∑ k ∈ Finset.univ.erase i, x k ^ 2 = 1 := by
     rw [Finset.add_sum_erase _ (fun k ↦ x k ^ 2) (Finset.mem_univ i)]
-    have h := hx.2
+    have h := ((mem_minimalVectors_iff _ x).1 hx).2
     rw [minimum_one] at h
     simp only [eval_apply, one_mulVec, dotProduct, intCast_apply, ← sq] at h
     exact_mod_cast h
@@ -550,7 +551,8 @@ theorem eq_single_or_eq_neg_single_of_mem_minimalVectors_one {x : Fin n → ℤ}
     · simp [h]
     · simp [hrest k hk, hk]
 
-/-- A minimal vector of the standard form `xᵀx` has at most one nonzero coordinate. -/
+/-- The product of two distinct coordinates of a minimal vector of the standard form `xᵀx` is
+zero. -/
 theorem mul_eq_zero_of_mem_minimalVectors_one {x : Fin n → ℤ}
     (hx : x ∈ minimalVectors (⟨1, .one⟩ : PosDefForm n)) {i j : Fin n} (hij : i ≠ j) :
     x i * x j = 0 := by

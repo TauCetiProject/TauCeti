@@ -175,6 +175,15 @@ theorem coe_divisors (m : ℕ) : (divisors m : Set ℕ) = m.divisors :=
 theorem mem_divisors_self (hm : m ≠ 0) : m ∈ divisors m :=
   mem_divisors.2 ⟨dvd_rfl, hm⟩
 
+/-- The only divisor of `1` is `1`. -/
+instance : Unique (divisors 1) where
+  default := ⟨1, mem_divisors_self one_ne_zero⟩
+  uniq n := Subtype.ext (Nat.dvd_one.1 (mem_divisors.1 n.property).1)
+
+@[simp]
+theorem coe_default_divisors_one : ((default : divisors 1) : ℕ) = 1 :=
+  (rfl)
+
 @[simp]
 theorem divisors_zero : divisors 0 = ⊥ := by
   ext; simp
@@ -185,6 +194,17 @@ theorem divisors_le_iff (hm : m ≠ 0) : divisors m ≤ S ↔ m ∈ S :=
 
 theorem divisors_le_divisors_of_dvd (hm : m ≠ 0) (h : k ∣ m) : divisors k ≤ divisors m :=
   fun _ hd ↦ mem_divisors.2 ⟨(mem_divisors.1 hd).1.trans h, hm⟩
+
+theorem mem_divisors_trans (he : e ∈ divisors d) (hd : d ∈ divisors m) : e ∈ divisors m :=
+  (divisors m).mem_of_dvd hd (mem_divisors.1 he).1
+
+/-- If `d` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(d)`. -/
+theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ divisors d :=
+  mem_divisors.2 ⟨Nat.gcd_dvd_left d k, ne_zero_of_mem hd⟩
+
+/-- If `k` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(k)`. -/
+theorem gcd_mem_divisors_right (d : ℕ) (hk : k ∈ divisors m) : d.gcd k ∈ divisors k :=
+  mem_divisors.2 ⟨Nat.gcd_dvd_right d k, ne_zero_of_mem hk⟩
 
 /-! ### Powers of a prime -/
 
@@ -348,6 +368,11 @@ theorem divisors_div (h : n ∣ m) : divisors m / n = divisors (m / n) := by
   ext e
   simp [Nat.mul_div_cancel_left c (Nat.pos_of_ne_zero hn), Nat.mul_dvd_mul_iff_left
     (Nat.pos_of_ne_zero hn), hn]
+
+/-- For a divisor `d` of `m ≠ 0`, the truncation set `Div(m) / (m / d)` is `Div(d)`. -/
+theorem divisors_div_div (h : d ∈ divisors m) : divisors m / (m / d) = divisors d := by
+  rw [divisors_div (Nat.div_dvd_of_dvd (mem_divisors.1 h).1),
+    Nat.div_div_self (mem_divisors.1 h).1 (mem_divisors.1 h).2]
 
 /-- Dividing the powers of a prime `p` by `p` gives the powers of `p` again. -/
 @[simp]

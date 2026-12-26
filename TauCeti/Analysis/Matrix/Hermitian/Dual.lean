@@ -84,12 +84,14 @@ end ContinuousLinearMap
 namespace Module.Dual
 
 /-- Every real linear functional on Hermitian matrices is the real trace pairing with a Hermitian
-matrix. This is `ContinuousLinearMap.hermitianTraceDual_apply` for a functional given without its
-continuity, which is automatic in finite dimension. -/
+matrix. Continuity of the functional is not assumed; for continuous functionals see
+`ContinuousLinearMap.hermitianTraceDual_apply`. -/
 theorem exists_isHermitian_forall_apply_eq_re_trace_mul {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
     (f : Module.Dual ℝ (selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))) :
     ∃ H : Matrix ι ι 𝕜, H.IsHermitian ∧ ∀ X, f X = RCLike.re (H * (X : Matrix ι ι 𝕜)).trace :=
-  ⟨(LinearMap.toContinuousLinearMap f).hermitianTraceDual, Subtype.prop _,
-    (LinearMap.toContinuousLinearMap f).hermitianTraceDual_apply⟩
+  ⟨(LinearMap.toContinuousLinearMap f).hermitianTraceDual,
+    (LinearMap.toContinuousLinearMap f).hermitianTraceDual.property.isHermitian, fun X ↦ by
+      simpa only [LinearMap.coe_toContinuousLinearMap'] using
+        (LinearMap.toContinuousLinearMap f).hermitianTraceDual_apply X⟩
 
 end Module.Dual

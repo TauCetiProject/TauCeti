@@ -12,6 +12,7 @@ public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Algebra.Notation.Indicator
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
@@ -55,6 +56,13 @@ under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
+
+Stopping an adapted process with right-continuous paths gives an adapted process
+(`MeasureTheory.StronglyAdapted.stopIndicator`). If moreover the paths are nondecreasing and the
+process is integrable at every time, then so is the stopped process
+(`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
+stable class
+(`MeasureTheory.Filtration.isStable_stronglyAdapted_monotone_isRightContinuous_integrable`).
 
 Enlarging a filtration preserves its localizing sequences. The stopping-time property
 transports to the larger filtration, while monotonicity and divergence are unchanged.
@@ -652,11 +660,55 @@ theorem isStable_ae_isRightContinuous
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
     (ℱ : Filtration ι mΩ) (P : Measure Ω) :
     IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
-  isStable_ae_path continuous_const.isRightContinuous fun _ _ _ hf ↦
-    hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun _ hω ↦ hω.stopIndicator
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
+
+/-- If `X` is adapted with right-continuous paths, then `stopIndicator τ X` is adapted, for every
+stopping time `τ`. -/
+protected theorem StronglyAdapted.stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X)
+    (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) :
+    StronglyAdapted 𝓕 (stopIndicator τ X) := by
+  borelize ι
+  exact (ProbabilityTheory.isStable_iff_stopIndicator.1 𝓕.isStable_isStronglyProgressive X
+    (hX.isStronglyProgressive_of_isRightContinuous hX_rc) τ hτ).stronglyAdapted
+
+/-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
+every time gives a process which is integrable at every time. -/
+theorem StronglyAdapted.integrable_stopIndicator_of_monotone {P : Measure Ω} {A : ι → Ω → ℝ}
+    (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, _root_.IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    Integrable (stopIndicator τ A t) P := by
+  borelize ι
+  have hm := ((hA.isStronglyProgressive_of_isRightContinuous hA_rc).stoppedProcess
+    hτ).stronglyAdapted t
+  rw [stopIndicator_eq_indicator]
+  refine (integrable_of_le_of_le (hm.mono (𝓕.le t)).aestronglyMeasurable
+    (ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) (hA_int ⊥) (hA_int t)).indicator
+    (𝓕.le _ _ (hτ.measurableSet_gt ⊥))
+  · simpa using (hA_mono ω).stoppedProcess (τ := τ) (bot_le (a := t))
+  · exact hA_mono ω (WithTop.untopA_le (min_le_left _ _))
+
+/-- The adapted processes with nondecreasing right-continuous paths which are integrable at every
+time form a stable class. -/
+theorem Filtration.isStable_stronglyAdapted_monotone_isRightContinuous_integrable
+    (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    ProbabilityTheory.IsStable 𝓕 fun A : ι → Ω → ℝ ↦ StronglyAdapted 𝓕 A ∧
+      (∀ ω, Monotone (A · ω)) ∧ (∀ ω, _root_.IsRightContinuous (A · ω)) ∧
+        ∀ t, Integrable (A t) P :=
+  ProbabilityTheory.isStable_iff_stopIndicator.2 fun _ ⟨hA, hA_mono, hA_rc, hA_int⟩ _ hτ ↦
+    ⟨hA.stopIndicator hA_rc hτ, fun ω ↦ (hA_mono ω).stopIndicator,
+      fun ω ↦ (hA_rc ω).stopIndicator,
+      hA.integrable_stopIndicator_of_monotone hA_mono hA_rc hA_int hτ⟩
+
+end MeasureTheory
 
 namespace MeasureTheory.IsStronglyProgressive
 

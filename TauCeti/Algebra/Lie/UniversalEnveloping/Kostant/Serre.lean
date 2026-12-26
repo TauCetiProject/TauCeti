@@ -153,13 +153,6 @@ theorem span_serreKostantForm_eq_top :
     ac_rfl
   rw [hgenerators, lieSpan_serreGenerators_eq_top]
 
-private theorem dividedPower_neg_mem_iff (T : Subring U) (a : U) (n : ℕ) :
-    Associative.dividedPower n (-a) ∈ T ↔ Associative.dividedPower n a ∈ T := by
-  rw [Associative.dividedPower_neg]
-  rcases Nat.even_or_odd n with hn | hn
-  · simp [hn.neg_one_pow]
-  · simp [hn.neg_one_pow]
-
 /-! ## Diagram automorphisms -/
 
 section Diagram
@@ -270,7 +263,7 @@ private theorem serreKostantForm_le_kostantForm_serreChevalleyInvolution :
       (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i)) := by
   rw [serreKostantForm_le_iff]
   refine ⟨fun i n => ?_, fun i n => ?_, fun i n => ?_⟩
-  · apply (dividedPower_neg_mem_iff CM
+  · apply (Associative.dividedPower_neg_mem_iff
       (kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i))) _ n).1
@@ -278,7 +271,7 @@ private theorem serreKostantForm_le_kostantForm_serreChevalleyInvolution :
       using dividedPower_mem_kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i)) (.inr i) n
-  · apply (dividedPower_neg_mem_iff CM
+  · apply (Associative.dividedPower_neg_mem_iff
       (kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i))) _ n).1
@@ -316,12 +309,12 @@ theorem kostantForm_serreChevalleyInvolution_eq :
     · rintro (i | i) n
       · simp only [serreRootGenerator_inl, serreChevalleyInvolution_serreE]
         rw [map_neg]
-        exact (dividedPower_neg_mem_iff CM (serreKostantForm CM)
+        exact (Associative.dividedPower_neg_mem_iff (serreKostantForm CM)
           (_root_.UniversalEnvelopingAlgebra.ι ℚ (serreF ℚ CM i)) n).2
           (dividedPower_serreF_mem CM i n)
       · simp only [serreRootGenerator_inr, serreChevalleyInvolution_serreF]
         rw [map_neg]
-        exact (dividedPower_neg_mem_iff CM (serreKostantForm CM)
+        exact (Associative.dividedPower_neg_mem_iff (serreKostantForm CM)
           (_root_.UniversalEnvelopingAlgebra.ι ℚ (serreE ℚ CM i)) n).2
           (dividedPower_serreE_mem CM i n)
     · intro i n

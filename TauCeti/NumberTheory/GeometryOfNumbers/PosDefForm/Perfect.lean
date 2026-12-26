@@ -160,8 +160,9 @@ theorem isPerfect_iff_forall_isSymm (A : PosDefForm n) :
 
 variable {A B : PosDefForm n}
 
-/-- **A perfect form is determined by its minimum and its minimal vectors.** It is enough that `B`
-has the same minimum and that every minimal vector of `A` is minimal for `B`. -/
+/-- **A perfect form is determined by its minimum and its minimal vectors.** If `A` is
+perfect, `B` has the same minimum as `A` and every minimal vector of `A` is minimal for `B`, then
+`A = B`. -/
 theorem IsPerfect.eq_of_minimalVectors_subset (hA : A.IsPerfect) (hmin : A.minimum = B.minimum)
     (hS : A.minimalVectors ⊆ B.minimalVectors) : A = B := by
   refine Subtype.ext (sub_eq_zero.1 ((A.isPerfect_iff_forall_isSymm.1 hA) _ ?_ fun x hx ↦ ?_))
@@ -170,12 +171,13 @@ theorem IsPerfect.eq_of_minimalVectors_subset (hA : A.IsPerfect) (hmin : A.minim
       ((A.mem_minimalVectors_iff x).1 hx).2, ((B.mem_minimalVectors_iff x).1 (hS hx)).2, hmin,
       sub_self]
 
-/-- **Perfect forms are well-rounded.** If `u` is orthogonal to all minimal vectors, then
-`xᵀ(uuᵀ)x = (u ⬝ x)²` vanishes on them, so `uuᵀ = 0`. -/
+/-- **Perfect forms are well-rounded**: the minimal vectors of a perfect form span `ℝⁿ`. -/
 theorem IsPerfect.isWellRounded (hA : A.IsPerfect) : A.IsWellRounded := by
+  -- If `u` is orthogonal to all minimal vectors, then `xᵀ(uuᵀ)x = (u ⬝ x)²` vanishes on them, so
+  -- `uuᵀ = 0`.
   refine A.isWellRounded_iff_forall_dotProduct.2 fun u hu ↦ ?_
-  have h := (A.isPerfect_iff_forall_isSymm.1 hA) (vecMulVec u u) (transpose_vecMulVec u u)
-    fun x hx ↦ by simp [vecMulVec_mulVec, hu x hx]
+  have h := (A.isPerfect_iff_forall_isSymm.1 hA) (vecMulVec u u)
+    (by rw [IsSymm, transpose_vecMulVec]) fun x hx ↦ by simp [vecMulVec_mulVec, hu x hx]
   simpa using h
 
 /-- **The Korkine–Zolotareff bound.** A perfect form of rank `n` has at least `n(n+1)` minimal
@@ -222,7 +224,7 @@ theorem IsPerfect.actGL (hA : A.IsPerfect) (U : GL (Fin n) ℤ) :
         ((mem_minimalVectors_actGL U).2 (by simpa [mulVec_mulVec] using hxA))
       rw [← map_intCast_mulVec_intCast] at this
       rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec _ Vᵀ, vecMul_transpose]
-      exact this
+      simpa only [V] using this
   calc H = (V * W)ᵀ * H * (V * W) := by simp [hVW]
     _ = Wᵀ * (Vᵀ * H * V) * W := by simp only [transpose_mul, Matrix.mul_assoc]
     _ = 0 := by simp [h0]
@@ -244,11 +246,11 @@ theorem Similar.isPerfect_iff (h : Similar A B) : A.IsPerfect ↔ B.IsPerfect :=
 
 /-! ### The standard form -/
 
-/-- The standard form `xᵀx` is perfect exactly in rank at most one. In rank at least two the
-symmetric matrix of the form `2 x₀ x₁` vanishes on the minimal vectors `±eᵢ`. -/
+/-- The standard form `xᵀx` is perfect exactly in rank at most one. -/
 theorem isPerfect_one_iff : IsPerfect (⟨1, .one⟩ : PosDefForm n) ↔ n ≤ 1 := by
   refine ⟨fun h ↦ ?_, fun hn ↦ (isPerfect_iff_forall_isSymm _).2 fun H _ hx ↦ ?_⟩
   · by_contra! hn
+    -- The nonzero symmetric matrix of the form `2 x₀ x₁` vanishes on the minimal vectors `±eᵢ`.
     set i : Fin n := ⟨0, by omega⟩
     set j : Fin n := ⟨1, hn⟩
     have hij : i ≠ j := by simp [i, j]
@@ -256,8 +258,8 @@ theorem isPerfect_one_iff : IsPerfect (⟨1, .one⟩ : PosDefForm n) ↔ n ≤ 1
       (by simp [IsSymm, add_comm]) fun x hx ↦ by
         have h' : (x i : ℝ) * x j = 0 := by
           exact_mod_cast mul_eq_zero_of_mem_minimalVectors_one hx hij
-        have hupdate (k : Fin n) (c : ℝ) : intCast x ⬝ᵥ Function.update 0 k c = x k * c :=
-          (dotProduct_single _ _ _).trans (by simp)
+        have hupdate (k : Fin n) (c : ℝ) : intCast x ⬝ᵥ Function.update 0 k c = x k * c := by
+          simp [dotProduct, Function.update_apply]
         simp [add_mulVec, dotProduct_add, single_mulVec, hupdate, h', mul_comm (x j : ℝ)]
     have := congrFun₂ h0 i j
     simp [hij.symm] at this
