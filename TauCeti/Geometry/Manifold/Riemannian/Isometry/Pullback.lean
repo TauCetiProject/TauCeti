@@ -163,70 +163,89 @@ end Diffeomorph
 
 namespace Bundle.ContMDiffRiemannianMetric
 
-variable [FiniteDimensional ℝ F] [T2Space M] [T2Space N] [IsManifold I ∞ M] [IsManifold J ∞ N]
-
-omit [FiniteDimensional ℝ F] [T2Space M] [T2Space N] in
-/-- A smooth map whose differential is invertible at every point is a local Riemannian isometry
-from the pulled-back metric `f^* g` to `g`. -/
-theorem isLocalRiemannianIsometry_pullback_of_isInvertible
-    (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)) {f : M → N}
-    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible) :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-      ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
-    letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
-    TauCeti.IsLocalRiemannianIsometry I J f :=
-  letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-    ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
-  letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
-  { contMDiff := hf.of_le le_self_add
-    isInvertible_mfderiv := hinv
-    inner_mfderiv := fun x v w ↦ (g.pullback_inner f hf _ x v w).symm }
+variable [FiniteDimensional ℝ F]
 
 section Connection
 
+variable {k : ℕ∞ω}
+
+variable [IsManifold I 1 M] [IsManifold J 1 N] in
+omit [FiniteDimensional ℝ F] in
+/-- A smooth map whose differential is invertible at every point is a local Riemannian isometry
+from the pullback of a `C^k` metric `g` to `g`. -/
+theorem isLocalRiemannianIsometry_pullback_of_isInvertible
+    (g : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+    (hk : k ≤ ∞ := by simp) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+      ⟨(g.pullback f (hf.of_le (add_le_add_left hk 1)) fun x ↦
+        (hinv x).injective).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+    TauCeti.IsLocalRiemannianIsometry I J f :=
+  letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+    ⟨(g.pullback f (hf.of_le (add_le_add_left hk 1)) fun x ↦
+      (hinv x).injective).toRiemannianMetric⟩
+  letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+  { contMDiff := hf.of_le le_self_add
+    isInvertible_mfderiv := hinv
+    inner_mfderiv := fun x v w ↦
+      (g.pullback_inner f (hf.of_le (add_le_add_left hk 1)) _ x v w).symm }
+
 open CovariantDerivative FiberBundle VectorField
 
-variable (g gbar : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _))
-  {f : M → N} (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+variable [IsManifold I 2 M] [IsManifold J 2 N]
 
-local notation "P[" h "]" => ContMDiffRiemannianMetric.pullback h f hf
+variable {kbar : ℕ∞ω}
+  (g : ContMDiffRiemannianMetric J k F (TangentSpace J : N → Type _))
+  (gbar : ContMDiffRiemannianMetric J kbar F (TangentSpace J : N → Type _))
+  {f : M → N} (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+  (hk : k ≤ ∞) (hkbar : kbar ≤ ∞)
+
+local notation "P[" h ", " hle "]" => ContMDiffRiemannianMetric.pullback h f
+  (hf.of_le (add_le_add_left hle 1))
   (fun x ↦ ContinuousLinearMap.IsInvertible.injective (hinv x))
 
-omit [T2Space M] [T2Space N] in
 /-- The differential transports the difference of the two pulled-back Levi-Civita connections
 to the difference of the original connections on the images of the tangent arguments. -/
 theorem mfderiv_leviCivitaConnection_difference_pullback_of_isInvertible
-    (x : M) (u v : TangentSpace I x) :
-    let covP := letI : RiemannianBundle (TangentSpace I : M → Type _) :=
-      ⟨P[g].toRiemannianMetric⟩; leviCivitaConnection I M
-    let covQ := letI : RiemannianBundle (TangentSpace I : M → Type _) :=
-      ⟨P[gbar].toRiemannianMetric⟩; leviCivitaConnection I M
-    let cov := letI : RiemannianBundle (TangentSpace J : N → Type _) :=
-      ⟨g.toRiemannianMetric⟩; leviCivitaConnection J N
-    let covbar := letI : RiemannianBundle (TangentSpace J : N → Type _) :=
-      ⟨gbar.toRiemannianMetric⟩; leviCivitaConnection J N
-    mfderiv I J f x (covP.difference covQ x u v) =
-      cov.difference covbar (f x) (mfderiv I J f x u) (mfderiv I J f x v) := by
-  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨P[g].toRiemannianMetric⟩
+    (h1 : 1 ≤ k) (h1bar : 1 ≤ kbar) (x : M) (u v : TangentSpace I x) :
+    mfderiv I J f x ((P[g, hk].leviCivitaConnection h1).difference
+      (P[gbar, hkbar].leviCivitaConnection h1bar) x u v) =
+      (g.leviCivitaConnection h1).difference (gbar.leviCivitaConnection h1bar)
+        (f x) (mfderiv I J f x u) (mfderiv I J f x v) := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨P[g, hk].toRiemannianMetric⟩
   let _ : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g.toRiemannianMetric⟩
-  let hIso := g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv
+  let hIso := g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv hk
   let Y := extend F (mfderiv I J f x u)
   have hY : MDiffAt (T% Y) (f x) := mdifferentiableAt_extend J F _
   have hYx : Y (f x) = mfderiv I J f x u := extend_apply_self F _
   have hpY : mpullback I J f Y x = u := (hIso.mpullback_apply_eq_iff Y u).2 hYx
   have hbar :=
-    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨P[gbar].toRiemannianMetric⟩
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨P[gbar, hkbar].toRiemannianMetric⟩
     letI : RiemannianBundle (TangentSpace J : N → Type _) := ⟨gbar.toRiemannianMetric⟩
-    (gbar.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv)
-      |>.mfderiv_leviCivitaConnection_mpullback hY v
-  dsimp only
+    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le h1bar
+    letI : IsContMDiffRiemannianBundle J 1 F (TangentSpace J : N → Type _) :=
+      IsContMDiffRiemannianBundle.of_le h1bar
+    (gbar.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv hkbar)
+      |>.mfderiv_apply_mpullback_of_isLeviCivitaConnection
+        (P[gbar, hkbar].isLeviCivitaConnection_leviCivitaConnection h1bar)
+        (gbar.isLeviCivitaConnection_leviCivitaConnection h1bar) hY v
+  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le h1
+  let : IsContMDiffRiemannianBundle J 1 F (TangentSpace J : N → Type _) :=
+    IsContMDiffRiemannianBundle.of_le h1
   nth_rw 1 [← hpY]
   rw [CovariantDerivative.difference_apply _ _ (hIso.mdifferentiableAt_mpullback hY),
     sub_apply, map_sub,
-    hIso.mfderiv_leviCivitaConnection_mpullback hY, hbar,
+    hIso.mfderiv_apply_mpullback_of_isLeviCivitaConnection
+      (P[g, hk].isLeviCivitaConnection_leviCivitaConnection h1)
+      (g.isLeviCivitaConnection_leviCivitaConnection h1) hY v, hbar,
     ← sub_apply, ← CovariantDerivative.difference_apply _ _ hY, hYx]
 
 end Connection
+
+variable [T2Space M] [T2Space N] [IsManifold I ∞ M] [IsManifold J ∞ N]
 
 /-- **Scalar curvature of a pullback along a local diffeomorphism.** If the differential of a
 smooth map `f` is invertible at every point, the scalar curvature of `f^* g` at `x` is the scalar

@@ -37,7 +37,7 @@ instance [NormedRing.IsTate R] :
   obtain ⟨ϖ⟩ := NormedRing.IsTate.nonempty_pseudoUniformizer (R := R)
   have hϖ : IsNormMulUnit (algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) ϖ.unit) :=
     ((isNormMulUnit_iff _).2 ⟨ϖ.unit.isUnit, ϖ.norm_mul⟩).map (algebraMap R _).toMonoidHom
-      norm_algebraMap
+      fun a ↦ (norm_algebraMap a).le
   exact ⟨⟨{ unit := Units.map (algebraMap R _).toMonoidHom ϖ.unit
             norm_mul := hϖ.norm_mul
             norm_pos := by simpa using ϖ.norm_pos

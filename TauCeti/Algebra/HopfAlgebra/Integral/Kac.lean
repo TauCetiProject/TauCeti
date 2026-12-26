@@ -85,8 +85,7 @@ theorem unitarizingMatrix_eq_one_iff (b : Basis ι ℂ M)
       ((coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ)).map
         (HopfAlgebra.antipode ℂ) = coefficientMatrix (C := A) b := by
   -- `S² u * Ftᵀ = Ftᵀ * u`.
-  have hint := b.map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mul_eq hu
-    (conjTranspose_map_star_mul_unitarizingMatrix_mul h.isRightInvariantIntegral b hu)
+  have hint := h.map_antipode_map_antipode_coefficientMatrix_mul b hu
   refine ⟨fun hF ↦ by simpa [hF] using hint, fun hS ↦ ?_⟩
   rw [hS] at hint
   obtain ⟨c, hc⟩ := b.exists_eq_smul_one_of_commute_coefficientMatrix _ hint

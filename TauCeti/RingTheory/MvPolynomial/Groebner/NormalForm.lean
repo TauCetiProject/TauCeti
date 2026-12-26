@@ -29,6 +29,8 @@ coefficients, and constructs the corresponding linear normal-form map.
 
 ## Main results
 
+* `MonomialOrder.standardMonomials_top`: the unit ideal has no standard monomials over a
+  nontrivial commutative semiring.
 * `MonomialOrder.disjoint_restrictSupport_standardMonomials`: no nonzero polynomial supported on
   the standard monomials of `I` lies in `I`. This holds for every ideal, with no Gröbner basis.
 * `MonomialOrder.standardMonomials_span_leadingTerm`: `I` and its ideal of leading terms have the
@@ -80,6 +82,14 @@ theorem mem_standardMonomials_iff :
     c ∈ m.standardMonomials I ↔ ∀ p ∈ I, p ≠ 0 → ¬ m.degree p ≤ c :=
   Iff.rfl
 
+variable (m) in
+/-- The unit ideal over a nontrivial commutative semiring has no standard monomials. -/
+@[simp]
+theorem standardMonomials_top [Nontrivial R] :
+    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
+  exact mem_standardMonomials_iff.mp hc 1 Submodule.mem_top one_ne_zero (by simp)
+
 variable (m I) in
 /-- The standard monomials of `I` form a lower set: a divisor of a standard monomial is
 standard. -/
@@ -117,6 +127,10 @@ theorem image_degree_subset_compl_standardMonomials
     m.degree '' G ⊆ (m.standardMonomials I)ᶜ := by
   rintro _ ⟨g, hg, rfl⟩ hc
   exact hc g (hGI hg) (hG g hg) le_rfl
+
+/-- A standard monomial of `I` differs from the leading exponent of every nonzero element of `I`. -/
+theorem ne_degree_of_mem_standardMonomials (hc : c ∈ m.standardMonomials I) (hf : f ∈ I)
+    (hf0 : f ≠ 0) : c ≠ m.degree f := fun h ↦ mem_standardMonomials_iff.1 hc f hf hf0 h.ge
 
 /-- The nonzero elements of a Gröbner basis generate all nonstandard monomials
 by divisibility of their leading monomials. -/

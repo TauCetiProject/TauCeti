@@ -47,6 +47,8 @@ other elements of `𝒪_S`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_inv`,
   `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_mul`: the semilocal character of
   `ν⁻¹` is the inverse of that of `ν`, and that of `ν ν'` is the product.
+* `HeckeCharacter.semilocalIntegerCharacter_eq_semilocalCharacter_of_val_eq`: at the restriction
+  to `S` of an integral unit, the integral character is the semilocal character.
 
 ## References
 
@@ -133,5 +135,22 @@ theorem semilocalIntegerCharacter_def :
 theorem semilocalIntegerCharacter_apply_units (t : (piIntegers E S)ˣ) :
     semilocalIntegerCharacter hS ν t = semilocalCharacter hS ν (t : piIntegers E S).val := by
   simp [semilocalIntegerCharacter_def, MulChar.domRestrict_apply]
+
+/-- **The integral character at a restricted unit.** If `x ∈ ∏_{v ∈ S} 𝒪_v` is the restriction
+`ζ_S` of an integral unit `ζ` of `𝔸_f`, then the integral character at `x` is the semilocal
+character at `ζ_S`. -/
+theorem semilocalIntegerCharacter_eq_semilocalCharacter_of_val_eq {ζ : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (hζ : ζ ∈ integralUnits (𝓞 E) E) {x : piIntegers E S}
+    (hx : (x : ∀ v : S, v.val.adicCompletion E) = restrictAt E S (ζ : FiniteAdeleRing (𝓞 E) E)) :
+    semilocalIntegerCharacter hS ν x =
+      semilocalCharacter hS ν (restrictAt E S (ζ : FiniteAdeleRing (𝓞 E) E)) := by
+  have hmem : restrictAt E S ((ζ⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E) ∈
+      piIntegers E S := mem_piIntegers.2 fun v ↦ by
+    rw [restrictAt_apply]
+    exact mem_integralAdeles.1 (mem_integralUnits_iff_val_mem_and_inv_mem.1 hζ).2 v.val
+  have hu : IsUnit x := IsUnit.of_mul_eq_one (b := ⟨_, hmem⟩) (Subtype.ext (by
+    simp only [MulMemClass.coe_mul, OneMemClass.coe_one, hx]
+    rw [← map_mul, Units.mul_inv, map_one]))
+  rw [← hu.unit_spec, semilocalIntegerCharacter_apply_units, hu.unit_spec, hx]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

@@ -97,6 +97,26 @@ theorem tateUniformization_eq_some_iff (q : Kˣ) (hq : ‖(q : K)‖ < 1)
   · simp [hx]
   · simp [tateUniformization_of_ne_one q hq hx, Point.mk, hx]
 
+/-- The `x`-coordinate of the image of a parameter is its first Tate coordinate, the identity
+parameter included. -/
+@[simp]
+theorem xCoord_tateUniformization (q : Kˣ) (hq : ‖(q : K)‖ < 1) (x : Kˣ ⧸ Subgroup.zpowers q) :
+    (tateUniformization q hq x).xCoord = (tateQuotientCoordinates q x).1 := by
+  by_cases hx : x = 1
+  · rw [hx, tateUniformization_one, ← QuotientGroup.mk_one, tateQuotientCoordinates_mk]
+    simp [hq]
+  · simp [tateUniformization_of_ne_one q hq hx, Point.mk]
+
+/-- The `y`-coordinate of the image of a parameter is its second Tate coordinate, the identity
+parameter included. -/
+@[simp]
+theorem yCoord_tateUniformization (q : Kˣ) (hq : ‖(q : K)‖ < 1) (x : Kˣ ⧸ Subgroup.zpowers q) :
+    (tateUniformization q hq x).yCoord = (tateQuotientCoordinates q x).2 := by
+  by_cases hx : x = 1
+  · rw [hx, tateUniformization_one, ← QuotientGroup.mk_one, tateQuotientCoordinates_mk]
+    simp [hq]
+  · simp [tateUniformization_of_ne_one q hq hx, Point.mk]
+
 /-- Inverting the multiplicative parameter negates its image on the Tate curve. -/
 @[simp]
 theorem tateUniformization_inv (q : Kˣ) (hq : ‖(q : K)‖ < 1)
