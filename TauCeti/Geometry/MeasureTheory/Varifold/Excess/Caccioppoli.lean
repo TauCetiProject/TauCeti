@@ -164,7 +164,7 @@ theorem coe_tiltTestField (a : F) (A : F →L[ℝ] F) (χ : 𝓓^{1}(U, ℝ)) :
 end TestField
 
 /-- The one-direction tilt Caccioppoli inequality with the first variation term retained. -/
-theorem integral_sq_mul_sq_norm_apply_le_two_firstVariation_add [IsFiniteMeasureOnCompacts V]
+theorem integral_sq_mul_sq_norm_apply_le_two_mul_firstVariation_add [IsFiniteMeasureOnCompacts V]
     (a ν : E) (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 * ‖(q.2 : E →L[ℝ] E) ν‖ ^ 2 ∂V) ≤
       2 * firstVariation V (tiltTestField a ((innerSL ℝ ν).smulRight ν) χ) +
@@ -193,11 +193,11 @@ theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts
       4 * ∫ q : W × G, ⟪ν, (q.1 : E) - a⟫_ℝ ^ 2 *
         ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   simpa only [isStationary_iff.mp hV, mul_zero, zero_add] using
-    integral_sq_mul_sq_norm_apply_le_two_firstVariation_add (V := V) a ν χ
+    integral_sq_mul_sq_norm_apply_le_two_mul_firstVariation_add (V := V) a ν χ
 
 /-- The tilt Caccioppoli inequality relative to an affine plane, with the first variation of the
 squared-cutoff normal projection retained. -/
-theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariation_add
+theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_mul_firstVariation_add
     [IsFiniteMeasureOnCompacts V] (a : E) (S : Submodule ℝ E) (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 *
         LinearMap.trace ℝ E ((q.2 : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap ∂V) ≤
@@ -233,7 +233,7 @@ theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariatio
       integrable_sq_height_mul_sq_projected_gradient χ a (b i : E)),
     ← hX, map_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun i _ ↦
-    integral_sq_mul_sq_norm_apply_le_two_firstVariation_add (V := V) a (b i : E) χ
+    integral_sq_mul_sq_norm_apply_le_two_mul_firstVariation_add (V := V) a (b i : E) χ
 
 /-- For a stationary varifold, the tilt Caccioppoli bound relative to an affine plane
 `a + S` is an estimate in terms of squared height and tangential cutoff gradient. -/
@@ -245,6 +245,6 @@ theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
       4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
         ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   simpa only [isStationary_iff.mp hV, mul_zero, zero_add] using
-    integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariation_add (V := V) a S χ
+    integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_mul_firstVariation_add (V := V) a S χ
 
 end Euclidean
