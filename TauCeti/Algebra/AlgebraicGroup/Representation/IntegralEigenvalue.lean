@@ -52,8 +52,9 @@ the standard representation, whereas on every representation of `PGL₂` its ima
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*, proof of
-  Theorem 5.4 and footnote 6, where the kernel is a finite central subgroup.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, proof of Theorem 5.4 and footnote 6, where the kernel is a
+  finite central subgroup.
 -/
 
 public section

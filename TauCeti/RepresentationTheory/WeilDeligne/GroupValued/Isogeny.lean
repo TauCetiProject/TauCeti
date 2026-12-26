@@ -57,8 +57,8 @@ representation of `G₂` its eigenvalues are Weil numbers of integer weight.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*, proof of
-  Theorem 5.4 and footnote 6.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, proof of Theorem 5.4 and footnote 6.
 * W. T. Gan, M. Harris, W. Sawin, *Local parameters of supercuspidal representations*, §3.1.
 -/
 

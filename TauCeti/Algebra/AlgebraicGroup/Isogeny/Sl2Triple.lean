@@ -26,8 +26,8 @@ the first.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*, proof of
-  Theorem 5.4.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, proof of Theorem 5.4.
 -/
 
 public section

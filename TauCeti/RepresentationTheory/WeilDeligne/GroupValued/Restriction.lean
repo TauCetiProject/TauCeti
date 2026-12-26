@@ -39,7 +39,8 @@ elements of degree `0` have finite image and both groups contain a geometric Fro
 
 * P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, in *Modular functions
   of one variable II*, Lecture Notes in Math. 349 (1973), §8.4.
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*, §2.3.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3.
 -/
 
 public section

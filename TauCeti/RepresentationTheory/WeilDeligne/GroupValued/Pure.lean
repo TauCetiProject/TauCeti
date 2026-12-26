@@ -68,8 +68,8 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.6.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.6.
 * W. T. Gan, M. Harris, W. Sawin, *Local parameters of supercuspidal representations*, §3.1.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.6.
 -/
