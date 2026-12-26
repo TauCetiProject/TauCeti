@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Triple
+import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
 
 /-!
 # The relative cross product and the relative Künneth theorem for singular homology
@@ -45,16 +47,17 @@ the tensored sequence is computed by `HomologicalComplex.homologyCross_comp_δ_r
 The relative Künneth map `⨁_{p + q = n} Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)`
 (`TopCat.singularHomologyKunnethRel`) is an isomorphism exactly when the algebraic Künneth map of
 the chain complexes is (`TopCat.isIso_singularHomologyKunnethRel_iff`), for instance over a
-commutative semisimple ring such as a field (`TopCat.isIso_singularHomologyKunnethRel`). Whenever
-the cycles of the two chain complexes split off their terms, for instance for projective
-coefficients over a principal ideal domain, it is a split monomorphism
-(`TopCat.isSplitMono_singularHomologyKunnethRel`), so the relative cross product is injective
-(`TopCat.mono_singularHomologyCrossRel`).
+commutative semisimple ring such as a field (`TopCat.isIso_singularHomologyKunnethRel`), or when the
+coefficients `R` and the relative homology `H_*(X, B; R)` are flat, with no hypothesis on `Y` or `S`
+(`TopCat.isIso_singularHomologyKunnethRel_of_flat`). Whenever the cycles of the two chain complexes
+split off their terms, for instance for projective coefficients over a principal ideal domain, it
+is a split monomorphism (`TopCat.isSplitMono_singularHomologyKunnethRel`), so the relative cross
+product is injective (`TopCat.mono_singularHomologyCrossRel`).
 
 The chain-level constructions and the relative cross product are stated for coefficients in any
 abelian monoidal category with coproducts, as for the absolute Künneth map
-(`TopCat.singularHomologyKunneth`); only the splitting results are specific to modules over a
-commutative ring.
+(`TopCat.singularHomologyKunneth`). The splitting results, flatness criteria and cross products for
+nested subspaces use modules over a commutative ring.
 
 The pair is written with a subset rather than an arbitrary `TopPair` because relative homology
 modulo the complement of a fibre, which this cross product is used to compute, is stated for
@@ -82,12 +85,17 @@ second factor, to the simplicial shuffle map, with the pair in the first factor.
   the map to relative homology is the relative cross product of the image of the first factor.
 * `TopCat.singularHomologyCrossRel_comp_singularHomologyδ`: the connecting morphism of the pair
   `(X, B) × Y` on a relative cross product.
-* `TopCat.isIso_singularHomologyKunnethRel`: the relative Künneth theorem.
+* `TopCat.isIso_singularHomologyKunnethRel`, `TopCat.isIso_singularHomologyKunnethRel_of_flat`: the
+  relative Künneth theorem, when the cycles and the homology split off, and for flat coefficients
+  and flat relative homology of the pair.
 * `TopCat.isSplitMono_singularHomologyKunnethRel`, `TopCat.mono_singularHomologyCrossRel`: the
   relative Künneth map is a split monomorphism, and the relative cross product injective, when the
   cycles split off.
 * `TopCat.isIso_singularHomologyCrossRel_of_isZero`: the relative cross product is an isomorphism
-  when the cycles and the homology split off and the pair has relative homology in one degree only.
+  when the relative Künneth map is and the pair has relative homology in one degree only.
+* `TopCat.isIso_singularHomologyCrossRelOfInclusion_of_isZero`: for flat coefficients `R`, the
+  relative cross product of a pair of nested subspaces with flat relative homology in one degree
+  only is an isomorphism.
 * `TopCat.whiskerRight_singularHomologyπ_comp_singularHomologyCrossRelOfInclusion`,
   `TopCat.singularHomologyCrossRelOfInclusion_comp_singularHomologyδ`,
   `TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion`: the relative
@@ -458,6 +466,28 @@ theorem isIso_singularHomologyKunnethRel_iff :
   have := (quasiIsoAt_iff_isIso_homologyMap (shuffleRel X Y B R S) n).1 inferInstance
   isIso_comp_right_iff _ (homologyMap (shuffleRel X Y B R S) n)
 
+
+variable {X B R} in
+/-- **A relative cross product that is the whole relative Künneth map.** If the relative Künneth map
+in degree `n` is an isomorphism, for instance for flat `R` and flat relative homology
+(`TopCat.isIso_singularHomologyKunnethRel_of_flat`), and `(X, B)` has vanishing homology through `n`
+outside degree `p`, the relative cross product
+`Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` is an isomorphism: it is the summand
+`(p, q)` of the relative Künneth map, whose other summands vanish. -/
+theorem isIso_singularHomologyCrossRel_of_isZero (p q n : ℕ) (h : p + q = n)
+    [IsIso (singularHomologyKunnethRel X Y B R S n)]
+    (hB : ∀ a ≤ n, a ≠ p → IsZero ((TopPair.ofSubset B).singularHomology R a)) :
+    IsIso (singularHomologyCrossRel X Y B R S p q n h) := by
+  rw [← ι_singularHomologyKunnethRel]
+  have : IsIso (GradedObject.Monoidal.ιTensorObj
+      (fun a ↦ (TopPair.ofSubset B).singularHomology R a)
+      (fun b ↦ ((singularHomologyFunctor _ b).obj S).obj Y) p q n h) :=
+    GradedObject.isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i j hij hne ↦
+      (tensorRight _).map_isZero (hB i (Nat.le.intro hij) fun hi ↦ hne <| by
+        subst hi
+        exact Prod.ext rfl (add_left_cancel (hij.trans h.symm)))
+  infer_instance
+
 end Kunneth
 
 end General
@@ -522,23 +552,34 @@ instance mono_singularHomologyCrossRel (p q n : ℕ) (h : p + q = n) :
   have := isSplitMono_singularHomologyKunnethRel X Y B R S n
   ι_singularHomologyKunnethRel X Y B R S n p q h ▸ mono_comp _ _
 
-/-- **A relative cross product that is the whole relative Künneth map.** If the cycles and the
-homology of `C(X, B; R)` and `C(Y; S)` split off, for instance over a field, and `(X, B)` has no
-relative homology outside degree `p`, the relative cross product
-`Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` is an isomorphism: it is the summand
-`(p, q)` of the relative Künneth isomorphism, whose other summands vanish. -/
-theorem isIso_singularHomologyCrossRel_of_isZero
-    [∀ p, IsSplitEpi (((TopPair.ofSubset B).singularChainComplex R).homologyπ p)]
-    [∀ q, IsSplitEpi (((toSSet.obj Y).chainComplex S).homologyπ q)] (p q n : ℕ) (h : p + q = n)
-    (hB : ∀ a ≠ p, IsZero ((TopPair.ofSubset B).singularHomology R a)) :
-    IsIso (singularHomologyCrossRel X Y B R S p q n h) := by
-  have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left
-    (fun a ↦ (TopPair.ofSubset B).singularHomology R a)
-    (fun b ↦ ((singularHomologyFunctor _ b).obj S).obj Y) hB q n h
-  rw [← ι_singularHomologyKunnethRel]
-  infer_instance
-
 end Split
+
+section Flat
+
+variable {k : Type w} [CommRing k] (X Y : TopCat.{w}) (B : Set X) (R S : ModuleCat.{w} k)
+
+/-- **The relative Künneth theorem when the pair has flat homology.** If the coefficient module `R`
+and every relative homology module `Hₚ(X, B; R)` are flat, the relative Künneth map
+`⨁_{p + q = n} Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` is an isomorphism in every
+degree `n`. No hypothesis is placed on `Y` or `S`. -/
+theorem isIso_singularHomologyKunnethRel_of_flat [Module.Flat k R]
+    [hB : ∀ p, Module.Flat k ((TopPair.ofSubset B).singularHomology R p : ModuleCat.{w} k)]
+    (n : ℕ) : IsIso (singularHomologyKunnethRel X Y B R S n) := by
+  -- `Hₚ(X, B; R)` is by definition the homology of the relative singular chain complex, whose
+  -- terms are retracts of the singular chain modules of `X`.
+  let K := (TopPair.ofSubset B).singularChainComplex R
+  have (p : ℕ) : Module.Flat k (K.homology p) := hB p
+  have (p : ℕ) : Module.Flat k (K.X p) :=
+    let e := SSetPair.chainComplexXRetract R (TopPair.toSSetPair.obj (TopPair.ofSubset B)) p
+    Module.Flat.of_retract e.i.hom e.r.hom (congrArg ModuleCat.Hom.hom e.retract)
+  have (p : ℕ) : Module.Flat k (cokernel (K.iCycles p) : ModuleCat.{w} k) :=
+    K.flat_cokernel_iCycles_of_flat_homology p (fun _ _ ↦ inferInstance) fun _ _ ↦ inferInstance
+  exact (isIso_singularHomologyKunnethRel_iff X Y B R S n).2
+    (isIso_homologyKunneth_of_flat_homology_left K ((toSSet.obj Y).chainComplex S) n)
+
+
+
+end Flat
 
 /-! ### The relative cross product for nested subspaces
 
@@ -576,6 +617,31 @@ theorem singularHomologyCrossRelOfInclusion_def (hst : s ⊆ t) (hst' : s' ⊆ t
         singularHomologyCrossRel (TopCat.of t) F (Subtype.val ⁻¹' s) R S a b n h ≫
         TopPair.singularHomologyMap (prodSubspacePairIso hst' hs ht).hom _ n :=
   (rfl)
+
+/-- **The relative cross product for nested subspaces with homology in one degree.** If `R` is flat,
+`Hₐ(t, s; R)` is flat, and `(t, s)` has no relative homology outside degree `a`, the relative cross
+product `Hₐ(t, s; R) ⊗ H_b(F; S) ⟶ Hₙ(t', s'; R ⊗ S)` is an isomorphism, for every space `F` and
+every coefficient module `S`. -/
+theorem isIso_singularHomologyCrossRelOfInclusion_of_isZero [Module.Flat k R] (hst : s ⊆ t)
+    (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s) (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t)
+    (a b n : ℕ) (h : a + b = n)
+    [ha : Module.Flat k ((TopPair.ofInclusion hst).singularHomology R a : ModuleCat.{w} k)]
+    (hz : ∀ p ≠ a, IsZero ((TopPair.ofInclusion hst).singularHomology R p)) :
+    IsIso (singularHomologyCrossRelOfInclusion R S hst hst' hs ht a b n h) := by
+  have hz' (p : ℕ) (hp : p ≠ a) := (hz p hp).of_iso
+    (TopPair.singularHomologyMapIso R (TopPair.ofSubsetPreimageValIso hst) p)
+  have (p : ℕ) : Module.Flat k ((TopPair.ofSubset (X := TopCat.of t)
+      (Subtype.val ⁻¹' s)).singularHomology R p : ModuleCat.{w} k) := by
+    by_cases hp : p = a
+    · subst hp
+      exact Module.Flat.of_linearEquiv
+        (TopPair.singularHomologyMapIso R (TopPair.ofSubsetPreimageValIso hst) p).toLinearEquiv
+    · have := ModuleCat.subsingleton_of_isZero (hz' p hp)
+      exact Module.Flat.of_free
+  have := isIso_singularHomologyKunnethRel_of_flat (TopCat.of t) F (Subtype.val ⁻¹' s) R S n
+  have := isIso_singularHomologyCrossRel_of_isZero F S a b n h (fun i _ ↦ hz' i)
+  unfold singularHomologyCrossRelOfInclusion
+  infer_instance
 
 /-- **The relative cross product for nested subspaces of an absolute class.** The relative cross
 product of the image in `Hₐ(t, s; R)` of a class of `Hₐ(t; R)` is the image in relative homology

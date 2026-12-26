@@ -509,3 +509,61 @@ lemma pullbackPathComponent_ι_app (n : ℕ) :
 end PathComponent
 
 end CategoryTheory.Limits.Cocone
+
+namespace TopCat.Hom
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {B B' : TopCat.{u}} (g : B' ⟶ B) (F : TopCat.{u})
+
+/-- The base change `B' ×_B (B × F)` of the first projection `B × F ⟶ B` along `g : B' ⟶ B` is
+`B' × F`, by `(b', (b, y)) ↦ (b', y)`. -/
+noncomputable def pullbackFstProductIso :
+    _root_.TopCat.of { x : B' × ↑(B ⊗ F) // g x.1 = fst B F x.2 } ≅ B' ⊗ F where
+  hom := lift (_root_.TopCat.pullbackFst g (fst B F))
+    (_root_.TopCat.pullbackSnd g (fst B F) ≫ snd B F)
+  inv := PullbackCone.IsLimit.lift (pullbackConeIsLimit g (fst B F))
+    (fst B' F) (g ▷ F) (whiskerRight_fst g F).symm
+  hom_inv_id := by
+    -- The concrete subtype and the vertex of the limiting cone agree by unfolding.
+    apply PullbackCone.IsLimit.hom_ext (pullbackConeIsLimit g (fst B F))
+    · erw [Category.assoc, PullbackCone.IsLimit.lift_fst, lift_fst]
+    · erw [Category.assoc, PullbackCone.IsLimit.lift_snd, Category.id_comp]
+      apply CartesianMonoidalCategory.hom_ext
+      · erw [Category.assoc, whiskerRight_fst, ← Category.assoc, lift_fst]
+        exact (pullbackCone g (fst B F)).condition
+      · erw [Category.assoc, whiskerRight_snd, lift_snd]
+  inv_hom_id := by
+    apply CartesianMonoidalCategory.hom_ext
+    · refine (Category.assoc _ _ _).trans ((_ ≫= lift_fst _ _).trans ?_)
+      exact (PullbackCone.IsLimit.lift_fst (pullbackConeIsLimit g (fst B F))
+        (fst B' F) (g ▷ F) (whiskerRight_fst g F).symm).trans (Category.id_comp _).symm
+    · refine (Category.assoc _ _ _).trans ((_ ≫= lift_snd _ _).trans ?_)
+      refine (Category.assoc _ _ _).symm.trans ?_
+      exact ((PullbackCone.IsLimit.lift_snd (pullbackConeIsLimit g (fst B F))
+        (fst B' F) (g ▷ F) (whiskerRight_fst g F).symm) =≫ snd B F).trans
+        ((whiskerRight_snd g F).trans (Category.id_comp _).symm)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_fst :
+    (pullbackFstProductIso g F).hom ≫ fst B' F = pullbackFst g (fst B F) :=
+  lift_fst (pullbackFst g (fst B F)) (pullbackSnd g (fst B F) ≫ snd B F)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_snd :
+    (pullbackFstProductIso g F).hom ≫ snd B' F = pullbackSnd g (fst B F) ≫ snd B F :=
+  lift_snd (pullbackFst g (fst B F)) (pullbackSnd g (fst B F) ≫ snd B F)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackFst :
+    (pullbackFstProductIso g F).inv ≫ pullbackFst g (fst B F) = fst B' F :=
+  PullbackCone.IsLimit.lift_fst (pullbackConeIsLimit g (fst B F)) (fst B' F) (g ▷ F)
+    (whiskerRight_fst g F).symm
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackSnd :
+    (pullbackFstProductIso g F).inv ≫ pullbackSnd g (fst B F) = g ▷ F :=
+  PullbackCone.IsLimit.lift_snd (pullbackConeIsLimit g (fst B F)) (fst B' F) (g ▷ F)
+    (whiskerRight_fst g F).symm
+
+end TopCat.Hom
