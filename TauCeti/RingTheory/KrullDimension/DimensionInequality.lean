@@ -52,6 +52,7 @@ the one given by `Ideal.ResidueField.map`; any two such structures agree.
   Noetherian, `ht Q + trdeg_{κ(p)} κ(Q) = ht p + 1`.
 * `Ideal.height_add_trdeg_residueField_le`: the dimension inequality
   `ht Q + trdeg_{κ(p)} κ(Q) ≤ ht p + trdeg_A B`.
+* `Ideal.height_le_height_of_isAlgebraic`: for `B` algebraic over `A`, `ht Q ≤ ht p`.
 
 ## Implementation notes
 
@@ -322,5 +323,20 @@ theorem height_add_trdeg_residueField_le [IsNoetherianRing A] [IsDomain B] [Fait
     rintro ⟨i, rfl⟩
     exact (s.equivFin.symm i).property
   · rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- **Heights do not grow along algebraic extensions of finite type.** Let `A ⊆ B` be an extension
+of domains with `A` Noetherian and `B` algebraic and of finite type over `A`, for instance a
+finitely generated `A`-subalgebra of the fraction field of `A`. Then every prime `Q` of `B` lying
+over `p` has `ht Q ≤ ht p`: this is the dimension inequality with `trdeg_A B = 0`. -/
+theorem height_le_height_of_isAlgebraic [IsNoetherianRing A] [IsDomain B] [FaithfulSMul A B]
+    [Algebra.FiniteType A B] [Algebra.IsAlgebraic A B] (p : Ideal A) [p.IsPrime] (Q : Ideal B)
+    [Q.IsPrime] [Q.LiesOver p] : Q.height ≤ p.height := by
+  let := (ResidueField.map p Q (algebraMap A B) (Q.over_def p)).toAlgebra
+  have : IsScalarTower A p.ResidueField Q.ResidueField := .of_algebraMap_eq fun a ↦
+    (IsScalarTower.algebraMap_apply A B Q.ResidueField a).trans
+      (ResidueField.map_algebraMap p Q (algebraMap A B) (Q.over_def p) a).symm
+  have h := height_add_trdeg_residueField_le p Q
+  rw [trdeg_eq_zero (R := A) (A := B), map_zero, add_zero] at h
+  exact le_self_add.trans h
 
 end Ideal
