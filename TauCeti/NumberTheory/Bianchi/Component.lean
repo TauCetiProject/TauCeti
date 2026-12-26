@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Projective
 public import TauCeti.NumberTheory.Bianchi.GeneralLinear
@@ -15,10 +15,13 @@ import TauCeti.NumberTheory.NumberField.Units.ElementaryTwoQuotient
 /-!
 # Projective images of Bianchi component groups
 
-For an imaginary quadratic field the image of the determinant-one subgroup has index two
-in the image of each `Γ₀(𝔫, 𝔞)`. In particular, at unit level in the principal component,
-the smaller group is `bianchi K ι`. The factor of two comes from the square classes of
-the **integral units**, not the square classes of the ambient complex field.
+Over any number field, for every nonzero level and nonzero fractional ideal, the projective
+component group is commensurable with `bianchi K ι`.
+
+With one infinite place the determinant-one image has index two at every level and in every
+component. At unit level in the principal component this gives index two for `bianchi K ι`
+in the projective image of `GL₂(𝓞 K)`. The factor of two comes from the square classes of
+the **integral units**.
 
 See J. E. Cremona, *Hyperbolic tessellations, modular symbols, and elliptic curves over
 complex quadratic fields*, §2.2, p. 283.
@@ -72,14 +75,14 @@ theorem relIndex_map_bianchiGLMap_detOnePart :
   rw [← units_sq_index_eq, ← relIndex_map_mk_detOnePart 𝔫 𝔞]
   simp only [Subgroup.relIndex_map_map, ker_bianchiGLMap, ProjGenLinGroup.ker_mk]
 
-/-- Over an imaginary quadratic field the projective `SL₂` image has index two at every
-level and in every component. -/
-theorem relIndex_map_bianchiGLMap_detOnePart_of_isTotallyComplex [IsTotallyComplex K]
-    (hK : Module.finrank ℚ K = 2) :
+/-- Over a number field with one infinite place the projective `SL₂` image has index two
+at every level and in every component. -/
+theorem relIndex_map_bianchiGLMap_detOnePart_of_card_infinitePlace_eq_one
+    (hK : Fintype.card (InfinitePlace K) = 1) :
     ((Gamma0Component 𝔫 𝔞).detOnePart.map (bianchiGLMap ι)).relIndex
       ((Gamma0Component 𝔫 𝔞).map (bianchiGLMap ι)) = 2 := by
   rw [relIndex_map_bianchiGLMap_detOnePart,
-    NumberField.Units.rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK, zero_add, pow_one]
+    (NumberField.Units.rank_eq_zero_iff_card_infinitePlace_eq_one K).mpr hK, zero_add, pow_one]
 
 /-- At unit level the classical Bianchi group has index two in the projective image of
 `GL₂(𝓞 K)` for a number field with one infinite place. -/
@@ -88,8 +91,7 @@ theorem relIndex_bianchi_map_bianchiGLMap_top_one
     (bianchi K ι).relIndex ((Gamma0Component ⊤ (1 : FractionalIdeal (𝓞 K)⁰ K)).map
       (bianchiGLMap ι)) = 2 := by
   rw [← map_bianchiGLMap_detOnePart_top_one]
-  rw [relIndex_map_bianchiGLMap_detOnePart,
-    (NumberField.Units.rank_eq_zero_iff_card_infinitePlace_eq_one K).mpr hK, zero_add, pow_one]
+  exact relIndex_map_bianchiGLMap_detOnePart_of_card_infinitePlace_eq_one ι ⊤ 1 hK
 
 variable {𝔫 𝔞}
 

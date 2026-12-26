@@ -117,7 +117,7 @@ theorem isClosed_gaussianDomain : IsClosed gaussianDomain := by
 theorem measurableSet_gaussianDomain : MeasurableSet gaussianDomain :=
   isClosed_gaussianDomain.measurableSet
 
-/-- The unit hemisphere above the half-square forces height squared at least `1/2`. -/
+/-- Every point of the Gaussian domain has height squared at least `1/2`. -/
 theorem one_half_le_height_sq_of_mem_gaussianDomain {p : UpperHalfSpace ℂ}
     (hp : p ∈ gaussianDomain) : 1 / 2 ≤ height p ^ 2 := by
   obtain ⟨hw, h⟩ := mem_gaussianDomain.mp hp
@@ -125,7 +125,7 @@ theorem one_half_le_height_sq_of_mem_gaussianDomain {p : UpperHalfSpace ℂ}
   rw [Complex.sq_norm, normSq_apply] at h
   nlinarith [abs_le.mp hx]
 
-/-- The Gaussian domain lies in a finite-volume cusp box. -/
+/-- The Gaussian domain has finite hyperbolic volume. -/
 theorem volume_gaussianDomain_lt_top : volume gaussianDomain < ⊤ := by
   have hsub : gaussianDomain ⊆ {p : UpperHalfSpace ℂ |
       (p : WithLp 2 (ℂ × ℝ)).fst ∈ Icc (-(1 / 2)) (1 / 2) ×ℂ Icc 0 (1 / 2) ∧
