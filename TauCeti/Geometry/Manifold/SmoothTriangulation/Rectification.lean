@@ -51,7 +51,7 @@ simplices of fine subdivisions are small, so `f ∘ π` varies little on each of
 meets `A` is therefore sent by `f ∘ π` into the neighbourhood of `A` where `ψ = 1`, and there `g`
 is the secant map (`AbstractSimplicialComplex.lineMap_secantMap_faceInclusion_eq_sum`).
 
-The last property is what makes the perturbation usable in a chart at a boundary point of a
+The convex-set property is what makes the perturbation usable in a chart at a boundary point of a
 manifold, where the model is a closed half-space `{y | c ≤ ℓ y}`. Taking for `S` the half-space,
 the perturbation stays in the range of the model. Taking for `S` the hyperplane `ℓ = c`, it keeps
 the boundary, provided `f` meets the boundary in whole closed simplices. Without that, secant maps
@@ -62,13 +62,21 @@ the values of `f ∘ π` at the vertices of the carrier of `x`, and these are ma
 closed carrier simplex of `π x`
 (`AbstractSimplicialComplex.support_edgewiseSubdivisionRealizationMap_vertex_subset`).
 
+The hyperplane property is the exact, two-sided boundary invariant: `g` sends a point to the
+hyperplane `ℓ = c` exactly when `f ∘ π` does. It needs the stronger hypothesis that `f` sends a
+point to the hyperplane exactly when it sends every vertex of its carrier there, with the image
+of `f` in the half-space `c ≤ ℓ`. Meeting the boundary in whole closed simplices is not enough:
+the arch `t ↦ (t, t * (1 - t))`, `0 ≤ t ≤ 1`, meets the boundary of the upper half-plane only at
+its two vertices, but its secant map is the segment between them, which lies in the boundary.
+
 ## Main results
 
 * `TauCeti.IsStarImmersion.eventually_exists_isStarImmersion_and_injective_and_eq_sum`: an
   injective star immersion can be made rectilinear near a compact set, on all fine edgewise
   subdivisions, by a small perturbation which equals `f ∘ π` wherever `f ∘ π` lands outside a
-  prescribed neighbourhood of that set, and which keeps the convex sets that `f` meets in whole
-  closed simplices.
+  prescribed neighbourhood of that set, which keeps the convex sets that `f` meets in whole
+  closed simplices, and which preserves exactly the preimage of a supporting hyperplane whose
+  preimage under `f` is determined by carrier vertices.
 
 ## References
 
