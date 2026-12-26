@@ -30,9 +30,10 @@ indexed by `𝔤`. This file studies them and the iterated derivatives `L_w R_v 
 `L(u) R(u') f` by monomials `u`, `u'` of the enveloping algebra.
 
 Linearity in `X`, translations and operations on `f` are treated over any nontrivially normed
-field, and brackets over fields for which `C²` functions have symmetric second derivatives
-(`IsRCLikeNormedField`). On a real Lie group, left and right differentiation commute; the formulas
-which reorder them, such as that for inversion, are stated in that case.
+field. So are brackets, for groups and functions smooth enough for second derivatives to be
+symmetric (`minSmoothness`; over `ℝ` and `ℂ`, a `C³` group and a `C²` function). On a real Lie
+group, left and right differentiation commute; the formulas which reorder them, such as that for
+inversion, are stated in that case.
 
 ## Main definitions
 
@@ -140,14 +141,14 @@ end Linear
 
 section Bracket
 
-variable [IsRCLikeNormedField 𝕜] [CompleteSpace E]
+omit [LieGroup I ∞ G]
 
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+variable [LieGroup I (minSmoothness 𝕜 3) G] [CompleteSpace E]
 
 /-- **Right differentiation is a representation of the Lie algebra**:
 `R_⁅X, Y⁆ f = R_X (R_Y f) - R_Y (R_X f)`. -/
 theorem frameDeriv_mulInvariantVectorField_lie (X Y : GroupLieAlgebra I G) {f : G → F}
-    (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) :
     frameDeriv I mulInvariantVectorField ⁅X, Y⁆ f =
       frameDeriv I mulInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) -
         frameDeriv I mulInvariantVectorField Y (frameDeriv I mulInvariantVectorField X f) := by
@@ -156,15 +157,14 @@ theorem frameDeriv_mulInvariantVectorField_lie (X Y : GroupLieAlgebra I G) {f : 
     funext (frameDeriv_apply mulInvariantVectorField X f),
     funext (frameDeriv_apply mulInvariantVectorField Y f), GroupLieAlgebra.bracket_def,
     mulInvariantVectorField_mlieBracket]
-  exact mvfderiv_mlieBracket hf.contMDiffAt (by simp)
-    ((contMDiff_mulInvariantVectorField_infty X).mdifferentiable (by simp)).mdifferentiableAt
-    ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable (by simp)).mdifferentiableAt
+  exact mvfderiv_mlieBracket hf.contMDiffAt le_rfl (mdifferentiableAt_mulInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y)
 
 /-- **Left differentiation reverses brackets**: `L_⁅X, Y⁆ f = L_Y (L_X f) - L_X (L_Y f)`. So
 `X ↦ -L_X` is a representation of the Lie algebra, the derivative of the left regular
 representation `f ↦ f (y⁻¹ ·)`. -/
 theorem frameDeriv_mulRightInvariantVectorField_lie (X Y : GroupLieAlgebra I G) {f : G → F}
-    (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) :
     frameDeriv I mulRightInvariantVectorField ⁅X, Y⁆ f =
       frameDeriv I mulRightInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) -
         frameDeriv I mulRightInvariantVectorField X
@@ -175,9 +175,9 @@ theorem frameDeriv_mulRightInvariantVectorField_lie (X Y : GroupLieAlgebra I G) 
   rw [Pi.sub_apply, frameDeriv_apply _ ⁅X, Y⁆, frameDeriv_apply _ X, frameDeriv_apply _ Y,
     funext (frameDeriv_apply mulRightInvariantVectorField X f),
     funext (frameDeriv_apply mulRightInvariantVectorField Y f), h, map_neg,
-    mvfderiv_mlieBracket hf.contMDiffAt (by simp)
-    ((contMDiff_mulRightInvariantVectorField_infty X).mdifferentiable (by simp)).mdifferentiableAt
-    ((contMDiff_mulRightInvariantVectorField_infty Y).mdifferentiable (by simp)).mdifferentiableAt,
+    mvfderiv_mlieBracket hf.contMDiffAt le_rfl
+      (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+      (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField Y),
     neg_sub]
 
 end Bracket

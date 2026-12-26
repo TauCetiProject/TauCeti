@@ -178,10 +178,17 @@ instance instIsSMulApplyComplex : IsSMulApply ℂ (LieSchwartzFunction I H) wher
 
 /-! ### The seminorms -/
 
+/-- The invariant derivatives `L_w R_v f` of a Schwartz function `f` are rapidly decreasing. -/
+theorem invariantDeriv_mem_rapidlyDecreasing (f : LieSchwartzFunction I H)
+    (w v : List (GroupLieAlgebra I G)) : invariantDeriv w v f ∈ H.rapidlyDecreasing ℂ ℂ :=
+  GroupHeight.mem_rapidlyDecreasing.2 fun r ↦
+    mem_schwartzSubmodule.1 (toContMDiffMap_mem f) r w v
+
 /-- For a Schwartz function `f`, the functions `H g ^ r * ‖L_w R_v f g‖` are bounded. -/
 theorem bddAbove_range (r : ℕ) (w v : List (GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     BddAbove (range fun g ↦ H g ^ r * ‖invariantDeriv w v f g‖) := by
-  obtain ⟨C, hC⟩ := mem_schwartzSubmodule.1 (toContMDiffMap_mem f) r w v
+  obtain ⟨C, hC⟩ := GroupHeight.mem_rapidlyDecreasing.1
+    (invariantDeriv_mem_rapidlyDecreasing f w v) r
   exact ⟨C, forall_mem_range.2 hC⟩
 
 /-- The **Schwartz seminorm** `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖` of an exponent `r` and two words
@@ -324,20 +331,17 @@ end MkCLM
 /-- A Schwartz function tends to zero along every filter along which the height tends to infinity,
 for instance at infinity if the height is proper. -/
 theorem tendsto_zero (f : LieSchwartzFunction I H) {l : Filter G} (hl : Tendsto H l atTop) :
-    Tendsto f l (𝓝 0) :=
-  squeeze_zero_norm (fun g ↦ by simpa using norm_apply_le 1 f g)
-    (tendsto_const_nhds.div_atTop hl)
+    Tendsto f l (𝓝 0) := by
+  simpa using GroupHeight.tendsto_zero_of_mem_rapidlyDecreasing
+    (invariantDeriv_mem_rapidlyDecreasing f [] []) hl
 
 /-- **Constants are not Schwartz functions** relative to an unbounded height, except zero. -/
 theorem const_mem_schwartzSubmodule_iff (hH : ¬ BddAbove (range H)) (c : ℂ) :
     ContMDiffMap.const c ∈ schwartzSubmodule I H ↔ c = 0 := by
   refine ⟨fun hc ↦ ?_, ?_⟩
-  · by_contra h0
-    refine hH ⟨seminorm 1 [] [] (ofContMDiffMap _ hc) / ‖c‖, forall_mem_range.2 fun g ↦ ?_⟩
-    rw [le_div_iff₀ (norm_pos_iff.2 h0)]
-    have h := le_seminorm 1 [] [] (ofContMDiffMap _ hc) g
-    rw [pow_one, invariantDeriv_nil_nil, coe_ofContMDiffMap, ContMDiffMap.const_apply] at h
-    exact h
+  · have h := invariantDeriv_mem_rapidlyDecreasing (ofContMDiffMap _ hc) [] []
+    rw [invariantDeriv_nil_nil, coe_ofContMDiffMap] at h
+    exact (GroupHeight.const_mem_rapidlyDecreasing_iff hH).1 h
   · rintro rfl
     rw [show (ContMDiffMap.const 0 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = 0 from
       ContMDiffMap.ext fun _ ↦ by simp]

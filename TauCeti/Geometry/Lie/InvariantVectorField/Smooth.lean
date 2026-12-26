@@ -125,14 +125,14 @@ theorem smoothLeftDeriv_lie (X Y : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(
     smoothLeftDeriv ⁅X, Y⁆ f =
       smoothLeftDeriv Y (smoothLeftDeriv X f) - smoothLeftDeriv X (smoothLeftDeriv Y f) :=
   ContMDiffMap.coe_injective <| by
-    simpa using frameDeriv_mulRightInvariantVectorField_lie X Y f.contMDiff
+    simpa using frameDeriv_mulRightInvariantVectorField_lie X Y (f.contMDiff.of_le (by simp))
 
 /-- Right differentiation respects brackets: `R_⁅X, Y⁆ f = R_X (R_Y f) - R_Y (R_X f)`. -/
 theorem smoothRightDeriv_lie (X Y : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     smoothRightDeriv ⁅X, Y⁆ f =
       smoothRightDeriv X (smoothRightDeriv Y f) - smoothRightDeriv Y (smoothRightDeriv X f) :=
   ContMDiffMap.coe_injective <| by
-    simpa using frameDeriv_mulInvariantVectorField_lie X Y f.contMDiff
+    simpa using frameDeriv_mulInvariantVectorField_lie X Y (f.contMDiff.of_le (by simp))
 
 end Bracket
 

@@ -39,9 +39,18 @@ Growth conditions that allow every exponent see a height only up to polynomial e
 * `TauCeti.GroupHeight.rapidlyDecreasing`: the space of functions which decrease faster than every
   power of a height.
 * `TauCeti.GroupHeight.PolyLE`: polynomial domination of heights.
+
+## Main results
+
+* `TauCeti.GroupHeight.tendsto_zero_of_mem_rapidlyDecreasing`: a rapidly decreasing function tends
+  to zero along every filter along which the height tends to infinity.
+* `TauCeti.GroupHeight.const_mem_rapidlyDecreasing_iff`: if the height is unbounded, the only
+  rapidly decreasing constant function is zero.
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -166,6 +175,28 @@ variable {𝕜 F H}
 theorem mem_rapidlyDecreasing {f : G → F} :
     f ∈ H.rapidlyDecreasing 𝕜 F ↔ ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C :=
   Iff.rfl
+
+/-- A rapidly decreasing function tends to zero along every filter along which the height tends to
+infinity, for instance at infinity if the height is proper. -/
+theorem tendsto_zero_of_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
+    {l : Filter G} (hl : Tendsto H l atTop) : Tendsto f l (𝓝 0) := by
+  obtain ⟨C, hC⟩ := mem_rapidlyDecreasing.1 hf 1
+  refine squeeze_zero_norm (fun x ↦ ?_) (tendsto_const_nhds.div_atTop hl : Tendsto (C / H ·) l _)
+  rw [le_div_iff₀' (H.pos x)]
+  simpa using hC x
+
+/-- **Constants are not rapidly decreasing** relative to an unbounded height, except zero. -/
+theorem const_mem_rapidlyDecreasing_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (hH : ¬ BddAbove (Set.range H)) {c : F} :
+    (fun _ ↦ c) ∈ H.rapidlyDecreasing 𝕜 F ↔ c = 0 := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · by_contra h0
+    obtain ⟨C, hC⟩ := mem_rapidlyDecreasing.1 hc 1
+    refine hH ⟨C / ‖c‖, Set.forall_mem_range.2 fun x ↦ ?_⟩
+    rw [le_div_iff₀ (norm_pos_iff.2 h0)]
+    simpa using hC x
+  · rintro rfl
+    exact zero_mem _
 
 end RapidlyDecreasing
 
