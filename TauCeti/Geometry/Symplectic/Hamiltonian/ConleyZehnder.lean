@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.Parity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 public import TauCeti.Analysis.Calculus.ContDiff.Prod
-public import TauCeti.Analysis.ODE.DysonSeries.Path
 
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -58,8 +58,6 @@ read in the coordinates of a positive end.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.apply_propagatorPath_apply`: the propagator of a continuous path of
-  infinitesimally symplectic maps is symplectic.
 * `TauCeti.SymplecticForm.exists_int_orbitConleyZehnderIndex_eq`: the index of a nondegenerate
   orbit is an integer of the parity of its return map.
 * `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`: the reflection identity
@@ -84,16 +82,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
-
-/-- **The propagator of an infinitesimally symplectic path is symplectic.** For a continuous path
-`S` of linear maps of `V` that are infinitesimally symplectic for `ω`, every map of the propagator
-`TauCeti.propagatorPath` of `ζ' = S_t ζ` preserves `ω`. -/
-theorem apply_propagatorPath_apply {S : ℝ → V →L[ℝ] V} (hS : Continuous S)
-    (hSω : ∀ t v w, ω (S t v) w + ω v (S t w) = 0) (t : I) (v w : V) :
-    ω (propagatorPath hS t v) (propagatorPath hS t w) = ω v w := by
-  rw [propagatorPath_apply]
-  exact apply_dysonSeriesLeft_apply_dysonSeriesLeft hS ω.toBilinForm.toContinuousBilinearMap
-    hSω t v w
 
 /-- **The linearized Hamiltonian flow along a path.** For a jointly `C²` Hamiltonian `H` and a
 continuous path `x`, the propagator `t ↦ Ψ(t)` of the linearized Hamiltonian equation

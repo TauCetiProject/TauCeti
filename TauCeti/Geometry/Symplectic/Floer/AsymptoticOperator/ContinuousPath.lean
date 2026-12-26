@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
-public import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ContinuousPath
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
-import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Topology.Instances.AddCircle.Coe
@@ -116,17 +115,6 @@ local notation "μ₀" => (MeasureTheory.volume.restrict ((⊤ : TopologicalSpac
 local notation "J₀" =>
   LinearMap.toContinuousLinearMap
     (AlmostComplexStructure.toLinearMap (AlmostComplexStructure.ofComplexModule F))
-
-/-- For a continuous path `S` of real-linear maps of `F` that are infinitesimally symplectic for
-`ω₀ = Im ⟪·, ·⟫`, every map of the propagator `TauCeti.propagatorPath` of `ζ' = S_t ζ` preserves
-`ω₀`. This is `TauCeti.SymplecticForm.apply_propagatorPath_apply` for `ω₀`, with the hypothesis on
-`S` written out in terms of the inner product. -/
-theorem imInnerSymplecticForm_propagatorPath_apply {S : ℝ → F →L[ℝ] F} (hS : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (t : unitInterval) (v w : F) :
-    imInnerSymplecticForm F (propagatorPath hS t v) (propagatorPath hS t w) =
-      imInnerSymplecticForm F v w :=
-  (imInnerSymplecticForm F).apply_propagatorPath_apply hS
-    (fun t v w ↦ by simpa [imInnerSymplecticForm_apply] using hSω t v w) t v w
 
 /-! ### The shifted propagators of one loop -/
 

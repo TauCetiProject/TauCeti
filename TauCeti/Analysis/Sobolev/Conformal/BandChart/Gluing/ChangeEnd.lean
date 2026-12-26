@@ -30,9 +30,10 @@ then `D` is Fredholm and
 `ind D = ind D₀ + ind D_N`
 
 (`TauCeti.ConformalBandChart.isFredholm_and_index_eq_add_of_tendsto_end`). Here `χ` is the smooth
-transition from `0` to `1` on `[0, 1]`. The index of an operator with arbitrary asymptotics at the
-end therefore follows from the index of one model operator and an index on the cylinder, where it is
-a spectral flow.
+transition from `0` to `1` on `[0, 1]`. So the index of an operator with the principal part of a
+model operator follows from the model's index and an index on the cylinder, whenever the
+interpolating cylinder operator is Fredholm; for Cauchy–Riemann operators with nondegenerate
+asymptotic loops the latter is a spectral flow.
 
 The proof glues the cylinder operator into the end of `D₀`. The field
 `M' = (1 - χ(h - 2R)) M₀ + χ(h - 2R) M`, for the height `h` of the end and the coefficient fields

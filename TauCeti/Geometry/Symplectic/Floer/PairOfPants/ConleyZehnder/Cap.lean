@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.FrameIndex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.AsymptoticLoop
 import TauCeti.Analysis.ODE.DysonSeries.Path
-import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
+import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 
 /-!
 # The index of a pair of pants in a symplectic manifold in terms of capped ends

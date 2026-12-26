@@ -69,8 +69,9 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
   field is essentially bounded on the plane
   (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_pssPlane`), and
   `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes `D_u` from `W^{1,2}` to `L²`.
-  More generally, a continuous zeroth-order term `C` for which `i conj(φ') C(φ)` converges
-  uniformly at the end gives an essentially bounded term `ρ^(-1/2) C` on conformal jets
+  For a general continuous zeroth-order term `C`, not necessarily that of a linearized operator,
+  uniform convergence of `i conj(φ') C(φ)` at the end suffices: it gives an essentially bounded
+  term `ρ^(-1/2) C` on conformal jets
   (`TauCeti.Floer.PSSPlane.memLp_inv_sqrt_cylindricalWeight_smul_of_tendstoUniformlyOn`).
 * **Finite-dimensional kernel and closed range.** The semi-Fredholm estimate of a PSS plane
   (`TauCeti.SymplecticForm.exists_forall_le_mul_integral_floerLinearization_add_of_finite_energy`)
