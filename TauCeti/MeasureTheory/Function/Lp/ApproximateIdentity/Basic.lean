@@ -78,8 +78,8 @@ the set where convergence is measured.
 * `TauCeti.normed_convolution_ae_eq_indicator`: on a set `s`, mollifying by a bump of outer
   radius at most `δ` agrees almost everywhere with mollifying the zero extension of the function
   from the `δ`-thickening of `s`.
-* `ContDiffBump.eLpNorm_normed_convolution_restrict_le`: mollification is local, its `Lᵖ` norm on a set
-  is at most the `Lᵖ` norm of the function on a thickening by the outer radius.
+* `ContDiffBump.eLpNorm_normed_convolution_restrict_le`: mollification is local, its `Lᵖ` norm on
+  a set is at most the `Lᵖ` norm of the function on a thickening by the outer radius.
 * `TauCeti.enorm_LpToLpRestrictCLM_normedBumpLp_le`: the same locality for `normedBumpLp`, with
   the norms of the restrictions to `s` and to its thickening.
 * `TauCeti.tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub`: for functions of time with values
