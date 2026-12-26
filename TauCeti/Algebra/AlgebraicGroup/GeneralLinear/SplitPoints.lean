@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.RingTheory.TotallySplit
 
 /-!
@@ -38,11 +39,8 @@ variable (K B Ω : Type*) [Field K] [CommRing B] [Algebra K B] [Module.Finite K 
 noncomputable def generalLinearSplitPoints :
     WithConv (WeilRestriction K B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[K] Ω) ≃*
       ((B →ₐ[K] Ω) → GL (Fin n) Ω) :=
-  (generalLinearPoints K B n Ω).trans
-    ((GeneralLinearGroup.mapEquiv (Fin n)
-      ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans
-        (tensorProductEquivPi K Ω B).toRingEquiv)).trans
-      (GeneralLinearGroup.piEquiv (n := Fin n) fun _ : B →ₐ[K] Ω ↦ Ω))
+  (generalLinearPoints K B n Ω).trans (GeneralLinearGroup.piEquivOfRingEquiv (n := Fin n)
+    ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans (tensorProductEquivPi K Ω B).toRingEquiv))
 
 variable {K B Ω n}
 
@@ -55,20 +53,19 @@ theorem generalLinearSplitPoints_apply
     generalLinearSplitPoints K B Ω n x τ =
       GeneralLinearGroup.map (Algebra.TensorProduct.productMap τ (AlgHom.id K Ω) :
         B ⊗[K] Ω →+* Ω) (generalLinearPoints K B n Ω x) := by
+  rw [generalLinearSplitPoints, MulEquiv.trans_apply, GeneralLinearGroup.piEquivOfRingEquiv_apply]
   apply Units.ext
   ext i j
   -- The general linear group equivalences apply the scalar splitting entrywise.
   exact tensorProductEquivPi_comm_apply _ τ
 
-/-- In matrix coordinates, the inverse splitting assembles the tuple over the product ring
-and transports it back along the étale splitting. -/
+/-- In matrix coordinates, the inverse splitting is the inverse of
+`GeneralLinearGroup.piEquivOfRingEquiv` for the étale splitting `B ⊗[K] Ω ≃ (B →ₐ[K] Ω) → Ω`. -/
 @[simp]
 theorem generalLinearSplitPoints_symm_apply (g : (B →ₐ[K] Ω) → GL (Fin n) Ω) :
     generalLinearPoints K B n Ω ((generalLinearSplitPoints K B Ω n).symm g) =
-      GeneralLinearGroup.mapEquiv (Fin n) ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans
-        (tensorProductEquivPi K Ω B).toRingEquiv).symm
-        ((GeneralLinearGroup.piEquiv (n := Fin n) fun _ : B →ₐ[K] Ω ↦ Ω).symm g) := by
-  simp only [generalLinearSplitPoints, MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply,
-    GeneralLinearGroup.symm_mapEquiv]
+      (GeneralLinearGroup.piEquivOfRingEquiv ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans
+        (tensorProductEquivPi K Ω B).toRingEquiv)).symm g := by
+  simp only [generalLinearSplitPoints, MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply]
 
 end TauCeti.Algebra.WeilRestriction

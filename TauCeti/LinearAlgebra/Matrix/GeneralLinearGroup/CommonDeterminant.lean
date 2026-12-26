@@ -41,20 +41,20 @@ variable {K A ι n : Type*} [CommRing K] [CommRing A] [Algebra K A]
 factor of the splitting. -/
 theorem det_eq_algebraMap_iff_forall (e : A ≃ₐ[K] (ι → K)) (g : GL n A) (t : Kˣ) :
     det g = Units.map (algebraMap K A).toMonoidHom t ↔
-      ∀ i, det (piEquiv (fun _ : ι ↦ K) (mapEquiv n e.toRingEquiv g) i) = t := by
+      ∀ i, det (piEquivOfRingEquiv e.toRingEquiv g i) = t := by
   have hscalar (i : ι) :
       Units.map ((Pi.evalRingHom (fun _ : ι ↦ K) i).comp e.toRingHom).toMonoidHom
         (Units.map (algebraMap K A).toMonoidHom t) = t :=
     Units.ext (congrFun (e.commutes (t : K)) i)
   constructor
   · intro h i
-    rw [det_piEquiv_mapEquiv (fun _ : ι ↦ K) e.toRingEquiv g i, h, hscalar]
+    rw [det_piEquivOfRingEquiv_apply e.toRingEquiv g i, h, hscalar]
   · intro h
     apply Units.ext
     apply e.injective
     funext i
     exact congrArg Units.val
-      (((det_piEquiv_mapEquiv _ _ _ _).symm.trans (h i)).trans (hscalar i).symm)
+      (((det_piEquivOfRingEquiv_apply _ _ _).symm.trans (h i)).trans (hscalar i).symm)
 
 variable [Nonempty ι] (e : A ≃ₐ[K] (ι → K))
 
@@ -64,8 +64,7 @@ noncomputable def detScalarMulEquivCommonDeterminant :
     (det.comp (MonoidHom.fst (GL n A) Kˣ)).eqLocus
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd (GL n A) Kˣ)) ≃*
       commonDeterminantSubgroup ι (R := K) (n := n) :=
-  let split : GL n A ≃* (ι → GL n K) :=
-    (mapEquiv n e.toRingEquiv).trans (piEquiv (fun _ : ι ↦ K))
+  let split : GL n A ≃* (ι → GL n K) := piEquivOfRingEquiv e.toRingEquiv
   let P : Subgroup (GL n A × Kˣ) :=
     (det.comp (MonoidHom.fst _ _)).eqLocus
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd _ _))
@@ -96,7 +95,7 @@ noncomputable def detScalarMulEquivCommonDeterminant :
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd (GL n A) Kˣ))) (i : ι) :
     (detScalarMulEquivCommonDeterminant (n := n) e x).val i =
       map ((Pi.evalRingHom (fun _ : ι ↦ K) i).comp e.toRingHom) x.val.1 :=
-  piEquiv_mapEquiv_apply_eq_map _ _ _ _
+  piEquivOfRingEquiv_apply _ _ _
 
 /-- The determinant of every image factor recovers the scalar coordinate. -/
 @[simp↓]
@@ -114,11 +113,8 @@ inverse coefficient isomorphism. -/
       map e.symm.toRingHom ((piEquiv (fun _ : ι ↦ K)).symm y.val) := by
   calc
     -- Reduce only the inverse function of our construction and project its first coordinate.
-    _ = ((mapEquiv n e.toRingEquiv).trans (piEquiv (fun _ : ι ↦ K))).symm y.val := rfl
-    _ = _ := by
-      rw [MulEquiv.symm_trans_apply, symm_mapEquiv]
-      ext j k
-      simp
+    _ = (piEquivOfRingEquiv (n := n) e.toRingEquiv).symm y.val := rfl
+    _ = _ := piEquivOfRingEquiv_symm_apply _ _
 
 /-- The inverse scalar can be computed as the determinant in any factor of the tuple.
 Supply the factor `i` explicitly when rewriting from left to right. -/

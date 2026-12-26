@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
@@ -24,6 +26,8 @@ Transposing the row reduction gives a matrix `V ∈ GL n A` that clears all colu
 outside `Set.range ι`. All of these specialize the reductions over the valuation pair
 `⊤ ⊆ A` (`Subring.isValuationPair_top`) of
 `TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair`.
+The decomposition and column clearing also hold over products of pre-valuation rings,
+by assembling the matrices and invertible operations from the factors.
 
 ## Main results
 
@@ -36,6 +40,9 @@ outside `Set.range ι`. All of these specialize the reductions over the valuatio
   `U⁻¹.val.submatrix ι id * y = D`.
 * `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing`: clears all columns of
   `M * V` outside `Set.range ι`.
+* `Matrix.exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi` and
+  `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi`: the decomposition and
+  column-clearing results for a ring presented as a product of pre-valuation rings.
 
 ## References
 
@@ -130,5 +137,65 @@ theorem exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing (M : Matrix k 
   exact hrows j hj a
 
 end PreValuationRing
+
+section Product
+
+variable {R I : Type*} [CommRing R] {S : I → Type*} [∀ i, CommRing (S i)]
+variable {n k : Type*} [Fintype n] [DecidableEq n]
+
+/-- An entry of a matrix over a ring presented as a product vanishes when its images in all the
+factors vanish. -/
+private theorem apply_eq_zero_of_forall_map_evalRingHom_comp {m l : Type*} (e : R ≃+* Π i, S i)
+    {M : Matrix m l R} {a : m} {b : l}
+    (h : ∀ i, M.map ((Pi.evalRingHom S i).comp e.toRingHom) a b = 0) : M a b = 0 :=
+  e.injective (funext fun i ↦ by simpa using h i)
+
+/-- The block-triangular decomposition over pre-valuation rings also holds over any ring
+presented as a product of such rings. -/
+theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    [Fintype k] {α : Type*} [Preorder α] (e : R ≃+* Π i, S i)
+    (y : Matrix n k R) (ι : k ↪ n) (wt : k → α) :
+    ∃ (U : GL n R) (D : Matrix k k R),
+      D.BlockTriangular wt ∧
+      y = U.val.submatrix id ι * D ∧
+      U⁻¹.val.submatrix ι id * y = D := by
+  classical
+  let f (i : I) := (Pi.evalRingHom S i).comp e.toRingHom
+  choose U D htri hmul hinv using fun i : I ↦
+    (y.map (f i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
+  let V := (GeneralLinearGroup.piEquivOfRingEquiv (n := n) e).symm U
+  let B := (piEquivOfEquiv e.toEquiv).symm D
+  -- `f i` is `fun x ↦ e x i` up to unfolding, the form of `map_piEquivOfEquiv_symm`
+  have hB (i : I) : B.map (f i) = D i := map_piEquivOfEquiv_symm e.toEquiv D i
+  have hV (i : I) : V.val.map (f i) = (U i).val := by
+    rw [← GeneralLinearGroup.val_map_apply, GeneralLinearGroup.map_piEquivOfRingEquiv_symm]
+  have hV_inv (i : I) : V⁻¹.val.map (f i) = (U i)⁻¹.val := by
+    rw [← GeneralLinearGroup.val_map_apply, map_inv,
+      GeneralLinearGroup.map_piEquivOfRingEquiv_symm]
+  refine ⟨V, B, fun j l hjl ↦ apply_eq_zero_of_forall_map_evalRingHom_comp e fun i ↦ ?_, ?_, ?_⟩
+  · rw [hB i]
+    exact htri i hjl
+  · refine ext_of_map_injective_family (fun i ↦ f i) e.injective fun i ↦ ?_
+    rw [Matrix.map_mul, ← submatrix_map, hV, hB]
+    exact hmul i
+  · refine ext_of_map_injective_family (fun i ↦ f i) e.injective fun i ↦ ?_
+    rw [Matrix.map_mul, ← submatrix_map, hV_inv, hB]
+    exact hinv i
+
+/-- Over a ring presented as a product of pre-valuation rings, an invertible column operation
+clears the columns of a matrix outside the range of the given embedding. -/
+theorem exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    (e : R ≃+* Π i, S i) (M : Matrix k n R) (ι : k ↪ n) :
+    ∃ V : GL n R, ∀ (a : k) (j : n), j ∉ Set.range ι → (M * V.val) a j = 0 := by
+  classical
+  choose U hU using fun i : I ↦ (M.map ((Pi.evalRingHom S i).comp e.toRingHom)
+    ).exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing ι
+  refine ⟨(GeneralLinearGroup.piEquivOfRingEquiv e).symm U, fun a j hj ↦
+    apply_eq_zero_of_forall_map_evalRingHom_comp e fun i ↦ ?_⟩
+  rw [Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    GeneralLinearGroup.map_piEquivOfRingEquiv_symm]
+  exact hU i a j hj
+
+end Product
 
 end Matrix
