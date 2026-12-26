@@ -160,7 +160,7 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_a
         (abelMapToPicFppf f).app (op T) ⟨basePoint hx₀ T⟩ := by
   rw [← abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne,
     relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app,
-    abelMapOfDegreeToPicardDegreeFppf_app_val, abelMapOfDegreeToPicardDegreeFppf_app_val,
+    abelMapOfDegreeToPicardDegreeFppf_app_val, basePointClass_val,
     graphDivisorDegreeOne_app_apply_val]
   simp only [pow_one, ← abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul]
 
