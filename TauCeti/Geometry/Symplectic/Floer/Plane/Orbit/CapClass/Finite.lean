@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
-import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Curvature.Energy
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CompactCore
@@ -217,80 +217,16 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
   exact ⟨_, (p.capClass_def a c (hv i).continuous (hγ i)).symm, fun φ ↦ p.abs_area_rawCap_le (hsm φ)
     (hcl φ) (hv i) (hγ i) (hend i) h (hC φ ((hv i).of_le (by simp)) (hfloer i) (hE i))⟩
 
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- **The energy identity on discs of a PSS plane with a core perturbation.** Let `K` be the
-perturbation of the PSS plane `p` given by a period-one `C¹` Hamiltonian `H`, and `δ` a `C¹`
-perturbation vanishing off a set `D` contained in a set `U` of the pole disc. For a `C¹` map `u`
-whose curvature for `K + δ` is integrable and `R ≥ 1`, over the disc `D_R = {‖w‖ ≤ exp (2πR)}`,
-which contains `D`, the energy of `u` for `K + δ` is its area, plus `ε β(R - 1)` times the integral
-of `H` along the boundary circle, minus the integrated curvature of `K + δ`, as for `K`
-(`IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`). -/
-private theorem setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add
-    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {δs δt : ℝ × ℝ → M → ℝ}
-    (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
-    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δt)) {D U : Set (ℝ × ℝ)}
-    (hDU : D ⊆ U)
-    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π))
-    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hR' : Integrable fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z))
-    {R : ℝ} (hR : 1 ≤ R) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
-        ω.floerEnergyDensity
-          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u z =
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
-          ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) +
-        p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM
-            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) -
-        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
-          ω.hamiltonianCurvature
-            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z
-            (u z) := by
-  have hDR : IsCompact
-      (Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall (0 : ℂ) (Real.exp (2 * π * R))) :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
-  have hKs := contMDiff_uncurry_perturbation (p := p) hH hHs 1
-  have hKt := contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I
-  have hKs' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun z x ↦
-      p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x) := hKs.add hδs
-  have hKt' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun z x ↦
-      p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) := hKt.add hδt
-  have hRK := ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hu.continuous
-  -- Off the disc `D_R`, which contains `D`, the datum `K + δ` is `K`.
-  have hoff (w : ℂ) {δ : ℝ × ℝ → M → ℝ} (hδ : ∀ z ∉ D, δ z = 0) :
-      EqOn (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w + δ z x)
-        (univ \ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :=
-    fun z hz ↦ funext fun x ↦ by
-      have hzD : z ∉ D := fun h ↦ hz.2 (mem_closedBall_zero_iff.2 ((hcore z (hDU h)).trans
-        (Real.exp_le_exp.2 (le_mul_of_one_le_right Real.two_pi_pos.le hR))))
-      simp [hδ z hzD]
-  -- So the energy plus the integrated curvature over `D_R` is the same for both data.
-  have h := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn isOpen_univ
-    hu.contMDiffOn hKs.contMDiffOn hKt.contMDiffOn hKs'.contMDiffOn hKt'.contMDiffOn hDR
-    (subset_univ _) (hoff 1 hs) (hoff Complex.I ht)
-    (hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-      hKt.contMDiffOn hDR (subset_univ _) hRK.integrableOn) hRK.integrableOn
-    (hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs'.contMDiffOn
-      hKt'.contMDiffOn hDR (subset_univ _) hR'.integrableOn) hR'.integrableOn
-  have hK := hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall (p := p) hH hHs hu hR
-  simp only [eval₂_mfderiv_stdComplexLine ω] at hK
-  linarith
-
 omit [I.Boundaryless] [T2Space M] in
 /-- **Floer PSS planes of integrable area have integrable energy.** Let `K` be the perturbation of
 the PSS plane `p` given by a period-one `C¹` Hamiltonian `H`, and `δ` a `C¹` perturbation vanishing
 off a compact set `D` contained in an open set `U` of the pole disc. If `u` solves the Floer
 equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is integrable, then
-so is its energy density. Over a disc `D_R` containing `D`, the energy is the area, plus a boundary
-term of `H` bounded by `sup |H|`, minus the integrated curvature, which is integrable
-(`setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add`). -/
+so is its energy density. Over a disc `D_R` containing `D`, the energy for `K + δ` is the energy
+for `K` minus the integrated curvature of `δ`
+(`IsNondegenerate.setIntegral_floerEnergyDensity_add_of_eq_zero_on`), and the energy for `K` is the
+area, plus a boundary term of `H` bounded by `sup |H|`, minus the integrated curvature of `K`, which
+is integrable (`IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`). -/
 private theorem integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {δs δt : ℝ × ℝ → M → ℝ}
@@ -311,23 +247,18 @@ private theorem integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u) := by
-  -- The curvature of `K + δ`, the sum of those of `K` and `δ`, is integrable.
-  have hR' : Integrable fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) :=
-    ((ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hu.continuous).add
-      (hω.integrable_hamiltonianCurvature_of_isCompact hδs hδt hD hs ht
-        hu.continuous.continuousOn)).congr (Eventually.of_forall fun z ↦
-        (ω.hamiltonianCurvature_add_of_eq_zero_on hD.isClosed hU hDU
-          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore 1)
-          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore Complex.I) hs ht z (u z)).symm)
-  have hE (R : ℝ) := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn
-    (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-    (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
-    ((contMDiff_uncurry_perturbation (p := p) hH hHs 1).add hδs).contMDiffOn
-    ((contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I).add hδt).contMDiffOn
+  -- The perturbation `K` vanishes on `U`, and its curvature is integrable.
+  have hK (w : ℂ) (z : ℝ × ℝ) (hz : z ∈ U) :=
+    perturbation_eq_zero_of_forall_norm_le (p := p) (H := H) hcore w hz
+  have hRK := ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hu.continuous
+  -- The energy density for `K`, hence for `K + δ`, is integrable over every disc `D_R`.
+  have hEK (R : ℝ) := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn
+    (contMDiff_uncurry_perturbation (p := p) hH hHs 1).contMDiffOn
+    (contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I).contMDiffOn
     (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-      (isCompact_closedBall (0 : ℂ) (Real.exp (2 * π * R)))) (subset_univ _) hR'.integrableOn
+      (isCompact_closedBall (0 : ℂ) (Real.exp (2 * π * R)))) (subset_univ _) hRK.integrableOn
+  have hE (R : ℝ) := (hω.integrableOn_floerEnergyDensity_add_iff_of_eq_zero_on hδs hδt hD hU hDU
+    (hK 1) (hK Complex.I) hs ht hu.contMDiffOn _).2 (hEK R)
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
   -- The energy over the discs `D_R` is bounded, and the discs exhaust the plane.
   refine (aecover_preimage_closedBall (μ := volume) (x₀ := (0 : ℂ))
@@ -335,29 +266,35 @@ private theorem integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos))
     ).integrable_of_integral_bounded_of_nonneg_ae
     ((∫ z, |ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]|) +
-      B + ∫ z, |ω.hamiltonianCurvature
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z
-        (u z)|) hE
+      B + (∫ z, |ω.hamiltonianCurvature
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)|) +
+      |∫ z, ω.hamiltonianCurvature δs δt z (u z)|) hE
     (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfloer z)) ?_
   filter_upwards [eventually_ge_atTop 1] with R hR
-  have h₁ := setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add hω p hH hHs hδs hδt
-    hDU hcore hs ht hu hR' hR
+  -- The disc `D_R` contains `D`, so the energy for `K + δ` is the one for `K` minus `∫ R_δ`.
+  have hDS : D ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) :=
+    fun z hz ↦ mem_closedBall_zero_iff.2 ((hcore z (hDU hz)).trans
+      (Real.exp_le_exp.2 (le_mul_of_one_le_right Real.two_pi_pos.le hR)))
+  have h₁ := hω.setIntegral_floerEnergyDensity_add_of_eq_zero_on hδs hδt hD hU hDU (hK 1)
+    (hK Complex.I) hs ht hu.contMDiffOn hDS (hEK R)
+  have hK := hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall (p := p) hH hHs hu hR
+  simp only [eval₂_mfderiv_stdComplexLine ω] at hK
   have habs {f : ℝ × ℝ → ℝ} (hf : Integrable f) :
       |∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)), f z| ≤
         ∫ z, |f z| :=
     abs_integral_le_integral_abs.trans
       (setIntegral_le_integral hf.abs (.of_forall fun _ ↦ abs_nonneg _))
   -- The boundary term is at most `sup |H|`.
-  have h₄ (g : ℝ → M) : p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1, H t (g t)) ≤
-      B := by
+  have h₄ (g : ℝ → M) : p.endSign * smoothTransition (R - 1) * (∫ t in 0..1, H t (g t)) ≤ B := by
     have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := B)
       (f := fun t ↦ H t (g t)) fun t _ ↦ hB t _
     rw [sub_zero, abs_one, mul_one, Real.norm_eq_abs] at hI
     refine (le_abs_self _).trans ?_
     rw [abs_mul, abs_mul, abs_endSign, one_mul, abs_of_nonneg (smoothTransition.nonneg _)]
     exact (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans hI
-  linarith [(abs_le.1 (habs hA)).2, (abs_le.1 (habs hR')).1,
+  linarith [(abs_le.1 (habs hA)).2, (abs_le.1 (habs hRK)).1,
+    neg_abs_le (∫ z, ω.hamiltonianCurvature δs δt z (u z)),
     h₄ fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))]
 
