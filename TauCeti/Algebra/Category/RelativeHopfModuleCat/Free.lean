@@ -23,8 +23,8 @@ Let `H` be a bialgebra over a commutative semiring `R`, and let `A` be an `H`-co
 studies the functor `V ↦ A ⊗[R] V` to the category of relative Hopf modules.
 
 * If `R` is a commutative ring, the functor is `R`-linear.
-* If `A` is commutative, the morphisms from `A ⊗[R] V` to a relative Hopf module `N` are the
-  morphisms of comodules from `V` to `N`.
+* The morphisms from `A ⊗[R] V` to a relative Hopf module `N` are the morphisms of comodules from
+  `V` to `N`.
 * If `H` and `A` are commutative, the restriction of the functor to the finitely generated comodules
   is a symmetric monoidal functor.
 
@@ -35,10 +35,10 @@ pullback of the representation.
 ## Main definitions
 
 * `TauCeti.RelativeHopfModuleCat.free`: the functor `V ↦ A ⊗[R] V` on all comodules.
-* `TauCeti.RelativeHopfModuleCat.freeHomEquiv`: for commutative `A`, the morphisms `A ⊗[R] V ⟶ N`
-  are the morphisms of comodules `V → N`.
-* `TauCeti.RelativeHopfModuleCat.freeAdjunction`: for commutative `A`, the functor `free` is left
-  adjoint to the functor that forgets the action of `A`.
+* `TauCeti.RelativeHopfModuleCat.freeHomEquiv`: the morphisms `A ⊗[R] V ⟶ N` are the morphisms of
+  comodules `V → N`.
+* `TauCeti.RelativeHopfModuleCat.freeAdjunction`: the functor `free` is left adjoint to the functor
+  that forgets the action of `A`.
 * `TauCeti.RelativeHopfModuleCat.freeFG`: the restriction of `free` to the finitely generated
   comodules.
 * `TauCeti.RelativeHopfModuleCat.freeFGMonoidal`, `TauCeti.RelativeHopfModuleCat.freeFGBraided`: for
@@ -156,7 +156,7 @@ end Linear
 section UniversalProperty
 
 variable {R : Type u} {H : Type v} {A : Type t} [CommSemiring R] [Semiring H] [Bialgebra R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- **The universal property of `A ⊗[R] V`.** The morphisms of relative Hopf modules from
 `A ⊗[R] V` to `N` are the morphisms of comodules from `V` to `N`. This is the bundled form of
@@ -181,14 +181,25 @@ theorem freeHomEquiv_apply (f : (free A).obj V ⟶ N) (v : V) :
 
 /-- The linear map under `freeHomEquiv.symm g` is the `A`-linear extension of `g`. -/
 theorem freeHomEquiv_symm_hom (g : Comodule.Hom R H V N) :
-    (freeHomEquiv.symm g : (free A).obj V ⟶ N).hom = g.toLinearMap.liftBaseChange A :=
+    (freeHomEquiv.symm g : (free A).obj V ⟶ N).hom = TensorProduct.AlgebraTensorModule.lift
+      (LinearMap.toSpanSingleton A (V →ₗ[R] N) g.toLinearMap) :=
   IsRelativeHopfModule.coe_freeHomEquiv_apply g
+
+/-- For commutative `A`, the linear map under `freeHomEquiv.symm g` is Mathlib's
+`LinearMap.liftBaseChange`. -/
+theorem freeHomEquiv_symm_hom_eq_liftBaseChange {A : Type t} [CommRing A] [Algebra R A]
+    [ComoduleAlgebra R H A] {N : RelativeHopfModuleCat.{max t w} R H A}
+    (g : Comodule.Hom R H V N) :
+    (freeHomEquiv.symm g : (free A).obj V ⟶ N).hom = g.toLinearMap.liftBaseChange A :=
+  IsRelativeHopfModule.coe_freeHomEquiv_eq_liftBaseChange g
 
 /-- The morphism of relative Hopf modules that belongs to `g` sends `a ⊗ v` to `a • g v`. -/
 @[simp↓]
 theorem freeHomEquiv_symm_tmul (g : Comodule.Hom R H V N) (a : A) (v : V) :
     (freeHomEquiv.symm g : (free A).obj V ⟶ N).hom (no_index (a ⊗ₜ[R] v)) = a • g v :=
-  (LinearMap.congr_fun (freeHomEquiv_symm_hom g) _).trans (LinearMap.liftBaseChange_tmul ..)
+  have h : TensorProduct.AlgebraTensorModule.lift
+      (LinearMap.toSpanSingleton A (V →ₗ[R] N) g.toLinearMap) (a ⊗ₜ[R] v) = a • g v := by simp
+  (LinearMap.congr_fun (freeHomEquiv_symm_hom g) _).trans h
 
 /-- The universal property is natural in the comodule. -/
 theorem freeHomEquiv_naturality_left (h : V ⟶ W) (f : (free A).obj W ⟶ N) :
@@ -209,8 +220,7 @@ theorem freeHomEquiv_naturality_right (f : (free A).obj V ⟶ N) (g : N ⟶ P) :
     _ = (Hom.toComoduleHom g).comp (freeHomEquiv f) v := (Hom.toComoduleHom_apply g _).symm
 
 variable (R H A) in
-/-- For commutative `A`, the functor `V ↦ A ⊗[R] V` is left adjoint to the functor that forgets the
-action of `A`. -/
+/-- The functor `V ↦ A ⊗[R] V` is left adjoint to the functor that forgets the action of `A`. -/
 noncomputable def freeAdjunction : free.{u, v, max t w} A ⊣
     forget₂ (RelativeHopfModuleCat.{max t w} R H A) (ComoduleCat.{u, v, max t w} R H) :=
   -- A morphism of `ComoduleCat R H` is by definition a `Comodule.Hom`.
@@ -269,12 +279,11 @@ theorem freeAdjunction_counit_app_tmul (a : A) (n : N) :
 
 end Adjunction
 
-/-- For commutative `A`, the functor `free A` preserves colimits, because it is a left adjoint. -/
+/-- The functor `free A` preserves colimits, because it is a left adjoint. -/
 instance : (free.{u, v, max t w} (R := R) (H := H) A).IsLeftAdjoint :=
   (freeAdjunction.{u, v, w} R H A).isLeftAdjoint
 
-/-- For commutative `A`, the functor that forgets the action of `A` preserves limits, because it is
-a right adjoint. -/
+/-- The functor that forgets the action of `A` preserves limits, because it is a right adjoint. -/
 instance : (forget₂ (RelativeHopfModuleCat.{max t w} R H A)
     (ComoduleCat.{u, v, max t w} R H)).IsRightAdjoint :=
   (freeAdjunction.{u, v, w} R H A).isRightAdjoint
