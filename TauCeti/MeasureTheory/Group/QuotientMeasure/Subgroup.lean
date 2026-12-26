@@ -136,29 +136,23 @@ theorem smulInvariantMeasure_quotientMeasure
     SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ν.quotientMeasure μ) := by
   exact Measure.smulInvariantMeasure_quotientMeasure (H.measurePreserving_smul_cutoffMeasure hmod) _
 
+variable (μ ν) in
 /-- **Weil's quotient measure.** Let `H` be a closed subgroup of a second countable locally compact
 Hausdorff group `G` such that the modular characters of `G` and `H` agree on `H`, and let `μ` and
 `ν` be right Haar measures on `G` and `H`. There is exactly one right invariant measure `ρ` on
 `H \ G`, finite on compact sets, with `∫_G f dμ = ∫_{H \ G} ∫_H f(h g) dν(h) dρ` for every
-compactly supported continuous `f`. It is `ν.quotientMeasure μ`. -/
-theorem exists_unique_quotientMeasure (H : Subgroup G) (hH : IsClosed (H : Set G))
-    [LocallyCompactSpace H] (μ : Measure G) [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]
-    (ν : Measure H) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure]
+compactly supported continuous `f`. It is `ν.quotientMeasure μ`. Right invariance is invariance
+under the action of `Gᵐᵒᵖ`, in which `g` sends `H x` to `H (x g)`
+(`MulAction.orbitRel.Quotient.smul_mk`). -/
+theorem exists_unique_quotientMeasure
     (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h) :
     ∃! ρ : Measure (orbitRel.Quotient H G), IsFiniteMeasureOnCompacts ρ ∧
-      (∀ g : G, ρ.map (fun q ↦ Quotient.mk (orbitRel H G) (q.out * g)) = ρ) ∧
+      SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ ∧
       ∀ f : G → ℝ, Continuous f → HasCompactSupport f →
         ∫ g, f g ∂μ = ∫ q, ∫ h : H, f (h * q.out) ∂ν ∂ρ := by
-  refine ⟨ν.quotientMeasure μ, ⟨?_, fun g ↦ ?_, fun f hf hfc ↦ ?_⟩, fun ρ ⟨_, _, hρ⟩ ↦ ?_⟩
+  refine ⟨ν.quotientMeasure μ, ⟨?_, H.smulInvariantMeasure_quotientMeasure hmod,
+    fun f hf hfc ↦ ?_⟩, fun ρ ⟨_, _, hρ⟩ ↦ ?_⟩
   · exact isFiniteMeasureOnCompacts_quotientMeasure (H.measurePreserving_smul_cutoffMeasure hmod)
-  · have := H.smulInvariantMeasure_quotientMeasure (μ := μ) (ν := ν) hmod
-    -- `q ↦ H (q.out * g)` is the action of `g` on `H \ G`.
-    have h_smul : (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) =
-        (MulOpposite.op g • ·) :=
-      funext fun q ↦ (orbitRel.Quotient.smul_mk (MulOpposite.op g) q.out).symm.trans
-        (congrArg _ q.out_eq)
-    rw [h_smul]
-    exact (measurePreserving_smul (MulOpposite.op g) _).map_eq
   · exact (H.integral_quotientMeasure_integral hmod (hf.integrable_of_hasCompactSupport hfc)).symm
   · refine eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ ?_
     simpa only [Subgroup.smul_def, smul_eq_mul] using (hρ f hf hfc).symm

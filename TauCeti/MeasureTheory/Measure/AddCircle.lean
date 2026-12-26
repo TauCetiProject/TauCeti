@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.MeasureTheory.Group.Action
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
@@ -50,12 +50,11 @@ real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere propert
 (`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
-is jointly measurable (`ContinuousVAdd.measurableVAdd₂`) and preserves every additively
-left-invariant measure, such as circle volume and the normalized Haar measure
-(`AddCircle.instVAddInvariantMeasureReal`). Likewise every time-`t` map of the translation
-flow `x ↦ x + [t]` preserves every additively right-invariant measure
-(`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function along
-an orbit of this flow is its integral over the circle
+is jointly measurable and preserves every additively left-invariant measure, such as circle
+volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
+time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
+measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function
+along an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
 

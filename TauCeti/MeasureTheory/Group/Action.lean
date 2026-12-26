@@ -39,8 +39,7 @@ coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν` when `G` pre
 preserves `ν` (`TauCeti.IndependentProd.measurePreserving_smul`), the diagonal action on a
 product of jointly measurable actions is jointly measurable (`Prod.instMeasurableSMul₂Diagonal`),
 and a scalar action of a countable measurable space with measurable singletons is jointly
-measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`). A jointly
-continuous additive action is jointly measurable (`ContinuousVAdd.measurableVAdd₂`).
+measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
 For a measure invariant under a generated subgroup, `ae_smul_eq_of_mem_subgroupClosure`
 extends almost everywhere invariance of a function from the generators to the subgroup.
@@ -335,15 +334,5 @@ theorem measurableSMul₂_of_countable {M X : Type*} [MeasurableSpace M] [Measur
     [Countable M] [MeasurableSingletonClass M] [SMul M X] [MeasurableConstSMul M X] :
     MeasurableSMul₂ M X :=
   ⟨measurable_from_prod_countable_right fun m : M ↦ measurable_const_smul m⟩
-
-/-- A jointly continuous additive action is jointly measurable. This is the additive version of
-Mathlib's `ContinuousSMul.measurableSMul₂`. -/
-instance (priority := 100) _root_.ContinuousVAdd.measurableVAdd₂ {M X : Type*} [TopologicalSpace M]
-    [MeasurableSpace M] [OpensMeasurableSpace M] [TopologicalSpace X]
-    [SecondCountableTopologyEither M X] [MeasurableSpace X] [BorelSpace X] [VAdd M X]
-    [ContinuousVAdd M X] : MeasurableVAdd₂ M X :=
-  ⟨continuous_vadd.measurable⟩
-
-attribute [to_additive existing ContinuousVAdd.measurableVAdd₂] ContinuousSMul.measurableSMul₂
 
 end MeasureTheory

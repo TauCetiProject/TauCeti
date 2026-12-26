@@ -107,3 +107,36 @@ theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid
   · rintro (⟨i, hi, rfl⟩ | rfl)
     · exact ⟨i, by simp [hi]⟩
     · exact ⟨j, by simp⟩
+
+section
+
+open scoped Pointwise
+
+variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  (s : Set ι) [DecidablePred (· ∈ s)] (z : R)
+
+/-- Keeping the vectors indexed by `s` and scaling the others by `z` generates the sum
+of the span of the retained vectors and `z` times the original span. -/
+theorem Set.span_range_ite_smul (v : ι → M) :
+    span R (Set.range fun i ↦ (if i ∈ s then 1 else z) • v i) =
+      span R (v '' s) ⊔ z • span R (Set.range v) := by
+  apply le_antisymm
+  · refine span_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    by_cases hi : i ∈ s
+    · rw [ite_eq_left hi, one_smul]
+      exact mem_sup_left (subset_span (Set.mem_image_of_mem v hi))
+    · rw [ite_eq_right hi]
+      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (subset_span (Set.mem_range_self i)))
+  · refine sup_le (span_le.mpr ?_) ?_
+    · rintro _ ⟨i, hi, rfl⟩
+      exact subset_span ⟨i, by simp [hi]⟩
+    rw [smul_span]
+    refine span_le.mpr ?_
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    by_cases hi : i ∈ s
+    · exact Submodule.smul_mem _ z (subset_span ⟨i, by simp [hi]⟩)
+    exact subset_span ⟨i, by simp [hi]⟩
+
+end
