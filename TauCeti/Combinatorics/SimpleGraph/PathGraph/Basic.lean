@@ -38,6 +38,7 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.degree_pathGraph_last`: the last vertex of `pathGraph (n + 2)` has degree `1`.
 * `SimpleGraph.dist_pathGraph`: graph distance is the absolute difference of the vertex labels.
 * `SimpleGraph.edgeFinset_pathGraph_add_one`, `SimpleGraph.prod_edgeFinset_pathGraph_add_one`,
   `SimpleGraph.sum_edgeFinset_pathGraph_add_one`: the edges of `pathGraph (m + 1)` as an image of
@@ -114,6 +115,13 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
       (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
+
+/-- The last vertex of the path on `n + 2` vertices has degree `1`. -/
+theorem degree_pathGraph_last (n : ℕ)
+    [Fintype ((pathGraph (n + 2)).neighborSet (Fin.last (n + 1)))] :
+    (pathGraph (n + 2)).degree (Fin.last (n + 1)) = 1 := by
+  rw [degree_pathGraph]
+  simp
 
 /-! ## Distance in a path graph -/
 

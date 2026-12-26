@@ -397,12 +397,8 @@ private theorem evaluateParameterRing_comp_paramNil :
 variable [Invertible (2 : K)]
 
 /-- `2` is invertible in the coordinate algebra when it is in `K`. -/
-@[instance_reducible]
-private noncomputable def invertibleTwo : Invertible (2 : coordinateHopfAlgebra K l) :=
-  (Invertible.map (algebraMap K (coordinateHopfAlgebra K l)) 2).copy _
-    (map_ofNat _ 2).symm
-
-attribute [local instance] invertibleTwo
+private noncomputable local instance : Invertible (2 : coordinateHopfAlgebra K l) :=
+  invertibleTwoOfRingHom (algebraMap K (coordinateHopfAlgebra K l))
 
 private theorem map_paramMatrix_evaluateParameterRing :
     (paramMatrix (paramUnit K l) (paramNil K l)).map (evaluateParameterRing K l) =

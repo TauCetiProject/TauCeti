@@ -155,7 +155,7 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
       (normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I) (J.inChart (f₁ x)) w₁ η₁ a v,
         normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I) (L.inChart (f₂ x)) w₂ η₂ a
           v) := by
-    rw [hw, hsec.normalizedCauchyRiemannLinearization_eq,
+    rw [hw, hsec.normalizedCauchyRiemannLinearization_eq .rfl,
       normalizedCauchyRiemannLinearization_prodMk hJ hJ₁ hJ₂ hd₁ hd₂ hη₁ hη₂,
       ContinuousLinearMap.prod_apply]
   -- Each linearization is its coordinate formula in the preferred charts at `x` and its image.

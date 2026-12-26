@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 

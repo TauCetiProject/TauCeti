@@ -60,6 +60,8 @@ charts is affine. The comparison respects scalar multiplication on chart section
   finitely generated `R`-module.
 * `Module.Basis.finrank_cohomology_top_twistingSheaf`: for `n ≥ 1` and `[Nontrivial R]`,
   `Hⁿ(ℙⁿ_R, 𝒪(m))` has rank `Nat.card (negativeExponents κ m)`.
+* `Module.Basis.free_cohomology_twistingSheaf`: for `n ≥ 1`, `Hᵠ(ℙⁿ_R, 𝒪(m))` is a free
+  `R`-module for every `q` and `m`.
 * `Module.Basis.finite_cohomology_twistingSheaf`: for `n ≥ 1`, `Hᵠ(ℙⁿ_R, 𝒪(m))` is a finitely
   generated `R`-module for every `q` and `m`.
 
@@ -816,6 +818,22 @@ theorem finrank_cohomology_top_twistingSheaf [Nontrivial R] {κ : Type*} [Fintyp
   have := Fintype.ofFinite (negativeExponents κ m)
   obtain ⟨φ⟩ := b.nonempty_linearEquiv_cohomology_top_twistingSheaf m hn
   rw [φ.finrank_eq, Module.finrank_finsupp_self, Nat.card_eq_fintype_card]
+
+/-- The cohomology of every twisting sheaf on positive-dimensional projective space
+`Proj (Sym M)` is free in every degree over any commutative base ring `R`, when `M` has a finite
+basis of at least two elements. -/
+theorem free_cohomology_twistingSheaf {κ : Type*} [Finite κ] [Nontrivial κ]
+    (b : Module.Basis κ R M) (m : ℤ) (q : ℕ) :
+    Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 m) q) := by
+  have := Fintype.ofFinite κ
+  rcases q with _ | q
+  · exact TauCeti.SymmetricAlgebra.free_cohomology_zero_twistingSheaf m b
+  rcases lt_trichotomy (q + 2) (Fintype.card κ) with h | h | h
+  · have := b.subsingleton_cohomology_twistingSheaf_of_lt_card m q.succ_pos h
+    exact Module.Free.of_subsingleton _ _
+  · exact b.free_cohomology_top_twistingSheaf m h.symm
+  · have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) (q + 1) (by omega)
+    exact Module.Free.of_subsingleton _ _
 
 /-- **The cohomology of the twisting sheaves on projective space is finitely generated.** Let `M`
 be a free `R`-module with a finite basis of at least two elements, so that `Proj (Sym M)` is

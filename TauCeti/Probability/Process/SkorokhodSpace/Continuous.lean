@@ -48,6 +48,11 @@ def ofContinuous (f : C(ℝ≥0, E)) : Cadlag E :=
 @[simp] theorem coe_ofContinuous (f : C(ℝ≥0, E)) : ⇑(ofContinuous f) = ⇑f := by
   rfl
 
+/-- The inclusion sends constant continuous maps to constant paths. -/
+@[simp] theorem ofContinuous_const (e : E) : ofContinuous (.const ℝ≥0 e) = const e := by
+  ext t
+  simp
+
 /-- The image of the inclusion consists exactly of the continuous paths. -/
 -- Leave range membership to the generic simp rule, which closes the case of an image point.
 theorem mem_range_ofContinuous {x : Cadlag E} :
@@ -65,17 +70,9 @@ variable [PseudoEMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {y : Cadla
 
 /-- Locally uniform convergence implies J1 convergence, even at discontinuous limits. -/
 theorem tendsto_of_tendstoLocallyUniformly
-    (h : TendstoLocallyUniformly (fun i ↦ ⇑(x i)) y l) : Tendsto x l (𝓝 y) := by
-  refine tendsto_of_tendsto_orderIso (r := fun _ ↦ OrderIso.refl _) (fun _ ↦ tendsto_const_nhds)
-    fun T ↦ ?_
-  have hT : IsCompact (Iic T) := (Icc_bot (a := T)) ▸ isCompact_Icc
-  have hu := tendstoLocallyUniformly_iff_forall_isCompact.1 h _ hT
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  filter_upwards [EMetric.tendstoUniformlyOn_iff.1 hu ε hε] with i hi
-  refine iSup₂_le fun t ht ↦ ?_
-  rw [OrderIso.refl_apply, edist_comm]
-  exact (hi t ht).le
+    (h : TendstoLocallyUniformly (fun i ↦ ⇑(x i)) y l) : Tendsto x l (𝓝 y) :=
+  tendsto_iff_exists_orderIso_tendstoLocallyUniformly.2
+    ⟨fun _ ↦ OrderIso.refl _, fun _ ↦ tendsto_const_nhds, h⟩
 
 /-- J1 convergence to a continuous path is equivalent to locally uniform convergence.
 The approximating paths need only be càdlàg. -/

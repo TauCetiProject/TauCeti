@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ClosedOrbit
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorusCount
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Count
 import TauCeti.AlgebraicTopology.Singular.Kunneth.AddCircle
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
@@ -91,8 +91,10 @@ class of every orbit torus lies in it; by the Künneth splitting, these are the 
 in `H₂(Y_φ; ℤ)` does not vanish (`TauCeti.SmoothMappingTorus.mem_range_circleCrossHom_iff`). So
 the counts `Gr(A)` of the orbit tori of `X_φ` are indexed by the classes of `H₁(Y_φ; ℤ)`, torsion
 included, and there they are the coefficients of the zeta function of `φ`. The comparison of the
-labels of the orbit tori with the determinant signs of their twisted normal operators is not made
-here.
+labels of the orbit tori with the determinant signs of their twisted normal operators is
+`TauCeti.SmoothMappingTorus.embeddedTorusLabel_range_orbitTorus_of_block` when the vertical
+restriction of the almost complex structure does not depend on `s` along the orbit torus, and is not
+done otherwise.
 
 ## Main definitions
 

@@ -41,7 +41,13 @@ any scalar semiring;
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.coeff_mul_mem_of_lt` that the coefficient of `f * g` at `n` lies in a non-unital
+subsemiring if `f` has no constant term and the coefficients of `f` at all `m ≤ n` and those of `g`
+at all `m < n` do.
+`MvPowerSeries.map_injective` and `MvPowerSeries.mem_range_map_iff` say that a change of
+coefficients along an injective homomorphism is injective, and that its range consists of the power
+series whose coefficients all come from the smaller semiring.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -185,6 +191,24 @@ theorem support_sub {σ M : Type*} [AddGroup M] (f g : MvPowerSeries σ M) :
     (f - g).support ⊆ f.support ∪ g.support :=
   Function.support_sub f g
 
+/-- A change of coefficients along an injective ring homomorphism is injective. This is the
+multivariate analogue of `PowerSeries.map_injective`. -/
+theorem map_injective {σ S : Type*} [Semiring S] (φ : R →+* S) (hφ : Function.Injective φ) :
+    Function.Injective (map (σ := σ) φ) := fun f g h ↦
+  MvPowerSeries.ext fun n ↦ hφ (by simpa only [coeff_map] using congrArg (coeff n) h)
+
+/-- A power series arises by a change of coefficients along `φ` exactly when all its coefficients
+are values of `φ`. -/
+theorem mem_range_map_iff {σ S : Type*} [Semiring S] {φ : R →+* S} {f : MvPowerSeries σ S} :
+    f ∈ Set.range (map (σ := σ) φ) ↔ ∀ n, coeff n f ∈ Set.range φ := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ n
+    exact ⟨coeff n g, (coeff_map φ n g).symm⟩
+  · choose u hu using h
+    let g : MvPowerSeries σ R := u
+    have hg (n : σ →₀ ℕ) : coeff n g = u n := coeff_apply g n
+    exact ⟨g, MvPowerSeries.ext fun n ↦ by rw [coeff_map, hg, hu]⟩
+
 /-- Left multiplication by a scalar power series `MvPowerSeries.map (algebraMap R A) D` preserves
 membership of all coefficients in an `R`-submodule `E` of `A`. -/
 theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
@@ -196,6 +220,22 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- If `f` has no constant term, and the coefficients of `f` at all `m ≤ n` and those of `g` at all
+`m < n` lie in a non-unital subsemiring `s`, then so does the coefficient of `f * g` at `n`.
+This is the step of an induction on `n` for an equation `g = c + f * g`. -/
+theorem coeff_mul_mem_of_lt {σ S : Type*} [SetLike S R] [NonUnitalSubsemiringClass S R] {s : S}
+    {f g : MvPowerSeries σ R} {n : σ →₀ ℕ} (hf0 : constantCoeff f = 0)
+    (hf : ∀ m ≤ n, coeff m f ∈ s) (hg : ∀ m < n, coeff m g ∈ s) :
+    coeff n (f * g) ∈ s := by
+  classical
+  rw [coeff_mul]
+  refine sum_mem fun p hp ↦ ?_
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+  by_cases h0 : p.1 = 0
+  · simp [h0, hf0]
+  · exact mul_mem (hf _ (hp ▸ le_self_add))
+      (hg _ (hp ▸ lt_add_of_pos_left _ (pos_iff_ne_zero.2 h0)))
 
 section ConstantCoeff
 

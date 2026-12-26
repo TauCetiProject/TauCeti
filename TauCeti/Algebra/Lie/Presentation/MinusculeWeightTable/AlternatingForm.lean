@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Presentation.MinusculeWeightTable.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Alternating forms from signed negation of minuscule weights
@@ -202,7 +203,7 @@ theorem form_mul_self : s.form R * s.form R = -1 := by
 
 /-- The signed form is a unit, with inverse its negative. -/
 theorem isUnit_form : IsUnit (s.form R) :=
-  isUnit_mul_self_iff.mp ((s.form_mul_self R).symm ▸ isUnit_neg_one)
+  TauCeti.isUnit_of_mul_self_eq_neg_one (s.form_mul_self R)
 
 /-- The form sends a vector to the signed vector of its negated coordinates. -/
 theorem form_mulVec_apply (x : ι → R) (a : ι) :

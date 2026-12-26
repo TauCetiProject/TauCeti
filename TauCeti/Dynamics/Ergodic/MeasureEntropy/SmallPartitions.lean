@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 public import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.InformationTheory.PartitionEntropy.SmallAtoms
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Entropy rates of partitions with shrinking atoms
@@ -77,11 +78,7 @@ theorem tendsto_partitionEntropyRate_of_diam_le {X : Type*} [PseudoMetricSpace X
   refine hT.tendsto_partitionEntropyRate_of_small_atoms hb fun U hU ↦ ?_
   obtain ⟨ε, hε, hεU⟩ := Metric.uniformity_basis_dist.mem_iff.1 hU
   filter_upwards [(tendsto_order.1 hδ).2 ε hε] with n hn x y hxy
-  apply hεU
-  have hx : x ∈ b n ⁻¹' {b n x} := rfl
-  have hy : y ∈ b n ⁻¹' {b n x} := hxy.symm
-  have hbounded : Bornology.IsBounded (b n ⁻¹' {b n x}) :=
-    isCompact_univ.isBounded.subset (subset_univ _)
-  exact ((Metric.dist_le_diam_of_mem hbounded hx hy).trans (hdiam n _)).trans_lt hn
+  exact hεU (Metric.dist_lt_of_forall_diam_preimage_singleton_lt
+    (fun i ↦ (hdiam n i).trans_lt hn) hxy)
 
 end MeasureTheory.MeasurePreserving

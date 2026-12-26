@@ -14,11 +14,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 
 /-!
-# The smooth and Sobolev cokernels of a real Cauchy–Riemann operator
+# The smooth and Sobolev kernels and cokernels of a real Cauchy–Riemann operator
 
 The map from a smooth `(0,1)`-form to its Sobolev class identifies the two cokernels.
 Smooth range regularity proves injectivity. Density of smooth forms and the Fredholm property
-of the Sobolev realization prove surjectivity for finite exponents.
+of the Sobolev realization prove surjectivity for finite exponents. By elliptic regularity the
+kernels agree as well, so the operator has the same index on smooth and on Sobolev sections.
 
 ## Main results
 
@@ -29,6 +30,13 @@ of the Sobolev realization prove surjectivity for finite exponents.
   Sobolev cokernels are linearly equivalent, as an instance of `LinearMap.cokerEquivOfRegularity`.
 * `TauCeti.IsRealCauchyRiemannOperator.finiteDimensional_quotient_range_smoothL`: on a compact
   Hausdorff surface the smooth cokernel is finite-dimensional.
+* `TauCeti.IsRealCauchyRiemannOperator.kerSmoothLEquivSobolevL`: for `1 < p` the smooth and Sobolev
+  kernels are linearly equivalent, and finite-dimensional on a compact Hausdorff surface
+  (`TauCeti.IsRealCauchyRiemannOperator.finiteDimensional_ker_smoothL`).
+* `TauCeti.IsRealCauchyRiemannOperator.index_smoothL_eq_index_sobolevL`: the smooth and Sobolev
+  indices agree for `1 < p < ∞`.
+* `TauCeti.IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective`: the operator is
+  onto on smooth sections exactly when it is onto on `W^{1,p}`, for `1 < p < ∞`.
 
 ## References
 
@@ -180,6 +188,59 @@ theorem finiteDimensional_quotient_range_smoothL [CompactSpace M] :
   have := finiteDimensional_quotient_range_sobolevL A hD hDs (p := 2) (by norm_num) (by norm_num)
   exact (hD.cokerSmoothLEquivSobolevL A hDs (p := 2)
     (by norm_num) (by norm_num)).symm.finiteDimensional
+
+include hD hDs in
+/-- **Kernel regularity.** On a closed Riemann surface the smooth solutions of `D s = 0` are the
+Sobolev solutions, for `1 < p`: a smooth section is sent to its Sobolev class. -/
+noncomputable def kerSmoothLEquivSobolevL (hp : 1 < p) :
+    (hD.smoothL hDs).ker ≃ₗ[ℝ] (hD.sobolevL A hDs volume p).ker :=
+  LinearMap.kerEquivOfRegularity (sobolevL_ofContMDiffSection_ofLE (p := p) A hD hDs)
+    ((SobolevSection.ofContMDiffSection_injective A volume p 1).comp
+      (ContMDiffSection.ofLE_injective _))
+    (smoothZeroOneSectionsToSobolev_injective A p)
+    (exists_eq_ofContMDiffSection_of_sobolevL_eq A hD hDs hp)
+
+@[simp]
+theorem coe_kerSmoothLEquivSobolevL (hp : 1 < p) (s : (hD.smoothL hDs).ker) :
+    (hD.kerSmoothLEquivSobolevL A hDs hp s : SobolevSection A volume p 1) =
+      SobolevSection.ofContMDiffSection A volume p 1
+        ⟨s.val, s.val.contMDiff.of_le (by simp)⟩ := by
+  refine (LinearMap.coe_kerEquivOfRegularity_apply _ _ _ _ s).trans ?_
+  rw [LinearMap.comp_apply, ContMDiffSection.ofLE_eq_mk]
+
+include hD hDs in
+/-- **The smooth kernel is finite-dimensional.** On a closed Riemann surface, the smooth solutions
+of `D s = 0`, for a smooth real Cauchy–Riemann operator `D`, form a finite-dimensional real vector
+space. -/
+theorem finiteDimensional_ker_smoothL [CompactSpace M] :
+    FiniteDimensional ℝ (hD.smoothL hDs).ker := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := F) (V := V)
+  have := finiteDimensional_ker_sobolevL A hD hDs (p := 2) (by norm_num) (by norm_num)
+  exact Module.Finite.equiv (hD.kerSmoothLEquivSobolevL A hDs (p := 2) (by norm_num)).symm
+
+include hD hDs in
+/-- **The smooth index is the Sobolev index.** On a closed Riemann surface, a smooth real
+Cauchy–Riemann operator has the same index on smooth sections as on `W^{1,p}`, `1 < p < ∞`. -/
+theorem index_smoothL_eq_index_sobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (hD.smoothL hDs).index = (hD.sobolevL A hDs volume p).index := by
+  rw [ContinuousLinearMap.index_def]
+  exact LinearMap.index_eq_of_regularity (sobolevL_ofContMDiffSection_ofLE (p := p) A hD hDs)
+    ((SobolevSection.ofContMDiffSection_injective A volume p 1).comp
+      (ContMDiffSection.ofLE_injective _))
+    (smoothZeroOneSectionsToSobolev_injective A p)
+    (exists_eq_ofContMDiffSection_of_sobolevL_eq A hD hDs hp)
+    ((isFredholm_sobolevL A hD hDs hp hp_top).range_sup_range_eq_top
+      (TauCeti.denseRange_smoothZeroOneSectionsToSobolev A hp_top))
+
+include hD hDs in
+/-- On a closed Riemann surface, a smooth real Cauchy–Riemann operator is onto on smooth sections
+exactly when it is onto on `W^{1,p}`, `1 < p < ∞`. -/
+theorem smoothL_surjective_iff_sobolevL_surjective (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Function.Surjective (hD.smoothL hDs) ↔ Function.Surjective (hD.sobolevL A hDs volume p) := by
+  rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff,
+    (hD.cokerSmoothLEquivSobolevL A hDs hp hp_top).toEquiv.subsingleton_congr,
+    Submodule.Quotient.subsingleton_iff]
+  exact LinearMap.range_eq_top
 
 end IsRealCauchyRiemannOperator
 

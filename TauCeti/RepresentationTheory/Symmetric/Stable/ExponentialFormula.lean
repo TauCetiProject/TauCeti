@@ -57,10 +57,6 @@ theorem subst_exp_mk_inv_smul_eq_mk_sum_partition {A : Type*} [CommRing A] [Alge
   have hφ {n : ℕ} (hn : n ≠ 0) : φ (DirectSum.of _ n (stablePsum ℚ hn)) = a n := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
     exact liftPsum_apply_of_stablePsum _ k
-  have hφ' {n : ℕ} (μ : n.Partition) :
-      φ (DirectSum.of _ n (stablePsumPart ℚ μ)) = (μ.parts.map a).prod := by
-    rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
-    simp only [hφ, Multiset.pmap_eq_map]
   have hL : HasSubst (PowerSeries.mk fun n ↦
       algebraMap ℚ ℚ (n : ℚ)⁻¹ • psumOrZero ℚ n : (SymmetricFunction ℚ)⟦X⟧) :=
     .of_constantCoeff_zero' (by simp [← coeff_zero_eq_constantCoeff_apply])
@@ -77,6 +73,6 @@ theorem subst_exp_mk_inv_smul_eq_mk_sum_partition {A : Type*} [CommRing A] [Alge
     simp only [coeff_mk, coeff_map, coeff_hsymmSeries, stableHsymm_eq_sum_smul_stablePsumPart,
       RingHom.coe_coe, ← DirectSum.lof_eq_of ℚ, map_sum, map_smul, Algebra.algebraMap_self,
       RingHom.id_apply]
-    simp only [DirectSum.lof_eq_of, hφ']
+    simp only [DirectSum.lof_eq_of, map_of_stablePsumPart ℚ φ hφ]
 
 end TauCeti

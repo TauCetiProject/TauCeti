@@ -36,12 +36,17 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   homomorphisms with square-zero kernel.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.existsUnique_lift`: the lifting property of
   étale coordinates.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`: étale coordinates pull back to
+  étale coordinates on a base change.
 * `AlgebraicGeometry.AffineSpace.isEtaleCoordinates_coord`: the standard coordinates of affine
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
   coordinates on a smaller open.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.smoothOfRelativeDimension`: an open with `n`
   étale coordinates is smooth of relative dimension `n`.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.comp_equiv`: étale coordinates may be reindexed.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.comp`: étale coordinates of `X` over `Y` and of
+  `Y` over `S` give étale coordinates of `X` over `S`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isEtaleCoordinates`: if `f` is smooth of
   relative dimension `d`, every point of `X` has an affine open neighbourhood with `d` étale
   coordinates.
@@ -190,6 +195,73 @@ theorem isEtaleCoordinates_iff_existsUnique_lift (f : X ⟶ S) (U : X.Opens) (z 
     fun l' ⟨hl₁, hl₂⟩ ↦ ?_⟩
   obtain ⟨h₂', h₃'⟩ := (AffineSpace.comp_homOfVector_ι_eq_iff f U z l' t c).1 hl₂
   exact (cancel_mono U.ι).1 (hu _ ⟨by rw [reassoc_of% hl₁], h₂', h₃'⟩)
+
+/-- **Base change of étale coordinates.** Étale coordinates `z` on an open `U` of `X` over `S`
+pull back to étale coordinates on the preimage of `U` in `X ×_S T`, over `T`. -/
+theorem IsEtaleCoordinates.baseChange {T : Scheme.{u}} {f : X ⟶ S} {U : X.Opens}
+    {z : n → Γ(X, U)} (hz : f.IsEtaleCoordinates U z) (s : T ⟶ S) :
+    (Limits.pullback.snd f s).IsEtaleCoordinates (Limits.pullback.fst f s ⁻¹ᵁ U)
+      fun i ↦ (Limits.pullback.fst f s).app U (z i) := by
+  refine (isEtaleCoordinates_iff_existsUnique_lift _ _ _).2 ?_
+  intro C C' ψ hψ hker y' t ht hy' c hc
+  have hc' (i : n) : ψ (c i) = (y' ≫ Limits.pullback.fst f s).sectionValue (z i) := by
+    rw [hc, sectionValue_comp]
+  have ht' : (y' ≫ Limits.pullback.fst f s) ≫ f = Spec.map ψ ≫ t ≫ s := by
+    rw [Category.assoc, Limits.pullback.condition, ← Category.assoc, ht, Category.assoc]
+  obtain ⟨y, ⟨hy₁, hy₂, hy₃⟩, hu⟩ := hz.existsUnique_lift ψ hψ hker
+    (y' ≫ Limits.pullback.fst f s) (t ≫ s) ht' (by rw [comp_preimage]; exact hy') c hc'
+  refine ⟨Limits.pullback.lift y t hy₂, ⟨?_, Limits.pullback.lift_snd _ _ _, fun i ↦ ?_⟩, ?_⟩
+  · refine Limits.pullback.hom_ext ?_ ?_
+    · rw [Category.assoc, Limits.pullback.lift_fst, hy₁]
+    · rw [Category.assoc, Limits.pullback.lift_snd, ht]
+  · rw [← sectionValue_comp, Limits.pullback.lift_fst, hy₃]
+  · rintro w ⟨hw₁, hw₂, hw₃⟩
+    refine Limits.pullback.hom_ext ?_ ?_
+    · rw [Limits.pullback.lift_fst]
+      refine hu (w ≫ Limits.pullback.fst f s) ⟨by rw [reassoc_of% hw₁], ?_, fun i ↦ ?_⟩
+      · rw [Category.assoc, Limits.pullback.condition, ← Category.assoc, hw₂]
+      · rw [sectionValue_comp]
+        exact hw₃ i
+    · rw [Limits.pullback.lift_snd, hw₂]
+
+/-- Étale coordinates may be reindexed. -/
+theorem IsEtaleCoordinates.comp_equiv {m : Type u} {f : X ⟶ S} {U : X.Opens} {z : n → Γ(X, U)}
+    (hz : f.IsEtaleCoordinates U z) (σ : m ≃ n) : f.IsEtaleCoordinates U (z ∘ σ) := by
+  refine (isEtaleCoordinates_iff_existsUnique_lift _ _ _).2 fun C C' ψ hψ hker y' t ht hy' c hc ↦ ?_
+  simpa only [Function.comp_apply, σ.forall_congr_left, σ.apply_symm_apply] using
+    hz.existsUnique_lift ψ hψ hker y' t ht hy' (fun j ↦ c (σ.symm j)) fun j ↦ by
+      simpa using hc (σ.symm j)
+
+/-- **Étale coordinates of a composite.** Let `g : X ⟶ Y` and `h : Y ⟶ S`. Étale coordinates `t` of
+`X` over `Y` on `U` and the pull-backs of étale coordinates `z` of `Y` over `S` on `V`, where
+`U ≤ g ⁻¹ V`, are together étale coordinates of `X` over `S` on `U`. -/
+theorem IsEtaleCoordinates.comp {Y : Scheme.{u}} {m : Type u} {g : X ⟶ Y} {h : Y ⟶ S} {U : X.Opens}
+    {V : Y.Opens} {t : m → Γ(X, U)} {z : n → Γ(Y, V)} (ht : g.IsEtaleCoordinates U t)
+    (hz : h.IsEtaleCoordinates V z) (hUV : U ≤ g ⁻¹ᵁ V) :
+    (g ≫ h).IsEtaleCoordinates U (Sum.elim t fun i ↦ g.appLE V U hUV (z i)) := by
+  refine (isEtaleCoordinates_iff_existsUnique_lift _ _ _).2
+    fun C C' ψ hψ hker y' s hs hy' c hc ↦ ?_
+  have hval {D : CommRingCat.{u}} {y : Spec D ⟶ X} (hy : y ⁻¹ᵁ U = ⊤) (i : n) :
+      y.sectionValue (g.appLE V U hUV (z i)) = (y ≫ g).sectionValue (z i) :=
+    Scheme.Hom.sectionValue_appLE y g hUV hy (z i)
+  -- every lift of `y'` factors through `U`, as `y'` does
+  have hU {y : Spec C ⟶ X} (hy : Spec.map ψ ≫ y = y') : y ⁻¹ᵁ U = ⊤ := by
+    have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hker
+    obtain ⟨w', hw'⟩ := y'.exists_comp_ι_eq_of_preimage_eq_top hy'
+    obtain ⟨l, rfl, -⟩ := exists_comp_ι_eq_of_comp_eq_comp_ι (Spec.map ψ) y w' (hy.trans hw'.symm)
+    simp
+  -- lift the image in `Y` first, then the point of `X` over it
+  obtain ⟨w, ⟨hw₁, hw₂, hw₃⟩, hw⟩ := hz.existsUnique_lift ψ hψ hker (y' ≫ g) s
+    (by rwa [Category.assoc]) (top_unique (hy'.ge.trans (y'.preimage_mono hUV)))
+    (fun i ↦ c (.inr i)) fun i ↦ (hc (.inr i)).trans (hval hy' i)
+  obtain ⟨y, ⟨hy₁, hy₂, hy₃⟩, hy⟩ := ht.existsUnique_lift ψ hψ hker y' w hw₁.symm hy'
+    (fun i ↦ c (.inl i)) fun i ↦ hc (.inl i)
+  refine ⟨y, ⟨hy₁, by rw [← Category.assoc, hy₂, hw₂], ?_⟩, fun v ⟨hv₁, hv₂, hv₃⟩ ↦
+    hy v ⟨hv₁, hw _ ⟨by rw [← Category.assoc, hv₁], by rwa [Category.assoc], fun i ↦
+      (hval (hU hv₁) i).symm.trans (hv₃ (.inr i))⟩, fun i ↦ hv₃ (.inl i)⟩⟩
+  rintro (i | i)
+  · exact hy₃ i
+  · exact (hval (hU hy₁) i).trans (by rw [hy₂]; exact hw₃ i)
 
 end Scheme.Hom
 

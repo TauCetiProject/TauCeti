@@ -36,9 +36,9 @@ reduced, `a` is a nonzerodivisor exactly when `D(a)` is dense. That the generic 
 scheme is dense holds over every domain, because flat morphisms are generalizing
 (`GeneralizingMap.dense_preimage_genericPoint`, for any generalizing map to an irreducible
 quasi-sober space). Over a local domain that is not a field, the larger set of points not lying
-over the closed point is therefore dense too
-(`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`); over a discrete valuation
-ring the two sets coincide.
+over the closed point is therefore dense too, for every generalizing morphism
+(`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap`); over a
+discrete valuation ring the two sets coincide.
 
 For `R = ℤ_p`, the scheme `Spec ℤ_p[x] / (p x)` has reduced special fibre `Spec 𝔽_p[x]` but its
 generic fibre is not dense, and `Spec ℤ_p[x] / (x², p x)` has a dense generic fibre but a
@@ -48,8 +48,9 @@ spectrum is homeomorphic to `Spec ℤ_p`, but `x₁ ≠ 0` is killed by `p`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`: over a local domain that is
-  not a field, the points of a flat scheme not lying over the closed point form a dense set.
+* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap`: over a local
+  domain that is not a field, the points not lying over the closed point form a dense set in every
+  scheme whose structure morphism is generalizing, for instance flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`: a locally Noetherian
   scheme over a discrete valuation ring with reduced special fibre is flat exactly when its
   generic fibre is dense.
@@ -77,15 +78,17 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 
-/-- Over a local domain `R` that is not a field, the points of a flat scheme over `R` that do not
-lie over the closed point form a dense set, as they contain the generic fibre
-(`GeneralizingMap.dense_preimage_genericPoint`, as flat morphisms are generalizing). -/
-theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
-    (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
+/-- Over a local domain `R` that is not a field, let `X` be a scheme whose structure morphism is
+generalizing, for instance flat. Then the points of `X` that do not lie over the closed point form a
+dense set, as they contain the generic fibre (`GeneralizingMap.dense_preimage_genericPoint`). -/
+theorem dense_setOf_ne_closedPoint_of_generalizingMap [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
+    (toBase : X ⟶ Spec (.of R)) (h : GeneralizingMap toBase) :
     Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine (Flat.generalizingMap toBase).dense_preimage_genericPoint.mono fun x hx h ↦ hR ?_
-  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
-  exact congrArg PrimeSpectrum.asIdeal hx
+  refine h.dense_preimage_genericPoint.mono fun x hx hc ↦ hR ?_
+  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, hc] at hx
+  -- this is the definition of the closed point, for which Mathlib has no lemma
+  have hm : (closedPoint R).asIdeal = maximalIdeal R := rfl
+  rw [← hm, hx, PrimeSpectrum.asIdeal_bot]
 
 variable [IsDiscreteValuationRing R]
 
@@ -154,8 +157,8 @@ exactly when its generic fibre, the set of points not lying over the closed poin
 theorem flat_iff_dense_setOf_ne_closedPoint [IsLocallyNoetherian X] (toBase : X ⟶ Spec (.of R))
     [IsReduced (specialFiber R toBase).left] :
     Flat toBase ↔ Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine ⟨fun _ ↦ dense_setOf_ne_closedPoint_of_flat (IsDiscreteValuationRing.not_a_field R)
-    toBase, fun h ↦ ?_⟩
+  refine ⟨fun _ ↦ toBase.dense_setOf_ne_closedPoint_of_generalizingMap
+    (IsDiscreteValuationRing.not_a_field R) (Flat.generalizingMap toBase), fun h ↦ ?_⟩
   have : IsZariskiLocalAtSource @Flat := HasRingHomProperty.instIsZariskiLocalAtSource
   refine IsZariskiLocalAtSource.of_openCover X.affineOpenCover.openCover fun i ↦ ?_
   have : IsOpenImmersion (X.affineOpenCover.f i) := X.affineOpenCover.map_prop i

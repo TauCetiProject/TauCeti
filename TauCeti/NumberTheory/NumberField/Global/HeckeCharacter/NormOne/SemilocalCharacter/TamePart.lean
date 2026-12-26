@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MulChar.Prod
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
@@ -38,6 +39,8 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
   integral finite part, `ν(x)` is the value of the weight character times the semilocal character
   at the components of `x` at `S`.
+* `TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star`: at
+  an integral unit `ζ`, the base change of `ν` times `χ_S(conj ζ_S)` is `χ_S(ζ_S)`.
 
 ## References
 
@@ -192,6 +195,33 @@ theorem apply_eq_mul_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν)
   exact congrArg _ (congrArg (ψ v) (v.val.integralUnitsReduction_eq_map_residue ⟨a, hx⟩ _
     (((congrFun ht v).trans (restrictAt_apply _ _)).symm.trans
       (coe_piIntegersEval_apply v _).symm)))
+
+/-- **The base change at a finite unit idele.** Let `ν` have weight `e` and tame part `ψ` on `S`,
+where `S` contains no place together with its conjugate. At a unit `ζ` of `Ô`, the base change
+`ν_E` is `χ_S(ζ_S) / χ_S(conj ζ_S)`, for the semilocal character `χ_S` of `ν` at `S`. -/
+theorem coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    {ζ : (FiniteAdeleRing (𝓞 E) E)ˣ} (hζ : ζ ∈ integralUnits (𝓞 E) E) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter ν hν)
+        (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ) : ℂ) *
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+          ((star ζ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E)) =
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : FiniteAdeleRing (𝓞 E) E)) := by
+  have hx : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ)).val ∈ integralUnits (𝓞 E) E := by
+    rw [coe_ideleDivConj_ofFiniteIdele, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact div_mem hζ (star_mem_integralUnits_iff.2 hζ)
+  rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
+    h.apply_eq_mul_semilocalCharacter hS _ hx,
+    Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
+      rw [coe_ideleDivConj_ofFiniteIdele, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele],
+    Circle.coe_one, one_mul, coe_ideleDivConj_ofFiniteIdele,
+    IdeleGroup.toFiniteIdele_ofFiniteIdele, ← map_mul, ← map_mul, ← Units.val_mul,
+    div_mul_cancel]
 
 end HasWeightTamePart
 
