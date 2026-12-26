@@ -18,16 +18,16 @@ of the mapping cone of `φ` is a cocycle `z` of `C` of degree `m + 1` together w
 of `Dᵐ` such that `φ z = d w`, up to the sign of `z`. This file expresses in terms of such pairs
 that a scalar kills the cohomology of the mapping cone.
 
+This is used in `TauCeti.Algebra.Homology.ModuleCat.Decalage.MappingCone` to show that principal
+décalage turns certain maps with annihilated mapping cone into quasi-isomorphisms (cf.
+K. Česnavičius, T. Koshikawa, *The `A_inf`-cohomology in the semistable case*, Compositio Math.
+155 (2019), arXiv:1710.06145, Lemma 3.18).
+
 ## Main results
 
 * `CochainComplex.forall_smul_homology_mappingCone_eq_zero_iff`: a scalar `r` kills
   `Hᵐ(mappingCone φ)` exactly when for all pairs `(z, w)` with `d z = 0` and `φ z = d w` there are
   `c` and `v` with `d c = r • z` and `φ c = r • w + d v`.
-
-## References
-
-* K. Česnavičius, T. Koshikawa, *The `A_inf`-cohomology in the semistable case*, Compositio Math.
-  155 (2019), arXiv:1710.06145, Lemma 3.18.
 -/
 
 public section
@@ -39,16 +39,6 @@ namespace CochainComplex
 universe v u
 
 variable {R : Type u} [CommRing R] {C D : CochainComplex (ModuleCat.{v} R) ℤ}
-
-/-- An element of the mapping cone is determined by its two components. -/
-private lemma mappingCone_ext (φ : C ⟶ D) {i j : ℤ} (hij : i + 1 = j) {x y : (mappingCone φ).X i}
-    (h₁ : (mappingCone.fst φ).val.v i j hij x = (mappingCone.fst φ).val.v i j hij y)
-    (h₂ : (mappingCone.snd φ).v i i (add_zero i) x =
-      (mappingCone.snd φ).v i i (add_zero i) y) : x = y := by
-  have h (x : (mappingCone φ).X i) := ConcreteCategory.congr_hom (mappingCone.id_X φ i j hij) x
-  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
-    ModuleCat.id_apply] at h
-  rw [← h x, ← h y, h₁, h₂]
 
 /-- A scalar `r` kills the degree-`m` cohomology of the mapping cone of `φ : C ⟶ D` exactly when,
 for every cocycle `z` of `C` of degree `m + 1` whose image is the coboundary `d w`, there are `c`
@@ -63,7 +53,7 @@ lemma forall_smul_homology_mappingCone_eq_zero_iff (φ : C ⟶ D) (r : R) {l m n
   rw [forall_smul_homology_eq_zero_iff _ hl hn]
   refine ⟨fun h z w hz hw ↦ ?_, fun h x hx ↦ ?_⟩
   · obtain ⟨y, hy⟩ := h ((mappingCone.inl φ).v n m (by lia) (-z) + (mappingCone.inr φ).f m w)
-      (mappingCone_ext φ (Eq.refl (n + 1))
+      (mappingCone.ext_apply φ n _ rfl
         (by simp [mappingCone.d_fst_v_apply φ _ _ _ hmn rfl, hz])
         (by simp [mappingCone.d_snd_v_apply φ _ _ hmn, hw]))
     have h₁ := congrArg ((mappingCone.fst φ).val.v m n hmn) hy
@@ -84,7 +74,7 @@ lemma forall_smul_homology_mappingCone_eq_zero_iff (φ : C ⟶ D) (r : R) {l m n
       ((mappingCone.snd φ).v m m (add_zero m) x) (by rw [map_neg, h₁, neg_zero])
       (by rw [map_neg, neg_eq_iff_add_eq_zero, h₂])
     exact ⟨(mappingCone.inl φ).v m l (by lia) c + (mappingCone.inr φ).f l (-v),
-      mappingCone_ext φ hmn
+      mappingCone.ext_apply φ m n hmn
         (by simp [mappingCone.d_fst_v_apply φ _ _ _ hlm hmn, hc])
         (by simp [mappingCone.d_snd_v_apply φ _ _ hlm, hv])⟩
 
