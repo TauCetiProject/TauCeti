@@ -621,6 +621,33 @@ end Neg
 
 section Inverse
 
+/-- For linear maps between fibres over two possibly different base maps, taking inverses
+preserves `C^n` regularity in bundle coordinates at a point of invertibility. -/
+theorem ContMDiffWithinAt.inCoordinates_clm_inverse
+    {𝕜 B₁ B₂ F₁ F₂ M EM HM : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+    {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M] [ChartedSpace HM M]
+    [TopologicalSpace B₁] [TopologicalSpace B₂] {E₁ : B₁ → Type*} {E₂ : B₂ → Type*}
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [CompleteSpace F₁]
+    [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+    [∀ x, AddCommMonoid (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+    [∀ x, AddCommMonoid (E₂ x)] [∀ x, Module 𝕜 (E₂ x)] [∀ x, TopologicalSpace (E₂ x)]
+    [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+    [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+    {n : ℕ∞ω} {b₁ : M → B₁} {b₂ : M → B₂} {s : Set M} {x : M}
+    {ϕ : ∀ m, E₁ (b₁ m) →L[𝕜] E₂ (b₂ m)}
+    (hϕ : ContMDiffWithinAt IM 𝓘(𝕜, F₁ →L[𝕜] F₂) n (fun m ↦
+      ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (b₁ x) (b₁ m) (b₂ x) (b₂ m) (ϕ m)) s x)
+    (hx : (ϕ x).IsInvertible) :
+    ContMDiffWithinAt IM 𝓘(𝕜, F₂ →L[𝕜] F₁) n (fun m ↦
+      ContinuousLinearMap.inCoordinates F₂ E₂ F₁ E₁ (b₂ x) (b₂ m) (b₁ x) (b₁ m)
+        (ϕ m).inverse) s x := by
+  have hinv := (ContinuousLinearMap.isInvertible_inCoordinates_iff
+    (mem_baseSet_trivializationAt F₁ E₁ (b₁ x))
+    (mem_baseSet_trivializationAt F₂ E₂ (b₂ x))).2 hx
+  simp only [ContinuousLinearMap.inCoordinates_inverse]
+  exact (hinv.contDiffAt_map_inverse (n := n)).contMDiffAt.comp_contMDiffWithinAt x hϕ
+
 variable {𝕜 B F₁ F₂ M : Type*} {n : WithTop ℕ∞}
   {E₁ : B → Type*} {E₂ : B → Type*} [NontriviallyNormedField 𝕜]
   [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
@@ -651,21 +678,8 @@ theorem ContMDiffWithinAt.clm_bundle_inverse
       (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x)) (b m)
         (ϕ m).inverse) x := by
   simp only [contMDiffWithinAt_hom_bundle] at hϕ ⊢
-  refine ⟨hϕ.1, ?_⟩
-  have h₁ := mem_baseSet_trivializationAt F₁ E₁ (b x)
-  have h₂ := mem_baseSet_trivializationAt F₂ E₂ (b x)
-  -- In coordinates centred at `b x`, the coordinate expression of `ϕ x` is invertible.
-  have hinv : (ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (b x) (b x) (b x) (b x)
-      (ϕ x)).IsInvertible := by
-    rw [ContinuousLinearMap.inCoordinates_eq h₁ h₂]
-    exact ContinuousLinearMap.isInvertible_equiv.comp
-      (hx.comp ContinuousLinearMap.isInvertible_equiv)
-  -- The inverse in coordinates is the inverse of the coordinate expression, and
-  -- inversion is smooth at an invertible map.
-  have hcomp := (hinv.contDiffAt_map_inverse (n := n)).contMDiffAt.comp_contMDiffWithinAt x hϕ.2
-  exact hcomp.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun m ↦ ContinuousLinearMap.inCoordinates_inverse (ϕ m))
-    (ContinuousLinearMap.inCoordinates_inverse (ϕ x))
+  exact ⟨hϕ.1, ContMDiffWithinAt.inCoordinates_clm_inverse
+    (b₁ := b) (b₂ := b) (ϕ := ϕ) hϕ.2 hx⟩
 
 /-- Consider linear maps `ϕ m : E₁ (b m) → E₂ (b m)` depending `C^n` on `m`, over a base map
 `b : M → B`, with `ϕ x` invertible. Then the fibrewise inverses `(ϕ m).inverse` depend `C^n` on
