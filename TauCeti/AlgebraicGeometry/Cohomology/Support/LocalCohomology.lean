@@ -436,20 +436,6 @@ theorem cohomologyWithSupportTildeAddEquiv_smul
   -- the morphism `a • 𝟙` of `A`-modules is multiplication by `a`
   rfl
 
-/-- `HomologicalComplex.homologyMap_moduleCatKerHomologyClass` for a chain map out of the image of
-a complex under a composite `F ⋙ G`, written as the image under `G` of its image under `F`. -/
-private lemma homologyMap_moduleCatKerHomologyClass_comp {C D : Type*} [Category* C]
-    [Category* D] [Preadditive C] [Preadditive D] {R : Type*} [Ring R] (F : C ⥤ D)
-    (G : D ⥤ ModuleCat R) [F.Additive] [G.Additive] {K : CochainComplex C ℕ}
-    {L : CochainComplex (ModuleCat R) ℕ}
-    (φ : (G.mapHomologicalComplex _).obj ((F.mapHomologicalComplex _).obj K) ⟶ L) (q : ℕ)
-    (z : LinearMap.ker ((((F ⋙ G).mapHomologicalComplex _).obj K).d q (q + 1)).hom) :
-    HomologicalComplex.homologyMap φ q
-        ((((F ⋙ G).mapHomologicalComplex _).obj K).moduleCatKerHomologyClass (by simp) z) =
-      L.moduleCatKerHomologyClass (by simp)
-        ⟨φ.f q z.val, φ.d_apply_eq_zero_of_d_apply_eq_zero q (q + 1) z.val z.property⟩ :=
-  HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ φ z
-
 /-- **The comparison on the terms of the colimit.** For a Noetherian ring `A`, an ideal `I` and
 `Z = V(I)`, the comparison `H^q_I(M) ≅ H^q_Z(Spec A, M~)` of `localCohomologyIsoSupportedModuleH`
 sends the class of `e ∈ Ext^q(A ⧸ Iⁿ, M)` to the class `Q_Z(Spec A) ⟶ (A ⧸ Iⁿ)~ ⟶ M~[q]` in
@@ -499,7 +485,7 @@ theorem localCohomologyIsoSupportedModuleH_hom_app_ιApp
   simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
   rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
-    homologyMap_moduleCatKerHomologyClass_comp,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass_comp,
     HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     J'.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
   -- the two cocycles `Q_Z(Spec A) ⟶ J'^q` correspond to the same supported section
