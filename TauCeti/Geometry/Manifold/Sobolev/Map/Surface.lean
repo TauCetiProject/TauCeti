@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.Map.Diffeomorph
@@ -77,6 +76,14 @@ private theorem memWkpLoc_one_iff_memW1pLoc_extend (hu : Continuous u)
     OpenPartialHomeomorph.extend_modelWithCornersSelf,
     OpenPartialHomeomorph.coe_toPartialEquiv_symm, hO.interior_eq]
 
+/-- The charts of the maximal atlas of a manifold cover it. -/
+private theorem iUnion_source_maximalAtlas {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {n : ℕ∞ω} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M] :
+    ⋃ φ : IsManifold.maximalAtlas I n M, φ.val.source = univ :=
+  iUnion_eq_univ_iff.2 fun x ↦
+    ⟨⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x⟩, mem_chart_source H x⟩
+
 /-! ### Riemann surfaces -/
 
 /-- **Maps from a Riemann surface.** For a Riemann surface `X` without boundary, the local Sobolev
@@ -86,22 +93,16 @@ theorem memWkpLocMap_one_iff_isSobolevMap [ChartedSpace ℂ X] [IsManifold 𝓘(
     MemWkpLocMap J p 1 u ↔ IsSobolevMap 𝓘(ℝ, ℂ) J p u := by
   have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
   have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
-  · exact iff_of_true (memWkpLocMap_iff.2 ⟨continuous_of_discreteTopology,
-      fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩)
-      (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
-  by_cases hE : CompleteSpace E'
-  swap
-  · exact iff_of_false (fun h ↦ hE ((memWkpLocMap_iff.1 h).2 _
-      (IsManifold.chart_mem_maximalAtlas x₀) _
-      (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace)
-      fun h ↦ hE (h.memW1pLoc x₀).completeSpace
-  rw [memWkpLocMap_iff_chartAt le_rfl,
-    isSobolevMap_iff_of_iUnion_source_eq_univ IsManifold.chart_mem_maximalAtlas
-      (iUnion_source_chartAt ℂ X) IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H' N)]
-  exact and_congr_right fun hu ↦ forall₂_congr fun x y ↦
-    memWkpLoc_one_iff_memW1pLoc_extend hu (chartAt ℂ x) (chartAt H' y)
+  rw [memWkpLocMap_iff, isSobolevMap_iff_of_iUnion_source_eq_univ
+    (e := fun φ : IsManifold.maximalAtlas 𝓘(ℂ) 1 X ↦ φ.val)
+    (fun φ ↦ IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero φ.property)
+    iUnion_source_maximalAtlas
+    (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
+    (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
+    iUnion_source_maximalAtlas]
+  simp only [Subtype.forall]
+  exact and_congr_right fun hu ↦ forall₂_congr fun φ _ ↦ forall₂_congr fun ψ _ ↦
+    memWkpLoc_one_iff_memW1pLoc_extend hu φ ψ
 
 /-! ### Surfaces with an almost complex structure -/
 
@@ -110,13 +111,6 @@ section Isothermal
 variable [ChartedSpace ℂ X] [IsManifold 𝓘(ℝ, ℂ) ∞ X]
   (j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) X)
   {du : (x : X) → TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace J (u x)}
-
-omit [J.Boundaryless] in
-/-- The smooth charts of a manifold cover it. -/
-private theorem iUnion_source_maximalAtlas :
-    ⋃ ψ : IsManifold.maximalAtlas J ∞ N, ψ.val.source = univ :=
-  iUnion_eq_univ_iff.2 fun y ↦
-    ⟨⟨chartAt H' y, IsManifold.chart_mem_maximalAtlas y⟩, mem_chart_source H' y⟩
 
 /-- **Testing in isothermal charts.** Let `j` be a smooth almost complex structure on a real
 surface `X`. A map `u : X → N` is in `W^{1,p}_loc(X, N)` exactly when it is continuous and its
@@ -129,15 +123,6 @@ theorem isSobolevMap_iff_forall_isIsothermalChart :
         MemWkpLoc p (φ.target ∩ φ.symm ⁻¹' (u ⁻¹' ψ.source)) 1 (ψ.extend J ∘ u ∘ φ.symm) := by
   have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
-  · exact iff_of_true (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-      ⟨continuous_of_discreteTopology, fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩
-  obtain ⟨φ₀, hφ₀, -⟩ := j.exists_isIsothermalChart x₀
-  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
-  by_cases hE : CompleteSpace E'
-  swap
-  · exact iff_of_false (fun h ↦ hE (h.memW1pLoc x₀).completeSpace)
-      fun h ↦ hE (h.2 φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace
   rw [isSobolevMap_iff_of_iUnion_source_eq_univ
     (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
     (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
@@ -159,15 +144,6 @@ theorem hasWeakMFDerivMap_iff_forall_isIsothermalChart (hu : Continuous u) :
           (ψ.extend J ∘ u ∘ φ.symm) (chartTangentHom 𝓘(ℝ, ℂ) J φ ψ u du) := by
   have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
-  · exact iff_of_true (hasWeakMFDerivMap_iff.2 isEmptyElim)
-      fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)
-  obtain ⟨φ₀, hφ₀, -⟩ := j.exists_isIsothermalChart x₀
-  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
-  by_cases hE : CompleteSpace E'
-  swap
-  · exact iff_of_false (fun h ↦ hE (hasWeakMFDerivMap_iff.1 h x₀).completeSpace)
-      fun h ↦ hE (h φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace
   rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hu
     (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
     (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart

@@ -894,17 +894,6 @@ theorem hasWeakMFDeriv_iff_hasWeakMFDerivMap :
     HasWeakMFDeriv J u du ↔ Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
   have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
   have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
-  · exact iff_of_true (hasWeakMFDeriv_iff.2 ⟨continuous_of_discreteTopology,
-      fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩)
-      ⟨continuous_of_discreteTopology, hasWeakMFDerivMap_iff.2 isEmptyElim⟩
-  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
-  by_cases hE : CompleteSpace E'
-  swap
-  · exact iff_of_false (fun h ↦ hE ((hasWeakMFDeriv_iff.1 h).2 _
-      (IsManifold.chart_mem_maximalAtlas x₀) _
-      (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace)
-      fun h ↦ hE (hasWeakMFDerivMap_iff.1 h.2 x₀).completeSpace
   rw [hasWeakMFDeriv_iff_chartAt]
   refine and_congr_right fun hc ↦ ?_
   rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hc IsManifold.chart_mem_maximalAtlas
