@@ -169,40 +169,34 @@ private theorem form_transport_halfAd {a b : H} (ha : L i a = 0) :
   generalize (q ^ D.symmetrizer i) = t at *
   rcases eq_or_ne (t - t⁻¹) 0 with h2 | h2
   · simp [h2]
-  have h0 : t ≠ 0 := by rintro rfl; simp at h2
+  have h0 := ne_zero_of_sub_inv_ne_zero h2
   have h3 : t ^ 2 - 1 ≠ 0 := by
     intro h; apply h2; field_simp; linear_combination h
   field_simp
 
 /-! ### The adjoint of left multiplication by `Tᵢ⁻¹(θⱼ)` -/
 
-variable (D q) in
-/-- `Tᵢ⁻¹(θⱼ)`, for `n = -aᵢⱼ`. -/
-private noncomputable def reflectedGenerator (i j : ι) :
-    Half (cartanBraiding D q) (cartanBraiding_symm D q) :=
-  ∑ r ∈ range ((-D.cartan i j).toNat + 1), ((-1 : K) ^ r * (q ^ D.symmetrizer i) ^ (-(r : ℤ))) •
-    (quantumDividedPower (q ^ D.symmetrizer i) (θ i) r * θ j *
-      quantumDividedPower (q ^ D.symmetrizer i) (θ i) ((-D.cartan i j).toNat - r))
-
+/-- `Tᵢ⁻¹(θⱼ)` is the reversal of the string of length `-aᵢⱼ` of `θⱼ` under `θᵢ`. -/
 private theorem transport_generator {j : ι} (hij : i ≠ j) :
-    𝓡[hgen, i] (θ j) (reflectedGenerator D q i j) := by
-  simp only [positiveHalf_generator, braidOperator_symm_e_of_ne hgen hij, reflectedGenerator,
-    map_sum, map_smul, map_mul, map_quantumDividedPower]
+    𝓡[hgen, i] (θ j) (halfReverse χ hχ x_[i, j, (-D.cartan i j).toNat]) := by
+  simpa using braidOperator_symm_positiveHalf_qCommString hgen hij le_rfl
 
-private theorem form_reflectedGenerator_mul (j : ι) {a b : H} (hb : L i b = 0) :
-    B (reflectedGenerator D q i j * a) b = (c j) *
-      B a ((((c i) ^ (-D.cartan i j).toNat) * (quantumFactorial (p i) (-D.cartan i j).toNat)⁻¹) •
-        (L i)^[(-D.cartan i j).toNat] (L j b)) := by
-  rw [reflectedGenerator, sum_mul, map_sum, LinearMap.sum_apply, sum_eq_single 0]
-  · rw [pow_zero, one_mul, Nat.cast_zero, neg_zero, zpow_zero, one_smul, quantumDividedPower_zero,
+/-- On `ker Lᵢ`, left multiplication by the reversal of `x_r` is adjoint to a multiple of
+`Lᵢʳ Lⱼ`. -/
+private theorem form_halfReverse_qCommString_mul (j : ι) (r : ℕ) {a b : H} (hb : L i b = 0) :
+    B (halfReverse χ hχ x_[i, j, r] * a) b = (c j) *
+      B a ((((c i) ^ r) * (quantumFactorial (p i) r)⁻¹) • (L i)^[r] (L j b)) := by
+  simp only [qCommString_def, map_sum, map_smul (halfReverse χ hχ), halfReverse_mul,
+    halfReverse_quantumDividedPower, halfReverse_generator]
+  rw [sum_mul, map_sum, LinearMap.sum_apply, sum_eq_single 0]
+  · rw [pow_zero, one_mul, Nat.cast_zero, zero_mul, zpow_zero, one_smul, quantumDividedPower_zero,
       one_mul, Nat.sub_zero, mul_assoc, D.lusztigHalfPairing_generator_mul_left,
       quantumDividedPower_def, smul_mul_assoc, map_smul, LinearMap.smul_apply,
       D.lusztigHalfPairing_generator_pow_mul_left, map_smul, smul_eq_mul, smul_eq_mul]
     ring
-  · intro r _ hr
-    obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-    rw [smul_mul_assoc, map_smul, LinearMap.smul_apply, quantumDividedPower_def]
-    simp only [smul_mul_assoc, mul_assoc, map_smul, LinearMap.smul_apply]
+  · intro s _ hs
+    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs
+    simp only [quantumDividedPower_def, smul_mul_assoc, mul_assoc, map_smul, LinearMap.smul_apply]
     rw [D.lusztigHalfPairing_generator_pow_mul_left, Function.iterate_succ_apply, hb,
       iterate_map_zero, map_zero, mul_zero, smul_zero, smul_zero]
   · simp
@@ -214,11 +208,7 @@ private theorem scalar_identity {t : K} (ht : IsGenericQuantumParameter t) (n : 
     ((1 - (t ^ 2)⁻¹)⁻¹ ^ n * (quantumFactorial t n)⁻¹) *
       ((∏ s ∈ range n, (1 - t ^ (2 * (-(n : ℤ)) + 2 * s))) * ∏ s ∈ range n, t ^ s) = 1 := by
   have h0 := ht.ne_zero
-  have h1 := ht.sub_inv_ne_zero
-  have h2 : 1 - (t ^ 2)⁻¹ ≠ 0 := by
-    intro h; apply h1
-    have h3 : t - t⁻¹ = t * (1 - (t ^ 2)⁻¹) := by field_simp
-    rw [h3, h, mul_zero]
+  have h2 : 1 - (t ^ 2)⁻¹ ≠ 0 := sub_ne_zero.2 (inv_ne_one.2 (ht.pow_ne_one two_pos)).symm
   have hprod : ∏ s ∈ range n, (1 - t ^ (2 * (-(n : ℤ)) + 2 * s)) =
       ∏ s ∈ range n, (1 - t ^ (-2 * ((s : ℤ) + 1))) := by
     rw [← prod_range_reflect]
@@ -237,14 +227,10 @@ private theorem transport_scale {j : ι} (hij : i ≠ j) (h : 𝓡[hgen, i] x x'
   have hd : (fun l => q ^ D.pairing (D.root l) (D.coreflection i (D.simpleTorus j))) =
       χ i ^ (-D.cartan i j).toNat * χ j := by
     funext l
-    rw [D.coreflection_simpleTorus, Pi.mul_apply, Pi.pow_apply,
-      ← congrFun (zpow_pairing_root_simpleTorus_eq_cartanBraiding D q i) l,
-      ← congrFun (zpow_pairing_root_simpleTorus_eq_cartanBraiding D q j) l, map_sub,
-      map_zsmul, sub_eq_add_neg, zpow_add₀ hq, mul_comm,
-      ← zpow_natCast, ← zpow_mul, D.natCast_toNat_neg_cartan hij]
-    congr 2
-    simp only [smul_eq_mul]
-    ring
+    rw [D.coreflection_simpleTorus_of_ne hij, map_add, map_nsmul, zpow_add₀ hq, nsmul_eq_mul,
+      mul_comm (Nat.cast _), zpow_mul, zpow_natCast, mul_comm, Pi.mul_apply, Pi.pow_apply,
+      ← zpow_pairing_root_simpleTorus_eq_cartanBraiding,
+      ← zpow_pairing_root_simpleTorus_eq_cartanBraiding]
   dsimp only
   rw [← AlgHom.comp_apply (halfScale χ hχ _), halfScale_comp_halfScale, ← hd,
     ← zpow_pairing_root_simpleTorus_eq_cartanBraiding D q j,
@@ -320,8 +306,8 @@ private theorem transport_remove_of_ne {j : ι} (hij : i ≠ j) (h : 𝓡[hgen, 
     obtain ⟨x', hx, hx'⟩ := hx
     obtain ⟨y', hy, hy'⟩ := hy
     refine ⟨x' * y', transport_mul hx hy, ?_⟩
-    have hs : L i ((σ j) x') = 0 := by
-      rw [halfRemove_halfScale, remove_eq_zero hx, map_zero, smul_zero]
+    have hs : L i ((σ j) x') = 0 :=
+      mem_halfRemoveKer.1 (halfScale_mem_halfRemoveKer _ (mem_halfRemoveKer.2 (remove_eq_zero hx)))
     rw [SigmaDerivation.leibniz, SigmaDerivation.leibniz, iterate_map_add,
       iterate_halfRemove_mul_of_left_eq_zero hs,
       iterate_halfRemove_mul_of_right_eq_zero (remove_eq_zero hy),
@@ -383,8 +369,8 @@ private theorem Preserved.generator_mul {j : ι} (hij : i ≠ j) {a : H}
     (ha : Preserved i hgen a) : Preserved i hgen (θ j * a) := by
   obtain ⟨a', ha, ha'⟩ := ha
   refine ⟨_, transport_mul (transport_generator hij) ha, fun y y' h => ?_⟩
-  rw [form_reflectedGenerator_mul j (remove_eq_zero h), ha' _ _ (transport_remove_of_ne hij h),
-    D.lusztigHalfPairing_generator_mul_left]
+  rw [form_halfReverse_qCommString_mul j _ (remove_eq_zero h),
+    ha' _ _ (transport_remove_of_ne hij h), D.lusztigHalfPairing_generator_mul_left]
 
 private theorem Preserved.qCommString_mul {j : ι} (hij : i ≠ j) (r : ℕ) {a : H}
     (ha : Preserved i hgen a) : Preserved i hgen (x_[i, j, r] * a) := by
