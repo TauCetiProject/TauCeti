@@ -11,7 +11,9 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
+import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
 
 /-!
 # Matrices with the Schatten `p`-norm
@@ -27,8 +29,9 @@ norms at once, as the complex interpolation of the Schatten classes requires.
 
 Besides the unitary invariance `‖U x V‖_p = ‖x‖_p`, this file computes the norm of a diagonal
 matrix, `‖diag(a)‖_p = ‖a‖_{ℓᵖ}`, and proves the pinching inequality
-`‖(xᵢᵢ)ᵢ‖_{ℓᵖ} ≤ ‖x‖_p`: the diagonal part of `x` is the average of the conjugates `D x D` over
-the diagonal sign matrices `D`, each of which has the norm of `x`. With the singular value
+`‖(xᵢᵢ)ᵢ‖_{ℓᵖ} ≤ ‖x‖_p`: the diagonal part of `x` is its pinching `∑ᵢ Pᵢ x Pᵢ` by the coordinate
+projections `Pᵢ`, which does not increase the Schatten gauge
+(`TauCeti.schattenGauge_sum_smul_comp_comp_le`). With the singular value
 decomposition `x = U diag(σ) V`, these say that `a ↦ U diag(a) V` embeds `ℓᵖ` isometrically into
 `SchattenMatrix n p`, with the contraction `y ↦ ((U⋆ y V⋆)ᵢᵢ)ᵢ` as a left inverse, for every `p`
 simultaneously.
@@ -194,51 +197,26 @@ theorem norm_ofMatrix_diagonal (a : n → ℂ) :
   ext i
   simp [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
-/-- The diagonal sign matrix of a sign vector `ε`. -/
-private def signDiagonal (ε : n → ℤˣ) : Matrix n n ℂ := diagonal fun i ↦ ((ε i : ℤ) : ℂ)
-
-private theorem signDiagonal_mem_unitaryGroup (ε : n → ℤˣ) :
-    signDiagonal ε ∈ unitaryGroup n ℂ := by
-  rw [mem_unitaryGroup_iff, signDiagonal, star_eq_conjTranspose, diagonal_conjTranspose,
-    diagonal_mul_diagonal]
-  convert diagonal_one with i
-  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
-
-/-- Averaging the conjugates `D x D` over the diagonal sign matrices `D` keeps exactly the
-diagonal of `x`. -/
-private theorem sum_signDiagonal_mul_mul_signDiagonal (x : Matrix n n ℂ) :
-    ∑ ε : n → ℤˣ, signDiagonal ε * x * signDiagonal ε =
-      (Fintype.card (n → ℤˣ) : ℂ) • diagonal fun i ↦ x i i := by
-  ext i j
-  have h := sum_units_smul_units_smul i j (x i j)
-  simp only [Units.smul_def, zsmul_eq_mul] at h
-  simp only [signDiagonal, Matrix.sum_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply,
-    diagonal_apply, smul_eq_mul]
-  rw [Finset.sum_congr rfl fun ε _ ↦ (by ring :
-    ((ε i : ℤ) : ℂ) * x i j * ((ε j : ℤ) : ℂ) = ((ε i : ℤ) : ℂ) * (((ε j : ℤ) : ℂ) * x i j)), h]
-  split_ifs with hij
-  · subst hij
-    simp [nsmul_eq_mul]
-  · simp
-
 /-- **The pinching inequality.** The diagonal of a matrix has `ℓᵖ` norm at most the Schatten
 `p`-norm of the matrix: `‖(xᵢᵢ)ᵢ‖_{ℓᵖ} ≤ ‖x‖_p`. -/
 theorem norm_toLp_diag_le (x : Matrix n n ℂ) :
     ‖WithLp.toLp p (fun i ↦ x i i)‖ ≤ ‖ofMatrix n p x‖ := by
-  rw [← norm_ofMatrix_diagonal]
-  have hcard : (0 : ℝ) < Fintype.card (n → ℤˣ) := by exact_mod_cast Fintype.card_pos
-  refine le_of_mul_le_mul_left ?_ hcard
-  calc (Fintype.card (n → ℤˣ) : ℝ) * ‖ofMatrix n p (diagonal fun i ↦ x i i)‖
-      = ‖ofMatrix n p (∑ ε : n → ℤˣ, signDiagonal ε * x * signDiagonal ε)‖ := by
-        rw [sum_signDiagonal_mul_mul_signDiagonal, map_smul, norm_smul, Complex.norm_natCast]
-    _ ≤ ∑ ε : n → ℤˣ, ‖ofMatrix n p (signDiagonal ε * x * signDiagonal ε)‖ := by
-        rw [map_sum]
-        exact norm_sum_le _ _
-    _ = (Fintype.card (n → ℤˣ) : ℝ) * ‖ofMatrix n p x‖ := by
-        rw [Finset.sum_congr rfl fun ε _ ↦
-          (norm_ofMatrix_mul_unitary _ ⟨_, signDiagonal_mem_unitaryGroup ε⟩).trans
-            (norm_ofMatrix_unitary_mul ⟨_, signDiagonal_mem_unitaryGroup ε⟩ x)]
-        simp
+  -- The diagonal part of `x` is its pinching `∑ᵢ Pᵢ x Pᵢ` by the coordinate projections `Pᵢ`.
+  let e := EuclideanSpace.basisFun n ℂ
+  let P (i : n) := InnerProductSpace.rankOne ℂ (e i) (e i)
+  have hP (i : n) (_ : i ∈ Finset.univ) : IsStarProjection (P i) :=
+    InnerProductSpace.isStarProjection_rankOne_self (e.orthonormal.1 i)
+  have hPo := e.orthonormal.pairwise_isStarOrtho_rankOne.set_pairwise (Finset.univ : Finset n)
+  have h := schattenGauge_sum_smul_comp_comp_le p hP hPo hP hPo (c := 1) (M := 1)
+    (fun _ _ ↦ by simp) (toEuclideanCLM (𝕜 := ℂ) x)
+  have hdiag : ∑ i, (1 : n → ℂ) i • P i ∘L toEuclideanCLM (𝕜 := ℂ) x ∘L P i =
+      toEuclideanCLM (𝕜 := ℂ) (diagonal fun i ↦ x i i) := by
+    ext y j
+    simp [P, e, EuclideanSpace.inner_single_left, Pi.single_apply, mulVec_diagonal, mul_comm]
+  rwa [hdiag, ENNReal.coe_one, one_mul, schattenGauge_eq_ofReal_schatten,
+    schattenGauge_eq_ofReal_schatten, coe_toEuclideanCLM_eq_toEuclideanLin,
+    coe_toEuclideanCLM_eq_toEuclideanLin, ← norm_ofMatrix, ← norm_ofMatrix,
+    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _), norm_ofMatrix_diagonal] at h
 
 end SchattenMatrix
 
