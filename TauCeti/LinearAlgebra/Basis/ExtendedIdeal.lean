@@ -80,8 +80,8 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Free.quotientSMulTop`: hence `M ⧸ J M` is free over `R ⧸ J` when `M` is free over
   `R`.
 * `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
-  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
-  coefficients reduced modulo `J`.
+  combination modulo `J M`, for a two-sided ideal `J`, gives the combination over `R ⧸ J` of the
+  reductions, with the coefficients reduced modulo `J`.
 * `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
   lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
 * `Module.Basis.exists_basis_mk_eq_of_section`: if `R → R ⧸ J` has a ring homomorphism as a
@@ -465,7 +465,7 @@ end Module.Basis
 
 namespace Submodule.Quotient
 
-variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+variable {S M ι : Type*} [Ring S] [AddCommGroup M] [Module S M] {J : Ideal S} [J.IsTwoSided]
 
 /-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
 of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
@@ -474,8 +474,9 @@ theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
     (c : ι →₀ S) :
     Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
       Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
-  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
-    ← hv]
+  simp only [Finsupp.linearCombination_apply, zero_smul, implies_true, Finsupp.sum_mapRange_index,
+    ← mkQ_apply, map_finsuppSum]
+  simp only [mkQ_apply, ← hv, Module.Quotient.mk_smul_mk]
 
 end Submodule.Quotient
 

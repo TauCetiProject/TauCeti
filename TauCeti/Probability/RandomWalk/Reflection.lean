@@ -235,13 +235,6 @@ theorem card_exists_le_sum_and_two_mul_sub {a : ℤ} (ha : 0 ≤ a) (n : ℕ) (p
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-omit [MeasurableSpace Ω] in
-private theorem partialSum_eq_sum_fin (ω : Ω) {n k : ℕ} (hk : k ≤ n) :
-    partialSum ξ k ω = ∑ j : Fin n with j.val < k, ξ j ω := by
-  rw [← sum_range_extendSteps (fun j : Fin n ↦ ξ j ω) hk, partialSum_apply]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [extendSteps, dite_eq_left (by rw [mem_range] at hj; omega)]
-
 /-- **The reflection principle**, for every property `p` of the endpoint. Let `a` be a natural
 number. Reaching `a` by time `n` and ending at a point with property `p` has the same probability
 as reaching `a` by time `n` and ending at a point whose reflection `2 * a - S n` in `a` has
@@ -258,9 +251,9 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum_and_two_mul_sub
           (∃ k ≤ n, (a : ℤ) ≤ ∑ j : Fin n with j.val < k, v j) ∧ q (∑ j, v j)}} := by
     ext ω
     simp only [Set.mem_ofPred_eq]
-    rw [partialSum_eq_sum_fin (n := n) ω le_rfl, filter_true_of_mem fun (j : Fin n) _ ↦ j.isLt]
+    rw [partialSum_eq_sum_fin ξ le_rfl ω, filter_true_of_mem fun (j : Fin n) _ ↦ j.isLt]
     refine and_congr_left' (exists_congr fun k ↦ and_congr_right fun hk ↦ ?_)
-    rw [partialSum_eq_sum_fin ω hk]
+    rw [partialSum_eq_sum_fin ξ hk ω]
   rw [hset p, hset fun s ↦ p (2 * a - s), h.measure_steps_mem_eq_card,
     h.measure_steps_mem_eq_card]
   simp only [Set.mem_ofPred_eq]

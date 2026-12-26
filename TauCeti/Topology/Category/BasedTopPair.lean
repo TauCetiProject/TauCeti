@@ -26,6 +26,8 @@ from a bare pair.
 * `TauCeti.BasedTopPair.Hom`: basepoint-preserving maps of pairs, forming the category
   `TauCeti.BasedTopPair` with faithful forgetful functor `TauCeti.BasedTopPair.forget` to
   `TopPair`.
+* `TopPair.Hom.toBased`: a map of pairs as a map of based pairs, for a point of the subspace and its
+  image.
 -/
 
 public section
@@ -97,3 +99,9 @@ instance : (forget : BasedTopPair.{u} ⥤ TopPair.{u}).Faithful where
 end BasedTopPair
 
 end TauCeti
+
+/-- A map of pairs `f : (X, A) → (Y, B)` as a map of based pairs, for a point `a` of `A` and its
+image. -/
+abbrev TopPair.Hom.toBased {X Y : TopPair.{u}} (f : X ⟶ Y) (a : X.snd) :
+    (⟨X, a⟩ : TauCeti.BasedTopPair.{u}) ⟶ ⟨Y, TopPair.Hom.snd f a⟩ :=
+  ⟨f, rfl⟩

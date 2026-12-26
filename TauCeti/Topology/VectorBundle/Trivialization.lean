@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -128,6 +129,8 @@ including its zero extension off the base set
 continuous `𝕜`-linear inverse commutes with the scalars of `𝕜'`
 (`Bundle.Trivialization.symmL_apply_smul`). Subspaces of the fibres of a
 vector bundle with finite-dimensional model fibre are closed (`VectorBundle.isClosed_submodule`).
+The fibres of a vector bundle with normed model fibre are normable spaces
+(`VectorBundle.isNormableSpace`).
 
 Reconstruction at equal base points agrees with the equality cast between fibres
 (`Bundle.Trivialization.symmL_continuousLinearMapAt_eq_cast`), and over the base set a fibre
@@ -823,6 +826,14 @@ protected theorem continuousSMul [∀ x, AddCommMonoid (E x)] [∀ x, Module �
   let e := (trivializationAt F E b).continuousLinearEquivAt 𝕜 b
     (FiberBundle.mem_baseSet_trivializationAt' b)
   e.toHomeomorph.isInducing.continuousSMul continuous_id fun {c x} ↦ e.map_smul c x
+
+/-- The fibres of a topological vector bundle are normable spaces: a fibre is linearly homeomorphic
+to the normed model fibre, so its topology is that of a norm, although it carries no preferred one.
+This is the hypothesis under which the two arguments of continuous bilinear maps between fibres can
+be exchanged (`ContinuousLinearMap.flip`). -/
+theorem isNormableSpace [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [VectorBundle 𝕜 F E]
+    (b : B) : IsNormableSpace 𝕜 (E b) :=
+  (VectorBundle.continuousLinearEquivAt 𝕜 F E b).isNormableSpace
 
 /-- A subspace of a fibre of a topological vector bundle with finite-dimensional model fibre over a
 complete field is closed: the preferred trivialization at `b` maps it onto a finite-dimensional
