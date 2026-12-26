@@ -100,7 +100,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
   obtain ⟨U, hU, hKU, hUΩ, hUc⟩ := exists_open_between_and_isCompact_closure hKc Omega.isOpen hK
   obtain ⟨v, hv, -⟩ :=
     PDE.exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc hp
-      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp_top) hvmo hlam hell hbdd
+      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp_top) hvmo hlam (fun x _ => hell x) hbdd
       (memLp_top_of_bound hbm β hbβ).memLpLoc (memLp_top_of_bound hcm γ hcγ).memLpLoc
       (memLpLoc_zero (p := 2 * p)) u heq (U := ⟨U, hU⟩) hUc hUΩ
   exact ⟨⟨U, hU⟩, hKU, fun x hx => hUΩ (subset_closure hx), v, hv⟩
