@@ -72,15 +72,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
 
-/-- **Nonexplosion with exponential increments.** For independent exponential increments,
-almost surely the arrival times tend to infinity. -/
-theorem ae_tendsto_arrival_atTop_of_expMeasure (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
-  have := hindep.isProbabilityMeasure
-  exact ae_tendsto_arrival_atTop hindep (fun n ↦ (hlaw n).identDistrib_nnreal (hlaw 0))
-    (measure_eq_zero_lt_one_of_hasLaw_expMeasure (hlaw 0))
-
 /-- **Nonexplosion with bounded exponential rates.** If the `n`-th increment is exponential of
 rate `ρ n`, where the rates are bounded by `M`, then almost surely the arrival times tend to
 infinity. No independence is needed: the paths on which every increment from some index on is
@@ -94,7 +85,7 @@ theorem ae_tendsto_arrival_atTop_of_expMeasure_of_le {ρ : ℕ → ℝ≥0} {M :
     rw [(hlaw n).measure_eq measurableSet_Iio]
     rcases (show 0 ≤ ρ n from zero_le).eq_or_lt with h0 | hpos
     · simp [← h0]
-    have hpos' : (0 : ℝ) < ρ n := hpos
+    have hpos' : (0 : ℝ) < ρ n := NNReal.coe_pos.2 hpos
     have := isProbabilityMeasure_expMeasure hpos'
     calc expMeasure (ρ n) {x | x < a} ≤ expMeasure (ρ n) (Ioi a)ᶜ :=
           measure_mono fun x hx ↦ not_lt.2 (le_of_lt hx)
@@ -154,7 +145,7 @@ theorem measure_le_renewalCountNat_of_expMeasure (hindep : iIndepFun T P)
   have := hindep.isProbabilityMeasure
   have hr := pos_of_hasLaw_expMeasure (hlaw 0)
   have hae : {ω | n ≤ renewalCountNat T t ω} =ᵐ[P] {ω | (arrival T n ω : ℝ) ≤ t} := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     simp [le_renewalCountNat_iff hω]
   rw [measure_congr hae, ← ofReal_measureReal,
     measureReal_le_of_hasLaw_gammaMeasure (by exact_mod_cast Nat.pos_of_ne_zero hn)
@@ -207,7 +198,7 @@ theorem lintegral_renewalCount_of_expMeasure (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t : ℝ≥0) :
     ∫⁻ ω, renewalCount T t ω ∂P = r * t := by
   have hae : ∀ᵐ ω ∂P, (renewalCountNat T t ω : ℝ≥0∞) = renewalCount T t ω := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     exact natCast_renewalCountNat hω t
   rw [← lintegral_congr_ae hae,
     (hasLaw_renewalCountNat_poissonMeasure hindep hlaw t).lintegral_comp

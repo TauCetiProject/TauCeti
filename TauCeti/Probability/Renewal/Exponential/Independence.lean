@@ -146,7 +146,7 @@ theorem indepFun_renewalCountNat_future_history_of_expMeasure
     hcount measurable_id
   have heq : (fun ω ↦ count ((renewalExcess T t ω : ℝ), renewalUnusedTail T t ω)) =ᵐ[P]
       (fun ω (s : ℝ≥0) ↦ renewalCountNat T (t + s) ω - renewalCountNat T t ω) := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     have hR : (fun n y ↦ R ((renewalExcess T t y : ℝ), renewalUnusedTail T t y) n) =
         renewalRestart T t := by
       funext n y

@@ -72,7 +72,7 @@ private lemma measure_prefix_count_excess_integral
   have hevent : {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       x < renewalExcess T t ω} =ᵐ[P]
       (fun ω ↦ ((fun i : Fin n ↦ T i ω), (T n ω : ℝ))) ⁻¹' B := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     simp only [mem_ofPred_eq, mem_preimage, B, hsum,
       renewalCountNat_eq_and_lt_renewalExcess_iff hω, arrival_succ]
     norm_cast
@@ -115,7 +115,7 @@ theorem measure_prefix_count_lt_renewalExcess_of_expMeasure
   have hzero : {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       0 < renewalExcess T t ω} =ᵐ[P]
       {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n} := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     simp [renewalExcess_pos hω t]
   rw [← measure_congr hzero, measure_prefix_count_excess_integral hT hindep hlaw n hA t x,
     measure_prefix_count_excess_integral hT hindep hlaw n hA t 0,

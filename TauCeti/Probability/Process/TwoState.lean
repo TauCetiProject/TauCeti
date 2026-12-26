@@ -145,9 +145,10 @@ private lemma measure_preimage_eq (h : IsTwoStateClock P a b s T)
   (IdentDistrib.pi (fun n ↦ (h.hasLaw n).identDistrib_nnreal (h'.hasLaw n)) h.indep
     h'.indep).measure_mem_eq hG
 
-/-- **The Markov property at a fixed time.** The event that the chain started in `s` is in the
-state `i` at time `t` and the holding times restarted at `t` lie in `G` has the probability of the
-first event times the probability that the holding times of a chain started in `i` lie in `G`. -/
+/-- **Restart at a fixed time: the restarted holding times are independent of the current
+state.** The event that the chain started in `s` is in the state `i` at time `t` and the holding
+times restarted at `t` lie in `G` has the probability of the first event times the probability that
+the holding times of a chain started in `i` lie in `G`. -/
 private lemma measure_inter_preimage_renewalRestart {i : Fin 2} (h : IsTwoStateClock P a b s T)
     (h' : IsTwoStateClock P a b i T') (t : ℝ≥0) {G : Set (ℕ → ℝ≥0)} (hG : MeasurableSet G) :
     P ({ω | s + (renewalCountNat T t ω : Fin 2) = i} ∩
@@ -189,7 +190,7 @@ private lemma measure_inter_preimage_renewalRestart {i : Fin 2} (h : IsTwoStateC
   rw [hsum (hF.inter (hR hG)), hsum hF, ← ENNReal.tsum_mul_right]
   exact tsum_congr hslice
 
-/-- The real form of the Markov property at a fixed time. -/
+/-- The real form of the restart at a fixed time. -/
 private lemma measureReal_inter_preimage_renewalRestart {i : Fin 2}
     (h : IsTwoStateClock P a b s T) (h' : IsTwoStateClock P a b i T') (t : ℝ≥0)
     {G : Set (ℕ → ℝ≥0)} (hG : MeasurableSet G) :
@@ -226,13 +227,17 @@ namespace IsTwoStateClock
 
 variable {s : Fin 2} {T T' : ℕ → Ω → ℝ≥0}
 
-/-- The law of the state at a fixed time depends only on the starting state. -/
-private lemma measureReal_eq (h : IsTwoStateClock P a b s T) (h' : IsTwoStateClock P a b s T')
-    (t : ℝ) (j : Fin 2) :
-    P.real {ω | s + twoStateProcess T t ω = j} = P.real {ω | s + twoStateProcess T' t ω = j} := by
-  rw [measureReal_def, measureReal_def, setOf_twoStateProcess_eq_preimage T,
-    setOf_twoStateProcess_eq_preimage T',
-    h.measure_preimage_eq h' (measurableSet_twoStateProcess_coord s j t)]
+/-- Almost surely, for times `t, u ≥ 0` the state at time `t + u` of the chain started in `s` is
+its state at time `t` moved by the state at time `u` of the process driven by the coordinates of
+the holding times restarted at `t`. -/
+private lemma ae_add_twoStateProcess_add (h : IsTwoStateClock P a b s T) {t u : ℝ} (ht : 0 ≤ t)
+    (hu : 0 ≤ u) :
+    ∀ᵐ ω ∂P, s + twoStateProcess T (t + u) ω =
+      s + (renewalCountNat T t.toNNReal ω : Fin 2) +
+        twoStateProcess (fun n w ↦ w n) u (fun n ↦ renewalRestart T t.toNNReal n ω) := by
+  filter_upwards [h.ae_tendsto] with ω hω
+  rw [twoStateProcess_add hω ht hu, ← add_assoc, twoStateProcess_def T t,
+    twoStateProcess_eq_coord (renewalRestart T t.toNNReal)]
 
 /-- At time `0` the chain is almost surely in its starting state. -/
 private lemma measureReal_zero (h : IsTwoStateClock P a b s T) (j : Fin 2) :
@@ -281,15 +286,14 @@ private lemma measureReal_add {C : Fin 2 → ℕ → Ω → ℝ≥0}
       {ω | k + (renewalCountNat (C k) t.toNNReal ω : Fin 2) = i} ∩
         (fun ω n ↦ renewalRestart (C k) t.toNNReal n ω) ⁻¹'
           {w | i + twoStateProcess (fun n w ↦ w n) u w = j} := by
-    filter_upwards [(hC k).ae_tendsto] with ω hω
+    filter_upwards [(hC k).ae_add_twoStateProcess_add ht hu] with ω hω
     simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage]
-    rw [twoStateProcess_add hω ht hu, twoStateProcess_eq_coord (renewalRestart (C k) t.toNNReal),
-      twoStateProcess_def]
+    rw [hω, twoStateProcess_def (C k) t]
     constructor
     · rintro ⟨hi, hj⟩
-      exact ⟨hi, by rwa [← add_assoc, hi] at hj⟩
+      exact ⟨hi, by rwa [hi] at hj⟩
     · rintro ⟨hi, hj⟩
-      exact ⟨hi, by rwa [← add_assoc, hi]⟩
+      exact ⟨hi, by rwa [hi]⟩
   rw [measureReal_congr hslice, (hC k).measureReal_inter_preimage_renewalRestart (hC i) _
     (measurableSet_twoStateProcess_coord i j u), ← setOf_twoStateProcess_eq_preimage]
   simp only [twoStateProcess_def]
@@ -484,13 +488,13 @@ private lemma measureReal_forall_eq (n : ℕ) :
     have hevent : {ω | ∀ k, s + twoStateProcess T (t k) ω = i k} =ᵐ[P]
         {ω | s + (renewalCountNat T (t 0).toNNReal ω : Fin 2) = i 0} ∩
           (fun ω n ↦ renewalRestart T (t 0).toNNReal n ω) ⁻¹' G := by
-      filter_upwards [h.ae_tendsto] with ω hω
+      filter_upwards [ae_all_iff.2 fun k ↦
+        h.ae_add_twoStateProcess_add ht₀ (ht'₀.trans (ht' (Fin.zero_le k)))] with ω hω
       simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, G]
       rw [Fin.forall_fin_succ, twoStateProcess_def T (t 0)]
       refine and_congr_right fun h0 ↦ forall_congr' fun k ↦ ?_
       have htk : t k.succ = t 0 + t' k := by simp [t']
-      rw [htk, twoStateProcess_add hω ht₀ (ht'₀.trans (ht' (Fin.zero_le _))), ← add_assoc,
-        twoStateProcess_def T (t 0), h0, twoStateProcess_eq_coord (renewalRestart T (t 0).toNNReal)]
+      rw [htk, hω k, h0]
     rw [measureReal_congr hevent, h.measureReal_inter_preimage_renewalRestart hd (t 0).toNNReal hG]
     have hfirst : P.real {ω | s + (renewalCountNat T (t 0).toNNReal ω : Fin 2) = i 0} =
         exp (t 0 • twoStateGenerator a b) s (i 0) := by
@@ -527,8 +531,7 @@ theorem measureReal_twoStateProcess_eq {T : ℕ → Ω → ℝ≥0} (hT : ∀ n,
     · have : (m : Fin 2) = 0 := Fin.natCast_eq_zero.2 (even_iff_two_dvd.1 hm)
       simp [this, hm]
     · have : (m : Fin 2) = 1 := by
-        rw [Fin.ext_iff, Fin.val_natCast, Nat.odd_iff.1 hm]
-        rfl
+        rw [Fin.ext_iff, Fin.val_natCast, Nat.odd_iff.1 hm, Fin.val_one]
       simp [this, Nat.not_even_iff_odd.2 hm]
   simpa using h.measureReal_forall_eq n t ht₀ ht i
 

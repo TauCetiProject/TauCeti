@@ -12,7 +12,7 @@ public import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Probability.Independence.Basic
 
 /-!
-# Stationary future laws of exponential renewals
+# Restarting exponential renewals
 
 At a deterministic observation time, the residual exponential waiting time and the unused
 increment sequence together have the original i.i.d. increment law. Thus restarting an
@@ -21,7 +21,7 @@ each coordinate's marginal distribution. The corresponding future count process
 `s ↦ N (t + s) - N t` has the original count-process law, and each increment over a time
 interval of length `s` is Poisson with mean `r * s`.
 
-The results apply to arbitrary measurable realizations. They include observation at zero
+The i.i.d. results apply to arbitrary measurable realizations. They include observation at zero
 and intervals of length zero. They assert stationarity of future laws, not independence
 from the observed history; that requires a separate history factorization.
 
@@ -33,8 +33,10 @@ have occurred by `t` the restarted sequence has the law of the shifted sequence
 (`TauCeti.Probability.map_renewalRestart_restrict_renewalCountNat_of_expMeasure`). Exponential
 increments with bounded rates, independent or not, do not explode
 (`TauCeti.Probability.ae_tendsto_arrival_atTop_of_expMeasure_of_le`). For exponential holding times
-whose rates depend on the current state, such as those of the two-state chain, this is the Markov
-property at a fixed time.
+whose rates depend on the current state, such as those of the two-state chain, the count-slice
+restart shows that the restarted holding times are independent of the current count, and hence of
+the current state; this is what the Chapman–Kolmogorov equation needs. It does not assert
+independence from the rest of the observed history.
 
 ## References
 
@@ -104,7 +106,7 @@ theorem identDistrib_renewalCountNat_sub_of_expMeasure
       ((P.map (fun ω n ↦ T n ω)).map
         (fun w s ↦ renewalCountNat (fun n w ↦ w n) s w)) P :=
     hasLaw_renewalCountNat_sub_of_hasLaw_renewalRestart
-      (ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw) t
+      (ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl) t
       ⟨hrestart.aemeasurable_fst, hrestart.map_eq⟩
   have hc : Measurable (fun (w : ℕ → ℝ≥0) s ↦
       renewalCountNat (fun n w ↦ w n) s w) :=
@@ -156,26 +158,6 @@ memorylessness, followed by the untouched increments `T (m + 1), T (m + 2), …`
 it has the law of the shifted sequence `T m, T (m + 1), …`, independently of the event; the other
 increments need not be exponential or identically distributed. -/
 
-/-- Memorylessness of the law on `ℝ≥0` of a variable whose real law is `expMeasure r`: the event of
-exceeding `d` by an amount in `C` has the probability of exceeding `d` times that of `C`. -/
-private lemma map_toNNReal_expMeasure_Ioi_inter (r : ℝ) (d : ℝ≥0) {C : Set ℝ≥0}
-    (hC : MeasurableSet C) :
-    (expMeasure r).map Real.toNNReal (Ioi d ∩ (fun x ↦ x - d) ⁻¹' C) =
-      (expMeasure r).map Real.toNNReal (Ioi d) * (expMeasure r).map Real.toNNReal C := by
-  have hm := measurable_real_toNNReal
-  have hset : Real.toNNReal ⁻¹' (Ioi d ∩ (fun x ↦ x - d) ⁻¹' C) =
-      Ioi (d : ℝ) ∩ (fun x ↦ x - d) ⁻¹' (Real.toNNReal ⁻¹' C) := by
-    ext x
-    simp only [mem_preimage, mem_inter_iff, mem_Ioi, Real.lt_toNNReal_iff_coe_lt]
-    refine and_congr_right fun hx ↦ ?_
-    rw [NNReal.sub_def, Real.coe_toNNReal _ ((d.coe_nonneg).trans hx.le)]
-  rw [Measure.map_apply hm (measurableSet_Ioi.inter (measurable_sub_const d hC)), hset,
-    expMeasure_Ioi_inter_preimage_sub d.coe_nonneg (hm hC), Measure.map_apply hm measurableSet_Ioi,
-    Measure.map_apply hm hC]
-  congr 2
-  ext x
-  simp [Real.lt_toNNReal_iff_coe_lt]
-
 /-- The probability that the `(m + 1)`-st arrival is the first one after `t` and exceeds `t` by an
 amount in `C`, as an integral over the law of the `m`-th arrival. -/
 private lemma measure_arrival_le_lt_arrival_succ_tsub_mem (hT : ∀ n, Measurable (T n))
@@ -193,9 +175,7 @@ private lemma measure_arrival_le_lt_arrival_succ_tsub_mem (hT : ∀ n, Measurabl
     · funext ω
       exact (arrival_def T m ω).trans (Fin.sum_univ_eq_sum_range (fun i ↦ T i ω) m).symm
     · rfl
-  have hTm : P.map (T m) = (expMeasure r).map Real.toNNReal := by
-    simpa [Function.comp_def] using ((hasLaw_map measurable_real_toNNReal.aemeasurable).comp
-      hlaw).map_eq
+  have hTm : P.map (T m) = nnrealExpMeasure r := (hasLaw_nnrealExpMeasure_iff.2 hlaw).map_eq
   let B : Set (ℝ≥0 × ℝ≥0) := {p | p.1 ≤ t ∧ t < p.1 + p.2 ∧ p.1 + p.2 - t ∈ C}
   have hB : MeasurableSet B := by
     have h1 : Measurable fun p : ℝ≥0 × ℝ≥0 ↦ p.1 + p.2 := by fun_prop
@@ -216,7 +196,7 @@ private lemma measure_arrival_le_lt_arrival_succ_tsub_mem (hT : ∀ n, Measurabl
       simp only [B, mem_preimage, mem_ofPred_eq, hs, true_and, mem_inter_iff, mem_Ioi,
         tsub_lt_iff_left hs, tsub_tsub_eq_add_tsub_of_le hs, add_comm x s]
     rw [indicator_of_mem (show s ∈ Iic t from hs), hfib, hTm,
-      map_toNNReal_expMeasure_Ioi_inter _ _ hC]
+      nnrealExpMeasure_Ioi_inter_preimage_tsub _ _ hC]
   · have hfib : Prod.mk s ⁻¹' B = ∅ := by
       ext x
       simp [B, hs]
@@ -238,6 +218,23 @@ private lemma preimage_renewalExcess_inter_ae_eq
     rw [renewalExcess_def, hN]
     exact ⟨hC, rfl⟩
 
+/-- On the event that the count at `t` is `m`, the excess lies in `C` and the increments after
+index `m` lie in `D` exactly when, up to a null set, the `(m + 1)`-st arrival is the first one after
+`t` and exceeds `t` by an amount in `C`, and those increments lie in `D`. -/
+private lemma map_renewalExcess_prodMk_restrict_renewalCountNat_apply_prod
+    (hT : ∀ n, Measurable (T n)) (hP : ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop)
+    (t : ℝ≥0) (m : ℕ) {C : Set ℝ≥0} {D : Set (ℕ → ℝ≥0)} (hC : MeasurableSet C)
+    (hD : MeasurableSet D) :
+    (P.restrict {ω | renewalCountNat T t ω = m}).map
+        (fun ω ↦ (renewalExcess T t ω, fun k ↦ T (m + 1 + k) ω)) (C ×ˢ D) =
+      P ({ω | arrival T m ω ≤ t ∧ t < arrival T (m + 1) ω ∧ arrival T (m + 1) ω - t ∈ C} ∩
+        (fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) := by
+  have hm : Measurable fun ω ↦ (renewalExcess T t ω, fun k ↦ T (m + 1 + k) ω) :=
+    (measurable_renewalExcess hT t).prodMk (Measurable.of_eval fun k ↦ hT _)
+  rw [Measure.map_apply hm (hC.prod hD), Measure.restrict_apply (hm (hC.prod hD)),
+    mk_preimage_prod, inter_right_comm]
+  exact measure_congr (preimage_renewalExcess_inter_ae_eq hP t m C _)
+
 /-- On the event that the count at `t` is `m`, the excess and the increments after index `m`
 together have the law of `T m` and those increments, scaled by the probability of the event. -/
 private lemma map_renewalExcess_prodMk_restrict_renewalCountNat
@@ -249,7 +246,6 @@ private lemma map_renewalExcess_prodMk_restrict_renewalCountNat
       P {ω | renewalCountNat T t ω = m} • P.map (fun ω ↦ (T m ω, fun k ↦ T (m + 1 + k) ω)) := by
   have := hindep.isProbabilityMeasure
   have htail : Measurable fun ω k ↦ T (m + 1 + k) ω := Measurable.of_eval fun k ↦ hT _
-  have hX := measurable_renewalExcess hT t
   -- The increments up to index `m` are independent of the later ones.
   have harr {j : ℕ} (hj : j ≤ m + 1) :
       Measurable[blockSigma T (Iio (m + 1))] (arrival T j) :=
@@ -270,15 +266,26 @@ private lemma map_renewalExcess_prodMk_restrict_renewalCountNat
   have hE : P {ω | renewalCountNat T t ω = m} =
       P {ω | arrival T m ω ≤ t ∧ t < arrival T (m + 1) ω ∧ arrival T (m + 1) ω - t ∈ univ} := by
     simpa using measure_congr (preimage_renewalExcess_inter_ae_eq hP t m univ univ)
-  -- Compare the two measures on rectangles; `T m` is memoryless.
+  -- Compare the two measures on rectangles.
   refine Measure.ext_prod fun {C D} hC hD ↦ ?_
-  rw [Measure.map_apply (hX.prodMk htail) (hC.prod hD),
-    Measure.restrict_apply ((hX.prodMk htail) (hC.prod hD)), smul_apply,
-    Measure.map_apply ((hT m).prodMk htail) (hC.prod hD), smul_eq_mul, mk_preimage_prod,
-    mk_preimage_prod, inter_right_comm,
-    measure_congr (preimage_renewalExcess_inter_ae_eq hP t m C _),
-    (Indep_iff _ _ P).1 hI _ _ (hA hC) (htail' hD),
-    (Indep_iff _ _ P).1 hI _ _ (hTm hC) (htail' hD), hE,
+  have hright : (P {ω | renewalCountNat T t ω = m} •
+        P.map (fun ω ↦ (T m ω, fun k ↦ T (m + 1 + k) ω))) (C ×ˢ D) =
+      P {ω | renewalCountNat T t ω = m} *
+        P (T m ⁻¹' C ∩ (fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) := by
+    rw [smul_apply, smul_eq_mul, Measure.map_apply ((hT m).prodMk htail) (hC.prod hD),
+      mk_preimage_prod]
+  -- Both sides factor by independence of the increments before and after index `m`.
+  have hfactor : P ({ω | arrival T m ω ≤ t ∧ t < arrival T (m + 1) ω ∧
+        arrival T (m + 1) ω - t ∈ C} ∩ (fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) =
+      P {ω | arrival T m ω ≤ t ∧ t < arrival T (m + 1) ω ∧ arrival T (m + 1) ω - t ∈ C} *
+        P ((fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) :=
+    (Indep_iff _ _ P).1 hI _ _ (hA hC) (htail' hD)
+  have hfactor' : P (T m ⁻¹' C ∩ (fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) =
+      P (T m ⁻¹' C) * P ((fun ω k ↦ T (m + 1 + k) ω) ⁻¹' D) :=
+    (Indep_iff _ _ P).1 hI _ _ (hTm hC) (htail' hD)
+  -- By memorylessness of `T m`, the remaining probabilities agree.
+  rw [map_renewalExcess_prodMk_restrict_renewalCountNat_apply_prod hT hP t m hC hD, hright,
+    hfactor, hfactor', hE,
     measure_arrival_le_lt_arrival_succ_tsub_mem hT hindep t m hlaw hC,
     measure_arrival_le_lt_arrival_succ_tsub_mem hT hindep t m hlaw MeasurableSet.univ,
     Measure.map_apply (hT m) hC]
