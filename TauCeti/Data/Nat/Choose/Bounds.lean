@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.NthRoot.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
@@ -42,6 +44,8 @@ for nonnegative `u` and `v`.
   `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
+* `Nat.le_add_choose_succ`: `n ≤ k + C(n, k + 1)`, so a set of `n` elements has at least `n - k`
+  subsets of `k + 1` elements.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
@@ -60,6 +64,8 @@ for nonnegative `u` and `v`.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
 * `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
+* `Nat.lt_add_nthRoot_factorial_mul_choose`: `m < C(n + D, n)` for `n ≠ 0` and `D` the integer
+  part of the `n`-th root of `n! * m`.
 -/
 
 public section
@@ -77,6 +83,19 @@ theorem Nat.add_two_le_add_choose {n d : ℕ} (hd : 2 ≤ d) (hn : 1 ≤ n) :
     _ = (n + 2).choose n := Nat.choose_symm_add.symm
     _ ≤ (n + d).choose n := Nat.choose_le_choose n (by omega)
     _ = (n + d).choose d := Nat.choose_symm_add
+
+/-- `n ≤ k + C(n, k + 1)`: a set of `n` elements has at least `n - k` subsets of `k + 1`
+elements. -/
+theorem Nat.le_add_choose_succ (n k : ℕ) : n ≤ k + n.choose (k + 1) := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    -- By Pascal's rule the right side grows by `C(n, k)`, which is positive for `k ≤ n`.
+    rw [Nat.choose_succ_succ']
+    rcases Nat.lt_or_ge n k with h | h
+    · omega
+    · have := Nat.choose_pos h
+      omega
 
 /-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
 at most `2 ^ n`. -/
@@ -282,3 +301,15 @@ theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
       m.choose k ≤ m.choose k * (m - k) := Nat.le_mul_of_pos_right _ (by omega)
       _ = m.choose (k + 1) * (k + 1) := (Nat.choose_succ_right_eq m k).symm
       _ = (k + 1) * m.choose (k + 1) := mul_comm _ _
+
+/-- For `n ≠ 0`, the integer part `D` of the `n`-th root of `n! * m` satisfies
+`m < (n + D choose n)`: there are more than `m` monomials of degree at most `D` in `n`
+variables. -/
+theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    m < (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+  refine Nat.lt_of_mul_lt_mul_left (a := n.factorial) ?_
+  calc n.factorial * m < (Nat.nthRoot n (n.factorial * m) + 1) ^ n :=
+        Nat.lt_pow_nthRoot_add_one hn _
+    _ ≤ (Nat.nthRoot n (n.factorial * m) + 1).ascFactorial n := Nat.pow_succ_le_ascFactorial _ _
+    _ = n.factorial * (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+      rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_comm]

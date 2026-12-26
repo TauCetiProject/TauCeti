@@ -21,25 +21,31 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- The Lévy–Prokhorov edistance between two Dirac measures is at most the edistance of their atoms,
+truncated at one, whatever the σ-algebra. -/
+theorem levyProkhorovEDist_dirac_dirac_le {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
+    (x y : X) :
+    levyProkhorovEDist (Measure.dirac x) (Measure.dirac y) ≤ min (edist x y) 1 := by
+  refine le_min ?_ ?_
+  · simpa using (Measure.dirac x).levyProkhorovEDist_map_le_of_edist_le
+      (F := fun _ ↦ x) (G := fun _ ↦ y) measurable_const.aemeasurable
+      measurable_const.aemeasurable (Filter.Eventually.of_forall fun _ ↦ le_rfl)
+  · simpa using levyProkhorovEDist_le_max_measure_univ (Measure.dirac x) (Measure.dirac y)
+
 /-- The Lévy–Prokhorov edistance between two Dirac measures is the edistance of their atoms,
 truncated at one. Measurable singletons suffice even if open sets need not be measurable. -/
 @[simp]
 theorem levyProkhorovEDist_dirac_dirac {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
     [MeasurableSingletonClass X] (x y : X) :
     levyProkhorovEDist (Measure.dirac x) (Measure.dirac y) = min (edist x y) 1 := by
-  refine le_antisymm (le_min ?_ ?_) ?_
-  · simpa only [Measure.map_dirac] using
-      (Measure.dirac x).levyProkhorovEDist_map_le_of_edist_le
-        (F := fun _ ↦ x) (G := fun _ ↦ y) measurable_const.aemeasurable
-        measurable_const.aemeasurable (Filter.Eventually.of_forall fun _ ↦ le_rfl)
-  · simpa using levyProkhorovEDist_le_max_measure_univ (Measure.dirac x) (Measure.dirac y)
-  · refine le_of_forall_gt_imp_ge_of_dense fun r hr ↦ ?_
-    by_contra! h
-    obtain ⟨hd, h1⟩ := lt_min_iff.mp h
-    have hy : y ∉ thickening r.toReal {x} := by
-      rw [mem_thickening_iff_exists_edist_lt, ENNReal.ofReal_toReal hd.ne_top]
-      simpa [edist_comm y x] using hd.le.not_gt
-    have hm := left_measure_le_of_levyProkhorovEDist_lt hr (measurableSet_singleton x)
-    simp [Measure.dirac_apply, hy, h1.not_ge] at hm
+  refine le_antisymm (levyProkhorovEDist_dirac_dirac_le x y) ?_
+  refine le_of_forall_gt_imp_ge_of_dense fun r hr ↦ ?_
+  by_contra! h
+  obtain ⟨hd, h1⟩ := lt_min_iff.mp h
+  have hy : y ∉ thickening r.toReal {x} := by
+    rw [mem_thickening_iff_exists_edist_lt, ENNReal.ofReal_toReal hd.ne_top]
+    simpa [edist_comm y x] using hd.le.not_gt
+  have hm := left_measure_le_of_levyProkhorovEDist_lt hr (measurableSet_singleton x)
+  simp [Measure.dirac_apply, hy, h1.not_ge] at hm
 
 end MeasureTheory

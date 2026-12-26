@@ -20,7 +20,8 @@ through Mathlib's action `Module.instQuotientIdealSubmoduleHSMulTop` of `R[X]/I`
 
 For an ideal `I` of `R`, the class of `p` in the `R`-module `R[X]/(f)` lies in `I · R[X]/(f)`
 exactly when `p` lies in `(f) + I[X]` (`AdjoinRoot.mk_mem_smul_top_iff`), as for the quotients of
-`R`-modules in `Submodule.Quotient.mk_mem_smul_top_iff`.
+`R`-modules in `Submodule.Quotient.mk_mem_smul_top_iff`. Hence such a `p` sends `N/(f)N` into
+`I · N/(f)N`, for every `R[X]`-module `N` (`AdjoinRoot.smul_mem_smul_top_of_mem_span_sup`).
 
 For `g ∣ f`, the reduction `N/(f)N → N/(g)N` is semilinear over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)` (`AdjoinRoot.factor_smul`). This is the case of
@@ -45,6 +46,7 @@ in `N/(f)N`. This is Mathlib's equivalence `Submodule.Quotient.equiv` of the quo
 * `AdjoinRoot.mk_smul`: the class of `p` in `R[X]/(f)` acts on `N/(f)N` as `p`.
 * `AdjoinRoot.mk_mem_smul_top_iff`: the class of `p` in `R[X]/(f)` lies in `I · R[X]/(f)`, for an
   ideal `I` of `R`, exactly when `p ∈ (f) + I[X]`.
+* `AdjoinRoot.smul_mem_smul_top_of_mem_span_sup`: such a `p` sends `N/(f)N` into `I · N/(f)N`.
 * `AdjoinRoot.factor_smul`: the reduction `N/(f)N → N/(g)N` sends `c • y` to the reduction of `c`
   times that of `y`.
 * `LinearEquiv.quotientSMulTopEquiv_mk`, `LinearEquiv.factor_quotientSMulTopEquiv`: the
@@ -84,6 +86,23 @@ theorem mk_mem_smul_top_iff {f p : R[X]} {I : Ideal R} :
   rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, algebraMap_eq, of, ← Ideal.map_map,
     sup_comm]
   exact Ideal.mem_quotient_iff_mem_sup
+
+/-- If `N` is also an `R`-module compatibly with the action of `R[X]`, the actions of `R` and of
+`R[X]/(f)` on `N/(f)N` are compatible. -/
+instance [Module R N] [IsScalarTower R R[X] N] (f : R[X]) :
+    IsScalarTower R (AdjoinRoot f) (N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :=
+  .of_algebraMap_smul fun r y ↦ by
+    rw [algebraMap_eq, ← mk_C, mk_smul, ← Polynomial.algebraMap_eq, algebraMap_smul]
+
+/-- For an ideal `I` of `R`, a polynomial in `(f) + I[X]` sends `N/(f)N` into `I · N/(f)N`. -/
+theorem smul_mem_smul_top_of_mem_span_sup [Module R N] [IsScalarTower R R[X] N] {f p : R[X]}
+    {I : Ideal R} (hp : p ∈ Ideal.span {f} ⊔ I.map C)
+    (y : N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :
+    p • y ∈ (I • ⊤ : Submodule R (N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N))) := by
+  rw [← mk_smul f p y]
+  exact Submodule.smul_top_le_comap_smul_top I
+    ((LinearMap.toSpanSingleton (AdjoinRoot f) _ y).restrictScalars R)
+    (mk_mem_smul_top_iff.2 hp)
 
 /-- For `g ∣ f`, the reduction `N/(f)N → N/(g)N` is semilinear over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)`. -/

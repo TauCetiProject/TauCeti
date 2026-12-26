@@ -67,6 +67,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
   semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
+* `Polynomial.not_linearIndependent_of_natDegree_le`: more than `n + 1` polynomials of degree at
+  most `n` are linearly dependent.
 * `Polynomial.finite_setOf_monic_natDegree_eq`, `Polynomial.ncard_setOf_monic_natDegree_eq`:
   over a finite coefficient ring there are finitely many monic polynomials of degree `d` (also as a
   `Finite` instance on the subtype), and over
@@ -84,9 +86,10 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 
 Stated over an arbitrary commutative ring, with the trivial ring dispatched by `nontriviality`
 rather than excluded by hypothesis; `mem_degreeLT_natDegree_iff` and
-`mem_degreeLT_succ_iff_natDegree_le` need only a semiring, `finrank_degreeLT` a semiring with the
-strong rank condition, `exists_mem_degreeLT_derivative_eq` a semiring with a `ℚ≥0`-algebra
-structure, and `Monic.sub_mem_degreeLT` and `divByMonic_mem_degreeLT` only a ring.
+`mem_degreeLT_succ_iff_natDegree_le` need only a semiring, `finrank_degreeLT` and
+`not_linearIndependent_of_natDegree_le` a semiring with the strong rank condition,
+`exists_mem_degreeLT_derivative_eq` a semiring with a `ℚ≥0`-algebra structure, and
+`Monic.sub_mem_degreeLT` and `divByMonic_mem_degreeLT` only a ring.
 
 ## Provenance
 
@@ -219,6 +222,19 @@ instance [Finite R] {n : ℕ} : Finite (degreeLT R n) :=
 @[simp]
 theorem finrank_degreeLT [StrongRankCondition R] (n : ℕ) : Module.finrank R (degreeLT R n) = n := by
   rw [Module.finrank_eq_card_basis (degreeLT.basis R n), Fintype.card_fin]
+
+/-- More than `n + 1` polynomials of degree at most `n` are linearly dependent, since they lie in
+the module `R[X]_(n + 1)` of rank `n + 1`. -/
+theorem not_linearIndependent_of_natDegree_le [StrongRankCondition R] {ι : Type*} [Fintype ι]
+    {n : ℕ} {p : ι → R[X]} (hp : ∀ i, (p i).natDegree ≤ n) (hcard : n + 1 < Fintype.card ι) :
+    ¬LinearIndependent R p := fun h ↦ by
+  have : Module.Finite R (degreeLT R (n + 1)) := .of_basis (degreeLT.basis R (n + 1))
+  have hli : LinearIndependent R
+      fun i ↦ (⟨p i, mem_degreeLT_succ_iff_natDegree_le.2 (hp i)⟩ : degreeLT R (n + 1)) :=
+    .of_comp (degreeLT R (n + 1)).subtype h
+  have hle := hli.fintype_card_le_finrank
+  rw [finrank_degreeLT] at hle
+  omega
 
 /-- Over a `ℚ≥0`-algebra, any polynomial of degree strictly less than `k` has an antiderivative
 of degree strictly less than `k + 1` with prescribed value `c` at `0`. -/

@@ -12,13 +12,17 @@ import TauCeti.Topology.Algebra.GroupAction.Covering
 /-!
 # Separation of exponential patches on an orbit
 
-Suppose the stabilizer of `x` is discrete. Fix an upper bound on the norm of the tangent
-frame. A single radius and a single identity neighborhood work for all frame dimensions and
+Let `ρ : G →* Rˣ` be a closed embedding into the units of a finite-dimensional
+real normed algebra. Suppose `G` acts on `X` and the stabilizer of `x` is discrete.
+Fix an upper bound on the norm of the tangent frame. A single radius and a single
+identity neighborhood work for all frame dimensions and
 all closed subgroups. For every representative `b` in that neighborhood, the orbit map at
 `b • x` is injective on the small exponential image. If the patches for the same frame at
 `b • x` and `c • x` meet, with both `b` and `c` in that neighborhood, then
 `log (ρ (b * c⁻¹)).val` lies in the tangent space of the subgroup.
 
+The uniform radius lets us compare patches for a sequence of closed subgroups.
+Patches with centers whose relative logarithm is not tangent must be disjoint.
 The argument combines local injectivity of the orbit map with the
 uniform domain for logarithms of products in
 `TauCeti.eventually_log_exp_mul_exp_mem_linearLieSubalgebra`.
@@ -36,7 +40,8 @@ namespace MonoidHom
 
 variable {k : ℕ} {G R X : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R] [MulAction G X]
 
-/-- The points of an orbit with coordinates in a given set. -/
+/-- The part of the orbit of `x` parametrized by the points `linearExp ρ (B z) • x`
+for `z ∈ A`. The exponential describes the action when each `B z` is tangent to the group. -/
 noncomputable def expPatch [CompleteSpace R] {ι : Type*} (ρ : G →* Rˣ) (B : ι → R)
     (x : X) (A : Set ι) : Set X :=
   (fun z ↦ linearExp ρ (B z) • x) '' A
@@ -46,6 +51,13 @@ theorem expPatch_def [CompleteSpace R] {ι : Type*} (ρ : G →* Rˣ) (B : ι �
     (x : X) (A : Set ι) :
     ρ.expPatch B x A = (fun z ↦ linearExp ρ (B z) • x) '' A := by
   rw [expPatch]
+
+/-- A larger coordinate set gives a larger exponential patch. -/
+@[gcongr]
+theorem expPatch_mono [CompleteSpace R] {ι : Type*} {ρ : G →* Rˣ} {B : ι → R}
+    {x : X} {A A' : Set ι} (h : A ⊆ A') : ρ.expPatch B x A ⊆ ρ.expPatch B x A' := by
+  rw [expPatch_def, expPatch_def]
+  exact image_mono h
 
 /-- A point of the patch has a coordinate in the specified set. -/
 theorem mem_expPatch_iff [CompleteSpace R] {ι : Type*} {ρ : G →* Rˣ} {B : ι → R}
@@ -93,6 +105,19 @@ theorem isOrbitSeparationRadius_iff {x : X} {N : ℝ≥0} {r : ℝ} :
           (ρ.expPatch B (c • x) (closedBall 0 r)) →
           log (ρ (b * c⁻¹)).val ∈ linearTangent ρ H) :=
   Iff.rfl
+
+/-- A separation radius also works for smaller radii and smaller frame bounds. -/
+theorem IsOrbitSeparationRadius.mono {x : X} {N N' : ℝ≥0} {r r' : ℝ}
+    (h : ρ.IsOrbitSeparationRadius x N r) (hN : N' ≤ N) (hr : r' ≤ r) :
+    ρ.IsOrbitSeparationRadius x N' r' := by
+  obtain ⟨U, hu, hU⟩ := isOrbitSeparationRadius_iff.mp h
+  refine isOrbitSeparationRadius_iff.mpr ⟨U, hu, ?_⟩
+  intro k H B P hB hb
+  obtain ⟨hi, ht⟩ := hU hB (hb.trans hN)
+  exact ⟨fun b hb ↦ (hi b hb).mono (image_mono (closedBall_subset_closedBall hr)),
+    fun b hb c hc hbc ↦ ht b hb c hc fun hd ↦ hbc (hd.mono
+      (expPatch_mono (closedBall_subset_closedBall hr))
+      (expPatch_mono (closedBall_subset_closedBall hr)))⟩
 
 /-- With a discrete stabilizer, a bound on the frame norm gives a positive separation
 radius independent of the closed subgroup and the dimension of the frame. -/

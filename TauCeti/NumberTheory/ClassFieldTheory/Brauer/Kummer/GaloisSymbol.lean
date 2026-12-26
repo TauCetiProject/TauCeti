@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
-public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol
+public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Symbol
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra
 
 /-!
@@ -38,6 +40,10 @@ and the Kummer sequence identifies `H²(G_K, μₙ)` with `Br(K)[n]`. So `β_ζ`
 kernel, although `h` does not depend on `ζ`. For a single symbol this says that the cyclic algebra
 `(a, b)_ζ` is split exactly when `(a) ⌣ (b) = 0` in `H²(G_K, μₙ^{⊗2})`.
 
+The map `H²(G_K, μₙ^{⊗2}) → Br K` of `ζ` is natural in the field: for an extension `L/K`, base
+change of Brauer classes corresponds to the change of field `TauCeti.kummerTensorBaseChange` on
+`H²(·, μₙ^{⊗2})`, where the map over `L` is that of the image of `ζ` in `L`.
+
 Here `μₙ^{⊗2}` is the tensor square over `ℤ` of `TauCeti.KummerCoeff K n`, the coefficients of the
 Galois symbol, and `c_ζ` is the isomorphism `kummerTensorIso ζ hζ` of discrete `G_K`-modules.
 
@@ -52,6 +58,7 @@ Galois symbol, and `c_ζ` is the isomorphism `kummerTensorIso ζ hζ` of discret
   the `n`-torsion.
 * `TauCeti.ClassFieldTheory.h2MuTensorToBr_cup_kummerMapCanonical`: it sends `(a) ⌣ (b)` to the
   Kummer-cup Brauer class of `(a, b)`.
+* `TauCeti.ClassFieldTheory.brBaseChange_h2MuTensorToBr`: it commutes with extension of the field.
 * `TauCeti.ClassFieldTheory.brauerSymbol_eq_h2MuTensorToBr_galoisSymbol`,
   `TauCeti.ClassFieldTheory.brauerSymbolMod_eq_h2MuTensorToBr_galoisSymbolMod`: the Brauer symbol is
   the contracted Galois symbol, on `K₂(K)` and on `K₂(K)/n`.
@@ -133,6 +140,30 @@ theorem h2MuTensorToBr_cup_kummerMapCanonical (a b : Kˣ) :
   simp only [explicitIso_kummerMap, explicitAddEquiv_cup11, AddEquiv.symm_apply_apply,
     kummerBrauerClass_def, kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
     cup_galRepOfModuleH1Equiv]
+
+/-- **The map `H²(G_K, μₙ^{⊗2}) → Br K` of a primitive root commutes with extension of the field**:
+for an extension `L/K`, the base change to `L` of the Brauer class attached to `x` by `ζ` is the
+class attached by the image of `ζ` in `L` to the image of `x` in `H²(G_L, μₙ^{⊗2})`. -/
+theorem brBaseChange_h2MuTensorToBr (L : Type u) [Field L] [Algebra K L]
+    (x : continuousCohomology.{0, u, u} 2 μ⊗2) :
+    brBaseChange K L (h2MuTensorToBr ζ hζ x) =
+      h2MuTensorToBr (algebraMap K L ζ) (hζ.map_of_injective (algebraMap K L).injective)
+        (kummerTensorBaseChange K L n 2 2 x) := by
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
+  -- the root contractions of `ζ` and of its image commute with the change of field
+  have hsq := resMap_comp_map_tmulLiftHom (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
+    (kummerCoeffBaseChange_smul n τ) (kummerCoeffBaseChange_smul n τ)
+    (kummerCoeffPairing_smul (kummerCupPairing ζ hζ)) (kummerCoeffPairing_smul _)
+    (fun x y ↦ (kummerCoeffBaseChange_kummerCoeffPairing τ ζ hζ x y).symm) 2
+  rw [h2MuTensorToBr_apply, h2MuTensorToBr_apply, brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ,
+    kummerTensorIso_hom, kummerTensorIso_hom, kummerTensorBaseChange_eq_resMap n 2 2 τ]
+  congr 2
+  rw [AddEquiv.eq_symm_apply]
+  refine (explicitH2AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K n)
+    (AbsoluteGaloisGroup L) (KummerCoeff L n) (absoluteGaloisGroupMap τ)
+    (kummerCoeffBaseChange n τ) (kummerCoeffBaseChange_smul n τ) _).symm.trans ?_
+  rw [AddEquiv.apply_symm_apply]
+  exact congr($hsq x).symm
 
 /-! ### The Brauer symbol and the Galois symbol -/
 

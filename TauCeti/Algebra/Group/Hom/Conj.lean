@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Order.Setoid.Basic
-import Mathlib.Algebra.Group.Basic
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Conjugacy of multiplicative homomorphisms
@@ -26,6 +27,13 @@ maps `X → Y` from a path-connected CW complex correspond to equivalence classe
 * `MonoidHom.conj`: the conjugate `g ↦ P * r g * P⁻¹` of a homomorphism `r : G →* M` into a
   monoid by a unit `P : Mˣ`, as for `MulAut.conj`, with `MonoidHom.conj_apply` and
   `MonoidHom.conj_inv_apply`.
+
+## Main results
+
+* `MonoidHom.map_mulAut_zpow_apply_eq_conj`: a homomorphism that intertwines an automorphism with
+  conjugation by `h` intertwines the integer powers of both.
+* `MonoidHom.comp_mulAut_eq_conj_comp`: the same for an action of `Multiplicative ℤ`, in the form
+  of the compatibility hypothesis of `SemidirectProduct.lift`.
 -/
 
 public section
@@ -68,5 +76,26 @@ def conj {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) : G →* M
 theorem conj_inv_apply {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) (g : G) :
     r.conj P⁻¹ g = (P⁻¹).val * r g * P.val := by
   rw [conj_apply, inv_inv]
+
+/-- If a homomorphism `φ` intertwines an automorphism `α` with conjugation by `h`, then it
+intertwines `α ^ k` with conjugation by `h ^ k`, for each integer `k`. -/
+theorem map_mulAut_zpow_apply_eq_conj {N H : Type*} [MulOneClass N] [Group H] (φ : N →* H)
+    {α : MulAut N} {h : H} (hα : ∀ n, φ (α n) = h * φ n * h⁻¹) (k : ℤ) (n : N) :
+    φ ((α ^ k) n) = h ^ k * φ n * (h ^ k)⁻¹ := by
+  simpa using (TauCeti.zpow_conj_of_conj (a := fun j : ℤ ↦ φ ((α ^ j) n)) (h := h)
+    (fun j ↦ by rw [← hα, ← MulAut.mul_apply, mul_self_zpow]) k 0).symm
+
+/-- Let `ℤ` act on `N` through `α`. If a homomorphism `φ` intertwines the action of `1` with
+conjugation by `h`, then it intertwines the action of each integer `k` with conjugation by `h ^ k`.
+This is the compatibility hypothesis of `SemidirectProduct.lift`. -/
+theorem comp_mulAut_eq_conj_comp {N H : Type*} [MulOneClass N] [Group H] (φ : N →* H)
+    {α : Multiplicative ℤ →* MulAut N} {h : H}
+    (hα : ∀ n, φ (α (.ofAdd 1) n) = h * φ n * h⁻¹) (k : Multiplicative ℤ) :
+    φ.comp (α k).toMonoidHom = (MulAut.conj (zpowersHom H h k)).toMonoidHom.comp φ := by
+  have hk : α k = α (.ofAdd 1) ^ k.toAdd := by
+    rw [← map_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]
+  ext n
+  simp only [comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, zpowersHom_apply, hk]
+  exact φ.map_mulAut_zpow_apply_eq_conj hα k.toAdd n
 
 end MonoidHom
