@@ -14,10 +14,10 @@ import TauCeti.Probability.Kernel.Invariance
 /-!
 # Positive recurrence, cycle occupation measures, and Kac's theorem
 
-Let `κ : Kernel α α` be a Markov transition kernel, write `ℙ_x = markovChainLaw (dirac x) κ` for the
-path law of the chain started at `x`, and write
-`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the
-first positive return time to `x`, with extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
+Let `κ : Kernel α α` be a Markov transition kernel on a space with measurable singletons, write
+`ℙ_x = markovChainLaw (dirac x) κ` for the path law of the chain started at `x`, and write
+`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the first positive return time to `x`, with
+extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
 
 * A state `x` is *positive recurrent* (`κ.IsPositiveRecurrent x`) when `κ.meanReturnTime x < ∞`.
   Since transient states have infinite mean return time, every positive recurrent state is
