@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 
 /-!
-# Traces of Sobolev functions on the interior facets of a mesh
+# Traces of Sobolev functions on the facets of a mesh
 
 A function of `W^{1,p}` of the open domain of a simplicial mesh, `1 ≤ p < ∞`, has a trace on each
 facet of each cell, taken from inside that cell. On a facet shared by two cells the two traces are
@@ -24,9 +24,10 @@ function on each of them, and it is the consistency of the jump terms of nonconf
 The statement for two distinct cells with a common closed facet is
 `TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq`.
 
-Applied to a weak directional derivative, the equality shows that the two outward normal derivative
-traces are opposite
-(`TauCeti.SimplicialMesh.facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some`).
+A function of `W^{m+2,p}` also has an outward normal derivative trace on each facet of each cell
+(`TauCeti.SimplicialMesh.normalDerivTrace`). Applied to weak directional derivatives, the equality
+above shows that the two normal derivative traces on a shared facet are opposite
+(`TauCeti.SimplicialMesh.normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some`).
 On a boundary facet, the trace of a function in `W^{1,p}_0` vanishes
 (`TauCeti.SimplicialMesh.facetTrace_restrictL_eq_zero_of_isBoundaryFacet`).
 
@@ -39,6 +40,8 @@ mesh region, the remaining part of the facet is null
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
   2021, Theorem 18.8 (a broken Sobolev function has a weak gradient iff its jumps vanish).
+* A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and
+  Mixed PDEs*, Springer, 2021, Lemma 38.2 and Theorem 38.10.
 -/
 
 public section
@@ -123,22 +126,48 @@ theorem setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some (hp : p ≠ ⊤)
       (W1p.restrictL (M.cellOpen_le_domainOpens j) u) x ∂μHE[n])
       (M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h).symm)
 
-/-- Outward normal derivative traces of the two cell restrictions of a global
-`W^{m+2,p}` function are opposite almost everywhere on a shared facet. -/
-theorem facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some (hp : p ≠ ⊤)
-    (h : M.neighborFacet i a = some (j, b)) {m : ℕ} (u : Wkp μ M.domainOpens p (m + 2)) :
-    (M.cell i).facetTrace (μ := μ) finrank_euclideanSpace_fin hp a
-      (Wkp.firstOrder m (Wkp.lineDerivL ((M.cell i).facetNormal a) (m + 1)
-        (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2) u))) =ᵐ[
+variable {m : ℕ}
+
+/-- The trace of the outward normal derivative of a Sobolev function on each oriented
+facet. The result is a surface Lᵖ class, independent of volume representatives. -/
+noncomputable def normalDerivTrace (hp : p ≠ ⊤) (i : Fin M.numCells) (a : Fin (n + 2)) :
+    Wkp μ M.domainOpens p (m + 2) →L[ℝ]
+      Lp ℝ p ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+        ((M.cell i).faceOpposite a).closedInterior) :=
+  ((M.cell i).normalDerivTrace finrank_euclideanSpace_fin hp a).comp
+    (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2))
+
+/-- Compute the normal derivative trace using the restriction to the open cell. -/
+theorem normalDerivTrace_apply (hp : p ≠ ⊤) (i : Fin M.numCells) (a : Fin (n + 2))
+    (u : Wkp μ M.domainOpens p (m + 2)) :
+    M.normalDerivTrace hp i a u =
+      (M.cell i).normalDerivTrace finrank_euclideanSpace_fin hp a
+        (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2) u) := by
+  rw [normalDerivTrace, ContinuousLinearMap.comp_apply]
+
+/-- The cell normal derivative trace can also be taken by differentiating on the
+mesh domain before restricting to the cell. -/
+theorem normalDerivTrace_eq_facetTrace_restrictL (hp : p ≠ ⊤)
+    (u : Wkp μ M.domainOpens p (m + 2)) (i : Fin M.numCells) (a : Fin (n + 2)) :
+    M.normalDerivTrace hp i a u =
+      (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
+        (W1p.restrictL (M.cellOpen_le_domainOpens i)
+          (Wkp.firstOrder m (Wkp.lineDerivL ((M.cell i).facetNormal a) (m + 1) u))) := by
+  rw [normalDerivTrace_apply, Simplex.normalDerivTrace_apply, Wkp.lineDerivL_restrictL,
+    Wkp.firstOrder_restrictL]
+
+/-- The outward normal derivative traces of a global `W^{m+2,p}` function from neighbouring
+cells are opposite almost everywhere on their common facet. -/
+theorem normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some (hp : p ≠ ⊤)
+    (h : M.neighborFacet i a = some (j, b)) (u : Wkp μ M.domainOpens p (m + 2)) :
+    M.normalDerivTrace hp i a u =ᵐ[
         (μHE[n] : Measure _).restrict ((M.cell i).faceOpposite a).closedInterior]
-    -⇑((M.cell j).facetTrace (μ := μ) finrank_euclideanSpace_fin hp b
-      (Wkp.firstOrder m (Wkp.lineDerivL ((M.cell j).facetNormal b) (m + 1)
-        (Wkp.restrictL (M.cellOpen_le_domainOpens j) (m + 2) u)))) := by
+      -⇑(M.normalDerivTrace hp j b u) := by
   have hn := M.facetNormal_eq_neg_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h)
-  rw [hn, Wkp.lineDerivL_neg_left, neg_apply, ← Wkp.firstOrderL_apply, map_neg, map_neg]
+  rw [normalDerivTrace_eq_facetTrace_restrictL, normalDerivTrace_eq_facetTrace_restrictL, hn,
+    Wkp.lineDerivL_neg_left, neg_apply, ← Wkp.firstOrderL_apply, map_neg, map_neg, map_neg]
   refine (Lp.coeFn_neg _).trans (Filter.EventuallyEq.neg ?_)
-  rw [Wkp.firstOrderL_apply, Wkp.lineDerivL_restrictL, Wkp.firstOrder_restrictL,
-    Wkp.lineDerivL_restrictL, Wkp.firstOrder_restrictL]
+  rw [Wkp.firstOrderL_apply]
   exact M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some (μ := μ) hp h _
 
 end TauCeti.SimplicialMesh
