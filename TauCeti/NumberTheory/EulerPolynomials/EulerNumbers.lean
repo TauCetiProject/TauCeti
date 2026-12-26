@@ -28,6 +28,7 @@ are the product formula `Polynomial.sum_choose_mul_euler_mul_euler` at `x = h = 
 ## Main results
 
 * `TauCeti.eulerNumber_eq_two_pow_mul_euler_eval`: `𝐄ₙ = 2ⁿ Eₙ(1/2)`.
+* `TauCeti.eulerNumber_eq_sum_euler_eval_zero`: `𝐄ₙ = ∑_{k ≤ n} (n choose k) 2ᵏ Eₖ(0)`.
 * `TauCeti.euler_eq_sum_eulerNumber`: the expansion of `Eₙ` at `1/2`.
 * `TauCeti.sum_choose_mul_eulerNumber_mul_eulerNumber`:
   `∑_{k ≤ n} (n choose k) 𝐄ₖ 𝐄ₙ₋ₖ = -2^(n+1) Eₙ₊₁(0)`.
@@ -70,6 +71,19 @@ theorem eulerNumber_eq_two_pow_mul_euler_eval (n : ℕ) :
       PowerSeries.coeff_zero_one, map_zero] at h0
     norm_num at h0
   exact (congrFun (egf_injective (mul_right_cancel₀ hne h)) n).symm
+
+/-- The signed Euler numbers through the values of the Euler polynomials at `0`:
+`𝐄ₙ = ∑_{k ≤ n} (n choose k) 2ᵏ Eₖ(0)`. -/
+theorem eulerNumber_eq_sum_euler_eval_zero (n : ℕ) :
+    (eulerNumber n : ℚ) = ∑ k ∈ range (n + 1), n.choose k * 2 ^ k * (euler k).eval 0 := by
+  rw [eulerNumber_eq_two_pow_mul_euler_eval, euler_eq_sum_eval_zero, Polynomial.eval_finsetSum,
+    mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have h2 : (2 : ℚ) ^ n = 2 ^ k * 2 ^ (n - k) := by
+    rw [← pow_add, Nat.add_sub_of_le (mem_range_succ_iff.1 hk)]
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+    inv_pow, h2]
+  field_simp
 
 /-- **Expansion of the Euler polynomials at `1/2`** (DLMF 24.2.10):
 `Eₙ = ∑_{k ≤ n} (n choose k) (𝐄_k / 2^k) (X - 1/2)^{n-k}`. -/
