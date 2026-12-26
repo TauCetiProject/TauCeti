@@ -27,8 +27,8 @@ For `G` differentiable at `0`, dividing by `sin² t` instead of `t²` changes `G
 On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, since the divided difference of
 `sin` at `0` is continuous there with value `cos 0 = 1`.
 
-The function `x sin (1 / x)`, with value `0` at `0`, is continuous on `ℝ`, whereas `sin (1 / x)` takes
-each of its values arbitrarily near `0`.
+The function `x sin (1 / x)`, with value `0` at `0`, is continuous on `ℝ`, whereas `sin (1 / x)`
+takes each of its values arbitrarily near `0`.
 
 ## Main results
 
