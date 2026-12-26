@@ -38,7 +38,7 @@ is a pair of a vector of weight `ℓ` and a vector of weight `-ℓ` of the holom
 public noncomputable section
 
 open Matrix ContRepresentation
-open Matrix.SpecialLinearGroup (inv_J_mul_rotation_mul_J rotation mapGL toGLPos)
+open Matrix.SpecialLinearGroup (conjJ_rotation inv_J_mul_mapGL_mul_J rotation mapGL toGLPos)
 open UpperHalfPlane (J J_notMem_glPos)
 open scoped MatrixGroups
 
@@ -58,7 +58,7 @@ theorem inducedEval_J_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeri
       holomorphicDiscreteSeries n (rotation (-θ)) (inducedEval (gl2PosDiscreteSeries n) J f) := by
   have h : UpperHalfPlane.J⁻¹ * ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) *
       UpperHalfPlane.J = (toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) := by
-    simpa only [SpecialLinearGroup.coe_toGLPos] using inv_J_mul_rotation_mul_J θ
+    simp only [SpecialLinearGroup.coe_toGLPos, inv_J_mul_mapGL_mul_J, conjJ_rotation]
   rw [gl2DiscreteSeries_mapGL, inducedEval_induced_of_conj_eq _ h, gl2PosDiscreteSeries_toGLPos]
 
 /-- A vector of `D_n(μ)` has weight `ℓ` exactly when its values at `1` and `J = diag(-1, 1)` have

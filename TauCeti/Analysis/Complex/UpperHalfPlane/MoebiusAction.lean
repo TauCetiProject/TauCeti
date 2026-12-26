@@ -6,7 +6,6 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
 
@@ -40,9 +39,9 @@ unfolded by hand.
   involution `J : z ↦ -conj z` negates the real part, preserves the imaginary part, and is an
   involution of `ℍ`.
 * `UpperHalfPlane.J_notMem_glPos`: the matrix `J` does not have positive determinant.
-* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.J_mul_mapGL`:
-  conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`. So it inverts the
-  rotations (`Matrix.SpecialLinearGroup.inv_J_mul_rotation_mul_J`).
+* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J`,
+  `Matrix.SpecialLinearGroup.J_mul_mapGL`: conjugation by `J` realizes `conjJ` on the image of
+  `SL(2, R)` in `GL(2, ℝ)`.
 * `ModularGroup.sl_smul_set`: the `SL(2, ℤ)`-action on subsets of `ℍ` is the `GL(2, ℝ)`-action
   along the coercion, the pointwise-image counterpart of Mathlib's `ModularGroup.sl_moeb`.
 * `ModularGroup.smul_eq_smul_of_eq_or_eq_neg`: elements of `SL(2, ℤ)` that agree up to sign act
@@ -211,12 +210,13 @@ theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL {R : Type*} [CommRing R] [A
       Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) * J := by
   rw [← Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J, mul_assoc, ← sq, J_sq, mul_one]
 
-/-- Conjugation by `J = diag(-1, 1)` inverts the rotations: `J⁻¹ k_θ J = k_{-θ}`. -/
-theorem _root_.Matrix.SpecialLinearGroup.inv_J_mul_rotation_mul_J (θ : ℝ) :
-    J⁻¹ * Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.rotation θ) * J =
-      Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.rotation (-θ)) := by
+/-- Conjugation by `J` realizes `conjJ`, with `J⁻¹` on the left, as for the inner automorphism. -/
+theorem _root_.Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J {R : Type*} [CommRing R]
+    [Algebra R ℝ] (γ : SL(2, R)) :
+    J⁻¹ * Matrix.SpecialLinearGroup.mapGL ℝ γ * J =
+      Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) := by
   rw [inv_eq_of_mul_eq_one_left (by rw [← sq, J_sq] : J * J = 1),
-    Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J, Matrix.SpecialLinearGroup.conjJ_rotation]
+    Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J]
 
 /-- A real linear combination `m z + n` of a point `z` of the upper half-plane and `1` vanishes only
 when both coefficients do, as `z` is not real: the `iff` form of `UpperHalfPlane.linear_ne_zero`. -/

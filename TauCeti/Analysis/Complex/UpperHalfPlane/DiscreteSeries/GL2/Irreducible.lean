@@ -38,7 +38,7 @@ highest weight vector, and then `S = 0` because `π⁺` is irreducible.
 public section
 
 open Matrix ContRepresentation
-open Matrix.SpecialLinearGroup (inv_J_mul_rotation_mul_J rotation toGLPos)
+open Matrix.SpecialLinearGroup (conjJ_rotation inv_J_mul_mapGL_mul_J rotation toGLPos)
 open UpperHalfPlane (J J_notMem_glPos)
 open scoped MatrixGroups
 
@@ -77,7 +77,7 @@ private theorem eq_zero_of_intertwines_conj (hn : 2 ≤ n) {g : GL (Fin 2) ℝ} 
         toGLPos (rotation θ) * h := by
       have hJ : J⁻¹ * ((toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) * J =
           (toGLPos (rotation θ) : GL(2, ℝ)⁺) := by
-        simpa only [SpecialLinearGroup.coe_toGLPos, neg_neg] using inv_J_mul_rotation_mul_J (-θ)
+        simp only [SpecialLinearGroup.coe_toGLPos, inv_J_mul_mapGL_mul_J, conjJ_rotation, neg_neg]
       ext1
       rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hJ, MulAut.conjNormal_apply]
       simp only [h]
