@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Weakly
+public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.Etale.IndEtale
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.Ideal.Pure
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
-# Ind-étale algebras are weakly étale
+# Weakly étale algebras
+
+Permanence properties of weakly étale algebras: flat epimorphisms of rings, in particular
+localizations and flat surjective ring maps, are weakly étale, algebra maps between weakly étale
+algebras are weakly étale, and weakly étale ring maps are stable under cobase change.
 
 Filtered colimits of weakly étale algebras are weakly étale. In particular, an ind-étale
 algebra has flat multiplication map `S ⊗[R] S → S`, as well as being flat over `R`.
@@ -45,23 +50,69 @@ universe u
 
 namespace Algebra.WeaklyEtale
 
+/-- A flat epimorphism of commutative rings, for instance a localization, is weakly étale. -/
+theorem of_isEpi (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
+    [Algebra.IsEpi R S] : WeaklyEtale R S :=
+  ⟨inferInstance,
+    RingHom.Flat.of_bijective ((Algebra.isEpi_iff_bijective_lift_mul R S).1 inferInstance)⟩
+
+/-- A flat surjective ring map is weakly étale. -/
+theorem of_surjective (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
+    (h : Function.Surjective (algebraMap R S)) : WeaklyEtale R S := by
+  have : Algebra.IsEpi R S := Algebra.isEpi_of_surjective_algebraMap R S h
+  exact of_isEpi R S
+
 /-- An algebra over a weakly étale algebra is flat over the intermediate algebra exactly
 when it is flat over the original base. No finiteness hypothesis is needed. -/
-theorem flat_iff {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+theorem flat_iff {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
     [WeaklyEtale R S] : Module.Flat S T ↔ Module.Flat R T := by
-  refine ⟨fun _ ↦ Module.Flat.trans R S T, fun _ ↦ ?_⟩
-  have h₁ : (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T).Flat := by
-    exact RingHom.flat_algebraMap_iff.mpr inferInstance
-  have h₂ := (flat_lmul' R S).mapOfCompatibleSMul S T
-  have h₃ := RingHom.Flat.of_bijective (Algebra.TensorProduct.lid S T).bijective
-  have heq : (Algebra.TensorProduct.lid S T).toRingHom.comp
-      ((Algebra.TensorProduct.mapOfCompatibleSMul S R S S T).toRingHom.comp
-        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T).toRingHom) =
-      algebraMap S T := by
-    ext s
-    simp [Algebra.smul_def]
-  exact RingHom.flat_algebraMap_iff.mp (heq ▸ (h₁.comp h₂).comp h₃)
+  refine ⟨fun _ ↦ Module.Flat.trans R S T, fun _ ↦ RingHom.flat_algebraMap_iff.mp ?_⟩
+  have h₁ : (algebraMap S (S ⊗[R] T)).Flat := RingHom.flat_algebraMap_iff.mpr inferInstance
+  have h₂ := RingHom.Flat.mulLeft (flat_lmul' R S) T
+  rw [← (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).comp_algebraMap]
+  exact h₁.comp h₂
+
+/-- An algebra map `S → T` of `R`-algebras is weakly étale when `T` is weakly étale over `R` and
+the multiplication map of `S` over `R` is flat, for instance when `S` is weakly étale over `R`. -/
+@[stacks 092L]
+theorem of_restrictScalars (R S T : Type*) [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] [WeaklyEtale R T]
+    (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) : WeaklyEtale S T := by
+  -- Factor `S → T` as the base change `S → S ⊗[R] T` followed by the multiplication map.
+  let m : S ⊗[R] T →ₐ[S] T := Algebra.TensorProduct.mulLeft
+  let := m.toRingHom.toAlgebra
+  have : IsScalarTower S (S ⊗[R] T) T := .of_algHom m
+  have : Module.Flat (S ⊗[R] T) T := RingHom.Flat.mulLeft h T
+  have : WeaklyEtale (S ⊗[R] T) T := of_surjective _ _ fun t ↦
+    ⟨1 ⊗ₜ t, by simp [RingHom.algebraMap_toAlgebra, m]⟩
+  exact .trans S (S ⊗[R] T) T
+
+/-- Weakly étale algebras are stable under cobase change. -/
+theorem of_isPushout (R S T P : Type*) [CommRing R] [CommRing S] [CommRing T] [CommRing P]
+    [Algebra R S] [Algebra R T] [Algebra R P] [Algebra S P] [Algebra T P] [IsScalarTower R S P]
+    [IsScalarTower R T P] [Algebra.IsPushout R T S P] [WeaklyEtale R S] : WeaklyEtale T P := by
+  let e : T ⊗[R] S ≃ₐ[T] P := Algebra.IsPushout.equiv R T S P
+  let := e.toAlgHom.toRingHom.toAlgebra
+  have : IsScalarTower T (T ⊗[R] S) P := .of_algHom e.toAlgHom
+  have : Module.Flat (T ⊗[R] S) P := RingHom.Flat.of_bijective e.bijective
+  have : WeaklyEtale (T ⊗[R] S) P := of_surjective _ _ e.surjective
+  exact .trans T (T ⊗[R] S) P
+
+/-- Weakly étale ring maps are stable under cobase change: the form of
+`Algebra.WeaklyEtale.of_isPushout` for a pushout square in the category of commutative rings. -/
+theorem of_commRingCat_isPushout {R S T P : Type u} [CommRing R] [CommRing S] [CommRing T]
+    [CommRing P] [Algebra R S] [Algebra R T] [Algebra T P] [WeaklyEtale R S]
+    {g : S →+* P}
+    (h : CategoryTheory.IsPushout (CommRingCat.ofHom (algebraMap R T))
+      (CommRingCat.ofHom (algebraMap R S))
+      (CommRingCat.ofHom (algebraMap T P)) (CommRingCat.ofHom g)) : WeaklyEtale T P := by
+  let := g.toAlgebra
+  let := (g.comp (algebraMap R S)).toAlgebra
+  have : IsScalarTower R S P := .of_algebraMap_eq' rfl
+  have : IsScalarTower R T P := .of_algebraMap_eq fun r ↦ (ConcreteCategory.congr_hom h.w r).symm
+  have : Algebra.IsPushout R T S P := CommRingCat.isPushout_iff_isPushout.1 h
+  exact of_isPushout R S T P
 
 /-- A filtered colimit of weakly étale algebras is weakly étale. -/
 theorem of_isColimit {R : Type u} [CommRing R] {J : Type u} [SmallCategory J]
