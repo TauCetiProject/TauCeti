@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 public import TauCeti.Analysis.ODE.LinearMultistep.ZeroStability
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Polynomial.Homogenize.Substitution
-import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.Algebra.Polynomial.RealClosed.Complex
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.Artanh
-import TauCeti.RingTheory.PowerSeries.Kaluza
+import TauCeti.Analysis.SpecialFunctions.ArtanhSeries
 
 /-!
 # Dahlquist's first barrier
@@ -33,8 +30,10 @@ coefficients are negative. Hence for every even `n > k` the coefficient of `z^n`
 
 ## Main results
 
-* `TauCeti.LinearMultistepMethod.OrderConditions.le_of_rootCondition`: the order is at most `n` for
-  every even `n > k`.
+* `TauCeti.LinearMultistepMethod.OrderConditions.le_of_rootCondition`: under the same hypotheses the
+  order is at most `n` for every even `n > k`. For this it is enough that the roots of `ρ` lie in
+  the closed unit disc and that `1` is a simple one
+  (`TauCeti.LinearMultistepMethod.OrderConditions.le_of_forall_norm_le_one`).
 * `TauCeti.LinearMultistepMethod.not_orderConditions_of_rootCondition`: **Dahlquist's first
   barrier**.
 
@@ -49,6 +48,7 @@ coefficients are negative. Hence for every even `n > k` the coefficient of `z^n`
 public section
 
 open Asymptotics Filter Finset Matrix Polynomial Topology
+open scoped PowerSeries
 
 namespace TauCeti
 
@@ -102,98 +102,58 @@ private theorem OrderConditions.isBigO_homogSubst_sub {p : ℕ} (h : m.OrderCond
   simp only [Function.comp_apply, hexp]
   ring
 
--- The first `p` terms of the power series of `artanh`.
-private noncomputable def artanhPoly (p : ℕ) : ℝ[X] :=
-  ∑ i ∈ range p, C (1 / (2 * i + 1) : ℝ) * X ^ (2 * i + 1)
-
-private theorem eval_artanhPoly (p : ℕ) (z : ℝ) :
-    (artanhPoly p).eval z = ∑ i ∈ range p, z ^ (2 * i + 1) / (2 * i + 1) := by
-  simp [artanhPoly, eval_finsetSum, div_eq_inv_mul]
-
-private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) :
-    X ^ (p + 1) ∣ m.rho.homogSubst k cayley -
-      C 2 * artanhPoly p * m.sigma.homogSubst k cayley := by
-  refine X_pow_dvd_of_isBigO_eval (l := 𝓝[>] (0 : ℝ)) (w := id) nhdsWithin_le_nhds
-    (eventually_mem_nhdsWithin.mono fun z hz ↦ (Set.mem_Ioi.1 hz).ne') ?_
-  have hpow : (fun z : ℝ ↦ z ^ (2 * p + 1)) =O[𝓝[>] 0] fun z ↦ z ^ (p + 1) := by
-    have hone : (fun z : ℝ ↦ z ^ p) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
-      (((continuous_pow p).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds).isBigO_one ℝ
-    refine ((isBigO_refl (fun z : ℝ ↦ z ^ (p + 1)) (𝓝[>] 0)).mul hone).congr (fun z ↦ ?_)
-      fun z ↦ mul_one _
+-- The transform of `σ` agrees with `(z / artanh z) q(z)` in all degrees below `p`, if `2 z q(z)` is
+-- the transform of `ρ`.
+private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) {q : ℝ[X]}
+    (hq : m.rho.homogSubst k cayley = C 2 * X * q) :
+    PowerSeries.X ^ p ∣ divArtanhSeries * (q : ℝ⟦X⟧) -
+      (m.sigma.homogSubst k cayley : ℝ⟦X⟧) := by
+  set s := m.sigma.homogSubst k cayley
+  set T := PowerSeries.trunc (p + 1) artanhSeries
+  -- Replace `artanh` by its Taylor polynomial.
+  have h₁ : X ^ (p + 1) ∣ C 2 * X * q - C 2 * T * s := by
+    refine X_pow_dvd_of_isBigO_eval (l := 𝓝[>] (0 : ℝ)) (w := id) nhdsWithin_le_nhds
+      (eventually_mem_nhdsWithin.mono fun z hz ↦ (Set.mem_Ioi.1 hz).ne').frequently ?_
+    have hs : (fun z : ℝ ↦ s.eval z) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
+      ((s.continuous.tendsto 0).mono_left nhdsWithin_le_nhds).isBigO_one ℝ
+    have hart := ((isBigO_artanh_sub_eval_trunc (p + 1)).mono
+      (nhdsWithin_le_nhds (s := Set.Ioi 0))).mul hs
+    refine (h.isBigO_homogSubst_sub.add (hart.const_mul_left 2 |>.congr_right
+      fun z ↦ mul_one _)).congr_left fun z ↦ ?_
+    simp only [hq, eval_sub, eval_mul, eval_C, eval_X, id]
     ring
-  have hs : (fun z : ℝ ↦ (m.sigma.homogSubst k cayley).eval z) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
-    (((Polynomial.continuous _).tendsto 0).mono_left nhdsWithin_le_nhds).isBigO_one ℝ
-  have hart := (((Real.isBigO_artanh_sub_sum_range p).mono
-    (nhdsWithin_le_nhds (s := Set.Ioi 0))).trans hpow).mul hs
-  refine (h.isBigO_homogSubst_sub.add (hart.const_mul_left 2 |>.congr_right
-    fun z ↦ mul_one _)).congr_left fun z ↦ ?_
-  simp only [eval_sub, eval_mul, eval_C, eval_artanhPoly, id]
-  ring
-
-/-! ### The power series of `z / artanh z` -/
-
--- The power series of `artanh z / z` in the variable `z ^ 2`.
-private noncomputable def artanhSeries : PowerSeries ℝ :=
-  PowerSeries.mk fun i ↦ 1 / (2 * i + 1)
-
--- The power series of `z / artanh z`.
-private noncomputable def invSeries : PowerSeries ℝ :=
-  PowerSeries.expand 2 two_ne_zero artanhSeries⁻¹
-
-private theorem artanhSeries_mul_inv : artanhSeries * artanhSeries⁻¹ = 1 :=
-  PowerSeries.mul_inv_cancel _ (by simp [artanhSeries])
-
-private theorem expand_mul_invSeries :
-    PowerSeries.expand 2 two_ne_zero artanhSeries * invSeries = 1 := by
-  rw [invSeries, ← map_mul, artanhSeries_mul_inv, map_one]
-
-private theorem coeff_invSeries_nonpos {n : ℕ} (hn : n ≠ 0) :
-    PowerSeries.coeff n invSeries ≤ 0 ∧ (Even n → PowerSeries.coeff n invSeries < 0) := by
-  have hneg {i : ℕ} (hi : i ≠ 0) : PowerSeries.coeff i artanhSeries⁻¹ < 0 := by
-    refine PowerSeries.coeff_neg_of_mul_eq_one_of_sq_lt (fun j ↦ ?_) (fun j ↦ ?_)
-      artanhSeries_mul_inv hi
-    · simp only [artanhSeries, PowerSeries.coeff_mk]
-      positivity
-    · simp only [artanhSeries, PowerSeries.coeff_mk]
-      push_cast
-      rw [div_pow, one_pow, div_mul_div_comm, one_mul]
-      exact one_div_lt_one_div_of_lt (by positivity) (by nlinarith)
-  rw [invSeries, PowerSeries.coeff_expand]
-  split_ifs with h
-  · have := hneg (i := n / 2) (by lia)
-    exact ⟨this.le, fun _ ↦ this⟩
-  · exact ⟨le_rfl, fun he ↦ absurd he.two_dvd h⟩
-
--- `X` times the power series of `artanh z / z` agrees with the polynomial.
-private theorem X_pow_dvd_X_mul_expand_sub (p : ℕ) :
-    (PowerSeries.X : PowerSeries ℝ) ^ (p + 1) ∣
-      PowerSeries.X * PowerSeries.expand 2 two_ne_zero artanhSeries -
-        (artanhPoly p : PowerSeries ℝ) := by
-  refine PowerSeries.X_pow_dvd_iff.2 fun j hj ↦ ?_
-  rw [map_sub, sub_eq_zero, Polynomial.coeff_coe, artanhPoly, finsetSum_coeff]
-  simp only [coeff_C_mul_X_pow]
-  rcases j with _ | j
-  · simp
-  rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_expand]
-  split_ifs with hdvd
-  · obtain ⟨i, rfl⟩ := hdvd
-    rw [Finset.sum_eq_single i (fun l _ hl ↦ ite_eq_right (by lia))
-      (fun hi ↦ absurd (mem_range.2 (by lia)) hi)]
-    simp [artanhSeries]
-  · exact (Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by lia)).symm
+  have h₂ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣ (T : ℝ⟦X⟧) - artanhSeries := by
+    refine PowerSeries.X_pow_dvd_iff.2 fun j hj ↦ ?_
+    rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, ite_eq_left hj, sub_self]
+  -- Multiply by the series of `z / artanh z` and divide by `2 z`.
+  have h₃ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣
+      ((C 2 * X * q - C 2 * T * s : ℝ[X]) : ℝ⟦X⟧) := by
+    obtain ⟨u, hu⟩ := h₁
+    exact ⟨u, by rw [hu]; simp⟩
+  have h₄ := (h₃.add (h₂.mul_right (PowerSeries.C 2 * (s : ℝ⟦X⟧)))).mul_left
+    (PowerSeries.C (1 / 2 : ℝ) * divArtanhSeries)
+  have h₅ : PowerSeries.C (1 / 2 : ℝ) * PowerSeries.C 2 = 1 := by
+    rw [← map_mul, one_div, inv_mul_cancel₀ two_ne_zero, map_one]
+  rw [pow_succ'] at h₄
+  refine (mul_dvd_mul_iff_left (PowerSeries.X_ne_zero (R := ℝ))).1 (h₄.trans (dvd_of_eq ?_))
+  push_cast
+  linear_combination (PowerSeries.X * divArtanhSeries * (q : ℝ⟦X⟧) -
+    artanhSeries * divArtanhSeries * (s : ℝ⟦X⟧)) * h₅ -
+      (s : ℝ⟦X⟧) * artanhSeries_mul_divArtanhSeries
 
 /-! ### The barrier -/
 
 -- The transform of `ρ` is `2 z` times a polynomial of degree less than `k` that does not vanish at
 -- `0` and has no root with positive real part.
-private theorem RootCondition.exists_homogSubst_eq (hαk : m.α (Fin.last k) ≠ 0)
-    (hroot : m.RootCondition) (h₁ : m.rho.eval 1 = 0) :
+private theorem exists_homogSubst_eq (hαk : m.α (Fin.last k) ≠ 0)
+    (hle : ∀ z : ℂ, aeval z m.rho = 0 → ‖z‖ ≤ 1) (h₁ : m.rho.eval 1 = 0)
+    (h₁' : (derivative m.rho).eval 1 ≠ 0) :
     ∃ q : ℝ[X], m.rho.homogSubst k cayley = C 2 * X * q ∧ q.natDegree < k ∧ q.eval 0 ≠ 0 ∧
       ∀ z : ℂ, aeval z q = 0 → z.re ≤ 0 := by
   obtain ⟨g, hg⟩ := dvd_iff_isRoot.2 h₁
   have hg₀ : g ≠ 0 := by
     rintro rfl
-    exact hroot.rho_ne_zero (by simpa using hg)
+    exact h₁' (by simp [show m.rho = 0 by simpa using hg])
   have hdeg : g.natDegree + 1 = k := by
     rw [← m.natDegree_rho_of_ne_zero hαk, hg, natDegree_mul (X_sub_C_ne_zero 1) hg₀,
       natDegree_X_sub_C, add_comm]
@@ -203,9 +163,8 @@ private theorem RootCondition.exists_homogSubst_eq (hαk : m.α (Fin.last k) ≠
     simp [cayley, one_add_one_eq_two]
   refine ⟨_, hr, (natDegree_homogSubst_le _ _ _).trans_lt (by lia), ?_, fun z hz ↦ ?_⟩
   · rw [eval_homogSubst le_rfl _ (by simp [cayley])]
-    have := hroot.derivative_rho_eval_one_ne_zero h₁
-    rw [hg] at this
-    simpa [cayley, derivative_mul] using this
+    rw [hg] at h₁'
+    simpa [cayley, derivative_mul] using h₁'
   · have hz' : aeval z (m.rho.homogSubst k cayley) = 0 := by rw [hr, map_mul, hz, mul_zero]
     by_contra! hre
     rcases eq_or_ne z 1 with rfl | hz₁
@@ -216,65 +175,49 @@ private theorem RootCondition.exists_homogSubst_eq (hαk : m.α (Fin.last k) ≠
       rw [aeval_homogSubst_of_eq_mul m.natDegree_rho_le _ (y := (1 + z) / (1 - z))
         (by simp [cayley]; field_simp; ring), mul_eq_zero, or_iff_right (pow_ne_zero _ (by
           simpa [cayley, neg_add_eq_sub] using hz₂))] at hz'
-      have := hroot.norm_le_one hz'
+      have := hle _ hz'
       rw [norm_div, div_le_one (norm_pos_iff.2 hz₂), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
         Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply] at this
       simp at this
       nlinarith
 
+/-- A method with `α_k ≠ 0`, with all roots of `ρ` in the closed unit disc and with `ρ'(1) ≠ 0`, has
+order at most `n` for every even `n > k`. Multiple roots of `ρ` on the unit circle other than `1`
+are allowed. -/
+theorem OrderConditions.le_of_forall_norm_le_one {p n : ℕ} (h : m.OrderConditions p)
+    (hαk : m.α (Fin.last k) ≠ 0) (hle : ∀ z : ℂ, aeval z m.rho = 0 → ‖z‖ ≤ 1)
+    (h₁ : (derivative m.rho).eval 1 ≠ 0) (hkn : k < n) (hn : Even n) : p ≤ n := by
+  by_contra! hnp
+  obtain ⟨q, hq, hdeg, hq₀, hre⟩ := exists_homogSubst_eq hαk hle h.rho_eval_one h₁
+  -- The coefficient of `z ^ n` in `(z / artanh z) q(z)` vanishes.
+  have hzero := PowerSeries.X_pow_dvd_iff.1 (h.X_pow_dvd hq) n hnp
+  rw [map_sub, Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt
+    ((natDegree_homogSubst_le _ _ _).trans_lt hkn), sub_zero, PowerSeries.coeff_mul] at hzero
+  -- Its product with the leading coefficient of `q` is negative.
+  have hsign := leadingCoeff_mul_coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos hre
+  have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 fun h ↦ hq₀ (by simp [h])
+  have hneg : ∑ ij ∈ antidiagonal n, PowerSeries.coeff ij.1 divArtanhSeries *
+      (q.leadingCoeff * q.coeff ij.2) < 0 := by
+    refine Finset.sum_neg' (fun ij hij ↦ ?_) ⟨(n, 0), by simp, ?_⟩
+    · rcases eq_or_ne ij.1 0 with hi | hi
+      · rw [mem_antidiagonal, hi, zero_add] at hij
+        rw [coeff_eq_zero_of_natDegree_lt (hij ▸ hdeg.trans hkn), mul_zero, mul_zero]
+      · refine mul_nonpos_of_nonpos_of_nonneg ?_ (hsign _)
+        rcases Nat.even_or_odd ij.1 with he | ho
+        · exact (coeff_divArtanhSeries_neg he hi).le
+        · exact (coeff_divArtanhSeries_of_odd ho).le
+    · refine mul_neg_of_neg_of_pos (coeff_divArtanhSeries_neg hn (by lia)) ((hsign 0).lt_of_ne' ?_)
+      exact mul_ne_zero hlc (by rwa [coeff_zero_eq_eval_zero])
+  refine hneg.ne ?_
+  rw [← mul_zero q.leadingCoeff, ← hzero, mul_sum]
+  exact Finset.sum_congr rfl fun ij _ ↦ by rw [Polynomial.coeff_coe]; ring
+
 /-- A method with `α_k ≠ 0` that satisfies the root condition has order at most `n`, for every even
 `n > k`. -/
 theorem OrderConditions.le_of_rootCondition {p n : ℕ} (h : m.OrderConditions p)
-    (hαk : m.α (Fin.last k) ≠ 0) (hroot : m.RootCondition) (hkn : k < n) (hn : Even n) : p ≤ n := by
-  by_contra! hnp
-  obtain ⟨q, hq, hdeg, hq₀, hre⟩ := hroot.exists_homogSubst_eq hαk h.rho_eval_one
-  obtain ⟨t, ht, hqt, _⟩ := exists_monic_eq_C_leadingCoeff_mul (algebraMap ℝ ℂ) q
-  have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 fun h ↦ hq₀ (by simp [h])
-  have htn (i : ℕ) : 0 ≤ t.coeff i := by
-    refine coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos ht (fun z hz ↦ hre z ?_) i
-    rw [hqt, map_mul, hz, mul_zero]
-  have ht₀ : 0 < t.coeff 0 := by
-    refine (htn 0).lt_of_ne' fun h0 ↦ hq₀ ?_
-    rw [hqt, eval_mul, ← coeff_zero_eq_eval_zero t, h0, mul_zero]
-  -- The coefficient of `X ^ n` in `invSeries * q` vanishes.
-  have hzero : PowerSeries.coeff n (invSeries * (q : PowerSeries ℝ)) = 0 := by
-    set s := m.sigma.homogSubst k cayley
-    have h₁ : (PowerSeries.X : PowerSeries ℝ) ^ (p + 1) ∣
-        ((C 2 * X * q - C 2 * artanhPoly p * s : ℝ[X]) : PowerSeries ℝ) := by
-      obtain ⟨u, hu⟩ := hq ▸ h.X_pow_dvd
-      exact ⟨u, by rw [hu]; simp⟩
-    have h₂ : (PowerSeries.X : PowerSeries ℝ) ^ (p + 1) ∣ PowerSeries.X * (PowerSeries.C 2 *
-        ((q : PowerSeries ℝ) -
-          PowerSeries.expand 2 two_ne_zero artanhSeries * (s : PowerSeries ℝ))) := by
-      have := h₁.sub ((X_pow_dvd_X_mul_expand_sub p).mul_left
-        (PowerSeries.C 2 * (s : PowerSeries ℝ)))
-      refine this.trans (dvd_of_eq ?_)
-      push_cast
-      ring
-    rw [pow_succ', mul_dvd_mul_iff_left (PowerSeries.X_ne_zero (R := ℝ))] at h₂
-    have h₃ := PowerSeries.X_pow_dvd_iff.1 (h₂.mul_left invSeries) n hnp
-    have h₄ : invSeries * (PowerSeries.C 2 * ((q : PowerSeries ℝ) -
-        PowerSeries.expand 2 two_ne_zero artanhSeries * (s : PowerSeries ℝ))) =
-          PowerSeries.C 2 * (invSeries * (q : PowerSeries ℝ) - (s : PowerSeries ℝ)) := by
-      linear_combination -PowerSeries.C 2 * (s : PowerSeries ℝ) * expand_mul_invSeries
-    rw [h₄, PowerSeries.coeff_C_mul, map_sub, Polynomial.coeff_coe,
-      coeff_eq_zero_of_natDegree_lt ((natDegree_homogSubst_le _ _ _).trans_lt hkn), sub_zero] at h₃
-    simpa using h₃
-  -- It is negative for the monic multiple `t` of `q`.
-  rw [hqt, Polynomial.coe_mul, Polynomial.coe_C, mul_left_comm, PowerSeries.coeff_C_mul,
-    mul_eq_zero, or_iff_right hlc, PowerSeries.coeff_mul] at hzero
-  refine hzero.not_lt (Finset.sum_neg' (fun ij hij ↦ ?_) ⟨(n, 0), by simp, ?_⟩)
-  · rw [Polynomial.coeff_coe]
-    rcases eq_or_ne ij.1 0 with hi | hi
-    · have : t.natDegree < ij.2 := by
-        rw [mem_antidiagonal, hi, zero_add] at hij
-        rw [hij]
-        have : t.natDegree = q.natDegree := by rw [hqt, natDegree_C_mul hlc]
-        lia
-      rw [coeff_eq_zero_of_natDegree_lt this, mul_zero]
-    · exact mul_nonpos_of_nonpos_of_nonneg (coeff_invSeries_nonpos hi).1 (htn _)
-  · rw [Polynomial.coeff_coe]
-    exact mul_neg_of_neg_of_pos ((coeff_invSeries_nonpos (by lia)).2 hn) ht₀
+    (hαk : m.α (Fin.last k) ≠ 0) (hroot : m.RootCondition) (hkn : k < n) (hn : Even n) : p ≤ n :=
+  h.le_of_forall_norm_le_one hαk (fun _ ↦ hroot.norm_le_one)
+    (hroot.derivative_rho_eval_one_ne_zero h.rho_eval_one) hkn hn
 
 /-- **Dahlquist's first barrier.** A `k`-step method with `α_k ≠ 0` that satisfies the root
 condition does not have order `k + 3`, and it does not have order `k + 2` if `k` is odd. -/

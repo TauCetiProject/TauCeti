@@ -19,8 +19,9 @@ with roots in `ℂ`.
 
 ## Main results
 
-* `Polynomial.coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos`: a monic real polynomial all of whose
-  complex roots have nonpositive real part has nonnegative coefficients.
+* `Polynomial.leadingCoeff_mul_coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos`: if all complex roots
+  of a real polynomial have nonpositive real part, then no coefficient has the sign opposite to that
+  of the leading coefficient.
 
 ## References
 
@@ -32,11 +33,11 @@ public section
 
 namespace Polynomial
 
-/-- A monic real polynomial all of whose complex roots have nonpositive real part has nonnegative
-coefficients. -/
-theorem coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos {T : ℝ[X]} (hT : T.Monic)
-    (h : ∀ z : ℂ, aeval z T = 0 → z.re ≤ 0) (i : ℕ) : 0 ≤ T.coeff i := by
-  refine coeff_nonneg_of_forall_re_nonpos hT (fun z hz ↦ ?_) i
+/-- If all complex roots of a real polynomial `T` have nonpositive real part, then no coefficient of
+`T` has the sign opposite to that of the leading coefficient. -/
+theorem leadingCoeff_mul_coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos {T : ℝ[X]}
+    (h : ∀ z : ℂ, aeval z T = 0 → z.re ≤ 0) (i : ℕ) : 0 ≤ T.leadingCoeff * T.coeff i := by
+  refine leadingCoeff_mul_coeff_nonneg_of_forall_re_nonpos (fun z hz ↦ ?_) i
   rw [← QuadraticAlgebra.re_equivComplex]
   refine h _ ?_
   rw [aeval_algHom_apply, ← eval_map_algebraMap, isRoot_of_mem_roots hz, map_zero]

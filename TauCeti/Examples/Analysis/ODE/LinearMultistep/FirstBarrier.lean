@@ -14,6 +14,8 @@ import Mathlib.Tactic.NormNum.BigOperators
 
 * **The bound is attained.** The trapezoidal rule has `k = 1` and order `2`, and Simpson's method
   has `k = 2` and order `4`; both satisfy the root condition.
+* **Two-step methods.** For every `l` there is exactly one method with `ρ = (X - 1) (X - l)` and
+  order at least `3`. Its order is at least `4` only for `l = -1`, where it is Simpson's method.
 * **`α_k ≠ 0` is needed.** A method with `k = 3`, `α₃ = 0` and order `5 = k + 2` satisfies the root
   condition.
 * **The root condition is needed.** The three-step method of Süli, Section 3.2, Example 4 c), has
@@ -22,7 +24,7 @@ import Mathlib.Tactic.NormNum.BigOperators
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 3.2, Example 4, and Section 3.5, Theorem 12.
+  Oxford, 2022, Section 3.2, Example 4, and Section 3.5, Theorem 12 and Example 5.
 -/
 
 public section
@@ -80,6 +82,39 @@ theorem rootCondition_simpson : simpson.RootCondition := by
     rintro rfl
     simp at hnorm
   simpa [aeval_derivative_rho, simpson, Fin.sum_univ_succ] using hz₀
+
+/-! ### Two-step methods -/
+
+/-- **Check: two-step methods.** A method with `ρ = (X - 1) (X - l)` has order at least `3` for
+exactly one choice of `β`. -/
+theorem orderConditions_three_iff (l : ℝ) (β : Fin 3 → ℝ) :
+    (⟨![l, -(1 + l), 1], β⟩ : TauCeti.LinearMultistepMethod 2).OrderConditions 3 ↔
+      β = ![-(5 * l + 1) / 12, 2 * (1 - l) / 3, (l + 5) / 12] := by
+  rw [orderConditions_iff]
+  constructor
+  · intro h
+    have h₁ := h 1 (by norm_num)
+    have h₂ := h 2 (by norm_num)
+    have h₃ := h 3 le_rfl
+    simp [Fin.sum_univ_succ] at h₁ h₂ h₃
+    ext i
+    fin_cases i <;> simp <;> linarith
+  · rintro rfl q hq
+    interval_cases q <;> simp [Fin.sum_univ_succ] <;> ring
+
+/-- **Check: two-step methods.** The method with `ρ = (X - 1) (X - l)` and order at least `3` has
+order at least `4` if and only if `l = -1`. -/
+theorem orderConditions_four_iff (l : ℝ) :
+    (⟨![l, -(1 + l), 1], ![-(5 * l + 1) / 12, 2 * (1 - l) / 3, (l + 5) / 12]⟩ :
+      TauCeti.LinearMultistepMethod 2).OrderConditions 4 ↔ l = -1 := by
+  constructor
+  · intro h
+    have h₄ := (orderConditions_iff _).1 h 4 le_rfl
+    simp [Fin.sum_univ_succ] at h₄
+    linarith
+  · rintro rfl
+    refine (orderConditions_iff _).2 fun q hq ↦ ?_
+    interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
 /-! ### `α_k ≠ 0` is needed -/
 
