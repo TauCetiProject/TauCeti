@@ -473,16 +473,9 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
       simp [hRs, hTs, re_eq_add_conj, div_eq_inv_mul, mul_add]
     have hJ' : J = (-Complex.I / 2) • (T + (-1 : ℂ) • Tc) := by
       ext s
-      apply Complex.ext
-      · -- The real parts are `Im (T s)` and `Im (T s) / 2 + Im (T s) / 2`.
-        simp only [hJs, hTs, ofReal_re, smul_add, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
-          neg_mul, one_mul, mul_neg, add_re, mul_re, div_ofNat_re, div_ofNat_im, neg_re, neg_im,
-          I_re, I_im, neg_zero, zero_div, zero_mul, zero_sub, conj_re, conj_im, sub_neg_eq_add,
-          zero_add]
-        ring
-      · simp only [hJs, hTs, ofReal_im, smul_add, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
-          neg_mul, one_mul, mul_neg, add_im, mul_im, div_ofNat_re, div_ofNat_im, neg_re, neg_im,
-          I_re, I_im, neg_zero, zero_div, zero_mul, zero_add, conj_re, conj_im, add_neg_cancel]
+      simp only [hJs, hTs, im_eq_sub_conj, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
+      field_simp
+      linear_combination (T s - (starRingEnd ℂ) (T s)) * I_sq
     rw [hR', hJ']
     exact ⟨(h.add hP h').smul hP _, (h.add hP (h'.smul hP _)).smul hP _⟩
 
