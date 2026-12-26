@@ -25,12 +25,17 @@ every map of prisms whose ring homomorphism is bijective.
 ## Main definitions
 
 * `TauCeti.Prism.Hom.module`: the target ring of a map of prisms as a module over the source.
+* `TauCeti.Prism.Hom.moduleIso`: this module is the target algebra, if the underlying ring
+  homomorphism is the structure map of an algebra.
 * `TauCeti.Prism.Hom.IsFlat`, `TauCeti.Prism.Hom.IsFaithfullyFlat`: flat and faithfully flat maps
   of prisms.
 
 ## Main results
 
 * `TauCeti.Prism.Hom.isDerivedComplete_module`: the target is derived `(p, I)`-complete over `A`.
+* `TauCeti.Prism.Hom.isFlat_iff_of_toRingHom_eq_algebraMap`,
+  `TauCeti.Prism.Hom.isFaithfullyFlat_iff_of_toRingHom_eq_algebraMap`: flatness in terms of the
+  target algebra.
 * `TauCeti.Prism.Hom.IsFaithfullyFlat.isFlat`: faithfully flat maps are flat.
 * `TauCeti.Prism.Hom.isFlat_of_flat`, `TauCeti.Prism.Hom.isFaithfullyFlat_of_faithfullyFlat`:
   flatness of the underlying ring homomorphism suffices.
@@ -87,6 +92,47 @@ theorem isFaithfullyFlat_iff (f : Hom P Q) :
     f.IsFaithfullyFlat ↔
       IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module :=
   Iff.rfl
+
+section Algebra
+
+variable [Algebra A B]
+
+/-- If a map of prisms `f` has the structure map of the `A`-algebra `B` as its underlying ring
+homomorphism, the target of `f` as a module over the source is the `A`-module `B`. -/
+noncomputable def moduleIso (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
+    f.module ≅ .of A B :=
+  (ModuleCat.restrictScalarsCongr h).app (.of B B) ≪≫
+    ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B
+
+/-- `moduleIso` is the identity on elements. -/
+@[simp]
+theorem moduleIso_hom_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
+    (f.moduleIso h).hom b = b :=
+  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := A) (S := B) B b
+
+/-- The inverse of `moduleIso` is the identity on elements. -/
+@[simp]
+theorem moduleIso_inv_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
+    (f.moduleIso h).inv b = b :=
+  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := A) (S := B) B b
+
+/-- A map of prisms whose underlying ring homomorphism is the structure map of an `A`-algebra `B` is
+flat exactly when `B` is `(p, I)`-completely flat over `A`. -/
+theorem isFlat_iff_of_toRingHom_eq_algebraMap (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
+    f.IsFlat ↔ IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) (.of A B) :=
+  ⟨fun hf ↦ (f.isFlat_iff.1 hf).of_iso (f.moduleIso h),
+    fun hB ↦ f.isFlat_iff.2 (hB.of_iso (f.moduleIso h).symm)⟩
+
+/-- A map of prisms whose underlying ring homomorphism is the structure map of an `A`-algebra `B` is
+faithfully flat exactly when `B` is `(p, I)`-completely faithfully flat over `A`. -/
+theorem isFaithfullyFlat_iff_of_toRingHom_eq_algebraMap (f : Hom P Q)
+    (h : f.toRingHom = algebraMap A B) :
+    f.IsFaithfullyFlat ↔
+      IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) (.of A B) :=
+  ⟨fun hf ↦ (f.isFaithfullyFlat_iff.1 hf).of_iso (f.moduleIso h),
+    fun hB ↦ f.isFaithfullyFlat_iff.2 (hB.of_iso (f.moduleIso h).symm)⟩
+
+end Algebra
 
 /-- `B` is flat as an `A`-module through a map of prisms `f` exactly when the underlying ring
 homomorphism is flat. This holds by `Iff.rfl`: the module structure that

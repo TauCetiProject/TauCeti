@@ -177,6 +177,13 @@ theorem ofComp_toRingHom {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+
     (ofComp f g h hh hc).toRingHom = h :=
   (rfl)
 
+/-- `ofComp f g h hh hc` acts on elements as `h`. -/
+@[simp]
+theorem ofComp_apply {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
+    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) (x : B) :
+    ofComp f g h hh hc x = h x :=
+  (rfl)
+
 @[simp]
 theorem ofComp_comp {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
     (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) :
@@ -202,6 +209,14 @@ theorem toBaseChange_toRingHom
     (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
     (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
     (toBaseChange hf hB ht).toRingHom = algebraMap A B :=
+  (rfl)
+
+/-- The map to the extended prism acts on elements as the structure map of the algebra. -/
+@[simp]
+theorem toBaseChange_apply
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) (a : A) :
+    toBaseChange hf hB ht a = algebraMap A B a :=
   (rfl)
 
 end BaseChange

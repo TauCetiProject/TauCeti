@@ -89,9 +89,9 @@ private lemma homologyCoefficients_of_isSMulRegular {N : ModuleCat.{u} A} (hr : 
   have hS := hr.smulShortComplex_shortExact
   have hmap (n : ℤ) (y : (P.homologyCoefficients n).obj N) :
       (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y :=
-    CochainComplex.homologyCoefficients_map_smul_id _ r y
+    HomologicalComplex.homologyCoefficients_map_smul_id _ r y
   refine ⟨fun n hn ↦ ?_, fun y z hyz ↦ P.injective_homologyCoefficients_map_f hP hS
-    (n := -1) (by simp) (h (-1) (by simp)) (by rw [hmap, hmap]; exact hyz)⟩
+    (i := -1) (by simp) (h (-1) (by simp)) (by rw [hmap, hmap]; exact hyz)⟩
   -- `r` acts surjectively on `Hⁿ(N ⊗ P)`, which is therefore zero.
   have : Subsingleton ((P.homologyCoefficients n).obj (ModuleCat.smulShortComplex N r).X₃) :=
     ModuleCat.subsingleton_of_isZero (h n hn)
@@ -131,16 +131,17 @@ private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
       rw [Ideal.span_singleton_pow, eq_bot_iff, Submodule.smul_le]
       intro a ha y _
       obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
-      rw [mul_smul, CochainComplex.smul_homologyCoefficients_eq_zero (f := r ^ k)
+      rw [mul_smul, HomologicalComplex.smul_homologyCoefficients_eq_zero (f := r ^ k)
         (fun x ↦ Submodule.smul_torsionBy _ x), smul_zero]
       exact zero_mem _
   obtain ⟨hzero, hreg⟩ := homologyCoefficients_of_isSMulRegular hP (N := S.X₃) hr
-    (P.isDerivedComplete_homologyCoefficients_X₃ hP hS hT hc) h₂
+    (fun n ↦ P.isDerivedComplete_homologyCoefficients_X₃ hP hS (i := n) rfl (hT n) (hc n) (hT _)
+      (hc _)) h₂
   refine ⟨fun n hn ↦ P.isZero_homologyCoefficients_X₂ hP hS (h₁ n hn) (hzero n hn),
     fun m y hy ↦ ?_⟩
   obtain ⟨z, rfl⟩ := (P.exact_homologyCoefficients hP hS 0 y).1 <|
     (hreg.pow m).right_eq_zero_of_smul (by rw [← map_smul, hy, map_zero])
-  rw [← map_smul, CochainComplex.smul_homologyCoefficients_eq_zero
+  rw [← map_smul, HomologicalComplex.smul_homologyCoefficients_eq_zero
     (fun x ↦ Submodule.smul_torsionBy _ x), map_zero]
 
 /-- The map `A → I`, `1 ↦ a`, as a morphism of `A`-modules. -/
@@ -155,14 +156,14 @@ private lemma eq_zero_of_forall_smul_homologyCoefficients_eq_zero [Module.Invert
   let H := P.homologyCoefficients n
   -- The class of `a ⊗ x` with coefficients in `I` vanishes, as its image is `a • x`.
   have h0 (a : I) : H.map (ofElem a) x = 0 := h <| by
-    rw [CochainComplex.homologyCoefficients_map_map_eq_smul (c := (a : A)) (by ext; simp) x,
+    rw [HomologicalComplex.homologyCoefficients_map_map_eq_smul (a := (a : A)) (by ext; simp) x,
       hx a a.property, map_zero]
   -- The values `φ a` generate the unit ideal.
   have h3 (t : Module.Dual A I ⊗[A] I) : contractLeft A I t • x = 0 := by
     induction t with
     | add s t hs ht => rw [map_add, add_smul, hs, ht, add_zero]
     | tmul φ a =>
-      rw [contractLeft_apply, ← CochainComplex.homologyCoefficients_map_map_eq_smul
+      rw [contractLeft_apply, ← HomologicalComplex.homologyCoefficients_map_map_eq_smul
         (u := ofElem a) (v := ModuleCat.ofHom φ) (by ext; simp) x, h0 a, map_zero]
   obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := A) (M := I)).2 1
   simpa [ht] using h3 t
@@ -185,8 +186,9 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
   have hI : I.FG := Module.Finite.iff_fg.1 inferInstance
   let S := I.quotientShortComplex
   have hS : S.ShortExact := I.shortExact_quotientShortComplex
-  have hcQ := P.isDerivedComplete_homologyCoefficients_X₃ hP hS
-    (fun n ↦ P.isDerivedComplete_homologyCoefficients_of_projective _ (hc n)) hc
+  have hcI (n : ℤ) := P.isDerivedComplete_homologyCoefficients_of_projective (.of A I) (hc n)
+  have hcQ (n : ℤ) := P.isDerivedComplete_homologyCoefficients_X₃ hP hS (i := n) rfl (hcI n) (hc n)
+    (hcI _) (hc _)
   have hk' (m : ℕ) (x : A ⧸ I) (hx : r ^ m • x = 0) : r ^ k • x = 0 := by
     obtain ⟨x, rfl⟩ := I.mkQ_surjective x
     rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx ⊢
@@ -206,11 +208,11 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
     have := (hc n).of_le le_sup_right |>.subsingleton_of_smul_top_eq_top hI <|
       top_unique fun x _ ↦ by
         obtain ⟨y, rfl⟩ := (P.exact_homologyCoefficients hP hS n x).1 (Subsingleton.elim _ _)
-        exact CochainComplex.homologyCoefficients_map_subtype_mem_smul_top y
+        exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
     exact ModuleCat.isZero_of_subsingleton _
   refine ⟨hzero, fun x hx ↦ ?_, fun m x hx ↦ ?_⟩
   · exact eq_zero_of_forall_smul_homologyCoefficients_eq_zero
-      (P.injective_homologyCoefficients_map_f hP hS (n := -1) (by simp) (h₁ (-1) (by simp))) hx
+      (P.injective_homologyCoefficients_map_f hP hS (i := -1) (by simp) (h₁ (-1) (by simp))) hx
   · -- Multiples of `I` die with coefficients in `A ⧸ I`, and conversely.
     have h0 (y : (P.homologyCoefficients 0).obj (.of A A))
         (hy : y ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A)))) :
@@ -218,13 +220,13 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
       induction hy using Submodule.smul_induction_on' with
       | smul a ha y _ =>
         rw [map_smul]
-        exact CochainComplex.smul_homologyCoefficients_eq_zero (fun x ↦ @hkill x ⟨a, ha⟩) _
+        exact HomologicalComplex.smul_homologyCoefficients_eq_zero (fun x ↦ @hkill x ⟨a, ha⟩) _
       | add y _ z _ hy hz => rw [map_add, hy, hz, add_zero]
     obtain ⟨y, hy⟩ := (P.exact_homologyCoefficients hP hS 0 (r ^ k • x)).1 <| by
       rw [map_smul]
       exact h₂ m _ (by rw [← map_smul]; exact h0 _ hx)
     rw [← hy]
-    exact CochainComplex.homologyCoefficients_map_subtype_mem_smul_top y
+    exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
 
 end Complex
 

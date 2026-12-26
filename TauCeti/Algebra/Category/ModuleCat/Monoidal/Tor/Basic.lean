@@ -193,10 +193,11 @@ universe u
 
 variable {A : Type u} [CommRing A] {M : ModuleCat.{u} A}
 
-/-- `Tor(X, M)` is the homology of the complex `X ⊗ P`, for a projective resolution `P` of `M`. -/
+/-- `Tor(X, M)` is the homology of `P` with coefficients in `X`, for a projective resolution `P` of
+`M`. -/
 private lemma isZero_Tor_iff (P : ProjectiveResolution M) (X : ModuleCat.{u} A) (n : ℕ) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj X).obj M) ↔
-      IsZero ((P.complex.tensorCoefficients.obj X).homology n) :=
+      IsZero ((P.complex.homologyCoefficients n).obj X) :=
   ⟨fun h ↦ h.of_iso (P.isoLeftDerivedObj _ n).symm, fun h ↦ h.of_iso (P.isoLeftDerivedObj _ n)⟩
 
 /-- `Tor_{n+1}(X, M)` vanishes exactly when `X ⊗ P` is exact in degree `n + 1`. -/
@@ -206,7 +207,7 @@ private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u
         (P.complex.d (n + 1) n).hom.lTensor X y = 0 →
         ∃ z : (X ⊗ P.complex.X (n + 2) : ModuleCat.{u} A),
           (P.complex.d (n + 2) (n + 1)).hom.lTensor X z = y := by
-  rw [isZero_Tor_iff P, ← HomologicalComplex.exactAt_iff_isZero_homology,
+  rw [isZero_Tor_iff P, HomologicalComplex.isZero_homologyCoefficients_iff_exactAt,
     HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
   simp only [HomologicalComplex.shortComplexFunctor'_obj_X₁,
@@ -277,9 +278,8 @@ theorem isZero_Tor_X₁ {n : ℕ}
     (h₂ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₂).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₁).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₃ h₂ ⊢
-  exact (hT.homology_exact₁ (n + 1) n rfl).isZero_X₂ (h₃.eq_of_src _ _) (h₂.eq_of_tgt _ _)
+  exact P.complex.isZero_homologyCoefficients_X₁ (fun _ ↦ .of_projective) hS rfl h₃ h₂
 
 /-- **`Tor` is half exact in the first variable**: for a short exact sequence
 `0 → X₁ → X₂ → X₃ → 0`, if `Tor_n(X₁, M)` and `Tor_n(X₃, M)` vanish then so does `Tor_n(X₂, M)`. -/
@@ -287,9 +287,8 @@ theorem isZero_Tor_X₂ {n : ℕ} (h₁ : IsZero (((Tor (ModuleCat.{u} A) n).obj
     (h₃ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₃).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₂).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₁ h₃ ⊢
-  exact (hT.homology_exact₂ n).isZero_X₂ (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
+  exact P.complex.isZero_homologyCoefficients_X₂ (fun _ ↦ .of_projective) hS h₁ h₃
 
 /-- **Dimension shifting for `Tor` in the first variable**: for a short exact sequence
 `0 → X₁ → X₂ → X₃ → 0`, if `Tor_{n+1}(X₂, M)` and `Tor_n(X₁, M)` vanish then so does
@@ -299,16 +298,14 @@ theorem isZero_Tor_succ_X₃ {n : ℕ}
     (h₁ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₁).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj S.X₃).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₁ h₂ ⊢
-  exact (hT.homology_exact₃ (n + 1) n rfl).isZero_X₂ (h₂.eq_of_src _ _) (h₁.eq_of_tgt _ _)
+  exact P.complex.isZero_homologyCoefficients_X₃ (fun _ ↦ .of_projective) hS rfl h₂ h₁
 
 omit hS in
 /-- In degree zero, the homology of `X ⊗ P` is isomorphic to `X ⊗ M` through
-`fromLeftDerivedZero'`, so `H₀(S.f ⊗ P)` is a monomorphism precisely when `S.f ⊗ M` is
-injective. -/
-private lemma mono_homologyMap_zero_iff (P : ProjectiveResolution M) :
-    Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
+`fromLeftDerivedZero'`, so `H₀(S.f ⊗ P)` is injective precisely when `S.f ⊗ M` is. -/
+private lemma injective_homologyCoefficients_zero_map_iff (P : ProjectiveResolution M) :
+    Function.Injective ((P.complex.homologyCoefficients 0).map S.f) ↔
       Function.Injective (S.f.hom.rTensor M) := by
   let p : P.complex.X 0 ⟶ M := P.π.f 0
   let d (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).opcycles 0 ⟶ X ⊗ M :=
@@ -346,11 +343,9 @@ theorem isZero_Tor_one_X₃ (h₂ : IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X�
     (h₁ : Function.Injective (S.f.hom.rTensor M)) :
     IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X₃).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₂ ⊢
-  have := (mono_homologyMap_zero_iff M P).2 h₁
-  have hδ : hT.δ 1 0 rfl = 0 := (hT.homology_exact₁ 1 0 rfl).mono_g_iff.1 this
-  exact (hT.homology_exact₃ 1 0 rfl).isZero_X₂ (h₂.eq_of_src _ _) hδ
+  exact P.complex.isZero_homologyCoefficients_X₃_of_injective (fun _ ↦ .of_projective) hS
+    (j := 0) rfl h₂ ((injective_homologyCoefficients_zero_map_iff M P).2 h₁)
 
 /-- **Injectivity of a tensor product from `Tor₁` of the cokernel**: for a short exact sequence
 `0 → X₁ → X₂ → X₃ → 0`, if `Tor₁(X₃, M)` vanishes then `X₁ ⊗ M → X₂ ⊗ M` is injective. -/
@@ -358,10 +353,9 @@ theorem rTensor_injective_of_isZero_Tor_one
     (h₃ : IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X₃).obj M)) :
     Function.Injective (S.f.hom.rTensor M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₃
-  exact (mono_homologyMap_zero_iff M P).1
-    ((hT.homology_exact₁ 1 0 rfl).mono_g_iff.2 (h₃.eq_of_src _ _))
+  exact (injective_homologyCoefficients_zero_map_iff M P).1 <|
+    P.complex.injective_homologyCoefficients_map_f (fun _ ↦ .of_projective) hS (i := 1) rfl h₃
 
 end CategoryTheory.ShortComplex.ShortExact
 
@@ -430,9 +424,8 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
       (extendRestrictScalarsAdj.{u, u, u} f)
   let Q := projectiveResolution N
   let Q' := (extendScalars.{u, u, u} f).mapProjectiveResolution Q
-  rw [isZero_Tor_iff Q, isZero_Tor_iff Q', ← HomologicalComplex.exactAt_iff_isZero_homology,
-    ← HomologicalComplex.exactAt_iff_isZero_homology]
-  exact Q.complex.exactAt_tensorCoefficients_restrictScalars_iff f M n
+  rw [isZero_Tor_iff Q, isZero_Tor_iff Q']
+  exact Q.complex.isZero_homologyCoefficients_restrictScalars_iff f M n
 
 /-- If `Torₙ^A(B, N) = 0` along `f : A →+* B`, then `Torₙ^A(P, N) = 0` for every projective
 `B`-module `P`: `P` is a retract of a free `B`-module, and restriction of scalars and `Torₙ^A(-, N)`

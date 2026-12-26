@@ -159,11 +159,6 @@ section Algebra
 
 variable [Algebra A B] (hf : IsDeltaMap p (algebraMap A B))
 
-/-- The target of a map of prisms, as a module over the source, is the target algebra. -/
-private def moduleIso {Q : Prism p B} (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
-    f.module ≅ .of A B :=
-  eqToIso (by rw [Hom.module, h]) ≪≫ ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B
-
 include hf in
 /-- A `(p, I)`-completely flat and derived `(p, I)`-complete `δ`-algebra over a bounded prism
 `(A, I)` is the target of a map of prisms. -/
@@ -187,10 +182,10 @@ theorem IsBounded.exists_hom_isFlat_iff (hP : P.IsBounded) :
       IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) B ∧
         IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) (.of A B) := by
   refine ⟨fun ⟨Q, f, hfB, h⟩ ↦ ⟨f.isDerivedComplete_module.of_linearEquiv
-    (moduleIso f hfB).toLinearEquiv, (f.isFlat_iff.1 h).of_iso (moduleIso f hfB)⟩,
+    (f.moduleIso hfB).toLinearEquiv, (f.isFlat_iff_of_toRingHom_eq_algebraMap hfB).1 h⟩,
     fun ⟨hB, h⟩ ↦ ?_⟩
   obtain ⟨Q, f, hfB⟩ := hP.exists_hom_toRingHom_eq hf hB h
-  exact ⟨Q, f, hfB, f.isFlat_iff.2 (h.of_iso (moduleIso f hfB).symm)⟩
+  exact ⟨Q, f, hfB, (f.isFlat_iff_of_toRingHom_eq_algebraMap hfB).2 h⟩
 
 include hf in
 /-- **Completely faithfully flat `δ`-algebras are faithfully flat maps of prisms** (Bhatt and
@@ -202,10 +197,10 @@ theorem IsBounded.exists_hom_isFaithfullyFlat_iff (hP : P.IsBounded) :
       IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) B ∧
         IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) (.of A B) := by
   refine ⟨fun ⟨Q, f, hfB, h⟩ ↦ ⟨f.isDerivedComplete_module.of_linearEquiv
-    (moduleIso f hfB).toLinearEquiv,
-      (f.isFaithfullyFlat_iff.1 h).of_iso (moduleIso f hfB)⟩, fun ⟨hB, h⟩ ↦ ?_⟩
+    (f.moduleIso hfB).toLinearEquiv, (f.isFaithfullyFlat_iff_of_toRingHom_eq_algebraMap hfB).1 h⟩,
+    fun ⟨hB, h⟩ ↦ ?_⟩
   obtain ⟨Q, f, hfB⟩ := hP.exists_hom_toRingHom_eq hf hB h.isCompletelyFlatModule
-  exact ⟨Q, f, hfB, f.isFaithfullyFlat_iff.2 (h.of_iso (moduleIso f hfB).symm)⟩
+  exact ⟨Q, f, hfB, (f.isFaithfullyFlat_iff_of_toRingHom_eq_algebraMap hfB).2 h⟩
 
 end Algebra
 

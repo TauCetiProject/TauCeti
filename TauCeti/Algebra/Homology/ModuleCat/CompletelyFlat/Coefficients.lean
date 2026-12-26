@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Coefficients
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Tensor.Single
 import TauCeti.Algebra.Module.Torsion.IdealPower
 
 /-!
@@ -19,8 +20,8 @@ import TauCeti.Algebra.Module.Torsion.IdealPower
 
 Let `P` be a K-flat complex of flat modules over a commutative ring `A` which is `I`-completely flat
 for an ideal `I`, that is, `P ⊗_A A/I` is quasi-isomorphic to a flat `A/I`-module in degree zero.
-Then the cohomology of `P` with coefficients (`CochainComplex.homologyCoefficients`) in a module
-killed by a power of `I` is concentrated in degree zero. This is the version for unbounded complexes
+Then the cohomology of `P` with coefficients (`HomologicalComplex.homologyCoefficients`) in a
+module killed by a power of `I` is concentrated in degree zero. This is the version for unbounded complexes
 of `TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_isTorsionBySet`.
 
 ## Main results

@@ -20,6 +20,7 @@ Let `P` be a complex, of any shape, in a monoidal preadditive category `C`. For 
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficients P`: the functor `N ↦ N ⊗ P`.
+* `HomologicalComplex.tensorCoefficientsUnitIso P`: the complex `𝟙_ C ⊗ P` is `P`.
 -/
 
 public section
@@ -60,5 +61,19 @@ instance additive_tensorCoefficients : P.tensorCoefficients.Additive where
 
 instance linear_tensorCoefficients (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] :
     P.tensorCoefficients.Linear R where
+
+/-- The complex `𝟙_ C ⊗ P` is `P`. -/
+def tensorCoefficientsUnitIso : P.tensorCoefficients.obj (𝟙_ C) ≅ P :=
+  Hom.isoOfComponents (fun i ↦ λ_ (P.X i)) fun i j _ ↦ (leftUnitor_naturality (P.d i j)).symm
+
+/-- In each degree, `tensorCoefficientsUnitIso` is the left unitor. -/
+theorem tensorCoefficientsUnitIso_hom_f (i : ι) :
+    P.tensorCoefficientsUnitIso.hom.f i = (λ_ (P.X i)).hom :=
+  (rfl)
+
+/-- In each degree, the inverse of `tensorCoefficientsUnitIso` is the inverse left unitor. -/
+theorem tensorCoefficientsUnitIso_inv_f (i : ι) :
+    P.tensorCoefficientsUnitIso.inv.f i = (λ_ (P.X i)).inv :=
+  (rfl)
 
 end HomologicalComplex

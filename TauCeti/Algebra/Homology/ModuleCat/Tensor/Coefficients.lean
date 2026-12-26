@@ -7,38 +7,67 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
-# Tensoring a complex of flat modules with a module of coefficients
+# Tensoring a complex of modules with a module of coefficients
 
-Let `P` be a complex of modules over a commutative ring `A`, of any shape. If the terms of `P` are
-flat, the functor `N ↦ N ⊗_A P` (`HomologicalComplex.tensorCoefficients P`) takes short exact
-sequences of modules to short exact sequences of complexes. For any `P`, the complex `N ⊗_A P` for a
-module `N` over an `A`-algebra `S` can be computed over `S`, from the extension of scalars of `P`.
+Let `P` be a complex of modules over a commutative ring `A`, of any shape. For an `A`-module `N`,
+the *homology of `P` with coefficients in `N`* is the homology of the complex `N ⊗_A P`, whose terms
+are `N ⊗_A Pᵢ`. It is an `A`-linear functor of `N`, and `N = A` gives the homology of `P`. If the
+terms of `P` are flat, a short exact sequence of coefficients gives a long exact sequence. For `P` a
+projective resolution of a module `M` this is `Tor(N, M)`; for `P` a K-flat cochain complex of
+modules, `N ⊗_A P` computes the derived tensor product of `N` with `P`.
+
+For any `P`, the complex `N ⊗_A P` for a module `N` over an `A`-algebra `S` can be computed over `S`,
+from the extension of scalars of `P`.
+
+The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
+`TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients`.
 
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficientsRestrictScalarsIso`: `N ⊗_S (S ⊗_A P) ≅ N ⊗_A P`.
+* `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗_A P)`.
+* `HomologicalComplex.homologyCoefficientsUnitIso`: `Hᵢ(A ⊗_A P) ≅ Hᵢ(P)`.
 
 ## Main results
 
 * `HomologicalComplex.shortExact_map_tensorCoefficients`: exactness for `P` with flat terms.
 * `HomologicalComplex.exactAt_tensorCoefficients_restrictScalars_iff`: `N ⊗_A P` is exact in a given
   degree if and only if `N ⊗_S (S ⊗_A P)` is.
+* `HomologicalComplex.homologyCoefficients_map_smul_id`,
+  `HomologicalComplex.smul_homologyCoefficients_eq_zero`: scalars act on homology with coefficients
+  through the coefficients.
+* `HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top`: for a finitely generated
+  projective ideal `I`, the image of `Hᵢ(I ⊗_A P)` in `Hᵢ(A ⊗_A P)` lies in `I Hᵢ(A ⊗_A P)`.
+* `HomologicalComplex.isZero_homologyCoefficients_restrictScalars_iff`: vanishing under change of
+  rings.
+* `HomologicalComplex.exact_homologyCoefficients` and
+  `HomologicalComplex.exists_exact_exact_homologyCoefficients`: the long exact sequence.
+* `HomologicalComplex.isZero_homologyCoefficients_X₁`,
+  `HomologicalComplex.isZero_homologyCoefficients_X₂`,
+  `HomologicalComplex.isZero_homologyCoefficients_X₃` and
+  `HomologicalComplex.injective_homologyCoefficients_map_f`: consequences of vanishing.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory TauCeti
+open scoped TensorProduct
 
 universe u
 
@@ -100,5 +129,193 @@ theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S]
       K.ExactAt i :=
     (K.sc i).exact_map_iff_of_faithful (ModuleCat.restrictScalars.{u} f)
   exact ⟨fun hP ↦ h.1 (hP.of_iso e.symm), fun hK ↦ (h.2 hK).of_iso e⟩
+
+/-- **Homology with coefficients**: the functor sending an `A`-module `N` to `Hᵢ(N ⊗_A P)`. -/
+abbrev homologyCoefficients (i : ι) : ModuleCat.{u} A ⥤ ModuleCat.{u} A :=
+  P.tensorCoefficients ⋙ homologyFunctor _ c i
+
+instance additive_homologyCoefficients (i : ι) : (P.homologyCoefficients i).Additive :=
+  inferInstanceAs (_ ⋙ _).Additive
+
+instance linear_homologyCoefficients (i : ι) : (P.homologyCoefficients i).Linear A :=
+  inferInstanceAs ((_ ⋙ _).Linear A)
+
+/-- Homology with coefficients in `N` vanishes in degree `i` exactly when `N ⊗_A P` is exact
+there. -/
+theorem isZero_homologyCoefficients_iff_exactAt (N : ModuleCat.{u} A) (i : ι) :
+    IsZero ((P.homologyCoefficients i).obj N) ↔ (P.tensorCoefficients.obj N).ExactAt i :=
+  (exactAt_iff_isZero_homology _ i).symm
+
+/-! ### Coefficients in the ring -/
+
+/-- `tensorCoefficientsUnitIso` sends `a ⊗ x` to `a • x`. -/
+@[simp]
+theorem tensorCoefficientsUnitIso_hom_f_tmul (i : ι) (a : A) (x : P.X i) :
+    P.tensorCoefficientsUnitIso.hom.f i (a ⊗ₜ[A] x) = a • x :=
+  (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_hom_f i) _).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_hom_apply a x)
+
+/-- The inverse of `tensorCoefficientsUnitIso` sends `x` to `1 ⊗ x`. -/
+@[simp]
+theorem tensorCoefficientsUnitIso_inv_f_apply (i : ι) (x : P.X i) :
+    P.tensorCoefficientsUnitIso.inv.f i x = (1 : A) ⊗ₜ[A] x :=
+  (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_inv_f i) x).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_inv_apply x)
+
+/-- Homology with coefficients in `A` is the homology of the complex. -/
+def homologyCoefficientsUnitIso (i : ι) :
+    (P.homologyCoefficients i).obj (𝟙_ _) ≅ P.homology i :=
+  (homologyFunctor _ _ i).mapIso P.tensorCoefficientsUnitIso
+
+/-- `homologyCoefficientsUnitIso` is induced by `tensorCoefficientsUnitIso`. -/
+@[simp]
+theorem homologyCoefficientsUnitIso_hom (i : ι) :
+    (P.homologyCoefficientsUnitIso i).hom = homologyMap P.tensorCoefficientsUnitIso.hom i :=
+  (rfl)
+
+/-- The inverse of `homologyCoefficientsUnitIso` is induced by that of
+`tensorCoefficientsUnitIso`. -/
+@[simp]
+theorem homologyCoefficientsUnitIso_inv (i : ι) :
+    (P.homologyCoefficientsUnitIso i).inv = homologyMap P.tensorCoefficientsUnitIso.inv i :=
+  (rfl)
+
+/-! ### Scalars -/
+
+variable {P} in
+/-- A scalar acts on homology with coefficients in `N` through its action on `N`. -/
+theorem homologyCoefficients_map_smul_id (N : ModuleCat.{u} A) (f : A) {i : ι}
+    (y : (P.homologyCoefficients i).obj N) :
+    (P.homologyCoefficients i).map (f • 𝟙 N) y = f • y := by
+  rw [Functor.map_smul, CategoryTheory.Functor.map_id]
+  simp
+
+variable {P} in
+/-- If the composite `u ≫ v` is multiplication by `a`, so is the composite of the induced maps on
+homology with coefficients. -/
+theorem homologyCoefficients_map_map_eq_smul {X Y : ModuleCat.{u} A} {u : X ⟶ Y} {v : Y ⟶ X}
+    {a : A} (h : u ≫ v = a • 𝟙 X) {i : ι} (y : (P.homologyCoefficients i).obj X) :
+    (P.homologyCoefficients i).map v ((P.homologyCoefficients i).map u y) = a • y := by
+  rw [← ModuleCat.comp_apply, ← Functor.map_comp, h, homologyCoefficients_map_smul_id]
+
+variable {P} in
+/-- For a finitely generated projective ideal `I`, the image of homology with coefficients in `I`
+in homology with coefficients in `A` lies in `I Hᵢ(A ⊗ P)`. -/
+theorem homologyCoefficients_map_subtype_mem_smul_top {I : Ideal A} [Module.Finite A I]
+    [Module.Projective A I] {i : ι} (y : (P.homologyCoefficients i).obj (.of A I)) :
+    (P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype) y ∈
+      I • (⊤ : Submodule A ((P.homologyCoefficients i).obj (.of A A))) := by
+  obtain ⟨m, b, φ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := I)
+  have hι : ModuleCat.ofHom I.subtype = ∑ i, (b i : A) • ModuleCat.ofHom (φ i) := by
+    ext x : 2
+    simpa [mul_comm] using congrArg Subtype.val (hb x).symm
+  rw [hι, Functor.map_sum]
+  simp only [Functor.map_smul, ModuleCat.hom_sum, ModuleCat.hom_smul, LinearMap.sum_apply,
+    LinearMap.smul_apply]
+  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (b i).property Submodule.mem_top
+
+variable {P} in
+/-- If `f` acts as zero on `N`, it acts as zero on homology with coefficients in `N`. -/
+theorem smul_homologyCoefficients_eq_zero {N : ModuleCat.{u} A} {f : A}
+    (hf : ∀ x : N, f • x = 0) {i : ι} (y : (P.homologyCoefficients i).obj N) : f • y = 0 := by
+  have h : f • 𝟙 N = 0 := by ext x; exact hf x
+  rw [← homologyCoefficients_map_smul_id, h, Functor.map_zero]
+  simp
+
+/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. The
+homology of `P` with coefficients in the restriction of `N` to `A` vanishes in degree `i` if and
+only if the homology of the extension of scalars of `P` with coefficients in `N` does. -/
+theorem isZero_homologyCoefficients_restrictScalars_iff {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) (i : ι) :
+    IsZero ((P.homologyCoefficients i).obj ((ModuleCat.restrictScalars f).obj N)) ↔
+      IsZero (((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
+        P).homologyCoefficients i).obj N) :=
+  (P.isZero_homologyCoefficients_iff_exactAt _ i).trans <|
+    (P.exactAt_tensorCoefficients_restrictScalars_iff f N i).trans <|
+      (isZero_homologyCoefficients_iff_exactAt _ N i).symm
+
+/-! ### The long exact sequence -/
+
+section LongExactSequence
+
+variable (hP : ∀ i, Module.Flat A (P.X i)) {S : ShortComplex (ModuleCat.{u} A)}
+  (hS : S.ShortExact)
+include hP hS
+
+/-- The long exact sequence of coefficients at `Hᵢ(X₂ ⊗ P)`. -/
+theorem exact_homologyCoefficients (i : ι) :
+    Function.Exact ((P.homologyCoefficients i).map S.f) ((P.homologyCoefficients i).map S.g) :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i)
+
+/-- The long exact sequence of coefficients at `Hᵢ(X₃ ⊗ P)` and `Hⱼ(X₁ ⊗ P)`, where the
+differential of `P` goes from degree `i` to degree `j`. -/
+theorem exists_exact_exact_homologyCoefficients {i j : ι} (h : c.Rel i j) :
+    ∃ δ : (P.homologyCoefficients i).obj S.X₃ ⟶ (P.homologyCoefficients j).obj S.X₁,
+      Function.Exact ((P.homologyCoefficients i).map S.g) δ ∧
+        Function.Exact δ ((P.homologyCoefficients j).map S.f) :=
+  have h' := P.shortExact_map_tensorCoefficients hP hS
+  ⟨h'.δ i j h, (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      (h'.homology_exact₃ i j h),
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (h'.homology_exact₁ i j h)⟩
+
+/-- If homology with coefficients in the outer terms of a short exact sequence vanishes in degree
+`i`, so does homology with coefficients in the middle term. -/
+theorem isZero_homologyCoefficients_X₂ {i : ι}
+    (h₁ : IsZero ((P.homologyCoefficients i).obj S.X₁))
+    (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
+    IsZero ((P.homologyCoefficients i).obj S.X₂) :=
+  ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i).isZero_of_both_zeros
+    (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
+
+/-- If homology with coefficients in the last term of a short exact sequence vanishes in degree
+`i`, then homology with coefficients in the first term embeds in that with coefficients in the
+middle term in the next degree `j`. -/
+theorem injective_homologyCoefficients_map_f {i j : ι} (h : c.Rel i j)
+    (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
+    Function.Injective ((P.homologyCoefficients j).map S.f) := by
+  obtain ⟨δ, -, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
+  have := ModuleCat.subsingleton_of_isZero h₃
+  refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
+  obtain ⟨z, rfl⟩ := (hδ y).1 hy
+  rw [Subsingleton.elim z 0, map_zero]
+
+/-- If homology with coefficients vanishes for the last term of a short exact sequence in degree `i`
+and for the middle term in the next degree `j`, then it vanishes for the first term in degree
+`j`. -/
+theorem isZero_homologyCoefficients_X₁ {i j : ι} (h : c.Rel i j)
+    (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃))
+    (h₂ : IsZero ((P.homologyCoefficients j).obj S.X₂)) :
+    IsZero ((P.homologyCoefficients j).obj S.X₁) :=
+  have := ModuleCat.subsingleton_of_isZero h₂
+  have := (P.injective_homologyCoefficients_map_f hP hS h h₃).subsingleton
+  ModuleCat.isZero_of_subsingleton _
+
+/-- If homology with coefficients in the middle term of a short exact sequence vanishes in degree
+`i`, and homology with coefficients in the first term embeds in that with coefficients in the middle
+term in the next degree `j`, then homology with coefficients in the last term vanishes in degree
+`i`. -/
+theorem isZero_homologyCoefficients_X₃_of_injective {i j : ι} (h : c.Rel i j)
+    (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
+    (hf : Function.Injective ((P.homologyCoefficients j).map S.f)) :
+    IsZero ((P.homologyCoefficients i).obj S.X₃) := by
+  obtain ⟨δ, hg, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
+  have := ModuleCat.subsingleton_of_isZero h₂
+  have : Subsingleton ((P.homologyCoefficients i).obj S.X₃) := subsingleton_of_forall_eq 0 fun x ↦ by
+    obtain ⟨y, rfl⟩ := (hg x).1 (hf (by rw [(hδ _).2 ⟨x, rfl⟩, map_zero]))
+    rw [Subsingleton.elim y 0, map_zero]
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- If homology with coefficients vanishes for the middle term of a short exact sequence in degree
+`i` and for the first term in the next degree `j`, then it vanishes for the last term in degree
+`i`. -/
+theorem isZero_homologyCoefficients_X₃ {i j : ι} (h : c.Rel i j)
+    (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
+    (h₁ : IsZero ((P.homologyCoefficients j).obj S.X₁)) :
+    IsZero ((P.homologyCoefficients i).obj S.X₃) :=
+  have := ModuleCat.subsingleton_of_isZero h₁
+  P.isZero_homologyCoefficients_X₃_of_injective hP hS h h₂ (Function.injective_of_subsingleton _)
+
+end LongExactSequence
 
 end HomologicalComplex
