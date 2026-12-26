@@ -63,8 +63,9 @@ theorem standardObjects_univ_eq_sup_compl (s : Set I) :
 theorem standardObjects_monotone : Monotone (standardObjects P) :=
   ObjectProperty.ofObjOn_monotone (standardQuotient P)
 
-/-- A flag by quotients of projectives excluded at label `i` has no maps to its
-standard quotient. Only the labels occurring in the flag need presentations. -/
+/-- If every candidate indexed by `s` is a quotient of the corresponding projective
+and every label in `s` is excluded at `i`, every map from a module filtered by these
+candidates to the standard quotient at `i` vanishes. -/
 theorem hom_eq_zero_of_hasFiniteFlag_quotients (i : I) {V : I → ModuleCat.{v} R}
     {s : Set I} {M : ModuleCat.{v} R} {E : ExactStructure (ModuleCat.{v} R)}
     (hM : E.hasFiniteFlag (ObjectProperty.ofObjOn V s) M)

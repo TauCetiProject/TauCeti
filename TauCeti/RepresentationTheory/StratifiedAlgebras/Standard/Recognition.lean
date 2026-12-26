@@ -40,8 +40,9 @@ theorem le_standardKernel_of_hasFiniteFlag (i : I) {s : Set I}
     congrArg ModuleCat.Hom.hom this
   exact hom_eq_zero_of_hasFiniteFlag_quotients P i hK hs hp hq _
 
-/-- The kernel of a map is the standard kernel if it has a flag by excluded labels and
-the target receives only zero maps from excluded labels. For an epimorphism,
+/-- The kernel of a map is the standard kernel if it has a flag by quotients of projectives
+at excluded labels and the target receives only zero maps from the generating modules
+at excluded labels. For an epimorphism,
 `standardQuotientIsoOfKerEq` identifies the target with the standard quotient
 compatibly with the projections. -/
 theorem ker_eq_standardKernel_of_hasFiniteFlag (i : I) {N : ModuleCat.{v} R} (p : P i ⟶ N)
