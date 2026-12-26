@@ -534,8 +534,6 @@ theorem contMDiff_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
     have h := isLocalDiffeomorphAt_id_roundedChartedSpace c d hz
     exact h.contMDiffAt_localInverse.congr_of_eventuallyEq h.localInverse_eventuallyEq_right.symm
 
-/-! ### The corner chart -/
-
 /-! ### The faces of the boundary -/
 
 /-- The face `∂M × N°` of the rounded product, as a map into its boundary. -/
