@@ -495,6 +495,34 @@ theorem simpleTorus_modifiedDatum (L : ℕ) (hL : 0 < L) (i : ι) :
   simp [simpleTorus_def, ← frobeniusOrder_nsmul_modifiedCoroot]
   ring
 
+/-! ### The parameters `ζᵢ*` of the modified datum -/
+
+/-- If `ζ^(2 L) = 1`, `L ≥ 1`, then `ζᵢ* = ζ^(dᵢ ℓᵢ²)` satisfies `(ζᵢ*)² = 1`. -/
+theorem pow_modifiedDatum_symmetrizer_sq_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
+    (hL : 0 < L) (hζ : ζ ^ (2 * L) = 1) (i : ι) :
+    (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^ 2 = 1 := by
+  rw [← D.frobeniusTarget_sq_eq_one hζ i, D.frobeniusTarget_def, D.modifiedDatum_symmetrizer,
+    mul_comm]
+
+/-- If `ζ^L = 1`, `L ≥ 1`, then `ζᵢ* = ζ^(dᵢ ℓᵢ²)` is `1`. -/
+theorem pow_modifiedDatum_symmetrizer_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
+    (hL : 0 < L) (hζ : ζ ^ L = 1) (i : ι) : ζ ^ (D.modifiedDatum L hL).symmetrizer i = 1 := by
+  rw [← D.toSymmetrizableDatum.frobeniusTarget_eq_one_of_pow_eq_one hζ i,
+    D.toSymmetrizableDatum_frobeniusTarget, D.frobeniusTarget_def, D.modifiedDatum_symmetrizer,
+    mul_comm]
+
+/-- For `ν ∈ X*`, `ζ^⟨ν, ℓᵢ j dᵢ hᵢ⟩ = (ζᵢ*)^(⟨ν, hᵢ*⟩ j)`. -/
+theorem zpow_pairing_simpleTorus_mul {G : Type*} [DivisionMonoid G] (ζ : G) {L : ℕ} (hL : 0 < L)
+    (ν : D.modifiedWeightLattice L) (i : ι) (j : ℤ) :
+    ζ ^ (D.pairing (ν : X) (D.simpleTorus i) * (D.frobeniusOrder L i * j)) =
+      (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^
+        ((D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) * j) := by
+  rw [← zpow_natCast, ← zpow_mul, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
+    D.pairing_coroot_eq_frobeniusOrder_mul hL, D.modifiedDatum_symmetrizer]
+  congr 1
+  push_cast
+  ring
+
 /-! ### Invariance under normalization of the symmetrizer -/
 
 section NormalizeSymmetrizer
