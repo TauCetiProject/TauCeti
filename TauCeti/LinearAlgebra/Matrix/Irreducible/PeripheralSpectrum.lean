@@ -45,8 +45,8 @@ eigenvalue.
 * `Matrix.IsIrreducible.pow_period_eq_of_norm_eq_of_mulVec_eq_smul`: a complex eigenvalue `μ` of
   modulus `r` satisfies `μ ^ d = r ^ d`.
 * `Matrix.IsIrreducible.rootMultiplicity_charpoly_map_eq_one_of_pow_period_eq`: every solution of
-  `μ ^ d = r ^ d` is a simple root of the characteristic polynomial, over any field to which the
-  real numbers map.
+  `μ ^ d = r ^ d` is a simple root of the characteristic polynomial, over any nontrivial
+  commutative ring to which the real numbers map.
 * `Matrix.IsIrreducible.mem_spectrum_and_norm_eq_iff`: the peripheral eigenvalues are the solutions
   of `μ ^ d = r ^ d`.
 * `Matrix.IsIrreducible.mem_spectrum_and_norm_eq_iff_exists_exp`: they are the numbers
@@ -97,16 +97,20 @@ theorem IsIrreducible.pow_period_eq_of_norm_eq_of_mulVec_eq_smul (hA : A.IsIrred
 
 /-- **Simplicity of the peripheral eigenvalues.** Let `A v = r v` for an irreducible real matrix
 `A` of period `d` and a vector `v` with strictly positive entries, and let `f` be a ring map from
-the real numbers to a field. Every `μ` with `μ ^ d = f r ^ d` is a simple root of the
-characteristic polynomial of `A.map f`. -/
-theorem IsIrreducible.rootMultiplicity_charpoly_map_eq_one_of_pow_period_eq {K : Type*} [Field K]
-    (hA : A.IsIrreducible) (i : n) (hv : ∀ j, 0 < v j) (hAv : A *ᵥ v = r • v) (f : ℝ →+* K)
-    {μ : K} (hμ : μ ^ A.period i = f r ^ A.period i) :
+the real numbers to a nontrivial commutative ring. Every `μ` with `μ ^ d = f r ^ d` is a simple
+root of the characteristic polynomial of `A.map f`. -/
+theorem IsIrreducible.rootMultiplicity_charpoly_map_eq_one_of_pow_period_eq {K : Type*}
+    [CommRing K] [Nontrivial K] (hA : A.IsIrreducible) (i : n) (hv : ∀ j, 0 < v j)
+    (hAv : A *ᵥ v = r • v) (f : ℝ →+* K) {μ : K}
+    (hμ : μ ^ A.period i = f r ^ A.period i) :
     (A.map f).charpoly.rootMultiplicity μ = 1 := by
   have : Nonempty n := ⟨i⟩
-  have hr : f r ≠ 0 := (map_ne_zero f).mpr (hA.eigenvalue_pos_of_mulVec_eq_smul hv hAv).ne'
-  rw [← div_mul_cancel₀ μ hr, rootMultiplicity_charpoly_map_mul_of_pow_period_eq_one hA i f
-    (by rw [div_pow, hμ, div_self (pow_ne_zero _ hr)]), charpoly_map,
+  have hr : r ≠ 0 := (hA.eigenvalue_pos_of_mulVec_eq_smul hv hAv).ne'
+  have hmul : f r * f r⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel₀ hr, map_one]
+  have hζ : (μ * f r⁻¹) ^ A.period i = 1 := by
+    rw [mul_pow, hμ, ← mul_pow, mul_comm (f r), hmul, one_pow]
+  rw [← show (μ * f r⁻¹) * f r = μ by rw [mul_assoc, mul_comm (f r⁻¹), hmul, mul_one],
+    rootMultiplicity_charpoly_map_mul_of_pow_period_eq_one hA i f hζ, charpoly_map,
     ← eq_rootMultiplicity_map f.injective, hA.rootMultiplicity_charpoly_eq_one hv hAv]
 
 /-- **The peripheral eigenvalues.** If `A v = r v` for an irreducible real matrix `A` of period
