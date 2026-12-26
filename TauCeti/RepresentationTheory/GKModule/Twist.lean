@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
-public import TauCeti.RepresentationTheory.GKModule.Irreducible
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 
 /-!
 # Twisting a `(𝔤, K)`-module by a character of `K`

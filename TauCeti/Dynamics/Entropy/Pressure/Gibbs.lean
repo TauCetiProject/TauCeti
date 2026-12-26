@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 public import TauCeti.Dynamics.Entropy.Pressure
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 
@@ -32,6 +33,10 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
 
 ## Main results
 
+* `TauCeti.IsGibbsMeasure.exists_pressureNetSum_le`: if there is a finite Gibbs measure, the
+  pressure sums are at most `C exp (n P)`.
+* `TauCeti.IsGibbsMeasure.topologicalPressure_ne_top`: if there is a finite Gibbs measure, the
+  pressure is finite.
 * `TauCeti.IsGibbsMeasure.isOpenPosMeasure`: a Gibbs measure gives positive mass to every nonempty
   open set.
 * `TauCeti.IsGibbsMeasure.hasBowenProperty`: a potential that has a Gibbs measure has the Bowen
@@ -51,7 +56,7 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
 
 public section
 
-open Dynamics MeasureTheory Set
+open Dynamics ExpGrowth Filter MeasureTheory Set
 
 namespace TauCeti
 
@@ -113,6 +118,65 @@ theorem exists_inv_mul_exp_le_measureReal_dynEntourage_ball [IsFiniteMeasure μ]
     exact hp.trans_le (min_le_left _ _)
   exact ⟨K, hK, fun x n hn ↦ (h x n hn).1.trans <|
     measureReal_mono <| SetRel.ball_mono (dynEntourage_monotone T n hsub) x⟩
+
+/-- **Pressure sums of a potential with a Gibbs measure.** If a measurable map has a finite Gibbs
+measure for `φ`, then at every scale `ε > 0` the pressure sums over the `(n, ε)`-nets are at most
+`C exp (n P)`, where `P = (topologicalPressure T φ).toReal` and `C` does not depend on `n`. -/
+theorem exists_pressureNetSum_le [OpensMeasurableSpace X] [IsFiniteMeasure μ]
+    (h : IsGibbsMeasure T φ μ) (hT : Measurable T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C > 0, ∀ n : ℕ, 1 ≤ n → pressureNetSum T φ {p | dist p.1 p.2 ≤ ε} n ≤
+      ENNReal.ofReal (C * Real.exp (n * (topologicalPressure T φ).toReal)) := by
+  obtain ⟨K, hK, h⟩ := h.exists_inv_mul_exp_le_measureReal_dynEntourage_ball hε
+  have hK₀ : 0 < K := one_pos.trans_le hK
+  refine ⟨K * (μ.real univ + 1), by positivity, fun n hn ↦ pressureNetSum_le_iff.2 fun s hs ↦ ?_⟩
+  let P := (topologicalPressure T φ).toReal
+  let B (x : X) : Set X := (dynEntourage T {p | dist p.1 p.2 < ε} n).ball x
+  have hB (x : X) : MeasurableSet (B x) :=
+    have h : B x = ⋂ k < n, T^[k] ⁻¹' Metric.ball (T^[k] x) ε := by
+      ext y
+      simp [B, SetRel.mem_ball, mem_dynEntourage]
+    h ▸ .iInter fun k ↦ .iInter fun _ ↦ hT.iterate k Metric.isOpen_ball.measurableSet
+  -- The open Bowen balls lie in the closed ones, which are disjoint for the points of a net.
+  have hsub (x : X) : B x ⊆ (dynEntourage T {p | dist p.1 p.2 ≤ ε} n).inv.ball x := fun y hy ↦ by
+    simp only [B, SetRel.mem_ball, SetRel.mem_inv, mem_dynEntourage, mem_ofPred_eq] at hy ⊢
+    exact fun k hk ↦ dist_comm (T^[k] y) _ ▸ (hy k hk).le
+  have hdisj : (s : Set X).PairwiseDisjoint B := hs.2.mono hsub
+  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.exp_nonneg _]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hle (x : X) : Real.exp (birkhoffSum T φ n x) ≤ K * Real.exp (n * P) * μ.real (B x) := by
+    have hx := h x n hn
+    rw [Real.exp_add, Real.exp_neg, inv_mul_le_iff₀ hK₀, inv_mul_le_iff₀ (Real.exp_pos _)] at hx
+    exact hx.trans_eq (by ring)
+  calc ∑ x ∈ s, Real.exp (birkhoffSum T φ n x)
+      ≤ ∑ x ∈ s, K * Real.exp (n * P) * μ.real (B x) := Finset.sum_le_sum fun x _ ↦ hle x
+    _ = K * Real.exp (n * P) * μ.real (⋃ x ∈ s, B x) := by
+        rw [← Finset.mul_sum, measureReal_biUnion_finset hdisj fun x _ ↦ hB x]
+    _ ≤ K * Real.exp (n * P) * (μ.real univ + 1) := by
+        gcongr
+        exact (measureReal_mono (subset_univ _)).trans (by linarith)
+    _ = K * (μ.real univ + 1) * Real.exp (n * P) := by ring
+
+/-- **Finiteness of the pressure.** A potential with a finite Gibbs measure for a measurable map has
+pressure `< ∞`. So for finite measures `TauCeti.IsGibbsMeasure` is never the degenerate condition in
+which an infinite pressure is replaced by `0`. -/
+theorem topologicalPressure_ne_top [OpensMeasurableSpace X] [IsFiniteMeasure μ]
+    (h : IsGibbsMeasure T φ μ) (hT : Measurable T) : topologicalPressure T φ ≠ ⊤ := by
+  refine ne_top_of_le_ne_top (EReal.coe_ne_top (topologicalPressure T φ).toReal) ?_
+  refine (topologicalPressure_eq_iSup_basis Metric.uniformity_basis_dist_le T φ).trans_le
+    (iSup₂_le fun ε hε ↦ ?_)
+  obtain ⟨C, hC, hle⟩ := h.exists_pressureNetSum_le hT hε
+  rw [netPressureEntourage_def]
+  calc expGrowthSup (pressureNetSum T φ {p | dist p.1 p.2 ≤ ε})
+      ≤ expGrowthSup fun n : ℕ ↦ ENNReal.ofReal C *
+          EReal.exp (((topologicalPressure T φ).toReal : EReal) * n) := by
+        refine expGrowthSup_eventually_monotone ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
+        refine (hle n hn).trans_eq ?_
+        dsimp only
+        rw [ENNReal.ofReal_mul hC.le, mul_comm (n : ℝ), ← EReal.coe_natCast, ← EReal.coe_mul,
+          EReal.exp_coe]
+    _ = _ := by
+        rw [expGrowthSup_const_mul (ENNReal.ofReal_pos.2 hC).ne' ENNReal.ofReal_ne_top,
+          expGrowthSup_exp]
 
 /-- A Gibbs measure gives positive mass to every nonempty open set. -/
 theorem isOpenPosMeasure (h : IsGibbsMeasure T φ μ) : μ.IsOpenPosMeasure where

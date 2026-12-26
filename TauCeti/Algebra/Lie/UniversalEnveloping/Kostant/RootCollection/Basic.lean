@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Chevalley.Basic
+public import TauCeti.Algebra.Lie.Chevalley.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.RingTheory.DividedPowers.RootString.Signed
 public import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
-public import Mathlib.Algebra.Lie.BaseChange
 import TauCeti.Algebra.Ring.Opposite
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -64,10 +63,9 @@ local notation "e" => (fun i : ι ↦ _root_.UniversalEnvelopingAlgebra.ι ℚ
 commutator relation when their roots add to a root. -/
 theorem ι_root_mul_ι_root_of_root_eq_add {α β γ : ι}
     (hγ : P.root γ = P.root α + P.root β) :
-    e α * e β = e β * e α + c.structConst α β • e γ := by
-  apply TauCeti.UniversalEnvelopingAlgebra.mul_eq_mul_add_zsmul_of_lie_eq (RingHom.id U)
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul,
-    root_lie_root_of_root_eq_add c hγ, TensorProduct.tmul_smul]
+    e α * e β = e β * e α + c.structConst α β • e γ :=
+  TauCeti.UniversalEnvelopingAlgebra.mul_eq_mul_add_zsmul_of_lie_eq (RingHom.id U)
+    (tmul_root_lie_tmul_root_of_root_eq_add c hγ)
 
 /-- The Chevalley commutator relation of root vectors, with the structure constant written as its
 absolute value times its sign. -/
@@ -82,18 +80,15 @@ theorem ι_root_mul_ι_root_of_natAbs_eq {α β γ : ι}
 neither a root nor zero. -/
 theorem commute_ι_root_ι_root {α β : ι}
     (hnot : P.root α + P.root β ∉ Set.range P.root)
-    (hne : P.root α + P.root β ≠ 0) : Commute (e α) (e β) := by
-  apply TauCeti.UniversalEnvelopingAlgebra.commute_of_lie_eq_zero (RingHom.id U)
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul,
-    root_lie_root_of_notMem_of_add_ne_zero c hnot hne, TensorProduct.tmul_zero]
+    (hne : P.root α + P.root β ≠ 0) : Commute (e α) (e β) :=
+  TauCeti.UniversalEnvelopingAlgebra.commute_of_lie_eq_zero (RingHom.id U)
+    (tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero c hnot hne)
 
 private theorem commute_root_of_root_eq_add {α β γ : ι}
     (hγ : P.root γ = P.root α + P.root β)
     (hnot : P.root α + P.root γ ∉ Set.range P.root) : Commute (e α) (e γ) := by
-  let := c.isReduced
-  apply commute_ι_root_ι_root c hnot
-  simpa only [ne_eq, add_eq_zero_iff_eq_neg] using
-    (P.root_ne_and_root_ne_neg_of_root_eq_add hγ).2
+  have := c.isReduced
+  exact commute_ι_root_ι_root c hnot (P.root_add_root_ne_zero_of_root_eq_add hγ)
 
 /-- Nonopposite root vectors whose sum is absent have commuting divided powers. No
 string-length bound is needed, so this applies to independent roots in every type and

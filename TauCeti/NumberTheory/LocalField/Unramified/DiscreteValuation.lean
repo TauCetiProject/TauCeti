@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -35,9 +37,15 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
-  of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
+  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.valuation_algebraMap_breve_lt_one`,
+  `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of `Breve E`,
+  so they are nonzero of valuation less than `1` there, and are not squares in `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.discreteNormalization_algebraMap_of_irreducible`: a uniformizer
+  of `E` has normalized valuation `exp (-1)` in `Breve E`.
+* `Irreducible.isLocalizationAway_breve`: inverting a uniformizer of `E` in `𝒪[Breve E]` gives
   `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
+  of `E` have normalized valuation `1` in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -125,6 +133,12 @@ variable (E) in
 theorem breveHenselianLocalRing : HenselianLocalRing 𝒪[Breve E] :=
   inferInstance
 
+/-- The two algebra structures of `Breve E` over `𝒪[E]` and `𝒪[Breve E]` are compatible. This is a
+case of `Valuation.HasExtension.instIsScalarTowerInteger`, stated separately, since instance search
+does not find it within its limits. -/
+instance breve_isScalarTower_integer : IsScalarTower 𝒪[E] 𝒪[Breve E] (Breve E) :=
+  Valuation.HasExtension.instIsScalarTowerInteger (vR := valuation E) (vA := valuation (Breve E))
+
 variable (E) in
 /-- The maximal ideal of `𝒪[E]` generates the maximal ideal of `𝒪[Breve E]`. -/
 @[simp]
@@ -170,6 +184,18 @@ theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
     (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
   isUniformizer_algebraMap_iff.2 hπ
 
+/-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
+theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) := by
+  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
+  rw [Valuation.HasExtension.val_algebraMap] at h
+  exact h.discreteNormalization_eq_exp_neg_one
+
+/-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
+theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) ≠ 1 := by
+  simp [discreteNormalization_algebraMap_of_irreducible hπ, ← WithZero.exp_zero]
+
 variable (E) in
 /-- The canonical map `E → E^{ur}` is a topological embedding. -/
 theorem isEmbedding_algebraMap_unramified :
@@ -188,6 +214,13 @@ theorem isClosedEmbedding_algebraMap :
     ValuativeExtension.exists_ne_zero_vle_of_surjective_mapValueGroupWithZero
       mapValueGroupWithZero_breve_surjective hy
 
+/-- The uniformizers of `E` have normalized valuation `1` in `Breve E`. -/
+theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUniformizer E π) :
+    (valuation (Breve E)).normalizedValuation
+      (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
+  rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
+  exact isUniformizer_algebraMap hπ
+
 end TauCeti.MaxUnramifiedCompletion
 
 open TauCeti.MaxUnramifiedCompletion
@@ -205,6 +238,17 @@ theorem Irreducible.algebraMap_integer_breve {π : 𝒪[E]} (hπ : Irreducible �
 theorem Irreducible.algebraMap_breve_ne_zero {π : 𝒪[E]} (hπ : Irreducible π) :
     algebraMap E (Breve E) (π : E) ≠ 0 := by
   simpa using hπ.ne_zero
+
+/-- Inverting a uniformizer of `E` in the ring of integers of `Breve E` gives `Breve E`. -/
+theorem Irreducible.isLocalizationAway_breve {π : 𝒪[E]} (hπ : Irreducible π) :
+    IsLocalization.Away (algebraMap 𝒪[E] 𝒪[Breve E] π) (Breve E) :=
+  hπ.algebraMap_integer_breve.isLocalizationAway_fractionRing
+
+/-- The image in `Breve E` of a uniformizer of `E` has valuation less than `1`. -/
+theorem Irreducible.valuation_algebraMap_breve_lt_one {π : 𝒪[E]} (hπ : Irreducible π) :
+    valuation (Breve E) (algebraMap E (Breve E) (π : E)) < 1 :=
+  (Valuation.HasExtension.val_map_lt_one_iff (valuation E) _ _).2
+    (Valuation.integer.v_irreducible_lt_one hπ)
 
 /-- No uniformizer `π` of `𝒪[E]` is a square in `Breve E`, since `Breve E` has ramification index
 `1` over `E`. -/

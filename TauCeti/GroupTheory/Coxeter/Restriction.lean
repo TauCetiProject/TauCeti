@@ -50,6 +50,8 @@ even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
 * `CoxeterSystem.range_parabolicHom`: the image of `CoxeterSystem.parabolicHom` is the standard
   parabolic subgroup of `Set.range f`.
 * `CoxeterSystem.length_parabolicHom`: **it preserves lengths.**
+* `CoxeterSystem.isLeftDescent_parabolicHom_iff`, `CoxeterSystem.isRightDescent_parabolicHom_iff`:
+  `f i` is a descent of the image of `w` exactly when `i` is a descent of `w`.
 * `CoxeterSystem.parabolicHom_injective`: **it is injective.**
 * `CoxeterSystem.card_parabolic_range`: so the standard parabolic subgroup of `Set.range f` has the
   order of `W`.
@@ -196,6 +198,22 @@ theorem length_parabolicHom (w : W) : cs'.length (cs.parabolicHom cs' hf w) = cs
     (fun i j ↦ by rw [parabolicHom_simple, parabolicHom_simple, orderOf_simple_mul_simple, hf])
     (isLeast_length_parabolicHom cs hf) (exchange_parabolicHom cs hf) w
 
+/-- The index `f i` is a left descent of the image of `w` under `CoxeterSystem.parabolicHom`
+exactly when `i` is a left descent of `w`. -/
+@[simp]
+theorem isLeftDescent_parabolicHom_iff {w : W} {i : B} :
+    cs'.IsLeftDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsLeftDescent w i := by
+  rw [IsLeftDescent, IsLeftDescent, ← parabolicHom_simple cs hf, ← map_mul, length_parabolicHom,
+    length_parabolicHom]
+
+/-- The index `f i` is a right descent of the image of `w` under `CoxeterSystem.parabolicHom`
+exactly when `i` is a right descent of `w`. -/
+@[simp]
+theorem isRightDescent_parabolicHom_iff {w : W} {i : B} :
+    cs'.IsRightDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsRightDescent w i := by
+  rw [IsRightDescent, IsRightDescent, ← parabolicHom_simple cs hf, ← map_mul, length_parabolicHom,
+    length_parabolicHom]
+
 /-- **The homomorphism `CoxeterSystem.parabolicHom` is injective**: the Coxeter relations of `M`
 are the only relations among the simple reflections `s' (f i)` of `W'`. -/
 theorem parabolicHom_injective : Function.Injective (cs.parabolicHom cs' hf) :=
@@ -218,17 +236,7 @@ theorem isReduced_map_iff {ω : List B} : cs'.IsReduced (ω.map f) ↔ cs.IsRedu
 /-- **The homomorphism `CoxeterSystem.parabolicHom` preserves and reflects the Bruhat order.** -/
 @[simp]
 theorem bruhatLE_parabolicHom_iff {u w : W} :
-    cs'.BruhatLE (cs.parabolicHom cs' hf u) (cs.parabolicHom cs' hf w) ↔ cs.BruhatLE u w := by
-  -- `f` carries subwords of a reduced word bijectively onto subwords of the mapped reduced word.
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  rw [parabolicHom_wordProd, cs'.bruhatLE_iff_exists_sublist_wordProd_eq
-    ((isReduced_map_iff cs hf).mpr hω), cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
-  constructor
-  · rintro ⟨τ, hτ, hprod⟩
-    obtain ⟨σ, hσ, rfl⟩ := List.sublist_map_iff.mp hτ
-    rw [← parabolicHom_wordProd cs hf] at hprod
-    exact ⟨σ, hσ, parabolicHom_injective cs hf hprod⟩
-  · rintro ⟨σ, hσ, rfl⟩
-    exact ⟨σ.map f, hσ.map f, (parabolicHom_wordProd cs hf σ).symm⟩
+    cs'.BruhatLE (cs.parabolicHom cs' hf u) (cs.parabolicHom cs' hf w) ↔ cs.BruhatLE u w :=
+  cs.bruhatLE_apply_iff_of_length_eq cs' _ (length_parabolicHom cs hf)
 
 end CoxeterSystem

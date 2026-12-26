@@ -31,6 +31,9 @@ does this for `g ∈ SL(ι, K)`). In `GL₂(K)` an element lies in the translati
 through `v ≠ 0` iff it fixes `v` and has determinant one, and at `∞ = [1 : 0]` the translation
 subgroup consists of the translations `!![1, b; 0, 1]`.
 
+Moving `∞` to `c = σ ∞` by `σ ∈ GL₂(K)`, the translation subgroup at `c` consists of the conjugates
+`σ !![1, b; 0, 1] σ⁻¹`.
+
 ## Main results
 
 * `Matrix.SpecialLinearGroup.mem_map_toGL_lineStab_iff`: an element of `GL(ι, K)` comes from
@@ -44,6 +47,8 @@ subgroup consists of the translations `!![1, b; 0, 1]`.
   subgroup is the image of `Matrix.GeneralLinearGroup.upperRightHom`.
 * `Matrix.SpecialLinearGroup.map_toGL_lineStab_smul`: the translation subgroup at `g • L` is the
   conjugate by `g ∈ GL(ι, K)` of the translation subgroup at `L`.
+* `Matrix.SpecialLinearGroup.mem_map_toGL_lineStab_iff_exists_conj`: for `σ ∞ = c`, the
+  translation subgroup at `c` consists of the conjugates `σ !![1, b; 0, 1] σ⁻¹`.
 -/
 
 public section
@@ -140,5 +145,23 @@ theorem map_toGL_lineStab_smul (g : GL ι K) (L : Submodule K (ι → K)) :
     ((MulAction.toPerm (α := GL ι K) (β := ι → K) g⁻¹).forall_congr fun {w} ↦ ?_)
   rw [MulAction.toPerm_apply, mul_smul, mul_smul, smul_inv_smul, ← smul_sub]
   exact Set.mem_smul_set_iff_inv_smul_mem (a := g) (A := (L : Set (ι → K)))
+
+/-- **The translations at `c = σ ∞`** are the conjugates `σ !![1, b; 0, 1] σ⁻¹` of the
+translations at `∞`. -/
+theorem mem_map_toGL_lineStab_iff_exists_conj {c : ℙ K (Fin 2 → K)} {σ : GL (Fin 2) K}
+    (hσ : σ • mk K ![(1 : K), 0] (by simp) = c) {g : GL (Fin 2) K} :
+    g ∈ (lineStab c.submodule).map toGL ↔
+      ∃ b : K, σ * GeneralLinearGroup.upperRightHom b * σ⁻¹ = g := by
+  subst hσ
+  have hc : (σ • mk K ![(1 : K), 0] (by simp)).submodule = σ • (K ∙ ![(1 : K), 0]) := by
+    rw [smul_mk, submodule_mk]
+    exact (Submodule.smul_span_singleton σ _).symm
+  rw [hc, map_toGL_lineStab_smul, Subgroup.mem_smul_pointwise_iff_exists]
+  simp only [mem_map_toGL_lineStab_infty_iff, MulAut.smul_def, MulAut.conj_apply]
+  constructor
+  · rintro ⟨_, ⟨b, rfl⟩, rfl⟩
+    exact ⟨b, rfl⟩
+  · rintro ⟨b, rfl⟩
+    exact ⟨_, ⟨b, rfl⟩, rfl⟩
 
 end Matrix.SpecialLinearGroup
