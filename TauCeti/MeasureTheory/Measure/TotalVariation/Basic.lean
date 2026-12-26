@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.Jordan
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Hahn
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Measure.Smul
@@ -71,7 +72,7 @@ estimates into total-variation estimates.
 * `MeasureTheory.tvDist_le_tanh_mul_of_smul_le_of_le_smul`: if `exp (-t) • ν ≤ μ ≤ exp t • ν`, then
   the distance is at most `tanh (t / 2)` times the sum of the masses;
 * `MeasureTheory.etvDist_le_of_forall_le_add`: eventwise bounds in both directions bound the
-  total variation distance;
+  total variation distance; `MeasureTheory.tvDist_le_of_forall_le_add` is the real-valued form;
 * `MeasureTheory.etvDist_le_two_mul_iff`: for finite measures of equal total mass,
   `etvDist μ ν ≤ 2 * c` if and only if every measurable event satisfies `μ A ≤ ν A + c`;
   `MeasureTheory.tvDist_le_two_mul_iff` is its real-valued form;
@@ -345,6 +346,17 @@ theorem etvDist_le_of_forall_le_add {c d : ℝ≥0∞}
   gcongr
   · exact iSup₂_le fun A hA => tsub_le_iff_left.2 (h₁ A hA)
   · exact iSup₂_le fun A hA => tsub_le_iff_left.2 (h₂ A hA)
+
+/-- **Total variation from real eventwise bounds**, the real-valued form of
+`etvDist_le_of_forall_le_add`: if every measurable event has real `μ`-mass at most its real
+`ν`-mass plus `c`, and real `ν`-mass at most its real `μ`-mass plus `d`, then
+`tvDist μ ν ≤ c + d`. -/
+theorem tvDist_le_of_forall_le_add {c d : ℝ}
+    (h₁ : ∀ A, MeasurableSet A → μ.real A ≤ ν.real A + c)
+    (h₂ : ∀ A, MeasurableSet A → ν.real A ≤ μ.real A + d) : tvDist μ ν ≤ c + d := by
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  rw [hs.tvDist_eq]
+  linarith [h₁ sᶜ hs.measurableSet.compl, h₂ s hs.measurableSet]
 
 omit [IsFiniteMeasure ν] in
 /-- **Total variation as an eventwise bound.** For a finite measure and a measure of the same total
