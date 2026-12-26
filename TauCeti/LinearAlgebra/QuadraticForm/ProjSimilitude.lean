@@ -1,0 +1,248 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteFieldCharTwo
+public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
+import Mathlib.Algebra.CharP.Reduced
+import Mathlib.Algebra.CharP.Two
+import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.Matrix.ToLin
+
+/-!
+# Projective similitude groups of quadratic forms
+
+For a quadratic map `Q` on coordinate vectors `n → R`, `QuadraticMap.projSimilitudeGroup Q` is the
+image in `PGL(n, R)` of the similitudes of `Q`, the linear automorphisms `g` with `Q ∘ g = c • Q`
+for a unit `c`. It is the stabilizer of `Q` up to scalars, that is of the quadric hypersurface
+`Q = 0`. Unlike `Matrix.projSimilitudeGroup`, which is defined through a Gram matrix and so only
+describes quadrics when `2` is invertible, it is defined from `Q` itself and works in every
+characteristic.
+
+When every unit is a square, the projective similitude group is the image of the orthogonal group.
+In characteristic two the only scalar isometry of a nonzero form is the identity, so over a finite
+field of characteristic two the projective similitude group is isomorphic to `O(Q)`. With the
+order of `O(Q)` from
+`TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two`, this gives the
+orders of the stabilizers in `PGL₄(𝔽_q)`, for `q` even, of the smooth quadric surfaces:
+`2 (q³ - q)²` for the split quadric `ℙ¹ × ℙ¹` (Arf invariant zero) and `2 (q⁶ - q²)` for the
+non-split one (Arf invariant one). The odd characteristic counterparts are
+`Matrix.natCard_projSimilitudeGroup_of_card_eq_four_of_isSquare` and
+`Matrix.natCard_projSimilitudeGroup_of_card_eq_four_of_not_isSquare`.
+
+## Main results
+
+* `QuadraticMap.projSimilitudeGroup`: the stabilizer in `PGL(n, R)` of a quadric.
+* `QuadraticMap.mk_mem_projSimilitudeGroup_iff`: membership of the class of an invertible matrix.
+* `QuadraticMap.projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear`: when every
+  unit is a square, the projective similitude group is the projective orthogonal group.
+* `QuadraticMap.natCard_projSimilitudeGroup_of_charTwo`: over a finite field of characteristic
+  two, the projective similitude group of a nonzero form has the order of its orthogonal group.
+* `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_zero` and
+  `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_one`: the
+  stabilizers of the split and non-split quadric surfaces in characteristic two.
+
+## References
+
+* J. Bergström, C. Faber, S. Payne, *Polynomial point counts and odd cohomology vanishing on
+  moduli spaces of stable curves*, Annals of Mathematics 199 (2024), §6.
+-/
+
+public section
+
+open scoped MatrixGroups
+
+open Matrix Module
+
+namespace QuadraticMap
+
+open TauCeti (matrixLinearEquiv)
+open TauCeti.QuadraticMap (orthogonalGroup)
+
+section CommRing
+
+variable {R n N : Type*} [CommRing R] [Fintype n] [DecidableEq n] [AddCommGroup N] [Module R N]
+
+/-- The similitudes of a quadratic map on coordinate vectors, as invertible matrices. -/
+noncomputable def similitudeToGeneralLinear (Q : QuadraticMap R (n → R) N) :
+    similitudeGroup Q →* GL n R :=
+  (matrixLinearEquiv (n := n) (R := R)).symm.toMonoidHom.comp (similitudeToLinearEquiv Q)
+
+/-- A similitude acts through its coordinate matrix. -/
+@[simp]
+theorem similitudeToGeneralLinear_mulVec {Q : QuadraticMap R (n → R) N} (p : similitudeGroup Q)
+    (v : n → R) :
+    ((similitudeToGeneralLinear Q p : GL n R) : Matrix n n R) *ᵥ v =
+      (p : ((n → R) ≃ₗ[R] (n → R)) × Rˣ).1 v := by
+  rw [← TauCeti.matrixGeneralLinearEquiv_apply]
+  simp [similitudeToGeneralLinear]
+
+/-- The **projective similitude group** of a quadratic map `Q` on `n → R`: the image in
+`PGL(n, R)` of the linear automorphisms `g` with `Q ∘ g = c • Q` for a unit `c`. It is the
+stabilizer in `PGL(n, R)` of `Q` up to unit scalars, that is of the quadric hypersurface `Q = 0` as
+a point of the projective space of quadrics. Unlike `Matrix.projSimilitudeGroup`, which uses a
+Gram matrix, this sees the quadratic map itself and so also covers characteristic two. -/
+noncomputable def projSimilitudeGroup (Q : QuadraticMap R (n → R) N) : Subgroup PGL(n, R) :=
+  (similitudeToGeneralLinear Q).projectiveImage
+
+private theorem mulVec_mul_scalar (g : GL n R) (u : Rˣ) (v : n → R) :
+    ((g * GeneralLinearGroup.scalar n u : GL n R) : Matrix n n R) *ᵥ v =
+      (u : R) • ((g : Matrix n n R) *ᵥ v) := by
+  rw [Units.val_mul, ← mulVec_mulVec, GeneralLinearGroup.coe_scalar, scalar_apply,
+    diagonal_const_mulVec, mulVec_smul]
+
+variable {Q : QuadraticMap R (n → R) N}
+
+/-- The class of `g` in `PGL(n, R)` stabilizes `Q` up to scalars exactly when `Q (g v) = c • Q v`
+for a unit `c`: rescaling `g` by a unit `u` rescales the multiplier by `u²`. -/
+@[simp]
+theorem mk_mem_projSimilitudeGroup_iff {g : GL n R} :
+    ProjGenLinGroup.mk g ∈ Q.projSimilitudeGroup ↔
+      ∃ c : Rˣ, ∀ v, Q ((g : Matrix n n R) *ᵥ v) = (c : R) • Q v := by
+  rw [projSimilitudeGroup, MonoidHom.mk_mem_projectiveImage_iff]
+  constructor
+  · rintro ⟨p, u, rfl⟩
+    refine ⟨u * u * (p : ((n → R) ≃ₗ[R] (n → R)) × Rˣ).2, fun v ↦ ?_⟩
+    rw [mulVec_mul_scalar, similitudeToGeneralLinear_mulVec, QuadraticMap.map_smul,
+      similitudeGroup_map_app, smul_smul, Units.val_mul, Units.val_mul]
+  · rintro ⟨c, hc⟩
+    refine ⟨⟨(matrixLinearEquiv g, c), mem_similitudeGroup_iff.mpr fun v ↦ ?_⟩, 1, ?_⟩
+    · simpa using hc v
+    · simp [similitudeToGeneralLinear]
+
+/-- An element of `PGL(n, R)` stabilizes `Q` up to scalars exactly when it is the class of an
+invertible matrix `g` with `Q (g v) = c • Q v` for a unit `c`. -/
+theorem mem_projSimilitudeGroup_iff {x : PGL(n, R)} :
+    x ∈ Q.projSimilitudeGroup ↔ ∃ g : GL n R, ProjGenLinGroup.mk g = x ∧
+      ∃ c : Rˣ, ∀ v, Q ((g : Matrix n n R) *ᵥ v) = (c : R) • Q v := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg, hc⟩ ↦ hg ▸ mk_mem_projSimilitudeGroup_iff.mpr hc⟩
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  exact ⟨g, rfl, mk_mem_projSimilitudeGroup_iff.mp h⟩
+
+/-- An orthogonal transformation acts through its coordinate matrix. -/
+private theorem orthogonalToGeneralLinear_mulVec (g : orthogonalGroup Q) (v : n → R) :
+    ((orthogonalToGeneralLinear Q g : GL n R) : Matrix n n R) *ᵥ v =
+      (g : (n → R) ≃ₗ[R] (n → R)) v := by
+  rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
+
+/-- **When every unit is a square, the projective similitude group is the projective orthogonal
+group**: a similitude with multiplier `u²` becomes orthogonal after rescaling by `u⁻¹`. -/
+theorem projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
+    (h : ∀ c : Rˣ, IsSquare (c : R)) :
+    Q.projSimilitudeGroup = (orthogonalToGeneralLinear Q).projectiveImage := by
+  ext x
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  rw [mk_mem_projSimilitudeGroup_iff, MonoidHom.mk_mem_projectiveImage_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    obtain ⟨r, hr⟩ := h c
+    let u : Rˣ := (isUnit_of_mul_isUnit_left (hr ▸ c.isUnit : IsUnit (r * r))).unit
+    have hu : u * u = c := Units.ext hr.symm
+    let g' : GL n R := g * GeneralLinearGroup.scalar n u⁻¹
+    have hg' : matrixLinearEquiv g' ∈ orthogonalGroup Q :=
+      TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mpr fun v ↦ by
+      rw [MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply, mulVec_mul_scalar,
+        QuadraticMap.map_smul, hc, smul_smul, ← Units.val_mul, ← Units.val_mul, ← hu]
+      simp
+    refine ⟨⟨_, hg'⟩, u, ?_⟩
+    refine Units.ext (ext_iff_mulVec.mpr fun v ↦ ?_)
+    rw [mulVec_mul_scalar, orthogonalToGeneralLinear_mulVec, Subgroup.coe_mk, MulEquiv.trans_apply,
+      TauCeti.matrixGeneralLinearEquiv_apply, mulVec_mul_scalar, smul_smul, ← Units.val_mul,
+      mul_inv_cancel, Units.val_one, one_smul]
+  · rintro ⟨o, u, rfl⟩
+    refine ⟨u * u, fun v ↦ ?_⟩
+    rw [mulVec_mul_scalar, QuadraticMap.map_smul, orthogonalToGeneralLinear_mulVec,
+      TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup o.property, Units.val_mul]
+
+end CommRing
+
+section CharTwo
+
+variable {K n : Type*} [Field K] [CharP K 2] [Fintype n] [DecidableEq n]
+  {Q : QuadraticForm K (n → K)}
+
+/-- **In characteristic two, a nonzero quadratic form has no nontrivial scalar isometries**:
+`Q (u v) = u² Q v` forces `u² = 1`, so `u = 1`. Hence the orthogonal group embeds in
+`PGL(n, K)`. -/
+theorem injective_mk_comp_orthogonalToGeneralLinear_of_charTwo (hQ : Q ≠ 0) :
+    Function.Injective (ProjGenLinGroup.mk.comp (orthogonalToGeneralLinear Q)) := by
+  rw [injective_iff_map_eq_one]
+  intro o ho
+  obtain ⟨u, hu⟩ := (MonoidHom.mk_apply_eq_one_iff _).mp ho
+  have hov (v : n → K) : (o : (n → K) ≃ₗ[K] (n → K)) v = (u : K) • v := by
+    rw [← orthogonalToGeneralLinear_mulVec, ← hu, GeneralLinearGroup.coe_scalar, scalar_apply,
+      diagonal_const_mulVec]
+  obtain ⟨v, hv⟩ : ∃ v, Q v ≠ 0 := by
+    by_contra! h
+    exact hQ (QuadraticMap.ext h)
+  have hu1 : (u : K) = 1 := by
+    have h := TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup o.property v
+    rw [hov, QuadraticMap.map_smul, smul_eq_mul] at h
+    exact CharTwo.mul_self_inj.mp ((mul_right_cancel₀ hv (h.trans (one_mul _).symm)).trans
+      (one_mul 1).symm)
+  exact Subtype.ext (LinearEquiv.ext fun w ↦ by rw [hov, hu1, one_smul]; rfl)
+
+variable [Finite K]
+
+/-- **In characteristic two, the projective similitude group of a nonzero quadratic form over a
+finite field is isomorphic to its orthogonal group**, since every element of the field is a square
+and the only scalar isometry is the identity. -/
+theorem natCard_projSimilitudeGroup_of_charTwo (hQ : Q ≠ 0) :
+    Nat.card Q.projSimilitudeGroup = Nat.card (orthogonalGroup Q) := by
+  rw [projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
+    fun c ↦ isSquare_of_charTwo' (c : K), MonoidHom.projectiveImage_def]
+  exact Nat.card_congr (MonoidHom.ofInjective
+    (injective_mk_comp_orthogonalToGeneralLinear_of_charTwo hQ)).toEquiv.symm
+
+end CharTwo
+
+section QuadricSurface
+
+variable {K n : Type*} [Field K] [Finite K] [Algebra (ZMod 2) K] [Fintype n] [DecidableEq n]
+  {Q : QuadraticForm K (n → K)}
+
+/-- **The stabilizer of a smooth quadric surface in characteristic two.** Over a finite field with
+`q` elements and characteristic two, the stabilizer in `PGL₄(𝔽_q)` of the quadric of a quadratic
+form `Q` with nondegenerate polar form has `2 q² (q² - ε) (q² - 1)` elements, where
+`ε = (-1) ^ Arf(Q)`. -/
+theorem natCard_projSimilitudeGroup_of_card_eq_four_of_charTwo (hn : Fintype.card n = 4)
+    (hQ : Q.polarBilin.Nondegenerate) :
+    (Nat.card Q.projSimilitudeGroup : ℤ) =
+      2 * (Nat.card K : ℤ) ^ 2 * ((Nat.card K : ℤ) ^ 2 - (-1) ^ Q.traceArf.val) *
+        ((Nat.card K : ℤ) ^ 2 - 1) := by
+  have : CharP K 2 := TauCeti.charP_two_of_algebra_zmod_two K
+  have hQ0 : Q ≠ 0 := by
+    rintro rfl
+    obtain ⟨i⟩ : Nonempty n := Fintype.card_pos_iff.mp (by omega)
+    exact Pi.single_ne_zero_iff.mpr one_ne_zero (hQ.1 (Pi.single i 1) fun w ↦ by simp [polar])
+  rw [natCard_projSimilitudeGroup_of_charTwo hQ0,
+    TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two hQ (m := 1)
+      (by rw [finrank_fintype_fun_eq_card, hn])]
+  simp
+
+/-- **The stabilizer of the split quadric surface** `ℙ¹ × ℙ¹` in `PGL₄(𝔽_q)`, for `q` even, has
+`2 (q³ - q)²` elements: twice the order of `PGL₂(𝔽_q)²`, the factor two exchanging the rulings.
+The quadric is split exactly when the Arf invariant of `Q` vanishes. -/
+theorem natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_zero
+    (hn : Fintype.card n = 4) (hQ : Q.polarBilin.Nondegenerate) (hArf : Q.traceArf = 0) :
+    (Nat.card Q.projSimilitudeGroup : ℤ) = 2 * ((Nat.card K : ℤ) ^ 3 - Nat.card K) ^ 2 := by
+  rw [natCard_projSimilitudeGroup_of_card_eq_four_of_charTwo hn hQ, hArf, ZMod.val_zero]
+  ring
+
+/-- **The stabilizer of the non-split quadric surface** in `PGL₄(𝔽_q)`, for `q` even, has
+`2 (q⁶ - q²)` elements: twice the order of `PGL₂(𝔽_{q²})`. The quadric is non-split exactly when
+the Arf invariant of `Q` is one. -/
+theorem natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_one
+    (hn : Fintype.card n = 4) (hQ : Q.polarBilin.Nondegenerate) (hArf : Q.traceArf = 1) :
+    (Nat.card Q.projSimilitudeGroup : ℤ) =
+      2 * ((Nat.card K : ℤ) ^ 6 - (Nat.card K : ℤ) ^ 2) := by
+  rw [natCard_projSimilitudeGroup_of_card_eq_four_of_charTwo hn hQ, hArf, ZMod.val_one]
+  ring
+
+end QuadricSurface
+
+end QuadraticMap

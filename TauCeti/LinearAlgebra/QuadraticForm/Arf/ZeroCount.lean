@@ -143,7 +143,7 @@ theorem traceArf_eq_zero_iff_card_lt_card_mul_card_subtype_apply_eq_zero
 omit [Fintype k] [DecidableEq k] [Fintype V] in
 /-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` with `0 < m`,
 `#{v | Q v = 0} = #k ^ (2 * m - 1) + (-1) ^ Q.traceArf.val * (#k - 1) * #k ^ (m - 1)`. -/
-private theorem natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int [Finite k]
+theorem natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int [Finite k]
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m)
     (hdim : Module.finrank k V = 2 * m) :
     (Nat.card {v : V // Q v = 0} : ℤ) =
