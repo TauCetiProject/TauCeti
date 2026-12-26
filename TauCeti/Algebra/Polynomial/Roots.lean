@@ -636,6 +636,7 @@ theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
     (prod_multiset_X_sub_C_dvd p)
 
 /-- The factor of `p ^ n` for the roots satisfying `P` is the `n`-th power of that of `p`. -/
+@[simp]
 theorem rootsFactor_pow (n : ℕ) : rootsFactor P (p ^ n) = rootsFactor P p ^ n := by
   rw [rootsFactor_def, rootsFactor_def, roots_pow, Multiset.filter_nsmul, Multiset.map_nsmul,
     Multiset.prod_nsmul]

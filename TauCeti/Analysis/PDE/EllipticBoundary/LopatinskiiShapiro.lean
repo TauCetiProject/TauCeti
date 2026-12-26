@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.Analysis.PDE.EllipticBoundary.HalfLineSolution
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -29,8 +29,9 @@ dimension `m⁺ = deg M⁺`, and the condition says that the boundary map
 space onto `ι → ℂ` (`Polynomial.isLopatinskiiShapiroAt_iff_bijective`). In particular it forces
 the number of boundary conditions to be `m⁺`
 (`Polynomial.IsLopatinskiiShapiroAt.natDegree_plusFactor_eq`), it fails when `p` and all the
-`q h` share a real root (`Polynomial.not_isLopatinskiiShapiroAt_of_isRoot`), and it is unchanged
-when the boundary operators are replaced by an invertible linear combination of them
+`q h` share a root in the closed upper half-plane
+(`Polynomial.not_isLopatinskiiShapiroAt_of_isRoot`), and it is unchanged when the boundary
+operators are replaced by an invertible linear combination of them
 (`Polynomial.isLopatinskiiShapiroAt_sum_C_mul_iff`). The Dirichlet conditions
 `D_t^k v (0)`, `k < m⁺`, always satisfy it (`Polynomial.isLopatinskiiShapiroAt_X_pow`), by
 uniqueness for the initial value problem.
@@ -136,16 +137,17 @@ theorem IsLopatinskiiShapiroAt.natDegree_plusFactor_eq [Fintype ι]
   rw [← finrank_polyDerivOpKer (plusFactor p), (LinearEquiv.ofBijective _ hb).finrank_eq,
     Module.finrank_fintype_fun_eq_card]
 
-/-- **A common real root.** If `p` and every boundary polynomial `q h` vanish at a real `σ`, the
-Lopatinskii–Shapiro condition fails: the bounded solution `e^{iσt}` of `p(D_t) v = 0` and the
-solution `0` both have vanishing boundary data. -/
-theorem not_isLopatinskiiShapiroAt_of_isRoot {σ : ℝ} (hp : p.IsRoot σ)
+/-- **A common root in the closed upper half-plane.** If `p` and every boundary polynomial `q h`
+vanish at some `σ` with `0 ≤ Im σ`, the Lopatinskii–Shapiro condition fails: the solution `e^{iσt}`
+of `p(D_t) v = 0`, bounded on `[0, ∞)`, and the solution `0` both have vanishing boundary data. -/
+theorem not_isLopatinskiiShapiroAt_of_isRoot {σ : ℂ} (hσ : 0 ≤ σ.im) (hp : p.IsRoot σ)
     (hq : ∀ h, (q h).IsRoot σ) : ¬IsLopatinskiiShapiroAt p q := by
   intro H
   have he : IsBoundedHalfLineSolution p (fun t : ℝ ↦ exp (I * σ * t)) := by
     obtain ⟨hs, heq⟩ := mem_polyDerivOpKer.mp (cexp_mem_polyDerivOpKer hp)
-    refine isBoundedHalfLineSolution_def.mpr ⟨hs, heq, 1, fun t _ ↦ ?_⟩
-    rw [show I * σ * t = ((σ * t : ℝ) : ℂ) * I by push_cast; ring, norm_exp_ofReal_mul_I]
+    refine isBoundedHalfLineSolution_def.mpr ⟨hs, heq, 1, fun t ht ↦ ?_⟩
+    rw [norm_exp, Real.exp_le_one_iff]
+    simpa using mul_nonneg hσ (Set.mem_Ici.mp ht)
   have h0 : IsBoundedHalfLineSolution p 0 :=
     isBoundedHalfLineSolution_def.mpr ⟨contDiff_const, fun t ↦ by simp, 0, fun t _ ↦ by simp⟩
   have := (H 0).unique ⟨he, fun h ↦ by simp [polyDerivOp_cexp, (hq h).eq_zero]⟩
@@ -282,27 +284,17 @@ theorem isLopatinskiiShapiroAt_iff_eval_wronskian_ne_zero {q : Fin 2 → ℂ[X]}
   -- the basis `1, X - a`; these coordinates form the rows of the matrix `A`.
   let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun h ↦ ![(q h).eval a, (q h).derivative.eval a]
   let ψ : (Fin 2 → ℂ) →ₗ[ℂ] ℂ[X] :=
-    { toFun := fun c ↦ C (c 0) + C (c 1) * (X - C a)
-      map_add' := fun c d ↦ by simp only [Pi.add_apply, C_add]; ring
-      map_smul' := fun z c ↦ by
-        simp only [Pi.smul_apply, smul_eq_mul, C_mul, RingHom.id_apply, smul_eq_C_mul]; ring }
-  have hψ : LinearMap.ker ψ = ⊥ := by
-    refine LinearMap.ker_eq_bot'.mpr fun c hc ↦ ?_
-    have h0 : c 0 = 0 := by simpa [ψ] using congrArg (eval a) hc
-    have h1 : c 1 = 0 := by simpa [ψ] using congrArg (fun r ↦ (derivative r).eval a) hc
-    ext i
-    fin_cases i
-    exacts [h0, h1]
+    Fintype.linearCombination ℂ fun k : Fin 2 ↦ (X - C a) ^ (k : ℕ)
+  have hψ : LinearMap.ker ψ = ⊥ :=
+    LinearMap.ker_eq_bot.mpr (Function.LeftInverse.injective (g := TauCeti.taylorJet a 2)
+      (TauCeti.taylorJet_sum_smul_X_sub_C_pow a))
   have hrem : (fun h ↦ q h %ₘ plusFactor p) = ψ ∘ A.row := by
     ext1 h
-    simp [ha, modByMonic_X_sub_C_sq, ψ, A]
+    simp [ha, modByMonic_X_sub_C_sq, ψ, A, Fintype.linearCombination_apply, smul_eq_C_mul]
   have hdet : A.det = ((q 0).wronskian (q 1)).eval a := by
     simp [A, Matrix.det_fin_two, wronskian]
   rw [isLopatinskiiShapiroAt_iff_linearIndependent hreal hm, hrem,
-    LinearMap.linearIndependent_iff ψ hψ, ← hdet]
-  refine ⟨fun hli hA ↦ ?_, Matrix.linearIndependent_rows_of_det_ne_zero⟩
-  obtain ⟨v, hv, hvA⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hA
-  rw [Matrix.vecMul_eq_sum] at hvA
-  exact hv (_root_.funext (Fintype.linearIndependent_iff.mp hli v hvA))
+    LinearMap.linearIndependent_iff ψ hψ, Matrix.linearIndependent_row_iff_isUnit,
+    Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, hdet]
 
 end Polynomial

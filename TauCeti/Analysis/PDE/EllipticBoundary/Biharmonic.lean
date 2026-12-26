@@ -96,17 +96,15 @@ theorem isLopatinskiiShapiroAt_biharmonic_navier (hξ' : ξ' ≠ 0) :
   simp [wronskian, hξ']
 
 /-- The conditions `Δu` and `∂_ν Δu`, with normal symbols `-(τ² + |ξ′|²)` and `iτ(τ² + |ξ′|²)`,
-do not satisfy the Lopatinskii–Shapiro condition for `Δ²` at any frequency `ξ′`: for `ξ′ ≠ 0` both
-symbols vanish at the root `i|ξ′|` of `M⁺`, and for `ξ′ = 0` at the real root `0` of `τ⁴`. -/
+do not satisfy the Lopatinskii–Shapiro condition for `Δ²` at any frequency `ξ′`: both symbols
+vanish at the root `i|ξ′|` of `(τ² + |ξ′|²)²`, which lies in the closed upper half-plane. -/
 theorem not_isLopatinskiiShapiroAt_biharmonic_laplacian (ξ' : E) :
     ¬IsLopatinskiiShapiroAt (laplaceNormalSymbol ξ' ^ 2)
       ![-laplaceNormalSymbol ξ', C I * X * laplaceNormalSymbol ξ'] := by
-  rcases eq_or_ne ξ' 0 with rfl | hξ'
-  · exact not_isLopatinskiiShapiroAt_of_isRoot (σ := 0) (by simp) fun h ↦ by fin_cases h <;> simp
   have hroot : (laplaceNormalSymbol ξ').eval (I * ‖ξ'‖) = 0 := by
     rw [eval_laplaceNormalSymbol, mul_pow, I_sq]
     ring
-  rw [isLopatinskiiShapiroAt_laplaceNormalSymbol_sq_iff hξ', not_not]
-  simp [wronskian, hroot]
+  exact not_isLopatinskiiShapiroAt_of_isRoot (σ := I * ‖ξ'‖) (by simp) (by simp [hroot])
+    fun h ↦ by fin_cases h <;> simp [hroot]
 
 end TauCeti
