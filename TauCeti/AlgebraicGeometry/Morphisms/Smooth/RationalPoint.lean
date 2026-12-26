@@ -16,8 +16,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.RationalPoint.AffineSpace
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.Topology.JacobsonSpace
 
 /-!
 # Rational points on smooth schemes
@@ -36,6 +38,8 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
   smooth scheme over a separably closed field.
+* `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
+  if the scheme has positive Krull dimension.
 * `AlgebraicGeometry.Smooth.exists_isAffineOpen_isIntegral_of_mem`: an integral affine open
   neighbourhood of a rational point on a smooth scheme over a field, inside a given open set.
 * `AlgebraicGeometry.Smooth.exists_etale_chart_of_section`: an integral affine étale chart over
@@ -71,6 +75,28 @@ theorem denseRange_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   refine ⟨V.ι y, hy, ⟨s ≫ V.ι, ?_⟩, ?_⟩
   · rw [Category.assoc, ← hgf, ← Category.assoc, hs, ht]
   · exact (Scheme.Hom.comp_apply s V.ι default).trans (congrArg V.ι hsy)
+
+/-- **Smooth schemes of positive dimension have infinitely many rational points.** Let `X` be a
+smooth scheme of positive Krull dimension over a separably closed field. Then the set of the points
+of `X` which are images of rational points is infinite. -/
+theorem infinite_range_rationalSections {k : Type u} [Field k] [IsSepClosed k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X) :
+    (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default).Infinite := by
+  intro hfin
+  set A := Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default
+  have hcl : A ⊆ closedPoints X := by
+    rintro _ ⟨s, rfl⟩
+    have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
+      congrArg s.val (Subsingleton.elim _ _)
+    simpa only [mem_closedPoints_iff, h] using
+      TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
+  -- A finite set of closed points is closed and discrete, and `A` is dense, so `X` is discrete.
+  have huniv : A = Set.univ := (hfin.isClosed_of_subset_closedPoints hcl).closure_eq.symm.trans
+    (denseRange_rationalSections f).closure_range
+  have hdisc := hfin.isDiscrete_of_subset_closedPoints hcl
+  rw [huniv, isDiscrete_univ_iff] at hdisc
+  have h0 := topologicalKrullDim_zero_of_discreteTopology X
+  exact hdim.not_ge h0
 
 end AlgebraicGeometry.Scheme.Hom
 
