@@ -15,18 +15,20 @@ import TauCeti.LinearAlgebra.LinearMap.Coprod
 /-!
 # Negative integral slopes for analytic difference equations
 
-Below any integer cutoff the equation has a unique Laurent polynomial solution supported
-below that cutoff. The operator also preserves and reflects the lower bound on the exponents.
-
 Over a complete nontrivially normed field, the operator `x ↦ x(qz) - z^d Cx(z)` on
 meromorphic vector germs has a complement to its image consisting of the polynomials of
 degree less than `d` when the dilation is contracting and the constant matrix `C` is
-invertible. Multiplication by the system
-matrix `z^d C` carries the difference differential `(z^d C)⁻¹ σ_q - 1` to this normalized
-operator, so the kernel and cokernel compute the local difference cohomology. The finite
-principal part is solved
-from its lowest coefficient upwards. The Taylor tail is solved backwards on a space of
-bounded weighted sequences, where sufficiently late coefficients give a contraction.
+invertible. Multiplication by the system matrix `z^d C` carries the difference differential
+`(z^d C)⁻¹ σ_q - 1` to this normalized operator, so the kernel and cokernel compute the local
+difference cohomology. The finite principal part is solved from its lowest coefficient upwards.
+The Taylor tail is solved backwards on a space of bounded weighted sequences, where sufficiently
+late coefficients give a contraction.
+
+For `d > 0`, a unit `q`, a constant matrix `C` and an integer `b`, each meromorphic vector
+germ admits a unique Laurent polynomial `x` supported in exponents below `b` such that
+`x(qz) - z^d Cx(z)` agrees with the germ in every exponent below `b`. The operator preserves
+and reflects vanishing of the coefficients below `b`. Neither result requires completeness,
+contraction or invertibility of `C`.
 
 ## References
 
