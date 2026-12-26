@@ -116,5 +116,4 @@ theorem exists_continuous_exp_eq_of_loop {γ : unitInterval → ℂ} (hγ : Cont
   refine ⟨n, Γ, Γ.continuous, hexp, hΓ0, ?_⟩
   rw [hn]
 
-
 end Complex

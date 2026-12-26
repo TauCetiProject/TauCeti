@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.LinearForm
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Basic
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
 
 /-!

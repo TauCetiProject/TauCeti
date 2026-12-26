@@ -23,7 +23,7 @@ of `Y` through `ψ x` is that of `X` through `x`
 This holds at every time, inside and outside the flow domain, since outside it both sides take the
 junk value of the initial point. The comparison of intervals needs no regularity of the fields;
 the identification of the flows uses uniqueness of integral curves of `Y`, so `Y` is `C^1` on a
-Hausdorff boundaryless manifold.
+Hausdorff manifold, possibly with boundary.
 
 ## Main results
 
@@ -120,19 +120,16 @@ theorem mem_flowDomain_apply_iff
     (t, ψ x) ∈ flowDomain Y ↔ (t, x) ∈ flowDomain X := by
   rw [mem_flowDomain, mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY]
 
-variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- **Naturality of flows.** A diffeomorphism `ψ` carrying the vector field `X` to the `C^1` vector
 field `Y` conjugates their maximal flows: `ψ (flowOf X t x) = flowOf Y t (ψ x)`. Outside the flow
 domain both sides are the junk value `ψ x`. -/
 theorem apply_flowOf (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' ψ x (X x) = Y (ψ x)) (t : ℝ) (x : M) :
-    ψ (flowOf X t x) = flowOf Y t (ψ x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · exact (ψ.mdifferentiable hn).apply_flowOf hY hXY ht
-  · rw [flowOf_of_notMem ht, flowOf_of_notMem]
-    simpa only [mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY] using
-      mt mem_flowDomain.mpr ht
+    ψ (flowOf X t x) = flowOf Y t (ψ x) :=
+  (ψ.mdifferentiable hn).apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY
+    (ψ.mem_flowDomain_apply_iff hn hXY).mp
 
 /-- The pullback of a `C^1` field has the conjugate maximal flow, including at times outside
 the flow domain. -/

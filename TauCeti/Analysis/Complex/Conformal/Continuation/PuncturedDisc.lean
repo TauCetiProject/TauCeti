@@ -12,8 +12,10 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 # Cusp-coordinate continuation along arbitrary loops
 
 For a holomorphic function `G` on the upper half-plane, a loop in the punctured unit disc whose
-continuous logarithm has displacement `2πin` carries the germ of `G (log q / (2πi))` to the germ
-of `G (log q / (2πi) + n)`. Existence is stated as well as uniqueness.
+continuous logarithm has displacement `2πin` carries the germ of
+`G (Complex.logBranch (ℓ 0) q / (2πi))` to its translate by `n` in the argument of `G`.
+With a positive real base point and the principal initial lift, the based branch agrees
+with the principal logarithm in the initial and terminal germs.
 The target normed space need not be complete.
 
 `Complex.exists_continuous_exp_eq_of_loop` supplies the logarithm lift for any continuous
@@ -45,12 +47,12 @@ open Filter Metric Set Topology unitInterval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **Continuation of a function of the cusp variable along a lifted path.** Let `G` be
+/-- **Continuation of a function of the cusp variable along a continuous lift.** Let `G` be
 holomorphic on the upper half-plane and `L` continuous with negative real part. Along
 `t ↦ exp (L t)`, the functions `q ↦ G (Complex.logBranch (L t) q / (2πi))` form an analytic
 continuation. -/
-theorem isAnalyticContinuationAlong_comp_logBranch {G : ℂ → E}
-    (hG : AnalyticOnNhd ℂ G {z | 0 < z.im}) {L : I → ℂ} (hL : Continuous L)
+theorem isAnalyticContinuationAlong_comp_logBranch {X : Type*} [TopologicalSpace X]
+    {G : ℂ → E} (hG : AnalyticOnNhd ℂ G {z | 0 < z.im}) {L : X → ℂ} (hL : Continuous L)
     (hre : ∀ t, (L t).re < 0) :
     IsAnalyticContinuationAlong
       (fun t q ↦ G (Complex.logBranch (L t) q / (2 * Real.pi * Complex.I)))
@@ -87,8 +89,26 @@ theorem exists_isAnalyticContinuationAlong_comp_logBranch_of_loop {G : ℂ → E
   rw [hℓ1, Complex.logBranch_add_int_mul_two_pi_mul_I,
     add_div, mul_div_cancel_right₀ _ Complex.two_pi_I_ne_zero]
 
-/-- **Uniqueness along an arbitrary cusp loop.** Every continuation with the principal initial
-germ ends at the integer translate determined by its continuous logarithm lift. -/
+/-- **Uniqueness along an arbitrary cusp loop.** A continuation with the initial germ determined
+by the chosen logarithm lift ends at the integer translate determined by its displacement. -/
+theorem IsAnalyticContinuationAlong.eventuallyEq_comp_logBranch_add_intCast_of_loop
+    {G : ℂ → E} (hG : AnalyticOnNhd ℂ G {z | 0 < z.im})
+    {γ : I → ℂ} (hγ1 : ∀ t, ‖γ t‖ < 1) {n : ℤ} {ℓ : I → ℂ} (hℓ : Continuous ℓ)
+    (hexp : ∀ t, Complex.exp (ℓ t) = γ t)
+    (hℓ1 : ℓ 1 = ℓ 0 + n * (2 * Real.pi * Complex.I)) {g : I → ℂ → E}
+    (hg : IsAnalyticContinuationAlong g γ univ)
+    (hg0 : g 0 =ᶠ[𝓝 (γ 0)] fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I))) :
+    g 1 =ᶠ[𝓝 (γ 0)] fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I) + n) := by
+  obtain ⟨f, hf, hf0, hf1⟩ :=
+    exists_isAnalyticContinuationAlong_comp_logBranch_of_loop hG hγ1 hℓ hexp hℓ1
+  have hγ : γ 1 = γ 0 := by
+    rw [← hexp 1, hℓ1, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one, hexp 0]
+  have h := hg.eventuallyEq hf isPreconnected_univ (mem_univ 0) (mem_univ 1)
+    (by rw [hf0]; exact hg0)
+  simpa only [hγ, hf1] using h
+
+/-- **Uniqueness at a positive real base point.** With the principal initial lift, the initial and
+terminal germs in the cusp loop theorem can be written using the principal logarithm. -/
 theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_intCast_of_loop
     {G : ℂ → E} (hG : AnalyticOnNhd ℂ G {z | 0 < z.im}) {r : ℝ} (hr : 0 < r)
     {γ : I → ℂ} (hγ1 : ∀ t, ‖γ t‖ < 1) {n : ℤ} {ℓ : I → ℂ} (hℓ : Continuous ℓ)
@@ -100,28 +120,19 @@ theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_intCast_of_loop
   have hend : ℓ 1 = ℓ 0 + n * (2 * Real.pi * Complex.I) := by
     rw [hℓ1, hℓ0]
     ring
-  obtain ⟨f, hf, hf0, hf1⟩ :=
-    exists_isAnalyticContinuationAlong_comp_logBranch_of_loop hG hγ1 hℓ hexp hend
   have hprincipal : Complex.logBranch (ℓ 0) =ᶠ[𝓝 (r : ℂ)] Complex.log := by
     filter_upwards [eventually_ne_nhds (by exact_mod_cast hr.ne' : (r : ℂ) ≠ 0)] with q hq
     rw [hℓ0]
-    simpa [Complex.logBranch_def] using Complex.logBranch_ofReal (Real.log r) 0 hq
-  have hf0' : f 0 =ᶠ[𝓝 (r : ℂ)] fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I)) := by
-    rw [hf0]
-    filter_upwards [hprincipal] with q hq
-    rw [hq]
-  have hf1' : f 1 =ᶠ[𝓝 (r : ℂ)] fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I) + n) := by
-    rw [hf1]
-    filter_upwards [hprincipal] with q hq
-    rw [hq]
-  have hexpr : Complex.exp (Real.log r) = r := by rw [← Complex.ofReal_exp, Real.exp_log hr]
-  have h0 : γ 0 = r := by rw [← hexp, hℓ0, hexpr]
-  have h1 : γ 1 = r := by
-    rw [← hexp, hℓ1, Complex.exp_add, hexpr,
-      mul_comm (2 * Real.pi * Complex.I) (n : ℂ), Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have h := hg.eventuallyEq hf isPreconnected_univ (mem_univ 0) (mem_univ 1)
-    (by rw [h0]; exact hg0.trans hf0'.symm)
-  rw [h1] at h
-  exact h.trans hf1'
+    simpa [Complex.logBranch_def] using Complex.logBranch_ofReal_add (Real.log r) 0 hq
+  have h0 : γ 0 = (r : ℂ) := by
+    rw [← hexp 0, hℓ0, ← Complex.ofReal_exp, Real.exp_log hr]
+  have hg0' : g 0 =ᶠ[𝓝 (γ 0)] fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I)) := by
+    rw [h0]
+    filter_upwards [hg0, hprincipal] with q hq hq'
+    rw [hq, hq']
+  have h := hg.eventuallyEq_comp_logBranch_add_intCast_of_loop hG hγ1 hℓ hexp hend hg0'
+  rw [h0] at h
+  filter_upwards [h, hprincipal] with q hq hq'
+  rw [hq, hq']
 
 end TauCeti

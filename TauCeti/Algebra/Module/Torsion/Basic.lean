@@ -78,6 +78,8 @@ submodule.
 
 ## Main results
 
+* `Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero`: a finite family
+  with individual annihilators in a submonoid admits a common annihilator in it.
 * `AddSubgroup.le_torsionBy_natCard`: a subgroup `H` is contained in the `Nat.card H`-torsion
   subgroup.
 * `TauCeti.Submodule.torsionBy_zero`, `TauCeti.AddSubgroup.torsionBy_zero`: the `0`-torsion of
@@ -116,6 +118,8 @@ submodule.
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
   `a * x = 0`.
+* `Submodule.mem_torsion'_powers_iff`: `x` lies in the `a`-power torsion of a module if and only if
+  `a ^ n • x = 0` for some `n`.
 * `Submodule.torsionBySet_pi`: the submodule of a product annihilated by a set of scalars is the
   product of the submodules annihilated by it.
 * `Submodule.torsionBy_pi`, `Submodule.torsionBy_prod`: the `a`-torsion of `∀ i, M i` or of
@@ -160,6 +164,20 @@ submodule.
 -/
 
 public section
+
+/-- If each member of a finite family is annihilated by some element of a
+submonoid, one element of the submonoid annihilates the entire family. -/
+theorem Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+    {R ι : Type*} [CommMonoid R] {N : ι → Type*} [∀ i, Zero (N i)] [∀ i, MulAction R (N i)]
+    (S : Submonoid R) (t : Finset ι)
+    (h : ∀ i ∈ t, ∃ s ∈ S, ∀ z : N i, s • z = 0) :
+    ∃ s ∈ S, ∀ i ∈ t, ∀ z : N i, s • z = 0 := by
+  classical
+  choose! r hr he using h
+  refine ⟨∏ i ∈ t, r i, S.prod_mem hr, ?_⟩
+  intro i hi z
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem r hi
+  rw [hc, mul_smul, he i hi]
 
 namespace TauCeti
 
@@ -703,6 +721,16 @@ itself exactly when `a * x = 0`: the scalar action of `R` on itself is multiplic
 theorem mem_torsionBy_self_iff {R : Type*} [CommSemiring R] {a x : R} :
     x ∈ torsionBy R R a ↔ a * x = 0 := by
   rw [mem_torsionBy_iff, smul_eq_mul]
+
+/-- An element of a module lies in the `a`-power torsion exactly when some power of `a` kills
+it. -/
+-- High priority: `mem_torsion'_iff` also matches and would give an existential over the submonoid.
+@[simp high]
+theorem mem_torsion'_powers_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {x : M} :
+    x ∈ torsion' R M (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n • x = 0 := by
+  rw [mem_torsion'_iff]
+  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
 
 /-- The submodule of a product `∀ i, M i` annihilated by a set `s` of scalars is the product of
 the submodules of the factors annihilated by `s`. -/

@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
+public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Range
@@ -30,6 +32,11 @@ presentation and descends the resulting quadratic form to the tensor product.
   the presentation by its values on `1 ⊗ₜ m`.
 * `QuadraticForm.polarBilin_scalarExtension` identifies the full polar with the
   scalar extension of the pairing over any commutative ring, with no assumption on `2`.
+* `QuadraticForm.isPerfPair_polarBilin_scalarExtension` preserves perfectness of the
+  full polar on finite projective modules.
+* `QuadraticMap.IsTotallyIsotropic.scalarExtension` preserves vanishing on a submodule.
+* `QuadraticForm.cancelScalarExtension` identifies extension in two steps with
+  extension in one.
 * `QuadraticMap.IsometryEquiv.scalarExtension` transports isometries along the
   same scalar extension, preserving identities, composition and inverses.
 * `LinearMap.BilinForm.toQuadraticMap_baseChange` relates extension of bilinear forms
@@ -178,12 +185,31 @@ theorem scalarExtension_comp (Q : QuadraticForm R N) (f : M →ₗ[R] N) :
   intro m
   simp [Algebra.smul_def]
 
+variable (A) in
+/-- The extension of a totally isotropic submodule is totally isotropic, even when the
+extended inclusion is not injective. -/
+theorem _root_.QuadraticMap.IsTotallyIsotropic.scalarExtension {Q : QuadraticForm R M}
+    {L : Submodule R M} (h : Q.IsTotallyIsotropic L) :
+    (Q.scalarExtension A).IsTotallyIsotropic (L.baseChange A) := by
+  have hz : Q.comp L.subtype = 0 := QuadraticMap.ext fun x ↦ h.apply_eq_zero x.property
+  rw [Submodule.baseChange, LinearMap.range_eq_map, ← QuadraticMap.isTotallyIsotropic_comp_iff,
+    ← scalarExtension_comp, hz, scalarExtension_zero]
+  simp [QuadraticMap.isTotallyIsotropic_iff]
+
 /-- Taking the full polar pairing commutes with scalar extension. -/
 @[simp]
 theorem polarBilin_scalarExtension (Q : QuadraticForm R M) :
     (Q.scalarExtension A).polarBilin = LinearMap.BilinForm.baseChange A Q.polarBilin := by
   ext m n
   simp [QuadraticMap.polar, ← tmul_add, Algebra.smul_def]
+
+/-- A perfect full polar on a finite projective module stays perfect under arbitrary
+scalar extension, including reduction in characteristic two. -/
+instance isPerfPair_polarBilin_scalarExtension [Module.Finite R M] [Module.Projective R M]
+    (Q : QuadraticForm R M) [Q.polarBilin.IsPerfPair] :
+    (Q.scalarExtension A).polarBilin.IsPerfPair := by
+  rw [polarBilin_scalarExtension]
+  infer_instance
 
 /-- Polarization after scalar extension, evaluated on pure tensors. -/
 @[simp]
@@ -192,6 +218,61 @@ theorem polar_scalarExtension_tmul (Q : QuadraticForm R M) (a a' : A) (m m' : M)
       QuadraticMap.polar Q m m' • (a * a') := by
   rw [← QuadraticMap.polarBilin_apply_apply, polarBilin_scalarExtension,
     LinearMap.BilinForm.baseChange_tmul, QuadraticMap.polarBilin_apply_apply]
+
+section Tower
+
+variable (K : Type*) (A : Type*) [CommRing K] [CommRing A] [Algebra R K] [Algebra R A] [Algebra K A]
+  [IsScalarTower R K A]
+
+/-- **Scalar extension in two steps.** For a `K`-algebra `A`, the scalar extension to `A` of the
+scalar extension of `Q` to `K` is the scalar extension of `Q` to `A`, along the canonical
+equivalence `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M`. -/
+def cancelScalarExtension (Q : QuadraticForm R M) :
+    ((Q.scalarExtension K).scalarExtension A).IsometryEquiv (Q.scalarExtension A) where
+  toLinearEquiv := AlgebraTensorModule.cancelBaseChange R K A A M
+  map_app' x := by
+    have h : ((Q.scalarExtension K).scalarExtension A).comp
+        (AlgebraTensorModule.cancelBaseChange R K A A M).symm.toLinearMap =
+          Q.scalarExtension A :=
+      eq_scalarExtension_iff.mpr fun m ↦ by
+        rw [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          AlgebraTensorModule.cancelBaseChange_symm_tmul, scalarExtension_one_tmul,
+          scalarExtension_one_tmul, ← IsScalarTower.algebraMap_apply]
+    -- The inherited `toFun` field is the function of the canonical linear equivalence.
+    change Q.scalarExtension A (AlgebraTensorModule.cancelBaseChange R K A A M x) = _
+    rw [← h, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+
+/-- The linear equivalence underlying scalar extension in two steps is Mathlib's canonical
+cancellation. -/
+@[simp]
+theorem cancelScalarExtension_toLinearEquiv (Q : QuadraticForm R M) :
+    (cancelScalarExtension K A Q).toLinearEquiv =
+      AlgebraTensorModule.cancelBaseChange R K A A M :=
+  (rfl)
+
+/-- The linear equivalence underlying the inverse of scalar extension in two steps is the inverse of
+the canonical cancellation. -/
+@[simp]
+theorem cancelScalarExtension_symm_toLinearEquiv (Q : QuadraticForm R M) :
+    (cancelScalarExtension K A Q).symm.toLinearEquiv =
+      (AlgebraTensorModule.cancelBaseChange R K A A M).symm :=
+  (rfl)
+
+/-- On pure tensors, scalar extension in two steps multiplies the intermediate scalar into the
+outer factor. -/
+@[simp]
+theorem cancelScalarExtension_tmul (Q : QuadraticForm R M) (a : A) (c : K) (m : M) :
+    cancelScalarExtension K A Q (a ⊗ₜ (c ⊗ₜ m)) = (c • a) ⊗ₜ m :=
+  AlgebraTensorModule.cancelBaseChange_tmul R K A a m c
+
+/-- On pure tensors, the inverse of scalar extension in two steps inserts the intermediate unit
+tensor. -/
+@[simp]
+theorem cancelScalarExtension_symm_tmul (Q : QuadraticForm R M) (a : A) (m : M) :
+    (cancelScalarExtension K A Q).symm (a ⊗ₜ m) = a ⊗ₜ (1 ⊗ₜ m) :=
+  AlgebraTensorModule.cancelBaseChange_symm_tmul R K A a m
+
+end Tower
 
 section Radical
 

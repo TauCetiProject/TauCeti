@@ -52,6 +52,8 @@ need the bounds on `C` along `T`, since `(A C)† = C A†` and `A†` takes val
   and its reverse.
 * `TauCeti.UnitarilyInvariantSeminorm.map_comp_le_left`,
   `TauCeti.UnitarilyInvariantSeminorm.map_comp_le_right`: the ideal inequalities.
+* `TauCeti.UnitarilyInvariantSeminorm.map_comp_adjoint_comp_le`: the ideal inequality
+  `N (K C† L) ≤ a b N C` for factors `K L : E →ₗ[𝕜] F` with bounds `a` and `b`.
 * `TauCeti.UnitarilyInvariantSeminorm.mul_map_le_map_comp_left`,
   `TauCeti.UnitarilyInvariantSeminorm.mul_map_le_map_comp_right`: the reverse ideal inequalities
   for factors bounded below.
@@ -198,6 +200,31 @@ theorem map_comp_le_right (N : UnitarilyInvariantSeminorm 𝕜 E F) (A : E →�
     (LinearMap.norm_adjoint_apply_le hc hC)
   rwa [compAdjoint_apply, compAdjoint_apply, ← LinearMap.adjoint_comp, LinearMap.adjoint_adjoint,
     LinearMap.adjoint_adjoint] at h
+
+/-- **Ideal inequality, two rectangular factors around an adjoint.** Let `K L C : E →ₗ[𝕜] F`. If
+`‖K x‖ ≤ a * ‖x‖` and `‖L x‖ ≤ b * ‖x‖` for every `x` (for `a, b ≥ 0`: if `K` and `L` have operator
+norms at most `a` and `b`), then `N (K C† L) ≤ a * b * N C` for every unitarily invariant seminorm
+`N`. -/
+theorem map_comp_adjoint_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (K L C : E →ₗ[𝕜] F)
+    {a b : ℝ} (hK : ∀ x, ‖K x‖ ≤ a * ‖x‖) (hL : ∀ x, ‖L x‖ ≤ b * ‖x‖) :
+    N (K ∘ₗ LinearMap.adjoint C ∘ₗ L) ≤ a * b * N C := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space every map vanishes.
+    simp [Subsingleton.elim L 0, Subsingleton.elim C 0]
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  have ha : 0 ≤ a := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hK x)) (norm_pos_iff.mpr hx)
+  have hb : 0 ≤ b := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hL x)) (norm_pos_iff.mpr hx)
+  have hab : ‖((a * b : ℝ) : 𝕜)‖ = a * b := by
+    rw [RCLike.norm_ofReal, abs_of_nonneg (mul_nonneg ha hb)]
+  calc N (K ∘ₗ LinearMap.adjoint C ∘ₗ L) ≤ N (((a * b : ℝ) : 𝕜) • C) :=
+        N.map_le_of_kyFanSum_le fun k ↦ by
+          simp only [LinearMap.kyFanSum_def, LinearMap.singularValues_smul, hab, smul_apply,
+            smul_eq_mul]
+          refine Finset.sum_le_sum fun i _ ↦ ?_
+          rw [mul_assoc, ← C.singularValues_adjoint]
+          exact (LinearMap.singularValues_comp_le K _ hK i).trans <|
+            mul_le_mul_of_nonneg_left (LinearMap.singularValues_comp_le_right _ L hb hL i) ha
+    _ = a * b * N C := by rw [map_smul_eq_mul, hab]
 
 /-- **Reverse ideal inequality, left factor.** If `c * ‖y‖ ≤ ‖C y‖` for every `y`, then
 `c * N A ≤ N (C A)` for every unitarily invariant seminorm `N`. -/

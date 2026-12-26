@@ -35,24 +35,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 the reaction ODE in dimension three. -/
 theorem isReactionInvariant_nonnegRicciCone (hV : finrank ℝ V = 3) :
     IsReactionInvariant
-      (Subtype.val '' (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V))) := by
-  let C := nonnegRicciCone V
-  let S := algebraicCurvatureSubmodule V
-  have hconv : Convex ℝ (Subtype.val '' (C : Set S)) := by
-    simpa only [Submodule.coe_subtype] using C.convex.linear_image S.subtype
-  have hclosed : IsClosed (Subtype.val '' (C : Set S)) :=
-    isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt hconv hclosed).2 ?_
-  rintro r ⟨s, hs, rfl⟩
-  have hAlg := mem_algebraicCurvatureSubmodule.mp s.property
-  let q : S := ⟨reactionTensor s.val, mem_algebraicCurvatureSubmodule.mpr hAlg.reactionTensor⟩
-  have hq : q ∈ C := mem_nonnegRicciCone.mpr
-    (hAlg.isBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg hV
-      (mem_nonnegRicciCone.mp hs))
-  have hadd : (s.val + reactionTensor s.val) ∈ Subtype.val '' (C : Set S) := by
-    refine ⟨s + q, C.add_mem hs hq, ?_⟩
-    simp only [Submodule.coe_add, q]
-  exact mem_posTangentConeAt_of_segment_subset (hconv.segment_subset ⟨s, hs, rfl⟩ hadd)
+      (Subtype.val '' (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V))) :=
+  isReactionInvariant_image_val_of_forall_reactionTensor_mem _ fun s hs ↦
+    mem_nonnegRicciCone.mpr <|
+      (mem_algebraicCurvatureSubmodule.mp s.property).isBivectorSymmetric
+        |>.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg hV (mem_nonnegRicciCone.mp hs)
 
 /-- The cone of algebraic curvature tensors with 2-nonnegative curvature operator is invariant
 under the reaction ODE in dimension three. -/

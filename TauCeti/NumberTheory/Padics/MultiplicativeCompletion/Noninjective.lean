@@ -98,7 +98,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section LocalField
 
-open _root_.ValuativeRel IsNonarchimedeanLocalField
+open _root_.ValuativeRel _root_.IsNonarchimedeanLocalField
 
 variable (p) (K : Type*) [Field K] [ValuativeRel K]
   [TopologicalSpace K] [IsNonarchimedeanLocalField K]

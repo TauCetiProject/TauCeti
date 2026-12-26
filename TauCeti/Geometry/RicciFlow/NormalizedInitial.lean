@@ -54,7 +54,7 @@ structure IsNormalizedInitial [T3Space M] [LindelofSpace M]
       Bundle.instIsContMDiffRiemannianBundle g
     ∀ (x : M) (z : ⋀[ℝ]^2 (TangentSpace I x)),
       -(‖z‖ ^ 2) ≤
-        ⟪(leviCivitaConnection I M).curvatureEndomorphism
+        ⟪(CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
           (isMetricCompatible_leviCivitaConnection I) x z, z⟫
   /-- Intrinsic balls of radius at most one have at least half the Euclidean volume. -/
   riemannianVolume_eball_ge :
@@ -78,7 +78,7 @@ private theorem normalized_curvature_bounds_of_riemannCurvatureNorm_le [T2Space 
          Bundle.instIsContMDiffRiemannianBundle g
        ∀ (x : M) (z : ⋀[ℝ]^2 (TangentSpace I x)),
          -(‖z‖ ^ 2) ≤
-           ⟪(leviCivitaConnection I M).curvatureEndomorphism
+           ⟪(CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
              (isMetricCompatible_leviCivitaConnection I) x z, z⟫) := by
   let K : ℝ := ((Module.finrank ℝ E).choose 2 : ℝ) ^ 2 + 1
   have hK : 0 < K := by dsimp [K]; positivity
@@ -90,7 +90,7 @@ private theorem normalized_curvature_bounds_of_riemannCurvatureNorm_le [T2Space 
     let _ : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
       Bundle.instIsContMDiffRiemannianBundle g
     intro x z
-    have hquad := (leviCivitaConnection I M).abs_inner_curvatureEndomorphism_le
+    have hquad := (CovariantDerivative.leviCivitaConnection I M).abs_inner_curvatureEndomorphism_le
       (isMetricCompatible_leviCivitaConnection I) x z
     rw [← g.riemannCurvatureNorm_def] at hquad
     have hnorm : ((Module.finrank ℝ E).choose 2 : ℝ) ^ 2 *

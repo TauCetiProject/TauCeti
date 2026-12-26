@@ -149,9 +149,7 @@ theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c ρ
 theorem setIntegral_planarGreenKernelDisk_mul_eq_zero (g : ℂ → ℝ) {a : ℂ}
     (ha : a ∈ sphere c ρ) :
     ∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * g w = 0 := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · rw [ball_eq_empty.2 hρ, Measure.restrict_empty, integral_zero_measure]
-  · simp [planarGreenKernelDisk_eq_zero_of_norm_sub_eq hρ (mem_sphere_iff_norm.1 ha)]
+  simp [planarGreenKernelDisk_eq_zero_of_norm_sub_eq (mem_sphere_iff_norm.1 ha)]
 
 /-- **Continuity of the Green potential.** For `g` bounded and measurable on the disc, the Green
 potential `a ↦ ∫_D G(w, a) g(w) dw` is continuous on the closed disc. -/

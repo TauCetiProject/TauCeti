@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
+import TauCeti.Probability.Distributions.Rademacher.Moment
 import Mathlib.Analysis.Normed.Module.Shrink
 import Mathlib.Topology.Order.Monotone
 
@@ -27,12 +28,19 @@ is exactly one when `q ≤ p`. The finite-dimensional characterization permits s
 bounds and examples approaching a sharp lower bound to be combined without choosing an
 ambient Banach space. Two equal coefficients give the additional lower bound
 `2 ^ (1 / p - 1 / q) ≤ bestSignConstant q p`, the extremal test for sharp low-exponent
-comparisons.
+comparisons. Conversely, logarithmic convexity of the moments bounds every constant with
+`0 < p ≤ s < r` and `p ≤ q ≤ r` by a power of `bestSignConstant r s`; for `s = 1` and `r = 2`
+this is `bestSignConstant q p ≤ bestSignConstant 2 1 ^ (2 * (1 / p - 1 / q))`. Since the
+two-equal-coefficient test gives `√2 ≤ bestSignConstant 2 1`, the low-exponent constants for
+`0 < p ≤ 1` and `p ≤ q ≤ 2` are exactly `2 ^ (1 / p - 1 / q)` as soon as
+`bestSignConstant 2 1 ≤ √2`, the theorem of Latała and Oleszkiewicz.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
   Springer, 2017, §6.2 and Notes to §6.2, pp. 18–26 and 48–49.
+* R. Latała and K. Oleszkiewicz, *On the best constant in the Khinchin–Kahane inequality*,
+  Studia Math. 109 (1994), 101–104.
 -/
 
 public noncomputable section
@@ -170,5 +178,19 @@ sign constant is one. -/
     intro E _ _ _ n x
     simpa using rademacherMoment_mono_exponent hq hqp x
   · exact one_le_bestSignConstant (hq.trans_le hqp) hq
+
+/-- **Extrapolation of optimal sign constants.** For `0 < p ≤ s < r` and `p ≤ q ≤ r`, the optimal
+universal constant from the `p`-th to the `q`-th Rademacher moment is at most
+`bestSignConstant r s ^ ((1 / p - 1 / q) / (1 / s - 1 / r))`. -/
+theorem bestSignConstant_le_bestSignConstant_rpow {p q s r : ℝ} (hp : 0 < p) (hps : p ≤ s)
+    (hsr : s < r) (hpq : p ≤ q) (hqr : q ≤ r) :
+    (bestSignConstant q p : ℝ) ≤
+      (bestSignConstant r s : ℝ) ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) := by
+  have hs : 0 < s := hp.trans_le hps
+  rw [← NNReal.coe_rpow, NNReal.coe_le_coe, bestSignConstant_le_iff hp (hp.trans_le hpq)]
+  intro E _ _ _ n x
+  rw [NNReal.coe_rpow]
+  exact rademacherMoment_le_rpow_mul_of_rademacherMoment_le_mul hp hps hsr hpq hqr
+    (rademacherMoment_le_bestSignConstant_mul hs (hs.trans hsr) x)
 
 end TauCeti
