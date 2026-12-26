@@ -186,7 +186,8 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff
     Matrix.mulVec_smul, Matrix.smul_mulVec]
   exact modeVelocity_modeMatrix_mulVec w A n x _
 
-private theorem continuousOn_swap_of_contDiffOn {g : ℝ × ℝ → ι → ℂ}
+private theorem continuousOn_swap_of_contDiffOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ × ℝ → E}
     (hg : ContDiffOn ℝ ∞ g (Ioi 0 ×ˢ (Set.univ : Set ℝ)))
     {a b c d : ℝ} (ha : 0 < a) :
     ContinuousOn (fun p : ℝ × ℝ ↦ g (p.2, p.1)) (Icc c d ×ˢ Icc a b) := by
@@ -216,15 +217,15 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
         (continuous_snd.fst.add (M.continuous.comp continuous_snd.snd))
     simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
-  have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) (b := b) (c := c₀) (d := d₀) ha
-  have hg1 := continuousOn_swap_of_contDiffOn
-    (hF.gaugeHorizontalDerivative_contDiffOn_global B) (b := b) (c := c₀) (d := d₀) ha
+  have hg := continuousOn_swap_of_contDiffOn
+    ((hF.gaugeHorizontalDerivative_contDiffOn_global B).prodMk
+      (hF.gaugeIntegrand_contDiffOn_global B)) (b := b) (c := c₀) (d := d₀) ha
   have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hmap := (hone.prodMk_same hzero).clm_apply_of_isCompact
-    (isCompact_Icc.prod isCompact_Icc) hL (hg1.prodMk hg0)
+    (isCompact_Icc.prod isCompact_Icc) hL hg
   have hterms (n : ℤ) (p : ℝ × ℝ) :
       L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
         ((2 * Real.pi * I * n / w : ℂ) • modeCoeff w (modeMatrix w A n) F p.2),
@@ -269,11 +270,10 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
           (M2.continuous.comp continuous_snd.snd.snd)))
     simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
-  have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) (b := b) (c := c₀) (d := d₀) ha
-  have hg1 := continuousOn_swap_of_contDiffOn
-    (hF.gaugeHorizontalDerivative_contDiffOn_global B) (b := b) (c := c₀) (d := d₀) ha
-  have hg2 := continuousOn_swap_of_contDiffOn
-    (hF.gaugeHorizontalSecondDerivative_contDiffOn_global B) (b := b) (c := c₀) (d := d₀) ha
+  have hg := continuousOn_swap_of_contDiffOn
+    ((hF.gaugeHorizontalSecondDerivative_contDiffOn_global B).prodMk
+      ((hF.gaugeHorizontalDerivative_contDiffOn_global B).prodMk
+        (hF.gaugeIntegrand_contDiffOn_global B))) (b := b) (c := c₀) (d := d₀) ha
   have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
@@ -281,7 +281,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
   have htwo := hF.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hmap := (htwo.prodMk_same (hone.prodMk_same hzero)).clm_apply_of_isCompact
-    (isCompact_Icc.prod isCompact_Icc) hL (hg2.prodMk (hg1.prodMk hg0))
+    (isCompact_Icc.prod isCompact_Icc) hL hg
   have hterms (n : ℤ) (p : ℝ × ℝ) :
       L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
         ((2 * Real.pi * I * n / w : ℂ) ^ 2 • modeCoeff w (modeMatrix w A n) F p.2),

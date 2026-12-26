@@ -449,8 +449,8 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
       L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
         modeCoeff w (modeMatrix w A n) F p.2) =
       modeKernel (modeMatrix w A n) p.1 *ᵥ modeCoeff w (modeMatrix w A n) F p.2 := by
-    simp only [L, B, Matrix.mulVecCLM_apply, Matrix.mulVec_smul,
-      modeKernel_modeMatrix_eq, Matrix.smul_mulVec]
+    rw [modeKernel_modeMatrix_eq w A n p.1, Matrix.smul_mulVec]
+    simp only [L, B, Matrix.mulVecCLM_apply, Matrix.mulVec_smul]
     congr 1
     rw [AddCircle.fourier_coe_apply]
     push_cast
