@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # Curvature control for independent perturbations on the compact core
@@ -76,15 +77,14 @@ theorem pairOfPantsPerturbation_add_eq_smul_endAngularForm {M : Type*}
     (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {w : ℂ}
     (hw : 2 ≤ q.endSign * (q.endCoord w).re) (x : M) :
-    pairOfPantsPerturbation H w x + (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) =
+    pairOfPantsPerturbation H w x + perturbationOfComponents δs δt w x =
       H q (q.endCoord w).im x • q.endAngularForm w := by
   have hwD : Complex.equivRealProdCLM w ∉ D := fun hwD ↦ by
     have := hcore _ hwD
     rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at this
     linarith
-  simp only [congrFun (hs _ hwD) x, congrFun (ht _ hwD) x, Pi.zero_apply, zero_smul, add_zero,
-    pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+  rw [perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwD) x) (congrFun (ht _ hwD) x),
+    add_zero, pairOfPantsPerturbation_eq_smul_endAngularForm hw]
 
 /-- **A core-perturbed datum as a one-form.** If `δ = δ_s ds + δ_t dt` vanishes off a set `D` on
 which the signed longitudinal coordinate of the end `q` is at most `1`, then `K + δ` is a one-form
@@ -102,9 +102,7 @@ theorem exists_eq_pairOfPantsPerturbation_add {M : Type*} {H : Puncture → ℝ 
           δt z x) ∧
       ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
         K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun w x ↦ pairOfPantsPerturbation H w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM),
+  ⟨fun w x ↦ pairOfPantsPerturbation H w x + perturbationOfComponents δs δt w x,
     by funext z x; simp, by funext z x; simp,
     fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
 
@@ -145,8 +143,7 @@ theorem exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture {P M : T
         pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
       ∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
         K p w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + (δs p (Complex.equivRealProdCLM w) x •
-      Complex.reCLM + δt p (Complex.equivRealProdCLM w) x • Complex.imCLM),
+  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + perturbationOfComponents (δs p) (δt p) w x,
     fun _ _ _ ↦ by simp, fun _ _ _ ↦ by simp,
     fun p hp q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z hz q) (hs p hp) (ht p hp) hw x⟩
@@ -163,14 +160,9 @@ theorem contMDiffAt_pairOfPantsPerturbation_add {E G M : Type*} [NormedAddCommGr
     (w : ThricePuncturedSphere) (x : M) :
     ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
       (fun p : ℂ × M ↦ pairOfPantsPerturbation H p.1 p.2 +
-        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
-          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM)) ((w : ℂ), x) := by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact (contMDiffAt_pairOfPantsPerturbation hH hHs w x).add
-    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+        perturbationOfComponents δs δt p.1 p.2) ((w : ℂ), x) :=
+  (contMDiffAt_pairOfPantsPerturbation hH hHs w x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
 
 end TauCeti.Floer
 

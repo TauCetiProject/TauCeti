@@ -276,8 +276,7 @@ theorem tendsto_sqrt_mul_convolutionPower_offspringSpan (ν : Measure ℕ) [IsPr
     simp [hν, convolutionPower_dirac, measureReal_def, variance_dirac, -convolutionPower_succ]
   have hd : ν.offspringSpan ≠ 0 :=
     offspringSpan_eq_zero_iff_offspringMean_eq_zero.not.2 (by simp [hcrit])
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  have hmean := integral_natCast_eq_one_of_offspringMean_eq_one hcrit
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
   have hcont : Continuous (gaussianPDFReal 0 v) := by
     rw [gaussianPDFReal_def]
@@ -324,7 +323,7 @@ theorem isEquivalent_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure
     have h0 : ν {0} = 0 := by
       by_contra h0
       have := ae_iff_of_countable.1 hae 0 h0
-      simp [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit] at this
+      simp [integral_natCast_eq_one_of_offspringMean_eq_one hcrit] at this
     have hzero (j : ℕ) : (bgwLaw ν).real
         {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} = 0 := by
       rw [measureReal_def, bgwLaw_vertexCount_of_forall_two_le ν (fun k hk ↦ ?_)

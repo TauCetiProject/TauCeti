@@ -273,10 +273,9 @@ theorem IsParameterElliptic.exists_pos_add_inclusion {p : Symbol n V V d}
     ∃ r₀ : ℝ, 0 < r₀ ∧ (p + inclusion hd.le q).IsParameterElliptic (R ∩ Metric.ball 0 r₀) := by
   obtain ⟨K₀, hK₀, hK₀q⟩ := hasCompactSpatialSupport_iff.1 hq
   obtain ⟨C₀, hC₀⟩ := isParameterElliptic_iff.1 hp K₀ hK₀
-  obtain ⟨B, hB0, hB⟩ := q.exists_bound_coefficient K₀ hK₀
+  obtain ⟨B, -, hB⟩ := q.exists_bound_coefficient K₀ hK₀
   obtain ⟨r₀, hr₀, hsmall⟩ :=
-    exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt (E := CoordinateSpace n) hd
-      (mul_nonneg (le_max_right C₀ 0) hB0)
+    exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt (E := CoordinateSpace n) hd (max C₀ 0 * B)
   refine ⟨r₀, hr₀, isParameterElliptic_iff.2 fun K hK ↦ ?_⟩
   obtain ⟨C, hC⟩ := isParameterElliptic_iff.1 hp K hK
   refine ⟨max C (2 * C₀), fun x hx ξ r hr ↦ ?_⟩

@@ -237,19 +237,16 @@ theorem _root_.Representation.finite_asModule_lift {ι : Type*} (f : ι → Modu
     Module.Finite k[FreeMonoid ι] (_root_.Representation.asModule (FreeMonoid.lift f)) := by
   let ρ : _root_.Representation k (FreeMonoid ι) V := FreeMonoid.lift f
   let N := Submodule.span k[FreeMonoid ι] (ρ.asModuleEquiv.symm '' s)
-  let P := (N.restrictScalars k).comap ρ.asModuleEquiv.symm.toLinearMap
-  have hP (v : V) : v ∈ P ↔ ρ.asModuleEquiv.symm v ∈ N := by
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem,
-      LinearEquiv.coe_toLinearMap]
+  let P : Subrepresentation ρ := Subrepresentation.ofSubmodule' N
   have hf (i : ι) : ρ (.of i) = f i := FreeMonoid.lift_eval_of f i
-  have hN : P = ⊤ := h P (fun v hv ↦ (hP v).2 (Submodule.subset_span ⟨v, hv, rfl⟩))
-    fun i x hx ↦ by
-      rw [hP, ← hf, ρ.asModuleEquiv_symm_map_rho]
-      exact N.smul_mem _ ((hP x).1 hx)
+  have hN : P.toSubmodule = ⊤ := h P.toSubmodule
+    (fun v hv ↦ Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨v, hv, rfl⟩))
+    fun i x hx ↦ hf i ▸ P.apply_mem_toSubmodule (.of i) hx
   refine ⟨Submodule.fg_def.2 ⟨ρ.asModuleEquiv.symm '' s, hs.image _,
-    Submodule.eq_top_iff'.2 fun x ↦ ?_⟩⟩
-  have hx := (hP (ρ.asModuleEquiv x)).1 (hN.symm ▸ Submodule.mem_top)
-  rwa [LinearEquiv.symm_apply_apply] at hx
+    Submodule.eq_top_iff'.2 fun (x : ρ.asModule) ↦ ?_⟩⟩
+  have hx : ρ.asModuleEquiv x ∈ P.toSubmodule := hN.symm ▸ Submodule.mem_top
+  have hxN := (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
+  exact hxN
 
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/
