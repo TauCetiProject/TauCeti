@@ -98,16 +98,10 @@ theorem eLorentzNorm_iSup_eq_iSup_eLorentzNorm_biSup_le {ι : Type*} [Preorder �
   cases isEmpty_or_nonempty ι
   · simp only [iSup_of_empty, bot_eq_zero]
     exact eLorentzNorm_zero
-  obtain ⟨u, hu_mono, hu, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
-  replace h : (fun x ↦ ⨆ t, f t x) = fun x ↦ ⨆ n, ⨆ t ≤ u n, f t x := by
-    simpa only [funext_iff, iSup_apply] using h
-  have hmono (x : α) {S T : ι} (hST : S ≤ T) : ⨆ t ≤ S, f t x ≤ ⨆ t ≤ T, f t x :=
-    biSup_mono fun _ ht ↦ ht.trans hST
-  have hmono' : Monotone fun T ↦ eLorentzNorm (fun x ↦ ⨆ t ≤ T, f t x) p q μ := fun S T hST ↦
-    eLorentzNorm_mono_eNorm_ae (hf S).aestronglyMeasurable <| ae_of_all _ fun x ↦ by
-      simpa only [eNorm_eq_self] using hmono x hST
-  rw [h, eLorentzNorm_iSup_eq_iSup_eLorentzNorm (fun n ↦ hf (u n))
-    (ae_of_all _ fun x _ _ hmn ↦ hmono x (hu_mono hmn))]
-  exact hmono'.iSup_comp_tendsto_atTop hu
+  have h := map_iSup_eq_iSup_map_biSup_le (f := f) (Φ := fun g ↦ eLorentzNorm g p q μ)
+    fun u hu ↦ by
+      simpa only [← iSup_apply] using eLorentzNorm_iSup_eq_iSup_eLorentzNorm (fun n ↦ hf (u n))
+        (ae_of_all _ fun x _ _ hmn ↦ biSup_mono fun _ ht ↦ ht.trans (hu hmn))
+  simpa only [← iSup_apply] using h
 
 end TauCeti

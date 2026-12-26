@@ -217,17 +217,11 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le {ι : Type*} [Preorder ι] [IsDire
     eLpNorm (fun x ↦ ⨆ t, f t x) p μ = ⨆ T, eLpNorm (fun x ↦ ⨆ t ≤ T, f t x) p μ := by
   cases isEmpty_or_nonempty ι
   · simp
-  obtain ⟨u, hu_mono, hu, h⟩ := TauCeti.exists_seq_iSup_eq_iSup_biSup_le f
-  replace h : (fun x ↦ ⨆ t, f t x) = fun x ↦ ⨆ n, ⨆ t ≤ u n, f t x := by
-    simpa only [funext_iff, iSup_apply] using h
-  have hmono (x : α) {S T : ι} (hST : S ≤ T) : ⨆ t ≤ S, f t x ≤ ⨆ t ≤ T, f t x :=
-    biSup_mono fun _ ht ↦ ht.trans hST
-  have hmono' : Monotone fun T ↦ eLpNorm (fun x ↦ ⨆ t ≤ T, f t x) p μ := fun S T hST ↦
-    eLpNorm_mono_eNorm (hf S).aestronglyMeasurable fun x ↦ by
-      simpa only [eNorm_eq_self] using hmono x hST
-  rw [h, eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hf (u n))
-    (ae_of_all _ fun x _ _ hmn ↦ hmono x (hu_mono hmn))]
-  exact hmono'.iSup_comp_tendsto_atTop hu
+  have h := TauCeti.map_iSup_eq_iSup_map_biSup_le (f := f) (Φ := fun g ↦ eLpNorm g p μ)
+    fun u hu ↦ by
+      simpa only [← iSup_apply] using eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hf (u n))
+        (ae_of_all _ fun x _ _ hmn ↦ biSup_mono fun _ ht ↦ ht.trans (hu hmn))
+  simpa only [← iSup_apply] using h
 
 /-- **Minkowski's inequality for series.** For `1 ≤ p`, the `Lᵖ` seminorm of the pointwise sum of
 a countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
