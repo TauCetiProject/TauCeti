@@ -22,6 +22,8 @@ the slices add up to the size of the set.
 
 * `Finset.prodSlice`: the slice of a finite set of pairs at a first coordinate.
 * `Finset.ext_prodSlice`: a finite set of pairs is determined by its slices.
+* `Finset.map_sectR_prodSlice`: with only one first coordinate, a finite set of pairs is recovered
+  from its slice.
 * `Finset.sum_card_prodSlice`: the sizes of the slices add up to the size of the set.
 
 ## References
@@ -81,6 +83,22 @@ theorem prodSlice_product (s : Finset ι) (t : Finset α) (i : ι) :
     (s ×ˢ t).prodSlice i = if i ∈ s then t else ∅ := by
   ext
   split_ifs with h <;> simp [h]
+
+/-- The set of the pairs `(j, x)` with `x ∈ t` has the slice `t` at `j` and no other nonempty
+slice. -/
+@[simp]
+theorem prodSlice_map_sectR (t : Finset α) (j i : ι) :
+    (t.map (Function.Embedding.sectR j α)).prodSlice i = if j = i then t else ∅ := by
+  ext
+  split_ifs with h <;> simp [h]
+
+/-- With only one first coordinate `i`, a finite set of pairs consists of the pairs `(i, x)` with
+`x` in its slice at `i`. -/
+@[simp]
+theorem map_sectR_prodSlice [Subsingleton ι] (B : Finset (ι × α)) (i : ι) :
+    (B.prodSlice i).map (Function.Embedding.sectR i α) = B := by
+  ext ⟨j, x⟩
+  simp [Subsingleton.elim j i]
 
 /-- Taking the slice at `i` is monotone. -/
 @[gcongr]
