@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 
 /-!
 # Connected components of simplicial sets
 
 Complements to Mathlib's connected components `SSet.π₀` of a simplicial set. Homotopic maps
 induce the same map on connected components (`SSet.Homotopy.mapπ₀_eq`), so the comparison maps
-of a simplicial homotopy equivalence induce mutually inverse bijections on them. The connected
+of a simplicial homotopy equivalence induce mutually inverse bijections on them
+(`SSet.bijective_mapπ₀_of_exists_homotopy_inverse`). The connected
 components of a discrete simplicial set are its vertices (`SSet.constπ₀Equiv`), lifting a simplicial
 set to a larger universe does not change its connected components (`SSet.π₀UliftEquiv`), and a
 simplicial set whose vertices form a `w`-small type has `w`-small connected components.
@@ -52,7 +52,17 @@ second. -/
 lemma Homotopy.mapπ₀_eq {f g : X ⟶ Y} (H : Homotopy f g) : mapπ₀ f = mapπ₀ g := by
   funext c
   obtain ⟨x, rfl⟩ := π₀.mk_surjective c
-  exact π₀.sound (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x)
+  exact π₀.sound (H.component x)
+
+/-- A map of simplicial sets with a simplicial homotopy inverse induces a bijection on connected
+components. No Kan complex assumptions are needed. -/
+lemma bijective_mapπ₀_of_exists_homotopy_inverse {f : X ⟶ Y}
+    (hf : ∃ g : Y ⟶ X, Nonempty (Homotopy (f ≫ g) (𝟙 X)) ∧ Nonempty (Homotopy (g ≫ f) (𝟙 Y))) :
+    Function.Bijective (mapπ₀ f) := by
+  obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := hf
+  refine Function.bijective_iff_has_inverse.2 ⟨mapπ₀ g, fun c ↦ ?_, fun c ↦ ?_⟩
+  · rw [← mapπ₀_comp_apply, H₁.mapπ₀_eq, mapπ₀_id_apply]
+  · rw [← mapπ₀_comp_apply, H₂.mapπ₀_eq, mapπ₀_id_apply]
 
 /-- A simplicial set whose vertices form a `w`-small type has `w`-small connected components. -/
 instance small_π₀ [Small.{w} (X _⦋0⦌)] : Small.{w} (π₀ X) :=

@@ -69,7 +69,7 @@ theorem curvatureOperatorForm_pullback_of_isInvertible
   have hiso := g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv
   refine LinearMap.ext fun a ↦ LinearMap.ext fun b ↦ ?_
   have h := LinearMap.congr_fun₂ (g.bivectorInner_pullback hf x fun y ↦ (hinv y).injective)
-    ((leviCivitaConnection I M).curvatureEndomorphism
+    ((CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
       (isMetricCompatible_leviCivitaConnection I) x a) b
   simpa only [LinearMap.BilinForm.comp_apply, curvatureOperatorForm_apply,
     hiso.map_curvatureEndomorphism] using h

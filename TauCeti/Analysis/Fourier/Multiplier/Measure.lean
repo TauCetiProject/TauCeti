@@ -122,7 +122,7 @@ theorem eLpNorm_fourierInv_integral_smul_le (hk : Integrable k μ) (hv : Integra
       fun x ↦ ∫ y, k y • 𝓕⁻ v (x - y) ∂μ :=
     funext fun x ↦ (integral_smul_fourierInv_eq hk hv x).symm
   rw [heq]
-  refine (eLpNorm_integral_le_lintegral_eLpNorm hF
+  refine (eLpNorm_integral_le_lintegral_eLpNorm (by simp [Measure.support_eq_univ]) hF
     (fun y ↦ continuous_const.smul
       (hv.continuous_fourierInv.comp (continuous_sub_right y))) hp).trans (le_of_eq ?_)
   calc

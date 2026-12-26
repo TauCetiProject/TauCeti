@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
@@ -111,17 +111,20 @@ theorem residueDegree_eq_one_iff (f : X ⟶ Y) (x : X) :
   rw [residueDegree, Algebra.finrank_eq_one_iff_bijective_algebraMap,
     RingHom.algebraMap_toAlgebra]
 
+/-- A reduced one-point scheme is the spectrum of its residue field. -/
+theorem _root_.AlgebraicGeometry.Scheme.isIso_fromSpecResidueField_of_subsingleton
+    (X : Scheme.{u}) [Subsingleton X] [IsReduced X] (x : X) :
+    IsIso (X.fromSpecResidueField x) := by
+  have : IsClosedImmersion (X.fromSpecResidueField x) :=
+    isClosed_singleton_iff_isClosedImmersion.mp isClosed_singleton
+  exact isIso_of_isClosedImmersion_of_surjective _
+
 /-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
 point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
 instance _root_.AlgebraicGeometry.Spec.isIso_fromSpecResidueField {k : Type u} [Field k]
     (s : Spec (.of k)) :
     IsIso ((Spec (.of k)).fromSpecResidueField s) := by
-  have := s.isPrime
-  have h : (Ideal.algEquivResidueFieldOfField s.asIdeal).toRingEquiv.toCommRingCatIso.hom =
-      CommRingCat.ofHom (algebraMap (CommRingCat.of k) s.asIdeal.ResidueField) := by
-    ext a; simp [Ideal.algEquivResidueFieldOfField_apply]
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← h]
-  infer_instance
+  exact Scheme.isIso_fromSpecResidueField_of_subsingleton _ s
 
 /-- For a morphism `f : X ⟶ Spec K` to the spectrum of a field, the composite
 `Spec κ(x) ⟶ X ⟶ Spec K` is an isomorphism if and only if `f` has residue degree one at `x`. -/

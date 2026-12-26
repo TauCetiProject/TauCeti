@@ -22,7 +22,9 @@ ones, for instance to extend the coefficients of measures on profinite spaces.
 constant functions with values in any type with an integer cast.
 
 `LocallyConstant.toContinuousMap_const` identifies the constant locally constant function with the
-constant continuous function, and `ContinuousMap.C_mem_nonZeroDivisors` says that a constant
+constant continuous function, also after applying `LocallyConstant.toContinuousMapAlgHom`
+(`LocallyConstant.toContinuousMapAlgHom_const`), and `ContinuousMap.C_mem_nonZeroDivisors` says
+that a constant
 function with a non-zero-divisor value is a non-zero-divisor.
 -/
 
@@ -86,6 +88,14 @@ theorem toContinuousMap_const {X R : Type*} [TopologicalSpace X] [TopologicalSpa
     [CommSemiring R] [IsTopologicalSemiring R] (r : R) :
     (LocallyConstant.const X r).toContinuousMap = ContinuousMap.C r :=
   ContinuousMap.ext fun _ ↦ (rfl)
+
+/-- The inclusion of locally constant functions into continuous functions, as an algebra map,
+sends a constant function to the constant continuous function. -/
+theorem toContinuousMapAlgHom_const {X R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [CommSemiring R] [IsTopologicalSemiring R] (r : R) :
+    (toContinuousMapAlgHom R : LocallyConstant X R →ₐ[R] C(X, R)) (LocallyConstant.const X r) =
+      ContinuousMap.C r := by
+  rw [toContinuousMapAlgHom_apply, toContinuousMap_const]
 
 end LocallyConstant
 

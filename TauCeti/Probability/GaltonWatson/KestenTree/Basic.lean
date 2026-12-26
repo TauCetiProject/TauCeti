@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.SpineStep
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Algebra.BigOperators.Finset.List
 import TauCeti.MeasureTheory.Integral.Lebesgue.Fiberwise
+import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.ProductMeasure
@@ -54,6 +55,12 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
   surely exactly one infinite line of descent, and it is the spine
   (`MeasureTheory.Measure.ae_isRay_iff_eq_spineAddress_spinalLaw`).
 * `MeasureTheory.Measure.map_rootDegree_kestenLaw`: the root has a size-biased number of children.
+* `MeasureTheory.Measure.map_prune_spinalDegrees_spinalLaw`: the **spine decomposition**. Kesten's
+  tree, with its spine marked, is obtained from independent spine steps by attaching independent
+  BGW trees with offspring law `ν` at the children of the spine vertices that are not on the
+  spine. `MeasureTheory.Measure.kestenLaw_eq_map_spineGraft` is the statement for the tree alone,
+  and `MeasureTheory.Measure.spinalLaw_setOf_forall_eq_and_foldl_child_mem` gives the joint
+  probability of events for the first spine steps and for the subtrees off the spine.
 * `MeasureTheory.Measure.isProbabilityMeasure_kestenLaw_iff` and
   `MeasureTheory.Measure.kestenLaw_eq_zero_iff`: `kestenLaw ν` is a probability measure when
   `0 < m < ∞`, and is zero otherwise.
@@ -79,6 +86,12 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
 * I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, commit
   2c870a62a4ce3c51a451342f7d4431b7d3a559c1, `BGW.Spine.ae_oneEnded_treeLaw` in
   `BGW/Spine/OneEnded.lean`, for the uniqueness of the infinite line of descent.
+* I. Kortchemski, *random-trees-lean* v1.1.3, github.com/igor-kortchemski/random-trees-lean: an
+  earlier formalization in a different encoding. Theorem `jointLaw_root` of `BGW.Spine.Construction`
+  is the decomposition at the root: the subtrees off the spine are independent BGW trees,
+  independent of the marked subtree at the next spine vertex. Theorem
+  `jointLaw_offSpineSubtree_restrict` of `BGW.Spine.OneEnded` gives the law of one subtree off the
+  spine at any depth, given the spine up to it.
 -/
 
 public section
@@ -485,5 +498,120 @@ theorem kestenLaw_preimage_truncate
   rw [← lintegral_indicator_one hA, ← lintegral_indicator hA]
   refine Eq.trans ?_ ((lintegral_truncate_kestenLaw hm hm' h (A.indicator 1)).trans ?_) <;>
     refine lintegral_congr fun T ↦ ?_ <;> by_cases hT : T.truncate h ∈ A <;> simp [hT]
+
+/-! ### The spine decomposition -/
+
+/-- **The spine decomposition of Kesten's tree** (Janson, construction (T1)). Kesten's tree together
+with its spine steps has the law of the tree obtained from independent spine steps of law
+`spineStepLaw ν` by attaching independent BGW trees with offspring law `ν`, independent of the
+steps, at the children of the spine vertices that are not on the spine. No hypothesis on `ν` is
+needed: if `ν` is not a probability measure, or if its mean is `0` or `∞`, both sides are zero. -/
+theorem map_prune_spinalDegrees_spinalLaw (ν : Measure ℕ) :
+    (spinalLaw ν).map (fun x ↦ (x.1, prune (spinalDegrees x.1 x.2))) =
+      ((infinitePi fun _ : ℕ ↦ spineStepLaw ν).prod (infinitePi fun _ : ℕ × ℕ ↦ bgwLaw ν)).map
+        fun x ↦ (x.1, spineGraft x.1 x.2) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- Both laws are zero.
+    have htree : (infinitePi fun _ : ℕ × ℕ ↦ bgwLaw ν) = 0 :=
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦
+        (h 0).ne_zero _ (bgwLaw_of_not_isProbabilityMeasure hν)
+    simp [spinalLaw_of_not_isProbabilityMeasure hν, htree]
+  set σ := infinitePi fun _ : ℕ ↦ spineStepLaw ν
+  -- `H` is an independent field of law `ν` for each child `p` of the spine, on the addresses below
+  -- `p`. Both sides are images of `σ.prod H`.
+  let H := infinitePi fun _ : (ℕ × ℕ) × List ℕ ↦ ν
+  have hfield : spinalLaw ν = (σ.prod H).map fun x ↦ (x.1, fun u ↦ x.2 (spineExit x.1 u)) := by
+    rw [spinalLaw_def]
+    exact ((MeasurePreserving.id σ).skew_product measurable_apply_spineExit (.of_forall fun s ↦
+      (measurePreserving_infinitePi_comp_of_injective (fun _ : (ℕ × ℕ) × List ℕ ↦ ν)
+        (spineExit_injective s)).map_eq)).map_eq.symm
+  have hprune : Measurable fun (g : (ℕ × ℕ) × List ℕ → ℕ) p ↦ prune fun u ↦ g (p, u) := by
+    fun_prop
+  have htrees : infinitePi (fun _ : ℕ × ℕ ↦ bgwLaw ν) =
+      H.map fun g p ↦ prune fun u ↦ g (p, u) := by
+    simp only [bgwLaw_def]
+    rw [← infinitePi_map_pi _ fun _ ↦ measurable_prune, ← infinitePi_map_curry,
+      map_map (by fun_prop) (by fun_prop)]
+    refine congrArg (H.map ·) (funext₂ fun g p ↦ congrArg prune (funext fun u ↦ ?_))
+    simp
+  have hprod : σ.prod (H.map fun g p ↦ prune fun u ↦ g (p, u)) =
+      (σ.prod H).map (Prod.map id fun g p ↦ prune fun u ↦ g (p, u)) := by
+    rw [← map_prod_map _ _ measurable_id hprune, Measure.map_id]
+  rw [hfield, htrees, hprod,
+    map_map (by fun_prop) (measurable_fst.prodMk measurable_apply_spineExit),
+    map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def, spineGraft_prune]
+
+/-- Kesten's tree is a spine with independent steps of law `spineStepLaw ν` and independent BGW
+trees with offspring law `ν` attached at the children of its vertices that are not on the spine.
+Both sides are zero when `ν` is not a probability measure or has mean `0` or `∞`. -/
+theorem kestenLaw_eq_map_spineGraft (ν : Measure ℕ) :
+    kestenLaw ν =
+      ((infinitePi fun _ : ℕ ↦ spineStepLaw ν).prod (infinitePi fun _ : ℕ × ℕ ↦ bgwLaw ν)).map
+        fun x ↦ spineGraft x.1 x.2 := by
+  have h := congrArg (Measure.map Prod.snd) (map_prune_spinalDegrees_spinalLaw ν)
+  rw [map_map (by fun_prop) (by fun_prop), map_map (by fun_prop) (by fun_prop)] at h
+  simpa only [Function.comp_def, ← kestenLaw_def] using h
+
+open Finset in
+/-- **The spine decomposition, on events.** The probability that `q 0, …, q (n - 1)` are the first
+`n` spine steps of Kesten's tree and that, for every `i < n`, the subtree at each child
+`j ≠ (q i).2` of the spine vertex at depth `i` lies in `A i j` is the product of the probabilities
+of the steps and of the probabilities of the sets `A i j` for the BGW tree. If, for some `i < n`,
+the pair `q i = (k, j)` does not satisfy `1 ≤ j ≤ k`, both sides are zero. The sets `A i j` need
+not be measurable, because the spaces are standard Borel. The mean must lie in
+`(0, ∞)`: otherwise `spinalLaw ν` is zero, and the right-hand side is `1` for `n = 0`. -/
+theorem spinalLaw_setOf_forall_eq_and_foldl_child_mem [IsProbabilityMeasure ν]
+    (hm : offspringMean ν ≠ 0) (hm' : offspringMean ν ≠ ∞) (n : ℕ) (q : ℕ → ℕ × ℕ)
+    (A : ℕ → ℕ → Set LocallyFiniteTree) :
+    spinalLaw ν {x | ∀ i < n, x.1 i = q i ∧ ∀ j ∈ (Icc 1 (q i).1).erase (q i).2,
+        (spineAddress q i ++ [j]).foldl child (prune (spinalDegrees x.1 x.2)) ∈ A i j} =
+      ∏ i ∈ range n, (spineStepLaw ν {q i} *
+        ∏ j ∈ (Icc 1 (q i).1).erase (q i).2, bgwLaw ν (A i j)) := by
+  have := (isProbabilityMeasure_spineStepLaw_iff ν).2 ⟨hm, hm'⟩
+  by_cases hq : ∀ i < n, 1 ≤ (q i).2 ∧ (q i).2 ≤ (q i).1
+  swap
+  · -- An impossible step has probability zero.
+    simp only [not_forall] at hq
+    obtain ⟨i, hi, hqi⟩ := hq
+    have h0 : spineStepLaw ν {q i} = 0 := (spineStepLaw_singleton ν _ _).trans (ite_eq_right hqi)
+    rw [prod_eq_zero (mem_range.2 hi) (mul_eq_zero_of_left h0 _), measure_eq_zero_iff_ae_notMem]
+    filter_upwards [ae_spinalLaw_forall_fst
+      (ae_one_le_snd_and_snd_le_fst_spineStepLaw ν)] with x hx h
+    exact hqi ((h i hi).1 ▸ hx i)
+  -- `S` is the set of children off the spine of its first `n` vertices, `F` reads the subtrees at
+  -- these children when the spine starts with `q`, and `P` is the event in terms of the pair.
+  let S := ((range n).sigma fun i ↦ (Icc 1 (q i).1).erase (q i).2).map
+    (Equiv.sigmaEquivProd ℕ ℕ).toEmbedding
+  let F (T : LocallyFiniteTree) (p : ℕ × ℕ) := (spineAddress q p.1 ++ [p.2]).foldl child T
+  let P := ((range n : Set ℕ).pi fun i ↦ {q i}) ×ˢ ((S : Set (ℕ × ℕ)).pi fun p ↦ A p.1 p.2)
+  have hS {i j : ℕ} : (i, j) ∈ S ↔ i < n ∧ j ∈ (Icc 1 (q i).1).erase (q i).2 := by
+    simp [S, Equiv.sigmaEquivProd]
+  have hset : {x : (ℕ → ℕ × ℕ) × (List ℕ → ℕ) |
+        ∀ i < n, x.1 i = q i ∧ ∀ j ∈ (Icc 1 (q i).1).erase (q i).2,
+          (spineAddress q i ++ [j]).foldl child (prune (spinalDegrees x.1 x.2)) ∈ A i j} =
+      (fun x ↦ (x.1, prune (spinalDegrees x.1 x.2))) ⁻¹' (Prod.map id F ⁻¹' P) := by
+    ext x
+    simp only [Set.mem_preimage, Prod.map_apply, id_eq, P, F, Set.mem_prod, Set.mem_pi, mem_coe,
+      mem_range, Set.mem_singleton_iff, Prod.forall, hS, Set.mem_ofPred_eq]
+    grind
+  have hgraft : (fun x : (ℕ → ℕ × ℕ) × (ℕ × ℕ → LocallyFiniteTree) ↦ (x.1, spineGraft x.1 x.2)) ⁻¹'
+      (Prod.map id F ⁻¹' P) = P := by
+    ext ⟨s, B⟩
+    simp only [Set.mem_preimage, Prod.map_apply, id_eq, P, F, Set.mem_prod, Set.mem_pi, mem_coe,
+      mem_range, Set.mem_singleton_iff]
+    refine and_congr_right fun hs ↦ forall₂_congr fun ⟨i, j⟩ hp ↦ ?_
+    obtain ⟨hi, hj⟩ := hS.1 hp
+    obtain ⟨hjq, hj⟩ := mem_erase.1 hj
+    rw [foldl_child_spineGraft_of_forall_eq (fun k hk ↦ hs k (hk.trans_lt hi))
+      (fun k hk ↦ hq k (hk.trans hi)) (mem_Icc.1 hj) hjq]
+  calc _ = ((infinitePi fun _ : ℕ ↦ spineStepLaw ν).prod (infinitePi fun _ ↦ bgwLaw ν)) P := by
+        rw [hset, ← map_apply_of_standardBorelSpace _ (by fun_prop),
+          map_prune_spinalDegrees_spinalLaw, map_apply_of_standardBorelSpace _ (by fun_prop),
+          hgraft]
+    _ = (∏ i ∈ range n, spineStepLaw ν {q i}) * ∏ p ∈ S, bgwLaw ν (A p.1 p.2) := by
+        rw [prod_prod, infinitePi_pi', infinitePi_pi']
+    _ = _ := by simp [S, prod_sigma, prod_mul_distrib]
 
 end MeasureTheory.Measure

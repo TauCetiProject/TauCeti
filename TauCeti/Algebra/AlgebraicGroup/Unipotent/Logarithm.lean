@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Commute
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
@@ -58,6 +61,10 @@ points in every algebra. To first order this isomorphism is the identity: for `s
 exponential on rational points. It is natural in `G` and multiplicative on commuting tangent
 vectors, as on rational points.
 
+For a closed unipotent subgroup `N` of an arbitrary affine group `G`, the exponential of `N` is a
+bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the subgroup `N(A)` of
+`G(A)`, natural in `A`.
+
 ## Main declarations
 
 * `TauCeti.unipotentCommHopfAlgProperty.expPointEquiv`: the bijection `exp : Lie(G) ≃ G(k)`, with
@@ -83,13 +90,30 @@ vectors, as on rational points.
   group.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_apply_of_mul_self_eq_zero`: the
   exponential to first order.
-* `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_mapValue_ofId` and
-  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_mapValue_ofId`: comparison with the
+* `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_mapValue_ofId`,
+  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_mapValue_ofId` and
+  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_self`: comparison with the
   exponential curve and with the exponential on rational points.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_add_of_lie_eq_zero` and
   `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_symm_mul_of_lie_eq_zero`: the
   exponential of a sum of commuting tangent vectors with values in `A`, and the logarithm of a
   product of points with commuting logarithms.
+* `TauCeti.unipotentCommHopfAlgProperty.expLieSubalgebraEquiv`: the exponential bijection
+  `Lie(N)(A) ≃ N(A)` of a closed unipotent subgroup `N` of an affine group, with inverse the
+  logarithm.
+* `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv` and
+  `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv_symm`: this exponential and
+  logarithm in terms of those of `N`.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq`: every
+  point of `N(A)` is the exponential of an element of `A ⊗ p`, for every subspace `p` of the Lie
+  algebra of `G` that contains that of `N`.
+* `TauCeti.unipotentCommHopfAlgProperty.baseChangePointsMulEquiv_mapDomain_expValuePointEquiv` and
+  `TauCeti.unipotentCommHopfAlgProperty.baseChangePointsMulEquiv_expLieSubalgebraEquiv`: a
+  homomorphism from a unipotent group to an affine monoid `G`, in particular the inclusion of `N`,
+  carries the exponential of a tangent vector to the exponential in `G` of its image.
+* `TauCeti.unipotentCommHopfAlgProperty.mapValue_expLieSubalgebraEquiv` and
+  `TauCeti.unipotentCommHopfAlgProperty.mapValue_expLieSubalgebraEquiv_symm`: their naturality in
+  `A`.
 
 ## References
 
@@ -399,6 +423,21 @@ theorem mapValue_expValuePointEquiv_symm {B : Type x} [CommRing B] [Algebra k B]
       (expValuePointEquiv hH B).symm (AlgHom.mapValue φ g) := by
   rw [Equiv.eq_symm_apply, ← mapValue_expValuePointEquiv, Equiv.apply_symm_apply]
 
+/-- **A homomorphism from a unipotent group commutes with the exponential.** Let `f` be the
+comorphism of a homomorphism from a unipotent group to an arbitrary affine monoid `G`. The point of
+the base change `G_A` attached to the image of the exponential of an `A`-valued tangent vector `d`
+is the exponential of the extension of the image of `d` to a tangent vector of `G_A`. -/
+theorem baseChangePointsMulEquiv_mapDomain_expValuePointEquiv {K : Type x} [CommRing K]
+    [Bialgebra k K] [Algebra ℚ (A ⊗[k] K)] (f : K →ₐc[k] H)
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
+    AlgHom.baseChangePointsMulEquiv (BialgHom.mapDomain f (expValuePointEquiv hH A d)) =
+      toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv (derivationComp f d))
+        (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hH f d)) := by
+  simp only [f.tangentBaseChangeLieEquiv_derivationComp]
+  rw [f.baseChangePointsMulEquiv_mapDomain, baseChangePointsMulEquiv_expValuePointEquiv,
+    BialgHom.mapDomain_apply, ofConv_toConv,
+    (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp]
+
 variable {K : Type x} [CommRing K] [HopfAlgebra k K] [Algebra ℚ (A ⊗[k] K)]
   (hK : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k K)) (f : H →ₐc[k] K)
 
@@ -408,15 +447,9 @@ the differential: `f ∘ exp = exp ∘ df`. -/
 theorem mapDomain_expValuePointEquiv (d : Derivation k K (Bialgebra.CounitAlgebra k K A)) :
     BialgHom.mapDomain f (expValuePointEquiv hK A d) =
       expValuePointEquiv hH A (derivationComp f d) := by
-  apply WithConv.ext
-  ext h
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, expValuePointEquiv_apply,
-    expValuePointEquiv_apply]
-  simp only [f.tangentBaseChangeLieEquiv_derivationComp]
-  rw [← (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp
-    (tangentBaseChangeLieEquiv d)
-    (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hK A _)]
-  simp
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H) (R := A)).injective
+  rw [baseChangePointsMulEquiv_mapDomain_expValuePointEquiv,
+    baseChangePointsMulEquiv_expValuePointEquiv]
 
 /-- **Naturality of the logarithm on points in an algebra.** The differential of a homomorphism
 of unipotent groups carries the logarithm of an `A`-point to the logarithm of its image:
@@ -461,9 +494,183 @@ theorem expValuePointEquiv_mapValue_ofId (d : Derivation k H (Bialgebra.CounitAl
     expValuePointEquiv_smul_mapValue_ofId, expPointEquiv_apply, ← Bialgebra.expPointAt_one,
     Bialgebra.mapValue_expPointAt, Algebra.ofId_apply, map_one]
 
+/-- On points with values in the base field, the exponential bijection of a unipotent group is its
+exponential bijection on rational points. -/
+@[simp]
+theorem expValuePointEquiv_self [Algebra ℚ (k ⊗[k] H)] :
+    expValuePointEquiv hH k = expPointEquiv hH := by
+  ext d : 1
+  simpa [Algebra.ofId_self] using expValuePointEquiv_mapValue_ofId hH (A := k) d
+
 end Rational
 
 end ValueAlgebra
+
+end unipotentCommHopfAlgProperty
+
+namespace unipotentCommHopfAlgProperty
+
+section ClosedSubgroup
+
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H] {J : HopfIdeal k H}
+  (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
+
+/-- **The exponential bijection of a closed unipotent subgroup.** Let `N` be the closed subgroup cut
+out by a Hopf ideal `J` in an affine group `G` over a field `k`, and let `B` be a commutative
+`k`-algebra such that `B ⊗[k] (H ⧸ J)` is a `ℚ`-algebra, as it is when `k` has characteristic zero.
+If `N` is unipotent, the exponential is a bijection from the Lie algebra of `N`, inside the
+`B`-valued tangent vectors of `G`, onto the subgroup `N(B)` of `G(B)`. -/
+noncomputable def expLieSubalgebraEquiv (B : Type w) [CommRing B] [Algebra k B]
+    [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] :
+    J.lieSubalgebra (B := B) ≃
+      CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B) :=
+  J.quotientLieEquiv.symm.toLinearEquiv.toEquiv.trans <| (expValuePointEquiv hJ B).trans
+    (CommHopfAlgCat.quotientPointsSubgroupIso (.of k H) J (.of k B)).groupIsoToMulEquiv.toEquiv
+
+variable {B : Type w} [CommRing B] [Algebra k B] [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))]
+
+/-- The point of `G(B)` attached to a tangent vector `y` of the closed unipotent subgroup `N` is the
+image of the exponential of `y` in `N(B)`. -/
+theorem coe_expLieSubalgebraEquiv (y : J.lieSubalgebra (B := B)) :
+    (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
+      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom J.toIdeal)
+        (expValuePointEquiv hJ B (J.quotientLieEquiv.symm y)) := by
+  simp only [expLieSubalgebraEquiv, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
+    LieEquiv.coe_toLinearEquiv, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    CategoryTheory.Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
+  rw [CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply, Subtype.coe_mk,
+    CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
+
+/-- The inverse of the exponential bijection sends a point `g` of `N(B)` to its logarithm: factor
+`g` through the coordinate ring of `N`, take the logarithm in `N`, and include it in `Lie(G)(B)`. -/
+theorem coe_expLieSubalgebraEquiv_symm
+    (g : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+    ((expLieSubalgebraEquiv hJ B).symm g : Derivation k H (Bialgebra.CounitAlgebra k H B)) =
+      J.quotientLieHom ((expValuePointEquiv hJ B).symm
+        (CommHopfAlgCat.liftQuotientPoint (.of k H) J (.of k B) g
+          ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 g.property))) := by
+  rw [← HopfIdeal.quotientLieEquiv_apply_coe, ← CommHopfAlgCat.quotientPointsSubgroupIso_inv_apply]
+  simp only [expLieSubalgebraEquiv, Equiv.symm_trans_apply, MulEquiv.toEquiv_eq_coe,
+    MulEquiv.coe_toEquiv_symm, LinearEquiv.coe_symm_toEquiv,
+    CategoryTheory.Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_symm_apply]
+  refine congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 ?_)
+  rw [LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_apply]
+
+/-- **The points of a closed unipotent subgroup in coordinates.** Let `G` have finite-dimensional
+Lie algebra `𝔤`, and let `p` be a subspace of `𝔤` containing the Lie algebra of the closed unipotent
+subgroup `N`. Every point of `N(B)` is the exponential of an element of `B ⊗ p`. -/
+theorem exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    {p : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H))}
+    (hLie : (J.lieSubalgebra (B := k)).toSubmodule.comap
+      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤ p)
+    {n : WithConv (H →ₐ[k] B)}
+    (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+    ∃ x ∈ p.baseChange B, ∃ hx : Derivation.tangentScalarExtensionEquiv x ∈
+      J.lieSubalgebra (B := B), (expLieSubalgebraEquiv hJ B
+        ⟨Derivation.tangentScalarExtensionEquiv x, hx⟩ : WithConv (H →ₐ[k] B)) = n := by
+  obtain ⟨⟨y, hy⟩, hyn⟩ := (expLieSubalgebraEquiv hJ B).surjective ⟨n, hn⟩
+  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
+  exact ⟨x, Submodule.baseChange_mono B hLie
+    ((J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x).1 hy), hy, congrArg Subtype.val hyn⟩
+
+omit [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] in
+include hJ in
+/-- The left-invariant vector field on `G_B` of a `B`-valued tangent vector of a closed unipotent
+subgroup is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_baseChange_lieSubalgebra_eq_zero
+    (y : J.lieSubalgebra (B := B)) (x : B ⊗[k] H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv
+      (y : Derivation k H (Bialgebra.CounitAlgebra k H B))))^[n] x = 0 := by
+  rw [← J.quotientLieHom_quotientLieEquiv_symm y, HopfIdeal.quotientLieHom_apply]
+  exact exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hJ _ _ x
+
+/-- **The exponential of a closed unipotent subgroup is the exponential of the ambient group.** The
+point of the base change `G_B` attached to the exponential of a tangent vector `y` of `N` is the
+exponential of the extension of `y`, as a tangent vector of `G`, to a tangent vector of `G_B`. -/
+theorem baseChangePointsMulEquiv_expLieSubalgebraEquiv [Algebra ℚ (B ⊗[k] H)]
+    (y : J.lieSubalgebra (B := B)) :
+    AlgHom.baseChangePointsMulEquiv (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
+      toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv
+          (y : Derivation k H (Bialgebra.CounitAlgebra k H B)))
+        (exists_iterate_leftInvariantDerivation_baseChange_lieSubalgebra_eq_zero hJ y)) := by
+  rw [coe_expLieSubalgebraEquiv, baseChangePointsMulEquiv_mapDomain_expValuePointEquiv]
+  simp only [← HopfIdeal.quotientLieHom_apply, HopfIdeal.quotientLieHom_quotientLieEquiv_symm]
+
+/-- The exponential of the zero tangent vector is the identity point. -/
+@[simp]
+theorem expLieSubalgebraEquiv_zero : expLieSubalgebraEquiv hJ B 0 = 1 := by
+  apply Subtype.ext
+  rw [coe_expLieSubalgebraEquiv, _root_.map_zero, expValuePointEquiv_zero, map_one,
+    OneMemClass.coe_one]
+
+/-- The logarithm of the identity point is the zero tangent vector. -/
+@[simp]
+theorem expLieSubalgebraEquiv_symm_one : (expLieSubalgebraEquiv hJ B).symm 1 = 0 := by
+  rw [Equiv.symm_apply_eq, expLieSubalgebraEquiv_zero]
+
+/-- **The exponential of a sum of commuting tangent vectors** of a closed unipotent subgroup is the
+product of their exponentials. -/
+theorem expLieSubalgebraEquiv_add_of_lie_eq_zero {y z : J.lieSubalgebra (B := B)}
+    (hyz : ⁅y, z⁆ = 0) :
+    expLieSubalgebraEquiv hJ B (y + z) =
+      expLieSubalgebraEquiv hJ B y * expLieSubalgebraEquiv hJ B z := by
+  have h : ⁅J.quotientLieEquiv.symm y, J.quotientLieEquiv.symm z⁆ = 0 := by
+    rw [← LieEquiv.map_lie, hyz, _root_.map_zero]
+  apply Subtype.ext
+  rw [Subgroup.coe_mul, coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv,
+    coe_expLieSubalgebraEquiv, map_add, expValuePointEquiv_add_of_lie_eq_zero hJ h, map_mul]
+
+/-- **The logarithm of a product of points with commuting logarithms** of a closed unipotent
+subgroup is the sum of their logarithms. -/
+theorem expLieSubalgebraEquiv_symm_mul_of_lie_eq_zero
+    {g g' : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)}
+    (hg : ⁅(expLieSubalgebraEquiv hJ B).symm g, (expLieSubalgebraEquiv hJ B).symm g'⁆ = 0) :
+    (expLieSubalgebraEquiv hJ B).symm (g * g') =
+      (expLieSubalgebraEquiv hJ B).symm g + (expLieSubalgebraEquiv hJ B).symm g' := by
+  rw [Equiv.symm_apply_eq, expLieSubalgebraEquiv_add_of_lie_eq_zero hJ hg, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
+
+/-- The exponential of the opposite tangent vector is the inverse point. -/
+@[simp]
+theorem expLieSubalgebraEquiv_neg (y : J.lieSubalgebra (B := B)) :
+    expLieSubalgebraEquiv hJ B (-y) = (expLieSubalgebraEquiv hJ B y)⁻¹ := by
+  apply Subtype.ext
+  rw [Subgroup.coe_inv, coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv, map_neg,
+    expValuePointEquiv_neg, map_inv]
+
+/-- The logarithm of the inverse point is the opposite tangent vector. -/
+@[simp]
+theorem expLieSubalgebraEquiv_symm_inv
+    (g : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+    (expLieSubalgebraEquiv hJ B).symm g⁻¹ = -(expLieSubalgebraEquiv hJ B).symm g := by
+  rw [Equiv.symm_apply_eq, expLieSubalgebraEquiv_neg, Equiv.apply_symm_apply]
+
+/-- **The exponential of a closed unipotent subgroup is natural in the value algebra.** -/
+theorem mapValue_expLieSubalgebraEquiv {C : Type x} [CommRing C] [Algebra k C]
+    [Algebra ℚ (C ⊗[k] (H ⧸ J.toIdeal))] (φ : B →ₐ[k] C) (y : J.lieSubalgebra (B := B)) :
+    AlgHom.mapValue φ (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
+      expLieSubalgebraEquiv hJ C
+        ⟨Derivation.mapValue φ y, J.mapValue_mem_lieSubalgebra φ y.property⟩ := by
+  rw [coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv, J.quotientLieEquiv_symm_mapValue,
+    ← mapValue_expValuePointEquiv, BialgHom.mapDomain_mapValue_apply]
+
+/-- **The logarithm of a closed unipotent subgroup is natural in the value algebra.** -/
+theorem mapValue_expLieSubalgebraEquiv_symm {C : Type x} [CommRing C] [Algebra k C]
+    [Algebra ℚ (C ⊗[k] (H ⧸ J.toIdeal))] (φ : B →ₐ[k] C)
+    (g : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+    Derivation.mapValue φ
+        ((expLieSubalgebraEquiv hJ B).symm g : Derivation k H (Bialgebra.CounitAlgebra k H B)) =
+      (expLieSubalgebraEquiv hJ C).symm ⟨AlgHom.mapValue φ (g : WithConv (H →ₐ[k] B)),
+        CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup (.of k H) J φ g.property⟩ := by
+  have h : expLieSubalgebraEquiv hJ C ⟨Derivation.mapValue φ ((expLieSubalgebraEquiv hJ B).symm g),
+      J.mapValue_mem_lieSubalgebra φ ((expLieSubalgebraEquiv hJ B).symm g).property⟩ =
+        ⟨AlgHom.mapValue φ (g : WithConv (H →ₐ[k] B)),
+          CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup (.of k H) J φ g.property⟩ :=
+    Subtype.ext (by rw [← mapValue_expLieSubalgebraEquiv, Equiv.apply_symm_apply])
+  rw [← h, Equiv.symm_apply_apply]
+
+end ClosedSubgroup
 
 end unipotentCommHopfAlgProperty
 

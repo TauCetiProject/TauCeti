@@ -219,6 +219,15 @@ theorem finiteAdelicUnitaryGroup.proj_eq_map (w : HeightOneSpectrum (𝓞 E))
     simp only [finiteAdelicUnitaryGroup.proj_apply, GeneralLinearGroup.map_apply,
       RingHom.coe_coe, FiniteAdeleRing.proj_apply]
 
+/-- The determinant of the component of `g ∈ G_f` at a finite place `w` is the component at `w`
+of the determinant of `g`. -/
+theorem finiteAdelicUnitaryGroup.val_det_proj (w : HeightOneSpectrum (𝓞 E))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    (GeneralLinearGroup.det (finiteAdelicUnitaryGroup.proj E ι w g) : w.adicCompletion E) =
+      (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) w := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe,
+    FiniteAdeleRing.proj_apply]
+
 /-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
 theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
     {z : (𝔸ᶠ[E])ˣ} (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z)

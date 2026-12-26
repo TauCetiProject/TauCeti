@@ -25,8 +25,10 @@ In an acyclic graph the unique path between two vertices uses an edge exactly wh
 separates them, so a path from a vertex on the side of `u` crosses `s(u, v)` exactly when it ends
 off that side. These are the facts used to read off minimum cuts from weighted trees.
 
-Two facts about deleting an edge need no finiteness. After deleting `s(u, v)`, every vertex
-reachable from `u` is still reachable from `u` or from `v`. And if deleting an edge `f` separates
+Three facts about deleting an edge need no finiteness. After deleting `s(u, v)`, every vertex
+reachable from `u` is still reachable from `u` or from `v`. Every vertex `z ≠ r` reachable from `r`
+is still reachable from some neighbour `y` of `r` after deleting `s(y, r)`
+(`SimpleGraph.Reachable.exists_adj_reachable_deleteEdges`). And if deleting an edge `f` separates
 two joined vertices `u`, `v`, then replacing `f` by the edge `uv` leaves the reachability relation
 unchanged (`SimpleGraph.Reachable.reachable_deleteEdges_sup_edge_eq`); this is the exchange step
 for spanning forests.
@@ -75,6 +77,23 @@ theorem Reachable.reachable_deleteEdges_or_reachable_deleteEdges (h : G.Reachabl
   rcases hw with rfl | rfl
   · exact .inl hxw.symm
   · exact .inr hxw.symm
+
+/-- Every vertex `z ≠ r` reachable from `r` is still reachable from some neighbour `y` of `r` after
+the edge `s(y, r)` is deleted. -/
+theorem Reachable.exists_adj_reachable_deleteEdges {r z : V} (h : G.Reachable r z) (hz : z ≠ r) :
+    ∃ y, G.Adj r y ∧ (G.deleteEdges {s(y, r)}).Reachable y z := by
+  have hr := (reachable_iff_reflTransGen r z).mp h
+  clear h
+  induction hr with
+  | refl => exact absurd rfl hz
+  | @tail a b _ hab ih =>
+    by_cases ha : a = r
+    · exact ⟨b, ha ▸ hab, .rfl⟩
+    obtain ⟨y, hy, hay⟩ := ih ha
+    -- The edge `s(a, b)` avoids `r`, so it is not the deleted edge `s(y, r)`.
+    refine ⟨y, hy, hay.trans (deleteEdges_adj.2 ⟨hab, fun he => ?_⟩).reachable⟩
+    rcases Sym2.eq_iff.1 (Set.mem_singleton_iff.1 he) with ⟨-, rfl⟩ | ⟨rfl, -⟩
+    exacts [hz rfl, ha rfl]
 
 /-- **Exchanging a separating edge.** If `u` and `v` are joined in `G` but no longer once the edge
 `f` is deleted, then deleting `f` and adding the edge `uv` does not change which vertices are
@@ -257,16 +276,8 @@ theorem IsBridge.notMem_edgeSide_of_adj {r y z : V} (h : G.IsBridge s(y, r)) (hz
 /-- Every vertex `z ≠ r` reachable from `r` lies on the side of some neighbour `y` of `r` for the
 edge `s(y, r)`. -/
 theorem Reachable.exists_adj_mem_edgeSide {r z : V} (h : G.Reachable r z) (hz : z ≠ r) :
-    ∃ y, G.Adj r y ∧ z ∈ G.edgeSide y r := by
-  have hr := (reachable_iff_reflTransGen r z).mp h
-  clear h
-  induction hr with
-  | refl => exact absurd rfl hz
-  | @tail a b _ hab ih =>
-    by_cases ha : a = r
-    · exact ⟨b, ha ▸ hab, self_mem_edgeSide G b r⟩
-    obtain ⟨y, hy, hay⟩ := ih ha
-    exact ⟨y, hy, (hab.mem_edgeSide_iff_of_ne ha hz).mp hay⟩
+    ∃ y, G.Adj r y ∧ z ∈ G.edgeSide y r :=
+  (h.exists_adj_reachable_deleteEdges hz).imp fun _ hy => ⟨hy.1, mem_edgeSide.2 hy.2⟩
 
 /-- **Edge sides facing each other do not cross.** In a preconnected graph, let `s(a, b)` and
 `s(c, d)` be distinct edges such that `c` lies on the side of `a` and `a` on the side of `c`.

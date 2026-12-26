@@ -32,6 +32,8 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
 * `Cubic.instFinite`: a cubic is its four coefficients (`Cubic.equivProd`), so there are finitely
   many cubics over a finite ring, and `Nat.card_cubic`: there are `q⁴` cubics over a type with
   `q` elements.
+* `Cubic.ncard_setOf_mem`: the number of cubics whose coefficients lie in prescribed sets is the
+  product of the sizes of these sets.
 * `Cubic.map_map`: successive coefficient maps agree with mapping along the composite ring
   homomorphism.
 -/
@@ -86,6 +88,18 @@ end Cubic
 theorem Nat.card_cubic (R : Type*) : Nat.card (Cubic R) = Nat.card R ^ 4 := by
   rw [Nat.card_congr (Cubic.equivProd R), Nat.card_prod, Nat.card_prod, Nat.card_prod]
   ring
+
+/-- The cubics whose four coefficients lie in prescribed sets `A`, `B`, `C` and `D` number
+`#A · #B · #C · #D`. -/
+theorem Cubic.ncard_setOf_mem {R : Type*} (A B C D : Set R) :
+    {P : Cubic R | P.a ∈ A ∧ P.b ∈ B ∧ P.c ∈ C ∧ P.d ∈ D}.ncard =
+      A.ncard * B.ncard * C.ncard * D.ncard := by
+  have h : {P : Cubic R | P.a ∈ A ∧ P.b ∈ B ∧ P.c ∈ C ∧ P.d ∈ D} =
+      Cubic.equivProd R ⁻¹' (A ×ˢ B ×ˢ C ×ˢ D) := by
+    ext P
+    simp
+  rw [h, Set.ncard_preimage_of_injective_subset_range (Cubic.equivProd R).injective (by simp),
+    Set.ncard_prod, Set.ncard_prod, Set.ncard_prod, mul_assoc, mul_assoc]
 
 namespace Cubic
 

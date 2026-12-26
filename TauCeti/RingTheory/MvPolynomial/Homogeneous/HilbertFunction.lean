@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -18,6 +19,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
@@ -70,6 +72,12 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   in the ideal.
 * `Ideal.hilbertFunction_eq_zero_iff`: in finitely many variables, `H(I; s) = 0` exactly when
   every form of degree `s` lies in `I`.
+* `Ideal.hilbertFunction_eq_zero_iff_pow_idealOfVars_le`: equivalently, the ideal contains
+  the `s`th power of the ideal of the variables.
+* `Ideal.hilbertPolynomial_eq_zero_iff`: in finitely many variables the Hilbert polynomial
+  vanishes exactly when the ideal contains some power of the ideal of the variables.
+* `Ideal.IsHomogeneous.finrank_quotient_eq_eval_one`: if the Hilbert function of a homogeneous
+  ideal is the coefficient sequence of a polynomial `q`, the quotient has dimension `q(1)`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -80,7 +88,8 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 ## References
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, 4th ed., Springer UTM, 2015,
-  §9.3, Definition 1, Proposition 9 and the text after its proof, pp. 487–493.
+  §9.3, Definition 1, Proposition 9 and the text after its proof, pp. 487–493, and
+  Exercise 15(a), p. 497.
 * The Stacks Project, Proposition 10.58.7 (Tag 00K1) and Example 10.58.9 (Tag 00K2).
 -/
 
@@ -152,6 +161,44 @@ theorem hilbertFunction_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)} 
   rw [hilbertFunction_def, Submodule.finrank_eq_zero,
     TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff]
 
+/-- Vanishing in degree `s` means the ideal contains the `s`th power of the ideal of the
+variables. This holds even if the ideal is not homogeneous. -/
+theorem hilbertFunction_eq_zero_iff_pow_idealOfVars_le [Finite σ] {I : Ideal (MvPolynomial σ k)}
+    {s : ℕ} :
+    I.hilbertFunction s = 0 ↔ idealOfVars σ k ^ s ≤ I := by
+  rw [hilbertFunction_eq_zero_iff]
+  constructor
+  · rw [pow_idealOfVars_eq_span, span_le]
+    rintro h _ ⟨d, hd, rfl⟩
+    exact h _ ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_monomial 1 hd))
+  · intro h p hp
+    apply h
+    rw [mem_pow_idealOfVars_iff']
+    exact fun _ hd ↦ ((mem_homogeneousSubmodule _ _).mp hp).coeff_eq_zero hd.ne
+
+/-- If the Hilbert function of a homogeneous ideal `I` in finitely many variables is the
+coefficient sequence of a polynomial `q`, the dimension of the quotient by `I` is `q(1)`, the sum
+of the coefficients. -/
+theorem IsHomogeneous.finrank_quotient_eq_eval_one [Finite σ] {S : Type*} [Semiring S]
+    [CharZero S] {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    {q : Polynomial S} (hq : ∀ s, (I.hilbertFunction s : S) = q.coeff s) :
+    (Module.finrank k (MvPolynomial σ k ⧸ I) : S) = q.eval 1 := by
+  classical
+  let V := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
+  have hV (s : ℕ) : (Module.finrank k (V s) : S) = q.coeff s := by
+    rw [← hq s, hilbertFunction_def]
+  have hfin : {s | V s ≠ ⊥}.Finite := by
+    refine q.support.finite_toSet.subset fun s hs ↦ Polynomial.mem_support_iff.mpr ?_
+    rw [← hV s, Nat.cast_ne_zero]
+    exact Submodule.finrank_eq_zero.not.mpr hs
+  have hsupp : (Function.support fun s ↦ Module.finrank k (V s)) ⊆ q.support := fun s hs ↦
+    Polynomial.mem_support_iff.mpr (hV s ▸ Nat.cast_ne_zero.mpr hs)
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal
+      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI) hfin,
+    finsum_eq_sum_of_support_subset _ hsupp, Polynomial.eval_eq_sum, Polynomial.sum_def]
+  push_cast
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [hV s, one_pow, mul_one]
+
 /-- **Uniqueness of the Hilbert polynomial**: two polynomials whose values agree with the Hilbert
 function of `I` in all large degrees are equal. This holds for every ideal. -/
 theorem hilbertPolynomial_eq_of_eventually_eq {I : Ideal (MvPolynomial σ k)}
@@ -159,6 +206,21 @@ theorem hilbertPolynomial_eq_of_eventually_eq {I : Ideal (MvPolynomial σ k)}
     (hQ : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = Q.eval (s : ℚ)) :
     P = Q :=
   Polynomial.eq_of_eventually_eval_natCast_eq ((hP.and hQ).mono fun _ hs ↦ hs.1.symm.trans hs.2)
+
+/-- A polynomial agreeing eventually with the Hilbert function vanishes identically
+exactly when some power of the ideal of the variables lies in `I`. -/
+theorem hilbertPolynomial_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)}
+    {P : Polynomial ℚ} (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
+    P = 0 ↔ ∃ r : ℕ, idealOfVars σ k ^ r ≤ I := by
+  constructor
+  · rintro rfl
+    obtain ⟨s, hs⟩ := hP.exists
+    exact ⟨s, hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mp (by simpa using hs)⟩
+  · rintro ⟨r, hr⟩
+    apply hilbertPolynomial_eq_of_eventually_eq hP
+    filter_upwards [eventually_ge_atTop r] with s hs
+    rw [hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mpr ((pow_le_pow_right hs).trans hr),
+      Nat.cast_zero, Polynomial.eval_zero]
 
 /-- **The Hilbert polynomial of the polynomial ring**: in `n = card σ` variables the values of
 Mathlib's `Polynomial.hilbertPoly 1 n`, the Hilbert polynomial of `1 / (1 - X) ^ n`, are those of

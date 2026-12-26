@@ -334,6 +334,11 @@ theorem isLocallyCollared_iff : IsLocallyCollared f ↔
       IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0 :=
   Iff.rfl
 
+/-- A locally collared map is locally collared at every point. -/
+theorem IsLocallyCollared.isLocallyCollaredAt (h : IsLocallyCollared f) (x : N) :
+    IsLocallyCollaredAt f x :=
+  h x
+
 /-- A collared map is locally collared: the global collar serves as a local collar everywhere. -/
 theorem IsCollared.isLocallyCollared (h : IsCollared f) : IsLocallyCollared f := by
   obtain ⟨c, hc⟩ := h

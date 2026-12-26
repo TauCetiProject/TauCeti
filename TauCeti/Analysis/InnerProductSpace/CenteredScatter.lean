@@ -30,6 +30,14 @@ decomposition of the scatter about an arbitrary centre `p`,
 `∑ᵢ (zᵢ - p) ⊗ (zᵢ - p) = S(z) + card ι · (m - p) ⊗ (m - p)` (the König–Huygens identity),
 together with the update `m + (n + 1)⁻¹ (y - m)` of the mean (`TauCeti.finiteMean_snoc`).
 
+The same decomposition, applied to each fibre of a map `g : ι → κ` about the mean `m` of `z`,
+splits the scatter into a within-group and a between-group part,
+
+`S(z) = ∑ₖ S(z|ₖ) + ∑ₖ nₖ (mₖ - m) ⊗ (mₖ - m)`,
+
+where `z|ₖ` is the subfamily of the `nₖ` points in the fibre over `k` and `mₖ` its mean. For two
+groups the between-group part is the single rank-one operator `n₁ n₀ / n · (m₁ - m₀) ⊗ (m₁ - m₀)`.
+
 ## Main declarations
 
 * `TauCeti.centeredScatter`: the centered scatter operator `S(z)`.
@@ -37,6 +45,9 @@ together with the update `m + (n + 1)⁻¹ (y - m)` of the mean (`TauCeti.finite
 * `TauCeti.sum_rankOne_sub_eq_centeredScatter_add`: the scatter about an arbitrary centre.
 * `TauCeti.re_inner_centeredScatter_apply_self`, `TauCeti.isPositive_centeredScatter`: the
   quadratic form of `S(z)`, and its positivity.
+* `TauCeti.centeredScatter_eq_sum_centeredScatter_fiber_add_sum_rankOne`: the between-within
+  decomposition over the fibres of a map.
+* `TauCeti.centeredScatter_eq_sum_centeredScatter_fiber_add_rankOne`: its form for two groups.
 * `TauCeti.centeredScatter_snoc`: the rank-one update when a point is appended.
 * `TauCeti.re_inner_centeredScatter_snoc_apply_self`: the corresponding update of the quadratic
   form.
@@ -107,6 +118,82 @@ theorem re_inner_centeredScatter_apply_self (z : ι → E) (x : E) :
 theorem isPositive_centeredScatter (z : ι → E) : (centeredScatter 𝕜 z).IsPositive := by
   rw [← ContinuousLinearMap.isPositive_toLinearMap_iff, toLinearMap_centeredScatter]
   exact isPositive_frameOperator _
+
+section Fiber
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- **The between-within decomposition of the scatter.** Split a finite family `z` into the
+fibres of a map `g`. Its centered scatter operator is the sum of the centered scatter operators
+of the fibres, each about its own mean (the within-group scatter), plus the sum over the fibres
+of their sizes times the rank-one operators of the displacements of their means from the mean
+of `z` (the between-group scatter). -/
+theorem centeredScatter_eq_sum_centeredScatter_fiber_add_sum_rankOne (g : ι → κ) (z : ι → E) :
+    centeredScatter 𝕜 z =
+      ∑ k, centeredScatter 𝕜 (fun i : {i // g i = k} ↦ z i) +
+        ∑ k, (Fintype.card {i // g i = k} : 𝕜) •
+          rankOne 𝕜 (finiteMean 𝕜 (fun i : {i // g i = k} ↦ z i) - finiteMean 𝕜 z)
+            (finiteMean 𝕜 (fun i : {i // g i = k} ↦ z i) - finiteMean 𝕜 z) := by
+  rw [← sum_add_distrib, centeredScatter_def, ← Fintype.sum_fiberwise g]
+  exact sum_congr rfl fun k _ ↦ sum_rankOne_sub_eq_centeredScatter_add _ _
+
+/-- **The between-within decomposition of the scatter for two groups.** Split a finite family
+`z` into the points with `g i = true`, `n₁` of them with mean `m₁`, and the points with
+`g i = false`, `n₀` of them with mean `m₀`. Its centered scatter operator is the sum of the
+centered scatter operators of the two groups plus `n₁ n₀ / n` times `(m₁ - m₀) ⊗ (m₁ - m₀)`,
+where `n` is the size of `z`. When a group is empty both the factor `n₁ n₀ / n` and its
+contribution vanish. -/
+theorem centeredScatter_eq_sum_centeredScatter_fiber_add_rankOne (g : ι → Bool) (z : ι → E) :
+    centeredScatter 𝕜 z =
+      ∑ b, centeredScatter 𝕜 (fun i : {i // g i = b} ↦ z i) +
+        ((Fintype.card {i // g i = true} * Fintype.card {i // g i = false} : 𝕜) /
+            Fintype.card ι) •
+          rankOne 𝕜
+            (finiteMean 𝕜 (fun i : {i // g i = true} ↦ z i) -
+              finiteMean 𝕜 (fun i : {i // g i = false} ↦ z i))
+            (finiteMean 𝕜 (fun i : {i // g i = true} ↦ z i) -
+              finiteMean 𝕜 (fun i : {i // g i = false} ↦ z i)) := by
+  rw [centeredScatter_eq_sum_centeredScatter_fiber_add_sum_rankOne g z, Fintype.sum_bool
+    (fun b ↦ (Fintype.card {i // g i = b} : 𝕜) • rankOne 𝕜 _ _)]
+  congr 1
+  set n₁ := Fintype.card {i // g i = true}
+  set n₀ := Fintype.card {i // g i = false}
+  set m₁ := finiteMean 𝕜 (fun i : {i // g i = true} ↦ z i)
+  set m₀ := finiteMean 𝕜 (fun i : {i // g i = false} ↦ z i)
+  set m := finiteMean 𝕜 z
+  have hcard : n₁ + n₀ = Fintype.card ι := by
+    simp only [n₁, n₀, Fintype.card_subtype, Bool.eq_false_iff]
+    exact card_filter_add_card_filter_not _
+  have hmean : (n₁ : 𝕜) • m₁ + (n₀ : 𝕜) • m₀ = (Fintype.card ι : 𝕜) • m := by
+    simpa using sum_card_smul_finiteMean_fiber (R := 𝕜) g z
+  rcases Nat.eq_zero_or_pos (Fintype.card ι) with hn | hn
+  · obtain ⟨h₁, h₀⟩ : n₁ = 0 ∧ n₀ = 0 := by omega
+    simp [h₁, h₀]
+  -- Measured from `m`, the group means are displaced by `(n₀ / n) • (m₁ - m₀)` and
+  -- `-(n₁ / n) • (m₁ - m₀)`; we clear the denominator `n * n`.
+  have hn' : (Fintype.card ι : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+  have h₁ : (Fintype.card ι : 𝕜) • (m₁ - m) = (n₀ : 𝕜) • (m₁ - m₀) := by
+    rw [smul_sub, ← hmean, ← hcard, Nat.cast_add]
+    module
+  have h₀ : (Fintype.card ι : 𝕜) • (m₀ - m) = (n₁ : 𝕜) • (m₀ - m₁) := by
+    rw [smul_sub, ← hmean, ← hcard, Nat.cast_add]
+    module
+  have hr₁ := congrArg (fun v ↦ rankOne 𝕜 v v) h₁
+  have hr₀ := congrArg (fun v ↦ rankOne 𝕜 v v) h₀
+  simp only [map_smul, map_smulₛₗ, map_natCast, smul_apply, smul_smul] at hr₁ hr₀
+  have hswap : rankOne 𝕜 (m₀ - m₁) (m₀ - m₁) = rankOne 𝕜 (m₁ - m₀) (m₁ - m₀) := by
+    rw [← neg_sub m₁ m₀]
+    simp only [map_neg, neg_apply, neg_neg]
+  rw [hswap] at hr₀
+  apply smul_right_injective _ (mul_ne_zero hn' hn')
+  simp only [smul_add, smul_comm ((Fintype.card ι : 𝕜) * Fintype.card ι), hr₁, hr₀, smul_smul,
+    ← add_smul]
+  congr 1
+  rw [← hcard, Nat.cast_add] at hn' ⊢
+  field_simp
+  ring
+
+end Fiber
 
 /-- The weight `n / (n + 1)` of the rank-one update is real. -/
 private theorem natCast_div_natCast_add_one_eq_ofReal (n : ℕ) :

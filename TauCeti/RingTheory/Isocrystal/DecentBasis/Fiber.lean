@@ -188,7 +188,7 @@ section DecentBasis
 
 /-! ### The decent fibre of a decent basis -/
 
-variable {ι : Type*} [Finite ι] {e : Basis ι L N} {a : ι → ℤ} {Γ₀ : Type*}
+variable {ι : Type*} {e : Basis ι L N} {a : ι → ℤ} {Γ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
 /-- If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by `σ ^ r`
@@ -205,7 +205,7 @@ theorem decentFiber_eq_span_range (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) 
   refine (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_
   by_cases hi : a i = c
   · refine hK _ (mul_left_cancel₀ (zpow_ne_zero c hπ) ?_).symm
-    have h := repr_iterate he x i
+    have h := repr_iterate x (fun i _ ↦ he i) i
     rwa [hx, map_smul, smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
   · exact ⟨0, by rw [map_zero, repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hi]⟩
 

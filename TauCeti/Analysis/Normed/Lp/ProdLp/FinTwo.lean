@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Normed.Lp.LpEquiv
 /-!
 # Two-coordinate sequences and binary ℓᵖ products
 
-The norm identity `lp.norm_finTwo` identifies the two-coordinate sequence norm with
-the binary product norm. The linear isometry `lp.finTwoLinearIsometryEquiv` transports
-between `lp E p` and `WithLp p (E 0 × E 1)`, allowing results about sequence spaces to
-be used for binary products. It is built from Mathlib's `lpPiLpₗᵢ` and `LinearEquiv.piFinTwo`.
+The norm identities `lp.norm_finTwo` and `PiLp.norm_finTwo` identify the two-coordinate
+sequence and finite `Lᵖ` norms with the binary product norm. The linear isometry
+`lp.finTwoLinearIsometryEquiv` transports between `lp E p` and `WithLp p (E 0 × E 1)`,
+allowing results about sequence spaces to be used for binary products. It is built from
+Mathlib's `lpPiLpₗᵢ` and `LinearEquiv.piFinTwo`.
 -/
 
 public section
@@ -63,3 +64,21 @@ theorem coe_finTwoLinearIsometryEquiv_symm (𝕜 : Type*) [NontriviallyNormedFie
     ⇑((finTwoLinearIsometryEquiv 𝕜 E p).symm x) = (piFinTwoEquiv E).symm (ofLp x) := (rfl)
 
 end lp
+
+namespace PiLp
+
+/-- The finite `Lᵖ` norm on two coordinates agrees with the binary product norm. -/
+theorem norm_finTwo {E : Fin 2 → Type*} [∀ i, Norm (E i)] {p : ℝ≥0∞} (x : PiLp p E) :
+    ‖x‖ = ‖toLp p (x 0, x 1)‖ := by
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · rw [norm_eq_card, Set.Finite.toFinset_ofPred, Finset.natCast_card_filter, Fin.sum_univ_two,
+      WithLp.prod_norm_eq_card]
+    split_ifs <;> simp_all
+  · have hb : BddAbove (Set.range fun i ↦ ‖x i‖) := (Set.finite_range _).bddAbove
+    rw [norm_eq_ciSup, WithLp.prod_norm_eq_sup]
+    exact le_antisymm (ciSup_le fun i ↦ by fin_cases i <;> simp)
+      (sup_le (le_ciSup hb 0) (le_ciSup hb 1))
+  · simp [norm_eq_sum hp, WithLp.prod_norm_eq_add hp, Fin.sum_univ_two]
+
+end PiLp

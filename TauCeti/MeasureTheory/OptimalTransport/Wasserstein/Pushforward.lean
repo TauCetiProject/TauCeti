@@ -323,44 +323,11 @@ theorem wassersteinEDist_map_eq (hf : MeasurableEmbedding f) (hi : Isometry f)
           (hf.prodMap hf).eLpNorm_map_measure
       _ = eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π :=
           eLpNorm_congr_ae (.of_forall fun z ↦ hi.edist_eq z.1 z.2)
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
-  -- A measurable left inverse `g` of `f`.
-  set g : Y → X := Function.extend f id fun _ ↦ x₀
-  have hg : Measurable g := hf.measurable_extend measurable_id measurable_const
-  have hgf (x : X) : g (f x) = x := hf.injective.extend_apply _ _ x
-  have hmap (m : Measure X) : (m.map f).map g = m := by
-    rw [Measure.map_map hg hf.measurable]
-    simp [Function.comp_def, hgf]
-  -- Every coupling of the pushed-forward measures is concentrated on the product of the ranges,
-  -- where `g` is again isometric and pulls the coupling back.
-  refine le_of_forall_gt fun c hc ↦ ?_
-  obtain ⟨π, hπ, hπc⟩ := wassersteinEDist_lt_iff.1 hc
-  have hrange : ∀ᵐ z ∂π, z.1 ∈ Set.range f ∧ z.2 ∈ Set.range f :=
-    (hπ.measurePreserving_fst.quasiMeasurePreserving.ae
-      (ae_map_mem_range hf.measurableSet_range hf.measurable.aemeasurable)).and
-      (hπ.measurePreserving_snd.quasiMeasurePreserving.ae
-        (ae_map_mem_range hf.measurableSet_range hf.measurable.aemeasurable))
-  calc
-    wassersteinEDist p μ ν = wassersteinEDist p ((μ.map f).map g) ((ν.map f).map g) := by
-      rw [hmap, hmap]
-    _ ≤ eLpNorm (fun z : X × X ↦ edist z.1 z.2) p (π.map (Prod.map g g)) :=
-      wassersteinEDist_le (hπ.map hg hg) p
-    _ = eLpNorm (fun z : Y × Y ↦ edist z.1 z.2) p
-          ((π.map (Prod.map g g)).map (Prod.map f f)) := by
-      rw [(hf.prodMap hf).eLpNorm_map_measure]
-      exact eLpNorm_congr_ae (.of_forall fun z ↦ (hi.edist_eq _ _).symm)
-    _ = eLpNorm (fun z : Y × Y ↦ edist z.1 z.2) p π := by
-      rw [Measure.map_map (hf.measurable.prodMap hf.measurable) (hg.prodMap hg)]
-      have hfg : (Prod.map f f ∘ Prod.map g g) =ᵐ[π] id := by
-        filter_upwards [hrange] with z ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
-        refine Prod.ext ?_ ?_
-        · simp only [Function.comp_apply, id_eq, Prod.map_fst]
-          rw [← hx, hgf]
-        · simp only [Function.comp_apply, id_eq, Prod.map_snd]
-          rw [← hy, hgf]
-      rw [Measure.map_congr hfg, Measure.map_id]
-    _ < c := hπc
+  -- Every coupling of the images is the pushforward of its pullback, which couples `μ` and `ν`.
+  · refine le_wassersteinEDist fun σ hσ ↦
+      (wassersteinEDist_le (hσ.comap_prodMap hf hf) p).trans_eq ?_
+    conv_rhs => rw [← hσ.map_comap_prodMap hf hf, (hf.prodMap hf).eLpNorm_map_measure]
+    exact eLpNorm_congr_ae (.of_forall fun z ↦ (hi.edist_eq z.1 z.2).symm)
 
 variable {e : X ≃ᵐ Y}
 

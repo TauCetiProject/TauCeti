@@ -9,17 +9,18 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.MappingPath.Basic
 
 /-!
-# Weak homotopy equivalence of the mapping-path inclusion
+# Weak homotopy equivalence between a map's source and its mapping-path space
 
 For any continuous map `f : C(B, K)`, the constant-path inclusion
 `TauCeti.MappingPathSpace.incl f : C(B, MappingPathSpace f)` is the forward map of the homotopy
 equivalence `TauCeti.MappingPathSpace.homotopyEquiv f`, and is therefore a weak homotopy
-equivalence.
+equivalence. So is the source projection `TauCeti.MappingPathSpace.proj f`, its left inverse.
 
 ## Main results
 
 * `TauCeti.MappingPathSpace.isWeakHomotopyEquivalence_incl`: `MappingPathSpace.incl f` is a weak
   homotopy equivalence for every continuous map `f`.
+* `TauCeti.MappingPathSpace.isWeakHomotopyEquivalence_proj`: so is `MappingPathSpace.proj f`.
 
 ## References
 
@@ -39,5 +40,13 @@ theorem isWeakHomotopyEquivalence_incl {B : Type u} {K : Type v}
   convert (homotopyEquiv f).isWeakHomotopyEquivalence using 1
   ext x : 1
   exact (homotopyEquiv_apply f x).symm
+
+/-- `MappingPathSpace.proj` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj {B : Type u} {K : Type v}
+    [TopologicalSpace B] [TopologicalSpace K] (f : C(B, K)) :
+    (proj f).IsWeakHomotopyEquivalence := by
+  convert (homotopyEquiv f).symm.isWeakHomotopyEquivalence using 1
+  ext p : 1
+  exact (homotopyEquiv_symm_apply f p).symm
 
 end TauCeti.MappingPathSpace

@@ -33,7 +33,10 @@ the enveloping algebra at a fixed level, studied in `TauCeti.Algebra.Lie.Current
 
 ## Main results
 
-* `LieAlgebra.ofTwoCocycle.envelopingι_mul_sub_mul`: the commutator relations.
+* `LieAlgebra.ofTwoCocycle.ι_ofProd_mul_sub_mul`: the commutator relations in
+  `U(ofTwoCocycle c)`.
+* `LieAlgebra.ofTwoCocycle.envelopingι_mul_sub_mul`: the commutator relations at a fixed central
+  value.
 * `LieAlgebra.ofTwoCocycle.adjoin_range_envelopingι`: the generators generate the algebra.
 * `LieAlgebra.ofTwoCocycle.algHom_ext_envelopingι`: algebra morphisms are determined on the
   generators.
@@ -79,15 +82,30 @@ theorem ι_ofProd (u : L) (z : TrivialLieModule R L R) :
   rw [ofProd_eq_add_smul_centralElement c, map_add, map_smul, CentralQuotient.ι_self,
     Algebra.smul_def, ← map_mul, mul_comm, envelopingι_apply]
 
+/-- **The commutator relations in the enveloping algebra of the central extension.** The images of
+the elements of `L`, embedded with central coordinate zero, satisfy `[u, v] = ⁅u, v⁆ + c(u, v) K`
+in `U(ofTwoCocycle c)`. -/
+theorem ι_ofProd_mul_sub_mul (u v : L) :
+    UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0)) *
+          UniversalEnvelopingAlgebra.ι R (ofProd c (v, 0)) -
+        UniversalEnvelopingAlgebra.ι R (ofProd c (v, 0)) *
+          UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0)) =
+      UniversalEnvelopingAlgebra.ι R (ofProd c (⁅u, v⁆, 0)) +
+        TrivialLieModule.equiv R L R ((c : twoCochain R L (TrivialLieModule R L R)) u v) •
+          UniversalEnvelopingAlgebra.ι R (centralElement c) := by
+  rw [← LieRing.of_associative_ring_bracket, ← LieHom.map_lie, ← map_smul, ← map_add,
+    ← ofProd_eq_add_smul_centralElement, bracket_ofTwoCocycle]
+  simp [trivial_lie_zero]
+
 /-- **The commutator relations.** The generators satisfy `[u, v] = ⁅u, v⁆ + a c(u, v)`. -/
 theorem envelopingι_mul_sub_mul (u v : L) :
     envelopingι c a u * envelopingι c a v - envelopingι c a v * envelopingι c a u =
       envelopingι c a ⁅u, v⁆ + algebraMap R UE (a * TrivialLieModule.equiv R L R
         ((c : twoCochain R L (TrivialLieModule R L R)) u v)) := by
-  have h := (CentralQuotient.ι (centralElement c) a).map_lie (ofProd c (u, 0)) (ofProd c (v, 0))
-  rw [LieRing.of_associative_ring_bracket] at h
-  rw [envelopingι_apply, envelopingι_apply, ← h, bracket_ofTwoCocycle]
-  simp [trivial_lie_zero]
+  have h := congrArg (CentralQuotient.mk (centralElement c) a) (ι_ofProd_mul_sub_mul c u v)
+  rw [mul_comm a, map_mul, ← Algebra.smul_def]
+  simpa only [envelopingι_apply, CentralQuotient.ι_apply, map_sub, map_mul, map_add, map_smul,
+    CentralQuotient.mk_ι_self] using h
 
 /-- The generators generate `U(ofTwoCocycle c) / (ι K - a)` as an `R`-algebra. -/
 theorem adjoin_range_envelopingι : Algebra.adjoin R (Set.range (envelopingι c a)) = ⊤ := by

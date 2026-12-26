@@ -51,6 +51,9 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
   `TauCeti.TwistedPreTilt.map`.
 * `TauCeti.TwistedPreTilt.mk_coeff_algebraMap_of_residueField`: every coordinate of a scalar
   reduces modulo `π` to that scalar.
+* `TauCeti.TwistedPreTilt.algebraMap_uniformizer_eq_zero`: `π` vanishes in the twisted pretilt.
+* `TauCeti.TwistedPreTilt.isLocalHom_coeffResidue`: a compatible system is a unit as soon as one of
+  its coordinates is a unit modulo `π`.
 * `TauCeti.TwistedPreTilt.coeffResidue_surjective`: if Frobenius is surjective on `R ⧸ π`, so is
   the reduction of each coordinate.
 * `TauCeti.TwistedPreTilt.eq_liftOfResidueField`: uniqueness of the lift.
@@ -152,6 +155,31 @@ coordinate of some compatible system. -/
 theorem coeffResidue_surjective (hF : Function.Surjective (frobenius (R ⧸ 𝔭) p)) (n : ℕ) :
     Function.Surjective (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) :=
   (Perfection.coeff_surjective hF (n * f)).comp equivPerfection.surjective
+
+/-- The uniformizer vanishes in the twisted pretilt, which is an algebra over the residue field. -/
+@[simp]
+theorem algebraMap_uniformizer_eq_zero : algebraMap O T π = 0 :=
+  ext_mk_coeff fun n ↦ by
+    rw [mk_coeff_algebraMap_of_residueField, ← coeffResidue_apply (π := π) n 0, map_zero,
+      ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_singleton_self]
+
+/-- The `q`-th power map of the twisted pretilt is bijective. -/
+instance perfectRing_natCard : PerfectRing T (Nat.card (ResidueField O)) :=
+  (Fact.out : Nat.card (ResidueField O) = p ^ f) ▸ inferInstance
+
+/-- A compatible system is a unit as soon as one of its coordinates is a unit modulo `π`. -/
+instance isLocalHom_coeffResidue (n : ℕ) : IsLocalHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) where
+  map_nonunit x hx := by
+    rw [coeffResidue_apply, ← coeff_equivPerfection] at hx
+    exact isUnit_of_map_unit equivPerfection x (isUnit_of_map_unit (Perfection.coeff _ p _) _ hx)
+
+/-- A compatible system one of whose coordinates vanishes modulo `π` lies in the Jacobson radical
+of the twisted pretilt. -/
+theorem mem_jacobson_of_coeffResidue_eq_zero {n : ℕ} {x : T}
+    (hx : (coeffResidue n x : R ⧸ 𝔭) = 0) : x ∈ Ring.jacobson T :=
+  have := isLocalHom_toRingHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭)
+  RingHom.ker_le_jacobson_of_isLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) <| by
+    rwa [RingHom.mem_ker, RingHom.coe_coe]
 
 section Lift
 
