@@ -53,17 +53,17 @@ theorem baseChangeCoact_smul (σ : L ≃ₐ[k] L) (x : L ⊗[k] M) :
     baseChangeCoact (R := k) (H := C) L (σ • x) =
       TensorProduct.map (ScalarAut.semilinearMap (A := M) σ) (ScalarAut.semilinearMap (A := C) σ)
         (baseChangeCoact (R := k) (H := C) L x) := by
-  induction x with
-  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, map_add, hx, hy, map_add]
-  | tmul a m =>
-    rw [ScalarAut.smul_tmul, baseChangeCoact_tmul, baseChangeCoact_tmul]
-    induction coact (R := k) (C := C) m with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul m c =>
-      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, TensorProduct.map_tmul,
-        ScalarAut.semilinearMap_apply, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
-        ScalarAut.smul_tmul, map_one]
+  have h := baseChangeCoact_rTensor (H := C) (σ : L →ₐ[k] L) x
+  rw [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap, ScalarAut.tensorProductMap_eq_smul] at h
+  rw [h]
+  induction baseChangeCoact (R := k) (H := C) L x with
+  | add y z hy hz => rw [map_add, map_add, hy, hz]
+  | tmul y z =>
+    rw [TensorProduct.map_tmul, TensorProduct.map_tmul, LinearMap.coe_baseChangeₛₗ_id,
+      LinearMap.coe_baseChangeₛₗ_id, LinearMap.rTensor_def, LinearMap.rTensor_def,
+      AlgEquiv.toAlgHom_toLinearMap, ScalarAut.tensorProductMap_eq_smul,
+      ScalarAut.tensorProductMap_eq_smul, ScalarAut.semilinearMap_apply,
+      ScalarAut.semilinearMap_apply]
 
 /-- **Scalar automorphisms permute weight spaces**: `σ` maps the weight space of a group-like
 element `χ` into the weight space of `σ • χ`. -/
@@ -72,10 +72,11 @@ theorem smul_mem_groupLikeWeightSpace (σ : L ≃ₐ[k] L) {χ : GroupLike L (L 
       x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) :
     letI := baseChange (R := k) (H := C) (M := M) L
     σ • x ∈ GroupLike.weightSpace (M := L ⊗[k] M) (σ • χ) := by
-  let _ := baseChange (R := k) (H := C) (M := M) L
-  rw [GroupLike.mem_weightSpace, baseChange_coact] at hx ⊢
-  rw [baseChangeCoact_smul, hx, TensorProduct.map_tmul, ScalarAut.semilinearMap_apply,
-    ScalarAut.semilinearMap_apply, ScalarAut.val_smul]
+  have h := rTensor_mem_groupLikeWeightSpace (σ : L →ₐ[k] L) (χ := χ) (ψ := σ • χ) (by
+    rw [ScalarAut.val_smul, LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap,
+      ScalarAut.tensorProductMap_eq_smul]) hx
+  rwa [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap,
+    ScalarAut.tensorProductMap_eq_smul] at h
 
 end CommSemiring
 

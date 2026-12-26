@@ -12,7 +12,12 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
-# Semilinear maps on spaces of linear maps
+# Semilinear maps on bases and on spaces of linear maps
+
+If a semilinear map carries a basis to a basis, coordinates in the first basis determine coordinates
+in the second. This file compares such coordinates on two modules related by a linear map, and it
+shows that a `σ`-semilinear endomorphism of a vector space carries a basis to a basis if a positive
+iterate of it acts on this basis by nonzero scalars.
 
 Let `Φ` and `Ψ` be `σ`-semilinear endomorphisms of `V` and `W`. A `σ`-semilinear endomorphism `H`
 of `V →ₗ W` is compatible with evaluation if `H f (Φ x) = Ψ (f x)` for all `f` and `x`; for
@@ -43,9 +48,9 @@ namespace LinearMap
 section Semiring
 
 /-- Let the linear maps `f : U → V` and `f' : U' → V'` form a commutative square with the
-`σ`-semilinear maps `Ψ : U → U'` and `Φ : V → V'`, let `Φ` carry a basis `e` to a basis `e'`, and let
-`Ψ` carry a basis `b` to a basis `b'`. If the coordinates of `x` in `b` are the coordinates of `f x`
-in `e` at the indices `g j`, the same holds for `f'`, `b'` and `e'`. -/
+`σ`-semilinear maps `Ψ : U → U'` and `Φ : V → V'`, let `Φ` carry a basis `e` to a basis `e'`, and
+let `Ψ` carry a basis `b` to a basis `b'`. If the coordinates of `x` in `b` are the coordinates of
+`f x` in `e` at the indices `g j`, the same holds for `f'`, `b'` and `e'`. -/
 theorem repr_eq_repr_apply_of_forall_eq {R S U U' V V' ι κ : Type*} [Semiring R] [Semiring S]
     {σ : R →+* S} [AddCommMonoid U] [Module R U] [AddCommMonoid U'] [Module S U'] [AddCommMonoid V]
     [Module R V] [AddCommMonoid V'] [Module S V'] {Φ : V →ₛₗ[σ] V'} {Ψ : U →ₛₗ[σ] U'}

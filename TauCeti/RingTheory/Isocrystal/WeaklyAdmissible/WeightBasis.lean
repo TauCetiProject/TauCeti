@@ -117,8 +117,8 @@ private theorem hodgeNumber_comap_le_of_iterate {W : Submodule L N} (hW : ∀ x 
       (W.subtype.baseChange K)) ≤ ∑ j : s, w j := by
   have hσ : (σ : L → L)^[m] = (σ ^ m : L →+* L) := (RingHom.coe_pow σ m).symm
   have hrepr := repr_eq_repr_apply_of_forall_eq (Φ := Φ.semilinearIterate hσ)
-    (Ψ := (Φ.restrict hW).semilinearIterate hσ) (f := W.subtype) (f' := W.subtype) (e := e) (e' := e') (b := b)
-    (b' := b') (fun x ↦ by
+    (Ψ := (Φ.restrict hW).semilinearIterate hσ) (f := W.subtype) (f' := W.subtype) (e := e)
+    (e' := e') (b := b) (b' := b') (fun x ↦ by
       simpa only [coe_semilinearIterate] using
         ((semiconj_subtype_restrict hW).iterate_right m).eq x)
     (by simpa only [coe_semilinearIterate] using he')

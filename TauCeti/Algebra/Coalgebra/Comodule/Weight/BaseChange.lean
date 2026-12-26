@@ -15,14 +15,15 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 Let `C` be a coalgebra over `k`, `M` a `C`-comodule and `K` a commutative `k`-algebra. The scalar
 extension `K ⊗[k] M` is a comodule over `K ⊗[k] C`, so it has a weight space for each group-like
-element of `K ⊗[k] C`. For a tower `K / L / k` the map `L ⊗[k] M → K ⊗[k] M` carries weight vectors
-to weight vectors. If `k` is a field, every group-like element of `K ⊗[k] C` is the weight of an
-element of `K ⊗[k] N` for some finite-dimensional subcomodule `N` of the regular comodule `C`.
+element of `K ⊗[k] C`. For a homomorphism `L → K` of `k`-algebras the map `L ⊗[k] M → K ⊗[k] M`
+carries weight vectors to weight vectors. If `k` is a field, every group-like element of `K ⊗[k] C`
+is the weight of an element of `K ⊗[k] N` for some finite-dimensional subcomodule `N` of the regular
+comodule `C`.
 
 ## Main results
 
-* `TauCeti.Comodule.rTensor_mem_groupLikeWeightSpace`: weight vectors remain weight vectors after a
-  further extension of scalars.
+* `TauCeti.Comodule.rTensor_mem_groupLikeWeightSpace`: weight vectors remain weight vectors under a
+  homomorphism of the algebras of scalars.
 * `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element of
   `K ⊗[k] C` is a weight vector, of weight itself, in the scalar extension of a finite-dimensional
   subcomodule of the regular comodule.
@@ -34,28 +35,27 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
-section Tower
+section AlgHom
 
 variable {k L K C M : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring K]
-  [Algebra k K] [Algebra L K] [IsScalarTower k L K] [AddCommMonoid C] [Module k C] [Coalgebra k C]
-  [AddCommMonoid M] [Module k M] [Comodule k C M]
+  [Algebra k K] [AddCommMonoid C] [Module k C] [Coalgebra k C] [AddCommMonoid M]
+  [Module k M] [Comodule k C M]
 
-/-- Extending the scalars of a weight vector from `L` to `K` gives a weight vector, of weight the
-extension of the group-like element. -/
-theorem rTensor_mem_groupLikeWeightSpace {χ : GroupLike L (L ⊗[k] C)} {ψ : GroupLike K (K ⊗[k] C)}
-    (hψ : ψ.val = (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor C χ.val) {x : L ⊗[k] M}
+/-- A homomorphism `f : L → K` of `k`-algebras carries a weight vector of `L ⊗[k] M` to a weight
+vector of `K ⊗[k] M`, of weight the image of the group-like element. -/
+theorem rTensor_mem_groupLikeWeightSpace (f : L →ₐ[k] K) {χ : GroupLike L (L ⊗[k] C)}
+    {ψ : GroupLike K (K ⊗[k] C)} (hψ : ψ.val = f.toLinearMap.rTensor C χ.val) {x : L ⊗[k] M}
     (hx : letI := baseChange (R := k) (H := C) (M := M) L
       x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) :
     letI := baseChange (R := k) (H := C) (M := M) K
-    (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor M x ∈
-      GroupLike.weightSpace (M := K ⊗[k] M) ψ := by
+    f.toLinearMap.rTensor M x ∈ GroupLike.weightSpace (M := K ⊗[k] M) ψ := by
   let _ := baseChange (R := k) (H := C) (M := M) L
   let _ := baseChange (R := k) (H := C) (M := M) K
   rw [GroupLike.mem_weightSpace, baseChange_coact] at hx ⊢
-  rw [baseChangeCoact_rTensor, hx, TensorProduct.map_tmul, hψ]
-  congr 1 <;> exact congrFun (LinearMap.coe_baseChangeₛₗ_id (IsScalarTower.toAlgHom k L K)) _
+  rw [baseChangeCoact_rTensor, hx, TensorProduct.map_tmul, hψ, LinearMap.coe_baseChangeₛₗ_id,
+    LinearMap.coe_baseChangeₛₗ_id]
 
-end Tower
+end AlgHom
 
 section Regular
 

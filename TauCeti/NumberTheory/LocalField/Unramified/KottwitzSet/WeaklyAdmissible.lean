@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Torus
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
+import TauCeti.LinearAlgebra.FreeModule.Basic
 
 /-!
 # Weakly admissible pairs for unramified tori
@@ -60,21 +61,6 @@ open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion
 
-/-- If the group of characters is nontrivial, finitely generated and torsion-free, every cocharacter
-differs modulo `2` from some other cocharacter. -/
-private theorem exists_forall_add_self_add_ne {k L H : Type*} [CommRing k] [CommRing L]
-    [Algebra k L] [CommRing H] [HopfAlgebra k H] [Group.FG (CharacterGroup k L H)]
-    [IsMulTorsionFree (CharacterGroup k L H)] [Nontrivial (CharacterGroup k L H)]
-    (c : CocharacterGroup k L H) : ∃ c' : CocharacterGroup k L H, ∀ m, m + m + c' ≠ c := by
-  have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))
-  let e := Module.Free.chooseBasis ℤ (Additive (CharacterGroup k L H))
-  obtain ⟨i⟩ := e.index_nonempty
-  refine ⟨c + e.coord i, fun m h ↦ ?_⟩
-  have := LinearMap.congr_fun h (e i)
-  simp only [LinearMap.add_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-    Finsupp.single_eq_same] at this
-  omega
-
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {K : Type*} [Field K] [Algebra E K] [Algebra (Breve E) K]
   [IsScalarTower E (Breve E) K] {H : Type*} [CommRing H] [HopfAlgebra E H]
@@ -100,10 +86,9 @@ quadratic extension of `E`, every pair `(b, l)` is weakly admissible. -/
 theorem isWeaklyAdmissiblePair_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup E (Breve E) H, frobenius E • χ = χ⁻¹) :
     IsWeaklyAdmissiblePair (valuation (Breve E)).discreteNormalization
-      (frobenius E : Breve E →ₐ[E] Breve E) b l := by
-  rw [isWeaklyAdmissiblePair_iff_torusNewtonPoint_eq hsplit,
-    torusNewtonPoint_eq_zero_of_smul_eq_inv hsplit hinv,
-    cocharacterAverage_eq_zero_of_smul_eq_inv hinv]
+      (frobenius E : Breve E →ₐ[E] Breve E) b l :=
+  MultiplicativeType.isWeaklyAdmissiblePair_of_smul_eq_inv hsplit
+    (discreteNormalization_frobenius E) (Valuation.toAdd_normalizedValuation_apply _) hinv
 
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
@@ -134,16 +119,21 @@ theorem exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne
         Coinvariants.mk (cocharacterAut H (frobenius E)).zpowersRepresentation
           (cocharacterOfBialgHom (Breve E) l) := by
   obtain ⟨π, hπ⟩ := exists_isUniformizer E
-  obtain ⟨c', hc'⟩ := exists_forall_add_self_add_ne (cocharacterOfBialgHom (Breve E) l)
+  have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup E (Breve E) H))
+  -- Some cocharacter `c` is not divisible by `2`. So `⟨·, l⟩ - c` and `⟨·, l⟩` differ modulo `2`.
+  obtain ⟨c, hc⟩ := Module.Free.exists_forall_smul_ne
+    (M := CocharacterGroup E (Breve E) H) (r := (2 : ℤ)) (by decide)
   refine ⟨pointOfCocharacter hsplit (Units.map (algebraMap E (Breve E) : E →* Breve E) π)
-    (.ofAdd c'), isWeaklyAdmissiblePair_of_smul_eq_inv hsplit _ l hinv, fun h ↦ ?_⟩
+    (.ofAdd (cocharacterOfBialgHom (Breve E) l - c)),
+    isWeaklyAdmissiblePair_of_smul_eq_inv hsplit _ l hinv, fun h ↦ ?_⟩
   rw [← Equiv.eq_symm_apply, torusKottwitzEquiv_symm_mk hsplit hπ,
     kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv hsplit hinv] at h
   obtain ⟨m, hm⟩ := h
   rw [cocharacterOfPoint_pointOfCocharacter hsplit
       (normalizedValuation_algebraMap_of_isUniformizer hπ),
     cocharacterOfPoint_pointOfCocharacter hsplit
-      (normalizedValuation_algebraMap_of_isUniformizer hπ)] at hm
-  exact hc' m hm
+      (normalizedValuation_algebraMap_of_isUniformizer hπ), toAdd_ofAdd, toAdd_ofAdd,
+    ← eq_sub_iff_add_eq, sub_sub_cancel] at hm
+  exact hc m ((two_smul ℤ m).trans hm)
 
 end TauCeti.MaxUnramifiedCompletion

@@ -99,7 +99,7 @@ theorem rTensor_mem_cocharacterWeightSpace {l : K ⊗[k] H →ₐc[K] K[T;T⁻¹
     (hx : x ∈ GroupLike.weightSpace (M := L ⊗[k] V) χ) :
     (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor V x ∈
       l.cocharacterWeightSpace (K ⊗[k] V) (cocharacterOfBialgHom L l (.ofMul χ)) := by
-  have hx' := Comodule.rTensor_mem_groupLikeWeightSpace (K := K)
+  have hx' := Comodule.rTensor_mem_groupLikeWeightSpace (IsScalarTower.toAlgHom k L K)
     (ψ := groupLikeScalarTowerHom χ)
     (by rw [val_groupLikeScalarTowerHom, AlgHom.rTensor_toLinearMap_apply]) hx
   rw [GroupLike.mem_weightSpace] at hx'

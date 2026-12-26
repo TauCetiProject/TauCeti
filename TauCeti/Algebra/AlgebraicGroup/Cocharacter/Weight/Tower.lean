@@ -16,11 +16,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 # The weight filtration of a cocharacter in a tower of scalar extensions
 
 Let `G = Spec H` be an affine group over `E`, let `K / L / E` be a tower of commutative rings, for
-instance of fields, and let `l` be a cocharacter of `G` over `K`. For a representation `V` of `G` the
-weights of `l` filter `K ⊗[E] V`. This file transports the filtration to `K ⊗[L] (L ⊗[E] V)` along
-the canonical isomorphism. In this form it is a filtration of the scalar extension of the `L`-module
-`L ⊗[E] V`, and a basis of `L ⊗[E] V` whose extension to `K` consists of weight vectors describes
-it.
+instance of fields, and let `l` be a cocharacter of `G` over `K`. For a representation `V` of `G`
+the weights of `l` filter `K ⊗[E] V`. This file transports the filtration to `K ⊗[L] (L ⊗[E] V)`
+along the canonical isomorphism. In this form it is a filtration of the scalar extension of the
+`L`-module `L ⊗[E] V`, and a basis of `L ⊗[E] V` whose extension to `K` consists of weight vectors
+describes it.
 
 ## Main definitions
 
