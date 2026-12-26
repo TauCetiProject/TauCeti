@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.Analysis.Convex.StdSimplex.Directions
 import TauCeti.Geometry.Manifold.ContMDiff.Submodule
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
-import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 
 /-!
 # Top simplices of smooth triangulations

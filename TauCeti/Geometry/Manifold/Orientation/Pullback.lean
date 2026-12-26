@@ -393,20 +393,6 @@ theorem eventually_isOrientationReversingAt {f : M → M'} {a : M} (hf : ContMDi
   simpa only [isOrientationPreservingAt_neg_right] using
     eventually_isOrientationPreservingAt hf ((isOrientationPreservingAt_neg_right o o' f a).mpr ho)
 
-/-- **Orientation preservation extends to the closure.** A map `f` that is `C¹` with invertible
-derivative at a point `a` of the closure of `s` preserves the orientations `o` and `o'` at `a` once
-it preserves them at every point of `s`. -/
-theorem isOrientationPreservingAt_of_mem_closure {f : M → M'} {s : Set M} {a : M}
-    (ha : a ∈ closure s) (hf : ContMDiffAt I I' 1 f a) (hd : (mfderiv I I' f a).IsInvertible)
-    {o : Orientation I M ι} {o' : Orientation I' M' ι}
-    (h : ∀ x ∈ s, IsOrientationPreservingAt o o' f x) : IsOrientationPreservingAt o o' f a := by
-  obtain ⟨e, he⟩ := hd
-  obtain hp | hr := isOrientationPreservingAt_or_isOrientationReversingAt o o' f a e he
-  · exact hp
-  obtain ⟨x, hxs, hx⟩ := ((mem_closure_iff_frequently.1 ha).and_eventually
-    (eventually_isOrientationReversingAt hf hr)).exists
-  exact absurd ⟨h x hxs, hx⟩ (not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x)
-
 /-- **Orientation preservation extends to the closure within a set.** Let `f` be `C¹` within a set
 `t` with unique derivatives, at a point `a ∈ t` in the closure of `s ⊆ t`, and suppose that at every
 point of `s` the derivative of `f` within `t` is an equivalence carrying the orientation `o` to
@@ -464,6 +450,19 @@ theorem map_orientationAt_eq_of_mem_closure {f : M → M'} {s t : Set M} {a : M}
   refine (e'.mapOrientation ι hfa).injective ?_
   rw [← hread a hae hfa D, ← hxS (T x hx hfx A) (hcT x hx hfx A hA).symm, ← hxM hx,
     hread x hx hfx A, hAo, hxM' hfx]
+
+/-- **Orientation preservation extends to the closure.** A map `f` that is `C¹` with invertible
+derivative at a point `a` of the closure of `s` preserves the orientations `o` and `o'` at `a` once
+it preserves them at every point of `s`. -/
+theorem isOrientationPreservingAt_of_mem_closure {f : M → M'} {s : Set M} {a : M}
+    (ha : a ∈ closure s) (hf : ContMDiffAt I I' 1 f a) (hd : (mfderiv I I' f a).IsInvertible)
+    {o : Orientation I M ι} {o' : Orientation I' M' ι}
+    (h : ∀ x ∈ s, IsOrientationPreservingAt o o' f x) : IsOrientationPreservingAt o o' f a := by
+  obtain ⟨e, he⟩ := hd
+  refine (isOrientationPreservingAt_iff_of_coe_eq o o' f a e he).2 ?_
+  refine map_orientationAt_eq_of_mem_closure uniqueMDiffOn_univ (Set.subset_univ s) (Set.mem_univ a)
+    ha hf.contMDiffWithinAt o o' (fun x hx ↦ ?_) e (by rw [mfderivWithin_univ, he])
+  simpa only [mfderivWithin_univ] using (isOrientationPreservingAt_iff o o' f x).1 (h x hx)
 
 /-- **Orientation preservation is constant on preconnected sets.** If a map `f` is `C¹` with
 invertible derivative at every point of a preconnected set `s`, then it preserves the orientations

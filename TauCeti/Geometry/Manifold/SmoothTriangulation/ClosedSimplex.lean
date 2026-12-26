@@ -9,11 +9,11 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.UniqueDifferential
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.Analysis.Convex.StdSimplex.Directions
 import TauCeti.Geometry.Convex.ConvexSpace.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.InverseOnImage
 import TauCeti.Geometry.Manifold.ContMDiff.Submodule
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
-import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -181,12 +181,10 @@ private theorem coordinates_aux (h : IsSimplexImmersion I n g) (hcard : σ.card 
     (((V.subtypeL.hasFDerivAt.const_add w₀).hasMFDerivAt (x := G₀ (Φ v))).comp_hasMFDerivWithinAt
       (Φ v) (hG₀.hasMFDerivWithinAt_image hv (hG₀c _ hmem) hA)).congr_mono hGG₀ (hGG₀ hmem)
         subset_rfl, ?_⟩
-  ext w
-  constructor
-  · rintro ⟨u, rfl⟩
-    exact (A.symm u).property
-  · intro hw
-    exact ⟨A ⟨w, hw⟩, congrArg Subtype.val (A.symm_apply_apply ⟨w, hw⟩)⟩
+  have hA' : (A.symm : TangentSpace I (Φ v) →L[ℝ] V).range = ⊤ :=
+    LinearMap.range_eq_top.2 A.symm.surjective
+  rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp_of_range_eq_top _ hA',
+    V.toLinearMap_subtypeL, V.range_subtype]
 
 /-- **The inverse of a top simplex immersion is regular up to the boundary.** Let `g` be a `Cⁿ`
 immersion, `n ≤ ∞`, of the closed simplex on `σ` into a manifold modelled on `E`, with

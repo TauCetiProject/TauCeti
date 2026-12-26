@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.ClosedSimplex
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.Analysis.Convex.StdSimplex.Directions
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
+import TauCeti.InformationTheory.Coding.Elementary.SingleParityCheck
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -134,16 +135,16 @@ theorem image_simplicialManifoldMap (σ : Face K₁) :
   rw [← s.image_realizationMap_range_faceInclusion σ, image_image, image_image]
   simp only [simplicialManifoldMap_apply_apply]
 
-/-- A non-degenerate simplicial map of triangulated spaces maps every closed simplex bijectively
-onto the closed simplex on the image vertices. -/
-theorem bijOn_simplicialManifoldMap (hs : s.IsNondegenerate) (σ : Face K₁) :
+/-- A simplicial map of triangulated spaces which is injective on the vertices of `σ` maps the closed
+simplex on `σ` bijectively onto the closed simplex on the image vertices. -/
+theorem bijOn_simplicialManifoldMap (σ : Face K₁) (hs : InjOn s (σ.val : Set α)) :
     BijOn (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ))
       (κ₂ '' range (faceInclusion K₂ ⟨σ.val.image s, s.map_face σ.property⟩)) := by
   rw [← image_simplicialManifoldMap (κ₁ := κ₁)]
   refine InjOn.bijOn_image ?_
   rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ h
   simp only [simplicialManifoldMap_apply_apply] at h
-  exact congrArg κ₁ ((hs.bijOn_realizationMap σ).injOn hx hx' (κ₂.injective h))
+  exact congrArg κ₁ ((s.bijOn_realizationMap σ hs).injOn hx hx' (κ₂.injective h))
 
 end Topological
 
@@ -158,6 +159,10 @@ private def vertexMap (a : σ) : σ.image f := ⟨f a, Finset.mem_image_of_mem f
 
 variable {σ f}
 
+private theorem vertexMap_surjective : Surjective (vertexMap σ f) := fun b ↦ by
+  obtain ⟨a, ha, hab⟩ := Finset.mem_image.1 b.property
+  exact ⟨⟨a, ha⟩, Subtype.ext hab⟩
+
 /-- In barycentric coordinates, the affine map of closed simplices adds the coordinates over the
 vertices with the same image. -/
 private theorem linearMap_vertexMap_coordinates (x : StandardSimplex σ) :
@@ -167,31 +172,6 @@ private theorem linearMap_vertexMap_coordinates (x : StandardSimplex σ) :
   rw [FunOnFinite.linearMap_apply_apply, StandardSimplex.map_apply, Finset.sum_filter,
     ← Finset.sum_coe_sort σ fun a ↦ if f a = b then x.val a else 0]
   simp only [vertexMap, Subtype.ext_iff]
-
-/-- Adding coordinates over fibers maps the directions of a simplex onto those of its image. -/
-private theorem map_linearMap_vertexMap_singleParityCheckCode :
-    (singleParityCheckCode ℝ σ).map (FunOnFinite.linearMap ℝ ℝ (vertexMap σ f)) =
-      singleParityCheckCode ℝ (σ.image f) := by
-  classical
-  have hsum (w : σ → ℝ) : ∑ b, FunOnFinite.linearMap ℝ ℝ (vertexMap σ f) w b = ∑ a, w a := by
-    simp only [FunOnFinite.linearMap_apply_apply]
-    exact Finset.sum_fiberwise _ _ _
-  refine le_antisymm ?_ fun u hu ↦ ?_
-  · rintro _ ⟨w, hw, rfl⟩
-    rw [SetLike.mem_coe, mem_singleParityCheckCode] at hw
-    rw [mem_singleParityCheckCode, hsum, hw]
-  · -- Choose a vertex over each vertex of the image.
-    have hsurj : Surjective (vertexMap σ f) := fun b ↦ by
-      obtain ⟨a, ha, hab⟩ := Finset.mem_image.1 b.property
-      exact ⟨⟨a, ha⟩, Subtype.ext hab⟩
-    let c : σ.image f → σ := surjInv hsurj
-    let w : σ → ℝ := ∑ b, u b • Pi.single (c b) 1
-    have hw : FunOnFinite.linearMap ℝ ℝ (vertexMap σ f) w = u := by
-      simp only [w, map_sum, map_smul, FunOnFinite.linearMap_piSingle, c, surjInv_eq hsurj]
-      exact (pi_eq_sum_univ' u).symm
-    refine ⟨w, ?_, hw⟩
-    rw [SetLike.mem_coe, mem_singleParityCheckCode, ← hsum, hw]
-    exact (mem_singleParityCheckCode ℝ _).1 hu
 
 /-- If `G'` maps onto the directions of the simplex on `σ` and `F'` is injective on those of its
 image, then the composite through the map of coordinates has the dimension of the image simplex as
@@ -205,9 +185,11 @@ private theorem finrank_range_comp_linearMap_vertexMap {E E' : Type*} [NormedAdd
   -- The range is the image under `F'` of the directions of the image simplex.
   have hrange : (F' ∘L (FunOnFinite.linearMap ℝ ℝ (vertexMap σ f)).toContinuousLinearMap ∘L
       G').range = (F'.toLinearMap.domRestrict (singleParityCheckCode ℝ (σ.image f))).range := by
-    rw [LinearMap.range_domRestrict, ← map_linearMap_vertexMap_singleParityCheckCode,
-      ← hG', ← LinearMap.range_comp, ← LinearMap.range_comp]
-    exact congrArg LinearMap.range (LinearMap.ext fun _ ↦ rfl)
+    rw [LinearMap.range_domRestrict,
+      ← map_funOnFinite_linearMap_singleParityCheckCode ℝ (vertexMap_surjective (σ := σ) (f := f)),
+      ← hG']
+    simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap,
+      LinearMap.range_comp]
   rw [hrange, LinearMap.finrank_range_of_inj, finrank_singleParityCheckCode, Fintype.card_coe]
   exact injective_comp_subtypeL_singleParityCheckCode hF'
 

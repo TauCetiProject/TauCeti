@@ -47,9 +47,7 @@ has the derivative `f'⁻¹` within `f '' s` at `f x`. -/
 theorem hasFDerivWithinAt_image (hgf : LeftInvOn g f s) {x : E} (hx : x ∈ s) {f' : E ≃L[𝕜] F}
     (hf : HasFDerivWithinAt f (f' : E →L[𝕜] F) s x) (hg : ContinuousWithinAt g (f '' s) (f x)) :
     HasFDerivWithinAt g (f'.symm : F →L[𝕜] E) (f '' s) (f x) := by
-  have hmaps : MapsTo g (f '' s) s := by
-    rintro _ ⟨y, hy, rfl⟩
-    rwa [hgf hy]
+  have hmaps : MapsTo g (f '' s) s := hgf.mapsTo (surjOn_image f s)
   refine HasFDerivWithinAt.of_local_left_inverse (t := s) (hg.tendsto_nhdsWithin hmaps)
     (by rwa [hgf hx]) (mem_image_of_mem f hx) (eventually_mem_nhdsWithin.mono ?_)
   rintro _ ⟨y, hy, rfl⟩
@@ -62,9 +60,7 @@ theorem contDiffOn_image {n : ℕ∞} (hgf : LeftInvOn g f s)
     (hs : UniqueDiffOn 𝕜 s) (hf : ContDiffOn 𝕜 n f s)
     (hf' : ∀ x ∈ s, (fderivWithin 𝕜 f s x).IsInvertible) (hg : ContinuousOn g (f '' s)) :
     ContDiffOn 𝕜 n g (f '' s) := by
-  have hmaps : MapsTo g (f '' s) s := by
-    rintro _ ⟨y, hy, rfl⟩
-    rwa [hgf hy]
+  have hmaps : MapsTo g (f '' s) s := hgf.mapsTo (surjOn_image f s)
   -- It is enough to treat finite orders, by induction.
   suffices h : ∀ m : ℕ, ContDiffOn 𝕜 m f s → ContDiffOn 𝕜 m g (f '' s) from
     contDiffOn_iff_forall_nat_le.2 fun m hm ↦ h m (hf.of_le (mod_cast hm))

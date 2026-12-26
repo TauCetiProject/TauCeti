@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.InverseOnImage
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -89,10 +90,8 @@ theorem contMDiffOn_image {n : ℕ∞} [IsManifold I n M] (hg : LeftInvOn g Φ s
     (isOpen_extChartAt_source (Φ v₀))
   have htu : t = s ∩ u := by rw [htdef, inter_comm, hut, inter_comm]
   have ht : UniqueDiffOn 𝕜 t := htu ▸ hs.inter hu
-  have hΨ : ContDiffOn 𝕜 n (c ∘ Φ) t := by
-    rw [← contMDiffOn_iff_contDiffOn]
-    exact contMDiffOn_extChartAt.comp (hΦ.mono inter_subset_left)
-      fun v hv ↦ (extChartAt_source I (Φ v₀)) ▸ hv.2
+  have hΨ : ContDiffOn 𝕜 n (c ∘ Φ) t :=
+    (hΦ.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hv ↦ hv.2
   have hΨ' : ∀ v ∈ t, (fderivWithin 𝕜 (c ∘ Φ) t v).IsInvertible := fun v hv ↦ by
     obtain ⟨A, hA⟩ := hΦ' v hv.1
     refine TauCeti.isInvertible_fderivWithin_extChartAt_comp (A := A) ?_ (ht v hv) hv.2

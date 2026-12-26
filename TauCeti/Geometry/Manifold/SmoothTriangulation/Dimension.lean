@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
-import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
+import TauCeti.Analysis.Convex.StdSimplex.Directions
 
 /-!
 # Smooth triangulations have no simplices above the dimension of the manifold

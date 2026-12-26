@@ -25,9 +25,9 @@ For a vertex map `f`, the barycentric coordinate at a target vertex `b` is the s
 source coordinates over vertices sent to `b`. On each face, the induced map is the affine
 extension of `f` into the simplex on the image vertex set; `realizationMap_comp_faceInclusion`
 characterizes this restriction. It maps the closed simplex on a face onto the closed simplex on the
-image vertices, bijectively if the simplicial map is non-degenerate
-(`PreAbstractSimplicialComplex.SimplicialMap.IsNondegenerate.bijOn_realizationMap`). The induced map
-is injective exactly when the vertex map is.
+image vertices, bijectively if the vertex map is injective on the face
+(`PreAbstractSimplicialComplex.SimplicialMap.bijOn_realizationMap`), so on every closed simplex if
+the simplicial map is non-degenerate. The induced map is injective exactly when the vertex map is.
 `AbstractSimplicialComplex.linearExtension_realizationMap` expresses naturality of barycentric
 extension under these maps.
 
@@ -256,12 +256,13 @@ theorem image_realizationMap_range_faceInclusion
   rw [← range_comp, realizationMap_comp_faceInclusion, range_comp,
     (StandardSimplex.map_surjective f).range_eq, image_univ]
 
-/-- **A non-degenerate simplicial map is bijective on closed simplices.** The realization of a
-non-degenerate simplicial map restricts to a bijection from the closed simplex on `σ` onto the
-closed simplex on the image vertices. -/
-theorem IsNondegenerate.bijOn_realizationMap
-    {f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex}
-    (hf : f.IsNondegenerate) (σ : Face K) :
+/-- **A simplicial map is bijective on the closed simplices whose vertices it separates.** If a
+simplicial map is injective on the vertices of a face `σ`, its realization restricts to a bijection
+from the closed simplex on `σ` onto the closed simplex on the image vertices. For a non-degenerate
+map this holds for every `σ`. -/
+theorem bijOn_realizationMap
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (σ : Face K) (hf : InjOn f (σ.val : Set α)) :
     BijOn f.realizationMap (range (faceInclusion K σ))
       (range (faceInclusion L ⟨σ.val.image f, f.map_face σ.property⟩)) := by
   rw [← image_realizationMap_range_faceInclusion]
@@ -269,7 +270,7 @@ theorem IsNondegenerate.bijOn_realizationMap
   rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hxy
   have h := realizationMap_comp_faceInclusion f σ
   have hxy' := (congrFun h x).symm.trans (hxy.trans (congrFun h y))
-  exact congrArg _ (StandardSimplex.map_injective (isNondegenerate_iff.1 hf _ σ.property)
+  exact congrArg _ (StandardSimplex.map_injective hf
     ((isClosedEmbedding_faceInclusion L _).injective hxy'))
 
 /-- A simplicial map sends each realization vertex to the realization of its image vertex. -/
