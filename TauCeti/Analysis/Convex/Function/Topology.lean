@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.FieldSimp
@@ -25,6 +26,9 @@ A pointwise limit, on a set `s`, of functions that are eventually convex on `s` 
 This is the closedness of the set of convex functions (`isClosed_setOfPred_convexOn`) applied to
 functions that are only known to converge on `s`. In particular, a pointwise summable series of
 convex functions is convex (`TauCeti.convexOn_tsum`).
+
+The pointwise maximum of a compact, upper semicontinuous family of convex functions is convex
+(`IsCompact.convexOn_iSup`).
 
 The contact set of an affine function with a continuous function, restricted to a compact
 subset of their domain, is compact (`IsCompact.inter_affineContact`).
@@ -80,6 +84,20 @@ theorem IsCompact.inter_affineContact {E : Type*} [TopologicalSpace E] [T2Space 
   exact hs.of_isClosed_subset
     (hs.isClosed.isClosed_eq (huc.mono hsΩ) (ℓ.continuous.add continuous_const).continuousOn)
     (fun _ hy => hy.1)
+
+/-- **A pointwise maximum of convex functions is convex.** Let `K` be a nonempty compact set, let
+`φ (·) t` be convex on `s` for every `t ∈ K`, and let `φ y (·)` be upper semicontinuous on `K` for
+every `y ∈ s`. Then `f y = ⨆ t : K, φ y t` is convex on `s`. -/
+theorem IsCompact.convexOn_iSup {𝕜 E β T : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLinearOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] [TopologicalSpace T] {K : Set T}
+    {φ : E → T → β} {s : Set E} (hK : IsCompact K) (hne : K.Nonempty)
+    (hconv : ∀ t ∈ K, ConvexOn 𝕜 s (φ · t)) (hφ : ∀ y ∈ s, UpperSemicontinuousOn (φ y) K) :
+    ConvexOn 𝕜 s fun y ↦ ⨆ t : K, φ y t := by
+  have : Nonempty K := hne.to_subtype
+  refine TauCeti.convexOn_ciSup (fun t : K ↦ hconv t t.property) fun y hy ↦ ?_
+  have : Nonempty β := ⟨φ y hne.some⟩
+  simpa only [image_eq_range] using (hφ y hy).bddAbove_of_isCompact hK
 
 namespace TauCeti
 

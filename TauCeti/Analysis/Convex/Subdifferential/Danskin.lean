@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.DualHull
-import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.Subdifferential.Bounded
 import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 import TauCeti.Analysis.Convex.Subgradient.Image
@@ -23,8 +23,8 @@ import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 Let `K` be a nonempty compact subset of a topological space `T` and let `φ : E → T → ℝ` be such
 that `φ (·) t` is convex on `E` for every `t ∈ K` and `φ y (·)` is upper semicontinuous on `K` for
-every `y`. The pointwise maximum `f y = ⨆ t : K, φ y t` is then a real convex function. An index
-`t ∈ K` is *active* at `x` when `φ x t = f x`.
+every `y`. The pointwise maximum `f y = ⨆ t : K, φ y t` is then a real convex function
+(`IsCompact.convexOn_iSup`). An index `t ∈ K` is *active* at `x` when `φ x t = f x`.
 
 On an arbitrary real vector space `E`, the directional derivative of `f` at `x` is the largest
 directional derivative of the functions `φ (·) t` over the active `t`. On a finite-dimensional
@@ -39,7 +39,6 @@ product space also for the inner product.
 
 ## Main results
 
-* `IsCompact.convexOn_iSup`: the maximum of a compact family of convex functions is convex.
 * `IsCompact.isGreatest_dirDeriv_iSup`: the directional derivative of the maximum is the largest
   directional derivative over the active indices.
 * `IsCompact.isGreatest_dirDeriv_iSup_fderiv` and `IsCompact.isGreatest_dirDeriv_iSup_gradient`:
@@ -78,16 +77,6 @@ variable {E T : Type*} [TopologicalSpace T] {K : Set T} {φ : E → T → ℝ}
 section VectorSpace
 
 variable [AddCommGroup E] [Module ℝ E]
-
-/-- **A pointwise maximum of convex functions is convex.** Let `K` be a nonempty compact set, let
-`φ (·) t` be convex on `s` for every `t ∈ K`, and let `φ y (·)` be upper semicontinuous on `K` for
-every `y ∈ s`. Then `f y = ⨆ t : K, φ y t` is convex on `s`. -/
-theorem convexOn_iSup {s : Set E} (hK : IsCompact K) (hne : K.Nonempty)
-    (hconv : ∀ t ∈ K, ConvexOn ℝ s (φ · t)) (hφ : ∀ y ∈ s, UpperSemicontinuousOn (φ y) K) :
-    ConvexOn ℝ s fun y ↦ ⨆ t : K, φ y t := by
-  have : Nonempty K := hne.to_subtype
-  refine convexOn_ciSup (fun t : K ↦ hconv t t.property) fun y hy ↦ ?_
-  simpa only [image_eq_range] using (hφ y hy).bddAbove_of_isCompact hK
 
 omit [TopologicalSpace T] in
 /-- For every pairing, a subgradient at `x` of a member of a pointwise bounded above family that is
