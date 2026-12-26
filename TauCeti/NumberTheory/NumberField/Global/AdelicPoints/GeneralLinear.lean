@@ -46,8 +46,7 @@ correspond to `∏_v GL_ι(𝒪_v)`.
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
   matrix to its entrywise images
-  (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`, through the simp lemma
-  `FiniteAdeleRing.map_proj_map_algebraMap`).
+  (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`).
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff`:
   it carries `GL_ι(Ô)` onto `∏_v GL_ι(𝒪_v)`.
 
@@ -286,15 +285,6 @@ theorem map_proj_generalLinearGroupContinuousMulEquiv_symm
     Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
         ((generalLinearGroupContinuousMulEquiv R K ι).symm y) = y v := by
   rw [← generalLinearGroupContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-
-/-- The local component at `v` of a rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through
-the diagonal embedding, is the entrywise image of `γ` in `GL_ι(K_v)`. -/
-@[simp]
-theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
-    Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-        (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
-      Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
-  Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
 
 /-- A rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through the diagonal embedding, has
 the entrywise image of `γ` in `GL_ι(K_v)` as its component at every `v`, with neither transpose nor
