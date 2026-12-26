@@ -719,6 +719,7 @@ theorem existsUnique_continuous_ringHom_intervalRingRestrict
   have _ := P.isUniformAddGroup_locUniformSpace T s₀ (Localization.Away s₀) hden
   have _ := P.isTopologicalRing_locUniformSpace T s₀ (Localization.Away s₀) hden
   let g : ratLoc P T s₀ hden →+* C := Completion.extensionHom ψ hψc
+  -- The map underlying `extensionHom` is by definition `Completion.extension`.
   have hg : Continuous g := Completion.continuous_extension
   let e := ratLocEquivIntervalRing h₁ h₁₂ h₂ h P
   have hge : Continuous (g.comp e.symm.toRingHom) :=

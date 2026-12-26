@@ -164,6 +164,34 @@ private theorem isUniformInducing_locUniformSpace {C : Type*} [Ring C] [UniformS
 variable {C : Type*} [Ring C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
   [CompleteSpace C] [T2Space C] {ψ : Localization.Away s →+* C}
 
+/-- If `ψ` has dense image and induces the localisation topology, then its extension to `A⟨T/s⟩` is
+a homeomorphism: it is the comparison map of the two completions `A⟨T/s⟩` and `C` of `A[1/s]`. -/
+private theorem isHomeomorph_extensionHom
+    (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization.Away s) hden) _ ψ)
+    (hd : DenseRange ψ) :
+    letI := P.locUniformSpace T s (Localization.Away s) hden
+    haveI := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+    haveI := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+    IsHomeomorph (UniformSpace.Completion.extensionHom ψ
+      (isUniformInducing_locUniformSpace hψ).uniformContinuous.continuous) := by
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  have hψ' := isUniformInducing_locUniformSpace hψ
+  let pkg : AbstractCompletion (Localization.Away s) :=
+    ⟨C, ψ, inferInstance, inferInstance, inferInstance, hψ', hd⟩
+  let e : UniformSpace.Completion (Localization.Away s) ≃ᵤ C :=
+    UniformSpace.Completion.cPkg.compareEquiv pkg
+  -- Both maps are continuous and extend `ψ`. The map underlying `extensionHom` is by definition
+  -- `Completion.extension`, which gives its continuity.
+  have he : ⇑(UniformSpace.Completion.extensionHom ψ hψ'.uniformContinuous.continuous) = ⇑e :=
+    UniformSpace.Completion.ext UniformSpace.Completion.continuous_extension
+      e.uniformContinuous.continuous fun x ↦
+        (UniformSpace.Completion.extensionHom_coe ψ _ x).trans
+          (UniformSpace.Completion.cPkg.compare_coe pkg x).symm
+  rw [he]
+  exact e.toHomeomorph.isHomeomorph
+
 /-- **Recognition of `A⟨T/s⟩`.** Let `ψ : A[1/s] → C` be a ring homomorphism with dense image to a
 complete Hausdorff topological ring, such that the localisation topology is induced from `C`. Then
 `ψ` extends to an isomorphism `A⟨T/s⟩ ≃ C`, which is a homeomorphism (`continuous_ratLocEquiv` and
@@ -174,30 +202,17 @@ def ratLocEquiv (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization
   letI := P.locUniformSpace T s (Localization.Away s) hden
   haveI := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
   haveI := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
-  have hψ' := isUniformInducing_locUniformSpace hψ
-  { UniformSpace.Completion.cPkg.compareEquiv
-      ⟨C, ψ, inferInstance, inferInstance, inferInstance, hψ', hd⟩,
-    UniformSpace.Completion.extensionHom ψ hψ'.uniformContinuous.continuous with }
+  RingEquiv.ofBijective (UniformSpace.Completion.extensionHom ψ
+    (isUniformInducing_locUniformSpace hψ).uniformContinuous.continuous)
+    (isHomeomorph_extensionHom hψ hd).bijective
 
 variable (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization.Away s) hden) _ ψ)
     (hd : DenseRange ψ)
 
-/-- The map underlying `ratLocEquiv` is Mathlib's extension of `ψ` to the completion. -/
-private theorem coe_ratLocEquiv :
-    letI := P.locUniformSpace T s (Localization.Away s) hden
-    ⇑(ratLocEquiv hψ hd) = UniformSpace.Completion.extension ψ :=
-  -- This unfolds the definition of `ratLocEquiv`, whose map is that of `Completion.extensionHom`.
-  rfl
-
-/-- The map underlying the inverse of `ratLocEquiv` is Mathlib's comparison map from the completion
-`C` of `A[1/s]` to the standard one. -/
-private theorem coe_ratLocEquiv_symm :
-    letI := P.locUniformSpace T s (Localization.Away s) hden
-    ⇑(ratLocEquiv hψ hd).symm =
-      AbstractCompletion.compare ⟨C, ψ, inferInstance, inferInstance, inferInstance,
-        isUniformInducing_locUniformSpace hψ, hd⟩ UniformSpace.Completion.cPkg :=
-  -- This unfolds the definition of `ratLocEquiv`, whose inverse is that of `compareEquiv`.
-  rfl
+/-- The isomorphism `A⟨T/s⟩ ≃ C` is a homeomorphism. -/
+private theorem isHomeomorph_ratLocEquiv : IsHomeomorph (ratLocEquiv hψ hd) := by
+  rw [ratLocEquiv, RingEquiv.coe_ofBijective]
+  exact isHomeomorph_extensionHom hψ hd
 
 /-- The isomorphism `A⟨T/s⟩ ≃ C` extends `ψ`. -/
 @[simp]
@@ -205,9 +220,10 @@ theorem ratLocEquiv_coe (x : Localization.Away s) :
     letI := P.locUniformSpace T s (Localization.Away s) hden
     ratLocEquiv hψ hd (x : UniformSpace.Completion (Localization.Away s)) = ψ x := by
   let _ := P.locUniformSpace T s (Localization.Away s) hden
-  rw [coe_ratLocEquiv]
-  exact UniformSpace.Completion.extension_coe
-    (isUniformInducing_locUniformSpace hψ).uniformContinuous x
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  rw [ratLocEquiv, RingEquiv.ofBijective_apply]
+  exact UniformSpace.Completion.extensionHom_coe ψ _ x
 
 /-- The inverse of the isomorphism `A⟨T/s⟩ ≃ C` carries `ψ x` to the image of `x`. -/
 @[simp]
@@ -218,18 +234,13 @@ theorem ratLocEquiv_symm_apply_coe (x : Localization.Away s) :
 
 /-- The isomorphism `A⟨T/s⟩ ≃ C` is continuous. -/
 @[fun_prop]
-theorem continuous_ratLocEquiv : Continuous (ratLocEquiv hψ hd) := by
-  let _ := P.locUniformSpace T s (Localization.Away s) hden
-  rw [coe_ratLocEquiv]
-  exact UniformSpace.Completion.continuous_extension
+theorem continuous_ratLocEquiv : Continuous (ratLocEquiv hψ hd) :=
+  (isHomeomorph_ratLocEquiv hψ hd).continuous
 
 /-- The inverse of the isomorphism `A⟨T/s⟩ ≃ C` is continuous. -/
 @[fun_prop]
-theorem continuous_ratLocEquiv_symm : Continuous (ratLocEquiv hψ hd).symm := by
-  let _ := P.locUniformSpace T s (Localization.Away s) hden
-  rw [coe_ratLocEquiv_symm]
-  exact UniformContinuous.continuous (X := C) (Y := UniformSpace.Completion (Localization.Away s))
-    (AbstractCompletion.uniformContinuous_compare _ _)
+theorem continuous_ratLocEquiv_symm : Continuous (ratLocEquiv hψ hd).symm :=
+  (ratLocEquiv hψ hd).toEquiv.continuous_symm_iff.2 (isHomeomorph_ratLocEquiv hψ hd).isOpenMap
 
 /-- The isomorphism `A⟨T/s⟩ ≃ C` is compatible with the maps from `A`. -/
 @[simp]
@@ -255,13 +266,10 @@ theorem map_completedPlusSubring_ratLocEquiv (Aplus : Subring A) :
   let _ := P.locUniformSpace T s (Localization.Away s) hden
   have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
   have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
-  have h : IsHomeomorph (ratLocEquiv hψ hd) := isHomeomorph_iff_exists_inverse.2
-    ⟨continuous_ratLocEquiv hψ hd, (ratLocEquiv hψ hd).symm, (ratLocEquiv hψ hd).symm_apply_apply,
-      (ratLocEquiv hψ hd).apply_symm_apply, continuous_ratLocEquiv_symm hψ hd⟩
   refine SetLike.coe_injective ?_
   rw [Subring.coe_map, PairOfDefinition.coe_completedPlusSubring, Subring.coe_topologicalClosure,
     Subring.coe_map]
-  refine (h.isClosedEmbedding.closure_image_eq _).symm.trans ?_
+  refine ((isHomeomorph_ratLocEquiv hψ hd).isClosedEmbedding.closure_image_eq _).symm.trans ?_
   rw [Set.image_image]
   exact congrArg closure (Set.image_congr fun x _ ↦ ratLocEquiv_coe hψ hd x)
 
