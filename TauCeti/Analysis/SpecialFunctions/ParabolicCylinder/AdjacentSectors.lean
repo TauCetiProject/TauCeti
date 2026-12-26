@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LargeArgument
 
@@ -79,10 +80,8 @@ private theorem isBigO_parabolicCylinderU_exp_sub (a : ℂ) {δ : ℝ} (hδ : 0 
     have := abs_le.1 hw
     exact log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
   have hexp : Tendsto cexp (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 4 - δ})
-      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 3 * π / 4 - δ}) :=
-    tendsto_exp_comap_re_atTop.inf <| tendsto_principal_principal.2 fun w hw => by
-      rw [mem_ofPred_eq, ← log_im, hlog hw]
-      exact hw
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 3 * π / 4 - δ}) := by
+    simpa using tendsto_exp_add_mul_I_cobounded_sector 0 (3 * π / 4 - δ)
   refine ((isBigO_refl (weberFactor a) _).norm_right.mul
     ((isBigO_parabolicCylinderU_sub_sum a hδ N).comp_tendsto hexp)).congr' ?_ ?_
   · filter_upwards [mem_inf_of_right (mem_principal_self _)] with w hw
