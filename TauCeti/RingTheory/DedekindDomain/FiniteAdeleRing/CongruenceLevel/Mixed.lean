@@ -179,7 +179,7 @@ theorem ofAdicCompletionGL_map_mem_mixedLevel_iff
   rw [← Subgroup.mem_comap, comap_ofAdicCompletionGL_mixedLevel,
     Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
 
-/-! ### Elementary matrices and scalar units -/
+/-! ### Transvections and level comparisons -/
 
 /-- Every upper transvection is allowed, irrespective of depth and type. -/
 @[simp]
@@ -193,20 +193,6 @@ theorem lower_transvectionUnit_mem_mixedLevelFactor_iff {c : v.adicCompletionInt
     transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c ∈ mixedLevelFactor K n T v ↔
       c ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v := by
   simp [mem_mixedLevelFactor_iff, Matrix.transvection]
-
-/-- Diagonal unit changes in the first entry preserve either level. -/
-@[simp]
-theorem diagonal_mem_mixedLevelFactor (u : (v.adicCompletionIntegers K)ˣ) :
-    GeneralLinearGroup.diagonal ![u, 1] ∈ mixedLevelFactor K n T v := by
-  simp [mem_mixedLevelFactor_iff]
-
-/-- Scalar units are unrestricted at K₀ places but must reduce to one at K₁ places. -/
-@[simp]
-theorem scalar_mem_mixedLevelFactor_iff {u : (v.adicCompletionIntegers K)ˣ} :
-    GeneralLinearGroup.scalar (Fin 2) u ∈ mixedLevelFactor K n T v ↔
-      (v ∈ T → (u : v.adicCompletionIntegers K) - 1 ∈
-        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
-  simp [mem_mixedLevelFactor_iff, Matrix.scalar_apply]
 
 variable (n T)
 
