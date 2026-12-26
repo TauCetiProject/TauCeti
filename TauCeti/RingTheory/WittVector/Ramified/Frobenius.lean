@@ -173,7 +173,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/

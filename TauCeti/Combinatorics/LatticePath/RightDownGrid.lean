@@ -28,7 +28,9 @@ between the reflected endpoints, with the reflected vertices
 finitely many paths from `u` to `v`, and their number is a binomial coefficient
 (`TauCeti.RightDownGrid.card_path`). A path from `u` to `v` exists exactly when `v` is weakly to the
 right of and below `u` (`TauCeti.RightDownGrid.nonempty_path_iff`), and its length is the difference
-of the levels `x - y` of its endpoints (`TauCeti.RightDownGrid.level_eq_add_length`).
+of the levels `x - y` of its endpoints (`TauCeti.RightDownGrid.level_eq_add_length`). A path that
+starts weakly left of and below another and ends weakly right of and above it meets it
+(`TauCeti.RightDownGrid.exists_mem_vertices_of_crossing`), by the crossing step for lattice paths.
 
 Give a right step at height `j` the weight `x_j` and a down step the weight `1`
 (`TauCeti.RightDownGrid.stepWeight`). The weight of a path is then the product of the `x_k` over the
@@ -49,6 +51,10 @@ gives the recursion of `h(m; c, d)` in its lowest variable.
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, copyright (c) 2026 Colin Defant),
   where a path is a sequence of points.
+* The crossing lemma is `EnumerativeCombinatorics.exists_vertex_eq_of_cross` in
+  `EnumerativeCombinatorics/LatticePath/CrossingPaths.lean` of the same repository and commit, there
+  for paths that start at a common height and end at height `0`. It is deduced here from the
+  crossing lemma for north-east lattice paths.
 -/
 
 public section
@@ -237,6 +243,20 @@ theorem card_path (u v : RightDownGrid) :
   rw [Nat.card_congr (pathEquiv u v), LatticeQuiver.card_path_eq_latticePathCount]
   simp only [toLatticeQuiver_obj, neg_sub_neg]
 
+/-- **Crossing paths meet.** A path `p` that starts weakly left of and below the start of a path
+`q` and ends weakly right of and above the end of `q` shares a vertex with `q`. -/
+theorem exists_mem_vertices_of_crossing {u' v' : RightDownGrid} (p : Path u v) (q : Path u' v')
+    (hstartX : u.x ≤ u'.x) (hstartY : u.y ≤ u'.y) (hfinishX : v'.x ≤ v.x)
+    (hfinishY : v'.y ≤ v.y) : ∃ z ∈ p.vertices, z ∈ q.vertices := by
+  -- Under the reflection, `q` starts weakly south-east of `p` and ends weakly north-west of it.
+  obtain ⟨w, hwq, hwp⟩ := LatticeQuiver.exists_mem_vertices_of_crossing
+    (toLatticeQuiver.mapPath q) (toLatticeQuiver.mapPath p) (by simpa using hstartX)
+    (by simpa using hstartY) (by simpa using hfinishX) (by simpa using hfinishY)
+  rw [Prefunctor.vertices_mapPath, List.mem_map] at hwq hwp
+  obtain ⟨z, hzp, rfl⟩ := hwp
+  obtain ⟨z', hzq, hz⟩ := hwq
+  exact ⟨z, hzp, toLatticeQuiver_obj_injective hz ▸ hzq⟩
+
 section Weight
 
 variable (R : Type*) [CommSemiring R]
@@ -299,6 +319,7 @@ decreasing_by all_goals omega
 /-- **The path generating function** (Stanley, (2.36)). Weight a right step at height `j` by `x_j`
 and a down step by `1`. The paths from `u` to `v` have total weight `h(v.x - u.x; u.y, v.y)`, the
 complete homogeneous polynomial of degree `v.x - u.x` in the variables `x_j` for `v.y ≤ j ≤ u.y`. -/
+@[simp]
 theorem finsum_path_weight (u v : RightDownGrid) :
     ∑ᶠ p : Path u v, p.weight (stepWeight R) =
       intervalHsymm R ((v.x : ℤ) - u.x) u.y v.y := by

@@ -28,7 +28,11 @@ integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time in
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
 `TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
-in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
+in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A function in `Lᵖ` on one
+horizon, cut off after it, is in `Lᵖ` on every horizon
+(`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
+initial interval is the integral up to its endpoint clipped to the horizon
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
@@ -198,6 +202,32 @@ theorem timeMeasure_restrict_of_le {S T : ℝ≥0} (hST : S ≤ T) :
 theorem timeMeasure_mono {S T : ℝ≥0} (hST : S ≤ T) : timeMeasure S ≤ timeMeasure T := by
   rw [← timeMeasure_restrict_of_le hST]
   exact Measure.restrict_le_self
+
+/-- Restricting time measure to the times up to `S` shortens the horizon to `min S T`; the origin is
+null. -/
+@[simp]
+theorem timeMeasure_restrict_Iic (T S : ℝ≥0) :
+    (timeMeasure T).restrict (Iic S) = timeMeasure (min S T) := by
+  rw [← timeMeasure_restrict T S]
+  refine Measure.restrict_congr_set ?_
+  filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs
+  exact ⟨fun h ↦ ⟨hs.1, h⟩, fun h ↦ h.2⟩
+
+/-- A function in `Lᵖ` on the horizon `T` is, once cut off after `T`, in `Lᵖ` on every horizon. -/
+theorem _root_.MeasureTheory.MemLp.indicator_Iic_timeMeasure {E : Type*} [TopologicalSpace E]
+    [ESeminormedAddMonoid E] {p : ℝ≥0∞} {T : ℝ≥0} {f : ℝ≥0 → E} (hf : MemLp f p (timeMeasure T))
+    (S : ℝ≥0) : MemLp ((Iic T).indicator f) p (timeMeasure S) := by
+  refine (memLp_indicator_iff_restrict measurableSet_Iic.nullMeasurableSet).2 ?_
+  rw [timeMeasure_restrict_Iic]
+  exact hf.mono_measure (timeMeasure_mono (min_le_left _ _))
+
+/-- The `L²` inner product over the horizon `T` with the indicator of the times up to `t` is the
+integral up to `min t T`. -/
+theorem inner_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜] {T : ℝ≥0}
+    (f : Lp 𝕜 2 (timeMeasure T)) (t : ℝ≥0) :
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
+      f⟫_𝕜 = ∫ s, f s ∂timeMeasure (min t T) := by
+  rw [L2.inner_indicatorConstLp_one, timeMeasure_restrict_Iic]
 
 /-- On the finite horizon `(0, t]`, cutting off at `(s, ∞)` agrees almost everywhere with cutting
 off at `(s, t]`. -/

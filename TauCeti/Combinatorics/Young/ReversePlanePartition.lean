@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Young.SemistandardTableau
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Finite.Prod
+import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 
 /-!
 # Reverse plane partitions
@@ -17,7 +20,9 @@ weakly in both directions. Its size is the sum of its entries. Finiteness at fix
 makes these fillings suitable for counting by a formal power series.
 
 * `ReversePlanePartition.shiftEquiv` relates this convention to positive fillings,
-  increasing the size by the number of cells.
+  increasing the size by the number of cells. So the generating function by size of the positive
+  fillings is `q^|μ|` times that of all fillings
+  (`ReversePlanePartition.powerSeriesMk_natCard_isPositive_eq_X_pow_mul`).
 * `ReversePlanePartition.transposeEquiv` exchanges rows and columns without changing size.
 * `ReversePlanePartition.ssytEquiv` subtracts the row index from a semistandard tableau.
   The size correction is the sum of the row indices over the diagram.
@@ -29,7 +34,9 @@ makes these fillings suitable for counting by a formal power series.
 * The representation follows Mathlib's `SemistandardYoungTableau`. For the statements
   about the shift and row subtraction, compare Axiom Math, *EnumerativeCombinatorics*
   (commit `21382f1`), `PlanePartition/ReversePlanePartition.lean`, `WeakRPP.addOne` and
-  `ssytEquivWeakRPP`. The proofs here are independent.
+  `ssytEquivWeakRPP`. The proofs of these are independent. The statement on the generating
+  function of the positive fillings is that of `rppGenFun_eq_X_pow_mul_weakRPPGenFun` in the same
+  Axiom file.
 -/
 
 public section
@@ -150,6 +157,26 @@ def shiftEquiv : ReversePlanePartition μ ≃ {π : ReversePlanePartition μ // 
     _ = ∑ c ∈ μ.cells, (π c.1 c.2 + 1) :=
       Finset.sum_congr rfl fun c hc => shiftEquiv_apply π ((YoungDiagram.mem_cells _).mp hc)
     _ = _ := by simp [Finset.sum_add_distrib, size, YoungDiagram.card]
+
+/-- There are only finitely many positive reverse plane partitions of given shape and size. -/
+instance finite_isPositive_size_eq (n : ℕ) :
+    Finite {π : ReversePlanePartition μ // π.IsPositive ∧ π.size = n} :=
+  .of_injective _ (Subtype.impEmbedding _ (fun π : ReversePlanePartition μ => π.size = n)
+    fun _ => And.right).injective
+
+/-- The generating function by size of the positive reverse plane partitions of shape `μ` is
+`q^|μ|` times that of all reverse plane partitions of shape `μ`. -/
+theorem powerSeriesMk_natCard_isPositive_eq_X_pow_mul (R : Type*) [Semiring R] :
+    PowerSeries.mk (fun n =>
+        (Nat.card {π : ReversePlanePartition μ // π.IsPositive ∧ π.size = n} : R)) =
+      PowerSeries.X ^ μ.card *
+        PowerSeries.mk fun n => (Nat.card {π : ReversePlanePartition μ // π.size = n} : R) := by
+  rw [← CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul
+    (g := fun π : {π : ReversePlanePartition μ // π.IsPositive} => π.val.size)
+    shiftEquiv μ.card size_shiftEquiv]
+  ext n
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk,
+    Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter IsPositive (size · = n))]
 
 /-- Transposition exchanges the two weak inequalities. -/
 def transposeEquiv (μ : YoungDiagram) :

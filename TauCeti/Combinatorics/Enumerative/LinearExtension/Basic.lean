@@ -21,11 +21,19 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 ## Main definitions
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
+* `OrderIso.linExtCongr`: an order isomorphism `P ≃o Q` carries linear extensions of `P` to linear
+  extensions of `Q`.
+* `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
+  opposite order `Pᵒᵈ`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, 2nd ed., Cambridge University Press, 2012,
-  §3.5.
+  §3.5, and §3.20 for the reversal `w*`.
+* The reversal is `EnumerativeCombinatorics.exists_dualLabel_labelFn_eq` in
+  AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0),
+  `EnumerativeCombinatorics/Poset/Promotion/PromotionEvacuation.lean` at commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, stated there for label functions `P → ℕ`.
 -/
 
 public section
@@ -55,6 +63,102 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
   have hnle : ¬ w.val b ≤ w.val a := fun hle =>
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
+
+end LinExt
+
+end TauCeti
+
+namespace OrderIso
+
+open TauCeti
+
+variable {P Q R : Type*} [Preorder P] [Preorder Q] [Preorder R] {n : ℕ}
+
+/-- An order isomorphism `e : P ≃o Q` carries the linear extensions of `P` to those of `Q`, by
+applying `e` to each letter. -/
+def linExtCongr (e : P ≃o Q) (n : ℕ) : LinExt P n ≃ LinExt Q n :=
+  ((Equiv.refl (Fin n)).equivCongr e.toEquiv).subtypeEquiv fun _ =>
+    ⟨fun h => h.comp e.symm.strictMono, fun h x y hxy => by simpa using h (e.strictMono hxy)⟩
+
+@[simp]
+theorem val_linExtCongr_apply (e : P ≃o Q) (w : LinExt P n) (a : Fin n) :
+    (e.linExtCongr n w).val a = e (w.val a) :=
+  (rfl)
+
+@[simp]
+theorem symm_val_linExtCongr_apply (e : P ≃o Q) (w : LinExt P n) (x : Q) :
+    (e.linExtCongr n w).val.symm x = w.val.symm (e.symm x) :=
+  (rfl)
+
+@[simp]
+theorem linExtCongr_symm (e : P ≃o Q) (n : ℕ) :
+    (e.linExtCongr n).symm = e.symm.linExtCongr n :=
+  (rfl)
+
+@[simp]
+theorem linExtCongr_refl (P : Type*) [Preorder P] (n : ℕ) :
+    (OrderIso.refl P).linExtCongr n = Equiv.refl (LinExt P n) :=
+  (rfl)
+
+@[simp]
+theorem linExtCongr_trans (e : P ≃o Q) (f : Q ≃o R) (n : ℕ) :
+    (e.linExtCongr n).trans (f.linExtCongr n) = (e.trans f).linExtCongr n :=
+  (rfl)
+
+end OrderIso
+
+namespace TauCeti
+
+namespace LinExt
+
+variable {P : Type*} {n : ℕ}
+
+/-- Reversal of words, `w ↦ w*`, as an equivalence between the linear extensions of `P` and those of
+the opposite order `Pᵒᵈ`. -/
+def dualEquiv (P : Type*) [Preorder P] (n : ℕ) : LinExt P n ≃ LinExt Pᵒᵈ n :=
+  (Fin.revPerm.equivCongr OrderDual.toDual).subtypeEquiv fun _ =>
+    ⟨fun h _ _ hxy => Fin.rev_lt_rev.2 (h (OrderDual.ofDual_lt_ofDual.2 hxy)),
+      fun h _ _ hxy => Fin.rev_lt_rev.1 (h (OrderDual.toDual_lt_toDual.2 hxy))⟩
+
+section dualEquiv
+
+variable [Preorder P]
+
+@[simp]
+theorem val_dualEquiv_apply (w : LinExt P n) (a : Fin n) :
+    (dualEquiv P n w).val a = OrderDual.toDual (w.val a.rev) :=
+  (rfl)
+
+@[simp]
+theorem val_dualEquiv_symm_apply (w : LinExt Pᵒᵈ n) (a : Fin n) :
+    ((dualEquiv P n).symm w).val a = OrderDual.ofDual (w.val a.rev) :=
+  (rfl)
+
+/-- The position of an element in the reversed word. -/
+@[simp]
+theorem symm_val_dualEquiv_apply (w : LinExt P n) (x : Pᵒᵈ) :
+    (dualEquiv P n w).val.symm x = (w.val.symm (OrderDual.ofDual x)).rev :=
+  (rfl)
+
+/-- The position of an element in the reversed word. -/
+@[simp]
+theorem symm_val_dualEquiv_symm_apply (w : LinExt Pᵒᵈ n) (x : P) :
+    ((dualEquiv P n).symm w).val.symm x = (w.val.symm (OrderDual.toDual x)).rev :=
+  (rfl)
+
+/-- Reversing a word twice gives the word back, as a word in `Pᵒᵈᵒᵈ`. -/
+@[simp]
+theorem dualEquiv_dualEquiv (w : LinExt P n) :
+    dualEquiv Pᵒᵈ n (dualEquiv P n w) = (OrderIso.dualDual P).linExtCongr n w :=
+  Subtype.ext <| Equiv.ext fun a => by simp
+
+/-- Reversal of words is natural in `P`. -/
+@[simp]
+theorem dualEquiv_linExtCongr {Q : Type*} [Preorder Q] (e : P ≃o Q) (w : LinExt P n) :
+    dualEquiv Q n (e.linExtCongr n w) = e.dual.linExtCongr n (dualEquiv P n w) :=
+  Subtype.ext <| Equiv.ext fun a => by simp
+
+end dualEquiv
 
 end LinExt
 

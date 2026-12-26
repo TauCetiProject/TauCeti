@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Coxeter
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
 import Mathlib.Data.Int.Interval
+import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Wall
 
 /-!
 # Length on extended affine Weyl groups
@@ -22,6 +25,14 @@ The length counts the affine root hyperplanes separating the fundamental alcove 
 (`RootPairing.Base.extendedAffineLength_eq_sum_toNat`). Conjugation by `Ω` preserves the length of
 the affine Weyl group, since it preserves the number of separating affine root hyperplanes.
 Consequently it permutes the simple reflections.
+
+The length is subadditive (`RootPairing.Base.extendedAffineLength_mul_le`) and invariant under
+conjugation by the based automorphisms
+(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup`), which permute the affine
+simple reflections (`RootPairing.Base.conjExtendedAffineWeylGroup_extendedAffineSimple`). Left
+multiplication by the reflection in a wall lowers the length by one when the wall separates the
+fundamental alcove from its image
+(`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul_add_one`).
 
 ## References
 
@@ -239,6 +250,139 @@ theorem extendedAffineLength_inclusion_fundamentalAlcoveStabilizer_conj
       b.extendedAffineLength f := by
   rw [← map_inv, extendedAffineLength_mul_inclusion_fundamentalAlcoveStabilizer,
     extendedAffineLength_inclusion_fundamentalAlcoveStabilizer_mul]
+
+/-- The length is subadditive. -/
+theorem extendedAffineLength_mul_le (f g : P.extendedAffineWeylGroup) :
+    b.extendedAffineLength (f * g) ≤ b.extendedAffineLength f + b.extendedAffineLength g := by
+  obtain ⟨x, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective g
+  rw [← map_mul]
+  simp only [extendedAffineLength_mulEquiv, SemidirectProduct.mul_left, MonoidHom.comp_apply]
+  refine (b.affineWeylCoxeterSystem.length_mul_le _ _).trans_eq ?_
+  rw [affineWeylCoxeterSystem_length_conj]
+
+/-- **Conjugation by a based automorphism preserves the length**, since it preserves the
+fundamental alcove and the number of affine root hyperplanes separating two points. -/
+@[simp]
+theorem extendedAffineLength_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (f : P.extendedAffineWeylGroup) :
+    b.extendedAffineLength (P.conjExtendedAffineWeylGroup δ f) = b.extendedAffineLength f := by
+  obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
+  have hδx : P.coweightAffineHom δ x ∈ fundamentalAlcove P b :=
+    image_coweightAffineHom_fundamentalAlcove hδ ▸ mem_image_of_mem _ hx
+  rw [b.extendedAffineLength_eq_ncard _ hδx, b.extendedAffineLength_eq_ncard f hx,
+    coweightAffineHom_apply, conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+  simpa using P.ncard_separatingAffineRoots_coweightAffineHom δ x (f.val x)
+
+/-- The affine simple reflections, the reflections in the walls of the fundamental alcove, as
+elements of the extended affine Weyl group. -/
+noncomputable def extendedAffineSimple (k : Option b.support) : P.extendedAffineWeylGroup :=
+  Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+    (b.affineWeylCoxeterSystem.simple k)
+
+omit [Archimedean R] in
+/-- The affine simple reflections of the extended affine Weyl group are the images of the simple
+generators of the Coxeter system of the affine Weyl group. -/
+theorem extendedAffineSimple_def (k : Option b.support) :
+    b.extendedAffineSimple k =
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.affineWeylCoxeterSystem.simple k) :=
+  (rfl)
+
+omit [Archimedean R] in
+/-- The element `RootPairing.Base.extendedAffineSimple` acts as the reflection in a wall of the
+fundamental alcove. -/
+@[simp]
+theorem coe_extendedAffineSimple (k : Option b.support) :
+    (b.extendedAffineSimple k : N ≃ᵃ[R] N) = b.affineSimpleReflection k := by
+  rw [extendedAffineSimple_def, Subgroup.coe_inclusion, coe_affineWeylCoxeterSystem_simple]
+
+omit [Archimedean R] in
+/-- An affine simple reflection is its own inverse. -/
+@[simp]
+theorem inv_extendedAffineSimple (k : Option b.support) :
+    (b.extendedAffineSimple k)⁻¹ = b.extendedAffineSimple k := by
+  rw [extendedAffineSimple_def, ← map_inv, CoxeterSystem.inv_simple]
+
+omit [Archimedean R] in
+/-- An affine simple reflection squares to the identity. -/
+@[simp]
+theorem extendedAffineSimple_mul_self (k : Option b.support) :
+    b.extendedAffineSimple k * b.extendedAffineSimple k = 1 :=
+  mul_eq_one_iff_eq_inv.mpr (b.inv_extendedAffineSimple k).symm
+
+omit [Archimedean R] in
+/-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
+@[simp]
+theorem extendedAffineSimple_mul_extendedAffineSimple_cancel_left (k : Option b.support)
+    (f : P.extendedAffineWeylGroup) :
+    b.extendedAffineSimple k * (b.extendedAffineSimple k * f) = f := by
+  rw [← mul_assoc, extendedAffineSimple_mul_self, one_mul]
+
+omit [Archimedean R] in
+/-- Multiplying twice on the right by an affine simple reflection changes nothing. -/
+@[simp]
+theorem extendedAffineSimple_mul_extendedAffineSimple_cancel_right (k : Option b.support)
+    (f : P.extendedAffineWeylGroup) :
+    f * b.extendedAffineSimple k * b.extendedAffineSimple k = f := by
+  rw [mul_assoc, extendedAffineSimple_mul_self, mul_one]
+
+omit [Archimedean R] in
+/-- **Conjugation by a based automorphism `δ` permutes the affine simple reflections** as `δ`
+permutes the affine nodes: it fixes the reflection at the affine node `none` and carries the
+reflection in the simple root `αᵢ` to the one in `α_{δ i}`. -/
+@[simp]
+theorem conjExtendedAffineWeylGroup_extendedAffineSimple {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) :
+    P.conjExtendedAffineWeylGroup δ (b.extendedAffineSimple k) =
+      b.extendedAffineSimple (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) := by
+  refine Subtype.ext ?_
+  rcases k with _ | i
+  · simp [b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
+  · simp [← affineCoreflection_zero]
+
+/-- An affine simple reflection has length one. -/
+@[simp]
+theorem extendedAffineLength_extendedAffineSimple (k : Option b.support) :
+    b.extendedAffineLength (b.extendedAffineSimple k) = 1 := by
+  rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup,
+    CoxeterSystem.length_simple]
+
+/-- **Reflecting in a wall that separates the fundamental alcove `A` from `f(A)` lowers the length
+by one.** The wall `aₖ = 0` separates them when `aₖ(f p) < 0` for some point `p` of the closed
+alcove. -/
+theorem extendedAffineLength_extendedAffineSimple_mul_add_one (f : P.extendedAffineWeylGroup)
+    {k : Option b.support} {p : N} (hp : p ∈ closedFundamentalAlcove P b)
+    (h : b.affineSimpleRoot k ((f : N ≃ᵃ[R] N) p) < 0) :
+    b.extendedAffineLength (b.extendedAffineSimple k * f) + 1 = b.extendedAffineLength f := by
+  obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
+  -- The affine root `aₖ ∘ f` is negative at `x`, as no affine root separates `x` from `p`.
+  have hfx : b.affineSimpleRoot k ((f : N ≃ᵃ[R] N) x) < 0 := by
+    obtain ⟨j, n, hjn⟩ := b.exists_affineSimpleRoot_apply_eq_root'_add
+      (P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup f.property) k
+    rw [hjn] at h ⊢
+    have hne := root'_ne_intCast_of_mem_fundamentalAlcove hx j (-n)
+    have hsep : (j, -n) ∉ P.separatingAffineRoots x p := by
+      simp [separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove
+        (fundamentalAlcove_subset_closedFundamentalAlcove P b hx) hp]
+    push_cast at hne
+    simp only [mem_separatingAffineRoots, Int.cast_neg, not_and, not_lt] at hsep
+    have := (not_lt.mp fun hlt ↦ (hsep hlt).not_gt (by linarith)).lt_of_ne hne
+    linarith
+  have hbdd (j : ι) : ∃ n : ℤ, (n : R) < P.root' j ((f : N ≃ᵃ[R] N) x) := exists_int_lt _
+  rw [b.extendedAffineLength_eq_ncard _ hx, b.extendedAffineLength_eq_ncard f hx, Subgroup.coe_mul,
+    coe_extendedAffineSimple, AffineEquiv.coe_mul, comp_apply,
+    ncard_separatingAffineRoots_affineSimpleReflection_add_one_of_affineSimpleRoot_neg b hx hbdd
+      hfx]
+
+/-- Only finitely many elements of the extended affine Weyl group have bounded length. -/
+theorem finite_setOf_extendedAffineLength_le (n : ℕ) :
+    {f : P.extendedAffineWeylGroup | b.extendedAffineLength f ≤ n}.Finite := by
+  refine (((b.affineWeylCoxeterSystem.finite_setOf_length_le n).prod
+    (finite_univ (α := P.fundamentalAlcoveStabilizer b))).image
+      fun x ↦ P.extendedAffineWeylGroupMulEquiv b ⟨x.1, x.2⟩).subset fun f hf ↦ ?_
+  obtain ⟨x, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective f
+  exact ⟨(x.left, x.right), ⟨by simpa using hf, mem_univ _⟩, rfl⟩
 
 section Lattice
 

@@ -307,6 +307,30 @@ end CoefficientChange
 
 /-! ### The degree coaction -/
 
+/-- Rescaling by the Laurent units of the generator degrees multiplies a coloured
+generator by the Laurent monomial of its degree. -/
+theorem rescaleAlgHom_degreeScale_coloredGenerator {Q : Parameters A B[T;T⁻¹]}
+    (hQ : (P.map (algebraMap B B[T;T⁻¹])).rescale (degreeDotScale A B)
+      (degreeCrossingScale A B) = Q) (s : Generator I n × (Fin n → I)) :
+    rescaleAlgHom _ _ hQ (coloredGenerator Q s) =
+      (T (generatorDegree A n s) : B[T;T⁻¹]) •
+        coloredGenerator (P.map (algebraMap B B[T;T⁻¹])) s := by
+  obtain ⟨g, i⟩ := s
+  cases g with
+  | idempotent j =>
+    simp only [coloredGenerator_idempotent, map_mul, rescaleAlgHom_e,
+      generatorDegree_idempotent, T_zero, one_smul]
+  | dot r =>
+    simp only [coloredGenerator_dot, rescaleAlgHom_y_mul_e, generatorDegree_dot, val_degreeDotScale]
+  | crossing r =>
+    simp only [coloredGenerator_crossing, rescaleAlgHom_psi_mul_e, generatorDegree_crossing]
+    congr 1
+    by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩
+    · rw [h, crossingScale_self, val_inv_degreeDotScale, SymmetrizableDatum.crossingDegree_self,
+        neg_mul]
+    · rw [crossingScale_of_ne _ _ h, val_degreeCrossingScale,
+        crossingDegree_eq_symmetrizer_mul_edgeDegree A h]
+
 section Coaction
 
 variable [AddSubmonoidClass σ B] [GradedRing 𝓑]
@@ -335,26 +359,8 @@ theorem degreeCoaction_coloredGenerator (s : Generator I n × (Fin n → I)) :
     degreeCoaction n hP (coloredGenerator P s) =
       (T (generatorDegree A n s) : B[T;T⁻¹]) •
         map (algebraMap B B[T;T⁻¹]) rfl (coloredGenerator P s) := by
-  obtain ⟨g, i⟩ := s
-  rw [degreeCoaction, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  cases g with
-  | idempotent j =>
-    simp only [coloredGenerator_idempotent, map_mul, map_e, rescaleAlgHom_e,
-      generatorDegree_idempotent, T_zero, one_smul]
-  | dot r =>
-    simp only [coloredGenerator_dot, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_y, map_e,
-      rescaleAlgHom_y_mul_e, map_mul (map (algebraMap B B[T;T⁻¹]) rfl), generatorDegree_dot,
-      val_degreeDotScale]
-  | crossing r =>
-    simp only [coloredGenerator_crossing, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_psi,
-      map_e, rescaleAlgHom_psi_mul_e, map_mul (map (algebraMap B B[T;T⁻¹]) rfl),
-      generatorDegree_crossing]
-    congr 1
-    by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩
-    · rw [h, crossingScale_self, val_inv_degreeDotScale, SymmetrizableDatum.crossingDegree_self,
-        neg_mul]
-    · rw [crossingScale_of_ne _ _ h, val_degreeCrossingScale,
-        crossingDegree_eq_symmetrizer_mul_edgeDegree A h]
+  rw [degreeCoaction, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    map_coloredGenerator, rescaleAlgHom_degreeScale_coloredGenerator, map_coloredGenerator]
 
 /-- The degree coaction multiplies a homogeneous coefficient times a word in coloured
 generators by the power of `T` given by its total degree. -/
