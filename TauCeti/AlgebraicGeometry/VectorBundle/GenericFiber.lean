@@ -362,6 +362,24 @@ instance isMonoidal_genericFiberPullbackNatIso_hom :
   -- Expose both monoidality premises before instance search traverses the composite.
   repeat' apply +allowSynthFailures NatTrans.IsMonoidal.comp
 
+open MonoidalCategory Functor.LaxMonoidal in
+/-- Pullback on generic fibers respects the tensor comparison on the underlying modules. -/
+@[reassoc]
+theorem genericFiberPullbackIso_tensor (U V : FiniteLocallyFreeSheaf X) :
+    μ (ModuleCat.extendScalars g.functionFieldMap.hom)
+        ((genericFiber X).obj U).obj ((genericFiber X).obj V).obj ≫
+      (ModuleCat.extendScalars g.functionFieldMap.hom).map (μ (genericFiber X) U V).hom ≫
+        (genericFiberPullbackIso g (U ⊗ V)).hom =
+      ((genericFiberPullbackIso g U).hom ⊗ₘ (genericFiberPullbackIso g V).hom) ≫
+        (μ (FiniteLocallyFreeSheaf.pullback g ⋙ genericFiber Y) U V).hom := by
+  have h := NatTrans.IsMonoidal.tensor (τ := (genericFiberPullbackNatIso g).hom) U V
+  simp only [comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+    Category.assoc, Functor.comp_map] at h
+  -- The inclusion of finite projectives has identity tensor maps on underlying modules.
+  erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.id_comp] at h
+  simp only [comp_μ, ObjectProperty.FullSubcategory.comp_hom]
+  exact h
+
 /-- The generic-fiber pullback comparison is natural in morphisms of finite locally free
 sheaves. -/
 @[reassoc]
