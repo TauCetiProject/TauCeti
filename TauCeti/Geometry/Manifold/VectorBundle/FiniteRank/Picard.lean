@@ -508,12 +508,11 @@ variable {I n B}
     {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
     forgetToCoreHom I n B (Skeleton.unitOfTensorIso e) =
-      Units.mkOfMulEqOne (toSkeleton A.toCore) (toSkeleton D.toCore) (by
-        rw [← Skeleton.toSkeleton_tensorObj]
-        exact Quotient.sound ⟨(ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapIso e⟩) :=
-  Units.ext <| by
-    rw [val_forgetToCoreHom_apply, Skeleton.val_unitOfTensorIso, Units.val_mkOfMulEqOne]
-    exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapSkeleton_obj_toSkeleton A
+      Skeleton.unitOfTensorIso (X := A.toCore) (Y := D.toCore)
+        -- `forgetToCore` is strictly monoidal, so the image of `e` has this type by definition.
+        (by exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapIso e) :=
+  (Skeleton.map_monoidHom_unitOfTensorIso _ e).trans <|
+    (Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff _ _).2 ⟨Iso.refl A.toCore⟩
 
 /-- Over a nonempty base, any representative of a class in `ContMDiffPicardGroup I n B` has rank
 one. -/
@@ -916,12 +915,9 @@ noncomputable def ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
 @[simp] theorem forgetToCoreHom_ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) :
     forgetToCoreHom I n B (ofRankOne A hA) =
-      Units.mkOfMulEqOne (toSkeleton A.toCore) (toSkeleton A.toCore.dual) (by
-        rw [← Skeleton.toSkeleton_tensorObj]
-        exact Quotient.sound ⟨(β_ A.toCore A.toCore.dual) ≪≫ A.toCore.dualTensorIsoUnit hA⟩) :=
-  Units.ext <| by
-    rw [val_forgetToCoreHom_apply, val_ofRankOne, Units.val_mkOfMulEqOne]
-    exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapSkeleton_obj_toSkeleton A
+      Skeleton.unitOfTensorIso ((β_ A.toCore A.toCore.dual) ≪≫ A.toCore.dualTensorIsoUnit hA) :=
+  (forgetToCoreHom_unitOfTensorIso _).trans <|
+    (Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff _ _).2 ⟨Iso.refl A.toCore⟩
 
 @[simp] theorem ofRankOne_tensorUnit
     (h : (𝟙_ (ContMDiffFiniteRankBundleCore I n B)).toCore.rank = 1) :

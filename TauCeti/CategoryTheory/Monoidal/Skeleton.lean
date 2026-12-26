@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Units.Defs
+public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
 
 /-!
@@ -28,6 +28,8 @@ constructor for groups of isomorphism classes of invertible objects, such as Pic
 
 * `CategoryTheory.Skeleton.monoidHom_toSkeleton` and `CategoryTheory.Skeleton.mulEquiv_toSkeleton`:
   the values of `monoidHom F` and `mulEquiv e` on a class.
+* `CategoryTheory.Skeleton.map_monoidHom_unitOfTensorIso`: the homomorphism of a monoidal functor
+  sends the unit of an isomorphism to the unit of the image isomorphism.
 * `CategoryTheory.Skeleton.exists_unitOfTensorIso_eq`: each unit arises from such an isomorphism.
 * `CategoryTheory.Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff` and
   `CategoryTheory.Skeleton.unitOfTensorIso_eq_one_iff`: equality of units is isomorphism of objects.
@@ -82,6 +84,18 @@ theorem val_unitOfTensorIso (e : X ⊗ Y ≅ 𝟙_ C) :
 theorem val_inv_unitOfTensorIso (e : X ⊗ Y ≅ 𝟙_ C) :
     (↑(unitOfTensorIso e)⁻¹ : Skeleton C) = toSkeleton Y :=
   (rfl)
+
+/-- The homomorphism on units induced by a monoidal functor `F` sends the unit given by
+`X ⊗ Y ≅ 𝟙_ C` to the unit given by the image isomorphism `F.obj X ⊗ F.obj Y ≅ 𝟙_ D`. -/
+@[simp]
+theorem map_monoidHom_unitOfTensorIso [BraidedCategory D] (F : C ⥤ D) [F.Monoidal]
+    (e : X ⊗ Y ≅ 𝟙_ C) :
+    Units.map (monoidHom F) (unitOfTensorIso e) =
+      unitOfTensorIso
+        (Functor.Monoidal.μIso F X Y ≪≫ F.mapIso e ≪≫ (Functor.Monoidal.εIso F).symm) :=
+  Units.ext <| by
+    rw [Units.coe_map, val_unitOfTensorIso, val_unitOfTensorIso,
+      monoidHom_toSkeleton]
 
 /-- Each unit of `Skeleton C` is the class of an object with a tensor inverse. -/
 theorem exists_unitOfTensorIso_eq (L : (Skeleton C)ˣ) :
