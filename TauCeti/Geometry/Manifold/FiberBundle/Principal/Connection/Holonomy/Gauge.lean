@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -68,8 +69,8 @@ point exactly when they are conjugate
 (`TauCeti.PrincipalBundle.framedFlatModuli_mk_eq_mk_iff_flatHolonomy`,
 `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq`). Connections are
 determined up to gauge by their holonomies along `C²` loops
-(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
-the holonomy representation of every connection at one loop class, that of its affine
+(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and a differentiable loop gives the value
+of the holonomy representation of each flat connection at the class of its affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
 representations give equal or conjugate `C²` holonomies.
 
@@ -427,21 +428,20 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-/-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
-`C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
-`A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
-time `s` to time `t`. -/
+/-- **The holonomy representation of a flat connection on differentiable loops.** If
+`γ s = γ t = b`, the representation based at `x₀` sends the class of the differentiable loop
+`γ` from `s` to `t` to the holonomy of `γ` over that interval. -/
 theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
+    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) {s t : ℝ}
     (hs : γ s = b) (ht : γ t = b) :
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
-  exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
+  exact WithHorizontalLeafTopology.holonomy_ofCurve_of_gaugeCurvature_eq_zero
+    hA.1 hA.2 hp x₀ hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 
@@ -457,8 +457,9 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), h]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), h]
 
 /-- **The holonomy map of the framed moduli space is injective**: a point of the framed moduli
 space of flat connections at `x₀` is determined by its holonomy representation `π₁(B, b) →* G`. -/
@@ -485,8 +486,9 @@ theorem flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), hk]
   simp [mul_assoc]
 
 /-- **The holonomy map of the moduli space is injective**: a point of the moduli space of flat

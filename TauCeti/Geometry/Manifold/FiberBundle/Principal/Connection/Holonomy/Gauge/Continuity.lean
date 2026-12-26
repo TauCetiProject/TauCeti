@@ -105,8 +105,7 @@ theorem continuous_flatHolonomy_of_continuous_apply
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   refine PointwiseTopology.continuous_iff.2 fun c ↦ ?_
   obtain ⟨γ, hγ, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 3 c
-  have hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_num)
-  simp only [flatHolonomy_ofCurve hβ hx₀ _ hγ₂ h₀ h₁]
+  simp only [flatHolonomy_ofCurve hβ hx₀ _ (hγ.mdifferentiable (by simp)) h₀ h₁]
   exact continuous_holonomy_of_continuous_apply
     (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ (hx₀.trans h₀.symm)
     (h₁.trans h₀.symm)

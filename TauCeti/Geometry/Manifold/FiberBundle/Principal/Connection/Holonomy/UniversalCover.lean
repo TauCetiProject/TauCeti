@@ -247,6 +247,27 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
     (hsd.comp hC) ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hA hF hp x₀ hx₀)).comp
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
+omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
+include hA hF in
+/-- **Holonomy of a flat connection along a differentiable loop.** The endpoint of the loop's
+lift to the universal cover determines both the covering holonomy and the horizontal transport.
+No continuity of the velocity is needed. -/
+theorem holonomy_ofCurve_of_gaugeCurvature_eq_zero {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+    {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
+    holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
+      PrincipalBundle.holonomy A c s t x₀ := by
+  have := IB.locallyPathConnectedSpace_of_chartedSpace B
+  have := IB.semilocallySimplyConnectedSpace B
+  obtain ⟨C, hC, rfl, hCs, hCt⟩ := UniversalCover.exists_contMDiff_lift_ofCurve (I := IB)
+    (contMDiff_zero_iff.2 hc.continuous) hs ht
+  have hd : MDifferentiable 𝓘(ℝ, ℝ) IB C :=
+    UniversalCover.mdifferentiable_iff.2 ⟨hC.continuous, hc⟩
+  have hlift := universalCoverLift_comp_eq_horizontalLift hA hF hp x₀ hx₀ hd s
+  rw [hCs, universalCoverLift_basepointLift] at hlift
+  symm
+  apply holonomy_eq_of_horizontalLift_eq
+  rw [← hlift, comp_apply, hCt, universalCoverLift_smul_basepointLift, map_inv, inv_inv]
+
 end Smooth
 
 end TauCeti.PrincipalBundle.WithHorizontalLeafTopology
