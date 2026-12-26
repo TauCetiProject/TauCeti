@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Group.Ends.Basic
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Interval.Set.Infinite
+
+/-!
+# Ends of `ℤ` and of `ℤ²`
+
+The group `ℤ` with the generator `1` has two ends, since removing the interval `[-n, n]` leaves the
+two half-lines. The group `ℤ²` with its standard basis has one end, as the product of two infinite
+groups.
+
+## Main results
+
+* `AddGroup.Generators.numberOfEnds_ofSet_singleton_one`: `ℤ` has two ends.
+* `AddGroup.Generators.numberOfEnds_ofSet_int_prod_int`: `ℤ²` has one end.
+
+## References
+
+* C. Drutu and M. Kapovich, *Geometric Group Theory*, §9.1.
+-/
+
+public section
+
+open Set SimpleGraph
+
+namespace AddGroup.Generators
+
+/-- Outside `[-n, n]`, the additive Cayley graph of `ℤ` for the generator `1` has exactly two
+infinite components. -/
+private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
+    ((addCayley ({1} : Set ℤ)).infiniteComponentCompl (Icc (-n : ℤ) n)).encard = 2 := by
+  let Γ := addCayley ({1} : Set ℤ)
+  have hadj (x : ℤ) : Γ.Adj x (x + 1) := by simp [Γ, addCayley_adj]
+  have hr : (n + 1 : ℤ) ∉ Icc (-n : ℤ) n := by simp
+  have hl : (-n - 1 : ℤ) ∉ Icc (-n : ℤ) n := by simp
+  have hright {x : ℤ} (hx : n + 1 ≤ x) : x ∈ Γ.componentComplMk hr := by
+    induction x, hx using Int.leInduction with
+    | base => exact Γ.componentComplMk_mem hr
+    | succ x hx ih => exact ComponentCompl.mem_of_adj _ _ ih (by grind) (hadj x)
+  have hleft {x : ℤ} (hx : x ≤ -n - 1) : x ∈ Γ.componentComplMk hl := by
+    induction x, hx using Int.leInductionDown with
+    | base => exact Γ.componentComplMk_mem hl
+    | pred x hx ih =>
+      exact ComponentCompl.mem_of_adj _ _ ih (by grind) (by simpa using (hadj (x - 1)).symm)
+  -- No edge outside the interval joins a positive integer to a negative one.
+  let sign : Γ.ComponentCompl (Icc (-n : ℤ) n) → Prop :=
+    ComponentCompl.lift (fun x _ ↦ 0 < x) fun x y hx hy h ↦ by
+      simp only [Γ, addCayley_adj, mem_singleton_iff] at h
+      grind
+  have hne : Γ.componentComplMk hr ≠ Γ.componentComplMk hl := fun h ↦ by
+    have : (0 < (n + 1 : ℤ)) = (0 < (-n - 1 : ℤ)) := congrArg sign h
+    grind
+  rw [encard_eq_two]
+  refine ⟨_, _, hne, Subset.antisymm (fun C _ ↦ ?_) (pair_subset ?_ ?_)⟩
+  · obtain ⟨x, hx, rfl⟩ := C.exists_eq_mk
+    rcases le_or_gt (n + 1 : ℤ) x with h | h
+    · exact .inl (hright h).choose_spec
+    · exact .inr (hleft (by grind)).choose_spec
+  · exact mem_infiniteComponentCompl_iff.2 <| (Ici_infinite (n + 1 : ℤ)).mono fun x hx ↦ hright hx
+  · exact mem_infiniteComponentCompl_iff.2 <| (Iic_infinite (-n - 1 : ℤ)).mono fun x hx ↦ hleft hx
+
+/-- **The additive group `ℤ` with the generator `1` has two ends.** -/
+theorem numberOfEnds_ofSet_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
+    (ofSet h).numberOfEnds = 2 := by
+  classical
+  have := Fact.mk ((TauCeti.connected_addCayley_iff _).2 h).preconnected
+  have (n : ℕ) :
+      Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) := by
+    rw [← Finset.coe_singleton, ← Finset.coe_Icc] at *
+    infer_instance
+  rw [numberOfEnds_ofSet, card_end_eq_iSup_of_cofinal (fun n : ℕ ↦ finite_Icc (-n : ℤ) n)
+    fun K ↦ ⟨K.sup Int.natAbs, fun x hx ↦ ?_⟩]
+  · simp only [encard_infiniteComponentCompl_Icc, iSup_const]
+  · have := Finset.le_sup (f := Int.natAbs) hx
+    grind
+
+/-- **The additive group `ℤ²` with its standard basis has one end.** -/
+theorem numberOfEnds_ofSet_int_prod_int
+    (h : AddSubgroup.closure ({(1, 0), (0, 1)} : Set (ℤ × ℤ)) = ⊤) :
+    (ofSet h).numberOfEnds = 1 := by
+  rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
+  exact AddGroup.card_end_addCayley_prod Int.addSubgroupClosure_one Int.addSubgroupClosure_one
+
+end AddGroup.Generators
