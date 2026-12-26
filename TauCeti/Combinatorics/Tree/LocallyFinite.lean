@@ -714,6 +714,17 @@ theorem vertexCount_eq_tsum_generationSize :
       _ ≤ ∑' n, (T.generationSize n : ℕ∞) :=
         sum_le_tsum _
 
+/-- A tree that has a vertex at depth `n` has more than `n` vertices. -/
+theorem lt_vertexCount_of_generationSize_ne_zero {n : ℕ} (hn : T.generationSize n ≠ 0) :
+    (n : ℕ∞) < T.vertexCount := by
+  have hpos (m : ℕ) (hm : m ∈ Finset.range (n + 1)) : (1 : ℕ∞) ≤ T.generationSize m :=
+    Nat.one_le_cast.2 <| Nat.one_le_iff_ne_zero.2 <|
+      mt (generationSize_eq_zero_of_le (Finset.mem_range_succ_iff.1 hm)) hn
+  calc (n : ℕ∞) < (n + 1 : ℕ) := Nat.cast_lt.2 n.lt_succ_self
+    _ = ∑ _m ∈ Finset.range (n + 1), (1 : ℕ∞) := by simp
+    _ ≤ ∑ m ∈ Finset.range (n + 1), (T.generationSize m : ℕ∞) := Finset.sum_le_sum hpos
+    _ ≤ T.vertexCount := T.vertexCount_eq_tsum_generationSize ▸ sum_le_tsum _
+
 /-- **Branching recursion for the number of vertices.** A tree has one vertex more than the
 subtrees of the children of its root together. -/
 theorem vertexCount_eq_one_add_sum :
