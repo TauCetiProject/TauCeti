@@ -179,6 +179,15 @@ theorem scalarConjCocharacter_pow_eq_self {σ : S ≃ₐ[R] S}
   | zero => rw [pow_zero, scalarConjCocharacter_one]
   | succ n ih => rw [pow_succ, scalarConjCocharacter_mul, h, ih]
 
+/-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
+on `σ • x`. -/
+theorem scalarConjCocharacter_eq_of_smul_eq {X : Type*} [MulAction (S ≃ₐ[R] S) X] {x : X}
+    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S}
+    (hl : ∀ σ : S ≃ₐ[R] S, σ • x = x → l.scalarConjCocharacter σ = l) {σ τ : S ≃ₐ[R] S}
+    (h : σ • x = τ • x) : l.scalarConjCocharacter σ = l.scalarConjCocharacter τ := by
+  have := hl (τ⁻¹ * σ) (by rw [mul_smul, h, inv_smul_smul])
+  rw [← mul_inv_cancel_left τ σ, scalarConjCocharacter_mul, this]
+
 /-- A cocharacter that is defined over `R` is fixed by the automorphisms of `S` over `R`. -/
 @[simp]
 theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
