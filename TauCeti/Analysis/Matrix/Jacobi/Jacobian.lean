@@ -95,60 +95,31 @@ private theorem jacobiSpectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1
       match i with
       | .inl k => (Function.update lam k t, q')
       | .inr j => (lam, Function.update q' j t) := by
-  let y := jacobiSpectralCoordEquiv n (lam, q')
-  let fLam : Fin (n + 1) → Fin (2 * n + 1) :=
-    fun k => jacobiSpectralCoordIndexEquiv n (.inl k)
-  let fWeight : {i : Fin (n + 1) // i ≠ Fin.last n} → Fin (2 * n + 1) :=
-    fun j => jacobiSpectralCoordIndexEquiv n (.inr j)
-  have hfLam : Function.Injective fLam := by
-    intro k₁ k₂ h
-    exact Sum.inl.inj ((jacobiSpectralCoordIndexEquiv n).injective h)
-  have hfWeight : Function.Injective fWeight := by
-    intro j₁ j₂ h
-    exact Sum.inr.inj ((jacobiSpectralCoordIndexEquiv n).injective h)
-  -- Reassemble the two coordinate functions after restricting the updated vector.
-  have hcomponents (z : Fin (2 * n + 1) → ℝ) (u : Fin (n + 1) → ℝ)
-      (v : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ)
-      (hu : z ∘ fLam = u) (hv : z ∘ fWeight = v) :
-      (jacobiSpectralCoordEquiv n).symm z = (u, v) := by
-    apply Prod.ext
-    · ext k
-      rw [jacobiSpectralCoordEquiv_symm_fst, ← jacobiSpectralCoordIndexEquiv_inl]
-      exact congrFun hu k
-    · ext j
-      rw [jacobiSpectralCoordEquiv_symm_snd, ← jacobiSpectralCoordIndexEquiv_inr]
-      exact congrFun hv j
-  -- The updated coordinate lies in exactly one of the two disjoint index ranges.
   cases i with
   | inl k =>
-      have hLam : Function.update y (fLam k) t ∘ fLam =
-          Function.update (y ∘ fLam) k t :=
-        Function.update_comp_eq_of_injective y hfLam k t
-      have hWeight : Function.update y (fLam k) t ∘ fWeight = y ∘ fWeight :=
-        Function.update_comp_eq_of_forall_ne y t (by
-          intro j h
-          have hsum : Sum.inr j = Sum.inl k := (jacobiSpectralCoordIndexEquiv n).injective h
-          cases hsum)
-      have hLam' : Function.update y (fLam k) t ∘ fLam = Function.update lam k t := by
-        simpa [y, fLam, Function.comp_def, jacobiSpectralCoordEquiv_apply_left] using hLam
-      have hWeight' : Function.update y (fLam k) t ∘ fWeight = q' := by
-        simpa [y, fWeight, Function.comp_def, jacobiSpectralCoordEquiv_apply_right] using hWeight
-      exact hcomponents _ _ _ hLam' hWeight'
+    apply Prod.ext
+    · funext j
+      rw [jacobiSpectralCoordEquiv_symm_fst, ← jacobiSpectralCoordIndexEquiv_inl]
+      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
+        Sum.inl.injEq]
+      simp only [jacobiSpectralCoordIndexEquiv_inl, jacobiSpectralCoordEquiv_apply_left]
+    · funext j
+      rw [jacobiSpectralCoordEquiv_symm_snd, ← jacobiSpectralCoordIndexEquiv_inr]
+      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
+        Sum.inr_ne_inl, ↓reduceIte]
+      simp only [jacobiSpectralCoordIndexEquiv_inr, jacobiSpectralCoordEquiv_apply_right]
   | inr j =>
-      have hLam : Function.update y (fWeight j) t ∘ fLam = y ∘ fLam :=
-        Function.update_comp_eq_of_forall_ne y t (by
-          intro k h
-          have hsum : Sum.inl k = Sum.inr j := (jacobiSpectralCoordIndexEquiv n).injective h
-          cases hsum)
-      have hWeight : Function.update y (fWeight j) t ∘ fWeight =
-          Function.update (y ∘ fWeight) j t :=
-        Function.update_comp_eq_of_injective y hfWeight j t
-      have hLam' : Function.update y (fWeight j) t ∘ fLam = lam := by
-        simpa [y, fLam, Function.comp_def, jacobiSpectralCoordEquiv_apply_left] using hLam
-      have hWeight' : Function.update y (fWeight j) t ∘ fWeight =
-          Function.update q' j t := by
-        simpa [y, fWeight, Function.comp_def, jacobiSpectralCoordEquiv_apply_right] using hWeight
-      exact hcomponents _ _ _ hLam' hWeight'
+    apply Prod.ext
+    · funext k
+      rw [jacobiSpectralCoordEquiv_symm_fst, ← jacobiSpectralCoordIndexEquiv_inl]
+      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
+        Sum.inl_ne_inr, ↓reduceIte]
+      simp only [jacobiSpectralCoordIndexEquiv_inl, jacobiSpectralCoordEquiv_apply_left]
+    · funext k
+      rw [jacobiSpectralCoordEquiv_symm_snd, ← jacobiSpectralCoordIndexEquiv_inr]
+      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
+        Sum.inr.injEq]
+      simp only [jacobiSpectralCoordIndexEquiv_inr, jacobiSpectralCoordEquiv_apply_right]
 
 /-- Partial derivative of `jacobiSpectralMomentMap n` with respect to an eigenvalue coordinate. -/
 private theorem deriv_jacobiSpectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
