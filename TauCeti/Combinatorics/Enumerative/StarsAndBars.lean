@@ -14,6 +14,8 @@ import Mathlib.Data.Sym.Card
 /-!
 # Stars and bars for lists
 
+`List.lengthSumMemEquivFinSum` identifies lists of a fixed length, with letters in a given set and
+a condition on the sum, with finite functions having the same values and sum. Its special case
 `List.lengthSumEquivFinSum` identifies natural-number lists of a fixed length and sum with
 finite functions having that sum. `List.card_length_sum_eq_choose` consequently counts those
 lists by stars and bars, using Mathlib's `Sym.equivNatSumOfFintype` and
@@ -24,45 +26,65 @@ public section
 
 namespace List
 
-/-- The natural equivalence between natural-number words of length `n` and sum `m` and functions
-on `Fin n` with the same sum. The forward map is indexed lookup; the inverse is `List.ofFn`. -/
-noncomputable def lengthSumEquivFinSum (n m : ℕ) :
-    {w : List ℕ // w.length = n ∧ w.sum = m} ≃ {P : Fin n → ℕ // ∑ i, P i = m} :=
-  have ofFn_transport (w : List ℕ) {n : ℕ} (h : w.length = n) :
-      (List.ofFn fun i : Fin n => w[i.val]'(h.symm ▸ i.isLt)) = w := by
-    subst n
-    exact List.ofFn_getElem
-  { toFun w :=
-      ⟨fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt), by
-        calc
-          ∑ i : Fin n, w.val[i.val]'(w.property.1.symm ▸ i.isLt) =
-              (List.ofFn fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt)).sum :=
-            List.sum_ofFn.symm
-          _ = w.val.sum := by rw [ofFn_transport w.val w.property.1]
-          _ = m := w.property.2⟩
-    invFun f :=
-      ⟨List.ofFn f.val, List.length_ofFn, by simpa only [List.sum_ofFn] using f.property⟩
-    left_inv w := by
-      apply Subtype.ext
-      exact ofFn_transport w.val w.property.1
-    right_inv f := by
-      apply Subtype.ext
-      funext i
-      simp only [List.getElem_ofFn] }
+/-- The natural equivalence between words of length `n` with letters in `D` whose sum satisfies `P`
+and functions on `Fin n` with values in `D` whose sum satisfies `P`. The forward map is indexed
+lookup; the inverse is `List.ofFn`. -/
+def lengthSumMemEquivFinSum {M : Type*} [AddCommMonoid M] (D : Set M) (P : M → Prop) (n : ℕ) :
+    {w : List M // w.length = n ∧ P w.sum ∧ ∀ d ∈ w, d ∈ D} ≃
+      {f : Fin n → M // (∀ i, f i ∈ D) ∧ P (∑ i, f i)} where
+  toFun w := ⟨fun i ↦ w.val[i.val]'(w.property.1.symm ▸ i.isLt), by
+    obtain ⟨w, rfl, hP, hD⟩ := w
+    exact ⟨fun i ↦ hD _ (getElem_mem i.isLt), by rwa [← sum_ofFn, ofFn_getElem]⟩⟩
+  invFun f := ⟨ofFn f.val, length_ofFn, by simpa only [sum_ofFn] using f.property.2,
+    forall_mem_ofFn_iff.2 f.property.1⟩
+  left_inv := by
+    rintro ⟨w, rfl, _⟩
+    exact Subtype.ext ofFn_getElem
+  right_inv f := Subtype.ext <| funext fun i ↦ by simp only [List.getElem_ofFn]
 
 /-- The forward projection is indexed lookup, by definition. -/
 @[simp]
-theorem lengthSumEquivFinSum_apply (n m : ℕ)
-    (w : {w : List ℕ // w.length = n ∧ w.sum = m}) (i : Fin n) :
-    (lengthSumEquivFinSum n m w).val i = w.val[i.val]'(w.property.1.symm ▸ i.isLt) := by
+theorem lengthSumMemEquivFinSum_apply {M : Type*} [AddCommMonoid M] (D : Set M) (P : M → Prop)
+    (n : ℕ) (w : {w : List M // w.length = n ∧ P w.sum ∧ ∀ d ∈ w, d ∈ D}) (i : Fin n) :
+    (lengthSumMemEquivFinSum D P n w).val i = w.val[i.val]'(w.property.1.symm ▸ i.isLt) := by
   rfl
 
 /-- The inverse projection is `List.ofFn`, by definition. -/
 @[simp]
+theorem lengthSumMemEquivFinSum_symm_apply {M : Type*} [AddCommMonoid M] (D : Set M)
+    (P : M → Prop) (n : ℕ) (f : {f : Fin n → M // (∀ i, f i ∈ D) ∧ P (∑ i, f i)}) :
+    ((lengthSumMemEquivFinSum D P n).symm f).val = ofFn f.val := by
+  rfl
+
+/-- Words of length `n` with letters in `D` whose sum satisfies `P` are equinumerous with functions
+on `Fin n` with values in `D` whose sum satisfies `P`. -/
+theorem card_length_sum_mem_eq_card_fin_sum {M : Type*} [AddCommMonoid M] (D : Set M)
+    (P : M → Prop) (n : ℕ) :
+    Nat.card {w : List M // w.length = n ∧ P w.sum ∧ ∀ d ∈ w, d ∈ D} =
+      Nat.card {f : Fin n → M // (∀ i, f i ∈ D) ∧ P (∑ i, f i)} :=
+  Nat.card_congr (lengthSumMemEquivFinSum D P n)
+
+/-- The natural equivalence between natural-number words of length `n` and sum `m` and functions
+on `Fin n` with the same sum: the case of `List.lengthSumMemEquivFinSum` without a condition on the
+letters. The forward map is indexed lookup; the inverse is `List.ofFn`. -/
+def lengthSumEquivFinSum (n m : ℕ) :
+    {w : List ℕ // w.length = n ∧ w.sum = m} ≃ {P : Fin n → ℕ // ∑ i, P i = m} :=
+  (Equiv.subtypeEquivRight fun _ ↦ by simp).trans <|
+    (lengthSumMemEquivFinSum Set.univ (· = m) n).trans <| Equiv.subtypeEquivRight fun _ ↦ by simp
+
+/-- The forward projection is indexed lookup, by `List.lengthSumMemEquivFinSum_apply`. -/
+@[simp]
+theorem lengthSumEquivFinSum_apply (n m : ℕ)
+    (w : {w : List ℕ // w.length = n ∧ w.sum = m}) (i : Fin n) :
+    (lengthSumEquivFinSum n m w).val i = w.val[i.val]'(w.property.1.symm ▸ i.isLt) := by
+  simp [lengthSumEquivFinSum]
+
+/-- The inverse projection is `List.ofFn`, by `List.lengthSumMemEquivFinSum_symm_apply`. -/
+@[simp]
 theorem lengthSumEquivFinSum_symm_apply (n m : ℕ)
     (f : {f : Fin n → ℕ // ∑ i, f i = m}) :
     ((lengthSumEquivFinSum n m).symm f).val = List.ofFn f.val := by
-  rfl
+  simp [lengthSumEquivFinSum]
 
 /-- Stars and bars counts natural-number words of length `n` and sum `m`. -/
 theorem card_length_sum_eq_choose (n m : ℕ) :
