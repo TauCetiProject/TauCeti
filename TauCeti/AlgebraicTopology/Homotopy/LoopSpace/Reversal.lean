@@ -87,7 +87,7 @@ theorem singularHomologyMap_symm_one [PathConnectedSpace (MooreLoopSpace X x)]
     (c : ((singularChains ℤ).obj (TopCat.of (MooreLoopSpace X x))).homology 1) :
     HomologicalComplex.homologyMap
         ((singularChains ℤ).map (TopCat.ofHom ⟨symm, continuous_symm⟩)) 1 c = -c := by
-  -- every class is minus a Hurewicz class, by degree-one Hurewicz
+  -- every class is a cubical Hurewicz class, by degree-one Hurewicz
   obtain ⟨a, rfl⟩ := (HurewiczOne.hurewiczHomologyAddEquiv
     (X := TopCat.of (MooreLoopSpace X x)) 1 (.refl ℤ)).surjective c
   -- the abelianization map is the quotient map
@@ -95,9 +95,10 @@ theorem singularHomologyMap_symm_one [PathConnectedSpace (MooreLoopSpace X x)]
   obtain ⟨b, hb⟩ :=
     EquivLike.surjective (homotopyGroupOfUniqueMulEquivFundamentalGroup (Fin 1)) g
   have h := hurewiczHom_hom_one_eq_neg_hurewiczHomologyAddEquiv (Additive.ofMul b)
-  rw [toMul_ofMul, hb, hg, ofMul_toMul, ← singularCubicalHomologyIso_inv_cubicalHurewiczHom] at h
-  rw [← neg_eq_iff_eq_neg.2 h]
-  exact (map_neg _ _).trans (congrArg Neg.neg (singularHomologyMap_symm_cubicalHurewiczHom ℤ 0 _))
+  rw [toMul_ofMul, hb, hg, ofMul_toMul] at h
+  rw [← ((singularCubicalHomologyIso_inv_cubicalHurewiczHom ℤ (Additive.ofMul b)).trans
+    (congrArg Neg.neg h)).trans (neg_neg _)]
+  exact singularHomologyMap_symm_cubicalHurewiczHom ℤ 0 _
 
 /-- **Reversal of loops acts as `-1` on `H_{n-1}(ΩSⁿ; ℤ)`.** For the unit sphere `Sⁿ⁺²` of an
 `(n + 3)`-dimensional real normed space, `γ ↦ γ.symm` acts as `-1` on the integral homology of

@@ -30,7 +30,7 @@ the path fibration, is the homology of a point, with no hypothesis on the coeffi
 `TauCeti.IsAdaptedPseudoGradient`).
 
 The coefficient `a` is read off by the homology suspension `H_{n-1}(Ω_b Sⁿ) ⟶ Hₙ(Sⁿ, {b})`: the
-class of the entry is `a [x]` exactly when minus the sweep of its loops represents `a [χ]`, for the
+class of the entry is `a [x]` exactly when the sweep of its loops represents `a [χ]`, for the
 characteristic cube `χ` of the top cell
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). The loops
 of the entry are the trajectories, parametrized by the height and mapped by `θ`, so their sweep is
@@ -260,8 +260,8 @@ theorem isUnit_of_barraudCorneaCocycle_m_eq_smul_add
   obtain ⟨q, hq'⟩ := q
   simp only at hp hq
   subst hp hq
-  -- By the suspension, minus the sweep of the loops of `z` represents `a [χ]` in `Hₙ(Sⁿ, {b})`;
-  -- it is minus the sweep of `s` followed by `θ`.
+  -- By the suspension, the sweep of the loops of `z` represents `a [χ]` in `Hₙ(Sⁿ, {b})`;
+  -- it is the sweep of `s` followed by `θ`.
   have hsusp := (homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative h k
     z a).1 hza
   rw [hz, NormalizedCubicalChain.map_map, map_endpoint_cone_map_eq_cast_map_crossProduct hX
@@ -297,20 +297,20 @@ theorem isUnit_of_barraudCorneaCocycle_m_eq_smul_add
   have hrep := ((isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass k).crossProduct
     (by omega : 1 + (m + 1) = m + 2) hsμ).map (TopPair.ofSubsetMap _ hΦ)
   rw [TopPair.ofSubsetMap_fst _ hΦ] at hrep
-  -- So `a [χ]` is minus this generator, and `[χ]` is a multiple `t • (-(a • [χ]))`.
-  have hcl := hrep.neg.unique hsusp
+  -- So `a [χ]` is this generator, and `[χ]` is a multiple `t • (a • [χ])`.
+  have hcl := hrep.unique hsusp
   obtain ⟨χ, hχ⟩ : ∃ χ, χ = ((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of
       (sphere (0 : EuclideanSpace ℝ ι) 1)))).cubicalChainComplex k).homologyπ (m + 2)
         (sphereCubeCycle h k) := ⟨_, rfl⟩
   obtain ⟨t, ht⟩ := (Submodule.span_singleton_eq_top_iff k _).1 hgen χ
-  have key : t • -(a • χ) = χ := by
+  have key : t • (a • χ) = χ := by
     subst hχ
-    rw [← hcl, neg_neg]
+    rw [← hcl]
     -- `ht` carries the module structure through the ring `k` rather than the commutative ring.
     convert ht using 2
-  rw [smul_neg, ← neg_smul, smul_smul] at key
+  rw [smul_smul] at key
   subst hχ
-  exact IsUnit.of_mul_eq_one_right (-t)
+  exact IsUnit.of_mul_eq_one_right t
     ((bijective_smul_homologyπ_sphereCubeCycle h k).1 (key.trans (one_smul k _).symm))
 
 /-! ### The homology of a point -/

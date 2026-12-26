@@ -491,7 +491,9 @@ theorem basedClassHom_ofCube_of_not_isBased {n : ℕ} {c : SingularCube X (n + 2
 of its faces, which are generalized loops, vanishes. -/
 theorem basedClassHom_boundary_ofCube {n : ℕ} {c : SingularCube X (n + 3)}
     (hc : c.IsBased (n + 2) x) : basedClassHom x n (boundary X ℤ (n + 2) (ofCube X ℤ c)) = 0 := by
-  simpa [faceTerm] using sum_faceTerm_eq_zero hc
+  have h := congrArg Neg.neg (sum_faceTerm_eq_zero hc)
+  simp only [faceTerm, ← Finset.sum_neg_distrib, ← smul_neg, neg_sub, neg_zero] at h
+  simpa using h
 
 /-- The boundary of a combination of `(n + 2)`-based `(n + 3)`-cubes is sent to zero in
 `π_{n+2}(X, x)`. -/

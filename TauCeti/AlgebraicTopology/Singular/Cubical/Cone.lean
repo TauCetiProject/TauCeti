@@ -20,10 +20,10 @@ first coordinate,
 Its face at `t = 1` is `c`, its face at `t = 0` is the constant cube at `v`, and its faces in the
 other coordinates are the cones on the faces of `c`.  So, on chains,
 
-`∂ (cone f) + cone (∂ f) = [v] - f`,
+`∂ (cone f) + cone (∂ f) = f - [v]`,
 
 where `[v]` stands for the constant cube at `v` with the coefficients of `f`.  In positive degrees
-the constant cube is degenerate, hence zero in the normalized chains: the negated cone is a
+the constant cube is degenerate, hence zero in the normalized chains: the cone is a
 contracting homotopy of the normalized cubical chains of `X` in positive degrees, and in degree
 zero it contracts onto the multiples of the point `v`.  Consequently the normalized cubical chains
 of a contractible space are **acyclic**: every cycle of positive degree is a boundary
@@ -44,11 +44,11 @@ the normalized chains.
 
 ## Main results
 
-* `TauCeti.CubicalChain.boundary_cone_add_cone_boundary`: `∂ (cone f) + cone (∂ f) = [v] - f`.
+* `TauCeti.CubicalChain.boundary_cone_add_cone_boundary`: `∂ (cone f) + cone (∂ f) = f - [v]`.
 * `TauCeti.NormalizedCubicalChain.boundary_cone_add_cone_boundary`: on normalized chains of
-  positive degree, `∂ (cone f) + cone (∂ f) = -f`.
+  positive degree, `∂ (cone f) + cone (∂ f) = f`.
 * `TauCeti.NormalizedCubicalChain.boundary_cone_zero`: in degree zero,
-  `∂ (cone f) = ε(f) • [v] - f`.
+  `∂ (cone f) = f - ε(f) • [v]`.
 * `TauCeti.NormalizedCubicalChain.exists_boundary_eq_of_boundary_eq_zero` and
   `TauCeti.NormalizedCubicalChain.exists_boundary_eq_of_augment_eq_zero`: the normalized cubical
   chains of a contractible space are acyclic.
@@ -183,22 +183,22 @@ theorem coneBase_mem_degenerate (H : (ContinuousMap.const X v).Homotopy (Continu
     rw [coneBase_single]
     exact single_mem_degenerate R (isDegenerate_face_zero_zero_cone H c) a
 
-/-- The cone in degree zero: the boundary of the cone on a point is the point `v` minus the
-point. -/
+/-- The cone in degree zero: the boundary of the cone on a point is the point minus the
+point `v`. -/
 theorem boundary_cone_zero (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
-    (f : CubicalChain X R 0) : boundary X R R 0 (cone R H 0 f) = coneBase R H 0 f - f := by
+    (f : CubicalChain X R 0) : boundary X R R 0 (cone R H 0 f) = f - coneBase R H 0 f := by
   induction f using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg => simp only [map_add, hf, hg]; abel
   | single c a => simp
 
-/-- **The cone formula**: `∂ (cone f) + cone (∂ f) = [v] - f`, where `[v]` is the chain of the
+/-- **The cone formula**: `∂ (cone f) + cone (∂ f) = f - [v]`, where `[v]` is the chain of the
 constant cubes at `v` with the coefficients of `f`. -/
 theorem boundary_cone_add_cone_boundary
     (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
     (f : CubicalChain X R (n + 1)) :
     boundary X R R (n + 1) (cone R H (n + 1) f) + cone R H n (boundary X R R n f) =
-      coneBase R H (n + 1) f - f := by
+      f - coneBase R H (n + 1) f := by
   induction f using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg =>
@@ -206,7 +206,7 @@ theorem boundary_cone_add_cone_boundary
     rw [add_add_add_comm, hf, hg]
     abel
   | single c a =>
-    -- The face of the cone in coordinate `0` gives `[v] - c`; the faces in the other
+    -- The face of the cone in coordinate `0` gives `c - [v]`; the faces in the other
     -- coordinates are the cones on the faces of `c`, with the opposite sign.
     rw [cone_single, boundary_single, Fin.sum_univ_succ, boundary_single, map_sum]
     simp [pow_succ]
@@ -237,23 +237,22 @@ theorem cone_ofCube (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)
   rw [ofCube_def, ofCube_def, cone_mk, cone_single]
 
 /-- **The contracting homotopy in positive degrees**: on normalized chains,
-`∂ (cone f) + cone (∂ f) = -f`. -/
+`∂ (cone f) + cone (∂ f) = f`. -/
 theorem boundary_cone_add_cone_boundary
     (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
     (f : NormalizedCubicalChain X R (n + 1)) :
-    boundary X R (n + 1) (cone R H (n + 1) f) + cone R H n (boundary X R n f) = -f := by
+    boundary X R (n + 1) (cone R H (n + 1) f) + cone R H n (boundary X R n f) = f := by
   induction f using Submodule.Quotient.induction_on with
   | H f =>
     -- In positive degrees the constant cubes at `v` are degenerate, hence zero.
     rw [cone_mk, boundary_mk, boundary_mk, cone_mk, ← Submodule.Quotient.mk_add,
-      CubicalChain.boundary_cone_add_cone_boundary, ← Submodule.Quotient.mk_neg,
-      Submodule.Quotient.eq]
+      CubicalChain.boundary_cone_add_cone_boundary, Submodule.Quotient.eq]
     simpa using coneBase_mem_degenerate R H f
 
-/-- The cone in degree zero: `∂ (cone f) = ε(f) • [v] - f`. -/
+/-- The cone in degree zero: `∂ (cone f) = f - ε(f) • [v]`. -/
 theorem boundary_cone_zero (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
     (f : NormalizedCubicalChain X R 0) :
-    boundary X R 0 (cone R H 0 f) = augment X R f • ofCube X R (SingularCube.point v) - f := by
+    boundary X R 0 (cone R H 0 f) = f - augment X R f • ofCube X R (SingularCube.point v) := by
   induction f using Submodule.Quotient.induction_on with
   | H f =>
     rw [cone_mk, boundary_mk, CubicalChain.boundary_cone_zero, Submodule.Quotient.mk_sub,
@@ -275,7 +274,7 @@ theorem exists_boundary_eq_of_boundary_eq_zero [ContractibleSpace X] {n : ℕ}
     {f : NormalizedCubicalChain X R (n + 1)} (hf : boundary X R n f = 0) :
     ∃ g, boundary X R (n + 1) g = f := by
   obtain ⟨v, ⟨H⟩⟩ := (contractible_iff_id_nullhomotopic X).1 ‹_›
-  refine ⟨-cone R H.symm (n + 1) f, ?_⟩
+  refine ⟨cone R H.symm (n + 1) f, ?_⟩
   have := boundary_cone_add_cone_boundary R H.symm f
   simp only [hf, map_zero, add_zero] at this
   simp [this]
@@ -285,7 +284,7 @@ chains of a contractible space is a boundary. -/
 theorem exists_boundary_eq_of_augment_eq_zero [ContractibleSpace X]
     {f : NormalizedCubicalChain X R 0} (hf : augment X R f = 0) : ∃ g, boundary X R 0 g = f := by
   obtain ⟨v, ⟨H⟩⟩ := (contractible_iff_id_nullhomotopic X).1 ‹_›
-  exact ⟨-cone R H.symm 0 f, by simp [boundary_cone_zero R H.symm, hf]⟩
+  exact ⟨cone R H.symm 0 f, by simp [boundary_cone_zero R H.symm, hf]⟩
 
 end NormalizedCubicalChain
 

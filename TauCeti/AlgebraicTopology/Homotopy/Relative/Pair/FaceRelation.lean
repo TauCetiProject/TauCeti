@@ -331,10 +331,11 @@ theorem relClassHom_boundary_ofCube {c : SingularCube Y (n + 3)}
     (hc : ∀ (j : Fin (n + 3)) (t : I), (t = 0 ∨ t = 1) →
       MapsTo (face j t c) (Cube.boundary (Fin (n + 2))) B) :
     relClassHom b n (boundary Y ℤ (n + 2) (ofCube Y ℤ c)) = 0 := by
-  have := sum_relFaceTerm_eq_zero_aux (b := b) (n + 2) c (edgesMapTo_iff.2 hc)
-    fun _ j hj ↦ absurd j.isLt (by omega)
+  have h := congrArg Neg.neg (sum_relFaceTerm_eq_zero_aux (b := b) (n + 2) c (edgesMapTo_iff.2 hc)
+    fun _ j hj ↦ absurd j.isLt (by omega))
+  simp only [relFaceTerm, ← Finset.sum_neg_distrib, ← smul_neg, neg_sub, neg_zero] at h
   rw [boundary_ofCube, map_sum]
-  simpa only [map_zsmul, map_sub, relClassHom_ofCube, relFaceTerm] using this
+  simpa only [map_zsmul, map_sub, relClassHom_ofCube] using h
 
 /-- Chains pushed forward along a map with values in `B` have trivial class. -/
 theorem relClassHom_map_eq_zero_of_range_subset {X : Type*} [TopologicalSpace X]

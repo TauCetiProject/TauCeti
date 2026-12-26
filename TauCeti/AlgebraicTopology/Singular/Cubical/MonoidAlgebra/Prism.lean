@@ -152,9 +152,7 @@ theorem NormalizedCubicalChain.prism_act (H : f.Homotopy g)
     | smul r a ha => simp only [map_smul, ha]
     | ofCube a =>
       simp only [NormalizedCubicalChain.act_def, NormalizedCubicalChain.crossProduct_ofCube,
-        NormalizedCubicalChain.map_ofCube, NormalizedCubicalChain.prism_ofCube,
-        map_neg, LinearMap.neg_apply]
-      congr 1
+        NormalizedCubicalChain.map_ofCube, NormalizedCubicalChain.prism_ofCube]
       rw [NormalizedCubicalChain.cast_ofCube]
       apply congrArg (NormalizedCubicalChain.ofCube Y R)
       ext x
@@ -242,8 +240,6 @@ theorem NormalizedCubicalChain.prismLast_leftAct (H : f.Homotopy g)
     | ofCube a =>
       simp only [NormalizedCubicalChain.leftAct_ofCube, NormalizedCubicalChain.prismLast_ofCube,
         map_zsmul, smul_smul, ← pow_add]
-      -- Reassociate only the sign exponent: the cast also depends on `p + q + 1`.
-      rw (occs := .pos [1]) [add_assoc]
       congr 1
       rw [NormalizedCubicalChain.cast_ofCube]
       apply congrArg (NormalizedCubicalChain.ofCube Y R)

@@ -154,7 +154,7 @@ theorem prismChain_map {m : ℕ} (g : NormalizedCubicalChain Y R m) :
   | add a b ha hb => simp [ha, hb]
   | smul r a ha => simp [ha]
   | ofCube c =>
-    rw [NormalizedCubicalChain.map_ofCube, CubeDeformation.prismChain_ofCube, neg_eq_zero]
+    rw [NormalizedCubicalChain.map_ofCube, CubeDeformation.prismChain_ofCube]
     refine NormalizedCubicalChain.ofCube_eq_zero R (D.isDegenerate_sweep_of_range_subset ?_)
     rintro _ ⟨y, rfl⟩
     exact ⟨c y, rfl⟩
