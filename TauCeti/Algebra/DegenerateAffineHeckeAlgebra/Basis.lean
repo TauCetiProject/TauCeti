@@ -26,8 +26,8 @@ multiplies the coefficients by `X r`, and `s i` acts by
 
 ## Main definitions
 
-* `TauCeti.DegenerateAffineHeckeAlgebra.representation`: the action on the free polynomial module
-  with basis the symmetric group.
+* `TauCeti.DegenerateAffineHeckeAlgebra.polynomialPermRepresentation`: the action on the free
+  polynomial module with basis the symmetric group.
 * `TauCeti.DegenerateAffineHeckeAlgebra.polynomialBasis`: the basis of permutations over the
   polynomial ring.
 * `TauCeti.DegenerateAffineHeckeAlgebra.basis`: the PBW basis over the coefficient ring.
@@ -39,7 +39,8 @@ multiplies the coefficients by `X r`, and `s i` acts by
 * `TauCeti.DegenerateAffineHeckeAlgebra.polynomialMap_injective` and
   `TauCeti.DegenerateAffineHeckeAlgebra.groupAlgebraMap_injective`: the polynomial ring and the
   group algebra of the symmetric group are subalgebras.
-* `TauCeti.DegenerateAffineHeckeAlgebra.representation_injective`: the action is faithful.
+* `TauCeti.DegenerateAffineHeckeAlgebra.polynomialPermRepresentation_injective`: the action is
+  faithful.
 
 ## References
 
@@ -131,7 +132,7 @@ end SwapDemazure
 
 variable (k : Type*) [CommRing k] (n : ℕ)
 
-private theorem representation_relations :
+private theorem polynomialPermRepresentation_relations :
     Relations (A := Module.End k (Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k))
       (fun i ↦ swapDemazure (strand_ne_strandSucc i).symm (transposition i))
       (fun r ↦ Algebra.lsmul k k _ (X r : MvPolynomial (Fin n) k)) where
@@ -162,42 +163,45 @@ private theorem representation_relations :
 /-- The degenerate affine Hecke algebra acts on the free polynomial module with basis the symmetric
 group: `x r` multiplies coefficients by `X r`, and `s i` acts on `g ⊗ w` by
 `(s i • g) ⊗ s i w + ∂ g ⊗ w`, where `∂ g = (g - s i • g) / (X (i + 1) - X i)`. -/
-def representation : DegenerateAffineHeckeAlgebra k n →ₐ[k]
+def polynomialPermRepresentation : DegenerateAffineHeckeAlgebra k n →ₐ[k]
     Module.End k (Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :=
-  lift _ _ (representation_relations k n)
+  lift _ _ (polynomialPermRepresentation_relations k n)
 
 variable {k n}
 
 /-- The generator `s i` acts by the adjacent transposition, corrected by a divided difference. -/
 @[simp]
-theorem representation_s_single (i : Fin (n - 1)) (w : Equiv.Perm (Fin n))
+theorem polynomialPermRepresentation_s_single (i : Fin (n - 1)) (w : Equiv.Perm (Fin n))
     (g : MvPolynomial (Fin n) k) :
-    representation k n (s i) (Finsupp.single w g) =
+    polynomialPermRepresentation k n (s i) (Finsupp.single w g) =
       Finsupp.single (transposition i * w) (rename (transposition i) g) +
         Finsupp.single w (demazure k (strand_ne_strandSucc i).symm g) := by
-  rw [representation, lift_s, swapDemazure_single, Equiv.swap_comm, ← transposition_eq_swap]
+  rw [polynomialPermRepresentation, lift_s, swapDemazure_single, Equiv.swap_comm,
+    ← transposition_eq_swap]
 
 /-- A polynomial acts by multiplication on coefficients. -/
 @[simp]
-theorem representation_polynomialMap (f : MvPolynomial (Fin n) k)
+theorem polynomialPermRepresentation_polynomialMap (f : MvPolynomial (Fin n) k)
     (v : Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :
-    representation k n (polynomialMap k n f) v = f • v := by
-  have h : (representation k n).comp (polynomialMap k n) = Algebra.lsmul k k _ := by
+    polynomialPermRepresentation k n (polynomialMap k n f) v = f • v := by
+  have h : (polynomialPermRepresentation k n).comp (polynomialMap k n) = Algebra.lsmul k k _ := by
     ext r : 1
     refine Finsupp.lhom_ext fun w g ↦ ?_
-    simp [representation]
+    simp [polynomialPermRepresentation]
   exact LinearMap.congr_fun (DFunLike.congr_fun h f) v
 
 /-- The generator `x r` acts by multiplication by `X r` on coefficients. -/
 @[simp]
-theorem representation_x (r : Fin n) (v : Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :
-    representation k n (x r) v = (X r : MvPolynomial (Fin n) k) • v := by
-  rw [← polynomialMap_X, representation_polynomialMap]
+theorem polynomialPermRepresentation_x (r : Fin n)
+    (v : Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :
+    polynomialPermRepresentation k n (x r) v = (X r : MvPolynomial (Fin n) k) • v := by
+  rw [← polynomialMap_X, polynomialPermRepresentation_polynomialMap]
 
 /-- On the constant coefficient `1`, permutations act by left translation of the basis. -/
 @[simp]
-theorem representation_ofPerm_single_one (v w : Equiv.Perm (Fin n)) :
-    representation k n (ofPerm k n v) (Finsupp.single w 1) = Finsupp.single (v * w) 1 := by
+theorem polynomialPermRepresentation_ofPerm_single_one (v w : Equiv.Perm (Fin n)) :
+    polynomialPermRepresentation k n (ofPerm k n v) (Finsupp.single w 1) =
+      Finsupp.single (v * w) 1 := by
   induction v using (permCoxeterSystem n).simple_induction_left with
   | one => simp
   | mul_simple_left v i hv =>
@@ -213,46 +217,52 @@ private theorem ofFinsupp_single (w : Equiv.Perm (Fin n)) (f : MvPolynomial (Fin
   simp [ofFinsupp, polynomial_smul_def]
 
 /-- The map `f ⊗ w ↦ f * w` intertwines the representation with left multiplication. -/
-private theorem ofFinsupp_representation (z : DegenerateAffineHeckeAlgebra k n)
+private theorem ofFinsupp_polynomialPermRepresentation (z : DegenerateAffineHeckeAlgebra k n)
     (v : Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :
-    ofFinsupp (representation k n z v) = z * ofFinsupp v := by
+    ofFinsupp (polynomialPermRepresentation k n z v) = z * ofFinsupp v := by
   induction z using induction_on generalizing v with
   | algebraMap a =>
     rw [AlgHom.commutes, Module.algebraMap_end_apply, LinearMap.map_smul_of_tower,
       Algebra.smul_def]
-  | x r => rw [representation_x, map_smul, polynomial_smul_def, polynomialMap_X]
+  | x r => rw [polynomialPermRepresentation_x, map_smul, polynomial_smul_def, polynomialMap_X]
   | s i =>
     induction v using Finsupp.induction_linear with
     | zero => simp
     | add v v' hv hv' => simp only [map_add, mul_add, hv, hv']
     | single w g =>
-      rw [representation_s_single, map_add, ofFinsupp_single, ofFinsupp_single, ofFinsupp_single,
-        ← mul_assoc, s_mul_polynomialMap, map_mul, ofPerm_transposition, add_mul, mul_assoc]
+      rw [polynomialPermRepresentation_s_single, map_add, ofFinsupp_single, ofFinsupp_single,
+        ofFinsupp_single, ← mul_assoc, s_mul_polynomialMap, map_mul, ofPerm_transposition,
+        add_mul, mul_assoc]
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, add_mul, ha, hb]
   | mul a b ha hb => rw [map_mul, mul_apply_eq_comp, ha, hb, mul_assoc]
 
 /-- The value of a representing operator at `1 ⊗ 1` recovers the free polynomial module. -/
-private theorem representation_ofFinsupp
+private theorem polynomialPermRepresentation_ofFinsupp
     (v : Equiv.Perm (Fin n) →₀ MvPolynomial (Fin n) k) :
-    representation k n (ofFinsupp v) (Finsupp.single 1 1) = v := by
+    polynomialPermRepresentation k n (ofFinsupp v) (Finsupp.single 1 1) = v := by
   induction v using Finsupp.induction_linear with
   | zero => simp
   | add v v' hv hv' => rw [map_add, map_add, LinearMap.add_apply, hv, hv']
   | single w g => simp [ofFinsupp_single]
 
-private theorem ofFinsupp_representation_single_one (z : DegenerateAffineHeckeAlgebra k n) :
-    ofFinsupp (representation k n z (Finsupp.single 1 1)) = z := by
-  rw [ofFinsupp_representation, ofFinsupp_single, map_one, map_one, one_mul, mul_one]
+private theorem ofFinsupp_polynomialPermRepresentation_single_one
+    (z : DegenerateAffineHeckeAlgebra k n) :
+    ofFinsupp (polynomialPermRepresentation k n z (Finsupp.single 1 1)) = z := by
+  rw [ofFinsupp_polynomialPermRepresentation, ofFinsupp_single, map_one, map_one, one_mul, mul_one]
 
 variable (k n)
 
 /-- The representation on the free polynomial module with basis the symmetric group is faithful. -/
-theorem representation_injective : Function.Injective (representation k n) := fun y z h ↦ by
-  rw [← ofFinsupp_representation_single_one y, h, ofFinsupp_representation_single_one]
+theorem polynomialPermRepresentation_injective :
+    Function.Injective (polynomialPermRepresentation k n) := fun y z h ↦ by
+  rw [← ofFinsupp_polynomialPermRepresentation_single_one y, h,
+    ofFinsupp_polynomialPermRepresentation_single_one]
 
 private theorem ofFinsupp_bijective : Function.Bijective (ofFinsupp (k := k) (n := n)) :=
-  ⟨Function.LeftInverse.injective (g := fun z ↦ representation k n z (Finsupp.single 1 1))
-    representation_ofFinsupp, fun z ↦ ⟨_, ofFinsupp_representation_single_one z⟩⟩
+  ⟨Function.LeftInverse.injective
+    (g := fun z ↦ polynomialPermRepresentation k n z (Finsupp.single 1 1))
+    polynomialPermRepresentation_ofFinsupp,
+    fun z ↦ ⟨_, ofFinsupp_polynomialPermRepresentation_single_one z⟩⟩
 
 /-- Over the polynomial ring, the degenerate affine Hecke algebra is free as a left module, with
 basis the permutations. -/
@@ -270,9 +280,9 @@ theorem polynomialBasis_apply (w : Equiv.Perm (Fin n)) :
 
 /-- The coordinates over the polynomial ring are read off from the action on `1 ⊗ 1`. -/
 theorem polynomialBasis_repr (z : DegenerateAffineHeckeAlgebra k n) :
-    (polynomialBasis k n).repr z = representation k n z (Finsupp.single 1 1) := by
+    (polynomialBasis k n).repr z = polynomialPermRepresentation k n z (Finsupp.single 1 1) := by
   rw [polynomialBasis, LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
-    ofFinsupp_representation_single_one]
+    ofFinsupp_polynomialPermRepresentation_single_one]
 
 variable (k n)
 
@@ -319,7 +329,7 @@ variable (k n)
 
 /-- The polynomial ring embeds in the degenerate affine Hecke algebra. -/
 theorem polynomialMap_injective : Function.Injective (polynomialMap k n) := fun f g h ↦ by
-  have := congrArg (fun z ↦ representation k n z (Finsupp.single 1 1)) h
+  have := congrArg (fun z ↦ polynomialPermRepresentation k n z (Finsupp.single 1 1)) h
   simpa [(Finsupp.single_injective _).eq_iff] using this
 
 /-- The group algebra of the symmetric group embeds in the degenerate affine Hecke algebra. -/
