@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
 import TauCeti.Analysis.Convolution.RightArgument
 import TauCeti.Topology.Instances.RealVectorSpace
+-- Proof-only: the nontangential bound for dilated kernels with a radially decreasing majorant.
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 
 /-!
 # The smooth maximal function
@@ -30,6 +32,9 @@ the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(
   `M_φ f ≤ M^*_{α, φ} f` for `0 < α`.
 * `TauCeti.nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
   `L¹`-dilation equivariance of the nontangential smooth maximal function.
+* `TauCeti.nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction`: radial
+  majorant bound for `M^*_{α, φ} f` by the centred Hardy–Littlewood maximal function, with
+  constant `∫⁻ z, ρ (max (‖z‖ - α) 0)`.
 
 ## References
 
@@ -334,6 +339,21 @@ theorem nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (�
     rw [convolution_inv_pow_finrank_smul_comp_inv_smul φ f hs (s * r) (s • z),
       mul_div_cancel_left₀ r hs.ne', inv_smul_smul₀ hs.ne', eNorm_smul,
       Real.eNorm_eq_ofReal (by positivity)]
+
+/-- **Nontangential radial majorant bound:** if `ρ` is antitone on `[0, ∞)` and
+`‖φ y‖ₑ ≤ ρ ‖y‖` almost everywhere, then `nontangentialSmoothMaximalFunction μ α φ f x ≤
+(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x` for `‖f ·‖ₑ` almost everywhere
+measurable. -/
+theorem nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction {α : ℝ} {φ : E → 𝕜}
+    {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hφ : ∀ᵐ y ∂μ, ‖φ y‖ₑ ≤ ρ ‖y‖) {f : E → F}
+    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x ≤
+      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x := by
+  refine nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy ↦ ?_
+  rw [convolution_def]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  simpa only [lsmul_apply, eNorm_smul] using
+    lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le hρ hφ hf ht hy.le
 
 end NontangentialHaar
 
