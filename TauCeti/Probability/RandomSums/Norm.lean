@@ -25,8 +25,10 @@ the random norm of its scalar coefficients times the norm of that vector
 replacing the others by zero leaves the random sum over that fiber
 (`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). If the scalar moment of some nonzero
 order vanishes, then the random norm of every tuple vanishes at every exponent
-(`MeasureTheory.Measure.lawNorm_eq_zero_of_eLpNorm_eq_zero`). Pushing a real coefficient law into
-`ℂ` leaves the random norm in a complex space unchanged
+(`MeasureTheory.Measure.lawNorm_eq_zero_of_eLpNorm_eq_zero`). A measure-preserving change of
+coefficients that acts on the vectors in the same way preserves the random norm
+(`MeasureTheory.MeasurePreserving.lawNorm_eq_of_smul`). In particular, pushing a real coefficient
+law into `ℂ` leaves the random norm in a complex space unchanged
 (`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
@@ -182,6 +184,20 @@ theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
     (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
   rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
 
+/-- A measure-preserving change of coefficients preserves every random norm when the
+new coefficients act on the vectors in the same way as the original ones. -/
+theorem _root_.MeasureTheory.MeasurePreserving.lawNorm_eq_of_smul
+    {𝕜 𝕜' E : Type*} [NormedField 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜]
+    [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜'] [SecondCountableTopology 𝕜']
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
+    {μ : Measure 𝕜} {ν : Measure 𝕜'} [SigmaFinite ν] {e : 𝕜 → 𝕜'}
+    (he : MeasurePreserving e μ ν) (h : ∀ a (v : E), e a • v = a • v) (s : ℝ≥0∞) (x : ι → E) :
+    lawNorm ν s x = lawNorm μ s x := by
+  have hm : Continuous (fun z : ι → 𝕜' ↦ ∑ i, z i • x i) := by fun_prop
+  have hp := measurePreserving_pi (fun _ : ι ↦ μ) (fun _ ↦ ν) (f := fun _ ↦ e) fun _ ↦ he
+  rw [lawNorm_def, lawNorm_def, ← eLpNorm_comp_measurePreserving hm.aestronglyMeasurable hp]
+  simp only [Function.comp_def, h]
+
 /-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
 complex seminormed space. -/
 @[simp]
@@ -191,10 +207,6 @@ theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
   have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
   have : SigmaFinite (μ.map Complex.ofReal) :=
     Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
-  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
-  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
-  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
-    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
-  simp only [Function.comp_def, Complex.coe_smul]
+  exact (hm.measurePreserving μ).lawNorm_eq_of_smul Complex.coe_smul s x
 
 end MeasureTheory.Measure
