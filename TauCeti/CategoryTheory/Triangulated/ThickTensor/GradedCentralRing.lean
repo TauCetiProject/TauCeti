@@ -91,12 +91,10 @@ theorem mul_mem_annihilator_of_distTriang [∀ X : C, (tensorLeft X).Additive] {
   rw [of_mul_of' φ rfl, of_mem_annihilator_iff, MorphismIdeal.mem_bot, homMul_def, whiskerLeft_comp,
     whiskerLeft_comp, h, zero_comp, comp_zero]
 
-/-- If the tensor product commutes with the shifts in the first variable, the objects on which an
-element of the graded central ring acts nilpotently form a thick tensor ideal. -/
+/-- If the functors `- ⊗ Y` commute with the shifts, the objects on which an element of the graded
+central ring acts nilpotently form a thick tensor ideal. -/
 instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
-    [∀ Y : C, (tensorRight Y).CommShift ℤ]
-    [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) ℤ]
-    (x : GradedCentralRing φ) : (isNilpotentOn x).IsThickTensorIdeal :=
+    [∀ Y : C, (tensorRight Y).CommShift ℤ] (x : GradedCentralRing φ) : (isNilpotentOn x).IsThickTensorIdeal :=
   have : (isNilpotentOn x).IsStableUnderRetracts := ⟨fun r h ↦ by
     obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
     exact isNilpotentOn_iff.2 ⟨n, annihilator_le_of_retract r hn⟩⟩
@@ -104,8 +102,13 @@ instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
       mem_annihilator_iff.2 fun _ ↦ MorphismIdeal.mem_bot.2 <|
         ((isZero_zero C).of_iso (ρ_ _)).eq_of_src _ _⟩⟩
     isStableUnderShiftBy a := ⟨fun X h ↦ by
-      rw [ObjectProperty.prop_shift_iff, isNilpotentOn_iff, annihilator_shift fun _ ↦ bot_le]
-      exact isNilpotentOn_iff.1 h⟩
+      -- The shift `X⟦a⟧` is isomorphic to `(𝟙_ C)⟦a⟧ ⊗ X`.
+      let e : (𝟙_ C)⟦a⟧ ⊗ X ≅ X⟦a⟧ :=
+        ((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫ (shiftFunctor C a).mapIso (λ_ X)
+      obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
+      rw [ObjectProperty.prop_shift_iff, isNilpotentOn_iff]
+      exact ⟨n, ((annihilator_le_annihilator_tensorObj_left bot_le).trans_eq
+        (annihilator_congr e)) hn⟩⟩
     toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
       obtain ⟨m, hm⟩ := isNilpotentOn_iff.1 h₁
       obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h₃
