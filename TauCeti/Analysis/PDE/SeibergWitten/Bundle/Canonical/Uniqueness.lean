@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
@@ -135,15 +136,6 @@ private theorem norm_inner_sq_le {C : ℝ} (hv : ‖v‖ = 1) (hw : ‖w‖ ^ 2 
   rw [hv, one_mul] at h
   gcongr
 
-/-- The remainder `β` is complex orthogonal to `u₀`: its real inner products with `u₀` and `i u₀`
-vanish. -/
-private theorem re_inner_sub_inner_smul_eq_zero (hv : ‖v‖ = 1) :
-    (⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℂ).re = 0 ∧ (⟪Complex.I • v, w - ⟪v, w⟫_ℂ • v⟫_ℂ).re = 0 := by
-  have h : ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℂ = 0 := by
-    rw [inner_sub_right, inner_smul_right, inner_self_eq_one_of_norm_eq_one hv, mul_one, sub_self]
-  rw [inner_smul_left, h, mul_zero]
-  exact ⟨rfl, rfl⟩
-
 end Algebra
 
 /-! ### Curvature, bounds and gauge transformations -/
@@ -157,6 +149,9 @@ local notation:65 A:65 " +ᵢ " θ:66 => A + SmoothForm.mpullback _
   (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
   (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
 
+-- Private on purpose: the open PR #21260 adds this statement publicly, as
+-- `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff` in
+-- `Principal/Curvature/Central/Circle.lean`. This copy is to be deleted once that lands.
 /-- Translating a circle connection by `i θ` changes its real curvature form by `dθ`. -/
 private theorem circleCurvature_eq_add_mextDerivₗ {P : B → Type*}
     [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
@@ -179,34 +174,9 @@ private theorem circleCurvature_eq_add_mextDerivₗ {P : B → Type*}
     map_add, SmoothForm.mpullback_mapCoeff, SmoothForm.mapCoeff_mapCoeff, hL,
     SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
-/-- If `α` has norm one and `dα + i θ α = 0`, then `α` is a smooth map to the circle, and
-translating the determinant connection by `2 i θ` is the action of the gauge transformation `α`. -/
-private theorem exists_eq_coe_and_neg_two_smul_circleLogDeriv_eq {α : B → ℂ}
-    (hα : ContMDiff IB 𝓘(ℝ, ℂ) ∞ α) (hα₁ : ∀ x, ‖α x‖ = 1) (θ : SmoothForm IB B ℝ 1)
-    (hθ : ∀ x, (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
-      (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))) α x = 0) :
-    ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, (∀ x, (v x : ℂ) = α x) ∧
-      (2 : ℝ) • θ = (-2 : ℝ) • v.circleLogDeriv := by
-  have : Fact (finrank ℝ ℂ = 1 + 1) := ⟨Complex.finrank_real_complex⟩
-  let v : C^∞⟮IB, B; 𝓡 1, Circle⟯ :=
-    ⟨fun x ↦ ⟨α x, mem_sphere_zero_iff_norm.2 (hα₁ x)⟩, hα.codRestrict_sphere _⟩
-  refine ⟨v, fun x ↦ rfl, ?_⟩
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
-  have hw : w = ![w 0] := by ext i; fin_cases i; rfl
-  have hx : α x ≠ 0 := norm_ne_zero_iff.1 (by rw [hα₁]; exact one_ne_zero)
-  have h := DFunLike.congr_fun (hθ x) (w 0)
-  rw [CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply, ← hw] at h
-  have hd : mvfderiv IB α x (w 0) = -(Complex.I * θ.val x w * α x) := eq_neg_of_add_eq_zero_left h
-  have hv : v.circleLogDeriv.val x w = -θ.val x w := by
-    rw [ContMDiffMap.circleLogDeriv_apply, mlogDeriv_apply]
-    change ((α x)⁻¹ * mvfderiv IB α x (w 0)).im = _
-    rw [hd, mul_neg, mul_comm (Complex.I * _), inv_mul_cancel_left₀ hx]
-    simp
-  simp [hv]
-
 /-! ### The equations over the canonical `Spinᶜ` structure -/
 
-variable [FiniteDimensional ℝ EB] [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
+variable [FiniteDimensional ℝ EB] [IB.Boundaryless] [T2Space B] [CompactSpace B]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
@@ -365,15 +335,7 @@ private theorem roughLaplacian_canonicalSpinor_add_eq_zero
   have h0 := h.symm.trans (CovariantDerivative.diracOperator_zero _ _ x)
   simpa [zerothOrder, add_assoc] using h0
 
-include hJV h₀ h₂ he in
-/-- The model Kähler two-vector is self-dual. -/
-private theorem hodgeStar_kahlerForm_model (hkl : 2 + 2 = finrank ℝ V) :
-    o.hodgeStar hkl JV.kahlerForm = JV.kahlerForm :=
-  AlmostComplexStructure.hodgeStar_kahlerForm
-    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
-    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]) hkl he
-
-omit [T2Space B] [SigmaCompactSpace B]
+omit [T2Space B] [CompactSpace B]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
 include hJV hu hu₁ hW he in
 /-- Clifford multiplication by the perturbation:
@@ -421,8 +383,8 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution (θ : SmoothForm IB B �
   rw [cliffordRestriction_canonicalPerturbation_apply hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
     he] at h
   have hin : ⟪𝔲[u] x, (t • χ) x⟫_ℂ = t * ⟪𝔲[u] x, χ x⟫_ℂ := by
-    rw [Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_right]
-    rfl
+    rw [Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_right,
+      RCLike.ofReal_eq_complex_ofReal]
   have hno : ‖(t • χ) x‖ ^ 2 = t ^ 2 * ‖χ x‖ ^ 2 := by
     rw [Pi.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
   have hC : SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x F♯[hA.isConnectionForm, x]
@@ -433,7 +395,7 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution (θ : SmoothForm IB B �
   rw [hin, hno, hC] at h
   exact vectorEquation_of_smul ht.ne' h
 
-omit [T2Space B] [SigmaCompactSpace B] in
+omit [T2Space B] [CompactSpace B] in
 include hJV hu hu₁ hW he in
 /-- **The curvature equation contracted with `ω`**, for a solution `(A₀ + 2 i θ, t χ)`:
 `⟨ω, -dθ⟩ / 2 = (t² / 8) (1 - |α|² + |β|²)`. -/
@@ -459,8 +421,8 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (((√(t ^ 2) : ℝ) : ℂ) • χ x) - 0 := by
     rw [canonicalPerturbation_def, hFA, map_sub, _root_.map_smul] at hcurv
     have hq : ((√(t ^ 2) : ℝ) : ℂ) • χ x = t • χ x := by
-      rw [Real.sqrt_sq ht.le, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-      rfl
+      rw [Real.sqrt_sq ht.le, RCLike.real_smul_eq_coe_smul (K := ℂ),
+        RCLike.ofReal_eq_complex_ofReal]
     rw [hq, sub_zero, eq_sub_iff_add_eq, ← sub_eq_zero]
     rw [← sub_eq_zero] at hcurv
     rw [← neg_eq_zero, ← hcurv]
@@ -475,9 +437,8 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
   rw [← h, alternatingFormInner_apply, SmoothAlmostComplexStructure.kahlerTwoForm_apply,
     LinearEquiv.symm_apply_apply]
 
-omit [SigmaCompactSpace B] in
 /-- On a compact manifold the curvature of a connection and the scalar curvature are bounded. -/
-private theorem exists_norm_curvature_le [CompactSpace B] (hA₀ : IsConnectionForm A') :
+private theorem exists_norm_curvature_le (hA₀ : IsConnectionForm A') :
     ∃ K, 0 ≤ K ∧ ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
   have : IsManifold IB (∞ + 1) B := by simpa using (inferInstance : IsManifold IB ∞ B)
@@ -495,7 +456,7 @@ private theorem exists_norm_curvature_le [CompactSpace B] (hA₀ : IsConnectionF
     ⟨(hK₁ ⟨x, rfl⟩).trans ((le_max_left _ _).trans (le_max_left _ _)),
       (hK₂ ⟨x, rfl⟩).trans ((le_max_right _ _).trans (le_max_left _ _))⟩⟩
 
-omit [SigmaCompactSpace B] in
+omit [CompactSpace B] in
 /-- A bound for the curvatures bounds the zeroth-order term `R`. -/
 private theorem norm_zerothOrder_le (hA₀ : IsConnectionForm A') {K : ℝ} {x : B}
     (hK : ‖F♯[hA₀, x]‖ ≤ K) (hK' : |(leviCivitaConnection IB B).scalarCurvature x| ≤ K) :
@@ -517,7 +478,7 @@ private theorem norm_zerothOrder_le (hA₀ : IsConnectionForm A') {K : ℝ} {x :
 
 include hW in
 /-- **The maximum principle** for a solution `(A₁, t χ)`: `|χ|² ≤ 1 + 4 K / t²`. -/
-private theorem norm_sq_le_of_isSolution [CompactSpace B] (hA₀ : IsConnectionForm A')
+private theorem norm_sq_le_of_isSolution (hA₀ : IsConnectionForm A')
     {A₁ : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
         (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P))
@@ -564,73 +525,10 @@ private theorem norm_sq_le_of_isSolution [CompactSpace B] (hA₀ : IsConnectionF
   rw [this]
   exact div_nonneg (by linarith) ht2.le
 
-omit [IB.Boundaryless] in
-include hJV hu hu₁ hA hW he in
-/-- **The projected Dirac equation**: if `D⁺_{A₀ + 2 i θ} χ = 0` at `x` for `χ = α u₀ + β`, then
-`|∂bar_θ α| ≤ |∇ β|` at `x`. -/
-private theorem norm_covariantDBar_le (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1)
-    {α : B → ℂ} (hα : ContMDiff IB 𝓘(ℝ, ℂ) ∞ α) {β : ∀ y, W⁺ y}
-    (hβ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y))) {χ : ∀ y, W⁺ y}
-    (hχ : ∀ y, (α y).re • 𝔲[u] y + (α y).im • Complex.I • 𝔲[u] y + β y = χ y) {x : B}
-    (hD : D⁺[A' +ᵢ ((2 : ℝ) • θ)] χ x = 0) :
-    ‖(CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
-      (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))).covariantDBar
-        (Trivial.complexStructure B) j α x‖ ≤
-      √(((∇⁺[A']).addOneForm (CovariantDerivative.smulRightOneForm θ 𝐢)).innerCovariantDerivative
-        β β x) := by
-  obtain rfl : (fun y ↦ (α y).re) • 𝔲[u] + (fun y ↦ (α y).im) • (fun y ↦ Complex.I • 𝔲[u] y) + β =
-    χ := funext hχ
-  have hαd := (hα x).mdifferentiableAt (by simp)
-  have hre (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).re) x w = (mvfderiv IB α x w).re :=
-    Complex.reCLM.mvfderiv_comp_apply hαd w
-  have him (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).im) x w = (mvfderiv IB α x w).im :=
-    Complex.imCLM.mvfderiv_comp_apply hαd w
-  set L : TangentSpace IB x →L[ℝ] ℂ :=
-    (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
-      (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))) α x
-  have hL (w : TangentSpace IB x) : L w = mvfderiv IB α x w + Complex.I * θ.val x ![w] * α x :=
-    CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply θ α x w
-  let e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace IB x) :=
-    (stdOrthonormalBasis ℝ (TangentSpace IB x)).reindex (finCongr Fact.out)
-  refine (norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero _ _ hJ₀ hF e h₀ h₂ o hQ b
-    ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
-    (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm ?_ ?_
-    (φ := (j.kahlerTwoForm hj).val) (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im)
-    ?_ ?_ ?_ (hA.phaseForm_eq_zero x) θ
-    (Complex.reCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
-    (Complex.imCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
-    ((hβ x).mdifferentiableAt (by simp)) hD (L := L) (fun w ↦ ?_) (fun w ↦ ?_) e').trans
-      (le_of_eq ?_)
-  · rw [CovariantDerivative.torsion_leviCivitaConnection_eq_zero]; rfl
-  · exact (j.contMDiff_tangentLinearIsometryEquiv hj x).mdifferentiableAt (by simp)
-  · exact ((j.kahlerTwoForm hj).contMDiff x).mdifferentiableAt (by simp)
-  · exact .of_forall fun y a c ↦ by simp [j.kahlerTwoForm_apply_two hj]
-  · exact congrFun ((SmoothForm.isClosed_def _).1 hω) x
-  · rw [hL, hre, him]
-    apply Complex.ext <;> simp
-    ring
-  · rw [CovariantDerivative.covariantDBar_trivial_addOneForm_smulRightOneForm_apply, hL, hL]
-    simp
-  · rw [CovariantDerivative.innerCovariantDerivative_eq_sum _ _ _ _ e',
-      covariantDerivative_translate]
-    simp only [real_inner_self_eq_norm_sq]
-
-omit [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
-  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
-/-- `j` is compatible with the symplectic orientation of its Kähler form. -/
-private theorem isCompatibleOrientation_orientation :
-    j.IsCompatibleOrientation ((SmoothAlmostComplexStructure.compatible_kahlerTwoForm hj
-      ).isNondegenerate.orientation hF : Manifold.Orientation IB B (Fin (2 + 2))) :=
-  SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic _ _
-    (SmoothAlmostComplexStructure.inner_eq_eval₂_kahlerTwoForm hj)
-    fun x ↦ (SmoothTwoForm.IsNondegenerate.orientationAt_orientation _ hF x).symm
-
 include hJV hu hu₁ hA hW he in
 /-- **Rigidity of a solution** `(A₀ + 2 i θ, t χ)` at large `t²`: `χ = α u₀` with `|α| = 1` and
 `dα + i θ α = 0`, for `α = ⟪u₀, χ⟫`. -/
-private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution [CompactSpace B]
+private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK₀ : 0 ≤ K)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
@@ -651,15 +549,10 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution [CompactSpace 
           (fun y ↦ ⟪𝔲[u] y, χ y⟫_ℂ) x = 0 := by
   have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
     hA.isConnectionForm
-  have hJc := j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj
-  have hJ₂ := j.tangentLinearIsometryEquiv_apply_apply hj
-  have hus :=
-    contMDiff_canonicalSpinor (IB := IB) (n := ∞) hJc hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
   have hun (y : B) : ‖𝔲[u] y‖ = 1 := by rw [norm_canonicalSpinor, hu₁]
-  -- Taubes's splitting `χ = α u₀ + β`.
-  have hα := ContMDiff.inner_canonicalSpinor hJc hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
-  have hβ := ContMDiff.sub_inner_canonicalSpinor_smul hJc hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
-  set α : B → ℂ := fun y ↦ ⟪𝔲[u] y, χ y⟫_ℂ
+  have hα := ContMDiff.inner_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
+  have hβ := ContMDiff.sub_inner_canonicalSpinor_smul _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
+  set α : B → ℂ := fun y ↦ ⟪𝔲[u] y, χ y⟫_ℂ -- Taubes's splitting `χ = α u₀ + β`
   set β : ∀ y, W⁺ y := fun y ↦ χ y - α y • 𝔲[u] y
   have hsp (y : B) : (α y).re • 𝔲[u] y + (α y).im • 𝐢 y (𝔲[u] y) + β y = χ y := by
     rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
@@ -667,18 +560,22 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution [CompactSpace 
   have hsp' : (fun y ↦ (α y).re) • 𝔲[u] + (fun y ↦ (α y).im) • (fun y ↦ 𝐢 y (𝔲[u] y)) + β = χ :=
     funext hsp
   have hαβ (y : B) : ⟪𝔲[u] y, β y⟫ = 0 ∧ ⟪𝐢 y (𝔲[u] y), β y⟫ = 0 := by
-    rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
-    exact re_inner_sub_inner_smul_eq_zero (w := χ y) (hun y)
+    have h : ⟪𝔲[u] y, β y⟫_ℂ = 0 := inner_sub_inner_smul_self_eq_zero (hun y) (χ y)
+    rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply, inner_real_eq_re_inner ℂ,
+      inner_real_eq_re_inner ℂ, inner_smul_left, h, mul_zero, map_zero, and_self]
   have hαs (y : B) : (α y).re ^ 2 + (α y).im ^ 2 = ‖α y‖ ^ 2 := by
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
   have hvac := eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero (cov := ∇⁺[A']) (J := 𝐢)
     (R := zerothOrder hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm) (u := 𝔲[u]) (β := β)
     (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im) (c₀ := c₀) (K := K) (K₁ := 4 * K) (c := c)
-    (r := t ^ 2) θ _ (isCompatibleOrientation_orientation hj hF) hω
+    (r := t ^ 2) θ _ (SmoothAlmostComplexStructure.isCompatibleOrientation_orientation
+      (j.compatible_kahlerTwoForm hj).isNondegenerate hF (j.inner_eq_eval₂_kahlerTwoForm hj)) hω
     (isMetricCompatible_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm)
     contMDiff_smulIEquiv_bundle (funext (AssociatedBundle.hom_smulIEquiv_eq_zero _))
     (fun y a c ↦ by simp [inner_real_eq_re_inner ℂ, inner_smul_left, inner_smul_right])
-    (fun y a ↦ by simp [smul_smul]) hus hun (fun y ↦ by simp [zerothOrder, smul_comm Complex.I])
+    (fun y a ↦ by simp [smul_smul])
+    (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu) hun
+    (fun y ↦ by simp [zerothOrder, smul_comm Complex.I])
     (roughLaplacian_canonicalSpinor_add_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he
       hω) hc₀ (fun y ↦ norm_zerothOrder_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm
         (hK y).1 (hK y).2) hc hcE hr8 hcr (by positivity) hrK
@@ -692,7 +589,8 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution [CompactSpace 
   · rw [hsp', hsp]
     exact roughLaplacian_add_eq_zero_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he
       θ ht hχ hA₁ hD (hcurv y)
-  · exact norm_covariantDBar_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he hω θ hα hβ
+  · rw [← covariantDerivative_translate hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs) (A' := A') θ]
+    exact hA.norm_covariantDBar_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he hω θ hα hβ
       (fun y ↦ re_smul_add_im_smul_add_sub (α y) (χ y) (𝔲[u] y))
       ((smul_eq_zero.1 ((SpinCStructure.halfSpinorDiracOperator_const_smul _ _ _ _ _ _ t
         ((hχ y).mdifferentiableAt (by simp))).symm.trans (hD y))).resolve_left ht.ne')
@@ -703,7 +601,7 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution [CompactSpace 
 omit [IB.Boundaryless] in
 include hJV hu hA in
 /-- On a compact manifold `∇_{A₀} u₀` is bounded. -/
-private theorem exists_norm_covariantDerivative_canonicalSpinor_le [CompactSpace B] :
+private theorem exists_norm_covariantDerivative_canonicalSpinor_le :
     ∃ c₀, ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀ := by
   have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
     hA.isConnectionForm
@@ -712,7 +610,7 @@ private theorem exists_norm_covariantDerivative_canonicalSpinor_le [CompactSpace
 
 include hJV hu hu₁ hA hW he in
 /-- A solution `(A₀ + 2 i θ, t χ)` at large `t²` is a gauge transform of `(A₀, t u₀)`. -/
-private theorem exists_gauge_of_isSolution [CompactSpace B]
+private theorem exists_gauge_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK₀ : 0 ≤ K)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
@@ -732,10 +630,11 @@ private theorem exists_gauge_of_isSolution [CompactSpace B]
   have hvac := eq_inner_smul_and_norm_inner_eq_one_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV
     hu hu₁ hA hW he hω θ ht hK₀ hK hc₀ hc hcE hr8 hcr hrK hχ hA₁ hD hcurv
   -- The coefficient `α = ⟪u₀, χ⟫` is the gauge transformation.
-  obtain ⟨v, hv, hθv⟩ := exists_eq_coe_and_neg_two_smul_circleLogDeriv_eq
-    (ContMDiff.inner_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ)
-    (fun x ↦ (hvac x).2.1) θ (fun x ↦ (hvac x).2.2)
-  exact ⟨v, hθv, fun x ↦ (hvac x).1.trans (by rw [hv])⟩
+  obtain ⟨v, hv, hθv⟩ :=
+    CovariantDerivative.exists_coe_eq_and_circleLogDeriv_eq_neg_of_trivial_addOneForm_eq_zero
+      (ContMDiff.inner_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ)
+      (fun x ↦ (hvac x).2.1) θ (fun x ↦ (hvac x).2.2)
+  exact ⟨v, by rw [hθv, smul_neg, neg_smul, neg_neg], fun x ↦ (hvac x).1.trans (by rw [hv])⟩
 
 include hJV hu hu₁ hA hW he in
 /-- **Taubes's uniqueness theorem for the canonical solution.** Let `(B, g, j)` be a compact
@@ -753,7 +652,7 @@ is gauge equivalent to the canonical solution `(A₀, √r u₀)`: there is a sm
 The pair `(A₀, √r u₀)` is itself a solution, by
 `IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero` and
 `selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`. -/
-theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq [CompactSpace B]
+theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ : ℝ, ∀ r, r₀ ≤ r → ∀ A₁ (hA₁ : IsConnectionForm A₁) (ψ : ∀ y, W⁺ y),
       ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
@@ -784,7 +683,7 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq [CompactSpace B]
   obtain ⟨v, hθv, hv⟩ := exists_gauge_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW
     he hω θ ht hK₀ hK hc₀ (le_max_left _ _) (le_max_right _ _) hr8 hcr hrK hχ hA₁ hD hcurv
   refine ⟨v, by rw [hθv], fun x ↦ ?_⟩
-  rw [Real.sqrt_sq ht.le, smul_comm, ← hv, Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-  rfl
+  rw [Real.sqrt_sq ht.le, smul_comm, ← hv, Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ),
+    RCLike.ofReal_eq_complex_ofReal]
 
 end TauCeti.OrthonormalFrameBundle

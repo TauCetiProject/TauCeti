@@ -75,21 +75,6 @@ local notation "∇ₗ[" θ "]" =>
   CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := I) (M := M) ℂ)
     (smulRightOneForm θ (Trivial.complexStructure M))
 
-omit [I.Boundaryless] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The Hilbert–Schmidt norm of a real linear map is at most `c` times its operator norm, for `c` at
-least the dimension of the source. -/
-private theorem sqrt_hilbertSchmidtInner_self_le (hcE : finrank ℝ E ≤ c) {x : M}
-    (D : TangentSpace I x →L[ℝ] ℂ) : √(D.hilbertSchmidtInner D) ≤ c * ‖D‖ := by
-  have hc : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
-  have hn : (finrank ℝ E : ℝ) ≤ c ^ 2 := by
-    have : (finrank ℝ E : ℝ) ≤ (finrank ℝ E : ℝ) ^ 2 := by
-      exact_mod_cast Nat.le_self_pow two_ne_zero _
-    nlinarith
-  refine Real.sqrt_le_iff.2 ⟨by have := hc.trans hcE; positivity, ?_⟩
-  rw [ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, mul_pow]
-  exact D.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm.trans (by gcongr; exact hn)
-
 omit [∀ x, InnerProductSpace ℝ (V x)] in
 /-- **Rigidity of the vacuum on the trivial line**: the large-parameter rigidity theorem for the
 connection `d + i θ` on the trivial complex line, whose curvature is exact. -/
@@ -148,8 +133,11 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
     refine (hW y).trans ?_
     gcongr
     exact norm_le_sqrt_innerCovariantDerivative _ _ _
-  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    refine (sqrt_hilbertSchmidtInner_self_le hcE _).trans ?_
+  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+      Real.sqrt_sq (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _)]
+    refine (ContinuousLinearMap.hilbertSchmidtNorm_le_mul_norm_of_finrank_le
+      (E := TangentSpace I y) hcE _).trans ?_
     gcongr
     exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
   · simp only [norm_sqrt_innerCovariantDerivative_self_sq,

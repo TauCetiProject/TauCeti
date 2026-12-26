@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
@@ -20,15 +22,23 @@ import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 
 Let `B` be a Riemannian four-manifold with an orthogonal almost complex structure `j`, Kähler form
 `ω(a, b) = ⟪j a, b⟫`, canonical `Spinᶜ` structure `s_ω` and canonical spinor `u₀`, the unit section
-of `W⁺` spanning the line on which `ω` acts by its highest eigenvalue. The connections in this file
-are over the Levi-Civita connection, and the curvature of a connection `A` on the determinant circle
-bundle is `F_A = i F` for a real two-form `F` on `B`.
+of `W⁺` spanning the trivial summand of `W⁺ = 1 ⊕ K⁻¹`, on which `C(iω) u₀ = 2 u₀`, that is
+`c₂(ω) u₀ = -2i u₀`. The connections in this file are over the Levi-Civita connection, and the
+curvature of a connection `A` on the determinant circle bundle is `F_A = i F` for a real two-form
+`F` on `B`.
 
 **Taubes's canonical connection** `A₀` is the connection on the determinant circle bundle for which
 the covariant derivative of `u₀` has no component along `i u₀`: the phase form `⟪i u₀, ∇ u₀⟫`
 vanishes (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection`). It exists and is unique
 (`TauCeti.OrthonormalFrameBundle.existsUnique_isCanonicalConnection`): two connections differ by an
 imaginary one-form `i ϑ`, which changes the phase form of the unit spinor `u₀` by `ϑ / 2`.
+This is `A₀` as a connection on the determinant circle bundle, the unknown of the Seiberg–Witten
+equations. `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Connection` constructs instead the
+connection form on the principal `Spinᶜ(4)`-bundle that it induces together with a connection on
+the frame bundle
+(`TauCeti.OrthonormalFrameBundle.`
+`exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor`); that form
+is the one through which the Dirac identity `D⁺_{A₀} u₀ = 0` is proved.
 
 **The canonical solution.** For `r ≥ 0` the perturbation is, in two-vectors,
 
@@ -41,7 +51,9 @@ Seiberg–Witten equations `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + η_r`:
   (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
   `halfSpinorDiracOperator_canonicalSpinor_eq_zero`), so `D⁺_{A₀} (√r u₀) = 0`
   (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero`);
+  `halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero`). More generally, if
+  `D⁺_A (α u₀ + β) = 0` for `A = A₀ + 2 i θ`, then `|∂bar_θ α| ≤ |∇_A β|`
+  (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.norm_covariantDBar_le`);
 * `F_{A₀}⁺ = q(√r u₀) + η_r`, since `q(√r u₀) = (r / 4) ω`
   (`TauCeti.OrthonormalFrameBundle.`
   `selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`).
@@ -186,7 +198,13 @@ local notation:65 A:65 " +ᵢ " θ:66 => A + SmoothForm.mpullback _
 the canonical `Spinᶜ` structure of `(B, j)` for which the `Spinᶜ` covariant derivative of the
 canonical spinor `u₀`, over the Levi-Civita connection, has no component along `i u₀`. For a unit
 model spinor `u` on the canonical line there is exactly one
-(`TauCeti.OrthonormalFrameBundle.existsUnique_isCanonicalConnection`). -/
+(`TauCeti.OrthonormalFrameBundle.existsUnique_isCanonicalConnection`).
+
+This predicate is about the connection on the determinant circle bundle. The connection form on
+the principal `Spinᶜ(4)`-bundle built in
+`TauCeti.OrthonormalFrameBundle.`
+`exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor` is the one
+this connection induces together with a connection on the frame bundle. -/
 structure IsCanonicalConnection : Prop where
   /-- `A₀` is a connection form. -/
   isConnectionForm : IsConnectionForm A'
@@ -231,6 +249,15 @@ variable {JV : AlmostComplexStructure V}
   (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
     toPositiveHalfSpinors o hQ b ρ hρ u)
   (hu₁ : ‖u‖ = 1)
+
+include hJV h₀ h₂ in
+/-- The model Kähler two-vector of `JV` is self-dual for `o`, when `JV` is read from `J₀` through
+`b` and the frame `e` is positively oriented for `o`. -/
+theorem hodgeStar_kahlerForm_model (he : (e.map b.repr.symm).toBasis.orientation = o)
+    (hkl : 2 + 2 = finrank ℝ V) : o.hodgeStar hkl JV.kahlerForm = JV.kahlerForm :=
+  AlmostComplexStructure.hodgeStar_kahlerForm
+    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
+    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]) hkl he
 
 include hJV hu hu₁ in
 /-- **Taubes's canonical connection exists and is unique**: for a unit model spinor `u` on the
@@ -282,6 +309,29 @@ theorem existsUnique_isCanonicalConnection :
 
 variable {u A'} {hs}
 
+omit [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
+/-- The hypotheses of the Dirac identities of
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` for the Levi-Civita connection and a
+closed Kähler form `ω` of `j`: the connection is torsion free, `j` and `ω` are differentiable,
+`ω(a, c) = ⟪j a, c⟫` and `dω = 0` at `x`. -/
+private theorem diracHypotheses_kahlerTwoForm (hω : (j.kahlerTwoForm hj).IsClosed) (x : B) :
+    (leviCivitaConnection IB B).torsion x = 0 ∧
+      MDiffAt (fun y ↦ TotalSpace.mk' (EB →L[ℝ] EB)
+        (E := fun z : B ↦ TangentSpace IB z →L[ℝ] TangentSpace IB z) y
+          (j.tangentLinearIsometryEquiv hj y : TangentSpace IB y →L[ℝ] TangentSpace IB y)) x ∧
+      MDifferentiableAt IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 2]→L[ℝ] ℝ))
+        (fun y ↦ TotalSpace.mk' (EB [⋀^Fin 2]→L[ℝ] ℝ) y ((j.kahlerTwoForm hj).val y)) x ∧
+      (∀ᶠ y in nhds x, ∀ a c,
+        (j.kahlerTwoForm hj).val y ![a, c] = ⟪j.tangentLinearIsometryEquiv hj y a, c⟫) ∧
+      mextDeriv (j.kahlerTwoForm hj).val x = 0 :=
+  ⟨by rw [CovariantDerivative.torsion_leviCivitaConnection_eq_zero]; rfl,
+    (j.contMDiff_tangentLinearIsometryEquiv hj x).mdifferentiableAt (by simp),
+    ((j.kahlerTwoForm hj).contMDiff x).mdifferentiableAt (by simp),
+    .of_forall fun y a c ↦ by simp [j.kahlerTwoForm_apply_two hj],
+    congrFun ((SmoothForm.isClosed_def _).1 hω) x⟩
+
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`**: when the Kähler form of `(B, j)` is closed, the
@@ -292,15 +342,64 @@ theorem IsCanonicalConnection.halfSpinorDiracOperator_canonicalSpinor_eq_zero
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hω : (j.kahlerTwoForm hj).IsClosed) (x : B) :
     D⁺[A'] 𝔲[u] x = 0 := by
-  refine halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero _ _ hJ₀ hF e h₀ h₂ o
+  obtain ⟨htor, hJT, hφ, hφJ, hdφ⟩ := diracHypotheses_kahlerTwoForm hj hω x
+  exact halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero _ _ hJ₀ hF e h₀ h₂ o
     hQ b ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
-    (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm ?_ ?_
-    (φ := (j.kahlerTwoForm hj).val) ?_ ?_ ?_ (hA.phaseForm_eq_zero x)
-  · rw [CovariantDerivative.torsion_leviCivitaConnection_eq_zero]; rfl
-  · exact (j.contMDiff_tangentLinearIsometryEquiv hj x).mdifferentiableAt (by simp)
-  · exact ((j.kahlerTwoForm hj).contMDiff x).mdifferentiableAt (by simp)
-  · exact .of_forall fun y a c ↦ by simp [j.kahlerTwoForm_apply_two hj]
-  · exact congrFun ((SmoothForm.isClosed_def _).1 hω) x
+    (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm htor hJT hφ hφJ hdφ
+    (hA.phaseForm_eq_zero x)
+
+omit [IB.Boundaryless] in
+include hJV hu hu₁ in
+/-- **The projected Dirac equation of the canonical connection**: `|∂bar_θ α| ≤ |∇_A β|`. Let the
+Kähler form of `(B, j)` be closed, `A₀` the canonical connection and `A = A₀ + 2 i θ` for a real
+one-form `θ`. If `χ = α u₀ + β` solves `D⁺_A χ = 0` at `x`, for a smooth `α : B → ℂ` and a smooth
+section `β` of `W⁺`, then the antiholomorphic derivative of `α` for the connection `d + i θ` on the
+trivial line is bounded at `x` by the covariant derivative of `β` for the `Spinᶜ` connection of
+`A`. -/
+theorem IsCanonicalConnection.norm_covariantDBar_le
+    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (he : (e.map b.repr.symm).toBasis.orientation = o)
+    (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1)
+    {α : B → ℂ} (hα : ContMDiff IB 𝓘(ℝ, ℂ) ∞ α) {β : ∀ y, W⁺ y}
+    (hβ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y))) {χ : ∀ y, W⁺ y}
+    (hχ : ∀ y, (α y).re • 𝔲[u] y + (α y).im • Complex.I • 𝔲[u] y + β y = χ y) {x : B}
+    (hD : D⁺[A' +ᵢ ((2 : ℝ) • θ)] χ x = 0) :
+    ‖(CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
+      (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))).covariantDBar
+        (Trivial.complexStructure B) j α x‖ ≤
+      √((∇⁺[A' +ᵢ ((2 : ℝ) • θ)]).innerCovariantDerivative β β x) := by
+  obtain rfl : (fun y ↦ (α y).re) • 𝔲[u] + (fun y ↦ (α y).im) • (fun y ↦ Complex.I • 𝔲[u] y) + β =
+    χ := funext hχ
+  obtain ⟨htor, hJT, hφ, hφJ, hdφ⟩ := diracHypotheses_kahlerTwoForm hj hω x
+  have hαd := (hα x).mdifferentiableAt (by simp)
+  have hre (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).re) x w = (mvfderiv IB α x w).re :=
+    Complex.reCLM.mvfderiv_comp_apply hαd w
+  have him (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).im) x w = (mvfderiv IB α x w).im :=
+    Complex.imCLM.mvfderiv_comp_apply hαd w
+  set L : TangentSpace IB x →L[ℝ] ℂ :=
+    (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
+      (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))) α x
+  have hL (w : TangentSpace IB x) : L w = mvfderiv IB α x w + Complex.I * θ.val x ![w] * α x :=
+    CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply θ α x w
+  let e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace IB x) :=
+    (stdOrthonormalBasis ℝ (TangentSpace IB x)).reindex (finCongr Fact.out)
+  refine (norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero _ _ hJ₀ hF e h₀ h₂ o hQ b
+    ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
+    (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm htor hJT hφ hφJ hdφ
+    (hA.phaseForm_eq_zero x) θ (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im)
+    (Complex.reCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
+    (Complex.imCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
+    ((hβ x).mdifferentiableAt (by simp)) hD (L := L) (fun w ↦ ?_) (fun w ↦ ?_) e').trans
+      (le_of_eq ?_)
+  · rw [hL, hre, him]
+    apply Complex.ext <;> simp
+    ring
+  · rw [CovariantDerivative.covariantDBar_trivial_addOneForm_smulRightOneForm_apply, hL, hL]
+    simp
+  · rw [CovariantDerivative.innerCovariantDerivative_eq_sum _ _ _ _ e']
+    simp only [real_inner_self_eq_norm_sq]
 
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
@@ -334,11 +433,7 @@ theorem selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add
     (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) =
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (((√r : ℝ) : ℂ) • 𝔲[u] x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA' r x := by
-  have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
-  have hself : o.hodgeStar hkl JV.kahlerForm = JV.kahlerForm :=
-    AlmostComplexStructure.hodgeStar_kahlerForm
-      (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
-      (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]) hkl he
+  have hself := hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he (Fact.out : finrank ℝ V = 4).symm
   rw [canonicalPerturbation_def, SpinCStructure.quadraticTwoForm_smul,
     quadraticTwoForm_canonicalSpinor (JV := JV) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
       hself hW x (Jx := j.almostComplexStructureAt x) (fun v ↦ by simp), hu₁, smul_smul]

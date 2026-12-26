@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
@@ -34,6 +35,9 @@ complex manifold `(M, j)` its antiholomorphic derivative is
 (`CovariantDerivative.covariantDBar_trivial_addOneForm_smulRightOneForm_apply`), and for a smooth
 function `α` the operator norm of `∂bar α` is continuous on a manifold with a continuous Riemannian
 metric (`CovariantDerivative.continuous_norm_covariantDBar_trivial_addOneForm_smulRightOneForm`).
+A smooth unit function `α` with `dα + i θ α = 0` is a smooth circle-valued map `v` with real
+logarithmic derivative `-θ`, so `d + i θ = v (d) v⁻¹` is gauge equivalent to the flat connection
+(`CovariantDerivative.exists_coe_eq_and_circleLogDeriv_eq_neg_of_trivial_addOneForm_eq_zero`).
 
 This is how a complex-valued function `α` with the one-form `L = dα + i θ α` is read as a section of
 a Hermitian line, so that results stated for Hermitian lines, such as the comparison of the cutoff
@@ -118,6 +122,30 @@ theorem covariantDBar_trivial_addOneForm_smulRightOneForm_apply (θ : SmoothForm
     trivial_addOneForm_smulRightOneForm_complexStructure_apply, Complex.real_smul]
   push_cast
   ring
+
+/-- **A unit flat section of `d + i θ` is a gauge transformation.** If a smooth `α : M → ℂ` has
+norm one and `dα + i θ α = 0`, then `α` is a smooth circle-valued map `v` whose real logarithmic
+derivative `-i v⁻¹ dv` (`ContMDiffMap.circleLogDeriv`) is `-θ`. -/
+theorem exists_coe_eq_and_circleLogDeriv_eq_neg_of_trivial_addOneForm_eq_zero {α : M → ℂ}
+    (hα : ContMDiff I 𝓘(ℝ, ℂ) ∞ α) (hα₁ : ∀ x, ‖α x‖ = 1) (θ : SmoothForm I M ℝ 1)
+    (hθ : ∀ x, (trivial ℂ).addOneForm (smulRightOneForm θ (Trivial.complexStructure M)) α x = 0) :
+    ∃ v : C^∞⟮I, M; 𝓡 1, Circle⟯, (∀ x, (v x : ℂ) = α x) ∧ v.circleLogDeriv = -θ := by
+  have : Fact (Module.finrank ℝ ℂ = 1 + 1) := ⟨Complex.finrank_real_complex⟩
+  let v : C^∞⟮I, M; 𝓡 1, Circle⟯ :=
+    ⟨fun x ↦ ⟨α x, mem_sphere_zero_iff_norm.2 (hα₁ x)⟩, hα.codRestrict_sphere _⟩
+  -- The circle-valued map `v` has underlying complex function `α`.
+  have hv : (fun x ↦ (v x : ℂ)) = α := funext fun _ ↦ rfl
+  refine ⟨v, congrFun hv, Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)⟩
+  have hw : w = ![w 0] := by ext i; fin_cases i; rfl
+  have hx : α x ≠ 0 := norm_ne_zero_iff.1 (by rw [hα₁]; exact one_ne_zero)
+  have h := DFunLike.congr_fun (hθ x) (w 0)
+  rw [trivial_addOneForm_smulRightOneForm_complexStructure_apply, ← hw] at h
+  have hd : mvfderiv I α x (w 0) = -(Complex.I * θ.val x w * α x) := eq_neg_of_add_eq_zero_left h
+  have hθv : v.circleLogDeriv.val x w = -θ.val x w := by
+    rw [ContMDiffMap.circleLogDeriv_apply, hv, mlogDeriv_apply, hd, mul_neg,
+      mul_comm (Complex.I * _), inv_mul_cancel_left₀ hx]
+    simp
+  simp [hθv]
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 

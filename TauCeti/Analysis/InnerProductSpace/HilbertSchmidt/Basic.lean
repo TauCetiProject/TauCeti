@@ -113,8 +113,11 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional`: the
   triangle, one-sided ideal and self-adjoint part inequalities with no finiteness hypothesis, on a
   finite-dimensional source.
-* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm`: on a finite-dimensional
-  source, `‖T‖_HS² ≤ d ‖T‖²` with `d` the dimension of the source.
+* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm` and
+  `ContinuousLinearMap.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm`: on a finite-dimensional
+  source, `‖T‖_HS² ≤ d ‖T‖²`, that is `‖T‖_HS ≤ √d ‖T‖`, with `d` the dimension of the source;
+  so `‖T‖_HS ≤ c ‖T‖` for `c ≥ d`
+  (`ContinuousLinearMap.hilbertSchmidtNorm_le_mul_norm_of_finrank_le`).
 
 ## References
 
@@ -611,6 +614,24 @@ theorem sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm [FiniteDimensional 𝕜 E] 
   rw [T.comp_id, hilbertSchmidtNorm_id] at h
   refine (pow_le_pow_left₀ T.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
   rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
+
+/-- On a finite-dimensional source, `‖T‖_HS ≤ √d ‖T‖`, where `d` is the dimension of the
+source. -/
+theorem hilbertSchmidtNorm_le_sqrt_finrank_mul_norm [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
+    T.hilbertSchmidtNorm ≤ √(Module.finrank 𝕜 E) * ‖T‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg T), ← Real.sqrt_mul (Nat.cast_nonneg _)]
+  exact Real.le_sqrt_of_sq_le T.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm
+
+/-- On a finite-dimensional source, `‖T‖_HS ≤ c ‖T‖` for every `c` at least the dimension `d` of
+the source, since `√d ≤ d`. -/
+theorem hilbertSchmidtNorm_le_mul_norm_of_finrank_le [FiniteDimensional 𝕜 E] {c : ℝ}
+    (hc : Module.finrank 𝕜 E ≤ c) (T : E →L[𝕜] F) : T.hilbertSchmidtNorm ≤ c * ‖T‖ := by
+  have hd : (Module.finrank 𝕜 E : ℝ) ≤ (Module.finrank 𝕜 E : ℝ) ^ 2 := by
+    exact_mod_cast Nat.le_self_pow two_ne_zero _
+  have hc₀ : 0 ≤ c := (Nat.cast_nonneg _).trans hc
+  refine T.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm.trans ?_
+  gcongr
+  exact Real.sqrt_le_iff.2 ⟨hc₀, by nlinarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ Module.finrank 𝕜 E)]⟩
 
 section CompleteTarget
 
