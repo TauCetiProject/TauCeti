@@ -12,7 +12,9 @@ public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Geometry
 
 A Haar piece has integral zero and is constant on each half of its supporting interval.
 On a compatible shifted dyadic grid, this gives idempotence of each piece and annihilation
-between distinct pieces. All identities use half-open intervals and hold pointwise.
+between distinct pieces. Averaging at a grid generation retains exactly the pieces whose
+splits have already occurred. Every piece belongs to every Bochner Lᵖ space, without any
+integrability assumption on its input. All identities use half-open intervals and hold pointwise.
 
 ## References
 
@@ -43,14 +45,17 @@ theorem haarPiece_eq_sub_indicator (a l : ℝ) (f : ℝ → E) :
   split_ifs <;> simp_all only [sub_zero, zero_sub, sub_self]
   grind
 
+/-- A Haar piece belongs to every Bochner Lᵖ space: it is a bounded step function
+supported on a finite interval, even when its input is not integrable. -/
+theorem memLp_haarPiece (p : ℝ≥0∞) (a l : ℝ) (f : ℝ → E) :
+    MemLp (haarPiece a l f) p volume := by
+  rw [haarPiece_eq_sub_indicator]
+  exact (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp))).sub
+    (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp)))
+
 /-- Every Haar piece is integrable, regardless of integrability of its input. -/
 theorem integrable_haarPiece (a l : ℝ) (f : ℝ → E) : Integrable (haarPiece a l f) := by
-  rw [haarPiece_eq_sub_indicator]
-  apply Integrable.sub
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
+  exact memLp_one_iff_integrable.mp (memLp_haarPiece 1 a l f)
 
 /-- Almost everywhere equal inputs have identical Haar pieces at every point. -/
 theorem haarPiece_congr_ae {f g : ℝ → E} (hfg : f =ᵐ[volume] g) (a l : ℝ) :
@@ -219,5 +224,55 @@ theorem IsDyadicOffset.gridPiece_gridPiece {b : ℤ → ℝ}
     rw [gridPiece_def]
     exact haarPiece_eq_zero_of_eqOn_const
       (by simpa only [dyadicGridCell_eq_Ico] using hv)
+
+/-- Averaging a Haar piece retains it exactly after its splitting generation and
+annihilates it at every earlier generation. The equality holds pointwise. -/
+@[simp]
+theorem IsDyadicOffset.dyadicGridAvg_gridPiece {b : ℤ → ℝ} (hb : IsDyadicOffset b)
+    (k l j : ℤ) (f : ℝ → E) (x : ℝ) :
+    dyadicGridAvg b k (gridPiece b (l, j) f) x =
+      if l < k then gridPiece b (l, j) f x else 0 := by
+  by_cases hE : CompleteSpace E
+  · let := hE
+    rw [dyadicGridAvg_def]
+    split_ifs with hlk
+    · obtain ⟨v, hv⟩ := hb.exists_eqOn_gridPiece_const hlk j (dyadicGridIndex b k x) f
+      rw [setAverage_congr_fun (measurableSet_dyadicGridCell b k _)
+        (.of_forall fun y hy ↦ hv hy),
+        setAverage_const (by
+          rw [volume_dyadicGridCell]
+          exact (ENNReal.ofReal_pos.mpr (zpow_pos two_pos _)).ne') (by simp)]
+      exact (hv (mem_dyadicGridCell_dyadicGridIndex b k x)).symm
+    · rw [setAverage_dyadicGridCell, hb.setIntegral_gridPiece_eq_zero (le_of_not_gt hlk),
+        smul_zero]
+  · have hz : gridPiece b (l, j) f = 0 := by
+      rw [gridPiece_def, haarPiece_eq_zero_of_not_completeSpace hE]
+    simp [hz, dyadicGridAvg_def]
+
+/-- Averaging a finite Haar polynomial retains exactly the pieces whose splitting
+generations precede the averaging generation. The identity holds pointwise. -/
+theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece {b : ℤ → ℝ} (hb : IsDyadicOffset b)
+    (f : ℝ → E) (s : Finset (ℤ × ℤ)) (k : ℤ) (x : ℝ) :
+    dyadicGridAvg b k (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
+      ∑ i ∈ s, if i.1 < k then gridPiece b i f x else 0 := by
+  rw [dyadicGridAvg_def, setAverage_fun_finsetSum
+    (fun i _ ↦ by simpa only [gridPiece_def] using
+      (integrable_haarPiece _ _ f).integrableOn)]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    simpa only [dyadicGridAvg_def] using hb.dyadicGridAvg_gridPiece k i.1 i.2 f x
+
+/-- Successive dyadic averages of a finite Haar polynomial differ by its pieces
+at the splitting generation, pointwise. -/
+theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece_succ_sub {b : ℤ → ℝ}
+    (hb : IsDyadicOffset b) (f : ℝ → E) (s : Finset (ℤ × ℤ))
+    (k : ℤ) (x : ℝ) :
+    dyadicGridAvg b (k + 1) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x -
+      dyadicGridAvg b k (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
+        ∑ i ∈ s with i.1 = k, gridPiece b i f x := by
+  rw [hb.dyadicGridAvg_sum_gridPiece, hb.dyadicGridAvg_sum_gridPiece,
+    ← Finset.sum_sub_distrib, Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i _
+  split_ifs <;> first | omega | simp
 
 end TauCeti

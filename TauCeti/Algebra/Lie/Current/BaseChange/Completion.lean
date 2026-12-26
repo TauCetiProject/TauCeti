@@ -71,7 +71,7 @@ public section
 noncomputable section
 
 open TensorProduct TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 namespace TauCeti.CurrentAlgebra
 
@@ -127,6 +127,19 @@ theorem completedEnvelopingBaseChangeHom_tmul_toLimQuotients (s : S) (b : UR) :
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS)
         (envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ b)) := by
   rw [completedEnvelopingBaseChangeHom_apply, ModuleTower.limBaseChange_tmul_toLimQuotients]
+
+/-- The comparison of completions on the generators given by extended currents. -/
+theorem completedEnvelopingBaseChangeHom_baseChange_envelopingι
+    (z : S ⊗[R] currentAlgebra R L) :
+    completedEnvelopingBaseChangeHom S Φ hΦ hΦs a
+        (((toCompletedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ
+          envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a).baseChange S z) =
+      toCompletedEnveloping ΦS hΦS hΦsS aS
+        (envelopingι (twoCocycleOfBilinear S (S ⊗[R] L) ΦS hΦS hΦsS) aS
+          (baseChangeHom R S L z)) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul s u => simp [coe_toCompletedEnveloping]
 
 /-- The comparison of completions is continuous on `Û`. -/
 theorem continuous_completedEnvelopingBaseChangeHom_tmul (s : S) :

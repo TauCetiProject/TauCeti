@@ -74,7 +74,7 @@ variable {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj E ⟶ Q.ob
 /-- The restriction of the classifying morphism of `q` to an affine open `V` of `T` lying over an
 affine open `W` of `X` is the point of `G(k, Γ(E, W))` over `Γ(T, V)` obtained from the kernel of
 `q` over `V` through `Γ(g^* E, V) ≃ Γ(T, V) ⊗[Γ(X, W)] Γ(E, W)`. -/
-private theorem fromSpec_grassmannianClassifyingHom {W : X.affineOpens} {V : T.affineOpens}
+theorem fromSpec_grassmannianClassifyingHom {W : X.affineOpens} {V : T.affineOpens}
     (hVW : V.val ≤ g ⁻¹ᵁ W.val) :
     letI := (g.appLE W V hVW).hom.toAlgebra
     letI := Module.compHom Γ((Modules.pullback g).obj E, V) (g.appLE W V hVW).hom

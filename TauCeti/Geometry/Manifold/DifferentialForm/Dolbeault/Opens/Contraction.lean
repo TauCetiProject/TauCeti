@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ModelSpace
+import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -16,7 +17,9 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 Constant-vector holomorphic contraction and its anticommutation with `∂bar` apply to smooth
 forms on complex normed spaces and their open subsets, in arbitrary dimension. The
 anticommutation of the ambient contraction `SmoothForm.holInterior` is the case of the whole
-space.
+space. As an application, the coefficients on constant vectors of a `∂bar`-closed form of type
+`(p,0)` on an open subset are holomorphic
+(`TauCeti.SmoothForm.IsOfType.mdifferentiable_apply_of_delBar_eq_zero`).
 -/
 
 public section
@@ -173,6 +176,36 @@ theorem delBar_holInteriorOpens {U : Opens E} (v : E)
   exact ContinuousAlternatingMap.alternatizeUncurryFin_holCurry_comp _
     (fun u ↦ (ContinuousLinearMap.complexAntilinearPartL_apply_I_smul _ u).trans
       (neg_smul I _).symm) v
+
+/-- **Holomorphic forms have holomorphic coefficients.** On an open subset `U` of a complex normed
+space, the coefficient `z ↦ η z (w₁, …, w_p)` of a `∂bar`-closed form `η` of type `(p,0)` on
+constant vectors `w₁, …, w_p` is holomorphic. -/
+theorem IsOfType.mdifferentiable_apply_of_delBar_eq_zero {U : Opens E} {p : ℕ}
+    {η : SmoothForm 𝓘(ℝ, E) U F p} (hη : η.IsOfType (ofComplexManifold E U) p 0)
+    (hd : (ofComplexManifold E U).delBar η = 0) (w : Fin p → E) :
+    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) fun z : U ↦ η.val z w := by
+  induction p with
+  | zero =>
+    rw [Subsingleton.elim w 0]
+    exact (delBar_ofComplexManifold_eq_zero_iff η).1 hd
+  | succ p ih =>
+    -- Contracting by `w 0` gives a `∂bar`-closed form of type `(p,0)` with coefficient twice
+    -- that of `η`.
+    have h := ih (isOfType_holInteriorOpens hη (w 0))
+      (by rw [delBar_holInteriorOpens, hd, map_zero, neg_zero]) (Fin.tail w)
+    have key (φ : E [⋀^Fin (p + 1)]→L[ℝ] F)
+        (hφ : φ.IsOfType (I • ContinuousLinearMap.id ℝ E) (p + 1) 0) :
+        φ w = (2⁻¹ : ℂ) • holCurry (w 0) φ (Fin.tail w) := by
+      rw [hφ.holCurry_eq_two_smul_curryLeft, smul_apply, smul_smul, inv_mul_cancel₀ two_ne_zero,
+        one_smul, ContinuousAlternatingMap.curryLeft_apply_apply]
+      exact congrArg φ (Fin.cons_self_tail w).symm
+    convert h.const_smul (2⁻¹ : ℂ) using 1
+    funext z
+    have hz := hη.apply z
+    rw [toEndomorphism_ofComplexManifold] at hz
+    rw [Pi.smul_apply, holInteriorOpens_val]
+    -- The fibre of `η` at `z` is read in its model space `E [⋀^Fin (p + 1)]→L[ℝ] F`.
+    exact key _ hz
 
 /-- Restriction to an open domain commutes with constant-vector holomorphic contraction. -/
 theorem mpullback_holInterior {U : Opens E} (v : E)
