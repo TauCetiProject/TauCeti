@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -495,15 +496,15 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 /-- **Gluing two regular Floer pairs of pants broken at an orbit.** Under the hypotheses of
-`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, with the
-end structures `J_e(t)` of class `C¹`, suppose instead of uniformly bounded right inverses along
-the pre-glued compositions that `u` and `u'` are regular: their linearized operators
-`D_u, D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric have bounded right inverses.
-Then for every large `R` there is a map `w`, of class `C^ℓ` on the plumbed sphere
-`ℂ ∖ {c_q, ψ(1), c_r}` of neck length `2R`, which solves the Floer equation of `J_R` and the plumbed
-perturbation `K_R` at every point of it and lies within `C' e^{-κ R}` of the pre-glued composition
-`w_R = preglueComposition q x u u' R` at every point of the plane. The right inverses along `w_R`
-are those of `TauCeti.SymplecticForm.`
+`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, suppose
+instead of uniformly bounded right inverses along the pre-glued compositions that `u` and `u'` are
+regular: their linearized operators `D_u, D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical
+metric have bounded right inverses. Then for every large `R` there is a map `w`, of class `C^ℓ` on
+the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck length `2R`, which solves the Floer equation of
+`J_R` and the plumbed perturbation `K_R` at every point of it and lies within `C' e^{-κ R}` of the
+pre-glued composition `w_R = preglueComposition q x u u' R` at every point of the plane. No
+regularity is assumed of the end structures `J_e(t)`: they are those of `J_R` on the neck, hence of
+class `C^ℓ`. The right inverses along `w_R` are those of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition`. -/
 theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_regular
     (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
@@ -512,7 +513,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     (hHbs : ∀ p, ContDiff ℝ (ℓ + 1) (uncurry (Hb p)))
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
     (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
@@ -607,11 +607,27 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
       calc (2 : ℕ∞) = 1 + 1 := by norm_num
         _ ≤ ℓ + 1 := by gcongr
     exact_mod_cast this
+  -- At a fixed height of the end `q` the structures `J_R` of a long neck are the end structures.
+  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
+    obtain ⟨R, hR, hTR⟩ := (hJℓ.and (eventually_ge_atTop (max T 1 + 2))).exists
+    have hs (t : ℝ) := endSign_mul_re_endCoord_positiveEndChart q (max T 1, t)
+    have hT1 := le_max_right T 1
+    refine contDiff_uncurry_of_comp_eq (χ := fun t ↦ positiveEndChart q (max T 1, t)) hR
+      ((contDiff_positiveEndChart q ℓ).comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ ?_)
+      fun t ↦ ?_
+    · have hS : positiveEndChart q (max T 1, t) ∈ thricePuncturedSphereReal :=
+        positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le hT1)
+      exact (forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).2 ⟨hS,
+        (mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
+          (mem_thricePuncturedSphereReal_iff.1 hS) (by rw [hs]; linarith)).2⟩
+    · have h := hs t
+      rw [endSign_eq_one hq, one_mul] at h
+      rw [hJb R _ (by rw [h]; linarith), hJbe _ (le_max_left T 1)]
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition ω hq hrq hr
-      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) hJe hJb hJa hJbe
-      hJae (hJℓ.mono fun R hR z hz ↦ (hR.contDiffAt (prod_mem_nhds
+      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) (hJe.of_le hℓ')
+      hJb hJa hJbe hJae (hJℓ.mono fun R hR z hz ↦ (hR.contDiffAt (prod_mem_nhds
         ((isWeight_movingEndsWeight _).isOpen.mem_nhds hz) univ_mem)).of_le hℓ')
       hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') huF hu'F hκ hux hdux hu'x hdu'x (p := p)
       hQu hQu'

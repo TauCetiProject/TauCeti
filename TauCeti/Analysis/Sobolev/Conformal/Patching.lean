@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -273,26 +274,16 @@ private theorem smul_comp_mem_testSection (hρ₁ : IsWeight U₁ ρ₁)
     (fun z ↦ β z • ξ (a⁻¹ • (z - c))) ∈ testSection V U := by
   obtain ⟨hξ2, hξc, hξU⟩ := mem_testSection_iff.1 hξ
   have hθ : Continuous fun z : ℝ × ℝ ↦ a⁻¹ • (z - c) := by fun_prop
-  have he : Continuous fun w : ℝ × ℝ ↦ c + a • w := by fun_prop
-  have hθe (z : ℝ × ℝ) : c + a • (a⁻¹ • (z - c)) = z := by
-    rw [smul_inv_smul₀ h.ne_zero, add_sub_cancel]
-  -- Off the image of the support of `ξ` the transported section vanishes.
-  have hcl : IsClosed ((fun z : ℝ × ℝ ↦ a⁻¹ • (z - c)) ⁻¹' tsupport ξ) :=
-    (isClosed_tsupport ξ).preimage hθ
-  have hsupp : tsupport (fun z ↦ β z • ξ (a⁻¹ • (z - c))) ⊆
-      tsupport β ∩ (fun z ↦ a⁻¹ • (z - c)) ⁻¹' tsupport ξ :=
-    subset_inter (tsupport_smul_subset_left β _)
-      (closure_minimal (fun z hz ↦ subset_tsupport ξ (right_ne_zero_of_smul hz)) hcl)
-  refine mem_testSection_iff.2 ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_, ?_, fun z hz ↦
-    h.mem_of_mem_tsupport z (hsupp hz).1 (hξU (hsupp hz).2)⟩
-  · by_cases hz : a⁻¹ • (z - c) ∈ tsupport ξ
-    · exact (h.contDiffOn.contDiffAt ((hρ₁.isOpen.preimage hθ).mem_nhds (hξU hz))).smul
-        (hξ2.contDiffAt.comp z (by fun_prop))
-    · refine contDiffAt_const (c := (0 : V)).congr_of_eventuallyEq ?_
-      filter_upwards [hcl.isOpen_compl.mem_nhds hz] with y hy
-      rw [image_eq_zero_of_notMem_tsupport hy, smul_zero]
-  · refine HasCompactSupport.of_support_subset_isCompact (hξc.isCompact.image he) fun z hz ↦ ?_
-    exact ⟨a⁻¹ • (z - c), subset_tsupport ξ (right_ne_zero_of_smul hz), hθe z⟩
+  have hsub : tsupport (fun z ↦ ξ (a⁻¹ • (z - c))) ⊆ (fun z ↦ a⁻¹ • (z - c)) ⁻¹' tsupport ξ :=
+    tsupport_comp_subset_preimage ξ hθ
+  have hξθ : ContDiff ℝ 2 fun z ↦ ξ (a⁻¹ • (z - c)) := hξ2.comp (by fun_prop)
+  have hc : HasCompactSupport fun z ↦ ξ (a⁻¹ • (z - c)) :=
+    hξc.comp_homeomorph ((Homeomorph.subRight c).trans
+      (Homeomorph.smulOfNeZero a⁻¹ (inv_ne_zero h.ne_zero)))
+  exact mem_testSection_iff.2 ⟨(ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
+    h.contDiffOn hξθ.contDiffOn (hρ₁.isOpen.preimage hθ) (hsub.trans (preimage_mono hξU)),
+    hc.smul_left, fun z hz ↦ h.mem_of_mem_tsupport z (tsupport_smul_subset_left β _ hz)
+      (hξU (hsub (tsupport_smul_subset_right β _ hz)))⟩
 
 /-- The jet coefficient vanishes off the support of the cutoff. -/
 private theorem jetCoeff_eq_zero_of_notMem {z : ℝ × ℝ} (hz : z ∉ tsupport β) :
@@ -316,20 +307,21 @@ private theorem orthonormalJet_smul_comp (hρ : IsWeight U ρ) (hρ₁ : IsWeigh
   have hβ : DifferentiableAt ℝ β z :=
     (h.contDiffOn.contDiffAt ((hρ₁.isOpen.preimage (by fun_prop)).mem_nhds
       (h.mem z hz hzβ))).differentiableAt two_ne_zero
+  have hη : HasFDerivAt (fun z ↦ ξ (a⁻¹ • (z - c))) (a⁻¹ • fderiv ℝ ξ (a⁻¹ • (z - c))) z := by
+    simpa [Function.comp_def] using (hξ _).hasFDerivAt.comp z hθ
+  -- The product rule is that of `cutoffCoeff`; the chain rule gives the ratio of scales.
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hz),
+    jet_smul_eq_cutoffCoeff hβ hη.differentiableAt (hρ.pos z hz), ← map_smul,
+    ← orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hz), jetCoeff, ContinuousLinearMap.comp_apply]
   have hs : √(ρ₁ (a⁻¹ • (z - c))) ≠ 0 := (Real.sqrt_pos.2 (hρ₁.pos _ (h.mem z hz hzβ))).ne'
-  have hs' : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-  have ha := h.ne_zero
-  have hd (v : ℝ × ℝ) : fderiv ℝ (fun z ↦ β z • ξ (a⁻¹ • (z - c))) z v =
-      (β z * a⁻¹) • fderiv ℝ ξ (a⁻¹ • (z - c)) v + fderiv ℝ β z v • ξ (a⁻¹ • (z - c)) := by
-    have hd := (hβ.hasFDerivAt.fun_smul ((hξ _).hasFDerivAt.comp z hθ)).fderiv
-    simp only [Function.comp_def] at hd
-    rw [hd]
-    simp [smul_smul]
-  rw [orthonormalJet_apply, orthonormalJet_apply, jetCoeff_apply, patchRatio_def, hd, hd]
+  congr 1
+  rw [orthonormalJet_apply, orthonormalJet_apply, hη.fderiv, patchRatio_def]
   set r := √(ρ₁ (a⁻¹ • (z - c)))
-  refine Prod.ext (by simp) (Prod.ext ?_ ?_) <;>
-  · simp only [Prod.smul_mk, Prod.mk_add_mk, smul_add, smul_smul]
-    congr 2 <;> field_simp
+  refine Prod.ext rfl (Prod.ext ?_ ?_) <;>
+  · simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_snd', smul_apply,
+      Prod.smul_mk, smul_smul]
+    congr 1
+    field_simp
 
 /-- The jet coefficient is at most `C + δ`. -/
 private theorem norm_jetCoeff_le (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁) (hC : 1 ≤ C)
