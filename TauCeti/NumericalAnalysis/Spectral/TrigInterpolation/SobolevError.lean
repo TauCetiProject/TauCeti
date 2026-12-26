@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.PeriodicSobolev
 public import TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Band
 import TauCeti.Algebra.Order.Ring.Int.Basic
-import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Normed.Lp.WeightedSum
 
 /-!
@@ -150,23 +149,17 @@ theorem fourierSobolevNorm_sub_fourierTrunc_le {l m : ℕ} (hl : l ≤ m) {N : �
 
 /-! ### The interpolation error -/
 
-private theorem fourierCoeffOn_sub_trigInterp (N : ℕ) {u : ℝ → ℂ}
-    (hu : IntervalIntegrable u MeasureTheory.volume 0 (2 * π)) (k : ℤ) :
-    AddCircle.fourierCoeffOn two_pi_pos (u - trigInterp N u) k =
-      AddCircle.fourierCoeffOn two_pi_pos u k -
-        if k ∈ band N then trigInterpCoeff N u k else 0 := by
-  rw [Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu
-    ((continuous_trigInterp N u).intervalIntegrable _ _), fourierCoeffOn_trigInterp]
-
-/-- On the band, the coefficient error of the interpolant is bounded by the aliases
-`k + 2Nr`, all of modulus at least `N`. -/
-private theorem eNorm_fourierCoeffOn_sub_trigInterpCoeff_le {N : ℕ} [NeZero N] {u : ℝ → ℂ}
+/-- If `u` is continuous on `[0, 2π]` with absolutely summable Fourier coefficients `cₙ` on
+`[0, 2π]`, then for `k` on the band the error `‖cₖ - aₖ‖` of the discrete coefficient is at most
+the sum of `‖c_{k + 2Nr}‖` over the `r ∈ ℤ` with `|k + 2Nr| ≥ N`, which include every `r ≠ 0`. -/
+theorem eNorm_fourierCoeffOn_sub_trigInterpCoeff_le {N : ℕ} {u : ℝ → ℂ}
     (hu : ContinuousOn u (Set.Icc 0 (2 * π)))
     (hs : Summable fun n ↦ ‖AddCircle.fourierCoeffOn two_pi_pos u n‖) {k : ℤ}
     (hk : k ∈ band N) :
     ‖AddCircle.fourierCoeffOn two_pi_pos u k - trigInterpCoeff N u k‖ₑ ≤
       ∑' r : ℤ, if (N : ℤ) ≤ |k + r * (2 * N)| then
         ‖AddCircle.fourierCoeffOn two_pi_pos u (k + r * (2 * N))‖ₑ else 0 := by
+  have : NeZero N := ⟨by rintro rfl; simp at hk⟩
   set c := AddCircle.fourierCoeffOn two_pi_pos u
   have hsum := (hasSum_trigInterpCoeff (N := N) hu hs k).sub (hasSum_ite_eq (0 : ℤ) (c k))
   push_cast at hsum
@@ -209,7 +202,6 @@ private theorem ofReal_mul_sq_fourierCoeffOn_sub_trigInterp_le {l m N : ℕ} (hl
           (∑' r : ℤ, if (N : ℤ) ≤ |k + r * (2 * N)| then
             ‖AddCircle.fourierCoeffOn two_pi_pos u (k + r * (2 * N))‖ₑ else 0) ^ 2
         else 0 := by
-  have : NeZero N := ⟨hN.ne'⟩
   rw [fourierCoeffOn_sub_trigInterp N (hu.intervalIntegrable_of_Icc two_pi_pos.le)]
   split_ifs with hk
   -- On the band the error is a sum of aliases.
