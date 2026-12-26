@@ -71,7 +71,7 @@ theorem isCentral_iff_leviDefiningHopfIdeal_eq_bot :
       rw [mem_levi_iff, conjugate_apply, h.eq, mul_inv_cancel_right]
     rw [← quotientPointsSubgroup_leviDefiningHopfIdeal a (.of R H),
       CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hmem
-    exact bot_unique fun x hx ↦ hmem x hx
+    exact bot_unique fun x hx ↦ HopfIdeal.mem_bot.mpr (by simpa using hmem x hx)
   · intro h
     rw [HopfAlgebra.isCentralPoint_def]
     intro B _ _ φ g

@@ -58,8 +58,13 @@ they are local for.
   orthogonal of the essential image.
 * `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
   localization.
-* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
+* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
+  `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
   reflection are the local ones.
+* `CategoryTheory.ObjectProperty.isoOfIsLocal`: two local morphisms with the same source, to objects
+  satisfying the property, have isomorphic targets.
+* `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
+  is local if the other summands are left orthogonal.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
 
 ## References
@@ -89,14 +94,19 @@ variable {C : Type*} [Category* C]
 namespace ObjectProperty
 
 /-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
+satisfying `P` exactly when `L` sends it to an isomorphism. -/
+theorem isLocal_iff_isIso_leftAdjoint_map {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
+    P.isLocal f ↔ IsIso (L.map f) := by
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocal_iff_isIso_map adj f
+
+/-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
 satisfying `P` exactly when the reflection `L ⋙ P.ι` sends it to an isomorphism. -/
 theorem isLocal_iff_isIso_comp_ι_map {P : ObjectProperty C}
     {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
-    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) := by
-  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  have h := isLocal_iff_isIso_map adj f
-  simp only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] at h
-  exact h.trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
+    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) :=
+  (isLocal_iff_isIso_leftAdjoint_map adj f).trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
 
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/
@@ -155,6 +165,87 @@ theorem existsUnique_natIso_of_isLocal (hL : ∀ X, P (L.obj X)) {η' : F ⟶ G}
       (by rw [reassoc_of% hψ, hφ]) (Category.comp_id η')
 
 end NatTrans
+
+section Iso
+
+variable {P : ObjectProperty C} {X Y Y' : C} {f : X ⟶ Y} {f' : X ⟶ Y'} (hf : P.isLocal f)
+  (hf' : P.isLocal f') (hY : P Y) (hY' : P Y')
+
+/-- Composing a `P`-local morphism `f` with the factorization of `g` through `f` gives `g`. -/
+@[reassoc (attr := simp)]
+theorem isLocal.comp_homEquiv_symm_apply (g : X ⟶ Y') : f ≫ (hf.homEquiv Y' hY').symm g = g :=
+  (hf.homEquiv Y' hY').apply_symm_apply g
+
+/-- **Uniqueness of the target of a local morphism.** Two `P`-local morphisms `f : X ⟶ Y` and
+`f' : X ⟶ Y'` to objects satisfying `P` have isomorphic targets. The isomorphism is compatible with
+`f` and `f'` (`CategoryTheory.ObjectProperty.comp_isoOfIsLocal_hom`), and it is the only one, since
+`f` is `P`-local. -/
+noncomputable def isoOfIsLocal : Y ≅ Y' where
+  hom := (hf.homEquiv Y' hY').symm f'
+  inv := (hf'.homEquiv Y hY).symm f
+  hom_inv_id := (hf.homEquiv Y hY).injective (by simp)
+  inv_hom_id := (hf'.homEquiv Y' hY').injective (by simp)
+
+/-- The isomorphism between the targets of two local morphisms sends the first to the second. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_hom : f ≫ (isoOfIsLocal hf hf' hY hY').hom = f' := by
+  simp [isoOfIsLocal]
+
+/-- The inverse of the isomorphism between the targets of two local morphisms sends the second to
+the first. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f := by
+  simp [isoOfIsLocal]
+
+/-- The isomorphism from the target of a local morphism to itself is the identity. -/
+@[simp]
+theorem isoOfIsLocal_self : isoOfIsLocal hf hf hY hY = Iso.refl Y :=
+  Iso.ext ((hf Y hY).1 (by simp))
+
+/-- The inverse of the isomorphism between the targets of two local morphisms is the isomorphism for
+the two morphisms in the other order. -/
+@[simp]
+theorem isoOfIsLocal_symm : (isoOfIsLocal hf hf' hY hY').symm = isoOfIsLocal hf' hf hY' hY :=
+  Iso.ext ((hf' Y hY).1 (by simp))
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[reassoc (attr := simp)]
+theorem isoOfIsLocal_hom_comp_hom {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    (isoOfIsLocal hf hf' hY hY').hom ≫ (isoOfIsLocal hf' hf'' hY' hY'').hom =
+      (isoOfIsLocal hf hf'' hY hY'').hom :=
+  (hf Y'' hY'').1 (by simp)
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[simp]
+theorem isoOfIsLocal_trans {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    isoOfIsLocal hf hf' hY hY' ≪≫ isoOfIsLocal hf' hf'' hY' hY'' =
+      isoOfIsLocal hf hf'' hY hY'' :=
+  Iso.ext (by simp)
+
+/-- The isomorphism between the targets of two local morphisms is natural: morphisms `v : Y ⟶ Z` and
+`v' : Y' ⟶ Z'` over the same morphism `u` of the sources commute with the isomorphisms. -/
+@[reassoc]
+theorem isoOfIsLocal_hom_naturality {W Z Z' : C} {g : W ⟶ Z} {g' : W ⟶ Z'} (hg : P.isLocal g)
+    (hg' : P.isLocal g') (hZ : P Z) (hZ' : P Z') {u : X ⟶ W} {v : Y ⟶ Z} {v' : Y' ⟶ Z'}
+    (h : f ≫ v = u ≫ g) (h' : f' ≫ v' = u ≫ g') :
+    v ≫ (isoOfIsLocal hg hg' hZ hZ').hom = (isoOfIsLocal hf hf' hY hY').hom ≫ v' :=
+  (hf Z' hZ').1 (by simp [reassoc_of% h, h'])
+
+end Iso
+
+/-- The projection of a biproduct to the summand `X j` is `P`-local if the other summands have no
+nonzero morphisms to objects satisfying `P`. -/
+theorem isLocal_biproduct_π [HasZeroMorphisms C] {P : ObjectProperty C} {ι : Type*} {X : ι → C}
+    [HasBiproduct X] {j : ι} (hX : ∀ i ≠ j, P.leftOrthogonal (X i)) :
+    P.isLocal (biproduct.π X j) := by
+  classical
+  refine fun N hN ↦ ⟨fun f g hfg ↦ (cancel_epi (biproduct.π X j)).1 hfg, fun f ↦
+    ⟨biproduct.ι X j ≫ f, biproduct.hom_ext' _ _ fun i ↦ ?_⟩⟩
+  by_cases hij : i = j
+  · subst hij
+    simp
+  · dsimp only
+    rw [biproduct.ι_π_ne_assoc _ hij, zero_comp, hX i hij (biproduct.ι X i ≫ f) hN]
 
 end ObjectProperty
 
