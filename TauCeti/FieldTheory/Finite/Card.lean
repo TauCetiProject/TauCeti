@@ -87,8 +87,8 @@ theorem natCast_natCard_ne_zero {K : Type*} [Field K] [Finite K] {p : ℕ}
     (Nat.card K : R) ≠ 0 := by
   rw [Ne, CharP.cast_eq_zero_iff R p, natCard_eq_ringChar_pow_log K]
   intro h
-  refine one_ne_zero (α := R) ?_
-  rw [← Nat.cast_one, CharP.cast_eq_zero_iff R p, ← Nat.Coprime.eq_one_of_dvd (hp.pow_right _) h]
+  obtain rfl : p = 1 := (hp.pow_right _).eq_one_of_dvd h
+  exact one_ne_zero (α := R) (Nat.cast_one.symm.trans (CharP.cast_eq_zero R 1))
 
 /-- A commutative domain with `p ^ f` elements, `p` prime, has characteristic `p`. This is the
 `Nat.card` form of Mathlib's `charP_of_card_eq_prime_pow`; the cardinality equation already makes

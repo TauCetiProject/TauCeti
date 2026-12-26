@@ -97,7 +97,7 @@ def charpolyOn (S : Set G) (P : G → Λ[X])
     · rw [← RingHom.coe_coe, ← Polynomial.coeff_map, h₁', Polynomial.coeff_map]
     · rw [← RingHom.coe_coe, ← Polynomial.coeff_map, h₂', Polynomial.coeff_map]
   smul_mem' a ρ hρ := mem_charpolyOnSubfunctor_obj_iff.mpr fun g hg ↦ by
-    rw [Lift.smul_apply, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj]
+    simp only [Lift.smul_apply, Units.val_mul, coe_units_inv, charpoly_units_conj]
     exact mem_charpolyOnSubfunctor_obj_iff.mp hρ g hg
 
 variable {S : Set G} {P : G → Λ[X]}

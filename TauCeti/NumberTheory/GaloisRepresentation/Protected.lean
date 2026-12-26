@@ -162,7 +162,7 @@ variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
 include h hc hp
 
 /-- Away from the residue characteristic, a locally constant protected representation is trivial on
-wild inertia: inertia acts through elements of `p`-power order. -/
+wild inertia. -/
 theorem wildInertiaSubgroup_le_ker : wildInertiaSubgroup K ≤ ρ.ker :=
   wildInertiaSubgroup_le_ker_of_pow_eq_one hc (hp.pow_left (Fintype.card n))
     (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
