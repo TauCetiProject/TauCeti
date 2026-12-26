@@ -15,7 +15,8 @@ For a Lie groupoid `C`, `TauCeti.LieGroupoidActionCat I J C` is the category who
 smooth actions of `C` (`TauCeti.IsLieGroupoidAction`) on smooth maps `p : X → C` out of manifolds
 without boundary modelled on finite-dimensional real normed spaces, each with its own model, and
 whose morphisms are the smooth equivariant maps (`TauCeti.GroupoidAction.IsEquivariant`). An
-equivariant diffeomorphism is an isomorphism (`TauCeti.LieGroupoidActionCat.isoOfDiffeomorph`).
+equivariant diffeomorphism is an isomorphism (`TauCeti.LieGroupoidActionCat.isoOfDiffeomorph`), and
+every isomorphism is one (`TauCeti.LieGroupoidActionCat.diffeomorphOfIso`).
 
 ## Main definitions
 
@@ -24,6 +25,8 @@ equivariant diffeomorphism is an isomorphism (`TauCeti.LieGroupoidActionCat.isoO
 * `TauCeti.LieGroupoidActionCat.Hom`: smooth equivariant maps, the morphisms.
 * `TauCeti.LieGroupoidActionCat.isoOfDiffeomorph`: the isomorphism given by an equivariant
   diffeomorphism.
+* `TauCeti.LieGroupoidActionCat.diffeomorphOfIso`: the equivariant diffeomorphism given by an
+  isomorphism.
 -/
 
 public section
@@ -92,6 +95,12 @@ instance : FunLike (Hom X Y) X Y where
 @[simp]
 theorem Hom.coe_toContMDiffMap (f : Hom X Y) : ⇑f.toContMDiffMap = f := rfl
 
+/-- A morphism built from an equivariant smooth map is that map. -/
+@[simp]
+theorem Hom.coe_mk (f : C^∞⟮X.modelWithCorners, X; Y.modelWithCorners, Y⟯)
+    (hf : GroupoidAction.IsEquivariant X.anchor Y.anchor f) : ⇑(⟨f, hf⟩ : Hom X Y) = f :=
+  rfl
+
 /-- The identity of a smooth action. -/
 @[expose] protected def Hom.id (X : LieGroupoidActionCat.{u, v, w} I J C) : Hom X X :=
   ⟨ContMDiffMap.id, .id⟩
@@ -122,13 +131,68 @@ theorem comp_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) : (f ≫ g) x = g (f x) :
 theorem hom_ext {f g : X ⟶ Y} (h : ∀ x, f x = g x) : f = g := DFunLike.ext (F := Hom X Y) _ _ h
 
 /-- The isomorphism of smooth actions given by an equivariant diffeomorphism. -/
-@[expose, simps]
+@[expose]
 def isoOfDiffeomorph (e : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y)
     (he : GroupoidAction.IsEquivariant X.anchor Y.anchor e) : X ≅ Y where
   hom := ⟨e.toContMDiffMap, he⟩
   inv := ⟨e.symm.toContMDiffMap, GroupoidAction.IsEquivariant.symm (e := e.toEquiv) he⟩
   hom_inv_id := hom_ext e.symm_apply_apply
   inv_hom_id := hom_ext e.apply_symm_apply
+
+/-- The isomorphism given by an equivariant diffeomorphism is that diffeomorphism. -/
+@[simp]
+theorem isoOfDiffeomorph_hom_apply (e : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y)
+    (he : GroupoidAction.IsEquivariant X.anchor Y.anchor e) (x : X) :
+    (isoOfDiffeomorph e he).hom x = e x :=
+  rfl
+
+/-- The inverse of the isomorphism given by an equivariant diffeomorphism is the inverse
+diffeomorphism. -/
+@[simp]
+theorem isoOfDiffeomorph_inv_apply (e : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y)
+    (he : GroupoidAction.IsEquivariant X.anchor Y.anchor e) (y : Y) :
+    (isoOfDiffeomorph e he).inv y = e.symm y :=
+  rfl
+
+/-- The diffeomorphism given by an isomorphism of smooth actions. It is equivariant
+(`TauCeti.LieGroupoidActionCat.isEquivariant_diffeomorphOfIso`). -/
+@[expose]
+def diffeomorphOfIso (i : X ≅ Y) : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y where
+  toFun := i.hom
+  invFun := i.inv
+  left_inv x := congrArg (fun f : X ⟶ X ↦ f x) i.hom_inv_id
+  right_inv y := congrArg (fun f : Y ⟶ Y ↦ f y) i.inv_hom_id
+  contMDiff_toFun := i.hom.toContMDiffMap.contMDiff
+  contMDiff_invFun := i.inv.toContMDiffMap.contMDiff
+
+/-- The diffeomorphism of an isomorphism is its forward map. -/
+@[simp]
+theorem diffeomorphOfIso_apply (i : X ≅ Y) (x : X) : diffeomorphOfIso i x = i.hom x :=
+  rfl
+
+/-- The inverse of the diffeomorphism of an isomorphism is its inverse map. -/
+@[simp]
+theorem diffeomorphOfIso_symm_apply (i : X ≅ Y) (y : Y) : (diffeomorphOfIso i).symm y = i.inv y :=
+  rfl
+
+/-- The diffeomorphism given by an isomorphism of smooth actions is equivariant. -/
+theorem isEquivariant_diffeomorphOfIso (i : X ≅ Y) :
+    GroupoidAction.IsEquivariant X.anchor Y.anchor (diffeomorphOfIso i) :=
+  i.hom.isEquivariant
+
+/-- An isomorphism of smooth actions is the isomorphism given by its diffeomorphism. -/
+@[simp]
+theorem isoOfDiffeomorph_diffeomorphOfIso (i : X ≅ Y) :
+    isoOfDiffeomorph (diffeomorphOfIso i) (isEquivariant_diffeomorphOfIso i) = i :=
+  rfl
+
+/-- The diffeomorphism of the isomorphism given by an equivariant diffeomorphism is that
+diffeomorphism. -/
+@[simp]
+theorem diffeomorphOfIso_isoOfDiffeomorph (e : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y)
+    (he : GroupoidAction.IsEquivariant X.anchor Y.anchor e) :
+    diffeomorphOfIso (isoOfDiffeomorph e he) = e :=
+  rfl
 
 end LieGroupoidActionCat
 

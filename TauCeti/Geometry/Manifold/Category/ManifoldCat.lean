@@ -21,12 +21,15 @@ contains manifolds of every dimension and the smooth maps between them.
 * `TauCeti.ManifoldCat` and `TauCeti.ManifoldCat.of`: bundled manifolds and their constructor.
 * `TauCeti.ManifoldCat.Hom.hom`, `TauCeti.ManifoldCat.ofHom`: conversions between categorical
   morphisms and smooth maps.
-* `TauCeti.ManifoldCat.isoOfDiffeomorph`: the isomorphism given by a diffeomorphism.
+* `TauCeti.ManifoldCat.isoOfDiffeomorph`, `TauCeti.ManifoldCat.diffeomorphOfIso`: the isomorphism
+  given by a diffeomorphism, and conversely.
+* `TauCeti.ManifoldCat.isoEquivDiffeomorph`: isomorphisms are the diffeomorphisms.
 
 ## References
 
 * Mathlib's `ModelWithCorners.MfldCat` (`Mathlib.Geometry.Manifold.Category.MfldCat.OfModel`, by
-  Jack McCarthy), for the concrete-category setup and the isomorphism given by a diffeomorphism.
+  Jack McCarthy), for the concrete-category setup and the correspondence between isomorphisms and
+  diffeomorphisms.
 * `TauCeti.LieGroupCat` (`TauCeti.Geometry.Lie.Category`), for bundling a model with each object.
 -/
 
@@ -155,6 +158,34 @@ def isoOfDiffeomorph (e : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners�
   inv := ofHom e.symm.toContMDiffMap
   hom_inv_id := hom_ext <| ContMDiffMap.ext e.symm_apply_apply
   inv_hom_id := hom_ext <| ContMDiffMap.ext e.apply_symm_apply
+
+/-- The diffeomorphism given by an isomorphism of bundled manifolds. -/
+@[expose]
+def diffeomorphOfIso (i : X ≅ Y) : X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y where
+  toFun := i.hom
+  invFun := i.inv
+  left_inv x := congrArg (fun f : X ⟶ X ↦ f.hom x) i.hom_inv_id
+  right_inv y := congrArg (fun f : Y ⟶ Y ↦ f.hom y) i.inv_hom_id
+  contMDiff_toFun := i.hom.hom.contMDiff
+  contMDiff_invFun := i.inv.hom.contMDiff
+
+/-- The diffeomorphism of an isomorphism is its forward map. -/
+@[simp]
+theorem diffeomorphOfIso_apply (i : X ≅ Y) (x : X) : diffeomorphOfIso i x = i.hom x :=
+  rfl
+
+/-- The inverse of the diffeomorphism of an isomorphism is its inverse map. -/
+@[simp]
+theorem diffeomorphOfIso_symm_apply (i : X ≅ Y) (y : Y) : (diffeomorphOfIso i).symm y = i.inv y :=
+  rfl
+
+/-- Isomorphisms of bundled manifolds are the diffeomorphisms. -/
+@[expose, simps]
+def isoEquivDiffeomorph : (X ≅ Y) ≃ (X ≃ₘ^∞⟮X.modelWithCorners, Y.modelWithCorners⟯ Y) where
+  toFun := diffeomorphOfIso
+  invFun := isoOfDiffeomorph
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 end ManifoldCat
 

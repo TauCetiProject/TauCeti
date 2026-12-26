@@ -305,6 +305,11 @@ theorem equivalence_counitIso_inv_app (F : ManifoldCat.{u, 0, 0}) :
     (equivalence I m₀).counitIso.inv.app F = (counitIso I m₀ F).inv :=
   rfl
 
+/-- Taking the fibre over `m₀` is an equivalence from smooth actions of the pair groupoid to
+manifolds. -/
+instance isEquivalence_fiberFunctor : (fiberFunctor.{u, v, w} I m₀).IsEquivalence :=
+  (equivalence I m₀).isEquivalence_functor
+
 /-- Over a nonempty base, `F ↦ M × F` is an equivalence onto the smooth actions of the pair
 groupoid. -/
 instance isEquivalence_prodFunctor [Nonempty M] :
