@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -17,6 +16,7 @@ import TauCeti.Analysis.Polynomial.OneSidedApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
+import TauCeti.Analysis.SpecificLimits.Cesaro.Tauberian
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -28,16 +28,17 @@ of `ζ` at `s = 1` and the limit of the logarithmic means of `μ` determine each
 
 `lim_(s ↓ 1) (s - 1) ζ(s) = L  ↔  lim_(N → ∞) (log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ = L`,
 
-provided `ζ(s)` converges for every `s > 1`. Convergence of `ζ`, or of the logarithmic means, forces
-`μⱼ ≥ 0`. This is the analytic input that identifies the
+provided `ζ(s)` converges for every `s > 1`. This is the analytic input that identifies the
 Dixmier trace of a positive operator in the logarithmic ideal `L^(1,∞)` with the residue of its
-zeta function. Convergence of `ζ` holds in particular when the logarithmic means are bounded,
-which is the membership condition for `L^(1,∞)`.
+zeta function. Convergence of `ζ` holds in particular when `μ` is nonnegative and the logarithmic
+means are bounded, which is the membership condition for `L^(1,∞)`. Convergence of `ζ`, or of the
+logarithmic means, forces `μⱼ ≥ 0`.
 
 ## Main declarations
 
-* `TauCeti.summable_rpow_of_sum_le_mul_log`: bounded logarithmic means make `∑ⱼ μⱼ ^ s` converge
-  for every `s > 1`.
+* `TauCeti.summable_rpow_of_sum_le_mul_log`: for nonnegative `μ`, bounded logarithmic means make
+  `∑ⱼ μⱼ ^ s` converge for every `s > 1`.
+* `TauCeti.nonneg_of_tendsto_sum_div_log`: convergent logarithmic means force `μⱼ ≥ 0`.
 * `TauCeti.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log`: convergent logarithmic means
   give the same residue of the zeta function (the Abelian direction).
 * `TauCeti.tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow`: a residue of the zeta function
@@ -46,8 +47,9 @@ which is the membership condition for `L^(1,∞)`.
 
 ## Implementation notes
 
-Both directions pass through the *level sums* `M(x) = ∑_(μⱼ ≥ exp (-x)) μⱼ`, which grow like
-`L x` exactly when the logarithmic means tend to `L`; monotonicity of `μ` is what makes the two
+Both directions first show that `μ` is nonnegative. They then pass through the *level sums*
+`M(x) = ∑_(μⱼ ≥ exp (-x)) μⱼ`, which for nonnegative `μ` grow like `L x` exactly when the
+logarithmic means tend to `L`; monotonicity of `μ` is what makes the two
 normalizations comparable. In the level variable the zeta function is a Laplace–Stieltjes
 transform, `ζ(1 + ε) = ∑ⱼ μⱼ exp (-ε (-log μⱼ))`, so:
 
@@ -130,28 +132,24 @@ private lemma tendsto_sum_div_of_tendsto_sum_div_log {L : ℝ}
   have hlog0 : 0 < log ((N : ℝ) + 2) := log_pos (by linarith [N.cast_nonneg (α := ℝ)])
   field_simp
 
-/-- If the logarithmic means of an antitone sequence converge, the sequence is nonnegative: an entry
-`μ k < 0` would bound the later entries, and the arithmetic means would not tend to `0`. -/
-private lemma nonneg_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
-    (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L))
-    (k : ℕ) : 0 ≤ μ k := by
-  have hν : Tendsto (fun j ↦ max (μ j) (μ k)) atTop (𝓝 (μ k)) :=
-    tendsto_const_nhds.congr' <| (eventually_ge_atTop k).mono fun j hj ↦ (max_eq_right (hμ hj)).symm
-  refine le_of_tendsto_of_tendsto' (tendsto_sum_div_of_tendsto_sum_div_log h)
-    ((tendsto_add_atTop_iff_nat 1).2 hν.cesaro) fun N ↦ ?_
-  rw [div_eq_inv_mul, Nat.cast_add_one]
-  gcongr
-  exact le_max_left _ _
-
-/-- If the logarithmic means converge, then `μ` tends to `0`. -/
+/-- If the logarithmic means of an antitone sequence converge, then the sequence tends to `0`. -/
 private lemma tendsto_zero_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto μ atTop (𝓝 0) := by
-  refine squeeze_zero (nonneg_of_tendsto_sum_div_log hμ h) (fun N ↦ ?_)
-    (tendsto_sum_div_of_tendsto_sum_div_log h)
-  rw [le_div_iff₀ (by positivity), mul_comm]
-  simpa using card_nsmul_le_sum (range (N + 1)) μ (μ N) fun j hj ↦
-    hμ (Nat.lt_succ_iff.1 (mem_range.1 hj))
+  have hc : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ i ∈ range N, -μ i) atTop (𝓝 0) := by
+    refine (tendsto_add_atTop_iff_nat 1).1 ?_
+    have hneg := (tendsto_sum_div_of_tendsto_sum_div_log h).neg
+    rw [neg_zero] at hneg
+    refine hneg.congr fun N ↦ ?_
+    rw [sum_neg_distrib, Nat.cast_add_one]
+    ring
+  simpa using (tendsto_of_cesaro_of_sub_le (K := 0) hc fun j k _ hjk ↦ by simpa using hμ hjk).neg
+
+/-- If the logarithmic means of an antitone sequence converge, then the sequence is nonnegative. -/
+theorem nonneg_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
+    (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L))
+    (k : ℕ) : 0 ≤ μ k :=
+  hμ.le_of_tendsto (tendsto_zero_of_tendsto_sum_div_log hμ h) k
 
 /-! ### Level sums against logarithmic means -/
 
@@ -817,8 +815,8 @@ private lemma tendsto_rpow_nhdsGT_one {c : ℝ} (hc : 0 < c) :
 
 /-- **Abelian direction of the logarithmic Tauberian theorem.** If the logarithmic means
 `(log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ` of an antitone sequence tend to `L`, then so does
-`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative since the means
-converge. The series converges for `s > 1` by `summable_rpow_of_sum_le_mul_log`. -/
+`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative by `nonneg_of_tendsto_sum_div_log`,
+so the series converges for `s > 1` by `summable_rpow_of_sum_le_mul_log`. -/
 theorem tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto (fun s : ℝ ↦ (s - 1) * ∑' j, μ j ^ s) (𝓝[>] 1) (𝓝 L) := by
