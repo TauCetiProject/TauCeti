@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
+public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
@@ -62,6 +63,8 @@ faithful flatness of its finite-type stages.
   `∏ s ∈ t, R[1/s]` is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
+* `RingHom.FaithfullyFlat.isLocalizationAway_lift`: a flat ring homomorphism whose image on prime
+  spectra is the basic open set `D(a)` is faithfully flat over the localization at `a`.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
   subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
   and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
@@ -176,6 +179,26 @@ theorem of_flat_of_forall_isMaximal_mem_range_comap {R S : Type*} [CommRing R] [
   rw [Ideal.smul_top_eq_map, hmq]
   exact (Submodule.restrictScalars_eq_top_iff _ _ _).ne.mpr
     fun htop ↦ q.isPrime.ne_top <| top_le_iff.mp <| htop ▸ Ideal.map_comap_le
+
+/-- **A flat ring homomorphism is faithfully flat over its image if the image is a basic open set.**
+Let the image of `f : R →+* S` on prime spectra be `D(a)`, and let `B` be the localization of `R`
+at `a`. Then `f a` is a unit, and the induced homomorphism `B →+* S` is faithfully flat. -/
+theorem isLocalizationAway_lift {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : f.Flat) {a : R}
+    (ha : Set.range (PrimeSpectrum.comap f) = PrimeSpectrum.basicOpen a)
+    (B : Type*) [CommRing B] [Algebra R B] [IsLocalization.Away a B] :
+    (IsLocalization.Away.lift (S := B) a
+      ((PrimeSpectrum.range_comap_subset_basicOpen_iff f a).1 ha.subset)).FaithfullyFlat := by
+  have hu := (PrimeSpectrum.range_comap_subset_basicOpen_iff f a).1 ha.subset
+  have hc : (IsLocalization.Away.lift (S := B) a hu).comp (algebraMap R B) = f :=
+    IsLocalization.Away.lift_comp a hu
+  refine iff_flat_and_comap_surjective.2 ⟨
+    (RingHom.flat_comp_algebraMap_iff_of_isLocalization (.powers a)).1 (by rwa [hc]), fun p ↦ ?_⟩
+  obtain ⟨q, hq⟩ : PrimeSpectrum.comap (algebraMap R B) p ∈ Set.range (PrimeSpectrum.comap f) := by
+    rw [ha, ← PrimeSpectrum.localization_away_comap_range B a]
+    exact ⟨p, rfl⟩
+  refine ⟨q, PrimeSpectrum.localization_comap_injective B (.powers a) ?_⟩
+  rw [← PrimeSpectrum.comap_comp_apply, hc, hq]
 
 /-- **A finite product of flat ring homomorphisms is faithfully flat as soon as no maximal ideal
 becomes the unit ideal under every factor.** No single `f i` need be faithfully flat: each maximal
