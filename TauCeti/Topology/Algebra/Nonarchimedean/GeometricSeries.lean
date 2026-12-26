@@ -116,12 +116,14 @@ theorem IsTopologicallyNilpotent.isUnit_one_add {a : A} (ha : IsTopologicallyNil
   rw [← sub_neg_eq_add]
   exact ha.neg.isUnit_one_sub
 
-omit [T2Space A] [CompleteSpace A] in
 /-- If `p` is a unit and `p b = 1 - a` with `a` topologically nilpotent, then the inverse of `p` is
 the convergent series `∑ b aⁿ`. As `p` is assumed to be a unit, the ring need not be complete. -/
-theorem IsTopologicallyNilpotent.hasSum_ringInverse_of_mul_eq_one_sub {a b p : A}
+theorem IsTopologicallyNilpotent.hasSum_ringInverse_of_mul_eq_one_sub {R : Type*} [Ring R]
+    [TopologicalSpace R] [SeparatelyContinuousMul R] [NonarchimedeanAddGroup R] {a b p : R}
     (ha : IsTopologicallyNilpotent a) (hp : IsUnit p) (h : p * b = 1 - a) :
     HasSum (fun n : ℕ ↦ b * a ^ n) p⁻¹ʳ := by
+  let : UniformSpace R := IsTopologicalAddGroup.rightUniformSpace R
+  have : IsUniformAddGroup R := isUniformAddGroup_of_addCommGroup
   have hcauchy : CauchySeq fun s : Finset ℕ ↦ ∑ n ∈ s, b * a ^ n :=
     NonarchimedeanAddGroup.cauchySeq_sum_of_tendsto_cofinite_zero <| by
       simpa [Nat.cofinite_eq_atTop] using ha.const_mul b

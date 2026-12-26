@@ -157,7 +157,8 @@ example : (fromPoly (Localization.Away ((2 : ℕ) : ℤ)) {2} (1 - X))⁻¹ʳ �
     (isUnit_fromPoly_one_sub_X_iff.1 (IsUnit.of_mul_eq_one _ hmul) 2 rfl).2 Nat.prime_two.isPrimePow
 
 /-- `2 - q` is a unit of `R[q]^{1}`, as `Φ₁(2) = 1`, and its inverse is the geometric series
-`∑_{k ≥ 0} (q - 1) ^ k`. Over `ℤ` it is not a unit at the orders one and two, as `Φ₂(2) = 3`. -/
+`∑_{k ≥ 0} (q - 1) ^ k`. Over `ℤ` it is not a unit of `ℤ[q]^{1, 2}`, as `Φ₂(2) = 3` is not a unit.
+-/
 example (R : Type*) [CommRing R] :
     HasSum (fun k : ℕ ↦ fromPoly R {1} ((X - 1) ^ k)) (fromPoly R {1} (C 2 - X))⁻¹ʳ ∧
       IsUnit (fromPoly R {1} (C 2 - X)) ∧ ¬IsUnit (fromPoly ℤ {1, 2} (C 2 - X)) := by
