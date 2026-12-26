@@ -31,10 +31,18 @@ open Multiset
 def twistString (n : ℕ) : Multiset ℤ :=
   (range (n + 1)).map fun j : ℕ => (n : ℤ) - 2 * j
 
+/-- Write the twists in terms of the index of the isobaric summand. -/
+theorem twistString_def (n : ℕ) :
+    twistString n = (range (n + 1)).map fun j : ℕ => (n : ℤ) - 2 * j := (rfl)
+
+/-- A block contributes as many twists as its dimension. -/
+@[simp] theorem card_twistString (n : ℕ) : (twistString n).card = n + 1 := by
+  simp [twistString_def]
+
 /-- A doubled exponent occurs precisely within the endpoints and in their parity class. -/
-theorem mem_twistString {n : ℕ} {k : ℤ} :
+@[simp] theorem mem_twistString {n : ℕ} {k : ℤ} :
     k ∈ twistString n ↔ -(n : ℤ) ≤ k ∧ k ≤ n ∧ ((n : ℤ) - k) % 2 = 0 := by
-  simp only [twistString, mem_map, mem_range]
+  simp only [twistString_def, mem_map, mem_range]
   constructor
   · rintro ⟨j, hj, rfl⟩
     omega
@@ -43,7 +51,7 @@ theorem mem_twistString {n : ℕ} {k : ℤ} :
 
 /-- A single block contributes once at each of its doubled exponents. -/
 theorem nodup_twistString (n : ℕ) : (twistString n).Nodup := by
-  unfold twistString
+  rw [twistString_def]
   apply Nodup.map _ (nodup_range _)
   intro i j h
   dsimp at h
