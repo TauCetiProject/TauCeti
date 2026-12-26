@@ -30,8 +30,8 @@ The convention matters: with the symbol of the older literature, defined when `1
 the third entry of D2 would be `s + t + r s t`.
 
 Over an ordered field, such as `ℚ` or `ℝ`, the symbol `⟨-1, -2⟩` is the class `{-1, -1}`, which is
-not zero. Hence `⟨-1, -2⟩` is nonzero in `D(R)` for every commutative ring `R` in which `-1` is not
-a sum of squares. In the older convention `(-1, -2)` would give `⟨1, -2⟩ = 0`.
+not zero. Hence `⟨-1, -2⟩` is nonzero in `K₂(R)`, and so in `D(R)`, for every commutative ring `R`
+in which `-1` is not a sum of squares. In the older convention `(-1, -2)` would give `⟨1, -2⟩ = 0`.
 -/
 
 public section
@@ -82,29 +82,31 @@ example : DennisSteinGroup.toAlgebraicK2 (ZMod 4) (.symbol 2 2) =
 
 section Semireal
 
-/-- `⟨-1, -2⟩` is nonzero in `D(R)` for a semireal commutative ring `R`, such as an ordered field.
-Such a ring has a homomorphism to an ordered field, where `⟨-1, -2⟩ = {-1, -1}`. -/
-theorem symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
-    DennisSteinGroup.symbol (-1 : R) (-2) ≠ 0 := by
+/-- The Dennis–Stein symbol `⟨-1, -2⟩` is nontrivial in `K₂(R)` for a semireal commutative ring `R`,
+such as an ordered field. Such a ring has a homomorphism to an ordered field, where
+`⟨-1, -2⟩ = {-1, -1}`. -/
+theorem toAlgebraicK2_symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
+    DennisSteinGroup.toAlgebraicK2 R (.symbol (-1) (-2)) ≠ 0 := by
   intro h₀
   obtain ⟨P, hP⟩ := isSemireal_iff_exists_isOrdering.1 ‹IsSemireal R›
   obtain ⟨F, _, _, _, _, φ, -⟩ := (Subsemiring.isOrdering_iff_exists_ringHom P).1 hP
   have hR : IsUnit (1 - (-1 : R) * -2) := ⟨-1, by push_cast; ring⟩
   have h : DennisSteinGroup.symbol (-1 : F) (-2) = 0 := by
-    simpa [DennisSteinGroup.map_symbol φ hR, map_ofNat φ 2] using
-      congrArg (DennisSteinGroup.map φ) h₀
+    refine (DennisSteinGroup.toAlgebraicK2_bijective F).injective ?_
+    have := DennisSteinGroup.map_toAlgebraicK2 φ (.symbol (-1) (-2))
+    rw [h₀, DennisSteinGroup.map_symbol φ hR, map_neg, map_neg, map_one, map_ofNat] at this
+    rw [← this, toMul_zero, map_one, ofMul_one, map_zero]
   have h' : SymbolGroup.symbol (-1 : Fˣ) (-1) = 0 := by
     simpa [h, one_add_one_eq_two] using
       (DennisSteinGroup.equivSymbolGroup_toDennisSteinGroup (.symbol (-1 : Fˣ) (-1))).symm
   refine MilnorK.ofUnit_neg_one_pow_ne_zero (R := F) 2 ?_
   rw [sq, ← MilnorK.coe_degreeTwoEquiv_symm_symbol, h', map_zero, ZeroMemClass.coe_zero]
 
-/-- The Dennis–Stein symbol `⟨-1, -2⟩` is nontrivial in `K₂(F)` for a semireal field `F`, such as
-an ordered field. -/
-example (F : Type*) [Field F] [IsSemireal F] :
-    DennisSteinGroup.toAlgebraicK2 F (.symbol (-1) (-2)) ≠ 0 := fun h ↦
-  symbol_neg_one_neg_two_ne_zero F <|
-    (DennisSteinGroup.toAlgebraicK2_bijective F).injective (h.trans (map_zero _).symm)
+/-- `⟨-1, -2⟩` is nonzero in `D(R)` for a semireal commutative ring `R`, such as an ordered
+field. -/
+theorem symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
+    DennisSteinGroup.symbol (-1 : R) (-2) ≠ 0 := fun h ↦
+  toAlgebraicK2_symbol_neg_one_neg_two_ne_zero R (by rw [h, map_zero])
 
 end Semireal
 
