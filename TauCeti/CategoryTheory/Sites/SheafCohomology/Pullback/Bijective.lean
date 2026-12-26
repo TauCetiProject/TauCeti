@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cover.Map
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 import TauCeti.Algebra.Homology.Ext.Map.Adjunction
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 
 /-!
 # Bijectivity of the pullback of sheaf cohomology
@@ -28,20 +30,6 @@ universe w w₁ w₂
 
 namespace CategoryTheory.Sheaf.H
 
-section Map
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C} [HasSheafify J AddCommGrpCat.{w}]
-  [HasExt.{w₁} (Sheaf J AddCommGrpCat.{w})]
-
-/-- An isomorphism of abelian sheaves induces a bijection on cohomology in every degree. -/
-theorem map_bijective_of_isIso {F G : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G) [IsIso φ] (n : ℕ) :
-    Function.Bijective (H.map φ n) :=
-  Function.bijective_iff_has_inverse.2
-    ⟨H.map (inv φ) n, fun x ↦ by rw [← H.map_comp_apply, IsIso.hom_inv_id, H.map_id_apply],
-      fun x ↦ by rw [← H.map_comp_apply, IsIso.inv_hom_id, H.map_id_apply]⟩
-
-end Map
-
 section Pullback
 
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
@@ -59,15 +47,13 @@ theorem pullback_bijective_of_isIso_unit_app
     {pf : Sheaf K AddCommGrpCat.{w} ⥤ Sheaf J AddCommGrpCat.{w}} [PreservesFiniteColimits pf]
     (adj : pb ⊣ pf) (G : Sheaf J AddCommGrpCat.{w}) [IsIso (adj.unit.app G)] (n : ℕ) :
     Function.Bijective (pullback pb c G n) := by
-  have hc : Function.Bijective ((Ext.mk₀ c).precomp (pb.obj G) (zero_add n)) := by
-    refine Function.bijective_iff_has_inverse.2
-      ⟨(Ext.mk₀ (inv c)).precomp (pb.obj G) (zero_add n), fun x ↦ ?_, fun x ↦ ?_⟩ <;> simp
   have h : pullback pb c G n =
       ((Ext.mk₀ c).precomp (pb.obj G) (zero_add n)).comp (pb.mapExtAddHom _ G n) := by
     ext x
     simp [pullback_apply]
   rw [h]
-  exact hc.comp (adj.mapExt_bijective_of_isIso_unit_app _ G n)
+  exact ((isExtEquivFor_of_isIso c).bijective n).comp
+    (adj.mapExt_bijective_of_isIso_unit_app _ G n)
 
 /-- The pullback of sheaf cohomology along an equivalence of categories of abelian sheaves is
 bijective in every degree. -/

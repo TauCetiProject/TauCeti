@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.RingHom.PurelyInseparable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Cohomology
+import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.PurelyInseparable
-import TauCeti.FieldTheory.Separable.Closure.Map
 
 /-!
 # Étale cohomology over the separable and over the algebraic closure
@@ -145,7 +145,8 @@ theorem smallEtaleCoverMapOver_separableClosure_val_bijective
       (genericFiberMap k (separableClosure k (AlgebraicClosure k)).val toBase)
       (genericFiberMap_genericFiberι k _ toBase) F n) :=
   smallEtaleCoverMapOver_genericFiberMap_bijective k toBase
-    (separableClosure.isPurelyInseparable_val k (AlgebraicClosure k)) F n
+    (RingHom.isPurelyInseparable_algebraMap_iff.2
+      (separableClosure.isPurelyInseparable k (AlgebraicClosure k))) F n
 
 /-- **Étale cohomology over the separable and over the algebraic closure agree.** For a scheme `X`
 over a field `k` and an abelian sheaf `F` on its small étale site, the isomorphism
@@ -264,7 +265,7 @@ variable
 
 /-- **The comparison of étale cohomology over `k^sep` and over `k^alg` commutes with a change of the
 base field.** Let `k ⊆ k'` be a field extension, `ψ : k^alg → k'^alg` an embedding over `k` and
-`φ : k^sep → k'^sep` its restriction, which is `separableClosure.algHomOfAlgHom k' ψ`. The
+`φ : k^sep → k'^sep` its restriction, which is `ψ.restrictSeparableClosure`. The
 comparison isomorphisms of `X` over `k` and of `X_{k'}` over `k'` commute with the pullbacks along
 `(X_{k'})_{k'^sep} ≅ X_{k'^sep} ⟶ X_{k^sep}` and `(X_{k'})_{k'^alg} ≅ X_{k'^alg} ⟶ X_{k^alg}`. -/
 theorem smallEtaleAlgebraicClosureEquiv_smallEtaleCoverMap_genericFiberTowerIso

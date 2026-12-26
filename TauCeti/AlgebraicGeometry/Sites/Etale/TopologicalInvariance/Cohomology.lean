@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
 public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
 import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 import TauCeti.Algebra.Homology.Ext.Equivalence
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 import TauCeti.CategoryTheory.Adjunction.Linear
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback.Bijective
 
 /-!
@@ -140,9 +142,8 @@ theorem bijective_mapExtLinearMap_smallEtalePullback_constantSheaf
           ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (.of Λ Λ)) N n)) := by
   rw [LinearMap.coe_comp]
   refine Function.Bijective.comp ?_ (f.bijective_mapExtLinearMap_smallEtalePullback _ N n)
-  generalize f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (.of Λ Λ) = e
-  exact Function.bijective_iff_has_inverse.2
-    ⟨fun x ↦ (Ext.mk₀ e.hom).comp x (zero_add n), fun x ↦ by simp, fun x ↦ by simp⟩
+  exact (isExtEquivFor_of_isIso
+    (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (.of Λ Λ)).inv).bijective n
 
 end Linear
 
