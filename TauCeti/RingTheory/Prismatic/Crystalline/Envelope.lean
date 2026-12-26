@@ -49,6 +49,12 @@ theorem natCast_mem_crystallineRelations (J : Ideal B) :
     (p : B) ∈ crystallineRelations p J :=
   Ideal.mem_sup_left (Ideal.mem_span_singleton_self _)
 
+/-- If the relations already contain `p`, simply transport them by Frobenius. -/
+theorem map_frobenius_eq_crystallineRelations {J : Ideal B} (h : (p : B) ∈ J) :
+    J.map (DeltaRing.frobenius p B) = crystallineRelations p J := by
+  rw [crystallineRelations, eq_comm, sup_eq_right, Ideal.span_singleton_le_iff_mem]
+  simpa only [map_natCast] using Ideal.mem_map_of_mem (DeltaRing.frobenius p B) h
+
 variable {J : Ideal B} {f : B →+* T}
 
 /-- A target admitting the twisted relations is automatically crystalline. -/
