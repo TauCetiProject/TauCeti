@@ -172,8 +172,7 @@ private theorem IsRigid.eq_of_comp_base_eq (hP : P.IsRigid)
   simp only [Functor.Monoidal.tensorObj_map_apply_fst, Functor.Monoidal.tensorObj_map_apply_snd,
     Functor.Monoidal.whiskerLeft_app_apply_fst, Functor.Monoidal.whiskerLeft_app_apply_snd,
     Functor.Monoidal.fst_app_apply, Functor.Monoidal.snd_app_apply] at hp₁ hq₁ hp₂ hq₂
-  -- `σ₁` and `σ₂` are isomorphisms over `T` with the same effect on the `𝒫`-structures
-  have : IsIso σ₂ := (EllObj.isIso_iff_isIso_base _ _).2 (by rw [hσ₂b]; exact IsIso.id T)
+  -- `σ₁` and `σ₂` are arrows over the identity of `T` with the same effect on the `𝒫`-structures
   rw [hP.eq_of_base_eq_of_map_eq σ₁ σ₂ (hσ₁b.trans hσ₂b.symm) _ (hp₁.trans hp₂.symm)] at hq₁
   -- the common isomorphism carries the arrow `ey` to `ex`
   have hcomp : σ₂ ≫ ey = ex := by

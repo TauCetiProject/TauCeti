@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.Algebra.InfiniteSum.Order
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Basis.Defs
 
 /-!
 # Basic lemmas for seminorms
@@ -28,6 +31,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   the norm is `L`-Lipschitz.
 * `Seminorm.apply_eq_norm_mul_apply_inv_norm_smul`: a seminorm over `ℝ` or `ℂ` is homogeneous
   along rays, `p x = ‖x‖ * p ((‖x‖⁻¹ : 𝕜) • x)` when `‖x‖ ≠ 0`.
+* `Module.Basis.exists_seminorm_forall_mul_abs_repr_le`: seminorms bounding the coordinates of a
+  basis of a real vector space with prescribed weights.
 -/
 
 public section
@@ -89,3 +94,19 @@ theorem apply_eq_norm_mul_apply_inv_norm_smul {𝕜 F : Type*} [RCLike 𝕜] [Se
   rw [map_smul_eq_mul, norm_inv, RCLike.norm_ofReal, abs_norm, mul_inv_cancel_left₀ hx]
 
 end Seminorm
+
+/-- For a basis `b` of a real vector space, of any cardinality, and weights `w i ≥ 0`, there is a
+seminorm `p` which bounds each weighted coordinate: `w i * |b.repr x i| ≤ p x`. -/
+theorem Module.Basis.exists_seminorm_forall_mul_abs_repr_le {ι H : Type*} [AddCommGroup H]
+    [Module ℝ H] (b : Module.Basis ι ℝ H) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
+    ∃ p : Seminorm ℝ H, ∀ x i, w i * |b.repr x i| ≤ p x := by
+  have hsum (x : H) : Summable fun i ↦ w i * |b.repr x i| :=
+    summable_of_hasFiniteSupport ((b.repr x).hasFiniteSupport.subset fun i hi h ↦ hi (by simp [h]))
+  refine ⟨Seminorm.of (fun x ↦ ∑' i, w i * |b.repr x i|) (fun x y ↦ ?_) fun a x ↦ ?_,
+    fun x i ↦ (hsum x).le_tsum i fun j _ ↦ mul_nonneg (hw j) (abs_nonneg _)⟩
+  · rw [← (hsum x).tsum_add (hsum y)]
+    refine (hsum (x + y)).tsum_le_tsum (fun i ↦ ?_) ((hsum x).add (hsum y))
+    rw [map_add, add_apply, ← mul_add]
+    exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (hw i)
+  · rw [Real.norm_eq_abs, ← tsum_mul_left]
+    simp only [map_smul, smul_apply, smul_eq_mul, abs_mul, mul_left_comm]

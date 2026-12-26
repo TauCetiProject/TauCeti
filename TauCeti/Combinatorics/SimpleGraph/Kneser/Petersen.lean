@@ -29,6 +29,7 @@ every involution `σ` of `Fin 5` fixes the vertex `{a, σ a}` for a point `a` it
 
 ## Main results
 
+* `TauCeti.card_kneserStar_two_fin_five`: the stars of the Petersen graph have four vertices.
 * `TauCeti.exists_eq_kneserStar_of_isIndepSet_petersenGraph`: the cocliques of size four of the
   Petersen graph are the stars.
 * `TauCeti.card_aut_petersenGraph`: the automorphism group of the Petersen graph has order `120`,
@@ -51,20 +52,25 @@ open Finset SimpleGraph
 
 namespace TauCeti
 
+/-- The star of a point of `Fin 5` has four vertices of the Petersen graph. -/
+theorem card_kneserStar_two_fin_five (a : Fin 5) : #(kneserStar 2 a) = 4 := by
+  rw [card_kneserStar one_le_two]
+  rfl
+
 /-- The cocliques of size four of the Petersen graph are the five stars: four pairwise
 intersecting `2`-subsets of `Fin 5` share a point. -/
 theorem exists_eq_kneserStar_of_isIndepSet_petersenGraph
     {S : Finset {s : Finset (Fin 5) | s.card = 2}} (hS : petersenGraph.IsIndepSet (S : Set _))
     (hcard : #S = 4) : ∃ a, S = kneserStar 2 a := by
   obtain ⟨a, ha⟩ := exists_subset_kneserStar_two hS hcard.ge
-  exact ⟨a, eq_of_subset_of_card_le ha (by rw [hcard, card_kneserStar one_le_two]; rfl)⟩
+  exact ⟨a, eq_of_subset_of_card_le ha (by rw [hcard, card_kneserStar_two_fin_five])⟩
 
 /-- An automorphism of the Petersen graph maps every star onto a star. -/
 private theorem exists_map_kneserStar_eq (e : petersenGraph ≃g petersenGraph) (a : Fin 5) :
     ∃ b : Fin 5, (kneserStar 2 a).map e.toEquiv.toEmbedding = kneserStar 2 b := by
   have hS := isIndepSet_kneserStar (k := 2) a
   refine exists_eq_kneserStar_of_isIndepSet_petersenGraph (fun x hx y hy hxy hadj ↦ ?_)
-    (by rw [card_map, card_kneserStar one_le_two]; rfl)
+    (by rw [card_map, card_kneserStar_two_fin_five])
   rw [mem_coe, mem_map] at hx hy
   obtain ⟨x, hx, rfl⟩ := hx
   obtain ⟨y, hy, rfl⟩ := hy
