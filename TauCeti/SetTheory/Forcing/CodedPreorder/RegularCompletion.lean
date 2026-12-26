@@ -299,6 +299,16 @@ theorem isCoded_Iic (q : P.Cond) : P.IsCoded (Set.Iic q) := by
     ![P.rel, ⟨q.val, q.val_mem hM⟩] fun p ↦ ?_
   simp [Formula.realize_relabel, hM.realize_pairMemFormula, Cond.le_def]
 
+/-- In a transitive model of ZF, the conditions incompatible with a condition `q` form a set coded
+in the ground: they are the pseudocomplement of the lower set of strengthenings of `q`. -/
+theorem isCoded_setOf_not_compatible (q : P.Cond) : P.IsCoded {r | ¬∃ s, s ≤ r ∧ s ≤ q} := by
+  have h : P.IsCoded (LowerSet.Iic q : Set P.Cond) := by
+    rw [LowerSet.coe_Iic]
+    exact isCoded_Iic hM q
+  convert h.compl hM using 1
+  ext r
+  simp [LowerSet.mem_compl_iff_forall_le_notMem]
+
 /-- In a transitive model of ZF, the union of the regular cuts in a member `F` of the ground is
 coded in the ground. -/
 theorem isCoded_biUnion_decodeFamily (F : M) :
