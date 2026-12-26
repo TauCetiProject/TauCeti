@@ -38,6 +38,9 @@ lies in its kernel, `⟪χ, χ⟫ = 0` only for `χ = 0`.
   `0 ≤ ∫ P ⟪χ, χ⟫ dV` for a potential `P ≥ 0` in `H^s`.
 * `TauCeti.SquareChartPartition.eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero`: an `H^s`
   section that is `L²`-orthogonal to the smooth sections is zero.
+* `TauCeti.SquareChartPartition.eq_zero_of_sobolevIntegralL_sobolevInnerL_nonpos`: for a symmetric
+  positive semidefinite form `∫ ⟪J v, T w⟫ dV` whose `J` reaches the smooth sections,
+  `∫ ⟪J u, T u⟫ dV ≤ 0` forces `T u = 0`.
 * `TauCeti.SquareChartPartition.sobolevInnerL_self_eq_zero_iff`: `⟪χ, χ⟫ = 0` exactly when `χ = 0`.
 
 ## References
@@ -203,24 +206,37 @@ theorem eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (hs : finrank �
       ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
   · simpa [g] using hu.clm_bundle_apply (g.toBilinearSection.clmApply σ).contMDiff.continuous
 
+/-- **The kernel of a positive semidefinite `L²` form.** Let `J T : X → H^s(W)` be linear maps
+such that the form `(v, w) ↦ ∫ ⟪J v, T w⟫ dV` is symmetric and positive semidefinite, and every
+smooth section is in the range of `J`. If `∫ ⟪J u, T u⟫ dV ≤ 0`, then `T u = 0`. -/
+theorem eq_zero_of_sobolevIntegralL_sobolevInnerL_nonpos (hs : finrank ℝ E < 2 * s) {X : Type*}
+    [AddCommGroup X] [Module ℝ X] {J T : X →ₗ[ℝ] B.sobolevSpace s}
+    (hsymm : ∀ v w, A.sobolevIntegralL s (A.sobolevInnerL B hs (J v) (T w)) =
+      A.sobolevIntegralL s (A.sobolevInnerL B hs (J w) (T v)))
+    (hnonneg : ∀ v, 0 ≤ A.sobolevIntegralL s (A.sobolevInnerL B hs (J v) (T v)))
+    (hJ : ∀ σ : Cₛ^∞⟮𝓘(ℝ, E); F, W⟯, ∃ v, J v = B.ofContMDiffSection s σ) {u : X}
+    (hu : A.sobolevIntegralL s (A.sobolevInnerL B hs (J u) (T u)) ≤ 0) : T u = 0 := by
+  -- `u` lies in the kernel of the nonnegative symmetric form `G v w = ∫ ⟪J v, T w⟫ dV`.
+  let G : LinearMap.BilinForm ℝ X :=
+    ((A.sobolevInnerL B hs).toLinearMap₁₂.compl₁₂ J T).compr₂ (A.sobolevIntegralL s).toLinearMap
+  have hG (v w : X) : G v w = A.sobolevIntegralL s (A.sobolevInnerL B hs (J v) (T w)) := rfl
+  have hG₀ (v : X) : 0 ≤ G v v := hnonneg v
+  have hu₀ := (G.apply_apply_same_eq_zero_iff hG₀ (LinearMap.isSymm_def.2 fun v w ↦ by
+    rw [hG, hG, RingHom.id_apply]; exact hsymm v w)).1 (le_antisymm hu (hG₀ u))
+  refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
+  obtain ⟨v, hv⟩ := hJ σ
+  rw [← hv, ← hsymm, ← hG, LinearMap.mem_ker.1 hu₀, LinearMap.zero_apply]
+
 /-- **Definiteness**: `⟪χ, χ⟫` vanishes in `H^s` exactly when `χ` vanishes. -/
 @[simp]
 theorem sobolevInnerL_self_eq_zero_iff (hs : finrank ℝ E < 2 * s) {χ : B.sobolevSpace s} :
     A.sobolevInnerL B hs χ χ = 0 ↔ χ = 0 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; exact (A.sobolevInnerL B hs 0).map_zero⟩
   -- The integral of `⟪χ, φ⟫` is a nonnegative symmetric form, so `χ` lies in its kernel.
-  let G : LinearMap.BilinForm ℝ (B.sobolevSpace s) :=
-    (A.sobolevInnerL B hs).toLinearMap₁₂.compr₂ (A.sobolevIntegralL s).toLinearMap
-  have hG (φ ψ : B.sobolevSpace s) : G φ ψ = A.sobolevIntegralL s (A.sobolevInnerL B hs φ ψ) := by
-    simp [G]
-  have hG₀ (φ : B.sobolevSpace s) : 0 ≤ G φ φ := by
-    rw [hG]
-    exact sobolevIntegralL_sobolevInnerL_self_nonneg hs φ
-  have hχ := (G.apply_apply_same_eq_zero_iff hG₀ (LinearMap.isSymm_def.2 fun φ ψ ↦ by
-    rw [hG, hG, sobolevInnerL_comm, RingHom.id_apply])).1 (by rw [hG, h, map_zero])
-  refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
-  rw [sobolevInnerL_comm hs, ← hG]
-  exact LinearMap.congr_fun hχ (B.ofContMDiffSection s σ)
+  exact eq_zero_of_sobolevIntegralL_sobolevInnerL_nonpos (A := A) (J := LinearMap.id)
+    (T := LinearMap.id) hs (fun v w ↦ by simp only [LinearMap.id_apply, sobolevInnerL_comm hs v])
+    (sobolevIntegralL_sobolevInnerL_self_nonneg hs) (fun σ ↦ ⟨_, rfl⟩)
+    (by simp only [LinearMap.id_apply, h, map_zero, le_refl])
 
 end Integral
 

@@ -213,26 +213,12 @@ theorem sobolevRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos (hcov : cov.IsM
         (cov.sobolevRoughLaplacian B le_rfl u)) ≤ 0) :
     cov.sobolevRoughLaplacian B (t := s) le_rfl u = 0 := by
   -- The energy is a nonnegative symmetric form, so `u` lies in its kernel.
-  let G : LinearMap.BilinForm ℝ (B.sobolevSpace (s + 2)) :=
-    LinearMap.mk₂ ℝ (fun u v ↦ A.sobolevIntegralL s (A.sobolevInnerL B hs
-        (B.inclusion (by linarith) u) (cov.sobolevRoughLaplacian B le_rfl v)))
-      (fun _ _ _ ↦ by simp only [map_add, add_apply])
-      (fun _ _ _ ↦ by simp only [map_smul, smul_apply])
-      (fun _ _ _ ↦ by simp only [map_add]) (fun _ _ _ ↦ by simp only [map_smul])
-  have hG (v w : B.sobolevSpace (s + 2)) : G v w = A.sobolevIntegralL s (A.sobolevInnerL B hs
-      (B.inclusion (by linarith) v) (cov.sobolevRoughLaplacian B le_rfl w)) :=
-    LinearMap.mk₂_apply ..
-  have hG₀ (v : B.sobolevSpace (s + 2)) : 0 ≤ G v v := by
-    rw [hG]
-    exact hcov.sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_self_nonneg hs v
-  have hsymm : LinearMap.IsSymm G := LinearMap.isSymm_def.2 fun v w ↦ by
-    rw [hG, hG]
-    exact hcov.sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_comm hs v w
-  have hu₀ := (G.apply_apply_same_eq_zero_iff hG₀ hsymm).1 (le_antisymm (by rwa [hG]) (hG₀ u))
-  refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
-  have h := (hcov.sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_comm hs
-    (B.ofContMDiffSection (s + 2) σ) u).trans ((hG _ _).symm.trans (LinearMap.congr_fun hu₀ _))
-  simpa using h
+  exact eq_zero_of_sobolevIntegralL_sobolevInnerL_nonpos (A := A)
+    (J := (B.inclusion (by linarith)).toLinearMap)
+    (T := (cov.sobolevRoughLaplacian B le_rfl).toLinearMap) hs
+    (hcov.sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_comm hs)
+    (hcov.sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_self_nonneg hs)
+    (fun σ ↦ ⟨B.ofContMDiffSection (s + 2) σ, B.inclusion_ofContMDiffSection _ σ⟩) hu
 
 end IsMetricCompatible
 

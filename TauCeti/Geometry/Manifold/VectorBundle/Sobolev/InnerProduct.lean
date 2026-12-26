@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 
 /-!
@@ -38,8 +39,6 @@ functions, which holds by density of the smooth sections.
 
 ## Main results
 
-* `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection`: on smooth
-  sections, the bilinear map induced by a smooth fibrewise bilinear map `Q` is `Q` pointwise.
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_sobolevSMulL_left`: it is linear over
   `H^s` functions, `Q (f u, v) = f Q (u, v)`.
 * `TauCeti.SquareChartPartition.toDistribution_sobolevSMulL`,
@@ -51,6 +50,9 @@ functions, which holds by density of the smooth sections.
 * `TauCeti.SquareChartPartition.sobolevInnerL_eq_sobolevSMulL`: for functions, `⟪f, g⟫ = f g`.
 * `TauCeti.SquareChartPartition.sobolevInnerL_sobolevSMulL_left`,
   `TauCeti.SquareChartPartition.sobolevInnerL_sobolevSMulL_right`: `⟪f χ, φ⟫ = ⟪χ, f φ⟫ = f ⟪χ, φ⟫`.
+* `TauCeti.SquareChartPartition.sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL`:
+  multiplication by `i` preserves the pointwise inner product, `⟪i χ, i φ⟫ = ⟪χ, φ⟫`, for a fibre
+  metric invariant under it.
 
 ## References
 
@@ -75,51 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [CompactSpace M] {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι 𝓘(ℝ, E) (ℝ →L[ℝ] ℝ)
     fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) {s : ℝ}
-
-/-! ### Fibrewise bilinear maps on smooth sections -/
-
-section Bilinear
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
-  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
-  {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
-  [∀ x, TopologicalSpace (W' x)] [TopologicalSpace (TotalSpace G' W')]
-  [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, E)]
-  {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [FiniteDimensional ℝ G₂]
-  {W₂ : M → Type*} [∀ x, AddCommGroup (W₂ x)] [∀ x, Module ℝ (W₂ x)]
-  [∀ x, TopologicalSpace (W₂ x)] [TopologicalSpace (TotalSpace G₂ W₂)]
-  [FiberBundle G₂ W₂] [VectorBundle ℝ G₂ W₂] [ContMDiffVectorBundle ∞ G₂ W₂ 𝓘(ℝ, E)]
-  [∀ x, IsTopologicalAddGroup (W₂ x)] [∀ x, ContinuousSMul ℝ (W₂ x)]
-  {κ' κ₂ : Type*} [Fintype κ'] [Fintype κ₂]
-  {B : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
-    fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
-  {B' : SquareChartPartition κ' 𝓘(ℝ, E) (G' →L[ℝ] ℝ)
-    fun x ↦ W' x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
-  {B₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (G₂ →L[ℝ] ℝ)
-    fun x ↦ W₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
-  (Q : Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
-
-/-- On smooth sections, the bilinear map of `H^s` sections induced by a smooth fibrewise bilinear
-map `Q` is `Q` applied pointwise. -/
-@[simp]
-theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
-    (σ : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) (τ : Cₛ^∞⟮𝓘(ℝ, E); G', W'⟯) :
-    B.sobolevBilinOfFinrankLtTwoMulL B' B₂ Q hs (B.ofContMDiffSection s σ)
-        (B'.ofContMDiffSection s τ) =
-      B₂.ofContMDiffSection s ((Q.clmApply σ).clmApply τ) := by
-  refine B₂.toDistribution_injective s ?_
-  rw [B.toDistribution_sobolevBilinOfFinrankLtTwoMulL B' B₂ Q hs
-    (σ.contMDiff.continuous.locallyIntegrableSection _)
-    (τ.contMDiff.continuous.locallyIntegrableSection _) (B.toDistribution_ofContMDiffSection s σ)
-    (B'.toDistribution_ofContMDiffSection s τ), toDistribution_ofContMDiffSection]
-  congr 1
-  ext x
-  simp
-
-end Bilinear
 
 /-! ### Multiplication by functions -/
 
@@ -326,5 +283,40 @@ theorem sobolevInnerL_eq_sobolevSMulL (hs : finrank ℝ E < 2 * s) (f g : A.sobo
   congr 1
   ext x
   simp [mul_comm]
+
+/-! ### Multiplication by `i` -/
+
+section ComplexStructure
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  [FiniteDimensional ℝ F] {W : M → Type*} [TopologicalSpace (TotalSpace F W)]
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)] [∀ x, Module ℂ (W x)]
+  [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, ContinuousConstSMul ℂ (W x)] [FiberBundle F W]
+  [VectorBundle ℝ F W] [VectorBundle ℂ F W] [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, E)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F W]
+  {B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    fun x : M ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+
+variable {A} in
+/-- If the fibre metric of `W` is invariant under multiplication by `i`, then
+`⟪i χ, i φ⟫ = ⟪χ, φ⟫` for all `χ, φ ∈ H^s(W)`, where `n < 2 s`. -/
+theorem sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL
+    (hI : ∀ x (v w : W x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hs : finrank ℝ E < 2 * s) (χ φ : B.sobolevSpace s) :
+    A.sobolevInnerL B hs (B.sobolevComplexStructureL s χ) (B.sobolevComplexStructureL s φ) =
+      A.sobolevInnerL B hs χ φ := by
+  refine (B.denseRange_ofContMDiffSection s).induction_on₂
+    (p := fun χ φ ↦ A.sobolevInnerL B hs (B.sobolevComplexStructureL s χ)
+      (B.sobolevComplexStructureL s φ) = A.sobolevInnerL B hs χ φ)
+    (isClosed_eq ((A.sobolevInnerL B hs).continuous₂.comp
+      (((B.sobolevComplexStructureL s).continuous.comp continuous_fst).prodMk
+        ((B.sobolevComplexStructureL s).continuous.comp continuous_snd)))
+      (A.sobolevInnerL B hs).continuous₂) (fun σ τ ↦ ?_) χ φ
+  simp only [sobolevComplexStructureL_ofContMDiffSection, sobolevInnerL_ofContMDiffSection]
+  congr 1
+  ext x
+  simp [hI]
+
+end ComplexStructure
 
 end TauCeti.SquareChartPartition

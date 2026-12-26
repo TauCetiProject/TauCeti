@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
@@ -95,7 +96,8 @@ it, since every element of `H^s`, `s ≥ 0`, is given by a locally integrable se
   `besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtL`.
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`: the continuous bilinear map of
   `H^s` sections induced by a smooth fibrewise bilinear map for `n < 2 s`, with
-  `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`.
+  `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL` and, on smooth
+  sections, `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection`.
 
 ## References
 
@@ -677,6 +679,24 @@ theorem sobolevBilinOfFinrankLtTwoMulL_comm
   rw [A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hu hv hα.symm hβ.symm,
     A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hv hu hβ.symm hα.symm]
   simp only [hQ _ (u _) (v _)]
+
+variable {A A' A₂} in
+/-- On smooth sections, the bilinear map of `H^s` sections induced by a smooth fibrewise bilinear
+map `Q` is `Q` applied pointwise. -/
+@[simp]
+theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
+    (σ : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) (τ : Cₛ^∞⟮𝓘(ℝ, E); G', W'⟯) :
+    A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs (A.ofContMDiffSection s σ)
+        (A'.ofContMDiffSection s τ) =
+      A₂.ofContMDiffSection s ((Q.clmApply σ).clmApply τ) := by
+  refine A₂.toDistribution_injective s ?_
+  rw [A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs
+    (σ.contMDiff.continuous.locallyIntegrableSection _)
+    (τ.contMDiff.continuous.locallyIntegrableSection _) (A.toDistribution_ofContMDiffSection s σ)
+    (A'.toDistribution_ofContMDiffSection s τ), toDistribution_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
 
 end Bilinear
 

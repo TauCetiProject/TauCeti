@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.ComplexStructure.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
@@ -207,9 +207,8 @@ theorem sobolevIntegralL_sobolevGaugeDirection_eq_sobolevIntegralL_sobolevGaugeA
   rw [A.inclusion_injective _ hg, sobolevGaugeDirection_apply, ContinuousLinearMap.map_smul₂,
     ContinuousLinearMap.map_smul,
     sobolevIntegralL_sobolevCovariantDerivativeCLM_eq_sobolevIntegralL_sobolevSMulL,
-    sobolevInnerL_sobolevSMulL_left,
-    ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add,
-    ContinuousLinearMap.map_smul]
+    sobolevInnerL_sobolevSMulL_left]
+  simp only [map_add, map_smul]
 
 /-- **The gauge-fixing Laplacian on Sobolev spaces**: `d₀* d₀ = 4 (Δ⁺ + ⟪i ψ, i ψ⟫ / 4)`, four times
 the Schrödinger operator with the `H^s` potential `⟪i ψ, i ψ⟫ / 4`. -/
