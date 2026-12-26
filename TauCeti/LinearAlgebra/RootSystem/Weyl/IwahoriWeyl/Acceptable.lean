@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Frobenius
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
@@ -270,14 +271,13 @@ private theorem exists_forall_sub_sum_mem_acceptableNewtonPoints_iff
   -- point.
   obtain ⟨e, he⟩ := h.exists_isFixedPt
   obtain ⟨v, hv⟩ := h.exists_linear_eq
-  have hroot := weylGroup.smul_sub_mem_rootSpan v (φQ • e)
-  rw [← c.span_root_support, Submodule.mem_span_image_finset_iff_exists_fun'] at hroot
-  obtain ⟨ζ, hζ⟩ := hroot
+  obtain ⟨ζ, hζ⟩ := c.mem_rootSpan_iff_exists_sum_smul_root.mp
+    (weylGroup.smul_sub_mem_rootSpan v (φQ • e))
   refine ⟨-ζ, fun d ↦ ?_⟩
   have hF : F 0 = (e - φQ • e) - ∑ i ∈ c.support, ζ i • (P.flip.baseChange ℚ).root i := by
     have h1 := F.apply_eq_linear_add_apply_zero e
     rw [he.eq, hv] at h1
-    rw [hζ, sub_sub_sub_cancel_right]
+    rw [← hζ, sub_sub_sub_cancel_right]
     exact eq_sub_of_add_eq' h1.symm
   set ν := b.hodgeDiamond μ x - ∑ i ∈ c.support, d i • (P.flip.baseChange ℚ).root i with hν
   have hsum : F 0 + (b.hodgeDiamond μ x - ν) = (e - φQ • e) +
