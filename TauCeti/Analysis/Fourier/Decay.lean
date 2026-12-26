@@ -514,6 +514,28 @@ open scoped Real Interval
 
 variable {T : ℝ} [hT : Fact (0 < T)]
 
+omit hT in
+/-- A uniform bound on the `k`-th derivative of a periodic function gives an explicit
+`k`-th-power bound on its Fourier coefficients over one period. -/
+theorem abs_pow_mul_norm_fourierCoeffOn_le {w : ℝ} (hw : 0 < w)
+    {p : ℝ → ℂ} (hp : Function.Periodic p w) {k : ℕ} (hsmooth : ContDiff ℝ k p)
+    {S : ℝ} (hderiv : ∀ x ∈ Set.Ioc (0 : ℝ) w, ‖iteratedDeriv k p x‖ ≤ S) (n : ℤ) :
+    |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeffOn hw p n‖ ≤ (w / (2 * π)) ^ k * S := by
+  have hbound := norm_fourierCoeffOn_le hw hderiv n
+  have hrel := fourierCoeffOn_iteratedDeriv (hT := ⟨hw⟩) hsmooth hp 0 n (j := k) le_rfl
+  simp only [zero_add] at hrel
+  rw [hrel, norm_mul, norm_pow] at hbound
+  have hnorm : ‖(2 * π * I * n / w : ℂ)‖ = 2 * π * |(n : ℝ)| / w := by
+    simp [abs_of_pos hw]
+  rw [hnorm, div_pow, mul_pow] at hbound
+  calc
+    |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeffOn hw p n‖ =
+        w ^ k / (2 * π) ^ k *
+          ((2 * π) ^ k * |(n : ℝ)| ^ k / w ^ k *
+            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp [hw.ne', pi_ne_zero]
+    _ ≤ w ^ k / (2 * π) ^ k * S := by gcongr
+    _ = (w / (2 * π)) ^ k * S := by rw [div_pow]
+
 /-- **Decay of the Fourier coefficients of a `C^k` function on the circle.** If a function on
 `AddCircle T` is `C^k` as a periodic function on `ℝ`, then `|n| ^ k * ‖fourierCoeff f n‖` is
 bounded. -/
@@ -522,29 +544,11 @@ theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : �
     ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖ ≤ C := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 0 + T)).exists_bound_of_continuousOn
     (hf.continuous_iteratedDeriv k le_rfl).continuousOn
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, by linarith [hT.out]⟩)
   refine ⟨(T / (2 * π)) ^ k * M, fun n ↦ ?_⟩
-  have hbound := norm_fourierCoeffOn_le (lt_add_of_pos_right 0 hT.out)
-    (fun x hx ↦ hM x (Set.Ioc_subset_Icc_self hx)) n
   rw [fourierCoeff_eq_fourierCoeffOn 0]
-  rcases eq_or_ne n 0 with rfl | hn
-  · rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simpa using hbound
-    · simp only [Int.cast_zero, abs_zero, zero_pow hk.ne', zero_mul]
-      have := hT.out
-      positivity
-  · rw [fourierCoeffOn_iteratedDeriv hf (fun x ↦ by simp) 0 n le_rfl, norm_mul,
-      norm_pow] at hbound
-    have hnorm : ‖(2 * π * I * n / T : ℂ)‖ = 2 * π * |(n : ℝ)| / T := by
-      simp [abs_of_pos hT.out]
-    rw [hnorm, div_pow, mul_pow] at hbound
-    have hT0 : 0 < T ^ k := pow_pos hT.out k
-    rw [div_pow]
-    calc |(n : ℝ)| ^ k * _ = T ^ k / (2 * π) ^ k *
-        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖AddCircle.fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) :=
-            by
-          field_simp
-      _ ≤ T ^ k / (2 * π) ^ k * M := by gcongr
+  simpa only [zero_add] using abs_pow_mul_norm_fourierCoeffOn_le hT.out
+    (p := fun x : ℝ ↦ f x) (fun x ↦ by simp) hf
+    (fun x hx ↦ hM x (by simpa only [zero_add] using Set.Ioc_subset_Icc_self hx)) n
 
 /-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
 `O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
@@ -558,6 +562,19 @@ theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
   rw [pow_abs, abs_of_pos hn2] at this
   rw [mul_one_div, le_div_iff₀ hn2, mul_comm]
   exact this
+
+omit hT in
+/-- A twice continuously differentiable periodic complex function has summable Fourier
+coefficients on a period interval. -/
+theorem summable_fourierCoeffOn_of_contDiff {w : ℝ} (hw : 0 < w)
+    {p : ℝ → ℂ} (hp : Function.Periodic p w) (hsmooth : ContDiff ℝ 2 p) :
+    Summable (fun n : ℤ ↦ AddCircle.fourierCoeffOn hw p n) := by
+  have : Fact (0 < w) := ⟨hw⟩
+  have hlift : ContDiff ℝ 2 (fun t : ℝ ↦ hp.lift t) := by
+    simpa only [Function.Periodic.lift_coe] using hsmooth
+  refine (summable_fourierCoeff_of_contDiff hlift).congr fun n ↦ ?_
+  rw [fourierCoeff_eq_fourierCoeffOn 0]
+  simp only [zero_add, Function.Periodic.lift_coe]
 
 /-- **The Fourier expansion of a `C²` function with a multiplier.** Let `φ : ℝ → ℂ` be `C²` with
 `φ(x + T) = e(ν) φ(x)`, where `e(t) = exp(2πit)`. Then for every real `x`,
@@ -581,15 +598,8 @@ theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : 
     ring
   have hψc : ContDiff ℝ 2 ψ :=
     (((contDiff_const.mul ofRealCLM.contDiff).div_const _).neg).cexp.mul hφ
-  set F : AddCircle T → ℂ := hψper.lift
-  have hF : (fun t : ℝ ↦ F t) = ψ := funext fun t ↦ hψper.lift_coe t
-  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n = AddCircle.fourierCoeff F n := by
-    have h := fourierCoeff_eq_fourierCoeffOn 0 F n
-    simp only [zero_add, hF] at h
-    exact h.symm
   have hsum : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hT0 ψ n‖ := by
-    simp only [hcoeff]
-    exact summable_norm_iff.mpr (summable_fourierCoeff_of_contDiff (hF ▸ hψc))
+    exact (summable_fourierCoeffOn_of_contDiff hT0 hψper hψc).norm
   have hψper' : Function.Periodic ψ (T - 0) := by rwa [sub_zero]
   have h := hψper'.hasSum_fourier_smul_fourierCoeffOn hT0 hψc.continuous.continuousOn hsum x
   have hmode (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n =

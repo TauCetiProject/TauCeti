@@ -145,18 +145,6 @@ theorem IsRealAnalytic.fourierCoeffOn_gaugeHorizontalSecondDerivative_apply
   simpa only [zero_add,
     hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i] using hrel
 
-/-- A twice continuously differentiable periodic complex function has absolutely summable
-Fourier coefficients on a period interval. -/
-private theorem summable_fourierCoeffOn_of_contDiff {w : ℝ} (hw : 0 < w)
-    {p : ℝ → ℂ} (hp : Function.Periodic p w) (hsmooth : ContDiff ℝ 2 p) :
-    Summable (fun n : ℤ ↦ AddCircle.fourierCoeffOn hw p n) := by
-  have : Fact (0 < w) := ⟨hw⟩
-  have hlift : ContDiff ℝ 2 (fun t : ℝ ↦ hp.lift t) := by
-    simpa only [Function.Periodic.lift_coe] using hsmooth
-  refine (TauCeti.summable_fourierCoeff_of_contDiff hlift).congr fun n ↦ ?_
-  rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0]
-  simp only [zero_add, Function.Periodic.lift_coe]
-
 /-- The frequency-weighted shifted coefficients recover the first horizontal derivative of the
 common gauge at every real horizontal coordinate. -/
 theorem IsRealAnalytic.hasSum_fourier_smul_frequency_modeCoeff
@@ -263,30 +251,6 @@ theorem IsRealAnalytic.hasSum_fourier_smul_modeCoeff {F : ℍ → ι → ℂ}
   simpa only [Pi.smul_apply, smul_eq_mul] using
     hF.hasSum_fourier_mul_modeCoeff_apply hw hcov hy x i
 
-/-- A uniform fourth-derivative bound gives the fourth-power Fourier coefficient bound. -/
-private theorem abs_pow_four_mul_norm_fourierCoeffOn_le {w : ℝ} (hw : 0 < w)
-    {p : ℝ → ℂ} (hp : Function.Periodic p w) (hsmooth : ContDiff ℝ 4 p)
-    {S : ℝ} (hderiv : ∀ x ∈ Ioc (0 : ℝ) w, ‖iteratedDeriv 4 p x‖ ≤ S) (n : ℤ) :
-    |(n : ℝ)| ^ 4 * ‖AddCircle.fourierCoeffOn hw p n‖ ≤ (w / (2 * Real.pi)) ^ 4 * S := by
-  have hfourier := TauCeti.norm_fourierCoeffOn_le hw hderiv n
-  have hrel : AddCircle.fourierCoeffOn hw (iteratedDeriv 4 p) n =
-      (2 * Real.pi * I * n / w) ^ 4 * AddCircle.fourierCoeffOn hw p n := by
-    simpa only [zero_add] using
-      (TauCeti.fourierCoeffOn_iteratedDeriv (hT := ⟨hw⟩) hsmooth hp 0 n (j := 4) le_rfl)
-  rw [hrel, norm_mul, norm_pow] at hfourier
-  have hnorm : ‖(2 * Real.pi * I * n / w : ℂ)‖ =
-      2 * Real.pi * |(n : ℝ)| / w := by
-    rw [TauCeti.norm_two_pi_I_mul_intCast_div hw n]
-    ring
-  rw [hnorm, div_pow, mul_pow] at hfourier
-  calc
-    |(n : ℝ)| ^ 4 * ‖AddCircle.fourierCoeffOn hw p n‖ =
-        w ^ 4 / (2 * Real.pi) ^ 4 *
-          ((2 * Real.pi) ^ 4 * |(n : ℝ)| ^ 4 / w ^ 4 *
-            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp [hw.ne', Real.pi_ne_zero]
-    _ ≤ w ^ 4 / (2 * Real.pi) ^ 4 * S := by gcongr
-    _ = (w / (2 * Real.pi)) ^ 4 * S := by rw [div_pow]
-
 /-- On every closed positive-height strip, the fourth-power weighted scalar mode coefficients
 have one bound, uniform in the height, frequency, and coordinate. -/
 theorem IsRealAnalytic.exists_abs_pow_four_mul_norm_modeCoeff_apply_le
@@ -331,7 +295,7 @@ theorem IsRealAnalytic.exists_abs_pow_four_mul_norm_modeCoeff_apply_le
       modeCoeff w (modeMatrix w A n) F y i := by
     simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A
       (ha.trans_le hy.1) n i).symm
-  simpa only [hcoeff] using abs_pow_four_mul_norm_fourierCoeffOn_le hw hp hpi hderiv n
+  simpa only [hcoeff] using TauCeti.abs_pow_mul_norm_fourierCoeffOn_le hw hp hpi hderiv n
 
 /-- The gauged parabolic Fourier expansion converges uniformly on every closed positive-height
 rectangle at positive height. -/
