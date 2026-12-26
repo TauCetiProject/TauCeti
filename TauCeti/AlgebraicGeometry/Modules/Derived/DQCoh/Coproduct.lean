@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
@@ -361,16 +362,5 @@ instance preservesColimitsOfShape_discrete_ι_comp_totalDirectImage {X Y : Schem
     preservesColimit_of_iso_diagram _ (Discrete.natIso fun _ ↦ Iso.refl _ :
       Discrete.functor (fun j ↦ (K.obj ⟨j⟩).obj) ≅ K ⋙ (DQCoh X).ι)
   infer_instance
-
-/-- The functor on quasi-coherent derived categories induced by a quasi-compact
-quasi-separated morphism preserves coproducts. -/
-instance preservesColimitsOfShape_discrete_totalDirectImageDQCoh {X Y : Scheme.{u}}
-    [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (J : Type w'') [Small.{u} J] :
-    PreservesColimitsOfShape (Discrete J) f.totalDirectImageDQCoh := by
-  have : PreservesColimitsOfShape (Discrete J)
-      (f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι) :=
-    preservesColimitsOfShape_of_natIso ((DQCoh Y).liftCompιIso _ _).symm
-  exact preservesColimitsOfShape_of_reflects_of_preserves f.totalDirectImageDQCoh (DQCoh Y).ι
 
 end AlgebraicGeometry.Scheme.Hom
