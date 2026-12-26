@@ -43,6 +43,8 @@ matrix is `μ² - Δ` with `Δ` the Dirichlet Laplacian of the box: these are th
   covariance `(2 |b| I - J⁰)⁻¹`, and `integral_mul_gibbsMeasure_phi4Measure_zero_left` is its
   two-point function. That the mean is zero, for every `b` and `J`, is the case `ρ = γ_b` of
   `TauCeti.LatticeFieldTheory.integral_eval_gibbsMeasure`.
+* `memLp_eval_gibbsMeasure_phi4Measure_zero_left`: the spins of a stable Gaussian lattice field have
+  moments of all orders.
 
 ## References
 
@@ -174,5 +176,15 @@ theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V
   · simp only [Pi.mul_apply]
   · exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' IsGaussian.memLp_two_id
   · exact (EuclideanSpace.proj (𝕜 := ℝ) y).comp_memLp' IsGaussian.memLp_two_id
+
+/-- The spins of a stable Gaussian lattice field have moments of all orders. -/
+theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V → ℝ}
+    (hZ : partitionFunction J (phi4Measure 0 b) ≠ ∞) (x : V) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J (phi4Measure 0 b)) := by
+  have hJ := (partitionFunction_phi4Measure_zero_left_ne_top_iff hb).mp hZ
+  rw [gibbsMeasure_phi4Measure_zero_left hb hJ]
+  refine (memLp_map_measure_iff (g := fun φ : V → ℝ ↦ φ x)
+    (measurable_pi_apply x).aestronglyMeasurable (by fun_prop)).mpr ?_
+  exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' (IsGaussian.memLp_id _ p hp)
 
 end TauCeti.LatticeFieldTheory
