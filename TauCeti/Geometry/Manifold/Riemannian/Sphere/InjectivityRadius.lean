@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.ConstantCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 

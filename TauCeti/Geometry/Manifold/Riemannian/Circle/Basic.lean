@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
