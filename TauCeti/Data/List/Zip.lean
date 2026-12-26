@@ -5,16 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.Data.List.Zip
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Data.List.Map2
 
 /-!
-# Differences of consecutive entries of a list
+# Zipping lists
 
 The entries of the differences of consecutive entries of a list, closed up by an extra entry `b`,
 are described by `List.getElem_zipWith_sub_tail_append_singleton`.
 
 The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
 the tail.
+
+Let `g : α → β → M` take values in a commutative monoid and satisfy the exchange relation
+`g a b * g a' b' = g a b' * g a' b`. Then the product of the `g aₖ bₖ` along two lists of the same
+length depends on each list only up to permutation: it does not matter how the entries of the two
+lists are paired (`List.prod_zipWith_eq_of_perm_right`, `List.prod_zipWith_eq_of_perm_left`, and
+additively `List.sum_zipWith_eq_of_perm_right`, `List.sum_zipWith_eq_of_perm_left`).
 -/
 
 public section
@@ -36,5 +45,41 @@ theorem getElem_zipWith_sub_tail_append_singleton {G : Type*} [Sub G] {b : G} {l
   · rw [getElem_append_left (by simp; omega), getElem_tail]
   · rw [getElem_append_right (by simp; omega)]
     simp
+
+/-! ### Products along two lists and permutations -/
+
+variable {α β M : Type*} [CommMonoid M] {g : α → β → M}
+
+/-- If `g a b * g a' b' = g a b' * g a' b`, then the product of the `g aₖ bₖ` along two lists of the
+same length does not change when the second list is permuted. -/
+@[to_additive /-- If `g a b + g a' b' = g a b' + g a' b`, then the sum of the `g aₖ bₖ` along two
+lists of the same length does not change when the second list is permuted. -/]
+theorem prod_zipWith_eq_of_perm_right (hg : ∀ a a' b b', g a b * g a' b' = g a b' * g a' b)
+    {l₁ l₂ : List β} (h : l₁.Perm l₂) (l : List α) (hl : l.length = l₁.length) :
+    (zipWith g l l₁).prod = (zipWith g l l₂).prod := by
+  induction h generalizing l with
+  | nil => rfl
+  | cons x _ ih =>
+    obtain _ | ⟨a, l⟩ := l
+    · simp at hl
+    · rw [zipWith_cons_cons, zipWith_cons_cons, prod_cons, prod_cons, ih l (by simpa using hl)]
+  | swap x y t =>
+    obtain _ | ⟨a, _ | ⟨b, l⟩⟩ := l
+    · simp at hl
+    · simp at hl
+    · simp only [zipWith_cons_cons, prod_cons, ← mul_assoc]
+      rw [hg]
+  | trans h _ ih ih' => rw [ih l hl, ih' l (hl.trans h.length_eq)]
+
+/-- If `g a b * g a' b' = g a b' * g a' b`, then the product of the `g aₖ bₖ` along two lists of the
+same length does not change when the first list is permuted. -/
+@[to_additive /-- If `g a b + g a' b' = g a b' + g a' b`, then the sum of the `g aₖ bₖ` along two
+lists of the same length does not change when the first list is permuted. -/]
+theorem prod_zipWith_eq_of_perm_left (hg : ∀ a a' b b', g a b * g a' b' = g a b' * g a' b)
+    {l₁ l₂ : List α} (h : l₁.Perm l₂) (l : List β) (hl : l₁.length = l.length) :
+    (zipWith g l₁ l).prod = (zipWith g l₂ l).prod := by
+  rw [← zipWith_flip, ← zipWith_flip g l₂]
+  refine prod_zipWith_eq_of_perm_right (fun b b' a a' ↦ ?_) h l hl.symm
+  rw [flip, flip, flip, flip, mul_comm, hg, mul_comm]
 
 end List
