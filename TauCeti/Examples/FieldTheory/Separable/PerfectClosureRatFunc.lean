@@ -13,9 +13,10 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Automorphism
 import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.FieldTheory.Separable.FixedField
+import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.FieldTheory.Separable.PerfectField
 
 /-!
@@ -30,10 +31,13 @@ Rosenlicht shows that a function field with infinitely many automorphisms is sep
 
 This file shows that finite generation cannot be dropped there. Let `K` be a perfect infinite
 field, for instance an algebraic closure of `𝔽_p`, and let `E` be a perfect closure of the rational
-function field `K(t)`. The translations `t ↦ t + a`, `a ∈ K`, of `K(t)` fix only `K`
-(`TauCeti.RatFunc.exists_eq_C_of_forall_translationAut_eq`), and they extend to `E`
+function field `K(t)`. The translations `t ↦ t + a`, `a ∈ K`, make `Aut(K(t)/K)` infinite
+(`TauCeti.RatFunc.infinite_algEquiv`), so its automorphisms fix only `K`, as `K(t)` has exact
+constants (`TauCeti.IsFunctionField.fixedField_top_eq_bot`). They extend to `E`
 (`AlgEquiv.exists_apply_algebraMap_eq`), whose `K`-automorphisms therefore fix only `K` as well
-(`TauCeti.fixedField_top_eq_bot_of_isPurelyInseparable`). So the criterion holds in `E`. But `E`
+(`TauCeti.fixedField_top_eq_bot_of_isPurelyInseparable`). So the criterion holds in `E`, by
+Rosenlicht's lemma; it also holds directly because `K` is perfect, as it does in every extension
+of a perfect field (`TauCeti.linearIndepOn_pow_of_isGeometricallyReduced`). But `E`
 is perfect and transcendental over `K`, so it has no separating transcendence basis over `K`
 (`Algebra.IsSeparablyGenerated.isAlgebraic_of_perfectRing`). Every finitely generated subextension
 of `E / K` is separably generated, as `K` is perfect (Mathlib's instance
@@ -45,8 +49,6 @@ notions of separably generated and transcendental separable extensions.
 All in the namespace `TauCeti.Examples.PerfectClosureRatFunc`:
 
 * `fixedField_top_eq_bot`: the `K`-automorphisms of a perfect closure of `K(t)` fix only `K`.
-* `linearIndependent_pow`: so the `p`-th powers of `K`-linearly independent elements are
-  `K`-linearly independent.
 * `not_isSeparablyGenerated`: in characteristic `p > 0`, a perfect closure of `K(t)` is not
   separably generated over `K`.
 * `exists_fixedField_top_eq_bot_and_not_isSeparablyGenerated`: in every characteristic `p > 0`
@@ -70,13 +72,9 @@ variable {K E : Type*} [Field K] [Field E] [Algebra K E] [Algebra (RatFunc K) E]
 infinite. -/
 theorem fixedField_top_eq_bot [PerfectField K] [Infinite K] :
     IntermediateField.fixedField (⊤ : Subgroup (E ≃ₐ[K] E)) = ⊥ :=
-  fixedField_top_eq_bot_of_isPurelyInseparable (F := RatFunc K) RatFunc.fixedField_top_eq_bot
-
-/-- **Rosenlicht's criterion holds in a perfect closure of `K(t)`**, for `K` perfect and infinite:
-the `p`-th powers of `K`-linearly independent elements are `K`-linearly independent. -/
-theorem linearIndependent_pow [PerfectField K] [Infinite K] (p : ℕ) [ExpChar E p] {ι : Type*}
-    {v : ι → E} (hv : LinearIndependent K v) : LinearIndependent K fun i ↦ v i ^ p :=
-  linearIndependent_pow_of_fixedField_eq_bot p fixedField_top_eq_bot hv
+  have := RatFunc.infinite_algEquiv (K := K)
+  fixedField_top_eq_bot_of_isPurelyInseparable (F := RatFunc K)
+    ((IsFunctionField.ratFunc K).fixedField_top_eq_bot isIntegrallyClosedIn_ratFunc)
 
 omit [IsPurelyInseparable (RatFunc K) E] in
 /-- **A perfect field containing `K(t)` is not separably generated over `K`** in characteristic
