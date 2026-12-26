@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
@@ -54,6 +56,11 @@ vector of two basic examples:
 * `TauCeti.immersionSecondFundamentalFormAt_affine`, `TauCeti.immersionShapeOperatorAt_affine`,
   `TauCeti.immersionPrincipalCurvatures_affine`, `TauCeti.immersionMeanCurvatureVector_affine`:
   affine maps have `B = 0`, `S_ν = 0`, principal curvatures `0` and `H = 0`.
+* `TauCeti.immersionSecondFundamentalFormAt_continuousLinearMap` and
+  `TauCeti.immersionSecondFundamentalFormAt_linearIsometry`: linear maps have `B = 0`, and so do
+  their restrictions to open sets
+  (`TauCeti.immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal`,
+  `TauCeti.immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal`).
 * `TauCeti.orthogonalNormalSpace_subtypeVal_sphere`: the normal space of `Sⁿ` at `x` is `ℝ x`.
 * `TauCeti.immersionSecondFundamentalFormAt_subtypeVal_sphere`: `B_x(v, w) = -⟪v, w⟫ x`.
 * `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere`: `S_ν = -⟪x, ν⟫ id`, and
@@ -245,6 +252,45 @@ theorem immersionSecondFundamentalFormAt_affine (p : F) (L : E →L[ℝ] F) (x :
     exact map_zero _
   · exact (mdifferentiableAt_const (c := L w)).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun y ↦ hd y w)
+
+/-- A continuous linear map into a Euclidean space has vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_continuousLinearMap (L : E →L[ℝ] F) (x : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) L x = 0 := by
+  -- Write `L` as an affine map, for an arbitrary map in the place of `L`.
+  have key (f : E → F) (hf : f = fun y ↦ 0 + L y) :
+      immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0 := by
+    subst hf
+    exact immersionSecondFundamentalFormAt_affine 0 L x
+  exact key L (funext fun y ↦ (zero_add _).symm)
+
+/-- The restriction of a continuous linear map into a Euclidean space to an open set has vanishing
+second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal (L : E →L[ℝ] F)
+    (U : TopologicalSpace.Opens E) (x : U) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F)
+      (L ∘ (Subtype.val : U → E)) x = 0 := by
+  ext v w
+  rw [immersionSecondFundamentalFormAt_comp_subtypeVal U,
+    immersionSecondFundamentalFormAt_continuousLinearMap]
+  -- The tangent spaces of `U` and of `E` at `x` are both `E`, and both sides are the zero form.
+  rfl
+
+/-- A linear isometric embedding into a Euclidean space has vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_linearIsometry (L : E →ₗᵢ[ℝ] F) (x : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) L x = 0 :=
+  immersionSecondFundamentalFormAt_continuousLinearMap L.toContinuousLinearMap x
+
+/-- The restriction of a linear isometric embedding into a Euclidean space to an open set has
+vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal (L : E →ₗᵢ[ℝ] F)
+    (U : TopologicalSpace.Opens E) (x : U) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F)
+      (L ∘ (Subtype.val : U → E)) x = 0 :=
+  immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal L.toContinuousLinearMap U x
 
 variable [RiemannianBundle (fun y : E ↦ TangentSpace 𝓘(ℝ, E) y)]
 
