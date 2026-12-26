@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.RiemannEquation
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Contour.PolarPart.PartialFraction
+import TauCeti.Analysis.Normed.Field.AtInfinity
+import TauCeti.Analysis.ODE.Complex.Wronskian
 
 /-!
 # Fuchsian equations with at most three singular points
@@ -57,11 +59,12 @@ The partial fractions of `f`, and of `g` times the product of the `z - c`, are f
 at the singular points (`TauCeti.Contour.eqOn_sum_div_sub_of_tendsto_of_injective`), and the
 remaining constants by the limits at `∞`. Fuchs's relation comes out of the limit of `z f(z)`.
 
-Euler's equation is solved by a first integral rather than by the general theory of linear
-equations: with `s = z - c`, the derivative of `s^{-ρ'} (s w' - ρ w)` is `s^{1 - ρ'}` times the
-left side of the equation. So a solution has `s w' - ρ w = K s^{ρ'}` on a preconnected set, and
-the same with `ρ, ρ'` exchanged; when `ρ ≠ ρ'` the two first-order relations give `w`, and when
-`ρ = ρ'` the derivative of `s^{-ρ} w - K log s` vanishes.
+That the claimed functions solve Euler's equation is checked by a first integral: with
+`s = z - c`, the derivative of `s^{-ρ'} (s w' - ρ w)` is `s^{1 - ρ'}` times the left side of the
+equation, so a function with `s w' - ρ w = K s^{ρ'}` is a solution. Conversely, `s^ρ` and `s^{ρ'}`
+(or `s^ρ` and `s^ρ log s` when `ρ = ρ'`) have a Wronskian without zeros, so they span all
+solutions on a preconnected open set
+(`IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`).
 
 ## References
 
@@ -81,21 +84,6 @@ open scoped Topology
 namespace TauCeti
 
 /-! ### Limits at infinity -/
-
-/-- If `z φ(z)` converges at infinity, then `φ` tends to `0` there. -/
-private theorem tendsto_zero_of_tendsto_mul_cobounded {φ : ℂ → ℂ} {L : ℂ}
-    (h : Tendsto (fun z => z * φ z) (cobounded ℂ) (𝓝 L)) :
-    Tendsto φ (cobounded ℂ) (𝓝 0) := by
-  have h' := h.mul (tendsto_inv₀_cobounded (α := ℂ))
-  rw [mul_zero] at h'
-  refine h'.congr' ?_
-  filter_upwards [eventually_ne_cobounded 0] with z hz
-  field_simp
-
-/-- `1 - a z⁻¹ → 1` at infinity. -/
-private theorem tendsto_one_sub_mul_inv_cobounded (a : ℂ) :
-    Tendsto (fun z : ℂ => 1 - a * z⁻¹) (cobounded ℂ) (𝓝 1) := by
-  simpa using ((tendsto_inv₀_cobounded (α := ℂ)).const_mul a).const_sub 1
 
 /-- If `f` is a partial-fraction sum with poles `a i` and residues `c i` off a bounded set, then
 `z f(z)` tends to the sum of the residues at infinity. -/
@@ -150,7 +138,8 @@ theorem fuchsian_coeffs_eq_riemann {α β γ a₁ a₂ b₁ b₂ c₁ c₂ : ℂ
     ext; simp [Matrix.range_cons, or_comm, or_left_comm]
   have hf' := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj
     (c := ![1 - a₁ - a₂, 1 - b₁ - b₂, 1 - c₁ - c₂]) (hran ▸ hf)
-    (fun i => by fin_cases i <;> assumption) (tendsto_zero_of_tendsto_mul_cobounded hfinf)
+    (fun i => by fin_cases i <;> assumption)
+    (tendsto_zero_of_tendsto_mul_cobounded le_rfl hfinf)
   -- `g` times the product of the `z - c` has simple poles and tends to `0` at infinity.
   have hh := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj
     (f := fun z => (z - α) * (z - β) * (z - γ) * g z)
@@ -166,11 +155,12 @@ theorem fuchsian_coeffs_eq_riemann {α β γ a₁ a₂ b₁ b₂ c₁ c₂ : ℂ
       · exact tendsto_of_tendsto_sub_sq_mul hgγ (q := fun z => (z - α) * (z - β)) (r := fun _ => 0)
           (by fun_prop) (by fun_prop) (fun z => by simp; ring) (by simp; ring))
     (by
-      have h := hginf.mul (((tendsto_one_sub_mul_inv_cobounded α).mul
-        (tendsto_one_sub_mul_inv_cobounded β)).mul (tendsto_one_sub_mul_inv_cobounded γ))
+      have h := hginf.mul (Finset.tendsto_prod_one_sub_mul_inv_pow {α, β, γ} 1)
       rw [zero_mul] at h
       refine h.congr' ?_
       filter_upwards [eventually_ne_cobounded 0] with z hz
+      simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, hαβ, hαγ, hβγ,
+        or_self, not_false_eq_true, Finset.prod_singleton, Pi.one_apply, pow_one]
       field_simp)
   -- Fuchs's relation is the limit of `z f(z)`.
   have hsum := tendsto_nhds_unique (tendsto_mul_cobounded_of_eqOn hf') hfinf
@@ -215,7 +205,8 @@ theorem fuchsian_coeffs_eq_riemann_infty {α β a₁ a₂ b₁ b₂ c₁ c₂ : 
     ext; simp [Matrix.range_cons, or_comm]
   have hf' := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj
     (c := ![1 - a₁ - a₂, 1 - b₁ - b₂]) (hran ▸ hf)
-    (fun i => by fin_cases i <;> assumption) (tendsto_zero_of_tendsto_mul_cobounded hfinf)
+    (fun i => by fin_cases i <;> assumption)
+    (tendsto_zero_of_tendsto_mul_cobounded le_rfl hfinf)
   -- `g` times the product of the `z - c`, less its limit at infinity, has simple poles.
   have hh := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj
     (f := fun z => (z - α) * (z - β) * g z - c₁ * c₂)
@@ -230,11 +221,12 @@ theorem fuchsian_coeffs_eq_riemann_infty {α β a₁ a₂ b₁ b₂ c₁ c₂ : 
           (r := fun _ => -(c₁ * c₂)) (by fun_prop) (by fun_prop) (fun z => by simp; ring)
           (by simp; ring))
     (by
-      have h := (hginf.mul ((tendsto_one_sub_mul_inv_cobounded α).mul
-        (tendsto_one_sub_mul_inv_cobounded β))).sub_const (c₁ * c₂)
+      have h := (hginf.mul (Finset.tendsto_prod_one_sub_mul_inv_pow {α, β} 1)).sub_const (c₁ * c₂)
       simp only [mul_one, sub_self] at h
       refine h.congr' ?_
       filter_upwards [eventually_ne_cobounded 0] with z hz
+      simp only [Finset.prod_insert, Finset.mem_singleton, hαβ, not_false_eq_true,
+        Finset.prod_singleton, Pi.one_apply, pow_one]
       field_simp)
   have hsum := tendsto_nhds_unique (tendsto_mul_cobounded_of_eqOn hf') hfinf
   simp only [Fin.sum_univ_two, Matrix.cons_val] at hsum
@@ -263,19 +255,21 @@ theorem fuchsian_coeffs_eq_euler {c ρ ρ' σ σ' : ℂ} {f g : ℂ → ℂ}
     (hginf : Tendsto (fun z => z ^ 2 * g z) (cobounded ℂ) (𝓝 (σ * σ'))) :
     ρ + ρ' + σ + σ' = 0 ∧ σ * σ' = ρ * ρ' ∧ ∀ z ≠ c,
       f z = (1 - ρ - ρ') / (z - c) ∧ g z = ρ * ρ' / (z - c) ^ 2 := by
+  have hc : Tendsto (fun z : ℂ => 1 - c * z⁻¹) (cobounded ℂ) (𝓝 1) := by
+    simpa using Finset.tendsto_prod_one_sub_mul_inv_pow {c} 1
   have hinj : Function.Injective ![c] := fun i j _ => Subsingleton.elim i j
   have hran : range ![c] = {c} := by simp
   have hf' := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj (c := ![1 - ρ - ρ'])
     (hran ▸ hf) (fun i => by fin_cases i; assumption)
-    (tendsto_zero_of_tendsto_mul_cobounded hfinf)
+    (tendsto_zero_of_tendsto_mul_cobounded le_rfl hfinf)
   -- `(z - c) g(z)` has a simple pole at `c` and tends to `0` at infinity.
   have hh := Contour.eqOn_sum_div_sub_of_tendsto_of_injective hinj
     (f := fun z => (z - c) * g z) (c := ![ρ * ρ'])
     (hran ▸ (by fun_prop : DifferentiableOn ℂ (fun z => z - c) _).mul hg)
     (fun i => by fin_cases i; simpa [← mul_assoc, ← sq] using hgc)
     (by
-      have h := (tendsto_zero_of_tendsto_mul_cobounded (φ := fun z => z * g z)
-        (by simpa [← mul_assoc, ← sq] using hginf)).mul (tendsto_one_sub_mul_inv_cobounded c)
+      have h := (tendsto_zero_of_tendsto_mul_cobounded le_rfl (ψ := fun z => z * g z)
+        (by simpa [← mul_assoc, ← sq] using hginf)).mul hc
       rw [zero_mul] at h
       refine h.congr' ?_
       filter_upwards [eventually_ne_cobounded 0] with z hz
@@ -292,7 +286,7 @@ theorem fuchsian_coeffs_eq_euler {c ρ ρ' σ σ' : ℂ} {f g : ℂ → ℂ}
     Finset.sum_singleton] at hsum
   -- `z² g(z) = ρ ρ' (1 - c z⁻¹)⁻²` tends to `ρ ρ'`.
   have hprod : Tendsto (fun z => z ^ 2 * g z) (cobounded ℂ) (𝓝 (ρ * ρ')) := by
-    have h := (((tendsto_one_sub_mul_inv_cobounded c).inv₀ one_ne_zero).pow 2).const_mul (ρ * ρ')
+    have h := ((hc.inv₀ one_ne_zero).pow 2).const_mul (ρ * ρ')
     rw [inv_one, one_pow, mul_one] at h
     refine h.congr' ?_
     filter_upwards [eventually_ne_cobounded 0, eventually_ne_cobounded c] with z hz hzc
@@ -362,28 +356,7 @@ private theorem hasDerivAt_euler_firstIntegral {c ρ ρ' z : ℂ} {w : ℂ → �
   field_simp
   ring
 
-/-- A solution of Euler's equation on a preconnected open set has `s w' - ρ w = K s^{ρ'}` there,
-with `s = z - c`. -/
-private theorem exists_euler_firstIntegral {c ρ ρ' : ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hUc : IsPreconnected U) (hUs : ∀ z ∈ U, z - c ∈ slitPlane) {w : ℂ → ℂ}
-    (hw : DifferentiableOn ℂ w U)
-    (hw' : ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
-      ρ * ρ' / (z - c) ^ 2 * w z = 0) :
-    ∃ K : ℂ, ∀ z ∈ U, (z - c) * deriv w z - ρ * w z = K * (z - c) ^ ρ' := by
-  have ha := hw.analyticOnNhd hU
-  have hd (z : ℂ) (hz : z ∈ U) :=
-    hasDerivAt_euler_firstIntegral (ρ := ρ) (ρ' := ρ') (hUs z hz) (ha z hz).differentiableAt
-      (ha z hz).deriv.differentiableAt
-  obtain ⟨K, hK⟩ := hU.exists_is_const_of_deriv_eq_zero hUc
-    (fun z hz => (hd z hz).differentiableAt.differentiableWithinAt)
-    (fun z hz => by rw [(hd z hz).deriv, hw' z hz, mul_zero, Pi.zero_apply])
-  refine ⟨K, fun z hz => ?_⟩
-  have hz0 := slitPlane_ne_zero (hUs z hz)
-  have hp : (z - c) ^ ρ' ≠ 0 := by simp [hz0]
-  rw [← hK z hz, cpow_neg]
-  field_simp
-
-/-- Conversely, a function differentiable on an open set with `s w' - ρ w = K s^{ρ'}` there, with
+/-- A function differentiable on an open set with `s w' - ρ w = K s^{ρ'}` there, with
 `s = z - c`, solves Euler's equation there. -/
 private theorem euler_of_firstIntegral {c ρ ρ' K : ℂ} {U : Set ℂ} (hU : IsOpen U)
     (hUs : ∀ z ∈ U, z - c ∈ slitPlane) {w : ℂ → ℂ} (hw : DifferentiableOn ℂ w U)
@@ -409,17 +382,11 @@ theorem eulerEquation_iff {c ρ ρ' : ℂ} (hρ : ρ ≠ ρ') {U : Set ℂ} (hU 
     (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
       ρ * ρ' / (z - c) ^ 2 * w z = 0) ↔
       ∃ C₁ C₂ : ℂ, ∀ z ∈ U, w z = C₁ * (z - c) ^ ρ + C₂ * (z - c) ^ ρ' := by
-  constructor
-  · rintro ⟨hw, hw'⟩
-    obtain ⟨K, hK⟩ := exists_euler_firstIntegral hU hUc hUs hw hw'
-    obtain ⟨K', hK'⟩ := exists_euler_firstIntegral (ρ := ρ') (ρ' := ρ) hU hUc hUs hw
-      fun z hz => by rw [← hw' z hz]; ring
-    have hne := sub_ne_zero.2 hρ.symm
-    refine ⟨-K' / (ρ' - ρ), K / (ρ' - ρ), fun z hz => ?_⟩
-    field_simp
-    linear_combination hK z hz - hK' z hz
-  · rintro ⟨C₁, C₂, hC⟩
-    have hs (z : ℂ) : HasDerivAt (fun x => x - c) 1 z := (hasDerivAt_id z).sub_const c
+  have hs (z : ℂ) : HasDerivAt (fun x => x - c) 1 z := (hasDerivAt_id z).sub_const c
+  -- The combinations of the two powers solve the equation.
+  have hsol (C₁ C₂ : ℂ) {w : ℂ → ℂ} (hC : ∀ z ∈ U, w z = C₁ * (z - c) ^ ρ + C₂ * (z - c) ^ ρ') :
+      DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
+        ρ * ρ' / (z - c) ^ 2 * w z = 0 := by
     have hd (z : ℂ) (hz : z ∈ U) := (((hs z).cpow_const (c := ρ) (hUs z hz)).const_mul C₁).fun_add
       (((hs z).cpow_const (c := ρ') (hUs z hz)).const_mul C₂)
     have hw : DifferentiableOn ℂ w U := fun z hz =>
@@ -430,6 +397,25 @@ theorem eulerEquation_iff {c ρ ρ' : ℂ} (hρ : ρ ≠ ρ') {U : Set ℂ} (hU 
       cpow_one]
     field_simp
     ring
+  refine ⟨fun ⟨hw, hw'⟩ => ?_, fun ⟨C₁, C₂, hC⟩ => hsol C₁ C₂ hC⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · exact ⟨0, 0, fun _ h => h.elim⟩
+  -- The two powers span the solutions: their Wronskian is `(ρ' - ρ) s^{ρ + ρ' - 1}`.
+  obtain ⟨h₁, h₁'⟩ := hsol 1 0 (w := fun z => (z - c) ^ ρ) fun z _ => by ring
+  obtain ⟨h₂, h₂'⟩ := hsol 0 1 (w := fun z => (z - c) ^ ρ') fun z _ => by ring
+  refine hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ (P := 1)
+    (Q := fun z => (1 - ρ - ρ') / (z - c)) (R := fun z => ρ * ρ' / (z - c) ^ 2)
+    (fun _ _ => one_ne_zero) h₁ h₂ hw (fun z hz => by simpa using h₁' z hz.1)
+    (fun z hz => by simpa using h₂' z hz.1) (fun z hz => by simpa using hw' z hz.1) hz₀ ?_
+  have hz0 := slitPlane_ne_zero (hUs z₀ hz₀)
+  rw [((hs z₀).cpow_const (c := ρ) (hUs z₀ hz₀)).deriv,
+    ((hs z₀).cpow_const (c := ρ') (hUs z₀ hz₀)).deriv, cpow_sub _ _ hz0, cpow_sub _ _ hz0,
+    cpow_one]
+  have hp (σ : ℂ) : (z₀ - c) ^ σ ≠ 0 := by simp [hz0]
+  rw [show (z₀ - c) ^ ρ * (ρ' * ((z₀ - c) ^ ρ' / (z₀ - c)) * 1) -
+      ρ * ((z₀ - c) ^ ρ / (z₀ - c)) * 1 * (z₀ - c) ^ ρ' =
+      (ρ' - ρ) * (z₀ - c) ^ ρ * (z₀ - c) ^ ρ' / (z₀ - c) by ring]
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (sub_ne_zero.2 hρ.symm) (hp ρ)) (hp ρ')) hz0
 
 /-- **Solutions of Euler's equation, equal exponents.** On a preconnected open set `U` on which
 `z - c` lies in the slit plane, the solutions of Euler's equation with the double exponent `ρ`,
@@ -445,32 +431,10 @@ theorem eulerEquation_iff_of_eq {c ρ : ℂ} {U : Set ℂ} (hU : IsOpen U) (hUc 
       ρ ^ 2 / (z - c) ^ 2 * w z = deriv (deriv w) z + (1 - ρ - ρ) / (z - c) * deriv w z +
       ρ * ρ / (z - c) ^ 2 * w z := by ring
   simp only [hE]
-  constructor
-  · rintro ⟨hw, hw'⟩
-    obtain ⟨K, hK⟩ := exists_euler_firstIntegral hU hUc hUs hw hw'
-    -- The derivative of `s^{-ρ} w - K log s` vanishes on `U`.
-    have hd (z : ℂ) (hz : z ∈ U) : HasDerivAt (fun x => (x - c) ^ (-ρ) * w x - K * log (x - c))
-        0 z := by
-      have h := (((hs z).cpow_const (c := -ρ) (hUs z hz)).fun_mul
-        (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt).fun_sub
-        (((hs z).clog (hUs z hz)).const_mul K)
-      convert h using 1
-      have hz0 := slitPlane_ne_zero (hUs z hz)
-      have hK' := hK z hz
-      rw [cpow_sub _ _ hz0, cpow_one, cpow_neg]
-      have hp : (z - c) ^ ρ ≠ 0 := by simp [hz0]
-      field_simp
-      linear_combination -hK'
-    obtain ⟨C, hC⟩ := hU.exists_is_const_of_deriv_eq_zero hUc
-      (fun z hz => (hd z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz => (hd z hz).deriv)
-    refine ⟨C, K, fun z hz => ?_⟩
-    have hz0 := slitPlane_ne_zero (hUs z hz)
-    have hp : (z - c) ^ ρ ≠ 0 := by simp [hz0]
-    rw [← hC z hz, cpow_neg]
-    field_simp
-    ring
-  · rintro ⟨C₁, C₂, hC⟩
+  -- The functions `s^ρ (C₁ + C₂ log s)` solve the equation.
+  have hsol (C₁ C₂ : ℂ) {w : ℂ → ℂ} (hC : ∀ z ∈ U, w z = (z - c) ^ ρ * (C₁ + C₂ * log (z - c))) :
+      DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ) / (z - c) * deriv w z +
+        ρ * ρ / (z - c) ^ 2 * w z = 0 := by
     have hd (z : ℂ) (hz : z ∈ U) := ((hs z).cpow_const (c := ρ) (hUs z hz)).fun_mul
       ((((hs z).clog (hUs z hz)).const_mul C₂).const_add C₁)
     have hw : DifferentiableOn ℂ w U := fun z hz =>
@@ -480,5 +444,25 @@ theorem eulerEquation_iff_of_eq {c ρ : ℂ} {U : Set ℂ} (hU : IsOpen U) (hUc 
     rw [Set.EqOn.deriv hC hU hz, (hd z hz).deriv, hC z hz, cpow_sub _ _ hz0, cpow_one]
     field_simp
     ring
+  refine ⟨fun ⟨hw, hw'⟩ => ?_, fun ⟨C₁, C₂, hC⟩ => hsol C₁ C₂ hC⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · exact ⟨0, 0, fun _ h => h.elim⟩
+  -- `s^ρ` and `s^ρ log s` span the solutions: their Wronskian is `s^{2ρ - 1}`.
+  obtain ⟨h₁, h₁'⟩ := hsol 1 0 (w := fun z => (z - c) ^ ρ) fun z _ => by ring
+  obtain ⟨h₂, h₂'⟩ := hsol 0 1 (w := fun z => (z - c) ^ ρ * log (z - c)) fun z _ => by ring
+  obtain ⟨A, B, hAB⟩ := hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ
+    (P := 1) (Q := fun z => (1 - ρ - ρ) / (z - c)) (R := fun z => ρ * ρ / (z - c) ^ 2)
+    (fun _ _ => one_ne_zero) h₁ h₂ hw (fun z hz => by simpa using h₁' z hz.1)
+    (fun z hz => by simpa using h₂' z hz.1) (fun z hz => by simpa using hw' z hz.1) hz₀ (by
+      have hz0 := slitPlane_ne_zero (hUs z₀ hz₀)
+      have hpow := (hs z₀).cpow_const (c := ρ) (hUs z₀ hz₀)
+      rw [hpow.deriv, (hpow.fun_mul ((hs z₀).clog (hUs z₀ hz₀))).deriv, cpow_sub _ _ hz0,
+        cpow_one]
+      have hp : (z₀ - c) ^ ρ ≠ 0 := by simp [hz0]
+      rw [show (z₀ - c) ^ ρ * (ρ * ((z₀ - c) ^ ρ / (z₀ - c)) * 1 * log (z₀ - c) +
+          (z₀ - c) ^ ρ * (1 / (z₀ - c))) - ρ * ((z₀ - c) ^ ρ / (z₀ - c)) * 1 *
+          ((z₀ - c) ^ ρ * log (z₀ - c)) = (z₀ - c) ^ ρ * (z₀ - c) ^ ρ / (z₀ - c) by ring]
+      exact div_ne_zero (mul_ne_zero hp hp) hz0)
+  exact ⟨A, B, fun z hz => by rw [hAB z hz]; ring⟩
 
 end TauCeti
