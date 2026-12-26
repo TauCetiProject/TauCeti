@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Borel
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
@@ -14,6 +13,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.RootSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SolvableOvergroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Quotient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
@@ -50,14 +50,13 @@ the following.
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular`:
 
-* `definingHopfIdeal_le_of_le`: a reduced connected solvable closed subgroup of
-  `ker(det) ⊆ O(q_l)` containing the upper triangular subgroup is equal to it.
+* `definingHopfIdeal_le_of_le_of_isReduced_of_geometricallyConnected_of_geometricallySolvable`: a
+  reduced connected solvable closed subgroup of `ker(det) ⊆ O(q_l)` containing the upper triangular
+  subgroup is equal to it.
 * `isBorelOver_orthogonalHopfIdeal`: the upper triangular subgroup of `ker(det) ⊆ O(q_l)`, which is
   `SO(q_l)` for odd `l`, is a Borel subgroup over every commutative ring.
 * `isBorelOver_evenHopfIdeal`: the upper triangular subgroup of `SO(q_{2n})` is a Borel subgroup
   over every commutative ring.
-* `orthogonalHopfIdeal_eq_splitFormBorelHopfIdeal`: when `2` is invertible, it is the Borel subgroup
-  obtained from that of `SO_l^J` by the split-form isomorphism.
 
 ## References
 
@@ -360,20 +359,6 @@ private theorem splitForm_quotient_genericMatrix_mulVec
     ← GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear] at hle
   exact hle.1 x
 
-/-- The entries of the generic matrix of a closed subgroup of `GL_l` outside the diagonal vanish at
-the identity. -/
-private theorem counit_quotient_genericMatrix_eq_zero
-    (J : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k l)) {i j : Fin l} (hij : i ≠ j) :
-    Bialgebra.counitAlgHom k (GeneralLinear.coordinateHopfAlgebra k l ⧸ J.toIdeal)
-      ((GeneralLinear.genericMatrix k l).map
-        (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal) i j) = 0 := by
-  have h1 := congrFun₂ (GeneralLinear.map_counit_genericMatrix k l) i j
-  rw [Matrix.map_apply, Matrix.one_apply_ne hij] at h1
-  have h2 := DFunLike.congr_fun
-    (BialgHomClass.counitAlgHom_comp (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal))
-    (GeneralLinear.genericMatrix k l i j)
-  exact h2.trans h1
-
 /-- **Lie--Kolchin for overgroups of the upper triangular subgroup.** The diagonal torus has
 distinct weights on `kˡ`, so if every subcomodule containing `e_a` contains `e_b`, then the entry
 at `(a, b)` of a connected solvable closed subgroup containing the upper triangular subgroup
@@ -409,7 +394,9 @@ private theorem quotient_genericMatrix_eq_zero [IsAlgClosed k]
 algebraically closed field of any characteristic, let `J` be the Hopf ideal of a reduced, connected,
 solvable closed subgroup of `ker(det) ⊆ O(q_l)` that contains the upper triangular subgroup. Then
 the two subgroups are equal; the inequalities of Hopf ideals reverse containment. -/
-theorem definingHopfIdeal_le_of_le [IsAlgClosed k]
+theorem
+    definingHopfIdeal_le_of_le_of_isReduced_of_geometricallyConnected_of_geometricallySolvable
+    [IsAlgClosed k]
     (J : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k l))
     (hdet : QuadraticOrthogonal.detKernelHopfIdeal k l (splitForm k l) ≤ J)
     (hJ : J ≤ definingHopfIdeal k l)
@@ -437,7 +424,10 @@ theorem definingHopfIdeal_le_of_le [IsAlgClosed k]
   -- The product `M_{b' b} M_{b b'}` vanishes at the identity.
   have hone (b : Fin l) (hb : b < b.rev) : M b.rev b * M b b.rev ≠ 1 := fun h ↦ by
     have h' := congrArg (Bialgebra.counitAlgHom k Q) h
-    rw [map_mul, counit_quotient_genericMatrix_eq_zero J hb.ne', zero_mul, map_one] at h'
+    have h0 : Bialgebra.counitAlgHom k Q (M b.rev b) = 0 :=
+      (congrFun₂ (GeneralLinear.map_counit_map_genericMatrix q) b.rev b).trans
+        (Matrix.one_apply_ne hb.ne')
+    rw [map_mul, h0, zero_mul, map_one] at h'
     exact zero_ne_one h'
   rw [definingHopfIdeal_def]
   refine sup_le hdet fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_
@@ -464,24 +454,21 @@ private theorem isBorelOverAlgClosed_of_comapOfSurjective_eq {k : Type u} [Field
     (hI : I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf =
       definingHopfIdeal k l) :
     HopfIdeal.IsBorelOverAlgClosed k H I := by
-  refine (HopfIdeal.isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance, ?_, fun J hJ hJI ↦ ?_⟩
-  · refine (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f hf I).mp ?_
-    rw [hI]
-    exact HopfIdeal.IsBorelCandidate.mk (smoothCommHopfAlgProperty_coordinateHopfAlgebra k l)
-      (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra l k)
-      ((geometricallySolvablePointsCommHopfAlgProperty_iff _ _).mpr (isSolvable_points k l))
-  · have hJ' := (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f hf J).mpr hJ
-    have : IsReduced (GeneralLinear.coordinateHopfAlgebra k l ⧸
-        (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf).toIdeal) :=
-      isReduced_of_smoothCommHopfAlgProperty hJ'.smooth
-    refine (HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff
-      (FiniteTypeCommHopfAlgCat.toBialgHom f) hf).mp ?_
-    rw [hI]
-    refine definingHopfIdeal_le_of_le _ (fun x hx ↦ ?_)
-      (hI ▸ HopfIdeal.comapOfSurjective_mono _ hf hJI) hJ'.geometricallyConnected
-      hJ'.geometricallySolvable
-    rw [HopfIdeal.mem_comapOfSurjective, hdet x hx]
-    exact zero_mem J
+  refine (HopfIdeal.isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance,
+    isBorelCandidate_of_comapOfSurjective_eq f hf I hI, fun J hJ hJI ↦ ?_⟩
+  have hJ' := (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f hf J).mpr hJ
+  have : IsReduced (GeneralLinear.coordinateHopfAlgebra k l ⧸
+      (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf).toIdeal) :=
+    isReduced_of_smoothCommHopfAlgProperty hJ'.smooth
+  refine (HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff
+    (FiniteTypeCommHopfAlgCat.toBialgHom f) hf).mp ?_
+  rw [hI]
+  refine
+    definingHopfIdeal_le_of_le_of_isReduced_of_geometricallyConnected_of_geometricallySolvable
+      _ (fun x hx ↦ ?_) (hI ▸ HopfIdeal.comapOfSurjective_mono _ hf hJI)
+      hJ'.geometricallyConnected hJ'.geometricallySolvable
+  rw [HopfIdeal.mem_comapOfSurjective, hdet x hx]
+  exact zero_mem J
 
 variable (k : Type u) [Field k] [IsAlgClosed k]
 
@@ -536,16 +523,9 @@ theorem isBorelOver_orthogonalHopfIdeal (l : ℕ) :
     HopfIdeal.IsBorelOver R
       (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))
       (orthogonalHopfIdeal R l) := by
-  let f := CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
-    (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l))
-  have hf : Function.Surjective f.hom := CommHopfAlgCat.mkQuotient_surjective _ _
-  have hsmooth : smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient
-      (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))
-        (orthogonalHopfIdeal R l)) := by
-    refine (smoothCommHopfAlgProperty R).prop_of_iso
-      (f.quotientIsoOfSurjective hf (orthogonalHopfIdeal R l)) ?_
-    rw [comapOfSurjective_orthogonalHopfIdeal]
-    exact smoothCommHopfAlgProperty_coordinateHopfAlgebra R l
+  have hsmooth := smoothCommHopfAlgProperty_quotient_of_comapOfSurjective_eq
+    (CommHopfAlgCat.mkQuotient _ (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)))
+    (CommHopfAlgCat.mkQuotient_surjective _ _) _ (comapOfSurjective_orthogonalHopfIdeal R l)
   refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
     fun k _ _ _ ↦ ?_
   let e : FiniteTypeCommHopfAlgCat.baseChange (K := k) (FiniteTypeCommHopfAlgCat.of R
@@ -557,15 +537,6 @@ theorem isBorelOver_orthogonalHopfIdeal (l : ℕ) :
   exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq e
     (map_baseChangeHopfIdeal_orthogonalHopfIdeal R l k)
     (isBorelOverAlgClosed_orthogonalHopfIdeal k l)
-
-/-- When `2` is invertible, the upper triangular subgroup of `ker(det) ⊆ O(q_l)` is the image of the
-upper triangular subgroup of `SO_l^J` under the split-form isomorphism. -/
-theorem orthogonalHopfIdeal_eq_splitFormBorelHopfIdeal [Invertible (2 : R)] (l : ℕ) :
-    orthogonalHopfIdeal R l = splitFormBorelHopfIdeal R l := by
-  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
-  ext p
-  exact (mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff R l p).trans
-    (mem_quotientPointsSubgroup_splitFormBorelHopfIdeal_iff R l A p).symm
 
 variable (n : ℕ) [NeZero n]
 
@@ -593,13 +564,8 @@ assumption on `2`: it is smooth over the base, and a Borel subgroup on every geo
 theorem isBorelOver_evenHopfIdeal :
     HopfIdeal.IsBorelOver R (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)
       (evenHopfIdeal R n) := by
-  have hsmooth : smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient
-      (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n) (evenHopfIdeal R n)) := by
-    refine (smoothCommHopfAlgProperty R).prop_of_iso
-      ((evenRestriction R n).quotientIsoOfSurjective (evenRestriction_surjective R n)
-        (evenHopfIdeal R n)) ?_
-    rw [comapOfSurjective_evenHopfIdeal]
-    exact smoothCommHopfAlgProperty_coordinateHopfAlgebra R (2 * n)
+  have hsmooth := smoothCommHopfAlgProperty_quotient_of_comapOfSurjective_eq
+    (evenRestriction R n) (evenRestriction_surjective R n) _ (comapOfSurjective_evenHopfIdeal R n)
   refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
     fun k _ _ _ ↦ ?_
   let e : FiniteTypeCommHopfAlgCat.baseChange (K := k) (FiniteTypeCommHopfAlgCat.of R

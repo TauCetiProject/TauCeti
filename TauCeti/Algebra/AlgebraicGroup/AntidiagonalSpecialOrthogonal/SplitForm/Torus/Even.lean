@@ -31,8 +31,12 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   the closed immersion of the diagonal torus into `SO(q_{2n})`.
 * `splitEvenDiagonalTorus_comp_splitDicksonKernelInclusion`: the diagonal tori of `SO(q_{2n})` and
   of `ker(det)` agree in `O(q_{2n})`.
-* `pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusCoordinateMap`: on points, `t` goes to
+* `splitEvenDiagonalTorusPoints`: the torus as a homomorphism of groups of Hopf points.
+* `pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusCoordinateMap` and
+  `pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints`: on points, `t` goes to
   `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`.
+* `SplitFormUpperTriangular.diagonalTorus_comp_evenInclusion`: the torus factors through the upper
+  triangular subgroup.
 * `splitEvenDiagonalTorusPoints_mul_splitEvenRootSubgroupPoints_mul_inv`: conjugation by the torus
   scales the root subgroup `x_α` by the root `α`.
 
@@ -143,7 +147,7 @@ theorem splitEvenDiagonalTorus_comp_splitDicksonKernelInclusion :
 
 /-- **The diagonal torus of `SO(q_{2n})` factors through its upper triangular subgroup.** -/
 @[reassoc (attr := simp)]
-theorem diagonalTorus_comp_evenInclusion :
+theorem SplitFormUpperTriangular.diagonalTorus_comp_evenInclusion :
     SplitFormUpperTriangular.diagonalTorus R (2 * n) ≫
         SplitFormUpperTriangular.evenInclusion R n = splitEvenDiagonalTorus R n := by
   rw [SplitFormUpperTriangular.diagonalTorus_def, SplitFormUpperTriangular.evenInclusion_def,
@@ -159,6 +163,7 @@ variable {R n} {A : Type w} [CommRing A] [Algebra R A]
 /-- **The diagonal torus of `SO(q_{2n})` on points**: under the inclusion of `SO(q_{2n})` into
 `O(q_{2n})`, the point of `SO(q_{2n})` attached to a point `t` of the split torus has matrix
 `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`. -/
+@[simp↓]
 theorem pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusCoordinateMap
     (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (2 * n / 2)) →₀ ℤ)) →ₐ[R] A)) :
     (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
@@ -202,6 +207,20 @@ theorem splitEvenDiagonalTorusPoints_apply
         (CommAlgCat.of R A) t :=
   (rfl)
 
+/-- **The matrix of a point of the diagonal torus of `SO(q_{2n})`**: under the inclusion of
+`SO(q_{2n})` into `O(q_{2n})`, the point `splitEvenDiagonalTorusPoints R n A t` has matrix
+`diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`. -/
+@[simp↓]
+theorem pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints
+    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (2 * n / 2)) →₀ ℤ)) →ₐ[R] A)) :
+    (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
+        (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
+          (CommAlgCat.of R A) (splitEvenDiagonalTorusPoints R n A t)) : GL (Fin (2 * n)) A) =
+      GeneralLinearGroup.diagonal fun i ↦
+        torusCharacter (SplitTorus.pointsMulEquiv t) (diagonalTorusWeight.{u} (2 * n) i) := by
+  rw [splitEvenDiagonalTorusPoints_apply,
+    pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusCoordinateMap]
+
 /-- **The diagonal torus acts on each root subgroup of `SO(q_{2n})` through its root**: conjugation
 by a point `t` of the diagonal torus scales the parameter of `x_α` by the value at `t` of the
 character `α`. -/
@@ -234,7 +253,7 @@ theorem splitEvenDiagonalTorusPoints_mul_splitEvenRootSubgroupPoints_mul_inv
       (QuadraticOrthogonal.detKernelPointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).toMonoidHom
   have ht : m (splitEvenDiagonalTorusPoints R n A t) =
       m' (splitFormDiagonalTorusPoints R (2 * n) A t) :=
-    (pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusCoordinateMap t).trans
+    (pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints t).trans
       (detKernelPointsMulEquiv_splitFormDiagonalTorusPoints R (2 * n) A t).symm
   have hc (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
       m (splitEvenRootSubgroupPoints α R p) = m' (splitFormRootSubgroupPoints α R p) := by

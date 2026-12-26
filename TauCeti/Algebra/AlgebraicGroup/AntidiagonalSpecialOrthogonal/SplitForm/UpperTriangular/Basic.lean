@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Torus
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Solvable
-import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Lift
+import TauCeti.LinearAlgebra.QuadraticForm.Split.UpperTriangular
 
 /-!
 # The upper triangular subgroup of `ker(det) ⊆ O(q_l)` over every ring
@@ -309,8 +309,8 @@ theorem mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff
   rw [orthogonalHopfIdeal_def,
     CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff,
     GeneralLinear.UpperTriangular.mem_definingPointsSubgroup_iff,
-    ← QuadraticOrthogonal.detKernelPointsMulEquiv_coe]
-  rfl
+    ← QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.quotientPointsHom_apply]
 
 /-- The matrix subgroup of `GL_l(A)` cut out by the defining Hopf ideal is the group of upper
 triangular points of `ker(det) ⊆ O(q_l)`. -/

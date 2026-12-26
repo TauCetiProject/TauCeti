@@ -14,8 +14,9 @@ import Mathlib.RingTheory.MvPolynomial.Basic
 # Algebras over a domain as quotients of domains along which units lift
 
 Let `A` be an algebra over a domain `K`. The polynomial ring `K[X_a : a ∈ A]` maps onto `A`, and
-stays a domain after inverting the polynomials whose value in `A` is a unit. The resulting map onto
-`A` is surjective on units too. So a functor of commutative algebras whose values lift along
+for nontrivial `A` it stays a domain after inverting the polynomials whose value in `A` is a unit.
+The resulting map onto `A` is surjective on units too. The zero algebra is the image of `K` itself.
+So a functor of commutative algebras whose values lift along
 surjections along which units lift has its universal elements defined over a domain.
 
 ## Main declarations

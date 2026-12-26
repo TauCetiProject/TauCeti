@@ -247,9 +247,8 @@ theorem pointsMulEquiv_mapPointsFunctor_evenRestriction {A : Type w} [CommRing A
   have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
     (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) _ _
     (evenRestriction_def R n).symm (CommAlgCat.of R A) p
-  rw [← QuadraticOrthogonal.pointsMulEquiv_coe]
-  -- `quotientPointsHom` is by definition the point map of the quotient morphism.
-  exact congrArg _ hO
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (CommHopfAlgCat.mkQuotient _ _)] at hO
+  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply _ _ _ p, hO]
 
 /-- The matrix in `GL_{2n}(A)` of a point of `SO(q_{2n})`, obtained by restricting functions from
 `GL_{2n}`, has determinant one and preserves `q_{2n}`. -/

@@ -22,9 +22,6 @@ that for `l = 2n ≥ 2` the inclusion of `B` into `SO(q_{2n})` carries it to the
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.isUpperTriangular_splitFormRootMatrix`: the root matrix
-  `x_α(a)` is upper triangular when `α.i < α.j`.
-
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular`:
 
 * `rootSubgroupCoordinateMap` and `rootSubgroup`: the coordinate morphism and the closed immersion
@@ -52,24 +49,6 @@ open TauCeti.QuadraticForm (splitForm)
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
 universe u w
-
-/-- **The root matrix of a positive root is upper triangular**: `x_α(a)` is upper triangular when
-the row index of `α` is smaller than its column index. -/
-theorem isUpperTriangular_splitFormRootMatrix {l : ℕ} (α : SplitFormRootIndex l) (h : α.i < α.j)
-    {A : Type w} [CommRing A] (a : A) : (splitFormRootMatrix α a).IsUpperTriangular := by
-  cases α with
-  | long r =>
-    rw [splitFormRootMatrix_long]
-    exact isUpperTriangular_rootMatrix r
-      (by rwa [SplitFormRootIndex.i_long, SplitFormRootIndex.j_long] at h) a
-  | short s =>
-    rw [splitFormRootMatrix_short, splitFormShortRootMatrix_def]
-    rw [SplitFormRootIndex.i_short, SplitFormRootIndex.j_short] at h
-    have hm : s.m < s.i.rev := by
-      rw [← s.rev_m]
-      exact Fin.rev_lt_rev.mpr h
-    exact ((blockTriangular_one.add (blockTriangular_single h.le _)).sub
-      (blockTriangular_single hm.le _)).sub (blockTriangular_single (h.trans hm).le _)
 
 namespace SplitFormUpperTriangular
 

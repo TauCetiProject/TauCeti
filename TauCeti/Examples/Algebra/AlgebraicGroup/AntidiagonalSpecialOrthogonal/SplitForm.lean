@@ -102,8 +102,7 @@ example {A : Type*} [CommRing A] (g : GL (Fin 2) A) :
   rw [SplitFormUpperTriangular.mem_pointsSubgroup_iff, det_fin_two]
   set M := (g : Matrix (Fin 2) (Fin 2) A)
   have hq (x : Fin 2 → A) : splitForm A 2 x = x 0 * x 1 := by
-    rw [QuadraticForm.splitForm_two]
-    rfl
+    rw [QuadraticForm.splitForm_two, QuadraticMap.proj_apply]
   simp only [hq, mulVec, dotProduct, Fin.sum_univ_two]
   constructor
   · rintro ⟨⟨h, hdet⟩, hM⟩

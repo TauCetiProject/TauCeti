@@ -30,9 +30,10 @@ vector `v`, and an upper triangular isometry `h` of `q_l`. By induction on `l`, 
 isometries of determinant one lift along every surjective ring homomorphism `f : S → A` along which
 units lift: this is `TauCeti.QuadraticForm.exists_isUpperTriangular_map_eq`.
 
-Two such homomorphisms are used for the upper triangular subgroup of `SO(q_l)`. The quotient by a
-nilpotent ideal gives smoothness over every base ring, and a localized polynomial ring mapping onto
-the coordinate algebra gives connectedness.
+Three such homomorphisms are used for the upper triangular subgroup of `SO(q_l)`. The quotient by a
+square-zero ideal gives smoothness over every base ring, a localized polynomial ring mapping onto
+the coordinate algebra gives connectedness, and the map `ℤ[A] → A` from the monoid algebra of the
+multiplicative monoid of `A` gives Dickson invariant `0` in even rank.
 
 ## Main declarations
 

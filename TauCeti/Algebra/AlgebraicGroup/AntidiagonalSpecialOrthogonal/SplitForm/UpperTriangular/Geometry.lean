@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.BaseChange
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.RingTheory.Localization.UnitLifting
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Smoothness and connectedness of the upper triangular subgroup of `ker(det) ⊆ O(q_l)`
@@ -49,8 +48,12 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular
 * `isDomain_coordinateHopfAlgebra` and
   `geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra`: over a field it is integral
   and geometrically connected.
-* `isBorelCandidate_orthogonalHopfIdeal`: over a field it is smooth, geometrically connected and
-  geometrically solvable.
+* `isBorelCandidate_orthogonalHopfIdeal` and `isBorelCandidate_evenHopfIdeal`: over a field the
+  upper triangular subgroups of `ker(det) ⊆ O(q_l)` and of `SO(q_{2n})` are smooth, geometrically
+  connected and geometrically solvable.
+* `smoothCommHopfAlgProperty_quotient_of_comapOfSurjective_eq` and
+  `isBorelCandidate_of_comapOfSurjective_eq`: the general forms, for a closed subgroup of any
+  quotient of `O(GL_l)` with the same inverse image in `O(GL_l)`.
 
 ## References
 
@@ -143,13 +146,8 @@ private instance instFormallySmoothCoordinateHopfAlgebra :
   apply Algebra.FormallySmooth.of_comp_surjective
   intro B _ _ I hI f
   -- Units lift across a square-zero quotient.
-  have hu : Function.Surjective (Units.map (Ideal.Quotient.mkₐ R I : B →* B ⧸ I)) := fun u ↦ by
-    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u : B ⧸ I)
-    have hunit : IsUnit b := by
-      refine (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp ?_
-      rw [hb]
-      exact u.isUnit
-    exact ⟨hunit.unit, Units.ext hb⟩
+  have hu := IsLocalRing.surjective_units_map_of_local_ringHom (Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective ⟨fun _ ↦ (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp⟩
   obtain ⟨g, hg⟩ := mapValue_surjective R l (Ideal.Quotient.mkₐ R I)
     (Ideal.Quotient.mkₐ_surjective R I) hu (toConv f)
   exact ⟨g.ofConv, toConv_injective ((AlgHom.mapValue_apply _ _).symm.trans hg)⟩
@@ -167,6 +165,19 @@ theorem smoothCommHopfAlgProperty_coordinateHopfAlgebra :
     smoothCommHopfAlgProperty R (coordinateHopfAlgebra R l) := by
   rw [smoothCommHopfAlgProperty_iff]
   infer_instance
+
+variable {R l} in
+/-- **Smoothness in a quotient of `O(GL_l)`**: let `f : O(GL_l) → H` be a surjection of commutative
+Hopf algebras over any commutative ring. A closed subgroup of the group of `H` whose inverse image
+in `O(GL_l)` is the defining Hopf ideal of the upper triangular subgroup of `ker(det) ⊆ O(q_l)` is
+smooth. -/
+theorem smoothCommHopfAlgProperty_quotient_of_comapOfSurjective_eq {H : CommHopfAlgCat.{u} R}
+    (f : GeneralLinear.coordinateHopfAlgebra R l ⟶ H) (hf : Function.Surjective f.hom)
+    (I : HopfIdeal R H) (hI : I.comapOfSurjective f.hom hf = definingHopfIdeal R l) :
+    smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient H I) := by
+  refine (smoothCommHopfAlgProperty R).prop_of_iso (f.quotientIsoOfSurjective hf I) ?_
+  rw [hI]
+  exact smoothCommHopfAlgProperty_coordinateHopfAlgebra R l
 
 end Smooth
 
@@ -199,6 +210,24 @@ theorem geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra (k : Typ
     (CommHopfAlgCat.ofIso (coordinateHopfAlgebraBaseChangeIso k l K)).toAlgEquiv.toRingEquiv
   exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mpr inferInstance
 
+variable {l} in
+/-- **Borel candidates in a quotient of `O(GL_l)`**: let `f : O(GL_l) → H` be a surjection of finite
+type commutative Hopf algebras over a field. A closed subgroup of the group of `H` whose inverse
+image in `O(GL_l)` is the defining Hopf ideal of the upper triangular subgroup of
+`ker(det) ⊆ O(q_l)` is smooth, geometrically connected and geometrically solvable. -/
+theorem isBorelCandidate_of_comapOfSurjective_eq {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (f : FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k l) ⟶ H)
+    (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) (I : HopfIdeal k H.obj)
+    (hI : I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf =
+      definingHopfIdeal k l) :
+    HopfIdeal.IsBorelCandidate k H I := by
+  refine (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f hf I).mp ?_
+  rw [hI]
+  exact HopfIdeal.IsBorelCandidate.mk (smoothCommHopfAlgProperty_coordinateHopfAlgebra k l)
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra l k)
+    ((geometricallySolvablePointsCommHopfAlgProperty_iff _ _).mpr (isSolvable_points k l))
+
 /-- **The upper triangular subgroup of `ker(det) ⊆ O(q_l)` is a Borel candidate** over every field:
 it is smooth, geometrically connected and geometrically solvable. -/
 theorem isBorelCandidate_orthogonalHopfIdeal (k : Type u) [Field k] :
@@ -206,20 +235,24 @@ theorem isBorelCandidate_orthogonalHopfIdeal (k : Type u) [Field k] :
       (FiniteTypeCommHopfAlgCat.of k
         (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l)))
       (orthogonalHopfIdeal k l) := by
-  let π := CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra k l)
-    (QuadraticOrthogonal.detKernelHopfIdeal k l (splitForm k l))
-  let f : FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k l) ⟶
-      FiniteTypeCommHopfAlgCat.of k
-        (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l)) :=
-    FiniteTypeCommHopfAlgCat.ofHom π.hom
-  refine (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f
-    (CommHopfAlgCat.mkQuotient_surjective _ _) _).mp ?_
-  simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-  rw [comapOfSurjective_orthogonalHopfIdeal]
-  refine HopfIdeal.IsBorelCandidate.mk (smoothCommHopfAlgProperty_coordinateHopfAlgebra k l)
-    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra l k) ?_
-  rw [geometricallySolvablePointsCommHopfAlgProperty_iff]
-  exact isSolvable_points k l
+  refine isBorelCandidate_of_comapOfSurjective_eq
+    (FiniteTypeCommHopfAlgCat.ofHom (CommHopfAlgCat.mkQuotient _
+      (QuadraticOrthogonal.detKernelHopfIdeal k l (splitForm k l))).hom)
+    (CommHopfAlgCat.mkQuotient_surjective _ _) _ ?_
+  simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
+  exact comapOfSurjective_orthogonalHopfIdeal k l
+
+/-- **The upper triangular subgroup of `SO(q_{2n})` is a Borel candidate** over every field: it is
+smooth, geometrically connected and geometrically solvable. -/
+theorem isBorelCandidate_evenHopfIdeal (k : Type u) [Field k] (n : ℕ) [NeZero n] :
+    HopfIdeal.IsBorelCandidate k
+      (FiniteTypeCommHopfAlgCat.of k
+        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n))
+      (evenHopfIdeal k n) := by
+  refine isBorelCandidate_of_comapOfSurjective_eq
+    (FiniteTypeCommHopfAlgCat.ofHom (evenRestriction k n).hom) (evenRestriction_surjective k n) _ ?_
+  simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
+  exact comapOfSurjective_evenHopfIdeal k n
 
 end Connected
 
