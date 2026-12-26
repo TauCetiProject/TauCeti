@@ -193,11 +193,10 @@ theorem iUnion_smul_eq_setOf_pcMem_pcSentence {B : Set (RelationalConfiguration 
     (hT : B = {c | ∃ g : ℕ → ℕ, (fun n => (queryCode c n, g n)) ∈ Descriptive.Tree.body T}) :
     (⋃ σ : Equiv.Perm ℕ, σ • B) =
       {c | @LHom.PCMem L _ LHom.sumInl (pcSentence T) ℕ c.toStructure} := by
+  rw [Set.iUnion_smul_eq_ofPred_exists]
   ext c
-  simp only [Set.mem_iUnion, Set.mem_smul_set_iff_inv_smul_mem, Set.mem_ofPred_eq]
-  rw [@pcMem_pcSentence_iff L _ ℕ c.toStructure T]
-  refine (Equiv.inv (Equiv.Perm ℕ)).exists_congr fun σ => ?_
-  rw [hT, perm_smul_eq_encodeVia, Equiv.inv_apply, Set.mem_ofPred_eq]
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, @pcMem_pcSentence_iff L _ ℕ c.toStructure T]
+  exact exists_congr fun σ => by rw [hT, perm_smul_eq_encodeVia, Set.mem_ofPred_eq]
 
 /-- **The projective class of the PC sentence of an analytic class.** If `B` is the projection of
 the body of `T` read through the query code and `B` is isomorphism invariant, then `B` is the
