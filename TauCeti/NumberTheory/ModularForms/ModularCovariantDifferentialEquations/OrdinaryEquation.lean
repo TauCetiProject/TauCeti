@@ -174,4 +174,39 @@ theorem covariantJetEquiv_apply_ofComplex (k : ℂ) (s : ℕ) (y : ℂ → ℂ)
   simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
     covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
 
+/-- Initial covariant jets parametrize the solutions of the monic Serre equation on a
+positive-radius disc in the upper half-plane. This is the ordinary initial-jet equivalence
+followed by the triangular Serre change of coordinates. -/
+def covariantInitialJetEquivBall {z₀ : ℂ} {r : ℝ} {s : ℕ}
+    (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
+    (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r)) :
+    (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
+  ((covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).initialJetEquivBall hr).trans
+    (covariantJetEquiv k s (ofComplex z₀))
+
+/-- The ordinary solver's initial covariant jet has the changing-weight Serre iterates as
+components at the disc center. -/
+theorem covariantInitialJetEquivBall_apply {z₀ : ℂ} {r : ℝ} {s : ℕ}
+    (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
+    (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r))
+    (f : (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).solutionSpace) :
+    covariantInitialJetEquivBall hr hs hU k b hb f =
+      fun j : Fin s ↦
+        serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex z₀) := by
+  have hz : z₀ ∈ Metric.ball z₀ r := Metric.mem_ball_self hr
+  have hf : AnalyticAt ℂ (HolomorphicFunctions.extend f.val) z₀ :=
+    HolomorphicFunctions.analyticOnNhd_extend Subset.rfl f.val z₀ hz
+  let E := covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩) hs hU k b hb
+  have hj : E.initialJet hz f =
+      fun j : Fin s ↦ iteratedDeriv j (HolomorphicFunctions.extend f.val) z₀ :=
+    funext fun j ↦ E.initialJet_apply hz f j
+  rw [covariantInitialJetEquivBall, LinearEquiv.trans_apply,
+    LinearEquation.initialJetEquivBall_apply, hj]
+  exact covariantJetEquiv_apply_ofComplex k s _ (hU hz) hf
+
 end TauCeti
