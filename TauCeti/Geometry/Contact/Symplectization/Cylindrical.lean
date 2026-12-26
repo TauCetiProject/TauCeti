@@ -61,6 +61,8 @@ structure on the symplectic vector space `(ker a, B)` compatible with `B`, as pr
 * `Module.Dual.IsCylindricalComplexStructure.mul_apply_snd_sub_fst_mul`,
   `Module.Dual.IsCylindricalComplexStructure.apply_apply_snd_nonneg`: the `ds ∧ a` and `B` parts
   of the symplectization form on `(x, J x)` are nonnegative.
+* `Module.Dual.IsCylindricalComplexStructure.apply_apply_snd_eq_zero_iff`: the `B` part vanishes
+  exactly when the second coordinate of `x` is a multiple of the Reeb vector.
 * `Module.Dual.IsContact.exists_isCylindricalComplexStructure`: existence.
 
 ## References
@@ -175,6 +177,15 @@ theorem apply_apply_snd_nonneg (hJ : a.IsCylindricalComplexStructure B J) (s : �
   rcases eq_or_ne (v - a v • a.reebVector B) 0 with h | h
   · rw [h, map_zero, LinearMap.zero_apply]
   · exact (hJ.pos _ (ha.apply_sub_smul_reebVector v) h).le
+
+/-- The `B` part `B(v, (J (s, v))₂)` of the symplectization form on `(x, J x)` vanishes exactly when
+`v` is a multiple of the Reeb vector. -/
+theorem apply_apply_snd_eq_zero_iff (hJ : a.IsCylindricalComplexStructure B J) {s : ℝ} {v : V} :
+    B v (J (s, v)).2 = 0 ↔ v = a v • a.reebVector B := by
+  rw [hJ.apply_apply_snd_eq hB ha, ← sub_eq_zero (a := v)]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero, LinearMap.zero_apply]⟩
+  by_contra h0
+  exact (hJ.pos _ (ha.apply_sub_smul_reebVector v) h0).ne' h
 
 /-- The symplectization form evaluated on `x = (s, v)` and `J x` is `s² + a(v)² + B(u, J u)`,
 where `u = v - a(v) R` is the component of `v` in `ker a`. -/
