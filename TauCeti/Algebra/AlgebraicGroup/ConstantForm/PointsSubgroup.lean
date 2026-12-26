@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
 # The matrix group preserving a constant form
@@ -94,9 +95,12 @@ end CommSemiring
 `g C gᵀ = C` and `det C` is not a zero divisor, then `det g * det g = 1`. -/
 theorem det_mul_self_eq_one_of_mul_mul_transpose_eq {A : Type*} [CommRing A] {C g : Matrix ι ι A}
     (hC : IsRegular C.det) (hg : g * C * gᵀ = C) : g.det * g.det = 1 := by
-  have h := congrArg det hg
-  rw [det_mul, det_mul, det_transpose, mul_right_comm] at h
-  exact hC.right (h.trans (one_mul _).symm)
+  have h : BilinForm.IsIsometry (toBilin' C) gᵀ.mulVecLin :=
+    (BilinForm.isIsometry_iff_toMatrix (Pi.basisFun A ι)).mpr <| by
+      simpa [LinearMap.BilinForm.toMatrix_basisFun] using hg
+  have hdet := h.det_sq_eq_one (Pi.basisFun A ι)
+    (by simpa [LinearMap.BilinForm.toMatrix_basisFun] using hC.mem_nonZeroDivisors)
+  rwa [det_mulVecLin, det_transpose, sq] at hdet
 
 /-- Entrywise mapping along a ring homomorphism `f` sends a matrix preserving `C` to a matrix
 preserving `C.map f`. -/

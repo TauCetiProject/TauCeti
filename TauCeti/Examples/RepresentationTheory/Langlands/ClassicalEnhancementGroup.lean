@@ -34,17 +34,17 @@ variable {n D W : Type*} [Fintype n] [DecidableEq n] [Group D] [Group W] [Topolo
 
 /-- The group of complex matrices of determinant one that are isometries of the form `J`. It is the
 special orthogonal group of `J` when `J` is symmetric. -/
-abbrev detOneIsometryGroup (J : GL n ℂ) : Subgroup (GL n ℂ) :=
+abbrev specialIsometryGroup (J : GL n ℂ) : Subgroup (GL n ℂ) :=
   ConstantForm.pointsSubgroup (J : Matrix n n ℂ) ⊓ (GeneralLinearGroup.det : GL n ℂ →* ℂˣ).ker
 
 /-- For a continuous action by conjugations by invertible matrices on a group of isometries of
 determinant one, such as a special orthogonal group, enhancement groups have exponent dividing
 two. -/
-theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
-    {α : W →* MulAut (detOneIsometryGroup J)}
-    (hα : ∀ w, ∃ x : GL n ℂ, ∀ g : detOneIsometryGroup J, (α w g : GL n ℂ) = x * g * x⁻¹)
-    (hcont : Continuous fun p : W × detOneIsometryGroup J ↦ α p.1 p.2)
-    (ψ : D →* detOneIsometryGroup J ⋊[α] W) :
+theorem enhancementGroup_specialIsometryGroup_sq_eq_one {J : GL n ℂ}
+    {α : W →* MulAut (specialIsometryGroup J)}
+    (hα : ∀ w, ∃ x : GL n ℂ, ∀ g : specialIsometryGroup J, (α w g : GL n ℂ) = x * g * x⁻¹)
+    (hcont : Continuous fun p : W × specialIsometryGroup J ↦ α p.1 p.2)
+    (ψ : D →* specialIsometryGroup J ⋊[α] W) :
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
@@ -55,7 +55,7 @@ theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
 /-- For a continuous action on `GL n ℂ` in which each element acts trivially or by
 `g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a unitary group, enhancement groups have exponent dividing
 two. -/
-theorem enhancementGroup_unitary_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (GL n ℂ)}
+theorem enhancementGroup_generalLinearGroup_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (GL n ℂ)}
     (hα : ∀ w, α w = 1 ∨ ∀ g : GL n ℂ,
       (α w g : Matrix n n ℂ) = J * (↑g⁻¹ : Matrix n n ℂ)ᵀ * (↑J⁻¹ : Matrix n n ℂ))
     (hcont : Continuous fun p : W × GL n ℂ ↦ α p.1 p.2) (ψ : D →* GL n ℂ ⋊[α] W) :

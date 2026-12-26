@@ -14,9 +14,9 @@ import TauCeti.Topology.Instances.Matrix
 # Algebraic elements of topological algebras
 
 Let `b` be an element of a topological algebra over a topological field that is algebraic over the
-field. Computations with `b` take place in the finite-dimensional algebra it generates, so they
-depend continuously on parameters even if inversion is not continuous on the units of the whole
-algebra.
+field. Computations with `b` take place in the finite-dimensional algebra it generates, so inverses
+of polynomials in `b` depend continuously on parameters, as elements of the algebra, even if the
+topology of its group of units is finer than the one induced from the algebra.
 
 ## Main results
 
@@ -29,8 +29,9 @@ public section
 open Matrix
 
 /-- For an element `b` of a topological algebra that is algebraic over the base field, the unit
-`1 + z b` depends continuously on the scalar `z`, among those `z` for which it is a unit. Inversion
-need not be continuous on the units of the algebra. -/
+`1 + z b` depends continuously on the scalar `z`, among those `z` for which it is a unit. The
+topology on the group of units may be finer than the one induced from the algebra, so this does not
+follow from the continuity of `1 + z b` as an element of the algebra. -/
 theorem IsIntegral.continuous_unit_one_add_smul {k A : Type*} [Field k] [TopologicalSpace k]
     [IsTopologicalRing k] [ContinuousInv₀ k] [Ring A] [Algebra k A] [TopologicalSpace A]
     [ContinuousAdd A] [ContinuousSMul k A] {b : A} (hb : IsIntegral k b) :
