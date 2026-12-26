@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 import TauCeti.Topology.Algebra.Module.Span
 
@@ -15,7 +16,12 @@ import TauCeti.Topology.Algebra.Module.Span
 # Scalar reproducing kernels and minimal-norm interpolation
 
 Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
-(`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
+(`RKHS.kerFun_one_inner`). A finite combination `∑ᵢ cᵢ K_{xᵢ}` of kernel vectors takes the value
+`∑ᵢ cᵢ K(s, xᵢ)` at `s` (`RKHS.sum_smul_kerFun_one_apply`), and its squared norm is the Hermitian
+form `∑ᵢ ∑ⱼ conj(cᵢ) cⱼ K(xᵢ, xⱼ)` of the Gram matrix (`RKHS.norm_sum_smul_kerFun_one_sq`), which
+in a real RKHS reads `∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)` (`RKHS.norm_sum_smul_kerFun_one_sq_real`).
+
+The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
 symmetric (`RKHS.kernel_one_eq_conj`), hence symmetric for real scalars (`RKHS.kernel_one_comm`),
 and its diagonal value at `x` is the squared norm of the kernel vector `RKHS.kerFun H x 1`
 (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of `‖h x‖²` over the unit ball of `H`
@@ -44,6 +50,32 @@ norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 
 An RKHS on a separable space, with values in a separable space and kernel sections continuous in
 the point, is separable (`RKHS.separableSpace_of_continuous_kerFun`).
+
+For an RKHS on an inner product space `E` over `𝕜` with the linear kernel `K(x, y) = ⟪x, y⟫`, the
+kernel vector `K(·, x)` is linear in `x` (`RKHS.kerFun_smul_of_kernel_eq_inner`,
+`RKHS.kerFun_sub_of_kernel_eq_inner`) and isometric: `‖K(·, x)‖ = ‖x‖`
+(`RKHS.norm_kerFun_one_of_kernel_eq_inner`), and the distance between two kernel vectors is the
+distance between their centres (`RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_inner`).
+
+## The representer theorem for finitely many points
+
+For finitely many points `xᵢ` and finite-dimensional values, the kernel vectors at the `xᵢ` span a
+finite-dimensional, hence closed, subspace (`RKHS.finiteDimensional_span_kerFun`). Mathlib's
+generalized representer theorem `RKHS.mem_topologicalClosure_span_kerFun` therefore places every
+minimizer of `f ↦ L (f ∘ x) + Ω ‖f‖`, with `Ω` strictly increasing on `[0, ∞)`, in the span itself
+(`RKHS.mem_span_kerFun_of_forall_le`). For a scalar RKHS this span is that of the kernel vectors
+`K(·, xᵢ) = RKHS.kerFun H xᵢ 1` (`RKHS.mem_span_kerFun_one_of_forall_le`), and every minimizer of a
+regularized empirical risk `n⁻¹ ∑ᵢ L(yᵢ, g(xᵢ)) + λ ‖g‖²` with `λ > 0` is a combination
+`∑ᵢ cᵢ K(·, xᵢ)` (`RKHS.mem_span_kerFun_of_isMinOn`). This is how a kernel method reduces to a
+finite-dimensional problem in the coefficients `cᵢ`.
+
+## References
+
+* G. Wahba, *Spline models for observational data*, CBMS-NSF Regional Conference Series in
+  Applied Mathematics 59, SIAM, 1990, Theorem 1.3.1 (the representer theorem for squared loss).
+* B. Schölkopf, R. Herbrich and A. J. Smola, *A generalized representer theorem*, COLT 2001,
+  Lecture Notes in Computer Science 2111, pp. 416–426 (arbitrary losses and strictly increasing
+  functions of the norm).
 -/
 
 public section
@@ -60,10 +92,26 @@ variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSp
 theorem kerFun_one_inner (x : X) (h : H) : ⟪kerFun H x 1, h⟫_𝕜 = h x := by
   rw [kerFun_inner, RCLike.inner_apply, map_one, mul_one]
 
+/-- The value at `s` of a finite combination of kernel vectors:
+`(∑ᵢ cᵢ K_{xᵢ})(s) = ∑ᵢ cᵢ K(s, xᵢ)`. -/
+@[simp]
+theorem sum_smul_kerFun_one_apply {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → 𝕜) (s : X) :
+    (∑ i, c i • kerFun H (x i) 1) s = ∑ i, c i * kernel H s (x i) 1 := by
+  rw [← eval_apply, map_sum]
+  simp only [map_smul, eval_apply, kerFun_apply, smul_eq_mul]
+
 /-- The inner product of two kernel vectors is the corresponding scalar kernel value. -/
 theorem inner_kerFun_one_kerFun_one (x y : X) :
     ⟪kerFun H x 1, kerFun H y 1⟫_𝕜 = kernel H x y 1 := by
   simp only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, mul_one]
+
+/-- The squared norm of a finite combination of kernel vectors is the Hermitian form of the Gram
+matrix: `‖∑ᵢ cᵢ K_{xᵢ}‖² = ∑ᵢ ∑ⱼ conj(cᵢ) cⱼ K(xᵢ, xⱼ)`. -/
+theorem norm_sum_smul_kerFun_one_sq {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → 𝕜) :
+    (‖∑ i, c i • kerFun H (x i) 1‖ : 𝕜) ^ 2 =
+      ∑ i, ∑ j, conj (c i) * c j * kernel H (x i) (x j) 1 := by
+  rw [← inner_self_eq_norm_sq_to_K, TauCeti.inner_sum_smul_sum_smul]
+  simp only [inner_kerFun_one_kerFun_one, RCLike.star_def]
 
 /-- **Conjugate symmetry of a scalar reproducing kernel**: `K(x, y) = conj K(y, x)`. -/
 theorem kernel_one_eq_conj (x y : X) : kernel H x y 1 = conj (kernel H y x 1) := by
@@ -164,6 +212,14 @@ variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Complet
 theorem kernel_one_comm (x y : X) : kernel H x y 1 = kernel H y x 1 := by
   simpa using kernel_one_eq_conj (H := H) x y
 
+/-- The squared norm of a finite combination of kernel vectors of a real RKHS is the quadratic
+form of the Gram matrix: `‖∑ᵢ cᵢ K_{xᵢ}‖² = ∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)`. This is the real case of
+`RKHS.norm_sum_smul_kerFun_one_sq`. -/
+theorem norm_sum_smul_kerFun_one_sq_real {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → ℝ) :
+    ‖∑ i, c i • kerFun H (x i) 1‖ ^ 2 = ∑ i, ∑ j, c i * c j * kernel H (x i) (x j) 1 := by
+  simpa only [RCLike.ofReal_real_eq_id, id, conj_trivial] using
+    norm_sum_smul_kerFun_one_sq (𝕜 := ℝ) (H := H) x c
+
 end Real
 
 section MinimalNorm
@@ -205,6 +261,79 @@ theorem eq_sum_kerFun_of_norm_le (hb : ∀ i, h (x i) = (∑ j, kerFun H (x j) (
   exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h0))
 
 end MinimalNorm
+
+section Representer
+
+open Submodule
+
+variable {𝕜 H X V ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V]
+
+variable (H) in
+/-- For finitely many points `xᵢ` and finite-dimensional values `V`, the kernel vectors
+`K_{xᵢ} v` at these points span a finite-dimensional subspace of the RKHS. -/
+theorem finiteDimensional_span_kerFun [Finite ι] [FiniteDimensional 𝕜 V] (x : ι → X) :
+    FiniteDimensional 𝕜 (span 𝕜 (Set.range fun iv : ι × V ↦ kerFun H (x iv.1) iv.2)) := by
+  refine Submodule.finiteDimensional_of_le
+    (S₂ := ⨆ i, LinearMap.range (kerFun H (x i) : V →ₗ[𝕜] H)) (span_le.2 ?_)
+  rintro _ ⟨⟨i, v⟩, rfl⟩
+  exact mem_iSup_of_mem i ⟨v, rfl⟩
+
+/-- **Representer theorem** for finitely many points and finite-dimensional values. For data
+points `xᵢ`, an objective `L` that sees `f` only through its values `(f (xᵢ))ᵢ`, and a regularizer
+`Ω` that is strictly increasing on `[0, ∞)`, every minimizer of `f ↦ L (f ∘ x) + Ω ‖f‖` over the
+RKHS `H` lies in the span of the kernel vectors `K_{xᵢ} v`. This sharpens Mathlib's
+`RKHS.mem_topologicalClosure_span_kerFun`, whose closed span is the span itself here. -/
+theorem mem_span_kerFun_of_forall_le [Finite ι] [FiniteDimensional 𝕜 V] (x : ι → X)
+    (L : (ι → V) → ℝ) (Ω : ℝ → ℝ) (hΩ : StrictMonoOn Ω (Set.Ici 0)) {f : H}
+    (hf : ∀ p : H, L (fun i ↦ f (x i)) + Ω ‖f‖ ≤ L (fun i ↦ p (x i)) + Ω ‖p‖) :
+    f ∈ span 𝕜 (Set.range fun iv : ι × V ↦ kerFun H (x iv.1) iv.2) := by
+  have := finiteDimensional_span_kerFun H (V := V) x
+  simpa only [topologicalClosure_eq_self] using mem_topologicalClosure_span_kerFun x L Ω hΩ f hf
+
+omit [CompleteSpace V] [RKHS 𝕜 H X V] in
+/-- For scalar values, the kernel vectors `K_{xᵢ} v` and the kernel vectors `K_{xᵢ} 1` at the
+points `xᵢ` span the same subspace. -/
+theorem span_range_kerFun_eq_span_range_kerFun_one [RKHS 𝕜 H X 𝕜] (x : ι → X) :
+    span 𝕜 (Set.range fun iv : ι × 𝕜 ↦ kerFun H (x iv.1) iv.2) =
+      span 𝕜 (Set.range fun i ↦ kerFun H (x i) 1) := by
+  refine le_antisymm (span_le.2 ?_) (span_mono ?_)
+  · rintro _ ⟨⟨i, v⟩, rfl⟩
+    have hv : kerFun H (x i) v = v • kerFun H (x i) 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one]
+    simp only [SetLike.mem_coe, hv]
+    exact smul_mem _ v (subset_span (Set.mem_range_self i))
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨(i, 1), rfl⟩
+
+omit [CompleteSpace V] [RKHS 𝕜 H X V] in
+/-- **Representer theorem** for a scalar RKHS and finitely many points. For data points `xᵢ`, an
+objective `L` that sees `f` only through its values `(f (xᵢ))ᵢ`, and a regularizer `Ω` that is
+strictly increasing on `[0, ∞)`, every minimizer of `f ↦ L (f ∘ x) + Ω ‖f‖` over the RKHS `H` is a
+linear combination `∑ᵢ cᵢ K(·, xᵢ)` of the kernel vectors at the data points. -/
+theorem mem_span_kerFun_one_of_forall_le [RKHS 𝕜 H X 𝕜] [Finite ι] (x : ι → X)
+    (L : (ι → 𝕜) → ℝ) (Ω : ℝ → ℝ) (hΩ : StrictMonoOn Ω (Set.Ici 0)) {f : H}
+    (hf : ∀ p : H, L (fun i ↦ f (x i)) + Ω ‖f‖ ≤ L (fun i ↦ p (x i)) + Ω ‖p‖) :
+    f ∈ span 𝕜 (Set.range fun i ↦ kerFun H (x i) 1) :=
+  span_range_kerFun_eq_span_range_kerFun_one (H := H) x ▸
+    mem_span_kerFun_of_forall_le x L Ω hΩ hf
+
+omit [CompleteSpace V] [RKHS 𝕜 H X V] in
+/-- **Representer theorem for regularized empirical risk.** For points `xᵢ` and responses `yᵢ`
+indexed by a finite type of cardinality `n`, any loss `L` and `λ > 0`, every minimizer of
+`g ↦ n⁻¹ ∑ᵢ L(yᵢ, g(xᵢ)) + λ ‖g‖²` over a scalar RKHS `H` lies in the span of the kernel vectors
+`K(·, xᵢ)`. -/
+theorem mem_span_kerFun_of_isMinOn [RKHS 𝕜 H X 𝕜] [Fintype ι] {Y : Type*} (x : ι → X) (y : ι → Y)
+    (L : Y → 𝕜 → ℝ) {lam : ℝ} (hlam : 0 < lam) {f : H}
+    (hf : IsMinOn (fun g : H ↦ (Fintype.card ι : ℝ)⁻¹ * (∑ i, L (y i) (g (x i))) +
+      lam * ‖g‖ ^ 2) Set.univ f) :
+    f ∈ span 𝕜 (Set.range fun i ↦ kerFun H (x i) 1) := by
+  refine mem_span_kerFun_one_of_forall_le x (fun v ↦ (Fintype.card ι : ℝ)⁻¹ * ∑ i, L (y i) (v i))
+    (fun t ↦ lam * t ^ 2) (fun s hs t _ hst ↦ ?_) fun p ↦ hf (Set.mem_univ p)
+  exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hst hs two_ne_zero) hlam
+
+end Representer
 
 section Integral
 
@@ -263,5 +392,43 @@ theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace
   simpa [eq_comm] using exists_comm
 
 end Separable
+
+section LinearKernel
+
+variable {𝕜 E H : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [RKHS 𝕜 H E 𝕜]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector is homogeneous in its centre: `K(·, a • x) = a • K(·, x)`. -/
+theorem kerFun_smul_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (a : 𝕜)
+    (x : E) : kerFun H (a • x) 1 = a • kerFun H x 1 := by
+  ext z
+  simp [coe_smul, kerFun_apply, hK, inner_smul_right]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector is additive in its centre: `K(·, x - x') = K(·, x) - K(·, x')`. -/
+theorem kerFun_sub_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x x' : E) :
+    kerFun H (x - x') 1 = kerFun H x 1 - kerFun H x' 1 := by
+  ext z
+  simp [coe_sub, kerFun_apply, hK, inner_sub_right]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector at `x` has the norm of `x`: `‖K(·, x)‖ = ‖x‖`. -/
+theorem norm_kerFun_one_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x : E) :
+    ‖kerFun H x 1‖ = ‖x‖ := by
+  have h := kernel_self_one_eq_norm_sq (H := H) x
+  rw [hK, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, ← RCLike.ofReal_pow,
+    RCLike.ofReal_inj] at h
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h.symm
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the distance
+between two kernel vectors is the distance between their centres:
+`‖K(·, x) - K(·, x')‖ = ‖x - x'‖`. -/
+theorem norm_kerFun_sub_kerFun_one_of_kernel_eq_inner
+    (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x x' : E) :
+    ‖kerFun H x 1 - kerFun H x' 1‖ = ‖x - x'‖ := by
+  rw [← kerFun_sub_of_kernel_eq_inner hK, norm_kerFun_one_of_kernel_eq_inner hK]
+
+end LinearKernel
 
 end RKHS

@@ -47,6 +47,18 @@ namespace TauCeti
 
 variable {X : Type*} [Fintype X] {d : ℕ}
 
+/-- The sum of the class sums is the sum of all matrix entries. -/
+theorem sum_inner_adjMat (rel : X → X → Fin (d + 1)) (B : Matrix X X ℝ) :
+    ∑ i, ⟪adjMat rel i, B⟫ = ∑ x, ∑ y, B x y := by
+  rw [← sum_inner, sum_adjMat, frobenius_real_inner_eq_sum_mul]
+  simp
+
+/-- A matrix vanishing on a class has zero Frobenius pairing with its adjacency matrix. -/
+theorem inner_adjMat_eq_zero_of_forall (rel : X → X → Fin (d + 1))
+    (B : Matrix X X ℝ) (i : Fin (d + 1))
+    (hB : ∀ x y, rel x y = i → B x y = 0) : ⟪adjMat rel i, B⟫ = 0 := by
+  rw [frobenius_real_inner_eq_sum_mul, sum_adjMat_mul_of_eq rel (f := B) hB, mul_zero]
+
 /-- The Frobenius inner products of `adjMat` are zero across distinct classes and equal to
 `|X|` times the valency on the diagonal. -/
 theorem inner_adjMat_adjMat (rel : X → X → Fin (d + 1)) (i j : Fin (d + 1)) :

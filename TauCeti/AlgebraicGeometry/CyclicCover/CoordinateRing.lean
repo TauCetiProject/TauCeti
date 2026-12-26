@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
 public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 
@@ -151,7 +151,7 @@ theorem isDedekindDomain_coordinateRing_of_coprime (hn : (n : K) ≠ 0) (hf : f.
     (hcop : n.Coprime f.natDegree) :
     IsDedekindDomain (CoordinateRing K n f) :=
   isDedekindDomain_coordinateRing hn hf
-    (irreducible_X_pow_sub_C_of_coprime_natDegree (fun h ↦ hn (by rw [h, Nat.cast_zero])) hcop)
+    (irreducible_X_pow_sub_C_of_coprime_natDegree hcop)
 
 section ReduceModY
 

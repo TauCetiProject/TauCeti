@@ -260,7 +260,7 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
   rw [mem_weylGroup_characterRestriction_iff hK hf] at hw ⊢
   obtain ⟨g, u, hu, hg⟩ := hw
   -- If the point `g` induces `w`, then its transport by `σ` induces the conjugate of `w`.
-  refine ⟨CommHopfAlgCat.scalarConjGroundPoint (H := CommHopfAlgCat.of k H) σ g, u.scalarConj σ,
+  refine ⟨(SemilinearAut.standard H σ).toPointsAut g, u.scalarConj σ,
     fun χ ↦ ?_, fun x ↦ ?_⟩
   · rw [← map_inv]
     simp only [scalarConj_apply, ← ScalarAut.val_smul, hu, MulAut.mul_apply,

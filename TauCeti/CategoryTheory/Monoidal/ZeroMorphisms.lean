@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
 The zero preservation law for a right tensoring functor also applies in whiskering notation.
 Likewise, left whiskering sends zero to zero when tensoring on the right preserves zero
-morphisms.
+morphisms. If `Y ◁ g = 0` and a morphism `i ≫ p` factors through `Y`, then `(i ≫ p) ⊗ₘ g = 0`.
 -/
 
 public section
@@ -40,5 +40,13 @@ theorem whiskerLeft_zero_of_preservesZeroMorphisms {C : Type u} [Category.{v} C]
     {Y Z : C} : X ◁ (0 : Y ⟶ Z) = 0 := by
   have h := congr_app ((tensoringRight C).map_zero Y Z) X
   simpa only [Functor.flip_map_app, curriedTensor_obj_map, zero_app] using h
+
+/-- If `Y ◁ g = 0` and a morphism `i ≫ p` factors through `Y`, then `(i ≫ p) ⊗ₘ g = 0`, written
+here with whiskerings. -/
+theorem _root_.Quiver.Hom.comp_whiskerRight_comp_whiskerLeft_eq_zero {C : Type*} [Category* C]
+    [MonoidalCategory C] [HasZeroMorphisms C] {X Y Z A B : C} (i : X ⟶ Y) (p : Y ⟶ Z) {g : A ⟶ B}
+    (hg : Y ◁ g = 0) :
+    (i ≫ p) ▷ A ≫ Z ◁ g = 0 := by
+  rw [comp_whiskerRight_assoc, ← whisker_exchange, hg, zero_comp, comp_zero]
 
 end TauCeti

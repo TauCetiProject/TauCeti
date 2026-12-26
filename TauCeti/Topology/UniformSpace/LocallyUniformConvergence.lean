@@ -81,7 +81,8 @@ On an open set on which the limit is continuous, locally uniform convergence is 
 continuous convergence at every point of the set
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
-translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
+translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
+`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
 reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
 (`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
 `εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
@@ -95,6 +96,10 @@ each `Zᵢ ∩ Uᵢ` (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion_sdiff`). 
 gluing on open sets: if `F` converges locally uniformly on each open set `Gᵢ`, with values in a
 Hausdorff space, the limits agree on the overlaps and `F` converges locally uniformly on the union
 to the glued limit (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion`).
+
+If maps into a topological space converge locally uniformly after composition with an inducing map
+into a uniform space, for instance an embedding, they converge continuously at every point where the
+limit is continuous (`Topology.IsInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly`).
 
 Locally uniform convergence gives pointwise convergence within any open set containing the
 limit image (`TendstoLocallyUniformlyOn.tendsto_nhdsWithin_of_mapsTo`). Eventual composition
@@ -195,6 +200,19 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
     (g := fun i y ↦ y - o i) (g₀ := fun y ↦ y - o₀) fun _ _ ↦
       tendsto_snd.sub (ho.comp tendsto_fst)
 
+/-- **Locally uniform convergence along converging translations, on the whole group.** If `Fᵢ → f`
+locally uniformly on a topological additive group, with `f` continuous, and `oᵢ → o₀`, then
+`y ↦ Fᵢ (y + oᵢ)` converges to `y ↦ f (y + o₀)` locally uniformly. In particular translations that
+tend to zero do not affect the convergence. -/
+theorem TendstoLocallyUniformly.comp_add_of_tendsto {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [IsTopologicalAddGroup α] [UniformSpace β] {F : ι → α → β} {f : α → β}
+    {l : Filter ι} (h : TendstoLocallyUniformly F f l) (hf : Continuous f) {o : ι → α} {o₀ : α}
+    (ho : Tendsto o l (𝓝 o₀)) :
+    TendstoLocallyUniformly (fun i y ↦ F i (y + o i)) (fun y ↦ f (y + o₀)) l := by
+  refine tendstoLocallyUniformlyOn_univ.1 ?_
+  simpa only [sub_neg_eq_add, image_univ_of_surjective (add_right_surjective (-o₀))] using
+    (tendstoLocallyUniformlyOn_univ.2 h).comp_sub_of_tendsto isOpen_univ hf.continuousOn ho.neg
+
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
 theorem Filter.Tendsto.add_smul_prod_principal {ι 𝕜 E : Type*} [NormedField 𝕜]
@@ -269,6 +287,17 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- Let `e` be an inducing map into a uniform space, for instance an embedding. If the maps
+`e ∘ F (i, ·)` converge to `e ∘ f` locally uniformly, then `F (i, y) → f x` as `i → l` and `y → x`
+jointly, at every point `x` where `f` is continuous. -/
+theorem Topology.IsInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly {ι α X β : Type*}
+    [TopologicalSpace α] [TopologicalSpace X] [UniformSpace β] {e : X → β} (he : IsInducing e)
+    {F : ι × α → X} {f : α → X} {l : Filter ι}
+    (h : TendstoLocallyUniformly (fun i y ↦ e (F (i, y))) (e ∘ f) l) {x : α}
+    (hf : ContinuousAt f x) : Tendsto F (l ×ˢ 𝓝 x) (𝓝 (f x)) :=
+  he.tendsto_nhds_iff.2 <| (h.comp_tendsto tendsto_fst).tendsto_comp
+    (he.continuous.continuousAt.comp hf) tendsto_snd
 
 /-- **Limits of translates at converging shifts.** If the translates `y ↦ uᵢ (y + σᵢ)` converge
 locally uniformly to `g`, continuous at `z + δ`, the translates at the shifts `σ'ᵢ` converge at `z`

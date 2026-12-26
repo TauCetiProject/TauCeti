@@ -73,8 +73,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 
 section Domain
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F] {Ω : Set F}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace F] [BorelSpace F] {Ω : Set F}
 
 /-- The **boundary work** `B_Ω(v;u,p) = ∫_{∂Ω} v · σ(u,p) ν dHⁿ⁻¹` of the stress of a velocity `u`
 and a pressure `p`, with viscosity `μ`, against a comparison velocity `v` on the frontier of `Ω`.
