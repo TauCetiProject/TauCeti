@@ -35,7 +35,7 @@ therefore applies to positive definite integral lattices.
 * `TauCeti.IntegralLattice.nonempty_isometry_iff_exists_gramForm_eq_actGL`: two lattices are
   isometric exactly when their Gram forms are integrally congruent.
 * `TauCeti.IntegralLattice.minimum_gramForm`: `min (gramForm hL b) = min L`.
-* `TauCeti.IntegralLattice.image_equivFun_vectorsOfNorm_minimum_diff`: the coordinates of the
+* `TauCeti.IntegralLattice.image_equivFun_vectorsOfNorm_minimum_sdiff`: the coordinates of the
   nonzero minimal vectors of `L` are the minimal vectors of the Gram form.
 * `TauCeti.IntegralLattice.kissingNumber_gramForm`: the kissing numbers agree.
 -/
@@ -164,7 +164,7 @@ theorem equivFun_mem_minimalVectors_gramForm_iff (hL : L.IsPosDef) (b : Basis (F
 /-- **The minimal vectors of a Gram form are the coordinates of the minimal vectors of the
 lattice.** The coordinate map `b.equivFun`, a bijection `L ≃ ℤⁿ`, carries the nonzero vectors of
 norm `min L` onto the minimal vectors of `gramForm hL b`. -/
-theorem image_equivFun_vectorsOfNorm_minimum_diff (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
+theorem image_equivFun_vectorsOfNorm_minimum_sdiff (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
     b.equivFun '' (L.vectorsOfNorm L.minimum \ {0}) = (gramForm hL b).minimalVectors := by
   ext v
   rw [← b.equivFun.apply_symm_apply v, equivFun_mem_minimalVectors_gramForm_iff,
@@ -174,7 +174,7 @@ theorem image_equivFun_vectorsOfNorm_minimum_diff (hL : L.IsPosDef) (b : Basis (
 @[simp] theorem kissingNumber_gramForm (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
     (gramForm hL b).kissingNumber = L.kissingNumber := by
   rw [PosDefForm.kissingNumber_def, kissingNumber_def,
-    ← image_equivFun_vectorsOfNorm_minimum_diff hL b,
+    ← image_equivFun_vectorsOfNorm_minimum_sdiff hL b,
     Set.ncard_image_of_injective _ b.equivFun.injective]
 
 /-- The congruence class of the Gram form of a positive definite lattice of rank `n`. -/
