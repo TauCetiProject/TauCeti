@@ -52,7 +52,7 @@ The residual representation is taken on the presented group `TauCeti.IwasawaGrou
 * `TauCeti.IsArithFrobeniusLift.natCard_mul_trace_sq_eq`: the trace relation
   `q * (tr r(φ))² = (1 + q)² * det r(φ)` for a two-dimensional representation `r` of the absolute
   Galois group that is trivial on wild inertia, with `(r(τ) - 1) ^ 2 = 0` and a unit off-diagonal
-  entry of `r(τ)` for some inertia element `τ`.
+  entry of `r(τ)` for some inertia element `τ`, and for every arithmetic Frobenius lift `φ`.
 * `TauCeti.Deformation.exists_isUnipotentInertiaNormalForm`: over a Henselian local coefficient
   ring, suitable `δ` and `z` exist.
 * `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaTau`,

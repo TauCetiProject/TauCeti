@@ -12,20 +12,19 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.RingTheory.Deformation.Complete.StrictClass
 import TauCeti.RingTheory.Henselian.Basic
-import TauCeti.Topology.LocallyConstant.Comap
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Lifts with unipotent inertia of a protected residual representation
 
 Let `K` be a nonarchimedean local field with residue field of order `q` and absolute Galois group
-`G_K`, and let `ρbar : G_K → GL₂(k)` be protected (`MonoidHom.IsProtectedAt`): inertia acts through
-nontrivial unipotent matrices. Assume that the characteristic `p` of `k` does not divide `q`. This
-file studies the lifts `ρ` of `ρbar` on which inertia still acts unipotently, in the sense that
-every inertia element has characteristic polynomial `(X - 1) ^ 2`.
+`G_K`, and let `ρbar : G_K → GL₂(k)` be locally constant and protected (`MonoidHom.IsProtectedAt`):
+inertia acts through nontrivial unipotent matrices. Assume that the characteristic `p` of `k` does
+not divide `q`. This file studies the lifts `ρ` of `ρbar` on which inertia still acts unipotently,
+in the sense that every inertia element has characteristic polynomial `(X - 1) ^ 2`.
 
 Let `τ` be a generator of tame inertia. The condition on all of inertia is equivalent to the single
 equation `(ρ(τ) - 1) ^ 2 = 0`. The equation alone does not determine the characteristic polynomial
@@ -34,11 +33,13 @@ of `ρ(τ)`: over the dual numbers `k[ε]` the scalar matrix `1 + ε` satisfies 
 off-diagonal entry of `ρ(τ)` is a unit, and the Cayley–Hamilton theorem forces the trace of
 `ρ(τ) - 1` to vanish.
 
-A choice of basis over the coefficient ring `Λ` puts `ρbar(τ)` in the form `!![1, 1; 0, 1]`, and
-then `ρbar` is inflated from the Iwasawa group `⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩`, in the normal form
+Suppose that `p ≠ 2`, that the coefficient ring `Λ` is a Henselian local ring with residue field
+`k`, and that `ψ` is a continuous lift of `det ρbar` to `Λ` trivial on inertia. A choice of basis
+over `Λ` puts `ρbar(τ)` in the form `!![1, 1; 0, 1]`, and then `ρbar` is inflated from the Iwasawa
+group `⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩`, in the normal form
 `TauCeti.Deformation.IsUnipotentInertiaNormalForm`. Conjugation by the change of basis transports
-the classification `TauCeti.Deformation.galoisUnipotentInertiaHomEquiv`. So for `p ≠ 2` the
-continuous lifts of `ρbar` with unipotent inertia and a fixed determinant `ψ`, trivial on inertia,
+the classification `TauCeti.Deformation.galoisUnipotentInertiaHomEquiv`. So if `Λ` is moreover
+complete and Noetherian, the continuous lifts of `ρbar` with unipotent inertia and determinant `ψ`
 are classified by `Λ⟦X₀, X₁, X₂⟧`, for any basis of the residual representation.
 
 The Frobenius trace relation needs neither the normal form nor a fixed determinant, and it holds for
@@ -152,9 +153,9 @@ variable {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
 
 include h hp hτ in
-/-- **Unipotent inertia is a condition at a tame generator.** Let `τ` generate tame inertia. A
-rank-two lift `ρ` of a protected representation gives every inertia element the characteristic
-polynomial `(X - 1) ^ 2` exactly when `(ρ(τ) - 1) ^ 2 = 0`. -/
+/-- **Unipotent inertia is a condition at a tame generator.** Let `τ` generate tame inertia. Away
+from the residue characteristic, a rank-two lift `ρ` of a protected representation gives every
+inertia element the characteristic polynomial `(X - 1) ^ 2` exactly when `(ρ(τ) - 1) ^ 2 = 0`. -/
 theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero {A : ArtinLocalAlg Λ k} (ρ : Lift ρbar A) :
     (∀ g ∈ inertiaSubgroup K,
         (ρ g : Matrix (Fin 2) (Fin 2) A.obj.left).charpoly = (X - 1) ^ 2) ↔
@@ -181,9 +182,9 @@ theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero {A : ArtinLocalAlg Λ k} (ρ :
   exact charpoly_pow_of_sub_one_sq_eq_zero_fin_two _ hij hu.isRegular.right hρ m
 
 include hp hτ in
-/-- For a protected representation of rank two, the condition on the characteristic polynomials of
-inertia and the condition `(ρ(τ) - 1) ^ 2 = 0` at a generator `τ` of tame inertia are the same
-deformation problem. -/
+/-- Away from the residue characteristic, for a protected representation of rank two, the condition
+on the characteristic polynomials of inertia and the condition `(ρ(τ) - 1) ^ 2 = 0` at a generator
+`τ` of tame inertia are the same deformation problem. -/
 theorem charpolyOn_inertiaSubgroup_eq_unipotentAt :
     DeformationProblem.charpolyOn (Λ := Λ) (ρbar := ρbar) (inertiaSubgroup K)
         (fun _ ↦ (X - 1) ^ Fintype.card (Fin 2))
@@ -194,8 +195,9 @@ theorem charpolyOn_inertiaSubgroup_eq_unipotentAt :
     simpa [-mem_inertiaSubgroup_iff] using h.forall_charpoly_eq_iff_sub_one_sq_eq_zero hp hτ ρ
 
 include hp hτ in
-/-- The unipotent-inertia problem of a protected representation of rank two consists of the lifts
-`ρ` with `(ρ(τ) - 1) ^ 2 = 0` and determinant `ψ`, for any generator `τ` of tame inertia. -/
+/-- Away from the residue characteristic, the unipotent-inertia problem of a protected
+representation of rank two consists of the lifts `ρ` with `(ρ(τ) - 1) ^ 2 = 0` and determinant `ψ`,
+for any generator `τ` of tame inertia. -/
 theorem unipotentInertiaProblem_eq_unipotentAt_inf_fixedDet
     (ψ : Field.absoluteGaloisGroup K →* Λˣ)
     (hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g)) :
@@ -205,9 +207,9 @@ theorem unipotentInertiaProblem_eq_unipotentAt_inf_fixedDet
   rw [unipotentInertiaProblem, h.charpolyOn_inertiaSubgroup_eq_unipotentAt hp hτ]
 
 include h hp hτ in
-/-- Over a complete coefficient ring, a continuous rank-two lift `ρ` of a protected representation
-gives every inertia element the characteristic polynomial `(X - 1) ^ 2` exactly when
-`(ρ(τ) - 1) ^ 2 = 0`, for `τ` a generator of tame inertia. -/
+/-- Over a complete coefficient ring, away from the residue characteristic of `K`, a continuous
+rank-two lift `ρ` of a protected representation gives every inertia element the characteristic
+polynomial `(X - 1) ^ 2` exactly when `(ρ(τ) - 1) ^ 2 = 0`, for `τ` a generator of tame inertia. -/
 theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero_of_continuousLift {A : CompleteLocalAlg Λ k}
     (ρ : ContinuousLift ρbar A) :
     (∀ g ∈ inertiaSubgroup K,
@@ -224,9 +226,9 @@ end Generator
 section Trace
 
 include h hp in
-/-- **The trace relation at a protected place.** If a continuous lift `ρ` of a protected
-representation has unipotent inertia, then every arithmetic Frobenius lift `φ` satisfies
-`q * (tr ρ(φ))² = (1 + q)² * det ρ(φ)`. -/
+/-- **The trace relation at a protected place.** Away from the residue characteristic, if a
+continuous rank-two lift `ρ` of a protected representation has unipotent inertia, then every
+arithmetic Frobenius lift `φ` satisfies `q * (tr ρ(φ))² = (1 + q)² * det ρ(φ)`. -/
 theorem natCard_mul_trace_sq_eq {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift ρbar A}
     (hρ : ∀ g ∈ inertiaSubgroup K,
       (ρ g : Matrix (Fin 2) (Fin 2) A.obj.left).charpoly = (X - 1) ^ 2)
@@ -244,9 +246,10 @@ theorem natCard_mul_trace_sq_eq {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift
     rwa [← ρ.map_augmentation_apply, GeneralLinearGroup.map_apply] at h0
 
 include h hp in
-/-- **The trace relation for the unipotent-inertia problem.** If a continuous lift `ρ` of a
-protected representation has unipotent inertia and determinant `ψ`, then every arithmetic Frobenius
-lift `φ` satisfies `q * (tr ρ(φ))² = (1 + q)² * ψ(φ)`. -/
+/-- **The trace relation for the unipotent-inertia problem.** Away from the residue characteristic,
+if a continuous rank-two lift `ρ` of a protected representation has unipotent inertia and
+determinant `ψ`, then every arithmetic Frobenius lift `φ` satisfies
+`q * (tr ρ(φ))² = (1 + q)² * ψ(φ)`. -/
 theorem natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem
     {ψ : Field.absoluteGaloisGroup K →* Λˣ}
     {hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g)}
@@ -268,9 +271,9 @@ variable {σ : Field.absoluteGaloisGroup K} {τ : inertiaSubgroup K} (hσ : IsAr
   {ψ : Field.absoluteGaloisGroup K →* Λˣ}
 
 include hp in
-/-- When the inflation of `ρ'` to `G_K` is protected, its problem
-`TauCeti.Deformation.galoisUnipotentInertiaProblem`, stated at the tame generator `τ`, is the
-unipotent-inertia problem. -/
+/-- Away from the residue characteristic, when the inflation of `ρ'` to `G_K` is protected, its
+problem `TauCeti.Deformation.galoisUnipotentInertiaProblem`, stated at the tame generator `τ`, is
+the unipotent-inertia problem. -/
 theorem _root_.TauCeti.Deformation.galoisUnipotentInertiaProblem_eq_unipotentInertiaProblem
     {ρ' : IwasawaGroup K →* GL (Fin 2) k} {χ : IwasawaGroup K →* Λˣ}
     (h' : (ρ'.comp (toIwasawaGroup hσ τ hτ :
@@ -286,9 +289,10 @@ theorem _root_.TauCeti.Deformation.galoisUnipotentInertiaProblem_eq_unipotentIne
 
 include h hp in
 /-- **The normal form of a protected representation.** Let `Λ` be a Henselian local ring with
-residue field `k` of characteristic not two, and let `ψ` be a lift of `det ρbar` trivial on inertia.
-After conjugation by the reduction of a matrix `P` over `Λ`, the representation `ρbar` is inflated
-from a representation `ρ'` of the Iwasawa group in the normal form
+residue field `k` of characteristic `p ≠ 2` prime to `q`, let `ρbar` be a locally constant protected
+representation of `G_K` over `k`, and let `ψ` be a continuous lift of `det ρbar` to `Λ` trivial on
+inertia. After conjugation by the reduction of a matrix `P` over `Λ`, the representation `ρbar` is
+inflated from a representation `ρ'` of the Iwasawa group in the normal form
 `TauCeti.Deformation.IsUnipotentInertiaNormalForm`, with determinant lifted by the character `χ`
 whose inflation is `ψ`. -/
 theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
@@ -398,8 +402,9 @@ variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
   (hχ : ∀ g, χ (toIwasawaGroup hσ τ hτ g) = ψ g)
 
 include hχ hp in
-/-- **The framed deformation ring with unipotent inertia, for a chosen normal form.** Let `P`
-conjugate `ρbar` to the inflation of a representation `ρ'` in normal form, as provided by
+/-- **The framed deformation ring with unipotent inertia, for a chosen normal form.** Let the
+characteristic of `k` be prime to the residue characteristic of `K`, and let `P` conjugate `ρbar` to
+the inflation of a representation `ρ'` in normal form, as provided by
 `MonoidHom.IsProtectedAt.exists_isUnipotentInertiaNormalForm`. The continuous lifts of `ρbar` to `A`
 with unipotent inertia and determinant `ψ` correspond to the morphisms `Λ⟦X₀, X₁, X₂⟧ ⟶ A`: the lift
 attached to a morphism is the conjugate by `P⁻¹` of the one attached to it by

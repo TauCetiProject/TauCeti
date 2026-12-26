@@ -12,9 +12,7 @@ import TauCeti.Topology.LocallyConstant.Fiber
 # Injectivity and surjectivity of pullback on locally constant functions
 
 For any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
-injective (`LocallyConstant.comap_injective_of_denseRange`). Along a quotient map `f`, a function
-`g` is locally constant exactly when `g ∘ f` is
-(`Topology.IsQuotientMap.isLocallyConstant_comp_iff`).
+injective (`LocallyConstant.comap_injective_of_denseRange`).
 
 When `Y` is compact, surjectivity of pullback `LocallyConstant.comap φ` is controlled by whether
 every clopen subset of `Y` is the preimage of a clopen subset of `X`:
@@ -37,13 +35,6 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
-
-/-- Local constancy descends along quotient maps: for a quotient map `f`, the function `g` is
-locally constant exactly when `g ∘ f` is. -/
-theorem Topology.IsQuotientMap.isLocallyConstant_comp_iff {X Y Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : Topology.IsQuotientMap f) {g : Y → Z} :
-    IsLocallyConstant (g ∘ f) ↔ IsLocallyConstant g :=
-  forall_congr' fun s ↦ by rw [Set.preimage_comp, hf.isOpen_preimage]
 
 namespace LocallyConstant
 

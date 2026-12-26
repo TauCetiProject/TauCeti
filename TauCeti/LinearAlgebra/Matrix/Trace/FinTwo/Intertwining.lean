@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Normal form and trace identity for two intertwining 2 × 2 matrices
@@ -109,10 +110,12 @@ theorem mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
   let e : Fin 2 ≃ Fin 2 := Equiv.addLeft l
   obtain ⟨hP, _, δ, z, hF⟩ := exists_conj_eq_of_mul_eq_smul_mul_fin_two
     (Φ := Φ.submatrix e e) (N := N.submatrix e e) (q := q)
-    (by rw [sq, submatrix_mul_equiv, ← sq, hN]; exact congrFun₂ submatrix_zero e e)
+    (by rw [sq, submatrix_mul_equiv, ← sq, hN, submatrix_zero, Pi.zero_apply, Pi.zero_apply])
     (by simpa [e] using hl)
-    (by rw [submatrix_mul_equiv, submatrix_mul_equiv, hΦ]; exact congrFun₂ (submatrix_smul q _) e e)
-  have htr : Φ.trace = (Φ.submatrix e e).trace := (e.sum_comp fun l ↦ Φ l l).symm
+    (by rw [submatrix_mul_equiv, submatrix_mul_equiv, hΦ, submatrix_smul, Pi.smul_apply,
+      Pi.smul_apply])
+  have htr : Φ.trace = (Φ.submatrix e e).trace := by
+    simpa only [reindex_apply, Equiv.symm_symm] using (trace_reindex_self e.symm Φ).symm
   rw [htr, ← det_submatrix_equiv_self e Φ, ← trace_conj' hP, ← det_conj' hP (Φ.submatrix e e), hF,
     trace_fin_two_of, det_fin_two_of]
   ring

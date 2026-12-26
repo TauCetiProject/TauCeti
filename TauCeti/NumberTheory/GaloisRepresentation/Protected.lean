@@ -23,9 +23,10 @@ import TauCeti.RingTheory.Nilpotent.Units
 A protected place has nontrivial unipotent residual inertia. In dimension two away from the
 coefficient prime `p`, this supplies an order-`p` subgroup on which to detect cohomology.
 We compute the inertia and arithmetic Frobenius matrices and show exactly when a finite
-extension preserves protection. Such a representation is trivial on wild inertia, and it is
-nontrivial at every topological generator of tame inertia. A twist trivial on inertia and passage to
-the dual preserve the condition in any dimension.
+extension preserves protection. In any dimension, away from the coefficient prime `p`, a locally
+constant protected representation is trivial on wild inertia and nontrivial at every topological
+generator of tame inertia. A twist trivial on inertia and passage to the dual preserve the condition
+in any dimension.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
 *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemmas 3.1 and 3.3
