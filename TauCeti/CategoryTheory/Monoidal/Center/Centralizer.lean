@@ -20,6 +20,11 @@ composite is the identity exactly when `b X` is the inverse of `β_ X V`
 `b U = (β_ U V)⁻¹` for all `U`
 (`CategoryTheory.Center.forall_braidedCentralizer_ofBraided_obj_iff`).
 
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995,
+  Theorem XIII.4.2, for the braiding of the Drinfeld centre given by its half-braidings.
+
 ## Main declarations
 
 * `CategoryTheory.Center.braidedCentralizer_ofBraided_obj_iff`: `Z` centralizes the lift of `X`
