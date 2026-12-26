@@ -45,8 +45,8 @@ lowest universe.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.firstChernClass_eq_extend`: `c₁(𝔰)` is the first Chern class of the
-  determinant circle bundle `P ×_det U(1)`.
+* `TauCeti.SpinCStructure.firstChernClass_eq_lineFirstChernClass_extend`: `c₁(𝔰)` is the first
+  Chern class of the determinant circle bundle `P ×_det U(1)`.
 * `TauCeti.SpinCStructure.firstChernClass_pullback`: `c₁(f^* 𝔰) = f^* c₁(𝔰)`.
 * `TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`: equivalent `Spinᶜ` structures have the
   same first Chern class.
@@ -95,7 +95,7 @@ theorem firstChernClass_def (s : SpinCStructure F E n) :
 /-- **`c₁(𝔰)` is the class of the determinant circle bundle**: the determinant line `P ×_det ℂ` of
 `𝔰` is the line of the principal circle bundle `P ×_det U(1)`, by `[p, w] ↦ [[p, 1], w]`, so
 `c₁(𝔰) = c₁((P ×_det U(1)) ×_{U(1)} ℂ)`. -/
-theorem firstChernClass_eq_extend (s : SpinCStructure F E n) :
+theorem firstChernClass_eq_lineFirstChernClass_extend (s : SpinCStructure F E n) :
     s.firstChernClass =
       lineFirstChernClass ℂ
         (AssociatedBundle Circle (PrincipalBundle.Extend s.P

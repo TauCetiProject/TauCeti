@@ -16,7 +16,8 @@ Let `s` be a `Spinᶜ` structure on a real vector bundle over a closed connected
 four-manifold `X`, with a smooth principal bundle, and let `A'` be a connection form on its
 determinant circle bundle, with curvature `F_A = i F`. The determinant circle bundle has the first
 Chern class `l = c₁(s)` of the `Spinᶜ` structure
-(`TauCeti.SpinCStructure.firstChernClass_eq_extend`), so Chern–Weil for circle connections gives
+(`TauCeti.SpinCStructure.firstChernClass_eq_lineFirstChernClass_extend`), so Chern–Weil for circle
+connections gives
 
 `∫_X F ∧ F = 4π² ⟨l ⌣ l, [X]⟩` and `∫ |F|² = 2 ∫ |F⁺|² - 4π² ⟨l ⌣ l, [X]⟩`,
 
@@ -73,7 +74,7 @@ theorem integralTopForm_wedge_self_circleCurvature (hE : finrank ℝ EB = 3 + 1)
         ((om.toHomologicalOrientation hE).intFundamentalClass hE)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass) : ℤ) := by
-  rw [firstChernClass_eq_extend]
+  rw [firstChernClass_eq_lineFirstChernClass_extend]
   exact hA'.integralTopForm_wedge_self_circleCurvature hE om
 
 variable [MeasurableSpace B] [BorelSpace B]
@@ -99,7 +100,7 @@ theorem integral_inner_circleCurvature_self (hE : finrank ℝ EB = 3 + 1)
         ((om.toHomologicalOrientation hE).intFundamentalClass hE)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass) : ℤ) := by
-  rw [firstChernClass_eq_extend]
+  rw [firstChernClass_eq_lineFirstChernClass_extend]
   exact hA'.integral_inner_circleCurvature_self hE om
 
 end TauCeti.SpinCStructure
