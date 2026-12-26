@@ -42,6 +42,8 @@ needed to compare geometric unipotence before and after a field extension.
 * `TauCeti.Comodule.baseChange_self`: base change of the regular comodule agrees with the
   regular comodule of the base-changed coalgebra.
 * `TauCeti.Comodule.Hom.baseChange`: base change of a comodule morphism.
+* `TauCeti.Comodule.ofBaseChange`: a linear map `M → M ⊗ H` is a coaction if its scalar extension
+  along a faithfully flat algebra is a coaction.
 * `LinearMap.map_coact_of_baseChange`: a linear map between comodules is colinear if its
   scalar extension along a faithfully flat algebra is colinear.
 
@@ -118,21 +120,21 @@ private theorem collapseTriple_tmul (a : A) (z : M ⊗[R] H) (h : H) :
       simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add, hx, hy]
   | tmul m g => simp [collapseTriple]
 
-private theorem collapseTriple_coact (a : A) (z : M ⊗[R] H) :
+omit [Coalgebra R H] [Comodule R H M] in
+private theorem collapseTriple_rTensor (ρ : M →ₗ[R] M ⊗[R] H) (a : A) (z : M ⊗[R] H) :
     collapseTriple (R := R) (H := H) (M := M) A
         (TensorProduct.assoc A (A ⊗[R] M) (A ⊗[R] H) (A ⊗[R] H)
-          ((baseChangeCoact (R := R) (H := H) A).rTensor (A ⊗[R] H)
+          (((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H).toLinearMap ∘ₗ
+              ρ.baseChange A).rTensor (A ⊗[R] H)
             ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
               (a ⊗ₜ[R] z)))) =
-      a ⊗ₜ[R] TensorProduct.assoc R M H H
-        ((coact (R := R) (C := H) (M := M)).rTensor H z) := by
+      a ⊗ₜ[R] TensorProduct.assoc R M H H (ρ.rTensor H z) := by
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul m h =>
-      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        LinearMap.rTensor_tmul, baseChangeCoact_tmul, LinearMap.rTensor_tmul]
-      exact collapseTriple_tmul (R := R) (H := H) (M := M) A a
-        (coact (R := R) (C := H) (M := M) m) h
+      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, LinearMap.rTensor_tmul,
+        LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.rTensor_tmul]
+      exact collapseTriple_tmul (R := R) (H := H) (M := M) A a (ρ m) h
 
 omit [Coalgebra R H] [Comodule R H M] in
 private theorem collapseTriple_comulTensor (a : A) (m : M) (z : H ⊗[R] H) :
@@ -172,7 +174,7 @@ noncomputable def baseChange : Comodule A (A ⊗[R] H) (A ⊗[R] M) where
     apply (collapseTriple (R := R) (H := H) (M := M) A).injective
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [baseChangeCoact_tmul]
-    rw [collapseTriple_coact, collapseTriple_comul, coassoc_apply]
+    rw [baseChangeCoact_def, collapseTriple_rTensor, collapseTriple_comul, coassoc_apply]
   lTensor_counit_comp_coact := by
     apply TensorProduct.AlgebraTensorModule.ext
     intro a m
@@ -271,6 +273,41 @@ theorem baseChange_tmul (f : Hom R H M N) (a : A) (m : M) :
     baseChange_toLinearMap, LinearMap.baseChange_tmul]
 
 end Hom
+
+/-- **Reflection of coactions under faithfully flat base change.** Let `S` be a faithfully flat
+commutative `R`-algebra. An `R`-linear map `ρ : M → M ⊗ H` is a coaction if its scalar extension
+`S ⊗ M → S ⊗ (M ⊗ H) ≃ (S ⊗ M) ⊗ (S ⊗ H)` is the coaction of a comodule `c` over `S ⊗[R] H`. -/
+@[instance_reducible]
+def ofBaseChange {R S H M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] [AddCommGroup H] [Module R H] [Coalgebra R H] [AddCommGroup M]
+    [Module R M] (c : Comodule S (S ⊗[R] H) (S ⊗[R] M)) (ρ : M →ₗ[R] M ⊗[R] H)
+    (hρ : (TensorProduct.AlgebraTensorModule.distribBaseChange R S M H).toLinearMap ∘ₗ
+      ρ.baseChange S = c.coact) : Comodule R H M where
+  coact := ρ
+  coassoc := by
+    ext m
+    apply Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S)
+    have h := congrArg (collapseTriple (R := R) (H := H) (M := M) S)
+      (LinearMap.congr_fun c.coassoc (1 ⊗ₜ[R] m))
+    simp only [← hρ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.baseChange_tmul, collapseTriple_comul] at h
+    exact (collapseTriple_rTensor S ρ 1 (ρ m)).symm.trans h
+  lTensor_counit_comp_coact := by
+    ext m
+    apply (TensorProduct.rid R M).injective
+    apply Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S)
+    have h := congrArg (TensorProduct.AlgebraTensorModule.rid S S (S ⊗[R] M))
+      (LinearMap.congr_fun c.lTensor_counit_comp_coact (1 ⊗ₜ[R] m))
+    simp only [← hρ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.baseChange_tmul, TauCeti.Coalgebra.rid_counit_distrib] at h
+    simpa using h
+
+@[simp]
+theorem ofBaseChange_coact {R S H M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] [AddCommGroup H] [Module R H] [Coalgebra R H] [AddCommGroup M]
+    [Module R M] (c : Comodule S (S ⊗[R] H) (S ⊗[R] M)) (ρ : M →ₗ[R] M ⊗[R] H)
+    (hρ : (TensorProduct.AlgebraTensorModule.distribBaseChange R S M H).toLinearMap ∘ₗ
+      ρ.baseChange S = c.coact) : (ofBaseChange c ρ hρ).coact = ρ := (rfl)
 
 /-- **Reflection of colinearity under faithfully flat base change.** Let `S` be a faithfully flat
 commutative `R`-algebra. An `R`-linear map `f : M → N` between right `H`-comodules is colinear
