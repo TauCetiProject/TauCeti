@@ -224,15 +224,12 @@ theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSp
   have hi := hx i.castSucc_lt_succ
   have hev : s =ᶠ[𝓝 y] fun z ↦ p.eval z :=
     Filter.eventuallyEq_of_mem (Icc_mem_nhds hy.1 hy.2) hp
-  rw [hev.iteratedDeriv_eq, hs.eqOn_iteratedDerivWithin_two hx i hp (right_mem_Icc.2 hi.le),
+  rw [hev.iteratedDeriv_eq, Polynomial.iteratedDeriv,
+    hs.eqOn_iteratedDerivWithin_two hx i hp (right_mem_Icc.2 hi.le),
     hs.eqOn_iteratedDerivWithin_two hx i hp (left_mem_Icc.2 hi.le)]
-  have hd (q : ℝ[X]) : deriv (fun z ↦ q.eval z) = fun z ↦ q.derivative.eval z :=
-    funext fun z ↦ q.deriv
-  simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]
-  have hdeg : p.derivative.derivative.natDegree ≤ 1 := by
-    have := natDegree_derivative_le p
-    have := natDegree_derivative_le p.derivative
-    omega
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  have hdeg : p.derivative.derivative.natDegree ≤ 1 :=
+    (natDegree_iterate_derivative p 2).trans (by omega)
   obtain ⟨a, b, hab⟩ := exists_eq_X_add_C_of_natDegree_le_one hdeg
   rw [hab]
   simp only [derivative_add, derivative_C_mul, derivative_X, derivative_C, mul_one, add_zero,
