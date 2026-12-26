@@ -56,11 +56,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F] {f : E → F}
 
+omit [CompleteSpace F] in
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `r`
 differ by at most `2 · 2ⁿ η_f(r)`: both lie within `2ⁿ η_f(r)` of the average over the ball of
 radius `r / 2` about the midpoint of the centres, which lies in both. -/
 private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
-    (hf : AEStronglyMeasurable f μ) {y z : E} {r : ℝ} (hr : 0 < r) (hyz : dist y z ≤ r) :
+    {y z : E} {r : ℝ} (hr : 0 < r) (hyz : dist y z ≤ r) :
     ‖(⨍ x in ball y r, f x ∂μ) - ⨍ x in ball z r, f x ∂μ‖ₑ ≤
       2 * 2 ^ finrank ℝ E * vmoModulus f μ r := by
   set m := midpoint ℝ y z
@@ -69,7 +70,7 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
   have hside (w : E) (hw : dist m w ≤ r / 2) :
       ‖(⨍ x in ball w r, f x ∂μ) - ⨍ x in ball m (r / 2), f x ∂μ‖ₑ ≤
         2 ^ finrank ℝ E * vmoModulus f μ r :=
-    (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hf (half_pos hr)
+    (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset (half_pos hr)
       (ball_subset_ball' (by linarith)) (by linarith : r ≤ 2 * (r / 2))).trans_eq
       (by rw [ENNReal.ofReal_ofNat])
   have hmy : dist m y ≤ r / 2 := by
@@ -87,10 +88,11 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
         exact add_le_add (hside y hmy) (hside z hmz)
     _ = 2 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
+omit [CompleteSpace F] in
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `2 r`
 differ by at most `4 · 2ⁿ η_f(r)`, through the ball of radius `r` about the midpoint. -/
 private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul
-    (hf : AEStronglyMeasurable f μ) {y z : E} {r : ℝ} (hr : 0 < r) (hyz : dist y z ≤ 2 * r) :
+    {y z : E} {r : ℝ} (hr : 0 < r) (hyz : dist y z ≤ 2 * r) :
     ‖(⨍ x in ball y r, f x ∂μ) - ⨍ x in ball z r, f x ∂μ‖ₑ ≤
       4 * 2 ^ finrank ℝ E * vmoModulus f μ r := by
   set m := midpoint ℝ y z
@@ -105,14 +107,15 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul
           ‖(⨍ x in ball m r, f x ∂μ) - ⨍ x in ball z r, f x ∂μ‖ₑ :=
         eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
     _ ≤ 2 * 2 ^ finrank ℝ E * vmoModulus f μ r + 2 * 2 ^ finrank ℝ E * vmoModulus f μ r :=
-        add_le_add (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hf hr hym)
-          (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hf hr hmz)
+        add_le_add (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hr hym)
+          (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hr hmz)
     _ = 4 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
+omit [CompleteSpace F] in
 /-- On a ball of radius `ρ` whose centre is within `2 ρ` of `c`, the mean distance of `f` from its
 average over `B(c, ρ)` is at most `(1 + 4 · 2ⁿ) η_f(ρ)`. -/
-private theorem setLIntegral_enorm_sub_setAverage_ball_le (hf : AEStronglyMeasurable f μ)
-    {c d : E} {ρ : ℝ} (hρ : 0 < ρ) (hdc : dist d c ≤ 2 * ρ) :
+private theorem setLIntegral_enorm_sub_setAverage_ball_le {c d : E} {ρ : ℝ}
+    (hρ : 0 < ρ) (hdc : dist d c ≤ 2 * ρ) :
     ∫⁻ x in ball d ρ, ‖f x - ⨍ y in ball c ρ, f y ∂μ‖ₑ ∂μ ≤
       μ (ball c ρ) * ((1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ ρ) := by
   set D := ball d ρ
@@ -126,7 +129,7 @@ private theorem setLIntegral_enorm_sub_setAverage_ball_le (hf : AEStronglyMeasur
     _ ≤ μ D * vmoModulus f μ ρ + μ D * (4 * 2 ^ finrank ℝ E * vmoModulus f μ ρ) := by
         gcongr
         · exact setLAverage_enorm_sub_setAverage_le_vmoModulus f μ _ le_rfl
-        · exact enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul hf hρ hdc
+        · exact enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul hρ hdc
     _ = μ (ball c ρ) * ((1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ ρ) := by
         rw [μ.addHaar_ball_center d, ← μ.addHaar_ball_center c]
         ring
@@ -163,7 +166,7 @@ private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le (hf : AEStrongl
           (Finset.tsum_subtype N fun w => ∫⁻ x in ball w ρ, ‖f x - a‖ₑ ∂μ)
     _ ≤ 2 * ∑ _w ∈ N, μ B * (K * vmoModulus f μ ρ) := by
         gcongr with w hw
-        refine (setLIntegral_enorm_sub_setAverage_ball_le hf hρ ?_).trans (by gcongr)
+        refine (setLIntegral_enorm_sub_setAverage_ball_le hρ ?_).trans (by gcongr)
         exact mem_closedBall.1 (hNsub hw)
     _ = 2 * N.card * K * vmoModulus f μ ρ * μ B := by
         rw [Finset.sum_const, nsmul_eq_mul]
