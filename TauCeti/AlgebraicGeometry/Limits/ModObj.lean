@@ -61,7 +61,10 @@ identifications of the iterated base changes then make `Y ×_{Dⱼ} S ≅ X` equ
 `G ×_{Dᵢ} S`-torsor over `S` is of finite presentation, quasi-compact and quasi-separated over `S`
 when `G` is so over `Dᵢ` (`TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor`,
 `TauCeti.GroupScheme.quasiCompact_of_isTorsor`, `TauCeti.GroupScheme.quasiSeparated_of_isTorsor`),
-so every such torsor spreads out.
+so every such torsor spreads out. For these two results only the member `Dᵢ` need be quasi-compact
+and quasi-separated: the members over `Dᵢ` are so, as the transition maps are affine, and the
+diagram restricted to them has the same limit
+(`CategoryTheory.Functor.Initial.isLimitWhiskerEquiv`).
 
 ## Main results
 
@@ -583,16 +586,9 @@ private theorem exists_modObj_pullback_iso_of_cone {i : I} (M : Over (D.obj i)) 
     by simp [eM, ModObj.ofIso_smul]⟩
 
 include hc in
-/-- **Spreading out schemes with an action.** Let `S = lim Dⱼ` be a cofiltered limit of
-quasi-compact quasi-separated schemes with affine transition maps, and let `M` be a monoid scheme
-over a member `Dᵢ`, quasi-compact and quasi-separated over `Dᵢ`. A scheme `X` of finite
-presentation, quasi-compact and quasi-separated over `S`, with an action of `M ×_{Dᵢ} S`, is the
-base change of a scheme `Y` of finite presentation over some `Dⱼ` with an action of
-`M ×_{Dᵢ} Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant along the identification
-`(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ M ×_{Dᵢ} S` of monoid schemes. Unlike
-`CategoryTheory.Limits.IsLimit.exists_modObj_overPullback`, the scheme `X` is given over `S`
-only. -/
-theorem exists_modObj_pullback_iso {i : I} (M : Over (D.obj i)) [MonObj M]
+/-- `CategoryTheory.Limits.IsLimit.exists_modObj_pullback_iso` when every member of the diagram
+is quasi-compact and quasi-separated. -/
+private theorem exists_modObj_pullback_iso_allStages {i : I} (M : Over (D.obj i)) [MonObj M]
     [QuasiCompact M.hom] [QuasiSeparated M.hom] (X : Over c.pt)
     [LocallyOfFinitePresentation X.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
     [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] :
@@ -616,15 +612,9 @@ theorem exists_modObj_pullback_iso {i : I} (M : Over (D.obj i)) [MonObj M]
     inferInstanceAs (QuasiSeparated (pullback.snd Y.hom _)), hA'⟩
 
 include hc in
-/-- **Spreading out torsors given over the limit.** Let `S = lim Dⱼ` be a cofiltered limit of
-quasi-compact quasi-separated schemes with affine transition maps, and let `G` be a group scheme
-over a member `Dᵢ` which is flat, quasi-compact, quasi-separated and locally of finite
-presentation. Every `G ×_{Dᵢ} S`-torsor `X` over `S`, for the fppf topology, is the base change of
-a `G ×_{Dᵢ} Dⱼ`-torsor `Y` over some `Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant
-along the identification `(G ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ G ×_{Dᵢ} S` of group schemes. Unlike
-`CategoryTheory.Limits.IsLimit.exists_isTorsor_overPullback`, the torsor `X` is given over `S`
-only. -/
-theorem exists_isTorsor_pullback_iso {i : I} (G : Grp (Over (D.obj i)))
+/-- `CategoryTheory.Limits.IsLimit.exists_isTorsor_pullback_iso` when every member of the diagram
+is quasi-compact and quasi-separated. -/
+private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D.obj i)))
     [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom] [Flat G.X.hom]
     [LocallyOfFinitePresentation G.X.hom] (X : Over c.pt)
     [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X]
@@ -690,5 +680,89 @@ theorem exists_isTorsor_pullback_iso {i : I} (G : Grp (Over (D.obj i)))
     TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul (hiso htors.isIso_leftSMul), hA'⟩
 
 end Spreading
+
+section SpreadingMember
+
+variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] (hc : IsLimit c)
+
+include hc in
+/-- **Spreading out schemes with an action.** Let `S = lim Dⱼ` be a cofiltered limit of schemes
+with affine transition maps, let `Dᵢ` be a quasi-compact quasi-separated member, and let `M` be a
+monoid scheme over `Dᵢ`, quasi-compact and quasi-separated over `Dᵢ`. A scheme `X` of finite
+presentation, quasi-compact and quasi-separated over `S`, with an action of `M ×_{Dᵢ} S`, is the
+base change of a scheme `Y` of finite presentation over some `Dⱼ` with an action of
+`M ×_{Dᵢ} Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant along the identification
+`(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ M ×_{Dᵢ} S` of monoid schemes. Unlike
+`CategoryTheory.Limits.IsLimit.exists_modObj_overPullback`, the scheme `X` is given over `S`
+only. -/
+theorem exists_modObj_pullback_iso {i : I} [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)]
+    (M : Over (D.obj i)) [MonObj M] [QuasiCompact M.hom] [QuasiSeparated M.hom] (X : Over c.pt)
+    [LocallyOfFinitePresentation X.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j)) (_ : ModObj ((Over.pullback (D.map g)).obj M) Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      LocallyOfFinitePresentation Y.hom ∧ QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).obj M) Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ e.hom) ≫
+          γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+          (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  let D' := Over.forget i ⋙ D
+  have {j k : Over i} (t : j ⟶ k) : IsAffineHom (D'.map t) :=
+    inferInstanceAs (IsAffineHom (D.map t.left))
+  have (j : Over i) : CompactSpace (D'.obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
+  have (j : Over i) : QuasiSeparatedSpace (D'.obj j) :=
+    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
+      Over (D.obj i) ⥤ Over c.pt).obj M) X := ‹_›
+  obtain ⟨j, g, Y, A, e, h₁, h₂, h₃, hA⟩ :=
+    exists_modObj_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) M X
+  exact ⟨j.left, g.left, Y, A, e, h₁, h₂, h₃, hA⟩
+
+include hc in
+/-- **Spreading out torsors given over the limit.** Let `S = lim Dⱼ` be a cofiltered limit of
+schemes with affine transition maps, let `Dᵢ` be a quasi-compact quasi-separated member, and let
+`G` be a group scheme over `Dᵢ` which is flat, quasi-compact, quasi-separated and locally of finite
+presentation. Every `G ×_{Dᵢ} S`-torsor `X` over `S`, for the fppf topology, is the base change of
+a `G ×_{Dᵢ} Dⱼ`-torsor `Y` over some `Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant
+along the identification `(G ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ G ×_{Dᵢ} S` of group schemes. Unlike
+`CategoryTheory.Limits.IsLimit.exists_isTorsor_overPullback`, the torsor `X` is given over `S`
+only. -/
+theorem exists_isTorsor_pullback_iso {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] (G : Grp (Over (D.obj i)))
+    [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom] [Flat G.X.hom]
+    [LocallyOfFinitePresentation G.X.hom] (X : Over c.pt)
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X]
+    (hX : (Scheme.fppfTopology.over c.pt).IsTorsor
+      ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G) X) :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j))
+      (_ : ModObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      (Scheme.fppfTopology.over (D.obj j)).IsTorsor ((Over.pullback (D.map g)).mapGrp.obj G) Y ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app G.X ⊗ₘ e.hom) ≫
+          ModObj.smul (M := ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj
+            G).X) (X := X) =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).mapGrp.obj
+          G).X) (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  let D' := Over.forget i ⋙ D
+  have {j k : Over i} (t : j ⟶ k) : IsAffineHom (D'.map t) :=
+    inferInstanceAs (IsAffineHom (D.map t.left))
+  have (j : Over i) : CompactSpace (D'.obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
+  have (j : Over i) : QuasiSeparatedSpace (D'.obj j) :=
+    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
+      Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X := ‹_›
+  obtain ⟨j, g, Y, A, e, hY, hA⟩ :=
+    exists_isTorsor_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) G X hX
+  exact ⟨j.left, g.left, Y, A, e, hY, hA⟩
+
+end SpreadingMember
 
 end CategoryTheory.Limits.IsLimit
