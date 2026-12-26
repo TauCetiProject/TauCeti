@@ -37,14 +37,6 @@ open UpperHalfPlane (I)
 
 namespace TauCeti.ModularForm
 
-/-- The automorphy factor of `S` at its fixed point `i` is `i`. -/
-private lemma denom_S_I : denom (mapGL ℝ S) I = Complex.I := by
-  simp [denom, coe_S, mapGL_coe_matrix]
-
-/-- The automorphy factor of `S * T` at its fixed point `ρ` is `ρ + 1`. -/
-private lemma denom_S_mul_T_ρ : denom (mapGL ℝ (S * T)) ρ = ρ + 1 := by
-  simp [denom, coe_S, coe_T, mapGL_coe_matrix, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- A form of weight `k` for a group containing `S` vanishes at the elliptic point `i` unless
 `4 ∣ k`. -/
 theorem apply_I_eq_zero_of_not_dvd {F : Type*} [FunLike F ℍ ℂ] {Γ : Subgroup (GL (Fin 2) ℝ)}
