@@ -18,7 +18,7 @@ Let `P` and `Q` be triangulated subcategories of a triangulated category such th
 from an object of `P` to an object of `Q` vanishes. The objects `X` with a distinguished triangle
 `Y ⟶ X ⟶ Z ⟶ Y⟦1⟧`, where `Y` is in `P` and `Z` is in `Q`, form Mathlib's
 `CategoryTheory.ObjectProperty.extensionProduct P Q`. This class is again a triangulated
-subcategory, and it is closed under the coproducts under which `P` and `Q` are closed.
+subcategory.
 
 So such triangles exist for all objects as soon as they exist for a class of objects that generates
 the category under triangles and coproducts. For `P = Q.leftOrthogonal` this gives a left adjoint
@@ -87,20 +87,6 @@ theorem isTriangulated_extensionProduct [IsTriangulated C] [P.IsTriangulated] [Q
       (monotone_extensionProduct_right _
         (extensionProduct_le_of_isTriangulatedClosed₂' le_rfl le_rfl) _ hPPQQ)
     rwa [extensionProduct_isoClosure_left, extensionProduct_isoClosure_right] at h'
-
-/-- The extension product of two classes closed under coproducts of shape `J` is closed under
-coproducts of shape `J`. -/
-instance {J : Type*} [HasCoproductsOfShape J C] [P.IsClosedUnderColimitsOfShape (Discrete J)]
-    [Q.IsClosedUnderColimitsOfShape (Discrete J)] :
-    (P.extensionProduct Q).IsClosedUnderColimitsOfShape (Discrete J) where
-  colimitsOfShape_le := by
-    intro X ⟨h⟩
-    choose Y Z f g δ hT hY hZ using fun j ↦ h.prop_diag_obj ⟨j⟩
-    have e : h.diag ≅ Discrete.functor fun j ↦ h.diag.obj ⟨j⟩ := Discrete.natIsoFunctor
-    refine prop_of_iso _ ((HasColimit.isoOfNatIso e).symm ≪≫
-      (colimit.isColimit _).coconePointUniqueUpToIso h.isColimit)
-      ⟨_, _, _, _, _, coproductTriangle_distinguished hT, P.prop_colimit _ fun j ↦ hY j.as,
-        Q.prop_colimit _ fun j ↦ hZ j.as⟩
 
 /-- Let `Q` be a triangulated subcategory closed under coproducts, and let `S` be a class of
 objects whose localizing closure contains every object. If each object `X` of `S` has a

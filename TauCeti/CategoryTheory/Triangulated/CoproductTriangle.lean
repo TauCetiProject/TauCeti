@@ -48,6 +48,8 @@ morphisms is again a localization morphism.
   the coproducts of two of the three families of objects, it commutes with the third.
 * `CategoryTheory.ObjectProperty.trW_isStableUnderCoproductsOfShape`: if `P` is closed under the
   coproducts with index type `J`, the morphisms with a cone in `P` are closed under them.
+* an instance: if `P` and `Q` are closed under coproducts of shape `J`, so is
+  `P.extensionProduct Q`.
 
 ## References
 
@@ -337,6 +339,21 @@ instance trW_isStableUnderCoproductsOfShape (P : ObjectProperty C) (J : Type*)
     inferInstanceAs (HasCoproduct Y)
   obtain ⟨_, _, _, _, hT', -, -, ⟨hc⟩⟩ := exists_distinguished_isColimit_obj₃ hT
   exact trW.mk P hT' (P.prop_of_isColimit hc fun j ↦ hZ j.as)
+
+/-- The extension product of two classes closed under coproducts of shape `J` is closed under
+coproducts of shape `J`. -/
+instance {P Q : ObjectProperty C} {J : Type*} [HasCoproductsOfShape J C]
+    [P.IsClosedUnderColimitsOfShape (Discrete J)]
+    [Q.IsClosedUnderColimitsOfShape (Discrete J)] :
+    (P.extensionProduct Q).IsClosedUnderColimitsOfShape (Discrete J) where
+  colimitsOfShape_le := by
+    intro X ⟨h⟩
+    choose Y Z f g δ hT hY hZ using fun j ↦ h.prop_diag_obj ⟨j⟩
+    have e : h.diag ≅ Discrete.functor fun j ↦ h.diag.obj ⟨j⟩ := Discrete.natIsoFunctor
+    refine prop_of_iso _ ((HasColimit.isoOfNatIso e).symm ≪≫
+      (colimit.isColimit _).coconePointUniqueUpToIso h.isColimit)
+      ⟨_, _, _, _, _, coproductTriangle_distinguished hT, P.prop_colimit _ fun j ↦ hY j.as,
+        Q.prop_colimit _ fun j ↦ hZ j.as⟩
 
 end ObjectProperty
 
