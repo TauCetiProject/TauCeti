@@ -69,7 +69,6 @@ for every section `σ` of `V` that is `C^(k + 1)` on `u`. Then `σ ↦ r ∘ D (
 `V` that are `C^(k + 1)` on `u` to one-forms that are `Cᵏ` on `u`, although `r x` need not be
 regular in `x`. -/
 theorem contMDiffCovariantDerivativeOn_operatorCompression {k : WithTop ℕ∞} {u : Set M}
-    [ContMDiffVectorBundle k F V I] [ContMDiffVectorBundle k G W I]
     (hDs : ContMDiffCovariantDerivativeOn G k D u)
     (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) (k + 1) fun x ↦
       TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((i x).restrictScalars ℝ))

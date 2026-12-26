@@ -259,7 +259,6 @@ theorem isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator :
     ⟨(J.almostComplexStructureAt (u hne.choose)).finrank_eq_two_mul_finrank_fin_fun⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
-  have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
   exact (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
     hJu).compression (fun σ x hσ ↦ MDifferentiableAt.clm_bundle_apply
       ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)
@@ -281,7 +280,6 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
     ⟨(J.almostComplexStructureAt (u hne.choose)).finrank_eq_two_mul_finrank_fin_fun⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
-  have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
   have : FiniteDimensional ℝ G := .complexToReal G
   exact contMDiffCovariantDerivativeOn_operatorCompression (k := ∞)
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)

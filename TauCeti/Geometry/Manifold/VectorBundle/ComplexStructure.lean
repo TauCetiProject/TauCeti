@@ -428,8 +428,10 @@ theorem contMDiff_totalSpace_fiberEquivOfIntertwines {f : B → B'} {e : ∀ b, 
       fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
     ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
       TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
-  J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK
-    (L := fun b ↦ (e b : V b →L[ℝ] W (f b))) he hc
+  (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK
+    (L := fun b ↦ (e b : V b →L[ℝ] W (f b))) he hc).congr fun p ↦
+      congrArg (TotalSpace.mk' G' (f p.proj))
+        (DFunLike.congr_fun (J.coe_fiberEquivOfIntertwines K e he p.proj) p.snd)
 
 section Pullback
 
@@ -510,8 +512,10 @@ theorem contMDiff_hom_fiberMapOfIntertwines_id {L : ∀ b, V b →L[ℝ] W₀ b}
         ((J.fiberMapOfIntertwines K₀ (f := id) L hL b).restrictScalars ℝ)) :=
   letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
   letI := VectorBundle.restrictScalars ℝ ℂ G' K₀.Fiber
-  (contMDiff_hom_bundle_iff _).2 (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK₀
-    (f := id) hL ((contMDiff_hom_bundle_iff _).1 hLn))
+  (contMDiff_hom_bundle_iff (E₁ := J.Fiber) (E₂ := K₀.Fiber)
+    fun b ↦ (J.fiberMapOfIntertwines K₀ (f := id) L hL b).restrictScalars ℝ).2
+    (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK₀ (f := id) hL
+      ((contMDiff_hom_bundle_iff _).1 hLn))
 
 end Intertwines
 
