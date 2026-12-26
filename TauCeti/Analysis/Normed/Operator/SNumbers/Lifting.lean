@@ -123,11 +123,10 @@ theorem singularValue_lpOne_eq_kolmogorovNumber (S : lp (fun _ : ι ↦ 𝕜) 1 
   have : FiniteDimensional 𝕜 V :=
     Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
   have hex (i : ι) : ∃ v : V, ‖S (lp.single 1 i 1) - v.val‖ ≤ ‖V.mkQL ∘L S‖ + ε / 2 := by
-    obtain ⟨m, hm, hmlt⟩ :=
-      Submodule.Quotient.norm_mk_lt (V.mkQL (S (lp.single 1 i 1))) (half_pos hε)
-    refine ⟨⟨S (lp.single 1 i 1) - m, (Submodule.Quotient.eq V).mp hm.symm⟩, ?_⟩
-    rw [sub_sub_cancel]
-    exact hmlt.le.trans (add_le_add_left ((V.mkQL ∘L S).norm_apply_lp_single_le i) _)
+    obtain ⟨v, hv, hlt⟩ := Submodule.exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt
+      (lt_add_of_pos_right ‖V.mkQL ∘L S‖ (half_pos hε)) (x := lp.single 1 i 1)
+      (by simp [lp.norm_single zero_lt_one])
+    exact ⟨⟨v, hv⟩, hlt.le⟩
   choose v hv using hex
   obtain ⟨L, hLrange, hnorm⟩ :=
     exists_range_le_norm_sub_le_of_lpOne S V (by positivity) hv

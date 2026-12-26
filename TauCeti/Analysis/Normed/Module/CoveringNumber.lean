@@ -356,9 +356,11 @@ theorem exists_finset_isCover_of_forall_exists_sum {ι E : Type*} [SeminormedAdd
       obtain ⟨w, hw, hvw⟩ := hM (x := ⟨v j, hvj⟩) (by simpa using hvR)
       obtain ⟨y, hy, hvy⟩ := hN (x := ∑ i ∈ s, v i)
         ⟨v, fun i hi ↦ hv i (Finset.mem_insert_of_mem hi), rfl⟩
+      have hvw' : edist (v j) (w : E) ≤ ε j := by simpa [Subtype.edist_eq] using hvw
+      have hvy' : edist (∑ i ∈ s, v i) y ≤ (∑ i ∈ s, ε i : ℝ≥0) := by simpa using hvy
       refine ⟨w + y, Finset.mem_coe.2 (Finset.mem_image₂_of_mem hw hy), ?_⟩
       simpa only [Finset.sum_insert hj, ENNReal.coe_add, mem_ofPred_eq] using
-        (edist_add_add_le (v j) (∑ i ∈ s, v i) w y).trans (add_le_add hvw hvy)
+        (edist_add_add_le (v j) (∑ i ∈ s, v i) w y).trans (add_le_add hvw' hvy')
     · rw [Finset.prod_insert hj]
       calc ((Finset.image₂ (fun (w : W j) y ↦ (w : E) + y) M N).card : ℝ)
           ≤ M.card * N.card := by exact_mod_cast Finset.card_image₂_le _ M N

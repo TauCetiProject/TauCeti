@@ -126,34 +126,19 @@ private theorem finrank_real_sup_le {F : Type*} [AddCommGroup F] [Module 𝕜 F]
 variable {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- If `d_n(T) < c`, the images under `T` of the points of the closed unit ball have approximants
-at distance less than `c` in a common subspace of dimension at most `n`. -/
-private theorem exists_approximant {T : E →L[𝕜] F} {n : ℕ} {c : ℝ≥0}
-    (h : T.kolmogorovNumber n < c) :
-    ∃ (V : Submodule 𝕜 F) (u : E → F), Module.rank 𝕜 V ≤ n ∧
-      ∀ x ∈ closedBall (0 : E) 1, u x ∈ V ∧ ‖T x - u x‖ < c := by
-  obtain ⟨V, hV, hVT⟩ := exists_nnnorm_mkQL_comp_lt_of_kolmogorovNumber_lt h
-  have hu (x : E) (hx : x ∈ closedBall (0 : E) 1) : ∃ y ∈ V, ‖T x - y‖ < c := by
-    have hlt : infDist (T x) (V : Set F) < c := by
-      rw [← V.norm_mkQL_apply]
-      exact ((V.mkQL ∘L T).unit_le_opNorm x (by simpa using hx)).trans_lt (by exact_mod_cast hVT)
-    simpa only [SetLike.mem_coe, dist_eq_norm] using (infDist_lt_iff ⟨0, V.zero_mem⟩).1 hlt
-  choose! u hu using hu
-  exact ⟨V, u, hV, hu⟩
-
 /-- Covering the approximants at the last level of a dyadic chain, by covering the increments
 `u (i + 1) x - u i x ∈ V (i + 1) + V i` between consecutive levels. -/
 private theorem exists_finset_isCover_approximants {T : E →L[𝕜] F} {q b : ℝ≥0} (hq : 1 ≤ q)
     (hb : 0 < b) {s J : ℕ} (hs : 2 * q ≤ 2 ^ s) {V : ℕ → Submodule 𝕜 F} {u : ℕ → E → F}
     (hV : ∀ j ≤ J, Module.rank 𝕜 (V j) ≤ (2 ^ j - 1 : ℕ))
-    (hu : ∀ j ≤ J, ∀ x ∈ closedBall (0 : E) 1, u j x ∈ V j ∧ ‖T x - u j x‖ < (b / q ^ j : ℝ≥0)) :
+    (hu : ∀ j ≤ J, ∀ x : E, ‖x‖ ≤ 1 → u j x ∈ V j ∧ ‖T x - u j x‖ < (b / q ^ j : ℝ≥0)) :
     ∃ N : Finset F, N.card ≤ 2 ^ (2 ^ (J + 3) * (3 + 2 * s)) ∧
       IsCover (b / q ^ J) (u J '' closedBall 0 1) N := by
   let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
   have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
   have : 0 < q := one_pos.trans_le hq
   -- The approximants at level `0` vanish.
-  have hu₀ (x : E) (hx : x ∈ closedBall (0 : E) 1) : u 0 x = 0 := by
+  have hu₀ (x : E) (hx : ‖x‖ ≤ 1) : u 0 x = 0 := by
     have hbot : V 0 = ⊥ := Submodule.rank_eq_zero.mp (by simpa using hV 0 J.zero_le)
     simpa [hbot] using (hu 0 J.zero_le x hx).1
   obtain ⟨N, hN, hNcard⟩ := TauCeti.exists_finset_isCover_of_forall_exists_sum
@@ -162,6 +147,7 @@ private theorem exists_finset_isCover_approximants {T : E →L[𝕜] F} {q b : �
     (A := u J '' closedBall 0 1) (fun i hi ↦ (finrank_real_sup_le hV (Finset.mem_range.1 hi)).1)
     (fun i _ ↦ by positivity) <| by
       rintro _ ⟨x, hx, rfl⟩
+      rw [mem_closedBall_zero_iff] at hx
       refine ⟨fun i ↦ u (i + 1) x - u i x, fun i hi ↦ ?_, by
         rw [Finset.sum_range_sub (fun i ↦ u i x), hu₀ x hx, sub_zero]⟩
       have hi : i < J := Finset.mem_range.1 hi
@@ -193,7 +179,9 @@ depends only on `q`. -/
 private theorem entropyNumber_two_pow_mul_le (T : E →L[𝕜] F) {q b : ℝ≥0} (hq : 1 ≤ q) (hb : 0 < b)
     {s J : ℕ} (hs : 2 * q ≤ 2 ^ s) (h : ∀ j ≤ J, T.kolmogorovNumber (2 ^ j - 1) < b / q ^ j) :
     T.entropyNumber (2 ^ (J + 3) * (3 + 2 * s)) ≤ 2 * b / q ^ J := by
-  choose! V u hV hu using fun j hj ↦ exists_approximant (h j hj)
+  choose! V hV hu using fun j hj ↦
+    exists_forall_exists_mem_norm_sub_lt_of_kolmogorovNumber_lt (h j hj)
+  choose! u hu using hu
   obtain ⟨N, hcard, hN⟩ := exists_finset_isCover_approximants hq hb hs hV hu
   refine T.entropyNumber_le_of_subset_biUnion hcard ?_
   rintro _ ⟨x, hx, rfl⟩
@@ -201,7 +189,9 @@ private theorem entropyNumber_two_pow_mul_le (T : E →L[𝕜] F) {q b : ℝ≥0
   refine mem_iUnion₂.2 ⟨y, hy, mem_closedBall.2 ?_⟩
   calc dist (T x) y ≤ dist (T x) (u J x) + dist (u J x) y := dist_triangle _ _ _
     _ ≤ (b / q ^ J : ℝ≥0) + (b / q ^ J : ℝ≥0) :=
-      add_le_add (by simpa only [dist_eq_norm] using (hu J le_rfl x hx).2.le) (mem_closedBall.1 hxy)
+      add_le_add (by
+        simpa only [dist_eq_norm] using (hu J le_rfl x (mem_closedBall_zero_iff.1 hx)).2.le)
+        (mem_closedBall.1 hxy)
     _ = (2 * b / q ^ J : ℝ≥0) := by push_cast; ring
 
 /-- A bound `(m + 1) ^ r * d_m(T) ≤ B` at `m = 0` bounds every entropy number by `B`. -/
@@ -304,14 +294,13 @@ theorem isBigO_entropyNumber_of_isBigO_kolmogorovNumber {T : E →L[𝕜] F} {r 
       (isLittleO_const_id_atTop (1 : ℝ)).comp_tendsto tendsto_natCast_atTop_atTop).symm
   obtain ⟨B, hB⟩ := (isBigO_nat_atTop_iff fun n hn ↦
     absurd hn (Real.rpow_pos_of_pos (by positivity) _).ne').1 (h.trans hshift)
+  -- A bound relative to `x ^ (-r)` is a bound for the product with `x ^ r`.
+  have hiff (a : ℝ≥0) (c : ℝ) {x : ℝ} (hx : 0 < x) :
+      ‖(a : ℝ)‖ ≤ c * ‖x ^ (-r)‖ ↔ x ^ r * a ≤ c := by
+    rw [Real.norm_of_nonneg NNReal.zero_le_coe, Real.norm_of_nonneg (by positivity),
+      Real.rpow_neg hx.le, ← div_eq_mul_inv, le_div_iff₀' (by positivity)]
   refine .of_bound (C * B) (eventually_atTop.2 ⟨1, fun k hk ↦ ?_⟩)
-  have hk₀ : (0 : ℝ) < k := by exact_mod_cast hk
-  have hkey := hC E F T k B (fun m _ ↦ ?_) k hk le_rfl
-  · rw [Real.norm_of_nonneg NNReal.zero_le_coe, Real.norm_of_nonneg (by positivity),
-      Real.rpow_neg hk₀.le, ← div_eq_mul_inv, le_div_iff₀' (by positivity)]
-    exact hkey
-  · have := hB m
-    rwa [Real.norm_of_nonneg NNReal.zero_le_coe, Real.norm_of_nonneg (by positivity),
-      Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀' (by positivity)] at this
+  exact (hiff _ _ (by exact_mod_cast hk)).2 <|
+    hC E F T k B (fun m _ ↦ (hiff _ _ (by positivity)).1 (hB m)) k hk le_rfl
 
 end ContinuousLinearMap
