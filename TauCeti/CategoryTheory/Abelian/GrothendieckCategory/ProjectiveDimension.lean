@@ -24,7 +24,9 @@ a preadditive category, and let `(A i)` be an increasing family of subobjects of
 well-ordered type, whose union is `X`. If each quotient `A i / ⋃_{j < i} A j` has projective
 dimension at most `n`, then `X` has projective dimension at most `n`
 (`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq_top`). This is
-Auslander's Proposition 3 in [Au], stated there for modules over a ring.
+Auslander's Proposition 3 in [Au], stated there for modules over a ring. More generally, a
+subobject `S` of `X` which is the union of such a family has projective dimension at most `n`
+(`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq`).
 
 The subobjects `B i = ⋃_{j < i} A j` form a continuous chain starting at `0` whose successive
 quotients are the `A i / B i`, as unions of subobjects are directed colimits in a Grothendieck
@@ -161,5 +163,38 @@ theorem hasProjectiveDimensionLE_of_iSup_eq_top {J : Type w} [LinearOrder J] [We
     exact (transfiniteCompositionOfShape A (isColimitCoconeOfISupEqTop A
       ((biSup_lt_eq_iSup (f := A)).trans htop))).hasProjectiveDimensionLE
         (isZero_chain_obj_bot A) hsucc
+
+/-- **Auslander's lemma for a subobject.** In a Grothendieck abelian category, let `(A i)` be an
+increasing family of subobjects of `X`, indexed by a well-ordered type, with union `S`. If every
+quotient `A i / ⋃_{j < i} A j` has projective dimension at most `n`, then so does `S`.
+This is `CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq_top` for the
+subobjects `A i` of `S`. [Au, Prop. 3, p. 68] -/
+theorem hasProjectiveDimensionLE_of_iSup_eq {J : Type w} [LinearOrder J] [WellFoundedLT J]
+    {S : Subobject X} (A : J → Subobject X) (hA : Monotone A) (hS : ⨆ i, A i = S) {n : ℕ}
+    (h : ∀ i, HasProjectiveDimensionLE
+      (cokernel (Subobject.ofLE (⨆ (j) (_ : j < i), A j) (A i) (iSup₂_le fun _ hj ↦ hA hj.le)))
+      n) :
+    HasProjectiveDimensionLE (S : C) n := by
+  have hle (i : J) : A i ≤ S := hS ▸ le_iSup A i
+  have hlt (i : J) : ⨆ (j) (_ : j < i), A j ≤ S := iSup₂_le fun j _ ↦ hle j
+  let e := Subobject.subobjectOrderIso S
+  -- By definition, `e.symm` sends `B ≤ S` to the subobject `Subobject.mk (ofLE B S _)` of `S`.
+  have he {B : Subobject X} (hB : B ≤ S) :
+      e.symm ⟨B, hB⟩ = Subobject.mk (Subobject.ofLE B S hB) := rfl
+  let A' (i : J) : Subobject (S : C) := e.symm ⟨A i, hle i⟩
+  have hA' : Monotone A' := fun i j hij ↦ e.symm.monotone (Subtype.mk_le_mk.mpr (hA hij))
+  have hlt' (i : J) : ⨆ (j) (_ : j < i), A' j = e.symm ⟨⨆ (j) (_ : j < i), A j, hlt i⟩ := by
+    simp only [A', ← e.symm.map_iSup]
+    congr 1
+    exact Subtype.ext (by simp)
+  refine hasProjectiveDimensionLE_of_iSup_eq_top A' hA' ?_ fun i ↦ ?_
+  · rw [← e.symm.map_iSup, ← e.symm.map_top]
+    congr 1
+    exact Subtype.ext (by simpa using hS)
+  · have hi : e.symm ⟨⨆ (j) (_ : j < i), A j, hlt i⟩ ≤ A' i :=
+      e.symm.monotone (Subtype.mk_le_mk.mpr (iSup₂_le fun _ hj ↦ hA hj.le))
+    exact hasProjectiveDimensionLT_of_iso
+      (Subobject.cokernelOfLEIsoOfEq ((hlt' i).trans (he _)) (he _) _ (by rwa [← he, ← he]) ≪≫
+        Subobject.cokernelOfLEMkOfLEIso (hle i) (hlt i) _ _).symm (n + 1)
 
 end CategoryTheory.IsGrothendieckAbelian
