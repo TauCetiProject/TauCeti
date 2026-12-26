@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineScheme.BaseChange
+import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.Comma.Over.Post
 import TauCeti.CategoryTheory.Sites.Descent.Precomposition
 
@@ -118,117 +120,57 @@ lemma objEquiv_toBase_app_toFunctor_obj {S : Scheme.{u}}
 
 open scoped MonObj
 
-variable (S : Over B)
+open Pseudofunctor.sigmaOver
 
-/-- The trivial bundle on `S ×[B] X`, obtained from the regular left torsor of the
-sheaf of points by the equivalence with geometric torsors. -/
--- The formulas for the arrows below use the transported regular torsor as source and target.
+variable {A : Scheme.{u}} (a : A ⟶ B)
+
+/-- The point of the bundle stack over `a` given by the trivial torsor on `A ×[B] X`. -/
+-- Expose the pair so that its fibre can be identified with the regular torsor.
 @[expose]
-noncomputable def trivial : (bundlePseudofunctor p G).obj (.mk (op S)) :=
-  (torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S)).functor.obj
-    (Sheaf.Torsor.trivial (((Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G).over
-      ((Over.pullback p).obj S)))
+noncomputable def trivial : (bunG p G).toSchPseudofunctor.obj (.mk (op A)) :=
+  (Pseudofunctor.sigmaOver.ι (bundlePseudofunctor p G) a).obj
+    (trivialTorsor G ((Over.pullback p).obj (Over.mk a)))
 
-/-- Automorphisms of the trivial bundle are sections of `G` over `S ×[B] X`.
-A section acts on the regular left torsor by right multiplication by its inverse. -/
+/-- The trivial bundle lies over the given map to the base. -/
+@[simp]
+lemma trivial_base : Obj.base (trivial p G a) = a := rfl
+
+/-- The fibre component of the trivial bundle is the trivial torsor on the base change. -/
+@[simp]
+lemma trivial_fiber :
+    Obj.fiber (trivial p G a) = trivialTorsor G ((Over.pullback p).obj (Over.mk a)) := rfl
+
+/-- Automorphisms in the bundle stack of the trivial bundle over `a` are sections of
+`G` over `A ×[B] X`. The inclusion of the fibre over `a` is fully faithful. -/
 noncomputable def autTrivialEquiv :
-    Aut (trivial p G S) ≃* ((Over.pullback p).obj S ⟶ G.X) :=
-  let T := (Over.pullback p).obj S
-  let H := (Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G
-  let e := (torsorOverEquivalence.{u + 1} G T).fullyFaithfulFunctor.mulEquivEnd
-    (Sheaf.Torsor.trivial (H.over T))
-  (Aut.unitsEndEquivAut _).symm.trans ((Units.mapEquiv (e.symm.trans
-    ((Sheaf.Torsor.trivialOverEndEquiv H T).trans
-      (GrothendieckTopology.uliftYonedaGrpObjEquiv G (op T))))).trans toUnits.symm)
+    Aut (trivial p G a) ≃* ((Over.pullback p).obj (Over.mk a) ⟶ G.X) :=
+  -- The bundle fibre is definitionally the torsor fibre on the base change.
+  let x : (bundlePseudofunctor p G).obj (.mk (op (Over.mk a))) :=
+    trivialTorsor G ((Over.pullback p).obj (Over.mk a))
+  ((fullyFaithfulι (bundlePseudofunctor p G) a).autMulEquivOfFullyFaithful x).symm.trans
+    (autTrivialTorsorEquiv G ((Over.pullback p).obj (Over.mk a)))
 
-/-- The automorphism attached to a section is the transport of the corresponding
-translation on the trivial sheaf torsor. -/
-lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj S ⟶ G.X) :
-    ((autTrivialEquiv p G S).symm g).asIso.hom =
-      (torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S)).functor.map
-        (((Sheaf.Torsor.trivialOverEndEquiv
-          ((Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G)
-          ((Over.pullback p).obj S)).symm
-            ((GrothendieckTopology.uliftYonedaGrpObjEquiv G _).symm g)).asHom) :=
+/-- The automorphism of the stack point attached to a section is the image of its
+torsor automorphism under the inclusion of the fibre. -/
+lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj (Over.mk a) ⟶ G.X) :
+    ((autTrivialEquiv p G a).symm g).asIso.hom =
+      (Pseudofunctor.sigmaOver.ι (bundlePseudofunctor p G) a).map
+        ((autTrivialTorsorEquiv G _).symm g).asIso.hom :=
   (rfl)
-
-section Pullback
-
-variable {S} {S' : Over B} (f : S' ⟶ S)
-
-/-- Pulling back the trivial bundle gives the trivial bundle. The regular sheaf torsor
-restricts to the regular torsor, so only the unit of the geometric comparison enters. -/
-noncomputable def pullbackTrivialIso :
-    ((bundlePseudofunctor p G).map f.op.toLoc).toFunctor.obj (trivial p G S) ≅ trivial p G S' :=
-  let H := (Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G
-  let T := (Over.pullback p).obj S
-  let e := torsorOverEquivalence.{u + 1} G T
-  let F := Sheaf.Torsor.overMapPullback ((Over.pullback p).map f) (G := H) ⋙
-    (torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S')).functor
-  F.mapIso (e.unitIso.symm.app (Sheaf.Torsor.trivial (H.over T)))
-
-/-- The comparison map is the restriction of the inverse unit at the regular torsor,
-transported back to geometric torsors. -/
-lemma pullbackTrivialIso_hom :
-    (pullbackTrivialIso p G f).hom =
-      (torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S')).functor.map
-        ((Sheaf.Torsor.overMapPullback ((Over.pullback p).map f)).map
-          ((torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S)).unitInv.app
-            (Sheaf.Torsor.trivial
-              (((Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G).over
-                ((Over.pullback p).obj S))))) :=
-  (rfl)
-
-/-- Pullback of automorphisms of the trivial bundle corresponds to restriction of
-sections along the map of base changes of `X`. -/
-@[reassoc]
-lemma map_autTrivialEquiv_symm_comp_pullbackTrivialIso_hom (g : (Over.pullback p).obj S ⟶ G.X) :
-    ((bundlePseudofunctor p G).map f.op.toLoc).toFunctor.map
-        ((autTrivialEquiv p G S).symm g).asIso.hom ≫ (pullbackTrivialIso p G f).hom =
-      (pullbackTrivialIso p G f).hom ≫
-        ((autTrivialEquiv p G S').symm ((Over.pullback p).map f ≫ g)).asIso.hom := by
-  let H := (Scheme.fppfTopology.over X).uliftYonedaGrp.{u + 1}.obj G
-  let T := (Over.pullback p).obj S
-  let T' := (Over.pullback p).obj S'
-  let a := (Over.pullback p).map f
-  let e := torsorOverEquivalence.{u + 1} G T
-  let e' := torsorOverEquivalence.{u + 1} G T'
-  let F := Sheaf.Torsor.overMapPullback a (G := H)
-  let x : H.obj.obj (op T) := (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).symm g
-  let φ := ((Sheaf.Torsor.trivialOverEndEquiv H T).symm x).asHom
-  have hx : H.obj.map a.op x =
-      (GrothendieckTopology.uliftYonedaGrpObjEquiv G (op T')).symm (a ≫ g) := by
-    apply (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).injective
-    rw [GrothendieckTopology.uliftYonedaGrpObjEquiv_map, MulEquiv.apply_symm_apply,
-      MulEquiv.apply_symm_apply, Quiver.Hom.unop_op]
-  have hφ := Sheaf.Torsor.overMapPullback_map_trivialOverEndEquiv_symm_apply_asHom a x
-  rw [hx] at hφ
-  -- Transport this equality across the naturality square of the inverse unit.
-  have h := congrArg (F ⋙ e'.functor).map (e.unitInv.naturality φ)
-  simp only [Functor.map_comp, Functor.comp_map, Functor.id_map] at h
-  rw [autTrivialEquiv_symm_apply_asIso_hom, autTrivialEquiv_symm_apply_asIso_hom,
-    pullbackTrivialIso_hom]
-  -- The source of the comparison depends on the pullback functor. By
-  -- bundlePseudofunctor_map_toFunctor and torsorPseudofunctor_map_toFunctor this is
-  -- e.inverse ⋙ F ⋙ e'.functor by definition, and trivial is the image under e.functor.
-  exact h.trans (congrArg (e'.functor.map (F.map (e.unitInv.app _)) ≫ ·)
-    (congrArg e'.functor.map hφ))
-
-end Pullback
 
 section Constant
 
 open scoped CategoryTheory.Obj
 
-variable (H : Grp (Over B)) [IsAffineHom H.X.hom]
+variable (S : Over B) (H : Grp (Over B)) [IsAffineHom H.X.hom]
 
 /-- Suppose `H` is affine over `B` and `S` is affine. If projection from `S ×[B] X` to
 `S` induces an isomorphism on global functions, automorphisms of the trivial bundle
 under the pullback of `H` are the `S`-points of `H`. -/
 noncomputable def autTrivialEquivOfIsIsoAppTop [IsAffine S.left]
     (h : IsIso (Limits.pullback.fst S.hom p).appTop) :
-    Aut (trivial p ((Over.pullback p).mapGrp.obj H) S) ≃* (S ⟶ H.X) :=
-  (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S).trans
+    Aut (trivial p ((Over.pullback p).mapGrp.obj H) S.hom) ≃* (S ⟶ H.X) :=
+  (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).trans
     (MulEquiv.ofBijective (Over.pullback p).homMonoidHom
       (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isAffineHom_of_isIso_appTop p
         (Y := S) (Y' := H.X) h)).symm
@@ -238,7 +180,7 @@ noncomputable def autTrivialEquivOfIsIsoAppTop [IsAffine S.left]
 lemma autTrivialEquivOfIsIsoAppTop_symm_apply [IsAffine S.left]
     (h : IsIso (Limits.pullback.fst S.hom p).appTop) (g : S ⟶ H.X) :
     (autTrivialEquivOfIsIsoAppTop p S H h).symm g =
-      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S).symm ((Over.pullback p).map g) :=
+      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).symm ((Over.pullback p).map g) :=
   (rfl)
 
 variable {k : Type u} [Field k]
@@ -250,14 +192,8 @@ and let `H` be affine over `B`. The fibre of `p` at `s` then has global function
 so automorphisms of the trivial bundle under the pullback of `H` over `s` identify
 with points of `H` above `s`. -/
 noncomputable def autTrivialEquivOfBaseChange :
-    Aut (trivial p ((Over.pullback p).mapGrp.obj H) (Over.mk s)) ≃* (Over.mk s ⟶ H.X) := by
-  have h : IsIso (Limits.pullback.fst s p).appTop := by
-    let ov : (Limits.pullback s p).Over (Spec (.of k)) := ⟨Limits.pullback.fst s p⟩
-    exact (ConcreteCategory.isIso_iff_bijective _).mpr
-      (@Scheme.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
-        _ k _ ov (inferInstanceAs (UniversallyClosed (Limits.pullback.fst s p)))
-        (inferInstanceAs (GeometricallyReduced (Limits.pullback.fst s p)))
-        (inferInstanceAs (GeometricallyConnected (Limits.pullback.fst s p))))
+    Aut (trivial p ((Over.pullback p).mapGrp.obj H) s) ≃* (Over.mk s ⟶ H.X) := by
+  have h := (Limits.pullback.fst s p).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   have : IsAffine (Over.mk s).left := inferInstanceAs (IsAffine (Spec (.of k)))
   exact autTrivialEquivOfIsIsoAppTop p (Over.mk s) H h
 
@@ -266,11 +202,13 @@ of the point of the original group. -/
 @[simp]
 lemma autTrivialEquivOfBaseChange_symm_apply (g : Over.mk s ⟶ H.X) :
     (autTrivialEquivOfBaseChange p H s).symm g =
-      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) (Over.mk s)).symm
+      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) s).symm
         ((Over.pullback p).map g) :=
   (rfl)
 
 end Constant
+
+open TauCeti.AlgebraicGeometry
 
 /-- Let `p : X ⟶ B` be universally closed, geometrically reduced and geometrically
 connected, and let `H` be an affine group scheme of finite type over `B`. For every
@@ -280,23 +218,21 @@ theorem finite_aut_trivial_of_baseChange {k : Type u} [Field k] [Finite k]
     [UniversallyClosed p] [GeometricallyReduced p] [GeometricallyConnected p]
     (H : Grp (Over B)) [IsAffineHom H.X.hom] [LocallyOfFiniteType H.X.hom]
     (s : Spec (.of k) ⟶ B) :
-    Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) (Over.mk s))) := by
+    Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) s)) := by
   let e := autTrivialEquivOfBaseChange p H s
-  have := (Limits.pullback.snd H.X.hom s).finite_points (L := k)
-  have hid : Spec.algebraMap k k = 𝟙 _ := by
-    -- The algebra map from k to itself is the identity by definition.
-    exact Spec.map_id (CommRingCat.of k)
-  -- The structure map of Over.mk s in Over.w is s by definition.
+  have := (Limits.pullback.fst s H.X.hom).finite_points (L := k)
   refine Finite.of_injective (fun a ↦
-    (⟨Limits.pullback.lift (e a).left (𝟙 _) ((Over.w (e a)).trans (Category.id_comp s).symm),
-      by rw [Limits.pullback.lift_snd, hid]⟩ :
-      {x : Spec (.of k) ⟶ Limits.pullback H.X.hom s //
-        x ≫ Limits.pullback.snd _ _ = Spec.algebraMap k k})) ?_
+    (⟨graphSection (T := Over.mk s) (f := H.X.hom) (e a),
+      by rw [Spec.algebraMap_self]; exact graphSection_fst _⟩ :
+      {x : Spec (.of k) ⟶ Limits.pullback s H.X.hom //
+        x ≫ Limits.pullback.fst _ _ = Spec.algebraMap k k})) ?_
   intro a b h
   apply e.injective
   apply Over.OverMorphism.ext
-  simpa only [Limits.pullback.lift_fst] using
-    congrArg (fun x ↦ x.val ≫ Limits.pullback.fst H.X.hom s) h
+  -- The projections of Over.mk s and Over.mk H.X.hom are definitionally s and H.X.hom.
+  exact (graphSection_snd (T := Over.mk s) (f := H.X.hom) (e a)).symm.trans
+    ((congrArg (fun x ↦ x.val ≫ Limits.pullback.snd s H.X.hom) h).trans
+      (graphSection_snd (T := Over.mk s) (f := H.X.hom) (e b)))
 
 end bunG
 
