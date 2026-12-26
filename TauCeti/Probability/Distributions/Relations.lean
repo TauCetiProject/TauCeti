@@ -55,6 +55,9 @@ of `d` i.i.d. exponentials of rate `r` is exponential of rate `d * r`.
   for a common marginal law;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp` — the bound
   `exp (-(d * μ (x, ∞)))` on the probability that an iid maximum is at most `x`;
+* `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_le_integral_sup'_iid` — the lower bound
+  `t * (1 - exp (-a))` on the expected maximum of nonnegative iid variables of which at least `a`
+  are expected to exceed `t`;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_le_exp_of_tail`,
   `ProbabilityTheory.iIndepFun.log_card_div_mul_one_sub_exp_le_integral_max_of_tail` — for an
   iid nonnegative family with exponential lower tail `c * exp (-(a * t)) ≤ μ (t, ∞)`, the
@@ -347,6 +350,22 @@ theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
   rw [measureReal_setOf_max_le_iid hindep hlaw x, mul_comm, ← neg_mul, Real.exp_mul_natCast]
   exact pow_le_pow_left₀ (cdf_nonneg μ x) (hcdf ▸ Real.one_sub_le_exp_neg _) _
 
+/-- **Expected maximum from expected exceedances.** If `d` independent identically distributed
+nonnegative integrable variables have law `μ`, and the expected number `d * μ (t, ∞)` of them
+exceeding `t ≥ 0` is at least `a`, then their expected maximum is at least
+`t * (1 - exp (-a))`. -/
+theorem mul_one_sub_exp_neg_le_integral_sup'_iid (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (h0 : ∀ i, 0 ≤ᵐ[P] X i) (hint : ∀ i, Integrable (X i) P)
+    {t a : ℝ} (ht : 0 ≤ t) (ha : a ≤ Fintype.card ι * μ.real (Ioi t)) :
+    t * (1 - Real.exp (-a)) ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le ?_
+    (integrable_finset_sup' _ fun i _ ↦ hint i) ht
+    ((hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr))
+  filter_upwards [h0 (Classical.arbitrary ι)] with ω hω
+  exact hω.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _))
+
 /-- The maximum of `d` independent identically distributed nonnegative real variables whose law
 `μ` exceeds each `s ≥ 0` with probability at least `c * exp (-(a * s))` is at most `t` with
 probability at most `exp (-(d * (c * exp (-(a * t)))))`. For `t < 0` the event is null. -/
@@ -373,19 +392,16 @@ theorem log_card_div_mul_one_sub_exp_le_integral_max_of_tail (hindep : iIndepFun
     {a c : ℝ} (ha : 0 < a) (htail : ∀ s, 0 ≤ s → c * Real.exp (-(a * s)) ≤ μ.real (Ioi s)) :
     Real.log (Fintype.card ι) / a * (1 - Real.exp (-c)) ≤
       ∫ ω, (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   -- At `t = log d / a` the exponent `d * (c * exp (-(a * t)))` is exactly `c`.
   have hc : (Fintype.card ι : ℝ) * (c * Real.exp (-(a * (Real.log (Fintype.card ι) / a)))) =
       c := by
     rw [mul_div_cancel₀ _ ha.ne', Real.exp_neg, Real.exp_log hN]
     field_simp
-  refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le
-    ((hX0 (Classical.arbitrary ι)).mono fun ω h ↦
-      h.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)))
-    (integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ (hlaw i).integrable hint)
-    (div_nonneg (Real.log_nonneg (by exact_mod_cast Fintype.card_pos)) ha.le) ?_
-  simpa only [hc] using
-    hindep.measureReal_setOf_max_le_le_exp_of_tail hlaw hX0 htail (Real.log (Fintype.card ι) / a)
+  have ht : 0 ≤ Real.log (Fintype.card ι) / a :=
+    div_nonneg (Real.log_nonneg (by exact_mod_cast Fintype.card_pos)) ha.le
+  exact hindep.mul_one_sub_exp_neg_le_integral_sup'_iid hlaw hX0
+    (fun i ↦ (hlaw i).integrable hint) ht
+    (hc.symm.trans_le (mul_le_mul_of_nonneg_left (htail _ ht) hN.le))
 
 end ProbabilityTheory.iIndepFun
