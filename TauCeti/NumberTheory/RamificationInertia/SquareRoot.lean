@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.NumberTheory.RamificationInertia.Galois
-import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
@@ -60,8 +59,9 @@ theorem apply_eq_self_of_mem_inertia_of_even_padicValRat (hp2 : p ≠ 2) {s : F}
   obtain ⟨k, hk⟩ := hq
   -- `s` has the same valuation as the rational number `p ^ k`, where `v_p(q) = 2 k`.
   rw [← AlgEquiv.smul_def]
-  refine smul_eq_self_of_mem_inertia_of_valuation_eq
-    (w.asIdeal.two_notMem_of_liesOver hp hp2) hσ (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq σ hs)
+  refine smul_eq_self_of_mem_inertia_of_smul_pow_eq (N := 2)
+    (by exact_mod_cast w.asIdeal.two_notMem_of_liesOver hp hp2) hσ
+    (by rw [hs, AlgEquiv.smul_def, σ.commutes])
     (c := algebraMap ℚ F ((p : ℚ) ^ k)) (by rw [AlgEquiv.smul_def, σ.commutes]) ?_
   refine (pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_
   rw [← map_pow, hs, w.valuation_algebraMap_rat (p := p) hq0, hk,

@@ -116,11 +116,10 @@ private theorem apply_eq_self_of_sq_eq (hp2 : p ≠ 2)
     (hcr : w.valuation F c ^ 2 = w.valuation F (algebraMap ℚ F x + algebraMap ℚ F y * sa)) :
     σ r = r := by
   rw [← AlgEquiv.smul_def] at hc ⊢
-  refine HeightOneSpectrum.smul_eq_self_of_mem_inertia_of_valuation_eq
-    (w.asIdeal.two_notMem_of_liesOver hp.out hp2) hσ ?_ hc
+  refine HeightOneSpectrum.smul_eq_self_of_mem_inertia_of_smul_pow_eq (N := 2)
+    (by exact_mod_cast w.asIdeal.two_notMem_of_liesOver hp.out hp2) hσ ?_ hc
     ((pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_)
-  · refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
-    simp only [AlgEquiv.smul_def, ← map_pow, hr, map_add, map_mul, σ.commutes, hσa]
+  · simp only [hr, AlgEquiv.smul_def, map_add, map_mul, σ.commutes, hσa]
   · rw [← map_pow, hr, hcr]
 
 /-- At a point of `x² = a y² + b z²` with `b, z ≠ 0`, the valuation of `x + y sa` is that of `x` if
