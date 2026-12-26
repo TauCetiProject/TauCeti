@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import Mathlib.Analysis.Real.Pi.Wallis
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Analysis.Real.Pi.Wallis
 import TauCeti.Probability.RandomWalk.Polya
 import TauCeti.Probability.RandomWalk.Return
 
@@ -67,25 +66,20 @@ example (h : IsLatticeWalk 2 P ξ) :
   have hP (n : ℕ) : P.real {ω | partialSum ξ (2 * n) ω = 0} = u n := by
     rw [measureReal_def, h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div_sq]
     simp [hu_def, ENNReal.toReal_div]
-  -- Wallis' product is `W n = 1 / ((2 n + 1) u n)`, and tends to `π / 2`.
-  have hW (n : ℕ) : Wallis.W n = ((2 * n + 1) * u n)⁻¹ := by
-    have hfac : (n.centralBinom : ℝ) * n.factorial * n.factorial = (2 * n).factorial :=
-      mod_cast Nat.centralBinom_mul_factorial_mul_factorial n
-    rw [Wallis.W_eq_factorial_ratio, ← hfac, hu_def, pow_mul, show (2 : ℝ) ^ 4 = 4 ^ 2 by norm_num,
-      ← pow_mul, mul_comm 2 n, pow_mul]
-    field_simp
-  -- Hence `u n ~ 1 / (π (n + 1))`.
+  -- By Wallis' formula `W n = ((2 n + 1) u n)⁻¹ → π / 2`, hence `u n ~ 1 / (π (n + 1))`.
   have huv : u ~[atTop] v := by
     refine isEquivalent_of_tendsto_one ?_
-    have hlim : Tendsto (fun n : ℕ ↦ π / 2 * (Wallis.W n)⁻¹ * ((2 * n + 2) / (2 * n + 1)))
+    have hlim : Tendsto (fun n : ℕ ↦ π / 2 * (Wallis.W n)⁻¹ * ((2 + 2 * n) / (1 + 2 * n)))
         atTop (𝓝 (π / 2 * (π / 2)⁻¹ * 1)) :=
       (tendsto_const_nhds.mul (Wallis.tendsto_W_nhds_pi_div_two.inv₀ (by positivity))).mul
-        (by simpa only [div_self (two_ne_zero (α := ℝ)), add_comm, mul_comm] using
+        (by simpa only [div_self (two_ne_zero (α := ℝ))] using
           tendsto_add_mul_div_add_mul_atTop_nhds (2 : ℝ) 1 2 two_ne_zero)
     rw [mul_inv_cancel₀ (by positivity), one_mul] at hlim
     refine hlim.congr fun n ↦ ?_
-    rw [hW, inv_inv, Pi.div_apply, hv_def, div_inv_eq_mul]
+    rw [Wallis.W_eq_inv_mul_centralBinom_div_four_pow_sq, inv_inv, Pi.div_apply, hu_def, hv_def,
+      div_inv_eq_mul]
     field_simp
+    ring
   -- The partial sums of `v` are the harmonic numbers over `π`, which grow like `log N / π`.
   have hsum_v (N : ℕ) : ∑ n ∈ range N, v n = harmonic N / π := by
     rw [harmonic, Rat.cast_sum, div_eq_mul_inv, Finset.sum_mul]
