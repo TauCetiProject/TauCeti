@@ -982,19 +982,21 @@ theorem _root_.MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq
   rwa [hx, LieSubalgebra.mem_bot] at hmem
 
 /-- **Local freeness along a surjective differential.** If `K` acts through a homomorphism
-`φ : K →* G` that is differentiable at the identity with surjective differential `dφ`,
-`k • y = φ k • y`, then `G` acts locally freely wherever `K` does: a trivial isotropy algebra `𝔨_x`
-forces a trivial `𝔤_x`. -/
+`φ : K →* G` with surjective differential `dφ`, `k • y = φ k • y`, then `G` acts locally freely
+wherever `K` does: a trivial isotropy algebra `𝔨_x` forces a trivial `𝔤_x`. If `φ` is not
+differentiable at the identity, then `dφ = 0`, so its surjectivity forces `Lie(G) = 0`. -/
 theorem _root_.MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap (φ : K →* G)
-    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y)
-    (hdφ : Surjective (φ.groupLieAlgebraMap J I)) {x : M}
-    (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
+    (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) (hdφ : Surjective (φ.groupLieAlgebraMap J I))
+    {x : M} (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
     (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
   refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
   obtain ⟨η, rfl⟩ := hdφ ξ
-  have hη := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul).1 hξ
-  rw [hx, LieSubalgebra.mem_bot] at hη
-  rw [hη, map_zero]
+  by_cases hφ : MDifferentiableAt J I φ 1
+  · have hη := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul).1 hξ
+    rw [hx, LieSubalgebra.mem_bot] at hη
+    rw [hη, map_zero]
+  · rw [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ]
+    rfl
 
 end Homomorphism
 

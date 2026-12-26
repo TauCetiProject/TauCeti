@@ -303,9 +303,8 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
   have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hid := hi.contMDiff.mdifferentiable h0
   have hiso (z : Z) : (InfinitesimalAction.fundamental I G IZ Z).isotropy z = ⊥ :=
-    (φ : L →* G).isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap
-      ((Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)) hsmul
-      hφ.2 (isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z))
+    (φ : L →* G).isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap hsmul hφ.2
+      (isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z))
   obtain ⟨hker, hnull⟩ := h.range_mfderiv_eq_ker_and_isNullSet hσ.isNondegenerate hdim hi hiG
     hiso hμi
   let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
