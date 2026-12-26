@@ -314,7 +314,7 @@ omit [AddMonoid M] [φ.LaxMonoidal] in
 /-- The morphisms `𝟙_ C ⟶ φ m` are homogeneous elements of the graded central ring. -/
 lemma isHomogeneousElem_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     SetLike.IsHomogeneousElem (grading φ) (of φ m f) :=
-  ⟨m, DirectSum.mem_summand.2 ⟨f, rfl⟩⟩
+  ⟨m, DirectSum.of_mem_summand (R := ℤ) (M := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) m f⟩
 
 end Ring
 

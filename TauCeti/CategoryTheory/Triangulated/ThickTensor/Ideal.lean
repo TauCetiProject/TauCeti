@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 public import TauCeti.CategoryTheory.Triangulated.ThickPower
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 import TauCeti.CategoryTheory.Localization.Monoidal.Basic
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Thick tensor ideals
@@ -253,8 +254,8 @@ lemma trW_whiskerLeft_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X A :
     (α_ X A Y).symm ≪≫ whiskerRightIso (β_ X A) Y ≪≫ α_ A X Y
   have h : X ◁ A ◁ f = (e Y).hom ≫ A ◁ X ◁ f ≫ (e Z).inv := by
     rw [← Category.assoc, Iso.eq_comp_inv]
-    simp only [e, Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom, Category.assoc,
-      ← associator_naturality_right, whisker_exchange_assoc, associator_inv_naturality_right_assoc]
+    simpa only [e, Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom, Category.assoc] using
+      TauCeti.whiskerLeft_whiskerLeft_comp_associator_inv_braiding_associator_hom X A f
   rw [h, P.trW.cancel_left_of_respectsIso, P.trW.cancel_right_of_respectsIso]
   exact P.trW_whiskerLeft A hf
 

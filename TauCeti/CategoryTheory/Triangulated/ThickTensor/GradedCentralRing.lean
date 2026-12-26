@@ -94,7 +94,8 @@ theorem mul_mem_annihilator_of_distTriang [∀ X : C, (tensorLeft X).Additive] {
 /-- If the functors `- ⊗ Y` commute with the shifts, the objects on which an element of the graded
 central ring acts nilpotently form a thick tensor ideal. -/
 instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
-    [∀ Y : C, (tensorRight Y).CommShift ℤ] (x : GradedCentralRing φ) : (isNilpotentOn x).IsThickTensorIdeal :=
+    [∀ Y : C, (tensorRight Y).CommShift ℤ] (x : GradedCentralRing φ) :
+    (isNilpotentOn x).IsThickTensorIdeal :=
   have : (isNilpotentOn x).IsStableUnderRetracts := ⟨fun r h ↦ by
     obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
     exact isNilpotentOn_iff.2 ⟨n, annihilator_le_of_retract r hn⟩⟩
