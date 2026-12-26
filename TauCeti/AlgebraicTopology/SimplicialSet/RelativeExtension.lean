@@ -20,6 +20,11 @@ skeleton. When the fillers depend on a condition at a marked vertex, the conditi
 be checked in the source of the monomorphism. This gives a relative lifting criterion
 for families of boundaries with prescribed fillers on a subfamily.
 
+A lifting property of a monomorphism can be checked on the boundary inclusions of the dimensions of
+its cells (`SSet.hasLiftingProperty_of_forall_cell`). In particular, a map to the base of `p` lifts
+through `p` as soon as its restrictions to simplices lift relative to the boundary
+(`SSet.exists_lift_of_forall_stdSimplex`).
+
 Lifting problems against a restriction map `Fun(A, C) ⟶ Fun(S, C)` are translated into extension
 problems for union products by `SSet.exists_lift_pre_of_exists_extension_unionProd` for a
 subcomplex, and by `SSet.exists_lift_pre_of_exists_extension_unionProd_range` for a monomorphism.
@@ -36,6 +41,38 @@ namespace SSet
 variable {A B C K : SSet.{u}}
 
 open relativeCellComplexOfMono
+
+/-- A monomorphism of simplicial sets has the left lifting property with respect to `p` when the
+boundary inclusions of the dimensions of its cells do. -/
+lemma hasLiftingProperty_of_forall_cell {E Z : SSet.{u}} (i : A ⟶ B) [Mono i] (p : E ⟶ Z)
+    (h : ∀ d, Cell i d → HasLiftingProperty ∂Δ[d].ι p) : HasLiftingProperty i p := by
+  let W : MorphismProperty SSet.{u} := (MorphismProperty.ofHoms fun _ : Unit ↦ p).llp
+  have hW {X Y : SSet.{u}} (f : X ⟶ Y) : W f ↔ HasLiftingProperty f p :=
+    ⟨fun hf ↦ hf _ ⟨()⟩, fun hf _ _ _ ⟨_⟩ ↦ hf⟩
+  let T := relativeCellComplexOfMono i
+  refine (hW i).1 (MorphismProperty.transfiniteCompositionsOfShape_le W ℕ _ ⟨?_⟩)
+  exact
+    { toTransfiniteCompositionOfShape := T.toTransfiniteCompositionOfShape
+      map_mem := fun d hd ↦ by
+        refine W.of_isPushout (T.attachCells d hd).isPushout ((hW _).2 ?_)
+        exact (hW _).1 (W.colimMap _ fun c ↦ (hW _).2 (h d c.as)) }
+
+/-- A map `y : Y ⟶ Z` lifts through `p : E ⟶ Z` if, in every dimension `d` in which `Y` has a
+nondegenerate simplex, the restrictions of `y` to `d`-simplices lift relative to the boundary. -/
+lemma exists_lift_of_forall_stdSimplex {E Y Z : SSet.{u}} (p : E ⟶ Z) (y : Y ⟶ Z)
+    (h : ∀ d, (Y.nonDegenerate d).Nonempty → ∀ (g : Δ[d] ⟶ Y) (f : (∂Δ[d] : SSet) ⟶ E),
+      f ≫ p = ∂Δ[d].ι ≫ g ≫ y → ∃ l : Δ[d] ⟶ E, ∂Δ[d].ι ≫ l = f ∧ l ≫ p = g ≫ y) :
+    ∃ s : Y ⟶ E, s ≫ p = y := by
+  have : HasLiftingProperty (⊥ : Y.Subcomplex).ι (pullback.snd p y) :=
+    hasLiftingProperty_of_forall_cell _ _ fun d c ↦ ⟨fun {f g} sq ↦ by
+      obtain ⟨l, h₁, h₂⟩ := h d ⟨_, c.nonDegenerate⟩ g (f ≫ pullback.fst _ _)
+        (by rw [Category.assoc, pullback.condition, sq.w_assoc])
+      exact ⟨⟨⟨pullback.lift l g h₂, by apply pullback.hom_ext <;> simp [h₁, sq.w],
+        pullback.lift_snd _ _ _⟩⟩⟩⟩
+  have sq : CommSq (Subcomplex.isInitialBot.to _) (⊥ : Y.Subcomplex).ι (pullback.snd p y) (𝟙 Y) :=
+    ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
+  exact ⟨sq.lift ≫ pullback.fst _ _,
+    by rw [Category.assoc, pullback.condition, sq.fac_right_assoc, Category.id_comp]⟩
 
 /-- An extension over a relative skeleton extends to the next stage as soon as the
 attaching map of each new cell extends across its simplex. -/
