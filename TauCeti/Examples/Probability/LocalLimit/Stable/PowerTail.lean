@@ -9,7 +9,6 @@ public import TauCeti.Probability.LocalLimit.Stable.PowerTail
 public import TauCeti.Probability.Distributions.Pareto.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Pareto.Support
 
 /-!
@@ -83,13 +82,9 @@ theorem latticePareto_real_setOf_lt (hα : 0 < α) (hd : 0 < d) (x : ℝ) :
       constructor <;> intro h <;> linarith
     rw [mem_preimage, mem_ofPred_eq, hiff, ← Int.floor_lt, mem_Ici, ← Int.add_one_le_iff,
       Int.le_floor, natCast_floor_eq_intCast_floor hx', Int.cast_add, Int.cast_one]
-  -- The Pareto tail formula `P(Y ≥ y) = y ^ (-α)` for `y ≥ 1`.
-  have htail {y : ℝ} (hy : 1 ≤ y) : (paretoMeasure 1 α).real (Ici y) = y ^ (-α) := by
-    rw [← measureReal_congr Ioi_ae_eq_Ici, Measure.measureReal_Ioi_eq_one_sub_cdf,
-      cdf_paretoMeasure_eq one_pos hα, ite_eq_right hy.not_gt, sub_sub_cancel, one_div,
-      inv_rpow (zero_le_one.trans hy), rpow_neg (zero_le_one.trans hy)]
-  rw [latticePareto_def, map_measureReal_apply (by fun_prop) .of_discrete, hset]
-  exact htail (by simp)
+  rw [latticePareto_def, map_measureReal_apply (by fun_prop) .of_discrete, hset,
+    measureReal_paretoMeasure_Ici zero_le_one hα (by simp), one_div, inv_rpow (by positivity),
+    rpow_neg (by positivity)]
 
 /-- For `α > 0`, the right tail of the law of `c + d ⌊Y⌋` at `x`, multiplied by `x ^ α`, tends to
 `d ^ α`. For `d = 0` the law is a point mass and the limit is zero. -/

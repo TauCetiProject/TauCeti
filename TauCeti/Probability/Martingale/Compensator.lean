@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.Variation
 import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
@@ -167,23 +168,21 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
     exact eVariationOn.edist_le (A · ω) (mem_univ t) (mem_univ ⊥)
   have hC_int (t : ι) :
       Integrable (fun ω ↦ ∫ s in Ioc ⊥ t, g (s, ω) ∂stieltjesMeasureOfMono (W · ω)) P := by
-    have h := (((Integrable.of_bound hg_meas.aestronglyMeasurable 1 (ae_of_all _ hg_le)).indicator
-      ((measurableSet_Ioc (a := ⊥) (b := t)).prod (.univ : MeasurableSet (univ : Set Ω))) :
-        Integrable _ (P.doleansMeasureOfMono W))).integral_stieltjesMeasureOfMono hW_meas
-    refine h.congr (ae_of_all _ fun ω ↦ ?_)
-    simp only [← integral_indicator measurableSet_Ioc]
-    exact integral_congr_ae (ae_of_all _ fun s ↦ by by_cases hs : s ∈ Ioc ⊥ t <;> simp_all)
+    have hW_t (t : ι) : Measurable (W t) := ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable
+    exact Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hW_t hW_mono hW_rc
+      ((Measure.integrable_sub_iff_doleansMeasureOfMono_ne_top hW_t hW_mono hW_rc bot_le).2
+        (measure_ne_top _ _)) hg_meas.aestronglyMeasurable (ae_of_all _ hg_le)
   refine ⟨fun t ω ↦ g (t, ω), hg_pred, fun t ω ↦ hg_le _,
     (StronglyAdapted.martingale_iff_setIntegral_eq (fun t ↦ ((hA t).sub
       ((hA ⊥).mono (𝓕.mono bot_le))).sub ((hg_pred.setIntegral_stieltjesMeasureOfMono hW hW_mono
         hW_rc ⊥).stronglyAdapted t)) fun t ↦ (hA_int' t).sub (hC_int t)).2 fun s t hst G hG ↦ ?_⟩
   -- on `G`, the expected increments of `A` and of `∫ g dW` agree
   have h_eq := hgA s t hst G hG
-  have h_sub (ω : Ω) := setIntegral_Ioc_sub_setIntegral_Ioc (f := fun u ↦ g (u, ω))
+  have h_sub (ω : Ω) := eq_sub_of_add_eq' (setIntegral_Ioc_add_setIntegral_Ioc
+    (f := fun u ↦ g (u, ω)) bot_le hst
     (Measure.integrableOn_of_bounded (stieltjesMeasureOfMono_Ioc_ne_top (W · ω) ⊥ t)
-      hg_pred.stronglyMeasurable_path.aestronglyMeasurable (ae_of_all _ fun u ↦ hg_le (u, ω)))
-    bot_le hst
-  simp only [← h_sub] at h_eq
+      hg_pred.stronglyMeasurable_path.aestronglyMeasurable (ae_of_all _ fun u ↦ hg_le (u, ω))))
+  simp only [h_sub] at h_eq
   rw [integral_sub (hC_int t).integrableOn (hC_int s).integrableOn] at h_eq
   have h_eq' : ∫ ω in G, (A t ω - A s ω) ∂P
       = ∫ ω in G, (A t ω - A ⊥ ω) ∂P - ∫ ω in G, (A s ω - A ⊥ ω) ∂P := by

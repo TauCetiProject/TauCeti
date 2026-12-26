@@ -16,7 +16,16 @@ Two slidings of the same leafwise path with a common starting map and an ending 
 have the same endpoint germ. Near each time, the paths of both slidings stay in a common
 foliation chart and their transverse coordinates are constant in time there. Plaque agreement
 is independent of the chart used to test it, so connectedness of the time interval propagates
-agreement from the starting point to the ending transversal.
+agreement from the starting point to the ending transversal. The propagation step
+(`TauCeti.Foliation.IsSliding.eventually_snd_eq_one`) is stated for slidings of two different
+paths and a family of foliation charts, each used on an open set of times on which it contains both
+paths, such that plaque agreement does not depend on the chart used.
+
+The last step holds for slidings of two different paths with a common endpoint: if, for all
+parameters near the base point, their paths end in the same plaque of a foliation chart, then
+their endpoint maps have the same germ (`TauCeti.Foliation.IsSliding.germ_eq_of_eventually_snd_eq`).
+`TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy` uses this to show that leafwise
+homotopic paths have the same holonomy germ.
 
 ## References
 
@@ -45,50 +54,72 @@ variable {N₀ N₁ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {ι₁
 
 -- The formal proof adapts the argument in Tau Ceti PR #56723:
 -- https://github.com/TauCetiProject/TauCeti/pull/56723
-private theorem IsSliding.eventually_snd_eq_one [FiniteDimensional ℝ E] [I.Boundaryless]
-    [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hn : 1 ≤ n) (hP : finrank ℝ P = k)
-    (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E)
-    (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g)
-    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1}
-    (hφ : F.IsFoliationChart φ) (hφ₁ : γ 1 ∈ φ.source) :
-    ∀ᶠ z in 𝓝 z₀, (φ (Γ z 1)).2 = (φ (Δ z 1)).2 := by
-  let A (t : unitInterval) : Prop :=
-    ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1,
-      F.IsFoliationChart ψ ∧ γ t ∈ ψ.source ∧
-        ∀ᶠ z in 𝓝 z₀, (ψ (Γ z t)).2 = (ψ (Δ z t)).2
-  have htest (t : unitInterval)
-      {ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1}
-      (hψ : F.IsFoliationChart ψ) (ht : γ t ∈ ψ.source) :
-      A t ↔ ∀ᶠ z in 𝓝 z₀, (ψ (Γ z t)).2 = (ψ (Δ z t)).2 := by
-    refine ⟨?_, fun he ↦ ⟨ψ, hψ, ht, he⟩⟩
-    rintro ⟨ψ', hψ', ht', he⟩
-    obtain ⟨W, hW, hWiff⟩ := hψ'.exists_mem_nhds_snd_eq_iff hψ le_rfl le_rfl ht' ht
-    filter_upwards [he, hs.eventually_apply_mem t hW, hs'.eventually_apply_mem t hW]
-      with z hz hz₁ hz₂
-    exact (hWiff _ hz₁ _ hz₂).1 hz
+/-- **Propagation of plaque agreement.** Let `Γ` and `Δ` slide the leafwise paths `γ` and `γ'`
+from `ι₀` to `ι₁`. Let `φ` be a family of foliation charts, and let the open sets `S i` of times
+cover `[0, 1]`, such that `φ i` contains both `γ t` and `γ' t` for `t ∈ S i`. Suppose that, at each
+time in `S i ∩ S j`, plaque agreement in `φ i` of the slid points implies plaque agreement in `φ j`
+for all parameters near the base point. Then, for all parameters near the base point, the slid
+paths end in the same plaque of any chart `φ i` with `1 ∈ S i`. -/
+theorem IsSliding.eventually_snd_eq_one {γ' : ℝ → M} {m : ℕ∞ω} {α : Type*}
+    {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : ∀ i, F.IsFoliationChart (φ i))
+    (hm : m ≠ 0) (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (hs' : F.IsSliding ι₀ ι₁ γ' z₀ V Δ g)
+    {S : α → Set unitInterval} (hS : ∀ i, IsOpen (S i)) (hcov : ⋃ i, S i = univ)
+    (hγ : ∀ i, ∀ t ∈ S i, γ t ∈ (φ i).source ∧ γ' t ∈ (φ i).source)
+    (hiff : ∀ i j, ∀ t ∈ S i ∩ S j,
+      ∀ᶠ z in 𝓝 z₀, (φ i (Γ z t)).2 = (φ i (Δ z t)).2 → (φ j (Γ z t)).2 = (φ j (Δ z t)).2)
+    {i : α} (hi : 1 ∈ S i) :
+    ∀ᶠ z in 𝓝 z₀, (φ i (Γ z 1)).2 = (φ i (Δ z 1)).2 := by
+  let A (t : unitInterval) : Prop := ∃ i, t ∈ S i ∧
+    ∀ᶠ z in 𝓝 z₀, (φ i (Γ z t)).2 = (φ i (Δ z t)).2
+  have htest (t : unitInterval) (i : α) (hi : t ∈ S i) :
+      A t ↔ ∀ᶠ z in 𝓝 z₀, (φ i (Γ z t)).2 = (φ i (Δ z t)).2 := by
+    refine ⟨?_, fun he ↦ ⟨i, hi, he⟩⟩
+    rintro ⟨j, hj, he⟩
+    filter_upwards [he, hiff j i t ⟨hj, hi⟩] with z hz himp
+    exact himp hz
   have hloc : IsLocallyConstant A := (IsLocallyConstant.iff_eventually_eq A).2 fun t ↦ by
-    obtain ⟨ψ, _, hψ, ht, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
-      (by simpa using hn) hP hPQ (γ t)
-    have hγ : Continuous (fun u : unitInterval ↦ γ u) :=
-      continuousOn_iff_continuous_domRestrict.1 hs.isLeafwisePath_path.continuousOn
-    filter_upwards [hs.eventually_snd_eq hψ one_ne_zero ht, hs'.eventually_snd_eq hψ one_ne_zero ht,
-      hγ.continuousAt (ψ.open_source.mem_nhds ht)] with s h₁ h₂ hsψ
-    rw [eq_iff_iff, htest s hψ hsψ, htest t hψ ht]
+    obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.1 hcov t
+    filter_upwards [(hS i).mem_nhds hi, hs.eventually_snd_eq (hφ i) hm (hγ i t hi).1,
+      hs'.eventually_snd_eq (hφ i) hm (hγ i t hi).2] with s hsi h₁ h₂
+    rw [eq_iff_iff, htest s i hsi, htest t i hi]
     constructor <;> intro he <;> filter_upwards [he, h₁, h₂] with z hz hz₁ hz₂
     · exact hz₁.symm.trans (hz.trans hz₂)
     · exact hz₁.trans (hz.trans hz₂.symm)
   have hzero : A 0 := by
-    obtain ⟨ψ, _, hψ, ht, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
-      (by simpa using hn) hP hPQ (γ 0)
-    refine (htest 0 hψ ht).2 ?_
+    obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.1 hcov 0
+    refine (htest 0 i hi).2 ?_
     filter_upwards [hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z hz hz'
     rw [Set.Icc.coe_zero, hs.apply_zero z hz, hs'.apply_zero z hz']
-  exact (htest 1 hφ hφ₁).1 (hloc.apply_eq_of_preconnectedSpace 0 1 ▸ hzero)
+  exact (htest 1 i hi).1 (hloc.apply_eq_of_preconnectedSpace 0 1 ▸ hzero)
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
   [TopologicalSpace N₁] [ChartedSpace HN N₁]
   [FiniteDimensional ℝ E] [I.Boundaryless]
+
+omit [I.Boundaryless] in
+/-- Let two slidings to a transversal `ι₁` have paths `γ` and `γ'` with the same endpoint, and let
+`φ` be a foliation chart around that endpoint. If, for all parameters near the base point, the
+paths of the two slidings end in the same plaque of `φ`, then the two endpoint maps have the same
+germ at the base point. -/
+theorem IsSliding.germ_eq_of_eventually_snd_eq {γ' : ℝ → M} (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    (hs' : F.IsSliding ι₀ ι₁ γ' z₀ V Δ g) {m m' : ℕ∞ω} (hι : F.IsTransversal J m' ι₁)
+    (hm' : m' ≠ 0) {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+    (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (hγ : γ 1 = γ' 1) (hφ₁ : γ 1 ∈ φ.source)
+    (he : ∀ᶠ z in 𝓝 z₀, (φ (Γ z 1)).2 = (φ (Δ z 1)).2) :
+    (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
+  apply Filter.Germ.coe_eq.2
+  have := hι.finiteDimensional hm' (h z₀)
+  have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective (hγ.trans hs'.path_one)
+  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' (hs.path_one ▸ hφ₁)
+  have hhs := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+    (hs.isOpen.mem_nhds hs.mem)
+  have hhs' := (hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+    (hs'.isOpen.mem_nhds hs'.mem)
+  filter_upwards [he, hhs hW, hhs' (hbase ▸ hW),
+    hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hh hg hz hz'
+  apply hinj hh hg
+  simpa only [Function.comp_apply, hs.apply_one z hz, hs'.apply_one z hz'] using he
 
 /-- Two slidings of the same leafwise path to a transversal have the same holonomy germ at the
 starting point. The starting map can be arbitrary because the slidings start at the same point
@@ -97,23 +128,25 @@ theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U �
     (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g) (hn : 1 ≤ n) {m : ℕ∞ω}
     (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
-  apply Filter.Germ.coe_eq.2
   have := hι.finiteDimensional hm (h z₀)
   have hP : finrank ℝ (Fin k → ℝ) = k := finrank_fin_fun ℝ
   have hPQ := hι.finrank_fin_fun_add_eq hm (h z₀)
-  obtain ⟨φ, _, hφ, hφ₁, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
-    (by simpa using hn) hP hPQ (γ 1)
-  have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective hs'.path_one
-  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι one_ne_zero hm
-    (hs.path_one ▸ hφ₁)
-  have hhs := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs.isOpen.mem_nhds hs.mem)
-  have hhs' := (hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs'.isOpen.mem_nhds hs'.mem)
-  filter_upwards [hs.eventually_snd_eq_one hn hP hPQ hs' hφ hφ₁,
-    hhs hW, hhs' (hbase ▸ hW),
-    hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hh hg hz hz'
-  apply hinj hh hg
-  simpa only [Function.comp_apply, hs.apply_one z hz, hs'.apply_one z hz'] using he
+  have hex (x : M) : ∃ ψ : {ψ : PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M _ 1 //
+      F.IsFoliationChart ψ}, x ∈ ψ.val.source := by
+    obtain ⟨ψ, _, hψ, hx, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
+      (by simpa using hn) hP hPQ x
+    exact ⟨⟨ψ, hψ⟩, hx⟩
+  have hγ : Continuous fun t : unitInterval ↦ γ t :=
+    continuousOn_iff_continuous_domRestrict.1 hs.isLeafwisePath_path.continuousOn
+  obtain ⟨φ, hφ₁⟩ := hex (γ 1)
+  refine hs.germ_eq_of_eventually_snd_eq hs' hι hm φ.property one_ne_zero rfl hφ₁
+    (hs.eventually_snd_eq_one (fun ψ ↦ ψ.property) one_ne_zero hs'
+      (S := fun ψ ↦ {t | γ t ∈ ψ.val.source}) (fun ψ ↦ ψ.val.open_source.preimage hγ)
+      (iUnion_eq_univ_iff.2 fun t ↦ hex (γ t)) (fun _ _ ht ↦ ⟨ht, ht⟩)
+      (fun ψ ψ' t ht ↦ ?_) hφ₁)
+  obtain ⟨W, hW, hWiff⟩ :=
+    ψ.property.exists_mem_nhds_snd_eq_iff ψ'.property le_rfl le_rfl ht.1 ht.2
+  filter_upwards [hs.eventually_apply_mem t hW, hs'.eventually_apply_mem t hW] with z hz₁ hz₂
+  exact (hWiff _ hz₁ _ hz₂).1
 
 end TauCeti.Foliation

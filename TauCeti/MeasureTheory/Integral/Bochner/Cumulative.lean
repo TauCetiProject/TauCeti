@@ -8,17 +8,33 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.VectorMeasure.WithDensity
-import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Cumulative Bochner integrals on ordered spaces
 
 An integrable function has a bounded-variation cumulative integral. If the measure has no
-atoms at singletons, this cumulative integral is continuous. For an arbitrary measure, the integral
-over `(a, t]` is right-continuous in `t`. These statements apply in
-particular to nonnegative real time, without extending the integrand to negative times.
+atoms at singletons and the order topology is first countable, this cumulative integral is
+continuous.
+
+The one-sided limits at a point `t` allow atoms. If the right neighbourhoods `𝓝[>] t` are countably
+generated and the function is integrable up to some point after `t`, then the cumulative integral is
+right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
+function is integrable over the points strictly before `t`, then the limit from the left at `t` is
+the integral over these points. In particular the integral over `(a, t]` is right-continuous in `t`
+when the function is integrable on every `(a, b]` (`MeasureTheory.isRightContinuous_integral_Ioc`).
+
+These statements apply in particular to nonnegative real time, without extending the integrand to
+negative times.
+
+## Provenance
+
+`MeasureTheory.IntegrableOn.tendsto_integral_Ioc_nhdsGT` is adapted from
+`tendsto_setIntegral_Ioc_nhdsGT` of `BrownianMotion/Ito/Pathwise.lean` in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne.
 -/
 
 public section
@@ -54,6 +70,30 @@ theorem Integrable.continuous_integral_Iic [FirstCountableTopology ι] [NullSing
     · apply (continuousAt_const (y := (0 : E))).congr_of_eventuallyEq
       filter_upwards [Iio_mem_nhds hts] with u hu
       simp [not_le.mpr hu]
+
+omit [OrderTopology ι] in
+/-- A cumulative Bochner integral is right-continuous at `t` if the function is integrable up to
+some point after `t`. Atoms are allowed. -/
+theorem IntegrableOn.tendsto_integral_Iic_nhdsGT [OrderClosedTopology ι] {t T : ι}
+    [(𝓝[>] t).IsCountablyGenerated] (hf : IntegrableOn f (Iic T) μ) (htT : t < T) :
+    Tendsto (fun u ↦ ∫ s in Iic u, f s ∂μ) (𝓝[>] t) (𝓝 (∫ s in Iic t, f s ∂μ)) := by
+  refine hf.tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iic
+    (.of_forall fun _ ↦ measurableSet_Iic) measurableSet_Iic
+    (ae_of_all _ (TauCeti.eventually_nhdsGT_mem_Iic_iff t)) ?_
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT)] with u hu
+  exact Iic_subset_Iic.2 (le_of_lt hu)
+
+omit [OrderTopology ι] in
+/-- The limit from the left at `t` of a cumulative Bochner integral is the integral over the points
+strictly before `t`. Atoms are allowed. -/
+theorem IntegrableOn.tendsto_integral_Iic_nhdsLT [OrderClosedTopology ι] {t : ι}
+    [(𝓝[<] t).IsCountablyGenerated] (hf : IntegrableOn f (Iio t) μ) :
+    Tendsto (fun u ↦ ∫ s in Iic u, f s ∂μ) (𝓝[<] t) (𝓝 (∫ s in Iio t, f s ∂μ)) := by
+  refine hf.tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iio
+    (.of_forall fun _ ↦ measurableSet_Iic) measurableSet_Iio
+    (ae_of_all _ (TauCeti.eventually_nhdsLT_mem_Iic_iff t)) ?_
+  filter_upwards [self_mem_nhdsWithin] with u hu
+  exact Iic_subset_Iio.2 hu
 
 /-- The total variation of a cumulative Bochner integral is bounded by the integral of the
 norm. Atoms are allowed. -/
@@ -114,6 +154,28 @@ theorem continuous_integral_Ioc [FirstCountableTopology ι] [NullSingletonClass 
       exact le_of_not_gt (fun hu ↦ ht ⟨u, hu⟩)
     exact ((hf t).continuousOn_integral_Ioc t le_rfl).continuousAt (by rw [htop]; exact univ_mem)
 
+omit [OrderTopology ι] in
+/-- An accumulated integral over `(a, u]` is right-continuous in `u` at `t` if the function is
+integrable on `(a, T]` for some `T` after `t`. Atoms are allowed. -/
+theorem IntegrableOn.tendsto_integral_Ioc_nhdsGT [OrderClosedTopology ι] {a t T : ι}
+    [(𝓝[>] t).IsCountablyGenerated] (hf : IntegrableOn f (Ioc a T) μ) (htT : t < T) :
+    Tendsto (fun u ↦ ∫ s in Ioc a u, f s ∂μ) (𝓝[>] t) (𝓝 (∫ s in Ioc a t, f s ∂μ)) := by
+  have h : IntegrableOn f (Iic T) (μ.restrict (Ioi a)) := by
+    rwa [IntegrableOn, Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioi]
+  simpa only [Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioi] using
+    h.tendsto_integral_Iic_nhdsGT htT
+
+omit [OrderTopology ι] in
+/-- The limit from the left at `t` of an accumulated integral over `(a, u]` is the integral over
+`(a, t)`. Atoms are allowed. -/
+theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [OrderClosedTopology ι] {a t : ι}
+    [(𝓝[<] t).IsCountablyGenerated] (hf : IntegrableOn f (Ioo a t) μ) :
+    Tendsto (fun u ↦ ∫ s in Ioc a u, f s ∂μ) (𝓝[<] t) (𝓝 (∫ s in Ioo a t, f s ∂μ)) := by
+  have h : IntegrableOn f (Iio t) (μ.restrict (Ioi a)) := by
+    rwa [IntegrableOn, Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
+  simpa only [Measure.restrict_restrict measurableSet_Iic, Measure.restrict_restrict
+    measurableSet_Iio, Iic_inter_Ioi, Iio_inter_Ioi] using h.tendsto_integral_Iic_nhdsLT
+
 /-- The variation of an accumulated integral on a finite horizon is bounded by its pathwise
 integral norm. No atomlessness or integrability outside the horizon is required. -/
 theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
@@ -144,30 +206,11 @@ theorem eVariationOn_integral_Ioc_le_lintegral {a : ι}
   rw [ofReal_integral_norm_eq_lintegral_eNorm (hint p.2)]
   exact hle p.2
 
-omit [OrderTopology ι] in
-/-- The increment over `(s, t]` of an accumulated integral is the integral over `(s, t]`. -/
-theorem setIntegral_Ioc_sub_setIntegral_Ioc [OrderClosedTopology ι] {a s t : ι}
-    (hf : IntegrableOn f (Ioc a t) μ) (has : a ≤ s) (hst : s ≤ t) :
-    ∫ u in Ioc a t, f u ∂μ - ∫ u in Ioc a s, f u ∂μ = ∫ u in Ioc s t, f u ∂μ := by
-  rw [← Ioc_union_Ioc_eq_Ioc has hst] at hf ⊢
-  rw [setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc hf.left_of_union
-    hf.right_of_union, add_sub_cancel_left]
-
 /-- Local integrability on every finite horizon gives a right-continuous accumulated integral. The
 measure may have atoms, and no integrability on the whole space is required. -/
 theorem isRightContinuous_integral_Ioc [FirstCountableTopology ι] {a : ι}
     (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :
-    IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) := by
-  intro t
-  by_cases ht : ∃ T, t < T
-  · obtain ⟨T, hT⟩ := ht
-    have h_eq : EqOn (fun u => ∫ s in Ioc a u, f s ∂μ)
-        (fun u => (μ.restrict (Ioc a T)).withDensityᵥ f (Iic u)) (Iic T) := fun u hu => by
-      simp only [withDensityᵥ_apply (hf T) measurableSet_Iic,
-        Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le hu]
-    exact (VectorMeasure.continuousWithinAt_Ioi_apply_Iic _ t).congr_of_eventuallyEq
-      (h_eq.eventuallyEq_of_mem (mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds hT))) (h_eq hT.le)
-  · have hempty : Ioi t = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ht ⟨b, hb⟩
-    simp [ContinuousWithinAt, hempty]
+    IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) :=
+  TauCeti.isRightContinuous_of_forall_lt fun _ T htT ↦ (hf T).tendsto_integral_Ioc_nhdsGT htT
 
 end MeasureTheory
