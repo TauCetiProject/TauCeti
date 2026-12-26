@@ -21,7 +21,7 @@ and this file proves that induction step for arbitrary measures.
 
 Say that `μ` is dominated by `ν` on symmetric convex sets if `μ s ≤ ν s` for every measurable
 convex `s` with `-s = s`. By the layer-cake formula, `μ` is then dominated by `ν` on even
-log-concave functions as well, since their superlevel sets are symmetric and convex. The
+functions with convex superlevel sets as well, in particular on even log-concave functions. The
 domination passes to products. For a symmetric convex `s ⊆ E × F`, integrate first over `F`: the
 slice measures `x ↦ μ₂ (Prod.mk x ⁻¹' s)` form an even log-concave function by the
 Prékopa–Leindler inequality for `μ₂`, so their `μ₁`-integral is at most their `ν₁`-integral.
@@ -37,7 +37,9 @@ Lebesgue measure. These have the Prékopa–Leindler property by
 ## Main results
 
 * `TauCeti.lintegral_le_lintegral_of_forall_convex`: domination on symmetric convex sets implies
-  domination on even log-concave functions.
+  domination on even functions with convex superlevel sets.
+* `TauCeti.lintegral_comp_add_left_le_lintegral`: **Anderson's inequality** for such functions,
+  whose integral does not increase under translation.
 * `MeasureTheory.MeasurePreserving.measure_le_of_forall_convex`: domination transfers along a
   linear map preserving both measures.
 * `TauCeti.prod_apply_le_prod_apply_of_forall_convex`: domination on symmetric convex sets passes
@@ -50,6 +52,8 @@ Lebesgue measure. These have the Prékopa–Leindler property by
   Appendix C.3: Lemma C.3.4 (marginals of log-concave functions) and the proof of Lemma C.3.7.
 * J. D. Vaaler, *A geometric inequality with applications to linear forms*, Pacific J. Math.
   **83** (1979), 543–553.
+* T. W. Anderson, *The integral of a symmetric unimodal function over a symmetric convex set and
+  some probability inequalities*, Proc. Amer. Math. Soc. **6** (1955), 170–176.
 -/
 
 public section
@@ -62,21 +66,33 @@ namespace TauCeti
 variable {E F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E]
   [MeasurableSpace F] [AddCommGroup F] [Module ℝ F]
 
-/-- **Domination on symmetric convex sets gives domination on even log-concave functions.** If
-`μ s ≤ ν s` for every measurable convex set `s` with `-s = s`, then
-`∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν` for every measurable, even, log-concave `f : E → ℝ≥0∞`. Each
-superlevel set of `f` is symmetric and convex, and the layer-cake formula integrates their
-measures. -/
+/-- **Domination on symmetric convex sets gives domination on even functions with convex
+superlevel sets.** If `μ s ≤ ν s` for every measurable convex set `s` with `-s = s`, then
+`∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν` for every measurable, even `f : E → ℝ≥0∞` all of whose strict
+superlevel sets `{x | c < f x}` are convex, for instance log-concave. -/
 theorem lintegral_le_lintegral_of_forall_convex {μ ν : Measure E}
     (h : ∀ s : Set E, MeasurableSet s → Convex ℝ s → (∀ x ∈ s, -x ∈ s) → μ s ≤ ν s)
-    {f : E → ℝ≥0∞} (hf : Measurable f) (hlc : LogConcave f) (hfe : f.Even) :
+    {f : E → ℝ≥0∞} (hf : Measurable f) (hfc : ∀ c, Convex ℝ {x | c < f x}) (hfe : f.Even) :
     ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
   have hlayer (ρ : Measure E) :
       ∫⁻ x, f x ∂ρ = ∫⁻ t in Ioi 0, ρ {x | ENNReal.ofReal t < f x} := by
     simpa using lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ρ hf.aemeasurable one_pos
   rw [hlayer μ, hlayer ν]
-  exact lintegral_mono fun t ↦ h _ (measurableSet_lt measurable_const hf) (hlc.convex_gt _)
+  exact lintegral_mono fun t ↦ h _ (measurableSet_lt measurable_const hf) (hfc _)
     fun x hx ↦ by simpa only [mem_ofPred_eq, hfe x] using hx
+
+/-- **Anderson's inequality for functions.** Let `ν` be a negation-invariant measure with the
+Prékopa–Leindler property at every weight, for instance a centered Gaussian measure. For a
+measurable, even `f : E → ℝ≥0∞` with convex strict superlevel sets, no translate of `f` has a larger
+integral than `f`. The integrals may be infinite. -/
+theorem lintegral_comp_add_left_le_lintegral [MeasurableAdd₂ E] [MeasurableNeg E] {ν : Measure E}
+    [ν.IsNegInvariant] (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ)
+    {f : E → ℝ≥0∞} (hf : Measurable f) (hfc : ∀ c, Convex ℝ {x | c < f x}) (hfe : f.Even) (a : E) :
+    ∫⁻ x, f (a + x) ∂ν ≤ ∫⁻ x, f x ∂ν := by
+  rw [← lintegral_map hf (measurable_const_add a)]
+  refine lintegral_le_lintegral_of_forall_convex (fun s hs hsc hneg ↦ ?_) hf hfc hfe
+  rw [Measure.map_apply (measurable_const_add a) hs]
+  exact hsc.measure_preimage_add_le hν hs hneg a
 
 end TauCeti
 
@@ -138,12 +154,13 @@ theorem prod_apply_le_prod_apply_of_forall_convex [MeasurableNeg E] [MeasurableN
   calc μ₁.prod μ₂ s = ∫⁻ x, μ₂ (Prod.mk x ⁻¹' s) ∂μ₁ := Measure.prod_apply hs
     _ ≤ ∫⁻ x, μ₂ (Prod.mk x ⁻¹' s) ∂ν₁ :=
       lintegral_le_lintegral_of_forall_convex h₁ (measurable_measure_prodMk_left hs)
-        (hsc.logConcave_measure_preimage_prodMk hμ₂ hs) hevenF
+        (hsc.logConcave_measure_preimage_prodMk hμ₂ hs).convex_gt hevenF
     _ = ∫⁻ y, ν₁ ((·, y) ⁻¹' s) ∂μ₂ := by
       rw [← Measure.prod_apply hs, Measure.prod_apply_symm hs]
     _ ≤ ∫⁻ y, ν₁ ((·, y) ⁻¹' s) ∂ν₂ :=
       lintegral_le_lintegral_of_forall_convex h₂ (measurable_measure_prodMk_right hs)
-        (hswap.logConcave_measure_preimage_prodMk hν₁ (hs.preimage measurable_swap)) hevenE
+        (hswap.logConcave_measure_preimage_prodMk hν₁ (hs.preimage measurable_swap)).convex_gt
+        hevenE
     _ = ν₁.prod ν₂ s := (Measure.prod_apply_symm hs).symm
 
 /-- The `Fin n`-indexed case of `pi_apply_le_pi_apply_of_forall_convex`, by induction on `n`,
