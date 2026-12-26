@@ -105,6 +105,9 @@ binary form with conjugated coefficients. Only the statements through `TauCeti.b
   `∫_β^α (f ∣[k] δ)(z) P(z, 1) dz = ∫_{δβ}^{δα} f(z) (P ∣ adj δ)(z, 1) dz`, the adjunction between
   the slash action on forms and the action of integral matrices on modular symbols that underlies
   the Hecke equivariance of the period pairing.
+* `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_sum_slash`: its sum over a finite family,
+  the period of `∑ᵢ f ∣[k] δᵢ` along a geodesic as a sum of periods of `f`, with the integrability
+  of the summands.
 
 ## References
 
@@ -679,6 +682,35 @@ theorem cuspIntegral_periodIntegrand_slash {k : ℤ} (hk : k = w + 2) (f : ℍ �
       cuspIntegral (periodIntegrand f (binaryFormRep R w (op (adjugate A)) P)) (g • β)
         (g • α) := by
   rw [← periodIntegrand_adjugate_slash hk f P hA hg, cuspIntegral_slash _ hg]
+
+open OnePoint in
+/-- **The periods of a sum of slashes.** Let `f` be a cusp form of weight `w + 2` on an arithmetic
+subgroup and `A` a finite family of rational matrices with integral entries `M i` and positive
+determinants. Along the geodesic from `g • 0` to `g • ∞`, the period of `∑ᵢ f ∣[k] Aᵢ` against
+`P` is the sum of the periods of `f` against `P ∣ adj Mᵢ` along the moved geodesics `Aᵢ g`. The
+summands are integrable because each is itself a period integrand of `f`, slashed by `Aᵢ g`. The
+matrix `g` may have negative determinant: `g ratJ` has the same endpoints. -/
+theorem cuspIntegral_periodIntegrand_sum_slash {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
+    [CuspFormClass F Γ k] (f : F) (hk : k = w + 2) (P : homogeneousSubmodule (Fin 2) R w)
+    {ι : Type*} (s : Finset ι) {A : ι → GL (Fin 2) ℚ} {M : ι → Matrix (Fin 2) (Fin 2) ℤ}
+    (hA : ∀ i, (A i : Matrix (Fin 2) (Fin 2) ℚ) = (M i).map (Int.cast : ℤ → ℚ))
+    (hApos : ∀ i, 0 < (A i : Matrix (Fin 2) (Fin 2) ℚ).det) (g : GL (Fin 2) ℚ) :
+    cuspIntegral (periodIntegrand (∑ i ∈ s, ⇑f ∣[k] A i) P) (g • ((0 : ℚ) : OnePoint ℚ))
+        (g • ∞) =
+      ∑ i ∈ s, cuspIntegral (periodIntegrand f (binaryFormRep R w (op (adjugate (M i))) P))
+        (A i • g • ((0 : ℚ) : OnePoint ℚ)) (A i • g • ∞) := by
+  wlog hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det generalizing g
+  · have hne : (g : Matrix (Fin 2) (Fin 2) ℚ).det ≠ 0 := by
+      simpa using g.det.ne_zero
+    simpa [mul_smul] using this (g * UpperHalfPlane.ratJ)
+      (by simpa [Matrix.det_mul] using lt_of_le_of_ne (not_lt.mp hg) hne)
+  rw [periodIntegrand_sum_left, cuspIntegral_sum _ fun i _ ↦ ?_]
+  · exact Finset.sum_congr rfl fun i _ ↦
+      cuspIntegral_periodIntegrand_slash hk f P (hA i) (hApos i) _ _
+  · rw [← periodIntegrand_adjugate_slash hk f P (hA i) (hApos i), ← SlashAction.slash_mul]
+    refine integrableOn_resToImagAxis_periodIntegrand_slash f hk _ ?_
+    rw [Units.val_mul, Matrix.det_mul]
+    exact mul_pos (hApos i) hg
 
 end TauCeti.ModularSymbols
 

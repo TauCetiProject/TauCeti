@@ -94,15 +94,16 @@ variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {F : Type*} [Fun
   [CuspFormClass F 𝒢 k] (f : F) (hk : k = w + 2)
 
 /-- **The transport identity, pointwise**: the value at `v` of `(ψ_f ∣ δ)({b} - {a})` is
-`2πi ∫_a^b (f ∣[k] δ)(z) (z v₀ + v₁)ʷ dz`. -/
-private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N}
-    (hδ : 0 < (δ : Matrix (Fin 2) (Fin 2) ℤ).det) (a b : OnePoint ℚ) (v : Fin 2 → ℂ) :
+`2πi ∫_{δa}^{δb} f(z) (P ∣ adj δ)(z, 1) dz` with `P = (v₀X + v₁Y)ʷ`, which is
+`2πi ∫_a^b (f ∣[k] δ)(z) (z v₀ + v₁)ʷ dz` by the substitution `z ↦ δ z`. -/
+private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N} (a b : OnePoint ℚ)
+    (v : Fin 2 → ℂ) :
     eval v (slash (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) (divisor ℤ a b) :
         MvPolynomial (Fin 2) ℂ) =
-      2 * π * I * cuspIntegral
-        (periodIntegrand (⇑f ∣[k] Sigma0.toGL N δ) (linearFormPow ℂ w (v 1) (-v 0))) a b := by
-  rw [cuspIntegral_periodIntegrand_slash hk (⇑f) _ (Sigma0.coe_toGL δ) (Sigma0.det_toGL_pos hδ) b a,
-    slash_apply, degreeZeroGLRep_divisor, vkSigma0Rep_op, eval_vkSlashRep_apply,
+      2 * π * I * cuspIntegral (periodIntegrand f (binaryFormRep ℂ w
+          (op (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ))) (linearFormPow ℂ w (v 1) (-v 0))))
+        (Sigma0.toGL N δ • a) (Sigma0.toGL N δ • b) := by
+  rw [slash_apply, degreeZeroGLRep_divisor, vkSigma0Rep_op, eval_vkSlashRep_apply,
     eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow]
   have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
     (δ : Matrix (Fin 2) (Fin 2) ℤ) ![v 1, -v 0]
@@ -117,21 +118,6 @@ private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N}
     ring
   simp only [cons_val_zero, cons_val_one] at h
   rw [h, e0, e1]
-
-include 𝒢 hk in
-/-- The period integrand of `f ∣[k] δ` is integrable along every geodesic `g` of positive
-determinant: it is the slash in weight `2` by `δ` of a period integrand of `f`. -/
-private theorem integrableOn_periodIntegrand_slash_toGL {δ : Sigma0 N}
-    (hδ : 0 < (δ : Matrix (Fin 2) (Fin 2) ℤ).det) (P : homogeneousSubmodule (Fin 2) ℂ w)
-    {g : GL (Fin 2) ℚ} (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det) :
-    MeasureTheory.IntegrableOn
-      (resToImagAxis (periodIntegrand (⇑f ∣[k] Sigma0.toGL N δ) P ∣[(2 : ℤ)] g))
-      (Set.Ioi 0) := by
-  rw [← periodIntegrand_adjugate_slash hk (⇑f) P (Sigma0.coe_toGL δ) (Sigma0.det_toGL_pos hδ),
-    ← SlashAction.slash_mul]
-  refine integrableOn_resToImagAxis_periodIntegrand_slash f hk _ ?_
-  rw [Units.val_mul, Matrix.det_mul]
-  exact mul_pos (Sigma0.det_toGL_pos hδ) hg
 
 /-- **The period symbol of a sum of slashes.** If `f' = ∑ᵢ f ∣[k] δᵢ` for a finite family `δ` in
 `Σ₀(N)` of positive determinants, where `f` and `f'` are cusp forms of weight `w + 2` (on
@@ -148,16 +134,11 @@ theorem rawPeriodSymbol_eq_slashSum {𝒢' : Subgroup (GL (Fin 2) ℝ)} [𝒢'.I
     rw [hg, map_mul, mul_smul, mapGL_S_smul_zero]
   have hginf : g • (∞ : OnePoint ℚ) = mapGL ℚ γ • ((0 : ℚ) : OnePoint ℚ) := by
     rw [hg, map_mul, mul_smul, mapGL_S_smul_infty]
-  have hgpos : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := by
-    rw [hg, ← Matrix.GeneralLinearGroup.val_det_apply, det_mapGL, Units.val_one]
-    exact one_pos
   rw [unimodularDivisor_def, slashSum_apply, sum_apply, Submodule.coe_sum,
-    map_sum, eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow, hf',
-    periodIntegrand_sum_left, ← hg0, ← hginf,
-    cuspIntegral_sum _ fun i _ ↦ integrableOn_periodIntegrand_slash_toGL f hk (hδ i) _ hgpos,
-    Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦
-    (eval_slash_rawPeriodSymbol_divisor f hk (hδ i) _ _ v).symm
+    map_sum, eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow, hf', ← hg0, ← hginf,
+    cuspIntegral_periodIntegrand_sum_slash f hk _ _ (fun i ↦ Sigma0.coe_toGL (δ i))
+      (fun i ↦ Sigma0.det_toGL_pos (hδ i)), hg0, hginf, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (eval_slash_rawPeriodSymbol_divisor f hk _ _ v).symm
 
 /-- **The transport identity** `ψ_{f ∣ δ} = ψ_f ∣ δ`: for `δ ∈ Σ₀(N)` of positive determinant,
 if `f' = f ∣[k] δ`, then `ψ_{f'}(D) = ψ_f(δ D) ∣ δ` for every `D ∈ Δ₀`. -/
