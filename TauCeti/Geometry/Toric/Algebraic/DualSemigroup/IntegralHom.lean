@@ -41,6 +41,9 @@ ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is inje
   `dualConeMap`.
 * `TauCeti.Toric.dualConeMap_apply_eq_compLeft_dualLatticeMap`: on lattice points, the real map
   dual to `θ` is the lattice map followed by the inclusion `ℤ^ι → ℝ^ι`.
+* `TauCeti.Toric.dualConeMap_primitiveGenerator_eq_smul_single`: if `θ eⱼ` is the only coordinate
+  character positive at a primitive ray generator `v`, the map dual to `θ` sends `v` to a multiple
+  of `eⱼ`.
 * `TauCeti.Toric.faceSupport`: the coordinates whose characters are positive at a primitive ray
   generator of a given face.
 * `TauCeti.Toric.isIntegral_iff_forall_isFaceOf_map_dualConeMap`: the face form of the cone
@@ -315,6 +318,19 @@ theorem dualLatticeMap_primitiveGenerator_eq_smul_single [DecidableEq ι]
     simp
   · simp [hk, apply_primitiveGenerator_eq_zero_of_subsingleton hσ h hj hk]
 
+/-- If `θ eⱼ` is the only coordinate character positive at the primitive generator `v` of a ray,
+then the real map dual to `θ` sends `v` to `(θ eⱼ) v • eⱼ`. -/
+theorem dualConeMap_primitiveGenerator_eq_smul_single [DecidableEq ι]
+    {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j : ι}
+    (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) :
+    dualConeMap θ (i (primitiveGenerator hi hσ ρ)) =
+      ((θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) : ℝ) • Pi.single j 1 := by
+  rw [dualConeMap_apply_eq_compLeft_dualLatticeMap,
+    dualLatticeMap_primitiveGenerator_eq_smul_single hσ h hj]
+  ext k
+  simp [Pi.single_apply]
+
 /-- The coordinates `j` whose character `θ eⱼ` is positive at the primitive generator of some ray
 of `σ` lying in the face `F`. -/
 def faceSupport (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) (F : σ.Face) : Set ι :=
@@ -408,11 +424,10 @@ private theorem isFaceOf_map_of_forall_subsingleton {θ : (ι →₀ ℕ) →+ d
     set c := (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
     have hc : (0 : ℝ) < c := by exact_mod_cast hpos
     refine ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
-      F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, funext fun k ↦ ?_⟩
-    by_cases hk : k = j
-    · subst hk
-      simp [c, hc.ne']
-    · simp [hk, apply_primitiveGenerator_eq_zero_of_subsingleton hσ (h ρ) hpos hk]
+      F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, ?_⟩
+    change dualConeMap θ ((c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ)) = _
+    rw [map_smul, dualConeMap_primitiveGenerator_eq_smul_single hσ (h ρ) hpos, smul_smul,
+      inv_mul_cancel₀ hc.ne', one_smul]
   refine PointedCone.IsFaceOf.of_mem_of_add_mem_left ?_ fun {x y} hx hy hxy ↦ ?_
   · rintro _ ⟨z, hz, rfl⟩
     exact dualConeMap_nonneg θ (F.isFaceOf.le hz)

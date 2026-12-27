@@ -116,7 +116,7 @@ private theorem apply_primitiveGenerator_le_one_of_le_map_coneSublattice
   · rw [← h0]
     exact zero_le_one
   -- By integrality, the generator `v` maps to `c eⱼ`.
-  have hvmap := dualLatticeMap_primitiveGenerator_eq_smul_single hσ
+  have hvmap := dualConeMap_primitiveGenerator_eq_smul_single hσ
     ((isIntegral_iff_forall_toricRay_subsingleton hσ θ).1 hθ ρ) hpos
   set v := primitiveGenerator hi hσ ρ with hv
   set c := (θ (single j 1) : N →+ ℤ) v
@@ -127,12 +127,9 @@ private theorem apply_primitiveGenerator_le_one_of_le_map_coneSublattice
     have hc0 : (c : ℝ) ≠ 0 := by exact_mod_cast hpos.ne'
     have heq : (Int.castAddHom ℝ).compLeft ι (Pi.single j 1) =
         (c : ℝ)⁻¹ • dualConeMap θ (i v) := by
-      rw [dualConeMap_apply_eq_compLeft_dualLatticeMap, hvmap]
+      rw [hvmap, smul_smul, inv_mul_cancel₀ hc0, one_smul]
       ext k
-      by_cases hk : k = j
-      · subst hk
-        simp [hc0]
-      · simp [hk]
+      simp [Pi.single_apply]
     rw [mem_coneSublattice, heq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i v, hvρ, rfl⟩)
   -- A lattice vector `x = k • v` on the line of `ρ` maps to `eⱼ`, so `k * c = 1`.
