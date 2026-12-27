@@ -93,27 +93,21 @@ theorem TauCeti.IsDoubling.setLIntegral_enorm_mul_enorm_tent_sdiff_le [IsLocally
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   set N := (μ.squareFunctionMeasure G).carlesonNorm μ
   set R := tent U \ tent (maximalEnlargement μ {x | c < μ.areaFunctional 1 F x})
-  have hR : MeasurableSet R := (measurableSet_tent _).diff (measurableSet_tent _)
   have hFR : ∫⁻ p in R, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ 2 * c ^ 2 * μ U :=
     Measure.setLIntegral_enorm_sq_tent_sdiff_le hD.measure_ball_ne_top F U c
-  have hGR : ∫⁻ p in R, ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ D ^ 2 * N * μ U := by
-    rw [← Measure.squareFunctionMeasure_apply μ G hR.nullMeasurableSet]
-    exact (measure_mono sdiff_subset).trans (hD.measure_tent_le_carlesonNorm_mul _ _)
-  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.upperHalfSpaceMeasure.restrict R)
-    Real.HolderConjugate.two_two hF.restrict hG.restrict
-  simp only [Pi.mul_apply, ENNReal.rpow_two] at hcs
   have h0 : (0 : ℝ) ≤ 1 / 2 := by norm_num
   calc ∫⁻ p in R, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure
-      ≤ (2 * c ^ 2 * μ U) ^ (1 / 2 : ℝ) * (D ^ 2 * N * μ U) ^ (1 / 2 : ℝ) :=
-        hcs.trans (mul_le_mul' (ENNReal.rpow_le_rpow hFR h0) (ENNReal.rpow_le_rpow hGR h0))
-    _ = (2 * (D * (c * μ U)) ^ 2 * N) ^ (1 / 2 : ℝ) := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ h0]
-        congr 1
+      ≤ (2 * c ^ 2 * μ U) ^ (1 / 2 : ℝ) * (D * N ^ (1 / 2 : ℝ) * μ U ^ (1 / 2 : ℝ)) :=
+        (hD.setLIntegral_enorm_mul_enorm_le_of_subset_tent sdiff_subset hF.restrict
+          hG.restrict).trans (mul_le_mul' (ENNReal.rpow_le_rpow hFR h0) le_rfl)
+    _ = D * N ^ (1 / 2 : ℝ) * (2 * (c * μ U) ^ 2) ^ (1 / 2 : ℝ) := by
+        rw [show 2 * (c * μ U) ^ 2 = 2 * c ^ 2 * μ U * μ U by ring,
+          ENNReal.mul_rpow_of_nonneg (2 * c ^ 2 * μ U) (μ U) h0]
         ring
-    _ ≤ ((2 * (D * (c * μ U))) ^ 2 * N) ^ (1 / 2 : ℝ) := by
+    _ ≤ D * N ^ (1 / 2 : ℝ) * ((2 * (c * μ U)) ^ 2) ^ (1 / 2 : ℝ) := by
         rw [mul_pow (2 : ℝ≥0∞)]
         gcongr
         exact le_self_pow₀ one_le_two two_ne_zero
     _ = 2 * D * N ^ (1 / 2 : ℝ) * (c * μ U) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ h0, ENNReal.sq_rpow_one_half]
+        rw [ENNReal.sq_rpow_one_half]
         ring

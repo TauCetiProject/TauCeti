@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 public import TauCeti.Order.Chain
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Trunc
@@ -76,6 +77,7 @@ The coefficients `(-m choose k)` are those of the binomial series
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
+* `TauCeti.zetaPoly_comp_X_add_one`: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`.
 * `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
 
 ## References
@@ -517,6 +519,21 @@ theorem eval_natCast_zetaPoly_eq_numMultichains (m : ℕ) (a b : P) :
     (zetaPoly a b).eval (m : ℚ) = numMultichains m a b := by
   classical
   rw [eval_natCast_zetaPoly, zeta_pow_apply]
+
+omit [DecidableLE P] in
+/-- *The zeta polynomial at `x + 1`*: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`. At a natural
+number `m` this sorts the `(m + 1)`-step multichains from `a` to `b` by their entry `t` before
+the last one. -/
+theorem zetaPoly_comp_X_add_one (a b : P) :
+    (zetaPoly a b).comp (X + 1) = ∑ t ∈ Icc a b, zetaPoly a t := by
+  classical
+  refine eq_of_infinite_eval_eq _ _ <|
+    (Set.infinite_range_of_injective (Nat.cast_injective (R := ℚ))).mono ?_
+  rintro _ ⟨m, rfl⟩
+  simp only [Set.mem_ofPred_eq, eval_comp, eval_add, eval_X, eval_one, eval_finsetSum]
+  rw [← Nat.cast_succ, eval_natCast_zetaPoly, pow_succ, IncidenceAlgebra.mul_apply]
+  refine sum_congr rfl fun t ht => ?_
+  rw [zeta_of_le (mem_Icc.1 ht).2, mul_one, eval_natCast_zetaPoly]
 
 omit [DecidableLE P] in
 /-- *Values of the zeta polynomial at the negative integers*: `Z(a, b; -m) = μ^m(a, b)`. For
