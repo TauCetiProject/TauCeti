@@ -244,7 +244,8 @@ theorem toTame_eq_iff_exists_eq_mul_ofWild {x y : WeilDiscretization Δ} :
     toTame Δ x = toTame Δ y ↔ ∃ w, x = y * ofWild Δ w := by
   refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ by simp [hw]⟩
   obtain ⟨w, hw⟩ : y⁻¹ * x ∈ (ofWild Δ).range := by
-    rw [range_ofWild, MonoidHom.mem_ker, map_mul, map_inv, h, inv_mul_cancel]
+    rw [range_ofWild]
+    exact (toTame Δ).eq_iff.1 h
   exact ⟨w, by rw [hw, mul_inv_cancel_left]⟩
 
 variable {Δ} in

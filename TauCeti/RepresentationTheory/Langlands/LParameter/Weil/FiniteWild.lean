@@ -165,8 +165,9 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   -- The parameter of the universal cocycle `c` maps under `g` to the parameter that `g` classifies.
   have hmap {A : Type u} [CommRing A] [Algebra R A] (g : B →ₐ[R] A) :
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
+    -- The functor of points acts on morphisms by `AlgHom.mapValue`, by definition.
     have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
-      e.homEquiv_eq_map_homEquiv_id (CommAlgCat.ofHom g)
+      crossedCocycleFunctor.homEquiv_eq_map _ _ _ e (CommAlgCat.ofHom g)
     rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.

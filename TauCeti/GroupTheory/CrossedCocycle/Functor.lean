@@ -35,6 +35,8 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
   cocycles for `φ X`.
 * `TauCeti.crossedCocycleFunctor_map_eq_map`: a morphism `f` acts by the change of coefficients
   along `P f`.
+* `TauCeti.crossedCocycleFunctor.homEquiv_eq_map`: if the functor is corepresentable, the crossed
+  cocycle classified by `g` is the image of the universal one along `P g`.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply`: the values of the crossed cocycle that a
   composite classifies, if the functor is corepresentable.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: if `t` classifies the
@@ -94,6 +96,13 @@ lemma crossedCocycleFunctor_obj (X : C) :
 lemma crossedCocycleFunctor_map_eq_map {X Y : C} (f : X ⟶ Y) (c : CrossedCocycle (φ X)) :
     (crossedCocycleFunctor P φ hφ).map f c = c.map (P.map f).hom (hφ f) :=
   (rfl)
+
+/-- If `A` corepresents the crossed cocycles, then the crossed cocycle classified by `g` is the
+image of the crossed cocycle classified by the identity under change of coefficients along `P g`. -/
+theorem crossedCocycleFunctor.homEquiv_eq_map {A S : C}
+    (e : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) (g : A ⟶ S) :
+    e.homEquiv g = CrossedCocycle.map (P.map g).hom (hφ g) (e.homEquiv (𝟙 A)) :=
+  (e.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _)
 
 /-- If `A` corepresents the crossed cocycles, then the crossed cocycle classified by `p ≫ g` has
 the values of the crossed cocycle classified by `p`, mapped along `P g`. -/

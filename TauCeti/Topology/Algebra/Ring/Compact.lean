@@ -99,14 +99,12 @@ theorem finite_maximalSpectrum_of_compactSpace : Finite (MaximalSpectrum R) := b
       fun a b hab ↦ le_iInf fun i ↦ iInf_le_of_le ⟨i, hab.trans i.property⟩ le_rfl⟩
   have hle : ⨅ i : Set.Ici (n + 1), (m i).asIdeal ≤ (m n).asIdeal :=
     (hn (n + 1) n.le_succ).ge.trans (iInf_le_of_le ⟨n, Set.self_mem_Ici⟩ le_rfl)
-  have hcl (I : MaximalSpectrum R) : IsClosed (I.asIdeal : Set R) :=
-    (Ideal.isCompact_of_fg (IsNoetherian.noetherian _)).isClosed
   -- By compactness and the Chinese remainder theorem, some `x` is `1` modulo `m n` and lies in all
   -- `m i` with `i > n`.
   obtain ⟨x, hx1, hx⟩ : (((1 - ·) ⁻¹' (m n).asIdeal : Set R) ∩
       ⋂ i : Set.Ici (n + 1), ((m i).asIdeal : Set R)).Nonempty := by
-    refine ((hcl _).preimage (by fun_prop)).isCompact.inter_iInter_nonempty _ (fun i ↦ hcl _)
-      fun s ↦ ?_
+    refine ((isClosed_ideal (m n).asIdeal).preimage (by fun_prop)).isCompact.inter_iInter_nonempty _
+      (fun i ↦ isClosed_ideal _) fun s ↦ ?_
     have hs : IsCoprime (m n).asIdeal (⨅ i ∈ s, (m i).asIdeal) :=
       Ideal.isCoprime_biInf fun i _ ↦ MaximalSpectrum.isCoprime_of_ne <|
         m.injective.ne (Nat.lt_of_succ_le i.property).ne
@@ -121,8 +119,7 @@ powers of the Jacobson radical are open, and every neighbourhood of `0` contains
 theorem isAdic_jacobson : IsAdic (Ring.jacobson R) := by
   have := finite_maximalSpectrum_of_compactSpace R
   have hJ : Ring.jacobson R = ⨅ m : MaximalSpectrum R, m.asIdeal := by
-    rw [Ring.jacobson_eq_sInf_isMaximal, sInf_eq_iInf']
-    exact ((MaximalSpectrum.equivSubtype R).iInf_congr fun _ ↦ rfl).symm
+    rw [Ring.jacobson_eq_sInf_isMaximal, ← MaximalSpectrum.range_asIdeal, sInf_range]
   have hopen : IsOpen (Ring.jacobson R : Set R) := by
     rw [hJ, Submodule.coe_iInf]
     exact isOpen_iInter_of_finite fun m ↦ m.asIdeal.isOpen_of_isMaximal
@@ -137,7 +134,7 @@ theorem isAdic_jacobson : IsAdic (Ring.jacobson R) := by
   have : (Ring.jacobson R ^ n).toAddSubgroup.FiniteIndex :=
     AddSubgroup.finiteIndex_of_finite_quotient
   exact AddSubgroup.isOpen_of_isClosed_of_finiteIndex (Ring.jacobson R ^ n).toAddSubgroup
-    (Ideal.isCompact_of_fg (IsNoetherian.noetherian _)).isClosed
+    (isClosed_ideal _)
 
 end IsNoetherianRing
 

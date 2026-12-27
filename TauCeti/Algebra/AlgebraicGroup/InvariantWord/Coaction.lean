@@ -67,7 +67,7 @@ omit [CommRing H] [_root_.HopfAlgebra k H] in
 of its value at the universal crossed cocycle. -/
 private theorem val_homEquiv (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
     F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
-  (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
+  (congrArg (F.val S) (crossedCocycleFunctor.homEquiv_eq_map _ _ _ e p)).trans
     ((mem_cocycleInvariants.1 F.property).1 p _).symm
 
 /-- The value of an invariant function at the universal crossed cocycle is a coinvariant. -/
