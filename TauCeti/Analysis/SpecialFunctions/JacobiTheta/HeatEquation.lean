@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.IteratedDeriv
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.Calculus.SmoothSeries
@@ -140,59 +141,19 @@ private theorem norm_thetaWeightedSeries_term_le {τ w : ℂ} {T S : ℝ}
     (norm_jacobiTheta₂_term_le hT hw hTτ.le n)
     (show 0 ≤ (2 : ℝ) ^ k * (|n| : ℝ) ^ k by positivity)
 
-/-- Termwise differentiation of `thetaWeightedSeries` in `z`. -/
-private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
-    HasDerivAt (thetaWeightedSeries τ k) (thetaWeightedSeries τ (k + 1) z) z := by
-  unfold thetaWeightedSeries
-  -- a horizontal strip `V` around `z` on which the derivatives of the terms are bounded by `u`
-  obtain ⟨T, hT, hTτ⟩ := exists_between hτ
-  obtain ⟨S, hSz⟩ := exists_gt |(z / π).im|
-  let V : Set ℂ := {w | |w.im| < π * S}
-  let u : ℤ → ℝ := fun n ↦
-    2 ^ (k + 1) * (|n| ^ (k + 1) * Real.exp (-π * (T * n ^ 2 - 2 * S * |n|)))
-  have hVo : IsOpen V :=
-    ((_root_.continuous_abs.comp continuous_im).isOpen_preimage _ isOpen_Iio)
-  have hVp : IsPreconnected V := by
-    rw [show V = {w : ℂ | -(π * S) < w.im} ∩ {w : ℂ | w.im < π * S} by
-      ext w
-      simp only [V, Set.mem_ofPred_eq, abs_lt, Set.mem_inter_iff]]
-    exact ((convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)).isPreconnected
-  have hmem {w : ℂ} (hw : w ∈ V) : |(w / π).im| ≤ S := by
-    rw [Complex.div_ofReal_im, abs_div, abs_of_pos Real.pi_pos]
-    exact (div_le_iff₀ Real.pi_pos).2 (by simpa [mul_comm] using (show |w.im| < π * S from hw).le)
-  have hzV : z ∈ V := by
-    rw [Complex.div_ofReal_im, abs_div, abs_of_pos Real.pi_pos] at hSz
-    simp only [V, Set.mem_ofPred_eq]
-    rw [mul_comm]
-    exact (div_lt_iff₀ Real.pi_pos).1 hSz
-  -- the termwise derivative
-  have hg (n : ℤ) (w : ℂ) (_hw : w ∈ V) :
-      HasDerivAt (fun w ↦ (2 * I * n) ^ k * jacobiTheta₂_term n (w / π) τ)
-        ((2 * I * n) ^ (k + 1) * jacobiTheta₂_term n (w / π) τ) w := by
-    have ha := ((((hasDerivAt_id w).div_const π).const_mul (2 * π * I * n)).add_const
-      (π * I * n ^ 2 * τ)).cexp
-    convert ha.const_mul ((2 * I * n) ^ k) using 1
-    · simp only [jacobiTheta₂_term, id_eq]
-    · simp only [jacobiTheta₂_term, id_eq]
-      field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
-      ring
-  have hus : Summable u := (summable_pow_mul_jacobiTheta₂_term_bound S hT (k + 1)).mul_left _
-  have hbase : Summable fun n : ℤ ↦ (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) τ :=
-    ((summable_pow_mul_jacobiTheta₂_term_bound S hT k).mul_left (2 ^ k)).of_norm_bounded
-      (norm_thetaWeightedSeries_term_le hT hTτ hSz.le k)
-  exact hasDerivAt_tsum_of_isPreconnected hus hVo hVp hg
-    (fun n w hw ↦ norm_thetaWeightedSeries_term_le hT hTτ (hmem hw) (k + 1) n) hzV hbase hzV
-
 private theorem iteratedDeriv_four_jacobiThetaThree_eq_weighted {z τ : ℂ} (hτ : 0 < τ.im) :
     iteratedDeriv 4 (fun w ↦ jacobiThetaThree w τ) z = thetaWeightedSeries τ 4 z := by
-  have hzero : (fun z ↦ jacobiThetaThree z τ) = thetaWeightedSeries τ 0 := by
-    funext z
-    simp only [thetaWeightedSeries, pow_zero, one_mul, jacobiThetaThree_def, jacobiTheta₂]
-  have hd (j : ℕ) : deriv (thetaWeightedSeries τ j) = thetaWeightedSeries τ (j + 1) := by
-    funext z
-    exact (hasDerivAt_thetaWeightedSeries hτ j).deriv
-  rw [hzero]
-  simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]
+  rw [thetaWeightedSeries]
+  rw [← (hasSum_int_iteratedDeriv_jacobiThetaThree 4 z hτ).tsum_eq]
+  apply tsum_congr
+  intro n
+  simp only [jacobiTheta₂_term]
+  rw [← exp_add]
+  congr 1
+  · ring
+  · congr 1
+    field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
+    ring
 
 /-- Termwise differentiation of `thetaWeightedSeries` in `τ`. -/
 private theorem hasDerivAt_thetaWeightedSeries_snd {z τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :

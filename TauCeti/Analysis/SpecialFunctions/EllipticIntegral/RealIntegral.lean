@@ -214,7 +214,8 @@ theorem ellipticSecondKindE0_one_div_sixteen_eq_legendreEc :
   rw [TauCeti.Real.legendreEc_one, mul_one]
   simpa only [Complex.ofReal_div, Complex.ofReal_ofNat] using
     ellipticSecondKindE0_one_div_sixteen
-/-- The classical first-kind real integral is not integrable at m = 1. -/
+/-- The first-kind Legendre integrand `(1 - sin² t)^(-1/2)` at `m = 1` is not
+interval-integrable on `[0, π/2]`. -/
 theorem not_intervalIntegrable_inv_sqrt_one_sub_sin_sq :
     ¬ IntervalIntegrable (fun t : ℝ ↦ (sqrt (1 - sin t ^ 2))⁻¹) volume 0 (π / 2) := by
   intro h

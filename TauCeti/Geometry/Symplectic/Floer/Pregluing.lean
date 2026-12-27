@@ -11,12 +11,14 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.Sobolev.Strip.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit
@@ -45,13 +47,22 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   `C¹`-close to the stationary cylinder over `x` is an approximate solution.
 * **The pre-glued map.** It is `Cⁿ` where `x`, `u` and `v` are
   (`TauCeti.Floer.contDiffAt_preglue`), differentiable where they are
-  (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
-  (`TauCeti.Floer.periodic_preglue`). It takes values in a subspace wherever `x`, `u` and `v` do
-  at the points it reads (`TauCeti.Floer.preglue_mem`), so it keeps the linear boundary
-  conditions of strips. Its distance from `x` and the distance of its derivative from
-  that of the stationary cylinder are controlled by those of `u` and `v`
+  (`TauCeti.Floer.differentiableAt_preglue`), jointly continuous in the gluing parameter and the
+  point when they are continuous (`TauCeti.Floer.continuous_uncurry_preglue`), and of period one in
+  `t` when they are (`TauCeti.Floer.periodic_preglue`). Its loops converge uniformly at the two ends
+  when those of `u` do as `s → -∞` and those of `v` as `s → ∞`, to the same limits
+  (`TauCeti.Floer.tendstoUniformly_preglue_atBot`,
+  `TauCeti.Floer.tendstoUniformly_preglue_atTop`). The difference of the pre-glued maps for
+  two gluing parameters does not depend on `x` (`TauCeti.Floer.preglue_sub_preglue`), so it is `Cⁿ`
+  and of period one in `t` when `u` and `v` are (`TauCeti.Floer.contDiff_preglue_sub_preglue`,
+  `TauCeti.Floer.periodic_preglue_sub_preglue`). The pre-glued map takes values in a subspace
+  wherever `x`, `u` and `v` do at the points it reads (`TauCeti.Floer.preglue_mem`), so
+  it keeps the linear boundary conditions of strips. Its distance from `x` and the distance of its
+  derivative from that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
-  the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`); for the
+  the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`), so that it is bounded when
+  those of `u` and `v` are and `w_R` is `C¹` and of period one in `t`
+  (`TauCeti.Floer.exists_forall_norm_fderiv_preglue_le`); for the
   `t`-derivative no derivative of the cutoff enters
   (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
   and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`); in
@@ -230,6 +241,16 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
   rw [preglue]
   abel
 
+/-- **The difference of two pre-glued maps** of the same maps does not see the orbit `x`: it is the
+cut-off sum of the differences of the translates of `u` and `v`. -/
+theorem preglue_sub_preglue (x : ℝ → V) (u v : ℝ × ℝ → V) (R R' : ℝ) (z : ℝ × ℝ) :
+    preglue x u v R z - preglue x u v R' z =
+      pregluingCutoff z.1 • (u (z + (R, 0)) - u (z + (R', 0))) +
+        pregluingCutoff (-z.1) • (v (z - (R, 0)) - v (z - (R', 0))) := by
+  rw [← sub_sub_sub_cancel_right _ _ (x z.2), preglue_sub, preglue_sub]
+  simp only [smul_sub]
+  abel
+
 /-- The pre-glued map of the constant maps `0` through the constant loop `0` is `0`. -/
 @[simp]
 theorem preglue_zero (R : ℝ) :
@@ -281,6 +302,14 @@ theorem periodic_preglue (hx : Periodic x 1) (hu : ∀ s, Periodic (fun t ↦ u 
   simp only [preglue, Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, hx t, hu (s + R) t,
     hv (s - R) t]
 
+/-- The difference of the pre-glued maps for two gluing parameters has period one in `t` when `u`
+and `v` have, whatever the loop `x`. -/
+theorem periodic_preglue_sub_preglue (x : ℝ → V) (hu : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (R R' s : ℝ) :
+    Periodic (fun t ↦ preglue x u v R (s, t) - preglue x u v R' (s, t)) 1 := fun t ↦ by
+  simp only [preglue_sub_preglue, Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, hu _ t,
+    hv _ t]
+
 /-- Near a point with `s < -1` the pre-glued map agrees with the translate of `u`. -/
 theorem preglue_eventuallyEq_of_lt_neg_one (hz : z.1 < -1) :
     preglue x u v R =ᶠ[𝓝 z] fun p ↦ u (p + (R, 0)) :=
@@ -320,6 +349,17 @@ theorem contDiff_preglue {n : ℕ∞} (hx : ContDiff ℝ n x) (hu : ContDiff ℝ
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_preglue hx.contDiffAt hu.contDiffAt hv.contDiffAt
 
+/-- The difference of the pre-glued maps of `Cⁿ` maps `u` and `v` for two gluing parameters is
+`Cⁿ`, whatever the loop `x`. -/
+theorem contDiff_preglue_sub_preglue {n : ℕ∞} (x : ℝ → V) (hu : ContDiff ℝ n u)
+    (hv : ContDiff ℝ n v) (R R' : ℝ) :
+    ContDiff ℝ n fun z ↦ preglue x u v R z - preglue x u v R' z := by
+  -- The difference does not see the loop, so it is that of the pre-glued maps through `0`.
+  convert (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R) contDiff_const hu hv).sub
+    (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R') contDiff_const hu hv) using 1
+  funext z
+  rw [preglue_sub_preglue, preglue_sub_preglue]
+
 /-- The pre-glued map is differentiable at `z = (s, t)` when `x` is differentiable at `t`, `u` at
 `z + (R, 0)` and `v` at `z - (R, 0)`. -/
 theorem differentiableAt_preglue (hx : DifferentiableAt ℝ x z.2)
@@ -337,6 +377,32 @@ theorem differentiableAt_preglue (hx : DifferentiableAt ℝ x z.2)
 theorem differentiable_preglue (hx : Differentiable ℝ x) (hu : Differentiable ℝ u)
     (hv : Differentiable ℝ v) : Differentiable ℝ (preglue x u v R) := fun _ ↦
   differentiableAt_preglue (hx _) (hu _) (hv _)
+
+/-- The pre-glued map is continuous in the gluing parameter and the point together. -/
+theorem continuous_uncurry_preglue (hx : Continuous x) (hu : Continuous u) (hv : Continuous v) :
+    Continuous fun p : ℝ × (ℝ × ℝ) ↦ preglue x u v p.1 p.2 := by
+  have h (p : ℝ × (ℝ × ℝ)) := (sub_eq_iff_eq_add.1 (preglue_sub x u v p.1 p.2))
+  have hρ : Continuous pregluingCutoff := (contDiff_pregluingCutoff (n := 0)).continuous
+  simp only [h]
+  fun_prop
+
+/-- The pre-glued map has the same limit as `u` at the negative end. -/
+theorem tendstoUniformly_preglue_atBot {x₀ : ℝ → V}
+    (hu : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot) :
+    TendstoUniformly (fun s t ↦ preglue x u v R (s, t)) x₀ atBot := by
+  rw [← tendstoUniformlyOn_univ] at hu ⊢
+  refine ((tendstoUniformlyOn_atBot_comp_add_const_iff R).2 hu).congr ?_
+  filter_upwards [eventually_le_atBot (-1)] with s hs t _
+  simp [preglue_of_le_neg_one (z := (s, t)) hs]
+
+/-- The pre-glued map has the same limit as `v` at the positive end. -/
+theorem tendstoUniformly_preglue_atTop {x₁ : ℝ → V}
+    (hv : TendstoUniformly (fun s t ↦ v (s, t)) x₁ atTop) :
+    TendstoUniformly (fun s t ↦ preglue x u v R (s, t)) x₁ atTop := by
+  rw [← tendstoUniformlyOn_univ] at hv ⊢
+  refine ((tendstoUniformlyOn_atTop_comp_add_const_iff (-R)).2 hv).congr ?_
+  filter_upwards [eventually_ge_atTop 1] with s hs t _
+  simp [preglue_of_one_le (z := (s, t)) hs, sub_eq_add_neg]
 
 /-- Scaling by a value of the cutoff does not increase norms. -/
 private theorem norm_pregluingCutoff_smul_le {E : Type*} [SeminormedAddCommGroup E]
@@ -536,6 +602,33 @@ theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
       exact mul_le_mul ((hBc _).trans (le_max_left _ _))
         ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
         (norm_nonneg _) (le_max_right _ _)
+
+/-- **The derivative of a pre-glued map is bounded.** If the pre-glued map `preglue x u v R` is
+`C¹` and of period one in `t`, and the derivatives of `u` and `v` are bounded, then so is its
+derivative: off the neck it is a translate of `u` or of `v`, and on the neck it is bounded by
+compactness and periodicity. -/
+theorem exists_forall_norm_fderiv_preglue_le {Bu Bv : ℝ} (hw : ContDiff ℝ 1 (preglue x u v R))
+    (hper : ∀ s, Periodic (fun t ↦ preglue x u v R (s, t)) 1)
+    (hu : ∀ z, ‖fderiv ℝ u z‖ ≤ Bu) (hv : ∀ z, ‖fderiv ℝ v z‖ ≤ Bv) :
+    ∃ M, ∀ z, ‖fderiv ℝ (preglue x u v R) z‖ ≤ M := by
+  obtain ⟨B, hB⟩ := ((isCompact_Icc (a := (-1 : ℝ)) (b := 1)).prod
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).exists_bound_of_continuousOn
+      (hw.continuous_fderiv one_ne_zero).continuousOn
+  refine ⟨max B (max Bu Bv), fun z ↦ ?_⟩
+  rcases lt_or_ge z.1 (-1) with hz | hz
+  · rw [fderiv_preglue_of_lt_neg_one hz]
+    exact (hu _).trans ((le_max_left _ _).trans (le_max_right _ _))
+  rcases lt_or_ge 1 z.1 with hz' | hz'
+  · rw [fderiv_preglue_of_one_lt hz']
+    exact (hv _).trans ((le_max_right _ _).trans (le_max_right _ _))
+  -- On the neck the derivative is bounded by compactness, as it is periodic in `t`.
+  have hper' : Periodic (fun t ↦ fderiv ℝ (preglue x u v R) (z.1, t)) 1 := fun t ↦
+    fderiv_add_snd_of_periodic_snd hper _ t
+  obtain ⟨t, ht, heq⟩ := hper'.exists_mem_Ico₀ one_pos z.2
+  have heq' : fderiv ℝ (preglue x u v R) z = fderiv ℝ (preglue x u v R) (z.1, t) := by
+    simpa only [Prod.mk.eta] using heq
+  rw [heq']
+  exact (hB (z.1, t) ⟨⟨hz, hz'⟩, Ico_subset_Icc_self ht⟩).trans (le_max_left _ _)
 
 end Floer
 

@@ -42,6 +42,8 @@ set with unique derivatives), Leibniz's rule
 * `TauCeti.iteratedDeriv_smul_eq_zero`: multiplying a function whose derivatives of order at most
   `k` vanish at a point by a `C^k` function, with values in the scalars or in a normed algebra,
   preserves the vanishing of the `k`-th derivative.
+* `Finset.norm_iteratedDeriv_prod_sub_le`: a bound for the derivatives of `y ↦ ∏ i ∈ s, (y - r i)`
+  at a point whose distance to every root `r i` is at most `h`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
 * `TauCeti.iteratedDeriv_two_fun_sq`: `(f ²)'' = 2 f f'' + 2 f' ²` for `f` that is `C²` at `x`.
@@ -175,6 +177,26 @@ theorem iteratedDeriv_smul_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra �
   refine this.trans (Finset.sum_eq_zero fun i _ ↦ ?_)
   rw [h _ (Nat.sub_le k i), smul_zero, smul_zero]
 
+/-- If `‖x - r i‖ ≤ h` for every `i ∈ s`, then the `m`-th derivative of `y ↦ ∏ i ∈ s, (y - r i)` at
+`x` has norm at most `(#s).descFactorial m * h ^ (#s - m)`. The `r i` need not be distinct. -/
+theorem _root_.Finset.norm_iteratedDeriv_prod_sub_le {ι : Type*} (s : Finset ι) (r : ι → 𝕜)
+    {x : 𝕜} {h : ℝ} (hr : ∀ i ∈ s, ‖x - r i‖ ≤ h) (m : ℕ) :
+    ‖iteratedDeriv m (fun y ↦ ∏ i ∈ s, (y - r i)) x‖ ≤
+      s.card.descFactorial m * h ^ (s.card - m) := by
+  classical
+  induction m generalizing s with
+  | zero => simpa [norm_prod] using Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg (x - r i)) hr
+  | succ m ih =>
+    have hd : deriv (fun y ↦ ∏ i ∈ s, (y - r i)) = fun y ↦ ∑ i ∈ s, ∏ l ∈ s.erase i, (y - r l) :=
+      funext fun y ↦ by rw [deriv_fun_finsetProd fun i _ ↦ by fun_prop]; simp
+    rw [iteratedDeriv_succ', hd, iteratedDeriv_fun_sum fun i _ ↦ by fun_prop]
+    calc _ ≤ ∑ _i ∈ s, ((s.card - 1).descFactorial m * h ^ (s.card - 1 - m) : ℝ) :=
+          norm_sum_le_of_le _ fun i hi ↦ by
+            simpa only [Finset.card_erase_of_mem hi] using
+              ih (s.erase i) fun l hl ↦ hr l (Finset.mem_of_mem_erase hl)
+      _ = _ := by cases hs : s.card <;> simp [hs, Nat.zero_descFactorial_succ, mul_assoc,
+          Nat.succ_descFactorial_succ, -Nat.descFactorial_succ]
+
 /-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
 `(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
 theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
@@ -198,17 +220,19 @@ theorem iteratedDeriv_two_fun_sq {A : Type*} [NormedCommRing A] [NormedAlgebra �
 
 /-- At a critical point `x` of a function `f` that is `C²` at `x`, the second derivative of
 `a f ²` is `2 a f f''`. -/
-theorem iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero {f : 𝕜 → 𝕜} {x : 𝕜} (a : 𝕜)
+theorem iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero {A : Type*} [NormedCommRing A]
+    [NormedAlgebra 𝕜 A] {f : 𝕜 → A} {x : 𝕜} (a : A)
     (hf : ContDiffAt 𝕜 2 f x) (hf' : deriv f x = 0) :
     iteratedDeriv 2 (fun t ↦ a * f t ^ 2) x = 2 * a * f x * iteratedDeriv 2 f x := by
-  rw [iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_sq hf, hf']
+  rw [iteratedDeriv_const_mul _ (hf.pow 2), iteratedDeriv_two_fun_sq hf, hf']
   ring
 
 /-- If `g` has a critical point at `x` and `h` vanishes at `x`, both `C²` there, the second
 derivative of `b g ² - c h ²` at `x` is `2 b g g'' - 2 c h' ²`. This extracts the second-order
 Taylor coefficient of a quadratic identity between even and odd functions, such as the theta
 addition formulas at `z = 0`. -/
-theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {g h : 𝕜 → 𝕜} {x : 𝕜} (b c : 𝕜)
+theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {A : Type*} [NormedCommRing A]
+    [NormedAlgebra 𝕜 A] {g h : 𝕜 → A} {x : 𝕜} (b c : A)
     (hg : ContDiffAt 𝕜 2 g x) (hh : ContDiffAt 𝕜 2 h x) (hg' : deriv g x = 0)
     (hhx : h x = 0) :
     iteratedDeriv 2 (fun t ↦ b * g t ^ 2 - c * h t ^ 2) x =
@@ -216,7 +240,7 @@ theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {g h : 𝕜 → 𝕜} {x
   have hb : ContDiffAt 𝕜 2 (fun t ↦ b * g t ^ 2) x := by fun_prop
   have hc : ContDiffAt 𝕜 2 (fun t ↦ c * h t ^ 2) x := by fun_prop
   rw [iteratedDeriv_fun_sub hb hc, iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero b hg hg',
-    iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_sq hh, hhx]
+    iteratedDeriv_const_mul _ (hh.pow 2), iteratedDeriv_two_fun_sq hh, hhx]
   ring
 
 /-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,

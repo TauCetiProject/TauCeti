@@ -67,6 +67,8 @@ which are equivalences of representations
 
 * `TauCeti.IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq`: the operator `T`,
   and `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q` between the orthogonal sums.
+* `TauCeti.IsSectionClassicalElliptic.exists_formalAdjoint_hermitianSum_equivariantIndex_eq`: the
+  same with the formal adjoints of `P` and `Q` obtained, for Hermitian metrics on all four bundles.
 
 ## References
 
@@ -484,6 +486,80 @@ theorem IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq
   exact H.elim fun T h ↦ ⟨T, h.2, isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr hv hw hcE
     hcF hcE₂ hcF₂ hE hP hPe hP' hP'e hPP' hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' hΦ₂ hQH
     (LinearMap.domainOperator_eq_arrowCongr _ _ _ _ _ h.1)⟩
+
+
+include hcE hcF hcE₂ hcF₂ in
+/-- **The even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` for the formal adjoints of `P` and `Q`.** This is
+`TauCeti.IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq` when `F` and `F₂` also
+carry smooth Hermitian metrics, with the formal adjoints `P'` and `Q'` of `P` and `Q` for the
+metrics obtained rather than assumed: they exist and are elliptic classical operators of order `1`
+(`TauCeti.IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_forall_integral_inner_eq`).
+-/
+theorem IsSectionClassicalElliptic.exists_formalAdjoint_hermitianSum_equivariantIndex_eq
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 1) (hPe : IsSectionClassicalElliptic 1 P)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hF₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₂ F₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 1) (hQe : IsSectionClassicalElliptic 1 Q)
+    (hΦ₂ : ∀ (h : H) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯, ∀ y, v y = Φ₂ h y (u (h⁻¹ • y)))
+    (hQH : ∀ (h : H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+      (∀ y, v y = Φ₂ h y (u (h⁻¹ • y))) → ∀ y, Q v y = Ψ₂ h y (Q u (h⁻¹ • y))) :
+    ∃ (P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+      (∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) ∧
+      (∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) ∧
+    ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ 1 →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ W V₂ × ProjectiveTensor ℂ V W₂)
+          (HermitianSum ℂ (ExternalTensor ℂ F E₂) (ExternalTensor ℂ E F₂)) 2 (μ.prod ν),
+      (∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂));
+            ProjectiveTensor ℂ V V₂ × ProjectiveTensor ℂ W W₂,
+            HermitianSum ℂ (ExternalTensor ℂ E E₂) (ExternalTensor ℂ F F₂)⟯)
+          (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+          (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
+        (∀ p, HermitianSum.toProd p (σ p) = ((u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p),
+          (s p.1 ⊗ₜ[ℂ] s' p.2 : ExternalTensor ℂ F F₂ p))) →
+        LpSection.hermitianSumEquiv (T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ 1 σ)) =
+          WithLp.toLp 2
+            (LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P u)) (ContMDiffSection.toLp 2 ν u') -
+              LpSection.prodTmul (ContMDiffSection.toLp 2 μ s) (ContMDiffSection.toLp 2 ν (Q' s')),
+            LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν (Q u')) +
+              LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' s))
+                (ContMDiffSection.toLp 2 ν s'))) ∧
+      ((sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+          zero_le_one).toLinearMap.domainOperator T.toLinearMap
+        (sectionChartSobolevToLpSection_injective hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+          zero_le_one)).IsClosed ∧
+      ∃ (hf : ((sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+          zero_le_one).toLinearMap.domainOperator T.toLinearMap
+        (sectionChartSobolevToLpSection_injective hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+          zero_le_one)).IsEquivariant
+          (((Φ.externalTensor Φ₂).hermitianSum (Ψ.externalTensor Ψ₂)).lpSectionRepresentation
+            (IndependentProd.measurePreserving_smul hμG hνH) 2)
+          (((Ψ.externalTensor Φ₂).hermitianSum (Φ.externalTensor Ψ₂)).lpSectionRepresentation
+            (IndependentProd.measurePreserving_smul hμG hνH) 2))
+        (hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm),
+        ∀ hc hc', (LinearPMap.graphSndIntertwiningMap hf).equivariantIndex hF hc hc' =
+          contRepRingExternalTensor ℂ G H
+            (sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+              zero_le_one Φ Ψ hμG hP hPe hΦ hPG hcE hcF)
+            (sectionChartSobolevEquivariantIndex hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂
+              b₂' hφ₂ hχφ₂ zero_le_one Φ₂ Ψ₂ hνH hQ hQe hΦ₂ hQH hcE₂ hcF₂) := by
+  obtain ⟨P', hP', hP'e, hPP'⟩ :=
+    hPe.exists_isSectionClassicalElliptic_forall_integral_inner_eq hμ hE hF hP
+  obtain ⟨Q', hQ', hQ'e, hQQ'⟩ :=
+    hQe.exists_isSectionClassicalElliptic_forall_integral_inner_eq hν hE₂ hF₂ hQ
+  exact ⟨P', Q', hPP', hQQ', hPe.exists_hermitianSum_equivariantIndex_eq hψ₀ hρψ₀ hcE hcF hcE₂ hcF₂
+    hE hP hP' hP'e hPP' hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' hΦ₂ hQH⟩
 
 end Equivariant
 

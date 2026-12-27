@@ -27,7 +27,9 @@ on a punctured domain is extended across a puncture by a cutoff vanishing near i
 for a map `C^n` only on a set that is not open, on the part of the domain covered by open sets
 where the cutoff vanishes or where the map's domain of smoothness is met
 (`TauCeti.contDiffOn_smul_of_eqOn_zero`), in particular when the cutoff is smooth on an open set
-containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). On a space with smooth
+containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). The product rule
+for the derivative at a point holds as soon as the map is differentiable there or the point is off
+the closed support of the cutoff (`TauCeti.hasFDerivAt_smul_of_tsupport`). On a space with smooth
 bump functions, a map `C^n` on `W ×ˢ univ` agrees near `x₀ ∈ W` in the first coordinate with a map
 `C^n` on the whole product (`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`). Every derivative
 within a set vanishes off the closed support of the function
@@ -39,7 +41,9 @@ A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`
 (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
-`tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
+`tsupport χ`. Its derivative is given by the product rule
+(`DifferentiableAt.hasFDerivAt_cutoff_perturbation`), and its derivative error is controlled by the
+value and derivative errors of `f`.
 
 For a cut-off in one linear coordinate `ℓ` of norm at most `1`, the straightening
 `p ↦ p + (1 - t χ(ℓ p / ε)) (h p - p)` of a map `h` towards the identity has a derivative term of
@@ -106,6 +110,18 @@ theorem contDiffOn_smul_of_tsupport_subset {χ : E → 𝕜} {f : E → F} {t U 
   contDiffOn_smul_of_eqOn_zero hχ hf (isClosed_tsupport χ).isOpen_compl hU
     (fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz) subset_rfl
     fun z _ ↦ (em (z ∈ tsupport χ)).elim (fun h ↦ Or.inr (hχU h)) Or.inl
+
+/-- **The product rule for a cutoff.** If `χ` is differentiable at `z`, and `f` is differentiable at
+`z` in case `z` is in the closed support of `χ`, then `χ • f` has the derivative given by the
+product rule at `z`. Off the closed support, both sides vanish. -/
+theorem hasFDerivAt_smul_of_tsupport {χ : E → 𝕜} {f : E → F} {z : E}
+    (hχ : DifferentiableAt 𝕜 χ z) (hf : z ∈ tsupport χ → DifferentiableAt 𝕜 f z) :
+    HasFDerivAt (fun x ↦ χ x • f x) (χ z • fderiv 𝕜 f z + (fderiv 𝕜 χ z).smulRight (f z)) z := by
+  by_cases hz : z ∈ tsupport χ
+  · exact hχ.hasFDerivAt.smul (hf hz).hasFDerivAt
+  · have h := HasFDerivAt.of_notMem_tsupport 𝕜
+      (f := fun x ↦ χ x • f x) fun h ↦ hz (tsupport_smul_subset_left χ f h)
+    simpa [image_eq_zero_of_notMem_tsupport hz, fderiv_of_notMem_tsupport 𝕜 hz] using h
 
 section BumpCutoff
 
@@ -205,6 +221,16 @@ theorem fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport
     simp only [hy, zero_smul, add_zero, id_eq]
   rw [heq.fderiv_eq, fderiv_id]
 
+/-- The derivative of the cutoff perturbation `y ↦ y + χ y • (f y - y)`, by the product rule. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_cutoff_perturbation
+    {χ : E → ℝ} {f : E → E} {x : E}
+    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) :
+    HasFDerivAt (fun y ↦ y + χ y • (f y - y)) (ContinuousLinearMap.id ℝ E +
+      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
+        (fderiv ℝ χ x).smulRight (f x - x))) x :=
+  (hasFDerivAt_id x).fun_add
+    (hχ.hasFDerivAt.fun_smul (hf.hasFDerivAt.fun_sub (hasFDerivAt_id x)))
+
 /-- Product-rule bound for the derivative error of a cutoff perturbation, in terms of the value and
 derivative errors of the local map. -/
 theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
@@ -213,14 +239,7 @@ theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
     ‖fderiv ℝ (fun y ↦ y + χ y • (f y - y)) x - ContinuousLinearMap.id ℝ E‖ ≤
       ‖χ x‖ * ‖fderiv ℝ f x - ContinuousLinearMap.id ℝ E‖ +
         ‖fderiv ℝ χ x‖ * ‖f x - x‖ := by
-  have hd := (hasFDerivAt_id x).add
-    (hχ.hasFDerivAt.smul (hf.hasFDerivAt.sub (hasFDerivAt_id x)))
-  -- Pointwise addition and subtraction identify the function with the product-rule expression.
-  change HasFDerivAt (fun y ↦ y + χ y • (f y - y))
-    (ContinuousLinearMap.id ℝ E +
-      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
-        (fderiv ℝ χ x).smulRight (f x - x))) x at hd
-  rw [hd.fderiv, add_sub_cancel_left]
+  rw [(hχ.hasFDerivAt_cutoff_perturbation hf).fderiv, add_sub_cancel_left]
   exact (norm_add_le _ _).trans_eq (by rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply])
 
 /-- Cutoff derivative error from bounds for the cutoff and the two local errors. -/

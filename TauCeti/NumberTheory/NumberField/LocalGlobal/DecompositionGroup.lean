@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
@@ -89,6 +90,8 @@ available in the `AdicCompletionExtension` scope.
   group is trivial when `L` is generated over `K` by elements whose images in `L_w` come from
   `K_v`; for `L/K` Galois the local degree is then one
   (`IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_adjoin_eq_top`).
+* `AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion`: if the normal
+  extension `L/K` embeds into `K_v` over `K`, then its decomposition groups above `v` are trivial.
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_stabilizer_eq_bot`,
   `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_bijective_of_stabilizer_eq_bot`, and
   `HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_stabilizer_eq_bot`: for `L/K`
@@ -414,6 +417,19 @@ theorem stabilizer_eq_bot_of_adjoin_eq_top {s : Set L} (hs : IntermediateField.a
   rw [eq_bot_iff, ← IntermediateField.fixingSubgroup_top, ← hs,
     ← IntermediateField.le_fixedField_iff_le_fixingSubgroup, IntermediateField.adjoin_le_iff]
   exact fun x hx τ ↦ apply_eq_self_of_algebraMap_mem_range τ (h x hx)
+
+/-- **An extension that embeds into `K_v` splits completely at `v`.** If the normal extension `L/K`
+has a `K`-embedding `L → K_v`, then the decomposition group of every place `w` of `L` above `v` is
+trivial. -/
+theorem _root_.AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion [Normal K L]
+    (j : L →ₐ[K] v.adicCompletion K) :
+    MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥ := by
+  -- The embeddings of `L` into `L_w` through `K_v` and through `L` differ by an automorphism.
+  obtain ⟨h, hh⟩ :=
+    ((IsScalarTower.toAlgHom K (v.adicCompletion K) (w.adicCompletion L)).comp
+      j).exists_comp_eq_of_normal (IsScalarTower.toAlgHom K L (w.adicCompletion L))
+  exact stabilizer_eq_bot_of_adjoin_eq_top (v := v) (IntermediateField.adjoin_univ K L)
+    fun x _ ↦ ⟨j (h x), DFunLike.congr_fun hh x⟩
 
 /-! ### The decomposition group is the local Galois group -/
 

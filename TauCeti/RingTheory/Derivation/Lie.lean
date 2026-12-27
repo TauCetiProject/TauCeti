@@ -29,6 +29,8 @@ is, an `R`-derivation of `S`.
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.iterate_apply`: iterates of a compatible derivation pair intertwine
+  `algebraMap R S`.
 * `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
   by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
 * `Derivation.Compatible.apply_algebraMap_eq`: two compatible lifts of the same base derivation
@@ -127,6 +129,11 @@ theorem Compatible.subRelative_apply (P Q : Derivation.couple k R S) (h : P.val.
     (s : S) :
     Compatible.subRelative P Q h s = P.val.1 s - Q.val.1 s :=
   Derivation.subRelative_apply P.val.1 Q.val.1 (Compatible.apply_algebraMap_eq P Q h) s
+
+/-- Iterates of a compatible derivation pair intertwine `algebraMap R S`. -/
+theorem Compatible.iterate_apply (P : Derivation.couple k R S) (n : ℕ) (r : R) :
+    P.val.1^[n] (algebraMap R S r) = algebraMap R S (P.val.2^[n] r) :=
+  (Function.Semiconj.iterate_right (fun a ↦ (Compatible.apply P a).symm) n r).symm
 
 end Compatible
 

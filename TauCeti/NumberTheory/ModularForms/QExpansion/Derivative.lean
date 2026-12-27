@@ -18,7 +18,9 @@ upper-half-plane derivative multiplied by the width. The basic cusp-function API
 remains independent of the normalized derivative and its modular-form notation.
 
 The first and iterated Euler formulas at `q = 𝕢 h τ` describe the cusp-coordinate
-chain rule. The width-two nome bridge is in `JacobiTheta/HeatEquation`.
+chain rule. The width-two nome specialization is
+`TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`, in
+`TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.CuspLocal`.
 
 The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
@@ -83,41 +85,16 @@ theorem Periodic.eulerDeriv_eulerDeriv_of_comp_qParam_eventuallyEq
     funext fun z ↦ by
       simpa only [smul_eq_mul, mul_comm] using
         (hQ z).deriv_comp (F := G) (mul_ne_zero (hq z) hc)
-  have hdg : deriv g =ᶠ[𝓝 a] fun z ↦ deriv G (Q z) * (Q z * c) := by
-    exact heq.deriv.symm.trans (hder ▸ EventuallyEq.rfl)
-  by_cases hG : DifferentiableAt ℂ (deriv G) (Q a)
-  · have hsecond : deriv (deriv g) a =
-        deriv (deriv G) (Q a) * (Q a * c) * (Q a * c) +
-          deriv G (Q a) * (Q a * c * c) := by
-      rw [hdg.deriv_eq]
-      exact ((hG.hasDerivAt.comp a (hQ a).hasDerivAt).mul
-        ((hQ a).hasDerivAt.mul_const c)).deriv
-    have hθ : deriv (eulerDeriv G) (Q a) = deriv G (Q a) + Q a * deriv (deriv G) (Q a) := by
-      exact deriv_eulerDeriv hG
-    rw [eulerDeriv_apply, smul_eq_mul]
-    -- `Q` is the local name of the q-parameter; expose that name in the goal.
-    change Q a * deriv (eulerDeriv G) (Q a) = _
-    rw [hθ, hsecond]
-    dsimp [c]
+  have htheta : eulerDeriv G ∘ Q =ᶠ[𝓝 a] fun z ↦ c⁻¹ * deriv g z := by
+    filter_upwards [heq.deriv] with z hz
+    rw [Function.comp_apply, eulerDeriv_apply, smul_eq_mul, ← hz, hder]
     field_simp
-    ring
-  · have hθ := mt (differentiableAt_deriv_of_eulerDeriv (hq a)) hG
-    have hgg : ¬ DifferentiableAt ℂ (deriv g) a := by
-      intro ht
-      have hp : DifferentiableAt ℂ (fun z ↦ deriv G (Q z) * (Q z * c)) a :=
-        ht.congr_of_eventuallyEq hdg.symm
-      have hr := hp.div ((hQ a).hasDerivAt.differentiableAt.mul_const c)
-        (mul_ne_zero (hq a) hc)
-      have hcomp : DifferentiableAt ℂ (deriv G ∘ Q) a := by
-        apply hr.congr_of_eventuallyEq
-        filter_upwards [(hQ a).hasDerivAt.continuousAt.eventually_ne (hq a)] with z hz
-        simp [Function.comp_apply, hz, hc]
-      exact hG (((hQ a).differentiableAt_comp_iff (mul_ne_zero (hq a) hc)).mp hcomp)
-    rw [eulerDeriv_apply, smul_eq_mul]
-    -- `Q` is the local name of the q-parameter; expose that name in the goal.
-    change Q a * deriv (eulerDeriv G) (Q a) = _
-    rw [deriv_zero_of_not_differentiableAt hθ, deriv_zero_of_not_differentiableAt hgg,
-      mul_zero, mul_zero]
+  have hsecond := (hQ a).deriv_comp (F := eulerDeriv G) (mul_ne_zero (hq a) hc)
+  rw [htheta.deriv_eq, deriv_const_mul_field] at hsecond
+  rw [eulerDeriv_apply, smul_eq_mul]
+  dsimp [Q, c] at hsecond ⊢
+  field_simp at hsecond ⊢
+  rw [hsecond]
 
 end TauCeti
 

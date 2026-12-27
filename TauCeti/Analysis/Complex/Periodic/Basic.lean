@@ -42,6 +42,10 @@ function of nonzero width `h` factors through its cusp function along the parame
   `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
   `Function.Periodic.norm_qParam_lt_iff`.
 * `TauCeti.Periodic.norm_qParam_mul`: `‖𝕢 h (s * z)‖ = e^{-2π (Re s Im z + Im s Re z) / h}`.
+* `TauCeti.Periodic.qParam_intCast_add_mul`: `𝕢 h ((k + s) * z) = 𝕢 h (s * z) * 𝕢 h z ^ k`.
+* `TauCeti.Periodic.norm_qParam_ofReal_mul_le_exp`,
+  `TauCeti.Periodic.norm_qParam_ofReal_mul_le_exp_max`: bounds for `‖𝕢 h (α * z)‖`, `α` real, on a
+  half-plane `y₀ ≤ Im z` (for `0 ≤ α` and `0 ≤ h`) and on a strip `y₀ ≤ Im z ≤ y₁`.
 * `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div`,
   `TauCeti.Periodic.exp_two_pi_mul_I_mul_natCast_mul_I_mul_div`: the `n`-th term
   `exp (2 π I n z / h)` of a `q`-series has norm `e^{-2π n Im z / h}`, and on the imaginary axis
@@ -101,6 +105,12 @@ theorem qParam_add (z w : ℂ) : 𝕢 h (z + w) = 𝕢 h z * 𝕢 h w := by
   congr 1
   ring
 
+/-- The cusp coordinates of opposite arguments multiply to one. -/
+@[simp]
+theorem qParam_neg_mul_self (z : ℂ) : 𝕢 h (-z) * 𝕢 h z = 1 := by
+  rw [← qParam_add, neg_add_cancel]
+  simp [Function.Periodic.qParam]
+
 /-- The local parameter `𝕢 h` has period `h`. -/
 theorem periodic_qParam (h : ℝ) : Function.Periodic (𝕢 h) h := fun z ↦ by
   rcases eq_or_ne h 0 with rfl | hh
@@ -138,6 +148,33 @@ the height `Im z` and the imaginary part of `s` the horizontal coordinate `Re z`
 theorem norm_qParam_mul (h : ℝ) (s z : ℂ) :
     ‖𝕢 h (s * z)‖ = Real.exp (-2 * π * (s.re * z.im + s.im * z.re) / h) := by
   rw [norm_qParam, mul_im]
+
+/-- Adding an integer to the exponent `s` of the shifted monomial `𝕢 h (s * z)` multiplies it by
+the corresponding integer power of the local parameter. -/
+theorem qParam_intCast_add_mul (k : ℤ) (s z : ℂ) :
+    𝕢 h ((k + s) * z) = 𝕢 h (s * z) * 𝕢 h z ^ k := by
+  rw [qParam_zpow, qParam, qParam, ← Complex.exp_add]
+  congr 1
+  ring
+
+/-- For a nonnegative real exponent `α` and nonnegative width, the shifted monomial `𝕢 h (α * z)` is
+bounded on the half-plane `y₀ ≤ Im z` by its modulus `e^{-2π α y₀ / h}` at height `y₀`. -/
+theorem norm_qParam_ofReal_mul_le_exp (hh : 0 ≤ h) {α y₀ : ℝ} (hα : 0 ≤ α) {z : ℂ}
+    (hz : y₀ ≤ z.im) : ‖𝕢 h (α * z)‖ ≤ Real.exp (-2 * π * (α * y₀) / h) := by
+  rw [norm_qParam, im_ofReal_mul, Real.exp_le_exp]
+  refine div_le_div_of_nonneg_right ?_ hh
+  nlinarith [Real.pi_pos, mul_le_mul_of_nonneg_left hz hα]
+
+/-- For a real exponent `α` of any sign, the shifted monomial `𝕢 h (α * z)` is bounded on the
+horizontal strip `y₀ ≤ Im z ≤ y₁` by the larger of its moduli at the heights `y₀` and `y₁`. -/
+theorem norm_qParam_ofReal_mul_le_exp_max (h α : ℝ) {y₀ y₁ : ℝ} {z : ℂ}
+    (hz : z.im ∈ Set.Icc y₀ y₁) :
+    ‖𝕢 h (α * z)‖ ≤ Real.exp (max (-2 * π * (α * y₀) / h) (-2 * π * (α * y₁) / h)) := by
+  have hlin (y : ℝ) : -2 * π * (α * y) / h = -2 * π * α / h * y := by ring
+  rw [norm_qParam, im_ofReal_mul, Real.exp_le_exp, hlin, hlin, hlin]
+  rcases le_total 0 (-2 * π * α / h) with hc | hc
+  · exact le_max_of_le_right (mul_le_mul_of_nonneg_left hz.2 hc)
+  · exact le_max_of_le_left (mul_le_mul_of_nonpos_left hz.1 hc)
 
 /-- The `n`-th term `exp (2 π I n z / h)` of a `q`-series of width `h` has norm
 `e^{-2π n Im z / h}`. -/

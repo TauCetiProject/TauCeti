@@ -132,28 +132,16 @@ theorem ContMDiffOn.exists_normalFormAt [CompleteSpace E] (hf : ContMDiffOn I J 
       HasMFDerivAt J 𝓘(𝕜, E') h.codChart (f x) (.id 𝕜 E') ∧
       h.normalForm.linear = mfderiv I J f x ∧ h.normalForm.coimage = C ∧
       h.normalForm.cokernel = Q := by
-  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
-  -- Read `f` in the preferred extended charts, as `g`, on an open set `t` around the chart image
-  -- of `x`, and apply the normal form theorem on Banach spaces to `g`.
-  set g := writtenInExtChartAt I J x f with hg
-  let t := (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := ⟨mem_extChartAt_target x, by simp [hx]⟩
-  have hgt : ContDiffOn 𝕜 n g t := (contMDiffOn_iff.mp hf).2 x (f x)
-  -- On a boundaryless model, the derivative of `f` at `x` is the derivative of `g`.
-  have hderiv : fderiv 𝕜 g (extChartAt I x x) = mfderiv I J f x :=
-    ((hf.contMDiffAt (hs.mem_nhds hx)).mdifferentiableAt hn0).fderiv_writtenInExtChartAt
-  have hgx : g (extChartAt I x x) = extChartAt J (f x) (f x) := by
-    simp only [hg, writtenInExtChartAt, Function.comp_apply, extChartAt_to_inv]
+  -- Read `f` in the preferred extended charts on an open set `t` around the chart image of `x`,
+  -- where its derivative is `mfderiv I J f x`, and apply the normal form theorem on Banach spaces.
+  obtain ⟨t, ht, hxt, hts, hgt, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) BoundarylessManifold.isInteriorPoint
   rw [← hderiv] at hT hC hQ ⊢
   obtain ⟨κ, ρ, A, hκx, hκt, hκ0, hκd, -, hρ0, hρd, hAl, hAc, hAk, hmaps, hκA, heq⟩ :=
     hgt.exists_normalForm ht hxt hn hT hC hQ
-  rw [hgx] at hρ0 hρd
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hρ0 hρd
   obtain ⟨h, hdom, hcod, hA⟩ := exists_normalFormAt_of_writtenInExtChartAt hκx hκ0 hρ0
-    (hκt.trans fun _ hz ↦ hz.2.2) hmaps hκA heq
+    ((hκt.trans hts).trans fun _ hz ↦ hz.2.2) hmaps hκA heq
   -- The extended charts have the identity as derivative at their centres, and so do `κ`, `ρ`.
   refine ⟨h, ?_, ?_, hA ▸ hAl, hA ▸ hAc, hA ▸ hAk⟩
   · rw [hdom, PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph,

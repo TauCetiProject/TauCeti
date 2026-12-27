@@ -55,8 +55,15 @@ Two zero-shaped families are used in the switching arguments for potential autom
 
 * `TauCeti.Dwork.card_indexSet`: `#B(a) = N - #{a_j}`.
 * `TauCeti.Dwork.sum_indexSet`: for odd `N`, `∑ B(a)` is the sum of the distinct values of `a`.
+* `TauCeti.Dwork.prod_image_add_mul_prod_indexSet_sub`: for every `b`, the residues `b - b'`,
+  `b' ∈ B(a)`, and `b + v`, `v` a value of `a`, run once through `ℤ/Nℤ`.
 * `TauCeti.Dwork.ZeroShapedDatum.card_image`: a zero-shaped datum of rank `n` takes `N - n`
   distinct values.
+* `TauCeti.Dwork.ZeroShapedDatum.prod_apply_eq_pow_mul_prod_image`,
+  `ZeroShapedDatum.prod_add_mul_prod_indexSet_sub`: for a zero-shaped datum of rank `n`,
+  `∏_j f(a_j) = f(0)^n ∏_v f(v)` over the distinct values `v`, and
+  `∏_j f(a_j + b) · ∏_{b' ∈ B(a)} f(b - b') = f(b)^n ∏_u f(u)`; these compute products of Gauss sums
+  over the eigenlines of a Dwork motive.
 * `TauCeti.Dwork.ZeroShapedDatum.card_indexSet`, `ZeroShapedDatum.zero_notMem_indexSet`,
   `ZeroShapedDatum.sum_indexSet`: its index set has `n` elements, avoids `0`, and sums to zero.
 * `TauCeti.Dwork.card_selfDualIndexSet`, `TauCeti.Dwork.neg_mem_selfDualIndexSet`,
@@ -134,6 +141,16 @@ theorem sum_indexSet_eq_sum (hN : Odd N) (h : Set.InjOn a {j | a j ≠ 0}) :
   exact sum_image_of_pairwise_eq_zero fun i _ j _ hij he ↦
     by_contra fun h0 ↦ hij (h h0 (fun h' ↦ h0 (he.trans h')) he)
 
+/-- **Splitting `ℤ/Nℤ` along an index set.** For every `b`, the residues `b - b'` with
+`b' ∈ B(a)` and `b + v` with `v` a value of `a` run once through `ℤ/Nℤ`, since the complement of
+`B(a)` is the set of negatives of the values of `a`. -/
+theorem prod_image_add_mul_prod_indexSet_sub {M : Type*} [CommMonoid M] (f : ZMod N → M)
+    (a : ι → ZMod N) (b : ZMod N) :
+    (∏ v ∈ univ.image a, f (v + b)) * ∏ b' ∈ indexSet a, f (b - b') = ∏ u, f u := by
+  rw [← (Equiv.subLeft b).prod_comp, ← prod_compl_mul_prod (indexSet a), indexSet_eq_compl,
+    compl_compl, prod_image fun x _ y _ h ↦ neg_injective h]
+  simp [sub_neg_eq_add, add_comm]
+
 end IndexSet
 
 /-! ### Zero-shaped data -/
@@ -183,6 +200,29 @@ theorem card_image : #(univ.image D.a) = N - n := by
   simp only [ne_eq] at hsplit ⊢
   omega
 
+/-- **Products over the entries of a zero-shaped datum.** For a zero-shaped datum of rank `n`,
+`∏_j f(a_j) = f(0)^n · ∏_v f(v)`, the last product running over the distinct values `v` of `a`:
+the value `0` occurs `n + 1` times and every other value once. -/
+theorem prod_apply_eq_pow_mul_prod_image {M : Type*} [CommMonoid M] (f : ZMod N → M) :
+    ∏ j, f (D.a j) = f 0 ^ n * ∏ v ∈ univ.image D.a, f v := by
+  have h0 : (0 : ZMod N) ∈ univ.image D.a :=
+    let ⟨j₀, hj₀⟩ := D.exists_eq_zero
+    hj₀ ▸ mem_image_of_mem D.a (mem_univ j₀)
+  have hcard : ∀ v ∈ univ.image D.a, #{j | D.a j = v} = if v = 0 then n + 1 else 1 := by
+    intro v hv
+    split_ifs with h
+    · exact h ▸ D.card_zero
+    · obtain ⟨j, -, rfl⟩ := mem_image.1 hv
+      refine card_eq_one.2 ⟨j, eq_singleton_iff_unique_mem.2 ⟨by simp, fun i hi ↦ ?_⟩⟩
+      have hi : D.a i = D.a j := (mem_filter.1 hi).2
+      exact D.injOn_nonzero (by simpa [hi] using h) h hi
+  have hpow : ∀ v ∈ univ.image D.a,
+      f v ^ #{j | D.a j = v} = (if v = 0 then f v ^ n else 1) * f v := by
+    intro v hv
+    rw [hcard v hv]
+    split_ifs <;> simp [pow_succ]
+  rw [prod_comp, prod_congr rfl hpow, prod_mul_distrib, prod_ite_eq', ite_eq_left h0]
+
 variable [NeZero N]
 
 /-- The index set `B(a) = {b : b + a_j ≠ 0 for every j}` of a zero-shaped datum. -/
@@ -205,6 +245,16 @@ theorem zero_notMem_indexSet : (0 : ZMod N) ∉ D.indexSet := by
   obtain ⟨j, hj⟩ := D.exists_eq_zero
   rw [indexSet_def]
   exact Dwork.zero_notMem_indexSet hj
+
+/-- **The index-set product identity of a zero-shaped datum.** For a zero-shaped datum of rank `n`
+with index set `B` and every `b ∈ ℤ/Nℤ`,
+`∏_j f(a_j + b) · ∏_{b' ∈ B} f(b - b') = f(b)^n · ∏_u f(u)`. Multiplied over `b ∈ B`, with `f`
+Qian's normalised Gauss sum, this gives `TauCeti.Dwork.zeroShaped_gauss_product`. -/
+theorem prod_add_mul_prod_indexSet_sub {M : Type*} [CommMonoid M] (f : ZMod N → M)
+    (b : ZMod N) :
+    (∏ j, f (D.a j + b)) * ∏ b' ∈ D.indexSet, f (b - b') = f b ^ n * ∏ u, f u := by
+  rw [D.prod_apply_eq_pow_mul_prod_image fun v ↦ f (v + b), zero_add, mul_assoc,
+    D.indexSet_def, prod_image_add_mul_prod_indexSet_sub]
 
 /-- For odd `N`, the index set of a zero-shaped datum sums to zero. -/
 theorem sum_indexSet (hN : Odd N) : ∑ b ∈ D.indexSet, b = 0 := by

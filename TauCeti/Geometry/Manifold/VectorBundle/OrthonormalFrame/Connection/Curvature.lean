@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Connection.Associated
 import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # The curvature of the connection form of a metric connection
@@ -46,7 +49,9 @@ orthonormal frame `s`,
 
 (`CovariantDerivative.curvatureOperator_eq_frame_gaugeCurvature_orthonormalFrameConnectionForm`):
 in the frame, the curvature of `∇` is the curvature form of `ω` pulled back along `s`, a
-skew-adjoint endomorphism of `V`.
+skew-adjoint endomorphism of `V`. In particular `(s^* F_ω)(a, b) = 0` for tangent vectors `a` and
+`b` at `x` with `R^∇(a, b) = 0`
+(`CovariantDerivative.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero`).
 
 For the Levi-Civita connection of a Riemannian manifold, which is metric-compatible, `ω` is the
 Levi-Civita connection form on the orthonormal frame bundle, and its curvature form is the
@@ -64,6 +69,10 @@ All in the namespace `CovariantDerivative`:
   on sections of `Fr(E) ×_{O(V)} V`.
 * `curvatureOperator_eq_frame_gaugeCurvature_orthonormalFrameConnectionForm`: in a local
   orthonormal frame `s`, the curvature of `∇` is the curvature form of `ω` pulled back along `s`.
+* `mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero`: that pulled back curvature
+  form vanishes on every pair of tangent vectors on which the curvature of `∇` does.
+* `exists_bracket_mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero`: the same, with
+  the Lie bracket supplied, for use at a concrete model fibre `V`.
 
 ## References
 
@@ -248,5 +257,70 @@ theorem curvatureOperator_eq_frame_gaugeCurvature_orthonormalFrameConnectionForm
     associatedLinearIsometryEquiv_mk]
   -- The Lie algebra of the orthogonal group acts on `V` by skew-adjoint endomorphisms.
   exact congrArg (s x).frame (fundamentalLinearMap_unitary_apply _ _)
+
+/-- **The curvature form of a metric connection vanishes in the flat directions of the
+connection.** Let `ω` be the connection form of `∇` on the orthonormal frame bundle, with curvature
+`F_ω = dω + ½ [ω ∧ ω]` computed with the Lie bracket `β` of the Lie algebra of the orthogonal
+group, and let `s` be a family of orthonormal frames of `E`, `C²` at `x` as a section of the frame
+bundle. If the curvature tensor of `∇` satisfies `R^∇(a, b) = 0` for two tangent vectors `a` and
+`b` at `x`, then `(s^* F_ω)(a, b) = 0`. -/
+theorem mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero
+    (hcov : cov.IsMetricCompatible) (β : 𝔬(V) →L[ℝ] 𝔬(V) →L[ℝ] 𝔬(V))
+    (hβ : ∀ a b : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)),
+      β a b = ⁅a, b⁆)
+    {s : ∀ y, Fiber ℝ F E V y} {x : B} {a b : TangentSpace IB x}
+    (hs : ContMDiffAt IB (IB.prod (Unitary.model (V →L[ℝ] V))) 2
+      (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, s y⟩) x)
+    (h : cov.curvatureTensor x a b = 0) :
+    mpullback (F := 𝔬(V)) IB (IB.prod (Unitary.model (V →L[ℝ] V)))
+      (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, s y⟩)
+      (gaugeCurvature β (cov.orthonormalFrameConnectionForm V hcov)).val x ![a, b] = 0 := by
+  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ a
+  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ b
+  -- An element of the Lie algebra vanishes if it annihilates every vector `v`; extend the vector
+  -- `s x v` to a smooth section of `E`.
+  refine (Unitary.lieAlgebraEquiv (V →L[ℝ] V)).injective ((Subtype.ext
+    (ContinuousLinearMap.ext fun v ↦ (s x).frame.injective ?_)).trans (map_zero _).symm)
+  obtain ⟨τ, hτ, hτx⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ ((s x).frame v)
+  have key := cov.curvatureOperator_eq_frame_gaugeCurvature_orthonormalFrameConnectionForm hcov β
+    hβ hs isOpen_univ (Set.mem_univ x) hτ.contMDiffOn ((hX x).mdifferentiableAt (by simp))
+    ((hY x).mdifferentiableAt (by simp))
+  rw [← cov.curvatureTensor_apply x hX hY hτ, h, hτx, LinearIsometryEquiv.symm_apply_apply] at key
+  simpa using key.symm
+
+variable (V) in
+/-- **The curvature form of a metric connection vanishes in the flat directions of the
+connection**, with the Lie bracket supplied. The Lie bracket of the Lie algebra of the orthogonal
+group `O(V)`, read on its model space, is a continuous bilinear map `β`, and the curvature form of
+the connection form of `∇` computed with `β`, pulled back along a family `t` of orthonormal frames
+that is `C²` at `x`, vanishes on every pair of tangent vectors on which the curvature of `∇` does.
+
+This is `mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero` with `β` and its bracket
+identity provided by the lemma. Use it at a concrete `V` such as `EuclideanSpace ℝ (Fin n)`: there,
+synthesising the Lie group instance of `O(V)` and checking the bracket identity against the
+expected type at the call site time out, whereas for a general `V` both are cheap. -/
+theorem exists_bracket_mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero
+    (hcov : cov.IsMetricCompatible) :
+    ∃ β : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
+        GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
+          GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)),
+      (∀ a b, β a b = ⁅a, b⁆) ∧
+      ∀ (t : ∀ y, Fiber ℝ F E V y) (x : B) (a b : TangentSpace IB x),
+        ContMDiffAt IB (IB.prod (Unitary.model (V →L[ℝ] V))) 2
+          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
+            ⟨y, t y⟩) x →
+        cov.curvatureTensor x a b = 0 →
+        mpullback (F := GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)))
+          IB (IB.prod (Unitary.model (V →L[ℝ] V)))
+          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, t y⟩)
+          (gaugeCurvature β (cov.orthonormalFrameConnectionForm V hcov)).val x ![a, b] = 0 := by
+  have : LieGroup (Unitary.model (V →L[ℝ] V)) (minSmoothness ℝ 3) (unitary (V →L[ℝ] V)) := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have hβ := GroupLieAlgebra.bracketCLM_apply (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
+    (unitary (V →L[ℝ] V))
+  exact ⟨GroupLieAlgebra.bracketCLM (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
+    (unitary (V →L[ℝ] V)), hβ, fun t x a b ht h ↦
+      cov.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero hcov _ hβ ht h⟩
 
 end CovariantDerivative

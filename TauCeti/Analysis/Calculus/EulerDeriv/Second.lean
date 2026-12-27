@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -86,17 +85,4 @@ theorem eulerDeriv_of_comp_eventuallyEq {𝕜 E : Type*} [NontriviallyNormedFiel
   rw [eulerDeriv_apply, ← hcomp.deriv_eq, (hF.hasDerivAt.scomp x hX.hasDerivAt).deriv]
   simp only [eulerDeriv_apply, smul_eq_mul, smul_smul]
 end EulerOperator
-end TauCeti
-
-namespace TauCeti
-
-/-- Away from zero, differentiability of the Euler derivative implies differentiability
-of the derivative itself. -/
-theorem differentiableAt_deriv_of_eulerDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {G : 𝕜 → 𝕜} {q : 𝕜} (hq : q ≠ 0)
-    (ht : DifferentiableAt 𝕜 (eulerDeriv G) q) : DifferentiableAt 𝕜 (deriv G) q := by
-  apply (ht.div differentiableAt_id hq).congr_of_eventuallyEq
-  filter_upwards [eventually_ne_nhds hq] with z hz
-  simp [eulerDeriv_def, smul_eq_mul, hz]
-
 end TauCeti

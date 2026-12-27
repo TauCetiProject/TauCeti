@@ -46,6 +46,7 @@ theorems, such as elliptic regularity, give smooth solutions.
   distribution is a function smooth on `Ω`.
 * `Distribution.singularSupport_mapCLM_subset`: a continuous linear map of the values does not
   enlarge the singular support.
+* `Distribution.singularSupport_conj`: complex conjugation preserves the singular support.
 
 ## References
 
@@ -221,6 +222,15 @@ theorem singularSupport_mapCLM_subset {F' : Type*} [NormedAddCommGroup F'] [Norm
   -- Without completeness every integral in `F` is `0`, so `T`, hence `A ∘ T`, vanishes near `x`.
   refine ⟨U, hU, hxU, fun _ ↦ 0, contDiffOn_const, fun φ hφ ↦ ?_⟩
   simp [mapCLM_apply, hT φ hφ, integral_of_not_completeSpace hF]
+
+/-- Complex conjugation does not change the singular support of a complex distribution. -/
+@[simp]
+theorem singularSupport_conj (T : 𝓓'(Ω, ℂ)) :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).singularSupport = T.singularSupport :=
+  (singularSupport_mapCLM_subset _ T).antisymm (by
+    simpa only [mapCLM_conj_mapCLM_conj] using
+      singularSupport_mapCLM_subset Complex.conjCLE.toContinuousLinearMap
+        (mapCLM Complex.conjCLE.toContinuousLinearMap T))
 
 /-! ### The distribution is a smooth function off its singular support -/
 

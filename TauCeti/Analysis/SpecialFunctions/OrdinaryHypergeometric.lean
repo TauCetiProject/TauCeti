@@ -684,17 +684,18 @@ end TauCeti
 namespace TauCeti
 
 /-- The native series totalization is zero beyond the convergence radius. -/
-theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {a b c z : ℂ}
-    (habc : ∀ n : ℕ, (n : ℂ) ≠ -a ∧ (n : ℂ) ≠ -b ∧ (n : ℂ) ≠ -c)
-    (hz : 1 < ‖z‖) : ordinaryHypergeometric a b c z = 0 := by
+theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {𝕂 𝔸 : Type*} [RCLike 𝕂]
+    [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] {a b c : 𝕂} {z : 𝔸}
+    (habc : ∀ n : ℕ, (n : 𝕂) ≠ -a ∧ (n : 𝕂) ≠ -b ∧ (n : 𝕂) ≠ -c)
+    (hz : 1 < ‖z‖) : (ordinaryHypergeometric a b c z : 𝔸) = 0 := by
   rw [ordinaryHypergeometric_eq_tsum]
   apply tsum_eq_zero_of_not_summable
   intro hs
   have hn := hs.tendsto_atTop_zero.norm
-  have hrad := (ordinaryHypergeometricSeries ℂ a b c).le_radius_of_tendsto
+  have hrad := (ordinaryHypergeometricSeries 𝔸 a b c).le_radius_of_tendsto
     (r := ‖z‖₊) (by simpa [ordinaryHypergeometricSeries,
       FormalMultilinearSeries.ofScalars_norm, norm_smul, norm_pow] using hn)
-  rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c habc] at hrad
+  rw [ordinaryHypergeometricSeries_radius_eq_one 𝔸 a b c habc] at hrad
   have hle : ‖z‖ ≤ 1 := by exact_mod_cast hrad
   exact not_le_of_gt hz hle
 

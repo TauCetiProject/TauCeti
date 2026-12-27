@@ -7,12 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.Charpoly.Dual
 public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -33,8 +36,8 @@ the range of `p(g)`. When `B` is right-separating, `g` is determined by `f`
 eigenspaces:
 
 * `B` pairs the generalized `μ`-eigenspace of `f` to zero against the generalized `ν`-eigenspace
-  of `g` whenever `μ - ν` is a unit (`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`),
-  and more generally kills `ker p(f) × ker q(g)` for coprime polynomials `p`, `q`;
+  of `g` whenever `μ - ν` is regular (`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`),
+  and kills `ker p(f) × ker q(g)` for coprime polynomials `p`, `q`;
 * when `B` is nondegenerate and `M` is Artinian, the kernel-range decomposition of a
   sufficiently high power of `g - μ` gives a nondegenerate pairing between the maximal
   generalized `μ`-eigenspaces of `f` and of `g`
@@ -59,8 +62,8 @@ orthogonal Lie algebra. Its adjoint is `-f`, whose generalized `ν`-eigenspace i
 odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_neg`). Hence:
 
 * the generalized `μ`- and `ν`-eigenspaces of `f` are `B`-orthogonal unless `μ + ν = 0`
-  (when `μ + ν` is a unit; `LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`), so for
-  `2 μ` a unit the generalized `μ`-eigenspace is isotropic; likewise the vectors killed by powers
+  (when `μ + ν` is regular; `LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`), so for
+  `2 μ` regular the generalized `μ`-eigenspace is isotropic; likewise the vectors killed by powers
   of `p(f)` and of `q(f)` are `B`-orthogonal when `p` and `q(-X)` are coprime
   (`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_maxGenEigenspace_aeval`);
 * for a bilinear form `B`, `f` preserves the `B`-orthogonal complement of every submodule it
@@ -82,6 +85,10 @@ odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_ne
   the characteristic polynomial satisfies `χ_f(-X) = (-1)ⁿ χ_f(X)`
   (`LinearMap.IsSkewAdjoint.charpoly_comp_neg_X`): the eigenvalues of `f` come in pairs `±μ`
   with equal geometric and algebraic multiplicities.
+
+When `M` carries a `ℚ`-action, the exponentials of a nilpotent adjoint pair are adjoint
+(`LinearMap.IsAdjointPair.nilpotentExp`), so the exponential of a nilpotent skew-adjoint
+endomorphism preserves `B` (`LinearMap.IsSkewAdjoint.apply_nilpotentExp_apply_nilpotentExp`).
 
 For an anisotropic `B`, a vector killed by a power of an endomorphism `f` with
 `B (f x) y = c • B x (f y)` is killed by `f` (`LinearMap.apply_eq_zero_of_pow_apply_eq_zero`); this
@@ -206,6 +213,21 @@ theorem aeval (h : IsAdjointPair B B f g) (p : R[X]) :
     IsAdjointPair B B ⇑(aeval f p) ⇑(aeval g p) := fun a y ↦ by
   simpa [Polynomial.map_id] using B.apply_aeval_apply_eq_apply_aeval_map h p a y
 
+/-- The exponentials of a nilpotent adjoint pair are adjoint. No `ℚ`-action on the target of `B` is
+needed. -/
+theorem nilpotentExp [Module ℚ M] (h : IsAdjointPair B B f g) (hf : IsNilpotent f)
+    (hg : IsNilpotent g) : IsAdjointPair B B ⇑(IsNilpotent.exp f) ⇑(IsNilpotent.exp g) :=
+  fun x y ↦ by
+  obtain ⟨m, hm⟩ := hf
+  obtain ⟨n, hn⟩ := hg
+  -- `B` is balanced over `ℚ`, as it factors through the tensor product over `R`.
+  have hB (q : ℚ) (x y : M) : B (q • x) y = B x (q • y) := by
+    simpa only [TensorProduct.lift.tmul] using
+      congrArg (TensorProduct.lift B) (TensorProduct.smul_tmul (R := R) q x y)
+  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_left m n) hm),
+    IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_right m n) hn)]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, hB, h.pow _ x _, map_rat_smul]
+
 /-- **Adjoints are unique** for a right-separating bilinear map. -/
 theorem right_unique (hB : B.SeparatingRight) {g' : Module.End R M}
     (h : IsAdjointPair B B f g) (h' : IsAdjointPair B B f g') : g = g' :=
@@ -245,16 +267,28 @@ theorem apply_eq_zero_of_isCoprime (h : IsAdjointPair B B f g) {p q : R[X]}
   rw [hw', ← h.aeval p, hv, LinearMap.map_zero₂]
 
 /-- `B` pairs the generalized `μ`-eigenspace of `f` to zero against the generalized
-`ν`-eigenspace of its adjoint `g` when `μ - ν` is a unit. -/
+`ν`-eigenspace of its adjoint `g` when `μ - ν` is regular on the target of `B`, for instance a
+unit, or nonzero if the target is torsion-free over a domain. -/
 theorem apply_eq_zero_of_mem_genEigenspace (h : IsAdjointPair B B f g) {μ ν : R}
-    (hμν : IsUnit (μ - ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμν : IsSMulRegular M₂ (μ - ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ g.genEigenspace ν l) : B v w = 0 := by
-  obtain ⟨a, -, hv⟩ := Module.End.mem_genEigenspace.1 hv
-  obtain ⟨b, -, hw⟩ := Module.End.mem_genEigenspace.1 hw
-  refine h.apply_eq_zero_of_isCoprime ((isCoprime_X_sub_C_of_isUnit_sub hμν).pow (m := a) (n := b))
-    ?_ ?_
-  · simpa [Algebra.algebraMap_eq_smul_one] using hv
-  · simpa [Algebra.algebraMap_eq_smul_one] using hw
+  obtain ⟨a, -, ha⟩ := Module.End.mem_genEigenspace.1 hv
+  obtain ⟨b, -, hb⟩ := Module.End.mem_genEigenspace.1 hw
+  rw [mem_ker] at ha hb
+  clear hv hw
+  induction a generalizing v w b with
+  | zero => simp_all
+  | succ a iha =>
+    induction b generalizing w with
+    | zero => simp_all
+    | succ b ihb =>
+      -- By induction `B` vanishes on `(f v - μ • v, w)` and on `(v, g w - ν • w)`.
+      have h₁ := iha (by rwa [pow_succ, mul_apply_eq_comp] at ha) _ hb
+      have h₂ := ihb (by rwa [pow_succ, mul_apply_eq_comp] at hb)
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, map_sub,
+        map_smul] at h₁ h₂
+      refine hμν.right_eq_zero_of_smul ?_
+      rw [sub_smul, ← sub_eq_zero.1 h₁, ← sub_eq_zero.1 h₂, h v w, sub_self]
 
 section Fitting
 
@@ -375,6 +409,14 @@ theorem isAdjointPair_aeval (h : B.IsSkewAdjoint f) (p : R[X]) :
     IsAdjointPair B B ⇑(Polynomial.aeval f p) ⇑(Polynomial.aeval f (p.comp (-X))) := by
   simpa [aeval_comp] using IsAdjointPair.aeval (f := f) (g := -f) h p
 
+/-- The exponential of a nilpotent skew-adjoint endomorphism preserves `B`. The analogue for the
+analytic exponential is `LinearMap.IsSkewAdjoint.apply_exp_apply_exp`. -/
+theorem apply_nilpotentExp_apply_nilpotentExp [Module ℚ M] (h : B.IsSkewAdjoint f)
+    (hf : IsNilpotent f) (x y : M) :
+    B (IsNilpotent.exp f x) (IsNilpotent.exp f y) = B x y := by
+  rw [IsAdjointPair.nilpotentExp (g := -f) h hf hf.neg, ← mul_apply_eq_comp,
+    IsNilpotent.exp_neg_mul_exp_self hf, one_apply_eq_self]
+
 /-- For a skew-adjoint `f` and an odd polynomial `p`, `p(-X) = -p`, the endomorphism `p(f)` is
 skew-adjoint. -/
 theorem aeval_of_comp_neg_X_eq_neg (h : B.IsSkewAdjoint f) {p : R[X]} (hp : p.comp (-X) = -p) :
@@ -383,9 +425,9 @@ theorem aeval_of_comp_neg_X_eq_neg (h : B.IsSkewAdjoint f) {p : R[X]} (hp : p.co
   rwa [hp, map_neg] at h'
 
 /-- For a skew-adjoint `f`, `B` pairs the generalized `μ`- and `ν`-eigenspaces of `f` to zero
-when `μ + ν` is a unit. -/
+when `μ + ν` is regular on the target of `B`. -/
 theorem apply_eq_zero_of_mem_genEigenspace (h : B.IsSkewAdjoint f) {μ ν : R}
-    (hμν : IsUnit (μ + ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμν : IsSMulRegular M₂ (μ + ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ f.genEigenspace ν l) : B v w = 0 :=
   IsAdjointPair.apply_eq_zero_of_mem_genEigenspace (f := f) (g := -f) h (ν := -ν)
     (by simpa using hμν) hv (by simpa using hw)
@@ -411,10 +453,10 @@ theorem apply_eq_zero_of_mem_maxGenEigenspace_aeval (h : B.IsSkewAdjoint f) {p q
   · simpa using hv
   · simpa using hw
 
-/-- For a skew-adjoint `f` and `2 μ` a unit, `B` vanishes on the generalized `μ`-eigenspace of
-`f`. -/
+/-- For a skew-adjoint `f` and `2 μ` regular on the target of `B`, `B` vanishes on the generalized
+`μ`-eigenspace of `f`. -/
 theorem apply_eq_zero_of_mem_genEigenspace_self (h : B.IsSkewAdjoint f) {μ : R}
-    (hμ : IsUnit (2 * μ)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμ : IsSMulRegular M₂ (2 * μ)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ f.genEigenspace μ l) : B v w = 0 :=
   h.apply_eq_zero_of_mem_genEigenspace (by rwa [← two_mul]) hv hw
 
