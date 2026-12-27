@@ -38,6 +38,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
 * `TauCeti.IsCopula.frechetLower_le_measureReal_Iic`: the lower bound `W(u) ≤ C(u)` for a copula
   `C`, at every `u` with all coordinates at most `1`;
+* `TauCeti.IsCopulaOf.isProbabilityMeasure`: every measure admitting a copula is a probability
+  measure;
 * `TauCeti.IsCopula.map_comp` and `MeasureTheory.Measure.measureReal_map_comp_equiv_Iic`:
   reindexing the coordinates keeps a copula a copula, and along a bijection it reindexes the
   joint distribution function;
@@ -272,6 +274,45 @@ theorem IsCopula.frechetLower_le_measureReal_Iic {C : Measure (ι → ℝ)} (hC 
   rcases le_total 0 (u i) with h | h
   · exact (hC.cdf_map_eval i ⟨h, hu i⟩).ge
   · exact h.trans (cdf_nonneg _ _)
+
+omit [Fintype ι] in
+open Filter Topology in
+/-- Every measure `ν` on `ι → ℝ` that admits a copula is a probability measure. -/
+theorem IsCopulaOf.isProbabilityMeasure [Finite ι] {C ν : Measure (ι → ℝ)}
+    (h : IsCopulaOf C ν) : IsProbabilityMeasure ν := by
+  have := Fintype.ofFinite ι
+  have := h.isCopula.isProbabilityMeasure
+  let u : ℕ → ι → ℝ := fun n i ↦ cdf (ν.map fun y ↦ y i) (n : ℝ)
+  have hu : ∀ i, Tendsto (fun n ↦ u n i) atTop (𝓝 1) :=
+    fun i ↦ (tendsto_cdf_atTop _).comp tendsto_natCast_atTop_atTop
+  have hsum : Tendsto (fun n ↦ ∑ i, u n i - ((Fintype.card ι : ℝ) - 1)) atTop (𝓝 1) := by
+    have h1 : (∑ _i : ι, (1 : ℝ)) - ((Fintype.card ι : ℝ) - 1) = 1 := by simp
+    simpa [h1] using
+      (tendsto_finsetSum Finset.univ fun i _ ↦ hu i).sub_const ((Fintype.card ι : ℝ) - 1)
+  have hreal : Tendsto (fun n : ℕ ↦ ν.real (Iic (fun _ : ι ↦ (n : ℝ)))) atTop (𝓝 1) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le hsum tendsto_const_nhds (fun n ↦ ?_)
+      (fun n ↦ ?_)
+    · rw [h.measureReal_Iic]
+      have hlb := h.isCopula.frechetLower_le_measureReal_Iic (u := u n) fun i ↦ cdf_le_one _ _
+      rw [frechetLower_def] at hlb
+      exact (le_max_left _ _).trans hlb
+    · rw [h.measureReal_Iic]
+      exact (measureReal_mono (subset_univ _)).trans_eq probReal_univ
+  have hev : ∀ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (ν.real (Iic (fun _ : ι ↦ (n : ℝ)))) = ν (Iic (fun _ : ι ↦ (n : ℝ))) := by
+    filter_upwards [hreal.eventually (Ioi_mem_nhds zero_lt_one)] with n hn
+    exact ENNReal.ofReal_toReal fun htop ↦ by simp [measureReal_def, htop] at hn
+  have hto1 : Tendsto (fun n : ℕ ↦ ν (Iic (fun _ : ι ↦ (n : ℝ)))) atTop (𝓝 1) := by
+    simpa using (ENNReal.continuous_ofReal.continuousAt.tendsto.comp hreal).congr' hev
+  have hunion : (⋃ n : ℕ, Iic (fun _ : ι ↦ (n : ℝ))) = univ := by
+    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨Finset.univ.sup fun i ↦ ⌈y i⌉₊, fun i ↦ ?_⟩
+    exact (Nat.le_ceil (y i)).trans
+      (Nat.cast_le.2 (Finset.le_sup (f := fun j ↦ ⌈y j⌉₊) (Finset.mem_univ i)))
+  have hmono : Monotone (fun n : ℕ ↦ Iic (fun _ : ι ↦ (n : ℝ))) :=
+    fun _ _ hmn _ hy i ↦ (hy i).trans (Nat.cast_le.2 hmn)
+  have htouniv : Tendsto (fun n : ℕ ↦ ν (Iic (fun _ : ι ↦ (n : ℝ)))) atTop (𝓝 (ν univ)) := by
+    simpa [Function.comp_def, hunion] using tendsto_measure_iUnion_atTop (μ := ν) hmono
+  exact ⟨tendsto_nhds_unique htouniv hto1⟩
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
