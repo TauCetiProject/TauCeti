@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 
 /-!
@@ -39,20 +40,6 @@ theorem hasSphericalCharacter_coind [Nontrivial A] :
   nontrivial := (σ.coindSphericalEquiv hBK hσ).symm.injective.nontrivial
   heckeAction_apply := σ.heckeAction_coind_apply hBK hσ
 
-/-- A factorization of each representative of `K g K / K` gives the scalar directly
-in terms of the inducing representation. The finite relative index ensures that
-there are only finitely many terms. -/
-theorem coindHeckeCharacter_indicatorDoubleCoset_mul {g : G}
-    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {ι : Type*}
-    (b : ι → B) (k : ι → K)
-    (hr : K.IsCosetSystem K g fun i ↦ (b i).val * (k i).val) :
-    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A g) = ∑ᶠ i, σ (b i) 1 := by
-  let := hr.finite_of_isFiniteRelIndex
-  let := Fintype.ofFinite ι
-  rw [coindHeckeCharacter_indicatorDoubleCoset _ _ _ hr, finsum_eq_sum_of_fintype]
-  exact Finset.sum_congr rfl fun i _ ↦
-    coindSphericalEquiv_symm_apply_mul _ _ _ 1 (b i) (k i).property
-
 /-- The comparison of spherical Hecke characters reduces to one finite system of
 representatives for each double coset. The systems imply that `K` is commensurated
 by `G`, and both the representatives and their factorizations can be chosen freely. -/
@@ -70,7 +57,8 @@ theorem hasSphericalCharacter_coindHeckeCharacter_iff
     exact e.finite_iff.mp inferInstance
   have : IsHeckeTriple (⊤ : Submonoid G) K K := by
     refine .of_diagonal le_top fun g _ ↦ ?_
-    change Subgroup.Commensurable (ConjAct.toConjAct g • K) K
+    rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
+      ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
     refine ⟨hfin g, ?_⟩
     rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero,
       ← Subgroup.relIndex_pointwise_smul (ConjAct.toConjAct g)⁻¹, inv_smul_smul]

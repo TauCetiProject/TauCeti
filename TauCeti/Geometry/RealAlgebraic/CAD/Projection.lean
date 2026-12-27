@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.CAD.Partition
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Projections of cylindrical algebraic decompositions to every lower dimension
@@ -48,17 +49,9 @@ theorem image_comp_addNat (h : IsCAD (n + k) 𝒞) :
   induction k with
   | zero => simpa [comp_def] using h
   | succ k ih =>
-    have hi (i : Fin n) : i.addNat (k + 1) = (i.addNat k).succ := by
-      ext
-      simp [Nat.add_assoc]
-    have hp : (fun x : Fin (n + (k + 1)) → ℝ ↦ x ∘ fun i : Fin n ↦ i.addNat (k + 1)) =
-        (fun x ↦ Fin.tail x ∘ fun i : Fin n ↦ i.addNat k) := by
-      funext x i
-      exact congrArg x (hi i)
-    rw [hp]
-    have ih' := ih h.image_tail
-    rw [← image_comp, ← image_comp_eq] at ih'
-    exact ih'
+    convert ih h.image_tail using 1
+    rw [image_image]
+    exact image_congr fun C _ ↦ image_comp_addNat_succ C
 
 /-- At every lower dimension, the projections of two CAD cells are equal or disjoint.
 Equality is equality of the whole projected cells, rather than merely an intersection at
