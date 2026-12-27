@@ -165,8 +165,8 @@ theorem coe_eigenspaceTensorMapEquiv_symm_apply (hf : Function.Involutive f)
 by `ε`, and let `α * α = 1`. The projection of `s` to the `α`-eigenspace of `f` in the first factor
 is a tensor of `α`-eigenvectors of `f` and `α * ε`-eigenvectors of `g`, when `p` and the module
 containing `q` are flat. -/
-theorem exists_mapIncl_inf_eigenspace_eq_map_eigenProjOfInvolutive {V W : Type*} [AddCommGroup V]
-    [Module k V] [AddCommGroup W] [Module k W] {p : Submodule k V} {q : Submodule k W}
+theorem exists_mapIncl_inf_eigenspace_eq_map_eigenProjOfInvolutive {V W : Type*}
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {p : Submodule k V} {q : Submodule k W}
     [Module.Flat k p] [Module.Flat k W] {f : Module.End k V} {g : Module.End k W}
     {α β ε : k} (hf : Function.Involutive f) (hp : ∀ x ∈ p, f x ∈ p) (hα : α * α = 1)
     (hβ : α * ε = β) {s : p ⊗[k] q}
