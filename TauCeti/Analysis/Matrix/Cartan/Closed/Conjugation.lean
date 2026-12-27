@@ -84,11 +84,6 @@ theorem conj_π_apply (g x : G) : (M.conj g).π x = M.π (g⁻¹ * x * g) :=
   (M.congr_π_apply (ContinuousAut.conj g) x).trans
     (congrArg M.π (ContinuousAut.conj_symm_apply g x))
 
-/-- The compact preimage for the transported cover is the conjugate of the old one. -/
-theorem mem_conj_compactSubgroup {g x : G} :
-    x ∈ (M.conj g).compactSubgroup ↔ g⁻¹ * x * g ∈ M.compactSubgroup := by
-  rw [conj, mem_congr_compactSubgroup, ContinuousAut.conj_symm_apply]
-
 @[simp]
 theorem conj_one : M.conj 1 = M := by
   rw [conj, map_one]

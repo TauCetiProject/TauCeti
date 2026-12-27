@@ -150,10 +150,8 @@ theorem exists_conj_lieExp_of_differential_eq (hd : C.differential = D.different
   have hW : W ∈ C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule :=
     Submodule.smul_mem _ _ hZ
   have hWW : lieExp W * lieExp W = (lieExp Z)⁻¹ := by
-    rw [← lieExp_add_of_lie_eq_zero (lie_self W), ← lieExp_neg]
-    congr 1
-    dsimp only [W]
-    module
+    simpa only [W, Nat.cast_ofNat, neg_smul, smul_neg, pow_two, lieExp_neg] using
+      lieExp_inv_natCast_smul_pow (-Z) (n := 2) (by decide)
   refine ⟨W, hW, ContinuousMulEquiv.ext fun x ↦ ?_⟩
   calc
     _ = (lieExp Z)⁻¹ * C.θ x * lieExp Z := by
@@ -215,7 +213,8 @@ theorem centerCongr_differential_eq_of_cartanP_inf_center_le
     add_mem X.property (C.differential.apply_mem_center_iff.mpr X.property)
   have hplus := differential_eq_self_of_lie_eq_zero_of_fixed (C := C) D
     ((LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp (D.differential.apply_mem_center_iff.mpr hz') _)
-    (by rw [map_add, differential_differential, add_comm])
+    (LieHom.mem_fixedSubalgebra.mp
+      (LieEquiv.add_apply_mem_fixedSubalgebra C.involutive_differential X.val))
   rw [map_sub] at hm
   rw [map_add] at hplus
   apply smul_right_injective _ (two_ne_zero (α := ℝ))
