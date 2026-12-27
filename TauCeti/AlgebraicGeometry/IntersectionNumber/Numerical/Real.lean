@@ -41,9 +41,9 @@ extension of the degree.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm`: the form on
   `Pic(X) ⊗ ℝ`, with its value `realEulerIntersectionForm_tmul` at pure tensors.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_formalToRealPicard`: the
-  comparison of the two, and
-  `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm_congr`: the form on formal
-  combinations depends only on the real classes.
+  comparison of the two.
+* `formalEulerIntersectionForm_eq_of_formalToRealPicard_eq`: the form on formal combinations
+  depends only on the real classes.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_of_isPullback`:
   extension of the ground field.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_eq_finrank_mul`: the
@@ -191,7 +191,7 @@ theorem realEulerIntersectionForm_formalToRealPicard (ω : ι → LineBundleClas
 
 include hX in
 /-- **The form on formal combinations depends only on the real classes.** -/
-theorem formalEulerIntersectionForm_congr {ω η : ι → LineBundleClass X →₀ ℝ}
+theorem formalEulerIntersectionForm_eq_of_formalToRealPicard_eq {ω η : ι → LineBundleClass X →₀ ℝ}
     (h : ∀ i, X.formalToRealPicard (ω i) = X.formalToRealPicard (η i)) :
     formalEulerIntersectionForm k ω = formalEulerIntersectionForm k η := by
   rw [← realEulerIntersectionForm_formalToRealPicard k hX, funext h,

@@ -60,14 +60,16 @@ example [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ Fintype.
     formalEulerIntersectionForm k
       (fun _ : Fin 2 ↦ (.single a 1 + .single b 1 - .single (a * b) 1 : LineBundleClass X →₀ ℝ)) =
         0 := by
-  rw [formalEulerIntersectionForm_congr k hX (η := 0) fun _ ↦ by simp [TensorProduct.tmul_add]]
+  rw [formalEulerIntersectionForm_eq_of_formalToRealPicard_eq k hX (η := 0)
+    fun _ ↦ by simp [TensorProduct.tmul_add]]
   exact (formalEulerIntersectionForm k).map_zero
 
 /-- The class of `a ⊗ b` is `a + b`, so it has the same self-intersection `2`. -/
 example [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ Fintype.card (Fin 2)) :
     formalEulerIntersectionForm k
       (fun _ : Fin 2 ↦ (.single (a * b) 1 : LineBundleClass X →₀ ℝ)) = 2 := by
-  rw [formalEulerIntersectionForm_congr k hX (η := fun _ ↦ .single a 1 + .single b 1)
+  rw [formalEulerIntersectionForm_eq_of_formalToRealPicard_eq k hX
+    (η := fun _ ↦ .single a 1 + .single b 1)
     fun _ ↦ by simp [TensorProduct.tmul_add]]
   simp [formalEulerIntersectionForm_single_add_single, haa, hbb, hab]
 
