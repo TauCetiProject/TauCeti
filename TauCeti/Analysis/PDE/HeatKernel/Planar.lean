@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
 /-!
 # The anisotropic heat kernel on the plane
@@ -26,6 +27,8 @@ the two densities, for all real `α` and `t`; it vanishes when `α ≤ 0` or `t 
 * `TauCeti.planarHeatKernel_eq_inv_mul_exp`: the explicit formula.
 * `TauCeti.integral_planarHeatKernel_eq_one`: the kernel has mass `1` for `α, t > 0`, and
   `TauCeti.lintegral_eNorm_planarHeatKernel_le_one`: it has mass at most `1` in general.
+* `TauCeti.integral_planarHeatKernel_sub_mul_planarHeatKernel_sub`: the Chapman–Kolmogorov
+  identity.
 * `TauCeti.integrable_planarHeatKernel_const_sub`: `y ↦ planarHeatKernel α t (x - y)` is integrable
   against every finite measure.
 -/
@@ -50,6 +53,19 @@ theorem planarHeatKernel_def (α t : ℝ) (z : ℝ × ℝ) :
 theorem planarHeatKernel_nonneg (α t : ℝ) (z : ℝ × ℝ) : 0 ≤ planarHeatKernel α t z := by
   rw [planarHeatKernel_def]
   exact mul_nonneg (gaussianPDFReal_nonneg _ _ _) (gaussianPDFReal_nonneg _ _ _)
+
+/-- For `α > 0` the planar heat kernel is positive at times `t > 0`. -/
+theorem planarHeatKernel_pos {α t : ℝ} (hα : 0 < α) (ht : 0 < t) (z : ℝ × ℝ) :
+    0 < planarHeatKernel α t z := by
+  rw [planarHeatKernel_def]
+  exact mul_pos (gaussianPDFReal_pos _ _ _ (toNNReal_pos.2 (mul_pos hα ht)).ne')
+    (gaussianPDFReal_pos _ _ _ (toNNReal_pos.2 ht).ne')
+
+/-- The planar heat kernel is even. -/
+@[simp]
+theorem planarHeatKernel_neg (α t : ℝ) (z : ℝ × ℝ) :
+    planarHeatKernel α t (-z) = planarHeatKernel α t z := by
+  simp only [planarHeatKernel_def, Prod.fst_neg, Prod.snd_neg, Probability.gaussianPDFReal_zero_neg]
 
 /-- The planar heat kernel vanishes at times `t ≤ 0`. -/
 theorem planarHeatKernel_eq_zero_of_time_nonpos (α : ℝ) {t : ℝ} (ht : t ≤ 0) (z : ℝ × ℝ) :
@@ -105,6 +121,33 @@ theorem integral_planarHeatKernel_eq_one {α t : ℝ} (hα : 0 < α) (ht : 0 < t
   rw [Measure.volume_eq_prod, integral_prod_mul,
     integral_gaussianPDFReal_eq_one 0 (toNNReal_pos.2 (mul_pos hα ht)).ne',
     integral_gaussianPDFReal_eq_one 0 (toNNReal_pos.2 ht).ne', mul_one]
+
+/-- **The Chapman–Kolmogorov identity** for the planar heat kernel, at times `s, t > 0`. For `α ≤ 0`
+both sides are `0`. -/
+theorem integral_planarHeatKernel_sub_mul_planarHeatKernel_sub (α : ℝ) {s t : ℝ} (ht : 0 < t)
+    (hs : 0 < s) (x w : ℝ × ℝ) :
+    ∫ y, planarHeatKernel α t (x - y) * planarHeatKernel α s (y - w) =
+      planarHeatKernel α (t + s) (x - w) := by
+  rcases le_or_gt α 0 with hα | hα
+  · simp [planarHeatKernel_eq_zero_of_coeff_nonpos hα]
+  have hv {c r : ℝ} (hc : 0 < c) (hr : 0 < r) : (c * r).toNNReal ≠ 0 :=
+    (toNNReal_pos.2 (mul_pos hc hr)).ne'
+  have h (y : ℝ × ℝ) : planarHeatKernel α t (x - y) * planarHeatKernel α s (y - w) =
+      (gaussianPDFReal 0 (α * t).toNNReal (x.1 - y.1) *
+          gaussianPDFReal 0 (α * s).toNNReal (y.1 - w.1)) *
+        (gaussianPDFReal 0 t.toNNReal (x.2 - y.2) * gaussianPDFReal 0 s.toNNReal (y.2 - w.2)) := by
+    simp only [planarHeatKernel_def, Prod.fst_sub, Prod.snd_sub]
+    ring
+  simp only [h]
+  rw [Measure.volume_eq_prod,
+    integral_prod_mul (fun a ↦ gaussianPDFReal 0 (α * t).toNNReal (x.1 - a) *
+        gaussianPDFReal 0 (α * s).toNNReal (a - w.1))
+      fun a ↦ gaussianPDFReal 0 t.toNNReal (x.2 - a) * gaussianPDFReal 0 s.toNNReal (a - w.2),
+    Probability.integral_gaussianPDFReal_sub_mul_gaussianPDFReal_sub _ _ _ _ (hv hα ht) (hv hα hs),
+    Probability.integral_gaussianPDFReal_sub_mul_gaussianPDFReal_sub _ _ _ _
+      (toNNReal_pos.2 ht).ne' (toNNReal_pos.2 hs).ne',
+    ← toNNReal_add (mul_pos hα ht).le (mul_pos hα hs).le, ← toNNReal_add ht.le hs.le, ← mul_add,
+    planarHeatKernel_def, Prod.fst_sub, Prod.snd_sub, add_zero]
 
 /-- Against a finite measure the planar heat kernel is integrable. -/
 theorem integrable_planarHeatKernel_const_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] (α t : ℝ)

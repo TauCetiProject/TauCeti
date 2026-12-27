@@ -24,7 +24,8 @@ intermediate point.
 ## Main results
 
 * `TauCeti.Probability.integral_gaussianPDFReal_mul_gaussianPDFReal`: the Chapman–Kolmogorov
-  identity `∫ p_v(a, x) p_w(x, b) dx = p_{v+w}(a, b)` for nonzero `v` and `w`.
+  identity `∫ p_v(a, x) p_w(x, b) dx = p_{v+w}(a, b)` for nonzero `v` and `w`, and
+  `TauCeti.Probability.integral_gaussianPDFReal_sub_mul_gaussianPDFReal_sub`: its convolution form.
 * `TauCeti.Probability.integral_mul_gaussianPDFReal_mul_gaussianPDFReal`: for nonzero `v` and `w`,
   `∫ x p_v(a, x) p_w(x, b) dx = (w a + v b) / (v + w) p_{v+w}(a, b)`.
 * `TauCeti.Probability.integral_gaussianPDFReal_mul_gaussianPDFReal_sq`: the square integral
@@ -55,6 +56,26 @@ theorem integral_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) {v w : ℝ≥0}
     ∫ x, gaussianPDFReal a v x * gaussianPDFReal x w b = gaussianPDFReal a (v + w) b := by
   simp_rw [gaussianPDFReal_mul_gaussianPDFReal]
   rw [integral_const_mul, integral_gaussianPDFReal_eq_one _ (by positivity), mul_one]
+
+/-- A product of Gaussian densities at the differences `x - y` and `y - z` is a product of two
+transition densities in the intermediate point `y`. -/
+theorem gaussianPDFReal_sub_mul_gaussianPDFReal_sub (m n : ℝ) (v w : ℝ≥0) (x y z : ℝ) :
+    gaussianPDFReal m v (x - y) * gaussianPDFReal n w (y - z) =
+      gaussianPDFReal (n + z) w y * gaussianPDFReal y v (x - m) := by
+  simp only [gaussianPDFReal_sub, add_comm y m]
+  ring
+
+/-- **The Chapman–Kolmogorov identity in convolution form**: the convolution of the densities of
+`N(m, v)` and `N(n, w)`, for nonzero variances, is the density of `N(m + n, v + w)`. -/
+theorem integral_gaussianPDFReal_sub_mul_gaussianPDFReal_sub (m n x z : ℝ) {v w : ℝ≥0}
+    (hv : v ≠ 0) (hw : w ≠ 0) :
+    ∫ y, gaussianPDFReal m v (x - y) * gaussianPDFReal n w (y - z) =
+      gaussianPDFReal (m + n) (v + w) (x - z) := by
+  simp only [gaussianPDFReal_sub_mul_gaussianPDFReal_sub]
+  rw [integral_gaussianPDFReal_mul_gaussianPDFReal _ _ hw hv, gaussianPDFReal_sub,
+    gaussianPDFReal_sub, add_comm w v]
+  congr 1
+  ring
 
 /-- The product `x ↦ x p_v(a, x) p_w(x, b)` is integrable. -/
 theorem integrable_mul_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) :
@@ -129,12 +150,7 @@ theorem lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le {c : �
   rcases le_or_gt t s with hs' | hs'
   · simp [toNNReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc.le (sub_nonpos.2 hs'))]
   replace hs' : 0 < t - s := sub_pos.2 hs'
-  have h (y : ℝ) : gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
-        gaussianPDFReal 0 (c * s).toNNReal (y - w) =
-      gaussianPDFReal w (c * s).toNNReal y * gaussianPDFReal y (c * (t - s)).toNNReal x := by
-    simp only [gaussianPDFReal_sub, zero_add]
-    ring
-  simp only [h]
+  simp only [gaussianPDFReal_sub_mul_gaussianPDFReal_sub]
   have hsqrt : √(c * s * (c * (t - s))) = c * √(s * (t - s)) := by
     rw [show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, Real.sqrt_sq_mul,
       abs_of_pos hc]
