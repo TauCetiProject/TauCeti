@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
@@ -34,6 +35,9 @@ fraction field of a domain.
 * `TauCeti.KaehlerDeRham.exists_smul_eq_map`: every form on `S⁻¹A` is a fraction of a form on `A`.
 * `TauCeti.KaehlerDeRham.map_injective_of_le_nonZeroDivisors`: injectivity of the pullback to a
   localization at non-zero-divisors.
+
+The numerator formula `TauCeti.KaehlerDeRham.exists_smul_eq_map_lieDeriv` clears
+denominators simultaneously for a form and its Lie derivative.
 
 ## References
 
@@ -85,5 +89,28 @@ theorem map_injective_of_le_nonZeroDivisors [Module.Projective A Ω[A⁄R]]
   intro x y h
   obtain ⟨s, hs⟩ := (map_eq_map_iff_exists_smul_eq S).1 h
   exact Module.Flat.isSMulRegular_of_nonZeroDivisors (hS s.property) hs
+
+/-- For compatible derivations, a denominator for a form gives a squared
+denominator for its Lie derivative, with explicit numerator. -/
+theorem exists_smul_eq_map_lieDeriv {k l : Type*} [CommRing k] [CommRing l]
+    [Algebra k A] [Algebra l B] {P : Derivation k A A} {Q : Derivation l B B}
+    (hP : ∀ r : R, KaehlerDifferential.D R A (P (algebraMap R A r)) = 0)
+    (h : ∀ a, algebraMap A B (P a) = Q (algebraMap A B a)) (ω : ExteriorAlgebra B Ω[B⁄R]) :
+    let hQ : ∀ r : R, KaehlerDifferential.D R B (Q (algebraMap R B r)) = 0 := by
+      intro r
+      rw [IsScalarTower.algebraMap_apply R A B, ← h]
+      simpa only [KaehlerDifferential.mapSemilinear_D, IsScalarTower.coe_toAlgHom', map_zero]
+        using congrArg (KaehlerDifferential.mapSemilinear (IsScalarTower.toAlgHom R A B)) (hP r)
+    ∃ (s : S) (x : ExteriorAlgebra A Ω[A⁄R]),
+      algebraMap A B s • ω = map (IsScalarTower.toAlgHom R A B) x ∧
+      (algebraMap A B s)^2 • Q.deRhamLieDeriv hQ ω =
+        map (IsScalarTower.toAlgHom R A B) (s.val • P.deRhamLieDeriv hP x - P s • x) := by
+  intro hQ
+  obtain ⟨s, x, hx⟩ := exists_smul_eq_map S ω
+  refine ⟨s, x, hx, ?_⟩
+  rw [map_sub, map_smul, map_smul, Derivation.map_deRhamLieDeriv _ hP hQ h, ← hx,
+    Derivation.deRhamLieDeriv_smul, smul_add]
+  simp only [IsScalarTower.coe_toAlgHom', h, pow_two, mul_smul]
+  rw [smul_comm (algebraMap A B s) (Q _), add_sub_cancel_left]
 
 end TauCeti.KaehlerDeRham
