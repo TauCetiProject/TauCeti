@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Distribution.Homogeneous
 public import TauCeti.Analysis.Distribution.RenormalizedExtension.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Cutoff
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -35,7 +36,8 @@ where `σ` is the measure on the unit sphere. The logarithm comes from Frullani'
 
 * `Distribution.compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension`: the dilations of a
   renormalized extension.
-* `Distribution.exists_isHomogeneous_restrictCLM_eq_ofFun_iff`: a homogeneous extension exists if
+* `Distribution.IsHomogeneous.integral_toSphere_eq_zero`,
+  `Distribution.exists_isHomogeneous_restrictCLM_eq_ofFun_iff`: a homogeneous extension exists if
   and only if the integral over the unit sphere vanishes.
 * `Distribution.not_exists_isHomogeneous_restrictCLM_eq_ofFun_norm_rpow`: the function
   `‖x‖ ^ (-d)` has no homogeneous extension.
@@ -97,8 +99,8 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
           (∫ u : sphere (0 : E) 1, f u ∂μ.toSphere)) (delta 0)) := by
   have hfi' : LocallyIntegrableOn (fun x ↦ ‖x - 0‖ • f x) (⊤ : Opens E) μ := by
     simpa using hfi.locallyIntegrableOn _
-  set w' := TestFunction.compSMul ℝ hr.ne' w
-  have hw' (x : E) : w' x = w (r • x) := TestFunction.compSMul_apply hr.ne' w x
+  set w' := dilateTestFunction (inv_ne_zero hr.ne') (V := ⊤) (Ω := ⊤) (by simp) w
+  have hw' (x : E) : w' x = w (r • x) := by rw [dilateTestFunction_apply, inv_inv]
   have hw'1 := eventually_comp_smul_eq_one hw hw'
   have hfr : ∀ᵐ x ∂μ, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x := by
     rcases subsingleton_or_nontrivial E with hE | hE
@@ -109,7 +111,7 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
       (renormalizedExtension f μ 0 0 w) =
         r ^ (-finrank ℝ E : ℝ) • renormalizedExtension f μ 0 0 w' := by
     ext φ
-    have hψ := TestFunction.compSMul_apply (𝕜 := ℝ) (inv_ne_zero hr.ne') φ
+    have hψ := dilateTestFunction_apply hr.ne' (V := ⊤) (Ω := ⊤) (by simp) φ
     rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply,
       renormalizedExtension_zero_apply hn hfi' hw, renormalizedExtension_zero_apply hn hfi' hw'1,
       ← Measure.integral_comp_smul_of_nonneg μ _ r (hR := hr.le), ← integral_smul]
@@ -123,6 +125,47 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
   ext φ
   simp [smul_comm (φ 0)]
 
+/-- **The obstruction to homogeneous extensions.** Let `f` be homogeneous of degree `-d` on a space
+of dimension `d`, and suppose that `‖x‖ f` is locally integrable. If a distribution on the whole
+space that is homogeneous of degree `-d` is given by `f` away from the origin, then the integral of
+`f` over the unit sphere vanishes. -/
+theorem IsHomogeneous.integral_toSphere_eq_zero {T : 𝓓'^{n}((⊤ : Opens E), F)}
+    (hTs : T.IsHomogeneous (-finrank ℝ E)) (hfi : LocallyIntegrable (fun x ↦ ‖x‖ • f x) μ)
+    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x)
+    {Ω' : Opens E} (hΩ' : (Ω' : Set E) = {0}ᶜ)
+    (hT : (restrictCLM T : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n) :
+    ∫ u : sphere (0 : E) 1, f u ∂μ.toSphere = 0 := by
+  have hfi' : LocallyIntegrableOn (fun x ↦ ‖x - 0‖ ^ (0 + 1) • f x) (⊤ : Opens E) μ := by
+    simpa using hfi.locallyIntegrableOn _
+  have h0 : (0 : E) ∉ Ω' := fun h ↦ hΩ'.subset h rfl
+  have hfΩ' := hfi'.of_norm_sub_pow_smul le_top h0
+  obtain ⟨w, hw, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := ℝ)
+    (Ω := (⊤ : Opens E)) (isCompact_singleton (x := (0 : E))) univ_mem (by simp)
+  rw [nhdsSet_singleton] at hw
+  -- Test `T` on `w - w (e x)`, which vanishes near the origin.
+  have he := Real.exp_pos 1
+  set w' := dilateTestFunction (inv_ne_zero he.ne') (V := ⊤) (Ω := ⊤) (by simp) w
+  have hw' (x : E) : w' x = w (Real.exp 1 • x) := by rw [dilateTestFunction_apply, inv_inv]
+  have hTw : T (w - w') = 0 := by
+    have h := isHomogeneous_iff_forall_apply.1 hTs _ (inv_pos.2 he) w w' (by simpa using hw')
+    rw [map_sub, h]
+    simp
+  have hsupp : tsupport (w - w') ⊆ Ω' := by
+    rw [hΩ', subset_compl_singleton_iff, notMem_tsupport_iff_eventuallyEq]
+    filter_upwards [hw, eventually_comp_smul_eq_one hw hw'] with x hx hx'
+    simp [hx, hx']
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ le_top hsupp
+  have hχ' (x : E) : χ x = w x - w' x := by
+    rw [← sub_apply, ← hχ, TestFunction.coe_monoCLM_of_le le_rfl le_top]
+  have hint : Integrable (fun x ↦ (w x - w (Real.exp 1 • x)) • f x) μ := by
+    simpa only [hχ', hw'] using χ.integrable_smul hfΩ'
+  have h := DFunLike.congr_fun hT χ
+  rw [restrictCLM_apply, hχ, hTw, ofFun_apply hfΩ'] at h
+  simp only [hχ', hw'] at h
+  rw [integral_sub_comp_smul_smul_eq_log_smul w.continuous w.hasCompactSupport hw hf he hint,
+    Real.log_exp, one_smul] at h
+  exact h.symm
+
 /-- **Homogeneous extensions across the origin.** Let `f` be homogeneous of degree `-d` on a space
 of dimension `d`, and suppose that `‖x‖ f` is locally integrable. Then `f` has an extension to a
 distribution on the whole space that is homogeneous of degree `-d` if and only if its integral over
@@ -133,57 +176,34 @@ theorem exists_isHomogeneous_restrictCLM_eq_ofFun_iff (hn : 1 ≤ n)
     {Ω' : Opens E} (hΩ' : (Ω' : Set E) = {0}ᶜ) :
     (∃ T : 𝓓'^{n}((⊤ : Opens E), F), (restrictCLM T : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n ∧
       T.IsHomogeneous (-finrank ℝ E)) ↔ ∫ u : sphere (0 : E) 1, f u ∂μ.toSphere = 0 := by
+  refine ⟨fun ⟨T, hT, hTs⟩ ↦ hTs.integral_toSphere_eq_zero hfi hf hΩ' hT, fun h ↦ ?_⟩
   have hfi' : LocallyIntegrableOn (fun x ↦ ‖x - 0‖ ^ (0 + 1) • f x) (⊤ : Opens E) μ := by
     simpa using hfi.locallyIntegrableOn _
-  have h0 : (0 : E) ∉ Ω' := fun h ↦ hΩ'.subset h rfl
   obtain ⟨w, hw, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := ℝ)
     (Ω := (⊤ : Opens E)) (isCompact_singleton (x := (0 : E))) univ_mem (by simp)
   rw [nhdsSet_singleton] at hw
-  constructor
-  · rintro ⟨T, hT, hTs⟩
-    -- Test `T` on `w - w (e x)`, which vanishes near the origin.
-    have he := Real.exp_pos 1
-    set w' := TestFunction.compSMul ℝ he.ne' w
-    have hw' (x : E) : w' x = w (Real.exp 1 • x) := TestFunction.compSMul_apply he.ne' w x
-    have hTw : T (w - w') = 0 := by
-      have h := isHomogeneous_iff_forall_apply.1 hTs _ (inv_pos.2 he) w w' (by simpa using hw')
-      rw [map_sub, h]
-      simp
-    have hsupp : tsupport (w - w') ⊆ Ω' := by
-      rw [hΩ', subset_compl_singleton_iff, notMem_tsupport_iff_eventuallyEq]
-      filter_upwards [hw, eventually_comp_smul_eq_one hw hw'] with x hx hx'
-      simp [hx, hx']
-    obtain ⟨χ, hχ⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ le_top hsupp
-    have hχ' (x : E) : χ x = w x - w' x := by
-      rw [← sub_apply, ← hχ, TestFunction.coe_monoCLM_of_le le_rfl le_top]
-    have h := DFunLike.congr_fun hT χ
-    rw [restrictCLM_apply, hχ, hTw,
-      ofFun_apply (hfi'.of_norm_sub_pow_smul le_top h0)] at h
-    simp only [hχ'] at h
-    rw [integral_cutoff_sub_smul hn hfi hf hw he hw', Real.log_exp, one_smul] at h
-    exact h.symm
-  · intro h
-    refine ⟨renormalizedExtension f μ 0 0 w, restrictCLM_renormalizedExtension (by simpa using hn)
-      hfi' hw le_top h0, isHomogeneous_iff.2 fun r hr ↦ ?_⟩
-    rw [compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension hn hfi hf hw hr, h]
-    congr 1
-    ext φ
-    simp
+  refine ⟨renormalizedExtension f μ 0 0 w, restrictCLM_renormalizedExtension (by simpa using hn)
+    hfi' hw le_top fun h ↦ hΩ'.subset h rfl, isHomogeneous_iff.2 fun r hr ↦ ?_⟩
+  rw [compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension hn hfi hf hw hr, h]
+  congr 1
+  ext φ
+  simp
 
 /-- **The function `‖x‖ ^ (-d)` has no homogeneous extension.** On a space of dimension `d > 0`, no
 distribution homogeneous of degree `-d` is given by `‖x‖ ^ (-d)` away from the origin. -/
-theorem not_exists_isHomogeneous_restrictCLM_eq_ofFun_norm_rpow [Nontrivial E] (hn : 1 ≤ n)
+theorem not_exists_isHomogeneous_restrictCLM_eq_ofFun_norm_rpow [Nontrivial E]
     {Ω' : Opens E} (hΩ' : (Ω' : Set E) = {0}ᶜ) :
     ¬ ∃ T : 𝓓'^{n}((⊤ : Opens E), ℝ),
       (restrictCLM T : 𝓓'^{n}(Ω', ℝ)) = ofFun Ω' (fun x ↦ ‖x‖ ^ (-finrank ℝ E : ℝ)) μ n ∧
         T.IsHomogeneous (-finrank ℝ E) := by
+  rintro ⟨T, hT, hTs⟩
   have hf (r : ℝ) (hr : 0 < r) (x : E) (_ : x ≠ 0) :
       ‖r • x‖ ^ (-finrank ℝ E : ℝ) = r ^ (-finrank ℝ E : ℝ) • ‖x‖ ^ (-finrank ℝ E : ℝ) := by
     rw [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg x), smul_eq_mul]
   have hc : ContinuousOn (fun x : E ↦ ‖x‖ ^ (-finrank ℝ E : ℝ)) {0}ᶜ :=
     continuous_norm.continuousOn.rpow_const fun x hx ↦ .inl (norm_ne_zero_iff.2 hx)
-  rw [exists_isHomogeneous_restrictCLM_eq_ofFun_iff hn
-    (locallyIntegrable_norm_smul_of_continuousOn hc hf) hf hΩ']
-  simpa using (μ.toSphere_real_univ_pos).ne'
+  have h := hTs.integral_toSphere_eq_zero (locallyIntegrable_norm_smul_of_continuousOn hc hf) hf
+    hΩ' hT
+  exact absurd h (by simpa using (μ.toSphere_real_univ_pos).ne')
 
 end Distribution

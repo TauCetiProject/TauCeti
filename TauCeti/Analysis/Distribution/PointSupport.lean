@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 /-!
 # Distributions supported at a point
 
-Let `Ω` be an open subset of a finite-dimensional real normed space `E` and let `a ∈ Ω`. A complex
+Let `Ω` be an open subset of a finite-dimensional real normed space `E` and let `a ∈ E`. A complex
 distribution on `Ω` is supported at `a` exactly when it is a finite linear combination of iterated
 directional derivatives of the point mass `δ_a`. This is the analogue on `Ω` of the statement for
 tempered distributions
@@ -57,13 +57,19 @@ section PointSupport
 variable [FiniteDimensional ℝ E]
 
 /-- **Distributions supported at a point.** A complex distribution on `Ω` is supported at the point
-`a ∈ Ω` if and only if it is a finite linear combination of iterated directional derivatives of the
-point mass at `a`. -/
-theorem dsupport_subset_singleton_iff_mem_span {T : 𝓓'(Ω, ℂ)} {a : E} (ha : a ∈ Ω) :
+`a` if and only if it is a finite linear combination of iterated directional derivatives of the
+point mass at `a`. If `a ∉ Ω`, both sides say that the distribution is zero. -/
+theorem dsupport_subset_singleton_iff_mem_span {T : 𝓓'(Ω, ℂ)} {a : E} :
     dsupport T ⊆ {a} ↔ T ∈ Submodule.span ℂ
       (⋃ m : ℕ, range fun v : Fin m → E ↦ ∂^{v} (mapCLM ofRealCLM (delta a) : 𝓓'(Ω, ℂ))) := by
   constructor
   · intro hT
+    by_cases ha : a ∉ Ω
+    · -- Every test function on `Ω` is supported away from `a`, so `T` is zero.
+      have hT0 : T = 0 := ContinuousLinearMap.ext fun φ ↦ map_eq_zero_of_disjoint_dsupport T <|
+        disjoint_of_subset_right hT <| disjoint_singleton_right.2 fun h ↦ ha (φ.tsupport_subset h)
+      exact hT0 ▸ zero_mem _
+    rw [not_not] at ha
     have hcomp : IsCompact (dsupport T) :=
       isCompact_singleton.of_isClosed_subset isClosed_dsupport hT
     have hvan : IsVanishingOn T.toTemperedDistribution {a}ᶜ := fun f hf ↦
@@ -98,14 +104,14 @@ theorem dsupport_subset_singleton_iff_mem_span {T : 𝓓'(Ω, ℂ)} {a : E} (ha 
     exact hvan.dsupport_subset isClosed_singleton
 
 /-- **The extensions of a distribution across a point.** Two complex distributions on `Ω` agree
-away from `a ∈ Ω` if and only if they differ by a finite linear combination of iterated directional
+away from `a` if and only if they differ by a finite linear combination of iterated directional
 derivatives of the point mass at `a`. -/
-theorem restrictCLM_eq_restrictCLM_iff_sub_mem_span {S T : 𝓓'(Ω, ℂ)} {a : E} (ha : a ∈ Ω)
+theorem restrictCLM_eq_restrictCLM_iff_sub_mem_span {S T : 𝓓'(Ω, ℂ)} {a : E}
     (hΩ' : (Ω' : Set E) = (Ω : Set E) \ {a}) :
     (restrictCLM S : 𝓓'(Ω', ℂ)) = restrictCLM T ↔ S - T ∈ Submodule.span ℂ
       (⋃ m : ℕ, range fun v : Fin m → E ↦ ∂^{v} (mapCLM ofRealCLM (delta a) : 𝓓'(Ω, ℂ))) := by
   rw [restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset isClosed_singleton hΩ',
-    dsupport_subset_singleton_iff_mem_span ha]
+    dsupport_subset_singleton_iff_mem_span]
 
 end PointSupport
 

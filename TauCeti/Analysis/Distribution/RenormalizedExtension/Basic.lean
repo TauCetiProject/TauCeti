@@ -389,8 +389,7 @@ theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {f : E → �
   have := TestFunction.finiteDimensional_of_apply_ne_zero hwa
   rw [← restrictCLM_renormalizedExtension (n := ⊤) le_top hf hw
       (fun x hx ↦ (hΩ'.subset hx).1) fun h ↦ (hΩ'.subset h).2 rfl,
-    restrictCLM_eq_restrictCLM_iff_sub_mem_span
-      (w.tsupport_subset (subset_tsupport _ hwa)) hΩ']
+    restrictCLM_eq_restrictCLM_iff_sub_mem_span hΩ']
 
 /-- **The renormalized extension of a locally integrable function.** If `f` is locally integrable on
 all of `Ω`, its renormalized extension is its regular distribution minus the combination

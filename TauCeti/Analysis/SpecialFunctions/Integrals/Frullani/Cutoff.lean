@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 /-!
 # Frullani's integral for a cutoff
 
-Let `g : ℝ → ℝ` be continuous, equal to one near `0` and to zero near `∞`. For `r > 0` the
-integrand `ρ⁻¹ (g ρ - g (r ρ))` vanishes near `0` and near `∞`, so it is integrable on `(0, ∞)`, and
-Mathlib's `Frullani.integral_Ioi_eq` evaluates its integral as `log r`. This is the logarithm in the
-scaling of a cutoff function, which appears when a distribution is renormalized by a cutoff.
+Let `g : ℝ → ℝ` be continuous on `(0, ∞)`, equal to one near `0` and to zero near `∞`. For
+`r > 0` the integrand `ρ⁻¹ (g ρ - g (r ρ))` vanishes near `0` and near `∞`, so it is integrable on
+`(0, ∞)`, and Mathlib's `Frullani.integral_Ioi_eq` evaluates its integral as `log r`. This is the
+logarithm in the scaling of a cutoff function, which appears when a distribution is renormalized by
+a cutoff.
 
 Integrating along rays in polar coordinates gives the version in a real normed space `E` of
 dimension `d`: if `w` is a cutoff on `E` equal to one near the origin and `f` is homogeneous of
@@ -37,33 +38,36 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- **Frullani's integral for a cutoff.** If `g : ℝ → ℝ` is continuous, equal to one near `0` and
-zero near `∞`, then `∫₀^∞ (g ρ - g (r ρ)) dρ / ρ = log r` for `r > 0`. -/
-theorem integral_Ioi_inv_mul_sub_comp_mul_eq_log {g : ℝ → ℝ} (hg : Continuous g)
-    (hg0 : ∀ᶠ ρ in 𝓝 0, g ρ = 1) (hg1 : ∀ᶠ ρ in atTop, g ρ = 0) {r : ℝ} (hr : 0 < r) :
+/-- **Frullani's integral for a cutoff.** If `g : ℝ → ℝ` is continuous on `(0, ∞)`, equal to one
+near `0` on the right and zero near `∞`, then `∫₀^∞ (g ρ - g (r ρ)) dρ / ρ = log r` for `r > 0`. -/
+theorem integral_Ioi_inv_mul_sub_comp_mul_eq_log {g : ℝ → ℝ} (hg : ContinuousOn g (Ioi 0))
+    (hg0 : ∀ᶠ ρ in 𝓝[>] 0, g ρ = 1) (hg1 : ∀ᶠ ρ in atTop, g ρ = 0) {r : ℝ} (hr : 0 < r) :
     ∫ ρ in Ioi 0, ρ⁻¹ * (g ρ - g (r * ρ)) = Real.log r := by
   have hint : IntegrableOn (fun ρ ↦ ρ⁻¹ * (g ρ - g (r * ρ))) (Ioi 0) := by
-    have hr0 : Tendsto (fun ρ ↦ r * ρ) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_const_mul r).tendsto 0
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hg0.and (hr0.eventually hg0))
+    have hr0 : Tendsto (fun ρ ↦ r * ρ) (𝓝[>] 0) (𝓝[>] 0) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
+        (eventually_nhdsWithin_of_forall fun ρ (hρ : 0 < ρ) ↦ mul_pos hr hρ)
+      simpa using ((continuous_const_mul r).tendsto 0).mono_left nhdsWithin_le_nhds
+    obtain ⟨δ, hδ, hball⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hg0.and (hr0.eventually hg0))
     obtain ⟨R, hR⟩ := eventually_atTop.1 (hg1.and
       ((tendsto_id.const_mul_atTop hr).eventually hg1))
     -- The integrand is supported in `[δ, R]`.
+    have hpos : Icc δ R ⊆ Ioi 0 := fun ρ hρ ↦ (mem_Ioi.1 hδ).trans_le hρ.1
     have hc : ContinuousOn (fun ρ ↦ ρ⁻¹ * (g ρ - g (r * ρ))) (Icc δ R) :=
-      (continuousOn_inv₀.mono fun ρ (hρ : ρ ∈ Icc δ R) ↦ (hδ.trans_le hρ.1).ne').mul (by fun_prop)
+      (continuousOn_inv₀.mono fun ρ hρ ↦ (hpos hρ).ne').mul ((hg.mono hpos).sub
+        (hg.comp (continuousOn_const.mul continuousOn_id)
+          fun ρ hρ ↦ mul_pos hr (hpos hρ)))
     refine hc.integrableOn_Icc.of_forall_sdiff_eq_zero measurableSet_Ioi
       fun ρ (hρ : ρ ∈ Ioi 0 \ Icc δ R) ↦ ?_
     rcases lt_or_ge ρ δ with h | h
-    · have h' := hball ρ (by
-        rw [mem_ball_zero_iff, Real.norm_of_nonneg (mem_Ioi.1 hρ.1).le]
-        exact h)
+    · have h' := hball ⟨hρ.1, h⟩
       rw [h'.1, h'.2, sub_self, mul_zero]
     · have h' := hR ρ (not_lt.1 fun hlt ↦ hρ.2 ⟨h, hlt.le⟩)
       simp only [id] at h'
       rw [h'.1, h'.2, sub_self, mul_zero]
   have h := Frullani.integral_Ioi_eq (f := g) (a := 1) (b := r) (L := 1) (R := 0)
-    (hg.locallyIntegrable.locallyIntegrableOn _) one_pos hr
-    ((tendsto_const_nhds.congr' (hg0.mono fun _ h ↦ h.symm)).mono_left nhdsWithin_le_nhds)
+    (hg.locallyIntegrableOn measurableSet_Ioi) one_pos hr
+    (tendsto_const_nhds.congr' (hg0.mono fun _ h ↦ h.symm))
     (tendsto_const_nhds.congr' (hg1.mono fun _ h ↦ h.symm)) (by simpa using hint)
   simpa using h
 
@@ -103,7 +107,8 @@ theorem integral_sub_comp_smul_smul_eq_log_smul (hw : Continuous w) (hwc : HasCo
       Real.norm_of_nonneg ((le_max_right _ _).trans hρ.le)] at this
     exact absurd ((le_max_left _ _).trans_lt hρ) this.not_gt
   rw [← (integral_Ioi_inv_mul_sub_comp_mul_eq_log (g := fun ρ ↦ w (ρ • (u : E)))
-    (by fun_prop) (hlim.eventually hw1) hg1 hr), ← integral_smul_const]
+    (by fun_prop) ((hlim.eventually hw1).filter_mono nhdsWithin_le_nhds) hg1 hr),
+    ← integral_smul_const]
   refine setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
   have hpow : ρ ^ (finrank ℝ E - 1) * ρ ^ (-finrank ℝ E : ℝ) = ρ⁻¹ := by
     rw [Real.rpow_neg hρ.le, Real.rpow_natCast, ← div_eq_mul_inv, div_eq_iff (by positivity),

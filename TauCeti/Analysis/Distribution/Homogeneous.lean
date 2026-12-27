@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Distribution.LinearEquiv
+import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
@@ -80,7 +81,7 @@ theorem isHomogeneous_iff_forall_apply : T.IsHomogeneous s ↔ ∀ r : ℝ, 0 < 
       smul_apply]
   · intro h r hr
     ext φ
-    have hψ := TestFunction.compSMul_apply (𝕜 := ℝ) (inv_ne_zero hr.ne') φ
+    have hψ := TauCeti.dilateTestFunction_apply hr.ne' (V := ⊤) (Ω := ⊤) (by simp) φ
     rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply, key hr]
     exact h r hr φ _ hψ
 
@@ -133,26 +134,27 @@ theorem isHomogeneous_delta_zero :
   refine isHomogeneous_iff_forall_apply.2 fun r _ φ ψ hψ ↦ ?_
   simp [hψ]
 
-/-- A locally integrable function `f` such that `f (r x) = r ^ s f x` for almost every `x`, for each
-`r > 0`, defines a distribution homogeneous of degree `s`. -/
+/-- A function `f` such that `f (r x) = r ^ s f x` for almost every `x`, for each `r > 0`, defines
+a distribution homogeneous of degree `s`. If `f` is not locally integrable, its distribution is
+zero. -/
 theorem isHomogeneous_ofFun [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
-    {f : E → F} (hf : LocallyIntegrable f μ)
-    (hfs : ∀ r : ℝ, 0 < r → ∀ᵐ x ∂μ, f (r • x) = r ^ s • f x) :
-    (ofFun ⊤ f μ n).IsHomogeneous s := fun r hr ↦ by
-  rw [compCLMOfContinuousLinearEquiv_ofFun _ _ _ (hf.locallyIntegrableOn _), ← ofFun_smul]
-  exact ofFun_congr_ae (ae_restrict_of_ae (hfs r hr))
+    {f : E → F} (hfs : ∀ r : ℝ, 0 < r → ∀ᵐ x ∂μ, f (r • x) = r ^ s • f x) :
+    (ofFun ⊤ f μ n).IsHomogeneous s := by
+  by_cases hf : LocallyIntegrableOn f (⊤ : Opens E) μ
+  · intro r hr
+    rw [compCLMOfContinuousLinearEquiv_ofFun _ _ _ hf, ← ofFun_smul]
+    exact ofFun_congr_ae (ae_restrict_of_ae (hfs r hr))
+  · rw [ofFun_eq_zero hf]
+    exact isHomogeneous_zero
 
 /-- **The homogeneous distribution `‖x‖ ^ s`.** The function `‖x‖ ^ s` defines a distribution
 homogeneous of degree `s`. On a space of dimension `d` it is locally integrable exactly when
 `s > -d`; otherwise its distribution is zero. -/
 theorem isHomogeneous_ofFun_norm_rpow [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
     {μ : Measure E} [μ.IsAddHaarMeasure] :
-    (ofFun ⊤ (fun x : E ↦ ‖x‖ ^ s) μ n : 𝓓'^{n}((⊤ : Opens E), ℝ)).IsHomogeneous s := by
-  by_cases hf : LocallyIntegrable (fun x : E ↦ ‖x‖ ^ s) μ
-  · refine isHomogeneous_ofFun hf fun r hr ↦ ae_of_all _ fun x ↦ ?_
+    (ofFun ⊤ (fun x : E ↦ ‖x‖ ^ s) μ n : 𝓓'^{n}((⊤ : Opens E), ℝ)).IsHomogeneous s :=
+  isHomogeneous_ofFun fun r hr ↦ ae_of_all _ fun x ↦ by
     rw [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg x), smul_eq_mul]
-  · rw [ofFun_eq_zero fun h ↦ hf (locallyIntegrableOn_univ.1 (by simpa using h))]
-    exact isHomogeneous_zero
 
 end Distribution
