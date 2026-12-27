@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -54,7 +55,9 @@ with the law of a Haar-random rotation of a fixed unit vector.
 
 A measurable function on `X` invariant under a group `G` factors through the orbit space
 `MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
-(`exists_measurable_quotient_mk_eq`).
+(`exists_measurable_quotient_mk_eq`). An action on `X` by measurable maps that commutes with the
+action of `G` descends to an action on the orbit space by measurable maps
+(`MulAction.orbitRel.Quotient.instMeasurableConstSMul`).
 -/
 
 public section
@@ -186,6 +189,15 @@ theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H 
   refine ⟨Quotient.lift F fun x y hxy ↦ ?_, measurable_from_quotient.2 hF, fun _ ↦ rfl⟩
   obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 hxy
   exact hF_inv h y
+
+/-- An action on `X` by measurable maps that commutes with the action of `H` descends to an action
+on the orbit space by measurable maps. -/
+@[to_additive /-- An additive action on `X` by measurable maps that commutes with the additive
+action of `H` descends to an additive action on the orbit space by measurable maps. -/]
+instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Type*} [Group H]
+    [MulAction H X] [MeasurableSpace X] [SMul L X] [SMulCommClass L H X]
+    [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=
+  ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
 
 open MulAction
 
