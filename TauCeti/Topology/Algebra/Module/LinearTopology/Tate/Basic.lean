@@ -26,9 +26,11 @@ generated projective modules, and showed that they can be glued along faithfully
 coefficient ring `R`.
 
 The main result of this file is that a Tate module has a basis of neighbourhoods of zero consisting
-of lattices in the sense of `Submodule.IsTateLattice`. All proofs reduce to the case of
-`(I →₀ R) × (J →₀ R)*`, of which every Tate module is a retract. That reduction also shows that the
-definitions do not depend on the universe in which `P` and `Q` are taken.
+of lattices in the sense of `Submodule.IsTateLattice`. The properties of Tate modules are deduced
+from the case of `(I →₀ R) × (J →₀ R)*`, of which every Tate module is a retract. That reduction
+also shows that `TauCeti.IsTate` does not depend on the universe in which `P` and `Q` are taken. For
+`TauCeti.IsElementaryTate` this holds because `P` and `Q` embed into sets built from `M` and `R`
+(`TauCeti.isElementaryTate_of_equiv_prod`).
 
 ## Main definitions
 
@@ -108,6 +110,19 @@ private theorem exists_finite_forall_mem_dualAnnihilator {E J : Type*} [AddCommG
       (by simpa [← Prod.zero_eq_mk] using hV)
   exact DiscreteDual.hasBasis_nhds_zero_finsupp.mem_iff.mp h
 
+/-- A linear map on a product with second factor `(J →₀ R)*` which vanishes on the functionals
+vanishing on the basis vectors in the range of `b` does not change when a functional is restricted
+to these basis vectors and extended by zero. -/
+private theorem apply_dualMap_lcomapDomain_dualMap_lmapDomain {E J J' : Type*} [AddCommGroup E]
+    [Module R E] [TopologicalSpace E] {r : E × DiscreteDual R (J →₀ R) →L[R] M} {b : J' → J}
+    (hb : Function.Injective b)
+    (hr : ∀ g ∈ DiscreteDual.dualAnnihilator (Finsupp.supported R R (Set.range b)), r (0, g) = 0)
+    (p : E) (f : DiscreteDual R (J →₀ R)) :
+    r (p, DiscreteDual.dualMap (Finsupp.lcomapDomain b hb)
+      (DiscreteDual.dualMap (Finsupp.lmapDomain R R b) f)) = r (p, f) := by
+  rw [← sub_eq_zero, ← map_sub, Prod.mk_sub_mk, sub_self]
+  exact hr _ (DiscreteDual.dualMap_lcomapDomain_dualMap_lmapDomain_sub_mem_dualAnnihilator hb f)
+
 /-- The index sets of a retract of the elementary Tate module `(I →₀ R) × (J →₀ R)*` can be
 replaced by sets in the universe of the retract. -/
 private theorem exists_shrink_retract {I J : Type*} [TopologicalSpace (I →₀ R)]
@@ -130,7 +145,7 @@ private theorem exists_shrink_retract {I J : Type*} [TopologicalSpace (I →₀ 
     exists_finite_forall_mem_dualAnnihilator r (U.property.mem_nhds U.val.zero_mem)
   choose F hFfin hF using hF
   let B : Set J := ⋃ U, F U
-  have hFsmall (U) : Small.{v} (F U) := have : Finite (F U) := hFfin U; Countable.toSmall _
+  have hFsmall (U) : Small.{v} (F U) := have := (hFfin U).to_subtype; Countable.toSmall _
   have : Small.{v} A := @small_iUnion _ _ (small_self M) _ fun _ ↦ Countable.toSmall _
   have : Small.{v} B := @small_iUnion _ _ (small_self _) _ hFsmall
   let a : Shrink.{v} A → I := fun x ↦ ((equivShrink A).symm x : I)
@@ -150,18 +165,15 @@ private theorem exists_shrink_retract {I J : Type*} [TopologicalSpace (I →₀ 
   have h₁ : Finsupp.mapDomain a (Finsupp.comapDomain a (i m).1 ha.injOn) = (i m).1 :=
     Finsupp.mapDomain_comapDomain a ha _ fun x hx ↦ ha' (Set.mem_iUnion.mpr ⟨m, hx⟩)
   -- The second component changes by a functional which `r` cannot see.
-  set g : DiscreteDual R (J →₀ R) := DiscreteDual.dualMap (Finsupp.lcomapDomain b hb)
-    (DiscreteDual.dualMap (Finsupp.lmapDomain R R b) (i m).2) with hg
-  have h₂ : r (0, g - (i m).2) = 0 := by
+  have h₂ : ∀ g ∈ DiscreteDual.dualAnnihilator (Finsupp.supported R R (Set.range b)),
+      r (0, g) = 0 := fun g hg ↦ by
     refine ((IsLinearTopology.hasBasis_open_submodule R).specializes_iff.mpr fun U hU ↦ ?_).eq
     have hFb : F ⟨U, hU⟩ ⊆ Set.range b := (Set.subset_iUnion F _).trans hb'
-    exact hF ⟨U, hU⟩ _ (DiscreteDual.dualAnnihilator_anti (Finsupp.supported_mono hFb)
-      (DiscreteDual.dualMap_lcomapDomain_dualMap_lmapDomain_sub_mem_dualAnnihilator hb _))
-  have h₃ : r ((i m).1, g) = r ((i m).1, (i m).2) := by
-    rw [← sub_eq_zero, ← map_sub, Prod.mk_sub_mk, sub_self, h₂]
+    exact hF ⟨U, hU⟩ _ (DiscreteDual.dualAnnihilator_anti (Finsupp.supported_mono hFb) hg)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map,
     ContinuousLinearMap.coe_mk', Finsupp.lcomapDomain_apply, Finsupp.lmapDomain_apply, h₁,
-    ContinuousLinearMap.id_apply, ← hg, h₃, Prod.mk.eta]
+    ContinuousLinearMap.id_apply, apply_dualMap_lcomapDomain_dualMap_lmapDomain hb h₂,
+    Prod.mk.eta]
   exact ContinuousLinearMap.leftInverse_of_comp h m
 
 /-- A retract of `P × Q*`, for discrete projective modules `P` and `Q` in any universes, is
@@ -365,7 +377,7 @@ theorem DiscreteDual.isTateLattice_dualAnnihilator_supported {R J : Type*} [Comm
     Submodule.fg_span (hs.image _)), fun U hU _ ↦ ?_⟩
   obtain ⟨t, ht, htU⟩ := hasBasis_nhds_zero_finsupp.mem_iff.mp (hU.mem_nhds U.zero_mem)
   -- Modulo `U`, the lattice is the image of the dual of the finite free module on `T = t \ s`.
-  have : Finite ↑(t \ s) := ht.sdiff
+  have : Finite ↑(t \ s) := ht.sdiff.to_subtype
   let ρ : (J →₀ R) →ₗ[R] (↑(t \ s) →₀ R) := Finsupp.lcomapDomain _ Subtype.val_injective
   have hρ {k : J} (hk : k ∉ t \ s) : ρ (.single k 1) = 0 :=
     Finsupp.comapDomain_single_of_notMem_range (by rwa [Subtype.range_coe]) _ _
@@ -396,8 +408,8 @@ theorem IsTate.hasBasis_isTateLattice [IsTate R M] :
   obtain ⟨I, J, _, _, i, r, h⟩ := IsTate.exists_free_retract R M
   have := IsTate.isTopologicalAddGroup R M
   have hri := ContinuousLinearMap.leftInverse_of_comp h
-  have hr : IsOpenMap r := IsOpenMap.of_sections fun x ↦
-    ⟨fun m ↦ x + i (m - r x), by fun_prop, by simp, fun m ↦ by rw [map_add, hri _]; abel⟩
+  have hr : IsOpenMap r := (AddMonoidHom.isOpenQuotientMap_of_isQuotientMap
+    (.of_inverse i.continuous r.continuous hri)).isOpenMap
   obtain ⟨s, hs, hsV⟩ := exists_finite_forall_mem_dualAnnihilator r hV
   refine ⟨_, ((Submodule.isTateLattice_iff_fg.mpr Submodule.fg_bot).prod
     (DiscreteDual.isTateLattice_dualAnnihilator_supported hs)).map r hr, ?_⟩
@@ -429,7 +441,8 @@ theorem isTate_iff_projective [DiscreteTopology M] :
     -- By continuity `r` only depends on finitely many coordinates of the second factor.
     obtain ⟨s, hs, hsr⟩ := exists_finite_forall_mem_dualAnnihilator r
       ((isOpen_discrete {(0 : M)}).mem_nhds (Set.mem_singleton _))
-    have : Finite s := hs
+    have : Finite s := hs.to_subtype
+    rw [← Subtype.range_coe (s := s)] at hsr
     have : Module.Projective R (DiscreteDual R (s →₀ R)) :=
       .of_equiv' (DiscreteDual.linearEquiv R _).symm
     -- Hence `M` is a retract of a projective module.
@@ -439,17 +452,9 @@ theorem isTate_iff_projective [DiscreteTopology M] :
       (r.toLinearMap ∘ₗ (LinearMap.id.prodMap
         (DiscreteDual.dualMap (Finsupp.lcomapDomain _ Subtype.val_injective)).toLinearMap)) ?_
     refine LinearMap.ext fun m ↦ ?_
-    set g : DiscreteDual R (J →₀ R) :=
-      DiscreteDual.dualMap (Finsupp.lcomapDomain _ Subtype.val_injective)
-        (DiscreteDual.dualMap (Finsupp.lmapDomain R R ((↑) : s → J)) (i m).2) with hg
-    have hm : r (0, g - (i m).2) = 0 := Set.mem_singleton_iff.mp <| hsr _ <|
-      Subtype.range_coe (s := s) ▸
-        DiscreteDual.dualMap_lcomapDomain_dualMap_lmapDomain_sub_mem_dualAnnihilator
-          (Subtype.val_injective (p := (· ∈ s))) (i m).2
-    have hr : r ((i m).1, g) = r ((i m).1, (i m).2) := by
-      rw [← sub_eq_zero, ← map_sub, Prod.mk_sub_mk, sub_self, hm]
     simp only [LinearMap.comp_apply, LinearMap.prodMap_apply, ContinuousLinearMap.coe_coe,
-      LinearMap.id_apply, ← hg, hr, Prod.mk.eta]
+      LinearMap.id_apply, apply_dualMap_lcomapDomain_dualMap_lmapDomain Subtype.val_injective hsr,
+      Prod.mk.eta]
     exact ContinuousLinearMap.leftInverse_of_comp h m
   · exact isElementaryTate_of_discrete.isTate
 

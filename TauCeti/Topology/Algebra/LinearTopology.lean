@@ -68,8 +68,8 @@ theorem iInf {ι : Sort*} {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   obtain ⟨N₁, hN₁, hN₁U⟩ := hmem _ hs₁
   exact ⟨N₁ ⊓ N₂, Filter.inter_mem hN₁ hN₂, Set.inter_subset_inter hN₁U hN₂U⟩
 
-/-- The product of two modules with `R`-linear topologies has an `R`-linear topology, for the
-products of open submodules. -/
+/-- The product of two modules with `R`-linear topologies has an `R`-linear topology: the products
+of submodules which are neighbourhoods of zero form a basis of neighbourhoods of zero. -/
 instance prod {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsLinearTopology R M]
     [IsLinearTopology R N] : IsLinearTopology R (M × N) := by
@@ -82,7 +82,8 @@ instance prod {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [Topologica
 end IsLinearTopology
 
 /-- The topology induced on an `R`-module by an `R`-linear map into a module with an `R`-linear
-topology is `R`-linear, for the preimages of the open submodules. -/
+topology is `R`-linear: the preimages of the submodules which are neighbourhoods of zero form a
+basis of neighbourhoods of zero. -/
 theorem Topology.IsInducing.isLinearTopology {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [TopologicalSpace M] [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsLinearTopology R N]
     {f : M →ₗ[R] N} (hf : IsInducing f) : IsLinearTopology R M := by

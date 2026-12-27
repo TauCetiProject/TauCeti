@@ -63,18 +63,13 @@ theorem exists_le_lattice_of_isTateLattice {L : Submodule R (HahnModule ℤ R V)
   -- A finitely generated submodule of `V((t)) ⧸ V⟦t⟧` has bounded poles.
   have key (N : Submodule R (HahnModule ℤ R V ⧸ lattice R V 0)) (hN : N.FG) :
       ∃ a ≤ 0, N ≤ (lattice R V a).map (lattice R V 0).mkQ := by
-    induction N, hN using Submodule.fg_induction with
-    | singleton x =>
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ x
-      exact ⟨min 0 ((of R).symm y).order, min_le_left _ _,
-        (Submodule.span_singleton_le_iff_mem _ _).mpr (Submodule.mem_map_of_mem
-          (lattice_antitone R V (min_le_right _ _) (mem_lattice_order R V y)))⟩
-    | sup N₁ N₂ _ _ h₁ h₂ =>
-      obtain ⟨a₁, ha₁, h₁⟩ := h₁
-      obtain ⟨a₂, _, h₂⟩ := h₂
-      exact ⟨min a₁ a₂, (min_le_left _ _).trans ha₁, sup_le
-        (h₁.trans (Submodule.map_mono (lattice_antitone R V (min_le_left _ _))))
-        (h₂.trans (Submodule.map_mono (lattice_antitone R V (min_le_right _ _))))⟩
+    obtain ⟨n, x, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hN
+    choose y hy using fun k ↦ Submodule.mkQ_surjective _ (x k)
+    obtain ⟨a, ha⟩ := LaurentSeries.exists_forall_mem_lattice R fun k ↦ (of R).symm (y k)
+    refine ⟨min 0 a, min_le_left _ _, Submodule.span_le.mpr ?_⟩
+    rintro _ ⟨k, rfl⟩
+    exact ⟨y k, lattice_antitone R V (min_le_right _ _)
+      ((mem_lattice_iff R V).mpr (LaurentSeries.mem_lattice_iff.mp (ha k))), hy k⟩
   obtain ⟨a, ha, h⟩ := key _ (hL.fg_map_mkQ (isOpen_lattice R V 0))
   refine ⟨a, fun x hx ↦ ?_⟩
   have hx' := Submodule.map_le_iff_le_comap.mp h hx
@@ -155,7 +150,7 @@ private theorem bijective_prod : Function.Bijective ((negPart R V).prod (nonnegP
     · exact coeff_eq_zero_of_neg R V h₁ hn
     · lift n to ℕ using hn
       simpa using coeff_eq_zero_of_nonneg R V fun φ ↦ by
-        rw [h₂, DiscreteDual.zero_apply]
+        rw [h₂, zero_apply]
   · let f (n : ℤ) : V := if n < 0 then p (-1 - n).toNat else
       (Module.evalEquiv R V).symm (DiscreteDual.linearEquiv R _ g ∘ₗ Finsupp.lsingle n.toNat)
     have hf : BddBelow (Function.support f) := by
@@ -235,7 +230,7 @@ theorem elementaryEquiv_apply_snd_single (x : HahnModule ℤ R V) (n : ℕ) (φ 
 
 /-- The coefficients of negative degree of the series with given components. -/
 @[simp]
-theorem coeff_elementaryEquiv_symm_neg
+theorem coeff_neg_one_sub_elementaryEquiv_symm
     (y : (ℕ →₀ V) × DiscreteDual R (ℕ →₀ Module.Dual R V)) (n : ℕ) :
     ((of R).symm ((elementaryEquiv R V).symm y)).coeff (-1 - n) = y.1 n := by
   rw [← elementaryEquiv_apply_fst, ContinuousLinearEquiv.apply_symm_apply]

@@ -94,20 +94,15 @@ theorem linearEquiv_symm_apply (f : Module.Dual R Q) (q : Q) :
 @[ext]
 theorem ext {f g : DiscreteDual R Q} (h : ∀ q, f q = g q) : f = g := DFunLike.ext f g h
 
-@[simp]
-theorem zero_apply (q : Q) : (0 : DiscreteDual R Q) q = 0 := (rfl)
+instance : IsZeroApply (DiscreteDual R Q) where
 
-@[simp]
-theorem add_apply (f g : DiscreteDual R Q) (q : Q) : (f + g) q = f q + g q := (rfl)
+instance : IsAddApply (DiscreteDual R Q) where
 
-@[simp]
-theorem smul_apply (r : R) (f : DiscreteDual R Q) (q : Q) : (r • f) q = r • f q := (rfl)
+instance : IsNegApply (DiscreteDual R Q) where
 
-@[simp]
-theorem neg_apply (f : DiscreteDual R Q) (q : Q) : (-f) q = -f q := (rfl)
+instance : IsSubApply (DiscreteDual R Q) where
 
-@[simp]
-theorem sub_apply (f g : DiscreteDual R Q) (q : Q) : (f - g) q = f q - g q := (rfl)
+instance : IsSMulApply R (DiscreteDual R Q) where
 
 /-- The topology of `DiscreteDual R Q` is induced by evaluation from the product topology on
 `Q → R`, with `R` discrete. -/
