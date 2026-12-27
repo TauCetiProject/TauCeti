@@ -97,14 +97,6 @@ theorem iterateRelativeFrobenius_left_baseChangeIso_hom :
       E.structureMap.iterateRelativeFrobenius p hS n := by
   simp [iterateRelativeFrobenius_left]
 
-/-- The zeroth iterate is the identity, under the projection of the base change of `E` along `F_S^0`
-to `E`. -/
-@[reassoc]
-theorem iterateRelativeFrobenius_zero_left_baseChangeIso_hom_fst :
-    (E.iterateRelativeFrobenius p hS 0).hom.hom.hom.left ≫
-        (E.baseChangeIso (S.iterateFrobenius p hS 0)).hom ≫ pullback.fst _ _ = 𝟙 E.carrier := by
-  simp
-
 /-- The first iterate is the relative Frobenius of `E`, under the canonical identification of the
 base changes of `E` along `F_S^1` and `F_S`. -/
 @[reassoc]
