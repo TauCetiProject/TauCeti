@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 
 /-!
 # Algebraic cocycles of an extension of a Galois group by the multiplicative group
@@ -81,6 +82,23 @@ theorem GaloisPoints.ofHom_conjIso_hom_comp (g : GaloisPoints k H L)
     (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
     ofHom ((conjIso g).hom ≫ ν) = ofHom ν := by
   rw [conjIso_def, ofHom_innerConjugation]
+
+/-- The Galois conjugate of the point `ν(z)` is the value of `σ(ν)` at `σ(z)`. -/
+theorem GaloisPoints.baseChangeEquiv_smul_symm_pointsHom (σ : L ≃ₐ[k] L)
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) (z : Lˣ) :
+    baseChangeEquiv k L H (σ • (baseChangeEquiv k L H).symm (pointsHom L ν.hom z)) =
+      pointsHom L (scalarConjCocharacter σ ν).hom (Units.map (σ : L →* L) z) := by
+  apply (baseChangeEquiv k L H).symm.injective
+  apply (GaloisPoints.equiv k H L).symm.injective
+  ext a
+  rw [MulEquiv.symm_apply_apply, equiv_symm_smul_apply, equiv_symm_baseChangeEquiv_symm_apply,
+    equiv_symm_baseChangeEquiv_symm_apply, scalarConjCocharacter_hom]
+  have h := congrArg (fun p ↦ p.ofConv a)
+    (BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom σ ν.hom (φ := σ.toAlgHom)
+      (fun _ ↦ rfl) z)
+  have hσ : Units.map σ.toAlgHom.toMonoidHom z = Units.map (σ : L →* L) z := rfl
+  rw [hσ] at h
+  simpa using h
 
 /-- An **algebraic 1-cocycle** of the extension `1 → Lˣ → E → Gal(L/k) → 1` in the affine group `G`
 over `k` with coordinate Hopf algebra `H`: a cocharacter `ν` of `G_L` and a 1-cocycle `x` of `E` in
