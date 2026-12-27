@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Data.Int.Basic
@@ -16,6 +17,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Pointwise.Set.Lattice
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Matrix.Mul
@@ -41,7 +43,8 @@ their basic API.
 * `TauCeti.mpcRow_zero_left`: for `p = 0`, the `j`-th row is `{c * x j}`.
 * `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if an `(m, p, c)`-set lies in `[1, n]`, then
   `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
-* `TauCeti.mpcRow_smul`: `mpcRow p c (d • x) j = d • mpcRow p c x j`.
+* `TauCeti.mpcRow_smul`, `TauCeti.mpcSet_smul`: scaling the generators by `d` scales each row and
+  the whole set by `d`.
 * `TauCeti.mpcRow_cons_zero`, `TauCeti.mpcRow_cons_succ`: the rows of the set with generators
   `Fin.cons x₀ y`.
 * `TauCeti.lt_of_mpcSet_pos`: if every element of the `(m, p, c)`-set is positive, then every
@@ -51,6 +54,9 @@ their basic API.
   the generators `x`, so `mpcSet p c (x ∘ e) ⊆ mpcSet p c x`.
 * `TauCeti.finsetSum_mem_mpcRow`: for `p ≥ 1`, every sum of the generators over a nonempty set
   `I` of indices lies in the row `I.min'` of the `(m, p, 1)`-set.
+* `TauCeti.mem_mpcSet_two`: a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
+  `|l| ≤ p` and of `c * x 1`. For `c = 1` it is an arithmetic progression with `2 p + 1` terms
+  together with its common difference.
 
 ## References
 
@@ -158,6 +164,10 @@ theorem mpcRow_smul (d : ℤ) (x : Fin m → ℤ) (j : Fin m) :
   · rintro ⟨_, ⟨μ, h0, hc, hle, rfl⟩, rfl⟩
     exact ⟨μ, h0, hc, hle, rfl⟩
 
+/-- Scaling the generators by `d` scales the `(m, p, c)`-set by `d`. -/
+theorem mpcSet_smul (d : ℤ) (x : Fin m → ℤ) : mpcSet p c (d • x) = d • mpcSet p c x := by
+  simp only [mpcSet_eq_iUnion, mpcRow_smul, Set.smul_set_iUnion]
+
 /-- The first row of the set with generators `Fin.cons x₀ y`: the numbers
 `c * x₀ + ∑ i, ν i * y i` with `|ν i| ≤ p` for all `i`. -/
 theorem mpcRow_cons_zero (x₀ : ℤ) (y : Fin m → ℤ) :
@@ -251,5 +261,46 @@ theorem finsetSum_mem_mpcRow (hp : 1 ≤ p) (x : Fin m → ℤ) (I : Finset (Fin
   · simp only [abs_le]
     split_ifs <;> omega
   · simp [ite_mul]
+
+/-! ### Two generators -/
+
+/-- The first row of a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
+`|l| ≤ p`. -/
+theorem mem_mpcRow_two_zero {x : Fin 2 → ℤ} {z : ℤ} :
+    z ∈ mpcRow p c x 0 ↔ ∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1 := by
+  rw [mem_mpcRow]
+  constructor
+  · rintro ⟨μ, -, h0, hle, rfl⟩
+    exact ⟨μ 1, hle 1 (by decide), by rw [Fin.sum_univ_two, h0]⟩
+  · rintro ⟨l, hl, rfl⟩
+    refine ⟨![(c : ℤ), l], fun i hi ↦ absurd hi (Fin.not_lt_zero i), by simp, fun i hi ↦ ?_,
+      by simp [Fin.sum_univ_two]⟩
+    obtain rfl : i = 1 := by omega
+    simpa using hl
+
+/-- The second row of a `(2, p, c)`-set consists of `c * x 1`. -/
+theorem mem_mpcRow_two_one {x : Fin 2 → ℤ} {z : ℤ} : z ∈ mpcRow p c x 1 ↔ z = c * x 1 := by
+  refine ⟨fun hz ↦ ?_, fun hz ↦ hz ▸ natCast_mul_mem_mpcRow x 1⟩
+  obtain ⟨μ, h0, h1, -, rfl⟩ := mem_mpcRow.1 hz
+  rw [Fin.sum_univ_two, h0 0 (by decide), h1, zero_mul, zero_add]
+
+/-- A `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with `|l| ≤ p` and of
+`c * x 1`. -/
+theorem mem_mpcSet_two {x : Fin 2 → ℤ} {z : ℤ} :
+    z ∈ mpcSet p c x ↔ (∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1) ∨ z = c * x 1 := by
+  rw [mem_mpcSet, Fin.exists_fin_two, mem_mpcRow_two_zero, mem_mpcRow_two_one]
+
+/-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
+theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
+  ext z
+  simp only [mem_mpcSet_two, abs_le, Set.mem_insert_iff, Set.mem_singleton_iff, Nat.cast_one,
+    Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, mul_one]
+  constructor
+  · rintro (⟨l, hl, rfl⟩ | rfl) <;> omega
+  · rintro (rfl | rfl | rfl | rfl)
+    · exact .inl ⟨-1, by omega, rfl⟩
+    · exact .inl ⟨0, by omega, rfl⟩
+    · exact .inl ⟨1, by omega, rfl⟩
+    · exact .inr rfl
 
 end TauCeti
