@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-public import Mathlib.Probability.ConditionalExpectation
+public import TauCeti.Probability.Independence.CondExp
 public import TauCeti.Probability.Independence.Integration
 
 /-!
 # Deleting products of centered independent coordinates
 
-Let `z` be a family of independent integrable scalar random variables, and consider finite sums
-`∑ i, (∏ q ∈ A i, z q) • x i` of products of distinct coordinates with vector coefficients.
-Conditioning on the coordinates with index in a set `S` keeps the products with `A i ⊆ S` and
-deletes every product with a centered factor whose index is not in `S`
-(`ProbabilityTheory.iIndepFun.condExp_finsetProd_smul`). Consequently, if the coordinates with index
-outside `S` are centered, then deleting the products with `A i ⊄ S` contracts every extended `Lᵖ`
+Let `z` be a family of independent scalar random variables, and consider finite sums
+`∑ i, (∏ q ∈ A i, z q) • x i` of products of distinct integrable coordinates with vector
+coefficients. If the coordinates are measurable, then conditioning on those with index in a set `S`
+keeps the products with `A i ⊆ S` and deletes every product with at least one centered factor whose
+index is not in `S` (`ProbabilityTheory.iIndepFun.condExp_finsetProd_smul`). Consequently, if every
+product with `A i ⊄ S` has such a factor, then deleting these products contracts every extended `Lᵖ`
 seminorm for `1 ≤ p ≤ ∞` (`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_finsetProd_smul_le`). For
 sets `A i` with one element these are statements about sums of independent coordinates. In general
 the products need not be independent.
@@ -40,12 +39,12 @@ variable {Ω κ 𝕜 E : Type*} [mΩ : MeasurableSpace Ω] [RCLike 𝕜] {μ : M
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
 
-/-- Conditioning a product of independent integrable coordinates on the coordinates with index in
-`S` keeps the product when all its indices lie in `S`, and gives zero when one of the other factors
-is centered. -/
-theorem condExp_finsetProd_smul (hi : iIndepFun z μ) (hzm : ∀ q, Measurable (z q))
-    (hz : ∀ q, Integrable (z q) μ) (S : Set κ) (A : Finset κ) [Decidable (↑A ⊆ S)]
-    (h0 : ∀ q ∈ A, q ∉ S → ∫ ω, z q ω ∂μ = 0) (x : E) :
+/-- Conditioning a product of independent measurable coordinates, with integrable factors, on the
+coordinates with index in `S` keeps the product when all its indices lie in `S`, and gives zero when
+at least one of the factors with index outside `S` is centered. -/
+theorem condExp_finsetProd_smul (hi : iIndepFun z μ) (hzm : ∀ q, Measurable (z q)) (S : Set κ)
+    (A : Finset κ) (hz : ∀ q ∈ A, Integrable (z q) μ) [Decidable (↑A ⊆ S)]
+    (h0 : ¬↑A ⊆ S → ∃ q ∈ A, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0) (x : E) :
     μ[fun ω ↦ (∏ q ∈ A, z q ω) • x | ⨆ q ∈ S, MeasurableSpace.comap (z q) inferInstance] =ᵐ[μ]
       if ↑A ⊆ S then fun ω ↦ (∏ q ∈ A, z q ω) • x else 0 := by
   classical
@@ -56,74 +55,78 @@ theorem condExp_finsetProd_smul (hi : iIndepFun z μ) (hzm : ∀ q, Measurable (
         fun ω ↦ (∏ q ∈ B, z q ω) • x := by
     refine StronglyMeasurable.smul_const (Finset.stronglyMeasurable_fun_prod _ fun q hq ↦ ?_) x
     exact (Measurable.of_comap_le (le_iSup₂_of_le q (hB hq) le_rfl)).stronglyMeasurable
-  have hint (B : Finset κ) : Integrable (fun ω ↦ (∏ q ∈ B, z q ω) • x) μ :=
-    (hi.integrable_finsetProd B fun q _ ↦ hz q).smul_const x
+  have hint {B : Finset κ} (hB : B ⊆ A) : Integrable (fun ω ↦ (∏ q ∈ B, z q ω) • x) μ :=
+    (hi.integrable_finsetProd B fun q hq ↦ hz q (hB hq)).smul_const x
   split_ifs with hAS
-  · rw [condExp_of_stronglyMeasurable (iSup₂_le fun q _ ↦ hm q) (hmeas hAS) (hint A)]
-  · obtain ⟨q, hqA, hqS⟩ := Set.not_subset.1 hAS
-    -- First condition on all coordinates other than the deleted factor `z q`.
-    have hle : ⨆ r ∈ S, MeasurableSpace.comap (z r) inferInstance ≤
-        ⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance :=
-      biSup_mono fun r hr ↦ by rintro rfl; exact hqS hr
-    have hle' : ⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance ≤ mΩ :=
-      iSup₂_le fun r _ ↦ hm r
+  · rw [condExp_of_stronglyMeasurable (iSup₂_le fun q _ ↦ hm q) (hmeas hAS) (hint subset_rfl)]
+  · obtain ⟨q, hqA, hqS, hq0⟩ := h0 hAS
+    -- The factor `z q` is independent of all other coordinates, and its mean vanishes.
+    have hind : Indep (MeasurableSpace.comap (z q) inferInstance)
+        (⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance) μ := by
+      simpa using indep_iSup_of_disjoint hm hi.iIndep (S := {q}) (T := {q}ᶜ) disjoint_compl_right
     have hprod : (fun ω ↦ (∏ r ∈ A, z r ω) • x) =
         fun ω ↦ (ContinuousLinearMap.lsmul ℝ 𝕜 : 𝕜 →L[ℝ] E →L[ℝ] E) (z q ω)
           ((∏ r ∈ A.erase q, z r ω) • x) := by
       ext ω
       rw [ContinuousLinearMap.lsmul_apply, smul_smul, Finset.mul_prod_erase A (z · ω) hqA]
-    have hzero : μ[fun ω ↦ (∏ r ∈ A, z r ω) • x |
-        ⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance] =ᵐ[μ] 0 := by
-      have hind : Indep (MeasurableSpace.comap (z q) inferInstance)
-          (⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance) μ := by
-        simpa using indep_iSup_of_disjoint hm hi.iIndep (S := {q}) (T := {q}ᶜ)
-          disjoint_compl_right
-      have hq := condExp_indep_eq (hm q) hle'
-        (Measurable.of_comap_le le_rfl).stronglyMeasurable hind
-      have hpull := condExp_bilin_of_aestronglyMeasurable_right
-        (m := ⨆ r ∈ ({q}ᶜ : Set κ), MeasurableSpace.comap (z r) inferInstance)
-        (ContinuousLinearMap.lsmul ℝ 𝕜 : 𝕜 →L[ℝ] E →L[ℝ] E)
-        (hmeas (T := {q}ᶜ) (B := A.erase q)
-          (by intro r hr; simpa using Finset.ne_of_mem_erase hr)).aestronglyMeasurable
-        (by simpa only [hprod] using hint A) (hz q)
-      rw [hprod]
-      filter_upwards [hpull, hq] with ω h₁ h₂
-      rw [h₁, h₂, h0 q hqA hqS]
-      simp
-    refine (condExp_condExp_of_le hle hle').symm.trans ((condExp_congr_ae hzero).trans ?_)
-    rw [condExp_zero]
+    have h := hind.condExp_bilin_sup_eq bot_le
+      (biSup_mono fun r hr ↦ by rintro rfl; exact hqS hr :
+        ⨆ r ∈ S, MeasurableSpace.comap (z r) inferInstance ≤ _)
+      (hm q) (iSup₂_le fun r _ ↦ hm r) (ContinuousLinearMap.lsmul ℝ 𝕜 : 𝕜 →L[ℝ] E →L[ℝ] E)
+      (Measurable.of_comap_le le_rfl).aestronglyMeasurable (hz q hqA)
+      (hmeas (B := A.erase q)
+        fun r hr ↦ by simpa using Finset.ne_of_mem_erase hr).aestronglyMeasurable
+      fun _ ↦ hint (A.erase_subset q)
+    rw [bot_sup_eq, ← hprod] at h
+    refine h.trans (.of_forall fun ω ↦ ?_)
+    simp [condExp_bot, hq0]
 
-/-- **Deleting products of centered independent coordinates.** Deleting the products
+/-- **Deleting products with a centered independent factor.** Deleting the products
 `(∏ q ∈ A i, z q) • x i` with `A i ⊄ S` from a finite sum cannot increase an extended `Lᵖ` seminorm
-for `1 ≤ p ≤ ∞`, if the factors with index outside `S` are centered. -/
-theorem eLpNorm_finsetSum_finsetProd_smul_le {ι : Type*} (hi : iIndepFun z μ)
-    (hz : ∀ q, Integrable (z q) μ) (S : Set κ) (A : ι → Finset κ) (t : Finset ι)
+for `1 ≤ p ≤ ∞`, if each of them has at least one centered factor with index outside `S`. -/
+theorem eLpNorm_finsetSum_finsetProd_smul_le {ι : Type*} (hi : iIndepFun z μ) (S : Set κ)
+    (A : ι → Finset κ) (t : Finset ι) (hz : ∀ i ∈ t, ∀ q ∈ A i, Integrable (z q) μ)
     [DecidablePred fun i ↦ ↑(A i) ⊆ S]
-    (h0 : ∀ i ∈ t, ∀ q ∈ A i, q ∉ S → ∫ ω, z q ω ∂μ = 0) (x : ι → E) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (h0 : ∀ i ∈ t, ¬↑(A i) ⊆ S → ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0) (x : ι → E) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ ∑ i ∈ t with ↑(A i) ⊆ S, (∏ q ∈ A i, z q ω) • x i) p μ ≤
       eLpNorm (fun ω ↦ ∑ i ∈ t, (∏ q ∈ A i, z q ω) • x i) p μ := by
-  -- Pass to measurable representatives of the coordinates.
-  let y (q : κ) : Ω → 𝕜 := (hz q).aemeasurable.mk (z q)
-  have hzy (q : κ) : z q =ᵐ[μ] y q := (hz q).aemeasurable.ae_eq_mk
-  have hprod (i : ι) : (fun ω ↦ (∏ q ∈ A i, z q ω) • x i) =ᵐ[μ]
-      fun ω ↦ (∏ q ∈ A i, y q ω) • x i := by
-    filter_upwards [(A i).eventually_all.2 fun q _ ↦ hzy q] with ω hω
-    rw [Finset.prod_congr rfl hω]
-  have hsum (u : Finset ι) : (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • x i) =ᵐ[μ]
+  classical
+  -- Replace the coordinates that do not occur by zero, and the others by measurable
+  -- representatives.
+  let g (q : κ) (c : 𝕜) : 𝕜 := if ∃ i ∈ t, q ∈ A i then c else 0
+  have hgm (q : κ) : Measurable (g q) := by unfold g; split_ifs <;> fun_prop
+  have hgz (q : κ) : Integrable (fun ω ↦ g q (z q ω)) μ := by
+    unfold g
+    split_ifs with h
+    · obtain ⟨i, hit, hq⟩ := h
+      exact hz i hit q hq
+    · exact integrable_zero _ _ _
+  let y (q : κ) : Ω → 𝕜 := (hgz q).aemeasurable.mk fun ω ↦ g q (z q ω)
+  have hiy : iIndepFun y μ := (hi.comp g hgm).congr fun q ↦ (hgz q).aemeasurable.ae_eq_mk
+  have hzy {i : ι} (hit : i ∈ t) {q : κ} (hq : q ∈ A i) : z q =ᵐ[μ] y q := by
+    filter_upwards [(hgz q).aemeasurable.ae_eq_mk] with ω hω
+    exact (ite_eq_left ⟨i, hit, hq⟩).symm.trans hω
+  have hy {i : ι} (hit : i ∈ t) : ∀ q ∈ A i, Integrable (y q) μ :=
+    fun q hq ↦ (hz i hit q hq).congr (hzy hit hq)
+  have hsum {u : Finset ι} (hu : u ⊆ t) : (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • x i) =ᵐ[μ]
       ∑ i ∈ u, fun ω ↦ (∏ q ∈ A i, y q ω) • x i := by
-    simpa only [Finset.sum_fn] using eventuallyEq_sum fun i _ ↦ hprod i
-  have hiy : iIndepFun y μ := hi.congr hzy
-  have hy (q : κ) : Integrable (y q) μ := (hz q).congr (hzy q)
+    rw [← Finset.sum_fn]
+    refine eventuallyEq_sum fun i hi ↦ ?_
+    filter_upwards [(A i).eventually_all.2 fun q hq ↦ hzy (hu hi) hq] with ω hω
+    rw [Finset.prod_congr rfl hω]
   have hcond : μ[∑ i ∈ t, fun ω ↦ (∏ q ∈ A i, y q ω) • x i |
       ⨆ q ∈ S, MeasurableSpace.comap (y q) inferInstance] =ᵐ[μ]
       ∑ i ∈ t with ↑(A i) ⊆ S, fun ω ↦ (∏ q ∈ A i, y q ω) • x i := by
     refine (condExp_finsetSum
-      (fun i _ ↦ (hiy.integrable_finsetProd (A i) fun q _ ↦ hy q).smul_const (x i)) _).trans ?_
+      (fun i hit ↦ (hiy.integrable_finsetProd (A i) (hy hit)).smul_const (x i)) _).trans ?_
     rw [Finset.sum_filter]
-    exact eventuallyEq_sum fun i hit ↦ hiy.condExp_finsetProd_smul
-      (fun q ↦ (hz q).aemeasurable.measurable_mk) hy S (A i)
-      (fun q hq hqS ↦ (integral_congr_ae (hzy q)).symm.trans (h0 i hit q hq hqS)) (x i)
-  rw [eLpNorm_congr_ae (hsum _), eLpNorm_congr_ae (hsum t), ← eLpNorm_congr_ae hcond]
+    refine eventuallyEq_sum fun i hit ↦ hiy.condExp_finsetProd_smul
+      (fun q ↦ (hgz q).aemeasurable.measurable_mk) S (A i) (hy hit) (fun hS ↦ ?_) (x i)
+    obtain ⟨q, hq, hqS, hq0⟩ := h0 i hit hS
+    exact ⟨q, hq, hqS, (integral_congr_ae (hzy hit hq)).symm.trans hq0⟩
+  rw [eLpNorm_congr_ae (hsum (Finset.filter_subset _ _)), eLpNorm_congr_ae (hsum subset_rfl),
+    ← eLpNorm_congr_ae hcond]
   exact eLpNorm_condExp_le_eLpNorm _ hp
 
 end ProbabilityTheory.iIndepFun

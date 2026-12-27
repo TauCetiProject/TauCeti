@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.Fintype.Pi
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -27,7 +28,13 @@ standard Gaussian law are their own tests for `1 < p < ∞`
 (`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`); at either endpoint one of
 the two exponents is infinite, and a Gaussian coordinate is not essentially bounded.
 
-In particular, for `1 ≤ p` and a Banach target, the finite coordinate operator
+Products of independent coordinates with a common unit law over distinct finite sets of indices
+are also their own tests at every exponent
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_finsetProd`), in particular the products
+`∏ j, z (j, i j)` of one coordinate from each of finitely many families
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_prod_apply`).
+
+For `1 ≤ p` and a Banach target, the finite coordinate operator
 `TauCeti.finiteBiorthogonalProjection` with such unit probability law coordinates as their own
 tests is a bounded projection onto the finite coefficient sums, the Rademacher projection over
 the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
@@ -194,5 +201,24 @@ theorem IsStandardGaussianLaw.biorthogonalAt_self (hν : IsStandardGaussianLaw �
     TauCeti.BiorthogonalAt ξ ξ p μ :=
   hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id hp)
     (hν.memLp_id (ENNReal.conjExponent_ne_top hp₁)) hν.integral_id hν.integral_norm_sq
+
+/-- Products of independent coordinates with a common unit law over distinct finite sets of indices
+are biorthogonal to themselves at every exponent. -/
+theorem IsUnitLaw.biorthogonalAt_finsetProd {κ : Type*} {z : κ → Ω → 𝕜} {A : ι → Finset κ}
+    (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ)
+    (hA : Function.Injective A) (p : ℝ≥0∞) :
+    TauCeti.BiorthogonalAt (fun i ω ↦ ∏ q ∈ A i, z q ω) (fun i ω ↦ ∏ q ∈ A i, z q ω) p μ :=
+  hi.biorthogonalAt_finsetProd (fun q ↦ (hz q).aemeasurable)
+    (fun q ↦ ((hz q).ae_iff (by fun_prop)).2 hν.ae_norm_eq_one)
+    (fun q ↦ (hz q).integral_eq.trans hν.integral_id) hA p
+
+/-- The products of one coordinate from each of finitely many families are biorthogonal to
+themselves at every exponent, when all coordinates are independent with a common unit law. -/
+theorem IsUnitLaw.biorthogonalAt_prod_apply {κ : Type*} [Fintype κ] {z : κ × ι → Ω → 𝕜}
+    (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ) (p : ℝ≥0∞) :
+    TauCeti.BiorthogonalAt (fun (i : κ → ι) ω ↦ ∏ j, z (j, i j) ω)
+      (fun i ω ↦ ∏ j, z (j, i j) ω) p μ := by
+  simpa only [TauCeti.prod_tupleGraph] using
+    hν.biorthogonalAt_finsetProd hi hz TauCeti.tupleGraph_injective p
 
 end MeasureTheory.Measure

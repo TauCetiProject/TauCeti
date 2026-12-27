@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Truncations of coefficient sums
@@ -16,8 +17,9 @@ public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests `b`. For a finite set
 `t` of indices, the truncation `f ↦ ∑ i ∈ t, a i ⊗ ∫ conj (b i) f` is a continuous linear map from
 `Lᵖ(μ; E)` into the closed span `firstChaos a E` of the coefficient sums,
-`TauCeti.BiorthogonalAt.truncation`. It keeps the terms `a i ⊗ x` with `i ∈ t` and deletes the
-others.
+`TauCeti.BiorthogonalAt.truncation`. As an operator on `Lᵖ(μ; E)` it is the finite biorthogonal
+projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`). It keeps
+the terms `a i ⊗ x` with `i ∈ t` and deletes the others.
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -48,44 +50,32 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [NormedAddCom
 
 namespace BiorthogonalAt
 
-/-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
-abbrev coord (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
-  (h.memLp_left i).toLp (a i)
-
-private theorem holderConjugate_conjExponent : p.conjExponent.HolderConjugate p :=
-  (inferInstance : p.HolderConjugate p.conjExponent).symm
-
-omit [Fact (1 ≤ p)] in
-/-- The classes of one family of coordinates at two exponents agree almost everywhere. -/
-theorem coord_ae_eq_coord {b' : ι → Ω → 𝕜} {q : ℝ≥0∞} (h : BiorthogonalAt a b p μ)
-    (h' : BiorthogonalAt a b' q μ) (i : ι) : h.coord i =ᵐ[μ] h'.coord i :=
-  (h.memLp_left i).coeFn_toLp.trans (h'.memLp_left i).coeFn_toLp.symm
-
 variable (h : BiorthogonalAt a b p μ) (t : Finset ι)
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-include h in
-/-- The product of a function in `Lᵖ` with a conjugated test is integrable. -/
-theorem integrable_conj_smul (i : ι) {f : Ω → E} (hf : MemLp f p μ) :
-    Integrable (fun ω ↦ conj (b i ω) • f ω) μ :=
-  have := holderConjugate_conjExponent (p := p)
-  memLp_one_iff_integrable.1 ((h.memLp_right i).star.smul hf)
 
 variable (E) in
 /-- The truncation `f ↦ ∑ i ∈ t, a i ⊗ ∫ conj (b i) f` of `Lᵖ(μ; E)` to a finite set `t` of
 coordinates, with values in the closed span of the coefficient sums. It is the finite biorthogonal
 projection of the coordinates in `t`. -/
 def truncation : Lp E p μ →L[𝕜] firstChaos h.coord E :=
-  haveI := holderConjugate_conjExponent (p := p)
   (finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
     (fun i : t ↦ (h.memLp_right i).toLp (b i))).codRestrict _ fun f ↦ by
       rw [finiteBiorthogonalProjection_apply]
       exact Submodule.sum_mem _ fun i _ ↦ compLp_toSpanSingleton_mem_firstChaos h.coord i _
 
+/-- As an operator on `Lᵖ(μ; E)`, the truncation to `t` is the finite biorthogonal projection of the
+coordinates in `t`. Hence bounds for such projections, as
+`TauCeti.norm_finiteBiorthogonalProjection_le`, apply to truncations. -/
+@[simp]
+theorem subtypeL_comp_truncation :
+    (firstChaos h.coord E).subtypeL.comp (h.truncation E t) =
+      finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) := by
+  ext1 f
+  rw [comp_apply, Submodule.subtypeL_apply, truncation, coe_codRestrict_apply]
+
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :
     h.truncation E t f = ∑ i ∈ t, chaosTerm h.coord i (∫ ω, conj (b i ω) • f ω ∂μ) := by
-  have := holderConjugate_conjExponent (p := p)
   ext1
   rw [truncation, coe_codRestrict_apply, finiteBiorthogonalProjection_apply,
     ← Finset.sum_coe_sort t, Submodule.coe_sum]
@@ -93,20 +83,6 @@ theorem truncation_apply (f : Lp E p μ) :
   rw [coe_chaosTerm]
   congr 2
   exact integral_congr_ae ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
-
-omit [Fact (1 ≤ p)] in
-/-- The coefficient of `a j ⊗ x` at `i` is `x` for `i = j` and zero otherwise. -/
-theorem integral_conj_smul_toSpanSingleton_compLp [DecidableEq ι] (i j : ι) (x : E) :
-    ∫ ω, conj (b i ω) • ((toSpanSingleton 𝕜 x).compLp (h.coord j)) ω ∂μ =
-      if j = i then x else 0 := by
-  calc
-    _ = (∫ ω, a j ω * conj (b i ω) ∂μ) • x := by
-      rw [← integral_smul_const]
-      refine integral_congr_ae ?_
-      filter_upwards [(toSpanSingleton 𝕜 x).coeFn_compLp (h.coord j),
-        (h.memLp_left j).coeFn_toLp] with ω h₁ h₂
-      rw [h₁, h₂, toSpanSingleton_apply, smul_smul, mul_comm]
-    _ = _ := by rw [h.integral_mul_conj]; split_ifs <;> simp
 
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
@@ -139,20 +115,16 @@ sufficiently large truncation that is bounded by `M` on the closed span moves `f
 theorem eventually_dist_truncation_lt (f : firstChaos h.coord E) (M : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, (∀ g : firstChaos h.coord E, ‖h.truncation E t (g : Lp E p μ)‖ ≤ M * ‖g‖) →
       dist (h.truncation E t (f : Lp E p μ)) f < ε := by
-  have hδ : 0 < ε / (|M| + 1) := by positivity
-  obtain ⟨c, hc⟩ := (firstChaos.denseRange_synthesis h.coord).exists_dist_lt f hδ
-  filter_upwards [h.eventually_truncation_synthesis_eq c] with t ht hM
-  set g := firstChaos.synthesis h.coord c
-  have hsub : h.truncation E t (f : Lp E p μ) - f =
-      h.truncation E t ((f - g : firstChaos h.coord E) : Lp E p μ) - (f - g) := by
-    rw [Submodule.coe_sub, map_sub, ht]
-    abel
-  rw [dist_eq_norm, hsub]
-  calc
-    _ ≤ M * ‖f - g‖ + ‖f - g‖ := (norm_sub_le _ _).trans (by gcongr; exact hM _)
-    _ ≤ (|M| + 1) * ‖f - g‖ := by rw [add_one_mul]; gcongr; exact le_abs_self M
-    _ < (|M| + 1) * (ε / (|M| + 1)) := by rw [← dist_eq_norm]; gcongr
-    _ = ε := by field_simp
+  have hlim := tendsto_apply_of_dense (firstChaos.denseRange_synthesis h.coord)
+    (l := atTop ⊓ 𝓟 {t | ∀ g : firstChaos h.coord E, ‖h.truncation E t (g : Lp E p μ)‖ ≤ M * ‖g‖})
+    (f := fun t ↦ (h.truncation E t).comp (firstChaos h.coord E).subtypeL)
+    (g := .id 𝕜 (firstChaos h.coord E)) (C := |M|) ?_ ?_ f
+  · exact eventually_inf_principal.1 (Metric.tendsto_nhds.1 hlim ε hε)
+  · exact eventually_inf_principal.2 (.of_forall fun t ht ↦ opNorm_le_bound _ (abs_nonneg M)
+      fun g ↦ (ht g).trans (by gcongr; exact le_abs_self M))
+  · rintro _ ⟨c, rfl⟩
+    exact tendsto_nhds_of_eventually_eq
+      ((h.eventually_truncation_synthesis_eq c).filter_mono inf_le_left)
 
 end BiorthogonalAt
 

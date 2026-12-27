@@ -19,6 +19,9 @@ the constant maps (`Fintype.prod_fun_of_unique`). On a product index type `β ×
 curried rows `Function.curry x b` lie in prescribed sets `S b` are counted by `∏ b, #(S b)`
 (`Fintype.card_filter_forall_curry_mem`).
 
+The graph of a map `i : κ → ι` on a finite type is the finite set of the pairs `(j, i j)`
+(`TauCeti.tupleGraph`). It determines the map, and a product over it is a product over `κ`.
+
 ## Main results
 
 * `Fintype.mem_piFinset_iff_of_unique`: membership in a box of maps on a type with one element.
@@ -26,6 +29,8 @@ curried rows `Function.curry x b` lie in prescribed sets `S b` are counted by `�
   type with one element.
 * `Fintype.card_filter_forall_curry_mem`: the number of maps on `β × κ` whose rows lie in
   prescribed sets.
+* `TauCeti.tupleGraph_injective`, `TauCeti.prod_tupleGraph`: distinct maps have distinct graphs, and
+  a product over a graph is a product over the index type.
 -/
 
 public section
@@ -59,3 +64,29 @@ theorem card_filter_forall_curry_mem {β κ α : Type*} [Fintype β] [Fintype κ
   exact Finset.card_equiv (Equiv.curry β κ α) fun x ↦ by simp [mem_piFinset]
 
 end Fintype
+
+namespace TauCeti
+
+variable {κ ι : Type*} [Fintype κ]
+
+/-- The finite set of the pairs `(j, i j)`, the graph of `i : κ → ι`. A product of one member from
+each of finitely many families is the product of the members with index in such a set. -/
+def tupleGraph (i : κ → ι) : Finset (κ × ι) :=
+  Finset.univ.map ⟨fun j ↦ (j, i j), fun _ _ h ↦ congrArg Prod.fst h⟩
+
+@[simp]
+theorem mem_tupleGraph {i : κ → ι} {q : κ × ι} : q ∈ tupleGraph i ↔ i q.1 = q.2 :=
+  Finset.mem_map.trans
+    ⟨by rintro ⟨j, -, rfl⟩; rfl, fun h ↦ ⟨q.1, Finset.mem_univ _, Prod.ext rfl h⟩⟩
+
+theorem tupleGraph_injective : Function.Injective (tupleGraph : (κ → ι) → Finset (κ × ι)) :=
+  fun i i' h ↦ funext fun j ↦ (mem_tupleGraph.1 (h ▸ mem_tupleGraph.2 rfl :
+    (j, i j) ∈ tupleGraph i')).symm
+
+/-- The product over the pairs `(j, i j)` is the product over `j`. -/
+@[simp]
+theorem prod_tupleGraph {M : Type*} [CommMonoid M] (i : κ → ι) (f : κ × ι → M) :
+    ∏ q ∈ tupleGraph i, f q = ∏ j, f (j, i j) :=
+  Finset.prod_map _ _ _
+
+end TauCeti

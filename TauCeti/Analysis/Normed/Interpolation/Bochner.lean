@@ -206,18 +206,26 @@ theorem bochnerCouple_embed₁_apply (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ
     (C.bochnerCouple p₀ p₁ μ).embed₁ g = L1AddLinfty.ofLp (C.sndToSum.compLp (g : Lp X₁ p₁ μ)) :=
   (rfl)
 
+/-- A class of `L^{p₀}(μ; X₀)` and a class of `L^{p₁}(μ; X₁)`, with values taken in `X₀ + X₁`, are
+the same element of `L¹ + L^∞` exactly when their values agree almost everywhere in the ambient
+space of the fibre couple. -/
+theorem ofLp_fstToSum_compLp_eq_ofLp_sndToSum_compLp_iff (f : Lp X₀ p₀ μ) (g : Lp X₁ p₁ μ) :
+    (L1AddLinfty.ofLp (C.fstToSum.compLp f) : L1AddLinfty 𝕜 C.SumSpace μ) =
+        L1AddLinfty.ofLp (C.sndToSum.compLp g) ↔
+      ∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ (g a) := by
+  rw [L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [C.fstToSum.coeFn_compLp f, C.sndToSum.coeFn_compLp g] with a h₀ h₁
+  rw [h₀, h₁, fstToSum_eq_sndToSum_iff]
+
 /-- Two functions of the Bochner couple have the same image in `L¹ + L^∞` exactly when their
 values agree almost everywhere in the ambient space of the fibre couple. -/
 theorem bochnerCouple_embed₀_eq_embed₁_iff (f : Lp X₀ p₀ μ)
     (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
     (C.bochnerCouple p₀ p₁ μ).embed₀ f = (C.bochnerCouple p₀ p₁ μ).embed₁ g ↔
       ∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ ((g : Lp X₁ p₁ μ) a) := by
-  rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [C.fstToSum.coeFn_compLp f, C.sndToSum.coeFn_compLp (g : Lp X₁ p₁ μ)]
-    with a h₀ h₁
-  rw [h₀, h₁, ← C.sumSpaceEmbed_injective.eq_iff, sumSpaceEmbed_fstToSum,
-    sumSpaceEmbed_sndToSum]
+  rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
+    ofLp_fstToSum_compLp_eq_ofLp_sndToSum_compLp_iff]
 
 /-- A pair of functions lies in the intersection of the Bochner couple exactly when their values
 agree almost everywhere in the ambient space of the fibre couple. -/

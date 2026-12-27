@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 
@@ -114,13 +115,8 @@ theorem finiteBiorthogonalProjection_toSpanSingleton_compLp
   have hm (i : ι) :
       (∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a j)) ω ∂μ) =
         if j = i then x else 0 := by
-    calc
-      _ = (∫ ω, a j ω * conj (b i ω) ∂μ) • x := by
-        rw [← integral_smul_const]
-        apply integral_congr_ae
-        filter_upwards [(ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp (a j)] with ω hω
-        simp [hω, smul_smul, mul_comm]
-      _ = _ := by rw [hab]; split_ifs <;> simp
+    rw [integral_smul_toSpanSingleton_compLp, hab]
+    split_ifs <;> simp
   simp_rw [hm]
   rw [Finset.sum_eq_single j]
   · simp
