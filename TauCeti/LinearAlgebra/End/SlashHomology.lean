@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.Algebra.Module.LinearMap.Index
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Slash homology of a nilpotent differential
@@ -44,9 +45,8 @@ variable {p j : ℕ} {d : Module.End R M} {e : Module.End R N} {b : Module.End R
 theorem boundaries_le_cycles (hd : d ^ p = 0) :
     range (d ^ (p - j - 1)) ⊔ ker (d ^ j) ≤ ker (d ^ (j + 1)) := by
   refine sup_le ?_ (d.iterateKer.monotone (Nat.le_succ j))
-  rintro _ ⟨x, rfl⟩
-  rw [mem_ker, ← mul_apply_eq_comp, ← pow_add]
-  rw [pow_eq_zero_of_le (by omega : p ≤ j + 1 + (p - j - 1)) hd, LinearMap.zero_apply]
+  rw [range_le_ker_iff, ← Module.End.mul_eq_comp, ← pow_add]
+  exact pow_eq_zero_of_le (by omega) hd
 
 /-- Vanishing in slash degree zero detects vanishing in all slash degrees.
 This reduces the acyclicity test to lifting elements killed by `d` through `d ^ (p - 1)`. -/
@@ -67,21 +67,18 @@ theorem forall_subsingleton_iff :
 
 variable {f g : M →ₗ[R] N}
 
-private theorem intertwine_pow (hf : Function.Semiconj f d e) (n : ℕ) (x : M) :
-    (e ^ n) (f x) = f ((d ^ n) x) := by
-  simp only [pow_apply_eq_iterate]
-  exact (hf.iterate_right n x).symm
-
 /-- An intertwiner carries cycles of each order to cycles of the same order. -/
 theorem cycles_le_comap (hf : Function.Semiconj f d e) (n : ℕ) :
     ker (d ^ n) ≤ (ker (e ^ n)).comap f :=
-  ker_le_comap_ker_of_apply_eq (intertwine_pow hf n)
+  ker_le_comap_ker_of_apply_eq
+    (Module.End.pow_apply_of_comp_eq (show f.comp d = e.comp f from LinearMap.ext hf) n)
 
 private theorem boundaries_le_comap (hf : Function.Semiconj f d e) (p j : ℕ) :
     range (d ^ (p - j - 1)) ⊔ ker (d ^ j) ≤
       (range (e ^ (p - j - 1)) ⊔ ker (e ^ j)).comap f :=
-  sup_le ((range_le_comap_range_of_apply_eq (intertwine_pow hf _)).trans
-    (Submodule.comap_mono le_sup_left))
+  sup_le ((range_le_comap_range_of_apply_eq
+    (Module.End.pow_apply_of_comp_eq (show f.comp d = e.comp f from LinearMap.ext hf) _)).trans
+      (Submodule.comap_mono le_sup_left))
     ((cycles_le_comap hf j).trans
       (Submodule.comap_mono le_sup_right))
 
@@ -117,8 +114,7 @@ theorem map_eq_of_homotopy (hf : Function.Semiconj f d e) (hg : Function.Semicon
     (h : M →ₗ[R] N)
     (H : ∀ x, f x - g x = ∑ i ∈ Finset.range p, (e ^ i) (h ((d ^ (p - 1 - i)) x))) :
     map p j f hf = map p j g hg := by
-  refine LinearMap.ext fun x => ?_
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  refine Submodule.quot_hom_ext _ _ _ fun y ↦ ?_
   rw [map_mk, map_mk, Submodule.Subquotient.mk_eq_mk_iff]
   simp only [H]
   apply Submodule.mem_sup_left
