@@ -71,9 +71,13 @@ def tensorEnrichedCategoryUnderlying :
         ForgetEnrichment.to V X.2)).symm
     · intro f g h
       simpa using congrArg (ForgetEnrichment.homOf V) h
-  map_comp f g := by
+  map_comp {X Y Z} f g := by
     apply_fun ForgetEnrichment.homTo V
-    · simpa using (tensorPoint_comp V (ForgetEnrichment.homTo V f.1)
+    · simpa using (tensorPoint_comp V
+        (X := (ForgetEnrichment.to V X.1, ForgetEnrichment.to V X.2))
+        (Y := (ForgetEnrichment.to V Y.1, ForgetEnrichment.to V Y.2))
+        (Z := (ForgetEnrichment.to V Z.1, ForgetEnrichment.to V Z.2))
+        (ForgetEnrichment.homTo V f.1)
         (ForgetEnrichment.homTo V f.2) (ForgetEnrichment.homTo V g.1)
         (ForgetEnrichment.homTo V g.2)).symm
     · intro f g h
