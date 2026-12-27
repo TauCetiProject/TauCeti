@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.DenseSubsite.InducedTopology
 
 import TauCeti.CategoryTheory.FiberedCategory.Cartesian.Basic
 import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
+import TauCeti.CategoryTheory.Sites.CoverPreserving
 
 /-!
 # The site of a category fibred in groupoids
@@ -103,11 +104,7 @@ theorem coverPreserving_restrictedTopology_of_isFiberedInGroupoids :
     | pullback X S _ Y f ih =>
       rw [Sieve.functorPushforward_pullback_of_isFiberedInGroupoids]
       exact K.pullback_stable _ ih
-    | transitive X S R _ _ hS hR =>
-      refine K.transitive hS _ ?_
-      rintro Y _ ⟨Z, g, i, hg, rfl⟩
-      rw [Sieve.pullback_comp, ← Sieve.functorPushforward_pullback_of_isFiberedInGroupoids]
-      exact K.pullback_stable i (hR hg)
+    | transitive X S R _ _ hS hR => exact K.functorPushforward_transitive p hS hR
 
 variable {p K} in
 /-- If `p` is fibred in groupoids, a sieve on `x` covers for the restricted topology exactly when
