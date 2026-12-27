@@ -237,7 +237,7 @@ theorem homologyMap_cochainsInfNatTrans_app (n : ℕ) :
 
 /-- Inflation `H⁰(G ⧸ S, A^S) → H⁰(G, A)` is an isomorphism, since both sides are the invariants
 of `A`. -/
-theorem isIso_infNatTrans_zero_app : IsIso ((infNatTrans k S 0).app A) := by
+instance isIso_infNatTrans_zero_app : IsIso ((infNatTrans k S 0).app A) := by
   have h : (infNatTrans k S 0).app A = (H0Iso (A.quotientToInvariants S)).hom ≫
         (A.ρ.quotientToInvariantsInvariantsEquiv S).toModuleIso.hom ≫
           (H0Iso A).inv := by
@@ -259,7 +259,10 @@ theorem quasiIso_cochainsInfNatTrans_app
   quasiIsoAt n := by
     rw [quasiIsoAt_iff_isIso_homologyMap, homologyMap_cochainsInfNatTrans_app]
     cases n with
-    | zero => exact isIso_infNatTrans_zero_app A
+    | zero =>
+      -- The instance is named, since instance search does not see that the homology of the cochain
+      -- complexes in degree zero is `groupCohomology _ 0`.
+      exact isIso_infNatTrans_zero_app A
     | succ n =>
       -- By definition (`infNatTrans_app` and `HInfRes_f`), both maps are
       -- `map (QuotientGroup.mk' S) (ofHom (A.ρ.quotientToInvariants_lift S)) (n + 1)`.

@@ -26,10 +26,10 @@ sum of the ranks of its terms is zero.
 
 ## Main results
 
-* `TauCeti.TameCohomology.finrank_homology_baseChange_derivedCochains`: the statement for the tame
-  group.
-* `TauCeti.TameCohomology.finrank_homology_baseChange_derivedCochains_of_quotient`: the statement
-  for an extension of the tame group.
+* `TauCeti.TameCohomology.finrank_H0_add_finrank_H2_baseChange_derivedCochains`: the statement for
+  the tame group.
+* `TauCeti.TameCohomology.finrank_H0_add_finrank_H2_baseChange_derivedCochains_of_quotient`: the
+  statement for an extension of the tame group.
 
 ## References
 
@@ -54,7 +54,7 @@ variable {k : Type u} {Γ : Type v} [CommRing k] [Monoid Γ] {q : ℕ} {F τ : �
 
 /-- The Euler characteristic of the scalar extension to a field of the tame complex of a finite
 module is zero. -/
-theorem finrank_homology_complexBaseChange_extend_tameComplex [Module.Finite k A] :
+theorem finrank_H0_add_finrank_H2_complexBaseChange_extend_tameComplex [Module.Finite k A] :
     finrank K (((complexBaseChange (algebraMap k K)).obj
         ((tameComplex h A).extend embeddingUpNat)).homology 0) +
       finrank K (((complexBaseChange (algebraMap k K)).obj
@@ -89,7 +89,8 @@ variable {k W : Type u} [CommRing k] [Group W] {q : ℕ} (A : Rep.{u} k W)
 
 /-- **The Euler characteristic of the derived cohomology of the tame group is zero** after derived
 scalar extension to any field `K` over `k`, for a representation on a finite flat module. -/
-theorem finrank_homology_baseChange_derivedCochains [Module.Finite k A] [Module.Flat k A]
+theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains
+    [Module.Finite k A] [Module.Flat k A]
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W) :
     finrank K ((homologyFunctor (ModuleCat.{u} K) 0).obj
         ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) +
@@ -114,13 +115,13 @@ theorem finrank_homology_baseChange_derivedCochains [Module.Finite k A] [Module.
     ((homologyFunctor (ModuleCat.{u} K) n).mapIso i ≪≫
       (homologyFunctorFactors (ModuleCat.{u} K) n).app _).toLinearEquiv.finrank_eq
   rw [hi 0, hi 1, hi 2]
-  exact finrank_homology_complexBaseChange_extend_tameComplex _ A K
+  exact finrank_H0_add_finrank_H2_complexBaseChange_extend_tameComplex _ A K
 
 /-- **The Euler characteristic of the derived cohomology of an extension of the tame group is zero**
 after derived scalar extension to any field `K` over `k`, for a representation on a finite
 flat module, if the order of the kernel `P` is invertible in `k`. -/
-theorem finrank_homology_baseChange_derivedCochains_of_quotient [Module.Finite k A]
-    [Module.Flat k A] {P : Subgroup W} [P.Normal]
+theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains_of_quotient
+    [Module.Finite k A] [Module.Flat k A] {P : Subgroup W} [P.Normal]
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)
     (hP : IsUnit (Nat.card P : k)) :
     finrank K ((homologyFunctor (ModuleCat.{u} K) 0).obj
@@ -141,7 +142,7 @@ theorem finrank_homology_baseChange_derivedCochains_of_quotient [Module.Finite k
     ((homologyFunctor (ModuleCat.{u} K) n).mapIso ((derivedExtendScalars (algebraMap k K)).mapIso
       ((derivedInflationIso hP).app A))).toLinearEquiv.finrank_eq
   rw [← hi 0, ← hi 1, ← hi 2]
-  exact finrank_homology_baseChange_derivedCochains (A.quotientToInvariants P) K e
+  exact finrank_H0_add_finrank_H2_baseChange_derivedCochains (A.quotientToInvariants P) K e
 
 end Group
 

@@ -46,8 +46,8 @@ The hypotheses on `Δ`, `P`, `k` and `A` are those above.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isPerfect_derivedCochains_quotient`,
   `torAmplitude_derivedCochains_quotient` and `isZero_groupCohomology_quotient_add_three`: `RΓ` is
   perfect, has Tor amplitude in `[0, 2]`, and has no cohomology in degrees at least three.
-* `TauCeti.ClassFieldTheory.WeilDiscretization.finrank_homology_baseChange_derivedCochains_quotient`
-  and `finrank_H0_add_finrank_H2_quotient`: the Euler characteristic is zero.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.finrank_H0_add_finrank_H2_quotient` and
+  `finrank_H0_add_finrank_H2_baseChange_derivedCochains_quotient`: the Euler characteristic is zero.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.derivedDualityIsoQuotient` and
   `derivedDualityIsoQuotient_hom_naturality`: the natural duality isomorphism;
   `derivedDualityIsoQuotient_hom` identifies it with the one for an extension of the tame group.
@@ -117,8 +117,8 @@ theorem torAmplitude_derivedCochains_quotient [Module.Flat k A] :
 /-- **The Euler characteristic of `RΓ(W_K⁰ / P, A)` is zero** after derived scalar extension to any
 field over `k`, for a representation `A` on a finite flat module over a ring `k` in which the
 residue characteristic is invertible. -/
-theorem finrank_homology_baseChange_derivedCochains_quotient [Module.Finite k A]
-    [Module.Flat k A] (L : Type u) [Field L] [Algebra k L]
+theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains_quotient
+    [Module.Finite k A] [Module.Flat k A] (L : Type u) [Field L] [Algebra k L]
     [HasDerivedCategory.{w'} (ModuleCat.{u} L)] :
     finrank L ((homologyFunctor (ModuleCat.{u} L) 0).obj
         ((derivedExtendScalars (algebraMap k L)).obj ((derivedCochainsFunctor k _).obj A))) +
@@ -126,7 +126,7 @@ theorem finrank_homology_baseChange_derivedCochains_quotient [Module.Finite k A]
         ((derivedExtendScalars (algebraMap k L)).obj ((derivedCochainsFunctor k _).obj A))) =
       finrank L ((homologyFunctor (ModuleCat.{u} L) 1).obj
         ((derivedExtendScalars (algebraMap k L)).obj ((derivedCochainsFunctor k _).obj A))) :=
-  finrank_homology_baseChange_derivedCochains_of_quotient A L
+  finrank_H0_add_finrank_H2_baseChange_derivedCochains_of_quotient A L
     (presentedGroupEquivQuotientKer P hΔ e) (isUnit_natCard_ker_quotientToTame hP p hp)
 
 end CommRing
@@ -155,11 +155,10 @@ def derivedDualityIsoQuotient [Module.Finite k A] [Module.Projective k A] :
     (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k _).obj A)) ≅
       ((derivedCochainsFunctor k _).obj
         (Rep.twistedDual (χ.comp (quotientToTame P)) A))⟦(2 : ℤ)⟧ :=
-  -- The character of `W_K⁰ / P` in the type of the right side is the composite of `χ` with the class
-  -- map to the quotient by the kernel of `quotientToTame P` and with the isomorphism of this
-  -- quotient with `Δ`. It is `χ.comp (quotientToTame P)` by definition, by
-  -- `TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk`. So no transport along this
-  -- equality is needed.
+  -- The type of the right side has the character of `W_K⁰ / P` that factors through the quotient by
+  -- the kernel of `quotientToTame P` and the isomorphism of this quotient with `Δ`. By definition
+  -- it is `χ.comp (quotientToTame P)`, see
+  -- `TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk`. So no transport is needed.
   derivedDualityIsoOfQuotient (presentedGroupEquivQuotientKer P hΔ e)
     (isUnit_natCard_ker_quotientToTame hP p hp) A
     (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _

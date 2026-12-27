@@ -197,7 +197,6 @@ theorem finrank_H0_add_finrank_H2_of_quotient [FiniteDimensional k A] (hP : (Nat
     finrank k (H0 A) + finrank k (H2 A) = finrank k (H1 A) := by
   have h := finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard (S := P)
     A hP.isUnit
-  have := isIso_infNatTrans_zero_app (S := P) A
   -- `infNatTrans k P 0` goes from `H0 (A.quotientToInvariants P)` to `H0 A` by definition.
   have h₀ : finrank k (H0 (A.quotientToInvariants P)) = finrank k (H0 A) :=
     (asIso ((infNatTrans k P 0).app A)).toLinearEquiv.finrank_eq
