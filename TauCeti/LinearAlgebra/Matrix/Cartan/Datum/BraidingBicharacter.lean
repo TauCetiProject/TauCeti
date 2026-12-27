@@ -14,15 +14,17 @@ import TauCeti.Algebra.Group.AddChar.Finsupp
 # Bicharacters for the braiding of finite-dimensional type-1 modules
 
 Let `D` be a Cartan datum with weight lattice `X`, simple roots `αᵢ`, coroots `hᵢ` and symmetrizer
-`dᵢ`, and let `q` be a unit of a commutative monoid `M`. The braiding of the finite-dimensional
-type-1 modules over the quantum group of `D` at `q` is composed of the quasi-R-matrix, a diagonal
-operator and the flip. The diagonal operator multiplies the tensor product of the weight spaces of
-weights `μ` and `ν` by `β(μ, ν)`, for a bicharacter `β` of `X` whose value at `(αᵢ, μ)` and at
-`(μ, αᵢ)` is `q^(dᵢ⟨μ, hᵢ⟩)`. This file defines the type `D.BraidingBicharacter q` of these
-bicharacters and computes their values on `Q⁺ × X` and `X × Q⁺`, where `Q⁺` is the set of sums of
-simple roots. It does not construct the braiding. On type-1 modules of infinite dimension the sum
-which defines the quasi-R-matrix need not be finite, so a bicharacter alone does not give a braiding
-there.
+`dᵢ`, and let `q` be a unit of a commutative monoid `M`. This file defines the type
+`D.BraidingBicharacter q` of the bicharacters `β` of `X` with values in `M` whose value at `(αᵢ, μ)`
+and at `(μ, αᵢ)` is `q^(dᵢ⟨μ, hᵢ⟩)`, and computes their values on `Q⁺ × X` and `X × Q⁺`, where `Q⁺`
+is the set of sums of simple roots.
+
+If `M` is a field, the braiding of the finite-dimensional type-1 modules over the quantum group of
+`D` at `q` is composed of the quasi-R-matrix, a diagonal operator and the flip. The diagonal
+operator multiplies the tensor product of the weight spaces of weights `μ` and `ν` by `β(μ, ν)`, for
+such a `β`. This file does not construct the braiding. On type-1 modules of infinite dimension the
+sum which defines the quasi-R-matrix need not be finite, so a bicharacter alone does not give a
+braiding there.
 
 A bicharacter of this kind need not exist for given `q`, and need not be unique: the values on
 `Q × X` and `X × Q`, for the root lattice `Q`, are forced, and the remaining freedom is a
@@ -45,7 +47,8 @@ those of `CartanDatum.addChar_degreeTorus`, `CartanDatum.bichar_degreeTorus_left
 ## Main results
 
 * `TauCeti.CartanDatum.BraidingBicharacter.map_degreeWeight_left`,
-  `TauCeti.CartanDatum.BraidingBicharacter.map_degreeWeight_right`: the values at `∑ᵢ νᵢ αᵢ`.
+  `TauCeti.CartanDatum.BraidingBicharacter.map_degreeWeight_right`: the values when the
+  first or the second variable is `∑ᵢ νᵢ αᵢ`.
 
 ## References
 
@@ -61,8 +64,9 @@ namespace CartanDatum
 
 variable {ι X Y M : Type*} [AddCommGroup X] [AddCommGroup Y]
 
-/-- If a character `χ` of the weight lattice has the value `q^(dᵢ⟨μ, hᵢ⟩)` at every simple root
-`αᵢ`, then its value at `∑ᵢ νᵢ αᵢ` is `q^⟨μ, κ(ν)⟩`, where `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`. -/
+/-- Let `q` be a unit of a monoid and `μ` a weight. If a character `χ` of the weight lattice has the
+value `q^(dᵢ⟨μ, hᵢ⟩)` at every simple root `αᵢ`, then its value at `∑ᵢ νᵢ αᵢ` is `q^⟨μ, κ(ν)⟩`,
+where `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`. -/
 theorem addChar_degreeWeight [Monoid M] {D : CartanDatum ι X Y} {q : Mˣ} {χ : AddChar X M} {μ : X}
     (hχ : ∀ i, χ (D.root i) = ↑(q ^ D.pairing μ (D.simpleTorus i))) (ν : ι →₀ ℕ) :
     χ (D.degreeWeight ν) = ↑(q ^ D.pairing μ (D.degreeTorus ν)) := by
@@ -72,8 +76,8 @@ variable [CommMonoid M]
 
 /-- A bicharacter `β` of the weight lattice, with values in a commutative monoid, such that
 `β(αᵢ, μ) = β(μ, αᵢ) = q^(dᵢ⟨μ, hᵢ⟩)` for every simple root `αᵢ` and every weight `μ`, where `q`
-is a unit. It supplies the diagonal factor in the braiding of finite-dimensional type-1 modules at
-the parameter `q`; the other factor is the quasi-R-matrix.
+is a unit. If the monoid is a field, `β` supplies the diagonal factor in the braiding of
+finite-dimensional type-1 modules at the parameter `q`; the other factor is the quasi-R-matrix.
 
 So the values on `Q × X` and `X × Q` are forced, where `Q` is the root lattice, and in particular
 `β(αᵢ, αⱼ) = q^(dᵢ aᵢⱼ)`. No symmetry of `β` is assumed. -/
