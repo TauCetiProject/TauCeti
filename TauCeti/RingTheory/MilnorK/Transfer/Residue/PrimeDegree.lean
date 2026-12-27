@@ -77,7 +77,8 @@ of `v` to `E`. When there may be several extensions, the formula is
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Corollary III.7.6.3 and Exercises III.7.7 and III.7.8.
+  Mathematics 145 (2013), Corollary III.7.6.3 (for complete fields) and Exercises III.7.7
+  and III.7.8.
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Proposition 7.3.9.
 -/
 
@@ -306,9 +307,11 @@ private theorem residueDefect_eq_zero_of_isAdicComplete [Normal F E]
   exact (nsmul_eq_zero_iff_of_coprime (hd.pow_left 2)).1 ⟨hsq, hdx⟩
 
 /-- **The residue square for a normal extension of prime degree** (Weibel, *K-book*,
-Corollary III.7.6.3). Let `v` be a normalized discrete valuation of `F`, let `E / F` be normal of
-prime degree, and let `w` be a normalized extension of `v` to `E` whose valuation ring is a finite
-module over that of `v`. Then `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)` in `K_nᴹ(k)` for every
+Corollary III.7.6.3, for `F` complete; the general case is deduced from the complete one).
+
+Let `v` be a normalized discrete valuation of `F`, let `E / F` be normal of prime degree, and
+let `w` be a normalized extension of `v` to `E` whose valuation ring is a finite module over that of
+`v`. Then `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)` in `K_nᴹ(k)` for every
 `x ∈ K_{n+1}ᴹ(E)`, where `l / k` is the extension of residue fields and the transfers are taken
 along any generating lists. If `F` is complete, the finiteness hypothesis holds by
 `Valuation.moduleFinite_valuationSubring_normalizedExtension`. -/

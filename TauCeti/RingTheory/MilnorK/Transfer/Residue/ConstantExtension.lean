@@ -41,7 +41,8 @@ and the transfers are taken along any generating lists.
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Exercise III.7.9 and Proposition III.7.6.4.
+  Mathematics 145 (2013), Exercise III.7.9. The formula at infinity is the case `v = v_∞`
+  of the exercise; it is used in the proof of Proposition III.7.6.4.
 -/
 
 public section
@@ -83,7 +84,8 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime (P : P
     (by rwa [finrank_ratFunc_eq_finrank hX]) P t ht s hs h h' x
 
 /-- **The residue formula at infinity for a constant extension of prime degree** (Weibel, *K-book*,
-Proposition III.7.6.4). If `E / F` is normal of prime degree, then
+Exercise III.7.9 for the valuation at infinity; it is used in the proof of Proposition III.7.6.4
+there). If `E / F` is normal of prime degree, then
 `∂_∞(N_{E(t)/F(t)} x) = N_{E/F}(∂_∞ x)` in `K_nᴹ(F)` for every `x ∈ K_{n+1}ᴹ(E(t))`. The
 `F(t)`-algebra structure of `E(t)` is any that is compatible with `F → E` and sends `t` to `t`. -/
 theorem degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime [FiniteDimensional F E]

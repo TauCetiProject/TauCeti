@@ -35,7 +35,8 @@ places over `P` are the extensions of its valuation ring to `F'`
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Corollary III.7.6.3 and Exercise III.7.9.
+  Mathematics 145 (2013), Exercise III.7.9 (for constant extensions of rational function
+  fields).
 -/
 
 public section

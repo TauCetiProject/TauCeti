@@ -55,7 +55,8 @@ There are two cases.
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Corollary III.7.6.3 and Exercise III.7.9.
+  Mathematics 145 (2013), Corollary III.7.6.3 (for complete fields) and Exercise III.7.9
+  (for constant extensions of rational function fields).
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §7.3.
 -/
 
@@ -171,12 +172,15 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot [I
   simpa [Algebra.finrank_eq_one_iff_bijective_algebraMap.2 ⟨RingHom.injective _, (himm j).2⟩]
     using finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero key
 
-/-- **The residue formula for a normal extension of prime degree** (Weibel, *K-book*,
-Corollary III.7.6.3 and Exercise III.7.9). Let `v` be a normalized discrete valuation of `F`, let
-`E / F` be normal of prime degree, and let `w i` be the normalized extensions of `v` to `E`, each
-occurring once. If the integral closure of the valuation ring of `v` in `E` is a finite module over
-it, then `∂_v(N_{E/F} x) = Σ_i N_{l_i/k}(∂_{w_i} x)` in `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`, where
-the transfers are taken along any generating lists. -/
+/-- **The residue formula for a normal extension of prime degree.** This is Corollary III.7.6.3 of
+Weibel's *K-book* if `F` is complete, and Exercise III.7.9 there if `E / F` is a constant extension
+of a rational function field `F = F₀(t)` and `v` is trivial on `F₀`.
+
+Let `v` be a normalized discrete valuation of `F`, let `E / F` be normal of prime degree, and let
+`w i` be the normalized extensions of `v` to `E`, each occurring once. If the integral closure of
+the valuation ring of `v` in `E` is a finite module over it, then
+`∂_v(N_{E/F} x) = Σ_i N_{l_i/k}(∂_{w_i} x)` in `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`, where the
+transfers are taken along any generating lists. -/
 theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
     [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)]
     (hp : (finrank F E).Prime) {n : ℕ} (x : degree E (n + 1)) :
