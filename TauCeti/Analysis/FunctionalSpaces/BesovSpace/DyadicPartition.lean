@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.OfTendsto
-import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Topology.Algebra.Monoid.WindowSum
 
 /-!
@@ -34,7 +34,8 @@ these sum to `u`. So `B^s_{p,q}` is a retract of `ℓ^q(ℕ, Lᵖ)` through any 
 ## Main declarations
 
 * `TauCeti.IsDyadicPartition.exists_lp_eq_smul_and_norm_le`: the weighted blocks of a tempered
-  distribution for two dyadic partitions have comparable `ℓ^q(Lᵖ)` norms.
+  distribution for a dyadic family are bounded in `ℓ^q(Lᵖ)` by those for a dyadic partition;
+  applied both ways, two partitions give comparable norms.
 * `TemperedDistribution.memBesov_iff_of_isDyadicPartition`: membership in `B^s_{p,q}` is read off
   from the blocks of any dyadic partition.
 * `TauCeti.BesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` as a
@@ -288,30 +289,10 @@ section Synthesis
 
 variable {Ψ : ℕ → E → ℝ}
 
-/-- For every `b` in `ℓ^q(ℕ, Lᵖ)`, the terms `J^{s-1} Ψⱼ(D) (2^{-js} bⱼ)` are `O(2^{-j} ‖b‖)` in
-`Lᵖ`, so that `∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` converges in `𝓢'(E, F)`. -/
-private theorem exists_hasSum_fourierMultiplierCLM_smul (hΨ : IsDyadicFamily Ψ) (s : ℝ)
-    (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q) :
-    ∃ U : 𝓢'(E, F), HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (Ψ j ξ : ℂ))
-      (((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j : Lp F p (volume : Measure E)) : 𝓢'(E, F))) U := by
-  obtain ⟨C, hC, hJ⟩ :=
-    hΨ.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le (F := F) (s - 1)
-  set a : ℕ → Lp F p (volume : Measure E) := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j
-  choose z hz hzn using fun j ↦ hJ (p := p) j (a j)
-  have ha (j : ℕ) : (2 : ℝ) ^ (s * j) * ‖a j‖ ≤ ‖b‖ := by
-    rw [norm_smul, norm_inv, Complex.norm_of_nonneg (by positivity),
-      mul_inv_cancel_left₀ (by positivity)]
-    exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' b j
-  obtain ⟨Z, hZ, -⟩ := exists_hasSum_and_norm_le_of_two_rpow_mul_le (t := fun j ↦ (j : ℝ)) hC
-    (fun _ ↦ le_rfl) ha hzn
-  set T := besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p
-  refine ⟨T Z, (hZ.map T T.continuous).congr_fun fun j ↦ ?_⟩
-  simp only [T, a, Function.comp_apply, ContinuousLinearMap.comp_apply,
-    Lp.toTemperedDistributionCLM_apply, ← hz j, besselPotential_besselPotential_apply,
-    show s - 1 + (1 - s) = 0 by ring, besselPotential_zero, ContinuousLinearMap.id_apply]
-
 /-- For every `b` in `ℓ^q(ℕ, Lᵖ)`, the series `∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` converges in `𝓢'(E, F)` to an
-element of `B^s_{p,q}` of norm at most `C ‖b‖`, with `C` independent of `p` and `q`. -/
+element of `B^s_{p,q}` of norm at most `C ‖b‖`, with `C` independent of `p` and `q`. This is
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero` for the
+`Lᵖ` functions `Ψⱼ(D) (2^{-js} bⱼ)`. -/
 private theorem exists_hasSum_fourierMultiplierCLM_smul_and_norm_le (hΨ : IsDyadicFamily Ψ)
     (φ : ContDiffBump (0 : E)) (s : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -323,38 +304,24 @@ private theorem exists_hasSum_fourierMultiplierCLM_smul_and_norm_le (hΨ : IsDya
   obtain ⟨L, hL⟩ := hΨ.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero (F := F)
     φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
   simp only [← littlewoodPaleyBlock_apply] at hL
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (F := F) φ s L
   obtain ⟨C₁, hC₁⟩ := hΨ.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
-  set M : ℝ := max (max C₀ 0 * C₁) 0 * 2 ^ (|s| * L)
-  have hM : 0 ≤ M := by positivity
-  refine ⟨M * (2 * L), by positivity, fun {p q} _ _ b ↦ ?_⟩
-  obtain ⟨U, hU⟩ := exists_hasSum_fourierMultiplierCLM_smul hΨ s b
+  refine ⟨C * max C₁ 0, by positivity, fun {p q} _ _ b ↦ ?_⟩
   set a : ℕ → Lp F p (volume : Measure E) := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j
   have ha (j : ℕ) : (2 : ℝ) ^ (s * j) * ‖a j‖ = ‖b j‖ := by
     rw [norm_smul, norm_inv, Complex.norm_of_nonneg (by positivity),
       mul_inv_cancel_left₀ (by positivity)]
-  -- Each block `Δₖ U` is the sum of the `Lᵖ` functions `Δₖ Ψⱼ(D) aⱼ` over `k - L ≤ j < k + L`.
+  -- The terms of the series are the `Lᵖ` functions `hⱼ = Ψⱼ(D) aⱼ`.
   choose h hh hhn using fun j ↦ hC₁ (p := p) j (a j)
-  choose w hw hwn using fun k j ↦ hC₀ (p := p) k (h j)
-  have hwa (k j : ℕ) : ‖w k j‖ ≤ max C₀ 0 * C₁ * ‖a j‖ := by
-    calc ‖w k j‖ ≤ max C₀ 0 * ‖h j‖ := (hwn k j).trans (by gcongr; exact le_max_left _ _)
-      _ ≤ max C₀ 0 * (C₁ * ‖a j‖) := by gcongr; exact hhn j
-      _ = max C₀ 0 * C₁ * ‖a j‖ := (mul_assoc _ _ _).symm
-  have hblock (k : ℕ) : littlewoodPaleyBlock F φ k U =
-      (∑ j ∈ Finset.Ico (k - L) (k + L), w k j : Lp F p (volume : Measure E)) := by
-    rw [littlewoodPaleyBlock_eq_sum_Ico_of_hasSum φ hU (fun j k hjk ↦ hL j k hjk _) k,
-      Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hh j, hw k j]
-  -- The window sums of the norms `‖bⱼ‖` form a sequence in `ℓ^q`.
-  obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm b) L
-  obtain ⟨v, hvU, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq _ (M • W) hblock
-    fun k ↦ (two_rpow_mul_norm_sum_Ico_le s (hwa k) k L).trans_eq <| by
-      simp [ha, hW, M]
-  refine ⟨v, hvU ▸ hU, hvn.trans ?_⟩
-  rw [lp.norm_toNorm] at hWn
-  calc ‖M • W‖ = M * ‖W‖ := by rw [norm_smul, Real.norm_of_nonneg hM]
-    _ ≤ M * (2 * L * ‖b‖) := by gcongr
-    _ = M * (2 * L) * ‖b‖ := (mul_assoc _ _ _).symm
+  have hhw (j : ℕ) : 2 ^ (s * j) * ‖h j‖ ≤ (max C₁ 0 • lp.toNorm b) j := by
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm, ← ha, mul_left_comm]
+    gcongr
+    exact (hhn j).trans (by gcongr; exact le_max_left _ _)
+  obtain ⟨v, hv, hvn⟩ :=
+    hC h (max C₁ 0 • lp.toNorm b) (fun j k hjk ↦ hh j ▸ hL j k hjk _) hhw
+  refine ⟨v, hv.congr_fun fun j ↦ hh j, hvn.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (le_max_right _ _), lp.norm_toNorm, mul_assoc]
 
 /-- **Synthesis from a dyadic family.** For every smooth dyadic family `Ψ`, the continuous linear
 map `b ↦ ∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` from `ℓ^q(ℕ, Lᵖ)` to `B^s_{p,q}`. The series converges in `𝓢'(E, F)`

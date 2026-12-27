@@ -38,7 +38,8 @@ this form.
 
 * `TauCeti.IsDyadicFamily`: the predicate that `ψ : ℕ → E → ℝ` is a smooth dyadic family.
 * `TauCeti.IsDyadicPartition`: the predicate that `ψ` is a smooth inhomogeneous dyadic partition.
-* `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
+* `TauCeti.IsDyadicFamily.exists_lt_add_of_mem_tsupport` and
+  `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsDyadicFamily.exists_sum_norm_iteratedFDeriv_le`: the sums of the norms of the
   derivatives of the pieces are bounded.
 * `TauCeti.IsDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its products
@@ -117,68 +118,58 @@ theorem exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
   rw [mul_pow] at hsq hsq'
   exact ⟨by linarith [sq_nonneg (1 - ‖ξ‖)], by linarith⟩
 
+/-- **Finite overlap, on closed supports.** There is `L` such that whenever the closed supports of
+the pieces `ψⱼ` and `ψ'ₖ` of two dyadic families meet, `k < j + L`. -/
+theorem exists_lt_add_of_mem_tsupport (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicFamily ψ') :
+    ∃ L : ℕ, ∀ (j k : ℕ) (ξ : E), ξ ∈ tsupport (ψ j) → ξ ∈ tsupport (ψ' k) → k < j + L := by
+  obtain ⟨_, b, -, hb⟩ := hψ.exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
+  obtain ⟨a, _, ha, ha'⟩ := hψ'.exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
+  obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (by norm_num : (1 : ℝ) < 2 ^ 2)
+  refine ⟨L, fun j k ξ hj hk ↦ ?_⟩
+  have h : a * (2 ^ k) ^ 2 < a * (2 ^ (j + L)) ^ 2 := by
+    calc a * (2 ^ k) ^ 2 ≤ b * (2 ^ j) ^ 2 := (ha' k ξ hk).1.trans (hb j ξ hj).2
+      _ < (2 ^ 2) ^ L * a * (2 ^ j) ^ 2 := by gcongr; exact (div_lt_iff₀ ha).1 hL
+      _ = a * (2 ^ (j + L)) ^ 2 := by rw [← pow_mul 2 2 L]; ring
+  exact (pow_lt_pow_iff_right₀ (one_lt_two (α := ℝ))).1
+    (lt_of_pow_lt_pow_left₀ 2 (by positivity) (lt_of_mul_lt_mul_left h ha.le))
+
 /-- **Finite overlap.** The pieces of two dyadic families whose indices differ by at least some
 fixed `L` have disjoint supports. -/
 theorem exists_mul_eq_zero (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicFamily ψ') :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k ∨ k + L ≤ j → ∀ ξ, ψ j ξ * ψ' k ξ = 0 := by
-  -- One half of the statement, for the two orders of the families.
-  have key {ψ ψ' : ℕ → E → ℝ} (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicFamily ψ') :
-      ∃ L : ℕ, ∀ L' ≥ L, ∀ j k : ℕ, j + L' ≤ k → ∀ ξ, ψ j ξ * ψ' k ξ = 0 := by
-    obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_one_add_norm
-    obtain ⟨a, _, ha, ha'⟩ := hψ'.exists_norm_le_and_le_one_add_norm
-    obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt ((1 + b) / a) (one_lt_two (α := ℝ))
-    refine ⟨L, fun L' hL' j k hjk ξ ↦ ?_⟩
-    by_contra h
-    refine lt_irrefl (1 + ‖ξ‖) ?_
-    calc 1 + ‖ξ‖ ≤ 2 ^ j + 2 ^ j * b :=
-          add_le_add (one_le_pow₀ one_le_two) (hb j ξ (left_ne_zero_of_mul h)).1
-      _ = 2 ^ j * (1 + b) := by ring
-      _ < 2 ^ j * (2 ^ L * a) := by gcongr; exact (div_lt_iff₀ ha).1 hL
-      _ = 2 ^ (j + L) * a := by ring
-      _ ≤ 2 ^ k * a := by gcongr <;> [exact one_le_two; omega]
-      _ ≤ 1 + ‖ξ‖ := (ha' k ξ (right_ne_zero_of_mul h)).2
-  obtain ⟨L₁, h₁⟩ := key hψ hψ'
-  obtain ⟨L₂, h₂⟩ := key hψ' hψ
-  refine ⟨max L₁ L₂, fun j k hjk ξ ↦ hjk.elim (fun h ↦ h₁ _ (le_max_left _ _) j k h ξ) fun h ↦ ?_⟩
-  rw [mul_comm]
-  exact h₂ _ (le_max_right _ _) k j h ξ
+  obtain ⟨L₁, h₁⟩ := hψ.exists_lt_add_of_mem_tsupport hψ'
+  obtain ⟨L₂, h₂⟩ := hψ'.exists_lt_add_of_mem_tsupport hψ
+  refine ⟨max L₁ L₂, fun j k hjk ξ ↦ ?_⟩
+  by_contra h
+  have hj := subset_tsupport _ (left_ne_zero_of_mul h)
+  have hk := subset_tsupport _ (right_ne_zero_of_mul h)
+  have := h₁ j k ξ hj hk
+  have := h₂ k j ξ hk hj
+  omega
 
 /-- **Bounded sums of derivatives.** At each point only boundedly many pieces of a dyadic family are
 active, so the sums `∑ⱼ ‖D^k ψⱼ(ξ)‖` over finite sets of indices are bounded uniformly in `ξ`. -/
 theorem exists_sum_norm_iteratedFDeriv_le (hψ : IsDyadicFamily ψ) (k : ℕ) :
     ∃ C : ℝ, ∀ (t : Finset ℕ) (ξ : E), ∑ j ∈ t, ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ C := by
   classical
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport
+  obtain ⟨L, hL⟩ := hψ.exists_lt_add_of_mem_tsupport hψ
   obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
-  obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (by norm_num : (1 : ℝ) < 2 ^ 2)
   have hB0 : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0 0)
-  -- Two pieces active at the same point have indices at distance less than `L`.
-  have hlt {i j : ℕ} {ξ : E} (hi : ξ ∈ tsupport (ψ i)) (hj : ξ ∈ tsupport (ψ j)) : i < j + L := by
-    have h : a * (2 ^ i) ^ 2 < a * (2 ^ (j + L)) ^ 2 := by
-      calc a * (2 ^ i) ^ 2 ≤ b * (2 ^ j) ^ 2 := (hab i ξ hi).1.trans (hab j ξ hj).2
-        _ < (2 ^ 2) ^ L * a * (2 ^ j) ^ 2 := by gcongr; exact (div_lt_iff₀ ha).1 hL
-        _ = a * (2 ^ (j + L)) ^ 2 := by rw [← pow_mul 2 2 L]; ring
-    exact (pow_lt_pow_iff_right₀ (one_lt_two (α := ℝ))).1
-      (lt_of_pow_lt_pow_left₀ 2 (by positivity) (lt_of_mul_lt_mul_left h ha.le))
-  refine ⟨(2 * L : ℕ) * B, fun t ξ ↦ ?_⟩
-  have hsub : ∑ j ∈ t with ξ ∈ tsupport (ψ j), ‖iteratedFDeriv ℝ k (ψ j) ξ‖ =
-      ∑ j ∈ t, ‖iteratedFDeriv ℝ k (ψ j) ξ‖ :=
-    Finset.sum_filter_of_ne fun j _ hj ↦
-      support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 hj)
-  rw [← hsub]
-  have hcard : (t.filter fun j ↦ ξ ∈ tsupport (ψ j)).card ≤ 2 * L := by
-    rcases (t.filter fun j ↦ ξ ∈ tsupport (ψ j)).eq_empty_or_nonempty with h | ⟨i, hi⟩
-    · simp [h]
-    · refine card_le_two_mul_of_abs_sub_lt (c := Nat.cast) (a := i) Nat.cast_injective
-        fun j hj ↦ abs_sub_lt_iff.2 ?_
-      have h₁ := hlt (Finset.mem_filter.1 hi).2 (Finset.mem_filter.1 hj).2
-      have h₂ := hlt (Finset.mem_filter.1 hj).2 (Finset.mem_filter.1 hi).2
-      omega
-  calc ∑ j ∈ t with ξ ∈ tsupport (ψ j), ‖iteratedFDeriv ℝ k (ψ j) ξ‖
-      ≤ (t.filter fun j ↦ ξ ∈ tsupport (ψ j)).card • B :=
+  refine ⟨L * B, fun t ξ ↦ ?_⟩
+  -- Two pieces whose derivatives do not vanish at `ξ` have indices at distance less than `L`.
+  have hcard := card_filter_ne_zero_le_of_mul_eq_zero
+    (f := fun i ↦ ‖iteratedFDeriv ℝ k (ψ i) ξ‖) Nat.cast_injective (L := L) (fun i j hij ↦ by
+      by_contra h
+      have := hL i j ξ
+        (support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 (left_ne_zero_of_mul h)))
+        (support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 (right_ne_zero_of_mul h)))
+      omega) t
+  rw [← Finset.sum_filter_ne_zero]
+  calc ∑ j ∈ t with ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0, ‖iteratedFDeriv ℝ k (ψ j) ξ‖
+      ≤ (t.filter fun j ↦ ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0).card • B :=
         Finset.sum_le_card_nsmul _ _ _ fun j _ ↦
           (hB j ξ).trans (div_le_self hB0 (one_le_pow₀ (one_le_pow₀ one_le_two)))
-    _ ≤ (2 * L : ℕ) * B := by rw [nsmul_eq_mul]; gcongr
+    _ ≤ L * B := by rw [nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right (mod_cast hcard) hB0
 
 /-- **Sums of neighbouring pieces.** If the finite sets `S j` contain only indices within `L` of
 `j`, then the sums `∑_{k ∈ S j} ψₖ` of pieces of a dyadic family form a dyadic family. -/

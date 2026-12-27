@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecificLimits.DyadicSum
-import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # Frequency blocks of a smooth dyadic partition
@@ -144,10 +143,11 @@ theorem exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le [Complet
     ((hψ.contDiff j).smul hg.1)
   have hσ : ⇑σ = fun ξ ↦ ψ j ξ • g ξ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
   obtain ⟨h, hh, hhf⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le σ f
+  have hmul : (fun ξ ↦ (ψ j ξ : ℂ)) * g = fun ξ ↦ ψ j ξ • g ξ :=
+    funext fun ξ ↦ by rw [Pi.mul_apply, Complex.real_smul]
   refine ⟨h, ?_, hhf.trans ?_⟩
-  · rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal j) hg, ← hh,
-      hσ]
-    congr 2
+  · rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal j) hg, hmul,
+      ← hh, hσ]
   · rw [hσ]
     gcongr
     exact (hC hg.1 hgW j).trans (by gcongr; exact le_max_left _ _)

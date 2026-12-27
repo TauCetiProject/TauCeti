@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.Normed.Interpolation.WeightedSequence
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -113,6 +112,16 @@ enlarged Littlewood–Paley multiplier of width `φ.littlewoodPaleyOverlap φ`
 def ofWeightedBlocksCLM :
     lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q :=
   ofWeightedDyadicBlocks (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ))
+
+/-- The Littlewood–Paley synthesis retraction is the synthesis map `ofWeightedDyadicBlocks` of the
+dyadic family of enlarged Littlewood–Paley cutoffs of width `φ.littlewoodPaleyOverlap φ`. -/
+@[simp]
+theorem ofWeightedDyadicBlocks_enlargedLittlewoodPaley :
+    (ofWeightedDyadicBlocks
+        (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ)) :
+      lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q) =
+      ofWeightedBlocksCLM F φ s p q :=
+  (rfl)
 
 /-- **Series characterization of `ofWeightedBlocksCLM`.** For every `b ∈ ℓ^q(ℕ, Lᵖ)`, the tempered
 distribution of `ofWeightedBlocksCLM F φ s p q b` is the sum in `𝓢'(E, F)` of the enlarged

@@ -22,7 +22,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
-import TauCeti.Data.Nat.Interval
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
@@ -38,10 +37,14 @@ blocks** of a tempered distribution `u` are the Fourier multipliers
 
 so that `Δ₀ u` carries the frequencies of `u` in the ball of radius `φ.rOut` and `Δⱼ u` those in
 the annulus `2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`. Their partial sums are the low-pass truncations
-`∑_{j ≤ N} Δⱼ u = 𝓕⁻ (φ (2^{-N} ·) • 𝓕 u)`, and these converge to `u`: every tempered
-distribution is reconstructed from its Littlewood–Paley blocks, `u = ∑ⱼ Δⱼ u` in `𝓢'(E, F)`. This
-is deduced, by duality, from the convergence of the truncations `φ (R⁻¹ ·) • f → f` of Schwartz
-functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
+`∑_{j ≤ N} Δⱼ u = 𝓕⁻ (φ (2^{-N} ·) • 𝓕 u)`. Every tempered distribution is reconstructed from its
+Littlewood–Paley blocks, `u = ∑ⱼ Δⱼ u` unconditionally in `𝓢'(E, F)`: this is the bump-function
+case of `TauCeti.IsDyadicPartition.hasSum_fourierMultiplierCLM`, which is dual to the convergence
+`∑ⱼ ψⱼ f = f` in Schwartz space (`TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`). The scaled
+truncations `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 u)` also converge to `u` as `R → ∞`
+(`TemperedDistribution.tendsto_fourierMultiplierCLM_contDiffBump`), by duality from the convergence
+of the truncations `φ (R⁻¹ ·) • f → f` of Schwartz functions
+(`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
 The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
 whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump

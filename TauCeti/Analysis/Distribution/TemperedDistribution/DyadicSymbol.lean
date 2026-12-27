@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
@@ -44,7 +43,8 @@ smoothness by `m`.
   neither on `g` nor on `W`. The
   symbol is `σⱼ = Ψⱼ g` for the enlarged cutoff `Ψⱼ` (`ContDiffBump.enlargedLittlewoodPaley`),
   which equals `1` on the support of the piece `ψⱼ`. The kernel bound is
-  `TauCeti.exists_integral_norm_fourierInv_cutoff_smul_le` applied at the scale `R = 2^j`.
+  `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_smul_le` for the dyadic family of
+  enlarged cutoffs (`ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`).
 * `TemperedDistribution.exists_fourierMultiplierCLM_littlewoodPaleyBlock_eq_and_norm_le`: the
   localized estimates themselves. A Fourier multiplier with Schwartz symbol `σ` is the convolution
   with `𝓕⁻ σ`, so Young's inequality bounds it on every `Lᵖ` by `‖𝓕⁻ σ‖₁`; applied to `Δⱼ u`, the
@@ -60,10 +60,13 @@ smoothness by `m`.
   (`TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`).
 * `TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le`: the estimate
   `‖J^s ψⱼ(D) f‖_p ≤ C 2^{js} ‖f‖_p` for the blocks of any smooth dyadic family.
-* `TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_isVanishingOn`: the same estimate
-  `‖J^s v‖_p ≤ C 2^{js} ‖v‖_p` for any `v ∈ Lᵖ` whose Fourier transform lives in a dyadic annulus
-  `2^j a ≤ ‖ξ‖ ≤ 2^j b` (in the ball of radius `b` when `j = 0`). Such a `v` is the sum of
-  boundedly many of its blocks, of index near `j`, so this follows from the block estimate.
+* `TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero`: the
+  same estimate `‖J^s v‖_p ≤ C 2^{js} ‖v‖_p` for any `v ∈ Lᵖ` whose Littlewood–Paley blocks `Δₖ v`
+  vanish unless `|j - k| < L`. Such a `v` is the sum of these boundedly many blocks, so this
+  follows from the block estimate.
+* `TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_isVanishingOn`: the case of any
+  `v ∈ Lᵖ` whose Fourier transform lives in a dyadic annulus `2^j a ≤ ‖ξ‖ ≤ 2^j b` (in the ball of
+  radius `b` when `j = 0`).
 
 ## References
 
@@ -115,17 +118,13 @@ theorem exists_mul_inhomogeneousLittlewoodPaley_eq (m : ℝ) :
           g ξ * φ.inhomogeneousLittlewoodPaley j ξ) ∧
           ∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * W * (2 ^ j) ^ m := by
   obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  choose B _ hB using fun k : ℕ ↦ φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le L k
-  obtain ⟨a, b, ha, hab⟩ := φ.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley L
-  obtain ⟨C, hC⟩ := TauCeti.exists_integral_norm_fourierInv_cutoff_smul_le (E := E) (H := ℂ) m
-    (N := finrank ℝ E + 1) (by omega) (b := b) ha B
+  have hΨ := φ.isDyadicFamily_enlargedLittlewoodPaley L
+  obtain ⟨C, hC⟩ := hΨ.exists_integral_norm_fourierInv_smul_le m
   refine ⟨C, fun {g W} hg hgW j ↦ ?_⟩
   -- The symbol `σⱼ = Ψⱼ g`.
   set χ : E → ℝ := φ.enlargedLittlewoodPaley L j
-  have hχ : ContDiff ℝ ∞ χ := φ.contDiff_enlargedLittlewoodPaley L j
   set σ : 𝓢(E, ℂ) :=
-    ((φ.hasCompactSupport_enlargedLittlewoodPaley L j).smul_right (f' := g)).toSchwartzMap
-      (hχ.smul hg)
+    ((hΨ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap ((hΨ.contDiff j).smul hg)
   have hσ : ⇑σ = fun ξ ↦ χ ξ • g ξ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
   refine ⟨σ, fun ξ ↦ ?_, ?_⟩
   · -- `Ψⱼ ψⱼ = ψⱼ`.
@@ -133,8 +132,8 @@ theorem exists_mul_inhomogeneousLittlewoodPaley_eq (m : ℝ) :
       mod_cast φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL j ξ
     simp only [hσ, Complex.real_smul]
     linear_combination g ξ * h
-  · rw [hσ]
-    exact hC g W hg hgW (2 ^ j) χ (by positivity) hχ (hab j) fun k _ ξ ↦ hB k j ξ
+  · rw [hσ, ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, mul_comm (j : ℝ)]
+    exact hC hg hgW j
 
 /-- **The Bessel symbol on the Littlewood–Paley pieces.** For every real `s` there is a constant `C`
 such that for every `j` some Schwartz function `σⱼ` agrees with the symbol `(1 + ‖ξ‖ ^ 2) ^ (s / 2)`
@@ -310,31 +309,25 @@ theorem exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le [Comp
     (φ.isDyadicFamily_enlargedLittlewoodPaley
       L).exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le (F := F) s
 
-open Distribution in
-/-- **Bessel potentials on a dyadic annulus.** For `t : ℝ`, `a > 0` and every `b` there is a
-constant `C ≥ 0`, depending only on `t`, `a` and `b`, with the following property. Let
-`1 ≤ p ≤ ∞` and let `v ∈ Lᵖ` have Fourier transform vanishing outside the closed ball of radius
-`2^j b` and, when `j > 0`, on the open ball of radius `2^j a`. Then `J^t v` is an `Lᵖ` function
-`g` with
+/-- **Bessel potentials of a distribution with boundedly many blocks.** For `t : ℝ` and `L : ℕ`
+there is a constant `C ≥ 0`, depending only on `φ`, `t` and `L`, with the following property. Let
+`1 ≤ p ≤ ∞` and let `v ∈ Lᵖ` have Littlewood–Paley blocks `Δₖ v = 0` whenever `|j - k| ≥ L`. Then
+`J^t v` is an `Lᵖ` function `g` with
 
 `‖g‖_p ≤ C 2^{jt} ‖v‖_p`. -/
-theorem exists_besselPotential_eq_and_norm_le_of_isVanishingOn [CompleteSpace F] (t : ℝ) {a : ℝ}
-    (ha : 0 < a) (b : ℝ) :
+theorem exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero [CompleteSpace F]
+    (t : ℝ) (L : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (v : Lp F p (volume : Measure E)),
-      IsVanishingOn (𝓕 (v : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ →
-        (0 < j → IsVanishingOn (𝓕 (v : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a))) →
-          ∃ g : Lp F p (volume : Measure E),
-            besselPotential E F t v = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖v‖ := by
-  -- Cut `v` into the blocks of any fixed bump function.
-  let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  obtain ⟨L, hL⟩ := exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus (F := F) φ ha b
+      (∀ k : ℕ, k + L ≤ j ∨ j + L ≤ k → littlewoodPaleyBlock F φ k (v : 𝓢'(E, F)) = 0) →
+        ∃ g : Lp F p (volume : Measure E),
+          besselPotential E F t v = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖v‖ := by
   obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   obtain ⟨C₁, hC₁, hJ⟩ := exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ t
   set K : ℝ := C₁ * 2 ^ (|t| * L) * max C₀ 0
-  refine ⟨2 * L * K, by positivity, fun {p} _ j v hb ha' ↦ ?_⟩
+  refine ⟨2 * L * K, by positivity, fun {p} _ j v hL ↦ ?_⟩
   -- Only the blocks `Δₖ v` with `j - L ≤ k < j + L` survive, so `v` is their sum.
   have hv : ∑ k ∈ Finset.Ico (j - L) (j + L), littlewoodPaleyBlock F φ k (v : 𝓢'(E, F)) = v :=
-    sum_littlewoodPaleyBlock_eq_self φ _ fun k hk ↦ hL j k _ hb ha' <| by
+    sum_littlewoodPaleyBlock_eq_self φ _ fun k hk ↦ hL k <| by
       rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
       omega
   choose f hf hfC using fun k ↦ hC₀ (p := p) k v
@@ -360,5 +353,27 @@ theorem exists_besselPotential_eq_and_norm_le_of_isVanishingOn [CompleteSpace F]
         gcongr
         exact_mod_cast Nat.card_Ico_add_le_two_mul_of_sub_le j L le_rfl
     _ = 2 * L * K * 2 ^ (t * j) * ‖v‖ := by ring
+
+open Distribution in
+/-- **Bessel potentials on a dyadic annulus.** For `t : ℝ`, `a > 0` and every `b` there is a
+constant `C ≥ 0`, depending only on `t`, `a` and `b`, with the following property. Let
+`1 ≤ p ≤ ∞` and let `v ∈ Lᵖ` have Fourier transform vanishing outside the closed ball of radius
+`2^j b` and, when `j > 0`, on the open ball of radius `2^j a`. Then `J^t v` is an `Lᵖ` function
+`g` with
+
+`‖g‖_p ≤ C 2^{jt} ‖v‖_p`. -/
+theorem exists_besselPotential_eq_and_norm_le_of_isVanishingOn [CompleteSpace F] (t : ℝ) {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (v : Lp F p (volume : Measure E)),
+      IsVanishingOn (𝓕 (v : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ →
+        (0 < j → IsVanishingOn (𝓕 (v : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a))) →
+          ∃ g : Lp F p (volume : Measure E),
+            besselPotential E F t v = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖v‖ := by
+  -- Cut `v` into the blocks of any fixed bump function.
+  let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  obtain ⟨L, hL⟩ := exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus (F := F) φ ha b
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero (F := F) φ t L
+  exact ⟨C, hC0, fun j v hb ha' ↦ hC j v fun k ↦ hL j k _ hb ha'⟩
 
 end TemperedDistribution
