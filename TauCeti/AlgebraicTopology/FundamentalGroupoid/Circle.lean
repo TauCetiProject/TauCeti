@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.CategoryTheory.Groupoid.SingleObj
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.PathComponent
 
 /-!
 # Van Kampen for the circle covered by two arcs
@@ -111,6 +112,10 @@ theorem upper_union_lower : upper ∪ lower = univ := by
   have h' := h.1.symm.trans h.2
   simp [Complex.ext_iff] at h'
   norm_num at h'
+
+/-- The two open arcs satisfy the interior cover hypothesis of van Kampen. -/
+lemma interior_upper_union_interior_lower : interior upper ∪ interior lower = univ := by
+  rw [isOpen_upper.interior_eq, isOpen_lower.interior_eq, upper_union_lower]
 
 private theorem upper_eq : upper = {-⟨I, by simp⟩}ᶜ := by
   ext z
@@ -205,6 +210,14 @@ inside it. -/
 theorem not_joinedIn_one_neg_one : ¬ JoinedIn (upper ∩ lower) 1 (-1) := fun h ↦
   absurd ((re_pos_iff_of_joinedIn h).mp (by simp)) (by simp)
 
+/-- The component of `-1` is a non-base component when the basepoint is `1`. -/
+theorem mk_neg_one_ne_mk_one :
+    ZerothHomotopy.mk (⟨-1, by simp [Complex.ext_iff]⟩ : ↥(upper ∩ lower)) ≠
+      .mk ⟨1, by simp [Complex.ext_iff]⟩ := by
+  intro h
+  exact not_joinedIn_one_neg_one ((joinedIn_iff_joined (by simp [Complex.ext_iff])
+    (by simp [Complex.ext_iff])).mpr (ZerothHomotopy.mk_eq_mk_iff.mp h.symm))
+
 /-- Two basepoints joined inside `upper ∩ lower` are equal. -/
 private theorem eq_of_joinedIn_inter {a b : sphere (0 : ℂ) 1} (ha : a ∈ basepoints)
     (hb : b ∈ basepoints) (h : JoinedIn (upper ∩ lower) a b) : a = b := by
@@ -239,7 +252,7 @@ theorem isPushout :
       (FundamentalGroupoidOn.map (ContinuousMap.subtypeVal lower) fun _ h ↦ h) :=
   isPushout_fundamentalGroupoidOn (fun _ hz ↦ joinedIn_basepoint upper one_mem_upper hz)
     (fun _ hz ↦ joinedIn_basepoint lower one_mem_lower hz) (fun _ hz ↦ exists_joinedIn_inter hz)
-    (by rw [isOpen_upper.interior_eq, isOpen_lower.interior_eq, upper_union_lower])
+    interior_upper_union_interior_lower
 
 /-! ### The fundamental groupoid on the two basepoints is free on the two arcs -/
 

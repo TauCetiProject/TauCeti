@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroup.VanKampen.Components
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Circle
 
-import TauCeti.Topology.PathComponent
-
 /-!
 # The missing generator in the two-arc cover of the circle
 
@@ -28,10 +26,6 @@ public section
 open Metric Set
 
 namespace TauCeti.CircleArcs
-
-/-- The two open arcs satisfy the interior cover hypothesis of van Kampen. -/
-lemma interior_upper_union_interior_lower : interior upper ∪ interior lower = univ := by
-  rw [isOpen_upper.interior_eq, isOpen_lower.interior_eq, upper_union_lower]
 
 variable {x : sphere (0 : ℂ) 1} (hu : x ∈ upper) (hl : x ∈ lower)
 
@@ -53,14 +47,6 @@ theorem vanKampenComponentHom_bijective :
     (isPathConnected_iff_pathConnectedSpace.mpr inferInstance)
     (isPathConnected_iff_pathConnectedSpace.mpr inferInstance)]
   simp
-
-/-- The component of `-1` is a non-base component when the basepoint is `1`. -/
-theorem mk_neg_one_ne_mk_one :
-    ZerothHomotopy.mk (⟨-1, by simp [Complex.ext_iff]⟩ : ↥(upper ∩ lower)) ≠
-      .mk ⟨1, by simp [Complex.ext_iff]⟩ := by
-  intro h
-  exact not_joinedIn_one_neg_one ((joinedIn_iff_joined (by simp [Complex.ext_iff])
-    (by simp [Complex.ext_iff])).mpr (ZerothHomotopy.mk_eq_mk_iff.mp h.symm))
 
 /-- The integer coordinate of a loop in the two-basepoint calculation
 `TauCeti.CircleArcs.zpowersHom_bijective` is the exponent of the letter for `-1`. -/
