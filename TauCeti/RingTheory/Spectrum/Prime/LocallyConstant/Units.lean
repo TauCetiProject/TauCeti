@@ -53,8 +53,11 @@ variable {R : Type*} [CommRing R]
 
 /-- Two units of `R` agree if they agree in the localization at every prime. -/
 private theorem ext_atPrime {u v : Rˣ} (h : ∀ p : PrimeSpectrum R,
-    Units.map (algebraMap R (Localization.AtPrime p.asIdeal)).toMonoidHom u =
-      Units.map (algebraMap R (Localization.AtPrime p.asIdeal)).toMonoidHom v) : u = v :=
+    Units.map
+        (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) u =
+      Units.map
+        (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) v) :
+    u = v :=
   Units.ext <| Module.eq_of_localization_maximal (fun P _ ↦ Localization.AtPrime P)
     (fun P _ ↦ Algebra.linearMap R (Localization.AtPrime P)) _ _ fun P _ ↦
       congrArg Units.val (h ⟨P, inferInstance⟩)
@@ -87,8 +90,8 @@ private noncomputable def pow (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : R
 private theorem map_pow_atPrime (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ)
     (p : PrimeSpectrum R) (L : Type*) [CommRing L] [Algebra R L]
     [IsLocalization.AtPrime L p.asIdeal] :
-    Units.map (algebraMap R L).toMonoidHom (pow f u) =
-      Units.map (algebraMap R L).toMonoidHom u ^ f p := by
+    Units.map (algebraMap R L : R →* L) (pow f u) =
+      Units.map (algebraMap R L : R →* L) u ^ f p := by
   rw [← map_zpow]
   exact Units.ext (algebraMap_powVal f u p)
 
@@ -104,13 +107,13 @@ noncomputable def locallyConstantToEnd :
         rw [map_mul, map_pow_atPrime _ _ p, map_pow_atPrime _ _ p, map_pow_atPrime _ _ p, map_mul,
           mul_zpow] }
   map_one' := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, -RingHom.toMonoidHom_eq_coe]
+    simp [map_pow_atPrime _ _ p]
   map_zero' := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, -RingHom.toMonoidHom_eq_coe]
+    simp [map_pow_atPrime _ _ p]
   map_add' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, zpow_add, -RingHom.toMonoidHom_eq_coe]
+    simp [map_pow_atPrime _ _ p, zpow_add]
   map_mul' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, zpow_mul', -RingHom.toMonoidHom_eq_coe]
+    simp [map_pow_atPrime _ _ p, zpow_mul']
 
 /-- **Locally constant powers of units.** The additive group `Additive Rˣ` is a module over the ring
 `H(R) = LocallyConstant (Spec R) ℤ`: the unit `f • Additive.ofMul u`, that is `u ^ f`, is `u ^ n` on
@@ -134,8 +137,8 @@ private theorem toMul_smul (f : LocallyConstant (PrimeSpectrum R) ℤ) (x : Addi
 theorem map_atPrime_locallyConstant_smul (f : LocallyConstant (PrimeSpectrum R) ℤ)
     (x : Additive Rˣ) (p : PrimeSpectrum R) (L : Type*) [CommRing L] [Algebra R L]
     [IsLocalization.AtPrime L p.asIdeal] :
-    Units.map (algebraMap R L).toMonoidHom (f • x).toMul =
-      Units.map (algebraMap R L).toMonoidHom x.toMul ^ f p := by
+    Units.map (algebraMap R L : R →* L) (f • x).toMul =
+      Units.map (algebraMap R L : R →* L) x.toMul ^ f p := by
   rw [toMul_smul, map_pow_atPrime f x.toMul p L]
 
 /-- **Characterization of locally constant powers.** A unit is `u ^ f` if and only if it becomes
@@ -143,8 +146,12 @@ theorem map_atPrime_locallyConstant_smul (f : LocallyConstant (PrimeSpectrum R) 
 theorem eq_locallyConstant_smul_iff {f : LocallyConstant (PrimeSpectrum R) ℤ}
     {x y : Additive Rˣ} :
     y = f • x ↔ ∀ p : PrimeSpectrum R,
-      Units.map (algebraMap R (Localization.AtPrime p.asIdeal)).toMonoidHom y.toMul =
-        Units.map (algebraMap R (Localization.AtPrime p.asIdeal)).toMonoidHom x.toMul ^ f p := by
+      Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal)
+          y.toMul =
+        Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal)
+          x.toMul ^ f p := by
   refine ⟨?_, fun h ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ ?_⟩
   · rintro rfl p
     exact map_atPrime_locallyConstant_smul f x p _
@@ -164,7 +171,7 @@ theorem val_locallyConstant_smul (f : LocallyConstant (PrimeSpectrum R) ℤ) {s 
 @[simp]
 theorem const_locallyConstant_smul (n : ℤ) (x : Additive Rˣ) :
     LocallyConstant.const (PrimeSpectrum R) n • x = n • x :=
-  (eq_locallyConstant_smul_iff.2 fun p ↦ by simp [-RingHom.toMonoidHom_eq_coe]).symm
+  (eq_locallyConstant_smul_iff.2 fun p ↦ by simp).symm
 
 /-- **Locally constant powers and ring homomorphisms.** Along `ψ : R →+* S`, the image of `u ^ f` is
 `ψ(u) ^ (f ∘ Spec ψ)`. -/

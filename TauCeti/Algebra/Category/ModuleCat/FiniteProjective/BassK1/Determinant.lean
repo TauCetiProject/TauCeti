@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRan
 public import TauCeti.RingTheory.Norm.Projective
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Units
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Semilocal
-import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 
 /-!
 # Determinants of classes in `K₁` of a commutative ring
@@ -39,9 +38,7 @@ This file computes it on the classes which are given by projective modules rathe
 * `TauCeti.AlgebraicK1.toAdditive_det_smul`: `det (r • x) = (det x) ^ rank r`;
   `TauCeti.AlgebraicK1.toAdditive_det_splitK0_of_smul` is the case of a module of constant rank.
 * `TauCeti.AlgebraicK1.smul_mem_specialAlgebraicK1`: the action of `K₀(A)` preserves `SK₁(B)`.
-* `RingHom.det_algebraicK1Transfer`: `det (f_* x) = N_{S/R} (det x)`;
-  `RingHom.det_algebraicK1Transfer_of_free` is the case of a free algebra and of Mathlib's
-  `Algebra.norm`.
+* `RingHom.det_algebraicK1Transfer`: `det (f_* x) = N_{S/R} (det x)`.
 * `RingHom.toAdditive_det_algebraicK1Transfer_map`: `det (f_* (f^* x)) = (det x) ^ [S : R]`;
   `RingHom.det_algebraicK1Transfer_map_of_free` is the case of a free algebra.
 
@@ -79,6 +76,7 @@ private theorem projectiveDet_mulVecBilin {ι : Type} [Fintype ι] [DecidableEq 
 generated projective right module `X` over a commutative ring `R`, the class `[X, a]` in `K₁(R)` has
 determinant `det a`. As right modules over `R` are modules over `Rᵐᵒᵖ`, the determinant of `a` is an
 element of `Rᵐᵒᵖ`. -/
+@[simp]
 theorem val_det_toMul_bassK1Equiv_of {X : FiniteProjectiveRight R} (a : X ≅ X) :
     (AlgebraicK1.det R (bassK1Equiv R (BassK1.of a)).toMul : R) =
       (LinearMap.projectiveDet a.hom.hom.hom).unop := by
@@ -128,7 +126,7 @@ private theorem toAdditive_det_smul_self
   have h := toAdditive_map_smul (Algebra.ofId R A) r x
   rw [← finiteProjectiveModulesSplitK0Extend_smul (A' := A) (B := A) r,
     finiteProjectiveModulesSplitK0Extend_atPrime, Int.cast_smul_eq_zsmul] at h
-  simpa [-map_smul] using congrArg (fun y ↦ det A y.toMul) h
+  simpa using congrArg (fun y ↦ det A y.toMul) h
 
 end Self
 
@@ -252,24 +250,14 @@ section Free
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Free R S]
 
-/-- For a free `R`-algebra `S` of finite rank, the determinant of the transfer is Mathlib's norm
-`Algebra.norm R` of the determinant. -/
-theorem det_algebraicK1Transfer_of_free (x : AlgebraicK1 S) :
-    AlgebraicK1.det R ((algebraMap R S).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
-        (projective_op_algebraMap_iff.2 inferInstance) x) =
-      Units.map (Algebra.norm R : S →* R) (AlgebraicK1.det S x) := by
-  ext
-  simp [Algebra.projectiveNorm_eq_norm]
-
 /-- For a free `R`-algebra `S` of rank `d`, the determinant of the transfer of the image of
 `x ∈ K₁(R)` is `(det x)ᵈ`. -/
 theorem det_algebraicK1Transfer_map_of_free (x : AlgebraicK1 R) :
     AlgebraicK1.det R ((algebraMap R S).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
         (projective_op_algebraMap_iff.2 inferInstance) (AlgebraicK1.map (algebraMap R S) x)) =
       AlgebraicK1.det R x ^ Module.finrank R S := by
-  rw [det_algebraicK1Transfer_of_free]
   ext
-  simp [Algebra.norm_algebraMap]
+  simp [Algebra.projectiveNorm_eq_norm, Algebra.norm_algebraMap]
 
 end Free
 
