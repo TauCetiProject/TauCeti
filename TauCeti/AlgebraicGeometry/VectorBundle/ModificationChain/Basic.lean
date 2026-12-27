@@ -421,6 +421,8 @@ def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
     (β := (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).app (C.bundle j).obj)
     (pullbackCompIsoId_hom_app_app hfg h h' C j))
 
+-- The body is exposed because the statements of `pullbackEquivOfIso_unitIso` and
+-- `pullbackEquivOfIso_counitIso` compare isomorphisms between composites of its two functors.
 /-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
 along `U_j` and the chains on `Y` modified along `W_j`, if `W_j` is the preimage of `U_j`. This is
 stated as the two inclusions along which chains are pulled back. -/

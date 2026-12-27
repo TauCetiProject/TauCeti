@@ -344,6 +344,7 @@ lemma homMk_whiskerRight_proj (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ pr
   -- with `forget`, by definition.
   exact h.trans (homMkForget_app m x j)
 
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
 /-- An isomorphism `φ ≅ ψ` between strong transformations into the pseudofunctor of chains, from
 isomorphisms `e j : φ ≫ proj r j ≅ ψ ≫ proj r j` compatible with the `2`-cells `step r j`. -/
 @[expose, simps]

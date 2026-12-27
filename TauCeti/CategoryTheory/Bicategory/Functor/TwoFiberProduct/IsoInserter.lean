@@ -401,6 +401,7 @@ lemma homMk_whiskerRight_forget (m : φ ≫ forget α β ⟶ ψ ≫ forget α β
     homMk m w ▷ forget α β = m :=
   twoFiberProduct.homMk_whiskerRight_fst _ _ _ _ _
 
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
 /-- An isomorphism `φ ≅ ψ` between strong transformations into the iso-inserter, from an isomorphism
 `e : φ ≫ forget ≅ ψ ≫ forget` compatible with `iso`. -/
 @[expose, simps]
