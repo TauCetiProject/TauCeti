@@ -9,12 +9,12 @@ public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Basic
 
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Geometry.Manifold.SmoothApprox
-import Mathlib.Topology.MetricSpace.HausdorffDimension
-import Mathlib.Analysis.Complex.Tietze
+import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.Calculus.Sard.NonvanishingApprox
 import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
@@ -34,14 +34,12 @@ structure to which that applies.
 
 The proof removes the zeros over one chart at a time. In a chart of `M` and a trivialization of `V`
 the section is a map from a compact subset of a vector space of dimension `dim M` to the model
-fibre. It is approximated by a differentiable map, whose range has dense complement because the
-target has larger dimension, so a small translation of it has no zeros. A cutoff function inserts
-the approximation, which is close enough to the section not to create zeros where there were none.
+fibre. It is approximated by a nowhere vanishing map, since the target has larger dimension
+(`TauCeti.exists_continuous_forall_ne_zero_norm_sub_lt`). A cutoff function inserts the
+approximation, which is close enough to the section not to create zeros where there were none.
 
 ## Main results
 
-* `TauCeti.exists_continuous_forall_ne_zero_norm_sub_lt`: a continuous map from a compact subset of
-  a vector space to one of larger dimension is uniformly approximated by nowhere vanishing maps.
 * `TauCeti.exists_continuous_section_forall_ne_zero_eqOn`: extension of a nowhere vanishing section
   from a closed set.
 * `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: existence of a nowhere
@@ -61,28 +59,6 @@ namespace TauCeti
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Approximation by nowhere vanishing maps.** A continuous map from a compact
-subset `K` of a finite-dimensional space `E'` to a space of larger dimension is uniformly
-approximated on `K` by continuous maps on `E'` without zeros. -/
-theorem exists_continuous_forall_ne_zero_norm_sub_lt (hdim : finrank ℝ E' < finrank ℝ F)
-    {K : Set E'} (hK : IsCompact K) {g : E' → F} (hg : ContinuousOn g K) {ε : ℝ} (hε : 0 < ε) :
-    ∃ h : E' → F, Continuous h ∧ (∀ x, h x ≠ 0) ∧ ∀ x ∈ K, ‖h x - g x‖ < ε := by
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (pos_of_gt hdim)
-  obtain ⟨G, hG⟩ := ContinuousMap.exists_restrict_eq hK.isClosed
-    (⟨K.domRestrict g, continuousOn_iff_continuous_domRestrict.1 hg⟩ : C(K, F))
-  -- Approximate the extension `G` by a differentiable map `f`, then translate `f` off zero.
-  obtain ⟨f, hf, hfG, -⟩ := G.continuous.exists_contDiff_approx 1 continuous_const
-    (fun _ ↦ half_pos hε)
-  obtain ⟨c, hc, hcε⟩ := ((hf.differentiable one_ne_zero).dense_compl_range_of_finrank_lt_finrank
-    hdim).exists_dist_lt 0 (half_pos hε)
-  refine ⟨fun x ↦ f x - c, hf.continuous.sub continuous_const,
-    fun x hx ↦ hc ⟨x, sub_eq_zero.1 hx⟩, fun x hx ↦ ?_⟩
-  have hGx : G x = g x := congr($hG ⟨x, hx⟩)
-  calc ‖f x - c - g x‖ = ‖(f x - G x) - c‖ := by rw [hGx]; congr 1; abel
-    _ ≤ ‖f x - G x‖ + ‖c‖ := norm_sub_le _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (by simpa [dist_eq_norm] using hfG x) (by simpa using hcε)
-    _ = ε := add_halves ε
 
 variable {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E' H)
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [T2Space M]
@@ -112,7 +88,7 @@ private theorem exists_section_forall_ne_zero_norm_sub_lt (hdim : finrank ℝ E'
     rwa [φ.left_inv (hWφ (hLW hx))]
   -- Read `s` in the chart and the trivialization, and approximate it there.
   obtain ⟨h, hh, hh₀, hhs⟩ := exists_continuous_forall_ne_zero_norm_sub_lt hdim
-    (hL.image_of_continuousOn (hφ.mono hLW))
+    (hL.image_of_continuousOn (hφ.mono hLW)).isClosed
     (g := fun y ↦ (e ⟨φ.symm y, s (φ.symm y)⟩).2)
     (((e.continuousOn_section_iff subset_rfl).1 hs.continuousOn).comp
       ((continuousOn_extChartAt_symm x₀).mono
@@ -121,11 +97,10 @@ private theorem exists_section_forall_ne_zero_norm_sub_lt (hdim : finrank ℝ E'
   have hu (x : M) (hx : x ∈ W) : (e ⟨x, e.symm x (h (φ x))⟩).2 = h (φ x) := by
     rw [e.apply_mk_symm (hWe hx)]
   refine ⟨fun x ↦ e.symm x (h (φ x)), (e.continuousOn_section_iff hWe).2
-    ((hh.comp_continuousOn hφ).congr hu), fun x hx h₀ ↦ hh₀ (φ x) ?_, fun x hx ↦ ?_⟩
-  · rw [← hu x hx, show e.symm x (h (φ x)) = 0 from h₀]
-    exact (e.linear ℝ (hWe hx)).map_zero
-  · have := hhs (φ x) ⟨x, hx, rfl⟩
-    rwa [φ.left_inv (hWφ (hLW hx)), ← hu x (hLW hx)] at this
+    ((hh.comp_continuousOn hφ).congr hu),
+    fun x hx ↦ (e.symm_apply_ne_zero_iff ℝ (hWe hx)).2 (hh₀ (φ x)), fun x hx ↦ ?_⟩
+  have := hhs (φ x) ⟨x, hx, rfl⟩
+  rwa [φ.left_inv (hWφ (hLW hx)), ← hu x (hLW hx)] at this
 
 include I in
 /-- **Removing zeros over a chart.** Let `s` be a continuous section with no zeros on a closed set
@@ -147,9 +122,8 @@ private theorem exists_section_ne_zero_on_union (hdim : finrank ℝ E' < finrank
   -- The section is bounded below in the trivialization over the compact set `A ∩ tsupport χ`.
   obtain ⟨δ, hδ, hδs⟩ : ∃ δ > 0, ∀ x ∈ A ∩ tsupport χ, δ ≤ ‖(e ⟨x, s x⟩).2‖ := by
     refine (hLc.inter_left hA).exists_forall_le' (((e.continuousOn_section_iff subset_rfl).1
-      hs.continuousOn).norm.mono (inter_subset_right.trans hLe)) fun x hx ↦ norm_pos_iff.2 ?_
-    rw [← e.continuousLinearEquivAt_apply' (R := ℝ) ⟨x, s x⟩ (e.mem_source.2 (hLe hx.2))]
-    exact (map_ne_zero_iff _ (e.continuousLinearEquivAt ℝ _ _).injective).2 (hsA x hx.1)
+      hs.continuousOn).norm.mono (inter_subset_right.trans hLe)) fun x hx ↦
+      norm_pos_iff.2 ((e.snd_apply_ne_zero_iff ℝ (v := ⟨x, s x⟩) (hLe hx.2)).2 (hsA x hx.1))
   obtain ⟨u, hu, hu₀, hus⟩ :=
     exists_section_forall_ne_zero_norm_sub_lt I hdim hs x₀ hWx₀ hLc hχW hδ
   have hoff (x : M) (hx : x ∉ tsupport χ) : (1 - χ x) • s x + χ x • u x = s x := by

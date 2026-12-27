@@ -436,7 +436,10 @@ theorem axisRotationAngle_surjective : Function.Surjective axisRotationAngle := 
       right_inv x := by simp [← axisRotate_mul]
       norm_map' x := norm_axisRotate hz x }
   let g : unitary (ℝ³ →L[ℝ] ℝ³) := Unitary.linearIsometryEquiv.symm e
-  have hg : (g : ℝ³ →L[ℝ] ℝ³) = axisRotateCLM z := rfl
+  have hg : (g : ℝ³ →L[ℝ] ℝ³) = axisRotateCLM z := by
+    rw [Unitary.coe_symm_linearIsometryEquiv_apply]
+    -- The isometry `e` has underlying map `axisRotateCLM z` by construction.
+    exact ContinuousLinearMap.ext fun _ ↦ rfl
   have hdet : (axisRotateCLM z).det = 1 := by
     rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (EuclideanSpace.basisFun _ ℝ).toBasis,
       Matrix.det_fin_three]

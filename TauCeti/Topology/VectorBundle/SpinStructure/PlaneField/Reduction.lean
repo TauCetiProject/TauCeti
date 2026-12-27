@@ -76,8 +76,8 @@ theorem frameAt_axisSpinCLift_smul {x : X} (p : t.P x) (g : axisRotationGroup) (
 theorem eq_one_of_frameAt_axisSpinCLift_smul_eq {x : X} {p : t.P x} {g : axisRotationGroup}
     (h : t.frameAt (op (axisSpinCLift g) • p) = t.frameAt p) : g = 1 := by
   refine Subtype.ext (Subtype.ext (ContinuousLinearMap.ext fun v ↦ (t.frameAt p).injective ?_))
-  rw [← t.frameAt_axisSpinCLift_smul, h]
-  rfl
+  rw [← t.frameAt_axisSpinCLift_smul, h, OneMemClass.coe_one, OneMemClass.coe_one,
+    one_apply_eq_self]
 
 /-- Two points over `x` of a set carried into itself exactly by the lift of `SO(2)` differ by the
 lift of a rotation about the first axis. -/
@@ -252,12 +252,17 @@ theorem exists_planeFieldSpinCStructure_equiv_of_reduction
     refine t.eq_of_mem_of_frameAt_eq hS ((hS _ (hφS x f) (axisSpinCLift g)).2 ⟨g, rfl⟩) (hφS _ _)
       (LinearIsometryEquiv.ext fun v ↦ ?_)
     rw [hφ, frameAt_axisSpinCLift_smul, hφ]
-    rfl
+    -- The fibre of `planeFieldFrameLift` is the reduction fibre only up to unfolding it
+    -- (`planeFieldFrameLift_P`), so `rw` cannot see the subgroup action: `g` acts on adapted
+    -- frames as an orthogonal transformation (`ReductionFiber.val_smul`), which precomposes the
+    -- frame with `g` (`Fiber.frame_smul_apply`).
+    exact (congrArg (·.frame v) (ReductionFiber.val_smul (op g) f)).trans
+      (Fiber.frame_smul_apply _ _ _)
   refine ⟨(planeFieldFrameLift s o hR hR₁ hF).extendSpinCEquivOfEquivariant axisSpinCLift
     continuous_axisSpinCLift toSpecialOrthogonal_comp_axisSpinCLift t φ hφg
     (t.continuous_of_frameAt_eq hR hR₁ s o hF hS hsec hRS hs hφS hφ) fun x f ↦ ?_⟩
   rw [t.toFrame_mk, hφ]
-  rfl
+  exact (planeFieldFrameLift_toFrame s o hR hR₁ hF ⟨x, f⟩).symm
 
 end SpinCStructure
 

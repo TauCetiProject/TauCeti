@@ -99,6 +99,7 @@ theorem coe_axisSpinCircle (z : Circle) :
   coe_spinCircle _ _ z
 
 /-- The circle `c` sends `-1` to the central element `-1` of `Spin(3)`. -/
+@[simp]
 theorem axisSpinCircle_neg_one :
     axisSpinCircle (-1) = spinGroup.negOne _ (nondegenerate_realCliffordForm 3 0).ne_zero :=
   spinCircle_neg_one _ _
