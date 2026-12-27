@@ -488,7 +488,6 @@ theorem IsCubicalRepresentative.eq_zero_iff_exists_sub_differential_mem
   rw [hb.eq_zero_iff_exists_map_eq]
   refine exists_congr fun a ↦ ?_
   rw [cubicalChainModuleDifferential_lof_succ, ← map_sub,
-    cubicalChainModuleLof_mem_supportedIn_range_map_iff]
-  exact Iff.rfl
+    cubicalChainModuleLof_mem_supportedIn_range_map_iff, LinearMap.mem_range]
 
 end TopPair

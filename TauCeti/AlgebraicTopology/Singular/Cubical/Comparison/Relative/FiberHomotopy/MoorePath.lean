@@ -95,8 +95,9 @@ private theorem coe_actionFiberHomotopyEquiv_toFun_apply (z : MooreLoopSpace Y y
     ((snd_homeomorphPullbackProj e.hom _).trans (ext ?_ ?_))
   · rw [point_paramMap, point_trivializationMap, smul_eq_leftAct, point_leftAct]
     exact (hs _).symm
-  · rw [path_paramMap, path_trivializationMap, smul_eq_leftAct, path_leftAct]
-    rfl
+  · simp only [path_paramMap, path_trivializationMap, smul_eq_leftAct, path_leftAct,
+      ContinuousMap.coe_mk, Homeomorph.coe_toContinuousMap, Homeomorph.coe_prodComm, Prod.fst_swap,
+      Prod.snd_swap]
 
 /-- **The action of Moore loops on a section computes the relative homology of a path fibration.**
 For a map `s : D → θ^*P_{y₀} Y` over `e : D → B`, the action `(ω, d) ↦ (d, ω • s d)` induces
@@ -109,7 +110,8 @@ theorem isIso_homologyMap_cubicalChainComplexMap_actionPairMap (k : Type u) [Rin
     TopPair.isoOfHomeo (Homeomorph.refl (MooreLoopSpace Y y₀ × D)) fun z ↦ by
       refine TopPair.mem_range_prodLeft_map.trans ?_
       rw [TopPair.range_ofSubset_map, TopPair.range_ofSubset_map]
-      rfl
+      -- the identity homeomorphism sends `z` to `z` by definition
+      exact Set.mem_preimage.symm
   have h : actionPairMap s hs S = i.hom ≫ (actionFiberHomotopyEquiv s hs).preimagePairMap S :=
     TopPair.hom_ext_of_fst _ <| by
       ext1 z
