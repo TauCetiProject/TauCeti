@@ -426,6 +426,16 @@ def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : S
       𝟙 (A.pullback (f.comp (.subtypeVal S))) :=
   (pullbackFunctorCompIsoOfCommSq_inv_app rfl A).trans (eqToHom_refl _ _)
 
+/-- If an isomorphism `σ` over a subset agrees at a point with an isomorphism `γ` over the whole
+space, then `σ ∘ γ⁻¹` is the identity at this point. -/
+theorem fiberMap_mapIso_symm_trans_eq_id {P : Set X} {A D : FiniteRankAtlas 𝕜 X} (γ : A ≅ D)
+    (σ : (restrictFunctor 𝕜 X P).obj A ≅ (restrictFunctor 𝕜 X P).obj D) (p : P)
+    (h : σ.hom.fiberMap p = γ.hom.fiberMap p) :
+    (((restrictFunctor 𝕜 X P).mapIso γ).symm ≪≫ σ).hom.fiberMap p = LinearMap.id :=
+  (fiberMap_comp _ σ.hom p).trans <|
+    (congrArg₂ (· ∘ₗ ·) h (fiberMap_pullbackMap (.subtypeVal P) γ.inv p)).trans
+      (γ.finiteRankAtlas_fiberMap_inv_hom_id p)
+
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the
 restriction of its pullback along the homeomorphism `X ≃ₜ Set.univ`, which has the same fibre
