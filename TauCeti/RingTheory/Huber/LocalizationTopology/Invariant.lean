@@ -97,24 +97,17 @@ instance instMulSemiringActionRatLoc :
         (continuous_const_smul g).continuousAt _ (s : A) _ hden (s.property g)
         (toRingHom_mem_map_subtype_fixedPoints T g)
       map_one' := by
-        refine (P.eq_completionLocMap _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ (RingHom.id _)
-          continuous_id ?_).symm
+        refine Eq.trans ?_ (P.completionLocMap_id _ (s : A) _ hden)
+        congr 1
         ext a
-        simp
+        exact one_smul G a
       map_mul' g h := by
         rw [RingHom.mul_def]
-        symm
-        apply P.eq_completionLocMap
-        · exact (P.continuous_completionLocMap ..).comp (P.continuous_completionLocMap ..)
-        refine RingHom.ext fun a ↦ ?_
-        have e₁ := RingHom.congr_fun (P.completionLocMap_comp_toCompletionLoc _ (s : A) _ hden P
-          (MulSemiringAction.toRingHom G A h) (continuous_const_smul h).continuousAt _ (s : A) _
-          hden (s.property h) (toRingHom_mem_map_subtype_fixedPoints T h)) a
-        have e₂ := RingHom.congr_fun (P.completionLocMap_comp_toCompletionLoc _ (s : A) _ hden P
-          (MulSemiringAction.toRingHom G A g) (continuous_const_smul g).continuousAt _ (s : A) _
-          hden (s.property g) (toRingHom_mem_map_subtype_fixedPoints T g)) (h • a)
-        simp only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply] at e₁ e₂ ⊢
-        rw [e₁, e₂, mul_smul] }
+        refine Eq.trans ?_ (P.completionLocMap_comp_completionLocMap _ (s : A) _ hden P _ _ _
+          (s : A) _ hden _ _ P _ _ _ (s : A) _ hden _ _).symm
+        congr 1
+        ext a
+        exact mul_smul g h a }
 
 /-- **`g` acts on `A⟨T/s⟩` by the base change of `g : A → A`** (`completionLocMap`). -/
 theorem smul_ratLoc_eq_completionLocMap (g : G)
@@ -134,7 +127,7 @@ theorem smul_algebraMap_ratLoc (g : G) (a : A) :
   exact RingHom.congr_fun (P.completionLocMap_comp_toCompletionLoc _ (s : A) _ hden P _ _ _
     (s : A) _ hden _ _) a
 
-/-- `G` acts on `A⟨T/s⟩` by homeomorphisms. -/
+/-- Each `g ∈ G` acts continuously on `A⟨T/s⟩`. -/
 instance continuousConstSMul_ratLoc :
     ContinuousConstSMul G (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) :=
   ⟨fun g ↦ (P.continuous_completionLocMap _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _).congr
@@ -228,22 +221,13 @@ private theorem completionLocMap_algebraMap_mem_fixedPoints (x : ratLoc P' T s h
         (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _)) x ∈
       FixedPoints.subring (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) G := by
   intro g
-  set c := P'.completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-    continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-    (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _))
-  have hc := P'.completionLocMap_comp_toCompletionLoc T s _ hden' P
-    (algebraMap (FixedPoints.subring A G) A) continuous_subtypeVal.continuousAt _ (s : A) _ hden
-    rfl (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _))
-  have key := P'.eq_completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-    continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-    (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _))
-    ((MulSemiringAction.toRingHom G _ g).comp c)
-    ((continuous_const_smul g).comp (P'.continuous_completionLocMap ..)) (RingHom.ext fun a ↦ ?_)
-  · exact RingHom.congr_fun key x
-  · have e := RingHom.congr_fun hc a
-    simp only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply] at e ⊢
-    rw [e, ← algebraMap_ratLoc, smul_algebraMap_ratLoc, Algebra.algebraMap_ofSubring,
-      Subring.coe_subtype, a.property g]
+  rw [smul_ratLoc_eq_completionLocMap]
+  refine (RingHom.congr_fun (P'.completionLocMap_comp_completionLocMap T s _ hden' P _ _ _ (s : A)
+    _ hden _ _ P _ _ _ (s : A) _ hden _ _) x).trans ?_
+  congr 2
+  ext a
+  rw [RingHom.comp_apply, MulSemiringAction.toRingHom_apply, Algebra.algebraMap_ofSubring,
+    Subring.coe_subtype, a.property g]
 
 /-- **The comparison map `Aᴳ⟨T/s⟩ → A⟨T/s⟩ᴳ`**: the base change `completionLocMap` of the
 inclusion `Aᴳ → A`, which takes values in the invariants. Here `Aᴳ` carries the subspace topology
@@ -291,7 +275,7 @@ theorem coe_ratLocFixedPointsHom_divBy (t : FixedPoints.subring A G) :
   rw [coe_ratLocFixedPointsHom]
   refine (P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ _).trans ?_
   rw [divBy_def, IsLocalization.map_mk', divBy_def]
-  rfl
+  simp only [Algebra.algebraMap_ofSubring, Subring.coe_subtype]
 
 /-- **The comparison map is determined by the structure maps**: a continuous ring homomorphism
 `Aᴳ⟨T/s⟩ → A⟨T/s⟩ᴳ` extending the inclusion of invariants is the comparison map. -/
@@ -339,7 +323,8 @@ def ratLocInvariantPairHom :
   map_mem_plus x hx := by
     have h := (P'.completionLocPairMap (invariantPair G U) hP' T s _ hden' P U hP
       (invariantPair.inclusion G U) _ (s : A) _ hden
-      (by rw [invariantPair.toRingHom_inclusion]; rfl) fun _ ht ↦ by
+      (by rw [invariantPair.toRingHom_inclusion, Algebra.algebraMap_ofSubring, Subring.coe_subtype])
+      fun _ ht ↦ by
         rw [invariantPair.toRingHom_inclusion]
         exact Finset.mem_map_of_mem (Function.Embedding.subtype _) ht).map_mem_plus x hx
     rw [mem_invariantPair_plus, coe_ratLocFixedPointsHom]
