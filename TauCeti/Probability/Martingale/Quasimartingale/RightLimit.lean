@@ -23,11 +23,12 @@ fixed time `d`, this is the regularity of the paths of submartingales, because `
 a difference of two supermartingales by Rao's decomposition. Countably many times `d` are enough to
 reach all times: those of `T`, and the least upper bound of `T` if there is one.
 
-Suppose now that the order topology is second countable and that `T` is dense. The variable `X s`
-tends in probability to the right limit of `X` at `t` along `T` as `s` decreases to `t` through all
-times, not only those of `T`. So the right limit at `t` does not depend on `T`, up to a null set. It
-is almost surely `X t` exactly when `X` is right-continuous in probability at `t`, which holds for
-all `t` outside a countable set. The countable set cannot be avoided: on `ℝ≥0`, the deterministic
+Suppose now that `T` accumulates at `t` from the right, unless `t` is isolated on the right; this
+holds for all `t` if `T` is dense. The variable `X s` tends in probability to the right limit of `X`
+at `t` along `T` as `s` decreases to `t` through all times, not only those of `T`. So the right
+limit at `t` does not depend on `T`, up to a null set. It is almost surely `X t` exactly when `X` is
+right-continuous in probability at `t`. If the order topology is second countable, this holds for
+each `t` outside a countable set. The countable set cannot be avoided: on `ℝ≥0`, the deterministic
 submartingale `X t = 1_{t > 1}` has right limit `1` at time `1`, where its value is `0`.
 
 Under the usual conditions, the right limits can be corrected on a null set into an adapted process
@@ -36,8 +37,6 @@ only if it is right-continuous in probability at every time.
 
 ## Main statements
 
-* `TauCeti.IsQuasimartingale.congr`: an adapted modification of a quasimartingale, with values in
-  any real normed space, is a quasimartingale.
 * `TauCeti.IsQuasimartingale.ae_forall_exists_tendsto_nhdsGT`,
   `TauCeti.IsQuasimartingale.ae_forall_exists_tendsto_nhdsLT`: one-sided limits at all times along a
   countable set of times.
@@ -72,52 +71,10 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- One-sided limits along `T` at a time `t` are limits along the times of `T` up to a horizon `d`,
-and countably many horizons are enough for all `t`: one after `t` if `T` has times after `t`, and
-one at or after `t` if `T` accumulates at `t` from the left. -/
-private theorem exists_countable_horizons {ι : Type*} [LinearOrder ι]
-    [TopologicalSpace ι] [OrderTopology ι] {T : Set ι} (hT : T.Countable) :
-    ∃ D : Set ι, D.Countable ∧ ∀ t, (𝓝[T ∩ Ioi t] t = ⊥ ∨ ∃ d ∈ D, t < d) ∧
-      (𝓝[T ∩ Iio t] t = ⊥ ∨ ∃ d ∈ D, t ≤ d) := by
-  -- the horizons are the times of `T`, and its least upper bound if there is one
-  refine ⟨T ∪ {t | IsLUB T t},
-    hT.union (Set.Subsingleton.countable fun _ ha _ hb ↦ ha.unique hb), fun t ↦ ?_⟩
-  rcases (T ∩ Ioi t).eq_empty_or_nonempty with h | ⟨d, hdT, htd⟩
-  · refine ⟨.inl (by simp [h]), or_iff_not_imp_left.2 fun hne ↦ ⟨t, .inr ⟨?_, ?_⟩, le_rfl⟩⟩
-    · exact fun s hs ↦ not_lt.1 fun hts ↦ h.subset ⟨hs, hts⟩
-    · intro b hb
-      by_contra! hbt
-      have : (𝓝[T ∩ Iio t] t).NeBot := ⟨hne⟩
-      obtain ⟨s, hbs, hs⟩ :=
-        mem_closure_iff.1 (mem_closure_iff_nhdsWithin_neBot.2 this) _ isOpen_Ioi hbt
-      exact (hb hs.1).not_gt hbs
-  · exact ⟨.inr ⟨d, .inl hdT, htd⟩, .inr ⟨d, .inl hdT, htd.le⟩⟩
-
 namespace IsQuasimartingale
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ} {P : Measure Ω} {T : Set ι}
-
-section Congr
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- An adapted modification of a quasimartingale is a quasimartingale. -/
-protected theorem congr {X Y : ι → Ω → F} (hX : IsQuasimartingale 𝓕 X P)
-    (hY : StronglyAdapted 𝓕 Y) (h : ∀ t, X t =ᵐ[P] Y t) : IsQuasimartingale 𝓕 Y P where
-  stronglyAdapted := hY
-  integrable t := (hX.integrable t).congr (h t)
-  boundedVariation t := by
-    obtain ⟨C, hC⟩ := hX.boundedVariation t
-    refine ⟨C, fun V hV ↦ (integral_congr_ae ?_).trans_le (hC V hV)⟩
-    have hV' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
-        X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=
-      (Finset.eventually_all _).2 fun p _ ↦ (h _).and (h _)
-    filter_upwards [hV'] with ω hω
-    simp only [SimpleProcess.integralEval_apply]
-    exact Finset.sum_congr rfl fun p hp ↦ by rw [(hω p hp).1, (hω p hp).2]
-
-end Congr
 
 variable [TopologicalSpace ι] [OrderTopology ι] [IsFiniteMeasure P]
 
@@ -155,9 +112,8 @@ private theorem ae_exists_tendsto_of_le (hX : IsQuasimartingale 𝓕 X P) (hT : 
 a real quasimartingale has a limit from the right at all times simultaneously. -/
 theorem ae_forall_exists_tendsto_nhdsGT (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y) := by
-  obtain ⟨D, hD, hDt⟩ := exists_countable_horizons hT
-  filter_upwards [(ae_ball_iff hD).2 fun d _ ↦ hX.ae_exists_tendsto_of_le hT d] with ω hω t
-  obtain ht | ⟨d, hd, htd⟩ := (hDt t).1
+  filter_upwards [(ae_ball_iff hT).2 fun d _ ↦ hX.ae_exists_tendsto_of_le hT d] with ω hω t
+  rcases (T ∩ Ioi t).eq_empty_or_nonempty with ht | ⟨d, hd, htd⟩
   · simp [ht]
   · exact (hω d hd).1 t htd
 
@@ -165,11 +121,13 @@ theorem ae_forall_exists_tendsto_nhdsGT (hX : IsQuasimartingale 𝓕 X P) (hT : 
 a real quasimartingale has a limit from the left at all times simultaneously. -/
 theorem ae_forall_exists_tendsto_nhdsLT (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
-  obtain ⟨D, hD, hDt⟩ := exists_countable_horizons hT
+  obtain ⟨D, -, hD, hTD⟩ := hT.exists_countable_superset_isCofinalFor_closure
   filter_upwards [(ae_ball_iff hD).2 fun d _ ↦ hX.ae_exists_tendsto_of_le hT d] with ω hω t
-  obtain ht | ⟨d, hd, htd⟩ := (hDt t).2
+  rcases eq_or_neBot (𝓝[T ∩ Iio t] t) with ht | ht
   · simp [ht]
-  · exact (hω d hd).2 t htd
+  · obtain ⟨d, hd, htd⟩ :=
+      hTD (closure_mono inter_subset_left (mem_closure_iff_nhdsWithin_neBot.2 ht))
+    exact (hω d hd).2 t htd
 
 /-- The right limits of a real quasimartingale along a countable set of times are integrable. -/
 theorem integrable_rightLimWithin (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) (t : ι) :
@@ -190,6 +148,28 @@ theorem integrable_rightLimWithin (hX : IsQuasimartingale 𝓕 X P) (hT : T.Coun
   simpa [stoppedValue, Function.comp_def] using
     (tendsto_rightLimWithin_of_tendsto (hω t)).comp hv
 
+/-- A real quasimartingale tends in probability, from the right at a time `t`, to its right limit
+along any countable set of times which accumulates at `t` from the right, unless `t` is isolated on
+the right. A countable dense set of times has this property at every `t`. -/
+theorem tendstoInMeasure_nhdsGT_rightLimWithin (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable)
+    {t : ι} (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
+    TendstoInMeasure P X (𝓝[>] t) fun ω ↦ Function.rightLimWithin (X · ω) T t :=
+  MeasureTheory.tendstoInMeasure_nhdsGT_rightLimWithin
+    (fun s ↦ (hX.integrable s).aestronglyMeasurable)
+    (fun _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hS).mono fun _ hω ↦ hω t) hT hTt
+
+/-- Let `T` be a countable set of times which accumulates at `t` from the right, unless `t` is
+isolated on the right; a countable dense set has this property at every `t`. The right limit at `t`
+of a real quasimartingale along `T` is almost surely its value at `t` if and only if it is
+right-continuous in probability at `t`. -/
+theorem rightLimWithin_ae_eq_iff_tendstoInMeasure (hX : IsQuasimartingale 𝓕 X P)
+    (hT : T.Countable) {t : ι} (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
+    (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[P] X t ↔
+      TendstoInMeasure P X (𝓝[>] t) (X t) :=
+  MeasureTheory.rightLimWithin_ae_eq_iff_tendstoInMeasure
+    (fun s ↦ (hX.integrable s).aestronglyMeasurable)
+    (fun _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hS).mono fun _ hω ↦ hω t) hT hTt
+
 variable [SecondCountableTopology ι]
 
 /-- **A real quasimartingale is continuous in probability outside a countable set of times**: for
@@ -200,32 +180,15 @@ theorem countable_not_tendstoInMeasure_nhds (hX : IsQuasimartingale 𝓕 X P) :
     (fun t ↦ (hX.integrable t).aestronglyMeasurable)
     fun p _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hS).mono fun _ hω ↦ hω p
 
-/-- A real quasimartingale tends in probability, from the right at every time `t`, to its right
-limit along any countable dense set of times. -/
-theorem tendstoInMeasure_nhdsGT_rightLimWithin (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable)
-    (hTd : Dense T) (t : ι) :
-    TendstoInMeasure P X (𝓝[>] t) fun ω ↦ Function.rightLimWithin (X · ω) T t :=
-  MeasureTheory.tendstoInMeasure_nhdsGT_rightLimWithin
-    (fun s ↦ (hX.integrable s).aestronglyMeasurable)
-    (fun _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hS).mono fun _ hω ↦ hω t) hT hTd
-
-/-- The right limit at `t` of a real quasimartingale along a countable dense set of times is almost
-surely its value at `t` if and only if it is right-continuous in probability at `t`. -/
-theorem rightLimWithin_ae_eq_iff_tendstoInMeasure (hX : IsQuasimartingale 𝓕 X P)
-    (hT : T.Countable) (hTd : Dense T) (t : ι) :
-    (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[P] X t ↔
-      TendstoInMeasure P X (𝓝[>] t) (X t) :=
-  MeasureTheory.rightLimWithin_ae_eq_iff_tendstoInMeasure
-    (fun s ↦ (hX.integrable s).aestronglyMeasurable)
-    (fun _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hS).mono fun _ hω ↦ hω t) hT hTd
-
-/-- The right limits of a real quasimartingale along a countable dense set of times are almost
-surely its values, at all times outside a countable set. -/
-theorem countable_not_rightLimWithin_ae_eq (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable)
-    (hTd : Dense T) :
+/-- For each time outside a countable set, the right limit of a real quasimartingale along a
+countable set of times almost surely equals the process at that time. The null set may depend on the
+time. -/
+theorem countable_not_rightLimWithin_ae_eq (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
     {t | ¬(fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[P] X t}.Countable :=
   hX.countable_not_tendstoInMeasure_nhds.mono fun t ↦ mt fun hcont ↦
-    (hX.rightLimWithin_ae_eq_iff_tendstoInMeasure hT hTd t).2 (hcont.mono nhdsWithin_le_nhds)
+    have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+    (hcont.mono nhdsWithin_le_nhds).rightLimWithin_ae_eq <|
+      (hX.ae_forall_exists_tendsto_nhdsGT hT).mono fun _ hω ↦ hω t
 
 variable [𝓕.IsRightContinuous] [𝓕.IsComplete P]
 
@@ -246,11 +209,13 @@ theorem exists_isCadlag_tendstoInMeasure_nhdsGT (hX : IsQuasimartingale 𝓕 X P
     hYX.mono fun ω hω ↦ hω t
   have hiff (t : ι) : Y t =ᵐ[P] X t ↔
       (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[P] X t :=
-    ⟨(hYt t).symm.trans, (hYt t).trans⟩
+    (hYt t).congr_left
   refine ⟨Y, hY, fun t ↦ (hX.integrable_rightLimWithin hT t).congr (hYt t).symm, hcad,
-    fun t ↦ (hX.tendstoInMeasure_nhdsGT_rightLimWithin hT hTd t).congr_right (hYt t).symm, ?_,
-    fun t ↦ (hiff t).trans (hX.rightLimWithin_ae_eq_iff_tendstoInMeasure hT hTd t)⟩
-  simpa only [hiff] using hX.countable_not_rightLimWithin_ae_eq hT hTd
+    fun t ↦ (hX.tendstoInMeasure_nhdsGT_rightLimWithin hT
+      fun _ ↦ hTd.nhdsWithin_inter_Ioi_neBot).congr_right (hYt t).symm, ?_,
+    fun t ↦ (hiff t).trans (hX.rightLimWithin_ae_eq_iff_tendstoInMeasure hT
+      fun _ ↦ hTd.nhdsWithin_inter_Ioi_neBot)⟩
+  simpa only [hiff] using hX.countable_not_rightLimWithin_ae_eq hT
 
 /-- **Càdlàg modification of a real quasimartingale.** Under the usual conditions, a real
 quasimartingale has a modification all of whose paths are càdlàg if and only if it is
@@ -261,7 +226,8 @@ theorem exists_isCadlag_ae_eq_iff (hX : IsQuasimartingale 𝓕 X P) :
   constructor
   · rintro ⟨Y, -, hcad, hYX⟩ t
     obtain ⟨T, hT, hTd, hT'⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
-    refine (hX.rightLimWithin_ae_eq_iff_tendstoInMeasure hT hTd t).1 (.trans ?_ (hYX t))
+    refine (hX.rightLimWithin_ae_eq_iff_tendstoInMeasure hT
+      fun _ ↦ hTd.nhdsWithin_inter_Ioi_neBot).1 (.trans ?_ (hYX t))
     filter_upwards [ae_forall_eq_rightLimWithin hT hTd hT'
       (.of_forall fun ω ↦ (hcad ω).isRightContinuous) fun s _ ↦ hYX s] with ω hω using (hω t).symm
   · intro h

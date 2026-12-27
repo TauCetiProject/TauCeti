@@ -33,9 +33,10 @@ every path of `X` has a right limit at `t` along `T`. For this criterion the val
 extended metric space.
 
 Suppose, for a finite measure, that along every countable set of times almost every path of `X` has
-a right limit at `t`; the exceptional event may depend on the set. If `T` is dense, `X s` then tends
-in measure to the right limit of `X` at `t` along `T` as `s` decreases to `t` through all times. So
-the criterion is also necessary: the right limit is almost surely `X t` if and only if `X` is
+a right limit at `t`; the exceptional event may depend on the set. If `T` accumulates at `t` from
+the right, in particular if `T` is dense and `t` is not isolated on the right, `X s` then tends in
+measure to the right limit of `X` at `t` along `T` as `s` decreases to `t` through all times. So the
+criterion is also necessary: the right limit is almost surely `X t` if and only if `X` is
 right-continuous in measure at `t`.
 
 ## Main results
@@ -177,36 +178,39 @@ A process can have right limits along every countable set of times, with an exce
 depends on the set, and have no right limits along the set of all times. In measure this makes no
 difference. -/
 
-variable [EMetricSpace E] [IsFiniteMeasure μ] {t : ι} [(𝓝[>] t).IsCountablyGenerated]
+variable [EMetricSpace E] [IsFiniteMeasure μ] {t : ι}
 
 /-- Suppose that along every countable set of times almost every path of `X` has a limit from the
 right at `t`. Then `X s` tends in measure, as `s` decreases to `t` through all times, to the right
-limit of `X` at `t` along any countable dense set `T`. -/
+limit of `X` at `t` along any countable set `T` which accumulates at `t` from the right, unless `t`
+is isolated on the right. A countable dense set has this property at every `t`. -/
 theorem tendstoInMeasure_nhdsGT_rightLimWithin (hX : ∀ s, AEStronglyMeasurable (X s) μ)
     (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
-    (hT : T.Countable) (hTd : Dense T) :
+    (hT : T.Countable) (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
     TendstoInMeasure μ X (𝓝[>] t) fun ω ↦ Function.rightLimWithin (X · ω) T t := by
   rcases eq_or_neBot (𝓝[>] t) with ht | ht
   · exact fun ε _ ↦ by simp [ht]
+  have := hT.isCountablyGenerated_nhdsGT hTt
   obtain ⟨g, hg⟩ : ∃ g, TendstoInMeasure μ X (𝓝[>] t) g := by
     refine exists_tendstoInMeasure_of_forall_countable hX fun S hS ↦ ?_
     simpa only [nhdsWithin_inter', inter_comm S, nhdsWithin, inf_assoc, inf_principal] using h S hS
   have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
-  have : (𝓝[T ∩ Ioi t] t).NeBot := hTd.nhdsWithin_inter_Ioi_neBot
+  have := hTt ht
   refine hg.congr_right ?_
   filter_upwards [(hg.mono (nhdsWithin_mono t inter_subset_right)).ae_tendsto_of_ae_exists_tendsto
     (h T hT)] with ω hω using hω.rightLimWithin_eq.symm
 
 /-- Suppose that along every countable set of times almost every path of `X` has a limit from the
-right at `t`. The right limit of `X` at `t` along a countable dense set is almost surely `X t` if
-and only if `X` is right-continuous in measure at `t`. -/
+right at `t`. Let `T` be a countable set which accumulates at `t` from the right, unless `t` is
+isolated on the right; a countable dense set has this property at every `t`. The right limit of `X`
+at `t` along `T` is almost surely `X t` if and only if `X` is right-continuous in measure at `t`. -/
 theorem rightLimWithin_ae_eq_iff_tendstoInMeasure (hX : ∀ s, AEStronglyMeasurable (X s) μ)
     (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
-    (hT : T.Countable) (hTd : Dense T) :
+    (hT : T.Countable) (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
     (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t ↔
       TendstoInMeasure μ X (𝓝[>] t) (X t) := by
   have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
-  exact ⟨(tendstoInMeasure_nhdsGT_rightLimWithin hX h hT hTd).congr_right, fun hcont ↦
+  exact ⟨(tendstoInMeasure_nhdsGT_rightLimWithin hX h hT hTt).congr_right, fun hcont ↦
     (hcont.mono (nhdsWithin_mono t inter_subset_right)).rightLimWithin_ae_eq (h T hT)⟩
 
 end AllCountableSets

@@ -20,7 +20,8 @@ the processes for which all these expectations vanish.
 
 Quasimartingales form a vector space (`TauCeti.IsQuasimartingale.add`,
 `TauCeti.IsQuasimartingale.const_smul`) which contains the martingales with values in a Banach space
-(`MeasureTheory.Martingale.isQuasimartingale`).
+(`MeasureTheory.Martingale.isQuasimartingale`). A strongly adapted modification of a quasimartingale
+is a quasimartingale (`TauCeti.IsQuasimartingale.congr`).
 
 ## References
 
@@ -60,6 +61,20 @@ structure IsQuasimartingale (𝓕 : Filtration ι mΩ) (X : ι → Ω → F) (P 
     ∫ ω, (V ●L X) t ω ∂P ≤ C
 
 namespace IsQuasimartingale
+
+/-- A strongly adapted modification of a quasimartingale is a quasimartingale. -/
+protected theorem congr (hX : IsQuasimartingale 𝓕 X P) (hY : StronglyAdapted 𝓕 Y)
+    (h : ∀ t, X t =ᵐ[P] Y t) : IsQuasimartingale 𝓕 Y P where
+  stronglyAdapted := hY
+  integrable t := (hX.integrable t).congr (h t)
+  boundedVariation t := by
+    obtain ⟨C, hC⟩ := hX.boundedVariation t
+    refine ⟨C, fun V hV ↦ (integral_congr_ae ?_).trans_le (hC V hV)⟩
+    change (fun ω ↦ (V ●L Y) t ω) =ᵐ[P] fun ω ↦ (V ●L X) t ω
+    simp only [SimpleProcess.integralEval_apply, ← Finset.sum_fn]
+    refine eventuallyEq_sum fun p _ ↦ ?_
+    filter_upwards [h (min p.1 t), h (min p.2 t)] with ω h₁ h₂
+    rw [h₁, h₂]
 
 /-- The zero process is a quasimartingale. -/
 protected theorem zero : IsQuasimartingale 𝓕 (0 : ι → Ω → F) P where
