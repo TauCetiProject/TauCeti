@@ -61,11 +61,11 @@ private theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_poissonDilation_le
   have hdil (c : ℤ → ℂ) : poissonDilation ρ
       (fun y : UnitAddCircle ↦ (∑ n ∈ s, c n * AddCircle.fourier n y).re) =
         fun x ↦ (∑ n ∈ s, c n * (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x).re := by
-    have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, c n * AddCircle.fourier n y)
-        AddCircle.haarAddCircle := (by fun_prop : Continuous _).integrable_of_compactSpace
-    have hc := Complex.reCLM.poissonDilation_comp hρ0 hρ1 hi
-    rw [poissonDilation_sum_fourier hρ0 hρ1] at hc
-    exact hc
+    rw [poissonDilation_re_sum_fourier hρ0 hρ1]
+    funext x
+    rw [Complex.re_sum]
+    refine sum_congr rfl fun n _ ↦ ?_
+    rw [← Complex.ofReal_pow, mul_right_comm (c n), Complex.re_mul_ofReal, mul_comm]
   have heval : u = fun x ↦ (∑ n ∈ s, b n * AddCircle.fourier n x).re := hdil a
   have hb : ∀ x : UnitAddCircle, 0 < (∑ n ∈ s, b n * AddCircle.fourier n x).re :=
     fun x ↦ (hpos x).trans_eq (congrFun heval x)

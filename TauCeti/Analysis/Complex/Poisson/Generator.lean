@@ -21,7 +21,7 @@ For coefficients with summable `(1 + |n|) * ‖a n‖`, the quotients
 `(f - P_exp(-t) f) / t` converge uniformly, as `t` decreases to zero, to the Fourier
 series with coefficients `|n| * a n`. The limit can therefore be taken inside a
 pairing with any integrable function, including real-valued pairings. For the real part of a
-finite trigonometric polynomial, the limit is the pairing with the real part of the polynomial
+Fourier series, the limit is the pairing with the real part of the series
 with coefficients `|n| * a n`. This identifies the generator in the energy inequalities for
 Poisson dilation, including at the boundary time zero.
 
@@ -233,6 +233,41 @@ theorem tendsto_integral_sub_poissonDilation_div_mul_real
 
 end ContinuousMap
 
+/-- Pairing the Poisson difference quotients of the real part of a Fourier series with an
+integrable real function converges to the integral against the real part of the series
+with coefficients `|n| * a n`. -/
+theorem Summable.tendsto_integral_sub_poissonDilation_div_mul_re {a : ℤ → ℂ}
+    (ha : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖a n‖))
+    {g : UnitAddCircle → ℝ} (hg : Integrable g AddCircle.haarAddCircle) :
+    let f := fun y : UnitAddCircle ↦ (∑' n, a n * AddCircle.fourier n y).re
+    Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ * (f x - TauCeti.poissonDilation (Real.exp (-t)) f x)) *
+      g x ∂AddCircle.haarAddCircle) (𝓝[>] 0)
+      (𝓝 (∫ x, (∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x).re * g x
+        ∂AddCircle.haarAddCircle)) := by
+  intro f
+  have hF : Continuous (fun x : UnitAddCircle ↦ ∑' n, a n * AddCircle.fourier n x) := by
+    refine continuous_tsum (fun _ ↦ by fun_prop) ha fun n x ↦ ?_
+    simp only [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
+    exact le_mul_of_one_le_left (norm_nonneg _) (le_add_of_nonneg_right (Nat.cast_nonneg _))
+  let Q := fun (t : ℝ) x ↦ t⁻¹ * (f x - TauCeti.poissonDilation (Real.exp (-t)) f x)
+  have hu : TendstoUniformly Q
+      (fun x ↦ (∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x).re) (𝓝[>] 0) := by
+    apply (tendstoUniformly_congr _).mp ha.tendstoUniformly_sub_poissonDilation_div.re
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    have h := Complex.reCLM.poissonDilation_comp (Real.exp_pos (-t)).le
+      (Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht.le)) hF.integrable_of_compactSpace
+    simp only [Function.comp_def, Complex.reCLM_apply] at h
+    simp only [Q, f, h, Complex.smul_re, Complex.sub_re, smul_eq_mul]
+  have hQ : ∀ᶠ t in 𝓝[>] 0, Continuous (Q t) := by
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    exact continuous_const.mul (hF.re.sub (TauCeti.continuous_poissonDilation
+      (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht))
+      hF.re.integrable_of_compactSpace))
+  simpa only [Q, smul_eq_mul] using hu.tendsto_integral_smul_of_integrable
+    (hQ.mono fun _ ht ↦ ht.aestronglyMeasurable.smul hg.aestronglyMeasurable) hg
+    (by simpa only [smul_eq_mul, mul_comm] using
+      hg.mul_continuous_of_compactSpace (hu.continuous hQ.frequently))
+
 namespace Finset
 
 /-- For the real part `f` of a finite trigonometric polynomial, pairing the Poisson difference
@@ -257,33 +292,8 @@ theorem tendsto_integral_sub_poissonDilation_div_mul_re_sum_fourier (s : Finset 
       ∑ n ∈ s, (n.natAbs : ℂ) * a n * AddCircle.fourier n x := by
     rw [tsum_eq_sum fun n hn ↦ by rw [hc0 n hn, mul_zero, zero_mul]]
     exact sum_congr rfl fun n hn ↦ by rw [hc1 n hn]
-  have hu := (summable_of_ne_finset_zero (s := s) fun n hn ↦ by
-    rw [hc0 n hn, norm_zero, mul_zero]).tendstoUniformly_sub_poissonDilation_div (a := c) |>.re
-  simp only [hsum, hgen] at hu
-  have hf : Continuous f := by fun_prop
-  have hquot {t : ℝ} (ht : 0 < t) (x : UnitAddCircle) :
-      (t⁻¹ • ((∑ n ∈ s, a n * AddCircle.fourier n x) - TauCeti.poissonDilation (Real.exp (-t))
-        (fun y ↦ ∑ n ∈ s, a n * AddCircle.fourier n y) x)).re =
-      t⁻¹ * (f x - TauCeti.poissonDilation (Real.exp (-t)) f x) := by
-    have h := Complex.reCLM.poissonDilation_comp (Real.exp_pos (-t)).le
-      (Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht.le))
-      (by fun_prop : Continuous fun y : UnitAddCircle ↦
-        ∑ n ∈ s, a n * AddCircle.fourier n y).integrable_of_compactSpace
-    rw [Complex.smul_re, Complex.sub_re, smul_eq_mul]
-    exact congrArg (fun r ↦ t⁻¹ * (f x - r)) (congrFun h x).symm
-  have hlim := hu.tendsto_integral_smul_of_integrable (w := g) (μ := AddCircle.haarAddCircle)
-    (by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      simp only [hquot ht]
-      exact ((hf.sub (TauCeti.continuous_poissonDilation (Real.exp_pos _).le
-        (Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht)) hf.integrable_of_compactSpace)).const_smul
-          t⁻¹).aestronglyMeasurable.smul hg.aestronglyMeasurable)
-    hg (by
-      simpa only [smul_eq_mul, mul_comm] using hg.mul_continuous_of_compactSpace
-        (by fun_prop : Continuous fun x : UnitAddCircle ↦
-          (∑ n ∈ s, (n.natAbs : ℂ) * a n * AddCircle.fourier n x).re))
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  simp only [hquot ht, smul_eq_mul]
+  have hc : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖c n‖) :=
+    summable_of_ne_finset_zero (s := s) fun n hn ↦ by rw [hc0 n hn, norm_zero, mul_zero]
+  simpa only [f, hsum, hgen] using hc.tendsto_integral_sub_poissonDilation_div_mul_re hg
 
 end Finset
