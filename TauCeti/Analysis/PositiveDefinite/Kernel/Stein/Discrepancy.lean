@@ -36,6 +36,13 @@ divergence of `k` is bounded on the diagonal, and `b` is continuous and integrab
 the finite measure `μ`, then `KSD² (μ)` is the square of the maximum mean discrepancy of `μ` and `P`
 for the Stein kernel (`Matrix.PosSemidef.ksdSq_eq_mmd_sq`).
 
+Mathlib's integral of a function that is not integrable is `0`. The three theorems with the value
+`0` (`TauCeti.integral_mul_steinKernel_eq_zero`, `Matrix.PosSemidef.integral_steinKernel_eq_zero`
+and `Matrix.PosSemidef.ksdSq_withDensity_eq_zero`) do not assert that `k_b(·, y)` is integrable. It
+is integrable for `P` under the further hypotheses above, by
+`Matrix.PosSemidef.integrable_steinKernel`. The genuine Stein identity, integrability and the value
+`0`, is `Matrix.PosSemidef.integrable_and_integral_steinKernel_eq_zero`.
+
 ## References
 
 * Q. Liu, J. Lee and M. Jordan, *A kernelized Stein discrepancy for goodness-of-fit tests*,
@@ -90,7 +97,9 @@ variable {μ : Measure E} [μ.IsAddHaarMeasure] {p : E → ℝ}
 /-- **The Stein identity.** Let `p` be a density for a Haar measure with the score `b`, that is
 `∇p = p b`, and let `k` be a kernel for which `k x y` and `∇ (k x) y` are differentiable in `x`.
 Then `p x * steinKernel k b x y` is the divergence in `x` of the field
-`p x • (k x y • b y + ∇ (k x) y)`, so its integral is `0` if this field is integrable. -/
+`p x • (k x y • b y + ∇ (k x) y)`, so its integral is `0` if this field is integrable. The
+integrability of `p x * steinKernel k b x y` is not asserted; if it fails, then `0` is only the
+value that Mathlib gives to the integral. -/
 theorem _root_.TauCeti.integral_mul_steinKernel_eq_zero {y : E}
     (hp : ∀ x, HasGradientAt p (p x • b x) x) (hk : Differentiable ℝ fun x ↦ k x y)
     (hk' : Differentiable ℝ fun x ↦ ∇ (k x) y)
@@ -132,7 +141,9 @@ private theorem hasGradientAt_max_zero [CompleteSpace E] {p : E → ℝ} {x : E}
 density `p` for a Haar measure, and let `b` be a score of `p`, that is `∇p = p b`. Let `k` be
 positive semidefinite and `C²`, with a bounded diagonal. Then the Stein kernel `k_b(·, y)` has the
 integral `0` for `P`, for every `y`. If `p` takes negative values, `P` has the positive part of `p`
-as density. -/
+as density. The integrability of `k_b(·, y)` is not asserted; if it fails, then `0` is only the
+value that Mathlib gives to the integral. The identity with integrability is
+`Matrix.PosSemidef.integrable_and_integral_steinKernel_eq_zero`. -/
 theorem integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
     (hC : ∀ x, k x x ≤ C) (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p μ) (y : E) :
     ∫ x, TauCeti.steinKernel k b x y ∂μ.withDensity (fun x ↦ ENNReal.ofReal (p x)) = 0 := by
@@ -189,6 +200,33 @@ theorem integrable_kolmogorovFeature_steinKernel (hk : Matrix.PosSemidef k)
   nlinarith [hD x, Real.sq_sqrt (mul_nonneg zero_le_two hC0),
     Real.sq_sqrt (mul_nonneg zero_le_two hD0)]
 
+/-- Let `k` be positive semidefinite and `C²`, and let `k` and its mixed divergence be bounded on
+the diagonal. Then, for every `y`, the Stein kernel `k_b(·, y)` is integrable for every finite
+measure for which the continuous vector field `b` is integrable. -/
+theorem integrable_steinKernel (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
+    (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b)
+    {μ : Measure E} [IsFiniteMeasure μ] (hb : Integrable b μ) (y : E) :
+    Integrable (fun x ↦ TauCeti.steinKernel k b x y) μ := by
+  simpa only [inner_kolmogorovFeature] using
+    (hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbc hb).inner_const (𝕜 := ℝ)
+      ((hk.steinKernel hkc b).kolmogorovFeature y)
+
+/-- **The Stein identity with integrability.** Let `P` have the integrable density `p` for a Haar
+measure, and let `b` be a continuous score of `p` that is integrable for `P`. Let `k` be positive
+semidefinite and `C²`, and let `k` and its mixed divergence be bounded on the diagonal. Then, for
+every `y`, the Stein kernel `k_b(·, y)` is integrable for `P` and has the integral `0`. -/
+theorem integrable_and_integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k)
+    (hkc : ContDiff ℝ 2 (uncurry k)) (hC : ∀ x, k x x ≤ C)
+    (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b) {ν : Measure E}
+    [ν.IsAddHaarMeasure] {p : E → ℝ} (hp : ∀ x, HasGradientAt p (p x • b x) x)
+    (hpi : Integrable p ν) (hbp : Integrable b (ν.withDensity fun x ↦ ENNReal.ofReal (p x)))
+    (y : E) :
+    Integrable (fun x ↦ TauCeti.steinKernel k b x y) (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) ∧
+      ∫ x, TauCeti.steinKernel k b x y ∂ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) = 0 :=
+  have : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) :=
+    isFiniteMeasure_withDensity_ofReal hpi.2
+  ⟨hk.integrable_steinKernel hkc hC hD hbc hbp y, hk.integral_steinKernel_eq_zero hkc hC hp hpi y⟩
+
 omit [BorelSpace E] in
 /-- Let `k` be positive semidefinite and `C²`. If the feature map of the Stein kernel is integrable
 for `μ`, then the squared kernel Stein discrepancy of `μ` is the squared norm of the mean embedding
@@ -199,7 +237,9 @@ theorem ksdSq_eq_norm_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncur
   rw [← real_inner_self_eq_norm_sq, inner_kernelMeanEmbedding _ hμ hμ, ksdSq_def]
 
 /-- The kernel Stein discrepancy of the target `P` itself is `0`, for a positive semidefinite `C²`
-kernel with a bounded diagonal and an integrable density `p` with the score `b`. -/
+kernel with a bounded diagonal and an integrable density `p` with the score `b`. The integrability
+of the Stein kernel for `P` is not asserted here; it follows from the hypotheses of
+`Matrix.PosSemidef.integrable_steinKernel`. -/
 theorem ksdSq_withDensity_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
     (hC : ∀ x, k x x ≤ C) {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ}
     (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p ν) :
