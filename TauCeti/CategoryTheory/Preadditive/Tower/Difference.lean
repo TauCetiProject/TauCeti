@@ -7,8 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Functor.ProZero
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
