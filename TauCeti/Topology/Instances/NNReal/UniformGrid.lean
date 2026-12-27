@@ -145,6 +145,7 @@ theorem tendsto_ceilGrid_atTop (t : ℝ≥0) :
   rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
 
 /-- The distance between consecutive grid points `(i + 1) / n` and `i / n` is `1 / n`. -/
+@[simp]
 theorem dist_add_one_div_div (i n : ℕ) :
     dist ((i + 1 : ℝ≥0) / n) (i / n) = (n : ℝ)⁻¹ := by
   rw [NNReal.dist_eq]
