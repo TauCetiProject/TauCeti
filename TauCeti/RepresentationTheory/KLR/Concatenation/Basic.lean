@@ -471,33 +471,6 @@ theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) �
   congr 1
   exact Fin.append_castAdd_natAdd (f := f)
 
-/-- Lift a diagonal element to the tensor product by splitting its sequence idempotents
-at the block boundary. -/
-def splitDiagonal (P : Parameters A k) {n m : ℕ} (f : (Fin (n + m) → I) → k) :
-    QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
-  ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n))
-
-/-- Each summand of the split diagonal uses the idempotents of the two blocks of its sequence. -/
-theorem splitDiagonal_def {n m : ℕ} (f : (Fin (n + m) → I) → k) :
-    splitDiagonal P f = ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n)) := (rfl)
-
-/-- The split diagonal is additive in its weights. -/
-theorem splitDiagonal_add {n m : ℕ} (f g : (Fin (n + m) → I) → k) :
-    splitDiagonal P (f + g) = splitDiagonal P f + splitDiagonal P g := by
-  simp [splitDiagonal, add_smul, Finset.sum_add_distrib]
-
-/-- The split diagonal commutes with scalar multiplication of its weights. -/
-theorem splitDiagonal_smul {n m : ℕ} (c : k) (f : (Fin (n + m) → I) → k) :
-    splitDiagonal P (c • f) = c • splitDiagonal P f := by
-  simp [splitDiagonal, Finset.smul_sum, smul_smul]
-
-/-- Concatenation sends the split diagonal to the diagonal in the full algebra. -/
-@[simp]
-theorem concat_splitDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
-    concat P n m (splitDiagonal P f) = diagonal f := by
-  simp only [splitDiagonal, map_sum, map_smul, concat_e_comp_castAdd_tmul_e_comp_natAdd,
-    diagonal_def]
-
 open _root_.MvPolynomial in
 /-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
 normal form `ψ_(ω ω′) y^(a b) e(i j)`, where `ω` acts on the first `n` strands, `ω′` on the last

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # Corners in shuffle coordinates
@@ -60,24 +62,24 @@ def diagonalCornerShuffleEquiv (f : (Fin (n + m) → I) → k)
     (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
     cornerSubmodule k (diagonal f) (concat P n m c) ≃ₗ[k]
       ∀ u : S, cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c := by
-  let F (u : S) := cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c
-  have h : cornerSubmodule k (diagonal f) (concat P n m c) =
-      (Submodule.pi Set.univ F).comap (E).symm.toLinearMap := by
-    ext z
-    simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Submodule.mem_pi,
-      Set.mem_univ, forall_const, F, cornerSubmodule_def, LinearMap.mem_range,
-      LinearMap.mulLeftRight_apply]
-    constructor
-    · rintro ⟨x, rfl⟩ u
-      exact ⟨(E).symm x u,
-        (shuffleConcatEquiv_symm_diagonal_mul_mul_concat ω hω hprod f x c u).symm⟩
-    · intro hz
-      choose x hx using hz
-      refine ⟨E x, (E).symm.injective (funext fun u ↦ ?_)⟩
-      rw [shuffleConcatEquiv_symm_diagonal_mul_mul_concat, LinearEquiv.symm_apply_apply]
-      exact hx u
-  exact (LinearEquiv.ofEq _ _ h).trans
-    (((E).symm.ofSubmodule' (Submodule.pi Set.univ F)).trans (Submodule.piEquiv F))
+  let cut (u : S) := LinearMap.mulLeftRight k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm)), c)
+  have hcomp :
+      (E).symm.toLinearMap.comp (LinearMap.mulLeftRight k (diagonal f, concat P n m c)) =
+        (LinearMap.piMap cut).comp (E).symm.toLinearMap := by
+    apply LinearMap.ext
+    intro x
+    funext u
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_piMap,
+      Pi.map_apply, cut, LinearMap.mulLeftRight_apply, shuffleConcatEquiv_symm_mul_concat,
+      shuffleConcatEquiv_symm_diagonal_mul]
+  have h :
+      (cornerSubmodule k (diagonal f) (concat P n m c)).map (E).symm.toLinearMap =
+        Submodule.pi Set.univ (fun u ↦
+          cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c) := by
+    rw [cornerSubmodule_def, LinearMap.map_range_eq_range_of_comp_eq _ (E).symm.surjective
+      hcomp.symm, LinearMap.range_piMap]
+    simp only [cut, cornerSubmodule_def]
+  exact ((E).symm.ofSubmodules _ _ h).trans (Submodule.piEquiv _)
 
 @[simp]
 theorem coe_diagonalCornerShuffleEquiv_apply (f : (Fin (n + m) → I) → k)
