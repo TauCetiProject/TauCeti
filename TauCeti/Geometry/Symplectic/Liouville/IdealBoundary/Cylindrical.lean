@@ -233,6 +233,23 @@ theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
   · exact Or.inr (mem_liouvilleBoundaryAtInfinity_iff.mpr
       ⟨x, (hx.and he).mono fun _ ht ↦ ht.1.resolve_left (mt ht.2.mp ha), rfl⟩)
 
+/-- Cylindrical sets agreeing outside a compact set have the same boundary at infinity
+for any complete C¹ field, even when the skeleton is noncompact. -/
+theorem IsCylindricalAtInfinity.liouvilleBoundaryAtInfinity_congr
+    (hs : IsCylindricalAtInfinity Z s) (hu : IsCylindricalAtInfinity Z u)
+    (he : ∀ᶠ x in cocompact M, x ∈ s ↔ x ∈ u) :
+    liouvilleBoundaryAtInfinity Z s = liouvilleBoundaryAtInfinity Z u := by
+  obtain ⟨K, hk, h⟩ := hasBasis_cocompact.eventually_iff.mp he
+  ext q
+  obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
+  obtain ⟨b, hb⟩ := eventually_atTop.mp
+    ((hs.eventually_flowOf_mem_iff hZ hc x).and
+      (hu.eventually_flowOf_mem_iff hZ hc x))
+  have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
+  obtain ⟨t, ht, hx⟩ :=
+    hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton b x.property hk
+  exact (hb t ht).1.symm.trans ((h hx).trans (hb t ht).2)
+
 /-- For a complete C¹ field whose skeleton lies in a compact set, two cylindrical sets
 have the same boundary at infinity precisely when they agree outside some compact set. -/
 theorem liouvilleBoundaryAtInfinity_eq_iff
@@ -248,17 +265,7 @@ theorem liouvilleBoundaryAtInfinity_eq_iff
       with x hxs hxu hx
     rw [← mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant hZ hc ⟨x, hx⟩ hxs, he,
       mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant hZ hc ⟨x, hx⟩ hxu]
-  · intro he
-    obtain ⟨K, hk, h⟩ := hasBasis_cocompact.eventually_iff.mp he
-    ext q
-    obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
-    obtain ⟨b, hb⟩ := eventually_atTop.mp
-      ((hs.eventually_flowOf_mem_iff hZ hc x).and
-        (hu.eventually_flowOf_mem_iff hZ hc x))
-    have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
-    obtain ⟨t, ht, hx⟩ :=
-      hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton b x.property hk
-    exact (hb t ht).1.symm.trans ((h hx).trans (hb t ht).2)
+  · exact hs.liouvilleBoundaryAtInfinity_congr hZ hc hu
 
 end
 
