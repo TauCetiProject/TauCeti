@@ -33,7 +33,8 @@ Grassmannian `G(k, f^* π_* 𝒪_G)` is the base change of `G(k, π_* 𝒪_G)` a
 (`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackGrassmannianHom`), so the composite
 `CategoryTheory.Over.pullbackGrassmannianHom G f k : G(k, π'_* 𝒪_{G'}) ⟶ G(k, π_* 𝒪_G)` exhibits
 `G(k, π'_* 𝒪_{G'})` as the base change of `G(k, π_* 𝒪_G)`
-(`CategoryTheory.Over.isPullback_pullbackGrassmannianHom`).
+(`CategoryTheory.Over.isPullback_pullbackGrassmannianHom`, a case of
+`AlgebraicGeometry.Scheme.Modules.Hom.isPullback_grassmannianPullbackHom`).
 
 The Hopf-ideal loci are compared through the general base change theorem for the relative
 Hopf-ideal locus,
@@ -131,14 +132,8 @@ the function algebra of `G ×_X Y` is the fibre product of that of `G` with `Y` 
 `CategoryTheory.Over.pullbackGrassmannianHom`. -/
 theorem isPullback_pullbackGrassmannianHom :
     IsPullback (Scheme.Modules.grassmannianToBase _ k) (G.pullbackGrassmannianHom f k) f
-      (Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) := by
-  have h₁ : IsPullback
-      ((pullbackFunctionAlgebraIso G f).hom.grassmannianComap k)
-      (Scheme.Modules.grassmannianToBase _ k) (Scheme.Modules.grassmannianToBase _ k) (𝟙 Y) :=
-    .of_horiz_isIso ⟨by rw [Category.comp_id, Scheme.Modules.Hom.grassmannianComap_toBase]⟩
-  rw [pullbackGrassmannianHom_def, Scheme.Modules.Hom.grassmannianPullbackHom_def]
-  simpa only [Category.id_comp] using
-    (h₁.paste_horiz (f.isPullback_pullbackGrassmannianHom _ k).flip).flip
+      (Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) :=
+  (pullbackFunctionAlgebraIso G f).hom.isPullback_grassmannianPullbackHom k
 
 section FunctionAlgebra
 
