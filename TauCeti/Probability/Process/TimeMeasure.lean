@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -55,6 +56,8 @@ Lower integrals over `(0, T]` may be computed with the time reversed
 (`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
+Counting times from `t₀` identifies `(t₀, t₀ + T] × E`, with Lebesgue measure in time, with
+`(0, T] × E` (`TauCeti.Probability.measurePreserving_add_timeMeasure_prod`).
 -/
 
 public section
@@ -140,6 +143,39 @@ theorem map_coe_timeMeasure (T : ℝ≥0) :
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
     Measure.restrict_restrict measurableSet_Ici,
     inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
+/-- Counting times from `t₀` carries the time measure on `(0, T]` to Lebesgue measure on
+`(t₀, t₀ + T]`, on products with `E`. -/
+theorem measurePreserving_add_timeMeasure_prod {E : Type*} [MeasurableSpace E] (ν : Measure E)
+    (t₀ : ℝ) (T : ℝ≥0) :
+    MeasurePreserving (fun z : ℝ≥0 × E ↦ (t₀ + z.1, z.2)) ((timeMeasure T).prod ν)
+      (((volume : Measure ℝ).prod ν).restrict (Ioc t₀ (t₀ + T) ×ˢ univ)) := by
+  by_cases hν : SFinite ν
+  swap
+  · -- The product with a measure that is not s-finite is the zero measure.
+    exact ⟨by fun_prop, by simp [Measure.prod_eq_zero_of_not_sfinite hν]⟩
+  have h₁ : MeasurePreserving ((↑) : ℝ≥0 → ℝ) (timeMeasure T) (volume.restrict (Ioc (0 : ℝ) T)) :=
+    ⟨by fun_prop, map_coe_timeMeasure T⟩
+  have h₂ := (measurePreserving_add_left volume t₀).restrict_preimage
+    (measurableSet_Ioc (a := t₀) (b := t₀ + T))
+  rw [preimage_const_add_Ioc, sub_self, add_sub_cancel_left] at h₂
+  rw [← Measure.restrict_prod_eq_prod_univ]
+  exact (h₂.comp h₁).prodMap_of_sfinite_imp (.id ν) id
+
+/-- Null sets of `ℝ × E` are null sets when times are counted from `t₀`. -/
+theorem quasiMeasurePreserving_add_timeMeasure_prod {E : Type*} [MeasurableSpace E]
+    (ν : Measure E) (t₀ : ℝ) (T : ℝ≥0) :
+    QuasiMeasurePreserving (fun z : ℝ≥0 × E ↦ (t₀ + z.1, z.2)) ((timeMeasure T).prod ν)
+      ((volume : Measure ℝ).prod ν) :=
+  (measurePreserving_add_timeMeasure_prod ν t₀ T).quasiMeasurePreserving.mono_right
+    Measure.restrict_le_self.absolutelyContinuous
+
+/-- A function in `Lᵖ` of `ℝ × E` is in `Lᵖ` of `(0, T] × E` when times are counted from `t₀`. -/
+theorem _root_.MeasureTheory.MemLp.comp_add_timeMeasure_prod {E F : Type*} [MeasurableSpace E]
+    {ν : Measure E} [NormedAddCommGroup F] {f : ℝ × E → F} {p : ℝ≥0∞}
+    (hf : MemLp f p ((volume : Measure ℝ).prod ν)) (t₀ : ℝ) (T : ℝ≥0) :
+    MemLp (fun z : ℝ≥0 × E ↦ f (t₀ + z.1, z.2)) p ((timeMeasure T).prod ν) :=
+  (hf.restrict _).comp_measurePreserving (measurePreserving_add_timeMeasure_prod ν t₀ T)
 
 /-- Reversing the time on a finite horizon: the lower integral of `s ↦ f (T - s)` over `(0, T]` is
 the lower integral of `f` over `(0, T)`. The function need not be measurable. -/
