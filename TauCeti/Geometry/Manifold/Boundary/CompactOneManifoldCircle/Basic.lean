@@ -141,7 +141,6 @@ private lemma flipEnds_bijective (D : CutData M) {B : Finset M} :
     Function.Bijective (D.flipEnds (B := B)) :=
   (D.flipEnds_involutive).bijective
 
-@[simp]
 private lemma endPoint_flipEnds (D : CutData M) {B : Finset M} (ω : D.Ends B) :
     endPoint (D.flipEnds ω).val = endPoint ω.val := by
   rw [flipEnds_val]

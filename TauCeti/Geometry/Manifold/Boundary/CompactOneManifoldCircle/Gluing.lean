@@ -135,7 +135,6 @@ private lemma orb_injective (D : CutData M) (hB : ((𝓡∂ 1).boundary M).Finit
     (show j.val ∈ Iio (Function.minimalPeriod (D.nextEnd hB) ω0) from j.isLt) hij
   exact Fin.ext h
 
-@[simp]
 private lemma orb_finRotate (D : CutData M) (hB : ((𝓡∂ 1).boundary M).Finite)
     (ω0 : D.Ends hB.toFinset)
     (i : Fin (Function.minimalPeriod (D.nextEnd hB) ω0)) :
@@ -144,7 +143,6 @@ private lemma orb_finRotate (D : CutData M) (hB : ((𝓡∂ 1).boundary M).Finit
   simpa only [orb_def] using
     (Function.iterate_finRotate (D.nextEnd hB) ω0 rfl i).symm
 
-@[simp]
 private lemma nextEnd_orb_finRotate_symm (D : CutData M) (hB : ((𝓡∂ 1).boundary M).Finite)
     (ω0 : D.Ends hB.toFinset)
     (i : Fin (Function.minimalPeriod (D.nextEnd hB) ω0)) :
