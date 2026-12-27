@@ -101,7 +101,7 @@ end LatticeMiddleGram
 /-- Mapping `latticeMiddleGram N k₀` entrywise along a map preserving addition and `1` gives
 `latticeMiddleGram (f N) k₀`. -/
 @[simp]
-theorem map_latticeMiddleGram {R S F : Type*} [AddGroup R] [One R] [AddGroup S] [One S]
+theorem map_latticeMiddleGram {R S F : Type*} [AddGroup R] [One R] [SubtractionMonoid S] [One S]
     [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] {X : Type*} [DecidableEq X]
     (f : F) (N : R) (k₀ : X) :
     (latticeMiddleGram N k₀).map f = latticeMiddleGram (f N) k₀ := by
