@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -529,13 +530,10 @@ theorem exists_cuspForm_coe_eq_iff [Γ.FiniteIndex] :
     exact ⟨ModularFormClass.isWeakForm F, fun g ↦ CuspFormClass.zero_at_infty_slash F g⟩
   obtain ⟨F, rfl⟩ := exists_modularForm_coe_eq_iff.mpr
     ⟨hf, fun g ↦ (hzero g).isBoundedAtImInfty⟩
-  refine ⟨{ toSlashInvariantForm := F.toSlashInvariantForm
-            holo' := F.holo'
-            zero_at_cusps' := fun {c} hc ↦ ?_ },
-    -- both forms have the coercion of the slash-invariant form which they share
-    ModularForm.toSlashInvariantForm_coe F⟩
-  rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
-  exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
+  obtain ⟨G, rfl⟩ := (ModularForm.isCuspForm_iff F).mpr fun {c} hc ↦ by
+    rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+    exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
+  exact ⟨G, funext fun z ↦ (CuspForm.toModularFormₗ_apply G z).symm⟩
 
 /-! ### The discriminant and its inverse -/
 
