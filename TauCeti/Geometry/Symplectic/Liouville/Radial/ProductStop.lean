@@ -47,6 +47,33 @@ theorem mem_relativeSkeleton {x : E} {s : Set E} :
 @[simp] theorem zero_mem_relativeSkeleton (s : Set E) : (0 : E) ∈ relativeSkeleton s :=
   mem_relativeSkeleton.mpr (Or.inl rfl)
 
+/-- With no stopped directions only the origin remains. -/
+@[simp] theorem relativeSkeleton_empty : relativeSkeleton (∅ : Set E) = {0} := by
+  ext x
+  simp [mem_relativeSkeleton]
+
+/-- Enlarging a stop enlarges its cone. -/
+@[gcongr] theorem relativeSkeleton_mono {s t : Set E} (h : s ⊆ t) :
+    relativeSkeleton s ⊆ relativeSkeleton t :=
+  fun _ hx ↦ mem_relativeSkeleton.mpr ((mem_relativeSkeleton.mp hx).imp_right (@h _))
+
+/-- The unit section recovers exactly the unit directions of the stop. -/
+@[simp] theorem sphere_inter_relativeSkeleton (s : Set E) :
+    Metric.sphere 0 1 ∩ relativeSkeleton s = Metric.sphere 0 1 ∩ s := by
+  ext x
+  simp only [mem_inter_iff, Metric.mem_sphere, dist_zero_right]
+  refine and_congr_right fun hx ↦ ?_
+  have h : x ≠ 0 := norm_ne_zero_iff.mp (by simp [hx])
+  rw [mem_relativeSkeleton, or_iff_right h, normalize_eq_self_of_norm_eq_one hx]
+
+/-- Discarding directions off the unit sphere leaves the cone unchanged. -/
+@[simp] theorem relativeSkeleton_sphere_inter (s : Set E) :
+    relativeSkeleton (Metric.sphere 0 1 ∩ s) = relativeSkeleton s := by
+  ext x
+  by_cases hx : x = 0
+  · simp [hx]
+  simp [mem_relativeSkeleton, hx, norm_normalize hx]
+
 /-- The product stop on the unit cross-section of simultaneous radial scaling. -/
 def productStop (s : Set E) (t : Set F) : Set (E × F) :=
   Metric.sphere 0 1 ∩ (relativeSkeleton s ×ˢ relativeSkeleton t)
@@ -67,10 +94,38 @@ theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
   ext p
   simp [mem_productStop, Prod.norm_def, max_comm, and_comm]
 
+/-- The product stop is monotone in each factor. -/
+@[gcongr] theorem productStop_mono {s s' : Set E} {t t' : Set F} (hs : s ⊆ s') (ht : t ⊆ t') :
+    productStop s t ⊆ productStop s' t' := by
+  rw [productStop_def, productStop_def]
+  exact inter_subset_inter_right _ (prod_mono (relativeSkeleton_mono hs) (relativeSkeleton_mono ht))
+
+/-- An empty right stop leaves only directions along the first factor. -/
+@[simp] theorem productStop_empty_right (s : Set E) :
+    productStop s (∅ : Set F) = (Metric.sphere 0 1 ∩ s) ×ˢ {0} := by
+  rw [productStop_def, relativeSkeleton_empty, ← sphere_inter_relativeSkeleton s]
+  ext ⟨x, y⟩
+  by_cases hy : y = 0
+  · simp [hy, Prod.norm_def, -sphere_inter_relativeSkeleton]
+  simp [hy]
+
+/-- An empty left stop leaves only directions along the second factor. -/
+@[simp] theorem productStop_empty_left (t : Set F) :
+    productStop (∅ : Set E) t = {0} ×ˢ (Metric.sphere 0 1 ∩ t) := by
+  rw [← preimage_swap_productStop, productStop_empty_right]
+  ext p
+  simp [and_comm]
+
+/-- The product of two unstopped spaces is unstopped. -/
+@[simp] theorem productStop_empty_empty :
+    productStop (∅ : Set E) (∅ : Set F) = ∅ := by
+  simp
+
 /-- Two closed stops give a closed stop on the product. -/
 theorem isClosed_productStop {s : Set E} {t : Set F} (hs : IsClosed s) (ht : IsClosed t) :
-    IsClosed (productStop s t) :=
-  Metric.isClosed_sphere.inter
+    IsClosed (productStop s t) := by
+  rw [productStop_def, relativeSkeleton_def, relativeSkeleton_def]
+  exact Metric.isClosed_sphere.inter
     ((isClosed_setOf_eq_zero_or_normalize_mem hs).prod
       (isClosed_setOf_eq_zero_or_normalize_mem ht))
 
@@ -92,13 +147,12 @@ the two strata where exactly one factor is zero. -/
   simp only [normalize, Prod.smul_fst, Prod.smul_snd, smul_mem_relativeSkeleton_iff hr]
 
 /-- The unit directions of a real subspace generate exactly that subspace. -/
-@[simp] theorem _root_.Submodule.relativeSkeleton_sphere_inter (V : Submodule ℝ E) :
-    relativeSkeleton (Metric.sphere 0 1 ∩ (V : Set E)) = V := by
+@[simp] theorem _root_.Submodule.relativeSkeleton_coe (V : Submodule ℝ E) :
+    relativeSkeleton (V : Set E) = V := by
   ext x
   by_cases hx : x = 0
   · simp [hx]
-  simp only [mem_relativeSkeleton, hx, false_or, mem_inter_iff, Metric.mem_sphere,
-    dist_zero_right, norm_normalize hx, true_and, SetLike.mem_coe]
-  exact V.smul_mem_iff (inv_ne_zero (norm_ne_zero_iff.mpr hx))
+  simp only [mem_relativeSkeleton, hx, false_or, SetLike.mem_coe]
+  rw [normalize, V.smul_mem_iff (inv_ne_zero (norm_ne_zero_iff.mpr hx))]
 
 end TauCeti.Radial
