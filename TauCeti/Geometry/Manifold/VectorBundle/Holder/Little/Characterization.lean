@@ -197,6 +197,7 @@ theorem mem_littleHolder_iff_forall_mem_littleHolder_component (hα : α < 1)
   rw [hsum]
   exact Submodule.sum_mem _ fun i _ ↦ hv i
 
+omit [CompleteSpace F] in
 /-- **Constant changes of the model fibre preserve little Hölder sections.** Let the charts of a
 finite bundle atlas `B` of a bundle `V'` have images inside those of the charts `σ i` of `A`, and
 let the reading of `v ∈ C^{k,α}(V')` in chart `i` be a fixed continuous linear map applied to the
@@ -211,7 +212,7 @@ theorem mem_littleHolder_of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup 
     (L : Fin B.n → F →L[ℝ] F')
     (h : ∀ i, ∀ y ∈ B.image i, B.coord i (toSection v) y = L i (A.coord (σ i) (toSection w) y))
     (hw : w ∈ littleHolder A k α) : v ∈ littleHolder B k α := by
-  rw [mem_littleHolder_iff_forall_mem_littleHolder_component hα] at hw ⊢
+  rw [mem_littleHolder_iff_forall_mem_littleHolder_component hα]
   intro i
   have hv : (v : ∀ i : Fin B.n, CkHolderSpaceOn k α (B.image i) F') i =
       CkHolderSpaceOn.compLeftL (L i) (CkHolderSpaceOn.restrictL (hσ i)
@@ -220,8 +221,8 @@ theorem mem_littleHolder_of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup 
       rw [← coord_toSection, h i y y.property, CkHolderSpaceOn.compLeftL_apply,
         CkHolderSpaceOn.restrictL_apply, ← coord_toSection]
   rw [hv]
-  exact CkHolderSpaceOn.compLeftL_mem_littleHolder _
-    (CkHolderSpaceOn.restrictL_mem_littleHolder (hσ i) (hw (σ i)))
+  exact (L i).compLeftL_mem_littleHolder (CkHolderSpaceOn.restrictL_mem_littleHolder (hσ i)
+    (mem_littleHolder_component_of_mem_littleHolder hα hw (σ i)))
 
 /-- **Constant isomorphisms of the model fibre identify little Hölder sections.** Let the finite
 bundle atlases `A` of `V` and `B` of `V'` have the same chart images, up to a relabelling `σ` of the

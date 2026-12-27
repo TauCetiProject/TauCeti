@@ -33,7 +33,7 @@ coefficient with bounded derivatives through order `k + 1` maps `C^{k+1,α}(Ω)`
 The little Hölder spaces are compatible with the operations on `C^{k,α}(Ω)`: restriction to a
 smaller open set preserves them (`TauCeti.CkHolderSpaceOn.restrictL_mem_littleHolder`), as does
 postcomposition with a continuous linear map of the values
-(`TauCeti.CkHolderSpaceOn.compLeftL_mem_littleHolder`), and the derivative `Df` of
+(`ContinuousLinearMap.compLeftL_mem_littleHolder`), and the derivative `Df` of
 `f ∈ C^{k+1,α}(Ω)` lies in `h^{k,α}(Ω)` exactly when `f` lies in `h^{k+1,α}(Ω)`
 (`TauCeti.CkHolderSpaceOn.fderivL_mem_littleHolder_iff`), because the top derivative field of `Df`
 is that of `f` with its last variable separated.
@@ -53,7 +53,7 @@ is that of `f` with its last variable separated.
   `C^{k+1,α}(Ω)` gives an element of `h^{k,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.restrictL_mem_littleHolder`: restriction maps `h^{k,α}(Ω)` into
   `h^{k,α}(Ω')` for `Ω' ⊆ Ω`.
-* `TauCeti.CkHolderSpaceOn.compLeftL_mem_littleHolder`: postcomposition with a continuous linear
+* `ContinuousLinearMap.compLeftL_mem_littleHolder`: postcomposition with a continuous linear
   map preserves `h^{k,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.fderivL_mem_littleHolder_iff`: `Df ∈ h^{k,α}(Ω)` if and only if
   `f ∈ h^{k+1,α}(Ω)`.
@@ -180,8 +180,9 @@ theorem restrictL_mem_littleHolder {Ω' : Opens E} (h : Ω' ≤ Ω) {f : CkHolde
 
 /-- **Postcomposition preserves little Hölder continuity**: for a continuous linear map `g` of the
 values, `g ∘ f` lies in `h^{k,α}(Ω, G)` whenever `f` lies in `h^{k,α}(Ω, F)`. -/
-theorem compLeftL_mem_littleHolder {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (g : F →L[ℝ] G) {f : CkHolderSpaceOn k α Ω F} (hf : f ∈ littleHolder k α Ω F) :
+theorem _root_.ContinuousLinearMap.compLeftL_mem_littleHolder {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (g : F →L[ℝ] G) {f : CkHolderSpaceOn k α Ω F}
+    (hf : f ∈ littleHolder k α Ω F) :
     compLeftL g f ∈ littleHolder k α Ω G := by
   rw [mem_littleHolder_iff] at hf ⊢
   have he : ((compLeftL g f).iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] G) =

@@ -31,7 +31,8 @@ positive convergent scales and scales tending to `0` from above tends to `0` fro
 eventually at most any fixed positive multiple of `κ`. Finally,
 it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
 below. A strict bound `c < a` persists for `C ^ n * c` for some `C > 1` in a densely ordered
-topological monoid.
+topological monoid. Hence two functions which for every `r > 1` eventually agree up to a factor
+`r ^ n` have the same limits.
 
 ## Main results
 
@@ -60,6 +61,8 @@ topological monoid.
   positive, then `K ε ≤ r κ` eventually, for any `K` and any `r > 0`.
 * `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
   natural power of a factor greater than one.
+* `TauCeti.tendsto_of_forall_eventually_le_pow_mul` — if eventually `f ≤ r ^ n * g` and
+  `g ≤ r ^ n * f`, for every `r > 1`, then `f` tends to every limit of `g`.
 
 ## Implementation notes
 
@@ -122,6 +125,22 @@ theorem exists_one_lt_pow_mul_lt {α : Type*} [Monoid α] [LinearOrder α]
   obtain ⟨C, hCa, hC⟩ := ((hnear.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin).exists
     (f := 𝓝[>] (1 : α))
   exact ⟨C, hC, hCa⟩
+
+/-- **Squeezing between multiples close to one.** Let `g` tend to `c`. If for every `r > 1` the
+functions `f` and `g` eventually agree up to a factor `r ^ n`, in both directions, then `f` tends
+to `c`. -/
+theorem tendsto_of_forall_eventually_le_pow_mul {𝕜 α : Type*} [Semiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [DenselyOrdered 𝕜]
+    [ContinuousMul 𝕜] {l : Filter α} {f g : α → 𝕜} {c : 𝕜} (n : ℕ) (hg : Tendsto g l (𝓝 c))
+    (h : ∀ r : 𝕜, 1 < r → ∀ᶠ x in l, f x ≤ r ^ n * g x ∧ g x ≤ r ^ n * f x) :
+    Tendsto f l (𝓝 c) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · obtain ⟨r, hr, hra⟩ := exists_one_lt_pow_mul_lt ha n
+    filter_upwards [hg.eventually_const_lt hra, h r hr] with x hx hx'
+    exact lt_of_mul_lt_mul_left (hx.trans_le hx'.2) (pow_nonneg (zero_le_one.trans hr.le) n)
+  · obtain ⟨r, hr, hrb⟩ := exists_one_lt_pow_mul_lt hb n
+    filter_upwards [(hg.const_mul (r ^ n)).eventually_lt_const hrb, h r hr] with x hx hx'
+    exact hx'.1.trans_lt hx
 
 /-- A nonzero power is strictly less than one sufficiently close to one from below. -/
 theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]

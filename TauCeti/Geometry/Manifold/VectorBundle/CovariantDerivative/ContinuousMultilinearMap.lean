@@ -59,7 +59,7 @@ Chapter 4 (induced connections on tensor bundles); the `Hom` case is
 * `CovariantDerivative.contMDiff_continuousMultilinearMap`: the covariant derivative of a smooth
   section is a smooth section of `Hom(TM, Mult^ι(V, W))`.
 * `CovariantDerivative.contMDiffCovariantDerivative_continuousMultilinearMap`: the connection
-  induced by smooth connections is `C^m` for every `m ≤ ∞`.
+  induced by smooth connections is `C^m` for every `m ≤ ∞`, if `W` also has finite rank.
 * `CovariantDerivative.continuousMultilinearMap_apply_update_apply`: if `A` intertwines parallel
   endomorphisms `J_V` of `V` and `J_W` of `W` in every slot near `x`, so does `∇_v A` at `x`.
 
@@ -613,8 +613,9 @@ instance : ContMDiffCovariantDerivative (covV.continuousMultilinearMap ι covW) 
     rw [contMDiffOn_univ] at hA ⊢
     exact contMDiff_continuousMultilinearMap covV covW (by simpa using hA)
 
-/-- The connection induced by smooth connections on the bundle of continuous multilinear maps is
-`C^m` for every `m ≤ ∞`, so that it also acts on sections of finite regularity. -/
+/-- If `W`, like `V`, has finite rank, the connection induced by smooth connections on the bundle of
+continuous multilinear maps is `C^m` for every `m ≤ ∞`, so that it also acts on sections of finite
+regularity. -/
 theorem contMDiffCovariantDerivative_continuousMultilinearMap [FiniteDimensional ℝ G] (m : ℕ∞) :
     ContMDiffCovariantDerivative (covV.continuousMultilinearMap ι covW) m := by
   have : ContMDiffVectorBundle (∞ + 1) (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F) G)

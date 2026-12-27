@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.IteratedCovariantDerivative
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.ContinuousMultilinearMap
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.IteratedCovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
@@ -34,9 +33,6 @@ preserves `C^{k,α}` readings, so the statement follows from the one for a singl
 
 ## Main results
 
-* `CovariantDerivative.coord_iteratedCovariantDerivative_zero`,
-  `CovariantDerivative.coord_totalCovariantDerivative`: the chart readings of `∇⁰s` and of a total
-  covariant derivative.
 * `CovariantDerivative.memHolderSection_totalCovariantDerivative`: the total covariant derivative
   maps `C^{k+1,α}` tensor fields to `C^{k,α}` tensor fields.
 * `CovariantDerivative.memHolderSection_iteratedCovariantDerivative`: the `j`-th covariant
@@ -68,30 +64,6 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   (covT : CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _))
   (cov : CovariantDerivative 𝓘(ℝ, E) F V)
   (A : FiniteBundleAtlas E M F V) {j k : ℕ} {α : ℝ≥0}
-
-/-- On the image of a chart, the zeroth covariant derivative `∇⁰s` is read as the reading of `s`,
-through the constant identification of rank-`0` tensors on the model space with their values. -/
-theorem coord_iteratedCovariantDerivative_zero (s : ∀ x, V x) (i : Fin A.n) {y : E}
-    (hy : y ∈ A.image i) :
-    (A.tangentMultilinear 0).coord i (iteratedCovariantDerivative covT cov 0 s) y =
-      (continuousMultilinearCurryFin0 ℝ E F).symm (A.coord i s y) := by
-  rw [← A.coord_tangentMultilinear_zero i s hy]
-  congr 1
-  funext x
-  ext u
-  simp
-
-/-- On the image of a chart, the total covariant derivative of a section `B` of `Mult^j(TM, V)` is
-read as the reading of the covariant derivative of `B` for the induced connection, through the
-constant isometry which uncurries the first variable on the model space. -/
-theorem coord_totalCovariantDerivative
-    (B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
-    (i : Fin A.n) {y : E} (hy : y ∈ A.image i) :
-    (A.tangentMultilinear (j + 1)).coord i (totalCovariantDerivative covT cov j B) y =
-      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F).symm
-        ((A.tangentMultilinear j).tangentHom.coord i
-          (covT.continuousMultilinearMap (Fin j) cov B) y) :=
-  A.coord_tangentMultilinear_succ i (totalCovariantDerivative_apply covT cov j B) hy
 
 variable [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞]

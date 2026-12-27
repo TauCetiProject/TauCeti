@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.IteratedCovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.ParallelTransport
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
-import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.CovariantDerivative
@@ -25,9 +24,9 @@ file characterizes the little Hölder space `h^{k,α}(V)`, the closure of the sm
 `C^{k,α}(V)`, through these derivatives, for `α < 1`:
 
 * `s ∈ C^{k+j,α}(V)` lies in `h^{k+j,α}(V)` exactly when `∇ʲs` lies in `h^{k,α}(Mult^j(TM, V))`
-  (`TauCeti.HolderSection.mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative`);
+  (`CovariantDerivative.mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative`);
 * `s ∈ C^{k,α}(V)` lies in `h^{k,α}(V)` exactly when the difference of `∇ᵏs` from its parallel
-  transport along a curve of length `ℓ` is `o(ℓ ^ α)`, uniformly over all curves
+  transport along a `C¹` curve of length `ℓ` is `o(ℓ ^ α)`, uniformly over all `C¹` curves
   (`TauCeti.HolderSection.mem_littleHolder_iff_forall_exists_hasParallelIncrementLE`).
 
 So the small-scale `α`-Hölder modulus of the `k`-th derivatives may be measured without charts, by a
@@ -53,9 +52,9 @@ parallel transport
 
 ## Main results
 
-* `TauCeti.HolderSection.mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative`: the total
+* `CovariantDerivative.mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative`: the total
   covariant derivative detects little Hölder tensor fields.
-* `TauCeti.HolderSection.mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative`: the
+* `CovariantDerivative.mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative`: the
   `j`-th covariant derivative detects little Hölder sections.
 * `TauCeti.HolderSection.mem_littleHolder_iff_forall_exists_hasParallelIncrementLE`: little
   `C^{k,α}` sections through parallel transport of the `k`-th covariant derivative.
@@ -79,9 +78,9 @@ open scoped Manifold ContDiff NNReal
 
 universe u
 
-namespace TauCeti.HolderSection
+namespace CovariantDerivative
 
-section Detection
+open TauCeti.HolderSection
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
@@ -96,7 +95,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {A : FiniteBundleAtlas E M F V} {j k : ℕ} {α : ℝ≥0}
 
 /-- The case of an atlas with convex chart images of
-`TauCeti.HolderSection.mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative`. -/
+`CovariantDerivative.mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative`. -/
 private theorem mem_littleHolder_iff_totalCovariantDerivative_of_convex
     (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α < 1)
     {w : HolderSection (A.tangentMultilinear j) (k + 1) α}
@@ -164,19 +163,16 @@ theorem mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative (hα : 
   | succ j ih =>
     have hm' : m = k + 1 + j := by omega
     -- The `j`-th covariant derivative, as an element of `C^{k+1,α}(Mult^j(TM, V))`.
-    let w' : HolderSection (A.tangentMultilinear j) (k + 1) α :=
-      ofSection (iteratedCovariantDerivative covT cov j (toSection w))
-        (memHolderSection_iteratedCovariantDerivative covT cov hα.le
-          (hm' ▸ memHolderSection_toSection w))
-    have hw' : toSection w' = iteratedCovariantDerivative covT cov j (toSection w) :=
-      toSection_ofSection _ _
+    obtain ⟨w', hw'⟩ := memHolderSection_iff_exists_toSection_eq.1
+      (memHolderSection_iteratedCovariantDerivative (A := A) (k := k + 1) (j := j)
+        (s := toSection w) covT cov hα.le (hm' ▸ memHolderSection_toSection w))
     rw [mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative covT cov hα (w := w')
       (by rw [hv, hw', iteratedCovariantDerivative_succ])]
     exact ih hm' hw'
 
-end Detection
+end CovariantDerivative
 
-section ParallelTransport
+namespace TauCeti.HolderSection
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
@@ -193,8 +189,8 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 `covT` and `cov` be smooth connections on `TM` and on a bundle `V` with a continuous fibre norm, let
 `cov'` be any continuous connection on the bundle `Mult^k(TM, V)` with its operator norms, for
 instance the one induced by `covT` and `cov`, and let `α < 1`. A `C^{k,α}` section `u` is a little
-Hölder section exactly when the difference of `∇ᵏu` from its parallel transport along a curve of
-length `ℓ` is `o(ℓ ^ α)`, uniformly over all curves.
+Hölder section exactly when the difference of `∇ᵏu` from its parallel transport along a `C¹` curve
+of length `ℓ` is `o(ℓ ^ α)`, uniformly over all `C¹` curves.
 
 The right-hand side does not mention the finite atlas `A`, and the left-hand side mentions neither
 the connections nor the metrics, so the condition is independent of all these choices. -/
@@ -208,12 +204,9 @@ theorem mem_littleHolder_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
     w ∈ littleHolder A k α ↔ ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ),
       cov'.HasParallelIncrementLE α ε δ
         (iteratedCovariantDerivative covT cov k (toSection w)) := by
-  let v : HolderSection (A.tangentMultilinear k) 0 α :=
-    ofSection (iteratedCovariantDerivative covT cov k (toSection w))
-      (memHolderSection_iteratedCovariantDerivative covT cov hα.le
-        ((zero_add k).symm ▸ memHolderSection_toSection w))
-  have hv : toSection v = iteratedCovariantDerivative covT cov k (toSection w) :=
-    toSection_ofSection _ _
+  obtain ⟨v, hv⟩ := memHolderSection_iff_exists_toSection_eq.1
+    (memHolderSection_iteratedCovariantDerivative (A := A) (k := 0) (j := k)
+      (s := toSection w) covT cov hα.le ((zero_add k).symm ▸ memHolderSection_toSection w))
   rw [← mem_littleHolder_iff_of_toSection_eq_iteratedCovariantDerivative covT cov hα
     (zero_add k).symm hv, ← hv]
   exact mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
@@ -222,9 +215,9 @@ theorem mem_littleHolder_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
     (A := A.tangentMultilinear k) (cov := cov') hα
 
 /-- **Independence of the connections.** For `α < 1` and a `C^{k,α}` section `u`, the condition that
-the difference of `∇ᵏu` from its parallel transport along curves of length `ℓ` is `o(ℓ ^ α)` does
-not depend on the smooth connections on `TM` and `V` defining `∇ᵏ`, nor on the continuous connection
-on `Mult^k(TM, V)` defining the parallel transport. -/
+the difference of `∇ᵏu` from its parallel transport along `C¹` curves of length `ℓ` is `o(ℓ ^ α)`
+does not depend on the smooth connections on `TM` and `V` defining `∇ᵏ`, nor on the continuous
+connection on `Mult^k(TM, V)` defining the parallel transport. -/
 theorem forall_exists_hasParallelIncrementLE_iff_of_connections (hα : α < 1)
     (covT₁ covT₂ : CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _))
     (cov₁ cov₂ : CovariantDerivative 𝓘(ℝ, E) F V)
@@ -242,7 +235,5 @@ theorem forall_exists_hasParallelIncrementLE_iff_of_connections (hα : α < 1)
   obtain ⟨w, rfl⟩ := memHolderSection_iff_exists_toSection_eq.1 hu
   rw [← mem_littleHolder_iff_forall_exists_hasParallelIncrementLE hα covT₁ cov₁ cov₁',
     mem_littleHolder_iff_forall_exists_hasParallelIncrementLE hα covT₂ cov₂ cov₂']
-
-end ParallelTransport
 
 end TauCeti.HolderSection

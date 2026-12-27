@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.VectorBundle.ContinuousMultilinearMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Analysis.Normed.Module.Multilinear.Basic
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Continuity of the operator norm on the bundle of continuous multilinear maps
@@ -51,25 +53,6 @@ variable {ι : Type*} [Fintype ι] {B : Type*} [TopologicalSpace B]
   {E₂ : B → Type*} [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, NormedAddCommGroup (E₂ x)]
   [∀ x, NormedSpace ℝ (E₂ x)] [FiberBundle F₂ E₂] [VectorBundle ℝ F₂ E₂]
 
-/-- Conjugating a multilinear map by linear maps of norm at most `r` multiplies its operator norm
-by at most `r ^ (card ι + 1)`. -/
-private theorem norm_compContinuousMultilinearMap_compContinuousLinearMap_le
-    {G₁ G₂ G₃ G₄ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
-    [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [NormedAddCommGroup G₃] [NormedSpace ℝ G₃]
-    [NormedAddCommGroup G₄] [NormedSpace ℝ G₄] {r : ℝ} (P : G₃ →L[ℝ] G₄)
-    (Q : ContinuousMultilinearMap ℝ (fun _ : ι ↦ G₂) G₃) (R : G₁ →L[ℝ] G₂)
-    (hP : ‖P‖ ≤ r) (hR : ‖R‖ ≤ r) :
-    ‖(P.compContinuousMultilinearMap Q).compContinuousLinearMap fun _ ↦ R‖ ≤
-      r ^ (Fintype.card ι + 1) * ‖Q‖ := by
-  have hr0 : 0 ≤ r := (norm_nonneg P).trans hP
-  refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
-  rw [Finset.prod_const, Finset.card_univ]
-  calc ‖P.compContinuousMultilinearMap Q‖ * ‖R‖ ^ Fintype.card ι
-      ≤ (r * ‖Q‖) * r ^ Fintype.card ι := by
-        gcongr
-        exact (P.norm_compContinuousMultilinearMap_le Q).trans (by gcongr)
-    _ = _ := by ring
-
 /-- Near `x₀`, the operator norm of a multilinear map `L` between the fibres over `x` and that of
 the multilinear map between the fibres over `x₀` with the same coordinates in the trivializations at
 `x₀` agree up to a factor `r ^ (card ι + 1)`, for any prescribed `r > 1`. The bound holds in both
@@ -91,16 +74,10 @@ theorem IsContinuousFiberNorm.eventually_norm_le_and_norm_multilinear_inCoordina
   set e₂ := trivializationAt F₂ E₂ x₀
   have hx₁₀ : x₀ ∈ e₁.baseSet := mem_baseSet_trivializationAt F₁ E₁ x₀
   have hx₂₀ : x₀ ∈ e₂.baseSet := mem_baseSet_trivializationAt F₂ E₂ x₀
-  filter_upwards [e₁.open_baseSet.mem_nhds hx₁₀, e₂.open_baseSet.mem_nhds hx₂₀,
-    h₁.eventually_le_mul_of_mem e₁ hx₁₀ hr, h₂.eventually_le_mul_of_mem e₂ hx₂₀ hr]
-    with x hx₁ hx₂ hr₁ hr₂ L
-  simp only [coe_normSeminorm] at hr₁ hr₂
-  have hr0 : 0 ≤ r := zero_le_one.trans hr.le
   -- The identifications of the fibres over `x` and `x₀` have norm at most `r`.
-  have ha₁ := e₁.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₁ v).2
-  have hb₁ := e₁.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₁ v).1
-  have ha₂ := e₂.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₂ v).2
-  have hb₂ := e₂.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₂ v).1
+  filter_upwards [h₁.eventually_norm_symmL_comp_continuousLinearMapAt_le e₁ hx₁₀ hr,
+    h₂.eventually_norm_symmL_comp_continuousLinearMapAt_le e₂ hx₂₀ hr]
+    with x ⟨hx₁, hb₁, ha₁⟩ ⟨hx₂, hb₂, ha₂⟩ L
   set L' := ((e₂.symmL ℝ x₀).compContinuousMultilinearMap
     (inCoordinates (E₁ := E₁) (E₂ := E₂) F₁ F₂ x₀ x x₀ x L)).compContinuousLinearMap
       fun _ ↦ e₁.continuousLinearMapAt ℝ x₀
@@ -117,8 +94,10 @@ theorem IsContinuousFiberNorm.eventually_norm_le_and_norm_multilinear_inCoordina
       e₁.symmL_continuousLinearMapAt hx₁, e₂.continuousLinearMapAt_symmL hx₂₀,
       e₂.symmL_continuousLinearMapAt hx₂]
   refine ⟨(congrArg norm hL).trans_le ?_, hL' ▸ ?_⟩
-  · exact norm_compContinuousMultilinearMap_compContinuousLinearMap_le _ _ _ hb₂ ha₁
-  · exact norm_compContinuousMultilinearMap_compContinuousLinearMap_le _ _ _ ha₂ hb₁
+  · exact ContinuousLinearMap.norm_compContinuousMultilinearMap_compContinuousLinearMap_le _ _ _ hb₂
+      fun _ ↦ ha₁
+  · exact ContinuousLinearMap.norm_compContinuousMultilinearMap_compContinuousLinearMap_le _ _ _ ha₂
+      fun _ ↦ hb₁
 
 /-- The operator norm of the multilinear map between the fibres over `x₀` with the same coordinates
 as `z` tends to the norm of `L₀` as `z` tends to `L₀` in the total space. -/
@@ -175,24 +154,9 @@ theorem IsContinuousFiberNorm.continuousFiberNorm_continuousMultilinearMap
     (continuous_proj (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)
       (fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ E₁ x) (E₂ x))).tendsto _
   have hG := tendsto_norm_multilinear_inCoordinates_comp (F₁ := F₁) (F₂ := F₂) x₀ L₀
-  have hpow (c : ℝ) : Tendsto (fun r : ℝ ↦ r ^ (Fintype.card ι + 1) * c) (𝓝[>] 1) (𝓝 c) := by
-    have : ContinuousAt (fun r : ℝ ↦ r ^ (Fintype.card ι + 1) * c) 1 := by fun_prop
-    simpa using this.tendsto.mono_left nhdsWithin_le_nhds
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · obtain ⟨r, hra, hr⟩ := (((hpow a).eventually (eventually_lt_nhds ha)).and
-      self_mem_nhdsWithin).exists
-    filter_upwards [hG.eventually (eventually_gt_nhds hra), hπ.eventually
-      (h₁.eventually_norm_le_and_norm_multilinear_inCoordinates_comp_le (ι := ι) h₂ x₀ hr)]
-      with z hz hz'
-    exact lt_of_mul_lt_mul_left (hz.trans_le (hz' z.snd).2)
-      (pow_nonneg (zero_le_one.trans (le_of_lt hr)) _)
-  · obtain ⟨r, hrb, hr⟩ := (((hpow ‖L₀‖).eventually (eventually_lt_nhds hb)).and
-      self_mem_nhdsWithin).exists
-    filter_upwards [(hG.const_mul (r ^ (Fintype.card ι + 1))).eventually (eventually_lt_nhds hrb),
-      hπ.eventually
-        (h₁.eventually_norm_le_and_norm_multilinear_inCoordinates_comp_le (ι := ι) h₂ x₀ hr)]
-      with z hz hz'
-    exact (hz' z.snd).1.trans_lt hz
+  exact tendsto_of_forall_eventually_le_pow_mul (Fintype.card ι + 1) hG fun r hr ↦
+    (hπ.eventually (h₁.eventually_norm_le_and_norm_multilinear_inCoordinates_comp_le (ι := ι) h₂
+      x₀ hr)).mono fun z hz ↦ hz z.snd
 
 /-- For finite-dimensional model fibres and continuous fibre norms on `E₁` and `E₂`, the operator
 norms of the fibres of the bundle of continuous multilinear maps vary continuously. -/

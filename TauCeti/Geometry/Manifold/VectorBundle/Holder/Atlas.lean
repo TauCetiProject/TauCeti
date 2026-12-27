@@ -71,8 +71,6 @@ continuous.
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.exists_forall_convex_image`: a compact manifold has an atlas with
-  convex chart images.
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.of_atlas` and
   `TauCeti.FiniteBundleAtlas.memHolderSection_iff_of_atlas`: having `C^{k,α}` readings does not
   depend on the atlas.
@@ -117,17 +115,6 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [To
   (A B : FiniteBundleAtlas E M F V)
 
 namespace FiniteBundleAtlas
-
-omit [NormedSpace ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- **Atlases with convex chart images.** A compact Hausdorff manifold modelled on a proper normed
-space has a finite bundle atlas whose chart images are convex. Statements about sections which do
-not depend on the atlas may therefore be proved for atlases with convex chart images. -/
-theorem exists_forall_convex_image [ProperSpace E] [CompactSpace M] [T2Space M] :
-    ∃ A : FiniteBundleAtlas E M F V, ∀ i, Convex ℝ (A.image i : Set E) := by
-  obtain ⟨A, hA⟩ := exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
-  refine ⟨A, fun i ↦ ?_⟩
-  obtain ⟨r, hr⟩ := hA i
-  exact hr ▸ convex_ball _ _
 
 variable {A B} {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)]
   {k : ℕ} {α : ℝ≥0}
