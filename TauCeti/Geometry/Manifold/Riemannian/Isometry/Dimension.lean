@@ -24,7 +24,9 @@ of a compact connected Riemannian manifold is a Lie group of dimension at most `
 (`IsometryEquiv.exists_lieGroup_of_preconnectedSpace`).
 
 The factor `k` is needed: the disjoint union of two unit round `2`-spheres has the isometry group
-`(O(3) × O(3)) ⋊ C₂`, of dimension `6 = 2 * 3`.
+`(O(3) × O(3)) ⋊ C₂`, of dimension `6 = 2 * 3`. The Riemannian distance between points of different
+components is `⊤`, so `M` is an `EMetricSpace` here; in a `MetricSpace` it would have at most one
+component.
 
 ## Main results
 
@@ -149,7 +151,7 @@ namespace IsometryEquiv
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
 
