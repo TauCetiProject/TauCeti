@@ -121,6 +121,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount_eq_zero_of_area_nonpos`,
   `TauCeti.configurationCount_eq_zero_of_isOfFinAddOrder`: vanishing in nonzero classes of
   nonpositive area and in nonzero torsion classes.
+* `TauCeti.map_eq_sum_of_mem_compatibleConfigurations`: the value of an additive map on the class
+  of a configuration, expanded over the components.
 * `TauCeti.apply_eq_sum_of_mem_compatibleConfigurations`,
   `TauCeti.apply_eq_sum_of_mem_compatibleConfigurations'`: the pairing of the class of a
   configuration with any class, in either slot, expanded over the components.
@@ -230,6 +232,13 @@ theorem sum_support_smul_eq_of_mem_compatibleConfigurations
     ∑ c : l.support, l c • cls c = A := by
   rw [← hl.2.2, Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl]
 
+/-- The value of an additive map on the class of a configuration is the sum of its values on the
+classes of the components, counted with multiplicity. -/
+theorem map_eq_sum_of_mem_compatibleConfigurations {M : Type*} [AddCommMonoid M] (f : H →+ M)
+    (hl : l ∈ compatibleConfigurations r cls s A) :
+    f A = ∑ c ∈ l.support, l c • f (cls c) := by
+  simp [← hl.2.2, Finsupp.linearCombination_apply, Finsupp.sum]
+
 /-- If the classes of the candidates lie in an additive submonoid `S`, so does the class of every
 configuration: there are no configurations in a class outside `S`. -/
 theorem compatibleConfigurations_eq_empty_of_notMem {S : AddSubmonoid H}
@@ -252,8 +261,7 @@ with multiplicity. -/
 theorem area_eq_sum_of_mem_compatibleConfigurations
     (hl : l ∈ compatibleConfigurations r cls s A) :
     ω A = ∑ c ∈ l.support, (l c : ℝ) * ω (cls c) := by
-  rw [← hl.2.2, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  simp [map_nsmul, nsmul_eq_mul]
+  simp [map_eq_sum_of_mem_compatibleConfigurations ω hl, nsmul_eq_mul]
 
 section Nonneg
 
@@ -649,8 +657,7 @@ over the components. -/
 theorem apply_eq_sum_of_mem_compatibleConfigurations
     (hl : l ∈ compatibleConfigurations r cls s A) (x : H) :
     B A x = ∑ c ∈ l.support, (l c : ℤ) * B (cls c) x := by
-  simp [← hl.2.2, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, LinearMap.sum_apply,
-    map_nsmul]
+  simpa [nsmul_eq_mul] using map_eq_sum_of_mem_compatibleConfigurations (B.flip x).toAddMonoidHom hl
 
 /-- The pairing of a class `x` with the class of a configuration, in the right slot, expanded
 over the components: `apply_eq_sum_of_mem_compatibleConfigurations` for the flipped form. -/
