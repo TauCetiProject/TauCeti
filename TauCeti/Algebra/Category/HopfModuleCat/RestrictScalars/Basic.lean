@@ -38,7 +38,10 @@ section CommSemiring
 variable {k : Type u} [CommSemiring k] {H : Type v} [Ring H] [Algebra k H] {H' : Type v'}
   [Ring H'] [Algebra k H'] (g : H →ₐ[k] H')
 
-/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. -/
+/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. The body is exposed, so that
+this functor agrees by definition with `ModuleCat.restrictScalars`, for which adjoints are
+defined. -/
+@[expose]
 def restrictScalars : HopfModuleCat k H' ⥤ HopfModuleCat k H :=
   ModuleCat.restrictScalars g.toRingHom
 

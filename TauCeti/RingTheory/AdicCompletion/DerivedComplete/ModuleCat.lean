@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
-public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -21,7 +21,8 @@ of the module category that is closed under kernels, cokernels and extensions.
 * `TauCeti.derivedCompleteModules` and `TauCeti.derivedCompleteModules_iff` give the
   object property and its membership criterion.
 * `TauCeti.derivedCompleteModules_weakSerre` collects the instances for zero, kernels,
-  cokernels and extensions. The property is also invariant under isomorphisms.
+  cokernels and extensions. Kernel closure also gives isomorphism
+  invariance by the generic instance for object properties.
 
 ## References
 
@@ -50,12 +51,6 @@ def derivedCompleteModules : ObjectProperty (ModuleCat.{v} R) :=
 theorem derivedCompleteModules_iff (M : ModuleCat.{v} R) :
     derivedCompleteModules I M ↔ IsDerivedComplete I M :=
   Iff.rfl
-
-/-- Derived completeness is invariant under isomorphisms of modules. -/
-instance derivedCompleteModules_isClosedUnderIsomorphisms :
-    (derivedCompleteModules.{u, v} I).IsClosedUnderIsomorphisms where
-  of_iso e h := (derivedCompleteModules_iff I _).mpr
-    (((derivedCompleteModules_iff I _).mp h).of_linearEquiv e.toLinearEquiv)
 
 /-- The zero module is derived complete for every ideal. -/
 instance derivedCompleteModules_containsZero :
@@ -90,13 +85,11 @@ instance derivedCompleteModules_isClosedUnderCokernels :
 /-- In a short exact sequence with derived complete ends, the middle term is derived complete. -/
 instance derivedCompleteModules_isClosedUnderExtensions :
     (derivedCompleteModules.{u, v} I).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    have := hS.mono_f
-    have := hS.epi_g
-    exact (derivedCompleteModules_iff I _).mpr (IsDerivedComplete.of_exact
-      ((ModuleCat.mono_iff_injective S.f).mp inferInstance)
+  prop_X₂_of_shortExact {S} hS h₁ h₃ :=
+    (derivedCompleteModules_iff I _).mpr (IsDerivedComplete.of_exact
+      hS.moduleCat_injective_f
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mp hS.exact)
-      ((ModuleCat.epi_iff_surjective S.g).mp inferInstance)
+      hS.moduleCat_surjective_g
       ((derivedCompleteModules_iff I _).mp h₁) ((derivedCompleteModules_iff I _).mp h₃))
 
 /-- Derived complete modules contain zero and are closed under kernels, cokernels and extensions. -/

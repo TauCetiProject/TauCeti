@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -156,9 +157,9 @@ theorem dslope_exp_zero_eq_tsum (u : ℝ) :
 (including across `0`). -/
 theorem intervalIntegrable_exp_sub_one_div (a b : ℝ) :
     IntervalIntegrable (fun u : ℝ ↦ (exp u - 1) / u) volume a b := by
-  refine (TauCeti.continuous_dslope_exp_zero.intervalIntegrable a b).congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (volume.ae_ne (0 : ℝ))] with u hu
-  exact TauCeti.dslope_exp_zero_of_ne hu
+  simpa [div_eq_inv_mul] using
+    continuous_exp.locallyIntegrable.intervalIntegrable_inv_smul_sub (differentiableAt_exp (x := 0))
+      a b
 
 end Real
 
