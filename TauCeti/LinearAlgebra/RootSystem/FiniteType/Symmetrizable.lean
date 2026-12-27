@@ -15,27 +15,37 @@ import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 /-!
 # Symmetrizers of indecomposable finite-type Cartan matrices
 
-For a `TauCeti.SymmetrizableDatum` on a finite index type, connectedness of its diagram graph is
+For a generalized Cartan matrix on a finite index type, connectedness of its diagram graph is
 equivalent to nonemptiness together with `Matrix.IsIndecomposable`
-(`TauCeti.SymmetrizableDatum.connected_diagramGraph_iff`). Combined with the classification of
-connected finite-type Cartan matrices (`TauCeti.IsFiniteType.existsUnique_dynkinType`) and the
-uniqueness of the normalized symmetrizer of an indecomposable datum
-(`TauCeti.SymmetrizableDatum.normalizeSymmetrizer_eq_of_isIndecomposable`), this identifies the
-normalized symmetrizer of any nonempty indecomposable finite-type datum: its entries take values in
-`{1, r}` for a lacing number `r ∈ {1, 2, 3}`, attaining both `1` and `r`
+(`Matrix.IsGeneralizedCartan.connected_diagramGraph_iff`). Combined with the classification of
+connected finite-type Cartan matrices (`TauCeti.IsFiniteType.existsUnique_dynkinType`), this shows
+that the nonempty indecomposable matrices of finite type are those which have a valid Dynkin type.
+
+For a `TauCeti.SymmetrizableDatum` with such a matrix, the uniqueness of the normalized symmetrizer
+(`TauCeti.SymmetrizableDatum.normalizeSymmetrizer_eq_of_isIndecomposable`) then identifies it with
+the relative squared root lengths of the type. Its entries take values in `{1, r}` for a lacing
+number `r ∈ {1, 2, 3}`, attaining both `1` and `r`
 (`TauCeti.SymmetrizableDatum.exists_lacing_normalizeSymmetrizer_of_isFiniteType`).
+
+## Conventions
+
+In the matrix `A.cartan` of a datum, the entry `(i, j)` is the value of the root `j` on the coroot
+`i`, whereas in `TauCeti.DynkinType.cartanMatrix` it is the value of the root `i` on the coroot `j`.
+So here a matrix `M` has Dynkin type `t` if it is the transpose of `t.cartanMatrix` up to a
+numbering of the indices.
 
 ## Main results
 
+* `Matrix.IsGeneralizedCartan.connected_diagramGraph_iff`: on a finite index type, the diagram of a
+  generalized Cartan matrix is connected if and only if the index type is nonempty and the matrix is
+  indecomposable.
+* `TauCeti.isFiniteType_of_dynkinType`, `TauCeti.isIndecomposable_of_dynkinType` and
+  `TauCeti.IsFiniteType.exists_dynkinType`: the nonempty indecomposable matrices of finite type are
+  those which have a valid Dynkin type.
 * `TauCeti.SymmetrizableDatum.normalizeSymmetrizer_symmetrizer_eq_rootLength`: the normalized
   symmetrizer of a datum of a given valid Dynkin type consists of its relative squared root lengths.
-* `TauCeti.SymmetrizableDatum.isFiniteType_of_dynkinType`,
-  `TauCeti.SymmetrizableDatum.isIndecomposable_of_dynkinType` and
-  `TauCeti.SymmetrizableDatum.exists_dynkinType_of_isFiniteType`: the nonempty indecomposable data
-  of finite type are those which have a valid Dynkin type.
-* `TauCeti.SymmetrizableDatum.connected_diagramGraph_iff`: on a finite index type, the diagram of
-  `A.cartan` is connected if and only if the index type is nonempty and `A.cartan` is
-  indecomposable.
+* `TauCeti.SymmetrizableDatum.exists_normalizeSymmetrizer_symmetrizer_eq_iff`: the values of the
+  normalized symmetrizer of a datum of a given valid Dynkin type are `1` and the lacing number.
 * `TauCeti.SymmetrizableDatum.exists_lacing_normalizeSymmetrizer_of_isFiniteType`: the normalized
   symmetrizer of a nonempty indecomposable finite-type datum has range `{1, r}` with
   `r ∈ {1, 2, 3}`.
@@ -43,14 +53,17 @@ normalized symmetrizer of any nonempty indecomposable finite-type datum: its ent
 
 public section
 
-namespace TauCeti.SymmetrizableDatum
+namespace TauCeti
 
-variable {I : Type*} (A : SymmetrizableDatum I)
+section Matrix
 
-/-- On a finite index type, the diagram of `A` is connected if and only if `I` is nonempty and
-`A.cartan` is indecomposable. -/
-theorem connected_diagramGraph_iff [Finite I] :
-    (diagramGraph A.cartan).Connected ↔ Nonempty I ∧ A.cartan.IsIndecomposable := by
+variable {B : Type*} {M : Matrix B B ℤ}
+
+/-- On a finite index type, the diagram of a generalized Cartan matrix is connected if and only if
+the index type is nonempty and the matrix is indecomposable. -/
+theorem _root_.Matrix.IsGeneralizedCartan.connected_diagramGraph_iff [Finite B]
+    (hM : M.IsGeneralizedCartan) :
+    (diagramGraph M).Connected ↔ Nonempty B ∧ M.IsIndecomposable := by
   rw [SimpleGraph.connected_iff, and_comm, Matrix.isIndecomposable_iff_reflTransGen]
   refine and_congr_right fun _ ↦ ⟨fun hpre i j ↦ ?_, fun hind i j ↦ ?_⟩
   · obtain ⟨w⟩ := hpre i j
@@ -64,27 +77,45 @@ theorem connected_diagramGraph_iff [Finite I] :
       rcases eq_or_ne k l with rfl | hne
       · exact ih
       · exact ih.trans (SimpleGraph.Adj.reachable
-          (diagramGraph_adj.mpr ⟨hne, hkl, (A.isGeneralizedCartan.zero_comm k l).not.mp hkl⟩))
+          (diagramGraph_adj.mpr ⟨hne, hkl, (hM.zero_comm k l).not.mp hkl⟩))
 
-/-- A datum whose matrix is the transpose of `t.cartanMatrix`, up to a numbering of the indices, is
-of finite type. -/
-theorem isFiniteType_of_dynkinType {t : DynkinType} (e : I ≃ Fin t.rank)
-    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) : IsFiniteType A.cartan := by
-  have h : A.cartan = t.cartanMatrix.transpose.submatrix e e := Matrix.ext he
-  rw [h]
+/-- A matrix which is the transpose of `t.cartanMatrix`, up to a numbering of the indices, is of
+finite type. -/
+theorem isFiniteType_of_dynkinType {t : DynkinType} (e : B ≃ Fin t.rank)
+    (he : ∀ i j, M i j = t.cartanMatrix (e j) (e i)) : IsFiniteType M := by
+  rw [show M = t.cartanMatrix.transpose.submatrix e e from Matrix.ext he]
   exact (DynkinType.isFiniteType_cartanMatrix t).transpose.submatrix e.injective
 
-/-- A datum whose matrix is the transpose of `t.cartanMatrix`, up to a numbering of the indices, for
-a valid Dynkin type `t`, is indecomposable. -/
-theorem isIndecomposable_of_dynkinType {t : DynkinType} (ht : t.Valid) (e : I ≃ Fin t.rank)
-    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) : A.cartan.IsIndecomposable := by
-  have : Finite I := Finite.of_equiv _ e.symm
-  let f : diagramGraph A.cartan ≃g diagramGraph t.cartanMatrix :=
-    { toEquiv := e
-      map_rel_iff' := fun {i j} ↦ by
-        rw [diagramGraph_adj, diagramGraph_adj, he, he, e.injective.ne_iff, and_comm (a := _ ≠ 0)] }
-  exact (A.connected_diagramGraph_iff.mp
-    (f.connected_iff.mpr (DynkinType.connected_diagramGraph_cartanMatrix ht))).2
+/-- A matrix which is the transpose of `t.cartanMatrix`, up to a numbering of the indices, for a
+valid Dynkin type `t`, is indecomposable. -/
+theorem isIndecomposable_of_dynkinType {t : DynkinType} (ht : t.Valid) (e : B ≃ Fin t.rank)
+    (he : ∀ i j, M i j = t.cartanMatrix (e j) (e i)) : M.IsIndecomposable := by
+  have hft := isFiniteType_of_dynkinType e he
+  have := hft.finite
+  refine (hft.isGeneralizedCartan.connected_diagramGraph_iff.mp ?_).2
+  rw [show M = t.cartanMatrix.transpose.submatrix e e from Matrix.ext he,
+    diagramGraph_submatrix e.injective, diagramGraph_transpose]
+  exact (SimpleGraph.Iso.comap e _).connected_iff.mpr
+    (DynkinType.connected_diagramGraph_cartanMatrix ht)
+
+/-- A nonempty indecomposable matrix of finite type has a valid Dynkin type `t`: it is the transpose
+of `t.cartanMatrix` up to a numbering of the indices. -/
+theorem IsFiniteType.exists_dynkinType [Nonempty B] (h : IsFiniteType M)
+    (hM : M.IsIndecomposable) :
+    ∃ t : DynkinType, t.Valid ∧
+      ∃ e : B ≃ Fin t.rank, ∀ i j, M i j = t.cartanMatrix (e j) (e i) := by
+  have := h.finite
+  have hconn : (diagramGraph M.transpose).Connected := by
+    rw [diagramGraph_transpose]
+    exact h.isGeneralizedCartan.connected_diagramGraph_iff.mpr ⟨‹Nonempty B›, hM⟩
+  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := h.transpose.existsUnique_dynkinType hconn
+  exact ⟨t, ht, e, fun i j ↦ he j i⟩
+
+end Matrix
+
+namespace SymmetrizableDatum
+
+variable {I : Type*} (A : SymmetrizableDatum I)
 
 /-- **The normalized symmetrizer of a datum of known type.** If, for a valid Dynkin type `t`, the
 matrix `A.cartan` is the transpose of `t.cartanMatrix` up to a numbering of the indices, then the
@@ -95,7 +126,7 @@ theorem normalizeSymmetrizer_symmetrizer_eq_rootLength [Fintype I] {t : DynkinTy
     (ht : t.Valid) (e : I ≃ Fin t.rank)
     (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) (i : I) :
     (A.normalizeSymmetrizer.symmetrizer i : ℤ) = t.rootLength (e i) := by
-  have hA := A.isIndecomposable_of_dynkinType ht e he
+  have hA := isIndecomposable_of_dynkinType ht e he
   let A₀ : SymmetrizableDatum I := t.toSymmetrizableDatumTranspose.restrict e.toEmbedding
   have hA₀ : A₀.cartan = A.cartan := by
     ext i j
@@ -108,17 +139,18 @@ theorem normalizeSymmetrizer_symmetrizer_eq_rootLength [Fintype I] {t : DynkinTy
     hgcd, Nat.div_one]
   simpa [A₀] using (t.rootLength_pos (e i)).le
 
-/-- A nonempty indecomposable datum of finite type has a valid Dynkin type `t`: its matrix is the
-transpose of `t.cartanMatrix` up to a numbering of the indices. -/
-theorem exists_dynkinType_of_isFiniteType [Finite I] [Nonempty I] (hft : IsFiniteType A.cartan)
-    (hA : A.cartan.IsIndecomposable) :
-    ∃ t : DynkinType, t.Valid ∧
-      ∃ e : I ≃ Fin t.rank, ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i) := by
-  have hconn : (diagramGraph A.cartan.transpose).Connected := by
-    rw [diagramGraph_transpose]
-    exact A.connected_diagramGraph_iff.mpr ⟨‹Nonempty I›, hA⟩
-  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := hft.transpose.existsUnique_dynkinType hconn
-  exact ⟨t, ht, e, fun i j ↦ he j i⟩
+/-- **The values of the normalized symmetrizer of a datum of known type.** If, for a valid Dynkin
+type `t`, the matrix `A.cartan` is the transpose of `t.cartanMatrix` up to a numbering of the
+indices, then the normalized symmetrizer takes exactly the values `1` and `t.lacingNumber`. -/
+theorem exists_normalizeSymmetrizer_symmetrizer_eq_iff [Fintype I] {t : DynkinType} (ht : t.Valid)
+    (e : I ≃ Fin t.rank) (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) {x : ℕ} :
+    (∃ i, A.normalizeSymmetrizer.symmetrizer i = x) ↔ x = 1 ∨ (x : ℤ) = t.lacingNumber := by
+  have hx : (x : ℤ) ∈ Set.range t.rootLength ↔ x = 1 ∨ (x : ℤ) = t.lacingNumber := by
+    rw [DynkinType.range_rootLength ht]
+    simp
+  rw [← hx, Set.mem_range, ← e.exists_congr_right]
+  exact exists_congr fun i ↦ by
+    rw [← A.normalizeSymmetrizer_symmetrizer_eq_rootLength ht e he, Nat.cast_inj]
 
 /-- **Normalized symmetrizer of an indecomposable finite-type datum.** On a nonempty index type, if
 `A.cartan` is indecomposable of finite type, there is a lacing number `r ∈ {1, 2, 3}` such that
@@ -129,17 +161,13 @@ theorem exists_lacing_normalizeSymmetrizer_of_isFiniteType [Fintype I] [Nonempty
       (∃ i, A.normalizeSymmetrizer.symmetrizer i = 1) ∧
       (∃ j, A.normalizeSymmetrizer.symmetrizer j = r) ∧
       ∀ k, A.normalizeSymmetrizer.symmetrizer k ∈ ({1, r} : Set ℕ) := by
-  obtain ⟨t, ht, e, he⟩ := A.exists_dynkinType_of_isFiniteType hft hA
-  have hd := A.normalizeSymmetrizer_symmetrizer_eq_rootLength ht e he
+  obtain ⟨t, ht, e, he⟩ := hft.exists_dynkinType hA
   obtain ⟨r, hr, hrt⟩ : ∃ r ∈ ({1, 2, 3} : Set ℕ), (r : ℤ) = t.lacingNumber := by
     cases t <;> simp
-  have hrange := DynkinType.range_rootLength ht
-  have hmem (x : ℕ) : (∃ i, A.normalizeSymmetrizer.symmetrizer i = x) ↔ x = 1 ∨ x = r := by
-    have hx : (x : ℤ) ∈ Set.range t.rootLength ↔ x = 1 ∨ x = r := by
-      rw [hrange, ← hrt]
-      simp
-    rw [← hx, Set.mem_range, ← e.exists_congr_right]
-    exact exists_congr fun i ↦ by rw [← hd, Nat.cast_inj]
-  exact ⟨r, hr, (hmem 1).mpr (.inl rfl), (hmem r).mpr (.inr rfl), fun k ↦ (hmem _).mp ⟨k, rfl⟩⟩
+  have hval {x : ℕ} : (∃ i, A.normalizeSymmetrizer.symmetrizer i = x) ↔ x = 1 ∨ x = r := by
+    rw [A.exists_normalizeSymmetrizer_symmetrizer_eq_iff ht e he, ← hrt, Nat.cast_inj]
+  exact ⟨r, hr, hval.mpr (.inl rfl), hval.mpr (.inr rfl), fun k ↦ hval.mp ⟨k, rfl⟩⟩
 
-end TauCeti.SymmetrizableDatum
+end SymmetrizableDatum
+
+end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.RootLength
+public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.QuantumGroups.Frobenius.OrderData
 
 import TauCeti.QuantumGroups.Frobenius.FiniteType
@@ -31,7 +31,7 @@ The entry `aᵢⱼ` of `A.cartan` is the value of the root `αⱼ` on the coroot
 Bourbaki and have the value of `αᵢ` on `hⱼ` in this place. So the matrix of a datum of type `Bₙ` is
 `CartanMatrix.C n`, and that of a datum of type `Cₙ` is `CartanMatrix.B n`. The hypothesis that `A`
 has type `t` is therefore stated with the transpose of `t.cartanMatrix`. By
-`TauCeti.SymmetrizableDatum.exists_dynkinType_of_isFiniteType` every nonempty `A` has a type.
+`TauCeti.IsFiniteType.exists_dynkinType` every nonempty `A` has a type.
 
 ## Main results
 
@@ -53,17 +53,6 @@ namespace TauCeti.SymmetrizableDatum
 
 variable {I : Type*} [Fintype I] (A : SymmetrizableDatum I) {t : DynkinType}
 
-/-- The values of the normalized symmetrizer of a datum of type `t`. -/
-private theorem exists_normalizeSymmetrizer_eq_iff (ht : t.Valid) (e : I ≃ Fin t.rank)
-    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) (x : ℕ) :
-    (∃ i, A.normalizeSymmetrizer.symmetrizer i = x) ↔ x = 1 ∨ (x : ℤ) = t.lacingNumber := by
-  have hx : (x : ℤ) ∈ Set.range t.rootLength ↔ x = 1 ∨ (x : ℤ) = t.lacingNumber := by
-    rw [DynkinType.range_rootLength ht]
-    simp
-  rw [← hx, Set.mem_range, ← e.exists_congr_right]
-  exact exists_congr fun i ↦ by
-    rw [← A.normalizeSymmetrizer_symmetrizer_eq_rootLength ht e he, Nat.cast_inj]
-
 /-- **The cases in which `L'` is divisible and Lusztig's conditions fail.** Let `A` be a datum of
 valid Dynkin type `t`: its matrix is the transpose of `t.cartanMatrix` up to a numbering `e` of the
 indices. Let `L'` be the reduced order for `L`. Then `L'` is divisible for the normalized
@@ -74,9 +63,9 @@ theorem not_nondivisible_and_not_lusztigConditions_iff_dynkinType (ht : t.Valid)
     ¬ A.normalizeSymmetrizer.Nondivisible (A.reducedOrder L) ∧ ¬ A.LusztigConditions L ↔
       ((∃ n, t = .B n ∨ t = .C n) ∨ t = .F4) ∧ A.reducedOrder L = 2 ∨
         t = .G2 ∧ A.reducedOrder L = 3 := by
-  rw [A.not_nondivisible_and_not_lusztigConditions_iff (A.isFiniteType_of_dynkinType e he)
-      (A.isIndecomposable_of_dynkinType ht e he),
-    A.exists_normalizeSymmetrizer_eq_iff ht e he]
+  rw [A.not_nondivisible_and_not_lusztigConditions_iff (isFiniteType_of_dynkinType e he)
+      (isIndecomposable_of_dynkinType ht e he),
+    A.exists_normalizeSymmetrizer_symmetrizer_eq_iff ht e he]
   generalize A.reducedOrder L = L'
   cases t <;> simp <;> omega
 
@@ -90,28 +79,23 @@ theorem not_lusztigConditions_iff_dynkinType (ht : t.Valid)
     ¬ A.LusztigConditions L ↔
       ((∃ n, t = .B n ∨ t = .C n) ∨ t = .F4) ∧ A.reducedOrder L = 2 ∨
         t = .G2 ∧ (A.reducedOrder L = 2 ∨ A.reducedOrder L = 3) := by
-  have hft := A.isFiniteType_of_dynkinType e he
+  have hft := isFiniteType_of_dynkinType e he
   rcases L.eq_zero_or_pos with rfl | hL
-  · -- At `L = 0` every `ℓᵢ` is zero, and Lusztig's conditions hold.
-    have h : A.LusztigConditions 0 := by
-      rw [A.lusztigConditions_iff_of_isFiniteType hft]
-      intro i j _ hj
-      simp [frobeniusOrder_def] at hj
-    simp [h, reducedOrder_def]
+  · simp [A.lusztigConditions_zero_of_isFiniteType hft, reducedOrder_def]
   have hL' := A.reducedOrder_pos hL
   have hle : (∃ i, A.reducedOrder L ≤ A.normalizeSymmetrizer.symmetrizer i) ↔
       A.reducedOrder L = 1 ∨ (A.reducedOrder L : ℤ) ≤ t.lacingNumber := by
     have hr : ∃ r : ℕ, (r : ℤ) = t.lacingNumber ∧ 0 < r :=
       ⟨t.lacingNumber.toNat, by cases t <;> simp⟩
     obtain ⟨r, hr, hr0⟩ := hr
-    have h := A.exists_normalizeSymmetrizer_eq_iff ht e he
+    have h (x : ℕ) := A.exists_normalizeSymmetrizer_symmetrizer_eq_iff ht e he (x := x)
     simp only [← hr, Nat.cast_inj, Nat.cast_le] at h ⊢
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun h' ↦ ?_⟩
     · have := (h _).mp ⟨i, rfl⟩
       omega
     · obtain ⟨i, hi⟩ := (h r).mpr (.inr rfl)
       exact ⟨i, by omega⟩
-  rw [A.lusztigConditions_iff_reducedOrder hft (A.isIndecomposable_of_dynkinType ht e he) hL]
+  rw [A.lusztigConditions_iff_reducedOrder hft (isIndecomposable_of_dynkinType ht e he) hL]
   push Not
   rw [hle]
   generalize A.reducedOrder L = L' at *
