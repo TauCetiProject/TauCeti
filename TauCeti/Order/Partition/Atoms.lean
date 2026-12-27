@@ -23,7 +23,6 @@ over its parts `B`. In particular the lattice has `(#s).choose 2` atoms.
 
 * `Finpartition.isAtom_iff_exists_pairPartition`: the atoms are the partitions
   `pairPartition s i j` with `i ≠ j`.
-* `Finpartition.pairPartition_eq_pairPartition_iff`: such a partition determines the pair `{i, j}`.
 * `Finpartition.natCard_isAtom_and_le`: the number of atoms below a partition.
 * `Finpartition.natCard_isAtom`: the number of atoms.
 
@@ -44,17 +43,7 @@ open Finset
 
 namespace Finpartition
 
-variable {α : Type*} [DecidableEq α] {s : Finset α} {i j k l : α}
-
-/-- Two partitions with a single pair part are equal if and only if the pairs are. -/
-theorem pairPartition_eq_pairPartition_iff {hij : {i, j} ⊆ s} {hkl : {k, l} ⊆ s} (hne : i ≠ j) :
-    pairPartition s i j hij = pairPartition s k l hkl ↔ ({i, j} : Finset α) = {k, l} := by
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · refine eq_pair_of_mem_parts_pairPartition (hij := hkl) ?_ (mem_insert_self i _)
-      (mem_insert_of_mem (mem_singleton_self j)) hne
-    exact h ▸ mem_parts_pairPartition.2 (Or.inl rfl)
-  · ext B
-    rw [mem_parts_pairPartition, mem_parts_pairPartition, h]
+variable {α : Type*} [DecidableEq α] {s : Finset α} {i j : α}
 
 /-- A partition other than the partition into singletons is refined by a partition with a single
 pair part. -/

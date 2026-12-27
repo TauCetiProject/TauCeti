@@ -34,15 +34,8 @@ example : IsEmpty (((j : Fin 2) → Finpartition (univ : Finset (Fin (![2, 2] j)
 theorem nonempty_orderIso_of_le_one {a : ℕ} (ha : a ≤ 1) :
     Nonempty (((j : Fin 2) → Finpartition (univ : Finset (Fin (![2, a] j)))) ≃o
       (Fin 1 → Finpartition (univ : Finset (Fin 2)))) := by
-  have : Subsingleton (Finpartition (univ : Finset (Fin a))) := by
-    refine ⟨fun P Q => ?_⟩
-    have hbot (P : Finpartition (univ : Finset (Fin a))) : P = ⊥ :=
-      Finpartition.eq_bot_iff_forall_card_eq_one.2 fun B hB => by
-        have := card_pos.2 (P.nonempty_of_mem_parts hB)
-        have := card_le_univ B
-        rw [Fintype.card_fin] at this
-        omega
-    rw [hbot P, hbot Q]
+  have : Subsingleton (Finpartition (univ : Finset (Fin a))) :=
+    Finpartition.subsingleton_of_card_le_one ((card_fin a).trans_le ha)
   let _ : Unique (Finpartition (univ : Finset (Fin a))) := uniqueOfSubsingleton ⊥
   exact ⟨(OrderIso.piFinTwoIso _).trans ((OrderIso.prodUnique
     (Finpartition (univ : Finset (Fin 2))) (Finpartition (univ : Finset (Fin a)))).trans

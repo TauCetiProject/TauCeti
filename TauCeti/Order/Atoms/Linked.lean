@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Atoms
 public import TauCeti.Logic.Equiv.Sigma
+public import TauCeti.Order.Atoms.Pi
 
 /-!
 # Linked atoms and the factors of a product
@@ -29,8 +30,9 @@ factors that have atoms, and matched factors have equally many atoms.
 
 ## Main results
 
-* `TauCeti.reflTransGen_linkedAtoms_update_iff`: in a product, two atoms are joined by a chain of
-  linked atoms exactly when they come from the same factor.
+* `TauCeti.reflTransGen_linkedAtoms_update_iff`: if any two atoms of a factor are joined by a chain
+  of linked atoms, then the atoms of the product joined by such a chain to an atom of this factor
+  are those that come from it.
 * `OrderIso.exists_equiv_nonempty_isAtom_equiv`: an order isomorphism of products matches the
   factors that have atoms, together with their atoms.
 -/
@@ -111,17 +113,6 @@ theorem LinkedAtoms.update {p q : P i} (h : LinkedAtoms p q) :
   exact ⟨_, Pi.isAtom_single hr, update_le_iff.2 ⟨hrx, fun _ _ => bot_le⟩,
     (update_injective _ i).ne hrp, (update_injective _ i).ne hrq⟩
 
-/-- A function that is `⊥` except at `i` is an atom of the product exactly when its value at `i` is
-an atom of the factor. -/
-@[simp]
-theorem isAtom_update_bot_iff {p : P i} :
-    IsAtom (Function.update (⊥ : ∀ i, P i) i p) ↔ IsAtom p := by
-  refine ⟨fun h => ?_, Pi.isAtom_single⟩
-  obtain ⟨k, hk, -⟩ := Pi.isAtom_iff.1 h
-  obtain rfl | hki := eq_or_ne k i
-  · rwa [update_self] at hk
-  · exact absurd (update_of_ne hki p ⊥) hk.1
-
 /-- Linked atoms of a product come from the same factor. -/
 theorem LinkedAtoms.eq_of_update {p : P i} {q : P j}
     (h : LinkedAtoms (Function.update (⊥ : ∀ i, P i) i p) (Function.update ⊥ j q)) : i = j := by
@@ -144,11 +135,11 @@ theorem LinkedAtoms.eq_of_update {p : P i} {q : P j}
   · rw [update_of_ne hki] at htk
     exact ht.1 (le_bot_iff.1 htk)
 
-/-- Suppose that any two atoms of the same factor are joined by a chain of linked atoms. Then two
-atoms of the product are joined by a chain of linked atoms exactly when they come from the same
-factor. -/
+/-- Suppose that any two atoms of the factor `P i` are joined by a chain of linked atoms. Then an
+atom of the product that comes from `P i` is joined to another atom by a chain of linked atoms
+exactly when that atom comes from `P i` too. -/
 theorem reflTransGen_linkedAtoms_update_iff
-    (hP : ∀ (i : ι) (p q : P i), IsAtom p → IsAtom q → ReflTransGen LinkedAtoms p q)
+    (hP : ∀ p q : P i, IsAtom p → IsAtom q → ReflTransGen LinkedAtoms p q)
     {p : P i} {q : P j} (hp : IsAtom p) (hq : IsAtom q) :
     ReflTransGen LinkedAtoms (Function.update (⊥ : ∀ i, P i) i p) (Function.update ⊥ j q) ↔
       i = j := by
@@ -170,27 +161,7 @@ theorem reflTransGen_linkedAtoms_update_iff
     rw [update_self, update_of_ne (Ne.symm hij)] at hqj
     exact hq.1 hqj
   · rintro rfl
-    exact ReflTransGen.lift (Function.update ⊥ i) (fun _ _ => .update) _ _ (hP i p q hp hq)
-
-variable (P) in
-/-- The atoms of a product are the atoms of its factors, with `⊥` in all other coordinates. -/
-noncomputable def sigmaAtomEquiv : (Σ i, {p : P i // IsAtom p}) ≃ {f : ∀ i, P i // IsAtom f} :=
-  .ofBijective (fun x => ⟨Function.update ⊥ x.1 x.2, Pi.isAtom_single x.2.property⟩) <| by
-    refine ⟨fun ⟨i, p, hp⟩ ⟨j, q, hq⟩ h => ?_, fun ⟨f, hf⟩ => ?_⟩
-    · have h' : Function.update (⊥ : ∀ i, P i) i p = Function.update ⊥ j q := congrArg Subtype.val h
-      obtain rfl | hij := eq_or_ne i j
-      · obtain rfl := update_injective _ i h'
-        rfl
-      · have hpi := congrFun h' i
-        rw [update_self, update_of_ne hij] at hpi
-        exact absurd hpi hp.1
-    · obtain ⟨i, p, hp, rfl⟩ := Pi.isAtom_iff_eq_single.1 hf
-      exact ⟨⟨i, p, hp⟩, rfl⟩
-
-@[simp]
-theorem coe_sigmaAtomEquiv_apply (x : Σ i, {p : P i // IsAtom p}) :
-    (sigmaAtomEquiv P x : ∀ i, P i) = Function.update ⊥ x.1 x.2 :=
-  (rfl)
+    exact ReflTransGen.lift (Function.update ⊥ i) (fun _ _ => .update) _ _ (hP p q hp hq)
 
 end Pi
 
@@ -215,6 +186,6 @@ theorem OrderIso.exists_equiv_nonempty_isAtom_equiv {ι κ : Type*} {P : ι → 
     rw [← TauCeti.coe_sigmaAtomEquiv_apply, ← TauCeti.coe_sigmaAtomEquiv_apply]
     simp [E]
   refine E.exists_equiv_nonempty_equiv_of_fst_eq_iff fun x y => ?_
-  rw [← TauCeti.reflTransGen_linkedAtoms_update_iff hQ (E x).2.property (E y).2.property, hE, hE,
-    TauCeti.reflTransGen_linkedAtoms_map_iff,
-    TauCeti.reflTransGen_linkedAtoms_update_iff hP x.2.property y.2.property]
+  rw [← TauCeti.reflTransGen_linkedAtoms_update_iff (hQ _) (E x).2.property (E y).2.property, hE,
+    hE, TauCeti.reflTransGen_linkedAtoms_map_iff,
+    TauCeti.reflTransGen_linkedAtoms_update_iff (hP _) x.2.property y.2.property]
