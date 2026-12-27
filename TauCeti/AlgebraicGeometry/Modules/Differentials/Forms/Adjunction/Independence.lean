@@ -40,9 +40,9 @@ through the immersion `(i₁, i₂)` into the product `P₁ ×_R P₂`: both `ω
 the immersion `(i₁, i₂)` is regular is not needed. The cocycle condition is checked in the triple
 product, by transitivity of the determinant of an extension.
 
-The relative dimensions `n₁` and `n₂` of the two ambient schemes are assumed to be constant, with
-`c₁ + n₂ = c₂ + n₁`; the equation holds automatically when `X` is nonempty
-(`codimension_add_eq_of_nonempty`).
+The relative dimensions `n₁` and `n₂` of the two ambient schemes are assumed to be constant. Then
+`c₁ + n₂ = c₂ + n₁` when `X` is nonempty (`codimension_add_eq_of_nonempty`); for empty `X` the
+comparison is the isomorphism of zero modules.
 
 ## Main declarations
 
@@ -352,148 +352,6 @@ private theorem isImmersion_lift (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ �
     rwa [pullback.lift_fst]
   exact .of_comp _ (pullback.fst _ _)
 
-/-- **The adjunction line bundle does not depend on the embedding.** Let `i₁ : X ⟶ P₁` and
-`i₂ : X ⟶ P₂` be regular immersions over `Spec R`, of codimensions `c₁` and `c₂`, into schemes
-smooth over `Spec R` of relative dimensions `n₁` and `n₂`, with `n₁ - c₁ = n₂ - c₂`. This is the
-canonical isomorphism from the adjunction line bundle `i₁^* det Ω_{P₁/R} ⊗ det (I₁/I₁²)^∨` to that
-of `i₂`, obtained by comparing both with the immersion `(i₁, i₂)` of `X` into `P₁ ×_R P₂`. -/
-def adjunctionLineBundleIso
-    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) (hn : c₁ + n₂ = c₂ + n₁) :
-    h₁.adjunctionLineBundle R ≅ h₂.adjunctionLineBundle R :=
-  haveI := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
-  haveI := isImmersion_lift R w
-  ObjectProperty.isoMk _ (comparison R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w)
-    (pullback.lift_snd i₁ i₂ w) rfl (add_comm n₂ n₁) rfl hn.symm)
-
-/-- The comparison of the adjunction line bundles of `i₁` and `i₂` can be computed with any
-immersion `j : X ⟶ Q` over both, for `Q` smooth over `P₁ ×_R P₂`. -/
-private theorem adjunctionLineBundleIso_eq_comparison
-    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) (hn : c₁ + n₂ = c₂ + n₁)
-    {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] {p₁ : Q ⟶ P₁}
-    {p₂ : Q ⟶ P₂} [p₁.IsOver (Spec (.of R))] [p₂.IsOver (Spec (.of R))] [Smooth p₁] [Smooth p₂]
-    {m d r₁ r₂ : ℕ} [SmoothOfRelativeDimension m (Q ↘ Spec (.of R))]
-    (hj₁ : j ≫ p₁ = i₁) (hj₂ : j ≫ p₂ = i₂) (hr₁ : n₁ + r₁ = m) (hr₂ : n₂ + r₂ = m)
-    (hd₁ : c₁ + r₁ = d) (hd₂ : c₂ + r₂ = d) (q : Q ⟶ product R P₁ P₂) [Smooth q]
-    (hq₁ : q ≫ pullback.fst _ _ = p₁) (hq₂ : q ≫ pullback.snd _ _ = p₂) {r : ℕ}
-    (hr : n₁ + n₂ + r = m) :
-    (ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w hn) =
-      comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ := by
-  have := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
-  have := isImmersion_lift R w
-  have : q.IsOver (Spec (.of R)) := ⟨by
-    subst hq₁
-    exact (Category.assoc _ _ _).symm.trans (comp_over (q ≫ pullback.fst _ _) (Spec (.of R)))⟩
-  have hj : j ≫ q = pullback.lift i₁ i₂ w := by
-    ext1
-    · rw [Category.assoc, hq₁, hj₁, pullback.lift_fst]
-    · rw [Category.assoc, hq₂, hj₂, pullback.lift_snd]
-  exact comparison_eq_of_smooth R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w)
-    (pullback.lift_snd i₁ i₂ w) rfl (add_comm n₂ n₁) rfl hn.symm hj hq₁ hq₂ hr hj₁ hj₂ hr₁ hr₂ hd₁
-    hd₂
-
-/-- **Characterization of the comparison of adjunction line bundles.** Let `j : X ⟶ Q` be an
-immersion into a smooth `Spec R`-scheme with a smooth morphism `q : Q ⟶ P₁ ×_R P₂` such that
-`j ≫ q = (i₁, i₂)`. The isomorphism `adjunctionLineBundleIso` intertwines the evaluations
-`ω₁ ⊗ det (I₁/I₁²) ≅ i₁^* det Ω_{P₁/R}` and `ω₂ ⊗ det (I₂/I₂²) ≅ i₂^* det Ω_{P₂/R}`, after both are
-extended to `j`. -/
-theorem whiskerRightIso_adjunctionLineBundleIso
-    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) (hn : c₁ + n₂ = c₂ + n₁)
-    {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] {p₁ : Q ⟶ P₁}
-    {p₂ : Q ⟶ P₂} [p₁.IsOver (Spec (.of R))] [p₂.IsOver (Spec (.of R))] [Smooth p₁] [Smooth p₂]
-    {m d r₁ r₂ : ℕ} [SmoothOfRelativeDimension m (Q ↘ Spec (.of R))]
-    (hj₁ : j ≫ p₁ = i₁) (hj₂ : j ≫ p₂ = i₂) (hr₁ : n₁ + r₁ = m) (hr₂ : n₂ + r₂ = m)
-    (hd₁ : c₁ + r₁ = d) (hd₂ : c₂ + r₂ = d)
-    (q : Q ⟶ pullback (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R))) [Smooth q]
-    (hq₁ : q ≫ pullback.fst _ _ = p₁) (hq₂ : q ≫ pullback.snd _ _ = p₂) {r : ℕ}
-    (hr : n₁ + n₂ + r = m) :
-    whiskerRightIso ((ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w hn))
-          D[d,j.conormalModule] ≪≫
-        extendEvaluation R h₂.hasConormalRank hj₂ hr₂ hd₂ (h₂.adjunctionEvaluation R n₂) =
-      extendEvaluation R h₁.hasConormalRank hj₁ hr₁ hd₁ (h₁.adjunctionEvaluation R n₁) := by
-  rw [adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w hn hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ q hq₁ hq₂ hr]
-  exact whiskerRightIso_comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂
-
-/-- **Cocycle condition.** The comparisons of the adjunction line bundles of three regular
-immersions compose. -/
-@[simp]
-theorem adjunctionLineBundleIso_trans
-    (w₁₂ : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R)))
-    (w₂₃ : i₂ ≫ (P₂ ↘ Spec (.of R)) = i₃ ≫ (P₃ ↘ Spec (.of R)))
-    (hn₁₂ : c₁ + n₂ = c₂ + n₁) (hn₂₃ : c₂ + n₃ = c₃ + n₂) :
-    adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w₁₂ hn₁₂ ≪≫
-        adjunctionLineBundleIso R h₂ h₃ n₂ n₃ w₂₃ hn₂₃ =
-      adjunctionLineBundleIso R h₁ h₃ n₁ n₃ (w₁₂.trans w₂₃) (by omega) := by
-  have := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
-  have := smooth_product R (P₁ := product R P₁ P₂) (P₂ := P₃) (n₁ + n₂) n₃
-  have := isImmersion_lift R w₁₂
-  have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) := SmoothOfRelativeDimension.smooth (n₁ + n₂) _
-  -- Compare all three through the embedding of `X` into the triple product.
-  let Q := product R (product R P₁ P₂) P₃
-  let j₁₂ : X ⟶ product R P₁ P₂ := pullback.lift i₁ i₂ w₁₂
-  have w : j₁₂ ≫ (product R P₁ P₂ ↘ Spec (.of R)) = i₃ ≫ (P₃ ↘ Spec (.of R)) := by
-    refine (Category.assoc _ _ _).symm.trans ?_
-    rw [pullback.lift_fst]
-    exact w₁₂.trans w₂₃
-  let j : X ⟶ Q := pullback.lift j₁₂ i₃ w
-  have : IsImmersion j := isImmersion_lift R w
-  let p₁ : Q ⟶ P₁ := pullback.fst _ _ ≫ pullback.fst _ _
-  let p₂ : Q ⟶ P₂ := pullback.fst _ _ ≫ pullback.snd _ _
-  let p₃ : Q ⟶ P₃ := pullback.snd _ _
-  have hj₁ : j ≫ p₁ = i₁ := by simp [j, p₁, j₁₂]
-  have hj₂ : j ≫ p₂ = i₂ := by simp [j, p₂, j₁₂]
-  have hj₃ : j ≫ p₃ = i₃ := by simp [j, p₃]
-  let q₁₃ : Q ⟶ product R P₁ P₃ :=
-    pullback.map _ _ _ _ (pullback.fst _ _) (𝟙 _) (𝟙 _) (by simp) (by simp)
-  let q₂₃ : Q ⟶ product R P₂ P₃ :=
-    pullback.map _ _ _ _ (pullback.snd _ _) (𝟙 _) (𝟙 _)
-      (by simp) (by simp)
-  have : Smooth q₁₃ := MorphismProperty.pullbackMap (P := @Smooth)
-    (inferInstanceAs (Smooth (pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)))))
-    (inferInstanceAs (Smooth (𝟙 P₃))) rfl (Category.id_comp _).symm
-  have : Smooth q₂₃ := MorphismProperty.pullbackMap (P := @Smooth)
-    (inferInstanceAs (Smooth (pullback.snd (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)))))
-    (inferInstanceAs (Smooth (𝟙 P₃))) pullback.condition (Category.id_comp _).symm
-  have : Smooth p₃ := inferInstanceAs
-    (Smooth (pullback.snd (product R P₁ P₂ ↘ Spec (.of R)) (P₃ ↘ Spec (.of R))))
-  have : p₁.IsOver (Spec (.of R)) := inferInstance
-  have : p₂.IsOver (Spec (.of R)) := inferInstance
-  have : p₃.IsOver (Spec (.of R)) := inferInstance
-  have hd : c₂ + (n₁ + n₃) = c₁ + (n₂ + n₃) := by omega
-  have hd' : c₃ + (n₁ + n₂) = c₁ + (n₂ + n₃) := by omega
-  have hr₁ : n₁ + (n₂ + n₃) = n₁ + n₂ + n₃ := by omega
-  have hr₂ : n₂ + (n₁ + n₃) = n₁ + n₂ + n₃ := by omega
-  have hr₃ : n₃ + (n₁ + n₂) = n₁ + n₂ + n₃ := by omega
-  have e₁₂ := adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w₁₂ hn₁₂ hj₁ hj₂ hr₁ hr₂ rfl hd
-    (pullback.fst _ _) rfl rfl rfl
-  have e₂₃ := adjunctionLineBundleIso_eq_comparison R h₂ h₃ n₂ n₃ w₂₃ hn₂₃ hj₂ hj₃ hr₂ hr₃ hd hd'
-    q₂₃ (by simp [q₂₃, p₂]) (by simp [q₂₃, p₃]) (r := n₁) (by omega)
-  have e₁₃ := adjunctionLineBundleIso_eq_comparison R h₁ h₃ n₁ n₃ (w₁₂.trans w₂₃) (by omega) hj₁ hj₃
-    hr₁ hr₃ rfl hd' q₁₃ (by simp [q₁₃, p₁]) (by simp [q₁₃, p₃]) (r := n₂) (by omega)
-  refine (ObjectProperty.ι _).mapIso_injective ?_
-  rw [Functor.mapIso_trans, e₁₂, e₂₃, e₁₃]
-  exact isoOfTensorDeterminantIso_trans
-    (C := j.conormalBundle (h₁.hasConormalRank.of_comp_eq R hj₁ hr₁ rfl)) _ _ _
-
-/-- The comparison of the adjunction line bundle of an immersion with itself is the identity. -/
-@[simp]
-theorem adjunctionLineBundleIso_refl (h : i₁.IsRegularImmersion c₁) :
-    adjunctionLineBundleIso R h₁ h n₁ n₁ rfl rfl = Iso.refl _ := by
-  have := adjunctionLineBundleIso_trans R h₁ h₁ h₁ n₁ n₁ n₁ rfl rfl rfl rfl
-  ext1
-  rw [← cancel_epi (adjunctionLineBundleIso R h₁ h₁ n₁ n₁ rfl rfl).hom]
-  exact (congrArg Iso.hom this).trans (Category.comp_id _).symm
-
-/-- Exchanging the two immersions inverts the comparison of their adjunction line bundles. -/
-@[simp]
-theorem adjunctionLineBundleIso_symm
-    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) (hn : c₁ + n₂ = c₂ + n₁) :
-    (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w hn).symm =
-      adjunctionLineBundleIso R h₂ h₁ n₂ n₁ w.symm hn.symm := by
-  have h := adjunctionLineBundleIso_trans R h₁ h₂ h₁ n₁ n₂ n₁ w w.symm hn hn.symm
-  rw [adjunctionLineBundleIso_refl] at h
-  ext1
-  exact ((Iso.eq_inv_comp _).mpr (congrArg Iso.hom h)).symm.trans rfl
-
 include h₁ h₂ in
 omit [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
 /-- The difference `n - c` of the relative dimension of the ambient scheme and the codimension is
@@ -510,17 +368,182 @@ theorem codimension_add_eq_of_nonempty [Nonempty X]
   let x := Classical.arbitrary X
   exact ((isConstantRank_iff _ _).mp h x).symm.trans ((isConstantRank_iff _ _).mp h' x)
 
+/-- **The adjunction line bundle does not depend on the embedding.** Let `i₁ : X ⟶ P₁` and
+`i₂ : X ⟶ P₂` be regular immersions over `Spec R`, of codimensions `c₁` and `c₂`, into schemes
+smooth over `Spec R` of relative dimensions `n₁` and `n₂`. This is the
+canonical isomorphism from the adjunction line bundle `i₁^* det Ω_{P₁/R} ⊗ det (I₁/I₁²)^∨` to that
+of `i₂`, obtained by comparing both with the immersion `(i₁, i₂)` of `X` into `P₁ ×_R P₂`. If `X` is
+empty, both line bundles are zero. -/
+def adjunctionLineBundleIso
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
+    h₁.adjunctionLineBundle R ≅ h₂.adjunctionLineBundle R :=
+  haveI := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
+  haveI := isImmersion_lift R w
+  open Classical in
+  ObjectProperty.isoMk _ <| if hX : Nonempty X then
+    comparison R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w) (pullback.lift_snd i₁ i₂ w) rfl
+      (add_comm n₂ n₁) rfl (codimension_add_eq_of_nonempty R h₁ h₂ n₁ n₂ w).symm
+  else
+    haveI := not_nonempty_iff.mp hX
+    (Scheme.Modules.isZero_of_isEmpty _).iso (Scheme.Modules.isZero_of_isEmpty _)
+
+/-- The adjunction line bundles of immersions of the empty scheme have only one isomorphism between
+them. -/
+private theorem adjunctionLineBundle_iso_ext [IsEmpty X]
+    (θ θ' : (h₁.adjunctionLineBundle R).obj ≅ (h₂.adjunctionLineBundle R).obj) : θ = θ' :=
+  Iso.ext ((Scheme.Modules.isZero_of_isEmpty _).eq_of_src _ _)
+
+/-- The comparison of the adjunction line bundles of `i₁` and `i₂` can be computed with any
+immersion `j : X ⟶ Q` over both, for `Q` smooth over `P₁ ×_R P₂`. -/
+private theorem adjunctionLineBundleIso_eq_comparison
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R)))
+    {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] {p₁ : Q ⟶ P₁}
+    {p₂ : Q ⟶ P₂} [p₁.IsOver (Spec (.of R))] [p₂.IsOver (Spec (.of R))] [Smooth p₁] [Smooth p₂]
+    {m d r₁ r₂ : ℕ} [SmoothOfRelativeDimension m (Q ↘ Spec (.of R))]
+    (hj₁ : j ≫ p₁ = i₁) (hj₂ : j ≫ p₂ = i₂) (hr₁ : n₁ + r₁ = m) (hr₂ : n₂ + r₂ = m)
+    (hd₁ : c₁ + r₁ = d) (hd₂ : c₂ + r₂ = d) (q : Q ⟶ product R P₁ P₂) [Smooth q]
+    (hq₁ : q ≫ pullback.fst _ _ = p₁) (hq₂ : q ≫ pullback.snd _ _ = p₂) {r : ℕ}
+    (hr : n₁ + n₂ + r = m) :
+    (ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w) =
+      comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ := by
+  obtain hX | hX := isEmpty_or_nonempty X
+  · exact adjunctionLineBundle_iso_ext R h₁ h₂ _ _
+  have := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
+  have := isImmersion_lift R w
+  have : q.IsOver (Spec (.of R)) := ⟨by
+    subst hq₁
+    exact (Category.assoc _ _ _).symm.trans (comp_over (q ≫ pullback.fst _ _) (Spec (.of R)))⟩
+  have hj : j ≫ q = pullback.lift i₁ i₂ w := by
+    ext1
+    · rw [Category.assoc, hq₁, hj₁, pullback.lift_fst]
+    · rw [Category.assoc, hq₂, hj₂, pullback.lift_snd]
+  refine Eq.trans (Iso.ext (congrArg Iso.hom (dite_eq_left hX))) ?_
+  exact comparison_eq_of_smooth R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w)
+    (pullback.lift_snd i₁ i₂ w) rfl (add_comm n₂ n₁) rfl
+    (codimension_add_eq_of_nonempty R h₁ h₂ n₁ n₂ w).symm hj hq₁ hq₂ hr hj₁ hj₂ hr₁ hr₂ hd₁ hd₂
+
+/-- **Characterization of the comparison of adjunction line bundles.** Let `j : X ⟶ Q` be an
+immersion into a smooth `Spec R`-scheme with a smooth morphism `q : Q ⟶ P₁ ×_R P₂` such that
+`j ≫ q = (i₁, i₂)`. The isomorphism `adjunctionLineBundleIso` intertwines the evaluations
+`ω₁ ⊗ det (I₁/I₁²) ≅ i₁^* det Ω_{P₁/R}` and `ω₂ ⊗ det (I₂/I₂²) ≅ i₂^* det Ω_{P₂/R}`, after both are
+extended to `j`. -/
+theorem whiskerRightIso_adjunctionLineBundleIso
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R)))
+    {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] {p₁ : Q ⟶ P₁}
+    {p₂ : Q ⟶ P₂} [p₁.IsOver (Spec (.of R))] [p₂.IsOver (Spec (.of R))] [Smooth p₁] [Smooth p₂]
+    {m d r₁ r₂ : ℕ} [SmoothOfRelativeDimension m (Q ↘ Spec (.of R))]
+    (hj₁ : j ≫ p₁ = i₁) (hj₂ : j ≫ p₂ = i₂) (hr₁ : n₁ + r₁ = m) (hr₂ : n₂ + r₂ = m)
+    (hd₁ : c₁ + r₁ = d) (hd₂ : c₂ + r₂ = d)
+    (q : Q ⟶ pullback (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R))) [Smooth q]
+    (hq₁ : q ≫ pullback.fst _ _ = p₁) (hq₂ : q ≫ pullback.snd _ _ = p₂) {r : ℕ}
+    (hr : n₁ + n₂ + r = m) :
+    whiskerRightIso ((ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w))
+          D[d,j.conormalModule] ≪≫
+        extendEvaluation R h₂.hasConormalRank hj₂ hr₂ hd₂ (h₂.adjunctionEvaluation R n₂) =
+      extendEvaluation R h₁.hasConormalRank hj₁ hr₁ hd₁ (h₁.adjunctionEvaluation R n₁) := by
+  rw [adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ q hq₁ hq₂ hr]
+  exact whiskerRightIso_comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂
+
+omit [IsImmersion i₁] [IsImmersion i₂] [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
+private theorem lift_comp_over (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
+    (pullback.lift i₁ i₂ w : X ⟶ product R P₁ P₂) ≫ (product R P₁ P₂ ↘ Spec (.of R)) =
+      i₁ ≫ (P₁ ↘ Spec (.of R)) :=
+  pullback.lift_fst_assoc _ _ _ _
+
+/-- The product of a smooth morphism over a base with a third scheme is smooth. -/
+private theorem smooth_pullbackMap {Y Z T B : Scheme.{u}} {f : Y ⟶ B} {g : Z ⟶ B} (t : T ⟶ B)
+    (p : Y ⟶ Z) [Smooth p] (hp : f = p ≫ g) :
+    Smooth (pullback.map f t g t p (𝟙 _) (𝟙 _) (by simp [hp]) (by simp)) :=
+  MorphismProperty.pullbackMap (P := @Smooth) ‹_› (inferInstanceAs (Smooth (𝟙 T))) hp
+    (Category.id_comp _).symm
+
+/-- **Cocycle condition.** The comparisons of the adjunction line bundles of three regular
+immersions compose. -/
+@[simp]
+theorem adjunctionLineBundleIso_trans
+    (w₁₂ : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R)))
+    (w₂₃ : i₂ ≫ (P₂ ↘ Spec (.of R)) = i₃ ≫ (P₃ ↘ Spec (.of R))) :
+    adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w₁₂ ≪≫ adjunctionLineBundleIso R h₂ h₃ n₂ n₃ w₂₃ =
+      adjunctionLineBundleIso R h₁ h₃ n₁ n₃ (w₁₂.trans w₂₃) := by
+  refine (ObjectProperty.ι _).mapIso_injective ?_
+  obtain hX | hX := isEmpty_or_nonempty X
+  · exact adjunctionLineBundle_iso_ext R h₁ h₃ _ _
+  have hn₁₂ := codimension_add_eq_of_nonempty R h₁ h₂ n₁ n₂ w₁₂
+  have hn₂₃ := codimension_add_eq_of_nonempty R h₂ h₃ n₂ n₃ w₂₃
+  have := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
+  have := smooth_product R (P₁ := product R P₁ P₂) (P₂ := P₃) (n₁ + n₂) n₃
+  have := isImmersion_lift R w₁₂
+  have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) := SmoothOfRelativeDimension.smooth (n₁ + n₂) _
+  -- Compare all three through the embedding of `X` into the triple product.
+  let Q := product R (product R P₁ P₂) P₃
+  let j₁₂ : X ⟶ product R P₁ P₂ := pullback.lift i₁ i₂ w₁₂
+  have w : j₁₂ ≫ (product R P₁ P₂ ↘ Spec (.of R)) = i₃ ≫ (P₃ ↘ Spec (.of R)) :=
+    (lift_comp_over R w₁₂).trans (w₁₂.trans w₂₃)
+  let j : X ⟶ Q := pullback.lift j₁₂ i₃ w
+  have : IsImmersion j := isImmersion_lift R w
+  let p₁ : Q ⟶ P₁ := pullback.fst _ _ ≫ pullback.fst _ _
+  let p₂ : Q ⟶ P₂ := pullback.fst _ _ ≫ pullback.snd _ _
+  let p₃ : Q ⟶ P₃ := pullback.snd _ _
+  have hj₁ : j ≫ p₁ = i₁ := by simp [j, p₁, j₁₂]
+  have hj₂ : j ≫ p₂ = i₂ := by simp [j, p₂, j₁₂]
+  have hj₃ : j ≫ p₃ = i₃ := by simp [j, p₃]
+  let q₁₃ : Q ⟶ product R P₁ P₃ :=
+    pullback.map _ _ _ _ (pullback.fst _ _) (𝟙 _) (𝟙 _) (by simp) (by simp)
+  let q₂₃ : Q ⟶ product R P₂ P₃ :=
+    pullback.map _ _ _ _ (pullback.snd _ _) (𝟙 _) (𝟙 _) (by simp) (by simp)
+  have : Smooth q₁₃ := smooth_pullbackMap _ (pullback.fst _ _) rfl
+  have : Smooth q₂₃ := smooth_pullbackMap _ (pullback.snd _ _) pullback.condition
+  have : Smooth p₃ := inferInstanceAs
+    (Smooth (pullback.snd (product R P₁ P₂ ↘ Spec (.of R)) (P₃ ↘ Spec (.of R))))
+  have : p₁.IsOver (Spec (.of R)) := inferInstance
+  have : p₂.IsOver (Spec (.of R)) := inferInstance
+  have : p₃.IsOver (Spec (.of R)) := inferInstance
+  have hd : c₂ + (n₁ + n₃) = c₁ + (n₂ + n₃) := by omega
+  have hd' : c₃ + (n₁ + n₂) = c₁ + (n₂ + n₃) := by omega
+  have hr₁ : n₁ + (n₂ + n₃) = n₁ + n₂ + n₃ := by omega
+  have hr₂ : n₂ + (n₁ + n₃) = n₁ + n₂ + n₃ := by omega
+  have hr₃ : n₃ + (n₁ + n₂) = n₁ + n₂ + n₃ := by omega
+  have e₁₂ := adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w₁₂ hj₁ hj₂ hr₁ hr₂ rfl hd
+    (pullback.fst _ _) rfl rfl rfl
+  have e₂₃ := adjunctionLineBundleIso_eq_comparison R h₂ h₃ n₂ n₃ w₂₃ hj₂ hj₃ hr₂ hr₃ hd hd'
+    q₂₃ (by simp [q₂₃, p₂]) (by simp [q₂₃, p₃]) (r := n₁) (by omega)
+  have e₁₃ := adjunctionLineBundleIso_eq_comparison R h₁ h₃ n₁ n₃ (w₁₂.trans w₂₃) hj₁ hj₃ hr₁
+    hr₃ rfl hd' q₁₃ (by simp [q₁₃, p₁]) (by simp [q₁₃, p₃]) (r := n₂) (by omega)
+  rw [Functor.mapIso_trans, e₁₂, e₂₃, e₁₃]
+  exact isoOfTensorDeterminantIso_trans
+    (C := j.conormalBundle (h₁.hasConormalRank.of_comp_eq R hj₁ hr₁ rfl)) _ _ _
+
+/-- The comparison of the adjunction line bundle of an immersion with itself is the identity. -/
+@[simp]
+theorem adjunctionLineBundleIso_refl (h : i₁.IsRegularImmersion c₁) :
+    adjunctionLineBundleIso R h₁ h n₁ n₁ rfl = Iso.refl _ := by
+  have := adjunctionLineBundleIso_trans R h₁ h₁ h₁ n₁ n₁ n₁ rfl rfl
+  ext1
+  rw [← cancel_epi (adjunctionLineBundleIso R h₁ h₁ n₁ n₁ rfl).hom]
+  exact (congrArg Iso.hom this).trans (Category.comp_id _).symm
+
+/-- Exchanging the two immersions inverts the comparison of their adjunction line bundles. -/
+@[simp]
+theorem adjunctionLineBundleIso_symm
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
+    (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w).symm =
+      adjunctionLineBundleIso R h₂ h₁ n₂ n₁ w.symm := by
+  have h := adjunctionLineBundleIso_trans R h₁ h₂ h₁ n₁ n₂ n₁ w w.symm
+  rw [adjunctionLineBundleIso_refl] at h
+  ext1
+  exact ((Iso.eq_inv_comp _).mpr (congrArg Iso.hom h)).symm.trans rfl
+
 end Product
 
-include R in
+include R n₁ n₂ in
 /-- The classes in the Picard group of the adjunction line bundles of two regular immersions of `X`
 into smooth schemes are equal. -/
 theorem mk_adjunctionLineBundle_eq
-    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) (hn : c₁ + n₂ = c₂ + n₁) :
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
     LineBundleClass.mk (h₁.adjunctionLineBundle R) =
       LineBundleClass.mk (h₂.adjunctionLineBundle R) := by
   rw [LineBundleClass.mk_eq_mk_iff]
-  exact ⟨(ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w hn)⟩
+  exact ⟨(ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w)⟩
 
 /-- **Base change of the class of the adjunction line bundle, in any embedding.** Let `X` be
 regularly immersed by `i` in the smooth `Spec R`-scheme `P`, and suppose that the base change `i'`
@@ -537,11 +560,11 @@ theorem pullback_mk_adjunctionLineBundle_eq {S : Type u} [CommRing S] [Algebra R
     (hi' : i'.IsRegularImmersion c) (hk : k.IsRegularImmersion c') (h : IsPullback i' g f i)
     (H : IsPullback f (P' ↘ Spec (.of S)) (P ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (w : i' ≫ (P' ↘ Spec (.of S)) = k ≫ (P'' ↘ Spec (.of S))) (hn : c + n' = c' + n) :
+    (w : i' ≫ (P' ↘ Spec (.of S)) = k ≫ (P'' ↘ Spec (.of S))) :
     LineBundleClass.pullback g (LineBundleClass.mk (hi.adjunctionLineBundle R)) =
       LineBundleClass.mk (hk.adjunctionLineBundle S) :=
   (hi.pullback_mk_adjunctionLineBundle_baseChange hi' h H).trans
-    (mk_adjunctionLineBundle_eq S hi' hk n n' w hn)
+    (mk_adjunctionLineBundle_eq S hi' hk n n' w)
 
 end Independence
 
