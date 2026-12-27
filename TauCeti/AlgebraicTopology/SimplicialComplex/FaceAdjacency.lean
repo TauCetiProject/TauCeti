@@ -43,6 +43,10 @@ theorem faceAdjacencyGraph_adj (K : AbstractSimplicialComplex ι) (n : ℕ)
   rw [hab, inter_self, b.property] at hcard
   exact Nat.succ_ne_self n hcard
 
+/-- Adjacency in the face adjacency graph is decidable when equality on vertices is decidable. -/
+instance (K : AbstractSimplicialComplex ι) (n : ℕ) : DecidableRel (K.faceAdjacencyGraph n).Adj :=
+  fun a b ↦ decidable_of_iff' _ (faceAdjacencyGraph_adj K n a b)
+
 /-- In dimension one, two distinct edges are adjacent exactly when they share a vertex. -/
 theorem faceAdjacencyGraph_one_adj (K : AbstractSimplicialComplex ι)
     (a b : RealizationCell K 1) :

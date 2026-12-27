@@ -71,12 +71,8 @@ variable {K : AbstractSimplicialComplex ι} {P : PreAbstractSimplicialComplex ι
 
 omit [DecidableEq ι] in
 private theorem locallyFinite_faceRanges [WeaklyLocallyCompactSpace (Realization K)] :
-    LocallyFinite (fun c : SubcomplexCell K P n ↦ range (faceInclusion K c.val.val)) := by
-  have hfaces : LocallyFinite (fun σ : TauCeti.SetLike.Face K ↦ range (faceInclusion K σ)) := by
-    intro x
-    obtain ⟨s, hsc, hs⟩ := exists_compact_mem_nhds x
-    exact ⟨s, hs, finite_setOf_range_faceInclusion_inter_nonempty hsc⟩
-  exact hfaces.comp_injective (g := fun c : SubcomplexCell K P n ↦ c.val.val)
+    LocallyFinite (fun c : SubcomplexCell K P n ↦ range (faceInclusion K c.val.val)) :=
+  locallyFinite_range_faceInclusion.comp_injective (g := fun c : SubcomplexCell K P n ↦ c.val.val)
     (Subtype.val_injective.comp Subtype.val_injective)
 
 private theorem preconnected_subcomplexFaceAdjacencyGraph_of_overlap
