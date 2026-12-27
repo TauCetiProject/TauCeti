@@ -149,7 +149,7 @@ noncomputable def extendByZeroIsoSheafify [HasZeroObject A] [HasZeroMorphisms A]
     (TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify U _)
 
 /-- The counit `j_! j^* F ⟶ F` of extension by zero from an open subset is a monomorphism. -/
-instance mono_extendByZeroAdjunction_counit_app [HasZeroObject A]
+instance mono_extendByZeroAdjunction_counit_app [HasInitial A] [InitialMonoClass A]
     [HasSheafify (Opens.grothendieckTopology X) A] (F : X.Sheaf A) :
     Mono ((U.extendByZeroAdjunction A).counit.app F) := by
   -- the counit on the slice site, composed with an equivalence and transported along an isomorphism

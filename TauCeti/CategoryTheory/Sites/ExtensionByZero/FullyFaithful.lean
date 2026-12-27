@@ -55,6 +55,8 @@ variable {C D : Type*} [Category* C] [Category* D] {G : C ⥤ D}
 
 include hG hclosed
 
+section
+
 variable [HasZeroObject A]
 
 /-- Extension by zero along a fully faithful functor with downward closed essential image
@@ -89,9 +91,13 @@ lemma preservesFiniteLimits_sheafPullback_of_fullyFaithful [HasFiniteLimits A]
     comp_preservesFiniteLimits _ _
   exact preservesFiniteLimits_of_natIso (sheafPullbackConstruction.sheafPullbackIso G A J K).symm
 
+end
+
+variable [HasInitial A] [InitialMonoClass A]
+
 /-- For a fully faithful functor `G` with downward closed essential image, the counit of extension
 by zero of presheaves is a monomorphism: it is an isomorphism on the essential image of `G`, and its
-source is zero elsewhere. -/
+source is initial elsewhere. -/
 lemma mono_lanAdjunction_op_counit_app_of_fullyFaithful (F : Dᵒᵖ ⥤ A) :
     let := hasPointwiseLeftKanExtension_op_of_fullyFaithful hG hclosed (A := A)
     Mono ((G.op.lanAdjunction A).counit.app F) := by
@@ -105,9 +111,8 @@ lemma mono_lanAdjunction_op_counit_app_of_fullyFaithful (F : Dᵒᵖ ⥤ A) :
         IsIso.of_isIso_fac_left (G.op.lanUnit_app_app_lanAdjunction_counit_app_app F (op c))
       have := (NatTrans.isIso_app_iff_of_iso ((G.op.lanAdjunction A).counit.app F) e.op).2 this
       exact inferInstance
-    · let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
-      have h := G.op.isPointwiseLeftKanExtensionLeftKanExtensionUnit (G.op ⋙ F) d
-      exact (h.isInitialOfNotEssImage hclosed hd).isZero.mono _
+    · have h := G.op.isPointwiseLeftKanExtensionLeftKanExtensionUnit (G.op ⋙ F) d
+      exact (h.isInitialOfNotEssImage hclosed hd).mono_from _
   exact NatTrans.mono_of_mono_app _
 
 /-- For a continuous fully faithful functor `G` with downward closed essential image and left exact
