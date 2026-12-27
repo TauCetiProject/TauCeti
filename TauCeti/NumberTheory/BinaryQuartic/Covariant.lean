@@ -221,7 +221,7 @@ theorem g₆_isHomogeneous (f : BinaryQuartic R) : (g₆ f).IsHomogeneous 6 := b
 
 /-- The sextic covariant commutes with base change of the coefficients. -/
 @[simp]
-theorem map_g₆ (φ : R →+* S) (f : BinaryQuartic R) : map φ (g₆ f) = g₆ (φ ∘ f) := by
+theorem g₆_comp (φ : R →+* S) (f : BinaryQuartic R) : g₆ (φ ∘ f) = map φ (g₆ f) := by
   simp [g₆_def, map_ofNat]
 
 /-- The sextic covariant is homogeneous of degree three in the coefficients. -/
