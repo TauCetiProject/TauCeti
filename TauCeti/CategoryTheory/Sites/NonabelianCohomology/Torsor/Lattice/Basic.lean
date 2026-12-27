@@ -12,8 +12,9 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 Let `i : K ⟶ G` be a morphism of sheaves of groups on a site `(C, J)`, usually a monomorphism, and
 let `P` be a `G`-torsor. A `K`-*lattice* in `P` over an object `U` is a subsheaf of the restriction
-of `P` to `U` which is a torsor under `K`, that is, a reduction of the structure group of `P` over
-`U` from `G` to `K`. For the trivial torsor these are the sections of the quotient sheaf `K \ G`,
+of `P` to `U` which has sections locally and on which `K` acts transitively. If `i` is a
+monomorphism, it is a torsor under `K`, that is, a reduction of the structure group of `P` over `U`
+from `G` to `K`. For the trivial torsor these are the sections of the quotient sheaf `K \ G`,
 and in general they are the sections of the quotient `P / K` of `P` by the action of `K`, which is
 proved in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Quotient`.
 

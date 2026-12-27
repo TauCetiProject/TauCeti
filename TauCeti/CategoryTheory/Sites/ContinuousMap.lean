@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Topology.Category.TopCat.Yoneda
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.CategoryTheory.Sites.VTopology
+import Mathlib.CategoryTheory.Sites.LocallyInjective
 import TauCeti.Topology.Spectral.CompactOpenCovered
 
 /-!
@@ -36,6 +37,8 @@ functorial in `G` for continuous homomorphisms.
 
 ## Main results
 
+* `ContinuousMap.eq_of_forall_comp_map_eq`: two continuous maps from `F V` are equal if they are
+  equal on a covering sieve of `V`.
 * `ContinuousMap.isSheaf_yonedaPresheaf`: the presheaf is a sheaf for `J`, if each `J`-covering
   sieve on `X` induces a quotient map to `F X` from the disjoint union of the spaces of its arrows,
   and if two points with the same image in `F X` come from a point over both.
@@ -107,6 +110,16 @@ theorem isSheaf_vTopology_yonedaPresheaf [F.vPrecoverage.HasPullbacks]
       (fun _ ↦ hgen _) fun U hUo hUc ↦
         Functor.mem_vPrecoverage_iff.1 (Functor.mem_vTopology_iff.1 hS) ⟨U, hUo⟩ hUc) hlift T
 
+/-- **Continuous maps are equal if they are equal locally.** Let `X ↦ C(F X, T)` be a separated
+presheaf, for example a sheaf. Two continuous maps from `F V` to `T` are equal if their composites
+with `F f` are equal for all `f` in a covering sieve of `V`. -/
+theorem eq_of_forall_comp_map_eq {J : GrothendieckTopology C} {T : Type w'} [TopologicalSpace T]
+    (hT : Presheaf.IsSeparated J (yonedaPresheaf F T)) {V : C} {S : Sieve V} (hS : S ∈ J V)
+    {φ ψ : C(F.obj V, T)}
+    (h : ∀ ⦃W : C⦄ (f : W ⟶ V), S f → φ.comp (F.map f).hom = ψ.comp (F.map f).hom) : φ = ψ :=
+  -- Restriction along `f` in `yonedaPresheaf F T` is, by definition, composition with `F.map f`.
+  hT V S hS φ ψ h
+
 section Group
 
 variable (F) (G H : Type w') [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -165,13 +178,10 @@ theorem yonedaGrpSheafMap_comp {K : Type w'} [Group K] [TopologicalSpace K] [IsT
 /-- Composition with an injective continuous homomorphism is a monomorphism of sheaves. -/
 theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
     (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) {φ : G →ₜ* H} (hφ : Function.Injective φ) :
-    Mono (yonedaGrpSheafMap hG hH φ) := by
-  have (X : Cᵒᵖ) : Mono (((sheafToPresheaf J _).map (yonedaGrpSheafMap hG hH φ)).app X) :=
-    ConcreteCategory.mono_of_injective _ fun f g hfg ↦
-      ContinuousMap.ext fun x ↦ hφ <|
-        (yonedaGrpSheafMap_hom_app_apply hG hH φ X f x).symm.trans <|
-          (ContinuousMap.congr_fun hfg x).trans (yonedaGrpSheafMap_hom_app_apply hG hH φ X g x)
-  exact (sheafToPresheaf J _).mono_of_mono_map (NatTrans.mono_of_mono_app _)
+    Mono (yonedaGrpSheafMap hG hH φ) :=
+  Sheaf.mono_of_injective _ fun X f g hfg ↦ ContinuousMap.ext fun x ↦ hφ <|
+    (yonedaGrpSheafMap_hom_app_apply hG hH φ X f x).symm.trans <|
+      (ContinuousMap.congr_fun hfg x).trans (yonedaGrpSheafMap_hom_app_apply hG hH φ X g x)
 
 end Group
 

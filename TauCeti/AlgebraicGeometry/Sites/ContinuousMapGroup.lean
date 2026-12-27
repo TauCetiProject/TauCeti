@@ -81,6 +81,9 @@ lemma continuousMapGroup_map_apply {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') (a : C
 homomorphism `φ : H →ₜ* G`. -/
 def continuousMapGroupMap (φ : H →ₜ* G) :
     continuousMapGroup S H ⟶ continuousMapGroup S G :=
+  -- By the exposed definitions, `continuousMapGroup S G` is the image under `overPullback GrpCat S`
+  -- of the sheaf `ContinuousMap.yonedaGrpSheaf Scheme.forgetToTop G _` on all schemes. This and the
+  -- proofs of `continuousMapGroupMap_id` and `continuousMapGroupMap_comp` use this identification.
   (Scheme.fppfTopology.overPullback GrpCat S).map
     (ContinuousMap.yonedaGrpSheafMap (F := Scheme.forgetToTop)
       (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf H))

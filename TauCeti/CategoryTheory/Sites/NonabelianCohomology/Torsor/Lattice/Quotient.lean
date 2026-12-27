@@ -63,6 +63,8 @@ instance isLocallySurjective_toLatticeSheaf : IsLocallySurjective (toLatticeShea
     obtain ⟨S, hS, hne⟩ := Lattice.exists_mem_nonempty L
     refine J.superset_covering (fun V f hf ↦ ?_) hS
     obtain ⟨p, hp⟩ := hne f hf
+    -- Restriction of sections of `latticeSheaf i P` is, by its exposed definition,
+    -- `Lattice.restrict`, and the projection is `Lattice.ofSection`.
     exact ⟨p, Lattice.ofSection_eq_restrict_iff.2 hp⟩
 
 variable {i P} {Y : Sheaf J (Type (max u v w))}
@@ -139,6 +141,7 @@ theorem isIso_latticeDesc (u : P.sheaf ⟶ Y) [IsLocallySurjective u]
     have H' := (congrArg (f.hom.app _) hp).trans (H.trans (congrArg (f.hom.app _) hq).symm)
     exact (latticeDesc_hom_app_ofSection u _ p).symm.trans
       (H'.trans (latticeDesc_hom_app_ofSection u _ q))
+  -- The equations `hp` and `hq` are about `Lattice.ofSection`, by the definition of the projection.
   exact hp.symm.trans ((Lattice.ofSection_eq_ofSection_iff.2 ((hu _ p q).1 hpq)).trans hq)
 
 end CategoryTheory.Sheaf.Torsor

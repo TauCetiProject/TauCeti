@@ -120,6 +120,7 @@ lemma latticeMap_hom_app_eq_iff {U : C} (L : Lattice i P U) (L' : Lattice i' R U
     refine (((isSheaf_iff_isSheaf_of_type _ _).1 (latticeSheaf i' R).property).isSeparated _
       hS).ext fun V f hf ↦ ?_
     obtain ⟨p, hp⟩ := hne f hf
+    -- Here too, restriction of sections of the sheaf of lattices is `Lattice.restrict`.
     exact (Lattice.ofSection_eq_restrict_iff.2
       (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans
         (Lattice.ofSection_eq_restrict_iff.2 (h f hp))

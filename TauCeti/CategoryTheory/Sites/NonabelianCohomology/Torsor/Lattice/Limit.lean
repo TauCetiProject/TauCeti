@@ -94,13 +94,6 @@ lemma mem_sdiv_carrier_iff {L : Lattice i P U} {p : P.sheaf.obj.obj (op U)} {V :
     g ∈ (L.sdiv p).carrier f ↔ g • P.sheaf.obj.map f.op p ∈ L.carrier f :=
   .rfl
 
-/-- A section `g` of `G` belongs to the lattice of differences between the restriction of `L` along
-`f` and a section `p`, if and only if `g • p` belongs to `L`. -/
-lemma mem_sdiv_restrict_carrier_iff {L : Lattice i P U} {V W : C} {f : V ⟶ U}
-    {p : P.sheaf.obj.obj (op V)} {a : W ⟶ V} {g : G.obj.obj (op W)} :
-    g ∈ ((L.restrict f).sdiv p).carrier a ↔ g • P.sheaf.obj.map a.op p ∈ L.carrier (a ≫ f) := by
-  simp
-
 end Lattice
 
 variable {ι : Type*} {G : Sheaf J GrpCat.{w}} {K : ι → Sheaf J GrpCat.{w}} (i : ∀ j, K j ⟶ G)
@@ -136,9 +129,10 @@ theorem IsLatticeLimit.of_trivial (hG : IsLatticeLimit i r (trivial G)) (P : Tor
   intro U L hL
   have hsub ⦃V : C⦄ (f : V ⟶ U) (p : P.sheaf.obj.obj (op V)) (j j' : ι) (hj : r j j') ⦃W : C⦄
       (a : W ⟶ V) : (((L j).restrict f).sdiv p).carrier a ⊆
-        (((L j').restrict f).sdiv p).carrier a := fun g hg ↦
-    Lattice.mem_sdiv_restrict_carrier_iff.2
-      (hL j j' hj (a ≫ f) (Lattice.mem_sdiv_restrict_carrier_iff.1 hg))
+        (((L j').restrict f).sdiv p).carrier a := fun g hg ↦ Lattice.mem_sdiv_carrier_iff.2 <| by
+    replace hg := Lattice.mem_sdiv_carrier_iff.1 hg
+    rw [Lattice.restrict_carrier] at hg ⊢
+    exact hL j j' hj (a ≫ f) hg
   have hmem ⦃V : C⦄ (f : V ⟶ U) (p : P.sheaf.obj.obj (op V)) (g : G.obj.obj (op V)) (j : ι) :
       g ∈ (((L j).restrict f).sdiv p).carrier (𝟙 V) ↔ g • p ∈ (L j).carrier f := by
     simp
@@ -172,9 +166,15 @@ def isLimitLevelTowerCone {ι : Type*} [Category* ι] {G : Sheaf J GrpCat.{max u
     IsLimit ((levelTowerCone.{w} P).whisker F) :=
   isLimitOfReflects (sheafToPresheaf J _) <| evaluationJointlyReflectsLimits _ fun U ↦
     ((Types.isLimit_iff _).2 fun s hs ↦ by
-      obtain ⟨p, hp, hp'⟩ := h U.unop s fun j j' ⟨a⟩ ↦
-        (levelTower_map_hom_app_eq_iff (F.map a) (s j) (s j')).1 (hs a)
-      exact ⟨p, fun j ↦ Lattice.ofSection_eq_iff.2 (hp j), fun q hq ↦
-        hp' q fun j ↦ Lattice.ofSection_eq_iff.1 (hq j)⟩).some
+      -- By the exposed definitions of `levelTower`, `levelTowerCone` and `toLatticeSheaf`, a family
+      -- of sections of the tower over `U` is a family `L` of lattices, and the legs of the cone are
+      -- the maps `Lattice.ofSection`.
+      let L (j : ι) : Lattice (F.obj j).arrow P U.unop := s j
+      have hL ⦃j j' : ι⦄ (a : j ⟶ j') : ((levelTower.{w} P).map (F.map a)).hom.app U (L j) = L j' :=
+        hs a
+      suffices ∃! p : P.sheaf.obj.obj U, ∀ j, Lattice.ofSection (F.obj j).arrow p = L j from this
+      simp_rw [Lattice.ofSection_eq_iff]
+      exact h U.unop L fun j j' ⟨a⟩ ↦
+        (levelTower_map_hom_app_eq_iff (F.map a) (L j) (L j')).1 (hL a)).some
 
 end CategoryTheory.Sheaf.Torsor
