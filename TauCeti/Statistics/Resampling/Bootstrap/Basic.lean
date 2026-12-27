@@ -128,6 +128,7 @@ theorem bootstrapKernel_eq_map_uniformOn {n : ℕ} [NeZero n] (m : ℕ) (x : Fin
   simp only [Function.comp_def]
 
 /-- Resampling a nonempty constant sample gives the constant resample of any size. -/
+@[simp]
 theorem bootstrapKernel_const {n : ℕ} [NeZero n] (m : ℕ) (c : E) :
     bootstrapKernel n m (fun _ ↦ c) = Measure.dirac (fun _ ↦ c) := by
   rw [bootstrapKernel_eq_map_uniformOn]
@@ -207,6 +208,7 @@ variable [MeasurableSingletonClass E] [MeasurableSpace Y]
 
 /-- At a nonempty constant sample, the bootstrap law is the Dirac mass at the statistic
 evaluated on the constant sample and constant resample. -/
+@[simp]
 theorem bootstrapLaw_const {n : ℕ} [NeZero n] (m : ℕ)
     (R : (Fin n → E) → (Fin m → E) → Y) (c : E) :
     bootstrapLaw n m R (fun _ ↦ c) = Measure.dirac (R (fun _ ↦ c) (fun _ ↦ c)) := by
