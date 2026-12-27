@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Rook.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Data.Finite.Equiv
+import TauCeti.Data.Finset.Card
 
 /-!
 # Hit numbers of boards and permutations with restricted positions

@@ -32,6 +32,8 @@ import Mathlib.Data.Rat.Cast.Order
   `Fintype.card α` elements of `γ`.
 * `Finset.card_filter_eq_of_forall_ne`: two maps on a finite type whose fibers over every value
   other than `c` have equal cardinalities also have fibers of equal cardinality over `c`.
+* `Finset.card_filter_apply_eq_le`: the graph of a function on a finite type `α` contains at most
+  `Fintype.card α` elements of a finset of pairs.
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
@@ -93,6 +95,14 @@ import Mathlib.Data.Rat.Cast.Order
 * `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
   `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
   `Fintype.card β - Fintype.card α` elements off the range of `I`.
+
+## References
+
+* C. Defant, *EnumerativeCombinatorics* (AxiomMath),
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
+  `Finset.card_filter_apply_eq_le` is adapted from a step of `hitPolynomial_eq_sum_pow_card` in
+  `EnumerativeCombinatorics/InclusionExclusion/RookPolynomial.lean`, for any function.
 -/
 
 public section
@@ -140,6 +150,13 @@ theorem card_filter_eq_of_forall_ne {ι α : Type*} [Fintype ι] [DecidableEq α
   have hg' := card_filter_add_card_filter_not (s := univ) (fun i ↦ g i = c)
   simp only [ne_eq] at hf hg
   omega
+
+/-- The graph of a function `f : α → β` contains at most `Fintype.card α` elements of a finset of
+pairs. -/
+theorem card_filter_apply_eq_le {α β : Type*} [Fintype α] [DecidableEq β] (s : Finset (α × β))
+    (f : α → β) : #{c ∈ s | f c.1 = c.2} ≤ Fintype.card α :=
+  card_le_card_of_injOn (t := univ) Prod.fst (by simp) <|
+    (Set.fst_injOn_graph (s := Set.univ) (f := f)).mono fun c hc ↦ by simp_all
 
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/
