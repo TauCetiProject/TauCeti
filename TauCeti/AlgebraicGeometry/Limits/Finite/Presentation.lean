@@ -54,6 +54,8 @@ property hold for the same lift.
   of over categories.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
   presented quasi-compact quasi-separated stage models.
+* `CategoryTheory.Limits.IsLimit.exists_overPullback_iso_comp_eq`: the same for the base change
+  functors of over categories.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
   change holds at a stage for a finitely presented `p` once the base change of `p` to the limit is
   the base change of a finitely presented morphism with the property at some stage.
@@ -519,6 +521,45 @@ theorem exists_isIso_overPullback
   let := (MorphismProperty.isomorphisms.iff _).mp h
   obtain ⟨j, a, ha⟩ := hc.exists_isIso_pullbackMap g.left (Over.w g)
   exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) g).mp ha⟩
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `A` and `B` be quasi-compact, quasi-separated and locally of finite
+presentation over a member `Dᵢ`. Every isomorphism over `S` between the base changes of `A` and `B`
+is the base change of an isomorphism over some `Dⱼ`. This is
+`CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso` for the base change functors of over
+categories. -/
+theorem exists_overPullback_iso_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {A B : Over (D.obj i)} [QuasiCompact A.hom]
+    [QuasiSeparated A.hom] [LocallyOfFinitePresentation A.hom] [QuasiCompact B.hom]
+    [QuasiSeparated B.hom] [LocallyOfFinitePresentation B.hom]
+    (u : (Over.pullback (c.π.app i)).obj A ≅ (Over.pullback (c.π.app i)).obj B) :
+    ∃ (j : I) (f : j ⟶ i) (v : (Over.pullback (D.map f)).obj A ≅ (Over.pullback (D.map f)).obj B),
+      (Over.pullback (c.π.app j)).map v.hom ≫ (Over.pullbackCompIsoOfEq (c.w f)).hom.app B =
+        (Over.pullbackCompIsoOfEq (c.w f)).hom.app A ≫ u.hom := by
+  obtain ⟨j, f, v, hv, hvu⟩ := hc.exists_overPullback_map_comp_eq_with_property
+    (.isomorphisms Scheme) (fun {j} f v hv ↦ by
+      have : IsIso ((Over.pullback (c.π.app j)).map v).left := hv
+      have : QuasiCompact ((Over.pullback (D.map f)).obj A).hom :=
+        inferInstanceAs (QuasiCompact (pullback.snd A.hom (D.map f)))
+      have : QuasiCompact ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (QuasiCompact (pullback.snd B.hom (D.map f)))
+      have : QuasiSeparated ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (QuasiSeparated (pullback.snd B.hom (D.map f)))
+      have : LocallyOfFinitePresentation ((Over.pullback (D.map f)).obj A).hom :=
+        inferInstanceAs (LocallyOfFinitePresentation (pullback.snd A.hom (D.map f)))
+      have : LocallyOfFinitePresentation ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (LocallyOfFinitePresentation (pullback.snd B.hom (D.map f)))
+      have := QuasiCompact.compactSpace_of_compactSpace ((Over.pullback (D.map f)).obj A).hom
+      have := QuasiCompact.compactSpace_of_compactSpace ((Over.pullback (D.map f)).obj B).hom
+      have := quasiSeparatedSpace_of_quasiSeparated ((Over.pullback (D.map f)).obj B).hom
+      have := locallyOfFinitePresentation_of_comp v.left ((Over.pullback (D.map f)).obj B).hom
+        (hfg := by rw [Over.w]; infer_instance)
+      exact hc.exists_isIso_overPullback v)
+    u.hom (inferInstanceAs (IsIso ((Over.forget _).mapIso u).hom))
+  have : IsIso ((Over.forget _).map v) := hv
+  have : IsIso v := isIso_of_reflects_iso v (Over.forget _)
+  exact ⟨j, f, asIso v, hvu⟩
 
 include hc in
 private theorem exists_mono_pullback_snd {i : I}
