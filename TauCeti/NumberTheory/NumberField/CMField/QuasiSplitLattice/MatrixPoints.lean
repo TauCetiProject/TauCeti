@@ -46,12 +46,12 @@ default instance.
   `{(g, c) | gᵀ J σ(g) = c J}`.
 * `TauCeti.quasiSplitUnitaryMatrices F n R`: the matrix group `{g | gᵀ J σ(g) = J}`.
 * `TauCeti.UnitarySimilitudeDatum.vectorEquiv`: the identification `R ⊗ L ≃ (R ⊗[ℚ] F)^(2n)`.
-* `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivMatrices` and
-  `TauCeti.UnitarySimilitudeDatum.isometryPointsEquivMatrices`: the similitudes and the isometries
-  of `R ⊗ L` as matrices.
-* `TauCeti.UnitarySimilitudeDatum.coordinatePointsEquivMatrices` and
-  `TauCeti.UnitarySimilitudeDatum.isometryCoordinatePointsEquivMatrices`: the `R`-points of `G` and
-  of `G⁰` as matrices.
+* `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivUnitarySimilitudeMatrices` and
+  `TauCeti.UnitarySimilitudeDatum.isometryPointsEquivUnitaryMatrices`: the similitudes and the
+  isometries of `R ⊗ L` as matrices.
+* `TauCeti.UnitarySimilitudeDatum.coordinatePointsEquivUnitarySimilitudeMatrices` and
+  `TauCeti.UnitarySimilitudeDatum.isometryCoordinatePointsEquivUnitaryMatrices`: the `R`-points of
+  `G` and of `G⁰` as matrices.
 
 ## Main results
 
@@ -59,13 +59,14 @@ default instance.
   `TauCeti.mem_quasiSplitUnitaryMatrices_iff`: the defining equations.
 * `TauCeti.UnitarySimilitudeDatum.vectorEquiv_similitudePoints`: the matrix of a similitude acts on
   column vectors as the similitude does.
-* `TauCeti.UnitarySimilitudeDatum.eq_similitudePointsEquivMatrices_iff`,
-  `TauCeti.UnitarySimilitudeDatum.eq_isometryPointsEquivMatrices_iff`: this characterizes the matrix
-  of a similitude, together with its multiplier, and the matrix of an isometry.
-* `TauCeti.UnitarySimilitudeDatum.coordinatePointsEquivMatrices_mapValue`,
-  `TauCeti.UnitarySimilitudeDatum.isometryCoordinatePointsEquivMatrices_mapValue`: naturality.
-* `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivMatrices_scalarSimilitude`: the scalar
-  similitude `r` is the scalar matrix `r`, with multiplier `r²`.
+* `TauCeti.UnitarySimilitudeDatum.eq_similitudePointsEquivUnitarySimilitudeMatrices_iff`,
+  `TauCeti.UnitarySimilitudeDatum.eq_isometryPointsEquivUnitaryMatrices_iff`: this characterizes the
+  matrix of a similitude, together with its multiplier, and the matrix of an isometry.
+* `TauCeti.UnitarySimilitudeDatum.coordinatePointsEquivUnitarySimilitudeMatrices_mapValue`,
+  `TauCeti.UnitarySimilitudeDatum.isometryCoordinatePointsEquivUnitaryMatrices_mapValue`:
+  naturality.
+* `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivUnitarySimilitudeMatrices_scalarSimilitude`:
+  the scalar similitude `r` is the scalar matrix `r`, with multiplier `r²`.
 
 ## References
 
@@ -346,45 +347,48 @@ variable (R) in
 `R`: the `𝓞 F ⊗ R`-linear similitudes of `R ⊗ L` are the pairs `(g, c)` in
 `GL_(2n)(R ⊗[ℚ] F) × Rˣ` with `gᵀ J σ(g) = c J`. The matrix of a similitude acts on column vectors
 as the similitude does on `R ⊗ L` (`vectorEquiv_similitudePoints`). -/
-def similitudePointsEquivMatrices :
+def similitudePointsEquivUnitarySimilitudeMatrices :
     D.similitudePoints R ≃* quasiSplitUnitarySimilitudeMatrices F n R :=
   (((quasiSplitUnitarySimilitudeMatrices F n R).equivMapOfInjective _
       D.prodMap_matrixAut_injective).trans <|
     MulEquiv.subgroupCongr D.map_prodMap_matrixAut_quasiSplitUnitarySimilitudeMatrices).symm
 
-private theorem coe_similitudePointsEquivMatrices_symm
+private theorem coe_similitudePointsEquivUnitarySimilitudeMatrices_symm
     (q : quasiSplitUnitarySimilitudeMatrices F n R) :
-    ((D.similitudePointsEquivMatrices R).symm q :
+    ((D.similitudePointsEquivUnitarySimilitudeMatrices R).symm q :
         (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ) =
       (D.matrixAut R).prodMap (MonoidHom.id Rˣ) q := by
-  rw [similitudePointsEquivMatrices, MulEquiv.symm_symm, MulEquiv.trans_apply,
+  rw [similitudePointsEquivUnitarySimilitudeMatrices, MulEquiv.symm_symm, MulEquiv.trans_apply,
     MulEquiv.subgroupCongr_apply, Subgroup.coe_equivMapOfInjective_apply]
 
-private theorem prodMap_matrixAut_similitudePointsEquivMatrices (p : D.similitudePoints R) :
-    ((D.matrixAut R).prodMap (MonoidHom.id Rˣ)) (D.similitudePointsEquivMatrices R p) =
+private theorem prodMap_matrixAut_similitudePointsEquivUnitarySimilitudeMatrices
+    (p : D.similitudePoints R) :
+    ((D.matrixAut R).prodMap (MonoidHom.id Rˣ))
+        (D.similitudePointsEquivUnitarySimilitudeMatrices R p) =
       (p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ) := by
-  rw [← coe_similitudePointsEquivMatrices_symm, MulEquiv.symm_apply_apply]
+  rw [← coe_similitudePointsEquivUnitarySimilitudeMatrices_symm, MulEquiv.symm_apply_apply]
 
 /-- **The matrix of a similitude acts on column vectors as the similitude does.** -/
 theorem vectorEquiv_similitudePoints (p : D.similitudePoints R) (x : R ⊗[ℤ] D.lattice) :
     D.vectorEquiv R ((p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ).1 x) =
-      ((D.similitudePointsEquivMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1 :
+      ((D.similitudePointsEquivUnitarySimilitudeMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1 :
         Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
   rw [← vectorEquiv_matrixAut, ← congrArg Prod.fst
-    (D.prodMap_matrixAut_similitudePointsEquivMatrices p), MonoidHom.coe_prodMap, Prod.map_fst]
+    (D.prodMap_matrixAut_similitudePointsEquivUnitarySimilitudeMatrices p), MonoidHom.coe_prodMap,
+    Prod.map_fst]
 
 /-- The multiplier of the matrix of a similitude is that of the similitude. -/
 @[simp]
-theorem coe_similitudePointsEquivMatrices_snd (p : D.similitudePoints R) :
-    (D.similitudePointsEquivMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2 =
+theorem coe_similitudePointsEquivUnitarySimilitudeMatrices_snd (p : D.similitudePoints R) :
+    (D.similitudePointsEquivUnitarySimilitudeMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2 =
       (p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ).2 :=
-  congrArg Prod.snd (D.prodMap_matrixAut_similitudePointsEquivMatrices p)
+  congrArg Prod.snd (D.prodMap_matrixAut_similitudePointsEquivUnitarySimilitudeMatrices p)
 
 /-- **The matrix of a similitude is characterized** by its action on column vectors and its
 multiplier. -/
-theorem eq_similitudePointsEquivMatrices_iff {p : D.similitudePoints R}
+theorem eq_similitudePointsEquivUnitarySimilitudeMatrices_iff {p : D.similitudePoints R}
     {q : quasiSplitUnitarySimilitudeMatrices F n R} :
-    q = D.similitudePointsEquivMatrices R p ↔
+    q = D.similitudePointsEquivUnitarySimilitudeMatrices R p ↔
       (∀ x, D.vectorEquiv R ((p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ).1 x) =
         ((q : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1 : Matrix _ _ (R ⊗[ℚ] F)) *ᵥ
           D.vectorEquiv R x) ∧
@@ -393,20 +397,24 @@ theorem eq_similitudePointsEquivMatrices_iff {p : D.similitudePoints R}
   refine ⟨?_, fun ⟨h, hc⟩ ↦ Subtype.ext (Prod.ext (D.matrixAut_injective
     (LinearEquiv.ext fun x ↦ (D.vectorEquiv R).injective ?_)) ?_)⟩
   · rintro rfl
-    exact ⟨D.vectorEquiv_similitudePoints p, D.coe_similitudePointsEquivMatrices_snd p⟩
+    exact ⟨D.vectorEquiv_similitudePoints p,
+      D.coe_similitudePointsEquivUnitarySimilitudeMatrices_snd p⟩
   · rw [vectorEquiv_matrixAut, vectorEquiv_matrixAut, ← h, vectorEquiv_similitudePoints]
-  · rw [hc, coe_similitudePointsEquivMatrices_snd]
+  · rw [hc, coe_similitudePointsEquivUnitarySimilitudeMatrices_snd]
 
 /-- **The identification with matrices is natural in the `ℚ`-algebra.** -/
-theorem similitudePointsEquivMatrices_similitudeMap {S : Type*} [CommRing S] [Algebra ℚ S]
-    (φ : R →ₐ[ℚ] S) (p : D.similitudePoints R) :
-    D.similitudePointsEquivMatrices S (D.similitudeMap (φ : R →+* S) p) =
-      quasiSplitUnitarySimilitudeMatricesMap F n φ (D.similitudePointsEquivMatrices R p) := by
+theorem similitudePointsEquivUnitarySimilitudeMatrices_similitudeMap {S : Type*} [CommRing S]
+    [Algebra ℚ S] (φ : R →ₐ[ℚ] S) (p : D.similitudePoints R) :
+    D.similitudePointsEquivUnitarySimilitudeMatrices S (D.similitudeMap (φ : R →+* S) p) =
+      quasiSplitUnitarySimilitudeMatricesMap F n φ
+        (D.similitudePointsEquivUnitarySimilitudeMatrices R p) := by
   rw [← MulEquiv.eq_symm_apply, eq_comm, D.eq_similitudeMap_iff]
-  set q := (D.similitudePointsEquivMatrices S).symm
-    (quasiSplitUnitarySimilitudeMatricesMap F n φ (D.similitudePointsEquivMatrices R p))
-  have hq' : D.similitudePointsEquivMatrices S q =
-      quasiSplitUnitarySimilitudeMatricesMap F n φ (D.similitudePointsEquivMatrices R p) :=
+  set q := (D.similitudePointsEquivUnitarySimilitudeMatrices S).symm
+    (quasiSplitUnitarySimilitudeMatricesMap F n φ
+      (D.similitudePointsEquivUnitarySimilitudeMatrices R p))
+  have hq' : D.similitudePointsEquivUnitarySimilitudeMatrices S q =
+      quasiSplitUnitarySimilitudeMatricesMap F n φ
+        (D.similitudePointsEquivUnitarySimilitudeMatrices R p) :=
     MulEquiv.apply_symm_apply _ _
   refine ⟨fun x ↦ (D.vectorEquiv S).injective (funext fun i ↦ ?_), ?_⟩
   · have hx : D.vectorEquiv S ((φ : R →+* S).toIntAlgHom.toLinearMap.rTensor D.lattice x) =
@@ -415,15 +423,15 @@ theorem similitudePointsEquivMatrices_similitudeMap {S : Type*} [CommRing S] [Al
     rw [vectorEquiv_similitudePoints, hq', hx]
     simpa [vectorEquiv_rTensor, vectorEquiv_similitudePoints] using
       (RingHom.map_mulVec (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F)
-        (D.similitudePointsEquivMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1
+        (D.similitudePointsEquivUnitarySimilitudeMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1
         (D.vectorEquiv R x) i).symm
-  · simp [← coe_similitudePointsEquivMatrices_snd, hq']
+  · simp [← coe_similitudePointsEquivUnitarySimilitudeMatrices_snd, hq']
 
 /-- **Scalar similitudes are scalar matrices**: the similitude `x ↦ r x` with multiplier `r²` is
 the pair of the scalar matrix `r` and `r²`. -/
 @[simp]
-theorem similitudePointsEquivMatrices_scalarSimilitude (r : Rˣ) :
-    (D.similitudePointsEquivMatrices R (D.scalarSimilitude r) :
+theorem similitudePointsEquivUnitarySimilitudeMatrices_scalarSimilitude (r : Rˣ) :
+    (D.similitudePointsEquivUnitarySimilitudeMatrices R (D.scalarSimilitude r) :
         GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
       (GeneralLinearGroup.scalar _ (Units.map (algebraMap R (R ⊗[ℚ] F)) r), r ^ 2) := by
   have hr : algebraMap R (R ⊗[ℚ] F) r * algebraMap R (R ⊗[ℚ] F) r =
@@ -432,8 +440,9 @@ theorem similitudePointsEquivMatrices_scalarSimilitude (r : Rˣ) :
   have hmem : (GeneralLinearGroup.scalar (Fin (n + n)) (Units.map (algebraMap R (R ⊗[ℚ] F)) r),
       r ^ 2) ∈ quasiSplitUnitarySimilitudeMatrices F n R :=
     mk_scalar_mem_similitudeGroupOf (by simpa using hr)
-  refine congrArg Subtype.val (D.eq_similitudePointsEquivMatrices_iff (q := ⟨_, hmem⟩) |>.mpr
-    ⟨fun x ↦ ?_, by simp⟩).symm
+  refine congrArg Subtype.val
+    (D.eq_similitudePointsEquivUnitarySimilitudeMatrices_iff (q := ⟨_, hmem⟩) |>.mpr
+      ⟨fun x ↦ ?_, by simp⟩).symm
   ext i
   simp [Units.smul_def, Algebra.smul_def, scalar_apply, mulVec_diagonal]
 
@@ -443,36 +452,38 @@ variable (R) in
 /-- **The `R`-points of the unitary group as matrices**, for a commutative `ℚ`-algebra `R`: the
 `𝓞 F ⊗ R`-linear isometries of `R ⊗ L` are the matrices `g` in `GL_(2n)(R ⊗[ℚ] F)` with
 `gᵀ J σ(g) = J`. -/
-def isometryPointsEquivMatrices : D.isometryPoints R ≃* quasiSplitUnitaryMatrices F n R :=
+def isometryPointsEquivUnitaryMatrices : D.isometryPoints R ≃* quasiSplitUnitaryMatrices F n R :=
   (D.isometryPointsEquivKer R).trans <|
-    (Subgroup.congrOfMapEq (D.similitudePointsEquivMatrices R) <|
+    (Subgroup.congrOfMapEq (D.similitudePointsEquivUnitarySimilitudeMatrices R) <|
       Subgroup.map_equiv_eq_of_forall_mem_iff _ fun p ↦ by
         rw [D.mem_ker_similitudeMultiplier_iff, MonoidHom.mem_ker,
-          similitudeGroupOf.multiplier_apply, coe_similitudePointsEquivMatrices_snd]).trans <|
+          similitudeGroupOf.multiplier_apply,
+          coe_similitudePointsEquivUnitarySimilitudeMatrices_snd]).trans <|
     Subgroup.kerSndEquiv similitudeGroupOf.multiplier_apply fun _ ↦
       mk_one_mem_quasiSplitUnitarySimilitudeMatrices_iff
 
 /-- An isometry `g`, regarded as the similitude `(g, 1)`, has the pair `(M, 1)` as its matrix, for
 `M` the matrix of `g`. -/
 @[simp]
-theorem coe_similitudePointsEquivMatrices_isometryPointsEquivKer (g : D.isometryPoints R) :
-    (D.similitudePointsEquivMatrices R (D.isometryPointsEquivKer R g) :
+theorem coe_similitudePointsEquivUnitarySimilitudeMatrices_isometryPointsEquivKer
+    (g : D.isometryPoints R) :
+    (D.similitudePointsEquivUnitarySimilitudeMatrices R (D.isometryPointsEquivKer R g) :
         GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
-      ((D.isometryPointsEquivMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)), 1) :=
-  Prod.ext (by simp [isometryPointsEquivMatrices]) (by simp)
+      ((D.isometryPointsEquivUnitaryMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)), 1) :=
+  Prod.ext (by simp [isometryPointsEquivUnitaryMatrices]) (by simp)
 
 /-- **The matrix of an isometry acts on column vectors as the isometry does.** -/
 theorem vectorEquiv_isometryPoints (g : D.isometryPoints R) (x : R ⊗[ℤ] D.lattice) :
     D.vectorEquiv R ((g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) x) =
-      ((D.isometryPointsEquivMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)) :
+      ((D.isometryPointsEquivUnitaryMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)) :
         Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
   simpa using
     D.vectorEquiv_similitudePoints (D.isometryPointsEquivKer R g : D.similitudePoints R) x
 
 /-- **The matrix of an isometry is characterized** by its action on column vectors. -/
-theorem eq_isometryPointsEquivMatrices_iff {g : D.isometryPoints R}
+theorem eq_isometryPointsEquivUnitaryMatrices_iff {g : D.isometryPoints R}
     {M : quasiSplitUnitaryMatrices F n R} :
-    M = D.isometryPointsEquivMatrices R g ↔
+    M = D.isometryPointsEquivUnitaryMatrices R g ↔
       ∀ x, D.vectorEquiv R ((g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) x) =
         ((M : GL (Fin (n + n)) (R ⊗[ℚ] F)) : Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
   refine ⟨?_, fun h ↦ Subtype.ext (D.matrixAut_injective (LinearEquiv.ext fun x ↦
@@ -482,16 +493,16 @@ theorem eq_isometryPointsEquivMatrices_iff {g : D.isometryPoints R}
   · rw [vectorEquiv_matrixAut, vectorEquiv_matrixAut, ← h, vectorEquiv_isometryPoints]
 
 /-- **The identification of isometries with matrices is natural in the `ℚ`-algebra.** -/
-theorem isometryPointsEquivMatrices_isometryMap {S : Type*} [CommRing S] [Algebra ℚ S]
+theorem isometryPointsEquivUnitaryMatrices_isometryMap {S : Type*} [CommRing S] [Algebra ℚ S]
     (φ : R →ₐ[ℚ] S) (g : D.isometryPoints R) :
-    D.isometryPointsEquivMatrices S (D.isometryMap (φ : R →+* S) g) =
-      quasiSplitUnitaryMatricesMap F n φ (D.isometryPointsEquivMatrices R g) := by
-  have h := congrArg Subtype.val (D.similitudePointsEquivMatrices_similitudeMap φ
+    D.isometryPointsEquivUnitaryMatrices S (D.isometryMap (φ : R →+* S) g) =
+      quasiSplitUnitaryMatricesMap F n φ (D.isometryPointsEquivUnitaryMatrices R g) := by
+  have h := congrArg Subtype.val (D.similitudePointsEquivUnitarySimilitudeMatrices_similitudeMap φ
     (D.isometryPointsEquivKer R g))
   rw [← D.coe_isometryPointsEquivKer_isometryMap,
-    coe_similitudePointsEquivMatrices_isometryPointsEquivKer,
+    coe_similitudePointsEquivUnitarySimilitudeMatrices_isometryPointsEquivKer,
     coe_quasiSplitUnitarySimilitudeMatricesMap,
-    coe_similitudePointsEquivMatrices_isometryPointsEquivKer] at h
+    coe_similitudePointsEquivUnitarySimilitudeMatrices_isometryPointsEquivKer] at h
   exact Subtype.ext ((congrArg Prod.fst h).trans (coe_quasiSplitUnitaryMatricesMap φ _).symm)
 
 /-! ### Points of the group schemes -/
@@ -504,75 +515,84 @@ variable (R) in
 /-- **`G(R) = {(g, c) | gᵀ J σ(g) = c J}`** for a commutative `ℚ`-algebra `R`: the `R`-points of the
 unitary similitude group scheme over `ℤ` are the pairs of a matrix `g` in `GL_(2n)(R ⊗[ℚ] F)` and a
 unit `c` of `R` satisfying this equation. -/
-def coordinatePointsEquivMatrices :
+def coordinatePointsEquivUnitarySimilitudeMatrices :
     HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ R) ≃*
       quasiSplitUnitarySimilitudeMatrices F n R :=
-  (D.coordinatePoints b R).trans (D.similitudePointsEquivMatrices R)
+  (D.coordinatePoints b R).trans (D.similitudePointsEquivUnitarySimilitudeMatrices R)
 
 @[simp]
-theorem coordinatePointsEquivMatrices_apply
+theorem coordinatePointsEquivUnitarySimilitudeMatrices_apply
     (f : HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ R)) :
-    D.coordinatePointsEquivMatrices R b f =
-      D.similitudePointsEquivMatrices R (D.coordinatePoints b R f) :=
+    D.coordinatePointsEquivUnitarySimilitudeMatrices R b f =
+      D.similitudePointsEquivUnitarySimilitudeMatrices R (D.coordinatePoints b R f) :=
   (rfl)
 
 /-- The multiplier `c` of the pair `(g, c)` attached to a point is the value of the point on the
 similitude character. -/
-theorem coordinatePointsEquivMatrices_snd
+theorem coordinatePointsEquivUnitarySimilitudeMatrices_snd
     (f : HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ R)) :
-    ((D.coordinatePointsEquivMatrices R b f : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2 : R) =
+    ((D.coordinatePointsEquivUnitarySimilitudeMatrices R b f :
+        GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2 : R) =
       f.ofConv ((D.similitudeMultiplierCoordinateMap b).hom (LaurentPolynomial.T 1)) := by
-  rw [← D.similitudeMultiplier_coordinatePoints, coordinatePointsEquivMatrices_apply,
-    coe_similitudePointsEquivMatrices_snd, D.similitudeMultiplier_apply]
+  rw [← D.similitudeMultiplier_coordinatePoints,
+    coordinatePointsEquivUnitarySimilitudeMatrices_apply,
+    coe_similitudePointsEquivUnitarySimilitudeMatrices_snd, D.similitudeMultiplier_apply]
 
 /-- **The matrix description of `G(R)` is natural in the `ℚ`-algebra `R`.** -/
-theorem coordinatePointsEquivMatrices_mapValue {S : Type*} [CommRing S] [Algebra ℚ S]
-    (φ : R →ₐ[ℚ] S)
+theorem coordinatePointsEquivUnitarySimilitudeMatrices_mapValue {S : Type*} [CommRing S]
+    [Algebra ℚ S] (φ : R →ₐ[ℚ] S)
     (f : HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ R)) :
-    D.coordinatePointsEquivMatrices S b
+    D.coordinatePointsEquivUnitarySimilitudeMatrices S b
         (AlgHom.mapValue (H := D.coordinate b) (φ : R →+* S).toIntAlgHom f) =
-      quasiSplitUnitarySimilitudeMatricesMap F n φ (D.coordinatePointsEquivMatrices R b f) := by
-  rw [coordinatePointsEquivMatrices_apply, coordinatePointsEquivMatrices_apply,
-    ← similitudePointsEquivMatrices_similitudeMap]
+      quasiSplitUnitarySimilitudeMatricesMap F n φ
+        (D.coordinatePointsEquivUnitarySimilitudeMatrices R b f) := by
+  rw [coordinatePointsEquivUnitarySimilitudeMatrices_apply,
+    coordinatePointsEquivUnitarySimilitudeMatrices_apply,
+    ← similitudePointsEquivUnitarySimilitudeMatrices_similitudeMap]
   exact congrArg _ (D.coordinatePoints_mapValue b (φ : R →+* S) f)
 
 variable (R) in
 /-- **`G⁰(R) = {g | gᵀ J σ(g) = J}`** for a commutative `ℚ`-algebra `R`: the `R`-points of the
 kernel of the similitude character are the matrices `g` in `GL_(2n)(R ⊗[ℚ] F)` satisfying this
 equation. -/
-def isometryCoordinatePointsEquivMatrices :
+def isometryCoordinatePointsEquivUnitaryMatrices :
     HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ R) ≃*
       quasiSplitUnitaryMatrices F n R :=
-  (D.isometryCoordinatePoints b R).trans (D.isometryPointsEquivMatrices R)
+  (D.isometryCoordinatePoints b R).trans (D.isometryPointsEquivUnitaryMatrices R)
 
 @[simp]
-theorem isometryCoordinatePointsEquivMatrices_apply
+theorem isometryCoordinatePointsEquivUnitaryMatrices_apply
     (f : HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
-    D.isometryCoordinatePointsEquivMatrices R b f =
-      D.isometryPointsEquivMatrices R (D.isometryCoordinatePoints b R f) :=
+    D.isometryCoordinatePointsEquivUnitaryMatrices R b f =
+      D.isometryPointsEquivUnitaryMatrices R (D.isometryCoordinatePoints b R f) :=
   (rfl)
 
 /-- **The matrix description of `G⁰(R)` is natural in the `ℚ`-algebra `R`.** -/
-theorem isometryCoordinatePointsEquivMatrices_mapValue {S : Type*} [CommRing S] [Algebra ℚ S]
+theorem isometryCoordinatePointsEquivUnitaryMatrices_mapValue {S : Type*} [CommRing S] [Algebra ℚ S]
     (φ : R →ₐ[ℚ] S)
     (f : HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
-    D.isometryCoordinatePointsEquivMatrices S b
+    D.isometryCoordinatePointsEquivUnitaryMatrices S b
         (AlgHom.mapValue (H := D.isometryCoordinate b) (φ : R →+* S).toIntAlgHom f) =
-      quasiSplitUnitaryMatricesMap F n φ (D.isometryCoordinatePointsEquivMatrices R b f) := by
-  rw [isometryCoordinatePointsEquivMatrices_apply, isometryCoordinatePointsEquivMatrices_apply,
-    ← isometryPointsEquivMatrices_isometryMap]
+      quasiSplitUnitaryMatricesMap F n φ
+        (D.isometryCoordinatePointsEquivUnitaryMatrices R b f) := by
+  rw [isometryCoordinatePointsEquivUnitaryMatrices_apply,
+    isometryCoordinatePointsEquivUnitaryMatrices_apply,
+    ← isometryPointsEquivUnitaryMatrices_isometryMap]
   exact congrArg _ (D.isometryCoordinatePoints_mapValue b (φ : R →+* S) f)
 
 /-- The inclusion `G⁰ → G` is `g ↦ (g, 1)` on matrices. -/
-theorem coe_coordinatePointsEquivMatrices_quotientPointsHom
+theorem coe_coordinatePointsEquivUnitarySimilitudeMatrices_quotientPointsHom
     (f : HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
-    (D.coordinatePointsEquivMatrices R b (CommHopfAlgCat.quotientPointsHom (D.coordinate b)
+    (D.coordinatePointsEquivUnitarySimilitudeMatrices R b
+      (CommHopfAlgCat.quotientPointsHom (D.coordinate b)
         (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ m (D.gramMatrix b) (D.actionMatrices b))
         (CommAlgCat.of ℤ R) f) : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
-      ((D.isometryCoordinatePointsEquivMatrices R b f : GL (Fin (n + n)) (R ⊗[ℚ] F)), 1) := by
-  rw [coordinatePointsEquivMatrices_apply, isometryCoordinatePointsEquivMatrices_apply,
-    ← coe_similitudePointsEquivMatrices_isometryPointsEquivKer]
-  refine congrArg (fun p ↦ (D.similitudePointsEquivMatrices R p :
+      ((D.isometryCoordinatePointsEquivUnitaryMatrices R b f :
+        GL (Fin (n + n)) (R ⊗[ℚ] F)), 1) := by
+  rw [coordinatePointsEquivUnitarySimilitudeMatrices_apply,
+    isometryCoordinatePointsEquivUnitaryMatrices_apply,
+    ← coe_similitudePointsEquivUnitarySimilitudeMatrices_isometryPointsEquivKer]
+  refine congrArg (fun p ↦ (D.similitudePointsEquivUnitarySimilitudeMatrices R p :
     GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ)) (Subtype.ext ?_)
   rw [D.coe_coordinatePoints_quotientPointsHom, D.coe_isometryPointsEquivKer]
 

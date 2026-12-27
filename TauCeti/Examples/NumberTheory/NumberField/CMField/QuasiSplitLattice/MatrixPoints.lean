@@ -33,12 +33,13 @@ example : (D.similitudeMultiplier ℚ (D.scalarSimilitude (Units.mk0 2 two_ne_ze
   norm_num
 
 /-- As a matrix the point is the scalar matrix `2`, with multiplier `2²`. -/
-example : (D.similitudePointsEquivMatrices ℚ (D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero)) :
+example : (D.similitudePointsEquivUnitarySimilitudeMatrices ℚ
+    (D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero)) :
       GL (Fin (n + n)) (ℚ ⊗[ℚ] F) × ℚˣ) =
     (GeneralLinearGroup.scalar _
       (Units.map (algebraMap ℚ (ℚ ⊗[ℚ] F)) (Units.mk0 (2 : ℚ) two_ne_zero)),
         (Units.mk0 (2 : ℚ) two_ne_zero) ^ 2) :=
-  D.similitudePointsEquivMatrices_scalarSimilitude _
+  D.similitudePointsEquivUnitarySimilitudeMatrices_scalarSimilitude _
 
 /-- The scalar `2` does not lie in the kernel `G⁰(ℚ)` of the similitude character. -/
 example : D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero) ∉ (D.similitudeMultiplier ℚ).ker := by
