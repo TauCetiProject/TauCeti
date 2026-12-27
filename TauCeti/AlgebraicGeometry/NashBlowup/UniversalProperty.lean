@@ -95,7 +95,8 @@ end Lift
 ring `R` and `X₁` a reduced scheme with a morphism `p : X₁ ⟶ X` for which the inverse image of the
 smooth locus of dimension `d` of `X` is scheme-theoretically dense, and
 `q₁ : p^* Ω_{X/R} ⟶ Q₁` a locally free quotient of rank `d`. If `(X₁, p, q₁)` has the universal
-property of the Nash blowup, then the lift `X₁ ⟶ X*` is an isomorphism. It is the only morphism over `X`. -/
+property of the Nash blowup, then the lift `X₁ ⟶ X*` is an isomorphism. It is the only morphism
+over `X`. -/
 theorem isIso_nashBlowupLift_of_existsUnique [_root_.IsReduced R] {X₁ : Scheme.{u}} [IsReduced X₁]
     (p : X₁ ⟶ X) [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ smoothLocusOfDim R X d).ι]
     {Q₁ : FiniteLocallyFreeSheaf X₁}

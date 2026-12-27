@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Extension.Cotangent.BaseChange
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Kaehler.TensorProduct
+import Mathlib.RingTheory.LocalRing.Module
 
 /-!
 # Descent of smoothness at a prime along flat base change
@@ -73,8 +73,8 @@ theorem H1Cotangent.bijective_liftBaseChange_map_of_isPushout :
 variable {A B}
 
 /-- **Smoothness at a prime descends along flat base change.** Let `A` be an `R`-algebra
-essentially of finite type, `R → T` flat and `B = T ⊗[R] A`. If `B` is smooth over `T` at a prime `q`, then `A` is
-smooth over `R` at the prime `p` under `q`. -/
+essentially of finite type, `R → T` flat and `B = T ⊗[R] A`. If `B` is smooth over `T` at a prime
+`q`, then `A` is smooth over `R` at the prime `p` under `q`. -/
 theorem IsSmoothAt.of_isPushout [EssFiniteType R A] (p : Ideal A) [p.IsPrime] (q : Ideal B)
     [q.IsPrime] [q.LiesOver p] [IsSmoothAt T q] : IsSmoothAt R p := by
   let Ap := Localization.AtPrime p
