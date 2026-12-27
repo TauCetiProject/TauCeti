@@ -337,9 +337,9 @@ private theorem exists_addEquiv_brBaseChange :
   have := algebraicExtension_valuativeExtension K L
   exact ⟨invMap L, invMap_brBaseChange K L⟩
 
-/-- **A finite extension `L/K` splits a Brauer class of a nonarchimedean local field `K` exactly when
-`[L : K]` kills the class**, since base change multiplies the invariant by `[L : K]`. The extension
-need not be separable. -/
+/-- **A finite extension `L/K` splits a Brauer class of a nonarchimedean local field `K` exactly
+when `[L : K]` kills the class**, since base change multiplies the invariant by `[L : K]`. The
+extension need not be separable. -/
 theorem brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero (x : Br K) :
     brBaseChange K L x = 0 ↔ Module.finrank K L • x = 0 := by
   obtain ⟨e, he⟩ := exists_addEquiv_brBaseChange K L
