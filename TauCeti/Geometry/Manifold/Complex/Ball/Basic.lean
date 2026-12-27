@@ -40,7 +40,9 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
   the inclusion is smooth, and smoothness of maps into the ball is tested in `E`.
 * `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a map of balls
   `ComplexUnitBall E → ComplexUnitBall F` which is the restriction of a map `A : E → F` is the
-  derivative of `A`.
+  derivative of `A`. `TauCeti.ComplexUnitBall.mfderiv_apply_of_hasFDerivAt_coe` and
+  `TauCeti.ComplexUnitBall.mfderiv_comp_coe_apply` are the versions for maps from a normed space
+  into the ball and from the ball into a normed space.
 * `TauCeti.ComplexUnitBall.contMDiff_map`, `TauCeti.ComplexUnitBall.mfderiv_map_apply`: the map of
   balls induced by a linear isometry `L` is analytic, with differential `L`.
 * `TauCeti.ComplexUnitBall.manifoldLeviForm_comp_coe`: the Levi form of `u ∘ coe` is that of `u`.
@@ -199,6 +201,13 @@ instance instSigmaFiniteComapCoe [MeasurableSpace E] [BorelSpace E]
     MeasureTheory.SigmaFinite (μ.comap (coe : ComplexUnitBall E → E)) :=
   .comap μ measurableEmbedding_coe.measurable.nullMeasurable
 
+/-- The open unit ball is connected. -/
+instance instConnectedSpace [NormedSpace ℝ E] : ConnectedSpace (ComplexUnitBall E) where
+  isPreconnected_univ := by
+    rw [← isOpenEmbedding_coe.isInducing.isPreconnected_image, Set.image_univ, range_coe]
+    exact (convex_ball (0 : E) 1).isPreconnected
+  toNonempty := inferInstance
+
 section Manifold
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -242,6 +251,29 @@ theorem mfderiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   have h := TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := 𝓘(𝕜, E)) (I' := 𝓘(𝕜, F))
     (U := unitBallOpens E) (V := unitBallOpens F) (x := x) (f := f) (funext hf) v
   rw [hA'.hasMFDerivAt.mfderiv] at h
+  exact h
+
+/-- If a map `f` from a normed space into the ball has, read in `E`, the derivative `L` at `y`, then
+its differential at `y` is `L`. -/
+theorem mfderiv_apply_of_hasFDerivAt_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : F → ComplexUnitBall E} {L : F →L[𝕜] E} {y : F} (hf : HasFDerivAt (fun z ↦ (f z : E)) L y)
+    (v : F) : mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E) f y v = L v := by
+  -- the tangent spaces of `F` and `E` are `F` and `E` by definition
+  exact (mfderiv_coe_comp_apply (𝕜 := 𝕜) (f := f) v).symm.trans
+    (DFunLike.congr_fun hf.hasMFDerivAt.mfderiv v)
+
+/-- The differential at `x` of the restriction to the ball of a map `f` on `E` is the derivative
+of `f` at `x`. -/
+theorem mfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {L : E →L[𝕜] F} {x : ComplexUnitBall E} (hf : HasFDerivAt f L (x : E)) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) (fun y : ComplexUnitBall E ↦ f y) x v = L v := by
+  have hcoe : mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (coe : ComplexUnitBall E → E) x v = v := by
+    have h := mfderiv_coe_comp_apply (𝕜 := 𝕜) (I := 𝓘(𝕜, E)) (f := (id : ComplexUnitBall E → _))
+      (x := x) v
+    rwa [mfderiv_id] at h
+  have h := mfderiv_comp_apply x hf.hasMFDerivAt.mdifferentiableAt
+    ((contMDiff_coe (𝕜 := 𝕜) (n := 1) x).mdifferentiableAt one_ne_zero) v
+  rw [hcoe, hf.hasMFDerivAt.mfderiv] at h
   exact h
 
 /-- The differential of the inverse of every chart of the ball is the identity. -/
