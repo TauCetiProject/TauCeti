@@ -16,7 +16,8 @@ In an order with a least element whose closed intervals are compact, such as `�
 locally finite measure gives finite mass to each interval `Iic a = Icc ⊥ a`. Dually, with a
 greatest element, it gives finite mass to each `Ici a`. These complement Mathlib's
 `MeasureTheory.measure_Icc_lt_top`. Measures finite on compact sets have finite restrictions to
-bounded left-open, right-closed intervals.
+bounded left-open, right-closed intervals and, in an order with a least element, to closed initial
+intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
@@ -84,6 +85,12 @@ instance Measure.isFiniteMeasure_restrict_Ioc (μ : Measure α) [IsFiniteMeasure
     (a b : α) : IsFiniteMeasure (μ.restrict (Ioc a b)) :=
   ⟨by simpa using
     (measure_mono Ioc_subset_Icc_self).trans_lt (isCompact_Icc.measure_lt_top (μ := μ))⟩
+
+/-- In an order with a least element, a measure finite on compact sets is finite on each closed
+initial interval. -/
+instance Measure.isFiniteMeasure_restrict_Iic [OrderBot α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Iic a)) :=
+  ⟨by simpa [← Icc_bot] using isCompact_Icc.measure_lt_top (μ := μ)⟩
 
 end CompactIntervals
 

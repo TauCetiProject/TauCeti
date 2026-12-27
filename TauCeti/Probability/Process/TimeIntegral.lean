@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Kernel.MeasurableIntegral
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
@@ -114,36 +113,17 @@ theorem IsStronglyProgressive.integrable_uncurry_of_condExp_ae_eq {Ω E : Type*}
     (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → P[Z t | F s] =ᵐ[P] fun ω ↦ Real.exp (-(a * (t - s))) • Z s ω)
     (t : ℝ≥0) : Integrable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t))) := by
   have hm := hZ.stronglyMeasurable_uncurry.comp_measurable (measurable_swap (α := Ω) (β := ℝ≥0))
-  -- The conditional expectation is a contraction in `L¹`, also if `E` is not complete: it is then
-  -- `0`, except for the functions which are already measurable.
-  have hcond (s t : ℝ≥0) : Integrable (P[Z t | F s]) P ∧
-      ∫ ω, ‖(P[Z t | F s]) ω‖ ∂P ≤ ∫ ω, ‖Z t ω‖ ∂P := by
-    by_cases hE : CompleteSpace E
-    · exact ⟨integrable_condExp, integral_norm_condExp_le _⟩
-    by_cases hσ : SigmaFinite (P.trim (F.le s))
-    swap
-    · simpa [condExp_of_not_sigmaFinite (F.le s) hσ] using
-        integral_nonneg fun ω ↦ norm_nonneg (Z t ω)
-    by_cases hZt : StronglyMeasurable[F s] (Z t)
-    · by_cases hint : Integrable (Z t) P
-      · rw [condExp_of_stronglyMeasurable (F.le s) hZt hint]
-        exact ⟨hint, le_rfl⟩
-      · simpa [condExp_of_not_integrable hint] using
-          integral_nonneg fun ω ↦ norm_nonneg (Z t ω)
-    · have heq := condExp_ae_eq_zero_of_not_completeSpace (μ := P) hE hZt
-      refine ⟨(integrable_zero _ _ _).congr heq.symm, ?_⟩
-      rw [integral_congr_ae (heq.mono fun ω hω ↦ congrArg norm hω)]
-      simpa using integral_nonneg fun ω ↦ norm_nonneg (Z t ω)
   have hi (t : ℝ≥0) : Integrable (Z t) P := by
-    simpa using (hcond t t).1.congr (h (le_refl t))
-  -- The `L¹` norms at times `u ≤ t` are controlled by the one at time `t`.
+    simpa using integrable_condExp'.congr (h (le_refl t))
+  -- The conditional expectation is a contraction in `L¹`, so the `L¹` norms at times `u ≤ t` are
+  -- controlled by the one at time `t`.
   refine (integrable_prod_iff' hm.aestronglyMeasurable).2 ⟨ae_of_all _ hi, ?_⟩
   refine IntegrableOn.of_bound measure_Iic_lt_top hm.norm.integral_prod_left'.aestronglyMeasurable
     (Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂P) (ae_restrict_of_forall_mem measurableSet_Iic
       fun u (hu : u ≤ t) ↦ ?_)
   have hut : (0 : ℝ) ≤ t - u := sub_nonneg.2 (mod_cast hu)
   have hle : Real.exp (-(a * (t - u))) * ∫ ω, ‖Z u ω‖ ∂P ≤ ∫ ω, ‖Z t ω‖ ∂P := by
-    refine le_of_eq_of_le ?_ (hcond u t).2
+    refine le_of_eq_of_le ?_ (integral_norm_condExp_le' (m := F u) (Z t))
     rw [integral_congr_ae ((h hu).mono fun ω h ↦ congrArg norm h), ← integral_const_mul]
     simp only [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
   rw [Real.norm_of_nonneg (by positivity)]
