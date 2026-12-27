@@ -10,10 +10,9 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.LevyProcesses.ShellSum
 public import TauCeti.Probability.RandomMeasure.Filtration
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Martingale.MaximalInequality.TwoParameter
 import TauCeti.Probability.PointProcess.Poisson.Covariance
-import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Martingale
 import TauCeti.Topology.Order.Cadlag.UniformLimit
@@ -202,22 +201,14 @@ theorem IsPoissonRandomMeasure.tendsto_iSup_eLpNorm_compensatedShellSum_sub
   · by_cases hp : p ∈ Ioc 0 t ×ˢ smallJumpShell m
     · simp [indicator_of_mem hp, indicator_of_mem (hsub m hp)]
     · simp [indicator_of_notMem hp]
-  · -- A nonzero mark of size at most `1` lies in all but finitely many shells.
-    refine tendsto_const_nhds.congr' ?_
-    by_cases hp : ∃ k, p ∈ Ioc 0 t ×ˢ smallJumpShell k
-    · obtain ⟨k, hk⟩ := hp
-      filter_upwards [eventually_ge_atTop k] with m hm
-      have hkm : p ∈ Ioc 0 t ×ˢ smallJumpShell m :=
-        prod_mono subset_rfl (monotone_smallJumpShell hm) hk
-      rw [indicator_of_mem hkm, indicator_of_mem (hsub k hk)]
-    · refine .of_forall fun m ↦ ?_
-      dsimp only
-      rw [indicator_of_notMem fun h ↦ hp ⟨m, h⟩, indicator_apply_eq_zero]
-      intro h
-      by_contra h0
-      obtain ⟨k, hk⟩ := mem_iUnion.1 (iUnion_smallJumpShell.symm ▸ ⟨h0, h.2⟩ :
-        p.2 ∈ ⋃ k, smallJumpShell k)
-      exact hp ⟨k, h.1, hk⟩
+  · have hmono : Monotone fun m ↦ Ioc 0 t ×ˢ smallJumpShell m :=
+      fun _ _ h ↦ prod_mono subset_rfl (monotone_smallJumpShell h)
+    -- The union of the shells misses only the mark `0`, which contributes nothing.
+    have hlim : (⋃ m, Ioc 0 t ×ˢ smallJumpShell m).indicator Prod.snd p =
+        (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd p := by
+      rw [← prod_iUnion, iUnion_smallJumpShell]
+      by_cases h0 : p.2 = 0 <;> simp [indicator_apply, h0]
+    exact hlim ▸ (hmono.tendsto_indicator _ Prod.snd p).mono_right (pure_le_nhds _)
 
 /-! ### Uniform convergence -/
 
@@ -226,12 +217,10 @@ when the shell has finite `ν`-measure. -/
 theorem IsPoissonRandomMeasure.ae_isCadlag_compensatedShellSum
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {n : ℕ} (hn : ν (smallJumpShell n) < ∞) :
     ∀ᵐ ω ∂P, IsCadlag fun t ↦ compensatedShellSum N ν n t ω := by
-  have hS := measurableSet_smallJumpShell n
-  filter_upwards [hN.ae_forall_integrableOn_Ioc_prod (f := fun r ↦ r)
-    measurable_id.aestronglyMeasurable hS hn] with ω hω
+  filter_upwards [hN.ae_isCadlag_setIntegral_Ioc_prod (f := fun r ↦ r) measurable_id
+    (measurableSet_smallJumpShell n) hn] with ω hω
   simp only [compensatedShellSum_def]
-  exact (isCadlag_setIntegral_Ioc_prod hS hω).sub
-    (NNReal.continuous_coe.mul continuous_const).isCadlag
+  exact hω.sub (NNReal.continuous_coe.mul continuous_const).isCadlag
 
 /-- **The compensated sum of the small marks converges uniformly on bounded time intervals.** For
 a Poisson random measure `N` of intensity `Leb ⊗ ν` with `∫_{|r| ≤ 1} r² dν < ∞`, almost surely
