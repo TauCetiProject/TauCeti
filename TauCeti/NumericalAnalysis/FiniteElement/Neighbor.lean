@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
+import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
@@ -42,8 +43,10 @@ cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inne
 Conformity is what lets the neighbour be characterised by containment of the closed facet
 (`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`), and two neighbouring cells
 meet exactly in their common facet
-(`TauCeti.SimplicialMesh.closedInterior_inter_eq_of_neighborFacet_eq_some`). Two cells share a facet
-in the sense of counting common vertices iff they are neighbours
+(`TauCeti.SimplicialMesh.closedInterior_inter_eq_of_neighborFacet_eq_some`). All other cells meet
+the facet in a null set
+(`TauCeti.SimplicialMesh.neighbor_eq_some_or_euclideanHausdorffMeasure_inter_eq_zero`). Two cells
+share a facet in the sense of counting common vertices iff they are neighbours
 (`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
 
 ## References
@@ -56,7 +59,7 @@ in the sense of counting common vertices iff they are neighbours
 
 public section
 
-open Set Affine.Simplex
+open MeasureTheory Set Affine.Simplex
 
 namespace TauCeti
 
@@ -232,8 +235,6 @@ theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStric
 
 section
 
-open MeasureTheory
-
 local notation "𝔼" => EuclideanSpace ℝ (Fin d)
 local notation "F" => Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ
 local notation "face(" i ", " a ")" =>
@@ -317,6 +318,29 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
     M.neighbor i a = some j ↔
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
+
+/-- **A facet meets another cell in all of itself or in a null set.** Another cell `j` either lies
+across the facet of the cell `i` opposite `a`, or meets it in a null set for the
+`(d - 1)`-dimensional Hausdorff measure: by conformity it then meets it in faces of codimension
+two. -/
+theorem neighbor_eq_some_or_euclideanHausdorffMeasure_inter_eq_zero {i j : Fin M.numCells}
+    (hij : j ≠ i) (a : Fin (d + 1)) :
+    M.neighbor i a = some j ∨
+      (μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d)))
+        (((M.cell i).faceOpposite a).closedInterior ∩ (M.cell j).closedInterior) = 0 := by
+  rw [M.neighbor_eq_some_iff, range_faceOpposite_points, image_subset_iff]
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  -- Some vertex `l ≠ a` of `i` is not a vertex of `j`, so `j` meets `i` in the facet opposite `l`.
+  obtain ⟨l, hla, hl⟩ : ∃ l, l ≠ a ∧ (M.cell i).points l ∉ range (M.cell j).points := by
+    by_contra! hall
+    exact h ⟨hij, hall⟩
+  refine measure_mono_null (fun x hx ↦ ?_)
+    ((M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
+      (M.affineSpan_cell_eq_top i) hla)
+  refine ⟨(M.cell i).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _
+    (M.closedInterior_inter_subset_faceOpposite_of_points_notMem hl
+      ⟨(M.cell i).closedInterior_faceOpposite_subset_closedInterior a hx.1, hx.2⟩),
+    (M.cell i).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hx.1⟩
 
 /-- Two cells share a facet iff one of them lies across some facet of the other. -/
 theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :

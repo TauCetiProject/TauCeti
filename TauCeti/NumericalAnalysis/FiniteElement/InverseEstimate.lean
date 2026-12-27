@@ -52,7 +52,9 @@ controls `‖Dˡ ·‖` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_i
 `P_K` is the same space, polynomials being invariant under affine changes of variables, which
 gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`). With
 `m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
-(`TauCeti.exists_abs_apply_le_mul_lpNorm`).
+(`TauCeti.exists_abs_apply_le_mul_lpNorm`), and with `l = 1`, `m = 0` and `p = q = 2` it bounds
+the squared `L²` norm of the first derivative by `h_K⁻²` times that of the polynomial
+(`TauCeti.exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -372,6 +374,37 @@ theorem exists_cellDiam_mul_setIntegral_sq_le {d : ℕ} [NeZero d] (k : ℕ) (σ
   rw [mul_pow, Real.sq_sqrt (by positivity)]
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsq
     (NNReal.coe_nonneg a)) hd.le).trans_eq ?_
+  field_simp
+
+/-- The squared L² inverse estimate for the first derivative. For every degree bound `k` and every
+real `σ` there is `C ≥ 0` such that `h_K² ‖Df‖²_{L²(K)} ≤ C² ‖f‖²_{L²(K)}` for every polynomial `f`
+of degree at most `k` on every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`. -/
+theorem exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le {d : ℕ} [NeZero d] (k : ℕ) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ f ∈ polynomialsDegLE (Fin d) k,
+        K.cellDiam ^ 2 * (∫ x in K.closedInterior, ‖fderiv ℝ f x‖ ^ 2) ≤
+          C ^ 2 * ∫ x in K.closedInterior, f x ^ 2 := by
+  obtain ⟨C, hC, hinv⟩ := exists_inverse_estimate (d := d) k (l := 1) (m := 0) zero_le_one
+    (p := 2) (q := 2) one_le_two one_le_two σ
+  refine ⟨C, hC, fun K hK f hf ↦ ?_⟩
+  have hd := K.cellDiam_pos
+  have hc := (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous
+  have hmem : MemLp f (ENNReal.ofReal 2) (volume.restrict K.closedInterior) :=
+    hc.continuousOn.memLp_restrict_of_subset_isCompact K.isCompact_closedInterior
+      K.isClosed_closedInterior.measurableSet subset_rfl _
+  have hc1 := (contDiff_of_mem_polynomialsDegLE (n := 1) hf).continuous_iteratedFDeriv le_rfl
+  have hi := hinv K hK f hf
+  rw [eLpNorm_iteratedFDeriv_zero, sub_self, mul_zero, add_zero, Nat.cast_zero, Nat.cast_one,
+    zero_sub, Real.rpow_neg_one] at hi
+  have hsq := integral_rpow_le_mul_integral_rpow_of_eLpNorm_le
+    (μ := volume.restrict K.closedInterior) (u := fun x ↦ ‖iteratedFDeriv ℝ 1 f x‖)
+    (v := fun x ↦ ‖f x‖) (c := C * K.cellDiam⁻¹)
+    zero_lt_two (by positivity) (ae_of_all _ fun x ↦ norm_nonneg _)
+    (ae_of_all _ fun x ↦ norm_nonneg _) hmem.norm
+    (by simpa only [ENNReal.ofReal_ofNat, eLpNorm_norm f hc.aestronglyMeasurable,
+      eLpNorm_norm _ hc1.aestronglyMeasurable] using hi)
+  simp only [Real.rpow_two, norm_iteratedFDeriv_one, Real.norm_eq_abs, sq_abs] at hsq
+  refine (mul_le_mul_of_nonneg_left hsq (sq_nonneg _)).trans_eq ?_
   field_simp
 
 end TauCeti

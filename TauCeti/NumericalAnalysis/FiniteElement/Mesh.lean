@@ -442,6 +442,18 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
 
+/-- If a vertex of the cell `i` is not a vertex of the cell `j`, then the two cells meet inside the
+facet of `i` opposite that vertex. -/
+theorem closedInterior_inter_subset_faceOpposite_of_points_notMem {i j : Fin M.numCells}
+    {a : Fin (d + 1)} (ha : (M.cell i).points a ∉ range (M.cell j).points) :
+    (M.cell i).closedInterior ∩ (M.cell j).closedInterior ⊆
+      ((M.cell i).faceOpposite a).closedInterior := by
+  rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
+    Affine.Simplex.range_faceOpposite_points]
+  refine convexHull_mono ?_
+  rintro _ ⟨⟨b, rfl⟩, hb⟩
+  exact mem_image_of_mem _ fun hba ↦ ha (hba ▸ hb)
+
 /-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
 since their open cells are disjoint. -/
 theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
@@ -455,12 +467,7 @@ theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (
       exact convexHull_mono (range_subset_iff.2 h)
     obtain ⟨x, hx⟩ := (M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin
     exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
-  refine ⟨a, ?_⟩
-  rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
-    Affine.Simplex.range_faceOpposite_points]
-  refine convexHull_mono ?_
-  rintro _ ⟨⟨b, rfl⟩, hb⟩
-  exact mem_image_of_mem _ fun hba ↦ ha (hba ▸ hb)
+  exact ⟨a, M.closedInterior_inter_subset_faceOpposite_of_points_notMem ha⟩
 
 omit [NeZero d] in
 /-- A cell containing a point in its open simplex is the only cell whose closed simplex contains
