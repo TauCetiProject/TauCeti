@@ -40,10 +40,11 @@ For a bounded prism this is Lemma 3.7 (2) of Bhatt and Scholze. Derived complete
 The proof uses the cohomology `Hⁱ(N ⊗^L M)` of `M` with coefficients in an `A`-module `N`, which
 is concentrated in degree zero if `N` is killed by a power of `(r, I)`. Let `T` be the `r`-power
 torsion of `A ⧸ I`, which is killed by `r ^ k`. As `r` acts injectively on `N = (A ⧸ I) ⧸ T` and
-`N ⧸ r N` is killed by `(r, I)`, `r` acts bijectively on `Hⁱ(N ⊗^L M)` for `i ≠ 0`, which is
-derived `(r)`-complete, hence zero. So `Hⁱ((A ⧸ I) ⊗^L M) = 0` for `i ≠ 0`, and by the same argument
-with `I` in place of `r`, `Hⁱ(M) = 0`. The source reduces to a principal ideal `I` by localizing on
-`A`; here functionals on the projective module `I` replace division by a generator.
+`N ⧸ r N` is killed by `(r, I)`, `r` acts surjectively on `Hⁱ(N ⊗^L M)` for `i ≠ 0`. This module is
+derived `(r)`-complete, hence zero by the derived Nakayama lemma. So `Hⁱ((A ⧸ I) ⊗^L M) = 0` for
+`i ≠ 0`, and by the same argument with `I` in place of `r`, `Hⁱ(M) = 0`. The source reduces to a
+principal ideal `I` by localizing on `A`; here functionals on the projective module `I` replace
+division by a generator.
 
 ## Main results
 
@@ -127,9 +128,9 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
     have := (hc n).of_le le_sup_right |>.subsingleton_of_smul_top_eq_top hI <|
       top_unique fun x _ ↦ by
         obtain ⟨y, rfl⟩ := (P.exact_homologyCoefficients hP hS n x).1 (Subsingleton.elim _ _)
-        exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
+        exact P.range_homologyCoefficients_map_subtype I _ ▸ LinearMap.mem_range_self _ y
     exact ModuleCat.isZero_of_subsingleton _
-  refine ⟨hzero, HomologicalComplex.lTensor_subtype_injective_homologyCoefficients
+  refine ⟨hzero, (P.homologyCoefficients_map_subtype_injective_iff I 0).1
     (P.homologyCoefficients_map_f_injective hP hS (i := -1) (by simp) (h₁ (-1) (by simp))),
     fun m x hx ↦ ?_⟩
   · -- Multiples of `I` die with coefficients in `A ⧸ I`, and conversely.
@@ -146,7 +147,7 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
       exact P.pow_smul_homologyCoefficients_eq_zero hP (N := .of A (A ⧸ I)) (i := -1) (by simp)
         (hk' (k + 1)) (hT (-1) (by simp)) (m := m) (by rw [← map_smul]; exact h0 _ hx)
     rw [← hy]
-    exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
+    exact P.range_homologyCoefficients_map_subtype I _ ▸ LinearMap.mem_range_self _ y
 
 end Complex
 

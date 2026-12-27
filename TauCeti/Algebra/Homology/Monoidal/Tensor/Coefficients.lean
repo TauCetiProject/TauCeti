@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.Homology.Linear
 
@@ -26,6 +27,8 @@ homology of `N ⊗ P` is `Tor(N, M)`.
 * `HomologicalComplex.tensorCoefficientsMap φ`: the natural map `N ⊗ P ⟶ N ⊗ P'` induced by a
   morphism of complexes `φ : P ⟶ P'`.
 * `HomologicalComplex.tensorCoefficientsUnitIso P`: the complex `𝟙_ C ⊗ P` is `P`.
+* `HomologicalComplex.tensorRightIsoTensorCoefficients P N`: the complex with terms `Pᵢ ⊗ N` is
+  `N ⊗ P`, if `C` is braided.
 * `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗ P)`.
 * `HomologicalComplex.homologyCoefficientsUnitIso P i`: `Hᵢ(𝟙_ C ⊗ P) ≅ Hᵢ(P)`.
 -/
@@ -138,6 +141,42 @@ theorem tensorCoefficientsUnitIso_hom_naturality {P P' : HomologicalComplex C c}
   -- the term of `𝟙_ C ⊗ P` in degree `i` is `𝟙_ C ⊗ P.X i`
   -- by definition (`tensorCoefficients_obj_X`)
   exact leftUnitor_naturality (φ.f i)
+
+section Braided
+
+variable [BraidedCategory C]
+
+/-- In a braided category, the complex with terms `Pᵢ ⊗ N` is isomorphic to `N ⊗ P`. -/
+def tensorRightIsoTensorCoefficients (N : C) :
+    ((tensorRight N).mapHomologicalComplex c).obj P ≅ P.tensorCoefficients.obj N :=
+  -- by definition, `N ⊗ P` is the image of `P` under the functor `tensorLeft N`
+  (NatIso.mapHomologicalComplex (BraidedCategory.tensorLeftIsoTensorRight N).symm c).app P
+
+/-- In each degree, `tensorRightIsoTensorCoefficients` is the inverse of the braiding. -/
+@[simp]
+theorem tensorRightIsoTensorCoefficients_hom_f (N : C) (i : ι) :
+    (P.tensorRightIsoTensorCoefficients N).hom.f i = (β_ N (P.X i)).inv :=
+  (rfl)
+
+/-- In each degree, the inverse of `tensorRightIsoTensorCoefficients` is the braiding. -/
+@[simp]
+theorem tensorRightIsoTensorCoefficients_inv_f (N : C) (i : ι) :
+    (P.tensorRightIsoTensorCoefficients N).inv.f i = (β_ N (P.X i)).hom :=
+  (rfl)
+
+/-- `tensorRightIsoTensorCoefficients` is natural in the coefficients. -/
+@[reassoc]
+theorem tensorRightIsoTensorCoefficients_hom_naturality {N N' : C} (f : N ⟶ N') :
+    (NatTrans.mapHomologicalComplex ((tensoringRight C).map f) c).app P ≫
+        (P.tensorRightIsoTensorCoefficients N').hom =
+      (P.tensorRightIsoTensorCoefficients N).hom ≫ P.tensorCoefficients.map f := by
+  refine hom_ext _ _ fun i ↦ ?_
+  rw [comp_f, comp_f, tensorRightIsoTensorCoefficients_hom_f,
+    tensorRightIsoTensorCoefficients_hom_f, tensorCoefficients_map_f]
+  -- the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
+  exact BraidedCategory.braiding_inv_naturality_right (P.X i) f
+
+end Braided
 
 section Homology
 

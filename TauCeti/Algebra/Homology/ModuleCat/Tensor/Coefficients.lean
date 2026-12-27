@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
@@ -21,9 +22,7 @@ import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Module.Torsion.Regular
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
-import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.RingTheory.Ideal.Dual
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Tensoring a complex of modules with a module of coefficients
@@ -45,6 +44,7 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficientsRestrictScalarsIso`: `N ⊗_S (S ⊗_A P) ≅ N ⊗_A P`.
+* `HomologicalComplex.homologyCoefficientsIsoOfFlat`: `Hᵢ(N ⊗_A P) ≅ Hᵢ(P) ⊗_A N` for `N` flat.
 
 ## Main results
 
@@ -54,10 +54,10 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
 * `HomologicalComplex.homologyCoefficients_map_smul_id`,
   `HomologicalComplex.smul_homologyCoefficients_eq_zero`: scalars act on homology with coefficients
   through the coefficients.
-* `HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top`: for a finitely generated
-  projective ideal `I`, the image of `Hᵢ(I ⊗_A P)` in `Hᵢ(A ⊗_A P)` lies in `I Hᵢ(A ⊗_A P)`.
-* `HomologicalComplex.lTensor_subtype_injective_homologyCoefficients`: for a projective ideal `I`,
-  if `Hᵢ(I ⊗_A P) → Hᵢ(A ⊗_A P)` is injective, then so is `Hᵢ(A ⊗_A P) ⊗ I → Hᵢ(A ⊗_A P)`.
+* `HomologicalComplex.range_homologyCoefficients_map_subtype`: for a flat ideal `I`, the image of
+  `Hᵢ(I ⊗_A P)` in `Hᵢ(A ⊗_A P)` is `I Hᵢ(A ⊗_A P)`.
+* `HomologicalComplex.homologyCoefficients_map_subtype_injective_iff`: for a flat ideal `I`, the map
+  `Hᵢ(I ⊗_A P) → Hᵢ(A ⊗_A P)` is injective if and only if `Hᵢ(A ⊗_A P) ⊗ I → Hᵢ(A ⊗_A P) ⊗ A` is.
 * `HomologicalComplex.isZero_homologyCoefficients_restrictScalars_iff`: vanishing under change of
   rings.
 * `HomologicalComplex.exact_homologyCoefficients` and
@@ -215,53 +215,101 @@ theorem homologyCoefficients_map_map_eq_smul {X Y : ModuleCat.{u} A} {u : X ⟶ 
   rw [← ModuleCat.comp_apply, ← Functor.map_comp, h, homologyCoefficients_map_smul_id]
 
 variable {P} in
-/-- For a finitely generated projective ideal `I`, the image of homology with coefficients in `I`
-in homology with coefficients in `A` lies in `I Hᵢ(A ⊗ P)`. -/
-theorem homologyCoefficients_map_subtype_mem_smul_top {I : Ideal A} [Module.Finite A I]
-    [Module.Projective A I] {i : ι} (y : (P.homologyCoefficients i).obj (.of A I)) :
-    (P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype) y ∈
-      I • (⊤ : Submodule A ((P.homologyCoefficients i).obj (.of A A))) := by
-  obtain ⟨m, b, φ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := I)
-  have hι : ModuleCat.ofHom I.subtype = ∑ i, (b i : A) • ModuleCat.ofHom (φ i) := by
-    ext x : 2
-    simpa [mul_comm] using congrArg Subtype.val (hb x).symm
-  rw [hι, Functor.map_sum]
-  simp only [Functor.map_smul, ModuleCat.hom_sum, ModuleCat.hom_smul, LinearMap.sum_apply,
-    LinearMap.smul_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (b i).property Submodule.mem_top
-
-variable {P} in
-/-- Let `I` be a projective ideal. If the map `Hᵢ(I ⊗ P) → Hᵢ(A ⊗ P)` is injective, then so is
-`Hᵢ(A ⊗ P) ⊗ I → Hᵢ(A ⊗ P)`. -/
-theorem lTensor_subtype_injective_homologyCoefficients {I : Ideal A} [Module.Projective A I] {i : ι}
-    (h : Function.Injective ((P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype))) :
-    Function.Injective (I.subtype.lTensor ((P.homologyCoefficients i).obj (.of A A))) := by
-  let H := P.homologyCoefficients i
-  -- The class `z` of `t` with coefficients in `I` has the contractions of `t` as its images.
-  have hz (t : H.obj (.of A A) ⊗[A] I) : ∃ z : H.obj (.of A I), ∀ φ : I →ₗ[A] A,
-      H.map (ModuleCat.ofHom φ) z = LinearMap.tensorComponent φ t := by
-    induction t with
-    | add s t hs ht =>
-      obtain ⟨y, hy⟩ := hs
-      obtain ⟨z, hz⟩ := ht
-      exact ⟨y + z, fun φ ↦ by rw [map_add, map_add, hy, hz]⟩
-    | tmul x a =>
-      refine ⟨H.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A I a)) x, fun φ ↦ ?_⟩
-      rw [LinearMap.tensorComponent_tmul]
-      exact homologyCoefficients_map_map_eq_smul (by ext; simp) x
-  refine Ideal.tensorComponent_subtype_injective_iff.1 <| (injective_iff_map_eq_zero _).2
-    fun t ht ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  obtain ⟨z, hz⟩ := hz t
-  obtain rfl : z = 0 := h (by rw [hz, ht, map_zero])
-  rw [← hz, map_zero, map_zero]
-
-variable {P} in
 /-- If `f` acts as zero on `N`, it acts as zero on homology with coefficients in `N`. -/
 theorem smul_homologyCoefficients_eq_zero {N : ModuleCat.{u} A} {f : A}
     (hf : ∀ x : N, f • x = 0) {i : ι} (y : (P.homologyCoefficients i).obj N) : f • y = 0 := by
   have h : f • 𝟙 N = 0 := by ext x; exact hf x
   rw [← homologyCoefficients_map_smul_id, h, Functor.map_zero]
   simp
+
+/-! ### Flat coefficients -/
+
+/-- **Flat coefficients.** For a flat module `N`, the homology of `P` with coefficients in `N` is
+`Hᵢ(P) ⊗ N`. -/
+def homologyCoefficientsIsoOfFlat (N : ModuleCat.{u} A) [Module.Flat A N] (i : ι) :
+    (P.homologyCoefficients i).obj N ≅ P.homology i ⊗ N :=
+  have := isIso_homologyTensorToHomology_of_flat P N i
+  (asIso (homologyTensorToHomology P N i) ≪≫
+    (homologyFunctor _ c i).mapIso (P.tensorRightIsoTensorCoefficients N)).symm
+
+/-- The inverse of `homologyCoefficientsIsoOfFlat` is the comparison map `homologyTensorToHomology`,
+followed by the symmetry of the tensor product. -/
+theorem homologyCoefficientsIsoOfFlat_inv (N : ModuleCat.{u} A) [Module.Flat A N] (i : ι) :
+    (P.homologyCoefficientsIsoOfFlat N i).inv =
+      homologyTensorToHomology P N i ≫
+        homologyMap (P.tensorRightIsoTensorCoefficients N).hom i :=
+  (rfl)
+
+/-- `homologyCoefficientsIsoOfFlat` is natural in the module of coefficients. -/
+theorem homologyCoefficientsIsoOfFlat_inv_naturality {N N' : ModuleCat.{u} A} [Module.Flat A N]
+    [Module.Flat A N'] (f : N ⟶ N') (i : ι) :
+    P.homology i ◁ f ≫ (P.homologyCoefficientsIsoOfFlat N' i).inv =
+      (P.homologyCoefficientsIsoOfFlat N i).inv ≫ (P.homologyCoefficients i).map f := by
+  rw [homologyCoefficientsIsoOfFlat_inv, homologyCoefficientsIsoOfFlat_inv,
+    homologyTensorToHomology_naturality_right_assoc, ← homologyMap_comp,
+    tensorRightIsoTensorCoefficients_hom_naturality, homologyMap_comp, Category.assoc,
+    Functor.comp_map, homologyFunctor_map]
+
+/-- `homologyCoefficientsIsoOfFlat` is natural in the module of coefficients. -/
+theorem homologyCoefficientsIsoOfFlat_hom_naturality {N N' : ModuleCat.{u} A} [Module.Flat A N]
+    [Module.Flat A N'] (f : N ⟶ N') (i : ι) :
+    (P.homologyCoefficients i).map f ≫ (P.homologyCoefficientsIsoOfFlat N' i).hom =
+      (P.homologyCoefficientsIsoOfFlat N i).hom ≫ P.homology i ◁ f := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← homologyCoefficientsIsoOfFlat_inv_naturality,
+    Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- On pure tensors, a map `f` of flat coefficients acts on `Hᵢ(P) ⊗ N` through its action
+on `N`. -/
+theorem homologyCoefficients_map_homologyCoefficientsIsoOfFlat_inv_tmul {N N' : ModuleCat.{u} A}
+    [Module.Flat A N] [Module.Flat A N'] (f : N ⟶ N') (i : ι) (x : P.homology i) (n : N) :
+    (P.homologyCoefficients i).map f ((P.homologyCoefficientsIsoOfFlat N i).inv (x ⊗ₜ[A] n)) =
+      (P.homologyCoefficientsIsoOfFlat N' i).inv (x ⊗ₜ[A] f n) :=
+  (ConcreteCategory.congr_hom (P.homologyCoefficientsIsoOfFlat_inv_naturality f i) (x ⊗ₜ[A] n)).symm
+
+/-- For a flat ideal `I`, the map from homology with coefficients in `I` to homology with
+coefficients in `A` is injective if and only if `Hᵢ(A ⊗ P) ⊗ I → Hᵢ(A ⊗ P) ⊗ A` is. -/
+theorem homologyCoefficients_map_subtype_injective_iff (I : Ideal A) [Module.Flat A I] (i : ι) :
+    Function.Injective ((P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype)) ↔
+      Function.Injective (I.subtype.lTensor ((P.homologyCoefficients i).obj (.of A A))) := by
+  let eI : (P.homologyCoefficients i).obj (.of A I) ≃ₗ[A] P.homology i ⊗[A] I :=
+    (P.homologyCoefficientsIsoOfFlat (.of A I) i).toLinearEquiv
+  let eA : (P.homologyCoefficients i).obj (.of A A) ≃ₗ[A] P.homology i ⊗[A] A :=
+    (P.homologyCoefficientsIsoOfFlat (.of A A) i).toLinearEquiv
+  have h (t : P.homology i ⊗[A] I) :
+      eA.symm (I.subtype.lTensor (P.homology i) t) =
+        (P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype) (eI.symm t) :=
+    ConcreteCategory.congr_hom
+      (P.homologyCoefficientsIsoOfFlat_inv_naturality (ModuleCat.ofHom I.subtype) i) t
+  -- the monoidal unit of the category of modules is `A` by definition
+  let e : (P.homologyCoefficients i).obj (.of A A) ≃ₗ[A] P.homology i :=
+    (P.homologyCoefficientsUnitIso i).toLinearEquiv
+  rw [e.lTensor_injective_iff,
+    ← EquivLike.injective_comp eI.symm, ← EquivLike.comp_injective _ eA.symm]
+  exact iff_of_eq (congrArg Function.Injective (funext h)).symm
+
+/-- For a flat ideal `I`, the image of homology with coefficients in `I` in homology with
+coefficients in `A` is `I Hᵢ(A ⊗ P)`. -/
+theorem range_homologyCoefficients_map_subtype (I : Ideal A) [Module.Flat A I] (i : ι) :
+    LinearMap.range ((P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype)).hom = I • ⊤ := by
+  let eI : (P.homologyCoefficients i).obj (.of A I) ≃ₗ[A] P.homology i ⊗[A] I :=
+    (P.homologyCoefficientsIsoOfFlat (.of A I) i).toLinearEquiv
+  let eA : (P.homologyCoefficients i).obj (.of A A) ≃ₗ[A] P.homology i ⊗[A] A :=
+    (P.homologyCoefficientsIsoOfFlat (.of A A) i).toLinearEquiv
+  refine le_antisymm ?_ (Submodule.smul_le.2 fun a ha y _ ↦ ?_)
+  · rintro _ ⟨y, rfl⟩
+    obtain ⟨t, rfl⟩ := eI.symm.surjective y
+    induction t with
+    | add s t hs ht => rw [map_add, map_add]; exact add_mem hs ht
+    | tmul x a =>
+      have h : ((P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype)).hom
+          (eI.symm (x ⊗ₜ[A] a)) = eA.symm (x ⊗ₜ[A] (a : A)) :=
+        P.homologyCoefficients_map_homologyCoefficientsIsoOfFlat_inv_tmul
+          (ModuleCat.ofHom I.subtype) i x a
+      rw [h, ← mul_one (a : A), ← smul_eq_mul, TensorProduct.tmul_smul, map_smul]
+      exact Submodule.smul_mem_smul a.property Submodule.mem_top
+  · -- multiplication by `a ∈ I` on `A` factors through `I`
+    exact ⟨_, homologyCoefficients_map_map_eq_smul
+      (u := ModuleCat.ofHom (LinearMap.toSpanSingleton A I ⟨a, ha⟩)) (by ext; simp) y⟩
 
 /-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. The
 homology of `P` with coefficients in the restriction of `N` to `A` vanishes in degree `i` if and
