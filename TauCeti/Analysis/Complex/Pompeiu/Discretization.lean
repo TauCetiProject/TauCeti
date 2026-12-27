@@ -158,7 +158,7 @@ theorem _root_.IsCompact.exists_norm_sub_sum_mul_sub_inv_smul_le {K V : Set ℂ}
     rwa [sub_eq_zero.1 h]
   have hR := hsum (fun z ↦ (w - z)⁻¹ • g z) (M * C * min r δ₀)
     ((ha.continuousOn.smul hφc).integrableOn_compact hS) fun x hx y hy hxy ↦
-      (norm_inv_smul_sub_inv_smul_le hV hg hr (hball hy) (fun z hz ↦ hgM z (hball hy hz)) hd
+      (norm_inv_smul_sub_inv_smul_le hg hr (hball hy) (fun z hz ↦ hgM z (hball hy hz)) hd
         (hxy.trans_le (min_le_left _ _)) (hdist hw hx) (hdist hw hy)).trans
         (mul_le_mul_of_nonneg_left hxy.le (mul_nonneg hM0 hC))
   have hsum_eq : ∑ i, ((π : ℂ)⁻¹ * c i * (w - ζ i)⁻¹) • g (ζ i) =

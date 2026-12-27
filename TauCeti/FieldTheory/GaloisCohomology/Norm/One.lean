@@ -46,10 +46,11 @@ writes `T` as a product of `r` copies of `S`, and the right side as `(Fˣ / N_{E
 * `AlgEquiv.unitsInvRep`: its cyclic representation of `C₂`.
 * `AlgEquiv.unitsInvClass`: the odd-degree class of an element of `Fˣ`.
 * `AlgEquiv.unitsInvNormQuotientEquiv`: `Fˣ / N_{E/F}(Eˣ) ≃ H^i(C₂, Eˣ)` for odd `i`.
-* `AlgEquiv.unitsInvTorusRep`: the points `Λ ⊗ Eˣ` of the torus with cocharacter lattice `Λ` on
-  which `σ` acts by `-1`.
-* `AlgEquiv.unitsInvTorusNormQuotientEquiv`: `Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)` for odd
-  `i`.
+* `AlgEquiv.unitsInvTorusRep`: the representation `Λ ⊗ Eˣ` of `C₂` for an abelian group `Λ`, with
+  the action `l ⊗ x ↦ (-l) ⊗ σ(x)` of the generator. For `σ ≠ 1` and a finite free `Λ` these are the
+  points over `E` of the torus with cocharacter lattice `Λ` on which `σ` acts by `-1`.
+* `AlgEquiv.unitsInvTorusNormQuotientEquiv`: `Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)` for
+  `σ ≠ 1`, a finite free `Λ` and odd `i`.
 
 ## Main results
 
@@ -214,8 +215,11 @@ open MonoidalCategory TensorProduct
 
 variable (σ) (Λ : Type) [AddCommGroup Λ]
 
-/-- The points `Λ ⊗ Eˣ` of the torus over `F` that splits over `E` and has the cocharacter lattice
-`Λ`, on which `σ` acts by `-1`. -/
+/-- The representation `Λ ⊗ Eˣ` of `C₂` for an abelian group `Λ` with trivial action. The generator
+acts by `l ⊗ x ↦ l ⊗ σ(x)⁻¹ = (-l) ⊗ σ(x)` (`AlgEquiv.unitsInvTorusRep_ρ_ofAdd_one_tmul`).
+
+If `σ ≠ 1` and `Λ` is free of finite rank, then these are the points over `E` of the torus over `F`
+that splits over `E` and has the cocharacter lattice `Λ`, on which `σ` acts by `-1`. -/
 -- An `abbrev`, so that the lemmas about the tensor product of representations apply to it.
 abbrev unitsInvTorusRep : Rep ℤ (Multiplicative (ZMod 2)) :=
   Rep.trivial ℤ (Multiplicative (ZMod 2)) Λ ⊗ σ.unitsInvRep
@@ -236,7 +240,7 @@ variable [Module.Finite ℤ Λ] [Module.Free ℤ Λ]
 
 /-- **`H¹` of a torus on whose cocharacters `σ` acts by `-1`.** For a quadratic extension `E/F` with
 nontrivial automorphism `σ`, a finite free abelian group `Λ` and odd `i`,
-`Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)`. It sends `l ⊗ a` to the image of the class of `a` under
+`Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)`. It sends `l ⊗ y` to the image of the class of `y` under
 the cocharacter `l` (`AlgEquiv.unitsInvTorusNormQuotientEquiv_tmul`). -/
 def unitsInvTorusNormQuotientEquiv (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
     Λ ⊗[ℤ] Additive (Fˣ ⧸ normGroup F E) ≃+ groupCohomology (σ.unitsInvTorusRep Λ) i :=
@@ -248,7 +252,11 @@ def unitsInvTorusNormQuotientEquiv (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
 
 variable {Λ}
 
-private theorem unitsInvTorusNormQuotientEquiv_tmul_eq (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (l : Λ)
+/-- `unitsInvTorusNormQuotientEquiv` sends `l ⊗ y` to the image of the class of `y` under the map
+`Eˣ → Λ ⊗ Eˣ`, `x ↦ l ⊗ x`, of the cocharacter `l`. For the class `y` of an element of `Fˣ`,
+`AlgEquiv.unitsInvNormQuotientEquiv_mk` computes the class on the right side. -/
+@[simp]
+theorem unitsInvTorusNormQuotientEquiv_tmul (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (l : Λ)
     (y : Additive (Fˣ ⧸ normGroup F E)) :
     σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi (l ⊗ₜ y) =
       groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
@@ -257,16 +265,6 @@ private theorem unitsInvTorusNormQuotientEquiv_tmul_eq (hσ : σ ≠ 1) (i : ℕ
   -- The two `ℤ`-module structures of `H^i` agree only after unfolding, so `rw` cannot apply
   -- `LinearEquiv.trans_apply` and `LinearEquiv.lTensor_tmul`. Both hold by definition.
   exact (Rep.trivialTensorEquiv_apply _ _).trans (Rep.trivialTensorComparison_tmul _ l _)
-
-/-- `unitsInvTorusNormQuotientEquiv` sends `l ⊗ a` to the image of the class of `a` under the map
-`Eˣ → Λ ⊗ Eˣ` of the cocharacter `l`. -/
-@[simp]
-theorem unitsInvTorusNormQuotientEquiv_tmul (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (l : Λ) (a : Fˣ) :
-    σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi
-        (l ⊗ₜ Additive.ofMul (a : Fˣ ⧸ normGroup F E)) =
-      groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
-        (σ.unitsInvClass i hi (Additive.ofMul a)) := by
-  rw [unitsInvTorusNormQuotientEquiv_tmul_eq, unitsInvNormQuotientEquiv_mk]
 
 /-- The isomorphism `unitsInvTorusNormQuotientEquiv` is natural in the cocharacter lattice. So it
 is compatible with the homomorphisms of such tori, for example with the inclusion of a root
@@ -286,8 +284,8 @@ theorem unitsInvTorusNormQuotientEquiv_naturality {Λ' : Type} [AddCommGroup Λ'
     rw [LinearMap.rTensor_tmul, Rep.trivialTensorComparison_tmul,
       Rep.trivialTensorComparison_tmul, groupCohomology.functor_map, groupCohomology.functor_map,
       groupCohomology.functor_map] at h
-    rw [LinearMap.rTensor_tmul, unitsInvTorusNormQuotientEquiv_tmul_eq,
-      unitsInvTorusNormQuotientEquiv_tmul_eq]
+    rw [LinearMap.rTensor_tmul, unitsInvTorusNormQuotientEquiv_tmul,
+      unitsInvTorusNormQuotientEquiv_tmul]
     exact h
 
 end Torus

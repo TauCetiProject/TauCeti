@@ -9,21 +9,23 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Rep.TensorInvariant
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.Algebra.Category.ModuleCat.LinearFunctor
-import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 
 /-!
 # Linear functors and tensor products with a trivial representation
 
-Let `M` be a finite projective `k`-module with trivial action of `G`, and let `A` be a
-representation of `G` over `k`. For each `k`-linear functor `F` from representations to `k`-modules,
-the maps `F(A) → F(M ⊗ A)` induced by `a ↦ m ⊗ a` give an isomorphism
+Let `k` be a commutative ring and `G` a monoid. Let `M` be a finite projective `k`-module with
+trivial action of `G`, and let `A` be a representation of `G` over `k`. For each `k`-linear functor
+`F` from representations to `k`-modules, the maps `F(A) → F(M ⊗ A)` induced by `a ↦ m ⊗ a` give an
+isomorphism
 
 `M ⊗ F(A) ≃ F(M ⊗ A)`,
 
-natural in `M` and in `A`. For `F = Hⁿ(G, -)` this computes the cohomology of `M ⊗ A`. The typical
-case is a torus that splits over a quadratic extension `E` and on whose cocharacter lattice `M` the
-nontrivial automorphism `σ` acts by `-1`; then `A` is `Eˣ` with the action `x ↦ σ(x)⁻¹`.
+natural in `M` and in `A`. For a group `G` and `F = Hⁿ(G, -)` this computes the cohomology of
+`M ⊗ A`. The typical case is a torus that splits over a quadratic extension `E` and on whose
+cocharacter lattice `M` the nontrivial automorphism `σ` acts by `-1`; then `A` is `Eˣ` with the
+action `x ↦ σ(x)⁻¹`.
 
 ## Main definitions
 
@@ -46,31 +48,41 @@ open scoped TensorProduct
 
 namespace Rep
 
-variable {k : Type u} {G : Type v} [CommRing k] [Group G]
+variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 variable (M : Type u) [AddCommGroup M] [Module k M] (A : Rep.{u} k G)
 
 /-- The morphism `a ↦ m ⊗ a` from `A` to `M ⊗ A`, where `G` acts trivially on `M`. It is linear
-in `m`. This is `Rep.tensorInvariant` for the invariant vector `m`, with the factors exchanged. -/
+in `m`. -/
 noncomputable def trivialTensorMk : M →ₗ[k] (A ⟶ trivial k G M ⊗ A) where
-  toFun m := tensorInvariant A (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants) ≫
-    (β_ A (trivial k G M)).hom
-  map_add' m n := (congrArg (· ≫ (β_ A (trivial k G M)).hom) (tensorInvariant_add A
-    (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants) ⟨n, fun _ ↦ rfl⟩)).trans
-      (Preadditive.add_comp _ _ _ _ _ _)
-  map_smul' c m := (congrArg (· ≫ (β_ A (trivial k G M)).hom) (tensorInvariant_smul A c
-    (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants))).trans (Linear.smul_comp _ _ _ _ _ _)
+  toFun m := (λ_ A).inv ≫ trivialToSpanSingleton G m ▷ A
+  map_add' m n := by
+    ext a
+    simp [Rep.add_hom, TensorProduct.add_tmul]
+  map_smul' c m := by
+    ext a
+    simp [Rep.smul_hom, TensorProduct.smul_tmul']
 
 variable {M A}
 
+/-- The morphism `a ↦ m ⊗ a` is the inverse left unitor followed by the map of `r ↦ r • m`. -/
 theorem trivialTensorMk_apply (m : M) :
-    trivialTensorMk M A m = tensorInvariant A (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants) ≫
-      (β_ A (trivial k G M)).hom :=
+    trivialTensorMk M A m = (λ_ A).inv ≫ trivialToSpanSingleton G m ▷ A :=
   (rfl)
 
 @[simp]
 theorem trivialTensorMk_hom_apply (m : M) (a : A) :
-    (dsimp% ((trivialTensorMk M A m).hom a)) = m ⊗ₜ[k] a :=
-  TauCeti.Rep.tensorInvariant_braiding_hom_apply _ a
+    (dsimp% ((trivialTensorMk M A m).hom a)) = m ⊗ₜ[k] a := by
+  simp [trivialTensorMk_apply]
+
+/-- For a group `G`, the morphism `a ↦ m ⊗ a` is `Rep.tensorInvariant` for the invariant vector
+`m`, with the factors exchanged. -/
+theorem trivialTensorMk_eq_tensorInvariant {G : Type v} [Group G] {A : Rep.{u} k G} (m : M) :
+    trivialTensorMk M A m = tensorInvariant A (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants) ≫
+      (β_ A (trivial k G M)).hom := by
+  ext a
+  exact (trivialTensorMk_hom_apply m a).trans
+    (TauCeti.Rep.tensorInvariant_braiding_hom_apply
+      (⟨m, fun _ ↦ rfl⟩ : (trivial k G M).ρ.invariants) a).symm
 
 /-- The morphism `a ↦ m ⊗ a` followed by the map of a linear map `f` is `a ↦ f m ⊗ a`. -/
 @[reassoc (attr := simp)]
@@ -78,30 +90,15 @@ theorem trivialTensorMk_comp_whiskerRight {N : Type u} [AddCommGroup N] [Module 
     (f : M →ₗ[k] N) (m : M) :
     trivialTensorMk M A m ≫ (trivialFunctor k G).map (ModuleCat.ofHom f) ▷ A =
       trivialTensorMk N A (f m) := by
-  rw [trivialTensorMk_apply, trivialTensorMk_apply, Category.assoc,
-    ← BraidedCategory.braiding_naturality_right, ← Category.assoc,
-    tensorInvariant_comp_whiskerLeft _ _ _ ⟨f m, fun _ ↦ rfl⟩ rfl]
-  -- `trivialFunctor` sends `N` to `trivial k G N` by definition.
-  rfl
+  rw [trivialTensorMk_apply, trivialTensorMk_apply, Category.assoc, ← comp_whiskerRight,
+    trivialToSpanSingleton_comp_trivialFunctor_map]
 
 /-- The morphisms `a ↦ m ⊗ a` are natural in the representation. -/
 @[reassoc (attr := simp)]
 theorem trivialTensorMk_comp_whiskerLeft {B : Rep.{u} k G} (φ : A ⟶ B) (m : M) :
     trivialTensorMk M A m ≫ trivial k G M ◁ φ = φ ≫ trivialTensorMk M B m := by
-  rw [trivialTensorMk_apply, trivialTensorMk_apply, Category.assoc,
-    hom_comp_tensorInvariant_braiding]
-
-/-- For `M = k` the morphism `a ↦ 1 ⊗ a` is the inverse of the left unitor. -/
-private theorem trivialTensorMk_one : trivialTensorMk k A 1 = (λ_ A).inv := by
   ext a
   simp
-
-/-- The morphism `a ↦ m ⊗ a` is the inverse unitor followed by the map of `r ↦ r • m`. -/
-private theorem leftUnitor_inv_comp_toSpanSingleton (m : M) :
-    (λ_ A).inv ≫ (trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.toSpanSingleton k M m)) ▷ A =
-      trivialTensorMk M A m := by
-  rw [← trivialTensorMk_one]
-  exact (trivialTensorMk_comp_whiskerRight _ _).trans (by simp)
 
 section Comparison
 
@@ -133,7 +130,7 @@ private theorem trivialTensorComparison_eq_tensorMap (x : M ⊗[k] F.obj A) :
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul m c =>
-    rw [trivialTensorComparison_tmul, ← leftUnitor_inv_comp_toSpanSingleton, F.map_comp,
+    rw [trivialTensorComparison_tmul, trivialTensorMk_apply, F.map_comp,
       ModuleCat.comp_apply]
     exact (Functor.tensorMap_tmul _ _ _ _).symm
 

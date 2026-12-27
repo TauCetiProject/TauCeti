@@ -60,6 +60,10 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   the closed fibre of `S_q` has Krull dimension at most that of the fibre over `p`.
 * `Ideal.ringKrullDim_fiber_tensorProduct`: the fibre of a base change `R' ⊗[R] S` of an algebra of
   finite type has the Krull dimension of the fibre of `S` over the prime below.
+* `Ideal.ringKrullDim_fiber_le_ringKrullDim_fiber_under_of_ker_algebraMap_le_radical_map`: for a
+  quotient `S` of an algebra `A` over an `R`-algebra `T` and a prime `p` of `T` such that the kernel
+  of `A → S` lies in the radical of the extension of `p`, the fibre of `A` over `p` has dimension at
+  most that of the fibre of `S` over `p ∩ R`.
 * `Ideal.height_le_height_add_ringKrullDim_fiber`: the height of an ideal `P` lying over `p` is
   at most the height of `p` plus the Krull dimension of the fibre over `p`.
 * `Ideal.ringKrullDim_localization_atPrime_quotient_map_eq_zero`: for a quasi-finite algebra and
@@ -169,6 +173,41 @@ theorem ringKrullDim_fiber_tensorProduct [Algebra.FiniteType R S] {R' : Type*} [
       (Algebra.TensorProduct.cancelBaseChange ..).symm
   exact (RingEquiv.ringKrullDim e.toRingEquiv).trans
     (TauCeti.ringKrullDim_tensorProduct_field_of_finiteType P.ResidueField (p.Fiber S))
+
+/-- **The fibres of a quotient.** Let `T` be an `R`-algebra, `A` a `T`-algebra and `S` a quotient
+of `A`, with compatible `R`-algebra structures. Let `p` be a prime of `T` such that the kernel of
+`A → S` is contained in the radical of the extension of `p` to `A`. Then the fibre of `A` over `p`
+has dimension at most that of the fibre of `S` over the prime `p ∩ R` of `R`. -/
+theorem ringKrullDim_fiber_le_ringKrullDim_fiber_under_of_ker_algebraMap_le_radical_map
+    {T A : Type*} [CommRing T] [CommRing A] [Algebra R T] [Algebra T A] [Algebra R A]
+    [IsScalarTower R T A] [Algebra A S] [IsScalarTower R A S]
+    (hS : Function.Surjective (algebraMap A S)) (p : Ideal T) [p.IsPrime]
+    (hp : RingHom.ker (algebraMap A S) ≤ (p.map (algebraMap T A)).radical) :
+    ringKrullDim (p.Fiber A) ≤ ringKrullDim ((p.under R).Fiber S) := by
+  -- The two fibres, as sets of primes of `A` and of `S`.
+  let F' := PrimeSpectrum.comap (algebraMap T A) ⁻¹' {⟨p, inferInstance⟩}
+  let F := PrimeSpectrum.comap (algebraMap R S) ⁻¹' {⟨p.under R, inferInstance⟩}
+  have hx (x : F') : x.val.asIdeal.under T = p := by
+    rw [under_def, ← PrimeSpectrum.comap_asIdeal,
+      Set.mem_singleton_iff.mp (Set.mem_preimage.mp x.property)]
+  -- A prime `x` of `A` over `p` contains the kernel, so it is the preimage of a prime `g x` of `S`.
+  have hk (x : F') : x.val ∈ PrimeSpectrum.zeroLocus (RingHom.ker (algebraMap A S) : Set A) :=
+    hp.trans (x.val.isPrime.radical_le_iff.mpr (map_le_iff_le_comap.mpr (hx x).ge))
+  let e := primeSpectrumOrderIsoZeroLocusOfSurj (algebraMap A S) hS rfl
+  let g (x : F') : PrimeSpectrum S := e.symm ⟨x.val, hk x⟩
+  -- By definition, `e` is the contraction of primes along `A → S`.
+  have hg (x : F') : PrimeSpectrum.comap (algebraMap A S) (g x) = x.val :=
+    congrArg Subtype.val (e.apply_symm_apply ⟨x.val, hk x⟩)
+  have hgF (x : F') : g x ∈ F := by
+    have hgx : (g x).asIdeal.under A = x.val.asIdeal := by
+      rw [under_def, ← PrimeSpectrum.comap_asIdeal, hg]
+    refine Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr (PrimeSpectrum.ext ?_))
+    rw [PrimeSpectrum.comap_asIdeal, ← under_def, ← under_under (B := A), hgx,
+      ← under_under (B := T), hx]
+  rw [ringKrullDim, ringKrullDim,
+    ← krullDim_eq_of_orderIso (PrimeSpectrum.preimageOrderIsoFiber T A ⟨p, inferInstance⟩),
+    ← krullDim_eq_of_orderIso (PrimeSpectrum.preimageOrderIsoFiber R S ⟨p.under R, inferInstance⟩)]
+  exact krullDim_le_of_strictMono (fun x ↦ (⟨g x, hgF x⟩ : F)) fun _ _ h ↦ e.symm.strictMono h
 
 open scoped nonZeroDivisors in
 /-- Let `S` be a Noetherian `R`-algebra and `P` a minimal prime over `p S` lying over `p`. Then the

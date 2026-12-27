@@ -7,9 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.LongestElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
-import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Set.Finite.List
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 
@@ -76,10 +74,10 @@ theorem sub_weightAction_longestElement_mem_closure_of_ne_bot
 for `D` of finite type and `q` generic. -/
 theorem length_le_of_list_prod_f_smul_highestVector_ne_zero (hq : IsGenericQuantumParameter q)
     {c : ι →₀ ℕ}
-    (hc : lam - D.weightAction hD.longestElement lam = Finsupp.linearCombination ℕ D.root c)
+    (hc : lam - D.weightAction hD.longestElement lam = D.degreeWeight c)
     {w : List ι} (hw : (w.map (f D q)).prod • highestVector D q lam ≠ 0) :
     w.length ≤ c.degree := by
-  obtain ⟨d, hd⟩ := AddSubmonoid.exists_finsupp_of_mem_closure_range _ _
+  obtain ⟨d, hd⟩ := D.mem_closure_range_root_iff.mp
     (sub_weightAction_longestElement_mem_closure_of_ne_bot hD hq
       ((Submodule.ne_bot_iff _).mpr
         ⟨_, list_prod_f_smul_mem_weightSpace highestVector_mem_weightSpace w, hw⟩))
@@ -88,9 +86,10 @@ theorem length_le_of_list_prod_f_smul_highestVector_ne_zero (hq : IsGenericQuant
   have hdeg : b.degree = w.length := by
     simp [b, map_list_sum, Function.comp_def]
   have hbd : b + d = c := by
-    refine D.linearIndependent_root.restrict_scalars' ℕ ?_
-    rw [map_add, ← List.sum_map_eq_linearCombination, ← hc, Finsupp.linearCombination_apply,
-      ← hd]
+    have hb : D.degreeWeight b = (w.map D.root).sum := by
+      simp [b, map_list_sum, Function.comp_def]
+    refine D.degreeWeight_injective ?_
+    rw [map_add, hb, hd, ← hc]
     abel
   rw [← hdeg, ← hbd, map_add]
   exact Nat.le_add_right _ _
@@ -106,10 +105,10 @@ theorem finite_irreducibleIntegrable (hq : IsGenericQuantumParameter q) (lam : X
   obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ w, F w ≠ 0 → w.length ≤ N := by
     by_cases hu : highestVector D q lam = 0
     · exact ⟨0, fun w hw ↦ absurd (by simp [F, hu]) hw⟩
-    obtain ⟨c, hc⟩ := AddSubmonoid.exists_finsupp_of_mem_closure_range _ _
+    obtain ⟨c, hc⟩ := D.mem_closure_range_root_iff.mp
       (sub_weightAction_longestElement_mem_closure_of_ne_bot hD hq
         ((Submodule.ne_bot_iff _).mpr ⟨_, highestVector_mem_weightSpace, hu⟩))
-    exact ⟨c.degree, fun w ↦ length_le_of_list_prod_f_smul_highestVector_ne_zero hD hq hc⟩
+    exact ⟨c.degree, fun w ↦ length_le_of_list_prod_f_smul_highestVector_ne_zero hD hq hc.symm⟩
   have hfin : (range F \ {0}).Finite := ((List.finite_length_le ι N).image F).subset <| by
     rintro _ ⟨⟨w, rfl⟩, hw⟩
     exact ⟨w, hN w hw, rfl⟩
