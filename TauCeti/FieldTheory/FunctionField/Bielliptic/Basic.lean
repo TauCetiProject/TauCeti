@@ -54,6 +54,24 @@ theorem genus_le_three_of_finrank_eq_two_of_genus_eq_zero_of_genus_eq_one [Perfe
   simpa [hg₀, hg₁] using
     genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two hF hex h₀ h₁ hne
 
+/-- Two distinct bielliptic involutions force the genus to be at most five. -/
+theorem genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+    {H₁ H₂ : Subgroup (F ≃ₐ[k] F)} (h₁ : Nat.card H₁ = 2) (h₂ : Nat.card H₂ = 2)
+    (hg₁ : genus k (IntermediateField.fixedField H₁) = 1)
+    (hg₂ : genus k (IntermediateField.fixedField H₂) = 1) (hne : H₁ ≠ H₂) : genus k F ≤ 5 := by
+  have : Finite H₁ := Nat.finite_of_card_ne_zero (h₁ ▸ two_ne_zero)
+  have : Finite H₂ := Nat.finite_of_card_ne_zero (h₂ ▸ two_ne_zero)
+  have hE : IntermediateField.fixedField H₁ ≠ IntermediateField.fixedField H₂ := by
+    intro heq
+    apply hne
+    simpa only [IntermediateField.fixingSubgroup_fixedField_of_finite] using
+      congrArg IntermediateField.fixingSubgroup heq
+  simpa [hg₁, hg₂] using
+    genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two hF hex
+      ((Subgroup.finrank_fixedField_eq_card H₁).trans h₁)
+      ((Subgroup.finrank_fixedField_eq_card H₂).trans h₂) hE
+
 /-- Over a perfect exact constant field, a function field of genus at least six has at most one
 bielliptic involution, represented here by its order-two subgroup. -/
 theorem eq_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
@@ -61,17 +79,9 @@ theorem eq_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
     {H₁ H₂ : Subgroup (F ≃ₐ[k] F)} (h₁ : Nat.card H₁ = 2) (h₂ : Nat.card H₂ = 2)
     (hg₁ : genus k (IntermediateField.fixedField H₁) = 1)
     (hg₂ : genus k (IntermediateField.fixedField H₂) = 1) : H₁ = H₂ := by
-  have : Finite H₁ := Nat.finite_of_card_ne_zero (h₁ ▸ two_ne_zero)
-  have : Finite H₂ := Nat.finite_of_card_ne_zero (h₂ ▸ two_ne_zero)
-  have hE : IntermediateField.fixedField H₁ = IntermediateField.fixedField H₂ := by
-    by_contra hne
-    have hbound := genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two hF hex
-      ((Subgroup.finrank_fixedField_eq_card H₁).trans h₁)
-      ((Subgroup.finrank_fixedField_eq_card H₂).trans h₂) hne
-    rw [hg₁, hg₂] at hbound
-    omega
-  simpa only [IntermediateField.fixingSubgroup_fixedField_of_finite] using
-    congrArg IntermediateField.fixingSubgroup hE
+  by_contra hne
+  have := genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one hF hex h₁ h₂ hg₁ hg₂ hne
+  omega
 
 /-- A bielliptic function field of genus at least six over a perfect exact constant field has a
 unique order-two subgroup with genus-one fixed field. -/
