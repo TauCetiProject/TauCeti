@@ -527,39 +527,17 @@ theorem ricciTensor_warpedProdTangentSpace
   set e := tangentSpaceProdEquiv (I := I) (J := J) p with he
   have hR := h.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace h₁ h₂ hk p
   rw [← he] at hR
-  let A := ((cov.curvatureTensor p).flip u).flip v
-  have hfst : LinearMap.fst ℝ (TangentSpace I p.1) (TangentSpace J p.2) ∘ₗ
-      e.toLinearEquiv.conj A ∘ₗ LinearMap.inl ℝ (TangentSpace I p.1) (TangentSpace J p.2) =
-      ((D₁.curvatureTensor p.1).flip (e u).1).flip (e v).1 -
-        (f p.1 * g₂ p.2 (e u).2 (e v).2) •
-          (D₁ (g₁.gradient f) p.1 : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1) := by
-    ext x
-    have := congrArg Prod.fst (hR (e.symm (x, 0)) u v)
-    simpa only [A, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearMap.coe_fst,
-      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.coe_symm_toLinearEquiv, LinearMap.coe_inl, Function.comp_apply,
-      LinearMap.flip_apply, LinearMap.sub_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply, map_zero, zero_apply, mul_zero, zero_smul,
-      add_zero] using this
-  have hsnd : LinearMap.snd ℝ (TangentSpace I p.1) (TangentSpace J p.2) ∘ₗ
-      e.toLinearEquiv.conj A ∘ₗ LinearMap.inr ℝ (TangentSpace I p.1) (TangentSpace J p.2) =
-      ((D₂.curvatureTensor p.2).flip (e u).2).flip (e v).2 -
-        g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1) •
-          (g₂ p.2 (e u).2 (e v).2 • LinearMap.id -
-            ((g₂ p.2).toBilinForm.flip (e v).2).smulRight (e u).2) -
-        (g₁ p.1 (D₁ (g₁.gradient f) p.1 (e u).1) (e v).1 / f p.1) • LinearMap.id := by
-    ext x
-    have := congrArg Prod.snd (hR (e.symm (0, x)) u v)
-    simpa only [A, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearMap.coe_snd,
-      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.coe_symm_toLinearEquiv, LinearMap.coe_inr, Function.comp_apply,
-      LinearMap.flip_apply, apply_gradient_right, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.id_coe, id_eq, LinearMap.coe_smulRight, LinearMap.BilinForm.flip_apply,
-      ContinuousLinearMap.toBilinForm_apply, ContinuousLinearEquiv.apply_symm_apply, map_zero,
-      zero_apply, zero_div, zero_smul, add_zero] using this
-  have htr : cov.ricciTensor p u v = LinearMap.trace ℝ _ (e.toLinearEquiv.conj A) := by
-    rw [ricciTensor_apply, LinearMap.trace_conj']
-  rw [htr, LinearMap.trace_prod, hfst, hsnd, ricciTensor_apply, ricciTensor_apply]
+  -- The diagonal blocks of `x ↦ R(x, u) v` on the tangent spaces of the base and of the fibre.
+  rw [ricciTensor_apply, LinearMap.trace_eq_add_of_linearEquiv_prod e.toLinearEquiv
+    (fA := ((D₁.curvatureTensor p.1).flip (e u).1).flip (e v).1 -
+      (f p.1 * g₂ p.2 (e u).2 (e v).2) •
+        (D₁ (g₁.gradient f) p.1 : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1))
+    (fC := ((D₂.curvatureTensor p.2).flip (e u).2).flip (e v).2 -
+      g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1) •
+        (g₂ p.2 (e u).2 (e v).2 • LinearMap.id -
+          ((g₂ p.2).toBilinForm.flip (e v).2).smulRight (e u).2) -
+      (g₁ p.1 (D₁ (g₁.gradient f) p.1 (e u).1) (e v).1 / f p.1) • LinearMap.id)
+    (fun x ↦ by simp [hR]) (fun x ↦ by simp [hR]), ricciTensor_apply, ricciTensor_apply]
   simp only [map_sub, map_smul, LinearMap.trace_id, LinearMap.trace_smulRight,
     TauCeti.finrank_tangentSpace, smul_eq_mul, LinearMap.BilinForm.flip_apply,
     ContinuousLinearMap.toBilinForm_apply]

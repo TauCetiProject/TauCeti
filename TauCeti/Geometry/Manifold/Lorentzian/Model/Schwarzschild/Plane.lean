@@ -21,14 +21,14 @@ import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
-# Static planes
+# Schwarzschild-type planes
 
-Let `U` be an open set of real numbers. The *static plane* of a function `F` is `ℝ × U`, with
-coordinates `(t, r)`, and the metric
+Let `U` be an open set of real numbers. The *Schwarzschild-type plane* of a function `F` is `ℝ × U`,
+with coordinates `(t, r)`, and the metric
 
 `g = -F(r) dt² + F(r)⁻¹ dr²`.
 
-The Schwarzschild plane is the case `F = 1 - 2m/r`. On a static plane
+The Schwarzschild plane is the case `F = 1 - 2m/r`. On a Schwarzschild-type plane
 
 `g(grad r, grad r) = F(r)` and `∇_v (grad r) = (F'(r) / 2) v`,
 
@@ -36,19 +36,23 @@ so the Hessian of `r` is `(F'/2) g`. Applying the curvature tensor to `grad r` g
 curvature `-F''(r) / 2`. These are the facts about the base that the curvature formulas for the
 warped product with metric `g + r² g_{S²}` require.
 
-The function `F` may have either sign, and is nonzero on `U` because `g` is nondegenerate.
+The function `F` may have either sign, and is nonzero on `U` because `g` is nondegenerate. Where
+`F > 0` the field `∂_t` is timelike and the metric is static; where `F < 0`, as in the region
+`r < 2m` for `F = 1 - 2m/r`, the field `∂_t` is spacelike.
 
 ## Main definitions
 
-* `TauCeti.Manifold.IsStaticPlane`: a nondegenerate metric on `ℝ × U` is `-F dt² + F⁻¹ dr²`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane`: a nondegenerate metric on `ℝ × U` is
+  `-F dt² + F⁻¹ dr²`.
 
 ## Main results
 
-* `TauCeti.Manifold.IsStaticPlane.ne_zero`: `F` does not vanish on `U`.
-* `TauCeti.Manifold.IsStaticPlane.apply_gradient_radius_gradient_radius`: `g(grad r, grad r) = F`.
-* `TauCeti.Manifold.IsStaticPlane.cov_gradient_radius`: the Hessian of `r`.
-* `TauCeti.Manifold.IsStaticPlane.curvatureTensor_eq_smul_apply_sub`: the plane has Gauss curvature
-  `-F'' / 2`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.ne_zero`: `F` does not vanish on `U`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.apply_gradient_radius_gradient_radius`:
+  `g(grad r, grad r) = F`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.cov_gradient_radius`: the Hessian of `r`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.curvatureTensor_eq_smul_apply_sub`: the plane has
+  Gauss curvature `-F'' / 2`.
 
 ## References
 
@@ -69,9 +73,10 @@ open ContMDiffNondegenerateMetric
 
 variable {U : Opens ℝ} {F : ℝ → ℝ} {k : ℕ∞ω}
 
-/-- The nondegenerate metric `g` on `ℝ × U`, with coordinates `(t, r)`, is the **static plane
-metric** `-F(r) dt² + F(r)⁻¹ dr²`. -/
-def IsStaticPlane
+/-- The nondegenerate metric `g` on `ℝ × U`, with coordinates `(t, r)`, is the
+**Schwarzschild-type plane metric** `-F(r) dt² + F(r)⁻¹ dr²`. The function `F` may have either
+sign, so `∂_t` need not be timelike. -/
+def IsSchwarzschildTypePlane
     (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ).prod 𝓘(ℝ)) (M := ℝ × U) k) (F : ℝ → ℝ) : Prop :=
   ∀ (p : ℝ × U) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p),
     g p v w =
@@ -86,10 +91,10 @@ def IsStaticPlane
 
 variable {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ).prod 𝓘(ℝ)) (M := ℝ × U) k}
 
-/-- A metric on `ℝ × U` is the static plane metric of `F` exactly when it is given by the formula
-`-F dt² + F⁻¹ dr²`. -/
-theorem isStaticPlane_iff :
-    IsStaticPlane g F ↔ ∀ (p : ℝ × U) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p),
+/-- A metric on `ℝ × U` is the Schwarzschild-type plane metric of `F` exactly when it is given
+by the formula `-F dt² + F⁻¹ dr²`. -/
+theorem isSchwarzschildTypePlane_iff :
+    IsSchwarzschildTypePlane g F ↔ ∀ (p : ℝ × U) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p),
       g p v w =
         -(F p.2 *
             (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 *
@@ -194,22 +199,23 @@ private abbrev gradRadius (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ).prod
     (p : ℝ × U) : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p :=
   g.gradient (fun p : ℝ × U ↦ (p.2 : ℝ)) p
 
-namespace IsStaticPlane
+namespace IsSchwarzschildTypePlane
 
-private theorem apply_eq (h : IsStaticPlane g F) (p : ℝ × U)
+private theorem apply_eq (h : IsSchwarzschildTypePlane g F) (p : ℝ × U)
     (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     g p v w = -(F p.2 * (tComp p v * tComp p w)) + (F p.2)⁻¹ * (rComp p v * rComp p w) :=
   h p v w
 
-/-- The function `F` of a static plane does not vanish, since the metric is nondegenerate. -/
-theorem ne_zero (h : IsStaticPlane g F) (r : U) : F r ≠ 0 := by
+/-- The function `F` of a Schwarzschild-type plane does not vanish, since the metric is
+nondegenerate. -/
+theorem ne_zero (h : IsSchwarzschildTypePlane g F) (r : U) : F r ≠ 0 := by
   intro hF
   have h0 : timeField ((0 : ℝ), r) = 0 := (g.nondegenerate ((0 : ℝ), r)).1 _ fun w ↦ by
     rw [ContinuousLinearMap.toBilinForm_apply, h.apply_eq, hF]
     simp
   simpa [h0] using tComp_timeField ((0 : ℝ), r)
 
-private theorem gradRadius_eq (h : IsStaticPlane g F) (p : ℝ × U) :
+private theorem gradRadius_eq (h : IsSchwarzschildTypePlane g F) (p : ℝ × U) :
     gradRadius g p = F p.2 • radialField p := by
   symm
   rw [eq_gradient_iff]
@@ -219,21 +225,21 @@ private theorem gradRadius_eq (h : IsStaticPlane g F) (p : ℝ × U) :
   field_simp [h.ne_zero p.2]
   ring
 
-private theorem tComp_gradRadius (h : IsStaticPlane g F) (p : ℝ × U) :
+private theorem tComp_gradRadius (h : IsSchwarzschildTypePlane g F) (p : ℝ × U) :
     tComp p (gradRadius g p) = 0 := by
   rw [h.gradRadius_eq, map_smul, tComp_radialField, smul_zero]
 
-private theorem rComp_gradRadius (h : IsStaticPlane g F) (p : ℝ × U) :
+private theorem rComp_gradRadius (h : IsSchwarzschildTypePlane g F) (p : ℝ × U) :
     rComp p (gradRadius g p) = F p.2 := by
   rw [h.gradRadius_eq, map_smul, rComp_radialField, smul_eq_mul, mul_one]
 
-/-- On a static plane `g(grad r, grad r) = F(r)`. -/
-theorem apply_gradient_radius_gradient_radius (h : IsStaticPlane g F) (p : ℝ × U) :
+/-- On a Schwarzschild-type plane `g(grad r, grad r) = F(r)`. -/
+theorem apply_gradient_radius_gradient_radius (h : IsSchwarzschildTypePlane g F) (p : ℝ × U) :
     g p (g.gradient (fun q ↦ (q.2 : ℝ)) p) (g.gradient (fun q ↦ (q.2 : ℝ)) p) = F p.2 := by
   rw [apply_gradient_left, mvfderiv_radius, h.rComp_gradRadius]
 
 /-- The fields `∂_t` and `grad r` span the tangent spaces. -/
-private theorem eq_smul_gradRadius_add_smul_timeField (h : IsStaticPlane g F) (p : ℝ × U)
+private theorem eq_smul_gradRadius_add_smul_timeField (h : IsSchwarzschildTypePlane g F) (p : ℝ × U)
     (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     v = (rComp p v / F p.2) • gradRadius g p + tComp p v • timeField p := by
   refine ext_comp ?_ ?_
@@ -243,7 +249,7 @@ private theorem eq_smul_gradRadius_add_smul_timeField (h : IsStaticPlane g F) (p
       smul_eq_mul, div_mul_cancel₀ _ (h.ne_zero p.2)]
 
 /-- The gradient of the radius is smooth when `F` is. -/
-private theorem contMDiff_gradRadius (h : IsStaticPlane g F) (hF : ContDiffOn ℝ ∞ F U) :
+private theorem contMDiff_gradRadius (h : IsSchwarzschildTypePlane g F) (hF : ContDiffOn ℝ ∞ F U) :
     CMDiff ∞ (T% (gradRadius g)) := by
   rw [show gradRadius g = fun p ↦ F p.2 • radialField p from funext h.gradRadius_eq]
   exact (hF.contMDiff_comp_subtypeVal.comp contMDiff_snd).smul_section contMDiff_radialField
@@ -254,7 +260,7 @@ variable {D : CovariantDerivative (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × ℝ)
   (fun p : ℝ × U ↦ TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p)}
 
 /-- `∇_{grad r} (grad r) = (F' / 2) grad r`. -/
-private theorem cov_gradRadius_gradRadius (h : IsStaticPlane g F) (hk : 1 ≤ k)
+private theorem cov_gradRadius_gradRadius (h : IsSchwarzschildTypePlane g F) (hk : 1 ≤ k)
     (hD : g.IsLeviCivitaConnection D) {p : ℝ × U} (hF : DifferentiableAt ℝ F p.2) :
     D (gradRadius g) p (gradRadius g p) = (deriv F p.2 / 2) • gradRadius g p := by
   have hsq : (fun q ↦ g q (gradRadius g q) (gradRadius g q)) = fun q : ℝ × U ↦ F q.2 :=
@@ -269,7 +275,7 @@ private theorem cov_gradRadius_gradRadius (h : IsStaticPlane g F) (hk : 1 ≤ k)
   ring_nf
 
 /-- `g(∇_{∂_t} ∂_t, ∂_r) = F' / 2`. -/
-private theorem apply_cov_timeField_timeField_radialField (h : IsStaticPlane g F)
+private theorem apply_cov_timeField_timeField_radialField (h : IsSchwarzschildTypePlane g F)
     (hD : g.IsLeviCivitaConnection D) {p : ℝ × U} (hF : DifferentiableAt ℝ F p.2) :
     g p (D timeField p (timeField p)) (radialField p) = deriv F p.2 / 2 := by
   have hK := hD.two_apply_eq_koszul (mdifferentiableAt_timeField p)
@@ -295,7 +301,7 @@ private theorem apply_cov_timeField_timeField_radialField (h : IsStaticPlane g F
   linarith
 
 /-- `∇_{∂_t} (grad r) = (F' / 2) ∂_t`. -/
-private theorem cov_gradRadius_timeField (h : IsStaticPlane g F) (hk : 1 ≤ k)
+private theorem cov_gradRadius_timeField (h : IsSchwarzschildTypePlane g F) (hk : 1 ≤ k)
     (hD : g.IsLeviCivitaConnection D) {p : ℝ × U} (hF : DifferentiableAt ℝ F p.2) :
     D (gradRadius g) p (timeField p) = (deriv F p.2 / 2) • timeField p := by
   have hr : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) 2 (fun p : ℝ × U ↦ (p.2 : ℝ)) p :=
@@ -322,8 +328,8 @@ private theorem cov_gradRadius_timeField (h : IsStaticPlane g F) (hk : 1 ≤ k)
   simp only [map_sub, map_add, map_smul, sub_apply, smul_apply, h1, h2, h3, h4, smul_eq_mul]
   ring
 
-/-- **The Hessian of the radius** on a static plane: `∇_v (grad r) = (F'(r) / 2) v`. -/
-theorem cov_gradient_radius (h : IsStaticPlane g F) (hk : 1 ≤ k)
+/-- **The Hessian of the radius** on a Schwarzschild-type plane: `∇_v (grad r) = (F'(r) / 2) v`. -/
+theorem cov_gradient_radius (h : IsSchwarzschildTypePlane g F) (hk : 1 ≤ k)
     (hD : g.IsLeviCivitaConnection D) {p : ℝ × U} (hF : DifferentiableAt ℝ F p.2)
     (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     D (g.gradient fun q ↦ (q.2 : ℝ)) p v = (deriv F p.2 / 2) • v := by
@@ -331,10 +337,10 @@ theorem cov_gradient_radius (h : IsStaticPlane g F) (hk : 1 ≤ k)
     h.cov_gradRadius_gradRadius hk hD hF, h.cov_gradRadius_timeField hk hD hF]
   module
 
-/-- **A static plane has Gauss curvature `-F''(r) / 2`**: if its Levi-Civita connection is smooth,
-then `R(u, v) w = (-F''(r) / 2) (g(v, w) u - g(u, w) v)`. -/
+/-- **A Schwarzschild-type plane has Gauss curvature `-F''(r) / 2`**: if its Levi-Civita
+connection is smooth, then `R(u, v) w = (-F''(r) / 2) (g(v, w) u - g(u, w) v)`. -/
 theorem curvatureTensor_eq_smul_apply_sub [ContMDiffCovariantDerivative D ∞]
-    (h : IsStaticPlane g F) (hk : 2 ≤ k) (hD : g.IsLeviCivitaConnection D)
+    (h : IsSchwarzschildTypePlane g F) (hk : 2 ≤ k) (hD : g.IsLeviCivitaConnection D)
     (hF : ContDiffOn ℝ ∞ F U) (p : ℝ × U) (u v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     D.curvatureTensor p u v w =
       (-(deriv (deriv F) p.2 / 2)) • (g p v w • u - g p u w • v) := by
@@ -355,6 +361,6 @@ theorem curvatureTensor_eq_smul_apply_sub [ContMDiffCovariantDerivative D ∞]
     apply_gradient_right, mvfderiv_radius, mvfderiv_radius]
   module
 
-end IsStaticPlane
+end IsSchwarzschildTypePlane
 
 end TauCeti.Manifold

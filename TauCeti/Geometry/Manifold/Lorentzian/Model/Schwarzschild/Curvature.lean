@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Schwarzschild
-public import TauCeti.Geometry.Manifold.Lorentzian.Model.StaticPlane
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.Schwarzschild.Plane
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
@@ -24,8 +24,9 @@ sphere. On the plane
 `g(grad r, grad r) = 1 - 2m/r` and `∇_v (grad r) = (m / r²) v`,
 
 so the Hessian of `r` is `(m / r²) g`, and the plane has Gauss curvature `2m / r³`. These are the
-formulas for a static plane `-F dt² + F⁻¹ dr²` (`TauCeti.Manifold.IsStaticPlane`) with
-`F = 1 - 2m/r`, for which `F' = 2m / r²` and `F'' = -4m / r³`.
+formulas for a Schwarzschild-type plane, with metric `-F dt² + F⁻¹ dr²`
+(`TauCeti.Manifold.IsSchwarzschildTypePlane`), in the case `F = 1 - 2m/r`, for which
+`F' = 2m / r²` and `F'' = -4m / r³`.
 
 In the formula for the Ricci tensor of a warped product the horizontal part is
 `2m / r³ - (2 / r) (m / r²) = 0` times the metric of `B`, and the vertical part is
@@ -34,8 +35,8 @@ that is, a solution of the vacuum Einstein equation with zero cosmological const
 
 ## Main results
 
-* `TauCeti.Manifold.isStaticPlane_schwarzschildBaseMetric`: the Schwarzschild plane is the static
-  plane of `F = 1 - 2m/r`.
+* `TauCeti.Manifold.isSchwarzschildTypePlane_schwarzschildBaseMetric`: the Schwarzschild plane
+  has the metric `-F dt² + F⁻¹ dr²` with `F = 1 - 2m/r`.
 * `TauCeti.Manifold.schwarzschildBaseMetric_apply_gradient_radius_gradient_radius`:
   `g(grad r, grad r) = 1 - 2m/r` on the Schwarzschild plane.
 * `TauCeti.Manifold.cov_gradient_radius_schwarzschildBaseMetric`: the Hessian of `r` on the
@@ -74,10 +75,10 @@ variable {m : ℝ} {k : ℕ∞ω}
 
 section Base
 
-/-- The Schwarzschild plane is the static plane of `F = 1 - 2m/r`. -/
-theorem isStaticPlane_schwarzschildBaseMetric (hm : 0 ≤ m) :
-    IsStaticPlane (schwarzschildBaseMetric hm k).val fun r ↦ 1 - 2 * m / r :=
-  isStaticPlane_iff.mpr fun p v w ↦ by
+/-- The Schwarzschild plane has the metric `-F dt² + F⁻¹ dr²` with `F = 1 - 2m/r`. -/
+theorem isSchwarzschildTypePlane_schwarzschildBaseMetric (hm : 0 ≤ m) :
+    IsSchwarzschildTypePlane (schwarzschildBaseMetric hm k).val fun r ↦ 1 - 2 * m / r :=
+  isSchwarzschildTypePlane_iff.mpr fun p v w ↦ by
     rw [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
 
 /-- The values of the metric of the Schwarzschild plane do not depend on the class in which it is
@@ -94,7 +95,7 @@ theorem schwarzschildBaseMetric_apply_gradient_radius_gradient_radius (hm : 0 �
         ((schwarzschildBaseMetric hm k).val.gradient (fun q ↦ (q.2 : ℝ)) p)
         ((schwarzschildBaseMetric hm k).val.gradient (fun q ↦ (q.2 : ℝ)) p) =
       1 - 2 * m / (p.2 : ℝ) :=
-  (isStaticPlane_schwarzschildBaseMetric hm).apply_gradient_radius_gradient_radius p
+  (isSchwarzschildTypePlane_schwarzschildBaseMetric hm).apply_gradient_radius_gradient_radius p
 
 variable {hm : 0 ≤ m}
   {D : CovariantDerivative (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × ℝ)
@@ -108,7 +109,7 @@ theorem cov_gradient_radius_schwarzschildBaseMetric
       (m / (p.2 : ℝ) ^ 2) • v := by
   have h := schwarzschildBaseMetric_val_apply_eq (k := k) hm ∞
   rw [gradient_eq_of_forall_apply_eq h,
-    (isStaticPlane_schwarzschildBaseMetric hm).cov_gradient_radius (by simp)
+    (isSchwarzschildTypePlane_schwarzschildBaseMetric hm).cov_gradient_radius (by simp)
       ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (((contDiffOn_one_sub_div_schwarzschildRadii hm 1).contDiffAt
       ((schwarzschildRadii m).isOpen.mem_nhds p.2.property)).differentiableAt (by simp)),
@@ -131,7 +132,8 @@ theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D 
     D.curvatureTensor p u v w = (2 * m / (p.2 : ℝ) ^ 3) •
       (schwarzschildBaseMetric hm k p v w • u - schwarzschildBaseMetric hm k p u w • v) := by
   have h := schwarzschildBaseMetric_val_apply_eq (k := k) hm ∞
-  rw [(isStaticPlane_schwarzschildBaseMetric hm).curvatureTensor_eq_smul_apply_sub (by simp)
+  rw [(isSchwarzschildTypePlane_schwarzschildBaseMetric hm).curvatureTensor_eq_smul_apply_sub
+    (by simp)
     ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (contDiffOn_one_sub_div_schwarzschildRadii hm ∞),
     deriv_deriv_one_sub_two_mul_div m (schwarzschildRadii_pos hm p.2).ne', ← h, ← h]

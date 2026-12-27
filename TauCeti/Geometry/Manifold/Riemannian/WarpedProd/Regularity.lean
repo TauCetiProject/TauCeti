@@ -83,10 +83,10 @@ theorem IsWarpedProduct.isContMDiffRiemannianBundle_fiber (h : IsWarpedProduct I
       (mfderiv J (I.prod J) (fun z : N ↦ (x, z)) y u) = (0, u) := by
     rw [mfderiv_prod_right, tangentSpaceProdEquiv_apply]
     exact ContinuousLinearMap.inr_apply u
-  rw [Pi.smul_apply, smul_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ← hgi, h.inner_eq, hd, hd,
-    inner_zero_left, zero_add, smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero 2 hx)]
+  simp only [Pi.smul_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.precomp_apply]
+  rw [← hgi, h.inner_eq, hd, hd]
+  simp [hx]
 
 end Metric
 
