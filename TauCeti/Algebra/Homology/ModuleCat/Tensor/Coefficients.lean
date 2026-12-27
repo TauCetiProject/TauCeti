@@ -437,8 +437,9 @@ theorem isSMulRegular_homologyCoefficients (hij : c.Rel i j) (hr : IsSMulRegular
   exact fun y z hyz ↦ hf ((hmap y).trans (hyz.trans (hmap z).symm))
 
 /-- Let `P` have flat terms. Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the
-`r`-power torsion of `N`. If homology with coefficients in `(N ⧸ T) ⧸ r` vanishes in degree `i`, then
-`r ^ k` kills the `r`-power torsion of homology with coefficients in `N` in the next degree `j`. -/
+`r`-power torsion of `N`. If homology with coefficients in `(N ⧸ T) ⧸ r` vanishes in degree `i`,
+then `r ^ k` kills the `r`-power torsion of homology with coefficients in `N` in the next degree
+`j`. -/
 theorem pow_smul_homologyCoefficients_eq_zero {k : ℕ} (hij : c.Rel i j)
     (hk : ∀ x : N, r ^ (k + 1) • x = 0 → r ^ k • x = 0)
     (h : IsZero ((P.homologyCoefficients i).obj
