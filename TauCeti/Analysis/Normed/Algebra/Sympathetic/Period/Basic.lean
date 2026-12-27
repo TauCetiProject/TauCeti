@@ -65,6 +65,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 * `TauCeti.SympatheticAlgebra.bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedMap`: the surjection
   `θ : B_dR⁺(Λ°) → Λ` (`TauCeti.bDeRhamPlusResidue`) is natural in `Λ`.
 * `TauCeti.SympatheticVectorSpace.mono_bDeRhamPlusToBDeRham`: `B_dR⁺ ⟶ B_dR` is a monomorphism.
+* `TauCeti.SympatheticVectorSpace.hom_ext_bDeRhamPlusToQuotientPow`: `B_dR⁺` is separated, that is,
+  a map into `B_dR⁺` is determined by its composites with the maps `B_dR⁺ ⟶ B_m`.
 * `TauCeti.SympatheticVectorSpace.isZero_bDeRhamPlusQuotientPow_zero`,
   `TauCeti.SympatheticVectorSpace.isIso_bDeRhamPlusQuotientPowTheta_one`: `B_0 = 0` and
   `B_1 ≅ 𝕍¹`.
@@ -183,6 +185,20 @@ instance epi_bDeRhamPlusToQuotientPow (m : ℕ) : Epi (bDeRhamPlusToQuotientPow.
     (ModuleCat.epi_iff_surjective _).mpr <| by
       simpa using Submodule.Quotient.mk_surjective _
   NatTrans.epi_of_epi_app _
+
+variable {p C} in
+/-- `B_dR⁺` is separated: a map of Vector Spaces into `B_dR⁺` is determined by its composites with
+the quotient maps `B_dR⁺ ⟶ B_m`. -/
+theorem hom_ext_bDeRhamPlusToQuotientPow {W : SympatheticVectorSpace.{u, v} p C}
+    {f g : W ⟶ bDeRhamPlus p C}
+    (h : ∀ m, f ≫ bDeRhamPlusToQuotientPow p C m = g ≫ bDeRhamPlusToQuotientPow p C m) :
+    f = g := by
+  ext Λ x
+  refine (IsHausdorff.eq_iff_smodEq
+    (I := RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p))).mpr fun m ↦ ?_
+  have := congr(($(h m).app Λ).hom x)
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+  simpa [Ideal.Quotient.eq] using this
 
 /-- The projection `B_n ⟶ B_m` for `m ≤ n`. -/
 noncomputable def bDeRhamPlusQuotientPowFactor {m n : ℕ} (h : m ≤ n) :
