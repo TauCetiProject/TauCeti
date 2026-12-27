@@ -23,10 +23,10 @@ every frequency `ξ` is replaced by its alias `ξ'`, the representative of `ξ` 
 
 `‖f(t) - lim_N S_N(t)‖ ≤ 2 ∫_{|ξ| > W} ‖G(ξ)‖ dξ`.
 
-The constant `2` is optimal. If `G` vanishes off the band the bound is `0`, which is the sampling
-theorem for the inverse Fourier transform of an integrable band-limited spectrum; compare
-`TauCeti.IsBandLimited.tendstoUniformly_samplingSum`, where the spectrum is square-integrable and
-the convergence is unconditional.
+The constant `2` is optimal. If `G` vanishes almost everywhere off the band the bound is
+`0`, which is the sampling theorem for the inverse Fourier transform of an integrable band-limited
+spectrum; compare `TauCeti.IsBandLimited.tendstoUniformly_samplingSum`, where the spectrum is
+square-integrable and the convergence is unconditional.
 
 The limit is taken along the symmetric index sets `{-N, …, N}`: for integrable `G` the series need
 not converge unconditionally.
@@ -37,7 +37,7 @@ not converge unconditionally.
   integral of `G` at the aliased frequencies.
 * `TauCeti.exists_tendsto_samplingSum_norm_sub_le`: Brown's bound for the aliasing error.
 * `TauCeti.exists_norm_fourierInv_sub_eq_two_mul_integral`: the constant `2` is attained.
-* `TauCeti.tendsto_samplingSum_fourierInv_of_forall_eq_zero`: the sampling theorem for an integrable
+* `TauCeti.tendsto_samplingSum_fourierInv_of_ae_eq_zero`: the sampling theorem for an integrable
   spectrum in the band.
 
 ## References
@@ -154,16 +154,17 @@ theorem exists_tendsto_samplingSum_norm_sub_le (hG : Integrable G) (hW : 0 < W) 
     rw [indicator_of_notMem h, hself, sub_self, norm_zero]
 
 /-- **The sampling theorem for an integrable spectrum in the band.** If `G` is integrable and
-vanishes for `|ξ| > W`, the symmetric sampling sums of `𝓕⁻ G` at rate `2W` converge to `𝓕⁻ G` at
-every real `t`. -/
-theorem tendsto_samplingSum_fourierInv_of_forall_eq_zero (hG : Integrable G) (hW : 0 < W)
-    (hs : ∀ ξ, W < |ξ| → G ξ = 0) (t : ℝ) :
+vanishes at almost every `ξ` with `|ξ| > W`, the symmetric sampling sums of `𝓕⁻ G` at rate `2W`
+converge to `𝓕⁻ G` at every real `t`. -/
+theorem tendsto_samplingSum_fourierInv_of_ae_eq_zero (hG : Integrable G) (hW : 0 < W)
+    (hs : ∀ᵐ ξ, W < |ξ| → G ξ = 0) (t : ℝ) :
     Tendsto (fun N : ℕ ↦ samplingSum W (𝓕⁻ G) (Finset.Icc (-(N : ℤ)) N) t) atTop
       (𝓝 (𝓕⁻ G t)) := by
   obtain ⟨L, hL, hle⟩ := exists_tendsto_samplingSum_norm_sub_le hG hW t
   have hset : MeasurableSet {ξ : ℝ | W < |ξ|} := measurableSet_lt measurable_const (by fun_prop)
-  rw [setIntegral_congr_fun hset (g := fun _ ↦ (0 : ℝ)) fun ξ hξ ↦ by simp [hs ξ hξ],
-    integral_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at hle
+  rw [setIntegral_congr_ae hset (g := fun _ ↦ (0 : ℝ))
+      (hs.mono fun ξ h hξ ↦ by rw [h hξ, norm_zero]), integral_zero, mul_zero, norm_le_zero_iff,
+    sub_eq_zero] at hle
   rwa [hle]
 
 /-- Integrating a function against the character `ξ ↦ 𝐞 (-ξt)` cut off to `(W, 3W]`, when the
