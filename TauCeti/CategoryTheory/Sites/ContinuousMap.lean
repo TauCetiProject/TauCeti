@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
+public import Mathlib.CategoryTheory.Subobject.MonoOver
 public import Mathlib.Topology.Category.TopCat.Yoneda
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.CategoryTheory.Sites.VTopology
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.CategoryTheory.Sites.LocallyInjective
 import TauCeti.Topology.Spectral.CompactOpenCovered
 
@@ -36,6 +38,10 @@ functorial in `G` for continuous homomorphisms.
 * `ContinuousMap.yonedaGrpSheafMap`: the morphism of sheaves of groups given by a continuous
   homomorphism. It is a monomorphism if the homomorphism is injective
   (`ContinuousMap.mono_yonedaGrpSheafMap`).
+* `ContinuousMap.yonedaGrpSheafSubgroupSubtype hF H`: the monomorphism from `X ↦ C(F X, H)` to
+  `X ↦ C(F X, G)`, for a subgroup `H` of `G`.
+* `ContinuousMap.yonedaGrpSheafSubgroupLevels hF hmono`: a monotone family of subgroups of `G`, as a
+  functor to the monomorphisms to `X ↦ C(F X, G)`.
 
 ## Main results
 
@@ -193,6 +199,32 @@ theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
   Sheaf.mono_of_injective _ fun X f g hfg ↦ ContinuousMap.ext fun x ↦ hφ <|
     (yonedaGrpSheafMap_hom_app_apply hG hH φ X f x).symm.trans <|
       (ContinuousMap.congr_fun hfg x).trans (yonedaGrpSheafMap_hom_app_apply hG hH φ X g x)
+
+section Subgroup
+
+variable (hF : ∀ (T : Type w') [TopologicalSpace T], Presheaf.IsSheaf J (yonedaPresheaf F T))
+
+/-- The inclusion of the sheaf of groups `X ↦ C(F X, H)` into `X ↦ C(F X, G)`, for a subgroup `H` of
+a topological group `G`. -/
+abbrev yonedaGrpSheafSubgroupSubtype (H : Subgroup G) :
+    yonedaGrpSheaf F H (hF H) ⟶ yonedaGrpSheaf F G (hF G) :=
+  yonedaGrpSheafMap (hF H) (hF G) (ContinuousMonoidHom.subgroupSubtype H)
+
+instance mono_yonedaGrpSheafSubgroupSubtype (H : Subgroup G) :
+    Mono (yonedaGrpSheafSubgroupSubtype hF H) :=
+  mono_yonedaGrpSheafMap _ _ H.subtype_injective
+
+/-- A monotone family of subgroups `H j` of `G`, as a functor to the monomorphisms to
+`X ↦ C(F X, G)`. -/
+@[expose, simps]
+def yonedaGrpSheafSubgroupLevels {ι : Type*} [Preorder ι] {H : ι → Subgroup G}
+    (hmono : Monotone H) : ι ⥤ MonoOver (yonedaGrpSheaf F G (hF G)) where
+  obj j := .mk (yonedaGrpSheafSubgroupSubtype hF (H j))
+  map a := MonoOver.homMk
+    (yonedaGrpSheafMap (hF _) (hF _) (ContinuousMonoidHom.subgroupInclusion (hmono a.le))) <| by
+    simp [← yonedaGrpSheafMap_comp]
+
+end Subgroup
 
 end Group
 
