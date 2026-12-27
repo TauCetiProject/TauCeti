@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.VerticalStrip
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Affine
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Topology.Compactness.Normed
@@ -72,8 +72,9 @@ private theorem eventually_kernel_le (P : FoxHParams) (u v : ℝ)
     exact ⟨C, h⟩)
   have hD := eventually_norm_prod_vertical_strip_le_exp (ι := ℂ × ℝ) u v
       (fun z => (Gamma z)⁻¹) (π / 2) (fun z a b => by
-    obtain ⟨C, _, K, h⟩ := exists_norm_inv_Gamma_add_vertical_strip_le z a b
-    exact ⟨C, K, 0, fun x hx t _ => h x hx t⟩)
+    obtain ⟨C, _, K, h⟩ := exists_norm_inv_Gamma_add_mul_le z 1 a b
+    refine ⟨C, K, 0, fun x hx t _ => ?_⟩
+    simpa using h (x + t * I) (by simpa using hx.1) (by simpa using hx.2))
   have h₁ := hN Prod.fst Prod.snd P.bTop (lt_add_of_pos_right _ he)
   have h₂ := hN (1 - ·.1) (-·.2) P.aTop (lt_add_of_pos_right _ he)
   have h₃ := hD (1 - ·.1) (-·.2) P.bBot (lt_add_of_pos_right _ he)
