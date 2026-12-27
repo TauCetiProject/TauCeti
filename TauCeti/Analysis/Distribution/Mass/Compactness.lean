@@ -101,6 +101,35 @@ theorem isCompact_image_coe_mass_le (C : ℝ≥0) :
     refine ⟨L.toStrongDual ∘L TestFunction.toBoundedContinuousFunctionCLM ℝ, ?_, rfl⟩
     exact (mass_le_iff_exists_extension _ C).2 ⟨L.toStrongDual, by simpa using hL, fun _ => rfl⟩
 
+/-- **Weak limits along an ultrafilter under a mass bound.** Real continuous linear functionals
+which eventually have mass at most a finite `C` converge on each test along an ultrafilter. By
+`Distribution.mass_le_liminf` the mass of the limit is at most the lower limit of the masses. -/
+theorem exists_tendsto_ultrafilter_of_mass_le {ι : Type*} (l : Ultrafilter ι)
+    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ᶠ i in l, mass (S i) ≤ C) :
+    ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ, ∀ φ, Filter.Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)) := by
+  lift C to ℝ≥0 using hC
+  obtain ⟨-, ⟨S', -, rfl⟩, hS'⟩ :=
+    (isCompact_image_coe_mass_le (Ω := Ω) (n := n) (F := F) C).ultrafilter_le_nhds'
+      (l.map fun i ↦ ⇑(S i)) (hS.mono fun i hi ↦ ⟨S i, hi, rfl⟩)
+  exact ⟨S', tendsto_pi_nhds.1 hS'⟩
+
+/-- **The support of a weak limit**: if `Sᵢ φ → S φ` for every test `φ`, and the supports of the
+`Sᵢ` eventually lie in every thickening of a compact set `K`, then the support of `S` lies in `K`.
+-/
+theorem dsupport_subset_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
+    (h : ∀ φ, Filter.Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ))) {K : Set E} (hK : IsCompact K)
+    (hS : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ K) : dsupport S' ⊆ K := by
+  have hvan : IsVanishingOn S' Kᶜ := by
+    intro φ hφ
+    obtain ⟨δ, hδ, hδφ⟩ := hK.exists_thickening_subset_open (isClosed_tsupport φ).isOpen_compl
+      fun y hy hyφ ↦ hφ hyφ hy
+    refine tendsto_nhds_unique (h φ) (tendsto_const_nhds.congr' ((hS δ hδ).mono fun i hi ↦ ?_))
+    exact (map_eq_zero_of_disjoint_dsupport (S i)
+      (disjoint_left.2 fun x hx hxS ↦ hδφ (hi hxS) hx)).symm
+  have h := (hvan.disjoint_dsupport hK.isClosed.isOpen_compl).subset_compl_left
+  rwa [compl_compl] at h
+
 /-- The evaluation functions of real continuous linear functionals with mass at most
 `C` and distributional support in a closed set `K` form a compact set in the product
 topology. The closed set `K` need not be compact. -/

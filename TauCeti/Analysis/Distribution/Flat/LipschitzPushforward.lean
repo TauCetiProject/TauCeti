@@ -418,6 +418,17 @@ theorem lipschitzPushforward_congr {f' : E → E'} (h : EqOn f f' (dsupport T)) 
     exact (key h.symm hT hχ hg hgf hgL).symm
   rw [lipschitzPushforward, lipschitzPushforward, dite_eq_right hf, dite_eq_right hf']
 
+/-- The pushforward along the identity is the current itself. -/
+theorem lipschitzPushforward_id (hT : IsNormal T) [FiniteDimensional ℝ E]
+    (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) :
+    lipschitzPushforward T id = T := by
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
+  rw [lipschitzPushforward_eq_comp_cutoffPullbackCLM hT hχ contDiffOn_id]
+  ext ω
+  refine map_eq_map_of_eventuallyEq T (hχ.mono fun x hx ↦ ?_)
+  ext v
+  simp [hx]
+
 section SmoothNearSupport
 
 variable [FiniteDimensional ℝ E]
