@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
-public import Mathlib.Geometry.RingedSpace.PresheafedSpace.HasColimits
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
-import Mathlib.Topology.Sheaves.SheafCondition.Sites
 import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.HasColimits
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
@@ -21,7 +20,8 @@ Let `φ` be an automorphism of a presheafed space `X` with values in a category 
 and let `q : X ⟶ Z` be its quotient, that is, a coequalizer of `𝟙 X` and `φ`. This file describes
 `Z` without choosing a construction of the coequalizer: every statement takes the colimit property
 of `q` as a hypothesis, so it applies to Mathlib's `coequalizer (𝟙 X) φ` as well as to a quotient
-built by hand.
+built by hand. The statements about points need only that the forgetful functor to topological
+spaces preserves the coequalizer, which holds when `C` has equalizers.
 
 * The points of `Z` are the orbits of the integer powers of `φ`, and `q` is an open quotient map.
 * The sections of `𝒪_Z` over `U` are the `φ`-invariant sections of `𝒪_X` over `q⁻¹ U`.
@@ -43,6 +43,8 @@ powers can be taken in the form in which they are known in an application.
   orbits of `φ`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenQuotientMap_base_of_isColimit`: `q` is an open quotient
   map.
+* `AlgebraicGeometry.PresheafedSpace.injOn_base_of_isWanderingOpen`: `q` is injective on a
+  wandering open.
 * `AlgebraicGeometry.PresheafedSpace.isIso_appLE_of_isWanderingOpen`: over the image of a wandering
   open `V`, the sections of `𝒪_Z` are the sections of `𝒪_X` over `V`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen`: wandering
@@ -52,6 +54,10 @@ powers can be taken in the form in which they are known in an application.
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1, where
   the relative Fargues–Fontaine curve is formed as such a quotient.
+* The theorem on sections over wandering opens, and its proof by gluing the transports of a section
+  to the translates of the open, generalize the original formalization of
+  `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict` for the `p`-typical Fargues–Fontaine curve,
+  in `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.WindowSections`.
 -/
 
 public section
@@ -73,13 +79,13 @@ private noncomputable abbrev aut (φ : X ⟶ X) [IsIso φ] : Aut X := .of (asIso
 
 section Points
 
-variable [HasEqualizers C] {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
+variable [PreservesColimit (parallelPair (𝟙 X) φ) (forget C)] {w : 𝟙 X ≫ q = φ ≫ q}
+  (hq : IsColimit (Cofork.ofπ q w))
 include hq
 
 /-- The underlying space of the quotient is the quotient of the underlying space. -/
 private noncomputable def isColimitBase :
     IsColimit (Cofork.ofπ (f := 𝟙 (X : TopCat)) (g := φ.base) q.base (congrArg Hom.base w)) :=
-  haveI := hasLimitsOfShape_of_equivalence (C := C) walkingParallelPairOpEquiv
   isColimitMapCoconeCoforkEquiv (forget C) w (isColimitOfPreserves (forget C) hq)
 
 variable {e : X ≃ₜ X} (he : ⇑φ.base = e)
@@ -124,7 +130,33 @@ theorem isOpenQuotientMap_base_of_isColimit : IsOpenQuotientMap q.base := by
   rw [this]
   exact isOpen_iUnion fun n ↦ (e ^ n).continuous.isOpen_preimage _ hV
 
+/-- The projection to the quotient is injective on a wandering open. -/
+theorem injOn_base_of_isWanderingOpen {V : Set X} (hV : IsWanderingOpen e V) :
+    Set.InjOn q.base V := by
+  intro x hx y hy hxy
+  obtain ⟨n, rfl⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
+  by_contra hn
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hn rfl
+  exact Set.disjoint_left.mp
+    ((e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2 n hn0) hx hy
+
+/-- A wandering open embeds as an open subspace of the quotient. -/
+private theorem isOpenEmbedding_ofRestrict_comp_base {V : Opens X} (hV : IsWanderingOpen e V) :
+    IsOpenEmbedding (X.ofRestrict V.isOpenEmbedding ≫ q).base :=
+  (isOpenQuotientMap_base_of_isColimit hq he).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_base_of_isColimit hq he).continuous.continuousOn V.isOpen
+    (injOn_base_of_isWanderingOpen hq he hV)
+
 end Points
+
+/-- If `C` has equalizers, the points of a coequalizer of presheafed spaces are the coequalizer of
+the points. -/
+private theorem preservesColimit_forget [HasEqualizers C] (φ : X ⟶ X) :
+    PreservesColimit (parallelPair (𝟙 X) φ) (forget C) :=
+  have := hasLimitsOfShape_of_equivalence (C := C) walkingParallelPairOpEquiv
+  inferInstance
 
 /-! ### Sections over the quotient -/
 
@@ -133,102 +165,20 @@ section Sections
 /-- The preimage in `X` of an open subset of the quotient is stable under `φ`. -/
 theorem map_base_obj_le_of_comp_eq (w : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
     (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
-  fun x hx ↦ (congr($(congrArg Hom.base w) x) ▸ hx : q.base (φ.base x) ∈ U)
+  -- the preimage under the identity is the open itself by definition
+  map_base_obj_le_map_base_obj_of_comp_eq w U
 
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
 `φ`-invariant. -/
 @[reassoc]
 theorem c_app_comp_appLE_of_comp_eq (w : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
     q.c.app (op U) ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq w U) = q.c.app (op U) := by
-  rw [Hom.app_eq_appLE, Hom.appLE_comp_appLE]
-  exact Hom.congr_appLE (w.symm.trans (Category.id_comp q)) _ _
-
-section Coequalizer
-
-variable [HasLimitsOfShape WalkingParallelPairᵒᵖ C]
-
-private theorem mono_coequalizer_π_c_app (U : Opens (coequalizer (𝟙 X) φ).carrier) :
-    Mono ((coequalizer.π (𝟙 X) φ).c.app (op U)) := by
-  refine ⟨fun a b hab ↦ ?_⟩
-  rw [← cancel_mono (colimitPresheafObjIsoComponentwiseLimit _ U).hom]
-  have h : (a ≫ (colimitPresheafObjIsoComponentwiseLimit _ U).hom) ≫ limit.π _ (op .one) =
-      (b ≫ (colimitPresheafObjIsoComponentwiseLimit _ U).hom) ≫ limit.π _ (op .one) := by
-    rw [Category.assoc, Category.assoc, colimitPresheafObjIsoComponentwiseLimit_hom_π]
-    exact hab
-  refine limit.hom_ext fun j ↦ ?_
-  match j with
-  | op .one => exact h
-  | op .zero =>
-    rw [← limit.w (componentwiseDiagram _ U) (Quiver.Hom.op WalkingParallelPairHom.left),
-      ← Category.assoc, ← Category.assoc, h]
-
-private theorem exists_comp_coequalizer_π_c_app_eq (U : Opens (coequalizer (𝟙 X) φ).carrier)
-    {T : C} (s : T ⟶ X.presheaf.obj (op ((Opens.map (coequalizer.π (𝟙 X) φ).base).obj U)))
-    (hs : s ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq (coequalizer.condition _ _) U) = s) :
-    ∃ t, t ≫ (coequalizer.π (𝟙 X) φ).c.app (op U) = s := by
-  let D := componentwiseDiagram (parallelPair (𝟙 X) φ) U
-  have h : s ≫ D.map (Quiver.Hom.op WalkingParallelPairHom.left) =
-      s ≫ D.map (Quiver.Hom.op WalkingParallelPairHom.right) := by
-    -- on objects and morphisms, `componentwiseDiagram` is given by the maps on sections of `𝟙 X`
-    -- and `φ`, followed by restriction along an equality of opens
-    have hD {f : X ⟶ X} (hf) : f.c.app _ ≫ X.presheaf.map (eqToHom hf) = f.appLE
-        ((Opens.map (coequalizer.π (𝟙 X) φ).base).obj U)
-        ((Opens.map (colimit.ι (parallelPair (𝟙 X) φ) .zero).base).obj U) (eqToHom hf).unop.le :=
-      (Hom.appLE_def _ _ _ _).symm
-    have hl := hD (f := 𝟙 X) (congrArg op (by
-      rw [← colimit.w (parallelPair (𝟙 X) φ) WalkingParallelPairHom.left]; rfl))
-    have hr := hD (f := φ) (congrArg op (by
-      rw [← colimit.w (parallelPair (𝟙 X) φ) WalkingParallelPairHom.right]; rfl))
-    refine (congrArg _ hl).trans (Eq.trans ?_ (congrArg _ hr).symm)
-    rw [Hom.id_appLE]
-    conv_lhs => rw [← hs]
-    exact (Category.assoc _ _ _).trans (congrArg (s ≫ ·) (Hom.appLE_map _ _ _))
-  let c : Cone D :=
-    { pt := T
-      π :=
-        { app j := match j with
-            | op .one => s
-            | op .zero => s ≫ D.map (Quiver.Hom.op WalkingParallelPairHom.left)
-          naturality := by
-            rintro ⟨_ | _⟩ ⟨_ | _⟩ ⟨_ | _ | _⟩
-            · exact (Category.id_comp _).trans ((D.map_id _).symm ▸ (Category.comp_id _).symm)
-            · exact Category.id_comp _
-            · exact (Category.id_comp _).trans h
-            · exact (Category.id_comp _).trans ((D.map_id _).symm ▸ (Category.comp_id _).symm) } }
-  refine ⟨limit.lift D c ≫ (colimitPresheafObjIsoComponentwiseLimit _ U).inv, ?_⟩
-  refine (Category.assoc _ _ _).trans ((congrArg _
-    (colimitPresheafObjIsoComponentwiseLimit_inv_ι_app _ U .one)).trans ?_)
-  exact limit.lift_π c (op .one)
-
-end Coequalizer
+  refine (c_app_comp_appLE_eq_of_comp_eq w U).symm.trans ?_
+  rw [Hom.id_appLE]
+  exact (congrArg (_ ≫ ·) (X.presheaf.map_id _)).trans (Category.comp_id _)
 
 variable [HasEqualizers C] {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
 include hq
-
-/-- The maps on sections of the projection onto the quotient are monomorphisms. -/
-private theorem mono_c_app_of_isColimit (U : Opens Z) : Mono (q.c.app (op U)) := by
-  have := hasLimitsOfShape_of_equivalence (C := C) walkingParallelPairOpEquiv
-  obtain ⟨i, rfl⟩ : ∃ i : coequalizer (𝟙 X) φ ≅ Z, coequalizer.π _ _ ≫ i.hom = q :=
-    ⟨colimit.isoColimitCocone ⟨_, hq⟩, colimit.isoColimitCocone_ι_hom ⟨_, hq⟩ .one⟩
-  have := mono_coequalizer_π_c_app ((Opens.map i.hom.base).obj U)
-  rw [Hom.app_eq_appLE, Hom.comp_appLE]
-  have := Hom.app_eq_appLE (coequalizer.π (𝟙 X) φ) ((Opens.map i.hom.base).obj U) ▸ this
-  exact @mono_comp _ _ _ _ _ (i.hom.c.app (op U)) inferInstance _ this
-
-/-- Every invariant section of `𝒪_X` over the preimage of `U` comes from a section of the quotient
-over `U`. -/
-private theorem exists_comp_c_app_eq_of_isColimit (U : Opens Z) {T : C}
-    (s : T ⟶ X.presheaf.obj (op ((Opens.map q.base).obj U)))
-    (hs : s ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq w U) = s) :
-    ∃ t : T ⟶ Z.presheaf.obj (op U), t ≫ q.c.app (op U) = s := by
-  have := hasLimitsOfShape_of_equivalence (C := C) walkingParallelPairOpEquiv
-  obtain ⟨i, rfl⟩ : ∃ i : coequalizer (𝟙 X) φ ≅ Z, coequalizer.π _ _ ≫ i.hom = q :=
-    ⟨colimit.isoColimitCocone ⟨_, hq⟩, colimit.isoColimitCocone_ι_hom ⟨_, hq⟩ .one⟩
-  obtain ⟨t, ht⟩ := exists_comp_coequalizer_π_c_app_eq ((Opens.map i.hom.base).obj U) s hs
-  refine ⟨t ≫ inv (i.hom.c.app (op U)), ?_⟩
-  rw [Hom.app_eq_appLE] at ht
-  rw [Hom.app_eq_appLE (_ ≫ _), Hom.comp_appLE, Category.assoc]
-  exact (congrArg (t ≫ ·) (IsIso.inv_hom_id_assoc (i.hom.c.app (op U)) _)).trans ht
 
 /-- **The sections of the quotient are the invariant sections**: over an open `U` of the quotient of
 `X` by `φ`, the sections of `𝒪_Z` are the equalizer of the identity and `φ` on the sections of
@@ -236,11 +186,12 @@ private theorem exists_comp_c_app_eq_of_isColimit (U : Opens Z) {T : C}
 noncomputable def isLimitSectionsFork (U : Opens Z) :
     IsLimit (Fork.ofι (f := 𝟙 _) (g := φ.appLE _ _ (map_base_obj_le_of_comp_eq w U))
       (q.c.app (op U)) ((Category.comp_id _).trans (c_app_comp_appLE_of_comp_eq w U).symm)) :=
-  have := mono_c_app_of_isColimit hq U
-  have h (s : Fork (𝟙 _) (φ.appLE _ _ (map_base_obj_le_of_comp_eq w U))) :=
-    exists_comp_c_app_eq_of_isColimit hq U s.ι (s.condition.symm.trans (Category.comp_id _))
-  Fork.IsLimit.mk _ (fun s ↦ (h s).choose) (fun s ↦ (h s).choose_spec)
-    (fun s _ hm ↦ (cancel_mono (q.c.app (op U))).mp (hm.trans (h s).choose_spec.symm))
+  have h : (𝟙 X : X ⟶ X).appLE _ _ le_rfl = 𝟙 (X.presheaf.obj (op ((Opens.map q.base).obj U))) :=
+    (Hom.appLE_eq_app _ _).trans ((id_c_app _ _).trans (X.presheaf.map_id _))
+  by
+    refine IsLimit.equivOfNatIsoOfIso (parallelPair.eqOfHomEq h rfl) _ _ ?_
+      (isLimitSectionsForkOfIsColimitCofork hq U)
+    exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 end Sections
 
@@ -256,18 +207,16 @@ private noncomputable abbrev translate (φ : X ⟶ X) [IsIso φ] (V : Opens X) (
 
 private theorem mem_translate (he : ⇑φ.base = e) {k : ℤ} {x : X} :
     x ∈ translate φ V k ↔ (e ^ k) x ∈ V := by
-  rw [← coe_base_zpow (aut φ) he]
+  rw [← (aut φ).coe_base_zpow he]
   rfl
 
 private theorem disjoint_translate (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {i j : ℤ}
     (hij : i ≠ j) : translate φ V i ⊓ translate φ V j = ⊥ := by
-  refine Opens.ext (Set.disjoint_iff_inter_eq_empty.mp (Set.disjoint_left.mpr fun x hi hj ↦ ?_))
-  have h := (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2 (i - j)
-    (sub_ne_zero.mpr hij)
-  have hj' : (e ^ j) x ∈ (V : Set X) := (mem_translate he).mp hj
-  refine Set.disjoint_left.mp h ?_ hj'
-  rw [Set.mem_preimage, ← Homeomorph.mul_apply, ← zpow_add, sub_add_cancel]
-  exact (mem_translate he).mp hi
+  have h : Disjoint (⇑(e ^ i) ⁻¹' (V : Set X)) (⇑(e ^ j) ⁻¹' (V : Set X)) := by
+    simpa [Function.onFun, zpow_neg, ← Homeomorph.inv_def, Homeomorph.image_symm] using
+      (e.isWanderingOpen_iff_pairwise_disjoint_zpow.mp hV).2 (neg_injective.ne hij)
+  exact Opens.ext (Set.disjoint_iff_inter_eq_empty.mp (Set.disjoint_left.mpr fun x hi hj ↦
+    Set.disjoint_left.mp h ((mem_translate he).mp hi) ((mem_translate he).mp hj)))
 
 /-- The translates of `V` lie over the image of `V` in the quotient. -/
 private theorem translate_le (w : 𝟙 X ≫ q = φ ≫ q) {U : Opens Z}
@@ -298,6 +247,7 @@ private theorem ofArrows_translate_mem (he : ⇑φ.base = e) {U : Opens Z}
     (hVU : V ≤ (Opens.map q.base).obj U) (hU : (U : Set Z) ⊆ q.base '' V) :
     Sieve.ofArrows _ (fun k ↦ homOfLE (translate_le w hVU k)) ∈
       Opens.grothendieckTopology _ ((Opens.map q.base).obj U) := fun x hx ↦ by
+  have := preservesColimit_forget φ
   obtain ⟨y, hy, hxy⟩ : q.base x ∈ q.base '' V := hU hx
   obtain ⟨k, hk⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
   exact ⟨_, homOfLE (translate_le w hVU k), Sieve.ofArrows_mk _ _ k,
@@ -313,7 +263,7 @@ private theorem mono_appLE (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) {U : 
     exact Hom.congr_appLE
       ((aut φ).zpow_asIso_hom_comp_eq (w.symm.trans (Category.id_comp q)) k).symm _ _
   refine ⟨fun a b hab ↦ ?_⟩
-  have := mono_c_app_of_isColimit hq U
+  have := mono_c_app_of_isColimit_cofork hq U
   rw [← cancel_mono (q.c.app (op U))]
   refine hX.hom_ext_ofArrows _ (ofArrows_translate_mem hq he hVU hU) fun k ↦ ?_
   refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
@@ -342,7 +292,8 @@ private theorem exists_comp_appLE_eq_id (hX : X.presheaf.IsSheaf) (he : ⇑φ.ba
       ← Hom.map_appLE φ hle (homOfLE (translate_le w hVU (k - 1))).op, reassoc_of% hs,
       Hom.appLE_comp_appLE]
     exact Hom.congr_appLE hk _ _
-  obtain ⟨t, ht⟩ := exists_comp_c_app_eq_of_isColimit hq U s hinv
+  obtain ⟨t, ht⟩ : ∃ t, t ≫ q.c.app (op U) = s :=
+    ⟨_, Fork.IsLimit.lift_ι' (isLimitSectionsFork hq U) s ((Category.comp_id s).trans hinv.symm)⟩
   have h0 : V ≤ translate φ V 0 := fun x hx ↦ (mem_translate he).mpr hx
   -- restriction to `V` factors through the translate `φ⁰ V`, as the opens of `X` form a poset
   have hfac : (homOfLE hVU).op = (homOfLE (translate_le w hVU 0)).op ≫ (homOfLE h0).op :=
@@ -367,34 +318,17 @@ theorem isIso_appLE_of_isWanderingOpen (hX : X.presheaf.IsSheaf) (he : ⇑φ.bas
   have : IsSplitEpi (q.appLE U V hVU) := .mk' ⟨t, ht⟩
   exact isIso_of_mono_of_isSplitEpi _
 
-/-- The projection to the quotient is injective on a wandering open. -/
-theorem injOn_base_of_isWanderingOpen (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) :
-    Set.InjOn q.base V := by
-  intro x hx y hy hxy
-  obtain ⟨n, rfl⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
-  by_contra hn
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact hn rfl
-  have h := disjoint_translate (φ := φ) he hV hn0
-  exact h.le ⟨(mem_translate he).mpr hx, (mem_translate he).mpr hy⟩
-
-/-- A wandering open embeds as an open subspace of the quotient. -/
-private theorem isOpenEmbedding_ofRestrict_comp_base (he : ⇑φ.base = e)
-    (hV : IsWanderingOpen e V) :
-    IsOpenEmbedding (X.ofRestrict V.isOpenEmbedding ≫ q).base :=
-  (isOpenQuotientMap_base_of_isColimit hq he).isOpenMap.isOpenEmbedding_domRestrict
-    (isOpenQuotientMap_base_of_isColimit hq he).continuous.continuousOn V.isOpen
-    (injOn_base_of_isWanderingOpen hq he hV)
-
 /-- **Wandering opens are charts of the quotient.** Let `q : X ⟶ Z` be the quotient of `X` by an
 automorphism `φ`, with `𝒪_X` a sheaf. If `V` is a wandering open, then `V ⟶ X ⟶ Z` is an open
 immersion. -/
 theorem isOpenImmersion_ofRestrict_comp_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) :
     IsOpenImmersion (X.ofRestrict V.isOpenEmbedding ≫ q) where
-  base_open := isOpenEmbedding_ofRestrict_comp_base hq he hV
+  base_open :=
+    have := preservesColimit_forget φ
+    isOpenEmbedding_ofRestrict_comp_base hq he hV
   c_iso W := by
+    have := preservesColimit_forget φ
     -- the open `V'` of `X` over which the sections of the restriction of `X` to `V` are computed
     let U : Opens Z := (isOpenEmbedding_ofRestrict_comp_base hq he hV).functor.obj W
     let V' : Opens X := V.isOpenEmbedding.functor.obj
@@ -409,6 +343,8 @@ theorem isOpenImmersion_ofRestrict_comp_of_isWanderingOpen (hX : X.presheaf.IsSh
       rintro _ ⟨x, hx, rfl⟩
       exact ⟨x.val, ⟨x, ⟨x, hx, rfl⟩, rfl⟩, rfl⟩)
     rw [Hom.appLE_def] at this
+    rw [comp_c_app, ofRestrict_c_app]
+    -- morphisms of opens are unique, so the two restrictions to `V'` agree
     exact this
 
 end Wandering

@@ -88,29 +88,6 @@ local notation "W" => RamifiedWittVector π
 
 /-! ### `𝒴` as a pre-adic space -/
 
-variable (π) in
-/-- `𝒴` is contained in `Spa(W_π(R), W_π(R))`. -/
-theorem ramifiedSpaY_subset_spa (ϖ : R) : ramifiedSpaY π ϖ ⊆ spa (⊤ : Subring (W R)) :=
-  fun v hv ↦ ((mem_ramifiedSpaY_iff ϖ v).mp hv).1
-
-variable (π) in
-/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))`, as a morphism of topological spaces. -/
-def ramifiedSpaYInclusion (ϖ : R) :
-    TopCat.of (ramifiedSpaY π ϖ) ⟶ TopCat.of (spa (⊤ : Subring (W R))) :=
-  TopCat.ofHom ⟨Set.inclusion (ramifiedSpaY_subset_spa π ϖ), continuous_inclusion _⟩
-
-/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))` does not change the underlying valuation. -/
-@[simp]
-theorem ramifiedSpaYInclusion_apply_val (ϖ : R) (y : ramifiedSpaY π ϖ) :
-    (ramifiedSpaYInclusion π ϖ y).val = y.val :=
-  (rfl)
-
-variable (π) in
-/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))` is an open embedding. -/
-theorem isOpenEmbedding_ramifiedSpaYInclusion (ϖ : R) :
-    IsOpenEmbedding (ramifiedSpaYInclusion π ϖ) :=
-  IsOpenEmbedding.inclusion (ramifiedSpaY_subset_spa π ϖ) (isOpen_val_preimage_ramifiedSpaY π ϖ)
-
 variable [IsTopologicalRing (RamifiedWittVector π R)] {ϖ : R}
   (P : PairOfDefinition (RamifiedWittVector π R))
   (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
@@ -141,11 +118,17 @@ def ramifiedSpaYι : ramifiedSpaYPreAdicSpace P hI ⟶ ramifiedSpaPreAdicSpace P
 instance : PreAdicSpace.IsOpenImmersion (ramifiedSpaYι P hI) :=
   PreAdicSpace.IsOpenImmersion.ofRestrict _ (isOpenEmbedding_ramifiedSpaYInclusion π ϖ)
 
+/-- `ramifiedSpaYι` is the inclusion of the restriction of `Spa(W_π(R), W_π(R))` to `𝒴`, on
+sections as well as on points. -/
+theorem ramifiedSpaYι_eq_ofRestrict : ramifiedSpaYι P hI =
+    (ramifiedSpaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_ramifiedSpaYInclusion π ϖ) :=
+  (rfl)
+
 /-- On points, `ramifiedSpaYι` does not change the underlying valuation. -/
 @[simp]
 theorem ramifiedSpaYι_base_apply_val (y : ramifiedSpaY π ϖ) :
     ((ramifiedSpaYι P hI).base y).val = y.val :=
-  (rfl)
+  ramifiedSpaYInclusion_apply_val ϖ y
 
 /-! ### Frobenius -/
 
@@ -175,6 +158,27 @@ theorem ramifiedSpaFrobeniusIso_hom_base :
         (fun _ _ ↦ Subring.mem_top _) :=
   presentationLimitPreAdicSpaceComapIso_hom_base ..
 
+/-- The morphism of presheafed spaces underlying Frobenius of `Spa(W_π(R), W_π(R))` is, on points,
+pullback along Frobenius of `W_π(R)` and, on sections, the transport of the structure presheaf along
+the Frobenius automorphism of `W_π(R)`. -/
+theorem ramifiedSpaFrobeniusIso_hom_toHom :
+    (ramifiedSpaFrobeniusIso P hI hπ hR).hom.toHom =
+      ({ base := spaComapTopHom (frobenius : W R →ₐ[O] W R).toRingHom (continuous_frobenius hI)
+          (fun _ _ ↦ Subring.mem_top _)
+         c := (presentationLimitPresheafIsoPushforward (P := P) (P' := P)
+          (Aplus := (⊤ : Subring (W R))) (Bplus := ⊤) (frobenius : W R →ₐ[O] W R).toRingHom
+          (continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+          ((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm : W R ≃ₐ[O] W R).toRingHom
+          (continuous_frobeniusEquiv_symm hI hπ hR)
+          (fun a ↦ (congrArg _ (frobeniusEquiv_apply hπ hR a).symm).trans
+            ((RamifiedWittVector.frobeniusEquiv hπ hR).symm_apply_apply a))
+          (fun b ↦ (frobeniusEquiv_apply hπ hR _).symm.trans
+            ((RamifiedWittVector.frobeniusEquiv hπ hR).apply_symm_apply b))
+          (fun _ _ ↦ Subring.mem_top _)).hom } :
+        (ramifiedSpaPreAdicSpace P hI).toPresheafedSpace ⟶
+          (ramifiedSpaPreAdicSpace P hI).toPresheafedSpace) :=
+  presentationLimitPreAdicSpaceComapIso_hom_toHom ..
+
 /-- On points, the inclusion of `𝒴` intertwines Frobenius on `Spa(W_π(R), W_π(R))` with the
 Frobenius homeomorphism of `𝒴`. -/
 private theorem ramifiedSpaYι_comp_base_apply (y : ramifiedSpaY π ϖ) :
@@ -182,7 +186,9 @@ private theorem ramifiedSpaYι_comp_base_apply (y : ramifiedSpaY π ϖ) :
       (ramifiedSpaYι P hI).base (ramifiedFrobeniusHomeomorph hI hπ hR y) :=
   Subtype.ext ((congrArg (fun f ↦ (f ((ramifiedSpaYι P hI).base y)).val)
     (ramifiedSpaFrobeniusIso_hom_base P hI hπ hR)).trans
-      ((spaComap_val ..).trans (ramifiedFrobeniusHomeomorph_apply_val hI hπ hR y).symm))
+      ((spaComap_val ..).trans <| (congrArg _ (ramifiedSpaYι_base_apply_val P hI y)).trans <|
+        (ramifiedFrobeniusHomeomorph_apply_val hI hπ hR y).symm.trans
+          (ramifiedSpaYι_base_apply_val P hI _).symm))
 
 /-- **Frobenius as an automorphism of the pre-adic space `𝒴`**: the restriction of
 `ramifiedSpaFrobeniusIso` (`ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι`), which carries `𝒴`
@@ -221,10 +227,6 @@ theorem nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base :
 
 /-! ### The quotient as a presheafed space -/
 
--- The presheafed space and the projection are exposed, so that the colimit property of
--- `coequalizer` applies to them.
-@[expose] public section SpaXDef
-
 /-- **The Frobenius orbit space `X = 𝒴 / φ^ℤ` as a presheafed space** of complete separated
 topological rings: the coequalizer of the identity and Frobenius on `𝒴`. -/
 def ramifiedSpaXPresheafedSpace : PresheafedSpace CompleteSeparatedTopCommRingCat.{v} :=
@@ -236,8 +238,6 @@ def ramifiedQuotientPresheafedHom :
     (ramifiedSpaYPreAdicSpace P hI).toPresheafedSpace ⟶
       ramifiedSpaXPresheafedSpace P hI hπ hR :=
   coequalizer.π _ _
-
-end SpaXDef
 
 /-- The projection `𝒴 ⟶ X` of presheafed spaces is invariant under Frobenius. -/
 theorem ramifiedSpaYFrobeniusIso_hom_toHom_comp :
@@ -267,10 +267,12 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
 preimage of `U`. -/
 def isLimitRamifiedSpaXSectionsFork (U : Opens (ramifiedSpaXPresheafedSpace P hI hπ hR)) :
     IsLimit (Fork.ofι (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom.appLE _ _
-        (PresheafedSpace.map_base_obj_le_of_comp_eq (coequalizer.condition _ _) U))
+        (PresheafedSpace.map_base_obj_le_of_comp_eq ((Category.id_comp _).trans
+          (ramifiedSpaYFrobeniusIso_hom_toHom_comp P hI hπ hR).symm) U))
       ((ramifiedQuotientPresheafedHom P hI hπ hR).c.app (op U))
       ((Category.comp_id _).trans
-        (PresheafedSpace.c_app_comp_appLE_of_comp_eq (coequalizer.condition _ _) U).symm)) :=
+        (PresheafedSpace.c_app_comp_appLE_of_comp_eq ((Category.id_comp _).trans
+          (ramifiedSpaYFrobeniusIso_hom_toHom_comp P hI hπ hR).symm) U).symm)) :=
   PresheafedSpace.isLimitSectionsFork (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) U
 
 /-! ### The quotient as a pre-adic space -/

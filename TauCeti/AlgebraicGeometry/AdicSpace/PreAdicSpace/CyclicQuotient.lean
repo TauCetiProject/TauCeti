@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Descent
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
-public import TauCeti.Topology.Category.TopCommRingCat.CompleteSeparated.Limits
 
 import TauCeti.CategoryTheory.Aut.Basic
-import TauCeti.Geometry.RingedSpace.PresheafedSpace.HasColimits
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Gluing
 
 /-!
 # The quotient of a pre-adic space by an automorphism
@@ -71,7 +70,8 @@ variable {X : PreAdicSpace.{u}} {φ : X ⟶ X} [IsIso φ]
   {Z : PresheafedSpace CompleteSeparatedTopCommRingCat.{u}} {q : X.toPresheafedSpace ⟶ Z}
   {w : 𝟙 X.toPresheafedSpace ≫ q = φ.toHom ≫ q} (hq : IsColimit (Cofork.ofπ q w))
 
-/-- The homeomorphism underlying the automorphism `φ`. -/
+/-- The homeomorphism underlying the automorphism `φ`. Its underlying function is `φ.base` by
+definition, so `rfl` proves the hypothesis `he` of the results on presheafed spaces. -/
 private abbrev homeo (φ : X ⟶ X) [IsIso φ] : X ≃ₜ X :=
   TopCat.homeoOfIso (asIso φ.toHom.base)
 
@@ -118,8 +118,8 @@ private theorem exists_hom_base_eq {x x' : X} (h : q.base x = q.base x') :
   · exact (congr(($hγ).asIso.hom ≫ q)).trans
       ((forgetToPresheafedSpace.mapAut X γ).zpow_asIso_hom_comp_eq
         (w.symm.trans (Category.id_comp q)) n)
-  · exact ((congr(($hγ).asIso.hom.base x')).trans (congrFun (PresheafedSpace.coe_base_zpow
-      (forgetToPresheafedSpace.mapAut X γ) (e := homeo φ) rfl n) x')).trans hn
+  · exact ((congr(($hγ).asIso.hom.base x')).trans (congrFun
+      ((forgetToPresheafedSpace.mapAut X γ).coe_base_zpow (e := homeo φ) rfl n) x')).trans hn
 
 /-- Two points of `X` with the same image in the quotient induce the same valuation on the stalk of
 the quotient: the compatibility hypothesis of `PreAdicSpace.descend`. -/
@@ -203,55 +203,51 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
 
 /-! ### The universal property -/
 
+/-- **The quotient of a pre-adic space by an automorphism is a coequalizer in `𝒱^pre`**, of the
+identity and the automorphism. -/
+def isColimitCyclicQuotientCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 X) (g := φ) (toCyclicQuotient hq hX hφ)
+      ((Category.id_comp _).trans (comp_toCyclicQuotient hq hX hφ).symm)) :=
+  isColimitOfIsColimitForgetToPresheafedSpace _
+    (fun z ↦ ⟨.one, (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective z⟩)
+    ((isColimitMapCoconeCoforkEquiv forgetToPresheafedSpace _).symm
+      (hq.ofIsoColimit (Cofork.ext (Iso.refl _)
+        ((Category.comp_id _).trans (toCyclicQuotient_toHom hq hX hφ).symm))))
+
 variable {W : PreAdicSpace.{u}}
 
 /-- **Morphisms out of the quotient.** A morphism `g : X ⟶ W` of pre-adic spaces with `φ ≫ g = g`
 factors through the projection onto the quotient of `X` by `φ`
 (`toCyclicQuotient_comp_cyclicQuotientDesc`), and uniquely so (`cyclicQuotient_hom_ext`). -/
 def cyclicQuotientDesc (g : X ⟶ W) (hg : φ ≫ g = g) : cyclicQuotient hq hX hφ ⟶ W :=
-  Hom.ofFacOfSurjective g (toCyclicQuotient hq hX hφ)
-    (Cofork.IsColimit.desc hq g.toHom
-      ((Category.id_comp _).trans (congrArg Hom.toHom hg).symm))
-    (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective
-    ((congrArg (· ≫ _) (toCyclicQuotient_toHom hq hX hφ)).trans (Cofork.IsColimit.π_desc' hq _ _))
+  Cofork.IsColimit.desc (isColimitCyclicQuotientCofork hq hX hφ) g
+    ((Category.id_comp _).trans hg.symm)
+
+/-- A `φ`-invariant morphism factors through the projection onto the quotient by `φ`. -/
+@[reassoc (attr := simp)]
+theorem toCyclicQuotient_comp_cyclicQuotientDesc (g : X ⟶ W) (hg : φ ≫ g = g) :
+    toCyclicQuotient hq hX hφ ≫ cyclicQuotientDesc hq hX hφ g hg = g :=
+  Cofork.IsColimit.π_desc' (isColimitCyclicQuotientCofork hq hX hφ) g _
 
 /-- The morphism of presheafed spaces underlying `cyclicQuotientDesc` is the one given by the
 universal property of the quotient in presheafed spaces. -/
 @[simp]
 theorem cyclicQuotientDesc_toHom (g : X ⟶ W) (hg : φ ≫ g = g) :
     (cyclicQuotientDesc hq hX hφ g hg).toHom = Cofork.IsColimit.desc hq g.toHom
-      ((Category.id_comp _).trans (congrArg Hom.toHom hg).symm) :=
-  Hom.ofFacOfSurjective_toHom ..
-
-/-- A `φ`-invariant morphism factors through the projection onto the quotient by `φ`. -/
-@[reassoc (attr := simp)]
-theorem toCyclicQuotient_comp_cyclicQuotientDesc (g : X ⟶ W) (hg : φ ≫ g = g) :
-    toCyclicQuotient hq hX hφ ≫ cyclicQuotientDesc hq hX hφ g hg = g :=
-  Hom.ext' ((congrArg₂ (· ≫ ·) (toCyclicQuotient_toHom hq hX hφ)
-    (cyclicQuotientDesc_toHom hq hX hφ g hg)).trans (Cofork.IsColimit.π_desc' hq _ _))
+      ((Category.id_comp _).trans (congrArg Hom.toHom hg).symm) := by
+  refine Cofork.IsColimit.hom_ext hq ?_
+  have h := congrArg Hom.toHom (toCyclicQuotient_comp_cyclicQuotientDesc hq hX hφ g hg)
+  rw [comp_toHom, toCyclicQuotient_toHom] at h
+  exact h.trans (Cofork.IsColimit.π_desc' hq _ _).symm
 
 variable {hq hX hφ} in
 /-- **Morphisms of pre-adic spaces out of the quotient are determined by their composites with the
 projection.** -/
 theorem cyclicQuotient_hom_ext {m₁ m₂ : cyclicQuotient hq hX hφ ⟶ W}
     (h : toCyclicQuotient hq hX hφ ≫ m₁ = toCyclicQuotient hq hX hφ ≫ m₂) : m₁ = m₂ :=
-  Hom.ext' (Cofork.IsColimit.hom_ext hq (by
-    have h' := congrArg Hom.toHom h
-    rw [comp_toHom, comp_toHom, toCyclicQuotient_toHom] at h'
-    exact h'))
+  Cofork.IsColimit.hom_ext (isColimitCyclicQuotientCofork hq hX hφ) h
 
 instance : Epi (toCyclicQuotient hq hX hφ) :=
   ⟨fun _ _ ↦ cyclicQuotient_hom_ext⟩
-
-/-- **The quotient of a pre-adic space by an automorphism is a coequalizer in `𝒱^pre`**, of the
-identity and the automorphism. -/
-def isColimitCyclicQuotientCofork :
-    IsColimit (Cofork.ofπ (f := 𝟙 X) (g := φ) (toCyclicQuotient hq hX hφ)
-      ((Category.id_comp _).trans (comp_toCyclicQuotient hq hX hφ).symm)) :=
-  Cofork.IsColimit.mk _
-    (fun s ↦ cyclicQuotientDesc hq hX hφ s.π (by simpa using s.condition.symm))
-    (fun _ ↦ toCyclicQuotient_comp_cyclicQuotientDesc ..)
-    (fun _ _ hm ↦ cyclicQuotient_hom_ext
-      (hm.trans (toCyclicQuotient_comp_cyclicQuotientDesc ..).symm))
 
 end TauCeti.PreAdicSpace

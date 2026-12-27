@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.WindowSections
+public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.StructurePresheaf
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Thin
@@ -281,7 +279,7 @@ private theorem base_zpow_apply_of_comp_eq (hg : (spaYFrobenius P hI).toHom ≫ 
     (v : spaY p ϖ) : g.base ((frobeniusHomeomorph hI ^ n) v) = g.base v := by
   let γ : Aut (spaYPreAdicSpace P hI).toPresheafedSpace := .of (asIso (spaYFrobenius P hI).toHom)
   exact (congrArg g.base (congrFun
-    (PresheafedSpace.coe_base_zpow γ (spaYFrobenius_base P hI) n) v)).symm.trans
+    (γ.coe_base_zpow (spaYFrobenius_base P hI) n) v)).symm.trans
     (congrArg (fun f ↦ PresheafedSpace.Hom.base f v) (γ.zpow_asIso_hom_comp_eq hg n))
 
 /-- The continuous map `𝒳 → W` through which a Frobenius-invariant morphism `𝒴 → W` factors. -/
@@ -591,7 +589,9 @@ theorem quotientPreAdicDesc_toHom (h : (spaYPresheaf P ϖ).IsSheaf)
     (hg : spaYFrobenius P hI ≫ g = g) :
     (quotientPreAdicDesc g h hg).toHom =
       quotientPresheafedDesc g.toHom (congrArg PreAdicSpace.Hom.toHom hg) :=
-  PreAdicSpace.cyclicQuotientDesc_toHom ..
+  (PreAdicSpace.cyclicQuotientDesc_toHom ..).trans <| quotientPresheafedHom_hom_ext <|
+    (Cofork.IsColimit.π_desc' (isColimitQuotientPresheafedCofork P hI) _ _).trans
+      (quotientPresheafedHom_comp_quotientPresheafedDesc _).symm
 
 /-- A Frobenius-invariant morphism of pre-adic spaces out of `𝒴` factors through the projection
 `q : 𝒴 → 𝒳`. -/

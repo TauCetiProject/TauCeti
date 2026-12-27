@@ -45,8 +45,8 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
-* `AlgebraicGeometry.PresheafedSpace.coe_base_zpow`: on points, the integer powers of an
-  automorphism are those of its underlying homeomorphism.
+* `CategoryTheory.Aut.coe_base_zpow`: on points, the integer powers of an automorphism of a
+  presheafed space are those of its underlying homeomorphism.
 -/
 
 public section
@@ -102,19 +102,6 @@ theorem comp_c_eq_comp_pushforwardComp_inv {Z : PresheafedSpace.{_, _, w} C} (α
       (TopCat.Presheaf.Pushforward.comp α.base β.base X.presheaf).inv := by
   ext U
   simp
-
-/-- On points, the integer powers of an automorphism of a presheafed space are those of its
-underlying homeomorphism. -/
-theorem coe_base_zpow (γ : Aut X) {e : X ≃ₜ X} (he : ⇑γ.asIso.hom.base = e) (n : ℤ) :
-    ⇑(γ ^ n).asIso.hom.base = ⇑(e ^ n) := by
-  let F : Aut X →* (X ≃ₜ X) :=
-    { toFun f := TopCat.homeoOfIso ((forget C).mapIso f.asIso)
-      map_one' := rfl
-      map_mul' _ _ := rfl }
-  have hF : F γ = e := Homeomorph.ext (congrFun he)
-  rw [← hF, ← map_zpow]
-  -- both sides are the map underlying the morphism `γ ^ n`
-  rfl
 
 end
 
@@ -205,3 +192,26 @@ theorem congr_appLE {X Y : PresheafedSpace.{v, u, w} C} {k₁ k₂ : X ⟶ Y} (h
 end Hom
 
 end AlgebraicGeometry.PresheafedSpace
+
+namespace CategoryTheory.Aut
+
+open AlgebraicGeometry
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] {X : PresheafedSpace.{_, _, w} C}
+
+/-- On points, the integer powers of an automorphism of a presheafed space are those of its
+underlying homeomorphism. -/
+theorem coe_base_zpow (γ : Aut X) {e : X ≃ₜ X} (he : ⇑γ.asIso.hom.base = e) (n : ℤ) :
+    ⇑(γ ^ n).asIso.hom.base = ⇑(e ^ n) := by
+  let F : Aut X →* (X ≃ₜ X) :=
+    { toFun f := TopCat.homeoOfIso ((PresheafedSpace.forget C).mapIso f.asIso)
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  have hF : F γ = e := Homeomorph.ext (congrFun he)
+  rw [← hF, ← map_zpow]
+  -- both sides are the map underlying the morphism `γ ^ n`
+  rfl
+
+end CategoryTheory.Aut
