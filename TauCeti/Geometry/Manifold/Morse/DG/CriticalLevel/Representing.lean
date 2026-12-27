@@ -30,7 +30,9 @@ the cells relative to their boundaries
 representing chain systems of the theory do. So the fibration theorem holds for them, with no
 condition left on the critical levels
 (`exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_isRepresenting` in
-`TauCeti.IsAdaptedPseudoGradient`). Some condition on the chains is needed: for chains which are all
+`TauCeti.IsAdaptedPseudoGradient`). Over a ring whose only unit is `1` such chains exist, and
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states the theorem in homology over a
+path-connected base. Some condition on the chains is needed: for chains which are all
 zero the comparison is zero.
 
 ## Outline of the proof

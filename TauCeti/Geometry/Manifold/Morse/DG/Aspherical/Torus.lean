@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Circle.GroupAlgebra
 public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Torus
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 
 /-!
 # The fibration comparison of the DG Morse complex over a product with a circle and over the torus
@@ -53,9 +53,9 @@ This file puts the two together.
   `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`.
   Over a commutative ring whose only unit is `1`, such as `ZMod 2`, such chain systems exist: the
   critical points of the torus have Morse index at most two, so its trajectory spaces carry
-  representing chain systems with the signs and its Latour cells, whose boundaries are collared,
-  carry representing cell chain systems. This gives the fibration theorem over the torus with no
-  hypothesis on chains
+  representing chain systems with the signs, and its Latour cells carry representing cell chain
+  systems (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). This gives
+  the fibration theorem over the torus with no hypothesis on chains
   (`exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`):
   the DG Morse homology of `T²` with coefficients in the chains on the fibre of the Moore-path
   replacement of `p` is the homology of its total space.
@@ -677,11 +677,11 @@ theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circ
   obtain ⟨𝔬₁⟩ := hX₁.nonempty_morseOrientation
   obtain ⟨𝔬₂⟩ := hX₂.nonempty_morseOrientation
   -- No two indices differ by more than two, so a representing chain system with the signs exists,
-  -- and over `k` the Latour cells, of index at most two, carry a representing cell chain system.
+  -- and over `k` the Latour cells carry a representing cell chain system.
   obtain ⟨μ, hμ, S, hS, hsign⟩ := h.exists_isRepresenting_of_morseOrientation hf hc hdense
     (𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable) (fun x y ↦ by have := hind x; omega) k
   obtain ⟨ν, hν, Γ, hΓ⟩ :=
-    h.exists_cellChainSystem_isRepresenting_of_le_two hf hc hdense k hind hμ hS
+    h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hS
   refine ⟨S, Γ, fun hW τ Z _ p u w hu hw ↦ ?_⟩
   -- The class of the Latour cell of the minimum `(π, π)`, of index `0`, has degree `0`.
   obtain ⟨μ', hνq, hΓq⟩ := hΓ.exists_isFundamentalClassRel_isRepresentingChain_of_eq_zero
