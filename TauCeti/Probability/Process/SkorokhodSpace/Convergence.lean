@@ -287,9 +287,8 @@ theorem _root_.Filter.Tendsto.exists_orderIso_tendsto_edist_cadlag_apply (h : Te
   have hσ : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
     tendsto_snd.congr_uniformity
       (tendstoLocallyUniformly_iff_forall_tendsto.1 hr.tendstoLocallyUniformly t)
-  have hrt : Tendsto (fun i ↦ r i t) l (𝓝 t) := by
-    simpa only [id_eq] using hr.tendsto_apply_of_eventually_apply_eq
-      (.of_forall fun i ↦ (r i).symm_apply_apply t)
+  have hrt : Tendsto (fun i ↦ r i t) l (𝓝 t) :=
+    hr.tendsto_apply_iff.1 (by simpa only [OrderIso.symm_apply_apply] using tendsto_const_nhds)
   refine ⟨hrt, hσ, ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
   have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_fst.prodMk hσ)
   filter_upwards [h.eventually (edist_mem_uniformity hε)] with p hp
@@ -334,9 +333,8 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
   constructor
   · intro h
     obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
-    refine ⟨r, fun t ↦ ?_, hx⟩
-    simpa only [id_eq] using hr.tendsto_apply_of_eventually_apply_eq
-      (.of_forall fun i ↦ (r i).symm_apply_apply t)
+    exact ⟨r, fun t ↦ hr.tendsto_apply_iff.1
+      (by simpa only [OrderIso.symm_apply_apply] using tendsto_const_nhds), hx⟩
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
       tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
