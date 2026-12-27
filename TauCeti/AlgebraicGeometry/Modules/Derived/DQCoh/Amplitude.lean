@@ -161,24 +161,25 @@ theorem exists_totalDirectImage_isLE [HasDerivedCategory.{w} X.Modules]
     ∃ N : ℕ, ∀ ⦃K : DerivedCategory X.Modules⦄, DQCoh X K → ∀ n : ℤ, K.IsLE n →
       (f.totalDirectImage.obj K).IsLE (n + N) := by
   -- A finite affine cover of the quasi-compact target.
-  obtain ⟨s, hs⟩ := (TopologicalSpace.Opens.isCompactElement_iff (⊤ : Y.Opens)).2
-    isCompact_univ |>.exists_finset_of_le_iSup (fun V : Y.affineOpens ↦ V.val)
-      (iSup_affineOpens_eq_top Y).ge
+  obtain ⟨s, _, _, hs⟩ := Y.exists_finite_affineOpens_cover (U := ⊤)
+    (by simpa using isCompact_univ)
+  let := Fintype.ofFinite s
   choose N hN using fun V : Y.affineOpens ↦
     have : IsAffine V.val := V.property
     have : CompactSpace (f ⁻¹ᵁ V.val) := QuasiCompact.compactSpace_of_compactSpace (f ∣_ V.val)
     have : QuasiSeparatedSpace (f ⁻¹ᵁ V.val) := quasiSeparatedSpace_of_quasiSeparated (f ∣_ V.val)
     exists_totalDirectImage_isLE_of_isAffine_target (f ∣_ V.val)
-  refine ⟨s.sup N, fun K hK n hn ↦ ?_⟩
+  refine ⟨Finset.univ.sup (fun V : s ↦ N V.val), fun K hK n hn ↦ ?_⟩
   refine totalDirectImage_isLE_of_iSup_eq_top f (fun V : s ↦ V.val.val)
-    (top_le_iff.1 (hs.trans_eq (iSup_subtype'' _ _).symm)) _ fun V ↦ ?_
+    (top_unique hs) _ fun V ↦ ?_
   let W := f ⁻¹ᵁ V.val.val
   have : (W.ι.derivedRestrict.obj K).IsLE n :=
     (Scheme.Modules.restrictFunctor W.ι).mapDerivedCategory.isLE_obj TStructure.t TStructure.t K n
   have : ((f ∣_ V.val.val).totalDirectImage.obj (W.ι.derivedRestrict.obj K)).IsLE
       (n + N V.val) :=
     hN V.val (DQCoh.restrict _ hK) n this
-  have : N V.val ≤ s.sup N := Finset.le_sup V.property
+  have : N V.val ≤ Finset.univ.sup (fun V : s ↦ N V.val) :=
+    Finset.le_sup (f := fun V : s ↦ N V.val) (Finset.mem_univ V)
   exact TStructure.t.isLE_of_le _ (n + N V.val) _ (by lia)
 
 end AlgebraicGeometry.Scheme.Hom

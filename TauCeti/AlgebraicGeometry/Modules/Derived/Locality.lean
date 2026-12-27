@@ -55,12 +55,11 @@ include hU in
 its restrictions to the members of an open cover do. -/
 theorem isLE_derivedCategory_iff_of_iSup_eq_top (K : DerivedCategory X.Modules) (n : ℤ) :
     K.IsLE n ↔ ∀ i, ((U i).ι.derivedRestrict.obj K).IsLE n := by
+  refine ⟨fun _ i ↦
+    (restrictFunctor (U i).ι).mapDerivedCategory.isLE_obj TStructure.t TStructure.t K n, ?_⟩
   simp only [isLE_iff]
-  refine ⟨fun h i m hm ↦ ?_, fun h m hm ↦ ?_⟩
-  · exact ((restrictFunctor (U i).ι).map_isZero (h m hm)).of_iso
-      (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso m).app K)
-  · exact (isZero_iff_of_iSup_eq_top U hU _).2 fun i ↦ (h i m hm).of_iso
-      (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso m).app K).symm
+  exact fun h m hm ↦ (isZero_iff_of_iSup_eq_top U hU _).2 fun i ↦ (h i m hm).of_iso
+    (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso m).app K).symm
 
 /-- Every object of the derived category of module sheaves on an empty scheme is zero. -/
 theorem isZero_derivedCategory_of_isEmpty [IsEmpty X] (K : DerivedCategory X.Modules) :
