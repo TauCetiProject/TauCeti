@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Module.LinearMap.End
 
-import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
-import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 
 /-!
 # Algebra endomorphisms that translate generators
@@ -33,41 +32,23 @@ bijective. -/
 theorem AlgHom.bijective_of_forall_eq_add_algebraMap {e : I → B}
     (hgen : Algebra.adjoin R (Set.range e) = ⊤) {φ : B →ₐ[R] B} {c : I → R}
     (hφ : ∀ i, φ (e i) = e i + algebraMap R B (c i)) : Function.Bijective φ := by
-  -- The operator `N = φ - 1` is locally nilpotent.
+  -- `N = φ - 1` is a `φ`-derivation which commutes with `φ`, so it is enough to look at the `e i`.
   let N : Module.End R B := φ.toLinearMap - 1
-  have hN (x : B) : N x = φ x - x := by
-    rw [LinearMap.sub_apply, AlgHom.toLinearMap_apply, one_apply_eq_self]
-  have hadd {x y : B} (hx : ∃ n, (N ^ n) x = 0) (hy : ∃ n, (N ^ n) y = 0) :
-      ∃ n, (N ^ n) (x + y) = 0 := by
-    simp only [← Module.End.smul_def] at hx hy ⊢
-    exact TauCeti.exists_pow_smul_add_eq_zero hx hy
-  have hsmul (r : R) {x : B} (hx : ∃ n, (N ^ n) x = 0) : ∃ n, (N ^ n) (r • x) = 0 :=
-    hx.imp fun n hn ↦ by rw [map_smul, hn, smul_zero]
-  have hgenmul (i : I) (n : ℕ) : ∀ x, (N ^ n) x = 0 → ∃ m, (N ^ m) (x * e i) = 0 := by
-    induction n with
-    | zero =>
-      intro x hx
-      rw [pow_zero, one_apply_eq_self] at hx
-      exact ⟨0, by rw [hx, zero_mul, map_zero]⟩
-    | succ n ih =>
-      intro x hx
-      have hx' : (N ^ n) (N x) = 0 := by rwa [pow_succ, mul_apply_eq_comp] at hx
-      have h : N (x * e i) = N x * e i + c i • (x + N x) := by
-        rw [hN, hN, map_mul, hφ, Algebra.smul_def, Algebra.commutes]
-        noncomm_ring
-      obtain ⟨m, hm⟩ := hadd (ih _ hx') (hsmul (c i) (hadd ⟨n + 1, hx⟩ ⟨n, hx'⟩))
-      exact ⟨m + 1, by rw [pow_succ, mul_apply_eq_comp, h, hm]⟩
-  have hmul (y : B) : ∀ x, (∃ n, (N ^ n) x = 0) → ∃ n, (N ^ n) (x * y) = 0 := by
-    have hy : y ∈ Algebra.adjoin R (Set.range e) := hgen ▸ Algebra.mem_top
-    induction hy using Algebra.adjoin_induction with
-    | mem y hy =>
-      obtain ⟨i, rfl⟩ := hy
-      exact fun x ⟨n, hn⟩ ↦ hgenmul i n x hn
-    | algebraMap r =>
-      exact fun x hx ↦ by rw [← Algebra.commutes, ← Algebra.smul_def]; exact hsmul r hx
-    | add y z _ _ hy hz => exact fun x hx ↦ by rw [mul_add]; exact hadd (hy x hx) (hz x hx)
-    | mul y z _ _ hy hz => exact fun x hx ↦ by rw [← mul_assoc]; exact hz _ (hy x hx)
+  let δ : TauCeti.SigmaDerivation φ :=
+    { toLinearMap := N
+      leibniz' a b := by simp [N, mul_sub, sub_mul]
+      map_one' := by simp [N] }
+  have hδ (x : B) : δ x = φ x - x := rfl
+  have hc (x : B) : φ (δ x) = (1 : R) • δ (φ x) := by rw [one_smul, hδ, hδ, map_sub]
+  have hs : ∀ x ∈ Set.range e, ∃ n, ∀ l, δ^[n] (φ^[l] x) = 0 := by
+    rintro _ ⟨i, rfl⟩
+    refine ⟨2, fun l ↦ ?_⟩
+    have h := δ.iterate_apply_iterate_eq_smul hc l (e i)
+    rw [one_pow, one_smul, hδ, hφ, add_sub_cancel_left, Function.iterate_fixed (φ.commutes _)] at h
+    rw [Function.iterate_succ_apply, Function.iterate_one, ← h, hδ, φ.commutes, sub_self]
   have hnil (x : B) : ∃ n, (N ^ n) x = 0 := by
-    simpa only [one_mul] using hmul x 1 ⟨1, by rw [pow_one, hN, map_one, sub_self]⟩
+    have hx : x ∈ Algebra.adjoin R (Set.range e) := hgen ▸ Algebra.mem_top
+    obtain ⟨n, hn⟩ := δ.exists_iterate_eq_zero_of_mem_adjoin hc hs hx
+    exact ⟨n, by rw [pow_apply_eq_iterate]; exact hn 0⟩
   have h := N.isUnit_one_add_of_forall_exists_pow_apply_eq_zero hnil
   rwa [add_sub_cancel, Module.End.isUnit_iff, AlgHom.coe_toLinearMap] at h
