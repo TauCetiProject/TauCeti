@@ -16,6 +16,8 @@ submonoids. So an internal grading by `R`-submodules is one by `S`-submodules wh
 through `R` (`TauCeti.InternalGrading.restrictScalars`), and an internal grading by
 `S`-submodules whose pieces are stable under a second ring `R` is one by `R`-submodules
 (`TauCeti.InternalGrading.ofSMulMem`). In both cases the pieces have the same elements.
+Likewise, a decomposition by submodules is one by additive subgroups
+(`DirectSum.Decomposition.instToAddSubgroup`).
 
 A typical use passes through `ℤ`: a construction available only for additive groups, such as
 the grading of a tensor product balanced over a ring, gives a grading by additive subgroups, which
@@ -61,3 +63,11 @@ theorem mem_ofSMulMem_piece (G : InternalGrading S M ι)
   Iff.rfl
 
 end TauCeti.InternalGrading
+
+/-- If a module is decomposed by submodules, it is decomposed by their underlying additive
+subgroups. -/
+@[no_expose] noncomputable instance DirectSum.Decomposition.instToAddSubgroup {R M ι : Type*}
+    [Ring R] [AddCommGroup M] [Module R M] [DecidableEq ι] (ℳ : ι → Submodule R M)
+    [DirectSum.Decomposition ℳ] : DirectSum.Decomposition fun i ↦ (ℳ i).toAddSubgroup :=
+  TauCeti.DirectSum.Decomposition.restrict ℳ _ (AddMonoidHom.id M) Function.injective_id
+    (fun _ _ ↦ Iff.rfl) fun _ _ ↦ ⟨_, rfl⟩

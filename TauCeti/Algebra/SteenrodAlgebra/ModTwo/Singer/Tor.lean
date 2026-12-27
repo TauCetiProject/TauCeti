@@ -61,6 +61,19 @@ open CategoryTheory Limits MulOpposite
 
 universe v t
 
+namespace TauCeti.ModTwoSteenrodAlgebra
+
+/-- Let `V` be a vector space over `𝔽₂`, regarded as a right module over the mod 2 Steenrod algebra
+through the augmentation. Then the operations with vanishing augmentation act on `V` as zero. -/
+theorem op_smul_restrictScalars_counit_eq_zero {a : ModTwoSteenrodAlgebra} (ha : counit a = 0)
+    (V : ModuleCat.{v} (ZMod 2)ᵐᵒᵖ) (x : (ModuleCat.restrictScalars counit.toRingHom.op).obj V) :
+    op a • x = 0 := by
+  have h : counit.toRingHom.op (op a) = 0 := by simp [ha]
+  rw [ModuleCat.restrictScalars.smul_def, h]
+  exact zero_smul _ _
+
+end TauCeti.ModTwoSteenrodAlgebra
+
 namespace TauCeti.SingerModule.ModTwo
 
 open ModTwoSteenrodAlgebra
@@ -140,9 +153,7 @@ theorem isIso_balancedTor_map_augmentation_restrictScalars_counit
     IsIso (((BalancedTor.{v} R ModTwoSteenrodAlgebra n).obj
       ((ModuleCat.restrictScalars counit.toRingHom.op).obj V)).map
         (ModuleCat.ofHom (augmentation (M := M)))) :=
-  isIso_balancedTor_map_augmentation R (fun a ha x ↦ by
-    have h : counit.toRingHom.op (op a) = 0 := by simp [mem_augmentationIdeal_iff.1 ha]
-    rw [ModuleCat.restrictScalars.smul_def, h]
-    exact zero_smul _ _) M n
+  isIso_balancedTor_map_augmentation R
+    (fun _ ha ↦ op_smul_restrictScalars_counit_eq_zero (mem_augmentationIdeal_iff.1 ha) V) M n
 
 end TauCeti.SingerModule.ModTwo
