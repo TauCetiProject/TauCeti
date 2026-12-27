@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.StringBasis.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
-import TauCeti.Algebra.Module.GradedModule.Internal
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.QuantumGroups.QuantumInteger.Binomial
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 import TauCeti.RepresentationTheory.Crystal.String.Filtration
@@ -101,8 +101,7 @@ private theorem mem_range_f_pow_of_neg (h : m + D.pairing mu (D.coroot i) < 0) :
   obtain ⟨us, hus, -⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hx
   refine mem_range_f_pow_of_isStringDecomposition hus fun n hn => ?_
   have h1 := hus.le_pairing hn
-  rw [map_add, LinearMap.add_apply, map_nsmul, LinearMap.smul_apply,
-    D.pairing_root_coroot_self, nsmul_eq_mul] at h1
+  rw [D.pairing_add_nsmul_root_coroot_self] at h1
   omega
 
 /-- If `m + ⟨μ, hᵢ⟩ = 0`, then `Fᵢ M_μ ⊆ Fᵢ^(m+2) M`. -/
@@ -112,9 +111,7 @@ private theorem f_smul_mem_range_f_pow_of_eq_zero (h : m + D.pairing mu (D.coroo
   rw [hus.eq_sum, Finsupp.smul_sum]
   refine sum_mem fun n hn => ?_
   have hn0 := Finsupp.mem_support_iff.1 hn
-  have hp : D.pairing (mu + n • D.root i) (D.coroot i) = D.pairing mu (D.coroot i) + n * 2 := by
-    rw [map_add, LinearMap.add_apply, map_nsmul, LinearMap.smul_apply,
-      D.pairing_root_coroot_self, nsmul_eq_mul]
+  have hp := D.pairing_add_nsmul_root_coroot_self mu i n
   have h1 := hus.le_pairing hn0
   dsimp only
   rw [quantumDividedPower_def, smul_assoc, smul_comm (f D q i), ← mul_smul, ← pow_succ']
@@ -137,9 +134,8 @@ private theorem f_pow_smul_mem_range_e_pow {k : ℕ} (hk : m ≤ k + D.pairing m
   rw [hus.eq_sum, Finsupp.smul_sum]
   refine sum_mem fun n _ => ?_
   have hp : D.pairing (mu + k • D.root i + n • D.root i) (D.coroot i) =
-      D.pairing mu (D.coroot i) + k * 2 + n * 2 := by
-    simp only [map_add, LinearMap.add_apply, map_nsmul, LinearMap.smul_apply,
-      D.pairing_root_coroot_self, nsmul_eq_mul]
+      D.pairing mu (D.coroot i) + 2 * k + 2 * n := by
+    rw [D.pairing_add_nsmul_root_coroot_self, D.pairing_add_nsmul_root_coroot_self]
   have h1 := e_pow_smul_f_pow_add_smul i (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) m (k + n)
   have h2 : (∏ j ∈ Finset.range m, quantumInteger (q ^ D.symmetrizer i) ((k + n : ℕ) + j + 1) *
       quantumInteger (q ^ D.symmetrizer i) (D.pairing (mu + k • D.root i + n • D.root i)
@@ -155,25 +151,6 @@ private theorem f_pow_smul_mem_range_e_pow {k : ℕ} (hk : m ≤ k + D.pairing m
   exact ⟨_, rfl⟩
 
 end Integrable
-
-/-- In a type-1 weight module over generic `q`, a vector of weight `μ` in `Fᵢᵏ M` is the image of a
-vector of weight `μ + k αᵢ`. -/
-theorem exists_mem_weightSpace_f_pow_smul_eq (hM : IsTypeOneWeightModule D q M)
-    (hq : IsGenericQuantumParameter q) {i : ι} {k : ℕ} {mu : X} {x : M}
-    (hx : x ∈ weightSpace D q M mu)
-    (hxk : x ∈ LinearMap.range (Algebra.lsmul K K M (f D q i ^ k))) :
-    ∃ y ∈ weightSpace D q M (mu + k • D.root i), f D q i ^ k • y = x := by
-  classical
-  let _ := (hM.isInternal_weightSpace hq).chooseDecomposition
-  have hF : LinearMap.IsHomogeneous (Algebra.lsmul K K M (f D q i ^ k)) (weightSpace D q M)
-      (weightSpace D q M) (-(k • D.root i)) := LinearMap.isHomogeneous_def.2 fun nu z hz => by
-    rw [← sub_eq_add_neg]
-    exact f_pow_smul_mem_weightSpace hz i k
-  have hx' : x ∈ (weightSpace D q M (mu + k • D.root i)).map
-      (Algebra.lsmul K K M (f D q i ^ k)) := by
-    rw [hF.map_piece_eq_inf_range, add_neg_cancel_right]
-    exact ⟨hx, hxk⟩
-  exact mem_map.1 hx'
 
 /-! ### The formula for `Eᵢ` -/
 
@@ -226,7 +203,7 @@ variable {I : Type*} {b : Module.Basis I K M} {i : ι} {wt : I → X} {ε : I �
 include h
 
 private theorem notMem_range_f_pow (j : I) : b j ∉ 𝓕[i, ε j + 1] := by
-  rw [h.range_f_pow, b.mem_span_image, b.repr_self, Finsupp.support_single _ one_ne_zero]
+  rw [h.range_f_pow, b.self_mem_span_image]
   simp
 
 private theorem f_smul_sub_mem_range_f_pow (j : I) : f D q i • b j -
@@ -288,11 +265,8 @@ private theorem e_smul_f_smul_sub_mem {j : I}
     rw [zero_add, pow_one, pow_zero, one_smul] at h1
     rw [h1]
     simpa [quantumInteger_def, h5] using h2
-  have h6 : quantumInteger (q ^ D.symmetrizer i) 1 = 1 := by
-    rw [quantumInteger_def]
-    simp [h5]
-  rw [zero_add, pow_one, pow_zero, one_smul, Nat.cast_zero, zero_add, h6, one_mul, sub_zero,
-    h4] at h1
+  rw [zero_add, pow_one, pow_zero, one_smul, Nat.cast_zero, zero_add, quantumInteger_one h5,
+    one_mul, sub_zero, h4] at h1
   rw [h1]
   convert add_mem h2 h3 using 1
   rw [smul_sub, smul_sub, smul_smul (quantumInteger _ _) (quantumInteger _ _) (b j), sub_smul,
@@ -300,46 +274,27 @@ private theorem e_smul_f_smul_sub_mem {j : I}
     (quantumInteger (q ^ D.symmetrizer i) (ε j + D.pairing (wt j) (D.coroot i) + 1))]
   abel
 
-/-- The `b j` span, so `M` is a type-1 weight module. -/
-theorem isTypeOneWeightModule : IsTypeOneWeightModule D q M := by
-  rw [isTypeOneWeightModule_iff, eq_top_iff, ← b.span_eq, span_le]
-  rintro _ ⟨j, rfl⟩
-  exact mem_iSup_of_mem (wt j) (h.mem_weightSpace j)
-
 variable (hq : IsGenericQuantumParameter q)
 include hq
-
-/-- Only the `b k` of weight `μ` occur in a vector of weight `μ`. -/
-theorem wt_eq_of_repr_ne_zero {μ : X} {x : M} (hx : x ∈ weightSpace D q M μ) {k : I}
-    (hk : b.repr x k ≠ 0) : wt k = μ := by
-  by_contra hne
-  exact b.ne_zero k <| disjoint_def.1 ((iSupIndep_weightSpace (D := D) (M := M) hq).pairwiseDisjoint
-    hne) _ (h.mem_weightSpace k)
-      (mem_weightSpace_of_repr_ne_zero (fun l => ⟨wt l, h.mem_weightSpace l⟩) hx hk)
 
 /-- `b j` is the image under `Fᵢ^(ε j)` of a weight vector. -/
 theorem exists_mem_weightSpace_f_pow_smul_eq (j : I) :
     ∃ y ∈ weightSpace D q M (wt j + ε j • D.root i), f D q i ^ ε j • y = b j :=
-  QuantizedEnvelopingAlgebra.exists_mem_weightSpace_f_pow_smul_eq h.isTypeOneWeightModule hq
-    (h.mem_weightSpace j) (by
+  (isTypeOneWeightModule_of_basis b fun j => ⟨wt j, h.mem_weightSpace j⟩)
+    |>.exists_mem_weightSpace_f_pow_smul_eq hq (h.mem_weightSpace j) (by
       rw [h.range_f_pow]
       exact subset_span ⟨j, by rw [Set.mem_ofPred_eq], rfl⟩)
 
 /-- `fᵢ` lowers the weight by `αᵢ`. -/
 theorem wt_of_f_eq_some {j k : I} (hj : fc j = some k) : wt k = wt j - D.root i := by
-  refine h.wt_eq_of_repr_ne_zero hq (f_smul_mem_weightSpace (h.mem_weightSpace j) i)
-    fun h0 => ?_
   have h1 := h.f_smul_sub_mem j
-  rw [hj, Option.elim_some, b.mem_span_image] at h1
-  have h2 : k ∈ (b.repr (f D q i • b j -
-      quantumInteger (q ^ D.symmetrizer i) (ε j + 1) • b k)).support := by
-    rw [Finsupp.mem_support_iff, map_sub, map_smul b.repr (quantumInteger _ _), b.repr_self,
-      sub_apply, h0, smul_apply, Finsupp.single_eq_same, zero_sub, neg_ne_zero, smul_eq_mul,
-      mul_one]
-    exact quantumInteger_ne_zero (hq.pow (D.symmetrizer_pos i)) (by omega)
-  have h3 := h1 h2
-  rw [Set.mem_ofPred_eq, h.ε_of_f_eq_some hj] at h3
-  omega
+  rw [hj, Option.elim_some, ← Nat.cast_add_one, ← h.ε_of_f_eq_some hj] at h1
+  have h2 := b.repr_apply_of_sub_smul_mem_span_image_apply_lt (fun l => OrderDual.toDual (ε l))
+    (lt_irrefl _) (by simpa only [OrderDual.toDual_lt_toDual] using h1)
+  rw [Finsupp.single_eq_same, mul_one, h.ε_of_f_eq_some hj] at h2
+  exact weight_eq_of_repr_ne_zero hq h.mem_weightSpace
+    (f_smul_mem_weightSpace (h.mem_weightSpace j) i)
+    (h2 ▸ quantumInteger_ne_zero (hq.pow (D.symmetrizer_pos i)) (by omega))
 
 /-- The formula for `Eᵢ`, modulo the images of the powers of `Fᵢ`. -/
 private theorem e_smul_sub_mem_range_f_pow (j : I) :
@@ -426,10 +381,10 @@ theorem e_smul_sub_mem (j : I) : e D q i • b j - quantumInteger (q ^ D.symmetr
       exact h.mem_weightSpace k
   refine b.mem_span_image.2 fun k hk => ?_
   have h2 := h1 hk
-  have h3 := h.wt_eq_of_repr_ne_zero hq hw (Finsupp.mem_support_iff.1 hk)
+  have h3 := weight_eq_of_repr_ne_zero hq h.mem_weightSpace hw (Finsupp.mem_support_iff.1 hk)
   have h4 := h.ε_add_pairing_nonneg hq hM j
   rw [Set.mem_ofPred_eq] at h2 ⊢
-  rw [h3, map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
+  rw [h3, D.pairing_add_root_coroot_self]
   omega
 
 /-- **A lower string basis is a string basis** for `Fᵢ` and `Eᵢ`, with
@@ -444,7 +399,7 @@ theorem isStringBasis : b.IsStringBasis (Algebra.lsmul K K M (f D q i))
       (hd : D.pairing mu (D.coroot i) = d) : x ∈ span K (b '' {k |
         (((ε k + D.pairing (wt k) (D.coroot i)).toNat : ℕ) : ℤ) - ε k = d}) := by
     refine b.mem_span_image.2 fun k hk => ?_
-    have h1 := h.wt_eq_of_repr_ne_zero hq hx (Finsupp.mem_support_iff.1 hk)
+    have h1 := weight_eq_of_repr_ne_zero hq h.mem_weightSpace hx (Finsupp.mem_support_iff.1 hk)
     have h2 := hφ k
     rw [Set.mem_ofPred_eq, ← hd, ← h1]
     omega
@@ -468,7 +423,7 @@ theorem isStringBasis : b.IsStringBasis (Algebra.lsmul K K M (f D q i))
     rw [map_sub, LinearMap.sub_apply, hroot]
     omega
   · have h1 := hφ j
-    rw [map_add, LinearMap.add_apply, hroot]
+    rw [D.pairing_add_root_coroot_self]
     omega
 
 /-- `Eᵢⁿ M` is the span of the `b j` with `φ j ≥ n`, where `φ j = ε j + ⟨wt j, hᵢ⟩`. -/
