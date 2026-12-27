@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Degree
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Obstruction
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.Data.Set.Card
+import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
 /-!
 # Philippon's inequality fails at every stabilizer when the residual subspace is everything
@@ -68,46 +69,11 @@ not proved here, nor is the reduction from a proper residual subspace `V` to thi
 public section
 
 open MvPolynomial Module Set
-open scoped Pointwise Finset
+open scoped Pointwise
 
 namespace TauCeti
 
 variable {n : ℕ} {K : Type*} [Field K]
-
-/-- Raising the torus coordinate to the `N`-th power, `N ≥ 1`, divides the number of classes by
-at most `N`: an element of `Kˣ` has at most `N` preimages under `a ↦ a ^ N`. -/
-private theorem ncard_image_le_mul_ncard_image_pow {ι Q : Type*} {A : Set ι} (hA : A.Finite)
-    (f : ι → Q) (g : ι → Kˣ) {N : ℕ} (hN : N ≠ 0) :
-    ((fun s ↦ (f s, g s)) '' A).ncard ≤ N * ((fun s ↦ (f s, g s ^ N)) '' A).ncard := by
-  classical
-  have himage : (fun s ↦ (f s, g s ^ N)) '' A =
-      (fun x : Q × Kˣ ↦ (x.1, x.2 ^ N)) '' ((fun s ↦ (f s, g s)) '' A) := by
-    rw [image_image]
-  have hB : ((fun s ↦ (f s, g s)) '' A).Finite := hA.image _
-  rw [himage]
-  generalize (fun s ↦ (f s, g s)) '' A = B at hB ⊢
-  rw [ncard_eq_toFinset_card _ hB, ncard_eq_toFinset_card _ (hB.image _), Finite.toFinset_image]
-  refine Finset.card_le_mul_card_image _ N fun c _ ↦ ?_
-  -- The fibre over `c` embeds into the `N`-th roots of `c.2` in `K`.
-  calc #{x ∈ hB.toFinset | (x.1, x.2 ^ N) = c}
-      ≤ #(Polynomial.nthRootsFinset N (c.2 : K)) := by
-        refine Finset.card_le_card_of_injOn (fun x ↦ (x.2 : K)) (fun x hx ↦ ?_) ?_
-        · obtain ⟨-, hx⟩ := Finset.mem_filter.mp hx
-          rw [Finset.mem_coe, Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero hN), ← hx]
-          simp
-        · intro x hx y hy hxy
-          obtain ⟨-, hx⟩ := Finset.mem_filter.mp hx
-          obtain ⟨-, hy⟩ := Finset.mem_filter.mp hy
-          exact Prod.ext (Prod.ext_iff.mp (hx.trans hy.symm)).1 (Units.ext hxy)
-    _ ≤ N := by
-        rw [Polynomial.nthRootsFinset]
-        exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots N _)
-
-/-- A constant second coordinate does not change the number of classes. -/
-private theorem ncard_image_prod_const {ι Q Q' : Type*} (A : Set ι) (f : ι → Q) (c : Q') :
-    ((fun s ↦ (f s, c)) '' A).ncard = (f '' A).ncard := by
-  rw [← image_image (fun x ↦ (x, c)) f]
-  exact ncard_image_of_injective _ fun x y h ↦ congrArg Prod.fst h
 
 /-- **Philippon's inequality fails in the tangent case.** Let `S ⊆ ℤᵐ` be finite, and let the
 residual subspace for `S` and `T₀` be the whole space `Kᵐ`. For every proper subspace `U` containing
@@ -173,7 +139,6 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
   have hSS : (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ (⊤ : Submodule K (Fin (n + 1) → K))} = S - S :=
     by simp
   have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hfin : (S - S).Finite := (finite_of_ncard_pos hpos).sub (finite_of_ncard_pos hpos)
   rw [Submodule.waldschmidtMultidegree_top_zero]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   rcases eq_or_ne N 0 with rfl | hN
@@ -198,7 +163,7 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
     have h := mul_pow_mul_lt_add_one_mul_ncard_image_mul_pow b α hα hS hcard hb
       hV.mul_ncard_image_mkQ_le U
     rw [hSS, finrank_top, finrank_fin_fun] at h
-    have hc := ncard_image_le_mul_ncard_image_pow hfin (fun s ↦ U.mkQ (waldschmidtPoint b s))
+    have hc := ncard_image_le_mul_ncard_image_pow (S - S) (fun s ↦ U.mkQ (waldschmidtPoint b s))
       (fun s ↦ ∏ j, α j ^ s j) hN
     rw [Submodule.waldschmidtMultidegree_of_ne_zero U hN, Matrix.cons_val_zero]
     calc (n + 2) * T₀ ^ (n + 1) * (2 * T₁)
