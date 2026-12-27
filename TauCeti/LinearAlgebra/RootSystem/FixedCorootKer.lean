@@ -96,8 +96,8 @@ theorem fixedCorootKerNorm_root (hσ : σ * σ = 1) (i : ι) :
   have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
   have h₂ : IsSMulRegular X (2 : ℤ) := .of_ne_zero two_ne_zero
   apply Subtype.ext
-  rw [coe_fixedCorootKerNorm_apply, P.sum_weylGroup_smul_root_eq_zero h₂, smul_zero, zero_add]
-  rfl
+  rw [coe_fixedCorootKerNorm_apply, P.sum_weylGroup_smul_root_eq_zero h₂, smul_zero, zero_add,
+    ZeroMemClass.coe_zero]
 
 @[simp]
 theorem fixedCorootKerNorm_coe (hσ : σ * σ = 1) (x : P.fixedCorootKer σ) :
@@ -122,8 +122,10 @@ variable {P σ} {f : P.fixedCorootKer σ →+ A} {g h : X →+ A}
 
 /-- Killing the roots implies invariance under the entire Weyl group. -/
 theorem apply_weylGroup_smul (hg : P.IsExtensionFromFixedCorootKer σ f g)
-    (w : P.weylGroup) (x : X) : g (w • x) = g x :=
-  apply_weylGroup_smul_of_forall_apply_root_eq_zero g.toIntLinearMap hg.apply_root w x
+    (w : P.weylGroup) (x : X) : g (w • x) = g x := by
+  simpa only [AddMonoidHom.coe_toIntLinearMap] using
+    apply_weylGroup_smul_of_forall_apply_root_eq_zero g.toIntLinearMap
+      (by simpa only [AddMonoidHom.coe_toIntLinearMap] using hg.apply_root) w x
 
 /-- For an involution `σ`, twice the Weyl group order times `g x` is `f` applied to
 `s + σ • s`, where `s` sums all Weyl translates of `x` with multiplicity. -/

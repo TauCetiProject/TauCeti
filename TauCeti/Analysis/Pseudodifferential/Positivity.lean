@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.Pseudodifferential.Recovery
 public import TauCeti.Analysis.Pseudodifferential.StrictlyPositive
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 
 /-!
 # Positive operators have positive principal symbols

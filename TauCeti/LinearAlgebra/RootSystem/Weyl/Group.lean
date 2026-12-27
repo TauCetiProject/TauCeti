@@ -524,9 +524,12 @@ variable {P} in
 pair to the same value with it. -/
 theorem weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip {z : N}
     (hz : z ∈ P.flip.corootKer) (w : P.weylGroup) (x : M) :
-    P.toLinearMap (w • x) z = P.toLinearMap x z :=
-  apply_weylGroup_smul_of_forall_apply_root_eq_zero (P.toLinearMap.flip z)
-    (mem_corootKer.mp hz) w x
+    P.toLinearMap (w • x) z = P.toLinearMap x z := by
+  have h (i : ι) : P.toLinearMap.flip z (P.root i) = 0 := by
+    rw [LinearMap.flip_apply]
+    exact toLinearMap_apply_eq_zero_of_mem_rootSpan hz (Submodule.subset_span (mem_range_self i))
+  simpa only [LinearMap.flip_apply] using
+    apply_weylGroup_smul_of_forall_apply_root_eq_zero (P.toLinearMap.flip z) h w x
 
 variable {P} in
 /-- **A set of weights stable under the reflections is stable under the Weyl group**: if every

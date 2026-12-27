@@ -64,7 +64,8 @@ which `Φ` has degree `-1` and conjugation by `Φ` divides `ℤ[1/q]` by `q`. Le
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isPure_adjointComp`: uniqueness of `N` if the
   adjoint composites are pure of weight `0`.
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart`: the same
-  for the weights at one embedding `ι : E → ℂ`.
+  for the weights at one embedding `ι : E → ℂ`. The variant with the suffix `_of_le_comap` allows an
+  infinite inertia image and assumes instead that the weight parts are stable.
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_iff_of_isPure_adjointComp` and
   `TauCeti.GroupWeilDeligneParameter.IsPure.exists_conj_eq_iff`: two such parameters are conjugate
   exactly when their homomorphisms are.
@@ -219,9 +220,29 @@ theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.
     (fun k w ↦ Representation.weightPart_apply_le_comap_of_finite_image_ker
       (finite_image_adjointComp_r_ker hI) Φ w k) (fun x hx ↦ ?_) (h.isMonodromyGrading hΦ)
     (hr ▸ h'.isMonodromyGrading hΦ) hJ
-  have hα := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
-  simp only [Rat.cast_natCast] at hα
-  exact mem_weightPart_of_apply_eq_smul hα (by rw [hx, hΦ, toAdd_ofAdd])
+  exact mem_weightPart_neg_two_of_apply_eq_inv_smul hq
+    (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
+
+/-- **The monodromy is unique for stable weight parts at one embedding.** This is
+`TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart` with the
+finiteness of the inertia image replaced by its consequence that the `ι`-weight parts of
+`Ad(φ(Φ))` at the integers are stable under `Ad ∘ φ`. -/
+theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap (ι : E →+* ℂ) (hq : q ≠ 1)
+    (h : D.adjointComp.N.IsMonodromyGrading 0
+      fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ))
+    (h' : D'.adjointComp.N.IsMonodromyGrading 0
+      fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
+    (hφ : D'.φ = D.φ)
+    (hG : ∀ (k : ℤ) w, iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ) ≤
+      (iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ)).comap (D.adjointComp.r w))
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
+      D.conj g = D' := by
+  have := ι.charZero
+  have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
+  refine exists_conj_eq_of_isMonodromyGrading hφ hG (fun x hx ↦ ?_) h (hr ▸ h') hJ
+  exact mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul hq
+    (D.adjointComp.r.apply_bijective Φ).injective (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
 
 /-- **The monodromy is unique for weights at one embedding.** Let `ι : E → ℂ` be a field embedding,
 let `q ≠ 1`, and let `D = (φ, N)` and `D' = (φ, N')` be parameters with the same `φ`, with finite
@@ -239,24 +260,10 @@ theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart (ι : E →+* ℂ) (
     (hφ : D'.φ = D.φ) (hI : (D.φ '' (deg.ker : Set W)).Finite)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
-      D.conj g = D' := by
-  have := ι.charZero
-  have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
-  refine exists_conj_eq_of_isMonodromyGrading hφ
+      D.conj g = D' :=
+  exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap ι hq h h' hφ
     (fun k w ↦ Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker
-      (finite_image_adjointComp_r_ker hI) (IsAlgClosed.splits _) w q k) (fun x hx ↦ ?_) h
-    (hr ▸ h') hJ
-  have hx := hx Φ
-  rw [hΦ, toAdd_ofAdd] at hx
-  rcases q.eq_zero_or_pos with rfl | hq₀
-  · -- For `q = 0` the vector `x` is zero.
-    rw [Nat.cast_zero, zero_zpow _ (by decide), zero_smul,
-      map_eq_zero_iff _ (D.adjointComp.r.apply_bijective Φ).injective] at hx
-    exact hx ▸ zero_mem _
-  have hα := isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq₀)
-    (by exact_mod_cast hq) (-1)
-  rw [Rat.cast_natCast, Rat.cast_natCast, show 2 * ((-1 : ℤ) : ℝ) = (-2 : ℤ) by norm_num] at hα
-  exact mem_iotaWeightPart_of_apply_eq_smul hα hx
+      (finite_image_adjointComp_r_ker hI) (IsAlgClosed.splits _) w q k) hΦ hJ
 
 /-- **A parameter with pure adjoint composite is determined by its Weil part.** For two parameters
 with finite inertia image whose adjoint composites are pure of weight `0`, a closed subgroup with
@@ -268,13 +275,9 @@ theorem exists_conj_eq_iff_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointC
     (∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D') ↔
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
-      ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
-  refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
-  have hI' : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
-    simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
-  obtain ⟨g', hg', hD⟩ := exists_conj_eq_of_isPure_adjointComp
-    ((isPure_adjointComp_conj_iff D g).2 h) h' (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ]) hI' hΦ hJ
-  exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩
+      ∀ w, D'.φ w = g * D.φ w * g⁻¹ :=
+  exists_conj_eq_iff_of_forall_conj fun g _ hφ ↦ exists_conj_eq_of_isPure_adjointComp
+    ((isPure_adjointComp_conj_iff D g).2 h) h' hφ (finite_image_conj_φ_ker hI g) hΦ hJ
 
 /-- **A pure parameter with values in an affine group is determined by its Weil part.** Two pure
 parameters with finite inertia image are conjugate by a point of a closed subgroup with the full Lie
