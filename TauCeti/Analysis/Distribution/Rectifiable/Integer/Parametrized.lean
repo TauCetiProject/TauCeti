@@ -52,7 +52,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 local notation "D" => EuclideanSpace ℝ (Fin k)
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- A map with nonzero Jacobian is differentiable: elsewhere its derivative is zero by convention. -/
+/-- A map with nonzero Jacobian at a point is differentiable there, since otherwise its derivative
+is zero by convention. -/
 private theorem differentiableAt_of_normDet_fderiv_ne_zero {g : D → V} {u : D}
     (h : (fderiv ℝ g u).normDet ≠ 0) : DifferentiableAt ℝ g u := by
   by_contra hd
