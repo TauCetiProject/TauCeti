@@ -38,13 +38,27 @@ For a category with coproducts indexed by types in universe `w`:
 
 public section
 
-namespace CategoryTheory.GrothendieckTopology
-
-open Limits
+open CategoryTheory CategoryTheory.Limits
 
 universe w v u
 
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C]
+variable {C : Type u} [Category.{v} C]
+
+namespace TauCeti.CategoryTheory
+
+/-- If a family generates the maximal sieve and its coproduct exists, its coproduct map
+is split epi. -/
+theorem isSplitEpi_sigmaDesc_of_ofArrows_eq_top {X : C} {I : Type w} {U : I → C}
+    [HasCoproduct U] (f : ∀ i, U i ⟶ X) (h : Sieve.ofArrows U f = ⊤) :
+    IsSplitEpi (Sigma.desc f) := by
+  obtain ⟨i, g, hg⟩ := Sieve.ofArrows.exists (Sieve.id_mem_iff_eq_top.mpr h)
+  exact IsSplitEpi.mk' ⟨g ≫ Sigma.ι U i, by rw [Category.assoc, Sigma.ι_comp_desc, hg]⟩
+
+end TauCeti.CategoryTheory
+
+namespace CategoryTheory.GrothendieckTopology
+
+variable [HasCoproducts.{w} C]
 
 /-- Every covering family indexed by a type in universe `w` has a split coproduct map. -/
 def CoversSplit (J : GrothendieckTopology C) (X : C) : Prop :=
@@ -103,10 +117,8 @@ theorem CoversSplit.of_iso {J : GrothendieckTopology C} {X Y : C} (e : X ≅ Y)
   have hp := J.pullback_stable e.hom hf
   rw [Sieve.pullback_ofArrows_of_iso] at hp
   obtain ⟨s, hs⟩ := (coversSplit_iff_lifting J X).mp h (fun i ↦ f i ≫ e.inv) hp e.inv
-  have hd : Sigma.desc f ≫ e.inv = Sigma.desc (fun i ↦ f i ≫ e.inv) := by
-    apply Sigma.hom_ext
-    intro i
-    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
+  have hd : Sigma.desc f ≫ e.inv = Sigma.desc (fun i ↦ f i ≫ e.inv) :=
+    (colimit.desc_extend (Cofan.mk Y f) e.inv).symm
   exact ⟨s, by rw [← cancel_mono e.inv, Category.assoc, hd, hs, Category.id_comp]⟩
 
 /-- Isomorphic objects have equivalent cover splitting conditions. -/
@@ -114,19 +126,11 @@ theorem coversSplit_iff_of_iso (J : GrothendieckTopology C) {X Y : C} (e : X ≅
     J.CoversSplit.{w} X ↔ J.CoversSplit.{w} Y :=
   ⟨CoversSplit.of_iso e, CoversSplit.of_iso e.symm⟩
 
-omit [HasCoproducts.{w} C] in
-/-- If a family generates the maximal sieve and its coproduct exists, its coproduct map
-is split epi. -/
-theorem isSplitEpi_sigmaDesc_of_ofArrows_eq_top {X : C} {I : Type w} {U : I → C}
-    [HasCoproduct U] (f : ∀ i, U i ⟶ X) (h : Sieve.ofArrows U f = ⊤) :
-    IsSplitEpi (Sigma.desc f) := by
-  obtain ⟨i, g, hg⟩ := Sieve.ofArrows.exists (Sieve.id_mem_iff_eq_top.mpr h)
-  exact IsSplitEpi.mk' ⟨g ≫ Sigma.ι U i, by rw [Category.assoc, Sigma.ι_comp_desc, hg]⟩
-
 /-- Every object has split covers for the topology in which only maximal sieves cover. -/
 @[simp]
 theorem coversSplit_bot (X : C) : (⊥ : GrothendieckTopology C).CoversSplit.{w} X :=
-  fun _ _ f hf ↦ isSplitEpi_sigmaDesc_of_ofArrows_eq_top f (bot_covering.mp hf)
+  fun _ _ f hf ↦
+    TauCeti.CategoryTheory.isSplitEpi_sigmaDesc_of_ofArrows_eq_top f (bot_covering.mp hf)
 
 /-- Every cover of an initial object splits in any Grothendieck topology. -/
 theorem coversSplit_of_isInitial (J : GrothendieckTopology C) {X : C} (h : IsInitial X) :
