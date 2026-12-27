@@ -66,10 +66,10 @@ theorem InvariantForm.form_self_le_of_rootConeLE (B : P.InvariantForm)
     B.form y y ≤ B.form x x :=
   (le_add_of_nonneg_right (hB _)).trans (B.form_self_add_form_sub_self_le hB hy h)
 
-/-- **Equality in the comparison of norms along the dominance order**: if `y` is dominant, `y ≤ x`
-in the order by the cone of the simple roots, and `(y, y) = (x, x)` for a positive semidefinite
-invariant form of a finite root pairing, then `y = x`. The form may vanish on weights outside the
-span of the roots. -/
+/-- **Equality in the comparison of `(y, y)` and `(x, x)` along the dominance order**: if `y` is
+dominant, `y ≤ x` in the order by the cone of the simple roots, and `(y, y) = (x, x)` for a positive
+semidefinite invariant form of a finite root pairing, then `y = x`. The form may vanish on weights
+outside the span of the roots. -/
 theorem InvariantForm.eq_of_rootConeLE_of_form_self_eq [Finite ι] (B : P.InvariantForm)
     (hB : ∀ v, 0 ≤ B.form v v) (hy : y ∈ dominantChamber P b) (h : P.rootConeLE b y x)
     (hxy : B.form y y = B.form x x) : y = x := by
