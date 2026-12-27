@@ -260,6 +260,16 @@ end Algebra
 
 end Semiring
 
+/-- If `R` has no zero divisors, then the units of `R[T;T⁻¹]` of order zero are the units of
+`R[X]`. This is `LaurentPolynomial.ker_unitOrderHom` for the inclusion of `R[X]` as a homomorphism
+of `R`-algebras. -/
+theorem ker_unitOrderHom_eq_range_toLaurentAlg (R : Type*) [CommSemiring R] [NoZeroDivisors R] :
+    (unitOrderHom R).ker =
+      (Units.map (Polynomial.toLaurentAlg (R := R) : R[X] →* R[T;T⁻¹])).range := by
+  rw [ker_unitOrderHom]
+  exact congrArg (fun f ↦ (Units.map f).range) <| MonoidHom.ext fun p ↦ by
+    rw [MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, Polynomial.coe_toLaurentAlg]
+
 section Ring
 
 variable {R : Type*} [Ring R]

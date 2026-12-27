@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # The action of the normalizer on characters, for points over an algebra
@@ -128,12 +129,11 @@ private theorem exists_conjugatesBy_of_mul_eq [ConnectedSpace (PrimeSpectrum B)]
     have hc : CoalgebraStruct.comul (R := B) y = y ⊗ₜ[B] y := by
       simpa [d, l, r, -pointsMulEquiv_apply] using hs x
     refine ⟨?_, hc⟩
-    -- The counit axiom reads `ε(y) y = y`, and `ε(y)` is a unit since `y` is.
-    have h1 := congrArg (Coalgebra.counit (R := B) ∘ TensorProduct.lid B (MonoidAlgebra B X)) <|
-      Coalgebra.rTensor_counit_comul (R := B) y
+    -- The counit axiom gives `y = ε(y) y`, and `ε(y)` is a unit since `y` is.
+    have h1 := congrArg (Coalgebra.counit (R := B)) (Coalgebra.eq_counit_smul_of_comul_eq_tmul hc)
     have hu : IsUnit (Coalgebra.counit (R := B) y) :=
       (pointsMulEquiv s x).isUnit.map (Bialgebra.counitAlgHom B (MonoidAlgebra B X))
-    exact hu.mul_left_cancel (by simpa [hc] using h1)
+    exact hu.mul_left_cancel (by simpa using h1.symm)
   let w : X →* X := (MonoidAlgebra.groupLikeEquiv (R := B)).toMonoidHom.comp
     { toFun x := ⟨_, hg x⟩
       map_one' := GroupLike.val_injective (by simp)
@@ -219,8 +219,8 @@ theorem universalNormalizerCharacterHom_eq_one_iff {n : π.universalNormalizerPo
     ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup, MulAut.one_def,
     MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl]
 
-/-- If `D(X)` is its own centralizer, then a point of the normalizer acting trivially on the characters
-is a point of `D(X)`. -/
+/-- If `D(X)` is its own centralizer, then a point of the normalizer acting trivially on the
+characters is a point of `D(X)`. -/
 theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
     (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
     {n : π.universalNormalizerPoints B} (hn : universalNormalizerCharacterHom hπ B n = 1) :

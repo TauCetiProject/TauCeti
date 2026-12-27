@@ -79,29 +79,6 @@ noncomputable section
 
 universe u
 
-/-! The following private lemmas restate a hypothesis of `normalizerQuotientTranslationEquiv` for
-the homomorphisms of algebras `Polynomial.toLaurentAlg` and `HahnSeries.ofPowerSeriesAlg`. -/
-
-section Units
-
-variable {k : Type u} [CommRing k] [IsDomain k]
-
-private theorem ker_unitOrderHom_eq_range_toLaurentAlg :
-    (LaurentPolynomial.unitOrderHom k).ker =
-      (Units.map (Polynomial.toLaurentAlg (R := k) : k[X] →* k[T;T⁻¹])).range := by
-  have h : (Polynomial.toLaurentAlg (R := k) : k[X] →* k[T;T⁻¹]) = Polynomial.toLaurent (R := k) :=
-    MonoidHom.ext fun p ↦ by simp
-  rw [LaurentPolynomial.ker_unitOrderHom, h]
-
-private theorem ker_unitOrderHom_eq_range_ofPowerSeriesAlg :
-    (LaurentSeries.unitOrderHom k).ker =
-      (Units.map ((HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩) : k⟦X⟧ →* k⸨X⸩)).range := by
-  have h : ((HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩) : k⟦X⟧ →* k⸨X⸩) =
-      HahnSeries.ofPowerSeries ℤ k := MonoidHom.ext fun p ↦ by simp
-  rw [LaurentSeries.ker_unitOrderHom, h]
-
-end Units
-
 variable {k H X : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H] [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
 
@@ -133,11 +110,7 @@ private theorem mul_mapDomain_loopPoint_mul_mul_loopPoint_inv (n : WithConv (H �
 
 /-- **Loops in the normalizer extend to the disc after a translation.** Let `R` be an integral
 domain over `k`. If `T` is its own centralizer, then for every loop `n(t)` over `R` in its
-normalizer there is a cocharacter `ψ` such that `n(t) t^ψ` is a point over `R⟦t⟧`.
-
-For the proof, the loops `n(t)` and `n(s)` over `R⸨s⸩⸨t⸩` act on the characters in the same way, so
-they differ by a loop in `T`, that is, by a cocharacter and a point over `R⸨s⸩⟦t⟧`. Moreover
-`R⸨t⸩ ∩ R⸨s⸩⟦t⟧ = R⟦t⟧`. -/
+normalizer there is a cocharacter `ψ` such that `n(t) t^ψ` is a point over `R⟦t⟧`. -/
 theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
     (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
     (n : π.universalNormalizerPoints (.of k R⸨X⸩)) :
@@ -145,9 +118,10 @@ theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
       (n : WithConv (H →ₐ[k] R⸨X⸩)) * Cocharacter.loopPoint R (π.cocharacter ψ) ∈
         MonoidHom.mrange (AlgHom.mapValue (H := H)
           (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)) := by
-  -- The loops `n(t)` and `n(s)` over `R⸨s⸩⸨t⸩`. The second one is constant in `t`.
-  let C : R →ₐ[k] R⸨X⸩ := IsScalarTower.toAlgHom k R R⸨X⸩
-  let φ : R⸨X⸩ →ₐ[k] R⸨X⸩⸨X⸩ := HahnSeries.mapAlgHom C
+  -- We compare the loops `n(t)` and `n(s)` over `R⸨s⸩⸨t⸩`. The second one is constant in `t`. They
+  -- differ by a loop in `T`, that is, by a cocharacter and a point over `R⸨s⸩⟦t⟧`. The statement
+  -- follows because `R⸨t⸩ ∩ R⸨s⸩⟦t⟧ = R⟦t⟧`.
+  let φ : R⸨X⸩ →ₐ[k] R⸨X⸩⸨X⸩ := HahnSeries.mapAlgHom (IsScalarTower.toAlgHom k R R⸨X⸩)
   let c : R⸨X⸩ →ₐ[k] R⸨X⸩⟦X⟧ := IsScalarTower.toAlgHom k R⸨X⸩ R⸨X⸩⟦X⟧
   let i : R⸨X⸩⟦X⟧ →ₐ[k] R⸨X⸩⸨X⸩ := HahnSeries.ofPowerSeriesAlg ℤ k
   let N (f : R⸨X⸩ →ₐ[k] R⸨X⸩⸨X⸩) : π.universalNormalizerPoints (.of k R⸨X⸩⸨X⸩) :=
@@ -175,12 +149,10 @@ theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
   have hx := congrArg (fun g ↦ g.ofConv x) h
   simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, φ, i,
     HahnSeries.coe_ofPowerSeriesAlg] at hx
-  have hC : Function.Injective C := by
-    simpa [Function.Injective, C, HahnSeries.algebraMap_apply] using
-      HahnSeries.C_injective (Γ := ℤ) (R := R)
   rw [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
     LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order,
-    ← HahnSeries.order_mapAlgHom_of_injective _ hC, hx]
+    ← HahnSeries.order_mapAlgHom_of_injective _
+      (HahnSeries.isScalarTower_toAlgHom_injective (Γ := ℤ) k R), hx]
   exact LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨_, rfl⟩
 
 end Extension
@@ -213,7 +185,7 @@ def polynomialLoopNormalizerQuotientEquiv :
         weylGroup π hπ :=
   normalizerQuotientTranslationEquiv hπ (B := .of k k[T;T⁻¹])
     (i := Polynomial.toLaurentAlg (R := k)) Polynomial.toLaurentAlg_injective
-    ker_unitOrderHom_eq_range_toLaurentAlg hZ
+    (LaurentPolynomial.ker_unitOrderHom_eq_range_toLaurentAlg k) hZ
     (LaurentPolynomial.unitOrderHom_genericUnit k)
     (range_universalNormalizerCharacterHom_of_algHom hπ (.of k k[T;T⁻¹])
       (laurentEval (R := k) (1 : kˣ)))
@@ -252,15 +224,16 @@ theorem polynomialLoopNormalizerQuotientEquiv_cocharacterPoint (ψ : X →* Mult
       SemidirectProduct.inl ψ := by
   rw [polynomialLoopNormalizerQuotientEquiv, normalizerQuotientTranslationEquiv_cocharacterPoint]
 
-/-- The class of a point `n` over `k` of the normalizer corresponds to its action on the characters,
-as an element of the Weyl group. -/
+/-- The class of a point `n` over `k` of the normalizer corresponds to its action on the
+characters, as an element of the Weyl group. -/
 @[simp↓]
-theorem polynomialLoopNormalizerQuotientEquiv_constantNormalizerPoint
-    (g : normalizerPoints π hπ) :
-    polynomialLoopNormalizerQuotientEquiv hπ hZ (constantNormalizerPoint hπ (.of k k[T;T⁻¹]) g : _ ⧸ _) =
+theorem polynomialLoopNormalizerQuotientEquiv_constantNormalizerPoint (g : normalizerPoints π hπ) :
+    polynomialLoopNormalizerQuotientEquiv hπ hZ
+        (constantNormalizerPoint hπ (.of k k[T;T⁻¹]) g : _ ⧸ _) =
       SemidirectProduct.inr ⟨normalizerCharacterHom π hπ g,
         (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr ⟨g, rfl⟩⟩ := by
-  rw [polynomialLoopNormalizerQuotientEquiv, normalizerQuotientTranslationEquiv_constantNormalizerPoint]
+  rw [polynomialLoopNormalizerQuotientEquiv,
+    normalizerQuotientTranslationEquiv_constantNormalizerPoint]
 
 /-- The component in the Weyl group is the action on the characters. -/
 @[simp↓]
@@ -283,12 +256,14 @@ theorem polynomialLoopNormalizerQuotientEquiv_mk_of_mapDomain_eq
 
 include hZ in
 /-- **The Weyl group for formal loops.** If `T` is its own centralizer, then the points over `k⸨t⸩`
-of its normalizer act on the characters through the Weyl group: after multiplication by some loop
-`t^ψ`, which acts trivially, such a point extends to `k⟦t⟧` and can be evaluated at `t = 0`. -/
+of its normalizer act on the characters through the Weyl group, and every element of the Weyl group
+is the action of such a point. -/
 theorem range_universalNormalizerCharacterHom_laurentSeries :
     (universalNormalizerCharacterHom hπ (.of k k⸨X⸩)).range = weylGroup π hπ := by
   refine le_antisymm ?_ (weylGroup_le_range_universalNormalizerCharacterHom hπ (.of k k⸨X⸩))
   rintro _ ⟨n, rfl⟩
+  -- After multiplication by some loop `t^ψ`, which acts trivially, `n` extends to a point `n₀` over
+  -- `k⟦t⟧`, which can be evaluated at `t = 0`.
   obtain ⟨ψ, n₀, hn₀⟩ := exists_mul_loopPoint_mem_mrange hπ hZ n
   have h := conjugatesBy_inv_universalNormalizerCharacterHom hπ
     (n * cocharacterPoint (B := .of k k⸨X⸩) π LaurentSeries.unitX ψ)
@@ -310,7 +285,8 @@ def loopNormalizerQuotientEquiv :
         weylGroup π hπ :=
   normalizerQuotientTranslationEquiv hπ (B := .of k k⸨X⸩)
     (i := HahnSeries.ofPowerSeriesAlg ℤ k) HahnSeries.ofPowerSeriesAlg_injective
-    ker_unitOrderHom_eq_range_ofPowerSeriesAlg hZ (LaurentSeries.unitOrderHom_unitX k)
+    (LaurentSeries.ker_unitOrderHom_eq_range_ofPowerSeriesAlg k k) hZ
+    (LaurentSeries.unitOrderHom_unitX k)
     (range_universalNormalizerCharacterHom_laurentSeries hπ hZ)
 
 /-- The element `(λ, w)` corresponds to the class of `t^λ n`, for every point `n` over `k` of the
@@ -345,11 +321,10 @@ theorem loopNormalizerQuotientEquiv_cocharacterPoint (ψ : X →* Multiplicative
       SemidirectProduct.inl ψ := by
   rw [loopNormalizerQuotientEquiv, normalizerQuotientTranslationEquiv_cocharacterPoint]
 
-/-- The class of a point `n` over `k` of the normalizer corresponds to its action on the characters,
-as an element of the Weyl group. -/
+/-- The class of a point `n` over `k` of the normalizer corresponds to its action on the
+characters, as an element of the Weyl group. -/
 @[simp↓]
-theorem loopNormalizerQuotientEquiv_constantNormalizerPoint
-    (g : normalizerPoints π hπ) :
+theorem loopNormalizerQuotientEquiv_constantNormalizerPoint (g : normalizerPoints π hπ) :
     loopNormalizerQuotientEquiv hπ hZ (constantNormalizerPoint hπ (.of k k⸨X⸩) g : _ ⧸ _) =
       SemidirectProduct.inr ⟨normalizerCharacterHom π hπ g,
         (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr ⟨g, rfl⟩⟩ := by
