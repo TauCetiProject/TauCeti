@@ -21,7 +21,8 @@ infinity. The lower constant is at least
 Both families of constants are unbounded with the dimension. Either dyadic bound forces
 the distortion of finite supremum-norm blocks to grow at least as the square root of the
 binary logarithm. Uniformly bounded distortion in arbitrarily large dimensions therefore
-forces both dyadic constants to be infinite at every finite exponent at least one.
+forces both dyadic constants to be infinite at every finite exponent at least one, and
+the upper constant to be infinite also at infinity.
 
 The binary witness from `TauCeti.Probability.Martingale.PaleyWalsh.SupNorm` has terminal norm
 at most two. Its independent randomization has a scalar random walk on the diagonal, whose
@@ -195,10 +196,11 @@ theorem CubeRandomBound.sqrt_log_le_mul_of_pi {E ι : Type*} [SeminormedAddCommG
       (by rw [mul_comm, mul_comm (Real.sqrt 2)]; gcongr; exact le_max_left _ _)
 
 /-- Uniformly distorted copies of arbitrarily large finite real supremum spaces
-force each dyadic randomized constant to be infinite. Only the product of the
-comparison factors needs to be bounded independently of the dimension. -/
+force both dyadic randomized constants to be infinite for `1 ≤ p < ∞`, and the upper
+constant also for `p = ∞`. Only the product of the comparison factors needs to be
+bounded independently of the dimension. -/
 theorem betaCubeRandom_eq_top_of_linfty_blocks {E : Type*} [SeminormedAddCommGroup E]
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) (D : ℝ≥0)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : upper = false → p ≠ ∞) (D : ℝ≥0)
     (h : ∀ n : ℕ, ∃ N ≥ n, ∃ (T : (Fin N → ℝ) →+ E) (A B : ℝ≥0), A * B ≤ D ∧
       (∀ x, ‖x‖ ≤ A * ‖T x‖) ∧ ∀ x, ‖T x‖ ≤ B * ‖x‖) :
     betaCubeRandom E upper p = ∞ := by
@@ -216,7 +218,8 @@ theorem betaCubeRandom_eq_top_of_linfty_blocks {E : Type*} [SeminormedAddCommGro
   apply ENNReal.not_top_le_coe (r := D * C)
   refine le_trans ?_ hb
   cases upper
-  · have hp' : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
+  · specialize hptop rfl
+    have hp' : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
     simpa only [ENNReal.ofReal_toReal hptop] using (iSup_betaCubeRandom_sup_lower_eq_top hp').ge
   · exact (iSup_betaCubeRandom_sup_eq_top hp).ge
 

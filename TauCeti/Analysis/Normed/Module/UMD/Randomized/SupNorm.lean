@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Growth
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.Analysis.RCLike.Pi
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
 /-!
@@ -23,8 +24,9 @@ one-sided comparison with tests on finite probability spaces of arbitrary atom m
 
 In fact either randomized inequality alone rules out copies of arbitrarily large
 finite supremum spaces with uniformly bounded distortion. In particular both constants
-are infinite on vector-valued `c₀` and `ℓ∞` on any infinite index set. Failure of deterministic
-unconditionality alone would only imply that at least one of the two constants is infinite.
+are infinite on vector-valued `c₀` and `ℓ∞` on any infinite index set for `1 ≤ p < ∞`.
+The upper constant is infinite also at `p = ∞`. Failure of deterministic unconditionality
+alone would only imply that at least one of the two constants is infinite.
 
 ## References
 
@@ -51,11 +53,7 @@ theorem exists_pos_mul_sqrt_log_le_betaRandom_pi {p : ℝ} (hp : 1 ≤ p) :
   let K := max (2 * Real.sqrt 2) (2 ^ (1 / p) * kahaneConst 2 p + 1)
   have hK : 0 < K := by unfold K; positivity
   refine ⟨K⁻¹, by positivity, fun E _ _ _ _ ι _ _ ↦ le_betaRandom_iff.mpr fun _ hC ↦ ?_⟩
-  obtain ⟨v, hv⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
-  let L := LinearIsometry.toSpanSingleton ℝ E hv
-  let T : (ι → ℝ) →ₗᵢ[ℝ] (ι → E) :=
-    { LinearMap.piMap (fun _ ↦ L.toLinearMap) with
-      norm_map' x := by simp [Pi.norm_def] }
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := ι) (E := E)
   apply ENNReal.ofReal_le_coe.mpr
   rw [inv_mul_le_iff₀ hK]
   simpa only [one_mul, mul_one] using hC.cubeRandomBound.sqrt_log_le_mul_of_pi
@@ -65,23 +63,19 @@ variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpac
   [Nontrivial E] [Infinite ι] {upper : Bool} {p : ℝ≥0∞}
 
 /-- On an infinite discrete index, both one-sided randomized constants of `E`-valued
-`c₀` are infinite at every finite exponent at least one. -/
+`c₀` are infinite for `1 ≤ p < ∞`, and the upper constant is infinite also at `p = ∞`. -/
 @[simp] theorem betaRandom_zeroAtInfty_eq_top [TopologicalSpace ι] [DiscreteTopology ι]
-    (hp : 1 ≤ p) (hptop : p ≠ ∞) : betaRandom C₀(ι, E) upper p = ∞ := by
-  have hp' : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
-  obtain ⟨c, hc, h⟩ := exists_pos_mul_sqrt_log_le_betaRandom_pi hp'
-  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_ge (((r : ℝ) / c) ^ 2)
+    (hp : 1 ≤ p) (hptop : upper = false → p ≠ ∞) : betaRandom C₀(ι, E) upper p = ∞ := by
+  refine top_unique (le_trans ?_ (betaCubeRandom_le_betaRandom upper p))
+  refine (betaCubeRandom_eq_top_of_linfty_blocks hp hptop 1 fun n ↦ ?_).ge
+  obtain ⟨J⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := Fin n) (E := E)
   obtain ⟨T⟩ := ZeroAtInftyContinuousMap.nonempty_linearIsometry_pi
-    (R := ℝ) (E := E) (I := ι) (α := Fin (2 ^ n))
-  rw [← ENNReal.ofReal_toReal hptop]
-  refine le_trans ?_ ((h E _ upper).trans (T.finitelyRepresentable.betaRandom_le _ _))
-  rw [Fintype.card_fin, Nat.log_pow one_lt_two, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal ((div_le_iff₀' hc).mp (Real.le_sqrt_of_sq_le hn))
+    (R := ℝ) (E := E) (I := ι) (α := Fin n)
+  exact ⟨n, le_rfl, (T.comp J).toAddMonoidHom, 1, 1, by simp, by simp, by simp⟩
 
-/-- Bounded `E`-valued families on an infinite index fail each one-sided
-randomized martingale inequality at every finite exponent at least one. -/
-@[simp] theorem betaRandom_lp_top_eq_top (hp : 1 ≤ p) (hptop : p ≠ ∞) :
+/-- Bounded `E`-valued families on an infinite index fail both one-sided randomized
+martingale inequalities for `1 ≤ p < ∞` and the upper inequality also at `p = ∞`. -/
+@[simp] theorem betaRandom_lp_top_eq_top (hp : 1 ≤ p) (hptop : upper = false → p ≠ ∞) :
     betaRandom (lp (fun _ : ι ↦ E) ∞) upper p = ∞ := by
   let : TopologicalSpace ι := ⊥
   have : DiscreteTopology ι := ⟨rfl⟩
