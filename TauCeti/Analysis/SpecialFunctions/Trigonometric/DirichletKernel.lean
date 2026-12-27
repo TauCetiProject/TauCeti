@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -35,6 +36,7 @@ integral `π` over `[0, π]`, this gives `∫₀^π cot(t/2) sin(m t) dt = π si
 ## Main results
 
 * `TauCeti.sin_half_mul_dirichletKernel`: `sin(t/2) D_n(t) = sin((n + 1/2) t)`.
+* `TauCeti.sum_Icc_neg_cexp_mul_I_eq_dirichletKernel`: `∑_{k=-n}^{n} e^{ikt} = D_n(t)`.
 * `TauCeti.dirichletKernel_sub_add_dirichletKernel_add`:
   `D_n(θ - φ) + D_n(θ + φ) = 2 + 4 ∑_{k=1}^{n} cos kθ cos kφ`.
 * `TauCeti.integral_dirichletKernel`: `∫₀^π D_n(t) dt = π`.
@@ -121,6 +123,19 @@ theorem sin_half_mul_dirichletKernel (n : ℕ) (t : ℝ) :
 theorem dirichletKernel_eq_sin_div_sin {n : ℕ} {t : ℝ} (ht : sin (t / 2) ≠ 0) :
     dirichletKernel n t = sin ((n + 1 / 2) * t) / sin (t / 2) := by
   rw [← sin_half_mul_dirichletKernel, mul_div_cancel_left₀ _ ht]
+
+/-- **The exponential form of the Dirichlet kernel**: `∑_{k=-n}^{n} e^{ikt} = D_n(t)`. -/
+theorem sum_Icc_neg_cexp_mul_I_eq_dirichletKernel (n : ℕ) (t : ℝ) :
+    ∑ k ∈ Finset.Icc (-(n : ℤ)) n, Complex.exp (k * t * Complex.I) = dirichletKernel n t := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := Complex.two_cos (((n : ℂ) + 1) * t)
+    push_cast
+    rw [Finset.sum_Icc_neg_natCast_succ, ih, dirichletKernel_succ]
+    push_cast
+    rw [h]
+    ring_nf
 
 /-- The product-to-sum form of the symmetrized Dirichlet kernel:
 `D_n(θ - φ) + D_n(θ + φ) = 2 + 4 ∑_{k=1}^{n} cos kθ cos kφ`. -/
