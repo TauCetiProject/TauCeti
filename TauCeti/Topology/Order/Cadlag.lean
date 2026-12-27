@@ -57,7 +57,8 @@ the function on some lower ray `(-∞, k]`
 (`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
 composing with a map of closed range that induces the topology of its domain, for instance a closed
 embedding (`Topology.IsInducing.isCadlag_comp_iff`). For functions into a product, it can be tested
-on each coordinate (`TauCeti.isCadlag_pi_iff`).
+on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions is càdlàg
+(`IsCadlag.prodMk`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
@@ -281,6 +282,12 @@ theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [Topologic
   · simpa using (hg a).tendsto.sub_const (g a)
 
 namespace IsCadlag
+
+/-- A pair of càdlàg functions is càdlàg. -/
+theorem prodMk {X Y Z : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {f : X → Y} {g : X → Z} (hf : IsCadlag f) (hg : IsCadlag g) :
+    IsCadlag fun a ↦ (f a, g a) :=
+  hf.continuous_comp₂ hg (φ := Prod.mk) (by fun_prop)
 
 /-- The left limit of a càdlàg function at `t` is inseparable from its value there exactly when the
 function is continuous at `t`. -/

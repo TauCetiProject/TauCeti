@@ -48,6 +48,9 @@ original path, using the same small-oscillation partition and interpolation mach
 * `TauCeti.Cadlag.tendsto_iff_exists_orderIso_tendstoLocallyUniformly`: the characterization of J1
   convergence by time changes tending pointwise to the identity and aligning the paths locally
   uniformly.
+* `TendstoLocallyUniformly.eventually_forall_edist_cadlag_lt`: time changes aligning a family of
+  functions with a càdlàg path can be replaced on `[0, T]` by others that agree with them at the
+  large jumps of that path.
 * `TauCeti.Cadlag.tendsto_of_forall_apply_eq`: applying varying maps to the values of a
   J1-convergent family preserves J1 convergence, if the maps converge jointly with their argument.
 * `TauCeti.Cadlag.isClosed_setOf_monotone`: the monotone paths form a J1-closed set.
@@ -318,6 +321,62 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
       tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
+
+/-- **Replacing the time changes that align a family of functions.** Let the time changes `r i`
+align the functions `x i`, which need not be càdlàg, with the càdlàg path `y` locally uniformly. Let
+`m i` be other time changes such that, at every discontinuity time `t ≤ T` of `y` with a jump larger
+than `c`, eventually `m i t = r i t`. If the time changes `(r i).symm` and `m i` converge locally
+uniformly to the identity, then, for every `d > c`, eventually `x i ∘ m i` is within `d` of `y` on
+`[0, T]`. -/
+theorem _root_.TendstoLocallyUniformly.eventually_forall_edist_cadlag_lt {x : ι → ℝ≥0 → E}
+    {r m : ι → ℝ≥0 ≃o ℝ≥0} (hx : TendstoLocallyUniformly (fun i t ↦ x i (r i t)) y l)
+    (hr : TendstoLocallyUniformly (fun i ↦ ⇑(r i).symm) id l)
+    (hm : TendstoLocallyUniformly (fun i ↦ ⇑(m i)) id l) {T : ℝ≥0} {c d : ℝ≥0∞} (hcd : c < d)
+    (hmr : ∀ t ≤ T, ¬ContinuousAt y t → c < edist (Function.leftLim y t) (y t) →
+      ∀ᶠ i in l, m i t = r i t) :
+    ∀ᶠ i in l, ∀ t ≤ T, edist (x i (m i t)) (y t) < d := by
+  obtain ⟨b, hcb, hbd⟩ := exists_between hcd
+  have hK : IsCompact (Iic T) := Icc_bot (a := T) ▸ isCompact_Icc
+  suffices ∀ t ∈ Iic T, ∀ᶠ q : ι × ℝ≥0 in l ×ˢ 𝓝 t, edist (x q.1 (m q.1 q.2)) (y q.2) < d from
+    (Eventually.curry (hK.mem_prod_nhdsSet_of_forall this)).mono fun i hi ↦ hi.self_of_nhdsSet
+  intro t ht
+  -- The value of `x i` at `m i u` is close to that of `y` at `σ (i, u)`, which tends to `t`.
+  let σ (q : ι × ℝ≥0) : ℝ≥0 := (r q.1).symm (m q.1 q.2)
+  have hmt : Tendsto (fun q : ι × ℝ≥0 ↦ m q.1 q.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
+    tendsto_snd.congr_uniformity (tendstoLocallyUniformly_iff_forall_tendsto.1 hm t)
+  have hσ : Tendsto σ (l ×ˢ 𝓝 t) (𝓝 t) := hmt.congr_uniformity <|
+    (tendstoLocallyUniformly_iff_forall_tendsto.1 hr t).comp (tendsto_fst.prodMk hmt)
+  have hclose : ∀ᶠ q in l ×ˢ 𝓝 t, edist (y (σ q)) (x q.1 (m q.1 q.2)) < d - b := by
+    simpa only [σ, Function.comp_apply, OrderIso.apply_symm_apply] using
+      ((tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp
+        (tendsto_fst.prodMk hσ)).eventually (edist_mem_uniformity (tsub_pos_of_lt hbd))
+  suffices ∀ᶠ q in l ×ˢ 𝓝 t, edist (y (σ q)) (y q.2) < b by
+    filter_upwards [hclose, this] with q hq hq'
+    calc edist (x q.1 (m q.1 q.2)) (y q.2)
+        ≤ edist (y (σ q)) (x q.1 (m q.1 q.2)) + edist (y (σ q)) (y q.2) :=
+          edist_triangle_left _ _ _
+      _ < d - b + b := ENNReal.add_lt_add hq hq'
+      _ = d := tsub_add_cancel_of_le hbd.le
+  rcases le_or_gt (edist (Function.leftLim y t) (y t)) c with hjump | hjump
+  · exact (hσ.prodMk_nhds tendsto_snd).eventually
+      (y.isCadlag.eventually_edist_lt (hjump.trans_lt hcb))
+  have hdisc : ¬ContinuousAt y t := fun h ↦ (zero_le.trans_lt hjump).ne'
+    (y.isCadlag.inseparable_leftLim_iff.2 h).edist_eq_zero
+  -- At a large jump, `σ (i, ·)` fixes `t`, so `σ (i, u)` and `u` are on the same side of `t`.
+  have key {A : Set ℝ≥0} {a : E} (ha : Tendsto y (𝓝[A] t) (𝓝 a))
+      (hA : ∀ i, m i t = r i t → ∀ u ∈ A, σ (i, u) ∈ A) :
+      ∀ᶠ q in l ×ˢ 𝓝[A] t, edist (y (σ q)) (y q.2) < b := by
+    have hσA : Tendsto σ (l ×ˢ 𝓝[A] t) (𝓝[A] t) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨hσ.mono_left (prod_mono_right _ nhdsWithin_le_nhds), ?_⟩
+      filter_upwards [tendsto_fst.eventually (hmr t ht hdisc hjump),
+        tendsto_snd.eventually self_mem_nhdsWithin] with q hq hqA using hA q.1 hq q.2 hqA
+    refine ((ha.comp hσA).edist (ha.comp tendsto_snd)).eventually_lt_const ?_
+    simpa using hcb.bot_lt
+  rw [← nhdsLT_sup_nhdsGE, prod_sup, eventually_sup]
+  exact ⟨key (y.isCadlag.tendsto_nhdsLT_leftLim t) fun i hi u hu ↦
+      (r i).symm_apply_lt.2 (((m i).strictMono hu).trans_eq hi),
+    key (continuousWithinAt_Ioi_iff_Ici.1 (y.isCadlag.isRightContinuous t)) fun i hi u hu ↦
+      (r i).le_symm_apply.2 (hi.ge.trans ((m i).monotone hu))⟩
 
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
