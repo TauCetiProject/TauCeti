@@ -28,7 +28,7 @@ of `G b` to `a` times the class of `G (fᵏ b)`, or to `0` if `fᵏ b` is not de
 Such a formula at the `b` with `ε b + φ b = l` does not imply that `F` maps `W l` and `W (l + 1)`
 into themselves, which is a separate hypothesis. Both follow if the formula holds for every `b`, up
 to a combination of the `G b'` with `ε b' + φ b' > ε b + φ b`, and `f` does not lower `ε + φ`:
-see `TauCeti.apply_mem_span_le_stringLength` and `TauCeti.apply_mem_span_lt_stringLength`.
+see `TauCeti.apply_mem_span_le_stringLength`, at `l` and at `l + 1`.
 
 Now let `f` raise `ε` by one and lower `φ` by one, let `e` go back along the steps of `f`, and let
 `x j` be the class of `G (fʲ b₀)`, for a `b₀` with `ε b₀ + φ b₀ = l`. If the multiple is
@@ -148,9 +148,11 @@ section String
 
 /-- A function that `f` lowers by one is lowered by `j` along `j` steps. -/
 private theorem add_eq_of_iterate_eq_some (hφ : ∀ {b b'}, f b = some b' → φ b = φ b' + 1) {j : ℕ}
-    {b b' : B} (h : Option.iterate f j b = some b') : φ b = φ b' + j :=
-  Option.iterate_induction (p := fun j b' => φ b = φ b' + j) (add_zero _).symm
-    (fun n y z hyz hy => by rw [hy, hφ hyz, add_assoc, add_comm 1 n]) h
+    {b b' : B} (h : Option.iterate f j b = some b') : φ b = φ b' + j := by
+  have h' := Option.eq_add_nsmul_of_iterate_eq_some (s := fun b => (φ b : ℤ)) (d := -1)
+    (fun x y hxy => by have := hφ hxy; omega) h
+  rw [smul_neg, nsmul_one] at h'
+  omega
 
 variable {c : ℕ → A} {j k : ℕ} {b₀ b b' : {b // ε b + φ b = l}}
 
