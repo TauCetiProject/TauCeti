@@ -155,8 +155,9 @@ private theorem eq_preglueEnd_add_continuousValue_of_ae_eq_orthonormalJet {q : P
     ∀ z ∈ thricePuncturedSphereReal, w z = preglueEnd q x u v R z +
       continuousValue p hasBoundedGeometry_cylindricalWeight ξ z := by
   have hS := isOpen_thricePuncturedSphereReal
-  have h := eqOn_continuousValue_of_ae_eq_orthonormalJet hasBoundedGeometry_cylindricalWeight hp hpt
-    (hw.continuousOn.sub hg.continuousOn) hη
+  have h := eqOn_continuousValue_of_ae_eq hasBoundedGeometry_cylindricalWeight hp hpt
+    (hw.continuousOn.sub hg.continuousOn)
+    (by filter_upwards [hη] with z hz; rw [hz, orthonormalJet_apply])
   have hz : positiveEndChart q (z₀ + (2 * R, 0)) ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal (by simp only [Prod.fst_add]; linarith)
   have hc : endConstraint q p z₀ m R η = 0 := by
