@@ -258,10 +258,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "G" => grassmannBundle E (TangentSpace I : M → Type _)
 
-omit [ChartedSpace H M] in
-private theorem toReal_edist_lt {y : M} (hy : y ∈ eball x (.ofReal a)) : (edist x y).toReal < a :=
-  ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hy)
-
 variable (I) in
 /-- The radial test field `ψ(r) r ∇r = ½ ψ(r) ∇r²`, where `r` is the distance from `x`. It vanishes
 at the points at infinite distance from `x`, near which `(edist x y).toReal` is zero. -/
@@ -303,7 +299,7 @@ private theorem contMDiffAt_profile (hψ : ContDiff ℝ 1 ψ) (ha : 0 < a) (hψa
   · -- The profile is constant near the centre.
     refine (contMDiffAt_const (c := ψ a / 2)).congr_of_eventuallyEq ?_
     filter_upwards [eball_mem_nhds y (ENNReal.ofReal_pos.2 ha)] with z hz
-    rw [hψa _ (toReal_edist_lt hz).le]
+    rw [hψa _ (ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hz)).le]
   · exact (hψ.div_const 2).contMDiff.contMDiffAt.comp y
       ((h.contMDiffAt_toReal_edist hU hy hne).of_le (by simp))
 
@@ -398,7 +394,8 @@ private theorem le_tangentialDivergence_radialField {C : ℝ} (hψ : ContDiff �
   have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
   have hd := contMDiffAt_toReal_edist_sq h hU hp
   have hdiv := mul_one_sub_le_tangentialDivergence_mgradient_toReal_edist_sq h hU hK hp
-    ((mul_le_mul_of_nonneg_left (toReal_edist_lt hp).le (Real.sqrt_nonneg κ)).trans hκρ)
+    ((mul_le_mul_of_nonneg_left (ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hp)).le
+      (Real.sqrt_nonneg κ)).trans hκρ)
   have hder := mul_deriv_le_mvfderiv_profile h hU hψ hψ' (q := p.val.proj)
     (by rwa [← proj_apply]) (P := p.val.snd)
     (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
@@ -433,7 +430,7 @@ private theorem indicator_sub_indicator_le_tangentialDivergence_radialField {C �
     rw [indicator_of_mem hpb]
     by_cases hpa : p ∈ (proj ⁻¹' eball x (.ofReal a) : Set (G k))
     · rw [indicator_of_mem hpa]
-      linarith [hlow _ (toReal_edist_lt hpa).le]
+      linarith [hlow _ (ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hpa)).le]
     · rw [indicator_of_notMem hpa]
       rw [mem_preimage, mem_eball', ENNReal.lt_ofReal_iff_toReal_lt (mem_eball'.1 hpb).ne_top,
         not_lt] at hpa

@@ -60,14 +60,15 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
   lies in a normal domain is compact, without any completeness assumption.
 * `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
   smooth on a metric normal ball.
-* `contMDiffAt_toReal_edist`: the extended distance, read as a real number, is smooth off the
-  centre.
+* `contMDiffAt_toReal_edist`: the extended distance from the centre, read as a real number, is
+  smooth at each noncentral point of a normal ball.
 * `mvfderiv_norm_riemannianLog_sq_riemannianExp_apply`, `mvfderiv_norm_riemannianLog_sq_apply`,
   `mgradient_norm_riemannianLog_sq`, `mvfderiv_toReal_edist_sq_apply`,
   `mgradient_toReal_edist_sq`, `mvfderiv_dist_sq_apply`, and `mgradient_dist_sq`: the differential
   and gradient of the squared distance at a point `q` in a normal ball about `p` are expressed via
   the reversed logarithm `-2 • log_q p`.
-* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance is smooth off the centre.
+* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance from the centre is smooth on a metric
+  normal ball away from its centre.
 * `mvfderiv_dist_sq_riemannianExp`: the squared-distance differential is dual to twice the
   radial velocity.
 * `mgradient_dist_riemannianExp`: the distance gradient is the unit radial velocity.
