@@ -42,16 +42,12 @@ private lemma Ioo_subset_Ioi_zero {r R : ℝ} (hr : 0 ≤ r) :
 
 variable (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-omit [NormedSpace ℝ E] in
-private lemma annulus_subset_norm_pos {r R : ℝ} (hr : 0 ≤ r) :
-    {x : E | ‖x‖ ∈ Set.Ioo r R} ⊆ {x : E | 0 < ‖x‖} :=
-  fun _ hx ↦ hr.trans_lt hx.1
-
 /-- Polar coordinates on the open annulus `{x : E | ‖x‖ ∈ Set.Ioo r R}` in a real seminormed space
 for `0 ≤ r`, identifying it with `sphere (0 : E) 1 × Set.Ioo r R`. -/
 noncomputable def openAnnulusHomeomorph {r R : ℝ} (hr : 0 ≤ r) :
     {x : E | ‖x‖ ∈ Set.Ioo r R} ≃ₜ sphere (0 : E) 1 × Set.Ioo r R :=
-  (Homeomorph.Set.preimageVal (annulus_subset_norm_pos E hr)).symm.trans <|
+  (Homeomorph.Set.preimageVal
+    (Set.preimage_mono (f := fun x : E ↦ ‖x‖) (Ioo_subset_Ioi_zero (R := R) hr))).symm.trans <|
     ((homeomorphUnitSphereProdOfNormPos E).subtype
       (p := (· ∈ (Subtype.val ⁻¹' {x : E | ‖x‖ ∈ Set.Ioo r R} : Set {x : E | 0 < ‖x‖})))
       (q := (· ∈ (Prod.snd ⁻¹' (Subtype.val ⁻¹' Set.Ioo r R) :
@@ -86,10 +82,8 @@ theorem openAnnulusHomeomorph_symm_apply_coe {r R : ℝ} (hr : 0 ≤ r)
   simp only [openAnnulusHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
     Homeomorph.prodCongr_symm, Homeomorph.coe_prodCongr, Homeomorph.refl_symm,
     Homeomorph.refl_apply, Prod.map_apply, id_eq, Homeomorph.Set.preimageVal_apply,
-    Homeomorph.subtype_symm_apply_coe, homeomorphUnitSphereProdOfNormPos_symm_apply_coe,
-    Homeomorph.Set.preimageSnd_symm_apply_coe]
-  exact congrArg (fun q : Subtype.val ⁻¹' Set.Ioo r R ↦ (q.val : ℝ) • (u : E))
-    (Homeomorph.Set.preimageVal_symm_apply (Ioo_subset_Ioi_zero hr) t)
+    Homeomorph.subtype_symm_apply_coe, Homeomorph.Set.preimageSnd_symm_apply_coe]
+  rw [homeomorphUnitSphereProdOfNormPos_symm_apply_coe, Homeomorph.Set.preimageVal_symm_apply]
 
 /-- The open annulus `{x : E | ‖x‖ ∈ Set.Ioo r R}` with `0 ≤ r < R` is homotopy equivalent to the
 unit sphere `sphere (0 : E) 1`: the forward map projects radially onto the sphere, and the inverse

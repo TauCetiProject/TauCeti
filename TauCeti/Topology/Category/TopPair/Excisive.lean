@@ -35,13 +35,8 @@ lemma isExcisive_of_isEmbedding {V X : TopPair.{u}} (g : V ⟶ X)
     IsExcisive g where
   isEmbedding_fst := hf
   range_fst_map := by
-    ext y
-    constructor
-    · rintro ⟨v, rfl⟩
-      exact ⟨⟨V.map v, rfl⟩, ⟨Hom.snd g v, Hom.w_apply g v⟩⟩
-    · rintro ⟨⟨x, rfl⟩, hy⟩
-      obtain ⟨v, rfl⟩ := hsnd x hy
-      exact ⟨v, rfl⟩
+    rw [Set.range_comp, (mapsTo_range_map g).subset_preimage.antisymm hsnd,
+      Set.image_preimage_eq_range_inter]
   closure_range_fst_compl := by
     rw [closure_compl, Set.compl_subset_iff_union]
     exact hcov
