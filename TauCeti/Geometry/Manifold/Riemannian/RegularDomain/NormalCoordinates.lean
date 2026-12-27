@@ -137,6 +137,7 @@ theorem inner_mfderiv_riemannianExpAlong_boundary_scalarRegularSublevel_eq_mul_a
     (neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegularSublevel hf hreg hn
       p.1) hp u w s t
 
+omit [T2Space N] in
 /-- The metric in boundary normal coordinates at `r = 0` is the induced metric of the boundary:
 `h_0 = h`. -/
 theorem fermiCoordinateForm_boundary_scalarRegularSublevel_zero

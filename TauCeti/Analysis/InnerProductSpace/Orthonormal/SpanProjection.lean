@@ -15,8 +15,10 @@ Parseval's identity for a finite orthonormal family computes the squared norm
 of the projection onto a coordinate block. The complementary coordinate block
 spans the orthogonal complement of the selected span.
 
-## Main result
+## Main results
 
+* `OrthonormalBasis.norm_starProjection_spanIndices_sq`: the projection norm as a sum of squared
+  inner products.
 * `OrthonormalBasis.norm_starProjection_orthogonal_spanIndices_sq`: the
   complementary projection norm as a sum of squared inner products.
 
@@ -52,5 +54,15 @@ theorem norm_starProjection_orthogonal_spanIndices_sq [DecidableEq ι]
       b.span_range_comp_subtypeVal_eq_spanIndices]
   rw [(b.orthonormal.comp _ Subtype.val_injective).norm_starProjection_sq_eq_sum hcompl]
   exact Finset.sum_coe_sort sᶜ fun k ↦ ‖⟪b k, x⟫_𝕜‖ ^ 2
+
+/-- The squared norm of the orthogonal projection onto the span of the basis vectors with index in
+`s` is the sum of the squared absolute values of the coordinates with index in `s`. -/
+theorem norm_starProjection_spanIndices_sq (b : OrthonormalBasis ι 𝕜 E) (s : Set ι)
+    [DecidablePred (· ∈ s)] [(b.spanIndices s).HasOrthogonalProjection] (x : E) :
+    ‖(b.spanIndices s).starProjection x‖ ^ 2 = ∑ i with i ∈ s, ‖⟪b i, x⟫_𝕜‖ ^ 2 := by
+  rw [(b.orthonormal.comp _ Subtype.val_injective).norm_starProjection_sq_eq_sum
+    (b.span_range_comp_subtypeVal_eq_spanIndices s)]
+  simp only [Function.comp_apply]
+  exact (Finset.sum_subtype _ (by simp) fun i ↦ ‖⟪b i, x⟫_𝕜‖ ^ 2).symm
 
 end OrthonormalBasis

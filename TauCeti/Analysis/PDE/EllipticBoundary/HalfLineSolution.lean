@@ -117,6 +117,11 @@ theorem natDegree_plusFactor_eq_upperRootCount (p : ℂ[X]) :
 theorem plusFactor_dvd (p : ℂ[X]) : plusFactor p ∣ p :=
   plusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p
 
+/-- The factor `M⁺` of `p ^ n` is the `n`-th power of that of `p`. -/
+@[simp]
+theorem plusFactor_pow (p : ℂ[X]) (n : ℕ) : plusFactor (p ^ n) = plusFactor p ^ n := by
+  rw [plusFactor_eq_rootsFactor, plusFactor_eq_rootsFactor, rootsFactor_pow]
+
 /-! ### The factor `M⁻` -/
 
 /-- The monic factor `M⁻` of `p` whose roots are the roots of `p` in the lower half-plane, with
@@ -149,6 +154,11 @@ theorem natDegree_minusFactor (p : ℂ[X]) :
 
 theorem minusFactor_dvd (p : ℂ[X]) : minusFactor p ∣ p :=
   minusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p
+
+/-- The factor `M⁻` of `p ^ n` is the `n`-th power of that of `p`. -/
+@[simp]
+theorem minusFactor_pow (p : ℂ[X]) (n : ℕ) : minusFactor (p ^ n) = minusFactor p ^ n := by
+  rw [minusFactor_eq_rootsFactor, minusFactor_eq_rootsFactor, rootsFactor_pow]
 
 /-- **The factorization `p = c M⁻ M⁺`.** If `p` has no real root, it is its leading coefficient
 times the product of its lower and upper half-plane factors. -/
@@ -424,5 +434,40 @@ theorem exists_linearIndependent_isBoundedHalfLineSolution
       rw [← range_comp]; rfl, Submodule.span_image, b.span_eq, Submodule.map_top,
       Submodule.range_subtype]
   rw [hspan, isBoundedHalfLineSolution_iff hreal, mem_polyDerivOpKer]
+
+/-- A bounded solution of `D_t² v = 0` on the half-line is constant: it is affine, and bounded on
+`[0, ∞)`. Here `X²` has the real root `0`, so `Polynomial.isBoundedHalfLineSolution_iff` does not
+apply. -/
+theorem IsBoundedHalfLineSolution.eq_apply_zero_of_X_pow_two
+    (hv : IsBoundedHalfLineSolution (X ^ 2) v) (t : ℝ) : v t = v 0 := by
+  obtain ⟨hv, h, M, hM⟩ := isBoundedHalfLineSolution_def.mp hv
+  have hd : Differentiable ℝ v := hv.differentiable (by simp)
+  have hd' : Differentiable ℝ (deriv v) := (hv.iterate_deriv 1).differentiable (by simp)
+  -- `v'' = 0`, so `v' = d` is constant and `v(t) = v(0) + d t`.
+  have h2 : ∀ x, deriv (deriv v) x = 0 := fun x ↦ by
+    simpa [iteratedDeriv_eq_iterate] using h x
+  set d := deriv v 0
+  have hw : ∀ y : ℝ, HasDerivAt (fun x : ℝ ↦ v x - d * x) (deriv v y - d) y := fun y ↦ by
+    simpa using (hd y).hasDerivAt.fun_sub ((hasDerivAt_id y).ofReal_comp.const_mul d)
+  have haff : ∀ x : ℝ, v x = v 0 + d * x := fun x ↦ by
+    have hc := is_const_of_deriv_eq_zero (fun y ↦ (hw y).differentiableAt)
+      (fun y ↦ by rw [(hw y).deriv, is_const_of_deriv_eq_zero hd' h2 y 0, sub_self]) x 0
+    simp only [ofReal_zero, mul_zero, sub_zero] at hc
+    linear_combination hc
+  -- A nonzero slope would make `v` unbounded on `[0, ∞)`.
+  have hd0 : d = 0 := by
+    by_contra hne
+    have hpos : 0 < ‖d‖ := norm_pos_iff.mpr hne
+    have hM0 : ‖v 0‖ ≤ M := hM 0 (Set.mem_Ici.mpr le_rfl)
+    set T := (M + ‖v 0‖ + 1) / ‖d‖
+    have hT : 0 ≤ T := div_nonneg (by linarith [norm_nonneg (v 0)]) hpos.le
+    have hdT : ‖d * T‖ = M + ‖v 0‖ + 1 := by
+      rw [norm_mul, norm_real, Real.norm_of_nonneg hT, mul_div_cancel₀ _ hpos.ne']
+    have hvT := hM T hT
+    rw [haff T] at hvT
+    have htri : ‖d * T‖ ≤ ‖v 0 + d * T‖ + ‖v 0‖ := by
+      simpa using norm_sub_le (v 0 + d * T) (v 0)
+    linarith
+  rw [haff t, hd0, zero_mul, add_zero]
 
 end Polynomial
