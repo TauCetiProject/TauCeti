@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Covering.OneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Topology.Algebra.Order.Group
 
@@ -26,7 +27,8 @@ Stating it for `ℝ≥0∞`-valued densities avoids choosing a real representati
 bounds a distance from above, as for the metric derivative of a curve.
 
 The Bochner form also shows that a locally integrable function on the line whose integrals over all
-bounded intervals vanish is zero almost everywhere, and gives the same statement on a half-line for
+bounded intervals vanish is zero almost everywhere. The same holds on every order-connected set `I`,
+bounded or not, for the integrals between two points of `I`, and in particular on a half-line for
 integrals from its endpoint.
 
 ## Main results
@@ -39,6 +41,9 @@ integrals from its endpoint.
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
 * `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
   integrable function with vanishing interval integrals is zero almost everywhere.
+* `Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a function whose integrals
+  between any two points of an order-connected set `I` exist and vanish is zero almost everywhere
+  on `I`.
 * `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
   interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
   vanish is zero almost everywhere on `(a, ∞)`.
@@ -116,21 +121,39 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalInte
   simp only [h] at h0
   exact h0.unique (hasDerivAt_const t 0)
 
+/-- Let `I ⊆ ℝ` be order-connected and let `f : ℝ → E` be interval integrable between any two points
+of `I`. If `∫ s in u..t, f s = 0` for all `u, t ∈ I`, then `f` is zero almost everywhere on `I`. -/
+theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {I : Set ℝ}
+    (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t)
+    (h : ∀ u ∈ I, ∀ t ∈ I, ∫ s in u..t, f s = 0) : ∀ᵐ t ∂volume.restrict I, f t = 0 := by
+  rw [ae_restrict_iff' hI.measurableSet]
+  -- Differentiate the primitives based at the countably many rational points of `I`.
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hI.convex.addHaar_frontier volume),
+    ae_all_iff.2 fun a : {a : ℚ // (a : ℝ) ∈ I} ↦ ae_all_iff.2 fun b : {b : ℚ // (b : ℝ) ∈ I} ↦
+      (hf a a.property b b.property).ae_hasDerivAt_integral] with t htI ht hat
+  have hnhds : I ∈ 𝓝 t := by
+    rw [← mem_interior_iff_mem_nhds]
+    by_contra hint
+    exact htI ⟨subset_closure hat, hint⟩
+  obtain ⟨l, r, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hnhds
+  obtain ⟨a, hla, hat'⟩ := exists_rat_btwn hl
+  obtain ⟨b, htb, hbr⟩ := exists_rat_btwn hr
+  have ha : (a : ℝ) ∈ I := hsub ⟨hla, hat'.trans hr⟩
+  have hb : (b : ℝ) ∈ I := hsub ⟨hl.trans htb, hbr⟩
+  refine (ht ⟨a, ha⟩ ⟨b, hb⟩ (Icc_subset_uIcc ⟨hat'.le, htb.le⟩) a left_mem_uIcc).unique
+    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [hnhds] with s hs using h a ha s hs
+
 /-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
 then `f` is zero almost everywhere on `(a, ∞)`. -/
 theorem _root_.MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
     (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T)
     (h : ∀ T, a ≤ T → ∫ t in a..T, f t = 0) : ∀ᵐ t ∂volume.restrict (Ioi a), f t = 0 := by
-  rw [ae_restrict_iff' measurableSet_Ioi]
-  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hf (a + n) (by simp)).ae_hasDerivAt_integral]
-    with t ht hat
-  obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
-  have hmem : t ∈ uIcc a (a + n) := by
-    rw [uIcc_of_le (by simp)]
-    exact ⟨le_of_lt hat, by linarith⟩
-  refine (ht n hmem a left_mem_uIcc).unique
-    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
-  filter_upwards [Ioi_mem_nhds hat] with u hu using h u (le_of_lt hu)
+  refine ae_restrict_of_ae_restrict_of_subset Ioi_subset_Ici_self
+    (ordConnected_Ici.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+      (fun u hu t ht ↦ (hf u hu).symm.trans (hf t ht)) fun u hu t ht ↦ ?_)
+  rw [← intervalIntegral.integral_interval_sub_left (hf t ht) (hf u hu), h t ht, h u hu, sub_zero]
 
 end TauCeti

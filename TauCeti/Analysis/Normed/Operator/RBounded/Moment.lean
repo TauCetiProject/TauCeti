@@ -13,9 +13,10 @@ public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 A comparison of random-sum moments on the output space and a comparison in the reverse
 direction on the input space transfer an operator family's bound between two pairs of
-moments. The two comparison factors are paid independently. The coefficient law need not
-be a sign or Gaussian law. If the input comparison factor is zero, its scalar moment at
-the old input exponent must be nonzero. Zero comparison factors and zero spaces are allowed.
+moments. The two comparison factors are paid independently, and only the output factor is paid
+when the input moment does not change. The coefficient law need not be a sign or Gaussian
+law. If the input comparison factor is zero, its scalar moment at the old input exponent must
+be nonzero. Zero comparison factors and zero spaces are allowed.
 
 For real signs, Kahane's inequality supplies explicit factors at all positive finite
 moments. Consequently, finiteness of the two-moment family bound is independent of both
@@ -85,6 +86,15 @@ theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 
       mul_le_mul_right (lawNorm_le_familyBound_mul hS hT hxr) _
     _ ≤ A * (familyBound ν s r S * (B * lawNorm ν q x)) := by gcongr; exact hin' k x
     _ = (A : ℝ≥0∞) * familyBound ν s r S * B * lawNorm ν q x := by ac_rfl
+
+/-- Changing only the output moment from `s` to `p` costs the moment-comparison factor `A` of the
+output space. All moments and the family bound may be infinite. -/
+theorem familyBound_le_mul_familyBound_of_momentBound (hout : MomentBound ν Y p s A) :
+    familyBound ν p q S ≤ A * familyBound ν s q S := by
+  have hin : MomentBound ν X q q 1 :=
+    momentBound_iff.2 fun n x ↦ by rw [ENNReal.coe_one, one_mul]
+  simpa only [ENNReal.coe_one, mul_one] using
+    familyBound_le_mul_of_momentBound (S := S) (.inl one_ne_zero) hout hin
 
 end MomentBound
 
