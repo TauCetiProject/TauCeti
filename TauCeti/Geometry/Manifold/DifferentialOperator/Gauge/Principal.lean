@@ -41,7 +41,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [IG.Boundaryless]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IG.Boundaryless]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -50,7 +50,7 @@ variable {B G : Type*}
 
 namespace IsConnectionForm
 
-omit [T2Space G] [IG.Boundaryless] in
+omit [IG.Boundaryless] in
 private theorem eq_zero_of_pointwise_split {S : Type*} [AddCommMonoid S] [Module ℝ S]
     (Z : S →ₗ[ℝ] adTensorialForms G P IB IG 0)
     (hs : ∀ (s : S) (z : B), ∃ u v : S, u + v = s ∧

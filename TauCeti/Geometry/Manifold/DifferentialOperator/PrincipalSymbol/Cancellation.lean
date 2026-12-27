@@ -16,8 +16,8 @@ import TauCeti.Topology.FiberBundle.Separation
 
 Over a positive-dimensional finite-dimensional Hausdorff manifold, it suffices to
 check the principal symbol of the outer operator at nonzero covectors over interior
-points. Its injectivity forces the principal symbol of the inner operator to vanish
-there. By polarization, every top iterated commutator then vanishes on the interior.
+points. If `P ∘ₗ Q = 0`, injectivity of the symbol of `P` forces the symbol of `Q`
+to vanish there. By polarization, every top iterated commutator then vanishes on the interior.
 It vanishes on the boundary as well by continuity. This lowers the order of the inner
 operator. At order zero a single nonzero covector detects the full value at each
 interior point. An arbitrary parameter module reduces to the trivial line bundle

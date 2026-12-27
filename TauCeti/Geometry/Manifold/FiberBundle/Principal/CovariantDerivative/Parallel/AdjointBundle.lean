@@ -33,7 +33,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [IG.Boundaryless]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IG.Boundaryless]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -44,24 +44,6 @@ namespace IsConnectionForm
 
 variable {ξ : adTensorialForms G P IB IG 0}
 
-omit [T2Space G] [IG.Boundaryless] in
-private theorem adjoint_apply_eq_zero_iff {b : B} (p : P b) :
-    (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0 ↔
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
-        (homeomorph G P ⟨b, p⟩) 0 = 0 := by
-  rw [coe_adTensorialFormsEquivAdjointBundleForms]
-  have h := adjointBundleForm_apply_mfderiv (mem_adTensorialForms.mp ξ.property) p 0
-  constructor
-  · intro hz
-    rw [hz] at h
-    exact (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mp
-      ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mp h.symm)
-  · intro hz
-    have h₀ := (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mpr hz
-    have he := h.trans ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mpr h₀)
-    exact ContinuousAlternatingMap.ext fun v ↦
-      (congrArg _ (Subsingleton.elim v _)).trans he
-
 /-- A parallel adjoint section that vanishes at `b` vanishes throughout its connected
 component. The base itself may be disconnected. -/
 theorem apply_eq_zero_of_adCovariantDeriv_eq_zero_of_mem_connectedComponent
@@ -69,6 +51,7 @@ theorem apply_eq_zero_of_adCovariantDeriv_eq_zero_of_mem_connectedComponent
     (hbc : b ∈ connectedComponent c)
     (hb : (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0) :
     (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val c = 0 := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
   obtain ⟨q⟩ := nonempty_fiber_of_nonempty G P c
   obtain ⟨γ, hγ, h₀, h₁⟩ :=
@@ -79,11 +62,11 @@ theorem apply_eq_zero_of_adCovariantDeriv_eq_zero_of_mem_connectedComponent
   have he : proj G P (horizontalLift A γ 0 x 1) = proj G P (homeomorph G P ⟨c, q⟩) :=
     ((hA.proj_horizontalLift hγ hx 1).trans (h₁ 1 le_rfl)).trans (proj_homeomorph G c q).symm
   obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq he
-  have hd := (mem_ker_adCovariantDeriv_iff hβ hA).mp hξ
+  have hd := (mem_ker_adCovariantDeriv_iff hβ hA).mp (LinearMap.mem_ker.mpr hξ)
   have ht := mem_adTensorialForms.mp ξ.property
-  apply (adjoint_apply_eq_zero_iff q).mpr
+  apply (adTensorialFormsEquivAdjointBundleForms_apply_eq_zero_iff q).mpr
   rw [← hg, ht.apply_op_smul_zero, hA.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd hγ hx,
-    (adjoint_apply_eq_zero_iff p).mp hb]
+    (adTensorialFormsEquivAdjointBundleForms_apply_eq_zero_iff p).mp hb]
   exact map_zero _
 
 variable [PreconnectedSpace B]

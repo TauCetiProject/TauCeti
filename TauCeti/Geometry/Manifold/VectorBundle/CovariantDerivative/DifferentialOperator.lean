@@ -40,7 +40,7 @@ covector `ξ`, so `∇_X` is of Dirac type for every fibre metric on `V`.
 * `CovariantDerivative.alongVectorField_smulCommutator_pow_succ`: differentiating a commutator
   of an operator with parallel values removes one factor.
 * `CovariantDerivative.smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero`:
-  in characteristic zero a finite-order operator with parallel values is zero if smooth
+  an order-`k` operator with parallel values is zero if `(k + 1)!` is nonzero and smooth
   functions and vector fields detect a direction at every point.
 * `CovariantDerivative.tsupport_alongVectorField_apply_subset`: `∇_X` does not enlarge supports.
 * `CovariantDerivative.sectionPrincipalSymbol_alongVectorField`: the principal symbol of `∇_X` is
@@ -72,14 +72,23 @@ section
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
+
+variable {S : Type*} [AddCommMonoid S] [Module 𝕜 S] [Module C^∞⟮I, M; 𝕜⟯ S]
+  [IsScalarTower 𝕜 C^∞⟮I, M; 𝕜⟯ S]
+  {Z : S →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯}
+
+section
+
+variable [IsManifold I 1 M]
+  (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
   (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+  (f : C^∞⟮I, M; 𝕜⟯)
 
 /-- The identity is a nonzero strict relation of order zero in dimension zero, provided
 the base is nonempty and the bundle has positive rank. -/
@@ -105,11 +114,6 @@ theorem exists_ne_zero_smoothCovariantDerivative_comp_eq_zero_of_subsingleton
   simpa only [LinearMap.id_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
     Pi.zero_apply, s, ContMDiffSection.coeFn_mk] using he
 
-variable {S : Type*} [AddCommMonoid S] [Module 𝕜 S] [Module C^∞⟮I, M; 𝕜⟯ S]
-  [IsScalarTower 𝕜 C^∞⟮I, M; 𝕜⟯ S]
-  {Z : S →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯}
-  (f : C^∞⟮I, M; 𝕜⟯)
-
 /-- For an operator with parallel values along `X`, differentiating the `(n + 1)`-fold
 commutator with `f` gives `-(n + 1) X(f)` times the `n`-fold commutator. -/
 theorem alongVectorField_smulCommutator_pow_succ
@@ -133,22 +137,30 @@ theorem alongVectorField_smulCommutator_pow_succ
       ContMDiffSection.smul_apply, Nat.cast_succ]
     module
 
+end
 
-variable [CharZero 𝕜]
+variable [IsManifold I ∞ M]
+  (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+  (f : C^∞⟮I, M; 𝕜⟯)
 
 /-- A finite-order operator with parallel values along `X` vanishes wherever
 `X` differentiates a smooth function nontrivially. -/
 theorem apply_eq_zero_of_alongVectorField_eq_zero
-    {k : ℕ} (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k)
+    {k : ℕ} [NeZero ((k + 1).factorial : 𝕜)]
+    (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k)
     (h : ∀ s, cov.alongVectorField X (Z s) = 0)
     (s : S) (x : M) (hx : mvfderiv I f x (X x) ≠ 0) :
     Z s x = 0 := by
-  have aux (n : ℕ) (hn : ∀ t y, mvfderiv I f y (X y) ≠ 0 →
+  have aux (n : ℕ) (hf : (n.factorial : 𝕜) ≠ 0)
+      (hn : ∀ t y, mvfderiv I f y (X y) ≠ 0 →
       ((smulCommutator 𝕜 f ^ n) Z t) y = 0) : Z s x = 0 := by
     induction n with
     | zero => simpa using hn s x hx
     | succ n ih =>
-      apply ih
+      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ] at hf
+      obtain ⟨hn', hfac⟩ := mul_ne_zero_iff.mp hf
+      apply ih hfac
       intro t y hy
       let σ := ((smulCommutator 𝕜 f ^ (n + 1)) Z t)
       have hz : vectorFieldDerivation X f • σ = 0 := by
@@ -165,12 +177,10 @@ theorem apply_eq_zero_of_alongVectorField_eq_zero
         ContMDiffSection.vectorFieldDerivation_apply_apply] at h0
       dsimp only [σ] at h0
       rw [cov.alongVectorField_smulCommutator_pow_succ X f h] at h0
-      have hn' : (n : 𝕜) + 1 ≠ 0 := by
-        simpa only [Nat.cast_succ] using (Nat.cast_ne_zero (R := 𝕜)).mpr (Nat.succ_ne_zero n)
       have ha : -((n : 𝕜) + 1) * mvfderiv I f y (X y) ≠ 0 :=
         mul_ne_zero (neg_ne_zero.mpr hn') hy
       exact (smul_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left hy)).resolve_left ha
-  apply aux (k + 1)
+  apply aux (k + 1) (NeZero.ne _)
   intro t y _
   rw [smulCommutator_pow_eq_zero hZ (Nat.lt_succ_self k), LinearMap.zero_apply,
     ContMDiffSection.coe_zero, Pi.zero_apply]
@@ -181,7 +191,8 @@ boundary is restricted. -/
 theorem smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero
     (hsep : ∀ x : M, ∃ (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
       (f : C^∞⟮I, M; 𝕜⟯), mvfderiv I f x (X x) ≠ 0)
-    {k : ℕ} (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k) :
+    {k : ℕ} [NeZero ((k + 1).factorial : 𝕜)]
+    (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k) :
     cov.smoothCovariantDerivative ∘ₗ Z = 0 ↔ Z = 0 := by
   refine ⟨fun h ↦ LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_, ?_⟩
   · obtain ⟨X, f, hx⟩ := hsep x
@@ -243,6 +254,7 @@ theorem smoothCovariantDerivative_comp_eq_zero_iff
     [IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ S] {Z : S →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
     {k : ℕ} (hZ : Z ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ k) :
     cov.smoothCovariantDerivative ∘ₗ Z = 0 ↔ Z = 0 := by
+  have : NeZero ((k + 1).factorial : ℝ) := ⟨Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)⟩
   refine cov.smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero (fun x ↦ ?_) hZ
   obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
   obtain ⟨X, hX, hx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
