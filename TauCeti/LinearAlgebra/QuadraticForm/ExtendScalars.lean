@@ -488,13 +488,11 @@ extension of `Q` composed with the base change of `f`, read in coordinates. -/
 theorem extendScalars_comp (Q : QuadraticForm K (κ → K)) (f : (ι → K) →ₗ[K] κ → K) :
     extendScalars L (Q.comp f) = (extendScalars L Q).comp
       ((TensorProduct.piScalarRight K L L κ).toLinearMap ∘ₗ f.baseChange L ∘ₗ
-        (TensorProduct.piScalarRight K L L ι).symm.toLinearMap) := by
-  refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
-  rw [QuadraticMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-    TensorProduct.piScalarRight_symm_algebraMap_comp, LinearMap.baseChange_tmul,
-    TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp,
-    QuadraticMap.comp_apply]
+        (TensorProduct.piScalarRight K L L ι).symm.toLinearMap) :=
+  extendScalars_comp_of_apply_algebraMap_comp L Q fun v ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, TensorProduct.piScalarRight_symm_algebraMap_comp,
+      LinearMap.baseChange_tmul, TensorProduct.piScalarRight_one_tmul]
 
 /-- Relabelling the coordinates commutes with extension: for `e : κ ≃ ι`, the extension of the form
 `x ↦ Q (x ∘ e)` on `ι → K` is the form `x ↦ (extendScalars L Q) (x ∘ e)` on `ι → L`. -/
