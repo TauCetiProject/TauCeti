@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.Complex.LocalLogDeriv
 import TauCeti.Analysis.Meromorphic.Divisor
@@ -29,9 +30,10 @@ that do not depend on `H` or `M`.
 * For `‖s - 2‖ ≤ 1` and `H s ≠ 0`, `H′(s) / H(s) = ∑ m(ρ) / (s - ρ) + O(log M)`, the sum over
   the zeros `ρ` of `H` with `‖ρ - 2‖ ≤ 5 / 4`, each weighted by its order `m(ρ)`
   (`TauCeti.LFunctions.exists_norm_logDeriv_sub_finsum_le`).
-* If `H` has no zeros with real part greater than `1` in that disc, then at real `σ > 1` every term
-  `m(ρ) / (σ - ρ)` has nonnegative real part, so any single zero `ρ` of the disc satisfies
-  `m(ρ) Re (σ - ρ)⁻¹ ≤ Re H′(σ) / H(σ) + O(log M)`
+* If `H` has no zeros with real part greater than `1` in that disc, then at real `σ ≥ 1` every term
+  `m(ρ) / (σ - ρ)` has nonnegative real part
+  (`TauCeti.LFunctions.re_analyticOrderNatAt_div_sub_nonneg`), so for `1 < σ ≤ 3` any single zero
+  `ρ` of the disc satisfies `m(ρ) Re (σ - ρ)⁻¹ ≤ Re H′(σ) / H(σ) + O(log M)`
   (`TauCeti.LFunctions.exists_analyticOrderNatAt_mul_re_inv_sub_le`).
 
 The last inequality gives the multiplicity argument of Goldfeld, Hoffstein and Lieman. Suppose in
@@ -100,6 +102,19 @@ theorem exists_norm_logDeriv_sub_finsum_le :
         (fun ρ ↦ (s - ρ)⁻¹)
   rw [hsum]
   exact hA hH hM hH2 hs hHs
+
+/-- **The terms of the expansion at real points.** If `H` has no zero `z` with `‖z - 2‖ ≤ 5 / 4`
+and `1 < Re z`, then at real `σ ≥ 1` every term `m(ρ) / (σ - ρ)` of the sum over the zeros `ρ` of
+`H` with `‖ρ - 2‖ ≤ 5 / 4`, of order `m(ρ)`, has nonnegative real part. -/
+theorem re_analyticOrderNatAt_div_sub_nonneg {H : ℂ → ℂ}
+    (hzero : ∀ z ∈ closedBall (2 : ℂ) (5 / 4), 1 < z.re → H z ≠ 0) {σ : ℝ} (hσ : 1 ≤ σ)
+    (ρ : {z : ℂ // ‖z - 2‖ ≤ 5 / 4 ∧ H z = 0}) :
+    0 ≤ ((analyticOrderNatAt H ρ.val : ℂ) / (σ - ρ.val)).re := by
+  have hρ : ρ.val.re ≤ 1 := not_lt.1 fun h ↦
+    hzero ρ.val (by rw [mem_closedBall, dist_eq_norm]; exact ρ.prop.left) h ρ.prop.right
+  rw [div_eq_mul_inv, ← Complex.ofReal_natCast, Complex.re_ofReal_mul]
+  exact mul_nonneg (Nat.cast_nonneg _)
+    (Complex.inv_re_nonneg.2 (by rw [Complex.sub_re, Complex.ofReal_re]; linarith))
 
 /-- **A retained zero on the disc about two.** There is an absolute constant `A` with the
 following property. Let `H` be analytic on `closedBall 2 (3 / 2)` with `H 2 ≠ 0` and
