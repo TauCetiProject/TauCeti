@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import Mathlib.Algebra.Order.Group.Cone
 import TauCeti.Algebra.DirectSum.Component
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Spanning
 import TauCeti.RingTheory.Jacobson.Module.Largest
 import TauCeti.RingTheory.SimpleModule.Prod
 
@@ -83,42 +83,6 @@ section Generated
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M]
 
-local notation "K₀" => FractionRing ℤ[T;T⁻¹]
-
-/-- An element of `U_k` that maps `m` into the line `k m` maps the line into itself. -/
-private theorem smul_mem_span_singleton {u : IntegralFormBaseChange D k} {m : M}
-    (hu : u • m ∈ k ∙ m) : ∀ s ∈ k ∙ m, u • s ∈ k ∙ m := by
-  intro s hs
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hs
-  rw [smul_algebra_smul_comm]
-  exact Submodule.smul_mem _ _ hu
-
-/-- If a subspace `S` contains `m`, the line `k m` is stable under the `Eᵢ^(r)` and the toral
-binomials, and `S` is stable under the `Fᵢ^(r)`, then `S` contains `n t p m` for `n ∈ U_A⁻`,
-`t ∈ U_A⁰` and `p ∈ U_A⁺`. -/
-private theorem one_tmul_mul_mul_smul_mem {S : Submodule k M} {m : M} (hm : m ∈ S)
-    (hE : ∀ i r, specializedDividedE D k i r • m ∈ k ∙ m)
-    (hT : ∀ y c n, specializedToralBinomial D k y c n • m ∈ k ∙ m)
-    (hF : ∀ i r, ∀ s ∈ S, specializedDividedF D k i r • s ∈ S)
-    {n t p : QuantizedEnvelopingAlgebra D (laurentParameter K₀)}
-    (hn : n ∈ integralFormNegative D K₀) (ht : t ∈ integralFormTorus D K₀)
-    (hp : p ∈ integralFormPositive D K₀) (hU : n * t * p ∈ integralForm D K₀) :
-    (1 ⊗ₜ ⟨n * t * p, hU⟩ : IntegralFormBaseChange D k) • m ∈ S := by
-  have hnU := integralFormNegative_le_integralForm D K₀ hn
-  have htU := integralFormTorus_le_integralForm D ht
-  have hpU := integralFormPositive_le_integralForm D K₀ hp
-  have h : (1 ⊗ₜ ⟨n * t * p, hU⟩ : IntegralFormBaseChange D k) =
-      1 ⊗ₜ ⟨n, hnU⟩ * 1 ⊗ₜ ⟨t, htU⟩ * 1 ⊗ₜ ⟨p, hpU⟩ := by
-    simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, MulMemClass.mk_mul_mk]
-  rw [h, mul_smul, mul_smul]
-  exact one_tmul_smul_mem_of_mem_integralFormNegative hF hn hnU
-    ((Submodule.span_singleton_le_iff_mem _ _).mpr hm
-      (one_tmul_smul_mem_of_mem_integralFormTorus
-        (fun y c n => smul_mem_span_singleton (hT y c n)) ht htU
-        (one_tmul_smul_mem_of_mem_integralFormPositive
-          (fun i r => smul_mem_span_singleton (hE i r)) hp hpU
-          (Submodule.mem_span_singleton_self m))))
-
 variable {lam : X} {m : M}
 
 /-- **`U_k m` is generated from a highest-weight vector `m` by the `Fᵢ^(r)`**: a subspace that
@@ -127,24 +91,24 @@ theorem IsHighestWeightVector.smul_mem_of_dividedF_smul_mem {w : X → Submodule
     (hm : IsHighestWeightVector D w lam m) (h : SatisfiesWeightLaws D M w) {S : Submodule k M}
     (hmS : m ∈ S) (hF : ∀ i r, ∀ s ∈ S, specializedDividedF D k i (r + 1) • s ∈ S)
     (x : IntegralFormBaseChange D k) : x • m ∈ S := by
-  have hself := Submodule.mem_span_singleton_self (R := k) m
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [add_smul]; exact S.add_mem hx hy
-  | tmul c u =>
-    have hc : (c ⊗ₜ u : IntegralFormBaseChange D k) = c • (1 ⊗ₜ u) := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [hc, smul_assoc]
-    refine S.smul_mem c (one_tmul_smul_mem_of_forall_mul_mul (fun _ hn _ ht _ hp hU =>
-      one_tmul_mul_mul_smul_mem hmS (fun i r => ?_) (fun y c n => ?_)
-        (fun i r s hs => ?_) hn ht hp hU) u)
-    · cases r with
-      | zero => rwa [specializedDividedE_zero, one_smul]
-      | succ r => rw [hm.dividedE_succ_smul]; exact zero_mem _
-    · rw [h.toralBinomial_smul hm.mem]
-      exact Submodule.smul_mem _ _ hself
-    · cases r with
-      | zero => rwa [specializedDividedF_zero, one_smul]
-      | succ r => exact hF i r s hs
+  have hwt : m ∈ toralWeightSpace D k M lam := mem_toralWeightSpace.2
+    ⟨fun y => by rw [h.k_smul hm.mem, algebraMap_T_eq_laurentParameter_zpow],
+      h.toralBinomial_smul hm.mem⟩
+  refine Submodule.span_le.2 ?_ (smul_mem_span_dividedWords hwt x)
+  rintro _ ⟨⟨wF, wE⟩, rfl⟩
+  dsimp only
+  -- The last letter of a nonempty word in the `Eᵢ^(r)` kills `m`.
+  have hE : dividedEWord D k wE • m ∈ S := by
+    obtain rfl | ⟨w', p, rfl⟩ := wE.eq_nil_or_concat
+    · rwa [dividedEWord_nil, one_smul]
+    · rw [List.concat_eq_append, dividedEWord_append, dividedEWord_cons, dividedEWord_nil, mul_one,
+        mul_smul, ← p.2.natPred_add_one, hm.dividedE_succ_smul, smul_zero]
+      exact zero_mem _
+  induction wF with
+  | nil => rwa [dividedFWord_nil, one_smul]
+  | cons p wF ih =>
+    rw [dividedFWord_cons, mul_smul, ← p.2.natPred_add_one]
+    exact hF _ _ _ ih
 
 variable [DecidableEq X] {G : InternalGrading k M X}
 
@@ -153,6 +117,8 @@ private noncomputable abbrev lowerSpan (D : CartanDatum ι X Y) (G : InternalGra
     (lam : X) (m : M) : Submodule k M :=
   k ∙ m ⊔ ⨆ μ : {μ : X // μ ≠ lam ∧ lam - μ ∈ AddSubmonoid.closure (Set.range D.root)}, G.piece μ
 
+/-- If a highest-weight vector `m` of weight `λ` generates the type-1 module `M`, then `M` is the
+span of `m` and of the weight spaces of weights in `λ - Q⁺` other than `λ`. -/
 private theorem IsHighestWeightVector.mem_lowerSpan (h : SatisfiesWeightLaws D M G.piece)
     (hm : IsHighestWeightVector D G.piece lam m)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤) (x : M) :
@@ -228,6 +194,8 @@ theorem IsHighestWeightVector.map {w : X → Submodule k M} (hm : IsHighestWeigh
 
 /-! ### The largest proper submodule -/
 
+/-- A type-1 module generated by a highest-weight vector has a proper submodule that contains every
+proper submodule. -/
 private theorem IsHighestWeightVector.exists_largest (hm : IsHighestWeightVector D G.piece lam m)
     (h : SatisfiesWeightLaws D M G.piece)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤) :
@@ -242,7 +210,8 @@ private theorem IsHighestWeightVector.exists_largest (hm : IsHighestWeightVector
     fun N hN x hx u => ?_⟩
   · have h1 : m ∈ (⊤ : Submodule (IntegralFormBaseChange D k) M) := Submodule.mem_top
     rw [← htop] at h1
-    have h0 := h1 1
+    -- Membership in the submodule constructed above is the condition that defines its carrier.
+    have h0 : homogeneousComponent G.piece lam ((1 : IntegralFormBaseChange D k) • m) = 0 := h1 1
     rw [one_smul, homogeneousComponent_apply_of_mem _ hm.mem] at h0
     exact hm.ne_zero h0
   · have hmem : homogeneousComponent G.piece lam (u • x) ∈ N := by
@@ -331,7 +300,6 @@ theorem IsHighestWeightVector.quotient_mk_jacobson (hm : IsHighestWeightVector D
 
 /-! ### Uniqueness of the simple module of highest weight `λ` -/
 
-
 /-- **A simple type-1 module with a highest-weight vector is determined by the weight**: if `m` and
 `m'` are highest-weight vectors of the same weight in simple type-1 modules, there is exactly one
 isomorphism of the modules that maps `m` to `m'`. No finite-dimensionality is assumed. -/
@@ -347,10 +315,12 @@ theorem IsHighestWeightVector.existsUnique_linearEquiv
   have hP := hprod.submodule P (hprod.isHomogeneous_submodule P)
   have hv : IsHighestWeightVector D ((G.prod G').submodule P
       (hprod.isHomogeneous_submodule P)).piece lam v := by
-    refine ⟨?_, fun i r => Subtype.ext (Prod.ext (hm.dividedE_succ_smul i r)
-      (hm'.dividedE_succ_smul i r)), fun h0 => hm.ne_zero (congrArg (fun p : P => p.val.1) h0)⟩
-    rw [InternalGrading.submodule_piece, InternalGrading.prod_piece]
-    exact ⟨hm.mem, hm'.mem⟩
+    refine ⟨?_, fun i r => ?_, fun h0 => hm.ne_zero ?_⟩
+    · rw [InternalGrading.mem_submodule_piece, InternalGrading.prod_piece, Submodule.mem_prod]
+      exact ⟨hm.mem, hm'.mem⟩
+    · rw [Subtype.ext_iff, Submodule.coe_smul, Prod.smul_mk, hm.dividedE_succ_smul,
+        hm'.dividedE_succ_smul, Prod.mk_zero_zero, Submodule.coe_zero]
+    · exact (Prod.mk_eq_zero.mp ((Submodule.mk_eq_zero _ _).mp h0)).1
   have hgen : Submodule.span (IntegralFormBaseChange D k) {v} = ⊤ := by
     refine eq_top_iff.mpr fun p _ => ?_
     obtain ⟨u, hu⟩ := Submodule.mem_span_singleton.mp p.property
@@ -360,8 +330,7 @@ theorem IsHighestWeightVector.existsUnique_linearEquiv
       (hv.eq_jacobson_of_isCoatom hP hgen hN').symm
   refine ⟨e, he, fun e' he' => LinearEquiv.toLinearMap_injective ?_⟩
   refine LinearMap.ext_on (IsSimpleModule.span_singleton_eq_top _ hm.ne_zero) ?_
-  rintro _ rfl
-  exact he'.trans he.symm
+  rw [Set.eqOn_singleton, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, he, he']
 
 omit [IsScalarTower k (IntegralFormBaseChange D k) M] [DecidableEq X] in
 /-- A highest-weight vector of a simple module generates it. -/

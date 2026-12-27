@@ -37,12 +37,16 @@ theorem exists_linearEquiv_of_forall_isCoatom_eq {R S S' : Type*} [Ring R] [AddC
   let v : P := ⟨(m, m'), Submodule.mem_span_singleton_self _⟩
   let f : P →ₗ[R] S := LinearMap.fst _ S S' ∘ₗ P.subtype
   let g : P →ₗ[R] S' := LinearMap.snd _ S S' ∘ₗ P.subtype
+  have hfv : f v = m := by simp [f, v]
+  have hgv : g v = m' := by simp [g, v]
   have hf : Function.Surjective f :=
-    LinearMap.surjective_of_ne_zero fun h0 => hm (LinearMap.congr_fun h0 v)
+    LinearMap.surjective_of_ne_zero fun h0 => hm (by rw [← hfv, h0, LinearMap.zero_apply])
   have hg : Function.Surjective g :=
-    LinearMap.surjective_of_ne_zero fun h0 => hm' (LinearMap.congr_fun h0 v)
+    LinearMap.surjective_of_ne_zero fun h0 => hm' (by rw [← hgv, h0, LinearMap.zero_apply])
   have hker : LinearMap.ker f = LinearMap.ker g :=
     h _ _ (LinearMap.isCoatom_ker_of_surjective hf) (LinearMap.isCoatom_ker_of_surjective hg)
-  exact ⟨f.equivOfSurjectiveOfKerEq g hf hg hker, f.equivOfSurjectiveOfKerEq_apply g hf hg hker v⟩
+  have he := f.equivOfSurjectiveOfKerEq_apply g hf hg hker v
+  rw [hfv, hgv] at he
+  exact ⟨f.equivOfSurjectiveOfKerEq g hf hg hker, he⟩
 
 end TauCeti
