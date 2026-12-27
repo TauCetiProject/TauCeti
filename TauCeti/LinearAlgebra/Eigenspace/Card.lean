@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.LinearAlgebra.Basis.Card
+import TauCeti.LinearAlgebra.Basis.LinearEquiv
 import TauCeti.LinearAlgebra.DirectSum.Basis
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.Finite

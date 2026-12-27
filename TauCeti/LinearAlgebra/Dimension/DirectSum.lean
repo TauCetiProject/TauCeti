@@ -160,8 +160,7 @@ theorem isInternal_of_iSup_eq_top_of_sum_finrank_le [Fintype ι] [DecidableEq ι
 dimensions add up to its dimension.** -/
 theorem iSup_eq_top_iff_sum_finrank_eq_of_iSupIndep [Fintype ι] (h : iSupIndep V) :
     ⨆ i, V i = ⊤ ↔ ∑ i, finrank K (V i) = finrank K M := by
-  rw [← finrank_iSup_eq_sum_finrank_of_iSupIndep h]
-  exact ⟨fun htop ↦ by rw [htop, finrank_top], Submodule.eq_top_of_finrank_eq⟩
+  rw [Submodule.eq_top_iff_finrank_eq, finrank_iSup_eq_sum_finrank_of_iSupIndep h]
 
 end DivisionRing
 
