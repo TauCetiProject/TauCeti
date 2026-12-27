@@ -47,9 +47,7 @@ instance isIsofibration_π₂ [F.IsIsofibration] : (π₂ F G).IsIsofibration wh
   exists_iso_lift' {a R} (e : R ≅ a.snd) := by
     obtain ⟨c, ψ, _⟩ := Functor.IsIsofibration.exists_iso_lift F a.eq (G.mapIso e)
     exact ⟨⟨c, R, IsHomLift.domain_eq F (G.mapIso e).hom ψ.hom⟩,
-      mkIso ψ e (by
-        have h := IsHomLift.fac' F (G.mapIso e).hom ψ.hom
-        simp [h]),
+      mkIso ψ e (IsHomLift.commSq F (G.mapIso e).hom ψ.hom).w,
       Functor.isHomLift_iff_map_eq.mpr (mkIso_hom_snd ..)⟩
 
 end TauCeti.StrictCategoricalPullback

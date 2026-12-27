@@ -203,7 +203,8 @@ end lift
 /-! ### Isomorphisms -/
 
 /-- Isomorphisms `e₁` in `A` and `e₂` in `C` whose images in `B` agree up to the `eqToHom`s of the
-two objects define an isomorphism in the strict pullback. -/
+two objects define an isomorphism in the strict pullback. This is modelled on Mathlib's constructor
+`CategoryTheory.Limits.CategoricalPullback.mkIso` for the pseudopullback. -/
 def mkIso {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
     (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) : X ≅ Y where
   hom := ⟨e₁.hom, e₂.hom, w⟩
