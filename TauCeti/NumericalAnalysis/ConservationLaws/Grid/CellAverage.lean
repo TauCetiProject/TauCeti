@@ -14,7 +14,9 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Variation
 
 /-!
@@ -121,6 +123,16 @@ theorem locallyIntegrable_finiteVolumeReconstruction (Δx : ℝ) (v : ℤ → �
     · exact ⟨min_le_of_right_le (div_le_div_of_nonpos_of_le h hx.2),
         le_max_of_le_left (div_le_div_of_nonpos_of_le h hx.1)⟩
   exact Finset.mem_Icc.2 ⟨Int.floor_mono hle.1, Int.floor_mono hle.2⟩
+
+/-- The `L¹` distance between two reconstructions is the mesh width times the `ℓ¹` distance
+between the grid functions, even when the distance is infinite. -/
+theorem lintegral_finiteVolumeReconstruction_sub (hΔx : 0 < Δx) (v w : ℤ → ℝ) :
+    ∫⁻ x, ‖finiteVolumeReconstruction Δx v x - finiteVolumeReconstruction Δx w x‖ₑ =
+      ENNReal.ofReal Δx * ∑' j, ‖v j - w j‖ₑ := by
+  have h := Measure.lintegral_comp_inv_smul volume (fun x : ℝ ↦ ‖v ⌊x⌋ - w ⌊x⌋‖ₑ) hΔx.ne'
+  rw [lintegral_eq_tsum_intCast_of_constant_on_Ico (f := fun x ↦ ‖v ⌊x⌋ - w ⌊x⌋‖ₑ)
+    (fun n t ht ↦ by simp [Int.floor_eq_on_Ico n t ht])] at h
+  simpa [finiteVolumeReconstruction_def, div_eq_inv_mul, abs_of_pos hΔx] using h
 
 /-- **The variation of a reconstruction.** The essential variation of the piecewise constant
 reconstruction of a grid function `v` is the grid variation of `v`, finite or not. -/
