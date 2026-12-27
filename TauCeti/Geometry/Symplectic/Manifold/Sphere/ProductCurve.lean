@@ -200,8 +200,7 @@ theorem le_sphereIntegral_prod_smul_fubiniStudyForm {a : ℝ}
       (u OnePoint.infty) (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
   have hσ := isClosed_prod_smul_fubiniStudyForm a a
   -- The area is positive, since the split form tames `J` and `u` is not constant.
-  have hpos := (hJ.sphereIntegral_nonneg hσ hu hhol).lt_of_ne
-    fun h ↦ hnc ((hJ.sphereIntegral_eq_zero_iff hσ hu hhol).1 h.symm)
+  have hpos := hJ.sphereIntegral_pos hσ hu hhol hnc
   rw [← integralTopForm_mpullback_eq_sphereIntegral hσ hu, ← SmoothForm.coe_mpullback u hu]
     at hpos ⊢
   exact le_integralTopForm_mpullback_prod_smul_fubiniStudyForm _ hu hpos

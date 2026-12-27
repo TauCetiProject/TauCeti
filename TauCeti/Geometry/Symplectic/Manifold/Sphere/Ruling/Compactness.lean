@@ -157,10 +157,8 @@ theorem isSimpleSphere_of_mk_mem_bidegreeMarkedSphereModuli
   rw [hm, hn, ← add_mul, ← Int.cast_add, hmn, Int.cast_one, one_mul] at harea
   -- The area `a` is positive, so it is less than twice the minimal area `a`.
   have hpos : 0 < a := by
-    rw [← harea]
-    refine (hJ.sphereIntegral_nonneg hσ hs hhol).lt_of_ne fun h ↦ ?_
     obtain ⟨y, y', hy⟩ := u.exists_apply_ne
-    exact hy ((hJ.sphereIntegral_eq_zero_iff hσ hs hhol).1 h.symm y y')
+    exact harea ▸ hJ.sphereIntegral_pos hσ hs hhol fun h ↦ hy (h y y')
   exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hJ hσ
     (fun _ hv hvh hnc ↦ le_sphereIntegral_prod_smul_fubiniStudyForm hJ hv hvh hnc) hs hhol
     u.exists_apply_ne (by rw [harea]; linarith)
