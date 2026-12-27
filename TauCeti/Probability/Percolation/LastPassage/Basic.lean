@@ -178,10 +178,9 @@ theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤
 
 /-- On two lines the weight is the sum of the increments on either side of the switch. -/
 theorem pathWeight_two (f : Fin 2 → ℝ → ℝ) (τ : Fin 3 → ℝ) :
-    pathWeight f τ = f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ (Fin.last 2)) - f 1 (τ 1)) := by
-  rw [pathWeight_def, Fin.sum_univ_two, show (0 : Fin 2).succ = 1 from rfl,
-    show (0 : Fin 2).castSucc = 0 from rfl, show (1 : Fin 2).succ = Fin.last 2 from rfl,
-    show (1 : Fin 2).castSucc = 1 from rfl]
+    pathWeight f τ = f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ 2) - f 1 (τ 1)) := by
+  rw [pathWeight_def, Fin.sum_univ_two]
+  simp
 
 /-- A switch maximizes the two-line weight precisely when it maximizes the difference
 of the upper and lower lines. The comparison is valid even for discontinuous lines. -/
@@ -191,9 +190,11 @@ theorem isMaxOn_pathWeight_two_iff (f : Fin 2 → ℝ → ℝ) (t : ℝ) :
   have compare (τ : Fin 3 → ℝ) (hτ : τ ∈ jumpTimes 1 x y) :
       pathWeight f τ ≤ pathWeight f ![x, t, y] ↔
         f 0 (τ 1) - f 1 (τ 1) ≤ f 0 t - f 1 t := by
-    rw [pathWeight_two, pathWeight_two, hτ.1, hτ.2.1]
+    obtain ⟨hx, hy, _⟩ := mem_jumpTimes.mp hτ
+    simp only [Nat.reduceAdd, Fin.reduceLast] at hy
+    rw [pathWeight_two, pathWeight_two, hx, hy]
     simp only [Fin.isValue, Nat.reduceAdd, Matrix.cons_val_one, Matrix.cons_val_zero,
-      Fin.reduceLast, Matrix.cons_val]
+      Matrix.cons_val]
     constructor <;> intro h <;> linarith
   constructor
   · intro h s hs
@@ -210,12 +211,12 @@ theorem value_two_of_isMaxOn_sub (f : Fin 2 → ℝ → ℝ) {t : ℝ} (ht : t �
   have hτ : ![x, t, y] ∈ jumpTimes 1 x y :=
     mem_jumpTimes.mpr ⟨rfl, rfl, by simpa using ht⟩
   rw [value_eq_of_isMaxOn hτ ((isMaxOn_pathWeight_two_iff f t).mpr h), pathWeight_two]
-  simp [show Fin.last 2 = (2 : Fin 3) from rfl]
+  simp
 
 -- Equal slopes allow every switching time.
 example (t : ℝ) : pathWeight ![id, id] ![0, t, 1] = 1 ∧ value ![id, id] 0 1 = 1 := by
   constructor
-  · simp [pathWeight_two, show Fin.last 2 = (2 : Fin 3) from rfl]
+  · simp [pathWeight_two]
   rw [value_two_of_isMaxOn_sub _ (left_mem_Icc.mpr zero_le_one)]
   · simp
   · intro s _
