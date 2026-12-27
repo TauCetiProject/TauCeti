@@ -131,14 +131,14 @@ private theorem IsStage.exists_norm_deriv_eq {p : ℂ → ℂ} {U : Set ℂ} (h 
   have hb₀ : (0 : ℂ) ≠ -b := fun h0 => hbU (by simpa [neg_eq_zero.mp h0.symm] using h.zero_mem)
   refine ⟨p ∘ koebeMap b, ball 0 1 \ {-b} ∩ koebeMap b ⁻¹' U,
     ⟨h.cover.comp ((isHolomorphicCoverOn_koebeMap hb).restrictPreimage hUb),
-      inter_subset_left.trans sdiff_subset, ⟨⟨h₀, hb₀⟩, by simpa using h.zero_mem⟩,
-      by simpa using h.map_zero⟩, ?_⟩
+      inter_subset_left.trans sdiff_subset, ⟨⟨h₀, hb₀⟩, by simpa [hb] using h.zero_mem⟩,
+      by simpa [hb] using h.map_zero⟩, ?_⟩
   have hp : HasDerivAt p (deriv p 0) (koebeMap b 0) := by
-    rw [koebeMap_zero]
+    rw [koebeMap_zero hb]
     exact (h.cover.differentiableOn.differentiableAt
       ((h.cover.isOpen_source hΩ).mem_nhds h.zero_mem)).hasDerivAt
-  rw [(hp.comp 0 (hasDerivAt_koebeMap_zero hb.ne).differentiableAt.hasDerivAt).deriv, norm_mul,
-    norm_deriv_koebeMap_zero hb.ne]
+  rw [(hp.comp 0 (hasDerivAt_koebeMap_zero hb).differentiableAt.hasDerivAt).deriv, norm_mul,
+    norm_deriv_koebeMap_zero hb]
 
 /-- The derivative of a stage at the origin is at least the radius of any disc about `a` contained
 in `Ω`. -/

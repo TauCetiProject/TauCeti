@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.ExtremalFamily
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Inverse
+import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -29,9 +30,10 @@ through them and through connectedness.
 
 ## The construction
 
-Write `μ c` for the Möbius factor `z ↦ (z - c) / (1 - conj c * z)` of `Conformal/Moebius.lean`. For
-`‖b‖ < 1` the *Koebe map* `TauCeti.koebeMap b := μ (b ^ 2) ∘ (· ^ 2) ∘ μ (-b)` is an automorphism
-followed by squaring followed by an automorphism; it fixes the origin and is branched over `-b ^ 2`.
+Write `μ c` for the Möbius factor `z ↦ (z - c) / (1 - conj c * z)`, which is
+`TauCeti.blaschkeFactor c` for `‖c‖ < 1`. For `‖b‖ < 1` the *Koebe map*
+`TauCeti.koebeMap b := μ (b ^ 2) ∘ (· ^ 2) ∘ μ (-b)` is an automorphism followed by squaring
+followed by an automorphism; it fixes the origin and is branched over `-b ^ 2`.
 
 A holomorphic map `f` into the disc that omits `-b ^ 2` lifts through `koebeMap b` wherever square
 roots exist: `μ (-b ^ 2) ∘ f` does not vanish, so it has a holomorphic square root `h`, and
@@ -68,115 +70,94 @@ namespace TauCeti
 
 open Complex Set Metric Topology
 
-/-- The scalar unit-disc Möbius factor `z ↦ (z - c) / (1 - conj c * z)`, as a function of its
-centre `c`. This is a private abbreviation for the expression that `Conformal/Moebius.lean` states
-its lemmas about; it keeps the Koebe construction, which juggles four of these factors, readable.
-The private lemmas that follow restate those lemmas for `moebius`; only they and evaluations at
-explicit points unfold it. -/
-private noncomputable def moebius (c z : ℂ) : ℂ := (z - c) / (1 - (starRingEnd ℂ) c * z)
-
-private theorem moebius_neg_moebius {c z : ℂ} (hc : ‖c‖ < 1) (hz : z ∈ ball (0 : ℂ) 1) :
-    moebius (-c) (moebius c z) = z :=
-  leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one hc hz
-
-private theorem moebius_moebius_neg {c z : ℂ} (hc : ‖c‖ < 1) (hz : z ∈ ball (0 : ℂ) 1) :
-    moebius c (moebius (-c) z) = z := by
-  simpa using moebius_neg_moebius (c := -c) (by rwa [norm_neg]) hz
-
-private theorem mapsTo_moebius {c : ℂ} (hc : ‖c‖ < 1) :
-    MapsTo (moebius c) (ball 0 1) (ball 0 1) :=
-  mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hc
-
-private theorem differentiableOn_moebius {c : ℂ} (hc : ‖c‖ < 1) :
-    DifferentiableOn ℂ (moebius c) (ball 0 1) :=
-  differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hc
-
-private theorem hasDerivAt_moebius {c z : ℂ} (hz : 1 - (starRingEnd ℂ) c * z ≠ 0) :
-    HasDerivAt (moebius c)
-      ((1 - (starRingEnd ℂ) c * c) / (1 - (starRingEnd ℂ) c * z) ^ 2) z :=
-  hasDerivAt_unitDiscMoebiusFormula c z hz
-
 /-- **The Koebe map** with parameter `b`: the disc automorphism taking `0` to `b`, followed by
 squaring, followed by the disc automorphism taking `b ^ 2` to `0`. For `‖b‖ < 1` it is a holomorphic
-self-map of the unit disc fixing the origin, with a square-root branch point over `-b ^ 2`. -/
-noncomputable def koebeMap (b w : ℂ) : ℂ := moebius (b ^ 2) (moebius (-b) w ^ 2)
+self-map of the unit disc fixing the origin, with a square-root branch point over `-b ^ 2`. For
+`1 ≤ ‖b‖` the outer factor, and so the map, is the constant `-b ^ 2`. -/
+noncomputable def koebeMap (b w : ℂ) : ℂ := blaschkeFactor (b ^ 2) (blaschkeFactor (-b) w ^ 2)
 
 /-- The Koebe map as an explicit rational expression. -/
-theorem koebeMap_apply (b w : ℂ) :
+theorem koebeMap_apply {b : ℂ} (hb : ‖b‖ < 1) (w : ℂ) :
     koebeMap b w = (((w + b) / (1 + (starRingEnd ℂ) b * w)) ^ 2 - b ^ 2) /
       (1 - (starRingEnd ℂ) b ^ 2 * ((w + b) / (1 + (starRingEnd ℂ) b * w)) ^ 2) := by
-  simp [koebeMap, moebius]
+  rw [koebeMap, blaschkeFactor_of_norm_lt_one (norm_pow_lt_one hb two_ne_zero),
+    blaschkeFactor_of_norm_lt_one (by rwa [norm_neg])]
+  simp
 
 /-- The Koebe map fixes the origin. -/
 @[simp]
-theorem koebeMap_zero (b : ℂ) : koebeMap b 0 = 0 := by
-  simp [koebeMap, moebius]
+theorem koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) : koebeMap b 0 = 0 := by
+  simp [koebeMap_apply hb]
 
 /-- The Koebe map as a composition of functions. -/
 private theorem koebeMap_eq_comp (b : ℂ) :
-    koebeMap b = moebius (b ^ 2) ∘ fun w => moebius (-b) w ^ 2 := by
+    koebeMap b = blaschkeFactor (b ^ 2) ∘ fun w => blaschkeFactor (-b) w ^ 2 := by
   ext w
   rw [koebeMap, Function.comp_apply]
 
-/-- The inner factor `w ↦ moebius (-b) w ^ 2` of the Koebe map takes the unit disc into itself. -/
-private theorem mapsTo_moebius_neg_sq {b : ℂ} (hb : ‖b‖ < 1) :
-    MapsTo (fun w => moebius (-b) w ^ 2) (ball 0 1) (ball 0 1) := fun _ hw =>
-  mem_ball_zero_iff.mpr <| norm_pow_lt_one
-    (mem_ball_zero_iff.mp (mapsTo_moebius (by rwa [norm_neg]) hw)) two_ne_zero
+/-- The inner factor `w ↦ blaschkeFactor (-b) w ^ 2` of the Koebe map has norm less than `1` on the
+unit disc. -/
+private theorem norm_blaschkeFactor_neg_sq_lt_one {b w : ℂ} (hb : ‖b‖ < 1)
+    (hw : w ∈ ball (0 : ℂ) 1) : ‖blaschkeFactor (-b) w ^ 2‖ < 1 :=
+  norm_pow_lt_one (norm_blaschkeFactor_lt_one (by rwa [norm_neg]) (mem_ball_zero_iff.mp hw))
+    two_ne_zero
 
 /-- The Koebe map takes the unit disc into itself. -/
 theorem mapsTo_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
-    MapsTo (koebeMap b) (ball 0 1) (ball 0 1) := by
-  rw [koebeMap_eq_comp]
-  exact (mapsTo_moebius (norm_pow_lt_one hb two_ne_zero)).comp (mapsTo_moebius_neg_sq hb)
+    MapsTo (koebeMap b) (ball 0 1) (ball 0 1) := fun _ hw =>
+  mem_ball_zero_iff.mpr <| norm_blaschkeFactor_lt_one (norm_pow_lt_one hb two_ne_zero)
+    (norm_blaschkeFactor_neg_sq_lt_one hb hw)
 
 /-- The Koebe map is holomorphic on the unit disc. -/
 theorem differentiableOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
     DifferentiableOn ℂ (koebeMap b) (ball 0 1) := by
   rw [koebeMap_eq_comp]
-  exact (differentiableOn_moebius (norm_pow_lt_one hb two_ne_zero)).comp
-    ((differentiableOn_moebius (by rwa [norm_neg])).fun_pow 2) (mapsTo_moebius_neg_sq hb)
+  exact (analyticOnNhd_blaschkeFactor _).differentiableOn.comp
+    (((analyticOnNhd_blaschkeFactor _).differentiableOn.mono ball_subset_closedBall).fun_pow 2)
+    fun _ hw => mem_closedBall_zero_iff.mpr (norm_blaschkeFactor_neg_sq_lt_one hb hw).le
 
 /-- The Koebe map takes its branch point `-b` to its branch value `-b ^ 2`. -/
 @[simp]
-theorem koebeMap_neg_self (b : ℂ) : koebeMap b (-b) = -b ^ 2 := by
-  simp [koebeMap, moebius]
+theorem koebeMap_neg_self {b : ℂ} (hb : ‖b‖ < 1) : koebeMap b (-b) = -b ^ 2 := by
+  simp [koebeMap_apply hb]
 
 /-- The branch point `-b` is the only point of the unit disc over the branch value `-b ^ 2` of the
 Koebe map. -/
 theorem koebeMap_eq_neg_sq_iff {b w : ℂ} (hb : ‖b‖ < 1) (hw : w ∈ ball (0 : ℂ) 1) :
     koebeMap b w = -b ^ 2 ↔ w = -b := by
-  refine ⟨fun h => ?_, fun h => h ▸ koebeMap_neg_self b⟩
-  -- Undo the two disc automorphisms: the inner square vanishes, so `w` is its zero `-b`.
-  have hsq : moebius (-b) w ^ 2 = 0 := by
-    rw [← moebius_neg_moebius (z := moebius (-b) w ^ 2) (norm_pow_lt_one hb two_ne_zero)
-      (mapsTo_moebius_neg_sq hb hw), ← koebeMap, h]
-    simp [moebius]
-  rw [← moebius_moebius_neg hb hw, (pow_eq_zero_iff two_ne_zero).mp hsq]
-  simp [moebius]
+  refine ⟨fun h => ?_, fun h => h ▸ koebeMap_neg_self hb⟩
+  have hb2 : ‖b ^ 2‖ < 1 := norm_pow_lt_one hb two_ne_zero
+  -- Undo the outer disc automorphism: the inner square vanishes.
+  have hsq : blaschkeFactor (-b) w ^ 2 = 0 := by
+    rw [← blaschkeFactor_neg_apply_blaschkeFactor hb2 (norm_blaschkeFactor_neg_sq_lt_one hb hw).le,
+      ← koebeMap, h, blaschkeFactor_eq_zero_iff (by rw [norm_neg]; exact hb2.le)]
+    exact ⟨by rwa [norm_neg], rfl⟩
+  exact ((blaschkeFactor_eq_zero_iff (mem_ball_zero_iff.mp hw).le).mp
+    ((pow_eq_zero_iff two_ne_zero).mp hsq)).2
 
-/-- The derivative of the Koebe map at the origin is `2 * b / (1 + ‖b‖ ^ 2)`. For `‖b‖ = 1` the map
-is constant near the origin and this fails. -/
-theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
+/-- The derivative of the Koebe map at the origin is `2 * b / (1 + ‖b‖ ^ 2)`. -/
+theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) :
     HasDerivAt (koebeMap b) (2 * b / (1 + (‖b‖ : ℂ) ^ 2)) 0 := by
+  have hnb : ‖-b‖ < 1 := by rwa [norm_neg]
   have hconj := conj_mul' b
   have hsq : (starRingEnd ℂ) (b ^ 2) * b ^ 2 = (‖b‖ : ℂ) ^ 4 := by
     rw [map_pow, ← mul_pow, hconj]
     ring
   have h₁ : (1 - (‖b‖ : ℂ) ^ 2) ≠ 0 := by
     norm_cast
-    rwa [sub_eq_zero, eq_comm, pow_eq_one_iff_of_nonneg (norm_nonneg b) two_ne_zero]
+    exact (sub_pos.mpr (pow_lt_one₀ (norm_nonneg b) hb two_ne_zero)).ne'
   have h₂ : (1 + (‖b‖ : ℂ) ^ 2) ≠ 0 := by
     norm_cast
     positivity
   have h₃ : 1 - (‖b‖ : ℂ) ^ 4 = (1 - (‖b‖ : ℂ) ^ 2) * (1 + (‖b‖ : ℂ) ^ 2) := by ring
-  have h₀ : moebius (-b) 0 = b := by simp [moebius]
-  have hin : HasDerivAt (moebius (-b)) (1 - (‖b‖ : ℂ) ^ 2) 0 := by
-    simpa [hconj] using hasDerivAt_moebius (c := -b) (z := 0) (by simp)
-  have hout : HasDerivAt (moebius (b ^ 2)) ((1 - (‖b‖ : ℂ) ^ 4) / (1 - (‖b‖ : ℂ) ^ 4) ^ 2)
-      (moebius (-b) 0 ^ 2) := by
-    rw [h₀, ← hsq]
-    exact hasDerivAt_moebius (by rw [hsq, h₃]; exact mul_ne_zero h₁ h₂)
+  have h₀ : blaschkeFactor (-b) 0 = b := by simp [blaschkeFactor_of_norm_lt_one hnb]
+  have hin : HasDerivAt (blaschkeFactor (-b)) (1 - (‖b‖ : ℂ) ^ 2) 0 := by
+    rw [funext (blaschkeFactor_of_norm_lt_one hnb)]
+    simpa [hconj] using hasDerivAt_unitDiscMoebiusFormula (-b) 0 (by simp)
+  have hout : HasDerivAt (blaschkeFactor (b ^ 2))
+      ((1 - (‖b‖ : ℂ) ^ 4) / (1 - (‖b‖ : ℂ) ^ 4) ^ 2) (blaschkeFactor (-b) 0 ^ 2) := by
+    rw [h₀, ← hsq, funext (blaschkeFactor_of_norm_lt_one (norm_pow_lt_one hb two_ne_zero))]
+    exact hasDerivAt_unitDiscMoebiusFormula _ _ (by rw [hsq, h₃]; exact mul_ne_zero h₁ h₂)
   rw [koebeMap_eq_comp]
   refine (hout.comp 0 (hin.fun_pow 2)).congr_deriv ?_
   rw [h₀, h₃]
@@ -184,7 +165,7 @@ theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
   ring
 
 /-- The derivative of the Koebe map at the origin has norm `2 * ‖b‖ / (1 + ‖b‖ ^ 2)`. -/
-theorem norm_deriv_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
+theorem norm_deriv_koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) :
     ‖deriv (koebeMap b) 0‖ = 2 * ‖b‖ / (1 + ‖b‖ ^ 2) := by
   have h : ‖1 + (‖b‖ : ℂ) ^ 2‖ = 1 + ‖b‖ ^ 2 := by
     norm_cast
@@ -203,31 +184,35 @@ theorem exists_lift_koebeMap {W : Set ℂ} (hW : HasHolomorphicSquareRoots W) {b
       EqOn (koebeMap b ∘ g) f W ∧ g w = z := by
   have hb2 : ‖b ^ 2‖ < 1 := norm_pow_lt_one hb two_ne_zero
   have hnb2 : ‖-b ^ 2‖ < 1 := by rwa [norm_neg]
-  -- The Möbius factor of `f` centred at the branch value has a holomorphic square root `h`.
+  -- The Blaschke factor of `f` centred at the branch value has a holomorphic square root `h`.
   obtain ⟨h, hhd, hhsq⟩ := hW.exists_differentiableOn_sq_eq
-    ((differentiableOn_moebius hnb2).comp hf hfm) (by
+    ((analyticOnNhd_blaschkeFactor (-b ^ 2)).differentiableOn.comp hf
+      (hfm.mono_right ball_subset_closedBall)) (by
       rintro ⟨x, hx, hx0⟩
-      refine hfb x hx ?_
-      rw [← moebius_neg_moebius hnb2 (hfm hx), ← Function.comp_apply (f := moebius (-b ^ 2)), hx0]
-      simp [moebius])
-  -- One of the two square roots takes the value `moebius (-b) z` at `w`.
+      exact hfb x hx ((blaschkeFactor_eq_zero_iff (mem_ball_zero_iff.mp (hfm hx)).le).mp hx0).2)
+  -- One of the two square roots takes the value `blaschkeFactor (-b) z` at `w`.
   obtain ⟨k, hkd, hksq, hkw⟩ : ∃ k : ℂ → ℂ, DifferentiableOn ℂ k W ∧
-      (∀ x ∈ W, k x ^ 2 = moebius (-b ^ 2) (f x)) ∧ k w = moebius (-b) z := by
-    have hroot : h w ^ 2 = moebius (-b) z ^ 2 := by
+      (∀ x ∈ W, k x ^ 2 = blaschkeFactor (-b ^ 2) (f x)) ∧ k w = blaschkeFactor (-b) z := by
+    have hroot : h w ^ 2 = blaschkeFactor (-b) z ^ 2 := by
       refine (hhsq hw).trans ?_
       rw [Function.comp_apply, ← hzw, koebeMap,
-        moebius_neg_moebius hb2 (mapsTo_moebius_neg_sq hb hz)]
+        blaschkeFactor_neg_apply_blaschkeFactor hb2 (norm_blaschkeFactor_neg_sq_lt_one hb hz).le]
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hroot with hh | hh
     · exact ⟨h, hhd, fun x hx => hhsq hx, hh⟩
     · exact ⟨-h, hhd.neg, fun x hx => (neg_sq _).trans (hhsq hx), by simp [hh]⟩
-  have hkm : MapsTo k W (ball 0 1) := fun x hx => by
-    rw [mem_ball_zero_iff, ← norm_pow_lt_one_iff two_ne_zero, hksq x hx, ← mem_ball_zero_iff]
-    exact mapsTo_moebius hnb2 (hfm hx)
-  refine ⟨fun x => moebius b (k x),
-    (differentiableOn_moebius hb).comp hkd hkm, (mapsTo_moebius hb).comp hkm, fun x hx => ?_, ?_⟩
-  · rw [Function.comp_apply, koebeMap, moebius_neg_moebius hb (hkm hx), hksq x hx,
-      moebius_moebius_neg hb2 (hfm hx)]
-  · simp only [hkw, moebius_moebius_neg hb hz]
+  have hkm : ∀ x ∈ W, ‖k x‖ < 1 := fun x hx => by
+    rw [← norm_pow_lt_one_iff two_ne_zero, hksq x hx]
+    exact norm_blaschkeFactor_lt_one hnb2 (mem_ball_zero_iff.mp (hfm hx))
+  refine ⟨fun x => blaschkeFactor b (k x),
+    (analyticOnNhd_blaschkeFactor b).differentiableOn.comp hkd fun x hx =>
+      mem_closedBall_zero_iff.mpr (hkm x hx).le,
+    fun x hx => mem_ball_zero_iff.mpr (norm_blaschkeFactor_lt_one hb (hkm x hx)),
+    fun x hx => ?_, ?_⟩
+  · rw [Function.comp_apply, koebeMap, blaschkeFactor_neg_apply_blaschkeFactor hb (hkm x hx).le,
+      hksq x hx]
+    simpa using blaschkeFactor_neg_apply_blaschkeFactor hnb2 (mem_ball_zero_iff.mp (hfm hx)).le
+  · simpa [hkw] using blaschkeFactor_neg_apply_blaschkeFactor (a := -b) (by rwa [norm_neg])
+      (mem_ball_zero_iff.mp hz).le
 
 /-- **A proper subdomain of the disc with holomorphic square roots expands.** If `U` is an open
 proper subset of the unit disc with `0 ∈ U` on which nowhere-zero holomorphic functions have
@@ -249,15 +234,15 @@ theorem exists_isPointedDiscInjectionOn_one_lt_norm_deriv {U : Set ℂ} (hUo : I
   -- The improved map is the lift of the identity through that Koebe map fixing the origin.
   obtain ⟨f, hfd, hfm, hGf, hf0⟩ := exists_lift_koebeMap hUs hb differentiableOn_id hUd
     (fun x hx hxb => haU' (mem_of_eq_of_mem hxb.symm hx)) hU₀ (mem_ball_self one_pos)
-    (koebeMap_zero b)
+    (koebeMap_zero hb)
   replace hGf : LeftInvOn (koebeMap b) f U := fun x hx => by simpa using hGf hx
   refine ⟨f, ⟨hfd, hfm, hGf.injOn, hf0⟩, ?_⟩
   -- The Koebe map contracts at the origin and inverts `f`, so `f` expands there.
   have hmul := hGf.deriv_mul_deriv_eq_one (hUo.uniqueDiffWithinAt hU₀) hU₀
-    (by rw [hf0]; exact (hasDerivAt_koebeMap_zero hb.ne).differentiableAt)
+    (by rw [hf0]; exact (hasDerivAt_koebeMap_zero hb).differentiableAt)
     (hfd.differentiableAt (hUo.mem_nhds hU₀))
   have hlt : ‖deriv (koebeMap b) 0‖ < 1 := by
-    rw [norm_deriv_koebeMap_zero hb.ne, div_lt_one (by positivity)]
+    rw [norm_deriv_koebeMap_zero hb, div_lt_one (by positivity)]
     nlinarith [sq_pos_of_pos (sub_pos.mpr hb)]
   replace hmul := congrArg norm hmul
   rw [hf0, norm_mul, norm_one] at hmul
