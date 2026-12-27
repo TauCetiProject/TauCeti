@@ -88,6 +88,22 @@ protected theorem add (hu : IsDivergence W P u G) (hv : IsDivergence W P v G') :
     IsDivergence W P (u + v) (G + G') := fun F hF ↦ by
   rw [inner_add_right, inner_add_right, hu F hF, hv F hF]
 
+/-- Negating a divergence gives a divergence of the negated input. -/
+protected theorem neg (hu : IsDivergence W P u G) : IsDivergence W P (-u) (-G) :=
+  fun F hF ↦ by rw [inner_neg_right, inner_neg_right, hu F hF]
+
+/-- A difference of divergences is a divergence of the difference. -/
+protected theorem sub (hu : IsDivergence W P u G) (hv : IsDivergence W P v G') :
+    IsDivergence W P (u - v) (G - G') := by
+  simpa only [sub_eq_add_neg] using hu.add hv.neg
+
+/-- A finite sum of divergences is a divergence of the sum. -/
+protected theorem sum {ι : Type*} (s : Finset ι) {u : ι → Lp H 2 P} {G : ι → Lp ℝ 2 P}
+    (hu : ∀ i ∈ s, IsDivergence W P (u i) (G i)) :
+    IsDivergence W P (∑ i ∈ s, u i) (∑ i ∈ s, G i) := fun F hF ↦ by
+  rw [inner_sum, inner_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ hu i hi F hF
+
 /-- A scalar multiple of a divergence of `u` is a divergence of the multiple of `u`. -/
 protected theorem smul (c : ℝ) (hu : IsDivergence W P u G) :
     IsDivergence W P (c • u) (c • G) := fun F hF ↦ by
@@ -238,6 +254,28 @@ theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = �
     exact hW.divergence_zero hgen
   · rw [divergence_of_notMem hu, smul_zero,
       divergence_of_notMem (mt ((Submodule.smul_mem_iff _ hc).1) hu)]
+
+/-- If every element of `L²(P)` is a functional of `W`, the divergence commutes with negation,
+including outside its domain. -/
+theorem divergence_neg (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (u : Lp H 2 P) :
+    divergence W P (-u) = -divergence W P u := by
+  simpa only [neg_one_smul] using hW.divergence_const_smul hgen (-1) u
+
+/-- If every element of `L²(P)` is a functional of `W`, the divergence commutes with subtraction
+on its domain. -/
+theorem divergence_sub (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤)
+    (hu : u ∈ divergenceDom W P) (hv : v ∈ divergenceDom W P) :
+    divergence W P (u - v) = divergence W P u - divergence W P v :=
+  hW.divergence_eq_of_isDivergence hgen
+    ((isDivergence_divergence hu).sub (isDivergence_divergence hv))
+
+/-- If every element of `L²(P)` is a functional of `W`, the divergence commutes with finite sums
+of elements of its domain. -/
+theorem divergence_sum (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) {ι : Type*}
+    (s : Finset ι) {u : ι → Lp H 2 P} (hu : ∀ i ∈ s, u i ∈ divergenceDom W P) :
+    divergence W P (∑ i ∈ s, u i) = ∑ i ∈ s, divergence W P (u i) :=
+  hW.divergence_eq_of_isDivergence hgen
+    (IsDivergence.sum s fun i hi ↦ isDivergence_divergence (hu i hi))
 
 /-! ### Constants -/
 
