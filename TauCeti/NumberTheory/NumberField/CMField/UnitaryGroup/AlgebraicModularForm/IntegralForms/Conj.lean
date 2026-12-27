@@ -17,23 +17,20 @@ isomorphism with complex conjugation. Integrality of a coinduced function `φ` a
 `φ ∈ Φ.integralFormsAt μ e ι.conj.prime ι.conj.iso.toRingHom`, is therefore the same condition as
 integrality at the original pair along `ι.iso ∘ conj`,
 `φ ∈ Φ.integralFormsAt μ e ι.prime (ι.iso.toRingHom.comp (starRingEnd ℂ))`
-(`TauCeti.CMType.mem_integralFormsAt_conj_iff`). This identification turns the pairing bound
-`TauCeti.CMType.norm_map_inner_le_one_of_mem_integralFormsAt`, which needs a vector integral for
-`j ∘ conj` against one integral for `j`, into a bound phrased symmetrically at the pair `ι` and its
-conjugate (`TauCeti.CMType.norm_iso_inner_le_one_of_mem_integralFormsAt`), and likewise for the
-unweighted class inner product on forms of a fixed level and character
-(`TauCeti.CMType.norm_iso_inner_le_one_of_mem_integralFormsOfLevel`).
+(`TauCeti.CMType.mem_integralFormsAt_conj_iff`). This identification turns the bound
+`TauCeti.CMType.norm_map_levelClassInnerProductSpace_inner_le_one` on the unweighted class inner
+product, which needs a form integral for `j ∘ conj` against one integral for `j`, into a bound
+phrased symmetrically at the pair `ι` and its conjugate
+(`TauCeti.CMType.norm_iso_levelClassInnerProductSpace_inner_le_one`).
 
 ## Main results
 
 * `TauCeti.CMType.mem_integralFormsAt_conj_iff`: integrality at the conjugate pair is integrality at
   the pair along `ι.iso ∘ conj`.
-* `TauCeti.CMType.norm_iso_inner_le_one_of_mem_integralFormsAt`: `‖ι.iso ⟪φ g, φ' g⟫_ℂ‖ ≤ 1` for
-  every finite adelic point `g`, when `φ` is integral at `ι.conj` and `φ'` is integral at `ι`, at a
-  common base point.
-* `TauCeti.CMType.norm_iso_inner_le_one_of_mem_integralFormsOfLevel`: `‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1` for
+* `TauCeti.CMType.norm_iso_levelClassInnerProductSpace_inner_le_one`: `‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1` for
   the unweighted class inner product on forms of level `K` and character `χ`, when `φ` is integral
-  at `ι.conj` and `φ'` is integral at `ι`, provided `Γ \ G / K` is finite.
+  at `ι.conj` and `φ'` is integral at `ι`, at a common base point, provided `Γ \ G / K` is finite,
+  for `G` the finite adelic unitary group and `Γ` its subgroup of rational points.
 
 ## Provenance
 
@@ -71,24 +68,13 @@ theorem mem_integralFormsAt_conj_iff (ι : PrimePadicIso) (d : finiteAdelicUnita
   rw [PrimePadicIso.conj_def]
   exact Iff.rfl
 
-/-- **Pairing integrality at a pair and its conjugate.** If `φ` is integral at the conjugate pair
-`ι.conj` and `φ'` is integral at the pair `ι`, at a common base point `d`, then
-`‖ι.iso ⟪φ g, φ' g⟫_ℂ‖ ≤ 1` for every finite adelic point `g`. -/
-theorem norm_iso_inner_le_one_of_mem_integralFormsAt (ι : PrimePadicIso)
-    {d : finiteAdelicUnitaryGroup E (Fin n)}
-    {φ φ' : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)}
-    (hφ : φ ∈ Φ.integralFormsAt μ e ι.conj.prime ι.conj.iso.toRingHom d)
-    (hφ' : φ' ∈ Φ.integralFormsAt μ e ι.prime ι.iso.toRingHom d)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    ‖ι.iso ⟪φ.val g, φ'.val g⟫_ℂ‖ ≤ 1 :=
-  Φ.norm_map_inner_le_one_of_mem_integralFormsAt ι.prime ι.iso.toRingHom
-    ((Φ.mem_integralFormsAt_conj_iff ι d).mp hφ) hφ' g
-
 /-- **Class-pairing integrality at a pair and its conjugate.** Assume there are only finitely many
 double cosets `Γ \ G / K`. If the forms `φ` and `φ'` of level `K` and character `χ` are integral at
 the conjugate pair `ι.conj` and at the pair `ι` respectively, at a common base point, then their
-unweighted class inner product satisfies `‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1`. -/
-theorem norm_iso_inner_le_one_of_mem_integralFormsOfLevel (ι : PrimePadicIso)
+unweighted class inner product satisfies `‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1`. For members of
+`TauCeti.CMType.integralFormsOfLevel`, take the base point `1`, by
+`TauCeti.CMType.mem_integralFormsOfLevel_iff_mem_integralFormsAt_one`. -/
+theorem norm_iso_levelClassInnerProductSpace_inner_le_one (ι : PrimePadicIso)
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
     [Fintype (DoubleCoset.Quotient
       ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
