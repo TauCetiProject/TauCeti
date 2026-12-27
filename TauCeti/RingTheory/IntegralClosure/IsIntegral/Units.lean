@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
-import TauCeti.Algebra.Algebra.Sylvester
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
 # Annihilating polynomials of units with integral inverses
@@ -64,11 +65,7 @@ theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
   have hy : aeval (x - algebraMap R A c) q = 0 := by
     simp [q, taylor_apply, aeval_comp, hx]
   have hu : IsUnit (x - algebraMap R A c) := by
-    have he : IsUnit (aeval (algebraMap R A c) p) := by
-      rw [aeval_algebraMap_apply_eq_algebraMap_eval]
-      exact hc.map _
-    simpa only [neg_sub] using
-      (Commute.isUnit_sub_of_aeval_eq_zero (Algebra.commutes c x) hx he).neg
+    simpa using isUnit_aeval_of_isCoprime hx (p.isCoprime_X_sub_C_iff_isUnit_eval.mpr hc).symm
   refine ⟨hu.unit, hu.unit_spec, q.reverse, ?_, ?_⟩
   · apply monic_of_natDegree_le_of_coeff_eq_one q.natDegree q.reverse_natDegree_le
     exact (coeff_reflect_self q q.natDegree).trans hq
