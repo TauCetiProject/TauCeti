@@ -175,6 +175,8 @@ theorem latticeQuotientExpand_rescale (d : ℕ+) {a b b' : ℤ} (hb : b' ≤ (d 
       latticeQuotientRescale_mk]
     apply congrArg Submodule.Quotient.mk
     apply Subtype.ext
+    change expandHahn d (_root_.HahnModule.rescale R (u ^ (d : ℕ)) f.val) =
+      _root_.HahnModule.rescale R u (expandHahn d f.val)
     obtain ⟨F, hF⟩ := (of R).surjective f.val
     rw [← hF, rescale_of, expandHahn_of, expandHahn_of, rescale_of,
       TauCeti.LaurentSeries.rescale_expand]
