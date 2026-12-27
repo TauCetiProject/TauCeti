@@ -18,16 +18,17 @@ import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
+import TauCeti.Algebra.Group.TypeTags.IntDual
 
 /-!
 # The cocharacter of a morphism from the multiplicative group
 
 Let `T = Spec H` be an affine group over a commutative ring `k`, let `L` be a `k`-algebra and let
 `X` be the group of characters of `T` over `L`. There are two descriptions of a cocharacter of `T`:
-a morphism of groups `𝔾ₘ → T` over an `L`-algebra `K` with connected spectrum, for instance a domain,
-that is, a morphism of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`, and an element of `Hom(X, ℤ)`. This
-file defines the map from the first to the second. It sends `l` to the homomorphism `χ ↦ n` with
-`l χ = Tⁿ`, where `χ` is extended to a character over `K`.
+a morphism of groups `𝔾ₘ → T` over an `L`-algebra `K` with connected spectrum, for instance over a
+domain, that is, a morphism of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`, and an element of `Hom(X, ℤ)`.
+This file defines the map from the first to the second. It sends `l` to the homomorphism `χ ↦ n`
+with `l χ = Tⁿ`, where `χ` is extended to a character over `K`.
 
 If `T` splits over `L`, that is, if the characters over `L` span `L ⊗[k] H`, the map is injective,
 so `l` is determined by its pairings with the characters over `L`. If also `L` has no zero divisors
@@ -70,10 +71,9 @@ of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`. Here `X` is the group of charac
 and the value at `χ` is the exponent `n` with `l χ = Tⁿ`; see
 `TauCeti.MultiplicativeType.apply_groupLikeScalarTowerHom`. -/
 noncomputable def cocharacterOfBialgHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) : CocharacterGroup k L H :=
-  AddMonoidHom.toIntLinearMap <| MonoidHom.toAdditiveLeft <|
-    (MonoidAlgebra.groupLikeEquiv K).toMonoidHom.comp <|
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).mapGroupLike.comp
-        groupLikeScalarTowerHom
+  (MonoidHom.intDualMulEquiv <| (MonoidAlgebra.groupLikeEquiv K).toMonoidHom.comp <|
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).mapGroupLike.comp
+      groupLikeScalarTowerHom).toAdd
 
 variable {L}
 
@@ -81,11 +81,9 @@ variable {L}
 theorem cocharacterOfBialgHom_apply_eq_iff {l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]} {χ : CharacterGroup k L H}
     {n : ℤ} :
     cocharacterOfBialgHom L l (.ofMul χ) = n ↔ l (groupLikeScalarTowerHom χ).val = T n := by
-  -- the definition is a composite of homomorphisms, whose value at `χ` is this one
-  have h : cocharacterOfBialgHom L l (.ofMul χ) = (MonoidAlgebra.groupLikeEquiv K
-      (((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).mapGroupLike
-        (groupLikeScalarTowerHom χ))).toAdd := rfl
-  rw [h, ← Multiplicative.ofAdd.injective.eq_iff, ofAdd_toAdd,
+  rw [cocharacterOfBialgHom, MonoidHom.toAdd_intDualMulEquiv_apply_ofMul,
+    ← Multiplicative.ofAdd.injective.eq_iff, ofAdd_toAdd, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     MonoidAlgebra.groupLikeEquiv_apply_eq_iff, BialgHom.val_mapGroupLike, BialgHom.comp_apply,
     ← AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := K)]
   -- `T n` is by definition the monomial `single n 1`
@@ -179,7 +177,7 @@ theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisor
   -- Over `L`, identify `L ⊗[k] H` with the group algebra of the characters and apply `c`.
   let l₀ : L ⊗[k] H →ₐc[L] L[T;T⁻¹] :=
     ((BialgHom.id L (MonoidAlgebra L (CharacterGroup k L H))).cocharacter
-      (MonoidHom.toAdditiveLeft.symm c.toAddMonoidHom)).comp
+      (MonoidHom.intDualMulEquiv.symm (.ofAdd c))).comp
         (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom
   let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H K
   refine ⟨(l₀.baseChangeCocharacter K).comp e.symm.toBialgHom, LinearMap.ext fun x ↦ ?_⟩
@@ -189,7 +187,8 @@ theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisor
     exact e.symm_apply_apply _
   have hl₀ : l₀ χ.val = T (c (.ofMul χ)) := by
     simp only [l₀, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
-      GroupLike.evaluationBialgEquiv_symm_val, BialgHom.cocharacter_id_single]
+      GroupLike.evaluationBialgEquiv_symm_val, BialgHom.cocharacter_id_single,
+      MonoidHom.intDualMulEquiv_symm_apply_apply, toAdd_ofAdd]
     -- `T n` is by definition `AddMonoidAlgebra.single n 1`
     rfl
   rw [cocharacterOfBialgHom_apply_eq_iff]
