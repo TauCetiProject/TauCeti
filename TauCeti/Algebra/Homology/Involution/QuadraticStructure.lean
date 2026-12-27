@@ -51,6 +51,9 @@ bilinear forms. The symmetrization of the class of `b` is the class of the symme
 
 ## Main results
 
+* `Homotopy.quadraticPairingIncl_zero_quadraticPairingComplexMap_hom`,
+  `Homotopy.quadraticPairingIncl_succ_quadraticPairingComplexMap_hom`: the homotopy between
+  pullbacks of quadratic structures on the summands.
 * `TauCeti.ModuleWithInvolution.quasiIso_quadraticPairingComplexMap`: homotopy invariance.
 * `TauCeti.ModuleWithInvolution.homologyMap_symmetrization_homologyMap_homotopyOrbitsι`: the
   symmetrization of the quadratic structure `b ⊗ e₀` of a closed pairing `b` is given by `b + T b`.
@@ -105,9 +108,7 @@ abbrev quadraticPairingIncl (s : ℕ) {p n : ℤ} (h : p + s = n) :
 
 variable {K} in
 /-- The chain map `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}` induced by pulling back pairings
-along a chain map `φ : K' ⟶ K`. Its body is exposed because `Homotopy.quadraticPairingComplexMap`
-is computed by unfolding. -/
-@[expose]
+along a chain map `φ : K' ⟶ K`. -/
 def quadraticPairingComplexMap (φ : K' ⟶ K) :
     J.quadraticPairingComplex K ⟶ J.quadraticPairingComplex K' :=
   ChainComplex.homotopyOrbitsMap _ _ (J.pairingComplexMap φ φ)
@@ -165,15 +166,35 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 /-- **Homotopic chain maps induce homotopic maps on quadratic structures.** A homotopy from `φ₁` to
 `φ₂` gives a homotopy between the pullbacks `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}` along `φ₁`
 and `φ₂`, although the homotopy between the pullbacks of pairings does not commute with
-transposition. Its body is exposed, so that after unfolding it its values are given by
-`Homotopy.homotopyOrbitsIncl_zero_homotopyOrbitsMap_hom` and
-`Homotopy.homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom`. -/
-@[expose]
+transposition. -/
 def quadraticPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
     Homotopy (J.quadraticPairingComplexMap φ₁) (J.quadraticPairingComplexMap φ₂) :=
   (h.pairingComplexMap h J).homotopyOrbitsMap _ _ (h.pairingSquare J)
     (fun _ _ _ _ hki _ ↦ h.transpose_pairingComplexMap_hom J hki)
     fun i j _ ↦ h.transpose_pairingSquare J i j
+
+/-- **The homotopy between pullbacks of quadratic structures, in position `0`.** It sends `f ⊗ e₀`
+to `H f ⊗ e₀`, for the homotopy `H` between the pullbacks of pairings. -/
+@[reassoc]
+theorem quadraticPairingIncl_zero_quadraticPairingComplexMap_hom (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) {n m p q : ℤ} (hp : p + (0 : ℕ) = n) (hq : q + (0 : ℕ) = m) :
+    J.quadraticPairingIncl K 0 hp ≫ (h.quadraticPairingComplexMap J).hom n m =
+      (h.pairingComplexMap h J).hom p q ≫ J.quadraticPairingIncl K' 0 hq :=
+  homotopyOrbitsIncl_zero_homotopyOrbitsMap_hom _ _ _ _ _ _ hp hq
+
+/-- **The homotopy between pullbacks of quadratic structures, in position `s + 1`.** It sends
+`f ⊗ e_{s + 1}`, of degree `n`, to `H f ⊗ e_{s + 1} + (-1)ⁿ G (T f) ⊗ e_s`, for the homotopy `H`
+between the pullbacks of pairings, the transposition `T` and the family
+`G = Homotopy.pairingSquare`. -/
+@[reassoc]
+theorem quadraticPairingIncl_succ_quadraticPairingComplexMap_hom (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) {n m p q r : ℤ} (hnm : n + 1 = m) (s : ℕ)
+    (hp : p + (s + 1 : ℕ) = n) (hq : q + (s + 1 : ℕ) = m) (hr : r + s = m) :
+    J.quadraticPairingIncl K (s + 1) hp ≫ (h.quadraticPairingComplexMap J).hom n m =
+      (h.pairingComplexMap h J).hom p q ≫ J.quadraticPairingIncl K' (s + 1) hq +
+        n.negOnePow • (J.pairingTranspose K K).f p ≫ h.pairingSquare J p r ≫
+          J.quadraticPairingIncl K' s hr :=
+  homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom _ _ _ _ _ _ hnm s hp hq hr
 
 end Homotopy
 
