@@ -26,7 +26,9 @@ is the algebra of stable operations on mod 2 cohomology; what is used in this fi
 module over it is an abelian group killed by `2`, with additive operators `Sq^i` satisfying these
 relations (`TauCeti.ModTwoSteenrodAlgebra.moduleOfSteenrodSq`). No instability condition is imposed
 on modules. The Hopf algebra `TauCeti.MilnorHopfAlgebra (ZMod 2) 2` is Milnor's description of the
-dual of the Steenrod algebra; the duality with the algebra of this file is not proved here either.
+dual of the Steenrod algebra; the duality with the algebra of this file is proved in
+`TauCeti.Algebra.SteenrodAlgebra.ModTwo.AdmissibleBasis`, together with the basis of admissible
+products.
 
 ## Main definitions
 
@@ -177,6 +179,13 @@ variable {M N : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCom
 protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
   Module.nsmul_eq_zero_of_natCast_eq_zero (A := ModTwoSteenrodAlgebra)
     (by simpa using ZModModule.char_nsmul_eq_zero 2 (1 : ModTwoSteenrodAlgebra)) x
+
+/-- An integer multiple of an element of a module over the mod 2 Steenrod algebra only depends on
+the parity of the integer. -/
+protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD 2]) (x : M) :
+    m • x = n • x :=
+  zsmul_eq_zsmul_iff_modEq.2 (h.of_dvd (by
+    exact_mod_cast addOrderOf_dvd_of_nsmul_eq_zero (ModTwoSteenrodAlgebra.two_nsmul_eq_zero x)))
 
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :

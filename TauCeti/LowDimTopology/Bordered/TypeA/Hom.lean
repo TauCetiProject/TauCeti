@@ -80,6 +80,14 @@ theorem typeABoxMapOfHom_apply (N : TypeDStructure d ι X)
     N.typeABoxMapOfHom f φ z = (N.typeABoxDifferential f.cone (fun x => (φ x, 0)) z).2 :=
   (rfl)
 
+/-- The induced map on row vectors is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxMapOfHom_withUnitIdem (N : TypeDStructure d ι X)
+    (f : UngradedAInfinityRightModuleHom Mm Mm') :
+    N.withUnitIdem.typeABoxMapOfHom f = N.typeABoxMapOfHom f := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [typeABoxMapOfHom_apply, typeABoxMapOfHom_apply, typeABoxDifferential_withUnitIdem]
+
 /-- **The induced map as a sum over paths.** When the operations `m_{n+1}(·, δ, …, δ)` of the
 matrix module of the mapping cone of `f` vanish for `n ≥ K`, the `z`-component of `T_f φ` is the
 sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of `f_{n+1}(φ x₀, δ x₀ x₁, …)`. -/
