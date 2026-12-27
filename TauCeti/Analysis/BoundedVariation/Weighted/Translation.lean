@@ -30,7 +30,9 @@ boundary:
 The route: by translation invariance of `volume`, `γ(U + t w) = ∫_U e^{−W(y + t w)} dy`, and
 `e^{−W(y + t w)} = e^{−t ⟨y, w⟩ − t² ‖w‖² / 2} e^{−W(y)}`. Differentiating under the integral,
 which is justified by Fernique's theorem (`e^{c ‖y‖²}` is `γ`-integrable for some `c > 0`),
-the derivative at `0` is `∫_U (−⟨y, w⟩) e^{−W(y)} dy`. This is the left side of the weighted
+the derivative at `0` is `∫_U (−⟨y, w⟩) e^{−W(y)} dy`
+(`TauCeti.hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral`, which holds for every set
+and in every dimension). This is the left side of the weighted
 Gauss–Green formula for bounded fields
 (`TauCeti.integral_weightedDivergence_eq_integral_reducedBoundary_of_bounded`) applied to the
 constant field `w`, whose Gaussian divergence is `−⟨x, w⟩`.
@@ -150,6 +152,35 @@ private theorem hasDerivAt_setIntegral_exp (s : Set E) (w : E) :
         RCLike.conj_to_real])
   simpa using hd.2
 
+/-- The Gaussian measure of a translate of `s` is that of the translate of a measurable hull
+of `s`. -/
+private theorem measureReal_stdGaussian_vadd_toMeasurable (s : Set E) (x : E) :
+    (stdGaussian E).real (x +ᵥ toMeasurable volume s) = (stdGaussian E).real (x +ᵥ s) := by
+  have hγ (t : Set E) : stdGaussian E (x +ᵥ t) =
+      ∫⁻ y in t, ENNReal.ofReal (Real.exp (-gaussianWeight E (x + y))) := by
+    rw [← withDensity_exp_neg_gaussianWeight, withDensity_apply',
+      ← image_vadd, ← (measurePreserving_vadd x volume).setLIntegral_comp_emb
+        (measurableEmbedding_const_vadd x)]
+    simp only [vadd_eq_add]
+  rw [measureReal_def, measureReal_def, hγ, hγ, Measure.restrict_toMeasurable_of_sfinite]
+
+/-- **The derivative of the Gaussian measure of a translate, as a first moment.** For every set `s`
+and every vector `w`, the function `t ↦ γ(s + t w)` has derivative `−∫_s ⟨y, w⟩ dγ(y)` at `0`. The
+perimeter of `s` need not be finite, and the dimension is arbitrary. -/
+theorem hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral (s : Set E) (w : E) :
+    HasDerivAt (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s))
+      (-∫ y in s, ⟪y, w⟫ ∂stdGaussian E) 0 := by
+  have hFeq : (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s)) = fun t => ∫ y in s,
+      Real.exp (-(t * ⟪y, w⟫ + t ^ 2 * ‖w‖ ^ 2 / 2)) * Real.exp (-gaussianWeight E y) := by
+    funext t
+    rw [← measureReal_stdGaussian_vadd_toMeasurable, measureReal_stdGaussian_vadd _
+      (measurableSet_toMeasurable _ _).nullMeasurableSet, Measure.restrict_toMeasurable_of_sfinite]
+    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+    simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  rw [hFeq]
+  convert hasDerivAt_setIntegral_exp s w using 1
+  simp only [setIntegral_stdGaussian_eq, ← integral_neg, smul_eq_mul, neg_mul, mul_comm]
+
 /-- **The derivative of the Gaussian measure of a translate.** In dimension `n ≥ 2`, for a
 Lebesgue-measurable set `s` of finite Gaussian perimeter and a vector `w`, the function
 `t ↦ γ(s + t w)` has derivative `∫_{∂*s} ⟨w, ν_s⟩ e^{−W} dHⁿ⁻¹` at `0`, where `W` is the
@@ -160,14 +191,8 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) 
       (∫ x in reducedBoundary volume ⊤ s,
         ⟪w, outerNormal volume ⊤ s x⟫ * Real.exp (-gaussianWeight E x)
           ∂μHE[finrank ℝ E - 1]) 0 := by
-  have hFeq : (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s)) = fun t => ∫ y in s,
-      Real.exp (-(t * ⟪y, w⟫ + t ^ 2 * ‖w‖ ^ 2 / 2)) * Real.exp (-gaussianWeight E y) := by
-    funext t
-    rw [measureReal_stdGaussian_vadd _ hs]
-    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-    simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  rw [hFeq]
-  convert hasDerivAt_setIntegral_exp s w using 1
+  convert hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral s w using 1
+  rw [setIntegral_stdGaussian_eq, ← integral_neg]
   -- identify the derivative with the weighted Gauss–Green flux of the constant field `w`
   have hWX : Integrable fun x =>
       fderiv ℝ (gaussianWeight E) x w * Real.exp (-gaussianWeight E x) := by
@@ -178,7 +203,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) 
     (gaussianPerimeter_def (s := s) ▸ hP) contDiff_const (C := ‖w‖) (C' := 0)
     (fun _ => le_rfl) (fun x => by simp) hWX, ← integral_indicator₀ hs]
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  by_cases hx : x ∈ s <;> simp [hx]
+  by_cases hx : x ∈ s <;> simp [hx, mul_comm]
 
 /-! ### Smoothness -/
 
@@ -219,16 +244,7 @@ private theorem contDiff_measureReal_stdGaussian_vadd_of_nullMeasurableSet {s : 
 `γ(x + s)` is the outer measure, which is the measure of the translate of a measurable hull. -/
 theorem contDiff_measureReal_stdGaussian_vadd (s : Set E) :
     ContDiff ℝ ∞ fun x : E => (stdGaussian E).real (x +ᵥ s) := by
-  have hγ (t : Set E) (x : E) : stdGaussian E (x +ᵥ t) =
-      ∫⁻ y in t, ENNReal.ofReal (Real.exp (-gaussianWeight E (x + y))) := by
-    rw [← withDensity_exp_neg_gaussianWeight, withDensity_apply',
-      ← image_vadd, ← (measurePreserving_vadd x volume).setLIntegral_comp_emb
-        (measurableEmbedding_const_vadd x)]
-    simp only [vadd_eq_add]
-  have hhull (x : E) : (stdGaussian E).real (x +ᵥ s) =
-      (stdGaussian E).real (x +ᵥ toMeasurable volume s) := by
-    rw [measureReal_def, measureReal_def, hγ, hγ, Measure.restrict_toMeasurable_of_sfinite]
-  simp only [hhull]
+  simp only [← measureReal_stdGaussian_vadd_toMeasurable s]
   exact contDiff_measureReal_stdGaussian_vadd_of_nullMeasurableSet
     (measurableSet_toMeasurable _ _).nullMeasurableSet
 

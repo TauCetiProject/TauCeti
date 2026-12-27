@@ -104,8 +104,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
   {s : Eˣ} {H : Subgroup Eˣ}
 
-local instance completeContractionAlgebra : CompleteSpace E :=
-  FiniteDimensional.completeSpace ℝ E
+attribute [local instance] finiteDimensionalCompleteSpaceLinearLieAlgebra
 
 /-- A closed subgroup of `Eˣ` normalized by `s` and contained in the contraction group of
 conjugation by `s` is the image of its linear Lie algebra under `expUnit`. -/
@@ -113,16 +112,13 @@ theorem _root_.IsClosed.coe_eq_image_expUnit_of_le_contractingSubgroup (hc : IsC
     (hn : s ∈ Subgroup.normalizer (H : Set Eˣ)) (h : H ≤ contractingSubgroup (conj s)) :
     (H : Set Eˣ) = TauCeti.expUnit '' (H.linearLieSubalgebra : Set E) := by
   refine (hc.coe_eq_image_lieExp_of_le_contractingSubgroup (I := 𝓘(ℝ, E)) hn h).trans ?_
-  ext g
-  constructor
-  · rintro ⟨X, hx, rfl⟩
-    refine ⟨unitsLieAlgebraLieEquiv X, mem_linearLieSubalgebra.mpr ?_, ?_⟩
-    · rw [LieEquiv.symm_apply_apply]
-      exact hx
-    · rw [unitsLieAlgebraLieEquiv_apply, lieExp_eq_expUnit]
-  · rintro ⟨x, hx, rfl⟩
-    refine ⟨_, mem_linearLieSubalgebra.mp hx, ?_⟩
-    simp only [unitsLieAlgebraLieEquiv_symm_apply, lieExp_eq_expUnit,
-      LinearEquiv.apply_symm_apply]
+  rw [linearLieSubalgebra_eq_map]
+  -- The carrier of a mapped Lie subalgebra is the image under the Lie homomorphism.
+  change _ = TauCeti.expUnit '' ((unitsLieAlgebraLieEquiv (R := E)).toLieHom ''
+    (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) H : Set _))
+  rw [LieEquiv.coe_toLieHom, Set.image_image]
+  apply Set.image_congr
+  intro X _
+  rw [unitsLieAlgebraLieEquiv_apply, lieExp_eq_expUnit]
 
 end Subgroup
