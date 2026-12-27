@@ -94,29 +94,9 @@ example (ν : Measure ℕ) {n : ℕ → ℕ} (hn : Tendsto n atTop atTop)
   · simpa [← div_eq_mul_inv, Real.div_sqrt, Function.comp_def] using
       Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hn)
   obtain ⟨a', haa', ha'⟩ := exists_between (Subtype.coe_lt_coe.2 ha)
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (hH a' ha' (ε / 2) (half_pos hε)) (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [(tendsto_natCast_atTop_atTop.comp hn).eventually_ge_atTop (1 / (a' - a)),
-    hn.eventually_gt_atTop 0] with i hi hi0
-  have hs : 0 < √(n i : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hi0)
-  rw [Function.comp_apply, div_le_iff₀ (sub_pos.2 haa')] at hi
-  refine measure_mono_ae ((hsize i).mono fun t ht hdist ↦ ?_)
-  -- If all heights up to `a' n` are close to the path, so are the interpolations before `a`.
-  contrapose hdist with hk
-  simp only [mem_ofPred_eq, not_exists, not_and, not_lt] at hk
-  rw [mem_ofPred_eq, not_le, Real.dist_eq, sub_zero, abs_dist]
-  refine ((ContinuousMap.dist_le (half_pos hε).le).2 fun s ↦ ?_).trans_lt (half_lt_self hε)
-  rw [stopAt_apply, stopAt_apply, heightFunction_eq_interpolate, ht, ← interpolate_const_mul,
-    ← interpolate_const_mul, Real.dist_eq]
-  refine abs_interpolate_apply_sub_interpolate_apply_le fun k _ hks ↦ ?_
-  have hsa : (n i : ℝ) * (min s a : I) ≤ n i * a :=
-    mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.2 (min_le_right s a)) (n i).cast_nonneg
-  have hkn := hk k (by linarith [(abs_lt.1 hks).1])
-  calc _ = |(√(n i))⁻¹ * (t.heights.getD k 0 - 2 / sd ^ 2 * t.degrees.lukasiewiczPath k)| := by
-        congr 1; rw [mul_inv]; ring
-    _ ≤ ε / 2 := by
-        rwa [abs_mul, abs_of_pos (inv_pos.2 hs), inv_mul_le_iff₀ hs, mul_comm (√_)]
+  simpa only [div_eq_inv_mul _ (sd * _)] using
+    tendstoInProbability_dist_stopAt_smul_heightFunction_smul_interpolate hn (.of_forall hsize)
+      (W := fun _ t k ↦ t.degrees.lukasiewiczPath k) haa' (hH a' ha')
 
 /-- The root has `m ^ 2` childless children, followed by a child from which a line of `m` further
 vertices starts. -/

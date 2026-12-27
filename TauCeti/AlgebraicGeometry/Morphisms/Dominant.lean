@@ -64,6 +64,8 @@ The generic stalk morphism used below is defined in
   (for instance an open immersion) from a nonempty scheme into a preirreducible scheme is dominant.
 * `AlgebraicGeometry.isDominant_morphismRestrict_iff`: a morphism is dominant exactly when its
   restriction over a dense open of the target is.
+* `AlgebraicGeometry.Scheme.Hom.app_injective_of_isDominant`: pullback of functions along a
+  dominant morphism to a reduced scheme is injective, over every open of the target.
 * `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`: the stalk maps of a dominant
   morphism from an integral scheme to a scheme with reduced local rings are injective, and
   `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_isDominant`: they are isomorphisms when the
@@ -114,6 +116,8 @@ The generic stalk morphism used below is defined in
   isomorphism exactly when the stalk map at the generic point is, and
   `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion_morphismRestrict`: this
   holds when `f` is an open immersion over a nonempty open of the target.
+* `AlgebraicGeometry.Scheme.Hom.isAlgebraic_functionField_of_isIso`: when `f^*` is an isomorphism,
+  `K(X)` is algebraic over `K(Y)`.
 * `AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint`: the canonical morphism `Spec K(X) ⟶ X`
   is dominant.
 * `AlgebraicGeometry.isDominant_fromSpecResidueField_genericPoint`: so is the canonical morphism
@@ -279,6 +283,20 @@ theorem isDominant_morphismRestrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y)
     rw [← morphismRestrict_ι]
     infer_instance
   exact IsDominant.of_comp (f ⁻¹ᵁ U).ι f
+
+/-- Pullback of functions along a dominant morphism to a reduced scheme is injective, over every
+open of the target. Unlike Mathlib's `AlgebraicGeometry.Scheme.Hom.app_injective`, this does not
+need the morphism to be quasi-compact. -/
+theorem Scheme.Hom.app_injective_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y) [IsDominant f]
+    [IsReduced Y] (U : Y.Opens) : Function.Injective (f.app U) := by
+  refine (injective_iff_map_eq_zero (f.app U).hom).2 fun s hs ↦ eq_zero_of_basicOpen_eq_bot s ?_
+  -- the open where `s` does not vanish misses the dense image of `f`, so it is empty
+  rw [← Opens.not_nonempty_iff_eq_bot]
+  intro hne
+  obtain ⟨x, hx⟩ := f.denseRange.exists_mem_open (Y.basicOpen s).isOpen hne
+  have := f.mem_preimage.mpr hx
+  rw [Scheme.preimage_basicOpen, hs, Scheme.basicOpen_zero] at this
+  exact this
 
 /-- The stalk maps of a dominant morphism from an integral scheme to a scheme with reduced
 local rings (for instance a reduced scheme) are injective. -/
@@ -543,6 +561,17 @@ isomorphism exactly when the stalk map at the generic point of the source is. -/
 theorem isIso_functionFieldMap_iff_isIso_stalkMap (f : X ⟶ Y) [IsDominant f] :
     IsIso f.functionFieldMap ↔ IsIso (f.stalkMap (genericPoint X)) := by
   rw [← f.stalkCongr_hom_stalkMap_genericPoint, isIso_comp_left_iff]
+
+/-- When the pullback of rational functions `f^* : K(Y) ⟶ K(X)` along a dominant morphism of
+irreducible schemes is an isomorphism, for instance for a modification, `K(X)` is algebraic over
+`K(Y)` along `f^*`. -/
+theorem isAlgebraic_functionField_of_isIso (f : X ⟶ Y) [IsDominant f]
+    [IsIso f.functionFieldMap] :
+    letI := f.functionFieldMap.hom.toAlgebra
+    Algebra.IsAlgebraic Y.functionField X.functionField :=
+  letI := f.functionFieldMap.hom.toAlgebra
+  (Algebra.isIntegral_of_surjective
+    (ConcreteCategory.bijective_of_isIso f.functionFieldMap).2).isAlgebraic
 
 /-- **The degree of a dominant morphism is its residue degree at the generic point.** For a
 dominant morphism `f : X ⟶ Y` of integral schemes, `[K(X) : f^* K(Y)]` is the residue degree
