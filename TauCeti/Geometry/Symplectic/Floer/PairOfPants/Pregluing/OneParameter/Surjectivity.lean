@@ -84,9 +84,10 @@ open Floer Real
 
 /-- **Matching the slice by a change of the gluing parameter.** Let `R k → ∞`, let the maps `w k`,
 continuous on `S`, read in the positive end chart of the end `q` and translated by `2 R k`,
-converge locally uniformly to `v`, and let `l` cross its level at `z₀` along `v` with nonzero speed.
-Then there are `s k → 0` such that, for the parameters `R k + s k / 2`, `w k` passes through the
-level of `l` at `φ'_q(z₀ + (2 (R k + s k / 2), 0))`. -/
+converge locally uniformly to `v` along the filter `l`, and let the functional `m` cross its level
+at `z₀` along `v` with nonzero speed. Then there are `s k → 0` along `l` such that, for the
+parameters `R k + s k / 2`, `w k` passes through the level of `m` at
+`φ'_q(z₀ + (2 (R k + s k / 2), 0))`. -/
 private theorem exists_tendsto_eventually_end_level_eq {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {ι : Type*} {l : Filter ι} {q : Puncture} {w : ι → ℝ × ℝ → V}
     {v : ℝ × ℝ → V} {R : ι → ℝ} (hR : Tendsto R l atTop)
@@ -317,18 +318,19 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
     ((hw k).of_le (by norm_num)) (hwF k) (hgk.of_le one_le_two) hk1 (by linarith) hk hη hηr hξk
 
 /-- **Floer pairs of pants converging to a regular broken pair of pants lie in one glued
-one-parameter family.** Let `2 < p < ∞`. Let the data on `S`, of class `C^ℓ` with `1 ≤ ℓ ≤ ∞` and
-bounded in the metric with two derivatives, agree far out on every end `r` with the structures
-`J_r(t)` and the Hamiltonians of that end, with `J_q` of class `C¹`. Let `K` be a compact set
+one-parameter family.** Let `2 < p < ∞` and `1 ≤ ℓ ≤ ∞`. Let the data on `S`, with `J` of class
+`C^ℓ` and the Hamiltonian terms `K_s`, `K_t` of class `C^(ℓ+1)`, bounded in the metric with two
+derivatives, agree far out on every end `r` with the structures `J_r(t)` and the Hamiltonians
+`H_r`, which are `C³` of period one, with `J_q` of class `C¹`. Let `K` be a compact set
 containing the orbits `x`, `x₊` of the end `q` and `y_r` of every other end `r`, near which every
 `J_r` is of class `C²`, on which every `J_r` is tamed by `ω`, and in which every one-periodic orbit
 of the end Hamiltonians is nondegenerate. Let `u` be a Floer pair of pants of class `C²`
 converging to `x` along the end `q` and to `y_r` along every other end `r`, and `v` a Floer cylinder
-of class `C³` from `x` to `x₊`, both exponentially in `C¹`. Let the derivatives of `u` and `v` and
-the linearization coefficient along `v` be bounded, and let the jet of `∂s v` be in `Lᵖ`. Suppose
-that `u` is regular and rigid, `D_u` having a bounded right inverse and zero kernel, and that `v` is
-regular of index one, `D_v` having a bounded right inverse and a one-dimensional kernel. Let `z₀` be
-a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
+of class `C³` from `x` to `x₊`, both in `C¹` at the exponential rate `κ₀ > 0`. Let the derivatives
+of `u` and `v` and the linearization coefficient along `v` be bounded, and let the jet of `∂s v` be
+in `Lᵖ`. Suppose that `u` is regular and rigid, `D_u` having a bounded right inverse and zero
+kernel, and that `v` is regular of index one, `D_v` having a bounded right inverse and a
+one-dimensional kernel. Let `z₀` be a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
 
 Then there are a constant `C'` and sections `ξ_R ∈ W^{1,p}_0(S)` with the following properties.
 
