@@ -39,6 +39,13 @@ def mapRightSquareIso : fst α β' ≫ α ≅ (snd α β' ≫ κ) ≫ β :=
 def mapRight : twoFiberProduct α β' ⟶ twoFiberProduct α β :=
   lift α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
+/-- The component of the comparison at `U` sends `(x, y, i)` to `(x, κ y, i')`, where `i'` is the
+component of `mapRightSquareIso` at `(x, y, i)`. -/
+lemma mapRight_app_toFunctor (U : LocallyDiscrete Cᵒᵖ) :
+    ((mapRight α κ e).app U).toFunctor =
+      liftApp α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e) U :=
+  (rfl)
+
 /-- The left projection is preserved by the comparison. -/
 def mapRightCompFst : mapRight α κ e ≫ fst α β ≅ fst α β' :=
   liftCompFst α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)

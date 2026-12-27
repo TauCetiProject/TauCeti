@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicGeometry.Stack.Quotient.Action
 # Examples of algebraic quotient stacks
 
 Finite constant group schemes are smooth and affine over every base, so quotient stacks by them are
-algebraic. In particular the quotient stack `[S/G]` of the trivial action of a finite group `G` is an
-algebraic stack over every base `S`, for example over `Spec ℤ`, with the smooth atlas `S ⟶ [S/G]`.
+algebraic. In particular the quotient stack `[S/G]` of the trivial action of a finite group `G` is
+an algebraic stack over every base `S`, for example over `Spec ℤ`, with the smooth atlas
+`S ⟶ [S/G]`.
 This is the quotient-stack model of the classifying stack `BG`; its equivalence with
 `TauCeti.GroupScheme.classifyingStack` is not proved here.
 

@@ -172,6 +172,13 @@ lemma mapFiberNatIso_hom_app {T T' : C} (g : T' ⟶ T) (X : Obj F T) :
       (ι F' (g ≫ X.base)).map (pullObjIso η (lift g X.base) X.fiber).hom :=
   (rfl)
 
+/-- The inverse of `mapFiberNatIso` is given by the inverses of the comparisons `pullObjIso`. -/
+@[simp]
+lemma mapFiberNatIso_inv_app {T T' : C} (g : T' ⟶ T) (X : Obj F T) :
+    (mapFiberNatIso η g).inv.app X =
+      (ι F' (g ≫ X.base)).map (pullObjIso η (lift g X.base) X.fiber).inv :=
+  (rfl)
+
 /-- The unit coherence of `mapStrongTrans`. -/
 private lemma mapFiberNatIso_id {T : C} (X : Obj F T) :
     (ι F' (𝟙 T ≫ X.base)).map (pullObjIso η (lift (𝟙 T) X.base) X.fiber).hom ≫
@@ -246,6 +253,15 @@ lemma mapStrongTrans_naturality_hom_toNatTrans_app {T T' : LocallyDiscrete Cᵒ�
       (mapFiberNatIso η g.as.unop).hom.app X :=
   (rfl)
 
+/-- The inverses of the naturality isomorphisms of `mapStrongTrans η` are the inverses of the
+isomorphisms `mapFiberNatIso η`. -/
+@[simp]
+lemma mapStrongTrans_naturality_inv_toNatTrans_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (X : Obj F T.as.unop) :
+    ((mapStrongTrans η).naturality g).inv.toNatTrans.app X =
+      (mapFiberNatIso η g.as.unop).inv.app X :=
+  (rfl)
+
 section Functoriality
 
 /-! The functors on fibres of `𝟙 F` and `η ≫ θ` agree with the identity and with the composite of
@@ -289,7 +305,9 @@ lemma mapFiber_map_ι_map {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a
       (pullObjIso η (vert rfl) y).hom =
         (appFunctor η _).map m ≫ (pullId F' (vert rfl) (vert_rfl a) _).inv := by
     rw [Functor.map_comp, Category.assoc, map_pullId_inv_comp_pullObjIso_hom]
-  exact hom_ext key
+  refine hom_ext ?_
+  rw [mapFiber_map_fiber, ι_map_fiber, ι_map_fiber]
+  exact key
 
 variable {η} {η' : F ⟶ F'}
 

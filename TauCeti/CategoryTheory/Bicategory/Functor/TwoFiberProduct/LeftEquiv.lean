@@ -35,6 +35,30 @@ variable {C : Type u} [Category.{v} C]
 def mapLeft : twoFiberProduct α' β ⟶ twoFiberProduct α β :=
   swap α' β ≫ mapRight β κ e ≫ swap β α
 
+/-- The comparison sends an object `(x, y, i)` to `(κ x, y, i')`, where `i' : α (κ x) ≅ β y` is the
+inverse of the component of `e` at `x` followed by `i`. -/
+@[simp]
+lemma mapLeft_app_toFunctor_obj (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α' β).obj U) :
+    ((mapLeft β κ e).app U).toFunctor.obj x =
+      ⟨(κ.app U).toFunctor.obj x.fst, x.snd,
+        (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e U)).symm.app x.fst ≪≫ x.iso⟩ := by
+  -- The three factors of `mapLeft` are induced by the universal property, so their components are
+  -- the functors `liftApp` (`lift_app_toFunctor`), and the component of a composite is by
+  -- definition the composite of the components.
+  have h : ((mapLeft β κ e).app U).toFunctor.obj x =
+      (liftApp α β (snd β α) (fst β α) (iso β α).symm U).obj
+        ((liftApp β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U).obj
+          ((liftApp β α' (snd α' β) (fst α' β) (iso α' β).symm U).obj x)) := by
+    rw [mapLeft, ← mapRight_app_toFunctor]
+    rfl
+  rw [h]
+  -- The two components agree by definition of `liftApp`. Compare the inverses of the structure
+  -- isomorphisms.
+  refine congrArg (CategoricalPullback.mk _ _) (Iso.symm_bijective.injective (Iso.ext ?_))
+  refine (mapRightSquareIso_hom_app β κ e U _).trans ?_
+  exact congrArg (x.iso.inv ≫ ·)
+    (congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_hom e U)).symm
+
 /-- The left projection of the comparison is the original left projection followed by the chosen
 map of left-hand factors. -/
 def mapLeftCompFst : mapLeft β κ e ≫ fst α β ≅ fst α' β ≫ κ :=

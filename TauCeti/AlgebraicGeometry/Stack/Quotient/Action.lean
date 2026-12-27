@@ -350,7 +350,7 @@ theorem isEquivalence_π_app [IsIso G.X.hom] (T : LocallyDiscrete Scheme.{u}ᵒ�
     ((π G X).app T).toFunctor.IsEquivalence := by
   let 𝒳 := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X
   have : ((sheafActionQuotient.π 𝒳).app T).toFunctor.IsEquivalence := by
-    rw [sheafActionQuotient.π_def]
+    rw [sheafActionQuotient.π_def, quotient.π_def]
     refine Stack.quotient.isEquivalence_π_app Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver
       ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) ?_ T.as.unop
     -- All sections of the trivial group are equal, so every arrow `(g, x)` is the identity of `x`.
@@ -450,12 +450,12 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
   let x : (Stack.quotient.yonedaActionGroupoid J G X).X.obj (op (Over.mk (f ≫ X.hom))) :=
     (GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X _).symm (Over.homMk f)
   let 𝒢 := (Stack.quotient.yonedaActionGroupoid J G X).sigmaOver
-  -- The projection `π G X` sends `f` to the image of the pair `(f ≫ X.hom, x)`.
+  -- The projection `π G X` sends `f` to the image `z` of the pair `(f ≫ X.hom, x)`.
+  let z := ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
+    ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := 𝒢.X) (op T)).symm ⟨f ≫ X.hom, x⟩)
   have hf : ((π G X).app (.mk (op T))).toFunctor.obj
-      ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f) =
-        ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
-          ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := 𝒢.X) (op T)).symm ⟨f ≫ X.hom, x⟩) := by
-    rw [π_def, sheafActionQuotient.π_def]
+      ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f) = z := by
+    rw [π_def, sheafActionQuotient.π_def, quotient.π_def]
     exact congrArg ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
       (ofSchemeToObjects_app_toFunctor_obj G X f)
   let T' : LocallyDiscrete (Over S)ᵒᵖ := .mk (op (Over.mk (f ≫ X.hom)))
@@ -468,7 +468,18 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
       (congrArg _ ?_)
     exact (Stack.quotient.uliftYonedaToYoneda_app_apply J G X T'.as x).trans
       (Equiv.apply_symm_apply _ _)
+  have hz : ((toSigmaOver G X).app (.mk (op T))).toFunctor.obj z =
+      ((Stack.quotient.sigmaOverComparison Scheme.fppfTopology
+        (Stack.quotient.yonedaActionGroupoid J G X) ≫
+          Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+            (Stack.quotient.toActionQuotient J G X)).app (.mk (op T))).toFunctor.obj z := by
+    rw [toSigmaOver_def]
+  -- By definition, the value of the composite in `hz` at an object is the iterated value, and that
+  -- of `mapStrongTrans` at a pair is taken in the second component
+  -- (`sigmaOver.mapFiber_obj_fiber`). These values occur in the types of the isomorphisms, so they
+  -- cannot be rewritten.
   ((toSigmaOver G X).app (.mk (op T))).toFunctor.mapIso (eqToIso hf) ≪≫
+    eqToIso hz ≪≫
     (((Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
       (Stack.quotient.toActionQuotient J G X)).app (.mk (op T))).toFunctor.mapIso
         (Stack.quotient.sigmaOverComparisonObjπIso Scheme.fppfTopology (f ≫ X.hom) x)) ≪≫

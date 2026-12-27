@@ -145,8 +145,10 @@ private lemma sigmaOverFiberFunctor_map_map_arr {T T' : C} (g : T' ⟶ T)
     {X Y : sigmaOver.Obj (toPseudofunctor.{w'} G) T} (f : X ⟶ Y) :
     ((sigmaOverFiberFunctor G T').map ((sigmaOver.map _ g).map f)).arr =
       G.sigmaOver.R.map g.op ((sigmaOverFiberFunctor G T).map f).arr := by
+  rw [sigmaOverFiberFunctor_map_arr, sigmaOverFiberFunctor_map_arr]
   refine (sigmaPresheaf_mk_inj.2 ?_).trans
     (sigmaPresheaf_map g.op X.base (sigmaOver.Hom.fiber f).arr).symm
+  rw [sigmaOver.map_map_fiber]
   have h : ((sigmaOver.pullComp (toPseudofunctor.{w'} G) (sigmaOver.lift g X.base)
       (sigmaOver.vert (sigmaOver.Hom.base_eq f)) (Over.homMk g (by simp [sigmaOver.Hom.base_eq f]))
         (by ext; simp) Y.fiber).inv ≫

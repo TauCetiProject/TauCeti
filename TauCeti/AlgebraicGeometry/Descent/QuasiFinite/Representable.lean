@@ -136,12 +136,7 @@ theorem presheaf_of_isSheaf_of_forall_exists_fppfCover {P : MorphismProperty Sch
       simpa using (key.rep.isPullback (𝟙 _)).paste_horiz (IsPullback.of_hasPullback f x)⟩
   refine MorphismProperty.relative_of_snd hr fun T x ↦ ?_
   obtain ⟨𝒰, h𝒰⟩ := h x
-  refine MorphismProperty.of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦
-    MorphismProperty.of_relative_map (F := yoneda) ?_
-  have e := ((IsPullback.of_hasPullback (hr.snd x) (𝒰.f i)).map yoneda).paste_horiz
-    (hr.isPullback x)
-  rw [← e.isoPullback_hom_snd]
-  exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h𝒰 i)
+  exact property_snd_of_fppfCover hr x 𝒰 h𝒰
 
 /-- **Fppf descent of representability along a locally surjective morphism**
 (cf. Stacks, Lemma 80.5.2 (046J)). Let `P` be as in

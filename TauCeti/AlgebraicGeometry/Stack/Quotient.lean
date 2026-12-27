@@ -89,13 +89,12 @@ namespace quotient
 variable (hX : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.X)
 
 /-- The projection `X ⟶ [X/R]` from the sheaf of objects of `𝒢` to the quotient stack. -/
-@[expose]
 noncomputable def π : Hom (ofSheaf ⟨𝒢.X, hX⟩) (quotient 𝒢) :=
   Stack.quotient.π Scheme.fppfTopology 𝒢
 
 /-- The projection to the quotient stack is that of the general construction. -/
 lemma π_def : π 𝒢 hX = Stack.quotient.π Scheme.fppfTopology 𝒢 :=
-  rfl
+  (rfl)
 
 /-- Every object of the quotient stack comes fppf locally from a section of `X`. -/
 instance isLocallyEssSurj_π : (π 𝒢 hX).IsLocallyEssSurj Scheme.fppfTopology :=

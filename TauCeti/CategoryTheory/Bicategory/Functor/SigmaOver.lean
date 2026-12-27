@@ -469,6 +469,7 @@ lemma ι_map_comp_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a))
         (pullComp F (vert rfl) (vert h) (vert h) (by simp) z).inv = m ≫ p := by
     rw [pullComp_vert_rfl_left, Category.assoc, pullId_inv_naturality_assoc, Iso.symm_inv,
       Iso.inv_hom_id, Category.comp_id]
+  rw [comp_fiber, ι_map_fiber]
   exact key (Hom.base_eq φ) (Hom.fiber φ)
 
 /-- Postcomposing with the image under `ι` of a morphism of `F` postcomposes the morphism of `F`
@@ -483,6 +484,7 @@ lemma comp_ι_map_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a))
           p ≫ (pull F (vert h)).map m := by
     rw [pullComp_vert_rfl_right, Functor.mapIso_inv, Iso.symm_inv, ← Functor.map_comp,
       Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [comp_fiber, ι_map_fiber]
   exact key (Hom.base_eq φ) (Hom.fiber φ)
 
 /-- Pulling back the image under `ι` of a morphism of `F` gives the image of its pullback. -/
@@ -495,7 +497,9 @@ lemma map_map_ι_map {T T' : C} (g : T' ⟶ T) {a : T ⟶ S} {x y : F.obj (.mk (
       (pull F (lift g a)).map m ≫ (pullId F (vert rfl) (vert_rfl (g ≫ a)) _).inv := by
     rw [pullComp_vert_rfl_right, pullComp_vert_rfl_left, Functor.mapIso_inv, Iso.symm_inv,
       Iso.symm_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  exact hom_ext key
+  refine hom_ext ?_
+  rw [map_map_fiber, ι_map_fiber, ι_map_fiber]
+  exact key
 
 variable (F) in
 /-- The unit isomorphism of `sigmaOver F`. -/

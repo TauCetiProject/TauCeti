@@ -217,6 +217,7 @@ lemma ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj {Q : Cᵒᵖ ⥤ Type 
 
 /-- The strong transformation induced by `α` sends the object of the section `x` to that of
 `α.app X x`. -/
+@[simp]
 lemma ofPresheafMap_app_toFunctor_obj_objEquiv_symm {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) {X : Cᵒᵖ}
     (x : P.obj X) :
     ((ofPresheafMap.{w'} α).app (.mk X)).toFunctor.obj ((objEquiv X).symm x) =

@@ -33,7 +33,9 @@ Affine morphisms satisfy effective descent for sheaves
 that is fppf locally on `S` a scheme affine over the base is a scheme affine over `S`, and it has
 over `S` every property `P` of affine morphisms which descends along fppf coverings, such as being
 smooth and affine, if it has it locally
-(`TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom`). Separated locally
+(`TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom`). For a morphism
+known to be representable, `P` descends without the condition on affineness
+(`TauCeti.AlgebraicGeometry.property_snd_of_fppfCover`). Separated locally
 quasi-finite morphisms are treated in `TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable`.
 
 ## References
@@ -101,6 +103,23 @@ theorem presheaf_of_isSheaf_of_fppfCover_of_effective {Q : MorphismProperty Sche
   obtain ⟨X₀, hX₀, ⟨e₀⟩⟩ := heff p Φ X hX e
   exact e₀.presheaf_of_hom_mem _ hX₀
 
+/-- **Fppf descent for the schemes representing a morphism.** Let `P` be a property of morphisms of
+schemes which is local on the target and satisfies fppf descent, let `f : F ⟶ G` be a morphism of
+presheaves on schemes which is representable by schemes, and let `x : h_T ⟶ G`. If the base changes
+of `f` to the members of an fppf covering of `T` are representable by morphisms of schemes with `P`,
+then the morphism of schemes representing the base change of `f` along `x` has `P`. -/
+theorem property_snd_of_fppfCover {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    {F G : Scheme.{u}ᵒᵖ ⥤ Type u} {f : F ⟶ G} (hf : yoneda.relativelyRepresentable f)
+    {T : Scheme.{u}} (x : yoneda.obj T ⟶ G) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T)
+    (h : ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i) ≫ x))) : P (hf.snd x) := by
+  refine MorphismProperty.of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦
+    MorphismProperty.of_relative_map (F := yoneda) ?_
+  have e := ((IsPullback.of_hasPullback (hf.snd x) (𝒰.f i)).map yoneda).paste_horiz
+    (hf.isPullback x)
+  rw [← e.isoPullback_hom_snd]
+  exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
+
 /-- **Fppf descent of affine morphisms to sheaves.** Let `P` be a property of affine morphisms of
 schemes which is stable under base change, local on the target and satisfies fppf descent. Let `F`
 be an fppf sheaf on schemes with a morphism `f : F ⟶ h_S`. If the base changes of `f` to the members
@@ -123,11 +142,7 @@ theorem presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom {P : MorphismProperty
   have : IsIso (hf.rep.fst (𝟙 (yoneda.obj S))) := hY.isIso_fst_of_isIso
   rw [← P.presheaf.cancel_left_of_respectsIso (hf.rep.fst (𝟙 (yoneda.obj S))), hY.w,
     Category.comp_id]
-  refine MorphismProperty.relative_map (MorphismProperty.of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦
-    MorphismProperty.of_relative_map (F := yoneda) ?_)
-  have e := ((IsPullback.of_hasPullback (hf.rep.snd (𝟙 _)) (𝒰.f i)).map yoneda).paste_horiz hY
-  rw [Category.comp_id] at e
-  rw [← e.isoPullback_hom_snd]
-  exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
+  exact MorphismProperty.relative_map (property_snd_of_fppfCover hf.rep (𝟙 _) 𝒰 fun i ↦ by
+    convert h i using 2 <;> simp)
 
 end TauCeti.AlgebraicGeometry
