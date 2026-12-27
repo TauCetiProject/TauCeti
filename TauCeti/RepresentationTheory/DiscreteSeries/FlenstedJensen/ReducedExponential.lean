@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ReducedExponential
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.Triangular.BlockStrictPart
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
 
 /-!
@@ -49,11 +50,6 @@ namespace TauCeti.DiscreteSeries
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι → ℤ}
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- Every diagonal character is `1` on the exponential of a strictly block triangular matrix. -/
-private theorem diagChar_exp_eq_one {M : Matrix ι ι ℂ} {b : ι → ℤ}
-    (hM : M.StrictBlockTriangular b) (w : ι → ℤ) : diagChar w (exp M) = 1 := by
-  simp [diagChar_def, hM.normedSpace_exp_apply_of_le le_rfl]
 
 /-- A product of exponentials of three matrices of Frobenius norm at most `1 / 20` is strictly
 accretive. -/
@@ -106,12 +102,12 @@ theorem flenstedJensenIntegral_one_reducedExp (hl : l.Injective) (hpar : ∀ a b
   have hBl : B.StrictBlockTriangular (-l) := fun i j hij ↦ by
     simp [hB, (neg_le_neg_iff.1 hij).not_gt]
   -- They are entrywise dominated by `Z`.
-  have hA20 : ‖A‖ ≤ 1 / 20 := (frobenius_norm_le_of_norm_le fun i j ↦ by
-    simp only [hA, Matrix.neg_apply, norm_neg, blockStrictUpperPart_apply]
-    split_ifs <;> simp).trans hZ
-  have hB20 : ‖B‖ ≤ 1 / 20 := (frobenius_norm_le_of_norm_le fun i j ↦ by
-    simp only [hB, Matrix.neg_apply, norm_neg, blockStrictUpperPart_apply]
-    split_ifs <;> simp).trans hZ
+  have hA20 : ‖A‖ ≤ 1 / 20 := by
+    rw [hA, norm_neg]
+    exact (frobenius_norm_le_of_norm_le (norm_blockStrictUpperPart_apply_le Z ε _)).trans hZ
+  have hB20 : ‖B‖ ≤ 1 / 20 := by
+    rw [hB, norm_neg]
+    exact (frobenius_norm_le_of_norm_le (norm_blockStrictUpperPart_apply_le Z ε _)).trans hZ
   have hexpε {M : Matrix ι ι ℂ} (hM : M ∈ blockDiagonalSubalgebra ε) :
       exp M ∈ blockDiagonalSubalgebra ε :=
     mem_blockDiagonalSubalgebra.2 (mem_blockDiagonalSubalgebra.1 hM).exp_left
@@ -120,7 +116,7 @@ theorem flenstedJensenIntegral_one_reducedExp (hl : l.Injective) (hpar : ∀ a b
   rw [flenstedJensenIntegral_one_mul_mul hl hpar (hexpε hAε)
     (BlockTriangular.exp fun i j hij ↦ hAl hij.le) (hexpε hBε)
     (BlockTriangular.exp fun i j hij ↦ hBl hij.le) hZacc
-    (isStrictlyAccretive_exp_mul_exp_mul_exp hA20 hZ hB20), diagChar_exp_eq_one hAl,
-    diagChar_exp_eq_one hBl, one_mul, one_mul]
+    (isStrictlyAccretive_exp_mul_exp_mul_exp hA20 hZ hB20),
+    hAl.diagChar_normedSpace_exp_eq_one, hBl.diagChar_normedSpace_exp_eq_one, one_mul, one_mul]
 
 end TauCeti.DiscreteSeries

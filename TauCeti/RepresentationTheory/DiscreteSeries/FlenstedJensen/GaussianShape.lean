@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Bounds
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.NormSq
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 
 /-!
 # The Gaussian shape of Flensted-Jensen's function near the identity
@@ -31,8 +32,8 @@ absolute error. Precisely, if `T ≥ n ^ 2` and `T ≥ n ^ 2 * log (n + L + 1)`,
 
 `‖c_λ(g) / exp (tr (Λ log g)) - ϱ‖ ≤ ϱ / 10 + exp (-100 * T)`.
 
-One can take `ϱ = exp (-q(log g) / 4)` with the quadratic form
-`q(X) = ∑ i j, |w i - w j| * ‖X i j‖ ^ 2` of the weight `w = λ + ρ`.
+The theorem states only that such a `ϱ` exists. The proof takes `ϱ = exp (-q(log g) / 4)` with the
+quadratic form `q(X) = ∑ i j, |w i - w j| * ‖X i j‖ ^ 2` of the weight `w = λ + ρ`.
 
 The proof writes `c_λ(g)` as a mean over the maximal compact subgroup `K`, evaluated at the reduced
 exponential of `Z = log g`. There the integrand is `|m_Λ(k)| ^ 2 * exp (tr (Λ Z)) * ϱ * exp E` with
@@ -209,16 +210,13 @@ private theorem integrable_integrand_reducedExp (hl : l.Injective) {Z : Matrix �
   have hdet : IsUnit (Z.reducedExp ε l) := by
     rw [isUnit_iff_isUnit_det, det_reducedExp]
     exact NormedSpace.isUnit_exp _
-  obtain ⟨u, hu⟩ := hdet
   refine Continuous.integrable_of_hasCompactSupport ?_ (.of_compactSpace _)
   simp only [Matrix.one_mul]
   refine ((continuous_principalMinorProd_maxCompact ε _).mul
     (Complex.continuous_conj.comp (continuous_principalMinorProd_maxCompact ε _))).div ?_
     fun k ↦ ?_
-  · have h : Continuous fun k : maxCompact ε ↦ star (k : GL ι ℂ) * u * (k : GL ι ℂ) :=
-      ((continuous_star.comp continuous_subtypeVal).mul continuous_const).mul continuous_subtypeVal
-    simpa [Function.comp_def, hu] using
-      (Matrix.continuous_principalMinorProd (-paramAddRho l)).comp h
+  · simp only [star_eq_conjTranspose]
+    exact (continuous_principalMinorProd_conjTranspose_mul_mul hdet _).comp continuous_subtypeVal
   · obtain ⟨R, hR, -⟩ := exists_principalMinorProd_neg_paramAddRho_eq_exp hl hZ le_rfl hZ20 k
     rw [hR]
     exact Complex.exp_ne_zero _

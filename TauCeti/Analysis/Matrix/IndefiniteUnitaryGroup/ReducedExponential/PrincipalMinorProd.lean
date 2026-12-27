@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Matrix.WeightCommutatorSum
+import TauCeti.LinearAlgebra.Matrix.Trace.WeightSum
 
 /-!
 # Products of principal minors of the reduced exponential
@@ -22,9 +23,12 @@ be the exponential of a trace plus a Gaussian term, up to a small error. This fi
 expansions over the superlevel sets of an integral weight `v` for which larger entries come first
 in the order `o`:
 
-`m_v(kᴴ ĝ k) = exp (∑ i, v i * Z i i + (∑ i j, |v i - v j| * ‖Z i j‖ ^ 2) / 4 + R)`.
+`m_v(kᴴ ĝ k) = exp (∑ i, v i * Z i i + q(Z) / 4 + R)`,
+where `q(X) = ∑ i j, |v i - v j| * ‖X i j‖ ^ 2`.
 
-The Gaussian term is of second order in `Z`, and the error `R` is of third order.
+If `‖Z‖ ≤ δ ≤ 1 / 20`, the error satisfies `‖R‖ ≤ 10⁵ δ (q(Z) + q(k))`. This bound is of third
+order in `Z` and the entries of `k` that `q` sees jointly, but only of first order in `Z` for
+fixed `k`.
 
 ## Main results
 
@@ -58,16 +62,12 @@ private theorem sum_Ioc_trace_diagonal_ite_mul_sub {a b : ℤ} (ha0 : a ≤ 0) (
     {v : ι → ℤ} (hv : ∀ i, a ≤ v i ∧ v i ≤ b) (Z : Matrix ι ι ℂ) :
     ∑ t ∈ Ioc a b, ((diagonal (fun i ↦ if t ≤ v i then (1 : ℂ) else 0) * Z).trace -
       if t ≤ 0 then Z.trace else 0) = (diagonal (fun i ↦ (v i : ℂ)) * Z).trace := by
-  have hcount {c : ℤ} (h1 : a ≤ c) (h2 : c ≤ b) (z : ℂ) :
-      ∑ t ∈ Ioc a b, (if t ≤ c then z else 0) = (c - a) * z := by
-    rw [← sum_Ioc_ite_le_eq_sub (R := ℂ) h1 h2, sum_mul]
-    simp
-  rw [sum_sub_distrib, hcount ha0 hb0]
-  simp only [trace, diag_apply, diagonal_mul, ite_mul, one_mul, zero_mul]
-  rw [sum_comm, mul_sum, ← sum_sub_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [hcount (hv i).1 (hv i).2]
-  push_cast
+  have hcorr : ∑ t ∈ Ioc a b, (if t ≤ 0 then Z.trace else 0) = -(a : ℂ) * Z.trace := by
+    have h := sum_Ioc_ite_le_eq_sub (R := ℂ) ha0 hb0
+    rw [Int.cast_zero, zero_sub] at h
+    rw [← h, sum_mul]
+    simp only [ite_mul, one_mul, zero_mul]
+  rw [sum_sub_distrib, TauCeti.sum_Ioc_trace_diagonal_ite_mul_eq_trace_sub hv Z, hcorr]
   ring
 
 /-- **Products of principal minors of the conjugates of the reduced exponential.** Let `o` be an
