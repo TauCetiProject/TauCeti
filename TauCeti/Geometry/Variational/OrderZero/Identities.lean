@@ -75,7 +75,7 @@ private theorem neg_bracketDensity :
     bracketDensity_eq_poissonBracket σ _ _ (realize_val f hf) (realize_val g hg),
     SymplecticForm.neg_poissonBracket]
 
-theorem bracket_add_left :
+@[simp] theorem bracket_add_left :
     bracket σ (F + G) H = bracket σ F H + bracket σ G H := by
   apply Subtype.ext
   rw [Submodule.coe_add, bracket_val, Submodule.coe_add, bracketDensity_add_left, map_add,
@@ -87,16 +87,18 @@ theorem bracket_add_left :
   rw [Submodule.coe_smul, bracket_val, Submodule.coe_smul, bracketDensity_smul_left,
     map_smul, bracket_val]
 
+/-- The bracket of an admissible functional with itself vanishes. -/
 @[simp] theorem bracket_self : bracket σ F F = 0 := by
   apply Subtype.ext
   rw [bracket_val, bracketDensity_self, map_zero, Submodule.coe_zero]
 
+/-- Swapping the arguments negates the bracket. -/
 theorem neg_bracket :
     -bracket σ G F = bracket σ F G := by
   apply Subtype.ext
   rw [Submodule.coe_neg, bracket_val, ← map_neg, neg_bracketDensity, bracket_val]
 
-theorem bracket_add_right :
+@[simp] theorem bracket_add_right :
     bracket σ F (G + H) = bracket σ F G + bracket σ F H := by
   rw [← neg_bracket σ F (G + H), bracket_add_left]
   have h : -(bracket σ G F + bracket σ H F) = -bracket σ G F + -bracket σ H F :=

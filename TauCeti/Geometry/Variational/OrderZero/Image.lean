@@ -49,7 +49,8 @@ theorem verticalDeriv_eq_zero_iff :
     rw [verticalDeriv_apply, hf]
     exact (hasFDerivAt_const _ _).fderiv
 
-/-- A single field-dependent value per fibre fixes the additive ambiguity. -/
+/-- Densities with equal vertical derivatives are equal if they agree at one point
+of each fibre. -/
 theorem eq_of_verticalDeriv_eq (he : verticalDeriv b f = verticalDeriv b g)
     (h : ∀ x, f.val x (s x) = g.val x (s x)) : f = g := by
   apply Subtype.ext

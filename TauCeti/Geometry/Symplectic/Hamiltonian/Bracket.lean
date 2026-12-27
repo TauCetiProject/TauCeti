@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SymplecticVectorField
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Lie brackets of Hamiltonian vector fields
@@ -366,5 +368,25 @@ theorem poissonBracket_jacobi (hσ : σ.IsClosed) {k : M → ℝ} (hf : ContMDif
 end IsNondegenerate
 
 end SmoothTwoForm
+
+namespace SymplecticForm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (σ : SymplecticForm E)
+
+/-- With `ι_X σ = df`, the Hamiltonian vector field of a Poisson bracket is the
+negative Lie bracket of the Hamiltonian vector fields. -/
+theorem hamiltonianVectorField_poissonBracket {f g : E → ℝ}
+    (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g) :
+    σ.hamiltonianVectorField (σ.poissonBracket f g) =
+      -lieBracket ℝ (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
+  have h := σ.isNondegenerate_constSmooth.hamiltonianVectorField_poissonBracket
+    σ.isClosed_constSmooth hf.contMDiff hg.contMDiff
+  rw [mlieBracket_eq_lieBracket] at h
+  simp only [SymplecticForm.poissonBracket_constSmooth,
+    SymplecticForm.hamiltonianVectorField_constSmooth] at h
+  exact h
+
+end SymplecticForm
 
 end TauCeti

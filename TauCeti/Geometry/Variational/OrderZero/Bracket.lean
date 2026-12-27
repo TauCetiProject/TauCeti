@@ -93,8 +93,8 @@ end
 
 variable (F G : admissible μ hne)
 
-/-- Criticality of both densities at the reference is preserved off the union
-of their exceptional compact sets. -/
+/-- For admissible functionals the vertical derivative of their bracket density
+along the reference has compact support. -/
 theorem hasCompactSupport_verticalDeriv_bracketDensity :
     HasCompactSupport (fun x ↦ verticalDeriv b (bracketDensity σ F.val G) x (b x)) := by
   rw [hasCompactSupport_iff_eventuallyEq]
@@ -121,6 +121,8 @@ theorem bracket_val :
     (bracket σ F G).val = (integralMap μ b).rangeRestrict (bracketDensity σ F.val G) :=
   realize_val _ _
 
+/-- The bracket pairs the Euler covector of `F` with the Hamiltonian field of `G`
+and integrates over space. -/
 theorem bracket_apply (t : sections b) :
     (bracket σ F G).val.val t = ∫ x,
       euler μ hne F.val x (t.val x) (hamiltonianField σ G.val hne t.val x) ∂μ := by
@@ -128,7 +130,7 @@ theorem bracket_apply (t : sections b) :
 
 /-- For admissible observables the first variation in the Hamiltonian direction
 is the value of the bracket. -/
-theorem hasDerivAt_bracket (hs : s ∈ sections b) :
+theorem hasDerivAt_val_apply_add_smul_hamiltonianField (hs : s ∈ sections b) :
     HasDerivAt (fun t : ℝ ↦ F.val.val
       ⟨s + t • hamiltonianField σ G.val hne s, add_smul_hamiltonianField_mem σ G hs t⟩)
       ((bracket σ F G).val.val ⟨s, hs⟩) 0 := by

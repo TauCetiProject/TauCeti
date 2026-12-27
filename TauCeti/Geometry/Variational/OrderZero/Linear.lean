@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.OrderZero.Bracket
-import TauCeti.Topology.Algebra.Support
+public import TauCeti.Topology.Algebra.Support
 
 /-!
 # Linear smearings of the phase field
@@ -31,8 +31,7 @@ variable {S E : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
   {b X Y : S → E} (σ : SymplecticForm E)
   (hX : ContDiff ℝ ∞ X) (hb : HasCompactSupport (fun x ↦ σ (X x) (b x)))
 
-/-- Linear in the field, with the support condition imposed only on the value
-at the reference. -/
+/-- The density `(x, y) ↦ σ (X x) y`, with compact support required only along `b`. -/
 def linearDensity : densities b := by
   let L := σ.toBilinForm.toContinuousBilinearMap
   exact ⟨fun x y ↦ σ (X x) y, mem_densities_iff.mpr
@@ -58,6 +57,7 @@ variable [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
   rw [hamiltonianField_integralMap]
   exact σ.hamiltonianVectorField_apply_left (X x) (s x)
 
+/-- A linear density is admissible exactly when its smearing field has compact support. -/
 theorem linearDensity_mem_admissible_iff (hne : (sections b).Nonempty) :
     (integralMap μ b).rangeRestrict (linearDensity σ hX hb) ∈ admissible μ hne ↔
       HasCompactSupport X := by
@@ -88,14 +88,15 @@ theorem smear_val :
     hamiltonianField σ (smear σ hX μ hne hc).val hne s = X := by
   rw [smear_val, hamiltonianField_linearDensity]
 
-/-- The Hamiltonian motion of a compact smearing differentiates any integral
-functional by pairing its Euler covector with the smearing field. -/
+/-- The integrated bracket density of `F` with the smearing of `X` is
+`∫ x, euler μ hne F x (t x) (X x) ∂μ`. -/
 theorem integralMap_bracketDensity_smear (F : LinearMap.range (integralMap μ b))
     (t : sections b) :
     integralMap μ b (bracketDensity σ F (smear σ hX μ hne hc)) t =
       ∫ x, euler μ hne F x (t.val x) (X x) ∂μ := by
   rw [integralMap_bracketDensity_apply, hamiltonianField_smear]
 
+/-- Bracketing with a compact smearing integrates the Euler covector against its field. -/
 theorem bracket_smear (F : admissible μ hne) (t : sections b) :
     (bracket σ F (smear σ hX μ hne hc)).val.val t =
       ∫ x, euler μ hne F.val x (t.val x) (X x) ∂μ := by

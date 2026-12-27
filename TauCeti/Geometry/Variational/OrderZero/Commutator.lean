@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Variational.OrderZero.Bracket
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The sign of the Hamiltonian commutator
@@ -45,17 +44,6 @@ theorem hasLineDerivAt_hamiltonianField (f : densities b) (v s : S → E) (x : S
   simp only [hamiltonianField_integralMap]
   exact ((hd.differentiable one_ne_zero (s x)).hasFDerivAt.hasLineDerivAt (v x))
 
-private theorem hamiltonianVectorField_poissonBracket {f g : E → ℝ}
-    (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g) :
-    σ.hamiltonianVectorField (σ.poissonBracket f g) =
-      -lieBracket ℝ (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
-  have h := σ.isNondegenerate_constSmooth.hamiltonianVectorField_poissonBracket
-    σ.isClosed_constSmooth hf.contMDiff hg.contMDiff
-  rw [← mlieBracketWithin_univ, mlieBracketWithin_eq_lieBracketWithin] at h
-  simp only [SymplecticForm.poissonBracket_constSmooth,
-    SymplecticForm.hamiltonianVectorField_constSmooth, lieBracketWithin_univ] at h
-  exact h
-
 /-- With the convention `ι_X σ = dF`, the Hamiltonian of the bracket
 generates the negative of the usual vector-field commutator. -/
 theorem hamiltonianField_bracket (s : S → E) (x : S) :
@@ -74,6 +62,6 @@ theorem hamiltonianField_bracket (s : S → E) (x : S) :
     hamiltonianField_integralMap, hamiltonianField_integralMap]
   have hd (a : densities b) : ContDiff ℝ 2 (a.val x) :=
     (contDiff_fiber a x).of_le (by simp)
-  rw [hamiltonianVectorField_poissonBracket σ (hd f) (hd g), Pi.neg_apply, lieBracket]
+  rw [σ.hamiltonianVectorField_poissonBracket (hd f) (hd g), Pi.neg_apply, lieBracket]
 
 end TauCeti.OrderZero

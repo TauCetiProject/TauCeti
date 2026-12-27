@@ -103,7 +103,8 @@ theorem integrable_eval (h : densities b) (hs : Continuous s)
   (h.property.1.continuous.comp (continuous_id.prodMk hs)).integrable_of_hasCompactSupport
     ((hasCompactSupport_eval_iff (A := h.val) hc).2 h.property.2)
 
-/-- Evaluate on the actual domain of compact perturbations. -/
+/-- The linear map sending a density `h` to the functional
+`s ↦ ∫ x, h x (s x) ∂μ` on `sections b`. -/
 def integralMap (b : S → E) : densities b →ₗ[ℝ] sections b → ℝ where
   toFun h t := ∫ x, h.val x (t.val x) ∂μ
   map_add' f g := by

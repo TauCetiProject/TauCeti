@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Support
+public import Mathlib.Topology.Algebra.Support
 
 /-!
 # Compact support under pointwise evaluation

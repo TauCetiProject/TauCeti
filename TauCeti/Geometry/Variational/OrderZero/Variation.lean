@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.OrderZero.Integral
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
-import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 
@@ -81,8 +81,8 @@ theorem hasFDerivAt_integral {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ
     rw [verticalDeriv_apply]
     exact hh.comp r (hdiff r hr x)
 
-/-- Differentiation along a compact variation. The reference bounds the integrand,
-but the derivative is tested on the support of the variation alone. -/
+/-- The derivative at zero of `t ↦ ∫ x, h x (s x + t • v x) ∂μ` is the integral of
+the vertical derivative of `h` at `(x, s x)` applied to the compact variation `v x`. -/
 theorem hasDerivAt_integral_add_smul (h : densities b) (hs : Continuous s)
     (hc : HasCompactSupport (s - b)) (hv : Continuous v) (hk : HasCompactSupport v) :
     HasDerivAt (fun t : ℝ ↦ ∫ x, h.val x (s x + t • v x) ∂μ)
@@ -95,22 +95,20 @@ theorem hasDerivAt_integral_add_smul (h : densities b) (hs : Continuous s)
     have h₁ : (s - b) x = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hx (Or.inl h))
     have h₂ : v x = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hx (Or.inr h))
     simpa only [u, h₂, smul_zero, add_zero] using sub_eq_zero.mp h₁
-  obtain ⟨L, hL, hsup⟩ := eval_support h (hc.union hk) hb
-  have h₁ : Continuous (fun p : ℝ × S ↦ verticalDeriv b h p.2 (u p.1 p.2) (v p.2)) :=
-    ((contDiff_uncurry_verticalDeriv h).continuous.comp (continuous_snd.prodMk hu)).clm_apply
+  let du := fun (_ : ℝ) (x : S) ↦ ContinuousLinearMap.toSpanSingleton ℝ (v x)
+  have hd : Continuous (uncurry du) := by
+    exact (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).continuous.comp
       (hv.comp continuous_snd)
-  have hd (t : ℝ) (_ : t ∈ univ) (x : S) : HasDerivAt (fun r ↦ h.val x (u r x))
-      (verticalDeriv b h x (u t x) (v x)) t := by
-    have hvx : HasDerivAt (u · x) (v x) t := by
-      simpa only [one_smul] using ((hasDerivAt_id' t).smul_const (v x)).const_add (s x)
-    rw [verticalDeriv_apply]
-    exact ((contDiff_fiber h x).differentiable (by simp) (u t x)).hasFDerivAt.comp_hasDerivAt t hvx
-  simpa only [u, zero_smul, add_zero] using
-    TauCeti.hasDerivAt_integral_of_compact_support (μ := μ) (t₀ := (0 : ℝ)) (U := univ)
-      (D := fun t x ↦ h.val x (u t x))
-      (D₁ := fun t x ↦ verticalDeriv b h x (u t x) (v x)) univ_mem hL
-      (fun t _ ↦ (mem_densities_iff.mp h.property).1.continuous.comp
-        (continuous_id.prodMk (hs.add (continuous_const.smul hv))))
-      h₁.continuousOn hd hsup
+  have hdiff (t : ℝ) (_ : t ∈ univ) (x : S) : HasFDerivAt (u · x) (du t x) t := by
+    apply HasDerivAt.hasFDerivAt
+    simpa only [one_smul] using ((hasDerivAt_id' t).smul_const (v x)).const_add (s x)
+  have hF := hasFDerivAt_integral μ h (t := (0 : ℝ)) univ_mem (hc.union hk) hb
+    hu.continuousOn hd.continuousOn hdiff
+  have hi := (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).integral_comp_comm
+    (μ := μ) (fun x ↦ verticalDeriv b h x (s x) (v x))
+  rw [hasDerivAt_iff_hasFDerivAt]
+  change (∫ x, ContinuousLinearMap.toSpanSingleton ℝ (verticalDeriv b h x (s x) (v x)) ∂μ) =
+    ContinuousLinearMap.toSpanSingleton ℝ _ at hi
+  simpa only [u, du, zero_smul, add_zero, ContinuousLinearMap.comp_toSpanSingleton, hi] using hF
 
 end TauCeti.OrderZero

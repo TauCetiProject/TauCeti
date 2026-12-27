@@ -50,7 +50,7 @@ theorem hamiltonianField_apply (hne : (sections b).Nonempty) (s : S → E) (x : 
     hamiltonianField σ F hne s x =
       σ.toBilinForm.toContinuousBilinearMap.inverse (euler μ hne F x (s x)) := (rfl)
 
-theorem hamiltonianField_add (G : LinearMap.range (integralMap μ b))
+@[simp] theorem hamiltonianField_add (G : LinearMap.range (integralMap μ b))
     (hne : (sections b).Nonempty) (s : S → E) :
     hamiltonianField σ (F + G) hne s =
       hamiltonianField σ F hne s + hamiltonianField σ G hne s := by
@@ -92,10 +92,12 @@ theorem contDiff_hamiltonianField (hne : (sections b).Nonempty) (hs : ContDiff �
 
 theorem tsupport_hamiltonianField (hne : (sections b).Nonempty) (s : S → E) :
     tsupport (hamiltonianField σ F hne s) = tsupport (fun x ↦ euler μ hne F x (s x)) := by
-  exact congrArg closure (Function.support_comp_eq _
+  exact tsupport_comp_eq
     (map_eq_zero_iff _ σ.isInvertible_toContinuousBilinearMap.inverse.injective)
-    (fun x ↦ euler μ hne F x (s x)))
+    (fun x ↦ euler μ hne F x (s x))
 
+/-- Along a section equal to the reference off a compact set, the Hamiltonian field
+has compact support iff the reference Euler covector has compact support. -/
 theorem hasCompactSupport_hamiltonianField_iff (hne : (sections b).Nonempty)
     (hs : s =ᶠ[coclosedCompact S] b) :
     HasCompactSupport (hamiltonianField σ F hne s) ↔
@@ -103,7 +105,8 @@ theorem hasCompactSupport_hamiltonianField_iff (hne : (sections b).Nonempty)
   rw [HasCompactSupport, tsupport_hamiltonianField]
   exact hasCompactSupport_eval_iff (A := euler μ hne F) hs
 
-/-- The integrated contraction identity on all compactly supported variations. -/
+/-- For every smooth compactly supported variation `v`, the derivative of `F` at `s`
+along `v` is `∫ x, σ (X x) (v x) ∂μ`. -/
 def Represents (hs : s ∈ sections b) (X : S → E) : Prop :=
   ∀ (v : S → E) (hv : ContDiff ℝ ∞ v) (hk : HasCompactSupport v),
     HasDerivAt (fun t : ℝ ↦ F.val ⟨s + t • v, add_smul_mem hs hv hk t⟩)
@@ -117,6 +120,7 @@ theorem represents_def (hs : s ∈ sections b) (X : S → E) :
           (∫ x, σ (X x) (v x) ∂μ) 0 :=
   Iff.rfl
 
+/-- The Hamiltonian field represents the first variation of the functional. -/
 theorem represents_hamiltonianField (hs : s ∈ sections b) :
     Represents σ F hs (hamiltonianField σ F ⟨s, hs⟩ s) := by
   intro v hv hk

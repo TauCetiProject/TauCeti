@@ -30,7 +30,7 @@ variable {S E : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
 variable [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
   {μ : Measure S} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
-/-- Admissible integral functionals, defined by the reference Euler covector. -/
+/-- The submodule of integral functionals whose Euler covector along `b` has compact support. -/
 def admissible (μ : Measure S) [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
     (hne : (sections b).Nonempty) : Submodule ℝ (LinearMap.range (integralMap μ b)) where
   carrier := {F | HasCompactSupport (fun x ↦ euler μ hne F x (b x))}
@@ -52,6 +52,8 @@ theorem mem_admissible_iff {F : LinearMap.range (integralMap μ b)} :
     F ∈ admissible μ hne ↔ HasCompactSupport (fun x ↦ euler μ hne F x (b x)) :=
   (Iff.rfl)
 
+/-- A density defines an admissible functional iff its vertical derivative along
+`b` has compact support. -/
 theorem integralMap_mem_admissible_iff (h : densities b) :
     (integralMap μ b).rangeRestrict h ∈ admissible μ hne ↔
       HasCompactSupport (fun x ↦ verticalDeriv b h x (b x)) := by
@@ -82,6 +84,7 @@ theorem hasCompactSupport_hamiltonianField (hs : s ∈ sections b) :
   (hasCompactSupport_hamiltonianField_iff σ F.val hne (mem_sections.mp hs).2).mpr
     (mem_admissible_iff.mp F.property)
 
+/-- Moving any distance along the Hamiltonian direction stays in `sections b`. -/
 theorem add_smul_hamiltonianField_mem (hs : s ∈ sections b) (t : ℝ) :
     s + t • hamiltonianField σ F.val hne s ∈ sections b :=
   add_smul_mem hs (contDiff_hamiltonianField σ F.val _ (mem_sections.mp hs).1)

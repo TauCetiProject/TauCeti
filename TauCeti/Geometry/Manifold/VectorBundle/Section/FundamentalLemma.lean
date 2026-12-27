@@ -181,8 +181,9 @@ variable {S E G : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
   [CompleteSpace G] [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
   {μ : Measure S} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
-/-- Continuous operator fields on a normed space are determined by their integrals
-against all smooth compactly supported test fields. -/
+/-- On a finite-dimensional real normed space with a measure finite on compact sets
+and positive on nonempty open sets, continuous fields of operators into a Banach
+space are determined by their integrals against smooth compactly supported tests. -/
 theorem eq_of_integral_apply_eq {A B : S → E →L[ℝ] G} (ha : Continuous A)
     (hb : Continuous B) (h : ∀ (v : S → E), ContDiff ℝ ∞ v → HasCompactSupport v →
       (∫ x, A x (v x) ∂μ) = ∫ x, B x (v x) ∂μ) : A = B := by
