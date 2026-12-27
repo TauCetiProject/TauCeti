@@ -669,10 +669,10 @@ lattice, splits into the block upper triangular part and the part strictly below
 private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
     (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
     (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
-      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) (k : ℕ)
-    {Λ : Submodule O (Matrix (Fin n) (Fin n) L)}
-    (hΛ : Λ = box O L (fun i j ↦ k + lev i j) fun _ _ ↦ True) :
-    Set.SurjOn (fun z ↦ twist hσ 1 (iwahoriWeylLift u w) z - z) Λ Λ := by
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) (k : ℕ) :
+    Set.SurjOn (fun z ↦ twist hσ 1 (iwahoriWeylLift u w) z - z)
+      (box O L (fun i j : Fin n ↦ k + lev i j) fun _ _ ↦ True)
+      (box O L (fun i j : Fin n ↦ k + lev i j) fun _ _ ↦ True) := by
   have h : (1 : Matrix (Fin n) (Fin n) L) ∈ box O L lev (· = ·) := one_mem_box fun _ ↦ rfl
   have h1 : (1 : GL (Fin n) L).val ∈ box O L lev (· = ·) := by rwa [Units.val_one]
   have h1' : (1 : GL (Fin n) L)⁻¹.val ∈ box O L lev (· = ·) := by rwa [inv_one]
@@ -685,7 +685,6 @@ private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
     (by simp +contextual) h1' h1 h1'
   rw [one_mul] at hle
   rw [one_mul, Units.val_one] at hgt
-  subst hΛ
   intro y hy
   obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := exists_add_eq ν hy
   obtain ⟨z₁, hz₁, h₁⟩ := hle hy₁
@@ -709,9 +708,11 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
   have : IsAdicComplete (Ideal.span {π}) O := hπ.maximalIdeal_eq ▸ inferInstance
   obtain ⟨z, hz, hgz⟩ := LinearMap.surjOn_add_sub_id_of_surjOn_sub_id hφπ _
     (fg_box (fun i j ↦ by have := lev_nonneg i j; omega) _)
-    (surjOn_top hσ hf hφ hπ hφπ hu hν hc 1 rfl) (LinearMap.mulLeft O (g₀.val - 1))
-    (fun z hz ↦ exists_smul_eq hπ
-      (mul_mem_box (fun i j l _ _ ↦ ⟨trivial, by have := lev_le i j l; omega⟩) hg₁ hz))
+    (surjOn_top hσ hf hφ hπ hφπ hu hν hc 1) (LinearMap.mulLeft O (g₀.val - 1))
+    (fun z hz ↦ by
+      rw [LinearMap.mulLeft_apply]
+      exact exists_smul_eq hπ
+        (mul_mem_box (fun i j l _ _ ↦ ⟨trivial, by have := lev_le i j l; omega⟩) hg₁ hz))
     (neg_mem hg₁)
   have h1z : 1 + z ∈ box O L lev fun _ _ ↦ True := add_mem (one_mem_box fun _ ↦ trivial)
     (box_mono (fun i j _ ↦ ⟨trivial, by omega⟩) hz)
