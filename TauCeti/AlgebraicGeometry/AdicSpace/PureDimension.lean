@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.RelativeDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Data.Set.Image
 
 /-!
 # Pure dimension and pure relative dimension
@@ -45,6 +46,11 @@ the definition of pure relative dimension.
   Mathematics E30, Vieweg, 1996, §1.8.
 * B. Zavyalov, *Some foundational results in adic geometry*, arXiv:2409.15516, §3,
   Definition 3.1.
+
+The proofs of `isPureRelDim_comp_of_injective`, `isPureRelDim_zero_of_injective` and
+`isPureRelDim_iff_of_subsingleton` are modelled on those of `relDim_comp_of_injective`,
+`relDim_eq_zero_of_injective` and `relDim_eq_topologicalKrullDim_of_subsingleton` in
+`TauCeti.AlgebraicGeometry.AdicSpace.RelativeDimension`.
 -/
 
 public section
@@ -178,13 +184,13 @@ theorem isPureRelDim_iff_forall_of_isOpenEmbedding {Z : ι → Type*} [∀ i, To
 theorem isPureRelDim_comp_of_injective {g : Y → Y'} (hg : Function.Injective g) (f : X → Y) :
     IsPureRelDim d (g ∘ f) ↔ IsPureRelDim d f := by
   refine ⟨fun h y ↦ ?_, fun h y' ↦ ?_⟩
-  · rw [← hg.preimage_image {y}, image_singleton, ← preimage_comp]
+  · rw [← hg.preimage_singleton y, ← preimage_comp]
     exact h (g y)
   · by_cases hy' : y' ∈ range g
     · obtain ⟨y, rfl⟩ := hy'
-      rw [preimage_comp, ← image_singleton, hg.preimage_image]
+      rw [preimage_comp, hg.preimage_singleton]
       exact h y
-    · have : IsEmpty ((g ∘ f) ⁻¹' {y'}) := ⟨fun x ↦ hy' ⟨f x.val, x.property⟩⟩
+    · rw [preimage_comp, preimage_singleton_eq_empty.2 hy', preimage_empty]
       exact isPureDim_of_isEmpty
 
 /-- An injective map is of pure relative dimension zero. -/
@@ -202,10 +208,9 @@ theorem isPureRelDim_iff_of_subsingleton [Subsingleton Y] (f : X → Y) :
   | inl _ => exact iff_of_true (isPureRelDim_of_isEmpty f) isPureDim_of_isEmpty
   | inr h =>
     obtain ⟨x⟩ := h
-    have hfib : ∀ y, f ⁻¹' {y} = univ := fun y ↦
-      eq_univ_of_forall fun x' ↦ Subsingleton.elim (f x') y
-    have hiff : ∀ y, IsPureDim d (f ⁻¹' {y}) ↔ IsPureDim d X := fun y ↦
-      ((Homeomorph.setCongr (hfib y)).trans (Homeomorph.Set.univ X)).isPureDim_iff
-    exact ⟨fun hf ↦ (hiff (f x)).1 (hf (f x)), fun hX y ↦ (hiff y).2 hX⟩
+    let := uniqueOfSubsingleton (f x)
+    rw [isPureRelDim_iff, Unique.forall_iff, (singleton_nonempty (default : Y)).eq_univ,
+      preimage_univ]
+    exact (Homeomorph.Set.univ X).isPureDim_iff
 
 end TauCeti.AdicSpace
