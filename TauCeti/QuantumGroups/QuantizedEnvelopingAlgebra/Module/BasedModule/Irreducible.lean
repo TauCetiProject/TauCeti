@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BasedModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
+import TauCeti.RepresentationTheory.Crystal.Basis.String
 
 /-!
 # First examples of based modules
@@ -82,12 +82,12 @@ theorem isBasedModule_of_e_smul_eq_zero_of_f_smul_eq_zero {M I : Type*} [AddComm
         (span O (Set.range b)) (Set.range b) :=
       b.isCrystalBasis (fun j => ⟨0, hw j⟩) nofun nofun nofun
     -- Lusztig's operators vanish on the basis.
-    have hF (i : J) (j : I) := lusztigF_quantumDividedPower_smul (n := 0)
-      (hM.mono (Set.singleton_subset_iff.mpr i.property)) (hgen i i.property) (he i j)
+    have hF (i : J) (j : I) := lusztigF_quantumDividedPower_smul_eq_zero (n := 0)
+      (hM.mono (Set.singleton_subset_iff.mpr i.property)) (hgen i i.property) (hw j) (he i j)
+      (by simp)
     have hE (i : J) (j : I) := lusztigE_eq_zero_of_e_smul_eq_zero
       (hM.mono (Set.singleton_subset_iff.mpr i.property)) (hgen i i.property) (he i j)
-    simp only [zero_add, quantumDividedPower_zero, one_smul,
-      quantumDividedPower_one (hgen _ (Subtype.property _)).sub_inv_ne_zero, hf] at hF
+    simp only [quantumDividedPower_zero, one_smul] at hF
     refine b.isCrystalBasis (fun j => ⟨0, hw j⟩) (fun i j => .inl ?_) (fun i j => .inl ?_)
       fun i j j' => ?_
     · rw [hF]
@@ -115,33 +115,6 @@ theorem isBasedModule_zeroBasis (σ : K →+* K) (hq : IsGenericQuantumParameter
   · simpa using f_pow_succ_smul_highestVector_eq_zero (D := D) (q := q) (n := 0) (D.coweight_zero i)
 
 /-! ### The vector representation in rank one -/
-
-/-- A basis of two vectors `b 0`, `b 1` that every pair `(Fₖ, Eₖ)` exchanges, with `Fₖ (b 0) = b 1`,
-`Eₖ (b 1) = b 0`, `Fₖ (b 1) = 0` and `Eₖ (b 0) = 0`, is a crystal basis. -/
-private theorem isCrystalBasis_of_exchange {κ Z V O : Type*} [AddCommGroup V] [Module K V]
-    [CommRing O] [IsLocalRing O] [Algebra O K] [IsFractionRing O K] [Module O V]
-    [IsScalarTower O K V] {F E : κ → End K V} {P : Z → Submodule K V} (b : Basis (Fin 2) K V)
-    (hP : ∀ n, ∃ μ, b n ∈ P μ) (hF0 : ∀ k, F k (b 0) = b 1) (hF1 : ∀ k, F k (b 1) = 0)
-    (hE0 : ∀ k, E k (b 0) = 0) (hE1 : ∀ k, E k (b 1) = b 0) :
-    IsCrystalBasis F E P (span O (Set.range b)) (Set.range b) := by
-  -- With no operators at all, `b` is a crystal basis, so its vectors are independent modulo `𝔪 L`.
-  have h0 : IsCrystalBasis (κ := Empty) nofun nofun P (span O (Set.range b)) (Set.range b) :=
-    b.isCrystalBasis hP nofun nofun nofun
-  have hne (n : Fin 2) : b n ∉ maximalIdeal O • span O (Set.range b) := h0.notMem_smul ⟨n, rfl⟩
-  have hinj {m n : Fin 2} (hmn : m ≠ n) : b m - b n ∉ maximalIdeal O • span O (Set.range b) :=
-    fun h => hmn (b.injective (h0.eq_of_sub_mem_smul ⟨m, rfl⟩ ⟨n, rfl⟩ h))
-  refine b.isCrystalBasis hP (fun k n => ?_) (fun k n => ?_) fun k m n => ?_
-  · fin_cases n
-    · exact .inr ⟨1, by simp [hF0]⟩
-    · exact .inl (by simp [hF1])
-  · fin_cases n
-    · exact .inl (by simp [hE0])
-    · exact .inr ⟨0, by simp [hE1]⟩
-  · fin_cases m <;> fin_cases n
-    · simpa [hF0, hE0, hne] using hinj one_ne_zero
-    · simp [hF0, hE1]
-    · simp [hF1, hE0, hne]
-    · simpa [hF1, hE1, hne] using hinj zero_ne_one
 
 /-- The action on the two vectors of the basis `b = (u, Fᵢ u)` of `V(ω)`, for one simple root and
 `⟨ω, hᵢ⟩ = 1`. -/
@@ -213,26 +186,28 @@ theorem isBasedModule_basisOfSubsingleton_one [Subsingleton ι] {i : ι} {om : X
       ((basisOfSubsingleton hq i hom).semilinearMap σ (basisOfSubsingleton hq i hom))
       (basisOfSubsingleton hq i hom) := by
   have hbar := isBarBasis_basisOfSubsingleton_one hσ hq hom A
-  have hact := smul_basisOfSubsingleton_one hq hom
   refine ⟨hbar, ?_⟩
+  obtain ⟨he0, hf0, -, -⟩ := smul_basisOfSubsingleton_one hq hom i
   set b := basisOfSubsingleton hq i hom with hb
   have hw0 : b 0 ∈ weightSpace D q (IrreducibleIntegrable D q om) om := by simp [hb]
-  have hg (j : ι) := hq.pow (D.symmetrizer_pos j)
-  have hM (j : (Set.univ : Set ι)) :=
-    ((isIntegrable_irreducibleIntegrable (D := D) (lam := om) hq).isIntegrableAlong Set.univ).mono
-      (Set.singleton_subset_iff.mpr j.property)
-  have h1 (j : ι) : quantumDividedPower (q ^ D.symmetrizer j) (f D q j) 1 • b 0 = b 1 := by
-    rw [quantumDividedPower_one (hg j).sub_inv_ne_zero, (hact j).2.1]
-  refine isCrystalBasis_of_exchange b hbar.exists_mem_weightSpace (fun j => ?_) (fun j => ?_)
-    (fun j => ?_) fun j => ?_ <;> obtain ⟨he0, hf0, -, hf1⟩ := hact j
-  · simpa [h1] using lusztigF_quantumDividedPower_smul (hM j) (hg j) he0 0
-  · rw [← h1 j, lusztigF_quantumDividedPower_smul (hM j) (hg j) he0,
-      quantumDividedPower_smul_eq_zero_of_le (N := 2)
-        (by rw [pow_two, mul_smul, hf0, hf1]) le_rfl]
-  · exact lusztigE_eq_zero_of_e_smul_eq_zero (hM j) (hg j) he0
-  · have hp : D.pairing om (D.coroot j) = 1 := by
-      rw [← Subsingleton.elim i j, ← D.coweight_def, hom, Nat.cast_one]
-    simpa [h1] using
-      lusztigE_quantumDividedPower_succ_smul (n := 0) (hM j) (hg j) hw0 he0 (by simp [hp])
+  have hg := hq.pow (D.symmetrizer_pos i)
+  have hM := ((isIntegrable_irreducibleIntegrable (D := D) (lam := om) hq).isIntegrableAlong
+    Set.univ).mono (Set.subset_univ {i})
+  have hp : D.pairing om (D.coroot i) = 1 := by rw [← D.coweight_def, hom, Nat.cast_one]
+  -- The basis is the string `Fᵢ^(n) u` of length one.
+  refine b.isCrystalBasis_of_isOperatorString (l := 1)
+    (v := fun n => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • b 0) (fun j => ?_)
+    (fun n => ?_) hbar.exists_mem_weightSpace
+  · obtain ⟨j, hj⟩ := j
+    obtain rfl := Subsingleton.elim i j
+    exact {
+      left_apply n _ := lusztigF_quantumDividedPower_smul hM hg he0 n
+      right_apply_succ n hn := lusztigE_quantumDividedPower_succ_smul hM hg hw0 he0 (by omega)
+      right_apply_zero := by simpa using lusztigE_eq_zero_of_e_smul_eq_zero hM hg he0
+      eq_zero n hn := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hg hw0 he0
+        (hM.exists_pow_f_smul_eq_zero rfl _) (by omega) _ }
+  · fin_cases n
+    · simp
+    · simp [quantumDividedPower_one hg.sub_inv_ne_zero, hf0]
 
 end TauCeti.QuantizedEnvelopingAlgebra
