@@ -109,6 +109,8 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
+* `TauCeti.norm_fderiv_fderiv_apply_le`: a second directional derivative is bounded by the norm
+  of the second iterated derivative.
 * `TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`: over `ℝ` or `ℂ`, at every point, the derivative
   vanishes or the second derivative is symmetric.
 * `TauCeti.sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg`: contracting the second
@@ -519,6 +521,16 @@ theorem fderiv_fderiv_apply_comm {n : WithTop ℕ∞} {g : E → F} {x : E}
       (le_minSmoothness.trans hn))).differentiableAt one_ne_zero
   rw [fderiv_clm_apply_const_apply hD, fderiv_clm_apply_const_apply hD]
   exact (hg.isSymmSndFDerivAt hn).eq w v
+
+/-- A second directional derivative is bounded by the second iterated derivative: if `fderiv 𝕜 g`
+is differentiable at `x`, the derivative in the direction `w` of `y ↦ Dg(y) v` has norm at most
+`‖D²g(x)‖ ‖v‖ ‖w‖`. -/
+theorem norm_fderiv_fderiv_apply_le {g : E → F} {x : E}
+    (hg : DifferentiableAt 𝕜 (fderiv 𝕜 g) x) (v w : E) :
+    ‖fderiv 𝕜 (fun y ↦ fderiv 𝕜 g y v) x w‖ ≤ ‖iteratedFDeriv 𝕜 2 g x‖ * ‖v‖ * ‖w‖ := by
+  rw [fderiv_clm_apply_const_apply hg, ← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one,
+    mul_assoc, mul_comm ‖v‖, ← mul_assoc]
+  exact (fderiv 𝕜 (fderiv 𝕜 g) x).le_opNorm₂ w v
 
 /-- Over `ℝ` or `ℂ`, at every point and with no differentiability assumption, the derivative of `f`
 vanishes or the second derivative of `f` is symmetric. -/

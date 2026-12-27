@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Comparable
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Order.Extension.Fintype
@@ -23,6 +24,7 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 ## Main definitions
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
+* `TauCeti.LinExt.init`: the linear extension left after deleting the last letter.
 * `TauCeti.LinExt.equivSurjectiveOrderHom`: the linear extensions of a partial order with `n`
   elements are its surjective order-preserving maps to `Fin n`.
 * `OrderIso.linExtCongr`: an order isomorphism `P ≃o Q` carries linear extensions of `P` to linear
@@ -66,6 +68,28 @@ abbrev LinExt (P : Type*) [Preorder P] (n : ℕ) : Type _ :=
 namespace LinExt
 
 variable {P : Type*} {n : ℕ}
+
+/-- Delete the last letter of a linear extension and restrict the preorder to the other letters. -/
+def init [Preorder P] (w : LinExt P (n + 1)) :
+    LinExt {x : P // x ≠ w.val (Fin.last n)} n :=
+  ⟨(finSuccAboveEquiv (Fin.last n)).trans
+    (w.val.subtypeEquiv fun _ => w.val.injective.ne_iff.symm), by
+      intro x y h
+      simpa only [Equiv.symm_trans_apply, finSuccAboveEquiv_symm_apply_last,
+        Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Fin.lt_def, Fin.val_castLT] using
+        w.property (Subtype.coe_lt_coe.mpr h)⟩
+
+@[simp]
+theorem coe_val_init_apply [Preorder P] (w : LinExt P (n + 1)) (i : Fin n) :
+    (w.init.val i).val = w.val i.castSucc := by
+  simp [init, finSuccAboveEquiv_apply]
+
+@[simp]
+theorem castSucc_symm_val_init_apply [Preorder P] (w : LinExt P (n + 1))
+    (x : {x : P // x ≠ w.val (Fin.last n)}) :
+    (w.init.val.symm x).castSucc = w.val.symm x.val := by
+  apply w.val.injective
+  simp [← coe_val_init_apply]
 
 /-- In a linear extension, a smaller element comes earlier. -/
 theorem lt_of_apply_lt [Preorder P] (w : LinExt P n) {a b : Fin n} (h : w.val a < w.val b) :

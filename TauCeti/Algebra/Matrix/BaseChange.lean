@@ -16,6 +16,10 @@ public import Mathlib.RingTheory.MatrixAlgebra
 -- body, which is why that is not imported again here.
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+-- `Matrix.reindexAlgEquiv` and `Matrix.uniqueAlgEquiv` are used in the body of
+-- `TauCeti.Algebra.matrixCoeffTensorAlgEquiv`.
+public import Mathlib.LinearAlgebra.Matrix.Reindex
+public import Mathlib.LinearAlgebra.Matrix.Unique
 -- `AlgHom.fromBlocks`, the block-diagonal representation, appears in the statement of
 -- `TauCeti.Algebra.matrixBaseChangeAlgEquiv_map_fromBlocks`.
 public import TauCeti.Data.Matrix.Block
@@ -54,6 +58,9 @@ The same statement with an arbitrary, possibly noncommutative, coefficient algeb
 equivalence, whose target `Matrix n n S` is `Matrix n n (S ⊗[R] R)` only up to
 `Algebra.TensorProduct.rid`; and it is the first equivalence, applied to the scalar matrices, that
 makes the second one go through.
+`TauCeti.Algebra.matrixCoeffTensorAlgEquiv` is the version with the tensor factor on the right,
+`Matrix n n A ⊗[R] B ≃ₐ[R] Matrix n n (A ⊗[R] B)`. It is only `R`-linear, but `B` may be
+noncommutative as well.
 
 The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` recovers the square
 dimension of a `K`-algebra from a matrix presentation after scalar extension. The extension algebra
@@ -171,6 +178,49 @@ theorem matrixCoeffBaseChangeAlgEquiv_symm_single (i j : n) (s : S) (a : A) :
   (matrixCoeffBaseChangeAlgEquiv R S n A).symm_apply_eq.mpr <| by
     ext p q
     simp [Matrix.single_apply, apply_ite (s ⊗ₜ[R] ·)]
+
+section CoeffTensor
+
+variable (B : Type*) [Semiring B] [Algebra R B]
+
+/-- Forming a matrix algebra commutes with a tensor factor on the right:
+`Matrix n n A ⊗[R] B ≃ₐ[R] Matrix n n (A ⊗[R] B)`, entrywise, for arbitrary and possibly
+noncommutative `R`-algebras `A` and `B`. This is Mathlib's `Matrix.kroneckerTMulAlgEquiv` for `B`
+regarded as the algebra of matrices of size one over `B`. -/
+def matrixCoeffTensorAlgEquiv : Matrix n n A ⊗[R] B ≃ₐ[R] Matrix n n (A ⊗[R] B) :=
+  (Algebra.TensorProduct.congr .refl (Matrix.uniqueAlgEquiv (m := Unit)).symm).trans
+    ((Matrix.kroneckerTMulAlgEquiv n Unit R R A B).trans
+      (Matrix.reindexAlgEquiv R _ (Equiv.prodPUnit n)))
+
+/-- `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` sends `M ⊗ b` to the matrix with entries
+`M i j ⊗ b`. -/
+@[simp]
+theorem matrixCoeffTensorAlgEquiv_tmul_apply (M : Matrix n n A) (b : B) (i j : n) :
+    matrixCoeffTensorAlgEquiv R n A B (M ⊗ₜ b) i j = M i j ⊗ₜ[R] b := by
+  simp [matrixCoeffTensorAlgEquiv]
+
+/-- The inverse of `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` on matrix units. -/
+@[simp]
+theorem matrixCoeffTensorAlgEquiv_symm_single (i j : n) (a : A) (b : B) :
+    (matrixCoeffTensorAlgEquiv R n A B).symm (Matrix.single i j (a ⊗ₜ b)) =
+      Matrix.single i j a ⊗ₜ b :=
+  (matrixCoeffTensorAlgEquiv R n A B).symm_apply_eq.mpr <| by
+    ext p q
+    simp [Matrix.single_apply, apply_ite (· ⊗ₜ[R] b)]
+
+variable {R n A B} in
+/-- `TauCeti.Algebra.matrixCoeffTensorAlgEquiv` is natural in the right factor: for an `R`-algebra
+map `φ : B → B'`, applying `φ` to the second factor of `Matrix n n A ⊗[R] B` applies `A ⊗[R] φ` to
+the entries of the corresponding matrix over `A ⊗[R] B`. -/
+theorem matrixCoeffTensorAlgEquiv_map {B' : Type*} [Semiring B'] [Algebra R B']
+    (φ : B →ₐ[R] B') (x : Matrix n n A ⊗[R] B) :
+    matrixCoeffTensorAlgEquiv R n A B' (Algebra.TensorProduct.map (.id R (Matrix n n A)) φ x) =
+      (matrixCoeffTensorAlgEquiv R n A B x).map (Algebra.TensorProduct.map (.id R A) φ) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul M b => ext i j; simp
+  | add x y hx hy => simp only [map_add, hx, hy, Matrix.map_add _ (map_add _)]
+
+end CoeffTensor
 
 /-- If scalar extension of a `K`-algebra to a nontrivial commutative `K`-algebra `L` is an
 `n × n` matrix algebra over `L`, then its dimension over `K` is `n ^ 2`.

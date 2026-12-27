@@ -246,7 +246,7 @@ private theorem norm_add_mul_I_sub_le_abs_mul_rpow_mul_rpow_of_isBigO
   obtain ⟨A₁, B₁, hg₁⟩ := hgrowth
   have hD : ‖D z‖ ≤ ‖q.1‖ ^ (1 - z.re) * ‖q.2‖ ^ z.re := by
     simpa [sub_zero, div_one] using TauCeti.PhragmenLindelof.norm_le_interp_of_isBigO_exp_rpow
-      zero_lt_one hdD ⟨_, _, (TauCeti.PhragmenLindelof.isBigO_add_mul_I_sub_exp_rpow h
+      hdD ⟨_, _, (TauCeti.PhragmenLindelof.isBigO_add_mul_I_sub_exp_rpow h
         hg₁).const_smul_left (((h : ℂ) * I)⁻¹)⟩
       (fun _ hw => norm_verticalDiffQuot_le C.norm_fstToSum_le hh (fun hne => by simpa using h₀ hne)
         hw)
