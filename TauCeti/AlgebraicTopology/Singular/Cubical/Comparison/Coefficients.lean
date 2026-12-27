@@ -16,20 +16,18 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 /-!
 # Cubical chains with coefficients in a module
 
-Let `R` be a commutative ring and `N` an `R`-module. The normalized cubical chains of a space `X`
-with coefficients in `N` are the termwise tensor product `C_*(X; R) ⊗[R] N` of the normalized
-cubical chain complex with `N`. This file compares them with the simplicial singular chains of `X`
-with coefficients in `N`: the comparison map `TauCeti.cubicalToSingular` from normalized cubical to
-simplicial singular chains over `R`, tensored with `N` and followed by the identification
-`C_*(X; R) ⊗[R] N ≅ C_*(X; N)` of
-`CategoryTheory.Functor.singularChainComplexFunctorObjCompMapIso`, is a natural map
-`TauCeti.cubicalTensorToSingular`. It is a chain homotopy equivalence on every space, because
+Let `R` be a commutative ring and `N` an `R`-module. Write `C_*^□(X; R)` for normalized cubical
+chains and `C_*(X; R)` for simplicial singular chains. We form cubical chains with coefficients
+in `N` by tensoring `C_*^□(X; R)` degreewise with `N`. To compare them with simplicial singular
+chains, we tensor `TauCeti.cubicalToSingular` with `N` and then apply `TauCeti.singularTensorIso`,
+which identifies `C_*(X; R) ⊗[R] N` with `C_*(X; N)`. The resulting natural map
+`TauCeti.cubicalTensorToSingular` is a chain homotopy equivalence on every space, because
 `TauCeti.cubicalToSingular` is one and additive functors preserve these.
 
 ## Main definitions
 
-* `TauCeti.cubicalTensorToSingular R N`: the natural chain map `C_*(X; R) ⊗[R] N ⟶ C_*(X; N)` from
-  normalized cubical to simplicial singular chains.
+* `TauCeti.cubicalTensorToSingular R N`: the natural chain map
+  `C_*^□(X; R) ⊗[R] N ⟶ C_*(X; N)` from normalized cubical to simplicial singular chains.
 * `TauCeti.cubicalTensorSingularHomotopyEquiv R N X`: on a space `X` it is a chain homotopy
   equivalence.
 * `TauCeti.cubicalTensorToSingularExtend R N X`: the same map on a space `X`, for the chain
