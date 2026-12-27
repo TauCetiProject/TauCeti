@@ -90,6 +90,29 @@ theorem finiteCharacter_mul_harmonicFactor_unit (χ : Grossencharacter K 𝔪) (
   rw [finiteCharacter_unit, archimedeanValue_apply, Units.coe_prod]
   exact χ.prod_infiniteComponent_unit_mul_harmonicFactor u
 
+/-- Multiplication of a field element by an integral unit changes its twisted theta
+coefficient by the absolute values of the unit at the infinite places, each raised to the
+corresponding harmonic exponent. -/
+theorem finiteCharacterField_mul_harmonicFactor_unit_smul (χ : Grossencharacter K 𝔪)
+    (u : (𝓞 K)ˣ) (a : K) :
+    χ.primitive.finiteCharacterField (u • a) * χ.harmonicFactor (mixedEmbedding K (u • a)) =
+      ((∏ w : InfinitePlace K,
+        normAtPlace w (mixedEmbedding K (u : K)) ^ χ.harmonicExponent w : ℝ) : ℂ) *
+        (χ.primitive.finiteCharacterField a * χ.harmonicFactor (mixedEmbedding K a)) := by
+  have hu : χ.primitive.finiteCharacterField (u : K) * χ.harmonicFactor (mixedEmbedding K u) =
+      ((∏ w : InfinitePlace K,
+        normAtPlace w (mixedEmbedding K (u : K)) ^ χ.harmonicExponent w : ℝ) : ℂ) := by
+    rw [finiteCharacterField_algebraMap, ← harmonicFactor_congr χ.toHeckeCharacter_primitive,
+      χ.primitive.finiteCharacter_mul_harmonicFactor_unit u]
+    simp_rw [harmonicExponent_congr χ.toHeckeCharacter_primitive]
+  have hmul : χ.primitive.finiteCharacterField ((u : K) * a) =
+      χ.primitive.finiteCharacterField (u : K) * χ.primitive.finiteCharacterField a := by
+    have hcoe : (u : K) = ((unitsToPrimeToSubgroup χ.conductor u : Kˣ) : K) := by simp
+    rw [hcoe, finiteCharacterField_coe_mul, finiteCharacterField_coe]
+  rw [Units.smul_def, Algebra.smul_def, ← RingOfIntegers.coe_eq_algebraMap, hmul, map_mul,
+    χ.harmonicFactor_mul, ← hu]
+  ring
+
 /-! ### The twisted theta series -/
 
 /-- **Hecke's twisted theta series** `θ_χ(𝔞, y)` of the fractional ideal `𝔞` at the parameter
@@ -265,25 +288,12 @@ theorem prod_mul_heckeTheta_unitScale_sub_heckeEpsilon (χ : Grossencharacter K 
   -- multiplication by `u` permutes the points of `𝔞`
   let e : (I : Submodule (𝓞 K) K) ≃ (I : Submodule (𝓞 K) K) :=
     Equiv.subtypeEquiv (MulAction.toPerm u) fun a ↦ (Submodule.smul_mem_iff' _ u).symm
-  have he (a : (I : Submodule (𝓞 K) K)) : (e a : K) = (u : K) * a :=
-    (Units.smul_def u (a : K)).trans (Algebra.smul_def _ _)
-  -- on a unit the finite character of the primitive presentation is the archimedean factor
-  have hu : χ.primitive.finiteCharacterField (u : K) * χ.harmonicFactor (mixedEmbedding K u) =
-      ((∏ w : InfinitePlace K,
-        normAtPlace w (mixedEmbedding K (u : K)) ^ χ.harmonicExponent w : ℝ) : ℂ) := by
-    rw [finiteCharacterField_algebraMap,
-      ← harmonicFactor_congr χ.toHeckeCharacter_primitive,
-      χ.primitive.finiteCharacter_mul_harmonicFactor_unit u]
-    simp_rw [harmonicExponent_congr χ.toHeckeCharacter_primitive]
-  have hmul (a : K) : χ.primitive.finiteCharacterField ((u : K) * a) =
-      χ.primitive.finiteCharacterField (u : K) * χ.primitive.finiteCharacterField a := by
-    have hcoe : (u : K) = ((unitsToPrimeToSubgroup χ.conductor u : Kˣ) : K) := by
-      simp
-    rw [hcoe, finiteCharacterField_coe_mul, finiteCharacterField_coe]
+  have he (a : (I : Submodule (𝓞 K) K)) : (e a : K) = u • (a : K) := rfl
   simp only [heckeTheta_def, add_sub_cancel_left, ← tsum_mul_left]
   conv_rhs => rw [← e.tsum_eq]
   refine tsum_congr fun a ↦ ?_
-  rw [he, map_mul, χ.harmonicFactor_mul, hmul, ← unitSMul_smul, archGaussian_unit_smul, ← hu]
+  rw [he, χ.finiteCharacterField_mul_harmonicFactor_unit_smul, mixedEmbedding_units_smul,
+    archGaussian_unit_smul]
   ring
 
 /-- **Neukirch VII (8.2): the weighted twisted theta series is invariant under the units.**
