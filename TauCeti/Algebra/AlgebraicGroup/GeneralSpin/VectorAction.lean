@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 
 /-!
 # The vector action `ρ : GSpin(q) ⟶ O(q)` and its factorization through `ker(det)`

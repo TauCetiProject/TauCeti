@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Nondegenerate
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 

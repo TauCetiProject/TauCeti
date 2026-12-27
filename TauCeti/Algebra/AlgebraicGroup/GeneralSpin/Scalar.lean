@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 import TauCeti.LinearAlgebra.Span.Pi

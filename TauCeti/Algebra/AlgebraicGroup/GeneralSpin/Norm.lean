@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
