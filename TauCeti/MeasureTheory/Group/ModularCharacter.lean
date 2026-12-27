@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Group.ModularCharacter
-public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Measure.WithDensity
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
 import TauCeti.Topology.Instances.NNReal
@@ -71,8 +71,10 @@ cover gives the right translation identity for every Haar measure on this group.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
-* `Subgroup.modularCharacter_coe_eq_of_le`: if the modular characters of `H ≤ K` are the
+* `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
+* `Subgroup.modularCharacter_coe_subgroupOf`: in that case, the modular character of `H`, read
+  inside `K` as `H.subgroupOf K`, is also the restriction of that of `K`.
 * `TauCeti.modularCharacter_eq_one_of_isConj_mul_self` and
   `MeasureTheory.Measure.measurePreserving_mul_right_of_isConj_mul_self`: an element conjugate to
   its square has trivial modular character, so right translation by it preserves Haar measure.
@@ -729,14 +731,31 @@ theorem _root_.ContinuousMulEquiv.modularCharacter_apply {H : Type*} [Group H] [
 omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
 /-- If the modular character of `G` agrees with those of `H ≤ K` on both subgroups, then the
 modular characters of `K` and `H` agree on `H`. -/
-theorem _root_.Subgroup.modularCharacter_coe_eq_of_le {H K : Subgroup G} [LocallyCompactSpace H]
-    [LocallyCompactSpace K] [LocallyCompactSpace (H.subgroupOf K)] (h : H ≤ K)
+theorem _root_.Subgroup.modularCharacter_mk_eq_of_le {H K : Subgroup G} [LocallyCompactSpace H]
+    [LocallyCompactSpace K] (h : H ≤ K)
     (hH : ∀ a : H, Measure.modularCharacter (a : G) = Measure.modularCharacter a)
-    (hK : ∀ a : K, Measure.modularCharacter (a : G) = Measure.modularCharacter a)
+    (hK : ∀ a : K, Measure.modularCharacter (a : G) = Measure.modularCharacter a) (a : H) :
+    Measure.modularCharacter (⟨a, h a.property⟩ : K) = Measure.modularCharacter a :=
+  (hK ⟨a, h a.property⟩).symm.trans (hH a)
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+  [T2Space G] in
+/-- If the modular characters of `K` and of its subgroup `H` agree on `H`, then the modular
+characters of `K` and of `H.subgroupOf K`, which is `H` read inside `K`, agree on `H.subgroupOf K`.
+The latter is locally compact by `Subgroup.locallyCompactSpace_subgroupOf`. -/
+theorem _root_.Subgroup.modularCharacter_coe_subgroupOf {H K : Subgroup G} [LocallyCompactSpace H]
+    [LocallyCompactSpace K] (h : H ≤ K)
+    (hmod : ∀ a : H, Measure.modularCharacter (⟨a, h a.property⟩ : K) = Measure.modularCharacter a)
     (a : H.subgroupOf K) :
+    haveI := Subgroup.locallyCompactSpace_subgroupOf h
     Measure.modularCharacter (a : K) = Measure.modularCharacter a := by
-  rw [← hK, ← (Subgroup.subgroupOfContinuousMulEquivOfLe h).modularCharacter_apply a, ← hH,
-    Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe]
+  have := Subgroup.locallyCompactSpace_subgroupOf h
+  let e := Subgroup.subgroupOfContinuousMulEquivOfLe h
+  -- The isomorphism `e` from `H.subgroupOf K` to `H` does not change the element of `K`.
+  have he : (⟨e a, h (e a).property⟩ : K) = a :=
+    Subtype.ext <| by
+      rw [Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe]
+  rw [← he, hmod, e.modularCharacter_apply]
 
 /-- A right invariant measure finite on compact sets scales under left
 translation by the modular character of the inverse. -/

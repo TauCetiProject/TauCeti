@@ -42,6 +42,8 @@ In the statements `H₁` is viewed as the subgroup `H₁.subgroupOf H₂` of `H�
 * `MeasureTheory.Measure.ae_integrable_quotientMeasure_stages`,
   `MeasureTheory.Measure.integrable_integral_quotientMeasure_stages`: for an integrable function,
   the inner integral of the formula exists almost everywhere and is integrable.
+* `Subgroup.measurePreserving_smul_cutoffMeasure_subgroupOf`: the unfolding hypothesis for `H₁`
+  acting on `H₂`, if the modular characters of `H₁` and `H₂` agree on `H₁`.
 * `Subgroup.lintegral_quotientMeasure_stages`, `Subgroup.integral_quotientMeasure_stages`, and the
   other results in the namespace `Subgroup`: the same for closed subgroups, under the condition on
   the modular characters.
@@ -308,6 +310,18 @@ variable {G : Type*} [Group G] {H₁ H₂ : Subgroup G}
   {ν₂ : Measure H₂} [ν₂.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν₂] [ν₂.IsOpenPosMeasure]
 
 omit [LocallyCompactSpace G] [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
+/-- **Unfolding for `H₁` acting on `H₂`.** If the modular characters of `H₁ ≤ H₂` agree on `H₁`,
+then `(b, a) ↦ a b` carries the product of the cutoff measure of `ν₂` for `H₁` and of `ν₁` to `ν₂`.
+Here `H₁` is read inside `H₂` as `H₁.subgroupOf H₂`. -/
+theorem measurePreserving_smul_cutoffMeasure_subgroupOf (h : H₁ ≤ H₂)
+    (hmod : ∀ a : H₁, modularCharacter (⟨a, h a.property⟩ : H₂) = modularCharacter a) :
+    MeasurePreserving (fun p : H₂ × H₁.subgroupOf H₂ ↦ p.2 • p.1)
+      (((measureSubgroupOf h ν₁).cutoffMeasure ν₂).prod (measureSubgroupOf h ν₁)) ν₂ := by
+  have := locallyCompactSpace_subgroupOf h
+  exact (H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
+    (modularCharacter_coe_subgroupOf h hmod)
+
+omit [LocallyCompactSpace G] [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
 /-- The inner integral `H₂ g ↦ ∫_{H₁ \ H₂} F(H₁ b g)` of integration in stages is a measurable
 function on `H₂ \ G`, for measurable `F` on `H₁ \ G` with values in `[0, ∞]`. Only the modular
 characters of `H₁` and `H₂` need to match. -/
@@ -316,17 +330,9 @@ theorem measurable_lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
     {F : orbitRel.Quotient H₁ G → ℝ≥0∞} (hF : Measurable F) :
     Measurable fun q : orbitRel.Quotient H₂ G ↦
       ∫⁻ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
-        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
-  have := locallyCompactSpace_subgroupOf h
-  let e := subgroupOfContinuousMulEquivOfLe h
-  -- The isomorphism `e` from `H₁.subgroupOf H₂` to `H₁` does not change the element of `H₂`.
-  have he (a : H₁.subgroupOf H₂) : (⟨e a, h (e a).property⟩ : H₂) = a :=
-    Subtype.ext <| by
-      rw [subgroupOfContinuousMulEquivOfLe_apply, subgroupOfEquivOfLe_apply_coe]
-  have hmod' (a : H₁.subgroupOf H₂) : modularCharacter (a : H₂) = modularCharacter a := by
-    rw [← he a, hmod, e.modularCharacter_apply]
-  exact Measure.measurable_lintegral_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure hmod') hF
+        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ :=
+  Measure.measurable_lintegral_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h hmod) hF
 
 /-- **Integration in stages for nonnegative functions**: for closed subgroups `H₁ ≤ H₂` of `G`
 whose modular characters are restrictions of that of `G`, and almost everywhere measurable `F` on
@@ -339,11 +345,9 @@ theorem lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
     {F : orbitRel.Quotient H₁ G → ℝ≥0∞} (hF : AEMeasurable F (ν₁.quotientMeasure μ)) :
     ∫⁻ q, F q ∂ν₁.quotientMeasure μ =
       ∫⁻ q, ∫⁻ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
-        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ := by
-  have := locallyCompactSpace_subgroupOf h
-  exact Measure.lintegral_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂))
+        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ :=
+  Measure.lintegral_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h (modularCharacter_mk_eq_of_le h hmod₁ hmod₂))
     (H₂.measurePreserving_smul_cutoffMeasure hmod₂) hF
 
 /-- A property that holds almost everywhere on `H₁ \ G` holds, for almost every coset `H₂ g`, at
@@ -353,11 +357,9 @@ theorem ae_ae_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
     {P : orbitRel.Quotient H₁ G → Prop} (hP : ∀ᵐ q ∂ν₁.quotientMeasure μ, P q) :
     ∀ᵐ q ∂ν₂.quotientMeasure μ, ∀ᵐ p ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂,
-      P (Quotient.mk (orbitRel H₁ G) (p.out * q.out)) := by
-  have := locallyCompactSpace_subgroupOf h
-  exact Measure.ae_ae_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂))
+      P (Quotient.mk (orbitRel H₁ G) (p.out * q.out)) :=
+  Measure.ae_ae_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h (modularCharacter_mk_eq_of_le h hmod₁ hmod₂))
     (H₂.measurePreserving_smul_cutoffMeasure hmod₂) hP
 
 variable {E : Type*} [NormedAddCommGroup E] {F : orbitRel.Quotient H₁ G → E}
@@ -370,11 +372,9 @@ theorem ae_integrable_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hF : Integrable F (ν₁.quotientMeasure μ)) :
     ∀ᵐ q ∂ν₂.quotientMeasure μ,
       Integrable (fun p ↦ F (Quotient.mk (orbitRel H₁ G) (p.out * q.out)))
-        ((measureSubgroupOf h ν₁).quotientMeasure ν₂) := by
-  have := locallyCompactSpace_subgroupOf h
-  exact Measure.ae_integrable_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂))
+        ((measureSubgroupOf h ν₁).quotientMeasure ν₂) :=
+  Measure.ae_integrable_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h (modularCharacter_mk_eq_of_le h hmod₁ hmod₂))
     (H₂.measurePreserving_smul_cutoffMeasure hmod₂) hF
 
 variable [NormedSpace ℝ E]
@@ -386,11 +386,9 @@ theorem integrable_integral_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
     (hF : Integrable F (ν₁.quotientMeasure μ)) :
     Integrable (fun q ↦ ∫ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
-      ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂) (ν₂.quotientMeasure μ) := by
-  have := locallyCompactSpace_subgroupOf h
-  exact Measure.integrable_integral_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂))
+      ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂) (ν₂.quotientMeasure μ) :=
+  Measure.integrable_integral_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h (modularCharacter_mk_eq_of_le h hmod₁ hmod₂))
     (H₂.measurePreserving_smul_cutoffMeasure hmod₂) hF
 
 /-- **Integration in stages for integrable functions**: for closed subgroups `H₁ ≤ H₂` of `G` whose
@@ -404,11 +402,9 @@ theorem integral_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hF : Integrable F (ν₁.quotientMeasure μ)) :
     ∫ q, F q ∂ν₁.quotientMeasure μ =
       ∫ q, ∫ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
-        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ := by
-  have := locallyCompactSpace_subgroupOf h
-  exact Measure.integral_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂))
+        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ :=
+  Measure.integral_quotientMeasure_stages h
+    (measurePreserving_smul_cutoffMeasure_subgroupOf h (modularCharacter_mk_eq_of_le h hmod₁ hmod₂))
     (H₂.measurePreserving_smul_cutoffMeasure hmod₂) hF
 
 end Subgroup

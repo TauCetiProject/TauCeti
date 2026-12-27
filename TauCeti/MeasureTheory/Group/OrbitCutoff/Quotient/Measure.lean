@@ -47,7 +47,10 @@ the right action of `Γ.op`.
 * `Subgroup.measurePreserving_quotient_mk_cutoffMeasure`: for a discrete subgroup acting by left
   multiplication, `π` carries `Γ.cutoffMeasure μ` to the quotient measure.
 
-Each result has an additive version.
+The first two results have additive versions. For the others, the additive form is a property of
+`MeasureTheory.Measure.addQuotientMeasure`, which is the image of the cutoff measure in `H \ X`; see
+`TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, and `QuotientMeasure/Discrete.lean` for
+the comparison with Mathlib's quotient measure.
 
 ## References
 
@@ -106,9 +109,6 @@ theorem measurePreserving_quotient_mk_cutoffMeasure :
 
 /-- The lower integral over `H \ X` by cutoffs of `F ∘ π` is the integral of `F` against the
 quotient measure, for every a.e.-measurable `F : H \ X → [0, ∞]`. -/
-@[to_additive lintegral_addCutoffMeasure_quotient_mk /-- The lower integral over `H \ X` by cutoffs
-of `F ∘ π` is the integral of `F` against the quotient measure, for every a.e.-measurable
-`F : H \ X → [0, ∞]`. -/]
 theorem lintegral_cutoffMeasure_quotient_mk {F : orbitRel.Quotient H X → ℝ≥0∞}
     (hF : AEMeasurable F ν) :
     ∫⁻ x, F (Quotient.mk _ x) ∂(count : Measure H).cutoffMeasure μ = ∫⁻ y, F y ∂ν := by
@@ -118,9 +118,6 @@ theorem lintegral_cutoffMeasure_quotient_mk {F : orbitRel.Quotient H X → ℝ�
 
 /-- `F ∘ π` is integrable over `H \ X` by cutoffs exactly when `F` is integrable for the quotient
 measure, for every a.e.-strongly measurable `F`. -/
-@[to_additive integrable_addCutoffMeasure_quotient_mk_iff /-- `F ∘ π` is integrable over `H \ X` by
-cutoffs exactly when `F` is integrable for the quotient measure, for every a.e.-strongly measurable
-`F`. -/]
 theorem integrable_cutoffMeasure_quotient_mk_iff {E : Type*} [NormedAddCommGroup E]
     {F : orbitRel.Quotient H X → E} (hF : AEStronglyMeasurable F ν) :
     Integrable (fun x ↦ F (Quotient.mk _ x)) ((count : Measure H).cutoffMeasure μ) ↔
@@ -129,9 +126,6 @@ theorem integrable_cutoffMeasure_quotient_mk_iff {E : Type*} [NormedAddCommGroup
 
 /-- The integral over `H \ X` by cutoffs of `F ∘ π` is the integral of `F` against the quotient
 measure, for every a.e.-strongly measurable `F`. -/
-@[to_additive integral_addCutoffMeasure_quotient_mk /-- The integral over `H \ X` by cutoffs of
-`F ∘ π` is the integral of `F` against the quotient measure, for every a.e.-strongly measurable
-`F`. -/]
 theorem integral_cutoffMeasure_quotient_mk {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : orbitRel.Quotient H X → E} (hF : AEStronglyMeasurable F ν) :
     ∫ x, F (Quotient.mk _ x) ∂(count : Measure H).cutoffMeasure μ = ∫ y, F y ∂ν := by
@@ -141,16 +135,12 @@ theorem integral_cutoffMeasure_quotient_mk {E : Type*} [NormedAddCommGroup E] [N
 
 /-- The preimage in `X` of a measurable set `U ⊆ H \ X` has the same measure for the cutoff measure
 as `U` for the quotient measure. -/
-@[to_additive addCutoffMeasure_preimage_quotient_mk /-- The preimage in `X` of a measurable set
-`U ⊆ H \ X` has the same measure for the cutoff measure as `U` for the quotient measure. -/]
 theorem cutoffMeasure_preimage_quotient_mk {U : Set (orbitRel.Quotient H X)}
     (hU : MeasurableSet U) :
     (count : Measure H).cutoffMeasure μ (Quotient.mk _ ⁻¹' U) = ν U :=
   (measurePreserving_quotient_mk_cutoffMeasure ν).measure_preimage hU.nullMeasurableSet
 
 /-- The volume of `H \ X` computed by cutoffs is the total mass of the quotient measure. -/
-@[to_additive addCutoffMeasure_univ_eq /-- The volume of `H \ X` computed by cutoffs is the total
-mass of the quotient measure. -/]
 theorem cutoffMeasure_univ_eq : (count : Measure H).cutoffMeasure μ univ = ν univ :=
   cutoffMeasure_preimage_quotient_mk ν MeasurableSet.univ
 
@@ -166,11 +156,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 subgroup `Γ` of a second countable locally compact Hausdorff group `G` with its Borel σ-algebra
 (`BorelSpace G`), acting by left multiplication, and a left invariant measure `μ`, the quotient
 map `π : G → Γ \ G` carries `Γ.cutoffMeasure μ` to the quotient measure `ν`. -/
-@[to_additive /-- **The cutoff measure of a discrete additive subgroup computes the quotient
-measure.** For a discrete additive subgroup `Γ` of a second countable locally compact Hausdorff
-additive group `G` with its Borel σ-algebra (`BorelSpace G`), acting by left addition, and a left
-invariant measure `μ`, the quotient map `π : G → Γ \ G` carries `Γ.addCutoffMeasure μ` to the
-quotient measure `ν`. -/]
 theorem measurePreserving_quotient_mk_cutoffMeasure (ν : Measure (orbitRel.Quotient Γ G))
     [QuotientMeasureEqMeasurePreimage μ ν] :
     MeasurePreserving (Quotient.mk (orbitRel Γ G)) (Γ.cutoffMeasure μ) ν := by

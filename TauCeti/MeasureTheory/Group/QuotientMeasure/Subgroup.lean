@@ -202,8 +202,11 @@ theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
     simp only [Subgroup.smul_def, smul_eq_mul, m]
   obtain ⟨s, -, -, hs_pos, hs_fin⟩ :=
     m.exists_subset_measure_lt_top .univ (measure_univ_pos.2 hm)
-  have h_s := congrArg (fun m' : Measure G ↦ m' s) (h_left h⁻¹)
-  simpa [← coe_nnreal_smul, ENNReal.mul_left_inj hs_pos.ne' hs_fin.ne] using h_s
+  -- Evaluate at a set `s` of positive finite measure, and cancel `m s`.
+  have h_s : (modularCharacter (h : G) : ℝ≥0∞) * m s = modularCharacter h * m s := by
+    rw [← coe_nnreal_smul_apply, ← coe_nnreal_smul_apply]
+    simpa only [coe_inv, inv_inv] using congrArg (fun m' : Measure G ↦ m' s) (h_left h⁻¹)
+  exact ENNReal.coe_inj.1 ((ENNReal.mul_left_inj hs_pos.ne' hs_fin.ne).1 h_s)
 
 omit [LocallyCompactSpace H] in
 /-- **Uniqueness of the invariant measure on `H \ G`.** Every right invariant measure on `H \ G`
