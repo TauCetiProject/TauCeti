@@ -13,8 +13,10 @@ import TauCeti.RingTheory.Nilpotent.Reduced
 
 A commutative ring `A` is *seminormal* when it is reduced and every pair `x`, `y` with
 `x ^ 2 = y ^ 3` has the form `x = z ^ 3`, `y = z ^ 2`. The element `z` is then unique.
-Seminormal rings are the local models of the rigid-analytic spaces on which the functor to diamonds
-is fully faithful.
+
+For a complete nonarchimedean field `K` over `ℚ_p`, a rigid-analytic space over `K` is seminormal
+when its rings of functions on affinoid opens are seminormal. The functor `X ↦ X^◇` from seminormal
+rigid-analytic spaces over `K` to diamonds over `Spd K` is fully faithful.
 
 ## Main definitions
 
