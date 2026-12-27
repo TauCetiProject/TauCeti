@@ -95,12 +95,15 @@ theorem Ideal.invertible_prod {A B : Type*} [CommSemiring A] [CommSemiring B] (I
     Module.Invertible (A × B) (I.prod J) := by
   let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
   let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
+  -- For these algebra structures `R → A × B` is the identity of `A × B`.
   have := Module.Invertible.prod_of_bijective (R := A × B) (A := A) (B := B)
     Function.bijective_id I J
   let e : (I × J) ≃ₗ[A × B] I.prod J :=
     { toFun x := ⟨(x.1, x.2), x.1.property, x.2.property⟩
       invFun x := (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
       map_add' _ _ := rfl
+      -- `r : A × B` acts on `I` by `r.1` and on `J` by `r.2`, by definition of `RingHom.toAlgebra`,
+      -- so `r • (x, y)` unfolds to `(r.1 * x, r.2 * y)`, the product in `A × B`.
       map_smul' _ _ := rfl
       left_inv _ := rfl
       right_inv _ := rfl }

@@ -31,6 +31,8 @@ theorem IsDerivedComplete.idealProd {I : Ideal A} {J : Ideal B} (hA : IsDerivedC
     isDerivedComplete_map_iff.1 ((Ideal.map_fst_prod I J).symm ▸ hA)
   have hJ : IsDerivedComplete (I.prod J) B :=
     isDerivedComplete_map_iff.1 ((Ideal.map_snd_prod I J).symm ▸ hB)
+  -- `r : A × B` acts on `A` by `r.1` and on `B` by `r.2`, by definition of `RingHom.toAlgebra`, so
+  -- `r • (a, b)` unfolds to `(r.1 * a, r.2 * b)`, the product in `A × B`.
   exact (hI.prod hJ).of_linearEquiv { AddEquiv.refl (A × B) with map_smul' := fun _ _ ↦ rfl }
 
 end TauCeti
