@@ -75,6 +75,20 @@ private abbrev stages (D : I ⥤ Scheme.{u}) (i : I) : (Over i)ᵒᵖᵒᵖ ⥤ 
 private abbrev stagesCone (c : Cone D) (i : I) : Cone (stages D i) :=
   ((Over.conePost D i).obj c).whisker (opOpEquivalence (Over i)).functor
 
+omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
+/-- The structure morphism of a stage over `i` is the transition morphism of `D`. -/
+private lemma stages_obj_hom (i : I) (j : (Over i)ᵒᵖᵒᵖ) :
+    ((stages D i).obj j).hom = D.map j.unop.unop.hom := rfl
+
+omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
+/-- The structure morphism of the point of `stagesCone c i` is the projection of `c` to `i`. -/
+private lemma stagesCone_pt_hom (c : Cone D) (i : I) : (stagesCone c i).pt.hom = c.π.app i := rfl
+
+omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
+/-- The projections of `stagesCone c i` are those of `c`. -/
+private lemma stagesCone_π_app_left (c : Cone D) (i : I) (j : (Over i)ᵒᵖᵒᵖ) :
+    ((stagesCone c i).π.app j).left = c.π.app j.unop.unop.left := rfl
+
 include hc in
 omit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 /-- The slice of a limit cone is a limit cone. -/
@@ -84,8 +98,9 @@ private lemma nonempty_isLimit_stagesCone (i : I) :
   exact ⟨((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i hc)).whiskerEquivalence
       (opOpEquivalence (Over i))).ofIsoLimit (Functor.mapConeWhisker _).symm⟩
 
-private instance (i : I) (j : (Over i)ᵒᵖᵒᵖ) : IsAffineHom ((stages D i).obj j).hom :=
-  inferInstanceAs (IsAffineHom (D.map j.unop.unop.hom))
+private instance (i : I) (j : (Over i)ᵒᵖᵒᵖ) : IsAffineHom ((stages D i).obj j).hom := by
+  rw [stages_obj_hom]
+  infer_instance
 
 include hc in
 /-- **Morphisms on a limit come from a stage.** For a cofiltered diagram `D` of schemes with affine
@@ -108,9 +123,11 @@ theorem exists_pullback_map_eq_of_isFinitePresentation {i : I}
   have : M'.obj.IsFinitePresentation := ‹_›
   obtain ⟨j, -, y, hy⟩ := (stages D i).exists_presheafHom_lift_of_limit_over_qcqs (stagesCone c i)
     hc' (Opposite.op (Over.mk (𝟙 i))) M' ⟨N, hN⟩ (ObjectProperty.homMk a)
-  exact ⟨j.unop.left, j.unop.hom, y.hom,
-    (qcohPseudofunctor.presheafHom_map_hom _ _ ((stagesCone c i).π.app
-      (Opposite.op j)) y).symm.trans (congrArg (·.hom) hy)⟩
+  have h := (qcohPseudofunctor.presheafHom_map_hom _ _ ((stagesCone c i).π.app
+    (Opposite.op j)) y).symm.trans (congrArg (·.hom) hy)
+  simp only [stages_obj_hom, stagesCone_π_app_left] at h
+  -- `h` is the claim, with `M`, `N` and `a` written as components of bundled objects.
+  exact ⟨j.unop.left, j.unop.hom, y.hom, h⟩
 
 include hc in
 /-- **Equal morphisms on a limit are equal at a stage.** Two morphisms `a b : M ⟶ N` of
@@ -132,16 +149,25 @@ theorem exists_pullback_map_eq_pullback_map_of_isFiniteType {i : I}
   let P := qcohPseudofunctor.presheafHom M' N'
   let x (T : Over (D.obj i)) (φ : M' ⟶ N') : P.obj (Opposite.op T) :=
     (qcohPseudofunctor.map T.hom.op.toLoc).toFunctor.map φ
+  have hx (T : Over (D.obj i)) (φ : M' ⟶ N') : (x T φ).hom = (PB T.hom).map φ.hom :=
+    qcohPseudofunctor_map_toFunctor_map_hom T.hom.op.toLoc φ
   -- The restrictions of the elements given by `a` and `b` are the pullbacks of `a` and `b`.
   have key {T W : Over (D.obj i)} (g : W ⟶ T) (φ : M' ⟶ N') : P.map g.op (x T φ) = x W φ :=
     Pseudofunctor.pullHom_map (F := qcohPseudofunctor) φ T.hom g.left W.hom (Over.w g)
-  have h' : x (stagesCone c i).pt a' = x (stagesCone c i).pt b' := ObjectProperty.hom_ext _ h
+  have h' : x (stagesCone c i).pt a' = x (stagesCone c i).pt b' := by
+    apply ObjectProperty.hom_ext
+    rw [hx, hx, stagesCone_pt_hom]
+    -- The morphisms underlying `a'` and `b'` are `a` and `b`.
+    exact h
   obtain ⟨j, f, hf⟩ := (stages D i).exists_presheafHom_eq_of_limit_over_compact (stagesCone c i)
     hc' t M' N' (x := x _ a') (y := x _ b')
       ((key _ _).trans (h'.trans (key _ _).symm))
   have hf' : x ((stages D i).obj (Opposite.op j)) a' = x _ b' :=
     (key _ _).symm.trans (hf.trans (key _ _))
-  exact ⟨j.unop.left, j.unop.hom, congrArg (·.hom) hf'⟩
+  replace hf' := congrArg (·.hom) hf'
+  simp only [hx, stages_obj_hom] at hf'
+  -- As above, `hf'` is the claim, with `a` and `b` underlying `a'` and `b'`.
+  exact ⟨j.unop.left, j.unop.hom, hf'⟩
 
 omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 /-- Morphisms with equal pullbacks to a stage have equal pullbacks to every later stage. -/
@@ -216,7 +242,8 @@ theorem exists_isIso_pullback_map {i : I} [CompactSpace (D.obj i)] {M N : (D.obj
       (Scheme.ofArrows_opens_mem_fpqcTopology U
         (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩))
       fun z ↦ (comp_iff _ g).2 (hUg z)
-  · let t : Over i := Over.mk (𝟙 i)
+  · -- The stage of `opensDiagram D i V` at `t` is the preimage of `V`, by `opensDiagram_obj`.
+    let t : Over i := Over.mk (𝟙 i)
     let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map (𝟙 i) ⁻¹ᵁ V).ι ≫ D.map (𝟙 i)
     let u' : (PB p).obj M ⟶ (PB p).obj N := (PB p).map u
     have : IsAffine ((opensDiagram D i V).obj t) := hV.preimage (D.map (𝟙 i))

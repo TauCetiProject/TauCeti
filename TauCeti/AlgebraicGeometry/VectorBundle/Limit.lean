@@ -76,7 +76,8 @@ private theorem exists_isFiniteLocallyFree_restrict {i : I} [QuasiSeparatedSpace
     (e : (PB ((c.π.app i ⁻¹ᵁ V).ι ≫ c.π.app i)).obj M ≅ SheafOfModules.free J) :
     ∃ (j : I) (f : j ⟶ i),
       Scheme.Modules.isFiniteLocallyFree _ ((PB ((D.map f ⁻¹ᵁ V).ι ≫ D.map f)).obj M) := by
-  -- Descend the isomorphism over the restricted diagram `opensDiagram D i V`, from its stage `t`.
+  -- Descend the isomorphism over the restricted diagram `opensDiagram D i V`, from its stage `t`,
+  -- which is the preimage of `V` by `opensDiagram_obj`.
   let t : Over i := Over.mk (𝟙 i)
   have : CompactSpace ((opensDiagram D i V).obj t) :=
     isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ V.isOpen hV)
@@ -178,6 +179,7 @@ theorem exists_isFiniteLocallyFree_pullback {i : I} [CompactSpace (D.obj i)]
       (Scheme.Modules.isFiniteLocallyFree_pullback h hg))
     (fun _ ↦ Scheme.Modules.isFiniteLocallyFree_pullback_of_forall_exists_open M) hM
     fun V hV hπ ↦ ?_
+  -- The stage of `opensDiagram D i V` at `𝟙 i` is the preimage of `V`, by `opensDiagram_obj`.
   have : IsAffine ((opensDiagram D i V).obj (Over.mk (𝟙 i))) := hV.preimage (D.map (𝟙 i))
   exact (isLimitOpensCone D c hc i V).exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace
     _ M hπ

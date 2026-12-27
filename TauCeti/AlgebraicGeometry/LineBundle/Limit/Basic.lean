@@ -168,6 +168,8 @@ theorem exists_pullback_map_eq_of_isLimit {i : I} [CompactSpace (F.obj i)]
     {M N : InvertibleSheaf (F.obj i)} {a b : M ⟶ N}
     (hab : (pullback (c.π.app i)).map a = (pullback (c.π.app i)).map b) :
     ∃ (j : I) (f : j ⟶ i), (pullback (F.map f)).map a = (pullback (F.map f)).map b := by
+  -- The module underlying `InvertibleSheaf.pullback` is the pullback of the underlying module by
+  -- definition (`InvertibleSheaf.pullback_obj_obj`), and likewise for morphisms.
   obtain ⟨j, f, hf⟩ := hc.exists_pullback_map_eq_pullback_map_of_isFiniteType (a := a.hom)
     (b := b.hom) (congrArg (·.hom) hab)
   exact ⟨j, f, ObjectProperty.hom_ext _ hf⟩
@@ -211,6 +213,8 @@ theorem exists_pullback_map_eq_of_invertibleSheaf {I : Type u} [Category.{u} I] 
       let e := Scheme.Modules.pullbackComp (c.π.app j) (D.map f) ≪≫
         Scheme.Modules.pullbackCongr (c.w f)
       e.inv.app L.obj ≫ ((PB (c.π.app j)).map b).hom ≫ e.hom.app M.obj = a.hom := by
+  -- The module underlying `InvertibleSheaf.pullback` is the pullback of the underlying module by
+  -- definition (`InvertibleSheaf.pullback_obj_obj`), and likewise for morphisms.
   obtain ⟨j, f, b, hb⟩ := hc.exists_pullback_map_eq_of_isFinitePresentation L.obj M.obj a.hom
   exact ⟨j, f, ObjectProperty.homMk b, hb⟩
 
@@ -237,6 +241,8 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (i : I)
   obtain ⟨j, f, M, hM, ⟨e⟩⟩ := hc.exists_pullback_obj_iso_of_forall_rank_eq i
     ((InvertibleSheaf.toFiniteLocallyFree _).obj L)
     (InvertibleSheaf.rank_toFiniteLocallyFree_apply L)
+  -- The module underlying a pullback of `M` is the pullback of `M.obj`, by definition
+  -- (`InvertibleSheaf.pullback_obj_obj`).
   exact ⟨j, f, ⟨M.obj, M.isInvertible_iff_forall_rank_eq_one.mpr hM⟩, ⟨ObjectProperty.isoMk _
     (((FiniteLocallyFreeSheaf.pullbackCompιIso _).app M).symm ≪≫ (ObjectProperty.ι _).mapIso e)⟩⟩
 
@@ -410,6 +416,8 @@ theorem exists_lineBundleClass_pullback_eq_pullback (hc : IsLimit c) {i : I}
   obtain ⟨K, rfl⟩ := LineBundleClass.mk_surjective a
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective b
   simp only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff] at hab ⊢
+  -- The modules underlying the pullbacks of `K` and `L` are the pullbacks of `K.obj` and `L.obj`,
+  -- by definition (`InvertibleSheaf.pullback_obj_obj`).
   exact hc.exists_nonempty_pullback_iso_of_isFinitePresentation (M := K.obj) (N := L.obj) hab.some
 
 /-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
