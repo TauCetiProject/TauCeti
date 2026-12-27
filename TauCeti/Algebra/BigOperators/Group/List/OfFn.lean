@@ -8,17 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
-import TauCeti.Data.List.OfFn
 
 /-!
-# Products of tuples with one entry appended, removed or changed
+# Products of tuples with one entry appended or changed
 
-This file complements the `OfFn` section of `TauCeti.Algebra.BigOperators.Group.List` with three
+This file complements the `OfFn` section of `TauCeti.Algebra.BigOperators.Group.List` with two
 facts about the ordered product `(List.ofFn g).prod` of a tuple `g` in a monoid:
 
 * appending an entry `a` multiplies the product on the right by `a` (`List.prod_ofFn_snoc`);
-* removing an entry has the same effect on the product as replacing it by `1`
-  (`List.prod_ofFn_removeNth`);
 * multiplying one entry on the left by an element `z` commuting with all earlier entries multiplies
   the product on the left by `z` (`List.prod_ofFn_update_mul`).
 -/
@@ -36,25 +33,6 @@ theorem prod_ofFn_snoc {n : ℕ} (g : Fin n → M) (a : M) :
     (ofFn (Fin.snoc (α := fun _ ↦ M) g a)).prod = (ofFn g).prod * a := by
   rw [ofFn_succ', prod_concat]
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
-
-/-- **Removing an entry** of a tuple has the same effect on its ordered product as replacing the
-entry by `1`. -/
-@[to_additive /-- **Removing an entry** of a tuple has the same effect on its ordered sum as
-replacing the entry by `0`. -/]
-theorem prod_ofFn_removeNth {n : ℕ} (i : Fin (n + 1)) (g : Fin (n + 1) → M) :
-    (ofFn (i.removeNth g)).prod = (ofFn (Function.update g i 1)).prod := by
-  have hi : (i : ℕ) < (ofFn (Function.update g i 1)).length := by
-    rw [length_ofFn]
-    exact i.isLt
-  have hi1 : (ofFn (Function.update g i 1))[(i : ℕ)] = 1 := by
-    rw [List.getElem_ofFn, Fin.eta, Function.update_self]
-  have h := mul_prod_eraseIdx hi fun a _ ↦ by
-    rw [hi1]
-    exact Commute.one_left a
-  rw [hi1, one_mul, eraseIdx_ofFn] at h
-  rw [← h]
-  congr 2 with k
-  rw [Function.update_of_ne (Fin.succAbove_ne i k), Fin.removeNth_apply]
 
 /-- **Multiplying one entry by a commuting element.** If `z` commutes with the entries of `g`
 before `gᵢ`, replacing `gᵢ` by `z gᵢ` multiplies the ordered product of `g` on the left by `z`. -/

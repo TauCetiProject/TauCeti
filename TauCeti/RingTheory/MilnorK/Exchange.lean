@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Algebra.BigOperators.Group.List.OfFn
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.List.OfFn
 
 /-!
 # The exchange identity for Milnor symbols
@@ -17,8 +16,9 @@ Over a field `F`, let `a₁, …, aₙ` and `l₁, …, lₙ` be units, the `l�
 identity expresses the difference `{l₁ a₁, …, lₙ aₙ} - {a₁, …, aₙ}` of Milnor symbols through
 symbols in the differences `lₖ - lᵢ`. The classes `⟨a₁, …, aₙ⟩` in the coinvariants of the top
 homology of the complex of frames of `Fⁿ` satisfy the same relation
-(`TauCeti.topFrameClass_mul_sub_topFrameClass`), which gives Suslin's homomorphism from these
-coinvariants to Milnor K-theory.
+(`TauCeti.topFrameClass_mul_sub_topFrameClass`). If `F` is infinite or `n ≤ 1`, these are all the
+relations between the classes, which gives Suslin's homomorphism from the coinvariants to Milnor
+K-theory.
 
 ## Main results
 
@@ -41,33 +41,26 @@ namespace MilnorK
 
 variable {F : Type*} [Field F]
 
-/-- The symbol of the tuple `f` with its `i`-th entry omitted, as a product of `n` factors the
-`i`-th of which is `1`. -/
+/-- The symbol of the tuple `f` with its `i`-th entry omitted. -/
 private def omitSymbol {n : ℕ} (i : Fin n) (f : Fin n → Fˣ) : MilnorK F :=
-  (List.ofFn (Function.update (fun k ↦ ofUnit (f k)) i 1)).prod
+  symbol ((List.ofFn f).eraseIdx i)
+
+private theorem omitSymbol_castSucc {n : ℕ} (i : Fin n) (f : Fin (n + 1) → Fˣ) :
+    omitSymbol i.castSucc f = omitSymbol i (fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
+  rw [omitSymbol, omitSymbol, List.ofFn_succ', List.concat_eq_append, Fin.val_castSucc,
+    List.eraseIdx_append_of_lt_length (by simp), symbol_append, symbol_singleton]
+
+private theorem omitSymbol_last {n : ℕ} (f : Fin (n + 1) → Fˣ) :
+    omitSymbol (Fin.last n) f = symbol (List.ofFn fun k ↦ f k.castSucc) := by
+  simp only [omitSymbol, List.eraseIdx_ofFn, Fin.succAbove_last]
 
 private theorem symbol_ofFn_removeNth_snoc {n : ℕ} (i : Fin n) (f : Fin n → Fˣ) (x : Fˣ) :
     symbol (List.ofFn (i.castSucc.removeNth (Fin.snoc f x : Fin (n + 1) → Fˣ))) =
       omitSymbol i f * ofUnit x := by
-  have h : ofUnit ∘ i.castSucc.removeNth (Fin.snoc f x : Fin (n + 1) → Fˣ) =
-      i.castSucc.removeNth
-        (Fin.snoc (fun k ↦ ofUnit (f k)) (ofUnit x) : Fin (n + 1) → MilnorK F) :=
-    (Fin.removeNth_comp ofUnit i.castSucc _).symm.trans
-      (congrArg i.castSucc.removeNth (Fin.comp_snoc ofUnit f x))
-  rw [symbol_def, List.map_ofFn, h, List.prod_ofFn_removeNth, ← Fin.snoc_update,
-    List.prod_ofFn_snoc, omitSymbol]
-
-private theorem omitSymbol_castSucc {n : ℕ} (i : Fin n) (f : Fin (n + 1) → Fˣ) :
-    omitSymbol i.castSucc f = omitSymbol i (fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
-  rw [omitSymbol, omitSymbol, ← List.prod_ofFn_snoc, Fin.snoc_update]
-  congr 3
-  exact (Fin.snoc_init_self fun k ↦ ofUnit (f k)).symm
-
-private theorem omitSymbol_last {n : ℕ} (f : Fin (n + 1) → Fˣ) :
-    omitSymbol (Fin.last n) f = symbol (List.ofFn fun k ↦ f k.castSucc) := by
-  rw [omitSymbol, ← List.prod_ofFn_removeNth, Fin.removeNth_last, symbol_def, List.map_ofFn,
-    Function.comp_def]
-  congr 2
+  have h := omitSymbol_castSucc i (Fin.snoc f x : Fin (n + 1) → Fˣ)
+  simp only [Fin.snoc_castSucc, Fin.snoc_last] at h
+  rw [← h, omitSymbol, List.eraseIdx_ofFn]
+  exact congrArg (fun g ↦ symbol (List.ofFn g)) (funext fun _ ↦ Fin.removeNth_apply ..)
 
 /-- Let `f` be a tuple with last entry `b e` and let `s` be the symbol of its other entries, the
 `i`-th one omitted. For `d = x - y` and `e = y - x`, the symbol of `f` with its `i`-th entry
@@ -85,7 +78,7 @@ private theorem omitSymbol_castSucc_mul_ofUnit {n : ℕ} (i : Fin n) (f : Fin (n
   rw [hx, hy]
   noncomm_ring
 
-/-- The exchange identity, with the omitted entries written as factors `1`. -/
+/-- The exchange identity, with the omissions written as `omitSymbol`. -/
 private theorem symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol {n : ℕ} (a l : Fin n → Fˣ)
     (u : Fin n → Fin n → Fˣ) (hu : ∀ i k, k ≠ i → (u i k : F) = l k - l i) :
     symbol (List.ofFn (l * a)) - symbol (List.ofFn a) =
@@ -134,8 +127,9 @@ where the `i`-th entry `aᵢ (lᵢ - lᵢ)` is omitted from the `i`-th term and 
 Here the index `i : Fin n` starts at `0`, which changes the sign to `(-1) ^ (n + 1 + i)`, and
 `u i k` is the unit `lₖ - lᵢ`; the values `u i i` do not matter.
 
-These are the relations between the classes `⟨a₁, …, aₙ⟩` in the coinvariants of the top homology of
-the complex of frames of `Fⁿ`, see `TauCeti.topFrameClass_mul_sub_topFrameClass`. -/
+The classes `⟨a₁, …, aₙ⟩` in the coinvariants of the top homology of the complex of frames of `Fⁿ`
+satisfy the same relations, see `TauCeti.topFrameClass_mul_sub_topFrameClass`. If `F` is infinite or
+`n ≤ 1`, these are all the relations between them, see `TauCeti.topFrameCoinvariantsLift`. -/
 theorem symbol_ofFn_mul_sub_symbol_ofFn {n : ℕ} (a l : Fin n → Fˣ) (u : Fin n → Fin n → Fˣ)
     (hu : ∀ i k, k ≠ i → (u i k : F) = l k - l i) :
     symbol (List.ofFn (l * a)) - symbol (List.ofFn a) =
