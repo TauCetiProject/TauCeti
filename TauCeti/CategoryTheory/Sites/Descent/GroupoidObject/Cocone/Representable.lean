@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Representable
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
+public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
@@ -210,15 +210,15 @@ noncomputable def descentIso :
         (objApp h (a := .mk (op U)) (hX.homEquiv (𝟙 U))) ≅
       (H.map (targetHom hX hR).op.toLoc).toFunctor.obj
         (objApp h (a := .mk (op U)) (hX.homEquiv (𝟙 U))) :=
-  (restrictIso hX h (sourceHom hX hR)).symm ≪≫
+  (hX.objAppIso h (sourceHom hX hR)).symm ≪≫
     asIso (arrowApp β.hom (a := .mk (op V)) (hR.homEquiv (𝟙 V)) (homEquiv_sourceHom hX hR).symm
-      (homEquiv_targetHom hX hR).symm) ≪≫ restrictIso hX h (targetHom hX hR)
+      (homEquiv_targetHom hX hR).symm) ≪≫ hX.objAppIso h (targetHom hX hR)
 
 /-- The definition of `descentIso`, whose body is not exposed. -/
 lemma descentIso_hom :
-    (descentIso hX hR β).hom = (restrictIso hX h (sourceHom hX hR)).inv ≫
+    (descentIso hX hR β).hom = (hX.objAppIso h (sourceHom hX hR)).inv ≫
       arrowApp β.hom (a := .mk (op V)) (hR.homEquiv (𝟙 V)) (homEquiv_sourceHom hX hR).symm
-        (homEquiv_targetHom hX hR).symm ≫ (restrictIso hX h (targetHom hX hR)).hom :=
+        (homEquiv_targetHom hX hR).symm ≫ (hX.objAppIso h (targetHom hX hR)).hom :=
   (rfl)
 
 /-- The pullback of `descentIso` along `f : T ⟶ V` is the component of the modification at the arrow
@@ -228,8 +228,8 @@ lemma pullHom_descentIso {T : C}
     (hx' : G.s.app _ (hR.homEquiv f) = hX.homEquiv x)
     (hy' : G.t.app _ (hR.homEquiv f) = hX.homEquiv y) :
     pullHom (descentIso hX hR β).hom f x y hx hy =
-      (restrictIso hX h x).inv ≫ arrowApp β.hom (a := .mk (op T)) (hR.homEquiv f) hx' hy' ≫
-        (restrictIso hX h y).hom := by
+      (hX.objAppIso h x).inv ≫ arrowApp β.hom (a := .mk (op T)) (hR.homEquiv f) hx' hy' ≫
+        (hX.objAppIso h y).hom := by
   have aux {D : Type _} [Category D] {X X₁ S T Y₁ Y : D} (a : X ≅ X₁) (b : X₁ ≅ S) {φ : S ⟶ T}
       (d : Y₁ ≅ T) (e : Y ≅ Y₁) {k : X ⟶ Y} (w : (a.hom ≫ b.hom) ≫ φ = k ≫ e.hom ≫ d.hom) :
       b.hom ≫ φ ≫ d.inv = a.inv ≫ k ≫ e.hom := by
@@ -244,12 +244,12 @@ lemma pullHom_descentIso {T : C}
   have qt : hX.homEquiv y = G.X.map f.op.toLoc.as (hX.homEquiv (targetHom hX hR)) := by
     rw [← hy]
     exact hX.homEquiv_comp f _
-  refine aux (restrictIso hX h x) ((Cat.Hom.toNatIso (H.mapComp' _ _ _ ls)).app _)
-    ((Cat.Hom.toNatIso (H.mapComp' _ _ _ lt)).app _) (restrictIso hX h y) ?_
+  refine aux (hX.objAppIso h x) ((Cat.Hom.toNatIso (H.mapComp' _ _ _ ls)).app _)
+    ((Cat.Hom.toNatIso (H.mapComp' _ _ _ lt)).app _) (hX.objAppIso h y) ?_
   refine (congrArg (· ≫ _)
-    (restrictIso_hom_comp_mapComp' hX h (sourceHom hX hR) f x ls qs)).trans ?_
+    (hX.objAppIso_hom_comp_mapComp' h (sourceHom hX hR) f x ls qs)).trans ?_
   refine Eq.trans ?_
-    (congrArg (_ ≫ ·) (restrictIso_hom_comp_mapComp' hX h (targetHom hX hR) f y lt qt)).symm
+    (congrArg (_ ≫ ·) (hX.objAppIso_hom_comp_mapComp' h (targetHom hX hR) f y lt qt)).symm
   rw [Category.assoc, Category.assoc, ← Functor.map_comp, descentIso_hom, Iso.hom_inv_id_assoc,
     Functor.map_comp, ← reassoc_of% (arrowApp_map β.hom f.op.toLoc (hR.homEquiv (𝟙 V))
       (homEquiv_sourceHom hX hR).symm (homEquiv_targetHom hX hR).symm),
@@ -361,9 +361,9 @@ lemma descentIso_comp_map_modApp_iff :
           cellApp c'.iso.hom (a := .mk (op V)) (hR.homEquiv (𝟙 V)) := by
   rw [← arrowApp_comp_modApp_iff M (a := .mk (op V)) (hR.homEquiv (𝟙 V))
       (homEquiv_sourceHom hX hR).symm (homEquiv_targetHom hX hR).symm,
-    ← cancel_epi (restrictIso hX c.hom (sourceHom hX hR)).hom, descentIso_hom, descentIso_hom]
+    ← cancel_epi (hX.objAppIso c.hom (sourceHom hX hR)).hom, descentIso_hom, descentIso_hom]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [← modApp_comp_restrictIso_hom, ← modApp_comp_restrictIso_hom_assoc, Iso.hom_inv_id_assoc,
+  rw [← hX.modApp_comp_objAppIso_hom, ← hX.modApp_comp_objAppIso_hom_assoc, Iso.hom_inv_id_assoc,
     ← Category.assoc, ← Category.assoc, cancel_mono]
 
 end Hom
@@ -413,7 +413,7 @@ instance essSurj_toDescentDatum : (toDescentDatum.{w'} hX hR H).EssSurj where
     let ε : objApp h (a := .mk (op V)) (G.s.app _ (hR.homEquiv (𝟙 V))) ≅
         objApp h (a := .mk (op V)) (G.t.app _ (hR.homEquiv (𝟙 V))) :=
       objAppMapIso h (a := .mk (op V)) (homEquiv_sourceHom hX hR).symm ≪≫
-        restrictIso hX h (sourceHom hX hR) ≪≫ φ ≪≫ (restrictIso hX h (targetHom hX hR)).symm ≪≫
+        hX.objAppIso h (sourceHom hX hR) ≪≫ φ ≪≫ (hX.objAppIso h (targetHom hX hR)).symm ≪≫
           objAppMapIso h (a := .mk (op V)) (homEquiv_targetHom hX hR)
     let β : ofPresheafMap.{w'} G.s ≫ h ≅ ofPresheafMap.{w'} G.t ≫ h :=
       (evaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).preimageIso ε

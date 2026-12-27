@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
 
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
+
 /-!
 # The 2-Yoneda lemma for representable presheaves
 
@@ -29,6 +31,11 @@ comparisons of `F`.
 For the pseudofunctor underlying a stack in groupoids over schemes this is the identification of
 morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaining automorphisms.
 
+The lemma is also stated for a presheaf `P` which is represented by an object `U` without being
+equal to `yoneda.obj U`, such as the presheaves of objects and of arrows of the groupoid of a group
+action: evaluation at the universal section of `P` over `U` is an equivalence
+(`Pseudofunctor.StrongTrans.isEquivalence_evaluation`).
+
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.yonedaPullbackObj`: the strong transformation
@@ -40,6 +47,11 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
   (`CategoryTheory.Pseudofunctor.StrongTrans.evaluation`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
   up to isomorphism from a representable is detected on the fibre.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_evaluation`: evaluation at the universal
+  section of a representable presheaf is an equivalence.
+* `CategoryTheory.Functor.RepresentableBy.objAppIso`: for a presheaf represented by `U`, the value
+  of a strong transformation at the section given by `f : T ⟶ U` is the restriction along `f` of its
+  value at the universal section.
 
 ## References
 
@@ -408,4 +420,86 @@ theorem StrongTrans.exists_comp_iso_iff_essImage
     exact ⟨(yonedaEquiv F T).inverse.obj x, ⟨(yonedaEquiv G T).functor.preimageIso
       ((f.app (.mk (op T))).toFunctor.mapIso ((yonedaEquiv F T).counitIso.app x) ≪≫ e)⟩⟩
 
+/-- **The 2-Yoneda lemma for representable presheaves** (Stacks, Lemma 004B): if `U` represents
+`P`, evaluation at the universal section of `P` over `U` is an equivalence from the category of
+strong transformations from the discrete pseudofunctor of `P` to `H`, to the fibre `H(U)`. -/
+theorem StrongTrans.isEquivalence_evaluation {P : Cᵒᵖ ⥤ Type v} {U : C}
+    (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}) (hP : P.RepresentableBy U) :
+    (evaluation.{w'} H (a := .mk (op U)) (hP.homEquiv (𝟙 U))).IsEquivalence := by
+  let i := ofPresheafMap.{w'} hP.toIso.hom
+  have (T : LocallyDiscrete Cᵒᵖ) : (i.app T).toFunctor.IsEquivalence :=
+    (isEquivalence_ofPresheafMap_app_iff _ T).2 ((hP.toIso.app T.as).toEquiv.bijective)
+  have : (precomp H i).IsEquivalence := i.equivalenceOfIsEquivalence.isEquivalence_precomp H
+  have : (evaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
+    yonedaEquiv_functor H U ▸ (yonedaEquiv H U).isEquivalence_functor
+  have hi : hP.toIso.hom.app (op U) (𝟙 U) = hP.homEquiv (𝟙 U) := by
+    simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
+  rw [← hi]
+  exact Functor.isEquivalence_of_iso
+    (precompCompEvaluationIso H hP.toIso.hom (a := .mk (op U)) (𝟙 U))
+
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Functor.RepresentableBy
+
+open Opposite Bicategory Pseudofunctor Pseudofunctor.StrongTrans
+
+variable {C : Type u} [Category.{v} C] {P : Cᵒᵖ ⥤ Type v} {U : C}
+  {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}}
+  (hP : P.RepresentableBy U) (h : ofPresheaf.{w'} P ⟶ H) {T T' : C}
+
+/-- If `U` represents `P`, the value of a strong transformation `h` at the section of `P` given by
+`f : T ⟶ U` is the restriction along `f` of its value at the universal section. -/
+@[no_expose]
+noncomputable def objAppIso (f : T ⟶ U) :
+    objApp h (a := .mk (op T)) (hP.homEquiv f) ≅
+      (H.map f.op.toLoc).toFunctor.obj (objApp h (a := .mk (op U)) (hP.homEquiv (𝟙 U))) :=
+  objAppMapIso h (a := .mk (op T)) (y := P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)))
+      (hP.homEquiv_eq f) ≪≫
+    StrongTrans.objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))
+
+/-- The isomorphism `objAppIso` identifies the section given by `f` with a restriction, and then
+compares with restriction. The equality `p` of sections is `hP.homEquiv_eq f`, with `f` regarded as
+a `1`-morphism of `LocallyDiscrete Cᵒᵖ`. -/
+lemma objAppIso_hom (f : T ⟶ U)
+    (p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :
+    (hP.objAppIso h f).hom = objAppMap h (a := .mk (op T)) p ≫
+      (StrongTrans.objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))).hom :=
+  (rfl)
+
+/-- The isomorphisms `objAppIso` are natural for modifications. -/
+@[reassoc]
+lemma modApp_comp_objAppIso_hom {h h' : ofPresheaf.{w'} P ⟶ H} (m : h ⟶ h') (f : T ⟶ U) :
+    modApp m (a := .mk (op T)) (hP.homEquiv f) ≫ (hP.objAppIso h' f).hom =
+      (hP.objAppIso h f).hom ≫
+        (H.map f.op.toLoc).toFunctor.map (modApp m (a := .mk (op U)) (hP.homEquiv (𝟙 U))) := by
+  have p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  rw [hP.objAppIso_hom h f p, hP.objAppIso_hom h' f p, modApp_comp_objAppMap_assoc,
+    Category.assoc, StrongTrans.modApp_comp_objAppIso_hom]
+
+/-- The isomorphisms `objAppIso` are compatible with composition: the comparison along
+`gf = g ≫ f` is the comparison of `h` with restriction along `g`, followed by the restriction along
+`g` of the comparison along `f`. -/
+@[reassoc]
+lemma objAppIso_hom_comp_mapComp' (f : T ⟶ U) (g : T' ⟶ T) (gf : T' ⟶ U)
+    (hgf : f.op.toLoc ≫ g.op.toLoc = gf.op.toLoc)
+    (p : hP.homEquiv gf = P.map g.op.toLoc.as (hP.homEquiv f)) :
+    (hP.objAppIso h gf).hom ≫ (H.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+        hgf).hom.toNatTrans.app (objApp h (a := .mk (op U)) (hP.homEquiv (𝟙 U))) =
+      objAppMap h (a := .mk (op T')) p ≫ (StrongTrans.objAppIso h g.op.toLoc (hP.homEquiv f)).hom ≫
+        (H.map g.op.toLoc).toFunctor.map (hP.objAppIso h f).hom := by
+  obtain rfl : g ≫ f = gf := congrArg (fun k ↦ k.as.unop) hgf
+  have pf : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  have pgf : hP.homEquiv (g ≫ f) = P.map (g ≫ f).op.toLoc.as (hP.homEquiv (𝟙 U)) :=
+    hP.homEquiv_eq (g ≫ f)
+  rw [hP.objAppIso_hom h f pf, hP.objAppIso_hom h (g ≫ f) pgf, Functor.map_comp,
+    ← objAppMap_comp_objAppIso_hom_assoc, objAppMap_trans_assoc, Category.assoc]
+  have q : P.map (f.op.toLoc ≫ g.op.toLoc).as (hP.homEquiv (𝟙 U)) =
+      P.map g.op.toLoc.as (P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :=
+    pgf.symm.trans (p.trans (congrArg (P.map g.op.toLoc.as) pf))
+  have key := objAppIso_comp_hom_comp_mapComp h f.op.toLoc g.op.toLoc (hP.homEquiv (𝟙 U)) q
+  rw [← mapComp'_eq_mapComp] at key
+  refine (congrArg (_ ≫ ·) key).trans ?_
+  exact objAppMap_trans_assoc h _ q _
+
+end CategoryTheory.Functor.RepresentableBy

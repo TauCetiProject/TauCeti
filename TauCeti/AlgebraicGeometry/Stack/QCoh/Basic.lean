@@ -194,6 +194,13 @@ lemma evaluationMapIso_hom_app (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk
     (evaluationMapIso f x).hom.app F = (F.restrictIso f x).hom :=
   (rfl)
 
+/-- The components of the inverse of `evaluationMapIso` are the inverses of the restriction
+isomorphisms. -/
+@[simp]
+lemma evaluationMapIso_inv_app (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (evaluationMapIso f x).inv.app F = (F.restrictIso f x).inv :=
+  (rfl)
+
 end Value
 
 section Pullback
@@ -240,6 +247,13 @@ lemma valueMap_pullbackId_hom_app (F : QCoh X) (T : Scheme.{u})
     (valueMap ((pullbackId X).hom.app F) T).app x = 𝟙 _ :=
   (rfl)
 
+/-- The components of the inverse of `pullbackId` are identities. -/
+@[simp]
+lemma valueMap_pullbackId_inv_app (F : QCoh X) (T : Scheme.{u})
+    (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackId X).inv.app F) T).app x = 𝟙 _ :=
+  (rfl)
+
 /-- Pullback along a composite is the composite of the pullbacks. -/
 def pullbackComp (f : Hom X Y) (g : Hom Y Z) :
     pullback (Pseudofunctor.StrongTrans.vcomp f g) ≅ pullback g ⋙ pullback f :=
@@ -250,6 +264,13 @@ def pullbackComp (f : Hom X Y) (g : Hom Y Z) :
 lemma valueMap_pullbackComp_hom_app (f : Hom X Y) (g : Hom Y Z) (F : QCoh Z) (T : Scheme.{u})
     (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (valueMap ((pullbackComp f g).hom.app F) T).app x = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of `pullbackComp` are identities. -/
+@[simp]
+lemma valueMap_pullbackComp_inv_app (f : Hom X Y) (g : Hom Y Z) (F : QCoh Z) (T : Scheme.{u})
+    (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackComp f g).inv.app F) T).app x = 𝟙 _ :=
   (rfl)
 
 /-- Isomorphic morphisms of stacks have isomorphic pullback functors. -/
@@ -264,6 +285,15 @@ lemma valueMap_pullbackCongr_hom_app {f g : X.toSchPseudofunctor ⟶ Y.toSchPseu
     (e : f ≅ g) (F : QCoh Y) (T : Scheme.{u}) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (valueMap ((pullbackCongr e).hom.app F) T).app x =
       (F.value T).map ((e.hom.as.app (.mk (op T))).toNatTrans.app x) :=
+  (rfl)
+
+/-- The component of the inverse of `pullbackCongr e` at `F` and `x` is the value of `F` at the
+isomorphism `g x ≅ f x` given by the inverse of `e`. -/
+@[simp]
+lemma valueMap_pullbackCongr_inv_app {f g : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+    (e : f ≅ g) (F : QCoh Y) (T : Scheme.{u}) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackCongr e).inv.app F) T).app x =
+      (F.value T).map ((e.inv.as.app (.mk (op T))).toNatTrans.app x) :=
   (rfl)
 
 /-- Pullback along an equivalence of stacks is an equivalence of categories. -/
