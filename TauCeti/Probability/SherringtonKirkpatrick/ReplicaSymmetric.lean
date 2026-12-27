@@ -237,8 +237,7 @@ theorem rsMap_dirac_zero_lt_self (hβ : |β| ≤ 1) (hq : 0 < q) : rsMap β (.di
     (integrable_pow_gaussianReal 0 1 2).const_mul q
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
   have hlt : ∀ᵐ z ∂gaussianReal 0 1, tanh (β * z * √q) ^ 2 < q * z ^ 2 := by
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with z hz
-    have hz : z ≠ 0 := mem_compl_singleton_iff.1 hz
+    filter_upwards [(gaussianReal 0 1).ae_ne 0] with z hz
     rcases eq_or_ne β 0 with rfl | hβ₀
     · simpa using (by positivity : 0 < q * z ^ 2)
     · refine (tanh_sq_lt_sq (by positivity)).trans_le ?_

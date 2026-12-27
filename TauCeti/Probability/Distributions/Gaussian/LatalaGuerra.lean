@@ -104,8 +104,8 @@ theorem integral_gaussianReal_comp_mul_mul_add_lt (hfe : f.Even) (hfm : Monotone
       simp [hh]
     · have := nullSingletonClass_gaussianReal (μ := 0) (v := .mk (w ^ 2) (sq_nonneg w))
         (by simpa [← NNReal.coe_ne_zero] using hw)
-      filter_upwards [compl_mem_ae_iff.2 (measure_singleton (-h / c))] with y hy h₀
-      refine Set.mem_compl_singleton_iff.1 hy ((eq_div_iff hc₀).2 ?_)
+      filter_upwards [Measure.ae_ne _ (-h / c)] with y hy h₀
+      refine hy ((eq_div_iff hc₀).2 ?_)
       rw [smul_eq_mul] at h₀
       linarith
   have hmeas₁ : Measurable fun y ↦ f (h + y) := by fun_prop

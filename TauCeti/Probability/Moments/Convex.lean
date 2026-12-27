@@ -207,10 +207,7 @@ theorem deriv_cgf_pos [NeZero μ] (hX : ∀ᵐ ω ∂μ, 0 < X ω) {t : ℝ}
   rw [deriv_cgf ht]
   refine div_pos ?_ (mgf_pos_iff.2 (interior_subset ht))
   have hpos : ∀ᵐ ω ∂μ, 0 < X ω * exp (t * X ω) := hX.mono fun _ h ↦ mul_pos h (exp_pos _)
-  refine (integral_pos_iff_support_of_nonneg_ae (hpos.mono fun _ h ↦ h.le) hint).2 ?_
-  refine (measure_mono_ae (s := univ) (hpos.mono fun _ h _ ↦ h.ne')).trans_lt' ?_
-  rw [Measure.measure_univ_pos]
-  exact NeZero.ne μ
+  simpa using integral_strict_mono_ae (integrable_zero _ _ _) hint hpos
 
 /-- If the random variable is integrable and has an exponential moment at a positive rate,
 the right derivative of its moment-generating function at zero is its mean. This does not
