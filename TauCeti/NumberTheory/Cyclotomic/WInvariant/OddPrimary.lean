@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
-public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible

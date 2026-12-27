@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
 import Mathlib.NumberTheory.Cyclotomic.Gal
+import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 
 /-!
 # Checks for the primary parts of `w_i(ℚ)`
