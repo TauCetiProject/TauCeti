@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 
 /-!
 # Weierstrass function fields under constant field extension

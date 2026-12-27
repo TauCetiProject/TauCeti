@@ -5,31 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RingTheory.MilnorK.Galois
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 
 /-!
-# The Galois action on Milnor K-theory and the transfer
+# The transfer on Milnor K-theory of a Galois extension
 
 Let `E / F` be a finite Galois extension of fields with group `G`. The group `G` acts on `K_nᴹ(E)`
-by functoriality, and the restriction `res : K_nᴹ(F) → K_nᴹ(E)` has invariant values. For a list
-`l` that generates `E / F`, the tower transfer `N_l : K_nᴹ(E) → K_nᴹ(F)`
-(`TauCeti.MilnorK.towerTransfer`) satisfies
+by functoriality (`TauCeti.MilnorK.degreeRepresentation`). For a list `l` that generates `E / F`,
+the tower transfer `N_l : K_nᴹ(E) → K_nᴹ(F)` (`TauCeti.MilnorK.towerTransfer`) and the restriction
+`res : K_nᴹ(F) → K_nᴹ(E)` satisfy
 
 `N_l ∘ res = |G|` and `res ∘ N_l = Σ_{σ ∈ G} σ`.
 
 These are the two identities behind Galois descent for Milnor K-groups up to torsion killed by
-`|G|`. The second does not involve `l`.
-
-## Main definitions
-
-* `TauCeti.MilnorK.degreeRepresentation F E n`: the action of `E ≃ₐ[F] E` on `K_nᴹ(E)`, for an
-  algebra `E` over a commutative semiring `F`.
+`|G|`. The first is `TauCeti.MilnorK.towerTransfer_degreeMap_algebraMap`, which holds for every
+finite extension with the degree in place of `|G|`; the second is proved here, and its right-hand
+side does not involve `l`.
 
 ## Main results
 
-* `TauCeti.MilnorK.degreeMap_algEquiv_degreeMap_algebraMap`: the image of `K_nᴹ(F)` is fixed.
-* `TauCeti.MilnorK.towerTransfer_comp_degreeMap_algebraMap`: `N_l ∘ res = |G|`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_comp_towerTransfer`: `res ∘ N_l = Σ_σ σ`.
 
 ## References
@@ -40,51 +35,14 @@ These are the two identities behind Galois descent for Milnor K-groups up to tor
 
 public section
 
-open IntermediateField Module
+open IntermediateField
 
 universe u
 
 namespace TauCeti.MilnorK
 
-section Action
-
-variable (F E : Type*) [CommSemiring F] [CommRing E] [Algebra F E]
-
-/-- **The action of the automorphisms of `E / F` on `K_nᴹ(E)`** by functoriality, as a
-representation over `ℤ`. -/
-noncomputable def degreeRepresentation (n : ℕ) : Representation ℤ (E ≃ₐ[F] E) (degree E n) where
-  toFun σ := degreeMap (σ : E →+* E) n
-  map_one' := degreeMap_id E n
-  map_mul' σ τ := degreeMap_comp (σ : E →+* E) (τ : E →+* E) n
-
-variable {F E}
-
-/-- An automorphism acts on `K_nᴹ(E)` by functoriality. -/
-@[simp]
-theorem degreeRepresentation_apply {n : ℕ} (σ : E ≃ₐ[F] E) (x : degree E n) :
-    degreeRepresentation F E n σ x = degreeMap (σ : E →+* E) n x :=
-  (rfl)
-
-/-- **The image of `K_nᴹ(F)` in `K_nᴹ(E)` is fixed** by the automorphisms of `E / F`. -/
-theorem degreeMap_algEquiv_degreeMap_algebraMap {F : Type*} [CommRing F] [Algebra F E] {n : ℕ}
-    (σ : E ≃ₐ[F] E) (x : degree F n) :
-    degreeMap (σ : E →+* E) n (degreeMap (algebraMap F E) n x) =
-      degreeMap (algebraMap F E) n x := by
-  rw [degreeMap_degreeMap]
-  exact congrArg (degreeMap · n x) (RingHom.ext σ.commutes)
-
-end Action
-
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E] [IsGalois F E]
   {l : List E}
-
-/-- **Restriction followed by transfer**: `N_l ∘ res = |G|`, for a finite Galois extension with
-group `G`. -/
-theorem towerTransfer_comp_degreeMap_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) :
-    towerTransfer h n ∘ₗ degreeMap (algebraMap F E) n = Nat.card (E ≃ₐ[F] E) • LinearMap.id := by
-  ext x : 1
-  rw [LinearMap.comp_apply, towerTransfer_degreeMap_algebraMap, IsGalois.card_aut_eq_finrank,
-    LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- **Transfer followed by restriction**: `res ∘ N_l = Σ_σ σ`, the sum over the group of a finite
 Galois extension. -/

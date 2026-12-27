@@ -21,8 +21,10 @@ group `G`. The group `G` acts on the function field `k'(W)` through the coeffici
 the tame kernel of `k'(W) / k'`. For an elliptic curve the same holds modulo torsion and the image
 of `K₂ᴹ` of the constants.
 
-In particular a class of `K₂` constructed over `k'`, for instance from torsion points of `W` that
-are not defined over `k`, comes from a rational class over `k` as soon as it is invariant.
+In particular an invariant class of the tame kernel of `k'(W) / k'`, for instance one constructed
+from torsion points of `W` that are not defined over `k`, comes from the tame kernel of `k(W) / k`
+after tensoring with a ring in which `[k' : k]` is invertible, such as `ℚ`. Integrally, `[k' : k]`
+times the class does (`TauCeti.tameKernel.finrank_nsmul_mem_range_restriction`).
 
 Both statements are the specialization to `k'(W) = k(W) · k'` of the descent theorems for constant
 extensions of function fields in `TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent`.
@@ -116,7 +118,7 @@ noncomputable def tameKernelGaloisDescent :
     (W⁄k').toAffine.isFunctionField
     (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
       (constantCompositum_functionField_eq_top k' W)) R
-    (by rwa [finrank_functionField_baseChange])).trans <|
+    (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
         rw [tameKernelGaloisRepresentation, Representation.baseChange_comp,
           Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]
@@ -142,7 +144,7 @@ noncomputable def tameKernelQuotientGaloisDescent [W.IsElliptic] :
   (tameKernel.quotientGaloisDescent W.toAffine.FunctionField (W⁄k').toAffine.FunctionField
     W.toAffine.isFunctionField W.toAffine.isIntegrallyClosedIn_functionField
     (constantCompositum_functionField_eq_top k' W) R
-    (by rwa [finrank_functionField_baseChange])).trans <|
+    (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
         rw [tameKernelQuotientGaloisRepresentation, Representation.baseChange_comp,
           Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]

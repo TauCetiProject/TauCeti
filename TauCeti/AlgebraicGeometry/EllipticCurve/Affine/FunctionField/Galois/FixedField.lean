@@ -100,8 +100,19 @@ theorem functionFieldGaloisEquiv_apply [FiniteDimensional F K] [IsGalois F K] (�
     functionFieldGaloisEquiv W σ z = functionFieldGaloisAction W σ z :=
   (rfl)
 
+/-- The automorphism of `K/F` that corresponds to an automorphism `τ` of `K(W)/F(W)` is the
+restriction of `τ` to the constants. -/
+@[simp]
+theorem algebraMap_functionFieldGaloisEquiv_symm_apply [FiniteDimensional F K] [IsGalois F K]
+    (τ : (W⁄K).toAffine.FunctionField ≃ₐ[W.toAffine.FunctionField] (W⁄K).toAffine.FunctionField)
+    (c : K) :
+    algebraMap K (W⁄K).toAffine.FunctionField ((functionFieldGaloisEquiv W).symm τ c) =
+      τ (algebraMap K (W⁄K).toAffine.FunctionField c) := by
+  rw [← functionFieldGaloisAction_algebraMap, ← functionFieldGaloisEquiv_apply,
+    MulEquiv.apply_symm_apply]
+
 /-- **Base change of a finite Galois extension keeps the degree**: `[K(W) : F(W)] = [K : F]`. -/
-theorem finrank_functionField_baseChange [FiniteDimensional F K] [IsGalois F K] :
+theorem finrank_functionFieldBaseChange [FiniteDimensional F K] [IsGalois F K] :
     Module.finrank W.toAffine.FunctionField (W⁄K).toAffine.FunctionField = Module.finrank F K := by
   have := finiteDimensional_functionFieldBaseChange K W
   have := isGalois_functionFieldBaseChange K W

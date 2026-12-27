@@ -98,8 +98,7 @@ theorem norm_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
 /-- **The norm commutes with extension of scalars.** -/
 theorem norm_baseChange (A : Type*) [CommRing A] [Algebra k A] :
     (ρ.baseChange A).norm = ρ.norm.baseChange A := by
-  simp only [norm, baseChange_apply]
-  exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
+  simp [norm, baseChange_apply, ← LinearMap.baseChangeHom_apply]
 
 section Transfer
 
@@ -121,7 +120,8 @@ noncomputable def invariantsEquivOfTransfer (hG : IsUnit (Nat.card G : k))
       hG.smul_left_cancel.1 <| by
         rw [← map_smul (ρ g), ← map_smul, ← h₁', h₂', self_norm_apply])
     ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ hG.smul_left_cancel.1 <| by
-        rw [← h₁', show res x = 0 from congrArg Subtype.val hx, map_zero, smul_zero],
+        rw [← LinearMap.mem_ker, LinearMap.ker_codRestrict, LinearMap.mem_ker] at hx
+        rw [← h₁', hx, map_zero, smul_zero],
       fun v ↦ by
         obtain ⟨u, hu⟩ := hG
         refine ⟨(↑u⁻¹ : k) • tr v, Subtype.ext ?_⟩
