@@ -177,7 +177,50 @@ private theorem lie_d_coord_eq_add {p : ι × ℤ} {b : ι × ℤ → B}
     simp only [map_add, lie_add, ih, ih']
     abel
 
+include hind in
+omit [Algebra k A] in
+/-- Convergence of the corrections: let `h * a` be the commutator of `y` and `z`, and let `h * b` be
+the difference of `a` and `r`. If `y`, `z` and `r` converge, and the commutator of the limits of `y`
+and `z` is `h` times the limit of `r`, then `b` tends to zero. -/
+private theorem tendsto_zero_of_mul_eq_sub {T : Type*} {l : Filter T} {y z a b r : T → A}
+    {y₀ z₀ r₀ : A} (ha : ∀ t, h * a t = y t * z t - z t * y t) (hb : ∀ t, h * b t = a t - r t)
+    (hy : Tendsto y l (𝓝 y₀)) (hz : Tendsto z l (𝓝 z₀)) (hr : Tendsto r l (𝓝 r₀))
+    (h₀ : y₀ * z₀ - z₀ * y₀ = h * r₀) : Tendsto b l (𝓝 0) := by
+  -- multiplication by `h` is inducing, so `a` tends to `r₀`, and then `b` tends to zero
+  have ha₀ : Tendsto a l (𝓝 r₀) := by
+    rw [hind.tendsto_nhds_iff, ← h₀]
+    exact ((hy.mul hz).sub (hz.mul hy)).congr fun t ↦ (ha t).symm
+  rw [hind.tendsto_nhds_iff, mul_zero, ← sub_self r₀]
+  exact (ha₀.sub hr).congr fun t ↦ (hb t).symm
+
 variable [IsUniformAddGroup A] [IsLinearTopology A A] [CompleteSpace A] [T2Space A]
+
+include hxc in
+/-- The bracket of the derivations attached to the lifts `x p` and `x q` of two coordinates: if the
+commutator of the lifts is `h * a`, and `h * b` is the difference of `a` and the ordered lift of
+`{q_p, q_q}`, then the correction is `π b`. -/
+private theorem lie_eq_add_of_mul_eq [LinearOrder ι]
+    (hx' : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0)) {p q : ι × ℤ} {a b : A}
+    (ha : h * a = x p * x q - x q * x p)
+    (hb : h * b = a - orderedLift _ hx' (ρ (coord p.1 p.2) (coord q.1 q.2))) :
+    ⁅δc (x p), δc (x q)⁆ = D hx (d ι k (ρ (coord p.1 p.2) (coord q.1 q.2))) +
+      continuousInnerDerivation k (π b) := by
+  have hcomap (z : LaurentCoordinateAlgebra ι k) :
+      orderedLift _ hx' z ∈ (Subalgebra.center k B).comap π :=
+    (Subalgebra.mem_comap _ _ _).2
+      (map_orderedLift_eq_center π hopen c hc hx hxc z ▸ (c z).property)
+  have hac := map_mem_center_of_mul_eq_commutator π h hopen.surjective hcentral hregular hkernel
+    (x p) (x q) a ((Subalgebra.mem_comap _ _ _).1 (x p).property)
+    ((Subalgebra.mem_comap _ _ _).1 (x q).property) ha
+  rw [completedDifferentialToDerivation_d π h hcentral hregular hkernel hopen hind c hc hx hxc _
+    (w := ⟨_, hcomap _⟩) rfl]
+  refine Subtype.ext ?_
+  simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add,
+    coe_centerContinuousDividedDerivation, coe_continuousInnerDerivation]
+  rw [lie_centerDividedDerivation π h hopen.surjective hcentral hregular hkernel
+    (q := ⟨a, (Subalgebra.mem_comap _ _ _).2 hac⟩) ha]
+  exact centerDividedDerivation_eq_add_innerDerivation π h hopen.surjective hcentral hregular
+    hkernel (by simp [hb])
 
 include hregular hkernel hopen hc hxc hρ hcρ in
 /-- **The corrections for two coordinates.** For lifts `x p` of `c q_p` the commutator of `x p` and
@@ -197,9 +240,9 @@ private theorem exists_coordCorrection [LinearOrder ι] :
     (continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx
   have hs (z : LaurentCoordinateAlgebra ι k) : π (orderedLift _ hx' z) = c z :=
     map_orderedLift_eq_center π hopen c hc hx hxc z
-  have hcomap (z : LaurentCoordinateAlgebra ι k) :
-      orderedLift _ hx' z ∈ (Subalgebra.center k B).comap π :=
-    (Subalgebra.mem_comap _ _ _).2 (hs z ▸ (c z).property)
+  have hr : Continuous fun y : LaurentCoordinateAlgebra ι k × LaurentCoordinateAlgebra ι k ↦
+      orderedLift _ hx' (ρ y.1 y.2) :=
+    (orderedLift _ hx').continuous.comp hρ
   -- the commutators divided by `h`, and their values
   choose a ha using fun p q ↦
     exists_mul_eq_commutator_of_map_mem_center π h hkernel ((Subalgebra.mem_comap _ _ _).1
@@ -210,36 +253,15 @@ private theorem exists_coordCorrection [LinearOrder ι] :
   choose b hb using fun p q ↦
     hkernel (a p q - orderedLift _ hx' (ρ (coord p.1 p.2) (coord q.1 q.2)))
       (by rw [map_sub, hπa, hs, sub_self])
-  -- twice the multiplication by `h` turns `b` into an expression which visibly tends to zero
-  have key {T : Type _} {l : Filter T} {P Q : T → ι × ℤ} {x₁ x₂ : A}
-      {f₁ f₂ : LaurentCoordinateAlgebra ι k} (h₁ : Tendsto (fun t ↦ (x (P t) : A)) l (𝓝 x₁))
-      (h₂ : Tendsto (fun t ↦ (x (Q t) : A)) l (𝓝 x₂))
-      (h₃ : Tendsto (fun t ↦ coord (P t).1 (P t).2) l (𝓝 f₁))
-      (h₄ : Tendsto (fun t ↦ coord (Q t).1 (Q t).2) l (𝓝 f₂))
-      (h₀ : x₁ * x₂ - x₂ * x₁ - h * orderedLift _ hx' (ρ f₁ f₂) = 0) :
-      Tendsto (fun t ↦ b (P t) (Q t)) l (𝓝 0) := by
-    rw [(hind.comp hind).tendsto_nhds_iff]
-    have hlim := ((h₁.mul h₂).sub (h₂.mul h₁)).sub ((((orderedLift _ hx').continuous.tendsto _).comp
-      ((hρ.tendsto (f₁, f₂)).comp (h₃.prodMk_nhds h₄))).const_mul h)
-    rw [h₀] at hlim
-    simpa [Function.comp_def, hb, mul_sub, ha] using hlim
-  refine ⟨b, fun p q ↦ ?_, ?_, fun p ↦ ?_, fun q ↦ ?_⟩
-  · have hac := map_mem_center_of_mul_eq_commutator π h hopen.surjective hcentral hregular hkernel
-      (x p) (x q) (a p q) ((Subalgebra.mem_comap _ _ _).1 (x p).property)
-      ((Subalgebra.mem_comap _ _ _).1 (x q).property) (ha p q)
-    rw [completedDifferentialToDerivation_d π h hcentral hregular hkernel hopen hind c hc hx hxc _
-      (w := ⟨_, hcomap _⟩) rfl]
-    refine Subtype.ext ?_
-    simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add,
-      coe_centerContinuousDividedDerivation, coe_continuousInnerDerivation]
-    rw [lie_centerDividedDerivation π h hopen.surjective hcentral hregular hkernel
-      (q := ⟨a p q, (Subalgebra.mem_comap _ _ _).2 hac⟩) (ha p q)]
-    exact centerDividedDerivation_eq_add_innerDerivation π h hopen.surjective hcentral hregular
-      hkernel (by simp [hb])
-  · exact key (hx'.comp tendsto_snd) (hx'.comp tendsto_fst) (tendsto_coord.comp tendsto_snd)
-      (tendsto_coord.comp tendsto_fst) (by simp)
-  · exact key tendsto_const_nhds hx' tendsto_const_nhds tendsto_coord (by simp)
-  · exact key hx' tendsto_const_nhds tendsto_coord tendsto_const_nhds (by simp)
+  refine ⟨b, fun p q ↦ lie_eq_add_of_mul_eq π h hcentral hregular hkernel hopen hind c hc hx hxc
+    hx' (ha p q) (hb p q), ?_, fun p ↦ ?_, fun q ↦ ?_⟩
+  · exact tendsto_zero_of_mul_eq_sub h hind (fun _ ↦ ha _ _) (fun _ ↦ hb _ _)
+      (hx'.comp tendsto_snd) (hx'.comp tendsto_fst) ((hr.tendsto (0, 0)).comp
+        ((tendsto_coord.comp tendsto_snd).prodMk_nhds (tendsto_coord.comp tendsto_fst))) (by simp)
+  · exact tendsto_zero_of_mul_eq_sub h hind (ha p) (hb p) tendsto_const_nhds hx'
+      ((hr.tendsto (_, 0)).comp (tendsto_const_nhds.prodMk_nhds tendsto_coord)) (by simp)
+  · exact tendsto_zero_of_mul_eq_sub h hind (ha · q) (hb · q) hx' tendsto_const_nhds
+      ((hr.tendsto (0, _)).comp (tendsto_coord.prodMk_nhds tendsto_const_nhds)) (by simp)
 
 include hxc hcρ in
 /-- **The bracket of the derivations attached to continuous differentials.** Let `D_ξ` be the
@@ -349,8 +371,10 @@ theorem completedDifferentialToOuterDerivationHom_completedD (f : LaurentCoordin
 
 /-- The morphism `θ` is continuous. -/
 theorem continuous_completedDifferentialToOuterDerivationHom : Continuous Θ :=
-  (continuous_completedDifferentialToOuterDerivation π h hcentral hregular hkernel hopen hind c hc
-    hx).comp (ρ.ofCompletedDifferential hρ).symm.continuous
+  ((continuous_completedDifferentialToOuterDerivation π h hcentral hregular hkernel hopen hind c hc
+    hx).comp (ρ.ofCompletedDifferential hρ).symm.continuous).congr fun y ↦
+      (completedDifferentialToOuterDerivationHom_apply π h hcentral hregular hkernel hopen hind c hc
+        hx hxc hρ hcρ y).symm
 
 /-- **Compatibility with the algebraic differentials.** On finite sums `∑ f dg` the morphism `θ` on
 continuous differentials is the morphism `AlgHom.cotangentToOuterDerivation` on the algebraic

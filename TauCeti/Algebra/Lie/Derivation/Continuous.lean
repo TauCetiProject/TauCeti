@@ -163,10 +163,10 @@ theorem continuous_apply (a : A) :
 convergence. -/
 @[fun_prop]
 theorem continuous_const_lie (E : continuousDerivationLieAlgebra R A) :
-    Continuous fun D : continuousDerivationLieAlgebra R A => ⁅E, D⁆ :=
-  continuous_iff.mpr fun a =>
-    ((continuous E).comp (continuous_apply a)).sub
-      (continuous_apply (((E : derivationLieAlgebra R A) : Module.End R A) a))
+    Continuous fun D : continuousDerivationLieAlgebra R A => ⁅E, D⁆ := by
+  refine continuous_iff.mpr fun a => ?_
+  simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp]
+  exact ((continuous E).comp (continuous_apply a)).sub (continuous_apply _)
 
 instance [T2Space A] : T2Space (continuousDerivationLieAlgebra R A) :=
   .of_injective_continuous (fun _ _ h => ext (congrFun h)) isInducing_coeFn.continuous

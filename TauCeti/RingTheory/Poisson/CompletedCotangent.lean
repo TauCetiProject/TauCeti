@@ -162,8 +162,9 @@ theorem hasSum_completedSharp_apply (ξ : Ω) (f : 𝒜) :
 
 /-- The Hamiltonian derivation `ρ♯ξ` is jointly continuous in `ξ` and in its argument. -/
 theorem continuous_completedSharp_uncurry :
-    Continuous fun y : Ω × 𝒜 ↦ ρ.completedSharp hρ y.1 y.2 :=
-  (continuous_sharpAt_uncurry ρ hρ).comp continuous_swap
+    Continuous fun y : Ω × 𝒜 ↦ ρ.completedSharp hρ y.1 y.2 := by
+  simp only [completedSharp_apply]
+  exact (continuous_sharpAt_uncurry ρ hρ).comp continuous_swap
 
 /-- The Hamiltonian map sends `df` to the Hamiltonian derivation of `f`. -/
 @[simp]
@@ -297,21 +298,24 @@ private theorem torsion_smul (a : 𝒜) (η : Ω) :
   CompletedDifferential.linearMap_ext_of_continuous (continuous_torsion ρ hρ _)
     ((continuous_torsion ρ hρ η).const_smul a) fun i j ↦ by simp [torsion_d_coord]
 
+private theorem torsion_zero : torsion ρ hρ 0 = 0 := by
+  rw [← zero_smul 𝒜 (0 : Ω), torsion_smul, zero_smul]
+
 private theorem torsion_skew (ξ η : Ω) : -torsion ρ hρ ξ η = torsion ρ hρ η ξ := by
-  -- compare the values at `(dq_p, η)`, for which it suffices to compare those at `(dq_p, dq_q)`
-  let τ : Ω →ₗ[𝒜] Ω :=
-    { toFun ξ := torsion ρ hρ ξ η
-      map_add' ξ ξ' := by rw [torsion_add, LinearMap.add_apply]
-      map_smul' a ξ := by rw [torsion_smul, LinearMap.smul_apply, RingHom.id_apply] }
-  have hτ : Continuous τ := (continuous_torsion_uncurry ρ hρ).comp (.prodMk_left η)
-  refine LinearMap.congr_fun (CompletedDifferential.linearMap_ext_of_continuous (φ := -τ)
-    hτ.neg (continuous_torsion ρ hρ η) fun i j ↦ ?_) ξ
-  rw [torsion_d_coord, LinearMap.neg_apply]
-  refine LinearMap.congr_fun (CompletedDifferential.linearMap_ext_of_continuous
-    (φ := -torsion ρ hρ (LaurentCoordinateAlgebra.d ι k (coord i j)))
-    (continuous_torsion ρ hρ _).neg (continuous_torsionAt ρ hρ _) fun i' j' ↦ ?_) η
-  rw [LinearMap.neg_apply, torsion_d_coord, torsionAt_d_coord, torsionAt_d_coord, ← map_neg,
-    ρ.apply_skew]
+  -- by linearity and continuity it suffices to compare the values at `(dq_p, dq_q)`
+  induction ξ using CompletedDifferential.inductionOn with
+  | isClosed =>
+    exact isClosed_eq ((continuous_torsion_uncurry ρ hρ).comp (.prodMk_left η)).neg
+      (continuous_torsion ρ hρ η)
+  | zero => rw [torsion_zero, LinearMap.zero_apply, map_zero, neg_zero]
+  | d_coord i j =>
+    rw [torsion_d_coord, ← LinearMap.neg_apply]
+    refine LinearMap.congr_fun (CompletedDifferential.linearMap_ext_of_continuous
+      (continuous_torsion ρ hρ _).neg (continuous_torsionAt ρ hρ _) fun i' j' ↦ ?_) η
+    rw [LinearMap.neg_apply, torsion_d_coord, torsionAt_d_coord, torsionAt_d_coord, ← map_neg,
+      ρ.apply_skew]
+  | smul f ξ ih => rw [torsion_smul, LinearMap.smul_apply, map_smul, ← ih, smul_neg]
+  | add ξ ξ' ih ih' => rw [torsion_add, LinearMap.add_apply, map_add, ← ih, ← ih', neg_add]
 
 /-- **The bracket on continuous differentials** defined by a jointly continuous Poisson bracket on
 the coordinate algebra, as a `k`-bilinear map. -/
@@ -376,11 +380,15 @@ private theorem completedKoszulBracket_d_d_of_coord {g : 𝒜}
       ← ρ.apply_skew g f, ← ρ.apply_skew g f', smul_sub, neg_smul]
     simp only [smul_eq_mul, Derivation.leibniz]
     abel
+  have hE_apply (f : 𝒜) : E f = K (LaurentCoordinateAlgebra.d ι k f)
+      (LaurentCoordinateAlgebra.d ι k g) - LaurentCoordinateAlgebra.d ι k (ρ f g) := by
+    simp only [E, Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
   have hE : Continuous E :=
-    ((continuous_completedKoszulBracket ρ hρ).comp (continuous_d.prodMk continuous_const)).sub
-      (continuous_d.comp (hρ.comp (.prodMk_left g)))
-  exact sub_eq_zero.1 <| Derivation.congr_fun (derivation_ext_of_continuous (D₂ := 0) hE
-    continuous_const fun i j ↦ sub_eq_zero.2 (h i j)) f
+    (((continuous_completedKoszulBracket ρ hρ).comp (continuous_d.prodMk continuous_const)).sub
+      (continuous_d.comp (hρ.comp (.prodMk_left g)))).congr fun f ↦ (hE_apply f).symm
+  have hE₀ : E = 0 := derivation_ext_of_continuous hE continuous_const fun i j ↦ by
+    rw [hE_apply, h, sub_self, _root_.zero_apply]
+  rw [← sub_eq_zero, ← hE_apply, hE₀, _root_.zero_apply]
 
 /-- The bracket of exact differentials is `[df, dg] = d{f, g}`. -/
 @[simp]
@@ -574,7 +582,10 @@ theorem completedD_lie_completedD (f g : 𝒜) :
 
 /-- The bracket is jointly continuous. -/
 theorem continuous_lie_completedCotangent : Continuous fun y : 𝒯 × 𝒯 ↦ ⁅y.1, y.2⁆ :=
-  continuous_completedKoszulBracket ρ hρ
+  ((ρ.ofCompletedDifferential hρ).continuous.comp ((continuous_completedKoszulBracket ρ hρ).comp
+    ((ρ.ofCompletedDifferential hρ).symm.continuous.prodMap
+      (ρ.ofCompletedDifferential hρ).symm.continuous))).congr fun y ↦
+        (ρ.ofCompletedDifferential hρ).symm.injective <| by simp
 
 /-- The Lie–Rinehart algebra of continuous differentials acts on the coordinate algebra through the
 Hamiltonian map. -/
@@ -604,8 +615,10 @@ theorem completedD_lie (f g : 𝒜) : ⁅ρ.completedD hρ f, g⁆ = ρ f g := b
   rw [completedCotangent_lie_def, ofCompletedDifferential_symm_completedD, completedSharp_d]
 
 /-- The action on the coordinate algebra is jointly continuous. -/
-theorem continuous_completedCotangent_lie : Continuous fun y : 𝒯 × 𝒜 ↦ ⁅y.1, y.2⁆ :=
-  continuous_completedSharp_uncurry ρ hρ
+theorem continuous_lie_coordinateAlgebra : Continuous fun y : 𝒯 × 𝒜 ↦ ⁅y.1, y.2⁆ := by
+  simp only [completedCotangent_lie_def]
+  exact (continuous_completedSharp_uncurry ρ hρ).comp
+    ((ρ.ofCompletedDifferential hρ).symm.continuous.prodMap continuous_id)
 
 instance : LieRinehartRing 𝒜 𝒯 where
   lie_smul_eq_mul' a b x := by simp [completedCotangent_lie_def]
