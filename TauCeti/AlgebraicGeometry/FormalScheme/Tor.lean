@@ -204,12 +204,13 @@ variable {X} [HasDerivedCategory.{w} X.Modules] {𝒥 𝒦 : X.IdealSheafData} {
 /-- If `F` is formally supported on `V(𝒥)`, so are the sheaves `Tor_n(F, G)`. -/
 theorem formallySupported_derivedTor_left (hF : 𝒥.formallySupported F) (G : X.Modules) (n : ℕ) :
     𝒥.formallySupported (((derivedTor X.Modules n).obj F).obj G) :=
-  prop_derivedTor_of_forall_prop_tensor_right _ F G (formallySupported_tensorObj_left hF) n
+  ObjectProperty.prop_derivedTor_of_forall_prop_tensor_right _ F G
+    (formallySupported_tensorObj_left hF) n
 
 /-- If `G` is formally supported on `V(𝒥)`, so are the sheaves `Tor_n(F, G)`. -/
 theorem formallySupported_derivedTor_right (F : X.Modules) (hG : 𝒥.formallySupported G) (n : ℕ) :
     𝒥.formallySupported (((derivedTor X.Modules n).obj F).obj G) :=
-  prop_derivedTor_of_forall_prop_tensor_left _ F G
+  ObjectProperty.prop_derivedTor_of_forall_prop_tensor_left _ F G
     (fun Z ↦ formallySupported_tensorObj_right Z hG) n
 
 /-- If `F` is formally supported on `Y = V(𝒥)` and `G` on `Z = V(𝒦)`, then the sheaves

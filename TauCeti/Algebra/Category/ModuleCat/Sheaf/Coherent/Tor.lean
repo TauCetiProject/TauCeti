@@ -60,25 +60,32 @@ private lemma torCoherent_succ (n : ℕ) (h : TorCoherent.{u, u + 1} n) :
     TorCoherent.{u, w} (n + 1) := by
   intro X R _ _ F G _ _
   refine isFinitePresentation_of_restrictFunctor _ fun x ↦ ?_
-  obtain ⟨U, hx, I, _, p, _⟩ := exists_epi_free_restrictFunctor F x
+  obtain ⟨U, hx, I, _, p, hp⟩ := exists_epi_free_restrictFunctor F x
   refine ⟨U, hx, ?_⟩
+  -- restricting `R` and then forgetting commutativity is by definition the restriction of the
+  -- underlying sheaf of rings, over which `restrictFunctor` has its values
   let R' := (U.isOpenEmbedding.sheafPullback CommRingCat).obj R
+  let φ : ringCatSheaf R ⟶ ((Opens.map _).sheafPushforwardContinuous RingCat.{u} _ _).obj
+    (ringCatSheaf R') := toRestrict (ringCatSheaf R) U.isOpenEmbedding
+  let ρ : SheafOfModules.{u} (ringCatSheaf R) ⥤ SheafOfModules.{u} (ringCatSheaf R') :=
+    restrictFunctor (ringCatSheaf R) U.isOpenEmbedding
+  let ι : ρ ≅ SheafOfModules.pullback φ := restrictFunctorIsoPullback _ U.isOpenEmbedding
+  have : PreservesFiniteLimits (SheafOfModules.pullback φ) :=
+    preservesFiniteLimits_pullback_toRestrict _ U.isOpenEmbedding
   let W := isFinitePresentation (ringCatSheaf R')
-  let ι := restrictFunctorIsoPullback R U.isOpenEmbedding
   let := HasDerivedCategory.standard (SheafOfModules.{u} (ringCatSheaf R'))
   have hW (M : SheafOfModules.{u} (ringCatSheaf R)) [M.IsFinitePresentation] :
-      ((SheafOfModules.pullback (toRestrict R U.isOpenEmbedding)).obj M).IsFinitePresentation :=
-    W.prop_of_iso (ι.app M) (isFinitePresentation_restrictFunctor_obj R _ M)
+      ((SheafOfModules.pullback φ).obj M).IsFinitePresentation :=
+    W.prop_of_iso (ι.app M) (isFinitePresentation_restrictFunctor_obj _ _ M)
   have := hW F
   have := hW G
-  let q := p ≫ ι.hom.app F
-  have : Epi q := epi_comp _ _
+  let q : free I ⟶ (SheafOfModules.pullback φ).obj F := p ≫ ι.hom.app F
+  have : Epi q := epi_comp' hp inferInstance
   have : (kernel q).IsFinitePresentation := W.prop_kernel q inferInstance inferInstance
   have hS : (ShortComplex.mk (kernel.ι q) q (kernel.condition q)).ShortExact :=
     { exact := ShortComplex.exact_kernel q }
-  refine W.prop_of_iso (((pullbackDerivedTorIso (toRestrict R U.isOpenEmbedding)
-    (n + 1)).app F).app G ≪≫ (ι.app _).symm) ?_
-  exact prop_derivedTor_succ_left hS W _ n (h _ R' _ _) (h _ R' _ _)
+  refine W.prop_of_iso (((pullbackDerivedTorIso φ (n + 1)).app F).app G ≪≫ (ι.app _).symm) ?_
+  exact hS.prop_derivedTor_succ_left W _ n (h _ R' _ _) (h _ R' _ _)
 
 /-- **Tor sheaves of coherent modules are coherent.** Over a coherent sheaf of rings, `Tor_n(F, G)`
 is of finite presentation if `F` and `G` are. -/

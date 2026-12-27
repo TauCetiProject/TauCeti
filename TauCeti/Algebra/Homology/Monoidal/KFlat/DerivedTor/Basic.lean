@@ -30,8 +30,10 @@ variable gives a long exact sequence of `Tor` objects.
 * `TauCeti.derivedTorBraiding`: the symmetry `Tor_n(X, Y) ≅ Tor_n(Y, X)`.
 * `TauCeti.isZero_derivedTor_succ_of_flat_left`, `TauCeti.isZero_derivedTor_succ_of_flat_right`:
   the positive `Tor` objects vanish as soon as one of the two objects is flat.
-* `TauCeti.derivedTorδ₁`, `TauCeti.derivedTorδ₂`: the connecting morphisms in each variable, with
-  their naturality and the exactness of the long exact sequences.
+* `CategoryTheory.ShortComplex.ShortExact.derivedTorδ₁`,
+  `CategoryTheory.ShortComplex.ShortExact.derivedTorδ₂`: the connecting morphisms in each variable,
+  with their naturality and the exactness of the long exact sequences. The symmetry exchanges them
+  (`CategoryTheory.ShortComplex.ShortExact.derivedTorBraiding_hom_comp_derivedTorδ₁`).
 
 ## References
 
@@ -126,7 +128,12 @@ lemma isZero_derivedTor_succ_of_flat_right (X Y : C)
   (isZero_derivedTor_succ_of_flat_left Y X n).of_iso
     (((derivedTorBraiding C (n + 1)).app X).app Y)
 
-section LongExact
+end TauCeti
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open TauCeti
+
 
 variable {S : ShortComplex C} (hS : S.ShortExact)
 
@@ -258,7 +265,7 @@ variable {S' : ShortComplex C} (hS' : S'.ShortExact)
 lemma derivedTorδ₁_naturality (φ : S ⟶ S') (Y : C) (n : ℕ) :
     ((derivedTor C (n + 1)).map φ.τ₃).app Y ≫ derivedTorδ₁ hS' Y n =
       derivedTorδ₁ hS Y n ≫ ((derivedTor C n).map φ.τ₁).app Y :=
-  (homologyFunctor C 0).homologySequenceδ_naturality
+  (DerivedCategory.homologyFunctor C 0).homologySequenceδ_naturality
     (((derivedTensor C).flip.obj ((singleFunctor C 0).obj Y)).mapTriangle.map
       (ShortComplex.ShortExact.singleTriangle.map hS hS' φ)) _ _ (by lia)
 
@@ -267,7 +274,7 @@ lemma derivedTorδ₁_naturality (φ : S ⟶ S') (Y : C) (n : ℕ) :
 lemma derivedTorδ₂_naturality (X : C) (φ : S ⟶ S') (n : ℕ) :
     ((derivedTor C (n + 1)).obj X).map φ.τ₃ ≫ derivedTorδ₂ hS' X n =
       derivedTorδ₂ hS X n ≫ ((derivedTor C n).obj X).map φ.τ₁ :=
-  (homologyFunctor C 0).homologySequenceδ_naturality
+  (DerivedCategory.homologyFunctor C 0).homologySequenceδ_naturality
     (((derivedTensor C).obj ((singleFunctor C 0).obj X)).mapTriangle.map
       (ShortComplex.ShortExact.singleTriangle.map hS hS' φ)) _ _ (by lia)
 
@@ -276,7 +283,7 @@ lemma derivedTorδ₂_naturality (X : C) (φ : S ⟶ S') (n : ℕ) :
 lemma derivedTorδ₂_naturality_left {X X' : C} (f : X ⟶ X') (n : ℕ) :
     ((derivedTor C (n + 1)).map f).app S.X₃ ≫ derivedTorδ₂ hS X' n =
       derivedTorδ₂ hS X n ≫ ((derivedTor C n).map f).app S.X₁ :=
-  (homologyFunctor C 0).homologySequenceδ_naturality
+  (DerivedCategory.homologyFunctor C 0).homologySequenceδ_naturality
     ((NatTrans.mapTriangle ((derivedTensor C).map ((singleFunctor C 0).map f))).app
       hS.singleTriangle) _ _ (by lia)
 
@@ -285,10 +292,17 @@ lemma derivedTorδ₂_naturality_left {X X' : C} (f : X ⟶ X') (n : ℕ) :
 lemma derivedTorδ₁_naturality_right {Y Y' : C} (g : Y ⟶ Y') (n : ℕ) :
     ((derivedTor C (n + 1)).obj S.X₃).map g ≫ derivedTorδ₁ hS Y' n =
       derivedTorδ₁ hS Y n ≫ ((derivedTor C n).obj S.X₁).map g :=
-  (homologyFunctor C 0).homologySequenceδ_naturality
+  (DerivedCategory.homologyFunctor C 0).homologySequenceδ_naturality
     ((NatTrans.mapTriangle ((derivedTensor C).flip.map ((singleFunctor C 0).map g))).app
       hS.singleTriangle) _ _ (by lia)
 
-end LongExact
+/-- The symmetry of `Tor` exchanges the connecting morphisms in the two variables. -/
+@[reassoc]
+lemma derivedTorBraiding_hom_comp_derivedTorδ₁ (X : C) (n : ℕ) :
+    ((derivedTorBraiding C (n + 1)).hom.app X).app S.X₃ ≫ derivedTorδ₁ hS X n =
+      derivedTorδ₂ hS X n ≫ ((derivedTorBraiding C n).hom.app X).app S.X₁ :=
+  (DerivedCategory.homologyFunctor C 0).homologySequenceδ_naturality
+    ((NatTrans.mapTriangle ((derivedTensorBraiding C).app ((singleFunctor C 0).obj X)).hom).app
+      hS.singleTriangle) _ _ (by lia)
 
-end TauCeti
+end CategoryTheory.ShortComplex.ShortExact

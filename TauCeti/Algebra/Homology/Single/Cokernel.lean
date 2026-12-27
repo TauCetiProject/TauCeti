@@ -77,11 +77,13 @@ lemma exact_f_zero_of_quasiIsoAt [QuasiIsoAt π 0] :
     (ShortComplex.mk (K.d 1 0) (π.f 0) (by rw [← π.comm 1 0, single_obj_d, comp_zero])).Exact :=
   ShortComplex.exact_of_g_is_cokernel _ (K.isColimitCokernelCoforkOfQuasiIsoAt π)
 
-/-- A quasi-isomorphism `π : K ⟶ M[0]` in degree `0` maps `K₀` onto `M`. -/
-instance epi_f_zero_of_quasiIsoAt [QuasiIsoAt π 0] : Epi (π.f 0) :=
-  Cofork.IsColimit.epi (K.isColimitCokernelCoforkOfQuasiIsoAt π)
-
 end
+
+/-- A quasi-isomorphism `π : K ⟶ M[0]` in degree `0` maps `K₀` onto `M`. -/
+instance epi_f_zero_of_quasiIsoAt {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+    {K : ChainComplex C ℕ} {M : C} (π : K ⟶ (single₀ C).obj M) [K.HasHomology 0]
+    [QuasiIsoAt π 0] : Epi (π.f 0) :=
+  (epi_comp_iff_of_isIso _ _).1 (epi_f_comp_singleObjXSelf_hom π)
 
 section
 
