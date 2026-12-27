@@ -42,7 +42,7 @@ variable {d : ℕ} {P Q : Measure (EuclideanSpace ℝ (Fin d))}
 
 /-- The tail bound for the Gaussian kernel, for every law on `ℝᵈ` and `t ≥ 0`. -/
 theorem measureReal_sqrt_add_le_mmd_gaussianKernel_le (σ : ℝ) [IsProbabilityMeasure P]
-    {ι : Type*} [Fintype ι] [Nonempty ι] {t : ℝ} (ht : 0 ≤ t) :
+    {ι : Type*} [Fintype ι] {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi fun _ : ι ↦ P).real {x | √(1 / Fintype.card ι) + t ≤
         (posSemidef_gaussianKernel σ).mmd (empiricalFiniteMeasure x : Measure _) P} ≤
       Real.exp (-(Fintype.card ι * t ^ 2) / 2) := by
