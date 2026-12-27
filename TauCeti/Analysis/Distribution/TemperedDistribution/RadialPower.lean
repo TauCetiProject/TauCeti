@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
@@ -56,6 +57,17 @@ theorem rieszFun_apply (z : ℂ) (x : V) :
       (π : ℂ) ^ ((z + finrank ℝ V) / 2) / Complex.Gamma ((z + finrank ℝ V) / 2) * (‖x‖ : ℂ) ^ z :=
   (rfl)
 
+variable {V} [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  {μ : Measure V} [μ.IsAddHaarMeasure] {z : ℂ}
+
+/-- For any additive Haar measure, the Riesz kernel is integrable against the weight
+`(1 + ‖x‖²)^(-k)` when `-dim V < re z < 2k - dim V`. -/
+theorem integrable_inv_one_add_norm_sq_pow_smul_rieszFun {k : ℕ}
+    (hz : -(finrank ℝ V : ℝ) < z.re) (hk : z.re + finrank ℝ V < 2 * k) :
+    Integrable (fun x : V ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • rieszFun V z x) μ := by
+  simp_rw [rieszFun_apply, ← normCpow_def, ← mul_smul_comm]
+  exact (integrable_inv_one_add_norm_sq_pow_smul_normCpow hz hk).const_mul _
+
 end Kernel
 
 variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -89,14 +101,6 @@ variable {V} {z : ℂ}
 theorem rieszDistribution_eq_of_lt_re (hz : -(finrank ℝ V : ℝ) < z.re) :
     rieszDistribution V z = ofIntegrableWeighted (rieszFun V z) (⌈z.re⌉₊ + finrank ℝ V) := by
   rw [rieszDistribution, ite_eq_left hz]
-
-/-- The Riesz kernel is integrable against any weight `(1 + ‖x‖²)^(-k)` with
-`-dim V < re z < 2k - dim V`. -/
-theorem integrable_inv_one_add_norm_sq_pow_smul_rieszFun {k : ℕ}
-    (hz : -(finrank ℝ V : ℝ) < z.re) (hk : z.re + finrank ℝ V < 2 * k) :
-    Integrable (fun x : V ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • rieszFun V z x) := by
-  simp_rw [rieszFun_apply, ← normCpow_def, ← mul_smul_comm]
-  exact (integrable_inv_one_add_norm_sq_pow_smul_normCpow hz hk).const_mul _
 
 /-- In the half-plane `-dim V < re z` the Riesz distribution acts by integration. -/
 @[simp]
@@ -154,33 +158,27 @@ private theorem riesz_normalizer_eq_inv_Gammaℝ (s : ℂ) :
     (π : ℂ) ^ (s / 2) / Complex.Gamma (s / 2) = (Complex.Gammaℝ s)⁻¹ := by
   rw [Complex.Gammaℝ_def, neg_div, Complex.cpow_neg, mul_inv, inv_inv, div_eq_mul_inv]
 
-open scoped Classical in
 private theorem differentiableAt_rieszDistribution_apply_of_lt_re
     (hz : -(finrank ℝ V : ℝ) < z.re) (φ : 𝓢(V, ℂ)) :
     DifferentiableAt ℂ (fun w ↦ rieszDistribution V w φ) z := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · simp
   -- Replace the radius at zero so that the base of the Mellin integral is positive everywhere.
-  let a (x : V) := if x = 0 then (1 : ℝ) else ‖x‖
-  have ha : ∀ x, 0 < a x := by
-    intro x
-    simp only [a]
-    split
-    · exact one_pos
-    · exact norm_pos_iff.mpr ‹_›
-  have he : a =ᵐ[volume] (fun x ↦ ‖x‖) :=
-    (Measure.ae_ne volume 0).mono fun x hx ↦ ite_eq_right hx
+  obtain ⟨a, _, ha', he⟩ := measurable_norm.aemeasurable.exists_ae_eq_range_subset
+    (μ := (volume : Measure V)) (t := Ioi (0 : ℝ))
+    ((Measure.ae_ne volume 0).mono fun _ hx ↦ norm_pos_iff.mpr hx) ⟨1, one_pos⟩
+  have ha (x : V) : 0 < a x := ha' (mem_range_self x)
   have hint := differentiableOn_integral_mul_cpow (F := φ) volume ha
     (α := -(finrank ℝ V : ℝ)) fun σ hσ ↦
       (φ.integrable_norm_rpow_mul_norm_of_neg_finrank_lt volume hσ).congr
-        (he.mono fun x hx ↦ by simp only [hx, mul_comm])
+        (he.symm.mono fun x hx ↦ by simp only [hx, mul_comm])
   have hU := (isOpen_lt continuous_const Complex.continuous_re).mem_nhds hz
   have hd := Complex.differentiable_Gammaℝ_inv.comp
     (differentiable_id.add_const (finrank ℝ V : ℂ))
   refine (hd.differentiableAt.mul (hint.differentiableAt hU)).congr_of_eventuallyEq ?_
   filter_upwards [hU] with w hw
   rw [rieszDistribution_apply_eq_mul_integral hw, riesz_normalizer_eq_inv_Gammaℝ]
-  exact congrArg (_ * ·) (integral_congr_ae (he.mono fun x hx ↦ by simp only [hx]))
+  exact congrArg (_ * ·) (integral_congr_ae (he.symm.mono fun x hx ↦ by simp only [hx]))
 
 /-! ## Agreement on the strip -/
 
@@ -224,7 +222,7 @@ private theorem rieszDistribution_apply_ofReal {α : ℝ} (hα : 0 < α)
 private theorem rieszDistribution_apply_strip {α : ℂ} (hα : 0 < α.re)
     (hn : α.re < finrank ℝ V) (φ : 𝓢(V, ℂ)) :
     rieszDistribution V (α - finrank ℝ V) φ = rieszDistribution V (-α) (𝓕 φ) := by
-  let S := {w : ℂ | 0 < w.re} ∩ {w | w.re < finrank ℝ V}
+  let S := Complex.HadamardThreeLines.verticalStrip 0 (finrank ℝ V)
   have hl : DifferentiableOn ℂ (fun w ↦ rieszDistribution V (w - finrank ℝ V) φ) S := by
     rintro w ⟨(hw : 0 < w.re), _⟩
     have hw' : -(finrank ℝ V : ℝ) < (w - finrank ℝ V : ℂ).re := by
@@ -237,11 +235,10 @@ private theorem rieszDistribution_apply_strip {α : ℂ} (hα : 0 < α.re)
     have hw' : -(finrank ℝ V : ℝ) < (-w).re := by simpa
     exact ((differentiableAt_rieszDistribution_apply_of_lt_re hw' (𝓕 φ)).comp w
       differentiableAt_id.neg).differentiableWithinAt
-  have hs : IsOpen S := (isOpen_lt continuous_const Complex.continuous_re).inter
-    (isOpen_lt Complex.continuous_re continuous_const)
+  have hs : IsOpen S := Complex.HadamardThreeLines.isOpen_verticalStrip _ _
   have ht : ((α.re : ℝ) : ℂ) ∈ S := ⟨hα, hn⟩
   refine hl.eqOn_of_frequently_ofReal_eq hr hs
-    ((convex_halfSpace_re_gt _).inter (convex_halfSpace_re_lt _)).isPreconnected ht ?_ ⟨hα, hn⟩
+    (Complex.HadamardThreeLines.convex_verticalStrip _ _).isPreconnected ht ?_ ⟨hα, hn⟩
   apply Eventually.frequently
   filter_upwards [nhdsWithin_le_nhds (Complex.continuous_ofReal.continuousAt.preimage_mem_nhds
     (hs.mem_nhds ht))] with t ht

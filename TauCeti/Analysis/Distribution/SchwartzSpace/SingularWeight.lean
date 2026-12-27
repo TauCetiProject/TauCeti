@@ -96,11 +96,7 @@ theorem integrable_inv_one_add_norm_sq_pow_smul_normCpow
     {z : ℂ} {k : ℕ} (hz : -(finrank ℝ E : ℝ) < z.re) (hk : z.re + finrank ℝ E < 2 * k) :
     Integrable (fun x : E ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • normCpow z x) μ := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hz' : z ≠ 0 := by
-      rintro rfl
-      simp [finrank_zero_of_subsingleton] at hz
-    refine (integrable_zero E ℂ μ).congr (.of_forall fun x ↦ ?_)
-    simp [Subsingleton.elim x 0, normCpow_zero_right hz']
+  · exact Integrable.of_subsingleton
   have h := integrable_norm_rpow_mul_one_add_norm_rpow_neg μ hz hk
   refine (h.const_mul ((2 : ℝ) ^ (k : ℝ))).mono' (by simp only [normCpow_def]; fun_prop) ?_
   filter_upwards [μ.ae_ne 0] with x hx
