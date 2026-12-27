@@ -18,11 +18,11 @@ on `n + 2` strands is `-[i+1] [n+1-i] / [n+2]` (`TauCeti.TLCat.coeff_jonesWenzlH
 with `i` counted from `0`. With the generators numbered from `1` and `m` strands this is
 `-[i] [m-i] / [m]`, when `[1], …, [m]` are units.
 
-By the recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ`, the coefficient on one more strand is the
-sum of the coefficient on the smaller number of strands and a multiple of the coefficient of the
-diagram in which the cap of the generator is removed. That diagram has a single cup among its top
-points, and its coefficient is computed first
-(`TauCeti.TLCat.coeff_jonesWenzlHom_nested_insertArc_top`).
+For a generator other than the last, the recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ` gives
+the coefficient on one more strand as the sum of a multiple of the coefficient of the diagram in
+which the cap of the generator is removed, and the coefficient on the smaller number of strands.
+For the last generator only the first term occurs. The coefficient of the diagram without the cap
+is computed first (`TauCeti.TLCat.coeff_jonesWenzlHom_nested_insertArc_top`).
 
 ## Main results
 
@@ -63,7 +63,8 @@ private theorem ite_coeff_contract {y : PlanarMatching (n + 1 + (n + 1))}
 
 /-- **The coefficient of a diagram with one cup and the rest nested**: when `[1], …, [n+1]` are
 units, the nested matching on `n` strands with an arc inserted among the top points, `i` points from
-the left, has the coefficient `(-1)^(n-i) [i+1] / [n+1]` in `f_(n+1)`. -/
+the left, has the coefficient `(-1)^(n-i) [i+1] / [n+1]` in `f_(n+1)`. For `i = n` it is the
+identity diagram, with the coefficient `1`. -/
 theorem coeff_jonesWenzlHom_nested_insertArc_top
     (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) (i : Fin (n + 1)) :
     (jonesWenzlHom δ (n + 1)).coeff

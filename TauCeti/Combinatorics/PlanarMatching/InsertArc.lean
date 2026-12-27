@@ -35,7 +35,8 @@ followed by the diagram with an arc inserted at `i + 1`, is the diagram with the
 * `TauCeti.PlanarMatching.contract_insertArc`, `TauCeti.PlanarMatching.insertArc_eq_iff`: the
   matchings of the form `insertArc x i` are those joining `i` and `i + 1`, and contraction recovers
   `x`.
-* `TauCeti.PlanarMatching.insertArc_insertArc`: insertions of arcs commute.
+* `TauCeti.PlanarMatching.insertArc_insertArc`: insertions of arcs at `i ≤ j` commute, with `j`
+  shifted by two when the arc at `i` is inserted first.
 * `TauCeti.TLDiagram.e_comp_insertArc`: a generator moves an inserted arc by one position.
 * `TauCeti.TLDiagram.matching_e_castSucc`: the matching of a generator that does not touch the last
   strand.

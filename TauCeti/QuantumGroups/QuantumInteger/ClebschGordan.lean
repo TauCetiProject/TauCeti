@@ -13,8 +13,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 Write `[n]` for the quantum integer at a loop parameter `δ`. The addition formula
 `TauCeti.qInt_add_add_one` telescopes to the Clebsch–Gordan rule for `[a + 1] [b + 1]`.
-Two products with the same sum of labels differ by a quantum integer
-(`TauCeti.qInt_add_qInt_mul_qInt`).
+The product `[b + 1] [a + b]` exceeds `[b] [a + b + 1]` by `[a]`, that is,
+`[b + 1] [a + b] - [b] [a + b + 1] = [a]` (`TauCeti.qInt_add_qInt_mul_qInt`).
 If `[k + 2] = 0`, multiplication by `[k + 1]` reflects the labels `0, …, k`. Reflecting
 both labels in a product leaves it unchanged and gives the truncated rule even in rings
 with zero divisors. In particular this calculation applies inside a Grothendieck ring.
