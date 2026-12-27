@@ -196,10 +196,12 @@ noncomputable def mapQConnecting (h : p ≤ q.comap f) :
   (exact_subtype_mkQ p).snakeδ (exact_subtype_mkQ q) p.mkQ_surjective q.injective_subtype
     (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
 
-/-- The connecting map sends the class of `x`, for `f x ∈ q`, to the class of `f x`. -/
-theorem mapQConnecting_mk (h : p ≤ q.comap f) {x : V} (hx : f x ∈ q) :
-    mapQConnecting h ⟨Quotient.mk x, by rwa [mem_ker, mapQ_apply, Quotient.mk_eq_zero]⟩ =
-      Quotient.mk ⟨f x, hx⟩ :=
+/-- The connecting map sends the class of `x`, which has `f x ∈ q`, to the class of `f x`. -/
+@[simp]
+theorem mapQConnecting_mk (h : p ≤ q.comap f) {x : V}
+    (hx : Quotient.mk x ∈ ker (p.mapQ q f h)) :
+    mapQConnecting h ⟨Quotient.mk x, hx⟩ =
+      Quotient.mk ⟨f x, by rwa [mem_ker, mapQ_apply, Quotient.mk_eq_zero] at hx⟩ :=
   Exact.snakeδ_apply _ _ _ _ _ _ _ x rfl _ rfl
 
 /-- The kernel of the connecting map consists of the classes of the elements of `ker f`. -/

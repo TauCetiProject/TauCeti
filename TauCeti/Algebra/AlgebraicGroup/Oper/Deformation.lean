@@ -88,6 +88,11 @@ local notation "𝔟" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
   (HopfIdeal.lieSubalgebra (B := B) (Cocharacter.parabolicDefiningHopfIdeal
     (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
 
+/-- The Lie algebra `𝔫 ⊗ B` of the dynamic unipotent subgroup of `2ρ^∨`, as an `R`-module. -/
+local notation "𝔫" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
+  (HopfIdeal.lieSubalgebra (B := B) (BialgHom.unipotentDefiningHopfIdeal
+    (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
+
 section Sets
 
 variable (e : ∀ i : b.support,
@@ -155,6 +160,15 @@ theorem operArrowSetoid_apply {g g' : operArrows e D A ψ} :
     operArrowSetoid e D A ψ g g' ↔ g'.val * g.val⁻¹ ∈
       Cocharacter.unipotent B[ε] (π.cocharacter (P.twoWeylCocharacter b)) := by
   rw [operArrowSetoid, Setoid.comap_rel, QuotientGroup.rightRel_apply]
+
+/-- The source-fixed isomorphisms `1 + ε x` and `1 + ε y` are equivalent exactly when
+`x - y ∈ 𝔫 ⊗ B`. -/
+theorem operArrowSetoid_iff_sub_mem {g g' : operArrows e D A ψ}
+    {x y : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hx : x.dualNumberPoint = g.val)
+    (hy : y.dualNumberPoint = g'.val) : operArrowSetoid e D A ψ g g' ↔ x - y ∈ 𝔫 := by
+  rw [Setoid.comm', operArrowSetoid_apply, ← hx, ← hy, ← dualNumberPoint_sub,
+    BialgHom.dualNumberPoint_mem_unipotent_iff, Submodule.restrictScalars_mem,
+    LieSubalgebra.mem_toSubmodule]
 
 /-- The deformation `A + ε C` of the connection of an oper is a deformation of the oper exactly when
 `C ∈ 𝔟 ⊗ B`. -/
@@ -225,10 +239,28 @@ theorem hasOperSymbol_inl_one_iff {A' : Derivation R H (Bialgebra.CounitAlgebra 
   simp only [Pi.one_apply, inl_one, Pi.one_def]
 
 /-- The constant deformation of a normalized oper, as a normalized oper over the dual numbers. -/
-noncomputable abbrev HasOperSymbol.constDualNumber (h : HasOperSymbol e A 1) :
+noncomputable def HasOperSymbol.constDualNumber (h : HasOperSymbol e A 1) :
     {A' : Derivation R H (Bialgebra.CounitAlgebra R H B[ε]) // HasOperSymbol e A' 1} :=
   ⟨Derivation.mapValue (inlAlgHom R B B) A,
     hasOperSymbol_inl_one_iff.mp (h.mapValue (inlAlgHom R B B))⟩
+
+/-- The connection of the constant deformation is `A` with constant coefficients. -/
+@[simp]
+theorem HasOperSymbol.coe_constDualNumber (h : HasOperSymbol e A 1) :
+    (h.constDualNumber : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])) =
+      Derivation.mapValue (inlAlgHom R B B) A :=
+  (rfl)
+
+/-- The gauge transformation of an arrow that starts at the constant deformation of `A` carries the
+constant connection `A` to the target of the arrow. -/
+theorem HasOperSymbol.pointGauge_gauge_mapValue (h : HasOperSymbol e A 1)
+    {A' : {A' : Derivation R H (Bialgebra.CounitAlgebra R H B[ε]) // HasOperSymbol e A' 1}}
+    (f : IsomonodromyGroupoid.objEquiv D.mapCoeffsToDualNumber Subtype.val h.constDualNumber ⟶
+      IsomonodromyGroupoid.objEquiv D.mapCoeffsToDualNumber Subtype.val A') :
+    D.mapCoeffsToDualNumber.pointGauge (IsomonodromyGroupoid.gauge f)
+      (Derivation.mapValue (inlAlgHom R B B) A) = A'.val := by
+  simpa only [Equiv.symm_apply_apply, coe_constDualNumber] using
+    IsomonodromyGroupoid.pointGauge_gauge f
 
 /-- **Source-fixed isomorphisms are the arrows of the isomonodromy groupoid** of normalized opers
 over the dual numbers that start at the constant deformation of `A` and whose gauge transformation
@@ -240,24 +272,19 @@ noncomputable def HasOperSymbol.sigmaHomEquivOperArrows (h : HasOperSymbol e A 1
             IsomonodromyGroupoid.objEquiv D.mapCoeffsToDualNumber Subtype.val A' //
           IsomonodromyGroupoid.gauge f ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker}) ≃
       operArrows e D A 1 :=
-  have hf {A' : {A' : Derivation R H (Bialgebra.CounitAlgebra R H B[ε]) // HasOperSymbol e A' 1}}
-      (f : IsomonodromyGroupoid.objEquiv D.mapCoeffsToDualNumber Subtype.val h.constDualNumber ⟶
-        IsomonodromyGroupoid.objEquiv D.mapCoeffsToDualNumber Subtype.val A') :
-      D.mapCoeffsToDualNumber.pointGauge (IsomonodromyGroupoid.gauge f)
-        (Derivation.mapValue (inlAlgHom R B B) A) = A'.val := by
-    simpa only [Equiv.symm_apply_apply] using IsomonodromyGroupoid.pointGauge_gauge f
   .ofBijective
     (fun x ↦ ⟨IsomonodromyGroupoid.gauge x.2.val, mem_operArrows_iff.mpr ⟨x.2.property, by
-      rw [hf, hasOperSymbol_inl_one_iff]
+      rw [h.pointGauge_gauge_mapValue D, hasOperSymbol_inl_one_iff]
       exact x.1.property⟩⟩) <| by
     refine ⟨fun ⟨A₁, f₁, _⟩ ⟨A₂, f₂, _⟩ hff ↦ ?_, fun ⟨g, hg⟩ ↦ ?_⟩
     · have hg : IsomonodromyGroupoid.gauge f₁ = IsomonodromyGroupoid.gauge f₂ :=
         congrArg Subtype.val hff
-      obtain rfl : A₁ = A₂ := Subtype.ext (by rw [← hf f₁, ← hf f₂, hg])
+      obtain rfl : A₁ = A₂ := Subtype.ext <| by
+        rw [← h.pointGauge_gauge_mapValue D f₁, ← h.pointGauge_gauge_mapValue D f₂, hg]
       obtain rfl := IsomonodromyGroupoid.hom_ext hg
       rfl
     · obtain ⟨hg1, hg⟩ := mem_operArrows_iff.mp hg
-      exact ⟨⟨⟨_, hasOperSymbol_inl_one_iff.mp hg⟩, IsomonodromyGroupoid.homMk g rfl, by
+      exact ⟨⟨⟨_, hasOperSymbol_inl_one_iff.mp hg⟩, IsomonodromyGroupoid.homMk g (by simp), by
         rwa [IsomonodromyGroupoid.gauge_homMk]⟩,
         Subtype.ext (IsomonodromyGroupoid.gauge_homMk _ _)⟩
 
@@ -272,6 +299,23 @@ theorem HasOperSymbol.coe_sigmaHomEquivOperArrows_apply (h : HasOperSymbol e A 1
       IsomonodromyGroupoid.gauge x.2.val :=
   (rfl)
 
+/-- The gauge transformation of the arrow of a source-fixed isomorphism `g` is `g`. -/
+@[simp]
+theorem HasOperSymbol.gauge_sigmaHomEquivOperArrows_symm_apply (h : HasOperSymbol e A 1)
+    (g : operArrows e D A 1) :
+    IsomonodromyGroupoid.gauge ((h.sigmaHomEquivOperArrows D).symm g).2.val = g.val := by
+  rw [← coe_sigmaHomEquivOperArrows_apply, Equiv.apply_symm_apply]
+
+/-- The target of the arrow of a source-fixed isomorphism `g` is the gauge transform by `g` of the
+constant connection `A`. -/
+@[simp]
+theorem HasOperSymbol.coe_sigmaHomEquivOperArrows_symm_apply_fst (h : HasOperSymbol e A 1)
+    (g : operArrows e D A 1) :
+    (((h.sigmaHomEquivOperArrows D).symm g).1 : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])) =
+      D.mapCoeffsToDualNumber.pointGauge g.val (Derivation.mapValue (inlAlgHom R B B) A) := by
+  rw [← h.pointGauge_gauge_mapValue D ((h.sigmaHomEquivOperArrows D).symm g).2.val,
+    gauge_sigmaHomEquivOperArrows_symm_apply]
+
 end Groupoid
 
 section Classification
@@ -284,25 +328,35 @@ variable {e : ∀ i : b.support,
     DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
       Derivation.adjointWeightSpace π χ = ⊥)
 
+/-- **Equivalence of first-order deformations of an oper**, in terms of their first-order parts: two
+deformations are equivalent exactly when these differ by an element of the image of
+`∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B`. -/
+theorem HasOperSymbol.operDeformationSetoid_iff_sub_mem_range (h : HasOperSymbol e A ψ)
+    {d d' : operDeformations e A ψ} :
+    operDeformationSetoid e D A ψ d d' ↔
+      (⟨_, mapValueLinear_sndHom_mem_of_mem_operDeformations d.property⟩ -
+        ⟨_, mapValueLinear_sndHom_mem_of_mem_operDeformations d'.property⟩ : 𝔟) ∈
+          LinearMap.range (h.unipotentAdConnection D hodd) := by
+  have hl {x} := D.pointGauge_dualNumberPoint_eq_iff (x := x)
+    (mem_operDeformations_iff.mp d.property).1 (mem_operDeformations_iff.mp d'.property).1
+  rw [operDeformationSetoid_apply, LinearMap.mem_range, Subtype.exists]
+  simp only [Subtype.ext_iff, coe_unipotentAdConnection_apply, exists_prop]
+  constructor
+  · rintro ⟨u, hu, hu1, hud⟩
+    obtain ⟨x, rfl⟩ := mem_ker_mapValue_fstHom_iff.mp hu1
+    exact ⟨x, (BialgHom.dualNumberPoint_mem_unipotent_iff _).mp hu, hl.mp hud⟩
+  · rintro ⟨x, hx, hxd⟩
+    exact ⟨_, (BialgHom.dualNumberPoint_mem_unipotent_iff _).mpr hx,
+      mem_ker_mapValue_fstHom_iff.mpr ⟨x, rfl⟩, hl.mpr hxd⟩
+
 /-- **First-order deformations of an oper.** Taking the first-order part `C` of `A + ε C` identifies
 the first-order deformations of an oper `D + A`, up to equivalence, with the cokernel of
 `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B`. -/
 noncomputable def HasOperSymbol.operDeformationEquiv (h : HasOperSymbol e A ψ) :
     Quotient (operDeformationSetoid e D A ψ) ≃
       𝔟 ⧸ LinearMap.range (h.unipotentAdConnection D hodd) :=
-  (Quotient.congrRight fun d d' ↦ by
-      have hl {x} := D.pointGauge_dualNumberPoint_eq_iff (x := x)
-        (mem_operDeformations_iff.mp d.property).1 (mem_operDeformations_iff.mp d'.property).1
-      rw [operDeformationSetoid_apply, Setoid.ker_def, Submodule.Quotient.eq, LinearMap.mem_range,
-        Subtype.exists]
-      simp only [Subtype.ext_iff, LinearMap.coe_restrict_apply, exists_prop]
-      constructor
-      · rintro ⟨u, hu, hu1, hud⟩
-        obtain ⟨x, rfl⟩ := mem_ker_mapValue_fstHom_iff.mp hu1
-        exact ⟨x, (BialgHom.dualNumberPoint_mem_unipotent_iff _).mp hu, hl.mp hud⟩
-      · rintro ⟨x, hx, hxd⟩
-        exact ⟨_, (BialgHom.dualNumberPoint_mem_unipotent_iff _).mpr hx,
-          mem_ker_mapValue_fstHom_iff.mpr ⟨x, rfl⟩, hl.mpr hxd⟩).trans
+  (Quotient.congrRight fun _ _ ↦ (h.operDeformationSetoid_iff_sub_mem_range D hodd).trans
+      (Submodule.Quotient.eq _).symm).trans
     (Setoid.quotientKerEquivOfSurjective
       (fun d : operDeformations e A ψ ↦ Submodule.Quotient.mk
         ⟨_, mapValueLinear_sndHom_mem_of_mem_operDeformations d.property⟩)
@@ -348,10 +402,8 @@ noncomputable def HasOperSymbol.operArrowEquiv (h : HasOperSymbol e A ψ) :
   have hTmem (g : operArrows e D A ψ) : D.adConnection A (T g) ∈ 𝔟 :=
     h.dualNumberPoint_mem_operArrows_iff.mp ((hT g).symm ▸ g.property)
   (Quotient.congrRight fun g g' ↦ by
-      rw [operArrowSetoid_apply, Setoid.comm', Setoid.ker_def, Subtype.mk.injEq,
-        Submodule.Quotient.eq, ← hT g, ← hT g', ← dualNumberPoint_sub,
-        BialgHom.dualNumberPoint_mem_unipotent_iff, Submodule.restrictScalars_mem,
-        LieSubalgebra.mem_toSubmodule]).trans
+      rw [operArrowSetoid_iff_sub_mem (hT g) (hT g'), Setoid.ker_def, Subtype.mk.injEq,
+        Submodule.Quotient.eq]).trans
     (Setoid.quotientKerEquivOfSurjective
       (fun g ↦ ⟨Submodule.Quotient.mk (T g),
         (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr (hTmem g)⟩) <| by
@@ -362,22 +414,26 @@ noncomputable def HasOperSymbol.operArrowEquiv (h : HasOperSymbol e A ψ) :
         exact Subtype.ext (congrArg Submodule.Quotient.mk (dualNumberPoint_injective (hT _))))
 
 /-- The class of the source-fixed isomorphism `1 + ε x` is the class of `x`. -/
+@[simp]
 theorem HasOperSymbol.operArrowEquiv_mk_dualNumberPoint (h : HasOperSymbol e A ψ)
-    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hx : D.adConnection A x ∈ 𝔟) :
-    h.operArrowEquiv D hodd
-        ⟦⟨x.dualNumberPoint, h.dualNumberPoint_mem_operArrows_iff.mpr hx⟩⟧ =
-      ⟨Submodule.Quotient.mk x, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr hx⟩ :=
+    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : x.dualNumberPoint ∈ operArrows e D A ψ) :
+    h.operArrowEquiv D hodd ⟦⟨x.dualNumberPoint, hx⟩⟧ =
+      ⟨Submodule.Quotient.mk x, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr
+        (h.dualNumberPoint_mem_operArrows_iff.mp hx)⟩ :=
   Subtype.ext <| congrArg Submodule.Quotient.mk <| dualNumberPoint_injective <|
     dualNumberPoint_derivationMulEquivKerMapValueFstHom_symm_apply _
 
-/-- The source-fixed isomorphism of the class of `x`, for `∇_ad x ∈ 𝔟 ⊗ B`, is that of
+/-- The source-fixed isomorphism of the class of `x`, which has `∇_ad x ∈ 𝔟 ⊗ B`, is that of
 `1 + ε x`. -/
+@[simp]
 theorem HasOperSymbol.operArrowEquiv_symm_mk (h : HasOperSymbol e A ψ)
-    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hx : D.adConnection A x ∈ 𝔟) :
-    (h.operArrowEquiv D hodd).symm
-        ⟨Submodule.Quotient.mk x, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr hx⟩ =
-      ⟦⟨x.dualNumberPoint, h.dualNumberPoint_mem_operArrows_iff.mpr hx⟩⟧ := by
-  rw [Equiv.symm_apply_eq, operArrowEquiv_mk_dualNumberPoint D hodd h hx]
+    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : Submodule.Quotient.mk x ∈ LinearMap.ker (h.quotientAdConnection D hodd)) :
+    (h.operArrowEquiv D hodd).symm ⟨Submodule.Quotient.mk x, hx⟩ =
+      ⟦⟨x.dualNumberPoint, h.dualNumberPoint_mem_operArrows_iff.mpr
+        ((h.mk_mem_ker_quotientAdConnection_iff D hodd).mp hx)⟩⟧ := by
+  rw [Equiv.symm_apply_eq, operArrowEquiv_mk_dualNumberPoint]
 
 /-- **The target differentiation is the anchor**: under the identifications of source-fixed
 isomorphisms and of deformations of an oper with the kernel and the cokernel of `∇_ad`, the target
@@ -388,8 +444,7 @@ theorem HasOperSymbol.operDeformationEquiv_operArrowTarget (h : HasOperSymbol e 
       h.operAnchor D hodd (h.operArrowEquiv D hodd q) := by
   obtain ⟨⟨g, hg⟩, rfl⟩ := Quotient.exists_rep q
   obtain ⟨x, rfl⟩ := mem_ker_mapValue_fstHom_iff.mp (mem_operArrows_iff.mp hg).1
-  have hx := h.dualNumberPoint_mem_operArrows_iff.mp hg
-  rw [operArrowEquiv_mk_dualNumberPoint D hodd h hx, operAnchor_mk D hodd h hx, operArrowTarget_mk,
+  rw [operArrowEquiv_mk_dualNumberPoint, operAnchor_mk, operArrowTarget_mk,
     operDeformationEquiv_mk]
   refine congrArg _ (Subtype.ext ?_)
   simp [← dualNumberTangentEquiv_mk_zero]

@@ -316,9 +316,8 @@ variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebr
 omit [Algebra ℚ K] in
 /-- **Rescaling a sum of homogeneous elements.** Let `𝔤 = ⨁ W μ`, and let `g j` be homogeneous: the
 bracket with `g j` maps `W μ` to `W (τ j μ)`. If there are units `s μ` of `B` with
-`s (τ j μ) = s μ * ψ j`, then some `B`-linear automorphism of `B ⊗ 𝔤`, namely multiplication by
-`s μ` on the extension of each `W μ`, preserves the extensions of all sums of the `W μ` and carries
-the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`. -/
+`s (τ j μ) = s μ * ψ j`, then some `B`-linear automorphism of `B ⊗ 𝔤` preserves the extensions of
+all sums of the `W μ` and carries the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`. -/
 theorem exists_linearEquiv_lie_sum_tmul {Λ J : Type*} [DecidableEq Λ] [Fintype J]
     {W : Λ → Submodule K 𝔤} (hW : DirectSum.IsInternal W) {g : J → 𝔤} {τ : J → Λ → Λ}
     (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {B : Type*} [CommRing B] [Algebra K B]

@@ -202,21 +202,34 @@ theorem HasOperSymbol.adConnection_mem_of_mem_unipotent (h : HasOperSymbol e A �
 
 /-- The adjoint connection `∇_ad` of a connection with an oper symbol, as a map `𝔫 ⊗ B → 𝔟 ⊗ B`. Its
 cokernel is the tangent space at `A` of the space of opers modulo `N`. -/
-noncomputable abbrev HasOperSymbol.unipotentAdConnection (h : HasOperSymbol e A ψ) : 𝔫 →ₗ[R] 𝔟 :=
+noncomputable def HasOperSymbol.unipotentAdConnection (h : HasOperSymbol e A ψ) : 𝔫 →ₗ[R] 𝔟 :=
   (D.adConnection A).restrict fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
+
+/-- The map `𝔫 ⊗ B → 𝔟 ⊗ B` sends `x` to `∇_ad x`. -/
+@[simp]
+theorem HasOperSymbol.coe_unipotentAdConnection_apply (h : HasOperSymbol e A ψ) (x : 𝔫) :
+    (h.unipotentAdConnection D hodd x : 𝔤) = D.adConnection A x :=
+  (rfl)
 
 /-- The map `(𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` induced by the adjoint connection `∇_ad` of a connection with an
 oper symbol. Its kernel is the source-fixed fibre at `A` of the Lie algebroid of the isomonodromy
 groupoid of opers. -/
-noncomputable abbrev HasOperSymbol.quotientAdConnection (h : HasOperSymbol e A ψ) :
+noncomputable def HasOperSymbol.quotientAdConnection (h : HasOperSymbol e A ψ) :
     𝔤 ⧸ 𝔫 →ₗ[R] 𝔤 ⧸ 𝔟 :=
   (𝔫).mapQ 𝔟 (D.adConnection A) fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
+
+/-- The map `(𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` sends the class of `x` to the class of `∇_ad x`. -/
+@[simp]
+theorem HasOperSymbol.quotientAdConnection_mk (h : HasOperSymbol e A ψ) (x : 𝔤) :
+    h.quotientAdConnection D hodd (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (D.adConnection A x) :=
+  (rfl)
 
 /-- The class of `x` lies in the algebroid fibre exactly when `∇_ad x ∈ 𝔟 ⊗ B`. -/
 theorem HasOperSymbol.mk_mem_ker_quotientAdConnection_iff (h : HasOperSymbol e A ψ) {x : 𝔤} :
     Submodule.Quotient.mk x ∈ LinearMap.ker (h.quotientAdConnection D hodd) ↔
       D.adConnection A x ∈ 𝔟 := by
-  rw [LinearMap.mem_ker, Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero]
+  rw [LinearMap.mem_ker, quotientAdConnection_mk, Submodule.Quotient.mk_eq_zero]
 
 /-- **The anchor of the algebroid fibre of an oper**: the map from the kernel of
 `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` to the cokernel of `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B` that sends the class of
@@ -226,20 +239,18 @@ noncomputable def HasOperSymbol.operAnchor (h : HasOperSymbol e A ψ) :
       𝔟 ⧸ LinearMap.range (h.unipotentAdConnection D hodd) :=
   -Submodule.mapQConnecting fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
 
-/-- The anchor is minus the connecting map of the snake lemma. -/
-theorem HasOperSymbol.operAnchor_eq_neg_mapQConnecting (h : HasOperSymbol e A ψ) :
-    h.operAnchor D hodd =
-      -Submodule.mapQConnecting fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd :=
-  (rfl)
+/-! The next proofs unfold `operAnchor`, `unipotentAdConnection` and `quotientAdConnection`: the
+general statements about `Submodule.mapQConnecting` are about the induced maps `LinearMap.restrict`
+and `Submodule.mapQ`, which these definitions name. -/
 
-/-- The anchor sends the class of `x`, for `∇_ad x ∈ 𝔟 ⊗ B`, to the class of `-∇_ad x`. -/
+/-- The anchor sends the class of `x`, which has `∇_ad x ∈ 𝔟 ⊗ B`, to the class of `-∇_ad x`. -/
+@[simp]
 theorem HasOperSymbol.operAnchor_mk (h : HasOperSymbol e A ψ) {x : 𝔤}
-    (hx : D.adConnection A x ∈ 𝔟) :
-    h.operAnchor D hodd
-        ⟨Submodule.Quotient.mk x, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr hx⟩ =
-      Submodule.Quotient.mk (-⟨D.adConnection A x, hx⟩) := by
-  rw [operAnchor_eq_neg_mapQConnecting, Submodule.Quotient.mk_neg]
-  exact congrArg Neg.neg (Submodule.mapQConnecting_mk _ hx)
+    (hx : Submodule.Quotient.mk x ∈ LinearMap.ker (h.quotientAdConnection D hodd)) :
+    h.operAnchor D hodd ⟨Submodule.Quotient.mk x, hx⟩ =
+      Submodule.Quotient.mk
+        (-⟨D.adConnection A x, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mp hx⟩) :=
+  congrArg Neg.neg (Submodule.mapQConnecting_mk _ hx)
 
 /-- The projection `ker ∇_ad → ker (∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B)`: an infinitesimal automorphism
 of the connection gives an element of the algebroid fibre. -/
@@ -262,7 +273,8 @@ noncomputable def HasOperSymbol.cokerForget (h : HasOperSymbol e A ψ) :
     (𝔟 ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) →ₗ[R]
       𝔤 ⧸ LinearMap.range (D.adConnection A) :=
   Submodule.mapQ _ _ (𝔟).subtype <|
-    LinearMap.range_le_comap_range_of_comp_eq (LinearMap.subtype_comp_restrict _)
+    LinearMap.range_le_comap_range_of_comp_eq (f := (𝔫).subtype) <|
+      LinearMap.ext (h.coe_unipotentAdConnection_apply D hodd)
 
 /-- The map of cokernels sends the class of `C ∈ 𝔟 ⊗ B` to the class of `C`. -/
 @[simp]
@@ -273,15 +285,14 @@ theorem HasOperSymbol.cokerForget_mk (h : HasOperSymbol e A ψ) (C : 𝔟) :
 /-- **The kernel of the anchor** consists of the classes of the horizontal sections of `∇_ad`, the
 infinitesimal automorphisms of the connection. -/
 theorem HasOperSymbol.exact_isotropyMap_operAnchor (h : HasOperSymbol e A ψ) :
-    Function.Exact (h.isotropyMap D hodd) (h.operAnchor D hodd) := fun y ↦ by
-  rw [operAnchor_eq_neg_mapQConnecting]
-  exact neg_eq_zero.trans (Submodule.exact_restrict_mkQ_mapQConnecting _ y)
+    Function.Exact (h.isotropyMap D hodd) (h.operAnchor D hodd) := fun y ↦
+  neg_eq_zero.trans (Submodule.exact_restrict_mkQ_mapQConnecting _ y)
 
 /-- **The image of the anchor** consists of the classes that become trivial in the cokernel of
 `∇_ad` on `𝔤 ⊗ B`: the deformations of the oper that do not deform the connection. -/
 theorem HasOperSymbol.exact_operAnchor_cokerForget (h : HasOperSymbol e A ψ) :
     Function.Exact (h.operAnchor D hodd) (h.cokerForget D hodd) := by
-  rw [operAnchor_eq_neg_mapQConnecting, LinearMap.exact_iff, LinearMap.range_neg]
+  refine LinearMap.exact_iff.mpr (.trans ?_ (LinearMap.range_neg _).symm)
   exact (Submodule.exact_mapQConnecting_mapQ_subtype _).linearMap_ker_eq
 
 end Fibre
