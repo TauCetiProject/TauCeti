@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 public import Mathlib.Topology.Homotopy.Path
-import TauCeti.Topology.Algebra.Group.LocalHomLift
+import TauCeti.Topology.Algebra.Group.LocalHom.Lift
 
 /-!
 # Continuous homotopies between the paths of diffeotopies
@@ -97,10 +97,11 @@ private theorem map_mul_eq_timeSlice_initialPart {g : G} {p : Path 1 g}
     ι (p (t * r)) = (Φ.initialPart t).timeSlice r := by
   rw [hp, timeSlice_initialPart]
 
-/-- A diffeotopy tracing a path in a group of elements of `S` is a diffeotopy through `S`. -/
-private theorem mem_sliceSubgroup_of_trace (hS : ∀ g, ι g ∈ S) {g : G} {p : Path 1 g}
+/-- A diffeotopy tracing a path whose points are sent by `ι` into `S` is a diffeotopy through
+`S`. -/
+private theorem mem_sliceSubgroup_of_trace {g : G} {p : Path 1 g} (hS : ∀ t, ι (p t) ∈ S)
     (hp : ∀ t, ι (p t) = Φ.timeSlice t) : Φ ∈ sliceSubgroup S :=
-  mem_sliceSubgroup.2 fun t ↦ hp t ▸ hS _
+  mem_sliceSubgroup.2 fun t ↦ hp t ▸ hS t
 
 /-- The class of the initial part of a diffeotopy through `S` up to the time `t`. -/
 private noncomputable def initialClass (hn : n ≤ ∞) (hΦ : Φ ∈ sliceSubgroup S) (t : I) :
@@ -121,7 +122,8 @@ variable [IsTopologicalGroup G]
 
 /-- If the class of a diffeotopy tracing a path in the neighbourhood `V` of `1` is `f` of its end,
 then the class of the initial part of `Φ` is a lift along `f` of the path traced by `Φ`. -/
-private theorem eventually_initialClass_eq (hn : n ≤ ∞) (hS : ∀ g, ι g ∈ S) {V : Set G}
+private theorem eventually_initialClass_eq (hn : n ≤ ∞)
+    (hS : ∀ {g : G} (p : Path 1 g) (t : I), ι (p t) ∈ S) {V : Set G}
     (hV : V ∈ 𝓝 1) {f : G → PathClass S hn}
     (hf : ∀ {g : G} (p : Path 1 g) (Φ : Diffeotopy J n M) (hΦ : Φ ∈ sliceSubgroup S),
       (∀ t, ι (p t) = Φ.timeSlice t) → (∀ t, p t ∈ V) → PathClass.mk S hn ⟨Φ, hΦ⟩ = f g)
@@ -145,26 +147,36 @@ private theorem eventually_initialClass_eq (hn : n ≤ ∞) (hS : ∀ g, ι g �
     rw [hPr, map_mul, map_inv, map_mul_eq_timeSlice_initialPart ι hp,
       map_mul_eq_timeSlice_initialPart ι hp]
     simp [mul_def, inv_def, Diffeomorph.mul_def, Diffeomorph.inv_def]
-  rw [← hf P _ (mem_sliceSubgroup_of_trace ι hS hP) hP fun r ↦ hx r trivial, initialClass,
+  rw [← hf P _ (mem_sliceSubgroup_of_trace ι (hS P) hP) hP fun r ↦ hx r trivial, initialClass,
     initialClass, ← map_mul]
   congr 1
   ext1
   simp
 
 /-- **Diffeotopies tracing homotopic paths are homotopic, if this holds near the identity.** Let `G`
-be a topological group with a homomorphism `ι` to the diffeomorphisms of `M`, with values in `S`.
-Suppose that there is a neighbourhood `W` of `1` in `G` such that any two diffeotopies tracing paths
-in `W` from `1` to the same element are homotopic through `S`, and that for every neighbourhood `V`
-of `1`, every element of `G` close enough to `1` is the end of a path in `V` traced by a
-diffeotopy. Then two diffeotopies `Φ` and `Ψ` tracing paths `p` and `q` in `G` which are homotopic
-with fixed ends are homotopic through `S`. -/
-theorem homotopicWith_of_path_homotopic (hn : n ≤ ∞) (hS : ∀ g, ι g ∈ S) {W : Set G} (hW : W ∈ 𝓝 1)
+be a topological group with a homomorphism `ι` to the diffeomorphisms of `M`. Suppose that there
+is a neighbourhood `W` of `1` in `G` such that any two diffeotopies tracing paths in `W` from `1` to
+the same element are homotopic through `S`, and that for every neighbourhood `V` of `1`, every
+element of `G` close enough to `1` is the end of a path in `V` traced by a diffeotopy. Then two
+diffeotopies `Φ` and `Ψ` tracing paths `p` and `q` in `G` which are homotopic with fixed ends are
+homotopic through `S`. -/
+theorem homotopicWith_of_path_homotopic (hn : n ≤ ∞) {W : Set G} (hW : W ∈ 𝓝 1)
     (hWS : ∀ {g : G} (p q : Path 1 g) (Φ Ψ : Diffeotopy J n M), (∀ t, ι (p t) = Φ.timeSlice t) →
       (∀ t, ι (q t) = Ψ.timeSlice t) → (∀ t, p t ∈ W) → (∀ t, q t ∈ W) → HomotopicWith S Φ Ψ)
     (hex : ∀ V ∈ 𝓝 (1 : G), ∀ᶠ g in 𝓝 (1 : G), ∃ (Φ : Diffeotopy J n M) (p : Path 1 g),
       (∀ t, ι (p t) = Φ.timeSlice t) ∧ ∀ t, p t ∈ V)
     {g : G} {p q : Path 1 g} (hp : ∀ t, ι (p t) = Φ.timeSlice t)
     (hq : ∀ t, ι (q t) = Ψ.timeSlice t) (hpq : p.Homotopic q) : HomotopicWith S Φ Ψ := by
+  -- `ι` sends the short traced paths into `S`, so the subgroup `ι⁻¹ S` is open, hence closed, and
+  -- contains every path from `1`.
+  have hS {g' : G} (p' : Path 1 g') (t : I) : ι (p' t) ∈ S := by
+    have hO := (S.comap ι).isOpen_of_mem_nhds (g := 1) <| by
+      filter_upwards [hex W hW] with k ⟨Φk, pk, hpk, hpkW⟩
+      rw [SetLike.mem_coe, Subgroup.mem_comap, ← pk.target, hpk]
+      exact mem_sliceSubgroup.1 (hWS pk pk Φk Φk hpk hpk hpkW hpkW).mem_sliceSubgroup_left 1
+    have hp' := (IsClopen.preimage ⟨(S.comap ι).isClosed_of_isOpen hO, hO⟩ p'.continuous).eq_univ
+      ⟨0, by simp⟩
+    exact (Set.ext_iff.1 hp' t).2 trivial
   obtain ⟨V, hV, hVW⟩ := exists_nhds_one_split hW
   have h1V : (1 : G) ∈ V := mem_of_mem_nhds hV
   have hVW' {v : G} (hv : v ∈ V) : v ∈ W := by simpa using hVW v hv 1 h1V
@@ -175,24 +187,24 @@ theorem homotopicWith_of_path_homotopic (hn : n ≤ ∞) (hS : ∀ g, ι g ∈ S
     by_cases h : ∃ (Φ : Diffeotopy J n M) (p : Path 1 g),
       (∀ t, ι (p t) = Φ.timeSlice t) ∧ ∀ t, p t ∈ V
     · obtain ⟨Φ₀, p₀, hp₀, hp₀V⟩ := h
-      exact ⟨PathClass.mk S hn ⟨Φ₀, mem_sliceSubgroup_of_trace ι hS hp₀⟩, fun p Φ hΦ hp hpV ↦
+      exact ⟨PathClass.mk S hn ⟨Φ₀, mem_sliceSubgroup_of_trace ι (hS p₀) hp₀⟩, fun p Φ hΦ hp hpV ↦
         PathClass.mk_eq_mk_iff.2
           (hWS p p₀ Φ Φ₀ hp hp₀ (fun t ↦ hVW' (hpV t)) fun t ↦ hVW' (hp₀V t))⟩
     · exact ⟨1, fun p Φ _ hp hpV ↦ (h ⟨Φ, p, hp, hpV⟩).elim⟩
   choose f hf using hf
-  have hΦ := mem_sliceSubgroup_of_trace ι hS hp
-  have hΨ := mem_sliceSubgroup_of_trace ι hS hq
+  have hΦ := mem_sliceSubgroup_of_trace ι (hS p) hp
+  have hΨ := mem_sliceSubgroup_of_trace ι (hS q) hq
   have key := eq_of_homotopic_of_eventually_eq_map_mul_inv_mul (hex V hV) (f := f) ?_ hpq
     (initialClass_zero hn hΦ) (initialClass_zero hn hΨ)
-    (eventually_initialClass_eq ι hn hS hV (hf _) hp hΦ)
-    (eventually_initialClass_eq ι hn hS hV (hf _) hq hΨ)
+    (eventually_initialClass_eq ι hn @hS hV (hf _) hp hΦ)
+    (eventually_initialClass_eq ι hn @hS hV (hf _) hq hΨ)
   · rwa [initialClass_one, initialClass_one, PathClass.mk_eq_mk_iff] at key
   -- The product of two short diffeotopies traces the product of their paths, which stays in `W`.
   rintro a ⟨Φa, pa, hpa, hpaV⟩ b ⟨Φb, pb, hpb, hpbV⟩ ⟨Φc, pc, hpc, hpcV⟩
-  have hΦa := mem_sliceSubgroup_of_trace ι hS hpa
-  have hΦb := mem_sliceSubgroup_of_trace ι hS hpb
+  have hΦa := mem_sliceSubgroup_of_trace ι (hS pa) hpa
+  have hΦb := mem_sliceSubgroup_of_trace ι (hS pb) hpb
   rw [← hf _ pa Φa hΦa hpa hpaV, ← hf _ pb Φb hΦb hpb hpbV,
-    ← hf _ pc Φc (mem_sliceSubgroup_of_trace ι hS hpc) hpc hpcV, ← map_mul,
+    ← hf _ pc Φc (mem_sliceSubgroup_of_trace ι (hS pc) hpc) hpc hpcV, ← map_mul,
     PathClass.mk_eq_mk_iff]
   refine hWS pc ((pa.mul pb).cast (one_mul 1).symm rfl) _ _ hpc (fun t ↦ ?_)
     (fun t ↦ hVW' (hpcV t)) fun t ↦ hVW _ (hpaV t) _ (hpbV t)

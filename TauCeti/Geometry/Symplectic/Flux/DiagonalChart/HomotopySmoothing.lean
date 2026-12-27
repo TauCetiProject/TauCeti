@@ -105,7 +105,6 @@ theorem path_homotopic_iff_homotopicWith_of_isCompact [SecondCountableTopology M
   have hfinal {g : S} {p : Path 1 g} {Φ : Diffeotopy I ∞ M} (hp : ∀ t, ι (p t) = Φ.timeSlice t) :
       Φ.final = ι g := by rw [Diffeotopy.final_def, ← hp, p.target]
   exact Diffeotopy.homotopicWith_of_path_homotopic ι le_rfl
-    (fun g ↦ ⟨g.property, g.val.property⟩)
     ((Diffeomorph.tendsto_fixingSubgroup_compl_toContMDiffMap_one.comp
       (continuous_subtypeVal.tendsto (1 : S))) hN)
     (fun p q Φ Ψ hp hq hpN hqN ↦ hNS Φ Ψ (hslice hp) (hslice hq)
