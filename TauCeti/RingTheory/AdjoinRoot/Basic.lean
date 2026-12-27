@@ -316,6 +316,12 @@ lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
     algHomOfDvd R f g h (mk f p) = mk g p := by
   simp [algHomOfDvd]
 
+/-- The reduction map `AdjoinRoot.algHomOfDvd` sends constants to constants. -/
+@[simp]
+lemma algHomOfDvd_of [Algebra R S] {f g : S[X]} (h : g ∣ f) (s : S) :
+    algHomOfDvd R f g h (of f s) = of g s := by
+  rw [← mk_C, algHomOfDvd_mk, mk_C]
+
 variable (R) in
 /-- The reduction map `AdjoinRoot.algHomOfDvd` to the quotient by a divisor `g ∣ f` is
 surjective. -/
