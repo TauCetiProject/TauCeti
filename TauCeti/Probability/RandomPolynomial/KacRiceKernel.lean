@@ -145,8 +145,7 @@ theorem kacRiceKernel_zero_eq (S : ∀ i, Matrix (ι i) (ι i) ℝ)
 
 /-- **Projective invariance of the kernel at level zero.** Let the functions `φ i k` and the
 multipliers `g i` be differentiable at `t`, with `g i t ≠ 0`. Multiplying the functions of each row
-`i` by `g i` changes neither the zeros of the row near `t` nor the kernel at `t` and the level `0`.
--/
+`i` by `g i` does not change the kernel at `t` and the level `0`. -/
 theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
     {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ} {t : EuclideanSpace ℝ (Fin m)}
     (hS : ∀ i, (S i).IsHermitian) {g : Fin m → EuclideanSpace ℝ (Fin m) → ℝ}
@@ -157,8 +156,11 @@ theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
       g i t ^ 2 * ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) := by
     have h : (fun k ↦ g i t * φ i k t) = g i t • (φ i · t) := by ext; simp
     rw [h, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_smul, smul_eq_mul, sq]
-  set q : Fin m → ℝ := fun i ↦ (φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)
-  set c : ℝ := ∏ i, g i t
+  rw [kacRiceKernel_zero_eq, kacRiceKernel_zero_eq]
+  simp only [hq, (hS _).fubiniStudyPullback_mul (hg _) (hφ _) (hgt _)]
+  -- only the values `q i` of the forms matter from here on
+  generalize hqi : (fun i ↦ (φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) = q
+  simp only [fun i ↦ congrFun hqi i]
   have hmap : (Measure.pi fun i ↦ multivariateGaussian 0
         ((g i t ^ 2 * q i) • (S i).fubiniStudyPullback (φ i) t)) =
       (Measure.pi fun i ↦ multivariateGaussian 0 (q i • (S i).fubiniStudyPullback (φ i) t)).map
@@ -169,7 +171,7 @@ theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
       (map_add_smul_multivariateGaussian 0 (q i • (S i).fubiniStudyPullback (φ i) t) 0 (g i t)).symm
   have hdet (z : Fin m → EuclideanSpace ℝ (Fin m)) :
       ENNReal.ofReal |(Matrix.of fun i j ↦ (g i t • z i) j).det| =
-        ENNReal.ofReal |c| * ENNReal.ofReal |(Matrix.of fun i j ↦ z i j).det| := by
+        ENNReal.ofReal |∏ i, g i t| * ENNReal.ofReal |(Matrix.of fun i j ↦ z i j).det| := by
     rw [← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, ← det_mul_column]
     simp
   have hdm : Measurable fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦
@@ -178,14 +180,18 @@ theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
     simp only [of_apply]
     fun_prop
   -- the density of the values is that of the image under the diagonal matrix of the `g i t`
-  have hpdf : multivariateGaussianPDF 0 (diagonal fun i ↦ g i t ^ 2 * q i) 0 * ENNReal.ofReal |c| =
-      multivariateGaussianPDF 0 (diagonal q) 0 := by
+  have hpdf : multivariateGaussianPDF 0 (diagonal fun i ↦ g i t ^ 2 * q i) 0 *
+      ENNReal.ofReal |∏ i, g i t| = multivariateGaussianPDF 0 (diagonal q) 0 := by
     have hB : (diagonal fun i ↦ g i t).det ≠ 0 := by
-      simpa using Finset.prod_ne_zero_iff.2 fun i _ ↦ hgt i
-    simpa [diagonal_mul_diagonal, mul_right_comm, ← sq] using
-      multivariateGaussianPDF_mul_mul_transpose hB 0 (diagonal q) 0
-  rw [kacRiceKernel_zero_eq, kacRiceKernel_zero_eq]
-  simp only [hq, (hS _).fubiniStudyPullback_mul (hg _) (hφ _) (hgt _)]
+      rw [det_diagonal]
+      exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hgt i
+    have hdiag : (diagonal fun i ↦ g i t) * diagonal q * (diagonal fun i ↦ g i t)ᵀ =
+        diagonal fun i ↦ g i t ^ 2 * q i := by
+      rw [diagonal_transpose, diagonal_mul_diagonal, diagonal_mul_diagonal]
+      congr 1 with i
+      ring
+    have h := multivariateGaussianPDF_mul_mul_transpose hB 0 (diagonal q) 0
+    rwa [hdiag, det_diagonal, map_zero] at h
   rw [hmap, lintegral_map hdm (by fun_prop)]
   simp only [hdet]
   rw [lintegral_const_mul _ hdm, ← mul_assoc, hpdf]

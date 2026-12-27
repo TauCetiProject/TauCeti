@@ -182,9 +182,9 @@ theorem iIndepFun.indepFun_pi_gaussianCoordResidual {Ω κ : Type*} [MeasurableS
   classical
   -- the residual of `X i` is placed in a space that does not depend on `i`
   let L (i : κ) (x : EuclideanSpace ℝ (ι i)) : ∀ i, EuclideanSpace ℝ (ι i) :=
-    Pi.single i (gaussianCoordResidual (S i) (k i) x)
+    Function.update 0 i (gaussianCoordResidual (S i) (k i) x)
   have hs (i : κ) : Measurable fun x : EuclideanSpace ℝ (ι i) ↦
-      (Pi.single i x : ∀ i, EuclideanSpace ℝ (ι i)) := measurable_update _
+      (Function.update 0 i x : ∀ i, EuclideanSpace ℝ (ι i)) := measurable_update _
   have hL (i : κ) : Measurable (L i) := (hs i).comp (gaussianCoordResidual (S i) (k i)).measurable
   have h := iIndepFun.indepFun_pi_of_indepFun (P := P) (X := fun i ω ↦ L i (X i ω))
     (Y := fun i ω ↦ X i ω (k i)) (fun i ↦ (hL i).comp_aemeasurable (hX i).aemeasurable)

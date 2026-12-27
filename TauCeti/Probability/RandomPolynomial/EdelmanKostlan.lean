@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.Probability.Distributions.Gaussian.Conditional.CoordinateResidual
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
@@ -176,47 +177,28 @@ private theorem lintegral_encard_zeros_eq_of_mulVec_ne_zero (hS : S.PosSemidef)
     ring
 
 /-- The formula for Borel functions, when at every point of `B` the value of the random function has
-nonzero covariance with a coefficient indexed by the finite set `s`. Both sides are additive in `B`,
-so `B` can be cut according to the first such coefficient. -/
+nonzero covariance with some coefficient. The sets where a given coefficient has this property cover
+`B`, so it suffices to prove the formula on the measurable subsets of each. -/
 private theorem lintegral_encard_zeros_eq_of_measurable (hS : S.PosSemidef)
     (ha : HasLaw a (multivariateGaussian 0 S) P) {φ : ι → ℝ → ℝ}
-    (hφm : ∀ i, Measurable (φ i)) (s : Finset ι) {B : Set ℝ} (hB : MeasurableSet B)
+    (hφm : ∀ i, Measurable (φ i)) {B : Set ℝ} (hB : MeasurableSet B)
     (hφ : ∀ t ∈ B, ∀ i, DifferentiableAt ℝ (φ i) t)
-    (hs : ∀ t ∈ B, ∃ k ∈ s, (S *ᵥ (φ · t)) k ≠ 0) :
+    (hk : ∀ t ∈ B, ∃ k, (S *ᵥ (φ · t)) k ≠ 0) :
     ∫⁻ ω, {t ∈ B | ∑ i, a ω i * φ i t = 0}.encard ∂P =
       ∫⁻ t in B, ENNReal.ofReal (S.zeroIntensity φ t) := by
-  induction s using Finset.cons_induction generalizing B with
-  | empty =>
-    obtain rfl : B = ∅ := eq_empty_of_forall_notMem fun t ht ↦ by simpa using hs t ht
-    simp
-  | cons k s hks ih =>
-    have := ha.hasGaussianLaw.isProbabilityMeasure
-    set W : Set ℝ := {t | (S *ᵥ (φ · t)) k ≠ 0}
-    have hW : MeasurableSet W := (measurableSet_singleton (0 : ℝ)).compl.preimage
-      (measurable_mulVec_apply S hφm k)
-    have hcount (ω : Ω) : ({t ∈ B | ∑ i, a ω i * φ i t = 0}.encard : ℝ≥0∞) =
-        {t ∈ B ∩ W | ∑ i, a ω i * φ i t = 0}.encard +
-          {t ∈ B \ W | ∑ i, a ω i * φ i t = 0}.encard := by
-      rw [← encard_sdiff_add_encard_inter {t ∈ B | ∑ i, a ω i * φ i t = 0} W, add_comm,
-        ENat.toENNReal_add]
-      congr 3 <;> ext t <;> simp only [mem_inter_iff, mem_sdiff, mem_ofPred_eq] <;> tauto
-    have hmeas : AEMeasurable
-        (fun ω ↦ ({t ∈ B ∩ W | ∑ i, a ω i * φ i t = 0}.encard : ℝ≥0∞)) P := by
-      refine AEMeasurable.comp_aemeasurable (f := a)
-        (g := fun x ↦ ({t ∈ B ∩ W | ∑ i, x i * φ i t = 0}.encard : ℝ≥0∞)) ?_ ha.aemeasurable
-      exact MeasurableSet.aemeasurable_encard_section
-        (s := {q : ℝ × EuclideanSpace ℝ ι | q.1 ∈ B ∩ W ∧ ∑ i, q.2 i * φ i q.1 = 0})
-        ((measurable_fst (hB.inter hW)).inter (measurableSet_eq_fun (measurable_uncurry_sum_mul hφm)
-          measurable_const))
-    simp_rw [hcount]
-    rw [lintegral_add_left' hmeas, ← lintegral_inter_add_sdiff _ B hW,
-      lintegral_encard_zeros_eq_of_mulVec_ne_zero hS ha hφm (hB.inter hW)
-        (fun t ht ↦ hφ t ht.1) k fun t ht ↦ ht.2,
-      ih (hB.diff hW) (fun t ht ↦ hφ t ht.1) fun t ht ↦ ?_]
-    obtain ⟨j, hj, hjt⟩ := hs t ht.1
-    obtain rfl | hj := Finset.mem_cons.1 hj
-    · exact absurd hjt ht.2
-    · exact ⟨j, hj, hjt⟩
+  have := ha.hasGaussianLaw.isProbabilityMeasure
+  refine lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion
+    (W := fun k : ι ↦ {t | (S *ᵥ (φ · t)) k ≠ 0}) hB
+    (fun k ↦ (measurableSet_singleton (0 : ℝ)).compl.preimage (measurable_mulVec_apply S hφm k))
+    (fun t ht ↦ mem_iUnion.2 (hk t ht)) (fun C _ hC ↦ ?_) fun k C hCB hC ↦
+      lintegral_encard_zeros_eq_of_mulVec_ne_zero hS ha hφm hC (fun t ht ↦ hφ t (hCB ht).1) k
+        fun t ht ↦ (hCB ht).2
+  refine AEMeasurable.comp_aemeasurable (f := a)
+    (g := fun x ↦ ({t ∈ C | ∑ i, x i * φ i t = 0}.encard : ℝ≥0∞)) ?_ ha.aemeasurable
+  exact MeasurableSet.aemeasurable_encard_section
+    (s := {q : ℝ × EuclideanSpace ℝ ι | q.1 ∈ C ∧ ∑ i, q.2 i * φ i q.1 = 0})
+    ((measurable_fst hC).inter (measurableSet_eq_fun (measurable_uncurry_sum_mul hφm)
+      measurable_const))
 
 /-- **The Edelman–Kostlan formula.** Let `a` be a centred Gaussian coefficient vector with
 covariance `S`, which may be singular, and let the functions `φ i` be differentiable on the open set
@@ -238,7 +220,7 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
   have hψ {t : ℝ} (ht : t ∈ B) (i : ι) : U.indicator (φ i) =ᶠ[𝓝 t] φ i :=
     (eqOn_indicator (s := U)).eventuallyEq_of_mem (hU.mem_nhds (hBU ht))
   have h := lintegral_encard_zeros_eq_of_measurable hS ha (φ := fun i ↦ U.indicator (φ i))
-    (fun i ↦ ?_) Finset.univ hB (fun t ht i ↦ (hψ ht i).differentiableAt_iff.2
+    (fun i ↦ ?_) hB (fun t ht i ↦ (hψ ht i).differentiableAt_iff.2
       ((hφ i).differentiableAt (hU.mem_nhds (hBU ht)))) fun t ht ↦ ?_
   · have hset (ω : Ω) : {t ∈ B | ∑ i, a ω i * U.indicator (φ i) t = 0} =
         {t ∈ B | ∑ i, a ω i * φ i t = 0} := by
@@ -252,7 +234,7 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
     exact (hφ i).continuousOn.measurable_piecewise continuousOn_const hU.measurableSet
   · by_contra! h0
     refine (hq t ht).ne' (Finset.sum_eq_zero fun i _ ↦ ?_)
-    have := h0 i (Finset.mem_univ i)
+    have := h0 i
     simp only [indicator_of_mem (hBU ht)] at this
     simp [this]
 
