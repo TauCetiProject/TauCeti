@@ -52,7 +52,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
   `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
   time.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
-  `TauCeti.Cadlag.measurable_concat`: Borel measurability.
+  `TauCeti.Cadlag.measurable_concat`, `TauCeti.Cadlag.measurable_freeze`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
@@ -294,6 +294,16 @@ theorem measurable_concat (s : ℝ≥0) :
     exact (measurable_eval t).comp measurable_fst
   · simp only [concat_apply_of_le h]
     exact (measurable_eval (t - s)).comp measurable_snd
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- For a second-countable state space, freezing at the left limit at `t` is Borel measurable on
+half-line càdlàg paths. -/
+theorem measurable_freeze (t : ℝ≥0) : Measurable (freeze (E := E) t) := by
+  borelize E
+  have hlim : Measurable fun x : Cadlag E ↦ const (Function.leftLim x t) :=
+    measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t
+  exact measurable_comap_iff.2 <| by
+    simpa [Function.comp_def] using (measurable_concat t).comp (measurable_id.prodMk hlim)
 
 end Measurable
 

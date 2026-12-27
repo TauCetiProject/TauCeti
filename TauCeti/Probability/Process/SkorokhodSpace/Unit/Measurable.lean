@@ -103,16 +103,11 @@ theorem Cadlag.measurable_restrictUnit (t : ℝ≥0) : Measurable (restrictUnit 
   let g : {x : Cadlag E // ContinuousAt x t} × Cadlag E → CadlagUnit E :=
     fun p ↦ restrictUnit t (concat t p.1 p.2)
   have hg : Continuous g := continuous_restrictUnit_concat t
-  -- Freeze a path at its left limit at `t`, and record its value at `t` separately.
-  have hleft : Measurable (freeze (E := E) t) := by
-    have hlim : Measurable fun x : Cadlag E ↦ const (Function.leftLim x t) :=
-      measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t
-    exact measurable_comap_iff.2 <| by
-      simpa [Function.comp_def] using (measurable_concat t).comp (measurable_id.prodMk hlim)
+  -- Freezing a path at its left limit at `t` loses its value at `t`, which is recorded separately.
   have hval : Measurable fun x : Cadlag E ↦ const (x t) :=
     measurable_iff_eval.2 fun _ ↦ by simpa using measurable_eval t
   rw [← funext (restrictUnit_concat_freeze t)]
-  exact hg.measurable.comp (hleft.prodMk hval)
+  exact hg.measurable.comp ((measurable_freeze t).prodMk hval)
 
 namespace CadlagUnit
 
