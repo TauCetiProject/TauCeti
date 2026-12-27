@@ -54,6 +54,8 @@ right exact.
 ## Main results
 
 * `TauCeti.topFrameClass_mul_sub_topFrameClass`: the exchange relation, over every commutative ring.
+* `TauCeti.homologyπ_comp_topFrameHomologyι`: for nontrivial `R`, `TauCeti.topFrameHomologyι` sends
+  the class of a cycle to the cycle.
 * `TauCeti.topFrameHomologyι_topFrameBoundary_single`: for nontrivial `R`, the class of a tuple in
   general position is that of the alternating sum of its faces.
 * `TauCeti.exact_topFrameHomologyι_d`: for nontrivial `R` and `n ≠ 0`, the top homology is the group
@@ -140,6 +142,17 @@ def topFrameHomologyι [Nontrivial R] : topFrameHomology k R n ⟶
       (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n))) n ≫
       ((generalPositionSystem R (Fin n)).chainComplex k).iCycles n ≫
         ((generalPositionSystem R (Fin n)).chainComplexXIso k n).hom
+
+/-- The map `TauCeti.topFrameHomologyι` sends the class of a cycle of the complex of frames to this
+cycle, its frames regarded as tuples in general position. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_comp_topFrameHomologyι [Nontrivial R] :
+    ((frameSystem R (Fin n)).chainComplex k).homologyπ n ≫ topFrameHomologyι k R n =
+      ((frameSystem R (Fin n)).chainComplex k).iCycles n ≫
+        ((frameSystem R (Fin n)).chainComplexXIso k n).hom ≫
+          ColumnSystem.inclusionHom k
+            (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n := by
+  simp [topFrameHomologyι]
 
 instance mono_topFrameHomologyι [Nontrivial R] : Mono (topFrameHomologyι k R n) := by
   rw [topFrameHomologyι]

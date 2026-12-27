@@ -8,10 +8,11 @@ module
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 
 /-!
-# Deleting a column of a matrix with an appended column
+# Submatrices of a matrix with an appended column
 
-`Matrix.snocCol Y v` is the matrix with the columns of `Y` followed by the column `v`. Deleting its
-last column gives back `Y`, and deleting an earlier column deletes that column of `Y`.
+`Matrix.snocCol Y v`, defined in `TauCeti.Data.Matrix.ColumnRowPartitioned`, is the matrix
+with the columns of `Y` followed by the column `v`. Deleting its last column gives back `Y`, and
+deleting an earlier column deletes that column of `Y`.
 
 ## Main results
 
@@ -25,8 +26,8 @@ namespace Matrix
 
 variable {R m : Type*} {n : ℕ}
 
-/-- Deleting the last column of `Matrix.snocCol Y v` gives back `Y`. The function
-`(Fin.last n).succAbove` is rewritten to `Fin.castSucc` by the simp lemma `Fin.succAbove_last`. -/
+-- `simp` rewrites `(Fin.last n).succAbove` to `Fin.castSucc` by `Fin.succAbove_last`
+/-- Deleting the last column of `Matrix.snocCol Y v` gives back `Y`. -/
 @[simp]
 theorem snocCol_submatrix_castSucc (Y : Matrix m (Fin n) R) (v : m → R) :
     (snocCol Y v).submatrix id Fin.castSucc = Y := by
