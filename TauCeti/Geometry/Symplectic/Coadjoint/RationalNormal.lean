@@ -103,15 +103,18 @@ theorem IsRootPlane.exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_iff
   have hB' (x y : GroupLieAlgebra I G) :
       B (tangentAd (I := I) n x) (tangentAd (I := I) n y) = B x y := by
     simpa using hB.apply n x y
-  have hqc (q : t) : 2 * B q c = a q * B c c := by
-    have := hB' q c
-    rw [hn, hn, hc] at this
+  have hxy (x y : t) : a x * B c y + a y * B x c = a x * a y * B c c := by
+    have := hB' x y
+    rw [hn, hn] at this
     simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at this
     linarith
+  have hqc (q : t) : 2 * B q c = a q * B c c := by
+    have := hxy q c
+    rw [hc] at this
+    linarith
   have hcq (q : t) : 2 * B c q = a q * B c c := by
-    have := hB' c q
-    rw [hn, hn, hc] at this
-    simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at this
+    have := hxy c q
+    rw [hc] at this
     linarith
   have hcc : B c c ≠ 0 := fun hcc ↦ by
     have hc0 : c = 0 := hsep c fun q ↦ by simpa [hcc] using hcq q
@@ -123,7 +126,8 @@ theorem IsRootPlane.exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_iff
   · have hmem : tangentAd (I := I) n (ξ : GroupLieAlgebra I G) ∈ t :=
       hn ξ ▸ t.sub_mem ξ.property (t.smul_mem _ c.property)
     rw [hν, smul_sub, mulInvariantExp_sub_of_mem ht (t.smul_mem _ ξ.property) (t.smul_mem _ hmem),
-      ← map_smul, ← conj_mulInvariantExp, hξ, mul_one, mul_inv_cancel, inv_one, mul_one]
+      ← map_smul, ← conj_mulInvariantExp, hξ]
+    group
   · have := hqc q
     rw [map_smul, smul_eq_mul, mul_eq_zero, or_iff_right haξ]
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ by simpa [h0] using this⟩

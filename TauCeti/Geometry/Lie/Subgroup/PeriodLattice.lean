@@ -167,11 +167,12 @@ section Compact
 variable {K : Subgroup G} [IsMulCommutative K] (hK : IsCompact (K : Set G))
 include hK
 
-/-- **The integral lattice of a compact commutative subgroup spans its Lie algebra**: the elements
-`X ∈ Lie(K)` with `lieExp X = 1` span `Lie(K)`. The subgroup `K` need not be connected, so this
-applies to a torus and also to the intersection of a torus with a closed subgroup. -/
-theorem span_setOf_lieExp_eq_one :
-    Submodule.span ℝ {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) X = 1} =
+/-- The period vectors `X ∈ Lie(K)`, with `lieExp (2π X) = 1`, span `Lie(K)`: the spanning of the
+period lattice (`TauCeti.span_periodLattice_eq_top`) of `K`, made a compact commutative Lie group
+by the closed-subgroup theorem, pushed into the Lie algebra of `G`. -/
+private theorem span_setOf_lieExp_two_pi_smul_eq_one :
+    Submodule.span ℝ
+        {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) ((2 * π) • X) = 1} =
       (lieSubalgebraOfSubgroup (I := I) K).toSubmodule := by
   -- Through the closed-subgroup theorem, `K` is a compact commutative Lie group modelled on
   -- `Lie(K)`, and the differential of its inclusion identifies its Lie algebra with `Lie(K)`.
@@ -188,12 +189,26 @@ theorem span_setOf_lieExp_eq_one :
   dsimp only at hrange
   conv_lhs => rw [← hrange]
   rw [LieHom.range_toSubmodule, ← Submodule.map_top,
-    ← span_ker_lieExpAddMonoidHom_eq_top (I := 𝓘(ℝ, F)) (G := K), Submodule.map_span]
+    ← span_periodLattice_eq_top (I := 𝓘(ℝ, F)) (G := K), Submodule.map_span]
   refine Submodule.span_mono ?_
   rintro _ ⟨Y, hY, rfl⟩
   refine ⟨d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y, ?_⟩
-  rw [SetLike.mem_coe, mem_ker_lieExpAddMonoidHom] at hY
-  rw [LieHom.coe_toLinearMap, d.lieExp_lieMapSubtypeVal, hY, OneMemClass.coe_one]
+  rw [SetLike.mem_coe, mem_periodLattice] at hY
+  rw [LieHom.coe_toLinearMap, ← map_smul, d.lieExp_lieMapSubtypeVal, hY]
+  rfl
+
+/-- **The integral lattice of a compact commutative subgroup spans its Lie algebra**: the elements
+`X ∈ Lie(K)` with `lieExp X = 1` span `Lie(K)`. The subgroup `K` need not be connected, so this
+applies to a torus and also to the intersection of a torus with a closed subgroup. -/
+theorem span_setOf_lieExp_eq_one :
+    Submodule.span ℝ {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) X = 1} =
+      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule := by
+  refine le_antisymm (Submodule.span_le.mpr fun X hX => hX.1) ?_
+  refine (span_setOf_lieExp_two_pi_smul_eq_one hK).ge.trans ?_
+  rw [← Submodule.span_smul_eq_of_isUnit _ (2 * π) (Ne.isUnit two_pi_pos.ne')]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨X, hX, rfl⟩
+  exact ⟨(lieSubalgebraOfSubgroup (I := I) K).smul_mem _ hX.1, hX.2⟩
 
 /-- **The period vectors of a compact commutative subgroup span its Lie algebra**, read in the
 tangent space `𝔤 = T_1 G`: the image `𝔨 ⊆ 𝔤` of the Lie algebra of `K` is spanned by the `ζ ∈ 𝔨`
@@ -206,27 +221,15 @@ theorem span_setOf_mulInvariantExp_two_pi_smul_eq_one {k : Submodule ℝ (GroupL
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
     Submodule.span ℝ
       {ζ | ζ ∈ k ∧ mulInvariantExp (I := I) (G := G) ((2 * π) • ζ) = 1} = k := by
-  let d := EmbeddedLieSubgroupData.ofIsClosed (I := I) hK.isClosed
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let F := (lieSubalgebraOfSubgroup (I := I) K).toSubmodule
+  subst hk
   refine le_antisymm (Submodule.span_le.mpr fun ζ hζ ↦ hζ.1) ?_
-  have hrange := d.range_lieMapSubtypeVal_eq
-  dsimp only at hrange
-  conv_lhs => rw [hk, ← hrange]
-  rw [LieHom.range_toSubmodule, ← Submodule.map_top,
-    ← span_periodLattice_eq_top (I := 𝓘(ℝ, F)) (G := K), Submodule.map_span, Submodule.map_span]
+  conv_lhs => rw [← span_setOf_lieExp_two_pi_smul_eq_one hK, Submodule.map_span]
   refine Submodule.span_mono ?_
-  rintro _ ⟨_, ⟨Y, hY, rfl⟩, rfl⟩
-  refine ⟨hk ▸ Submodule.mem_map_of_mem (d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y), ?_⟩
-  rw [SetLike.mem_coe, mem_periodLattice] at hY
-  rw [← map_smul, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
-    leftInvariantDerivationLieEquivGroupLieAlgebra_apply, ← lieExp_eq_mulInvariantExp,
-    LieHom.coe_toLinearMap, ← map_smul, d.lieExp_lieMapSubtypeVal, hY, OneMemClass.coe_one]
+  rintro _ ⟨X, hX, rfl⟩
+  refine ⟨Submodule.mem_map_of_mem hX.1, ?_⟩
+  rw [← map_smul]
+  simpa only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply, ← lieExp_eq_mulInvariantExp] using hX.2
 
 /-- **A nonzero functional on the Lie algebra of a compact commutative subgroup does not vanish on
 every period vector**: for `a ≠ 0` on the image `𝔨 ⊆ 𝔤` of the Lie algebra of `K`, there is

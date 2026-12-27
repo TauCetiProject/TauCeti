@@ -193,7 +193,7 @@ theorem _root_.TauCeti.IsRootPlane.exists_forall_tangentAd_eq_sub_smul
   obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
   refine ⟨c, hc, n, fun q ↦ ?_⟩
   have := congrArg Subtype.val (hw (equivLieSubalgebraOfSubgroup ht q))
-  rw [coe_weylOrbitPoint, Subgroup.coe_weylAdjointRepresentation_mk_apply,
+  simp only [coe_weylOrbitPoint, Subgroup.coe_weylAdjointRepresentation_mk_apply,
     leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, coe_equivLieSubalgebraOfSubgroup,
     LieEquiv.apply_symm_apply, weylOrbitPoint_one, LinearEquiv.symm_apply_apply,
     Module.reflection_apply] at this
