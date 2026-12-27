@@ -70,17 +70,6 @@ variable {k H V : Type u} [Field k] [IsAlgClosed k] [Algebra ℚ k] [CommRing H]
   [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V] {q q' : ℝ}
   {γ γ' : WithConv (H →ₐ[k] k)}
 
-/-- The decreasing filtration of the opposite of the weight cocharacter is the increasing filtration
-by the weights of `γ`, with the sign of the index changed. -/
-theorem IsMixedPoint.weightFiltration_oppositeCocharacter_weightCocharacter
-    (hγ : IsMixedPoint q γ) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
-    [FiniteDimensional k M] (a : ℤ) :
-    hγ.weightCocharacter.oppositeCocharacter.weightFiltration M a =
-      ⨆ n ≤ -a, weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
-  simp only [weightFiltration_def, cocharacterWeightSpace_oppositeCocharacter,
-    hγ.cocharacterWeightSpace_weightCocharacter]
-  exact (Equiv.neg ℤ).iSup_congr fun n ↦ by simp
-
 variable [FiniteDimensional k V] {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V}
 
 /-- If `γ` is pure of weight `w` on the graded pieces of a finite increasing filtration `F` of a

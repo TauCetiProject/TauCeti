@@ -23,8 +23,8 @@ with the semisimple part and acts locally unipotently. In particular the two poi
 eigenvalue group `TauCeti.HopfAlgebra.eigenvalueSubgroup`.
 
 On a finite-dimensional representation the two also have the same characteristic polynomial. So a
-point with values in a perfect extension field of `k`, where `k` need not be perfect, is mixed
-exactly when its semisimple part is.
+point with values in an extension field `K` of characteristic zero is mixed exactly when its
+semisimple part is.
 
 ## Main results
 

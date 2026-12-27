@@ -47,6 +47,8 @@ field.
   a cocharacter with the weight parts of an endomorphism.
 * `TauCeti.HopfAlgebra.IsMixedPoint.cocharacterWeightSpace_weightCocharacter`: its weight spaces are
   the weight parts of `γ`.
+* `TauCeti.HopfAlgebra.IsMixedPoint.weightFiltration_oppositeCocharacter_weightCocharacter`: the
+  filtration of its opposite is the increasing filtration by the weights of `γ`.
 * `TauCeti.HopfAlgebra.IsMixedPoint.count_weightMultiset_eq_finrank`: its weight multiplicities are
   those of `γ`.
 * `TauCeti.HopfAlgebra.IsMixedPoint.eq_weightCocharacter_of_forall` and
@@ -144,6 +146,17 @@ theorem cocharacterWeightSpace_weightCocharacter (hγ : IsMixedPoint q γ) (M : 
       (Module.End.maxGenEigenspace_ne_bot_iff.mp h)
     exact le_iSup₂_of_le z ((hW z).mp hμ) le_rfl
 
+/-- The decreasing filtration of the opposite of the weight cocharacter is the increasing filtration
+by the weights of `γ`, with the sign of the index changed. -/
+theorem weightFiltration_oppositeCocharacter_weightCocharacter
+    (hγ : IsMixedPoint q γ) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
+    [FiniteDimensional k M] (a : ℤ) :
+    hγ.weightCocharacter.oppositeCocharacter.weightFiltration M a =
+      ⨆ n ≤ -a, weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
+  simp only [weightFiltration_def, cocharacterWeightSpace_oppositeCocharacter,
+    hγ.cocharacterWeightSpace_weightCocharacter]
+  exact (Equiv.neg ℤ).iSup_congr fun n ↦ by simp
+
 /-- The multiplicity of the weight `n` among the weights of `γ` on a representation is the dimension
 of the weight-`n` space of the weight cocharacter. -/
 theorem count_weightMultiset_eq_finrank (hγ : IsMixedPoint q γ) (M : Type u)
@@ -159,9 +172,10 @@ theorem eq_weightCocharacter (hγ : IsMixedPoint q γ) [FiniteDimensional k V]
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) {l : H →ₐc[k] LaurentPolynomial k}
     (h : ∀ n, l.cocharacterWeightSpace V n ≤
       weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) V γ)) :
-    l = hγ.weightCocharacter := by
-  refine hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_
-  rw [cocharacterWeightSpace_weightCocharacter, cocharacterWeightSpace_eq_weightPart_of_forall_le h]
+    l = hγ.weightCocharacter :=
+  hV.eq_of_forall_cocharacterWeightSpace_le fun n ↦ by
+    rw [cocharacterWeightSpace_weightCocharacter]
+    exact h n
 
 /-- **Characterization of the weight cocharacter.** A cocharacter whose weight-`n` vectors in every
 finite-dimensional representation have weight `n` for `γ`, for all `n`, is the weight cocharacter of
@@ -175,6 +189,8 @@ theorem eq_weightCocharacter_of_forall (hγ : IsMixedPoint q γ) {l : H →ₐc[
     rw [cocharacterWeightSpace_weightCocharacter]
     exact h M n
 
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` is one, and it rewrites the image point on
+-- the left-hand side first.
 /-- The weight cocharacter is compatible with morphisms of affine groups: the weight cocharacter of
 the image of a point is the image of its weight cocharacter. -/
 theorem weightCocharacter_mapDomain {H' : Type u} [CommRing H'] [_root_.HopfAlgebra k H']
@@ -187,6 +203,7 @@ theorem weightCocharacter_mapDomain {H' : Type u} [CommRing H'] [_root_.HopfAlge
 
 /-- The weight cocharacter of a conjugate `x γ x⁻¹` is the conjugate by `x` of the weight
 cocharacter of `γ`. -/
+@[simp]
 theorem weightCocharacter_mul_mul_inv (hγ : IsMixedPoint q γ) (x : WithConv (H →ₐ[k] k)) :
     (isMixedPoint_conj_iff (x := x).mpr hγ).weightCocharacter =
       hγ.weightCocharacter.conjCocharacter x := by
@@ -215,6 +232,7 @@ theorem weightCocharacter_inv (hγ : IsMixedPoint q γ) :
 
 /-- **Invariance under extension of the residue field.** The weight cocharacter of `γ ^ r` relative
 to `q ^ r` is that of `γ` relative to `q`. -/
+@[simp]
 theorem weightCocharacter_pow_pow (hγ : IsMixedPoint q γ) {r : ℕ} (hr : r ≠ 0) :
     ((isMixedPoint_pow_iff hr (zero_le_one.trans hγ.one_lt.le)).mpr hγ).weightCocharacter =
       hγ.weightCocharacter := by

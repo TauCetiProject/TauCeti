@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.FieldDivision
+public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Pure
 
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Data.Multiset.Filter
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
@@ -66,6 +66,8 @@ equal weights both nonzero maps and nonsplit extensions occur.
 * `TauCeti.weightPart_eq_top_iff`, `TauCeti.weightPart_eq_bot_iff`: the weight-`n` part is
   everything exactly when `F` is pure of weight `n`, and zero exactly when no characteristic
   root has weight `n`.
+* `TauCeti.weightFactor_eq_rootsFactor`: if `P` splits, its weight-`n` factor is the product of the
+  linear factors at its roots of weight `n`.
 * `TauCeti.weightPart_eq_iSup_maxGenEigenspace`: if the characteristic polynomial of `F` splits, the
   weight-`n` part is the sum of the generalized eigenspaces at the Weil numbers of weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
@@ -182,7 +184,7 @@ theorem weightFactor_eq_self (hP : P.Monic)
 
 /-- If `P` splits, its weight-`n` factor is the product of the linear factors `X - α` over its roots
 `α` that are Weil `q`-numbers of weight `n`, with multiplicity. -/
-private theorem weightFactor_eq_rootsFactor [DecidablePred (IsWeilNumber q n : K → Prop)]
+theorem weightFactor_eq_rootsFactor [DecidablePred (IsWeilNumber q n : K → Prop)]
     (hP : P.Splits) : weightFactor q n P = rootsFactor (IsWeilNumber q n) P := by
   rcases eq_or_ne P 0 with rfl | hP0
   · simp [rootsFactor_def]
