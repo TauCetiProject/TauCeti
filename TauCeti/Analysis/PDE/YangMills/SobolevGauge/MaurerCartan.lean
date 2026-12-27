@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Localization
 import TauCeti.Data.ENNReal.NatCastDiv
@@ -54,8 +53,6 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
 public section
 
 noncomputable section
-
-attribute [local instance 100] LieRing.ofAssociativeRing
 
 open Bornology ContinuousLinearMap Filter MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal Matrix.Norms.Frobenius Topology
