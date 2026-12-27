@@ -39,7 +39,7 @@ consequences for Verdier quotients:
   when it belongs to `P`. A morphism becomes zero in the Verdier quotient by `P` exactly when it
   factors through an object of `P`.
 * A Verdier quotient functor is additive for every preadditive structure on its target, and this
-  target has a triangulated structure for which the functor is triangulated.
+  target has a pretriangulated structure for which the functor is triangulated.
 * If moreover `Q` is triangulated, then for `P ≤ Q` the localizer morphism induces a comparison
   triangle functor between the Verdier quotients by `P` and by `Q`
   (`CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`), compatible with the two
@@ -66,7 +66,7 @@ consequences for Verdier quotients:
 * `CategoryTheory.ObjectProperty.TrWLocalization.functor_additive` and
   `CategoryTheory.ObjectProperty.TrWLocalization.exists_isTriangulated`: a localization functor at
   `P.trW` is additive for every preadditive structure on its target, and a triangle functor for some
-  triangulated structure with this preadditive structure.
+  pretriangulated structure with this preadditive structure.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isTriangulated_map`: the image of a triangulated
   subcategory `A` is a triangulated subcategory if `A` is left or right localizing for `P` in the
   sense of Verdier.
