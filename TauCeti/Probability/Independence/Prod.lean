@@ -49,17 +49,20 @@ a probability space `Ω` and `Y` a variable on a probability space `Ω'` with th
 second coordinate does not change the joint law of the family. -/
 theorem identDistrib_update_prod {Ω Ω' ι : Type*} {β : ι → Type*} [Finite ι] [DecidableEq ι]
     {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} [∀ i, MeasurableSpace (β i)]
-    {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P'] {X : ∀ i, Ω → β i}
+    {P : Measure Ω} {P' : Measure Ω'} {X : ∀ i, Ω → β i}
     (h : iIndepFun X P) (hX : ∀ i, AEMeasurable (X i) P) {i : ι} {Y : Ω' → β i}
     (hY : IdentDistrib (X i) Y P P') :
     IdentDistrib (fun (z : Ω × Ω') j => X j z.1)
       (fun z => Function.update (fun j => X j z.1) i (Y z.2)) (P.prod P') (P.prod P') := by
   have := h.isProbabilityMeasure
   have := Fintype.ofFinite ι
-  have (j : ι) : IsProbabilityMeasure (P.map (X j)) :=
+  have hprob (j : ι) : IsProbabilityMeasure (P.map (X j)) :=
     (Measure.isProbabilityMeasure_map_iff (hX j)).2 ‹_›
+  -- `Y` has the law of `X i`, so its source is a probability space too
+  have : IsProbabilityMeasure P' :=
+    (Measure.isProbabilityMeasure_map_iff hY.aemeasurable_snd).1 (hY.map_eq ▸ hprob i)
   have hpi : HasLaw (fun ω j => X j ω) (Measure.pi fun j => P.map (X j)) P :=
-    ⟨.of_eval hX, (iIndepFun_iff_map_fun_eq_pi_map hX).1 h⟩
+    h.hasLaw_pi fun j => ⟨hX j, rfl⟩
   have hpair : HasLaw (Prod.map (fun ω j => X j ω) Y)
       ((Measure.pi fun j => P.map (X j)).prod (P.map (X i))) (P.prod P') :=
     ⟨hpi.aemeasurable.prodMap hY.aemeasurable_snd, by

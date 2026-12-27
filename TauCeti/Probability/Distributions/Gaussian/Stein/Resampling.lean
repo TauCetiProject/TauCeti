@@ -10,9 +10,10 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Prod
 import TauCeti.Probability.Distributions.Gaussian.Stein.ExchangeablePair
-import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Prod
 import TauCeti.Probability.Moments.AbsThird
 import TauCeti.Probability.Moments.Variance
@@ -138,8 +139,8 @@ theorem wassersteinEDist_map_sum_le_integral_abs_sum_sq_sub_one_add (hindep : iI
   -- the sum of the first coordinate is measurable with respect to that coordinate
   have hWm : AEStronglyMeasurable[mΩ.comap Prod.fst] (fun z : Ω × Ω => ∑ i, X i z.1)
       (P.prod P) :=
-    ⟨fun z => hW.1.mk _ z.1, hW.1.stronglyMeasurable_mk.comp_measurable (comap_measurable _),
-      Measure.quasiMeasurePreserving_fst.ae_eq_comp hW.1.ae_eq_mk⟩
+    AEStronglyMeasurable.comp_ae_measurable' (f := fun ω => ∑ i, X i ω)
+      (by rw [measurePreserving_fst.map_eq]; exact hW.1) measurable_fst.aemeasurable
   have hmap : P.map (fun ω => ∑ i, X i ω) = (P.prod P).map fun z : Ω × Ω => ∑ i, X i z.1 :=
     ((⟨hW.aemeasurable, rfl⟩ : HasLaw (fun ω => ∑ i, X i ω) _ P).comp
       measurePreserving_fst.hasLaw).map_eq.symm
@@ -155,8 +156,7 @@ theorem wassersteinEDist_map_sum_le_integral_abs_sum_sq_sub_one_add (hindep : iI
   refine hmain.trans (ENNReal.ofReal_le_ofReal (add_le_add (le_of_eq ?_) ?_))
   · -- `1 - (1 + ∑ Xᵢ²) / 2 = -(∑ Xᵢ² - 1) / 2`, and `√(2/π) / 2 = 1 / √(2π)`
     have hs : √(2 / π) = 2 * (√(2 * π))⁻¹ := by
-      rw [← div_eq_mul_inv, eq_div_iff (by positivity), ← Real.sqrt_mul (by positivity),
-        show 2 / π * (2 * π) = 2 ^ 2 by field_simp, Real.sqrt_sq zero_le_two]
+      rw [← div_eq_mul_inv, eq_div_iff (by positivity), Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi]
     have hC : ∫ z, |1 - (P.prod P)[fun z : Ω × Ω => ∑ i, (X i z.2 - X i z.1) ^ 2 |
         mΩ.comap Prod.fst] z / (2 * 1)| ∂(P.prod P) = (∫ ω, |∑ i, X i ω ^ 2 - 1| ∂P) / 2 := by
       calc _ = ∫ z : Ω × Ω, |∑ i, X i z.1 ^ 2 - 1| / 2 ∂(P.prod P) := by
@@ -223,8 +223,7 @@ theorem wassersteinEDist_map_sum_mul_rademacher_le {ε : ι → Ω → ℝ} (hin
   have hsq (i : ι) : (fun ω => (c i * ε i ω) ^ 2) =ᵐ[P] fun _ => c i ^ 2 :=
     (habs i).mono fun ω hω => by simp only [← sq_abs (c i * ε i ω), hω, sq_abs]
   have hX (i : ι) : MemLp (fun ω => c i * ε i ω) 4 P :=
-    .of_bound ((hε i).aemeasurable.const_mul _).aestronglyMeasurable |c i|
-      ((habs i).mono fun ω hω => ((Real.norm_eq_abs _).trans hω).le)
+    ((hε i).memLp_rademacherMeasure 4).const_mul (c i)
   have h := wassersteinEDist_map_sum_le_sqrt_sum_variance_sq_add (X := fun i ω => c i * ε i ω)
     (hindep.comp (fun i x => c i * x) fun i => measurable_const_mul _) hX
     (fun i => by rw [integral_const_mul, (hε i).integral_rademacherMeasure, mul_zero])

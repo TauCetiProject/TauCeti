@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
@@ -96,19 +97,6 @@ private theorem integral_mul_comp_eq_neg_mul [IsFiniteMeasure P] (hm : m ≤ mΩ
   rw [← h, integral_congr_ae (hcond.mono fun ω hω => by rw [hω])]
   simp only [mul_assoc, integral_const_mul]
 
-omit [IsProbabilityMeasure P] in
-/-- Conditioning on `m`: `E[S f′(W)] = E[E[S | m] f′(W)]` for every `f` in the Stein class. -/
-private theorem integral_mul_deriv_comp_eq_condExp [IsFiniteMeasure P] (hm : m ≤ mΩ)
-    (hW : AEStronglyMeasurable[m] W P) {S : Ω → ℝ} (hS : Integrable S P) {f : ℝ → ℝ}
-    (hf : f ∈ steinClass) :
-    ∫ ω, S ω * deriv f (W ω) ∂P = ∫ ω, P[S | m] ω * deriv f (W ω) ∂P := by
-  obtain ⟨-, -, hf'1, hL⟩ := mem_steinClass.1 hf
-  have hd := hL.continuous.comp_aestronglyMeasurable hW
-  have h := TauCeti.MeasureTheory.integral_condExp_smul hm hS hd
-    (hS.mul_bdd (hd.mono hm) (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf'1 (W ω))))
-  simp only [smul_eq_mul] at h
-  exact h.symm
-
 /-- For `f` in the Stein class, the Stein operator at `W` is
 `E[f′(W) (1 - E[∑ᵢ (W′ᵢ - W)² | m] / (2a))] - E[∑ᵢ Rᵢ] / a`, where
 `Rᵢ = ∫_W^{W′ᵢ} f - (W′ᵢ - W) f(W) - (W′ᵢ - W)² / 2 · f′(W)` is the second-order Taylor remainder
@@ -146,7 +134,7 @@ private theorem integral_stein_eq_of_identDistrib (hm : m ≤ mΩ) (hW : AEStron
     integrable_condExp.mul_bdd hd.aestronglyMeasurable hf'b
   have hI (i : ι) := (hid i).integrable_intervalIntegral hint hfd.continuous hf1
   have hc1 := integral_mul_comp_eq_neg_mul hm hW hS hcond hf
-  have hc2 := integral_mul_deriv_comp_eq_condExp hm hW hS2 hf
+  have hc2 := integral_mul_deriv_comp_eq_condExp_of_mem_steinClass hf hm hW hS2
   -- the integral of the Taylor remainders, and the Stein operator in terms of it
   have hR : ∫ ω, ∑ i, ((∫ t in W ω..W' i ω, f t) - (W' i ω - W ω) * f (W ω) -
       (W' i ω - W ω) ^ 2 / 2 * deriv f (W ω)) ∂P =
@@ -302,9 +290,6 @@ theorem wassersteinEDist_le_sqrt_variance_of_identDistrib_of_condExp_eq (hm : m 
     simp only [hpt, integral_div]
     gcongr
     exact integral_abs_sub_integral_le_sqrt_variance hCL2
-  have hs : √(2 / π) * √(2 * π) = 2 := by
-    rw [← Real.sqrt_mul (by positivity), show 2 / π * (2 * π) = 2 ^ 2 by field_simp,
-      Real.sqrt_sq zero_le_two]
   refine (wassersteinEDist_le_of_identDistrib_of_condExp_eq hm hW hid (hWL2.integrable one_le_two)
     (h4.mono_exponent (by norm_num)) ha hcond).trans
       (ENNReal.ofReal_le_ofReal (add_le_add_left ?_ _))
@@ -312,6 +297,6 @@ theorem wassersteinEDist_le_sqrt_variance_of_identDistrib_of_condExp_eq (hm : m 
         gcongr
     _ = √(variance C P) / (√(2 * π) * a) := by
         field_simp
-        linear_combination √(variance C P) * hs
+        linear_combination √(variance C P) * Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi
 
 end TauCeti.Probability

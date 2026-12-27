@@ -36,7 +36,7 @@ example {W : Ω → ℝ} (hW : HasLaw W rademacherMeasure P) :
     wassersteinEDist 1 (P.map W) (gaussianReal 0 1) ≤ ENNReal.ofReal (4 / 3) := by
   have hWm : AEStronglyMeasurable W P := hW.aemeasurable.aestronglyMeasurable
   have habs : ∀ᵐ ω ∂P, |W ω| = 1 := hW.ae_norm_eq_one_of_rademacherMeasure
-  have hbd : MemLp W 3 P := .of_bound hWm 1 (habs.mono fun ω hω => hω.le)
+  have hbd : MemLp W 3 P := hW.memLp_rademacherMeasure 3
   have hdiff : ∀ᵐ ω ∂P, |-W ω - W ω| = 2 := habs.mono fun ω hω => by
     rw [show -W ω - W ω = -(2 * W ω) by ring, abs_neg, abs_mul, hω]
     norm_num
