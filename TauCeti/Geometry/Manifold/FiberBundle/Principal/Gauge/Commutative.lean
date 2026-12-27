@@ -103,7 +103,7 @@ private theorem compProjMonoidHom_surjective :
     Surjective (compProjMonoidHom G P IB IG) := by
   rintro ⟨u, hu⟩
   have hfac : FactorsThrough u (proj G P) := fun x y hxy ↦ by
-    obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+    obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
     exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu g x).symm
   obtain ⟨f, ⟨hf, hfu⟩, -⟩ :=
     (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).existsUnique_contMDiff_comp_eq

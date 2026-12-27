@@ -68,8 +68,8 @@ representation which sends the class of every `C²` loop to the adjoint action o
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_eq_comp_holonomy`: the
   case of a flat connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.invariants_adHolonomyRepresentation`: its
-  invariants are the holonomy invariants of `A`, the values at `x₀` of the parallel sections of
-  `ad P`.
+  invariants are the holonomy invariants of `A`. For a preconnected base and boundaryless
+  group model these are the values at `x₀` of parallel sections of `ad P`.
 
 ## References
 
@@ -156,14 +156,19 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
 /-- Suppose the source group model is complete and the leaf projection of the flat companion
 is a quotient covering for the right action of `H`. On the class of a `C²` loop at `b₀`, the
 companion's holonomy representation based at `f(x₀)` gives the image under `φ` of the holonomy
-of `A` based at `x₀`. The covering supplies the projection law for the companion without a
-completeness assumption on the target group model. -/
+of `A` based at `x₀`. The image of the source lift gives a projecting lift in the companion
+without a completeness assumption on the target group model. -/
 theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
-  rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀
-    (hc.mdifferentiable two_ne_zero) hs ht]
+  have hx : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
+  have hproj (u : ℝ) :
+      proj H Q (horizontalLift A' c s (fiberwiseMap f x₀) u) = c u := by
+    rw [← h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hc,
+      proj_fiberwiseMap, h.isConnectionForm.proj_horizontalLift hc hx]
+  rw [WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift h.isConnectionForm' hp
+    hx₀ hc.continuous hs ht (fun _ ↦ hproj _)]
   exact h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
     (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
       (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x₀) hc
@@ -340,13 +345,14 @@ theorem adHolonomyRepresentation_eq_comp_holonomy
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) :
     adHolonomyRepresentation hβ hA hF x₀ hx₀ =
       (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   exact (eq_adHolonomyRepresentation hβ hA hF x₀ hx₀ fun c hc h₀ h₁ ↦ congrArg _
-    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ (hc.mdifferentiable two_ne_zero)
-      h₀ h₁)).symm
+    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ hc h₀ h₁)).symm
 
-/-- The invariants of the adjoint holonomy representation are the holonomy invariants of `A`, so by
-`TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_eq` they form a space of the
-dimension of the space `H⁰_A(B; ad P)` of parallel sections. -/
+/-- The invariants of the adjoint holonomy representation are the holonomy invariants of `A`.
+If the base is preconnected and the group model is boundaryless, they have the same dimension
+as the space `H⁰_A(B; ad P)` of parallel sections by
+`TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_eq`. -/
 theorem invariants_adHolonomyRepresentation :
     (adHolonomyRepresentation hβ hA hF x₀ hx₀).invariants = holonomyInvariants A x₀ := by
   ext v

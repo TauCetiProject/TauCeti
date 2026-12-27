@@ -75,7 +75,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite MeasureTheory
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
 
 namespace TauCeti
 
@@ -307,6 +307,44 @@ theorem horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_i
   -- `(Ad(h) - id) v` is `Ad(h) v - v` by definition of the difference of continuous linear maps,
   -- read in `GroupLieAlgebra IG G`, a type synonym of `EG` with the same additive structure.
   rfl
+
+/-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
+and `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
+Let `b` and `η` be one-forms on `P` and `Q` with `f^* η = L ∘ b` for a continuous linear map
+`L : 𝔤 → 𝔥`. The horizontal period of `η` along a `C²` path based at `f(p)` is the image under `L`
+of the horizontal period of `b` based at `p`. -/
+theorem horizontalPeriod_fiberwiseMap
+    {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
+    [CompleteSpace EH]
+    {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB IH]
+    {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ∀ b, P b → Q b}
+    {hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f)}
+    {D : EG →L[ℝ] EH}
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hAA' : SmoothForm.mpullback _ hf A' =
+      SmoothForm.mapCoeff D A)
+    {L : EG →L[ℝ] EH} {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    (hη : SmoothForm.mpullback _ hf η = SmoothForm.mapCoeff L b)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
+    horizontalPeriod A' η γ s t (fiberwiseMap (F := G) (F' := H) f p) =
+      L (horizontalPeriod A b γ s t p) := by
+  have hlift : horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) =
+      fiberwiseMap f ∘ horizontalLift A γ s p :=
+    funext fun τ ↦ (hA.fiberwiseMap_horizontalLift hA' hAA' hγ τ).symm
+  rw [horizontalPeriod_def, horizontalPeriod_def, hlift, ← pathIntegral_mpullback _
+    (fun _ _ ↦ (hf _).mdifferentiableAt (by simp))
+    (fun _ _ ↦ mdifferentiable_horizontalLift A γ s p _), pathIntegral_def, pathIntegral_def,
+    ← L.intervalIntegral_comp_comm
+      (hA.intervalIntegrable_apply_curveVelocity_horizontalLift (s := s) (p := p) hγ b s t)]
+  refine intervalIntegral.integral_congr fun τ _ ↦ ?_
+  rw [mpullback_apply, ← SmoothForm.mpullback_apply _ hf, hη, SmoothForm.coe_mapCoeff,
+    RoughForm.mapCoeff_apply]
 
 end IsConnectionForm
 

@@ -140,7 +140,7 @@ noncomputable section
 
 open Bundle Function Manifold Metric MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj homeomorph smul_homeomorph)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj proj_fiberwiseMap homeomorph smul_homeomorph)
 
 namespace TauCeti
 
@@ -246,7 +246,8 @@ private theorem exists_local_horizontalLift (hA : IsConnectionForm A) {n : ℕ�
   have hUV : ball t₀ (r / 2) ⊆ γ ⁻¹' e.baseSet := (ball_subset_ball (by linarith)).trans hrV
   refine ⟨ball t₀ (r / 2), isOpen_ball, (convex_ball _ _).isPreconnected,
     mem_ball_self (by positivity), fun u hu q hq ↦ ?_⟩
-  obtain ⟨g₀, hg₀⟩ := exists_op_smul_eq_of_proj_eq ((hproj (hUV hu)).trans hq.symm)
+  obtain ⟨g₀, hg₀⟩ :=
+    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G ((hproj (hUV hu)).trans hq.symm)
   have hg : ContMDiff 𝓘(ℝ, ℝ) IG n fun t ↦ rightEvolution IG G a u t * g₀ :=
     ((contMDiff_rightEvolution hn ha).comp (contMDiff_const.prodMk contMDiff_id)).mul
       contMDiff_const
@@ -609,6 +610,30 @@ theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
     f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t :=
   apply_horizontalLift_of_proj_of_mfderiv_mem hA' hf hfh hfA (hA.proj_horizontalLift hγ hp) t
 
+/-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
+`f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
+`f` carries the horizontal lift of a `C²` path through `p` to the horizontal lift through `f(p)`.
+Outside the initial fibre both lifts are constant. -/
+theorem fiberwiseMap_horizontalLift
+    {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB IH]
+    {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ∀ b, P b → Q b}
+    {hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f)}
+    {D : EG →L[ℝ] EH}
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hAA' : SmoothForm.mpullback _ hf A' =
+      SmoothForm.mapCoeff D A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
+    fiberwiseMap f (horizontalLift A γ s p t) =
+      horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t := by
+  by_cases hp : proj G P p = γ s
+  · exact hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
+      (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
+  · rw [horizontalLift_of_proj_ne A γ s p hp, horizontalLift_of_proj_ne A' γ s _
+      (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
+
 end Naturality
 
 omit [CompleteSpace EG] in
@@ -694,7 +719,7 @@ theorem horizontalLift_horizontalLift (hA : IsConnectionForm A)
   · exact restart h t
   rw [h]
   rcases proj_horizontalLift_or_eq_const A γ t p₀ with h' | h'
-  · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (hp₀.trans (h' s).symm)
+  · obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (hp₀.trans (h' s).symm)
     have hr := restart h' s
     rw [← hg, hA.horizontalLift_op_smul, h] at hr
     have hgt := congrFun hr t
@@ -939,7 +964,7 @@ theorem exists_op_smul_horizontalLift_eq [PreconnectedSpace B] (hA : IsConnectio
       ∃ g : G, op g • horizontalLift A γ 0 x₀ 1 = y := by
   obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
   have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
-  exact ⟨γ, hγ, hp₀, exists_op_smul_eq_of_proj_eq
+  exact ⟨γ, hγ, hp₀, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
 
 end IsConnectionForm

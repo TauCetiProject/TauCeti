@@ -434,8 +434,11 @@ theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_isQuotientCoveringMap
   rw [restrictedHolonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := hh
-  rw [mem_singleton_iff, ← WithHorizontalLeafTopology.holonomy_ofCurve hA hp rfl
-    (hγ.mdifferentiable two_ne_zero) hs ht, hcl, map_one]
+  rw [mem_singleton_iff]
+  rcases proj_horizontalLift_or_eq_const A γ s x₀ with hproj | hconst
+  · rw [← WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift hA hp rfl
+      hγ.continuous hs ht (fun _ ↦ hproj _), hcl, map_one]
+  · exact holonomy_eq_of_horizontalLift_eq (by rw [hconst, op_one, one_smul])
 
 end PrincipalBundle
 

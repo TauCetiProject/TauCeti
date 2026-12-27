@@ -28,8 +28,8 @@ on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multip
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
 Fibrewise transitivity suffices for two points of the total space over the same base point to differ
-by the right action (`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`). For a principal bundle
-the action is also free (`TauCeti.PrincipalBundle.instIsCancelSMul`).
+by the right action (`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`). For a principal
+bundle the action is also free (`TauCeti.PrincipalBundle.instIsCancelSMul`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -207,21 +207,6 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
 
 namespace TauCeti.PrincipalBundle
 
-/-- If the right action is transitive on each fibre, any two points of the charted total space
-with the same projection differ by a right translation. -/
-theorem exists_op_smul_eq_of_proj_eq {B G : Type*} {P : B → Type*}
-    [TopologicalSpace (TotalSpace G P)] [∀ b, SMul Gᵐᵒᵖ (P b)]
-    [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
-    {x y : ManifoldTotalSpace G P}
-    (h : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y) :
-    ∃ g : G, op g • x = y := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  obtain ⟨⟨b', q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
-  simp only [ManifoldTotalSpace.proj_homeomorph] at h
-  subst h
-  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq Gᵐᵒᵖ p q
-  exact ⟨g.unop, by rw [op_unop, ManifoldTotalSpace.smul_homeomorph, hg]⟩
-
 /-- **The right action on the charted total space of a principal bundle is free.** -/
 @[simp]
 theorem op_smul_eq_op_smul_iff {x : ManifoldTotalSpace G P} {g h : G} :
@@ -309,7 +294,7 @@ theorem op_inv_fiberCoord_mul_fiberCoord_smul {b₀ : B} {x y : ManifoldTotalSpa
     (hxy : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y)
     (hx : ManifoldTotalSpace.proj G P x ∈ (trivializationAt G P b₀).baseSet) :
     op ((fiberCoord G P b₀ x)⁻¹ * fiberCoord G P b₀ y) • x = y := by
-  obtain ⟨m, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨m, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [fiberCoord_op_smul hx, inv_mul_cancel_left]
 
 /-- A map `f` from the total space to the group which turns the right action by `g` into right

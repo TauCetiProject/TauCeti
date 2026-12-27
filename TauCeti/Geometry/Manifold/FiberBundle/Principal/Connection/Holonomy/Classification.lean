@@ -12,9 +12,6 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Compa
 /-!
 # A flat bundle is the flat bundle of its holonomy representation
 
-Assume the base is Hausdorff and σ-compact and the group model is finite-dimensional and
-boundaryless.
-
 Let `X` be a connected finite-dimensional manifold without boundary, with base point `x₀`, and let
 `ρ : π₁(X, x₀) →* G` be a homomorphism into a Lie group. The flat bundle `P_ρ` of `ρ`, the quotient
 of `E × G` by the diagonal action of `π₁(X, x₀)`, where `E` is the universal cover of `X`, carries
@@ -109,7 +106,7 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
         (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
-  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG)
+  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
   have he₀ : ManifoldTotalSpace.proj G _
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)) = x₀ :=
     (ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)
@@ -120,10 +117,9 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
   -- Both holonomies along the `C²` loop `γ` are values of the holonomy representations at the loop
   -- class of `γ`.
   have hs' := hs.trans hy₀
-  rw [← flatHolonomy_ofCurve hβ hy₀ A (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'), hA,
+  rw [← flatHolonomy_ofCurve hβ hy₀ A hγ hs' (hts.trans hs'), hA,
     ← WithHorizontalLeafTopology.holonomy_ofCurve
-      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀
-      (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'),
+      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀ hγ hs' (hts.trans hs'),
     ρ.holonomy_flatConnection hq]
 
 /-- **Bundles carrying a flat connection of holonomy `ρ` are the flat bundle of `ρ`, framed

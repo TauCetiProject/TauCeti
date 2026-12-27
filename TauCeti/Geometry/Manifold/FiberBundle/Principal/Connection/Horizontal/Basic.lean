@@ -60,6 +60,9 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.mfderiv_fiberwiseMap_mem_horizontalDistribution`: a smooth fibrewise map
+  that pulls back the target form to a continuous linear image of the source form carries horizontal
+  vectors to horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
@@ -96,7 +99,7 @@ noncomputable section
 
 open Bundle Function Manifold Module MulOpposite Set
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
 
 namespace TauCeti.PrincipalBundle
 
@@ -125,6 +128,32 @@ theorem mem_horizontalDistribution {A : SmoothForm (IB.prod IG) (ManifoldTotalSp
     v ∈ horizontalDistribution A x ↔ A.val x ![v] = 0 := by
   rw [horizontalDistribution, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     SmoothForm.degreeOneEquiv_apply_apply_vec]
+
+/-- If `f^* A' = D ∘ A` for a continuous linear map `D`, then `f` carries the horizontal vectors
+of `A` to horizontal vectors of `A'`. -/
+theorem mfderiv_fiberwiseMap_mem_horizontalDistribution
+    {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB IH]
+    {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ∀ b, P b → Q b}
+    {hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f)}
+    {D : EG →L[ℝ] EH}
+    (hAA' : SmoothForm.mpullback _ hf A' =
+      SmoothForm.mapCoeff D A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution A x) :
+    mfderiv (IB.prod IG) (IB.prod IH) (fiberwiseMap (F := G) (F' := H) f) x v ∈
+      horizontalDistribution A' (fiberwiseMap (F := G) (F' := H) f x) := by
+  rw [mem_horizontalDistribution, ← SmoothForm.mpullback_apply_one _ hf, hAA',
+    SmoothForm.coe_mapCoeff D A]
+  refine (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans ?_
+  rw [mem_horizontalDistribution.1 hv]
+  exact map_zero _
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 

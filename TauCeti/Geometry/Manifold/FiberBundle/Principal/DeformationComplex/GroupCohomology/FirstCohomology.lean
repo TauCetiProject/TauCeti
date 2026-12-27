@@ -12,9 +12,6 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 /-!
 # De Rham and group cohomology in degree one
 
-For the comparison with group cohomology we assume finite-dimensional boundaryless base and
-group models.
-
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 σ-compact Hausdorff base without boundary, with Lie algebra `𝔤`, and let `ρ : π₁(B, b₀) →* G` be the
 holonomy representation based at a point `x₀` of the total space over `b₀`. The first cohomology of
@@ -94,7 +91,7 @@ variable {B : Type} {G : Type*}
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   [T2Space B] [PathConnectedSpace B] [SigmaCompactSpace B]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  (hA : IsConnectionForm A)
+  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
@@ -104,20 +101,20 @@ an isomorphism `H¹_A(B; ad P) ≃ H¹(π₁(B, b₀); 𝔤_(Ad ρ))`. -/
 def adCohomologyOneEquivH1 :
     adCohomologyOne hβ hA ≃ₗ[ℝ] groupCohomology.H1 (adHolonomyRep hp x₀ hx₀) :=
   (Submodule.quotEquivOfEq _ (LinearMap.ker ((groupCohomology.H1π (adHolonomyRep hp x₀ hx₀)).hom ∘ₗ
-      periodCocycle hβ hA hp x₀ hx₀)) (by
+      periodCocycle hβ hA hF hp x₀ hx₀)) (by
     ext b
-    refine Iff.trans ?_ ((coe_periodCocycle_mem_coboundaries₁_iff hβ hA hp x₀ hx₀ b).symm.trans
+    refine Iff.trans ?_ ((coe_periodCocycle_mem_coboundaries₁_iff hβ hA hF hp x₀ hx₀ b).symm.trans
       (groupCohomology.H1π_eq_zero_iff _).symm)
     rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range])).trans
     (LinearMap.quotKerEquivOfSurjective _
       ((groupCohomology.H1π_surjective (adHolonomyRep hp x₀ hx₀)).comp
-        (periodCocycle_surjective hβ hA hp x₀ hx₀)))
+        (periodCocycle_surjective hβ hA hF hp x₀ hx₀)))
 
 /-- The class of a form `b` is sent to the class of its period cocycle. -/
 @[simp]
 theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    adCohomologyOneEquivH1 hβ hA hp x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
-      groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hp x₀ hx₀ b) := by
+    adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
+      groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hF hp x₀ hx₀ b) := by
   rw [adCohomologyOneEquivH1, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply]
 
@@ -125,10 +122,10 @@ theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA
 corresponds to the projection `Z¹(π₁(B, b₀); 𝔤_(Ad ρ)) → H¹(π₁(B, b₀); 𝔤_(Ad ρ))`. -/
 @[simp]
 theorem adCohomologyOneEquivH1_toCohomologyOne (c : adFramedDeformationSpace hβ hA x₀) :
-    adCohomologyOneEquivH1 hβ hA hp x₀ hx₀
+    adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀
         (adFramedDeformationSpace.toCohomologyOne hβ hA x₀ c) =
       groupCohomology.H1π (adHolonomyRep hp x₀ hx₀)
-        (adFramedDeformationSpaceEquivCocycles₁ hβ hA hp x₀ hx₀ c) := by
+        (adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀ c) := by
   obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ c
   rw [adFramedDeformationSpace.toCohomologyOne_mk, adCohomologyOneEquivH1_mk,
     adFramedDeformationSpaceEquivCocycles₁_mk]

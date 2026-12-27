@@ -11,9 +11,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 /-!
 # Representations in the image of the holonomy maps of the flat moduli spaces
 
-Assume the base is Hausdorff and σ-compact, with finite-dimensional boundaryless models for
-both the base and the structure group.
-
 Let `P` be a principal `G`-bundle over a connected manifold `X` without boundary, and let
 `ρ : π₁(X, x₀) →* G` be a homomorphism. The moduli spaces of flat connections on `P`, framed at a
 point `y₀` over `x₀` or unbased, have holonomy maps to the homomorphisms `π₁(X, x₀) →* G` and to
@@ -106,7 +103,7 @@ theorem flatHolonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra I
     (ρ.gaugeCurvature_flatConnection isQuotientCoveringMap hβ) hΨ hΨg)
   rw [flatHolonomy_eq_holonomy hβ hy₀ _
     (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
-  exact ρ.holonomy_mpullback_flatConnection hΨ (fun g ↦ hΨg g y₀) hΨp hy₀ hΨy₀ _
+  exact ρ.holonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ hΨy₀ _
 
 /-- **`ρ` is the holonomy of a flat connection on `P`, framed version.** Let `Ψ` be a smooth map
 from the total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant
@@ -140,7 +137,7 @@ theorem conjugacyClass_mem_range_flatModuliHolonomy
     ρ.conjugacyClass ∈ Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
   -- Move `y₀` within its fibre to the point `y₁` that `Ψ` sends to `[e₀, 1]`; the holonomy map of
   -- the moduli space does not depend on the point of the fibre.
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := Ψ y₀)
+  obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (x := Ψ y₀)
     (y := ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (by rw [hΨp, hy₀, proj_flatBundleLift, proj_basepointLift])
   set y₁ := MulOpposite.op g • y₀

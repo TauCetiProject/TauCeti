@@ -959,7 +959,7 @@ theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpac
     ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc ?_ x x₀⟩
   -- Two points of a fibre differ by the right action, which does not change `u`.
   intro x y hxy
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [apply_op_smul_of_mem_gaugeGroup hu, mul_assoc, ← Subgroup.mem_center_iff.mp (hZ x),
     inv_mul_cancel_left]
 
@@ -975,7 +975,7 @@ theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGr
   refine Subtype.ext <| funext fun x ↦
     (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq (hu.comp₂ hv (· = ·))
       (fun x y hxy ↦ ?_) x x₀).mpr h
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   simp only [apply_op_smul_of_mem_gaugeGroup u.property, apply_op_smul_of_mem_gaugeGroup v.property,
     mul_left_inj, mul_right_inj]
 

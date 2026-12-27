@@ -170,7 +170,8 @@ theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsCo
   have := topologicalGroup_of_lieGroup IG ∞ (G := G)
   obtain ⟨σ, E, hσ, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀
   -- Writing `σ t = p₀ · k`, the holonomy of `A x` is `k * E x t`.
-  obtain ⟨k, hk⟩ := exists_op_smul_eq_of_proj_eq ((hp₀.trans hts.symm).trans (hσ t).symm)
+  obtain ⟨k, hk⟩ :=
+    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G ((hp₀.trans hts.symm).trans (hσ t).symm)
   refine (continuousAt_const.mul (hE t)).congr (f := fun x ↦ k * E x t) (.of_forall fun x ↦ ?_)
   refine (holonomy_eq_of_horizontalLift_eq ?_).symm
   rw [h, ← hk, smul_smul, ← op_mul]

@@ -47,7 +47,8 @@ of `x` exactly when `h ∘ π` is `C^n` at `x`. When the fibre is nonempty the p
 surjective, so a `C^n` map on the total space that is constant on the fibres descends uniquely to a
 `C^n` map on the base. These descent statements use neither smoothness of the coordinate changes
 nor `IsManifold` instances. For a principal bundle, a map on the total space invariant under the
-right action is constant on the fibres, because each fibre is a single orbit.
+right action is constant on the fibres, because each fibre is a single orbit
+(`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`).
 
 ## Main definitions
 
@@ -448,6 +449,19 @@ theorem homeomorph_symm_smul_eq {α : Type*} [∀ b, SMul α (E b)] (a : α)
 theorem proj_smul {α : Type*} [∀ b, SMul α (E b)] (a : α) (x : ManifoldTotalSpace F E) :
     proj F E (a • x) = proj F E x := by
   rw [proj, homeomorph_symm_smul_eq, TotalSpace.proj_smul]
+
+open MulOpposite in
+/-- If the right action is transitive on each fibre, any two points of the charted total space
+with the same projection differ by a right translation. -/
+theorem exists_op_smul_eq_of_proj_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)]
+    [∀ b, MulAction.IsPretransitive αᵐᵒᵖ (E b)] {x y : ManifoldTotalSpace F E}
+    (h : proj F E x = proj F E y) : ∃ g : α, op g • x = y := by
+  obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph F E).surjective x
+  obtain ⟨⟨b', q⟩, rfl⟩ := (homeomorph F E).surjective y
+  simp only [proj_homeomorph] at h
+  subst h
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq αᵐᵒᵖ p q
+  exact ⟨g.unop, by rw [op_unop, smul_homeomorph, hg]⟩
 
 /-- A family of monoid actions on the fibres of a bundle induces a fibrewise monoid action on the
 charted total space. -/

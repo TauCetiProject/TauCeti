@@ -114,7 +114,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold Pointwise
-open TauCeti.ManifoldTotalSpace (proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
 
 namespace TauCeti
 
@@ -225,7 +225,8 @@ for fibrewise transitive actions and arbitrary forms and paths, including the co
 theorem horizontalLift_eq_op_holonomy_smul [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
     (hts : γ t = γ s) :
     horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_horizontalLift_eq_of_eq A γ s p hts).symm
+  obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
+    (proj_horizontalLift_eq_of_eq A γ s p hts).symm
   exact horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, hg.symm⟩
 
 /-- **Characterization of holonomy.** For a free, fibrewise transitive action, if `γ t = γ s`, the
@@ -451,6 +452,33 @@ theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnect
   holonomy_apply_of_horizontalLift_eq (φ := φ) hfφ
     (hA.apply_horizontalLift_of_mfderiv_mem hA' hf hfh hfA hγ hp t) hts
 
+/-- **Holonomy along an equivariant map.** Suppose the source group model is complete and a
+smooth fibrewise map `f` satisfies `f^* A' = D ∘ A` for a continuous linear map `D` and connection
+forms `A` and `A'`. If `f(p · g) = f(p) · φ(g)` for a function `φ : G → H` and every `g`,
+then the holonomy of `A'` along a `C²` path based at `f(p)` is the image under `φ` of the holonomy
+of `A` based at `p`. -/
+theorem holonomy_fiberwiseMap
+    {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB IH]
+    {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ∀ b, P b → Q b}
+    {hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f)}
+    {D : EG →L[ℝ] EH}
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hAA' : SmoothForm.mpullback _ hf A' =
+      SmoothForm.mapCoeff D A)
+    {φ : G → H} (hfφ : ∀ g : G, fiberwiseMap f (op g • p) =
+      op (φ g) • fiberwiseMap (F := G) (F' := H) f p)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
+    holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
+  by_cases hts : γ t = γ s
+  · exact holonomy_apply_of_horizontalLift_eq (φ := φ) hfφ
+      (hA.fiberwiseMap_horizontalLift hA' hAA' hγ t) hts
+  · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts]
+    apply (op_smul_eq_op_smul_iff (x := fiberwiseMap (F := G) (F' := H) f p)).mp
+    simpa only [op_one, one_smul] using hfφ 1
+
 end Hom
 
 variable {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
@@ -581,7 +609,7 @@ theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionFo
     hγ.comp (Differentiable.mdifferentiable (by fun_prop))
   have hδU (u : ℝ) : δ u ∈ U := hγU (add_sub_mul_smoothTransition_mem_uIcc t₀ t u)
   have hs₀ := hs.proj_apply _ (hγU Set.left_mem_uIcc)
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (hs₀.trans hp.symm)
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (hs₀.trans hp.symm)
   refine holonomy_eq_of_horizontalLift_eq ?_
   rw [hA.horizontalLift_eq_comp_smoothTransition_of_proj (t₀ := t₀) (fun u _ ↦ h u),
     horizontalLift_self, op_one, one_smul]

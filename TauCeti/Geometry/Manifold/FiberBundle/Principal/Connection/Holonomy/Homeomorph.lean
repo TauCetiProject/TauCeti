@@ -12,15 +12,13 @@ import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantFamily
 import TauCeti.Geometry.Manifold.IsManifold.Pi
 
 /-!
 # The moduli spaces of flat connections are homeomorphic to the representation loci
-
-We assume the base is Hausdorff and both base and group models are finite-dimensional and
-boundaryless.
 
 Let `P → B` be a smooth principal `G`-bundle over a compact connected manifold without boundary, and
 let `y₀` be a point of `P` over `b₀`. The holonomy at `y₀` descends to continuous bijections
@@ -294,16 +292,16 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   -- The horizontal lift `s` of the universal cover for `A₀`.
   have hA₀ := (mem_flatConnectionForms_iff hβ).1 A₀.property
   have hq := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA₀.1 hA₀.2
-  set s := WithHorizontalLeafTopology.universalCoverLift hq.isCoveringMap y₀ hy₀
+  set s := WithHorizontalLeafTopology.universalCoverLift hq y₀ hy₀
   have hs : ContMDiff IB (IB.prod IG) ∞ s :=
-    hq.isCoveringMap.contMDiff_universalCoverLift y₀ hy₀
+    WithHorizontalLeafTopology.contMDiff_universalCoverLift hA₀.1 hA₀.2 hq y₀ hy₀
   have hsp (a) : ManifoldTotalSpace.proj G P (s a) = a.proj :=
-    WithHorizontalLeafTopology.proj_universalCoverLift hq.isCoveringMap y₀ hy₀ a
+    WithHorizontalLeafTopology.proj_universalCoverLift hq y₀ hy₀ a
   have hs₀ : s (basepointLift b₀) = y₀ :=
-    WithHorizontalLeafTopology.universalCoverLift_basepointLift hq.isCoveringMap y₀ hy₀
+    WithHorizontalLeafTopology.universalCoverLift_basepointLift hq y₀ hy₀
   have hsρ (γ a) : s (γ • a) = op (ρ₀ γ)⁻¹ • s a := by
     rw [hρ₀, flatHolonomy_eq_holonomy hβ hy₀ A₀ hq]
-    exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ γ a
+    exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ hA₀.1 γ a
   -- For `ρ` near `ρ₀`, the twist `s · F_ρ` has the equivariance of `ρ`, so it is horizontal for a
   -- flat connection with holonomy `ρ`.
   have hex : ∀ᶠ ρ in 𝓝 ρ₀, ∃ A : flatConnectionForms G P IB IG hβ, flatHolonomy hβ y₀ hy₀ A = ρ ∧
@@ -326,7 +324,7 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   have hF₀s : (fun a ↦ op (F (fun i : S ↦ ρ₀ i) a) • s a) = s :=
     funext fun a ↦ by rw [hF₀, op_one, one_smul]
   rw [hF₀s, congrFun hF₀s a]
-  exact hq.isCoveringMap.mfderiv_universalCoverLift_mem y₀ hy₀ a v
+  exact WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem hA₀.1 hA₀.2 hq y₀ hy₀ a v
 
 /-- **The holonomy representation is an open function of the flat connection** over a compact base,
 for the weak Whitney topology on flat connection forms and pointwise convergence of representations.

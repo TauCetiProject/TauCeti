@@ -8,13 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 
 /-!
 # Flat connections from equivariant lifts of the universal cover
-
-Assume the base is Hausdorff and σ-compact, with finite-dimensional boundaryless models for
-both the base and the structure group.
 
 Let `P → B` be a smooth principal `G`-bundle over a connected base and let `X` be the universal
 cover of `B` based at `b₀`. A flat connection on `P` with holonomy `ρ` lifts the covering projection
@@ -83,17 +81,19 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
   have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
   have hcov := UniversalCover.isQuotientCoveringMap (x₀ := b₀)
   set A' := ρ.flatConnection hcov IB IG
-  have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG)
-  have hlift := eq_universalCoverLift hq.isCoveringMap _
+  have hA' : IsConnectionForm A' := ρ.isConnectionForm_flatConnection hcov
+  have hF' : gaugeCurvature β A' = 0 := ρ.gaugeCurvature_flatConnection hcov hβ
+  have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG) hβ
+  have hlift := eq_universalCoverLift hq _
     ((ρ.proj_flatBundleLift hcov _).trans (proj_basepointLift b₀))
     (ρ.continuous_flatBundleLift hcov IB IG) (ρ.proj_flatBundleLift hcov) rfl
   have ht : ContMDiff IB (IB.prod IG) ∞ (ρ.flatBundleLift hcov) := by
     rw [hlift]
-    exact hq.isCoveringMap.contMDiff_universalCoverLift _ _
+    exact contMDiff_universalCoverLift hA' hF' hq _ _
   have hth (e v) : mfderiv IB (IB.prod IG) (ρ.flatBundleLift hcov) e v ∈
       horizontalDistribution A' (ρ.flatBundleLift hcov e) := by
     rw [hlift]
-    exact hq.isCoveringMap.mfderiv_universalCoverLift_mem _ _ e v
+    exact mfderiv_universalCoverLift_mem hA' hF' hq _ _ e v
   obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hcov
     (UniversalCover.isLocalDiffeomorph_proj b₀) hs ht hsp (ρ.proj_flatBundleLift hcov) hsρ
     (ρ.flatBundleLift_smul hcov)

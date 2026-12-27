@@ -13,9 +13,6 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 /-!
 # The images of the holonomy maps of the flat moduli spaces
 
-Assume the base is Hausdorff and σ-compact and the group model is finite-dimensional and
-boundaryless.
-
 Let `P` be a principal `G`-bundle over a connected finite-dimensional manifold `X` without
 boundary, with base point `x₀`, and let `y₀` be a point of `P` over `x₀`. The moduli spaces of flat
 connections on `P`, framed at `y₀` or unbased, have injective holonomy maps
@@ -170,7 +167,7 @@ theorem image_conjugacyClass_framedRepresentationLocus [LieGroup IG ∞ G] {x₀
   refine Set.Subset.antisymm ?_ fun c ⟨σ, hσ, Φ, hproj, hΦg⟩ ↦ ?_
   · rintro _ ⟨ρ, ⟨Φ, hproj, hΦg, -⟩, rfl⟩
     exact ⟨ρ, rfl, Φ, hproj, hΦg⟩
-  obtain ⟨k, hk⟩ := PrincipalBundle.exists_op_smul_eq_of_proj_eq
+  obtain ⟨k, hk⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (x := Φ y₀) (y := σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (by rw [hproj, hy₀, MonoidHom.proj_flatBundleLift, proj_basepointLift])
   obtain ⟨Ψ, hΨproj, hΨg, hΨ⟩ :=

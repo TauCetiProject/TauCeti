@@ -67,7 +67,7 @@ theorem exists_op_smul_lift_eq (hp : Surjective p)
     (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = p e) (x : ManifoldTotalSpace G P) :
     ∃ (e : E) (g : G), op g • s e = x := by
   obtain ⟨e, he⟩ := hp (ManifoldTotalSpace.proj G P x)
-  exact ⟨e, exists_op_smul_eq_of_proj_eq ((hsp e).trans he)⟩
+  exact ⟨e, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G ((hsp e).trans he)⟩
 
 variable {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE]
   {HE : Type*} [TopologicalSpace HE] {IE : ModelWithCorners 𝕜 EE HE}
