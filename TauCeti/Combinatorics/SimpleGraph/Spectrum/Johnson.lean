@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Johnson
 public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -169,16 +170,14 @@ theorem isLeast_adjSpectrum_kneserGraph (hk : 1 ≤ k) (hv : 2 * k ≤ Fintype.c
   obtain ⟨j, hj, hx⟩ := Multiset.mem_sum.1 hx
   obtain rfl := Multiset.eq_of_mem_replicate hx
   have hj := mem_range.1 hj
-  -- The absolute values `C(n - k - j, k - j)` do not increase in `j`, by symmetry and
-  -- monotonicity of the binomial coefficients in the upper index.
+  -- The absolute values `C(n - k - j, k - j) = C((k - j) + (n - 2k), k - j)` do not increase
+  -- in `j`, since `C(a + b, a)` is monotone in `a`.
   have hle : (Fintype.card α - k - (j + 1)).choose (k - (j + 1)) ≤
       (Fintype.card α - k - 1).choose (k - 1) := by
-    have h₁ := Nat.choose_symm (n := Fintype.card α - k - (j + 1)) (k := k - (j + 1)) (by omega)
-    have h₂ := Nat.choose_symm (n := Fintype.card α - k - 1) (k := k - 1) (by omega)
-    have h₃ : Fintype.card α - k - (j + 1) - (k - (j + 1)) = Fintype.card α - k - 1 - (k - 1) := by
-      omega
-    rw [← h₁, ← h₂, h₃]
-    exact Nat.choose_le_choose _ (by omega)
+    have h := Nat.choose_add_le_choose_add (a := k - (j + 1)) (c := k - 1) (by omega)
+      (le_refl (Fintype.card α - 2 * k))
+    rwa [show k - (j + 1) + (Fintype.card α - 2 * k) = Fintype.card α - k - (j + 1) by omega,
+      show k - 1 + (Fintype.card α - 2 * k) = Fintype.card α - k - 1 by omega] at h
   have habs : |(-1 : ℝ) ^ (j + 1) * ((Fintype.card α - k - (j + 1)).choose (k - (j + 1)) : ℝ)| ≤
       (Fintype.card α - k - 1).choose (k - 1) := by
     simpa [abs_mul] using (Nat.cast_le (α := ℝ)).2 hle
