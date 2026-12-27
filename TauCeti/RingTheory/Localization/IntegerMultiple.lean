@@ -20,7 +20,8 @@ Mathlib's `IsLocalization.finsetIntegerMultiple` simultaneously clears the denom
 finite family in a localization. This file records how those cleared elements map back into the
 localization and the resulting identity between the ideals generated before and after clearing,
 and clears the denominators of the entries of a matrix, or of the coefficients of a finite family
-of polynomials, over the localization.
+of polynomials, over the localization. For a matrix `g` with inverse `h`, it also expresses the
+conjugate `h (1 + b c C) g` through the cleared matrices of `b g` and `c h`.
 
 ## Main results
 

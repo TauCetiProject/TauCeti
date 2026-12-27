@@ -7,14 +7,20 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
-# The `2 × 2` transvections as matrix literals
+# Transvections in `SL₂`
 
 Mathlib's `Matrix.SpecialLinearGroup.transvection hij b` has underlying matrix
 `1 + single i j b` (`Matrix.SpecialLinearGroup.transvection_coe`). In size two there are exactly
 two transvections, the lower one `!![1, 0; c, 1]` and the upper one `!![1, b; 0, 1]`; this file
 states them as matrix literals, so that `simp` reads their entries directly.
+
+It also computes the conjugates of upper transvections by upper triangular matrices, and uses such
+computations to find transvections, and matrices that are not upper triangular, in subgroups of
+`SL₂(R)` that are normalized by transvections.
 
 ## Main results
 
@@ -57,8 +63,7 @@ transvections by `a²`. -/
 theorem mul_transvection_zero_one_mul_inv (h : (0 : Fin 2) ≠ 1) {g : SpecialLinearGroup (Fin 2) R}
     (hg : g 1 0 = 0) (t : R) :
     g * transvection h t * g⁻¹ = transvection h (g 0 0 ^ 2 * t) := by
-  have hdet := g.det_coe
-  rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hdet
+  have hdet := apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hg
   rw [mul_inv_eq_iff_eq_mul]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hg]
@@ -99,12 +104,8 @@ theorem exists_mem_apply_one_zero_ne_zero [NoZeroDivisors R] (h : (1 : Fin 2) �
   have had : g 0 0 = g 1 1 := by
     have := key h₁ hn₁
     rwa [hb, mul_zero, sub_eq_zero] at this
-  have hdet := g.det_coe
-  rw [Matrix.det_fin_two, hb, zero_mul, sub_zero, ← had] at hdet
-  refine SpecialLinearGroup.mem_center_iff.2 ⟨g 0 0, ?_, ?_⟩
-  · simpa [sq] using hdet
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [hb, hg₀, had]
+  obtain ⟨c, hc⟩ := TauCeti.mem_range_scalar_fin_two_iff.2 ⟨hb, hg₀, had⟩
+  exact SpecialLinearGroup.mem_center_iff.2 ⟨c, by simpa [← hc] using g.det_coe, hc⟩
 
 /-- For an `R`-algebra `S`, the image in `GL(2, S)` of the transvection `!![1, b; 0, 1]` is
 Mathlib's translation `Matrix.GeneralLinearGroup.upperRightHom` by the image of `b` in `S`. -/
