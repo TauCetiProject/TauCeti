@@ -55,25 +55,24 @@ variable [SeparatelyContinuousMul Γ] (hN : IsOpen (N : Set Γ)) (hρ : ∀ γ :
 cocycles of the abstract group `Γ ⧸ N` onto the L-parameters of `Γ` that are trivial on the open
 normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. -/
 noncomputable def inflateEquiv :
-    CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} where
-  toFun d := ⟨⟨d.inflate (pointsAction_mk hρ), .of_isLocallyConstant <|
-      CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono (fun _ hγ ↦
-        CrossedCocycle.mem_ker.2 (d.inflate_apply_of_mem (pointsAction_mk hρ) hγ)) hN⟩,
-    fun _ hγ ↦ d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩
-  invFun φ := φ.val.toCrossedCocycle.descend (pointsAction_mk hρ) φ.property
-  left_inv d := d.descend_inflate (pointsAction_mk hρ)
-  right_inv φ := Subtype.ext <| toCrossedCocycle_injective <|
-    CrossedCocycle.inflate_descend (pointsAction_mk hρ) _ φ.property
+    CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} :=
+  -- A crossed cocycle that is trivial on `N` is locally constant, so it is an L-parameter.
+  (CrossedCocycle.inflateEquiv (pointsAction_mk hρ)).trans
+    { toFun c := ⟨⟨c.val, .of_isLocallyConstant <|
+        CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono
+          (fun γ hγ ↦ CrossedCocycle.mem_ker.2 (c.property γ hγ)) hN⟩, c.property⟩
+      invFun φ := ⟨φ.val.toCrossedCocycle, φ.property⟩ }
 
 @[simp]
 theorem inflateEquiv_apply (d : CrossedCocycle (pointsAction ρ' A)) (γ : Γ) :
-    (inflateEquiv hN hρ d).val γ = d γ :=
-  d.inflate_apply (pointsAction_mk hρ) γ
+    (inflateEquiv hN hρ d).val γ = d γ := by
+  rw [← toCrossedCocycle_apply]
+  simp [inflateEquiv]
 
 @[simp]
 theorem inflateEquiv_symm_apply (φ : {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
-    (inflateEquiv hN hρ).symm φ γ = φ.val γ :=
-  φ.val.toCrossedCocycle.descend_apply (pointsAction_mk hρ) φ.property γ
+    (inflateEquiv hN hρ).symm φ γ = φ.val γ := by
+  simp [inflateEquiv]
 
 /-- Inflation commutes with change of coefficients. -/
 theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsAction ρ' A)) :

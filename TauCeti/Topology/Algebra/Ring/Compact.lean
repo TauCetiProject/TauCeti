@@ -9,11 +9,10 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.RingTheory.AdicCompletion.Noetherian
-import Mathlib.RingTheory.Ideal.Quotient.Index
 import Mathlib.Topology.Algebra.Field
-import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Separation.Connected
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -120,21 +119,13 @@ theorem isAdic_jacobson : IsAdic (Ring.jacobson R) := by
   have := finite_maximalSpectrum_of_compactSpace R
   have hJ : Ring.jacobson R = ⨅ m : MaximalSpectrum R, m.asIdeal := by
     rw [Ring.jacobson_eq_sInf_isMaximal, ← MaximalSpectrum.range_asIdeal, sInf_range]
-  have hopen : IsOpen (Ring.jacobson R : Set R) := by
-    rw [hJ, Submodule.coe_iInf]
-    exact isOpen_iInter_of_finite fun m ↦ m.asIdeal.isOpen_of_isMaximal
-  have : Finite (R ⧸ Ring.jacobson R) :=
-    AddSubgroup.quotient_finite_of_isOpen (Ring.jacobson R).toAddSubgroup hopen
   -- The ring is Hausdorff for the Jacobson radical by Krull's intersection theorem.
   have : IsHausdorff (Ring.jacobson R) R := .of_le_jacobson _ _ le_rfl
   refine isAdic_iff.mpr ⟨fun n ↦ ?_, fun _ hs ↦
     Ideal.exists_pow_subset_of_mem_nhds_zero _ (IsNoetherian.noetherian _) hs⟩
-  have : Finite (R ⧸ (Ring.jacobson R ^ n).toAddSubgroup) :=
-    Ideal.finite_quotient_pow (IsNoetherian.noetherian _) _
-  have : (Ring.jacobson R ^ n).toAddSubgroup.FiniteIndex :=
-    AddSubgroup.finiteIndex_of_finite_quotient
-  exact AddSubgroup.isOpen_of_isClosed_of_finiteIndex (Ring.jacobson R ^ n).toAddSubgroup
-    (isClosed_ideal _)
+  rw [hJ, Ideal.iInf_pow_eq_iInf_of_pairwise_isCoprime _
+    (fun _ _ ↦ MaximalSpectrum.isCoprime_of_ne), Submodule.coe_iInf]
+  exact isOpen_iInter_of_finite fun m ↦ m.asIdeal.isOpen_pow_of_isMaximal n
 
 end IsNoetherianRing
 

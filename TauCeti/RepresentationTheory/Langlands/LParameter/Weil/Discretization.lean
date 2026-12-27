@@ -64,7 +64,7 @@ homomorphism extends to `N`.
 public section
 
 open CategoryTheory Topology ValuativeRel WithConv
-open TauCeti.CommHopfAlgCat (pointsAction)
+open TauCeti.CommHopfAlgCat (ker_le_ker_pointsAction pointsAction)
 open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilDiscretization
 
 namespace TauCeti
@@ -115,9 +115,8 @@ private theorem exists_forall_apply_eq_of_normal {n : ℕ}
     ∃ ψ : LParameter ρ η A, ∀ x, ψ (toWeil Δ x) = c x := by
   -- On the kernel `L` of the action, the cocycle is a homomorphism `g`.
   let α := (pointsAction ρ A).comp ((η : WeilGroup K →* Q).comp (toWeil Δ))
-  have hαρ (x) (h : ρ (η (toWeil Δ x)) = 1) : α x = 1 := by
-    ext y z
-    simp [α, h]
+  have hαρ (x) (h : ρ (η (toWeil Δ x)) = 1) : α x = 1 :=
+    MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (MonoidHom.mem_ker.2 h))
   have hα : N.comap (toWeil Δ) ≤ α.ker := fun x hx ↦
     hαρ x (by rw [show η (toWeil Δ x) = 1 by simpa using hNη hx, _root_.map_one])
   let g : α.ker →* WithConv (H →ₐ[R] A) := MonoidHom.mk' (fun x ↦ c x) fun x y ↦ by
@@ -219,18 +218,12 @@ theorem comap_continuousToWeil_bijective :
     have hη' : IsOpen ((η.comp (continuousToWeil Δ) : WeilDiscretization Δ →* Q).ker :
         Set (WeilDiscretization Δ)) :=
       hη.preimage (continuousToWeil Δ).continuous
-    -- The identity map replaces `η.comp (continuousToWeil Δ)` by `η.comp (toWeil Δ)` in the action.
-    obtain ⟨c, hc⟩ : ∃ c : CrossedCocycle
-        ((pointsAction ρ A).comp ((η : WeilGroup K →* Q).comp (toWeil Δ))),
-        ∀ x, c x = ψ.toCrossedCocycle x :=
-      ⟨ψ.toCrossedCocycle.map (.id _) fun x y ↦ by simp, fun x ↦ by
-        rw [CrossedCocycle.map_apply, MonoidHom.id_apply]⟩
     have hψ := isLocallyConstant_iff_eventually_ofWild (c := ψ.toCrossedCocycle).1
       (isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη' ψ)
-    obtain ⟨ψ', h⟩ := exists_forall_apply_toWeil_eq hf hp hη hφ hηφ hτ hΔ c
-      (hψ.mono fun w hw ↦ (hc _).trans hw)
-    refine ⟨ψ', ext fun x ↦ ?_⟩
-    rw [comap_apply, continuousToWeil_apply, h, hc, toCrossedCocycle_apply]
+    have hext := exists_forall_apply_toWeil_eq (A := A) hf hp hη hφ hηφ hτ hΔ
+    rw [← toMonoidHom_continuousToWeil, ← ContinuousMonoidHom.toMonoidHom_comp] at hext
+    obtain ⟨ψ', h⟩ := hext ψ.toCrossedCocycle hψ
+    exact ⟨ψ', ext fun x ↦ by simpa [← toCrossedCocycle_apply ψ] using h x⟩
 
 /-- **L-parameters of `W_K` are L-parameters of `W_K⁰`.** The bijection is restriction, so it
 commutes with change of coefficients (`TauCeti.LParameter.comap_map`) and with gauge

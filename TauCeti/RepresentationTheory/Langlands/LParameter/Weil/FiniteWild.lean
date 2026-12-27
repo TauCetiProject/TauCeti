@@ -167,7 +167,7 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
     -- The functor of points acts on morphisms by `AlgHom.mapValue`, by definition.
     have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
-      crossedCocycleFunctor.homEquiv_eq_map _ _ _ e (CommAlgCat.ofHom g)
+      e.homEquiv_eq (CommAlgCat.ofHom g)
     rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.
