@@ -6,12 +6,12 @@ Authors: Jin-Cheng Guu
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Coherence
+public import TauCeti.CategoryTheory.Monoidal.Action.Restriction
 public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 /-! # Native restrictions of a product monoidal action
 
-The first restriction uses `Prod.sectL` and the native left-action constructor
-`actionOfMonoidalFunctorToEndofunctorMop`. The second uses `Prod.sectR` into the
-monoidal opposite, followed by
+The first restriction is `Functor.restrictMonoidalLeftAction` along `Prod.sectL`.
+The second uses `Prod.sectR` into the monoidal opposite, followed by
 `MonoidalRightAction.rightActionOfMonoidalOppositeLeftAction`. Both restrictions
 reuse the native associator and unit comparisons.
 
@@ -46,8 +46,7 @@ variable (M : Type u₃) [Category.{v₃} M]
 /-- Native left restriction through the first separated strong monoidal actor. -/
 @[expose, instance_reducible] def productFirstLeftAction [MonoidalLeftAction (C × D) M] :
     MonoidalLeftAction C M :=
-  actionOfMonoidalFunctorToEndofunctorMop
-    (Prod.sectL C (𝟙_ D) ⋙ curriedActionMop (C × D) M)
+  (Prod.sectL C (𝟙_ D)).restrictMonoidalLeftAction M
 
 attribute [local instance] endofunctorMonoidalCategory
 
@@ -160,8 +159,7 @@ variable [MonoidalLeftAction (C × Dᴹᵒᵖ) M]
 
 /-- Native right D restriction of the opposite second product actor. -/
 @[expose, instance_reducible] def productSecondRightAction : MonoidalRightAction D M := by
-  letI := actionOfMonoidalFunctorToEndofunctorMop
-    (Prod.sectR (𝟙_ C) Dᴹᵒᵖ ⋙ curriedActionMop (C × Dᴹᵒᵖ) M)
+  letI := (Prod.sectR (𝟙_ C) Dᴹᵒᵖ).restrictMonoidalLeftAction M
   exact MonoidalRightAction.rightActionOfMonoidalOppositeLeftAction D M
 
 /-- The native restricted right action has the opposite separated product functor. -/

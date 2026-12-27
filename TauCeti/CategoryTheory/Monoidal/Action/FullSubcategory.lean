@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.Monoidal.Action.Restriction
 
 /-!
 # Restricting a monoidal left action to a full subcategory
@@ -207,7 +208,7 @@ monoidal inclusion. This is not an instance: a full monoidal subcategory `Q.Full
 acts on itself by the tensor product. -/
 abbrev restrictMonoidalLeftAction (Q : ObjectProperty C) [Q.IsMonoidal] :
     MonoidalLeftAction Q.FullSubcategory D :=
-  actionOfMonoidalFunctorToEndofunctorMop (Q.ι ⋙ curriedActionMop C D)
+  Q.ι.restrictMonoidalLeftAction D
 
 variable (Q : ObjectProperty C) [Q.IsMonoidal]
 
@@ -229,20 +230,16 @@ theorem restrictMonoidalLeftAction_actionAssocIso (c c' : Q.FullSubcategory) (d 
     letI := Q.restrictMonoidalLeftAction D
     αₗ c c' d = αₗ c.obj c'.obj d := by
   ext
-  simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,
-    tensorObj_obj, actionOfMonoidalFunctorToEndofunctorMop_actionAssocIso_hom,
-    Functor.OplaxMonoidal.comp_δ, ι_δ, Functor.map_id, Category.id_comp]
-  exact curriedActionMopMonoidal_δ_unmop_app C D c.obj c'.obj d
+  rw [Functor.restrictMonoidalLeftAction_actionAssocIso_hom, ι_δ, id_actionHomLeft]
+  exact Category.id_comp _
 
 /-- The unitor of the restricted action is that of the action of `C`. -/
 theorem restrictMonoidalLeftAction_actionUnitIso (d : D) :
     letI := Q.restrictMonoidalLeftAction D
     λₗ[Q.FullSubcategory] d = λₗ[C] d := by
   ext
-  simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,
-    tensorUnit_obj, actionOfMonoidalFunctorToEndofunctorMop_actionUnitIso_hom,
-    Functor.OplaxMonoidal.comp_η, ι_η, Functor.map_id, Category.id_comp]
-  exact curriedActionMopMonoidal_η_unmop_app C D d
+  rw [Functor.restrictMonoidalLeftAction_actionUnitIso_hom, ι_η, id_actionHomLeft]
+  exact Category.id_comp _
 
 end Restrict
 
