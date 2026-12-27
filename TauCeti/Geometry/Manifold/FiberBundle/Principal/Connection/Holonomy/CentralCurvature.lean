@@ -152,20 +152,15 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
 /-- The holonomy representation of a flat companion sends the class of a loop to the image under
-`φ` of the holonomy of `A`. Only the source model needs to be complete, since the image of its
-horizontal lift supplies a lift in the companion. -/
+`φ` of the holonomy of `A`. The leaf covering gives the projection law for the companion
+without a completeness assumption on the target model. -/
 theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
-  have hx : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
-  rw [WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift h.isConnectionForm' hp
-    hx₀ hc.continuous hs ht]
-  · exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
-      hc
-  · intro u
-    rw [← h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hc,
-      proj_fiberwiseMap, h.isConnectionForm.proj_horizontalLift hc hx]
+  rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀
+    (hc.mdifferentiable two_ne_zero) hs ht]
+  exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
 

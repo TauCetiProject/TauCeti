@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Periods of one-forms along horizontal lifts
@@ -33,10 +34,10 @@ algebraic laws of the periods, which hold for every connection and every path.
 * **The cocycle law.** When `p` lies over `γ s`, periods over adjacent intervals add up, the
   second one being based at the transported point
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_add_adjacent`).
-  For a path through the same point of the base at times `s` and `t` this reads
+  For an Ad-equivariant one-form and a `C²` path with `γ t = γ s`, this reads
   `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_trans`), while the holonomies
-  multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_trans`). If `γ u = γ s` as well,
+  the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`).
 * **Covariant derivatives.** Along a horizontal curve `A` vanishes, so `d_A ξ = dξ + [A, ξ]`
   integrates to the change of `ξ`: the period of `d_A ξ` is `ξ(L_p(t)) - ξ(p)`
@@ -147,8 +148,8 @@ private theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteS
   (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
     (hA.contMDiff_one_horizontalLift hγ) t u
 
-/-- **Horizontal periods over adjacent intervals add up**, the period over the second interval
-being based at the parallel transport of `p` to its initial time. -/
+/-- **Horizontal periods over adjacent intervals add up.** If `p` lies over `γ s`, base the period
+on the second interval at the parallel transport of `p` to its initial time. -/
 theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t u : ℝ) :
@@ -156,8 +157,8 @@ theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff
       horizontalPeriod A b γ s u p := by
   by_cases hc : CompleteSpace EG
   case neg =>
-    simp [horizontalPeriod_def, pathIntegral_def, intervalIntegral,
-      integral_of_not_completeSpace hc]
+    simp [horizontalPeriod_def, pathIntegral_def,
+      intervalIntegral.integral_of_not_completeSpace hc]
   rw [horizontalPeriod_def, horizontalPeriod_def, horizontalPeriod_def,
     hA.horizontalLift_horizontalLift hp t]
   exact pathIntegral_add_adjacent
@@ -180,12 +181,10 @@ theorem horizontalPeriod_op_smul (g : G) (t : ℝ) :
     horizontalPeriod A b γ s t (op g • p) =
       Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (horizontalPeriod A b γ s t p : EG) := by
   let e : EG ≃L[ℝ] EG := Lie.adjointContinuousLinearEquiv (I := IG) g⁻¹
-  have hint (f : ℝ → EG) : (∫ τ in s..t, e (f τ)) = e (∫ τ in s..t, f τ) := by
-    simp only [intervalIntegral, e.integral_comp_comm, map_sub]
   rw [horizontalPeriod_def, horizontalPeriod_def, pathIntegral_def, pathIntegral_def,
     hA.horizontalLift_op_smul, Lie.adjointContinuousLinearMap_eq_coe,
     ContinuousLinearEquiv.coe_coe]
-  refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans (hint _)
+  refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans (e.intervalIntegral_comp_comm _)
   have hd : MDifferentiable (IB.prod IG) (IB.prod IG) fun y : ManifoldTotalSpace G P ↦ op g • y :=
     (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g)).mdifferentiable one_ne_zero
   rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y),
@@ -226,8 +225,8 @@ def horizontalPeriodₗ (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ
     by_cases hc : CompleteSpace EG
     · simpa only [horizontalPeriod_def, pathIntegralₗ_apply] using
         map_add (pathIntegralₗ (hA.contMDiff_one_horizontalLift (s := s) (p := p) hγ) s t) b b'
-    · simp [horizontalPeriod_def, pathIntegral_def, intervalIntegral,
-        integral_of_not_completeSpace hc]
+    · simp [horizontalPeriod_def, pathIntegral_def,
+        intervalIntegral.integral_of_not_completeSpace hc]
   map_smul' c b := horizontalPeriod_smul A b c γ s t p
 
 /-- The bundled horizontal period evaluates to the horizontal period of the form. -/
