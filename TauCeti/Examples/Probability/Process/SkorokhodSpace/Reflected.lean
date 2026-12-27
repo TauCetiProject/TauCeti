@@ -8,9 +8,10 @@ module
 public import TauCeti.Examples.Probability.Process.SkorokhodSpace.Aldous
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
+import TauCeti.Examples.Probability.Process.SkorokhodSpace.Extrema
 
 /-!
-# Examples: first passage below a level and reflection at the running infimum
+# Examples: first passage below, reflection and running infimum of explicit paths
 
 For the descending path `t ↦ -t` of the half-line:
 
@@ -27,11 +28,16 @@ Two paths show that the conditions on the jump and on the initial value in
   at time `1` by a negative jump, to the value `-2`;
 * the constant path `-2` has no jump, but it starts below `-1`: it passes below `-1` at time `0`,
   where its value is `-2`.
+
+A negative jump can make the running infimum jump, and a positive jump does not:
+
+* the path `-1_{[1, ∞)}` is its own running infimum, which is discontinuous at time `1`;
+* the path `1_{[1, ∞)}` is discontinuous at time `1`, and its running infimum is continuous.
 -/
 
 public section
 
-open TauCeti.Cadlag
+open TauCeti.Cadlag TauCeti.Examples.SkorokhodFiniteDimensional
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.CadlagReflected
@@ -103,5 +109,16 @@ constant path `-2` is continuous and passes below `-1` at time `0`, where its va
 example : firstPassageBelow 1 (const (-2)) = 0 ∧
     const (-2 : ℝ) (firstPassageBelow 1 (const (-2))).toNNReal = -2 :=
   ⟨firstPassageBelow_eq_zero_of_apply_zero_lt (by norm_num), by simp⟩
+
+/-- The path `-1_{[1, ∞)}` jumps down at time `1`, and its running infimum, which is the path
+itself, is discontinuous there. -/
+example : runningInf (negPath (unitStep 1)) = negPath (unitStep 1) ∧
+    ¬ContinuousAt (runningInf (negPath (unitStep 1))) 1 := by
+  simpa [CadlagExtrema.runningSup_unitStep] using not_continuousAt_unitStep one_pos
+
+/-- The path `1_{[1, ∞)}` jumps up at time `1`, and its running infimum is continuous. -/
+example : ¬ContinuousAt (unitStep 1) 1 ∧ Continuous (runningInf (unitStep 1)) :=
+  ⟨not_continuousAt_unitStep one_pos, continuous_runningInf_of_forall_leftLim_le fun _ ↦
+    ((runningSup_eq_self_iff _).1 (CadlagExtrema.runningSup_unitStep 1)).leftLim_le le_rfl⟩
 
 end TauCeti.Examples.CadlagReflected
