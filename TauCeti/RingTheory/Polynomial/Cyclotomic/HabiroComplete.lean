@@ -124,7 +124,7 @@ maps `M ⟶ M/P_N`. So `M` is Habiro-complete if and only if it is the derived l
   B.1 (Habiro-complete objects and the Habiro completion), Lemma B.2 (detection on homotopy
   groups), and Lemma B.3 and Corollary B.4 (the derived Nakayama lemma and its degreewise form).
 * Y. I. Manin, *Cyclotomy and analytic geometry over F₁*, arXiv:0809.1564v2, §0.2.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for the
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for the
   corresponding statements about derived completion along an ideal.
 -/
 

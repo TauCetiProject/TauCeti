@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Quotient
 public import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Integral perfectoid rings are reduced, and their torsion-free quotients
