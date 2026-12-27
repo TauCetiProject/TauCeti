@@ -58,8 +58,6 @@ def cohomologyPushforwardNatIso (hf : IsClosedEmbedding f) (n : ℕ) (U : Opens 
       _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology X) n ⋙
         (evaluation (Opens X)ᵒᵖ AddCommGrpCat.{u}).obj (op ((Opens.map f).obj U)) := by
   haveI := preservesFiniteColimits_pushforward_of_isClosedEmbedding f hf
-  haveI : (TopCat.Sheaf.pullback AddCommGrpCat.{u} f).Additive :=
-    Functor.additive_of_preserves_binary_products _
   rw [cohomologyPresheafFunctor_eq, cohomologyPresheafFunctor_eq]
   let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
   exact NatIso.ofComponents (fun F ↦ (adj.extEquiv.{u, u} (n := n)).symm.toAddCommGrpIso)
