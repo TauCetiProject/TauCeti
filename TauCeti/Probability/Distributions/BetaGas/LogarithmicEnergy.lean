@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
+import TauCeti.MeasureTheory.Measure.Tight.Coercive
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
@@ -423,31 +424,18 @@ theorem isCompact_setOf_lintegral_logarithmicConfinement_le {V : ℝ → ℝ}
       fun _ _ h ↦ ENNReal.ofReal_le_ofReal h) B
   refine (isCompact_closure_of_isTightMeasureSet (S := S) ?_).of_isClosed_subset
     hclosed subset_closure
-  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
-  by_cases ht : ε = ∞
-  · exact ⟨∅, isCompact_empty, by simp [ht]⟩
-  let T := (B + 1) / ε
-  have hTtop : T ≠ ∞ := ENNReal.div_ne_top (by simp [hB]) hε.ne'
-  have hT0 : T ≠ 0 := by simp [T, ht]
-  obtain ⟨K, hK, hK'⟩ := mem_cocompact.mp (hconf.eventually_ge_atTop (b + T.toReal))
-  refine ⟨K, hK, ?_⟩
-  rintro _ ⟨μ, hbound, rfl⟩
-  have htail : T * μ.toMeasure Kᶜ ≤ B := by
-    refine le_trans (mul_le_mul_right (measure_mono ?_) _) <| le_trans
-      (mul_meas_ge_le_lintegral (((measurable_logarithmicConfinement hV.measurable).sub
-        measurable_const).ennreal_ofReal) T) hbound
-    intro x hx
-    simp only [mem_ofPred_eq, Pi.sub_apply]
-    rw [← ENNReal.ofReal_toReal hTtop]
-    have hxK : b + T.toReal ≤ logarithmicConfinement V x := hK' hx
-    exact ENNReal.ofReal_le_ofReal (le_sub_iff_add_le.mpr (add_comm b T.toReal ▸ hxK))
-  calc
-    μ.toMeasure Kᶜ ≤ B / T := (ENNReal.le_div_iff_mul_le (.inl hT0) (.inl hTtop)).mpr
-      (by simpa only [mul_comm T] using htail)
-    _ ≤ ε := (ENNReal.div_le_iff hT0 hTtop).mpr (by
-      dsimp only [T]
-      rw [ENNReal.mul_div_cancel hε.ne' ht]
-      exact le_self_add)
+  refine isTightMeasureSet_of_lintegral_le
+    (V := fun x ↦ ENNReal.ofReal (logarithmicConfinement V x - b)) (fun _ _ ↦
+      ((measurable_logarithmicConfinement hV.measurable).sub
+        measurable_const).ennreal_ofReal.aemeasurable) (fun r ↦ ?_) hB ?_
+  · obtain ⟨K, hK, hK'⟩ := mem_cocompact.1 (hconf.eventually_gt_atTop (b + r))
+    refine ⟨K, hK, fun x hx ↦ by_contra fun hxK ↦ ?_⟩
+    have hlt : b + r < logarithmicConfinement V x := hK' hxK
+    have hle := (ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).1 hx
+    rw [ENNReal.coe_toReal] at hle
+    linarith
+  · rintro _ ⟨μ, hμ, rfl⟩
+    exact hμ
 
 /-- Under confinement, the weak sublevel sets of the weighted energy are compact at every
 finite level. -/
