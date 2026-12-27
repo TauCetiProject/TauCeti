@@ -42,7 +42,7 @@ of a symmetric design, has `(det N)² = m ^ n + n ℓ m ^ (n - 1)`
 (`Matrix.det_sq_of_mul_transpose_eq`).
 
 A ring homomorphism applied to the entries of `A - vecMulVec 1 b`, where the constant `b j` is
-subtracted from the column `j`, gives a matrix of the same form (`Matrix.map_sub_vecMulVec_one`).
+subtracted from the column `j`, gives a matrix of the same form (`Matrix.map_sub_one_vecMulVec`).
 -/
 
 public section
@@ -51,7 +51,7 @@ namespace Matrix
 
 /-- A ring homomorphism applied to the entries of the rank-one perturbation `A - vecMulVec 1 b`
 gives `A.map f - vecMulVec 1 (f ∘ b)`. -/
-theorem map_sub_vecMulVec_one {R S m n : Type*} [NonAssocRing R] [NonAssocRing S] (f : R →+* S)
+theorem map_sub_one_vecMulVec {R S m n : Type*} [NonAssocRing R] [NonAssocRing S] (f : R →+* S)
     (A : Matrix m n R) (b : n → R) :
     (A - vecMulVec 1 b).map f = A.map f - vecMulVec 1 (f ∘ b) := by
   rw [Matrix.map_sub _ (map_sub f), map_vecMulVec f, Pi.comp_one, map_one, Function.const_one]

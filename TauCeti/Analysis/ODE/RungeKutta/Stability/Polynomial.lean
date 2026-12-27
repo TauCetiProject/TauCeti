@@ -95,7 +95,7 @@ theorem stabNum_eq_map_realStabNum : T.stabNum = T.realStabNum.map Complex.ofRea
 /-- The numerator as a reversed characteristic polynomial over `ℂ`. -/
 theorem stabNum_eq_charpolyRev :
     T.stabNum = (T.A.map ((↑) : ℝ → ℂ) - vecMulVec 1 fun j ↦ (T.b j : ℂ)).charpolyRev := by
-  rw [stabNum_eq_map_realStabNum, realStabNum_def, ← charpolyRev_map, map_sub_vecMulVec_one,
+  rw [stabNum_eq_map_realStabNum, realStabNum_def, ← charpolyRev_map, map_sub_one_vecMulVec,
     funext Complex.ofRealHom_eq_coe, Function.comp_def]
 
 /-- Unfolding `stabDen`. -/
@@ -112,7 +112,7 @@ matrix of polynomials. -/
 theorem stabNum_eq_det :
     T.stabNum = (1 - (X : ℂ[X]) • T.A.map (fun a ↦ C (a : ℂ)) +
       (X : ℂ[X]) • vecMulVec (fun _ ↦ 1) fun j ↦ C (T.b j : ℂ)).det := by
-  rw [stabNum_eq_charpolyRev, charpolyRev, map_sub_vecMulVec_one, Matrix.map_map, smul_sub, sub_add]
+  rw [stabNum_eq_charpolyRev, charpolyRev, map_sub_one_vecMulVec, Matrix.map_map, smul_sub, sub_add]
   simp only [Function.comp_def, Pi.one_def]
 
 /-- The denominator of the stability function is the determinant `det (1 - X A)` of a matrix of
