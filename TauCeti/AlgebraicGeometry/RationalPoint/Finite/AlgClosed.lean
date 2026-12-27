@@ -39,12 +39,9 @@ theorem AlgebraicGeometry.Scheme.Hom.isFinite_of_finite_points {K : Type u} [Fie
     (Set.finite_range fun p : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk f ↦ Over.pointValue p).subset
       fun x hx ↦ ⟨TauCeti.RationalPoint.pointOfClosedPoint (A := Over.mk f) x hx,
         TauCeti.RationalPoint.pointOfClosedPoint_apply (A := Over.mk f) x hx _⟩
-  -- A Jacobson space with finitely many closed points is finite.
-  have hcl : IsClosed (closedPoints X) := by
-    rw [← Set.biUnion_of_singleton (closedPoints X)]
-    exact hfin.isClosed_biUnion fun x hx ↦ mem_closedPoints_iff.mp hx
-  have huniv : (Set.univ : Set X).Finite := by
-    rwa [← closure_closedPoints, hcl.closure_eq]
+  -- A Jacobson space with finitely many closed points is discrete, so all its points are closed.
+  have : DiscreteTopology X := JacobsonSpace.discreteTopology hfin
+  have huniv : (Set.univ : Set X).Finite := by rwa [← closedPoints_eq_univ]
   have : LocallyQuasiFinite f :=
     .of_finite_preimage_singleton _ fun x ↦ huniv.subset (Set.subset_univ _)
   have : Finite X := Set.finite_univ_iff.mp huniv
