@@ -96,15 +96,17 @@ theorem kernelPoint_inj {f g : H →ₐ[k] k} : kernelPoint f = kernelPoint g �
 nonzero on the defining element. -/
 @[simp]
 theorem kernelPoint_mem_basicOpen_iff (a : H) :
-    (kernelPoint f : PrimeSpectrum H) ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0 :=
-  RingHom.kerPrimeSpectrum_mem_basicOpen_iff _ a
+    (kernelPoint f : PrimeSpectrum H) ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0 := by
+  -- The carrier of `Spec H` is the prime spectrum of `H`.
+  change (f : H →+* k).kerPrimeSpectrum ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0
+  rw [RingHom.kerPrimeSpectrum_mem_basicOpen_iff, AlgHom.coe_toRingHom]
 
 /-- Contracting a kernel point along an algebra homomorphism gives the kernel point of the
 composite algebra homomorphism. -/
 @[simp]
 theorem comap_kernelPoint {A : Type w} [CommRing A] [Algebra k A] (g : A →ₐ[k] H) :
-    PrimeSpectrum.comap (g : A →+* H) (kernelPoint f) = kernelPoint (f.comp g) :=
-  (RingHom.kerPrimeSpectrum_comp (f : H →+* k) (g : A →+* H)).symm
+    PrimeSpectrum.comap (g : A →+* H) (kernelPoint f) = kernelPoint (f.comp g) := by
+  rw [kernelPoint, kernelPoint, AlgHom.comp_toRingHom, RingHom.kerPrimeSpectrum_comp]
 
 /-- Contracting a kernel point along a ring homomorphism `φ` gives the kernel point of `f`, when
 `φ` carries `f` to the given augmentation up to an injective homomorphism `ι` of the base rings. -/

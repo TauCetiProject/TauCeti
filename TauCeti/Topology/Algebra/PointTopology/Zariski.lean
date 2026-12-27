@@ -333,9 +333,13 @@ theorem exists_basicZariskiOpen_pi_eq_singleton [Nontrivial R]
     (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) (φ : (ι → R) →ₐ[R] R) :
     ∃ f : ι → R, basicZariskiOpen f = {φ} := by
   classical
-  obtain ⟨i, rfl⟩ := φ.exists_eq_piEvalAlgHom_of_mul_eq_zero hR
+  have heval (χ : (ι → R) →ₐ[R] R) : ∃ i, χ = Pi.evalAlgHom R (fun _ ↦ R) i := by
+    obtain ⟨i, χi, rfl⟩ := χ.exists_eq_comp_piEvalAlgHom_of_mul_eq_zero hR
+    refine ⟨i, AlgHom.ext fun x ↦ ?_⟩
+    simpa using χi.commutes (x i)
+  obtain ⟨i, rfl⟩ := heval φ
   refine ⟨Pi.single i 1, Set.ext fun ψ ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := ψ.exists_eq_piEvalAlgHom_of_mul_eq_zero hR
+  obtain ⟨j, rfl⟩ := heval ψ
   rw [mem_basicZariskiOpen_iff, mem_singleton_iff, (Pi.evalAlgHom_injective R ι R).eq_iff,
     Pi.evalAlgHom_apply, Pi.single_apply]
   simp

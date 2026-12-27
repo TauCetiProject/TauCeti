@@ -269,8 +269,9 @@ noncomputable def evalPrimeSpectrum (x : σ → R) : PrimeSpectrum (MvPolynomial
 theorem evalPrimeSpectrum_eq_comp :
     evalPrimeSpectrum (σ := σ) (R := R) =
       (fun φ : MvPolynomial σ R →ₐ[R] R ↦ (φ : MvPolynomial σ R →+* R).kerPrimeSpectrum) ∘
-        MvPolynomial.aeval :=
-  (rfl)
+        MvPolynomial.aeval := by
+  funext x
+  simp only [evalPrimeSpectrum, Function.comp_apply, MvPolynomial.coe_aeval_eq_eval]
 
 /-- Membership in the prime ideal `evalPrimeSpectrum x` is vanishing at `x`. -/
 @[simp]

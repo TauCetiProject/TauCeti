@@ -145,6 +145,10 @@ theorem isEmbedding_evalTopAlgHom_of_isEmbedding_normedSpace {F : Type*}
   refine isEmbedding_evalTopAlgHom_of_isEmbedding
     (f := fun j x ↦ b.coord j (ι x))
     (fun j ↦ (LinearMap.toContinuousLinearMap (b.coord j)).contDiff.contMDiff.comp hι) ?_
+  have hcoord : (fun x j ↦ b.coord j (ι x)) = b.equivFunL ∘ ι := by
+    ext x j
+    simp [Module.Basis.coord_apply]
+  rw [hcoord]
   exact b.equivFunL.toHomeomorph.isEmbedding.comp hemb
 
 /-- If `X` admits a complex analytic topological embedding into a finite-dimensional complex normed

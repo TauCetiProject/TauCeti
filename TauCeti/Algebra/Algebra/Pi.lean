@@ -219,32 +219,6 @@ theorem exists_apply_eq_comp_of_entries {T ι κ : Type*} [CommSemiring T] [Nont
   simp [hu j] at h0
   simp [h0]
 
-/-- **The characters of a finite power are the coordinate evaluations.** If `1` is not the sum of
-two nonzero elements of `R` with product `0`, every `R`-algebra homomorphism `(ι → R) →ₐ[R] R` from
-a finite power of `R` is evaluation at a coordinate. The hypothesis holds when `R` has no zero
-divisors, which is Mathlib's `AlgHom.eq_piEvalAlgHom`, and also when the only idempotents of `R` are
-`0` and `1`. -/
-theorem exists_eq_piEvalAlgHom_of_mul_eq_zero {R ι : Type*} [CommSemiring R] [Nontrivial R]
-    [_root_.Finite ι] (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0)
-    (ψ : (ι → R) →ₐ[R] R) : ∃ i, ψ = Pi.evalAlgHom R (fun _ ↦ R) i := by
-  classical
-  have hentries (i : ι) : ψ (Pi.single i 1) = 0 ∨ ψ (Pi.single i 1) = 1 := by
-    -- `Pi.single i 1` and its complement `Function.update 1 i 0` are orthogonal with sum `1`.
-    have hadd : ψ (Pi.single i 1) + ψ (Function.update 1 i 0) = 1 := by
-      rw [← map_add, ← map_one ψ]
-      congr 1
-      ext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    have hmul : ψ (Pi.single i 1) * ψ (Function.update 1 i 0) = 0 := by
-      rw [← map_mul, ← map_zero ψ]
-      congr 1
-      ext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    exact (hR _ _ hmul hadd).imp id fun h ↦ by simpa [h] using hadd
-  obtain ⟨u, hu⟩ := (AlgHom.pi fun _ : Unit ↦ ψ).exists_apply_eq_comp_of_entries
-    (fun i _ ↦ hentries i)
-  exact ⟨u (), AlgHom.ext fun s ↦ hu s ()⟩
-
 /-- **An algebra homomorphism from a finite product into an algebra without nontrivial idempotents
 factors through a projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial
 `R`-algebra in which `1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B`
