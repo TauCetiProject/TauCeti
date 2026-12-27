@@ -41,9 +41,10 @@ Time measure on `(0,T]` is written as the pullback of restricted real Lebesgue m
 `ℝ≥0 → ℝ`. By the native measurable-embedding restriction identity this is also the restriction
 of the pullback Lebesgue measure to `(0,T]`, that is `TauCeti.Probability.timeMeasure T`
 (`TauCeti.BrownianIntegrable.memLp_timeMeasure` and its converse
-`TauCeti.BrownianIntegrable.of_memLp_timeMeasure`; pathwise,
+`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure`; pathwise,
 `TauCeti.LocallyBrownianIntegrable.ae_memLp_timeMeasure` and its converse
-`TauCeti.LocallyBrownianIntegrable.of_ae_memLp_timeMeasure`). Pathwise membership uses native
+`MeasureTheory.IsStronglyPredictable.locallyBrownianIntegrable_of_ae_memLp_timeMeasure`).
+Pathwise membership uses native
 `MemLp`, so square energy means a finite nonnegative lower integral, never the default value of a
 divergent Bochner integral.
 
@@ -134,7 +135,8 @@ theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T
 /-- A predictable integrand with finite expected square energy for Lebesgue time
 `TauCeti.Probability.timeMeasure T` on `(0,T]` times `P`, on every finite horizon, is
 Brownian-integrable. -/
-theorem BrownianIntegrable.of_memLp_timeMeasure (hH : IsStronglyPredictable ℱ H)
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure
+    (hH : IsStronglyPredictable ℱ H)
     (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P)) :
     BrownianIntegrable ℱ P H where
   isStronglyPredictable := hH
@@ -153,7 +155,8 @@ theorem LocallyBrownianIntegrable.ae_memLp_timeMeasure
 
 /-- A predictable integrand almost every path of which is square integrable for
 `TauCeti.Probability.timeMeasure T` on every finite horizon is locally Brownian-integrable. -/
-theorem LocallyBrownianIntegrable.of_ae_memLp_timeMeasure (hH : IsStronglyPredictable ℱ H)
+theorem _root_.MeasureTheory.IsStronglyPredictable.locallyBrownianIntegrable_of_ae_memLp_timeMeasure
+    (hH : IsStronglyPredictable ℱ H)
     (hH₂ : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (Probability.timeMeasure T)) :
     LocallyBrownianIntegrable ℱ P H where
   isStronglyPredictable := hH
@@ -403,8 +406,8 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_const_inne
     (hX : IsStronglyPredictable ℱ X)
     (hX₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry X) 2 ((Probability.timeMeasure T).prod P)) (v : E) :
     BrownianIntegrable ℱ P fun t ω ↦ ⟪v, X t ω⟫_ℝ :=
-  .of_memLp_timeMeasure (hX.continuous_comp (continuous_const.inner continuous_id))
-    fun T ↦ (hX₂ T).const_inner v
+  IsStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure
+    (hX.continuous_comp (continuous_const.inner continuous_id)) fun T ↦ (hX₂ T).const_inner v
 
 /-- Left-measurable `L²` heights on any finite deterministic grid produce an integrand in the
 expected-square-energy domain `BrownianIntegrable ℱ P`, for any `SFinite` measure `P` and with no

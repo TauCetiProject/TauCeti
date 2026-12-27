@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 
 /-!
@@ -18,12 +17,14 @@ integral of the `E`-valued integrand `H` against `W` when, for every vector `v`,
 `⟪v, I⟫` is an Itô integral of `⟪v, H⟫` (`TauCeti.Probability.IsVectorItoIntegral`). This is a
 weak, scalarwise condition: its exceptional null sets may depend on `v`, so for non-separable `E`
 it need not determine `I` up to indistinguishability. It is linear in the pair `(H, I)`, it is
-stable under indistinguishable changes of `I` and, for s-finite `P`, under almost-everywhere
-changes of `H`, and, when `E` is complete, it is transported along continuous linear maps. For
-finite-dimensional `E` it is equivalent to asking it of the coordinates in one orthonormal basis.
+stable under indistinguishable changes of `I` and, for s-finite `P`, under replacement of `H` by a
+predictable process agreeing with it `(dt × P)`-almost everywhere on each finite horizon, and, when
+`E` is complete, it is transported along continuous linear maps. For finite-dimensional `E` it is
+equivalent to asking it of the coordinates in one orthonormal basis.
 
-For finite-dimensional `E`, against a pre-Brownian motion relative to the filtration, the
-`E`-valued integral is unique up to indistinguishability and has almost surely continuous paths.
+For separable `E`, against a pre-Brownian motion relative to the filtration, the `E`-valued
+integral is unique up to indistinguishability. For finite-dimensional `E` it has almost surely
+continuous paths.
 For an integrand with finite expected square energy it is square integrable and satisfies the
 isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular `E‖I_T‖² = E ∫_(0,T] ‖H‖²`. If moreover
 `W` has almost surely continuous paths, every predictable integrand whose paths almost surely have
@@ -39,7 +40,7 @@ finite square energy on every finite horizon has a predictable integral.
   checked on the vectors of one orthonormal basis.
 * `TauCeti.Probability.IsVectorItoIntegral.map`: for complete `E`, a continuous linear map `L`
   sends an integral of `H` to an integral of `L ∘ H`, in particular along linear isometries.
-* `TauCeti.Probability.isVectorItoIntegral_unique`: for finite-dimensional `E`, uniqueness up to
+* `TauCeti.Probability.isVectorItoIntegral_unique`: for separable `E`, uniqueness up to
   indistinguishability.
 * `TauCeti.Probability.IsVectorItoIntegral.ae_continuous` and
   `TauCeti.Probability.IsVectorItoIntegral.memLp`: for finite-dimensional `E`, almost sure path
@@ -72,8 +73,8 @@ variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 m
 /-- `I` is an **Itô integral of the `E`-valued integrand `H`** against the real process `W`: for
 every vector `v`, the real process `⟪v, I⟫` is an Itô integral of `⟪v, H⟫` against `W`. This is a
 weak, scalarwise condition, whose exceptional null sets may depend on `v`: for non-separable `E`
-it need not determine `I` up to indistinguishability. For finite-dimensional `E`, against a
-pre-Brownian motion relative to the filtration, it is unique up to indistinguishability
+it need not determine `I` up to indistinguishability. For separable `E`, against a pre-Brownian
+motion relative to the filtration, it is unique up to indistinguishability
 (`TauCeti.Probability.isVectorItoIntegral_unique`). For any `W`, it suffices to check the vectors
 of one orthonormal basis (`OrthonormalBasis.isVectorItoIntegral_iff`). -/
 def IsVectorItoIntegral (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W : ℝ≥0 → Ω → ℝ)
@@ -152,7 +153,8 @@ integral with a fixed vector is Brownian-integrable; its predictability comes fr
 private theorem brownianIntegrable_const_inner (hI : IsVectorItoIntegral ℱ P W H I)
     (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P)) (v : E) :
     BrownianIntegrable ℱ P fun t ω ↦ ⟪v, H t ω⟫_ℝ :=
-  .of_memLp_timeMeasure (hI v).isStronglyPredictable fun T ↦ (hH₂ T).const_inner v
+  (hI v).isStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure fun T ↦
+    (hH₂ T).const_inner v
 
 end IsVectorItoIntegral
 
@@ -190,30 +192,32 @@ private theorem exists_isVectorItoIntegral_of_coord {ι : Type*} [Fintype ι]
     exact Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
       (hIp j).stronglyMeasurable_uncurry.smul_const (b j)
 
+/-! ### Uniqueness for separable `E` -/
+
+/-- **Uniqueness.** For separable `E`, against a pre-Brownian motion relative to the filtration,
+two `E`-valued Itô integrals of the same integrand are indistinguishable. -/
+theorem isVectorItoIntegral_unique [TopologicalSpace.SeparableSpace E]
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsVectorItoIntegral ℱ P W H I)
+    (hJ : IsVectorItoIntegral ℱ P W H J) : I ≡ᵐ[P] J := by
+  -- Pair with a dense sequence of vectors, so that there are only countably many null sets.
+  have h n : ∀ᵐ ω ∂P, ∀ t, ⟪TopologicalSpace.denseSeq E n, I t ω⟫_ℝ =
+      ⟪TopologicalSpace.denseSeq E n, J t ω⟫_ℝ :=
+    isItoIntegral_unique hW (hI _) (hJ _)
+  filter_upwards [ae_all_iff.2 h] with ω hω t
+  exact (TopologicalSpace.denseRange_denseSeq E).eq_of_inner_right ℝ fun n ↦ hω n t
+
+/-- For separable `E`, against a pre-Brownian motion relative to the filtration, the `E`-valued Itô
+integrals of an integrand are exactly the processes indistinguishable from one of them. -/
+theorem isVectorItoIntegral_iff_indist [TopologicalSpace.SeparableSpace E]
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsVectorItoIntegral ℱ P W H I) :
+    IsVectorItoIntegral ℱ P W H J ↔ I ≡ᵐ[P] J :=
+  ⟨isVectorItoIntegral_unique hW hI, hI.congr⟩
+
 /-! ### Finite-dimensional `E` -/
 
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
-
-/-- **Uniqueness.** For finite-dimensional `E`, against a pre-Brownian motion relative to the
-filtration, two `E`-valued Itô integrals of the same integrand are indistinguishable. -/
-theorem isVectorItoIntegral_unique (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsVectorItoIntegral ℱ P W H I) (hJ : IsVectorItoIntegral ℱ P W H J) : I ≡ᵐ[P] J := by
-  let b := stdOrthonormalBasis ℝ E
-  have h k : ∀ᵐ ω ∂P, ∀ t, ⟪b k, I t ω⟫_ℝ = ⟪b k, J t ω⟫_ℝ :=
-    isItoIntegral_unique hW (hI (b k)) (hJ (b k))
-  filter_upwards [ae_all_iff.2 h] with ω hω t
-  exact InnerProductSpace.ext_inner_left_basis b.toBasis fun k ↦ by
-    rw [b.coe_toBasis]
-    exact hω k t
-
-/-- For finite-dimensional `E`, against a pre-Brownian motion relative to the filtration, the
-`E`-valued Itô integrals of an integrand are exactly the processes indistinguishable from one of
-them. -/
-theorem isVectorItoIntegral_iff_indist (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsVectorItoIntegral ℱ P W H I) : IsVectorItoIntegral ℱ P W H J ↔ I ≡ᵐ[P] J :=
-  ⟨isVectorItoIntegral_unique hW hI, hI.congr⟩
 
 /-- For finite-dimensional `E`, almost every path of an `E`-valued Itô integral is continuous. -/
 theorem IsVectorItoIntegral.ae_continuous (hI : IsVectorItoIntegral ℱ P W H I) :
@@ -245,7 +249,8 @@ theorem exists_isVectorItoIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH₂ : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (timeMeasure T)) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
   exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW hWc fun k ↦
-    .of_ae_memLp_timeMeasure (hH.continuous_comp (continuous_const.inner continuous_id))
+    IsStronglyPredictable.locallyBrownianIntegrable_of_ae_memLp_timeMeasure
+      (hH.continuous_comp (continuous_const.inner continuous_id))
       (hH₂.mono fun ω hω T ↦ (hω T).const_inner _)
 
 /-- **Existence under finite expected energy.** For finite-dimensional `E`, against a pre-Brownian
