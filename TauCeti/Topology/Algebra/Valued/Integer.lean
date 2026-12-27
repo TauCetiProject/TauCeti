@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.Length.Finiteness
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
@@ -47,6 +48,9 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
 * `Valued.integer.mem_maximalIdeal_iff`: the maximal ideal of `𝒪[K]` is the open unit ball.
 * `Valued.integer.residue_eq_residue_iff_norm_sub_lt_one`: elements of `𝒪[K]` have the same
   residue exactly when their difference has norm less than `1`.
+* `IsUltrametricDist.exists_norm_sum_mul_pow_eq_one`: some power sum of a finite family in the
+  closed unit ball with mutual distances at least `1` has norm `1`, for integral weights of which at
+  least one is a unit.
 * `Valued.integer.exists_mem_maximalIdeal_coe_ne_zero`: the maximal ideal of `𝒪[K]` contains a
   nonzero element.
 * `Valued.integer.smul_def`: on a `K`-module, `𝒪[K]` acts through the inclusion `𝒪[K] → K`.
@@ -181,6 +185,28 @@ theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
 theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K) K} {x y : K}
     (hy : y ∈ M) (h : ‖x‖ ≤ ‖y‖) : x ∈ M :=
   Valuation.leSubmodule_v_le_of_mem NormedField.valuation hy (NNReal.coe_le_coe.1 h)
+
+/-- **Some weighted power sum of a separated family is a unit.** In a nonarchimedean normed field,
+let `u` be a finite family in the closed unit ball whose members are at mutual distance at least
+`1`, and let `c` be a family in the closed unit ball with at least one member of norm `1`. Then some
+weighted power sum `∑ i, c i * u i ^ k` has norm `1`. -/
+theorem IsUltrametricDist.exists_norm_sum_mul_pow_eq_one {ι : Type*} [Fintype ι] {c u : ι → K}
+    (hc : ∀ i, ‖c i‖ ≤ 1) (hc1 : ∃ i, ‖c i‖ = 1) (hu : ∀ i, ‖u i‖ ≤ 1)
+    (h : Pairwise fun i j ↦ 1 ≤ ‖u i - u j‖) : ∃ k : ℕ, ‖∑ i, c i * u i ^ k‖ = 1 := by
+  let v (i : ι) : Valued.integer K := ⟨u i, Valued.integer.mem_iff_norm_le_one.mpr (hu i)⟩
+  let d (i : ι) : Valued.integer K := ⟨c i, Valued.integer.mem_iff_norm_le_one.mpr (hc i)⟩
+  obtain ⟨i₀, hi₀⟩ := hc1
+  -- The residues of the `u i` are distinct, and those of the `c i` are not all zero.
+  obtain ⟨k, -, hk⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero (s := Finset.univ)
+    (θ := fun i ↦ residue _ (v i)) (w := fun i ↦ residue _ (d i))
+    (fun i _ j _ hij ↦ by_contra fun hne ↦ (h hne).not_gt
+      (Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mp hij))
+    ⟨i₀, Finset.mem_univ _, fun h0 ↦
+      (Valued.integer.residue_eq_zero_iff_norm_lt_one.mp h0).ne hi₀⟩
+  simp only [← map_pow, ← map_mul, ← map_sum] at hk
+  refine ⟨k, le_antisymm ?_ (not_lt.mp fun hlt ↦ hk ?_)⟩
+  · simpa [v, d] using Valued.integer.mem_iff_norm_le_one.mp (∑ i, d i * v i ^ k).property
+  · exact Valued.integer.residue_eq_zero_iff_norm_lt_one.mpr (by simpa [v, d] using hlt)
 
 end NormedField
 
