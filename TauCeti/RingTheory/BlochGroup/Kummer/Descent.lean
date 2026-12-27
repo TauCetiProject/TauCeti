@@ -29,7 +29,7 @@ Kummer exponent, with `σ (a ^ (1 / n)) = ζ ^ κ σ a * a ^ (1 / n)`, and
 `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(δ z) / 2)` in the sense of `TauCeti.IsConnectingCocycle`, where `δ z` is the
 image of the boundary of `z` in `⋀² Fˣ` (`TauCeti.preBloch.isConnectingCocycle_kummerHom`). For a
 symbol `[X]` this is the alternating form of the cup product of the Kummer characters of `X` and
-`1 - X` (`TauCeti.isConnectingCocycle_kummerValue_of_odd`).
+`1 - X` (`TauCeti.isConnectingCocycle_kummerValueOfPow`).
 
 On the exterior Bloch group, and so on the Bloch group, the cocycle is trivial, and Hilbert 90 lets
 the values descend to classes of elements of `Lˣ`. Here `E/L` need not be Galois, since the values
@@ -54,8 +54,6 @@ computed in `K` inflates to the cocycle of the image of `z` in `P(F)`
 
 ## Main results
 
-* `TauCeti.isConnectingCocycle_kummerValueOfPow`: the cocycle of a symbol `[u]`, `u + v = 1`, is
-  `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(u ∧ v) / 2)`.
 * `TauCeti.preBloch.isConnectingCocycle_kummerHom`: the cocycle of the value at `z ∈ P(F)` is
   `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(δ z) / 2)`.
 * `TauCeti.preBloch.kummerExteriorPairing_boundary_restrictNormalHom`,
@@ -93,29 +91,6 @@ variable {F L E : Type*} [Field L] [Field E] [Algebra L E] {n : ℕ} [NeZero n] 
 section Ring
 
 variable [CommRing F] [Algebra F L] [Algebra F E] [IsScalarTower F L E]
-
-/-- **The connecting cocycle of a Kummer value is the cup product of its boundary.** Let `n` be odd,
-`ζ ∈ L` a primitive `n`-th root of unity and `E/L` an extension in which every unit of `F` has an
-`n`-th root. For units `u, v` of `F` with `u + v = 1`, the Kummer value `P_ζ(u)` gives the cocycle
-`(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(u ∧ v) / 2)` of the Kummer pairing. -/
-theorem isConnectingCocycle_kummerValueOfPow (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
-    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) {u v : Fˣ}
-    (huv : (u : F) + v = 1) :
-    IsConnectingCocycle n (kummerValueOfPow n (algebraMap L E ζ) (u : F)) fun σ τ ↦
-      (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ
-        (exteriorPower.ιMulti ℤ 2 ![ofMul u, ofMul v]))).toMul := by
-  have hv : (v : F) = 1 - u := eq_sub_of_add_eq' huv
-  obtain ⟨x, hx⟩ := hE u u.isUnit
-  obtain ⟨w, hw⟩ := hE v v.isUnit
-  have hw' : w ^ n = 1 - x ^ n := by rw [hw, hx, hv, map_sub, map_one]
-  rw [kummerValueOfPow_eq_kummerValue hζ.algebraMap_units.pow_eq_one hx (hv ▸ hw)]
-  convert isConnectingCocycle_kummerValue_of_odd hn hζ hw'
-    (hζ.isLocallyConstant_kummerExponent hE (ofMul u))
-    (hζ.isLocallyConstant_kummerExponent hE (ofMul v))
-    (fun σ ↦ hζ.apply_eq_rootHom_kummerExponent_mul hE σ hx)
-    (fun σ ↦ hζ.apply_eq_rootHom_kummerExponent_mul hE σ hw) using 1
-  funext σ τ
-  rw [IsPrimitiveRoot.kummerExteriorPairing_ιMulti]
 
 /-- The Kummer subfield `K = L(a ^ (1 / n) : a ∈ Fˣ)` of `E` is Galois over `L` and contains an
 `n`-th root of every unit of `F`. The last clause says that `F → K → E` composes to the given map,

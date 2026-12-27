@@ -10,14 +10,14 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
-import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Algebra.Units.Action
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.RingTheory.Invariant.Units
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
@@ -48,8 +48,6 @@ obstruction which can be read off from any cocycle: if `x` comes from `Lˣ`, eve
 
 ## Main results
 
-* `TauCeti.powerClassMap_algebraMap_mem_range`: in a tower `L → K → E`, power classes of `Kˣ` coming
-  from `Lˣ` map to power classes of `Eˣ` coming from `Lˣ`.
 * `TauCeti.IsConnectingCocycle.pow_eq_one`, `TauCeti.IsConnectingCocycle.mul_eq_mul`,
   `TauCeti.IsConnectingCocycle.isMulCocycle₂`: a function arising from a power class is a
   `2`-cocycle with values in the `n`-th roots of unity.
@@ -78,19 +76,6 @@ public section
 open groupCohomology
 
 namespace TauCeti
-
-/-- In a tower `L → K → E`, if a power class of `Kˣ` is the class of a unit of `L`, so is its image
-among the power classes of `Eˣ`. -/
-theorem powerClassMap_algebraMap_mem_range {L K E : Type*} [CommSemiring L] [CommSemiring K]
-    [CommSemiring E] [Algebra L K] [Algebra K E] [Algebra L E] [IsScalarTower L K E] {n : ℕ}
-    {x : powerClassQuotient Kˣ n}
-    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range) :
-    powerClassMap n (Units.map (algebraMap K E : K →* E)) x ∈
-      (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
-  have hL : (Units.map (algebraMap K E : K →* E)).comp (Units.map (algebraMap L K : L →* K)) =
-      Units.map (algebraMap L E : L →* E) :=
-    MonoidHom.ext fun a ↦ Units.ext <| by simp [← IsScalarTower.algebraMap_apply L K E]
-  exact hL ▸ powerClassMap_mem_range_comp n _ hx
 
 variable {L E : Type*} [Field L] [Field E] [Algebra L E] {n : ℕ}
 
@@ -294,10 +279,10 @@ theorem isConnectingCocycle_one_iff [IsGalois L E] {x : powerClassQuotient Eˣ n
   -- `σ u / u = v σ ^ n = (σ h / h) ^ n`, so `u / h ^ n` is fixed by the Galois group.
   have hfix (σ : Gal(E/L)) : σ • (u / h ^ n) = u / h ^ n := by
     rw [smul_div', smul_pow', hu, ← hh, div_pow, mul_div_assoc, div_div_cancel_left, div_eq_mul_inv]
-  obtain ⟨a, ha⟩ := (mem_range_iff_exists_units_map_eq (algebraMap L E) (u / h ^ n)).1 <|
-    (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ by
-      simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] using
-        congrArg Units.val (hfix σ)
+  obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := L) (G := Gal(E/L))
+    (u := u / h ^ n) fun σ ↦ by
+      simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
+        AlgEquiv.smul_def] using congrArg Units.val (hfix σ)
   refine ⟨powerClassHom Lˣ n a, ?_⟩
   rw [powerClassHom_apply, powerClassMap_mk, ha, ← powerClassHom_apply, map_div, map_pow,
     powerClassQuotient_pow_eq_one, div_one]

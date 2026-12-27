@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.CyclicDilog.KummerValue
+public import TauCeti.FieldTheory.Kummer.Exponent
 public import TauCeti.FieldTheory.Kummer.PowerClassDescent
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.Data.Nat.Periodic
@@ -13,7 +14,6 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.Kummer.Degree
-import TauCeti.FieldTheory.Kummer.Exponent
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -51,6 +51,9 @@ an alternating one.
   cocycle `(σ, τ) ↦ ζ ^ (-t σ * s τ)`, at every order.
 * `TauCeti.isConnectingCocycle_kummerValue_of_odd`: if `s` and `t` are locally constant, at odd
   orders it gives the alternating cocycle `(σ, τ) ↦ ζ ^ ((s σ * t τ - s τ * t σ) / 2)`.
+* `TauCeti.isConnectingCocycle_kummerValueOfPow`: for units `u + v = 1` of a ring `F` whose units
+  have `n`-th roots in `E`, the Kummer value at `u` gives, at odd orders, the cocycle
+  `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(u ∧ v) / 2)` of the pairing `IsPrimitiveRoot.kummerExteriorPairing`.
 
 ## References
 
@@ -224,5 +227,29 @@ theorem isConnectingCocycle_kummerValue_of_odd (hn : Odd n) (hζ : IsPrimitiveRo
   simp only [ofMul_mul, ofMul_div, ofMul_toMul, ← map_add, ← map_sub, hs', ht']
   congr 1
   linear_combination -(s τ * t σ) * h2
+
+/-- **The connecting cocycle of a Kummer value is the cup product of its boundary.** Let `n` be odd,
+`ζ ∈ L` a primitive `n`-th root of unity and `E/L` an extension in which every unit of `F` has an
+`n`-th root. For units `u, v` of `F` with `u + v = 1`, the Kummer value `P_ζ(u)` gives the cocycle
+`(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(u ∧ v) / 2)` of the Kummer pairing. -/
+theorem isConnectingCocycle_kummerValueOfPow {F : Type*} [CommRing F] [Algebra F L]
+    [Algebra F E] [IsScalarTower F L E] (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) {u v : Fˣ}
+    (huv : (u : F) + v = 1) :
+    IsConnectingCocycle n (kummerValueOfPow n (algebraMap L E ζ) (u : F)) fun σ τ ↦
+      (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ
+        (exteriorPower.ιMulti ℤ 2 ![ofMul u, ofMul v]))).toMul := by
+  have hv : (v : F) = 1 - u := eq_sub_of_add_eq' huv
+  obtain ⟨x, hx⟩ := hE u u.isUnit
+  obtain ⟨w, hw⟩ := hE v v.isUnit
+  have hw' : w ^ n = 1 - x ^ n := by rw [hw, hx, hv, map_sub, map_one]
+  rw [kummerValueOfPow_eq_kummerValue hζ.algebraMap_units.pow_eq_one hx (hv ▸ hw)]
+  convert isConnectingCocycle_kummerValue_of_odd hn hζ hw'
+    (hζ.isLocallyConstant_kummerExponent hE (ofMul u))
+    (hζ.isLocallyConstant_kummerExponent hE (ofMul v))
+    (fun σ ↦ hζ.apply_eq_rootHom_kummerExponent_mul hE σ hx)
+    (fun σ ↦ hζ.apply_eq_rootHom_kummerExponent_mul hE σ hw) using 1
+  funext σ τ
+  rw [IsPrimitiveRoot.kummerExteriorPairing_ιMulti]
 
 end TauCeti
