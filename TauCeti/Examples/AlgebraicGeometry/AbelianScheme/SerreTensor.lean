@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.SerreTensor.Functoriality
+import TauCeti.RingTheory.Idempotents.Matrix
 import TauCeti.RingTheory.Idempotents.Projective
 
 /-!
@@ -96,15 +97,10 @@ abbrev matrixUnitIdeal :
     Submodule (Matrix (Fin n) (Fin n) R₀)ᵐᵒᵖ (Matrix (Fin n) (Fin n) R₀) :=
   Submodule.span _ {Matrix.single i i 1}
 
-variable (R₀) in
-/-- The diagonal matrix unit `eᵢᵢ` is idempotent. -/
-theorem isIdempotentElem_single : IsIdempotentElem (Matrix.single i i (1 : R₀)) := by
-  rw [IsIdempotentElem, Matrix.single_mul_single_same, _root_.mul_one]
-
 /-- The right ideal `eᵢᵢ R` is a direct summand of `R`, hence projective. -/
 instance projective_matrixUnitIdeal :
     Module.Projective (Matrix (Fin n) (Fin n) R₀)ᵐᵒᵖ (matrixUnitIdeal R₀ i) :=
-  (isIdempotentElem_single R₀ i).projective_mulOpposite_span_singleton
+  (Matrix.isIdempotentElem_single_one i).projective_mulOpposite_span_singleton
 
 /-- The matrix unit `eᵢᵢ` acts on `Bⁿ` as the projection to the coordinate `i` followed by the
 inclusion of this coordinate. -/
@@ -122,8 +118,9 @@ def serreTensorMatrixUnitIdealIso :
   serreTensorIsoOfIsUniversal
     (BalancedHom.isUniversal_ofLinearForm_postcomp (v := v)
       (f := (matrixUnitIdeal R₀ i).subtype)
-      (fun x ↦ Subtype.ext 
-        ((isIdempotentElem_single R₀ i).mul_eq_self_of_mem_mulOpposite_span_singleton x.property))
+      (fun x ↦ Subtype.ext <|
+        (Matrix.isIdempotentElem_single_one i).mul_eq_self_of_mem_mulOpposite_span_singleton
+          x.property)
       (Limits.bicone_ι_π_self (B.powBicone n) i) (powBicone_π_comp_ι_eq ρ i))
 
 /-- The isomorphism `eᵢᵢ R ⊗_R Bⁿ ≅ B` sends `m ⊗ x` to the coordinate `i` of `m x`. -/

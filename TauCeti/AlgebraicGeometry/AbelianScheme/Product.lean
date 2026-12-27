@@ -259,7 +259,7 @@ instance subsingleton_hom_identity_toOver (T : Over S) :
 
 /-- The identity abelian scheme `S` is commutative. -/
 instance isCommMonObj_identity : IsCommMonObj (identity S).toOver :=
-  (isCommMonObj_iff_isMulCommutative _).2 fun _ ↦ ⟨⟨fun _ _ ↦ Subsingleton.elim _ _⟩⟩
+  inferInstanceAs (IsCommMonObj (𝟙_ (Over S)))
 
 /-- The product of commutative abelian schemes is commutative. -/
 instance isCommMonObj_prod (A B : AbelianScheme S) [IsCommMonObj A.toOver]
