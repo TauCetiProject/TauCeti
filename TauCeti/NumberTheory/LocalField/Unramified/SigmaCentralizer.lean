@@ -171,17 +171,14 @@ noncomputable def frobeniusCentralizerPointsIso :
     HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀) ≅
       AlgHom.twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E)
         (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
-  NatIso.ofComponents
-    (fun A ↦ ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
-      (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toGrpIso) <| by
+  let e (A : CommAlgCat.{w} E) := (frobeniusCentralizerPointsMulEquiv h hϖ A).trans <|
+    MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
+  NatIso.ofComponents (fun A ↦ (e A).toGrpIso) <| by
     intro A B φ
-    refine GrpCat.ext fun x ↦ Subtype.ext ?_
-    -- `GrpCat.comp_apply` does not rewrite here, because the values of the two functors are groups
-    -- of points only after unfolding the functors. `refine` and `exact` unfold them.
-    refine (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm.trans ?_
-    exact (AlgHom.coe_twistedCentralizerFunctor_map_apply _ _ φ
-      (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
-        (frobeniusCentralizerPointsMulEquiv h hϖ A x))).symm
+    exact AlgHom.twistedCentralizerFunctor_naturality
+      (F := HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀))
+      (frobenius E : Breve E →ₐ[E] Breve E) φ (e A).toMonoidHom (e B).toMonoidHom fun x ↦
+        (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm
 
 /-- The component of `frobeniusCentralizerPointsIso` at `A` is
 `frobeniusCentralizerPointsMulEquiv`. -/

@@ -207,7 +207,8 @@ theorem bialgHom_ext_of_mapValue_productMap_twistedCentralizer
     (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
       twistedCentralizerFunctor.{u, u, max u w} σ b)
     {K : Type (max u w)} [CommRing K] [Bialgebra R K] {f g : J →ₐc[R] K}
-    (hfg : ∀ (B : CommAlgCat.{max u w} R) [Algebra L B] [IsScalarTower R L B] (z : WithConv (K →ₐ[R] B)),
+    (hfg : ∀ (B : CommAlgCat.{max u w} R) [Algebra L B] [IsScalarTower R L B]
+      (z : WithConv (K →ₐ[R] B)),
       mapValue (productMap (AlgHom.id R B) (IsScalarTower.toAlgHom R L B))
           (Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
             (α.hom.app B (BialgHom.mapDomain f z))) =
