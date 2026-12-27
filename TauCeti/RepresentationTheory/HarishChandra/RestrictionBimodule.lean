@@ -1,0 +1,296 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.GroupAction.Quotient.LeftAction
+public import TauCeti.RepresentationTheory.HarishChandra.Basic
+public import TauCeti.RepresentationTheory.OfMulAction.Biset.Tensor
+import TauCeti.RepresentationTheory.Invariants
+
+/-!
+# Harish-Chandra restriction as tensoring with a permutation bimodule
+
+Let `P` be a subgroup of a group `G` and `π : P →* L` a surjective homomorphism with finite
+kernel `U`, for instance a parabolic subgroup `P = L ⋉ U` of a finite reductive group with its
+projection onto a Levi factor. The group `L` acts on the left of the right cosets `U \ G` through
+lifts along `π`, `π p • U g = U p g`, so that `U \ G` is an `(L, G)`-biset and `k[U \ G]` a
+`(k[L], k[G])`-bimodule. Dudas and Michel define Harish-Chandra restriction as tensoring with this
+bimodule,
+
+`*R^G_{L⊂P}(N) = k[U \ G] ⊗_{k[G]} N`,
+
+while `Rep.harishChandraRes` is defined as the space `N^U` of `U`-invariants. This file identifies
+the two, naturally in the representation `N` of `G`, when the order of `U` is invertible in `k`:
+
+`[U g] ⊗ n ↦ e_U (g • n)`, with inverse `v ↦ [U] ⊗ v`,
+
+where `e_U = (#U)⁻¹ ∑ u ∈ U, u` is the averaging projection `Rep.kerAverage` onto `N^U`. The tensor
+product is the module `N_U` of `U`-coinvariants, so the hypothesis on the order of `U` is what
+allows it to be compared with the invariants: for `U = G` of order `p` over `k = 𝔽_p` and
+`N = k[G]`, the map `N_U → N^U` given by the sum over `U` is an isomorphism, but for `N = k` it is
+zero.
+
+As for induction (`TauCeti.bisetTensorFunctorIsoHarishChandraInd`), the action of `L` on `U \ G` is
+an instance argument, pinned down by the hypothesis that `π p` moves the base coset `U` to `U p`.
+The canonical realisation is the left action of `P ⧸ N` on `N \ G` for a normal subgroup `N` of `P`
+(`Subgroup.mk_smul_quotientRightRel_mk`), for which the hypotheses hold by construction.
+
+## Main definitions
+
+* `Rep.bisetTensorEquivKerInvariants`: the equivalence of representations of `L` between
+  `k[U \ G] ⊗_{k[G]} N` and `N^U`.
+* `TauCeti.bisetTensorFunctorIsoHarishChandraRes`: the natural isomorphism between the functor
+  `k[U \ G] ⊗_{k[G]} -` and `Rep.harishChandraRes k P π hπ`.
+* `TauCeti.bisetTensorFunctorIsoHarishChandraResMk`: the same for the quotient map `P → P ⧸ N` by
+  a normal subgroup `N` of `P`.
+
+## References
+
+* O. Dudas and J. Michel, *Lectures on finite reductive groups and their representations* (2015),
+  Definition 9.2, Remark 9.3 and Proposition 9.4.
+* S. Bouc, *Biset functors for finite groups*, Lecture Notes in Math. **1990**, Springer, 2010,
+  Chapter 1 (restriction and deflation as tensoring with bisets).
+-/
+
+public noncomputable section
+
+open CategoryTheory MonoidAlgebra MulOpposite QuotientGroup Representation
+open scoped TensorProduct
+
+universe w u v v'
+
+namespace Rep
+
+variable {k : Type u} [CommRing k] {G : Type v} [Group G] {P : Subgroup G} {L : Type v'}
+  [Group L] {π : P →* L} (hπ : Function.Surjective π) {U : Subgroup G}
+  [Fintype π.ker] [Invertible (Fintype.card π.ker : k)] (N : Rep.{w} k G)
+
+/-- The averages of `a • n` and `b • n` over `ker π` agree when `U a = U b`. -/
+private theorem kerAverage_hom_ρ_apply_eq (hU : U ≤ π.ker.map P.subtype) {a b : G}
+    (hab : b * a⁻¹ ∈ U) (n : N) :
+    (kerAverage π hπ (res P.subtype N)).hom (N.ρ a n) =
+      (kerAverage π hπ (res P.subtype N)).hom (N.ρ b n) := by
+  obtain ⟨u, hu, hu'⟩ := Subgroup.mem_map.mp (hU hab)
+  have hb : N.ρ b n = (res P.subtype N).ρ u (N.ρ a n) := by
+    rw [Subgroup.subtype_apply] at hu'
+    simp [hu', ← mul_apply_eq_comp, ← map_mul]
+  rw [hb]
+  exact ((hom_comm_apply (kerAverage π hπ (res P.subtype N)) u (N.ρ a n)).trans
+    (by simp [π.mem_ker.1 hu])).symm
+
+/-- The linear map `n ↦ e_U (g • n)` from `N` to `N^U` attached to a right coset `U g`. -/
+private def cosetAverage (hU : U ≤ π.ker.map P.subtype) (x : Quotient (rightRel U)) :
+    N →ₗ[k] kerInvariants π hπ (res P.subtype N) :=
+  Quotient.liftOn' x (fun g ↦ (kerAverage π hπ (res P.subtype N)).hom.toLinearMap ∘ₗ N.ρ g)
+    fun _ _ hab ↦ LinearMap.ext <|
+      kerAverage_hom_ρ_apply_eq hπ N hU (rightRel_apply.mp hab)
+
+private theorem cosetAverage_mk (hU : U ≤ π.ker.map P.subtype) (g : G) (n : N) :
+    cosetAverage hπ N hU (Quotient.mk'' g) n =
+      (kerAverage π hπ (res P.subtype N)).hom (N.ρ g n) :=
+  (rfl)
+
+/-- The map `k[U \ G] ⊗_{k[G]} N → N^U`, `[U g] ⊗ n ↦ e_U (g • n)`. -/
+private def bisetTensorToKerInvariants (hU : U ≤ π.ker.map P.subtype) :
+    (N.ρ.bisetTprod (Quotient (rightRel U))).Coinvariants →ₗ[k]
+      kerInvariants π hπ (res P.subtype N) :=
+  Coinvariants.lift _
+    (TensorProduct.lift (Finsupp.linearCombination k (cosetAverage hπ N hU) ∘ₗ
+      (coeffLinearEquiv k).toLinearMap)) fun g ↦ by
+    ext x n
+    induction x using Quotient.inductionOn with
+    | h a =>
+      have h : (op g)⁻¹ • (Quotient.mk'' a : Quotient (rightRel U)) = Quotient.mk'' (a * g⁻¹) := by
+        rw [← MulOpposite.op_inv, Subgroup.op_smul_quotientRightRel_mk]
+      have key : cosetAverage hπ N hU (Quotient.mk'' (a * g⁻¹)) (N.ρ g n) =
+          cosetAverage hπ N hU (Quotient.mk'' a) n := by
+        rw [cosetAverage_mk, cosetAverage_mk, ← mul_apply_eq_comp, ← map_mul,
+          inv_mul_cancel_right]
+      rw [← Quotient.mk''_eq_mk]
+      simpa [ofMulAction_single, h] using key
+
+private theorem bisetTensorToKerInvariants_mk (hU : U ≤ π.ker.map P.subtype) (g : G) (r : k)
+    (n : N) :
+    bisetTensorToKerInvariants hπ N hU
+        (Coinvariants.mk _ (single (Quotient.mk'' g : Quotient (rightRel U)) r ⊗ₜ n)) =
+      (kerAverage π hπ (res P.subtype N)).hom (N.ρ g (r • n)) := by
+  rw [map_smul, map_smul, ← cosetAverage_mk hπ N hU]
+  simp [bisetTensorToKerInvariants]
+
+variable [MulAction L (Quotient (rightRel U))] [SMulCommClass L Gᵐᵒᵖ (Quotient (rightRel U))]
+
+omit [Fintype π.ker] in
+/-- If `π p` moves the base coset `U` to `U p` for every `p`, it moves `U g` to `U p g`. -/
+private theorem smul_mk_eq_mk_mul
+    (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G))
+    (p : P) (g : G) :
+    π p • (Quotient.mk'' g : Quotient (rightRel U)) = Quotient.mk'' (p * g) := by
+  have hg (x : G) : (Quotient.mk'' (x * g) : Quotient (rightRel U)) = op g • Quotient.mk'' x :=
+    (Subgroup.op_smul_quotientRightRel_mk U g x).symm
+  rw [hg, ← h, ← smul_comm, ← hg, one_mul]
+
+omit [SMulCommClass L Gᵐᵒᵖ (Quotient (rightRel U))] in
+/-- In `k[U \ G] ⊗_{k[G]} N`, the vector `[U] ⊗ n` is unchanged when `n` is averaged over
+`ker π`. -/
+private theorem mk_single_one_tmul_kerAverage
+    (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G)) (n : N) :
+    Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
+        (single (Quotient.mk'' 1) 1 ⊗ₜ
+          ((kerAverage π hπ (res P.subtype N)).hom n : res P.subtype N)) =
+      Coinvariants.mk _ (single (Quotient.mk'' 1) (1 : k) ⊗ₜ n) := by
+  have hu (u : π.ker) : Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
+        (single (Quotient.mk'' 1) 1 ⊗ₜ N.ρ (u : P) n) =
+      Coinvariants.mk _ (single (Quotient.mk'' 1) (1 : k) ⊗ₜ n) := by
+    rw [← coinvariants_mk_single_op_smul_tmul, Subgroup.op_smul_quotientRightRel_mk, one_mul, ← h,
+      π.mem_ker.mp u.property, one_smul]
+  rw [coe_kerAverage_hom_apply, Representation.averageMap_apply]
+  simp [TensorProduct.tmul_sum, hu, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul]
+
+/-- **Tensoring with the permutation bimodule of `U \ G` is taking `U`-invariants.** Let
+`π : P →* L` be a surjective homomorphism from a subgroup `P` of `G`, with finite kernel of order
+invertible in `k`, and let `L` act on the left of the right cosets `U \ G`, commuting with `G`, in
+such a way that `π p` moves the base coset `U` to `U p`, where `U` lies in the kernel of `π` (it is
+then equal to it). For a representation `N` of `G`, the representation of `L` on
+`k[U \ G] ⊗_{k[G]} N` is equivalent to the `ker π`-invariants of `N`, by
+`[U g] ⊗ n ↦ e_U (g • n)` with inverse `v ↦ [U] ⊗ v`, for the averaging projection `e_U`. -/
+def bisetTensorEquivKerInvariants (hU : U ≤ π.ker.map P.subtype)
+    (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G)) :
+    (N.ρ.bisetTensor L (Quotient (rightRel U))).Equiv (kerInvariants π hπ (res P.subtype N)).ρ :=
+  .mk (.ofLinearMap (bisetTensorToKerInvariants hπ N hU)
+      (Coinvariants.mk _ ∘ₗ TensorProduct.mk k k[Quotient (rightRel U)] N
+        (single (Quotient.mk'' 1) 1) ∘ₗ Submodule.subtype _)
+      (LinearMap.ext fun v ↦ by
+        refine (bisetTensorToKerInvariants_mk hπ N hU 1 1 v).trans ?_
+        rw [one_smul, map_one]
+        exact kerAverage_hom_apply_coe π hπ (res P.subtype N) v)
+      (by
+        ext x n
+        induction x using Quotient.inductionOn with
+        | h g =>
+          refine (congrArg (fun v : kerInvariants π hπ (res P.subtype N) ↦
+            Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
+              (single (Quotient.mk'' 1) 1 ⊗ₜ (v : res P.subtype N)))
+            (bisetTensorToKerInvariants_mk hπ N hU g 1 n)).trans ?_
+          rw [mk_single_one_tmul_kerAverage hπ N h, ← coinvariants_mk_single_op_smul_tmul,
+            Subgroup.op_smul_quotientRightRel_mk, one_mul, one_smul]
+          -- Both sides are now `[U g] ⊗ n`; on the right it is written as the value at `[U g]` and
+          -- `n` of the identity, restricted along the maps used by the extensionality lemmas.
+          rfl)) fun l ↦ by
+    obtain ⟨p, rfl⟩ := hπ l
+    ext x n
+    induction x using Quotient.inductionOn with
+    | h g =>
+      have hp : Representation.ofMulAction k L (Quotient (rightRel U)) (π p)
+          (single (Quotient.mk'' g) 1) = single (Quotient.mk'' (p * g)) 1 := by
+        rw [ofMulAction_single, smul_mk_eq_mk_mul h]
+      refine congrArg Subtype.val ?_
+      refine (congrArg (bisetTensorToKerInvariants hπ N hU)
+        ((bisetTensor_mk_tmul (π p) (single (Quotient.mk'' g) 1) n).trans
+          (congrArg (fun a ↦ Coinvariants.mk _ (a ⊗ₜ n)) hp))).trans ?_
+      refine (bisetTensorToKerInvariants_mk hπ N hU (p * g) 1 n).trans (Eq.trans ?_
+        (congrArg ((kerInvariants π hπ (res P.subtype N)).ρ (π p))
+          (bisetTensorToKerInvariants_mk hπ N hU g 1 n)).symm)
+      rw [map_mul, mul_apply_eq_comp]
+      exact hom_comm_apply (kerAverage π hπ (res P.subtype N)) p (N.ρ g ((1 : k) • n))
+
+variable {N} (hU : U ≤ π.ker.map P.subtype)
+  (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G))
+
+@[simp]
+theorem bisetTensorEquivKerInvariants_mk_single_tmul (g : G) (r : k) (n : N) :
+    N.bisetTensorEquivKerInvariants hπ hU h
+        (Coinvariants.mk _ (single (Quotient.mk'' g : Quotient (rightRel U)) r ⊗ₜ n)) =
+      (kerAverage π hπ (res P.subtype N)).hom (N.ρ g (r • n)) :=
+  bisetTensorToKerInvariants_mk hπ N hU g r n
+
+@[simp]
+theorem bisetTensorEquivKerInvariants_symm_apply (v : kerInvariants π hπ (res P.subtype N)) :
+    (N.bisetTensorEquivKerInvariants hπ hU h).symm v =
+      Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
+        (single (Quotient.mk'' 1) 1 ⊗ₜ (v : N)) :=
+  (rfl)
+
+/-- The equivalence `Rep.bisetTensorEquivKerInvariants` is natural in the representation of `G`:
+it carries the map `a ⊗ n ↦ a ⊗ f n` induced by a morphism `f` to the restriction of `f` to the
+`ker π`-invariants. -/
+theorem coe_bisetTensorEquivKerInvariants_bisetTensor_apply {N' : Rep.{w} k G} (f : N ⟶ N')
+    (z : (N.ρ.bisetTprod (Quotient (rightRel U))).Coinvariants) :
+    (N'.bisetTensorEquivKerInvariants hπ hU h (f.hom.bisetTensor L (Quotient (rightRel U)) z) :
+        N') = f.hom (N.bisetTensorEquivKerInvariants hπ hU h z : N) := by
+  -- It is enough to compare the two maps on the vectors `[U] ⊗ v` with `v` invariant, and `f`
+  -- sends `[U] ⊗ v` to `[U] ⊗ f v`.
+  obtain ⟨v, rfl⟩ : ∃ v, (N.bisetTensorEquivKerInvariants hπ hU h).symm v = z :=
+    ⟨_, Representation.Equiv.symm_apply_apply _ z⟩
+  obtain ⟨w, hw⟩ : ∃ w : kerInvariants π hπ (res P.subtype N'), (w : N') = f.hom (v : N) :=
+    ⟨((kerInvariantsFunctor k π hπ).map ((resFunctor P.subtype).map f)).hom v,
+      coe_kerInvariantsFunctor_map_hom_apply π hπ _ v⟩
+  have hv : f.hom.bisetTensor L (Quotient (rightRel U))
+      ((N.bisetTensorEquivKerInvariants hπ hU h).symm v) =
+        (N'.bisetTensorEquivKerInvariants hπ hU h).symm w := by
+    rw [bisetTensorEquivKerInvariants_symm_apply, bisetTensorEquivKerInvariants_symm_apply, hw]
+    exact IntertwiningMap.bisetTensor_mk_tmul _ _ _
+  rw [hv, Representation.Equiv.apply_symm_apply, Representation.Equiv.apply_symm_apply, hw]
+
+end Rep
+
+namespace TauCeti
+
+variable (k : Type u) [CommRing k] {G : Type v} [Group G] (P : Subgroup G) {L : Type v'}
+  [Group L] (π : P →* L) (hπ : Function.Surjective π)
+  [Fintype π.ker] [Invertible (Fintype.card π.ker : k)]
+
+section
+
+variable {U : Subgroup G} [MulAction L (Quotient (rightRel U))]
+  [SMulCommClass L Gᵐᵒᵖ (Quotient (rightRel U))]
+
+/-- **Harish-Chandra restriction is tensoring with the permutation bimodule `k[U \ G]`.** Let
+`π : P →* L` be a surjective homomorphism from a subgroup `P` of `G`, with finite kernel of order
+invertible in `k`, and let `L` act on the left of the right cosets `U \ G`, commuting with `G`, in
+such a way that `π p` moves the base coset `U` to `U p`, where `U` lies in the kernel of `π`. Then
+the functor `k[U \ G] ⊗_{k[G]} -` is naturally isomorphic to Harish-Chandra restriction
+`N ↦ N^{ker π}`. -/
+def bisetTensorFunctorIsoHarishChandraRes (hU : U ≤ π.ker.map P.subtype)
+    (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G)) :
+    bisetTensorFunctor.{max w u v} k L (L := G) (Quotient (rightRel U)) ≅
+      Rep.harishChandraRes.{w} k P π hπ :=
+  NatIso.ofComponents (fun N ↦ Rep.mkIso (N.bisetTensorEquivKerInvariants hπ hU h)) fun f ↦ by
+    ext z
+    -- Evaluated at `z`, the two sides of the naturality square unfold to the two sides of the
+    -- elementwise statement: composition in `Rep` is composition of intertwining maps
+    -- (`Rep.hom_comp`), the components are `Rep.mkIso` of the equivalences, and the two functors
+    -- act on `f` by `Rep.Hom.bisetTensorFunctor_map` and `Rep.coe_harishChandraRes_map_hom_apply`.
+    exact Subtype.ext (Rep.coe_bisetTensorEquivKerInvariants_bisetTensor_apply hπ hU h f z)
+
+variable {k P π} (hU : U ≤ π.ker.map P.subtype)
+  (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G))
+
+@[simp]
+theorem bisetTensorFunctorIsoHarishChandraRes_hom_app (N : Rep.{max w u v} k G) :
+    (bisetTensorFunctorIsoHarishChandraRes.{w} k P π hπ hU h).hom.app N =
+      (Rep.mkIso (N.bisetTensorEquivKerInvariants hπ hU h)).hom :=
+  (rfl)
+
+@[simp]
+theorem bisetTensorFunctorIsoHarishChandraRes_inv_app (N : Rep.{max w u v} k G) :
+    (bisetTensorFunctorIsoHarishChandraRes.{w} k P π hπ hU h).inv.app N =
+      (Rep.mkIso (N.bisetTensorEquivKerInvariants hπ hU h)).inv :=
+  (rfl)
+
+end
+
+/-- For a normal subgroup `N` of a subgroup `P` of `G`, finite of order invertible in `k`,
+Harish-Chandra restriction along the quotient map `P → P ⧸ N` is tensoring with the permutation
+bimodule of `N \ G`, on which `P ⧸ N` acts on the left by `[p] • N g = N p g`. -/
+abbrev bisetTensorFunctorIsoHarishChandraResMk (N : Subgroup P) [N.Normal]
+    [Fintype (QuotientGroup.mk' N).ker]
+    [Invertible (Fintype.card (QuotientGroup.mk' N).ker : k)] :
+    bisetTensorFunctor.{max w u v} k (P ⧸ N) (Quotient (rightRel (N.map P.subtype))) ≅
+      Rep.harishChandraRes.{w} k P (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N) :=
+  bisetTensorFunctorIsoHarishChandraRes k P (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N)
+    (Subgroup.map_mono (QuotientGroup.ker_mk' N).ge) fun p ↦ by simp
+
+end TauCeti
