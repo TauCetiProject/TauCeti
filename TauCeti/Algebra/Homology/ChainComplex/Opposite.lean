@@ -41,8 +41,10 @@ noncomputable def opEquivalence : (ChainComplex C ℤ)ᵒᵖ ≌ ChainComplex C�
 
 variable {C}
 
-/-- The homology in degree `i` of the regraded opposite of `K` is the opposite of the homology of `K`
-in degree `-i`. -/
+/-- The homology of the regraded opposite of `K` in degree `i` is the opposite of the homology of
+`K` in degree `-i`: the regraded opposite is the restriction of the cochain complex `K.op` along
+`n ↦ -n`, and this is the comparison for restrictions followed by `HomologicalComplex.homologyOp`.
+-/
 noncomputable def opEquivalenceHomologyIso [CategoryWithHomology C] (K : ChainComplex C ℤ)
     (i : ℤ) :
     ((opEquivalence C).functor.obj (op K)).homology i ≅ op (K.homology (-i)) :=

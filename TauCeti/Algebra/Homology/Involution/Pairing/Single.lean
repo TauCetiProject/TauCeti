@@ -120,6 +120,7 @@ lemma singlePairingEquiv_apply (b : P →ₗ[R] J.FormDual Q) :
   (rfl)
 
 /-- The values of the pairing given by a form `b` are those of `b`. -/
+@[simp]
 lemma singlePairingEquiv_apply_apply (b : P →ₗ[R] J.FormDual Q) (h : (0 : ℤ) + 0 + 0 = 0)
     (x : ((single (ModuleCat.{v} R) (down ℤ) 0).obj P).X 0)
     (y : ((single (ModuleCat.{v} R) (down ℤ) 0).obj Q).X 0) :
