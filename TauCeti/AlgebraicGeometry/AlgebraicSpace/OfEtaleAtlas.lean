@@ -18,9 +18,10 @@ quotient by such a relation has representable diagonal.
 
 It follows that being an algebraic space is étale local on the target: if `α : G ⟶ F` is a morphism
 from an fppf sheaf and the base change of `G` along an étale atlas `h_U ⟶ F` is an algebraic space,
-then so is `G` (`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isPullback_etaleAtlas`).
-Unlike `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_mono`, this does not assume that `α` is
-a monomorphism, nor that `F` has representable diagonal.
+then so is `G` (`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isPullback_etaleAtlas`). This
+applies in particular to subsheaves `G` of an algebraic space `F`. The sheaf condition on `G` is not
+inherited: the image presheaf of an étale atlas `Spec k' ⟶ Spec k`, for a nontrivial finite Galois
+extension `k'/k`, has base change `Spec k'` and no section over `Spec k`.
 
 ## Main results
 

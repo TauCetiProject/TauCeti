@@ -24,12 +24,11 @@ of arrows `R` is an fppf sheaf. The quotient stack `[X/R]` is the stack in group
 instance of the general construction `TauCeti.Stack.quotient`.
 
 If `R` is affine over `X` through the source `s`, with a further property `Q` which satisfies fppf
-descent, then `X ⟶ [X/R]` is representable by affine morphisms of schemes with `Q`
-(`StackInGroupoids.quotient.representableProperty_presheaf_π`): it is so after base change along
-itself, because `X ×_[X/R] X` is `R`, and `X ⟶ [X/R]` has sections locally for the fppf topology. If
-moreover `X` is an algebraic space and `s` is smooth, then `X ⟶ [X/R]` is smooth and surjective and
-the composite of an étale atlas `U ⟶ X` with it is a smooth atlas, so that `[X/R]` is an algebraic
-stack (`TauCeti.AlgebraicGeometry.IsAlgebraicStack.quotient`).
+descent, then `X ⟶ [X/R]` is representable by affine morphisms of schemes with `Q`: it is so after
+base change along itself, because `X ×_[X/R] X` is `R`, and `X ⟶ [X/R]` has sections locally for the
+fppf topology. If moreover `X` is an algebraic space and `s` is smooth, then `X ⟶ [X/R]` is smooth
+and surjective and the composite of an étale atlas `U ⟶ X` with it is a smooth atlas, so that
+`[X/R]` is an algebraic stack.
 
 That `s` is affine is used for the effectivity of descent. For a groupoid in algebraic spaces with
 `s` and `t` only smooth, or only flat and locally of finite presentation, the quotient stack is
@@ -136,18 +135,6 @@ theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
     ((representableProperty_fst_π_iff hX hR _).2
       ((representableProperty_presheaf_ofSheafMap_iff _).2 hs))
 
-omit [(toPseudofunctor.{u + 1} 𝒢).IsPrestack Scheme.fppfTopology] in
-/-- If the source map `s : R ⟶ X` of a groupoid object is representable by schemes, it is
-representable by surjective morphisms, because the identities `e : X ⟶ R` are a section of it. -/
-private lemma surjective_snd_s (hs : yoneda.relativelyRepresentable 𝒢.s) {T : Scheme.{u}}
-    (g : yoneda.obj T ⟶ 𝒢.X) : Surjective (hs.snd g) := by
-  have hsq := hs.isPullback g
-  obtain ⟨σ, hσ⟩ := yoneda.map_surjective (hsq.lift (g ≫ 𝒢.e) (𝟙 _) (by ext; simp))
-  have hσ' : σ ≫ hs.snd g = 𝟙 T := yoneda.map_injective (by
-    rw [Functor.map_comp, hσ, hsq.lift_snd, CategoryTheory.Functor.map_id])
-  have : Surjective (σ ≫ hs.snd g) := hσ' ▸ inferInstance
-  exact .of_comp σ _
-
 /-- **Smooth atlases of quotient stacks.** Let `𝒢 = (X, R, s, t, e, c, i)` be a groupoid of fppf
 sheaves whose source map `s` is representable by smooth affine morphisms of schemes, and let
 `a : U ⟶ X` be an étale atlas. The composite `U ⟶ X ⟶ [X/R]` is a smooth atlas. -/
@@ -170,8 +157,12 @@ theorem smoothAtlas_comp_π (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
   have : Q.IsStableUnderBaseChange := .inf
   have : IsZariskiLocalAtTarget Q := .inf _ _
   have : Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := .inf
+  -- The base changes of `s` are surjective because the identities `e : X ⟶ R` are a section of `s`.
   have hs' : Q.presheaf 𝒢.s := MorphismProperty.relative.of_exists fun _ g ↦
-    ⟨_, _, _, hs.rep.isPullback g, ⟨(hs.property_snd g).1, surjective_snd_s hs.rep g⟩,
+    have := hs.rep.isSplitEpi_snd g
+    have : Surjective (section_ (hs.rep.snd g) ≫ hs.rep.snd g) := by
+      rw [IsSplitEpi.id]; infer_instance
+    ⟨_, _, _, hs.rep.isPullback g, ⟨(hs.property_snd g).1, .of_comp (section_ (hs.rep.snd g)) _⟩,
       (hs.property_snd g).2⟩
   have hπ := (representableProperty_presheaf_π hX (Q := Q) inf_le_right hR hs').of_le
     (MorphismProperty.relative_monotone inf_le_left)

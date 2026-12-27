@@ -13,15 +13,13 @@ import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 # 2-fibre products of sheaves over a stack are sheaves
 
 For morphisms `y : H ⟶ Y` and `f : G ⟶ Y` from fppf sheaves to a stack in groupoids `Y`, the 2-fibre
-product `H ×_Y G` is the stack in setoids of an fppf sheaf
-(`StackInGroupoids.exists_ofSheaf_twoFiberProduct`): an object over `T` is a triple of a section of
-`H`, a section of `G` and an isomorphism of their images in `Y`, and it has no automorphisms.
+product `H ×_Y G` is the stack in setoids of an fppf sheaf: an object over `T` is a triple of a
+section of `H`, a section of `G` and an isomorphism of their images in `Y`, without automorphisms.
 
 So the question whether `f` is representable by algebraic spaces is a question about a sheaf `F`
 over `h_T`, for each `y : h_T ⟶ Y`. This file also describes the change of `F` along a morphism of
 schemes `g : T' ⟶ T`: the pullback `h_{T'} ×_{h_T} F` presents the 2-fibre product of `g ≫ y`
-with `f` (`StackInGroupoids.exists_presentation_pullback`). This is used to descend properties of
-`f`.
+with `f`. This is used to descend properties of `f`.
 
 ## Main results
 

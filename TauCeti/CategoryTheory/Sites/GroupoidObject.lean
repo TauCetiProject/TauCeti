@@ -39,6 +39,7 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_s`: the source `s` is a split epimorphism.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
@@ -151,6 +152,11 @@ lemma c_congr {U : Cᵒᵖ} {f f' g g' : G.R.obj U} (hf : f = f') (hg : g = g')
     G.c f g h = G.c f' g' h' := by
   subst hf hg
   rfl
+
+/-- The source `s : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_s : IsSplitEpi G.s :=
+  .mk' ⟨G.e, by ext U x; simp⟩
 
 variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities

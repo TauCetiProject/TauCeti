@@ -22,14 +22,10 @@ import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 # Quotient stacks of group scheme actions
 
 Let `G` be a group scheme over `S` acting on a scheme `X` over `S`. This file defines the quotient
-stack `[X/G]` as a stack in groupoids on the big fppf site of all schemes
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient`), and proves that it is an algebraic
-stack if `G` is smooth and affine over `S`
-(`TauCeti.AlgebraicGeometry.IsAlgebraicStack.actionQuotient`), with the smooth atlas `X ⟶ [X/G]`
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient.smoothAtlas_π`). For `X = S` this is the
-quotient stack `[S/G]` of the trivial action. It is the quotient-stack model of the classifying
-stack `BG`; its equivalence with `TauCeti.GroupScheme.classifyingStack`, the stack of `G`-torsors,
-is not proved here.
+stack `[X/G]` as a stack in groupoids on the big fppf site of all schemes, and proves that it is an
+algebraic stack, with the smooth atlas `X ⟶ [X/G]`, if `G` is smooth and affine over `S`. For
+`X = S` this is the quotient-stack model of the classifying stack `BG`; its equivalence with
+`TauCeti.GroupScheme.classifyingStack`, the stack of `G`-torsors, is not proved here.
 
 The stack `[X/G]` is the quotient stack of the action groupoid `G ×_S X ⇉ X`. The points of this
 groupoid scheme with values in schemes over `S` form the action groupoid of sheaves on the big fppf
@@ -39,22 +35,18 @@ fppf locally on `T` a morphism `T ⟶ X`, and the isomorphisms between two morph
 over the same morphism `T ⟶ S` are the points `g : T ⟶ G` over `S` with `g • x = y`.
 
 The construction applies to a sheaf of sets on the big site of `S` with an action of a sheaf of
-groups (`TauCeti.AlgebraicGeometry.StackInGroupoids.sheafActionQuotient`). The quotient is algebraic
-for a smooth affine group scheme acting on an algebraic space over `S`
-(`TauCeti.AlgebraicGeometry.IsAlgebraicStack.sheafActionQuotient`).
+groups; the quotient of an algebraic space over `S` by a smooth affine group scheme is algebraic.
 
 The quotient stack `CategoryTheory.Over.actionQuotient G X`, the case of the big fppf site of `S` of
 `CategoryTheory.ModObj.actionQuotient`, is a stack on schemes over `S`. The stack `[X/G]` of this
-file is equivalent to its extension `CategoryTheory.Pseudofunctor.sigmaOver` to all schemes
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient.equivalenceSigmaOver`).
+file is equivalent to its extension `CategoryTheory.Pseudofunctor.sigmaOver` to all schemes.
 
 ## Main declarations
 
 In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
 
-* `sheafActionQuotient`: the quotient stack of an action of a sheaf of groups on a sheaf of sets on
-  the big fppf site of `S`, as a stack over all schemes, with the projection
-  `sheafActionQuotient.π`.
+* `sheafActionQuotient`: the quotient stack of an action of a sheaf of groups on a sheaf of sets,
+  with the projection `sheafActionQuotient.π`.
 * `sheafActionQuotient.representableProperty_presheaf_π`, `sheafActionQuotient.smoothAtlas_comp_π`:
   the properties of this projection for an action of an affine group scheme, and the smooth atlases
   given by étale atlases if the group scheme is smooth and affine.
@@ -123,7 +115,8 @@ instance isPrestack_sigmaOver_actionGroupoid :
 
 /-- The quotient stack of an action of a sheaf of groups `𝒢` on a sheaf of sets `𝒳`, both on the big
 fppf site of a scheme `S`, as a stack in groupoids on the big fppf site of all schemes: the quotient
-stack of the action groupoid, extended to all schemes. -/
+stack of the action groupoid, extended to all schemes. The statement of `sheafActionQuotient.π_def`
+needs the exposed body to typecheck. -/
 @[expose]
 noncomputable def sheafActionQuotient : StackInGroupoids.{u} :=
   quotient 𝒳.actionGroupoid.sigmaOver
@@ -140,7 +133,8 @@ variable (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
 
 /-- **The quotient stack** `[X/G]` of an action of a group scheme `G` over `S` on a scheme `X` over
 `S`, as a stack in groupoids on the big fppf site of all schemes: the quotient stack of the action
-groupoid `G ×_S X ⇉ X` (Stacks, Definition 78.20.1 (044Q)). -/
+groupoid `G ×_S X ⇉ X` (Stacks, Definition 78.20.1 (044Q)). The statements of `actionQuotient.π_def`
+and `actionQuotient.toSigmaOver_def` need the exposed body to typecheck. -/
 @[expose]
 noncomputable def actionQuotient : StackInGroupoids.{u} :=
   sheafActionQuotient ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X)
@@ -439,18 +433,11 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
       (congrArg _ ?_)
     exact (Stack.quotient.uliftYonedaToYoneda_app_apply J G X T'.as x).trans
       (Equiv.apply_symm_apply _ _)
-  have hz : ((toSigmaOver G X).app (.mk (op T))).toFunctor.obj z =
-      ((Stack.quotient.sigmaOverComparison Scheme.fppfTopology
-        (Stack.quotient.yonedaActionGroupoid J G X) ≫
-          Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
-            (Stack.quotient.toActionQuotient J G X)).app (.mk (op T))).toFunctor.obj z := by
-    rw [toSigmaOver_def]
-  -- By definition, the value of the composite in `hz` at an object is the iterated value, and that
-  -- of `mapStrongTrans` at a pair is taken in the second component
-  -- (`sigmaOver.mapFiber_obj_fiber`). These values occur in the types of the isomorphisms, so they
-  -- cannot be rewritten.
+  -- By definition, the value of the composite in `toSigmaOver_def` is the iterated value, and that
+  -- of `mapStrongTrans` at a pair is taken in the second entry (`sigmaOver.mapFiber_obj_fiber`).
+  -- These values occur in the types of the isomorphisms, so they cannot be rewritten.
   ((toSigmaOver G X).app (.mk (op T))).toFunctor.mapIso (eqToIso hf) ≪≫
-    eqToIso hz ≪≫
+    eqToIso (congrArg (fun κ ↦ (κ.app (.mk (op T))).toFunctor.obj z) (toSigmaOver_def G X)) ≪≫
     (((Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
       (Stack.quotient.toActionQuotient J G X)).app (.mk (op T))).toFunctor.mapIso
         (Stack.quotient.sigmaOverComparisonObjπIso Scheme.fppfTopology (f ≫ X.hom) x)) ≪≫

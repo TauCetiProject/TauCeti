@@ -18,9 +18,8 @@ The definition of an algebraic stack asks that its diagonal be representable by 
 that it have a smooth atlas. The first condition follows from the second. If a stack in groupoids
 `X` over schemes, for the fppf topology, has a morphism `a : h_U ⟶ X` from a scheme which is
 representable by algebraic spaces, smooth and surjective, then every morphism `x : h_T ⟶ X` from a
-scheme is representable by algebraic spaces
-(`TauCeti.AlgebraicGeometry.SmoothAtlas.isRepresentableBySpaces`), so that the diagonal of `X` is,
-and `X` is an algebraic stack (`TauCeti.AlgebraicGeometry.IsAlgebraicStack.of_smoothAtlas`).
+scheme is representable by algebraic spaces, so that the diagonal of `X` is, and `X` is an algebraic
+stack.
 
 For the proof, let `y : h_S ⟶ X` be another morphism from a scheme. The 2-fibre product `S ×_X T` is
 an fppf sheaf over `S`. A smooth surjective morphism of schemes has a section after an étale
