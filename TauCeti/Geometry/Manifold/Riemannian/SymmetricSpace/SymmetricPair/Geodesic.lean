@@ -149,7 +149,7 @@ theorem alongCurve_mfderiv_lieExp_smul_eq_zero (Y : (σ.lieEquiv I I).cartanP) :
         inner ℝ (mfderiv 𝓘K 𝓘K (g • ·) x v) (mfderiv 𝓘K 𝓘K (g • ·) x w) = inner ℝ v w) →
       ∀ (v : TangentSpace 𝓘K ((1 : G) : G ⧸ K)) (t : ℝ),
         alongCurve (leviCivitaConnection 𝓘K (G ⧸ K))
-          (fun t : ℝ ↦ lieExp (t • (Y : LeftInvariantDerivation I G)) • ((1 : G) : G ⧸ K))
+          (fun t : ℝ ↦ ((lieExp (t • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K))
           (fun t ↦ mfderiv 𝓘K 𝓘K
             (fun x : G ⧸ K ↦ lieExp (t • (Y : LeftInvariantDerivation I G)) • x)
             ((1 : G) : G ⧸ K) v)
@@ -160,15 +160,17 @@ theorem alongCurve_mfderiv_lieExp_smul_eq_zero (Y : (σ.lieEquiv I I).cartanP) :
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : IsClosed (K : Set G) := h.isClosed
   intro _ _ hm v t
-  -- The curve occurs in the type of the field, so the two forms of the exponential are exchanged
-  -- for an arbitrary curve `f` in `G`.
-  have key (f : ℝ → G) (hf : f = fun t : ℝ ↦ mulInvariantExp (I := I) (t • eG Y)) :
-      alongCurve (leviCivitaConnection 𝓘K (G ⧸ K)) (fun t ↦ f t • ((1 : G) : G ⧸ K))
+  -- The curve occurs in the type of the field, so the two forms of the exponential and of the
+  -- orbit are exchanged for arbitrary curves `f` in `G` and `γ` in `G ⧸ K`.
+  have key (f : ℝ → G) (hf : f = fun t : ℝ ↦ mulInvariantExp (I := I) (t • eG Y))
+      (γ : ℝ → G ⧸ K) (hγ : (fun t ↦ f t • ((1 : G) : G ⧸ K)) = γ) :
+      alongCurve (leviCivitaConnection 𝓘K (G ⧸ K)) γ
         (fun t ↦ mfderiv 𝓘K 𝓘K (fun x : G ⧸ K ↦ f t • x) ((1 : G) : G ⧸ K) v) t = 0 := by
-    rw [hf]
+    subst hγ hf
     exact alongCurve_mfderiv_mulInvariantExp_smul_smul_eq_zero hm
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm) v t
-  exact key _ (funext (lieExp_smul_eq _))
+  exact key _ (funext (lieExp_smul_eq _)) _
+    (funext fun _ ↦ congrFun QuotientGroup.smul_mk_one_eq_mk _)
 
 /-- **The Riemannian exponential at the base point is the Lie exponential of `𝔭`**: under
 `𝔭 ≃ T_o(G ⧸ K)`, `exp_o Y = exp Y · o` for every `G`-invariant metric on `G ⧸ K`. -/
