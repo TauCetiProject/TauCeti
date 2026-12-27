@@ -36,8 +36,9 @@ commutativity is assumed. The compatibility with the antipode is automatic.
 
 ## Main results
 
-* `TauCeti.ContinuousSemilinearAction.isBialgebraAction_standard`: the standard action on
-  `L ⊗[k] B` for a bialgebra `B` over `k`.
+* `TauCeti.ContinuousSemilinearAction.isBialgebraAction_iff`: the criterion for a bialgebra action.
+* `TauCeti.ContinuousSemilinearAction.isBialgebraAction_standard`: for an integral extension
+  `L / k`, the standard action on `L ⊗[k] B` is a bialgebra action for a bialgebra `B` over `k`.
 * `TauCeti.ContinuousSemilinearAction.IsBialgebraAction.isStableUnderHopfOps`: the invariants are
   stable under the Hopf operations.
 * `TauCeti.galois_descent_hopfAlgebra`: a commutative Hopf algebra with such an action is
@@ -70,7 +71,15 @@ def IsBialgebraAction [Semiring H] [Bialgebra L H] (act : ContinuousSemilinearAc
     Prop :=
   ∀ σ : L ≃ₐ[k] L, ∃ φ : SemilinearAut H σ.toRingEquiv, ∀ x, φ x = act.ρ σ x
 
-/-- The standard action on the scalar extension of a bialgebra over `k` is a bialgebra action. -/
+/-- A bialgebra action is precisely an action represented by semilinear bialgebra automorphisms. -/
+theorem isBialgebraAction_iff [Semiring H] [Bialgebra L H]
+    {act : ContinuousSemilinearAction k L H} :
+    act.IsBialgebraAction ↔
+      ∀ σ : L ≃ₐ[k] L, ∃ φ : SemilinearAut H σ.toRingEquiv, ∀ x, φ x = act.ρ σ x :=
+  Iff.rfl
+
+/-- For an integral extension `L / k`, the standard action on the scalar extension of a bialgebra
+over `k` is a bialgebra action. -/
 theorem isBialgebraAction_standard [Algebra.IsIntegral k L] (B : Type*) [Semiring B]
     [Bialgebra k B] : (standard k L B).IsBialgebraAction := fun σ ↦
   ⟨SemilinearAut.standard B σ, fun x ↦ by
@@ -112,36 +121,39 @@ private theorem mem_range_tensorSquareMap
   have heq (σ : L ≃ₐ[k] L) (z : L ⊗[k] (act.invariants ⊗[k] act.invariants)) :
       TensorProduct.map (φ σ).toLinearEquiv.toLinearMap (φ σ).toLinearEquiv.toLinearMap
         (hbc.equiv z) = hbc.equiv (σ • z) := by
-    induction z using TensorProduct.inductionOn with
-    | add s t hs ht => rw [map_add, map_add, hs, ht, ScalarAut.smul_add_tensor, map_add]
-    | tmul c t =>
-      rw [IsBaseChange.equiv_tmul, LinearMap.map_smulₛₗ, AlgHom.toLinearMap_apply, hfix,
-        ScalarAut.smul_tmul, IsBaseChange.equiv_tmul]
-      rfl
+    -- ScalarAut uses the explicit ring homomorphism, whereas SemilinearAut uses the
+    -- definitionally equal coercion (RingEquiv.toRingHom_eq_coe).
+    let f : H →ₛₗ[σ.toRingEquiv.toRingHom] H := (φ σ).toLinearEquiv.toLinearMap
+    refine (ScalarAut.map_smul_eq_of_forall_one_tmul σ hbc.equiv.toLinearMap
+      (TensorProduct.map f f) (fun t ↦ ?_) z).symm
+    rw [LinearEquiv.coe_toLinearMap, IsBaseChange.equiv_tmul, one_smul, AlgHom.toLinearMap_apply]
+    exact hfix σ t
   obtain ⟨z, rfl⟩ := hbc.equiv.surjective y
   obtain ⟨t, rfl⟩ := (mem_invariants_standard z).1 <| (mem_invariants _).2 fun σ ↦ by
     rw [standard_ρ_apply]
     exact hbc.equiv.injective ((heq σ z).symm.trans (hy σ))
-  exact ⟨t, by rw [IsBaseChange.equiv_tmul, one_smul]; rfl⟩
+  exact (AlgHom.mem_range _).2 ⟨t, by
+    rw [IsBaseChange.equiv_tmul, one_smul, AlgHom.toLinearMap_apply]⟩
 
 /-- **The invariants are stable under the Hopf operations.** For a continuous semilinear action of
 `Gal(L/k)` on a Hopf algebra by semilinear automorphisms of the bialgebra, the comultiplication, the
 counit and the antipode restrict to the invariants. -/
 theorem isStableUnderHopfOps (h : act.IsBialgebraAction) :
     act.invariants.IsStableUnderHopfOps L := by
-  choose φ hφ using h
+  choose φ hφ using isBialgebraAction_iff.mp h
   have hfix {x : H} (hx : x ∈ act.invariants) (σ : L ≃ₐ[k] L) : φ σ x = x :=
     (hφ σ x).trans (act.mem_invariants.1 hx σ)
   refine ⟨fun x hx ↦ mem_range_tensorSquareMap φ hφ fun σ ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [← SemilinearAut.comul_apply, hfix hx]
   · refine Algebra.mem_bot.2 ((InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ ?_)
-    exact ((φ σ).counit_apply x).symm.trans (congrArg _ (hfix hx σ))
+    rw [← AlgEquiv.coe_toRingEquiv, ← SemilinearAut.counit_apply, hfix hx]
   · refine act.mem_invariants.2 fun σ ↦ ?_
     rw [← hφ, ← SemilinearAut.antipode_apply, hfix hx]
 
 /-- **Galois descent of a Hopf algebra.** The Hopf algebra structure over `k` on the invariants of a
 continuous semilinear action of `Gal(L/k)` by semilinear automorphisms of the bialgebra. This is not
 an instance because it depends on the proof `h`. -/
+-- Expose the structure so that the base-change equivalence can use the induced bialgebra.
 @[expose, instance_reducible]
 noncomputable def hopfAlgebra (h : act.IsBialgebraAction) : HopfAlgebra k act.invariants :=
   h.isStableUnderHopfOps.hopfAlgebra

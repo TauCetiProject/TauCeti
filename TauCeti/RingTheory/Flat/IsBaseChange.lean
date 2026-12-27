@@ -200,7 +200,8 @@ end LeftExact
 
 /-- A base change map `f : M → N` out of a flat module is injective when `algebraMap R S` is
 injective. -/
-theorem IsBaseChange.injective_of_flat {S M N : Type*} [CommRing S] [Algebra R S]
+theorem IsBaseChange.injective_of_flat {R S M N : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S]
     [FaithfulSMul R S] [AddCommMonoid M] [Module R M] [Module.Flat R M] [AddCommMonoid N]
     [Module R N] [Module S N] [IsScalarTower R S N] {f : M →ₗ[R] N} (hf : IsBaseChange S f) :
     Function.Injective f :=

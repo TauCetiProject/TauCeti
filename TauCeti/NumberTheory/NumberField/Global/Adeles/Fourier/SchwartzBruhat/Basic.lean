@@ -37,9 +37,9 @@ results of the two factor files give:
   measure, so for the self-dual measure `|d_K|^(-1/2) μ_𝔸` this is `f (-x)`.
 
 At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard character
-`x ↦ exp (2πi Λ (x))` with `Λ (x) = -x mod 1` (Tate, §§2.2, 4.1), and Tate's transform is
-`f̂ (y) = ∫ f (x) ψ (x y) dx`. Hence `𝓕 f (y) = f̂ (-y)`; equivalently, `𝓕` is the transform
-`∫ f (x) ψ' (x y) dx` for the character `ψ' = ψ (-·)`, which is `exp (2πix)` at the real place.
+`x ↦ exp (2πi Λ (x))` with `Λ (x) = -x mod 1` (Tate, §§2.2, 4.1). Tate's transform
+`f̂ (y) = ∫ f (x) exp (-2πi Λ (x y)) dx` has the same kernel `ψ (-x y)`, with `dx` the self-dual
+measure `|d_K|^(-1/2) μ_𝔸`. Hence `𝓕 f = |d_K|^(1/2) f̂`.
 
 ## Main definitions
 
@@ -224,10 +224,10 @@ theorem mem_adeleSchwartzBruhat_iff {f : 𝔸[K] → ℂ} :
 
 variable (K) in
 /-- **The Fourier transform on the adeles**, for the standard character `ψ` of `𝔸_K` and the
-normalized Haar measure `μ_𝔸 = μ_∞ × μ_f` (`adeleHaar`): `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)`.
-It is `VectorFourier.fourierIntegral` for the multiplication pairing. Tate's standard character
-(Tate, §§2.2, 4.1) is `ψ` itself, so in terms of Tate's transform `f̂ (y) = ∫ f (x) ψ (x y) dx`
-this is `𝓕 f (y) = f̂ (-y)`. -/
+normalized Haar measure `μ_𝔸 = μ_∞ × μ_f` (`adeleHaar`): `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)`. It
+is `VectorFourier.fourierIntegral` for the multiplication pairing. Tate's transform (Tate, §§2.2,
+4.1) is `f̂ (y) = ∫ f (x) ψ (-x y) dx` for the self-dual measure `dx = |d_K|^(-1/2) μ_𝔸`, so
+`𝓕 f = |d_K|^(1/2) f̂`. -/
 def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
 

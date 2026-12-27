@@ -18,8 +18,7 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 # Tensor squares and base change of a subalgebra over a subring
 
 Let `H` be an algebra over `K`, and `A` an `R`-subalgebra of `H` for an `R`-algebra `K`. This file
-compares `A` with `H` when `K` is a localization of `R`, for instance the fraction field of a
-domain `R`.
+compares `A` with `H` for general base changes along `R → K` and for localizations.
 
 ## Main declarations
 
@@ -29,14 +28,14 @@ domain `R`.
   and `K`-balanced and `R`-balanced tensors in `H ⊗ H` agree
   (`TensorProduct.CompatibleSMul R K H H`), for instance when `K` is the fraction field of `R`.
 * `Subalgebra.isBaseChange_val`: when `A` spans `H` over a localization `K` of `R`, the
-  inclusion `A → H` is the base change of `A` to `K`;
-  `Subalgebra.map_algEquiv_tensorTensorTensorComm_one_tmul` compares its tensor square with
-  `tensorSquareMap`.
+  inclusion `A → H` is the base change of `A` to `K`.
 * `Subalgebra.tensorCubeMap`: the canonical map `A ⊗[R] (A ⊗[R] A) → H ⊗[K] (H ⊗[K] H)`, with
-  `Subalgebra.tensorCubeMap_injective` for flat `A` and `Subalgebra.tensorCubeMap_assoc_tmul`
-  relating the associators.
+  `Subalgebra.tensorCubeMap_injective` under the hypotheses of `tensorSquareMap_injective`
+  and `Subalgebra.tensorCubeMap_assoc_tmul` relating the associators.
 * `IsBaseChange.tensorSquareMap`, `IsBaseChange.tensorCubeMap`: when the inclusion `A → H` is a
   base change to `K`, so are these two maps.
+  `IsBaseChange.map_algEquiv_tensorTensorTensorComm_one_tmul` compares the tensor square
+  of the base-change isomorphism with `tensorSquareMap`.
 * `Subalgebra.IsTensorSeparated K A S`: the kernel of the tensor cube of `A` over that of `H`
   vanishes in `S ⊗[R] (A ⊗[R] (A ⊗[R] A))`. For `S = R` it holds when `A` is flat over the domain
   `R` and tensors over `K` and `R` agree, and also when `H` is the base change of the flat `A` along
@@ -69,6 +68,12 @@ theorem tensorSquareMap_tmul (A : Subalgebra R H) (x y : A) :
     tensorSquareMap K A (x ⊗ₜ y) = (x : H) ⊗ₜ[K] (y : H) := by
   simp [tensorSquareMap]
 
+/-- The underlying linear map is the tensor square of the inclusion followed by the quotient. -/
+theorem toLinearMap_tensorSquareMap (A : Subalgebra R H) :
+    (tensorSquareMap K A).toLinearMap = TensorProduct.mapOfCompatibleSMul K R R H H ∘ₗ
+      TensorProduct.map A.val.toLinearMap A.val.toLinearMap :=
+  TensorProduct.ext' fun x y ↦ by simp
+
 /-- For `x, y ∈ A`, the tensor `x ⊗ y` lies in the image of `A ⊗[R] A` in `H ⊗[K] H`. -/
 theorem tmul_mem_range_tensorSquareMap {A : Subalgebra R H} {x y : H} (hx : x ∈ A) (hy : y ∈ A) :
     x ⊗ₜ[K] y ∈ (tensorSquareMap K A).range :=
@@ -88,16 +93,12 @@ base change of `A ⊗[R] A` to `K`. -/
 theorem _root_.IsBaseChange.tensorSquareMap {A : Subalgebra R H}
     (hA : IsBaseChange K A.val.toLinearMap) :
     IsBaseChange K (Subalgebra.tensorSquareMap K A).toLinearMap := by
-  have h : (Subalgebra.tensorSquareMap K A).toLinearMap =
-      TensorProduct.mapOfCompatibleSMul K R R H H ∘ₗ
-        TensorProduct.map A.val.toLinearMap A.val.toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp
-  rw [h]
+  rw [toLinearMap_tensorSquareMap]
   exact hA.tensorProduct hA
 
-/-- The tensor square of the base-change isomorphism `K ⊗[R] A ≃ H` of a spanning subalgebra,
-applied to `(1 ⊗ 1) ⊗ t`, is the canonical image of `t ∈ A ⊗[R] A` in `H ⊗[K] H`. -/
-theorem map_algEquiv_tensorTensorTensorComm_one_tmul {A : Subalgebra R H}
+/-- When the inclusion exhibits `H` as the base change of `A` to `K`, the tensor square of
+`K ⊗[R] A ≃ H` sends `(1 ⊗ 1) ⊗ t` to the canonical image of `t ∈ A ⊗[R] A` in `H ⊗[K] H`. -/
+theorem _root_.IsBaseChange.map_algEquiv_tensorTensorTensorComm_one_tmul {A : Subalgebra R H}
     (hA : IsBaseChange K A.val.toLinearMap) (t : A ⊗[R] A) :
     Algebra.TensorProduct.map hA.algEquiv.toAlgHom hA.algEquiv.toAlgHom
       (TensorProduct.AlgebraTensorModule.tensorTensorTensorComm R K R K K K A A
@@ -145,7 +146,8 @@ variable {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K] [Ring H]
 variable (K) in
 /-- The kernel of `A ⊗[R] (A ⊗[R] A) → H ⊗[K] (H ⊗[K] H)` vanishes after base change to `S`. This is
 what the Hopf operations of `H` need in order to descend to `S ⊗[R] A`. For `S = R` it says that
-the map is injective, and then the Hopf operations of `H` restrict to `A`. -/
+the map is injective, and then the comultiplication of `H` restricts to `A` when `A` is stable
+under the Hopf operations (`Subalgebra.IsStableUnderHopfOps`). -/
 class IsTensorSeparated (A : Subalgebra R H) (S : Type*) [CommRing S] [Algebra R S] : Prop where
   /-- An element of the kernel of `tensorCubeMap` has zero image in the base change. -/
   one_tmul_eq_zero (t : A ⊗[R] (A ⊗[R] A)) : tensorCubeMap K A t = 0 → (1 : S) ⊗ₜ[R] t = 0
@@ -172,14 +174,14 @@ theorem one_tmul_eq_of_tensorSquareMap_eq {A : Subalgebra R H} {S : Type*} [Comm
 `A ⊗[R] A → H ⊗[K] H` is injective. -/
 theorem tensorSquareMap_injective_of_isTensorSeparated (A : Subalgebra R H)
     [IsTensorSeparated K A R] : Function.Injective (tensorSquareMap K A) := fun _ _ h ↦
-  (TensorProduct.lid R (A ⊗[R] A)).symm.injective (one_tmul_eq_of_tensorSquareMap_eq h)
+  by simpa using congrArg (TensorProduct.lid R _) (one_tmul_eq_of_tensorSquareMap_eq (S := R) h)
 
 /-- For a subalgebra which is tensor separated over `R` itself, the canonical map
 `A ⊗[R] (A ⊗[R] A) → H ⊗[K] (H ⊗[K] H)` is injective. -/
 theorem tensorCubeMap_injective_of_isTensorSeparated (A : Subalgebra R H)
     [IsTensorSeparated K A R] : Function.Injective (tensorCubeMap K A) :=
-  (injective_iff_map_eq_zero _).2 fun t ht ↦
-    (TensorProduct.lid R (A ⊗[R] (A ⊗[R] A))).symm.map_eq_zero_iff.1
+  (injective_iff_map_eq_zero (tensorCubeMap K A)).2 fun t ht ↦ by
+    simpa using congrArg (TensorProduct.lid R (A ⊗[R] (A ⊗[R] A)))
       (IsTensorSeparated.one_tmul_eq_zero (K := K) (S := R) t ht)
 
 /-- A flat subalgebra of which `H` is the base change to `K` is tensor separated, for injective
@@ -200,10 +202,7 @@ agree, for instance when `K` is the fraction field of `R`
 (`IsLocalization.tensorProduct_compatibleSMul`). -/
 theorem tensorSquareMap_injective [TensorProduct.CompatibleSMul R K H H] (A : Subalgebra R H)
     [Module.Flat R A] : Function.Injective (tensorSquareMap K A) := by
-  have h : (tensorSquareMap K A).toLinearMap = TensorProduct.mapOfCompatibleSMul K R R H H ∘ₗ
-      TensorProduct.map A.val.toLinearMap A.val.toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp
-  rw [← AlgHom.coe_toLinearMap, h]
+  rw [← AlgHom.coe_toLinearMap, toLinearMap_tensorSquareMap]
   exact TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
     Subtype.val_injective Subtype.val_injective
 
