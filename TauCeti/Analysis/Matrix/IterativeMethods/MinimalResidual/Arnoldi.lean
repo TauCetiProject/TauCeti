@@ -54,31 +54,6 @@ theorem energyNorm_one_conjTranspose_arnoldiBasis_mulVec {A : Matrix ι ι 𝕜}
   rw [← energyNorm_mul_mul_conjTranspose, Matrix.mul_one, energyNorm_def, ← mulVec_mulVec,
     arnoldiBasis_mulVec_conjTranspose_mulVec hv, energyNorm_def, one_mulVec]
 
-/-- In Arnoldi coordinates the starting vector is its length times the first unit vector.
-This includes the zero starting vector. -/
-theorem conjTranspose_arnoldiBasis_mulVec_self (A : Matrix ι ι 𝕜) (r : ι → 𝕜) (k : ℕ) :
-    (arnoldiBasis A r (k + 1))ᴴ *ᵥ r = (energyNorm 1 r : 𝕜) • Pi.single 0 1 := by
-  by_cases hr : r = 0
-  · simp [hr]
-  have hn : (energyNorm 1 r : 𝕜) ≠ 0 := by
-    rw [energyNorm_one, RCLike.ofReal_ne_zero, norm_ne_zero_iff, Ne, WithLp.toLp_eq_zero]
-    exact hr
-  have h0 : (energyNorm 1 r : 𝕜) • lanczosVec A r 0 = r := by
-    rw [lanczosVec_zero, ← energyNorm_one, smul_smul, mul_inv_cancel₀ hn, one_smul]
-  have hq : lanczosVec A r 0 ≠ 0 := fun h ↦ hr (by rw [h, smul_zero] at h0; exact h0.symm)
-  ext i
-  rw [Pi.smul_apply, Pi.single_apply]
-  have h : ((arnoldiBasis A r (k + 1))ᴴ *ᵥ r) i = star (lanczosVec A r i) ⬝ᵥ r := by
-    simp [mulVec, dotProduct, conjTranspose_apply]
-  rw [h]
-  conv_lhs => rhs; rw [← h0]
-  rw [dotProduct_smul]
-  split_ifs with hi
-  · subst i
-    rw [Fin.val_zero, star_lanczosVec_dotProduct_self hq]
-  · have hi' : i.val ≠ 0 := Fin.val_injective.ne hi
-    rw [star_lanczosVec_dotProduct_lanczosVec_of_ne hi']
-
 /-- The norm of the residual associated to any Arnoldi coefficients is exactly
 the norm of the residual in the reduced Hessenberg least-squares problem. -/
 theorem energyNorm_one_sub_mulVec_arnoldiBasis (A : Matrix ι ι 𝕜) (r : ι → 𝕜)
@@ -91,7 +66,8 @@ theorem energyNorm_one_sub_mulVec_arnoldiBasis (A : Matrix ι ι 𝕜) (r : ι �
   have hv := (krylov A r (k + 1)).sub_mem (self_mem_krylov (Nat.succ_pos k))
     (mulVec_mem_krylov_succ hy)
   rw [← energyNorm_one_conjTranspose_arnoldiBasis_mulVec hv, mulVec_sub,
-    conjTranspose_arnoldiBasis_mulVec_self, mulVec_mulVec, mulVec_mulVec, arnoldiMatrix_eq]
+    conjTranspose_arnoldiBasis_mulVec_self, ← energyNorm_one r, mulVec_mulVec, mulVec_mulVec,
+    arnoldiMatrix_eq]
 
 /-- **GMRES via Arnoldi least squares.** A correction in Arnoldi coordinates gives
 a minimal residual iterate exactly when its coefficients minimize the reduced residual.
