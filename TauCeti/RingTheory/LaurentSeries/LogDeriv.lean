@@ -85,10 +85,7 @@ theorem logDeriv_unitX_zpow (n : ℤ) :
 theorem logDeriv_map_ofPowerSeries (v : R⟦X⟧ˣ) :
     (laurentSeriesDerivation R).logDeriv (.ofMul (Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v)) =
       ofPowerSeries ℤ R (↑v⁻¹ * d⁄dX (v : R⟦X⟧)) := by
-  rw [Derivation.logDeriv_apply, laurentSeriesDerivation_apply, ← map_inv, Units.coe_map,
-    Units.coe_map]
-  simp only [MonoidHom.coe_ofClass]
-  rw [← coe_derivative, smul_eq_mul, map_mul]
+  simp [Derivation.logDeriv_apply]
 
 /-- Over an integral domain, the logarithmic derivative of a unit is `n X⁻¹ + v⁻¹ v'` for `n` the
 order of the unit and a unit power series `v`. -/
@@ -112,9 +109,8 @@ theorem coeff_logDeriv_of_lt_neg_one [IsDomain R] (u : R⸨X⸩ˣ) {n : ℤ} (hn
 `X⁻¹` in the logarithmic derivative of a unit is its order. -/
 theorem coeff_neg_one_logDeriv [IsDomain R] (u : R⸨X⸩ˣ) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff (-1) = ((u : R⸨X⸩).order : R) := by
-  obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_same, _root_.PowerSeries.coeff_coe]
-  simp
+  refine _root_.LaurentSeries.coeff_neg_one_of_mul_eq_derivative u.ne_zero ?_
+  simp [Derivation.logDeriv_apply, laurentSeriesDerivation_apply]
 
 /-- **The residue of a logarithmic derivative is the order.** Over a field, the coefficient of
 `X⁻¹` in `f' / f` is the order of `f`. -/
@@ -122,7 +118,8 @@ theorem _root_.LaurentSeries.coeff_neg_one_derivative_mul_inv {K : Type*} [Field
     (_root_.LaurentSeries.derivative K f * f⁻¹).coeff (-1) = f.order := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  simpa [laurentSeriesDerivation_apply, mul_comm] using coeff_neg_one_logDeriv (Units.mk0 f hf)
+  exact _root_.LaurentSeries.coeff_neg_one_of_mul_eq_derivative hf
+    (by rw [mul_comm, inv_mul_cancel_right₀ hf])
 
 /-- **Logarithmic derivatives over a `ℚ`-algebra**: a Laurent series without coefficients below
 `X⁻¹` whose residue is an integer `m` is the logarithmic derivative of the unit

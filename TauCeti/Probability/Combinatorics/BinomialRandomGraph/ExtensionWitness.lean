@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty.Witness
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import TauCeti.Probability.Distributions.PoissonBinomial.Count
+import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
 # Witness laws of extension requests in binomial random graphs
@@ -39,6 +40,9 @@ Graphs*).
   independent.
 * `SimpleGraph.binomialRandom_real_setOf_isExtensionWitness`: a vertex outside the request is a
   witness with probability `p ^ #s * (1 - p) ^ #t`.
+* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq`: a vertex of `G(V, p)` has a prescribed
+  set `S` of neighbours with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`, the case of the
+  request `(S, V \ ({w} ∪ S))`.
 * `SimpleGraph.hasLaw_witnessCount`: the witness count has the binomial law.
 * `SimpleGraph.binomialRandom_real_setOf_witnessCount_eq`: its exact masses.
 * `SimpleGraph.binomialRandom_real_setOf_forall_not_isExtensionWitness`: no candidate is a
@@ -147,20 +151,16 @@ theorem binomialRandom_setOf_isExtensionWitness {s t : Finset V} (hst : Disjoint
     G(V, p) {G | G.IsExtensionWitness s t x} =
       (toNNReal p : ENNReal) ^ #s * (toNNReal (σ p) : ENNReal) ^ #t := by
   classical
-  have hinj : Function.Injective fun u : V => s(x, u) := fun _ _ h => Sym2.congr_right.1 h
-  have hoff (r : Finset V) (hxr : x ∉ r) :
-      ((r.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    intro e he
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 he
-    simpa using fun h : x = u => hxr (h ▸ hu)
-  have hdisj : Disjoint (s.image fun u => s(x, u)) (t.image fun u => s(x, u)) :=
-    (Finset.disjoint_image hinj).2 hst
+  have hinj : Function.Injective (s(x, ·)) := (Sym2.mkEmbedding x).injective
   have hevent : {G : SimpleGraph V | G.IsExtensionWitness s t x} =
-      {G | ((s.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
-        Disjoint ((t.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
+      {G | (s.image (s(x, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
+        Disjoint (t.image (s(x, ·)) : Set (Sym2 V)) G.edgeSet} := by
     ext G
-    simp [isExtensionWitness_def, hxt, Set.subset_def, Set.disjoint_left]
-  rw [hevent, binomialRandom_setOf_subset_and_disjoint_edgeSet p (hoff s hxs) (hoff t hxt) hdisj,
+    simp only [Set.mem_ofPred_eq, isExtensionWitness_def, coe_image_mk_subset_edgeSet,
+      disjoint_coe_image_mk_edgeSet, hxt, not_false_eq_true, true_and]
+  rw [hevent, binomialRandom_setOf_subset_and_disjoint_edgeSet p
+      (Sym2.coe_image_mk_right_subset_compl_diagSet hxs)
+      (Sym2.coe_image_mk_right_subset_compl_diagSet hxt) ((Finset.disjoint_image hinj).2 hst),
     Finset.card_image_of_injective _ hinj, Finset.card_image_of_injective _ hinj]
 
 /-- **Witness probability.** In `G(V, p)` a vertex outside the disjoint request `(s, t)` witnesses
@@ -169,6 +169,38 @@ theorem binomialRandom_real_setOf_isExtensionWitness {s t : Finset V} (hst : Dis
     {x : V} (hxs : x ∉ s) (hxt : x ∉ t) :
     G(V, p).real {G | G.IsExtensionWitness s t x} = witnessProbability p #s #t := by
   simp [measureReal_def, binomialRandom_setOf_isExtensionWitness hst hxs hxt, coe_symm_eq]
+
+omit [Countable V] in
+/-- **The law of a neighbourhood.** A vertex `w` of `G(V, p)` has exactly the neighbours `S`, a
+set of vertices other than `w`, with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`: the pairs
+joining `w` to `S` are edges and the other pairs containing `w` are not. -/
+theorem binomialRandom_real_setOf_neighborSet_eq [Fintype V] {w : V} {S : Finset V}
+    (hw : w ∉ S) :
+    G(V, p).real {G | G.neighborSet w = S} =
+      p ^ #S * (1 - p : ℝ) ^ (Fintype.card V - 1 - #S) := by
+  classical
+  have hS : S ⊆ Finset.univ.erase w := Finset.subset_erase.2 ⟨Finset.subset_univ S, hw⟩
+  -- Having the neighbours `S` is witnessing the extension request `(S, V \ ({w} ∪ S))`.
+  have hset : {G : SimpleGraph V | G.neighborSet w = S} =
+      {G | G.IsExtensionWitness S (Finset.univ.erase w \ S) w} := by
+    ext G
+    simp only [Set.mem_ofPred_eq, isExtensionWitness_def, Set.ext_iff, mem_neighborSet,
+      Finset.mem_coe, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true,
+      not_true_eq_false, ne_eq, false_and, not_false_eq_true, true_and]
+    refine ⟨fun h ↦ ⟨fun u hu ↦ (h u).2 hu, fun u hu hwu ↦ hu.2 ((h u).1 hwu)⟩,
+      fun ⟨h₁, h₂⟩ u ↦ ⟨fun hwu ↦ by_contra fun hu ↦ h₂ u ⟨(G.ne_of_adj hwu).symm, hu⟩ hwu, h₁ u⟩⟩
+  rw [hset, binomialRandom_real_setOf_isExtensionWitness Finset.disjoint_sdiff hw
+    (by simp), coe_witnessProbability, Finset.card_sdiff_of_subset hS,
+    Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ]
+
+omit [Countable V] in
+/-- A vertex `w ≠ v` of `G(V, p)` has `v` as its only neighbour with probability
+`p (1 - p) ^ (|V| - 2)`. -/
+theorem binomialRandom_real_setOf_neighborSet_eq_singleton [Fintype V] {v w : V} (hwv : w ≠ v) :
+    G(V, p).real {G | G.neighborSet w = {v}} = p * (1 - p : ℝ) ^ (Fintype.card V - 2) := by
+  have h := binomialRandom_real_setOf_neighborSet_eq (p := p) (S := {v})
+    (Finset.notMem_singleton.2 hwv)
+  rwa [Finset.coe_singleton, Finset.card_singleton, pow_one, Nat.sub_sub] at h
 
 /-- **Binomial witness count.** For a candidate set `c` disjoint from the disjoint request sets `s`
 and `t`, the number of witnesses in `c` in `G(V, p)` has the binomial law with `#c` trials and

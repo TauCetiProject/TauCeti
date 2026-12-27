@@ -141,11 +141,8 @@ theorem eval_intCast_mul_zpow_mem_genEigenspace {P : R[X]} (c : Rˣ) {n : ℕ} (
   have h1 : ∀ j : ℤ, ((c ^ (-j) : Rˣ) : R) * (P.eval (j : R) * ((c ^ j : Rˣ) : R)) =
       P.eval (j : R) := fun j ↦ by
     linear_combination (P.eval (j : R)) * TauCeti.val_zpow_mul_val_zpow_neg c j
-  have h2 := TauCeti.fwdDiff_iter_comp_addMonoidHom (Int.castAddHom R) P.eval 1 n k
-  simp only [Int.coe_castAddHom, Int.cast_one,
-    fwdDiff_iter_eq_zero_of_degree_lt ((natDegree_lt_iff_degree_lt hP).2 hn),
-    Pi.zero_apply] at h2
-  simp only [h1, h2, mul_zero, Pi.zero_apply]
+  simp only [h1, fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt
+    ((natDegree_lt_iff_degree_lt hP).2 hn), mul_zero, Pi.zero_apply]
 
 /-- A polynomial multiple of `c ^ k` lies in the maximal generalized eigenspace of the shift on
 `ℤ → R` for the eigenvalue `c`, when `c` is a unit. -/

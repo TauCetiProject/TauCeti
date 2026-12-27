@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Rescale
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Intertwining.Smul
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 
@@ -178,20 +179,6 @@ theorem restrictedTensorRescale_ofFinite (c : ι → Rˣ) (hc : ∀ i, v i = (c 
       (∏ i ∈ S, (c i : R)) • ofFinite R W v S x := by
   rw [← Equiv.coe_toIntertwiningMap, ← Equiv.toLinearEquiv_apply,
     restrictedTensorRescale_toLinearEquiv, rescale_ofFinite]
-
-section
-
-variable {A H X Y Z : Type*} [Semiring A] [Monoid H]
-  [AddCommMonoid X] [Module A X] [AddCommMonoid Y] [Module A Y] [AddCommMonoid Z] [Module A Z]
-  {π : Representation A H X} {π' : Representation A H Y} {π'' : Representation A H Z}
-
-private theorem Equiv.toLinearEquiv_symm (e : π.Equiv π') :
-    e.symm.toLinearEquiv = e.toLinearEquiv.symm := rfl
-
-private theorem Equiv.toLinearEquiv_trans (e : π.Equiv π') (f : π'.Equiv π'') :
-    (e.trans f).toLinearEquiv = e.toLinearEquiv.trans f.toLinearEquiv := rfl
-
-end
 
 /-- Reversing the change of references uses the inverse units. -/
 @[simp]

@@ -37,4 +37,18 @@ theorem smulOfUnit_toIntertwiningMap :
     (e.smulOfUnit c).toIntertwiningMap = (c : R) • e.toIntertwiningMap := by
   rfl
 
+/-- Scaling by the identity leaves an equivalence unchanged. -/
+@[simp]
+theorem smulOfUnit_one : e.smulOfUnit 1 = e := by
+  ext
+  simp
+
+/-- Inversion replaces the unit scaling an equivalence by its inverse. -/
+@[simp]
+theorem smulOfUnit_symm : (e.smulOfUnit c).symm = e.symm.smulOfUnit c⁻¹ := by
+  ext w
+  apply (e.smulOfUnit c).injective
+  refine ((e.smulOfUnit c).apply_symm_apply w).trans ?_
+  simp [smul_smul]
+
 end Representation.Equiv

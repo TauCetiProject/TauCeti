@@ -148,7 +148,10 @@ private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_weightMap_appl
       w.val.weightMap x :=
   weylGroupMulEquivOfEq_symm_weightMap_apply _ _ _ w x
 
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
+/-- Transport from coordinate Weyl elements to diagonal Weyl elements preserves their action on
+cocharacters. -/
+@[simp]
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
     (w : (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup)
     (x : ULift.{u} (Fin n) → ℤ) (a : ULift.{u} (Fin n)) :
     ((diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm w).val.coweightMap x a =
@@ -438,8 +441,7 @@ theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_cow
     (diagonalTorusWeylGroupMulEquivWeylGroup
         (permToDiagonalTorusWeylGroup (R := R) σ)).val.coweightMap y a =
       y (ULift.up (σ a.down)) := by
-  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
-    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply]
+  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup]
 
 /-- The root-datum automorphism attached to the permutation matrix of `σ` applies `σ`
 simultaneously to both entries of a root index. -/

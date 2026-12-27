@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.RemovableSingularity
 public import TauCeti.Analysis.Calculus.DSlope.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.DSlope.Integral
 
 /-!
 # Joint continuity of `dslope`
@@ -21,11 +23,15 @@ difference quotient, and at a diagonal point strict differentiability of `f` mak
 difference quotients converge to the derivative. For holomorphic `f` this yields, via Cauchy's
 estimate, a bound on `‖deriv (dslope f c) w‖` uniform for `c` in a compact set and `w` near a point.
 These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs about the map
-`(c, w) ↦ dslope f c w`.
+`(c, w) ↦ dslope f c w`. The divided slopes of a family of functions depend continuously on the
+parameter and the two points together, as soon as the derivatives of the family are jointly
+continuous; this uses the integral representation of `dslope`.
 
 ## Main results
 
 * `TauCeti.continuousOn_dslope_prod` — joint continuity of `(c, w) ↦ dslope f c w` on `U ×ˢ U`.
+* `TauCeti.continuousOn_uncurry_dslope`: joint continuity of `(x, c, w) ↦ dslope (f x) c w` on an
+  open convex set, for a family `f x` with jointly continuous derivatives.
 * `TauCeti.continuousOn_dslope_first_arg` — continuity of `c ↦ dslope f c w₀` on a set `U`, for
   `f` continuous on `U` and differentiable at `w₀` (over any nontrivially normed field).
 * `TauCeti.continuous_dslope_dslope` — continuity of the double divided difference
@@ -151,6 +157,45 @@ theorem continuousOn_dslope_prod {U : Set 𝕜} (hU : IsOpen U) (hf : ContDiffOn
     exact (((continuousAt_snd.sub continuousAt_fst).inv₀ (sub_ne_zero.2 hne)).smul
       (((hcont w₀ hw₀).comp continuousAt_snd).sub
         ((hcont c₀ hc₀).comp continuousAt_fst))).congr h_eq
+
+/-- **Joint continuity of the divided slopes of a family.** Let `U` be open and convex, and let the
+functions `f x`, for `x ∈ s`, be differentiable on `U`, with `(x, z) ↦ deriv (f x) z` continuous on
+`s ×ˢ U`. Then `(x, c, w) ↦ dslope (f x) c w` is continuous on `s ×ˢ (U ×ˢ U)`, including on the
+diagonal `c = w`. -/
+theorem continuousOn_uncurry_dslope [CompleteSpace E] {X : Type*} [TopologicalSpace X]
+    {f : X → 𝕜 → E} {s : Set X} {U : Set 𝕜} (hU : IsOpen U) (hUc : Convex ℝ U)
+    (hf : ∀ x ∈ s, DifferentiableOn 𝕜 (f x) U)
+    (hf' : ContinuousOn (fun q : X × 𝕜 ↦ deriv (f q.1) q.2) (s ×ˢ U)) :
+    ContinuousOn (fun q : X × 𝕜 × 𝕜 ↦ dslope (f q.1) q.2.1 q.2.2) (s ×ˢ (U ×ˢ U)) := by
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  -- The integrand of `dslope_eq_integral_deriv`, with the time clamped to `[0, 1]`, so that the
+  -- point stays in `U` for all times.
+  let g (q : X × 𝕜 × 𝕜) (t : ℝ) : E :=
+    deriv (f q.1) (q.2.1 + (projIcc (0 : ℝ) 1 zero_le_one t : ℝ) • (q.2.2 - q.2.1))
+  have hmem {q : X × 𝕜 × 𝕜} (hq : q ∈ s ×ˢ (U ×ˢ U)) (t : ℝ) :
+      (q.1, q.2.1 + (projIcc (0 : ℝ) 1 zero_le_one t : ℝ) • (q.2.2 - q.2.1)) ∈ s ×ˢ U :=
+    ⟨hq.1, hUc.add_smul_sub_mem hq.2.1 hq.2.2 (projIcc 0 1 zero_le_one t).property⟩
+  have heq : EqOn (fun q : X × 𝕜 × 𝕜 ↦ dslope (f q.1) q.2.1 q.2.2)
+      (fun q ↦ ∫ t in (0 : ℝ)..1, g q t) (s ×ˢ (U ×ˢ U)) := by
+    intro q hq
+    have hC : ContDiffOn 𝕜 1 (f q.1) U := by
+      simpa using (contDiffOn_succ_iff_deriv_of_isOpen (n := 0) hU).2 ⟨hf _ hq.1, by simp,
+        contDiffOn_zero.2
+        (hf'.comp (f := fun z ↦ (q.1, z)) (by fun_prop) fun _ hz ↦ ⟨hq.1, hz⟩)⟩
+    simp only
+    rw [dslope_eq_integral_deriv hU hC (hUc.segment_subset hq.2.1 hq.2.2)]
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le zero_le_one] at ht
+    simp [g, projIcc_of_mem _ ht]
+  refine ContinuousOn.congr ?_ heq
+  rw [continuousOn_iff_continuous_domRestrict]
+  have hc : Continuous fun r : (s ×ˢ (U ×ˢ U)) × ℝ ↦ ((r.1 : X × 𝕜 × 𝕜).1,
+      (r.1 : X × 𝕜 × 𝕜).2.1 + (projIcc (0 : ℝ) 1 zero_le_one r.2 : ℝ) •
+        ((r.1 : X × 𝕜 × 𝕜).2.2 - (r.1 : X × 𝕜 × 𝕜).2.1)) := by
+    fun_prop
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun (q : s ×ˢ (U ×ˢ U)) (t : ℝ) ↦ g q t)
+    (hf'.comp_continuous hc fun r ↦ hmem r.1.property r.2) 0 1
 
 end RCLike
 
