@@ -15,29 +15,29 @@ import TauCeti.RepresentationTheory.Continuous.Invariants
 /-!
 # The supremum norm on level forms
 
-Let `S_Γ(J, M)` be the level forms with values in a seminormed module `M`
-(`Representation.levelForms`), for a right action `m ∣ u` of the level `J` on `M`. When the double
-coset space `Γ \ G / J` is finite, evaluation at representatives `c q` identifies `S_Γ(J, M)` with
-the finite product `∏_q M ^ (J ∩ (c q)⁻¹ Γ (c q))` of the stabilizer invariants
-(`Representation.levelFormsEquivPi`). That product, `Representation.levelFormsPi`, carries the
-supremum norm, `‖f‖ = max_q ‖f (c q)‖`; this is the Banach model of the level forms on which
-bounded and compact operators, property (Pr) and Fredholm determinants are formulated for
-quaternionic forms with analytic coefficients.
+Let `S_Γ(J, M)` be the level forms with values in a module `M` (`Representation.levelForms`),
+for a right action `m ∣ u` of the level `J` on `M`. When the double coset space `Γ \ G / J` is
+finite, evaluation at representatives `c q` identifies `S_Γ(J, M)` with the finite product
+`∏_q M ^ (J ∩ (c q)⁻¹ Γ (c q))` of the stabilizer invariants (`Representation.levelFormsEquivPi`).
+When `M` is seminormed, that product, `Representation.levelFormsPi`, carries the supremum norm,
+`‖f‖ = max_q ‖f (c q)‖`; this is the Banach model of the level forms on which bounded and compact
+operators, property (Pr) and Fredholm determinants are formulated for quaternionic forms with
+analytic coefficients.
 
 This file proves the basic properties of that norm. Nothing uses finiteness of the stabilizers
 or any topology on `G`: finiteness of `Γ \ G / J` only makes the supremum a finite one.
 
-* **Completeness.** If `M` is complete and Hausdorff and `J` acts by continuous maps, the model
-  is complete (`Representation.completeSpace_levelFormsPi`).
+* **Completeness.** If `M` is a complete Hausdorff uniform space and `J` acts by continuous
+  maps, the model is complete (`Representation.completeSpace_levelFormsPi`); no norm is needed.
 * **Values away from the representatives.** If `‖m ∣ u‖ ≤ C ‖m‖` for all `u ∈ J`, then every
   value of a level form satisfies `‖f g‖ ≤ C ‖f‖`
   (`Representation.norm_apply_le_mul_norm_levelFormsEquivPi`).
 * **Change of representatives.** Changing the representatives multiplies the norm by at most `C`,
   and does not change it when `J` acts isometrically
   (`Representation.norm_levelFormsEquivPi_le_mul`,
-  `Representation.norm_levelFormsEquivPi_eq_of_forall_norm_eq`). When `J` acts continuously, the
-  change of representatives is a continuous linear equivalence of the models
-  (`Representation.levelFormsChangeRepEquiv`), with the same bounds
+  `Representation.norm_levelFormsEquivPi_eq_of_forall_norm_eq`). When `M` carries a topology
+  and `J` acts continuously, the change of representatives is a continuous linear equivalence of
+  the models (`Representation.levelFormsChangeRepEquiv`), with the same bounds for seminormed `M`
   (`Representation.norm_levelFormsChangeRepEquiv_apply_le`,
   `Representation.norm_levelFormsChangeRepEquiv_apply`).
 * **Coefficient maps.** A coefficient map with `‖φ m‖ ≤ K ‖m‖` induces a map on level forms with
@@ -76,7 +76,7 @@ section Completeness
 variable [AddCommGroup M] [UniformSpace M] [Module R M] {ρ : Representation R Jᵐᵒᵖ M}
 
 /-- **Completeness.** If `M` is complete and Hausdorff and the level acts by continuous maps, the
-Banach model of the level forms is complete. -/
+product of stabilizer invariants `levelFormsPi ρ Γ c` modelling the level forms is complete. -/
 theorem completeSpace_levelFormsPi [CompleteSpace M] [T2Space M]
     (hρ : ∀ u : J, Continuous (ρ (op u))) (c : DoubleCoset.Quotient (Γ : Set G) J → G) :
     CompleteSpace (levelFormsPi ρ Γ c) := by
@@ -96,15 +96,16 @@ variable {c : DoubleCoset.Quotient (Γ : Set G) J → G} (hc : ∀ q, DoubleCose
 
 /-- The norm of a level form in the Banach model is at most `r` exactly when all its values at
 the representatives are. -/
-theorem norm_levelFormsEquivPi_le_iff (f : ρ.levelForms Γ) {r : ℝ} (hr : 0 ≤ r) :
+theorem norm_levelFormsEquivPi_le_iff (f : ρ.levelForms Γ) {r : ℝ} :
     ‖levelFormsEquivPi ρ Γ c hc f‖ ≤ r ↔ ∀ q, ‖(f : G → M) (c q)‖ ≤ r := by
-  simp only [pi_norm_le_iff_of_nonneg hr, ← Submodule.norm_coe, coe_levelFormsEquivPi_apply]
+  have : Nonempty (DoubleCoset.Quotient (Γ : Set G) J) := ⟨DoubleCoset.mk Γ J 1⟩
+  simp only [pi_norm_le_iff_of_nonempty, ← Submodule.norm_coe, coe_levelFormsEquivPi_apply]
 
 /-- A value of a level form at a representative is bounded by its norm in the Banach model. -/
 theorem norm_apply_le_norm_levelFormsEquivPi (f : ρ.levelForms Γ)
     (q : DoubleCoset.Quotient (Γ : Set G) J) :
     ‖(f : G → M) (c q)‖ ≤ ‖levelFormsEquivPi ρ Γ c hc f‖ :=
-  (norm_levelFormsEquivPi_le_iff hc f (norm_nonneg _)).mp le_rfl q
+  (norm_levelFormsEquivPi_le_iff hc f).mp le_rfl q
 
 /-- **Values away from the representatives.** If the level acts with `‖m ∣ u‖ ≤ C ‖m‖`, then every
 value of a level form is bounded by `C` times its norm in the Banach model. -/
@@ -124,7 +125,7 @@ form in the Banach models at two systems of representatives differ by a factor o
 theorem norm_levelFormsEquivPi_le_mul {C : ℝ≥0}
     (hC : ∀ (u : J) (m : M), ‖ρ (op u) m‖ ≤ C * ‖m‖) (f : ρ.levelForms Γ) :
     ‖levelFormsEquivPi ρ Γ c' hc' f‖ ≤ C * ‖levelFormsEquivPi ρ Γ c hc f‖ :=
-  (norm_levelFormsEquivPi_le_iff hc' f (by positivity)).mpr fun _ ↦
+  (norm_levelFormsEquivPi_le_iff hc' f).mpr fun _ ↦
     norm_apply_le_mul_norm_levelFormsEquivPi hc hC f _
 
 /-- When the level acts isometrically, the norm of a level form in the Banach model does not
@@ -156,8 +157,8 @@ private theorem coe_levelFormsEquivPi_symm_apply_of_eq (m : levelFormsPi ρ Γ c
 
 variable [TopologicalSpace M]
 
-/-- If the level acts by continuous maps, the change of representatives between the Banach models
-is continuous. -/
+/-- If the level acts by continuous maps, the change of representatives between the models
+`levelFormsPi ρ Γ c` and `levelFormsPi ρ Γ c'` is continuous. -/
 private theorem continuous_levelFormsEquivPi_symm (hρ : ∀ u : J, Continuous (ρ (op u))) :
     Continuous fun m : levelFormsPi ρ Γ c ↦
       levelFormsEquivPi ρ Γ c' hc' ((levelFormsEquivPi ρ Γ c hc).symm m) := by
@@ -168,10 +169,10 @@ private theorem continuous_levelFormsEquivPi_symm (hρ : ∀ u : J, Continuous (
     (coe_levelFormsEquivPi_symm_apply_of_eq hc hc' m γ.property h).symm).mp
     ((hρ u).comp (continuous_subtypeVal.comp (continuous_apply q)))
 
-/-- **Change of representatives** as a continuous linear equivalence between the Banach models
-at two systems of representatives `c` and `c'` of `Γ \ G / J`, for a level acting by continuous
-maps. It sends the model of a level form at `c` to its model at `c'`
-(`Representation.levelFormsChangeRepEquiv_levelFormsEquivPi`). -/
+/-- **Change of representatives** as a continuous linear equivalence between the models
+`levelFormsPi ρ Γ c` and `levelFormsPi ρ Γ c'` at two systems of representatives `c` and `c'` of
+`Γ \ G / J`, for a level acting by continuous maps. It sends the model of a level form at `c` to
+its model at `c'` (`Representation.levelFormsChangeRepEquiv_levelFormsEquivPi`). -/
 noncomputable def levelFormsChangeRepEquiv (hρ : ∀ u : J, Continuous (ρ (op u))) :
     levelFormsPi ρ Γ c ≃L[R] levelFormsPi ρ Γ c' where
   toLinearEquiv := (levelFormsEquivPi ρ Γ c hc).symm.trans (levelFormsEquivPi ρ Γ c' hc')
@@ -272,7 +273,7 @@ level forms with the same bound in the Banach models. -/
 theorem norm_levelFormsEquivPi_levelFormsMap_le (φ : IntertwiningMap ρ σ) {K : ℝ≥0}
     (hφ : ∀ m, ‖φ m‖ ≤ K * ‖m‖) (f : ρ.levelForms Γ) :
     ‖levelFormsEquivPi σ Γ c hc (levelFormsMap Γ φ f)‖ ≤ K * ‖levelFormsEquivPi ρ Γ c hc f‖ :=
-  (norm_levelFormsEquivPi_le_iff hc _ (by positivity)).mpr fun q ↦ by
+  (norm_levelFormsEquivPi_le_iff hc _).mpr fun q ↦ by
     rw [coe_levelFormsMap_apply, Function.comp_apply]
     exact (hφ _).trans (mul_le_mul_of_nonneg_left (norm_apply_le_norm_levelFormsEquivPi hc f q)
       K.coe_nonneg)
@@ -294,7 +295,7 @@ theorem norm_levelFormsEquivPi_levelFormsRes_le [Fintype (DoubleCoset.Quotient (
     [Fintype (DoubleCoset.Quotient (Γ : Set G) J')] (f : ρ.levelForms Γ) :
     ‖levelFormsEquivPi (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) Γ c' hc'
         (levelFormsRes ρ Γ h f)‖ ≤ C * ‖levelFormsEquivPi ρ Γ c hc f‖ :=
-  (norm_levelFormsEquivPi_le_iff hc' _ (by positivity)).mpr fun _ ↦ by
+  (norm_levelFormsEquivPi_le_iff hc' _).mpr fun _ ↦ by
     rw [coe_levelFormsRes_apply]
     exact norm_apply_le_mul_norm_levelFormsEquivPi hc hC f _
 
@@ -327,7 +328,7 @@ theorem norm_levelFormsEquivPi_levelFormsTrace_le_relIndex_mul
       J'.relIndex J * C *
         ‖levelFormsEquivPi (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) Γ c' hc' f‖ := by
   let _ := Fintype.ofFinite (J ⧸ J'.subgroupOf J)
-  refine (norm_levelFormsEquivPi_le_iff hc _ (by positivity)).mpr fun q ↦ ?_
+  refine (norm_levelFormsEquivPi_le_iff hc _).mpr fun q ↦ ?_
   have hcard : (J'.relIndex J : ℝ) = (Finset.univ : Finset (J ⧸ J'.subgroupOf J)).card := by
     simp [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
   rw [levelFormsTrace_apply ρ Γ h f (fun x ↦ x.out) (fun x ↦ QuotientGroup.out_eq' x),
@@ -345,7 +346,7 @@ theorem norm_levelFormsEquivPi_levelFormsTrace_le [IsUltrametricDist M]
     ‖levelFormsEquivPi ρ Γ c hc (levelFormsTrace ρ Γ h f)‖ ≤
       C * ‖levelFormsEquivPi (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) Γ c' hc' f‖ := by
   let _ := Fintype.ofFinite (J ⧸ J'.subgroupOf J)
-  refine (norm_levelFormsEquivPi_le_iff hc _ (by positivity)).mpr fun q ↦ ?_
+  refine (norm_levelFormsEquivPi_le_iff hc _).mpr fun q ↦ ?_
   rw [levelFormsTrace_apply ρ Γ h f (fun x ↦ x.out) (fun x ↦ QuotientGroup.out_eq' x)]
   exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun x _ ↦
     norm_apply_apply_le_mul_norm_levelFormsEquivPi h hc' hC f _ _
