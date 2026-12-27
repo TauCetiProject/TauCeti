@@ -135,6 +135,11 @@ def forget : Equivariant φ ⥤ FiniteEtaleScheme S where
 instance : (forget φ).Faithful where
   map_injective h := hom_ext h
 
+/-- The morphism of schemes underlying an isomorphism of equivariant schemes is an isomorphism. -/
+instance isIso_hom_left {T T' : Equivariant φ} (f : T ⟶ T') [IsIso f] : IsIso f.hom.hom.left :=
+  have : IsIso f.hom := inferInstanceAs (IsIso ((forget φ).map f))
+  inferInstance
+
 /-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
 equivariant schemes. -/
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)

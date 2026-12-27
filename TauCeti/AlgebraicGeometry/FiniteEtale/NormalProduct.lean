@@ -10,15 +10,14 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.Normal
-import TauCeti.AlgebraicGeometry.FiniteEtale.ComplementaryFrobenius
 import TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.PartialFrobenius
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -39,8 +38,11 @@ uniqueness of such data follows from the connectedness of the factors alone and 
 If one factor is the spectrum of an algebraically closed field, Drinfeld's lemma is known
 (`TauCeti.FiniteEtaleScheme.isEquivalence_pullbackEquivariant_partialFrobenius`). Hence for
 geometric points `a` of `X` and `c` of `Y` there are finite étale covers `V` of `Y` and `U₀` of `X`
-with `T ×_X a ≅ a ×_k V` and `T ×_Y c ≅ U₀ ×_k c`. Take for `c` a geometric generic point, and for
-`U` a Galois cover of `X` through which all points of `U₀` over `a` factor.
+with `T ×_X a ≅ a ×_k V` and `T ×_Y c ≅ U₀ ×_k c`
+(`TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_fst_of_isAlgClosed` and
+`TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_snd_of_isAlgClosed`). Take for `c` a
+geometric generic point, and for `U` a Galois cover of `X` through which all points of `U₀` over `a`
+factor.
 
 The isomorphism `ε : a ×_k V ⟶ T ×_X a` extends to a morphism `U ×_k V ⟶ T` in three steps. For
 every lift `b` of `c` to `V`, the restriction of `ε` to `a ×_k b` is a point of `U₀` over `a`, by
@@ -54,10 +56,6 @@ an isomorphism onto `T ×_X U` over `a`, hence everywhere.
 
 * `TauCeti.FiniteEtaleScheme.Equivariant.exists_isGalois_forall_exists_isPullback`: an equivariant
   cover of `X ×_k Y` is split by a Galois cover of `X` and a finite étale cover of `Y`.
-* `TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_of_isAlgClosed` and
-  `TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_fst_of_isAlgClosed`: over a geometric
-  point of one factor, an equivariant cover comes from the other factor. This holds for all `X`
-  and `Y`.
 
 ## References
 
@@ -133,78 +131,6 @@ private theorem comp_eq_comp_of_partialFrobenius (ha : Nat.card k = p ^ a) {S : 
 variable {P X Y : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of k)}
   {g : Y ⟶ Spec (.of k)} (h : IsPullback fst snd f g) (ha : Nat.card k = p ^ a)
   (T : Equivariant (Scheme.partialFrobenius h ha))
-
-/-- **An equivariant cover over a geometric point of the second factor.** Let `T` be a finite étale
-cover of `X ×_k Y` equivariant for the partial Frobenius `id × Frob_Y`, and `c` a geometric point of
-`Y`. There is a finite étale cover `U₀` of `X` with `T ×_Y c ≅ U₀ ×_k c` over `X`, compatibly with
-the partial Frobenius. The isomorphism is given by the cartesian square of `δ`. -/
-theorem exists_isPullback_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
-    (c : Spec (.of Ω) ⟶ Y) :
-    ∃ U₀ : FiniteEtaleScheme X, ∀ {R : Scheme.{u}} {pr₁ : R ⟶ U₀.obj.left} {pr₂ : R ⟶ Spec (.of Ω)}
-      (hR : IsPullback pr₁ pr₂ (U₀.obj.hom ≫ f) (c ≫ g)), ∃ δ : R ⟶ T.cover.obj.left,
-        δ ≫ T.cover.obj.hom ≫ fst = pr₁ ≫ U₀.obj.hom ∧
-        IsPullback δ pr₂ (T.cover.obj.hom ≫ snd) c ∧
-        Scheme.partialFrobenius hR ha ≫ δ = δ ≫ T.act := by
-  -- the restriction of `T` to `X × Spec Ω`
-  let hQ := IsPullback.of_hasPullback f (c ≫ g)
-  let q : Limits.pullback f (c ≫ g) ⟶ P := h.lift (pullback.fst _ _) (pullback.snd _ _ ≫ c) (by
-    rw [Category.assoc, pullback.condition])
-  have hq₁ : q ≫ fst = pullback.fst _ _ := h.lift_fst _ _ _
-  have hq₂ : q ≫ snd = pullback.snd _ _ ≫ c := h.lift_snd _ _ _
-  have hq := Scheme.partialFrobenius_naturality h ha hQ (hq₁.trans (Category.comp_id _).symm) hq₂
-  have := isEquivalence_pullbackEquivariant_partialFrobenius hQ ha
-  obtain ⟨U₀, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
-    (F := pullbackEquivariant _ (Scheme.partialFrobenius_fst hQ ha)) ((baseChange q hq).obj T)
-  refine ⟨U₀, fun {R pr₁ pr₂} hR ↦ ?_⟩
-  -- the isomorphism `e` on underlying schemes
-  let e' : Limits.pullback U₀.obj.hom (pullback.fst f (c ≫ g)) ⟶
-      Limits.pullback T.cover.obj.hom q :=
-    e.hom.hom.hom.left
-  have : IsIso e' := inferInstanceAs (IsIso (((forget _) ⋙ (finiteEtaleSchemeProperty _).ι ⋙
-    Over.forget _).map e.hom))
-  have he' : e' ≫ pullback.snd _ _ = pullback.snd _ _ := Over.w e.hom.hom.hom
-  have hact : pullback.mapSnd U₀.obj.hom _ _ _ (Scheme.partialFrobenius_fst hQ ha) ≫ e' =
-      e' ≫ pullback.map _ _ _ _ T.act _ _ T.act_hom.symm hq.symm := e.hom.comm
-  have h' := (IsPullback.of_hasPullback U₀.obj.hom (pullback.fst f (c ≫ g))).paste_vert hQ
-  let ρ := hR.isoIsPullback _ _ h'
-  have hρ₁ : ρ.hom ≫ pullback.fst _ _ = pr₁ := hR.isoIsPullback_hom_fst _ _ h'
-  have hρ₂ : ρ.hom ≫ pullback.snd _ _ ≫ pullback.snd _ _ = pr₂ := hR.isoIsPullback_hom_snd _ _ h'
-  refine ⟨ρ.hom ≫ e' ≫ pullback.fst _ _, ?_, ?_, ?_⟩
-  · simp only [Category.assoc]
-    rw [pullback.condition_assoc, reassoc_of% he', hq₁, ← pullback.condition, reassoc_of% hρ₁]
-  · have hsq : IsPullback q (pullback.snd _ _) snd c := .of_right
-      (by rw [hq₁]; exact hQ.flip.flip) hq₂ h
-    have h₁ : IsPullback (ρ.hom ≫ e') pr₂ (pullback.snd _ _ ≫ pullback.snd _ _) (𝟙 _) :=
-      .of_horiz_isIso ⟨by rw [Category.assoc, reassoc_of% he', hρ₂, Category.comp_id]⟩
-    simpa using h₁.paste_horiz ((IsPullback.of_hasPullback T.cover.obj.hom q).paste_vert hsq)
-  · have h₁ := Scheme.partialFrobenius_naturality h' ha hR (φ := ρ.hom) (u := 𝟙 _) (v := 𝟙 _)
-      (by simp [hρ₁]) (by simp [hρ₂])
-    rw [Scheme.partialFrobenius_paste_vert hQ] at h₁
-    simp only [Category.assoc]
-    rw [reassoc_of% h₁, reassoc_of% hact, pullback.map, pullback.lift_fst]
-
-/-- **An equivariant cover over a geometric point of the first factor.** Let `T` be a finite étale
-cover of `X ×_k Y` equivariant for the partial Frobenius `id × Frob_Y`, and `c` a geometric point of
-`X`. There is a finite étale cover `V` of `Y` with `T ×_X c ≅ c ×_k V` over `Y`, compatibly with the
-partial Frobenius. The isomorphism is given by the cartesian square of `ε`. -/
-theorem exists_isPullback_fst_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
-    (c : Spec (.of Ω) ⟶ X) :
-    ∃ V : FiniteEtaleScheme Y, ∀ {R : Scheme.{u}} {pr₁ : R ⟶ Spec (.of Ω)} {pr₂ : R ⟶ V.obj.left}
-      (hR : IsPullback pr₁ pr₂ (c ≫ f) (V.obj.hom ≫ g)), ∃ ε : R ⟶ T.cover.obj.left,
-        ε ≫ T.cover.obj.hom ≫ snd = pr₂ ≫ V.obj.hom ∧
-        IsPullback ε pr₁ (T.cover.obj.hom ≫ fst) c ∧
-        Scheme.partialFrobenius hR ha ≫ ε = ε ≫ T.act := by
-  obtain ⟨V, hV⟩ := exists_isPullback_of_isAlgClosed h.flip ha
-    ((partialFrobeniusFlipEquivalence h ha).functor.obj T) c
-  refine ⟨V, fun {R pr₁ pr₂} hR ↦ ?_⟩
-  obtain ⟨(ε : R ⟶ T.cover.obj.left), hε₁, hε₂, hε₃⟩ := hV hR.flip
-  have hsq : ε ≫ T.cover.obj.hom ≫ fst = pr₁ ≫ c := hε₂.w
-  refine ⟨ε, hε₁, hε₂, T.comp_act_eq_of_comp_complementAct_eq _ ε ?_ hε₃
-    ((Scheme.partialFrobenius_comp_partialFrobenius_flip hR ha).trans
-      (Scheme.qPowerFrobenius_eq_iterated ..))⟩
-  rw [← Category.assoc ε]
-  exact Scheme.partialFrobenius_naturality h ha hR (u := c) (v := V.obj.hom)
-    (by rw [Category.assoc, hsq]) (by rw [Category.assoc]; exact hε₁)
 
 /-- **Extension over a point of the second factor.** Let `ε` be an equivariant morphism from
 `A ×_k V` to `T`, where `A` lies over `U` and `V` over `Y`. Let `b` be a point of `V` over the point
@@ -359,12 +285,12 @@ private theorem exists_comp_eq_of_pullback_fromGenericPointScheme [IsNormalSchem
     (hτ : τ ≫ T.cover.obj.hom = pullback.snd _ _ ≫ q) (hFτ : F ≫ τ = τ ≫ T.act) :
     ∃ β : S ⟶ T.cover.obj.left, β ≫ T.cover.obj.hom = q ∧
       Scheme.partialFrobenius hS ha ≫ β = β ≫ T.act ∧ pullback.snd _ _ ≫ β = τ := by
-  obtain ⟨β, ⟨hβ, hβτ⟩, -⟩ := Scheme.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq
-    (pr₂ ≫ v) T.cover.obj.hom q τ hτ
+  obtain ⟨β, ⟨hβ, hβτ⟩, -⟩ := (pr₂ ≫ v).existsUnique_pullback_snd_fromGenericPointScheme_comp_eq
+    T.cover.obj.hom q τ hτ
   have hq := Scheme.partialFrobenius_naturality h ha hS hq₁ hq₂
   refine ⟨β, hβ, ?_, hβτ⟩
-  refine (Scheme.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq
-    (pr₂ ≫ v) T.cover.obj.hom (Scheme.partialFrobenius hS ha ≫ q) (τ ≫ T.act) ?_).unique
+  refine ((pr₂ ≫ v).existsUnique_pullback_snd_fromGenericPointScheme_comp_eq
+    T.cover.obj.hom (Scheme.partialFrobenius hS ha ≫ q) (τ ≫ T.act) ?_).unique
       ⟨by rw [Category.assoc, hβ], ?_⟩ ⟨?_, by rw [reassoc_of% hβτ]⟩
   · rw [Category.assoc, act_hom, reassoc_of% hτ, hq]
   · rw [← reassoc_of% hF, hβτ, hFτ]
@@ -427,7 +353,7 @@ private theorem exists_comp_eq_of_genericFibre [IsNormalScheme Y]
     have H : IsPullback w (pullback.snd _ _) r₂ (pullback.snd Y.fromGenericPointScheme v) :=
       .flip <| .of_bot (by rw [hw₁]; exact (IsPullback.of_hasPullback _ _).flip) hw₂.symm hR.flip
     exact .of_isPullback_of_isOpenMap H.flip r₂.isOpenMap
-  refine ext_of_isDominant_of_formallyUnramified T.cover.obj.hom ?_ w ?_
+  refine ext_of_isDominant_of_isSeparated_of_formallyUnramified T.cover.obj.hom ?_ w ?_
   · rw [Category.assoc, hβ]
     apply h.hom_ext
     · rw [Category.assoc, Category.assoc, hq₁, reassoc_of% hj₁, hε₁]
@@ -465,7 +391,7 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
     rw [irreducibleComponents_eq_singleton]
     infer_instance
   -- the covers `U₀` and `V` given by `T` over `c` and over `x`, and `U` dominating `U₀`
-  obtain ⟨U₀, hU₀⟩ := exists_isPullback_of_isAlgClosed h ha T c
+  obtain ⟨U₀, hU₀⟩ := exists_isPullback_snd_of_isAlgClosed h ha T c
   obtain ⟨V, hV⟩ := exists_isPullback_fst_of_isAlgClosed h ha T x
   obtain ⟨δ, hδ₁, hδ₂, hδ₃⟩ := hU₀ (.of_hasPullback _ _)
   let hR := IsPullback.of_hasPullback (x ≫ f) (V.obj.hom ≫ g)

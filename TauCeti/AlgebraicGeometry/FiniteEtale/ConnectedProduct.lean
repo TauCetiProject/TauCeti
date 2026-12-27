@@ -110,20 +110,11 @@ theorem ext_of_partialFrobenius_comp_eq_comp_act [PreconnectedSpace X] {S : Sche
     [IsDominant (q ≫ snd)] (hq : q ≫ u = q ≫ v) : u = v := by
   obtain ⟨E, hE, hEq⟩ :=
     AlgebraicGeometry.exists_isClopen_forall_comp_eq_iff_range_subset T.cover.obj.hom huv
-  have hmem (x : P) {W : Scheme.{u}} (t : W ⟶ P) (ht : Set.range t = {x}) :
-      x ∈ E ↔ t ≫ u = t ≫ v := by rw [hEq, ht, Set.singleton_subset_iff]
-  have hstable : Scheme.partialFrobenius h ha ⁻¹' E = E := by
-    ext x
-    let t := P.fromSpecResidueField x
-    have ht : Set.range (t ≫ Scheme.partialFrobenius h ha) = {Scheme.partialFrobenius h ha x} := by
-      rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, P.range_fromSpecResidueField,
-        Set.image_singleton]
-    rw [Set.mem_preimage, hmem _ _ ht, hmem x t (P.range_fromSpecResidueField x), Category.assoc,
-      Category.assoc, hu, hv]
-    refine ⟨fun H ↦ T.isPullback.hom_ext (by simpa using H) (by simp [huv]), fun H ↦ ?_⟩
-    rw [reassoc_of% H]
-  obtain ⟨W₀, hW, rfl⟩ := (Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff h.flip ha).mp
-    ⟨hE, (Scheme.partialFrobenius_flip_preimage_eq_self_iff h ha).mpr hstable⟩
+  have hstable : Scheme.partialFrobenius h ha ⁻¹' E = E :=
+    AlgebraicGeometry.preimage_eq_self_of_forall_comp_eq_iff_range_subset hEq hu hv
+      fun t H ↦ T.isPullback.hom_ext (by simpa using H) (by simp [huv])
+  obtain ⟨W₀, hW, rfl⟩ :=
+    (Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff_snd h ha).mp ⟨hE, hstable⟩
   have hW₀ : W₀ = Set.univ := by
     refine hW.isClosed.closure_eq.symm.trans ((q ≫ snd).denseRange.mono ?_).closure_eq
     rintro _ ⟨w, rfl⟩
@@ -174,15 +165,12 @@ theorem isIso_of_isPullback_comp {V : FiniteEtaleScheme Y}
   have : IsFinite γ := MorphismProperty.of_isPullback hγ.flip inferInstance
   have : Etale γ := MorphismProperty.of_isPullback hγ.flip inferInstance
   let S' : Equivariant (Scheme.partialFrobenius h ha) :=
-    { cover := ⟨Over.mk γ, (finiteEtaleSchemeProperty_iff _).mpr ⟨‹_›, ‹_›⟩⟩
+    { cover := ofHom γ
       act := Scheme.partialFrobenius hS ha
-      isPullback := Scheme.isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius h ha γ
-        (Scheme.partialFrobenius_naturality h ha hS (hγ₁.trans (Category.comp_id _).symm) hγ₂)
-        (Scheme.partialFrobenius_comm hS ha) (by
-          rw [Scheme.partialFrobenius_comp_partialFrobenius_flip]
-          congr 1
-          rw [reassoc_of% hγ₁]) }
-  let α : S' ⟶ T := { hom := ObjectProperty.homMk (Over.homMk β rfl), comm := hβ₃ }
+      isPullback := Scheme.isPullback_partialFrobenius_of_etale h ha hS (π := γ)
+        (hγ₁.trans (Category.comp_id _).symm) hγ₂ }
+  obtain ⟨α, hα⟩ : ∃ α : S' ⟶ T, α.hom.hom.left = β :=
+    ⟨{ hom := ObjectProperty.homMk (Over.homMk β rfl), comm := hβ₃ }, rfl⟩
   -- over `W = A × Y` both `S` and `T` become `R`
   let W := Limits.pullback fst y
   let x : W ⟶ P := pullback.fst _ _
@@ -195,27 +183,14 @@ theorem isIso_of_isPullback_comp {V : FiniteEtaleScheme Y}
     .of_bot (by rwa [hω₂]) (by rw [Category.assoc, hω₁]) hW
   have : Surjective (x ≫ snd) :=
     MorphismProperty.of_isPullback (hW.flip.paste_vert h.flip.flip) inferInstance
-  have hiso : IsIso ((TauCeti.FiniteEtaleScheme.pullback x).map α.hom) := by
-    let m : Limits.pullback γ x ⟶ Limits.pullback T.cover.obj.hom x :=
-      pullback.lift (pullback.fst _ _ ≫ β) (pullback.snd _ _)
-        (by rw [Category.assoc, pullback.condition])
-    have hm : m = h₁.isoPullback.inv ≫ h₂.isoPullback.hom := by
-      rw [Iso.eq_inv_comp]
-      apply pullback.hom_ext <;> simp [m]
-    have hα : ((Over.pullback x).map α.hom.hom).left = m := Over.pullback_map_left x ..
-    have hα' : IsIso ((Over.pullback x).map α.hom.hom).left := by rw [hα, hm]; infer_instance
-    -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
-    have : IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map
-        ((TauCeti.FiniteEtaleScheme.pullback x).map α.hom)) := hα'
-    exact isIso_of_reflects_iso _ ((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W)
+  have : IsIso ((TauCeti.FiniteEtaleScheme.pullback x).map α.hom) :=
+    isIso_pullback_map_of_isPullback x α.hom h₁ (by rwa [hα])
   have := isIso_of_isIso_pullback_map_of_forall_exists α x fun C hC hCφ ⟨c, hc⟩ ↦ by
-    obtain ⟨D, -, rfl⟩ := (Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff h.flip ha).mp
-      ⟨hC, (Scheme.partialFrobenius_flip_preimage_eq_self_iff h ha).mpr hCφ⟩
+    obtain ⟨D, -, rfl⟩ :=
+      (Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff_snd h ha).mp ⟨hC, hCφ⟩
     obtain ⟨w, hw⟩ := (x ≫ snd).surjective (snd c)
     exact ⟨w, by simpa [← hw] using hc⟩
-  -- By definition `β` is the image of `α` under the functor to schemes.
-  exact inferInstanceAs (IsIso (((forget _) ⋙ (finiteEtaleSchemeProperty _).ι ⋙
-    Over.forget _).map α))
+  exact hα ▸ isIso_hom_left α
 
 omit [PreconnectedSpace X] [PreconnectedSpace Y] in
 /-- **External products are recognised over one point.** Let `U` be connected, `V` a finite étale

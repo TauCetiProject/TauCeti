@@ -56,8 +56,9 @@ All in the namespace `AlgebraicGeometry`:
 * `Scheme.le_isoLocus_fromNormalization_fromGenericPointScheme` and
   `Scheme.isIso_fromNormalization_fromGenericPointScheme`: the normalization is an isomorphism over
   every open that is a normal scheme, so a normal scheme is its own normalization.
-* `Scheme.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq`: for `S` smooth over a normal
-  scheme, morphisms from `S` to an integral scheme extend uniquely from the generic fibres.
+* `Scheme.Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq`: for `S` smooth over a
+  normal scheme, morphisms from `S` over `P` to a scheme integral over `P` extend uniquely from the
+  generic fibres.
 * `Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`: a finite
   normalization is an isomorphism near `x` exactly when `X` is normal at `x`.
 * `Scheme.isModification_fromNormalization_fromGenericPointScheme`: the finite
@@ -221,12 +222,12 @@ instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
 
 end QuasiCompact
 
-/-- **Morphisms to integral schemes extend from the generic fibre.** Let `Y` be a normal scheme and
-`s : S ⟶ Y` smooth. A morphism to a scheme `T` integral over `P`, defined on the fibres of `S` over
-the generic points of `Y` and lying over a morphism `q : S ⟶ P`, extends uniquely to a morphism
-`S ⟶ T` over `q`. Indeed `S` is its own normalization in these fibres, since normalization commutes
-with smooth base change. -/
-theorem existsUnique_pullback_snd_fromGenericPointScheme_comp_eq {Y S T P : Scheme.{u}}
+/-- **Morphisms to schemes integral over the base extend from the generic fibre.** Let `Y` be a
+normal scheme and `s : S ⟶ Y` smooth. A morphism to a scheme `T` integral over `P`, defined on the
+fibres of `S` over the generic points of `Y` and lying over a morphism `q : S ⟶ P`, extends uniquely
+to a morphism `S ⟶ T` over `q`. Indeed `S` is its own normalization in these fibres, since
+normalization commutes with smooth base change. -/
+theorem Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq {Y S T P : Scheme.{u}}
     [IsNormalScheme Y] [QuasiCompact Y.fromGenericPointScheme] (s : S ⟶ Y) [Smooth s] (t : T ⟶ P)
     [IsIntegralHom t] (q : S ⟶ P) (τ : pullback Y.fromGenericPointScheme s ⟶ T)
     (hτ : τ ≫ t = pullback.snd _ _ ≫ q) :
