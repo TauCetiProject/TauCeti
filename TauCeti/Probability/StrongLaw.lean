@@ -17,6 +17,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 
 /-!
 # Laws of large numbers
@@ -69,6 +70,9 @@ law then controls the averages over these corners.
 * `TauCeti.Probability.strong_law_ae_real_of_lintegral_eq_top` — real i.i.d. averages diverge
   almost surely to `+∞` when the positive part has infinite extended mean and the negative part
   finite extended mean; pairwise independence suffices.
+* `TauCeti.Probability.strong_law_ae_lintegral` — the averages of pairwise independent, identically
+  distributed variables with values in `[0, ∞]` converge almost surely to their common lower
+  integral, finite or not.
 * `TauCeti.Probability.ae_tendsto_sum_atTop_of_integral_pos` and
   `TauCeti.Probability.ae_tendsto_sum_atBot_of_integral_neg` — a random walk with pairwise
   independent, identically distributed real increments of positive (negative) mean tends almost
@@ -358,6 +362,64 @@ theorem strong_law_ae_real_of_lintegral_eq_top (X : ℕ → Ω → ℝ)
     _ = X i ω := max_zero_sub_max_neg_zero_eq_self _
 
 end InfiniteMean
+
+section Lintegral
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ≥0∞}
+
+/-- The strong law for variables with values in `[0, ∞]` and a finite lower integral. -/
+private theorem strong_law_ae_lintegral_of_ne_top
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hfin : ∫⁻ ω, X 0 ω ∂μ ≠ ∞) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, X i ω) atTop
+      (𝓝 (∫⁻ ω, X 0 ω ∂μ)) := by
+  have hX := (hid 0).aemeasurable_fst
+  have hlt : ∀ᵐ ω ∂μ, ∀ i, X i ω < ∞ := ae_all_iff.2 fun i ↦
+    ae_lt_top' (hid i).aemeasurable_fst ((hid i).lintegral_eq.trans_ne hfin)
+  filter_upwards [strong_law_ae_real (fun i ω ↦ (X i ω).toReal)
+    (integrable_toReal_of_lintegral_ne_top hX hfin)
+    (fun i j hij ↦ (hindep hij).comp ENNReal.measurable_toReal ENNReal.measurable_toReal)
+    (fun i ↦ (hid i).comp ENNReal.measurable_toReal), hlt] with ω hω hωlt
+  rw [integral_toReal hX (hlt.mono fun ω h ↦ h 0)] at hω
+  have h := ENNReal.tendsto_ofReal hω
+  rw [ENNReal.ofReal_toReal hfin] at h
+  refine h.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
+  rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ ENNReal.toReal_nonneg]
+  simp only [ENNReal.ofReal_toReal (hωlt _).ne]
+  rw [mul_comm, div_eq_mul_inv]
+
+/-- **The strong law of large numbers for `[0, ∞]`-valued variables.** The averages of pairwise
+independent, identically distributed variables converge almost surely to their common lower
+integral, which may be infinite. The variables may take the value `∞`.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+3e9c56282aa894f8ba05cd008cd6d399a2104501, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/StrongLawLintegral.lean`. -/
+theorem strong_law_ae_lintegral [IsFiniteMeasure μ]
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, X i ω) atTop
+      (𝓝 (∫⁻ ω, X 0 ω ∂μ)) := by
+  rcases ne_or_eq (∫⁻ ω, X 0 ω ∂μ) ∞ with hfin | htop
+  · exact strong_law_ae_lintegral_of_ne_top hindep hid hfin
+  -- Apply the finite case to the truncations `min X K`, whose integrals increase to `∞`.
+  have hm (K : ℕ) : Measurable fun x : ℝ≥0∞ ↦ min x K := measurable_id.min measurable_const
+  have hK (K : ℕ) : ∫⁻ ω, min (X 0 ω) K ∂μ ≠ ∞ :=
+    ((lintegral_mono fun _ ↦ min_le_right _ _).trans_lt
+      (by simpa using ENNReal.mul_lt_top (ENNReal.natCast_lt_top K) (measure_lt_top μ _))).ne
+  have hlim := (tendsto_lintegral_min_atTop (f := X 0) (μ := μ)).comp tendsto_natCast_atTop_atTop
+  rw [htop] at hlim ⊢
+  filter_upwards [ae_all_iff.2 fun K : ℕ ↦ strong_law_ae_lintegral_of_ne_top
+    (X := fun i ω ↦ min (X i ω) K) (fun i j hij ↦ (hindep hij).comp (hm K) (hm K))
+    (fun i ↦ (hid i).comp (hm K)) (hK K)] with ω hω
+  refine ENNReal.tendsto_nhds_top fun b ↦ ?_
+  obtain ⟨K, hK⟩ := (hlim.eventually (lt_mem_nhds (ENNReal.natCast_lt_top b))).exists
+  refine ((hω K).eventually_const_lt hK).mono fun n hn ↦ hn.trans_le ?_
+  gcongr
+  exact min_le_left _ _
+
+end Lintegral
 
 section Drift
 
