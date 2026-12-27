@@ -124,6 +124,8 @@ def serreTensorOfSplittingBalancedHom :
     BalancedHom ρ M (CommGrp.mk (serreTensorOfSplitting ρ h).toOver) :=
   .ofSplitting ρ f (A.powBicone n) (serreTensorOfSplittingπ ρ h)
 
+/-- The value at `m` of the balanced map of a splitting is the homomorphism `x ↦ (f i m · x)` from
+`A` to `Aⁿ`, followed by the retraction. -/
 theorem serreTensorOfSplittingBalancedHom_val_apply (m : M) :
     (serreTensorOfSplittingBalancedHom ρ h).val m =
       (∑ i, (ρ (f i m)).asHom ≫ (A.powBicone n).ι i) ≫ serreTensorOfSplittingπ ρ h :=
@@ -136,7 +138,8 @@ theorem serreTensorOfSplittingBalancedHom_val_apply_comp_ι_comp_powProj (m : M)
     (serreTensorOfSplittingBalancedHom ρ h).val m ≫ serreTensorOfSplittingι ρ h ≫
       homEquivCommGrp _ _ (A.powProj i) = (ρ (f i m)).asHom :=
   BalancedHom.ofSplitting_val_apply_comp_π h (A.powBiconeIsBilimit n)
-    ((serreTensorOfSplittingπ_comp_ι ρ h).trans (congrArg End.asHom (powMatrixAction_apply ρ _))) m i
+    ((serreTensorOfSplittingπ_comp_ι ρ h).trans
+      (congrArg End.asHom (powMatrixAction_apply ρ _))) m i
 
 /-- The balanced map of a splitting is universal. -/
 theorem isUniversal_serreTensorOfSplittingBalancedHom :
@@ -249,7 +252,8 @@ theorem serreTensorPointsEquivHomDual_comp {T T' : (Over S)ᵒᵖ} (t : T ⟶ T'
   obtain ⟨z, hz⟩ := (serreTensorPointsEquiv ρ M T).surjective (.ofMul y)
   have h : Additive.ofMul (t.unop ≫ y) = serreTensorPointsEquiv ρ M T'
       (BalancedTensorProduct.lTensor ℤ M ((CommGrp.pointsModule ρ).map t).hom z) :=
-    Additive.toMul.injective <| by rw [toMul_serreTensorPointsEquiv_map, hz, toMul_ofMul, toMul_ofMul]
+    Additive.toMul.injective <| by
+      rw [toMul_serreTensorPointsEquiv_map, hz, toMul_ofMul, toMul_ofMul]
   rw [h, ← hz]
   ext φ
   clear hz h

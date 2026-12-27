@@ -16,8 +16,8 @@ Let `R` act on an object `X` of a preadditive category through `ρ : R →+* End
 finite projective right `R`-module. Choose vectors `v i` and linear forms `f i` with
 `x = ∑ i, v i · f i x` for all `x`; equivalently, `x ↦ (f i x)` embeds `M` in `Rⁿ` with the
 retraction `(r i) ↦ ∑ i, v i · r i`. The corresponding projector on `Rⁿ` is the matrix
-`(f i (v j))` (`TauCeti.BimoduleRightDual.projector`). If the endomorphism of `Xⁿ` with this matrix splits through an object `P`, then `P`
-is the tensor product `M ⊗_R X`.
+`(f i (v j))` (`TauCeti.BimoduleRightDual.projector`). If the endomorphism of `Xⁿ` with this matrix
+splits through an object `P`, then `P` is the tensor product `M ⊗_R X`.
 
 Whether a balanced map out of `M` is universal is then an equational condition
 (`CategoryTheory.Preadditive.BalancedHom.isUniversal_iff_exists_sum_eq_id`), so it is preserved by
@@ -146,7 +146,7 @@ theorem isUniversal_ofSplitting (h : ∀ x, ∑ i, op (f i x) • v i = x) (hb :
     {s : P ⟶ b.pt} {r : b.pt ⟶ P} (hsr : s ≫ r = 𝟙 P)
     (hrs : r ≫ s = (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom) :
     (ofSplitting ρ f b r).IsUniversal := by
-  refine isUniversal_of_sum_eq_id h (fun i ↦ s ≫ b.π i) 
+  refine isUniversal_of_sum_eq_id h (fun i ↦ s ≫ b.π i)
     (fun i m ↦ ofSplitting_val_apply_comp_π h hb hrs m i) ?_
   have hs : ∑ i, b.π i ≫ ∑ j, (ρ (f j (v i))).asHom ≫ b.ι j =
       (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom := by

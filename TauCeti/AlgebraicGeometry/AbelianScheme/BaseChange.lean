@@ -100,9 +100,9 @@ theorem mapCommGrp_map_comp_eq_comp_of_eq {C D : AbelianScheme S} [IsCommMonObj 
         ((Over.pullback s).mapCommGrp.map a) ((Over.pullback s).mapCommGrp.map b) =
       CategoryStruct.comp (Y := CommGrp.mk (C.baseChange s).toOver)
         ((Over.pullback s).mapCommGrp.map c) ((Over.pullback s).mapCommGrp.map d) :=
-  -- `CommGrp.mk (A.baseChange s).toOver` is `(Over.pullback s).mapCommGrp.obj (CommGrp.mk A.toOver)`
-  -- by definition (`commGrpMk_baseChange_toOver`), but not reducibly, so `rw` with
-  -- `Functor.map_comp` does not apply to these composites.
+  -- `CommGrp.mk (A.baseChange s).toOver` is the image of `CommGrp.mk A.toOver` under
+  -- `(Over.pullback s).mapCommGrp` by definition (`commGrpMk_baseChange_toOver`), but not
+  -- reducibly, so `rw` with `Functor.map_comp` does not apply to these composites.
   (Functor.map_comp _ _ _).symm.trans
     ((congrArg (Over.pullback s).mapCommGrp.map h).trans (Functor.map_comp _ _ _))
 

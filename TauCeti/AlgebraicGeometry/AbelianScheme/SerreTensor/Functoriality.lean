@@ -247,8 +247,8 @@ def serreTensorIsoIdentity [Subsingleton M] : serreTensor ρ M ≅ identity S :=
 
 /-! ### Products
 
-In the next proofs, the point of `prodBicone A B` is `A.prod B` by definition, and its projections are
-`prod.fst A B` and `prod.snd A B` (`prodBicone_fst`, `prodBicone_snd`). -/
+In the next proofs, the point of `prodBicone A B` is `A.prod B` by definition, and its projections
+are `prod.fst A B` and `prod.snd A B` (`prodBicone_fst`, `prodBicone_snd`). -/
 
 variable (M M') in
 /-- **The Serre tensor of a direct sum of modules is a product**:
@@ -305,7 +305,7 @@ theorem serreTensorProdIso_hom_fst :
       serreTensorMap τ ρ (.id : M →ₗ[Rᵐᵒᵖ] M) (prod.fst A A') hfst :=
   serreTensor_hom_ext fun m ↦ by
     exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
-      ((BalancedHom.biprod_val_apply_comp_fst hfst hsnd _ _ (prodBicone _ _) m).trans 
+      ((BalancedHom.biprod_val_apply_comp_fst hfst hsnd _ _ (prodBicone _ _) m).trans
         (serreTensorBalancedHom_comp_map .id _ hfst m).symm)
 
 /-- The second component of `M ⊗_R (A ×_S A') ≅ (M ⊗_R A) ×_S (M ⊗_R A')` is induced by the second
@@ -316,7 +316,7 @@ theorem serreTensorProdIso_hom_snd :
       serreTensorMap τ ρ' (.id : M →ₗ[Rᵐᵒᵖ] M) (prod.snd A A') hsnd :=
   serreTensor_hom_ext fun m ↦ by
     exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
-      ((BalancedHom.biprod_val_apply_comp_snd hfst hsnd _ _ (prodBicone _ _) m).trans 
+      ((BalancedHom.biprod_val_apply_comp_snd hfst hsnd _ _ (prodBicone _ _) m).trans
         (serreTensorBalancedHom_comp_map .id _ hsnd m).symm)
 
 end ProdObject

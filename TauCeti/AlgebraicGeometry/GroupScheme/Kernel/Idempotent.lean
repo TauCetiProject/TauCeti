@@ -21,8 +21,8 @@ is idempotent, then this kernel is a retract of `G`, through `e`.
 
 * `TauCeti.GroupScheme.oneSub`: the homomorphism `1 - e`, which is `x ↦ x / e x` on points
   (`TauCeti.GroupScheme.comp_oneSub_hom_hom`).
-* `TauCeti.GroupScheme.kernelOneSubRetract`: for an idempotent `e`, the kernel of `1 - e` as a retract
-  of `G`, with retraction `e`.
+* `TauCeti.GroupScheme.kernelOneSubRetract`: for an idempotent `e`, the kernel of `1 - e` as a
+  retract of `G`, with retraction `e`.
 -/
 
 public section

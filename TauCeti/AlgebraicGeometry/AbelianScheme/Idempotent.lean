@@ -96,7 +96,7 @@ by `e`. -/
 theorem exists_comp_ofIdempotentι_iff {T : Over S} (x : T ⟶ A.toOver) :
     (∃ y : T ⟶ (ofIdempotent A e he).toOver, y ≫ (ofIdempotentι A e he).hom.hom.hom = x) ↔
       x ≫ e.asHom.hom.hom.hom = x :=
-  (exists_comp_kernel_ι_hom_iff (f := oneSub e) x).trans 
+  (exists_comp_kernel_ι_hom_iff (f := oneSub e) x).trans
     (comp_oneSub_hom_hom_eq_one_iff (e := e) x)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

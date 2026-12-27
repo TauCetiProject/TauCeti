@@ -26,9 +26,9 @@ object with its action. For abelian schemes this is the Serre tensor constructio
 
 * `CategoryTheory.Preadditive.balancedHom ρ M Y`: the additive group of balanced maps from `M` to
   `X ⟶ Y`, and `CategoryTheory.Preadditive.BalancedHom ρ M Y`, the type of its elements.
-* `CategoryTheory.Preadditive.BalancedHom.postcomp`, `CategoryTheory.Preadditive.BalancedHom.precomp`:
-  the action of morphisms out of `Y`, and of pairs of a linear map of modules and an equivariant
-  morphism of objects.
+* `CategoryTheory.Preadditive.BalancedHom.postcomp` and
+  `CategoryTheory.Preadditive.BalancedHom.precomp`: the action of morphisms out of `Y`, and of pairs
+  of a linear map of modules and an equivariant morphism of objects.
 * `CategoryTheory.Preadditive.BalancedHom.functorMap`: the image of a balanced map under an additive
   functor.
 * `CategoryTheory.Preadditive.BalancedHom.IsUniversal`: universal balanced maps.

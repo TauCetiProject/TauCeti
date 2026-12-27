@@ -51,7 +51,6 @@ theorem pointsPostcomp_apply {T : C} (g : G ⟶ H) (x : Additive (T ⟶ G.X)) :
     pointsPostcomp T g x = .ofMul (x.toMul ≫ g.hom.hom.hom) :=
   (rfl)
 
-@[simp]
 theorem pointsPostcomp_id {T : C} (x : Additive (T ⟶ G.X)) : pointsPostcomp T (𝟙 G) x = x :=
   Additive.toMul.injective <| by simp
 
