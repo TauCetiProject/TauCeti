@@ -73,12 +73,6 @@ theorem map_restrictAffine_injOn_currentInvariants [FiniteDimensional K L]
       (currentInvariants (lieModuleDerivation K L (Dual K L))) :=
   map_injOn_currentInvariants t.isGenericallyTransversal_restrictAffine
 
-omit [CharZero K] in
-/-- The values of the inclusion of the invariants are killed by the coadjoint action. -/
-private theorem lieModuleDerivation_val_lieInvariants (x : L) (p : lieInvariants K L (Dual K L)) :
-    lieModuleDerivation K L (Dual K L) x ((lieInvariants K L (Dual K L)).val p) = 0 := by
-  rw [Subalgebra.val_apply, mem_lieInvariants.1 p.property x]
-
 variable [IsKilling K L]
 
 /-- As an algebra map, the isomorphism of Kostant's slice theorem is the composite of the inclusion
@@ -109,7 +103,7 @@ theorem currentInvariants_dual_eq_range_map (t : IsSl2Triple h e f)
       (HasseSchmidtAlgebra.map (lieInvariants K L (Dual K L)).val : ArcAlgebra K _ →ₐ[K] _).range :=
   have : FiniteDimensional K L := TauCeti.finite_of_isKilling
   ArcAlgebra.currentInvariants_eq_range_map t.isGenericallyTransversal_restrictAffine
-    lieModuleDerivation_val_lieInvariants (t.bijective_restrictAffine_comp_val he).surjective
+    (fun x p ↦ by simp) (t.bijective_restrictAffine_comp_val he).surjective
 
 /-- A function on the arcs of the adjoint quotient is determined by the function that it induces on
 the arcs of `L`: if `L` has nondegenerate Killing form and an `sl₂` triple `(h, e, f)` with `e`
@@ -130,7 +124,7 @@ def currentInvariantsEquivSlodowySlice (t : IsSl2Triple h e f) (he : IsCentraliz
       ArcAlgebra K (_root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f)))) :=
   have : FiniteDimensional K L := TauCeti.finite_of_isKilling
   (currentInvariantsEquiv t.isGenericallyTransversal_restrictAffine
-      (lieInvariants K L (Dual K L)).val lieModuleDerivation_val_lieInvariants
+      (lieInvariants K L (Dual K L)).val (fun x p ↦ by simp)
       (t.bijective_restrictAffine_comp_val he)).symm.trans
     (HasseSchmidtAlgebra.mapEquiv ⊤ (t.lieInvariantsEquivSlodowySlice he))
 
@@ -145,7 +139,7 @@ theorem currentInvariantsEquivSlodowySlice_apply (t : IsSl2Triple h e f)
         (G : ArcAlgebra K (_root_.SymmetricAlgebra K (Dual K L))) := by
   have : FiniteDimensional K L := TauCeti.finite_of_isKilling
   obtain ⟨F, rfl⟩ := (currentInvariantsEquiv t.isGenericallyTransversal_restrictAffine
-    (lieInvariants K L (Dual K L)).val lieModuleDerivation_val_lieInvariants
+    (lieInvariants K L (Dual K L)).val (fun x p ↦ by simp)
     (t.bijective_restrictAffine_comp_val he)).surjective G
   simp [currentInvariantsEquivSlodowySlice, coe_lieInvariantsEquivSlodowySlice,
     HasseSchmidtAlgebra.map_comp]

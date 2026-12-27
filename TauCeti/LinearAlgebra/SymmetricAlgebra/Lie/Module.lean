@@ -219,6 +219,12 @@ theorem mem_lieInvariants {p : S} :
     p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 := by
   simp [lieInvariants, Algebra.mem_iInf]
 
+/-- The action of `L` kills the invariants. -/
+@[simp]
+theorem lieModuleDerivation_coe_lieInvariants (x : L) (p : lieInvariants R L M) :
+    lieModuleDerivation R L M x p = 0 :=
+  mem_lieInvariants.1 p.property x
+
 /-- The invariants of `S(M)` are the vectors of the Lie module `S(M)` killed by `L`. -/
 theorem mem_lieInvariants_iff_mem_maxTrivSubmodule {p : S} :
     p ∈ lieInvariants R L M ↔ p ∈ LieModule.maxTrivSubmodule R L S := by

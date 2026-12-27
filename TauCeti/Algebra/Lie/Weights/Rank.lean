@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.Rank
 import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.Algebra.Lie.CartanExists
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.Algebra.Lie.AdjointAction.RootExponential
@@ -21,18 +20,17 @@ import TauCeti.Algebra.Lie.Weights.Dimension
 # The rank of a Lie algebra and the dimension of a Cartan subalgebra
 
 Let `L` be a finite-dimensional Lie algebra over an infinite field, and let `H` be a Cartan
-subalgebra. This file proves that `H` is the Engel subalgebra of one of its elements `h`. Mathlib's
-lower bound on the dimension of each Engel subalgebra then gives
+subalgebra. Then `H` is the Engel subalgebra of one of its elements, and therefore
 
-`LieAlgebra.rank K L ≤ Module.finrank K H`.
+`LieAlgebra.rank K L ≤ Module.finrank K H`,
 
-One takes `h : H` whose Engel subalgebra has the least dimension. By a lemma of Barnes this Engel
-subalgebra lies in that of every element of `H`, hence in the zero root space, which is `H`.
+see `LieSubalgebra.exists_engel_eq_cartan` and `LieSubalgebra.rank_le_finrank_cartan` in
+`TauCeti.Algebra.Lie.CartanExists`.
 
-If the action of `H` on `L` is triangularizable, then the elements `h` with this property are those
-on which no root vanishes. Indeed the generalized Cartan weight spaces span `L`, and every nonzero
-weight is a root. So the generalized zero eigenspace of `ad h` is the zero root space exactly when
-no root vanishes at `h`.
+If the action of `H` on `L` is triangularizable, then the elements `h` of `H` with Engel subalgebra
+`H` are those on which no root vanishes. Indeed the generalized Cartan weight spaces span `L`, and
+every nonzero weight is a root. So the generalized zero eigenspace of `ad h` is the zero root space
+exactly when no root vanishes at `h`.
 
 When the Killing form is non-degenerate and the characteristic is zero the two numbers are equal.
 The coefficient of index `LieAlgebra.rank K L` of the characteristic polynomial of `ad x` is a
@@ -52,12 +50,6 @@ exact divisions by the parity identity `dim L = rank L + 2 · #Δ⁺`.
   subalgebra `H` exactly when every root is nonzero on it.
 * `LieSubalgebra.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero`: for abelian `H`, an element
   of `H` on which no root vanishes has centralizer `H`.
-* `LieSubalgebra.exists_engel_eq_cartan`: a Cartan subalgebra is the Engel subalgebra of one of its
-  elements.
-* `LieSubalgebra.rank_le_finrank_cartan`: the rank of `L` is at most the dimension of `H`.
-* `LieSubalgebra.engel_eq_cartan_of_isRegular`: a regular element of `H` has Engel subalgebra `H`.
-* `LieSubalgebra.engel_eq_map_of_isRegular`: if the image `e h` of `h ∈ H` under an automorphism
-  `e` is regular, then its Engel subalgebra is `e H`.
 * `LieSubalgebra.rank_eq_finrank_cartan`: for non-degenerate Killing form in characteristic zero,
   the rank of `L` is the dimension of every splitting Cartan subalgebra.
 * `LieSubalgebra.finrank_eq_rank_add_two_mul_card_isPos`: the parity identity
@@ -124,53 +116,6 @@ theorem ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero [IsLieAbelian H]
     exact ⟨1, by simpa using hy⟩
   · rw [LinearMap.mem_ker, ad_apply]
     exact LieSubalgebra.lie_eq_zero_of_mem (Subtype.prop _) hy
-
-/-- **Every Cartan subalgebra is the Engel subalgebra of one of its elements**, over an infinite
-field. -/
-theorem exists_engel_eq_cartan [Infinite K] :
-    ∃ h : H, LieSubalgebra.engel K (h : L) = H := by
-  -- Take an element of `H` whose Engel subalgebra has the least dimension.
-  let d (h : H) : ℕ := finrank K (engel K (h : L))
-  obtain ⟨h, hh⟩ : ∃ h, ∀ y, d h ≤ d y := ⟨Function.argmin d, fun y ↦ Function.argmin_le d y⟩
-  have hmin : IsMin (⟨engel K (h : L), h, h.property, rfl⟩ : {engel K x | x ∈ H}) := by
-    rintro ⟨_, y, hy, rfl⟩ hle
-    exact (LieSubalgebra.toSubmodule_injective
-      (Submodule.eq_of_le_of_finrank_le hle (hh ⟨y, hy⟩))).ge
-  -- By Barnes' lemma it lies in the Engel subalgebras of all elements of `H`.
-  have hbot := engel_isBot_of_isMin (Cardinal.natCast_le_aleph0.trans (Cardinal.aleph0_le_mk K)) H _
-    (H.le_engel_of_isNilpotent h) hmin
-  refine ⟨h, le_antisymm (fun x hx ↦ ?_) (H.le_engel_of_isNilpotent h)⟩
-  rw [← zeroRootSubalgebra_eq_of_is_cartan K L H, mem_zeroRootSubalgebra]
-  exact fun y ↦ (mem_engel_iff K (y : L) x).1 (hbot ⟨_, y, y.property, rfl⟩ hx)
-
-/-- **The rank is at most the dimension of a Cartan subalgebra**, over an infinite field. -/
-theorem rank_le_finrank_cartan [Infinite K] :
-    LieAlgebra.rank K L ≤ finrank K H := by
-  obtain ⟨h, hh⟩ := exists_engel_eq_cartan H
-  rw [← hh]
-  exact LieAlgebra.rank_le_finrank_engel K (h : L)
-
-/-- **A regular element of a Cartan subalgebra has Engel subalgebra equal to it.** If `h ∈ H` is
-regular in `L`, in the sense of `LieAlgebra.IsRegular`, then the Engel subalgebra of `h` is `H`. -/
-theorem engel_eq_cartan_of_isRegular [Infinite K] {h : H} (hh : LieAlgebra.IsRegular K (h : L)) :
-    LieSubalgebra.engel K (h : L) = H := by
-  refine (LieSubalgebra.toSubmodule_injective
-    (Submodule.eq_of_le_of_finrank_le (H.le_engel_of_isNilpotent h) ?_)).symm
-  exact ((LieAlgebra.isRegular_iff_finrank_engel_eq_rank K _).mp hh).trans_le
-    (rank_le_finrank_cartan H)
-
-/-- **Transport of Cartan subalgebras along regular elements.** If the image `e h` of an element
-`h` of a Cartan subalgebra `H` under a Lie algebra automorphism `e` is regular, then its Engel
-subalgebra is `e H`. -/
-theorem engel_eq_map_of_isRegular [Infinite K] (e : L ≃ₗ⁅K⁆ L) {h : L} (hh : h ∈ H)
-    (hx : LieAlgebra.IsRegular K (e h)) :
-    LieSubalgebra.engel K (e h) = H.map e.toLieHom := by
-  rw [LieAlgebra.isRegular_iff_finrank_engel_eq_rank, ← e.map_engel] at hx
-  -- `h` is regular too: its Engel subalgebra is isomorphic to that of `e h`
-  have hreg : LieAlgebra.IsRegular K ((⟨h, hh⟩ : H) : L) := by
-    rw [LieAlgebra.isRegular_iff_finrank_engel_eq_rank, ← hx]
-    exact (LieSubalgebra.equivMapOfInjective _ _ e.injective).toLinearEquiv.finrank_eq
-  rw [← e.map_engel, engel_eq_cartan_of_isRegular H hreg]
 
 /-- **The dimension of a splitting Cartan subalgebra is at most the rank**, for a Lie algebra with
 non-degenerate Killing form over a field of characteristic zero. This is the converse of

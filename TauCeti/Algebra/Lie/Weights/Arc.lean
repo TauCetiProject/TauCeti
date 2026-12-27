@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Lie.CartanSubalgebra
 public import TauCeti.RingTheory.JetAlgebra.Slice
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Subalgebra.Engel
-import TauCeti.Algebra.Lie.Weights.Rank
 
 /-!
 # Invariants on arcs and a Cartan subalgebra

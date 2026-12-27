@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.CartanExists
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Engel
 
 /-!
@@ -35,6 +36,11 @@ the same argument: the Engel subalgebra of a regular element has the minimal dim
 `LieAlgebra.rank K L`, so by Barnes's lemma `LieAlgebra.engel_isBot_of_isMin` it lies in the
 Engel subalgebra of each of its elements, and is therefore nilpotent and self-normalizing.
 
+Conversely, every Cartan subalgebra `H` is the Engel subalgebra of one of its elements
+(`LieSubalgebra.exists_engel_eq_cartan`). One takes an element of `H` whose Engel subalgebra has the
+least dimension. By Barnes's lemma this Engel subalgebra lies in that of every element of `H`, hence
+in the zero root space of `H`, which is `H`. So the rank of `L` is at most the dimension of `H`.
+
 ## Main results
 
 * `TauCeti.exists_isCartanSubalgebra_mem_of_isSemisimple_ad`: an element with semisimple adjoint
@@ -44,6 +50,14 @@ Engel subalgebra of each of its elements, and is therefore nilpotent and self-no
 * `LieAlgebra.IsRegular.isCartanSubalgebra_engel_of_finrank_le_card` and
   `LieAlgebra.IsRegular.isCartanSubalgebra_engel`: the Engel subalgebra of a regular element is a
   Cartan subalgebra.
+* `LieSubalgebra.exists_engel_eq_cartan`: a Cartan subalgebra is the Engel subalgebra of one of its
+  elements.
+* `LieSubalgebra.rank_le_finrank_cartan`: the rank of `L` is at most the dimension of a Cartan
+  subalgebra.
+* `LieSubalgebra.engel_eq_cartan_of_isRegular`: a regular element of a Cartan subalgebra `H` has
+  Engel subalgebra `H`.
+* `LieSubalgebra.engel_eq_map_of_isRegular`: if the image `e h` of `h ∈ H` under an automorphism
+  `e` is regular, then its Engel subalgebra is `e H`.
 
 ## References
 
@@ -151,3 +165,57 @@ theorem IsRegular.isCartanSubalgebra_engel [Infinite K] (hx : IsRegular K x) :
     natCast_le_aleph0.trans <| Cardinal.infinite_iff.mp ‹Infinite K›
 
 end LieAlgebra
+
+namespace LieSubalgebra
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+  (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
+
+/-- **Every Cartan subalgebra is the Engel subalgebra of one of its elements**, over an infinite
+field. -/
+theorem exists_engel_eq_cartan [Infinite K] :
+    ∃ h : H, LieSubalgebra.engel K (h : L) = H := by
+  -- Take an element of `H` whose Engel subalgebra has the least dimension.
+  let d (h : H) : ℕ := finrank K (engel K (h : L))
+  obtain ⟨h, hh⟩ : ∃ h, ∀ y, d h ≤ d y := ⟨Function.argmin d, fun y ↦ Function.argmin_le d y⟩
+  have hmin : IsMin (⟨engel K (h : L), h, h.property, rfl⟩ : {engel K x | x ∈ H}) := by
+    rintro ⟨_, y, hy, rfl⟩ hle
+    exact (LieSubalgebra.toSubmodule_injective
+      (Submodule.eq_of_le_of_finrank_le hle (hh ⟨y, hy⟩))).ge
+  -- By Barnes' lemma it lies in the Engel subalgebras of all elements of `H`.
+  have hbot := engel_isBot_of_isMin (Cardinal.natCast_le_aleph0.trans (Cardinal.aleph0_le_mk K)) H _
+    (H.le_engel_of_isNilpotent h) hmin
+  refine ⟨h, le_antisymm (fun x hx ↦ ?_) (H.le_engel_of_isNilpotent h)⟩
+  rw [← zeroRootSubalgebra_eq_of_is_cartan K L H, mem_zeroRootSubalgebra]
+  exact fun y ↦ (mem_engel_iff K (y : L) x).1 (hbot ⟨_, y, y.property, rfl⟩ hx)
+
+/-- **The rank is at most the dimension of a Cartan subalgebra**, over an infinite field. -/
+theorem rank_le_finrank_cartan [Infinite K] :
+    LieAlgebra.rank K L ≤ finrank K H := by
+  obtain ⟨h, hh⟩ := exists_engel_eq_cartan H
+  rw [← hh]
+  exact LieAlgebra.rank_le_finrank_engel K (h : L)
+
+/-- **A regular element of a Cartan subalgebra has Engel subalgebra equal to it.** If `h ∈ H` is
+regular in `L`, in the sense of `LieAlgebra.IsRegular`, then the Engel subalgebra of `h` is `H`. -/
+theorem engel_eq_cartan_of_isRegular [Infinite K] {h : H} (hh : LieAlgebra.IsRegular K (h : L)) :
+    LieSubalgebra.engel K (h : L) = H := by
+  refine (LieSubalgebra.toSubmodule_injective
+    (Submodule.eq_of_le_of_finrank_le (H.le_engel_of_isNilpotent h) ?_)).symm
+  exact ((LieAlgebra.isRegular_iff_finrank_engel_eq_rank K _).mp hh).trans_le
+    (rank_le_finrank_cartan H)
+
+/-- **Transport of Cartan subalgebras along regular elements.** If the image `e h` of an element
+`h` of a Cartan subalgebra `H` under a Lie algebra automorphism `e` is regular, then its Engel
+subalgebra is `e H`. -/
+theorem engel_eq_map_of_isRegular [Infinite K] (e : L ≃ₗ⁅K⁆ L) {h : L} (hh : h ∈ H)
+    (hx : LieAlgebra.IsRegular K (e h)) :
+    LieSubalgebra.engel K (e h) = H.map e.toLieHom := by
+  rw [LieAlgebra.isRegular_iff_finrank_engel_eq_rank, ← e.map_engel] at hx
+  -- `h` is regular too: its Engel subalgebra is isomorphic to that of `e h`
+  have hreg : LieAlgebra.IsRegular K ((⟨h, hh⟩ : H) : L) := by
+    rw [LieAlgebra.isRegular_iff_finrank_engel_eq_rank, ← hx]
+    exact (LieSubalgebra.equivMapOfInjective _ _ e.injective).toLinearEquiv.finrank_eq
+  rw [← e.map_engel, engel_eq_cartan_of_isRegular H hreg]
+
+end LieSubalgebra
