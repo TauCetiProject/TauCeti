@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
@@ -51,7 +52,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
   the order of the automorphism by which `w` acts is nonzero in `K`.
-* `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
+* `TauCeti.Langlands.LGroup.isSemisimple_of_forall_isSemisimplePoint` and
+  `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
   every element of the L-group is semisimple exactly when every point of `G` is, for example if `G`
   is a torus.
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
@@ -159,6 +161,18 @@ theorem isSemisimple_inr [NeZero (Nat.card σ.range : K)] (w : W) :
     IsSemisimple (inr w : LGroup σ K) :=
   (isSemisimple_inr_iff w).mpr (σ.range.natCast_orderOf_ne_zero ⟨w, rfl⟩ (NeZero.ne _))
 
+/-- If the order of `σ(W)` is nonzero in `K` and every point of `G` is semisimple, for example if
+`G` is a torus, then every element of the L-group is semisimple. The converse is part of
+`forall_isSemisimple_iff`. -/
+theorem isSemisimple_of_forall_isSemisimplePoint [NeZero (Nat.card σ.range : K)]
+    (h : ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g) (x : LGroup σ K) : IsSemisimple x := by
+  -- A power of `x` with exponent nonzero in `K` goes to a point of `G` in the finite form.
+  rw [← isSemisimple_pow_iff (σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _)),
+    isSemisimple_def, toFiniteForm_of_map_right_eq_one]
+  · exact (h _).mapDomain _
+  · rw [pow_right, map_pow]
+    exact Subtype.ext (pow_orderOf_eq_one _)
+
 end Definition
 
 section FiniteForm
@@ -232,9 +246,7 @@ theorem isSemisimple_inl_iff (g : WithConv (H →ₐ[k] K)) :
 exactly when every point of `G` is semisimple. -/
 theorem forall_isSemisimple_iff [NeZero (Nat.card σ.range : K)] :
     (∀ x : LGroup σ K, IsSemisimple x) ↔ ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g :=
-  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), fun h x ↦
-    (isSemisimple_iff_twistedNorm (σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _))
-      (pow_orderOf_eq_one _)).mpr (h _)⟩
+  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), isSemisimple_of_forall_isSemisimplePoint⟩
 
 section Map
 

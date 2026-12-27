@@ -46,7 +46,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 ## Main results
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
-  subgroup of `W` acts trivially.
+  subgroup of `W` acts trivially, in particular if `W` acts through a discrete group
+  (`TauCeti.Langlands.LGroup.isTopologicalGroup_comp`).
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
@@ -91,6 +92,17 @@ theorem isTopologicalGroup {σ : W →* Aut H} [TopologicalSpace W] [IsTopologic
     (σ.isLocallyConstant_of_isOpen_ker hσ).continuous fun e ↦
       (BialgHom.continuous_mapDomain _).congr fun x ↦ (pointsAction_apply _ e x).symm
   rwa [← pointsAction_comp, MonoidHom.id_comp] at h
+
+/-- The L-group is a topological group if `W` acts through a continuous homomorphism to a discrete
+group, for example to the Galois group of a finite extension. -/
+instance isTopologicalGroup_comp {Q : Type*} [Group Q] [TopologicalSpace Q] [DiscreteTopology Q]
+    [TopologicalSpace W] [IsTopologicalGroup W] (ρ : Q →* Aut H) (η : W →ₜ* Q) (K : Type w)
+    [CommRing K] [Algebra k K] [TopologicalSpace K] [IsTopologicalSemiring K] :
+    IsTopologicalGroup (LGroup (ρ.comp (η : W →* Q)) K) := by
+  refine isTopologicalGroup (Subgroup.isOpen_mono (H₁ := (η : W →* Q).ker) (fun w hw ↦ ?_)
+    ((isOpen_discrete {1}).preimage η.continuous)) K
+  rw [MonoidHom.mem_ker] at hw ⊢
+  rw [MonoidHom.comp_apply, hw, map_one]
 
 end Topology
 

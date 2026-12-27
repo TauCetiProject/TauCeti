@@ -26,6 +26,7 @@ family. Therefore commutative Hopf algebras in the base-ring universe have finit
   `binaryCofanIsColimit_desc_hom_tmul` evaluates its extension map on `x ⊗ₜ y`.
 * `CommHopfAlgCat.instHasBinaryCoproducts`: binary coproducts exist in every universe.
 * `CommHopfAlgCat.isInitialSelf`: the base ring is an initial object.
+* `CommHopfAlgCat.isTerminalSelf`: the base ring is also a terminal object.
 * `CommHopfAlgCat.instHasFiniteCoproducts`: finite coproducts exist in the base-ring
   universe.
 
@@ -130,6 +131,16 @@ end Binary
 noncomputable def isInitialSelf : IsInitial (CommHopfAlgCat.of R R : CommHopfAlgCat.{u} R) :=
   IsInitial.ofUniqueHom (fun A => CommHopfAlgCat.ofHom (Bialgebra.unitBialgHom R A))
     (fun _ _ => CommHopfAlgCat.hom_ext BialgHom.ext_of_ring)
+
+/-- The base ring is terminal in the category of commutative Hopf algebras over it: the counit is
+the only homomorphism to it. So the trivial affine group is a zero object. -/
+noncomputable def isTerminalSelf : IsTerminal (CommHopfAlgCat.of R R : CommHopfAlgCat.{u} R) :=
+  IsTerminal.ofUniqueHom (fun A => CommHopfAlgCat.ofHom (Bialgebra.counitBialgHom R A))
+    (fun _ _ => CommHopfAlgCat.hom_ext (Bialgebra.subsingleton_to_ring.elim _ _))
+
+/-- There is only one homomorphism from the trivial affine group to an affine group. -/
+instance instSubsingletonHomSelf (A : CommHopfAlgCat.{u} R) : Subsingleton (A ⟶ .of R R) :=
+  ⟨isTerminalSelf.hom_ext⟩
 
 /-- `CommHopfAlgCat R` has finite coproducts in the base-ring universe: binary coproducts are
 tensor products, and the base ring is the empty coproduct. -/

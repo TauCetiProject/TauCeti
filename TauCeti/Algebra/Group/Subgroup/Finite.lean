@@ -48,8 +48,8 @@ group of automorphisms partitioned by subgroups.
 * `Subgroup.map_eq_of_injective_of_le_of_card_eq`,
   `AddSubgroup.map_eq_of_injective_of_le_of_card_eq`: an injective homomorphism carrying `H` into
   a finite subgroup `K` of the same order carries `H` onto `K`.
-* `MonoidHom.finite_range_comp`: a homomorphism which factors through a finite group has finite
-  range.
+* `MonoidHom.finite_range_comp`: a homomorphism which factors through a homomorphism with finite
+  range, for example through a finite group, has finite range.
 -/
 
 public section
@@ -147,10 +147,11 @@ theorem coe_mulEquivOfRangeEq_apply [Finite G] (f : G →* H) {K : Subgroup H} (
   simp only [mulEquivOfRangeEq, MulEquiv.ofBijective_apply, MonoidHom.coe_comp,
     MulEquiv.coe_toMonoidHom, Function.comp_apply, MulEquiv.subgroupCongr_apply, coe_rangeRestrict]
 
-/-- A homomorphism which factors through a finite group has finite range. -/
-theorem finite_range_comp {K : Type*} [Group K] [Finite H] (f : G →* H) (g : H →* K) :
+/-- A homomorphism which factors through a homomorphism with finite range has finite range. This
+applies in particular if it factors through a finite group. -/
+instance finite_range_comp {K : Type*} [Group K] (f : G →* H) (g : H →* K) [Finite g.range] :
     Finite (g.comp f).range := by
-  rw [← SetLike.coe_sort_coe, coe_range, coe_comp]
-  exact Finite.Set.subset (Set.range g) (Set.range_comp_subset_range f g)
+  rw [range_comp]
+  exact Finite.Set.subset (g.range : Set K) (Subgroup.map_le_range g _)
 
 end MonoidHom
