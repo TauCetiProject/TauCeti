@@ -18,9 +18,15 @@ The ordered product matters at the operator level; the determinants themselves c
 For lift chains, a twist-dependent factor shared by all single-lift Gram operators can be
 absorbed into the corresponding endomorphisms before taking ratios.
 
+The squared norm determinant also admits a `𝕜`-valued form,
+`LinearMap.normDet_sq_eq_pow_mul_det_of_inner_map_map_eq`: when the Gram operator is `c • S`,
+the determinant `det (f† ∘ f)`, equal to `f.normDet ^ 2`, is `c ^ dim` times the `𝕜`-valued
+determinant of `S`, keeping its phase rather than passing to its norm.
+
 The comparison is the determinant step of
-`New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq` in
-`New/Determinant/Chain/NormOfChain.lean` of lsernau/grh-lean (`72fead1`).
+`New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq`, and the `𝕜`-valued form
+is `New.normDet_sq_eq_pow_mul_det`, both in `New/Determinant/Chain/NormOfChain.lean` of
+lsernau/grh-lean (`72fead1`).
 -/
 
 public section
@@ -58,6 +64,22 @@ theorem normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq
   simpa only [List.map_cons, List.map_nil, List.prod_singleton] using
     f.normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq (A := [B])
       (by simpa only [List.prod_singleton] using h)
+
+/-- If the Gram pairing of `f` is given by `c • S`, its squared norm determinant, cast to `𝕜`,
+is `c` raised to the dimension of `U` times the `𝕜`-valued determinant of `S`. This refines
+`LinearMap.normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq`: it keeps the determinant of
+`S` rather than its norm, so the phase of `S.det` is determined. -/
+theorem normDet_sq_eq_pow_mul_det_of_inner_map_map_eq
+    (f : U →ₗ[𝕜] V) {c : 𝕜} {S : Module.End 𝕜 U}
+    (h : ∀ x y, inner 𝕜 (f x) (f y) = c * inner 𝕜 x (S y)) :
+    (↑(f.normDet ^ 2) : 𝕜) = c ^ Module.finrank 𝕜 U * S.det := by
+  have hgram : f.rangeRestrict.adjoint ∘ₗ f.rangeRestrict = c • S := by
+    ext y
+    refine ext_inner_left 𝕜 fun x ↦ ?_
+    simpa [f.rangeRestrict.adjoint_inner_right, inner_smul_right] using h x y
+  have hdet := f.rangeRestrict.normDet_sq
+  rw [hgram, LinearMap.det_smul] at hdet
+  simpa only [rangeRestrict, normDet_codRestrict] using hdet
 
 /-- Compare the Gram determinants of two maps whose Gram operators factor along the same
 list of indices. The numbers `Z j` and `Z' j` are the absolute factor determinants rescaled
