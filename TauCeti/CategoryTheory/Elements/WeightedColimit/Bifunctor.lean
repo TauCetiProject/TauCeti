@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.Currying
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+public import Mathlib.CategoryTheory.Limits.Elements
 public import Mathlib.CategoryTheory.Limits.Shapes.End
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.CategoryTheory.Elements.WeightedColimit.BaseChange
@@ -140,11 +141,6 @@ end Bifunctor
 section Coyoneda
 
 variable {C : Type*} [Category.{v} C] {A : Type*} [Category* A] (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ)
-
-/-- The identity of `c` is initial in the category of elements of `Hom(c, -)`, so the colimit of `P`
-weighted by `Hom(c, -)` exists. -/
-instance : HasColimit ((π (coyoneda.obj c)).op ⋙ P) :=
-  ⟨_, colimitOfDiagramTerminal (terminalOpOfInitial (isInitialCoyonedaObj c.unop)) _⟩
 
 /-- The colimit of `P` weighted by `Hom(c, -)` is the value of `P` at `c`. -/
 def weightedColimitCoyonedaIso : colimit ((π (coyoneda.obj c)).op ⋙ P) ≅ P.obj c :=
