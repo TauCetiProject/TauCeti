@@ -57,6 +57,8 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
   invariant under the elements of `K` integral at the induced primes.
 * `TauCeti.CMType.mem_integralFormsOfLevel_iff_forall_rep`: integrality is tested on the coordinates
   of the values at integral representatives.
+* `TauCeti.CMType.smul_mem_integralFormsOfLevel_of_weylGauge_le`: scaling a form with a uniform
+  gauge bound `B` by `c` with `‖j c‖ * B ≤ 1` yields an integral form.
 
 ## Provenance
 
@@ -227,6 +229,18 @@ theorem mem_integralFormsOfLevel {φ : (X).algebraicModularFormsOfLevel ρ K χ}
     φ ∈ Φ.integralFormsOfLevel μ e p j K χ ↔
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val.val g).coords ≤ 1 := by
   simp [integralFormsOfLevel]
+
+/-- Scaling a form whose values have gauge at most `B` by a scalar `c` with `‖j c‖ * B ≤ 1` yields
+an integral form. -/
+theorem smul_mem_integralFormsOfLevel_of_weylGauge_le {c : ℂ} {B : ℝ}
+    {φ : (X).algebraicModularFormsOfLevel ρ K χ}
+    (hφ : ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val.val g).coords ≤ B)
+    (hcB : ‖j c‖ * B ≤ 1) :
+    c • φ ∈ Φ.integralFormsOfLevel μ e p j K χ :=
+  (mem_integralFormsOfLevel ..).2 fun g ↦ by
+    rw [Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply, WeylCoord.coords_smul,
+      weylGauge_smul]
+    exact (mul_le_mul_of_nonneg_left (hφ g) (norm_nonneg _)).trans hcB
 
 omit [IsUltrametricDist F] in
 variable {μ e} in
