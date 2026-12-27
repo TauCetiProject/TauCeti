@@ -13,7 +13,6 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Topology.Algebra.Group.Generation.Basic
 

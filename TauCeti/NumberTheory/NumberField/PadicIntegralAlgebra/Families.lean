@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Analytic
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Transition
-import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 
 /-!
 # Common analytic levels for families of weights
