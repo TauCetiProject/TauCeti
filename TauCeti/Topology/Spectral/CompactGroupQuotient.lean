@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Spectral.ConstructibleTopology
 public import TauCeti.Topology.Spectral.Quotient
 import Mathlib.Topology.WithTopology
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Algebra.MulAction.CompactOpen
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Spectral.Limits.Basic
-import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Orbit spaces of spectral spaces under compact groups
@@ -25,7 +22,8 @@ of `G` need not be continuous.
 
 The main point is that the action stays jointly continuous for the constructible topology of `X`,
 because for every compact open `U ⊆ X` the set `g⁻¹ • U` is locally constant in `g`
-(`IsOpen.isLocallyConstant_preimage_smul_of_compactSpace`).
+(`IsOpen.isLocallyConstant_preimage_smul_of_compactSpace`); this is
+`TauCeti.continuous_smul_withConstructibleTopology_of_compactSpace`.
 
 When `X` is spectral, the constructible topology is compact and Hausdorff, so the orbit relation is
 pro-constructible. The locally spectral case follows, since every compact open set lies in a
@@ -33,23 +31,19 @@ pro-constructible. The locally spectral case follows, since every compact open s
 
 For any continuous action of a compact group the orbit map is proper
 (`MulAction.isProperMap_quotientMk_of_compactSpace`), hence spectral (`IsProperMap.isSpectralMap`),
-and generalizing (`TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace`).
+and generalizing (`TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace`). In particular,
+the orbit space of a quasiseparated space is quasiseparated
+(`MulAction.quasiSeparatedSpace_quotient_orbitRel_of_compactSpace`).
 The `G`-stable compact open subsets of `X` are the inverse images of compact open subsets of the
 orbit space (`IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq`).
 
 ## Main results
 
-* `TauCeti.continuous_smul_withConstructibleTopology`,
-  `TauCeti.continuous_smul_withConstructibleTopology_of_compactSpace`: a jointly continuous action
-  on any space is jointly continuous for the constructible topology, if the group has a continuous
-  inversion or is compact.
 * `TauCeti.isProConstructible_orbitRel`, `TauCeti.spectralSpace_quotient_orbitRel`: for compact `G`
   and spectral `X`, the orbit relation is pro-constructible and the orbit space is spectral.
 * `TauCeti.isLocallyProConstructible_orbitRel_of_compactSpace`,
   `TauCeti.isLocallySpectralSpace_quotient_orbitRel_of_compactSpace`: the versions for a
   quasiseparated locally spectral space `X`.
-* `TauCeti.quasiSeparatedSpace_quotient_orbitRel_of_compactSpace`: the orbit space of any
-  quasiseparated space under a compact group is quasiseparated.
 
 ## References
 
@@ -66,50 +60,7 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
   [ContinuousSMul G X]
 
-/-- If the inverse images of compact open sets under `g` are locally constant in `g`, then the
-action is jointly continuous for the constructible topology. -/
-private theorem continuous_smul_withConstructibleTopology_of_isLocallyConstant
-    (h : ∀ U : Set X, IsOpen U → IsCompact U → IsLocallyConstant fun g : G ↦ (g • ·) ⁻¹' U) :
-    Continuous fun p : G × WithConstructibleTopology X ↦
-      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) := by
-  have hclopen {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) :
-      IsClopen {p : G × WithConstructibleTopology X | p.1 • p.2.ofTopology ∈ U} := by
-    have hV (g : G) : IsClopen {y : WithConstructibleTopology X | g • y.ofTopology ∈ U} :=
-      ((Homeomorph.smul g).isCompact_preimage.2 hUc).isClopen_preimage_ofTopology_of_isOpen
-        (hUo.preimage (continuous_const_smul g))
-    refine ⟨isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp ↦ ?_),
-      isOpen_iff_mem_nhds.2 fun p hp ↦ ?_⟩
-    · filter_upwards [prod_mem_nhds ((h U hUo hUc).eventually_eq p.1)
-        ((hV p.1).compl.isOpen.mem_nhds hp)] with q hq hqU
-      exact hq.2 (hq.1.subset hqU)
-    · filter_upwards [prod_mem_nhds ((h U hUo hUc).eventually_eq p.1)
-        ((hV p.1).isOpen.mem_nhds hp)] with q hq
-      exact hq.1.symm.subset hq.2
-  refine @Continuous.comp _ X _ _ (constructibleTopology X) _ _ _
-    (WithTopology.continuous_toTopology _) (continuous_generateFrom_iff.2 fun U hU ↦ ?_)
-  obtain ⟨hUo, hUc⟩ | ⟨hUcl, hUc⟩ := hU
-  · exact (hclopen hUo hUc).isOpen
-  · exact isClosed_compl_iff.1 (hclopen hUcl.isOpen_compl hUc).isClosed
-
-variable (G X) in
-/-- A jointly continuous action of a group with continuous inversion stays jointly continuous when
-the space carries its constructible topology. -/
-theorem continuous_smul_withConstructibleTopology [ContinuousInv G] :
-    Continuous fun p : G × WithConstructibleTopology X ↦
-      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
-  continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    IsOpen.isLocallyConstant_preimage_smul
-
 variable [CompactSpace G]
-
-variable (G X) in
-/-- A jointly continuous action of a compact group stays jointly continuous when the space carries
-its constructible topology. The inversion of the group need not be continuous. -/
-theorem continuous_smul_withConstructibleTopology_of_compactSpace :
-    Continuous fun p : G × WithConstructibleTopology X ↦
-      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
-  continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    IsOpen.isLocallyConstant_preimage_smul_of_compactSpace
 
 section SpectralSpace
 
@@ -190,14 +141,6 @@ theorem isLocallySpectralSpace_quotient_orbitRel_of_compactSpace (hX : IsLocally
     IsLocallySpectralSpace (Quotient (MulAction.orbitRel G X)) :=
   isLocallySpectralSpace_quotient_of_isOpenMap hX
     (isLocallyProConstructible_orbitRel_of_compactSpace G hX) (MulAction.isOpenMap_fst_orbitRel G X)
-
-variable (X) in
-/-- The orbit space of a quasiseparated space under a jointly continuous action of a compact group
-is quasiseparated. -/
-theorem quasiSeparatedSpace_quotient_orbitRel_of_compactSpace :
-    QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) :=
-  MulAction.isProperMap_quotientMk_of_compactSpace.isSpectralMap.quasiSeparatedSpace
-    Quotient.mk_surjective
 
 end QuasiSeparatedSpace
 

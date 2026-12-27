@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Connected.Separation
 public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.ConstructibleTopology
 import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Algebra.MulAction.CompactOpen
 import TauCeti.Topology.Spectral.PatchCriterion
 
 /-!
@@ -60,6 +62,10 @@ makes compact subsets of it closed.
   prespectral space is totally separated, hence Hausdorff and totally disconnected. On a spectral
   space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite
   and hence spectral (`WithConstructibleTopology.instSpectralSpace`).
+* `TauCeti.continuous_smul_withConstructibleTopology`,
+  `TauCeti.continuous_smul_withConstructibleTopology_of_compactSpace`: a jointly continuous action
+  on any space is jointly continuous for the constructible topology, if the group has a continuous
+  inversion or is compact.
 
 ## References
 
@@ -332,3 +338,57 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
 instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
     SpectralSpace (WithConstructibleTopology X) :=
   TauCeti.spectralSpace_of_zeroDimensionalSpace _
+
+namespace TauCeti
+
+section ContinuousSMul
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
+  [ContinuousSMul G X]
+
+/-- If the inverse images of compact open sets under `g` are locally constant in `g`, then the
+action is jointly continuous for the constructible topology. -/
+private theorem continuous_smul_withConstructibleTopology_of_isLocallyConstant
+    (h : ∀ U : Set X, IsOpen U → IsCompact U → IsLocallyConstant fun g : G ↦ (g • ·) ⁻¹' U) :
+    Continuous fun p : G × WithConstructibleTopology X ↦
+      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) := by
+  have hclopen {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) :
+      IsClopen {p : G × WithConstructibleTopology X | p.1 • p.2.ofTopology ∈ U} := by
+    have hV (g : G) : IsClopen {y : WithConstructibleTopology X | g • y.ofTopology ∈ U} :=
+      ((Homeomorph.smul g).isCompact_preimage.2 hUc).isClopen_preimage_ofTopology_of_isOpen
+        (hUo.preimage (continuous_const_smul g))
+    refine ⟨isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp ↦ ?_),
+      isOpen_iff_mem_nhds.2 fun p hp ↦ ?_⟩
+    · filter_upwards [prod_mem_nhds ((h U hUo hUc).eventually_eq p.1)
+        ((hV p.1).compl.isOpen.mem_nhds hp)] with q hq hqU
+      exact hq.2 (hq.1.subset hqU)
+    · filter_upwards [prod_mem_nhds ((h U hUo hUc).eventually_eq p.1)
+        ((hV p.1).isOpen.mem_nhds hp)] with q hq
+      exact hq.1.symm.subset hq.2
+  refine @Continuous.comp _ X _ _ (constructibleTopology X) _ _ _
+    (WithTopology.continuous_toTopology _) (continuous_generateFrom_iff.2 fun U hU ↦ ?_)
+  obtain ⟨hUo, hUc⟩ | ⟨hUcl, hUc⟩ := hU
+  · exact (hclopen hUo hUc).isOpen
+  · exact isClosed_compl_iff.1 (hclopen hUcl.isOpen_compl hUc).isClosed
+
+variable (G X) in
+/-- A jointly continuous action of a group with continuous inversion stays jointly continuous when
+the space carries its constructible topology. -/
+theorem continuous_smul_withConstructibleTopology [ContinuousInv G] :
+    Continuous fun p : G × WithConstructibleTopology X ↦
+      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
+  continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
+    IsOpen.isLocallyConstant_preimage_smul
+
+variable (G X) in
+/-- A jointly continuous action of a compact group stays jointly continuous when the space carries
+its constructible topology. The inversion of the group need not be continuous. -/
+theorem continuous_smul_withConstructibleTopology_of_compactSpace [CompactSpace G] :
+    Continuous fun p : G × WithConstructibleTopology X ↦
+      (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
+  continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
+    IsOpen.isLocallyConstant_preimage_smul_of_compactSpace
+
+end ContinuousSMul
+
+end TauCeti

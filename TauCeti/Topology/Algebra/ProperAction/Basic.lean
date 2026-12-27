@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Action.TypeTags
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import Mathlib.Topology.QuasiSeparated
 public import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Proper actions: compact groups, invariant subspaces, and type tags
@@ -46,6 +48,8 @@ type tags (`Multiplicative.properSMul`, `Additive.properVAdd`).
   with no separation axiom, the quotient map `X → X ⧸ G` is closed and proper.
 * `TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace`: under the same hypotheses, the
   quotient map `X → X ⧸ G` is generalizing.
+* `MulAction.quasiSeparatedSpace_quotient_orbitRel_of_compactSpace`: the orbit space of a
+  quasiseparated space under a compact group is quasiseparated.
 * `TauCeti.properSMul_prod`: a diagonal action is proper as soon as it is proper on the first
   factor and continuous on a Hausdorff second factor.
 * `Topology.IsEmbedding.properSMul`: an action which a topological embedding intertwines with a
@@ -136,6 +140,16 @@ theorem isProperMap_quotientMk_of_compactSpace : IsProperMap (Quotient.mk (orbit
   ext w
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Quotient.eq, orbitRel_apply, mem_orbit_iff,
     Set.mem_range, Function.comp_apply]
+
+variable (G X) in
+/-- The orbit space of a quasiseparated space under a continuous action of a compact group is
+quasiseparated. -/
+@[to_additive /-- The orbit space of a quasiseparated space under a continuous action of a compact
+additive group is quasiseparated. -/]
+theorem quasiSeparatedSpace_quotient_orbitRel_of_compactSpace [QuasiSeparatedSpace X] :
+    QuasiSeparatedSpace (Quotient (orbitRel G X)) :=
+  isProperMap_quotientMk_of_compactSpace.isSpectralMap.quasiSeparatedSpace
+    Quotient.mk_surjective
 
 end MulAction
 
