@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.HaagerupProperty
 import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Retraction
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Topology.MetricSpace.Equicontinuity
+import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import TauCeti.Topology.UniformSpace.Cauchy
 
 /-!
@@ -114,17 +114,17 @@ theorem relativePropertyT_iff_tendstoUniformlyOn :
   classical
   refine ⟨fun h ↦ h.tendstoUniformlyOn, fun h ε hε ↦ ?_⟩
   by_contra! hbad
-  choose φ hn h1 ht hF hb using fun i : Finset M.toStarSubalgebra × ℕ ↦
-    hbad i.1 (1 / ((i.2 : ℝ) + 1)) (by positivity)
-  have hlim (a : M.toStarSubalgebra) :
-      Tendsto (fun i ↦ τ.toGNS (φ i a)) atTop (𝓝 (τ.toGNS a)) := by
-    refine Metric.tendsto_nhds.mpr fun δ hδ ↦ ?_
-    obtain ⟨n, hn⟩ := eventually_atTop.mp
-      (tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hδ))
-    exact eventually_atTop.mpr ⟨({a}, n), fun i hi ↦
-      (hF i a (hi.1 (Finset.mem_singleton_self a))).trans_lt (hn _ hi.2)⟩
-  obtain ⟨i, hi⟩ := (Metric.tendstoUniformlyOn_iff.mp (h φ hn h1 ht hlim) ε hε).exists
-  obtain ⟨b, hB, hnorm, hdist⟩ := hb i
+  obtain ⟨φ, hφ, hlim⟩ := TauCeti.exists_net_tendsto_of_forall_finset_dist_lt
+    (p := fun φ : M.toStarSubalgebra →CP M.toStarSubalgebra ↦
+      (∀ ω, M.IsNormalFunctional ω → M.IsNormalFunctional (ω ∘ₗ φ.toLinearMap)) ∧
+      φ 1 ≤ 1 ∧ (∀ a, 0 ≤ a → τ (φ a) ≤ τ a) ∧
+      ∃ b ∈ B, ‖b‖ ≤ 1 ∧ ε < dist (τ.toGNS (φ b)) (τ.toGNS b))
+    (F := fun a φ ↦ τ.toGNS (φ a)) (x := τ.toGNS) fun s δ hδ ↦ by
+      obtain ⟨φ, hn, h1, ht, hF, hb⟩ := hbad s _ (half_pos hδ)
+      exact ⟨φ, ⟨hn, h1, ht, hb⟩, fun a ha ↦ (hF a ha).trans_lt (half_lt_self hδ)⟩
+  have hu := h φ (fun i ↦ (hφ i).1) (fun i ↦ (hφ i).2.1) (fun i ↦ (hφ i).2.2.1) hlim
+  obtain ⟨i, hi⟩ := (Metric.tendstoUniformlyOn_iff.mp hu ε hε).exists
+  obtain ⟨b, hB, hnorm, hdist⟩ := (hφ i).2.2.2
   rw [dist_comm] at hdist
   exact hdist.not_ge (hi b ⟨hB, hnorm⟩).le
 
@@ -193,21 +193,17 @@ theorem RelativePropertyT.not_hasHaagerupApproximation_of_orthonormal
     (hv : ∀ i, v i ∈ B) (hv₁ : ∀ i, ‖v i‖ ≤ 1)
     (ho : Orthonormal ℂ fun i ↦ τ.toGNS (v i)) : ¬ M.HasHaagerupApproximation τ := by
   intro hM
-  have ht : TotallyBounded (Set.range fun i ↦ τ.toGNS (v i)) := by
-    refine (h.totallyBounded hM).subset ?_
-    rintro _ ⟨i, rfl⟩
-    exact ⟨v i, ⟨hv i, hv₁ i⟩, rfl⟩
-  obtain ⟨s, hs, hfin, hcover⟩ :=
-    Metric.finite_approx_of_totallyBounded ht _ (Real.sqrt_pos.mpr zero_lt_two)
-  apply Set.infinite_range_of_injective ho.linearIndependent.injective
-  refine hfin.subset fun x hx ↦ ?_
-  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hcover hx)
-  obtain ⟨i, rfl⟩ := hx
-  obtain ⟨j, rfl⟩ := hs hy
-  have hij : i = j := by
-    by_contra hne
-    exact (ho.dist_eq_sqrt_two hne).not_lt (Metric.mem_ball.mp hxy)
-  exact hij.symm ▸ hy
+  obtain ⟨F, δ, hδ, hF⟩ := h (1 / 2) (by norm_num)
+  obtain ⟨φ, hφ, hf⟩ := (M.hasHaagerupApproximation_iff τ).mp hM F δ hδ
+  obtain ⟨i, hi⟩ := ((ho.tendsto_norm_apply_cofinite hφ.compact).eventually
+    (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).exists
+  rw [φ.gnsMap_apply_toGNS τ τ hφ.map_one_le hφ.apply_le] at hi
+  have hd := hF φ hφ.normal hφ.map_one_le hφ.apply_le (fun a ha ↦ (hf a ha).le)
+    _ (hv i) (hv₁ i)
+  rw [dist_comm] at hd
+  have hle := norm_le_norm_add_const_of_dist_le hd
+  rw [ho.1 i] at hle
+  linarith
 
 section Transfer
 

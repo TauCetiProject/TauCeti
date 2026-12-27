@@ -37,10 +37,7 @@ theorem dist_toGNS_sq_le_of_norm_eq (E : A →CP B) (f : A →ₚ[ℂ] ℂ) (g :
       2 * ‖f.toGNS x‖ * dist (g.toGNS (E y)) (g.toGNS (E x)) := by
   have hnorm : ‖E.gnsMap f g (f.toGNS x)‖ = ‖f.toGNS x‖ := by
     rw [E.gnsMap_apply_toGNS f g hE hfg, hx]
-  have h := ContinuousLinearMap.re_inner_le_norm_mul_norm_apply
-    (E.norm_gnsMap_le_one f g hE hfg) hnorm (f.toGNS x - f.toGNS y)
-  simp only [inner_sub_left, map_sub, inner_self_eq_norm_sq, E.gnsMap_apply_toGNS f g hE hfg] at h
-  rw [dist_eq_norm, @norm_sub_sq ℂ, dist_comm, dist_eq_norm]
-  linarith [(sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hy]
+  simpa only [E.gnsMap_apply_toGNS f g hE hfg] using
+    ContinuousLinearMap.dist_sq_le_of_norm_apply_eq (E.norm_gnsMap_le_one f g hE hfg) hnorm hy
 
 end CompletelyPositiveMap
