@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Basic
 
 import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+import Mathlib.Topology.ShrinkingLemma
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Geometry.Manifold.SmoothApprox.NowhereZero
 import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
@@ -38,12 +40,22 @@ fibre. It is approximated by a nowhere vanishing map, since the target has large
 (`ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`). A cutoff function inserts the
 approximation, which is close enough to the section not to create zeros where there were none.
 
+Two continuous sections without zeros need not be homotopic through such sections. But for every
+open cover of `M` they are joined by a finite chain of continuous sections without zeros, each
+agreeing with the next outside a member of the cover
+(`TauCeti.reflTransGen_exists_forall_notMem_eq_of_finrank_lt`): over the closed sets of a finite
+closed refinement one after the other, the first section is interpolated with the second, and the
+zeros which this creates are removed.
+
 ## Main results
 
 * `TauCeti.exists_continuous_section_forall_ne_zero_eqOn`: extension of a nowhere vanishing section
   from a closed set.
 * `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: existence of a nowhere
   vanishing section.
+* `TauCeti.reflTransGen_exists_forall_notMem_eq_of_finrank_lt`: two sections without zeros are
+  joined by a chain of sections without zeros which changes only inside one member of an open cover
+  at a time.
 
 ## References
 
@@ -139,16 +151,13 @@ private theorem exists_section_ne_zero_on_union [FiniteDimensional ℝ E']
     exact hu₀ x (hKW hxK) ht
   have hxA := hx.resolve_right hxK
   by_cases hxL : x ∈ tsupport χ
-  · -- In the trivialization, the new section is within `δ` of `s`.
+  · -- In the trivialization, the new section is `s + χ • (u - s)`, and `u` is within `δ` of `s`.
     have hlin := e.linear ℝ (hLe hxL)
     have h₀ := congrArg (fun v ↦ (e ⟨x, v⟩).2) ht
     simp only [hlin.map_add, hlin.map_smul, hlin.map_zero] at h₀
-    have h₁ : (e ⟨x, s x⟩).2 = -(χ x • ((e ⟨x, u x⟩).2 - (e ⟨x, s x⟩).2)) := by
-      rw [eq_neg_iff_add_eq_zero, ← h₀, sub_smul, one_smul, smul_sub]
-      abel
-    refine (hδs x ⟨hxA, hxL⟩).not_gt ?_
-    rw [h₁, norm_neg, norm_smul, Real.norm_of_nonneg (hχ x).1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (hχ x).2).trans_lt (hus x hxL)
+    refine add_smul_sub_ne_zero_of_norm_sub_lt (hχ x)
+      ((hus x hxL).trans_le (hδs x ⟨hxA, hxL⟩)) (.trans ?_ h₀)
+    module
   · exact hsA x hxA ((hoff x hxL).symm.trans ht)
 
 include I in
@@ -206,5 +215,70 @@ theorem exists_continuous_section_forall_ne_zero_of_finrank_lt
   obtain ⟨t, ht, -, ht₀⟩ := exists_continuous_section_forall_ne_zero_eqOn I (V := V) hdim
     (Trivialization.continuous_zeroSection ℝ) isClosed_empty (by simp)
   exact ⟨t, ht, ht₀⟩
+
+include I in
+/-- One step of the comparison of two sections without zeros: if `ρ` agrees with `τ` on a closed set
+`A`, and `K` is a closed subset of an open set `U`, then `ρ` can be changed inside `U` to agree with
+`τ` on `A ∪ K`. -/
+private theorem exists_section_ne_zero_eq_on_union (hdim : finrank ℝ E' < finrank ℝ F)
+    {A K U : Set M} (hA : IsClosed A) (hK : IsClosed K) (hU : IsOpen U) (hKU : K ⊆ U)
+    {ρ τ : ∀ x, V x} (hρ : Continuous fun x ↦ TotalSpace.mk' F x (ρ x)) (hρ₀ : ∀ x, ρ x ≠ 0)
+    (hτ : Continuous fun x ↦ TotalSpace.mk' F x (τ x)) (hτ₀ : ∀ x, τ x ≠ 0)
+    (hA' : ∀ x ∈ A, ρ x = τ x) :
+    ∃ ρ' : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (ρ' x)) ∧ (∀ x, ρ' x ≠ 0) ∧
+      (∀ x ∈ A ∪ K, ρ' x = τ x) ∧ ∀ x ∉ U, ρ' x = ρ x := by
+  obtain ⟨χ, hχU, hχK, -⟩ := exists_tsupport_one_of_isOpen_isClosed hU
+    isClosed_closure.isCompact hK hKU
+  -- The interpolation `ρ + χ • (τ - ρ)` is `τ` on `A ∪ K` and `ρ` off `U`.
+  let σ : ∀ x, V x := fun x ↦ ρ x + χ x • (τ x - ρ x)
+  have hσ : Continuous fun x ↦ TotalSpace.mk' F x (σ x) :=
+    hρ.add_section ℝ ((VectorBundle.continuous_smul ℝ F V).comp
+      (χ.continuous.prodMk (hτ.sub_totalSpace (b := id) ℝ hρ)))
+  have hσU (x : M) (hx : x ∈ Uᶜ) : σ x = ρ x := by
+    simp [σ, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχU h)]
+  have hστ (x : M) (hx : x ∈ A ∪ K) : σ x = τ x := by
+    rcases hx with hx | hx
+    · simp [σ, hA' x hx]
+    · simp [σ, hχK hx]
+  obtain ⟨ρ', hρ', h, hρ'₀⟩ := exists_continuous_section_forall_ne_zero_eqOn I hdim hσ
+    ((hA.union hK).union hU.isClosed_compl) (by
+      rintro x (hx | hx)
+      · exact hστ x hx ▸ hτ₀ x
+      · exact hσU x hx ▸ hρ₀ x)
+  exact ⟨ρ', hρ', hρ'₀, fun x hx ↦ (h x (.inl hx)).trans (hστ x hx),
+    fun x hx ↦ (h x (.inr hx)).trans (hσU x hx)⟩
+
+include I in
+/-- **Sections without zeros are connected by local changes.** Let `V` be a real vector bundle over
+a compact Hausdorff manifold `M`, possibly with boundary or corners, of rank greater than the
+dimension of `M`, and let `U i` be an open cover of `M`. Any two continuous sections without zeros
+are joined by a finite chain of continuous sections without zeros, each of which agrees with the
+next outside some `U i`. The two sections need not be homotopic without zeros. -/
+theorem reflTransGen_exists_forall_notMem_eq_of_finrank_lt (hdim : finrank ℝ E' < finrank ℝ F)
+    {ι : Type*} {U : ι → Set M} (hU : ∀ i, IsOpen (U i)) (hUB : ⋃ i, U i = univ)
+    (σ τ : {σ : ∀ x, V x // Continuous (fun x ↦ TotalSpace.mk' F x (σ x)) ∧ ∀ x, σ x ≠ 0}) :
+    Relation.ReflTransGen (fun ρ ρ' : {σ : ∀ x, V x //
+      Continuous (fun x ↦ TotalSpace.mk' F x (σ x)) ∧ ∀ x, σ x ≠ 0} ↦
+        ∃ i, ∀ x ∉ U i, ρ.val x = ρ'.val x) σ τ := by
+  classical
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU hUB.ge
+  obtain ⟨K, hK, hKc, hKU⟩ := exists_iUnion_eq_closed_subset (u := fun i : t ↦ U i)
+    (fun i ↦ hU i) (fun _ ↦ toFinite _) (by simpa [iUnion_subtype] using univ_subset_iff.1 ht)
+  have key (u : Finset t) : ∃ ρ : {σ : ∀ x, V x //
+      Continuous (fun x ↦ TotalSpace.mk' F x (σ x)) ∧ ∀ x, σ x ≠ 0},
+      Relation.ReflTransGen (fun ρ ρ' ↦ ∃ i, ∀ x ∉ U i, ρ.val x = ρ'.val x) σ ρ ∧
+        ∀ x ∈ ⋃ i ∈ u, K i, ρ.val x = τ.val x := by
+    induction u using Finset.induction_on with
+    | empty => exact ⟨σ, .refl, by simp⟩
+    | insert i u _ ih =>
+      obtain ⟨ρ, hρ, hρu⟩ := ih
+      obtain ⟨ρ', hρ', hρ'₀, h, h'⟩ := exists_section_ne_zero_eq_on_union I hdim
+        (u.finite_toSet.isClosed_biUnion fun j _ ↦ hKc j) (hKc i) (hU i) (hKU i)
+        ρ.property.1 ρ.property.2 τ.property.1 τ.property.2 hρu
+      exact ⟨⟨ρ', hρ', hρ'₀⟩, hρ.tail ⟨i, fun x hx ↦ (h' x hx).symm⟩, by
+        rwa [Finset.set_biUnion_insert, union_comm]⟩
+  obtain ⟨ρ, hρ, h⟩ := key Finset.univ
+  obtain rfl : ρ = τ := Subtype.ext <| funext fun x ↦ h x (by simp [hK])
+  exact hρ
 
 end TauCeti
