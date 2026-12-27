@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Final
 public import TauCeti.AlgebraicTopology.RelativeCellComplex.AttachCells
 public import TauCeti.CategoryTheory.ComposableArrows.Step
 public import TauCeti.Topology.CWComplex.Abstract.Classical
@@ -72,42 +71,10 @@ public section
 noncomputable section
 
 open CategoryTheory Limits Metric Topology Set
-open CategoryTheory.ComposableArrows (stepIndex stepIndex_of_le stepIndex_of_lt monotone_stepIndex
-  stepFunctor isIso_stepFunctor_map_succ mk₁ArrowIso stepFunctorArrowIso)
+open CategoryTheory.ComposableArrows (stepIndex monotone_stepIndex stepFunctor
+  isIso_stepFunctor_map_succ stepFunctorArrowIso stepFunctorArrowIso_hom_right_comp)
 
-universe v u
-
-namespace TauCeti
-
-/-- The reindexing `ℕ ⥤ Fin 2` along `stepIndex n` is final: its value `1` is reached. -/
-instance final_monotone_stepIndex_functor (n : ℕ) :
-    (monotone_stepIndex n).functor.Final :=
-  (Monotone.final_functor_iff _).2 fun _ ↦ ⟨n + 1, by
-    rw [stepIndex_of_lt (Nat.lt_succ_self n)]
-    exact Fin.le_last _⟩
-
-variable {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) (n : ℕ)
-
-private lemma mk₁ArrowIso_hom_right_comp {a b : Fin 2} (hab : a ≤ b) (ha : a = 0) (hb : b = 1)
-    (hb' : b ⟶ Fin.last 1) :
-    (mk₁ArrowIso f (homOfLE hab) ha hb).hom.right ≫ (ComposableArrows.mk₁ f).map hb' = 𝟙 Y := by
-  subst ha hb
-  rw [Subsingleton.elim hb' (𝟙 _), CategoryTheory.Functor.map_id]
-  exact (Category.comp_id _).trans rfl
-
-/-- The step of `stepFunctor f n` from stage `n` to stage `n + 1` is `f`. -/
-def attachStageArrowIso :
-    Arrow.mk f ≅ Arrow.mk ((stepFunctor f n).map (homOfLE (Order.le_succ n))) :=
-  stepFunctorArrowIso f _ le_rfl (Nat.lt_succ_self n)
-
-private lemma attachStageArrowIso_hom_right_comp :
-    Arrow.rightFunc.map (attachStageArrowIso f n).hom ≫
-      (ComposableArrows.mk₁ f).map ((Fin.isTerminalLast 1).from (stepIndex n (n + 1))) =
-      𝟙 Y :=
-  mk₁ArrowIso_hom_right_comp f (monotone_stepIndex n (Order.le_succ n)) (stepIndex_of_le le_rfl)
-    (stepIndex_of_lt (Nat.lt_succ_self n)) _
-
-end TauCeti
+universe u
 
 namespace HomotopicalAlgebra.AttachCells
 
@@ -132,7 +99,8 @@ need in order to typecheck; the stages and their inclusions into `Y` are charact
     (colimitOfDiagramTerminal (Fin.isTerminalLast 1) (ComposableArrows.mk₁ f))
   fac := Category.id_comp _
   attachCells k _ :=
-    if hk : k = n then hk ▸ c.ofArrowIso (attachStageArrowIso f n)
+    if hk : k = n then
+      hk ▸ c.ofArrowIso (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))
     else
       have := isIso_stepFunctor_map_succ f hk
       ofIsIso _ _
@@ -150,7 +118,8 @@ lemma toRelativeCWComplex_incl_app (k : ℕ) :
 /-- At stage `n`, the cells of `c.toRelativeCWComplex` are attached as in `c`. -/
 lemma toRelativeCWComplex_attachCells_self :
     c.toRelativeCWComplex.attachCells n (not_isMax n) =
-      c.ofArrowIso (attachStageArrowIso f n) := by
+      c.ofArrowIso
+        (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n)) := by
   simp [toRelativeCWComplex]
 
 /-- No cells of `c.toRelativeCWComplex` are attached at the stages other than `n`. -/
@@ -173,16 +142,20 @@ lemma toRelativeCWComplex_cells_ι (k : (c.toRelativeCWComplex.attachCells n (no
   -- substituted away.
   have key (a : AttachCells.{u} (TopCat.RelativeCWComplex.basicCell n)
       ((stepFunctor f n).map (homOfLE (Order.le_succ n))))
-      (h : a = c.ofArrowIso (attachStageArrowIso f n)) (k : a.ι) :
+      (h : a = c.ofArrowIso
+        (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))) (k : a.ι) :
       a.cell k ≫ (ComposableArrows.mk₁ f).map
-          ((Fin.isTerminalLast 1).from (stepIndex n (n + 1))) =
+          ((Fin.isTerminalLast 1).from (stepIndex n (Order.succ n))) =
         c.cell (cast (congrArg AttachCells.ι h) k :
-          (c.ofArrowIso (attachStageArrowIso f n)).ι) := by
+          (c.ofArrowIso
+            (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))).ι) := by
     subst h
-    have hk : (c.ofArrowIso (attachStageArrowIso f n)).cell k =
-        c.cell k ≫ Arrow.rightFunc.map (attachStageArrowIso f n).hom :=
+    have hk : (c.ofArrowIso
+        (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))).cell k =
+        c.cell k ≫
+          (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n)).hom.right :=
       (Category.assoc _ _ _).symm
-    rw [hk, Category.assoc, attachStageArrowIso_hom_right_comp, Category.comp_id]
+    rw [hk, Category.assoc, stepFunctorArrowIso_hom_right_comp, Category.comp_id]
     rfl
   exact key _ c.toRelativeCWComplex_attachCells_self k
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
+public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.Order.SuccPred.Basic
 
 /-!
@@ -17,7 +18,9 @@ morphism `f : X ⟶ Y` gives the functor `ComposableArrows.stepFunctor f n : J �
 constantly `X` up to `n` and constantly `Y` afterwards. Its transition maps are isomorphisms between
 stages on the same side of the step (`ComposableArrows.isIso_stepFunctor_map`), in particular from a
 stage other than `n` to its successor (`ComposableArrows.isIso_stepFunctor_map_succ`), and `f` from
-a stage up to `n` to a stage after `n` (`ComposableArrows.stepFunctorArrowIso`).
+a stage up to `n` to a stage after `n` (`ComposableArrows.stepFunctorArrowIso`). If `J` has no
+maximum, the step function is final (`ComposableArrows.final_monotone_stepIndex_functor`), so that a
+colimit of `mk₁ f` is also one of `stepFunctor f n`.
 
 Such diagrams describe transfinite compositions in which a given summand or cell is attached at one
 stage only.
@@ -50,6 +53,14 @@ lemma monotone_stepIndex (n : J) : Monotone (stepIndex n) := by
   · rw [stepIndex_of_lt (not_le.1 hl)]
     exact Fin.le_last _
 
+/-- If `J` has no maximum, the step function is final as a functor `J ⥤ Fin 2`: it takes the value
+`1`. -/
+instance final_monotone_stepIndex_functor [NoMaxOrder J] (n : J) :
+    (monotone_stepIndex n).functor.Final :=
+  (Monotone.final_functor_iff _).2 fun _ ↦
+    let ⟨m, hm⟩ := exists_gt n
+    ⟨m, (Fin.le_last _).trans_eq (stepIndex_of_lt hm).symm⟩
+
 /-- The index changes only from stage `n` to its successor. -/
 lemma stepIndex_succ_of_ne [SuccOrder J] {n k : J} (h : k ≠ n) :
     stepIndex n (Order.succ k) = stepIndex n k := by
@@ -67,10 +78,19 @@ lemma isIso_mk₁_map_of_eq {a b : Fin 2} (φ : a ⟶ b) (h : a = b) :
 
 /-- The diagram `mk₁ f` sends the morphism from `0` to `1` to `f`. The endpoints are variables, so
 that this applies when they are only propositionally equal to `0` and `1`. -/
-@[expose] def mk₁ArrowIso {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1) :
+def mk₁ArrowIso {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1) :
     Arrow.mk f ≅ Arrow.mk ((mk₁ f).map φ) := by
   subst ha hb
   exact Iso.refl _
+
+/-- The target component of `mk₁ArrowIso` is inverse to a transition map of the diagram `mk₁ f`. -/
+@[reassoc]
+lemma mk₁ArrowIso_hom_right_comp {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1)
+    (ψ : b ⟶ Fin.last 1) :
+    (mk₁ArrowIso f φ ha hb).hom.right ≫ (mk₁ f).map ψ = 𝟙 Y := by
+  subst ha hb
+  rw [Subsingleton.elim ψ (𝟙 _), CategoryTheory.Functor.map_id]
+  exact (Category.comp_id _).trans rfl
 
 /-- The functor `J ⥤ C` which is constantly `X` up to stage `n`, constantly `Y` after stage `n`, and
 `f` from the stages up to `n` to the later ones. -/
@@ -90,8 +110,16 @@ lemma isIso_stepFunctor_map_succ [SuccOrder J] {n k : J} (h : k ≠ n) :
   isIso_stepFunctor_map f _ (stepIndex_succ_of_ne h).symm
 
 /-- The transition maps of `stepFunctor f n` from a stage up to `n` to a stage after `n` are `f`. -/
-@[expose] def stepFunctorArrowIso {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k) :
+def stepFunctorArrowIso {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k) :
     Arrow.mk f ≅ Arrow.mk ((stepFunctor f n).map φ) :=
   mk₁ArrowIso f ((monotone_stepIndex n).functor.map φ) (stepIndex_of_le hj) (stepIndex_of_lt hk)
+
+/-- The target component of `stepFunctorArrowIso` is inverse to a transition map of the diagram
+`mk₁ f`. -/
+@[reassoc]
+lemma stepFunctorArrowIso_hom_right_comp {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k)
+    (ψ : stepIndex n k ⟶ Fin.last 1) :
+    (stepFunctorArrowIso f φ hj hk).hom.right ≫ (mk₁ f).map ψ = 𝟙 Y :=
+  mk₁ArrowIso_hom_right_comp f _ _ _ ψ
 
 end CategoryTheory.ComposableArrows
