@@ -20,6 +20,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 
 * `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
   of finite-valued nonnegative factors without assuming measurability.
+* `MeasureTheory.setLIntegral_prod_Icc_ofReal_le` bounds the lower integral over `S × [a, b]` of a
+  function that is integrable and nonnegative on `T × [a, b)`, for `S ⊆ T`, by a bound on its
+  integral there.
 * `MeasureTheory.integral_mul_integral_le_integral_mul_integral`: a pointwise bound
   `f x * f' y ≤ g x * g' y` between separated products gives `(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'`.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
@@ -165,6 +168,20 @@ theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace
       rw [← lintegral_mul_const' _ _ hg]
       exact lintegral_mono fun x =>
         (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
+
+/-- The lower integral of `f` over a closed band `S × [a, b]` is at most any bound on the integral
+of `f` over `T × [a, b)`, if `S ⊆ T` and `f` is integrable and almost everywhere nonnegative on
+`T × [a, b)`. The second measure must not charge points. -/
+theorem setLIntegral_prod_Icc_ofReal_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [PartialOrder Y] {μ : Measure X} {ν : Measure Y} [NullSingletonClass ν] {f : X × Y → ℝ}
+    {S T : Set X} {a b : Y} (hST : S ⊆ T) (hf : IntegrableOn f (T ×ˢ Set.Ico a b) (μ.prod ν))
+    (hf₀ : 0 ≤ᵐ[(μ.prod ν).restrict (T ×ˢ Set.Ico a b)] f) {C : ℝ}
+    (hC : ∫ z in T ×ˢ Set.Ico a b, f z ∂μ.prod ν ≤ C) :
+    ∫⁻ z in S ×ˢ Set.Icc a b, ENNReal.ofReal (f z) ∂μ.prod ν ≤ ENNReal.ofReal C := by
+  rw [setLIntegral_congr (Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm)]
+  refine (lintegral_mono_set (Set.prod_mono_left hST)).trans ?_
+  rw [← ofReal_integral_eq_lintegral_ofReal hf hf₀]
+  exact ENNReal.ofReal_le_ofReal hC
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/

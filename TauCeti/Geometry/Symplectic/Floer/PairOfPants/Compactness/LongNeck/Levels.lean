@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Tree
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -286,7 +287,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.2 ((J q (q.endSign * p.1)).toEndomorphism p.2)) :=
-    hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+    contMDiff_toEndomorphism_endSign_mul q hJs
   have hJqp := periodic_comp_endSign_mul (q := q) hJp
   have hJt (α : M) : ContDiffOn ℝ 3
       (Floer.almostComplexInChartAt I α fun t ↦ (J q (q.endSign * t)).almostComplexStructureAt)
