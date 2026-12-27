@@ -259,11 +259,12 @@ theorem processed_union_waiting_subset_step (G : SimpleGraph V) :
 does not discover. -/
 theorem compl_processed_union_waiting_step (G : SimpleGraph V) :
     ((s.step G).processed ∪ (s.step G).waiting)ᶜ = s.unseen \ s.discoveries G := by
-  rw [step_processed, step_waiting, union_assoc s.processed, ← union_assoc s.current,
-    union_sdiff_self_eq_union, union_comm s.current, ← union_assoc, ← union_assoc, compl_union,
-    ← sdiff_eq_inter_compl, unseen]
+  ext v
+  simp only [step_processed, step_waiting, mem_compl, mem_union, mem_sdiff, mem_unseen]
+  grind
 
-/-- A step lowers the number of unseen vertices by the number of discoveries. -/
+/-- The number of vertices neither processed nor waiting after a step is the number of unseen
+vertices before it minus the number of discoveries. -/
 theorem card_compl_processed_union_waiting_step (G : SimpleGraph V) :
     #((s.step G).processed ∪ (s.step G).waiting)ᶜ = #s.unseen - #(s.discoveries G) := by
   rw [compl_processed_union_waiting_step, card_sdiff_of_subset (discoveries_subset_unseen G)]
