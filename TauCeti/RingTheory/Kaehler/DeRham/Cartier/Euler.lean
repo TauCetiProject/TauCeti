@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 public import TauCeti.RingTheory.Kaehler.DualDerivation
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -17,8 +16,8 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 /-!
 # Shared Euler-operator and Cartier-form machinery
 
-This file collects the coordinate-level Euler-operator, Cartan-homotopy, Fermat, and Cartier-form
-lemmas shared by the Cartier isomorphism in coordinates
+This file collects the coordinate-level Euler-operator, Cartan-homotopy, and Cartier-form lemmas
+shared by the Cartier isomorphism in coordinates
 (`TauCeti.RingTheory.Kaehler.DeRham.Cartier.Coordinates`) and the polynomial Cartier isomorphism
 (`TauCeti.RingTheory.Kaehler.DeRham.Cartier.Isomorphism`).
 
@@ -29,8 +28,6 @@ lemmas shared by the Cartier isomorphism in coordinates
 
 ## Main results
 
-* `TauCeti.KaehlerDeRham.natCast_pow_sub_one_eq_ite`: Fermat's little theorem in characteristic `p`,
-  `(n : A) ^ (p - 1) = if p ∣ n then 0 else 1`.
 * `TauCeti.KaehlerDeRham.extDeriv_deRhamLieDeriv_pow`,
   `TauCeti.KaehlerDeRham.deRhamLieDeriv_pow_succ_mem_range`: powers of any de Rham Lie derivative
   commute with `d` and send closed forms to exact forms.
@@ -46,30 +43,19 @@ open KaehlerDifferential CliffordAlgebra Finset
 
 namespace TauCeti.KaehlerDeRham
 
-section Fermat
-
-/-- Fermat's little theorem for natural numbers cast into a commutative ring of prime
-characteristic `p`. -/
-theorem natCast_pow_sub_one_eq_ite {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime] [CharP A p]
-    (n : ℕ) : (n : A) ^ (p - 1) = if p ∣ n then 0 else 1 := by
-  have h := congrArg (ZMod.castHom (dvd_refl p) A) (ZMod.pow_card_sub_one (n : ZMod p))
-  rw [map_pow, map_natCast] at h
-  rw [h]
-  by_cases hd : p ∣ n <;> simp [hd, ZMod.natCast_eq_zero_iff]
-
-end Fermat
-
 section CartanHomotopy
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- Every power of the de Rham Lie derivative along an `R`-derivation commutes with `extDeriv`. -/
-theorem extDeriv_deRhamLieDeriv_pow (D : Derivation R A A) (n : ℕ)
+/-- Every power of a de Rham Lie derivative commutes with `extDeriv`. The derivation need not be
+`R`-linear. -/
+theorem extDeriv_deRhamLieDeriv_pow {k : Type*} [CommRing k] [Algebra k A] (D : Derivation k A A)
+    (hD : ∀ r : R, KaehlerDifferential.D R A (D (algebraMap R A r)) = 0) (n : ℕ)
     (z : ExteriorAlgebra A Ω[A⁄R]) :
-    extDeriv R A ((D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n) z) =
-      (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n) (extDeriv R A z) :=
-  LinearMap.congr_fun (Commute.pow_right (a := extDeriv R A)
-    (LinearMap.ext fun x ↦ D.extDeriv_deRhamLieDeriv _ x) n).eq z
+    extDeriv R A ((D.deRhamLieDeriv hD ^ n) z) = (D.deRhamLieDeriv hD ^ n) (extDeriv R A z) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [pow_succ', mul_apply_eq_comp, D.extDeriv_deRhamLieDeriv, ih]
 
 /-- By the Cartan homotopy formula, any positive power of the de Rham Lie derivative along an
 `R`-derivation sends a closed form to an exact form. -/

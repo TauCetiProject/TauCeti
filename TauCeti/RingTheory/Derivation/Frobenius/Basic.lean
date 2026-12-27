@@ -36,6 +36,10 @@ of `A` vanishes on `frobeniusImage R A p`, with no smoothness assumption on `A`.
   `k`-module that agree on a generating family over `k ^ p` are equal.
 * `TauCeti.apply_eq_zero_of_mem_frobeniusImage`: whenever `(p : A) = 0`, every `R`-derivation out
   of `A` vanishes on `frobeniusImage R A p`.
+* `TauCeti.map_mul_of_mem_frobeniusImage`: a linear map that commutes with multiplication by `p`-th
+  powers is linear over `frobeniusImage R A p`.
+* `TauCeti.exists_pow_eq_of_mem_frobeniusImage`: if the elements of `R` are `p`-th powers in `A`, so
+  are those of `frobeniusImage R A p`.
 
 ## References
 
@@ -121,7 +125,33 @@ theorem frobeniusImage_induction {p : ℕ} {motive : (a : A) → a ∈ frobenius
   | add x y hx hy ihx ihy => exact add x y hx hy ihx ihy
   | mul x y hx hy ihx ihy => exact mul x y hx hy ihx ihy
 
+/-- If every element of `R` becomes a `p`-th power in `A`, of exponential characteristic `p`, then
+every element of `frobeniusImage R A p` is a `p`-th power. -/
+theorem exists_pow_eq_of_mem_frobeniusImage {p : ℕ} [ExpChar A p]
+    (hR : ∀ r : R, ∃ a : A, a ^ p = algebraMap R A r) {c : A} (hc : c ∈ frobeniusImage R A p) :
+    ∃ a : A, a ^ p = c := by
+  induction hc using frobeniusImage_induction with
+  | pow a => exact ⟨a, rfl⟩
+  | algebraMap r => exact hR r
+  | add x y _ _ hx hy =>
+    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
+    exact ⟨a + b, add_pow_expChar ..⟩
+  | mul x y _ _ hx hy =>
+    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
+    exact ⟨a * b, mul_pow ..⟩
+
 variable {M : Type*} [AddCommMonoid M] [Module A M] [Module R M]
+
+/-- An `R`-linear map out of `A` that commutes with multiplication by `p`-th powers commutes with
+multiplication by every element of `frobeniusImage R A p`. -/
+theorem map_mul_of_mem_frobeniusImage [IsScalarTower R A M] {p : ℕ} (φ : A →ₗ[R] M)
+    (hpow : ∀ a f : A, φ (a ^ p * f) = a ^ p • φ f) {c : A} (hc : c ∈ frobeniusImage R A p)
+    (f : A) : φ (c * f) = c • φ f := by
+  induction hc using frobeniusImage_induction generalizing f with
+  | pow a => exact hpow a f
+  | algebraMap r => rw [← Algebra.smul_def, map_smul, algebraMap_smul]
+  | add x y _ _ hx hy => rw [add_mul, map_add, hx, hy, add_smul]
+  | mul x y _ _ hx hy => rw [mul_assoc, hx, hy, mul_smul]
 
 /-- If `p` vanishes in `A`, an `R`-derivation vanishes on the Frobenius image. -/
 theorem apply_eq_zero_of_mem_frobeniusImage (p : ℕ) (hp : (p : A) = 0)

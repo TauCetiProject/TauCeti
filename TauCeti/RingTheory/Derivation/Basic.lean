@@ -66,6 +66,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
   differentiates a monomial in the coordinates by lowering its `i`-th exponent.
+* `Derivation.smul_apply_prod_pow_of_apply_eq`: the Euler derivation of the `i`-th coordinate
+  multiplies such a monomial by its `i`-th exponent.
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
@@ -196,6 +198,21 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp only [ite_true, smul_eq_mul, mul_one, nsmul_eq_mul, Pi.sub_apply,
     Pi.single_eq_same]
   ring
+
+/-- The Euler derivation `tᵢ δ`, for `δ` dual to the `i`-th coordinate, multiplies a monomial
+`∏ⱼ tⱼ ^ βⱼ` in the coordinates by `βᵢ`. -/
+theorem smul_apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (δ : Derivation R A A) {t : ι → A} {i : ι} (ht : ∀ j, δ (t j) = if j = i then 1 else 0)
+    (β : ι → ℕ) : (t i • δ) (∏ j, t j ^ β j) = (β i : A) * ∏ j, t j ^ β j := by
+  rw [smul_apply, smul_eq_mul, δ.apply_prod_pow_of_apply_eq ht, nsmul_eq_mul, mul_left_comm]
+  rcases Nat.eq_zero_or_pos (β i) with h | h
+  · simp [h]
+  · congr 1
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ← mul_assoc, ← pow_succ',
+      Pi.sub_apply, Pi.single_eq_same, Nat.sub_add_cancel h,
+      ← Finset.mul_prod_erase Finset.univ (fun j ↦ t j ^ β j) (Finset.mem_univ i)]
+    congr 1
+    exact Finset.prod_congr rfl fun j hj ↦ by simp [Finset.ne_of_mem_erase hj]
 
 /-- The `n`-th iterate of a derivation dual to the `i`-th coordinate sends a monomial
 `∏ⱼ tⱼ ^ βⱼ` in the coordinates to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`. In particular

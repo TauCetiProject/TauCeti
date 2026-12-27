@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.End.Basic
@@ -39,6 +40,8 @@ The case of a polynomial algebra, with a basis over `R` instead of `A'`, is in
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.smul_basis_mem_range_of_not_dvd`: a closed form `c s^a ds_S` is exact if
+  some weight `a i + [i ∈ S]` is not divisible by `p`.
 * `TauCeti.KaehlerDeRham.cartierEquiv_smul`, `TauCeti.KaehlerDeRham.cartierEquiv_single`,
   `TauCeti.KaehlerDeRham.cartierEquiv_single_mem_cohomologyGrading`: `A'`-linearity, basis values,
   and cohomological degrees of `cartierEquiv`.
@@ -69,44 +72,13 @@ open KaehlerDifferential CliffordAlgebra Finset
 
 namespace TauCeti.KaehlerDeRham
 
-section FrobeniusHelpers
-
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {p : ℕ}
-
-/-- An `R`-linear endomorphism of `A` that commutes with multiplication by `p`-th powers commutes
-with multiplication by every element of `frobeniusImage R A p`. -/
-private theorem map_mul_of_mem_frobeniusImage (φ : A →ₗ[R] A)
-    (hpow : ∀ a f : A, φ (a ^ p * f) = a ^ p * φ f) {c : A} (hc : c ∈ frobeniusImage R A p)
-    (f : A) : φ (c * f) = c * φ f := by
-  induction hc using frobeniusImage_induction generalizing f with
-  | pow a => exact hpow a f
-  | algebraMap r => rw [← Algebra.smul_def, LinearMap.map_smul, Algebra.smul_def]
-  | add x y _ _ hx hy => rw [add_mul, map_add, hx, hy, add_mul]
-  | mul x y _ _ hx hy => rw [mul_assoc, hx, hy, mul_assoc]
-
-/-- If every element of `R` is a `p`-th power in `A` (of prime characteristic `p`), then every
-element of `frobeniusImage R A p` is a `p`-th power in `A`. -/
-private theorem exists_pow_eq_of_mem_frobeniusImage [Fact p.Prime] [CharP A p]
-    (hR : ∀ r : R, ∃ a : A, a ^ p = algebraMap R A r) (c : frobeniusImage R A p) :
-    ∃ a : A, a ^ p = c := by
-  obtain ⟨c, hc⟩ := c
-  induction hc using frobeniusImage_induction with
-  | pow a => exact ⟨a, rfl⟩
-  | algebraMap r => exact hR r
-  | add x y _ _ hx hy =>
-    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
-    exact ⟨a + b, add_pow_char ..⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
-    exact ⟨a * b, mul_pow ..⟩
-
-/-- Every element of the Frobenius image `R[A ^ p]`, viewed as a `0`-form, is closed. -/
-theorem algebraMap_mem_cycles_of_mem_frobeniusImage [CharP A p] (c : frobeniusImage R A p) :
+/-- If `p = 0` in `A`, every element of the Frobenius image `R[A ^ p]`, viewed as a `0`-form, is
+closed. -/
+theorem algebraMap_mem_cycles_of_mem_frobeniusImage {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {p : ℕ} (hp : (p : A) = 0) (c : frobeniusImage R A p) :
     algebraMap A (ExteriorAlgebra A Ω[A⁄R]) c ∈ (isDGAlgebra R A).cycles := by
   rw [IsDGAlgebra.mem_cycles, extDeriv_algebraMap,
-    apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) _ c.property, map_zero]
-
-end FrobeniusHelpers
+    apply_eq_zero_of_mem_frobeniusImage p hp _ c.property, map_zero]
 
 variable {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [LinearOrder ι]
   {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A} (hb : ∀ i, D R A (s i) = b i)
@@ -124,44 +96,42 @@ private noncomputable def monomialForm (c : frobeniusImage R A p) (a : ι → �
 private def weight (a : ι → ℕ) (S : Finset ι) (i : ι) : ℕ :=
   a i + if i ∈ S then 1 else 0
 
-omit [LinearOrder ι] [Fact p.Prime] [CharP A p] in
+omit [Fact p.Prime] [CharP A p] in
 include hb in
-private theorem euler_prod_pow (i : ι) (a : ι → ℕ) :
-    (s i • b.dualDerivation i) (∏ j, s j ^ a j) = (a i : A) * ∏ j, s j ^ a j := by
-  classical
-  rw [smul_apply, smul_eq_mul,
-    (b.dualDerivation i).apply_prod_pow_of_apply_eq (b.dualDerivation_apply_of_kaehlerD_eq hb i) a,
-    ← Nat.cast_smul_eq_nsmul A, smul_eq_mul, mul_left_comm]
-  rcases Nat.eq_zero_or_pos (a i) with ha | ha
-  · simp [ha]
-  · congr 1
-    rw [← Finset.mul_prod_erase univ _ (mem_univ i), ← mul_assoc, ← pow_succ', Pi.sub_apply,
-      Pi.single_eq_same, Nat.sub_add_cancel ha, ← Finset.mul_prod_erase univ _ (mem_univ i)]
-    congr 1
-    refine prod_congr rfl fun j hj ↦ ?_
-    simp [Pi.single_eq_of_ne (ne_of_mem_erase hj)]
-
-omit [Fact p.Prime] in
-include hb in
-private theorem eulerLie_monomialForm (i : ι) (c : frobeniusImage R A p) (a : ι → ℕ)
-    (S : Finset ι) : eulerLie b s i (monomialForm b s c a S) =
+private theorem eulerLie_monomialForm (hp : (p : A) = 0) (i : ι) (c : frobeniusImage R A p)
+    (a : ι → ℕ) (S : Finset ι) : eulerLie b s i (monomialForm b s c a S) =
       weight a S i • monomialForm b s c a S := by
   have hc : (s i • b.dualDerivation i) (c : A) = 0 :=
-    apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) _ c.property
+    apply_eq_zero_of_mem_frobeniusImage p hp _ c.property
   rw [monomialForm, eulerLie_def, Derivation.deRhamLieDeriv_smul, ← eulerLie_def,
-    eulerLie_basis hb, Derivation.leibniz, hc, euler_prod_pow hb, ← Nat.cast_smul_eq_nsmul A]
+    eulerLie_basis hb, Derivation.leibniz, hc,
+    Derivation.smul_apply_prod_pow_of_apply_eq _ (b.dualDerivation_apply_of_kaehlerD_eq hb i),
+    ← Nat.cast_smul_eq_nsmul A]
   simp only [smul_eq_mul, mul_zero, add_zero, smul_smul, ← add_smul]
   congr 1
   split_ifs with hi <;> simp [weight, hi] <;> ring
 
-omit [Fact p.Prime] in
+omit [Fact p.Prime] [CharP A p] in
 include hb in
-private theorem eulerLie_pow_monomialForm (i : ι) (n : ℕ) (c : frobeniusImage R A p) (a : ι → ℕ)
-    (S : Finset ι) : (eulerLie b s i ^ n) (monomialForm b s c a S) =
+private theorem eulerLie_pow_monomialForm (hp : (p : A) = 0) (i : ι) (n : ℕ)
+    (c : frobeniusImage R A p) (a : ι → ℕ) (S : Finset ι) :
+    (eulerLie b s i ^ n) (monomialForm b s c a S) =
       weight a S i ^ n • monomialForm b s c a S := by
   rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_pow]
   exact Module.End.pow_apply_of_eq_smul
-    ((eulerLie_monomialForm hb i c a S).trans (Nat.cast_smul_eq_nsmul R _ _).symm) n
+    ((eulerLie_monomialForm hb hp i c a S).trans (Nat.cast_smul_eq_nsmul R _ _).symm) n
+
+include hb in
+/-- **Exactness of closed monomial forms.** A closed form `c s^a ds_S`, with `c` in the Frobenius
+image, is exact if its weight `a i + [i ∈ S]` in some coordinate `i` is not divisible by `p`. -/
+theorem smul_basis_mem_range_of_not_dvd (c : frobeniusImage R A p) (a : ι → ℕ) (S : Finset ι)
+    (hz : extDeriv R A (((c : A) * ∏ j, s j ^ a j) • b.ExteriorAlgebra S) = 0) {i : ι}
+    (hi : ¬ p ∣ a i + if i ∈ S then 1 else 0) :
+    ((c : A) * ∏ j, s j ^ a j) • b.ExteriorAlgebra S ∈ LinearMap.range (extDeriv R A) := by
+  have h := deRhamLieDeriv_pow_sub_one_mem_range (s i • b.dualDerivation i) (p := p) hz
+  rwa [← eulerLie_def, ← monomialForm, eulerLie_pow_monomialForm hb (CharP.cast_eq_zero A p),
+    ← Nat.cast_smul_eq_nsmul A, Nat.cast_pow, natCast_pow_sub_one_eq_ite, weight,
+    ite_eq_right hi, one_smul] at h
 
 include hb in
 /-- An operator commuting with `d`, homotopic to the identity on closed forms, which projects onto
@@ -186,8 +156,8 @@ private theorem exists_weightProjection (T : Finset ι) :
       simp [sub_add]
     · have h : (eulerLie b s k ^ (p - 1)) (monomialForm b s c a S) =
           if p ∣ weight a S k then 0 else monomialForm b s c a S := by
-        rw [eulerLie_pow_monomialForm hb, ← Nat.cast_smul_eq_nsmul A, Nat.cast_pow,
-          natCast_pow_sub_one_eq_ite]
+        rw [eulerLie_pow_monomialForm hb (CharP.cast_eq_zero A p), ← Nat.cast_smul_eq_nsmul A,
+          Nat.cast_pow, natCast_pow_sub_one_eq_ite]
         split_ifs <;> simp
       rw [mul_apply_eq_comp, hm]
       simp only [forall_mem_insert]
@@ -201,10 +171,11 @@ private theorem exists_weightProjection (T : Finset ι) :
 /-! ### The forms of weight divisible by `p` -/
 
 variable (b s p) in
-/-- The combination `∑ S, β S • cartierForm S` with coefficients in the Frobenius image. -/
+/-- The combination `∑ S, β S • cartierForm S`, as a linear map in the coefficients `β S` in the
+Frobenius image. -/
 noncomputable def cartierSum :
-    (Finset ι → frobeniusImage R A p) →+ ExteriorAlgebra A Ω[A⁄R] :=
-  (Fintype.linearCombination (frobeniusImage R A p) (cartierForm b s p)).toAddMonoidHom
+    (Finset ι → frobeniusImage R A p) →ₗ[frobeniusImage R A p] ExteriorAlgebra A Ω[A⁄R] :=
+  Fintype.linearCombination (frobeniusImage R A p) (cartierForm b s p)
 
 omit [Fact p.Prime] [CharP A p] in
 /-- The value of `cartierSum` is the sum defining it. -/
@@ -217,8 +188,7 @@ omit [Fact p.Prime] [CharP A p] in
 @[simp]
 theorem cartierSum_single (S : Finset ι) (c : frobeniusImage R A p) :
     cartierSum b s p (Pi.single S c) = (c : A) • cartierForm b s p S := by
-  rw [cartierSum, LinearMap.toAddMonoidHom_coe, Fintype.linearCombination_apply_single]
-  rfl
+  rw [cartierSum, Fintype.linearCombination_apply_single, Subalgebra.smul_def]
 
 omit [Fact p.Prime] [CharP A p] in
 private theorem smul_cartierForm (c : frobeniusImage R A p) (S : Finset ι) :
@@ -228,30 +198,18 @@ private theorem smul_cartierForm (c : frobeniusImage R A p) (S : Finset ι) :
   congr 2
   simp [pow_ite, prod_ite_mem]
 
-omit [CharP A p] in
+omit [Fact p.Prime] [CharP A p] in
 private theorem exists_monomialForm_eq {a : ι → ℕ} {S : Finset ι} (h : ∀ i, p ∣ weight a S i)
     (c : frobeniusImage R A p) :
     ∃ c' : frobeniusImage R A p, monomialForm b s c a S = (c' : A) • cartierForm b s p S := by
-  have hp := (Fact.out : p.Prime).two_le
-  have ha (i : ι) : a i = a i / p * p + if i ∈ S then p - 1 else 0 := by
-    have hi := h i
-    simp only [weight] at hi
-    split_ifs at hi ⊢ with hS
-    · have hmod : a i % p = p - 1 := by
-        have hm := (Nat.modEq_sub_one_iff_dvd_add_one (by omega)).2 hi
-        simpa [Nat.ModEq, Nat.mod_eq_of_lt (by omega : p - 1 < p)] using hm
-      rw [← hmod]
-      exact (Nat.div_add_mod' (a i) p).symm
-    · rw [add_zero] at hi
-      have hmod : a i % p = 0 := Nat.modEq_zero_iff_dvd.2 hi
-      rw [← hmod]
-      exact (Nat.div_add_mod' (a i) p).symm
+  have ha (i : ι) : a i / p * p + (if i ∈ S then p - 1 else 0) = a i :=
+    Nat.div_mul_add_ite_sub_one_of_dvd (by simpa only [weight] using h i)
   refine ⟨c * ⟨_, pow_mem_frobeniusImage R A p (∏ i, s i ^ (a i / p))⟩, ?_⟩
   rw [smul_cartierForm, monomialForm, monomialForm]
   congr 1
   simp only [Subalgebra.coe_mul, mul_assoc, ← prod_pow, ← prod_mul_distrib]
   congr 1
-  exact prod_congr rfl fun i _ ↦ by rw [← pow_mul, ← pow_add, ← ha]
+  exact prod_congr rfl fun i _ ↦ by rw [← pow_mul, ← pow_add, ha]
 
 variable (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤)
 
@@ -277,7 +235,7 @@ private theorem exists_cartierProjection :
       ∀ β, P (cartierSum b s p β) = cartierSum b s p β := by
   obtain ⟨P, hd, hP, hm⟩ := exists_weightProjection (p := p) hb univ
   refine ⟨P, hd, hP, fun z ↦ ?_, fun β ↦ ?_⟩
-  · rw [← AddMonoidHom.mem_range]
+  · rw [← LinearMap.mem_range]
     induction mem_closure_monomialForm (p := p) (b := b) hs z using
       AddSubgroup.closure_induction with
     | mem z hz =>
@@ -297,16 +255,15 @@ private theorem exists_cartierProjection :
     have := (Fact.out : p.Prime).one_le
     by_cases hi : i ∈ S <;> simp [weight, hi, Nat.sub_add_cancel this]
 
-omit [Fact p.Prime] in
+omit [Fact p.Prime] [CharP A p] in
 include hb in
-/-- The combinations `∑ S, β S • cartierForm S` are closed. -/
-theorem cartierSum_mem_cycles (β : Finset ι → frobeniusImage R A p) :
+/-- If `p = 0` in `A`, the combinations `∑ S, β S • cartierForm S` are closed. -/
+theorem cartierSum_mem_cycles (hp : (p : A) = 0) (β : Finset ι → frobeniusImage R A p) :
     cartierSum b s p β ∈ (isDGAlgebra R A).cycles := by
   rw [cartierSum_apply]
-  refine sum_mem fun S _ ↦ (IsDGAlgebra.mem_cycles _).2 ?_
-  rw [extDeriv_smul, (IsDGAlgebra.mem_cycles _).1 (cartierForm_mem_cycles hb S),
-    apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) _ (β S).property, map_zero,
-    zero_mul, smul_zero, add_zero]
+  refine sum_mem fun S _ ↦ ?_
+  rw [Algebra.smul_def]
+  exact mul_mem (algebraMap_mem_cycles_of_mem_frobeniusImage hp (β S)) (cartierForm_mem_cycles hb S)
 
 include hb in
 /-- The forms `(∏ i ∈ S, s i ^ (p - 1)) ds_S` are linearly independent over the Frobenius image. -/
@@ -323,8 +280,8 @@ theorem cartierSum_injective : Function.Injective (cartierSum (R := R) b s p) :=
     rw [pMonomial_eq_fintype_prod, ← prod_subset (subset_univ S) fun i _ hi ↦ by simp [γ, hi]]
     exact prod_congr rfl fun i hi ↦ by simp [γ, hi]
   have h := congr(φ γ $hS)
-  rwa [map_mul_of_mem_frobeniusImage (φ γ) (hpow γ) (β S).property, ← hγ, hφ, ite_eq_left rfl,
-    mul_one, map_zero] at h
+  rwa [map_mul_of_mem_frobeniusImage (φ γ) (by simpa only [smul_eq_mul] using hpow γ)
+    (β S).property, ← hγ, hφ, ite_eq_left rfl, smul_eq_mul, mul_one, map_zero] at h
 
 include hb hs in
 /-- Every closed form is cohomologous to a combination of the forms `cartierForm S`. -/
@@ -344,7 +301,7 @@ theorem eq_zero_of_cartierSum_mem_range {β : Finset ι → frobeniusImage R A p
   obtain ⟨γ, hγ⟩ := hP η
   refine cartierSum_injective hb ?_
   rw [map_zero, ← hPβ, ← hη, ← hd, ← hγ]
-  exact (IsDGAlgebra.mem_cycles _).1 (cartierSum_mem_cycles hb γ)
+  exact (IsDGAlgebra.mem_cycles _).1 (cartierSum_mem_cycles hb (CharP.cast_eq_zero A p) γ)
 
 /-! ### The Cartier isomorphism -/
 
@@ -355,7 +312,8 @@ noncomputable def cartierEquiv (hb : ∀ i, D R A (s i) = b i)
     (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤) :
     (Finset ι → frobeniusImage R A p) ≃+ (isDGAlgebra R A).Cohomology :=
   .ofBijective ((Ideal.Quotient.mk (isDGAlgebra R A).boundaries.asIdeal).toAddMonoidHom.comp
-    ((cartierSum b s p).codRestrict _ (cartierSum_mem_cycles hb))) <| by
+    ((cartierSum b s p).toAddMonoidHom.codRestrict _
+      (cartierSum_mem_cycles hb (CharP.cast_eq_zero A p)))) <| by
   refine ⟨(injective_iff_map_eq_zero _).2 fun β hβ ↦ ?_, fun x ↦ ?_⟩
   · exact eq_zero_of_cartierSum_mem_range hb hs
       ((IsDGAlgebra.mem_boundaries _).1 ((IsDGAlgebra.quotientMk_eq_zero_iff _).1 hβ))
@@ -367,21 +325,21 @@ noncomputable def cartierEquiv (hb : ∀ i, D R A (s i) = b i)
 /-- The Cartier isomorphism sends `β` to the class of `∑ S, β S • cartierForm S`. -/
 theorem cartierEquiv_apply (β : Finset ι → frobeniusImage R A p) :
     cartierEquiv hb hs β =
-      Ideal.Quotient.mk _ ⟨cartierSum b s p β, cartierSum_mem_cycles hb β⟩ := (rfl)
+      Ideal.Quotient.mk _
+        ⟨cartierSum b s p β, cartierSum_mem_cycles hb (CharP.cast_eq_zero A p) β⟩ := (rfl)
 
 /-- The Cartier isomorphism is linear over the Frobenius image `R[A ^ p]`. -/
 theorem cartierEquiv_smul (c : frobeniusImage R A p) (β : Finset ι → frobeniusImage R A p) :
     cartierEquiv hb hs (c • β) =
       Ideal.Quotient.mk _
         ⟨algebraMap A (ExteriorAlgebra A Ω[A⁄R]) c,
-          algebraMap_mem_cycles_of_mem_frobeniusImage c⟩ *
+          algebraMap_mem_cycles_of_mem_frobeniusImage (CharP.cast_eq_zero A p) c⟩ *
         cartierEquiv hb hs β := by
   rw [cartierEquiv_apply, cartierEquiv_apply, ← map_mul]
   congr 1
   refine Subtype.ext ?_
-  simp only [Subalgebra.coe_mul, cartierSum_apply, Pi.smul_apply, smul_eq_mul, mul_smul,
-    ← smul_sum]
-  rw [Algebra.smul_def]
+  rw [Subalgebra.coe_mul, ← Algebra.smul_def, ← Subalgebra.smul_def]
+  exact (cartierSum b s p).map_smul c β
 
 /-- The Cartier isomorphism sends the single-coordinate family `Pi.single S c` to the class of
 `c • cartierForm b s p S`. -/
@@ -390,7 +348,9 @@ theorem cartierEquiv_single (S : Finset ι) (c : frobeniusImage R A p) :
     cartierEquiv hb hs (Pi.single S c) =
       Ideal.Quotient.mk _
         ⟨(c : A) • cartierForm b s p S,
-          by rw [← cartierSum_single]; exact cartierSum_mem_cycles hb _⟩ := by
+          by
+            rw [← cartierSum_single]
+            exact cartierSum_mem_cycles hb (CharP.cast_eq_zero A p) _⟩ := by
   rw [cartierEquiv_apply]
   congr 1
   exact Subtype.ext (cartierSum_single S c)
@@ -431,7 +391,7 @@ theorem bijective_inverseCartier [Finite ι] [IsReduced A]
       EmbeddingLike.apply_eq_iff_eq] at h
     exact frobenius_inj A p (congrArg Subtype.val (congrFun h S))
   · obtain ⟨β, rfl⟩ := (cartierEquiv hb hs).surjective y
-    choose a ha using fun S ↦ exists_pow_eq_of_mem_frobeniusImage hR (β S)
+    choose a ha using fun S ↦ exists_pow_eq_of_mem_frobeniusImage hR (β S).property
     refine ⟨b.ExteriorAlgebra.equivFun.symm a, ?_⟩
     rw [inverseCartier_eq_cartierEquiv hb hs]
     congr 1
@@ -443,14 +403,18 @@ omit [LinearOrder ι] [Fintype ι] in
 include hb in
 /-- **The Cartier isomorphism for algebras of finite type over the Frobenius image.** Let `A` be a
 reduced `R`-algebra of prime characteristic `p` that is of finite type over `frobeniusImage R A p`
-and such that every element of `R` is a `p`-th power in `A`. If `Ω[A⁄R]` has a finite basis of
+and such that every element of `R` is a `p`-th power in `A`. If `Ω[A⁄R]` has a basis of
 exact differentials, as for étale coordinates on a smooth algebra or its local rings, then the
 inverse Cartier operator is bijective. -/
-theorem bijective_inverseCartier_of_finiteType [Finite ι] [IsReduced A]
+theorem bijective_inverseCartier_of_finiteType [IsReduced A]
     [Algebra.FiniteType (frobeniusImage R A p) A]
     (hR : ∀ r : R, ∃ a : A, a ^ p = algebraMap R A r) :
-    Function.Bijective (inverseCartier p R A) :=
-  bijective_inverseCartier hb (adjoin_frobeniusImage_eq_top p <| by
+    Function.Bijective (inverseCartier p R A) := by
+  have : Nontrivial A := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  have : Module.Finite A Ω[A⁄R] :=
+    finite_kaehlerDifferential_of_finiteType_frobeniusImage p (CharP.cast_eq_zero A p)
+  have : Finite ι := Module.Finite.finite_basis b
+  exact bijective_inverseCartier hb (adjoin_frobeniusImage_eq_top p <| by
     rw [← Set.range_comp, Function.comp_def]
     simpa only [hb] using b.span_eq) hR
 

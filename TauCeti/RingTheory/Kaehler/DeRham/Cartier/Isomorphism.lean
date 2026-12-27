@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
@@ -360,22 +362,15 @@ private theorem cartierIndex_injective : Function.Injective (cartierIndex (σ :=
   refine Prod.ext (Finsupp.ext fun i ↦ ?_) rfl
   simpa [hp.out.ne_zero] using congrArg (· i) (add_right_cancel h₁)
 
+omit hp in
 private theorem exists_cartierIndex_eq {x : (σ →₀ ℕ) × Finset σ} (hx : x ∈ dvdWeight p) :
     ∃ y, cartierIndex p y = x := by
-  refine ⟨(Finsupp.mapRange (· / p) (Nat.zero_div p) (x.1 + ∑ i ∈ x.2, Finsupp.single i 1) -
-    ∑ i ∈ x.2, Finsupp.single i 1, x.2), Prod.ext (Finsupp.ext fun i ↦ ?_) rfl⟩
-  obtain ⟨q, hq⟩ := hx i
-  have := hp.out.two_le
-  simp only [weight] at hq
-  simp only [cartierIndex, add_apply, smul_apply, smul_eq_mul, Finsupp.tsub_apply,
-    Finsupp.mapRange_apply, sum_apply, Finsupp.single_apply,
-    Finset.sum_ite_eq]
-  split_ifs at hq ⊢
-  · rw [hq, Nat.mul_div_cancel_left _ hp.out.pos, Nat.mul_sub_one]
-    have : p ≤ p * q := Nat.le_mul_of_pos_right p (by rcases q with _ | q <;> simp_all)
-    omega
-  · simp only [add_zero] at hq ⊢
-    rw [hq, Nat.mul_div_cancel_left _ hp.out.pos, Nat.sub_zero]
+  refine ⟨(Finsupp.mapRange (· / p) (Nat.zero_div p) x.1, x.2),
+    Prod.ext (Finsupp.ext fun i ↦ ?_) rfl⟩
+  simp only [cartierIndex, add_apply, smul_apply, smul_eq_mul, Finsupp.mapRange_apply, sum_apply,
+    Finsupp.single_apply, Finset.sum_ite_eq]
+  rw [mul_comm]
+  exact Nat.div_mul_add_ite_sub_one_of_dvd (by simpa only [weight] using hx i)
 
 end Index
 
