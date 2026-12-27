@@ -93,8 +93,10 @@ theorem finMarginal_one_velocityDensity (hε : ε < 1 / 2) (hg : Measurable g)
   have hsnoc (y : UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) :
       velocityDensity ε g (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) =
         (ball (Z 0).1 ε)ᶜ.indicator (fun _ ↦ g (Z 0).2) y.1 * g y.2 := by
-    have h0 : (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) 0 = Z 0 := rfl
-    have h1 : (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) 1 = y := rfl
+    have h0 : (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) 0 = Z 0 :=
+      Fin.snoc_apply_zero (α := fun _ ↦ _) y Z
+    have h1 : (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) 1 = y :=
+      Fin.snoc_last (α := fun _ ↦ _) y Z
     have hiff : (Fin.snoc Z y : Fin 2 → UnitFlatTorus d × EuclideanSpace ℝ (Fin d)) ∈
         hardCoreSet ε 2 ↔ y.1 ∈ (ball (Z 0).1 ε)ᶜ := by
       rw [mem_hardCoreSet_iff, Set.mem_compl_iff, mem_ball, not_lt]

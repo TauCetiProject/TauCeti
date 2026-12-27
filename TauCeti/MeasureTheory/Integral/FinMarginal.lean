@@ -124,7 +124,9 @@ theorem finMarginal_eq_zero {hs : s ≤ N} {x : Fin s → α}
   rw [finMarginal]
   refine (lintegral_congr fun y ↦ h _ ?_).trans lintegral_zero
   funext i
-  exact Fin.append_left x y i
+  have hi : Fin.cast (Nat.add_sub_of_le hs).symm (Fin.castLE hs i) = Fin.castAdd (N - s) i :=
+    Fin.ext (by simp)
+  rw [Function.comp_apply, Function.comp_apply, hi, Fin.append_left]
 
 section SigmaFinite
 
@@ -155,7 +157,9 @@ theorem finMarginal_eq_lintegral_finMarginal_succ (hW : Measurable W) (hs : s < 
   refine (he.lintegral_comp hF).symm.trans
     ((lintegral_prod _ (hF.comp he.measurable).aemeasurable).trans ?_)
   refine lintegral_congr fun y ↦ lintegral_congr fun z ↦ congrArg W ?_
-  exact (congrArg (Fin.append x) (Fin.insertNth_zero' y z)).trans (Fin.append_right_cons x y z)
+  simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv, Equiv.coe_fn_mk,
+    Fin.insertNth_zero']
+  exact Fin.append_right_cons x y z
 
 /-- **Integrals against a marginal**: `∫ W^{(s)} h = ∫ W(x) h(x_1, …, x_s) dx`. -/
 theorem lintegral_finMarginal_mul (hW : Measurable W) (hs : s ≤ N) {h : (Fin s → α) → ℝ≥0∞}
@@ -169,7 +173,7 @@ theorem lintegral_finMarginal_mul (hW : Measurable W) (hs : s ≤ N) {h : (Fin s
   refine Eq.trans ?_ ((lintegral_prod _ (hF.comp he.measurable).aemeasurable).symm.trans
     (he.lintegral_comp hF))
   refine lintegral_congr fun x ↦ ?_
-  have hx (y : Fin m → α) : Fin.append x y ∘ Fin.castLE hs = x := funext (Fin.append_left x y)
+  have hx (y : Fin m → α) : Fin.append x y ∘ Fin.castLE hs = x := funext (Fin.append_left' x y)
   simp only [Function.comp_apply, hx]
   have hWx : Measurable fun y : Fin m → α ↦ W (Fin.append x y) :=
     (hW.comp he.measurable).comp measurable_prodMk_left
