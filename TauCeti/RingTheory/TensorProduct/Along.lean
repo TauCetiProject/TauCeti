@@ -138,6 +138,7 @@ variable (f) in
 theorem algebraMap_bijective (hS : Function.Bijective (algebraMap A S)) :
     Function.Bijective (algebraMap B (TensorAlong f S)) :=
   letI := f.toAlgebra
+  -- By definition, the algebra map of `B ⊗[A, f] S` is `includeLeft`.
   Algebra.TensorProduct.includeLeft_bijective (S := B) hS
 
 /-- The twist of an algebra along an endomorphism `φ` of its scalars is its base change along `φ`,

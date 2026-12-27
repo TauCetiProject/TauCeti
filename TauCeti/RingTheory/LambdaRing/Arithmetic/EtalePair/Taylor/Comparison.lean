@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Equalize
 
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -20,8 +21,8 @@ The Taylor equalizer of a pair `(A, R)` of a perfectly covered `Λ`-ring and an 
 are glued along Frobenius maps. In two cases the twists can be identified with a single ring.
 
 * If `R = A`, or more generally if `A → R` is bijective, then `R^(n) = A` for every `n`, and the
-  twist Frobenius is the identity of `A`. The Taylor equalizer is the completion of `A[q]` at all
-  cyclotomic polynomials, by Taylor expansion at the roots of unity
+  twist Frobenius is the natural map from `A` to its `p`-adic completion. The Taylor equalizer is
+  the completion of `A[q]` at all cyclotomic polynomials, by Taylor expansion at the roots of unity
   (`TauCeti.EtaleLambdaPair.taylorEqualizer.cycloCompletionEquiv`). For `A = ℤ` this is Habiro's
   ring. The Adams operations of `A` need not be bijective, nor trivial.
 * If `A = ℤ`, then the Adams operations of `A` are trivial and `R^(n) = R` for every `n`, but the
@@ -90,6 +91,7 @@ private theorem ofUntwisted_mem_iff
   let ê : AdicCompletion (span {(p : B)}) B →+* P.TwistCompletion p m :=
     ((CommRingCat.padicCompletion p).map (CommRingCat.ofHom (e m : B →+* P.Twist m))).hom
   have hê : Function.Injective ê :=
+    -- By definition, `ê` is the underlying map of this isomorphism.
     ((CommRingCat.padicCompletion p).mapIso
       (e m).toCommRingCatIso).commRingCatIsoToRingEquiv.injective
   have h₁ : (algebraMap (P.Twist m) (P.TwistCompletion p m)).comp (e m : B →+* P.Twist m) =
@@ -119,29 +121,31 @@ theorem ofCycloCompletion_bijective (hP : Function.Bijective (algebraMap P.base 
     Module.isTorsionFree_int_iff_hasUniqueDiv.mpr P.isPerfectlyCovered.hasUniqueDiv
   let e (n : ℕ+) : P.base ≃+* P.Twist n :=
     .ofBijective _ (TensorAlong.algebraMap_bijective ((P.base.adams n).hom : P.base →+* P.base) hP)
+  have he_apply (n : ℕ+) (a : P.base) : e n a = algebraMap P.base (P.Twist n) a :=
+    RingEquiv.ofBijective_apply _ _ a
+  have he_coe (n : ℕ+) : (e n : P.base →+* P.Twist n) = algebraMap P.base (P.Twist n) :=
+    RingHom.ext (he_apply n)
   have he (x : CycloCompletion P.base {n | 0 < n}) (n : ℕ+) :
-      component n (ofCycloCompletion P x) = ofUntwisted e (fun m ↦
+      taylor n (ofCycloCompletion P x) = ofUntwisted e (fun m ↦
         CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic P.base P.base m) x) n := by
-    rw [component_ofCycloCompletion, ofUntwisted_apply]
-    exact (CycloCompletion.map_taylorAt_root n.pos (Algebra.ofId P.base (P.Twist n)) x).symm
+    have h := CycloCompletion.map_taylorAt_root n.pos (Algebra.ofId P.base (P.Twist n)) x
+    simp only [Algebra.toRingHom_ofId] at h
+    simp only [taylor_ofCycloCompletion, ofUntwisted_apply, he_coe, h]
   refine ⟨fun x y hxy ↦ CycloCompletion.eq_of_forall_taylorAt_eq fun m ↦ ?_, fun f ↦ ?_⟩
   · have key := (ofUntwisted e).injective (funext fun n ↦
-      (he x n).symm.trans ((congrArg (component n) hxy).trans (he y n)))
+      (he x n).symm.trans ((congrArg (taylor n) hxy).trans (he y n)))
     exact congrFun key m
   · obtain ⟨g, hg⟩ := (ofUntwisted e).surjective f
     have hf := f.property
     rw [← hg, ofUntwisted_mem_iff e (fun p _ ↦ algebraMap P.base _) fun p _ m n h b ↦ ?_] at hf
     · obtain ⟨x, hx⟩ := CycloCompletion.exists_forall_taylorAt_eq_iff_forall_adicCompletion.mpr
-        fun p _ ↦ mem_padicHabiroRing_id_iff_exists_taylorAt.mp <|
-          mem_padicHabiroRing_iff.mpr fun m n h ↦ by
-            simpa only [TaylorProduct.map_id, RingHom.id_apply] using hf p h
+        fun p _ ↦ (CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p).mpr
+          fun m n h ↦ hf p h
       refine ⟨x, ext fun n ↦ ?_⟩
-      rw [he, funext hx, hg, component_apply]
-    · refine ((P.twistFrobenius p h).commutes b).trans ?_
-      rw [CommRingCat.padicCompletion_map_algebraMap,
+      rw [he, funext hx, hg, taylor_apply]
+    · rw [he_apply, AlgHom.commutes, CommRingCat.padicCompletion_map_algebraMap,
         IsScalarTower.algebraMap_apply P.base (P.Twist m)]
-      -- By definition, the isomorphism of `A` with `R^(m)` is the structure map of `R^(m)`.
-      rfl
+      simp only [CommRingCat.hom_ofHom, RingHom.coe_coe, he_apply]
 
 /-- **The Taylor equalizer of the unit pair.** If `A → R` is bijective, for instance if `R = A`,
 Taylor expansion at the roots of unity identifies the completion of `A[q]` at all cyclotomic
@@ -156,6 +160,16 @@ theorem cycloCompletionEquiv_apply (hP : Function.Bijective (algebraMap P.base P
     cycloCompletionEquiv hP x = ofCycloCompletion P x :=
   (rfl)
 
+/-- The Taylor expansions of the element of the completion that corresponds to `f` are the
+components of `f`. -/
+@[simp]
+theorem taylorAt_cycloCompletionEquiv_symm (hP : Function.Bijective (algebraMap P.base P.alg))
+    (f : P.taylorEqualizer) (n : ℕ+) :
+    CycloCompletion.taylorAt (S := {n | 0 < n}) n.pos _
+        (aeval_root_cyclotomic P.base (P.Twist n) n) ((cycloCompletionEquiv hP).symm f) =
+      taylor n f := by
+  rw [← taylor_ofCycloCompletion, ← cycloCompletionEquiv_apply hP, AlgEquiv.apply_symm_apply]
+
 end CycloCompletion
 
 section Int
@@ -165,24 +179,24 @@ variable (R S : Type) [CommRing R] [CommRing S] [Algebra.Etale ℤ R] [Algebra.E
 /-- The Adams operations of `ℤ` are trivial, so `r ↦ 1 ⊗ r` identifies `R` with its twists. -/
 private def twistEquivOfInt (n : ℕ+) :
     R ≃+* Twist (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) n :=
-  .ofBijective (TensorAlong.includeRightRingHom _ R) <| by
-    have h : Function.Bijective (((of ArithmeticLambdaStructure.isPerfectlyCovered_int R).base.adams
-        n).hom : ℤ →+* ℤ) := by
-      rw [Subsingleton.elim (((of ArithmeticLambdaStructure.isPerfectlyCovered_int R).base.adams
-        n).hom : ℤ →+* ℤ) (RingHom.id ℤ)]
-      exact Function.bijective_id
-    simpa only [Function.Bijective, Function.Injective, Function.Surjective,
-      TensorAlong.includeRight_apply, TensorAlong.includeRightRingHom_apply] using
-      TensorAlong.includeRight_bijective (M := R) h
+  (algFunctor.mapIso <| baseChangeIdIso (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) _ <|
+    ArithmeticLambdaRingCat.hom_ext (Subsingleton.elim _ _)).symm.commRingCatIsoToRingEquiv
+
+private theorem twistEquivOfInt_apply (n : ℕ+) (r : R) :
+    twistEquivOfInt R n r = TensorAlong.tmul 1 r := by
+  let P := of ArithmeticLambdaStructure.isPerfectlyCovered_int R
+  have h : P.base.adams n = 𝟙 P.base := ArithmeticLambdaRingCat.hom_ext (Subsingleton.elim _ _)
+  -- By definition, `twistEquivOfInt R n` is the inverse of `baseChangeIdIso` on algebras.
+  refine Eq.trans (?_ : _ = (P.baseChangeIdIso _ h).inv.alg r) ?_
+  · rfl
+  · rw [baseChangeIdIso_inv]
+    exact toBaseChange_alg_apply P _ _ r
 
 private theorem coe_twistEquivOfInt (n : ℕ+) :
     (twistEquivOfInt R n : R →+* Twist (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) n) =
       TensorAlong.includeRightRingHom _ R :=
-  (rfl)
-
-private theorem twistEquivOfInt_apply (n : ℕ+) (r : R) :
-    twistEquivOfInt R n r = TensorAlong.tmul 1 r :=
-  TensorAlong.includeRightRingHom_apply r
+  RingHom.ext fun r ↦
+    (twistEquivOfInt_apply R n r).trans (TensorAlong.includeRightRingHom_apply r).symm
 
 /-- The Frobenius of `R^_p` over the Adams operation `ψ_p` of `ℤ` is the one over the identity. -/
 private theorem completedEtaleFrobenius_of_int (p : ℕ) [Fact p.Prime] :
@@ -223,11 +237,11 @@ private theorem coe_arithmeticHabiroRingEquiv (f : arithmeticHabiroRing R) :
 /-- The component of order `n` of the image of `f` is the Taylor expansion of `f` at `ζ_n`, with
 coefficients in the twist `R^(n)`. -/
 @[simp]
-theorem component_arithmeticHabiroRingEquiv (n : ℕ+) (f : arithmeticHabiroRing R) :
-    component n (arithmeticHabiroRingEquiv R f) =
+theorem taylor_arithmeticHabiroRingEquiv (n : ℕ+) (f : arithmeticHabiroRing R) :
+    taylor n (arithmeticHabiroRingEquiv R f) =
       PowerSeries.map (AdjoinRoot.map (TensorAlong.includeRightRingHom _ R) _ _
         (map_cyclotomic (n : ℕ) _).symm.dvd) (arithmeticHabiroRing.taylor n f) := by
-  rw [component_apply, coe_arithmeticHabiroRingEquiv, ofUntwisted_apply,
+  rw [taylor_apply, coe_arithmeticHabiroRingEquiv, ofUntwisted_apply,
     arithmeticHabiroRing.taylor_apply]
   simp only [coe_twistEquivOfInt]
 
@@ -239,19 +253,20 @@ theorem map_arithmeticHabiroRingEquiv (g : R →+* S) (f : arithmeticHabiroRing 
         (arithmeticHabiroRingEquiv R f) =
       arithmeticHabiroRingEquiv S (arithmeticHabiroRing.map g f) := by
   refine ext fun n ↦ ?_
-  let φ := (homEquivOfInt R (of ArithmeticLambdaStructure.isPerfectlyCovered_int S)).symm g
-  have h : (twistMap φ n).comp (TensorAlong.includeRightRingHom _ R) =
+  have h : (twistMap ((homEquivOfInt R
+      (of ArithmeticLambdaStructure.isPerfectlyCovered_int S)).symm g) n).comp
+        (TensorAlong.includeRightRingHom _ R) =
       (TensorAlong.includeRightRingHom _ S).comp g :=
     RingHom.ext fun r ↦ by
       rw [RingHom.comp_apply, RingHom.comp_apply, TensorAlong.includeRightRingHom_apply,
         TensorAlong.includeRightRingHom_apply]
-      refine (twistMap_tmul φ n 1 r).trans ?_
+      refine (twistMap_tmul (P := of ArithmeticLambdaStructure.isPerfectlyCovered_int R)
+        _ n 1 r).trans ?_
       rw [map_one, homEquivOfInt_symm_apply_alg]
-  rw [component_map, component_arithmeticHabiroRingEquiv, component_arithmeticHabiroRingEquiv,
+  rw [taylor_map, taylor_arithmeticHabiroRingEquiv, taylor_arithmeticHabiroRingEquiv,
     taylorFactorMap_apply, arithmeticHabiroRing.taylor_apply, arithmeticHabiroRing.taylor_apply,
     arithmeticHabiroRing.coe_map, TaylorProduct.map_apply]
-  simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map]
-  congr 3
+  simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map, h]
 
 end Int
 

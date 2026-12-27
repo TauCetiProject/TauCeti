@@ -37,10 +37,11 @@ by two maps.
   `p`-adically topologically nilpotent.
 
 Both are homomorphisms of `A`-algebras which send `q` to `q`. So the condition that they agree on a
-pair of expansions is `A[q]`-linear. It is not `R`-linear, as the Frobenius moves `R`.
+pair of expansions is `A[q]`-linear. It is not `R`-linear in general, as the Frobenius can move `R`.
 
-The roots `ζ_n` are the classes of `X`, and `ζ_m` is regarded as an element of `R^(n)[ζ_n]` through
-`TauCeti.cyclotomicTransition`, which belongs to a compatible system of primitive roots of unity.
+The roots `ζ_n` are the classes of `X`, and `ζ_m` is regarded as an element of `(R^(m))^_p[ζ_n]`
+through `TauCeti.cyclotomicTransition`, which belongs to a compatible system of primitive roots of
+unity.
 
 ## Main definitions
 
@@ -171,8 +172,9 @@ theorem taylorExtend_eq_taylorFrobenius_iff {f : P.TaylorFactor m} {g : P.Taylor
         PowerSeries.map (AdjoinRoot.map (P.twistFrobenius p h : _ →+* _) _ _
           (map_cyclotomic (n : ℕ) _).symm.dvd) g := by
   rw [taylorExtend_apply, taylorFrobenius_apply, ← adicTaylorAlgHom_cyclotomicReexpand p h
-    (sub_mem_comm_iff.mp (root_sub_cyclotomicTransition_root_mem_radical _ hp.out h))]
-  exact (PowerSeries.adicTaylorAlgHom_injective _ _).eq_iff
+    (sub_mem_comm_iff.mp (root_sub_cyclotomicTransition_root_mem_radical _ hp.out h)),
+    ← PowerSeries.adicTaylorEquiv_apply, ← PowerSeries.adicTaylorEquiv_apply,
+    EmbeddingLike.apply_eq_iff_eq]
 
 /-- **Taylor expansions agree on the overlaps.** The two Taylor maps agree on the Taylor expansions
 at `ζ_m` and at `ζ_n` of an element of a cyclotomic completion of `A[q]`. -/
@@ -186,13 +188,19 @@ theorem taylorExtend_taylorAt_eq_taylorFrobenius_taylorAt {S : Set ℕ} (hm : (m
   have h1 := CycloCompletion.map_taylorAt_root hm (IsScalarTower.toAlgHom P.base (P.Twist m)
     (P.TwistCompletion p m)) x
   have h2 := CycloCompletion.map_taylorAt_root hn (P.twistFrobenius p h) x
-  exact (congrArg _ h1).trans ((cyclotomicReexpand_taylorAt p h hm hn x).trans h2.symm)
+  simp only [IsScalarTower.coe_toAlgHom] at h1
+  rw [h1, cyclotomicReexpand_taylorAt p h hm hn, h2]
 
 /-! ### Functoriality in the pair -/
 
 section Map
 
 variable {Q Q' : EtaleLambdaPair.{u, u}}
+
+/-- The change of coefficients along the identity is the identity. -/
+private theorem adjoinRoot_map_id {R : Type*} [CommRing R] (f : R[X]) (hf : f ∣ f.map (.id R)) :
+    AdjoinRoot.map (RingHom.id R) f f hf = RingHom.id _ :=
+  AdjoinRoot.ringHom_ext (RingHom.ext fun b ↦ by simp) (by simp)
 
 /-- The ring homomorphism `T_n(R/A) → T_n(R'/A')` induced by a morphism of pairs. It applies the
 map of twists to the coefficients, and fixes `ζ_n` and `q - ζ_n`. -/
@@ -238,15 +246,45 @@ theorem taylorFactorMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
 @[simp]
 theorem taylorFactorMap_id (n : ℕ+) :
     taylorFactorMap (𝟙 P) n = RingHom.id (P.TaylorFactor n) := by
-  have key : AdjoinRoot.map (RingHom.id (P.Twist n)) _ _
-      (map_cyclotomic (n : ℕ) (RingHom.id (P.Twist n))).symm.dvd = RingHom.id _ :=
-    AdjoinRoot.ringHom_ext (RingHom.ext fun b ↦ by simp) (by simp)
   ext
-  simp [taylorFactorMap_apply, key]
+  simp [taylorFactorMap_apply, adjoinRoot_map_id]
 
 theorem taylorFactorMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
     taylorFactorMap (φ ≫ ψ) n = (taylorFactorMap ψ n).comp (taylorFactorMap φ n) := by
   simp only [taylorFactorMap, twistMap_comp, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map]
+
+@[simp]
+theorem taylorOverlapMap_C (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+)
+    (x : AdjoinRoot (cyclotomic (n : ℕ) (P.TwistCompletion p m))) :
+    taylorOverlapMap φ p m n (PowerSeries.C x) = PowerSeries.C
+      (AdjoinRoot.map (twistCompletionMap φ p m) _ _ (map_cyclotomic (n : ℕ) _).symm.dvd x) := by
+  simp [taylorOverlapMap_apply]
+
+@[simp]
+theorem taylorOverlapMap_X (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+) :
+    taylorOverlapMap φ p m n PowerSeries.X = PowerSeries.X := by
+  simp [taylorOverlapMap_apply]
+
+/-- The map of the rings `T_{p,m}` restricts to the map of the bases. -/
+@[simp]
+theorem taylorOverlapMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+) (a : P.base) :
+    taylorOverlapMap φ p m n (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
+  simp [PowerSeries.algebraMap_apply, AdjoinRoot.algebraMap_eq', twistMap_algebraMap,
+    IsScalarTower.algebraMap_apply P.base (P.Twist m) (P.TwistCompletion p m),
+    IsScalarTower.algebraMap_apply Q.base (Q.Twist m) (Q.TwistCompletion p m),
+    -TensorAlong.algebraMap_apply]
+
+@[simp]
+theorem taylorOverlapMap_id (p : ℕ) (m n : ℕ+) :
+    taylorOverlapMap (𝟙 P) p m n = RingHom.id (P.TaylorOverlap p m n) := by
+  ext
+  simp [taylorOverlapMap_apply, adjoinRoot_map_id]
+
+theorem taylorOverlapMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (p : ℕ) (m n : ℕ+) :
+    taylorOverlapMap (φ ≫ ψ) p m n =
+      (taylorOverlapMap ψ p m n).comp (taylorOverlapMap φ p m n) := by
+  simp only [taylorOverlapMap, twistCompletionMap_comp, ← PowerSeries.map_comp,
+    AdjoinRoot.map_comp_map]
 
 /-- The map of Taylor factors carries the Taylor expansion of an element of a cyclotomic completion
 of `A[q]` to that of its image over `A'`. -/

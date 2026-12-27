@@ -31,7 +31,7 @@ all cyclotomic polynomials has a glued family of Taylor expansions
 
 * `TauCeti.EtaleLambdaPair.taylorEqualizer P`: the Taylor equalizer, as an `A`-subalgebra of
   `∏_n T_n`.
-* `TauCeti.EtaleLambdaPair.taylorEqualizer.component n`: the component `f_n`.
+* `TauCeti.EtaleLambdaPair.taylorEqualizer.taylor n`: the component `f_n`.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.map`,
   `TauCeti.EtaleLambdaPair.taylorEqualizerFunctor`: functoriality in the pair.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.ofCycloCompletion`: Taylor expansion
@@ -95,22 +95,22 @@ theorem mem_taylorEqualizer_iff_cyclotomicReexpand {f : ∀ n : ℕ+, P.TaylorFa
 namespace taylorEqualizer
 
 /-- The **component of order `n`** of a glued family. -/
-def component (n : ℕ+) : P.taylorEqualizer →ₐ[P.base] P.TaylorFactor n :=
+def taylor (n : ℕ+) : P.taylorEqualizer →ₐ[P.base] P.TaylorFactor n :=
   (Pi.evalAlgHom P.base _ n).comp P.taylorEqualizer.val
 
-theorem component_apply (n : ℕ+) (f : P.taylorEqualizer) :
-    component n f = (f : ∀ n : ℕ+, P.TaylorFactor n) n :=
+theorem taylor_apply (n : ℕ+) (f : P.taylorEqualizer) :
+    taylor n f = (f : ∀ n : ℕ+, P.TaylorFactor n) n :=
   (rfl)
 
 /-- A glued family is determined by its components. -/
 @[ext]
-theorem ext {f g : P.taylorEqualizer} (h : ∀ n, component n f = component n g) : f = g :=
+theorem ext {f g : P.taylorEqualizer} (h : ∀ n, taylor n f = taylor n g) : f = g :=
   Subtype.ext (funext h)
 
 /-- The two Taylor maps agree on the components of a glued family. -/
-theorem taylorExtend_component (f : P.taylorEqualizer) (p : ℕ) [Fact p.Prime] {m n : ℕ+}
-    (h : (n : ℕ) = p * m) :
-    P.taylorExtend p h (component m f) = P.taylorFrobenius p h (component n f) :=
+theorem taylorExtend_taylor_eq_taylorFrobenius_taylor (f : P.taylorEqualizer) (p : ℕ)
+    [Fact p.Prime] {m n : ℕ+} (h : (n : ℕ) = p * m) :
+    P.taylorExtend p h (taylor m f) = P.taylorFrobenius p h (taylor n f) :=
   mem_taylorEqualizer_iff.mp f.property p h
 
 section Map
@@ -121,14 +121,15 @@ variable {Q Q' : EtaleLambdaPair.{u, u}}
 the maps of twists to all coefficients. -/
 def map (φ : P ⟶ Q) : P.taylorEqualizer →+* Q.taylorEqualizer :=
   (RingHom.pi fun n ↦ (taylorFactorMap φ n).comp
-    (RingHomClass.toRingHom (component (P := P) n))).codRestrict
+    (RingHomClass.toRingHom (taylor (P := P) n))).codRestrict
       Q.taylorEqualizer fun f ↦ mem_taylorEqualizer_iff.mpr fun p _ m n h ↦ by
-        have := congrArg (taylorOverlapMap φ p m n) (taylorExtend_component f p h)
+        have := congrArg (taylorOverlapMap φ p m n)
+          (taylorExtend_taylor_eq_taylorFrobenius_taylor f p h)
         rwa [taylorOverlapMap_taylorExtend, taylorOverlapMap_taylorFrobenius] at this
 
 @[simp]
-theorem component_map (φ : P ⟶ Q) (n : ℕ+) (f : P.taylorEqualizer) :
-    component n (map φ f) = taylorFactorMap φ n (component n f) :=
+theorem taylor_map (φ : P ⟶ Q) (n : ℕ+) (f : P.taylorEqualizer) :
+    taylor n (map φ f) = taylorFactorMap φ n (taylor n f) :=
   (rfl)
 
 /-- The map of Taylor equalizers restricts to the map of the bases. -/
@@ -136,18 +137,18 @@ theorem component_map (φ : P ⟶ Q) (n : ℕ+) (f : P.taylorEqualizer) :
 theorem map_algebraMap (φ : P ⟶ Q) (a : P.base) :
     map φ (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
   ext1 n
-  rw [component_map, AlgHom.commutes, AlgHom.commutes, taylorFactorMap_algebraMap]
+  rw [taylor_map, AlgHom.commutes, AlgHom.commutes, taylorFactorMap_algebraMap]
 
 @[simp]
 theorem map_id : map (𝟙 P) = RingHom.id P.taylorEqualizer := by
   ext1 f
   ext1 n
-  rw [component_map, taylorFactorMap_id, RingHom.id_apply, RingHom.id_apply]
+  rw [taylor_map, taylorFactorMap_id, RingHom.id_apply, RingHom.id_apply]
 
 theorem map_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') : map (φ ≫ ψ) = (map ψ).comp (map φ) := by
   ext1 f
   ext1 n
-  simp only [component_map, taylorFactorMap_comp, RingHom.comp_apply]
+  simp only [taylor_map, taylorFactorMap_comp, RingHom.comp_apply]
 
 end Map
 
@@ -165,8 +166,8 @@ def ofCycloCompletion : CycloCompletion P.base {n | 0 < n} →ₐ[P.base] P.tayl
 
 /-- The component of order `n` of the image of `x` is the Taylor expansion of `x` at `ζ_n`. -/
 @[simp]
-theorem component_ofCycloCompletion (x : CycloCompletion P.base {n | 0 < n}) (n : ℕ+) :
-    component n (ofCycloCompletion P x) =
+theorem taylor_ofCycloCompletion (x : CycloCompletion P.base {n | 0 < n}) (n : ℕ+) :
+    taylor n (ofCycloCompletion P x) =
       CycloCompletion.taylorAt n.pos _ (aeval_root_cyclotomic P.base (P.Twist n) n) x :=
   (rfl)
 
@@ -177,7 +178,7 @@ theorem map_ofCycloCompletion {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
     map φ (ofCycloCompletion P x) =
       ofCycloCompletion Q (CycloCompletion.map (φ.base.hom : P.base →+* Q.base) _ x) := by
   ext1 n
-  rw [component_map, component_ofCycloCompletion, component_ofCycloCompletion]
+  rw [taylor_map, taylor_ofCycloCompletion, taylor_ofCycloCompletion]
   exact taylorFactorMap_taylorAt φ n.pos x
 
 end OfCycloCompletion

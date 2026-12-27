@@ -26,15 +26,16 @@ coefficients of the relative Habiro ring at the roots of unity of orders `n` and
 
 ## Main definitions
 
-* `TauCeti.EtaleLambdaPair.Twist`, `TauCeti.EtaleLambdaPair.TwistCompletion`: the ring `R^(n)` and
-  its `p`-adic completion.
-* `TauCeti.EtaleLambdaPair.twistMap`, `TauCeti.EtaleLambdaPair.twistCompletionMap`: the ring
-  homomorphisms `R^(n) → R'^(n)` and `(R^(m))^_p → (R'^(m))^_p` of a morphism of pairs.
+* `TauCeti.EtaleLambdaPair.TwistCompletion`: the `p`-adic completion of the ring `R^(m)`.
+* `TauCeti.EtaleLambdaPair.twistCompletionMap`: the ring homomorphism `(R^(m))^_p → (R'^(m))^_p` of
+  a morphism of pairs.
 * `TauCeti.EtaleLambdaPair.twistFrobenius`: the homomorphism of `A`-algebras `R^(n) → (R^(m))^_p`.
 
 ## Main results
 
 * `TauCeti.EtaleLambdaPair.twistFrobenius_twistMap`: naturality in the pair.
+* `TauCeti.EtaleLambdaPair.twistCompletionMap_completedEtaleFrobenius`: the completed maps of twists
+  commute with the Frobenius maps.
 
 ## References
 
@@ -56,38 +57,9 @@ open DeltaRing
 
 variable {P Q Q' : EtaleLambdaPair.{u, u}}
 
-/-- The ring `R^(n) = A ⊗_{A,ψ_n} R`, the étale algebra of the Adams twist
-`(TauCeti.EtaleLambdaPair.adamsTwist n).obj P`. -/
-abbrev Twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) : Type u :=
-  TensorAlong ((P.base.adams n).hom : P.base →+* P.base) P.alg
-
 /-- The `p`-adic completion `(R^(m))^_p` of the Adams twist of order `m`. -/
 abbrev TwistCompletion (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) : Type u :=
   AdicCompletion (span {(p : P.Twist m)}) (P.Twist m)
-
-/-- The ring homomorphism `R^(n) → R'^(n)` induced by a morphism of pairs `(A, R) ⟶ (A', R')`: the
-map of étale algebras of `(TauCeti.EtaleLambdaPair.adamsTwist n).map φ`. -/
-def twistMap (φ : P ⟶ Q) (n : ℕ+) : P.Twist n →+* Q.Twist n :=
-  ((adamsTwist n).map φ).alg
-
-@[simp]
-theorem twistMap_tmul (φ : P ⟶ Q) (n : ℕ+) (a : P.base) (r : P.alg) :
-    twistMap φ n (TensorAlong.tmul a r) = TensorAlong.tmul (φ.base.hom a) (φ.alg r) :=
-  adamsTwist_map_alg_tmul n φ a r
-
-/-- The map of twists restricts to the map of the bases. -/
-theorem twistMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
-    twistMap φ n (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
-  simp
-
-@[simp]
-theorem twistMap_id (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
-    twistMap (𝟙 P) n = RingHom.id (P.Twist n) :=
-  congr(($((adamsTwist n).map_id P)).alg)
-
-theorem twistMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
-    twistMap (φ ≫ ψ) n = (twistMap ψ n).comp (twistMap φ n) :=
-  congr(($((adamsTwist n).map_comp φ ψ)).alg)
 
 /-- The ring homomorphism `(R^(m))^_p → (R'^(m))^_p` induced by a morphism of pairs: the completion
 of `TauCeti.EtaleLambdaPair.twistMap φ m`. -/
@@ -95,20 +67,39 @@ def twistCompletionMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) :
     P.TwistCompletion p m →+* Q.TwistCompletion p m :=
   ((completion p).map ((adamsTwist m).map φ)).hom
 
+theorem twistCompletionMap_eq_completion_map (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) :
+    twistCompletionMap φ p m = ((completion p).map ((adamsTwist m).map φ)).hom :=
+  (rfl)
+
 @[simp]
 theorem twistCompletionMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (x : P.Twist m) :
     twistCompletionMap φ p m (algebraMap _ _ x) = algebraMap _ _ (twistMap φ m x) :=
-  completion_map_algebraMap p ((adamsTwist m).map φ) x
+  -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
+  (completion_map_algebraMap p ((adamsTwist m).map φ) x).trans
+    (congrArg _ congr($(twistMap_eq_adamsTwist_map_alg φ m) x).symm)
 
 @[simp]
 theorem twistCompletionMap_id (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) :
     twistCompletionMap (𝟙 P) p m = RingHom.id (P.TwistCompletion p m) :=
-  congr(($((adamsTwist m ⋙ completion p).map_id P)).hom)
+  -- By definition, `twistCompletionMap φ p m` is given by `(adamsTwist m ⋙ completion p).map φ`.
+  (congrArg CommRingCat.Hom.hom ((adamsTwist m ⋙ completion p).map_id P)).trans CommRingCat.hom_id
 
 theorem twistCompletionMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (p : ℕ) (m : ℕ+) :
     twistCompletionMap (φ ≫ ψ) p m =
       (twistCompletionMap ψ p m).comp (twistCompletionMap φ p m) :=
-  congr(($((adamsTwist m ⋙ completion p).map_comp φ ψ)).hom)
+  -- By definition, `twistCompletionMap φ p m` is given by `(adamsTwist m ⋙ completion p).map φ`.
+  (congrArg CommRingCat.Hom.hom ((adamsTwist m ⋙ completion p).map_comp φ ψ)).trans
+    (CommRingCat.hom_comp _ _)
+
+/-- The completed map of twists commutes with the completed étale Frobenius maps of the twists. -/
+theorem twistCompletionMap_completedEtaleFrobenius (φ : P ⟶ Q) (p : ℕ) [Fact p.Prime] (m : ℕ+)
+    (x : P.TwistCompletion p m) :
+    twistCompletionMap φ p m
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m) x) =
+      (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius (Q.Twist m)
+        (twistCompletionMap φ p m x) :=
+  -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
+  completion_map_completedEtaleFrobenius p ((adamsTwist m).map φ) x
 
 section Frobenius
 
@@ -157,13 +148,8 @@ theorem twistFrobenius_twistMap (φ : P ⟶ Q) (x : P.Twist n) :
       twistCompletionMap φ p m (twistFrobenius P p h x) := by
   induction x using TensorAlong.inductionOn with
   | tmul a r =>
-    -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
-    have key (x : P.TwistCompletion p m) : twistCompletionMap φ p m
-        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m) x) =
-          (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius (Q.Twist m)
-            (twistCompletionMap φ p m x) :=
-      completion_map_completedEtaleFrobenius p ((adamsTwist m).map φ) x
-    rw [twistMap_tmul, twistFrobenius_tmul, twistFrobenius_tmul, map_mul, key,
+    rw [twistMap_tmul, twistFrobenius_tmul, twistFrobenius_tmul, map_mul,
+      twistCompletionMap_completedEtaleFrobenius,
       IsScalarTower.algebraMap_apply P.base (P.Twist m), twistCompletionMap_algebraMap,
       twistCompletionMap_algebraMap, twistMap_algebraMap, ← IsScalarTower.algebraMap_apply,
       twistMap_tmul, map_one]
