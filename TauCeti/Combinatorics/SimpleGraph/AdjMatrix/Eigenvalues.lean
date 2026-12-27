@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
@@ -12,6 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.ScalarSquare
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
@@ -51,7 +53,9 @@ vertices has the sorted spectrum `n - 1, -1, …, -1` (`SimpleGraph.largestEigen
 (`SimpleGraph.nontrivialSpectralRadius_top`). A cycle on at least three vertices has largest
 eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`). Gershgorin’s theorem
 bounds the absolute value of every adjacency eigenvalue by the maximum degree
-(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
+(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The same degree bound holds for the spectral
+norm of the adjacency matrix (`SimpleGraph.l2_opNorm_adjMatrix_le_maxDegree`).
+The two Rayleigh bounds together give
 `‖A x‖² ≤ θ₁² ‖x‖²` (`SimpleGraph.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le`); at the
 all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
 (`SimpleGraph.sqrt_sum_sq_degree_le_largestEigenvalue`).
@@ -524,6 +528,19 @@ theorem sqrt_sum_sq_degree_le_largestEigenvalue [Nonempty V] :
   simp only [dotProduct, ← sq] at h
   rw [Real.sqrt_le_left G.largestEigenvalue_nonneg, div_le_iff₀ (by positivity)]
   exact h
+
+open scoped Matrix.Norms.L2Operator in
+/-- The spectral norm of the adjacency matrix is at most the maximum vertex degree. -/
+theorem l2_opNorm_adjMatrix_le_maxDegree (𝕜 : Type*) [RCLike 𝕜] :
+    ‖G.adjMatrix 𝕜‖ ≤ G.maxDegree := by
+  classical
+  refine IsHermitian.l2_opNorm_le_of_card_row_support_le
+    (isHermitian_adjMatrix _ _) (fun i j ↦ ?_) fun i ↦ ?_
+  · rw [adjMatrix_apply]
+    split_ifs <;> simp
+  · simp only [adjMatrix_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
+      not_not, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
+    exact G.degree_le_maxDegree i
 
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
