@@ -101,7 +101,7 @@ variable (hσ : IsToricCone i σ)
 
 /-- If at most one coordinate character is positive at the primitive generator of `ρ` and `θ eⱼ`
 is, then every other coordinate character vanishes there. -/
-private theorem apply_primitiveGenerator_eq_zero_of_subsingleton
+theorem apply_primitiveGenerator_eq_zero_of_subsingleton
     {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j k : ι}
     (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
     (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) (hk : k ≠ j) :
