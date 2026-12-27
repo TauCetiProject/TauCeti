@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
+public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Bounded
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Coproduct
+import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Amplitude
 import Mathlib.CategoryTheory.Adjunction.Unique
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Generator
@@ -33,9 +35,19 @@ The trace is characterized by the adjunction: every map `Rf_* L ⟶ K` factors u
 `Rf_* L ⟶ Rf_* a_f K ⟶ K`. The construction concerns the right adjoint `a_f` on unbounded
 complexes; for a nonproper morphism it need not agree with the upper shriek functor.
 
+When the target is also quasi-compact, `a_f` lowers the lower bound of cohomology by at most an
+integer `N` depending only on `f` (`Scheme.Hom.exists_pushforwardRightAdjoint_isGE`): if the
+cohomology sheaves of `K` vanish in degrees `< c`, those of `a_f K` vanish in degrees `< c - N`.
+Hence `a_f` sends `D⁺_QCoh(𝒪_Y)` into `D⁺_QCoh(𝒪_X)`
+(`Scheme.Hom.pushforwardRightAdjoint_mem_DQCohPlus`). This is adjoint to the uniform bound
+`Scheme.Hom.exists_totalDirectImage_isLE` for the cohomological amplitude of `Rf_*`, through the
+orthogonality of the two halves of the standard t-structure on `D_QCoh`.
+
 ## References
 
 * [Stacks Project, Lemma 48.3.1](https://stacks.math.columbia.edu/tag/0A9E).
+* [Stacks Project, Lemma 48.3.5](https://stacks.math.columbia.edu/tag/0A9I), the uniform
+  lower bound.
 -/
 
 public section
@@ -141,5 +153,43 @@ theorem pushforwardTrace_id (K : (DQCoh X).FullSubcategory) :
     Iso.symm_inv, Adjunction.id_counit, NatTrans.id_app, Category.comp_id, Functor.id_obj] using
     Adjunction.rightAdjointUniq_hom_app_counit (pushforwardRightAdjointAdjunction (𝟙 X))
       (Adjunction.id.ofNatIsoLeft (totalDirectImageDQCohIdIso X).symm) K
+
+/-- **A uniform lower bound for the right adjoint of total direct image.** If the target is also
+quasi-compact, there is `N : ℕ`, depending only on `f`, such that for every `K` in `D_QCoh(𝒪_Y)`
+whose cohomology sheaves vanish in degrees `< c`, the cohomology sheaves of `a_f K` vanish in
+degrees `< c - N`. No boundedness or finite Tor dimension is assumed
+([Stacks, Lemma 48.3.5](https://stacks.math.columbia.edu/tag/0A9I)). -/
+theorem exists_pushforwardRightAdjoint_isGE [CompactSpace Y] :
+    ∃ N : ℕ, ∀ (K : (DQCoh Y).FullSubcategory) (c : ℤ), K.obj.IsGE c →
+      (f.pushforwardRightAdjoint.obj K).obj.IsGE (c - N) := by
+  obtain ⟨N, hN⟩ := f.exists_totalDirectImage_isLE
+  refine ⟨N, fun K c hK ↦ ?_⟩
+  -- Maps into `a_f K` from objects with cohomology in degrees `< c - N` vanish: by adjunction they
+  -- are maps from objects with cohomology in degrees `< c` into `K`.
+  refine (ObjectProperty.tStructure_isGE_iff _ _ _ _).1
+    (((DQCoh.tStructure X).isGE_iff_orthogonal (c - N - 1) (c - N) (by lia) _).2 ?_)
+  intro L a hL
+  rw [ObjectProperty.tStructure_isLE_iff] at hL
+  have : ((DQCoh Y).tStructure TStructure.t).IsLE (f.totalDirectImageDQCoh.obj L) (c - 1) := by
+    rw [ObjectProperty.tStructure_isLE_iff]
+    have := hN L.property (c - N - 1) hL
+    exact TStructure.t.isLE_of_le (f.totalDirectImage.obj L.obj) (c - N - 1 + N) _ (by lia)
+  have : ((DQCoh Y).tStructure TStructure.t).IsGE K c := by
+    rwa [ObjectProperty.tStructure_isGE_iff]
+  apply (f.pushforwardRightAdjointAdjunction.homEquiv L K).symm.injective
+  rw [pushforwardRightAdjointAdjunction_homEquiv_symm_apply,
+    pushforwardRightAdjointAdjunction_homEquiv_symm_apply, Functor.map_zero, zero_comp]
+  exact ((DQCoh Y).tStructure TStructure.t).zero (X := f.totalDirectImageDQCoh.obj L) (Y := K) _
+    (c - 1) c (by lia)
+
+/-- If the target is also quasi-compact, the right adjoint of total direct image sends complexes
+with quasi-coherent cohomology bounded below to complexes with quasi-coherent cohomology bounded
+below: `a_f` maps `D⁺_QCoh(𝒪_Y)` into `D⁺_QCoh(𝒪_X)`
+([Stacks, Lemma 48.3.5](https://stacks.math.columbia.edu/tag/0A9I)). -/
+theorem pushforwardRightAdjoint_mem_DQCohPlus [CompactSpace Y] {K : (DQCoh Y).FullSubcategory}
+    (hK : DQCohPlus Y K.obj) : DQCohPlus X (f.pushforwardRightAdjoint.obj K).obj := by
+  obtain ⟨-, c, hc⟩ := DQCohPlus.mem_iff.1 hK
+  obtain ⟨N, hN⟩ := f.exists_pushforwardRightAdjoint_isGE
+  exact DQCohPlus.mem_iff.2 ⟨(f.pushforwardRightAdjoint.obj K).property, c - N, hN K c hc⟩
 
 end AlgebraicGeometry.Scheme.Hom
