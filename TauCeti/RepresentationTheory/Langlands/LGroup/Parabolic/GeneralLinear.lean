@@ -35,10 +35,10 @@ Two actions are made explicit.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup_standardWeight`: the subgroup
-  `P_J(k) ⋊ W` is parabolic if `P_J` is stable.
+* `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup_generalLinear`: the subgroup `Q(k) ⋊ W`
+  is parabolic for every stable parabolic subgroup `Q` of `GLₙ₊₁`, in particular for a stable `P_J`.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight`: every parabolic subgroup
-  of the L-group is conjugate to exactly one of them.
+  of the L-group is conjugate to `P_J(k) ⋊ W` for exactly one `J` with `P_J` stable.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight_of_trivial`: the case of
   the trivial action.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight_of_unitary`: the case of a
@@ -60,15 +60,18 @@ universe u v
 variable {k : Type u} [Field k] {n : ℕ} {W : Type v} [Group W]
   {σ : W →* Aut (coordinateHopfAlgebra k (n + 1))}
 
-/-- If the standard block parabolic subgroup `P_J` of `GLₙ₊₁` is stable, then `P_J(k) ⋊ W` is a
-parabolic subgroup of the L-group. -/
-theorem isParabolic_semidirectSubgroup_standardWeight [IsAlgClosed k] (J : Finset (Fin n))
-    (hJ : (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ) :
+/-- If `Q` is a stable parabolic subgroup of `GLₙ₊₁`, then `Q(k) ⋊ W` is a parabolic subgroup of the
+L-group. This applies to the stable standard block parabolic subgroups `P_J`, by
+`isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal`. -/
+theorem isParabolic_semidirectSubgroup_generalLinear
+    {Q : HopfIdeal k (coordinateHopfAlgebra k (n + 1))}
+    (hQ : HopfIdeal.IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) Q) (hQσ : Q.IsStable σ) :
     IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
-      (hJ.semidirectSubgroup k) :=
+      (hQσ.semidirectSubgroup k) :=
+  have := hQ.isAlgClosed
   isParabolic_semidirectSubgroup (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
-    (fun g ↦ (UpperTriangular.conjugate_eq_self_iff _ le_rfl g).mp)
-    (isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _) hJ
+    (fun g ↦ (UpperTriangular.conjugate_eq_self_iff _ le_rfl g).mp) hQ hQσ
 
 /-- **Standard representatives of parabolic subgroups, for forms of `GLₙ₊₁`.** Let the action of
 `W` on `GLₙ₊₁` preserve the upper-triangular subgroup. Every parabolic subgroup of the L-group is
