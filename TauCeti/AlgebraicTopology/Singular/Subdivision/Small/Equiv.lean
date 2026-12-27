@@ -210,3 +210,24 @@ theorem quasiIso_chainComplexMap_smallSingularSubcomplex_ι [CategoryWithHomolog
   exact isIso_homologyMap_smallSingularChainι R U hU hcov n
 
 end TauCeti
+
+namespace TopCat
+
+/-- If the traces of a family form an open cover of `S`, the singular simplices of `X` lying
+in members of the family compute the homology of `S`. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C] [CategoryWithHomology C]
+    (R : C) (X : TopCat.{w}) {ι : Type*} (W : ι → Set X) {S : Set X}
+    (hS : ⋃ i, W i = S) (hopen : ∀ i, IsOpen ((↑) ⁻¹' W i : Set ↥S)) :
+    QuasiIso (SSet.chainComplexMap
+      (X.smallSingularSubcomplexToSubset W (Set.iUnion_subset_iff.mp hS.subset)) R) := by
+  obtain ⟨e, he⟩ := X.exists_iso_comp_smallSingularSubcomplexToSubset W
+    (Set.iUnion_subset_iff.mp hS.subset)
+  have hq := TauCeti.quasiIso_chainComplexMap_smallSingularSubcomplex_ι R
+    (fun i ↦ ofHom (ContinuousMap.subtypeVal S) ⁻¹' W i) hopen (by
+      rw [← Set.preimage_iUnion, hS]
+      exact Set.eq_univ_of_forall fun x ↦ x.property)
+  rw [← he, SSet.chainComplexMap, Functor.map_comp] at hq
+  exact quasiIso_of_comp_left (SSet.chainComplexMap e.hom R) _
+
+end TopCat

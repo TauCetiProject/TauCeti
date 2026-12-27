@@ -146,7 +146,9 @@ lemma smallSingularSubcomplexPairToSubset_right :
     (X.smallSingularSubcomplexPairToSubset W hW).right = 𝟙 (toSSet.obj X) :=
   (rfl)
 
-/-- A subset of one member defines a map into the small singular pair. -/
+/-- For `A ⊆ W i`, the map from the singular pair of `(X, A)` to `X` relative to its singular
+simplices lying in a member of `W`. Its components are `TopCat.toSmallSingularSubcomplex` on
+subobjects and the identity on the singular simplicial set of `X`. -/
 def toSmallSingularSubcomplexPair {A : Set X} {i : ι} (h : A ⊆ W i) :
     TopPair.toSSetPair.obj (TopPair.ofSubset A) ⟶ (X.smallSingularSubcomplex W).pair :=
   SSetPair.homMk (toSmallSingularSubcomplex W h) (𝟙 _)
@@ -171,7 +173,7 @@ lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToSubset
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left,
       toSmallSingularSubcomplexPair_left, smallSingularSubcomplexPairToSubset_left,
-      TopPair.toSSetPair_map_ofSubsetMap_left_id]
+      TopPair.toSSetPair_map_ofSubsetMap_id_left]
     exact X.toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset W hW h
   · rw [MorphismProperty.Comma.comp_right, TopPair.toSSetPair_map_right,
       TopPair.ofSubsetMap_fst (𝟙 X) (h.trans (hW i)),
@@ -184,7 +186,9 @@ section FamilyMap
 variable {Y : TopCat.{w}} {κ : Type*} (V : κ → Set Y) (f : X ⟶ Y)
   (r : ι → κ) (hf : ∀ i, Set.MapsTo f (W i) (V (r i)))
 
-/-- The map of pairs for a map of spaces carrying one indexed family into another. -/
+/-- The map from `X` relative to its singular simplices lying in a member of `W` to `Y` relative
+to its singular simplices lying in a member of `V`. It acts by `TopCat.smallSingularSubcomplexMap`
+on subobjects and by `TopCat.toSSet.map f` on the ambient singular simplicial sets. -/
 def smallSingularSubcomplexPairMap :
     (X.smallSingularSubcomplex W).pair ⟶ (Y.smallSingularSubcomplex V).pair :=
   SSetPair.homMk (X.smallSingularSubcomplexMap W V f r hf) (toSSet.map f)
@@ -232,7 +236,7 @@ lemma smallSingularSubcomplexPairToSubset_comp_ofSubsetMap {T : Set Y} (hV : ∀
         Y.smallSingularSubcomplexPairToSubset V hV := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
-      TopPair.toSSetPair_map_ofSubsetMap_left_restrict, smallSingularSubcomplexPairMap_left,
+      TopPair.toSSetPair_map_ofSubsetMap_left, smallSingularSubcomplexPairMap_left,
       smallSingularSubcomplexPairToSubset_left, smallSingularSubcomplexPairToSubset_left]
     exact X.smallSingularSubcomplexToSubset_comp_restrict W hW V hV f r hf h
   · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
@@ -252,7 +256,7 @@ lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set
         toSmallSingularSubcomplexPair Y V h' := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
-      TopPair.toSSetPair_map_ofSubsetMap_left_restrict, smallSingularSubcomplexPairMap_left]
+      TopPair.toSSetPair_map_ofSubsetMap_left, smallSingularSubcomplexPairMap_left]
     exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f r hf h h' hA
   · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
       TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst, smallSingularSubcomplexPairMap_right]

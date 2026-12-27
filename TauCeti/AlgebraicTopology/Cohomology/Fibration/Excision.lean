@@ -15,17 +15,11 @@ import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 Let `B` be a Hausdorff space,
 `p : E ⟶ B` a Serre fibration and `A₁`, `A₂` subcomplexes of a relative CW
 complex `C ⊆ B`.
-The preimages `p⁻¹(A₁)` and `p⁻¹(A₂)` are in general not open in their union, so the
-small-chain theorem does not apply to them. They still form an excisive couple: the chains
-`C(p⁻¹(A₁)) + C(p⁻¹(A₂))` of the singular simplices lying in one of them include into the singular
-chains of `p⁻¹(A₁ ∪ A₂)` by a chain homotopy equivalence, with projective chain coefficients
-(`TauCeti.TopCat.homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_preimage_sup`).
-Applying `Hom(-, M)`, restricting the cochains of `E` relative to `p⁻¹(A₁ ∪ A₂)` to the cochains
-of `E` relative to the singular simplices lying in `p⁻¹(A₁)` or in `p⁻¹(A₂)` is a
-quasi-isomorphism
-(`TauCeti.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_preimage_sup`).
-
-The same holds for any family of subcomplexes, for instance finitely many `A₁, …, Aₘ`
+The preimages `p⁻¹(A₁)` and `p⁻¹(A₂)` need not be open in their union. For any family of
+subcomplexes, the relative chain comparison for its preimages is a quasi-isomorphism
+(`TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion`).
+With projective chain coefficients, applying `Hom(-, M)` gives a quasi-isomorphism from cochains
+relative to the union of the preimages to cochains relative to simplices lying in one preimage
 (`TauCeti.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion`).
 
 For two subcomplexes this is the hypothesis of the relative cup product
@@ -78,6 +72,24 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
 
+/-- **Preimages of a family of subcomplexes under a Serre fibration are excisive for cochains.**
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
+complex `C ⊆ B`.
+With coefficients in a projective module `R`, restricting the cochains of `E`
+relative to `⋃ᵢ p⁻¹(Aᵢ)`, with values in any module `M`, to the cochains of `E` relative to its
+singular simplices lying in some `p⁻¹(Aᵢ)` is a quasi-isomorphism. -/
+theorem quasiIso_cochainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion
+    (hp : serreFibrations p) {ι : Type*} (A : ι → Subcomplex C) {K : Type v} [Ring K]
+    (R : ModuleCat.{u} K) [Projective R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} K)]
+    (M : ModuleCat.{u} K) {S : Set E} (hS : ⋃ i, p ⁻¹' (A i : Set B) = S) :
+    QuasiIso (SSetPair.cochainComplexMap (R := R) (k := k) (M := M)
+      (E.smallSingularSubcomplexPairToSubset (fun i ↦ p ⁻¹' (A i : Set B))
+        (Set.iUnion_subset_iff.mp hS.subset))) := by
+  subst S
+  have := quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion hp A R
+  exact ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective _ k M
+
 /-- **Preimages of two subcomplexes under a Serre fibration are an excisive couple for cochains.**
 Let `B` be a Hausdorff space,
 `p : E ⟶ B` a Serre fibration and `A₁`, `A₂` subcomplexes of a relative CW
@@ -90,30 +102,15 @@ theorem quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_preimage_s
     (hp : serreFibrations p) (A₁ A₂ : Subcomplex C) {A : Type v} [Ring A] (R : ModuleCat.{u} A)
     [Projective R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A) :
     QuasiIso (SSetPair.cochainComplexMap (R := R) (k := k) (M := M)
-      (_root_.TopCat.smallSingularSubcomplexPairToUnion (p ⁻¹' A₁) (p ⁻¹' A₂))) :=
-  _root_.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso R k M _ _
-    (_root_.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences
-      R k M _ _
-      (_root_.TopCat.homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq R
-        (by rw [Subcomplex.coe_sup, Set.preimage_union])
-        (homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_preimage_sup hp A₁ A₂ R)))
-
-/-- **Preimages of a family of subcomplexes under a Serre fibration are excisive for cochains.**
-Let `B` be a Hausdorff space,
-`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
-complex `C ⊆ B`.
-With coefficients in a projective module `R`, restricting the cochains of `E`
-relative to `⋃ᵢ p⁻¹(Aᵢ)`, with values in any module `M`, to the cochains of `E` relative to its
-singular simplices lying in some `p⁻¹(Aᵢ)` is a quasi-isomorphism. -/
-theorem quasiIso_cochainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion
-    (hp : serreFibrations p) {ι : Type*} (A : ι → Subcomplex C) {K : Type v} [Ring K]
-    (R : ModuleCat.{u} K) [Projective R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} K)]
-    (M : ModuleCat.{u} K) :
-    QuasiIso (SSetPair.cochainComplexMap (R := R) (k := k) (M := M)
-      (E.smallSingularSubcomplexPairToSubset (fun i ↦ p ⁻¹' (A i : Set B))
-        (Set.subset_iUnion _))) :=
-  have := quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion hp A R
-  ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective _ k M
+      (_root_.TopCat.smallSingularSubcomplexPairToUnion (p ⁻¹' A₁) (p ⁻¹' A₂))) := by
+  have h : (fun i ↦ p ⁻¹' (![A₁, A₂] i : Set B)) = ![p ⁻¹' A₁, p ⁻¹' A₂] := by
+    funext i
+    fin_cases i <;> rfl
+  have hq := quasiIso_cochainComplexMap_smallSingularSubcomplexPairToSubset_preimage_iUnion
+    hp ![A₁, A₂] R k M (S := p ⁻¹' A₁ ∪ p ⁻¹' A₂) (by rw [h, Set.iUnion_vecCons_pair])
+  rw [_root_.TopCat.smallSingularSubcomplexPairToUnion_def]
+  convert hq using 1
+  all_goals congr! <;> exact congrFun h.symm _
 
 section Cup
 

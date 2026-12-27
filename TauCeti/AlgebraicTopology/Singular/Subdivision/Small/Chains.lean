@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Subspace
@@ -372,6 +373,24 @@ lemma smallSingularSubcomplexToSubset_comp_restrict {Y : TopCat.{w}} {κ : Type*
   simp only [Category.assoc, smallSingularSubcomplexToSubset_comp, smallSingularSubcomplexMap_ι,
     ← Functor.map_comp, ← ofHom_subtypeVal_comp]
   rw [Functor.map_comp, smallSingularSubcomplexToSubset_comp_assoc]
+
+/-- Small singular simplices of `X` for a family contained in `S` identify with the small
+simplices of `S` for the traces of the family. Under this identification the comparison map
+is the inclusion of the latter subcomplex. -/
+lemma exists_iso_comp_smallSingularSubcomplexToSubset :
+    ∃ e : ((of ↥S).smallSingularSubcomplex
+        (fun i ↦ ofHom (ContinuousMap.subtypeVal S) ⁻¹' W i) : SSet) ≅
+        (X.smallSingularSubcomplex W : SSet),
+      e.hom ≫ X.smallSingularSubcomplexToSubset W hW =
+        ((of ↥S).smallSingularSubcomplex
+          (fun i ↦ ofHom (ContinuousMap.subtypeVal S) ⁻¹' W i)).ι := by
+  let f := toSSet.map (ofHom (ContinuousMap.subtypeVal S))
+  have : IsIso ((X.smallSingularSubcomplex W).fromPreimage f) :=
+    SSet.Subcomplex.isIso_fromPreimage_of_le_range f (X.smallSingularSubcomplex_le_range W hW)
+  rw [← preimage_smallSingularSubcomplex]
+  refine ⟨asIso ((X.smallSingularSubcomplex W).fromPreimage f), ?_⟩
+  rw [asIso_hom, ← cancel_mono f, Category.assoc, smallSingularSubcomplexToSubset_comp,
+    SSet.Subcomplex.fromPreimage_ι]
 
 end Subset
 

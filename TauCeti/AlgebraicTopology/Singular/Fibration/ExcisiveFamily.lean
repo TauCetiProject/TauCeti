@@ -34,7 +34,8 @@ simplices lying over `A₁` and over one of `A₂, …, Aₘ` are those lying ov
 `A₁ ∩ A₂, …, A₁ ∩ Aₘ` (`TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`).
 
 The statements hold for an arbitrary family of subcomplexes, because the image in `B` of a singular
-simplex is compact, hence lies in finitely many members as soon as it lies in their union
+simplex is compact. If it lies in the union of the family, it lies in the union of finitely many
+members
 (`TauCeti.exists_finset_subset_biUnion_subcomplex_of_isCompact`). The finite case suffices for the
 products of a Serre spectral sequence, where the filtration of a product of two CW complexes by
 skeleta is a finite union `⋃_{s + t = m} Xₛ × Yₜ` in each degree.
