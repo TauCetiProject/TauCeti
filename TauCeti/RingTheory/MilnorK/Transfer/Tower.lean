@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Defs
+public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
@@ -16,6 +17,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
+import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
 
@@ -89,6 +91,9 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `l'`, `[M : F] N_l(x) = [M : F] N_{l'}(x)`.
   `TauCeti.MilnorK.finrank_nsmul_towerTransfer_degreeMap_algEquiv` is the version for two
   isomorphic extensions.
+* `TauCeti.MilnorK.towerTransfer_degreeMap_algEquiv_of_splits`: if `E` has a power basis over `F` of
+  dimension `d` and every polynomial over `F` of degree less than `d` splits, then
+  `N_{l'}(σ x) = N_l(x)` for an isomorphism `σ : E ≃ E'` of extensions of `F`.
 
 ## References
 
@@ -493,6 +498,34 @@ theorem finrank_nsmul_towerTransfer_eq (h : adjoin F {b | b ∈ l} = ⊤)
     {n : ℕ} (x : degree E n) :
     finrank F M • towerTransfer h n x = finrank F M • towerTransfer h' n x := by
   simpa using finrank_nsmul_towerTransfer_degreeMap_algEquiv h' h hM AlgEquiv.refl x
+
+/-- **The transfer is invariant under isomorphisms** of extensions of `F`, if `E` has a power basis
+over `F` such that every polynomial over `F` of degree less than its dimension splits:
+`N_{l'}(σ x) = N_l(x)` for `σ : E ≃ E'`. In particular `N_l` does not depend on the list `l` of
+generators. -/
+theorem towerTransfer_degreeMap_algEquiv_of_splits (pb : PowerBasis F E)
+    (hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits) {E' : Type u} [Field E'] [Algebra F E']
+    [FiniteDimensional F E'] (σ : E ≃ₐ[F] E') (h : adjoin F {b | b ∈ l} = ⊤)
+    {l' : List E'} (h' : adjoin F {b | b ∈ l'} = ⊤) {n : ℕ} (x : degree E n) :
+    towerTransfer h' n (degreeMap (σ : E →+* E') n x) = towerTransfer h n x := by
+  cases n with
+  | zero =>
+    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
+    simp [σ.toLinearEquiv.finrank_eq]
+  | succ n =>
+    refine LinearMap.congr_fun (f := towerTransfer h' (n + 1) ∘ₗ degreeMap (σ : E →+* E') (n + 1))
+      (degree_linearMap_ext_of_splits pb hpb fun a y ↦ Subtype.ext ?_) x
+    have hz : symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
+        Fin (n + 1) → Eˣ)) = map (algebraMap F E) (symbol (List.ofFn a)) * ofUnit y := by
+      rw [symbol_ofFn_snoc, map_symbol, List.map_ofFn, Function.comp_def]
+    have hN : Algebra.normUnits F (Units.map ((σ : E →+* E') : E →* E') y) =
+        Algebra.normUnits F y := by
+      ext
+      simp [Algebra.norm_eq_of_algEquiv]
+    refine (coe_towerTransfer_map_algebraMap_mul_ofUnit h' ⟨_, symbol_ofFn_mem_degree a⟩ _ _
+      ?_).trans (hN ▸ (coe_towerTransfer_map_algebraMap_mul_ofUnit h _ y _ hz).symm)
+    rw [coe_degreeMap]
+    exact (congrArg _ hz).trans (by rw [map_mul, map_ofUnit, map_map_algebraMap])
 
 /-! ### Checks -/
 
