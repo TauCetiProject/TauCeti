@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
-public import Mathlib.CategoryTheory.Preadditive.Basic
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Functor.ProZero
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
@@ -37,6 +37,9 @@ products is needed for this.
 
 * `CategoryTheory.Functor.towerDifference`: the product–difference map `1 - s` of a tower.
 * `CategoryTheory.Functor.towerDifference_naturality`: it is natural in morphisms of towers.
+* `CategoryTheory.Functor.map_towerDifference_comp_piComparison`: an additive functor carries the
+  product–difference map of a tower to the one of the image tower, through the comparison of the
+  products.
 * `CategoryTheory.Functor.coneOfTowerDifference`: a morphism into the product killed by the
   product–difference map is a cone over the tower.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
@@ -155,6 +158,31 @@ lemma towerDifference_naturality {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ
     F.towerDifference ≫ Limits.Pi.map (fun n ↦ α.app (op n)) =
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerDifference :=
   Pi.hom_ext _ _ fun n ↦ by simp [Preadditive.sub_comp, Preadditive.comp_sub]
+
+/-- An additive functor `H` carries the product–difference map of a tower `F` to the one of the
+tower `F ⋙ H`, through the comparison morphism `H (∏ₙ Fₙ) ⟶ ∏ₙ H Fₙ`. -/
+@[reassoc]
+lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditive D] (H : C ⥤ D)
+    [H.Additive] (F : ℕᵒᵖ ⥤ C) [HasProduct fun n : ℕ ↦ F.obj (op n)]
+    [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))] :
+    haveI : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
+      inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
+    H.map F.towerDifference ≫ piComparison H (fun n : ℕ ↦ F.obj (op n)) =
+      piComparison H (fun n : ℕ ↦ F.obj (op n)) ≫ (F ⋙ H).towerDifference := by
+  have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
+    inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
+  -- the terms `(F ⋙ H).obj (op n)` of the image tower are `H.obj (F.obj (op n))` by definition
+  suffices h : ∀ e : H.obj (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ ∏ᶜ fun n : ℕ ↦ (F ⋙ H).obj (op n),
+      (∀ n, e ≫ Pi.π _ n = H.map (Pi.π _ n)) →
+        H.map F.towerDifference ≫ e = e ≫ (F ⋙ H).towerDifference from
+    h _ (piComparison_comp_π H _)
+  refine fun e he ↦ Pi.hom_ext _ _ fun n ↦ ?_
+  have hr : (e ≫ (F ⋙ H).towerDifference) ≫ Pi.π _ n =
+      H.map (Pi.π _ n) - H.map (Pi.π _ (n + 1)) ≫
+        (F ⋙ H).map (homOfLE (Nat.le_add_right n 1)).op := by
+    rw [Category.assoc, towerDifference_π, Preadditive.comp_sub, he, ← Category.assoc, he]
+  rw [hr, Category.assoc, he, ← H.map_comp, towerDifference_π]
+  simp only [H.map_sub, H.map_comp, comp_map]
 
 section Sum
 

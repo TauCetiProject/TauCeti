@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Fractions
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.Algebra.Homology.HomotopyCategory.Product
+import TauCeti.Algebra.Homology.ShortComplex.Limit
 import TauCeti.CategoryTheory.Localization.Coproducts
 
 /-!
@@ -16,7 +18,8 @@ Let `C` be an abelian category in which products indexed by `J` exist and are ex
 localization functor `DerivedCategory.Q` from cochain complexes to the derived category preserves
 these products: a product in `D(C)` is represented by the degreewise product of complexes. Hence
 `D(C)` has the products indexed by `J`, and the functors `DerivedCategory.singleFunctor C n`
-placing an object in degree `n` preserve them.
+placing an object in degree `n` and the homology functors `DerivedCategory.homologyFunctor C n`
+preserve them.
 
 The derived category is the localization of the homotopy category at the quasi-isomorphisms, which
 have a calculus of left fractions and are stable under exact products
@@ -65,5 +68,19 @@ instance : HasLimitsOfShape (Discrete J) (DerivedCategory C) :=
 are exact. -/
 instance (n : ℤ) : PreservesLimitsOfShape (Discrete J) (singleFunctor C n) :=
   preservesLimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
+
+/-- When products indexed by `J` are exact in `C`, the homology functors of the derived category
+preserve them. -/
+instance (n : ℤ) : PreservesLimitsOfShape (Discrete J) (homologyFunctor C n) where
+  preservesLimit {G} := by
+    -- represent the diagram by complexes, and compute its product degreewise
+    let K : Discrete J ⥤ CochainComplex C ℤ := Discrete.functor fun j ↦ Q.objPreimage (G.obj ⟨j⟩)
+    let e : K ⋙ Q ≅ G := Discrete.natIso fun j ↦ Q.objObjPreimageIso (G.obj j)
+    have : PreservesLimitsOfShape (Discrete J) (Q ⋙ homologyFunctor C n) :=
+      preservesLimitsOfShape_of_natIso (homologyFunctorFactors C n).symm
+    have : PreservesLimit (K ⋙ Q) (homologyFunctor C n) :=
+      preservesLimit_of_preserves_limit_cone (isLimitOfPreserves Q (limit.isLimit K))
+        (isLimitOfPreserves (Q ⋙ homologyFunctor C n) (limit.isLimit K))
+    exact preservesLimit_of_iso_diagram _ e
 
 end DerivedCategory
