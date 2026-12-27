@@ -35,8 +35,6 @@ second.
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.affineParam_one_eq_affineParam_zero_iff`: `[z : 1] = [1 : w]`
-  exactly when `z w = 1`.
 * `TauCeti.ComplexProjectiveSpace.exists_discParam_one_eq_or_exists_discParam_zero_eq`: the two
   discs cover the projective line.
 
@@ -55,22 +53,6 @@ open CategoryTheory CompHaus Limits Metric
 namespace TauCeti.ComplexProjectiveSpace
 
 /-! ### The two discs in the projective line -/
-
-/-- The points `[z : 1]` and `[1 : w]` of the projective line agree exactly when `w` is the inverse
-of `z`. -/
-theorem affineParam_one_eq_affineParam_zero_iff {z w : ℂ} :
-    affineParam (n := 1) 1 (fun _ ↦ z) = affineParam 0 (fun _ ↦ w) ↔ z * w = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h₀ := congrArg (ratio 1 0) h
-    have h₁ := congrArg (ratio 1 1) h
-    have hw : w ≠ 0 := by rintro rfl; simp at h₁
-    have hz : Fin.insertNth (α := fun _ ↦ ℂ) (1 : Fin 2) 1 (fun _ ↦ z) 0 = z :=
-      Fin.insertNth_apply_succAbove (1 : Fin 2) _ _ 0
-    have h₀ : z = w⁻¹ := by simpa [hz] using h₀
-    rw [h₀, inv_mul_cancel₀ hw]
-  · have hw : w ≠ 0 := right_ne_zero_of_mul_eq_one h
-    have hs (c : ℂ) : (fun _ : Fin 1 ↦ c) = Pi.single 0 c := by ext j; simp [Subsingleton.elim j 0]
-    rw [hs, hs, affineParam_zero_single_eq hw, eq_inv_of_mul_eq_one_left h]
 
 /-- The inclusion of the closed unit disc in the projective line by the affine parametrization
 `TauCeti.ComplexProjectiveSpace.affineParam k`, which is `z ↦ [z : 1]` for `k = 1` and
@@ -104,8 +86,7 @@ theorem exists_discParam_one_eq_or_exists_discParam_zero_eq (p : ComplexProjecti
     ⟨⟨_, mem_closedBall_zero_iff.2 hr⟩, (discParam_apply k _).trans (key k hk)⟩
   obtain ⟨v, rfl⟩ := mk_surjective 1 p
   have hv : v.val 0 ≠ 0 ∨ v.val 1 ≠ 0 := by
-    by_contra! h
-    exact ne_zero_of_mem_unit_sphere v (by ext j; fin_cases j <;> simp [h.1, h.2])
+    simpa [Fin.exists_fin_two] using exists_mem_affineOpen (mk 1 v)
   rcases le_total ‖v.val 0‖ ‖v.val 1‖ with h | h
   · refine .inl (hne 1 ?_ ?_)
     · rw [mk_mem_affineOpen_iff]

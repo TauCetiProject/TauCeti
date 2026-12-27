@@ -89,15 +89,12 @@ def tautologicalLineClutchingFrames :
       ((discPushoutHomeomorph T).toContinuousMap *ᵖ (tautologicalLine 1)) where
   inl z := affineFrame 1 (fun _ ↦ z) (discPushoutHomeomorph_inl T z).symm
   inr w := affineFrame 0 (fun _ ↦ w) (discPushoutHomeomorph_inr T w).symm
-  -- The components of `pullbackTotalSpaceEmbedding` are the projection and the lift to `L`.
-  continuous_inl := (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2 <|
-    ((ConcreteCategory.hom (pushout.inl (discBoundaryLeft T) (discBoundaryRight T))).continuous.comp
-      continuous_fst).prodMk <| continuous_mk_affineFrame 1
-        (continuous_pi fun _ ↦ continuous_subtypeVal) fun z ↦ (discPushoutHomeomorph_inl T z).symm
-  continuous_inr := (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2 <|
-    ((ConcreteCategory.hom (pushout.inr (discBoundaryLeft T) (discBoundaryRight T))).continuous.comp
-      continuous_fst).prodMk <| continuous_mk_affineFrame 0
-        (continuous_pi fun _ ↦ continuous_subtypeVal) fun w ↦ (discPushoutHomeomorph_inr T w).symm
+  continuous_inl := continuous_mk_affineFrame 1 (continuous_pi fun _ ↦ continuous_subtypeVal)
+    (ConcreteCategory.hom (pushout.inl (discBoundaryLeft T) (discBoundaryRight T))).continuous
+    fun z ↦ (discPushoutHomeomorph_inl T z).symm
+  continuous_inr := continuous_mk_affineFrame 0 (continuous_pi fun _ ↦ continuous_subtypeVal)
+    (ConcreteCategory.hom (pushout.inr (discBoundaryLeft T) (discBoundaryRight T))).continuous
+    fun w ↦ (discPushoutHomeomorph_inr T w).symm
   mk_inl_eq_mk_inr s v := by
     refine mk_affineFrame_eq_mk_affineFrame _ _
       congr($(pushout.condition (f := discBoundaryLeft T) (g := discBoundaryRight T)) s) ?_
@@ -246,9 +243,8 @@ that extend to the two discs. -/
 theorem windingNumberHom_det_eq_one_of_clutchingBoundary_eq_zero
     {x : AlgebraicK1 C(AddCircle T, ℂ)} (hx : clutchingBoundary T (.ofMul x) = 0) :
     ContinuousMap.windingNumberHom T (AlgebraicK1.det _ x) = 1 := by
-  have h₀ : RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T))
-      (.ofMul x) = 0 :=
-    (KZero.map_ringEquiv_bijective _).injective (hx.trans (map_zero _).symm)
+  rw [clutchingBoundary_apply] at hx
+  have h₀ := (KZero.map_ringEquiv_bijective _).injective (hx.trans (map_zero _).symm)
   obtain ⟨⟨y₁, y₂⟩, rfl⟩ := (RingHom.milnorBoundary_ofMul_eq_zero_iff
     (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x).1 h₀
   simp only [div_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,

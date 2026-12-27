@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
 public import TauCeti.Topology.ComplexProjectiveSpace.Grassmannian
 public import TauCeti.Topology.Grassmannian.Tautological
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # The affine frames of the tautological line bundle
@@ -63,9 +64,8 @@ theorem frameSpan_ofNeZero_affineVector (k : Fin (n + 1)) (z : Fin n → ℂ) :
       homeomorphFiniteGrassmannian n (affineParam k z) := by
   refine Subtype.ext ?_
   have h : IsUnit ((‖affineVector k z‖⁻¹ : ℝ) : ℂ) := by simpa using affineVector_ne_zero k z
-  rw [affineParam_def, coe_homeomorphFiniteGrassmannian_mk, coe_affineUnitVector_apply,
-    finiteGrassmannian.coe_frameSpan, finiteFullRankFrame.coe_ofNeZero, Set.range_const,
-    WithLp.ofLp_smul, ← Complex.coe_smul, Submodule.span_singleton_smul_eq h]
+  simp [affineParam_def, coe_affineUnitVector_apply, finiteGrassmannian.coe_frameSpan,
+    ← Complex.coe_smul, Submodule.span_singleton_smul_eq h, -Complex.ofReal_inv]
 
 /-- The frame of the tautological line over the point `p` with affine coordinates `z` in the `k`-th
 chart. The coordinate `v` is sent to the multiple `v 0 • w` of the vector `w` with `k`-th coordinate
@@ -83,9 +83,7 @@ def affineFrame (k : Fin (n + 1)) (z : Fin n → ℂ) {p : ComplexProjectiveSpac
 theorem coe_affineFrame_apply (k : Fin (n + 1)) (z : Fin n → ℂ) {p : ComplexProjectiveSpace n}
     (h : affineParam k z = p) (v : Fin 1 → ℂ) :
     (affineFrame k z h v : EuclideanSpace ℂ (Fin (n + 1))) = v 0 • affineVector k z := by
-  rw [affineFrame, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-    Basis.equivFun_symm_apply, Fin.sum_univ_one, SetLike.val_smul,
-    finiteGrassmannian.coe_frameBasis_apply, finiteFullRankFrame.coe_ofNeZero, WithLp.toLp_ofLp]
+  simp [affineFrame, Basis.equivFun_symm_apply]
 
 /-- Two vectors of the pullback of the tautological line bundle along a map `f : B → CPⁿ`, given by
 coordinates in affine frames, agree when they are the same vector of `ℂⁿ⁺¹` over the same point. -/
@@ -99,19 +97,20 @@ theorem mk_affineFrame_eq_mk_affineFrame {B : Type*} {f : B → ComplexProjectiv
   refine congrArg _ (Subtype.ext ?_)
   rw [coe_affineFrame_apply, coe_affineFrame_apply, hv]
 
-/-- The affine frames of the tautological line bundle are continuous: for continuous affine
-coordinates `z x` of points `p x`, the vector with coordinate `v` in the frame at `p x` depends
+/-- The affine frames of the tautological line bundle are continuous, also in the pullback along a
+map `f : B → CPⁿ`: for points `p x` of `B` whose images have the affine coordinates `z x`, with `p`
+and `z` continuous, the vector over `p x` with coordinate `v` in the affine frame depends
 continuously on `x` and `v`. -/
-theorem continuous_mk_affineFrame {X : Type*} [TopologicalSpace X] (k : Fin (n + 1))
-    {z : X → Fin n → ℂ} (hz : Continuous z) {p : X → ComplexProjectiveSpace n}
-    (h : ∀ x, affineParam k (z x) = p x) :
+theorem continuous_mk_affineFrame {X B : Type*} [TopologicalSpace X] [TopologicalSpace B]
+    {f : B → ComplexProjectiveSpace n} (k : Fin (n + 1)) {z : X → Fin n → ℂ} (hz : Continuous z)
+    {p : X → B} (hp : Continuous p) (h : ∀ x, affineParam k (z x) = f (p x)) :
     Continuous fun q : X × (Fin 1 → ℂ) ↦
-      TotalSpace.mk' (Fin 1 → ℂ) (E := tautologicalLine n) (p q.1)
+      TotalSpace.mk' (Fin 1 → ℂ) (E := f *ᵖ (tautologicalLine n)) (p q.1)
         (affineFrame k _ (h q.1) q.2) := by
-  have hp : Continuous p := ((continuous_affineParam k).comp hz).congr h
-  refine (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2 <|
-    (hp.comp continuous_fst).prodMk <| (isEmbedding_totalSpace_range _ _).continuous_iff.2 <|
-      ((homeomorphFiniteGrassmannian n).continuous.comp (hp.comp continuous_fst)).prodMk ?_
+  have hfp : Continuous fun x ↦ f (p x) := ((continuous_affineParam k).comp hz).congr h
+  refine Pullback.continuous_iff.2 ⟨hp.comp continuous_fst, Pullback.continuous_iff.2
+    ⟨hfp.comp continuous_fst, (isEmbedding_totalSpace_range _ _).continuous_iff.2 <|
+      ((homeomorphFiniteGrassmannian n).continuous.comp (hfp.comp continuous_fst)).prodMk ?_⟩⟩
   refine (((continuous_apply 0).comp continuous_snd).smul
     (((continuous_affineVector k).comp hz).comp continuous_fst)).congr fun q ↦ ?_
   exact (coe_affineFrame_apply k _ (h q.1) q.2).symm
