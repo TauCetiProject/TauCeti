@@ -114,11 +114,8 @@ closed subspace: they are the intersection of the closed fixed-point sets of the
 theorem isClosed_invariants {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
     [TopologicalSpace V] [T2Space V] {ρ : Representation R G V} (hρ : ∀ g, Continuous (ρ g)) :
     IsClosed (ρ.invariants : Set V) := by
-  have h : (ρ.invariants : Set V) = ⋂ g, Function.fixedPoints (ρ g) := by
-    ext
-    simp [mem_invariants, Function.IsFixedPt]
-  rw [h]
-  exact isClosed_iInter fun g ↦ isClosed_fixedPoints (hρ g)
+  simpa only [← invariants_eq_inter, Submodule.carrier_eq_coe] using
+    (isClosed_iInter fun g ↦ isClosed_fixedPoints (hρ g))
 
 end Representation
 
