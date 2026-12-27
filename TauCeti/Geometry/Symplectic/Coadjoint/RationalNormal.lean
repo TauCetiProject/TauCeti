@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Coadjoint.Height
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.RepresentationTheory.InvariantForm
-import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
@@ -198,9 +197,7 @@ private theorem apply_eq_zero_of_forall_period {p q : t} {K : Subgroup G}
   have hK' : lieSubalgebraOfSubgroup (I := I) K' = lieSubalgebraOfSubgroup (I := I) T ⊓
       (lieSubalgebraOfSubgroup (I := I) K).map (Ad (I := I) l : _ →ₗ⁅ℝ⁆ _) := by
     rw [lieSubalgebraOfSubgroup_inf hT.isTorus.isClosed hK'c, lieSubalgebraOfSubgroup_map_conj]
-  have : IsMulCommutative K' := ⟨⟨fun x y ↦ Subtype.ext <|
-    congrArg (Subtype.val : T → G) <|
-      IsMulCommutative.is_comm.comm ⟨x, x.property.1⟩ ⟨y, y.property.1⟩⟩⟩
+  have : IsMulCommutative K' := isMulCommutative_anti inf_le_left
   have hXK' : e (Ad (I := I) l X) ∈ (lieSubalgebraOfSubgroup (I := I) K').toSubmodule.map
       e.toLinearEquiv.toLinearMap :=
     Submodule.mem_map_of_mem (hK' ▸ ⟨hlX, X, hX, rfl⟩)

@@ -57,12 +57,14 @@ The argument does not describe the local cones of `Δ`.
 
 ## Main results
 
-All in the namespace `TauCeti.IsRootPlaneDecomposition`, for compact connected `M`.
+All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `exists_finset_setOf_mem_closedChamber_apply_mem_range_eq`: the set `Δ` is cut out by finitely
-  many inequalities with integral normal vectors, each attained.
-* `exists_finset_range_chamberMap_eq`: the same for the image of the chamber map.
-* `exists_finset_forall_apply_eq_zero_iff_isotropy`: the space `D` is rational.
+* `exists_finset_setOf_mem_closedChamber_apply_mem_range_eq`: for compact connected `M`, the set `Δ`
+  is cut out by finitely many inequalities with integral normal vectors, each attained.
+* `exists_finset_range_chamberMap_eq`: for compact connected `M`, the same for the image of the
+  chamber map.
+* `exists_finset_forall_apply_eq_zero_iff_isotropy`: for any `M` and any `m` with `μ m = B p`, the
+  space `D` of free directions at `p` defined by `m` is cut out by finitely many period vectors.
 
 ## References
 
