@@ -37,7 +37,8 @@ is required, and the result includes dimension zero and the empty compact set.
 On a compact manifold, a smaller positive volume ratio gives a uniform lower bound for
 all positive radii up to any prescribed finite bound. On a closed Riemannian manifold, in
 particular, the closed balls of small radius `r` have volume at least a constant times `r ^ n`,
-uniformly in the centre (`TauCeti.Manifold.exists_pos_mul_rpow_le_riemannianVolume_closedBall`).
+uniformly in the centre
+(`TauCeti.Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall`).
 
 The proof uses one normal chart near each centre, continuity of its Riemannian Jacobian at
 the origin, and the change-of-variables formula for the native Riemannian volume. Coordinate
@@ -389,7 +390,7 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 /-- On a closed Riemannian manifold, the closed balls of small radius `r` have volume at least a
 constant times `r ^ n`, `n = dim M`, with one constant and one radius bound for all centres. -/
-theorem exists_pos_mul_rpow_le_riemannianVolume_closedBall :
+theorem exists_pos_mul_rpow_le_riemannianVolume_real_closedBall :
     ∃ κ > 0, ∃ R > 0, ∀ (x : M) (r : ℝ), 0 < r → r ≤ R →
       κ * r ^ (Module.finrank ℝ E : ℝ) ≤ (riemannianVolume I M).real (Metric.closedBall x r) := by
   obtain ⟨R, hR, U, -, hU, hbound⟩ :=

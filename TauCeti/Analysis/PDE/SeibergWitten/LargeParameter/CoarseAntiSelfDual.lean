@@ -377,6 +377,25 @@ end Scalar
 
 section Global
 
+/-- The last step of the coarse bound: `f ≤ (r / (4 √2) + C √r) (1 - s) + C'` and `p ≤ s` give
+`f ≤ (r / (4 √2)) (1 + C'' / √r) max (1 - p) 0 + C''` with `C'' = 4 √2 C + C'`. -/
+private theorem le_mul_one_add_div_sqrt_mul_max_add {r C C' f s p : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
+    (hC' : 0 ≤ C') (hf : f ≤ r / (4 * √2) * (1 - s) + C * √r * (1 - s) + C') (hps : p ≤ s) :
+    f ≤ r / (4 * √2) * (1 + (4 * √2 * C + C') / √r) * max (1 - p) 0 + (4 * √2 * C + C') := by
+  have : 0 < √r := Real.sqrt_pos.2 hr
+  have hm : 1 - s ≤ max (1 - p) 0 := le_max_of_le_left (by linarith)
+  have : 0 ≤ max (1 - p) 0 := le_max_right _ _
+  have hcoef : r / (4 * √2) + C * √r = r / (4 * √2) * (1 + 4 * √2 * C / √r) := by
+    field_simp
+    linear_combination 4 * √2 * C * Real.mul_self_sqrt hr.le
+  calc f ≤ (r / (4 * √2) + C * √r) * (1 - s) + C' := by linarith
+    _ ≤ (r / (4 * √2) + C * √r) * max (1 - p) 0 + C' := by gcongr
+    _ ≤ _ := by
+        rw [hcoef]
+        gcongr
+        · linarith
+        · linarith [show 0 ≤ 4 * √2 * C by positivity]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -445,15 +464,11 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact ⟨1, one_pos, 1, one_pos, fun _ _ _ _ _ _ _ _ _ _ _ _ _ x ↦ isEmptyElim x⟩
   -- Compactness bounds the curvature of `M` and of `∇`.
-  obtain ⟨C_R₀, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+  obtain ⟨C_R, hC_R, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
     (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) isCompact_univ
   have : IsContinuousRiemannianBundle F V :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  obtain ⟨Cᵥ₀, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
-  set C_R := max C_R₀ 0
-  set Cᵥ := max Cᵥ₀ 0
-  have hC_R : 0 ≤ C_R := le_max_right _ _
-  have hCᵥ : 0 ≤ Cᵥ := le_max_right _ _
+  obtain ⟨Cᵥ, hCᵥ, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   obtain ⟨C, hC, C', hC', r₀, hr₀, hbound⟩ :=
     exists_forall_le_mul_sqrt_mul_one_sub_add (I := I) (M := M)
       (o.fact_finrank_tangentSpace x₀).out
@@ -477,29 +492,16 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_
     (fun y ↦ neg_mul_sub_mul_le_laplaceBeltrami_norm_sq (hcov.addOneForm_smulRightOneForm θ hJskew)
       (hPadj y) (hPP y) hr0 hχ (hW y))
     (fun y ↦ neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm o hcov hcomp hcd hskew
-      hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ
-      (fun u w z ↦ (hRT y (mem_univ y) u w z).trans (by gcongr; exact le_max_left _ _))
-      (fun u w t ↦ (hR y (mem_univ y) u w t).trans (by gcongr; exact le_max_left _ _)) hr0 hχ hD hF
-      (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl) x
+      hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ (hRT y (mem_univ y))
+      (hR y (mem_univ y)) hr0 hχ hD hF (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl) x
   have hmono : √(alternatingFormInner (TangentSpace I x) 2 (φ.val x) (φ.val x)) ≤
       √(alternatingFormInner (TangentSpace I x) 2 (φ.val x) (φ.val x) + 1) :=
     Real.sqrt_le_sqrt (by linarith)
-  -- `P` is an orthogonal projection, so `1 - |χ|² ≤ 1 - |P χ|²`.
-  have hw : 1 - ‖χ x‖ ^ 2 ≤ max (1 - ‖P x (χ x)‖ ^ 2) 0 := by
-    refine le_max_of_le_left (sub_le_sub_left (pow_le_pow_left₀ (norm_nonneg _) ?_ 2) _)
-    exact LinearMap.IsSymmetricProjection.norm_apply_le (p := (P x).toLinearMap)
-      ⟨LinearMap.ext (hPP x), hPadj x⟩ (χ x)
-  have : 0 ≤ max (1 - ‖P x (χ x)‖ ^ 2) 0 := le_max_right _ _
-  have hcoef : r / (4 * √2) + C * √r = r / (4 * √2) * (1 + 4 * √2 * C / √r) := by
-    field_simp
-    linear_combination 4 * √2 * C * Real.mul_self_sqrt hr0.le
-  calc _ ≤ (r / (4 * √2) + C * √r) * (1 - ‖χ x‖ ^ 2) + C' := by linarith
-    _ ≤ (r / (4 * √2) + C * √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C' := by gcongr
-    _ ≤ _ := by
-        rw [hcoef]
-        gcongr
-        · linarith
-        · linarith [show 0 ≤ 4 * √2 * C by positivity]
+  -- `P` is an orthogonal projection, so `|P χ|² ≤ |χ|²`.
+  refine le_mul_one_add_div_sqrt_mul_max_add (s := ‖χ x‖ ^ 2) hr0 hC.le hC' (by linarith)
+    (pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
+  exact LinearMap.IsSymmetricProjection.norm_apply_le (p := (P x).toLinearMap)
+    ⟨LinearMap.ext (hPP x), hPadj x⟩ (χ x)
 
 end Global
 

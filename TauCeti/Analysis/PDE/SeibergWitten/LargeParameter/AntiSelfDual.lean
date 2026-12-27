@@ -661,13 +661,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsContinuousRiemannianBundle F V :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  obtain ⟨C_R₀, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+  obtain ⟨C_R, hC_R, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
     (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) isCompact_univ
-  obtain ⟨Cᵥ₀, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
-  set C_R := max C_R₀ 0
-  set Cᵥ := max Cᵥ₀ 0
-  have hC_R : 0 ≤ C_R := le_max_right _ _
-  have hCᵥ : 0 ≤ Cᵥ := le_max_right _ _
+  obtain ⟨Cᵥ, hCᵥ, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   obtain ⟨C, hC, r₀, hr₀, hbound⟩ :=
     exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_add_mul (I := I) (V := V)
       (o.fact_finrank_tangentSpace x₀).out ha hb hc₀ hσ₀ hs one_half_pos
@@ -691,9 +687,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
     linarith
   · refine le_trans ?_ (neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm o hcov hcomp
       hcd hskew hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ
-      (fun u w z ↦ (hRT y (Set.mem_univ y) u w z).trans (by gcongr; exact le_max_left _ _))
-      (fun u w t ↦ (hR y (Set.mem_univ y) u w t).trans (by gcongr; exact le_max_left _ _)) hr0 hχ hD
-      hF (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl)
+      (hRT y (Set.mem_univ y)) (hR y (Set.mem_univ y)) hr0 hχ hD hF (hζ y) (hdζ y) (hχ₂ y) (hW y)
+      fun _ ↦ rfl)
     rw [one_div_mul_eq_div]
     gcongr
     exact LinearMap.IsSymmetricProjection.norm_apply_le (p := (P y).toLinearMap)

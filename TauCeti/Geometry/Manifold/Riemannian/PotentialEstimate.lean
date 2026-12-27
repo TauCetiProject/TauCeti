@@ -549,7 +549,7 @@ theorem exists_forall_le_of_neg_laplaceBeltrami_le (hn : 3 ≤ finrank ℝ E) :
           ∫ y, u y ∂riemannianVolume I M) := by
   obtain ⟨B, hB, c, hc, ε₀, hε₀, htest⟩ := exists_testFunction (I := I) (M := M) hn
   obtain ⟨κ, hκ, R, hR, hvol⟩ :=
-    exists_pos_mul_rpow_le_riemannianVolume_closedBall (I := I) (M := M)
+    exists_pos_mul_rpow_le_riemannianVolume_real_closedBall (I := I) (M := M)
   obtain ⟨A, hA, hsplit⟩ := exists_forall_integral_mul_le (I := I) (M := M) hn
   set n : ℝ := (finrank ℝ E : ℝ)
   refine ⟨(A + B) / (c * κ), by positivity, fun ρ hρ u g m hu hu0 hg hg0 hgm hle x ↦ ?_⟩

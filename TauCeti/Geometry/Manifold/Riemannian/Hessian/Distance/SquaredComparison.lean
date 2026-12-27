@@ -188,7 +188,7 @@ theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_sub_mul_le_laplaceBeltra
   -- The sectional curvatures are bounded near `K`.
   obtain ⟨K', hK', hKK'⟩ := exists_compact_superset hK
   obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open isOpen_interior hKK'
-  obtain ⟨C₀, hC₀⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+  obtain ⟨C₀, -, hC₀⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
     (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) hK'
   set κ := max C₀ 1
   have hκ : 0 < κ := one_pos.trans_le (le_max_right _ _)
