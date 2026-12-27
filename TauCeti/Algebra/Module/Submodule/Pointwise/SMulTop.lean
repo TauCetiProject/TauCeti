@@ -63,15 +63,10 @@ namespace Submodule
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
 
 /-- Multiplication by a regular scalar `a` as a linear equivalence from `M` onto the pointwise
-multiple `a • ⊤` of its top submodule. -/
+multiple `a • ⊤` of its top submodule. Since `a • ⊤` is by definition the image of `⊤` under
+multiplication by `a`, this is `Submodule.equivMapOfInjective` applied to that map. -/
 def smulTopEquiv (ha : IsSMulRegular M a) : M ≃ₗ[R] (a • ⊤ : Submodule R M) :=
-  LinearEquiv.ofBijective
-    { toFun x := ⟨a • x, smul_mem_pointwise_smul x a ⊤ trivial⟩
-      map_add' x y := Subtype.ext (smul_add a x y)
-      map_smul' c x := Subtype.ext (smul_comm a c x) }
-    ⟨fun x y hxy => ha (congrArg Subtype.val hxy), fun ⟨_, hy⟩ => by
-      obtain ⟨x, rfl⟩ := mem_smul_top_iff_exists.1 hy
-      exact ⟨x, rfl⟩⟩
+  topEquiv.symm.trans (equivMapOfInjective (DistribSMul.toLinearMap R M a) ha ⊤)
 
 @[simp]
 theorem coe_smulTopEquiv_apply (ha : IsSMulRegular M a) (x : M) :
