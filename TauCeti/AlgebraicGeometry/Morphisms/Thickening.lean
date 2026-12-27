@@ -15,9 +15,9 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
@@ -91,12 +91,6 @@ module of homomorphisms into `I`.
   first-order thickening is nilpotent.
 * For any thickening into an affine scheme the map on global sections is surjective on units.
 
-* `Scheme.Hom.ker_appTop_le_nilradical_of_isDominant`: for a dominant map to a quasi-compact
-  scheme, each element of the kernel on global sections is nilpotent.
-* `IsProper.iff_of_commSq` and `IsFinite.iff_of_commSq`: in a commutative square with
-  `p ≫ g = f ≫ i`, assume `p` is surjective and `g` is locally of finite type. If `p` and `i`
-  are proper (resp. finite), then `g` is proper (resp. finite) if and only if `f` is.
-
 * `IsThickening.isProper_iff_pullback_snd`, `IsThickening.isFinite_iff_pullback_snd` and
   `IsThickening.isClosedImmersion_iff_pullback_snd`: these three properties are invariant under
   base change along a thickening for a morphism locally of finite type.
@@ -163,29 +157,12 @@ theorem isThickening_of_isNilpotent_ker (i : Z ⟶ X) [IsClosedImmersion i]
         rw [pow_eq_zero_of_le m.le_succ hm, Scheme.IdealSheafData.zero_eq_bot,
           Scheme.IdealSheafData.radical_bot]
 
-/-- A dominant map to a quasi-compact scheme has nil kernel on global sections. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_appTop_le_nilradical_of_isDominant
-    (i : X ⟶ Y) [CompactSpace Y] [IsDominant i] :
-    RingHom.ker i.appTop.hom ≤ _root_.nilradical Γ(Y, ⊤) := by
-  intro r hr
-  have hr' : i.appTop r = 0 := RingHom.mem_ker.mp hr
-  have he : i ⁻¹ᵁ Y.basicOpen r = ⊥ := by
-    rw [Scheme.preimage_basicOpen_top, hr', Scheme.basicOpen_zero]
-  rw [mem_nilradical, Scheme.isNilpotent_iff_basicOpen_eq_bot]
-  apply le_bot_iff.mp
-  intro y hy
-  obtain ⟨x, hx⟩ := i.denseRange.exists_mem_open (Y.basicOpen r).isOpen ⟨y, hy⟩
-  -- The rewrite by he needs preimage membership, but hx states membership of the image.
-  change x ∈ i ⁻¹ᵁ Y.basicOpen r at hx
-  rw [he] at hx
-  exact False.elim hx
-
 /-- Global units lift through a thickening into an affine scheme. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.units_map_appTop_surjective_of_isThickening
     (i : X ⟶ Y) [IsAffine Y] [IsThickening i] :
     Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := by
   have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
-  have hker := i.ker_appTop_le_nilradical_of_isDominant
+  have hker := i.ker_app_le_nilradical_of_isDominant (U := ⊤) isCompact_univ
   have hlocal : IsLocalHom i.appTop.hom :=
     RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj fun x hx ↦
       mem_nilradical.mp (hker (RingHom.mem_ker.2 hx))
@@ -503,34 +480,6 @@ section Invariance
 
 variable {X Y X' Y' : Scheme.{u}} {p : X ⟶ X'} {i : Y ⟶ Y'} {f : X ⟶ Y} {g : X' ⟶ Y'}
 
-/-- If `p` is surjective, `p` and `i` are proper and `g` is locally of finite type, then
-`g` is proper if and only if `f` is proper in a commutative square. -/
-theorem _root_.AlgebraicGeometry.IsProper.iff_of_commSq
-    [Surjective p] [IsProper p] [IsProper i] [LocallyOfFiniteType g]
-    (h : p ≫ g = f ≫ i) : IsProper g ↔ IsProper f := by
-  constructor
-  · intro
-    have : IsProper (f ≫ i) := by rw [← h]; infer_instance
-    exact IsProper.of_comp f i
-  · intro
-    have : IsProper (p ≫ g) := by rw [h]; infer_instance
-    have := IsSeparated.of_comp_surjective p g
-    exact IsProper.of_comp_surjective p g
-
-/-- If `p` is surjective, `p` and `i` are finite and `g` is locally of finite type, then
-`g` is finite if and only if `f` is finite in a commutative square. -/
-theorem _root_.AlgebraicGeometry.IsFinite.iff_of_commSq
-    [Surjective p] [IsFinite p] [IsFinite i] [LocallyOfFiniteType g]
-    (h : p ≫ g = f ≫ i) : IsFinite g ↔ IsFinite f := by
-  constructor
-  · intro
-    have : IsFinite (f ≫ i) := by rw [← h]; infer_instance
-    exact IsFinite.of_comp f i
-  · intro
-    have : IsFinite (p ≫ g) := by rw [h]; infer_instance
-    have := IsSeparated.of_comp_surjective p g
-    exact IsFinite.of_surjective_of_isIntegralHom_comp p g
-
 /-- A morphism locally of finite type is proper if and only if its base change along
 a thickening is proper. -/
 theorem isProper_iff_pullback_snd [IsThickening i] [LocallyOfFiniteType g] :
@@ -554,8 +503,9 @@ private lemma isClosedImmersion_of_isPullback_of_isAffine
   have hker : RingHom.ker p.appTop.hom =
       (RingHom.ker i.appTop.hom).map g.appTop.hom := by
     rw [p.ker_appTop_eq_ideal_ker, Scheme.IdealSheafData.ker_eq_comap_of_isPullback i h,
-      Scheme.ker_of_isAffine i, Scheme.IdealSheafData.comap_ofIdealTop]
-    exact Scheme.IdealSheafData.equivOfIsAffine.apply_symm_apply _
+      Scheme.ker_of_isAffine i, Scheme.IdealSheafData.comap_ofIdealTop,
+      ← Scheme.IdealSheafData.equivOfIsAffine_symm_apply,
+      ← Scheme.IdealSheafData.equivOfIsAffine_apply, OrderRingIso.apply_symm_apply]
   have hs : Function.Surjective (p.appTop.hom.comp g.appTop.hom) := by
     rw [← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop, h.w]
     exact (f ≫ i).app_surjective ⊤ (isAffineOpen_top Y')
@@ -566,7 +516,8 @@ private lemma isClosedImmersion_of_isPullback_of_isAffine
   refine ⟨r, ?_⟩
   have he : RingHom.ker p.appTop.hom ≤ m.map g.appTop.hom := by
     rw [hker]
-    exact Ideal.map_mono (i.ker_appTop_le_nilradical_of_isDominant.trans (nilradical_le_prime m))
+    exact Ideal.map_mono ((i.ker_app_le_nilradical_of_isDominant (U := ⊤) isCompact_univ).trans
+      (nilradical_le_prime m))
   apply he
   rw [RingHom.mem_ker, map_sub, sub_eq_zero]
   exact hr.symm
