@@ -28,7 +28,10 @@ ambient boundary and the coordinate sphere.
 
 * `TauCeti/Geometry/Manifold/Boundary/BallExterior.lean`, especially the polar-coordinate
   construction `TauCeti.isLocalDiffeomorph_sphereBicollar`, used here with the half-space target
-  model.
+  model, and the openness of the exterior away from the sphere.
+* `TauCeti/Geometry/Manifold/Boundary/BicollarSide.lean`: the atlas and the proofs that its
+  transition maps are smooth follow `TauCeti.IsBicollar.sideChartedSpace` and use its collar
+  charts.
 -/
 
 public section
@@ -776,16 +779,15 @@ theorem diffeomorph_apply_of_not_mem_radial {k : WithTop ℕ∞} [IsManifold (�
   rw [diffeomorph, Homeomorph.coe_toDiffeomorphOfChartAt, boundarySumHomeomorph_apply]
   exact boundarySplit_of_not_mem_radial hφ hr q hq
 
-/-- The exterior boundary is nonempty when the ambient boundary is nonempty. -/
-theorem nonempty_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
-    (hX : Nonempty ((𝓡∂ (n + 1)).boundary X)) :
+/-- The boundary of the exterior is nonempty: it contains the radial sphere. -/
+theorem nonempty_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI := chartedSpace (n := n) hφ hr
     Nonempty ((𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r)) := by
   let := chartedSpace (n := n) hφ hr
-  exact hX.elim fun x ↦
-    ⟨⟨⟨x.val, mem_exterior_of_mem_boundary hφi x.property⟩,
-      mem_boundary_ambientPoint (n := n) hφ hr hφi x⟩⟩
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (R := ℝ) (n := n) Fact.out
+  obtain ⟨u, hu⟩ : (Metric.sphere (0 : E) 1).Nonempty :=
+    NormedSpace.sphere_nonempty.2 zero_le_one
+  exact ⟨radialPoint (n := n) hφ hr ⟨u, hu⟩⟩
 
 omit [Fact (Module.finrank ℝ E = n + 1)] [T2Space X] in
 /-- The ambient boundary and the radial sphere are disjoint. -/
