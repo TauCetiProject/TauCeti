@@ -21,7 +21,7 @@ The primary components of a torsion module over a principal ideal domain are suc
 statement about endomorphisms for a module that is the internal direct sum of fully invariant
 submodules is Mathlib's `iSupIndep.ringEquiv`, and the one for a finite biproduct in a preadditive
 category is `CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPi`. The blocks of an endomorphism
-of an arbitrary direct sum are in `TauCeti.Algebra.DirectSum.End`.
+of an arbitrary direct sum are in `TauCeti.Algebra.DirectSum.End.Basic`.
 
 ## Main definitions
 

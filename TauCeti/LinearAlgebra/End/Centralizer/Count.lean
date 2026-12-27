@@ -15,8 +15,9 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.GroupTheory.Index
-import TauCeti.Algebra.DirectSum.EndPi
+import TauCeti.Algebra.DirectSum.End.Pi
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.DirectSum.Torsion
 import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
 import TauCeti.Algebra.Module.Torsion.Coprime
@@ -177,18 +178,6 @@ theorem centralizerCount_X_sub_C_ones (a : K) (k : ℕ) :
 
 end MonicIrreducible
 
-/-- The module `⨁ m ∈ μ, K[X] ⧸ (f ^ m)` is killed by `f ^ |μ|`. -/
-private theorem isTorsionBy_directSum_quotient_span_pow (f : K[X]) (μ : Σ m : ℕ, m.Partition) :
-    IsTorsionBy K[X] (⨁ m : μ.2.parts, K[X] ⧸ Ideal.span {f ^ (m : ℕ)}) (f ^ μ.1) := fun x ↦ by
-  refine DFinsupp.ext fun m ↦ ?_
-  have hm : (m : ℕ) ≤ μ.1 :=
-    (Multiset.le_sum_of_mem Multiset.coe_mem).trans_eq μ.2.parts_sum
-  have h : IsTorsionBy K[X] (K[X] ⧸ Ideal.span {f ^ (m : ℕ)}) (f ^ μ.1) :=
-    (isTorsionBy_quotient_iff _ _).2 fun p ↦
-      Ideal.mem_span_singleton.2 ((pow_dvd_pow f hm).mul_right p)
-  rw [DirectSum.smul_apply, DirectSum.zero_apply]
-  exact @h (x m)
-
 /-- There are no nonzero linear maps between the modules attached to two different monic
 irreducible polynomials. -/
 private theorem subsingleton_linearMap_directSum {f g : MonicIrreducible K} (hfg : f ≠ g)
@@ -196,7 +185,8 @@ private theorem subsingleton_linearMap_directSum {f g : MonicIrreducible K} (hfg
     Subsingleton ((⨁ m : μ.2.parts, K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)}) →ₗ[K[X]]
       ⨁ m : ν.2.parts, K[X] ⧸ Ideal.span {g.val ^ (m : ℕ)}) :=
   (isCoprime_of_monicIrreducible_ne hfg).pow.subsingleton_linearMap
-    (isTorsionBy_directSum_quotient_span_pow _ μ) (isTorsionBy_directSum_quotient_span_pow _ ν)
+    (isTorsionBy_directSum_quotient_span_pow _ fun _ ↦ μ.2.le_of_mem_parts Multiset.coe_mem)
+    (isTorsionBy_directSum_quotient_span_pow _ fun _ ↦ ν.2.le_of_mem_parts Multiset.coe_mem)
 
 /-- **Automorphisms of a torsion `K[X]`-module factor over its primary components.** The number of
 automorphisms of `⨁ f, ⨁ m ∈ Φ f, K[X] ⧸ (f ^ m)` is `∏ f, c_f(Φ f)`, for partitions `Φ f` all but
