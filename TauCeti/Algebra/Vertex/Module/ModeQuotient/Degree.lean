@@ -126,13 +126,10 @@ theorem homogeneousComponent_degreeSubmodule_generator
   have h := DirectSum.map_decompose_shift G (degreeSubmodule A G)
     (generatorₗ A m).toAddMonoidHom (fun p ↦ p - m - 1) hinj
     (fun _ _ ha ↦ by
-      change (generatorₗ A m) _ ∈ _
-      rw [generatorₗ_apply]
+      rw [LinearMap.toAddMonoidHom_coe, generatorₗ_apply]
       exact generator_mem_degreeSubmodule ha rfl)
     (d + m + 1) a
-  have hgen (x : V) : (generatorₗ A m).toAddMonoidHom x = generator A x m :=
-    generatorₗ_apply A m x
-  rw [hgen, hgen] at h
+  rw [LinearMap.toAddMonoidHom_coe, generatorₗ_apply, generatorₗ_apply] at h
   have hindex : d + m + 1 - m - 1 = d := by ring
   rw [hindex] at h
   exact h.symm
@@ -157,8 +154,11 @@ private noncomputable def degreeProj (d : ℤ) : ModeQuotient A →ₗ[R] ModeQu
     have hshift : homogeneousComponent G (d + m + 1) (A.translation a) =
         A.translation (homogeneousComponent G (d + m) a) := by
       rw [homogeneousComponent_apply, homogeneousComponent_apply]
-      exact (DirectSum.map_decompose_shift G G A.translation.toAddMonoidHom (· + 1)
-        (add_left_injective 1) (fun _ _ ha ↦ hT ha) (d + m) a).symm
+      simpa only [LinearMap.toAddMonoidHom_coe] using
+        (DirectSum.map_decompose_shift G G A.translation.toAddMonoidHom (· + 1)
+          (add_left_injective 1) (fun _ _ ha ↦ by
+            rw [LinearMap.toAddMonoidHom_coe]
+            exact hT ha) (d + m) a).symm
     rw [hshift, generator_translation,
       show d + (m - 1) + 1 = d + m by ring, neg_smul, neg_add_cancel])
 
