@@ -17,8 +17,8 @@ gives a map `Prod.map id f` relating their suspensions. Thus wherever the flow o
 at `x`, the flow of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`).
 This uses neither regularity of the fields nor uniqueness of solutions.
 
-For a Hausdorff `C¹` target manifold, suppose `Y` is jointly `C¹` at `(u, f x)` for `u` between
-`s` and `t`. Then `f` intertwines the two flows,
+For a Hausdorff `C¹` target manifold, suppose `Y` is jointly `C¹` at `(u, f z)` for every source
+point `z` and every time `u` between `s` and `t`. Then `f` intertwines the two flows,
 
 `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`,
 
@@ -66,13 +66,14 @@ theorem mem_timeDependentFlowDomain (hf : MDifferentiable I I' f)
     ((s, t), f x) ∈ timeDependentFlowDomain Y := by
   rw [TauCeti.mem_timeDependentFlowDomain, mem_flowDomain] at h ⊢
   exact (mdifferentiable_id.prodMap hf).maximalIntegralCurveInterval_subset
-    (hf.mfderiv_prodMap_timeDependentSuspensionField hXY) (s, x) h
+    (fun p ↦ (hf p.2).mfderiv_prodMap_timeDependentSuspensionField (hXY p.1 p.2)) (s, x) h
 
 variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- **Naturality of time-dependent flows, including times outside both domains.** It suffices
 that whenever the flow of `Y` runs from `s` to `t` at `f x`, the flow of `X` does so at `x`.
-Only the target field needs to be jointly `C¹`, at `(u, f z)` for `u` between `s` and `t`. -/
+Only the target field needs to be jointly `C¹`, at `(u, f z)` for every source point `z` and
+every time `u` between `s` and `t`. -/
 theorem apply_timeDependentFlowOf_of_mem_imp (hf : MDifferentiable I I' f)
     (hY : ∀ u ∈ uIcc s t, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')) (u, f z))
@@ -82,7 +83,7 @@ theorem apply_timeDependentFlowOf_of_mem_imp (hf : MDifferentiable I I' f)
   rw [timeDependentFlowOf_def, timeDependentFlowOf_def]
   rw [TauCeti.mem_timeDependentFlowDomain, TauCeti.mem_timeDependentFlowDomain] at h
   refine congrArg Prod.snd ((mdifferentiable_id.prodMap hf).apply_flowOf_of_contMDiffAt_along ?_
-    (hf.mfderiv_prodMap_timeDependentSuspensionField hXY) h)
+    (fun p ↦ (hf p.2).mfderiv_prodMap_timeDependentSuspensionField (hXY p.1 p.2)) h)
   intro γ hγ hγ₀ u hu
   refine contMDiffWithinAt_timeDependentSuspensionField (hY (γ u).1 ?_ (γ u).2)
   rw [hγ.fst_timeDependentSuspensionField isPreconnected_uIcc left_mem_uIcc hγ₀ hu]
@@ -90,7 +91,8 @@ theorem apply_timeDependentFlowOf_of_mem_imp (hf : MDifferentiable I I' f)
     mem_image_of_mem (s + ·) hu
 
 /-- **Time-dependent flows of related fields are intertwined** wherever the flow of `X` is
-defined. The target field need only be jointly `C¹` at `(u, f z)` for `u` between `s` and `t`. -/
+defined. The target field need only be jointly `C¹` at `(u, f z)` for every source point `z` and
+every time `u` between `s` and `t`. -/
 theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
     (hY : ∀ u ∈ uIcc s t, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')) (u, f z))

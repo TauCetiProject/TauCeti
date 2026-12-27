@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Gray
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # The Gray vector field of a family of contact structures

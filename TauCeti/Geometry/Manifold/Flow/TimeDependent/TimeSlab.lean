@@ -92,25 +92,18 @@ variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolo
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
   {K : Opens ℝ} {X : J → (x : M) → TangentSpace I x} {f : M → M'}
 
-/-- If `f` relates `X` to `Y` at every time of `J ≤ K`, then `(u, x) ↦ (u, f x)` relates the
-suspension of `X` on `J × M` to that of `Y` on `K × M'`. -/
-theorem _root_.MDifferentiable.mfderiv_prodMap_timeDependentSuspensionFieldOn
-    (hf : MDifferentiable I I' f)
+/-- For `J ≤ K`, if `f` relates `X` to `Y` at `p : J × M`, then `(u, x) ↦ (u, f x)` relates the
+suspensions at `p`. -/
+theorem _root_.MDifferentiableAt.mfderiv_prodMap_timeDependentSuspensionFieldOn
+    {p : J × M} (hf : MDifferentiableAt I I' f p.2)
     (hJK : J ≤ K) {Y : K → (y : M') → TangentSpace I' y}
-    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y (Opens.inclusion hJK u) (f x)) (p : J × M) :
+    (hXY : mfderiv I I' f p.2 (X p.1 p.2) = Y (Opens.inclusion hJK p.1) (f p.2)) :
     mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map (Opens.inclusion hJK) f) p
         (timeDependentSuspensionFieldOn X p) =
       timeDependentSuspensionFieldOn Y (Prod.map (Opens.inclusion hJK) f p) := by
-  rw [mfderiv_prodMap ((contMDiff_inclusion hJK).mdifferentiableAt one_ne_zero) (hf p.2)]
-  -- `ContinuousLinearMap.prodMap` acts componentwise by definition, so each component is the
-  -- differential of the corresponding factor applied to the corresponding component.
-  refine Prod.ext ?_ ?_
-  · rw [timeDependentSuspensionFieldOn_fst]
-    exact (Manifold.mfderiv_inclusion_apply hJK p.1 _).trans
-      (timeDependentSuspensionFieldOn_fst X p)
-  · rw [timeDependentSuspensionFieldOn_snd]
-    exact (congrArg (mfderiv I I' f p.2) (timeDependentSuspensionFieldOn_snd X p)).trans
-      (hXY p.1 p.2)
+  rw [mfderiv_prodMap ((contMDiff_inclusion hJK).mdifferentiableAt one_ne_zero) hf]
+  -- The product differential acts on the clock and field components separately.
+  exact Prod.ext (Manifold.mfderiv_inclusion_apply (I := 𝓘(ℝ)) hJK p.1 _) hXY
 
 end Related
 

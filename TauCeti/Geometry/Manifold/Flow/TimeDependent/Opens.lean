@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.TimeSlab.Related
 
 /-!
 # Time-dependent flows on open submanifolds
@@ -24,8 +25,9 @@ with the same values. This file compares the two flows.
   assumptions (`TauCeti.mem_timeDependentFlowDomain_of_restrict_opens`).
 * On a Hausdorff `C¹` manifold, both comparisons are on the domain of the restricted flow.
   Values agree if `X` is jointly `C¹` near the time segment over `U`
-  (`ContMDiffOn.timeDependentFlowOf_restrict_opens`). For a complete model,
-  boundaryless `U` and `X` jointly `C¹` on `ℝ × U`, the differentials agree as well
+  (`ContMDiffOn.timeDependentFlowOf_restrict_opens`). For a complete model, boundaryless `U`
+  and `X` jointly `C¹` on the product of a neighborhood of the time segment with `U`, the
+  differentials agree as well
   (`ContMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply`).
 
 So local computations with a flow, for instance with forms only defined on `U`, may be carried out
@@ -85,23 +87,40 @@ theorem _root_.ContMDiffOn.timeDependentFlowOf_restrict_opens {W : Set (ℝ × M
 
 /-- **The differential of the flow of a restriction to an open submanifold is that of the ambient
 flow.** If the flow of the restriction of `X` to an open submanifold `U` runs from `(s, y)` up to
-time `t`, then its differential at `y` is the differential at `y` of the flow of `X`, the tangent
-spaces of `U` and `M` being the same. -/
+time `t`, their differentials at `y` agree under the tangent-space identification, provided `X`
+is jointly `C¹` on `J × U` for a neighborhood `J` of the segment between `s` and `t`. -/
 theorem _root_.ContMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply [CompleteSpace E]
-    [BoundarylessManifold I U]
+    [BoundarylessManifold I U] {J : Set ℝ}
     (hX : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M)))
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (J ×ˢ (U : Set M)))
+    (hJ : ∀ u ∈ uIcc s t, J ∈ 𝓝 u)
     (h : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) (fun u z ↦ X u z)) (v : E) :
     mfderiv I I (timeDependentFlowOf X s t) y v =
       mfderiv I I (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t) y v := by
-  have hXU := hX.contMDiff_timeDependentField_opens
+  -- Read the domain on an open time slab where the restricted field is regular.
+  let K : Opens ℝ := ⟨interior J, isOpen_interior⟩
+  have hK : uIcc s t ⊆ K := fun u hu ↦ mem_interior_iff_mem_nhds.mpr (hJ u hu)
+  let s' : K := ⟨s, hK left_mem_uIcc⟩
+  let t' : K := ⟨t, hK right_mem_uIcc⟩
+  let Y (u : ℝ) (z : U) : TangentSpace I z := X u z
+  have hdom (z : U) : (t', s', z) ∈ timeDependentFlowDomainOn (fun u : K ↦ Y u) ↔
+      ((s, t), z) ∈ timeDependentFlowDomain Y := by
+    refine (mem_timeDependentFlowDomainOn_comp_inclusion_iff
+      (X := fun u : (⊤ : Opens ℝ) ↦ Y u) (s := s') (t := t') le_top).trans ?_
+    rw [and_iff_left hK, mem_timeDependentFlowDomainOn_top_iff]
+  have hY : ContMDiff (𝓘(ℝ).prod I) I.tangent 1
+      (fun p : K × U ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I U)) := fun p ↦
+    Manifold.contMDiffAt_tangentBundle_opens_iff.2
+      ((hX.contMDiffAt (prod_mem_nhds (mem_interior_iff_mem_nhds.mp p.1.property)
+        (U.isOpen.mem_nhds p.2.property))).comp p
+        (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal).contMDiffAt)
   -- Near `y`, flowing in `U` and then including into `M` is including and then flowing in `M`.
   have heq : timeDependentFlowOf X s t ∘ Subtype.val =ᶠ[𝓝 y]
       Subtype.val ∘ timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t := by
-    filter_upwards [((isOpen_timeDependentFlowDomain hXU).preimage
-      (by fun_prop : Continuous fun z : U ↦ ((s, t), z))).mem_nhds h] with z hz
+    filter_upwards [((isOpen_timeDependentFlowDomainOn (X := fun u : K ↦ Y u) hY).preimage
+      (by fun_prop : Continuous fun z : U ↦ (t', s', z))).mem_nhds ((hdom y).2 h)] with z hz
     exact (hX.timeDependentFlowOf_restrict_opens
-      (fun _ _ z ↦ prod_mem_nhds univ_mem (U.isOpen.mem_nhds z.property)) hz).symm
+      (fun u hu z ↦ prod_mem_nhds (hJ u hu) (U.isOpen.mem_nhds z.property)) ((hdom z).1 hz)).symm
   -- The three differentials are read in the model space `E`, which is every tangent space.
   have h₁ : (mfderiv I I (timeDependentFlowOf X s t) y v : E) =
       mfderiv I I (timeDependentFlowOf X s t ∘ Subtype.val) y v :=

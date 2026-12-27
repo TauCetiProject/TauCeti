@@ -190,15 +190,16 @@ private theorem eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq
     have key := (hTα u huT).mem_kerDistribution_iff.1
       ((SmoothForm.mfderiv_timeDependentFlowOf_mem_kerDistribution_iff hT hTc hc
         (hZ.of_le (by simp)) hZα hu₀T' huT hu).2 ((hTα u₀ hu₀T').mem_kerDistribution_iff.2 hv))
-    rwa [hφ, ← hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply hu v] at key
+    rwa [hφ, ← hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+      (fun _ _ ↦ univ_mem) hu v] at key
   · -- Backward: `dφ_{u,u₀}` maps `ker α'_u` back into `ker α'_{u₀}` on `U'`.
     rw [← hφ] at hv
     have key := (hTα u₀ hu₀T').mem_kerDistribution_iff.1
       ((SmoothForm.mfderiv_timeDependentFlowOf_mem_kerDistribution_iff hT hTc hc
         (hZ.of_le (by simp)) hZα huT hu₀T' hback).2 ((hTα u huT).mem_kerDistribution_iff.2 hv))
     rw [hback'] at key
-    rw [← hφ, hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply hback v]
-    exact key
+    rwa [← hφ, hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+      (fun _ _ ↦ univ_mem) hback v]
 
 namespace IsContactDistributionFamily
 
@@ -353,7 +354,7 @@ theorem mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily {U : Opens M}
     funext fun u ↦ funext fun z ↦ ((hα u).grayVectorField_eq_distributionGrayVectorField z).symm
   rw [← hZ] at hy ⊢
   exact (hξ.contMDiff_distributionGrayVectorField.of_le (m := 1) (by simp)).contMDiffOn
-    |>.mfderiv_timeDependentFlowOf_restrict_opens_apply hy v
+    |>.mfderiv_timeDependentFlowOf_restrict_opens_apply (fun _ _ ↦ univ_mem) hy v
 
 /-- **Gray's partial isotopy induces the identity on the contact line where a defining family does
 not move.** Let `α` be a local defining family of `ξ` near every time, on an open set `U ∋ x`, whose

@@ -179,7 +179,8 @@ private theorem mfderiv_timeDependentFlowOf_mem_of_opens {U : Opens M} {γ : Smo
       D (timeDependentFlowOf (fun u ↦ contactVectorField I D (V u)) s t z) := by
   have hX₁ := (hD.contMDiff_contactVectorField_uncurry hV).of_le (m := 1) (by simp)
   have hφ := hX₁.contMDiffOn.timeDependentFlowOf_restrict_opens (fun _ _ _ ↦ Filter.univ_mem) hz
-  rw [hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply hz v, ← hφ]
+  rw [hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+    (fun _ _ ↦ Filter.univ_mem) hz v, ← hφ]
   refine (SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap hγD _ _).2 ?_
   -- On `U` the field is a contact Hamiltonian field of `γ`, whose flow rescales `γ`.
   have hZ : (fun u (y : U) ↦ contactVectorField I D (V u) y) =
@@ -277,7 +278,7 @@ private theorem mfderiv_timeDependentFlowOf_apply_eq_of_opens (s t : ℝ) (v : E
       mfderiv I I (timeDependentFlowOf (fun u ↦ γ.contactHamiltonianVectorField
         fun z ↦ γ.val z ![(V u z : TangentSpace I z)]) s t) p v := by
   have hX₁ := (hD.contMDiff_contactVectorField_uncurry hV).of_le (m := 1) (by simp)
-  rw [hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+  rw [hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply (fun _ _ ↦ Filter.univ_mem)
     (mem_timeDependentFlowDomain_of_forall_eq_zero
       (X := fun u (z : U) ↦ contactVectorField I D (V u) z)
       (fun u ↦ hD.contactVectorField_eq_zero_of_jet_eq_zero (contMDiff_slice hV u) hγ hγD

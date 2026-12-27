@@ -18,8 +18,8 @@ times `J ≤ K`, and let `f : M → M'` be a differentiable map relating them at
 `Y`. Thus the flow of `Y` is defined wherever that of `X` is defined, with no regularity
 assumptions on either field (`MDifferentiable.mem_timeDependentFlowDomainOn_of_le`).
 
-If `Y` is jointly `C¹` at the points `(u, f x)` between `s` and `t` in `J`,
-and `M'` is a Hausdorff `C¹` manifold, the flows agree on the source domain
+Suppose `M'` is a Hausdorff `C¹` manifold and `Y` is jointly `C¹` at `(u, f z)` for every source
+point `z` and every time `u` in `J` between `s` and `t`. Then the flows agree on the source domain
 (`MDifferentiable.apply_timeDependentFlowOn_of_le`) and outside both domains
 (`MDifferentiable.apply_timeDependentFlowOn_of_mem_imp`):
 
@@ -83,7 +83,7 @@ theorem mem_timeDependentFlowDomainOn_of_le (hf : MDifferentiable I I' f) (hJK :
   rw [mem_timeDependentFlowDomainOn_iff, mem_flowDomain] at h ⊢
   exact (((contMDiff_inclusion hJK).mdifferentiable one_ne_zero).prodMap hf
     |>.maximalIntegralCurveInterval_subset
-      (mfderiv_prodMap_timeDependentSuspensionFieldOn hf hJK hXY) (s, x)) h
+      (fun p ↦ (hf p.2).mfderiv_prodMap_timeDependentSuspensionFieldOn hJK (hXY p.1 p.2)) (s, x)) h
 
 /-- **Related maps preserve the domain of open-slab flows.** If a differentiable map `f` carries
 `X u` to `Y u` at every time `u` of `J`, then wherever the open-slab flow of `X` from time `s` to
@@ -104,8 +104,9 @@ variable {Y : K → (y : M') → TangentSpace I' y} (hf : MDifferentiable I I' f
   (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y (Opens.inclusion hJK u) (f x))
 include hf hY hXY
 
-/-- A related map intertwines open-slab flows whenever target membership implies source
-membership. This covers the fallback values when neither flow is defined. -/
+/-- Suppose `Y` is jointly `C¹` at `(u, f z)` for every source point `z` and every time `u` in
+`J` between `s` and `t`. Then a related map intertwines open-slab flows whenever target membership
+implies source membership. This covers the fallback values when neither flow is defined. -/
 theorem apply_timeDependentFlowOn_of_mem_imp
     (h : (Opens.inclusion hJK t, Opens.inclusion hJK s, f x) ∈ timeDependentFlowDomainOn Y →
       (t, s, x) ∈ timeDependentFlowDomainOn X) :
@@ -117,7 +118,7 @@ theorem apply_timeDependentFlowOn_of_mem_imp
       (Prod.map (Opens.inclusion hJK) f) :=
     ((contMDiff_inclusion hJK).mdifferentiable one_ne_zero).prodMap hf
   refine congrArg Prod.snd (hmap.apply_flowOf_of_contMDiffAt_along ?_
-    (hf.mfderiv_prodMap_timeDependentSuspensionFieldOn hJK hXY) h)
+    (fun p ↦ (hf p.2).mfderiv_prodMap_timeDependentSuspensionFieldOn hJK (hXY p.1 p.2)) h)
   intro γ hγ hγ₀ u hu
   refine (hY (γ u).1 ?_ (γ u).2).timeDependentSuspensionFieldOn
   rw [hγ.coe_fst_timeDependentSuspensionFieldOn isPreconnected_uIcc left_mem_uIcc hγ₀ hu]
@@ -125,8 +126,8 @@ theorem apply_timeDependentFlowOn_of_mem_imp
     mem_image_of_mem ((s : ℝ) + ·) hu
 
 /-- **Open-slab flows of related fields are intertwined.** For `J ≤ K`, the equality holds
-wherever the source flow is defined. The field `Y` need only be jointly `C¹` at the points
-`(u, f x)` for `u` in `J` between `s` and `t`. -/
+wherever the source flow is defined. The field `Y` need only be jointly `C¹` at `(u, f z)` for
+every source point `z` and every time `u` in `J` between `s` and `t`. -/
 theorem apply_timeDependentFlowOn_of_le (h : (t, s, x) ∈ timeDependentFlowDomainOn X) :
     f (timeDependentFlowOn X t s x) =
       timeDependentFlowOn Y (Opens.inclusion hJK t) (Opens.inclusion hJK s) (f x) :=
@@ -135,7 +136,8 @@ theorem apply_timeDependentFlowOn_of_le (h : (t, s, x) ∈ timeDependentFlowDoma
 end Inclusion
 
 /-- **Naturality of open-slab flows.** If a differentiable map `f` carries `X u` to `Y u` at every
-time `u` of `J`, with `Y` jointly `C¹` at `(u, f x)` for `u` between `s` and `t`, then
+time `u` of `J`, with `Y` jointly `C¹` at `(u, f z)` for every source point `z` and every time `u`
+in `J` between `s` and `t`, then
 `f (φ^X_{t,s} x) = φ^Y_{t,s} (f x)` wherever the source flow is defined. -/
 theorem apply_timeDependentFlowOn (hf : MDifferentiable I I' f)
     {Y : J → (y : M') → TangentSpace I' y}
