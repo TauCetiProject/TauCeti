@@ -12,7 +12,9 @@ public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-import Mathlib.CategoryTheory.Sites.Limits
+import TauCeti.CategoryTheory.Sites.Limits
+import TauCeti.CategoryTheory.Sites.Homology
+import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.InverseLimit
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
@@ -38,10 +40,10 @@ resolution of `c.pt`, and the Milnor sequence for its complexes of sections give
 
 ## Main results
 
-* `CategoryTheory.Sheaf.surjective_sectionOfCone_cohomologyPresheaf`: under these hypotheses,
+* `CategoryTheory.Limits.IsLimit.surjective_sectionOfCone_cohomologyPresheaf`:
   `Hⁿ(V, c.pt)` maps onto the limit of the groups `Hⁿ(V, F.obj k)`, for every object `V`.
-* `CategoryTheory.Sheaf.injective_sectionOfCone_cohomologyPresheaf`: under these hypotheses, this
-  map is injective, if the groups `Hⁿ⁻¹(V, F.obj k)` are Mittag-Leffler.
+* `CategoryTheory.Limits.IsLimit.injective_sectionOfCone_cohomologyPresheaf`:
+  This map is injective, if the groups `Hⁿ⁻¹(V, F.obj k)` are Mittag-Leffler.
 
 ## References
 
@@ -61,18 +63,14 @@ namespace CategoryTheory.Sheaf
 variable {C : Type v} [SmallCategory C] {J : GrothendieckTopology C}
   [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] {F : ℕᵒᵖ ⥤ Sheaf J AddCommGrpCat.{v}}
 
-/-- The homology presheaf in degree `n` of a complex of sheaves. -/
-private noncomputable abbrev homologyPresheaf (J : GrothendieckTopology C) (n : ℕ) :
-    CochainComplex (Sheaf J AddCommGrpCat.{v}) ℕ ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{v} :=
-  (sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _ ⋙
-    HomologicalComplex.homologyFunctor _ _ n
-
 variable (I : InjectiveResolution F)
 
 /-- The terms of the resolution of `F.obj k` have no higher cohomology. -/
 private theorem subsingleton_H'_term (k : ℕᵒᵖ) (V : C) (j n : ℕ) :
     Subsingleton (((I.cocomplex.asFunctor.obj k).X j).H' (n + 1) V) :=
-  have : Injective ((I.cocomplex.asFunctor.obj k).X j) := Injective.functor_obj (I.cocomplex.X j) k
+  have := Abelian.hasFiniteBiproducts (C := Sheaf J AddCommGrpCat.{v})
+  have : Injective ((I.cocomplex.asFunctor.obj k).X j) :=
+    (I.cocomplex.X j).injective_obj_of_injective_diagram k
   Abelian.Ext.subsingleton_of_injective _ _ n
 
 /-- The homology presheaf of the resolution of `F.obj k` is its cohomology presheaf. -/
@@ -111,38 +109,23 @@ private noncomputable def homologyPresheafIso (n : ℕ) :
       _ _ _ _ l (F.map f)
       (I.cocomplex.asFunctor.map f) (I.ι₀.naturality f).symm
 
-/-- Homology of the complex of sections over `V` is the value at `V` of the homology presheaf. -/
-private noncomputable def sectionsHomologyIso (V : C) (n : ℕ) :
-    ((sheafSections J AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplex (.up ℕ) ⋙
-      HomologicalComplex.homologyFunctor _ _ n ≅
-    homologyPresheaf J n ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) :=
-  Functor.isoWhiskerLeft ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _)
-    (((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso
-      (.up ℕ) n)
-
 variable {I} {s : Cone I.cocomplex.asFunctor} (hs : IsLimit s)
-
-omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
-/-- Sections over `V` preserve limits of inverse sequences. -/
-private instance (V : C) :
-    PreservesLimitsOfShape ℕᵒᵖ ((sheafSections J AddCommGrpCat.{v}).obj (op V)) :=
-  inferInstanceAs (PreservesLimitsOfShape ℕᵒᵖ (sheafToPresheaf J AddCommGrpCat.{v} ⋙
-    (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)))
 
 omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
 variable (I) in
 /-- The transition maps of the complexes of sections are surjective. -/
-private theorem surjective_sections_map (V : C) (n i : ℕ) : Function.Surjective
+private theorem surjective_sections_map (V : C) (i : ℕ) {k l : ℕᵒᵖ} (f : k ⟶ l) :
+    Function.Surjective
     (((I.cocomplex.asFunctor ⋙ ((sheafSections J AddCommGrpCat.{v}).obj
-      (op V)).mapHomologicalComplex (.up ℕ)).map (homOfLE (Nat.le_succ n)).op).f i) := by
+      (op V)).mapHomologicalComplex (.up ℕ)).map f).f i) := by
   have := Abelian.hasFiniteBiproducts (C := Sheaf J AddCommGrpCat.{v})
   have (a b : ℕᵒᵖ) : HasCoproductsOfShape (a ⟶ b) (Sheaf J AddCommGrpCat.{v}) :=
     hasColimitsOfShape_discrete _ _
-  have : IsSplitEpi ((I.cocomplex.X i).map (homOfLE (Nat.le_succ n)).op) :=
+  have : IsSplitEpi ((I.cocomplex.X i).map f) :=
     Functor.isSplitEpi_map_of_injective _ _
   exact (AddCommGrpCat.epi_iff_surjective _).1 (inferInstanceAs (Epi
     (((sheafSections J AddCommGrpCat.{v}).obj (op V)).map
-      ((I.cocomplex.X i).map (homOfLE (Nat.le_succ n)).op))))
+      ((I.cocomplex.X i).map f))))
 
 omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
 include hs in
@@ -153,9 +136,10 @@ private theorem surjective_homologyPresheaf (V : C) (n : ℕ) :
       CategoryTheory.forget _).mapCone s)) :=
   (Types.surjective_sectionOfCone_mapCone_iff
     (Functor.isoWhiskerRight (sectionsHomologyIso V n) (CategoryTheory.forget _)) s).1
-    (HomologicalComplex.surjective_sectionOfCone_homology
+    (IsLimit.surjective_sectionOfCone_homology
       (isLimitOfPreserves (((sheafSections J AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplex
-        (.up ℕ)) hs) (surjective_sections_map I V) n)
+        (.up ℕ)) hs) (fun i ↦
+        Functor.isMittagLeffler_of_surjective _ (fun _ _ f ↦ surjective_sections_map I V i f)) n)
 
 include hs in
 /-- The map of `surjective_homologyPresheaf` is injective, if the cohomology one degree
@@ -169,9 +153,10 @@ private theorem injective_homologyPresheaf (V : C) (n : ℕ)
       CategoryTheory.forget _).mapCone s)) :=
   (Types.injective_sectionOfCone_mapCone_iff
     (Functor.isoWhiskerRight (sectionsHomologyIso V n) (CategoryTheory.forget _)) s).1
-    (HomologicalComplex.injective_sectionOfCone_homology
+    (IsLimit.injective_sectionOfCone_homology
       (isLimitOfPreserves (((sheafSections J AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplex
-        (.up ℕ)) hs) (surjective_sections_map I V) n
+        (.up ℕ)) hs) (fun i ↦
+        Functor.isMittagLeffler_of_surjective _ (fun _ _ f ↦ surjective_sections_map I V i f)) n
       fun i hi ↦ (h i hi).of_iso
         ((Functor.isoWhiskerRight (homologyPresheafIso I i)
           ((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙ CategoryTheory.forget _)).symm ≪≫
@@ -206,9 +191,10 @@ private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {
   rw [Sieve.pullback_comp]
   refine J.pullback_stable a ?_
   let zV := ((homologyPresheaf J (i + 1)).obj s.pt).map f.op z
+  let d := (Cone.postcompose (homologyPresheafIso I (i + 1)).hom).obj
+    ((homologyPresheaf J (i + 1)).mapCone s)
   let y := Types.sectionOfCone (((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
-    CategoryTheory.forget AddCommGrpCat).mapCone ((Cone.postcompose
-      (homologyPresheafIso I (i + 1)).hom).obj ((homologyPresheaf J (i + 1)).mapCone s))) zV
+    CategoryTheory.forget AddCommGrpCat).mapCone d) zV
   obtain ⟨R', hR', h0⟩ := hF.zero V hV i y.val y.property
   -- on an object `W'` of `P` over `R'`, the class is zero, because the comparison map is injective
   refine J.transitive hR' _ fun W g hg ↦ ?_
@@ -225,17 +211,9 @@ private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {
       ((homologyPresheaf J (i + 1)).obj s.pt).map ((g' ≫ g) ≫ f).op z :=
     (ConcreteCategory.congr_hom
       (((homologyPresheaf J (i + 1)).obj s.pt).map_comp f.op (g' ≫ g).op) z).symm
-  have h5 := (congrArg (fun t ↦ ((homologyPresheafIso I (i + 1)).hom.app k).app (op W')
-      (((homologyPresheaf J (i + 1)).map (s.π.app k)).app (op W') t)) h4.symm).trans
-    ((congrArg (fun t ↦ ((homologyPresheafIso I (i + 1)).hom.app k).app (op W') t)
-      (NatTrans.naturality_apply
-        ((homologyPresheaf J (i + 1)).map (s.π.app k)) (g' ≫ g).op zV)).trans
-      ((NatTrans.naturality_apply
-        ((homologyPresheafIso I (i + 1)).hom.app k) (g' ≫ g).op _).trans h3))
-  refine h5.trans (Eq.symm ?_)
-  exact (congrArg _ (map_zero
-      (((homologyPresheaf J (i + 1)).map (s.π.app k)).app (op W')).hom)).trans
-    (map_zero (((homologyPresheafIso I (i + 1)).hom.app k).app (op W')).hom)
+  exact (congrArg ((d.π.app k).app (op W')) h4.symm).trans
+    ((NatTrans.naturality_apply (d.π.app k) (g' ≫ g).op zV).trans
+      (h3.trans (map_zero ((d.π.app k).app (op W')).hom).symm))
 
 include hs in
 /-- The limit complex is exact in positive degrees. -/
@@ -252,8 +230,7 @@ private theorem exactAt_succ_limit {P : C → Prop} (hF : LocallyML F P) (i : �
     (NatTrans.naturality_apply (Kp.homologyπ (i + 1)) f.op z).trans (h f hf)
   have hex : (ShortComplex.mk (Kp.toCycles i (i + 1)) (Kp.homologyπ (i + 1)) (by simp)).Exact :=
     ShortComplex.exact_of_g_is_cokernel _ (Kp.homologyIsCokernel i (i + 1) (by simp))
-  obtain ⟨t, ht⟩ := ((ShortComplex.ab_exact_iff_function_exact _).1
-    (hex.map ((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op W))) _).1 h1
+  obtain ⟨t, ht⟩ := ((ShortComplex.exact_iff_forall_function_exact _).1 hex (op W) _).1 h1
   refine ⟨t, ?_⟩
   have h2 := congrArg ((Kp.iCycles (i + 1)).app (op W)) ht
   exact (Kp.iCycles_app_toCycles_app i (i + 1) t).symm.trans
@@ -341,12 +318,43 @@ private theorem exists_iso_cohomologyPresheaf {P : C → Prop} (hF : LocallyML F
       (s.π.app k) (IsLimit.map_π c (isLimitEval hs 0) I.ι₀ k)).symm⟩
 
 include hc in
+/-- The same evaluated resolution comparison transports both conclusions. -/
+private theorem sectionOfCone_cohomologyPresheaf {P : C → Prop} (hF : LocallyML F P)
+    (n : ℕ) (V : C) :
+    Function.Surjective (Types.sectionOfCone ((cohomologyPresheafFunctor J n ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
+        CategoryTheory.forget AddCommGrpCat).mapCone c)) ∧
+    ((∀ i, i + 1 = n → (F ⋙ cohomologyPresheafFunctor J i ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
+      CategoryTheory.forget AddCommGrpCat).IsMittagLeffler) →
+      Function.Injective (Types.sectionOfCone ((cohomologyPresheafFunctor J n ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
+        CategoryTheory.forget AddCommGrpCat).mapCone c))) := by
+  have : EnoughInjectives (ℕᵒᵖ ⥤ Sheaf J AddCommGrpCat.{v}) :=
+    IsGrothendieckAbelian.enoughInjectives.{v}
+  let I := injectiveResolution F
+  let hs := limit.isLimit I.cocomplex.asFunctor
+  obtain ⟨e, he⟩ := exists_iso_cohomologyPresheaf hs hc hF n
+  let ev := (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙ CategoryTheory.forget AddCommGrpCat
+  let a := (homologyPresheaf J n ⋙ ev).mapCone (limit.cone I.cocomplex.asFunctor)
+  let b := (cohomologyPresheafFunctor J n ⋙ ev).mapCone c
+  let u := Functor.isoWhiskerRight (homologyPresheafIso I n) ev
+  let t := ev.mapIso e
+  have comm (k : ℕᵒᵖ) : t.hom ≫ b.π.app k = a.π.app k ≫ u.hom.app k :=
+    (ev.map_comp _ _).symm.trans ((congrArg ev.map (he k)).trans (ev.map_comp _ _))
+  exact ⟨(Types.surjective_sectionOfCone_iff (c := a) (d := b) u t comm).1
+      (surjective_homologyPresheaf hs V n),
+    fun h ↦ (Types.injective_sectionOfCone_iff (c := a) (d := b) u t comm).1
+      (injective_homologyPresheaf hs V n h)⟩
+
+include hc in
 /-- Let `F` be an inverse sequence of abelian sheaves with limit `c`, and `P` a class of objects
 such that every object is covered by objects of `P`. Suppose that the cohomology groups over each
 object of `P` are Mittag-Leffler in all degrees, and that a compatible family of classes of positive
 degree over an object of `P` vanishes on a covering. Then the cohomology of the limit over every
 object `V` maps onto the limit of the cohomology groups. -/
-theorem surjective_sectionOfCone_cohomologyPresheaf {P : C → Prop}
+theorem _root_.CategoryTheory.Limits.IsLimit.surjective_sectionOfCone_cohomologyPresheaf
+    {P : C → Prop}
     (hcover : ∀ U, Sieve.generate (fun V (_ : V ⟶ U) ↦ P V) ∈ J U)
     (hML : ∀ V, P V → ∀ i, (F ⋙ cohomologyPresheafFunctor J i ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
@@ -357,24 +365,15 @@ theorem surjective_sectionOfCone_cohomologyPresheaf {P : C → Prop}
         ((F.obj k).cohomologyPresheaf (i + 1)).map f.op (y k) = 0)
     (n : ℕ) (V : C) : Function.Surjective (Types.sectionOfCone ((cohomologyPresheafFunctor J n ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
-        CategoryTheory.forget AddCommGrpCat).mapCone c)) := by
-  have : EnoughInjectives (ℕᵒᵖ ⥤ Sheaf J AddCommGrpCat.{v}) :=
-    IsGrothendieckAbelian.enoughInjectives.{v}
-  let I := injectiveResolution F
-  let hs := limit.isLimit I.cocomplex.asFunctor
-  obtain ⟨e, he⟩ := exists_iso_cohomologyPresheaf hs hc ⟨hcover, hML, hzero⟩ n
-  let ev := (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙ CategoryTheory.forget AddCommGrpCat
-  exact (Types.surjective_sectionOfCone_iff (c := (homologyPresheaf J n ⋙ ev).mapCone _)
-    (d := (cohomologyPresheafFunctor J n ⋙ ev).mapCone c)
-    (Functor.isoWhiskerRight (homologyPresheafIso I n) ev) (ev.mapIso e) fun k ↦
-      (ev.map_comp _ _).symm.trans ((congrArg ev.map (he k)).trans (ev.map_comp _ _))).1
-    (surjective_homologyPresheaf hs V n)
+        CategoryTheory.forget AddCommGrpCat).mapCone c)) :=
+  (sectionOfCone_cohomologyPresheaf hc (P := P) ⟨hcover, hML, hzero⟩ n V).1
 
 include hc in
 /-- Under the hypotheses of `surjective_sectionOfCone_cohomologyPresheaf`, the cohomology of the
 limit over `V` in degree `n` maps injectively to the limit of the cohomology groups, if the
 cohomology groups over `V` in degree `n - 1` are Mittag-Leffler (no condition for `n = 0`). -/
-theorem injective_sectionOfCone_cohomologyPresheaf {P : C → Prop}
+theorem _root_.CategoryTheory.Limits.IsLimit.injective_sectionOfCone_cohomologyPresheaf
+    {P : C → Prop}
     (hcover : ∀ U, Sieve.generate (fun V (_ : V ⟶ U) ↦ P V) ∈ J U)
     (hML : ∀ V, P V → ∀ i, (F ⋙ cohomologyPresheafFunctor J i ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
@@ -389,17 +388,7 @@ theorem injective_sectionOfCone_cohomologyPresheaf {P : C → Prop}
       CategoryTheory.forget AddCommGrpCat).IsMittagLeffler) :
     Function.Injective (Types.sectionOfCone ((cohomologyPresheafFunctor J n ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙
-        CategoryTheory.forget AddCommGrpCat).mapCone c)) := by
-  have : EnoughInjectives (ℕᵒᵖ ⥤ Sheaf J AddCommGrpCat.{v}) :=
-    IsGrothendieckAbelian.enoughInjectives.{v}
-  let I := injectiveResolution F
-  let hs := limit.isLimit I.cocomplex.asFunctor
-  obtain ⟨e, he⟩ := exists_iso_cohomologyPresheaf hs hc ⟨hcover, hML, hzero⟩ n
-  let ev := (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) ⋙ CategoryTheory.forget AddCommGrpCat
-  exact (Types.injective_sectionOfCone_iff (c := (homologyPresheaf J n ⋙ ev).mapCone _)
-    (d := (cohomologyPresheafFunctor J n ⋙ ev).mapCone c)
-    (Functor.isoWhiskerRight (homologyPresheafIso I n) ev) (ev.mapIso e) fun k ↦
-      (ev.map_comp _ _).symm.trans ((congrArg ev.map (he k)).trans (ev.map_comp _ _))).1
-    (injective_homologyPresheaf hs V n h)
+        CategoryTheory.forget AddCommGrpCat).mapCone c)) :=
+  (sectionOfCone_cohomologyPresheaf hc (P := P) ⟨hcover, hML, hzero⟩ n V).2 h
 
 end CategoryTheory.Sheaf

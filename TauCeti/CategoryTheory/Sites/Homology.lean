@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
+public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
@@ -183,3 +185,29 @@ theorem isZero_presheafToSheaf_obj_homology_cokernel {K L : HomologicalComplex (
       (((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i).app S.X₃).symm
 
 end HomologicalComplex
+
+open Opposite
+
+namespace CategoryTheory.Sheaf
+
+universe v
+
+variable {C : Type v} [SmallCategory C] {J : GrothendieckTopology C}
+
+/-- The homology presheaf in degree `n` of a complex of sheaves. -/
+-- The resolution comparison needs the composite functor to reduce on both objects and maps.
+noncomputable abbrev homologyPresheaf (J : GrothendieckTopology C) (n : ℕ) :
+    CochainComplex (Sheaf J AddCommGrpCat.{v}) ℕ ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{v} :=
+  (sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _ ⋙
+    HomologicalComplex.homologyFunctor _ _ n
+
+/-- Homology of the complex of sections over `V` is the value at `V` of the homology presheaf. -/
+noncomputable def sectionsHomologyIso (V : C) (n : ℕ) :
+    ((sheafSections J AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplex (.up ℕ) ⋙
+      HomologicalComplex.homologyFunctor _ _ n ≅
+    homologyPresheaf J n ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V) :=
+  Functor.isoWhiskerLeft ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _)
+    (((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso
+      (.up ℕ) n)
+
+end CategoryTheory.Sheaf

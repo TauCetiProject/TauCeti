@@ -1,0 +1,42 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.CategoryTheory.Sites.Spaces
+
+/-!
+# Simultaneous local vanishing of presheaf sections
+
+For a family of abelian presheaves, a common vanishing neighbourhood at each point gives a
+covering sieve on which all the sections restrict to zero.
+-/
+
+public section
+
+universe v
+
+open CategoryTheory Opposite TopologicalSpace
+
+namespace TopCat.Presheaf
+
+/-- A family of sections that vanish near each point of `V` vanishes on a covering sieve of `V`. -/
+theorem exists_sieve_map_eq_zero {X : Type*} [TopologicalSpace X] {V : Opens X}
+    {ι : Type*} (P : ι → (Opens X)ᵒᵖ ⥤ AddCommGrpCat.{v})
+    (y : ∀ k, (P k).obj (op V))
+    (h : ∀ x ∈ V, ∃ W, x ∈ W ∧ ∃ h : W ≤ V, ∀ k,
+      (P k).map (homOfLE h).op (y k) = 0) :
+    ∃ S ∈ Opens.grothendieckTopology X V, ∀ ⦃W⦄ (f : W ⟶ V), S f → ∀ k,
+      (P k).map f.op (y k) = 0 := by
+  let S : Sieve V :=
+    { arrows := fun W f ↦ ∀ k, (P k).map f.op (y k) = 0
+      downward_closed := fun {W W'} f hf g k ↦ by
+        rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hf k, map_zero] }
+  refine ⟨S, fun x hx ↦ ?_, fun _ _ h ↦ h⟩
+  obtain ⟨W, hxW, h, hW⟩ := h x hx
+  exact ⟨W, homOfLE h, hW, hxW⟩
+
+end TopCat.Presheaf

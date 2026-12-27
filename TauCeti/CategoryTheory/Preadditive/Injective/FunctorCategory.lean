@@ -21,9 +21,9 @@ This file proves that a functor category `J ⥤ C` has enough injectives when `C
 injective functor sends epimorphisms to split epimorphisms. It is used to compute derived functors
 on categories of diagrams, such as the derived functors of the limit of a tower.
 
-It also shows that the values and the limit of an injective functor are injective. For `J = ℕᵒᵖ`
-this says that an injective inverse system consists of injective objects and that its limit is
-injective.
+Evaluation preserves injective objects when the source has finite morphism sets and the target
+has zero morphisms and finite biproducts. The limit functor preserves injective objects whenever
+the target has limits of the given shape.
 
 ## Main results
 
@@ -37,7 +37,8 @@ The first two results assume that `C` has zero morphisms and coproducts indexed 
 * `CategoryTheory.Functor.enoughInjectives`: `J ⥤ C` has enough injectives if `C` has enough
   injectives, pullbacks, products indexed by the hom-types of `J`, and products indexed by the
   objects of `J`. This is dual to `CategoryTheory.functorCategoryEnoughProjectives`.
-* `CategoryTheory.Injective.functor_obj`: if `C` is abelian and the morphism sets of `J` are finite,
+* `CategoryTheory.Functor.injective_obj_of_injective_diagram`: if `C` has zero morphisms
+  and finite biproducts and the morphism sets of `J` are finite,
   then the values of an injective functor `J ⥤ C` are injective.
 * `CategoryTheory.preservesInjectiveObjects_lim`: the limit functor preserves injective objects.
 
@@ -150,16 +151,6 @@ instance preservesInjectiveObjects_evaluation (X : C)
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
     (evaluationAdjunctionRight A X)
 
-/-- The left adjoint of evaluation at `X` preserves monomorphisms, if the coproducts indexed by the
-morphisms out of `X` do. -/
-instance preservesMonomorphisms_evaluationLeftAdjoint (X : C)
-    [∀ Y : C, (colim (J := Discrete (X ⟶ Y)) (C := A)).PreservesMonomorphisms] :
-    (evaluationLeftAdjoint A X).PreservesMonomorphisms where
-  preserves f _ :=
-    have (Y : C) : Mono (((evaluationLeftAdjoint A X).map f).app Y) :=
-      inferInstanceAs (Mono (Limits.Sigma.map (fun _ : X ⟶ Y ↦ f)))
-    NatTrans.mono_of_mono_app _
-
 end
 
 /-- The limit functor preserves injective objects. -/
@@ -167,12 +158,13 @@ instance preservesInjectiveObjects_lim {J : Type u} [Category.{v} J] {A : Type u
     [HasLimitsOfShape J A] : (lim : (J ⥤ A) ⥤ A).PreservesInjectiveObjects :=
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms constLimAdj
 
-/-- The values of an injective functor to an abelian category are injective, if the morphism sets of
-the source are finite. -/
-theorem Injective.functor_obj {K : Type u} [Category.{v} K] {A : Type u'} [Category.{v'} A]
-    [Abelian A] [∀ a b : K, Finite (a ⟶ b)] (I : K ⥤ A) [Injective I] (k : K) :
+/-- The values of an injective functor to a category with zero morphisms and finite
+biproducts are injective if the morphism sets of the source are finite. -/
+theorem Functor.injective_obj_of_injective_diagram {K : Type u} [Category.{v} K]
+    {A : Type u'} [Category.{v'} A]
+    [HasZeroMorphisms A] [HasFiniteBiproducts A] [∀ a b : K, Finite (a ⟶ b)]
+    (I : K ⥤ A) [Injective I] (k : K) :
     Injective (I.obj k) := by
-  have := Abelian.hasFiniteBiproducts (C := A)
   have (a b : K) : HasCoproductsOfShape (a ⟶ b) A := hasColimitsOfShape_discrete A (a ⟶ b)
   have (Y : K) : (colim (J := Discrete (k ⟶ Y)) (C := A)).PreservesMonomorphisms := by
     have := hasExactColimitsOfShape_discrete_finite (C := A) (k ⟶ Y)
