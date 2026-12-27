@@ -56,6 +56,8 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 * `TauCeti.ballHomeomorphProjectiveBall_ballOfPositive` and `TauCeti.ballOfPositive_eq_iff`: the
   point of the ball given by `z` corresponds to the line `[z]`, and it is the only point `w` such
   that `z` is a nonzero multiple of `(1, w)`.
+* `TauCeti.ballOfPositive_mulVec`: the point of the ball given by `g z` is the image under the class
+  of `g` in `PU(1, q)` of the point given by `z`.
 * `TauCeti.re_indefiniteForm_self_neg_of_apply_eq_zero`: a nonzero vector orthogonal to a positive
   vector is negative.
 * `TauCeti.isOpenEmbedding_euclideanToProjective`: `w ↦ [1 : w]` is an open embedding.
@@ -575,6 +577,21 @@ theorem ballOfPositive_smul {c : 𝕜} {z : Fin 1 ⊕ q → 𝕜}
     simp at hcz
   obtain ⟨a, ha, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive z hz = _)
   exact ballOfPositive_eq_iff.2 ⟨c * a, mul_ne_zero hc ha, by rw [mul_smul, ← h]⟩
+
+/-- **Equivariance of `ballOfPositive`**: for `g ∈ U(1, q)`, the point of the ball given by `g z` is
+the image under the class of `g` in `PU(1, q)` of the point given by `z`. -/
+theorem ballOfPositive_mulVec (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) {z : Fin 1 ⊕ q → 𝕜}
+    (hgz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z)
+      ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z)))
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballOfPositive ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z) hgz =
+      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • ballOfPositive z hz := by
+  obtain ⟨c, hc, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive z hz = _)
+  have hd := GeneralLinearGroup.ballMapDenom_ne_zero g.property
+    (mem_ball_zero_iff.1 (ballOfPositive z hz).property).le
+  refine ballOfPositive_eq_iff.2 ⟨_, mul_ne_zero hc hd, ?_⟩
+  rw [ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, GeneralLinearGroup.sumElim_one_ballMap hd,
+    mul_smul, smul_inv_smul₀ hd, ← mulVec_smul, ← h]
 
 /-- The point of the ball given by a positive vector depends continuously on the vector. -/
 theorem continuous_ballOfPositive :

@@ -232,17 +232,15 @@ theorem coe_homeomorphSubBall_mk_smul_of_mulVec {W' : Submodule 𝕜 (Fin 1 ⊕ 
         ball (0 : EuclideanSpace 𝕜 q) 1) =
       (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
         (F.homeomorphSubBall w : ball (0 : EuclideanSpace 𝕜 q) 1) := by
-  obtain ⟨c, hc, h⟩ := F.homeomorphSubBall_eq_iff.1 (rfl : F.homeomorphSubBall w = _)
-  obtain ⟨c', hc', h'⟩ := F'.homeomorphSubBall_eq_iff.1
-    (rfl : F'.homeomorphSubBall ((a : ProjectiveIndefiniteUnitaryGroup (Fin 1) r 𝕜) • w) = _)
+  -- `F' (1, [a] w)` is a nonzero multiple of `F' (a (1, w)) = g (F (1, w))`
   have hd := ballMapDenom_ne_zero a.property (mem_ball_zero_iff.1 w.property).le
-  rw [ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, sumElim_one_ballMap hd, map_smul,
-    Submodule.coe_smul, ← hga, h, mulVec_smul, smul_smul] at h'
-  refine Subtype.ext ?_
-  rw [ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball]
-  have hk := mul_ne_zero (inv_ne_zero hd) hc
-  exact (ballMap_eq_of_mulVec_eq (mul_ne_zero (inv_ne_zero hk) hc')
-    (by rw [mul_smul, ← h', inv_smul_smul₀ hk])).1.symm
+  have hpos := F.re_toLinearEquiv_pos w
+  have hgpos := (indefiniteUnitaryGroup.indefiniteForm_mulVec_mulVec g _ _).symm ▸ hpos
+  refine Eq.trans ?_ (ballOfPositive_mulVec g hgpos hpos)
+  obtain ⟨c, hc, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive _ hgpos = _)
+  refine ballOfPositive_eq_iff.2 ⟨_, mul_ne_zero (inv_ne_zero hd) hc, ?_⟩
+  rw [mul_smul, ← h, hga, ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, sumElim_one_ballMap hd,
+    map_smul, Submodule.coe_smul]
 
 /-- **Compatibility with the action of `PU(1, q)`**: the point of the sub-ball of `g W` with
 coordinates `w` in the image of the frame `F` under `g` is the image under `[g]` of the point of

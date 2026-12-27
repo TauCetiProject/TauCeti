@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Frame
+import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -37,6 +39,8 @@ frame, and a change of frame of `W` changes the restriction homomorphism by a co
 
 * `TauCeti.SubBallFrame.restriction_eq_mk_of_mulVec`: its value on the class of `g`, by the matrix
   of `g` on `W` in the frame.
+* `TauCeti.SubBallFrame.exists_restriction_eq_mk`: every element of the stabilizer and its
+  restriction are represented by such a pair of matrices.
 * `TauCeti.SubBallFrame.coe_homeomorphSubBall_restriction_smul`: it is the action on the sub-ball.
 * `TauCeti.SubBallFrame.continuous_restriction`, `TauCeti.SubBallFrame.restriction_surjective`.
 * `TauCeti.SubBallFrame.mem_ker_restriction_iff`: the kernel is the pointwise stabilizer.
@@ -163,8 +167,21 @@ theorem restriction_eq_mk_of_mulVec (F : SubBallFrame r W)
   obtain ⟨g', hg', h'⟩ := (F.exists_restriction γ).choose_spec
   exact F.mk_eq_mk_of_mulVec h' hgh (hg'.trans hg.symm)
 
+/-- **Representatives of an element of the stabilizer and of its restriction**: every `γ` in the
+stabilizer of the sub-ball is the class of some `g ∈ U(1, q)` which acts on `W` in the frame by a
+matrix `h ∈ U(1, r)`, and the restriction of `γ` is the class of `h`. -/
+theorem exists_restriction_eq_mk (F : SubBallFrame r W)
+    (γ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W)) :
+    ∃ (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) (h : indefiniteUnitaryGroup (Fin 1) r 𝕜),
+      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = γ ∧ F.restriction γ = h ∧
+        ∀ x, (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ (F.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) =
+          F.toLinearEquiv ((h : GL (Fin 1 ⊕ r) 𝕜).val *ᵥ x) := by
+  obtain ⟨h, g, hg, hgh⟩ := F.exists_restriction γ
+  exact ⟨g, h, hg, F.restriction_eq_mk_of_mulVec hg hgh, hgh⟩
+
 /-- The restriction of the class of a pair `(e, e')` of isometries of `W` and `Wᗮ` is the class of
 the matrix of `e` in the frame. -/
+@[simp]
 theorem restriction_mk_unitaryProdHom (F : SubBallFrame r W)
     (p : ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).isometryGroup ×
       ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂
@@ -188,14 +205,15 @@ theorem restriction_surjective (F : SubBallFrame r W) : Function.Surjective F.re
 
 /-- **The restriction homomorphism is the action on the sub-ball**, read on the unit ball of
 `EuclideanSpace 𝕜 r` through the homeomorphism given by the frame. -/
+@[simp]
 theorem coe_homeomorphSubBall_restriction_smul (F : SubBallFrame r W)
     (γ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W))
     (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
     (F.homeomorphSubBall (F.restriction γ • w) : ball (0 : EuclideanSpace 𝕜 q) 1) =
       (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
         (F.homeomorphSubBall w : ball (0 : EuclideanSpace 𝕜 q) 1) := by
-  obtain ⟨h, g, hg, hgh⟩ := F.exists_restriction γ
-  rw [F.restriction_eq_mk_of_mulVec hg hgh, ← hg]
+  obtain ⟨g, h, hg, hγ, hgh⟩ := F.exists_restriction_eq_mk γ
+  rw [hγ, ← hg]
   exact F.coe_homeomorphSubBall_mk_smul_of_mulVec F hgh w
 
 /-! ### Continuity -/
@@ -208,8 +226,7 @@ theorem continuous_restriction (F : SubBallFrame r W) : Continuous F.restriction
     QuotientGroup.mk
   -- it suffices to prove continuity on the preimage of the stabilizer in `U(1, q)`
   have hπ : IsOpenQuotientMap (H.restrictPreimage π) :=
-    ⟨QuotientGroup.mk_surjective.restrictPreimage H, QuotientGroup.continuous_mk.restrictPreimage,
-      IsOpenMap.restrictPreimage QuotientGroup.isOpenMap_coe H⟩
+    QuotientGroup.isOpenQuotientMap_mk.restrictPreimage H
   refine hπ.isQuotientMap.continuous_iff.2 ?_
   have hex (g : π ⁻¹' H) : ∃ h : indefiniteUnitaryGroup (Fin 1) r 𝕜,
       ∀ x, (g.val : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ (F.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) =
@@ -307,20 +324,20 @@ theorem isCompact_ker_restriction (F : SubBallFrame r W) :
   obtain ⟨v₀, hv₀⟩ := F.subBall_nonempty
   have h : ((↑) : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W) →
       ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) '' F.restriction.ker =
-        ⋂ v ∈ subBall W, {γ | γ • v = v} := by
+        fixingSubgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W) := by
     ext γ
-    simp only [mem_iInter₂, mem_ofPred_eq]
+    rw [SetLike.mem_coe, mem_fixingSubgroup_iff]
     constructor
     · rintro ⟨γ, hγ, rfl⟩
       exact F.mem_ker_restriction_iff.1 hγ
     · intro hγ
-      refine ⟨⟨γ, ?_⟩, F.mem_ker_restriction_iff.2 hγ, rfl⟩
-      rw [MulAction.mem_stabilizer_iff, ← image_smul, image_congr hγ, image_id']
+      exact ⟨⟨γ, MulAction.fixingSubgroup_le_stabilizer _ _ ((mem_fixingSubgroup_iff _).2 hγ)⟩,
+        F.mem_ker_restriction_iff.2 hγ, rfl⟩
   rw [h]
-  refine (ProjectiveIndefiniteUnitaryGroup.isCompact_stabilizer_ball v₀).of_isClosed_subset
-    (isClosed_biInter fun v _ ↦ isClosed_eq (continuous_id.smul continuous_const) continuous_const)
-    fun γ hγ ↦ ?_
-  exact mem_iInter₂.1 hγ v₀ hv₀
+  exact (ProjectiveIndefiniteUnitaryGroup.isCompact_stabilizer_ball v₀).of_isClosed_subset
+    (isClosed_fixingSubgroup_of_isClosed_stabilizer fun v _ ↦
+      (ProjectiveIndefiniteUnitaryGroup.isCompact_stabilizer_ball v).isClosed)
+    fun _ hγ ↦ (mem_fixingSubgroup_iff _).1 hγ v₀ hv₀
 
 /-- For a subspace of dimension `1`, with sub-ball a point, the restriction homomorphism is
 trivial. -/
@@ -346,8 +363,8 @@ theorem restriction_eq_conj_of_mulVec {W' : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜
       g * γ * (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)⁻¹) :
     F'.restriction γ' = a * F.restriction γ *
       (a : ProjectiveIndefiniteUnitaryGroup (Fin 1) r 𝕜)⁻¹ := by
-  obtain ⟨h, k, hk, hkh⟩ := F.exists_restriction γ
-  rw [F.restriction_eq_mk_of_mulVec hk hkh, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
+  obtain ⟨k, h, hk, hγh, hkh⟩ := F.exists_restriction_eq_mk γ
+  rw [hγh, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
     ← QuotientGroup.mk_mul]
   refine F'.restriction_eq_mk_of_mulVec (g := g * k * g⁻¹) ?_ fun x ↦ ?_
   · rw [hγ, ← hk, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
