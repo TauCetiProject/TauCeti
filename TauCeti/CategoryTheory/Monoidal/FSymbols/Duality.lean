@@ -34,6 +34,9 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 
 ## Main results
 
+* `TauCeti.FusionBasis.coevaluation_whiskerRight_comp_left` and
+  `TauCeti.FusionBasis.coevaluation_whiskerRight_comp_right`: the composites of a coevaluation with
+  the left and the right family.
 * `TauCeti.FusionBasis.zigzag_right` and `TauCeti.FusionBasis.zigzag_left`: the zigzag scalars.
 * `TauCeti.FusionBasis.fSymbols_F_unit_eq_Finv_unit`: the two scalars are equal.
 * `TauCeti.FusionBasis.N_dual_self_unit_eq_one_of_exactPairing` and
@@ -42,6 +45,8 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
+* `TauCeti.FSymbols.IsDuality.pairing_coevaluation_comp_evaluation`: the loop of the standard
+  pairings of `S a` and `S ā` has the value `(h.scalar a)⁻¹`.
 
 ## References
 
@@ -155,6 +160,40 @@ theorem zigzag_right (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.u
   simp only [Linear.comp_smul, hr, ite_smul, one_smul, zero_smul, smul_ite, smul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
+omit [Fintype ι] in
+/-- The composite of the coevaluation `𝟙 ⟶ S a ⊗ S b` dual to `φ^{ab→u}_k` with a member of the left
+family `(S a ⊗ S b) ⊗ S c ⟶ S c` is the left unitor for the member `(u, k, 0)`, and zero for every
+other member, including the members `(u, k', 0)` with `k' ≠ k`. -/
+theorem coevaluation_whiskerRight_comp_left (a b c : ι) (k : Fin (N.N a b N.unit))
+    (x : N.Left a b c c) :
+    φ.coevaluation hS a b k ▷ S c ≫ φ.left a b c c x =
+      (if x = ⟨N.unit, k, N.unitLeft c⟩ then (1 : R) else 0) • (λ_ (S c)).hom := by
+  obtain ⟨e, k', j⟩ := x
+  rw [left_mk, ← comp_whiskerRight_assoc]
+  by_cases he : e = N.unit
+  · subst he
+    obtain rfl := Subsingleton.elim j (N.unitLeft c)
+    rw [coevaluation_comp_basis, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
+      φ.basis_unitLeft, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight,
+      Category.id_comp]
+    by_cases hk : k' = k <;> simp [hk]
+  · rw [φ.tensorUnit_hom_eq_zero he (φ.coevaluation hS a b k ≫ φ.basis a b e k'),
+      MonoidalPreadditive.zero_whiskerRight, zero_comp,
+      ite_eq_right (by rintro ⟨⟩; exact he rfl), zero_smul]
+
+/-- The composite of the coevaluation `𝟙 ⟶ S a' ⊗ S a` dual to `φ^{a'a→u}_{i₀}`, the associator
+and the member `y` of the right family `S a' ⊗ (S a ⊗ S b) ⟶ S b` is a scalar, the entry
+`(F^{a'ab}_b)⁻¹[y, (u, i₀, 0)]`. -/
+theorem coevaluation_whiskerRight_comp_right (a a' b : ι) (i₀ : Fin (N.N a' a N.unit))
+    (y : N.Right a' a b b) :
+    (λ_ (S b)).inv ≫ φ.coevaluation hS a' a i₀ ▷ S b ≫ (α_ (S a') (S a) (S b)).hom ≫
+      φ.right a' a b b y =
+        (φ.fSymbols hS).Finv a' a b b y ⟨N.unit, i₀, N.unitLeft b⟩ • 𝟙 (S b) := by
+  rw [φ.associator_comp_right_eq_fSymbols hS, Preadditive.comp_sum, Preadditive.comp_sum]
+  simp only [Linear.comp_smul, coevaluation_whiskerRight_comp_left, Iso.inv_hom_id, ite_smul,
+    one_smul, zero_smul, smul_ite, smul_zero, comp_ite, comp_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+
 /-- **The zigzag on `S a`** is the entry `(F^{aba}_a)⁻¹[(u, i, 0), (u, k, 0)]`. -/
 theorem zigzag_left (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
     φ.coevaluation hS a b k ▷ S a ≫ (α_ (S a) (S b) (S a)).hom ≫ S a ◁ φ.evaluation a b i =
@@ -163,25 +202,10 @@ theorem zigzag_left (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.un
   have hev : S a ◁ φ.evaluation a b i ≫ (ρ_ (S a)).hom =
       φ.right a b a a ⟨N.unit, i, N.unitRight a⟩ := by
     rw [right_mk, φ.basis_unitRight, evaluation_def, whiskerLeft_comp, Category.assoc]
-  have hu : φ.unitIso.hom ▷ S a ≫ φ.basis N.unit a a (N.unitLeft a) = (λ_ (S a)).hom := by
-    rw [φ.basis_unitLeft, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight,
-      Category.id_comp]
-  have hl (x : N.Left a b a a) : φ.coevaluation hS a b k ▷ S a ≫ φ.left a b a a x =
-      (if x = ⟨N.unit, k, N.unitLeft a⟩ then (1 : R) else 0) • (λ_ (S a)).hom := by
-    obtain ⟨e, k', j⟩ := x
-    rw [left_mk, ← comp_whiskerRight_assoc]
-    by_cases he : e = N.unit
-    · subst he
-      obtain rfl := Subsingleton.elim j (N.unitLeft a)
-      by_cases hk : k' = k <;> simp [hk, hu]
-    · rw [φ.tensorUnit_hom_eq_zero he (φ.coevaluation hS a b k ≫ φ.basis a b e k'),
-        MonoidalPreadditive.zero_whiskerRight, zero_comp,
-        ite_eq_right (by rintro ⟨⟩; exact he rfl), zero_smul]
+  have h := φ.coevaluation_whiskerRight_comp_right hS b a a k ⟨N.unit, i, N.unitRight a⟩
+  rw [Iso.inv_comp_eq, Linear.comp_smul, Category.comp_id, ← hev] at h
   rw [← cancel_mono (ρ_ (S a)).hom]
-  simp only [Category.assoc, Linear.smul_comp, Iso.inv_hom_id, Category.comp_id]
-  rw [hev, φ.associator_comp_right_eq_fSymbols hS, Preadditive.comp_sum]
-  simp only [Linear.comp_smul, hl, ite_smul, one_smul, zero_smul, smul_ite, smul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simpa only [Category.assoc, Linear.smul_comp, Iso.inv_hom_id, Category.comp_id] using h
 
 /-- **The two zigzag scalars are equal**: `F^{bab}_b[(u, i, 0), (u, k, 0)]` is the entry
 `[(u, i, 0), (u, k, 0)]` of `(F^{aba}_a)⁻¹`. -/
@@ -411,6 +435,17 @@ theorem IsDuality.pairing_coevaluation {a a' : ι} (ha : bar a = a') (k : Fin (N
   have := h.subsingleton_self_bar ha
   rw [Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos ha⟩]
   exact φ.exactPairing_coevaluation ..
+
+/-- The loop formed by the coevaluation of the standard pairing of `S a` with `S (bar a)` and the
+evaluation of the one of `S (bar a)` with `S a` has the value `(h.scalar a)⁻¹`. -/
+theorem IsDuality.pairing_coevaluation_comp_evaluation {a a' : ι} (ha : bar a = a')
+    (ha' : bar a' = a) :
+    @ExactPairing.coevaluation _ _ _ (S a) (S a') (h.pairing φ hS hP ha) ≫
+      @ExactPairing.evaluation _ _ _ (S a') (S a) (h.pairing φ hS hP ha') =
+        (↑(h.scalar a)⁻¹ : R) • 𝟙 (𝟙_ C) := by
+  rw [h.pairing_coevaluation φ hS hP ha ⟨0, h.N_self_bar_unit_pos ha⟩,
+    h.pairing_evaluation φ hS hP ha' ⟨0, h.N_self_bar_unit_pos ha⟩, φ.evaluation_def,
+    Linear.smul_comp, φ.coevaluation_comp_basis_assoc, ite_eq_left rfl, one_smul, Iso.hom_inv_id]
 
 end Pairing
 
