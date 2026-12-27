@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
 # Integrability on pieces of a space
@@ -22,6 +24,10 @@ An almost everywhere finitely strongly measurable function, on an arbitrary meas
 integrable on each piece of a countable measurable partition of a set off which it vanishes almost
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). This
 reduces statements about such functions to statements about integrable ones, piece by piece.
+
+On a sublevel set of finite measure, a nonnegative power of an almost everywhere
+nonnegative, almost everywhere measurable function is integrable by boundedness
+(`MeasureTheory.integrableOn_rpow_of_ae_nonneg`).
 
 A map into a Borel space that is continuous at almost every point is almost everywhere measurable,
 with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): its continuity set has
@@ -81,6 +87,19 @@ theorem AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn {α : Type
     exact (hs n).2.1.ne
   · filter_upwards [ae_restrict_of_ae hf.ae_eq_mk, ae_restrict_mem (hPm n)] with a ha haP
     exact ha ▸ NNReal.coe_le_coe.2 ((hs n).2.2 a haP.2)
+
+/-- A nonnegative power of an almost everywhere nonnegative, almost everywhere
+measurable function is integrable on every sublevel set of finite measure. -/
+theorem integrableOn_rpow_of_ae_nonneg {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    {X : Ω → ℝ} {y t : ℝ} (hX : AEMeasurable X ν) (hnn : ∀ᵐ ω ∂ν, 0 ≤ X ω)
+    (ht : 0 ≤ t) (hfin : ν {ω | X ω ≤ y} ≠ ⊤) :
+    IntegrableOn (fun ω ↦ X ω ^ t) {ω | X ω ≤ y} ν := by
+  refine Measure.integrableOn_of_bounded (M := y ^ t) hfin
+    (hX.pow_const t).aestronglyMeasurable ?_
+  have hs : NullMeasurableSet {ω | X ω ≤ y} ν := nullMeasurableSet_le hX aemeasurable_const
+  filter_upwards [ae_restrict_of_ae hnn, ae_restrict_mem₀ hs] with ω hω hle
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hω t)]
+  exact Real.rpow_le_rpow hω hle ht
 
 end MeasureTheory
 
