@@ -79,6 +79,8 @@ representation need neither.
   nondegeneracy of the trace pairing tested on the spanning operators.
 * `Representation.invariants_charTwist_trivial_eq_bot`: if `χ g - 1` acts injectively on `V` for
   some `g`, then `G` acting on `V` through `χ` has no nonzero invariant vector.
+* `Representation.mem_invariants_charTwist_dual_iff`: the invariants of the twist of a dual
+  representation by `χ` are the linear forms `ψ` with `ψ (ρ g v) = χ g * ψ v`.
 * `Representation.isEmpty_equiv_charTwist_trivial`: under the same hypothesis on a nonzero `V`,
   `G` acting on `V` through `χ` is not equivalent to the trivial representation.
 * `Representation.ker_inf_stabilizer_le_stabilizer_charTwist`: the kernel of `χ` meets the
@@ -479,6 +481,19 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
   refine eq_bot_iff.2 fun v hv ↦ (Submodule.mem_bot k).2 <| hg ?_
   have hv' : (χ g : k) • v = v := by simpa [charTwist_apply_apply] using hv g
   simp only [smul_zero, sub_smul, one_smul, hv', sub_self]
+
+/-- **The invariants of a twisted dual representation** are the linear forms that the action of
+each `g` scales by `χ g`. -/
+theorem mem_invariants_charTwist_dual_iff {U : Type*} [AddCommMonoid U] [Module k U]
+    {χ : G →* kˣ} {ρ : Representation k G U} {ψ : Module.Dual k U} :
+    ψ ∈ (charTwist χ ρ.dual).invariants ↔ ∀ g v, ψ (ρ g v) = χ g * ψ v := by
+  rw [mem_invariants]
+  refine forall_congr' fun g ↦ ?_
+  rw [charTwist_apply_apply, dual_apply, Module.Dual.transpose_apply, LinearMap.ext_iff]
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, smul_eq_mul]
+  refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
+  · rw [← h (ρ g v), inv_self_apply]
+  · rw [← h, self_inv_apply]
 
 end Invariants
 
