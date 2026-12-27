@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 
 /-!
@@ -63,42 +64,41 @@ variable [TopologicalSpace B] [SecondCountableTopology B] [BorelSpace B] [Topolo
 
 private theorem continuous_lintegral_fiberMeasure {g : Ω → ℝ≥0∞}
     (hW : ∀ b, AEMeasurable (W b) P) (hWg : ∀ b, ∀ᵐ ω ∂P, W b ω ≤ g ω) (hg : ∫⁻ ω, g ω ∂P ≠ ∞)
-    (hWc : ∀ᵐ ω ∂P, Continuous (W · ω)) (hΦ : ∀ b, AEMeasurable (Φ b) P)
-    (hΦc : ∀ᵐ ω ∂P, Continuous (Φ · ω)) (f : C_c(B × X, ℝ≥0)) :
+    (hWc : ∀ b, ∀ᵐ ω ∂P, ContinuousAt (W · ω) b) (hΦ : ∀ b, AEMeasurable (Φ b) P)
+    (hΦc : ∀ b, ∀ᵐ ω ∂P, ContinuousAt (Φ · ω) b) (f : C_c(B × X, ℝ≥0)) :
     Continuous fun b ↦ ∫⁻ z, f z ∂fiberMeasure P W Φ b := by
   have hf : Measurable fun z ↦ (f z : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
   simp only [fun b ↦ lintegral_fiberMeasure (hW b) (hΦ b) hf]
   have hb (z : B × X) : (f z : ℝ≥0∞) ≤ nnDist f.toBoundedContinuousFunction 0 :=
     ENNReal.coe_le_coe.2
       (BoundedContinuousFunction.NNReal.upper_bound f.toBoundedContinuousFunction z)
-  refine continuous_iff_continuousAt.2 fun b ↦ tendsto_lintegral_filter_of_dominated_convergence'
-    (fun ω ↦ g ω * nnDist f.toBoundedContinuousFunction 0)
-    (.of_forall fun b ↦ (hW b).mul
-      (hf.comp_aemeasurable (aemeasurable_const.prodMk (hΦ b))))
-    (.of_forall fun b ↦ (hWg b).mono fun ω hω ↦ mul_le_mul' hω (hb _))
+  refine continuous_lintegral_of_dominated
+    (bound := fun ω ↦ g ω * nnDist f.toBoundedContinuousFunction 0)
+    (fun b ↦ (hW b).mul (hf.comp_aemeasurable (aemeasurable_const.prodMk (hΦ b))))
+    (fun b ↦ (hWg b).mono fun ω hω ↦ mul_le_mul' hω (hb _))
     (by simpa only [lintegral_mul_const' _ _ ENNReal.coe_ne_top] using
-      ENNReal.mul_ne_top hg ENNReal.coe_ne_top) ?_
-  filter_upwards [hWc, hΦc,
+      ENNReal.mul_ne_top hg ENNReal.coe_ne_top) fun b ↦ ?_
+  filter_upwards [hWc b, hΦc b,
     ae_lt_top' (hW b) ((lintegral_mono_ae (hWg b)).trans_lt hg.lt_top).ne] with ω h₁ h₂ h₃
-  exact ENNReal.Tendsto.mul (h₁.tendsto b) (.inr ENNReal.coe_ne_top)
-    ((ENNReal.continuous_coe.comp
-      (f.continuous.comp (continuous_id.prodMk h₂))).tendsto b) (.inr h₃.ne)
+  exact ENNReal.Tendsto.mul h₁ (.inr ENNReal.coe_ne_top)
+    ((ENNReal.continuous_coe.comp f.continuous).continuousAt.comp
+      (continuousAt_id.prodMk h₂)) (.inr h₃.ne)
 
 /-- **Pointwise uniqueness of weighted disintegrations.** Let the measure `ρ` on `B × X` be
 disintegrated over `μ` in two ways: its fibre over `b` is the image of `W b • P` under `Φ b`, and it
-is the image of `W' b • P'` under `Φ' b`. If the weights and the maps are almost surely continuous
-in `b`, and each family of weights is dominated by a function of finite integral, then the two
-fibres agree over every `b`, and not only over almost every `b`. -/
+is the image of `W' b • P'` under `Φ' b`. If, at each `b`, the weights and the maps are almost
+surely continuous in the parameter, and each family of weights is dominated by a function of finite
+integral, then the two fibres agree over every `b`, and not only over almost every `b`. -/
 theorem lintegral_mul_comp_eq_of_disintegration {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     [T2Space B] [LocallyCompactSpace B] [T2Space X] [LocallyCompactSpace X]
     [SecondCountableTopology X] {μ : Measure B} [SigmaFinite μ] [μ.IsOpenPosMeasure]
     {ρ : Measure (B × X)} {W' : B → Ω' → ℝ≥0∞} {Φ' : B → Ω' → X} {g : Ω → ℝ≥0∞} {g' : Ω' → ℝ≥0∞}
     (hW : ∀ b, AEMeasurable (W b) P) (hWg : ∀ b, ∀ᵐ ω ∂P, W b ω ≤ g ω) (hg : ∫⁻ ω, g ω ∂P ≠ ∞)
-    (hWc : ∀ᵐ ω ∂P, Continuous (W · ω)) (hΦ : ∀ b, AEMeasurable (Φ b) P)
-    (hΦc : ∀ᵐ ω ∂P, Continuous (Φ · ω))
+    (hWc : ∀ b, ∀ᵐ ω ∂P, ContinuousAt (W · ω) b) (hΦ : ∀ b, AEMeasurable (Φ b) P)
+    (hΦc : ∀ b, ∀ᵐ ω ∂P, ContinuousAt (Φ · ω) b)
     (hW' : ∀ b, AEMeasurable (W' b) P') (hWg' : ∀ b, ∀ᵐ ω ∂P', W' b ω ≤ g' ω)
-    (hg' : ∫⁻ ω, g' ω ∂P' ≠ ∞) (hWc' : ∀ᵐ ω ∂P', Continuous (W' · ω))
-    (hΦ' : ∀ b, AEMeasurable (Φ' b) P') (hΦc' : ∀ᵐ ω ∂P', Continuous (Φ' · ω))
+    (hg' : ∫⁻ ω, g' ω ∂P' ≠ ∞) (hWc' : ∀ b, ∀ᵐ ω ∂P', ContinuousAt (W' · ω) b)
+    (hΦ' : ∀ b, AEMeasurable (Φ' b) P') (hΦc' : ∀ b, ∀ᵐ ω ∂P', ContinuousAt (Φ' · ω) b)
     (hρ : ∀ H : B × X → ℝ≥0∞, Measurable H →
       ∫⁻ z, H z ∂ρ = ∫⁻ b, ∫⁻ ω, W b ω * H (b, Φ b ω) ∂P ∂μ)
     (hρ' : ∀ H : B × X → ℝ≥0∞, Measurable H →

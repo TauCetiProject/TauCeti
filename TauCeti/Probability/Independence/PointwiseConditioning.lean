@@ -125,8 +125,8 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral [NormedAddCommGroup 
   have hW (u : E) : AEMeasurable (W u) P :=
     (hp.measurable.comp_aemeasurable (by fun_prop)).const_mul _
   have hWC (u : E) : ∀ᵐ ω ∂P, W u ω ≤ c * C := .of_forall fun ω ↦ mul_le_mul_right (hpC _) _
-  have hWc : ∀ᵐ ω ∂P, Continuous (W · ω) := .of_forall fun ω ↦
-    (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hp.comp (by fun_prop))
+  have hWc (u : E) : ∀ᵐ ω ∂P, ContinuousAt (W · ω) u := .of_forall fun ω ↦
+    ((ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hp.comp (by fun_prop))).continuousAt
   have hCfin : ∫⁻ _, c * C ∂P ≠ ∞ :=
     (lintegral_const_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hC)).ne
   have hlevel {H : E × F → ℝ≥0∞} (hH : Measurable H) :=
@@ -151,10 +151,11 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral [NormedAddCommGroup 
   rw [← hconst]
   refine lintegral_mul_comp_eq_of_disintegration (μ := μ) (ρ := P.map fun ω ↦ (U ω, D ω))
     (Φ := fun u ω ↦ Ψ u (V ω)) (W' := fun u _ ↦ q u) (Φ' := fun u ω ↦ D ω - R (U ω) + R u)
-    hW hWC hCfin hWc (fun u ↦ (hΨ u).comp_aemeasurable hV) (.of_forall fun ω ↦ hΨc _)
-    (fun u ↦ aemeasurable_const) (fun u ↦ .of_forall fun _ ↦ hqC u)
-    (lintegral_const_lt_top hCfin).ne (.of_forall fun _ ↦ hq) (fun u ↦ hZ.add_const _)
-    (.of_forall fun ω ↦ by fun_prop) (fun H hH ↦ ?_) (fun H hH ↦ ?_) u hh
+    hW hWC hCfin hWc (fun u ↦ (hΨ u).comp_aemeasurable hV)
+    (fun u ↦ .of_forall fun ω ↦ (hΨc _).continuousAt) (fun u ↦ aemeasurable_const)
+    (fun u ↦ .of_forall fun _ ↦ hqC u) (lintegral_const_lt_top hCfin).ne
+    (fun u ↦ .of_forall fun _ ↦ hq.continuousAt) (fun u ↦ hZ.add_const _)
+    (fun u ↦ .of_forall fun ω ↦ by fun_prop) (fun H hH ↦ ?_) (fun H hH ↦ ?_) u hh
   · rw [lintegral_map' hH.aemeasurable hUD, hlevel hH]
   · rw [lintegral_map' hH.aemeasurable hUD,
       hres.lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add hDm

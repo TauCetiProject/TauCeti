@@ -50,8 +50,11 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 * `TauCeti.tendsto_lintegral_filter_limsup_of_dominated_convergence`: dominated convergence of
   `∫⁻ x, F j x ∂μ` to `∫⁻ x, limsup (fun j ↦ F j x) l ∂μ` under almost-everywhere convergence to
   some limit, without requiring a globally named limit function.
-* `TauCeti.continuous_lintegral_of_dominated`: `x ↦ ∫⁻ a, F x a ∂μ` is continuous when almost every
-  `x ↦ F x a` is and the `F x` have a common bound of finite integral.
+* `TauCeti.continuousAt_lintegral_of_dominated`: `x ↦ ∫⁻ a, F x a ∂μ` is continuous at `x₀` when
+  almost every `x ↦ F x a` is and the `F x`, for `x` near `x₀`, have a common bound of finite
+  integral.
+* `TauCeti.continuous_lintegral_of_dominated`: `x ↦ ∫⁻ a, F x a ∂μ` is continuous when, at each
+  point, almost every `x ↦ F x a` is and the `F x` have a common bound of finite integral.
 -/
 
 public section
@@ -272,16 +275,29 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
   · refine tendsto_lintegral_filter_of_dominated_convergence' bound hF_meas h_bound h_fin ?_
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
 
-/-- **Continuity of a dominated parametric integral.** If almost every `x ↦ F x a` is continuous
-and the functions `F x` are bounded almost everywhere by one function of finite integral, then
-`x ↦ ∫⁻ a, F x a ∂μ` is continuous. This is `MeasureTheory.continuous_of_dominated` for
-`ℝ≥0∞`-valued functions. -/
+/-- **Continuity of a dominated parametric integral at a point.** If almost every `x ↦ F x a` is
+continuous at `x₀` and the functions `F x`, for `x` near `x₀`, are bounded almost everywhere by one
+function of finite integral, then `x ↦ ∫⁻ a, F x a ∂μ` is continuous at `x₀`. This is
+`MeasureTheory.continuousAt_of_dominated` for `ℝ≥0∞`-valued functions. -/
+theorem continuousAt_lintegral_of_dominated {X : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] {F : X → α → ℝ≥0∞} {x₀ : X} {bound : α → ℝ≥0∞}
+    (hF_meas : ∀ᶠ x in 𝓝 x₀, AEMeasurable (F x) μ)
+    (h_bound : ∀ᶠ x in 𝓝 x₀, ∀ᵐ a ∂μ, F x a ≤ bound a) (h_fin : ∫⁻ a, bound a ∂μ ≠ ∞)
+    (h_cont : ∀ᵐ a ∂μ, ContinuousAt (F · a) x₀) :
+    ContinuousAt (fun x ↦ ∫⁻ a, F x a ∂μ) x₀ :=
+  tendsto_lintegral_filter_of_dominated_convergence' bound hF_meas h_bound h_fin h_cont
+
+/-- **Continuity of a dominated parametric integral.** If, at each point, almost every
+`x ↦ F x a` is continuous, and the functions `F x` are bounded almost everywhere by one function of
+finite integral, then `x ↦ ∫⁻ a, F x a ∂μ` is continuous. This is
+`MeasureTheory.continuous_of_dominated` for `ℝ≥0∞`-valued functions, except that the null set of
+the `a` for which `x ↦ F x a` is discontinuous may depend on the point. -/
 theorem continuous_lintegral_of_dominated {X : Type*} [TopologicalSpace X]
     [FirstCountableTopology X] {F : X → α → ℝ≥0∞} {bound : α → ℝ≥0∞}
     (hF_meas : ∀ x, AEMeasurable (F x) μ) (h_bound : ∀ x, ∀ᵐ a ∂μ, F x a ≤ bound a)
-    (h_fin : ∫⁻ a, bound a ∂μ ≠ ∞) (h_cont : ∀ᵐ a ∂μ, Continuous (F · a)) :
+    (h_fin : ∫⁻ a, bound a ∂μ ≠ ∞) (h_cont : ∀ x, ∀ᵐ a ∂μ, ContinuousAt (F · a) x) :
     Continuous fun x ↦ ∫⁻ a, F x a ∂μ :=
-  continuous_iff_continuousAt.2 fun x ↦ tendsto_lintegral_filter_of_dominated_convergence' bound
-    (.of_forall hF_meas) (.of_forall h_bound) h_fin (h_cont.mono fun _ ha ↦ ha.tendsto x)
+  continuous_iff_continuousAt.2 fun x ↦ continuousAt_lintegral_of_dominated
+    (.of_forall hF_meas) (.of_forall h_bound) h_fin (h_cont x)
 
 end TauCeti
