@@ -17,20 +17,13 @@ public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 import Mathlib.Algebra.Category.Grp.Biproducts
 import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import Mathlib.Topology.Sheaves.SheafCondition.Sites
-import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.Algebra.Group.Subgroup.Prod
-import TauCeti.CategoryTheory.Sites.TopologicalBasis
-import TauCeti.AlgebraicGeometry.Modules.Unit
-import TauCeti.AlgebraicGeometry.Modules.Sections
-
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Pushforward of units on a trivial first-order thickening
 
 The pushforward of the unit sheaf splits into the original unit sheaf and the
-additive structure sheaf. The affine-open splittings extend to the whole Zariski
+additive structure sheaf. The splittings on sections are natural on the whole Zariski
 site, and the kernel of reduction on the cohomology of the pushed-forward unit
 sheaf is the cohomology of the additive structure sheaf.
 The additive projection `infinitesimalUnitsProjection` is a morphism of sheaves of groups.
@@ -125,99 +118,56 @@ variable {R : Type u} [CommRing R] {X Y : Scheme.{u}}
   (H : IsPullback g (Y ↘ Spec (.of R[ε])) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R[ε]))))
 
-private def dualNumberSectionUnitsAddEquiv (U : X.Opens) (hU : IsAffineOpen U) :
+private def dualNumberSectionUnitsAddEquiv (U : X.Opens) :
     Additive (Γ(Y, g ⁻¹ᵁ U))ˣ ≃+ Additive (Γ(X, U))ˣ × Γ(X, U) :=
-  (dualNumberSectionUnitsMulEquiv H hU.isCompact hU.isQuasiSeparated).toAdditive.trans
+  (dualNumberSectionUnitsMulEquiv H U).toAdditive.trans
     ((AddEquiv.prodAdditive _ _).trans
     (AddEquiv.prodCongr (AddEquiv.refl _) (AddEquiv.additiveMultiplicative Γ(X, U))))
 
 @[simp]
-private theorem dualNumberSectionUnitsAddEquiv_apply (U : X.Opens) (hU : IsAffineOpen U)
+private theorem dualNumberSectionUnitsAddEquiv_apply (U : X.Opens)
     (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
-    dualNumberSectionUnitsAddEquiv H U hU v =
-      (Additive.ofMul (dualNumberSectionUnitsMulEquiv H hU.isCompact hU.isQuasiSeparated v.toMul).1,
-        (dualNumberSectionUnitsMulEquiv H hU.isCompact hU.isQuasiSeparated v.toMul).2.toAdd) := by
+    dualNumberSectionUnitsAddEquiv H U v =
+      (Additive.ofMul (dualNumberSectionUnitsMulEquiv H U v.toMul).1,
+        (dualNumberSectionUnitsMulEquiv H U v.toMul).2.toAdd) := by
   simp [dualNumberSectionUnitsAddEquiv, AddEquiv.prodCongr]
 
 private abbrev thickeningUnits (g : Y ⟶ X) :=
   (TopCat.Sheaf.pushforward AddCommGrpCat g.base).obj
     ((Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology Y)).obj Y.sheaf)
 
-private def affineUnitsPresheafIso :
-    (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).op ⋙ (thickeningUnits g).obj ≅
-      (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).op ⋙
-        X.unitsAndAdditiveStructurePresheaf :=
-  NatIso.ofComponents (fun U ↦
-    ((dualNumberSectionUnitsAddEquiv H U.unop.val U.unop.property).trans
-      (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.unop.val)).symm).toAddCommGrpIso)
-    (fun {U V} i ↦ by
-      ext v
-      let j : V.unop.val ⟶ U.unop.val :=
-        (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).map i.unop
-      have hU : IsAffineOpen U.unop.val := U.unop.property
-      have hV : IsAffineOpen V.unop.val := V.unop.property
-      let a : Additive (Γ(Y, g ⁻¹ᵁ U.unop.val))ˣ := v
-      let r := Y.presheaf.map ((Opens.map g.base).map j).op
-      let b : Additive (Γ(Y, g ⁻¹ᵁ V.unop.val))ˣ := CommRingCat.additiveUnits.map r a
-      have hb : b.toMul = Units.map r.hom.toMonoidHom a.toMul :=
-        CommRingCat.additiveUnits_map_apply r a
-      let s : (X.unitsAndAdditiveStructurePresheaf).obj (op U.unop.val) :=
-        (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.unop.val)).symm
-          (dualNumberSectionUnitsAddEquiv H U.unop.val hU a)
-      -- Pushforward restricts along the preimage inclusion on the source.
-      change (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op V.unop.val)).symm
-          (dualNumberSectionUnitsAddEquiv H V.unop.val hV b) =
-        (X.unitsAndAdditiveStructurePresheaf).map j.op s
-      apply (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op V.unop.val)).injective
-      rw [AddEquiv.apply_symm_apply, X.unitsAndAdditiveStructurePresheaf_map j.op s,
-        dualNumberSectionUnitsAddEquiv_apply H _ hV b]
-      dsimp only [s]
-      rw [AddEquiv.apply_symm_apply,
-        dualNumberSectionUnitsAddEquiv_apply H _ hU a, hb]
-      exact congrArg (fun p ↦ (Additive.ofMul p.1, p.2.toAdd))
-        (dualNumberSectionUnitsMulEquiv_naturality H hU.isCompact hU.isQuasiSeparated
-          j hV.isCompact hV.isQuasiSeparated a.toMul))
+private def dualNumberUnitsPresheafIso :
+    (thickeningUnits g).obj ≅ X.unitsAndAdditiveStructurePresheaf :=
+  NatIso.ofComponents (fun U ↦ ((dualNumberSectionUnitsAddEquiv H U.unop).trans
+    (X.unitsAndAdditiveStructurePresheafObjAddEquiv U).symm).toAddCommGrpIso) fun {U V} i ↦ by
+    ext (v : Additive (Γ(Y, g ⁻¹ᵁ U.unop))ˣ)
+    let e := X.unitsAndAdditiveStructurePresheafObjAddEquiv
+    apply (e V).injective
+    have hv := congrArg (dualNumberSectionUnitsAddEquiv H V.unop)
+      (Sheaf.additiveUnitsFunctor_obj_map_apply _ Y.sheaf ((Opens.map g.base).map i.unop).op v)
+    have hs := X.unitsAndAdditiveStructurePresheaf_map i
+      ((e U).symm (dualNumberSectionUnitsAddEquiv H U.unop v))
+    rw [(e U).apply_symm_apply] at hs
+    -- The component at `U` is the additive splitting followed by the inverse of `e U`.
+    refine ((e V).apply_symm_apply _).trans (hv.trans (.trans ?_ hs.symm))
+    simp only [dualNumberSectionUnitsAddEquiv_apply, toMul_ofMul]
+    -- The presheaf underlying `Y.sheaf` is by definition `Y.presheaf`.
+    exact congrArg (fun p ↦ (Additive.ofMul p.1, p.2.toAdd))
+      (dualNumberSectionUnitsMulEquiv_naturality H i.unop v.toMul)
 
 private def dualNumberUnitsTensorSheafIso :
-    thickeningUnits g ≅ X.regularUnitSheaf ⊗ X.additiveStructureSheaf := by
-  letI := TauCeti.TopologicalSpace.Opens.coverDense_inducedFunctor_subtypeVal X.isBasis_affineOpens
-  exact Functor.IsCoverDense.sheafIso (affineUnitsPresheafIso H)
+    thickeningUnits g ≅ X.regularUnitSheaf ⊗ X.additiveStructureSheaf :=
+  ObjectProperty.isoMk _ (dualNumberUnitsPresheafIso H)
 
-/-- The sectionwise unit splittings on affine opens extend to a presheaf
-isomorphism on every open. -/
-private def dualNumberUnitsPresheafIso :
-    (TopCat.Presheaf.pushforward AddCommGrpCat g.base).obj
-      (Y.presheaf ⋙ CommRingCat.additiveUnits) ≅ X.unitsAndAdditiveStructurePresheaf :=
-  (sheafToPresheaf _ _).mapIso (dualNumberUnitsTensorSheafIso H)
-
-private theorem dualNumberUnitsPresheafIso_hom_app_eq (U : X.affineOpens) :
-    (dualNumberUnitsPresheafIso H).hom.app (op U.val) =
-      ((dualNumberSectionUnitsAddEquiv H U.val U.property).trans
-        (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.val)).symm).toAddCommGrpIso.hom := by
-  let := TauCeti.TopologicalSpace.Opens.coverDense_inducedFunctor_subtypeVal X.isBasis_affineOpens
-  rw [dualNumberUnitsPresheafIso, Functor.mapIso_hom]
-  -- The restriction along the induced functor has the affine splitting component at `U`.
-  exact congr_app (Functor.IsCoverDense.sheafHom_restrict_eq
-    (ℱ' := X.regularUnitSheaf ⊗ X.additiveStructureSheaf)
-    (affineUnitsPresheafIso H).hom) (op U)
-
-/-- On an affine open the presheaf isomorphism is the sectionwise unit splitting. -/
-private theorem dualNumberUnitsPresheafIso_hom_app (U : X.affineOpens)
-    (v : Additive (Γ(Y, g ⁻¹ᵁ U.val))ˣ) :
-    X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.val)
-        ((dualNumberUnitsPresheafIso H).hom.app (op U.val) v) =
-      (Additive.ofMul
-        (dualNumberSectionUnitsMulEquiv H U.property.isCompact U.property.isQuasiSeparated
-          v.toMul).1,
-        (dualNumberSectionUnitsMulEquiv H U.property.isCompact U.property.isQuasiSeparated
-          v.toMul).2.toAdd) := by
-  rw [dualNumberUnitsPresheafIso_hom_app_eq]
-  -- Evaluate the additive equivalence used for the affine component.
-  change X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.val)
-      ((X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.val)).symm
-        (dualNumberSectionUnitsAddEquiv H U.val U.property v)) = _
-  rw [AddEquiv.apply_symm_apply]
-  exact dualNumberSectionUnitsAddEquiv_apply H U.val U.property v
+/-- On sections the sheaf isomorphism is the sectionwise unit splitting. -/
+private theorem dualNumberUnitsTensorSheafIso_hom_app (U : X.Opens)
+    (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) : X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U)
+        ((dualNumberUnitsTensorSheafIso H).hom.hom.app (op U) v) =
+      (Additive.ofMul (dualNumberSectionUnitsMulEquiv H U v.toMul).1,
+        (dualNumberSectionUnitsMulEquiv H U v.toMul).2.toAdd) := by
+  rw [dualNumberUnitsTensorSheafIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+  -- The component at `U` is the additive splitting followed by the inverse of this equivalence.
+  exact (AddEquiv.apply_symm_apply _ _).trans (dualNumberSectionUnitsAddEquiv_apply H U v)
 
 /-- The units on a trivial first-order thickening split as a product of sheaves on
 the original scheme. The factors are regular units and the additive structure sheaf. -/
@@ -246,89 +196,50 @@ private theorem dualNumberUnitsSheafIso_hom_snd :
     (IsLimit.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct _ _)
       (limit.isLimit _) ⟨.right⟩)
 
-/-- On an affine open the first sheaf projection is the scalar unit of the unit splitting. -/
+/-- On every open the first sheaf projection is the scalar unit of the unit splitting. -/
 @[simp↓]
-theorem dualNumberUnitsSheafIso_hom_fst_app (U : X.affineOpens)
-    (v : Additive (Γ(Y, g ⁻¹ᵁ U.val))ˣ) :
-    ((dualNumberUnitsSheafIso H).hom ≫ prod.fst).hom.app (op U.val) v =
-      Additive.ofMul (dualNumberSectionUnitsMulEquiv H U.property.isCompact
-        U.property.isQuasiSeparated v.toMul).1 := by
+theorem dualNumberUnitsSheafIso_hom_fst_app (U : X.Opens) (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
+    ((dualNumberUnitsSheafIso H).hom ≫ prod.fst).hom.app (op U) v =
+      Additive.ofMul (dualNumberSectionUnitsMulEquiv H U v.toMul).1 := by
   rw [dualNumberUnitsSheafIso_hom_fst]
   simp only [ObjectProperty.FullSubcategory.comp_hom, Sheaf.cartesianMonoidalCategoryFst_hom,
     NatTrans.comp_app]
-  have h := congrArg Prod.fst (dualNumberUnitsPresheafIso_hom_app H U v)
+  have h := congrArg Prod.fst (dualNumberUnitsTensorSheafIso_hom_app H U v)
   rw [X.unitsAndAdditiveStructurePresheafObjAddEquiv_fst] at h
   exact h
 
-/-- On an affine open the second sheaf projection is the additive coordinate of the unit
+/-- On every open the second sheaf projection is the additive coordinate of the unit
 splitting. -/
 @[simp↓]
-theorem dualNumberUnitsSheafIso_hom_snd_app (U : X.affineOpens)
-    (v : Additive (Γ(Y, g ⁻¹ᵁ U.val))ˣ) :
-    ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U.val) v =
-      (dualNumberSectionUnitsMulEquiv H U.property.isCompact U.property.isQuasiSeparated
-        v.toMul).2.toAdd := by
+theorem dualNumberUnitsSheafIso_hom_snd_app (U : X.Opens) (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
+    ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U) v =
+      (dualNumberSectionUnitsMulEquiv H U v.toMul).2.toAdd := by
   rw [dualNumberUnitsSheafIso_hom_snd]
   simp only [ObjectProperty.FullSubcategory.comp_hom, Sheaf.cartesianMonoidalCategorySnd_hom,
     NatTrans.comp_app]
-  have h := congrArg Prod.snd (dualNumberUnitsPresheafIso_hom_app H U v)
+  have h := congrArg Prod.snd (dualNumberUnitsTensorSheafIso_hom_app H U v)
   rw [X.unitsAndAdditiveStructurePresheafObjAddEquiv_snd] at h
   exact h
 
-/-- On a quasi-compact, quasi-separated open, the second sheaf projection is the additive
-coordinate of the sectionwise unit splitting. -/
-theorem dualNumberUnitsSheafIso_hom_snd_app_of_isCompact_of_isQuasiSeparated
-    (U : X.Opens) (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
-    (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
-    ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U) v =
-      (dualNumberSectionUnitsMulEquiv H hU hU' v.toMul).2.toAdd := by
-  let ψ := ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom
-  let s : Γ(X, U) := ψ.app (op U) v
-  let t : Γ(X, U) := (dualNumberSectionUnitsMulEquiv H hU hU' v.toMul).2.toAdd
-  -- Regard both additive sections as sections of the structure sheaf module.
-  change s = t
-  apply Scheme.Modules.sections_ext_of_isAffineOpen (M := Scheme.Modules.unit X) (V := U)
-  intro V hV hVU
-  let i : V ⟶ U := homOfLE hVU
-  rw [Scheme.Modules.presheaf_unit_map_apply i s, Scheme.Modules.presheaf_unit_map_apply i t]
-  let w := Units.map (Y.presheaf.map ((Opens.map g.base).map i).op).hom.toMonoidHom v.toMul
-  have hψ : X.additiveStructureSheaf.obj.map i.op (ψ.app (op U) v) =
-      ψ.app (op V) ((thickeningUnits g).obj.map i.op v) :=
-    (ConcreteCategory.congr_hom (ψ.naturality i.op) v).symm
-  have hu : (thickeningUnits g).obj.map i.op v = Additive.ofMul w :=
-    Sheaf.additiveUnitsFunctor_obj_map_apply (Opens.grothendieckTopology Y) Y.sheaf
-      ((Opens.map g.base).map i).op v
-  have ha : X.additiveStructureSheaf.obj.map i.op (ψ.app (op U) v) =
-      X.presheaf.map i.op (ψ.app (op U) v) :=
-    Scheme.Modules.presheaf_unit_map_apply i _
-  rw [ha, hu] at hψ
-  exact hψ.trans ((dualNumberUnitsSheafIso_hom_snd_app H ⟨V, hV⟩ (.ofMul w)).trans
-    (congrArg (fun p ↦ p.2.toAdd)
-      (dualNumberSectionUnitsMulEquiv_naturality H hU hU' i
-        hV.isCompact hV.isQuasiSeparated v.toMul)))
-
-/-- For a unit relating two first-order local equations on a quasi-compact,
-quasi-separated open, the infinitesimal projection
+/-- For a unit relating two first-order local equations on an open, the infinitesimal projection
 of the sheaf of units satisfies the difference identity after clearing denominators. -/
-theorem dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq
-    (U : X.Opens) (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
+theorem dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq (U : X.Opens)
     {a b s t : Γ(X, U)} (v : (Γ(Y, g ⁻¹ᵁ U))ˣ)
     (hv : (v : Γ(Y, g ⁻¹ᵁ U)) *
-      (dualNumberSectionsEquiv H hU hU').symm
+      (dualNumberSectionsEquiv H U).symm
         (inl t - inr a) =
-      (dualNumberSectionsEquiv H hU hU').symm
+      (dualNumberSectionsEquiv H U).symm
         (inl s - inr b)) :
     -- The additive structure sheaf has the same section type as the section ring.
     s * t * (show Γ(X, U) from
       ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U)
         (Additive.ofMul v)) = a * s - b * t := by
-  let e := dualNumberSectionsEquiv H hU hU'
+  let e := dualNumberSectionsEquiv H U
   have hw : (Units.mapEquiv e.toMulEquiv v : DualNumber Γ(X, U)) *
       (inl t - inr a) = inl s - inr b := by
     simpa [e, map_mul] using congrArg e hv
   refine (congrArg (fun c : Γ(X, U) ↦ s * t * c)
-    (dualNumberUnitsSheafIso_hom_snd_app_of_isCompact_of_isQuasiSeparated H U hU hU'
-      (Additive.ofMul v))).trans ?_
+    (dualNumberUnitsSheafIso_hom_snd_app H U (Additive.ofMul v))).trans ?_
   rw [toMul_ofMul, dualNumberSectionUnitsMulEquiv_snd, toAdd_ofAdd]
   have h := (Units.mapEquiv e.toMulEquiv v).dualNumber_snd_mul_fst_inv_of_mul_eq hw
   have hcoe (z : (Γ(Y, g ⁻¹ᵁ U))ˣ) :
@@ -407,21 +318,8 @@ theorem dualNumberUnitsSheafReduction_app
     (dualNumberUnitsSheafReduction H).hom.app (op U) v =
       Additive.ofMul (Units.map ((i.sectionRestriction hi).app (op U)).hom.toMonoidHom
         v.toMul) := by
-  let ψ := Functor.whiskerRight (i.sectionRestriction hi) CommRingCat.additiveUnits
-  have he : (dualNumberUnitsSheafReduction H).hom = ψ := by
-    apply TopCat.Sheaf.hom_ext _ (X.regularUnitSheaf) X.isBasis_range_affineOpens
-    intro V
-    ext a
-    have hV : IsAffineOpen V.val := V.property
-    let v' : Additive (Γ(Y, g ⁻¹ᵁ V.val))ˣ := a
-    let r := (i.sectionRestriction hi).app (op V.val)
-    exact (dualNumberUnitsSheafIso_hom_fst_app H V v').trans (Additive.toMul.injective
-      ((dualNumberSectionUnitsMulEquiv_fst_eq_sectionRestriction H hV.isCompact
-        hV.isQuasiSeparated i hi hi' v'.toMul).trans
-        (CommRingCat.additiveUnits_map_apply r v').symm))
-  rw [he, Functor.whiskerRight_app]
-  apply Additive.toMul.injective
-  exact CommRingCat.additiveUnits_map_apply _ _
+  rw [dualNumberUnitsSheafReduction_def, dualNumberUnitsSheafIso_hom_fst_app,
+    dualNumberSectionUnitsMulEquiv_fst_eq_sectionRestriction H U i hi hi']
 
 /-- The cohomology of the units of the thickening, pushed to the original space,
 splits into the cohomology of the original units and of the additive structure sheaf. -/

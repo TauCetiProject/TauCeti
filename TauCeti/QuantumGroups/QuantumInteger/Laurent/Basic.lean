@@ -49,6 +49,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
   power `v^d` of the parameter `v` of `K`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
+  parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -299,6 +301,15 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+
+/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
+`ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
+  induction a using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a => simp [hσ]
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the

@@ -204,7 +204,7 @@ theorem norm_le_rademacher_of_edges {f : ℂ → ℂ} {η B Q : ℝ} {n : ℕ} (
     (β := rademacherExponent n 0) hab hf
     (by
       obtain ⟨A, D, hg⟩ := hg
-      exact PhragmenLindelof.exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg)
+      exact PhragmenLindelof.exists_isBigO_exp_exp_of_isBigO_exp_rpow hg)
     (fun i _ ↦ by
       fin_cases i
       · exact diffContOnCl_const

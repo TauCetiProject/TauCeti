@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Statistics.ExponentialFamily.Pi
 import TauCeti.Statistics.GaussianSample.Basic
 
 /-!
@@ -293,7 +294,7 @@ theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
     exact isMinimalExponentialFamily_iff.mp h _ hne 0 (ae_of_all _ fun x ↦ by simp)
   · intro _
     simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-    rw [isMinimalExponentialFamily_pi_const (volume : Measure ℝ)
+    rw [isMinimalExponentialFamily_pi_sum_iff (volume : Measure ℝ)
       (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))]
     exact isMinimalExponentialFamily_volume_prodMk_sq
 
@@ -307,7 +308,7 @@ theorem exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × 
         gaussianReal (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2))
           (-(2 * (WithLp.ofLp p).2))⁻¹.toNNReal := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-  rw [exponentialFamilyMeasure_pi (fun _ : ι ↦ (volume : Measure ℝ))
+  rw [exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ (volume : Measure ℝ))
     (fun _ x ↦ WithLp.toLp 2 (x, x ^ 2))]
   simp only [exponentialFamilyMeasure_volume_prodMk_sq hp]
 
@@ -320,7 +321,7 @@ theorem exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam (m : ℝ
         (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) =
       Measure.pi fun _ : ι ↦ gaussianReal m v := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-  rw [exponentialFamilyMeasure_pi (fun _ : ι ↦ (volume : Measure ℝ))
+  rw [exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ (volume : Measure ℝ))
     (fun _ x ↦ WithLp.toLp 2 (x, x ^ 2))]
   simp only [exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam m hv]
 
@@ -332,7 +333,7 @@ theorem naturalParameterSpace_volume_sum_prodMk_sum_sq [Nonempty ι] :
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) =
       {p | (WithLp.ofLp p).2 < 0} := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-  rw [naturalParameterSpace_pi_const (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
+  rw [naturalParameterSpace_pi_sum (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
     naturalParameterSpace_volume_prodMk_sq]
 
 /-- For an empty sample index, every parameter lies in the natural parameter space. -/
@@ -340,7 +341,7 @@ theorem naturalParameterSpace_volume_sum_prodMk_sum_sq_of_isEmpty [IsEmpty ι] :
     naturalParameterSpace (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) = univ := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-  rw [naturalParameterSpace_pi (fun _ : ι ↦ (volume : Measure ℝ))
+  rw [naturalParameterSpace_pi_sum_of_neZero (fun _ : ι ↦ (volume : Measure ℝ))
     (fun _ x ↦ WithLp.toLp 2 (x, x ^ 2))]
   simp
 
@@ -364,7 +365,7 @@ theorem logPartition_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
       Fintype.card ι * (log (π / -(WithLp.ofLp p).2) / 2 -
         (WithLp.ofLp p).1 ^ 2 / (4 * (WithLp.ofLp p).2)) := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
-  rw [logPartition_pi_const (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
+  rw [logPartition_pi_sum (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
     logPartition_volume_prodMk_sq hp]
 
 /-! ### Maximum likelihood and the support convex hull -/
