@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.RingTheory.Polynomial.Tower
 
 /-!
 # Polynomials over local rings and their residue fields
