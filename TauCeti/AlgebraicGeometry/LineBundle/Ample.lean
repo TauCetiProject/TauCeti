@@ -532,9 +532,10 @@ private theorem exists_isAffineOpen_nonvanishingLocus_of_isQuasiAffine [CompactS
         IsAffineOpen ((L.objTensorPow m).obj.nonvanishingLocus u) := by
   set V := L.obj.nonvanishingLocus s
   -- An affine basic open `D(r)` of the quasi-affine scheme `X_s` containing `x` and inside `U`.
+  have hxU' : (⟨x, hx⟩ : V) ∈ V.ι ⁻¹ᵁ U :=
+    (Scheme.Hom.mem_preimage V.ι).mpr (by rwa [Scheme.Opens.ι_apply])
   obtain ⟨_, ⟨r, hr, rfl⟩, hxr, hrU⟩ :=
-    Opens.isBasis_iff_nbhd.mp (Scheme.IsQuasiAffine.isBasis_basicOpen V)
-      (show (⟨x, hx⟩ : V) ∈ V.ι ⁻¹ᵁ U from hxU)
+    Opens.isBasis_iff_nbhd.mp (Scheme.IsQuasiAffine.isBasis_basicOpen V) hxU'
   let r₀ : Γ(X, V) := V.topIso.hom r
   have himage : V.ι ''ᵁ V.toScheme.basicOpen r = X.basicOpen r₀ := by
     simpa only [r₀, Iso.hom_inv_id_apply] using

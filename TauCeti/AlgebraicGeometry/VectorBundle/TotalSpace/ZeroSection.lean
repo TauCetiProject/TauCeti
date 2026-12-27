@@ -79,6 +79,7 @@ lemma totalSpaceZeroSection_def :
 @[reassoc (attr := simp)]
 lemma totalSpaceZeroSection_comp_totalSpaceProj :
     totalSpaceZeroSection E ≫ totalSpaceProj E = 𝟙 X :=
+  -- The structure morphism of `𝟙_ (Over X)` is `𝟙 X` (`Over.tensorUnit_hom`).
   Over.w (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
 
 /-- The zero point of the group scheme `𝕍(E)` over a scheme `T` over `X` is the structure morphism
@@ -109,6 +110,7 @@ lemma totalSpaceSection_def (s : Γ(E.obj, ⊤)) :
 @[reassoc (attr := simp)]
 lemma totalSpaceSection_comp_totalSpaceProj (s : Γ(E.obj, ⊤)) :
     totalSpaceSection E s ≫ totalSpaceProj E = 𝟙 X :=
+  -- `totalSpaceSectionEquiv` gives a morphism from `Over.mk (𝟙 X)` (`Over.mk_hom`).
   Over.w ((totalSpaceSectionEquiv E).symm (E.obj.unitHomEquivTop.symm s))
 
 /-- A point `t : Y ⟶ 𝕍(E)` over `f : Y ⟶ X` is the restriction along `f` of the morphism of a global
@@ -154,6 +156,7 @@ lemma exists_totalSpaceSection_eq (t : X ⟶ ((totalSpaceScheme X).obj E).left)
     (ht : t ≫ totalSpaceProj E = 𝟙 X) : ∃ s, totalSpaceSection E s = t := by
   obtain ⟨v, hv⟩ := (totalSpaceSectionEquiv E).symm.surjective (Over.homMk t ht)
   obtain ⟨s, rfl⟩ := E.obj.unitHomEquivTop.symm.surjective v
+  -- The underlying morphism of `Over.homMk t ht` is `t` (`Over.homMk_left`).
   exact ⟨s, (totalSpaceSection_def E s).trans (congrArg (·.left) hv)⟩
 
 /-- Along `f : Y ⟶ X`, the morphism `X ⟶ 𝕍(E)` of a global section `s` agrees with the zero section
@@ -216,6 +219,7 @@ theorem exists_subschemeι_comp_totalSpaceSection_eq (I : X.IdealSheafData)
     (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E) := Over.homMk t ht
   obtain ⟨s, hs⟩ := I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one E h
     (Scheme.Modules.unitHomEquivTop _ (totalSpaceHomEquiv E _ t'))
+  -- The underlying morphism of `t'` is `t` (`Over.homMk_left`).
   refine ⟨s, ((left_eq_comp_totalSpaceSection_iff E _ s t').mpr ?_).symm⟩
   exact (Equiv.eq_symm_apply _).mpr
     (hs.symm.trans (Scheme.Hom.pullbackSectionsLE_top _ _ s))

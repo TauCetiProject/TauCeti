@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Frobenius
 import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
-import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.ZeroSection
 import TauCeti.Topology.Category.TopCat.Pushout
 /-!
@@ -397,20 +396,19 @@ variable {I J : X.IdealSheafData} {b : LineBundleClass X}
 /-- **Keel's gluing theorem for a union of two closed subschemes.** Suppose that a positive power of
 `b` on `V(J)` is the pullback along `g : V(J) ⟶ Z` of an ample class on a scheme `Z` proper over a
 Noetherian ring, and that the restriction of `g` to the intersection `V(I ⊔ J)` is a contraction
-followed by a finite universally injective morphism. Then `b` is semiample on the union `V(I ⊓ J)`
-exactly when it is semiample on `V(I)`.
+followed by a finite universally injective morphism. If the union `V(I ⊓ J)` has characteristic `p`,
+then `b` is semiample on it exactly when it is semiample on `V(I)`.
 
 If `b` is ample on `V(J)`, one can take `g` and `c` to be identities and `q` the closed immersion
 of the intersection. -/
-theorem isSemiample_pullback_subschemeι_inf_iff (hX : (p : Γ(X, ⊤)) = 0)
+theorem isSemiample_pullback_subschemeι_inf_iff (hIJ : (p : Γ((I ⊓ J).subscheme, ⊤)) = 0)
     {g : J.subscheme ⟶ Z} {c : (I ⊔ J).subscheme ⟶ W} [IsContraction c] [IsFinite q]
     [UniversallyInjective q] (f : Z ⟶ Spec (.of R)) [IsProper f]
     (hcq : c ≫ q = IdealSheafData.inclusion le_sup_right ≫ g) {a : LineBundleClass Z}
     (ha : a.IsAmple) {n : ℕ} (hn : 0 < n) (hba : pullback J.subschemeι b ^ n = pullback g a) :
     (pullback (I ⊓ J).subschemeι b).IsSemiample ↔ (pullback I.subschemeι b).IsSemiample := by
   rw [isSemiample_iff_pullback_of_isGeometricPushout
-    (IdealSheafData.isGeometricPushout_inclusion I J)
-    (natCast_eq_zero_of_hom (I ⊓ J).subschemeι hX) f hcq ha hn
+    (IdealSheafData.isGeometricPushout_inclusion I J) hIJ f hcq ha hn
     (by rw [pullback_comp, IdealSheafData.inclusion_subschemeι, hba]),
     pullback_comp, IdealSheafData.inclusion_subschemeι]
 
@@ -419,9 +417,11 @@ where `V(K (i + 1))` is the union of `V(K i)` and `V(J i)`. Suppose that on each
 power of `b` is the pullback of an ample class along a morphism `g i : V(J i) ⟶ Z i` to a scheme
 proper over a Noetherian ring, and that the restriction of `g i` to the intersection of `V(J i)`
 with the preceding union `V(K i)` is a contraction followed by a finite universally injective
-morphism. Then `b` is semiample on `V(K n)` exactly when it is semiample on `V(K 0)`. -/
-theorem isSemiample_pullback_subschemeι_last_iff (hX : (p : Γ(X, ⊤)) = 0) {n : ℕ}
+morphism. If `V(K n)` has characteristic `p`, then `b` is semiample on it exactly when it is
+semiample on `V(K 0)`. -/
+theorem isSemiample_pullback_subschemeι_last_iff {n : ℕ}
     {K : Fin (n + 1) → X.IdealSheafData} {J : Fin n → X.IdealSheafData}
+    (hp : (p : Γ((K (Fin.last n)).subscheme, ⊤)) = 0)
     (hK : ∀ i, K i.succ = K i.castSucc ⊓ J i) {Z W : Fin n → Scheme.{u}}
     {g : ∀ i, (J i).subscheme ⟶ Z i} {c : ∀ i, (K i.castSucc ⊔ J i).subscheme ⟶ W i}
     {q : ∀ i, W i ⟶ Z i} [∀ i, IsContraction (c i)] [∀ i, IsFinite (q i)]
@@ -431,10 +431,16 @@ theorem isSemiample_pullback_subschemeι_last_iff (hX : (p : Γ(X, ⊤)) = 0) {n
     (hba : ∀ i, pullback (J i).subschemeι b ^ m i = pullback (g i) (a i)) :
     (pullback (K (Fin.last n)).subschemeι b).IsSemiample ↔
       (pullback (K 0).subschemeι b).IsSemiample := by
+  have hanti : Antitone K := Fin.antitone_iff_succ_le.mpr fun i ↦ (hK i).trans_le inf_le_left
+  -- Each `V(K i)` is a closed subscheme of `V(K n)`, so `p` vanishes on it.
+  have hpK (i) : (p : Γ((K i).subscheme, ⊤)) = 0 :=
+    natCast_eq_zero_of_hom (IdealSheafData.inclusion (hanti (Fin.le_last i))) hp
   induction Fin.last n using Fin.induction with
   | zero => rfl
   | succ i ih =>
-    rw [hK, isSemiample_pullback_subschemeι_inf_iff hX (f i) (hcq i) (ha i) (hm i) (hba i), ih]
+    rw [hK]
+    exact (isSemiample_pullback_subschemeι_inf_iff (hK i ▸ hpK i.succ) (f i) (hcq i) (ha i) (hm i)
+      (hba i)).trans ih
 
 end ClosedSubschemes
 

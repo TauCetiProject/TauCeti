@@ -345,12 +345,12 @@ lemma totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst :
 theorem isPullback_totalSpacePullbackFst_left :
     IsPullback (totalSpacePullbackFst f E).left
       (totalSpaceProj ((FiniteLocallyFreeSheaf.pullback f).obj E)) (totalSpaceProj E) f :=
+  -- The structure morphism of `(Over.map f).obj _` is the composite with `f` (`Over.map_obj_hom`).
   .of_iso_pullback ⟨Over.w (totalSpacePullbackFst f E)⟩
     ((MorphismProperty.Over.forget _ _ Y ⋙ Over.forget Y).mapIso
       ((totalSpaceSchemeBaseChangeIso f).app E))
     (totalSpaceSchemeBaseChangeIso_hom_app_left_fst f E)
-    (Over.w ((MorphismProperty.Over.forget _ _ Y).map
-      ((totalSpaceSchemeBaseChangeIso f).hom.app E)))
+    (MorphismProperty.Over.w ((totalSpaceSchemeBaseChangeIso f).hom.app E))
 
 variable {E} in
 /-- A finite locally free sheaf `K` isomorphic to `f^* E` has the base change of `𝕍(E)` along `f` as
@@ -359,14 +359,12 @@ theorem isPullback_map_left_comp_totalSpacePullbackFst_left {K : FiniteLocallyFr
     (e : K ≅ (FiniteLocallyFreeSheaf.pullback f).obj E) :
     IsPullback (((totalSpaceScheme Y).map e.hom).left ≫ (totalSpacePullbackFst f E).left)
       (totalSpaceProj K) (totalSpaceProj E) f := by
-  have : IsIso ((totalSpaceScheme Y).map e.hom).left :=
-    inferInstanceAs (IsIso ((MorphismProperty.Over.forget _ _ Y ⋙ Over.forget Y).map
-      ((totalSpaceScheme Y).map e.hom)))
+  have : IsIso ((totalSpaceScheme Y).map e.hom).left := AffineSchemeOver.isIso_left _
   have h : IsPullback ((totalSpaceScheme Y).map e.hom).left (totalSpaceProj K)
       (totalSpaceProj ((FiniteLocallyFreeSheaf.pullback f).obj E)) (𝟙 Y) :=
     .of_horiz_isIso ⟨by
       rw [Category.comp_id]
-      exact Over.w ((MorphismProperty.Over.forget _ _ Y).map ((totalSpaceScheme Y).map e.hom))⟩
+      exact MorphismProperty.Over.w ((totalSpaceScheme Y).map e.hom)⟩
   simpa only [Category.id_comp] using h.paste_horiz (isPullback_totalSpacePullbackFst_left f E)
 
 /-- The linear functional on `(q ≫ f)^* E^∨` of the projection to `𝕍(E)` of a point `t` of
