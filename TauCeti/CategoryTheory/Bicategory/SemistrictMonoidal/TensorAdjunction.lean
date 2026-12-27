@@ -244,10 +244,11 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
       eqToHom p) ≫ tensorLeftMap a g ◁ η ≫ eqToHom q)
     (tensorAdjunction_unit_slide (g' := g') af)
   have hh := heq_of_eq h
-  simpa only [tensorator_inv_id_left, whiskerLeft_comp, whisker_assoc,
-    Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
-    eqToHom_whiskerRight, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+  simp_rw (config := { failIfUnchanged := false }) [tensorator_inv_id_left,
+    whiskerLeft_comp, whisker_assoc, Strict.associator_eqToIso,
+    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
+  simpa only [← Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] using hh
 
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
