@@ -29,6 +29,8 @@ exactly when it is supported on the nondegenerate chains.
 
 * `TauCeti.specializationChainSpace.cosimplicialSections`: the cosimplicial object
   `Γ(sp(X) _⦋n⦌, γₙ⁻¹ F)`, as a functor of the sheaf `F`.
+* `TauCeti.specializationChainSpace.germ_cosimplicialSections_obj_map_apply`: the simplicial
+  operators on germs.
 * `TauCeti.specializationChainSpace.sectionSupport_cosimplicialSections_map`: an operator that
   fixes the first vertex pulls back supports.
 * `TauCeti.specializationChainSpace.mem_normalizedCochains_cosimplicialSections_iff`: the
@@ -67,6 +69,10 @@ variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 object of global sections of the inverse image of `F` along the first-vertex map
 `γₙ : sp(X) _⦋n⦌ → X`, and a simplicial operator acts through the specialization maps
 `TopCat.Sheaf.pullbackToPushforwardOfSpecializes`. -/
+-- The functor laws of `specializationChainSpace X` hold definitionally, so `map_id` and `map_comp`
+-- below apply the lemmas for `𝟙 _` and `q ≫ p` to the images of `𝟙 n` and `α ≫ β`. Rewriting with
+-- `Functor.map_id` or `Functor.map_comp` fails, because the proofs of specialization depend on the
+-- map.
 -- Exposed so that its terms unfold to sections of `γₙ⁻¹ F` in the statements about germs and
 -- supports.
 @[expose] def cosimplicialSections : (TopCat.of X).Sheaf A ⥤ CosimplicialObject A where
@@ -76,7 +82,7 @@ object of global sections of the inverse image of `F` along the first-vertex map
         ((specializationChainSpace X).map α.op)
         (firstVertex_specializes_firstVertex_map α.op)).app F).hom.app (op ⊤)
       map_id n := congr(($(TopCat.Sheaf.pullbackToPushforwardOfSpecializes_id_app
-        (g := firstVertex X (op n)) (fun _ ↦ specializes_rfl) F)).hom.app (op ⊤))
+        (f := firstVertex X (op n)) (fun _ ↦ specializes_rfl) F)).hom.app (op ⊤))
       map_comp α β := congr(($(TopCat.Sheaf.pullbackToPushforwardOfSpecializes_comp_app
         ((specializationChainSpace X).map α.op) ((specializationChainSpace X).map β.op)
         (firstVertex_specializes_firstVertex_map β.op)
@@ -93,7 +99,7 @@ object of global sections of the inverse image of `F` along the first-vertex map
 
 variable {A}
 
--- Not `simp`: the lemma on supports below is stated for the left side.
+-- Not `simp`: the lemmas on germs and supports below are stated for the left side.
 /-- A simplicial operator acts on sections by the specialization map of inverse images. -/
 theorem cosimplicialSections_obj_map (F : (TopCat.of X).Sheaf A) {m n : SimplexCategory}
     (α : m ⟶ n) :
@@ -108,6 +114,24 @@ theorem cosimplicialSections_map_app {F G : (TopCat.of X).Sheaf A} (φ : F ⟶ G
     ((cosimplicialSections A).map φ).app n =
       ((TopCat.Sheaf.pullback A (firstVertex X (op n))).map φ).hom.app (op ⊤) :=
   (rfl)
+
+/-- **The simplicial operators on germs.** The germ at a chain `x` of the image of a section `s`
+under a simplicial operator `α` is the specialization to the first vertex of `x` of the germ of `s`
+at the chain `α^* x`. -/
+theorem germ_cosimplicialSections_obj_map_apply (F : (TopCat.of X).Sheaf A) {m n : SimplexCategory}
+    (α : m ⟶ n) (x : (specializationChainSpace X).obj (op n))
+    (s : ToType (((TopCat.Sheaf.pullback A (firstVertex X (op m))).obj F).presheaf.obj (op ⊤))) :
+    ((TopCat.Sheaf.pullback A (firstVertex X (op n))).obj F).presheaf.germ ⊤ x trivial
+        (((cosimplicialSections A).obj F).map α s) =
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op n)) F x).hom
+        (F.presheaf.stalkSpecializes (firstVertex_specializes_firstVertex_map α.op x)
+          ((TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op m)) F
+            ((specializationChainSpace X).map α.op x)).inv
+              (((TopCat.Sheaf.pullback A (firstVertex X (op m))).obj F).presheaf.germ ⊤
+                ((specializationChainSpace X).map α.op x) trivial s))) :=
+  TopCat.Sheaf.germ_pullbackToPushforwardOfSpecializes_apply
+    ((specializationChainSpace X).map α.op) (firstVertex_specializes_firstVertex_map α.op) F
+    (V := ⊤) x trivial s
 
 end Concrete
 
@@ -157,6 +181,8 @@ theorem mem_normalizedCochains_cosimplicialSections_iff
           (specializationChainSpace X).σ i ⁻¹'
             ((TopCat.Sheaf.pullback (ModuleCat.{u} R) (firstVertex X (op ⦋n + 1⦌))).obj
               F).presheaf.sectionSupport (U := ⊤) s = ∅ := by
+      -- By definition `σ i` is the action of `SimplexCategory.σ i`, whose underlying map is
+      -- `Fin.predAbove i`; it fixes the first vertex.
       have h := sectionSupport_cosimplicialSections_map F (SimplexCategory.σ i)
         (Fin.predAbove_right_zero (i := i)) s
       exact (TopCat.Presheaf.sectionSupport_eq_empty_iff _).symm.trans (Eq.congr_left h)

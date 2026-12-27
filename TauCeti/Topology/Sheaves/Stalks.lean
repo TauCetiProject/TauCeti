@@ -20,7 +20,8 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding.
+stalk comparison for an embedding. A map `φ : G ⟶ f_* F` induces with it a map `G_{f(x)} ⟶ F_x`,
+computed on germs in `TopCat.Presheaf.germ_comp_stalkFunctor_map_comp_stalkPushforward`.
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -232,6 +233,16 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
     ((congrArg (_ ≫ ·) (stalkPushforward_germ C f G U x hxU)).trans
       ((stalkFunctor_map_germ _ x hxU α).symm.trans
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
+
+/-- The germ at `x` of the image of a section under a map `φ : G ⟶ f_* F`, through the stalk of `G`
+at `f x`. -/
+@[reassoc, elementwise nosimp]
+theorem germ_comp_stalkFunctor_map_comp_stalkPushforward {G : Y.Presheaf C}
+    (φ : G ⟶ (pushforward C f).obj F) {V : Opens Y} {x : X} (hx : f x ∈ V) :
+    G.germ V (f x) hx ≫ (stalkFunctor C (f x)).map φ ≫ F.stalkPushforward C f x =
+      φ.app (op V) ≫ F.germ ((Opens.map f).obj V) x hx :=
+  (stalkFunctor_map_germ_assoc _ _ _ _ _).trans
+    (congrArg (_ ≫ ·) (stalkPushforward_germ C f _ _ x hx))
 
 end Pushforward
 
